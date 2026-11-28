@@ -30,7 +30,7 @@ R("f16 scales", "float32 → f16 (41)", "fisher_optimal_scale; f16 mantissa 2^-1
 # --- LZP / hedge / archiver ---
 R("LZP cf", "min(0.94, 0.30+0.08·ml)", "lzp_false_ce: loss = −log(1−λ·cf) ≤ 2.81 nat at λ=1, cf=0.94", "λ = hedge weight; cost of a wrong candidate 2.81·λ nat", "FREE (0.94, 0.30, 0.08 not derived)")
 R("LZP min match", "3 (BYPASS_T5_MIN=3)", "—", "—", "FREE")
-R("hedge eta", "0.25, loss clip 10", "MirrorHedgeMWU.mwu_sqrt_bound needs η·ℓ ≤ 1/2 ⇒ η ≤ 1/(2R)", f"η·R = 0.25·10 = 2.5 > 0.5; η_max(10) = {1/20:.3f}, η_max(2) = 0.25", "FIX: theorem premise violated on the tail")
+R("hedge eta", "0.25, loss clip 10", "MirrorHedgeMWU.mwu_sqrt_bound needs η·ℓ ≤ 1/2 ⇒ η ≤ 1/(2R)", f"η·R = 2.5 > 0.5; measured premise violated on 10 % (template) / 90 % (zipf) bytes; η = 0.05: 0 %, +0.7 % bit/byte", "FIX: measured")
 R("Witten–Bell", "tot/(tot+len+0.8)", "—", "—", "FREE")
 # --- SemCache ---
 R("SEM tau / K / N / λ", "0.02 / 8 / 16 / 0.3", "SemCache: λ_t = λ·max(Δacc,0)·s — λ calibrated; τ,K,N free", "cosine gate does not separate (max-cos 0.93 vs 0.996)", "τ,K,N FREE; λ EXACT by calibration (36)")
