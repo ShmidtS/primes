@@ -56,4 +56,21 @@ theorem diffEntropyNormal_mono (σ₁ σ₂ : ℝ) (h₁ : 0 < σ₁) (h₂ : σ
     diffEntropyNormal σ₁ ≤ diffEntropyNormal σ₂ := by
   unfold diffEntropyNormal; have := Real.log_le_log h₁ h₂; linarith
 
+/-- Код фиксированной длины `ℓ` на символ: объём `n·ℓ` не зависит от распределения
+уровней, поэтому снижение энтропии `H` (член coded-size в QAT) не уменьшает байты —
+реализуется лишь нижняя граница `prefixCode_ge_entropy`, если кодер энтропийный.
+Измерено код-агентом (64ffb42, 3 зерна): `H` 1238 → 848 нат, контроль CE 3.070 →
+3.390 (+0.32 nat), байты экспорта без изменений (фиксированные биты на вес). -/
+theorem fixed_length_bytes_const (n : ℕ) (p p' : Fin n → ℝ) (ℓ : ℝ)
+    (hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hp' : ∀ j, 0 < p' j) (hp's : ∑ j, p' j = 1) :
+    (∑ j, p j * ℓ) = (∑ j, p' j * ℓ) := by
+  rw [← Finset.sum_mul, ← Finset.sum_mul, hps, hp's]
+/-- Зазор между объёмом фиксированного кода и энтропией — то, что member coded-size
+минимизирует, но чего экспорт не собирает: `E_fixed − H > 0`, если `H < ℓ`. -/
+theorem fixed_length_gap (n : ℕ) (p : Fin n → ℝ) (ℓ : ℝ)
+    (hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hless : H p < ℓ) :
+    0 < (∑ j, p j * ℓ) - H p := by
+  rw [← Finset.sum_mul, hps, one_mul]
+  linarith
+
 end Hagi.Information.CodedSizeQAT

@@ -9,7 +9,7 @@ module index — `STATUS.md`; proposal statuses — `docs/PROPOSAL-index.md`.
   `export PATH="/c/Users/shmid/lean-toolchains/lean-4.36.0-windows/bin:$PATH"`
   (without it lake fails on Batteries — false BUILD FAIL).
 - `C:\HAGI_v2` (reference implementation): READ-ONLY, another agent.
-  Head at last check `ef61bbb`.
+  Head at last check `49f0136`.
 
 ## State
 
@@ -27,6 +27,8 @@ module index — `STATUS.md`; proposal statuses — `docs/PROPOSAL-index.md`.
 - A numeric constant in a proposal is a claim: simulate against the real
   function before submitting (cap 4 → bias 1/q; α/138 → 2.09 nat radius).
 - The CE-vs-k curve is not concave in k (marginal price 1.3e-3 → 3.5e-4 → 4.9e-4, ef61bbb): `kstar_minimal` needs ΔJ ∝ monotone c; on real CE use a sweep (`sweep_ge_argmin`).
+- A coded-size loss term pays CE unless the exporter is an entropy coder
+  (`CodedSizeQAT.fixed_length_gap`; 37 reverted +0.32 nat).
 - "Accepted" ≠ "wired": check `rg "<name>\(" hagi | grep -v def` before writing
   ACCEPTED.
 - On a revert: log a re-approval condition; do not resubmit blind.

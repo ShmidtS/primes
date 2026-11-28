@@ -51,8 +51,10 @@ data → windows ──► paired EB gate ──► certified step ──► com
    is honest; claiming gains is not.
 5. **The bytes axis is learnable.** `CodedSizeQAT.prefixCode_ge_entropy`:
    bytes ≥ H(level histogram) (Kraft + Jensen), so a coded-size loss term
-   moves the one improvable axis *during training* — measured 218 → 202 B
-   (−7.3 %) with fp32 CE unchanged and quantised CE −0.01 nat (PROPOSAL 37).
+   moves the one improvable axis *during training* — but only with an entropy
+   coder: at fixed bits/weight the export collects none of it (`fixed_length_gap`;
+   measured on the book: +0.32 nat for −31 % H, bytes unchanged — PROPOSAL 37
+   reverted). The theorem and the revert agree.
    Fisher scores (29c/d, `FisherRowScore`) choose *where* to spend the bytes;
    coded-size QAT shrinks *how many* are needed; `BitsBackPerm` recovers
    log₂(n!) of them for free on every growth block.
