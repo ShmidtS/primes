@@ -279,4 +279,17 @@ theorem gdn_beta_iter (S : Matrix (Fin m) (Fin n) ℝ) (k : Fin n → ℝ) (v : 
     simp only [smul_eq_mul, smul_add, smul_sub, pow_succ]
     module
 
+/-- Граница диапазона: при `β = 2` (`σ → 1` в `β = 2σ`) сжатия нет — отклонение
+сохраняется по модулю и лишь меняет знак за шаг; итерированная запись не сходится
+к `v`, а осциллирует. Поэтому диапазон кода — открытый `(0, 2)`, а не `[0, 2]`. -/
+theorem gdn_beta_two_no_contraction (S : Matrix (Fin m) (Fin n) ℝ) (k : Fin n → ℝ) (v : Fin m → ℝ)
+    (hk : ∑ j, k j * k j = 1) (hnon : (S.mulVec k) - v ≠ 0) (t : ℕ) :
+    ((fun S => gdnUpdate S k v 1 2)^[t] S).mulVec k - v ≠ 0 := by
+  rw [gdn_beta_iter S k v 2 hk t]
+  intro h
+  have : (1 - (2:ℝ)) ^ t • ((S.mulVec k) - v) = 0 := h
+  have hp : ((1 - (2:ℝ)) ^ t : ℝ) ≠ 0 := by positivity
+  have := (smul_eq_zero.mp this).resolve_left hp
+  exact hnon this
+
 end Hagi.Model.GDNBridge
