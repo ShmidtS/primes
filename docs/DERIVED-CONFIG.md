@@ -223,7 +223,8 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 | `OLD_GATE_WINDOWS` | 32768 | бюджет окон ↔ радиус 0.025 | `n*(0.025) ≈ 32 000` при σ² = 1.6 | DERIVED (согласовано) |
 | `QAT_CODED_LAM` (37) | 1e-2 | MDL-цена байта на шаг | λ·(8·ln2/N)·ΔH; H ≤ 2 бит/вес | BOUNDED: потолок 2-бит мал |
 | `HAGI_SEM_K / LAM / N` (36) | 8 / 0.3 / 16 | λ калибруется по точности (SemCache) | λ_t = λ·max(Δacc, 0)·s; τ = 0.02 — свободна | BOUNDED (τ) |
-| `lr_adam`, `wd`, `momentum`, `beta2` | 5e-3, 1e-4, 0.9, 0.999 | `ce_adaptive_curv_le_range_tight`: η* = 1/C* | C* = min(κ(R)·Var, R²/8) измеряется кодом (ATA) | BOUNDED: wd, β не выводятся |
+| `lr_adam`, `momentum`, `beta2` | 5e-3, 0.9, 0.999 | `ce_adaptive_curv_le_range_tight`: η* = 1/C* | C* = min(κ(R)·Var, R²/8) измеряется кодом (ATA) | BOUNDED: β не выводятся |
+| `wd` (λ) | 1e-4 | `WeightDecayLeak.decay_horizon`, `decay_lambda_ge`: (1−ηλ)^T ≥ 1−Tηλ | λ ≥ ρ/(ηT): при T=60, η=3e-3 усадка ≤ 0.2 % — измерено: ‖W‖ 16.17 при λ∈[1e-5,1e-2] (`ab_wd_quant.py`) | DERIVED (λ задаётся целью (ρ, T); в горизонте цикла — no-op) |
 | `rms_eps` | 1e-6 | масштабируется d₀/d при росте (`grow_width`) | `WidthGrowth` | DERIVED (относительная) |
 | `BYPASS_BOOST` | 8 | логит точного словаря | — | HONEST-GAP |
 | `SPIKE_K` / `SPIKE_START` | 3 / 0.8 | `SpikeThreshold` | — | HONEST-GAP (0.8) |

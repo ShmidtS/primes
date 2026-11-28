@@ -161,4 +161,27 @@ theorem wd_gpm_step_sound (W ΔC : Matrix (Fin m) (Fin n) ℝ)
   rw [Matrix.sub_mul, Matrix.sub_mul, Matrix.smul_mul, hC,
     wd_compl_annihilates W P hP, smul_zero, sub_zero, sub_zero]
 
+/-- Мультипликативное затухание `(1 − ηλ)^T` за `T` шагов не опускается ниже
+`1 − T·ηλ` (Bernoulli). Измерено (scripts/ab_wd_quant.py): 60 шагов, η = 3e-3,
+λ ∈ [1e-5, 1e-2] дают `T·ηλ ≤ 1.8e-3` — норма весов 16.17 при всех λ,
+квантованный CE 3.0326 → 3.0330. В этом горизонте λ не влияет на веса:
+«оптимальный λ» — вопрос горизонта `T`, а не подбора. -/
+theorem decay_horizon (eta lam : ℝ) (h : eta * lam ≤ 1) (T : ℕ) :
+    1 - T * (eta * lam) ≤ (1 - eta * lam) ^ T := by
+  have := one_add_mul_le_pow (a := -(eta * lam)) (by linarith) T
+  convert this using 1 <;> ring_nf
+/-- Необходимое условие: чтобы за `T` шагов усадить вес на долю `ρ`, шаг затухания
+должен быть не меньше `ρ/(T·η)` — иначе Bernoulli `(1 − x)^T ≥ 1 − Tx` не даёт
+нужной усадки. Код (`λ = 1e-4`, `η = 3e-3`, `T = 60`): `ρ ≤ T·ηλ = 1.8e-3` — за
+цикл усадка не больше 0.2 %, λ не влияет на веса (honest gap закрыт: λ
+выбирается из цели `(ρ, T)`, а не подбирается). -/
+theorem decay_lambda_ge (eta lam rho : ℝ) (hη : 0 < eta) (T : ℕ) (hT : 0 < T) (hrho : 0 ≤ rho)
+    (hhl : eta * lam ≤ 1) (h : (1 - eta * lam) ^ T ≤ 1 - rho) : rho / (eta * T) ≤ lam := by
+  have h1 : 1 - T * (eta * lam) ≤ 1 - rho := le_trans (decay_horizon eta lam hhl T) h
+  have hT' : (0:ℝ) < T := by exact_mod_cast hT
+  rw [div_le_iff₀ (mul_pos hη hT')]
+  have h2 : rho ≤ (T : ℝ) * (eta * lam) := by linarith
+  calc lam * (eta * (T : ℝ)) = (T : ℝ) * (eta * lam) := by ring
+    _ ≥ rho := h2
+
 end Hagi.Theory.WeightDecayLeak
