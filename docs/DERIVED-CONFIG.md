@@ -225,6 +225,7 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 | `lr_adam`, `momentum`, `beta2` | 5e-3, 0.9, 0.999 | `ce_adaptive_curv_le_range_tight`: η* = 1/C* | C* = min(κ(R)·Var, R²/8) измеряется кодом (ATA) | BOUNDED: β не выводятся |
 | `wd` (λ) | 1e-4 | `WeightDecayLeak.decay_horizon`, `decay_lambda_ge`: (1−ηλ)^T ≥ 1−Tηλ | λ ≥ ρ/(ηT): при T=60, η=3e-3 усадка ≤ 0.2 % — измерено: ‖W‖ 16.17 при λ∈[1e-5,1e-2] (`ab_wd_quant.py`) | DERIVED (λ задаётся целью (ρ, T); в горизонте цикла — no-op) |
 | `rms_eps` | 1e-6 | масштабируется d₀/d при росте (`grow_width`) | `WidthGrowth` | DERIVED (относительная) |
+| `ADMIT_MEM_COST` | 1.0 nat / доля параметров | `Admission.admissionMargin`, `slot_vs_bytes_price`: цена слота `λ_M·m/M` против MDL `λ_b·4m` | `λ_M/(4·λ_b·M)` = 72× при N = 46 МБ, M = 28 778 — слот дороже байтов, т.к. `MAX_BLOCKS = 4` (e045206) | DERIVED (выбор цены слота; `slot_price_dominates_bytes` — блок, принятый по слоту, окупает байты) |
 | `BYPASS_BOOST` | 8 | логит точного словаря | — | HONEST-GAP |
 | `SPIKE_K` / `SPIKE_START` | 3 / 0.8 | `SpikeThreshold` | — | HONEST-GAP (0.8) |
 

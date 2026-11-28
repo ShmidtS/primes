@@ -284,4 +284,23 @@ theorem admitRule_anchor_refuse_uncertainty :
   simp only [admitRule, admissionMargin]
   norm_num
 
+/-! ### Slot price versus byte price (HAGI_v2 e045206: ADMIT_MEM_COST = 1.0) -/
+
+/-- Две цены одного блока роста: MDL-цена его байт `λ_b·4·m` (`AnchorGate.mdl_lambda`,
+`λ_b = 8·ln 2 / N`) и цена слота `λ_M·m/M` (`memoryCost = m/M`). Отношение
+`λ_M/(4·λ_b·M)` — во сколько раз слот дороже байтов; код (`λ_M = 1`, `N = 46 МБ`,
+`M = 28 778`) платит за слот в 72 раза больше MDL-цены, потому что слотов всего
+`MAX_BLOCKS = 4`, а книга — 46 МБ. -/
+theorem slot_vs_bytes_price (lamM lamB m M : ℝ) (hM : 0 < M) (hm : 0 ≠ m) (hB : 0 ≠ lamB) :
+    lamM * (m / M) / (lamB * 4 * m) = lamM / (4 * lamB * M) := by
+  field_simp
+/-- Если цена слота не меньше MDL-цены (`λ_M ≥ 4·λ_b·M`), правило приёма со слотом
+не слабее правила с байтами: каждый блок, принятый по слоту, окупает и свои байты. -/
+theorem slot_price_dominates_bytes (lamM lamB m M : ℝ) (hM : 0 < M) (hm : 0 ≤ m)
+    (h : 4 * lamB * M ≤ lamM) : lamB * 4 * m ≤ lamM * (m / M) := by
+  have e : lamM * (m / M) = (lamM / M) * m := by ring
+  rw [e]
+  calc lamB * 4 * m = (lamB * 4) * m := by ring
+    _ ≤ (lamM / M) * m := mul_le_mul_of_nonneg_right (by rw [le_div_iff₀ hM]; nlinarith) hm
+
 end Hagi.Training
