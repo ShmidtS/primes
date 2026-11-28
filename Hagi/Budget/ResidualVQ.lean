@@ -492,6 +492,29 @@ theorem marginal_rule_boundary :
     (J 3 ≥ J 2) ∧ J 1 < J 2 := by
   intro J; norm_num [J]
 
+/-! ### Idempotence of the quantiser: a quantised save does not accumulate error -/
+/-- Тернаризация с шагом `s > 0`: уровень — ближайший из `{−1, 0, 1}` к `x / s`. -/
+noncomputable def ternCap (s x : ℝ) : ℝ :=
+  s * (if 1 / 2 ≤ x / s then 1 else if x / s ≤ -1 / 2 then -1 else 0)
+/-- Идемпотентность: квантованные уровни — неподвижные точки тернаризации.
+Поэтому цикл «квантовать → деквантовать → (обучить) → квантовать» не накапливает
+ошибку повторного квантования: повторное квантование деквантованных весов даёт то же
+`Q`. Измерено (scripts/ab_quant_cycles.py): после одного квантования 2-бит CE +0.784,
+после трёх циклов «квантование → 10 шагов» +0.702 — модель адаптируется, а не
+накапливает; 4-бит +0.0375 → +0.0362. -/
+theorem ternCap_idempotent (s : ℝ) (hs : 0 < s) (k : ℝ) (hk : k = -1 ∨ k = 0 ∨ k = 1) :
+    ternCap s (k * s) = k * s := by
+  unfold ternCap
+  rcases hk with h | h | h
+  · subst h; rw [mul_div_cancel_right₀ (-1) (ne_of_gt hs)]; norm_num
+  · subst h; rw [zero_mul, zero_div]; norm_num
+  · subst h; rw [mul_div_cancel_right₀ 1 (ne_of_gt hs)]; norm_num
+/-- Деквантование квантованного — тот же уровень: `ternCap s ∘ (· · s)` тождественно
+на уровнях, поэтому сохранение `(Q, s)` и восстановление `Q · s` — без потерь. -/
+theorem ternCap_fixed_on_levels (s : ℝ) (hs : 0 < s) (k : Fin 3) :
+    ternCap s ((![-1, 0, 1] : Fin 3 → ℝ) k * s) = (![-1, 0, 1] : Fin 3 → ℝ) k * s := by
+  fin_cases k <;> exact ternCap_idempotent s hs _ (by norm_num)
+
 /-! ### CE weight of an embedding row: why the residual norm is not the right score -/
 
 /-- Измерено на HAGI_v2 (scripts/ab_rows2_kstar.py, словарь из 256 строк):
