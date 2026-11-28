@@ -16,8 +16,9 @@ bias term `2·b·L/n` dominates the radius. Recomputed (`scripts/audit_constants
 | 24.5 | 201 | 3.217 | **0.669** | 0.288 |
 
 The "full Bonferroni is blind" result (sensitivity 0.65 nat at 975 windows) is
-the tail of `b`, not Bonferroni: with `b = 3` the full certificate (Bonf = 201)
-sees 0.27 nat. Separately, Bonf = 16 of 201 domains costs `201·0.05/16 = 0.63`
+the tail of `b`, not Bonferroni: the table's `b = 3` rows are the *hypothetical*
+case of a bounded difference (0.27 nat with Bonf = 201); clipping reaches part
+of that (0.39, below) because its width is `2c`, not `c`. Separately, Bonf = 16 of 201 domains costs `201·0.05/16 = 0.63`
 false rollbacks **per check** — the 4 rollbacks of 12 admissions (4ee720f) are
 consistent with that, not with real regressions.
 
