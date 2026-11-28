@@ -51,3 +51,5 @@ measurement, waiting for code · PENDING = theory only. Numbers live in the file
 | 41 | [PROPOSAL-f16-scales.md](PROPOSAL-f16-scales.md) | ResidualVQ | LIVE bench-only (19ce2fe, HAGI_F16_SCALES=1: −24 %/−15 %; not on the working path) | scales are 47 % of the export (float32 per 24-weight row); float16 scales: 10174 → 7772 B (−24 %), CE +0.0001 (measured); level entropy coding would give only −3 % |
 
 | 42 | [PROPOSAL-quantised-save.md](PROPOSAL-quantised-save.md) | ResidualVQ | READY | quantised save as the working path (today quantize_model is bench-only): cycles quantise→train do not accumulate (+0.784 → +0.702 at 2-bit, +0.0375 → +0.0362 at 4-bit, measured); 4-bit book 13 142 B vs 87 464 fp32 |
+
+| 43 | [PROPOSAL-clipped-eb-radius.md](PROPOSAL-clipped-eb-radius.md) | PairedGain | READY | clip paired differences at c = 3 nat in paired_margin_eb (admit_false_le_clipped: b = 2c, bias = measured tail): radius 0.67 → 0.27 nat at 975 windows with the full Bonferroni (201), false rollbacks per check 0.63 → 0.05; the 4/12 rollbacks are consistent with 0.63, not with regressions |

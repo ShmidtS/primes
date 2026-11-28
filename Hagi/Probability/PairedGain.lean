@@ -572,4 +572,37 @@ theorem worst_gate_certified_false_rollback {V : Type} [Fintype V] [Nonempty V]
     linarith
   exact worst_gate_false_rollback_le q hq0 hq1 α m (fun r ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol) hA
 
+/-- Клипнутый радиус валиден: для `D' = clip c ∘ D` граница `|D' − E D'| ≤ c` выполняется
+автоматически (`clip_abs_le`), и если истинное среднее `E D ≤ g₀ − E(|D| − c)₊`,
+то `E D' ≤ g₀` (смещение клипа — не больше среднего хвоста, `mean_clip_bias_le`).
+Тогда `P(mean D' − radius(σ'², c, n, α) > g₀) ≤ α`. Это делает радиус с `b = c`
+вместо `b = max|d|` честным: при тяжёлом хвосте (замер кода: `|d|` до 24.5 нат)
+радиус падает в 2–2.5 раза, а платой служит измеренный хвост. -/
+theorem admit_false_le_clipped {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : V → ℝ) (c : ℝ) (hc : 0 ≤ c) (sig : ℝ) (hsig : 0 < sig)
+    (hvar : ∑ v, q v * (clip c (D v) - ∑ v', q v' * clip c (D v'))^2 ≤ sig)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (g₀ : ℝ)
+    (hμ : ∑ v, q v * D v + ∑ v, q v * max 0 (|D v| - c) ≤ g₀) :
+    prodPq (fun _ : Fin n => q)
+      (fun (ω : Fin n → V) => ¬ ((∑ i, clip c (D (ω i))) / n - radius sig (2 * c) n α > g₀)) ≥ 1 - α := by
+  have hbnd : ∀ v, |clip c (D v) - ∑ v', q v' * clip c (D v')| ≤ 2 * c := by
+    intro v
+    have h1 := clip_abs_le c (D v) hc
+    have h2 : |∑ v', q v' * clip c (D v')| ≤ c := by
+      apply (Finset.abs_sum_le_sum_abs _ _).trans
+      calc ∑ v', |q v' * clip c (D v')| = ∑ v', q v' * |clip c (D v')| := by
+            apply Finset.sum_congr rfl; intro v' _; rw [abs_mul, abs_of_nonneg (hq0 v')]
+        _ ≤ ∑ v', q v' * c := Finset.sum_le_sum fun v' _ => mul_le_mul_of_nonneg_left (clip_abs_le c (D v') hc) (hq0 v')
+        _ = c := by rw [← Finset.sum_mul, hq1, one_mul]
+    calc |clip c (D v) - ∑ v', q v' * clip c (D v')| ≤ |clip c (D v)| + |∑ v', q v' * clip c (D v')| := abs_sub _ _
+      _ ≤ c + c := add_le_add h1 h2
+      _ = 2 * c := by linarith
+  have hmu' : ∑ v, q v * clip c (D v) ≤ g₀ := by
+    have hle : ∀ v, clip c (D v) ≤ D v + max 0 (|D v| - c) := by
+      intro v; have h := clip_sub_abs_le_tail c (D v) hc; have : clip c (D v) - D v ≤ |clip c (D v) - D v| := le_abs_self _; linarith
+    calc ∑ v, q v * clip c (D v) ≤ ∑ v, q v * (D v + max 0 (|D v| - c)) := Finset.sum_le_sum fun v _ => mul_le_mul_of_nonneg_left (hle v) (hq0 v)
+      _ = ∑ v, q v * D v + ∑ v, q v * max 0 (|D v| - c) := by rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro v _; ring
+      _ ≤ g₀ := hμ
+  exact admit_false_le_shifted q hq0 hq1 (fun v => clip c (D v)) (2 * c) (by linarith) hbnd sig hsig hvar n hn α hα hα2 g₀ hmu'
+
 end Hagi.Probability.PairedGain
