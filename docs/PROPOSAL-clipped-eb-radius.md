@@ -41,8 +41,11 @@ fitted to the book's numbers (σ = 1.6, 1 % exponential tail to 24.5 nat;
 | 975 | 201 | 0.669 | 3.0 | **0.391** |
 | 1385 | 201 | 0.500 | 4.0 | **0.313** |
 
-So the full Bonferroni certificate costs 0.39 nat of sensitivity instead of
-0.67 (−42 %), and false rollbacks fall from 0.63 to 0.05 per check. `c` is not
+With the current window budget (282 600 / 201 = 1 405 per domain, c976467) and
+`c = 3` the full certificate needs `n*(0.25) = 1 474` windows — so the code is
+within 5 % of certifying 0.25 nat with Bonferroni over all domains **at the
+present cost**; `n*(0.39) = 755`. False rollbacks fall from 0.63 to 0.05 per
+check. `c` is not
 a constant: `c* = argmin_c radius(2c) + mean((|d| − c)₊)` over the book's own
 window differences — compute it once per cycle.
 
