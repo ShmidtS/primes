@@ -29,4 +29,16 @@ theorem certified_decision (V : Type) [Fintype V] [Nonempty V] (q : V → ℝ) (
     prodPq (fun _ : Fin n => q)
       (fun ω => ¬ ((∑ i, D (ω i)) / n - radius sig b n α > lam * dB)) ≥ 1 - α :=
   admit_false_le_shifted q hq0 hq1 D b hb hbnd sig hsig hvar n hn α hα hα2 (lam * dB) hμ
+
+/-- Пол выигрыша `floor` при цене байт `ΔB` — это MDL-цена (`AnchorGate.mdl_lambda`,
+`λ_b = 8·ln 2 / N`) при **эффективном** объёме данных `N_eff = 8·ln 2·ΔB/floor`:
+HAGI_v2 2b63d81 (`ADAPTER_MIN_GAIN = 0.005`, адаптер 384 байта) кодирует
+`N_eff = 425 кБ` — в 183 раза меньше книги 78 МБ, т.е. вечные байты адаптера стоят
+в 183 раза дороже MDL. Пол не выводится из радиуса (при 4096 окнах радиус 0.099
+решает раньше); он выводится из того, *сколько* данных адаптер должен окупить. -/
+theorem floor_as_effective_data (dB floor : ℝ) (hdB : 0 < dB) (hfloor : 0 < floor)
+    (N_eff : ℝ) (hN : N_eff = 8 * Real.log 2 * dB / floor) :
+    floor = (8 * Real.log 2 / N_eff) * dB := by
+  rw [hN]; field_simp
+
 end Hagi.Unified.DecisionRule

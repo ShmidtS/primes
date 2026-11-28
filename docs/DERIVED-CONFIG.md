@@ -212,7 +212,7 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 |---|---|---|---|---|
 | `choose_emb_rows2(lam)` | 5e-4 nat/байт | MDL: `N·CE + 8·ln2·B` — `AnchorGate.mdl_lambda` | `λ = 8·ln 2 / N` (N — байт данных): 6.8e-4 при 8 кБ, 1.4e-5 при 400 кБ | DERIVED (λ не свободна) |
 | `EMB_ROWS2_MIN_FRAC` (auto) | 0.10 | порог ⇒ цена: `ResidualVQ.auto_rule_is_kstar` | θ = λ·b/((1−1/ρ)·c₀); при Fisher-весах кривая немонотонна ⇒ перебор (`sweep_ge_argmin`) | DERIVED / заменён свипом |
-| `ADAPTER_MIN_GAIN` | 0.005 | порог должен быть ≥ радиуса шума | `ε = radius(n, α)`; при n = 4096 радиус 0.073 ≫ 0.005; для ε = 0.005 нужно n* = 764 311 окон | HONEST-GAP в коде: порог ниже шума |
+| `ADAPTER_MIN_GAIN` | 0.005 | `DecisionRule.floor_as_effective_data`: пол = MDL-цена при `N_eff = 8·ln2·ΔB/floor` | ΔB = 384 Б ⇒ N_eff = 425 870 Б — вечные байты адаптера стоят в 183× дороже MDL книги (78 МБ); при 4096 окнах радиус 0.099 решает раньше пола (2b63d81) | DERIVED (цена вечных байт; пол не активен при текущем радиусе) |
 | `FIBER_MIN_GAIN` | 0.01 | то же | n* = 193 272 окон для ε = 0.01 | HONEST-GAP в коде |
 | `ADAPTER_VAL_WINDOWS` | 4096 | из требуемого порога | `n = n*(ε)` | DERIVED (обратно к MIN_GAIN) |
 | `ANCHOR_SE_MULT` | 4.0 | 4·SE — не EB-гарантия | `AnchorGate.anchor_windows_certified`: допуск ε сертифицирован при n ≥ n*(ε) | HONEST-GAP: замена на радиус |
