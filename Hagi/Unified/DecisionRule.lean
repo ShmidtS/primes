@@ -41,4 +41,14 @@ theorem floor_as_effective_data (dB floor : ℝ) (hdB : 0 < dB) (hfloor : 0 < fl
     floor = (8 * Real.log 2 / N_eff) * dB := by
   rw [hN]; field_simp
 
+/-- Пол выигрыша как горизонт окупаемости: `floor = 8·ln 2·ΔB / (T_pay·N_intake)` —
+MDL-цена `ΔB` вечных байт, размазанная по `T_pay` приёмам данных по `N_intake` байт.
+HAGI_v2 de9f7b5: `ADAPTER_MIN_GAIN = 0.005` при `ΔB = 384` Б — это `T_pay = 2`
+приёма (`N_eff = 426 кБ`). Единственный свободный выбор — `T_pay`; всё остальное
+выводится (`AnchorGate.mdl_lambda`). -/
+theorem floor_of_horizon (dB N_intake floor : ℝ) (hdB : 0 < dB) (hN : 0 < N_intake)
+    (T_pay : ℝ) (hT : 0 < T_pay) (h : floor = 8 * Real.log 2 * dB / (T_pay * N_intake)) :
+    floor = (8 * Real.log 2 / (T_pay * N_intake)) * dB := by
+  rw [h]; field_simp
+
 end Hagi.Unified.DecisionRule
