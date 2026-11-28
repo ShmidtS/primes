@@ -71,10 +71,9 @@ Holdout/LCB/cosine/Muon в структуру не вошли: их теорем
 x₂ = (1,1), `B = 2`: S_batch = 7·(5+2) = 49, γ*_batch = 1/49,
 γ*_mean = 2/49.
 
-Столбцы: параметр | код | выведено | отношение | статус | теорема.
 
 | Параметр | Код | Выведено | Отн. | Статус | Теорема |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|
 | γ (guarded Adam lr) | 0.003 | γ* = 1/S_batch (mean: B/S_batch), S_batch = ‖wo‖_F²·Σ_t‖x t‖₂² — FirstLayerLipBatch; DERIVED-формула; число — HONEST-GAP до телеметрии PROPOSAL-smoothness-logging | — | HONEST-GAP | w1BatchCE_optimal_step_drop FirstLayerLipBatch.lean:218; nl_drop_optimal NegativeTransfer.lean:481 |
 | S (W1 smoothness) witness | — | 7·5 = 35 | — | BOUNDED | w1CE_descent_lemma FirstLayerLip.lean:258 (witness, не код) |
 | γ* = 1/S witness (W1, plain GD) | — | 1/35 = 0.0286 | — | BOUNDED | w1CE_optimal_step_drop :392 (witness, не код) |
