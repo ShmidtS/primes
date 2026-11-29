@@ -15,7 +15,7 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | 10 | [DERIVED-CONFIG.md](DERIVED-CONFIG.md) |  | PENDING | Every training parameter is DERIVED (formula + number) or an HONEST GAP |
 | 11 | [PROPOSAL-smoothness-logging.md](PROPOSAL-smoothness-logging.md) |  | UNVERIFIED | Telemetry only: ‖w_o‖_F² per block, max/Σ‖x_t‖² per batch |
 | 12 | [PROPOSAL-ef21-adaptive-scale.md](PROPOSAL-ef21-adaptive-scale.md) | EF21Scale | PENDING | Ternary EF21 scale s = ‖m‖_∞/2 per step instead of frozen 0.2·max |
-| 13 | [PROPOSAL-paired-gain-eb.md](PROPOSAL-paired-gain-eb.md) | PairedGain | LIVE | Paired-gain lower bound mean − r_EB instead of mean − 2.4·SE at both call sites |
+| 13 | [PROPOSAL-paired-gain-eb.md](PROPOSAL-paired-gain-eb.md) | PairedGain | LIVE | Paired-gain lower bound mean − r_EB instead of mean − 2.4·SE at both call sites ; `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol per domain, false rollback ≤ m·α — matches `WORST_GATE_MARGIN` hypothesis) |
 | 14 | [PROPOSAL-lazy-second-moment.md](PROPOSAL-lazy-second-moment.md) | LazyAdam | LIVE (lazy Adam) | Lazy second moment for 2-D tables: dense decay drives rare byte rows to zero |
 | 15 | [PROPOSAL-snr-table-lr.md](PROPOSAL-snr-table-lr.md) | AdamSNR | UNVERIFIED | Table-optimizer stationary Adam factor (μ/σ)/√(1+(μ/σ)²) |
 | 16 | [PROPOSAL-adam-rel-reset.md](PROPOSAL-adam-rel-reset.md) | AdamRel | UNWIRED | Reset step_count and Adam moments at the start of each new domain |

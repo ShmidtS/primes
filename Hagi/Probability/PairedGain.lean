@@ -572,6 +572,30 @@ theorem worst_gate_certified_false_rollback {V : Type} [Fintype V] [Nonempty V]
     linarith
   exact worst_gate_false_rollback_le q hq0 hq1 α m (fun r ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol) hA
 
+/-- Сдвинутая форма worst-domain rollback: при истинном ухудшении каждого домена `≤ tol`
+вероятность «хотя бы один домен принят при превышении допуска» ≤ `m·α` (Bonferroni). -/
+theorem worst_gate_certified_false_rollback_shifted {V : Type} [Fintype V] [Nonempty V]
+    {n m : ℕ} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : Fin m → V → ℝ) (b sig α tol : ℝ) (hb : 0 ≤ b)
+    (hbnd : ∀ r v, |D r v - ∑ v', q v' * D r v'| ≤ b)
+    (hsig : 0 < sig) (hμ : ∀ r, ∑ v, q v * D r v ≤ tol)
+    (hvar : ∀ r, ∑ v, q v * (D r v - ∑ v', q v' * D r v') ^ 2 ≤ sig)
+    (hn : 0 < n) (hα : 0 < α) (hα2 : α < 1) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ r : Fin m, (∑ i, D r (ω i)) / n - radius sig b n α > tol)
+      ≤ (m : ℝ) * α := by
+  have hA : ∀ r : Fin m, prodPq (fun _ : Fin n => q)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol) ≤ α := by
+    intro r
+    have := admit_false_le_shifted q hq0 hq1 (D r) b hb (hbnd r) sig hsig (hvar r) n hn α hα hα2 tol (hμ r)
+    have hcomp := prodPq_compl (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol)
+    have hle1 := prodPq_le_one (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol)
+    rw [hcomp] at this
+    linarith
+  exact worst_gate_false_rollback_le q hq0 hq1 α m (fun r ω => (∑ i, D r (ω i)) / n - radius sig b n α > tol) hA
+
 /-- Клипнутый радиус валиден: для `D' = clip c ∘ D` граница `|D' − E D'| ≤ c` выполняется
 автоматически (`clip_abs_le`), и если истинное среднее `E D ≤ g₀ − E(|D| − c)₊`,
 то `E D' ≤ g₀` (смещение клипа — не больше среднего хвоста, `mean_clip_bias_le`).

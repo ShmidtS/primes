@@ -27,7 +27,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 
 | Layer | Module | Certificate | Code (HAGI_v2) |
 |---|---|---|---|
-| Measurement | `PairedGain` | `radius` (EB), `admit_false_le`, `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
+| Measurement | `PairedGain` | `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
 | Windows | `ValWindows`, `ValCoverage`, `ValCost` | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
 | Step | `CertifiedLoop` | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
 | Composition | `CertifiedStepCompose` | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
@@ -107,11 +107,12 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 
 ## Weak spots (true, but narrower than the code needs)
 
-* **`hmean = 0` vs `μ ≤ g₀`.** Every gate must use the *shift*ed EB form
-  (`admit_false_le_shifted` / `certified_decision`); the unshifted `admit_false_le`
-  is only the special case "true gain exactly zero". The two-condition gate was
-  moved to the shifted form in this pass; `J3_commit_false_le` was a duplicate of
-  `certified_decision (lam := 0)` and is removed.
+* **`hmean = 0` vs `μ ≤ g₀` — closed.** Every gate now has the *shift*ed EB form:
+  `admit_false_le_shifted`, `certified_decision`, `admit_two_conditions_false_le`
+  (shifted), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol per domain,
+  false rollback ≤ m·α). The unshifted lemmas remain as the special case "true
+  gain exactly zero"; the code agent's `WORST_GATE_MARGIN` (4f5dc81) implements the
+  shifted rule (tol = 0.25), so the certificate now matches the code's hypothesis.
 * **JVP transfer: the finite-`ε` error is now quantified** (`direction_fd_error`):
   if `f'` is L-Lipschitz along the ray, `‖f(θ+εu) − fθ − ε f'u‖ ≤ L ε²‖u‖²`; at
   `ε = 1e-3` this is `1e-6·L·‖u‖²` against float32 round-off ~1e-7 relative — the
