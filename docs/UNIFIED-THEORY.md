@@ -111,6 +111,13 @@ data → windows ──► paired EB gate ──► certified step ──► com
   finite-difference direction is as accurate as the arithmetic. What is *not*
   formalised: the value of L for the HAGI_v2 trunk (needs a measured bound on
   the Hessian of the logits along Muon directions).
+* **η* minimises the bound, it does not certify descent.** `eta_star_stationary`:
+  the majorant `g(η) = −Aη + (V/M²)(e^{ηM} − 1 − ηM)` has `g'(η*) = 0`, but its
+  *value* there `Δ* = ((AM+V)/M²)·ln(1+AM/V) − A/M` can be positive (A = M = V = 1:
+  Δ* ≈ 0.386). The hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest
+  *upper bound* on the rise. A certified non-rise needs `η` below the root of `g`
+  (exists iff `A·M/V > 0` and `g(0) = 0`, `g` convex) — the code should solve for the
+  root (one Newton run from η*) and clip, not take η* as a drop.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.

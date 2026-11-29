@@ -90,4 +90,29 @@ theorem batch_majorant_le (A η M R V : ℝ) (h1 : -η * A + (V / M ^ 2) * (Real
     (h2 : -η * A + η ^ 2 * R ^ 2 / 8 ≤ v) :
     min (-η * A + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M)) (-η * A + η ^ 2 * R ^ 2 / 8) ≤ min u v :=
   min_le_min h1 h2
+
+/-- Мажоранта Беннетта `g(η) = −Aη + (V/M²)(e^{ηM} − 1 − ηM)` дифференцируема, `g'(η) = −A + (V/M)(e^{ηM}−1)`. -/
+theorem majorant_deriv (A M V η : ℝ) (hM : 0 < M) (hV : 0 < V) :
+    HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (η * M) - 1)) η := by
+  have hc : HasDerivAt (fun t : ℝ => t * M) M η := by simpa [one_mul] using (hasDerivAt_id η).mul_const M
+  have h1 : HasDerivAt (fun t => Real.exp (t * M)) (M * Real.exp (η * M)) η := by
+    have := (Real.hasDerivAt_exp (η * M)).comp η hc
+    simpa [Function.comp_def, mul_comm] using this
+  have h2 : HasDerivAt (fun t => Real.exp (t * M) - 1 - t * M) (M * Real.exp (η * M) - M) η := by
+    convert (h1.sub (hasDerivAt_const η 1)).sub hc using 1 <;> ring
+  have h3 : HasDerivAt (fun t => (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      ((V / M ^ 2) * (M * Real.exp (η * M) - M)) η := h2.const_mul _
+  have h4 : HasDerivAt (fun t => -A * t) (-A) η := by simpa [one_mul] using (hasDerivAt_id η).const_mul (-A)
+  convert h4.add h3 using 1 <;> field_simp <;> ring
+/-- Оптимальный шаг `η*` (`η*·M = ln(1 + A·M/V)`) — стационарная точка мажоранты.
+Внимание: значение в ней `Δ* = ((AM+V)/M²)·ln(1+AM/V) − A/M` может быть > 0 при большом шуме
+(A = M = V = 1: Δ* ≈ 0.386) — гарантия убывания требует η < корня, а не η = η*. -/
+theorem eta_star_stationary (A M V η : ℝ) (hA : 0 ≤ A) (hM : 0 < M) (hV : 0 < V)
+    (hstar : η * M = Real.log (1 + A * M / V)) :
+    HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) 0 η := by
+  convert majorant_deriv A M V η hM hV using 1
+  have hs : 0 < 1 + A * M / V := by positivity
+  have hexp : Real.exp (η * M) = 1 + A * M / V := by rw [hstar]; exact Real.exp_log hs
+  rw [hexp]; field_simp; ring
 end Hagi.Theory.BennettOneSided
