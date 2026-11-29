@@ -92,4 +92,24 @@ theorem signal_share_le (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g 
   have := (div_le_iff₀ hpos).mp h
   rw [dot_projOut_self U hU g]
   exact this
+
+/-- Матричный вес `G : Fin k → (Fin n → ℝ)` (столбцы `G j`): код считает `ρ` по Фробениусу;
+это в точности взвешенное среднее столбцовых `rhoFree` с весами `‖G j‖²`. -/
+theorem rhoFree_matrix_eq (U : Fin r → (Fin n → ℝ)) (hU : Orthonormal U) {k : ℕ} (G : Fin k → (Fin n → ℝ))
+    (hG : 0 < ∑ j, dot (G j) (G j)) :
+    (∑ j, dot (projOut U (G j)) (projOut U (G j))) / (∑ j, dot (G j) (G j))
+      = (∑ j, dot (G j) (G j) * rhoFree U (G j)) / (∑ j, dot (G j) (G j)) := by
+  rw [Finset.sum_div, Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  by_cases hz : dot (G j) (G j) = 0
+  · have h0 : G j = 0 := by
+      funext i
+      have h := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_self_nonneg ((G j) i))).mp hz
+      simpa using h i (Finset.mem_univ i)
+    have hp : projOut U 0 = 0 := by
+      have := projOut_smul U (0:ℝ) (0 : Fin n → ℝ)
+      simpa using this
+    simp [h0, hp, dot]
+  · unfold rhoFree
+    field_simp [hz]
 end Hagi.Step.GPM
