@@ -142,3 +142,18 @@ flops на шаг + 4 байта·N памяти; на toy CE с `HAGI_EMA=1` и
 (2.2485, `scripts/ab_opt_ema_mad.py`). Либо `HAGI_EMA` default → `"0"`, либо
 использовать EMA (Polyak–Ruppert: инференс/rollback по `ema` даёт меньшую
 дисперсию финального CE — но это надо измерить, пока выгоды нет).
+
+## PROPOSAL 53 — выбор snapshot vs ema без радиуса
+
+`train_optimal` (optimal_lm.py 708): `if ev < best_val: picked = "ema"`. Обе величины
+измерены на одном контроле; выбор лучшего из двух по зашумлённому контролю даёт
+оптимистическое смещение ≈ `0.56·σ/√n` nat (σ — стандартное отклонение CE по окнам
+контроля, n — число окон). При σ ≈ 0.05 и n ≈ 1000 это 0.001 nat — мало, но это
+ровно тот же класс, что и гейт роста. Патч — тот же `paired_margin_eb`, что уже
+используется в `unified.py` (ed76940):
+```python
+# вместо ev < best_val:
+d = ce_per_window(ema_weights) - ce_per_window(snapshot_weights)   # paired по окнам контроля
+take_ema = d.mean() + paired_margin_eb(d, n_states=len(d), delta=0.05) < 0
+```
+Выбор ema — только если средний выигрыш превышает радиус шума (`DecisionRule.certified_decision`).
