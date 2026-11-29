@@ -18,7 +18,10 @@ HAGI_v2 mixed_loss (b0730e8): `loss = −log(W·p + (1−W)·q)` на верно
   при `p ≪ q` эффективный шаг меньше в `p/q` раз — нейрон недоучен (их +0.1 nat);
 * инференс: `F(W) = Σ −log m(W)` выпукла, минимум существует и единствен, если
   какая-то позиция имеет `p ≠ q`; всюду `p ≤ q` ⇒ лучший `W = 0`, всюду `p ≥ q` ⇒ `W = 1`.
-  Оптимум — свойство потока (каких позиций больше), не константа.
+  Оптимум — свойство потока (каких позиций больше), не константа;
+* контроль через смесь (91c2eff): ошибка смеси ≤ −log q − log(1−W) при любом нейроне
+  (`mix_gate_blind`) и реагирует на деградацию нейрона не сильнее `W·Δp/((1−W)·q)`
+  (`mixloss_degradation_le`) — приём домена по смеси скрывает ослабление нейрона.
 
 Измерено на их коде (`scripts/ab_mix_w.py`, toy-домен, обученный нейрон против
 символьного предиктора без модели): нейрон CE 0.249, символьная 0.107, символьная
@@ -209,4 +212,38 @@ theorem mixsum_one_strict {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : 
     refine Finset.sum_congr rfl fun i _ => ?_; congr 1; ring
   have h := mixsum_zero_strict Q P s hQ hP hge j hj hgt (1 - W) (by linarith) (by linarith)
   rw [key (1 - W), key 0] at h; simpa using h
+/-- Слепота контроля через смесь (HAGI_v2 91c2eff: нейрон 2.49 против 2.19 — смесь не
+заметила). Ошибка смеси не превышает `−log q − log(1−W)` при любом нейроне: порог `τ`
+на смесь принимает любой нейрон, если `−log q ≤ τ + log(1−W)`; при весе Хеджа нейрона
+0.05–0.21 окно невидимости почти полное. -/
+theorem mix_gate_blind (W p q : ℝ) (hW : 0 ≤ W) (hW1 : W < 1) (hp : 0 < p) (hq : 0 < q) :
+    mixloss W p q ≤ -Real.log q - Real.log (1 - W) := by
+  have hm := mixm_pos W p q hW hW1.le hp hq
+  have hqle : (1 - W) * q ≤ mixm W p q := by unfold mixm; nlinarith [mul_nonneg hW hp.le]
+  have h := Real.log_le_log (mul_pos (sub_pos.mpr hW1) hq) hqle
+  rw [Real.log_mul (sub_pos.mpr hW1).ne' hq.ne'] at h
+  unfold mixloss; linarith
+/-- Деградация нейрона видна смеси не сильнее, чем `W·(p − p')/((1−W)·q)`: при малом
+`W/(1−W)` (вес Хеджа) ошибка смеси почти не реагирует на ошибку нейрона. -/
+theorem mixloss_degradation_le (W p p' q : ℝ) (hW : 0 ≤ W) (hW1 : W < 1) (hp : 0 < p)
+    (hp' : 0 < p') (hq : 0 < q) (hpp' : p' ≤ p) :
+    mixloss W p' q - mixloss W p q ≤ W * (p - p') / ((1 - W) * q) := by
+  have hm := mixm_pos W p q hW hW1.le hp hq; have hm' := mixm_pos W p' q hW hW1.le hp' hq
+  have hqle' : (1 - W) * q ≤ mixm W p' q := by unfold mixm; nlinarith [mul_nonneg hW hp'.le]
+  have h1 : Real.log (mixm W p q) - Real.log (mixm W p' q) ≤ (mixm W p q - mixm W p' q) / mixm W p' q := by
+    have h := Real.log_le_sub_one_of_pos (div_pos hm hm')
+    rw [Real.log_div hm.ne' hm'.ne'] at h
+    have e : mixm W p q / mixm W p' q - 1 = (mixm W p q - mixm W p' q) / mixm W p' q := by field_simp
+    linarith
+  rw [le_div_iff₀ hm'] at h1
+  rw [show mixm W p q - mixm W p' q = W * (p - p') by unfold mixm; ring] at h1
+  have hq' : (0:ℝ) < (1 - W) * q := mul_pos (sub_pos.mpr hW1) hq
+  rw [le_div_iff₀ hq']
+  unfold mixloss
+  by_cases hs : 0 ≤ Real.log (mixm W p q) - Real.log (mixm W p' q)
+  · have hmul := mul_le_mul_of_nonneg_left h1 hs
+    nlinarith [mul_nonneg (sub_nonneg.mpr hpp') (mul_nonneg hW hq.le)]
+  · have hle : (Real.log (mixm W p q) - Real.log (mixm W p' q)) * ((1 - W) * q) ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg (le_of_lt (lt_of_not_ge hs)) hq'.le
+    nlinarith [mul_nonneg (sub_nonneg.mpr hpp') (mul_nonneg hW hq.le)]
 end Hagi.Information.MixWeights
