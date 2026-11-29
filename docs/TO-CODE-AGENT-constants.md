@@ -150,6 +150,15 @@ PPM/LZP в C и батчевый forward в compress — инженерия, т�
 `g` выпукла, `g'(0) = −A < 0`) — один Ньютон от η* внутрь; шаг `clip(η, 0, η_root)`.
 Отчёт hagi_opt называет Δ* «гарантированным падением» — это верхняя граница прироста.
 
+## Bonferroni в worst-domain гейте: α делить на число ДОМЕНОВ, не состояний (13, shifted)
+
+`worst_gate_certified_false_rollback_shifted`: ложный откат ≤ m·α при радиусе с `α`
+на домен; для сертификата ≤ α нужен радиус с `α/m` (m — число доменов, 397).
+В `unified.py:1083` `paired_margin_eb(diff, n_states=n_eval)` делит α на число
+*состояний*, а max берётся по доменам — при m > n_eval сертификат даёт ≤ m·α, не α.
+Фикс: `n_states = n_eval * len(domains)` (одна строка), либо top-k доменов с явным k
+в сертификате. Не включайте `HAGI_PAIRED_ANCHOR` по умолчанию до этой правки.
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус
