@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Mathlib.Tactic
+import Mathlib
 open scoped Topology
 
 /-!
@@ -296,4 +296,28 @@ theorem mixloss_grad_eq_weighted (W p q : ℝ) (hW : 0 < W) (hW1 : W ≤ 1) (hp 
     -W / mixm W p q = (W * p / mixm W p q) * (-1 / p) := by
   have hm : mixm W p q ≠ 0 := ne_of_gt (mixm_pos W p q hW.le hW1 hp hq)
   field_simp [mixm]
+
+/-- Производная `mixloss` по весу: `d/dW (−log m) = (q − p)/m`. -/
+theorem mixloss_deriv (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hW : 0 < W) (hW1 : W < 1) :
+    HasDerivAt (fun w => mixloss w p q) ((q - p) / mixm W p q) W := by
+  have hm : ∀ w, mixm w p q = w * p + (1 - w) * q := fun w => rfl
+  have hmW : 0 < mixm W p q := mixm_pos W p q hW.le hW1.le hp hq
+  have h1 : HasDerivAt (fun w => mixm w p q) (p - q) W := by
+    have h2 := ((hasDerivAt_id W |>.mul_const p).sub (hasDerivAt_id W |>.mul_const q)).add (hasDerivAt_const W q)
+    convert h2 using 1
+    · funext w; simp only [Pi.add_apply, Pi.sub_apply, id_eq]; show w * p + (1 - w) * q = _; ring
+    · ring
+  have h3 := (Real.hasDerivAt_log (x := mixm W p q) (ne_of_gt hmW)).comp W h1
+  have h3' : HasDerivAt (fun w => Real.log (mixm w p q)) ((mixm W p q)⁻¹ * (p - q)) W := h3
+  have h4 : HasDerivAt (fun w => -Real.log (mixm w p q)) (-((mixm W p q)⁻¹ * (p - q))) W := h3'.neg
+  unfold mixloss
+  convert h4 using 1 <;> rw [div_eq_mul_inv] <;> ring
+/-- Производная суммы по `W`: `d/dW mixsum(W) = Σ (q_i − p_i)/m_i(W)`. -/
+theorem mixsum_deriv {ι : Type} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι) (W : ℝ) (hW : 0 < W) (hW1 : W < 1)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) :
+    HasDerivAt (fun w => mixsum w P Q s) (∑ i ∈ s, (Q i - P i) / mixm W (P i) (Q i)) W := by
+  unfold mixsum
+  have h := HasDerivAt.sum (u := s) (fun i hi => mixloss_deriv W (P i) (Q i) (hP i hi) (hQ i hi) hW hW1)
+  convert h using 1
+  · funext w; simp [Finset.sum_apply]
 end Hagi.Information.MixWeights
