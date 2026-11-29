@@ -96,6 +96,7 @@ import Hagi.Learning.SpectralBudget
 import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
 import Hagi.Information.Capacity
+import Hagi.Information.MixWeights
 import Hagi.Information.MixtureCoding
 import Hagi.Information.SoftmaxTemp
 import Hagi.Information.SemCache

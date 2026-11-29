@@ -1,0 +1,180 @@
+/-
+Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
+-/
+import Mathlib.Tactic
+open scoped Topology
+
+/-!
+# MixWeights — вес нейрона в смеси с символьной частью
+
+HAGI_v2 mixed_loss (b0730e8): `loss = −log(W·p + (1−W)·q)` на верном байте, `p` —
+нейрон, `q` — символьная часть (PPM/LZP), `W = HAGI_MIX_W`. Их замер: обучение через
+смесь не меняет ошибку смеси и ухудшает нейрон (+0.01…+0.17 nat); вес нейрона в смеси
+Хеджа 0.05–0.21. Здесь два ответа на вопрос «какой W лучший»:
+
+* обучение: градиент по `p` равен `−W/m`, т.е. позиция получает вес `W·p/m ≤ 1`
+  относительно CE; где символьная часть уверена, вес → 0, где `q = 0` — остаётся 1.
+  Смесь-обучение = CE с подавлением известных позиций, а не «учёба вместе»;
+  при `p ≪ q` эффективный шаг меньше в `p/q` раз — нейрон недоучен (их +0.1 nat);
+* инференс: `F(W) = Σ −log m(W)` выпукла, минимум существует и единствен, если
+  какая-то позиция имеет `p ≠ q`; всюду `p ≤ q` ⇒ лучший `W = 0`, всюду `p ≥ q` ⇒ `W = 1`.
+  Оптимум — свойство потока (каких позиций больше), не константа.
+-/
+
+open scoped Topology
+namespace Hagi.Information.MixWeights
+/-- Смесь нейрона и символьной части (HAGI_v2 mixed_loss, HAGI_MIX_W = W):
+`m = W·p + (1−W)·q`, потеря `−log m` на верном байте; `p` — вероятность нейрона
+(зависит от параметров), `q` — символьной части (нет). -/
+noncomputable def mixm (W p q : ℝ) : ℝ := W * p + (1 - W) * q
+theorem mixm_pos (W p q : ℝ) (hW : 0 ≤ W) (hW1 : W ≤ 1) (hp : 0 < p) (hq : 0 < q) :
+    0 < mixm W p q := by
+  have h1 : 0 ≤ W * p := mul_nonneg hW hp.le
+  have h2 : 0 ≤ (1 - W) * q := mul_nonneg (sub_nonneg.mpr hW1) hq.le
+  unfold mixm; nlinarith
+/-- Градиент потери смеси по `p` есть `−W/m`; относительно CE-градиента `−1/p`
+позиция получает вес `W·p/m ≤ 1`: смесь учит нейрон тем слабее, чем увереннее
+символьная часть. Равенство ⇔ `W = 1` (при `q > 0`). -/
+theorem mix_weight_ratio_le_one (W p q : ℝ) (hW : 0 < W) (hW1 : W ≤ 1) (hp : 0 < p)
+    (hq : 0 < q) : W * p / mixm W p q ≤ 1 ∧ (W * p / mixm W p q = 1 ↔ W = 1) := by
+  have hm := mixm_pos W p q hW.le hW1 hp hq
+  constructor
+  · rw [div_le_one hm]; unfold mixm; nlinarith
+  · rw [div_eq_one_iff_eq hm.ne']; unfold mixm; constructor <;> intro h
+    · nlinarith
+    · subst h; simp [mixm]
+/-- Где символьная часть даёт `q = 0` (остаток), вес позиции равен `1` при любом `W > 0`, `p > 0`. -/
+theorem mix_weight_residual (W p : ℝ) (hW : 0 < W) (hp : 0 < p) : W * p / mixm W p 0 = 1 := by
+  unfold mixm; simp only [mul_zero, add_zero]; exact div_self (mul_ne_zero hW.ne' hp.ne')
+theorem mixm_tendsto (p q : ℝ) : Filter.Tendsto (fun W : ℝ => mixm W p q) (nhds (0:ℝ)) (nhds q) := by
+  have h1 : Filter.Tendsto (fun W : ℝ => W * p) (nhds (0:ℝ)) (nhds 0) := by
+    simpa using Filter.Tendsto.mul (f := fun W : ℝ => W) (g := fun _ : ℝ => p)
+      (Filter.tendsto_id (x := nhds (0:ℝ))) tendsto_const_nhds
+  have h2 : Filter.Tendsto (fun W : ℝ => (1 - W) * q) (nhds (0:ℝ)) (nhds q) := by
+    have h := Filter.Tendsto.mul (f := fun W : ℝ => 1 - W) (g := fun _ : ℝ => q)
+      ((tendsto_const_nhds (x := (1:ℝ))).sub (Filter.tendsto_id (x := nhds (0:ℝ)))) tendsto_const_nhds
+    simpa using h
+  unfold mixm; simpa using h1.add h2
+/-- При `q > 0` вес позиции стремится к `0` вместе с `W`: в пределе нейрон учит только остаток. -/
+theorem mix_weight_tendsto_zero (p q : ℝ) (hq : 0 < q) :
+    Filter.Tendsto (fun W : ℝ => W * p / mixm W p q) (nhds (0:ℝ)) (nhds 0) := by
+  have e : (fun W : ℝ => W * p / mixm W p q) =ᶠ[nhds (0:ℝ)] fun W => W * (p / mixm W p q) := by
+    filter_upwards [] with W; ring
+  refine Filter.Tendsto.congr' e.symm ?_
+  have hd : Filter.Tendsto (fun W : ℝ => p / mixm W p q) (nhds (0:ℝ)) (nhds (p / q)) :=
+    Filter.Tendsto.div tendsto_const_nhds (mixm_tendsto p q) hq.ne'
+  have h := Filter.Tendsto.mul (f := fun W : ℝ => W) (g := fun W : ℝ => p / mixm W p q) (a := 0) (b := p / q)
+    (Filter.tendsto_id (x := nhds (0:ℝ))) hd
+  convert h using 1 <;> simp
+/-- Потеря смеси на одной позиции как функция веса: `f(W) = −log m(W)`. -/
+noncomputable def mixloss (W p q : ℝ) : ℝ := -Real.log (mixm W p q)
+/-- `f` выпукла по `W` (AM–GM для `m` и монотонность логарифма). -/
+theorem mixloss_convex (a b p q : ℝ) (hp : 0 < p) (hq : 0 < q) (ha : 0 ≤ a) (ha1 : a ≤ 1)
+    (hb : 0 ≤ b) (hb1 : b ≤ 1) :
+    mixloss ((a + b) / 2) p q ≤ (mixloss a p q + mixloss b p q) / 2 := by
+  have ma : 0 < mixm a p q := mixm_pos a p q ha ha1 hp hq
+  have mb : 0 < mixm b p q := mixm_pos b p q hb hb1 hp hq
+  have mm : 0 < mixm ((a + b) / 2) p q := mixm_pos _ _ _ (by linarith) (by linarith) hp hq
+  have hmid : mixm ((a + b) / 2) p q = (mixm a p q + mixm b p q) / 2 := by unfold mixm; ring
+  have amgm : Real.sqrt (mixm a p q * mixm b p q) ≤ mixm ((a + b) / 2) p q := by
+    rw [hmid, Real.sqrt_le_iff]
+    refine ⟨by linarith, ?_⟩
+    rw [div_pow]
+    nlinarith [sq_nonneg (mixm a p q - mixm b p q)]
+  have hlog : Real.log (Real.sqrt (mixm a p q * mixm b p q)) ≤ Real.log (mixm ((a + b) / 2) p q) :=
+    Real.log_le_log (Real.sqrt_pos.mpr (mul_pos ma mb)) amgm
+  rw [Real.log_sqrt (mul_nonneg ma.le mb.le), Real.log_mul ma.ne' mb.ne'] at hlog
+  unfold mixloss; linarith
+/-- На одной позиции минимум — на границе: если нейрон не лучше символьной части
+(`p ≤ q`), смесь с `W = 0` не хуже любого `W`. -/
+theorem mixloss_le_of_p_le_q (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : p ≤ q) (hW : 0 ≤ W)
+    (hW1 : W ≤ 1) : mixloss 0 p q ≤ mixloss W p q := by
+  have m0 : 0 < mixm 0 p q := by unfold mixm; simpa using hq
+  have hm : mixm W p q ≤ mixm 0 p q := by
+    have h := mul_le_mul_of_nonneg_left hpq hW; unfold mixm; nlinarith
+  have hl := Real.log_le_log (mixm_pos W p q hW hW1 hp hq) hm
+  unfold mixloss; linarith [hl]
+/-- Строгая версия: при `p ≠ q` и `a < b` середина строго лучше концов — на одной позиции
+минимум единственный (и лежит на границе, `mixloss_le_of_p_le_q`); по сумме позиций
+с разными знаками `p − q` минимум единственный и внутренний. -/
+theorem mixloss_strict_convex (a b p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : p ≠ q) (ha : 0 ≤ a)
+    (hab : a < b) (hb1 : b ≤ 1) : mixloss ((a + b) / 2) p q < (mixloss a p q + mixloss b p q) / 2 := by
+  have ma : 0 < mixm a p q := mixm_pos a p q ha (by linarith) hp hq
+  have mb : 0 < mixm b p q := mixm_pos b p q (by linarith) hb1 hp hq
+  have mm : 0 < mixm ((a + b) / 2) p q := mixm_pos _ _ _ (by linarith) (by linarith) hp hq
+  have hmid : mixm ((a + b) / 2) p q = (mixm a p q + mixm b p q) / 2 := by unfold mixm; ring
+  have hne : mixm a p q ≠ mixm b p q := by
+    intro h; unfold mixm at h; have : (b - a) * (p - q) = 0 := by nlinarith
+    rcases mul_eq_zero.mp this with h1 | h2
+    · exact absurd (by linarith) (ne_of_lt hab)
+    · exact hpq (by linarith)
+  have hamgm : Real.sqrt (mixm a p q * mixm b p q) < mixm ((a + b) / 2) p q := by
+    rw [hmid, Real.sqrt_lt (mul_nonneg ma.le mb.le) (by linarith)]
+    rw [div_pow]; nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr hne)]
+  have hlog := Real.log_lt_log (Real.sqrt_pos.mpr (mul_pos ma mb)) hamgm
+  rw [Real.log_sqrt (mul_nonneg ma.le mb.le), Real.log_mul ma.ne' mb.ne'] at hlog
+  unfold mixloss; linarith [hlog]
+/-- Сумма по конечному набору позиций `i` (нейрон `P i`, символьная часть `Q i`). -/
+noncomputable def mixsum (W : ℝ) {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) : ℝ :=
+  ∑ i ∈ s, mixloss W (P i) (Q i)
+/-- Выпуклость суммы (по `W ∈ [a, b]`). -/
+theorem mixsum_convex {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : ∀ i ∈ s, 0 < P i)
+    (hQ : ∀ i ∈ s, 0 < Q i) (a b : ℝ) (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1) :
+    mixsum ((a + b) / 2) P Q s ≤ (mixsum a P Q s + mixsum b P Q s) / 2 := by
+  unfold mixsum
+  conv_rhs => rw [add_div, Finset.sum_div, Finset.sum_div]
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_le_sum fun i hi => by simpa [add_div] using mixloss_convex a b (P i) (Q i) (hP i hi) (hQ i hi) ha ha1 hb hb1
+/-- Если всюду нейрон не лучше символьной части, лучший вес нейрона — ноль. -/
+theorem mixsum_zero_best {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : ∀ i ∈ s, 0 < P i)
+    (hQ : ∀ i ∈ s, 0 < Q i) (hle : ∀ i ∈ s, P i ≤ Q i) (W : ℝ) (hW : 0 ≤ W) (hW1 : W ≤ 1) :
+    mixsum 0 P Q s ≤ mixsum W P Q s := by
+  unfold mixsum; exact Finset.sum_le_sum fun i hi =>
+    mixloss_le_of_p_le_q W (P i) (Q i) (hP i hi) (hQ i hi) (hle i hi) hW hW1
+/-- Единственность минимума суммы: если на какой-то позиции `P ≠ Q`, два разных веса
+не могут оба быть минимумами (строгая выпуклость в середине). -/
+theorem mixsum_min_unique {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : ∀ i ∈ s, 0 < P i)
+    (hQ : ∀ i ∈ s, 0 < Q i) (j : ι) (hj : j ∈ s) (hne : P j ≠ Q j) (W₁ W₂ : ℝ) (h₁ : 0 ≤ W₁) (h₁₁ : W₁ ≤ 1)
+    (h₂ : 0 ≤ W₂) (h₂₂ : W₂ ≤ 1) (hl : W₁ < W₂)
+    (hmin1 : ∀ W, 0 ≤ W → W ≤ 1 → mixsum W₁ P Q s ≤ mixsum W P Q s)
+    (hmin2 : ∀ W, 0 ≤ W → W ≤ 1 → mixsum W₂ P Q s ≤ mixsum W P Q s) : False := by
+  have hm := mixsum_convex P Q s hP hQ W₁ W₂ h₁ h₁₁ h₂ h₂₂
+  have hstrict : mixsum ((W₁ + W₂) / 2) P Q s < (mixsum W₁ P Q s + mixsum W₂ P Q s) / 2 := by
+    unfold mixsum at *
+    conv_rhs => rw [add_div, Finset.sum_div, Finset.sum_div]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_lt_sum (fun i hi => by simpa [add_div] using mixloss_convex W₁ W₂ (P i) (Q i) (hP i hi) (hQ i hi) h₁ h₁₁ h₂ h₂₂)
+      ⟨j, hj, by simpa [add_div] using mixloss_strict_convex W₁ W₂ (P j) (Q j) (hP j hj) (hQ j hj) hne h₁ hl h₂₂⟩
+  have hm1 := hmin1 ((W₁ + W₂) / 2) (by linarith) (by linarith)
+  have hm2 := hmin2 ((W₁ + W₂) / 2) (by linarith) (by linarith)
+  have : mixsum ((W₁ + W₂) / 2) P Q s ≥ (mixsum W₁ P Q s + mixsum W₂ P Q s) / 2 := by linarith
+  linarith
+theorem mixloss_continuousOn (p q : ℝ) (hp : 0 < p) (hq : 0 < q) :
+    ContinuousOn (fun W : ℝ => mixloss W p q) (Set.Icc (0:ℝ) 1) := by
+  have hm : Continuous (fun W : ℝ => mixm W p q) := by
+    unfold mixm
+    refine Continuous.add ?_ ?_
+    · exact continuous_id.mul (continuous_const (y := p))
+    · exact ((continuous_const (y := (1:ℝ))).sub (continuous_id : Continuous (id : ℝ → ℝ))).mul (continuous_const (y := q))
+  have hpos : ∀ W ∈ Set.Icc (0:ℝ) 1, mixm W p q ≠ 0 := fun W hW =>
+    (mixm_pos W p q hW.1 hW.2 hp hq).ne'
+  exact (((hm.continuousOn).log (s := Set.Icc (0:ℝ) 1) hpos)).neg
+theorem mixsum_continuousOn {ι : Type*} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) :
+    ContinuousOn (fun W : ℝ => mixsum W P Q s) (Set.Icc (0:ℝ) 1) := by
+  unfold mixsum
+  induction s using Finset.induction_on with
+  | empty => simpa using continuousOn_const
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    show ContinuousOn (fun W => mixloss W (P a) (Q a) + ∑ i ∈ s, mixloss W (P i) (Q i)) (Set.Icc (0:ℝ) 1)
+    exact (mixloss_continuousOn (P a) (Q a) (hP a (Finset.mem_insert_self a s)) (hQ a (Finset.mem_insert_self a s))).add
+      (ih (fun i hi => hP i (Finset.mem_insert_of_mem hi)) (fun i hi => hQ i (Finset.mem_insert_of_mem hi)))
+/-- Лучший вес существует: непрерывная сумма на компакте `[0, 1]` достигает минимума. -/
+theorem mixsum_min_exists {ι : Type*} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) :
+    ∃ W₀ ∈ Set.Icc (0:ℝ) 1, ∀ W ∈ Set.Icc (0:ℝ) 1, mixsum W₀ P Q s ≤ mixsum W P Q s := by
+  obtain ⟨W₀, hW₀, hmin⟩ := (isCompact_Icc).exists_isMinOn (Set.nonempty_Icc.2 (by norm_num))
+    (mixsum_continuousOn P Q s hP hQ)
+  exact ⟨W₀, hW₀, fun W hW => hmin hW⟩
+end Hagi.Information.MixWeights

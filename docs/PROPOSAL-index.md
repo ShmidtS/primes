@@ -57,3 +57,4 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | 51 | — | Optimizer | REJECTED (measured) | AdamMAD second moment: CE 2.470 vs 2.249 AdamW on the toy |
 | 52 | — | Optimizer | WITHDRAWN | Optimizer EMA is read in train_optimal (snapshot|ema selection) |
 | 53 | — | DecisionRule | READY (small patch) | snapshot-vs-ema selection without radius: use paired_margin_eb on per-window CE |
+| 54 | [Hagi/Information/MixWeights.lean](../Hagi/Information/MixWeights.lean) | MixWeights | LIVE (HAGI_MIX_W, b0730e8, off by default) | Weight of the neuron in the mixture with the symbolic part: a training position weighs W·p/m ≤ 1 (→ 0 where the symbolic part is sure, 1 on the residual q = 0) — mixture training is CE with known positions suppressed; for inference Σ−log m is convex, the minimum exists and is unique (boundary 0 or 1 unless the stream mixes p < q and p > q) |
