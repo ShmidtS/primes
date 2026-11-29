@@ -102,3 +102,22 @@ SemCache `τ = 0.02, K = 8, N = 16` (λ — калибруется, это то�
 
 Итог: 11 EXACT, 7 FIX, 12 FREE, 3 OK. Числа — в `scripts/audit_constants.py`
 (пересчёт занимает миллисекунды, прогоняйте после изменения констант).
+
+## BUG 49 — grow_width неточен: eps не масштабируется в forward
+
+`grow_width` (optimal_lm.py) делает `model.rms_eps *= d0/d1`, но все вызовы
+`rms_norm(x, g)` в `forward_hidden`/`predict`/адаптерах используют **default**
+`eps = 1e-6` (строки 389, 402, 426, 539, 563, 582, 585, 593, 602, 892, 916) —
+масштабированный `rms_eps` никто не читает. Выход GDN-уровней имеет энергию
+~eps, поэтому после роста логиты отличаются на **8.4e-4** (в скрытых — до 4.3),
+т.е. рост не сохраняет книгу. С масштабированным eps: **9.5e-7** (fp32-шум).
+`scripts/ab_net2net_gdn.py` воспроизводит (запуск из корня HAGI_v2).
+
+Фикс (одна строка на вызов, либо обёртка):
+```python
+def _rms(self, x, g): return rms_norm(x, g, getattr(self, "rms_eps", 1e-6))
+# и заменить rms_norm(  →  self._rms(  в перечисленных строках
+```
+Тест: `max|Δlogit| < 1e-5` после `grow_width(m, 8)` (`ab_net2net_exact.py`).
+Теория: `Hagi/Training/Net2Widen.lean` — `rms_widen` (инвариантность при
+`eps·d0/d1`), `rms_widen_needs_eps` (контрпример без масштабирования).

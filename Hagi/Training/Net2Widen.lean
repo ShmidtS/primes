@@ -44,4 +44,26 @@ theorem rms_widen (d0 d1 : ℕ) (hd0 : 0 < d0) (h : d0 ≤ d1) (x : Fin d0 → �
   rw [e1, Real.sqrt_mul (show (0:ℝ) ≤ S / (d0 : ℝ) + eps by positivity)]
   rw [show (1 / (Real.sqrt (S / d0 + eps) * Real.sqrt ((d0 : ℝ) / d1))) * (g * Real.sqrt ((d0 : ℝ) / d1))
       = (1 / Real.sqrt (S / d0 + eps)) * g from by field_simp]
+/-- Без масштабирования `eps` инвариантность нарушается, когда энергия канала сравнима с
+`eps` (контрпример: `d0 = 1`, `d1 = 2`, `x = 1`, `eps = 1`, `eps' = eps`): выход
+меняется с `g/√2` на `g/√3·√2`. HAGI_v2: измерено — rms_eps масштабируется в
+grow_width, но вызовы rms_norm в forward берут `eps = 1e-6` по умолчанию; логиты
+после роста отличаются на 8.4e-4 (на скрытых уровня GDN — до 4.3), с масштабированным
+`eps` — 9.5e-7 (`scripts/ab_net2net_gdn.py`). -/
+theorem rms_widen_needs_eps (g : ℝ) (hg : g ≠ 0) :
+    ((1 / Real.sqrt ((1 : ℝ) / 2 + 1)) * (g * Real.sqrt ((1 : ℝ) / 2))) ^ 2
+      ≠ (1 / Real.sqrt ((1 : ℝ) + 1) * g) ^ 2 := by
+  have hs2 : Real.sqrt ((1:ℝ) / 2) = 1 / Real.sqrt 2 := by
+    rw [Real.sqrt_div (by norm_num), Real.sqrt_one, one_div]
+  have h1 : Real.sqrt ((1:ℝ) / 2 + 1) = Real.sqrt 3 / Real.sqrt 2 := by
+    rw [show (1:ℝ) / 2 + 1 = 3 / 2 by norm_num, Real.sqrt_div (by norm_num)]
+  rw [show (1:ℝ) + 1 = 2 by norm_num, h1, hs2]
+  have s2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have s3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have eL : (1 / (Real.sqrt 3 / Real.sqrt 2) * (g * (1 / Real.sqrt 2))) ^ 2 = g ^ 2 / 3 := by
+    field_simp; nlinarith [s2, s3]
+  have eR : (1 / Real.sqrt 2 * g) ^ 2 = g ^ 2 / 2 := by
+    field_simp; nlinarith [s2]
+  rw [eL, eR]
+  exact ne_of_lt ((div_lt_div_iff_of_pos_left (sq_pos_of_ne_zero hg) (by norm_num) (by norm_num : (0:ℝ) < 2)).mpr (by norm_num))
 end Hagi.Training.Net2Widen
