@@ -50,3 +50,4 @@ module index — `STATUS.md`; proposal statuses — `docs/PROPOSAL-index.md`.
 - NOTE 18a (MIR/GCR replay selection), 46 (log-mix SemCache, surrogate only; pointwise claim refuted), 47 (palomar SGD last-iterate, reference).
 - DERIVED-CONFIG: β₂/warmup_frac → Ma–Yarats rule 2/(1−β₂) (BOUNDED; warmup hurts at T=60, η=3e-3).
 - Pending code agent: 43 (clipped EB) → superseded by 44; audit item 5 (hedge η).
+- Cycle 31: BUG 49 (grow_width eps; ab_net2net_*.py) READY, Net2Widen.lean; SoftmaxTemp.lean (50, T FREE); HAGI_v2 HEAD 326e3f2 (cycle fixes, nothing to certify).
