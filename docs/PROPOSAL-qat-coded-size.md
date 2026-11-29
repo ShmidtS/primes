@@ -1,7 +1,5 @@
 # PROPOSAL 37 — QAT with a coded-size term on the cool-down
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Source: cmix-neif-2.0 §4.3 (96 QAT epochs with a coded-size-of-weights term as the
 learning-rate cool-down). Theory: `Hagi/Information/CodedSizeQAT.lean`.
 

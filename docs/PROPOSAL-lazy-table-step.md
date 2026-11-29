@@ -1,7 +1,5 @@
 # PROPOSAL 30: table-LazyAdam — moments and step only on touched rows
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 In the Adam branch for 2-D tables the moments are updated for **every** row

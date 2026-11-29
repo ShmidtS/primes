@@ -1,9 +1,6 @@
 # PROPOSAL: tight Bennett-κ update of the adaptive CE majorizer in `CertifiedStepLM`
 
-For: the HAGI_v2 implementation agent. Self-contained: no primes-repo
-context needed. All Lean anchors are proved and frozen in primes
-(module `Hagi/Theory/AdaptiveMajorizer.lean`, namespace
-`Hagi.Theory.AdaptiveMajorizer`).
+Module: `Hagi/Theory/AdaptiveMajorizer.lean`
 
 It replaces coefficient-for-coefficient the weaker curvature
 `e^R · Var_p(δz)` (multiplier `e^R`) by the tight one; the weaker

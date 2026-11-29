@@ -1,10 +1,6 @@
 # PROPOSAL: lazy second moment `v_v` for inactive rows (LazyAdam completion)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Step/LazyAdam.lean`. Self-contained. All Lean anchors are proved and
-frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Step/LazyAdam.lean`
 
 **Changed algorithm: YES — one line.** `self.v_v[idx].mul_(b2)` decays every
 row; the lazy rule decays only the rows touched by the batch.

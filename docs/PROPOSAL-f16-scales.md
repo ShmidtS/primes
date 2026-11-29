@@ -1,7 +1,5 @@
 # PROPOSAL 41 — f16 per-row scales: −24 % export bytes for +0.0001 nat
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Measured on the real `quantize_model` path (`scripts/ab_entropy_weights.py`, 60
 steps, bits = 2, 21 480 weights):
 

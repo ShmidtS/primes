@@ -1,12 +1,6 @@
 # PROPOSAL: Smoothness telemetry for the first layer W1 (S_batch, gamma star)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Modules
-`Hagi/Theory/FirstLayerLip.lean`, `Hagi/Theory/FirstLayerLipBatch.lean`.
-Self-contained: no primes-repo context needed. All Lean anchors are
-proved and frozen in primes. This document is a proposal only: primes
-does not edit HAGI_v2 code (user-push).
+Module: `Hagi/Theory/FirstLayerLip.lean`, `Hagi/Theory/FirstLayerLipBatch.lean`
 
 **Changed algorithm: NO. Guards: NO.** The proposal adds two telemetry
 values and two derived numbers next to the learning rate. Nothing in

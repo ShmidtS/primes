@@ -1,14 +1,5 @@
 # PROPOSAL: external plan port — theory packages for HAGI_v2
 
-For: the HAGI_v2 implementation agent. This is the answer to the
-external optimization plan (top-4 items P4/P1/P6/P8): every gap
-identified there is proved and frozen in primes. The document is the
-bridge theory → implementation: per plan item — the exact theorem,
-what the code must do so the theorem applies, the fix in meaning
-(not code), and the plan's confirmed numbers. Items are mutually
-independent — apply in any order. Same format family as
-`PROPOSAL-tight-kappa.md` … `PROPOSAL-merge-meas.md`.
-
 ## (a) Overview table
 
 | Plan item | HAGI_v2 target | primes theorem (FQN) | Code fix (meaning) | Expected effect (plan numbers, confirmed) |

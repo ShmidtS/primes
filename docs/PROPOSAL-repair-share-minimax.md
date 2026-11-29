@@ -1,9 +1,6 @@
 # PROPOSAL: equalise residual forgetting, not sqrt-share, when splitting repair bytes
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Unified/RepairShare.lean`. Self-contained.
+Module: `Hagi/Unified/RepairShare.lean`
 
 **Changed algorithm: YES — one line in `_repair_bytes` (unified.py:1024).**
 Replace the share `∝ √Δ` by the share that equalises the residual

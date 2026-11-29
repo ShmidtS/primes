@@ -1,7 +1,5 @@
 # PROPOSAL 28: importance-weighted token loss (q ∝ |ℓ_b|)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 Today (line 637) `loss = CE(forward_seq(bx).reshape(-1, V), by.reshape(-1))` —

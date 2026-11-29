@@ -1,9 +1,6 @@
 # PROPOSAL: skip the certification gate when the window count is provably too small
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Probability/PairedGain.lean` (`radius_eventually_le`, `n_suffices`).
+Module: `Hagi/Probability/PairedGain.lean`
 
 **Changed algorithm: YES — a pre-gate on the window count (compute only, no
 change to the acceptance rule).**

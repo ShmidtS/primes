@@ -1,10 +1,6 @@
 # PROPOSAL: clipped g-SNR learning rate for byte tables (half the optimizer state)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Step/AdamSNR.lean`. Self-contained. All Lean anchors are proved and
-frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Step/AdamSNR.lean`
 
 **Changed algorithm: YES — optimizer choice for `self.vecs`/tables.**
 The AdamW state `v_m`, `v_v` on byte tables (a row per byte) is replaced by a

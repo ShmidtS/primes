@@ -1,10 +1,6 @@
 # PROPOSAL: adaptive scale for the ternary EF21 step
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Optimization/EF21Scale.lean`. Self-contained. All Lean anchors are
-proved and frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Optimization/EF21Scale.lean`
 
 **Changed algorithm: YES — one line.** The ternary scale of `_ef21_step`
 is recomputed per step instead of being frozen at step 1.

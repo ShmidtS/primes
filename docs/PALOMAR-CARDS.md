@@ -671,7 +671,7 @@ one iff there is residual signal
 - **Category.** Optimization / matrix analysis (arXiv math.OC,
   cs.LG); MSC2020 15A18 (singular values), 90C25, 68T05.
 
-## Card 19## Card 19 — Newton–Schulz quadratic defect 39/40
+## Card 19 — Newton–Schulz quadratic defect 39/40
 
 - **Statement.** Скалярная динамика итерации `X ↦ ½·X(3I − XᵀX)`:
   `ns_p t = t(3 − t²)/2`, `ns_seq 0 t = t`,

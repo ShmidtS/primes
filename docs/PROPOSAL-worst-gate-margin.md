@@ -1,7 +1,5 @@
 # PROPOSAL 35: certified worst-domain gate (radius with α/n) instead of a point threshold
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Why the point threshold fails at scale
 
 The per-domain mean over `w` windows has noise `σ/√w`; the code's measurement

@@ -1,9 +1,6 @@
 # PROPOSAL: simultaneous trunk+head certified step (replace per-cycle alternation)
 
-For: the HAGI_v2 implementation agent. Self-contained. All Lean
-anchors are proved and frozen in primes (module
-`Hagi/Training/JointTrunkHead.lean`, namespace
-`Hagi.Training.JointTrunkHead`).
+Module: `Hagi/Training/JointTrunkHead.lean`
 
 ## (a) Context
 

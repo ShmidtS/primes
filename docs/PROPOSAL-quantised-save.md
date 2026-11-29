@@ -1,7 +1,5 @@
 # PROPOSAL 42 — Quantised save as the working path (the bytes axis is not wired)
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Fact from the code agent (19ce2fe): `quantize_model` is called only from
 `choose_emb_rows2`, the dead `ef21_qat` and `arch_bench` — **not from `save()` or
 the archiver**; the live model is float32. Everything of 29/29c/29d/41 therefore

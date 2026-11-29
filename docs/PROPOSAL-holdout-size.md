@@ -1,16 +1,6 @@
 # PROPOSAL: holdout slice large enough for a non-trivial growth-gate certificate
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Theory/HoldoutGateTwoWay.lean`, namespace
-`Hagi.Theory.HoldoutGateTwoWay`; consolidated as clause (14)
-of `hagi_master_v34`, `Hagi/Theory/MasterTheoremV3.lean`.
-Self-contained: no primes-repo context needed. PRIORITY: MEDIUM — the
-gate certificate already exists (`holdout_gate_two_way_delta`); this
-proposal is about the SAMPLE SIZE the code must hold for it to say
-something non-vacuous. This document is a proposal only: primes does
-not edit HAGI_v2 code (user-push).
+Module: `Hagi/Theory/HoldoutGateTwoWay.lean`, `Hagi/Theory/MasterTheoremV3.lean`
 
 ## (a) Context
 

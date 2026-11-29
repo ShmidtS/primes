@@ -1,14 +1,6 @@
 # PROPOSAL: certified warm-up of a grown block via `_certified_finite_step` (HOLD semantics) instead of plain Adam
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Theory/FunctionPreservingGrowth.lean`, namespace
-`Hagi.Theory.FunctionPreservingGrowth`, section WarmUp.
-Self-contained: no primes-repo context needed. PRIORITY: HIGH — this
-closes the only remaining uncertified gap of function-preserving
-growth (the h1 premise of `warmup_safe`). This document is a
-proposal only: primes does not edit HAGI_v2 code (user-push).
+Module: `Hagi/Theory/FunctionPreservingGrowth.lean`
 
 ## (a) Context
 

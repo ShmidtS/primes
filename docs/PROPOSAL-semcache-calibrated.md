@@ -1,7 +1,5 @@
 # PROPOSAL 36 — Hidden-state kNN memory with a self-calibrated weight (SEMCACHE for HAGI)
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Source: cmix-neif-2.0 §4.1 (Wölk, Hutter Prize 2026; −730 KB S = 0.77 %), theory in
 primes `Hagi/Information/SemCache.lean`, measurement `scripts/ab_semcache_probe.py`
 on the real `HagiOptimalLM.forward_seq(…, capture)` states.

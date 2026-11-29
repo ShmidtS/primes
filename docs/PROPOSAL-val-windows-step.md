@@ -1,10 +1,6 @@
 # PROPOSAL: validation windows must not overlap (`step >= k`) for the EB gate
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Data/ValWindows.lean`. Self-contained. All Lean anchors are proved and
-frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Data/ValWindows.lean`
 
 **Changed algorithm: YES — one expression.** In `_old_domains_ce_vec`
 (unified.py:1084) use `step = max(k, n // 256)` instead of `max(1, n // 256)`.

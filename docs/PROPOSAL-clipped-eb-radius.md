@@ -1,7 +1,5 @@
 # PROPOSAL 43 — Clipped empirical-Bernstein radius: half the radius, same certificate
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 ## Observation (from the code agent's own numbers, 426c206 / 49f0136)
 
 `paired_margin_eb` uses `b = max|d|` with a heavy tail (up to 24.5 nat), so the

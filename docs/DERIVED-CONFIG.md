@@ -136,7 +136,7 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 
 ## 3. Расхождения кода с выведенным (top)
 
-1. **Cosine floor.** Код: `cos_lr = lr0·½(1+cos(πt/T))` (core.py:1741),
+1. **Cosine floor.** Код: `cos_lr = lr0·½(1+cos(πt/T))` (lm.py:468),
    `CosineAnnealingLR` с `eta_min = 0` (lm.py:404) ⇒ sched(T) = 0;
    доказанный коридор — [3/20, 1] (`cosine_sched_bounds`). Код выходит
    ниже доказанного минимума; шаги в конце цикла не покрыты теоремой.
@@ -162,47 +162,33 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
   (Adam-шаг нормирован, γ — линейный); сравнение ratio не определено.
 - Coverage: w-choices до 16 при бенче 256 (fixed-cost режим — бери w_max).
 
-## 4. Что НЕ выводится и почему
-
-| Параметр | Причина |
-|---|---|
-| Adam lr (число) | γ* = 1/S_batch (mean: B/S_batch) доказана (v3.5 O2), но: Adam-шаг нормирован (`m̂/√v̂`), теорема — про `γ·∇`; код не логирует ‖wo‖_F², Σ_t‖x t‖₂² — до телеметрии PROPOSAL-smoothness-logging |
-| Adam β₁, β₂, eps | нет теоремы об оптимальности моментов/дисперсии в репозитории |
-| Muon μ = 0.85 | выравнивание и граница drop доказаны (MomentumAlign.lean); оптимальности значения μ нет, код не логирует ⟨G,m1⟩, ‖G−m1‖_F |
-| weight decay λ | `naive_decay_leak` описывает механизм leak, не оптимальное λ |
-| batch B | формула `amgm_equality` есть, входов Bn, t0, c в коде нет |
-| steps / epochs, T_max | нет теоремы о длине цикла |
-| k_ctx, dim, hidden, seed, init scale | нет теоремы о ёмкости/ширины |
-| backtrack β, число проб | нет теоремы |
-| Muon momentum 0.85 (значение), scale 0.7 | значения не выводятся; доказаны (v3.5 O4/O6): σ₃ ≥ 39/40, выравнивание ⟨G,m1⟩, граница через невязку; шаг кода `cos_lr·0.7` не связан с `∃η` теоремы O5 |
-| LCB z | r — свободный параметр теоремы; z не выводится |
-| adapter min gain, ternary grid | нет теоремы оптимальности |
-| holdout k, LCB | таблица чисел не доказана (BOUNDED) |
-
-### Что блокирует оставшиеся HONEST-GAP (v3.5)
+## 4. Что НЕ выводится (HONEST-GAP)
 
 | Параметр | Чего не хватает |
 |---|---|
-| Adam lr (число) | то и другое: теорема для нормированного Adam-шага (`m̂/√v̂`) + измерение в коде (`‖wo‖_F²`, `Σ_t‖x t‖₂²`, PROPOSAL-smoothness-logging) |
-| cos_lr·0.7 ↔ γ* | то и другое: теорема (величина `η` в O5 — только `∃η`; связь с `1/S_batch` для шага Muon не доказана) + измерение (телеметрия `S_batch`, PROPOSAL-muon-guards (e)) |
-| Muon μ = 0.85 | то и другое: теорема об оптимальности `μ` + измерение (`⟨G,m1⟩`, `‖G−m1‖_F` в коде) |
-| Adam β₁, β₂, eps | теорема (оптимальность моментов/дисперсии) |
-| Adam-направление (⟨g, d⟩ > 0 только на первом шаге, клоз (13)) | теорема (спуск после первого шага) |
-| фон Нейман (максимум `⟨G, Δ⟩` по шару `‖Δ‖₂ ≤ 1`) | теорема (доказан максимум только на изометриях, O3) |
-| kink (relu) | то и другое: теорема о шаге через kink + измерение (доля входов на kink) |
-| малые σ (< 1/2) | теорема (после 3 итераций нет нижней границы; зависимость от `iters`) |
-| weight decay λ | теорема (оптимальное `λ`) |
-| batch B | то и другое: теорема (`amgm_equality` есть) + измерение (`Bn`, `t0`, `c`) |
-| steps / epochs, T_max | теорема (длина цикла) |
-| k_ctx, dim, hidden, seed, init scale | теорема (ёмкость/ширина) |
-| backtrack β, число проб | теорема |
-| LCB z | теорема (вывод `z`) |
-| adapter min gain, ternary grid | теорема оптимальности |
-| growth probe n | теорема (формализация `n`) |
-| growth L (гейт) | измерение (в роли `L` гейта — `S`, не значение CE; `S` не логируется) + теорема-certified-stay при такой замене |
-| coverage w | измерение (`a`, `c` в коде не измеряются) |
+| Adam lr (число) | Теорема для нормированного Adam-шага (`m̂/√v̂`; γ* = 1/S_batch доказана только для `γ·∇`) + измерение (`‖wo‖_F²`, `Σ_t‖x_t‖₂²`, PROPOSAL-smoothness-logging); Adam lr 3e-3 против γ_auto 0.48–0.67 — разные объекты |
+| Adam β₁, β₂, eps | Теорема оптимальности моментов/дисперсии; β₂/warmup — внешнее правило Ma–Yarats `2/(1−β₂)` шагов (в §6) |
+| Adam-направление (⟨g, d⟩ > 0 только на первом шаге, клоз 13) | Теорема спуска после первого шага |
+| Muon μ = 0.85 | Теорема оптимальности μ + измерение (`⟨G,m1⟩`, `‖G−m1‖_F`); выравнивание и граница drop доказаны (MomentumAlign, v3.5 O4/O6: σ₃ ≥ 39/40) |
+| cos_lr·0.7 ↔ γ* | Теорема (η в O5 — только `∃η`; связь с `1/S_batch` для шага Muon) + измерение (телеметрия §3.2) |
+| Фон Нейман (максимум `⟨G, Δ⟩` по шару) | Доказан максимум только на изометриях (O3) |
+| kink (relu) | Теорема о шаге через kink + измерение (доля входов на kink) |
+| Малые σ (< 1/2) | После 3 итераций нет нижней границы; зависимость от `iters` |
+| weight decay λ | Теорема оптимального λ; механизм — `naive_decay_leak`, горизонт — `decay_lambda_ge` (в §6) |
+| batch B | `amgm_equality` есть; входов Bn, t0, c в коде нет |
+| steps / epochs, T_max | Теорема о длине цикла |
+| k_ctx, dim, hidden, seed, init scale | Теорема о ёмкости/ширине |
+| backtrack β, число проб | Теорема |
+| LCB z | r — свободный параметр теоремы; z не выводится; LCB-проба ≥ 513 при σ̂ = 0.05B, z = 2.4 (код: 128) |
+| adapter min gain, ternary grid | Теорема оптимальности; MIN_GAIN 0.005/0.01 при 4096 окнах — ниже радиуса |
+| holdout k | Таблица чисел не доказана; код `max(256, 2 %·n)` (lm.py:453) ≥ 2× ниже выведенного ≥ 1199 (N = 10) |
+| growth probe n | Формализация `n` |
+| growth L (гейт) | Измерение (`S`, не значение CE; не логируется) + теорема certified-stay при такой замене; код подставляет CE (unified.py:400) |
+| coverage w | Измерение (`a`, `c` в коде не измеряются); fixed-cost режим — бери w_max |
+| HAGI_ARCH_LAMBDA = 0.02 | Не MDL: цена +10 % параметров по MDL 3.4e-5 nat/байт (`quant_pays_iff`) — в 590× ниже; это бюджет объёма, значение свободно |
 
-## 3. Текущий код (unified.py / optimal_lm.py): константа → формула
+
+## 5. Текущий код (unified.py / optimal_lm): константа → формула
 
 σ² = 1.6 — дисперсия CE окна (код, замер ANCHOR_SE_MULT); `radius` —
 `Hagi.Probability.PairedGain.radius`, `rootT` — `radius_le_iff_ge_root`;
@@ -230,13 +216,11 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 | `BYPASS_BOOST` | 8 | логит точного словаря | — | HONEST-GAP |
 | `SPIKE_K` / `SPIKE_START` | 3 / 0.8 | `SpikeThreshold` | — | HONEST-GAP (0.8) |
 
-Итого: из 17 констант 6 выводятся (λ, n, Bonf, θ, OLD_GATE, rms_eps), 3 —
-согласованы с формулой в пределах фактора, 8 — честные пробелы; три из них
-(MIN_GAIN 0.005/0.01 при 4096 окнах, ANCHOR_MIN_WINDOWS 32) **противоречат**
-радиусу: пороги ниже шума, допуски — на числе окон, где радиус в 6–12 раз больше
-допуска.
+Итого (20 констант): DERIVED 9 (λ, n, Bonf, θ, OLD_GATE, rms_eps, ADAPTER_MIN_GAIN, ADMIT_MEM_COST …),
+BOUNDED 4, HONEST-GAP 7. Противоречат радиусу: MIN_GAIN 0.005/0.01 при 4096 окнах и
+ANCHOR_MIN_WINDOWS = 32 — пороги ниже шума, допуск на числе окон, где радиус в 6–12 раз больше допуска.
 
-## 5. Ссылки
+## 6. Ссылки
 
 - STATUS.md: NegativeTransfer, GrowSnap, CoverageReading, NadyaOptimal,
   MuonDescentW1Rect, NewtonSchulzSigma, FirstLayerLipBatch,
@@ -248,6 +232,4 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 - docs/PROPOSAL-holdout-size.md (#8), docs/PROPOSAL-certified-warmup.md (#7),
   docs/PROPOSAL-muon-guards.md (#9), docs/PROPOSAL-smoothness-logging.md (#11).
 
-| `sem_k` температура 0.02 | 0.02 | `SoftmaxTemp.top_weight_bounds`: вес ∈ (1−e^{−g/T}, 1) | FREE: CE плоско по T∈[0.002,1] (0.160…0.178) | FREE |
 
-| `HAGI_ARCH_LAMBDA` | 0.02 nat / +10% params | `Admission.slot_vs_bytes_price`, `DecisionRule.quant_pays_iff`: плати ⟺ ΔCE > λ·ΔB | MDL-цена +10% параметров (N≈80k, 4 бит, книга 78 МБ): ΔB = 32 кбит → 0.000034 nat/байт — **в 590× меньше** 0.02; значит Λ — бюджет объёма/compute, не MDL; формула: Λ = ln2·0.10·N·b/(8·|book|) + бюджет объёма | BOUNDED (свободная; код консервативен — рост недо-разрешён) |

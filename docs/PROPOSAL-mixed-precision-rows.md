@@ -1,7 +1,5 @@
 # PROPOSAL 29: mixed-precision rows by 4× water-filling
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 `quant_per_row` spends the same `bits` on every row. Rows differ in what the
@@ -133,7 +131,6 @@ def alloc_bits(contrib: np.ndarray, budget: int) -> np.ndarray:   # contrib = fi
 Store `bits` per row in the quant params (`dequant_per_row` already reads
 `par`); regression test: CE of the exported model ≤ uniform-2-bit CE at equal
 `sum(bits)·rows`, and `bytes(export)` unchanged.
-
 
 ## Extending beyond `emb`: drop the row rotation (`--cols-only`, 300 steps, wd 1e-3)
 

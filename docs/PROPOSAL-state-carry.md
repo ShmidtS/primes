@@ -1,8 +1,6 @@
 # PROPOSAL: state-carry BPTT in train_optimal — forward exact, backward truncated
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module `Hagi/Model/GDNBridge.lean`.
+Module: `Hagi/Model/GDNBridge.lean`
 
 ## What is proved
 

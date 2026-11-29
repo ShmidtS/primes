@@ -1,9 +1,6 @@
 # PROPOSAL: archiver — arithmetic coder on a Hedge mixture (model + PPM-3 + zlib)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Information/MixtureCoding.lean`.
+Module: `Hagi/Information/MixtureCoding.lean`
 
 **Changed algorithm: YES — `hagi/models/archiver.py` (mixing stage).**
 

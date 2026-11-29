@@ -1,7 +1,5 @@
 # PROPOSAL 33: sparse level-2 matmul on the training path of Adaptive HNet-2
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 The inference branch already multiplies by `W_l2` only on boundary positions

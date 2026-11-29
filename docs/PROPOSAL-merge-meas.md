@@ -1,8 +1,6 @@
 # PROPOSAL: measured (δ-gated) expert merge for the MDL-prune loop
 
-For: the HAGI_v2 implementation agent. Self-contained. All Lean
-anchors are proved and frozen in primes (module
-`Hagi/Theory/MergeQuant.lean`, namespace `Hagi.Theory.NonlinearMerge`).
+Module: `Hagi/Theory/MergeQuant.lean`
 
 ## (a) Context
 

@@ -1,13 +1,8 @@
 # PROPOSAL: Muon step guards and telemetry for the first layer W1
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Modules
-`Hagi/Theory/{FirstLayerGrad,BatchRankOne,MuonSpectral,
+Module: `Hagi/Theory/{FirstLayerGrad,BatchRankOne,MuonSpectral,
 MuonIsometry,NewtonSchulzSigma,MuonAlignment,MuonDescent,MuonDescentW1,
-MuonWide}.lean`. Self-contained: no primes-repo context needed. All
-Lean anchors are proved and frozen in primes. This document is a
-proposal only: primes does not edit HAGI_v2 code (user-push).
+MuonWide}.lean`
 
 **Changed algorithm: NO.** The update
 `W1 -= (cos_lr*0.7)*newton_schulz_orthogonalize(m1, iters=3)`

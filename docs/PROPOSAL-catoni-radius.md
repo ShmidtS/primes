@@ -1,6 +1,6 @@
 # PROPOSAL 44 — Catoni radius for the gates: no max|d| term
 
-**Status:** `PROPOSAL-index.md` (single source of truth). Stronger than 43.
+Supersedes 43 (same gate, no max|d| term).
 
 Source: Wang & Ramdas, *Catoni-style confidence sequences for heavy-tailed mean
 estimation*, SPA 163 (2023); Catoni (2012). Theory in primes:

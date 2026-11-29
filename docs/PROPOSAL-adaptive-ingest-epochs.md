@@ -1,9 +1,6 @@
 # PROPOSAL: adaptive ingest epochs — stop by the marginal-forgetting rule
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Learning/EpochTradeoff.lean`. Self-contained.
+Module: `Hagi/Learning/EpochTradeoff.lean`
 
 **Changed algorithm: YES — `CYCLE_EPOCHS` becomes a per-ingest stop rule.**
 

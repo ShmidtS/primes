@@ -1,7 +1,5 @@
 # PROPOSAL 29d — Fisher-scored stage-two rows for every matrix (not only emb)
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Generalises 29c (emb only, LIVE a1a3c53/1984f43) to all 2-D weights. The code
 already has what it needs: `forward_seq(…, capture)` records the input of every
 matrix (`capture[id(W)]`).

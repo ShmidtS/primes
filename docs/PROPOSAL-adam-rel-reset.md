@@ -1,10 +1,6 @@
 # PROPOSAL: reset the Adam timestep and moments per domain (Adam-Rel)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Step/AdamRel.lean`. Self-contained. All Lean anchors are proved and
-frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Step/AdamRel.lean`
 
 **Changed algorithm: YES — two lines.** At the start of training a new
 domain reset `self.step_count = 0` and zero `v_m`, `v_v`.

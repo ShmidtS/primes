@@ -1,7 +1,5 @@
 # PROPOSAL 29c — Fisher-weighted row selection for the emb stage two
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 Change: in `quantize_model` (hagi/models/optimal_lm.py, commit 1b55ac4) rank the
 emb rows for the second stage by `p_i·‖res_i‖²` instead of `‖res_i‖²`, where `p_i`
 is the token frequency in the training data. Same bytes, same code path, same

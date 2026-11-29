@@ -1,7 +1,5 @@
 # PROPOSAL 26: worst-domain rollback gate on by default
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 The rollback gate in `unified.py` fires when the mean CE over old windows grows

@@ -1,7 +1,5 @@
 # PROPOSAL 27: asymmetric initialisation of grown blocks
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
 ## Context
 
 `grow_depth` adds a SwiGLU block with `W_down = zeros` (identity at step 0,

@@ -1,7 +1,5 @@
 # PROPOSAL 38 — Thresholds as formulas: replace three constants that sit below the radius
 
-**Status:** `PROPOSAL-index.md` (single source of truth).
-
 One rule (`Hagi/Unified/DecisionRule.lean`): act iff `ĝ − radius(n, α) > λ·ΔB`.
 Three current constants contradict it; each has an exact replacement
 (`docs/DERIVED-CONFIG.md` §3). σ² = 1.6 is the code's own window-CE variance.

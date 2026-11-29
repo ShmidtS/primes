@@ -1,10 +1,6 @@
 # PROPOSAL: empirical-Bernstein radius for the paired-gain gate
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module
-`Hagi/Probability/PairedGain.lean`. Self-contained. All Lean anchors are
-proved and frozen in primes; primes does not edit HAGI_v2 code.
+Module: `Hagi/Probability/PairedGain.lean`
 
 **Changed algorithm: YES — one function (`paired_gain`).** The lower bound
 `mean(d) − 2.4·SE` is replaced by `mean(d) − radius(σ̂², b, n, α)` with a

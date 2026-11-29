@@ -1,10 +1,6 @@
 # PROPOSAL: residual masking + importance batch sampling in train_optimal
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Modules
-`Hagi/Theory/ResidualMasking.lean`, `Hagi/Probability/MirrorHedgeMWU.lean`
-(`selectedLoss_optimalPropensity_mse`, `..._le`, `..._eq_of_mse_eq`).
+Module: `Hagi/Theory/ResidualMasking.lean`, `Hagi/Probability/MirrorHedgeMWU.lean`
 
 **Changed algorithm: YES — two local edits in `train_optimal` (optimal_lm.py).**
 

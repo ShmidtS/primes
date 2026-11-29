@@ -1,8 +1,6 @@
 # PROPOSAL: exact gauge balance before PrimeQuant (arXiv:2611.27889v1)
 
-**Status: `PROPOSAL-index.md` (single source of truth).**
-
-For: the HAGI_v2 implementation agent. Module `Hagi/Step/GaugeBalance.lean`.
+Module: `Hagi/Step/GaugeBalance.lean`
 
 **Changed algorithm: YES — one pass over factors before export, and periodically
 during training.**
@@ -71,7 +69,6 @@ def test_gauge_balance_is_function_preserving():
     assert info["max_log_shift_swiglu"] > 0.1          # it actually rebalanced
     # and the export is tighter: per-row |W| max after balance ≤ before, row-wise
 ```
-
 
 ## Measured (scripts/ab_export_quant.py, HAGI_v2, structured stream)
 
