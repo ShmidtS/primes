@@ -119,5 +119,7 @@ def _rms(self, x, g): return rms_norm(x, g, getattr(self, "rms_eps", 1e-6))
 # и заменить rms_norm(  →  self._rms(  в перечисленных строках
 ```
 Тест: `max|Δlogit| < 1e-5` после `grow_width(m, 8)` (`ab_net2net_exact.py`).
+Вызывается из `evolve.py:184` (`grow_width_optimal`) — каждый рост ширины в эволюции
+чуть теряет книгу. В `hnet_lm.py` то же сделано правильно (`eps = self.rms_eps`).
 Теория: `Hagi/Training/Net2Widen.lean` — `rms_widen` (инвариантность при
 `eps·d0/d1`), `rms_widen_needs_eps` (контрпример без масштабирования).
