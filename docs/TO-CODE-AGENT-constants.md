@@ -76,6 +76,17 @@ GPM-триггер `ρ_free < 0.25 → grow_width` — точный рост `Ne
 SemCache доменно-локальный (`lam_d` на домен) — согласуется с `SemCache` FREE при T=0.02;
 PPM/LZP в C и батчевый forward в compress — инженерия, теория не нужна.
 
+## Триггер насыщения GPM — измеряемый `rho_free` вместо порога ранга (отчёт hagi_opt, PROPOSAL 57)
+
+`Hagi/Step/GPMFreeRatio.lean`: `rhoFree U g = ‖projOut U g‖²/‖g‖²` (`projOut` — ваш
+`(I − U Uᵀ)`); `rhoFree_le_iff_lost`: `ρ ≤ τ ↔ ‖g‖² − ‖projOut g‖² ≥ (1−τ)‖g‖²` — т.е.
+при насыщении GPM-проекция выбрасывает почти весь градиент, и `ROLLBACK` неизбежен.
+В `ingest()` перед обучением нового домена: если `ρ_free(G_new) < τ_sat` (отчёт: 0.25) —
+сначала `grow_width` (точный `Net2Widen`, но закройте BUG 49 — eps) или `CortexFiber`, потом
+обучайте. Порог по рангу `gpm_left.shape[1] / dim ≥ 0.65` — прокси; ρ_free измеряет то,
+что реально теряется. Формула τ — та же `certified_decision`: τ = r_catoni(n, α) при
+σ² = Var(‖g‖²) по окнам.
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус

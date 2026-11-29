@@ -258,6 +258,7 @@ import Hagi.Step.AdamSNR
 import Hagi.Step.AdamRel
 import Hagi.Step.LrRestart
 import Hagi.Step.GPMRank
+import Hagi.Step.GPMFreeRatio
 import Hagi.Budget.AnytimeCondensation
 import Hagi.Budget.ThermoCondensation
 import Hagi.External.Flywheel.CourantFischer
