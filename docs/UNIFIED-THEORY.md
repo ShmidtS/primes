@@ -119,16 +119,14 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   finite-difference direction is as accurate as the arithmetic. What is *not*
   formalised: the value of L for the HAGI_v2 trunk (needs a measured bound on
   the Hessian of the logits along Muon directions).
-* **η* minimises the bound, it does not certify descent.** `eta_star_stationary`:
-  the majorant `g(η) = −Aη + (V/M²)(e^{ηM} − 1 − ηM)` has `g'(η*) = 0`, but its
-  *value* there `Δ* = ((AM+V)/M²)·ln(1+AM/V) − A/M` can be positive (A = M = V = 1:
-  Δ* ≈ 0.386). The hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest
-  *upper bound* on the rise. A certified non-rise needs `η` below the root of `g`
-  (classical: `g(0) = 0`, `g'(0) = −A < 0`, `g(η) ≥ η(Vη/2 − A) → ∞`; IVT). The root's
-  *existence* is not formalised — five attempts stalled on Lean 4.36 MVT/IVT plumbing
-  (`deriv_neg_near_zero` and `neg_near_zero` are drafted and correct; the final
-  `isPreconnected_Icc.intermediate_value` call is the open piece). The code should
-  solve for the root (one Newton run from η*) and clip, not take η* as a drop.
+* **η* minimises the bound, it does not certify descent — but the certified step
+  exists.** `eta_star_stationary`: `g(η) = −Aη + (V/M²)(e^{ηM} − 1 − ηM)` has
+  `g'(η*) = 0`, yet `Δ* = g(η*) = ((AM+V)/M²)·ln(1+AM/V) − A/M` can be positive
+  (A = M = V = 1: 0.386). `exists_root`: for `A > 0` there is `η_root > 0` with
+  `g(η_root) = 0` (`g(δ) < 0` near 0 via `κ ≤ e^{R}`, `g(8A/V) > 0` via
+  `e^x ≥ 1 + x + x²/2`, IVT); on `(0, η_root)` CE is guaranteed not to rise. The
+  hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest upper bound.
+  Code: one Newton run from η* inward to `η_root`, then `clip(η, 0, η_root)`.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.

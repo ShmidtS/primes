@@ -18,7 +18,7 @@ import Hagi.Theory.AdaptiveMajorizer
 -/
 
 namespace Hagi.Theory.BennettOneSided
-open Hagi.Theory.AdaptiveMajorizer
+open Hagi.Theory.AdaptiveMajorizer Set
 /-- Для `x ≤ 0`: `e^x ≤ 1 + x + x²/2` — без MVT: `e^{−x} ≥ 1 − x + x²/2` (Taylor при `−x ≥ 0`)
 и `(1 + x + x²/2)(1 − x + x²/2) = 1 + x⁴/4 ≥ 1`, обе скобки положительны. -/
 theorem exp_le_quadratic_nonpos (x : ℝ) (hx : x ≤ 0) : Real.exp x ≤ 1 + x + x ^ 2 / 2 := by
@@ -115,4 +115,105 @@ theorem eta_star_stationary (A M V η : ℝ) (hA : 0 ≤ A) (hM : 0 < M) (hV : 0
   have hs : 0 < 1 + A * M / V := by positivity
   have hexp : Real.exp (η * M) = 1 + A * M / V := by rw [hstar]; exact Real.exp_log hs
   rw [hexp]; field_simp; ring
+
+/-- `g(δ) < 0` для малого `δ`: `κ(δM) ≤ e^{δM}` даёт `g(δ) ≤ δ(−A + V·δ·e^{δM})`. -/
+theorem neg_near_zero (A M V δ : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (hδ : 0 < δ)
+    (hδ1 : δ * M ≤ 1) (hδ2 : δ ≤ A / (2 * V * Real.exp 1)) :
+    -A * δ + (V / M ^ 2) * (Real.exp (δ * M) - 1 - δ * M) < 0 := by
+  have hδM : 0 < δ * M := mul_pos hδ hM
+  have hk : kappa (δ * M) ≤ Real.exp (δ * M) := kappa_le_expR hδM
+  have hkdef : (Real.exp (δ * M) - 1 - δ * M) / (δ * M) ^ 2 ≤ Real.exp (δ * M) := hk
+  have hsq : (δ * M) ^ 2 = δ ^ 2 * M ^ 2 := by ring
+  rw [hsq] at hkdef
+  have hpos : 0 < δ ^ 2 * M ^ 2 := mul_pos (sq_pos_of_pos hδ) (sq_pos_of_pos hM)
+  have hk' : (Real.exp (δ * M) - 1 - δ * M) ≤ Real.exp (δ * M) * (δ ^ 2 * M ^ 2) :=
+    (div_le_iff₀ hpos).mp hkdef
+  have hstep1 : (V / M ^ 2) * (Real.exp (δ * M) - 1 - δ * M)
+      ≤ (V / M ^ 2) * (Real.exp (δ * M) * (δ ^ 2 * M ^ 2)) :=
+    mul_le_mul_of_nonneg_left hk' (by positivity)
+  have hstep2 : (V / M ^ 2) * (Real.exp (δ * M) * (δ ^ 2 * M ^ 2)) = V * δ ^ 2 * Real.exp (δ * M) := by
+    field_simp
+  rw [hstep2] at hstep1
+  have hexpM : Real.exp (δ * M) ≤ Real.exp 1 := Real.exp_le_exp.mpr hδ1
+  have hstep3 : V * δ ^ 2 * Real.exp (δ * M) ≤ V * δ ^ 2 * Real.exp 1 :=
+    mul_le_mul_of_nonneg_left hexpM (by positivity)
+  have hstep4 : V * δ ^ 2 * Real.exp 1 = (V * δ * Real.exp 1) * δ := by ring
+  have hstep5 : V * δ * Real.exp 1 ≤ A / 2 := by
+    have h5 : V * (A / (2 * V * Real.exp 1)) * Real.exp 1 = A / 2 := by field_simp
+    calc V * δ * Real.exp 1 ≤ V * (A / (2 * V * Real.exp 1)) * Real.exp 1 :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hδ2 hV.le) (Real.exp_pos 1).le
+      _ = A / 2 := h5
+  rw [hstep4] at hstep3
+  have hfinal : -A * δ + V * δ ^ 2 * Real.exp (δ * M) ≤ -A * δ + (A / 2) * δ := by
+    have hmul : (V * δ * Real.exp 1) * δ ≤ (A / 2) * δ := mul_le_mul_of_nonneg_right hstep5 hδ.le
+    linarith
+  have : -A * δ + (A / 2) * δ = (-A + A / 2) * δ := by ring
+  rw [this] at hfinal
+  have hneg2 : (-A + A / 2) * δ < 0 := mul_neg_of_neg_of_pos (by linarith) hδ
+  linarith
+
+/-- Сертифицированный шаг существует: при `A > 0` найдётся `η_root > 0` с `g(η_root) = 0`.
+На `(0, η_root)` CE гарантированно убывает; коду — корень (Ньютон от `η*`), а не `η*`. -/
+theorem exists_root (A M V : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) :
+    ∃ η : ℝ, 0 < η ∧ -A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) = 0 := by
+  have hg (η : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (η * M) - 1)) η := majorant_deriv A M V η hM hV
+  have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
+    continuous_iff_continuousAt.mpr fun η => (hg η).continuousAt
+  have hbig : 0 < -A * (8 * A / V) + (V / M ^ 2) * (Real.exp (8 * A / V * M) - 1 - 8 * A / V * M) := by
+    have hx : 1 + (8 * A / V * M) + (8 * A / V * M) ^ 2 / 2 ≤ Real.exp (8 * A / V * M) :=
+      Real.quadratic_le_exp_of_nonneg (by positivity)
+    have hs : (8 * A / V * M) ^ 2 / 2 = (64 * A ^ 2 / V ^ 2) * M ^ 2 / 2 := by ring
+    have hsplit : V / M ^ 2 * (1 + 8 * A / V * M + (8 * A / V * M) ^ 2 / 2)
+        = V / M ^ 2 + 8 * A / M + 32 * A ^ 2 / V := by rw [hs]; field_simp; ring
+    have h' := mul_le_mul_of_nonneg_left hx (show 0 ≤ V / M ^ 2 by positivity)
+    rw [hsplit] at h'
+    have hbase : V / M ^ 2 * (8 * A / V * M) = 8 * A / M := by field_simp
+    rw [show V / M ^ 2 * (Real.exp (8 * A / V * M) - 1 - 8 * A / V * M)
+        = V / M ^ 2 * Real.exp (8 * A / V * M) - V / M ^ 2 - V / M ^ 2 * (8 * A / V * M) by ring, hbase]
+    have hA2 : 0 < 24 * A ^ 2 / V := by positivity
+    have hrearr : -A * (8 * A / V) + (V / M ^ 2 * Real.exp (8 * A / V * M) - V / M ^ 2 - 8 * A / M)
+        = (V / M ^ 2 * Real.exp (8 * A / V * M) - (V / M ^ 2 + 8 * A / M)) - 8 * A ^ 2 / V := by
+      rw [show -A * (8 * A / V) = -8 * A ^ 2 / V by ring]; ring
+    rw [hrearr]
+    have : V / M ^ 2 + 8 * A / M + 32 * A ^ 2 / V ≤ V / M ^ 2 * Real.exp (8 * A / V * M) := h'
+    have hkey : 32 * A ^ 2 / V ≤ V / M ^ 2 * Real.exp (8 * A / V * M) - (V / M ^ 2 + 8 * A / M) := by linarith
+    have hsub : 32 * A ^ 2 / V - 8 * A ^ 2 / V ≤ (V / M ^ 2 * Real.exp (8 * A / V * M) - (V / M ^ 2 + 8 * A / M)) - 8 * A ^ 2 / V := sub_le_sub_right hkey _
+    have hA2 : 0 < 24 * A ^ 2 / V := by positivity
+    have hsum : 32 * A ^ 2 / V - 8 * A ^ 2 / V = 24 * A ^ 2 / V := by ring
+    rw [hsum] at hsub
+    linarith
+  obtain ⟨δ, hδpos, hδ1, hδ2⟩ : ∃ δ : ℝ, 0 < δ ∧ δ * M ≤ 1 ∧ δ ≤ A / (2 * V * Real.exp 1) := by
+    refine ⟨min (A / (2 * V * Real.exp 1)) (1 / M), ?_, ?_, ?_⟩
+    · exact lt_min (by positivity) (by positivity)
+    · have := min_le_right (A / (2 * V * Real.exp 1)) (1 / M)
+      calc min (A / (2 * V * Real.exp 1)) (1 / M) * M ≤ (1 / M) * M := mul_le_mul_of_nonneg_right this hM.le
+        _ = 1 := by field_simp
+    · exact min_le_left _ _
+  have hneg := neg_near_zero A M V δ hA hM hV hδpos hδ1 hδ2
+  have hδb : δ ≤ 8 * A / V := by
+    have he : Real.exp 1 ≤ 4 := by
+      have h := Real.exp_bound (show |(1:ℝ)| ≤ 1 by norm_num) (n := 2) (by norm_num)
+      simp only [abs_of_pos (by norm_num : (0:ℝ) < 1), Finset.sum_range_succ, Nat.factorial,
+        Nat.cast_ofNat, div_eq_mul_inv, abs_of_pos] at h
+      norm_num [Finset.sum_range_succ] at h
+      norm_num at h
+      have := (abs_le.mp h).2
+      linarith
+    have h4 : A / (2 * V * Real.exp 1) ≤ 8 * A / V := by
+      have hpos : 0 < 2 * V * Real.exp 1 := by positivity
+      rw [div_le_iff₀ hpos]
+      have hdiff : 8 * A / V * (2 * V * Real.exp 1) - A = A * (16 * Real.exp 1 - 1) := by
+        field_simp; ring
+      have he1 : 1 ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+      have : 0 ≤ A * (16 * Real.exp 1 - 1) := mul_nonneg hA.le (by linarith)
+      linarith
+    exact le_trans hδ2 h4
+  have hsub := isPreconnected_Icc (a := δ) (b := 8 * A / V) |>.intermediate_value
+    (Set.mem_Icc.2 ⟨le_rfl, hδb⟩) (Set.mem_Icc.2 ⟨hδb, le_rfl⟩) hcont.continuousOn
+  have hzero : (0:ℝ) ∈ Icc (-A * δ + (V / M ^ 2) * (Real.exp (δ * M) - 1 - δ * M))
+      (-A * (8 * A / V) + (V / M ^ 2) * (Real.exp (8 * A / V * M) - 1 - 8 * A / V * M)) :=
+    Set.mem_Icc.2 ⟨by linarith, by linarith⟩
+  obtain ⟨η, hηin, hη⟩ := hsub hzero
+  exact ⟨η, lt_of_lt_of_le hδpos hηin.1, hη⟩
 end Hagi.Theory.BennettOneSided
