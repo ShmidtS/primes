@@ -20,7 +20,7 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | 15 | [PROPOSAL-snr-table-lr.md](PROPOSAL-snr-table-lr.md) | AdamSNR | UNVERIFIED | Table-optimizer stationary Adam factor (μ/σ)/√(1+(μ/σ)²) |
 | 16 | [PROPOSAL-adam-rel-reset.md](PROPOSAL-adam-rel-reset.md) | AdamRel | UNWIRED | Reset step_count and Adam moments at the start of each new domain |
 | 17 | [PROPOSAL-val-windows-step.md](PROPOSAL-val-windows-step.md) | ValWindows | UNWIRED | Window step max(k, n//256) so adjacent windows never share bytes |
-| 18 | [PROPOSAL-repair-share-minimax.md](PROPOSAL-repair-share-minimax.md) |  | READY (re-approve on HAGI-Prime v4: −45 % worst residual forgetting) | Repair byte share ∝ √Δ is not minimax; water-filling is |
+| 18 | [PROPOSAL-repair-share-minimax.md](PROPOSAL-repair-share-minimax.md) |  | READY (re-approve on HAGI-Prime v4: −45 % worst residual forgetting) | Repair byte share ∝ √Δ is not minimax; water-filling is; independently confirmed by the hagi_opt report: x_i ∝ (1 − r*/Δ_i)₊² lowers worst residual forgetting 0.2517 → 0.1900 (−24.5 %) |
 | 18a | — |  | NOTE | Replay selection by interference (MIR 2019 / GCR 2022) reusing the existing row_score |
 | 19 | [PROPOSAL-adaptive-ingest-epochs.md](PROPOSAL-adaptive-ingest-epochs.md) |  | PENDING | Per-ingest stop at lam·R₀·ρ·(1−ρ)^E ≤ c₁ instead of fixed epochs |
 | 20 | [PROPOSAL-gate-precheck-windows.md](PROPOSAL-gate-precheck-windows.md) |  | PENDING | Skip building the EB gate when n_windows < N(ε) |

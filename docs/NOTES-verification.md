@@ -84,3 +84,14 @@ the certified-drop ratio, not wall-clock.
 | Top-1 agreement 99.01/99.07 %, coverage 52.5/52.9/61.5 % | empirical | not reproducible here |
 - PROPOSAL 31 (new): log `L_h·bres₂` per block at export and replace the fixed
 - The AdamSNR memory accounting (7680 vs 8192) must be reconciled before the
+
+## hagi_opt report (2026-11-29, prototype at /var/hagi_opt — not on this machine)
+
+Recomputed here (`scripts/ab_asym_bennett.py`): the one-sided Bennett mgf inequality holds
+(max violation −7e-17); gain over the range rule median 2.6–4.6×, p90 5–12× (report 6×/44× —
+its sample); over symmetric Bennett ≈ 1.0× median (report's 1.22× is not a domination).
+Formalised: `Hagi/Theory/BennettOneSided.lean`. Water-filling `(1 − r/Δ)²` is our PROPOSAL 18
+(`RepairShare`), confirmed −24.5 %. `pad_head1` grow_width bug: absent in HAGI_v2 (`eg` splits per
+head); the eps bug is BUG 49. Archive `W*` 0.85–1.0: on those domains the trained neuron beats the
+symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducible: absolute CE,
+7.57× compression, self-tracer timings (no /var/hagi_opt here).
