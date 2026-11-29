@@ -97,6 +97,7 @@ import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
 import Hagi.Information.Capacity
 import Hagi.Information.MixtureCoding
+import Hagi.Information.SoftmaxTemp
 import Hagi.Information.SemCache
 import Hagi.Information.LzpExpert
 import Hagi.Probability.KLSBridge

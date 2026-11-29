@@ -247,3 +247,5 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
   auto-LR, coverage).
 - docs/PROPOSAL-holdout-size.md (#8), docs/PROPOSAL-certified-warmup.md (#7),
   docs/PROPOSAL-muon-guards.md (#9), docs/PROPOSAL-smoothness-logging.md (#11).
+
+| `sem_k` температура 0.02 | 0.02 | `SoftmaxTemp.top_weight_bounds`: вес ∈ (1−e^{−g/T}, 1) | FREE: CE плоско по T∈[0.002,1] (0.160…0.178) | FREE |
