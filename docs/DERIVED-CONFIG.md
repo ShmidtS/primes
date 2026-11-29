@@ -62,77 +62,26 @@ Holdout/LCB/cosine/Muon в структуру не вошли: их теорем
 `card m ≤ card n`, `σ ∈ [1/2, 1]`, `m ≠ 0`). Ноль новых
 доказательств, аксиом 3.
 
-## 2. Рассчитанная таблица (вывод `scripts/derive_config.py`)
+## 2. Рассчитанная таблица
 
-Обозначения кода: `ATA/TGC` — три машины bench; `A = ‖ḡ‖²`,
-`denom` — кривизна направления (core.py:1314-1319). Строки `witness` —
-числа на toy-входах (x = (1,2), wo = [[1,0],[0,2],[1,1]]), НЕ на коде:
-код не логирует `‖wo‖_F`, `‖x‖₂`. Строки `batch` — два входа x₁ = (1,2),
-x₂ = (1,1), `B = 2`: S_batch = 7·(5+2) = 49, γ*_batch = 1/49,
-γ*_mean = 2/49.
+Генерируется: `python scripts/derive_config.py` (62 строки: параметр · код ·
+выведено · отношение · статус · теорема `File.lean:N`; итог BOUNDED 18 /
+DERIVED 22 / HONEST-GAP 16). Здесь — только обозначения и числа, на которые
+ссылаются §3–§5.
 
+Обозначения: `ATA/TGC` — машины bench; `A = ‖ḡ‖²`; `denom` — кривизна
+направления. Строки `witness` скрипта — числа на toy-входах (x = (1,2),
+wo = [[1,0],[0,2],[1,1]]), не на коде: код не логирует `‖wo‖_F`, `‖x‖₂`.
+Batch: x₁ = (1,2), x₂ = (1,1), B = 2 ⇒ S_batch = 7·(5+2) = 49,
+γ*_batch = 1/49, γ*_mean = 2/49.
 
-| Параметр | Код | Выведено | Отн. | Статус | Теорема |
-|---|---|---|---|---|---|
-| γ (guarded Adam lr) | 0.003 | γ* = 1/S_batch (mean: B/S_batch), S_batch = ‖wo‖_F²·Σ_t‖x t‖₂² — FirstLayerLipBatch; DERIVED-формула; число — HONEST-GAP до телеметрии PROPOSAL-smoothness-logging | — | HONEST-GAP | w1BatchCE_optimal_step_drop FirstLayerLipBatch.lean:218; nl_drop_optimal NegativeTransfer.lean:481 |
-| S (W1 smoothness) witness | — | 7·5 = 35 | — | BOUNDED | w1CE_descent_lemma FirstLayerLip.lean:258 (witness, не код) |
-| γ* = 1/S witness (W1, plain GD) | — | 1/35 = 0.0286 | — | BOUNDED | w1CE_optimal_step_drop :392 (witness, не код) |
-| γ (guarded Adam lr), batch form | 0.003 | γ* = 1/S_batch (mean: B/S_batch) = 0.0204 (mean 0.0408); witness, не код | — | HONEST-GAP | w1MeanCE_optimal_step_drop FirstLayerLipBatch.lean:247; PROPOSAL-smoothness-logging (#11) |
-| S_batch (W1 smoothness, batch) witness | — | 7·(5+2) = 49 ≤ B·7·max = 70 | — | BOUNDED | w1BatchCE_descent_lemma FirstLayerLipBatch.lean:113; S_batch_le_max :86 (witness) |
-| γ*_batch / γ*_mean witness | — | 1/49 = 0.0204; B/S_batch = 0.0408 | — | BOUNDED | w1BatchCE_optimal_step_drop :218; w1MeanCE_optimal_step_drop :247 (witness) |
-| Lfun (W1 Lipschitz) witness | — | 2·√7·√5 = 11.8322 | — | BOUNDED | w1CE_lipschitz_param :182 (функция, не градиент; witness) |
-| L_dir certified step (denom) | Q' + 4·curv_reg | R² = denom: код ИЗМЕРЯЕТ (core.py:1314-1319) | — | DERIVED | ce_range_code_drop AdaptiveMajorizer.lean:1453; useful_first_step :584 |
-| γ_auto ATA (ATA/TGC) | 0.4775 | 1/(2·trH̄)=5000000/10470759 | — | DERIVED | auto-LR 1/(2·trace H̄), bench |
-| γ_auto TGC (ATA/TGC) | 0.5203 | 1/(2·trH̄)=13500000/25944901 | — | DERIVED | auto-LR 1/(2·trace H̄), bench |
-| γ_auto TGC' (ATA/TGC) | 0.6671 | 1/(2·trH̄)=156250/234227 | — | DERIVED | auto-LR 1/(2·trace H̄), bench |
-| L implied by γ_auto | — | 4.188/3.844/2.998 | — | DERIVED | L = 2·trH̄ = 1/γ_auto |
-| η certified step | 4A/denom | −4a/R² = 4A/denom | 1 | DERIVED | useful_first_step FunctionPreservingGrowth.lean:583 |
-| drop certified step | 2A²/denom | 2a²/R² | 1 | DERIVED | useful_first_step :584 (R² = denom) |
-| witness R=2, a=−1/2: η* | — | 1.0 | — | DERIVED | useful_first_step (R=2) |
-| COMMIT threshold | 1e-12 | >0 (строго) | — | BOUNDED | warmup_h1_of_certified_steps FunctionPreservingGrowth.lean:409 |
-| backtrack β / probes | 0.5 / 13 | β, probes: не формализованы | — | HONEST-GAP | — |
-| snap k* | нет snap-грида | ⌈log₂(L·d/ε)⌉−1 | — | DERIVED | snap_k_eq_ceil GrowSnap.lean:342 |
-| snap k* bench: код legacy / auto | 40 | 18/19/20 | — | DERIVED | bench (docs/paper-draft.md) |
-|   k* при L·d/ε = 2^5 | — | 4.0 | — | DERIVED | snap_k_eq_ceil |
-|   k* при L·d/ε = 2^9 | — | 8.0 | — | DERIVED | snap_k_eq_ceil |
-|   k* при L·d/ε = 2^17 | — | 16.0 | — | DERIVED | snap_k_eq_ceil |
-|   k* при L·d/ε = 2^21 | — | 20.0 | — | DERIVED | snap_k_eq_ceil |
-| bits saved vs legacy (33 snaps) | — | 2788 | — | DERIVED | bench |
-| coverage w | max 16 (tol 0.01) | √(a/c); a, c в коде не измеряются | — | HONEST-GAP | mixedCost_relax_min_eq CoverageReading.lean:648 |
-| w bench (n=100000, fixed cost) | 16 | 256 → 391 reads | 0.0625 | BOUNDED | windowCost_fixed_mono CoverageReading.lean:575; bench |
-|   reads(16)/reads(256) | 6250 | 391 | 15.98 | DERIVED | bench |
-| growth c_add | 10·(d·h+h²)/N | 2.1357 (N=115072, no blocks) | — | DERIVED | growth_gate_stay_char NegativeTransfer.lean:576 |
-| growth probe n | 128 | n·G²/(2L): n не формализовано | — | HONEST-GAP | growth_gate_stay_char :576 |
-| growth L | CE loss (unified.py:400) | Lipschitz-константа majorizer | — | HONEST-GAP | nl_drop_optimal :481 |
-| holdout k (N=2, δ=0.05, ε=0.05B) | max(256, 2%·n) | 877 | — | BOUNDED | holdout_gate_two_way_delta HoldoutGateTwoWay.lean:109; таблица не доказана (PROPOSAL-holdout-size) |
-| holdout k (N=10, δ=0.05, ε=0.05B) | max(256, 2%·n) | 1199 | — | BOUNDED | holdout_gate_two_way_delta HoldoutGateTwoWay.lean:109; таблица не доказана (PROPOSAL-holdout-size) |
-|   n windows needed for k≥1199 @2% | — | 59950 | — | DERIVED | 1199/0.02 |
-| P[false GROW] bound, z=1.5, σ̂=B/2, n=256 | n=256 | ≤1.5097 (vacuous: >1) | — | BOUNDED | paired_lcb_false_grow_bound NadyaOptimal.lean:270 |
-| P[false GROW] bound, z=2.4, σ̂=B/2, n=256 | n=256 | ≤0.9735 (vacuous: >1) | — | BOUNDED | paired_lcb_false_grow_bound NadyaOptimal.lean:270 |
-| P[false GROW] bound, z=2.4, σ̂=0.05B, n=256 | n=256 | ≤0.3166 | — | BOUNDED | paired_lcb_false_grow_bound NadyaOptimal.lean:270 |
-| LCB n for P≤0.05 (z=2.4, σ̂=0.05B) | 256 | 513 | 0.499 | DERIVED | paired_lcb_false_grow_bound :270 |
-| σ₃(σ₀) table | iters=3 | 0.1:0.3284, 0.3:0.8045, 0.5:0.9753, 0.7:0.9993, 0.9:1.0000, 1.0:1.0000 | — | DERIVED | ns_sigma_min_three NewtonSchulzSigma.lean:126 (σ₀≥½ ⇒ ≥39/40) |
-| σ₃(1) bound | — | 0.9750 ≤ 1.0000 | — | DERIVED | ns_sigma_min_three :126 |
-| Muon effective step (t=1) | 0.04·sched·0.7 | 0.02800 | — | DERIVED | step = cos_lr·0.7·X₃ (core.py:1755) |
-| Muon momentum alignment | m1 = 0.85·m1 + 0.15·gW1 | ⟨G,m1⟩ = 0.15·‖G‖² + 0.85·⟨G,m1_prev⟩ ≥ 0.15·‖G‖² (если ⟨G,m1_prev⟩ ≥ 0) | — | BOUNDED | momentum_align, momentum_align_ge MomentumAlign.lean:140/:169 |
-| Muon momentum half-residual | ‖G−m1‖_F·‖X₃‖_F | ≤ ‖m1‖_F/2 ⇒ ⟨G,X₃⟩ ≥ ‖G‖_F/3 (X₃ = ns₃(m1/‖m1‖_F)) | — | BOUNDED | muon_momentum_bound :419; muon_momentum_third :442 |
-| Muon momentum | 0.85/0.15 | значение 0.85 не выводится | — | HONEST-GAP | momentum_align_cs MomentumAlign.lean:149 (⟨G,m⟩ ≥ (1−μ)‖G‖² − μ‖G‖‖m_prev‖) |
-| sched(T) hybrid | 0.0 (eta_min=0) | 3/20 = 0.15 | — | BOUNDED | cosine_sched_bounds NadyaOptimal.lean:143 |
-| sched(1)/sched(0) hybrid | 0.999969 | ≤1 | — | BOUNDED | cosine_sched_bounds :143 |
-| sched(T) minibatch | 0.0 (eta_min=0) | 3/20 = 0.15 | — | BOUNDED | cosine_sched_bounds NadyaOptimal.lean:143 |
-| sched(1)/sched(0) minibatch | 1.000000 | ≤1 | — | BOUNDED | cosine_sched_bounds :143 |
-| Adam β₁/β₂/eps | 0.9/0.999/1e-08 | — | — | HONEST-GAP | теоремы нет |
-| weight decay λ | 0.0002 | B²=Bn·t0/c → значение λ не выводится | — | HONEST-GAP | WeightDecayLeak.lean:126 (механизм, не значение) |
-| batch B | 512 | B*=√(Bn·t0/c); Bn,t0,c не измерены | — | HONEST-GAP | amgm_equality Audit.lean:647 |
-| steps / epochs | 3000/30 | — | — | HONEST-GAP | теоремы нет |
-| k_ctx, dim, hidden, seed | 8/64/128/7 | — | — | HONEST-GAP | теоремы нет |
-| init scale | 0.08 | — | — | HONEST-GAP | теоремы нет |
-| LCB z | 2.4 | — | — | HONEST-GAP | z не выводится (r свободный параметр) |
-| adapter min gain | 0.005 | — | — | HONEST-GAP | теоремы нет |
-| ternary grid | 3 levels, row scale mean|W| | — | — | HONEST-GAP | теоремы оптимальности нет |
-
-STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
-
+Числа, используемые далее: γ_auto 0.4775 / 0.5203 / 0.6671 (ATA, TGC, TGC')
+⇒ L = 1/γ_auto = 2.998–4.188; η = 4A/denom, drop = 2A²/denom (`useful_first_step`);
+holdout k ≥ 877 (N = 2) / 1199 (N = 10) при δ = 0.05, ε = 0.05B ⇒ n ≥ 59 950 окон
+при 2 %; LCB-проба ≥ 513 при z = 2.4, σ̂ = 0.05B (код 256: P ≤ 0.3166); σ₃(σ₀)
+после 3 итераций: 0.1→0.328, 0.5→0.975, 1.0→1.000 (`ns_sigma_min_three`);
+snap k* = ⌈log₂(L·d/ε)⌉−1 (код 40 против 18–20); growth c_add = 2.1357 при
+N = 115 072.
 
 ## 3. Расхождения кода с выведенным (top)
 
