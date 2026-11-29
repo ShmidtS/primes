@@ -50,6 +50,17 @@ EXACT — совпадает с теоремой · FIX — расходится
 6. **Квантованный save (PROPOSAL 42)** — только при явном бюджете объёма
    (`MAX_MODEL_BYTES`): по MDL окупается при `N < 8·ln2·ΔB/ΔCE` ≈ 11.4 МБ, книга 78 МБ.
 
+## Шаг CE — односторонний Bennett вместо размаха (отчёт hagi_opt, PROPOSAL 55)
+
+`ce_adaptive_curv_le_range_tight` в коде берёт размах `R = max d − min d`. Точная
+односторонняя версия (`Hagi/Theory/BennettOneSided.lean`): `M₊ = max d − ⟨p,d⟩ ≤ R`,
+`V = Var_p(d)`, `η* = ln(1 + A·M₊/V)/M₊`, `Δ* = ((A·M₊+V)/M₊²)·ln(1 + A·M₊/V) − A/M₊`
+(`A = ⟨p,d⟩ − min d`). Выигрыш гарантированного падения над range-правилом — медиана
+2.6–4.6×, p90 5–12× (`scripts/ab_asym_bennett.py`); над симметричным Bennett —
+≈ 1× (выбирается по данным). То же ядро для батча (`batch_bennett_step` в отчёте).
+Проверено на вашем коде: второй баг роста из отчёта (`pad_head1` для `g_gdn1/g_gdn2`)
+у вас отсутствует — `eg` уже разделяет по головам (optimal_lm.py:816); остаётся BUG 49 (eps).
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус
