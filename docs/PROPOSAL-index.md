@@ -53,3 +53,5 @@ measurement, waiting for code · PENDING = theory only. Numbers live in the file
 | 42 | [PROPOSAL-quantised-save.md](PROPOSAL-quantised-save.md) | ResidualVQ | READY | quantised save as the working path (today quantize_model is bench-only): cycles quantise→train do not accumulate (+0.784 → +0.702 at 2-bit, +0.0375 → +0.0362 at 4-bit, measured); 4-bit book 13 142 B vs 87 464 fp32 |
 
 | 43 | [PROPOSAL-clipped-eb-radius.md](PROPOSAL-clipped-eb-radius.md) | PairedGain | READY | clip paired differences at c = 3 nat in paired_margin_eb (admit_false_le_clipped: b = 2c, bias = measured tail): radius 0.67 → 0.27 nat at 975 windows with the full Bonferroni (201), false rollbacks per check 0.63 → 0.05; the 4/12 rollbacks are consistent with 0.63, not with regressions |
+
+| 44 | [PROPOSAL-catoni-radius.md](PROPOSAL-catoni-radius.md) | Catoni | READY (bound external, not formalised) | Catoni estimate instead of EB for the gates: radius σ√(2ln(1/α)/n) with no max|d| term — 0.174 nat at 1405 windows with Bonferroni 201 (vs 0.308 clipped EB, 0.67 today) |

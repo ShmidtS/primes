@@ -19,6 +19,8 @@ def nstar(eps, sig2, b, alpha):
     return math.ceil(1 / ((-A + math.sqrt(A * A + 4 * B * eps)) / (2 * B)) ** 2)
 R("ANCHOR_MIN_WINDOWS", "32", "n*(tol=0.25)", f"{nstar(0.25, SIG2, 3, 0.05/16)} (Bonf16) / {nstar(0.25, SIG2, 3, 0.05)} (Bonf1)", "MISMATCH: domains with <n* windows are skipped, not protected")
 R("ADAPTER_MIN_GAIN", "0.005 @4096", "ε must be ≥ radius(4096)", f"radius(4096)={radius(4096, SIG2, 3, 0.05/16):.3f}", "MISMATCH (floor below noise; harmless only because paired_margin_eb governs)")
+for n, bf in ((975, 201), (1405, 201), (4096, 16)):
+    a = 0.05 / bf; R(f"Catoni radius@{n}/Bonf{bf}", "—", "Catoni: σ√(2 ln(1/α)/n), no max|d| term (Wang–Ramdas 2023; external)", f"{1.6*math.sqrt(2*math.log(1/a)/n):.3f} nat", "READY (PROPOSAL 44)")
 R("ANCHOR_ALPHA / WORST_GATE_BONF", "0.05 / 16", "worst_gate_false_rollback_le: α per domain, Bonferroni = n_domains", "α_book = 0.05·(201/16) = 0.63 false rollbacks/book (their own 426c206)", "DOCUMENTED COMPROMISE — set BONF = n_domains for the full certificate")
 # --- MDL byte price ---
 R("choose_emb_rows2 λ", "8·ln2/N", "AnchorGate.mdl_lambda", f"{8*ln2/400_000:.2e} at 400 kB", "EXACT (fixed in b39c910)")
