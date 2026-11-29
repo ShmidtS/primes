@@ -133,8 +133,10 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   `exists_root` this is a certified non-rise step on the logits — the whole
   chain `mgf → CE → root → clip` is now formalised end to end, and
   `bennett_honest_step` packages it as an `HonestTransition` (objectiveDrop = −g(η) > 0,
-  actualDescent from `ce_eta_le_bennett`) — a Bennett step below the root is a
-  certified step of `certified_loop`, so the whole loop composes with it.
+  actualDescent from `ce_eta_le_bennett`). `StepCert` = `HonestTransition` + `FloorKept`
+  + `budgetSpend ≥ 0` — the Bennett step supplies the honest half; the quality floor is
+  a separate hypothesis of the code (it is checked by the same paired gate), so the loop
+  composes once that check is attached.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.
