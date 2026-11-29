@@ -13,11 +13,7 @@ HAGI_v2 _sem_probs: `w ∝ exp(sim / T)`, `T = 0.02`. Для двух сосед
 -/
 
 namespace Hagi.Information.SoftmaxTemp
-/-- Веса соседей SemCache: `w_i ∝ exp(sim_i / T)` (HAGI_v2 _sem_probs, `T = 0.02`).
-Для двух соседей с зазором `g = sim₁ − sim₂ > 0`: вес лучшего `w = 1 / (1 + exp(−g/T))` —
-монотонно растёт с `g/T`; `1 − exp(−g/T) ≤ w < 1`. Поэтому `T` — свободная константа
-в широком диапазоне: при `g/T ≥ 3` голос уже ≈ top-1 (измерено на суррогате:
-CE 0.160…0.178 для `T ∈ [0.002, 1]`, `scripts/ab_semcache_temp.py`). -/
+/-- Вес лучшего из двух соседей с зазором `g`: `1 − e^{−g/T} < w < 1`. -/
 theorem top_weight_bounds (g T : ℝ) (hg : 0 < g) (hT : 0 < T) :
     let w := 1 / (1 + Real.exp (-(g / T)))
     1 - Real.exp (-(g / T)) < w ∧ w < 1 := by

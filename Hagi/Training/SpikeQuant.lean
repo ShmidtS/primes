@@ -24,9 +24,7 @@ theorem spikeQ_err (V h : ℝ) (hV : 0 < V) : |spikeQ V h - h| ≤ V / 2 := by
         mul_le_mul_of_nonneg_right (abs_sub_round (h / V)) hV.le
     _ = V / 2 := by ring
 theorem spikeQ_mem_multiples (V h : ℝ) : ∃ n : ℤ, spikeQ V h = n * V := ⟨_, rfl⟩
-/-- Искажение вектора: `∑ (q_i − h_i)² ≤ d·(V/2)²`, т.е. `‖q − h‖₂ ≤ √d · V/2`; при пороге
-`V = ‖h‖₁/(d k)` это `‖h‖₁ / (2k√d)` — относительная ошибка падает как `1/√d`,
-поэтому спайкинг дешевле у широких слоёв (HAGI_v2: +0.0014 nat при k = 3). -/
+/-- Искажение вектора: `∑ (q_i − h_i)² ≤ d·(V/2)²`, т.е. `‖q − h‖₂ ≤ ‖h‖₁/(2k√d)`. -/
 theorem spikeQ_sq_err (V : ℝ) (hV : 0 < V) (h : Fin d → ℝ) :
     ∑ i, (spikeQ V (h i) - h i) ^ 2 ≤ d * (V / 2) ^ 2 := by
   calc ∑ i, (spikeQ V (h i) - h i) ^ 2 = ∑ i, |spikeQ V (h i) - h i| ^ 2 := by

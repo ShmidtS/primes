@@ -12,12 +12,13 @@ transfer» (2015). HAGI_v2 grow_width (optimal_lm.py, hnet_lm.py): старые
 `eps` — на `d0/d1`; логиты не меняются. Здесь — ядро: энергия вложения нулями
 сохраняется, выход RMSNorm инвариантен. Остальные блоки линейны с нулевыми
 столбцами, поэтому инвариантность распространяется на всю сеть.
--/
+Измерено (`scripts/ab_net2net.py`): hnet_lm — Δlogit 8.3e-7; optimal_lm — 8.4e-4
+(скрытые GDN до 4.3), с масштабированным eps — 9.5e-7: 11 вызовов rms_norm в
+forward берут default eps (BUG 49). -/
 
 namespace Hagi.Training.Net2Widen
 open Finset
-/-- Вложение нулями `ℝ^{d0} → ℝ^{d1}` (Net2Net, Chen–Goodfellow–Shlens 2015;
-HAGI_v2 grow_width: старые координаты на местах, новые — 0). -/
+/-- Вложение нулями `ℝ^{d0} → ℝ^{d1}`: старые координаты на местах, новые — 0. -/
 noncomputable def embed0 {d0 : ℕ} (x : Fin d0 → ℝ) (k : ℕ) : ℝ :=
   if h : k < d0 then x ⟨k, h⟩ else 0
 /-- Энергия сохраняется: новые координаты нулевые. -/
@@ -45,11 +46,8 @@ theorem rms_widen (d0 d1 : ℕ) (hd0 : 0 < d0) (h : d0 ≤ d1) (x : Fin d0 → �
   rw [show (1 / (Real.sqrt (S / d0 + eps) * Real.sqrt ((d0 : ℝ) / d1))) * (g * Real.sqrt ((d0 : ℝ) / d1))
       = (1 / Real.sqrt (S / d0 + eps)) * g from by field_simp]
 /-- Без масштабирования `eps` инвариантность нарушается, когда энергия канала сравнима с
-`eps` (контрпример: `d0 = 1`, `d1 = 2`, `x = 1`, `eps = 1`, `eps' = eps`): выход
-меняется с `g/√2` на `g/√3·√2`. HAGI_v2: измерено — rms_eps масштабируется в
-grow_width, но вызовы rms_norm в forward берут `eps = 1e-6` по умолчанию; логиты
-после роста отличаются на 8.4e-4 (на скрытых уровня GDN — до 4.3), с масштабированным
-`eps` — 9.5e-7 (`scripts/ab_net2net_gdn.py`). -/
+`eps` (контрпример: d0 = 1, d1 = 2, x = 1, eps = 1, eps' = eps): квадрат выхода
+меняется с `g²/2` на `g²/3`. -/
 theorem rms_widen_needs_eps (g : ℝ) (hg : g ≠ 0) :
     ((1 / Real.sqrt ((1 : ℝ) / 2 + 1)) * (g * Real.sqrt ((1 : ℝ) / 2))) ^ 2
       ≠ (1 / Real.sqrt ((1 : ℝ) + 1) * g) ^ 2 := by
