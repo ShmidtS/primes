@@ -87,6 +87,16 @@ PPM/LZP в C и батчевый forward в compress — инженерия, т�
 что реально теряется. Формула τ — та же `certified_decision`: τ = r_catoni(n, α) при
 σ² = Var(‖g‖²) по окнам.
 
+## Перенос η* со логитов на ствол — одно направление, один прямой проход (отчёт hagi_opt, PROPOSAL 58)
+
+`Hagi/Theory/JVPStep.lean`: `direction_deriv` (логиты вдоль `θ + ε·u` имеют производную
+`f' u` в нуле), `direction_tendsto` (`(f(θ+εu) − f(θ))/ε → f' u` при `ε → 0⁺`). В коде:
+`d = (logits(θ + ε·u) − logits(θ)) / ε` с `ε = 1e-3` (float32) — один forward; на `d`
+считаете `A = −⟨g_z, d⟩`, `V`, `M₊` (`BennettOneSided`, 55) и `η*`; шаг `θ ← θ + η·u`,
+`η = clip(γ·η*, η_min, η_max)` (γ ∈ [0.08, 0.20] на мини-батче, 1.0 на полном). Это
+заменяет косинусное расписание `lr_muon` на шаг, сертифицированный по кривизне softmax;
+сигнал `A ≤ 0` (шаг уже не снижает CE) ⇒ η = 0 — бесплатный критерий остановки.
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус
