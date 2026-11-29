@@ -131,7 +131,9 @@ def _rms(self, x, g): return rms_norm(x, g, getattr(self, "rms_eps", 1e-6))
 Теория: `Hagi/Training/Net2Widen.lean` — `rms_widen` (инвариантность при
 `eps·d0/d1`), `rms_widen_needs_eps` (контрпример без масштабирования).
 
-## CLEANUP 52 — EMA оптимизатора включена по умолчанию и никем не читается
+## CLEANUP 52 — WITHDRAWN (EMA читается в train_optimal, 701–708; ниже — неверный анализ, оставлен для истории)
+
+### ~~EMA оптимизатора включена по умолчанию и никем не читается~~
 
 `HybridMuonAdamW` (`optimal_lm.py` 188–189, 245–250): `HAGI_EMA` по умолчанию `"1"`,
 каждый шаг обновляет копию всех параметров в fp32 (`e.mul_(d).add_((1−d)·p)`) — но
