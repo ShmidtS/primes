@@ -44,4 +44,23 @@ theorem psi_pos (x : ℝ) (hx : 0 ≤ x) : 0 ≤ psi x := by
   · simp only [h, if_false]; exact Real.log_nonneg (by nlinarith [sq_nonneg x])
 theorem psi_neg (x : ℝ) (hx : x < 0) : psi x ≤ 0 := by
   have := psi_pos (-x) (by linarith); rw [psi_odd] at this; linarith
+/-- Число окон, чтобы радиус Катони `σ√(2 ln(1/α)/n)` стал `≤ tol`:
+`n* = ⌈2σ² ln(1/α)/tol²⌉` — без члена `max|d|`, поэтому в отличие от EB (`n*` растёт
+линейно по `b`) здесь `n*` зависит только от дисперсии. При σ² = 1.6, α = 0.05/201,
+tol = 0.25: n* = 810. -/
+theorem catoni_n_star (sig2 alpha tol : ℝ) (h1 : 0 < sig2) (ha : 0 < alpha) (ha1 : alpha < 1)
+    (ht : 0 < tol) :
+    ∀ n : ℕ, 2 * sig2 * Real.log (1 / alpha) / tol ^ 2 ≤ n →
+      Real.sqrt (sig2 * 2 * Real.log (1 / alpha) / n) ≤ tol := by
+  intro n hn
+  have hl : 0 < Real.log (1 / alpha) := by
+    apply Real.log_pos; rw [one_div]; exact (one_lt_inv₀ ha).mpr ha1
+  have hn0 : (0:ℝ) < n := by
+    have : (0:ℝ) < 2 * sig2 * Real.log (1 / alpha) / tol ^ 2 := by positivity
+    exact lt_of_lt_of_le this hn
+  apply Real.sqrt_le_iff.mpr; refine ⟨ht.le, ?_⟩
+  rw [show sig2 * 2 * Real.log (1 / alpha) / (n:ℝ) = (sig2 * (2 * Real.log (1 / alpha))) / n by ring]
+  rw [div_le_iff₀ hn0]
+  rw [div_le_iff₀ (sq_pos_of_pos ht)] at hn
+  nlinarith [hn]
 end Hagi.Probability.Catoni
