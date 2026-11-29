@@ -95,3 +95,13 @@ Formalised: `Hagi/Theory/BennettOneSided.lean`. Water-filling `(1 − r/Δ)²` i
 head); the eps bug is BUG 49. Archive `W*` 0.85–1.0: on those domains the trained neuron beats the
 symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducible: absolute CE,
 7.57× compression, self-tracer timings (no /var/hagi_opt here).
+
+## Lesson (2nd occurrence, waits for the 3rd): hidden declarations
+
+- A docstring `/-- …` without a closing `-/` silently absorbs the next `theorem` — CI
+  passes, the name never exists (BennettOneSided.deriv_strict_mono, 2026-11-30).
+- A nested `namespace X` inside `namespace X` renames everything after it to `X.X.*` —
+  importers cannot find the names (same commit).
+- Detection: `#check` from a probe file, not only `lake build`. Freeze does not catch
+  "never declared". Candidate rule (3rd time): after adding theorems, run a
+  probe `#check` for every new name from an importing file.
