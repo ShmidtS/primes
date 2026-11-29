@@ -113,9 +113,13 @@ data → windows ──► paired EB gate ──► certified step ──► com
 * **Hadamard rotation is exact only for orthogonal `H`.** `rotate_mul_transpose`
   assumes `H·Hᵀ = 1`; the Sylvester matrix is orthogonal only at power-of-two
   widths — `grow_width` to a non-power-of-two breaks the invariant silently.
-* **Batch Bennett `min(Bennett, η²ΣR²/8)`.** Both bounds exist (55 and
-  `BatchCEDescentLogitRange`); the `min` as one majorant is not written down —
-  trivial, but the code takes the range bound, not the min.
+* **Batch Bennett `min(Bennett, η²ΣR²/8)`** is written down (`batch_majorant_le`);
+  the code still takes the range bound only — the min is strictly tighter whenever
+  `M₊ < R` (the common case: `M₊/R` median 0.6 in `ab_asym_bennett.py`).
+* **After growth the fresh gradient is fully free** (`rhoFree_eq_one_of_orth`):
+  a gradient in the new `d₁ − d₀` coordinates has ρ = 1, so GPM does not touch
+  it — growth is *sufficient* to unblock a saturated domain; the trigger (57) is
+  the necessary part.
 
 ## What is not proved (and cannot be, from here)
 

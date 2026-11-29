@@ -83,4 +83,11 @@ theorem mgf_bennett_one_sided {V : Type*} [Fintype V] (q X : V → ℝ) (M V2 : 
 theorem asym_bennett_majorant (A M V η : ℝ) (hA : 0 ≤ A) (hM : 0 < M) (hV : 0 ≤ V) (hη : 0 ≤ η) :
     -A * η + (V / (η * M) ^ 2) * (Real.exp (η * M) - 1 - η * M) = -A * η + V * kappa (η * M) := by
   unfold kappa; ring
+
+/-- Батчевая мажоранта — минимум одностороннего Bennett и квадратичной границы по размаху
+(`η²·ΣR²/8`): обе — верхние оценки прироста CE, минимум тоже. -/
+theorem batch_majorant_le (A η M R V : ℝ) (h1 : -η * A + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) ≤ u)
+    (h2 : -η * A + η ^ 2 * R ^ 2 / 8 ≤ v) :
+    min (-η * A + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M)) (-η * A + η ^ 2 * R ^ 2 / 8) ≤ min u v :=
+  min_le_min h1 h2
 end Hagi.Theory.BennettOneSided

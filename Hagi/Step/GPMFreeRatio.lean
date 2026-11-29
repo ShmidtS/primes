@@ -54,4 +54,12 @@ theorem rhoFree_le_one (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g :
   have := pythagoras_k U hU g
   have h : 0 ≤ ∑ j, dot (U j) g ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
   linarith
+
+/-- После точного расширения ширины (`d₀ → d₁`) старые входы живут в первых `d₀`
+координатах; градиент нового домена, лежащий в свежих `d₁ − d₀` измерениях, ортогонален
+защищённому базису — свободная доля равна 1, GPM его не трогает (расти достаточно). -/
+theorem rhoFree_eq_one_of_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g : Fin n → ℝ)
+    (hg : dot g g ≠ 0) (horth : ∀ j, dot (U j) g = 0) : rhoFree U g = 1 := by
+  have hp : projOut U g = g := projOut_of_orth U g horth
+  rw [rhoFree, hp, div_self hg]
 end Hagi.Step.GPM
