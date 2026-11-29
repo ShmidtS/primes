@@ -14,6 +14,13 @@ data → windows ──► paired EB gate ──► certified step ──► com
        ValWindows    PairedGain        CertifiedLoop      CertifiedStepCompose  ResidualVQ  IdealModel
        (step ≥ k)    radius, α/n      StepCert           composed_never_increases  fisher_optimal_scale  Pareto in class
        no overlap    worst gate ≤ m·α risk ≤ n·riskLim   gate ⇒ obj ↓            bit_swap 4×, stages     bytes = last axis
+
+step size (55→58):  logits d = f'u  ── Bennett η* ── root g(η)=0 ── θ ← θ + η·u
+                    JVPStep (1 fwd)    M₊ ≤ R        eta_star_stat.   hasDerivAt_ce_along (A = −dirAction)
+growth (57):  rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 in fresh coords
+              signal_share_le    exact (eps)                 frozen_trunk        rhoFree_eq_one_of_orth
+mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron learns only the residual ──► 2-condition admit
+              mixsum_min_unique                    mixloss_grad_eq_weighted    mix_gate_blind               admit_two_conditions (shifted)
 ```
 
 ## Components and their exact certificates
