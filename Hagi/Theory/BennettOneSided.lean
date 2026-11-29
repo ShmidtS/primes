@@ -337,4 +337,74 @@ noncomputable def bennett_honest_step {V : Type} [Fintype V] [Nonempty V] (z d :
   actualDescent := by have := ce_eta_le_bennett z d y η M hη hM hMmax; linarith
   riskBound := hrisk
   budgetBound := hb }
+
+/-- Батчевая мажоранта: среднее по батчу `b` приращений CE при общем шаге `η` вдоль `d b`
+не превосходит среднего мажорант `g_b(η)` (каждая — со своими сигналом, дисперсией и эксцессом). -/
+theorem batch_ce_le_bennett {V : Type} [Fintype V] [Nonempty V] {B : ℕ} (z d : Fin B → V → ℝ)
+    (y : Fin B → V) (M : Fin B → ℝ) (η : ℝ) (hη : 0 ≤ η)
+    (hM : ∀ b, 0 < M b) (hMmax : ∀ b v, d b v - ∑ v', Hagi.Prelude.softDef (z b) v' * d b v' ≤ M b) :
+    (∑ b, (Hagi.Core.ceOneHot (y b) (fun v => z b v + η * d b v) - Hagi.Core.ceOneHot (y b) (z b))) / B
+      ≤ (∑ b, (η * (∑ v', Hagi.Prelude.softDef (z b) v' * d b v' - d b (y b))
+          + ((∑ v, Hagi.Prelude.softDef (z b) v * (d b v - ∑ v', Hagi.Prelude.softDef (z b) v' * d b v') ^ 2) / M b ^ 2)
+            * (Real.exp (η * M b) - 1 - η * M b))) / B := by
+  have h : ∀ b, (Hagi.Core.ceOneHot (y b) (fun v => z b v + η * d b v) - Hagi.Core.ceOneHot (y b) (z b))
+      ≤ η * (∑ v', Hagi.Prelude.softDef (z b) v' * d b v' - d b (y b))
+          + ((∑ v, Hagi.Prelude.softDef (z b) v * (d b v - ∑ v', Hagi.Prelude.softDef (z b) v' * d b v') ^ 2) / M b ^ 2)
+            * (Real.exp (η * M b) - 1 - η * M b) :=
+    fun b => ce_eta_le_bennett (z b) (d b) (y b) η (M b) hη (hM b) (hMmax b)
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun b _ => h b) (by norm_num)
+
+namespace Hagi.Theory.BennettOneSided
+/-- `g'` строго возрастает (`g'' = V·e^{ηM} > 0`) и `g'(0) = −A < 0`: существует единственный `ξ*` с
+`g'(ξ*) = 0`; `g` строго убывает на `(0, ξ*)`, строго возрастает после. -/
+theorem deriv_strict_mono (A M V : ℝ) (hM : 0 < M) (hV : 0 < V) :
+    StrictMono (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) := by
+  have hg2 (η : ℝ) : HasDerivAt (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) (V * Real.exp (η * M)) η := by
+    have hc : HasDerivAt (fun t : ℝ => t * M) M η := by simpa [one_mul] using (hasDerivAt_id η).mul_const M
+    have h1 : HasDerivAt (fun t : ℝ => Real.exp (t * M)) (M * Real.exp (η * M)) η := by
+      simpa [Function.comp_def, mul_comm] using (Real.hasDerivAt_exp (η * M)).comp η hc
+    have h2 : HasDerivAt (fun t => Real.exp (t * M) - 1) (M * Real.exp (η * M)) η := by
+      have := h1.sub (hasDerivAt_const η 1)
+      convert this using 1
+      ring
+    convert (hasDerivAt_const η (-A)).add (h2.const_mul (V / M)) using 1 <;> field_simp <;> ring
+  exact strictMono_of_deriv_pos (fun x => by rw [(hg2 x).deriv]; positivity)
+
+/-- На `(0, η_root)` мажоранта строго отрицательна — шаг `0 < η < η_root` сертифицирован. -/
+theorem majorant_neg_between_roots (A M V η_root t : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V)
+    (hroot : 0 < η_root) (hzero : -A * η_root + (V / M ^ 2) * (Real.exp (η_root * M) - 1 - η_root * M) = 0)
+    (ht0 : 0 < t) (ht1 : t < η_root) :
+    -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M) < 0 := by
+  have hg (η : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (η * M) - 1)) η := majorant_deriv A M V η hM hV
+  have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
+    continuous_iff_continuousAt.mpr fun η => (hg η).continuousAt
+  have hmono := deriv_strict_mono A M V hM hV
+  have h0 : (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) 0 = 0 := by simp
+  have hg'0 : (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) 0 = -A := by simp
+  obtain ⟨ξ₁, hξ₁, hs₁⟩ := exists_hasDerivAt_eq_slope
+    (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+    (f' := fun η => -A + (V / M) * (Real.exp (η * M) - 1)) (a := 0) (b := t) ht0 hcont.continuousOn (fun x _ => hg x)
+  obtain ⟨ξ₂, hξ₂, hs₂⟩ := exists_hasDerivAt_eq_slope
+    (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+    (f' := fun η => -A + (V / M) * (Real.exp (η * M) - 1)) (a := t) (b := η_root) ht1 hcont.continuousOn (fun x _ => hg x)
+  rw [hzero] at hs₂
+  simp only [sub_zero, mul_zero, Real.exp_zero, sub_self, add_zero, zero_add, zero_sub, zero_div, div_eq_mul_inv, inv_mul_cancel₀ (ne_of_gt ht0), one_mul, neg_zero] at hs₁
+  simp only [zero_mul, Real.exp_zero, sub_self, mul_zero, add_zero, sub_self] at hs₁
+  simp only [sub_zero, neg_zero, div_eq_mul_inv, inv_mul_cancel₀ (ne_of_gt (sub_pos.mpr ht1)), one_mul] at hs₂
+  have hξ₁t : ξ₁ < t := hξ₁.2
+  have hξ₂t : t < ξ₂ := hξ₂.1
+  have hξ₁ξ₂ : ξ₁ < ξ₂ := lt_trans hξ₁t hξ₂t
+  have hstrict : (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₁ < (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₂ := hmono hξ₁ξ₂
+  by_contra hnonneg
+  push_neg at hnonneg
+  have h1 : 0 ≤ (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₁ := by
+    show 0 ≤ -A + V / M * (Real.exp (ξ₁ * M) - 1)
+    rw [div_eq_mul_inv, hs₁, sub_zero]
+    exact mul_nonneg hnonneg (inv_nonneg.mpr ht0.le)
+  have h2 : (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₂ ≤ 0 := by
+    show -A + V / M * (Real.exp (ξ₂ * M) - 1) ≤ 0
+    rw [div_eq_mul_inv, hs₂, zero_sub]
+    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hnonneg) (inv_nonneg.mpr (sub_pos.mpr ht1).le)
+  linarith
 end Hagi.Theory.BennettOneSided
