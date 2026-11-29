@@ -54,6 +54,12 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 2. **Every gate is a measurement statement, not a heuristic.** The worst-domain
    gate as shipped (4f5dc81) is `worst_gate_certified_false_rollback` verbatim;
    the point threshold it replaced trips on noise at 5.8 % per domain (w = 16).
+   **Measured blind (42b8998):** a *point anchor* (`post ≤ tol`) passes every
+   domain whose drift is anywhere in `[0, tol − pre]` — the tolerance depends on
+   the starting point, not on the drift; all 397 domains sat at 0.25. Only the
+   *paired* rule (`D̄ − radius > tol` on same-window differences,
+   `worst_gate_certified_false_rollback_shifted`) measures the drift; the code
+   has it behind `HAGI_PAIRED_ANCHOR` (default off) — it should be the default.
 3. **Budget laws are measured, not assumed.** radius(W/m): noise ×√n, bias ×n —
    confirmed by the code agent (0.16 → 0.044 nat, predicted 0.042).
 4. **Some "improvements" are provably no-ops at this scale.** Gauge balance
