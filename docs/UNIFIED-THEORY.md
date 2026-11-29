@@ -110,9 +110,12 @@ data → windows ──► paired EB gate ──► certified step ──► com
   theorem is a bound; which bound is tighter is data.
 * **`rhoFree` threshold τ is a formula without numbers.** τ = r_catoni(n, α) on
   Var(‖g‖²) is stated, not derived; no measurement of ρ_free on HAGI_v2 domains.
-* **Hadamard rotation is exact only for orthogonal `H`.** `rotate_mul_transpose`
-  assumes `H·Hᵀ = 1`; the Sylvester matrix is orthogonal only at power-of-two
-  widths — `grow_width` to a non-power-of-two breaks the invariant silently.
+* **Hadamard rotation is exact exactly at power-of-two widths.**
+  `hadamard_rotate_mul_transpose` instantiates the generic `rotate_mul_transpose_gen`
+  with the Sylvester matrix (`hadamardOrthonormal_mul_transpose`), which exists only
+  on `Fin k → ZMod 2`. A `grow_width` to a non-power-of-two has no orthogonal
+  Sylvester: pad the input axis to the next `2^k` (zeros cost nothing in FWHT) or
+  drop the rotation — the code must choose explicitly, not silently.
 * **Batch Bennett `min(Bennett, η²ΣR²/8)`** is written down (`batch_majorant_le`);
   the code still takes the range bound only — the min is strictly tighter whenever
   `M₊ < R` (the common case: `M₊/R` median 0.6 in `ab_asym_bennett.py`).

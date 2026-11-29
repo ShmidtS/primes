@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib
+import Hagi.Core.Hadamard
 
 /-!
 # HadamardRotateInvariant — поворот Адамара без обратного поворота весов
@@ -48,4 +49,19 @@ theorem frob_sq_inv (n k : ℕ) (W : Matrix (Fin k) (Fin n) ℝ) (H : Matrix (Fi
     _ = ∑ i, (Wᵀ * W) i i := by rw [key]
     _ = ∑ i, ∑ j, W j i ^ 2 := by simp only [hdiag']
     _ = ∑ j, ∑ i, W j i ^ 2 := Finset.sum_comm
+
+variable {m n : ℕ} {κ : Type} [Fintype κ] [DecidableEq κ]
+
+/-- Общий случай: индекс входной оси — любой конечный тип (Сильвестер индексирован `Fin k → ZMod 2`). -/
+theorem rotate_mul_transpose_gen (X : Matrix (Fin m) κ ℝ) (W : Matrix κ (Fin n) ℝ)
+    (H : Matrix κ κ ℝ) (hH : H * Hᵀ = 1) : (X * H) * (Wᵀ * H)ᵀ = X * W := by
+  have h1 : (Wᵀ * H)ᵀ = Hᵀ * W := by rw [transpose_mul, transpose_transpose]
+  rw [h1, Matrix.mul_assoc X H (Hᵀ * W), ← Matrix.mul_assoc H Hᵀ W, hH, Matrix.one_mul]
+
+/-- Сильвестер (`hadamardOrthonormal`) ортогонален — поворот вдоль входной оси `2^k`
+сохраняет слой точно, обратный поворот квантованных весов не нужен. -/
+theorem hadamard_rotate_mul_transpose (X : Matrix (Fin m) (Fin k → ZMod 2) ℝ)
+    (W : Matrix (Fin k → ZMod 2) (Fin n) ℝ) :
+    (X * Hagi.Core.hadamardOrthonormal k) * (Wᵀ * Hagi.Core.hadamardOrthonormal k)ᵀ = X * W :=
+  rotate_mul_transpose_gen X W _ (Hagi.Core.hadamardOrthonormal_mul_transpose (k := k))
 end Hagi.Contracts.HadamardRotateInvariant
