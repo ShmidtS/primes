@@ -11,6 +11,8 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
   (without it lake fails on Batteries — false BUILD FAIL). Commit only after
   `CI: PASS`; `.tmp/` is scratch (gitignored).
 - `C:\HAGI_v2` (reference implementation): READ-ONLY, another agent.
+- Registries (palomar-registry, lefttosolve.com) hold combinatorics/number theory;
+  no Catoni/EB/hedge/rate-distortion there (checked 2026-11-29) — do not re-search for ML theory.
   Head at last check `3b05d9a`.
 
 ## State

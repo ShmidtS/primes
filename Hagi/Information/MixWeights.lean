@@ -184,4 +184,29 @@ theorem mixsum_min_exists {ι : Type*} [DecidableEq ι] (P Q : ι → ℝ) (s : 
   obtain ⟨W₀, hW₀, hmin⟩ := (isCompact_Icc).exists_isMinOn (Set.nonempty_Icc.2 (by norm_num))
     (mixsum_continuousOn P Q s hP hQ)
   exact ⟨W₀, hW₀, fun W hW => hmin hW⟩
+/-- Строгая версия: если хоть на одной позиции нейрон строго хуже символьной части,
+любой положительный вес нейрона строго хуже нулевого. -/
+theorem mixsum_zero_strict {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : ∀ i ∈ s, 0 < P i)
+    (hQ : ∀ i ∈ s, 0 < Q i) (hle : ∀ i ∈ s, P i ≤ Q i) (j : ι) (hj : j ∈ s) (hlt : P j < Q j)
+    (W : ℝ) (hW : 0 < W) (hW1 : W ≤ 1) : mixsum 0 P Q s < mixsum W P Q s := by
+  have m0j : 0 < mixm 0 (P j) (Q j) := mixm_pos 0 _ _ (by norm_num) (by norm_num) (hP j hj) (hQ j hj)
+  have hmj : mixm W (P j) (Q j) < mixm 0 (P j) (Q j) := by
+    have h := mul_lt_mul_of_pos_left hlt hW; unfold mixm at *; nlinarith
+  have mWj := mixm_pos W (P j) (Q j) hW.le hW1 (hP j hj) (hQ j hj)
+  have hlj := Real.log_lt_log mWj hmj
+  have hle : ∀ i ∈ s, mixloss 0 (P i) (Q i) ≤ mixloss W (P i) (Q i) := fun i hi =>
+    mixloss_le_of_p_le_q W (P i) (Q i) (hP i hi) (hQ i hi) (hle i hi) hW.le hW1
+  have hsj : mixloss 0 (P j) (Q j) < mixloss W (P j) (Q j) := by
+    unfold mixloss at *; linarith [hlj]
+  unfold mixsum
+  exact Finset.sum_lt_sum hle ⟨j, hj, hsj⟩
+/-- Симметрично: всюду нейрон не хуже и хоть раз строго — лучший вес `1`. -/
+theorem mixsum_one_strict {ι : Type*} (P Q : ι → ℝ) (s : Finset ι) (hP : ∀ i ∈ s, 0 < P i)
+    (hQ : ∀ i ∈ s, 0 < Q i) (hge : ∀ i ∈ s, Q i ≤ P i) (j : ι) (hj : j ∈ s) (hgt : Q j < P j)
+    (W : ℝ) (hW : 0 ≤ W) (hW1 : W < 1) : mixsum 1 P Q s < mixsum W P Q s := by
+  have key : ∀ V : ℝ, mixsum V Q P s = mixsum (1 - V) P Q s := by
+    intro V; unfold mixsum mixloss mixm
+    refine Finset.sum_congr rfl fun i _ => ?_; congr 1; ring
+  have h := mixsum_zero_strict Q P s hQ hP hge j hj hgt (1 - W) (by linarith) (by linarith)
+  rw [key (1 - W), key 0] at h; simpa using h
 end Hagi.Information.MixWeights
