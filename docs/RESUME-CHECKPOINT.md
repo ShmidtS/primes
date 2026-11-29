@@ -43,3 +43,10 @@ module index — `STATUS.md`; proposal statuses — `docs/PROPOSAL-index.md`.
 2. No new commit → no micro-theorems (YAGNI). Open with content: derive the
    guarantee class itself (floor, riskLim, δ-curve) so "ideal" becomes a
    theorem about the class, not only about the shipped program.
+
+## Cycle 2026-… (Catoni / warmup / replay / spike / log-mix)
+- PROPOSAL 44 Catoni radius (external theorem; `Hagi/Probability/Catoni.lean` ψ only) — READY, stronger than 43: 0.174 nat @1405/Bonf201.
+- PROPOSAL 45 SpikeQuant (LIVE ad8b41a) — spike_k=3 BOUNDED.
+- NOTE 18a (MIR/GCR replay selection), 46 (log-mix SemCache, surrogate only; pointwise claim refuted), 47 (palomar SGD last-iterate, reference).
+- DERIVED-CONFIG: β₂/warmup_frac → Ma–Yarats rule 2/(1−β₂) (BOUNDED; warmup hurts at T=60, η=3e-3).
+- Pending code agent: 43 (clipped EB) → superseded by 44; audit item 5 (hedge η).
