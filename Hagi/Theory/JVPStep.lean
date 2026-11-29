@@ -95,4 +95,13 @@ theorem direction_fd_error (f : E → F) (df : E → (E →L[ℝ] F)) (θ u : E)
   rw [hrε]
   calc ‖r ε‖ ≤ L * ε * ‖u‖ ^ 2 * ε := hmvt
     _ = L * ε ^ 2 * ‖u‖ ^ 2 := by ring
+
+/-- Для линейного слоя конечная разность точна при любом `ε ≠ 0` — JVP без ошибки
+(`direction_fd_error` с `L = 0`). -/
+theorem direction_fd_exact_linear {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (L : E →L[ℝ] F) (θ u : E) (ε : ℝ) (hε : ε ≠ 0) :
+    ε⁻¹ • (L (θ + ε • u) - L θ) = L u := by
+  have h : L (θ + ε • u) - L θ = ε • L u := by
+    rw [← map_sub, add_sub_cancel_left, map_smul]
+  rw [h, smul_smul, inv_mul_cancel₀ hε, one_smul]
 end Hagi.Theory.JVPStep

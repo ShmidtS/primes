@@ -145,6 +145,9 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   Newton from above stays above the root (`η − g(η)/g'(η) ∈ [η_root, η)` for
   `η > η_root`); the code should use bisection on `g` (which `majorant_neg_between_roots`
   + monotonicity of `g'` already justify) until it is.
+  `direction_fd_exact_linear`: for a linear layer the finite difference is exact at any
+  ε ≠ 0 (the hnet logit layer `ceLogits X w = X·w` is linear, so the JVP into the
+  Bennett signal `A = −dirAction` carries zero approximation error; L = 0).
   `bennett_honest_step` packages it as an `HonestTransition` (objectiveDrop = −g(η) > 0,
   actualDescent from `ce_eta_le_bennett`). `StepCert` = `HonestTransition` + `FloorKept`
   + `budgetSpend ≥ 0` — the Bennett step supplies the honest half; the quality floor is
