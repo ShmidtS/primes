@@ -477,6 +477,7 @@ import Hagi.Training.CRMSM
 import Hagi.Training.AlternatingJoint
 import Hagi.Training.JointTrunkHead
 import Hagi.Training.AdaptiveAnytime
+import Hagi.Training.SpikeQuant
 import Hagi.Training.TTCAT
 import Hagi.Semantics.Split
 import Hagi.Semantics.StateUnification
