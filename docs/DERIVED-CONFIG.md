@@ -249,3 +249,5 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
   docs/PROPOSAL-muon-guards.md (#9), docs/PROPOSAL-smoothness-logging.md (#11).
 
 | `sem_k` температура 0.02 | 0.02 | `SoftmaxTemp.top_weight_bounds`: вес ∈ (1−e^{−g/T}, 1) | FREE: CE плоско по T∈[0.002,1] (0.160…0.178) | FREE |
+
+| `HAGI_ARCH_LAMBDA` | 0.02 nat / +10% params | `Admission.slot_vs_bytes_price`, `DecisionRule.quant_pays_iff`: плати ⟺ ΔCE > λ·ΔB | MDL-цена +10% параметров (N≈80k, 4 бит, книга 78 МБ): ΔB = 32 кбит → 0.00035 nat/байт — **в 57× меньше** 0.02; значит Λ — бюджет объёма/compute, не MDL; формула: Λ = ln2·0.10·N·b/(8·|book|) + бюджет объёма | BOUNDED (свободная; код консервативен — рост недо-разрешён) |
