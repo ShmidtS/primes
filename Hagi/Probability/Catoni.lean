@@ -23,15 +23,10 @@ namespace Hagi.Probability.Catoni
 noncomputable def psi (x : ℝ) : ℝ :=
   if x < 0 then -Real.log (1 - x + x ^ 2 / 2) else Real.log (1 + x + x ^ 2 / 2)
 theorem psi_odd (x : ℝ) : psi (-x) = -psi x := by
-  unfold psi
-  by_cases h1 : x < 0 <;> by_cases h2 : -x < 0
+  unfold psi; by_cases h1 : x < 0 <;> by_cases h2 : -x < 0
   · linarith
-  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]
-    have e : (1:ℝ) + -x + (-x) ^ 2 / 2 = 1 - x + x ^ 2 / 2 := by ring
-    rw [e]
-  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]
-    have e : (1:ℝ) - -x + (-x) ^ 2 / 2 = 1 + x + x ^ 2 / 2 := by ring
-    rw [e]
+  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]; ring_nf
+  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]; ring_nf
   · have e0 : x = 0 := le_antisymm (by linarith) (by linarith)
     subst e0; simp
 theorem psi_pos (x : ℝ) (hx : 0 ≤ x) : 0 ≤ psi x := by

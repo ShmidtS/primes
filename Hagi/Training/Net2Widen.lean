@@ -37,7 +37,6 @@ theorem rms_widen (d0 d1 : ℕ) (hd0 : 0 < d0) (h : d0 ≤ d1) (x : Fin d0 → �
     (1 / Real.sqrt ((∑ k ∈ range d1, (embed0 x k) ^ 2) / d1 + eps * d0 / d1)) * (g * Real.sqrt ((d0 : ℝ) / d1))
       = (1 / Real.sqrt (S / d0 + eps)) * g := by
   have hd1 : (0:ℝ) < d1 := by exact_mod_cast Nat.pos_of_ne_zero (fun e => by omega)
-  have hd0' : (0:ℝ) < (d0 : ℝ) := by exact_mod_cast hd0
   have hS0 : (0:ℝ) ≤ S := by rw [hS]; exact Finset.sum_nonneg fun _ _ => sq_nonneg _
   rw [embed0_sq_sum d0 d1 h x, ← hS]
   have e1 : S / (d1 : ℝ) + eps * d0 / d1 = (S / d0 + eps) * (d0 / d1) := by
