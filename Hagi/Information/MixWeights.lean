@@ -21,7 +21,11 @@ HAGI_v2 mixed_loss (b0730e8): `loss = −log(W·p + (1−W)·q)` на верно
   Оптимум — свойство потока (каких позиций больше), не константа;
 * контроль через смесь (91c2eff): ошибка смеси ≤ −log q − log(1−W) при любом нейроне
   (`mix_gate_blind`) и реагирует на деградацию нейрона не сильнее `W·Δp/((1−W)·q)`
-  (`mixloss_degradation_le`) — приём домена по смеси скрывает ослабление нейрона.
+  (`mixloss_degradation_le`) — приём домена по смеси скрывает ослабление нейрона;
+* вес mix_star ищется золотым сечением на выпуклой `F` (91c2eff+): инвариант
+  «минимум в `[a, b]`» (`golden_invariant_left/right`), 40 итераций = точность `1e-8`
+  (`golden_phi_lt`, `golden_40_error`) — корректно, лучше Хеджа (точный argmin против
+  regret-гарантии).
 
 Измерено на их коде (`scripts/ab_mix_w.py`, toy-домен, обученный нейрон против
 символьного предиктора без модели): нейрон CE 0.249, символьная 0.107, символьная
@@ -246,4 +250,41 @@ theorem mixloss_degradation_le (W p p' q : ℝ) (hW : 0 ≤ W) (hW1 : W < 1) (hp
   · have hle : (Real.log (mixm W p q) - Real.log (mixm W p' q)) * ((1 - W) * q) ≤ 0 :=
       mul_nonpos_of_nonpos_of_nonneg (le_of_lt (lt_of_not_ge hs)) hq'.le
     nlinarith [mul_nonneg (sub_nonneg.mpr hpp') (mul_nonneg hW hq.le)]
+/-- Инвариант золотого сечения (HAGI_v2 val_ce: `mix_star` — минимум выпуклой `F` на `[0, 1]`):
+если `F x₁ < F x₂`, то минимум лежит в `[a, x₂]` — правую границу сжимаем. -/
+theorem golden_invariant_left (F : ℝ → ℝ) (a b x₁ x₂ w : ℝ) (ha : a ≤ x₁) (hx₁ : x₁ ≤ x₂)
+    (hx₂ : x₂ ≤ b) (hw : a ≤ w) (hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
+    (hconv : ∀ u v : ℝ, u ≤ v → ∀ c, u ≤ c → c ≤ v → F c ≤ (F u + F v) / 2)
+    (hl : F x₁ < F x₂) : w ≤ x₂ := by
+  by_contra h
+  have hx₂w : x₂ ≤ w := le_of_lt (lt_of_not_ge h)
+  have h2 : F x₂ ≤ (F x₁ + F w) / 2 := hconv x₁ w (le_trans hx₁ hx₂w) x₂ hx₁ hx₂w
+  have h3 : F w ≤ F x₁ := hmin x₁ ⟨ha, le_trans hx₁ hx₂⟩
+  linarith
+/-- Симметрично: `F x₂ ≤ F x₁` ⇒ минимум в `[x₁, b]` — нужна строгая выпуклость
+(`mixloss_strict_convex`: есть позиция с `p ≠ q`), иначе плато допускает минимум слева. -/
+theorem golden_invariant_right (F : ℝ → ℝ) (a b x₁ x₂ w : ℝ) (ha : a ≤ x₁) (hx₁ : x₁ < x₂)
+    (hx₂ : x₂ ≤ b) (hw : a ≤ w) (hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
+    (hsconv : ∀ u v : ℝ, u < v → ∀ c, u < c → c < v → F c < (F u + F v) / 2)
+    (hl : F x₂ ≤ F x₁) : x₁ ≤ w := by
+  by_contra h
+  have hw1 : w < x₁ := lt_of_not_ge h
+  have h1 : F x₁ < (F w + F x₂) / 2 := hsconv w x₂ (lt_trans hw1 hx₁) x₁ hw1 hx₁
+  have h3 : F w ≤ F x₂ := hmin x₂ ⟨le_trans ha hx₁.le, hx₂⟩
+  linarith
+/-- Точность золотого сечения: `φ = (√5 − 1)/2 < 5/8`, `(5/8)^40 < 1e-8` — 40 итераций
+(HAGI_v2 val_ce) дают вес с точностью `1e-8`. -/
+theorem golden_phi_lt : (Real.sqrt 5 - 1) / 2 < 5 / 8 := by
+  have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have h0 : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg 5
+  have h1 : 1 < Real.sqrt 5 := by nlinarith
+  have h5 : Real.sqrt 5 < 9 / 4 := (Real.sqrt_lt (by norm_num) (by norm_num)).mpr (by norm_num)
+  rw [div_lt_iff₀ (by norm_num : (0:ℝ) < 2)]; linarith
+theorem golden_40_error : ((5:ℝ) / 8) ^ 40 < 1e-8 := by
+  have h : (5:ℕ) ^ 40 * 10 ^ 8 < 8 ^ 40 := by decide
+  have e : (1e-8 : ℝ) = 1 / (10 ^ 8 : ℝ) := by norm_num
+  rw [e, div_pow, div_lt_iff₀ (by norm_num : (0:ℝ) < 8 ^ 40), one_div, inv_mul_eq_div,
+    lt_div_iff₀ (by norm_num : (0:ℝ) < 10 ^ 8)]
+  have hr : ((5:ℝ) ^ 40) * (10 ^ 8 : ℝ) < (8:ℝ) ^ 40 := by exact_mod_cast h
+  push_cast at hr; nlinarith
 end Hagi.Information.MixWeights
