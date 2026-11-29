@@ -354,7 +354,6 @@ theorem batch_ce_le_bennett {V : Type} [Fintype V] [Nonempty V] {B : ℕ} (z d :
     fun b => ce_eta_le_bennett (z b) (d b) (y b) η (M b) hη (hM b) (hMmax b)
   exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun b _ => h b) (by norm_num)
 
-namespace Hagi.Theory.BennettOneSided
 /-- `g'` строго возрастает (`g'' = V·e^{ηM} > 0`) и `g'(0) = −A < 0`: существует единственный `ξ*` с
 `g'(ξ*) = 0`; `g` строго убывает на `(0, ξ*)`, строго возрастает после. -/
 theorem deriv_strict_mono (A M V : ℝ) (hM : 0 < M) (hV : 0 < V) :

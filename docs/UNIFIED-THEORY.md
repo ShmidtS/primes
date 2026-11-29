@@ -135,6 +135,10 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   `majorant_neg_between_roots` (g' strictly increasing, g'' = V·e^{ηM} > 0; MVT on
   both sides of t ⇒ g(t) < 0 strictly for 0 < t < η_root), `batch_ce_le_bennett`
   (batch mean of ΔCE ≤ batch mean of the majorants with a shared η),
+  Open (classical, not formalised — 3 attempts stalled on `let`-bound `g` plumbing):
+  Newton from above stays above the root (`η − g(η)/g'(η) ∈ [η_root, η)` for
+  `η > η_root`); the code should use bisection on `g` (which `majorant_neg_between_roots`
+  + monotonicity of `g'` already justify) until it is.
   `bennett_honest_step` packages it as an `HonestTransition` (objectiveDrop = −g(η) > 0,
   actualDescent from `ce_eta_le_bennett`). `StepCert` = `HonestTransition` + `FloorKept`
   + `budgetSpend ≥ 0` — the Bennett step supplies the honest half; the quality floor is
