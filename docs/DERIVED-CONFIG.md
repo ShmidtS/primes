@@ -219,7 +219,7 @@ STATUS COUNTS: BOUNDED=18 DERIVED=22 HONEST-GAP=16
 | `ANCHOR_MIN_WINDOWS` | 32 | радиус при 32 окнах 1.5–3.0 nat | для ε = 0.25: n* = 463 (Bonf 1) … 978 (Bonf 16) | HONEST-GAP в коде (32 ≪ n*) |
 | `WORST_TOL_ROLLBACK` | 0.25 nat | допуск = бюджет риска шага | из `IdealModel.riskLim` (не выведено) | HONEST-GAP |
 | `WORST_GATE_BONF` | 16 | Bonferroni по числу доменов | `worst_gate_false_rollback_le`: α/n_domains | DERIVED (равен числу доменов) |
-| `OLD_GATE_WINDOWS` | 32768 | бюджет окон ↔ радиус 0.025 | `n*(0.025) ≈ 32 000` при σ² = 1.6 | DERIVED (согласовано) |
+| `OLD_GATE_WINDOWS` | 282 600 (≈ 1 405/домен) | `AnchorGate.window_budget_step`: при ступенчатой цене окон (скачок после ~1 400/домен, c976467) оптимум — `min(n*(ε), n_jump)` | с клипом (43) `n*(0.25) = 1 474` ≈ n_jump ⇒ бюджет 1 405 даёт ~0.26 nat при полном сертификате | DERIVED (согласовано) |
 | `QAT_CODED_LAM` (37) | 1e-2 | MDL-цена байта на шаг | λ·(8·ln2/N)·ΔH; H ≤ 2 бит/вес | BOUNDED: потолок 2-бит мал |
 | `HAGI_SEM_K / LAM / N` (36) | 8 / 0.3 / 16 | λ калибруется по точности (SemCache) | λ_t = λ·max(Δacc, 0)·s; τ = 0.02 — свободна | BOUNDED (τ) |
 | `lr_adam`, `momentum`, `beta2` | 5e-3, 0.9, 0.999 | `ce_adaptive_curv_le_range_tight`: η* = 1/C* | C* = min(κ(R)·Var, R²/8) измеряется кодом (ATA) | BOUNDED: β не выводятся |

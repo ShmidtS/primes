@@ -59,4 +59,19 @@ theorem anchor_windows_certified (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α <
     (hb : 0 < b) (he : 0 < ε) (n : ℕ) (hn : 0 < n)
     (h : 1 / Real.sqrt n ≤ rootT sig b α ε) : radius sig b n α ≤ ε :=
   (radius_le_iff_ge_root sig b α ε hα hα2 hsig hb he n hn).mpr h
+
+/-- Бюджет окон при ступенчатой цене (HAGI_v2 c976467: замер 2.3 / 3.0 / 4.2 / 11.4 /
+19.1 с при 32 / 164 / 283 / 410 / 819 тыс. окон — после ~1400 окон на домен цена
+скачет): если сертифицированное число окон `n*` помещается в дешёвую ступень
+(`n* ≤ n_jump`), оптимум — ровно `n*`: меньше — нет сертификата, больше — платим
+без пользы. Если `n* > n_jump` — либо дорогая ступень, либо отложенный приём. -/
+theorem window_budget_step (cost : ℕ → ℝ) (n_jump : ℕ) (c₁ c₂ : ℝ) (hc : c₁ ≤ c₂)
+    (hstep : ∀ n, n ≤ n_jump → cost n = c₁) (hstep2 : ∀ n, n_jump < n → c₂ ≤ cost n)
+    (nstar : ℕ) (hfit : nstar ≤ n_jump) (n : ℕ) (hn : nstar ≤ n) : cost nstar ≤ cost n := by
+  rcases Nat.lt_or_ge n n_jump with h | h
+  · rw [hstep nstar hfit, hstep n (le_of_lt h)]
+  · rcases Nat.eq_or_lt_of_le h with e | h
+    · rw [← e, hstep nstar hfit, hstep n_jump (Nat.le_refl _)]
+    · rw [hstep nstar hfit]; exact le_trans hc (hstep2 n h)
+
 end Hagi.Unified.AnchorGate
