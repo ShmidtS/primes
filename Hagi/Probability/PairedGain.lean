@@ -606,22 +606,22 @@ theorem admit_false_le_clipped {V : Type} [Fintype V] [Nonempty V] (q : V → �
   exact admit_false_le_shifted q hq0 hq1 (fun v => clip c (D v)) (2 * c) (by linarith) hbnd sig hsig hvar n hn α hα hα2 g₀ hmu'
 
 /-- Два условия приёма (ответ HAGI_v2 91c2eff/1614fa1): домен принят, если и смесь, и нейрон
-превысили свой радиус. Ложный приём — хотя бы одна величина не улучшилась по-настоящему;
-его вероятность ≤ `α₁ + α₂` (union bound по двум EB-гарантиям `admit_false_le`). -/
+превысили свой радиус. Ложный приём — хотя бы одна из величин в среднем не превысила свой
+порог; его вероятность ≤ `α₁ + α₂` (union bound по двум EB-гарантиям `admit_false_le_shifted`). -/
 theorem admit_two_conditions_false_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v)
     (hq1 : ∑ v, q v = 1) (D₁ D₂ : V → ℝ) (b₁ b₂ : ℝ) (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂)
-    (hbnd₁ : ∀ v, |D₁ v| ≤ b₁) (hbnd₂ : ∀ v, |D₂ v| ≤ b₂)
+    (hbnd₁ : ∀ v, |D₁ v - ∑ v', q v' * D₁ v'| ≤ b₁) (hbnd₂ : ∀ v, |D₂ v - ∑ v', q v' * D₂ v'| ≤ b₂)
     (sig₁ sig₂ : ℝ) (hsig₁ : 0 < sig₁) (hsig₂ : 0 < sig₂)
-    (hmean₁ : ∑ v, q v * D₁ v = 0) (hmean₂ : ∑ v, q v * D₂ v = 0)
-    (hvar₁ : ∑ v, q v * D₁ v ^ 2 ≤ sig₁) (hvar₂ : ∑ v, q v * D₂ v ^ 2 ≤ sig₂)
+    (hvar₁ : ∑ v, q v * (D₁ v - ∑ v', q v' * D₁ v') ^ 2 ≤ sig₁)
+    (hvar₂ : ∑ v, q v * (D₂ v - ∑ v', q v' * D₂ v') ^ 2 ≤ sig₂)
     (n : ℕ) (hn : 0 < n) (α₁ α₂ : ℝ) (hα₁ : 0 < α₁) (hα₁₂ : α₁ < 1) (hα₂ : 0 < α₂)
-    (hα₂₂ : α₂ < 1) (g₁ g₂ : ℝ) (hg₁ : 0 ≤ g₁) (hg₂ : 0 ≤ g₂) :
+    (hα₂₂ : α₂ < 1) (g₁ g₂ : ℝ) (hμ₁ : ∑ v, q v * D₁ v ≤ g₁) (hμ₂ : ∑ v, q v * D₂ v ≤ g₂) :
     prodPq (fun _ : Fin n => q) (fun ω : Fin n → V => ¬ (((∑ i, D₁ (ω i)) / n - radius sig₁ b₁ n α₁ > g₁) ∧
       ((∑ i, D₂ (ω i)) / n - radius sig₂ b₂ n α₂ > g₂))) ≥ 1 - (α₁ + α₂) := by
   classical
   have hps : IsProbSys (fun _ : Fin n => q) := fun _ => ⟨hq0, hq1⟩
-  have h1 := admit_false_le q hq0 hq1 D₁ b₁ hb₁ hbnd₁ sig₁ hsig₁ hmean₁ hvar₁ n hn α₁ hα₁ hα₁₂ g₁ hg₁
-  have h2 := admit_false_le q hq0 hq1 D₂ b₂ hb₂ hbnd₂ sig₂ hsig₂ hmean₂ hvar₂ n hn α₂ hα₂ hα₂₂ g₂ hg₂
+  have h1 := admit_false_le_shifted q hq0 hq1 D₁ b₁ hb₁ hbnd₁ sig₁ hsig₁ hvar₁ n hn α₁ hα₁ hα₁₂ g₁ hμ₁
+  have h2 := admit_false_le_shifted q hq0 hq1 D₂ b₂ hb₂ hbnd₂ sig₂ hsig₂ hvar₂ n hn α₂ hα₂ hα₂₂ g₂ hμ₂
   rw [prodPq_compl _ hps]
   rw [prodPq_compl _ hps] at h1 h2
   have hmono := prodPq_mono (fun _ : Fin n => q) hps

@@ -24,13 +24,17 @@ data → windows ──► paired EB gate ──► certified step ──► com
 | Windows | `ValWindows`, `ValCoverage`, `ValCost` | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
 | Step | `CertifiedLoop` | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
 | Composition | `CertifiedStepCompose` | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
-| Protection | `GPMProjection` | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old` | GPM bases persist (test_gpm_persist) |
+| Protection | `GPMProjection`, `GPMFreeRatio` | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ projection discards ≥ (1−τ)‖g‖²) | GPM bases persist (test_gpm_persist); saturation trigger not wired (57) |
 | Growth | `GaugeBalance` | `dead_loss_const`, `pairGrad_u_at_eps`, `rank1_gauge`, `stock_balance_attained`, `rank1_ntk_gauge_invariant` | `grow_depth` (zero block), `grow_width` |
 | Optimiser | `LazyAdam`, `AdamSNR`, `EF21Scale`, `RareDecay`, `PathNorm` | `lazy_moment_drift`, `return_step_underestimates`, `coupled_decay_fixed_point`, `penalty_eq_path_norm` | `act`-gated decay (Muon branch) |
 | Export | `ResidualVQ`, `GaugeBalance` | `fisher_optimal_scale`, `bit_swap_improves_iff`, `stage2_swap_stationary`, `residualTwoStage_error_le` | `quant_per_row(stages)`, `gauge_balance` (unwired) |
 | Routing | `MirrorHedge`, `MixtureCoding`, `LzpExpert`, `SoftRouterMix` | `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` | MirrorHedge archiver |
 | State / TBPTT | `GDNBridge` | `carry_influence_abs_le` (g^T tail) | `state_carry` |
 | Bypass | `BypassMinK`, `ResidualMasking` | `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` | `ExactBypass` |
+| Step size | `BennettOneSided`, `JVPStep` | `bennett_exp_le`, `mgf_bennett_one_sided` (M₊ ≤ R), `direction_deriv`, `direction_tendsto` ((f(θ+εu)−fθ)/ε → f'u) | range rule in `ce_adaptive_curv_le_range_tight` (55, 58 not wired) |
+| Mix | `MixWeights` | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` LIVE (91c2eff, 1614fa1) |
+| Repair | `RepairShare` | `sqrt_share_not_minimax`, `water_filling_exists` | not wired (18) |
+| Compressed RAM | `HadamardRotateInvariant` | `rotate_mul_transpose`, `frob_sq_inv` | not wired (56) |
 | Target | `IdealModel` | `Pareto`, `ideal_is_bytes_minimization` | — |
 
 ## What follows (and what does not)
@@ -61,14 +65,57 @@ data → windows ──► paired EB gate ──► certified step ──► com
 
 6. **Every threshold is one rule.** `DecisionRule.certified_decision`: act iff
    `ĝ − radius(n, α) > λ·ΔB`; the probability of certifying an action whose true
-   gain is below its byte price is ≤ α. Gates (ΔB = 0), worst-domain rollback
-   (α/16), stage-two rows (ΔB = row bytes), MDL (λ = 8 ln 2 / N) are instances.
+   gain is below its byte price is ≤ α (hyp. `μ ≤ λ·ΔB`, the *shifted* form —
+   not only `μ = 0`). Gates (ΔB = 0), worst-domain rollback (α/16), stage-two
+   rows (ΔB = row bytes), MDL (λ = 8 ln 2 / N), COMMIT on `J₃` (ΔB = 0 on
+   paired `J₃(old) − J₃(new)`, 59) are instances. Domain admission with a mixture
+   control is two instances AND-ed: `admit_two_conditions_false_le` (shifted,
+   false admit ≤ α₁ + α₂) — one condition is blind (`mix_gate_blind`, measured
+   2.49 vs 2.19 by the code agent).
    Consequence for the code (DERIVED-CONFIG §3): `ADAPTER_MIN_GAIN = 0.005` and
    `FIBER_MIN_GAIN = 0.01` sit *below* the radius at 4096 windows (0.073), and
    `ANCHOR_MIN_WINDOWS = 32` gives a radius of 1.5–3.0 nat against a tolerance of
    0.25 — they pass empirically, not with a finite-sample guarantee; the
    certified window counts are n*(0.005) = 764 311, n*(0.01) = 193 272,
    n*(0.25) = 463–978.
+
+7. **The step size is a formula on the logit axis, and the axis is reached by
+   one forward pass.** `BennettOneSided`: the one-sided excess `M₊ = max d − ⟨p,d⟩`
+   replaces the range `R` (gain over the range rule median 2.6–4.6×, p90 5–12×;
+   over symmetric Bennett ≈ 1×, so it is not a domination). `JVPStep`: the
+   direction `d = f'u` on the logits is the limit of `(f(θ+εu) − fθ)/ε`, so
+   `θ ← θ + clip(γ·η*)·u` carries the logit guarantee up to `o(ε)`; `A ≤ 0 ⇒ η = 0`
+   is a free stopping rule.
+8. **Growth is triggered by a measured saturation, not a rank count.**
+   `GPMFreeRatio.rhoFree_le_iff_lost`: when the free share of the gradient is
+   ≤ τ, the GPM projection discards ≥ 1−τ of ‖g‖² — training in the protected
+   basis is futile, so grow (`Net2Widen.rms_widen`, needs the eps fix — BUG 49)
+   or open a fiber (`CortexFiber.fiberPythagoras`).
+
+## Weak spots (true, but narrower than the code needs)
+
+* **`hmean = 0` vs `μ ≤ g₀`.** Every gate must use the *shift*ed EB form
+  (`admit_false_le_shifted` / `certified_decision`); the unshifted `admit_false_le`
+  is only the special case "true gain exactly zero". The two-condition gate was
+  moved to the shifted form in this pass; `J3_commit_false_le` was a duplicate of
+  `certified_decision (lam := 0)` and is removed.
+* **JVP transfer: the finite-`ε` error is now quantified** (`direction_fd_error`):
+  if `f'` is L-Lipschitz along the ray, `‖f(θ+εu) − fθ − ε f'u‖ ≤ L ε²‖u‖²`; at
+  `ε = 1e-3` this is `1e-6·L·‖u‖²` against float32 round-off ~1e-7 relative — the
+  finite-difference direction is as accurate as the arithmetic. What is *not*
+  formalised: the value of L for the HAGI_v2 trunk (needs a measured bound on
+  the Hessian of the logits along Muon directions).
+* **Bennett gain is distribution-dependent.** Against symmetric Bennett the
+  median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
+  theorem is a bound; which bound is tighter is data.
+* **`rhoFree` threshold τ is a formula without numbers.** τ = r_catoni(n, α) on
+  Var(‖g‖²) is stated, not derived; no measurement of ρ_free on HAGI_v2 domains.
+* **Hadamard rotation is exact only for orthogonal `H`.** `rotate_mul_transpose`
+  assumes `H·Hᵀ = 1`; the Sylvester matrix is orthogonal only at power-of-two
+  widths — `grow_width` to a non-power-of-two breaks the invariant silently.
+* **Batch Bennett `min(Bennett, η²ΣR²/8)`.** Both bounds exist (55 and
+  `BatchCEDescentLogitRange`); the `min` as one majorant is not written down —
+  trivial, but the code takes the range bound, not the min.
 
 ## What is not proved (and cannot be, from here)
 

@@ -99,9 +99,8 @@ PPM/LZP в C и батчевый forward в compress — инженерия, т�
 
 ## COMMIT по J₃ — это `admit_false_le` на `D = J₃(old) − J₃(new)` (PROPOSAL 59)
 
-`Hagi/Step/MDLThreeCurrency.lean`: `J3_commit_false_le` — ложный COMMIT (на деле
-`E[J₃(old) − J₃(new)] ≤ 0`) имеет вероятность ≤ α при правиле `D̄ > radius(σ², b, n, α)`
-(`g₀ = 0`). В gate: `J₃` на окнах до/после, парные разности — в тот же `paired_margin_eb`,
+`DecisionRule.certified_decision` с `λ·ΔB := 0` на парных разностях `J₃(old) − J₃(new)`
+по окнам — ложный COMMIT (на деле `E[D] ≤ 0`) ≤ α. Отдельной теоремы нет и не нужно. В gate: `J₃` на окнах до/после, парные разности — в тот же `paired_margin_eb`,
 что и для доменов (53); Catoni (44) вместо clipped EB, если есть верхняя σ². Порог один.
 
 ## Не менять (EXACT)

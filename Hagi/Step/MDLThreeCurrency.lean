@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Data.DField
 import Mathlib.Tactic
-import Hagi.Probability.PairedGain
 
 set_option linter.style.header false
 
@@ -232,16 +231,5 @@ theorem mdlObjective_lambda_zero (Lpred Lcode : ℝ → ℝ) (θ : ℝ) :
 theorem mdlObjective_neg_lambda_forbidden (Lpred Lcode : ℝ → ℝ)
     (lam : ℝ) (h : lam < 0) :
     ¬ (0 ≤ lam) := by linarith
-
-/-- COMMIT по `J₃` (отчёт hagi_opt): решение по средней парной разности
-`D̄ = J₃(старое) − J₃(новое)` по `n` окнам с EB-радиусом; ложный COMMIT
-(на деле средняя разность ≤ 0) имеет вероятность ≤ `α` — `admit_false_le` при `g₀ = 0`. -/
-theorem J3_commit_false_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v)
-    (hq1 : ∑ v, q v = 1) (D : V → ℝ) (b : ℝ) (hb : 0 ≤ b) (hbnd : ∀ v, |D v| ≤ b)
-    (sig : ℝ) (hsig : 0 < sig) (hmean : ∑ v, q v * D v = 0) (hvar : ∑ v, q v * D v ^ 2 ≤ sig)
-    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) :
-    prodPq (fun _ : Fin n => q)
-      (fun ω => ¬ ((∑ i, D (ω i)) / n - Hagi.Probability.PairedGain.radius sig b n α > 0)) ≥ 1 - α :=
-  Hagi.Probability.PairedGain.admit_false_le q hq0 hq1 D b hb hbnd sig hsig hmean hvar n hn α hα hα2 0 le_rfl
 
 end Hagi.Step
