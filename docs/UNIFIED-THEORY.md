@@ -116,8 +116,11 @@ data → windows ──► paired EB gate ──► certified step ──► com
   *value* there `Δ* = ((AM+V)/M²)·ln(1+AM/V) − A/M` can be positive (A = M = V = 1:
   Δ* ≈ 0.386). The hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest
   *upper bound* on the rise. A certified non-rise needs `η` below the root of `g`
-  (exists iff `A·M/V > 0` and `g(0) = 0`, `g` convex) — the code should solve for the
-  root (one Newton run from η*) and clip, not take η* as a drop.
+  (classical: `g(0) = 0`, `g'(0) = −A < 0`, `g(η) ≥ η(Vη/2 − A) → ∞`; IVT). The root's
+  *existence* is not formalised — five attempts stalled on Lean 4.36 MVT/IVT plumbing
+  (`deriv_neg_near_zero` and `neg_near_zero` are drafted and correct; the final
+  `isPreconnected_Icc.intermediate_value` call is the open piece). The code should
+  solve for the root (one Newton run from η*) and clip, not take η* as a drop.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.
