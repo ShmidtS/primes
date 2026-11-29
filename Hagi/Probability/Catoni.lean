@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Mathlib.Tactic
+import Mathlib
 
 /-!
 # Catoni — устойчивая оценка среднего для гейтов с тяжёлым хвостом
@@ -53,4 +53,28 @@ theorem catoni_n_star (sig2 alpha tol : ℝ) (h1 : 0 < sig2) (ha : 0 < alpha) (h
   rw [div_le_iff₀ hn0]
   rw [div_le_iff₀ (sq_pos_of_pos ht)] at hn
   nlinarith [hn]
+
+/-- ψ сжимает к нулю: `ψ(x) ≤ x` при `x ≥ 0`, `ψ(x) ≥ x` при `x ≤ 0` (влияние выброса ограничено
+логарифмом, а не `x`). -/
+theorem psi_squeeze (x : ℝ) : (0 ≤ x → psi x ≤ x) ∧ (x ≤ 0 → x ≤ psi x) := by
+  constructor
+  · intro hx
+    have h1 : 1 + x + x ^ 2 / 2 ≤ Real.exp x := Real.quadratic_le_exp_of_nonneg (x := x) hx
+    have h2 : 0 < 1 + x + x ^ 2 / 2 := by nlinarith [sq_nonneg x]
+    have h3 : Real.log (1 + x + x ^ 2 / 2) ≤ x := (Real.log_le_iff_le_exp h2).mpr h1
+    rw [psi, if_neg (not_lt.mpr hx)]
+    exact h3
+  · intro hx
+    have h1 : 1 + (-x) + (-x) ^ 2 / 2 ≤ Real.exp (-x) := Real.quadratic_le_exp_of_nonneg (x := -x) (by linarith)
+    have h2 : 0 < 1 + (-x) + (-x) ^ 2 / 2 := by nlinarith [sq_nonneg x]
+    have h3 : Real.log (1 + (-x) + (-x) ^ 2 / 2) ≤ -x := (Real.log_le_iff_le_exp h2).mpr h1
+    rw [psi]
+    have hx' : ¬ x < 0 → x = 0 := by intro h; linarith
+    by_cases hz : x < 0
+    · have h3 : -Real.log (1 - x + x ^ 2 / 2) = -Real.log (1 + (-x) + (-x) ^ 2 / 2) := by congr 2; ring
+      rw [if_pos hz, h3]
+      linarith
+    · rw [if_neg hz]
+      have : x = 0 := le_antisymm hx (not_lt.mp hz)
+      subst this; simp
 end Hagi.Probability.Catoni
