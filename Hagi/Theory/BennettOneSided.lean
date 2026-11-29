@@ -247,4 +247,76 @@ theorem ce_eta_eq_log_mgf {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) 
   unfold Hagi.Core.ceOneHot Hagi.Core.lse
   ring
 
+/-- `CE(z + ηd) − CE(z) = η(μ − d_y) + log Σ q e^{η(d−μ)}` — следствие `ce_eta_eq_log_mgf` при `d → −d`. -/
+theorem ce_eta_plus_eq_log_mgf {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) (y : V) (η : ℝ) :
+    Hagi.Core.ceOneHot y (fun v => z v + η * d v) - Hagi.Core.ceOneHot y z
+      = η * (∑ v', Hagi.Prelude.softDef z v' * d v' - d y)
+        + Real.log (∑ v, Hagi.Prelude.softDef z v * Real.exp (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))) := by
+  classical
+  have key := ce_eta_eq_log_mgf z (fun v => -d v) y η
+  have hm : ∀ v, z v - η * -d v = z v + η * d v := fun v => by ring
+  have hm' : ∀ v', Hagi.Prelude.softDef z v' * -d v' = -(Hagi.Prelude.softDef z v' * d v') := fun v' => by ring
+  have hsum : ∑ v', Hagi.Prelude.softDef z v' * -d v' = -∑ v', Hagi.Prelude.softDef z v' * d v' := by
+    rw [Finset.sum_congr rfl (fun v' _ => hm' v'), Finset.sum_neg_distrib]
+  have hterm : ∀ v, Hagi.Prelude.softDef z v * Real.exp (-η * (-d v - -∑ v', Hagi.Prelude.softDef z v' * d v'))
+      = Hagi.Prelude.softDef z v * Real.exp (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) := by
+    intro v
+    congr 2
+    ring
+  simp only [hm] at key
+  rw [hsum, Finset.sum_congr rfl (fun v _ => hterm v)] at key
+  rw [key]
+  ring
+
+/-- Мост mgf → CE (неравенство): `CE(z + ηd) − CE(z) ≤ η·(μ − d_y) + (V/M²)(e^{ηM} − 1 − ηM)` при `η ≥ 0`,
+`μ = ⟨q,d⟩`, `M ≥ max d − μ`; множитель при `κ(ηM)` — `Var_q(d)/M²`. С `A = d_y − μ` это мажоранта `g(η)` из `exists_root`. -/
+theorem ce_eta_le_bennett {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) (y : V) (η M : ℝ)
+    (hη : 0 ≤ η) (hM : 0 < M) (hMmax : ∀ v, d v - ∑ v', Hagi.Prelude.softDef z v' * d v' ≤ M) :
+    Hagi.Core.ceOneHot y (fun v => z v + η * d v) - Hagi.Core.ceOneHot y z
+      ≤ η * (∑ v', Hagi.Prelude.softDef z v' * d v' - d y)
+        + ((∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2)
+          * (Real.exp (η * M) - 1 - η * M) := by
+  classical
+  by_cases hη0 : η = 0
+  · subst hη0; simp
+  rw [ce_eta_plus_eq_log_mgf]
+  have hηpos : 0 < η := lt_of_le_of_ne hη (Ne.symm hη0)
+  have hq0 : ∀ v, 0 ≤ Hagi.Prelude.softDef z v := fun v => (Hagi.Prelude.softDef_pos z v).le
+  have hq1 : ∑ v, Hagi.Prelude.softDef z v = 1 := Hagi.Prelude.softDef_sum_one (k := V) z
+  have hmean : ∑ v, Hagi.Prelude.softDef z v * (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) = 0 := by
+    have : ∀ v, Hagi.Prelude.softDef z v * (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))
+        = η * (Hagi.Prelude.softDef z v * d v) - (η * ∑ v', Hagi.Prelude.softDef z v' * d v') * Hagi.Prelude.softDef z v := by
+      intro v; ring
+    rw [Finset.sum_congr rfl (fun v _ => this v), Finset.sum_sub_distrib,
+      ← Finset.mul_sum, ← Finset.mul_sum, hq1, mul_one, sub_self]
+  have hV : ∑ v, Hagi.Prelude.softDef z v * (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) ^ 2
+      ≤ η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2 := by
+    have hterm : ∀ v, Hagi.Prelude.softDef z v * (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) ^ 2
+        = Hagi.Prelude.softDef z v * (η ^ 2 * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) := by
+      intro v; rw [mul_pow]
+    rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.mul_sum]
+    exact Finset.sum_le_sum fun v _ => le_of_eq (by ring)
+  have hmgf := mgf_bennett_one_sided (Hagi.Prelude.softDef z)
+    (fun v => η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) (η * M)
+    (η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2)
+    hq0 hq1 hmean (mul_pos hηpos hM) (fun v => mul_le_mul_of_nonneg_left (hMmax v) hη) hV
+  have hsumpos : 0 < ∑ v, Hagi.Prelude.softDef z v * Real.exp (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v')) :=
+    Finset.sum_pos (fun v _ => mul_pos (Hagi.Prelude.softDef_pos z v) (Real.exp_pos _)) Finset.univ_nonempty
+  have hkappa : 0 ≤ Real.exp (η * M) - 1 - η * M := by
+    have := Real.add_one_le_exp (η * M); linarith
+  have hvar : 0 ≤ ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2 :=
+    Finset.sum_nonneg fun v _ => mul_nonneg (hq0 v) (sq_nonneg _)
+  have hspos : 0 < 1 + (η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / (η * M) ^ 2 * (Real.exp (η * M) - 1 - η * M) := by
+    positivity
+  have hlogle := Real.log_le_sub_one_of_pos (x := 1 + (η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / (η * M) ^ 2 * (Real.exp (η * M) - 1 - η * M)) hspos
+  have h2' : Real.log (∑ v, Hagi.Prelude.softDef z v * Real.exp (η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))) ≤ (η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / (η * M) ^ 2 * (Real.exp (η * M) - 1 - η * M) := le_trans (Real.log_le_log hsumpos hmgf) (by simpa [add_sub_cancel_left] using hlogle)
+  have hsq : (η * M) ^ 2 = η ^ 2 * M ^ 2 := by ring
+  rw [hsq] at h2'
+  have hdiv : (η ^ 2 * ∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / (η ^ 2 * M ^ 2)
+      = (∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2 := by
+    field_simp [hM.ne']
+  rw [hdiv] at h2'
+  have hmuldiv : (∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2 * (Real.exp (η * M) - 1 - η * M)
+      = ((∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2) * (Real.exp (η * M) - 1 - η * M) := rfl
+  linarith
 end Hagi.Theory.BennettOneSided

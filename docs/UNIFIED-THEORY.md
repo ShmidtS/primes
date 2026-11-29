@@ -127,6 +127,11 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   `e^x ≥ 1 + x + x²/2`, IVT); on `(0, η_root)` CE is guaranteed not to rise. The
   hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest upper bound.
   Code: one Newton run from η* inward to `η_root`, then `clip(η, 0, η_root)`.
+  **The mgf → CE bridge is closed**: `ce_eta_eq_log_mgf` / `ce_eta_plus_eq_log_mgf`
+  (exact: ΔCE = η(μ − d_y) + log Σ q e^{η(d−μ)}), `ce_eta_le_bennett`
+  (ΔCE ≤ η(μ − d_y) + (Var_q(d)/M₊²)(e^{ηM₊} − 1 − ηM₊) for η ≥ 0). With
+  `exists_root` this is a certified non-rise step on the logits — the whole
+  chain `mgf → CE → root → clip` is now formalised end to end.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.
