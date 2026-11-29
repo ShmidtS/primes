@@ -655,4 +655,44 @@ theorem admit_two_conditions_false_le {V : Type} [Fintype V] [Nonempty V] (q : V
   have hu := prodPq_union_le (fun _ : Fin n => q) hps
     (fun ω : Fin n → V => (∑ i, D₁ (ω i)) / n - radius sig₁ b₁ n α₁ > g₁) (fun ω : Fin n → V => (∑ i, D₂ (ω i)) / n - radius sig₂ b₂ n α₂ > g₂)
   linarith
+
+/-- Взвешенный Bonferroni для worst-domain (сдвинутая форма): каждому домену свой `α_r = w_r·α`,
+`Σ w_r ≤ 1` ⇒ ложный откат ≤ α. Позволяет отдать больший budget важным доменам вместо
+поровну `α/397`. -/
+theorem worst_gate_weighted_shifted {V : Type} [Fintype V] [Nonempty V]
+    {n m : ℕ} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : Fin m → V → ℝ) (b sig alpha : ℝ) (tol : Fin m → ℝ) (w : Fin m → ℝ) (hb : 0 ≤ b)
+    (hbnd : ∀ r v, |D r v - ∑ v', q v' * D r v'| ≤ b)
+    (hsig : 0 < sig) (hμ : ∀ r, ∑ v, q v * D r v ≤ tol r)
+    (hvar : ∀ r, ∑ v, q v * (D r v - ∑ v', q v' * D r v') ^ 2 ≤ sig)
+    (hn : 0 < n) (hα : 0 < alpha) (hα2 : alpha < 1)
+    (hw : ∀ r, 0 < w r) (hwsum : ∑ r, w r ≤ 1) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ r : Fin m, (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r)
+      ≤ alpha := by
+  classical
+  have hA : ∀ r : Fin m, prodPq (fun _ : Fin n => q)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r) ≤ w r * alpha := by
+    intro r
+    have hwa : 0 < w r * alpha := mul_pos (hw r) hα
+    have hwa2 : w r * alpha < 1 := by
+      have : w r * alpha ≤ (1:ℝ) * alpha := by
+        have := Finset.single_le_sum (f := w) (fun r _ => (hw r).le) (Finset.mem_univ r)
+        nlinarith [hwsum]
+      nlinarith
+    have := admit_false_le_shifted q hq0 hq1 (D r) b hb (hbnd r) sig hsig (hvar r) n hn (w r * alpha) hwa hwa2 (tol r) (hμ r)
+    have hcomp := prodPq_compl (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r)
+    have hle1 := prodPq_le_one (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩)
+      (fun ω => (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r)
+    rw [hcomp] at this
+    linarith
+  have hu := prodPq_union_le_sum q hq0 hq1 m
+    (fun r ω => (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r) (fun r => w r * alpha) hA
+  have : ∑ r, w r * alpha = alpha * ∑ r, w r := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ => mul_comm _ _
+  rw [this] at hu
+  calc prodPq (fun _ : Fin n => q) (fun ω => ∃ r : Fin m, (∑ i, D r (ω i)) / n - radius sig b n (w r * alpha) > tol r)
+      ≤ alpha * ∑ r, w r := hu
+    _ ≤ alpha * 1 := mul_le_mul_of_nonneg_left hwsum hα.le
+    _ = alpha := mul_one _
 end Hagi.Probability.PairedGain
