@@ -121,5 +121,9 @@ def _rms(self, x, g): return rms_norm(x, g, getattr(self, "rms_eps", 1e-6))
 Тест: `max|Δlogit| < 1e-5` после `grow_width(m, 8)` (`ab_net2net_exact.py`).
 Вызывается из `evolve.py:184` (`grow_width_optimal`) — каждый рост ширины в эволюции
 чуть теряет книгу. В `hnet_lm.py` то же сделано правильно (`eps = self.rms_eps`).
+В `optimal_lm.py` обёртка `_rms` (стр. 463–464) уже есть — forward её не использует:
+достаточно заменить `rms_norm(` → `self._rms(` в перечисленных вызовах.
+Последствия: скрытые GDN после роста искажаются до 4.3 — Fisher-скоры/QAT,
+считаемые после роста, видят не те активации.
 Теория: `Hagi/Training/Net2Widen.lean` — `rms_widen` (инвариантность при
 `eps·d0/d1`), `rms_widen_needs_eps` (контрпример без масштабирования).
