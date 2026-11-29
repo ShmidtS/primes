@@ -61,6 +61,21 @@ EXACT — совпадает с теоремой · FIX — расходится
 Проверено на вашем коде: второй баг роста из отчёта (`pad_head1` для `g_gdn1/g_gdn2`)
 у вас отсутствует — `eg` уже разделяет по головам (optimal_lm.py:816); остаётся BUG 49 (eps).
 
+## Сжатый инференс: поворот Адамара без обратного поворота (отчёт hagi_opt, PROPOSAL 56)
+
+`Hagi/Contracts/HadamardRotateInvariant.lean`: `rotate_mul_transpose` — `(X·H)·(Wᵀ·H)ᵀ = X·W`
+для ортогональной `H` (Сильвестр, `fwht_rows`); при квантовании `Q(Wᵀ·H)` обратный поворот
+весов не нужен, вход поворачивается тем же `H` на лету; `frob_sq_inv` — норма Фробениуса
+инвариантна, когерентность `coh²` меняется только через максимум (поворот применять только
+при `coh²(Wᵀ·H) < coh²(Wᵀ)`, как у вас уже делает HadamardIncoherence). Замер отчёта: 5.36× RAM
+при +0.0317 нат/байт — у нас не воспроизведён (нет прототипа), проверьте на HAGI_v2 с вашим
+`CodedSizeQAT`. Newton по батчу для η* (А·M₊/V): медиана 4 итерации, max 6 —
+`scripts/ab_bennett_newton.py`; IS `q ∝ ‖g‖` — ваш `pmfMean_featureNormSum_optimalPropensity`
+(PROPOSAL 4), Var вдвое меньше равномерного. Рецепты отчёта, подтверждённые теорией:
+GPM-триггер `ρ_free < 0.25 → grow_width` — точный рост `Net2Widen` (BUG 49 закрыть сначала);
+SemCache доменно-локальный (`lam_d` на домен) — согласуется с `SemCache` FREE при T=0.02;
+PPM/LZP в C и батчевый forward в compress — инженерия, теория не нужна.
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус

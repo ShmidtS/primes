@@ -456,6 +456,7 @@ import Hagi.Contracts.KVCacheCert
 import Hagi.Contracts.DepthExitCert
 import Hagi.Contracts.LogitGrad
 import Hagi.Contracts.HadamardTernaryBridge
+import Hagi.Contracts.HadamardRotateInvariant
 import Hagi.Contracts.HadamardSpread
 import Hagi.Contracts.GatePipeline
 import Hagi.Contracts.AuditLedger
