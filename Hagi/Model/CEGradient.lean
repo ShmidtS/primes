@@ -182,4 +182,11 @@ theorem fderiv_ceOneHot_comp_apply
   simp only [ContinuousLinearMap.comp_apply]
   exact ceDeriv_apply t (g θ) (g' h)
 
+/-- Public form of the Fréchet derivative of categorical CE on linear logits. -/
+theorem hasFDerivAt_ceOneHot_linear {V : Type*} [Fintype V] [Nonempty V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (θ : EuclideanSpace ℝ (Fin d)) :
+    HasFDerivAtNormed (fun w : EuclideanSpace ℝ (Fin d) => Hagi.ceOneHot t (X *ᵥ w.ofLp))
+      ((lseDeriv (X *ᵥ θ.ofLp) - (ContinuousLinearMap.proj t : (V → ℝ) →L[ℝ] ℝ)).comp
+        (featureCLM X)) θ := hasFDerivAt_ceOneHot_mulVec X t θ
+
 end Hagi.Model.CEGradient

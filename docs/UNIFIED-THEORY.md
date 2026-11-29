@@ -80,7 +80,13 @@ data → windows ──► paired EB gate ──► certified step ──► com
    n*(0.25) = 463–978.
 
 7. **The step size is a formula on the logit axis, and the axis is reached by
-   one forward pass.** `BennettOneSided`: the one-sided excess `M₊ = max d − ⟨p,d⟩`
+   one forward pass.** The bridge is closed for linear logits
+   (`BatchCEDescent.hasDerivAt_ce_along`): CE along `θ + η·u` has derivative
+   `dirAction X θ t u` at 0, so the Bennett signal `A = −dirAction` *is* the
+   first derivative of the loss with respect to the parameter along `u`; the
+   JVP is exact (`direction_fd_error` gives 0, `L = 0`) and the logit guarantee
+   transfers verbatim. For the non-linear trunk `L > 0` and the transfer is
+   `O(ε²)`. `BennettOneSided`: the one-sided excess `M₊ = max d − ⟨p,d⟩`
    replaces the range `R` (gain over the range rule median 2.6–4.6×, p90 5–12×;
    over symmetric Bennett ≈ 1×, so it is not a domination). `JVPStep`: the
    direction `d = f'u` on the logits is the limit of `(f(θ+εu) − fθ)/ε`, so

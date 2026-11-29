@@ -1629,4 +1629,40 @@ theorem batchCommonSafeEta_le_batchDirectionSafeEta_neg_minimizer
 end Hagi.Model.BatchCEDescent
 
 namespace Hagi.Model.BatchCEDescent
+
+/-- Мост 55 ↔ 58 для линейных логитов: CE вдоль `θ + η•u` имеет в нуле производную
+`dirAction X θ t u`; сигнал шага Беннетта `A = −dirAction` — первая производная CE по
+параметру вдоль `u`. Логиты линейны ⇒ JVP точен, `direction_fd_error` равно 0. -/
+theorem hasDerivAt_ce_along (V : Type) [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (θ u : EuclideanSpace ℝ (Fin d)) (t : V) :
+    HasDerivAt (fun η : ℝ => Hagi.ceOneHot t (ceLogits X (θ + η • u))) (dirAction X θ t u) (0:ℝ) := by
+  have hceL : ∀ η w : ℝ → EuclideanSpace ℝ (Fin d), True := fun _ _ => trivial
+  have hf : HasFDerivAt (fun w => Hagi.ceOneHot t (ceLogits X w)) _ θ :=
+    Hagi.Model.CEGradient.hasFDerivAt_ceOneHot_linear X t θ
+  have hf' : HasFDerivAt (fun w => Hagi.ceOneHot t (ceLogits X w))
+      (fderiv ℝ (fun w => Hagi.ceOneHot t (ceLogits X w)) θ) ((fun η : ℝ => θ + η • u) 0) := by
+    rw [hf.fderiv]
+    simpa using hf
+  have hc : HasDerivAt (fun η : ℝ => θ + η • u) u 0 :=
+    by simpa [id_eq] using ((hasDerivAt_id (0:ℝ)).smul_const u).const_add θ
+  have hf' : HasFDerivAt (fun w => Hagi.ceOneHot t (ceLogits X w))
+      (fderiv ℝ (fun w => Hagi.ceOneHot t (ceLogits X w)) θ) ((fun η : ℝ => θ + η • u) 0) := by
+    rw [hf.fderiv]
+    simpa using hf
+  have hcomp := HasFDerivAt.comp (x := (0:ℝ)) hf' hc
+  have hceSmul : ∀ η : ℝ, ceLogits X (η • u) = η • ceLogits X u := by
+    intro η; funext v; simp [ceLogits, Matrix.mulVec, dotProduct, Finset.mul_sum, mul_left_comm]
+  have hlin' : ∀ η : ℝ, dirAction X θ t (η • u) = η * dirAction X θ t u := by
+    intro η
+    unfold dirAction
+    simp only [hceSmul, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun v _ => mul_left_comm _ _ _
+  rw [hasDerivAt_iff_hasFDerivAt]
+  have hfd : fderiv ℝ (fun w => Hagi.ceOneHot t (ceLogits X w)) θ = (fderiv ℝ (fun w => Hagi.ceOneHot t (ceLogits X w)) θ) := rfl
+  have hfd' : ∀ D : EuclideanSpace ℝ (Fin d), fderiv ℝ (fun w => Hagi.ceOneHot t (ceLogits X w)) θ D = dirAction X θ t D :=
+    fun D => fderiv_dirAction X θ D t
+  apply HasFDerivAt.congr_fderiv hcomp
+  ext η
+  simp only [ContinuousLinearMap.toSpanSingleton_apply, ContinuousLinearMap.comp_apply]
+  rw [hfd', hlin', one_mul, one_smul]
 end Hagi.Model.BatchCEDescent
