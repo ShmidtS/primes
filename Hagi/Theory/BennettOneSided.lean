@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Theory.AdaptiveMajorizer
+import Hagi.Math.Info.InfoCore
 
 /-!
 # BennettOneSided — односторонний точный Bennett для шага CE (рядом с AdaptiveMajorizer: тот же `kappa`)
@@ -216,4 +217,34 @@ theorem exists_root (A M V : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) :
     Set.mem_Icc.2 ⟨by linarith, by linarith⟩
   obtain ⟨η, hηin, hη⟩ := hsub hzero
   exact ⟨η, lt_of_lt_of_le hδpos hηin.1, hη⟩
+
+/-- Точная форма приращения CE при сдвиге логитов: `CE(z − ηd) − CE(z) = η·(d_y − μ) + log Σ q e^{X}`,
+`q = softmax z`, `μ = ⟨q,d⟩`, `X = −η(d − μ)` (mean-zero). -/
+theorem ce_eta_eq_log_mgf {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) (y : V) (η : ℝ) :
+    Hagi.Core.ceOneHot y (fun v => z v - η * d v) - Hagi.Core.ceOneHot y z
+      = η * (d y - ∑ v', Hagi.Prelude.softDef z v' * d v')
+        + Real.log (∑ v, Hagi.Prelude.softDef z v * Real.exp (-η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))) := by
+  classical
+  have hE : 0 < ∑ v, Real.exp (z v) := Finset.sum_pos (fun v _ => Real.exp_pos _) Finset.univ_nonempty
+  have hq : ∀ v, Hagi.Prelude.softDef z v = Real.exp (z v) / ∑ w, Real.exp (z w) := fun v => rfl
+  have hmgf : ∑ v, Hagi.Prelude.softDef z v * Real.exp (-η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))
+      = Real.exp (η * ∑ v', Hagi.Prelude.softDef z v' * d v') * ((∑ v, Real.exp (z v - η * d v)) / (∑ w, Real.exp (z w))) := by
+    have hterm : ∀ v, Hagi.Prelude.softDef z v * Real.exp (-η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v'))
+        = Real.exp (η * ∑ v', Hagi.Prelude.softDef z v' * d v') * (Real.exp (z v - η * d v) / (∑ w, Real.exp (z w))) := by
+      intro v
+      have hsplit : -η * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') = (-η * d v) + η * ∑ v', Hagi.Prelude.softDef z v' * d v' := by ring
+      rw [hsplit, Real.exp_add, hq, Real.exp_sub]
+      field_simp [hE.ne']
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    rw [Finset.sum_congr rfl (fun v _ => hterm v)]
+    conv_rhs => rw [div_eq_mul_inv, ← mul_assoc, Finset.mul_sum, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun v _ => by rw [div_eq_mul_inv]; ring
+  have hlog : Real.log ((∑ v, Real.exp (z v - η * d v)) / (∑ w, Real.exp (z w)))
+      = Hagi.Core.lse (fun v => z v - η * d v) - Hagi.Core.lse z := by
+    rw [Real.log_div (Finset.sum_pos (fun v _ => Real.exp_pos _) Finset.univ_nonempty).ne' hE.ne']
+    rfl
+  rw [hmgf, Real.log_mul (Real.exp_pos _).ne' (by positivity), Real.log_exp, hlog]
+  unfold Hagi.Core.ceOneHot Hagi.Core.lse
+  ring
+
 end Hagi.Theory.BennettOneSided
