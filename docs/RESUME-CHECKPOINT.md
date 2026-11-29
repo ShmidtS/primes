@@ -43,5 +43,5 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 1. New HAGI_v2 commit → read the diff, find the Lean model, probe in `.tmp/`,
    add to the sibling module, CI, commit, check the call site.
 2. No new commit → measure the next free constant on the real code
-   (`scripts/ab_*.py` on `toy_common.run`; older scripts are frozen evidence,
-   do not restyle them), formalise only what the measurement supports.
+   (`scripts/ab_*.py` on `toy_common.train` — one seed/data/loop, numbers stay
+   comparable), formalise only what the measurement supports.

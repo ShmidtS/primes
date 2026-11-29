@@ -8,12 +8,8 @@ per-row max |W|. Numbers are the acceptance evidence, not the assertion.
 import argparse, sys
 import numpy as np, torch as t
 sys.path.insert(0, ".")
-from hagi.models.optimal_lm import HagiOptimalLM, HybridMuonAdamW, quant_per_row, dequant_per_row, gauge_balance
-
-def ce(model, x, y):
-    with t.no_grad():
-        lg = model.forward_seq(x)
-        return float(t.nn.functional.cross_entropy(lg.reshape(-1, 256), y.reshape(-1)))
+import toy_common as c
+from hagi.models.optimal_lm import quant_per_row, dequant_per_row, gauge_balance
 
 def snapshot(model):
     return {n: p.detach().clone() for n, p in model.__dict__.items() if isinstance(p, t.nn.Parameter)}
@@ -21,6 +17,8 @@ def snapshot(model):
 def restore(model, snap):
     with t.no_grad():
         for n, v in snap.items(): getattr(model, n).copy_(v)
+
+ce = c.ce
 
 def export_ce(model, x, y, bits=2, mixed=False, use_had=True, rows2=None):
     snap = snapshot(model); nbytes, n2 = 0, 0; clip = 0
@@ -51,19 +49,8 @@ COLS_ONLY = False
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--steps", type=int, default=60); ap.add_argument("--wd", type=float, default=1e-4); ap.add_argument("--bits", type=int, default=2); ap.add_argument("--sweep", action="store_true", help="CE vs number of emb rows given a 2nd stage"); ap.add_argument("--cols-only", action="store_true", help="mixed: drop the row rotation so per-row stages stay valid on 2-D matrices")
     a = ap.parse_args(); COLS_ONLY = a.cols_only
-    t.manual_seed(0); rng = np.random.default_rng(0)
-    m = HagiOptimalLM()
-    # structured byte stream: a 32-byte template repeated with occasional mutations (learnable)
-    tmpl = rng.integers(0, 256, 32); data = np.tile(tmpl, 128)
-    for _ in range(200): data[rng.integers(0, len(data))] = rng.integers(0, 256)
-    opt = HybridMuonAdamW(*m.matrix_and_vec_params(), lr_muon=0.0, lr_adam=3e-3, momentum=0.0, wd=a.wd); opt.names = m.param_names()
-    for s in range(a.steps):
-        x = t.as_tensor(np.stack([data[i:i + 32] for i in range(0, 2048, 32)])).long()
-        y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(0, 2048, 32)])).long().to(m.device)
-        opt.zero_grad(); t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)).backward(); opt.step()
-    x = t.as_tensor(np.stack([data[i:i + 32] for i in range(3000, 4000, 32)])).long().to(m.device)
-    y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(3000, 4000, 32)])).long().to(m.device)
-    base = ce(m, x, y)
+    m, x, y = c.train(a.steps, wd=a.wd)
+    base = c.ce(m, x, y)
     q0, b0, _, c0 = export_ce(m, x, y, bits=a.bits, mixed=False)
     snap0 = snapshot(m); ginfo = gauge_balance(m); qg, bg, _, cg = export_ce(m, x, y, bits=a.bits, mixed=False); restore(m, snap0)
     qm, bm, r2, _ = export_ce(m, x, y, bits=a.bits, mixed=(a.bits == 2))

@@ -11,12 +11,20 @@ def toy_data(seed=0):
 def xy(data, a, b):
     xs = np.stack([data[i:i + L] for i in range(a, b, L)]); ys = np.stack([data[i + 1:i + 1 + L] for i in range(a, b, L)])
     return t.as_tensor(xs).long(), t.as_tensor(ys).long()
-def run(mod, steps=60, lr=3e-3, wd=1e-4, beta2=0.999, opt_kw={}, lr_scale=None, data=None):
-    """Train a fresh model on the toy for `steps`; return held-out CE. `lr_scale(step)` → multiplier."""
-    t.manual_seed(0); data = toy_data() if data is None else data; m = mod.HagiOptimalLM()
+def ce(m, X, Y):
+    with t.no_grad(): return float(t.nn.functional.cross_entropy(m.forward_seq(X.to(m.device)).reshape(-1, 256), Y.to(m.device).reshape(-1)))
+def train(steps=60, *, mod=None, lr=3e-3, wd=1e-4, beta2=0.999, opt_kw={}, lr_scale=None, extra_loss=None, data=None):
+    """Train a fresh model on the toy; return (model, held-out X, Y). `mod` = patched copy of
+    hagi.models.optimal_lm; `lr_scale(step)` → multiplier; `extra_loss(model, step)` → term added to the loss."""
+    mod = mod or om; t.manual_seed(0); data = toy_data() if data is None else data; m = mod.HagiOptimalLM()
     opt = mod.HybridMuonAdamW(*m.matrix_and_vec_params(), lr_muon=0.0, lr_adam=lr, momentum=0.0, wd=wd, beta2=beta2, **opt_kw); opt.names = m.param_names()
     X, Y = xy(data, 0, 2048); Xv, Yv = xy(data, 3000, 4000)
     for s in range(steps):
         if lr_scale: opt.set_lr_scale(lr_scale(s))
-        opt.zero_grad(); t.nn.functional.cross_entropy(m.forward_seq(X).reshape(-1, 256), Y.to(m.device).reshape(-1)).backward(); opt.step()
-    with t.no_grad(): return float(t.nn.functional.cross_entropy(m.forward_seq(Xv.to(m.device)).reshape(-1, 256), Yv.to(m.device).reshape(-1)))
+        opt.zero_grad(); loss = t.nn.functional.cross_entropy(m.forward_seq(X).reshape(-1, 256), Y.to(m.device).reshape(-1))
+        if extra_loss: loss = loss + extra_loss(m, s)
+        loss.backward(); opt.step()
+    return m, Xv, Yv
+def run(mod=None, steps=60, **kw):
+    """Held-out CE after `train`."""
+    m, Xv, Yv = train(steps, mod=mod, **kw); return ce(m, Xv, Yv)

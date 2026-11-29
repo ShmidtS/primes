@@ -13,20 +13,12 @@ sys.path.insert(0, ".")
 sys.path.insert(0, "C:/primes/scripts")
 from ab_export_quant import export_ce, ce, snapshot, restore, COLS_ONLY  # noqa
 import ab_export_quant as AQ
-from hagi.models.optimal_lm import HagiOptimalLM, HybridMuonAdamW, quant_per_row, dequant_per_row
+import toy_common as c
+OM = c.om
+from hagi.models.optimal_lm import quant_per_row, dequant_per_row
 
 ap = argparse.ArgumentParser(); ap.add_argument("--steps", type=int, default=60); a = ap.parse_args()
-t.manual_seed(0); rng = np.random.default_rng(0)
-m = HagiOptimalLM()
-tmpl = rng.integers(0, 256, 32); data = np.tile(tmpl, 128)
-for _ in range(200): data[rng.integers(0, len(data))] = rng.integers(0, 256)
-opt = HybridMuonAdamW(*m.matrix_and_vec_params(), lr_muon=0.0, lr_adam=3e-3, momentum=0.0, wd=1e-4); opt.names = m.param_names()
-for s in range(a.steps):
-    x = t.as_tensor(np.stack([data[i:i + 32] for i in range(0, 2048, 32)])).long()
-    y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(0, 2048, 32)])).long().to(m.device)
-    opt.zero_grad(); t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)).backward(); opt.step()
-x = t.as_tensor(np.stack([data[i:i + 32] for i in range(3000, 4000, 32)])).long().to(m.device)
-y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(3000, 4000, 32)])).long().to(m.device)
+data = c.toy_data(); m, x, y = c.train(a.steps); x, y = x.to(m.device), y.to(m.device)
 
 # --- c_k: residual contribution per emb row after stage one (sorted desc) ---
 W = m.emb.detach().cpu().numpy().astype(np.float64)
@@ -40,7 +32,6 @@ print(f"c_0 {c[0]:.4f} c_64 {c[64]:.4f} c_128 {c[128]:.4f} c_255 {c[255]:.4f} | 
 print(f"rho median {np.median(rho):.1f} (min {rho.min():.2f}, max {rho.max():.1f}) | bytes/row {b_row:.1f}")
 
 # --- the real code path (commit 1b55ac4): OM.EMB_ROWS2 -> quantize_model/dequantize_into ---
-import hagi.models.optimal_lm as OM
 ks = [0, 16, 32, 64, 96, 128, 192, 256]; res = {}
 emb0 = m.emb.detach().clone()
 for k in ks:
@@ -66,7 +57,6 @@ print(f"corr(dCE, sum c) = {corr(dCE, mc):.3f} | corr(dCE, sum f*c) = {corr(dCE,
 print("per-block dCE   ", np.round(dCE, 4)); print("per-block sum c ", np.round(mc / mc[0], 3)); print("per-block f*c   ", np.round(mf / mf[0], 3))
 
 # --- A/B at equal k: rows by ‖res‖² (code) vs by token-frequency-weighted ‖res‖² (Fisher score) ---
-import hagi.models.optimal_lm as OM
 OM.EMB_ROWS2 = 0; q0, nb0 = OM.quantize_model(m, bits=2, use_had=True)
 p = m.emb.detach().cpu().numpy().astype(np.float64)
 parE = q0["emb"]; Rall = p - dequant_per_row(parE, parE["Q"])

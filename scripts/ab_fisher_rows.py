@@ -11,20 +11,12 @@ import argparse, sys
 import numpy as np, torch as t
 sys.path.insert(0, ".")
 import hagi.models.optimal_lm as OM
-from hagi.models.optimal_lm import HagiOptimalLM, HybridMuonAdamW, quant_per_row, dequant_per_row
+import toy_common as c
+import toy_common as c
+from hagi.models.optimal_lm import quant_per_row, dequant_per_row
 
 ap = argparse.ArgumentParser(); ap.add_argument("--steps", type=int, default=60); ap.add_argument("--k", type=int, default=32); a = ap.parse_args()
-t.manual_seed(0); rng = np.random.default_rng(0)
-m = HagiOptimalLM()
-tmpl = rng.integers(0, 256, 32); data = np.tile(tmpl, 128)
-for _ in range(200): data[rng.integers(0, len(data))] = rng.integers(0, 256)
-opt = HybridMuonAdamW(*m.matrix_and_vec_params(), lr_muon=0.0, lr_adam=3e-3, momentum=0.0, wd=1e-4); opt.names = m.param_names()
-for s in range(a.steps):
-    x = t.as_tensor(np.stack([data[i:i + 32] for i in range(0, 2048, 32)])).long()
-    y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(0, 2048, 32)])).long().to(m.device)
-    opt.zero_grad(); t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)).backward(); opt.step()
-x = t.as_tensor(np.stack([data[i:i + 32] for i in range(3000, 4000, 32)])).long().to(m.device)
-y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(3000, 4000, 32)])).long().to(m.device)
+data = c.toy_data(); m, x, y = c.train(a.steps); x, y = x.to(m.device), y.to(m.device)
 def ce(): return float(t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)))
 
 # inputs of every matrix on a training batch

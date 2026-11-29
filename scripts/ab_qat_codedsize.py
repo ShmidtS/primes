@@ -7,10 +7,9 @@ histograms, 2-bit) with and without the term.  Run from HAGI_v2's root:
     PYTHONIOENCODING=utf-8 HAGI_OLD_GATE=0 python C:/primes/scripts/ab_qat_codedsize.py --steps 60 --cool 20
 """
 import argparse, sys
-import numpy as np, torch as t
+import numpy as np, torch as t, toy_common as c
 sys.path.insert(0, ".")
-import hagi.models.optimal_lm as OM
-from hagi.models.optimal_lm import HagiOptimalLM, HybridMuonAdamW
+OM = c.om
 
 ap = argparse.ArgumentParser(); ap.add_argument("--steps", type=int, default=60); ap.add_argument("--cool", type=int, default=20); ap.add_argument("--lam", type=float, default=3e-3); a = ap.parse_args()
 LEVELS_CPU = t.tensor([-3., -1., 1., 3.])
@@ -32,24 +31,12 @@ def hard_bytes(W):
         out += float(-(p * p.log()).sum()) / np.log(2) / 8
     return out
 def train(lam):
-    t.manual_seed(0); rng = np.random.default_rng(0); m = HagiOptimalLM()
-    tmpl = rng.integers(0, 256, 32); data = np.tile(tmpl, 128)
-    for _ in range(200): data[rng.integers(0, len(data))] = rng.integers(0, 256)
-    opt = HybridMuonAdamW(*m.matrix_and_vec_params(), lr_muon=0.0, lr_adam=3e-3, momentum=0.0, wd=1e-4); opt.names = m.param_names()
-    mats = [p for p in m.params() if p.ndim == 2]
-    for st in range(a.steps):
-        x = t.as_tensor(np.stack([data[i:i + 32] for i in range(0, 2048, 32)])).long()
-        y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(0, 2048, 32)])).long().to(m.device)
-        opt.zero_grad()
-        loss = t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1))
-        if lam > 0 and st >= a.steps - a.cool:
-            Hs = sum(soft_entropy(p)[0] for p in mats); loss = loss + lam * Hs
-        loss.backward(); opt.step()
-    x = t.as_tensor(np.stack([data[i:i + 32] for i in range(3000, 4000, 32)])).long().to(m.device)
-    y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(3000, 4000, 32)])).long().to(m.device)
-    with t.no_grad(): ce = float(t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)))
+    def pen(m, st):
+        return lam * sum(soft_entropy(p)[0] for p in m.params() if p.ndim == 2) if lam > 0 and st >= a.steps - a.cool else 0.0
+    m, x, y = c.train(a.steps, extra_loss=pen); mats = [p for p in m.params() if p.ndim == 2]
+    ce = c.ce(m, x, y)
     qb, nb = OM.quantize_model(m, bits=2, use_had=True); OM.dequantize_into(m, qb)
-    with t.no_grad(): ceq = float(t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)))
+    ceq = c.ce(m, x, y)
     hb = sum(hard_bytes(p.detach()) for p in mats)
     return ce, ceq, nb, hb
 for lam in (0.0, a.lam):
