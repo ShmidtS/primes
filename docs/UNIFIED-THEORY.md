@@ -108,8 +108,12 @@ data → windows ──► paired EB gate ──► certified step ──► com
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.
-* **`rhoFree` threshold τ is a formula without numbers.** τ = r_catoni(n, α) on
-  Var(‖g‖²) is stated, not derived; no measurement of ρ_free on HAGI_v2 domains.
+* **`rhoFree` threshold τ now has a meaning.** `dot_projOut_self` (the projected
+  step's signal is ‖Pg‖², since the discarded part is orthogonal to P g) and
+  `signal_share_le`: ρ ≤ τ ⇔ the step's first-order CE decrease is at most a
+  fraction τ of the full step's. So τ *is* the tolerated signal loss per step
+  (τ = 0.25 = "a quarter of the gradient is all we may use"); the Catoni radius
+  on Var(‖g‖²) still needs a measurement on HAGI_v2 domains.
 * **Hadamard rotation is exact exactly at power-of-two widths.**
   `hadamard_rotate_mul_transpose` instantiates the generic `rotate_mul_transpose_gen`
   with the Sylvester matrix (`hadamardOrthonormal_mul_transpose`), which exists only

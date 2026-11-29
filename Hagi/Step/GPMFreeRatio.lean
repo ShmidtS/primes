@@ -62,4 +62,34 @@ theorem rhoFree_eq_one_of_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal
     (hg : dot g g ≠ 0) (horth : ∀ j, dot (U j) g = 0) : rhoFree U g = 1 := by
   have hp : projOut U g = g := projOut_of_orth U g horth
   rw [rhoFree, hp, div_self hg]
+
+/-- Сигнал GPM-проектированного шага: `⟨g, projOut g⟩ = ‖projOut g‖²` (проекция ортогональна
+выброшенной части), поэтому при `rhoFree ≤ τ` первое-order убывание CE от шага `η·projOut g`
+составляет долю `≤ τ` от убывания полного шага `η·g`: τ — это допустимая доля потери сигнала. -/
+theorem dot_projOut_self (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g : Fin n → ℝ) :
+    dot g (projOut U g) = dot (projOut U g) (projOut U g) := by
+  have hd := proj_decomp U g
+  have horth : dot (projOut U g) (∑ j, dot (U j) g • U j) = 0 := by
+    rw [dot_comm, dot_sum_left]
+    exact Finset.sum_eq_zero fun j _ => by
+      rw [dot_comm (U j) (projOut U g), projOut_orth U hU j g]; ring
+  have key : dot (g - projOut U g) (projOut U g) = 0 := by
+    have hsub : g - projOut U g = ∑ j, dot (U j) g • U j := by
+      apply sub_eq_of_eq_add
+      rw [add_comm]
+      exact hd
+    rw [hsub, dot_comm, horth]
+  have := dot_sub_left g (projOut U g) (projOut U g)
+  rw [key] at this
+  linarith
+/-- Насыщение `rhoFree ≤ τ` ⇔ сигнал GPM-проектированного шага `⟨g, Pg⟩` составляет
+долю `≤ τ` квадрата нормы градиента: τ — допустимая доля потери сигнала за шаг. -/
+theorem signal_share_le (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g : Fin n → ℝ)
+    (hg : dot g g ≠ 0) (τ : ℝ) (h : rhoFree U g ≤ τ) :
+    dot g (projOut U g) ≤ τ * dot g g := by
+  have hpos : 0 < dot g g := lt_of_le_of_ne (Finset.sum_nonneg fun i _ => mul_self_nonneg _) (Ne.symm hg)
+  unfold rhoFree at h
+  have := (div_le_iff₀ hpos).mp h
+  rw [dot_projOut_self U hU g]
+  exact this
 end Hagi.Step.GPM
