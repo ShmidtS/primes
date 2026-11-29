@@ -97,6 +97,13 @@ PPM/LZP в C и батчевый forward в compress — инженерия, т�
 заменяет косинусное расписание `lr_muon` на шаг, сертифицированный по кривизне softmax;
 сигнал `A ≤ 0` (шаг уже не снижает CE) ⇒ η = 0 — бесплатный критерий остановки.
 
+## COMMIT по J₃ — это `admit_false_le` на `D = J₃(old) − J₃(new)` (PROPOSAL 59)
+
+`Hagi/Step/MDLThreeCurrency.lean`: `J3_commit_false_le` — ложный COMMIT (на деле
+`E[J₃(old) − J₃(new)] ≤ 0`) имеет вероятность ≤ α при правиле `D̄ > radius(σ², b, n, α)`
+(`g₀ = 0`). В gate: `J₃` на окнах до/после, парные разности — в тот же `paired_margin_eb`,
+что и для доменов (53); Catoni (44) вместо clipped EB, если есть верхняя σ². Порог один.
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус
