@@ -32,6 +32,15 @@ the archive and the checkpoint shrink.
 Cycles do not accumulate — the model adapts to its own quantiser (QAT for free).
 At 4 bits the book costs 13 142 B instead of 87 464 B fp32 (−85 %) for +0.036 nat.
 
+## Honest boundary (`DecisionRule.quant_pays_iff`)
+
+By MDL the quantised save pays off only when `N < N* = 8·ln 2·ΔB/ΔCE`. At 4 bits
+on the toy model `N* ≈ 11.4 MB`; the live book is 78 MB, so **MDL alone does not
+pay for it** (5e-3 nat saved vs 0.036 lost; `quant_not_pays_of_large_book`). The
+proposal is justified by the *volume constraint* of `IdealModel` (minimum bytes
+at equal quality — the memory/inference budget), not by MDL; state that budget
+explicitly (`MAX_MODEL_BYTES`) and the rule `N*` tells when both agree.
+
 ## Patch
 
 ```python

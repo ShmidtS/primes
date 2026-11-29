@@ -51,4 +51,29 @@ theorem floor_of_horizon (dB N_intake floor : ℝ) (hdB : 0 < dB) (hN : 0 < N_in
     floor = (8 * Real.log 2 / (T_pay * N_intake)) * dB := by
   rw [h]; field_simp
 
+/-- Окупается ли квантование (42) по MDL при положительной плате `ΔCE > 0`:
+дешевле ⟺ `ΔCE < λ_b·ΔB`, `λ_b = 8·ln 2/N` (`AnchorGate.mdl_lambda`), т.е.
+`N < N* = 8·ln 2·ΔB/ΔCE`. Для 4-бит на toy: `ΔCE = 0.036 nat`, `ΔB = 74 322 Б`
+⇒ `N* ≈ 11.4 МБ`; книга 78 МБ — квантование модели по MDL **не окупается**
+(экономия 5e-3 nat против потери 0.036). Оно оправдано не MDL, а ограничением
+объёма (`IdealModel`: минимум объёма при том же качестве) — другое условие, его
+надо задавать явно. -/
+theorem quant_pays_iff (N dCE dB : ℝ) (hN : 0 < N) (hdB : 0 < dB) (hdCE : 0 < dCE) :
+    dCE < (8 * Real.log 2 / N) * dB ↔ N < 8 * Real.log 2 * dB / dCE := by
+  have e : (8 * Real.log 2 / N) * dB = (8 * Real.log 2 * dB) / N := by rw [div_eq_mul_inv]; ring
+  rw [e]
+  constructor
+  · intro h
+    apply (lt_div_iff₀ hdCE).mpr
+    have h1 := (lt_div_iff₀ hN).mp h
+    nlinarith
+  · intro h
+    apply (lt_div_iff₀ hN).mpr
+    have h1 := (lt_div_iff₀ hdCE).mp h
+    nlinarith
+/-- Книга больше `N*` ⟹ квантование модели по MDL не окупается: `λ_b·ΔB ≤ ΔCE`. -/
+theorem quant_not_pays_of_large_book (N dCE dB : ℝ) (hN : 0 < N) (hdB : 0 < dB) (hdCE : 0 < dCE)
+    (h : 8 * Real.log 2 * dB / dCE ≤ N) : (8 * Real.log 2 / N) * dB ≤ dCE :=
+  not_lt.mp ((quant_pays_iff N dCE dB hN hdB hdCE).not.mpr (not_lt.mpr h))
+
 end Hagi.Unified.DecisionRule
