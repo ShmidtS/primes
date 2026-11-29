@@ -23,4 +23,6 @@ def run(mod, steps=60):
         opt.zero_grad(); t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)).backward(); opt.step()
     x = t.as_tensor(np.stack([data[i:i + 32] for i in range(3000, 4000, 32)])).long().to(m.device); y = t.as_tensor(np.stack([data[i + 1:i + 33] for i in range(3000, 4000, 32)])).long().to(m.device)
     with t.no_grad(): return float(t.nn.functional.cross_entropy(m.forward_seq(x).reshape(-1, 256), y.reshape(-1)))
-for p in (False, True): print(("AdamMAD" if p else "AdamW  "), f"CE {run(load(p)):.4f}")
+import os
+for e in ("1", "0"):
+    os.environ["HAGI_EMA"] = e; print(f"HAGI_EMA={e} CE {run(load(False)):.4f}")
