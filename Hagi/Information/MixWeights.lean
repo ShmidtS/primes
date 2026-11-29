@@ -287,4 +287,13 @@ theorem golden_40_error : ((5:ℝ) / 8) ^ 40 < 1e-8 := by
     lt_div_iff₀ (by norm_num : (0:ℝ) < 10 ^ 8)]
   have hr : ((5:ℝ) ^ 40) * (10 ^ 8 : ℝ) < (8:ℝ) ^ 40 := by exact_mod_cast h
   push_cast at hr; nlinarith
+
+/-- Взвешенное обучение (отчёт hagi_opt §2.4): производная CE смеси по вероятности нейрона
+`−W/m` равна весу позиции `w = W·p/m`, умноженному на производную собственной CE нейрона
+`−1/p`: обучение нейрона «только на том, чего не знает символ», — это в точности градиент
+смеси по `p`. -/
+theorem mixloss_grad_eq_weighted (W p q : ℝ) (hW : 0 < W) (hW1 : W ≤ 1) (hp : 0 < p) (hq : 0 < q) :
+    -W / mixm W p q = (W * p / mixm W p q) * (-1 / p) := by
+  have hm : mixm W p q ≠ 0 := ne_of_gt (mixm_pos W p q hW.le hW1 hp hq)
+  field_simp [mixm]
 end Hagi.Information.MixWeights
