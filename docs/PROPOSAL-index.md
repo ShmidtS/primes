@@ -47,7 +47,7 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | 41 | [PROPOSAL-f16-scales.md](PROPOSAL-f16-scales.md) |  | LIVE bench-only (19ce2fe, HAGI_F16_SCALES=1: −24 %) | Scales are 47 % of the export; float16 scales |
 | 42 | [PROPOSAL-quantised-save.md](PROPOSAL-quantised-save.md) |  | READY | Quantised save as the working path (MDL pays only below an explicit volume budget) |
 | 43 | [PROPOSAL-clipped-eb-radius.md](PROPOSAL-clipped-eb-radius.md) |  | READY | Clip paired differences at c = 3 nat: full Bonferroni 0.67 → 0.39 nat |
-| 44 | [PROPOSAL-catoni-radius.md](PROPOSAL-catoni-radius.md) | Catoni | READY (bound external, not formalised) | Catoni radius σ√(2ln(1/α)/n) with no max|d| term: 0.174 nat at 1405 windows, Bonf 201 |
+| 44 | [PROPOSAL-catoni-radius.md](PROPOSAL-catoni-radius.md) | Catoni | READY (bound external, not formalised) | Catoni radius σ√(2ln(1/α)/n) with no max|d| term: 0.174 nat at 1405 windows, Bonf 201 ; note: Catoni.lean proves n* (sample size) only — the ψ-estimator concentration (the radius itself) is NOT formalised; 44 is a formula, not a certificate; use 43 (clipped EB) where a certificate is required |
 | 45 | — | SpikeQuant | LIVE (spike_k = 3, ad8b41a) | SwiGLU input spiking: ‖q−h‖₂ ≤ ‖h‖₁/(2k√d); spike_k stays BOUNDED |
 | 46 | — | SemCache | NOTE (surrogate only; needs their A/B) | Log-space vs linear SemCache interpolation; pointwise claim refuted |
 | 47 | — |  | EXT (reference only) | Palomar SGD last-iterate bound (convex β-smooth); not applicable to a non-convex net |
