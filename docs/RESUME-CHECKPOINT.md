@@ -15,7 +15,9 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 
 ## State
 
-- Every commit passes the full battery; Freeze 9741 declarations.
+- Every commit passes the full battery; Freeze 9741 declarations. Caveat:
+  `declarations.lock` is gitignored — on a fresh clone Freeze writes a new lock
+  and passes without comparing; the guarantee lives only on this machine.
 - Waiting on the code agent: BUG 49 (grow_width eps), 44/43 (gate radius),
   53 (snapshot|ema radius), audit items 3–6. Found by measurement, delivered
   in `TO-CODE-AGENT-constants.md`.
