@@ -38,7 +38,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 | Routing | `MirrorHedge`, `MixtureCoding`, `LzpExpert`, `SoftRouterMix` | `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` | MirrorHedge archiver |
 | State / TBPTT | `GDNBridge` | `carry_influence_abs_le` (g^T tail) | `state_carry` |
 | Bypass | `BypassMinK`, `ResidualMasking` | `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` | `ExactBypass` |
-| Step size | `BennettOneSided`, `JVPStep` | `bennett_exp_le`, `mgf_bennett_one_sided` (M₊ ≤ R), `direction_deriv`, `direction_tendsto` ((f(θ+εu)−fθ)/ε → f'u) | range rule in `ce_adaptive_curv_le_range_tight` (55, 58 not wired) |
+| Step size | `BennettOneSided`, `JVPStep` | `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` | range rule in `ce_adaptive_curv_le_range_tight` (55, 58 not wired) |
 | Mix | `MixWeights` | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` LIVE (91c2eff, 1614fa1) |
 | Repair | `RepairShare` | `sqrt_share_not_minimax`, `water_filling_exists` | not wired (18) |
 | Compressed RAM | `HadamardRotateInvariant` | `rotate_mul_transpose`, `frob_sq_inv` | not wired (56) |
@@ -131,7 +131,10 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   (exact: ΔCE = η(μ − d_y) + log Σ q e^{η(d−μ)}), `ce_eta_le_bennett`
   (ΔCE ≤ η(μ − d_y) + (Var_q(d)/M₊²)(e^{ηM₊} − 1 − ηM₊) for η ≥ 0). With
   `exists_root` this is a certified non-rise step on the logits — the whole
-  chain `mgf → CE → root → clip` is now formalised end to end.
+  chain `mgf → CE → root → clip` is now formalised end to end, and
+  `bennett_honest_step` packages it as an `HonestTransition` (objectiveDrop = −g(η) > 0,
+  actualDescent from `ce_eta_le_bennett`) — a Bennett step below the root is a
+  certified step of `certified_loop`, so the whole loop composes with it.
 * **Bennett gain is distribution-dependent.** Against symmetric Bennett the
   median gain is ≈ 1×; the 6×/44× of the hagi_opt report is their sample. The
   theorem is a bound; which bound is tighter is data.

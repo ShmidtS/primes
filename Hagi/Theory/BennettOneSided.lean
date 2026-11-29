@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Theory.AdaptiveMajorizer
 import Hagi.Math.Info.InfoCore
+import Hagi.Unified.HonestTransition
 
 /-!
 # BennettOneSided — односторонний точный Bennett для шага CE (рядом с AdaptiveMajorizer: тот же `kappa`)
@@ -319,4 +320,21 @@ theorem ce_eta_le_bennett {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) 
   have hmuldiv : (∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2 * (Real.exp (η * M) - 1 - η * M)
       = ((∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2) * (Real.exp (η * M) - 1 - η * M) := rfl
   linarith
+
+/-- Bennett-шаг — честный переход: если мажоранта `g(η) < 0` (т.е. `η < η_root`), то
+`CE(z + ηd) ≤ CE(z) + g(η) < CE(z)` — строгое убывание с сертифицированным запасом `−g(η)`. -/
+noncomputable def bennett_honest_step {V : Type} [Fintype V] [Nonempty V] (z d : V → ℝ) (y : V) (η M riskSpend riskLim budget budget' : ℝ)
+    (hη : 0 ≤ η) (hM : 0 < M) (hMmax : ∀ v, d v - ∑ v', Hagi.Prelude.softDef z v' * d v' ≤ M)
+    (hg : η * (∑ v', Hagi.Prelude.softDef z v' * d v' - d y)
+        + ((∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2)
+          * (Real.exp (η * M) - 1 - η * M) < 0)
+    (hrisk : riskSpend ≤ riskLim) (hb : 0 ≤ budget') :
+    Hagi.Unified.HonestTransition.HonestTransition (Hagi.Core.ceOneHot y) z (fun v => z v + η * d v) riskSpend riskLim (budget - budget') budget' := {
+  objectiveDrop := -(η * (∑ v', Hagi.Prelude.softDef z v' * d v' - d y)
+        + ((∑ v, Hagi.Prelude.softDef z v * (d v - ∑ v', Hagi.Prelude.softDef z v' * d v') ^ 2) / M ^ 2)
+          * (Real.exp (η * M) - 1 - η * M))
+  objectiveDrop_pos := by linarith
+  actualDescent := by have := ce_eta_le_bennett z d y η M hη hM hMmax; linarith
+  riskBound := hrisk
+  budgetBound := hb }
 end Hagi.Theory.BennettOneSided
