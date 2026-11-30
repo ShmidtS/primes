@@ -493,6 +493,7 @@ import Hagi.Training.TTCAT
 import Hagi.Semantics.Split
 import Hagi.Semantics.StateUnification
 import Hagi.Semantics.DerivedStateCoherence
+import Hagi.Semantics.XorConjugate
 import Hagi.Theory.CEChain
 import Hagi.Theory.MergeQuant
 import Hagi.Theory.HadamardIncoherence

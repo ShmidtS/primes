@@ -863,6 +863,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - SAM: если локальная острота samW(x) − f(x) ≤ sharp и шаг убывает samW на δ, то f(x') ≤ f(x) − (δ − sharp); при плоском минимуме — ровно δ. — формализация: `sam_descent_bridge`
 
 ## Hagi/Semantics/
+- [XorConjugate.lean](Hagi/Semantics/XorConjugate.lean) — семейство T_{k,c}(x) = ((x ⊕ k) + c mod 256) ⊕ k: T_{0,0} = id; заявленная в аудите HAGI-Prime формула (((x ⊕ 37) + 253) mod 256) ⊕ 37 закону i ↦ (3·i mod 256) ⊕ 0x5A не равна (i = 0: 7 ≠ 90). Переборные факты (семейство не замкнуто по композиции; закон не представим) — native_decide, вне ALLAXIOMS-гейта, в NOTES. — формализация: `T_id`, `T_37_253_ne_xor_shifted`
 
 - для перехода с ненулевым направлением шага канонические веса S.params действительно различаются; положительность шага закреплена типом входного перехода. — формализация: `advance_params_ne`
 
@@ -877,6 +878,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - сертифицированная запись добавляет фактический допуск; из него извлекается λ_M·Δcost + λ_R·Δrisk + ε_cert ≤ gain. — формализация: `CertifiedMemoryWrite`, `certified_gain_margin`
 
 ## Hagi/Training/
+
+- [Net2Widen.lean](Hagi/Training/Net2Widen.lean) — точное расширение ширины d₀ ≤ d₁ (старые координаты на местах, новые 0): энергия сохраняется; выход RMSNorm x/√(mean(x²)+eps)·g инвариантен при eps' = eps·d₀/d₁ и g' = g·√(d₀/d₁); без масштабирования eps инвариантность нарушается (контрпример d₀=1, d₁=2, eps=1: выход² g²/2 → g²/3); линейный слой с нулевым расширением столбцов на расширенном нулями входе даёт тот же выход. — формализация: `embed0_sq_sum`, `rms_widen`, `rms_widen_needs_eps`, `matmul_widen`
 
 - для фактической цепочки шагов S(t + 1) = advance(S(t), u(t)), сертификатов CertifiedTransitionV2, grow/merge-оценок, L > 0, η ≤ 1/L, ‖stepDir‖² ≤ inner, квадратичного joint и compressEnergy − jointEnergy ≤ κ·s·quantErr получается Σ stepDrop(u(t)) ≤ energy(S0) − energy(S(T)). — формализация: `ctv2_family_telescope`
 

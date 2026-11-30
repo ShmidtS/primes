@@ -63,4 +63,26 @@ theorem rms_widen_needs_eps (g : ℝ) (hg : g ≠ 0) :
     field_simp; nlinarith [s2]
   rw [eL, eR]
   exact ne_of_lt ((div_lt_div_iff_of_pos_left (sq_pos_of_ne_zero hg) (by norm_num) (by norm_num : (0:ℝ) < 2)).mpr (by norm_num))
+/-- Линейный слой с нулевым расширением столбцов: `W' i = embed0 (W i)`, `x' = embed0 x`
+(вход расширен нулями) ⇒ выход совпадает покоординатно. С этим инвариантность
+RMSNorm (`rms_widen`) распространяется на линейные блоки grow_width. -/
+theorem matmul_widen (m d0 d1 : ℕ) (h : d0 ≤ d1) (W : Fin m → Fin d0 → ℝ) (x : Fin d0 → ℝ)
+    (i : Fin m) :
+    ∑ k ∈ range d1, embed0 (W i) k * embed0 x k = ∑ j, W i j * x j := by
+  have hmul : ∀ k, embed0 (W i) k * embed0 x k = embed0 (fun j => W i j * x j) k := by
+    intro k; unfold embed0; by_cases hk : k < d0 <;> simp [hk]
+  rw [Finset.sum_congr rfl (fun k _ => hmul k)]
+  -- теперь ∑_{<d1} embed0 g k = ∑_{<d0} embed0 g k (члены ≥ d0 нулевые), а ∑_{<d0} = ∑ g
+  have hz : ∀ k ∈ range d1, k ∉ range d0 → embed0 (fun j => W i j * x j) k = 0 := by
+    intro k _ hk; unfold embed0; rw [dif_neg (fun hc => hk (Finset.mem_range.mpr hc))]
+  rw [← Finset.sum_subset (fun k hk => Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hk) h)) hz]
+  have e3 := Fin.sum_univ_eq_sum_range (n := d0)
+    (f := fun k => if h' : k < d0 then W i ⟨k, h'⟩ * x ⟨k, h'⟩ else 0)
+  have e4 : (∑ j, W i j * x j)
+      = ∑ j : Fin d0, (fun k => if h' : k < d0 then W i ⟨k, h'⟩ * x ⟨k, h'⟩ else 0) ↑j := by
+    apply Finset.sum_congr rfl; intro j _; simp
+  rw [e4, e3]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hk0 : k < d0 := Finset.mem_range.mp hk
+  simp only [embed0, dif_pos hk0, dif_pos hk0]
 end Hagi.Training.Net2Widen
