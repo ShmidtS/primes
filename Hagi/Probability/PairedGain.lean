@@ -695,4 +695,50 @@ theorem worst_gate_weighted_shifted {V : Type} [Fintype V] [Nonempty V]
       ≤ alpha * ∑ r, w r := hu
     _ ≤ alpha * 1 := mul_le_mul_of_nonneg_left hwsum hα.le
     _ = alpha := mul_one _
+/-! ### Односторонний клиппинг (HAGI-Prime `math_cert.py`, fix Clipped-EB)
+Симметричный хвост `(‖d‖ − c)₊` штрафует и большие УЛУЧШЕНИЯ `d > c`, хотя клиппинг
+сверху только занижает выигрыш. Нижняя граница среднего должна вычитать только
+отрицательный хвост `(−c − d)₊`. -/
+
+/-- Односторонняя нижняя граница: `clip c x − (−c − x)₊ ≤ x`; при `x ≥ −c` разность
+ровно 0 — клиппинг сверху (x > c) выигрыш не занижает (x > c ≥ clip). -/
+theorem clip_lower_one_sided (c x : ℝ) (hc : 0 ≤ c) : clip c x - max 0 (-c - x) ≤ x := by
+  unfold clip
+  rcases lt_or_ge x (-c) with hx | hx
+  · rw [min_eq_right (by linarith [hc] : x ≤ c), max_eq_left hx.le,
+      max_eq_right (by linarith [hx] : 0 ≤ -c - x)]
+    linarith
+  · have h0 : max 0 (-c - x) = 0 := by apply max_eq_left; linarith
+    rw [h0]
+    rcases le_or_gt x c with hxc | hxc
+    · rw [min_eq_right hxc, max_eq_right hx]; simp
+    · rw [min_eq_left hxc.le, show max (-c) c = c from max_eq_right (by linarith)]
+      linarith
+
+/-- Нижняя граница среднего без штрафа за большие улучшения:
+`E[clip c d] − E[(−c − d)₊] ≤ E[d]`. -/
+theorem mean_clip_lower_one_sided (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (d : Fin n → ℝ) :
+    (∑ i, clip c (d i)) / n - (∑ i, max 0 (-c - (d i))) / n ≤ (∑ i, d i) / n := by
+  have h : ∀ i, clip c (d i) - max 0 (-c - (d i)) ≤ d i := fun i => clip_lower_one_sided c (d i) hc
+  have hs : (∑ i, clip c (d i)) - (∑ i, max 0 (-c - (d i))) ≤ ∑ i, d i := by
+    have e1 : (∑ i, clip c (d i)) - (∑ i, max 0 (-c - (d i)))
+        = ∑ i, (clip c (d i) - max 0 (-c - (d i))) := by rw [Finset.sum_sub_distrib]
+    rw [e1]
+    exact Finset.sum_le_sum fun i _ => h i
+  by_cases hn : n = 0
+  · simp [hn]
+  · have hnpos : (0:ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    rw [show (∑ i, clip c (d i)) / (n:ℝ) - (∑ i, max 0 (-c - (d i))) / (n:ℝ)
+        = ((∑ i, clip c (d i)) - (∑ i, max 0 (-c - (d i)))) / (n:ℝ) by ring]
+    exact div_le_div_of_nonneg_right hs hnpos.le
+
+/-- Односторонний хвост ≤ симметричного: исправление никогда не ослабляет старую границу. -/
+theorem clip_one_sided_le_sym (c x : ℝ) (hc : 0 ≤ c) : max 0 (-c - x) ≤ max 0 (|x| - c) := by
+  rcases lt_or_ge x (-c) with hx | hx
+  · rw [max_eq_right (by linarith [hx] : 0 ≤ -c - x), abs_of_neg (by linarith [hx]),
+      max_eq_right (by linarith [hx] : 0 ≤ -x - c)]
+    linarith
+  · have h0 : max 0 (-c - x) = 0 := by apply max_eq_left; linarith
+    rw [h0]; exact le_max_left _ _
+
 end Hagi.Probability.PairedGain

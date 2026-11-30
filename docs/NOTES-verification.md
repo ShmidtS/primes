@@ -243,6 +243,21 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   CE нового ≤ 0.9735 на тех же трёх книгах).
 
 
+### HAGI-Prime (NumPy/SciPy, `/var/hagi_prime` — вне C:\HAGI_v2; спецификация от пользователя 2026-11-30)
+Формализовано из спецификации то, чего не было в Hagi:
+- Односторонний клиппинг paired-выигрыша (fix Clipped-EB): `clip_lower_one_sided`,
+  `mean_clip_lower_one_sided`, `clip_one_sided_le_sym` (PairedGain.lean). Наша прежняя
+  `clip_sub_abs_le_tail` была симметричной — это тот самый «баг» (штраф d > c); теперь
+  есть и корректная нижняя граница, и доказательство, что она не слабее.
+- Инвариантность косинуса SemCache при zero-pad (`cosSim_zeroPad_invariant`, SemCache.lean).
+- Поляр-экспресс факторизация X2·X2·X = X2·(X2·X) — ассоциативность (`Matrix.mul_assoc`,
+  Mathlib), отдельной формализации не требует.
+Не формализовано (нет потребителя в Hagi/слишком дорого): WY ↔ Seq эквивалентность GDN,
+пер-головое дополнение при grow_width (считается через `WidthGrowth`/`rmsg` уже частично),
+ExactKVCache, DepthExitCert, арифметический архиватор MWU, MDL-синтез DAG.
+Отмечено: сертификат шага для нелинейного ствола (§3.12a, `ceOneHot_line_majorize_of_remainder_at_endpoint`)
+прямо применим к `CertifiedBennettTrainer` HAGI-Prime (JVP там уже аналитический).
+
 ### 55edeff (сертифицировано 2026-11-30)
 Hadamard для `emb` по cohSq со второй стадией в повёрнутых координатах: код считает
 res·H = (W − Q₁Hᵀ)H = WH − Q₁ — в точности рецепт `two_stage_rot_both` (stage 2 quantises

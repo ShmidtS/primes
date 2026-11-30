@@ -54,4 +54,46 @@ theorem worse_never_helps (py qy lam s : ℝ) (hp : 0 < py) (hq : qy ≤ py) (hl
     (hs : lam * s ≤ 1) : mix py qy lam s ≤ py := by
   unfold mix; nlinarith
 
+/-! ### Инвариантность косинуса при росте ширины (HAGI-Prime SemCache zero-pad)
+При росте ширины d₀ → d₁ старый нормированный ключ дополняется нулями;
+косинусное сходство со всеми прошлыми воспоминаниями сохраняется. -/
+
+/-- Косинусное сходство без нормировки носителя. -/
+noncomputable def cosSim {n : ℕ} (u v : Fin n → ℝ) : ℝ :=
+  (∑ i, u i * v i) / (Real.sqrt (∑ i, u i ^ 2) * Real.sqrt (∑ i, v i ^ 2))
+
+/-- Дополнение нулями до большей длины. -/
+noncomputable def zeroPad {n m : ℕ} (u : Fin n → ℝ) : Fin m → ℝ :=
+  fun i => if h' : (i : ℕ) < n then u ⟨i, h'⟩ else 0
+
+theorem zeroPad_sum {n m : ℕ} (h : n ≤ m) (g : Fin n → ℝ) : ∑ i, zeroPad (m := m) g i = ∑ i, g i := by
+  have e1 := Fin.sum_univ_eq_sum_range (n := m)
+    (f := fun i => if h' : (i : ℕ) < n then g ⟨i, h'⟩ else 0)
+  have e2 : zeroPad (m := m) g = (fun i : Fin m => if h' : (i : ℕ) < n then g ⟨i, h'⟩ else 0) := rfl
+  have e3 := Fin.sum_univ_eq_sum_range (n := n) (f := fun k : ℕ => if h' : k < n then g ⟨k, h'⟩ else 0)
+  have e4 : (∑ i, g i) = ∑ i : Fin n, (fun k : ℕ => if h' : k < n then g ⟨k, h'⟩ else 0) ↑i := by
+    apply Finset.sum_congr rfl; intro i _; simp
+  rw [e2, e1, e4, e3]
+  rw [Finset.sum_subset (fun x hx => Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hx) h))]
+  intro k _ hk; simp [Finset.mem_range.not.mp hk]
+
+/-- Косинусное сходство ключа и всех прошлых воспоминаний сохраняется при росте
+ширины (дополнение нулями). -/
+theorem cosSim_zeroPad_invariant {n m : ℕ} (h : n ≤ m) (u v : Fin n → ℝ) :
+    cosSim (zeroPad (m := m) u) (zeroPad (m := m) v) = cosSim u v := by
+  have hsq (w : Fin n → ℝ) : ∑ i, zeroPad (m := m) w i ^ 2 = ∑ i, w i ^ 2 := by
+    unfold zeroPad
+    calc ∑ i, zeroPad (m := m) w i ^ 2
+        = ∑ i, zeroPad (m := m) (fun k => w k ^ 2) i := by
+          apply Finset.sum_congr rfl; intro i _; unfold zeroPad; split <;> simp
+      _ = ∑ i, w i ^ 2 := zeroPad_sum h _
+  have hdot : ∑ i, zeroPad (m := m) u i * zeroPad (m := m) v i = ∑ i, u i * v i := by
+    have e : ∀ i : Fin m, zeroPad (m := m) u i * zeroPad (m := m) v i
+        = zeroPad (m := m) (fun k => u k * v k) i := by
+      intro i; unfold zeroPad; by_cases hi : (i : ℕ) < n <;> simp [hi]
+    rw [Finset.sum_congr rfl (fun i _ => e i)]
+    exact zeroPad_sum h _
+  unfold cosSim
+  rw [hdot, hsq, hsq]
+
 end Hagi.Information.SemCache
