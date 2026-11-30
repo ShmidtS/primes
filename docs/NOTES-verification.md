@@ -258,6 +258,12 @@ ExactKVCache, DepthExitCert, арифметический архиватор MWU
 Отмечено: сертификат шага для нелинейного ствола (§3.12a, `ceOneHot_line_majorize_of_remainder_at_endpoint`)
 прямо применим к `CertifiedBennettTrainer` HAGI-Prime (JVP там уже аналитический).
 
+### 3d0e8e4 (сертифицировано 2026-11-30)
+Polar-Express X₂X₂X → X₂(X₂X): ассоциативность умножения матриц, −25 % FLOPs, float64
+diff ≤ 4e-16. То же улучшение, что и в HAGI-Prime (SelfTracer). Замечаний нет.
+ψ → Bernstein: третья попытка (через h''' = 81/(3−M)⁴ − e^M) провалилась — h невыпукла
+на [0,3) (при M=2: 81 < e²); остаётся parked, нужен ряд с факториальным остатком.
+
 ### 55edeff (сертифицировано 2026-11-30)
 Hadamard для `emb` по cohSq со второй стадией в повёрнутых координатах: код считает
 res·H = (W − Q₁Hᵀ)H = WH − Q₁ — в точности рецепт `two_stage_rot_both` (stage 2 quantises
