@@ -162,6 +162,12 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   fraction τ of the full step's. So τ *is* the tolerated signal loss per step
   (τ = 0.25 = "a quarter of the gradient is all we may use"); the Catoni radius
   on Var(‖g‖²) still needs a measurement on HAGI_v2 domains.
+* **Hadamard rotation — withdrawn in practice (ccff82d).** The invariant is exact
+  (7.6e-16 on 28 matrices), yet with per-row quantisation scales the rotation
+  costs +6.8 nat instead of +1.0: `frob_sq_inv` preserves the Frobenius norm but
+  says nothing about per-row error stacking under the inverse rotation. The
+  hagi_opt 5.36× / +0.03 nat is not reproducible on HAGI_v2's scaler. Keep the
+  theorem; drop the recommendation until scales are applied after rotation.
 * **Hadamard rotation is exact exactly at power-of-two widths.**
   `hadamard_rotate_mul_transpose` instantiates the generic `rotate_mul_transpose_gen`
   with the Sylvester matrix (`hadamardOrthonormal_mul_transpose`), which exists only
