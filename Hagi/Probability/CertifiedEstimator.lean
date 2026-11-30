@@ -202,7 +202,7 @@ theorem markov_ge {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
 /-! ## Мультипликативная монотонность (для ℝ; MulLeftMono-инстанс
 недоступен в текущем Mathlib module-изоляции) -/
 
-private theorem prod_le_prod_real {n : ℕ} (F G : Fin n → ℝ)
+theorem prod_le_prod_real {n : ℕ} (F G : Fin n → ℝ)
     (hF : ∀ i, 0 ≤ F i) (hFG : ∀ i, F i ≤ G i) :
     ∏ i, F i ≤ ∏ i, G i := by
   induction n with

@@ -275,6 +275,15 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 5. Сертифицированный шаг — любое η с g(η) < 0: корень η_root ∈ (0, 8A/V) существует,
    g строго выпукла (g'' = V·e^{ηM₊} > 0), g < 0 на (0, η_root).
 6. Применение: бисекция на (0, 8A/V); η = min(η*, η_root); шаг с g(η) < 0 — честный переход.
+7. Тот же Беннетт для holdout-суммы: независимые координаты X_i с средними μ_i,
+   посылка λ·(X_i − μ_i) ≤ M и дисперсионный бюджет E[(X_i − μ_i)²] ≤ σ²/M²·… (в форме λ:
+   Σ_v p_i(v)·(λ(X_i(v) − μ_i))² ≤ σ²). Тогда E[e^{λ(ΣX − Σμ)}] ≤ exp(n·σ²/M²·(e^M − 1 − M))
+   и Chernoff-хвост P(ΣX − Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M − 1 − M)).
+   Контроль: λ → 0 даёт σ²/M²·(e^M−1−M) → λ²·Var/2 — Hoeffding λ²n/8 при |X|≤1 теряет
+   множитель против σ² ≪ M² (это и есть выигрыш Bennett n* против Hoeffding n).
+   Не следует: оптимальный λ (нужен корень уравнения Ламберта W — в Lean не формализован).
+
+Формализация: [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean)
 
 ### 3.12 Перенос направления на ствол: JVP и конечная разность
 
@@ -991,6 +1000,7 @@ Joint-спуск запрещён (§20); чередуем z-фазу → y-фа
 | Канон-модуль | Семейство |
 | --- | --- |
 | [Continual.lean](Hagi/Theory/Continual.lean) | GPM continual: точное нулевое забывание, накопление, rank-trunc/A-GEM trade-off. |
+| [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean) | Bennett-хвост holdout-суммы (односторонний, с бюджетом дисперсии σ²) |
 | [Statistics.lean](Hagi/Theory/Statistics.lean) | Holdout/anytime: честный holdout, anytime e-process (Catoni × Ville), перенос между доменами. |
 | [SelfEdit.lean](Hagi/Theory/SelfEdit.lean) | Adopt-gate (строгая монотонность + конечность ⇒ терминация). |
 | [Compression.lean](Hagi/Theory/Compression.lean) | EF-телескоп, EF21 в шаге, certified ternary jump. |
