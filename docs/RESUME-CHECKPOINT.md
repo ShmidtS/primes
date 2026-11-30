@@ -13,16 +13,26 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 - `C:\HAGI_v2` (reference implementation): READ-ONLY, another agent.
 - Registries (palomar-registry, lefttosolve.com) hold combinatorics/number theory;
   no Catoni/EB/hedge/rate-distortion there (checked 2026-11-29) — do not re-search for ML theory.
-  Head at last check `3b05d9a`.
+  Head at last check `497d20e`.
 
 ## State
 
-- Every commit passes the full battery; Freeze 9741 declarations. Caveat:
+- Every commit passes the full battery; Freeze 9812 declarations. Caveat:
   `declarations.lock` is gitignored — on a fresh clone Freeze writes a new lock
   and passes without comparing; the guarantee lives only on this machine.
-- Waiting on the code agent: BUG 49 (grow_width eps), 44/43 (gate radius),
-  53 (snapshot|ema radius), audit items 3–6. Found by measurement, delivered
-  in `TO-CODE-AGENT-constants.md`.
+- HAGI_v2 head at last check `497d20e`. Live from our theory: paired EB gate,
+  MixWeights (54), rho_free growth trigger (57), Hadamard via cohSq only on
+  stage-1 matrices (56 withdrawn for the live path — `two_stage_rot_both` is
+  the fix, recipe delivered), two-condition selection (0cfb555, point thresholds).
+- Closed by the code agent: BUG 49 (f5c549a), double-counted stage-2 bytes
+  (393bd0f), bitwise encoder = decoder (d9678b1).
+- Open with the code agent: PAIRED_ANCHOR default + α per domain (13 shifted),
+  Bonferroni kept at 16 knowingly (certificate ≤ (m/16)α, a89e1d5), 55 (M₊ and
+  the root instead of η*), 58 (JVP step), J₃ gate (81d8a40 logs only), rotated
+  stage-2 residual, measurements L / τ / Δ*.
+- Parked (classical, plumbing-heavy): Catoni ψ-estimator concentration (44 is
+  n* only), Newton-from-above, radius convexity in w (deriv2), Frobenius step of
+  `two_stage_rot_both` (`Hᵀ·H = 1` from `H·Hᵀ = 1`).
 
 ## Rules learned (failures behind them in git)
 
@@ -37,6 +47,15 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 - On a revert: log a re-approval condition; do not resubmit blind.
 - DocLint R4: no backticked non-Lean names in docstrings; R5: every number is a
   file literal or marked «измерено». Docstrings must not contain `-/`.
+- Hidden declarations pass CI: a docstring without `-/` absorbs the next theorem;
+  a nested `namespace X` inside `namespace X` renames everything after it to
+  `X.X.*`. After adding theorems, run a probe `#check` from an importing file
+  (`.tmp/chk.lean`) — `lake build` of another module does not refresh the olean.
+- A recommendation that fails a realistic A/B is withdrawn with the measured
+  reason (56 global: +6.8 nat; 56 block-wise: +3.55 → +4.15 with stage 2;
+  weighted Bonferroni: weights do not transfer OOS). Theory stays; advice goes.
+- When the code agent disputes a hypothesis with a number (ebda232: 501 domains,
+  rejections trigger at α/501 too), correct the record — do not average.
 - Lean 4.36: `∑ i ∈ S` syntax; `field_simp` closes silently; `mul_le_mul_of_nonneg_right`;
   `Real.sqrt_le_iff` (iff, no args); `Finset.sum_range_add`; `div_lt_div_iff_of_pos_left`.
 

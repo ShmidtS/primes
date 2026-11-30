@@ -5,7 +5,7 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | # | Document | Module | Status | What it changes |
 |---|---|---|---|---|
 | 2 | [PROPOSAL-tight-kappa.md](PROPOSAL-tight-kappa.md) |  | LIVE (kappa in code) | Tight Bennett κ(R)=(e^R−1−R)/R² curvature for the CE adaptive step: 2.8–6.7× larger certified drops |
-| 3 | [PROPOSAL-fisher-quant.md](PROPOSAL-fisher-quant.md) |  | PENDING | Fisher-weighted quantisation: rows by Fisher contribution |
+| 3 | [PROPOSAL-fisher-quant.md](PROPOSAL-fisher-quant.md) |  | LIVE (row_score in quantize_model/quant_per_row, optimal_lm.py:1174/1260) | Fisher-weighted quantisation: rows by Fisher contribution |
 | 4 | [PROPOSAL-joint-step.md](PROPOSAL-joint-step.md) |  | PENDING | Simultaneous trunk+head certified step CE ≤ −2A²/R² + 2·HL·dd with measured trunk displacement |
 | 5 | [PROPOSAL-merge-meas.md](PROPOSAL-merge-meas.md) |  | UNVERIFIED (merge keys not found in code) | Measured (δ-gated) expert merge on a rational t-grid for MDL-prune |
 | 6 | [PROPOSAL-external-plan.md](PROPOSAL-external-plan.md) |  | LIVE | External plan top-4: projected weight decay, EB gates, water-filling, window step |
@@ -26,12 +26,12 @@ Single source of truth for status. LIVE = wired in HAGI_v2 · READY = theory + t
 | 20 | [PROPOSAL-gate-precheck-windows.md](PROPOSAL-gate-precheck-windows.md) |  | PENDING | Skip building the EB gate when n_windows < N(ε) |
 | 21 | [PROPOSAL-delta-budget.md](PROPOSAL-delta-budget.md) |  | PENDING | delta = δ₀/M per check on the current holdout |
 | 22 | [PROPOSAL-residual-masking.md](PROPOSAL-residual-masking.md) |  | PENDING | Residual masking of protected rows |
-| 23 | [PROPOSAL-archiver-mixture.md](PROPOSAL-archiver-mixture.md) |  | PENDING | Arithmetic coder on a Hedge mixture (model + PPM-3 + zlib) |
+| 23 | [PROPOSAL-archiver-mixture.md](PROPOSAL-archiver-mixture.md) |  | LIVE (compress_stream_v2: MirrorHedge + PPM + LZP, 1.702 bit/B = −28 % to zlib-9; zlib is not a distribution expert) | Arithmetic coder on a Hedge mixture (model + PPM-3 + zlib) |
 | 24 | [PROPOSAL-state-carry.md](PROPOSAL-state-carry.md) |  | LIVE (state carry) | Exact forward across chunk boundaries via carried state |
 | 25 | [PROPOSAL-gauge-balance.md](PROPOSAL-gauge-balance.md) |  | UNWIRED | Exact gauge balance of every rank-1 factor and SwiGLU neuron before quantisation |
 | 26 | [PROPOSAL-worst-domain-gate.md](PROPOSAL-worst-domain-gate.md) |  | LIVE | Worst-domain rollback gate on by default |
 | 27 | [PROPOSAL-asymmetric-grow-init.md](PROPOSAL-asymmetric-grow-init.md) |  | UNVERIFIED | W_down = ε·sign-noise, W_up = zeros: identity kept at step 0 |
-| 28 | [PROPOSAL-importance-token-loss.md](PROPOSAL-importance-token-loss.md) |  | PENDING | Token loss with q ∝ importance |
+| 28 | [PROPOSAL-importance-token-loss.md](PROPOSAL-importance-token-loss.md) |  | LIVE as MixWeights 54 (position weight w = W·p/m is the mixture gradient, mixloss_grad_eq_weighted; HAGI_MIX_W b0730e8) | Token loss with q ∝ importance |
 | 29 | [PROPOSAL-mixed-precision-rows.md](PROPOSAL-mixed-precision-rows.md) |  | LIVE (ef61bbb) | Per-row bits by 4× water-filling on Fisher contributions |
 | 29c | [PROPOSAL-emb-rows2-fisher.md](PROPOSAL-emb-rows2-fisher.md) |  | LIVE (a1a3c53, 1985f43) | Emb stage-two rows ranked by p_i·‖res_i‖² (Fisher) |
 | 29d | [PROPOSAL-fisher-rows-all.md](PROPOSAL-fisher-rows-all.md) |  | LIVE (f97971d, HAGI_STAGE2_ROWS) | Stage-two rows of every matrix ranked by empirical Fisher score |
