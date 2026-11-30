@@ -18,7 +18,16 @@
    бисекция на `(0, 8A/V)` — `exists_root`, `majorant_neg_between_roots`).
    Перенос на ствол: один forward `d = (logits(θ+εu) − logits(θ))/ε`, для слоя
    логитов точно (`direction_fd_exact_linear`), `A = −dirAction` (`hasDerivAt_ce_along`).
-3. **J₃-гейт (59, 81d8a40).** Логи уже пишутся; решение: `certified_decision` с
+3. **Сертифицированный шаг для живого нелинейного ствола (новое, главный мост).**
+   `ceOneHot_line_majorize_of_remainder_at_endpoint`: CE(f(θ+ηu)) ≤ CE(fθ) − ηA +
+   η²(R²/8 + 2ρ‖u‖²), где A = ⟨δ_y − softmax(fθ), Ju⟩, R = max(Ju) − min(Ju),
+   ρ = ‖f(θ+ηu) − f(θ) − η·Ju‖/(η‖u‖)² — остаток измеряется в ОДНОЙ точке (два forward
+   + один JVP), шар не нужен. Рецепт ALGORITHMS §3.12a: η = A/(R²/8 + 2ρ‖u‖²),
+   drop = A²/(2C). Применять как upper bound на lr_muon·scale в HybridMuonAdamW:
+   если lr > η_cert — клип (как клип η* → η_root в Bennett); если ρ измерить нельзя
+   (нет JVP) — путь прежний. Проверка: worst_growth не хуже 0.085, CE нового ≤ 0.9735.
+   Посылка: монотонность ρ(η) вдоль луча — эмпирическая (проверяется двумя точками).
+3b. **J₃-гейт (59, 81d8a40).** Логи уже пишутся; решение: `certified_decision` с
    `λ·ΔB := λ_R·R_protected` на парных разностях `J₃(old) − J₃(new)`.
 4. **Поворот Адамара со второй стадией.** 56 снят для живого пути (61b3b89) — поворот
    только первой стадии ломает согласование (`two_stage_error_split`). Фикс:

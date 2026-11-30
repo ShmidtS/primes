@@ -125,4 +125,86 @@ theorem ceOneHot_local_line_majorize_of_jacobian_remainder
       rw [hlinear]
       ring
 
+/-- Line majorizer with the remainder measured ONLY at the endpoint `θ + η • d`
+(along the ray), not on a whole ball: enough for the nonlinear trunk, where `ρ` is
+estimated by two forward passes (`f(θ+ηd) − f(θ) − η·Jd`) and not globally. -/
+theorem ceOneHot_line_majorize_of_remainder_at_endpoint
+    {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Fintype V] [Nonempty V]
+    (f : E → V → ℝ) (J : E →L[ℝ] (V → ℝ)) (θ d : E) (y : V)
+    (R ρ A η : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(fderiv ℝ (fun w => Hagi.ceOneHot y (f w)) θ d))
+    (hR : ∀ u v, (J d) u - (J d) v ≤ R)
+    (hrem : ‖f (θ + η • d) - f θ - η • J d‖ ≤ ρ * (η * ‖d‖) ^ 2)
+    (hη : 0 ≤ η) :
+    Hagi.ceOneHot y (f (θ + η • d)) ≤
+      Hagi.ceOneHot y (f θ) - η * A +
+        η ^ 2 * (R ^ 2 / 8 + 2 * ρ * ‖d‖ ^ 2) := by
+  classical
+  let q : V → ℝ := η • J d
+  have he_abs (v : V) :
+      |f (θ + η • d) v - f θ v - q v| ≤ ρ * η ^ 2 * ‖d‖ ^ 2 := by
+    calc
+      |f (θ + η • d) v - f θ v - q v|
+          = ‖f (θ + η • d) v - f θ v - q v‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ‖f (θ + η • d) - f θ - q‖ := norm_le_pi_norm _ v
+      _ = ‖f (θ + η • d) - f θ - η • J d‖ := by
+          simpa only [q, map_smul, smul_eq_mul]
+      _ ≤ ρ * (η * ‖d‖) ^ 2 := hrem
+      _ = ρ * η ^ 2 * ‖d‖ ^ 2 := by rw [mul_pow]; ring
+  have hperturb :
+      Hagi.ceOneHot y (f (θ + η • d)) ≤
+        Hagi.ceOneHot y (fun v => f θ v + q v) +
+          2 * (ρ * η ^ 2 * ‖d‖ ^ 2) := by
+    apply CEQuantized.ceOneHot_le_of_abs_sub_le y
+      (f (θ + η • d)) (fun v => f θ v + q v)
+      (ρ * η ^ 2 * ‖d‖ ^ 2)
+    intro v
+    have hdiff : f (θ + η • d) v - (f θ v + q v)
+        = f (θ + η • d) v - f θ v - q v := by ring
+    rw [hdiff]
+    exact he_abs v
+  have hrange : ∀ u v,
+      ((f θ u + q u) - f θ u) - ((f θ v + q v) - f θ v) ≤ η * R := by
+    intro u v
+    calc
+      ((f θ u + q u) - f θ u) - ((f θ v + q v) - f θ v) =
+          η * ((J d) u - (J d) v) := by
+        simp only [q, Pi.smul_apply, smul_eq_mul]
+        ring
+      _ ≤ η * R := mul_le_mul_of_nonneg_left (hR u v) hη
+  have hlse := Hagi.Energy.lse_shift_upper (f θ)
+    (fun v => f θ v + q v) (η * R) hrange
+  have hmid :
+      Hagi.ceOneHot y (fun v => f θ v + q v) ≤
+        Hagi.ceOneHot y (f θ) +
+          (∑ v, (Hagi.Prelude.softDef (f θ) v -
+            if v = y then 1 else 0) * q v) + (η * R) ^ 2 / 8 := by
+    have hone : (∑ v, (if v = y then (1 : ℝ) else 0) * q v) = q y := by
+      simp
+    simp only [Hagi.ceOneHot, Hagi.Core.ceOneHot, Hagi.Core.lse,
+      sub_mul, Finset.sum_sub_distrib, hone]
+    change Real.log (∑ v, Real.exp (f θ v + q v)) ≤ _ at hlse
+    rw [Hagi.Energy.smax_eq_softDef (f θ)] at hlse
+    simp only [add_sub_cancel_left] at hlse
+    linarith
+  have hlinear :
+      (∑ v, (Hagi.Prelude.softDef (f θ) v -
+        if v = y then 1 else 0) * q v) = -η * A := by
+    calc
+      (∑ v, (Hagi.Prelude.softDef (f θ) v -
+          if v = y then 1 else 0) * q v) =
+          η * ∑ v, (Hagi.Prelude.softDef (f θ) v -
+            if v = y then 1 else 0) * (J d) v := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro v _hv
+        simp only [q, Pi.smul_apply, smul_eq_mul]
+        ring
+      _ = η * fderiv ℝ (fun w => Hagi.ceOneHot y (f w)) θ d := by
+        rw [CEGradient.fderiv_ceOneHot_comp_apply f J θ d y hf]
+      _ = -η * A := by rw [hA]; ring
+  linarith
+
 end Hagi.Model.CEJacobianMajorizer
