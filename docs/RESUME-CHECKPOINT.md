@@ -20,10 +20,9 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 - Every commit passes the full battery; Freeze 9812 declarations. Caveat:
   `declarations.lock` is gitignored — on a fresh clone Freeze writes a new lock
   and passes without comparing; the guarantee lives only on this machine.
-- HAGI_v2 head at last check `1e2d126` (HAGI_RADIUS=wr heuristic + HAGI_MOMENTUM_RESET, both default off; reset certified as exact `momentum_anticoh_of_strong` premise, measured 0.085 < 0.127). Live from our theory: paired EB gate,
+- HAGI_v2 head at last check `55edeff` (Hadamard via cohSq for `emb` only, per `two_stage_rot_both`; stable window grid; paired-anchor radius 0.517 → 0.0025; HAGI_PAIRED_ANCHOR flag removed = default). Prior `1e2d126`: HAGI_RADIUS=wr heuristic + HAGI_MOMENTUM_RESET, both default off. Live from our theory: paired EB gate,
   MixWeights (54), rho_free growth trigger (57), Hadamard via cohSq only on
-  stage-1 matrices (56 withdrawn for the live path — `two_stage_rot_both` is
-  the fix, recipe delivered), two-condition selection (0cfb555, point thresholds).
+  `emb` only (56 LIVE per `two_stage_rot_both`; global rotation withdrawn), two-condition selection (0cfb555, point thresholds).
 - Closed by the code agent: BUG 49 (f5c549a), double-counted stage-2 bytes
   (393bd0f), bitwise encoder = decoder (d9678b1).
 - Open with the code agent: PAIRED_ANCHOR default + α per domain (13 shifted),

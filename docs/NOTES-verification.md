@@ -243,6 +243,12 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   CE нового ≤ 0.9735 на тех же трёх книгах).
 
 
+### 55edeff (сертифицировано 2026-11-30)
+Hadamard для `emb` по cohSq со второй стадией в повёрнутых координатах: код считает
+res·H = (W − Q₁Hᵀ)H = WH − Q₁ — в точности рецепт `two_stage_rot_both` (stage 2 quantises
+the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал путём по умолчанию
+(п.1 TO-CODE выполнен); парный радиус на одних окнах 0.517 → 0.0025. Замечаний нет.
+
 ## Открытые формализации — план (2026-11-30)
 
 1. **Softmax Lipschitz** — ℓ₁-версия ДОКАЗАНА 2026-11-30 (`Hagi/Information/SoftmaxLipschitz.lean`, `softDef_l1_lipschitz`: ‖softmax a − softmax b‖₁ ≤ 2(e^{2d} − 1) при |a_i − b_i| ≤ d; чистая алгебра отношений e^{a−b}·Z_b/Z_a, без Baillon–Haddad и интегралов). ℓ₂-версия с константой 2(e^{2d}−1) ДОКАЗАНА (`softDef_l2_lipschitz`). Открытой остаётся только ℓ₂-константа 1 (Baillon–Haddad); исходный план:
