@@ -162,7 +162,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   fraction τ of the full step's. So τ *is* the tolerated signal loss per step
   (τ = 0.25 = "a quarter of the gradient is all we may use"); the Catoni radius
   on Var(‖g‖²) still needs a measurement on HAGI_v2 domains.
-* **Hadamard rotation — withdrawn in practice (ccff82d).** The invariant is exact
+* **Hadamard rotation: global withdrawn (ccff82d), block-wise via the coherence gate LIVE (2beda2d, −4…−17 % CE loss in 4/4).** The global claim: The invariant is exact
   (7.6e-16 on 28 matrices), yet with per-row quantisation scales the rotation
   costs +6.8 nat instead of +1.0: `frob_sq_inv` preserves the Frobenius norm but
   says nothing about per-row error stacking under the inverse rotation. The
