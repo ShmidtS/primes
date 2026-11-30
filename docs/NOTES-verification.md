@@ -245,7 +245,7 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
 
 ## Открытые формализации — план (2026-11-30)
 
-1. **Softmax Lipschitz** — ℓ₁-версия ДОКАЗАНА 2026-11-30 (`Hagi/Information/SoftmaxLipschitz.lean`, `softDef_l1_lipschitz`: ‖softmax a − softmax b‖₁ ≤ 2(e^{2d} − 1) при |a_i − b_i| ≤ d; чистая алгебра отношений e^{a−b}·Z_b/Z_a, без Baillon–Haddad и интегралов). Ниже — исходный план ℓ₂-версии (константа 1), остаётся открытой:
+1. **Softmax Lipschitz** — ℓ₁-версия ДОКАЗАНА 2026-11-30 (`Hagi/Information/SoftmaxLipschitz.lean`, `softDef_l1_lipschitz`: ‖softmax a − softmax b‖₁ ≤ 2(e^{2d} − 1) при |a_i − b_i| ≤ d; чистая алгебра отношений e^{a−b}·Z_b/Z_a, без Baillon–Haddad и интегралов). ℓ₂-версия с константой 2(e^{2d}−1) ДОКАЗАНА (`softDef_l2_lipschitz`). Открытой остаётся только ℓ₂-константа 1 (Baillon–Haddad); исходный план:
    изначальная постановка (разряжает FastArch3 P1 и premise в Mixing.lean — два потребителя):
    ‖softmax(a) − softmax(b)‖₂ ≤ ‖a − b‖₂. Путь: lse = log Σ e^x 1-smooth (гессиан diag p − ppᵀ ⪯ I
    ⇔ Var_p(u) ≤ ‖u‖²) ⇒ Baillon–Haddad: ∇lse ко-коэрцитивен ⇒ ⟨p − q, a − b⟩ ≥ ‖p − q‖² ⇒

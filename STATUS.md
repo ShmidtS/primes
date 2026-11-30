@@ -508,6 +508,7 @@
 - [ReferenceMachine.lean](Hagi/Model/ReferenceMachine.lean) — Для `a w : Fin n → ℝ` `jointStep_energy` даёт `energy a (jointStep a w eta) = (1-eta)^2*energy a w`; `jointStep_energy_decrease` при `0 < eta < 2`, `a ≠ w` делает спад строгим.
 - [Residual.lean](Hagi/Model/Residual.lean) — Для нормированного `X`, `‖f t x‖ ≤ eps` и `0 ≤ eps` `res_bounded_drift` даёт `‖resStream f x0 T-x0‖ ≤ T*eps`.
 - при |a_i − b_i| ≤ d для всех i получается ‖softmax(a) − softmax(b)‖₁ ≤ 2·(e^{2d} − 1) (для d ≤ ½: ≤ 3.44·d); опора: Σ e^{b_j} ≤ e^d·Σ e^{a_j} и Σ|p − q| = 2·Σ_{q ≤ p}(p − q). — формализация: `softDef_l1_lipschitz`
+- ‖softmax(a) − softmax(b)‖₂ ≤ 2·(e^{2‖a − b‖₂} − 1) — без посылок (следствие ℓ₁-оценки и Σx² ≤ (Σ|x|)²); константа 1 не доказана. — формализация: `softDef_l2_lipschitz`
 - [Routing.lean](Hagi/Model/Routing.lean) — `softDef_odds`: точное обновление шансов softmax при произвольном сдвиге скоров `a⁺j/a⁺k = (aj/ak)·e^(Δsj−Δsk)` — без приближений первого порядка.
 
 - [Sidon.lean](Hagi/Model/Sidon.lean) — `sidon_pair_diff_injective`: для Sidon-`S`, `t i ∈ S`, `StrictMono t`, `i<j`, `k<l` равенство `t j-t i = t l-t k` влечёт `i=k`, `j=l`.

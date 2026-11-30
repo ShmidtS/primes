@@ -135,4 +135,41 @@ theorem softDef_l1_lipschitz {k : Type*} [Fintype k] [Nonempty k] (a b : k → �
         exact mul_le_mul_of_nonneg_left hle (sub_nonneg.mpr (Real.one_le_exp (mul_nonneg (by norm_num) hd0)))
     _ = 2 * (Real.exp (2*d) - 1) := by ring
 
+/-- Σ x_i² ≤ (Σ |x_i|)²: сумма квадратов не больше квадрата суммы модулей. -/
+theorem sum_sq_le_sum_abs_sq {k : Type*} [Fintype k] (x : k → ℝ) :
+    (∑ i, x i ^ 2) ≤ (∑ i, |x i|) ^ 2 := by
+  have hsq : (∑ i, |x i|) ^ 2 = ∑ i, ∑ j, |x i| * |x j| := by
+    rw [sq, Finset.sum_mul_sum]
+  calc (∑ i, x i ^ 2) = ∑ i, |x i| * |x i| := Finset.sum_congr rfl fun i _ => by rw [sq, abs_mul_abs_self]
+    _ ≤ ∑ i, ∑ j, |x i| * |x j| := Finset.sum_le_sum fun i _ =>
+        Finset.single_le_sum (s := Finset.univ) (f := fun j => |x i| * |x j|)
+          (fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ i)
+    _ = (∑ i, |x i|) ^ 2 := hsq.symm
+
+/-- ℓ₂-следствие: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1). -/
+theorem softDef_l2_lipschitz {k : Type*} [Fintype k] [Nonempty k] (a b : k → ℝ) :
+    Real.sqrt (∑ i, (softDef a i - softDef b i) ^ 2)
+      ≤ 2 * (Real.exp (2 * Real.sqrt (∑ i, (a i - b i) ^ 2)) - 1) := by
+  set d : ℝ := Real.sqrt (∑ i, (a i - b i) ^ 2) with hd
+  have hd0 : 0 ≤ d := Real.sqrt_nonneg _
+  have hcoord : ∀ i, |a i - b i| ≤ d := by
+    intro i
+    have h1 : (a i - b i) ^ 2 ≤ ∑ j, (a j - b j) ^ 2 :=
+      Finset.single_le_sum (s := Finset.univ) (f := fun j => (a j - b j) ^ 2)
+        (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+    have hS : 0 ≤ ∑ j, (a j - b j) ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+    have h2 : |a i - b i| ^ 2 ≤ ∑ j, (a j - b j) ^ 2 := by rw [sq_abs]; exact h1
+    have h3 : |a i - b i| ^ 2 ≤ d ^ 2 := by rw [hd, Real.sq_sqrt hS]; exact h2
+    exact sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _) |>.mp h3
+  have h1 := softDef_l1_lipschitz a b d hcoord
+  have hsq : 0 ≤ ∑ i, (softDef a i - softDef b i) ^ 2 :=
+    Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hR : 0 ≤ 2 * (Real.exp (2 * d) - 1) := by
+    have : 1 ≤ Real.exp (2 * d) := Real.one_le_exp (mul_nonneg (by norm_num) hd0)
+    linarith
+  refine (Real.sqrt_le_iff).2 ⟨hR, ?_⟩
+  calc (∑ i, (softDef a i - softDef b i) ^ 2)
+      ≤ (∑ i, |softDef a i - softDef b i|) ^ 2 := sum_sq_le_sum_abs_sq _
+    _ ≤ (2 * (Real.exp (2 * d) - 1)) ^ 2 :=
+        sq_le_sq₀ (Finset.sum_nonneg fun i _ => abs_nonneg _) hR |>.mpr h1
 end Hagi.Information.SoftmaxLipschitz
