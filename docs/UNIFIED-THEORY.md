@@ -168,6 +168,13 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   says nothing about per-row error stacking under the inverse rotation. The
   hagi_opt 5.36× / +0.03 nat is not reproducible on HAGI_v2's scaler. Keep the
   theorem; drop the recommendation until scales are applied after rotation.
+  Why (not formalised): with per-row scales `|e_ij| ≤ s_i`, the un-rotated error
+  of output j is `Σ_i X_ij e_ij` (concentrated on the few large rows of X), while
+  the rotated one is `Σ_i (XH)_ij e_ij`, and H spreads every row over all k
+  coordinates, so `Σ_i |(XH)_ij| ≈ √k · ‖X‖_F/k` for every j — each output now
+  collects the quantisation error of *all* rows. Rotation helps only when the
+  scale is per rotated row (the hagi_opt scaler) — the theorem about the
+  invariant says nothing about this, which is exactly what ccff82d measured.
 * **Hadamard rotation is exact exactly at power-of-two widths.**
   `hadamard_rotate_mul_transpose` instantiates the generic `rotate_mul_transpose_gen`
   with the Sylvester matrix (`hadamardOrthonormal_mul_transpose`), which exists only
