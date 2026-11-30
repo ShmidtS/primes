@@ -741,4 +741,34 @@ theorem clip_one_sided_le_sym (c x : ℝ) (hc : 0 ≤ c) : max 0 (-c - x) ≤ ma
   · have h0 : max 0 (-c - x) = 0 := by apply max_eq_left; linarith
     rw [h0]; exact le_max_left _ _
 
+/-- Односторонняя версия `admit_false_le_clipped`: посылка о среднем вычитает только
+отрицательный хвост `(−c − D)₊` — большие улучшения `D > c` не штрафуются, поэтому
+условие слабее (больше доменов проходят), а заключение то же. -/
+theorem admit_false_le_clipped_one_sided {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : V → ℝ) (c : ℝ) (hc : 0 ≤ c) (sig : ℝ) (hsig : 0 < sig)
+    (hvar : ∑ v, q v * (clip c (D v) - ∑ v', q v' * clip c (D v'))^2 ≤ sig)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (g₀ : ℝ)
+    (hμ : ∑ v, q v * D v + ∑ v, q v * max 0 (-c - D v) ≤ g₀) :
+    prodPq (fun _ : Fin n => q)
+      (fun (ω : Fin n → V) => ¬ ((∑ i, clip c (D (ω i))) / n - radius sig (2 * c) n α > g₀)) ≥ 1 - α := by
+  have hbnd : ∀ v, |clip c (D v) - ∑ v', q v' * clip c (D v')| ≤ 2 * c := by
+    intro v
+    have h1 := clip_abs_le c (D v) hc
+    have h2 : |∑ v', q v' * clip c (D v')| ≤ c := by
+      apply (Finset.abs_sum_le_sum_abs _ _).trans
+      calc ∑ v', |q v' * clip c (D v')| = ∑ v', q v' * |clip c (D v')| := by
+            apply Finset.sum_congr rfl; intro v' _; rw [abs_mul, abs_of_nonneg (hq0 v')]
+        _ ≤ ∑ v', q v' * c := Finset.sum_le_sum fun v' _ => mul_le_mul_of_nonneg_left (clip_abs_le c (D v') hc) (hq0 v')
+        _ = c := by rw [← Finset.sum_mul, hq1, one_mul]
+    calc |clip c (D v) - ∑ v', q v' * clip c (D v')| ≤ |clip c (D v)| + |∑ v', q v' * clip c (D v')| := abs_sub _ _
+      _ ≤ c + c := add_le_add h1 h2
+      _ = 2 * c := by linarith
+  have hmu' : ∑ v, q v * clip c (D v) ≤ g₀ := by
+    have hle : ∀ v, clip c (D v) ≤ D v + max 0 (-c - D v) := by intro v; have := clip_lower_one_sided c (D v) hc; linarith
+    calc ∑ v, q v * clip c (D v) ≤ ∑ v, q v * (D v + max 0 (-c - D v)) := Finset.sum_le_sum fun v _ => mul_le_mul_of_nonneg_left (hle v) (hq0 v)
+      _ = ∑ v, q v * D v + ∑ v, q v * max 0 (-c - D v) := by rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro v _; ring
+      _ ≤ g₀ := hμ
+  exact admit_false_le_shifted q hq0 hq1 (fun v => clip c (D v)) (2 * c) (by linarith) hbnd sig hsig hvar n hn α hα hα2 g₀ hmu'
+
+
 end Hagi.Probability.PairedGain

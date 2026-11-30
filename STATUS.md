@@ -240,6 +240,7 @@
 ## Hagi/Probability/
 - [MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean) — MWU/Hedge с потерями ℓ ≥ 0: при η·ℓ ≤ 1/2 log-потенциал ≤ 2·√(η·ℓ̄·ln K) и regret ≤ √(2T·ln K); при клипе ℓ ≤ L достаточно η ≤ 1/(2L) (код: клип 10, η = 0.05 — ровно граница); оптимальная propensity по нормам потерь минимизирует MSE оценки. — `mwu_sqrt_bound`, `mwu_small_of_clip`, `selectedLoss_optimalPropensity_mse_le`
 
+- гейт worst_growth с клиппингом, односторонняя версия: если E D + E(−c − D)₊ ≤ g₀ (большие улучшения не штрафуются), то P(mean clip − radius(σ², 2c) > g₀) ≤ α; посылка слабее симметричной (E(|D| − c)₊), заключение то же. — `admit_false_le_clipped_one_sided`
 - при 0 ≤ c: clip c x − (−c − x)₊ ≤ x — нижняя граница без штрафа за большие улучшения (d > c); в среднем E[clip c d] − E[(−c − d)₊] ≤ E[d]; односторонний хвост ≤ симметричного (|x| − c)₊. — `clip_lower_one_sided`, `mean_clip_lower_one_sided`, `clip_one_sided_le_sym`
 
 
