@@ -1,6 +1,7 @@
 Hagi/Architecture/FactorizedMerge.lean:141	factorized_error_bound|decl
 Hagi/Audit/Audit.lean:647	amgm_equality|decl
 Hagi/Contracts/BatchCETrajectory/FixedBatch.lean:147	evaluatedBatchMinimumNormPath_floor_kept_and_objective_lt|decl
+Hagi/Contracts/BatchCETrajectory/FixedBatch.lean:288	fixedBatchState|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:122	batch_drop_generalizes|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:178	certified_batch_drop_global|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:229	roundDens|decl

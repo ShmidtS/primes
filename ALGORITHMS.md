@@ -12,22 +12,88 @@
 Символы: W — параметры, t — целевой токен, z — логиты, ℓ_t = ln Σ_v e^{z(v)} − z(t) —
 CE, ḡ — средний градиент батча, B — бюджет стоимости шага.
 
-| № | Шаг | Формула / условие | Формализация |
-| --- | --- | --- | --- |
-| 0 | Представление | W = C + R (ядро + остатки); суммарная ошибка ‖W − S‖ ≤ e_shared + e_spectral + e_rank + e_quant + e_routing | §1 |
-| 1 | Выбор батча | propensity q_b ∝ |ℓ_b| — несмещённая оценка ḡ с минимальной MSE | §4 |
-| 2 | Направление и размер шага | D = −ḡ, A = ‖ḡ‖², R'² — размах логитов батча; η = 4A/R'² (range) или односторонний Bennett: g(η) < 0, η ≤ η_root | §3.2, §3.9, §3.11 |
-| 3 | Если per-sample guard не пускает | D = 0 → hold; иначе сертифицированный D, min-norm или QP-проекция η_max | §3.2–3.3 |
-| 4 | Кандидат | построить θ' = θ + η·D; измерить CE каждого примера, риск opRisk, стоимость opCost | §9 |
-| 5 | Гейт шага | принять ⇔ 0 ≤ opCost ≤ B ∧ CE по примерам не растёт ∧ 0 ≤ opRisk; иначе hold | §3.6, §9 |
-| 6 | Сертификат принятого шага | падение ≥ 2A²/R'² (или −g(η) по Bennett); BF16-гард 4·eps < 2A²/R'² | §3.7, §3.11, §12 |
-| 7 | Запись | шаг → CertStep, hold → HoldStep; тратится δ; телескоп по траектории даёт гарантию на всём цикле | §11 |
-| 8 | Оптимизатор | только с доказанным контрактом (sign/Lion/SAM/HeavyBall, EF21-Muon) | §5, §13 |
-| 9 | Рост | если доля градиента в свободном подпространстве ρ = ‖P_⊥g‖²/‖g‖² ≤ τ — расширить; после точного роста ρ = 1 | §3.13 |
-| 10 | Сжатие | ternary/grid + per-block scale + residual VQ; при повороте Адамара — обе стадии в повёрнутых координатах; все ошибки складываются | §6, §6.8, §15 |
-| 11 | Выбор архитектуры | по счётной модели (исполняемый путь) или контракту минимального ресурса; качество — anytime-конфиденс на новых данных, не на том же CE-чеке | §8, §14 |
-| 12 | Символьная голова | булева маска (Венна/ANF) — точное исполнение, выбор под гвардом | §17 |
-| 13 | Конфликт переменных | energy-контур: осадить латент z, жадный спуск по полю под гвардом 2ε, стоп по разделению валидности | §18–§26 |
+### Шаг 0. Представление
+1. W = C + R (общее ядро C и малые остатки R); суммарная ошибка
+   ‖W − S‖ ≤ e_shared + e_spectral + e_rank + e_quant + e_routing → при заданных
+   оценках каждого члена → сложить до сжатия, не после → контроль: N экспертов с
+   одинаковыми остатками дают e_shared = 0 → не следует: снижение CE.
+   Формализация: §1.
+
+### Шаг 1. Выбор батча
+1. q_b ∝ ℓ_b (ℓ_b = ‖g_b‖ или верхняя оценка по нормам строк) → при supported q
+   (q_b > 0 или g_b = 0) → несмещённая оценка ḡ с минимальной MSE → контроль:
+   равные нормы дают равномерный q → не следует: гарантия по FLOPs.
+   Формализация: §4.
+
+### Шаг 2. Направление и размер шага
+1. D = −ḡ, A = ‖ḡ‖², R'² — средний квадрат logit-размаха батча.
+2. η = 4A/R'² (range) или односторонний Bennett: g(η) < 0, η ≤ η_root → при
+   R'² > 0 → CE(θ') ≤ CE(θ) − 2A²/R'² (Bennett: ≥ 2.6–4.6× теснее) → контроль:
+   R'² = 0 ⇒ η = 0 → не следует: оптимальность η.
+   Формализация: §3.2, §3.9, §3.11.
+
+### Шаг 3. Per-sample guard
+1. Если для какого-то примера ⟨g_b, D⟩ ≥ 0 → D = 0 → hold; иначе → сертифицированный
+   D: min-norm по выпуклой оболочке {g_b} или SafeQP-проекция η_max → контроль:
+   два противоположных градиента ⇒ D = 0 → не следует: спуск на смешанном батче.
+   Формализация: §3.2–3.3.
+
+### Шаг 4. Кандидат
+1. θ' = θ + η·D → измерить CE каждого примера ℓ_b(θ'), риск шага κ, цену c →
+   данные для гейта → контроль: η = 0 ⇒ все ℓ_b совпадают → не следует: качество
+   кандидата. Формализация: §9.
+
+### Шаг 5. Гейт шага
+1. Принять ⇔ 0 ≤ c ≤ B_S ∧ ℓ_b(θ') ≤ ℓ_b(θ) ∀b ∧ 0 ≤ κ → иначе hold (ΔL = Δρ = ΔB = 0)
+   → контроль: c > B_S ⇒ hold → не следует: выбор оптимального действия.
+   Формализация: §3.6, §9.
+
+### Шаг 6. Сертификат принятого шага
+1. Падение ≥ 2A²/R'² (Bennett: −g(η) > 0); BF16-гард 4·eps < 2A²/R'² → при гейте
+   открытом → строгий StepCert (пол, риск ≤ κ_max, бюджет B_S − c) → контроль:
+   c = B_S ⇒ остаток 0 → не следует: убывание на каждом примере.
+   Формализация: §3.7, §3.7a, §3.11, §12.
+
+### Шаг 7. Запись
+1. Шаг → CertStep, hold → HoldStep; тратится δ из α-бюджета → телескоп по
+   траектории: Σ drop ≤ CE₀, риск ≤ ρ₀ + T·κ_max → контроль: T hold-шагов ⇒
+   трата T·δ без движения → не следует: сходимость параметров.
+   Формализация: §11.
+
+### Шаг 8. Оптимизатор
+1. Только с доказанным контрактом: sign/Lion (когерентность ⟨g, m⟩ > 0), SAM (drop >
+   sharp), HeavyBall (квадратичная модель), EF21-Muon (top-k ранг) → контроль:
+   μ = 0 ⇒ v = g, тяга ‖g‖² → не следует: замена CE-сертификата.
+   Формализация: §5, §13.
+
+### Шаг 9. Рост
+1. ρ = ‖P_⊥g‖²/‖g‖² ≤ τ → расширить подпространство (ширина/глубина) → после
+   точного роста (нули + правила §3.13) логиты сохраняются, ρ = 1 → контроль:
+   g ⊥ U ⇒ ρ = 1, роста нет → не следует: J₃-экономика (gain > λ·Δparams —
+   определение, не теорема).
+   Формализация: §3.13.
+
+### Шаг 10. Сжатие
+1. ternary/grid + per-block scale + residual VQ; при повороте Адамара обе стадии в
+   повёрнутых координатах (вторая — остаток WᵀH − Q₁) → ошибки складываются →
+   контроль: e_quant = 0 ⇒ ‖W − S‖ не меняется → не следует: сохранение CE.
+   Формализация: §6, §6.8, §15.
+
+### Шаг 11. Выбор архитектуры
+1. По счётной модели (стоимость, не wall-clock) или контракту минимального ресурса
+   → качество оценивать anytime-конфиденсом на новых данных → контроль: N = 1 ⇒
+   ядро+остатки не выгодны → не следует: обобщение. Формализация: §8, §14.
+
+### Шаг 12. Символьная голова
+1. Булева маска (Венна/ANF) → точное исполнение, выбор под гвардом → контроль:
+   маска тождества ⇒ выход = вход → не следует: поиск законов (Tier-2 — §17).
+   Формализация: §17.
+
+### Шаг 13. Конфликт переменных
+1. Energy-контур: осадить латент z, жадный спуск по полю под гвардом 2ε, стоп по
+   разделению валидности → контроль: одно значение z ⇒ конфликтов нет → не
+   следует: аналитическая сходимость. Формализация: §18–§26.
+
 
 Граница результата — §10; карта теории — §27. Группы: архитектура и
 представление (§1, §6–§8, §15); loss и сертифицированный шаг (§2, §3, §11, §12);
@@ -1056,21 +1122,19 @@ Joint-спуск запрещён (§20); чередуем z-фазу → y-фа
 
 Семейные теории — в канон-модулях (одно понятие описано один раз); отдельные файлы — теорема-мост или bench.
 
-| Канон-модуль | Семейство |
-| --- | --- |
-| [Continual.lean](Hagi/Theory/Continual.lean) | GPM continual: точное нулевое забывание, накопление, rank-trunc/A-GEM trade-off. |
-| [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean) | Bennett-хвост holdout-суммы (односторонний, с бюджетом дисперсии σ²) |
-| [Statistics.lean](Hagi/Theory/Statistics.lean) | Holdout/anytime: честный holdout, anytime e-process (Catoni × Ville), перенос между доменами. |
-| [SelfEdit.lean](Hagi/Theory/SelfEdit.lean) | Adopt-gate (строгая монотонность + конечность ⇒ терминация). |
-| [Compression.lean](Hagi/Theory/Compression.lean) | EF-телескоп, EF21 в шаге, certified ternary jump. |
-| [MergeQuant.lean](Hagi/Theory/MergeQuant.lean) | Fisher-квантование (water-filling, анизотропия) + merge-гейт. |
-| [Softmax.lean](Hagi/Theory/Softmax.lean) | Рациональный exp-сэндвич, certified softmax/CE, certified prediction. |
-| [SafeStep.lean](Hagi/Theory/SafeStep.lean) | Центральный стохастический safe step с Freedman-радиусом: accept/refuse. |
-| [MasterTheorem.lean](Hagi/Theory/MasterTheorem.lean) | Траекторная теорема certified-or-refuse + бюджет. |
-| [FullPipeline.lean](Hagi/Theory/FullPipeline.lean) | Шестифазный certified-цикл на одной цели. |
-| [BlockLipschitz.lean](Hagi/Theory/BlockLipschitz.lean) | Выведенные lip/causal константы атомов (RMSNorm, MLP, attention). |
-| [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean) | Односторонний Bennett, корень мажоранты, честный шаг (§3.11). |
-| [JVPStep.lean](Hagi/Theory/JVPStep.lean) | Перенос направления на ствол через JVP (§3.12). |
+- [Continual.lean](Hagi/Theory/Continual.lean) — GPM continual: точное нулевое забывание, накопление, rank-trunc/A-GEM trade-off.
+- [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean) — Bennett-хвост holdout-суммы (односторонний, с бюджетом дисперсии σ²)
+- [Statistics.lean](Hagi/Theory/Statistics.lean) — Holdout/anytime: честный holdout, anytime e-process (Catoni × Ville), перенос между доменами.
+- [SelfEdit.lean](Hagi/Theory/SelfEdit.lean) — Adopt-gate (строгая монотонность + конечность ⇒ терминация).
+- [Compression.lean](Hagi/Theory/Compression.lean) — EF-телескоп, EF21 в шаге, certified ternary jump.
+- [MergeQuant.lean](Hagi/Theory/MergeQuant.lean) — Fisher-квантование (water-filling, анизотропия) + merge-гейт.
+- [Softmax.lean](Hagi/Theory/Softmax.lean) — Рациональный exp-сэндвич, certified softmax/CE, certified prediction.
+- [SafeStep.lean](Hagi/Theory/SafeStep.lean) — Центральный стохастический safe step с Freedman-радиусом: accept/refuse.
+- [MasterTheorem.lean](Hagi/Theory/MasterTheorem.lean) — Траекторная теорема certified-or-refuse + бюджет.
+- [FullPipeline.lean](Hagi/Theory/FullPipeline.lean) — Шестифазный certified-цикл на одной цели.
+- [BlockLipschitz.lean](Hagi/Theory/BlockLipschitz.lean) — Выведенные lip/causal константы атомов (RMSNorm, MLP, attention).
+- [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean) — Односторонний Bennett, корень мажоранты, честный шаг (§3.11).
+- [JVPStep.lean](Hagi/Theory/JVPStep.lean) — Перенос направления на ствол через JVP (§3.12).
 
 Statement-канон с карточками (γ* = 1/L, иерархические окна, growth gate) — [PALOMAR-CARDS.md](docs/PALOMAR-CARDS.md),
 карточки 9–14; носители — [CoverageReading.lean](Hagi/Theory/CoverageReading.lean), [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean).
@@ -1087,25 +1151,23 @@ Bench-мосты: [CertCEHoldout.lean](Hagi/Theory/CertCEHoldout.lean), [CertSan
 
 ### 27a. Мосты HAGI_v2
 
-| Мост | Суть |
-| --- | --- |
-| [GrowSnap.lean](Hagi/Theory/GrowSnap.lean) | snap-политика grow: сброс знаменателей на границе уровня. |
-| [RollbackGate.lean](Hagi/Theory/RollbackGate.lean) | exact pre-step rollback: no-commit probe на копии. |
-| [WeightDecayLeak.lean](Hagi/Theory/WeightDecayLeak.lean) | projected decay сохраняет GPM-память точно, naive — строгая утечка. |
-| [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean) | EB-радиус: подстановка σ̂ + аддитивный член поверки. |
-| [OEComplete.lean](Hagi/Theory/OEComplete.lean) | OE-дедупликация поиска не теряет решение. |
-| [ExactBypass.lean](Hagi/Theory/ExactBypass.lean) | p = 1 ⇒ вклад покрытия в CE ровно 0; гейт отвергает p = 0. |
-| [MiniHagiLoop.lean](Hagi/Theory/MiniHagiLoop.lean) | композиционная обёртка certified-цикла. |
-| [AdapterGrowth.lean](Hagi/Theory/AdapterGrowth.lean) | механика роста адаптеров (snap-цикл, rank-adaptive, SVD-merge). |
-| [AdapterBank.lean](Hagi/Theory/AdapterBank.lean) | изоляция слотов банка; warm-transfer = копия. |
-| [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean) | точная iff-граница warm хуже cold. |
-| [TritCodec.lean](Hagi/Theory/TritCodec.lean) | биекция 5 тритов ↔ байт (3⁵ = 243 ≤ 2⁸). |
-| [MasterTheoremV3.lean](Hagi/Theory/MasterTheoremV3.lean) | лестница v3 → v3.5: конъюнкция делегатов. |
-| [AutoTransferGate.lean](Hagi/Theory/AutoTransferGate.lean) | probe-A/B гейт warm/cold — граница NegativeTransfer в H-метрике. |
-| [FactLedger.lean](Hagi/Theory/FactLedger.lean) | append-only факт-леджер: preserves + monotone. |
-| [RangeWrap.lean](Hagi/Theory/RangeWrap.lean) | замкнутость mod-wrap в [lo, lo + m). |
-| [AdaptiveContext.lean](Hagi/Theory/AdaptiveContext.lean) | self-CE elbow: наименьшее W с CE ≤ best·(1 + tol). |
-| [KnowledgeConsolidation.lean](Hagi/Theory/KnowledgeConsolidation.lean) | remember/consolidate: append-only память, graceful degradation. |
+- [GrowSnap.lean](Hagi/Theory/GrowSnap.lean) — snap-политика grow: сброс знаменателей на границе уровня.
+- [RollbackGate.lean](Hagi/Theory/RollbackGate.lean) — exact pre-step rollback: no-commit probe на копии.
+- [WeightDecayLeak.lean](Hagi/Theory/WeightDecayLeak.lean) — projected decay сохраняет GPM-память точно, naive — строгая утечка.
+- [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean) — EB-радиус: подстановка σ̂ + аддитивный член поверки.
+- [OEComplete.lean](Hagi/Theory/OEComplete.lean) — OE-дедупликация поиска не теряет решение.
+- [ExactBypass.lean](Hagi/Theory/ExactBypass.lean) — p = 1 ⇒ вклад покрытия в CE ровно 0; гейт отвергает p = 0.
+- [MiniHagiLoop.lean](Hagi/Theory/MiniHagiLoop.lean) — композиционная обёртка certified-цикла.
+- [AdapterGrowth.lean](Hagi/Theory/AdapterGrowth.lean) — механика роста адаптеров (snap-цикл, rank-adaptive, SVD-merge).
+- [AdapterBank.lean](Hagi/Theory/AdapterBank.lean) — изоляция слотов банка; warm-transfer = копия.
+- [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean) — точная iff-граница warm хуже cold.
+- [TritCodec.lean](Hagi/Theory/TritCodec.lean) — биекция 5 тритов ↔ байт (3⁵ = 243 ≤ 2⁸).
+- [MasterTheoremV3.lean](Hagi/Theory/MasterTheoremV3.lean) — лестница v3 → v3.5: конъюнкция делегатов.
+- [AutoTransferGate.lean](Hagi/Theory/AutoTransferGate.lean) — probe-A/B гейт warm/cold — граница NegativeTransfer в H-метрике.
+- [FactLedger.lean](Hagi/Theory/FactLedger.lean) — append-only факт-леджер: preserves + monotone.
+- [RangeWrap.lean](Hagi/Theory/RangeWrap.lean) — замкнутость mod-wrap в [lo, lo + m).
+- [AdaptiveContext.lean](Hagi/Theory/AdaptiveContext.lean) — self-CE elbow: наименьшее W с CE ≤ best·(1 + tol).
+- [KnowledgeConsolidation.lean](Hagi/Theory/KnowledgeConsolidation.lean) — remember/consolidate: append-only память, graceful degradation.
 
 Bench-паттерн (`scripts/bench_bridge.py`): append-блок + choice + dispatch; certified snap-GD с
 drop > 0 → COMMIT/HOLD; forgetA = 0 bit-exact; drift-детект на замороженной копии; EB-телеметрия;
