@@ -75,4 +75,15 @@ theorem two_stage_error_split (X : Matrix (Fin m) (Fin k) ℝ) (W Q₁ R₂ : Ma
   simp only [Matrix.mul_sub, Matrix.mul_add, sub_add_eq_add_sub, sub_eq_add_neg, add_assoc,
     Matrix.mul_neg, neg_add_cancel]
   abel
+
+/-- Поворот ОБЕИХ стадий: `Ã ≈ WᵀH` (обе стадии квантуют повёрнутые веса), выход `(XH)·Ãᵀ`
+   равен `X·(H·Ãᵀ)`, и ошибка весов `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ` имеет ту же норму Фробениуса, что
+   и ошибка квантования в повёрнутых координатах — поворот согласован, несогласования нет. -/
+theorem two_stage_rot_both (m n k : ℕ) (X : Matrix (Fin m) (Fin k) ℝ) (W : Matrix (Fin k) (Fin n) ℝ)
+    (A : Matrix (Fin n) (Fin k) ℝ) (H : Matrix (Fin k) (Fin k) ℝ) (hH : H * Hᵀ = 1) :
+    (X * H) * Aᵀ = X * (H * Aᵀ) ∧ W - H * Aᵀ = H * (Wᵀ * H - A)ᵀ := by
+  constructor
+  · rw [Matrix.mul_assoc]
+  · have h1 : (Wᵀ * H - A)ᵀ = Hᵀ * W - Aᵀ := by rw [transpose_sub, transpose_mul, transpose_transpose]
+    rw [h1, Matrix.mul_sub, ← Matrix.mul_assoc, hH, Matrix.one_mul]
 end Hagi.Contracts.HadamardRotateInvariant
