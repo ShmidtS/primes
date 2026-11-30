@@ -80,432 +80,191 @@ CE, ḡ — средний градиент батча, B — бюджет ст�
 
 ## 3. Направление и сертифицированный размер шага
 
-### 3.1 Базовый одношаговый safe CE update
+Формализация: [CEDescent.lean](Hagi/Model/CEDescent.lean), [BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean),
+[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean),
+[ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean), [SafeQP.lean](Hagi/Step/SafeQP.lean),
+[SafeQPStep.lean](Hagi/Step/SafeQPStep.lean), [ControllerGates.lean](Hagi/Runtime/ControllerGates.lean).
 
-Для одного примера `D = ceDirection X θ t = -g` и
+Обозначения: g — градиент CE (§2, шаг 3), ⟨·,·⟩ — скалярное произведение,
+range(u) = Σ_v |z_u(v)| — размах сдвига логитов по направлению u, η — размер шага.
 
-```
-A = ceAlignment X θ t = ∑j g_j²,
-R = ceStepRange X θ t = 2∑v |ceLogits X D v|,
-eta = safeStepSize X θ t = if R=0 then 0 else 4A/R²,
-θ' = θ + eta • D.
-```
+### 3.1 Один пример: безопасный шаг
 
-При `eta ≥ 0` [CEDescent.lean](Hagi/Model/CEDescent.lean) даёт
+1. Направление D = −g; выравнивание A = ‖g‖²; размах R = range(D).
+2. Размер шага: η = 4A/R², если R > 0, иначе η = 0.
+3. Кандидат: θ' = θ + η·D.
+4. Гарантия (квадратичная мажоранта): CE(θ') ≤ CE(θ) − η·A + (η·R)²/8.
+   Подстановка η = 4A/R²: CE(θ') ≤ CE(θ) − 2A²/R², строго при A > 0.
+5. При R = 0 логиты не меняются — шаг нулевой. Глобальный минимум и сходимость
+   параметров шаг не обещает.
 
-```
-CE(θ') ≤ CE(θ) - eta A + (eta R)²/8.
-```
+### 3.2 Батч: одно общее направление
 
-При `R>0` выбранный шаг минимизирует этот quadratic majorizer;
-[CEDescent.lean](Hagi/Model/CEDescent.lean) даёт `CE(θ') ≤
-CE(θ) -2A²/R²`, строгость —
-[CEDescent.lean](Hagi/Model/CEDescent.lean). При `R=0` шаг равен нулю и
-сохраняет logits. Глобального минимизатора CE или сходимости параметров шаг не
-объявляет.
+1. Средний градиент ḡ = (1/B)·Σ_b g_b; D̄ = −ḡ; Ā = ‖ḡ‖².
+2. Средний квадрат размаха Q̄ = (1/B)·Σ_b range(D̄ по примеру b)².
+3. η = 4Ā/Q̄ (нуль при Q̄ = 0); θ' = θ + η·D̄.
+4. Гарантия для средней CE: L(θ') ≤ L(θ) − η·Ā + η²·Q̄/8 ≤ L(θ) − 2Ā²/Q̄.
+5. Если градиенты примеров противоположны и D̄ = 0 — hold.
+6. Своё направление D: допускается, если для каждого примера ⟨g_b, D⟩ < 0
+   (локальный margin); иначе параметры не меняются.
+7. Запас по траектории: если Q̄_t ≤ K·Ā_t (K — контрактованная кривизна), то
+   Σ_t Ā_t ≤ ((K + 1)/2)·L₀, поэтому Ā_t → 0 и средний градиент → 0.
+   Доказан предел только общего среднего градиента на фиксированном батче;
+  отдельные градиенты при смешанных целях могут оставаться ненулевыми.
 
-### 3.2 Общее направление для arithmetic-mean batch
+### 3.3 Per-sample guard: min-norm и SafeQP
 
-На `X : Fin B → Matrix V (Fin d) ℝ`, `y : Fin B → V` не усредняем отдельные
-`safeStepSize`, а вычисляем один вектор:
+1. Min-norm: точка минимальной нормы в выпуклой оболочке {g_b}. Для двух
+   градиентов — явная проекция: u = g₁ − g₀, τ = min(1, max(0, −⟨g₀, u⟩/‖u‖²)),
+   ω = g₀ + τ·u; шаг по −ω.
+2. SafeQP: ближайшая к g₀ точка множества {d | ∀i ⟨g_i, d⟩ ≥ −ε_i}, ε_i ≥ 0;
+   существует и единственна. Исполняемым QP это не называется.
+3. Размер шага для направления d при квадратичной модели
+   ΔL_i ≤ −η⟨g_i, d⟩ + L_i·η²·‖d‖²/2:
+   η ≤ min(1, min_i 2(ε_i + ⟨g_i, d⟩)/(L_i·‖d‖²)) ⇒ ΔL_i ≤ ε_i.
+4. Если известна только норма шага R ≤ ‖x‖ — точная проекция (R/‖x‖)·x.
 
-```
-ḡ_j = meanResidualTranspose X θ y j = (∑b g_b,j)/B,
-D̄ = batchMeanDirection X θ y = -ḡ,
-Ā = batchAlignment X θ y = ∑j ḡ_j²,
-Q̄ = batchRangeSquare X θ y = (∑b (dirRange X_b D̄)²)/B,
-eta_b = batchSafeStep X θ y = if Q̄=0 then 0 else 4Ā/Q̄,
-θ' = batchNextParameters X θ y = θ + eta_b • D̄.
-```
+### 3.4 Joint potential: что получает сертификат шага
 
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) даёт
-majorizer `L(θ) -eta Ā + eta² Q̄/8`; при `Q̄>0`
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) даёт `L(θ')
-≤ L(θ) -2Ā²/Q̄`, а [BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) —
-строгий спуск mean-CE. Противоположные градиенты могут дать `D̄=0`; тогда
-корректен hold.
+Формализация: [DerivAlong.lean](Hagi/Unified/DerivAlong.lean), [GrowthState.lean](Hagi/System/GrowthState.lean).
 
-Supplied направление `D`: непустой batch и `dirAction X_b θ y_b D < 0` для
-каждого `b`; лишь тогда
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) положителен.
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) иначе не
-меняет параметры. Локальный margin каждого примера фиксирует
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean).
+Посылки (состояние S, цель t): направление = −g, градиент = направление; L > 0 —
+«кривизна», L = (Σ|x|)²; 0 ≤ η ≤ 1/L; energy(S) = CE(θ); joint energy = CE(θ').
 
-Запас на фиксированном batch. Для фактической guarded-траектории `θ_t =
-coreParameters (fixedBatchState X y S opCost opRisk write t)` при непустом `V`
-и `K = rangeCurvature X`
-([BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean)):
-`Q̄_t ≤ K·Ā_t`. Отсюда
+1. θ' = θ − η·stepDir; ⟨stepDir, g⟩ = ‖stepDir‖² = A.
+2. Одношаговая мажоранта: CE(θ') ≤ CE(θ) − η·A + (η·R)²/8, R² ≤ 4A²‖D‖² ⇒
+   (η·R)²/8 ≤ A²·η²·‖D‖²/2.
+3. Итог для потенциала Φ: Φ(joint S) − Φ(S) ≤ −gainJoint + riskJoint, где
+   gainJoint = η·‖stepDir‖²/2. Деления на направление нет, D ≠ 0 не требуется.
+4. Контроль: X = I₂, t = 0, θ = 0, η = 1/4, A = 2, L = 4: D = (1/2, −1/2),
+   R = 2, gainJoint = 1/16; фактическое падение CE = softplus(0) − softplus(−1/4) ≥ 1/16.
+   (Сертификат §3.1 дал бы 1/2, но требует η = 4A/R² > 1/L.) При повторяющихся строках
+   возможен D = 0 — только невозрастание потенциала.
+Это не утверждение об оптимальной smoothness, сходимости или PL-условии.
 
-```
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean)  — каждая конечная сумма,
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean)        — суммируемость,
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean):
-∑t, Ā_t ≤ ((K + 1) / 2) * batchCEObjective X y S.
-```
-
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean)
-и
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean):
-`WithLp.toLp 2 (meanResidualTranspose X θ_t y)` и `batchMeanDirection X θ_t y`
-стремятся к нулю (непустота `V` нужна только в ветке `B+1`, где следует из `y
-0`; при `B=0` скрытого witness нет). Среднее Чезаро ограничено отдельной
-мажорантой
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean) при
-непустом `V`; это не rate для отдельного `Ā_t`.
-
-Доказан предел только общего среднего градиента на фиксированном batch.
-Отдельные residual gradients при смешанных целях могут оставаться ненулевыми;
-сходимость параметров, логитов, CE к оптимуму и held-out качество не
-утверждаются.
-
-### 3.3 Min-norm/MGDA и SafeQP
-
-Per-sample guard: минимальная по норме точка convex hull raw gradients.
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) корректен, но
-содержит `Classical.choose` — не native solver. Для двух градиентов явный
-[ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean): при `u=g1-g0≠0`, `τ=min 1
-(max 0 (-⟪g0,u⟫/‖u‖²))`, `ω=g0+τu`;
-[ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean) — минимальность,
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) — связь с общим
-случаем. Исполняемый/spec-статус — §16.
-
-SafeQP на real inner-product `X` с `[FiniteDimensional ℝ X]` и конечном
-непустом `K`: ближайшая к `g0` точка `{d | ∀i, ⟪g_i,d⟫ ≥ -eps_i}`, `eps_i≥0`.
-Существование и единственность —
-[SafeQP.lean](Hagi/Step/SafeQP.lean), alignment —
-[ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean); исполняемым QP это не
-называется. При quadratic-модели `∀i, dL_i ≤ -eta*⟪g_i,d⟫ + L_i*eta^2*‖d‖²/2`
-шаг ограничен [SafeQPStep.lean](Hagi/Step/SafeQPStep.lean):
-
-```
-eta ≤ min 1 (⨅i 2(eps_i+⟪g_i,d⟫)/(L_i‖d‖²)),
-```
-
-при `d≠0`, `L_i>0`, `eps_i≥0`, `0≤eta`; тогда
-[SafeQPStep.lean](Hagi/Step/SafeQPStep.lean) даёт `dL_i≤eps_i`. Если известна
-только норма шага, при `0<R≤‖x‖` — точная проекция `(R/‖x‖)•x`
-([ControllerGates.lean](Hagi/Runtime/ControllerGates.lean)); замена всех
-ограничений QP не объявляется.
-
-### 3.4 Конечная log-linear CE и joint potential
-
-Для состояния `S` на `EuclideanSpace ℝ (Fin d)`, конечного непустого `V`, `X :
-Matrix V (Fin d) ℝ` и цели `t`:
-
-```
-D = ceDirection X S.params t,
-A = featureAbsSum X,
-R = ceStepRange X S.params t.
-```
-
-Теорема
-[DerivAlong.lean](Hagi/Unified/DerivAlong.lean)
-имеет ровно следующие содержательные посылки:
-
-```
-hstep  : S.stepDir = -ceDirection X S.params t,
-hgrad  : S.grad = S.stepDir,
-hL     : 0 < S.sp.L,
-hLdef  : S.sp.L = featureAbsSum X ^ 2,
-heta   : S.sp.eta ≤ 1 / S.sp.L,
-heta0  : 0 ≤ S.sp.eta,
-hCEold : S.energy = ceOneHot t (ceLogits X S.params),
-hCEnew : S.effects.jointEnergy =
-  ceOneHot t (ceLogits X (joint S).params).
-```
-
-hCEnew — явная идентификация measured post-energy, не следствие операции
-joint. Заключение для потенциала Φ:
-
-```
-Φ(joint S) - Φ S ≤ -gainJoint S + riskJoint S.
-```
-
-Из hstep: `(joint S).params = ceNextParameters X S.params t S.sp.eta = S.params
--S.sp.eta • S.stepDir`; с hgrad `⟪S.grad,S.stepDir⟫ = ‖S.stepDir‖² =
-ceAlignment X S.params t`. Одношаговая CE-мажоранта и singleton range bound:
-
-```
-CE(next) ≤ CE(old) - eta*ceAlignment + (eta*R)²/8,
-R² ≤ 4*A²*‖D‖²,
-(eta*R)²/8 ≤ A²*eta²*‖D‖²/2.
-```
-
-Так hLdef выбирает допустимую, вообще говоря грубую кривизну `A²`, а
-[GrowthState.lean](Hagi/System/GrowthState.lean) завершает вывод. Деления на
-направление нет, посылка `D≠0` не требуется. Это не утверждение о
-глобальной/оптимальной smoothness и не результат о сходимости или PL.
-
-Контроль: `X=I₂`, `t=0`, нулевые параметры, `eta=1/4`, `A=2`, `L=4`:
-
-```
-D = [+1/2,-1/2],       stepDir = grad = [-1/2,+1/2],
-‖D‖² = 1/2,            R = 2,
-4A²‖D‖² = 8,           new joint logits = [+1/8,-1/8],
-gainJoint = eta*‖stepDir‖²/2 = 1/16.
-```
-
-Фактическое уменьшение CE равно `softplus(0)-softplus(-1/4) ≥ 1/16`; при
-`riskJoint=0` не менее `1/16` и уменьшение потенциала (ни одно из них не
-равно `1/16` в точности). Отдельный [CEDescent.lean](Hagi/Model/CEDescent.lean)
-здесь был бы `1/2`, но не удовлетворяет окну `eta≤1/L=1/4`. При
-повторяющихся строках возможен `D=0` при тех же `A`, `L`, eta — gain нулевой,
-при нулевом риске только невозрастание потенциала. Universal strict progress,
-сходимость, generalization, held-out качество и выигрыш времени/FLOPs не
-утверждаются.
 ### 3.5 Identity features: предел средней вероятности
 
-`X : Fin B → Matrix (Fin n) (Fin n) ℝ`, `y : Fin B → Fin n`, `0 < B`, `hX : ∀
-b, X b = 1`, траектория `θ_t` из §3.2. Непосредственно применяется
-[BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean).
-`meanPrediction X θ` усредняет вероятности `softDef (ceLogits (X b) θ)`, а
-`empiricalTarget y` — векторы `(Pi.single (y b) 1 : Fin n → ℝ)`; при
-identity-умножении
+Формализация: [BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean),
+[IdentityMomentConvergence.lean](Hagi/Contracts/IdentityMomentConvergence.lean).
+
+1. X_b = 1 (identity), B > 0, траектория §3.2. Средняя предсказанная вероятность
+   минус эмпирическая цель = средний остаток (координатно).
+2. Так как средний градиент → 0 (§3.2, шаг 7): meanPrediction(θ_t) → (1/B)·Σ_b δ_{y_b}.
+3. B = 1: softmax(θ_t) → δ_{y₀}.
+Контрпример: две identity-строки с метками [0, 1], θ = 0: средняя предсказанная
+вероятность = цель = (1/2, 1/2), средний остаток нулевой, но оба отдельных градиента
+ненулевые и CE = ln 2. Совпадение маргиналов ≠ нулевая CE ≠ верные индивидуальные прогнозы.
+
+### 3.6 Гейт шага: бюджет, риск, CE по примерам
+
+Формализация: [BudgetedParetoStepContract.lean](Hagi/Contracts/BudgetedParetoStepContract.lean),
+[StepContract.lean](Hagi/Unified/StepContract.lean), [FixedBatch.lean](Hagi/Contracts/BatchCETrajectory/FixedBatch.lean).
+
+Состояние S (параметры, бюджет res.budget, риск saf.risk, качество), кандидат T = шаг §3.2.
+Посылка: риск шага opRisk ≥ 0 (guard риск не проверяет — нужна даже для пустого батча).
+
+1. Три дельты: decrease = L(S) − L(T); riskCost = T.risk − S.risk;
+   budgetSpend = S.budget − T.budget.
+2. Guard активен ⇔ 0 ≤ opCost ≤ S.budget и CE не растёт ни на одном примере.
+3. Если guard активен: decrease ≥ 0, riskCost = opRisk ≥ 0, budgetSpend = opCost ≥ 0.
+4. Иначе: вернуть S, все три дельты = 0 (hold — допустимый шаг).
+5. Контроль: два примера одной метки, drop > 0, бюджет 2, opCost = 1/2, opRisk = 1/4 →
+   остаток 3/2, spend 1/2, riskCost 1/4; opCost = −1 или 3 → hold; на смешанном батче
+   асимметричное CE-veto → hold.
+Адаптер не выбирает оптимальное действие и не доказывает descent на смешанном батче,
+сходимость или обобщение.
+
+### 3.7 Строгий сертификат принятого шага
+
+Формализация: [BudgetedParetoStepCert.lean](Hagi/Contracts/BudgetedParetoStepCert.lean),
+[CertifiedLoop.lean](Hagi/Unified/CertifiedLoop.lean), [HonestTransition.lean](Hagi/Unified/HonestTransition.lean).
+
+Посылки: размах Q̄ > 0; 0 ≤ opRisk ≤ riskLim; пол S.floor сохранён; guard §3.6 полностью активен.
+
+1. Траты: budgetSpend = opCost, riskSpend = opRisk.
+2. objectiveDrop > 0 — строгое падение средней CE на батче (actualDescent).
+3. Новый бюджет = S.budget − opCost ≥ 0.
+4. Пол качества сохранён на T (stored quality не меняется; это не новое измерение).
+5. Контроль: два примера `Fin 2` → drop > 0, бюджет 2 → 3/2, риск 0 → 1/4;
+   opCost = 3 → affordability ложна → только hold §3.6.
+Strictness относится к средней CE, не к каждому примеру; riskLim ограничивает риск
+одного шага. CE → 0, сходимость, обобщение, нелинейный backbone не следуют.
+
+### 3.8 Размах вместо суммы по словарю
+
+Формализация: [CEDescent.lean](Hagi/Model/CEDescent.lean).
+
+Вторая константа сдвига логитов по направлению D — диапазон, а не сумма модулей:
 
 ```
-meanPrediction X θ v − empiricalTarget y v = meanResidualTranspose X θ y v.
+R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 ```
 
-Средние тотализированы и при `B=0`, но вероятностная интерпретация и public
-limit theorems требуют `0 < B`. Следствие
-[IdentityMomentConvergence.lean](Hagi/Contracts/IdentityMomentConvergence.lean):
-`meanPrediction X θ_t → empiricalTarget y` в finite-product topology. Для `B=1`
-теорема `fixedBatch_meanPrediction_tendsto_empiricalTarget_batch_one` даёт
-`softDef (ceLogits (X 0) θ_t) → Pi.single (y 0) 1`.
+1. Для любого η ≥ 0: CE(θ + η·D) ≤ CE(θ) − η·A + (η·R')²/8
+   (квадратичный член r²/8 — тот же, аргумент — диапазон).
+2. Сертифицированный шаг η = 4A/R'² (нуль при R' = 0): CE(θ') ≤ CE(θ) − 2A²/R'²,
+   строго при R' > 0.
+3. Со старым сертификатом: R' ≤ R ⇒ новый шаг не меньше старого, остаток 2A²/R'² ≥ 2A²/R²;
+   выигрыш в размере шага — до V². Так как Σ_v r(v) = 0 (r — остаток), R' = 0 ⇔ R = 0:
+   ни один режим старого сертификата не теряется.
+4. Контроль (identity, два класса): R = 2 против R' = 1; шаг 1/2 против 2;
+   остаток 1/8 против 1/2.
+Область — только certified descent: одношаговая верхняя оценка и размер шага.
 
-Counterexample: два identity features, смешанные метки `[0,1]`, нулевые
-параметры — mean prediction и empirical target равны `(1/2,1/2)`, mean residual
-нулевой, но оба individual `ceDirection` ненулевые;
-`mixed_batchLoss_before_eq_log_two` даёт CE=`log 2`. Marginal matching не
-означает нулевую CE или правильность individual predictions. Произвольные
-affine/full-rank features, сходимость параметров и held-out качество не
-доказаны.
+### 3.9 Батч: размах вместо словарной суммы
 
-### 3.6 Guarded Pareto CE: адаптер к StepContract
+Формализация: [BatchCEDescentLogitRange.lean](Hagi/Model/BatchCEDescentLogitRange.lean).
+Механика §3.8, батч-специфика:
 
-`T = budgetedParetoBatchTrainStep X y S opCost opRisk write`, посылка
-`0≤opRisk`. Адаптер
-[BudgetedParetoStepContract.lean](Hagi/Contracts/BudgetedParetoStepContract.lean)
-возвращает [StepContract.lean](Hagi/Unified/StepContract.lean):
+1. Для направления D (любого, не только D̄): R' = sup_v z_D(v) − inf_v z_D(v);
+   R̄'² = (1/B)·Σ_b R'_b² — среднее квадратов диапазонов.
+2. Один пример: CE(θ + η·D) ≤ CE(θ) + η·⟨g, D⟩ + (η·R')²/8.
+3. Батч: L(θ + η·D) ≤ L(θ) − η·A + η²·R̄'²/8, A = ‖ḡ‖².
+4. η = 4A/R̄'² (нуль при R̄'² = 0): L(θ') ≤ L(θ) − 2A²/R̄'², строго при R̄'² > 0.
+5. Сосуществование с §3.2: R̄'² ≤ Q̄ ⇒ шаг не меньше; при R̄'² = 0 шаг тотально нулевой.
+6. Контроль (V = 2, X = [[1, 1], [−1, 1]], D = e₂, логиты (1, −1)):
+   словарная сумма 4 против диапазона 2; квадраты 16 против 4 — выигрыш до 4×.
 
-```
-decrease    = batchCEObjective X y S - batchCEObjective X y T,
-riskCost    = T.saf.risk - S.saf.risk,
-budgetSpend = S.res.budget - T.res.budget.
-```
+### 3.10 Гейтированный CE: норма градиента и траекторный запас
 
-Это фактическая CE как функция параметров и данных. Структура требует
-nonnegative `StepContract.decrease`, `StepContract.riskCost` и
-`StepContract.budgetSpend`; strict progress не требуется.
+Формализация: [GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean).
 
-При активном guard проверяем `0≤opCost≤S.res.budget` и samplewise CE
-non-regression на вычисленном successor: среднее CE не возрастает, расход равен
-`opCost≥0`, `StepContract.riskCost=opRisk≥0`. Guard риск не проверяет, поэтому
-`0≤opRisk` необходима даже при `B=0`, `V=Empty`. При отказе guard возвращается
-целое `S`, все три дельты обнуляются — hold остаётся допустимым шагом.
-
-Контроль: двухэлементный same-label mean-CE drop
-[FixedBatch.lean](Hagi/Contracts/BatchCETrajectory/FixedBatch.lean)
-даёт положительный `StepContract.decrease`; при бюджете `2`, `opCost=1/2`,
-`opRisk=1/4`: остаток `3/2`, `budgetSpend=1/2`, `riskCost=1/4`. При `opCost=-1`
-или `opCost=3` — hold. На смешанном batch асимметричный CE veto возвращает `S`,
-все дельты нулевые. `budgetSpend≥0` — не утверждение о nonnegative новом
-бюджете для произвольного `S` (отдельный инвариант). Адаптер не выбирает
-оптимальное действие и не доказывает индивидуальный mixed-batch CE descent,
-сходимость, generalization или экономию FLOP/time.
-
-### 3.7 Accepted-only Pareto CE: строгий StepCert
-
-Тот же `T`; второй guard не добавляется. Требуются положительный
-[BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean), `0≤opRisk`, opRisk не
-выше riskLim, исходный `FloorHeld S floor` и полная активность guard:
-nonnegative affordable cost и samplewise CE non-regression на каноническом
-`batchTrainStep`.
-
-[BudgetedParetoStepCert.lean](Hagi/Contracts/BudgetedParetoStepCert.lean) через
-уже доказанный `batchTrainStepCert` и равенство активной ветки переносит его на
-guarded successor `T`. Результат —
-[CertifiedLoop.lean](Hagi/Unified/CertifiedLoop.lean):
-
-- `StepCert.budgetSpend = opCost`, `StepCert.riskSpend = opRisk`;
-  `Hagi.Unified.HonestTransition.HonestTransition.objectiveDrop > 0` и
-  `Hagi.Unified.HonestTransition.HonestTransition.actualDescent` — строгий
-  спуск arithmetic-mean CE на supplied batch;
-- `Hagi.Unified.CertifiedLoop.StepCert.hdec` связывает новый бюджет с
-  `S.res.budget − opCost`,
-  `Hagi.Unified.HonestTransition.HonestTransition.budgetBound` даёт его
-  неотрицательность;
-- quality floor сохраняется на `T` (stored quality не меняется; это не новое
-  измерение held-out качества).
-
-Посылки `Nonempty V` нет: положительный range доказывает `0<B`, метка первого
-элемента строит локальный witness. При `B=0` такой range невозможен, фиктивный
-`y 0` не создаётся. Поля `Hagi.Unified.CertifiedLoop.StepCert.trans`, hdec,
-quality переносятся через canonical accepted equality, а не через opaque
-cast.
-
-Контроль: ровно два same-label примера `Fin 2` — `objectiveDrop > 0`, бюджет
-`2→3/2`, `budgetSpend=1/2`, риск `0→1/4`, `riskSpend=1/4`. При `opCost=3`
-affordability ложна; строгого сертификата нет — hold из §3.6 остаётся
-nonnegative `StepContract`.
-
-Strictness относится к среднему CE, не к каждому sample. riskLim ограничивает
-opRisk одного шага, не накопленный риск. CE→0, параметрическая сходимость,
-generalization, гарантия для нелинейного backbone и экономия FLOP/time не
-следуют.
-
-### 3.8 Range-based safe step: диапазон смещения логитов вместо суммы по словарю
-
-Базовый сертификат §3.1 мажорирует сдвиг CE через `ceStepRange = 2∑|d v|`.
-Вторая константа — [CEDescent.lean](Hagi/Model/CEDescent.lean), диапазон
-того же смещения `d = ceDirection X θ t`:
-
-```
-R' = sup_v d v − inf_v d v,
-```
-
-через `sup' d + sup' (−d)` над конечным словарём. Леммы (все в
-Hagi/Model/CEDescent.lean):
-
-| Имя | Факт |
-| --- | --- |
-| [CEDescent.lean](Hagi/Model/CEDescent.lean) | `0 ≤ R'` |
-| [CEDescent.lean](Hagi/Model/CEDescent.lean) | поточечная оценка разности логитов через две sup'-грани |
-| [CEDescent.lean](Hagi/Model/CEDescent.lean) | перенос на весь directional logit displacement |
-| [CEDescent.lean](Hagi/Model/CEDescent.lean) | `R' ≤ R = 2∑|d|` |
-| [CEDescent.lean](Hagi/Model/CEDescent.lean) | `R' > 0 ⟹ A > 0` |
-
-Главный шаг — [CEDescent.lean](Hagi/Model/CEDescent.lean):
-для любого `0 ≤ η`
-
-```
-CE(θ + η·dir) ≤ CE(θ) − η·A + (η·R')²/8,
-```
-
-Острота квадратичного члена та же (`r²/8` из `lse_shift_upper`), но аргумент —
-диапазон, а не сумма по словарю.
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — мажоранта `CE − ηA +
-(ηR')²/8`; certified step [CEDescent.lean](Hagi/Model/CEDescent.lean) =
-`4A/R'²` при `R' > 0`, иначе `0`
-([CEDescent.lean](Hagi/Model/CEDescent.lean));
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — значение
-мажоранты на шаге. Итог
-([CEDescent.lean](Hagi/Model/CEDescent.lean)):
-
-```
-CE(θ') ≤ CE(θ) − 2A²/R'²,
-```
-
-строго при `R' > 0` ([CEDescent.lean](Hagi/Model/CEDescent.lean)).
-
-Соотношение со старым сертификатом — сосуществование, не замена:
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — при `0 < R'`
-новый шаг не меньше старого; [CEDescent.lean](Hagi/Model/CEDescent.lean)
-— residual `2A²/R'²` не меньше `2A²/R²`. Так как `R' ≤ R`, выигрыш в размере
-шага — до `V²`. Вырождение:
-[CEDescent.lean](Hagi/Model/CEDescent.lean) —
-тождественно нулевые directional logits влекут `R' = 0`; если `R' = 0`, то `d`
-константен, и из `Σ_v ceResidual v = 0` alignment `A` и старый шаг `4A/R` тоже
-нулевые. Итак `0 < R'` эквивалентно `0 < R`: ни один режим старого сертификата
-не теряется.
-
-Числовые контроли (identity two-class, `#eval`-равенства):
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — `R = 2`
-против `R' = 1`;
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — шаг `1/2`
-против `2`;
-[CEDescent.lean](Hagi/Model/CEDescent.lean) — `1/2 <
-2`; [CEDescent.lean](Hagi/Model/CEDescent.lean) —
-residual `1/8` против `1/2`.
-
-Область — только certified-descent: одношаговая верхняя оценка CE и размер
-шага. Wall-clock ускорение, сходимость итерации, CE→0, generalization,
-нелинейный backbone и оптимальность шага не утверждаются.
-
-### 3.9 Batch mirror: range-based safe step для arithmetic-mean batch loss
-
-Сертификат §3.2 использует `batchRangeSquare` — среднее квадратов `dirRange`
-(словарная сумма модулей). Здесь — диапазон смещения логитов; механика §3.8 та
-же, ниже только batch-специфика (Hagi/Model/BatchCEDescentLogitRange.lean).
-
-```
-R' = sup_v ceLogits X D v − inf_v ceLogits X D v          -- dirLogitRange, произвольное D
-CE(θ + η·D) ≤ CE(θ) + η·dirAction X θ t D + (η·R')²/8    -- ceOneHot_alongNext_le_logitRange
-L(θ + η·D) ≤ L(θ) − η·A + η²·R̄'²/8                       -- batchLogitMajorizer, A = batchAlignment
-eta = batchLogitSafeStep = if R̄'²=0 then 0 else 4A/R̄'²
-L(θ') ≤ L(θ) − 2·A²/R̄'²                                  -- batchLoss_logitSafeStep_le_residual
-```
-
-`R̄'² = batchLogitRangeSquare` — среднее квадратов `dirLogitRange`.
-Позитивность: `batchLogitRangeSquare_nonneg`,
-`batch_pos_of_logitRangeSquare_pos`,
-`batchAlignment_pos_of_logitRangeSquare_pos`; шаг —
-`batchLogitSafeStep_nonneg`, `batchLogitSafeStep_pos_of_logitRangeSquare_pos`;
-update — `batchLogitNextParameters`; значение мажоранты на шаге —
-`batchLogitMajorizer_logitSafeStep_eq`; строгий спуск —
-`batchLoss_logitSafeStep_lt`. Словарные аналоги: `dirLogitRange_nonneg`,
-`dirLogitRange_le_dirRange`, `dirLogit_sub_le`,
-`dir_logitDisplacement_logitRange`; сосуществование —
-`batchLogitRangeSquare_le_batchRangeSquare` и
-`batchLogitSafeStep_ge_batchSafeStep`; при `R̄'² = 0` шаг тотально нулевой
-(`dirLogitRange_eq_zero_of_forall_eq_zero`).
-
-Контроль (V=2, `!![1, 1; -1, 1]`, направление `single 0 1`, logits `(1, −1)`):
-`dirRange = 4`, `dirLogitRange = 2`; range-square `16` против `4` — шаг и
-residual выигрывают до `4×`. Область — как в §3.8.
-
-### 3.10 Gated CE: норма градиента и траекторный запас
-
-Для одноцелевого CE с tanh-гейтингом (`gatedForward`) градиент —
-транспонированный остаток через sech²-якобиан
-([GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean) `= -gatedDirection`,
-покоординатно `gatedResidualTranspose`;
-[GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean)); производная
-действует как скалярное произведение с `gatedGrad`
-([GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean)), и
-`‖gatedGrad‖² = gatedAlignment`
-([GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean)) — без
-предположений сверх `Fintype V`.
-
-Безопасный шаг `η = A/(2C)` с `C(X) = 1 + 2Q + (2U)²/8` имеет точное падение
-`A²/(4C)`, поэтому траекторный запас — четвёртая степень нормы градиента
-([GatedCEGradientNorm.lean](Hagi/Contracts/GatedCEGradientNorm.lean)):
-
-```
-∑s∈[0,T) ‖∇L(θs)‖⁴ ≤ 4·C(X)·L₀.
-```
-
-Квадратичная форма `∑‖∇L‖² ≤ const·L₀` этим не доказана: нужна новая оценка
-`gatedCurvature ≤ κ(X)·gatedAlignment`. Эмпирических посылок нет; цель `t` —
-фиксированная one-hot.
+1. Forward с tanh-гейтом; градиент CE = −(транспонированный остаток через якобиан sech²),
+   без предположений сверх конечности словаря.
+2. ‖∇L‖² = A (выравнивание гейтированного направления).
+3. Безопасный шаг η = A/(2C), C(X) = 1 + 2Q + (2U)²/8; точное падение A²/(4C).
+4. Траекторный запас — четвёртая степень нормы градиента:
+   Σ_{s<T} ‖∇L(θ_s)⁴ ≤ 4·C(X)·L₀.
+Квадратичная форма Σ‖∇L‖² ≤ const·L₀ этим не доказана (нужна оценка
+кривизны через A); эмпирических посылок нет.
 
 ### 3.11 Односторонний Bennett: корень мажоранты вместо размаха
 
-Модуль `Hagi/Theory/BennettOneSided.lean`. Для сдвига логитов на `η·u` точное приращение
-CE — `ce_eta_eq_log_mgf`: `ΔCE = η(μ − d_y) + log ∑ q·e^(η(d − μ))`. Односторонний
-Bennett (`bennett_exp_le`, `mgf_bennett_one_sided`) даёт `ce_eta_le_bennett`:
-`ΔCE ≤ g(η) = −ηA + (V/M₊²)·(e^(ηM₊) − 1 − ηM₊)`, где `M₊ = max d − ⟨p,d⟩ ≤ R`.
-Выигрыш над range-правилом 3.8 — медиана 2.6–4.6× (измерено, `scripts/ab_asym_bennett.py`).
+Формализация: [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean).
+Измерения: `scripts/ab_asym_bennett.py`, `scripts/ab_bennett_newton.py`.
 
-`eta_star_stationary`: `η*` минимизирует границу, но `g(η*)` может быть `> 0` (0.386 при
-`A = M = V = 1`) — это не сертифицированный шаг. Сертифицированный шаг — любой `η` с
-`g(η) < 0`: `exists_root` даёт корень `η_root ∈ (0, 8A/V)`, `deriv_strict_mono` —
-`g` строго выпукла, `majorant_neg_between_roots` — `g < 0` на `(0, η_root)`.
-Рецепт коду: бисекция на `(0, 8A/V)`, `η = min(η*, η_root)`; `bennett_honest_step`
-собирает это в `HonestTransition`.
+Сдвиг логитов на η по направлению u; d_v — сдвиг логита v, p = softmax(z), μ = Σ_v p_v d_v.
+
+1. Точное приращение CE: ΔCE = η·(μ − d_t) + ln Σ_v p_v·e^{η(d_v − μ)}.
+2. Односторонний Bennett (M₊ = max_v d_v − μ ≤ R = max d − min d, V = Var_p(d)):
+   ΔCE ≤ g(η) = −η·A + (V/M₊²)·(e^{η·M₊} − 1 − η·M₊), A = η-независимый член спуска.
+3. Выигрыш гарантированного падения над range-правилом §3.8: медиана 2.6–4.6×.
+4. η* = ln(1 + A·M₊/V)/M₊ минимизирует g, но g(η*) может быть > 0 (0.386 при A = M₊ = V = 1)
+   — η* не является сертификатом.
+5. Сертифицированный шаг — любое η с g(η) < 0: корень η_root ∈ (0, 8A/V) существует,
+   g строго выпукла (g'' = V·e^{ηM₊} > 0), g < 0 на (0, η_root).
+6. Применение: бисекция на (0, 8A/V); η = min(η*, η_root); шаг с g(η) < 0 — честный переход.
 
 ### 3.12 Перенос направления на ствол: JVP и конечная разность
 
-Модуль `Hagi/Theory/JVPStep.lean`. Для направления `u` и параметра `θ` логиты вдоль
-`θ + ε·u` имеют производную `f' u` (`direction_deriv`), разность сходится к ней
-(`direction_tendsto`). Ошибка центральной разности: `direction_fd_error` —
-`‖f(θ+εu) − fθ − ε·f'u‖ ≤ L·ε²·‖u‖²`, если `f'` L-липшицева вдоль луча; для линейного
-слоя разность точна при любом `ε` (`direction_fd_exact_linear`) — направление на ствол
-считается одним forward, без обратного прохода. Связь с 3.11: `hasDerivAt_ce_along`
-(`Hagi/Step/BatchCEDescent.lean`) — для линейных логитов производная CE вдоль `θ + ηu`
-равна `dirAction`, то есть `A = −dirAction` — это производная функции потерь.
+Формализация: [JVPStep.lean](Hagi/Theory/JVPStep.lean), [BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean).
+
+1. Логиты f вдоль луча θ + ε·u имеют производную f'·u; (f(θ + εu) − f(θ))/ε → f'·u.
+2. Ошибка разности: ‖f(θ + εu) − f(θ) − ε·f'u‖ ≤ L·ε²·‖u‖², если f' L-липшицева вдоль луча.
+3. Для линейного слоя разность точна при любом ε ≠ 0 — направление на ствол считается
+   одним forward без обратного прохода.
+4. Связь с §3.11: для линейных логитов производная CE вдоль θ + ηu равна directional action,
+   поэтому A = −⟨g, u⟩ — это производная функции потерь.
 
 ### 3.13 Триггер роста: доля градиента в свободном подпространстве
 
@@ -524,335 +283,153 @@ G (столбцы g_j) матричный ρ равна среднему сто�
 
 ## 4. Выбор примеров: supported inverse-propensity MSE
 
-### 4.1 Supported inverse-propensity
+Формализация: [BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean),
+[MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean),
+[BatchCEDescentStochastic.lean](Hagi/Model/BatchCEDescentStochastic.lean).
 
-Для фиксированных `g_b : EuclideanSpace ℝ I` на непустом `B` выбираем PMF `q`
-только при `q_b ≠ 0 ∨ g_b = 0` для всех `b`. Один draw оценивает arithmetic
-mean как `(B q_b)⁻¹ • g_b`.
-[BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean)
-— coordinatewise unbiasedness;
-[MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean) —
-точный squared-error объект (не covariance/independence claim).
+### 4.1 Какой пример выбрать
 
-Если `0 < ∑b |ℓ_b|`, строим `q_b = |ℓ_b|/∑i |ℓ_i|`
-([MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean)).
-[MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean):
+Градиенты g_b примеров фиксированы; один draw b ~ q оценивает средний градиент как
+ĝ = g_b/(B·q_b). Условие support: q_b > 0 или g_b = 0 — тогда оценка несмещённа покоординатно.
 
-```
-MSE = (∑|ℓ|)² - ∑ℓ²,
-```
+1. Оптимальное q при известных нормах ℓ_b = ‖g_b‖: q_b = ℓ_b / Σ_i ℓ_i.
+   MSE(ĝ) = ((Σℓ)² − Σℓ²)/B² — минимум среди всех supported q.
+2. Если нормы не вычислены: F_b = Σ строк ‖x‖ (по признакам, без backward) даёт ‖g_b‖ ≤ F_b;
+   q_b = F_b/ΣF сохраняет несмещённость и даёт MSE ≤ ((ΣF)² − ‖Σg‖²)/B².
+   Это верхняя огибающая, не оракул по фактическим градиентам. RNG, обобщение и FLOPs не обещаются.
 
-[MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean)
-— минимум среди всех supported конкурентов. Для `ℓ_b=‖g_b‖` —
-[MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean);
-масштаб arithmetic mean добавляет ровно `B⁻²`
-([MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean)).
+### 4.2 Один стохастический шаг
 
-Если gradient norms не вычислены заранее — feature-only `F_b = featureNormSum
-X_b` (сумма Euclidean row norms):
-[BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean)
-даёт `‖g_b‖≤F_b`;
-[BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean)
-сохраняет unbiasedness;
-[BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean):
+Шаг θ' = θ − η·ĝ по одному draw; m = средний градиент; cfc = 4·Σ_b featureAbsSum(X_b)².
 
-```
-MSE ≤ B⁻² ((∑F)² - ‖∑g‖²).
-```
-
-Это upper envelope, не Neyman oracle по фактическим градиентам. RNG runtime,
-generalization, меньший FLOP count и улучшенный loss не обещаются.
-
-### 4.2 Стохастический minibatch R'-шаг
-
-Один обратный-propensity шаг по сырому CE residual-градиенту
-(Hagi/Model/BatchCEDescentStochastic.lean):
-
-```
-stochasticStepDraw X θ y q b   = (B·q b)⁻¹ • batchResidualGradient
-batchLoss_expectedStochasticStep_le:
-  E_q[L(θ − η·ĝ)] ≤ L(θ) − η·‖m‖² + (η²/8)·cfc·E_q[‖ĝ‖²]
-  (посылки: 0 < B, 0 ≤ η, покоординатная несмещённость)
-pmfMean_normSq_stochasticStepDraw_eq:
-  E[‖ĝ‖²] = selectedMeanGradientMSE q g + ‖m‖²              (точная bias-variance)
-batchLoss_expectedStochasticStep_featureNormSum_le:
-  E[L] ≤ L − η·‖m‖² + (η²/8)·cfc·(Σ|featureNormSum|)²/B²
-batchLoss_expectedStochasticStep_featureNormSum_lt:
-  0 < η ∧ η·cfc·V̂ < 8·‖m‖² ⇒ E[L] < L
-```
-
-Член спуска — несмещённость + линейность; кривизна — глобальный (все η ≥ 0)
-Böhning-мажоратор §3.9 без window-посылок; дисперсия — §4.1. Константа cfc —
-batch-сумма `4·∑ featureAbsSum²` (консервативно против поточечной суммы). Это
-одношаговый statement об ожидании; Ville и концентрация сюда не входят.
+1. E[L(θ')] ≤ L(θ) − η·‖m‖² + (η²/8)·cfc·E[‖ĝ‖²] (0 < B, η ≥ 0, несмещённость).
+2. Точное разложение: E[‖ĝ‖²] = MSE(ĝ) + ‖m‖².
+3. Через признаки: E[L] ≤ L − η·‖m‖² + (η²/8)·cfc·(ΣF)²/B².
+4. Спуск в ожидании: если 0 < η и η·cfc·V̂ < 8‖m‖², то E[L] < L.
+Член спуска — несмещённость + линейность; кривизна — глобальная мажоранта §3.9 без window-посылок.
+Это одношаговое утверждение об ожидании; концентрация сюда не входит.
 
 ## 5. Оптимизатор: выбирать по доказанному контракту
 
-Основной путь — `batchNextParameters`; sign/Lion/SAM/HeavyBall не заменяют его
-CE-сертификат.
+Формализация: [SignDescent.lean](Hagi/Unified/SignDescent.lean), [OptimizerVariants.lean](Hagi/Optimization/OptimizerVariants.lean),
+[MomentumHB.lean](Hagi/Optimization/MomentumHB.lean), [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean).
 
-- Нормализованный sign: при непустом `k` полагаем
-  `s = signScale g = (∑|g_i|)/card k`, `D_i=s·sgn1(g_i)`. Если `J : Objective`
-  содержит `0<L` и descentLemma, то
-  [SignDescent.lean](Hagi/Unified/SignDescent.lean) доказывает
-  alignment; при `0<eta≤1/L` [SignDescent.lean](Hagi/Unified/SignDescent.lean)
-  даёт `f(x-etaD) ≤ f(x)-eta(1-L eta/2)‖D‖²`. Без нормализации вывода нет.
-- Lion: [OptimizerVariants.lean](Hagi/Optimization/OptimizerVariants.lean)
-  ограничивает сырой `eta·sign(m)` лишь `eta²·d` в squared norm. Для спуска
-  нужна coherence градиента с моментом; тогда
-  [SignDescent.lean](Hagi/Unified/SignDescent.lean) с той же `signScale`.
-- SAM: `samW` — sup loss на ρ-ball, не готовый update. При `ρ≥0` и
-  ограниченности сверху образов `J.f` на сдвинутых ρ-ball-семействах для `x`
-  и `x'` new point принимается только при оценке локальной остроты sharp и
-  доказанном SAM-drop δ; [SignDescent.lean](Hagi/Unified/SignDescent.lean)
-  даёт `f(x') ≤ f(x) -(delta-sharp)`. Отдельного adversarial optimizer нет.
-- HeavyBall — только квадратичная модальная модель. Для `0<μ≤L`:
-  `β=((√L-√μ)/(√L+√μ))²`, `eta=4/(√L+√μ)²`;
-  [MomentumHB.lean](Hagi/Optimization/MomentumHB.lean) покрывает
-  `μ≤λ≤L`. Для характеристических корней и Jordan-оценки дополнительно
-  `0<μ<L` (тогда `0<β<1`, `ρ=√β>0`) и root/recurrence-посылки:
-  [MomentumHB.lean](Hagi/Optimization/MomentumHB.lean) даёт `|root|²=β`.
-  Это не траекторный `Cβ^(t/2)` результат: при кратном корне есть
-  Jordan-фактор
-  [MomentumHB.lean](Hagi/Optimization/MomentumHB.lean),
-  а второй коэффициент фактической пары HeavyBall — `β+eta(1-β)`
-  ([MomentumHB.lean](Hagi/Optimization/MomentumHB.lean)).
-- Percolation path optimizer (вероятностный путь): цель `f : V → ℝ`, ядро
-  `K : V → PMF V`, старт `a`, горизонт `T`. Шаги: (1) `K` не ведёт вверх —
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean), всякое
-  убывание поддержано —
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean);
-  (2) траектория спуска длины `T` —
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean) (для итерации
-  step-отображения —
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean));
-  (3)
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean).
-  Гарантия: `0 < historyLaw (PMF.pure a) (fun _ => K) T T ω` для
-  поставленной траектории `ω` с `f b < f a`
-  ([PercolationPath.lean](Hagi/Optimization/PercolationPath.lean)). Для
-  решётки открытых сайтов —
-  [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean):
-  пересечение по открытым сайтам ⇒ положительная масса точной истории. Это
-  масса траектории, не вероятность попадания и не порог перколяции;
-  кода-потребителя в HAGI_v2 нет.
+Основной путь — шаг §3.2; sign/Lion/SAM/HeavyBall не заменяют его CE-сертификат,
+а применяются только внутри своего контракта:
+
+1. Нормализованный sign: s = (Σ|g_i|)/k, D_i = s·sgn(g_i). Для цели с L-Lipschitz-градиентом
+   и η ≤ 1/L: f(x − ηD) ≤ f(x) − η(1 − Lη/2)·‖D‖². Без нормализации вывода нет.
+2. Lion: сырой η·sign(m) ограничен только по норме (η²·d). Для спуска нужна когерентность
+   градиента с моментом — тогда п.1 с той же нормализацией.
+3. SAM: ρ-ball sup-loss — не готовый update. Точка x' принимается, только если доказаны
+   локальная острота sharp и SAM-drop δ > sharp: f(x') ≤ f(x) − (δ − sharp).
+4. HeavyBall — только квадратичная модель с 0 < μ ≤ λ ≤ L: β = ((√L − √μ)/(√L + √μ))²,
+   η = 4/(√L + √μ)². Это модальная оценка (|root|² = β), не траекторная C·β^(t/2):
+   при кратном корне есть Jordan-фактор.
+5. Percolation path (вероятностный путь): ядро K не ведёт вверх ⇒ любая траектория
+   убывания имеет положительную массу истории. Это масса траектории, не вероятность
+   попадания и не порог перколяции; потребителя в HAGI_v2 нет.
 
 ## 6. Квантование и распределение памяти/битов
 
-### 6.1 Grid и ternary представление
+Формализация: [Quantizer.lean](Hagi/Energy/Quantizer.lean), [Ternary.lean](Hagi/Energy/Ternary.lean),
+[TernaryExact.lean](Hagi/Runtime/TernaryExact.lean), [CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean),
+[BitAlloc.lean](Hagi/Budget/BitAlloc.lean), [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean),
+[BF16Delta.lean](Hagi/Runtime/BF16Delta.lean).
 
-Для `Δ>0` [Quantizer.lean](Hagi/Energy/Quantizer.lean) имеет вид `Δ round(x/Δ)` и
-pointwise error `≤Δ/2`; покоординатно
-[Quantizer.lean](Hagi/Energy/Quantizer.lean):
+### 6.1 Grid и ternary
 
-```
-∑i(w_i-gridQVec Δ w_i)² ≤ card(k)(Δ/2)².
-```
+1. Grid с шагом Δ: q_i = Δ·round(x_i/Δ), ошибка ≤ Δ/2 на вес; Σ_i (x_i − q_i)² ≤ n·(Δ/2)².
+2. Ternary со шкалой s: q = s·round_ternary(x/s) с насыщением:
+   Σ(w − q)² ≤ n·(s/2)² + satTail(s, w). Хвост насыщения обязателен; в границу
+   энергии переводится только при отдельной Lipschitz-посылке dE ≤ κ·‖w − q‖.
+3. Формат: пять тритов в байт, инъективно; это формат, не гарантия ABI/heap.
+4. Оптимальная шкала при фиксированном паттерне q: s₀ = (Σq_i x_i)/(Σq_i²) — минимум
+   квадратичной ошибки по вещественным s; не minimax и не оптимизация паттерна.
 
-Для `s>0` и ternary `qTern s x = s roundTern(x/s)` обязателен saturation
-([TernaryExact.lean](Hagi/Runtime/TernaryExact.lean)):
+### 6.2 Per-block scale и перенос битов
 
-```
-Σ(w-qTern s w)² ≤ n(s/2)² + satTail s w.
-```
+1. Блоки по пять весов; штраф блока — минимум двух доказанных score по 255 кодам:
+   CE(после квантования) ≤ CE(до) + Σ_g penalty_g. Поиск — 255·G вызовов вместо 255^G
+   присваиваний; исполняемый селектор — конечный foldl-argmin по 255 кодам.
+2. Перенос бита из слоя k в слой j (e_l(b) = c_l/2^b): делаем, если j ≠ k, 2e_k < e_j,
+   f_k > 0 — ошибка строго падает; цепь конечна при фиксированном бюджете.
+3. Стоп: если ни одного строгого улучшения нет, то для донора f_k ≠ 0:
+   e_j(f_j) ≤ 2·e_k(f_k). Полный непрерывный n-слойный алгоритм отсюда не выводим.
+4. Если c_i/2^{f_i} одинаковы для всех i и Σf = B, то f минимизирует Σ c_i/2^{f_i}
+   среди всех g с той же суммой. Применять только при уже найденном выравнивающем f.
 
-[TernaryExact.lean](Hagi/Runtime/TernaryExact.lean) переводит
-это в energy bound лишь при `0≤κ` и отдельной `h_emp_lip: dE ≤ κ*√(∑i(w_i-qTern
-s w_i)²)`. [Ternary.lean](Hagi/Energy/Ternary.lean) и
-[Ternary.lean](Hagi/Energy/Ternary.lean) — injective five-trits byte block;
-[TernaryExact.lean](Hagi/Runtime/TernaryExact.lean)
-возвращает quantized, не raw values. Это формат, не гарантия ABI/heap size.
+### 6.3 BF16: delta-read под гвардом
 
-При фиксированном pattern `q`, `0<∑q_i²`, оптимальный масштаб `s₀=(∑q_i
-x_i)/(∑q_i²)` ([Ternary.lean](Hagi/Energy/Ternary.lean)) минимизирует
-squared reconstruction error среди real scales; это не minimax-scale и не
-оптимизация pattern.
+1. Код BF16 (знак, exponent 0..254, fraction) декодируется точно в ℚ, включая
+   signed zero и subnormals; это не packed layout.
+2. Guard (одинаковый binade, неотрицательные знаки, ненулевой exponent): точная разность
+   decode(new) − decode(anchor) в коде. Рецепт: delta = nearest(decode new − decode anchor);
+   readback = nearest(decode delta + decode anchor); вне guard читать decode(new) напрямую.
+3. FTZ при subnormal delta ломает nearest-посылку: для anchor 2^127 и new = 129/128
+   восстановление даёт нуль — (new − anchor) + anchor нельзя подставлять вместо fallback.
+Не доказаны packed storage, FTZ, физическая экономия памяти и held-out CE. Гард шага — §12.2.
 
-### 6.2 Per-block scale и bit-reallocation
+### 6.4 Low-rank: предел и горлышко градиента
 
-Блоки по пять весов: `blockPenalty` — минимум двух доказанных score;
-минимизируем по 255 codes в каждом блоке.
-[CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean) — exact
-minimum суммарного declared certificate;
-[CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean):
+Формализация: [EckartYoungLower.lean](Hagi/External/Flywheel/EckartYoungLower.lean),
+[FrobeniusNorm.lean](Hagi/External/Flywheel/FrobeniusNorm.lean), [NegDiagRank.lean](Hagi/External/Flywheel/NegDiagRank.lean),
+[LogitGrad.lean](Hagi/Contracts/LogitGrad.lean), [GradientBottleneck.lean](Hagi/Contracts/GradientBottleneck.lean).
 
-```
-CE(joint selected) ≤ CE(raw) + ∑g blockPenalty_g.
-```
+1. Любая замена B ранга ≤ k оставляет ошибку ‖W − B‖_F ≥ квадратичный хвост сингулярных
+   чисел W за k. Бюджет e_rank — фундаментальный предел, не артефакт алгоритма.
+2. Знаковые матрицы обновлений (diag < 0, вне диагонали ≥ 0) со строго отрицательными
+   строчными суммами инъективны. Слабая версия (суммы ≤ 0) ложна — лапласиан убивает константу.
+3. Строка логит-градиента = softmax − эмпирическое распределение следующего токена N:
+   сумма по строке 0; вне цели строго положительно; в цели строго отрицательно (словарь
+   нетривиален); |row|₁ ≤ 2 для суб-вероятностного N.
+4. Горлышко: всякое достижимое обновление логитов Δ ранга ≤ k оставляет остаток
+   ‖G − Δ‖_F ≥ хвост сингулярных чисел матрицы логит-градиента за k.
+   «Голова ранга D ⇒ обновления ранга ≤ 2D» — посылка, не вывод.
 
-При `G>0`
-[CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean)
-сравнивает `255G` logical score calls с `255^G` assignments;
-[CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean) связывает payload с
-выбранными параметрами. Счёт — не время/FLOPs/память ABI.
+### 6.5 Динамика маршрутизации
 
-Исполняемый селектор —
-[CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean): foldl-argmin по
-`List.finRange 255` с seed `knownSampleScale`. Мосты:
-`selectedGroupScalesExec_cost_eq` (`blockPenalty (exec g) = blockPenalty
-(selectedGroupScales g)`), `selectedGroupScalesExec_score_le` (минимальность
-над 255-семейством), `selectedGroupScalesExec_total_le` (суррогатная сумма).
-Сравнение на ℝ классическое, def noncomputable — исполняется алгоритм (конечный
-fold), не оператор выбора.
+Формализация: [Routing.lean](Hagi/Model/Routing.lean), [MirrorHedge.lean](Hagi/Optimization/MirrorHedge.lean).
 
-Перенос бита. При `e_l(b)=layerError c_l b=c_l/2^b` перенос одного бита из `k`
-в `j` меняет ошибку на `e_k-e_j/2`
-([BitAlloc.lean](Hagi/Budget/BitAlloc.lean)). Делаем перенос, если `j≠k`,
-`2e_k<e_j`, `f_k>0`: ошибка строго падает
-([BitAlloc.lean](Hagi/Budget/BitAlloc.lean));
-[BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) запрещает
-бесконечную цепь при фиксированном бюджете. При `∀i, 0≤c_i` и отсутствии
-строгого улучшения для всех `j≠k` с `0<f_k`
-[BitAlloc.lean](Hagi/Budget/BitAlloc.lean) для donor `f_k≠0` даёт
-`layerError(c_j)(f_j) ≤ 2*layerError(c_k)(f_k)`. Полный continuous clamped
-n-layer алгоритм отсюда не выводим.
+1. Ratchet (точно): a⁺_j/a⁺_k = (a_j/a_k)·e^{Δs_j − Δs_k}. Сдвиг скоров Δs = c·a (c > 0)
+   за один шаг строго повышает шансы более внимательного ключа (фактор e^{c(a_j − a_k)}).
+2. Сторона значений: A⁺_j = A_j + η·a_j·‖δ‖² (монотонно по a_j). Только один шаг;
+   итерируемый экспоненциальный рост не утверждается.
+3. Deadlock-свидетель: три ключа, скор = ln внимания — полезный ключ получает ровно
+   ε = 1/10, его вклад в градиент запроса ≤ ε·M.
+4. Анти-лок-ин (exponential weights, потери ≥ 0): нормированный вес любого ключа
+   ≥ (1/K)·e^{−η·Σℓ} — роутер не может навсегда shut out ключ с ограниченными потерями.
 
-Continuous certificate: если `c_i>0`, `∑f=∑g=B`, `n>0` и `c_i/2^{f_i}`
-одинаково для всех `i`, то
-[BitAlloc.lean](Hagi/Budget/BitAlloc.lean) даёт `totalErrorCont
-c f ≤ totalErrorCont c g`. Применяем только при уже найденном equalizing `f`.
+### 6.6 Адамар-некогерентность ↔ тернарная квантизация
 
-### 6.3 BF16: логический носитель и guarded delta-read
+Формализация: [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean).
+Мотивация — QuIP# (Thm 4.1); μ-некогерентность — всегда ПОСЫЛКА.
 
-[BF16Delta.lean](Hagi/Runtime/BF16Delta.lean): знак, raw
-exponent `0..254` и fraction описывают все конечные BF16-коды; `decode`
-отображает их точно в `ℚ`, включая signed zeros и subnormals. Это не packed
-16-bit layout.
+1. Адамар не подавляет ∞-норму универсально: для x = (2, 2) ‖Hx‖∞ = ‖x‖₂ = 2√2 > 3/2 —
+   насыщение тернарной сетки при s = 1.
+2. Если ‖x‖₂ ≤ s·√d и ‖Hx‖∞ ≤ μ·‖x‖₂/√d (0 ≤ μ ≤ 1), то каждая координата Hx в |y| ≤ 3s/2:
+   хвост насыщения равен нулю, Σ(ошибки)² ≤ d·(s/2)² — чистое полу-шаговое округление.
+3. До квантования логиты инвариантны точно: (W·Hᵀ)·(H·x) = W·x; после — приближённо.
+4. Если сырые веса — Адамар-образ некогерентного источника и все в диапазоне,
+   штраф блока ≤ 2·featureAbsSum·√5·lvl/2. Post-quantization логит-гарантий нет.
 
-Guard `Hagi.Runtime.BF16Delta.SamePositiveNormalBinade`: неотрицательные знаки,
-равные raw exponents, ненулевой exponent. Тогда
-[BF16Delta.lean](Hagi/Runtime/BF16Delta.lean)
-строит точную разность в `Code`, включая zero, negative и subnormal cases.
-Посылки nearest нужны для самого бэкенда (`exists_IsNearest` не задаёт
-executable RNE или tie rule). Рецепт для исходного и нового кодов:
+### 6.7 MDL: три валюты
 
-- delta с посылкой
-  `Hagi.Runtime.BF16Delta.IsNearest (decode new -decode anchor) delta`;
-- при guard readback с посылкой
-  `Hagi.Runtime.BF16Delta.IsNearest (decode delta + decode anchor) readback`;
-  вне guard использовать `decode new` независимо от readback;
-- [BF16Delta.lean](Hagi/Runtime/BF16Delta.lean)
-  возвращает `decode new`.
-
-FTZ при subnormal delta может нарушить nearest-посылку. Вне guard
-[BF16Delta.lean](Hagi/Runtime/BF16Delta.lean):
-для anchor `2^127` и new `129/128` nearest delta равна `-anchor`, а
-reconstruction — нуль; `(new-anchor)+anchor` нельзя подставлять вместо
-fallback. Не доказаны packed storage, FTZ, физическая экономия памяти/времени,
-улучшение обучения и held-out CE. BF16-гард шага — §12.2.
-
-### 6.4 Certified low-rank замена и градиентное горлышко
-
-Любая замена `B` с `rank B ≤ k` оставляет Frobenius-ошибку не меньше
-квадратичного хвоста сингулярных чисел —
-[EckartYoungLower.lean](Hagi/External/Flywheel/EckartYoungLower.lean)
-(нижняя граница к
-[FrobeniusNorm.lean](Hagi/External/Flywheel/FrobeniusNorm.lean)). Бюджет
-e_rank — фундаментальный предел, а не артефакт алгоритма. Прямоугольная форма —
-§15.5.
-
-Для знаковых матриц обновлений (отрицательная диагональ, неотрицательная
-внедиагональ)
-[NegDiagRank.lean](Hagi/External/Flywheel/NegDiagRank.lean):
-при строго отрицательных строчных суммах оператор инъективен. Слабая версия
-(суммы `≤ 0`) ложна — лапласиан на двух вершинах убивает константный вектор;
-строчные суммы ровно ноль (softmax минус эмпирические частоты) требуют
-лапласианной формулировки ранга и не утверждаются.
-
-Носитель строки логит-градиента — softmax минус эмпирическое распределение
-следующего токена — [LogitGrad.lean](Hagi/Contracts/LogitGrad.lean): обобщение
-`ceResidual` с one-hot на суб-вероятностные `N`. Строчные факты: суммы ноль при
-вероятностных `N` (`logitGrad_row_sum_zero`), строго положительное смещение вне
-one-hot цели (`logitGrad_pos_off_target`), строго отрицательное в цели при
-нетривиальном словаре (`logitGrad_neg_at_target`; посылка `∃ w ≠ t c`),
-абсолютная строчная масса `≤ 2` для суб-вероятностных `N`
-(`abs_logitGrad_row_le_two`), `smax_lt_one`.
-
-Сборка — [GradientBottleneck.lean](Hagi/Contracts/GradientBottleneck.lean):
-всякое достижимое логит-обновление `Δ` с `rank Δ ≤ k` оставляет
-Frobenius-остаток не меньше квадратичного хвоста сингулярных чисел `logitGradM`
-за `k`. Посылки:
-
-| Посылка | Роль |
-| --- | --- |
-| `hΔ : Δ.rank ≤ k` | достижимость: ранг обновления ограничен |
-| `∃ w ≠ t c` (только neg-at-target) | нетривиальный словарь |
-| суб-вероятность `N` (0 ≤ N, ∑ ≤ 1) | только для |row| ≤ 2 |
-
-«Голова ранга D ⇒ достижимые обновления ранга ≤ 2D» — посылка, не вывод. При `k
-≥ n` хвост пуст и оценка тривиальна.
-
-### 6.5 Динамика маршрутизации: odds-ratchet, deadlock, анти-лок-ин
-
-Ratchet — точное обновление шансов softmax
-([Routing.lean](Hagi/Model/Routing.lean)): `a⁺j/a⁺k = (aj/ak)·e^(Δsj−Δsk)`.
-Его локальная эксплуатация — [Routing.lean](Hagi/Model/Routing.lean): сдвиг
-скоров, пропорциональный строке внимания (Δs = c·a, c > 0), за один шаг строго
-увеличивает шансы более внимательного ключа (фактор `e^(c(aj−ak)) > 1`). На
-стороне значений — точное V-шаговое тождество `ratchet_advantage_step`: `A⁺j =
-Aj + η·aj·‖δ‖²` (монотонная форма `ratchet_advantage_mono`). Утверждается
-только один шаг; итерируемый экспоненциальный рост — нет.
-
-Deadlock-свидетель [Routing.lean](Hagi/Model/Routing.lean): 3-ключевой
-softmax (скоры = логарифмы рационального вектора внимания, `exp∘log`
-сокращается точно) даёт полезному ключу внимание ровно ε = 1/10; его вклад в
-градиент запроса (член a·A•k) имеет норму ≤ ε·M.
-
-Анти-лок-ин `ewNorm_survivor_lower` (Hagi/Optimization/MirrorHedge.lean): при
-неотрицательных потерях и η ≥ 0 нормированный вес любого ключа ≥
-(1/K)·exp(−η·Σℓ) — роутер не может навсегда shut out ключ с ограниченными
-потерями. Посылки слабее регрет-стороны (`hsurv_derived` требует ℓ ∈ [0,1];
-регрет при ℓ ≥ 0 не утверждается).
-
-Не утверждается: скор-стороннее тождество `Δs = η‖δ‖²·x_iᵀ(x_j−x_i)` и первый
-порядок `sign(Δa) = sign(a−Σa²)`; монитор эффективного ранга/энтропии роутера.
-
-### 6.6 Мост Хadamard-некогерентности ↔ тернарной квантизации
-
-Мотивация — QuIP# (Thm 4.1); μ-некогерентность — всегда ПОСЫЛКА. Адамар не
-подавляет ∞-норм универсально:
-[HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean)
-— при `k = 1`, `x = (2, 2)` `‖Hx‖∞ = ‖x‖₂ = 2√2`, координата `2√2 > 3/2`
-насыщает тернарную сетку при `s = 1`.
-
-- [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean):
-  при `‖x‖₂ ≤ s·√d` (d = 2^k, s > 0) и посылке `‖Hx‖∞ ≤ μ·‖x‖₂/√d` с
-  `0 ≤ μ ≤ 1` каждая координата `Hx` лежит в `|y| ≤ 3s/2`, хвост
-  насыщения `satTail` зануляется.
-- [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean):
-  тогда суммарная квадратичная ошибка ≤ `d·(s/2)²` — чистое
-  полу-шаговое округление.
-- [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean):
-  до квантования логиты инвариантны точно:
-  `(W·Hᵀ) *ᵥ (H *ᵥ x) = W *ᵥ x`; после квантования тождество приближённое.
-- [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean)
-  и
-  [HadamardTernaryBridge.lean](Hagi/Contracts/HadamardTernaryBridge.lean):
-  если сырые веса блока — Адамар-образ некогерентного источника и все в
-  диапазоне, хвост в `groupStructuralPenalty` исчезает, и `blockPenalty`
-  (потребитель из CEGroupedScale) ≤ `2·featureAbsSum·√5·lvl/2`.
-
-Post-quantization логит-гарантий нет.
-
-### 6.7 MDL: счёт блоков состояния
-
-`Hagi/Step/MDLThreeCurrency.lean`: `cstateBlocks` — счёт 16-бит упакованных
-блоков (инстанс `DyadicTernary dyadicBlock`); учётная лемма
-`double_counting_identification_forced`: коллапс двойного учёта `cst = L_pred`
-возможен только при явном проверяемом равенстве «счёт блоков = функция потерь»
-(λ_M ≠ 0). Валюты разделены структурно: block count ≠ data code length.
+Формализация: [MDLThreeCurrency.lean](Hagi/Step/MDLThreeCurrency.lean).
+Счёт 16-бит упакованных блоков состояния ≠ длина кода данных ≠ функция потерь;
+коллапс двойного учёта возможен только при явном проверяемом равенстве (λ_M ≠ 0).
 
 ### 6.8 Двухстадийная квантизация с поворотом: согласование
 
-Модуль `Hagi/Contracts/HadamardRotateInvariant.lean`. `rotate_mul_transpose`:
-`(X·H)·(Wᵀ·H)ᵀ = X·W` для ортогональной `H` — обратный поворот квантованных весов не
-нужен; `hadamard_rotate_mul_transpose` — для матрицы Сильвестра (точно при `2^k`).
-При двух стадиях поворот только первой стадии ломает согласование:
-`two_stage_error_split` — ошибка = ошибка без поворота + член
-`X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`; измерено в коде: +3.55 → +4.15 nat. Согласованный вариант —
-`two_stage_rot_both`: вторая стадия квантует повёрнутый остаток `WᵀH − Q₁`, тогда
-`(XH)·Ãᵀ = X·(H·Ãᵀ)` и `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ` — ошибка весов равна ошибке в
-повёрнутых координатах.
+Формализация: [HadamardRotateInvariant.lean](Hagi/Contracts/HadamardRotateInvariant.lean).
+
+1. Для ортогональной H (Сильвестр — точно при d = 2^k): (X·H)·(Wᵀ·H)ᵀ = X·W — обратный
+   поворот квантованных весов не нужен; норма Фробениуса инвариантна.
+2. Поворот только первой стадии при двух стадиях ломает согласование: ошибка = ошибка
+   без поворота + X·Q₁ − (XH)·Q₁·(WᵀH)ᵀ. Измерено в коде: +3.55 → +4.15 nat.
+3. Согласованный вариант: вторая стадия квантует повёрнутый остаток WᵀH − Q₁; тогда
+   (XH)·Ãᵀ = X·(H·Ãᵀ) и W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ — ошибка весов равна ошибке в
+   повёрнутых координатах. Критерий применимости — некогерентность (cohSq), не норма.
 
 ## 7. HNet: стартовый ratio из continuous cost-модели
 
