@@ -258,6 +258,12 @@ ExactKVCache, DepthExitCert, арифметический архиватор MWU
 Отмечено: сертификат шага для нелинейного ствола (§3.12a, `ceOneHot_line_majorize_of_remainder_at_endpoint`)
 прямо применим к `CertifiedBennettTrainer` HAGI-Prime (JVP там уже аналитический).
 
+### certified_step (optimal_lm.py:1460) — разрыв найден 2026-11-30
+Живой шаг использует линейный мажоризатор на нелинейном стволе (JVP через forward AD),
+без члена 2ρ‖D‖² — сертификат нестрогий, держится на backtest. §3.12a даёт a-priori
+сертификат: ρ измеряется по уже вычисляемым логитам f(θ+η₀D). Рекомендация в TO-CODE
+п.2 (приоритет). Это единственное место живого пути, где теория сильнее кода.
+
 ### 7f7cd41 / e2a077b (сертифицировано 2026-11-30)
 Код-агент внедрил наши результаты: `paired_margin_eb_clipped` (односторонний клиппинг
 `clip_lower_one_sided`), SemCache zero-pad (`cosSim_zeroPad_invariant`), self-coder
