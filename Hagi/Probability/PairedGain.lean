@@ -771,4 +771,22 @@ theorem admit_false_le_clipped_one_sided {V : Type} [Fintype V] [Nonempty V] (q 
   exact admit_false_le_shifted q hq0 hq1 (fun v => clip c (D v)) (2 * c) (by linarith) hbnd sig hsig hvar n hn α hα hα2 g₀ hmu'
 
 
+/-- Следствие для кода (c8f2c17): δ/2 на каждое условие ⇒ ложный приём ≤ δ. -/
+theorem admit_two_conditions_half_delta {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v)
+    (hq1 : ∑ v, q v = 1) (D₁ D₂ : V → ℝ) (b₁ b₂ : ℝ) (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂)
+    (hbnd₁ : ∀ v, |D₁ v - ∑ v', q v' * D₁ v'| ≤ b₁) (hbnd₂ : ∀ v, |D₂ v - ∑ v', q v' * D₂ v'| ≤ b₂)
+    (sig₁ sig₂ : ℝ) (hsig₁ : 0 < sig₁) (hsig₂ : 0 < sig₂)
+    (hvar₁ : ∑ v, q v * (D₁ v - ∑ v', q v' * D₁ v') ^ 2 ≤ sig₁)
+    (hvar₂ : ∑ v, q v * (D₂ v - ∑ v', q v' * D₂ v') ^ 2 ≤ sig₂)
+    (n : ℕ) (hn : 0 < n) (δ : ℝ) (hδ : 0 < δ) (hδ2 : δ < 2) (g₁ g₂ : ℝ)
+    (hμ₁ : ∑ v, q v * D₁ v ≤ g₁) (hμ₂ : ∑ v, q v * D₂ v ≤ g₂) :
+    prodPq (fun _ : Fin n => q) (fun ω : Fin n → V => ¬ (((∑ i, D₁ (ω i)) / n - radius sig₁ b₁ n (δ / 2) > g₁) ∧
+      ((∑ i, D₂ (ω i)) / n - radius sig₂ b₂ n (δ / 2) > g₂))) ≥ 1 - δ := by
+  have hp : 0 < δ / 2 := by linarith
+  have hlt : δ / 2 < 1 := by linarith
+  have h := admit_two_conditions_false_le q hq0 hq1 D₁ D₂ b₁ b₂ hb₁ hb₂ hbnd₁ hbnd₂ sig₁ sig₂ hsig₁ hsig₂
+    hvar₁ hvar₂ n hn (δ / 2) (δ / 2) hp hlt hp hlt g₁ g₂ hμ₁ hμ₂
+  rw [show δ / 2 + δ / 2 = δ by ring] at h
+  exact h
+
 end Hagi.Probability.PairedGain
