@@ -258,6 +258,13 @@ ExactKVCache, DepthExitCert, арифметический архиватор MWU
 Отмечено: сертификат шага для нелинейного ствола (§3.12a, `ceOneHot_line_majorize_of_remainder_at_endpoint`)
 прямо применим к `CertifiedBennettTrainer` HAGI-Prime (JVP там уже аналитический).
 
+### 7f7cd41 / e2a077b (сертифицировано 2026-11-30)
+Код-агент внедрил наши результаты: `paired_margin_eb_clipped` (односторонний клиппинг
+`clip_lower_one_sided`), SemCache zero-pad (`cosSim_zeroPad_invariant`), self-coder
+(AST einsum→matmul, автотест в подпроцессе, .bak-откат). Фикс `_proj_out`: сторона
+проекции выбирается по форме базиса (входное пространство → правая x − (xU)Uᵀ) —
+согласовано с конвенцией `rhoFree` (U — столбцы базиса). Замечаний нет.
+
 ### Аудит HAGI-Prime «Потолки сняты» (2026-11-30) — проверено формально
 - Клайм «xor_shifted решён через эквивалентную формулу (((x ⊕ 37) + 253) mod 256) ⊕ 37» —
   ЛОЖНО (Hagi/Semantics/XorConjugate.lean, native_decide): формула даёт 7 при i = 0,

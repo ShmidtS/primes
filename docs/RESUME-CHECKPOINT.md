@@ -20,7 +20,7 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 - Every commit passes the full battery; Freeze 9812 declarations. Caveat:
   `declarations.lock` is gitignored — on a fresh clone Freeze writes a new lock
   and passes without comparing; the guarantee lives only on this machine.
-- HAGI_v2 head at last check `3d0e8e4` (Polar-Express X2·(X2·X) factorization, −25 % FLOPs; pure `Matrix.mul_assoc`). Prior `55edeff` (Hadamard via cohSq for `emb` only, per `two_stage_rot_both`; stable window grid; paired-anchor radius 0.517 → 0.0025; HAGI_PAIRED_ANCHOR flag removed = default). Prior `1e2d126`: HAGI_RADIUS=wr heuristic + HAGI_MOMENTUM_RESET, both default off. Live from our theory: paired EB gate,
+- HAGI_v2 head at last check `7f7cd41` (self-coder: AST einsum→matmul with subprocess autotest + .bak rollback; e2a077b: paired_margin_eb_clipped via our `clip_lower_one_sided`, SemCache zero-pad via `cosSim_zeroPad_invariant`, `_proj_out` side-by-shape fix — certified consistent with `rhoFree` column-basis convention). Prior `3d0e8e4` (Polar-Express X2·(X2·X) factorization, −25 % FLOPs; pure `Matrix.mul_assoc`). Prior `55edeff` (Hadamard via cohSq for `emb` only, per `two_stage_rot_both`; stable window grid; paired-anchor radius 0.517 → 0.0025; HAGI_PAIRED_ANCHOR flag removed = default). Prior `1e2d126`: HAGI_RADIUS=wr heuristic + HAGI_MOMENTUM_RESET, both default off. Live from our theory: paired EB gate,
   MixWeights (54), rho_free growth trigger (57), Hadamard via cohSq only on
   `emb` only (56 LIVE per `two_stage_rot_both`; global rotation withdrawn), two-condition selection (0cfb555, point thresholds).
 - Closed by the code agent: BUG 49 (f5c549a), double-counted stage-2 bytes
