@@ -227,6 +227,7 @@
 
 - Не доказано: консервативность выборки без возвращения относительно iid-EB; независимость раундов от обновления θ — модель, граница условная.
 - [HadamardRotateInvariant.lean](Hagi/Contracts/HadamardRotateInvariant.lean) — `rotate_mul_transpose`: для ортогональной `H` выполнено `(X·H)·(Wᵀ·H)ᵀ = X·W` — обратный поворот квантованных весов не нужен; `frob_sq_inv` — норма Фробениуса инвариантна; `rotate_mul_transpose_gen` (любой конечный индекс) и `hadamard_rotate_mul_transpose` (Сильвестр, точно при `2^k`); `two_stage_error_split` — при повороте только первой стадии ошибка = ошибка без поворота + несогласование `X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`; `two_stage_rot_both` — поворот обеих стадий согласован: `(XH)·Ãᵀ = X·(H·Ãᵀ)`, `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ`.
+- при повороте обеих стадий ‖W − H·Ãᵀ‖²_F = ‖WᵀH − Ã‖²_F. — формализация: `two_stage_rot_both_frob`
 
 ## Hagi/Core/
 
@@ -692,6 +693,7 @@
 | `mgda_eq_of_stationary`, `batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary` | `ε = 0` ⇒ смесь = min-norm точке hull; инстанс канона `batchGradientMinimizer` (BatchCEDescent.lean:362; потребитель `evaluatedBatchMinimumNormPath_floor_kept_and_objective_lt` FixedBatch.lean:147) | Hagi/Model/BatchCEDescentMgdaCode.lean:126, :146 |
 
 - Точно на остановке, приближённо `(2ε)` по допуску. Witness: α = (1/2, 1/2) = `segmentMinNorm` e0 e1 (ProjectionDescent.lean:75); негативы [2,−1], [1,0]. Не доказано: код решает на `g/‖g‖`, канон — на raw (моста нет); скорость `O(1/k)`.
+- при a, b, T, s > 0, n ≥ 1, |n − s| ≤ 1 и a·T·s³ = 2·b·T²: цена целочисленного ratio переплачивает не больше `b·T²·(2n + s)/(n²·s³)`. — формализация: `hnet_ratio_round_gap`
 
 ## Hagi/Model/EnergyReasoning/
 
@@ -969,6 +971,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - для фактической цепочки `x(t+1)=step(x t)` — формализация: `certs_telescope`
   при `T > 0` цель строго убывает, а `risk(x T) ≤ risk(x0)+T·riskLim`.
+- при 0 ≤ μ и ⟨g_old, g_new⟩ ≤ 0 момент m = μ·g_old + g_new даёт ⟨g_new, m⟩ ≤ ‖g_new‖²; при μ·⟨g_old, g_new⟩ < −‖g_new‖² — ⟨g_new, m⟩ < 0 (шаг вдоль момента идёт вверх); reset m = g_new даёт ‖g_new‖². — формализация: `momentum_cross_domain`
+- SAM: если локальная острота samW(x) − f(x) ≤ sharp и шаг убывает samW на δ, то f(x') ≤ f(x) − (δ − sharp); при плоском минимуме — ровно δ. — формализация: `sam_descent_bridge`
 
 ## Hagi/Semantics/
 

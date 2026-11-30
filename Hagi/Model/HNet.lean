@@ -117,7 +117,7 @@ private theorem hnetOptRatio_cube (a b T : ℝ)
   rw [hcube]
   field_simp [ha.ne']
 
-private theorem hnet_cost_gap (a b T r s : ℝ)
+theorem hnet_cost_gap (a b T r s : ℝ)
     (hT : 0 < T) (hr : 0 < r) (hs : 0 < s)
     (hcube : a * T * s ^ 3 = 2 * b * T ^ 2) :
     a*T*r + b*T^2/r^2 - (a*T*s + b*T^2/s^2) =
@@ -176,5 +176,23 @@ theorem hnet_opt_ratio_unique (a b T r : ℝ)
   have hrs : r-hnetOptRatio a b T = 0 := (sq_eq_zero_iff).mp hsquare
   linarith
 
+/-- Целочисленный ratio: любой кандидат n с |n − s| ≤ 1 (например ⌈s⌉ или round s) переплачивает
+не больше `b·T²·(2n + s)/(n²·s³)` — ошибка округления входит квадратично, как и вся цена
+отклонения от оптимума. -/
+theorem hnet_ratio_round_gap (a b T s n : ℝ) (ha : 0 < a) (hb : 0 < b) (hT : 0 < T)
+    (hs : 0 < s) (hn : 0 < n) (hnear : |n - s| ≤ 1)
+    (hcube : a * T * s ^ 3 = 2 * b * T ^ 2) :
+    a*T*n + b*T^2/n^2 - (a*T*s + b*T^2/s^2) ≤ b*T^2*(2*n + s)/(n^2*s^3) := by
+  have hgap := hnet_cost_gap a b T n s hT hn hs hcube
+  have h2n : 0 ≤ 2*n + s := by positivity
+  have hsq : (n - s)^2 ≤ 1 := by
+    calc (n - s)^2 = |n - s|^2 := by rw [sq_abs]
+      _ ≤ 1^2 := (sq_le_sq₀ (abs_nonneg _) (le_of_lt (by norm_num : (1:ℝ) > 0))).2 hnear
+      _ = 1 := by norm_num
+  have hden : 0 < n^2 * s^3 := by positivity
+  have hle : b*T^2*(n-s)^2*(2*n+s)/(n^2*s^3) ≤ b*T^2*1*(2*n+s)/(n^2*s^3) := by
+    apply div_le_div_of_nonneg_right _ hden.le
+    gcongr
+  rw [mul_one] at hle
+  linarith
 end Hagi.Model.HNet
-
