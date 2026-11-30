@@ -212,54 +212,36 @@ theorem lion_descent (J : Objective k) (x m : k → ℝ)
     (fun i => signScale m * sgn1 (m i))
     (scaled_sign_aligned_of_coherence J x m hcoh) eta heta hetaL
 
-end Hagi.Unified.SignDescent
-
-/-!
-# Мост SAM → DescentCore
-
-Спуск по worst-neighbor цели `samW` переносится на
-истинный лосс с потерей на остроту: если локальная
-острота (samW − L) в текущей точке ≤ sharp, а шаг
-гарантированно убывает samW на delta, то истинный лосс
-убывает минимум на delta − sharp. Плоские минимумы
-(малая острота) делают спуск по SAM-цели честным спуском
-по истинной цели.
--/
-
-namespace Hagi.Unified.SamDescent
-
-open Hagi.Unified.DescentCore Hagi.Optimization.SAM
-
-variable {k : Type*} [Fintype k]
-
-/-- ГЛАВНЫЙ МОСТ: спуск по SAM-цели + оценка остроты
-⟹ спуск по истинной цели. -/
-theorem sam_descent_bridge (J : Objective k) (rho : ℝ)
-    (hr : 0 ≤ rho) (x x' : k → ℝ) (delta sharp : ℝ)
-    (hbdd : BddAbove (J.f '' (fun e => x + e) '' ball rho))
-    (hbdd' : BddAbove (J.f '' (fun e => x' + e) '' ball rho))
-    (hsharp : samW J.f rho x - J.f x ≤ sharp)
-    (hsam : samW J.f rho x' ≤ samW J.f rho x - delta) :
-    J.f x' ≤ J.f x - (delta - sharp) := by
-  have hge0 : J.f x ≤ samW J.f rho x := sam_ge J.f rho hr x hbdd
-  have hge' : J.f x' ≤ samW J.f rho x' := sam_ge J.f rho hr x' hbdd'
-  have hkey : J.f x' ≤ samW J.f rho x - delta := by
-    linarith [hge', hsam]
-  have hlx : samW J.f rho x ≤ J.f x + sharp := by
-    linarith [hsharp]
+/-- Момент поверх смены домена: буфер m = μ·g_old + g_new несёт градиент старого домена.
+   Если старый и новый градиенты не когерентны (⟨g_old, g_new⟩ ≤ 0), момент не добавляет
+   сигнала нового домена: ⟨g_new, m⟩ ≤ ‖g_new‖²; при сильной антикогерентности —
+   ⟨g_new, m⟩ < 0, шаг вдоль момента первого порядка идёт ВВЕРХ по новому домену.
+   Reset (m = g_new) даёт ровно ‖g_new‖². -/
+theorem momentum_cross_domain (k : Type) [Fintype k] (gOld gNew : k → ℝ) (μ : ℝ)
+    (hμ : 0 ≤ μ) (hnoncoh : ∑ i, gOld i * gNew i ≤ 0) :
+    ∑ i, gNew i * (μ * gOld i + gNew i) ≤ ∑ i, gNew i ^ 2 := by
+  have h1 : ∑ i, gNew i * (μ * gOld i + gNew i)
+      = μ * (∑ i, gNew i * gOld i) + ∑ i, gNew i ^ 2 := by
+    simp only [mul_add, Finset.sum_add_distrib, sq, mul_left_comm (gNew _) μ (gOld _), ← Finset.mul_sum]
+  rw [h1]
+  have hnc : ∑ i, gNew i * gOld i ≤ 0 := by
+    calc ∑ i, gNew i * gOld i = ∑ i, gOld i * gNew i :=
+          Finset.sum_congr rfl fun i _ => mul_comm _ _
+      _ ≤ 0 := hnoncoh
+  have h2 : μ * (∑ i, gNew i * gOld i) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hμ hnc
   linarith
-
-/-- СЛЕДСТВИЕ: сертифицированный спуск по SAM-цели при
-нулевой остроте (плоский лосс на шаре) — чистый спуск по
-истинной цели. -/
-theorem sam_descent_flat (J : Objective k) (rho : ℝ)
-    (hr : 0 ≤ rho) (x x' : k → ℝ) (delta : ℝ)
-    (hbdd : BddAbove (J.f '' (fun e => x + e) '' ball rho))
-    (hbdd' : BddAbove (J.f '' (fun e => x' + e) '' ball rho))
-    (hflat : samW J.f rho x = J.f x)
-    (hsam : samW J.f rho x' ≤ samW J.f rho x - delta) :
-    J.f x' ≤ J.f x - delta := by
-  have := sam_descent_bridge J rho hr x x' delta 0 hbdd hbdd' (by linarith) hsam
-  simpa using this
-
-end Hagi.Unified.SamDescent
+/-- Сильная антикогерентность: μ·⟨g_old, g_new⟩ < −‖g_new‖² ⇒ момент антикогерентен новому
+   градиенту — шаг вдоль m не сертифицирован (`lion_descent` неприменим, посылка hcoh ложна
+   по знаку). -/
+theorem momentum_anticoh_of_strong (k : Type) [Fintype k] (gOld gNew : k → ℝ) (μ : ℝ)
+    (hstrong : μ * (∑ i, gNew i * gOld i) < -(∑ i, gNew i ^ 2)) :
+    ∑ i, gNew i * (μ * gOld i + gNew i) < 0 := by
+  have h1 : ∑ i, gNew i * (μ * gOld i + gNew i)
+      = μ * (∑ i, gNew i * gOld i) + ∑ i, gNew i ^ 2 := by
+    simp only [mul_add, Finset.sum_add_distrib, sq, mul_left_comm (gNew _) μ (gOld _), ← Finset.mul_sum]
+  rw [h1]; linarith
+/-- Reset момента на смене домена: m = g_new даёт полный сигнал нового домена. -/
+theorem momentum_reset_full_signal (k : Type) [Fintype k] (gNew : k → ℝ) :
+    ∑ i, gNew i * gNew i = ∑ i, gNew i ^ 2 := by
+  exact Finset.sum_congr rfl fun i _ => by ring
+end Hagi.Unified.SignDescent

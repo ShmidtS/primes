@@ -312,6 +312,7 @@ import Hagi.Model.LogitPSV
 import Hagi.Unified.StepContract
 import Hagi.Training.StepProvider
 import Hagi.Unified.SignDescent
+import Hagi.Unified.SamDescent
 import Hagi.Unified.SignComp
 import Hagi.Unified.RateTheory
 import Hagi.Unified.DescentCore

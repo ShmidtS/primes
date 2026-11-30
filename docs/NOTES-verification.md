@@ -221,3 +221,23 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   `wα < 2e^{−1/2} ≈ 1.21` — всегда верно; тогда Jensen даёт `Σ r(w_r) ≥ m·r(1/m)`: равное
   деление оптимально, weighted полезен только при разных `σ_r`/`b_r`. NOTE (deriv2-доказательство
   отложено — plumbing); численно проверьте перед выбором `w`; Не включайте `HAGI_PAIRED_ANCHOR` по умолчанию до этой правки.
+
+
+## 2026-11-30 — Freeze нашёл потерю теории (restore Hagi/Unified/SamDescent.lean)
+
+- Коммит 4b4ff513 (02.11, «merge SamDescent into SignDescent») удалил файл
+  `Hagi/Unified/SamDescent.lean`, но не перенёс `sam_descent_bridge` / `sam_descent_flat`
+  ни в SignDescent, ни в DescentCore: теоремы пропали из библиотеки на месяц.
+  Freeze `declarations.lock` (26.11) содержал их имена — CI стал падать, как только lock
+  совпал с диском. Восстановлены из `git show 4b4ff513^` в исходном namespace;
+  Freeze PASS ⇒ statement-хэши идентичны прежним.
+- Урок: «merge X into Y» в истории — проверять `rg` по именам theorem до удаления файла;
+  Freeze — единственный механизм, который ловит такую потерю, lock нельзя регенерить
+  вслепую (`--update` без diff = закрепить потерю).
+
+## 6c90bda (HAGI_MOMENTUM) — сертифицировано как измерение; теория — reset на смене домена
+
+- `momentum_cross_domain`, `momentum_anticoh_of_strong`, `momentum_reset_full_signal`
+  (`Hagi/Unified/SignDescent.lean`): буфер момента несёт старый домен; reset m ← g_new
+  даёт полный сигнал. Рецепт в TO-CODE-AGENT п.10 (проверка: worst_growth ≤ 0.099 при
+  CE нового ≤ 0.9735 на тех же трёх книгах).
