@@ -241,3 +241,16 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   (`Hagi/Unified/SignDescent.lean`): буфер момента несёт старый домен; reset m ← g_new
   даёт полный сигнал. Рецепт в TO-CODE-AGENT п.10 (проверка: worst_growth ≤ 0.099 при
   CE нового ≤ 0.9735 на тех же трёх книгах).
+
+
+## Открытые формализации — план (2026-11-30)
+
+1. **Softmax Lipschitz** (разряжает FastArch3 P1 и premise в Mixing.lean — два потребителя):
+   ‖softmax(a) − softmax(b)‖₂ ≤ ‖a − b‖₂. Путь: lse = log Σ e^x 1-smooth (гессиан diag p − ppᵀ ⪯ I
+   ⇔ Var_p(u) ≤ ‖u‖²) ⇒ Baillon–Haddad: ∇lse ко-коэрцитивен ⇒ ⟨p − q, a − b⟩ ≥ ‖p − q‖² ⇒
+   неравенство Коши–Буняковского. В Lean это ConvexOn + HasDerivAt plumbing, ~полдня; в Mathlib
+  готового нет (проверено). Более дешёвая промежуточная цель: softmax ∈ симплекс (тривиально) и
+   монотонность по скорам — закрывает P1 как «посылка симплекса», но не Lipschitz-часть.
+2. **ParetoStepCert на остром drop** (§12.1): нужна LogitRange-версия batchTrainStep_cert
+   (свой train-step + репликация guard-веток), ~200 строк; выигрыш — drop' = 2A²/R'² вместо 2A²/Q̄.
+3. **Мост Matrix.SVD.Rectangular ↔ LinearMap.singularValues** (§15.2): потребитель отсутствует — YAGNI, не делать.

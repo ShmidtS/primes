@@ -20,7 +20,7 @@ agent should do — `docs/TO-CODE-AGENT-constants.md`.
 - Every commit passes the full battery; Freeze 9812 declarations. Caveat:
   `declarations.lock` is gitignored — on a fresh clone Freeze writes a new lock
   and passes without comparing; the guarantee lives only on this machine.
-- HAGI_v2 head at last check `497d20e`. Live from our theory: paired EB gate,
+- HAGI_v2 head at last check `6c90bda` (HAGI_MOMENTUM; certified with momentum-reset theory). Live from our theory: paired EB gate,
   MixWeights (54), rho_free growth trigger (57), Hadamard via cohSq only on
   stage-1 matrices (56 withdrawn for the live path — `two_stage_rot_both` is
   the fix, recipe delivered), two-condition selection (0cfb555, point thresholds).

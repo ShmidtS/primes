@@ -606,9 +606,9 @@ FLOP/time нет: исполняемые определения, конечны�
 
 ### 11.4 View TrainState
 
-objective = energy, risk = riskOf, budget = budgetOf; спецификации — rfl. Телескоп единственного
-потребителя — [Ctv2Telescope.lean](Hagi/Training/Ctv2Telescope.lean). Структурная конверсия
-носителей остаётся открытой.
+objective = energy, risk = riskOf, budget = budgetOf; спецификации — rfl. Телескоп на этом
+носителе — [Ctv2Telescope.lean](Hagi/Training/Ctv2Telescope.lean): шаг с StepCert ⇒ шаг с TC-посылками,
+семейство шагов ⇒ телескоп (`tc_step_of_stepcert`, `ctv2_family_telescope`).
 
 ## 12. Острый range-шаг в потребителях и BF16-гард
 
