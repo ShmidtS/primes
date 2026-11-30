@@ -17,6 +17,15 @@ import Hagi.Unified.HonestTransition
 оптимальным η — медиана 0.95–1.01×, p90 1.2–1.3× (не «строго доминирует»: при
 симметричном `d` односторонность ничего не даёт). Ядро: `bennett_exp_le`,
 `mgf_bennett_one_sided`; `asym_bennett_majorant` связывает с `kappa`.
+
+Цепочка сертификата (в порядке файла): mgf → CE (`ce_eta_eq_log_mgf`,
+`ce_eta_plus_eq_log_mgf`, `ce_eta_le_bennett`, батч `batch_ce_le_bennett`) →
+мажоранта `g(η) = −ηA + (V/M²)(e^{ηM} − 1 − ηM)`: `majorant_deriv`,
+`eta_star_stationary` (η* — минимум границы, Δ* может быть > 0),
+`neg_near_zero`, `exists_root` (корень `η_root > 0`), `deriv_strict_mono`,
+`majorant_neg_between_roots` (g < 0 на `(0, η_root)`), `batch_majorant_le`
+(min с range-границей), `bennett_honest_step` (шаг с g < 0 — `HonestTransition`).
+Коду: бисекция на `(0, 8A/V)`, clip к корню; η* — только старт.
 -/
 
 namespace Hagi.Theory.BennettOneSided
