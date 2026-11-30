@@ -12,28 +12,26 @@
 
 ## Hagi/Architecture/
 
-- [AlignedMerge.lean](Hagi/Architecture/AlignedMerge.lean) — `frobSubord`: для вещественной матрицы `M` и вектора `w` выполняется `(M *ᵥ w) ⬝ᵥ (M *ᵥ w) ≤ frobSq M · (w ⬝ᵥ w)`.
-- [Configuration.lean](Hagi/Architecture/Configuration.lean) — `config_storage_beats_dense`: при `N · r < d` и `0 < d` хранение `(N · r) · d` параметров строго дешевле `d · d`.
-- [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — `fiberCross`: из `Uᵀ · V = 0` следует `(U *ᵥ z) ⬝ᵥ (V *ᵥ w) = 0`.
-- [ManifoldHyperConn.lean](Hagi/Architecture/ManifoldHyperConn.lean) — `IsRowStochastic` / `IsDoublyStochastic`: premise-form гипотезы (неотрицательные элементы, суммы строк = 1, суммы столбцов = 1); Sinkhorn-балансировка не нужна и не утверждается.
-- [FactorRank.lean](Hagi/Architecture/FactorRank.lean) — `nonnegFactorization M k` означает точное разложение `M = W · H` с поэлементно неотрицательными `W`, `H`; `nonnegRank M` задаёт наименьшую допустимую внутреннюю размерность.
-- [FactorizedMerge.lean](Hagi/Architecture/FactorizedMerge.lean) — `factorized_error_bound`: на конечном непустом `ι`, если для каждого `i` выполнено `‖R i - (W i - C)‖ ≤ δ i`, то `‖fullMerge W - (C + meanResidual R)‖` не превосходит среднего
-- [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — `no_global_ranking`: обращение доминирования `a` над `b` в одном контексте и `b` над `a` в другом несовместимо ни с одним `RankingConsistent`.
-- [LiveDelta.lean](Hagi/Architecture/LiveDelta.lean) — `block_rank_le`: ранг низкорангового блока `Aᵀ · B` не превосходит `Fintype.card r`.
-- [OrthoInjection.lean](Hagi/Architecture/OrthoInjection.lean) — `fiberSplitOrtho`: при `IsOrthoCol U` остаток проекции удовлетворяет `Uᵀ · (A - U · (Uᵀ · A)) = 0`.
-- [ResidualSplit.lean](Hagi/Architecture/ResidualSplit.lean) — `residual_gate_two_sided`: по определению `ResidualGateOn η E C P ↔ η · E - C - P > 0`.
+- [AlignedMerge.lean](Hagi/Architecture/AlignedMerge.lean) — для вещественной матрицы M и вектора w выполняется ⟨M·w, M·w⟩ ≤ ‖M‖²_F · ⟨w, w⟩. — формализация: `frobSubord`
+- [Configuration.lean](Hagi/Architecture/Configuration.lean) — при N·r < d и d > 0 хранение (N·r)·d параметров строго дешевле d·d. — формализация: `config_storage_beats_dense`
+- [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — из Uᵀ·V = 0 следует ⟨U·z, V·w⟩ = 0. — формализация: `fiberCross`
+- [ManifoldHyperConn.lean](Hagi/Architecture/ManifoldHyperConn.lean) — гипотезы в форме посылок: неотрицательные элементы, суммы строк = 1, суммы столбцов = 1; Sinkhorn-балансировка не нужна и не утверждается. — формализация: `IsRowStochastic`, `IsDoublyStochastic`
+- [FactorRank.lean](Hagi/Architecture/FactorRank.lean) — точное разложение M = W·H с поэлементно неотрицательными W, H; nonnegRank M задаёт наименьшую допустимую внутреннюю размерность. — формализация: `nonnegFactorization`, `nonnegRank`
+- [FactorizedMerge.lean](Hagi/Architecture/FactorizedMerge.lean) — на конечном непустом множестве, если для каждого i выполнено ‖R_i − (W_i − C)‖ ≤ δ_i, то ‖fullMerge(W) − (C + meanResidual(R))‖ не превосходит среднего. — формализация: `factorized_error_bound`
+- [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — обращение доминирования a над b в одном контексте и b над a в другом несовместимо ни с одним RankingConsistent. — формализация: `no_global_ranking`, `RankingConsistent`
+- [LiveDelta.lean](Hagi/Architecture/LiveDelta.lean) — ранг низкорангового блока Aᵀ·B не превосходит мощности внутреннего индексного типа r. — формализация: `block_rank_le`, `Fintype.card`
+- [OrthoInjection.lean](Hagi/Architecture/OrthoInjection.lean) — при ортонормальных столбцах U остаток проекции удовлетворяет Uᵀ·(A − U·(Uᵀ·A)) = 0. — формализация: `fiberSplitOrtho`, `IsOrthoCol`
+- [ResidualSplit.lean](Hagi/Architecture/ResidualSplit.lean) — по определению ResidualGateOn(η, E, C, P) ↔ η·E − C − P > 0. — формализация: `residual_gate_two_sided`, `ResidualGateOn`
 
-- `projI U = U·Uᵀ`, `projR U = 1 − U·Uᵀ`; `projI_add_projR`
-  (P_I + P_R = 1 exactly), `projI_idem`/`projR_idem`
-  (idempotence under `IsOrthoCol U`).
+- операторы P_I(U) = U·Uᵀ и P_R(U) = 1 − U·Uᵀ: P_I + P_R = 1 точно; идемпотентность обоих при ортонормальных столбцах U. — формализация: `projI`, `projR`, `projI_add_projR`, `projI_idem`, `projR_idem`, `IsOrthoCol`
 
 ## Hagi/Audit/
 
-- при положительных `Bn`, `t0`, `c`, `B` и `B^2 = Bn · t0 / c` выполняется `c · B + Bn · t0 / B = 2 · √(c · Bn · t0)`. — формализация: `amgm_equality`
+- при положительных Bn, t0, c, B и B² = Bn·t0/c выполняется c·B + Bn·t0/B = 2·√(c·Bn·t0). — формализация: `amgm_equality`
 
-- при `0 < c`, `0 < B`, `0 ≤ Bn`, `0 ≤ t0` равенство в этой оценке обратно влечёт `B^2 = Bn · t0 / c`. — формализация: `amgm_uniqueness`
+- при c > 0, B > 0, Bn ≥ 0, t0 ≥ 0 равенство в этой оценке обратно влечёт B² = Bn·t0/c. — формализация: `amgm_uniqueness`
 
-- при `0 < B`, неотрицательных `Bn`, `t0`, `c` величина `(1 + Bn / B) · (t0 + c · B)` не меньше `t0 + c · Bn + 2 · √(c · Bn · t0)`. — формализация: `batch_T_min`
+- при B > 0 и неотрицательных Bn, t0, c величина (1 + Bn/B)·(t0 + c·B) не меньше t0 + c·Bn + 2·√(c·Bn·t0). — формализация: `batch_T_min`
 
 ## Hagi/Optimization/
 
@@ -65,67 +63,65 @@
 
 - если δ > 0, C_{k+1} ≤ C_k − δ и C_j ≥ 0 для всех j, то N ≤ C₀/δ для любого N. — формализация: `adaptive_cycle_expansions`
 
-- строка ядра маршрутизации supported ровно на рёбрах графа: b лежит в носителе K(a) ⟺ a и b смежны в G; для поддержанного ядра K, маршрута w и старта в носителе вероятность истории положительна. — формализация: `routingKernelSupported`, `historyLaw_walk_pos`
-- vacant-граф: решётка (L+1)×(L+1) с манхэттенским соседством, сайт открыт ⟺ ω(c) ≠ q; если связная компонента от отмеченного верхнего множества до нижнего пересекается и ядро K поддержано, то существует маршрут w из вершины a (верх) в b (низ) с положительной вероятностью истории. — формализация: `vacantGraph`, `crosses_pos`
-- мост к оптимизации: путь спуска — это перколяция ландшафта. Траектория с шагами в носителе K и строгим убыванием f; при T > 0 существует ω с положительной вероятностью истории, строгим спуском и f(b) < f(a); из пути спуска длины T > 0 следует f(b) < f(a). — формализация: `kernelDescentPath`, `descentPath_apply_pos`, `descentPath_drop`
-- сертифицированный первый шаг (f(a + η·d) < f(a)) — ребро графа спуска для отображения x ↦ x + η·d. Ядро с точной строгой поддержкой нетотально на конечном V (нет бесконечного спуска), поэтому поддержка односторонняя; вероятности попадания в точку и порога перколяции нет. Код-моста: next (графовой маршрутизации в HAGI_v2 @ca52eb4) нет. — формализация: `exists_descentGraph_edge_of_useful_step`, `supportedDescentKernel`, `descentKernelFullSupport`, `descentOrStayKernel`
+- строка ядра маршрутизации supported ровно на рёбрах графа: b лежит в носителе K(a) ⟺ a и b смежны в G; для поддержанного ядра K, маршрута w и старта в носителе вероятность истории положительна. — формализация: `routingKernelSupported` (Hagi/Optimization/PercolationPath.lean:39), `historyLaw_walk_pos` (Hagi/Optimization/PercolationPath.lean:75)
+- vacant-граф: решётка (L+1)×(L+1) с манхэттенским соседством, сайт открыт ⟺ ω(c) ≠ q; если связная компонента от отмеченного верхнего множества до нижнего пересекается и ядро K поддержано, то существует маршрут w из вершины a (верх) в b (низ) с положительной вероятностью истории. — формализация: `vacantGraph` (Hagi/Optimization/PercolationPath.lean:106), `crosses_pos` (Hagi/Optimization/PercolationPath.lean:125)
+- мост к оптимизации: путь спуска — это перколяция ландшафта. Траектория с шагами в носителе K и строгим убыванием f; при T > 0 существует ω с положительной вероятностью истории, строгим спуском и f(b) < f(a); из пути спуска длины T > 0 следует f(b) < f(a). — формализация: `kernelDescentPath` (Hagi/Optimization/PercolationPath.lean:204), `descentPath_apply_pos` (Hagi/Optimization/PercolationPath.lean:238), `descentPath_drop` (Hagi/Optimization/PercolationPath.lean:178)
+- сертифицированный первый шаг (f(a + η·d) < f(a)) — ребро графа спуска для отображения x ↦ x + η·d. Ядро с точной строгой поддержкой нетотально на конечном V (нет бесконечного спуска), поэтому поддержка односторонняя; вероятности попадания в точку и порога перколяции нет. Код-моста: next (графовой маршрутизации в HAGI_v2 @ca52eb4) нет. — формализация: `exists_descentGraph_edge_of_useful_step` (Hagi/Optimization/PercolationPath.lean:230), `supportedDescentKernel`, `descentKernelFullSupport`, `descentOrStayKernel`
 
 ## Hagi/Autonomy/
 
-- [Insight.lean](Hagi/Autonomy/Insight.lean) — `tldr_two_tier_safety`: если `B.mulVec x = 0`, то `(A · B).mulVec x = 0`; если дополнительно `kl ≤ ⟪dW, F dW⟫_ℝ / 2` и `⟪dW, F dW⟫_ℝ ≤ 2 · eps`, то `kl ≤ eps`.
-- [ParetoController.lean](Hagi/Autonomy/ParetoController.lean) — `pareto_validity`: при `0 < omega i` для всех координат из `0 < dirTau u omega a` следует `0 < u a i`.
-- [SupervisorSafety.lean](Hagi/Autonomy/SupervisorSafety.lean) — `capacity_member_mono`: при положительных `A`, `N`, α, `b1`, `b2` и `b1 < b2` член `capMember A b N alpha` строго убывает по `b`.
-- [SupervisorViability.lean](Hagi/Autonomy/SupervisorViability.lean) — `halving_mistake_bound`: если список примеров `L` реализуем некоторой гипотезой из конечного `H`, то `2 ^ mistakeCount H L ≤ H.card`.
-- [TTTStability.lean](Hagi/Autonomy/TTTStability.lean) — `ttt_bibo`: из `abs W ≤ 1` следует `abs (W ^ T · x) ≤ abs x` для любого натурального `T`.
+- [Insight.lean](Hagi/Autonomy/Insight.lean) — если B·x = 0, то (A·B)·x = 0; если дополнительно kl ≤ ⟨dW, F·dW⟩/2 и ⟨dW, F·dW⟩ ≤ 2·eps, то kl ≤ eps. — формализация: `tldr_two_tier_safety`
+- [ParetoController.lean](Hagi/Autonomy/ParetoController.lean) — при ω_i > 0 для всех координат из dirTau(u, ω, a) > 0 следует u_{a,i} > 0. — формализация: `pareto_validity`
+- [SupervisorSafety.lean](Hagi/Autonomy/SupervisorSafety.lean) — при положительных A, N, α, b1, b2 и b1 < b2 член capMember(A, b, N, α) строго убывает по b. — формализация: `capacity_member_mono`
+- [SupervisorViability.lean](Hagi/Autonomy/SupervisorViability.lean) — если список примеров L реализуем некоторой гипотезой из конечного H, то 2^(mistakeCount H L) ≤ |H|. — формализация: `halving_mistake_bound`
+- [TTTStability.lean](Hagi/Autonomy/TTTStability.lean) — из ‖W‖ ≤ 1 следует ‖W^T·x‖ ≤ ‖x‖ для любого натурального T. — формализация: `ttt_bibo`
 
 ## Hagi/Budget/
 
-- [AnytimeCondensation.lean](Hagi/Budget/AnytimeCondensation.lean) — `pointwise_upper_band`: при `0 < T`, если ни для одного `v` не существует `t < T` с `μ + u ≤ g v`, то `g v < μ + u`.
-- [BatchCap.lean](Hagi/Budget/BatchCap.lean) — `sfo_global_min`: при `0 ≤ X`, `0 < c`, `0 ≤ Y` и `Y / c < s` точка `criticalS c Y` минимизирует `sfoCost X c Y` по таким `s`.
-- [BitAlloc.lean](Hagi/Budget/BitAlloc.lean) — `distill_chain_telescoping`: из `S k ≤ E k + delta k` для `k ≤ n` и `E (k + 1) ≤ S k` для `k < n` следует `S n ≤ E 0 + ∑ k ∈ Finset.range (n + 1), delta k`.
-- [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) — `error_chain_descends`: если ошибка строго убывает на каждом соседнем шаге, то она строго убывает между любыми временами `m < k`.
+- [AnytimeCondensation.lean](Hagi/Budget/AnytimeCondensation.lean) — при T > 0, если ни для одного v не существует t < T с μ + u ≤ g(v), то g(v) < μ + u. — формализация: `pointwise_upper_band`
+- [BatchCap.lean](Hagi/Budget/BatchCap.lean) — при X ≥ 0, c > 0, Y ≥ 0 и Y/c < s точка criticalS(c, Y) минимизирует sfoCost(X, c, Y) по таким s. — формализация: `sfo_global_min`
+- [BitAlloc.lean](Hagi/Budget/BitAlloc.lean) — из S_k ≤ E_k + δ_k для k ≤ n и E_{k+1} ≤ S_k для k < n следует S_n ≤ E_0 + Σ_{k=0}^{n} δ_k. — формализация: `distill_chain_telescoping`
+- [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) — если ошибка строго убывает на каждом соседнем шаге, то она строго убывает между любыми временами m < k. — формализация: `error_chain_descends`
 
-- [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — `spectral_tail_mono`: при `m ≤ m'` конечная сумма `(sigma j)^2` по индексам `j ≥ m'` не превосходит суммы по `j ≥ m`.
-- [ElementQuant.lean](Hagi/Budget/ElementQuant.lean) — `factor_quant_go`: если `‖dE - AB‖ = tail`, `‖AB - QAB‖ = qerr` и `tail + qerr < qdirect`, то `‖dE - QAB‖ < qdirect`.
-- [JointCost.lean](Hagi/Budget/JointCost.lean) — `nsIter_block_le`: при `2 ≤ N`, `0 < h` и `0 ≤ r ≤ h` стоимость `N · nsIter h h + 3 · nsIter r (N · h)` не превосходит `nsIter (N · h) (N · h)`.
-- [RankBudget.lean](Hagi/Budget/RankBudget.lean) — `rankResidual_equalized`: при `0 < c j`, `0 < κ j`, `0 < lam`, равенстве `c j · κ j · e^(-κ j · rstar j) = lam · (m j + n j)` и одинаковой взвешенной стоимости распределений суммарный
-- [ThermoCondensation.lean](Hagi/Budget/ThermoCondensation.lean) — `inv_fact_mono`: `1 / (k + 1)! ≤ 1 / k!` для натурального `k`.
-- [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — `token_weight_decomposition`: при `0 < Σ_i T i` токенно-взвешенное среднее `g` равно обычному среднему плюс выборочной ковариации `T` и `g`, делённой на среднее `T`.
-- [WaterFilling.lean](Hagi/Budget/WaterFilling.lean) — `exists_balanced_allocation`: для `0 ≤ c l` и любого натурального `B` существует натуральное распределение `f` с `Σ_l f l ≤ B`, при котором
-- [WeightedExpAlloc.lean](Hagi/Budget/WeightedExpAlloc.lean) — `weightedExpAllocation_budget`: на конечном непустом `ι` при `0 < κ i` и `0 < w i` построенное распределение точно удовлетворяет `Σ_i w i · weightedExpAllocation c κ w B i = B`.
+- [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — при m ≤ m′ конечная сумма (σ_j)² по индексам j ≥ m′ не превосходит суммы по j ≥ m. — формализация: `spectral_tail_mono`
+- [ElementQuant.lean](Hagi/Budget/ElementQuant.lean) — если ‖dE − AB‖ = tail, ‖AB − QAB‖ = qerr и tail + qerr < qdirect, то ‖dE − QAB‖ < qdirect. — формализация: `factor_quant_go`
+- [JointCost.lean](Hagi/Budget/JointCost.lean) — при N ≥ 2, h > 0 и 0 ≤ r ≤ h стоимость N·nsIter(h, h) + 3·nsIter(r, N·h) не превосходит nsIter(N·h, N·h). — формализация: `nsIter_block_le`
+- [RankBudget.lean](Hagi/Budget/RankBudget.lean) — при c_j > 0, κ_j > 0, λ > 0, равенстве c_j·κ_j·e^(−κ_j·r*_j) = λ·(m_j + n_j) и одинаковой взвешенной стоимости распределений суммарный — формализация: `rankResidual_equalized`
+- [ThermoCondensation.lean](Hagi/Budget/ThermoCondensation.lean) — 1/(k+1)! ≤ 1/k! для натурального k. — формализация: `inv_fact_mono`
+- [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — при Σ_i T_i > 0 токенно-взвешенное среднее g равно обычному среднему плюс выборочной ковариации T и g, делённой на среднее T. — формализация: `token_weight_decomposition`
+- [WaterFilling.lean](Hagi/Budget/WaterFilling.lean) — для c_l ≥ 0 и любого натурального B существует натуральное распределение f с Σ_l f_l ≤ B, при котором — формализация: `exists_balanced_allocation`
+- [WeightedExpAlloc.lean](Hagi/Budget/WeightedExpAlloc.lean) — на конечном непустом ι при κ_i > 0 и w_i > 0 построенное распределение точно удовлетворяет Σ_i w_i·weightedExpAllocation(c, κ, w, B)_i = B. — формализация: `weightedExpAllocation_budget`
 
 - Побитное распределение + закон ошибки по стадиям + изо-Фробениус чувствительность + пересертификация собраны в один шаговый сертификат (композиция, без новой математики).
 
 ## Hagi/Cert/
 
-- при `0 ≤ eps`, `|GammaHat k - Gamma k| ≤ eps` и `2 · eps < GammaHat i - GammaHat j` следует `Gamma j < Gamma i`. — формализация: `argmax_pair_certified`
+- при eps ≥ 0, |Γ̂_k − Γ_k| ≤ eps и 2·eps < Γ̂_i − Γ̂_j следует Γ_j < Γ_i. — формализация: `argmax_pair_certified`
 
-- если sel максимизирует Γ̂ и отделён от каждого другого варианта больше чем на `2 · eps`, то sel максимизирует истинный Γ. — формализация: `argmax_select_certified`
+- если sel максимизирует Γ̂ и отделён от каждого другого варианта больше чем на 2·eps, то sel максимизирует истинный Γ. — формализация: `argmax_select_certified`
 
-- при `0 < eps` и `0 < delta < 2 · eps` существуют две разные истинные функции с противоположными максимумами, обе согласованные с одной `eps`-точной оценкой. — формализация: `tie_ambiguity`
+- при eps > 0 и 0 < delta < 2·eps существуют две разные истинные функции с противоположными максимумами, обе согласованные с одной eps-точной оценкой. — формализация: `tie_ambiguity`
 
-- [Core.lean](Hagi/Cert/Core.lean) — `SystemMetrics` (objective/risk/budget/task как функции состояния), `StepObligations` (отдельная структура с floor), `FloorsKept`
-- [Empirical.lean](Hagi/Cert/Empirical.lean) — `Empirical P` — типизированная обёртка эмпирических посылок : поля measuredLaw/tolerance
+- [Core.lean](Hagi/Cert/Core.lean) — метрики системы (objective/risk/budget/task как функции состояния), отдельная структура обязательств шага с floor, и предикат сохранения floors. — формализация: `SystemMetrics`, `StepObligations`, `FloorsKept`
+- [Empirical.lean](Hagi/Cert/Empirical.lean) — типизированная обёртка эмпирических посылок с полями measuredLaw/tolerance. — формализация: `Empirical`
 
-- `zeroFloorObligations` и `floorsKept_zeroFloor` — тривиальные obligations (floor 0), держатся при неотрицательном objective.
+- тривиальные обязательства (floor 0) держатся при неотрицательном objective. — формализация: `zeroFloorObligations`, `floorsKept_zeroFloor`
 
-- положительный drop + реальный спуск + сохранённые уровни budget/risk (нулевой расход) + floors → канонический `CertStep`; `holdTransition`: FloorsKept → `TransitionStep` через `HoldStep.id`. — формализация: `descentCertStep`
+- положительный drop + реальный спуск + сохранённые уровни budget/risk (нулевой расход) + floors → канонический сертифицированный шаг; переход сохранения floors → переходный шаг через тождественный шаг. — формализация: `descentCertStep`, `CertStep`, `holdTransition`, `FloorsKept`, `TransitionStep`, `HoldStep.id`
 
-- `Hagi.Cert.CertStepGen` — общее ядро сертифицированного шага: общий индекс задач `TaskId : Type*` остаток риска — ПОЛЕ
-  riskRem с законом расщепления risk_split (0-пиннинг невозможен по построению), свёрнутый δ-бюджет на явном
-  носителе deltaLevel.
+- Hagi.Cert.CertStepGen — общее ядро сертифицированного шага: общий индекс задач TaskId : Type*; остаток риска — ПОЛЕ riskRem с законом расщепления risk_split (0-пиннинг невозможен по построению), свёрнутый δ-бюджет на явном носителе deltaLevel. — формализация: `Hagi.Cert.CertStepGen`, TaskId, riskRem, risk_split, deltaLevel
 
-- Мосты: `Hagi.Cert.certStep_to_gen` (вложение `CertStep`), `Hagi.Cert.CertStepGen.toCertStep`
-  (проекция обратно, δ-канал отбрасывается),
+- Мосты: вложение CertStep и проекция обратно (δ-канал отбрасывается). — формализация: `Hagi.Cert.certStep_to_gen`, `CertStep`, `Hagi.Cert.CertStepGen.toCertStep`
 
 ## Hagi/Challenge/
 
-- для цепочки `StepCert`, согласованных drops и spends, начального `FloorKept` и `0 ≤ b 0`, при `1 ≤ n` доказаны `obj (f n) < obj (f 0)` и `∑ t < n, drops t ≤ obj (f 0) - obj (f n)`. — формализация: `master_hagi_challenge_v3`
+- для цепочки StepCert, согласованных drops и spends, начального FloorKept и b_0 ≥ 0, при n ≥ 1 доказаны obj(f(n)) < obj(f(0)) и Σ_{t<n} drops_t ≤ obj(f(0)) − obj(f(n)). — формализация: `master_hagi_challenge_v3`, `StepCert`, `FloorKept`
 
-- На конечном состоянии сохраняются `FloorKept`, `0 ≤ b n` и `b n ≤ b 0 - ∑ t < n, spends t`.
+- На конечном состоянии сохраняются FloorKept, b_n ≥ 0 и b_n ≤ b_0 − Σ_{t<n} spends_t. — формализация: `FloorKept`
 
 ## Hagi/Contracts/
 
+- [BatchCEStepLogit.lean](Hagi/Contracts/BatchCEStepLogit.lean) — шаг с η' = 4A/R'² (logit-размах) — то же состояние, что и словарный шаг, только поле η меняется: L(θ') < L(θ) строго при R'² > 0; сертификат (floor, риск, бюджет) построен для этого шага; при R'² > 0 шаг η ≤ η'. — формализация: `batchCEObjective_batchTrainStepLogit_lt`, `batchTrainStepLogitCert`, `batchTrainStepLogit_ge`
 - [BatchRangeBF16Cert.lean](Hagi/Contracts/BatchRangeBF16Cert.lean) — точное значение 2·A²/R'² (R'² — logit-размах батча); по-логитная bf16-ошибка — ПОСЫЛКА, универсального утверждения об
 - [BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean) — острая оценка R'²(X, θ, y) ≤ rangeCurvature(X) · A(X, θ, y) на среднюю CE-оценку, без посылок (транзитивность
 - [BatchCEBestResidual.lean](Hagi/Contracts/BatchCEBestResidual.lean) — при T > 0 найдётся t ∈ {0, …, T−1}, значение A в котором не превосходит среднего Чезаро за префикс. — формализация: `exists_alignment_le_fixedAlignmentCesaro`
@@ -203,195 +199,175 @@
 | `rounds_telescope`, `roundGood`, `certified_rounds_union` | k раундов: `obj k ≤ obj 0 − Σ dropB + k·ebGap(α/k)` | Hagi/Contracts/BatchGlobalTelescope.lean:341, :353, :367 |
 
 - Не доказано: консервативность выборки без возвращения относительно iid-EB; независимость раундов от обновления θ — модель, граница условная.
-- [HadamardRotateInvariant.lean](Hagi/Contracts/HadamardRotateInvariant.lean) — `rotate_mul_transpose`: для ортогональной `H` выполнено `(X·H)·(Wᵀ·H)ᵀ = X·W` — обратный поворот квантованных весов не нужен; `frob_sq_inv` — норма Фробениуса инвариантна; `rotate_mul_transpose_gen` (любой конечный индекс) и `hadamard_rotate_mul_transpose` (Сильвестр, точно при `2^k`); `two_stage_error_split` — при повороте только первой стадии ошибка = ошибка без поворота + несогласование `X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`; `two_stage_rot_both` — поворот обеих стадий согласован: `(XH)·Ãᵀ = X·(H·Ãᵀ)`, `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ`.
+- [HadamardRotateInvariant.lean](Hagi/Contracts/HadamardRotateInvariant.lean) — для ортогональной H выполнено (X·H)·(Wᵀ·H)ᵀ = X·W — обратный поворот квантованных весов не нужен; норма Фробениуса инвариантна; вариант для любого конечного индекса и вариант Адамара—Сильвестра (точно при 2^k); при повороте только первой стадии ошибка = ошибка без поворота + несогласование X·Q₁ − (X·H)·Q₁·(Wᵀ·H)ᵀ; при повороте обеих стадий согласованно: (X·H)·Ãᵀ = X·(H·Ãᵀ) и W − H·Ãᵀ = H·(Wᵀ·H − Ã)ᵀ. — формализация: `rotate_mul_transpose`, `frob_sq_inv`, `rotate_mul_transpose_gen`, `hadamard_rotate_mul_transpose`, `two_stage_error_split`, `two_stage_rot_both`
 - при повороте обеих стадий ‖W − H·Ãᵀ‖²_F = ‖WᵀH − Ã‖²_F. — формализация: `two_stage_rot_both_frob`
 
 ## Hagi/Core/
 
-- [Ambig.lean](Hagi/Core/Ambig.lean) — `lse_shift`: `lse (fun v => z v + c) = lse z + c`.
-- [Attention.lean](Hagi/Core/Attention.lean) — `attention_error_damped_sum`: при `0 ≤ p i` норма ошибки взвешенного выхода не превосходит `Σ_i p i · ‖e i‖`.
-- [BlockDiag.lean](Hagi/Core/BlockDiag.lean) — `blockDiagonal'_mulVec_apply`: блок `k` действия `blockDiagonal' M` на стекованный вектор равен `M k *ᵥ` соответствующему срезу вектора.
-- [Concat.lean](Hagi/Core/Concat.lean) — `lse_mean_le_mean_lse`: для непустого `k`, `N ≠ 0` и `N` семейств логитов `lse` их поэлементного среднего не превосходит среднего отдельных `lse`.
-- [Element.lean](Hagi/Core/Element.lean) — `delta_rank_le`: ранг `A · B` с внутренним типом `r` не превосходит `Fintype.card r`.
-- [ErrorProp.lean](Hagi/Core/ErrorProp.lean) — `propagate_bound`: при `0 ≤ α`, `‖J_l‖ ≤ α` и `‖r_l‖ ≤ ρ` норма ошибки после `L` шагов не превосходит `α ^ L · ‖δ₀‖ + (∑ i < L, α ^ i) · ρ`.
-- [F3Root.lean](Hagi/Core/F3Root.lean) — `root_invariance`: `(vi + u)^2 - (vj + u)^2 = (vi^2 - vj^2) + 2 · u · (vi - vj)`.
-- [FrobOuter.lean](Hagi/Core/FrobOuter.lean) — `frobSq_outerSum`: для ортонормальных семейств `u`, `v` квадрат Фробениусовой нормы `outerSum s σ u v` равен `∑ i ∈ s, (σ i)^2`.
-- [Hadamard.lean](Hagi/Core/Hadamard.lean) — `hadamardReal_mul_transpose`: `hadamardReal k · (hadamardReal k)ᵀ = (2 ^ k : ℝ) • 1`.
-- [Kronecker.lean](Hagi/Core/Kronecker.lean) — `conjTranspose_kronecker_mul`: из `Aᴴ · A = 1` и `Bᴴ · B = 1` следует `(A ⊗ₖ B)ᴴ · (A ⊗ₖ B) = 1`.
-- [Lift.lean](Hagi/Core/Lift.lean) — `parentPreservingQ_mul_transpose`: матрица `parentPreservingQ` ортогональна, то есть `Q · Qᵀ = 1`.
-- [Merge.lean](Hagi/Core/Merge.lean) — `head_prerotation`: при `Q · Qᵀ = 1` выполняется `(W · Qᵀ) *ᵥ (Q *ᵥ x) = W *ᵥ x`.
-- [Mix.lean](Hagi/Core/Mix.lean) — `mixed_invisible`: если для каждого `b` выполнено `Σ_a Q a b • W a = W b`, то `mixedLogits Q W h = plainLogits W h`.
-- [NonlinearStep0.lean](Hagi/Core/NonlinearStep0.lean) — `perBlock_gauge_equiv`: если каждый поблочный модуль коммутирует со своим гейджем, то `PerBlockLayer` удовлетворяет `GaugeEquiv`.
-- [RealF3Ortho.lean](Hagi/Core/RealF3Ortho.lean) — `dftPow_mul_conjTranspose`: комплексная матрица `dftPow k` унитарна, `dftPow k · (dftPow k)ᴴ = 1`.
-- [Ridge.lean](Hagi/Core/Ridge.lean) — `ridge_optimal`: при `0 ≤ lam` всякое `w₀`, удовлетворяющее `ridgeNormalEq X y lam w₀`, является глобальным минимизатором `ridge X y lam`: для любого `w` выполняется
-- [RoPEMoments.lean](Hagi/Core/RoPEMoments.lean) — `rope_score_delta`: при `m ≤ n` поворотный скор равен `pairInner x (rotVec θ (n - m) y)`; `rope_translation_shift` сохраняет его при общем сдвиге позиций.
-- [RootContrast.lean](Hagi/Core/RootContrast.lean) — `filter_partition_sum`: суммы `s j^2` по индексам `j < r` и `r ≤ j` внутри `range m` вместе равны полной сумме.
-- [Select.lean](Hagi/Core/Select.lean) — `meanBound_greedy`: если `newcomer ≤ mean`, то `(N · mean + newcomer) / (N + 1) ≤ mean`.
+- [Ambig.lean](Hagi/Core/Ambig.lean) — lse(v ↦ z_v + c) = lse(z) + c. — формализация: `lse_shift`
+- [Attention.lean](Hagi/Core/Attention.lean) — при p_i ≥ 0 норма ошибки взвешенного выхода не превосходит Σ_i p_i·‖e_i‖. — формализация: `attention_error_damped_sum`
+- [BlockDiag.lean](Hagi/Core/BlockDiag.lean) — блок k действия блочно-диагональной матрицы M на стекованный вектор равен M_k, умноженной на соответствующий срез вектора. — формализация: `blockDiagonal'_mulVec_apply`
+- [Concat.lean](Hagi/Core/Concat.lean) — для непустого k, N ≠ 0 и N семейств логитов lse их поэлементного среднего не превосходит среднего отдельных lse. — формализация: `lse_mean_le_mean_lse`
+- [Element.lean](Hagi/Core/Element.lean) — ранг A·B с внутренним индексным типом r не превосходит мощности r. — формализация: `delta_rank_le`
+- [ErrorProp.lean](Hagi/Core/ErrorProp.lean) — при α ≥ 0, ‖J_l‖ ≤ α и ‖r_l‖ ≤ ρ норма ошибки после L шагов не превосходит α^L·‖δ₀‖ + (Σ_{i<L} α^i)·ρ. — формализация: `propagate_bound`
+- [F3Root.lean](Hagi/Core/F3Root.lean) — (vi + u)² − (vj + u)² = (vi² − vj²) + 2·u·(vi − vj). — формализация: `root_invariance`
+- [FrobOuter.lean](Hagi/Core/FrobOuter.lean) — для ортонормальных семейств u, v квадрат фробениусовой нормы outerSum(s, σ, u, v) равен Σ_{i∈s} (σ_i)². — формализация: `frobSq_outerSum`
+- [Hadamard.lean](Hagi/Core/Hadamard.lean) — H_k·H_kᵀ = 2^k·1 для вещественной матрицы Адамара H_k. — формализация: `hadamardReal_mul_transpose`
+- [Kronecker.lean](Hagi/Core/Kronecker.lean) — из Aᴴ·A = 1 и Bᴴ·B = 1 следует (A ⊗ₖ B)ᴴ·(A ⊗ₖ B) = 1. — формализация: `conjTranspose_kronecker_mul`
+- [Lift.lean](Hagi/Core/Lift.lean) — матрица parentPreservingQ ортогональна, то есть Q·Qᵀ = 1. — формализация: `parentPreservingQ_mul_transpose`
+- [Merge.lean](Hagi/Core/Merge.lean) — при Q·Qᵀ = 1 выполняется (W·Qᵀ)·(Q·x) = W·x. — формализация: `head_prerotation`
+- [Mix.lean](Hagi/Core/Mix.lean) — если для каждого b выполнено Σ_a Q_{ab}·W_a = W_b, то смешанные логиты равны обычным логитам. — формализация: `mixed_invisible`
+- [NonlinearStep0.lean](Hagi/Core/NonlinearStep0.lean) — если каждый поблочный модуль коммутирует со своим гейджем, то поблочный слой удовлетворяет GaugeEquiv. — формализация: `perBlock_gauge_equiv`, `PerBlockLayer`, `GaugeEquiv`
+- [RealF3Ortho.lean](Hagi/Core/RealF3Ortho.lean) — комплексная матрица DFT-степени k унитарна: D_k·D_kᴴ = 1. — формализация: `dftPow_mul_conjTranspose`
+- [Ridge.lean](Hagi/Core/Ridge.lean) — при λ ≥ 0 всякое w₀, удовлетворяющее нормальному уравнению риджа для X, y, λ, является глобальным минимизатором ридж-функционала: для любого w выполняется — формализация: `ridge_optimal`, `ridgeNormalEq`, `ridge`
+- [RoPEMoments.lean](Hagi/Core/RoPEMoments.lean) — при m ≤ n поворотный скор равен ⟨x, rotVec(θ, n − m)·y⟩; при общем сдвиге позиций он сохраняется. — формализация: `rope_score_delta`, `rope_translation_shift`
+- [RootContrast.lean](Hagi/Core/RootContrast.lean) — суммы (s_j)² по индексам j < r и r ≤ j внутри range m вместе равны полной сумме. — формализация: `filter_partition_sum`
+- [Select.lean](Hagi/Core/Select.lean) — если newcomer ≤ mean, то (N·mean + newcomer)/(N + 1) ≤ mean. — формализация: `meanBound_greedy`
 
 ## Hagi/Data/
 
-- [BoolVenn.lean](Hagi/Data/BoolVenn.lean) — Булевозначная решётка Венна для 16 функций двух переменных : `atomIdx`/`vennBool` — маска как таблица истинности; `venn_universal` — каждая `Bool → Bool → Bool`
-- [BytePatch.lean](Hagi/Data/BytePatch.lean) — `seg_length`: длина сегмента `seg s a b` равна `b - a` в натуральной арифметике.
-- [DBridge.lean](Hagi/Data/DBridge.lean) — `dQuad_nonneg`: при `0 ≤ pW v` и `Σ_v pW v = 1` квадрат взвешенного среднего `d` не превосходит взвешенного второго момента.
-- [DField.lean](Hagi/Data/DField.lean) — `kl_product`: для строго положительных `p1`, `q1`, `p2`, `q2` и нормированных `p1`, `p2` KL продуктовых распределений равно `klDef p1 q1 + klDef p2 q2`.
-- [DataMixing.lean](Hagi/Data/DataMixing.lean) — `mixing_loss_convex`: при `0 ≤ K` функция `rho ↦ mixingLoss K c rho` выпукла на всём пространстве пропорций.
-- [Distill.lean](Hagi/Data/Distill.lean) — `kl_eq_ce_gap`: для строго положительных `q`, `p` выполняется `klDef q p = crossEntropy q p - crossEntropy q q`.
+- [BoolVenn.lean](Hagi/Data/BoolVenn.lean) — булевозначная решётка Венна для 16 функций двух переменных: маска как таблица истинности; каждая функция Bool → Bool → Bool. — формализация: `atomIdx`, `vennBool`, `venn_universal`
+- [BytePatch.lean](Hagi/Data/BytePatch.lean) — длина сегмента seg(s, a, b) равна b − a в натуральной арифметике. — формализация: `seg_length`
+- [DBridge.lean](Hagi/Data/DBridge.lean) — при pW_v ≥ 0 и Σ_v pW_v = 1 квадрат взвешенного среднего d не превосходит взвешенного второго момента. — формализация: `dQuad_nonneg`
+- [DField.lean](Hagi/Data/DField.lean) — для строго положительных p1, q1, p2, q2 и нормированных p1, p2 KL продуктовых распределений равно KL(p1‖q1) + KL(p2‖q2). — формализация: `kl_product`
+- [DataMixing.lean](Hagi/Data/DataMixing.lean) — при K ≥ 0 функция ρ ↦ mixingLoss(K, c, ρ) выпукла на всём пространстве пропорций. — формализация: `mixing_loss_convex`
+- [Distill.lean](Hagi/Data/Distill.lean) — для строго положительных q, p выполняется KL(q‖p) = CE(q, p) − CE(q, q). — формализация: `kl_eq_ce_gap`
 
-- для строго положительной нормированной `q` и строго положительного `x` сумма `Σ_i q i · ln(x i)` не превосходит `ln(Σ_i q i · x i)`. — формализация: `log_weighted_jensen`
+- для строго положительной нормированной q и строго положительного x сумма Σ_i q_i·ln(x_i) не превосходит ln(Σ_i q_i·x_i). — формализация: `log_weighted_jensen`
 
-- для строго положительных нормированных `q`, `p` выполняется `Σ_i q i · f i ≤ Σ_i q i · ln(q i / p i) + ln(Σ_i p i · e^(f i))`; вероятностный шаг PAC-Bayes здесь не доказывается. — формализация: `gibbs_variational`
+- для строго положительных нормированных q, p выполняется Σ_i q_i·f_i ≤ Σ_i q_i·ln(q_i/p_i) + ln(Σ_i p_i·e^(f_i)); вероятностный шаг PAC-Bayes здесь не доказывается. — формализация: `gibbs_variational`
 
-- преобразование Жегалкина/Мёбиуса как рекурсивная «бабочка» по последней координате, `T f = (T f₀, T f₀ ⊕ T f₁)`, на таблицах истинности `(Fin n → Bool) → Bool`. — формализация: `anfTransform`
+- преобразование Жегалкина/Мёбиуса как рекурсивная «бабочка» по последней координате, T(f) = (T(f₀), T(f₀) ⊕ T(f₁)), на таблицах истинности (Bool^n → Bool). — формализация: `anfTransform`
 
 ## Hagi/Probability/
 
-- при `0 < a ≤ b` выполняется `log b - log a ≤ (b - a) / a`. — формализация: `log_sub_le_div`
+- при 0 < a ≤ b выполняется ln b − ln a ≤ (b − a)/a. — формализация: `log_sub_le_div`
 
-- для положительных `a`, `b` справедливо `|log a - log b| ≤ |a - b| / min a b`. — формализация: `abs_log_sub_le`
+- для положительных a, b справедливо |ln a − ln b| ≤ |a − b|/min(a, b). — формализация: `abs_log_sub_le`
 
-- при `0 < delta ≤ 1` и `delta ≤ p v, q v ≤ 1` для всех `v` выполняется `|H(p) - H(q)| ≤ (2 / delta + 2 · ln(1 / delta)) · TV(p, q)`; полная граница Фаннеса с сингулярным членом не доказывается. — формализация: `entropy_lipschitz_smooth`
+- при 0 < δ ≤ 1 и δ ≤ p_v, q_v ≤ 1 для всех v выполняется |H(p) − H(q)| ≤ (2/δ + 2·ln(1/δ))·TV(p, q); полная граница Фаннеса с сингулярным членом не доказывается. — формализация: `entropy_lipschitz_smooth`
 
-- на конечном непустом `V` сумма `Σ_v e^(-(ℓ v) / T)` при `T → +∞` стремится к `Fintype.card V`. — формализация: `partition_hot_limit`
+- на конечном непустом V сумма Σ_v e^(−ℓ_v/T) при T → +∞ стремится к |V|. — формализация: `partition_hot_limit`
 
-- для двухуровневой системы с `0 < ε` средняя энергия `ε / (1 + e^(ε / T))` строго возрастает при `0 < T₁ < T₂`. — формализация: `two_level_meanEnergy_strictMono`
+- для двухуровневой системы с ε > 0 средняя энергия ε/(1 + e^(ε/T)) строго возрастает при 0 < T₁ < T₂. — формализация: `two_level_meanEnergy_strictMono`
 
-- если `0 ≤ ℓ v`, то при `T → 0⁺` сумма статистических весов стремится к числу состояний с `ℓ v = 0`. — формализация: `partition_cold_limit`
+- если ℓ_v ≥ 0, то при T → 0⁺ сумма статистических весов стремится к числу состояний с ℓ_v = 0. — формализация: `partition_cold_limit`
 
-- [AdaptiveSuccess.lean](Hagi/Probability/AdaptiveSuccess.lean) — `adaptive_success_count_floor`: на конечном независимом произведении, для `X i v ∈ [0,1]`, общего пола `SuccessFloor p X p0`, `n > 0` и `t > 0` вероятность события
-- [Azuma.lean](Hagi/Probability/Azuma.lean) — `hoeffding_lemma_prefix` ограничивает MGF условно центрированной величины с `-c ≤ X ≤ c` через `e^(lam^2*c^2/2)`. `azuma_mgf` по префиксным условным средним даёт
-- [ThermoBridge.lean](Hagi/Probability/ThermoBridge.lean) — `snr_realized` записывает SNR как квадрат среднего, делённый на дисперсию batchMean; `snr_linear` даёт точное `snr g B = B · snr g 1`.
-- [PMFBridge.lean](Hagi/Probability/PMFBridge.lean) — `probAccept_eq_bernPoly` доказывает равенство двух явных сумм `probAccept` и `bernPoly`; `binomWeight` содержит биномиальные веса `choose n j · p^j · (1-p)^(n-j)`.
-- [CertifiedEstimator.lean](Hagi/Probability/CertifiedEstimator.lean) — Для независимых `X i ∈ [0,1]` доказаны `hoeffding_chernoff`, оптимизированный `hoeffding_tail` и `hoeffding_two_sided`: односторонний хвост суммы центрирований имеет границу
-- [ChernoffCGF.lean](Hagi/Probability/ChernoffCGF.lean) — `cgf_centering` для положительных `q` даёт `log ∑q*e^(c*g) = c*μ + log ∑q*e^(c*(g-μ))`; нормировка `q` в этой алгебраической формуле не требуется.
+- [AdaptiveSuccess.lean](Hagi/Probability/AdaptiveSuccess.lean) — на конечном независимом произведении, для X_{i,v} ∈ [0,1], общего пола SuccessFloor(p, X, p₀), n > 0 и t > 0 вероятность события — формализация: `adaptive_success_count_floor`
+- [Azuma.lean](Hagi/Probability/Azuma.lean) — лемма Хёфдинга для префикса ограничивает MGF условно центрированной величины с −c ≤ X ≤ c через e^(λ²c²/2); MGF-версия Азумы по префиксным условным средним даёт — формализация: `hoeffding_lemma_prefix`, `azuma_mgf`
+- [ThermoBridge.lean](Hagi/Probability/ThermoBridge.lean) — реализованный SNR записывается как квадрат среднего, делённый на дисперсию batchMean; snr(g, B) = B·snr(g, 1) точно. — формализация: `snr_realized`, `snr_linear`
+- [PMFBridge.lean](Hagi/Probability/PMFBridge.lean) — равенство двух явных сумм probAccept и bernPoly; биномиальные веса C(n, j)·p^j·(1−p)^(n−j). — формализация: `probAccept_eq_bernPoly`, `bernPoly`, `binomWeight`
+- [CertifiedEstimator.lean](Hagi/Probability/CertifiedEstimator.lean) — для независимых X_i ∈ [0,1]: односторонний хвост суммы центрирований имеет границу — формализация: `hoeffding_chernoff`, `hoeffding_tail`, `hoeffding_two_sided`
+- [ChernoffCGF.lean](Hagi/Probability/ChernoffCGF.lean) — для положительных q: ln Σ q·e^(c·g) = c·μ + ln Σ q·e^(c·(g−μ)); нормировка q в этой алгебраической формуле не требуется. — формализация: `cgf_centering`
 
-- [ConditionalSuccess.lean](Hagi/Probability/ConditionalSuccess.lean) — `success_count_lower` и `success_count_lower_p0`: при `0 < delta < 1`, измеримости, значениях `S t ∈ [0,1]` и `iIndepFun S μ` сумма успехов с вероятностью не меньше `1-delta` ограничена
-- [EntropyConvexity.lean](Hagi/Probability/EntropyConvexity.lean) — `log_sum_ineq` для положительных `a b` даёт `sum(a)*ln(sum(a)/sum(b)) ≤ ∑a*ln(a/b)`; `kl_convex_first` доказывает выпуклость KL по первому аргументу при `0 < lam < 1` и положительных
-- [ExpChord.lean](Hagi/Probability/ExpChord.lean) — `exp_chord` — псевдоним `Hagi.Foundations.exp_chord_r`; `hoeffding_chord_mgf` для положительного нормированного `q` и `a ≤ g ≤ b`, `a < b`, ограничивает центрированный MGF хордой между `a`
-- [FiniteBayes.lean](Hagi/Probability/FiniteBayes.lean) — `observationEvidence_eq_sum` вычисляет свидетельство наблюдения как `Σ_x p₀ x · K x y`; `posterior_apply` при `0 < observationEvidence` нормирует `p₀ x · K x y` этим свидетельством, а
-- [FiniteEM.lean](Hagi/Probability/FiniteEM.lean) — Центральное разложение выражает `ceDef q (jointMass model) - entDef q` как `-log evidence + KL(q, posterior)` при положительном свидетельстве наблюдения и `q.support ⊆ posterior.support`
-- [FiniteFamilyConfidence.lean](Hagi/Probability/FiniteFamilyConfidence.lean) — `finite_family_upper_confidence`: для заранее фиксированного конечного семейства и независимых `[0,1]`-выборок все истинные средние одновременно не превосходят выборочные средние плюс `eps`
-- [FiniteLogScore.lean](Hagi/Probability/FiniteLogScore.lean) — При неотрицательных нормированных `p q` и поддержке `0 < p x → 0 < q x` доказаны `klDef_nonneg_of_support` и `klDef_eq_zero_iff_of_support`: `klDef p q ≥ 0`, а равенство нулю эквивалентно
-- [FiniteMultiEM.lean](Hagi/Probability/FiniteMultiEM.lean) — `total_negativeLogEvidence_drop_eq` при положительных свидетельствах наблюдения и включениях поддержек старых апостериорных законов в новые раскладывает суммарное убывание отрицательного
-- [Freedman.lean](Hagi/Probability/Freedman.lean) — `freedman_lemma_prefix`: при `|X| ≤ b`, нулевом условном среднем, `∑q*X^2 ≤ sig` и `lam ≥ 0` MGF не превосходит `e^(lam^2*sig*e^(lam*b)/2)`. `freedman_mgf` итерирует эту границу по
-- [GibbsCooling.lean](Hagi/Probability/GibbsCooling.lean) — `gibbs_concentration`: при `T > 0` и зазоре `E vstar + δ ≤ E v` для всех `v ≠ vstar` доля Гиббса минимизатора не меньше `1 - card(univ.erase vstar)*e^(-δ/T)`. формулировка
-- [KLSBridge.lean](Hagi/Probability/KLSBridge.lean) — `gradCovBound`: для неотрицательной нормированной `q`, `C ≥ 0`, из посылки Пуанкаре для каждого направления и оценки чувствительности `(sens a x)^2 ≤ L^2*sqN a` следует
-- [LinkedFlip.lean](Hagi/Probability/LinkedFlip.lean) — `linkedChannel_apply` представляет переход как `(ν.map (eventMask neighbors)) (x ^^^ y)`. Для `ν = pure none` канал оставляет `x` на месте, а для `pure (some a)` применяет
-- [MarkovPathSupport.lean](Hagi/Probability/MarkovPathSupport.lean) — `historyLaw_support_of_path`: если начальная точка принадлежит поддержке `initial` и первые `k ≤ T` переходы принадлежат поддержкам ядер, существует полная история в поддержке
-- [MomentBounds.lean](Hagi/Probability/MomentBounds.lean) — Для положительного нормированного `q` и `a ≤ g ≤ b` доказаны `popoviciu_var`: `Var(g) ≤ (b-a)^2/4`, `popoviciu_abs_dev`: среднее абсолютного отклонения не превышает `(b-a)/2`, а также
-- [NoiseTemperature.lean](Hagi/Probability/NoiseTemperature.lean) — При непустом `Fin b` теорема `batchMean_unbiased` доказывает равенство среднего batchMean исходному `popMean`; `batch_variance_eq` даёт точное
-- [RankedStopRouting.lean](Hagi/Probability/RankedStopRouting.lean) — Если каждый поддерживаемый нетерминальный переход выполняет `R a b` и строго увеличивает rank, терминальные строки являются `PMF.pure a`, `rank a ≤ B` и `B ≤ T`, то
-- [SphericalAngle.lean](Hagi/Probability/SphericalAngle.lean) — `sphericalAngle_add_two` при `n > 0` даёт `Ω(n+2) = (2π/n)*Ω n`; `sphericalAngle_even_geo` и `sphericalAngle_odd_geo` ограничивают чётную ветвь от `8` и нечётную от `9` геометрическими
-- [StationaryFlatness.lean](Hagi/Probability/StationaryFlatness.lean) — `tail_sum_identity`: для натуральнозначного `X ≤ M` на конечном вероятностном пространстве `expectNat q X = ∑_{k<M} probGe q X (k+1)`.
+- [ConditionalSuccess.lean](Hagi/Probability/ConditionalSuccess.lean) — при 0 < δ < 1, измеримости, значениях S_t ∈ [0,1] и независимости по i сумма успехов с вероятностью не меньше 1 − δ ограничена — формализация: `success_count_lower`, `success_count_lower_p0`, независимости
+- [EntropyConvexity.lean](Hagi/Probability/EntropyConvexity.lean) — для положительных a, b: Σa·ln(Σa/Σb) ≤ Σ a·ln(a/b); KL выпукла по первому аргументу при 0 < λ < 1 и положительных — формализация: `log_sum_ineq`, `kl_convex_first`
+- [ExpChord.lean](Hagi/Probability/ExpChord.lean) — хорда экспоненты есть псевдоним Hagi.Foundations.exp_chord_r; для положительного нормированного q и a ≤ g ≤ b, a < b, центрированный MGF ограничивается хордой между a — формализация: `exp_chord`, `Hagi.Foundations.exp_chord_r`, `hoeffding_chord_mgf`
+- [FiniteBayes.lean](Hagi/Probability/FiniteBayes.lean) — свидетельство наблюдения вычисляется как Σ_x p₀(x)·K(x, y); при положительном свидетельстве апостериорная вероятность p₀(x)·K(x, y) нормируется этим свидетельством, а — формализация: `observationEvidence_eq_sum`, `posterior_apply`
+- [FiniteEM.lean](Hagi/Probability/FiniteEM.lean) — центральное разложение выражает CE(q, jointMass(model)) − H(q) как −log evidence + KL(q, posterior) при положительном свидетельстве наблюдения и supp(q) ⊆ supp(posterior). — формализация: `ceDef`, `jointMass`, `entDef`
+- [FiniteFamilyConfidence.lean](Hagi/Probability/FiniteFamilyConfidence.lean) — для заранее фиксированного конечного семейства и независимых [0,1]-выборок все истинные средние одновременно не превосходят выборочные средние плюс eps. — формализация: `finite_family_upper_confidence`
+- [FiniteLogScore.lean](Hagi/Probability/FiniteLogScore.lean) — при неотрицательных нормированных p, q и поддержке (p_x > 0 → q_x > 0): KL(p‖q) ≥ 0, а равенство нулю эквивалентно — формализация: `klDef_nonneg_of_support`, `klDef_eq_zero_iff_of_support`
+- [FiniteMultiEM.lean](Hagi/Probability/FiniteMultiEM.lean) — при положительных свидетельствах наблюдения и включениях поддержек старых апостериорных законов в новые суммарное убывание отрицательного — формализация: `total_negativeLogEvidence_drop_eq`
+- [Freedman.lean](Hagi/Probability/Freedman.lean) — при |X| ≤ b, нулевом условном среднем, Σq·X² ≤ σ и λ ≥ 0 MGF не превосходит e^(λ²·σ·e^(λ·b)/2); итерация этой границы по — формализация: `freedman_lemma_prefix`, `freedman_mgf`
+- [GibbsCooling.lean](Hagi/Probability/GibbsCooling.lean) — при T > 0 и зазоре E(v*) + δ ≤ E(v) для всех v ≠ v* доля Гиббса минимизатора не меньше 1 − |V \ {v*}|·e^(−δ/T). формулировка — формализация: `gibbs_concentration`
+- [KLSBridge.lean](Hagi/Probability/KLSBridge.lean) — для неотрицательной нормированной q, C ≥ 0, из посылки Пуанкаре для каждого направления и оценки чувствительности (sens(a, x))² ≤ L²·sqN(a) следует — формализация: `gradCovBound`
+- [LinkedFlip.lean](Hagi/Probability/LinkedFlip.lean) — переход представляется как (ν.map(eventMask(neighbors)))(x ⊕ y); для ν = pure(none) канал оставляет x на месте, а для pure(some(a)) применяет — формализация: `linkedChannel_apply`
+- [MarkovPathSupport.lean](Hagi/Probability/MarkovPathSupport.lean) — если начальная точка принадлежит поддержке initial и первые k ≤ T переходов принадлежат поддержкам ядер, существует полная история в поддержке — формализация: `historyLaw_support_of_path`
+- [MomentBounds.lean](Hagi/Probability/MomentBounds.lean) — для положительного нормированного q и a ≤ g ≤ b: Var(g) ≤ (b−a)²/4, среднее абсолютного отклонения не превышает (b−a)/2, а также — формализация: `popoviciu_var`, `popoviciu_abs_dev`
+- [NoiseTemperature.lean](Hagi/Probability/NoiseTemperature.lean) — при непустом наборе из b элементов среднее batchMean равно popMean; далее даётся точное — формализация: `batchMean_unbiased`, `batch_variance_eq`
+- [RankedStopRouting.lean](Hagi/Probability/RankedStopRouting.lean) — если каждый поддерживаемый нетерминальный переход выполняет R(a, b) и строго увеличивает rank, терминальные строки являются pure(a), rank(a) ≤ B и B ≤ T, то — формализация: `PMF.pure`
+- [SphericalAngle.lean](Hagi/Probability/SphericalAngle.lean) — при n > 0: Ω(n+2) = (2π/n)·Ω(n); чётная ветвь ограничивается геометрически от 8, нечётная — от 9. — формализация: `sphericalAngle_add_two`, `sphericalAngle_even_geo`, `sphericalAngle_odd_geo`
+- [StationaryFlatness.lean](Hagi/Probability/StationaryFlatness.lean) — для натуральнозначного X ≤ M на конечном вероятностном пространстве E[X] = Σ_{k<M} P(X ≥ k+1). — формализация: `tail_sum_identity`
 
--: единый concentration-API для Hoeffding-семейства
-  средних хвостов: `concConfidence ε n = e^(−2nε²)` — канонический
-  односторонний [0,1] confidence; `concConfidenceTwoSided ε n =
-  2·exp(−2nε²)`; парный радиус `concRadius δ n = sqrt(log(1/δ)/(2n))`
-  с двойственностью `concRadius_valid`; `concConfidence_pm1_rescale` —
-  [−1,1]-форма гейта `e^(−nη²/2)` есть `concConfidence (η/2) n`
-  (радиус на [−1,1] удваивается).
+- единый concentration-API для Hoeffding-семейства средних хвостов: concConfidence(ε, n) = e^(−2nε²) — канонический односторонний [0,1] confidence; concConfidenceTwoSided(ε, n) = 2·exp(−2nε²); парный радиус concRadius(δ, n) = √(ln(1/δ)/(2n)) с двойственностью concRadius_valid; concConfidence_pm1_rescale — [−1,1]-форма гейта e^(−nη²/2) есть concConfidence(η/2, n) (радиус на [−1,1] удваивается). — формализация: `concConfidence`, `concConfidenceTwoSided`, `concRadius`, `concRadius_valid`, `concConfidence_pm1_rescale`
 
-- `freedman_tail_two_sided`, `eb_radius_algebra`, `empirical_bernstein_bound`, `empirical_bernstein_mean_bound`: EB-confidence как дополнение Freedman — σ̂-подстановка + аддитивный член (Maurer–Pontil).
+- EB-confidence как дополнение Freedman — σ̂-подстановка + аддитивный член (Maurer–Pontil). — формализация: `freedman_tail_two_sided`, `eb_radius_algebra`, `empirical_bernstein_bound`, `empirical_bernstein_mean_bound`
 
 ## Hagi/Dynamics/
 
-- [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — `endpoint_bivariate_bound`: при `0 ≤ κ < 1`, `0 ≤ β` и `x (t + 1) ≤ κ · x t + β · c t` выполняется `x T ≤ κ^T · x 0 + β · ∑ i < T, κ^i · c (T - 1 - i)`.
-- [GrowthBridge.lean](Hagi/Dynamics/GrowthBridge.lean) — `capability_exp_growth_floor`: при `0 < alpha`, `0 ≤ C 0`, `C (t + 1) ≥ C t · (1 + alpha)^(s t)` и `N ≤ ∑ t < T, s t` выполняется `C T ≥ C 0 · (1 + alpha)^N`.
+- [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — формализация: `endpoint_bivariate_bound`
+- [GrowthBridge.lean](Hagi/Dynamics/GrowthBridge.lean) — при α > 0, C(0) ≥ 0, C(t + 1) ≥ C(t)·(1 + α)^(s(t)) и N ≤ Σ_{t<T} s(t) выполняется C(T) ≥ C(0)·(1 + α)^N. — формализация: `capability_exp_growth_floor`
 
-- при `δC,δL > 0` переход `S → S` — формализация: `idle_not_productive`
-  не удовлетворяет предикату `Productive`.
+- при δC, δL > 0 переход S → S не удовлетворяет предикату продуктивного шага. — формализация: `idle_not_productive`
 
-- `CertifiedTransitionV3` несовместим с равенством — формализация: `ctv3_idle_contra`
-  энергии до и после перехода; `productive_of_ctv3` получает `Productive`
-  при фактическом спаде не меньше `δL > 0`.
+- сертифицированный переход несовместим с равенством энергии до и после перехода; из такого перехода выводится продуктивность при фактическом спаде энергии не меньше δL > 0. — формализация: `ctv3_idle_contra`, `productive_of_ctv3`
 
-- при `0 ≤ e t + delta t` свойство `BudgetAlive e delta eps (T + 1)` влечёт `BudgetAlive e delta eps T`. — формализация: `budget_consumed`
+- при e(t) + delta(t) ≥ 0 свойство «бюджет жив на шаге T + 1» влечёт «бюджет жив на шаге T». — формализация: `budget_consumed`
 
 ## Hagi/Energy/
 
-- [EntropyProduction.lean](Hagi/Energy/EntropyProduction.lean) — `exp_neg_entropyProduction`: при `0 < p x` и `0 < q x` выполняется `e^(-entropyProduction p q x) = q x / p x`.
-- [FreeEnergy.lean](Hagi/Energy/FreeEnergy.lean) — `free_energy_gap`: при строго положительных `q`, `p` и `Σ_v q v = 1` выражение `Σ_v q v · ((-tau) · ln(p v) + C) + tau · Σ_v q v · ln(q v)` равно `tau · klDef q p + C`.
-- [Landauer.lean](Hagi/Energy/Landauer.lean) — `landauer_sandwich`: для положительных нормированных wPre, wPost, `0 < cUnit` и посылок `cUnit · klDef wPost wPre ≤ dissipation` и `dissipation ≤ kappa · s · quantErr` следует
+- [EntropyProduction.lean](Hagi/Energy/EntropyProduction.lean) — при p(x) > 0 и q(x) > 0 выполняется e^(−entropyProduction(p, q, x)) = q(x)/p(x). — формализация: `exp_neg_entropyProduction`
+- [FreeEnergy.lean](Hagi/Energy/FreeEnergy.lean) — при строго положительных q, p и Σ_v q(v) = 1 выражение Σ_v q(v)·((−τ)·ln(p(v)) + C) + τ·Σ_v q(v)·ln(q(v)) равно τ·KL(q‖p) + C. — формализация: `free_energy_gap`
+- [Landauer.lean](Hagi/Energy/Landauer.lean) — для положительных нормированных распределений до и после шага (wPre, wPost), cUnit > 0 и посылок cUnit·KL(wPost‖wPre) ≤ dissipation и dissipation ≤ κ·s·quantErr следует — формализация: `landauer_sandwich`
 
 - [SingleCellDescent.lean](Hagi/Energy/SingleCellDescent.lean) — дискретное одно-клеточное ядро — точная дельта энергии переноса ОДНОЙ клетки.
 - [EnergyCoordinateStep.lean](Hagi/Energy/EnergyCoordinateStep.lean) — координатная минимизация как ТОЧНЫЙ KL-сертификат — безопасная дискретная альтернатива Эйлеровым шагам непрерывного потока.
 
-- [PoEBound.lean](Hagi/Energy/PoEBound.lean) — `poe_logZ_second_order`: для конечных `V` (непустого) и `K`, весов `w i ≥ 0` с суммой 1 и границы `R i` на размах `z i − Σₗ w l·z l` доказано
-- [PreNorm.lean](Hagi/Energy/PreNorm.lean) — `var_recursion`: для вещественных `x b s` при условии перекрёстного зануления `x · b = 0` доказано точное `(x + s*b)^2 = x^2 + s^2*b^2`; общая «независимость ветвей» в утверждение не входит.
-- [Quantizer.lean](Hagi/Energy/Quantizer.lean) — `gridQ_error` и `gridQ_idem`: при `Δ > 0` ближайший узел `gridQ Δ x = Δ·round(x/Δ)` отличается от `x` не более чем на `Δ/2`, а повторное квантование не меняет узел.
-- [STEStep.lean](Hagi/Energy/STEStep.lean) — `tern_distortion_round`: для нормированного `x ∈ [-1,1]` округление `tern x` имеет ошибку `|x − tern x| ≤ 1/2`.
-- [Ternary.lean](Hagi/Energy/Ternary.lean) — `tritEncode_injective`: кодирование пяти тритов в base-3 инъективно; используемое арифметическое условие — `3^5 ≤ 2^8`.
+- [PoEBound.lean](Hagi/Energy/PoEBound.lean) — для конечных непустого множества переменных V и K, весов w(i) ≥ 0 с суммой 1 и границы R(i) на размах z(i) − Σₗ w(l)·z(l) доказано — формализация: `poe_logZ_second_order`
+- [PreNorm.lean](Hagi/Energy/PreNorm.lean) — для вещественных x, b, s при условии перекрёстного зануления x·b = 0 доказано точное (x + s·b)² = x² + s²·b²; общая «независимость ветвей» в утверждение не входит. — формализация: `var_recursion`
+- [Quantizer.lean](Hagi/Energy/Quantizer.lean) — при Δ > 0 ближайший узел сетки Δ·round(x/Δ) отличается от x не более чем на Δ/2, а повторное квантование не меняет узел. — формализация: `gridQ_error`, `gridQ_idem`
+- [STEStep.lean](Hagi/Energy/STEStep.lean) — для нормированного x ∈ [−1, 1] тернарное округление tern(x) имеет ошибку |x − tern(x)| ≤ 1/2. — формализация: `tern_distortion_round`
+- [Ternary.lean](Hagi/Energy/Ternary.lean) — кодирование пяти тритов в base-3 инъективно; используемое арифметическое условие — 3^5 ≤ 2^8. — формализация: `tritEncode_injective`
 
-- Дискретная парная энергия:
-  `pairwiseEnergy B K x = Σ B i (x i) + (1/2)·pairwiseInteractionSum K x`
-  на конечных переменных/доменах; КОНВЕНЦИЯ: ordered-pair сумма
-  Σ_{j≠i}, 1/2 вне её, симметрия K НЕ предполагается.
+- Дискретная парная энергия: pairwiseEnergy(B, K, x) = Σ_i B(i)(x(i)) + (1/2)·pairwiseInteractionSum(K, x) на конечных переменных/доменах; КОНВЕНЦИЯ: ordered-pair сумма по j ≠ i, множитель 1/2 вне её, симметрия K НЕ предполагается.
 
-- непрерывная часть, разделённая на.
-  (1) алгебраические тождества и (2) supplied-trajectory теорему —
-  БЕЗ какого-либо ODE-existence API.
+- непрерывная часть, разделённая на (1) алгебраические тождества и (2) supplied-trajectory теорему — БЕЗ какого-либо ODE-existence API.
 
 ## Hagi/Ensemble/
 
-- [MergePrice.lean](Hagi/Ensemble/MergePrice.lean) — `merge_price_quad`: при `M − Wi = −dev` квадратичная модель `QuadModel xs Wi M` точно равна `sigmaPrice xs dev`.
-- [GapLaw.lean](Hagi/Ensemble/GapLaw.lean) — `twoGap_nonneg`: для строго положительного `p` с суммой 1 зазор `twoGap p d` неотрицателен; `twoGap_zero_iff` утверждает равенство нулю тогда и только тогда, когда `d u = c` для некоторой
-- [Hoeffding.lean](Hagi/Ensemble/Hoeffding.lean) — `twoGap_bounded`: для вероятностных `p`, `M > 0` и условия `|d u − d v| ≤ M` доказано `Hagi.twoGap p d ≤ M^2/4`.
-- [PolicyCompatibility.lean](Hagi/Ensemble/PolicyCompatibility.lean) — `integration_rejects_far_teacher`: если `Dmax < Dpolicy`, то `MOPDApproved twoGap price Dpolicy Dmax` ложен независимо от величин `twoGap` и price.
-- [QFormerBridge.lean](Hagi/Ensemble/QFormerBridge.lean) — `punctured_unbiased`: для неотрицательных весов `W b` с маргиналиями `Σ_{b:b i=t} W b = p` при `t=true` и `1−p` при `t=false` доказано `Σ_b W b*puncturedSum x b = p*Σ_i x i`.
-- [SigmaKernel.lean](Hagi/Ensemble/SigmaKernel.lean) — `quad_form_factorization`: для `Σ = Aᵀ*A` доказано `v ⬝ᵥ (Σ.mulVec v) = (A.mulVec v) ⬝ᵥ (A.mulVec v)`; `quad_form_zero_iff` даёт равенство нулю ровно при `A.mulVec v = 0`.
-- [UniformCert.lean](Hagi/Ensemble/UniformCert.lean) — `two_sided_good_point`: для положительных нормированных `w`, ограниченных центрированных `d k` и `2*card K*e^(−2ε²/(b−a)^2) < 1` существует `v`, для которого `|d k v| < ε` при всех `k`.
+- [MergePrice.lean](Hagi/Ensemble/MergePrice.lean) — при M − W(i) = −dev(i) квадратичная модель QuadModel(xs, W, M) точно равна sigmaPrice(xs, dev). — формализация: `merge_price_quad`
+- [GapLaw.lean](Hagi/Ensemble/GapLaw.lean) — для строго положительного p с суммой 1 зазор twoGap(p, d) неотрицателен; он равен нулю тогда и только тогда, когда d(u) = c для некоторой константы c. — формализация: `twoGap_nonneg`, `twoGap_zero_iff`
+- [Hoeffding.lean](Hagi/Ensemble/Hoeffding.lean) — для вероятностного p, M > 0 и условия |d(u) − d(v)| ≤ M доказано twoGap(p, d) ≤ M²/4. — формализация: `twoGap_bounded`
+- [PolicyCompatibility.lean](Hagi/Ensemble/PolicyCompatibility.lean) — если Dmax < Dpolicy, то утверждение «интеграция одобрена» (twoGap, price, Dpolicy, Dmax) ложно независимо от величин twoGap и price. — формализация: `integration_rejects_far_teacher`
+- [QFormerBridge.lean](Hagi/Ensemble/QFormerBridge.lean) — для неотрицательных весов W(b) с маргиналиями Σ_{b: b(i)=t} W(b) = p при t = true и 1 − p при t = false доказано Σ_b W(b)·puncturedSum(x, b) = p·Σ_i x(i). — формализация: `punctured_unbiased`
+- [SigmaKernel.lean](Hagi/Ensemble/SigmaKernel.lean) — для Σ = Aᵀ·A доказано ⟨v, Σ·v⟩ = ‖A·v‖²; квадратичная форма равна нулю ровно при A·v = 0. — формализация: `quad_form_factorization`, `quad_form_zero_iff`
+- [UniformCert.lean](Hagi/Ensemble/UniformCert.lean) — для положительных нормированных w, ограниченных центрированных d(k) и 2·|K|·e^(−2ε²/(b − a)²) < 1 существует v, для которого |d(k)(v)| < ε при всех k. — формализация: `two_sided_good_point`
 
 ## Hagi/Growth/
 
-- при `α≥0`, `γ>0`, `ρ≥0`, `C t>0`, начальном конусе, капе `C(t+1)≤(1+α)C t`, динамике `D`, пороге на `β`, шаге `C(t+1)=C t+G t` и `γD≤G` доказано одновременно `(1+α)^T*C0 ≤ C T` и `C T ≤ (1+α)^T*C0`. — формализация: `cone_exact_exponential`
+- при α ≥ 0, γ > 0, ρ ≥ 0, C(t) > 0, начальном конусе, капе C(t + 1) ≤ (1 + α)·C(t), динамике D, пороге на β, шаге C(t + 1) = C(t) + G(t) и γ·D ≤ G доказано одновременно (1 + α)^T·C0 ≤ C(T) и C(T) ≤ (1 + α)^T·C0. — формализация: `cone_exact_exponential`
 
-- из `C(t+1)=C t+G t`, `b*(1−σ)^t≤G t` для `t<T` и `0<σ≤1` следует `C T ≥ C0 + b*(1−(1−σ)^T)/σ`. — формализация: `band_guaranteed_growth_range`
+- из C(t + 1) = C(t) + G(t), b·(1 − σ)^t ≤ G(t) для t < T и 0 < σ ≤ 1 следует C(T) ≥ C0 + b·(1 − (1 − σ)^T)/σ. — формализация: `band_guaranteed_growth_range`
 
-- при `b≥0`, `0<σ<1`, `C0≤Cstar`, `σ*(Cstar−C0)<b` и `ln(1−σ*(Cstar−C0)/b)/ln(1−σ)≤T` доказано достижение `Cstar≤C T`. — формализация: `time_to_target_log`
+- при b ≥ 0, 0 < σ < 1, C0 ≤ Cstar, σ·(Cstar − C0) < b и ln(1 − σ·(Cstar − C0)/b)/ln(1 − σ) ≤ T доказано достижение Cstar ≤ C(T). — формализация: `time_to_target_log`
 
-- [FiberNecessity.lean](Hagi/Growth/FiberNecessity.lean) — `configs_injective_on_separated` и `used_configs_lower_bound`: если разделённые задачи обслуживаются своими конфигурациями, отображение конфигураций инъективно на семействе и
-- [GainDecomposition.lean](Hagi/Growth/GainDecomposition.lean) — `merge_is_mean`: из разложения `mergeDecomp W M dev` следует `N • M=ΣW`.
-- [GainRenewal.lean](Hagi/Growth/GainRenewal.lean) — `gain_renewal_recurrence`: при `γ>0`, `ρ≥0`, равенстве gain-канала по смыслу двух оценок `γD≤G≤γD` и `D(t+1)≥ρD t+inj−ξ` доказано `ρG t+γ*(inj−ξ)≤G(t+1)`.
-- [GammaDeficit.lean](Hagi/Growth/GammaDeficit.lean) — `gamma_min_for_target`: при `α,γ,Cstar>0`, верхнем gain-законе, `D≤Dbar`, gate и существовании момента достижения `Cstar≤C t` необходимо `α*Cstar≤γ*Dbar`.
-- [Grow.lean](Hagi/Growth/Grow.lean) — `newBound`: точно `(N*M+c)/(N+1)=M−certifiedGain N M c`; `certifiedGain_positive` при `c<M` даёт положительный прирост и строго меньшую новую границу.
-- [IntegrationOrder.lean](Hagi/Growth/IntegrationOrder.lean) — `sum_perm_invariant`: сумма конечного семейства выигрышей инвариантна относительно любой перестановки.
-- [NoiseDisentangle.lean](Hagi/Growth/NoiseDisentangle.lean) — `orthogonal_noise_averaging`: для ненулевого `N`, попарно ортогональных `n i` с `‖n i‖²=σ²` среднее имеет квадрат нормы ровно `σ²/N`.
-- [PlasticityLedger.lean](Hagi/Growth/PlasticityLedger.lean) — `kl_le_log_card`: для `IsProbs P`, строго положительных `P i v` и `famMix P v` каждое `KL(P i‖famMix P)≤ln(card I)`.
+- [FiberNecessity.lean](Hagi/Growth/FiberNecessity.lean) — если разделённые задачи обслуживаются своими конфигурациями, отображение конфигураций инъективно на семействе и — формализация: `configs_injective_on_separated`, `used_configs_lower_bound`
+- [GainDecomposition.lean](Hagi/Growth/GainDecomposition.lean) — из разложения mergeDecomp(W, M, dev) следует N·M = Σ W. — формализация: `merge_is_mean`
+- [GainRenewal.lean](Hagi/Growth/GainRenewal.lean) — при γ > 0, ρ ≥ 0, равенстве gain-канала по смыслу двух оценок γ·D ≤ G ≤ γ·D и D(t + 1) ≥ ρ·D(t) + inj − ξ доказано ρ·G(t) + γ·(inj − ξ) ≤ G(t + 1). — формализация: `gain_renewal_recurrence`
+- [GammaDeficit.lean](Hagi/Growth/GammaDeficit.lean) — при α, γ, Cstar > 0, верхнем gain-законе, D ≤ Dbar, gate и существовании момента достижения Cstar ≤ C(t) необходимо α·Cstar ≤ γ·Dbar. — формализация: `gamma_min_for_target`
+- [Grow.lean](Hagi/Growth/Grow.lean) — точно (N·M + c)/(N + 1) = M − certifiedGain(N, M, c); при c < M certifiedGain даёт положительный прирост и строго меньшую новую границу. — формализация: `newBound`, `certifiedGain_positive`
+- сумма конечного семейства выигрышей инвариантна относительно любой перестановки индексов. — формализация: `sum_perm_invariant`
+- [NoiseDisentangle.lean](Hagi/Growth/NoiseDisentangle.lean) — для ненулевого целого N и попарно ортогональных n(i) с ‖n(i)‖² = σ² среднее имеет квадрат нормы ровно σ²/N. — формализация: `orthogonal_noise_averaging`
+- [PlasticityLedger.lean](Hagi/Growth/PlasticityLedger.lean) — для конечного семейства распределений P(i), строго положительных P(i)(v) и смеси famMix(P)(v) каждое KL(P(i)‖famMix(P)) ≤ ln(|I|). — формализация: `kl_le_log_card`
 
-- [SelfDevelopment.lean](Hagi/Growth/SelfDevelopment.lean) — `self_development_find`: при наличии безопасного `a₀` с `G a₀>0` существует безопасный `a'` с `0<G a'` и `G a₀≤G a'`.
-- [StateBinding.lean](Hagi/Growth/StateBinding.lean) — `capability_geometric_growth_state`: при `0<α`, `0<γ`, `0≤ρ`, положительной начальной capability, начальном конусе, полевых законах шага, gain- и frontier-динамики, капе и пороге на `β`
-- [Takeoff.lean](Hagi/Growth/Takeoff.lean) — `elasticity_chain`: если `(1+e t)*x t≤x(t+1)` и `1+e t>0` на `range T`, то `x0*∏_{t<T}(1+e t)≤x T`.
-- [Thermostat.lean](Hagi/Growth/Thermostat.lean) — `thermostat_stop`: при `0<α<1`, `T0,δ>0`, `0<θ<1` и `t≥⌈ln(δ/(T0*ln(1/θ)))/log α⌉` доказано `e^(−δ/(T0*α^t))≤θ`.
+- [SelfDevelopment.lean](Hagi/Growth/SelfDevelopment.lean) — при наличии безопасного a₀ с G(a₀) > 0 существует безопасный a′ с G(a′) > 0 и G(a₀) ≤ G(a′). — формализация: `self_development_find`
+- [StateBinding.lean](Hagi/Growth/StateBinding.lean) — при 0 < α, 0 < γ, ρ ≥ 0, положительной начальной capability, начальном конусе, полевых законах шага, gain- и frontier-динамики, капе и пороге на β — формализация: `capability_geometric_growth_state`
+- [Takeoff.lean](Hagi/Growth/Takeoff.lean) — если (1 + e(t))·x(t) ≤ x(t + 1) и 1 + e(t) > 0 при t < T, то x0·∏_{t<T}(1 + e(t)) ≤ x(T). — формализация: `elasticity_chain`
+- [Thermostat.lean](Hagi/Growth/Thermostat.lean) — при 0 < α < 1, T0 > 0, δ > 0, 0 < θ < 1 и t ≥ ⌈ln(δ/(T0·ln(1/θ)))/log(α)⌉ доказано e^(−δ/(T0·α^t)) ≤ θ. — формализация: `thermostat_stop`
 
-- при `0<σ≤1` и нижнем PL-шаге для любого `ε>0` найдётся `T`, после которого `Cstar−ε≤C t`. — формализация: `saturation_limit`
+- при 0 < σ ≤ 1 и нижнем PL-шаге для любого ε > 0 найдётся T, после которого Cstar − ε ≤ C(t). — формализация: `saturation_limit`
 
-- при `σ≤1`, верхнем PL-шаге и `C0≤Cstar` доказано `(1−σ)^t*(Cstar−C0)≤Cstar−C t`. — формализация: `pl_gap_geometric_lo`
+- при σ ≤ 1, верхнем PL-шаге и C0 ≤ Cstar доказано (1 − σ)^t·(Cstar − C0) ≤ Cstar − C(t). — формализация: `pl_gap_geometric_lo`
 
-- при `γ,k>0`, `σ≤1`, точном cone-шаге, обеих PL-оценках, `ConeRatio` и `C0≤Cstar` доказана двусторонняя полоса `C0*(1+γ*k)^T≤C T≤Cstar−(1−σ)^T*(Cstar−C0)`. — формализация: `geometric_band_with_saturation`
+- при γ, k > 0, σ ≤ 1, точном cone-шаге, обеих PL-оценках, ConeRatio и C0 ≤ Cstar доказана двусторонняя полоса C0·(1 + γ·k)^T ≤ C(T) ≤ Cstar − (1 − σ)^T·(Cstar − C0). — формализация: `geometric_band_with_saturation`
 
-- при `alpha > 0`, — формализация: `capability_geometric_of_local`
-  `capability(t+1) = capability t + growGain t` и
-  `alpha·capability t ≤ growGain t` для всех `t` получается
-  `capability 0·(1+alpha)^T ≤ capability T`.
+- при α > 0, capability(t + 1) = capability(t) + growGain(t) и α·capability(t) ≤ growGain(t) для всех t получается capability(0)·(1 + α)^T ≤ capability(T). — формализация: `capability_geometric_of_local`
 
-- `pointEffect` и `causalEffect` неотрицательны; нулевое изменение выхода
-  на всём выбранном наборе даёт нулевой эффект, а существование точки с
-  положительным эффектом делает средний эффект положительным.
+- точечный и причинный эффекты неотрицательны; нулевое изменение выхода на всём выбранном наборе даёт нулевой эффект, а существование точки с положительным эффектом делает средний эффект положительным.
 
-- для неотрицательных весов сумма живой и пассивной массы — формализация: `mass_split`
-  равна полной массе.
+- для неотрицательных весов сумма живой и пассивной массы равна полной массе. — формализация: `mass_split`
 
 ## Hagi/Generalization/
 
-- при `lam,nu,ε_Q≥0`, посылках `h_emp_fit`, ограничении прироста риска величиной budget и `h_emp_G : Qgen S−ε_Q≤Qgen S'` потенциал удовлетворяет `Φ'≤Φ−ε_E+lam*budget+nu*ε_Q`. — формализация: `generalization_safe_step`
+- при λ, ν, ε_Q ≥ 0, посылках эмпирической пригодности, ограничении прироста риска величиной budget и условии Qgen(S′) ≥ Qgen(S) − ε_Q потенциал удовлетворяет Φ′ ≤ Φ − ε_E + λ·budget + ν·ε_Q. — формализация: `generalization_safe_step`
 
-- условия `ModeDrop`, `h_emp_G` и строгое `ε_Q<ε_Qmode` несовместимы. — формализация: `modeDrop_rejected`
+- условия ModeDrop, эмпирического обобщения (h_emp_G) и строгое ε_Q < ε_Qmode несовместимы. — формализация: `modeDrop_rejected`
 
 - при строго положительных весах скаляризации глобальный argmin не равен строго доминируемому checkpoint. — формализация: `selector_skips_dominated`
 
 ## Hagi/Geometry/
 
-- `dihedral_angle_ge_pi_div_three` и `dihedral_angle_lt_pi_div_two`: при `x≥2` выполнено `π/3≤arccos(1/x)`, а при `x>1` — `arccos(1/x)<π/2`.
+- при x ≥ 2 выполнено π/3 ≤ arccos(1/x), а при x > 1 — arccos(1/x) < π/2. — формализация: `dihedral_angle_ge_pi_div_three`, `dihedral_angle_lt_pi_div_two`
 
 - для `n≥2` и `K=n(n+1)/2` доказано `(π/3)*K ≤ K*arccos(1/n) < (π/2)*K`. — формализация: `euclid_sum_bounds`
 
@@ -405,18 +381,18 @@
 
 ## Hagi/Learning/
 
-- [FOOF.lean](Hagi/Learning/FOOF.lean) — `foof_normal_eq`: при обратимости `regCov X lam` определённый `foofW V X lam` удовлетворяет `foofW*regCov=V*Xᵀ`.
-- [HRCN.lean](Hagi/Learning/HRCN.lean) — `domainTerm_gauge_shift`: при ненулевом знаменателе сдвиг значений `vs i` на `ws i • b` меняет доменный вклад ровно на `charProjR w b`.
-- [HadamardProjectors.lean](Hagi/Learning/HadamardProjectors.lean) — `charProjR_idem`: `charProjR w (charProjR w v)=charProjR w v`.
-- [RCDL.lean](Hagi/Learning/RCDL.lean) — `dual_apply`: для `dualW W0 xs vs` доказана поточечная формула `(W0*q)i+Σ_t dotProduct(xs t)q*vs t i`.
-- [SpectralBudget.lean](Hagi/Learning/SpectralBudget.lean) — `spectral_budget`: если для каждого `w` квадрат доменной ошибки не превосходит `delta²*‖charProjR w v‖²`, `delta≥0`, то `‖v−Q‖²≤delta²*‖v‖²` в форме скалярного произведения `⬝ᵥ`.
-- [TernaryPert.lean](Hagi/Learning/TernaryPert.lean) — `frob_submul`: для конечной вещественной матрицы `E` выходная норма ограничена `√(frobSq E)*eunorm x`; основа — `cs_dotProduct`.
-- [ToyTrajectory.lean](Hagi/Learning/ToyTrajectory.lean) — `honest_step_cert`: при `0<eta<2`, `cost≤s.budget` и `lossS a s>0` существуют положительный drop и соответствующий `StepCertT`.
-- [TrainingTransition.lean](Hagi/Learning/TrainingTransition.lean) — `taskStep_identity`: энергия после шага равна `taskEnergy S−(2η−T*η²)/2*Σ_j taskGrad S j²`.
+- [FOOF.lean](Hagi/Learning/FOOF.lean) — при обратимости regCov(X, λ) определённый foofW(V, X, λ) удовлетворяет foofW·regCov = V·Xᵀ. — формализация: `foof_normal_eq`
+- [HRCN.lean](Hagi/Learning/HRCN.lean) — при ненулевом знаменателе сдвиг значений v(s, i) на w(s, i)·b меняет доменный вклад ровно на charProjR(w, b). — формализация: `domainTerm_gauge_shift`
+- [HadamardProjectors.lean](Hagi/Learning/HadamardProjectors.lean) — charProjR(w, charProjR(w, v)) = charProjR(w, v). — формализация: `charProjR_idem`
+- [RCDL.lean](Hagi/Learning/RCDL.lean) — для dualW(W0, xs, vs) доказана поточечная формула (W0·q)(i) + Σ_t dotProduct(xs(t), q)·vs(t)(i). — формализация: `dual_apply`
+- [SpectralBudget.lean](Hagi/Learning/SpectralBudget.lean) — если для каждого w квадрат доменной ошибки не превосходит δ²·‖charProjR(w, v)‖² и δ ≥ 0, то ‖v − Q‖² ≤ δ²·‖v‖² в форме скалярного произведения. — формализация: `spectral_budget`
+- [TernaryPert.lean](Hagi/Learning/TernaryPert.lean) — для конечной вещественной матрицы E выходная норма ограничена √(frobSq(E))·eunorm(x); основа — скалярное произведение. — формализация: `frob_submul`, `cs_dotProduct`
+- [ToyTrajectory.lean](Hagi/Learning/ToyTrajectory.lean) — при 0 < η < 2, cost ≤ budget и loss(S, a) > 0 существуют положительный drop и соответствующий сертификат шага. — формализация: `honest_step_cert`
+- [TrainingTransition.lean](Hagi/Learning/TrainingTransition.lean) — энергия после шага равна taskEnergy(S) − (2η − T·η²)/2·Σ_j taskGrad(S, j)². — формализация: `taskStep_identity`
 
 - CE смеси распределений не хуже взвешенного среднего CE компонент (Jensen); логит-смесь и смесь распределений — разные объекты.
 
-- `auditSpendChain`, `auditSpendChain_delta_split`: цепочка из m принятых адаптаций, адаптация k тратит срез δₖ на задачу tsk k; `∑ spent = ∑ spent₀ + ∑ₖ δₖ`. Контракт контроля забывания старых задач — не доказан.
+- цепочка из m принятых адаптаций: адаптация k тратит срез δₖ на задачу tsk(k); суммарные расходы равны исходным расходам плюс Σₖ δₖ. Контракт контроля забывания старых задач — не доказан. — формализация: `auditSpendChain`, `auditSpendChain_delta_split`
 
 ## Hagi/Model/
 
@@ -676,88 +652,71 @@
 
 ## Hagi/Model/EnergyReasoning/
 
-- псевдоправдоподобие как локальная условная CE на каноническом
-  Prelude-стержне. Логиты `conditionalLogit B K y i a = −pairwiseEnergy B K
-  (update y i a)`, условные `conditionalDist = softDef` от них,
-  цель `pseudolikelihoodObjective = (Σ ceOneHot (y i) z_i)/|ι|`.
+- псевдоправдоподобие как локальная условная CE на каноническом Prelude-стержне. Логиты conditionalLogit(B, K, y, i, a) = −pairwiseEnergy(B, K, update(y, i, a)), условные распределения conditionalDist = softDef от них, цель pseudolikelihoodObjective = Σ_i ceOneHot(y(i), z_i)/|ι|. 
 
 ## Hagi/Model/Logic/
 
-- Точная нейро-символьная голова : атомы Венна как
-  ReLU-нейроны `vAtom` на {−1,+1}-входах — ровно один активен
-  (`vAtoms_sum_one`, `vAtoms_mem`); голова `vennHead` линейна по атомам
-  с {0,1}-маской (`vennHead_mem`).
+- точная нейро-символьная голова: атомы Венна как ReLU-нейроны на входах {−1, +1} — ровно один активен; голова линейна по атомам с {0,1}-маской. — формализация: `vAtoms_sum_one`, `vAtoms_mem`, `vennHead_mem`
 
-- 64-случайный мост: на знаковых входах голова — формализация: `vennHead_exact`
-  вычисляет значение истинности маски `Hagi.Data.BoolVenn` (16 масок ×
-  4 входа).
+- 64-случайный мост: на знаковых входах голова вычисляет значение истинности маски булевой алгебры Венна (16 масок × 4 входа). — формализация: `vennHead_exact`
 
 ## Hagi/Numerics/
 
-- для нормированной `p` — формализация: `ce_grad_sum_zero`
-  `Σ(softDef z-p)=0`; `distill_grad_self_zero` обнуляет остаток при
-  `zS=zT`.
+- для нормированного p Σ(softDef(z) − p) = 0; остаток при дистилляции себя обнуляется при zS = zT. — формализация: `ce_grad_sum_zero`, `distill_grad_self_zero`
 
-- Если `univ.erase t` непуст, `margin_rest_sum` даёт
-  `Σ_{j≠t}e^(z j-z t)=e^(-logitMargin z t)`, а `ce_loss_margin`
-  переписывает CE как `ln(1+e^(-logitMargin z t))`.
+- если универсальное множество минус t непусто, Σ_{j≠t} e^(z(j) − z(t)) = e^(−logitMargin(z, t)), а CE переписывается как ln(1 + e^(−logitMargin(z, t))). — формализация: `margin_rest_sum`, `ce_loss_margin`
 
 ## Hagi/Planning/
 
-- (удаление zero-consumer дубликатов): forward-thinking
-  формы `A − L* ≤ log K/eta + eta*T/2` — `router_regret_bound`
-  (Hagi/Optimization/MirrorHedge.lean).
+- (удаление zero-consumer дубликатов): forward-thinking форма A − L· regret ≤ log(K)/η + η·T/2. — формализация: `router_regret_bound`
 
-- при пошаговой ошибке прогноза не более `ε` на `k < K` и `L`-липшицевости каждой `V k` на `k ≤ K` разность `∑ V k (oh k) - ∑ V k (o k)` не превышает `K*L*ε`. Доказана односторонняя, а не абсолютная, оценка. — формализация: `imagination_compounding`
+- при пошаговой ошибке прогноза не более ε на k < K и L-липшицевости каждой V(k) при k ≤ K разность Σ V(k)(ô(k)) − Σ V(k)(o(k)) не превышает K·L·ε. Доказана односторонняя, а не абсолютная, оценка. — формализация: `imagination_compounding`
 
-- из `|Vhat π₁ - V π₁| ≤ ε` и `θ ≤ Vhat π₁` следует `θ - ε ≤ V π₁`. `branching_avoids_detectable_failure` использует одностороннюю ошибку `Vhat - V ≤ ε` и посылку `θ < Vhat π` для исполняемых планов; `branching_dominates_linear` затем отделяет заведомо плохой `π₁` от исполняемого `πb`. — формализация: `adaptive_first_sufficient`
+- из |V̂(π₁) − V(π₁)| ≤ ε и θ ≤ V̂(π₁) следует θ − ε ≤ V(π₁). Разветвление использует одностороннюю ошибку V̂ − V ≤ ε и посылку θ < V̂(π) для исполняемых планов, затем отделяет заведомо плохой π₁ от исполняемого πb. — формализация: `adaptive_first_sufficient`, `branching_avoids_detectable_failure`, `branching_dominates_linear`
 
 ## Hagi/Pretraining/
 
-- [Dust.lean](Hagi/Pretraining/Dust.lean) — `hcDelta` вычисляет среднее `signR (u i) · signR (u j)` по булеву кубу как `if i = j then 1 else 0`. `esUnbiased` при `σ ≠ 0` доказывает точное равенство среднего симметричной разности
-- [ProbeError.lean](Hagi/Pretraining/ProbeError.lean) — `fd_probe_error`: при `σ > 0` и модельной гладкости с константой `L` абсолютная ошибка прямой разности не превышает `(L/2)*σ*‖v‖^2`; `linear_probe_exact` даёт точность для аффинной функции.
-- [RobustnessLaw.lean](Hagi/Pretraining/RobustnessLaw.lean) — `robust_interpolation_lipschitz_floor`: интерполяция точек с `L`-липшицевой функцией влечёт `|y(i+1)-y i| ≤ L*|x(i+1)-x i|`. `no_lipschitz_interpolator_of_steep` исключает такую функцию при
-- [Speedrun.lean](Hagi/Pretraining/Speedrun.lean) — `cePartition_move` точно вычисляет изменение суммы экспонент при сдвиге одного логита. При положительной исходной сумме `ceLogit_move_change` выражает изменение CE как целевой член
-- [SyntheticPretrain.lean](Hagi/Pretraining/SyntheticPretrain.lean) — `time_to_capability_correct`: при достижимости порога и монотонности `C` индекс `TimeToCapability` является первым с `τ ≤ C`, до него `C < τ`, а после него порог сохраняется.
+- [Dust.lean](Hagi/Pretraining/Dust.lean) — среднее signR(u(i))·signR(u(j)) по булеву кубу вычисляется как 1 при i = j и 0 иначе; при σ ≠ 0 среднее симметричной разности точно — формализация: `hcDelta`, `esUnbiased`
+- [ProbeError.lean](Hagi/Pretraining/ProbeError.lean) — при σ > 0 и модельной гладкости с константой L абсолютная ошибка прямой разности не превышает (L/2)·σ·‖v‖²; для аффинной функции прямая проба точна. — формализация: `fd_probe_error`, `linear_probe_exact`
+- [RobustnessLaw.lean](Hagi/Pretraining/RobustnessLaw.lean) — интерполяция точек с L-липшицевой функцией влечёт |y(i + 1) − y(i)| ≤ L·|x(i + 1) − x(i)|; слишком крутая функция не допускает такого интерполятора — формализация: `robust_interpolation_lipschitz_floor`, `no_lipschitz_interpolator_of_steep`
+- [Speedrun.lean](Hagi/Pretraining/Speedrun.lean) — изменение суммы экспонент при сдвиге одного логита вычисляется точно; при положительной исходной сумме изменение CE выражается как целевой член — формализация: `cePartition_move`, `ceLogit_move_change`
+- [SyntheticPretrain.lean](Hagi/Pretraining/SyntheticPretrain.lean) — при достижимости порога и монотонности C индекс TimeToCapability является первым с τ ≤ C, до него C < τ, а после него порог сохраняется. — формализация: `time_to_capability_correct`
 
 ## Hagi/Runtime/
 
-- [BF16Delta.lean](Hagi/Runtime/BF16Delta.lean) — `Code` и `decode` задают все конечные BF16-коды с точным значением в `ℚ`, включая signed zeros и subnormals. `exists_IsNearest` строит ближайший код для каждого рационального аргумента без
-- [ControllerGates.lean](Hagi/Runtime/ControllerGates.lean) — `logitRange_scale` при `tau > 0` даёт линейное масштабирование диапазона, `variance_gate_contract` при `tau ≥ 1` — сокращение квадратичной величины `range^2/8`, а `variance_gate_normalize`
-- [TernaryExact.lean](Hagi/Runtime/TernaryExact.lean) — `qTern_error_in` при `s > 0` ограничивает ошибку внутри диапазона через `s/2`, а `qTern_error_out` вне его даёт точное `|x - qTern s x| = |x| - s`. `ternary_split_bound` разлагает полную
+- [BF16Delta.lean](Hagi/Runtime/BF16Delta.lean) — код и декодирование задают все конечные BF16-коды с точным значением в ℚ, включая signed zeros и subnormals; для каждого рационального аргумента строится ближайший код без — формализация: `Code`, `decode`, `exists_IsNearest`
+- [ControllerGates.lean](Hagi/Runtime/ControllerGates.lean) — при τ > 0 логитный диапазон масштабируется линейно; при τ ≥ 1 квадратичная величина range²/8 сокращается, а нормализация — формализация: `logitRange_scale`, `variance_gate_contract`, `variance_gate_normalize`
+- [TernaryExact.lean](Hagi/Runtime/TernaryExact.lean) — при s > 0 ошибка внутри диапазона ограничена s/2, а вне его |x − qTern(s, x)| = |x| − s точно; полная ошибка разлагается. — формализация: `qTern_error_in`, `qTern_error_out`, `ternary_split_bound`
 
 ## Hagi/Sparsity/
 
-- для ортонормированного семейства `v`, `tol ≥ 0` и строгого условия `∑_{i∈sᶜ} c i^2 < tol^2` норма разности полной и сохранённой сумм строго меньше tol. — формализация: `sparse_step0`
+- для ортонормированного семейства v, tol ≥ 0 и строгого условия Σ_{i∉s} c(i)² < tol² норма разности полной и сохранённой сумм строго меньше tol. — формализация: `sparse_step0`
 
 - Оценка не зависит от числа отброшенных индексов: вся их совместная энергия уже учтена в посылке htail.
 
 ## Hagi/Spectral/
 
-- если строки `R` линейно независимы и `OrthRows M R`, то ранг `stackRows M R` равен `M.rank + Fintype.card k`. — формализация: `rank_orthogonal_growth`
+- если строки R линейно независимы и ортогональны строкам M, то ранг stackRows(M, R) равен rank(M) + |k|. — формализация: `rank_orthogonal_growth`
 
-- если каждая новая строка `u j` ортогональна каждой `g i`, то любой `d` из линейной оболочки `u` также ортогонален всем `g i`. — формализация: `span_growth_zero_interference`
+- если каждая новая строка u(j) ортогональна каждой g(i), то любой d из линейной оболочки u также ортогонален всем g(i). — формализация: `span_growth_zero_interference`
 
 ## Hagi/StatMech/Hopfield/
 
-- [CharPatterns.lean](Hagi/StatMech/Hopfield/CharPatterns.lean) — `charEnergy_eq` доказывает `charEnergy v = dotProduct v v / 2` через полный набор характеров.
-- [Concentration.lean](Hagi/StatMech/Hopfield/Concentration.lean) — `eunorm_spins` равен `sqrt N`, а `energy_le_frob` при `NeZero N` ограничивает энергию любой конфигурации через `frobSq J / 2`.
-- [LowerBound.lean](Hagi/StatMech/Hopfield/LowerBound.lean) — `exists_max_energy` при `N > 0` доказывает существование спиновой конфигурации с максимальной энергией; `partition_ge_witness` для любого `sigma₀` даёт `e^(beta*energy sigma₀) ≤ partition`.
-- [Model.lean](Hagi/StatMech/Hopfield/Model.lean) — В конечном объёме определены спины `Fin N → Bool`, энергия `energy N K J σ`, статистическая сумма и плотность свободной энергии; термодинамический предел не вводится.
-- [SubMemory.lean](Hagi/StatMech/Hopfield/SubMemory.lean) — `subsetEnergy_eq` выражает энергию подмножества как `(∑_{w∈S} dotProduct (charProjR w v) (charProjR w v))/2`.
+- [CharPatterns.lean](Hagi/StatMech/Hopfield/CharPatterns.lean) — charEnergy(v) = ⟨v, v⟩/2 через полный набор характеров. — формализация: `charEnergy_eq`
+- [Concentration.lean](Hagi/StatMech/Hopfield/Concentration.lean) — норма спинов равна √N, а при N ≠ 0 энергия любой конфигурации ограничена frobSq(J)/2. — формализация: `eunorm_spins`, `energy_le_frob`
+- [LowerBound.lean](Hagi/StatMech/Hopfield/LowerBound.lean) — при N > 0 существует спиновая конфигурация с максимальной энергией; для любого σ₀ e^(β·energy(σ₀)) ≤ Z. — формализация: `exists_max_energy`, `partition_ge_witness`
+- [Model.lean](Hagi/StatMech/Hopfield/Model.lean) — в конечном объёме определены спины (векторы битов длины N), энергия energy(N, K, J, σ), статистическая сумма и плотность свободной энергии; термодинамический предел не вводится.
+- [SubMemory.lean](Hagi/StatMech/Hopfield/SubMemory.lean) — энергия подмножества выражается как (∑_{w∈S} ⟨charProjR(w, v), charProjR(w, v)⟩)/2. — формализация: `subsetEnergy_eq`
 
 ## Hagi/State/
 
 objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
-- [Transition.lean](Hagi/State/Transition.lean) — `trainStep_quality_unchanged` и `trainStep_evaluate_unchanged` оставляют качество и его покомпонентное значение неизменными. `trainStep_energy_identity` даёт точный квадратичный закон
+- [Transition.lean](Hagi/State/Transition.lean) — шаг обучения оставляет качество и его покомпонентное значение неизменными; даёт точный квадратичный закон — формализация: `trainStep_quality_unchanged`, `trainStep_evaluate_unchanged`, `trainStep_energy_identity`
 
-- для истории пар `(v,x)` плотная свёртка — формализация: `descentFold_eq_effective`
-  `W₀+Σ outerProd(v,x)` точно равна эффективным весам представления
-  `fromHistory W₀ hist`.
+- для истории пар (v, x) плотная свёртка W₀ + Σ outerProd(v, x) точно равна эффективным весам представления fromHistory(W₀, hist). — формализация: `descentFold_eq_effective`
 
-- число сохраняемых элементов блоков равно — формализация: `history_storage_cost`
-  `hist.length·(|m|+|n|)`.
+- число сохраняемых элементов блоков истории равно длине истории · (|m| + |n|). — формализация: `history_storage_cost`
 
 ## Hagi/Step/
 
@@ -805,24 +764,17 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `adam_first_step_dot_nonneg`, `adam_first_step_dot_pos` | `d_i = g_i/(abs(g_i)+eps)`: `⟨g,d⟩ ≥ 0`; `> 0` при `g ≠ 0` | Hagi/Step/AdamDirection.lean:74, :85 |
 | `adam_coord_sign_flip_neg`, `ema_sign_flip_negative`, `adam_step_not_always_descent` | контрпример шага 2 (β₁ = 9/10, g₁ = 1, g₂ = −1/10) ⇒ `⟨g₂,d₂⟩ < 0` | Hagi/Step/AdamDirection.lean:106, :125, :116 |
 
-- Шаг кода принимается измерённым гейтом backtrackAccept ⇒ h1 для Adam-шага требует backtrackAccept. — формализация: `backtrackAccept`
-- [GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean) — `rhoFree U g = ‖projOut U g‖²/‖g‖²` — доля градиента в свободном подпространстве GPM; `rhoFree_le_iff_lost`: ρ ≤ τ ⇔ проекция выбрасывает ≥ (1−τ)‖g‖²; `rhoFree_eq_one_of_orth` — после точного роста градиент в новых координатах имеет ρ = 1; `dot_projOut_self`, `signal_share_le` — сигнал шага ⟨g, Pg⟩ = ‖Pg‖², τ — допустимая доля потери сигнала; `rhoFree_matrix_eq` — матричный ρ = взвешенное среднее столбцовых ρ (совпадает с кодом).
+- шаг кода принимается измерённым гейтом backtrackAccept; шаг h1 для Adam-шага требует backtrackAccept. — формализация: `backtrackAccept`
+- [GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean) — ρ_free(U, g) = ‖(I − UUᵀ)g‖² / ‖g‖² — доля градиента в свободном подпространстве GPM; ρ ≤ τ ⇔ проекция выбрасывает ≥ (1 − τ)·‖g‖²; после точного роста градиент в новых координатах имеет ρ = 1; сигнал шага ⟨g, Pg⟩ = ‖Pg‖², τ — допустимая доля потери сигнала; матричный ρ = взвешенное среднее столбцовых ρ (совпадает с кодом). — формализация: `rhoFree`, `rhoFree_le_iff_lost`, `rhoFree_eq_one_of_orth`, `dot_projOut_self`, `signal_share_le`, `rhoFree_matrix_eq`
 
 ## Hagi/System/
 
-- при `lam,nu ≥ 0`, согласованной цепочке — формализация: `cycle_certificate_sound`
-  сертификатов и условии
-  `lam(Rgrow+Rmerge+Rjoint) + nu·epsQ ≤
-    gap + eta·inner − L·eta²dnorm²/2 − κqerr`,
-  конечный потенциал `E + lam·R + nu·max(0,qTarget−q)` не превышает начального.
+- при λ, ν ≥ 0, согласованной цепочке сертификатов и условии λ·(Rgrow + Rmerge + Rjoint) + ν·epsQ ≤ gap + η·inner − L·η²·dnorm²/2 − κ·qerr конечный потенциал E + λ·R + ν·max(0, qTarget − q) не превышает начального. — формализация: `cycle_certificate_sound`
 
-- Определение `joint` задаёт именно `params' = params − eta·stepDir`,
-  `energy' = effects.jointEnergy`,
-  `protectedRisk' = protectedRisk + effects.jointRisk` и
-  `budget' = budget − effects.jointCost`; `potential S = energy + protectedRisk`.
+- определение joint задаёт именно params′ = params − η·stepDir, energy′ = jointEnergy, protectedRisk′ = protectedRisk + jointRisk и budget′ = budget − jointCost; potential(S) = energy + protectedRisk.
 
-- [StepCertificate.lean](Hagi/System/StepCertificate.lean) — `stepCertificate_base`: базовая часть сертификата, построенного по состоянию и `epsG ≥ 0`, совпадает с `verify S`.
-- [UnifiedStep.lean](Hagi/System/UnifiedStep.lean) — `unified_step_budget`: при `Δ,Tt > 0` гиббсовы веса дают ожидаемую потерю не выше `m + Tt·log|ι|` для некоторой нижней границы `m` всех потерь, а ошибка `gridQ` композитного обновления не
+- [StepCertificate.lean](Hagi/System/StepCertificate.lean) — базовая часть сертификата, построенного по состоянию и ε_G ≥ 0, совпадает с verify(S). — формализация: `stepCertificate_base`
+- [UnifiedStep.lean](Hagi/System/UnifiedStep.lean) — при Δ > 0 и Tt > 0 гиббсовы веса дают ожидаемую потерю не выше m + Tt·log|ι| для некоторой нижней границы m всех потерь, а ошибка gridQ композитного обновления не — формализация: `unified_step_budget`
 
 ## Hagi/Unified/
 
@@ -905,111 +857,79 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 ## Hagi/Semantics/
 
-- для перехода с `u.stepDir ≠ 0` — формализация: `advance_params_ne`
-  канонические `S.params` действительно различаются; положительность шага
-  закреплена типом входного перехода.
+- для перехода с ненулевым направлением шага канонические веса S.params действительно различаются; положительность шага закреплена типом входного перехода. — формализация: `advance_params_ne`
 
-- законный инъективный проектор toW переносит это различие — формализация: `bridge_update`
-  на `canonWeights`; `idProj` доказывает существование такого проектора
-  на `Fin d → ℝ`.
+- законный инъективный проектор toW переносит это различие на канонические веса canonWeights; существование такого проектора на векторах длины d доказано. — формализация: `bridge_update`, `idProj`
 
-- при `0 < eta < 2`, `eta ≠ 1`, `a ≠ w` — формализация: `fs_two_steps_productive`
-  и `s.weights = w` два последовательных `funStepJoint` строго убывают
-  энергию на каждом шаге. Условие `eta ≠ 1` гарантирует ненулевой остаток
-  после первого шага.
+- при 0 < η < 2, η ≠ 1, a ≠ w и весах w два последовательных шага funStepJoint строго убывают энергию на каждом шаге; условие η ≠ 1 гарантирует ненулевой остаток после первого шага. — формализация: `fs_two_steps_productive`
 
-- `fs_energy_after` вычисляет энергию преемника из его новых весов,
-  а не копирует старое значение.
+- энергия преемника вычисляется из его новых весов, а не копирует старое значение. — формализация: `fs_energy_after`
 
-- `RamWriteCert` требует `post = Matrix.updateRow pre address value`,
-  чтение по address возвращает value, посторонние адреса неизменны,
-  повторная запись идемпотентна.
+- сертификат записи в память требует: пост-состояние равно строке pre с заменённой строкой по адресу address на value, чтение по address возвращает value, посторонние адреса неизменны, повторная запись идемпотентна. — формализация: `RamWriteCert`
 
-- `CertifiedMemoryWrite` добавляет фактический `admit c`;
-  `certified_gain_margin` извлекает из него
-  `lamM·Δcost + lamR·Δrisk + ε_cert ≤ gain`.
+- сертифицированная запись добавляет фактический допуск; из него извлекается λ_M·Δcost + λ_R·Δrisk + ε_cert ≤ gain. — формализация: `CertifiedMemoryWrite`, `certified_gain_margin`
 
 ## Hagi/Training/
 
-- для фактических `S(t+1)=advance(S t,u t)`, — формализация: `ctv2_family_telescope`
-  сертификатов `CertifiedTransitionV2`, grow/merge-оценок, `0 < L`,
-  `eta ≤ 1/L`, `‖stepDir‖² ≤ inner`, квадратичного joint и
-  `compressEnergy−jointEnergy ≤ κ·s·quantErr`
-  получается `Σ stepDrop(u t) ≤ energy(S0) − energy(S T)`.
+- для фактической цепочки шагов S(t + 1) = advance(S(t), u(t)), сертификатов CertifiedTransitionV2, grow/merge-оценок, L > 0, η ≤ 1/L, ‖stepDir‖² ≤ inner, квадратичного joint и compressEnergy − jointEnergy ≤ κ·s·quantErr получается Σ stepDrop(u(t)) ≤ energy(S0) − energy(S(T)). — формализация: `ctv2_family_telescope`
 
-- `measured_honest` и `measured_lower`: зависимый сертификат связывает
-  измерение `m`, фактический спуск `C.drop` и ошибку `d` неравенствами
-  `drop−d ≤ m ≤ obj(s)−obj(step s)+d`, а `drop > 0` входит в сертификат.
+- зависимый сертификат связывает измерение m, фактический спад и ошибку d неравенствами drop − d ≤ m ≤ obj(s) − obj(step(s)) + d, а drop > 0 входит в сертификат; имеются честная и нижняя версии. — формализация: `measured_honest`, `measured_lower`
 
-- по исполненной цепочке из `n` шагов — формализация: `telescope_measured`
-  `Σm ≤ obj(s)−obj(traj step s n) + Σd`, и все шаговые `(cs t).drop` положительны.
+- по исполненной цепочке из n шагов Σ m ≤ obj(s) − obj(traj(step(s), n)) + Σ d, и все шаговые спады положительны. — формализация: `telescope_measured`
 
 две definitions.
 
-- `next S eta`: сохраняет все каналы `S`, кроме замены `S.weights`
-  на `growthStep S.weights eta`.
+- next(S, η) сохраняет все каналы S, кроме замены весов S.weights на growthStep(S.weights, η).
 
-- при `0 < eta < 2` и `Σᵢ S.weightsᵢ² ≠ 0` — формализация: `stepCert`
-  создаёт `CertStep` с `drop = (1−(1−eta)²)growthQuad S.weights`.
-  Его поля `CertStep.drop_pos` и `CertStep.actual` содержат доказательства положительности
-  и фактического неравенства, но не являются отдельными top-level теоремами.
+- при 0 < η < 2 и Σᵢ S.weightsᵢ² ≠ 0 создаётся сертифицированный шаг с drop = (1 − (1 − η)²)·growthQuad(S.weights). Поля CertStep.drop_pos и CertStep.actual содержат доказательства положительности и фактического неравенства, но не являются отдельными top-level теоремами. — формализация: `stepCert`, `CertStep`
 
-- при `λ > 0`, `ρ ≥ 0`, — формализация: `delta_pos_of_dominates`
-  `logS−logR ≤ ρ` и `cS−cR > ρ/λ`
-  разность `loglik−λ·complexity` строго положительна.
+- при λ > 0, ρ ≥ 0, разности логправдоподобий logS − logR ≤ ρ и разности сложностей cS − cR > ρ/λ разность loglik − λ·complexity строго положительна. — формализация: `delta_pos_of_dominates`
 
-- для индикаторов `zⱼ∈[0,1]`, — формализация: `piR_lower_of_certified`
-  `k ≤ N`, `N > 0` и первых `k` единиц получается `k/N ≤ piR z N`.
+- для индикаторов zⱼ ∈ [0, 1], k ≤ N, N > 0 и первых k единиц получается k/N ≤ piR(z, N). — формализация: `piR_lower_of_certified`
 
-- Интерфейсный слой над `Hagi.Cert.CertStepGen`: `StepProposal`
-  (следующее состояние + канонический сертификат CertStepGen —
-  носитель неотделим от доказательства), `StepProvider`
-  (init + оракул `step : s → Option (StepProposal …)`); провайдер —
-  ЗНАЧЕНИЕ (выбор провайдера — решение политики, не typeclass),
-  none = сертифицированного продвижения нет (прогресс и hold
-  разделены — `HoldStep`).
+- интерфейсный слой над слоем сертифицированных шагов: предложение шага (следующее состояние + канонический сертификат — носитель неотделим от доказательства), провайдер шага (init + оракул step: s → Option(предложение шага)); провайдер — ЗНАЧЕНИЕ (выбор провайдера — решение политики, не typeclass), none = сертифицированного продвижения нет (прогресс и hold разделены).
 
 ## Hagi/Theory/
 
 - в рекуррентности e(t+1) = d_t + e_t − comp(d_t + e_t) со сжатой и полной траекториями с общим началом получается точное равенство xC_n − xF_n = eta·(e_n − e_0). — формализация: `ef_iterate_shadow`
-  рекуррентностях сжатой и полной траекторий с общим началом
-  получается точное `xC n−xF n = eta·(e n−e 0)`.
+
+
 
 - квадрат нормы несжатого остатка порогового компрессора ограничен |k|·τ². — формализация: `thrComp_barrier`
-  компрессора ограничен `|k|·τ²`.
+
 
 - остаток r_G(z) = inf_φ ‖Tz − e^{iφ}z‖ не меняется при фазовом вращении. — формализация: `quotientResidual_gauge_invariant`
-  `r_G(z) = inf_φ‖Tz−e^{iφ}z‖` не меняется при фазовом вращении.
+
 
 - если Tz = rot φ₀ z, то r_G(z) = 0; дополнительно T^k z = rot(kφ₀) z. — формализация: `relativeEquilibrium_residual_zero, relativeEquilibrium_orbit`
-  `relativeEquilibrium_orbit` дополнительно даёт `T^k z = rot(kφ₀) z`.
+
 
 - при s ≠ 1 скалярная модель имеет точное решение x_t − c/(1−s) = s^t·(x₀ − c/(1−s)). — формализация: `seq_dev_exact`
-  `x_t−c/(1−s) = s^t·(x₀−c/(1−s))`.
+
 
 - вычисленный преемник состояния имеет параметры params′ = next(S.params, eta), энергию energy′ = logitCE(params′), а при capability = −logitCE(params) и capability′ = −logitCE(params′) прирост capability — тот же CE-спуск, без второго учёта каналов. — формализация: `step_params, step_energy, step_capability`
-  `params' = next(S.params,eta)`, `energy' = logitCE(params')`, а при
-  `capability = −logitCE(params)` и `capability' = −logitCE(params')`.
-  Так прирост capability — тот же CE-спуск, без второго учёта каналов.
+
+
+
 
   TwoDomainConfidence + HoldoutWithoutReplacement + AnytimeHoldoutStop
  .
 
 - для модели f: Ω → [0,1], фиксированной до просмотра данных, при k > 0: P[|holdoutMean − popMean| ≥ ε] ≤ 2exp(−2kε²); выбор модели ПОСЛЕ просмотра holdout ломает несмещённость (негатив). — формализация: `holdout_concentration, selection_bias_*`
-  `f : Ω → [0,1]`, k > 0: `P[|holdoutMean − popMean| ≥ ε] ≤ 2exp(−2kε²)`;
-  `selection_bias_*` — негатив: выбор модели ПОСЛЕ просмотра holdout
-  ломает несмещённость.
 
-  (бюджет как premise-канал, ns `Hagi.Theory`) + VerticalCapstone
-  (ns `Hagi.Unified`).
+
+
+
+  (бюджет как premise-канал, пространство имён Hagi.Theory) + VerticalCapstone
+  (пространство имён Hagi.Unified).
 
 - OT-условный путь и замкнутый conditional VF (equations 20–22 статьи Flow Matching), честно дискретно — на конечном словаре V. — формализация: `cfmPsi, cfmOtField, cfmSigma`
-  conditional VF (equations 20–22 статьи Flow Matching), честно
-  дискретно — на конечном словаре `V`.
+
+
 
 - per-sample CFM loss совпадает с инстанциацией sqDiffObjective на паре (v t (ψ_t x₀), otField) — мост definitional (rfl). — формализация: `cfmSampleLoss, cfmSampleLoss_eq_sqDiff`
-  === инстанциация `sqDiffObjective` на паре
-  (v t (ψ_t x₀), otField) — мост definitional (rfl).
+
+
 
 - контракт — интерпретируемость как description-length bound (iWSP rebuild bottleneck, arXiv 2611.18114): сертификат = существование описания d бюджетом ≤ B, чей rebuild R(d) сохраняет качество в пределах ε по лоссу ℓ. — формализация: `RebuildSystem, Rebuildable`
   как description-length bound (iWSP rebuild bottleneck, arXiv
@@ -1021,7 +941,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - SVD-«матрёшка»: rank(Π(I+E_i)−I) ≤ Σ rank E_i; Frobenius-хвост × Lipschitz ⇒ certified ε-окрестность merge. — формализация: `adapter_stack_rank_bound, cs_row, adapter_merge_error_bound`
 
 - непроецируемый weight decay рушит GPM-память (строгая утечка), проецируемый сохраняет точно. — формализация: `wd_compl_annihilates, wd_proj_preserves, naive_decay_leak`
-- шаг в дополнении + projected decay ⇒ `W·P` неизменно. — формализация: `wd_gpm_step_sound`
+- шаг в дополнении + projected decay ⇒ произведение W·P неизменно. — формализация: `wd_gpm_step_sound`
 
 - первый представитель каждого класса наблюдательно-эквивалентных программ достигается поиском — дедупликация не теряет решение (полнота относительно проб); поиск завершается. — формализация: `oe_classes_partition, oe_search_complete, oe_search_terminates`
 
@@ -1032,7 +952,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - обновление слота j не трогает слот i точно; forgetA = 0 копией + certified-обучаемость warm-init; композиция банки. Качество transfer — эмпирика, не теорема. — формализация: `bankUpdate, warmTransfer, bankBatch, adapter_bank_isolation, warm_transfer_sound, bank_composition`
 
-- суммарная p̂-анти-монотонность при фиксированном числителе и вложенных стенах одной банки. `band_mix_counterex`, `phat_total_not_anti_mono`: контрпример при смешении доменов. — формализация: `sum_phat_anti_mono_single_domain`
+- суммарная p̂-анти-монотонность при фиксированном числителе и вложенных стенах одной банки; контрпример при смешении доменов. — формализация: `sum_phat_anti_mono_single_domain, band_mix_counterex, phat_total_not_anti_mono`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1057,7 +977,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - биекция 5 тритов ↔ байт (3^5 = 243 ≤ 2^8). — формализация: `tritPack, tritUnpack, tritPack_lt_243, trit_roundtrip, tritPack_injective`
 
 - 5 гарантий машины v3 (params-бюджет, zero-forgetting, coverage-монотонность, obj-телескоп, transfer-граница) — конъюнкция делегатов; контракт посылок OptimizerPremises (:428); теорема в Hagi/Theory/MasterTheoremV3.lean:83. — формализация: `master_theorem_v3, OptimizerPremises`
-- `hagi_master_v31` (:128) = (1)–(8); `hagi_master_v32` (:187) = +(9)(10); `hagi_master_v33` (Hagi/Theory/MasterTheoremV3.lean:252) = +(11); `hagi_master_v34` (:323) = +(12)(13)(14); `hagi_master_v35` (Hagi/Theory/MasterTheoremV3.lean:458) = v3.4 + (O1)–(O7). Каждый клоз — делегат к доказанной теореме, гипотезы дословно.
+- версии мастер-теоремы: v3.1 (:128) = пункты (1)–(8); v3.2 (:187) = +(9)(10); v3.3 (:252) = +(11); v3.4 (:323) = +(12)(13)(14); v3.5 (Hagi/Theory/MasterTheoremV3.lean:458) = v3.4 + (O1)–(O7). Каждый клоз — делегат к доказанной теореме, гипотезы дословно. — формализация: `hagi_master_v31, hagi_master_v32, hagi_master_v33, hagi_master_v34, hagi_master_v35`
 
 | # | клоз | делегат |
 |---|---|---|
@@ -1083,7 +1003,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | (O5) | descent certificate: `∃ η>0`, CE строго убывает после `W1 − η·ns_k(Ĝ)`, слой любой формы (один вход, батч) | `muon_step_useful_w1_rect'`, `muon_step_useful_w1_rect_batch'` |
 | (O6) | momentum: `⟨G,m⟩ ≥ (1−μ)‖G‖² − μ‖G‖‖m_prev‖`; `⟨G,Xₖ⟩ ≥ ‖m‖_F − ‖G−m‖_F‖Xₖ‖_F` | `momentum_align_cs`, `momentum_align_ge_grad`, `muon_momentum_bound` |
 
-Условия (O1)–(O6): `S_batch > 0`, равные маски до/после шага, вне kink, `G ≠ 0`; прочие посылки — дословно посылки делегатов. Mean-форма батча (`w1MeanCE_optimal_step_drop`) в v3.5 не входит.
+Условия (O1)–(O6): S_batch > 0, равные маски до/после шага, вне kink, G ≠ 0; прочие посылки — дословно посылки делегатов. Mean-форма батча (w1MeanCE_optimal_step_drop) в v3.5 не входит. — формализация: `w1MeanCE_optimal_step_drop`
 
 - append-only история фактов. Идемпотентности append нет. — формализация: `fact_append_preserves, fact_lookup_monotone`
 
@@ -1103,7 +1023,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `ceil_div_anti`, `windowCost_fixed_mono`, `windowCost_linear_bounds`, `windowCost_linear_near_const`, `windowCost_hier` | `totalCost(w) = ⌈n/w⌉·c(w)`: `c(w)=c` — монотонно, оптимум w_max; `c(w)=c·w` — total ∈ `[c·n, c·(n+w))` | Hagi/Theory/CoverageReading.lean:553, :575, :584, :600, :611 |
 | `mixedCost_relax_min`, `mixedCost_relax_min_eq`, `mixedCost_lower` | `c(w) = a + c·w²`: непрерывный минимум при `w = √(a/c)`; дискретно `⌈n/w⌉(a+c·w²) ≥ 2n√(a·c)` | Hagi/Theory/CoverageReading.lean:628, :648, :673 |
 
-- Правило: `c(w)=a+c·w^α` ⇒ `w* = (a/(c·(α−1)))^(1/α)`; общий `α>1` и чистая `c·w^α` — вне Lean.
+- Правило: c(w) = a + c·w^α ⇒ w* = (a/(c·(α−1)))^(1/α); общий случай α > 1 и чистая c·w^α — вне Lean.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1113,7 +1033,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - утверждения про начала окон, с порядком слотов не пересекаются; инвариант только порядка (смежность цели — не Lean-утверждение). — формализация: `covStarts`
 
-Код: `h = h + relu(a@W1+b1)@Wo`, `Wo = 0` (lm.py:581-601), `_maybe_grow` (unified.py:383-440), `_certified_finite_step` (lm.py:826).
+Код: h = h + relu(a@W1+b1)@Wo, Wo = 0 (lm.py:581-601), _maybe_grow (unified.py:383-440), _certified_finite_step (lm.py:826).
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1128,9 +1048,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `chainGrad`, `chain_linear`, `useful_of_adam_first` | `∇(CE∘L) = Jᵀ∇CE`; Adam-first `g ≠ 0` ⇒ `a < 0` ⇒ COMMIT на линейном носителе | Hagi/Theory/FunctionPreservingGrowth.lean:712, :720, :745 |
 | `useful_step_of_fderiv`, `useful_of_adam_first_fderiv`, `reluL`, `reluMask`, `reluJacLin`, `reluJac`, `hasFDerivAt_relu`, `hasFDerivAt_reluL`, `useful_of_adam_first_relu` | `fderiv d = −c < 0` ⇒ `∃ η > 0` строгого убывания (`fderiv_ceOneHot_comp_apply` CEGradient.lean:170; `smax_pos` PoEBound.lean:101, `softDef_sum_one` InfoCore.lean:114); Adam-first по b1 relu-блоку вне kink — без certified-величины drop | Hagi/Theory/FunctionPreservingGrowth.lean:809, :864, :892, :896, :913, :925, :899, :936, :981 |
 
-- Не доказано: глобальная достижимость «выразительный блок ⇒ drop ≥ δ»; certified drop для нелинейного носителя `b1` и `W1`; в коде warm-up — голый Adam (unified.py:423-433), h1 условен; L-smooth блока; holdout-гейт — измерение; унификации depth- и width-роста нет.
+- Не доказано: глобальная достижимость «выразительный блок ⇒ drop ≥ δ»; certified drop для нелинейного носителя b1 и W1; в коде warm-up — голый Adam (unified.py:423-433), h1 условен; L-smooth блока; holdout-гейт — измерение; унификации depth- и width-роста нет.
 
-Слой `W1 : ι → δ → ℝ`, один вход `x : δ → ℝ`, pre-activation `w1Pre x W1 i = Σ_j W1 i j · x j`. Код: `_block_add` lm.py:586, lm.py:594.
+Слой W1 — матрица с индексами ι × δ, один вход x — вектор на δ, pre-activation (w1Pre x W1) i = Σ_j W1 i j · x j. Код: _block_add lm.py:586, lm.py:594.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1141,9 +1061,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `useful_of_adam_first_w1` | вне kink, `g ≠ 0` ⇒ `∃ η > 0`, `CE_t (w1L (W1 + η•d)) < CE_t (w1L W1)` | Hagi/Theory/FirstLayerGrad.lean:167 |
 | `w1_rank_one_step_eq_bias` | `ΔW1 = (c/Σx²)•(u ⊗ x)` для одного входа равно сдвигу bias `b + c • u` | Hagi/Theory/FirstLayerGrad.lean:188 |
 
-- Не доказано: certified-величина drop по `W1` в этом файле (закрыт внутри области активации: `w1CE_drop_of_step`, `w1CE_optimal_step_drop`, FirstLayerLip.lean:339/:392); оптимум `ΔW1` по норме Фробениуса; kink вне носителя.
+- Не доказано: certified-величина drop по W1 в этом файле (закрыт внутри области активации, FirstLayerLip.lean:339/:392); оптимум ΔW1 по норме Фробениуса; kink вне носителя. — формализация: `w1CE_drop_of_step, w1CE_optimal_step_drop`
 
-Батч `x : τ → δ → ℝ`, `batchGrad g x i j = Σ_t g t i · x t j`, `fdot G Δ = Σ_{ij} G i j·Δ i j`, `frobSq A = Σ_{ij} A i j²`. Код: `W1 -= (cos_lr · 0.7) · newton_schulz_orthogonalize(m1, iters=3)` core.py:1755; лосс — среднее CE по батчу (lm.py:688).
+Батч x : τ → δ → ℝ, batchGrad g x i j = Σ_t g t i · x t j, fdot G Δ = Σ_{ij} G i j·Δ i j, frobSq A = Σ_{ij} A i j². Код: W1 -= (cos_lr · 0.7) · newton_schulz_orthogonalize(m1, iters=3) core.py:1755; лосс — среднее CE по батчу (lm.py:688).
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1156,9 +1076,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `rank_one_le` | `⟨G, u ⊗ v⟩ ≤ ‖v‖·‖Gᵀu‖` и `‖Gᵀu‖² ≤ ‖u‖²·‖G‖²_F` | Hagi/Theory/BatchRankOne.lean:184 |
 | `rank_one_best_v` | `Gᵀu ≠ 0` ⇒ `v = Gᵀu/‖Gᵀu‖` даёт `⟨G, u ⊗ v⟩ = ‖Gᵀu‖` | Hagi/Theory/BatchRankOne.lean:209 |
 
-- Батч здесь — сумма по `τ` без деления на размер. Спектральный аналог T2 (max `⟨G,Δ⟩` при `‖Δ‖_2 ≤ 1` равен `σ_max(G)`) — MuonSpectral; в репо есть только диагональное ядро `muon_alignment_optimal` и `spectral_norm_le_frobenius_norm`. Гладкость батча — `w1BatchCE_descent_lemma` (FirstLayerLipBatch.lean:113).
+- Батч здесь — сумма по τ без деления на размер. Спектральный аналог T2 (max ⟨G, Δ⟩ при ‖Δ‖_2 ≤ 1 равен σ_max(G)) — MuonSpectral; в репо есть только диагональное ядро и оценка спектральной нормы через фробениусову. Гладкость батча — лемма спуска (FirstLayerLipBatch.lean:113). — формализация: `muon_alignment_optimal, spectral_norm_le_frobenius_norm, w1BatchCE_descent_lemma`
 
-Квадратный слой, `smax G` = наибольшее сингулярное число, норма — операторная `l2`.
+Квадратный слой, smax G = наибольшее сингулярное число, норма — операторная l2.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1175,9 +1095,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `smax_le_frobenius` | `σ_max(G) ≤ ‖G‖_F` | Hagi/Theory/MuonSpectral.lean:354 |
 | `opNorm_mulVec_le` | `‖G v‖₂ ≤ σ_max(G)·‖v‖₂` в EuclideanSpace | Hagi/Theory/MuonSpectral.lean:383 |
 
-- Доказан rank-one срез спектрального оптимума. Полный шаг Muon (`max ⟨G, Δ⟩` по шару `‖Δ‖₂ ≤ 1` равен `σ_max`) требует дуальности спектральной/ядерной норм — в пине Mathlib её нет.
+- Доказан rank-one срез спектрального оптимума. Полный шаг Muon (max ⟨G, Δ⟩ по шару ‖Δ‖₂ ≤ 1 равен σ_max) требует дуальности спектральной/ядерной норм — в пине Mathlib её нет.
 
-`Isometry Δ` = `ΔᵀΔ = 1`, `ssum G = Σ_i σ i` (ядерная норма). Идея: `⟨G, Δ⟩ = Σ_i σ i·(UᵀΔV) i i`, `Q = UᵀΔV` — изометрия, `Q i i ≤ 1`.
+Изометрия Δ означает ΔᵀΔ = 1, ssum G = Σ_i σ i (ядерная норма). Идея: ⟨G, Δ⟩ = Σ_i σ i·(UᵀΔV) i i, Q = UᵀΔV — изометрия, Q i i ≤ 1.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1189,9 +1109,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `uv_transpose_isometry`, `uv_transpose_attains_ssum` | `U Vᵀ` — изометрия и `⟨G, U Vᵀ⟩ = ssum G` | Hagi/Theory/MuonIsometry.lean:146, :156 |
 | `muon_step_optimal_in_isometry_group` | max по изометриям `⟨G, Δ⟩ = ssum G`, оптимум `U Vᵀ` | Hagi/Theory/MuonIsometry.lean:175 |
 
-- Максимум доказан на группе изометрий (квадратный вещественный слой), не на всём шаре `‖Δ‖₂ ≤ 1`. Формула «идеальный Newton–Schulz = `U Vᵀ`» не формализована; связь с обновлением `W1` — см. MuonDescentW1Rect.
+- Максимум доказан на группе изометрий (квадратный вещественный слой), не на всём шаре ‖Δ‖₂ ≤ 1. Формула «идеальный Newton–Schulz = U Vᵀ» не формализована; связь с обновлением слоя W1 — см. MuonDescentW1Rect.
 
-`Y = ns_step X = (1/2)·X(3I − XᵀX)`: `σ ← ns_p σ = σ(3 − σ²)/2`, дефект `d = 1 − σ` сжимается как `d ← d²(3 − d)/2`. Код: `X = 0.5 · (3.0 · I_m - X @ X.T) @ X` core.py:1363, нормировка Frobenius core.py:1353, `iters=3` core.py:1755.
+Y = ns_step X = (1/2)·X(3I − XᵀX): σ ← ns_p σ = σ(3 − σ²)/2, дефект d = 1 − σ сжимается как d ← d²(3 − d)/2. Код: X = 0.5 · (3.0 · I_m - X @ X.T) @ X core.py:1363, нормировка Frobenius core.py:1353, iters=3 core.py:1755.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1205,9 +1125,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `ns_shift_mulVec`, `ns_step_eigenvalue` | `XᵀX v = μ•v ⇒ (YᵀY) v = (μ·((3 − μ)/2)²)•v` | Hagi/Theory/NewtonSchulzSigma.lean:152, :163 |
 | `ns_step_eigenvalue_sigma` | `XᵀX v = σ²•v ⇒ (YᵀY) v = (ns_p σ)²•v` | Hagi/Theory/NewtonSchulzSigma.lean:200 |
 
-- `σ₀ ≥ 1/2` — гипотеза (после Frobenius-нормировки доказано лишь `σ₀ ≤ 1`); при `σ₀ < 1/2` три итерации сингулярные числа не поднимают. Мост к `⟨G, Δ_k⟩` — через MuonAlignment, не через `σ_min`.
+- σ₀ ≥ 1/2 — гипотеза (после Frobenius-нормировки доказано лишь σ₀ ≤ 1); при σ₀ < 1/2 три итерации сингулярные числа не поднимают. Мост к ⟨G, Δ_k⟩ — через MuonAlignment, не через σ_min.
 
-Шаг кода — правое умножение на симметричный множитель, поэтому `X_k = U·diag(ns_seq k ∘ σ)·Vᵀ` и `⟨G, X_k⟩ = Σ_i σ i·ns_seq k (σ i)`. Заменяет ложный в общем виде мост «`σ_min(Δ) ≥ 1 − ε ⇒ ⟨G, Δ⟩ ≥ (1 − ε)·ssum G`» (поворот на 90° даёт `⟨G, Δ⟩ = 0`).
+Шаг кода — правое умножение на симметричный множитель, поэтому X_k = U·diag(ns_seq k ∘ σ)·Vᵀ и ⟨G, X_k⟩ = Σ_i σ i·ns_seq k (σ i). Заменяет ложный в общем виде мост «σ_min(Δ) ≥ 1 − ε ⇒ ⟨G, Δ⟩ ≥ (1 − ε)·ssum G» (поворот на 90° даёт ⟨G, Δ⟩ = 0).
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1219,9 +1139,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `muon_near_optimal` | `∀ i, σ i ≤ 1 ⇒ (39/40)·Σ_{i∈kept} σ i ≤ ⟨G, ns_iter 3 G⟩` | Hagi/Theory/MuonAlignment.lean:131 |
 | `muon_alignment_ge_gradient` | `∀ i, σ i ≤ 1 ⇒ ⟨G, G⟩ ≤ ⟨G, ns_iter k G⟩` | Hagi/Theory/MuonAlignment.lean:162 |
 
-- Для нормированного градиента гипотеза `σ i ≤ 1` снята (`normed_sigma_le_one` в MuonDescent). Учтена только масса `σ ≥ 1/2`; её доля — величина данных. Носитель — квадратный вещественный `G`; прямоугольный — MuonWide.
+- Для нормированного градиента гипотеза σ i ≤ 1 снята (доказана в MuonDescent). Учтена только масса σ ≥ 1/2; её доля — величина данных. Носитель — квадратный вещественный G; прямоугольный — MuonWide. — формализация: `normed_sigma_le_one`
 
-`Ĝ = G/‖G‖_F`. Код: `G / (G.norm + eps)` core.py:1353, итерация core.py:1363, обновление core.py:1755.
+Ĝ = G/‖G‖_F. Код: G / (G.norm + eps) core.py:1353, итерация core.py:1363, обновление core.py:1755.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1236,7 +1156,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - спектральная норма равна наибольшему сингулярному значению (комплексный случай, Hagi/External/Flywheel/MatrixNormRelations.lean:328). Существование η локальное (без величины шага); η = cos_lr·0.7, momentum-буфер m1, липшицева оценка и сходимость — вне теории. Сравнение «на единицу нормы шага» Muon vs sign не доказано. Связь дифференциала φ Δ = ⟨g, Δ⟩ для слоя W1 — MuonDescentW1. — формализация: `spectral_norm_eq_max_singularValue`
 
-Носитель — функциональный `n → n → ℝ`, `f = CE_t ∘ w1L`.
+Носитель — функциональный n → n → ℝ, f = CE_t ∘ w1L.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1247,9 +1167,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `w1Batch_fderiv_apply` | по батчу: `f'(W1)[Δ] = ⟨G, Δ⟩`, `G = −Σ_t g_t ⊗ x_t` | Hagi/Theory/MuonDescentW1.lean:156 |
 | `muon_step_useful_w1_batch` | вне kink, `G ≠ 0 ⇒ ∃ η > 0`, сумма CE по батчу строго убывает вдоль `W1 − η·ns_iter k Ĝ` | Hagi/Theory/MuonDescentW1.lean:193 |
 
-- Ни в одной теореме файла нет посылки «дифференциал равен спариванию». В батче `G ≠ 0` — посылка; доказано для суммы CE (mean отличается положительным множителем). Прямоугольный слой — MuonDescentW1Rect.
+- Ни в одной теореме файла нет посылки «дифференциал равен спариванию». В батче G ≠ 0 — посылка; доказано для суммы CE (mean отличается положительным множителем). Прямоугольный слой — MuonDescentW1Rect.
 
-Итог: для слоя `W1 : ι → δ → ℝ` любой формы, вне kink, `G ≠ 0`, любого `k` шаг кода `W1 − η·wide_iter k Ĝ` строго спускает CE (один вход и сумма по батчу) — `muon_step_useful_w1_rect'`, `muon_step_useful_w1_rect_batch'`. Шаг — `wide_iter k Ĝ` (MuonWide) на `Matrix ι δ ℝ`.
+Итог: для слоя W1 : ι → δ → ℝ любой формы, вне kink, G ≠ 0, любого k шаг кода W1 − η·wide_iter k Ĝ строго спускает CE (один вход и сумма по батчу). Шаг — wide_iter k Ĝ (MuonWide) на матрицах ι × δ. — формализация: `muon_step_useful_w1_rect', muon_step_useful_w1_rect_batch'`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1274,8 +1194,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `muon_step_useful_w1_rect'` | вне kink, `g ≠ 0`, `x ≠ 0`, слой любой формы ⇒ `∃ η > 0`, CE_t строго убывает вдоль `W1 − η·wide_iter k Ĝ` | Hagi/Theory/MuonDescentW1Rect.lean:348 |
 | `muon_step_useful_w1_rect_batch'` | вне kink, `G ≠ 0`, слой любой формы ⇒ `∃ η > 0`, сумма CE по батчу строго убывает | Hagi/Theory/MuonDescentW1Rect.lean:369 |
 
-- Версии без штриха сохраняют посылку `card ι ≤ card δ`; высокий слой сведён к широкой через `fdot_transpose`, `wnormed_transpose`, `wide_iter_transpose`.
-- В батче `G ≠ 0` — посылка; для Muon-шага доказана сумма CE (mean-версия есть только для plain batch-gradient шага: `w1MeanCE_optimal_step_drop`, `w1BatchCE_descent_lemma`, `w1BatchCE_dir_optimal_step_drop`, MomentumAlign.lean:261). Момент `m1` — граница через невязку `G − m1` (`muon_momentum_bound`, MomentumAlign.lean:419). `η` только существует; momentum `m1`, `iters = 3` — вне теории. Оптимум доказан на строчных изометриях, не на шаре.
+- Версии без штриха сохраняют посылку card ι ≤ card δ; высокий слой сведён к широкой через транспонирование. — формализация: `fdot_transpose, wnormed_transpose, wide_iter_transpose`
+- В батче G ≠ 0 — посылка; для Muon-шага доказана сумма CE (mean-версия есть только для plain batch-gradient шага, MomentumAlign.lean:261). Момент m1 — граница через невязку G − m1 (MomentumAlign.lean:419). Шаг η только существует; momentum m1, iters = 3 — вне теории. Оптимум доказан на строчных изометриях, не на шаре. — формализация: `w1MeanCE_optimal_step_drop, w1BatchCE_descent_lemma, w1BatchCE_dir_optimal_step_drop, muon_momentum_bound`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1284,8 +1204,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `paired_mean_dev_bound`, `paired_lcb_false_grow_bound` | LCB-гейт: paired Hoeffding (`holdout_concentration` Statistics.lean:177); `P[ложный GROW] ≤ 2·e^(−2k(r/2B)²)` при `popMean d ≤ 0` | Hagi/Theory/NadyaOptimal.lean:221, :270 |
 | `idealLen_eq_zero_of_prob_one`, `bypass_reaches_compression_limit` | EXACT_BYPASS: `q = 1` на носителе `p` ⇒ `ceBits = expLen = entBits = 0` (`ce_covered_zero` ExactBypass.lean:70 ↔ `idealLen_self_bounds` ArchiverCodeLength.lean:208) | Hagi/Theory/NadyaOptimal.lean:294, :304 |
 
-- Уже есть, не дублировано: auto_transfer_gate = `warm_better_char` (NegativeTransfer.lean:127) + `auto_transfer_gate_sound` (AutoTransferGate.lean:139); best-snapshot peeking = `holdout_gate_two_way_delta`.
-- Не формализовано: радиус LCB `z·σ̂/√n` случаен (в теореме детерминированный r); iid-holdout; list-level `_pack_int4`; список кандидатов `_best_mse_ternary`; полярная норма c — гипотеза; momentum/weight decay Muon; float32 ≠ ℝ.
+- Уже есть, не дублировано: auto_transfer_gate = warm_better_char (NegativeTransfer.lean:127) + auto_transfer_gate_sound (AutoTransferGate.lean:139); best-snapshot peeking = holdout_gate_two_way_delta. — формализация: `warm_better_char, auto_transfer_gate_sound, holdout_gate_two_way_delta`
+- Не формализовано: радиус LCB z·σ̂/√n случаен (в теореме детерминированный r); iid-holdout; list-level _pack_int4; список кандидатов _best_mse_ternary; полярная норма c — гипотеза; momentum/weight decay Muon; float32 ≠ ℝ.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1294,9 +1214,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `attn_score_scale_preserved`, `attn_out_pad`, `h1_pad`, `wlogits_width_preserved` | `(K·Q)/√hd1` = старому при `W_q × qScale`; композиция: `logits_new(padTo v, padTo c) = logits_old(v, c)` — width-рост function-preserving (`nh = 1`) | Hagi/Theory/WidthGrowth.lean:329, :359, :375, :597 |
 | `WParams`, `qScale`, `WGrowth`, `wX0`, `wN1`, `wQ`, `wK`, `wV`, `wKr`, `wQr`, `wScore`, `wW`, `wAttn`, `wH1`, `wN2`, `wG`, `wU`, `wSw` (`swish` NormAct.lean:166), `wH2`, `wLogits` | носитель: параметры, правило роста (нулевые `matPadS`-блоки, компенсация нормировок, gain ×√(d0/d1)), одноголовый forward | Hagi/Theory/WidthGrowth.lean:412, :452, :458–:541, :548 |
 
-- Гипотезы `WGrowth`: `nh > 1`, нечётная ширина, клип сигмоиды `[−20, 20]`, пулинг/emb/alibi; float32 ≠ ℝ; с depth-ростом носители разные.
+- Гипотезы WGrowth: nh > 1, нечётная ширина, клип сигмоиды [−20, 20], пулинг/emb/alibi; float32 ≠ ℝ; с depth-ростом носители разные.
 
-Код: hagi/lm.py:1286-1324 (`R`, `C = kappa(R)*Var`).
+Код: hagi/lm.py:1286-1324 (R, C = kappa(R)*Var).
 
 | теорема | формулировка | file:line | код |
 |---|---|---|---|
@@ -1307,9 +1227,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `ce_range_code_drop` | `eta ≥ 0`: `eta·A − eta²·R²/8` ветки range без unit-cap (`ceOneHot_next_le` CEDescent.lean:282) | Hagi/Theory/AdaptiveMajorizer.lean:1453 | lm.py:1314, :1323-1324 |
 | `adaptive_claim_scaled`, `adaptive_claim_scaled_bounds` | claim в точке `s·A/2C = (2s − s²)·A²/4C ∈ [s², 1]·A²/4C`; `s = 0.05 → 39/400` | Hagi/Theory/AdaptiveMajorizer.lean:1469, :1481 | — |
 
-- Сертификат реального кода — `ce_range_code_drop` (adaptive-ветка может не браться). Вне окна `(1e-5, 50]` `C` кода занижен, claim не сертифицирован (код полагается на post-step rollback lm.py:1337-1344); теорема — о точном смещении, код строит majorizer на JVP.
+- Сертификат реального кода — ce_range_code_drop (adaptive-ветка может не браться). Вне окна (1e-5, 50] константа C кода занижена, claim не сертифицирован (код полагается на post-step rollback lm.py:1337-1344); теорема — о точном смещении, код строит majorizer на JVP. — формализация: `ce_range_code_drop`
 
-Код: unified.py:408-455 (rollback `q.copy_(s0)` :450, бюджет 6).
+Код: unified.py:408-455 (rollback q.copy_(s0) :450, бюджет 6).
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1317,7 +1237,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `RepairRun`, `acceptedCount`, `accepted_le_budget` | отношение «старт → финал»; #принятых ≤ r | Hagi/Theory/RepairForgetting.lean:61, :69, :93 |
 | `repair_drop_bound`, `repair_sound` | `z ≤ v − tol·(#принятых)`; gate не растёт, линейная граница, бюджет | Hagi/Theory/RepairForgetting.lean:78, :105 |
 
-- Точный мост потока управления. Нет геометрической границы (принимается любое улучшение > 1e-4); gate — выборочная CE, не популяционное забывание; Repair пишет в общий trunk ⇒ клоз (2) `master_theorem_v3` не инстанцируется (`adapter_per_task_sound` AdapterGrowth.lean:579, `gpm_multi_zero_forgetting` Continual.lean:145).
+- Точный мост потока управления. Нет геометрической границы (принимается любое улучшение > 1e-4); gate — выборочная CE, не популяционное забывание; Repair пишет в общий trunk ⇒ клоз (2) мастер-теоремы v3 не инстанцируется (AdapterGrowth.lean:579, Continual.lean:145). — формализация: `master_theorem_v3, adapter_per_task_sound, gpm_multi_zero_forgetting`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1326,7 +1246,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `idealLen`, `idealLen_kraft`, `idealLen_ge_entropy`, `idealLen_le_ce_add_one` | `len = ⌈−log₂ p̂⌉₊`: Kraft, `H(p) ≤ E[len] ≤ ceBits + 1` | Hagi/Theory/ArchiverCodeLength.lean:129, :150, :157, :164 |
 | `ceBits_eq_entBits_add_kl`, `idealLen_self_bounds` | `CE = H + KL/log 2` (`klDef_eq_ceDef_sub_of_support` FiniteLogScore.lean:97); при `p̂ = p`: `H ≤ E[len] ≤ H + 1` | Hagi/Theory/ArchiverCodeLength.lean:194, :208 |
 
-- Сэндвич: `H(p) ≤ E_p[len] ≤ H(p) + KL(p‖p̂)/log 2 + 1` — для идеального кодера. Не доказано: lossless round-trip range coder (только тесты); `o(1)` на поток у range coder; stored-mode и заголовок.
+- Сэндвич: H(p) ≤ E_p[len] ≤ H(p) + KL(p‖p̂)/log 2 + 1 — для идеального кодера. Не доказано: lossless round-trip range coder (только тесты); o(1) на поток у range coder; stored-mode и заголовок.
 
 Код: unified.py:536-543 (первые ≤ 512 окон последних 10% домена), peeking :563-567, гейт :577.
 
@@ -1334,8 +1254,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 |---|---|---|
 | `holdout_gate_two_way`, `two_sided_union_budget`, `holdout_gate_two_way_delta` | потери ∈ `[0,B]`, k iid: `1 − \|Θ\|·2·e^(−2k(ε/B)²) ≤ P[гейт принял ⇒ pop_new ≤ pop_old + 2ε − margin]`; `\|Θ\| ≤ N ⇒ P ≥ 1 − δ`; union bound покрывает peeking | Hagi/Theory/HoldoutGateTwoWay.lean:52, :89, :109 |
 
-- Опора: `holdout_uniform_codebook` (Statistics.lean:292), `prodPq_compl`, `prodPq_mono` (CertifiedEstimator.lean:103, :119). `block_admission_sound` (BlockAdmission.lean:315, `RiskChannel` CertCEHoldout.lean:58) популяции не даёт. `anytime_catoni` (Statistics.lean:394) и `gibbs_variational` (PACBayes.lean:99) не подходят (peeking по гипотезам, не по размеру выборки).
-- iid holdout — модель (код — связный срез); нормировка CE на `ceBound` (CEHeldout.lean:200) не формализована; при k = 512 `ε ≈ 0.12·B ≫ margin 1e-4`.
+- Опора: равномерный кодбук holdout (Statistics.lean:292), дополнение и монотонность произведения (CertifiedEstimator.lean:103, :119). Допущение блока (BlockAdmission.lean:315, канал риска CertCEHoldout.lean:58) популяции не даёт. Anytime-Catoni (Statistics.lean:394) и гиббсовский вариационный результат (PACBayes.lean:99) не подходят (peeking по гипотезам, не по размеру выборки). — формализация: `holdout_uniform_codebook, prodPq_compl, prodPq_mono, block_admission_sound, RiskChannel, anytime_catoni, gibbs_variational`
+- iid holdout — модель (код — связный срез); нормировка CE на границу ceBound (CEHeldout.lean:200) не формализована; при k = 512 ε ≈ 0.12·B ≫ margin 1e-4. — формализация: `ceBound`
 
 Код: selfmodel.py:78-180 guarded_optimizer_step.
 
@@ -1344,16 +1264,16 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `btScale`, `backtrack_scale_halves`, `backtrack_trials_bounded` | масштаб bt-й пробы `(1/2)^bt`; `btScale 8 = 1/256`; ровно 9 проб | Hagi/Theory/RollbackGate.lean:244, :270, :282 |
 | `backtrackAccept`, `backtrack_accept_drop` | приём: `worst ≤ max_task_regression ∧ wb − wa > total_bound` (НЕ Armijo) ⇒ `drop = wb − wa − errBound ≥ 0` | Hagi/Theory/RollbackGate.lean:252, :261 |
 
-- Также: `rollback_state_params` (:105), `rollback_gate_sound` (:100). h1 для warm-up не закрыт (warm-up — голый Adam); obj в предикате — holdout-лосс; связь с `GateCert` (Unified/CommitGate.lean:37) не формализована.
+- Также: rollback_state_params (:105), rollback_gate_sound (:100). h1 для warm-up не закрыт (warm-up — голый Adam); obj в предикате — holdout-лосс; связь с GateCert (Unified/CommitGate.lean:37) не формализована. — формализация: `rollback_state_params, rollback_gate_sound, GateCert`
 
 | теорема | формулировка | file:line |
 |---|---|---|
 | `benchResidualBlock`, `benchResidual_zero` | `γ = 0` маскирует любую внутреннюю h (сильнее кода: нулевой гейт vs `Wo = 0`) | Hagi/Theory/GrowTrunkBlock.lean:85, :94 |
 | `grow_block_bench_sound`, `grow_block_obj_invariant`, `grow_blocks_repeat_sound` | глубина 2 → 3 сохраняет функцию и любой функционал точно; повтор ≤ `MAX_BLOCKS = 2` | Hagi/Theory/GrowTrunkBlock.lean:123, :134, :148 |
 
-- Код: lm.py:589-601, unified.py:381 (`CertifiedBlock`/`lmTrunk` LMCompose.lean:113, :135). Гейт `_maybe_grow` (`growthGate` NegativeTransfer.lean:570, `growth_gate_sound` :673) сертифицирует только ветку stay; c_add в коде — эвристика. `nl_obj_le_start` (NegativeTransfer.lean:322) — GD-носитель, Adam в него не вписан.
+- Код: lm.py:589-601, unified.py:381 (CertifiedBlock/lmTrunk LMCompose.lean:113, :135). Гейт _maybe_grow (NegativeTransfer.lean:570, sound-теорема :673) сертифицирует только ветку stay; c_add в коде — эвристика. nl_obj_le_start (NegativeTransfer.lean:322) — GD-носитель, Adam в него не вписан. — формализация: `growthGate, growth_gate_sound, nl_obj_le_start`
 
-`parNorm W1 = √(Σᵢⱼ W1 i j²)`, `w1CE t b wo x W1 = ceOneHot t (w1L W1 b wo x)`. Гессиан lse: `lse_descent` (CEGlobalConvergence.lean:406).
+parNorm W1 = √(Σᵢⱼ W1 i j²), w1CE t b wo x W1 = ceOneHot t (w1L W1 b wo x). Гессиан lse: лемма спуска (CEGlobalConvergence.lean:406). — формализация: `lse_descent`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1367,9 +1287,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `w1CE_drop_of_step` | шаг `W1 + γ•D` внутри области: `CE' ≤ CE − nlDrop γ S ‖D‖_F` | Hagi/Theory/FirstLayerLip.lean:339 |
 | `w1CE_optimal_step_drop` | `S > 0`: `γ* = 1/S`, certified drop `‖D‖²/(2S)` | Hagi/Theory/FirstLayerLip.lean:392 |
 
-- Глобальной гладкости по `W1` нет (relu kink); один вход (батч — FirstLayerLipBatch); теорема — про `γ·∇`, Adam-шаг нормирован; L_dir certified-шага (denom) — диапазонная кривизна (`ce_range_code_drop`, AdaptiveMajorizer.lean:1453); код не логирует `‖wo‖_F`, `‖x‖₂`.
+- Глобальной гладкости по W1 нет (relu kink); один вход (батч — FirstLayerLipBatch); теорема — про шаг γ·∇, Adam-шаг нормирован; L_dir certified-шага (denom) — диапазонная кривизна (AdaptiveMajorizer.lean:1453); код не логирует ‖wo‖_F, ‖x‖₂. — формализация: `ce_range_code_drop`
 
-`X : Matrix m n ℝ`, `G = U·diag σ·Vᵀ`, `U : m×m`, `V : n×m`, `UᵀU = VᵀV = 1`. Ключевая алгебра: `(3I − XXᵀ)X = X(3I − XᵀX)`. Код: core.py:1349 (транспонирование core.py:1358), итерация core.py:1363, `iters=3` core.py:1755.
+X : Matrix m n ℝ, G = U·diag σ·Vᵀ, U : m×m, V : n×m, UᵀU = VᵀV = 1. Ключевая алгебра: (3I − XXᵀ)X = X(3I − XᵀX). Код: core.py:1349 (транспонирование core.py:1358), итерация core.py:1363, iters=3 core.py:1755.
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1388,10 +1308,10 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `wide_iter_transpose` | `wide_iter k Xᵀ = (wide_iter k X)ᵀ` | Hagi/Theory/MuonWide.lean:268 |
 | `code_ns_eq_wide_iter` | `code_ns k G = wide_iter k G` для любой формы `G : m×n` | Hagi/Theory/MuonWide.lean:286 |
 
-- Носители: `fdot_wide_eq_trace`, `wide_inner_eq_sigma_weighted_diag`, `col_sq_eq_one`. Гипотеза разложения `G = U·diag σ·Vᵀ` снята в WideSVD (`wide_iter_svd'`, `wide_alignment_exact'`, `wide_step_optimal'`).
-- Оптимум доказан на строчных изометриях `ΔΔᵀ = 1`, не на всём шаре. Проверка `norm < 1e-12` (core.py:1355) не формализована.
+- Носители: равенство fdot через след, внутреннее произведение как σ-взвешенная диагональ, квадраты норм столбцов равны 1. Гипотеза разложения G = U·diag σ·Vᵀ снята в WideSVD (SVD итерации, точное выравнивание, оптимальность шага). — формализация: `fdot_wide_eq_trace, wide_inner_eq_sigma_weighted_diag, col_sq_eq_one, wide_iter_svd', wide_alignment_exact', wide_step_optimal'`
+- Оптимум доказан на строчных изометриях ΔΔᵀ = 1, не на всём шаре. Проверка norm < 1e-12 (core.py:1355) не формализована.
 
-Вывод (pad-to-square): `Ĝ = [G; 0] : n×n`, квадратный SVD, `zeros_outside_leading`, `G = K·V₀ᵀ`, квадратный SVD `K` ⇒ `G = U·diag σ·(V₀W)ᵀ`.
+Вывод (pad-to-square): Ĝ = [G; 0] : n×n, квадратный SVD, нули вне ведущего блока, G = K·V₀ᵀ, квадратный SVD K ⇒ G = U·diag σ·(V₀W)ᵀ. — формализация: `zeros_outside_leading`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1412,9 +1332,9 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `wide_alignment_ge_gradient'` | `⟨Ĝ, Ĝ⟩ ≤ ⟨Ĝ, wide_iter k Ĝ⟩ ∧ ‖G‖_F ≤ ⟨G, wide_iter k Ĝ⟩` без гипотез | Hagi/Theory/WideSVD.lean:418 |
 | `muon_step_useful_wide` | `f'(W) = ⟨G, ·⟩`, `G ≠ 0 ⇒ ∃ η > 0, f (W − η·wide_iter k Ĝ) < f W` | Hagi/Theory/WideSVD.lean:446 |
 
-- Порядок `σ` не утверждается. S1/S3 — только широкая форма; высокая сводится транспонированием (`code_ns_eq_wide_iter`). Сертификат `muon_step_useful_wide` — на координатном носителе; мост к слою `W1` — MuonDescentW1Rect. Пустой `m` разобран (`IsEmpty m`).
+- Порядок σ не утверждается. S1/S3 — только широкая форма; высокая сводится транспонированием. Сертификат muon_step_useful_wide — на координатном носителе; мост к слою W1 — MuonDescentW1Rect. Пустой m разобран (IsEmpty). — формализация: `code_ns_eq_wide_iter, muon_step_useful_wide`
 
-Сумма CE по входам `x : τ → δ → ℝ`, направление — батч-градиент, норма — `parNorm`. Код: lm.py:586; лосс `ce(reduction="mean")` lm.py:299.
+Сумма CE по входам x : τ → δ → ℝ, направление — батч-градиент, норма — parNorm. Код: lm.py:586; лосс ce(reduction="mean") lm.py:299. — формализация: `parNorm`
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1430,7 +1350,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - сумма констант по входам, не максимум; глобальной гладкости нет (kink); шаг — plain batch gradient (код применяет Muon/Adam к momentum m1). — формализация: `S_batch`
 
-Код: `m1 = 0.85·m1 + 0.15·grad` (core.py:1754), `W1 -= (cos_lr · 0.7) · newton_schulz_orthogonalize(m1, iters=3)` (core.py:1755).
+Код: m1 = 0.85·m1 + 0.15·grad (core.py:1754), W1 -= (cos_lr · 0.7) · newton_schulz_orthogonalize(m1, iters=3) (core.py:1755).
 
 | теорема | формулировка | file:line |
 |---|---|---|
@@ -1457,30 +1377,30 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `muon_momentum_third` | `‖G−m‖_F·‖X‖_F ≤ ‖m‖_F/2 ⇒ ‖G‖_F/3 ≤ ⟨G, X⟩` | Hagi/Theory/MomentumAlign.lean:442 |
 | `wfdot_mom_align` | матричная форма `momentum_align` | Hagi/Theory/MomentumAlign.lean:482 |
 
-- Безусловное `(1−μ)‖G‖² ≤ ⟪G,m⟫` неверно (`m_prev = −G`); `‖G‖²` — только при `⟪G,m_prev⟫ ≥ ‖G‖²`; «`‖G‖/2`-следствие» ложно — верно `‖G‖/3`. Знак `⟨G−m, X⟩` неизвестен; условие `muon_momentum_third` код не проверяет; `μ = 0.85` не выводится.
+- Безусловное (1−μ)‖G‖² ≤ ⟪G,m⟫ неверно (при m_prev = −G); ‖G‖² — только при ⟪G,m_prev⟫ ≥ ‖G‖²; «следствие ‖G‖/2» ложно — верно ‖G‖/3. Знак ⟨G−m, X⟩ неизвестен; условие muon_momentum_third код не проверяет; μ = 0.85 не выводится. — формализация: `muon_momentum_third`
 - [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean) — при x ≤ M: e^x − 1 − x ≤ (x/M)²·(e^M − 1 − M); односторонний Bennett при M₊ ≤ R; точное приращение CE при сдвиге логитов на η равно логарифму производящей функции момента; ΔCE ≤ η(μ − d_y) + Var/M₊²·(e^{ηM₊} − 1 − ηM₊); у мажоранты g(η) есть корень η_root > 0, g(η) < 0 на (0, η_root), минимизатор η* стационарен, но Δ* может быть > 0; границы CE и мажоранты по батчу; шаг с g < 0 есть HonestTransition. — формализация: `bennett_exp_le, mgf_bennett_one_sided, ce_eta_eq_log_mgf, ce_eta_plus_eq_log_mgf, ce_eta_le_bennett, exists_root, majorant_neg_between_roots, eta_star_stationary, batch_ce_le_bennett, batch_majorant_le, bennett_honest_step`
 - [JVPStep.lean](Hagi/Theory/JVPStep.lean) — логиты вдоль θ + ε•u имеют производную f′u; (f(θ+εu) − fθ)/ε → f′u; при L-липшицевой f′: ‖f(θ+εu) − fθ − ε•f′u‖ ≤ L·ε²·‖u‖²; для линейного слоя разность точна при любом ε. — формализация: `direction_deriv, direction_tendsto, direction_fd_error, direction_fd_exact_linear`
 
 ## Hagi/Deployment/
 
-- Вес маршрута `w` непрерывен, канареечный разгон 0→1, утечка линейна по `w` (`cascade_leak_router_linear`); e-процесс следит за вредом (Ville — посылки).
+- вес маршрута w непрерывен, канареечный разгон 0 → 1, утечка линейна по w; e-процесс следит за вредом (Ville — посылки). — формализация: `cascade_leak_router_linear`
 
 ## Hagi/Math/Foundations/
 
-- [ConeTakeoff.lean](Hagi/Math/Foundations/ConeTakeoff.lean) — `geometric_growth_from_cone`: если `γ,k≥0`, на `range T` выполнен шаг `C(t+1)=C t+γD t`, а на `range (T+1)` — конус `k*C t≤D t`, то `C0*(1+γ*k)^T ≤ C T`.
-- [GrowthBand.lean](Hagi/Math/Foundations/GrowthBand.lean) — `growth_band_iter`: при `0≤αmin≤αmax` и двустороннем шаге `(1+αmin)C t≤C(t+1)≤(1+αmax)C t` доказаны обе границы `(1+αmin)^T*C0≤C T≤(1+αmax)^T*C0`.
-- [Hoeffding.lean](Hagi/Math/Foundations/Hoeffding.lean) — `bern_mgf_bound`: для `0≤θ≤1` и любого `s` доказано `1−θ+θ*exp s ≤ e^(θ*s+s²/8)`.
-- [MesoScale.lean](Hagi/Math/Foundations/MesoScale.lean) — `macro_collapse`: для неотрицательных `A,L` с оценками `A ℓ≤a0*ℓ^p`, `L ℓ≤L0*ℓ^(−q)` и `p<q` доказано `A ℓ*L ℓ → 0` при `ℓ→∞`.
-- [Ortho.lean](Hagi/Math/Foundations/Ortho.lean) — `ortho_norm_sq`: для ортонормального семейства `v` на конечном `ι` доказано `‖Σᵢ c i•v i‖²=Σᵢ(c i)²`; имеется и вариант по произвольному `Finset`.
-- [Potential.lean](Hagi/Math/Foundations/Potential.lean) — `hagiPotential_penalty_drop`: при `epsQ≥0` и `q−epsQ≤q'` доказано `max 0 (qTarget−q') ≤ max 0 (qTarget−q)+epsQ`.
-- [QuadEta.lean](Hagi/Math/Foundations/QuadEta.lean) — `quad_eta_identity`: для `quadLossAt a w = ½‖w−a‖²` градиентный шаг даёт точное `E(w−η∇E)= (1−η)²*E(w)`.
-- [Recurrence.lean](Hagi/Math/Foundations/Recurrence.lean) — `recurrence_upper`: при `0≤ρ<1` и `x(t+1)≤ρ*x t+c` для `t<T` доказано `x T≤ρ^T*x0+c*(1−ρ^T)/(1−ρ)`.
-- [StageCalculus.lean](Hagi/Math/Foundations/StageCalculus.lean) — `compress_stage`: при `κ,s≥0`, `h_emp_dist : dnorm≤1/2` и `h_emp_lip : E3−E2pre≤κ*s*dnorm` следует `E3−E2pre≤κ*s/2`.
-- [Telescope.lean](Hagi/Math/Foundations/Telescope.lean) — `lyapunov_telescope_fin`: если `E(t+1)≤E t−eps` для всех `t<k`, то `E k≤E0−k*eps`.
+- [ConeTakeoff.lean](Hagi/Math/Foundations/ConeTakeoff.lean) — если γ, k ≥ 0, при t < T выполнен шаг C(t + 1) = C(t) + γ·D(t), а при t ≤ T — конус k·C(t) ≤ D(t), то C0·(1 + γ·k)^T ≤ C(T). — формализация: `geometric_growth_from_cone`
+- [GrowthBand.lean](Hagi/Math/Foundations/GrowthBand.lean) — при 0 ≤ αmin ≤ αmax и двустороннем шаге (1 + αmin)·C(t) ≤ C(t + 1) ≤ (1 + αmax)·C(t) доказаны обе границы (1 + αmin)^T·C0 ≤ C(T) ≤ (1 + αmax)^T·C0. — формализация: `growth_band_iter`
+- [Hoeffding.lean](Hagi/Math/Foundations/Hoeffding.lean) — для 0 ≤ θ ≤ 1 и любого s доказано 1 − θ + θ·e^s ≤ e^(θ·s + s²/8). — формализация: `bern_mgf_bound`
+- [MesoScale.lean](Hagi/Math/Foundations/MesoScale.lean) — для неотрицательных A(ℓ), L(ℓ) с оценками A(ℓ) ≤ a0·ℓ^p, L(ℓ) ≤ L0·ℓ^(−q) и p < q доказано A(ℓ)·L(ℓ) → 0 при ℓ → ∞. — формализация: `macro_collapse`
+- [Ortho.lean](Hagi/Math/Foundations/Ortho.lean) — для ортонормального семейства v на конечном множестве индексов ι доказано ‖Σᵢ c(i)·v(i)‖² = Σᵢ c(i)²; имеется и вариант по произвольному конечному подмножеству. — формализация: `ortho_norm_sq`
+- [Potential.lean](Hagi/Math/Foundations/Potential.lean) — при ε_Q ≥ 0 и q − ε_Q ≤ q′ доказано max(0, qTarget − q′) ≤ max(0, qTarget − q) + ε_Q. — формализация: `hagiPotential_penalty_drop`
+- [QuadEta.lean](Hagi/Math/Foundations/QuadEta.lean) — для quadLossAt(a, w) = ½‖w − a‖² градиентный шаг даёт точное E(w − η∇E) = (1 − η)²·E(w). — формализация: `quad_eta_identity`
+- [Recurrence.lean](Hagi/Math/Foundations/Recurrence.lean) — при 0 ≤ ρ < 1 и x(t + 1) ≤ ρ·x(t) + c для t < T доказано x(T) ≤ ρ^T·x0 + c·(1 − ρ^T)/(1 − ρ). — формализация: `recurrence_upper`
+- [StageCalculus.lean](Hagi/Math/Foundations/StageCalculus.lean) — при κ, s ≥ 0, эмпирической норме dnorm ≤ 1/2 и оценке E3 − E2pre ≤ κ·s·dnorm следует E3 − E2pre ≤ κ·s/2. — формализация: `compress_stage`
+- [Telescope.lean](Hagi/Math/Foundations/Telescope.lean) — если E(t + 1) ≤ E(t) − ε для всех t < k, то E(k) ≤ E0 − k·ε. — формализация: `lyapunov_telescope_fin`
 
-- для `a<b` и `x∈[a,b]` доказана хордовая оценка `exp x ≤ ((b−x)/(b−a))*exp a + ((x−a)/(b−a))*exp b`; `exp_chord_r` — форма для `e^(r*x)`. — формализация: `exp_chord_ab`
+- для a < b и x ∈ [a, b] доказана хордовая оценка e^x ≤ ((b − x)/(b − a))·e^a + ((x − a)/(b − a))·e^b; имеется форма для e^(r·x). — формализация: `exp_chord_ab`, `exp_chord_r`
 
-- для любого вещественного `M` доказано `ln(cosh M) ≤ M²/2`. — формализация: `log_cosh_le`
+- для любого вещественного M доказано ln(cosh(M)) ≤ M²/2. — формализация: `log_cosh_le`
 
 ## Hagi/Math/Info/
 
@@ -1492,178 +1412,131 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 ## Hagi/External/
 
-- во внутреннем пространстве доказано `‖a−b‖² = ‖a‖²+‖b‖²−2⟪a,b⟫`. — формализация: `grad_dist_polarization`
+- во внутреннем пространстве доказано ‖a − b‖² = ‖a‖² + ‖b‖² − 2⟪a, b⟫. — формализация: `grad_dist_polarization`
 
-- на любом непустом конечном типе существует индекс, максимизирующий заданную вещественную функцию idx. — формализация: `gittins_index_max`
+- на любом непустом конечном типе существует индекс, максимизирующий заданную вещественную функцию. — формализация: `gittins_index_max`
 
-- из `meanCE < logV` следует `0 < logV − meanCE`. Теорема фиксирует только этот арифметический зазор, а не эмпирическое превосходство всего обучения. — формализация: `merge_init_head_start`
+- из meanCE < logV следует 0 < logV − meanCE. Теорема фиксирует только этот арифметический зазор, а не эмпирическое превосходство всего обучения. — формализация: `merge_init_head_start`
 
 ## Hagi/External/Flywheel/
 
-- [CoherenceCharacterization.lean](Hagi/External/Flywheel/CoherenceCharacterization.lean) — `trunc1_spectral_optimal_aux`: для любой матрицы `N` ранга не более 1 доказано `‖A−truncatedSVD A 1‖ ≤ ‖A−N‖` в норме соответствующего операторного инстанса.
-- [CourantFischer.lean](Hagi/External/Flywheel/CourantFischer.lean) — `courantFischer_maxMin_bounds`: для эрмитовой `A` и `k>0` head-подпространство достигает `rayleighInf ≥ λ_{k−1}`, а всякое `k`-мерное ненулевое подпространство имеет `rayleighInf ≤ λ_{k−1}`.
-- [EckartYoungLower.lean](Hagi/External/Flywheel/EckartYoungLower.lean) — `eckart_young_lower_bound`: для любой `B` с `rank B ≤ k` доказано `Σ_i (truncatedSingularValues_tail A k i)² ≤ ‖A−B‖²` — общая нижняя граница Эккарта–Юнга в хвостовой форме, замыкающая
-- [FrobeniusNorm.lean](Hagi/External/Flywheel/FrobeniusNorm.lean) — `frobenius_norm_sq_eq_trace`: доказано `‖A‖² = Re(trace(Aᴴ*A))`; `frobenius_norm_unitary_mul` даёт инвариантность нормы при левом умножении на унитарную матрицу.
-- [MDLRank.lean](Hagi/External/Flywheel/MDLRank.lean) — `mdlJ_first_order`: при `lam*c>0`, `kstar < card n`, `σ_{kstar}² ≤ lam*c` и стартовом условии `kstar=0 ∨ lam*c < σ_{kstar−1}²` выбранный `k*` минимизирует `mdlJ A lam c` по всем `k`.
-- [NegDiagRank.lean](Hagi/External/Flywheel/NegDiagRank.lean) — `neg_diag_pos_off_diag_kernel_trivial`: если `M i i < 0`, `M i j ≥ 0` при `i ≠ j` и все строчные суммы строго отрицательны, то ядро `M *ᵥ` тривиально (max-|x| аргумент, самодостаточно).
-- [MatrixNormRelations.lean](Hagi/External/Flywheel/MatrixNormRelations.lean) — `kronecker_perturbation_single_factor_B` и `…_C`: при непустых внутренних размерностях изменение одного сомножителя имеет точную норму, соответственно `‖B−B'‖*‖C‖` и `‖B‖*‖C−C'‖`.
-- [NormSupport.lean](Hagi/External/Flywheel/NormSupport.lean) — `mulVec_eucl_norm_sq_le`: для комплексной матрицы квадрат евклидовой нормы `A*x` ограничен `(ΣᵢΣⱼ‖A i j‖²)*‖x‖²`; `mulVec_eucl_norm_le` — следствие без квадратов.
-- [SVD.lean](Hagi/External/Flywheel/SVD.lean) — `hermitian_spectralRadius_eq_sup_abs_eigenvalues` и `l2_opNorm_hermitian_eq_sup_abs_eigenvalues`: для непустого конечного индекса и эрмитовой `H` спектральный радиус и операторная норма
-- [SpectralNormGap.lean](Hagi/External/Flywheel/SpectralNormGap.lean) — `outerProduct_spectral_norm_le`: спектральная норма внешнего произведения ограничена `‖u‖*‖v‖`.
-- [TruncatedSVDRank1.lean](Hagi/External/Flywheel/TruncatedSVDRank1.lean) — `singularValues₀_eq_zero_of_rank_le_one`: если `rank A ≤ 1` и индекс `k` имеет `k.val ≥ 1`, то `singularValues₀ A k = 0`.
-- [WeylInequality.lean](Hagi/External/Flywheel/WeylInequality.lean) — `thompson_interlacing`: если `rank B ≤ r` и `i.val+r < card n`, элемент `singularValues₀ A` с индексом `i+r` не превосходит `singularValues₀ (A+B)` с индексом `i`.
+- [CoherenceCharacterization.lean](Hagi/External/Flywheel/CoherenceCharacterization.lean) — для любой матрицы N ранга не более 1 доказано ‖A − A₁‖ ≤ ‖A − N‖ (A₁ — усеченный SVD ранга 1) в норме соответствующего операторного инстанса. — формализация: `trunc1_spectral_optimal_aux`
+- [CourantFischer.lean](Hagi/External/Flywheel/CourantFischer.lean) — для эрмитовой A и k > 0 head-подпространство достигает rayleighInf ≥ λ_{k−1}, а всякое k-мерное ненулевое подпространство имеет rayleighInf ≤ λ_{k−1}. — формализация: `courantFischer_maxMin_bounds`
+- [EckartYoungLower.lean](Hagi/External/Flywheel/EckartYoungLower.lean) — для любой B с rank B ≤ k доказано Σᵢ σ_{≥k}(A, i)² ≤ ‖A − B‖² (хвост сингулярных значений) — общая нижняя граница Эккарта–Юнга в хвостовой форме, замыкающая. — формализация: `eckart_young_lower_bound`
+- [FrobeniusNorm.lean](Hagi/External/Flywheel/FrobeniusNorm.lean) — ‖A‖² = Re(trace(Aᴴ·A)); инвариантность нормы при левом умножении на унитарную матрицу. — формализация: `frobenius_norm_sq_eq_trace`, `frobenius_norm_unitary_mul`
+- [MDLRank.lean](Hagi/External/Flywheel/MDLRank.lean) — при λ·c > 0, k* < n, σ_{k*}² ≤ λ·c и стартовом условии k* = 0 ∨ λ·c < σ_{k*−1}² выбранный k* минимизирует mdlJ(A, λ, c) по всем k. — формализация: `mdlJ_first_order`
+- [NegDiagRank.lean](Hagi/External/Flywheel/NegDiagRank.lean) — если Mᵢᵢ < 0, Mᵢⱼ ≥ 0 при i ≠ j и все строчные суммы строго отрицательны, то ядро M·x тривиально (max-|x| аргумент, самодостаточно). — формализация: `neg_diag_pos_off_diag_kernel_trivial`
+- [MatrixNormRelations.lean](Hagi/External/Flywheel/MatrixNormRelations.lean) — при непустых внутренних размерностях изменение одного сомножителя имеет точную норму, соответственно ‖B − B'‖·‖C‖ и ‖B‖·‖C − C'‖. — формализация: `kronecker_perturbation_single_factor_B
+- [NormSupport.lean](Hagi/External/Flywheel/NormSupport.lean) — для комплексной матрицы A квадрат евклидовой нормы A·x ограничен (ΣᵢΣⱼ‖Aᵢⱼ‖²)·‖x‖²; следствие без квадратов. — формализация: `mulVec_eucl_norm_sq_le`, `mulVec_eucl_norm_le`
+- [SVD.lean](Hagi/External/Flywheel/SVD.lean) — для непустого конечного индекса и эрмитовой H спектральный радиус и операторная норма равны sup |λ| по собственным значениям. — формализация: `hermitian_spectralRadius_eq_sup_abs_eigenvalues`, `l2_opNorm_hermitian_eq_sup_abs_eigenvalues`
+- [SpectralNormGap.lean](Hagi/External/Flywheel/SpectralNormGap.lean) — спектральная норма внешнего произведения ограничена ‖u‖·‖v‖. — формализация: `outerProduct_spectral_norm_le`
+- [TruncatedSVDRank1.lean](Hagi/External/Flywheel/TruncatedSVDRank1.lean) — если rank A ≤ 1 и индекс k имеет k ≥ 1, то сингулярное значение № k матрицы A равно 0. — формализация: `singularValues₀_eq_zero_of_rank_le_one`
+- [WeylInequality.lean](Hagi/External/Flywheel/WeylInequality.lean) — если rank B ≤ r и i + r < n, сингулярное значение A № (i + r) не превосходит сингулярного значения A + B № i. — формализация: `thompson_interlacing`
 
 ## Hagi/External/MemT/
 
-- Обозначим `q = rowSumNorm(1−Uᵀ*U) · rowSumNorm D` и `b = rowSumNorm(Uᵀ*(diagonal ω*V))`. `gdn2_stabilizes`: при `0<q<1` и любом `ε>0` существует `T`, после которого норма памяти не превышает `b/(1−q)+ε`.
+- Обозначим q = (максимальная строчная сумма норм)·(1 − UᵀU) · (максимальная строчная сумма норм) D и b = (максимальная строчная сумма норм)(Uᵀ·diag(ω·V)). При 0 < q < 1 и любом ε > 0 существует T, после которого норма памяти не превышает b/(1 − q) + ε. — формализация: `gdn2_stabilizes`
 
-- разность двух траекторий с разными начальными памятями ограничена `q^t*rowSumNorm(M₁−M₂)` при любом `t`; дополнительных условий на `q` это утверждение не требует. — формализация: `gdn2_forgets_initial`
+- разность двух траекторий с разными начальными памятями ограничена qᵗ·(максимальная строчная сумма норм)(M₁ − M₂) при любом t; дополнительных условий на q это утверждение не требует. — формализация: `gdn2_forgets_initial`
 
-- при `0<q<1` память, начатая с нуля, ограничена `b*(1−q^t)/(1−q)`. — формализация: `gdn2_reset_bound`
+- при 0 < q < 1 память, начатая с нуля, ограничена b·(1 − qᵗ)/(1 − q). — формализация: `gdn2_reset_bound`
 
 ## Hagi/Benchmarks/
 
-- после `t` полушагов энергия равна `quadE a (qhalf a x t) = (1/4^t)*quadE a x`. — формализация: `quadE_qhalf`
+- после t полушагов энергия E_a(x_t) = (1/4ᵗ)·E_a(x) (E_a(x) = a·x²). — формализация: `quadE_qhalf`
 
-- если `quadGrad a x ≠ 0` и `n ≥ 1`, то `quadE a (qhalf a x n) < quadE a x`. — формализация: `quad_loop_horizon`
+- если 2a·x ≠ 0 (градиент E_a в x) и n ≥ 1, то E_a(x_{n}) < E_a(x). — формализация: `quad_loop_horizon`
 
-- [QuadraticEndToEnd.lean](Hagi/Benchmarks/QuadraticEndToEnd.lean) — `qStep_descent`: при `0 < eta < 1` и `x ≠ a` шаг `qStep` строго уменьшает `qLoss a`.
-- [QuarticWitness.lean](Hagi/Benchmarks/QuarticWitness.lean) — `quartic_two_steps`: построенные два шага дают `qE w2 < qE w0`, сохраняют `FloorKept qMeasured w2 qFloor` и удовлетворяют явному бюджетному условию `0 ≤ 9 ∧ 9 ≤ 10−1`.
+- [QuadraticEndToEnd.lean](Hagi/Benchmarks/QuadraticEndToEnd.lean) — при 0 < η < 1 и x ≠ a шаг qStep строго уменьшает qLoss(a). — формализация: `qStep_descent`
+- [QuarticWitness.lean](Hagi/Benchmarks/QuarticWitness.lean) — построенные два шага дают qE(w₂) < qE(w₀), сохраняют «qFloor выполнен для qMeasured w₂» и удовлетворяют явному бюджетному условию 0 ≤ 9 ∧ 9 ≤ 10 − 1. — формализация: `quartic_two_steps`
 
-- [TernaryProbe.lean](Hagi/Benchmarks/TernaryProbe.lean) — `ternaryCubicShift_abs_error_le_stepBudget`: при `level,σmax > 0` и `|t| ≤ σmax` ошибка насыщающего тернарного квантования сдвинутой кубической энергии ограничена вычисленным
-- [TernaryWitness.lean](Hagi/Benchmarks/TernaryWitness.lean) — `quantOpt_energy_bound`: при `s > 0` и `ternInRange s (a i)` для всех `i` энергия `quadE a (quantOpt s a)` не превосходит `|k|·s²/8`.
+- [TernaryProbe.lean](Hagi/Benchmarks/TernaryProbe.lean) — при level > 0, σmax > 0 и |t| ≤ σmax ошибка насыщающего тернарного квантования сдвинутой кубической энергии ограничена вычисленным бюджетом шага. — формализация: `ternaryCubicShift_abs_error_le_stepBudget`
+- [TernaryWitness.lean](Hagi/Benchmarks/TernaryWitness.lean) — при s > 0 и «aᵢ в диапазоне» для всех i энергия E_a(quantOpt(s, a)) не превосходит |k|·s²/8. — формализация: `quantOpt_energy_bound`
 
 ## Hagi/Research/
 
-- [SchellingCandidateSelection.lean](Hagi/Research/SchellingCandidateSelection.lean) — `mem_feasible_withStructuralConstraint`: допустимость контроллера `a` в усиленной задаче эквивалентна конъюнкции исходной допустимости `a ∈ feasible p M C` и
-- [SchellingMarkovRouting.lean](Hagi/Research/SchellingMarkovRouting.lean) — `walkHistory_support_of_mem_feasible_withStructuralConstraint_of_adjSupported`: для ядра `K`, согласованного со смежностью допустимого графа, из каждой верхней вершины `s` существуют нижняя
+- [SchellingCandidateSelection.lean](Hagi/Research/SchellingCandidateSelection.lean) — допустимость контроллера a в усиленной задаче эквивалентна конъюнкции исходной допустимости a ∈ feasible(p, M, C) и. — формализация: `mem_feasible_withStructuralConstraint`
+- [SchellingMarkovRouting.lean](Hagi/Research/SchellingMarkovRouting.lean) — для ядра K, согласованного со смежностью допустимого графа, из каждой верхней вершины s существуют нижняя. — формализация: `walkHistory_support_of_mem_feasible_withStructuralConstraint_of_adjSupported`
 
-- [PPT.lean](Hagi/Research/PPT.lean) — `truncation_bias`: если ядро `K` не выходит из `S`, а `pi` стационарно, то существование `y₀ ∉ S` с `0 < pi y₀` невозможно.
-- [PPTCanonical.lean](Hagi/Research/PPTCanonical.lean) — `discovery_prob_stationary_identity`: на конечном непустом измеримом пространстве с измеримыми одноэлементными множествами для неотрицательной нормированной `pi` вероятность события
+- [PPT.lean](Hagi/Research/PPT.lean) — если ядро K не выходит из S, а π стационарно, то существование y₀ ∉ S с 0 < π(y₀) невозможно. — формализация: `truncation_bias`
+- [PPTCanonical.lean](Hagi/Research/PPTCanonical.lean) — на конечном непустом измеримом пространстве с измеримыми одноэлементными множествами для неотрицательной нормированной π вероятность события. — формализация: `discovery_prob_stationary_identity`
 
-- [Ceilings.lean](Hagi/Research/Ceilings.lean) — `gain_product_bound`: норма композиции непрерывных линейных операторов не превосходит произведения норм; `gain_stack_ceiling` при `q≥0` и `‖T‖≤q` для всех слоёв даёт
-- [ChainUnification.lean](Hagi/Research/ChainUnification.lean) — `training_core_is_measurement_tail`: если `E_dev=E_aligned`, `G_cap=η_p*η_o*η_s*E_dev`, а E_aligned и `α_align` ненулевые, то `η_p*η_o*η_s=α_trunc*α_safe*α_cap`.
+- [Ceilings.lean](Hagi/Research/Ceilings.lean) — норма композиции непрерывных линейных операторов не превосходит произведения норм; при q ≥ 0 и ‖T‖ ≤ q для всех слоёв даёт. — формализация: `gain_product_bound`, `gain_stack_ceiling`
+- [ChainUnification.lean](Hagi/Research/ChainUnification.lean) — если E_dev = E_aligned, G_cap = η_p·η_o·η_s·E_dev, а E_aligned и α_align ненулевые, то η_p·η_o·η_s = α_trunc·α_safe·α_cap. — формализация: `training_core_is_measurement_tail`
 
-- [RecursiveSelfDevelopment.lean](Hagi/Research/RecursiveSelfDevelopment.lean) — `opportunity_renewal`: из `ρD+βC−ξ≤D'` и `(1−ρ)D+δ_O≤βC−ξ` следует `D+δ_O≤D'`; `recursive_self_development` при `C≤C'`, `D≥0`, `δ_O>0` дополнительно даёт `D'>0`.
-- [RoundViability.lean](Hagi/Research/RoundViability.lean) — `round_exhausted`: при `devEnergy dev=0` и `GainOp` доказаны `ρD−ξ≤D'` и `η*devEnergy dev=0`; `cycle_criterion` — импликативная форма.
-- [RsiCriterion.lean](Hagi/Research/RsiCriterion.lean) — `rsi_step_growth`: из `ρD t+βC t−ξ t≤D(t+1)` и строгого `ξ t+(1−ρ)D t<βC t` следует `D t<D(t+1)`.
+- [RecursiveSelfDevelopment.lean](Hagi/Research/RecursiveSelfDevelopment.lean) — из ρD + βC − ξ ≤ D' и (1 − ρ)D + δ_O ≤ βC − ξ следует D + δ_O ≤ D'; при C ≤ C', D ≥ 0, δ_O > 0 дополнительно даёт D' > 0. — формализация: `opportunity_renewal`, `recursive_self_development`
+- [RoundViability.lean](Hagi/Research/RoundViability.lean) — при devEnergy(dev) = 0 и GainOp доказано ρD − ξ ≤ D' и η·devEnergy(dev) = 0; импликативная форма. — формализация: `round_exhausted`, `cycle_criterion`
+- [RsiCriterion.lean](Hagi/Research/RsiCriterion.lean) — из ρD(t) + βC(t) − ξ(t) ≤ D(t+1) и строгого ξ(t) + (1 − ρ)D(t) < βC(t) следует D(t) < D(t+1). — формализация: `rsi_step_growth`
 
-- [ConditionalInformation.lean](Hagi/Research/ConditionalInformation.lean) — Для строго положительной нормированной `p` на `X×(Z×Y)` и условной положительной нормированной ссылки `q : X→Y→ℝ` `conditionalMutualInformation_eq_expected_log_ratio_sub_reference_kl` равна
-- [CrossModalGap.lean](Hagi/Research/CrossModalGap.lean) — Для непустых конечных `X Y` и строго положительной нормированной `p : X×Y→ℝ` `crossModalGap_eq_kl` равна `klDef p (margX p · margY p)`; `crossModalGap_nonneg` доказывает неотрицательность.
-- [OmniInvariant.lean](Hagi/Research/OmniInvariant.lean) — На непустых конечных `Y1 Y2`, для положительной нормированной `p`, `omniStep C gIntra gCross cComp cRisk = C+gIntra+gCross-cComp-cRisk`.
-- [OmniState.lean](Hagi/Research/OmniState.lean) — `driftTube_closed`: при `ρ ≠ 1` `driftTube ρ e d0 t = ρ^t*d0 + e*(1-ρ^t)/(1-ρ)`; `drift_limit` при `0 ≤ ρ < 1`, `0 ≤ e d0` ограничивает его `d0 + e/(1-ρ)`, а `drift_zero` убирает аддитивный
+- [ConditionalInformation.lean](Hagi/Research/ConditionalInformation.lean) — Для строго положительной нормированной p на X × (Z × Y) и условной положительной нормированной ссылки q : X → Y → ℝ условная взаимная информация равна ожидаемому логарифму отношения к референсной KL-дивергенции. — формализация: `conditionalMutualInformation_eq_expected_log_ratio_sub_reference_kl`
+- [CrossModalGap.lean](Hagi/Research/CrossModalGap.lean) — Для непустых конечных X, Y и строго положительной нормированной p : X × Y → ℝ crossModalGap = klDef(p, margX(p)·margY(p)); неотрицательность. — формализация: `crossModalGap_eq_kl`, `crossModalGap_nonneg`
+- [OmniInvariant.lean](Hagi/Research/OmniInvariant.lean) — На непустых конечных Y1, Y2 для положительной нормированной p: omniStep(C, gIntra, gCross, cComp, cRisk) = C + gIntra + gCross − cComp − cRisk. — формализация: `omniStep`
+- [OmniState.lean](Hagi/Research/OmniState.lean) — driftTube(ρ, e, d0, t) = ρᵗ·d0 + e·(1 − ρᵗ)/(1 − ρ) при ρ ≠ 1; при 0 ≤ ρ < 1, 0 ≤ e, d0 предел ограничен d0 + e/(1 − ρ), а аддитивный член. — формализация: `driftTube_closed`, `drift_limit`, `drift_zero`
 
-- [Schelling.lean](Hagi/Research/Schelling.lean) — `localCompatibleDegree` считает соседей `w` с `k ≤ compatibility v w`, а `locallySatisfied` требует не менее `min k (G.degree v)` таких соседей. Нулевой порог и изолированная вершина
-- [SchellingPercolation.lean](Hagi/Research/SchellingPercolation.lean) — `locallySatisfied_mono_of_le`: при `G ≤ G'` локальная удовлетворённость сохраняется только с дополнительной посылкой `k ≤ G.degree v`; без неё квота `min k degree` может вырасти при
+- [Schelling.lean](Hagi/Research/Schelling.lean) — localCompatibleDegree считает соседей w с k ≤ compatibility(v, w), а locallySatisfied требует не менее min(k, degree(v)) таких соседей. Нулевой порог и изолированная вершина. — формализация: `localCompatibleDegree`, `locallySatisfied`
+- [SchellingPercolation.lean](Hagi/Research/SchellingPercolation.lean) — при G ≤ G' локальная удовлетворённость сохраняется только с дополнительной посылкой k ≤ degree(v); без неё квота min(k, degree) может вырасти при. — формализация: `locallySatisfied_mono_of_le`
 
-- при `s≥0`, `F>0`, `0<k<F+s` новое `F*(1−k/(F+s))` строго меньше `F` и неотрицательно; `cycle_decay_ratio` даёт точное отношение соседних приростов. — формализация: `cycle_decay_mono`
+- при s ≥ 0, F > 0, 0 < k < F + s новое F·(1 − k/(F + s)) строго меньше F и неотрицательно; точное отношение соседних приростов. — формализация: `cycle_decay_mono`, `cycle_decay_ratio`
 
-- при положительных `F,k,s,b,Cm,Cr` и `√F*(k*Cr)<b*Cm*s` индекс rank-канала строго больше movement-индекса. — формализация: `channel_switch`
+- при положительных F, k, s, b, Cm, Cr и √F·(k·Cr) < b·Cm·s индекс rank-канала строго больше movement-индекса. — формализация: `channel_switch`
 
-- при посылках `h_emp_lip`, `h_emp_disp_step`, `a,s≥0` и `dispP 0=0` доказано `dispL t≤Lam²*s*Σ_{i<t}a^i`. — формализация: `seed_only_disp_bound`
+- при посылках h_emp_lip, h_emp_disp_step, a, s ≥ 0 и dispP(0) = 0 доказано dispL(t) ≤ Lam²·s·Σ_{i<t} aⁱ. — формализация: `seed_only_disp_bound`
 
-- любой маршрут графа поддерживается однородным — формализация: `historyLaw_walk_support`
-  `historyLaw` для `supportedRoutingKernel`, если его первая вершина
-  принадлежит носителю начального PMF.
+- любой маршрут графа поддерживается однородным historyLaw для supportedRoutingKernel, если его первая вершина принадлежит носителю начального PMF. — формализация: `historyLaw_walk_support`
 
-- На конечной решётке определены `openAt`, `openGraph`, `crossing` и равномерная по всем конфигурациям затравки вероятность `R`. `card_Ω` равен `M^(L*L)`, а `crossing_mono` и `R_monotone` доказывают монотонность по порогу на одном пространстве затравок.
+- На конечной решётке определены openAt, openGraph, crossing и равномерная по всем конфигурациям затравки вероятность R. card_Ω равен M^(L·L), а crossing_mono и R_monotone доказывают монотонность по порогу на одном пространстве затравок. — формализация: `crossing_mono`, `R_monotone`
 
-- Для чётной затравки на решётке `2×2` доказаны `parity_not_crossing1` и `parity_crossing2`; `emergence_jump_witness` упаковывает этот пример, а `R_strict_jump` даёт строгое `R 2 rowTop rowBot 1 < R 2 rowTop rowBot 2`.
+- Для чётной затравки на решётке 2×2 доказано отсутствие crossing при пороге 1 и наличие при пороге 2; упаковка примера и строгий скачок R(2, rowTop, rowBot, 1) < R(2, rowTop, rowBot, 2). — формализация: `parity_not_crossing1`, `parity_crossing2`, `R_strict_jump`
 
 - Все результаты конечны; бесконечный перколяционный порог и асимптотический закон критической точности здесь не выводятся.
 
 ## Hagi/Research/Legacy/
 
-- [HAGICertWitness.lean](Hagi/Research/Legacy/HAGICertWitness.lean) — `hagicert_nonvacuous`: построены последовательности состояний и числовые параметры, для которых выполнен `HAGICert … T`. Это свидетель совместимости формального контракта на конкретных
-- [Nonvacuity.lean](Hagi/Research/Legacy/Nonvacuity.lean) — `merge_energy_bridge`: для midpoint-логитов доказано точное `CE(mid) = (CE(z₁)+CE(z₂))/2 − jensenGap z₁ z₂`, а также неотрицательность зазора.
-- [NonvacuityHorizon.lean](Hagi/Research/Legacy/NonvacuityHorizon.lean) — `sat_step_laws`: при `γ ≠ 0` параметрическая траектория одновременно удовлетворяет шагу `C(t+1)=C(t)+γ*F(t)` и насыщению `C(t+1)=C(t)+σ*(Cstar−C(t))`.
+- [HAGICertWitness.lean](Hagi/Research/Legacy/HAGICertWitness.lean) — построены последовательности состояний и числовых параметров, для которых выполнен HAGICert(…, T). Это свидетель совместимости формального контракта на конкретных. — формализация: `hagicert_nonvacuous`
+- [Nonvacuity.lean](Hagi/Research/Legacy/Nonvacuity.lean) — для midpoint-логитов доказано точное CE(mid) = (CE(z₁) + CE(z₂))/2 − jensenGap(z₁, z₂), а также неотрицательность зазора. — формализация: `merge_energy_bridge`
+- [NonvacuityHorizon.lean](Hagi/Research/Legacy/NonvacuityHorizon.lean) — при γ ≠ 0 параметрическая траектория одновременно удовлетворяет шагу C(t+1) = C(t) + γ·F(t) и насыщению C(t+1) = C(t) + σ·(C* − C(t)). — формализация: `sat_step_laws`
 
-- при `0 ≤ lam`, `0 ≤ nu`, `0 ≤ epsQ` и `CorePremises S S' epsQ w` потенциал после перехода не превосходит исходного минус `verify.decrease`, плюс `lam · verify.riskSpend + nu · epsQ`. — формализация: `master_hagi_core_comparator`
+- при 0 ≤ λ, 0 ≤ ν, 0 ≤ epsQ и CorePremises(S, S', epsQ, w) потенциал после перехода не превосходит исходного минус verify.decrease, плюс λ·verify.riskSpend + ν·epsQ. — формализация: `master_hagi_core_comparator`
 
-- Та же теорема доказывает точное бюджетное равенство `S'.toGrowthState.budget = S.toGrowthState.budget - (verify S.toGrowthState).budgetSpend`; все условия `CorePremises` остаются посылками.
+- Та же теорема доказывает точное бюджетное равенство budget(S'.toGrowthState) = budget(S.toGrowthState) − budgetSpend(verify(S.toGrowthState)); все условия CorePremises остаются посылками.
 
-- для любых `a : ℝ` и `w : Fin 5 → ℝ` построены квадратичные состояния, удовлетворяющие `CorePremises (quadGen a) (quadGen' a) 0 w`. — формализация: `quad_core_premises`
+- для любых вещественных a и w : {0..4} → ℝ построены квадратичные состояния, удовлетворяющие CorePremises(quadGen(a), quadGen'(a), 0, w). — формализация: `quad_core_premises`
 
-- `quad_kappa_at0` даёт `‖fderiv ℝ (quadE a) 0‖ ≤ 1+|a|`; `quad_conj13` проверяет соответствующее неравенство для квантованного скалярного шага с тем же коэффициентом.
+- ‖fderiv(quadE(a), 0)‖ ≤ 1 + |a|; проверено соответствующее неравенство для квантованного скалярного шага с тем же коэффициентом. — формализация: `quad_kappa_at0`, `quad_conj13`
 
-- на горизонте `2` фактические поля — формализация: `certified_invariant_advance_witness`
-  траектории удовлетворяют `CertifiedHAGIInvariant` с `alpha=1`;
-  capability проходит `1→2→4`, бюджет `100→98→96`.
+- на горизонте 2 фактические поля траектории удовлетворяют CertifiedHAGIInvariant при alpha = 1; capability проходит 1 → 2 → 4, бюджет 100 → 98 → 96. — формализация: `certified_invariant_advance_witness`
 
-- если уже доказана граница — формализация: `entropy_continuity_pinsker`
-  `|H(p)−H(q)| ≤ τ ln(|V|−1) + h₂(τ)`, а также `0 ≤ τ ≤ 1/2`,
-  `τ ≤ √(kl/2) ≤ 1/2`, `ln(|V|−1) ≥ 0` и монотонность `binEnt`
-  на данном отрезке, то получается та же граница с `√(kl/2)` вместо `τ`.
+- если уже доказана граница |H(p) − H(q)| ≤ τ·ln(|V| − 1) + h₂(τ), а также 0 ≤ τ ≤ 1/2, τ ≤ √(kl/2) ≤ 1/2, ln(|V| − 1) ≥ 0 и монотонность binEnt на данном отрезке, то получается та же граница с √(kl/2) вместо τ. — формализация: `entropy_continuity_pinsker`
 
-- пакет `Trunc S lam nu Qtarget Emin T` — формализация: `masterhagi_trunc_of_assumptions`
-  заменяет стадийные, бюджетные и нижние энергетические предпосылки;
-  при отдельных SafeQP-окнах и усечённых законах роста он даёт тот же
-  `CertifiedHAGIInvariant`.
+- пакет посылок Trunc(S, λ, ν, Qtarget, Emin, T) заменяет стадийные, бюджетные и нижние энергетические предпосылки; при отдельных SafeQP-окнах и усечённых законах роста он даёт тот же CertifiedHAGIInvariant. — формализация: `masterhagi_trunc_of_assumptions`
 
-- для `[0,1]`-наблюдений, `n,eps > 0`, — формализация: `certified_gainprod_takeoff`
-  `alpha,gamma,C0 > 0`, `rho ≥ 0`, начального конуса, принятого моста
-  от средних к `γD t ≤ G t` и усечённых законов
-  `C(t+1)=C t+G t`, `D'`, верхнего `(1+alpha)` и β-порога
-  выполняется вероятностная импликация:
-  из всех margins `ΣX + 2n eps ≤ ΣY` для `t < T`
-  следует `C0(1+alpha)^T ≤ C T` с нижней оценкой вероятности
-  `1 − 2T·e^(−2n·eps²)`.
+- для [0,1]-наблюдений, n, eps > 0, alpha, gamma, C0 > 0, rho ≥ 0, начального конуса, принятого моста от средних к γ·D(t) ≤ G(t) и усечённых законов C(t+1) = C(t) + G(t), D', верхнего (1 + alpha) и β-порога выполняется вероятностная импликация: из всех margins ΣX + 2n·eps ≤ ΣY для t < T следует C0·(1 + alpha)ᵀ ≤ C(T) с нижней оценкой вероятности 1 − 2T·e^(−2n·eps²). — формализация: `certified_gainprod_takeoff`
 
-- `core_premises_joint_operational` и `core_premises_compress_operational`
-  выводят квадратичный joint и квантованный compress из дифференцируемости,
-  ограничений производной и операциональных равенств энергий, а не из
-  свободно назначенных полей.
+- выводят квадратичный joint и квантованный compress из дифференцируемости, ограничений производной и операциональных равенств энергий, а не из свободно назначенных полей. — формализация: `core_premises_joint_operational`, `core_premises_compress_operational`
 
-- при заданных границах сертификации стадий, — формализация: `grand_synthesis_weak`
-  `κD t ≤ E_raw`, производственной динамике, начальном конусе
-  `kC0 ≤ D0`, неотрицательных `C,D` и условиях связывания коэффициентов
-  получается `C0(1+(beta⁴κ)k)^T ≤ C T`.
+- при заданных границах сертификации стадий, κ·D(t) ≤ E_raw, производственной динамике, начальном конусе kC0 ≤ D0, неотрицательных C, D и условиях связывания коэффициентов получается C0·(1 + (β⁴κ)k)ᵀ ≤ C(T). — формализация: `grand_synthesis_weak`
 
-- если `LearningKernel` даёт — формализация: `grow_premise_derived`
-  `capability' ≤ energy'` и `energy' = energy−growEnergy`, а дополнительно
-  `growGain ≤ capability'−capability` и `capability ≥ 0`, то
-  `growEnergy ≤ energy−growGain`.
+- если LearningKernel даёт capability' ≤ energy' и energy' = energy − growEnergy, а дополнительно growGain ≤ capability' − capability и capability ≥ 0, то growEnergy ≤ energy − growGain. — формализация: `grow_premise_derived`
 
-- три конкретных перехода удовлетворяют — формализация: `wTraj_certified_family`
-  `CertifiedTransition` при сумме стадийных рисков как пределе.
+- три конкретных перехода удовлетворяют CertifiedTransition при сумме стадийных рисков как пределе. — формализация: `wTraj_certified_family`
 
-- эта непустая траектория с `capability 1→8` и — формализация: `linkedHAGI_witness`
-  `budget 100→94` реализует `LinkedHAGIInvariant` на горизонте `3`
-  с `alpha=1`.
+- эта непустая траектория с capability 1 → 8 и budget 100 → 94 реализует LinkedHAGIInvariant на горизонте 3 при alpha = 1. — формализация: `linkedHAGI_witness`
 
-  `MasterHAGICore` оставлены — живые потребители
-  (`MasterHAGICoreOperational_v2`, nonvacuity-witness в
-  `Hagi/Research/Legacy/Nonvacuity.lean`).
+MasterHAGICore оставлены — живые потребители (MasterHAGICoreOperational_v2, nonvacuity-witness в Hagi/Research/Legacy/Nonvacuity.lean).
 
-- [MasterHAGICoupled.lean](Hagi/Research/Legacy/MasterHAGICoupled.lean) — `CoupledHAGIInvariant` связывает канал capability непосредственно с состояниями и содержит отдельные неотрицательные spend/risk, векторный probe-floor и бюджетную бухгалтерию.
+- [MasterHAGICoupled.lean](Hagi/Research/Legacy/MasterHAGICoupled.lean) — CoupledHAGIInvariant связывает канал capability непосредственно с состояниями и содержит отдельные неотрицательные spend/risk, векторный probe-floor и бюджетную бухгалтерию.
 
-- при merge-выигрыше `G ≥ 0`, `0 < L`, — формализация: `macro_step_decrease`
-  `0 ≤ eta ≤ 1/L`, `dnorm² ≤ inner`, квадратичной joint-оценке,
-  `κ,s,dnormq ≥ 0`, `dnormq ≤ 1/2` и compress-Lipschitz оценке
-  получается `E4 ≤ Emean − (G + eta·dnorm²/2 − κs/2)`.
+- при merge-выигрыше G ≥ 0, 0 < L, 0 ≤ eta ≤ 1/L, dnorm² ≤ inner, квадратичной joint-оценке, κ, s, dnormq ≥ 0, dnormq ≤ 1/2 и compress-Lipschitz оценке получается E4 ≤ Emean − (G + eta·dnorm²/2 − κs/2). — формализация: `macro_step_decrease`
 
-- при нижней энергии Emin, — формализация: `safeqp_eps_critical`
-  `E(t+1) ≤ E t−eta t·dn t²/2`, `etamin > 0`,
-  `eta t ≥ etamin`, `eps > 0` и `dn t² ≥ eps²`
-  горизонт удовлетворяет `n ≤ 2(E0−Emin)/(etamin·eps²)`.
+- при нижней энергии Emin, E(t+1) ≤ E(t) − eta(t)·dn(t)²/2, etamin > 0, eta(t) ≥ etamin, eps > 0 и dn(t)² ≥ eps² горизонт удовлетворяет n ≤ 2(E0 − Emin)/(etamin·eps²). — формализация: `safeqp_eps_critical`
 
-- при `FullCycleRefinement`, — формализация: `state_capability_takeoff`
-  `alpha,gamma > 0`, `rho ≥ 0`, положительной начальной capability,
-  начальном конусе, `γD t ≤ growGain t`, производственной динамике,
-  потолке `(1+alpha)` и β-пороге для `t < T`
-  `capability(S0)·(1+alpha)^T ≤ capability(S T)`.
+- при FullCycleRefinement, alpha, gamma > 0, rho ≥ 0, положительной начальной capability, начальном конусе, γ·D(t) ≤ growGain(t), производственной динамике, потолке (1 + alpha) и β-пороге для t < T capability(S0)·(1 + alpha)ᵀ ≤ capability(S_T). — формализация: `state_capability_takeoff`
 
-- из `gamma·D ≤ Graw` и `Graw−G ≤ p` — формализация: `quantized_net_gain`
-  следует `gamma·D−p ≤ G`.
+- из γ·D ≤ Graw и Graw − G ≤ p следует γ·D − p ≤ G. — формализация: `quantized_net_gain`
 
-- при `kC ≤ D`, `gamma ≥ 0`, — формализация: `quantized_cone_gain`
-  `gamma·D ≤ Graw`, `Graw−G ≤ p` и margin
-  `p ≤ gamma(D−kC)` доказывается `gamma·k·C ≤ G`.
+- при kC ≤ D, gamma ≥ 0, γ·D ≤ Graw, Graw − G ≤ p и margin p ≤ gamma·(D − kC) доказывается γ·k·C ≤ G. — формализация: `quantized_cone_gain`
 
-- `quant_residual_norm` и `quant_energy_bridge`: если
-  `|w i−q i| ≤ s/2`, то `Σᵢ(w i−q i)² ≤ n(s/2)²`;
-  при `s,κ ≥ 0` и `dE ≤ κ√Σ(w−q)²` получается `dE ≤ κ√n·s/2`.
-  Lipschitz-условие остаётся `h_emp_`-посылкой.
+- если |w(i) − q(i)| ≤ s/2, то Σᵢ(w(i) − q(i))² ≤ n·(s/2)²; при s, κ ≥ 0 и dE ≤ κ·√Σ(w − q)² получается dE ≤ κ·√n·s/2. Lipschitz-условие остаётся h_emp_-посылкой. — формализация: `quant_residual_norm`, `quant_energy_bridge`
 
 ## scripts/bench_bridge.py
 
@@ -1677,6 +1550,6 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - `--mode transfer-gate-certified` (bench_bridge.py:12442, :12450): warm допустим ⟺ `start_gap = f(θA) − f(0) ≤ n·nlBudget`; `L = 2·trace(H̄)`, `G` — измеренный `max ‖grad‖²` (посылка). Sufficient ≠ iff: adversarial — quad-iff cold, smooth-гейт допускает warm.
 - auto-LR (bench_bridge.py:12170): `γ = 1/(2·trace(H̄))` по `nl_drop_optimal`; телеметрия `steps_drop_vs_bound`.
 - `--mode generate-hier` (bench_bridge.py:13051): `hier_span`; `--cost-regime` (bench_bridge.py:13150): `cost_regime_w`.
-- growth gate (bench_bridge.py:5862, :5882): `growth_gate_measure` — `G²` сумма квадратов fd-градиентов, `L` — выборка кривизны (proxy), `L=0` → GROW fail-closed.
+- growth gate (bench_bridge.py:5862, :5882): G² — сумма квадратов fd-градиентов, L — выборочная кривизна (proxy); при L = 0 → GROW fail-closed. — формализация: `growth_gate_measure`
 - `--gate-test` (bench_bridge.py:5952): 6 синтетик STAY/GROW.
 - `--mode certified-warmup-sim` (`certified_warmup_sim_run`): certified warm-up против plain Adam на adapter-grow.
