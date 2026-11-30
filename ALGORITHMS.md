@@ -349,7 +349,12 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
    множитель против σ² ≪ M² (это и есть выигрыш Bennett n* против Hoeffding n).
    Не следует: оптимальный λ (нужен корень уравнения Ламберта W — в Lean не формализован).
 
-Формализация: [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean)
+8. Anytime-версия (дискретный Ville): L_t = ∏_{i<t} e^{X(ω_i)} — неотрицательный
+   супермартингал при E_q e^X ≤ 1 (по ψ из п.7); остановленный при L_t ≥ a процесс
+   S_t: E[S_{t+1}] ≤ E[S_t] → отсюда P[∃t ≤ n: L_t ≥ a] ≤ 1/a без log n (связка —
+   в работе). Контроль: δ = 0.05 ⇒ порог ln 20. Не следует: не-iid (зависимые окна).
+
+Формализация: [DiscreteVille.lean](Hagi/Probability/DiscreteVille.lean), [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean)
 
 ### 3.12 Перенос направления на ствол: JVP и конечная разность
 
