@@ -255,6 +255,16 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
 2. **ParetoStepCert на остром drop** (§12.1): нужна LogitRange-версия batchTrainStep_cert
    (свой train-step + репликация guard-веток), ~200 строк; выигрыш — drop' = 2A²/R'² вместо 2A²/Q̄.
 2a. **Bennett holdout-хвост** — ДОКАЗАН 2026-11-30 (`Hagi/Theory/BennettHoldout.lean`: `sum_mgf_bennett_exp`, `bennett_chernoff`; E[e^{λΣ(X−μ)}] ≤ exp(n·σ²/M²·(e^M−1−M)) и P(ΣX−Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M−1−M))). Это закрывает «Catoni n*» как формулу: Bennett-хвост строго теснее Hoeffding λ²n/8 при σ² ≪ M². Открытым остаётся: (а) anytime-версия — супермартингал L_t = exp(λS_t − t·ψ) для частичных сумм в носителе prodPq (сейчас `anytime_catoni` берёт Supermartingale как посылку); (б) оптимальный λ (корень через W Ламберта) — не формализован.
+2c. **Anytime-Bennett (дискретный Ville в носителе prodPq)**: план — процесс
+   L_t(ω) = ∏_{i<t} e^{X(ω_i)}/(1+c), c = σ²/M²·(e^M−1−M); E_q[L_1] ≤ 1 по
+   `mgf_bennett_one_sided`; супермартингальное свойство через `prodE_snoc`.
+   Дискретный Ville с ограниченным скачком k = e^M/(1+c): P[max_{t≤n} L_t ≥ 1/δ] ≤ k·δ
+   (индукция по n с остановкой τ = первый момент ≥ 1/δ; L_τ ≤ (1/δ)·k). Инфраструктура
+   (`prodE_snoc`, `prodPq_iff`) есть; ~150 строк. Потребитель — только
+   AnytimeHoldoutStop (уже покрыт Hoeffding-anytime `anytime_subgauss_exp`);
+   код HAGI_v2 anytime-Bennett не использует. Паркуется (YAGNI) до появления
+   кода-потребителя; моста prodPq → Measure/Filtration (мир `anytime_catoni`) нет и
+   не нужен — дискретная версия самодостаточна.
 2b. **Bennett ψ → Bernstein** (e^M − 1 − M ≤ M²/(2(1−M/3)), 0 ≤ M < 3): план — ряд
    e^M−1−M = Σ_{k≥2} M^k/k! ≤ (M²/2)·Σ_j (M/3)^j, т.к. 2·3^{k−2} ≤ k! (равенство при
    k=2,3; индукция по k ≥ 4). В Lean нужны частичные суммы ряда экспоненты
