@@ -86,4 +86,31 @@ theorem two_stage_rot_both (m n k : ℕ) (X : Matrix (Fin m) (Fin k) ℝ) (W : M
   · rw [Matrix.mul_assoc]
   · have h1 : (Wᵀ * H - A)ᵀ = Hᵀ * W - Aᵀ := by rw [transpose_sub, transpose_mul, transpose_transpose]
     rw [h1, Matrix.mul_sub, ← Matrix.mul_assoc, hH, Matrix.one_mul]
+
+theorem frob_sq_transpose (m n : ℕ) (B : Matrix (Fin m) (Fin n) ℝ) :
+    ∑ i, ∑ j, Bᵀ i j ^ 2 = ∑ i, ∑ j, B i j ^ 2 := by
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by simp
+/-- При повороте обеих стадий норма Фробениуса ошибки весов равна норме ошибки квантования
+в повёрнутых координатах. -/
+theorem two_stage_rot_both_frob (n k : ℕ) (W : Matrix (Fin k) (Fin n) ℝ) (A : Matrix (Fin n) (Fin k) ℝ)
+    (H : Matrix (Fin k) (Fin k) ℝ) (hH : H * Hᵀ = 1) :
+    ∑ i, ∑ j, (W - H * Aᵀ) i j ^ 2 = ∑ i, ∑ j, (Wᵀ * H - A) i j ^ 2 := by
+  have h1 := (two_stage_rot_both 0 n k (0 : Matrix (Fin 0) (Fin k) ℝ) W A H hH).2
+  rw [h1]
+  have hHt : Hᵀ * (Hᵀ)ᵀ = 1 := by
+    rw [transpose_transpose]
+    have hiff : (H * Hᵀ = 1) ↔ (Hᵀ * H = 1) :=
+      Matrix.mul_eq_one_comm_of_card_eq (R := ℝ) (m := Fin k) (n := Fin k) (A := H) (B := Hᵀ) (eq := rfl)
+    exact hiff.mp hH
+  have h2 := frob_sq_inv (k := k) (n := n) ((Wᵀ * H - A)ᵀ) Hᵀ hHt
+  have htr : ((Wᵀ * H - A)ᵀ)ᵀ * Hᵀ = (Wᵀ * H - A) * Hᵀ := by rw [transpose_transpose]
+  rw [htr] at h2
+  have hgoal : H * (Wᵀ * H - A)ᵀ = ((Wᵀ * H - A) * Hᵀ)ᵀ := by
+    rw [transpose_mul, transpose_transpose]
+  rw [hgoal, frob_sq_transpose]
+  have h3 : ∑ i, ∑ j, ((Wᵀ * H - A)ᵀ) i j ^ 2 = ∑ i, ∑ j, (Wᵀ * H - A) i j ^ 2 :=
+    frob_sq_transpose _ _ _
+  rw [h3] at h2
+  exact h2
 end Hagi.Contracts.HadamardRotateInvariant
