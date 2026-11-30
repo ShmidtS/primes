@@ -226,6 +226,7 @@
 | `rounds_telescope`, `roundGood`, `certified_rounds_union` | k раундов: `obj k ≤ obj 0 − Σ dropB + k·ebGap(α/k)` | Hagi/Contracts/BatchGlobalTelescope.lean:341, :353, :367 |
 
 - Не доказано: консервативность выборки без возвращения относительно iid-EB; независимость раундов от обновления θ — модель, граница условная.
+- **`HadamardRotateInvariant.lean`** — `rotate_mul_transpose`: для ортогональной `H` выполнено `(X·H)·(Wᵀ·H)ᵀ = X·W` — обратный поворот квантованных весов не нужен; `frob_sq_inv` — норма Фробениуса инвариантна; `rotate_mul_transpose_gen` (любой конечный индекс) и `hadamard_rotate_mul_transpose` (Сильвестр, точно при `2^k`); `two_stage_error_split` — при повороте только первой стадии ошибка = ошибка без поворота + несогласование `X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`; `two_stage_rot_both` — поворот обеих стадий согласован: `(XH)·Ãᵀ = X·(H·Ãᵀ)`, `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ`.
 
 ## Hagi/Core/
 
@@ -826,6 +827,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `adam_coord_sign_flip_neg`, `ema_sign_flip_negative`, `adam_step_not_always_descent` | контрпример шага 2 (β₁ = 9/10, g₁ = 1, g₂ = −1/10) ⇒ `⟨g₂,d₂⟩ < 0` | Hagi/Step/AdamDirection.lean:106, :125, :116 |
 
 - Шаг кода принимается измерённым гейтом `backtrackAccept` ⇒ h1 для Adam-шага требует `backtrackAccept`.
+- **`GPMFreeRatio.lean`** — `rhoFree U g = ‖projOut U g‖²/‖g‖²` — доля градиента в свободном подпространстве GPM; `rhoFree_le_iff_lost`: ρ ≤ τ ⇔ проекция выбрасывает ≥ (1−τ)‖g‖²; `rhoFree_eq_one_of_orth` — после точного роста градиент в новых координатах имеет ρ = 1; `dot_projOut_self`, `signal_share_le` — сигнал шага ⟨g, Pg⟩ = ‖Pg‖², τ — допустимая доля потери сигнала; `rhoFree_matrix_eq` — матричный ρ = взвешенное среднее столбцовых ρ (совпадает с кодом).
 
 ## Hagi/System/
 
@@ -1523,6 +1525,8 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 | `wfdot_mom_align` | матричная форма `momentum_align` | Hagi/Theory/MomentumAlign.lean:482 |
 
 - Безусловное `(1−μ)‖G‖² ≤ ⟪G,m⟫` неверно (`m_prev = −G`); `‖G‖²` — только при `⟪G,m_prev⟫ ≥ ‖G‖²`; «`‖G‖/2`-следствие» ложно — верно `‖G‖/3`. Знак `⟨G−m, X⟩` неизвестен; условие `muon_momentum_third` код не проверяет; `μ = 0.85` не выводится.
+- **`BennettOneSided.lean`** — `bennett_exp_le` (x ≤ M ⇒ e^x − 1 − x ≤ (x/M)²(e^M − 1 − M)), `mgf_bennett_one_sided` (односторонний Bennett, `M₊ ≤ R`); `ce_eta_eq_log_mgf` / `ce_eta_plus_eq_log_mgf` — точное приращение CE при сдвиге логитов; `ce_eta_le_bennett` — ΔCE ≤ η(μ − d_y) + Var/M₊²·(e^{ηM₊} − 1 − ηM₊); `exists_root` — корень `η_root > 0` мажоранты g, `majorant_neg_between_roots` — g < 0 на `(0, η_root)`, `eta_star_stationary` — η* минимизирует границу, но Δ* может быть > 0; `batch_ce_le_bennett`, `batch_majorant_le`; `bennett_honest_step` — шаг с g < 0 есть `HonestTransition`.
+- **`JVPStep.lean`** — `direction_deriv` (логиты вдоль θ + ε•u имеют производную f' u), `direction_tendsto` ((f(θ+εu) − fθ)/ε → f' u), `direction_fd_error` (‖f(θ+εu) − fθ − ε•f'u‖ ≤ L·ε²·‖u‖² при L-липшицевой f'), `direction_fd_exact_linear` (для линейного слоя разность точна при любом ε).
 
 ## Hagi/Deployment/
 

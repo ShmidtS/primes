@@ -537,6 +537,32 @@ residual выигрывают до `4×`. Область — как в §3.8.
 `gatedCurvature ≤ κ(X)·gatedAlignment`. Эмпирических посылок нет; цель `t` —
 фиксированная one-hot.
 
+### 3.11 Односторонний Bennett: корень мажоранты вместо размаха
+
+Модуль `Hagi/Theory/BennettOneSided.lean`. Для сдвига логитов на `η·u` точное приращение
+CE — `ce_eta_eq_log_mgf`: `ΔCE = η(μ − d_y) + log ∑ q·exp(η(d − μ))`. Односторонний
+Bennett (`bennett_exp_le`, `mgf_bennett_one_sided`) даёт `ce_eta_le_bennett`:
+`ΔCE ≤ g(η) = −ηA + (V/M₊²)·(exp(ηM₊) − 1 − ηM₊)`, где `M₊ = max d − ⟨p,d⟩ ≤ R`.
+Выигрыш над range-правилом 3.8 — медиана 2.6–4.6× (измерено, `scripts/ab_asym_bennett.py`).
+
+`eta_star_stationary`: `η*` минимизирует границу, но `g(η*)` может быть `> 0` (0.386 при
+`A = M = V = 1`) — это не сертифицированный шаг. Сертифицированный шаг — любой `η` с
+`g(η) < 0`: `exists_root` даёт корень `η_root ∈ (0, 8A/V)`, `deriv_strict_mono` —
+`g` строго выпукла, `majorant_neg_between_roots` — `g < 0` на `(0, η_root)`.
+Рецепт коду: бисекция на `(0, 8A/V)`, `η = min(η*, η_root)`; `bennett_honest_step`
+собирает это в `HonestTransition`.
+
+### 3.12 Перенос направления на ствол: JVP и конечная разность
+
+Модуль `Hagi/Theory/JVPStep.lean`. Для направления `u` и параметра `θ` логиты вдоль
+`θ + ε·u` имеют производную `f' u` (`direction_deriv`), разность сходится к ней
+(`direction_tendsto`). Ошибка центральной разности: `direction_fd_error` —
+`‖f(θ+εu) − fθ − ε·f'u‖ ≤ L·ε²·‖u‖²`, если `f'` L-липшицева вдоль луча; для линейного
+слоя разность точна при любом `ε` (`direction_fd_exact_linear`) — направление на ствол
+считается одним forward, без обратного прохода. Связь с 3.11: `hasDerivAt_ce_along`
+(`Hagi/Step/BatchCEDescent.lean`) — для линейных логитов производная CE вдоль `θ + ηu`
+равна `dirAction`, то есть `A = −dirAction` — это производная функции потерь.
+
 ## 4. Выбор примеров: supported inverse-propensity MSE
 
 ### 4.1 Supported inverse-propensity
@@ -856,6 +882,18 @@ Post-quantization логит-гарантий нет.
 `double_counting_identification_forced`: коллапс двойного учёта `cst = L_pred`
 возможен только при явном проверяемом равенстве «счёт блоков = функция потерь»
 (λ_M ≠ 0). Валюты разделены структурно: block count ≠ data code length.
+
+### 6.8 Двухстадийная квантизация с поворотом: согласование
+
+Модуль `Hagi/Contracts/HadamardRotateInvariant.lean`. `rotate_mul_transpose`:
+`(X·H)·(Wᵀ·H)ᵀ = X·W` для ортогональной `H` — обратный поворот квантованных весов не
+нужен; `hadamard_rotate_mul_transpose` — для матрицы Сильвестра (точно при `2^k`).
+При двух стадиях поворот только первой стадии ломает согласование:
+`two_stage_error_split` — ошибка = ошибка без поворота + член
+`X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`; измерено в коде: +3.55 → +4.15 nat. Согласованный вариант —
+`two_stage_rot_both`: вторая стадия квантует повёрнутый остаток `WᵀH − Q₁`, тогда
+`(XH)·Ãᵀ = X·(H·Ãᵀ)` и `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ` — ошибка весов равна ошибке в
+повёрнутых координатах.
 
 ## 7. HNet: стартовый ratio из continuous cost-модели
 

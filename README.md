@@ -100,6 +100,11 @@ lake-библиотеки (`lakefile.toml`): `Hagi`, `Hagi.Benchmarks`,
 - [docs/PROPOSAL-index.md](docs/PROPOSAL-index.md) — пакеты «теория → реализация»;
   [docs/PREMISES-STATUS.md](docs/PREMISES-STATUS.md) — открытые посылки;
   [docs/DERIVED-CONFIG.md](docs/DERIVED-CONFIG.md) — какие параметры обучения выводимы.
+- [docs/UNIFIED-THEORY.md](docs/UNIFIED-THEORY.md) — вся теория одной картой
+  (цепочки сертификатов, слабые места); [docs/TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md)
+  — действующий список для реализатора (сделать / не менять / free);
+  [docs/NOTES-verification.md](docs/NOTES-verification.md) — история: что сертифицировано,
+  измерено и отозвано с причинами.
 - [Hagi.lean](Hagi.lean) — карта импортов; `scripts/` — средства сопровождения.
 
 ## Сборка и CI
