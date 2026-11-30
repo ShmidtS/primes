@@ -64,4 +64,15 @@ theorem hadamard_rotate_mul_transpose (X : Matrix (Fin m) (Fin k → ZMod 2) ℝ
     (W : Matrix (Fin k → ZMod 2) (Fin n) ℝ) :
     (X * Hagi.Core.hadamardOrthonormal k) * (Wᵀ * Hagi.Core.hadamardOrthonormal k)ᵀ = X * W :=
   rotate_mul_transpose_gen X W _ (Hagi.Core.hadamardOrthonormal_mul_transpose (k := k))
+
+/-- Двухстадийное квантование `W ≈ Q₁ + R₂` с поворотом только первой стадии: ошибка выхода
+`X·W − [(XH)·Q₁(WᵀH)ᵀ + X·R₂]` равна ошибке без поворота `X·(W − Q₁ − R₂)` плюс член
+несогласования `X·Q₁ − (XH)·Q₁(WᵀH)ᵀ` — поворот первой стадии не коммутирует с квантованием,
+и вторая стадия (в исходных координатах) его не компенсирует. Отсюда 61b3b89: +3.55 → +4.15 nat. -/
+theorem two_stage_error_split (X : Matrix (Fin m) (Fin k) ℝ) (W Q₁ R₂ : Matrix (Fin k) (Fin n) ℝ) (Q₁' : Matrix (Fin n) (Fin k) ℝ)
+    (H : Matrix (Fin k) (Fin k) ℝ) :
+    X * W - ((X * H) * (Q₁')ᵀ + X * R₂) = (X * (W - Q₁ - R₂)) + (X * Q₁ - (X * H) * Q₁'ᵀ) := by
+  simp only [Matrix.mul_sub, Matrix.mul_add, sub_add_eq_add_sub, sub_eq_add_neg, add_assoc,
+    Matrix.mul_neg, neg_add_cancel]
+  abel
 end Hagi.Contracts.HadamardRotateInvariant
