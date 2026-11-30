@@ -443,6 +443,7 @@ import Hagi.Contracts.GatedCEGradientNorm
 import Hagi.Contracts.BatchCEBudgetGuard
 import Hagi.Contracts.BudgetedParetoStepContract
 import Hagi.Contracts.BudgetedParetoStepCert
+import Hagi.Contracts.BatchCEStepLogit
 import Hagi.Contracts.BatchCEGrowth
 import Hagi.Contracts.BatchCETrajectory
 import Hagi.Contracts.BatchGlobalTelescope
