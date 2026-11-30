@@ -100,6 +100,7 @@ import Hagi.Information.MixWeights
 import Hagi.Information.MixtureCoding
 import Hagi.Information.SoftmaxTemp
 import Hagi.Information.SemCache
+import Hagi.Information.SoftmaxLipschitz
 import Hagi.Information.LzpExpert
 import Hagi.Probability.KLSBridge
 import Hagi.Probability.ThermoBridge
