@@ -25,24 +25,25 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 
 ## Components and their exact certificates
 
-| Layer | Module | Certificate | Code (HAGI_v2) |
-|---|---|---|---|
-| Measurement | `PairedGain` | `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
-| Windows | `ValWindows`, `ValCoverage`, `ValCost` | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
-| Step | `CertifiedLoop` | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
-| Composition | `CertifiedStepCompose` | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
-| Protection | `GPMProjection`, `GPMFreeRatio` | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ projection discards ≥ (1−τ)‖g‖²) | GPM bases persist (test_gpm_persist); saturation trigger not wired (57) |
-| Growth | `GaugeBalance` | `dead_loss_const`, `pairGrad_u_at_eps`, `rank1_gauge`, `stock_balance_attained`, `rank1_ntk_gauge_invariant` | `grow_depth` (zero block), `grow_width` |
-| Optimiser | `LazyAdam`, `AdamSNR`, `EF21Scale`, `RareDecay`, `PathNorm` | `lazy_moment_drift`, `return_step_underestimates`, `coupled_decay_fixed_point`, `penalty_eq_path_norm` | `act`-gated decay (Muon branch) |
-| Export | `ResidualVQ`, `GaugeBalance` | `fisher_optimal_scale`, `bit_swap_improves_iff`, `stage2_swap_stationary`, `residualTwoStage_error_le` | `quant_per_row(stages)`, `gauge_balance` (unwired) |
-| Routing | `MirrorHedge`, `MixtureCoding`, `LzpExpert`, `SoftRouterMix` | `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` | MirrorHedge archiver |
-| State / TBPTT | `GDNBridge` | `carry_influence_abs_le` (g^T tail) | `state_carry` |
-| Bypass | `BypassMinK`, `ResidualMasking` | `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` | `ExactBypass` |
-| Step size | `BennettOneSided`, `JVPStep` | `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` | range rule in `ce_adaptive_curv_le_range_tight` (55, 58 not wired) |
-| Mix | `MixWeights` | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` LIVE (91c2eff, 1614fa1) |
-| Repair | `RepairShare` | `sqrt_share_not_minimax`, `water_filling_exists` | not wired (18) |
-| Compressed RAM | `HadamardRotateInvariant` | `rotate_mul_transpose`, `frob_sq_inv` | not wired (56) |
-| Target | `IdealModel` | `Pareto`, `ideal_is_bytes_minimization` | — |
+Слои (модуль → сертификаты → код HAGI_v2):
+
+- **Measurement** — [PairedGain](Hagi/Probability/PairedGain.lean): `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) — код: `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16)
+- **Windows** — [ValWindows](Hagi/Data/ValWindows.lean), [ValCoverage](Hagi/Data/ValCoverage.lean), [ValCost](Hagi/Probability/ValCost.lean): `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` — код: `step = max(k, n//w)` (fd040a7)
+- **Step** — [CertifiedLoop](Hagi/Unified/CertifiedLoop.lean): `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) — код: HybridMuonAdamW, GPM (3c19a8c default on)
+- **Composition** — [CertifiedStepCompose](Hagi/Unified/CertifiedStepCompose.lean): `composed_never_increases`, `composed_gate_false_le` — код: rollback loop
+- **Protection** — [GPMProjection](Hagi/Step/GPMProjection.lean), [GPMFreeRatio](Hagi/Step/GPMFreeRatio.lean): `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ projection discards ≥ (1−τ)‖g‖²) — код: GPM bases persist (test_gpm_persist); saturation trigger not wired (57)
+- **Growth** — [GaugeBalance](Hagi/Step/GaugeBalance.lean): `dead_loss_const`, `pairGrad_u_at_eps`, `rank1_gauge`, `stock_balance_attained`, `rank1_ntk_gauge_invariant` — код: `grow_depth` (zero block), `grow_width`
+- **Optimiser** — [LazyAdam](Hagi/Step/LazyAdam.lean), [AdamSNR](Hagi/Step/AdamSNR.lean), [EF21Scale](Hagi/Optimization/EF21Scale.lean), [RareDecay](Hagi/Step/RareDecay.lean), [PathNorm](Hagi/Step/PathNorm.lean): `lazy_moment_drift`, `return_step_underestimates`, `coupled_decay_fixed_point`, `penalty_eq_path_norm` — код: `act`-gated decay (Muon branch)
+- **Export** — ResidualVQ, [GaugeBalance](Hagi/Step/GaugeBalance.lean): `fisher_optimal_scale`, `bit_swap_improves_iff`, `stage2_swap_stationary`, `residualTwoStage_error_le` — код: `quant_per_row(stages)`, `gauge_balance` (unwired)
+- **Routing** — [MirrorHedge](Hagi/Optimization/MirrorHedge.lean), [MixtureCoding](Hagi/Information/MixtureCoding.lean), [LzpExpert](Hagi/Information/LzpExpert.lean), [SoftRouterMix](Hagi/Learning/SoftRouterMix.lean): `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` — код: MirrorHedge archiver
+- **State / TBPTT** — [GDNBridge](Hagi/Model/GDNBridge.lean): `carry_influence_abs_le` (g^T tail) — код: `state_carry`
+- **Bypass** — [BypassMinK](Hagi/Theory/BypassMinK.lean), [ResidualMasking](Hagi/Theory/ResidualMasking.lean): `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` — код: `ExactBypass`
+- **Step size** — [BennettOneSided](Hagi/Theory/BennettOneSided.lean), [JVPStep](Hagi/Theory/JVPStep.lean): `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` — код: range rule in `ce_adaptive_curv_le_range_tight` (55, 58 not wired)
+- **Mix** — [MixWeights](Hagi/Information/MixWeights.lean): `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` — код: `HAGI_MIX_W`/`HAGI_MIX_VAL` LIVE (91c2eff, 1614fa1)
+- **Repair** — [RepairShare](Hagi/Unified/RepairShare.lean): `sqrt_share_not_minimax`, `water_filling_exists` — код: not wired (18)
+- **Compressed RAM** — [HadamardRotateInvariant](Hagi/Contracts/HadamardRotateInvariant.lean): `rotate_mul_transpose`, `frob_sq_inv` — код: not wired (56)
+- **Target** — [IdealModel](Hagi/Unified/IdealModel.lean): `Pareto`, `ideal_is_bytes_minimization` — код: —
+
 
 ## What follows (and what does not)
 
