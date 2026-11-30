@@ -255,4 +255,11 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
 2. **ParetoStepCert на остром drop** (§12.1): нужна LogitRange-версия batchTrainStep_cert
    (свой train-step + репликация guard-веток), ~200 строк; выигрыш — drop' = 2A²/R'² вместо 2A²/Q̄.
 2a. **Bennett holdout-хвост** — ДОКАЗАН 2026-11-30 (`Hagi/Theory/BennettHoldout.lean`: `sum_mgf_bennett_exp`, `bennett_chernoff`; E[e^{λΣ(X−μ)}] ≤ exp(n·σ²/M²·(e^M−1−M)) и P(ΣX−Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M−1−M))). Это закрывает «Catoni n*» как формулу: Bennett-хвост строго теснее Hoeffding λ²n/8 при σ² ≪ M². Открытым остаётся: (а) anytime-версия — супермартингал L_t = exp(λS_t − t·ψ) для частичных сумм в носителе prodPq (сейчас `anytime_catoni` берёт Supermartingale как посылку); (б) оптимальный λ (корень через W Ламберта) — не формализован.
+2b. **Bennett ψ → Bernstein** (e^M − 1 − M ≤ M²/(2(1−M/3)), 0 ≤ M < 3): план — ряд
+   e^M−1−M = Σ_{k≥2} M^k/k! ≤ (M²/2)·Σ_j (M/3)^j, т.к. 2·3^{k−2} ≤ k! (равенство при
+   k=2,3; индукция по k ≥ 4). В Lean нужны частичные суммы ряда экспоненты
+   (`Real.exp_bound` даёт только остаток, для M < 3/4 остатка n=3 недостаточно) —
+   ~полдня plumbing. Потребитель: замена эмпирического Бернстайна в `paired_margin_eb`
+   на строгий радиус — НО только при известной (не выборочной) σ², которой в коде нет.
+   Паркуется (YAGNI): выгода нулевая, пока σ² выборочная.
 3. **Мост Matrix.SVD.Rectangular ↔ LinearMap.singularValues** (§15.2): потребитель отсутствует — YAGNI, не делать.
