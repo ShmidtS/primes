@@ -244,4 +244,28 @@ theorem momentum_anticoh_of_strong (k : Type) [Fintype k] (gOld gNew : k → ℝ
 theorem momentum_reset_full_signal (k : Type) [Fintype k] (gNew : k → ℝ) :
     ∑ i, gNew i * gNew i = ∑ i, gNew i ^ 2 := by
   exact Finset.sum_congr rfl fun i _ => by ring
+/-- Нестеровский вектор шага в коде (HAGI_v2 optimal_lm.py): buf ← μ·g_old + g, upd ∝ g + μ·buf,
+   т.е. v = (1+μ)·g + μ²·g_old. -/
+theorem momentum_nesterov_pull (k : Type) [Fintype k] (gOld gNew : k → ℝ) (μ : ℝ) :
+    ∑ i, gNew i * ((1 + μ) * gNew i + μ ^ 2 * gOld i)
+      = (1 + μ) * (∑ i, gNew i ^ 2) + μ ^ 2 * (∑ i, gNew i * gOld i) := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => by ring
+/-- Когерентная ветка кода (reset НЕ сработал: μ·⟨g_old, g⟩ ≥ −‖g‖²) сертифицирована для
+   НЕСТЕРОВСКОГО шага: тяга ⟨g, v⟩ ≥ ‖g‖² > 0 при любом μ ≥ 0 — независимо от ‖g_old‖. -/
+theorem momentum_nesterov_pull_of_no_reset (k : Type) [Fintype k] (gOld gNew : k → ℝ) (μ : ℝ)
+    (hμ0 : 0 ≤ μ)
+    (hkeep : -(∑ i, gNew i ^ 2) ≤ μ * (∑ i, gNew i * gOld i)) :
+    (∑ i, gNew i ^ 2) ≤ ∑ i, gNew i * ((1 + μ) * gNew i + μ ^ 2 * gOld i) := by
+  rw [momentum_nesterov_pull]
+  have hsq : 0 ≤ ∑ i, gNew i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have h1 : μ ^ 2 * (∑ i, gNew i * gOld i) ≥ -μ * (∑ i, gNew i ^ 2) := by
+    have := mul_le_mul_of_nonneg_left hkeep (sq_nonneg μ)
+    have hsq' : μ ^ 2 * μ = μ ^ 2 * μ := rfl
+    nlinarith [mul_nonneg hμ0 hsq]
+  nlinarith
+/-- Ветке reset (μ·⟨g_old, g⟩ < −‖g‖², buf ← g) соответствует v = (1+μ)·g — тяга (1+μ)·‖g‖². -/
+theorem momentum_nesterov_pull_of_reset (k : Type) [Fintype k] (gNew : k → ℝ) (μ : ℝ) :
+    ∑ i, gNew i * ((1 + μ) * gNew i) = (1 + μ) * (∑ i, gNew i ^ 2) := by
+  rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
 end Hagi.Unified.SignDescent

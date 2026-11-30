@@ -973,6 +973,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - для фактической цепочки `x(t+1)=step(x t)` — формализация: `certs_telescope`
   при `T > 0` цель строго убывает, а `risk(x T) ≤ risk(x0)+T·riskLim`.
 - при 0 ≤ μ и ⟨g_old, g_new⟩ ≤ 0 момент m = μ·g_old + g_new даёт ⟨g_new, m⟩ ≤ ‖g_new‖²; при μ·⟨g_old, g_new⟩ < −‖g_new‖² — ⟨g_new, m⟩ < 0 (шаг вдоль момента идёт вверх); reset m = g_new даёт ‖g_new‖². — формализация: `momentum_cross_domain`
+- для нестеровского вектора шага v = (1+μ)·g + μ²·g_old (код HAGI_v2): тяга ⟨g, v⟩ = (1+μ)‖g‖² + μ²⟨g_old, g⟩; если reset не сработал (μ·⟨g_old, g⟩ ≥ −‖g‖², 0 ≤ μ), то тяга ≥ ‖g‖²; после reset (v = (1+μ)g) тяга ровно (1+μ)‖g‖². — формализация: `momentum_nesterov_pull_of_no_reset`
 - SAM: если локальная острота samW(x) − f(x) ≤ sharp и шаг убывает samW на δ, то f(x') ≤ f(x) − (δ − sharp); при плоском минимуме — ровно δ. — формализация: `sam_descent_bridge`
 
 ## Hagi/Semantics/
