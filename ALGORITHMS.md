@@ -431,1519 +431,567 @@ G (столбцы g_j) матричный ρ равна среднему сто�
    (XH)·Ãᵀ = X·(H·Ãᵀ) и W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ — ошибка весов равна ошибке в
    повёрнутых координатах. Критерий применимости — некогерентность (cohSq), не норма.
 
-## 7. HNet: стартовый ratio из continuous cost-модели
+## 7. HNet: стартовый ratio и lossless-чанки
 
-Для `a,b,T,r>0` обозначим `C(r)=aTr+bT²/r²`: локальная pooling-цена плюс
-latent-attention price. [HNet.lean](Hagi/Model/HNet.lean) даёт только
-алгебраическое `c(T/r)²=cT²/r²`; физического FLOP-claim нет.
+Формализация: [HNet.lean](Hagi/Model/HNet.lean), [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean).
 
-Выбираем [HNet.lean](Hagi/Model/HNet.lean): `s = (2bT/a)^((3:ℝ)⁻¹)`.
-[HNet.lean](Hagi/Model/HNet.lean) доказывает `C(s)≤C(r)` для каждого
-`r>0`, [HNet.lean](Hagi/Model/HNet.lean) — равенство цен возможно
-только при `r=s`. Доказательство: `s³=2bT/a`, `aTs³=2bT²` и
+### 7.1 Стартовое соотношение width/depth
 
-```
-C(r)-C(s) = bT²(r-s)²(2r+s)/(r²s³).
-```
+Цена соотношения r: C(r) = a·T·r + b·T²/r² (pooling + latent attention).
 
-`s` — стартовое continuous соотношение для этой cost-модели; нет Nat rounding,
-learned chunking, runtime argmin и гарантии training quality.
+1. Оптимум: s = (2bT/a)^{1/3}; тогда C(s) ≤ C(r) для всех r > 0, равенство только при r = s.
+   Разложение: C(r) − C(s) = b·T²·(r − s)²·(2r + s)/(r²·s³) ≥ 0.
+2. s — стартовое непрерывное соотношение для этой cost-модели; Nat-округление, learned
+   chunking, runtime argmin и качество обучения не следуют.
 
-### 7.1 Finite capped lossless chunks
+### 7.2 Фиксированная ширина чанков с крышкой
 
-Для конечного `xs : List α` выбираем `capacity width : ℕ` с fit
-`xs.length ≤ capacity · width` и вызываем
-[AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean), либо берём Nat-ёмкость
-`⌊L / r⌋₊` в `floorCappedChunks L r width xs`. Успешный outcome фиксируем
-равенством `hsuccess : cappedChunks capacity width xs = some chunks` (или его
-floor-аналогом) — оно нужно для границ, сохранения и стоимости.
+Вход xs длины L, ширина width, capacity (число чанков), r > 0 — цена чанка.
 
-- `List.splitLengths` применяется к `List.replicate capacity width`, удаляются
-  только пустые padding-чанки; последний chunk может быть короче width.
-- При нарушении fit — none; пустой вход даёт `some []`; для непустого `xs`
-  равенство flatten исключает `chunks = []` (отказ — не zero-cost разбиение).
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  `chunks.length ≤ capacity`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  `chunks.flatten = xs`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): пустых
-  членов нет.
-- При `0 ≤ L`, `0 < r`: `floorCappedChunks_length_le`:
-  `(chunks.length : ℝ) ≤ L / r`; `floorCappedChunks_flatten`:
-  `chunks.flatten = xs`.
-- Стоимость (конечное `k`, `c : k → ℝ`, `∀ l, 0 ≤ c l`, одна константа
-  `M := fun _ => (chunks.length : ℝ)` на всех уровнях):
+1. Если L ≤ capacity·width — разбиение на ⌊L/width⌋ чанков width + хвост; иначе отказ (none).
+   Пустой вход → `[]`; непустой вход не даёт `[]` (отказ ≠ zero-cost).
+2. guarantees: число чанков ≤ capacity; конкатенация = xs; пустых чанков нет;
+   floor-вариант: число чанков ≤ L/r.
+3. Стоимость (c_l ≥ 0 на уровнях, M = число чанков): cost ≤ Σ_l c_l·⌊L/r⌋² ≤ Σ_l c_l·(L/r)².
+Это детерминированное разбиение, не learned router; FLOPs/RAM/CE не следуют.
 
-```
-adaptiveCost c M ≤ ∑ l, c l * (⌊L / r⌋₊ : ℝ) ^ 2,   -- floorCappedChunks_cost_le_floor
-adaptiveCost c M ≤ ∑ l, c l * (L / r) ^ 2.          -- floorCappedChunks_adaptive_le_static
-```
+### 7.3 Границы по предикату
 
-Это детерминированное fixed-width разбиение, не learned/adaptive per-level
-router; из неравенств `adaptiveCost` не следуют FLOPs, RAM, wall-time,
-training/held-out CE или оптимальная архитектура.
+Предикат boundary : α → Bool; true на следующем токене начинает новый чанк.
 
-### 7.2 Boundary-driven lossless chunks
+1. Число чанков = 0 для пустого, иначе 1 + (число true в хвосте); вход сохраняется; пустых нет.
+2. Крышка: some chunks ⇔ chunks = boundaryChunks и |chunks| ≤ capacity; отказ нельзя
+   превратить в пустой успех. Пример: всегда false → один чанк; всегда true → по токену.
+3. Цена: |chunks| ≤ L/r ⇒ cost ≤ Σ_l c_l·(L/r)², строго < при c_l0 > 0 и |chunks| < L/r.
+4. Previous/current: пары (a, a) :: zip xs (tail xs); маршрут — по парам, восстановление —
+   второй компонент (первый — dummy seed). Пример θ(p) = p.1 + 1 ≠ p.2: [0,1,3,4,10] →
+   [[0,1],[3,4],[10]].
+5. Heads: head каждого чанка; число heads = числу чанков; первый head — первый токен
+   всегда (forced first head, как p₁ = 1 в H-Net); каждый не-первый head на границе.
+θ — supplied предикат, через параметры модели не обучается. Отношение к H-Net (paper v2,
+eq. 4: Q(cur)/K(prev), ≥ 0.5; код: Q(prev)/K(cur), > 0.5) этими семантиками не подменяется;
+learned/differentiable/causal router, encoder, runtime и качество не доказаны.
 
-Для `boundary : α → Bool` конструктор
-[AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
+## 8. Выбор архитектуры и оценка качества
 
-```
-boundaryChunks boundary xs = xs.splitBy (fun _ next => !boundary next)
-```
+Формализация: [Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean), [CertifiedArgmax.lean](Hagi/Cert/CertifiedArgmax.lean),
+[ProductiveTransition.lean](Hagi/Dynamics/ProductiveTransition.lean), [CEHeldout.lean](Hagi/Model/CEHeldout.lean),
+[CertifiedEstimator.lean](Hagi/Probability/CertifiedEstimator.lean), [CEMarkovConfidence.lean](Hagi/Model/CEMarkovConfidence.lean).
 
-`true` на следующем токене начинает новый chunk перед ним; `false`
-продолжает прежний. Первый токен сам создаёт первый непустой chunk без
-запроса флага. Примеры: пустой вход → `[]`, счёт 0; `fun _ => false` на
-`[0,1,2]` → `[[0,1,2]]`; `fun _ => true` на `[0,1,2]` → `[[0],[1],[2]]`;
-`n % 2 == 1` на `[0,1,2,3,4]` → `[[0],[1,2],[3,4]]`; `n == 0` на `[0,1,2]` →
-`[[0,1,2]]`; `fun _ => true` на `[0]` → `[[0]]`.
+### 8.1 Минимум ресурса при полу качества
 
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
+1. Кандидат — действие с настоящим step, safety, памятью и числом операций (контур выбора, не слой).
+2. Селектор: memory-first лексикографический минимум (memory, operations) среди eligible;
+   пол проверяется на successor. Пустое семейство — нет свидетеля.
+3. Исполняемый guard: фильтр списка по Bool-admission + argmin по resourceCost; ничего
+   не выбирается, только если все guards false. При полном списке стоимость = математический
+   минимум (integer-cast модель), это не raw CE на ℝ.
+4. Ошибка оценки ≤ eps: консервативный пол floor + eps даёт истинный пол; cost-min — только
+   среди certified family.
 
-```
-(boundaryChunks boundary xs).length =
-  match xs with | [] => 0 | _ :: tail => tail.countP boundary + 1
-```
+### 8.2 Certified argmax
 
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): `xs`
-  сохраняется;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): пустых
-  групп нет;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): число групп
-  ≤ длина входа.
-- Capacity guard [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  `some (boundaryChunks boundary xs)`, если счёт ≤ capacity, иначе none.
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
+Для оценок Γ̂ с |Γ̂_k − Γ_k| ≤ eps, Γ̂_sel = max, разрыв 2·eps < Γ̂_sel − Γ̂_k для всех k ≠ sel:
+sel — истинный argmax. Без разрыва argmax не объявляется. Для отношения Γ/K дополнительно
+K > 0 и Σ_a alloc_a·K(idx_a) ≤ B (максимум отношения доказан, Γ ≥ 0, allocations ≥ 0).
 
-```
-cappedBoundaryChunks capacity boundary xs = some chunks ↔
-  chunks = boundaryChunks boundary xs ∧ chunks.length ≤ capacity
-```
+### 8.3 Held-out confidence
 
-  Подменить результат другим разбиением или превратить отказ в пустой успех
-  нельзя. Пустой вход даёт `some []` даже при capacity 0; непустой при
-  capacity 0 отвергается.
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) использует
-  `⌊L / r⌋₊`. Из hSuccess, `0 ≤ L`, `0 < r`:
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) даёт
-  `(chunks.length : ℝ) ≤ L / r`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) сохраняет
-  вход;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  `adaptiveCost c (fun _ => (chunks.length : ℝ)) ≤ Σ_l c l · (L / r) ^ 2`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  `<` лишь при выбранном `c l₀ > 0` и фактическом
-  `hstrict : (chunks.length : ℝ) < L / r`. Пример: `Fin 1`, `c 0 = 1`, `L = 4`,
-  `r = 1`, `floorBoundaryChunks 4 1 (fun _ => false) [0,1,2] = some [[0,1,2]]`:
-  счёт 1 даёт `1 < 16`.
+1. Fixed-family finite-product: lower confidence для raw-CE gap; множитель 61965^G вакуозен
+   при умеренных G — любая anytime-конфиденс 1 − δ доминирует. G-free замена — §14.
+2. Subgaussian gate (CGF-условие на центрированные значения, σ² > 0, α ∈ (0,1)):
+   порог μ + √(2σ²·ln(T/α)); вероятность хотя бы одного достижения за T значений ≤ α.
 
-Здесь детерминированный конечный token-functor, не learned/causal/online/
-дифференцируемый router; capacity — предел числа групп, не байтовая ёмкость.
+### 8.4 Префиксная Freedman-confidence для банка raw CE
 
-### 7.3 Previous/current tags с проекцией стирания
+Банк кодов i ∈ Fin m; F_i(k, a, b) = CE декодированного кода на батче b ~ K(k, a);
+μ_i = E F_i; g_i = F_i − μ_i; v_i = E g_i²; |g_i| ≤ ceBound.
 
-Предикат на парах θ : α × α → Bool и
-[AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
+1. Для всех i и всех префиксов j ≤ T одновременно: если накопленная дисперсия ≤ V, то
+   |Σ g_i| < r с вероятностью ≥ 1 − 2m(T + 1)·e^{−r²/(4(V + ceBound·r))}.
+   Это per-member Freedman + union bound; коэффициент не оптимален; при m = 0 вакуум.
+2. Селектор на зафиксированной истории: baseline b, выбранный σ(ω), префикс τ(ω) ≤ T;
+   A_i, M_i — суммы raw CE и условные средние. Если confidence-событие выполнено и
+   2r < A_b − A_σ, то M_b − M_σ > 0 (наблюдённый разрыв реален). τ = 0 — не улучшение.
+Это аудит на заданном ядре, не произвольный stopping time и не строгий StepCert.
 
-```
-adjacentPairs [] = []
-adjacentPairs (a :: rest) = (a,a) :: (a :: rest).zip rest
-```
+## 9. Исполнение: guards, router, перенос спуска через стек
 
-- После первой пары поля означают `(previous,current)`; восстановление —
-  `Prod.snd`: [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) даёт
-  `(adjacentPairs xs).map Prod.snd = xs`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) — равенство
-  длин. Первый `(a,a)` — dummy seed для одного тега на значение; его флаг
-  компаратором не вызывается (`Prod.fst` неверен: на `[0,1]` даёт `[0,0]`).
-- Маршрут — §7.2 `boundaryChunks θ (adjacentPairs xs)`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  переносит точный счёт.
-- Проекция `chunks.map (List.map Prod.snd)`:
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) — все
-  значения в порядке;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  — члены непусты;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) —
-  проекция сохраняет route count.
-- Capacity `cappedBoundaryChunks capacity θ (adjacentPairs xs)`; из
-  `hSuccess : … = some chunks`:
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  (count ≤ capacity),
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean).
-  При отказе — none.
-- Floor `floorBoundaryChunks L r θ (adjacentPairs xs)`:
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean);
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  (`0 ≤ L`, `0 < r`) даёт
-  `((chunks.map (List.map Prod.snd)).length : ℝ) ≤ L / r`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  — стоимость `≤ Σ_l c l · (L / r) ^ 2`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean)
-  — `<` при `l₀ : k`, `0 < c l₀` и фактическом `< L / r`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean).
+Формализация: [BatchCEBudgetGuard.lean](Hagi/Contracts/BatchCEBudgetGuard.lean), [GrowthState.lean](Hagi/System/GrowthState.lean),
+[CertifiedLoop.lean](Hagi/Unified/CertifiedLoop.lean), [MirrorHedge.lean](Hagi/Optimization/MirrorHedge.lean),
+[GibbsCore.lean](Hagi/Probability/GibbsCore.lean), [Thermostat.lean](Hagi/Growth/Thermostat.lean),
+[BackboneTransfer.lean](Hagi/Model/BackboneTransfer.lean), [ErrorProp.lean](Hagi/Core/ErrorProp.lean),
+[AttentionTransfer.lean](Hagi/Model/AttentionTransfer.lean), [RoPETransfer.lean](Hagi/Model/RoPETransfer.lean),
+[RMSNormTransfer.lean](Hagi/Model/RMSNormTransfer.lean), [GDNTransfer.lean](Hagi/Model/GDNTransfer.lean),
+[FastArch3Transfer.lean](Hagi/Model/FastArch3Transfer.lean), [GDNBridge.lean](Hagi/Model/GDNBridge.lean),
+[RamProtocol.lean](Hagi/Model/RamProtocol.lean).
 
-Проверочная θ: `θ p = !(p.1 + 1 == p.2)`. На `[0,1,3,4,10]` даёт
-`[[0,1],[3,4],[10]]`; на `[0,1,1,2,10,11,11]` — `[[0,1],[1,2],[10,11],[11]]`
-(решение зависит от пары). θ — supplied predicate; через параметры модели он
-не обучается.
+### 9.1 Commit / hold
 
-Отношение к H-Net: [paper v2, equation (4)](https://arxiv.org/html/2507.07955v2#S2.E4)
-использует `Q(current)/K(previous)`, `p₁ = 1`, нестрогий порог `≥ 0.5`;
-[pinned code](https://github.com/goombalab/hnet/blob/3673fe1217ebeb0d1438c7c71d58d32bdd190ec2/hnet/modules/dc.py)
-— `Q(previous)/K(current)`, строгий `> 0.5`, normalization epsilon. Эти
-семантики не подменяются generic θ. Lossless здесь — только стирание значений
-из paired chunks; head selection H-Net этим восстановлением не является. Не
-доказаны learned/differentiable/causal router, encoder, Q/K projection,
-BF16-семантика, runtime, training/held-out качество; логический count — не
-physical cost.
+1. Сначала вычислить successor, затем commit: принимается только при 0 ≤ opCost ≤ budget
+   и CE не растёт ни на одном примере; иначе вернуть S. Post-energy проверяется на
+   настоящем successor, не принимается автоматически.
+2. Общее состояние: θ' = θ − η·stepDir при 0 < L, 0 ≤ η ≤ 1/L, alignment, явная
+   smoothness-посылка и измеренная joint energy ⇒ Φ(S') − Φ(S) ≤ −η‖stepDir‖²/2 + risk.
+   Protected risk не заменяется gain.
 
-### 7.4 Head-position recovery над boundary route
+### 9.2 Router и охлаждение
 
-[AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
+1. Hedge: w_{t+1,i} = w_{t,i}·e^{−η·l_{t,i}}; при 0 < η ≤ 1, l ∈ [0, 1]:
+   A_T − L_T(i) ≤ ln(K)/η + η·T/2 для любого эксперта (regret-bounded router, не снижение CE).
+2. Gibbs: w = softmax(−L/T), Σw_i·L_i ≤ m + T·ln K (m — минимум). Охлаждение T_t = T₀·α^t,
+   0 < α < 1: stop-bound через e^{−δ/T_t}; только конечная energy family.
 
-```
-boundaryHeads boundary xs = (boundaryChunks boundary xs).map List.head?
-```
+### 9.3 Перенос спуска головы через стек
 
-Head-токен каждого chunk маршрута §7.2 (capacity/floor-варианты не
-переносятся).
+Голова даёт падение δ при возмущении dx; потеря головы L_c-липшицева:
+L(x + dx) ≤ L(x) − δ + L_c·λ·‖dx‖, строго при L_c·λ·‖dx‖ < δ. Утечка λ:
 
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): число heads =
-  числу chunks (`0` для пустого, `1 + tail.countP boundary` иначе).
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): каждый
-  head — реальный токен;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): head лежит во
-  входе.
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean): для
-  `a :: rest` `head? = some (some a)` — первый head всегда первый токен
-  независимо от `boundary a`.
-- [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean):
-  каждый не-первый head лежит на границе (`boundary x = true`). Chunk-start
-  mask восстанавливается из heads; других стартов маршрут не создаёт. Это
-  структурный аналог forced first head H-Net (`p₁ = 1`), следствие
-  `List.splitBy`, не learned prior.
-- На paired route §7.3:
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) — первый
-  head это dummy seed `(a,a)`;
-  [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) —
-  каждый не-первый head удовлетворяет `θ p = true`.
+1. Residual-блок с μ-липшицевой f: λ = μ. Стек: λ = Π(1 + μ_i) − 1 (без дифференцируемости).
+2. Attention-блок: λ = μ_n·μ_att (pre-norm × value-карты; QKᵀ — посылка). Якорь μ_att = 0.3,
+   μ_res = 0.2: λ = 1.3·1.2 − 1 = 0.56.
+3. RoPE — изометрия: ‖Ra − Rb‖ = ‖a − b‖, λ не меняется.
+4. RMSNorm: без ε не липшицев глобально; на ‖z‖ ≥ r: μ = 2√n/r; с ε: глобально 2/√ε.
+5. GDN: mixing дважды стохастической матрицей — Lipschitz 1; гейт — посылка μ_g.
+   Гибридный стек att|gdn: λ = Π(1 + μ_i) − 1 (якорь 3/10, 2/10 ⇒ 14/25).
+6. FastArch3 (SoftmaxHead + attention/RoPE/RMSNorm/GDN): tanh-гейт μ_g = 1, ident-head
+   L_c = 2; якорь утечки 0.872, drop 0.5 > 0.5·0.872·‖dx‖.
+Граница: certificate для FastArch3-формы под посылками P1–P9, не про обученные веса;
+softmax-map не разряжен; полный forward/backward certificate не заявлен.
 
-Пример: `boundary = (· == 1)`, `[0,1,2]` → chunks `[[0],[1,2]]`, heads
-`[some 0, some 1]`. Nodup не заявляется: `[1,1]` → heads `[some 1, some 1]`.
-Private-помощник `head_boundary_of_mem_tail` в API не входит. Полная
-head-mask equivalence, Nodup, learned sparsity, runtime и качество не
-доказаны.
+### 9.4 RAM-протокол
 
-## 8. Конечный выбор архитектуры и качества оценки
-
-Кандидат — действие с настоящим `step`, model safety, памятью и числом
-операций; это контур выбора, не neural layer.
-
-Минимизация ресурсов при quality floor.
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean) выбирает
-`(memory,operations)` memory-first Lex внутри eligible finite семейства;
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)
-проверяет floor на successor. Пустое семейство witness не имеет. Оба селектора
-используют `Classical.choose`.
-
-Исполняемый guard —
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean): фильтр
-action list по Bool admission и `List.argmin resourceCost`.
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean) —
-ничего не выбирает только если все guards false;
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)
-считает logical guard calls;
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)
-— при полном списке стоимость равна математическому минимуму в integer-cast
-модели. Это не вычисление raw CE на ℝ.
-
-При ошибке оценки ≤ eps на всех successors — conservative floor `floor + eps` и
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean):
-[Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)
-даёт истинный floor, cost-min — только среди certified family. Для
-[CertifiedArgmax.lean](Hagi/Cert/CertifiedArgmax.lean) на конечном `I`
-требуем `0≤eps`, `∀k, |GammaHat k-Gamma k|≤eps`, `∀k, GammaHat k≤GammaHat sel`
-и gap `2eps<GammaHat sel-GammaHat k` для всех `sel≠k`; без разрыва истинный
-argmax не объявляется. Для ratio `Gamma/K` — ещё `K>0` и `∑a
-alloc_a*K(idx_a)≤B`;
-[ProductiveTransition.lean](Hagi/Dynamics/ProductiveTransition.lean)
-действует при доказанном максимуме ratio, `Gamma≥0` и nonnegative allocations.
-
-Graph filter (опционально):
-[SchellingCandidateSelection.lean](Hagi/Research/SchellingCandidateSelection.lean) —
-local compatible quota и top-to-bottom reachability; finite Schelling
-admission, не динамика сходимости.
-
-Decoded finite codebook: фиксируем `e`, decoder, `X`, конечный nonempty `V`,
-`IsProbSys p`, `0<n`, `0<eps`.
-[CEHeldout.lean](Hagi/Model/CEHeldout.lean)
-— lower confidence для raw-CE gap с множителем `61965^G` и радиусом
-`eps/ceBound X`. Это fixed-family finite-product оценка, не
-representative-IID/deployment guarantee. Множитель `61965^G` вакуозен при
-умеренных G: [CEHeldout.lean](Hagi/Model/CEHeldout.lean); любая
-anytime-конфиденс `1−δ ∈ [0,1)` доминирует
-([CEHeldout.lean](Hagi/Model/CEHeldout.lean)). G-free
-замена — time-uniform машина §14 (`anytime_catoni`,
-`stitching_eprocess_anytime`); супермартингалность Hoeffding-процесса на
-normalized-CE — отдельный мост.
-
-Subgaussian risk gate на конечном nonempty `V`: `∀v, 0<q v`, `∑v qv=1`, `T>0`,
-`0<σ²`, `0<α<1` и subgaussian CGF для centering-значений при всех `t` и всех
-`c>0`; [CertifiedEstimator.lean](Hagi/Probability/CertifiedEstimator.lean) —
-порог `μ+sqrt(2σ²ln(T/α))`: вероятность хотя бы одного достижения порога в T
-значениях ≤ α.
-
-### 8.1 Префиксная Freedman-confidence для банка raw CE
-
-Конечный банк кодов `i : Fin m`, codebook equivalence `e`, матрица `X`,
-горизонт `T`. Для `a`, `b` и ядра `K`:
-
-```
-F_i(k,a,b) = CE(b.2, ceLogits X (decodeJoint e (a.1 i))),
-μ_i(k,a)   = E_(b∼K(k,a)) F_i(k,a,b),
-g_i        = F_i − μ_i,
-v_i(k,a)   = E_(b∼K(k,a)) (g_i(k,a,b))².
-```
-
-Из `0 ≤ F_i ≤ ceBound X` получаем `|g_i| ≤ ceBound X`; центрирование `E g_i =
-0` — определение. При `r > 0`, `V ≥ 0` и одном `historyLaw initial K T T` на
-весь банк
-[CEMarkovConfidence.lean](Hagi/Model/CEMarkovConfidence.lean)
-даёт нижнюю границу `1 − 2*m*(T+1)*e^(−r²/(4*(V + ceBound X*r)))` для
-
-```
-∀ i, ∀ j ≤ T, historyCounter v_i T j ≤ V → |historyAdditive g_i T j| < r.
-```
-
-Это одновременная оценка всех префиксов (per-member Freedman + union bound);
-коэффициент не оптимален, при неположительной границе результат неинформативен.
-При `m=0` событие вакуумно. Это вероятностный аудит на заданном ядре, не
-arbitrary stopping time и не strict `StepCert`.
-
-На зафиксированной истории — baseline `b`, селектор `σ ω`, prefix `τ ω ≤ T`
-(`σ`, `τ` — функции всей history; адаптированность/causality не следуют). A_i,
-M_i, g_i — суммы raw CE, conditional PMF mean и residual до `τ ω`. Если prefix
-confidence-событие выполнено, обе границы counter для `b` и `σ ω` выполнены и
-`2*r < A_b − A_(σ ω)`, то
-[CEMarkovConfidence.lean](Hagi/Model/CEMarkovConfidence.lean)
-даёт `0 < M_b − M_(σ ω)`. Одно центрирование сохраняет весь observed gap,
-поэтому слабого радиуса нет. При `τ ω = 0` premise `2r < 0` несовместима с `0 <
-r`: нулевой prefix — не улучшение. Безусловной границы ожидаемого риска и
-оптимальности селектора нет.
-
-
-## 9. Исполнение: guards, router и охлаждение
-
-Для `inputFor(S)` сначала вычисляем proposed successor, затем commit.
-[BatchCEBudgetGuard.lean](Hagi/Contracts/BatchCEBudgetGuard.lean) принимает его
-только при `0≤opCost≤budget` и неувеличении CE каждого supplied sample; иначе
-возвращает `S`
-([BatchCEBudgetGuard.lean](Hagi/Contracts/BatchCEBudgetGuard.lean)).
-Post-energy не принимается автоматически: оно проверяется на настоящем
-successor.
-
-В общем состоянии [GrowthState.lean](Hagi/System/GrowthState.lean) обновляет `params :=
-params -sp.eta • stepDir`; [GrowthState.lean](Hagi/System/GrowthState.lean)
-требует `0<L`, `0≤eta≤1/L`, alignment, явной `h_emp_smooth` и measured
-`effects.jointEnergy`; только тогда `Φ(joint S)-Φ(S) ≤ -gainJoint S + riskJoint
-S`. `gainJoint=eta‖stepDir‖²/2`, `riskJoint=effects.jointRisk`; protected risk
-не заменяется gain. Для длинного цикла — commit/hold
-[CertifiedLoop.lean](Hagi/Unified/CertifiedLoop.lean) с доказанным
-implication для принятого successor.
-
-Router: bounded-loss Hedge — [MirrorHedge.lean](Hagi/Optimization/MirrorHedge.lean)
-(`w_{t+1,i}=w_{t,i}e^(-eta l_{t,i})`),
-[MirrorHedge.lean](Hagi/Optimization/MirrorHedge.lean). При `0<eta≤1`, `0≤l_{t,i}≤1`
-[MirrorHedge.lean](Hagi/Optimization/MirrorHedge.lean): для любого
-эксперта
-
-```
-A_T-L_T(i) ≤ log(card ι)/eta + eta T/2.
-```
-
-Это regret bounded-router, не снижение CE backbone.
-
-Gibbs router `softDef(-L/T)` при `T>0`:
-[GibbsCore.lean](Hagi/Probability/GibbsCore.lean): `∑w_iL_i ≤ m + T
-log(card ι)` для finite minimum `m`. Охлаждение `T_t=T0 α^t`, `0<α<1`; для
-`0<T0,δ`, `0<θ<1` stop bound относительно `e^(-δ/T_t)` —
-[Thermostat.lean](Hagi/Growth/Thermostat.lean). Только на конечной energy
-family.
-
-### 9.1 Перенос спуска через стек FastArch3
-
-Спуск головы (посылка hdrop) переносится через стек с явной утечкой
-(механика каскада §15.3). Общая форма: при Lc-липшицевой потере головы
-`L(x+dx) ≤ L(x) − δ + Lc·λ·‖dx‖`, строго при `Lc·λ·‖dx‖ < δ`.
-
-- **Residual-блок** `x + f x` ([BackboneTransfer.lean](Hagi/Model/BackboneTransfer.lean)):
-  f μ-липшицева ⇒ `residual_transfer_descent`, `residual_transfer_descent_strict`.
-- **Стек residual-блоков** (`Hagi/Core/ErrorProp.lean`): λ = `∏(1+μᵢ) − 1`;
-  `resStack_leak_le`, `resStack_transfer_descent`. Дифференцируемость не
-  требуется.
-- **Attention-блок** (Hagi/Model/AttentionTransfer.lean): `attnBranch`
-  p v x = ∑ i, p i • v i x (веса — фиксированное распределение вероятностей,
-  посылка для QKᵀ); `attn_branch_damped` (демпфирование ошибок softmax
-  `Hagi.Core.attention_error_damped`); `attn_branch_lipschitz` (равномерное
-  μatt value-карт); pre-norm μn ⇒ λ = `μn·μatt`: `attention_block_transfer`;
-  `attention_stack_transfer_descent` (якорь μ_att=0.3, μ_res=0.2:
-  (1.3)(1.2)−1 = 0.56).
-- **RoPE** ([RoPETransfer.lean](Hagi/Model/RoPETransfer.lean)): вращение —
-  изометрия (`rot_norm`, транспорт `toEuc` с `‖toEuc x‖² = pairInner x x`,
-  `rope_isometry`: `‖R a − R b‖ = ‖a − b‖`); λ не меняется:
-  `rope_block_transfer`, `attnRopeGain_eq`,
-  `attention_rope_stack_transfer_descent`. Якорь d=2, θ≡π/3 на (3,4)|(0,0):
-  норма 5 сохранена. Матричная ортогональность (RᵀR=I) и операторная норма
-  не заявлены.
-- **RMSNorm** (Hagi/Model/RMSNormTransfer.lean): носитель `rnVec` (без
-  ε-пола, без веса g); чистый носитель не липшицев глобально
-  (`rnEuc_not_lipschitz_with`, n ≥ 2); на `r ≤ ‖z‖` — `rn_lipschitz_region` с
-  μn(r) = 2√n/r; ε-полный вариант глобально (2/√ε)-липшицев
-  (`rnEpsEuc_lipschitz`); `attention_block_transfer_rmsnorm`,
-  `attention_stack_transfer_rmsnorm_eps`. Якорь (n=4): ‖rnEuc (3,4,0,0)‖ = 2.
-- **GDN** (Hagi/Model/GDNTransfer.lean): mHC state mixing `x ↦ M *ᵥ x`, M
-  дважды стохастическая ⇒ `gdnMix_lipschitz` (LipschitzWith 1); гейт —
-  посылка μg: `gdn_block_transfer`, `gdn_stack_transfer_descent` (+ `_strict`);
-  `hybrid_stack_transfer_descent` (+ `_strict`) — стек attention- и
-  GDN-блоков (`HybBlock`, att | gdn) с λ = `∏(1+μᵢ) − 1` (якорь att 3/10,
-  gdn 2/10 ⇒ утечка 14/25). Sinkhorn, GDN2 memory update и RAM state-сжатия
-  не заявлены.
-- **FastArch3-сборка** (Hagi/Model/FastArch3Transfer.lean): SoftmaxHead поверх
-  гибридного стека (attention + RoPE + RMSNorm + GDN); `FA3Block`
-  (att a R | gdn g), `FastArch3Spec` (blocks + `HeadConfig`),
-  `fa3BlockList`/`fa3Stack`/`fa3Gain`, `fa3BlockList_lipschitz`, `fa3Objective`,
-  `fastarch3_transfer_descent` (+ `_strict`): спуск головы δ + Lc-липшицева
-  потеря головы (P7) + гард `Lc·(∏(1+μᵢ)−1)·‖dx‖ < δ` ⇒ end-to-end objective
-  строго убывает. Посылки P1–P9 — таблица в docstring модуля. P5 и P7
-  разряжены per-instance: `gdnGateTanh_lipschitz` (tanh-гейт, μg = 1,
-  `1/cosh² ≤ 1`) и `fastarch3_head_Lc` (ident-logit headCE, Lc = 2, транспорт
-  sup-норма → евклидова через `euclid_coord_abs_sub_le`). Якорь: att 1.4·0.4 =
-  0.56, gdn 0.2 ⇒ утечка 0.872; drop 0.5 > 0.5·0.872·1.
-
-Граница: certified descent для FastArch3-SHAPED модели под premises — не
-утверждение об обученных весах или Python runtime; softmax-map не разряжен
-(P1); полный forward/backward certificate не заявлен.
-
-### 9.2 RAM-протокол и выравнивание lag-1
-
-Мотивация (не Lean-посылка): рассинхрон ключа GDN ~50% против ~99.6%.
-
-- GDN lag-1 (`Hagi/Model/GDNBridge.lean`): контракт `k_{t−1}→v_t` —
-  `gdn_lag1_read_miss` (чтение по другому адресу возвращает старую строку),
-  `gdn_lag1_alignment` (hit = записанное значение через `gdn_ram_roundtrip`).
-- RAM store/load (`Hagi/Model/RamProtocol.lean`): `ramStore`/`ramLoad` на
-  GDNRAM-носителе — `ram_store_load_roundtrip` и `ram_store_isolation`
-  (запись в один слот не трогает другие). `stutterNorm` — схлопывание
-  подряд идущих дубликатов: идемпотентность, длина не растёт, первый/последний
-  сохраняются; `ram_load_stutter_head` — первое чтение заикающегося потока
-  равно первому чтению нормализованного. Полная эквивалентность потоков
-  чанкинга не заявлена.
-
-Рецепт: для GDN-RAM — lag-1 выравнивание ключа.
+GDN lag-1: ключ t−1 → значение t (чтение по другому адресу возвращает старую строку; hit =
+записанное значение). Store/load: roundtrip и изоляция слотов. Stutter-нормализация
+(схлопывание дублей) идемпотентна и сохраняет первое чтение. Рецепт: для GDN-RAM — lag-1.
 
 ## 10. Сборка рецепта и граница результата
 
-Порядок одного цикла:
+Порядок цикла — таблица «Рецепт» в начале. Минимизируются отдельно: supplied-batch CE,
+MSE оценщика, ошибка квантования, declared resources, HNet cost. Доказанной совместной или
+глобально оптимальной архитектуры/тренировки, held-out преимущества и физической экономии
+FLOP/time нет: исполняемые определения, конечные сертификаты и измеряемые посылки не смешиваются.
 
-1. задать experts/core/residual, проверить parameter и routing budgets;
-2. выбрать initial HNet ratio и разрядность только в их declared models;
-3. вычислить current residual gradients и supported propensity;
-4. взять общий `D̄`, вычислить `Ā,Q̄,eta_b`, иначе certified `D` или явный
-   min-norm;
-5. сформировать proposed successor, измерить каждую sample CE, риск и цену;
-6. принять только guarded/resource-certified successor, иначе hold;
-7. упаковать принятое представление, сложить все error terms, затем оценивать
-   выбор на новых данных fixed codebook, не на том же CE-чеке.
+## 11. Каноническое ядро сертификации
 
-Карта «действие → раздел» — таблица в начале документа. Минимизируются
-отдельно: supplied-batch CE, selected-estimator MSE, quantization/certification
-error, declared resources, HNet cost. Доказанной совместной или глобально
-оптимальной архитектуры/тренировки, held-out преимущества, physical FLOP/time
-saving нет: исполняемые определения, finite certificates и явные измеряемые
-предпосылки не смешиваются.
+Формализация: [Core.lean](Hagi/Cert/Core.lean), [StepGen.lean](Hagi/Cert/StepGen.lean), [Empirical.lean](Hagi/Cert/Empirical.lean),
+[Adapters.lean](Hagi/Cert/Adapters.lean), [Views.lean](Hagi/State/Views.lean), [StepProvider.lean](Hagi/Training/StepProvider.lean),
+[HonestTransition.lean](Hagi/Unified/HonestTransition.lean). Ядро не зависит от остальной библиотеки.
 
-## 11. Каноническое ядро сертификации (Hagi/Cert/Core.lean)
+### 11.1 CertStep, HoldStep, телескоп
 
-Источник — `Hagi/Cert/Core.lean`, `Hagi/Cert/StepGen.lean`,
-`Hagi/Cert/Empirical.lean`, `Hagi/Cert/Adapters.lean`, `Hagi/State/Views.lean`,
-`Hagi/Training/StepProvider.lean`; ядро не зависит от остальной библиотеки.
-
-### 11.1 CertStep, HoldStep и телескоп
-
-- `SystemMetrics S TaskId` — objective, risk, budget (S → ℝ) и task-тег;
-- `StepObligations TaskId` — obligations с floor;
-- `FloorsKept` — `∀ t, obl.floor t ≤ M.objective s`;
-- `CertStep` — прогресс: `0 < drop`,
-  `objective s' ≤ objective s − drop`, точные законы потребления
-  `budget s' = budget s − budgetSpend`, `risk s' = risk s − riskSpend` с
-  `0 ≤ budget s'`, `0 ≤ risk s'`, плюс floorsKept; производные оценки
-  `CertStep.budgetBound` и `CertStep.riskBound`;
-- `HoldStep` (`s' = s`, floors kept) всегда доступен через `HoldStep.id`;
-  `TransitionStep` = progress | hold.
-
-Композиция и телескоп:
-
-```
-CertStep.trans h₁ h₂        -- тот же obl: drop'ы и spend'ы складываются
-CertStep.trans' h₁ h₂ h_fl  -- obl₂ ⊵ obl₁ поточечно
-trajectory_telescope n t steps :
-  M.objective (t n) ≤ M.objective (t 0) − ∑ j ∈ Finset.range n, (steps j).drop
-```
-
-`FloorsKept` — независимое поле: descent связывает objective одного состояния с
-другим, floors — отдельные обязательства; держится посылкой каждого шага и
-переносится композицией.
-
-Обобщение — `Hagi.Cert.CertStepGen`: произвольный индекс задач TaskId,
-остаток риска как поле с законом расщепления и свёрнутый δ-канал. Ядро
-`CertStep` вкладывается (`Hagi.Cert.certStep_to_gen`); интерфейсный слой —
-`Hagi/Training/StepProvider.lean`. Мост `HonestTransition` в полное ядро:
-toKernelCertStep (остаток риска 0) и обобщённый
-`Hagi.Unified.HonestTransition.HonestTransition.toCertStepGen` (остаток риска —
-свободный параметр). Адаптеры над `Cert.Core`: `descentCertStep`,
-`holdTransition`, `protectedRisk_le_of_riskRem`. Дублирование имени `CertStep`
-с `Hagi.Unified.HonestTransition.CertStep` — известный долг.
+1. Метрики состояния M: objective, risk, budget (S → ℝ), тег задачи. Обязательства — пол floor(t) ≤ M.objective.
+2. Progress-шаг (CertStep): drop > 0; objective' ≤ objective − drop;
+   budget' = budget − budgetSpend ≥ 0; risk' = risk − riskSpend ≥ 0; полы сохранены.
+3. Hold (s' = s, полы сохранены) всегда доступен. Переход = progress | hold.
+4. Композиция: drop'ы и spend'ы складываются; телескоп по n шагам:
+   M.objective(t n) ≤ M.objective(t 0) − Σ_j drop_j.
+5. Обобщение (StepGen): произвольный индекс задач, остаток риска как поле, свёрнутый δ-канал;
+   CertStep вкладывается. Мост от HonestTransition: CertStep с остатком риска 0 или свободным.
 
 ### 11.2 Четвёртый ресурс δ и эмпирические посылки
 
-`CertStepDelta` (Hagi/Cert/Core.lean) — пошаговый бюджет вероятности ложного
-коммита списывается равенством `deltaLevel s' = deltaLevel s − delta` с
-неотрицательным остатком:
-
-```
-CertStepDelta.deltaBound h   : h.delta ≤ deltaLevel s
-CertStepDelta.trans h₁ h₂    : drop'ы, spend'ы и δ складываются
-delta_telescope n t L h0 steps :
-  ∑ j ∈ Finset.range n, (steps j).delta ≤ L (t 0)
-```
-
-Посылка `h0 : 0 ≤ deltaLevel (t 0)` явная. Перенос поля внутрь `CertStep` не
-сделан.
-
-`Empirical P` (Hagi/Cert/Empirical.lean) — типизированная обёртка эмпирических
-посылок: measuredLaw, tolerance (+ `0 ≤ tolerance`), modelRef, premise.
-Конструкция требует предъявить `P`; `Empirical.out` возвращает ровно
-предъявленное. Заместительного пути для голых `h_emp_*` нет.
+1. δ — пошаговый бюджет вероятности ложного коммита: deltaLevel' = deltaLevel − δ ≥ 0;
+   телескоп Σ_j δ_j ≤ L₀ (посылка 0 ≤ L₀ явная).
+2. Empirical P — типизированная обёртка эмпирической посылки (измеренный закон, tolerance ≥ 0,
+   modelRef, premise); предъявить P обязательно, заместительного пути для голых гипотез нет.
 
 ### 11.3 Состояние с буферами оптимизатора
 
-Hold, восстанавливающий веса, но не откатывающий буферы оптимизатора (m, v, t),
-держит stale momentum. Носитель `StateWithOptimizer S O` = core + opt
-(Hagi/Cert/Core.lean):
-
-```
-StateWithOptimizer.ext_iff        : p = q ↔ core = core ∧ opt = opt
-HoldStep.optimizer_state_fixed h  : hold ⇒ q.opt = p.opt (точно)
-HoldStep.project_core o₀ hobj h   : lift на core-метрики при
-                                    оптимизатор-независимом objective
-```
-
-`HoldStep.hold : s' = s` на этом носителе покрывает буферы ровно: шаг,
-сохраняющий веса, но прокатывающий momentum, `HoldStep` здесь построить нельзя.
-Посылка hobj (objective может зависеть от буферов) явная.
+Носитель = core + opt (m, v, t). Hold на нём: s' = s покрывает буферы точно; шаг, сохраняющий
+веса, но прокатывающий momentum, HoldStep'ом быть не может. Lift на core-метрики — при
+оптимизатор-независимом objective (посылка явная).
 
 ### 11.4 View TrainState
 
-`toSystemMetrics` (Hagi/State/Views.lean) подаёт канонический `TrainState` в
-ядро: objective = energy, risk = riskOf, budget = budgetOf, `TaskId = Unit`;
-спецификации — rfl. Телескоп единственного потребителя —
-`Hagi/Training/Ctv2Telescope.lean`. Структурная конверсия носителей остаётся
-открытой.
+objective = energy, risk = riskOf, budget = budgetOf; спецификации — rfl. Телескоп единственного
+потребителя — [Ctv2Telescope.lean](Hagi/Training/Ctv2Telescope.lean). Структурная конверсия
+носителей остаётся открытой.
 
 ## 12. Острый range-шаг в потребителях и BF16-гард
 
-### 12.1 Сертифицированный drop и curvature-мосты
+Формализация: [BatchCEBudgetGuard.lean](Hagi/Contracts/BatchCEBudgetGuard.lean), [BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean),
+[DerivAlong.lean](Hagi/Unified/DerivAlong.lean), [BatchRangeBF16Cert.lean](Hagi/Contracts/BatchRangeBF16Cert.lean),
+[BF16Delta.lean](Hagi/Runtime/BF16Delta.lean), [CEQuantized.lean](Hagi/Model/CEQuantized.lean).
 
-Константы `ceStepLogitRange` (§3.8) и `batchLogitRangeSquare` (§3.9) подключены
-к потребителям аддитивными мостами; старые утверждения не меняются:
+### 12.1 Сертифицированный drop
 
-```
-batchLogitCertifiedDrop                        : if R'=0 then 0 else 2·A²/R'
-batchLogitCertifiedDrop_nonneg                 : 0 ≤ drop'
-batchCertifiedDrop_le_batchLogitCertifiedDrop  : 0 < R' → drop ≤ drop'
-batchLogitRangeSquare_le_rangeCurvature_mul_alignment : R' ≤ K·A (без посылок)
-alignment_le_scaled_logitCertifiedDrop         : 0 < R' → 2·A/(K+1) ≤ drop'
-ceStepLogitRange_sq_le_featureMass_sq_norm_sq  : R'ᵢ² ≤ 4·(Σ|X|)²·‖D‖²
-ceStepLogitQuad_le_engine                      : (η·R'ᵢ)²/8 ≤ (Σ|X|)²·η²·‖D‖²/2
-jointEnergy_le_ceLinear_logitRange             : jointEnergy ≤ E − η·⟪g,d⟫ + (η·R'ᵢ)²/8
-```
+Обозначения: A = ‖ḡ‖², R'² — средний квадрат диапазона (§3.9), K — контрактованная кривизна.
 
-Провода:
+1. drop' = 2A²/R'² (нуль при R'² = 0) ≥ 0; при R'² > 0 старый drop ≤ drop' и 2A/(K + 1) ≤ drop'.
+2. R'² ≤ K·A без посылок; для одного примера R'² ≤ 4·(Σ|X|)²·‖D‖² ⇒ (ηR')²/8 ≤ (Σ|X|)²·η²‖D‖²/2;
+   jointEnergy ≤ E − η⟨g, D⟩ + (ηR')²/8.
+3. Константа (K + 1)/2 телескопа §3.2 не сужается: из R' ≤ R более острая кривизна не выводится.
+4. Guard/AlignmentBudget переключены на острый drop; ParetoStepContract/Cert — нет (их η от
+   batchSafeStep; переключение = новая пара train-step + репликация guard-веток). Моста
+   drop ≤ drop' между разными исполненными шагами нет. 0 < R'² ⇒ 0 < A без посылок.
 
-- `Hagi/Contracts/BatchCEBudgetGuard.lean` — острый residual
-  `batchLogitCertifiedDrop` и мост «старый ≤ новый»;
-- `Hagi/Contracts/BatchCEAlignmentBudget.lean` — та же константа `K`
-  контролирует и острую `R'` (безусловно), а `2/(K+1)` сертифицирует острый
-  drop при `0 < R'`. Константа `(K+1)/2` телескопа §3.2 не сужается: из
-  `R' ≤ R` более острая curvature-константа не выводится;
-- `Hagi/Unified/DerivAlong.lean` — острая по-примерная квадратура и
-  точечная мажоранта для jointEnergy с relation-леммой к engine-члену;
-- `Hagi/Contracts/BudgetedParetoStepContract.lean` и
-  `Hagi/Contracts/BudgetedParetoStepCert.lean` — не переключены: их дельты
-  привязаны к `budgetedParetoBatchTrainStep`, чей η идёт от `batchSafeStep`;
-  переключение — новая пара train-step и репликация guard-веток. Моста
-  `drop ≤ drop'` между разными исполненными шагами нет.
+### 12.2 BF16-гард
 
-Посылка `0 < batchLogitRangeSquare` в мостах несущая. Вырождение:
-`batchAlignment_pos_of_logitRangeSquare_pos`
-(Hagi/Model/BatchCEDescentLogitRange.lean) — `0 < R' ⇒ 0 < A` без посылок.
-
-### 12.2 BF16-гард для batch-шага
-
-Сертифицированный спуск — `2·batchAlignment²/batchLogitRangeSquare`
-(`batchLoss_logitSafeStep_le_residual`). BF16-гард — посылка, не вывод: если
-логитный апдейт проходит через BF16 с равномерной ошибкой
-
-```
-|ceLogits (X b) θbf v − ceLogits (X b) (batchLogitNextParameters X θ y) v| ≤ eps
-```
-
-и `4·eps < 2·A²/R'`, то θbf строго уменьшает истинный `batchCEObjective` на `Δ
-= 2·A²/R' − 2·eps > 0`:
-
-```
-batchLoss_le_of_logitPerturbation : per-logit eps → потеря сдвигается ≤ 2·eps
-bf16_guarded_ceRange_descent_le   : gate → batchLoss θbf ≤ batchLoss θ − (drop − 2·eps)
-bf16_guarded_ceRange_descent      : gate → ∃ Δ > 0, batchLoss θbf ≤ batchLoss θ − Δ
-```
-
-Средний штраф `2·eps` — 2-липшиевость one-hot CE
-(`CEQuantized.ceOneHot_le_of_abs_sub_le`); gate держит 2× запас. Режим `eps =
-0` (`bf16_exact_binade_ceRange_descent`) требует точного равенства логитов
-посылкой: на уровне кодов разность представима точно
-(`BF16Delta.exists_sameBinade_difference`), но перенос ℚ→ℝ автоматически не
-мостится. Универсального утверждения о bf16-округлении нет (контрпример:
-θbf=(1,2) на identity-признаках строго увеличивает потерю).
-
-ℚ→ℝ мост с производным eps (Hagi/Runtime/BF16Delta.lean,
-Hagi/Contracts/BatchRangeBF16Cert.lean):
-
-```
-abs_sub_le_of_isNearest_normal (BF16Delta):
-  x ≠ 0, 2⁻¹²⁶ ≤ |x| ≤ 2¹²⁷, IsNearest x c ⇒ |decode c − x| ≤ 2⁻⁸·|x|
-bf16_logitPerturbation_of_nearestNormalCodes (Cert):
-  рациональные логиты в нормальном диапазоне через nearest-коды
-  ⇒ пертурбация ≤ (2⁻⁸:ℝ)·M
-bf16_guarded_ceRange_descent_of_nearestNormalCodes (Cert):
-  4·(2⁻⁸·M) < certified drop ⇒ строгий спуск
-bf16_nearestRoundTrip_relativeError_gt (BF16Delta):
-  2⁻⁸·|129/128| < |0 − 129/128| — round-trip теряет весь малый апдейт
-```
-
-`2⁻⁸` выведена из носителя (fraction : Fin 128 ⇒ 8 значащих бит ⇒ ulp-пол
-`2⁻⁷`, пол-ulp `2⁻⁸`). Рациональность целевых логитов — явная посылка; нужен
-FP32-мастер весов.
+1. Перптурбация логитов: если |logits_bf16(v) − logits'(v)| ≤ eps для всех v, то потеря
+   сдвигается ≤ 2·eps (2-липшиевость one-hot CE).
+2. Гейт: 4·eps < 2A²/R'² ⇒ batchLoss(θ_bf16) ≤ batchLoss(θ) − (drop' − 2·eps) < batchLoss(θ).
+3. Откуда eps: для нормального x (2⁻¹²⁶ ≤ |x| ≤ 2¹²⁷) nearest-код даёт |decode c − x| ≤ 2⁻⁸·|x|
+   (fraction 128 ⇒ 8 значащих бит); пертурбация ≤ 2⁻⁸·M; гейт 4·2⁻⁸·M < drop'.
+   Рациональность логитов — посылка; нужен FP32-мастер весов.
+4. Контрпример универсальности: round-trip теряет весь апдейт 129/128 относительно 2¹²⁷;
+   θ_bf16 = (1, 2) на identity строго увеличивает потерю.
 
 ### 12.3 Переход в Cert/Core
 
-`batchCEMetrics`: objective = истинный batchLoss на EuclideanSpace-носителе
-параметров, risk/budget = остатки с полярностью «риск-остаток = лимит −
-защищённый риск» (задаётся вызывающей стороной).
-`batchCE_bf16_transitionStep_progress` — progress-ветка (gate активен,
-«риск-остаток − операционный риск» ≥ 0, drop = `2·A²/R' − 2·eps`);
-`batchCE_transitionStep_hold` — hold-ветка через `HoldStep.id`. Операционный
-риск остаётся символическим до появления consumer'а.
+objective = истинный batchLoss; risk/budget = остатки (риск-остаток = лимит − защищённый риск).
+Progress: гейт активен и риск-остаток − операционный риск ≥ 0, drop = drop' − 2eps; иначе hold.
+Операционный риск остаётся символическим до появления потребителя.
 
+## 13. Оптимизатор с компрессией обратной связи: EF21-Muon
 
-## 13. Средне-скоростной optimizer-стек: EF21-Muon
+Формализация: [EF21Scale.lean](Hagi/Optimization/EF21Scale.lean), [EF21Quantizer.lean](Hagi/Optimization/EF21Quantizer.lean),
+[NewtonSchulzMatrix.lean](Hagi/Step/NewtonSchulzMatrix.lean), [Muon.lean](Hagi/Step/Muon.lean).
 
-Coherence curriculum с EF21-Muon телом и тернарной проекцией через EF21 Markov
-feedback. Формальный слой:
+1. Контрактивная компрессия C: ‖C u − u‖ ≤ (1 − α)‖u‖ (identity α = 1, zero α = 0, scaling α = c).
+   Тогда ‖v + C(g − v) − g‖ ≤ (1 − α)‖g − v‖.
+2. Ляпунов-спуск при η ≤ 1/(2L): f' ≤ f − (η/2)(1 − 2Lη)‖g‖² + (η/2)(1 + 2Lη)δ², δ = ‖g − v‖.
+3. PL-линейная скорость: gate c₂·c·δ < 2μc₁, cap ⇒ ρ = 1 − 2μc₁ + c₂cδ ∈ [0, 1).
+4. Инстансы: TopK и тернарная проекция — только α = 0 (для α > 0 контрактивность опровергнута:
+   u = s/2 округляется в 0). Аддитивный контракт ‖C u − u‖ ≤ (1 − α)‖u‖ + ε переносится через
+   Markov-обновление и даёт одношаговый спуск; полу-шаговый бюджет ‖Qu − u‖ ≤ √n·s/2 при in-range.
+5. Newton–Schulz (скаляр): 1 − φ(t) ≤ (3/2)(1 − t)² для сингулярных значений в (0, √3);
+   матрично: диагональная контракция, ортогональная эквивариантность, спектральная контракция при
+   SVD-посылке. Без SVD-посылки шаг Muon — гипотеза. mHC: Sinkhorn не нужен, M дважды стохастическая — посылка.
+   DS-стек с нулевым residual не усиливает ошибку: ‖propagate δ₀‖ ≤ ‖δ₀‖.
 
-```
-IsContractive C α                    : ‖C u − u‖₂ ≤ (1−α)‖u‖₂
-ef21_update_norm_le                  : ‖v + C(g−v) − g‖ ≤ (1−α)‖g−v‖
-ef21_lyapunov_descent                : η ≤ 1/(2L) → f' ≤ f − (η/2)(1−2Lη)‖g‖² + (η/2)(1+2Lη)δ²
-ef21_pl_linear_rate                  : gate c₂cδ < 2μc₁, cap → ρ = 1−2μc₁+c₂cδ ∈ [0,1)
-doublyStochastic_sq_le               : DS M → ‖Mx‖₂ ≤ ‖x‖₂
-rowStochastic_opNorm_le_one          : ‖M‖_op ≤ 1 (ℓ∞-инстанс ErrorProp)
-mhc_stack_no_growth                  : DS-стек + нулевой residual → ‖propagate L δ₀‖ ≤ ‖δ₀‖
-one_sub_nsStep                       : 1 − t(3−t²)/2 = (1−t)²(t+2)/2
-nsIter_dist_sq                       : 1 − φ(iter) ≤ (3/2)(1−iter)²
-```
+## 14. Anytime-сшивание e-процессов, гейт-конвейер, аудит-леджер
 
-Инстансы контракта: identity (α=1), zero (α=0), scaling `u ↦ c•u` (α=c ∈
-[0,1]). `Hagi/Optimization/EF21Quantizer.lean`: TopK (fixed-support) и
-тернарный лифт `qTernVec` — α=0-инстансы (`topK_contractive`,
-`qTernVec_contractive_zero`); для α ∈ (0,1] контрактивность опровергнута явными
-свидетелями (`topK_not_contractive_pos`, `qTernVec_not_contractive`: u=s/2
-округляется в 0, ‖Q u−u‖=‖u‖). Аддитивный контракт `IsInexactCompressor C α ε`
-(‖C u−u‖₂ ≤ (1−α)‖u‖₂+ε) переносится через Markov-обновление
-(`ef21_update_norm_le_inexact`) и даёт одношаговый спуск Ляпунова
-`ef21_inexact_descent`; инстансы `topK_inexact`, `qTernVec_inexact` (ε=0),
-полушаговый бюджет `‖Q u−u‖₂ ≤ √n·s/2` при in-range (`qTernVec_error_inrange`).
-Premise-only: относительная контрактивность c<1 и saturation-tail инстанс (в
-energy-форме — `ternary_split_le`, §6.1).
-
-Newton-Schulz/Muon: скалярный сертификат `one_sub_nsStep`/`nsIter_dist_sq`
-относится к сингулярным значениям в (0,√3);
-`Hagi/Step/NewtonSchulzMatrix.lean`: `nsMatrixStep_diagonal_contraction`
-(диагональное подпространство, sup-норма), `nsMatrixStep_orth` (ортогональная
-эквивариантность), `ns_contraction_svd`, `muon_step_bound_ns_svd`
-(спектрально-нормовая контракция при SVD-посылке), `nsSpectralNorm_orth_inv`.
-Без SVD-посылки `hP` в `Hagi/Step/Muon.lean` остаётся гипотезой. mHC: Sinkhorn
-не требуется — M дважды стохастическая посылкой.
-
-## 14. Anytime-сшивание e-процессов, гейт-конвейер и аудит-леджер
+Формализация: [StitchingEProcess.lean](Hagi/Unified/StitchingEProcess.lean), [CountableStitching.lean](Hagi/Unified/CountableStitching.lean),
+[GatePipeline.lean](Hagi/Contracts/GatePipeline.lean), [AuditLedger.lean](Hagi/Contracts/AuditLedger.lean).
 
 ### 14.1 Сшивание e-процессов
 
-`Hagi/Unified/StitchingEProcess.lean`:
-
-```
-stitching_master_supermartingale   : Σ wᵏ•Eᵏ — супермартингал (Finset-индукция)
-stitching_master_initial_mass      : μ[M₀] = Σ wᵏ·μ[Eᵏ₀]
-stitching_eprocess_anytime         : Σw ≤ 1, μ[Eᵏ₀] ≤ 1 → Pr[∃t≤n, Mₜ ≥ 1/δ] ≤ δ
-                                     (равномерно по n; через ville_anytime_false_alarm)
-stitching_master_mono              : поточечная монотонность master'а (w ≥ 0)
-```
-
-Посылка hE0 — нормировка `μ[E i 0] ≤ 1` каждого эксперта.
-`stitching_alarm_superset` — statement мощности drift-детекции (в одну сторону;
-мотивация: 6% → 63% при ≤5% FPR).
-
-Счётное сшивание `Hagi/Unified/CountableStitching.lean`:
-
-```
-stitchedMasterCountable        : M t = ∑' k, w k · E k t (tsum на ℕ)
-stitching_countable_initial_mass : μ[M₀] = ∑' w k · μ[E k 0]
-stitching_countable_ville      : Summable w, ∑'w ≤ 1, точечная суммируемость смеси,
-                                  μ[E k 0] ≤ 1 → Pr[∃t ≤ n, Mₜ ≥ 1/δ] ≤ δ ∀n
-stitching_countable_geometric_weights : ∑' (1/2)^(k+1) = 1
-```
-
-Маршрут: монотонные конечные префиксы + непрерывность меры снизу; строгий
-level-c аларм ⊆ возрастающее объединение конечных префиксных алармов. Посылка
-`Summable w` load-bearing. Счётный супермартингальный closure и новые
-concentration-утверждения не добавляются.
-
-Эмпирическая дисперсия Фридмана: при бюджете предсказуемой дисперсии `V ≤ c²`
-эмпирический экспонент `e^(−r²/(4(V+B·r)))` (форма §8.1) не превосходит
-фиксированный c²-экспонент (`freedman_exp_empirical_le_fixed`; положительность
-знаменателей — явные посылки hd1/hd2); аддитивная форма
-`freedman_empirical_confidence_ge_fixed` (рамка `1 − 2m(T+1)·exp`).
+1. Master M_t = Σ_k w_k·E_k^t — супермартингал; μ[M₀] = Σw_k·μ[E_k0].
+2. Если Σw ≤ 1 и μ[E_k0] ≤ 1: Pr[∃t ≤ n, M_t ≥ 1/δ] ≤ δ равномерно по n (Ville).
+3. Счётное сшивание: w_k = 2^{−(k+1)}, Σ = 1; посылка Summable w — load-bearing.
+4. Эмпирическая дисперсия Фридмана: при предсказуемой дисперсии V ≤ c² экспонента
+   e^{−r²/(4(V + B·r))} ≤ e^{−r²/(4(c² + B·r))} — форма §8.4 применима с эмпирическим V.
 
 ### 14.2 Gate pipeline
 
-`Hagi/Contracts/GatePipeline.lean` — конвейер «измерение → Hoeffding-граница →
-δ-расписание → этажи → решение»:
-
-```
-hoeffding_pm1_two_sided      : [−1,1]·X, допуск η → P(|ΣX−Σμ| ≥ nη) ≤ 2e^{−nη²/2}
-gate_delta_schedule_sum_le   : K ≤ шести → Σ_{k<K} 6/(π²k²) ≤ 1
-gate_pipeline_false_commit   : P(Bad k) ≤ β k, Σβ ≤ δ → P(нет ложного commit) ≥ 1 − δ
-gate_pipeline_budget         : β k = δ·6/(π²(k+1)²)/(1+m) по (1+m) этажам — Σ ≤ δ
-gate_anytime_valid           : (∀t, F t ⊆ {δ⁻¹ ≤ M_t}) → μ.real{∃t≤n, F t} ≤ δ ∀n
-gate_fixed_radius_unusable   : n=512, δ=1/20, k=10, m=8: 2e^{−256r²} ≤ β ⇒ r > 0.14
-```
-
-Свежесть потока = `IsProbSys p`; вложение anytime-события — явная посылка.
-Рекомендация: anytime-гейт (`gate_anytime_valid`) с адаптивным n и эмпирической
-дисперсией Фридмана вместо фиксированного n — фиксированный радиус на n = 512
-несовместим с допуском 1/20.
+1. Hoeffding: X ∈ [−1, 1] ⇒ P(|ΣX − Σμ| ≥ nη) ≤ 2e^{−nη²/2}.
+2. δ-расписание: Σ_{k<K} 6/(π²k²) ≤ 1; по этажам β_k = δ·6/(π²(k+1)²)/(1 + m), Σβ ≤ δ.
+3. Ложный commit: P(Bad_k) ≤ β_k ⇒ P(нет ложного commit) ≥ 1 − δ.
+4. Anytime-гейт: если ∀t F_t ⊆ {δ⁻¹ ≤ M_t}, то P(∃t ≤ n, F_t) ≤ δ для всех n.
+5. Фиксированный радиус негоден: n = 512, δ = 1/20, k = 10, m = 8 ⇒ r > 0.14.
+Рекомендация: anytime-гейт с адаптивным n и эмпирической дисперсией вместо фиксированного n.
 
 ### 14.3 Audit ledger
 
-`Hagi/Contracts/AuditLedger.lean` — мост протокола HoeffdingAudit: реестр
-аудита как машина состояний над срезами тестов; концентрационная математика не
-новая.
-
-```
-AuditStream                  : полуинтервал [lo,hi) на ℕ с курсором
-AuditLedger (σ,ι)            : δtotal, streams, floors (taskId → floor), spent (α per task),
-                               rejected, finalTest/Lo/Hi + инварианты streamsDisjoint,
-                               spentNonneg, spentTotal (Σ spent ≤ δtotal), finalIsolated
-audit_consume_alpha_exact    : трата α уменьшает remaining ровно на α
-audit_consume_alpha_valid    : Σ spent' = Σ spent + α ≤ δtotal, остаток ≥ 0
-audit_streams_disjoint       : продвижение курсора не ломает непересечение
-audit_rejected_consumed      : индекс ниже курсора отвергнутого потока не входит
-                               в свежий срез никакого потока
-audit_false_harm_bounded     : P(Bad t) ≤ spent t ⇒ P(нет ложного вреда старым задачам) ≥ 1 − δtotal
-audit_alpha_spends_radius    : 2e^{−2nε²} ≤ spent t ⇒ хвост покрыт бюджетом
-final_test_untouched         : flag=false ⇒ ни один поток не покрывает индекс финального теста
-audit_touch_final_flips / audit_touch_final_breaks : касание финального теста переключает флаг
-```
-
-Границы: floors/current gain — поля (теорема о «выигрыше» потребовала бы полной
-семантики гейта); семантика метрик — на стороне измерения.
+Леджер: δ_total, потоки [lo, hi), полы задач, spent(α на задачу), rejected, финальный тест.
+1. Трата α уменьшает remaining ровно на α; Σspent ≤ δ_total; потоки не пересекаются.
+2. P(Bad_t) ≤ spent_t ⇒ P(нет ложного вреда старым задачам) ≥ 1 − δ_total.
+3. Хвост 2e^{−2nε²} ≤ spent_t покрыт бюджетом; финальный тест не покрыт никаким потоком,
+   пока флаг не переключён (касание переключает флаг и ломает изоляцию).
 
 ## 15. Каскадные границы ошибки и ранговые бюджеты
 
-### 15.1 Прямоугольный bottleneck и space decoupling
+Формализация: [GradientBottleneck.lean](Hagi/Contracts/GradientBottleneck.lean), [GradientBottleneckIdentification.lean](Hagi/Contracts/GradientBottleneckIdentification.lean),
+[FactorRank.lean](Hagi/Architecture/FactorRank.lean), [ErrorProp.lean](Hagi/Core/ErrorProp.lean), [CascadeLeak.lean](Hagi/Architecture/CascadeLeak.lean),
+[IsoFrobCascade.lean](Hagi/Architecture/IsoFrobCascade.lean), [IsoFrobAlloc.lean](Hagi/Budget/IsoFrobAlloc.lean), [SafeQPStep.lean](Hagi/Step/SafeQPStep.lean),
+[ResidualVQ.lean](Hagi/Budget/ResidualVQ.lean).
 
-Мосты Hagi/Contracts/GradientBottleneck.lean и
-Hagi/Architecture/FactorRank.lean:
+### 15.1 Прямоугольный bottleneck и decoupling
 
-```
-coSelQ_mul_selP / emb_rank_eq      : row-embedding — изометрия ранга
-frobenius_selP_eq                  : ‖selP·C‖_F = ‖C‖_F
-eckart_young_lower_bound_rect      : rank B ≤ k → tail_rect(A,k) ≤ ‖A−B‖²_F
-gradient_bottleneck_bound_rect     : прямоугольный (Ctxt×Voc) градиентный bottleneck
-factor_update_rank_le              : rank(A·Bᵀ) ≤ r
-projI_add_projR / projI_idem / projR_idem : P_I = UUᵀ, P_R = I−UUᵀ, P_I+P_R = 1
-spaceDecoupling_zero_drift         : UᵀΔ = 0 → I-координаты нетронуты точно
-exists_orth_direction              : c < d → ∃ v ≠ 0, Uᵀv = 0
-spaceDecoupling_capacity           : P_R·v = v ≠ 0 — ёмкость R-направлений реальна
-```
+1. rank B ≤ k ⇒ Σ хвост сингулярных чисел A за k (прямоугольный) ≤ ‖A − B‖²_F.
+2. P_I = UUᵀ, P_R = I − UUᵀ, P_I + P_R = 1; rank(A·Bᵀ) ≤ r.
+3. UᵀΔ = 0 ⇒ I-координаты не тронуты точно; при c < d существует v ≠ 0 с Uᵀv = 0 — ёмкость R-направлений реальна.
+4. Ранг головы D ⇒ rank Δ ≤ 2D — посылка. При k = 0 оценка вырождается в ‖A‖² ≤ ‖A − B‖².
 
-При `k = 0` bound вырождается в `‖A‖² ≤ ‖A−B‖²`; rank(Δ) ≤ 2D из ранга головы —
-посылка.
+### 15.2 Спектральная идентификация Eckart–Young
 
-### 15.2 Прямоугольная спектральная идентификация Eckart–Young
+Хвост встроенной квадратной матрицы = спектр прямоугольных сингулярных значений; k < rank A ⇒ σ_k > 0;
+хвост-сумма = Σ (истинный прямоугольный хвост)². Мост к LinearMap.singularValues Mathlib не закреплён.
 
-`Hagi/Contracts/GradientBottleneckIdentification.lean` — хвост встроенной
-квадратной матрицы равен спектру прямоугольных `singularValues`:
+### 15.3 Утечка каскада для projected-адаптеров
 
-```
-selP_conjTranspose_mul_selP        : inj injective → (selP inj)ᴴ·selP inj = 1
-embedded_gram_eq                   : (selP inj·A)ᴴ·(selP inj·A) = Aᴴ·A
-embedded_eigenvalues₀_eq           : eigenvalues₀ встроенного Gram = eigenvalues₀ Aᴴ·A
-embedded_singularValues_eq_rect    : singularValues₀ (selP inj·A) = Rectangular.singularValues A
-                                     на Fin(min #m #n)
-singularValues_pos_of_lt_rank_rect : k < rank A → σₖ > 0
-rectangularTail / tail_sum_sq_truncatedSingularValues_tail_eq
-                                   : хвост-сумма §15.1 = Σ (истинный прямоугольный хвост)²
-eckart_young_lower_bound_rect_true_tail : rank B ≤ k → Σ tail_rect(A,k)² ≤ ‖A−B‖²_F
-gradient_bottleneck_bound_rect_true_tail : consumer для logitGradRectM
-```
+1. propagate(S, x) − propagate(S, y) = propagateLin(S, x − y); ‖propagateLin S δ‖ ≤ G·‖δ‖,
+   G = Π_m ‖J_m‖; если все ‖p‖ ≤ 1, то G ≤ 1.
+2. Адаптер ε = ΔR·(P_R x): ‖net(W + wΔR, x) − net(W, x)‖ ≤ |w|·L_stack·‖ΔR‖·‖P_R x‖.
+   Утечка линейна по router-весу w (точно): убивают её только router (w → 0) или rank-capture (ρ_tail → 0).
+3. Изоляция в одну сторону: Uᵀ·A_orth = 0 защищает инъекцию, но не readback Uᵀh; защита readback
+   требует гейтинга или посылки UᵀΔ = 0.
 
-Носитель — матричный/`eigenvalues₀`; мост к `LinearMap.singularValues` Mathlib
-не закреплён.
+### 15.4 Изотропно-фробениусовы чувствительности и SafeQP
 
-### 15.3 Cascade leak bound для projected adapters
+1. Точно: Σ_i ‖J·e_i‖² = ‖J‖²_F; iso = ‖J‖²_F/d ≤ ‖J‖²_op; каскадная энергия ≤ G².
+2. Точно: ‖M + ηW‖²_F = ‖M‖²_F + 2η⟨M, W⟩_F + η²‖W‖²_F.
+3. Линейного приёмного теста для билинейных шагов недостаточно: ∀tol ∃η — тест проходит, а drift η²‖W‖² > tol.
+   Второй порядок: (L/2)η²‖d‖² − eps ≤ η⟨g, d⟩ ⇒ ΔL ≤ eps. Предобусловливание d = QᵀQg: ⟨g, d⟩ ≥ 0.
+4. Аллокация: чувствительность слоя iso·hScale; closed-form экспоненциальная аллокация оптимальна.
+Мотивация: изотропная калибровка дала MSE 2.2e-5 против 2.5e-5 uniform.
 
-`Hagi/Core/ErrorProp.lean` + `Hagi/Architecture/CascadeLeak.lean`, носитель
-`propagate`:
+### 15.5 Произведение квантованных факторов: ResidualVQ
 
-```
-propagate_sub (ErrorProp, additive):
-  propagate L a − propagate L b = propagateLin L (a − b)
-cascadeGain L = ∏_m ‖J_m‖
-propagateLin_norm_le: ‖propagateLin L δ‖ ≤ cascadeGain L · ‖δ‖
-cascadeGain_le_one:   (∀ p ∈ L, ‖p.1‖ ≤ 1) → cascadeGain L ≤ 1
-
-cascade_leak_bound:
-  ‖propagate S (x + w • ε) − propagate S x‖ ≤ |w| · cascadeGain S · ‖ε‖
-cascade_leak_bound_op:
-  ε = ΔR *ᵥ (projR U *ᵥ x) ⇒
-  ‖net(W + w·Δ_R, x) − net(W, x)‖ ≤ |w| · L_stack · ‖ΔR‖ · ‖P_R x‖
-cascade_leak_bound_contractive: (∀ ‖p.1‖ ≤ 1) ⇒ gain выпадает
-cascade_leak_router_linear: leak(w) = w • leak(1)  (ТОЧНО)
-cascade_leak_eq_empty: S = [] ⇒ равенство
-tailDiag_mulVec_norm_le:
-  ‖tailDiag m r s *ᵥ y‖ ≤ sqrt(rhoTail m s r · ∑ s j²) · ‖y‖
-cascade_leak_bound_rhoTail:
-  leak ≤ |w| · L_stack · sqrt(rhoTail · ∑ s j²) · ‖P_R x‖
-readback_noise_witness (0 < c ⇒ ∃ n ≠ 0, Uᵀ *ᵥ n ≠ 0)
-```
-
-Утечка линейна по router-весу `w`; проекция P_R сама по себе границу не
-обнуляет — убивают утечку только router (`w → 0`) или rank-capture (`rhoTail →
-0`). Isolation в одну сторону: `Uᵀ * A_orth = 0` (`fiberSplitOrtho`) защищает
-инъекцию (`fiber_injection_preserves_cortex`), но не readback `Uᵀ h`
-(`readback_noise_witness`); защита readback требует гейтинга или посылки `Uᵀ *ᵥ
-Δ = 0` из `spaceDecoupling_zero_drift`.
-
-### 15.4 Isotropic-Frobenius sensitivities и SafeQP drift
-
-`Hagi/Architecture/IsoFrobCascade.lean` + `Hagi/Budget/IsoFrobAlloc.lean` +
-`Hagi/Step/SafeQPStep.lean`:
-
-```
-columnEnergy_basis (ТОЧНО, без вероятности):
-  ∑ i ‖J *ᵥ e_i‖² = frobSq J
-isoFrobEnergy J = frobSq J / d
-isoFrobEnergy_eq_basis_avg:  iso = базисное среднее
-isoFrobEnergy_le_opNorm_sq:  frobSq J / d ≤ ‖J‖²
-propagateLin_frobEnergy_le:
-  ‖propagateLin S δ‖₂² ≤ (∏ frobSq J_l) · ‖δ‖₂²
-propagateLin_isoEnergy_le:
-  ≤ d^|S| · ∏(frobSq_l / d) · ‖δ‖²
-isoCascadeEnergy_le_cascadeGain_sq:
-  isoCascadeEnergy S ≤ cascadeGain S²
-
-frobSq_add_smul:  frobSq (M + η•W) = frobSq M + 2η·frobInner M W + η² · frobSq W  (ТОЧНО)
-frobSq_smul:      frobSq (η•W) = η² frobSq W
-safeqp_linear_test_insufficient:
-  ∀ tol ∃ η: линейный тест (g = 0 ⇒ ⟪g,d⟫ = 0 ≥ −tol) проходит,
-  а точный drift η²·frobSq W > tol
-safeqp_second_order_acceptance:
-  (L/2)·η²·‖d‖² − eps ≤ η·⟪g,d⟫ ∧ descent-лемма ⇒ dL ≤ eps
-safeqp_precond_conflict_free:
-  d = (QᵀQ) *ᵥ g ⇒ ⟪g,d⟫ = ‖Q*gᵥg‖² ≥ 0
-
-isoFrobSensitivity Jtail hScale j = isoFrobEnergy (Jtail j) * hScale j
-weightedExpAllocation_isoFrob_optimal:
-  c := isoFrobSensitivity ⇒ closed-form экспоненциальная аллокация оптимальна
-  (транспорт weightedExpAllocation_optimal)
-```
-
-Изотропное среднее не превышает worst-case усиление `cascadeGain`; для
-linfty-op-нормы обратное `frobSq ≥ d‖J‖²` ложно. Мотивация (не Lean-посылка):
-спектральные произведения `∏‖J_k‖` переоценивают ранние слои и голодают
-поздние; изотропно-фробениусова калибровка дала MSE 2.2e-5 против 2.5e-5
-uniform. Линейного приёмного теста для билинейных шагов недостаточно.
-
-### 15.5 Product-of-quantized-factors: ResidualVQ
-
-Мотивация (не Lean-посылка): одностадийное 3.2-бит `q(A)·q(B)` роняет
-нелинейные адаптеры до ~50%; двухстадийный ResidualVQ возвращает 94%+.
-`Hagi/Budget/ResidualVQ.lean`:
-
-- Точное разложение
-  `(A+EA)(B+EB) − AB = EA·B + A·EB + EA·EB` (`quantProd_decompose`).
-- `frobSq_mul_le`: `frobSq(A·B) ≤ frobSq A · frobSq B` (прямоугольная
-  субмультипликативность, носитель `Hagi.Core.frobSq`).
-- `quantProd_frob_bound`; относительная форма `quantProd_relError` и
-  `_sq`: при пофакторных относительных ошибках e, f ошибка произведения
-  подчиняется `(e + f + e·f)²`; `quantProd_crossTerm_amplifies`: при равных e
-  экспонента ≥ 2e. Произведение никогда не квантуется «дешевле» суммы
-  ошибок факторов.
-- Двухстадийная композиция: `W − (R1+R2) = (W−R1) − R2` точно
-  (`residualTwoStage_exact`); ошибка после второй стадии ≤ ε2
-  (`residualTwoStage_error_le`) и аддитивный сертификат ≤ ε1 + ε2
-  (`residualTwoStage_error_le_add`); BF16-head мост на сетке 2⁻⁸: итог
-  ≤ ε1 + 2⁻⁸·ε1 (`residualHeadBudget`).
-
-Рецепт: биты на фактор — по закону `(e+f+ef)²`; произведение — только через
-резидуальную вторую стадию (аддитивная, не мультипликативная композиция
-ошибки).
+1. Точно: (A + E_A)(B + E_B) − AB = E_A·B + A·E_B + E_A·E_B; ‖AB‖²_F ≤ ‖A‖²_F‖B‖²_F.
+2. Относительные ошибки e, f факторов ⇒ ошибка произведения ≤ (e + f + ef)²; при e = f экспонента ≥ 2e.
+   Произведение никогда не квантуется «дешевле» суммы ошибок факторов.
+3. Две стадии: W − (R₁ + R₂) = (W − R₁) − R₂ точно; ошибка ≤ ε₂, сертификат ≤ ε₁ + ε₂;
+   BF16-head на сетке 2⁻⁸: итог ≤ ε₁ + 2⁻⁸·ε₁.
+Рецепт: биты на фактор — по закону (e + f + ef)²; произведение — через резидуальную вторую стадию.
+Мотивация: одностадийное 3.2-бит роняет нелинейные адаптеры до ~50 %, двухстадийное возвращает 94 %+.
 
 ## 16. Исполняемый путь против spec-селекторов
 
-Критерий изоляции — `Classical.choose`/existence-witness в `def`, а не флаг
-noncomputable: над ℝ почти каждая замкнутая формула помечена noncomputable лишь
-потому, что ℝ классический. Choose-селекторы — математические selection
-contracts, потребляемые только теоремами.
+Критерий изоляции — existence-witness (Classical.choose) в def, а не флаг noncomputable
+(над ℝ почти всё noncomputable лишь потому, что ℝ классический). Choose-селекторы —
+математические контракты, потребляемые только теоремами.
 
-Исполняемый путь:
+Исполняемый путь: шаг η = 4A/R'² или 0 ([BatchCEDescentLogitRange.lean](Hagi/Model/BatchCEDescentLogitRange.lean));
+направление при B = 2: g₀ + τ(g₁ − g₀) ([ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean));
+bound QP-шага ([SafeQPStep.lean](Hagi/Step/SafeQPStep.lean)); дискретный выбор — Bool guard + argmin
+([Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)); кодек dyadic 16-бит; поблочный scale-селектор (§6.2).
 
-- шаг: [BatchCEDescentLogitRange.lean](Hagi/Model/BatchCEDescentLogitRange.lean) —
-  `if R'=0 then 0 else 4A/R'²`;
-- направление (B=2): [ProjectionDescent.lean](Hagi/Step/ProjectionDescent.lean) —
-  `g0+τ(g1−g0)`; связь с общим случаем —
-  [BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean);
-- bound шага QP: [SafeQPStep.lean](Hagi/Step/SafeQPStep.lean);
-- дискретный выбор:
-  [Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean)
-  (Bool `admissionGuard` + `List.argmin`), мост
-  [Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean);
-- кодек: `dyadicPayload`/`dyadicBlock` (BitVec 16) и packed-decode теоремы;
-- поблочный scale-селектор `selectedGroupScalesExec` (§6.2).
+Spec-only: min-norm над convex hull ([BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean)); SafeQP как теорема
+([SafeQP.lean](Hagi/Step/SafeQP.lean)); robust-селектор — исполняется как finiteSelection с полом q_floor + eps;
+точные конечные селекторы над dyadic-кодами ([CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean),
+[CEJointScale.lean](Hagi/Model/CEJointScale.lean)). Joint-селектор (255^G присваиваний) — проблема стоимости,
+не конструктивности; исполняемая форма — поблочный суррогат, 255·G вызовов.
 
-Spec-only селекторы (исполняемых потребителей нет):
+## 17. Нейро-символьный слой: булева голова Венна и ANF
 
-- [BatchCEDescent.lean](Hagi/Model/BatchCEDescent.lean) —
-  existence-witness минимальной нормы над convex hull;
-- [SafeQP.lean](Hagi/Step/SafeQP.lean) — теорема (premise-form);
-- [Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean) и
-  [Controller.lean](Hagi/Unified/ParetoExecution/Controller.lean) —
-  noncomputable selection contracts; robust-вариант исполняется как
-  `finiteSelection` с консервативным floor `qfloor+eps`;
-- [CEGroupedScale.lean](Hagi/Model/CEGroupedScale.lean) и
-  [CEJointScale.lean](Hagi/Model/CEJointScale.lean) — точные конечные
-  селекторы над dyadic-кодами.
+Формализация: [BoolVenn.lean](Hagi/Data/BoolVenn.lean), [VennHead.lean](Hagi/Model/Logic/VennHead.lean),
+[LogicChoiceCert.lean](Hagi/Contracts/LogicChoiceCert.lean), [VennPacking.lean](Hagi/Runtime/VennPacking.lean),
+[AnfTransform.lean](Hagi/Data/AnfTransform.lean).
 
-Оба scale-селектора — разрешимо-конечный поиск (255 кодов/блок, `Fin 255`), а
-не выбор по неразрешимому предикату. Проблема joint-селектора
-`selectedCoupledScales` (255^G присваиваний, `jointCandidateCount`) —
-стоимость, а не конструктивность; исполняемая форма — поблочный суррогат
-`selectedGroupScalesExec` с мостом `selectedGroupScalesExec_cost_eq`, 255·G
-logical score calls, `localEvaluationCount_le_jointCandidateCount`.
+Все 16 булевых функций двух переменных — маски на 4 атомах решётки Венна; слой — 4 ReLU + линейная
+голова с {0,1}-весами. Реальный масштаб — n ≤ 4–5 входов; «логика вообще» не заявлена.
 
-## 17. Нейро-символьный точный слой: булева голова Венна и ANF
+1. Голова точна на таблице истинности (64 случая); логиты [f, 1 − f] с зазором 1 — certified argmax при 2eps < 1;
+   тернарная квантизация {0,1}-весов тождественна (штраф 0).
+2. Обучение выбора маски: 16 классов, лог-линейная голова по атомным признакам; спуск — машина §3.9
+   с certified drop 2A²/R'². Сертификат покрывает спуск choice-CE и точное исполнение выбранной маски,
+   но не правильность выбора (exact ≠ true).
+3. Упаковка: 16×4 трита = 13 байт flat (12 невозможно: 3^64 > 2^96); dyadic с масштабом на блок — 26 байт,
+   общий масштаб — 14 байт. Счёт — ⌈n/5⌉; потоковый кодировщик не инстанцирован.
+4. Адамар H₄: спектр маски; (1/2)·H ортонормальна.
+5. CE-пол на single-атом батчах: вероятность любой маски ≤ 1/8 ⇒ средний CE ≥ ln 8 (инфимум ровен);
+   minimax против adversary-маски — ln 16. Скоуп — лог-линейная single-atom голова.
+6. Композиция: sum = XOR, carry = AND, borrow = ¬x∧y; (2·AND + XOR) mod 4 = (x + y) mod 4. Полный
+   трёхвходовой сумматор вне двухпеременной решётки.
+7. ANF/Möbius: бабочка — инволюция; коэффициент c_S = ⊕_{x ⊆ S} f(x) в ZMod 2; roundtrip для всех n.
+   Композиция f(g, h): S-опорные g, h дают S-опорную композицию для любого f.
+8. Dispatch: ровно один применимый → его значение; ни одного → default; оба с разногласием → abstain
+   (точное совпадение диапазонов; чтение-подмножество отвергнуто). Priority-версия: первый применимый,
+   поздние кандидаты не определяют результат. Сквозная эквивалентность Python V3 не заявлена.
 
-Все 16 булевых функций двух переменных — маски `Fin 4 → Bool` на решётке Венна
-(4 атома-конъюнкции); слой реализуется 4 ReLU-нейронами + линейной головой с
-{0,1}-весами.
+## 18. Энергетический контур: парная энергия, mean-field, PL
 
-- [BoolVenn.lean](Hagi/Data/BoolVenn.lean): `venn_universal`
-  (каждая `Bool → Bool → Bool` — маска, 64 случая), `rank_histogram` (ранги
-  `1-4-6-4-1`), `de_morgan`/`de_morgan_involution` (инволюция дополнения
-  маски на тех же входах; вариант с отрицанием входов ложен), `hasse_edges`
-  (ровно 32 ориентированных ребра).
-- [VennHead.lean](Hagi/Model/Logic/VennHead.lean):
-  `vAtoms_sum_one` (атомы one-hot на {−1,+1}-входах); `vennHead_exact` —
-  64-случайный мост голова↔таблица истинности; `venn_certified` —
-  композиция с `Hagi.Cert.CertifiedArgmax.certified_argmax_strict`: логит-пара
-  `![f, 1−f]` с eps-зазором ровно 1, сертифицированный argmax-индекс равен
-  значению истинности при `2ε < 1`; `venn_mask_ternary` — `Hagi.Runtime.qTern`
-  (масштаб 1) тождественен на {0,1}: штраф квантования весов головы ровно 0.
+Формализация: [PairwiseCategorical.lean](Hagi/Energy/PairwiseCategorical.lean),
+[Core.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean), [EnergyCoordinateStep.lean](Hagi/Energy/EnergyCoordinateStep.lean).
 
-Граница: точность для логики двух переменных, а не «решение логики вообще»;
-реальный масштаб mask-линейных голов — `n ≤ 4-5` входов; bf16-точность малых
-целых не композится с `Hagi/Runtime/BF16Delta.lean` без нового API.
+Третий контур HAGI (нейро-стек | символьная голова | energy-движок для конфликтов переменных).
+H = (1/2)·Σ_i Σ_{j≠i} K_ij(x_i, x_j), симметрия K не предполагается; F(δ_x) = H(x) точно при любом β.
+Знак: CRAM — exp(−E/T) (низкая энергия = высокий логит); Hopfield — exp(βE) с H = −E; мост — только явный адаптер.
 
-### 17.1 CE-обученный выбор маски под сертифицированным гвардом
+1. Точная декомпозиция: F(p) = E_{∏p_i}[H] + (1/β)·ΣΣ p·ln p.
+2. Псевдоправдоподобие J = (1/|ι|)·Σ_i −ln q_i(y_i) — почленно средняя условная CE ⇒ применим
+   инструментарий §2–§3; J ≥ 0.
+3. Mean-field шаг: обновление одной координаты i меняет полную свободную энергию ровно на
+   одно-клеточную разность S(hz, 0, q_i) − S(hz, 0, p_i) — чистая линейность. Локальное поле
+   h_i(a) = B_i(a) + (1/2)·Σ_{j≠i} Σ_b (K_ij(a, b) + K_ji(b, a))·p_j(b). Якорь (Fin 2 × Bool, асимметричная K):
+   hz = 6 и 3/2, дельта = дельта одно-клеточной = 4.5.
+4. При β > 0 гиббсовское обновление координаты не увеличивает F (дельта = (1/β)·KL ≥ 0), строго
+   убывает при p_i ≠ q_i.
+Граница: фон заморожен, один шаг одной координаты, сходимость не заявлена.
 
-[LogicChoiceCert.lean](Hagi/Contracts/LogicChoiceCert.lean):
-выбор маски как CE-задача. 16 масок — классы (`Fintype (Fin 4 → Bool)`);
-лог-линейная голова по атомным признакам `choiceFeatures v j =
-vAtoms·maskReal`; при единичных параметрах логит класса v равен выходу
-`vennHead (cand v)` (`choiceFeatures_logit_ones`). Спуск — машина §3.9
-(`batchLoss_logitSafeStep_le_residual`) на choice-batch; `choiceCEMetrics` +
-`choiceCE_transitionStep_progress`: спуск choice-CE с certified drop `2·A²/R'`,
-floors тривиальны (`batchLoss_nonneg`), исполнение точно (`vennHead_exact`).
-Витнес `choice_certified_behavior`: батч из двух кандидатов (const-false, AND),
-`R' = 1/4` точно.
+## 19. CRAM: дискретное ядро и непрерывная функция Ляпунова
 
-Сертификат покрывает спуск CHOICE-CE и точное исполнение выбранной маски. Он не
-сертифицирует, что выбранная функция правильная: голова может верно спускать CE
-и выбрать неверную маску («exact ≠ true»).
+Формализация: [SingleCellDescent.lean](Hagi/Energy/SingleCellDescent.lean), [EnergyCoordinateStep.lean](Hagi/Energy/EnergyCoordinateStep.lean),
+[EnergyFlow.lean](Hagi/Energy/EnergyFlow.lean), [Pseudolikelihood.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean),
+[Core.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean).
 
-### 17.2 Спецификации процессора Венна
+### 19.1 Ход одной клетки
 
-- **Упаковка**
-  ([VennPacking.lean](Hagi/Runtime/VennPacking.lean)):
-  16×4 {0,1}-матрица = 64 трита (`vennTrits_count`, `vennTritRow` —
-  `ternaryValueEncode` на уровне 1). Flat 5-тритные блоки `ternaryByteBlock`
-  → `tritsBytes 64 = 13` байт (`flatVennBytes`); 12 байт невозможно
-  (`flatVenn_twelve_byte_impossible`, 3^64 > 2^96). Построчно — 4 трита на
-  строку: `rowByte_injective`, `rowBytes_card = 16`. Dyadic с масштабом на
-  блок (`dyadicBlock : BitVec 16`) → 26 байт (`dyadicVennBytes`); общий
-  масштаб — 13 payload + 1 байт масштаба (`scaleCode_byte`,
-  `sharedScaleVennBytes`) = 14 байт. Счёты — формула ⌈n/5⌉ на конкретном
-  размере; потоковый кодировщик не инстанцирован.
-- **Роль H₄** ([BoolVenn.lean](Hagi/Data/BoolVenn.lean)):
-  маска↔таблица
-  истинности на 4 атомах — тождество (`mask_truth_table_identity`,
-  `atomIdx_atomBools`); `vennWalsh` (= `Core.sylvester` порядка 4) —
-  преобразование спектра: `vennWalsh_sq` (H·H = 4•1),
-  `vennWalsh_mul_transpose`,
-  `(1/2)•vennWalshReal` ортонормален (`vennWalshOrthonormal`).
-- **CE-пол 16 классов на single-atom батчах** (там же): softmax-вероятность
-  любой маски ≤ 1/8 (`qAtom_le` — 8 масок делят сторону атома), значит
-  средний CE ≥ log 8 при любых θ и m (`singleAtomCE_floor`), инфимум ровно
-  log 8 (`singleAtomCE_align`: log 8 + log(1+e^{-t}), `singleAtomCE_tight`).
-  Против adversary-маски любая параметризация платит ≥ log 16
-  (`singleAtomCE_minimax`, `qAtom_worst_le ≤ 1/16`): minimax равен log 16,
-  log 8 — пол на маску. Вопреки полу `sign(θ>0)` восстанавливает все 16
-  масок (`sign_recover`). Скоуп — только лог-линейная single-atom голова.
-- **Композиция Хассе ADD4/SUB4**
-  ([VennHead.lean](Hagi/Model/Logic/VennHead.lean)):
-  двухканальная голова `venn2Head`: sum = XOR (`xorMask`, ранг 2), carry = AND
-  (`andMask`, ранг 1), borrow = ¬x∧y (`borrowMask`, ранг 1);
-  `venn2_adder_correct` ((2·AND+XOR) % 4 = (x+y) % 4), `venn2_suber_correct`
-  (мод-4 вычитание), `venn2_adder_real` (2·carry+sum = x+y). Трёхвходовой
-  полный сумматор вне двухпеременной решётки.
-- **ANF/Möbius ядро**
-  ([AnfTransform.lean](Hagi/Data/AnfTransform.lean)):
-  `anfTransform` (бабочка на `(Fin n → Bool) → Bool`) — инволюция
-  (`anf_inversion`); коэффициент = чётность по подкубу (`anf_subcube`,
-  `c_S = ⊕_{x ⊆ S} f(x)` в ZMod 2); roundtrip `anf_eval_eq` (все n); якоря
-  Fin 2 XOR/AND (`anfFin2_xor/and`, `anfFin2_xor_coeffs`).
-- **Композиция compose3** (там же): `anfCompose`
-  (f(g(x),h(x))); `anfCompose_coeff`, `anfCompose_eval`; `stencil_guard_sound`
-  — S-опорные g,h дают S-опорную композицию для любого f (no-false-coverage
-  контекст-абстенции); якорь Fin 2 OR∘(AND,XOR) (`anfFin2_compose`,
-  `anfFin2_compose_spot`). Collision abstention и диапазоны здесь не заявлены.
-- **Dispatch с collision abstention** (там же): `dispatchOrAbstain` —
-  применим ровно один → его значение; ни одного → default; оба → при
-  разногласии `Option.none`. `inRange` (точное совпадение множества позиций
-  контекста и `AnfCand.argRanges`; чтение-подмножество отвергнуто),
-  `dispatch_sound`/`dispatch_sound_default`, `abstain_sound` (коллизия ⇒
-  абстенция), `guard_disjoint_no_collision` (непересекающиеся непустые
-  диапазоны не коллизуют); якоря `anfFin2_dispatch_abstain/ok`.
-  `dispatchPriority` — значение первого применимого по приоритету:
-  `dispatchPriority_sound`, `dispatchPriority_shadow` (поздний кандидат не
-  определяет результат), `dispatchPriority_agree_sound`; якоря
-  `anfFin2_priority_shadow`, `anfFin2_priority_agree`. Обе семантики
-  сосуществуют (`dispatch_two_eq_priority`). Списки статические; сквозная
-  эквивалентность Python V3 не заявлена.
-
-
-## 18. Энергетический контур: парная энергия, mean-field свободная энергия и PL
-
-Третий вычислительный контур HAGI (нейро-стек | символьная Венн/ANF-голова |
-energy-движок, разрешающий конфликты переменных минимизацией свободной
-энергии). Взаимодействие — ordered-pair сумма `Σ_i Σ_{j≠i} K i j (x i) (x j)`,
-фактор 1/2 снаружи; симметрия K не предполагается. Одна конвенция в H и F,
-поэтому вершинное тождество
-([PairwiseCategorical.lean](Hagi/Energy/PairwiseCategorical.lean)) не требует
-диагональной поправки: `F(δ_x) = H(x)` точно при любом β.
-
-Знаковая конвенция: CRAM использует exp(−E/T) (низкая энергия = высокий логит:
-`conditionalLogit … = −H(y^{i←a})`); классический Hopfield — exp(β·E) с H = −E.
-Мост только через явный sign-адаптер; не утверждается.
-
-- Точная декомпозиция
-  ([PairwiseCategorical.lean](Hagi/Energy/PairwiseCategorical.lean)):
-  `F(p) = E_{∏p_i}[H] + (1/β)ΣΣ p log p` — свободная энергия есть ожидание
-  энергии на продукт-маргиналах плюс энтропийная надбавка.
-- Псевдоправдоподобие
-  ([Core.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean)):
-  `J = (1/|ι|)Σ_i −log q_i(y_i)` почленно равна средней условной CE
-  `ceDef (Pi.single (y i) 1) (softDef z_i)` на каноническом Prelude-стержне
-  — к PL применим инструментарий CEDescent/CEGradient по построению;
-  `pseudolikelihood_nonneg` — J ≥ 0.
-- Mean-field мост
-  ([EnergyCoordinateStep.lean](Hagi/Energy/EnergyCoordinateStep.lean)):
-  обновление ровно одной координаты i продукта-веря p меняет полную
-  `meanFieldFreeEnergy` ровно на одно-клеточную разность
-  `SC(hz, 0, q) − SC(hz, 0, p i)` — чистая линейность, без вероятностных
-  посылок. Локальное поле:
-  `meanFieldField B K p i a = B i a + (1/2)·Σ_{j≠i} Σ_b (K i j a b + K j i b
-  a)·p j b`
-  (1/2 снаружи ordered-двойного счёта; при симметричной K — классическое
-  `L_i(a)`). Числовой якорь Fin 2 × Bool с асимметричной K: hz true = 6,
-  hz false = 3/2, дельта полной энергии = дельте одно-клеточной = 4.5.
-- Следствия: `meanField_coordinate_gibbs_nonincreasing` — при β > 0 гиббсовское
-  обновление не увеличивает полную энергию (дельта = (1/β)·KL ≥ 0 по
-  `coordinate_kl_nonneg`); `meanField_coordinate_strict_drop_of_ne` — при
-  `p i ≠ q_i` строгое убывание через `kl_pos_of_ne` (q ≥ 0, p > 0, q ≠ p ⟹
-  klDef q p > 0).
-
-Граница: фон заморожен (hz на до-обновлённом p); только одно-координатный шаг;
-сходимость не утверждается.
-
-## 19. CRAM-динамика: дискретное ядро и непрерывная функция Ляпунова
-
-### 19.1 Одноклеточное дискретное ядро
-
-[SingleCellDescent.lean](Hagi/Energy/SingleCellDescent.lean): точная
-дельта переноса одной клетки. Общая форма (без симметрии K) — разность
-симметризованных полей; при симметричной K сворачивается в `L_i(a) − L_i(b)` с
-`L_i(a) = B_i(a) + Σ_{j≠i} K_ij(a, y_j)` — все партиционные члены без клетки i
-сокращаются точно. Жадность (`greedy_single_cell_nonincreasing`,
-`strict_drop_of_positive_margin`) не увеличивает энергию. Три определения —
-IsCoordinateMinimum / IsGlobalMinimum / IsValidSolution — не смешиваются
-(доказана только импликация global → coordinate; обратные зазоры — witness на
-Fin 2 × Bool).
-
-Координатный KL-сертификат
-([EnergyCoordinateStep.lean](Hagi/Energy/EnergyCoordinateStep.lean)): `F_i(p) −
-F_i(q_i) = (1/β)·KL(p‖q_i)`, `q_i = softDef(−β·h_i)` — точный монотонный
-сертификат мягких координатных обновлений; безопасная дискретная альтернатива
-шагам Эйлера.
+1. Дельта переноса клетки i в состояние a — разность симметризованных полей; при симметричной K
+   сворачивается в L_i(a) − L_i(y_i), L_i(a) = B_i(a) + Σ_{j≠i} K_ij(a, y_j).
+2. Жадный ход не увеличивает энергию; строго убывает при положительной марже.
+3. IsCoordinateMinimum / IsGlobalMinimum / IsValidSolution не смешиваются (доказано только
+   global → coordinate; обратные — контрпримеры).
+4. KL-сертификат мягкого обновления: F(p) − F(q_i) = (1/β)·KL(p_i‖q_i), q_i = softmax(−βh_i).
 
 ### 19.2 Непрерывная функция Ляпунова
 
-[EnergyFlow.lean](Hagi/Energy/EnergyFlow.lean): алгебраический слой
-(softmax-Legendre, градиент logsumexp = p, дисперсионная форма гессиана
-`uᵀ(diag p − ppᵀ)u = Σ p u² − (Σ p u)²`, калибровочное направление H1 = 0) и
-теорема: при поставленной дифференцируемой кривой v(t), удовлетворяющей CRAM
-ODE `u = −(1/τ)(v + localMeanField p)` поточечно, производная энергии равна
-`−τβ·Σᵢ Var_{pᵢ}(uᵢ) ≤ 0` (`cram_continuous_energy_nonincreasing`). Имя —
-невозрастание, не сходимость; существование ODE-решения и дискретные шаги
-Эйлера не покрываются.
+По кривой v(t), удовлетворяющей CRAM ODE u = −(v + localMeanField p)/τ: dE/dt = −τβ·Σ_i Var_{p_i}(u_i) ≤ 0.
+Имя — невозрастание; существование решения ODE и шаги Эйлера не покрываются.
 
-### 19.3 Sparse local field
+### 19.3 Разреженное локальное поле
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, SparseField]) Соседство
-`N : ι → Finset ι`; носитель связи `couplingSupportedOn N K` (j ∉ N i → K i j a
-b = 0); `sparseLocalField N B K y i a = B i a + ∑_{j ∈ N i} K i j a (y j)`.
+1. N(i) без само-соседств; связь поддержана на N (j ∉ N i ⇒ K_ij = 0) ⇒ sparse-поле = плотное.
+2. Работа: n·|α|² против Σ_{i}|N(i)|·|α|²; строго меньше при собственном подмножестве соседей.
+   Якорь: клетка с 2 соседями из 3 — 8 < 12. Что произвольный K допускает малое N — не теорема.
 
-- `sparse_neighbours_subset`: без само-соседств `N i ⊆ univ \ {i}`
-  (посылка load-bearing).
-- `sparse_localField_eq_dense`: при носителе связи и без само-соседств
-  sparse-поле равно плотному `localField`.
-- `sparse_update_energy_delta_eq`: при симметричном K дельта одноклеточного
-  хода плотной `pairwiseEnergy` равна разности sparse-полей.
-- Счёт: `localField_dense_work` / `localField_sparse_work`
-  (`card·(card α)²` и `Σ_{j∈N i} card α²`; work-model определения);
-  `localField_op_count_le`; `localField_op_count_lt` (строго при собственном
-  подмножестве соседей и `0 < card α` — посылка необходима);
-  `neighbour_card_le`.
-- `sparse_support_of_symmetric`: симметричный K + носитель ⇒ транспонированная
-  сторона тоже нулевая.
+### 19.4 Устойчивость к шуму полей
 
-Якорь: Fin 4, клетка 0 с соседями {1,3}: sparse = dense; работа `2·4 = 8 < 12 =
-3·4`. Счёт — ℕ-произведения без O-нотаций; что произвольный K допускает малое N
-— не теорема.
+1. |L̂ − L| ≤ ε ⇒ |Δ̂ − Δ| ≤ 2ε (точна). 2ε < L̂(y_i) − L̂(a) ⇒ истинная энергия строго убывает;
+   stall ниже пола 2ε возможен.
+2. BF16: ε = 2⁻⁸·max_b|L_i(b)|; гвард принимает при марже > 2⁻⁷·max|L|.
+3. При пустой окрестности обновление латента точно за один шаг.
 
-### 19.4 Числовая устойчивость: гварды под шумом полей
+### 19.5 Терминация и фокусная политика
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, NumericalRobustness])
+1. На конечном пространстве строго улучшающаяся траектория имеет длину ≤ |{H(x)}|; бесконечной
+   убывающей цепи нет, rate не заявляется.
+2. Терминальное состояние — координатный минимум (≠ глобальный ≠ валидное решение, §23).
+3. Негативный аудит: фокусный вес «несогласие клетки» нарушает INVARANCE §22 (вес клетки 3 → 0
+   после её хода) — стационарность фокусного сэмплера не сертифицирована.
 
-- `guarded_energy_delta_error`: из `|L̂_i(a) − L_i(a)| ≤ ε` следует
-  `|Δ̂ − Δ| ≤ 2ε`, где `Δ = E(y^{i←a}) − E(y) = L_i(a) − L_i(y_i)` при
-  симметричной K. 2ε точна (две оценки поля); без симметрии дельта есть
-  разность симметризованного поля, и посылки только на localField мало.
-- `guarded_energy_delta`: `2ε < L̂(y_i) − L̂(a)` ⇒ истинная энергия строго
-  убывает. Отвержение информации не несёт (истинная маржа 2, вычисленная 0,
-  ε = 1); stall ниже пола 2ε возможен.
-- `guarded_greedy_strict_drop`: композиция с
-  `strict_drop_of_positive_margin` в two-phase frozen-z постановке (шов
-  `localField_visibleBiasWithZ`).
-- `latent_update_degree_zero_exact_after_one`,
-  `latent_update_degree_zero_one_step_is_fixed`: при пустых окрестностях
-  обновление константно и точное за один шаг (случай Δ = 0 не скрыт —
-  `latent_iterate_err_bound` требует `0 < Δ`).
-- BF16-инстанциация ε: `Hagi.Runtime.BF16Delta.abs_sub_le_of_isNearest_normal`
-  даёт ε = 2⁻⁸·max_b |L i b|; гвард принимает при марже > 2⁻⁷·max_b|L i b|.
-  Ниже нормального диапазона посылка не заявляется.
+## 20. Латентное энергетическое поле: выпуклость, сжатие, неподвижная точка
 
-### 19.5 Терминация жадного поиска и фокусная политика
+E_z = (m/2)·Σz² − (1/2)·Σ_i z_i·Σ_{j∈N i} z_j − z_G (m > Δ, симметричная смежность).
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, GreedyTermination])
-
-- `greedy_strict_search_terminates`: на конечном пространстве строго
-  улучшающаяся траектория имеет длину ≤ `Fintype.card (Set.image H univ)`
-  (значения вдоль траектории попарно различны). Бесконечной строго убывающей
-  цепи нет; rate/сложность не заявляются.
-- `greedy_search_terminal_is_coordinate_minimum`: состояние без строго
-  положительной локально-полевой маржи любого хода — координатный минимум.
-  Координатный минимум ≠ глобальный ≠ валидное решение (§23).
-- Негативный аудит: `focusedDisagreementWeight` (вес ячейки = её несогласие
-  `Σ_a max 0 (L_i(y_i) − L_i(a))`) нарушает посылку INVARIANCE §22:
-  `concrete_focus_policy_violates_invariance` — на фикстуре Fin 2 × Bool
-  после жадного хода ячейки 0 вес ячейки 0 падает 3 → 0. Стационарность
-  практического фокусного сэмплера не сертифицирована.
-
-## 20. Латентное энергетическое поле: выпуклость, сжатие и неподвижная точка
-
-Латентная квадратичная энергия Maze-Hard на конечном графе-носителе
-([Core.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean)).
-
-Конвенция: сосед-суммовая форма `E_z = (m/2)·Σz² − (1/2)·Σ_i z_i·(Σ_{j∈N i}
-z_j) − z_G`; при симметричной смежности равна реберной. Якорь path-фикстура Fin
-4 (m = 3, G = 0): `z* = 21/55`-решётка.
-
-- Диагональное доминирование: `((m−Δ)/2)·Σw² ≤ Q(w)` — через
-  `2|w_i||w_j| ≤ w_i²+w_j²`; колонная часть ограничена Δ только через
-  симметрию графа. При `m = Δ` форма полуопределена (Fin 2 loop-граф), при
-  `m < Δ` принимает отрицательные значения.
-- Строгая выпуклость и единственность
-  ([Pseudolikelihood.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean),
-  `latent_unique_min`): Bregman-chord тождество
-  `Q(λa+(1−λ)b) = λQ(a)+(1−λ)Q(b) − λ(1−λ)Q(a−b)`; неподвижная точка
-  обновления ⟺ нулевой градиент (`latent_fixed_iff_grad`).
-- ℓ∞-сжатие: обновление `z^{t+1}_i = (Σ_{j∈N i} z^t_j + 1[i=G])/m` —
-  сжатие с фактором Δ/m < 1 (`latent_update_contraction`); существование
-  минимизатора — Банах (`latent_update_fixed_exists`).
-- Геометрическая оценка `‖z^k − z*‖ ≤ (Δ/m)^k·‖z^0 − z*‖`
-  (`latent_iterate_err_bound`; реюз
-  [InexactContraction.lean](Hagi/Optimization/InexactContraction.lean)
-  при ε = 0; `0 < Δ` — явная посылка). Толерансная форма
-  `latent_settle_tolerance` задаёт горизонт осаждения ε_z фазы 1.
-- Двухфазный протокол `visible_descent_frozen_z`: фаза 1 — осадить z до
-  ε_z; фаза 2 — заморозить z в константный bias `visibleBiasWithZ B zc` и
-  запустить видимый CRAM-спуск §19.1 дословно. Совместные (z, p)-обновления
-  запрещены: z-ход меняет bias посреди спуска, дельта-тождество перестаёт
-  ограничивать полное изменение энергии.
-
-### 20.1 Носитель и достижимость неподвижной точки z*
-
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, LatentSupport];
-переносчик [LatentEnergy](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean), m
-> Δ, симметричная смежность.) Инъекция цели положительна (`1[i = G]`, знак +).
-
-- `latent_fixed_nonneg`: любая неподвижная точка неотрицательна — выводится
-  (в аргмин-индексе `m·z i = Σ_{N i} z j + 1[i=G] ≥ card(N i)·z i`).
-- `latent_fixed_goal_pos`: `1/m ≤ z* G`; `latent_fixed_ge_of_neighbour`:
-  `i ∈ N j ⇒ z* j / m ≤ z* i`.
-- `latent_fixed_pos_of_reachable`: `LatentPath N G i k` ⇒
-  `(1/m)^(k+1) ≤ z* i > 0`.
-- `latent_fixed_upper_bound`: `z* i ≤ 1/(m − Δ)`. Per-distance decay-оценка не
-  заявляется (требует структуры графа сверх ограниченности степени).
-- `latent_fixed_zero_off_closed`: на C', замкнутом по соседям и без цели,
-  `z* = 0` (заплатка снова неподвижная точка; `latent_fixed_unique` возвращает
-  её на z*).
-- Якоря: `zstar4 = ![21/55, 8/55, 3/55, 1/55]` (Fin 4, m=3, G=0):
-  `(1/3)^4 = 1/81 ≤ 1/55`, `21/55 ≤ 1 = 1/(3−2)`; `emptyN2/zstar2` (Fin 2):
-  `z* = ![1/3, 0]`, нуль на C' = {1}.
+1. Диагональное доминирование: ((m − Δ)/2)·‖w‖² ≤ Q(w); при m = Δ полуопределена, при m < Δ
+   принимает отрицательные значения.
+2. Строгая выпуклость (Bregman-chord): Q(λa + (1−λ)b) = λQ(a) + (1−λ)Q(b) − λ(1−λ)Q(a − b);
+   неподвижная точка ⟺ нулевой градиент; минимум единственный.
+3. Обновление z_i ← (Σ_{j∈N i} z_j + [i = G])/m — сжатие с фактором Δ/m < 1 ⇒ существование (Банах)
+   и ‖z^k − z*‖ ≤ (Δ/m)^k·‖z⁰ − z*‖; толеранс задаёт горизонт осаждения.
+4. Двухфазный протокол: фаза 1 — осадить z до ε_z; фаза 2 — заморозить z в bias и запустить
+   видимый CRAM-спуск §19.1. Совместные (z, p)-обновления запрещены.
+5. Носитель z*: z* ≥ 0; z*_G ≥ 1/m; достижимость за k шагов ⇒ z*_i ≥ (1/m)^{k+1} > 0;
+   z*_i ≤ 1/(m − Δ); на замкнутом по соседям множестве без цели z* = 0. Якорь Fin 4 (m = 3, G = 0):
+   z* = (21, 8, 3, 1)/55.
 
 ## 21. PL → локально-полевая CE с β и свободными клетками
 
-[CRAM.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/CRAM.lean):
-PL обучает ровно CE на −β·L_i по свободным клеткам.
+Формализация: [CRAM.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/CRAM.lean).
 
-- Носитель: `CRAMProblem` (allowed / givens / hgiven / hnonempty; поле названо
-  givens); `freeCells = {i : givens i = none}`.
-- Сокращение: при симметричной K дельта-тождество §19.1 читается как
-  константа `−H(y^{i←a}) = −L_i(a) + C_i(y)`, `C_i(y) = L_i(y_i) − H(y)`.
-  Якорь Fin 2 × Bool: LF_0(t)=3, LF_0(f)=0, H(t,t)=5, H(f,t)=2.
-- Shift-инвариантность: приватные `softDef_add_const` / `ceOneHot_add_const`.
-  `conditionalDist_eq_localField_softmax` —
-  `softDef(−β·H-варианта) = softDef(−β·L_i)` для любого β;
-  `pseudolikelihood_eq_local_CE_beta` — J_PL = среднее по свободным клеткам
-  `ceOneHot (y i)(−β·L_i)`.
-- Градиент (premise-form + chain rule): `pseudolikelihood_local_field_gradient`
-  — при `HasFDerivAt Lmap Lmap' θ` производная локальной CE =
-  `Σ_v (q_v − 1[v=t])·(−β·Lmap' h v)` (существующий
-  `CEGradient.fderiv_ceOneHot_comp_apply` на (−β)•Lmap);
-  `pseudolikelihood_freeCell_B_gradient` — B входит в L_i аффинно, fderiv
-  J_PL по B в направлении h =
-  `(1/|F|)·Σ_{i∈F}Σ_a (q_i(a) − 1[a=y_i])·(−β·h i a)`.
-- Параметризация: `symmetrizeCoupling` `(K̃+K̃ᵀ)/2` удовлетворяет hK
-  (`symmetric_parameterization_preserves_hK`).
-
-Граница: K-градиент не утверждается (K входит в L_i через литералы соседей
-y_j); сходимости/десцента нет — формула, не сертификат обучения; идентичности
-свободных клеток — беспремизная алгебра; hK — реальная посылка.
+1. При симметричной K: −H(y^{i←a}) = −L_i(a) + C_i(y); softmax(−βH) = softmax(−βL_i) для любого β.
+2. J_PL = среднее по свободным клеткам CE(y_i; −β·L_i) — PL обучает ровно CE на −β·L_i.
+3. Градиент (chain rule): dJ = Σ_v (q_v − [v = t])·(−β·L' h); по B — аффинно.
+4. Параметризация K̃ → (K̃ + K̃ᵀ)/2 сохраняет симметрию.
+Граница: K-градиент не утверждается; сходимости нет — формула, не сертификат.
 
 ## 22. Heat-bath ядро Гиббс-поиска: обратимость, стационарность, смешивание
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean])
+Формализация: [Core.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean), [Pseudolikelihood.lean](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean).
 
 ### 22.1 Ядро и обратимость
 
-Вес значения a в ячейке i — softmax `heatbathWeight B K T y i a = softDef (fun
-c => −L_i(c)/T) a`; ядро `heatbathKernel B K T i y z` равно весу `z i`, если z
-отличается от y только в ячейке i, иначе 0. Ядро не зажимает клампы само.
-
-- `heatbath_detailed_balance`: при симметричном K и T ≠ 0 ядро обратимо
-  относительно плотности Больцмана `e^(−E(y)/T)` (дельта-тождество §19.1 +
-  инвариантность localField вне движимой клетки). Якорь Fin 2 × Bool: вес
-  хода в худшее значение `e^(−3)/(1+e^(−3))`.
-- `heatbathKernel_rowsum` — строки суммы 1 без посылок;
-  `heatbath_stationary` — обратимость + стохастичность ⇒ стационарность
-  (`reversible_stationary`). Стационарность ≠ монотонность: при T > 0 вес
-  худшего значения строго положителен, ядро может поднять энергию.
-- `focused_mixture_stationary`: `Q = Σ_i w(y)_i·Q_i` сохраняет меру при двух
-  посылках — SUPPORT (каждое Q_i двигает только свою ячейку) и INVARIANCE
-  (`w(y^{i←a})_i = w(y)_i`; зависимость от других ячеек можно).
-  Безусловная «state-dependent mixture preserves stationarity» ложна
-  (контрпример flip-vs-stay на двух состояниях). Следствие
-  `focused_heatbath_mixture_stationary`: для heat-bath family остаются hK,
-  T ≠ 0, INVARIANCE, `Σ_i w(y)_i = 1`.
-- `focused_mixture_preserves_givens`: веса выбора, обнулённые на данных
-  ячейках, ⇒ ненулевой переход смеси сохраняет каждое данное значение.
+1. Вес значения a в клетке i: softmax(−L_i/T); ядро двигает только клетку i (клампы — не само).
+2. При симметричной K и T ≠ 0 ядро обратимо относительно e^{−E/T}; строки суммируются в 1 ⇒
+   стационарность. Стационарность ≠ монотонность: при T > 0 худшее значение имеет положительный вес.
+3. Фокусная смесь Q = Σ_i w_i(y)·Q_i сохраняет меру при двух посылках: SUPPORT (Q_i двигает
+   только свою клетку) и INVARIANCE (w_i(y^{i←a}) = w_i(y)). Безусловная версия ложна.
+   Веса, обнулённые на данных клетках, сохраняют givens.
 
 ### 22.2 Doeblin-миноризация и геометрическое смешивание
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, HeatBathMixing])
-`doeblinMinorized K c := 0 < c ∧ ∀ x y, c ≤ K x y`; `vecMul`/`hbChain` —
-pushforward и n-шаговая цепь.
-
-- `tv_pair_contraction`: row-stochastic ядро с entrywise-полом c сжимает
-  любую пару равномассовых векторов: `TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν)`
-  (стационарность не нужна; константа острая; слабые следствия
-  `tv_contraction_stationary_sharp`, `tv_contraction_stationary`).
-- `heatbathWeight_floor`: при разбросе полей `|L_i(a) − L_i(b)| ≤ M`, T > 0
-  каждый вес ≥ `e^(−M/T)/card α`.
-- `heatbath_doeblin_floor`: при разбросе полей и носителе (каждая цель —
-  одноячеечный ход) ядро миноризовано с `c = e^(−M/T)/card α`;
-  `heatbath_doeblin_floor_subsingleton` — носитель-посылка бесплатна при
-  `card ι ≤ 1`.
-- `stationaryDensity` — нормированная Болцмановская; `heatbath_tv_contraction`:
-  `TV(μK, π̂) ≤ (1 − c)·TV(μ, π̂)` (острая — `heatbath_tv_contraction_sharp`).
-- `heatbath_mixing`: `TV(μKⁿ, π̂) ≤ (1 − c)ⁿ`; `heatbath_mixing_time`: n ≥
-  `log e / ln(1 − c)` шагов достаточно для TV ≤ e.
-
-Границы: entrywise-пол для `card ι ≥ 2` без посылки носителя ложен;
-ирредуцибильность/апериодичность не заявлены; фокусная смесь вне области
-(нарушение INVARIANCE, §19.5); spectral gap / cutoff не заявлены.
+1. Row-stochastic ядро с entrywise-полом c: TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν) — остро.
+2. При разбросе полей |L_i(a) − L_i(b)| ≤ M каждый вес ≥ e^{−M/T}/|α| ⇒ c = e^{−M/T}/|α|.
+3. TV(μKⁿ, π̂) ≤ (1 − c)ⁿ; n ≥ ln(1/e)/ln(1 − c) шагов достаточно для TV ≤ e.
+Границы: пол без посылки носителя ложен при |ι| ≥ 2; ирредуцибильность, spectral gap, cutoff
+и фокусная смесь вне INVARIANCE (§19.5) не заявлены.
 
 ## 23. Сертифицированная остановка и разделение валидности
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean])
+1. Два сертификата: EnergyStop (E(y) ≤ τ) — эффективность (порог — эвристика); ValidityCertificate
+   (givens сохранены, ограничения выполнены) — продакшн.
+2. Разделение: если ∀y' E(y') ≤ τ ⇒ валиден, то EnergyStop ⇒ ValidityCertificate; вся нагрузка
+   на посылке. Свидетель провала: нуль-энергетическая невалидная доска.
+3. Penalty-энергии: конечная сумма неотрицательных штрафов, каждый ненулевой ≥ p_min, нулевые дают
+   валидность ⇒ E < p_min ⇒ валидность. Раскраска: K_ij(a, b) = [(i,j) ∈ E ∧ a = b];
+   E ≤ τ < 1 ⇒ givens сохранены и раскраска правильная (p_min = 1, family-optimal).
+Выученные энергии такой сепарации не имеют — приём только через независимый валидатор.
 
-- Два сертификата: `EnergyStop` (y, E(y) ≤ τ) — событие эффективности
-  (порог — эвристика); `ValidityCertificate` (y, preserves_givens +
-  satisfies_constraints) — продакшн-сертификат.
-- `stopping_sound_of_separation`: посылка «∀ y', E(y') ≤ τ ⇒ валиден»
-  переносит `EnergyStop` в `ValidityCertificate` — вся нагрузка на посылке
-  (форма certified-gate, как 2ε-зазоры certified-argmax). Свидетель провала:
-  нуль-энергетическая невалидная доска (Fin 2 × Bool).
+## 24. Типизированные CRAM-переходы в Cert-ядро
 
-### 23.1 Разделение для penalty-энергий: раскраска графов
+Носитель CRAMState: problem, board, latent, searchBudget, computeBudget, riskRem, deltaRem.
+Полярность: UtilityFloor | LossCeiling (потолок потерь c ⇔ пол −c для негативной цели).
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean, ValiditySeparation])
-
-- Ядро `energy_threshold_lt_min_penalty_implies_valid`: если энергия —
-  конечная сумма неотрицательных штрафов, каждый ненулевой ≥ pmin > 0, а
-  нулевые дают валидность, то `энергия < pmin ⇒ валидность`. Судоку/n-ферзей
-  покрываются абстрактно в premise-form.
-- Реализация: `coloringCoupling` — `K_ij(a,b) = 1[(i,j) ∈ edges ∧ a = b]`;
-  энергия конфликтов есть `pairwiseEnergy` с этим K; `coloringField` — унарный
-  штраф нарушения прецветки (givens).
-- `graph_coloring_zero_energy_iff_valid`: нулевая энергия (B = 0) ⇔
-  правильная раскраска (hnodiag: без диагональных рёбер).
-- `graph_coloring_separation`: энергия ≤ τ < 1 ⇒ givens сохранены (pmin = 1)
-  и раскраска правильная (каждое нарушенное ребро даёт оба упорядоченных
-  индикатора — ровно 1; family-optimal порог). `graph_coloring_stop_sep_valid`:
-  `EnergyStop` при τ < 1 производит `ValidityCertificate` через
-  `stopping_sound_of_separation` с доказанной посылкой;
-  `graph_coloring_stop_proper` — бинарный спутник (унарный слот C
-  сертификата не выражает рёберные ограничения).
-
-Выученные энергии такой сепарации не имеют; приём вывода learned-сэмплера
-только через независимый валидатор (маршрут `CRAMAcceptedSolution`). τ < 1
-требует симметрии hsym множества рёбер. Фикстура Fin 3 (треугольник): 3 цвета —
-энергия 0, 2 — нет, монохром — энергия ≠ 0.
-
-## 24. Типизированные CRAM-переходы в каноническое Cert-ядро
-
-([CramContracts](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean)) —
-premise-form контракты над `CRAMState` с точными ресурсными законами (budget' =
-budget − cost, неотрицательный остаток).
-
-- Полярность: `MetricDirection` (UtilityFloor | LossCeiling) с kept /
-  improves; `MetricDirection.kept_lossCeiling_neg` — потолок потерь c ⇔ пол
-  полезности −c для NEGATированной цели; kept_floor_forwards безусловен,
-  kept_floor_iff требует `Nonempty TaskId`.
-- Носитель `CRAMState`: problem, board, latent Option, searchBudget ℕ,
-  computeBudget ℝ, riskRem, deltaRem; компонентная ext_iff.
-- Обучение `CRAMTrainStep`: measured-drop на цели freeCellPseudolikelihood
-  (`J(newB) ≤ J(oldB) − drop`, drop ≥ 0; градиентного доказательства нет) +
-  ресурсные законы; majorizer-вход measured_of_majorizer.
-- Энергодесцент `CRAMEnergyDescentStep`: строго положительная локально-полевая
-  маржа (margin_pos), strictDrop переиспользует
-  `strict_drop_of_positive_margin`; маржа списывается из riskRem;
-  toLossCeilingDrop.
-- Эксплорация `CRAMExplorationStep`: легальный переход (положительная масса
-  ядра), row-stochastic премиза, клампы сохранены, поиск потребляется
-  строго. Десцент не утверждается.
-- Продукция `CRAMAcceptedSolution`: `ValidityCertificate` согласован с доской;
-  энерго-граница опциональна.
-- Мост в ядро `CRAMEnergyDescentStep.toKernelCertStep`: при явных премизах
-  чтения метрик (objective = энергия доски, budget = computeBudget, risk =
-  riskRem) десцент-шаг есть канонический `Hagi.Cert.CertStep`; телескоп §11.1
-  применим к CRAM-траекториям. Hold — полное равенство состояния
-  (cram_state_components фиксирует все 7 компонент).
+1. Обучение: measured-drop J(new) ≤ J(old) − drop + ресурсные законы (градиентного доказательства нет).
+2. Энерго-десцент: положительная локально-полевая маржа ⇒ строгий спуск; маржа списывается из riskRem.
+3. Эксплорация: легальный переход ядра, клампы сохранены, поиск потребляется строго (десцент не утверждается).
+4. Продукция: ValidityCertificate согласован с доской.
+5. Мост: при явном чтении метрик (objective = энергия, budget = computeBudget, risk = riskRem)
+   десцент-шаг есть канонический CertStep (§11); телескоп применим. Hold — полное равенство состояния.
 
 ## 25. Attention-связь латента с видимым полем
 
-([AttentionCoupling](Hagi/Model/EnergyReasoning/Pseudolikelihood.lean)) Связь
-latent→visible через внимание (аддитивный маршрут `visibleBiasWithZ` — §20, оба
-существуют).
+L_ij(a, b) = κ_ij·w_ij·f(a, b) + κ_ji·w_ji·f(b, a), w = attentionWeights(z) (softmax по строке).
 
-- `L_ij(a,b) = κ_ij·w_ij·f(a,b) + κ_ji·w_ji·f(b,a)`, где w =
-  `attentionWeights s` — softmax-веса `α_ij = e^(s_ij)/Σ_k e^(s_ik)` при
-  замороженном z в скорах s (дифференцируемость по z не заявляется);
-  неотрицательность, ≤ 1, сумма по строке = 1 при `[Nonempty ι]`.
-- Симметрия по построению `attention_coupling_symmetric`: `L_ij(a,b) =
-  L_ji(b,a)`
-  без посылки симметрии на κ или w (приём «верхнего треугольника»: оба
-  направленных ребра в каждом L_ij). Якорь Fin 3 с намеренно асимметричным κ
-  (`κa3 i j = (i+2j)/4+1`).
-- `attention_coupling_bounded`: `0 ≤ κ ≤ κmax`, `w ∈ [0,1]`, `|f| ≤ fmax` ⇒
-  `|L_ij(a,b)| ≤ 2·κmax·fmax`; константа 2 точная.
-- Подключение: `attentionK` — ядро K(z) при замороженном z;
-  `attention_K_symmetric` — hK-посылка §19.1 дословно;
-  `frozen_z_field_with_attention` — локальное поле для K(z) определено, и ход
-  в минимизатор локального поля не увеличивает `pairwiseEnergy B (attentionK κ
-  (attentionWeights s) f`.
-  Совместной (z,y)-теоремы нет.
-- `attention_coupling_field_diff`: `|w1 − w2| ≤ δ` ⇒ возмущение локального
-  поля ≤ `|S_i|·2κmax·fmax·δ` (S_i = univ \ {i}).
-- `latent_error_couples_field` (premise-form): `‖z − z*‖ ≤ η` + softmax-Липшиц
-  `|w(z) − w(z*)| ≤ L_sm·η` ⇒ поле K(z) внутри `|S_i|·2κmax·fmax·L_sm·η` от
-  поля K(z*). Лемма Липшица для этого носителя не заявляется.
-- `latent_attention_guarded_drop`: при `ε := |S_i|·2κmax·fmax·L_sm·η`
-  вычисленная маржа `2ε < L̂(y_i) − L̂(a)` на полях K(z) ⇒ строгий спуск
-  истинной энергии `pairwiseEnergy B (attentionK κ w2 f)` — рецепт 2ε-гварда
-  §19.4.
+1. Симметрия по построению (верхний треугольник): L_ij(a, b) = L_ji(b, a) без симметрии κ, w.
+2. Ограниченность: 0 ≤ κ ≤ κ_max, |f| ≤ f_max ⇒ |L| ≤ 2κ_max·f_max (константа 2 точна).
+3. K(z) при замороженном z: локальное поле определено, ход в минимизатор не увеличивает энергию.
+4. Возмущение: |w₁ − w₂| ≤ δ ⇒ поле сдвигается ≤ |S_i|·2κ_max·f_max·δ; при ‖z − z*‖ ≤ η и
+   softmax-Липшиц L_sm: ε = |S_i|·2κ_max·f_max·L_sm·η; гвард 2ε < маржа ⇒ строгий спуск
+   истинной энергии (рецепт §19.4). Липшиц для этого носителя — посылка.
+Совместной (z, y)-теоремы нет.
 
-Полная семантика Maze-Hard (носитель z*, достижимость, совместные
-(z,y)-обновления) остаётся открытой.
+## 26. Чередующиеся (z, y)-раунды
 
-## 26. Чередующиеся (z,y)-раунды
+Joint-спуск запрещён (§20); чередуем z-фазу → y-фазу с потолками.
 
-([Hagi/Model/EnergyReasoning/Pseudolikelihood.lean])
-
-Joint latent-visible спуск — чередующиеся раунды z-фаза → y-фаза с потолками на
-раунд. Альтернативы отклонены: small-gain деградирует в неравенство слэка
-(z* не зависит от y, движущейся латентной цели нет); Lyapunov
-`E_vis + c·‖z−z*‖²` требует запрещённой дифференцируемости по z.
-
-- `alternating_round_nonincreasing`: премиза z-фазы
-  (`hsoft : |w(z_t) − w(z*)| ≤ L_sm·η`, η — потолок оседания
-  `latent_settle_tolerance`) + числовая ошибка полей ε (§19.4) + составной
-  гвард `2·(ε + |S_i|·2κmax·fmax·L_sm·η) < вычисленная маржа` ⇒ строгий спуск
-  видимой энергии на истинном ядре замороженного z*:
-  `pairwiseEnergy B (attentionK κ w2 f)`. Композиция `guarded_energy_delta` с
-  `latent_error_couples_field`.
-- `alternating_zphase_one_step_error`: `‖latentUpdate z − z*‖ ≤ (Δ/m)·‖z −
-  z*‖`;
-  потолки раундов `η_t ≤ q·η_{t−1}`. Суммируемость η_t сама не доказывается.
-- `alternating_round_slack_summable`: слэк с геометрическим затуханием
-  (посылка `slack (t+1) ≤ (Δ/m)·slack t`) имеет все частичные суммы ≤
-  `slack 0 · m/(m−Δ)`. Затухание — гипотеза.
-- `alternating_trajectory_bound`: `E (y N) ≤ E (y 0) − Σ_{t<N} d t`;
-  `alternating_trajectory_descent_budget`: при `Emin ≤ E (y t)` суммарный
-  спад ≤ `E (y 0) − Emin` (пол — гипотеза).
-- `alternating_rounds_converge`: на конечном пространстве строго убывающие
-  раунды терминистируют (длина ≤ мощности образа энергии; аргумент
-  ранжирования §19.5). Только конечная/строгая версия: аналитическая
-  сходимость остаётся открытой.
-
-Якоря: частичная сумма `(1/2)^t ≤ 2`; телескоп `10−t`: финал `7 ≤ 10−3`. Всё —
-premise-form: неточность z-фазы и числовая ошибка — гипотезы; безусловной
-совместной (z,y)-теоремы нет. Числовой якорь Fin 2/Bool — энергия `0 → −2`
-через теорему раунда.
+1. Раунд: z-фаза с ошибкой |w(z_t) − w(z*)| ≤ L_sm·η_t, числовая ошибка ε, гвард
+   2(ε + |S_i|·2κ_max·f_max·L_sm·η_t) < маржа ⇒ строгое падение видимой энергии на истинном ядре z*.
+2. z-фаза за один шаг: ‖z⁺ − z*‖ ≤ (Δ/m)·‖z − z*‖; потолки η_t ≤ q·η_{t−1} (суммируемость — гипотеза).
+3. Слэк с геометрическим затуханием: частичные суммы ≤ slack₀·m/(m − Δ).
+4. Телескоп: E(y_N) ≤ E(y_0) − Σ_{t<N} d_t ≤ E(y_0) − E_min (пол — гипотеза).
+5. На конечном пространстве строго убывающие раунды терминистируют (длина ≤ |образа E|).
+Всё premise-form; аналитическая сходимость и безусловная совместная теорема открыты.
 
 ## 27. Каноны Theory
 
-Семейные теории живут в канон-модулях: одно понятие описано ровно один раз,
-исторические пространства имён сохранены внутри одного файла. Отдельные файлы —
-либо теорема-мост, либо bench-носитель.
+Семейные теории — в канон-модулях (одно понятие описано один раз); отдельные файлы — теорема-мост или bench.
 
-| Канон-модуль | Семейство (что доказывает) |
+| Канон-модуль | Семейство |
 | --- | --- |
-| [Continual.lean](Hagi/Theory/Continual.lean) | GPM continual: exact zero forgetting, multi-task accumulation, rank-trunc/A-GEM trade-off, hybrid selection. |
-| [Statistics.lean](Hagi/Theory/Statistics.lean) | Holdout/anytime: honest finite-population holdout, anytime e-process (Catoni×Ville), two-domain transport, without-replacement kernel. |
-| [SelfEdit.lean](Hagi/Theory/SelfEdit.lean) | Adopt-gate (strict monotone + finiteness ⇒ termination) и momentum-knob над тем же гейтом. |
-| [Compression.lean](Hagi/Theory/Compression.lean) | EF-телескоп, EF21 in-step quantized loop, certified ternary jump. |
-| [MergeQuant.lean](Hagi/Theory/MergeQuant.lean) | Fisher-квантование (water-filling, anisotropy) + измеряемый merge-гейт. |
-| [Softmax.lean](Hagi/Theory/Softmax.lean) | Рациональный exp-сэндвич, certified softmax/CE, monotonicity + certified prediction, band tightening. |
-| [SafeStep.lean](Hagi/Theory/SafeStep.lean) | Центральный стохастический safe step с Freedman-радиусом: accept/refuse-дихотомия. |
-| [MasterTheorem.lean](Hagi/Theory/MasterTheorem.lean) | Сборная траекторная теорема certified-or-refuse + бюджет/whp-каналы. |
-| [FullPipeline.lean](Hagi/Theory/FullPipeline.lean) | Единый шестифазный certified-цикл на одной цели. |
-| [BlockLipschitz.lean](Hagi/Theory/BlockLipschitz.lean) | Выведенные lip/causal константы реальных атомов (RMSNorm, MLP, attention). |
+| [Continual.lean](Hagi/Theory/Continual.lean) | GPM continual: точное нулевое забывание, накопление, rank-trunc/A-GEM trade-off. |
+| [Statistics.lean](Hagi/Theory/Statistics.lean) | Holdout/anytime: честный holdout, anytime e-process (Catoni × Ville), перенос между доменами. |
+| [SelfEdit.lean](Hagi/Theory/SelfEdit.lean) | Adopt-gate (строгая монотонность + конечность ⇒ терминация). |
+| [Compression.lean](Hagi/Theory/Compression.lean) | EF-телескоп, EF21 в шаге, certified ternary jump. |
+| [MergeQuant.lean](Hagi/Theory/MergeQuant.lean) | Fisher-квантование (water-filling, анизотропия) + merge-гейт. |
+| [Softmax.lean](Hagi/Theory/Softmax.lean) | Рациональный exp-сэндвич, certified softmax/CE, certified prediction. |
+| [SafeStep.lean](Hagi/Theory/SafeStep.lean) | Центральный стохастический safe step с Freedman-радиусом: accept/refuse. |
+| [MasterTheorem.lean](Hagi/Theory/MasterTheorem.lean) | Траекторная теорема certified-or-refuse + бюджет. |
+| [FullPipeline.lean](Hagi/Theory/FullPipeline.lean) | Шестифазный certified-цикл на одной цели. |
+| [BlockLipschitz.lean](Hagi/Theory/BlockLipschitz.lean) | Выведенные lip/causal константы атомов (RMSNorm, MLP, attention). |
+| [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean) | Односторонний Bennett, корень мажоранты, честный шаг (§3.11). |
+| [JVPStep.lean](Hagi/Theory/JVPStep.lean) | Перенос направления на ствол через JVP (§3.12). |
 
-Statement-канон результатов с карточками (оптимальный шаг γ* = 1/L,
-иерархические окна, reading floor, growth gate) —
-[docs/PALOMAR-CARDS.md](docs/PALOMAR-CARDS.md), карточки 9–14; Lean-носители —
-[CoverageReading.lean](Hagi/Theory/CoverageReading.lean),
-[NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean) (namespace
-`Hagi.Theory.GrowthGate`).
+Statement-канон с карточками (γ* = 1/L, иерархические окна, growth gate) — [PALOMAR-CARDS.md](docs/PALOMAR-CARDS.md),
+карточки 9–14; носители — [CoverageReading.lean](Hagi/Theory/CoverageReading.lean), [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean).
 
-Отдельные мосты: [MasterEF.lean](Hagi/Theory/MasterEF.lean) (endpoint-only
-EF-штраф), [CEChain.lean](Hagi/Theory/CEChain.lean) (унифицированная CE-цепочка),
-[BlockAdmission.lean](Hagi/Theory/BlockAdmission.lean) /
-[FunctionPreservingGrowth.lean](Hagi/Theory/FunctionPreservingGrowth.lean) /
-[GrowTrunkBlock.lean](Hagi/Theory/GrowTrunkBlock.lean) /
-[ProvenTrunk.lean](Hagi/Theory/ProvenTrunk.lean) (рост ствола),
-[HadamardIncoherence.lean](Hagi/Theory/HadamardIncoherence.lean),
-[AdaptiveMajorizer.lean](Hagi/Theory/AdaptiveMajorizer.lean),
-[AnytimeHoldoutStop.lean](Hagi/Theory/AnytimeHoldoutStop.lean),
-[CertifyThenCommit.lean](Hagi/Theory/CertifyThenCommit.lean),
-[OnlinePL.lean](Hagi/Theory/OnlinePL.lean),
-[MDLPrune.lean](Hagi/Theory/MDLPrune.lean),
-[FlowMatching.lean](Hagi/Theory/FlowMatching.lean),
-[Interpretability.lean](Hagi/Theory/Interpretability.lean),
-[GaugeQuotient.lean](Hagi/Theory/GaugeQuotient.lean),
-[LogitGrowth.lean](Hagi/Theory/LogitGrowth.lean). Bench-мосты:
-[CertCEHoldout.lean](Hagi/Theory/CertCEHoldout.lean),
-[CertSandwichBench.lean](Hagi/Theory/CertSandwichBench.lean),
-[MiniHagi.lean](Hagi/Theory/MiniHagi.lean),
-[MiniHagi2.lean](Hagi/Theory/MiniHagi2.lean),
-[TrainerBenchmark.lean](Hagi/Theory/TrainerBenchmark.lean).
+Отдельные мосты: [MasterEF.lean](Hagi/Theory/MasterEF.lean), [CEChain.lean](Hagi/Theory/CEChain.lean),
+[BlockAdmission.lean](Hagi/Theory/BlockAdmission.lean), [FunctionPreservingGrowth.lean](Hagi/Theory/FunctionPreservingGrowth.lean),
+[GrowTrunkBlock.lean](Hagi/Theory/GrowTrunkBlock.lean), [ProvenTrunk.lean](Hagi/Theory/ProvenTrunk.lean),
+[HadamardIncoherence.lean](Hagi/Theory/HadamardIncoherence.lean), [AdaptiveMajorizer.lean](Hagi/Theory/AdaptiveMajorizer.lean),
+[AnytimeHoldoutStop.lean](Hagi/Theory/AnytimeHoldoutStop.lean), [CertifyThenCommit.lean](Hagi/Theory/CertifyThenCommit.lean),
+[OnlinePL.lean](Hagi/Theory/OnlinePL.lean), [MDLPrune.lean](Hagi/Theory/MDLPrune.lean), [FlowMatching.lean](Hagi/Theory/FlowMatching.lean),
+[Interpretability.lean](Hagi/Theory/Interpretability.lean), [GaugeQuotient.lean](Hagi/Theory/GaugeQuotient.lean), [LogitGrowth.lean](Hagi/Theory/LogitGrowth.lean).
+Bench-мосты: [CertCEHoldout.lean](Hagi/Theory/CertCEHoldout.lean), [CertSandwichBench.lean](Hagi/Theory/CertSandwichBench.lean),
+[MiniHagi.lean](Hagi/Theory/MiniHagi.lean), [MiniHagi2.lean](Hagi/Theory/MiniHagi2.lean), [TrainerBenchmark.lean](Hagi/Theory/TrainerBenchmark.lean).
 
-### 27a. Мосты HAGI_v2 и bench-режимы
+### 27a. Мосты HAGI_v2
 
-| Мост | Суть (одно описание — ровно один раз) |
+| Мост | Суть |
 | --- | --- |
 | [GrowSnap.lean](Hagi/Theory/GrowSnap.lean) | snap-политика grow: сброс знаменателей на границе уровня. |
 | [RollbackGate.lean](Hagi/Theory/RollbackGate.lean) | exact pre-step rollback: no-commit probe на копии. |
-| [WeightDecayLeak.lean](Hagi/Theory/WeightDecayLeak.lean) | projected decay сохраняет GPM-память точно, naive — строгая утечка теоремой. |
-| [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean) | EB-радиус: σ̂-подстановка + аддитивный член поверх Freedman. |
-| [OEComplete.lean](Hagi/Theory/OEComplete.lean) | OE-дедупликация поиска не теряет решение (полнота относительно проб). |
-| [ExactBypass.lean](Hagi/Theory/ExactBypass.lean) | p = 1 ⇒ CE-вклад покрытия 0 ровно; гейт отвергает p = 0. |
-| [MiniHagiLoop.lean](Hagi/Theory/MiniHagiLoop.lean) | full_loop_sound — композиционная обёртка certified-цикла; итеративная версия — только coverage-монотонность. |
-| [AdapterGrowth.lean](Hagi/Theory/AdapterGrowth.lean) | механика роста адаптеров (snap-цикл, rank-adaptive, SVD-merge, self-compress, distill); карта секций — module docstring. |
-| [AdapterBank.lean](Hagi/Theory/AdapterBank.lean) | изоляция слотов банка точно; warm-transfer = копия + forgetA=0. |
-| [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean) | точная iff-граница warm хуже cold (квадратичный мир); бюджет не размывает. |
-| [`Softmax` (Softmax.lean)](Hagi/Theory/Softmax.lean) | суммарная p̂-анти-монотонность: держится ровно при фиксированном числителе одной банки; контрпример-теорема при смешении. |
-| [TritCodec.lean](Hagi/Theory/TritCodec.lean) | биекция 5 тритов ↔ байт (3^5 = 243 ≤ 2^8), roundtrip + инъективность. |
-| [MasterTheoremV3.lean](Hagi/Theory/MasterTheoremV3.lean) | лестница v3 → v3.5 одним файлом: конъюнкция делегатов; v3.5 = + контракт `OptimizerPremises` и оптимизаторный блок. |
-| [AutoTransferGate.lean](Hagi/Theory/AutoTransferGate.lean) | probe-A/B гейт warm/cold = точная граница NegativeTransfer в H-метрике. |
-| [FactLedger.lean](Hagi/Theory/FactLedger.lean) | append-only факт-леджер: preserves + monotone; dedup опущен. |
-| [RangeWrap.lean](Hagi/Theory/RangeWrap.lean) | замкнутость mod-wrap в [lo, lo+m) (Int.emod). |
-| [AdaptiveContext.lean](Hagi/Theory/AdaptiveContext.lean) | self-CE elbow: наименьший W с CE ≤ best·(1+tol). |
+| [WeightDecayLeak.lean](Hagi/Theory/WeightDecayLeak.lean) | projected decay сохраняет GPM-память точно, naive — строгая утечка. |
+| [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean) | EB-радиус: подстановка σ̂ + аддитивный член поверки. |
+| [OEComplete.lean](Hagi/Theory/OEComplete.lean) | OE-дедупликация поиска не теряет решение. |
+| [ExactBypass.lean](Hagi/Theory/ExactBypass.lean) | p = 1 ⇒ вклад покрытия в CE ровно 0; гейт отвергает p = 0. |
+| [MiniHagiLoop.lean](Hagi/Theory/MiniHagiLoop.lean) | композиционная обёртка certified-цикла. |
+| [AdapterGrowth.lean](Hagi/Theory/AdapterGrowth.lean) | механика роста адаптеров (snap-цикл, rank-adaptive, SVD-merge). |
+| [AdapterBank.lean](Hagi/Theory/AdapterBank.lean) | изоляция слотов банка; warm-transfer = копия. |
+| [NegativeTransfer.lean](Hagi/Theory/NegativeTransfer.lean) | точная iff-граница warm хуже cold. |
+| [TritCodec.lean](Hagi/Theory/TritCodec.lean) | биекция 5 тритов ↔ байт (3⁵ = 243 ≤ 2⁸). |
+| [MasterTheoremV3.lean](Hagi/Theory/MasterTheoremV3.lean) | лестница v3 → v3.5: конъюнкция делегатов. |
+| [AutoTransferGate.lean](Hagi/Theory/AutoTransferGate.lean) | probe-A/B гейт warm/cold — граница NegativeTransfer в H-метрике. |
+| [FactLedger.lean](Hagi/Theory/FactLedger.lean) | append-only факт-леджер: preserves + monotone. |
+| [RangeWrap.lean](Hagi/Theory/RangeWrap.lean) | замкнутость mod-wrap в [lo, lo + m). |
+| [AdaptiveContext.lean](Hagi/Theory/AdaptiveContext.lean) | self-CE elbow: наименьшее W с CE ≤ best·(1 + tol). |
 | [KnowledgeConsolidation.lean](Hagi/Theory/KnowledgeConsolidation.lean) | remember/consolidate: append-only память, graceful degradation. |
 
-Канон bench-паттерна (режимы `scripts/bench_bridge.py`, единый скелет:
-append-блок + choice + dispatch, certified snap-GD с drop>0 COMMIT / HOLD,
-forgetA=0 bit-exact asserts, drift-детект на замороженной копии корпуса,
-EB-телеметрия, негативы wrong-const/HOLD, witness-lean, аксиомы только
-propext/Quot.sound/Classical.choice): mini-hagi-loop, mini-hagi-loop2,
-universal-loop, universal-loop-nl, self-compress-loop, distill, mini-hagi-v3,
-adapter-transfer, adapter-transfer-auto, band-check, adapter-snap-grow,
-adapter-rank-adaptive, adapter-merge. Измеренные вердикты и witness-пути —
-карточки STATUS.md.
-
+Bench-паттерн (`scripts/bench_bridge.py`): append-блок + choice + dispatch; certified snap-GD с
+drop > 0 → COMMIT/HOLD; forgetA = 0 bit-exact; drift-детект на замороженной копии; EB-телеметрия;
+негативы wrong-const/HOLD; witness-lean; аксиомы только propext/Quot.sound/Classical.choice.
+Режимы: mini-hagi-loop(-2), universal-loop(-nl), self-compress-loop, distill, mini-hagi-v3,
+adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, adapter-merge.
