@@ -1582,4 +1582,14 @@ theorem amortized_policy_bound {Pol : Type*}
       linarith
   have h3 := hmin pis
   linarith [hA pih, hA pis, hB pih]
+/-- Достаточное условие посылки `η·ℓ ≤ 1/2` через клип потерь: ℓ(v) ≤ L и η ≤ 1/(2L)
+дают её для всех v (HAGI_v2: клип 10, η = 0.05 — ровно граница). -/
+theorem mwu_small_of_clip {V : Type*} [Fintype V] (ℓ : V → ℝ) (η L : ℝ) (hL : 0 < L)
+    (hclip : ∀ v, ℓ v ≤ L) (hη : 0 ≤ η) (hηL : η ≤ 1 / (2 * L)) : ∀ v, η * ℓ v ≤ 1/2 := by
+  intro v
+  have : η * ℓ v ≤ η * L := mul_le_mul_of_nonneg_left (hclip v) hη
+  have h2 : η * L ≤ (1 / (2 * L)) * L := mul_le_mul_of_nonneg_right hηL (le_of_lt hL)
+  have h3 : (1 / (2 * L)) * L = 1 / 2 := by field_simp
+  rw [h3] at h2
+  linarith
 end Hagi.Probability
