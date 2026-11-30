@@ -515,6 +515,7 @@
 
 
 - для непустого конечного V, f с производной J в точке θ, A = −(производная CE(f) в θ вдоль d), размаха (J·d)_u − (J·d)_v ≤ R и остатка ‖f(w) − f(θ) − J(w−θ)‖ ≤ ρ·‖w−θ‖² на замкнутом шаре радиуса r вокруг θ: при η ≥ 0 и η·‖d‖ ≤ r, CE(f(θ+η·d)) ≤ CE(f(θ)) − η·A + η²·(R²/8 + 2·ρ·‖d‖²). — `ceOneHot_local_line_majorize_of_jacobian_remainder`
+- пакетная версия: для батча B примеров с общим остатком sup-нормы ρ (max по (b,v)) и общим размахом R: Σ_b CE_b(θ+ηu) ≤ Σ_b CE_b(θ) − ηA + η²·(B·R²/8 + 2B·ρ‖u‖²), A = −Σ_b dCE_b[u]; это a-priori форма certified_step (optimal_lm.py). — `batch_line_majorize_remainder_endpoint`
 - то же с остатком только в конечной точке луча: при ‖f(θ+ηd) − fθ − η·Jd‖ ≤ ρ·(η‖d‖)² (без шаровой посылки) CE(f(θ+ηd)) ≤ CE(fθ) − ηA + η²(R²/8 + 2ρ‖d‖²); достаточно двух forward и JVP для нелинейного ствола. — `ceOneHot_line_majorize_of_remainder_at_endpoint`
 
 

@@ -207,4 +207,52 @@ theorem ceOneHot_line_majorize_of_remainder_at_endpoint
       _ = -η * A := by rw [hA]; ring
   linarith
 
+/-- Пакетная версия (certified_step HAGI_v2): одна сеть `f : E → (b, v) ↦ логит`,
+общий остаток в sup-норме `‖f(θ+ηd) − fθ − ηJd‖∞ ≤ ρ·(η‖d‖)²`, общий размах `R`
+линейного сдвига по всем примерам. Тогда Σ_b CE_b(θ+ηd) ≤ Σ_b CE_b(θ) − η·A +
+η²·(B·R²/8 + 2B·ρ·‖d‖²), где A = −Σ_b dCE_b[ d ]. -/
+theorem batch_line_majorize_remainder_endpoint
+    {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Fintype V] [Nonempty V] {B : ℕ}
+    (f : E → Fin B → V → ℝ) (J : E →L[ℝ] (Fin B → V → ℝ)) (θ d : E) (y : Fin B → V)
+    (R ρ A η : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(∑ b, fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+    (hR : ∀ b u v, (J d b) u - (J d b) v ≤ R)
+    (hrem : ∀ b v, |f (θ + η • d) b v - f θ b v - η • J d b v| ≤ ρ * (η * ‖d‖) ^ 2)
+    (hη : 0 ≤ η) :
+    (∑ b, Hagi.ceOneHot (y b) (f (θ + η • d) b)) ≤
+      (∑ b, Hagi.ceOneHot (y b) (f θ b)) - η * A +
+        η ^ 2 * ((B : ℝ) * R ^ 2 / 8 + 2 * (B : ℝ) * ρ * ‖d‖ ^ 2) := by
+  classical
+  by_cases hB : B = 0
+  · simp [hB, hA]
+  · have iB : Nonempty (Fin B) := ⟨⟨0, by omega⟩⟩
+    have h0 : 0 ≤ ρ * (η * ‖d‖) ^ 2 :=
+      le_trans (abs_nonneg _) (hrem (Classical.arbitrary (Fin B)) (Classical.arbitrary V))
+    have hb : ∀ b, Hagi.ceOneHot (y b) (f (θ + η • d) b) ≤
+        Hagi.ceOneHot (y b) (f θ b)
+          - η * (-(fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+          + η ^ 2 * (R ^ 2 / 8 + 2 * ρ * ‖d‖ ^ 2) := by
+      intro b
+      let pb : (Fin B → V → ℝ) →L[ℝ] (V → ℝ) := ContinuousLinearMap.proj b
+      have hfb : (fun w => f w b) = (fun w => pb (f w)) := by funext w; rfl
+      have hf' : HasFDerivAt (fun w => f w b) (pb.comp J) θ := by
+        rw [hfb]; exact pb.hasFDerivAt.comp θ hf
+      exact ceOneHot_line_majorize_of_remainder_at_endpoint
+        (fun w => f w b) (pb.comp J) θ d (y b) R ρ _ η hf' rfl
+        (hR b) (by
+          apply (pi_norm_le_iff_of_nonneg h0).mpr
+          intro v; simpa [pb, map_smul, Real.norm_eq_abs] using hrem b v) hη
+    calc (∑ b, Hagi.ceOneHot (y b) (f (θ + η • d) b))
+        ≤ ∑ b, (Hagi.ceOneHot (y b) (f θ b)
+            - η * (-(fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+            + η ^ 2 * (R ^ 2 / 8 + 2 * ρ * ‖d‖ ^ 2)) := Finset.sum_le_sum fun b _ => hb b
+      _ = (∑ b, Hagi.ceOneHot (y b) (f θ b)) - η * A
+            + η ^ 2 * ((B : ℝ) * R ^ 2 / 8 + 2 * (B : ℝ) * ρ * ‖d‖ ^ 2) := by
+          rw [hA]
+          simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
+            Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_neg, Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
+          ring
+
 end Hagi.Model.CEJacobianMajorizer
