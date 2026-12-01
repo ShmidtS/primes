@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
+import Hagi.Core.FrobOuter
 import Hagi.Theory.MuonAlignment
 import Hagi.Theory.FunctionPreservingGrowth
 
@@ -43,8 +44,11 @@ open Matrix
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-/-- Frobenius-норма в квадрате: `Σ_{ij} G i j²`. -/
+/-- Frobenius-норма в квадрате: `Σ_{ij} G i j²`; равен каноническому `Hagi.Core.frobSq`
+(`frobSq_eq_core`). Леммы `frobSq_nonneg`/`frobSq_smul` — делегаты Core. -/
 noncomputable def frobSq (G : Matrix n n ℝ) : ℝ := ∑ i, ∑ j, G i j ^ 2
+
+theorem frobSq_eq_core (G : Matrix n n ℝ) : frobSq G = Hagi.Core.frobSq G := rfl
 
 /-- Нормированный градиент кода: `Ĝ = G/‖G‖_F` (core.py:1353 @ca52eb4). -/
 noncomputable def normed (G : Matrix n n ℝ) : Matrix n n ℝ :=
@@ -65,14 +69,11 @@ lemma fdot_smul_left (G Δ : Matrix n n ℝ) (c : ℝ) :
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 omit [DecidableEq n] in
-lemma frobSq_smul (G : Matrix n n ℝ) (c : ℝ) : frobSq (c • G) = c ^ 2 * frobSq G := by
-  simp [frobSq, Finset.mul_sum, mul_pow]
+lemma frobSq_smul (G : Matrix n n ℝ) (c : ℝ) : frobSq (c • G) = c ^ 2 * frobSq G :=
+  Hagi.Core.frobSq_smul G c
 
-omit [DecidableEq n] in
-lemma frobSq_nonneg (G : Matrix n n ℝ) : 0 ≤ frobSq G :=
-  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+lemma frobSq_nonneg (G : Matrix n n ℝ) : 0 ≤ frobSq G := Hagi.Core.frobSq_nonneg G
 
-omit [DecidableEq n] in
 lemma frobSq_pos {G : Matrix n n ℝ} (hG : G ≠ 0) : 0 < frobSq G := by
   by_contra h0
   have h1 : frobSq G = 0 := le_antisymm (by linarith) (frobSq_nonneg G)
@@ -86,7 +87,7 @@ lemma frobSq_pos {G : Matrix n n ℝ} (hG : G ≠ 0) : 0 < frobSq G := by
     exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp (hi j (Finset.mem_univ j))
   exact hG (funext h2)
 
-omit [DecidableEq n] in
+
 lemma fdot_normed_self {G : Matrix n n ℝ} (hG : G ≠ 0) :
     Hagi.Theory.MuonSpectral.fdot (normed G) (normed G) = 1 := by
   have hs : Real.sqrt (frobSq G) ^ 2 = frobSq G := Real.sq_sqrt (frobSq_nonneg G)

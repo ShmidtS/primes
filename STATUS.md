@@ -292,7 +292,7 @@
 
 ## Hagi/Dynamics/
 
-- [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — `endpoint_bivariate_bound`
+- [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — `endpoint_bivariate_bound`, `endpoint_geometric_tail`, `endpoint_depth_budget`, `learning_time_lower_bound` (обёртки `geom_sum_le_inv`/`contraction_limit` над Foundations удалены — используются `Hagi.Foundations.*` напрямую)
 - [GrowthBridge.lean](Hagi/Dynamics/GrowthBridge.lean) — при α > 0, C(0) ≥ 0, C(t + 1) ≥ C(t)·(1 + α)^(s(t)) и N ≤ Σ_{t<T} s(t) выполняется C(T) ≥ C(0)·(1 + α)^N. — `capability_exp_growth_floor`
 
 - при δC, δL > 0 переход S → S не удовлетворяет предикату продуктивного шага. — `idle_not_productive`

@@ -60,7 +60,7 @@ Holdout/LCB/cosine/Muon в структуру не вошли: их теорем
 `card m ≤ card n`, `σ ∈ [1/2, 1]`, `m ≠ 0`). Ноль новых
 доказательств, аксиом 3.
 
-## 2. Рассчитанная таблица
+## 2. Рассчитанные константы
 
 Генерируется: `python scripts/derive_config.py` (62 строки: параметр · код ·
 выведено · отношение · статус · теорема `File.lean:N`; итог BOUNDED 18 /
@@ -169,7 +169,7 @@ ANCHOR_MIN_WINDOWS = 32 — пороги ниже шума, допуск на ч
   MomentumAlign (шаг вдоль направления, момент `m1`, Muon с моментом),
   MasterTheoremV3 (`hagi_master_v35`, клозы O1–O6), FirstLayerLip
   (`w1CE_lipschitz_param`, `w1CE_descent_lemma`, `w1CE_optimal_step_drop`).
-- docs/paper-draft.md: таблица «доказано vs код» (бенчи GrowSnap,
+- docs/paper-draft.md: список «доказано vs код» (бенчи GrowSnap,
   auto-LR, coverage).
 - docs/PROPOSAL-holdout-size.md (#8), docs/PROPOSAL-certified-warmup.md (#7),
   docs/PROPOSAL-muon-guards.md (#9), docs/PROPOSAL-smoothness-logging.md (#11).

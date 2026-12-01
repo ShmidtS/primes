@@ -46,6 +46,11 @@ statements byte-identical. Definitions live in `Hagi.Math.Info.InfoCore`.
 
 namespace Hagi.Unified
 
+-- Каноническая zero-safe версия — `Hagi.Information.GAD.shannon_le_log_card` (InfoCore);
+-- полное имя сохранено как alias (потребители Distillation, RecursiveClean).
+alias shannon_le_log_card := Hagi.Information.GAD.shannon_le_log_card
+
+
 open Real Finset
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -239,23 +244,6 @@ theorem mix_entropy_lower (q u : ι → ℝ) (a b : ℝ)
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   rw [hsum]
   exact Finset.sum_le_sum (fun i _ => hpoint i)
-
-/-- **H ≤ log d **: энтропия вероятностного вектора на
-носителе из d точек не превосходит log d (zero-safe KL с
-uniform). -/
-theorem shannon_le_log_card (p : ι → ℝ) (hp : ∀ i, 0 ≤ p i)
-    (hp1 : ∑ i, p i = 1) :
-    ∑ i, Real.negMulLog (p i)
-      ≤ Real.log (Fintype.card ι) := by
-  rcases Nat.eq_zero_or_pos (Fintype.card ι) with hc0 | hcpos
-  · -- пустой носитель: Σp = 1 невозможно, противоречие
-    exfalso
-    have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hc0
-    have h0 : ∑ i, p i = 0 := by
-      simp [Finset.univ_eq_empty_iff]
-    linarith
-  · letI : Nonempty ι := Fintype.card_pos_iff.mp hcpos
-    exact Hagi.Prelude.sum_negMulLog_le_log_card p hp hp1
 
 /-- **Полная Fannes без моста (ГЛАВНАЯ)**: для весовых
 векторов p, q ≥ 0 с Σ = 1 каждый и t = ½‖p−q‖₁:

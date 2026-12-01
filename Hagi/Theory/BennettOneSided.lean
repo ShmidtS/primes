@@ -32,18 +32,9 @@ namespace Hagi.Theory.BennettOneSided
 open Hagi.Theory.AdaptiveMajorizer Set
 /-- Для `x ≤ 0`: `e^x ≤ 1 + x + x²/2` — без MVT: `e^{−x} ≥ 1 − x + x²/2` (Taylor при `−x ≥ 0`)
 и `(1 + x + x²/2)(1 − x + x²/2) = 1 + x⁴/4 ≥ 1`, обе скобки положительны. -/
-theorem exp_le_quadratic_nonpos (x : ℝ) (hx : x ≤ 0) : Real.exp x ≤ 1 + x + x ^ 2 / 2 := by
-  have e1 : 1 + (-x) + (-x) ^ 2 / 2 ≤ Real.exp (-x) := Real.quadratic_le_exp_of_nonneg (neg_nonneg.mpr hx)
-  have hpos1 : (0:ℝ) < 1 + x + x ^ 2 / 2 := by nlinarith [sq_nonneg (x + 1)]
-  have hB : 1 - x + x ^ 2 / 2 ≤ Real.exp (-x) := by nlinarith [e1, sq_nonneg x]
-  have prod : (1 + x + x ^ 2 / 2) * (1 - x + x ^ 2 / 2) = 1 + x ^ 4 / 4 := by ring
-  have key : (1:ℝ) ≤ (1 + x + x ^ 2 / 2) * (Real.exp x)⁻¹ := by
-    calc (1:ℝ) ≤ (1 + x + x ^ 2 / 2) * (1 - x + x ^ 2 / 2) := by rw [prod]; nlinarith [sq_nonneg (x ^ 2)]
-      _ ≤ (1 + x + x ^ 2 / 2) * Real.exp (-x) := mul_le_mul_of_nonneg_left hB hpos1.le
-      _ = (1 + x + x ^ 2 / 2) * (Real.exp x)⁻¹ := by rw [← Real.exp_neg]
-  rw [← inv_mul_eq_div] at key
-  have key' : (1:ℝ) ≤ (1 + x + x ^ 2 / 2) / Real.exp x := by rw [div_eq_mul_inv]; convert key using 1 <;> ring
-  simpa using (le_div_iff₀ (Real.exp_pos x)).mp key'
+theorem exp_le_quadratic_nonpos (x : ℝ) (hx : x ≤ 0) : Real.exp x ≤ 1 + x + x ^ 2 / 2 :=
+  Hagi.Theory.AdaptiveMajorizer.exp_quad_neg hx
+
 /-- Ядро одностороннего Беннетта (Hoeffding's lemma, Bennett form): для `x ≤ M`, `0 < M`,
 `e^x − 1 − x ≤ (x/M)²·(e^M − 1 − M)`. -/
 theorem bennett_exp_le (x M : ℝ) (hM : 0 < M) (hx : x ≤ M) :

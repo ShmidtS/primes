@@ -76,8 +76,7 @@ theorem microstep_net_drop
   exact ⟨by linarith,
     fun k => Hagi.Step.gpm_zero_forgetting W ΔW xs horth k⟩
 
-/-- ДЕДУП-МОСТ: квадрат нормы Фробениуса совпадает с
-архитектурным определением — один канон, два имени. -/
+/-- ДЕДУП-МОСТ: все имена — делегаты одного `Hagi.Core.frobSq`. -/
 theorem frobSq_eq_aligned (A : Matrix (Fin m) (Fin n) ℝ) :
     frobSq A = Hagi.Architecture.frobSq A := rfl
 

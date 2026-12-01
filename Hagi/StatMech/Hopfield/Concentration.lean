@@ -48,9 +48,7 @@ theorem eunorm_spins {N : ℕ} (σ : Fin N → Bool) :
   rw [hsum, Fintype.card_fin]
 
 theorem frobSq_nonneg {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) :
-    (0:ℝ) ≤ frobSq M := by
-  unfold frobSq
-  exact Finset.sum_nonneg (fun i _ => by positivity)
+    (0:ℝ) ≤ frobSq M := Hagi.Core.frobSq_nonneg M
 
 /-- Энергия любой конфигурации ≤ ‖J‖²_F/2:
 E(σ) = outNorm(Jσ)²/(2N) ≤ (‖J‖_F·√N)²/(2N) = ‖J‖²_F/2. -/

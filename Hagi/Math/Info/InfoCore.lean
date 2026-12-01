@@ -850,9 +850,15 @@ open Matrix
 variable {ι : Type u_3} [Fintype ι] [DecidableEq ι]
 
 omit [DecidableEq ι] in
-theorem shannon_le_log_card [Nonempty ι] (p : ι → ℝ) (hp : ∀ i, 0 ≤ p i)
+theorem shannon_le_log_card (p : ι → ℝ) (hp : ∀ i, 0 ≤ p i)
     (hs : ∑ i, p i = 1) : (∑ i, Real.negMulLog (p i)) ≤ Real.log (Fintype.card ι) := by
-  exact Hagi.Prelude.sum_negMulLog_le_log_card p hp hs
+  rcases Nat.eq_zero_or_pos (Fintype.card ι) with hc0 | hcpos
+  · exfalso
+    have : IsEmpty ι := Fintype.card_eq_zero_iff.mp hc0
+    have h0 : ∑ i, p i = 0 := by simp [Finset.univ_eq_empty_iff]
+    linarith
+  · letI : Nonempty ι := Fintype.card_pos_iff.mp hcpos
+    exact Hagi.Prelude.sum_negMulLog_le_log_card p hp hs
 
 theorem entropy_le_log_card [Nonempty ι] {A : Matrix ι ι ℂ} (hA : IsState A) :
     entropy A ≤ Real.log (Fintype.card ι) := by

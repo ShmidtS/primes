@@ -343,13 +343,8 @@ theorem frobInner_zero_left (W : Matrix (Fin d) (Fin d) ℝ) :
   unfold frobInner; simp
 
 theorem frobSq_smul (W : Matrix (Fin d) (Fin d) ℝ) (η : ℝ) :
-    Hagi.Core.frobSq (η • W) = η ^ 2 * Hagi.Core.frobSq W := by
-  have hz : (0 : Matrix (Fin d) (Fin d) ℝ) + η • W = η • W := by
-    ext i j; simp
-  have h := frobSq_add_smul 0 W η
-  rw [frobSq_zero, frobInner_zero_left] at h
-  rw [← hz] at h
-  simpa using h
+    Hagi.Core.frobSq (η • W) = η ^ 2 * Hagi.Core.frobSq W :=
+  Hagi.Core.frobSq_smul W η
 
 /-- Insufficiency witness for the linear-only test: for every `tol ≥ 0` and every
 nonzero bilinear direction `W` there is a step size `η` at which

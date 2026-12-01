@@ -27,3 +27,11 @@ Hagi.Theory.TrunkTrain.trunk_traj_drop_pos
 # pins the C533 adapter-snap telescope to the C521 law; DupLint-exempt
 # shell per plan-review Challenge 5).
 Hagi.Theory.AdapterGrowth.adapter_snap_cycle_sound
+# Consolidation 2026-12-01: twins kept for Freeze (statement identical, body delegates).
+Hagi.Theory.BennettOneSided.exp_le_quadratic_nonpos
+Hagi.Theory.BennettHoldout.bennett_psi_le
+Hagi.Probability.PairedGain.worst_gate_false_rollback_le
+Hagi.Model.CEGradient.hasFDerivAt_ceOneHot_linear
+# Consolidation 2026-12-01: delegates of Hagi.Growth.positive_selection_dominates / phase_metric_monotone.
+Hagi.Theory.ThermoFieldEcology.selection_dominates
+Hagi.Budget.mono_at

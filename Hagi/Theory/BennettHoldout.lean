@@ -115,7 +115,10 @@ theorem bennett_chernoff {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   rw [← Real.exp_add] at h3
   exact h3
 
-/-! ### ψ-Бернстайна из ряда: e^M − 1 − M ≤ M²/(2(1 − M/3)), 0 ≤ M < 3 -/
+/-! ### ψ-Бернстайна: e^M − 1 − M ≤ M²/(2(1 − M/3)), 0 ≤ M < 3
+Ряд-доказательство (`exp_tail_hasSum`, `two_mul_three_pow_le_factorial`) сохранено;
+сама теорема — делегат более раннего `Hagi.Probability.exp_le_chord_nonneg` (Freedman.lean,
+через HasDerivAt): одно утверждение, два имени. -/
 
 /-- Факториал растёт быстрее 3^k: 2·3^k ≤ (k+2)! (равенство при k = 0, 1). -/
 theorem two_mul_three_pow_le_factorial (k : ℕ) : 2 * 3 ^ k ≤ Nat.factorial (k + 2) := by
@@ -149,43 +152,9 @@ theorem exp_tail_hasSum (M : ℝ) :
 
 /-- ψ-Бернстайна: e^M − 1 − M ≤ M²/(2(1 − M/3)) при 0 ≤ M < 3. -/
 theorem bennett_psi_le (M : ℝ) (hM0 : 0 ≤ M) (hM3 : M < 3) :
-    Real.exp M - 1 - M ≤ M ^ 2 / (2 * (1 - M / 3)) := by
-  have hr : M / 3 < 1 := by linarith
-  have hr0 : 0 ≤ M / 3 := by positivity
-  have htail := exp_tail_hasSum M
-  have hb : HasSum (fun k : ℕ => (M ^ 2 / 2) * (M / 3) ^ k) ((M ^ 2 / 2) * (1 - M / 3)⁻¹) :=
-    hasSum_geometric_of_lt_one hr0 hr |>.mul_left (M ^ 2 / 2)
-  have hterm : ∀ k : ℕ, M ^ (k + 2) / (Nat.factorial (k + 2) : ℝ) ≤ (M ^ 2 / 2) * (M / 3) ^ k := by
-    intro k
-    rcases eq_or_lt_of_le hM0 with h0 | hpos
-    · subst h0; simp
-    have hf := two_mul_three_pow_le_factorial k
-    have hf' : ((2 * 3 ^ k : ℕ) : ℝ) ≤ (Nat.factorial (k + 2) : ℝ) := by exact_mod_cast hf
-    have hpow : ((M / 3) ^ k : ℝ) * (3 ^ k : ℝ) = M ^ k := by
-      rw [← mul_pow]; ring
-    have hM2 : 0 < M ^ 2 := by positivity
-    have hMk : 0 ≤ M ^ k := by positivity
-    have h1 : (M ^ 2 / 2) * (M / 3) ^ k * ((2 * 3 ^ k : ℕ) : ℝ) = M ^ (k + 2) := by
-      have hp : ((M / 3) ^ k : ℝ) * (3 ^ k : ℝ) = M ^ k := by
-        rw [← mul_pow]; congr 1; ring
-      push_cast
-      rw [show (M ^ 2 / 2) * (M / 3) ^ k * (2 * 3 ^ k) = (M ^ 2 / 2) * 2 * ((M / 3) ^ k * (3 ^ k : ℝ)) by ring,
-        hp]
-      have : M ^ 2 / 2 * 2 = M ^ 2 := by ring
-      rw [this, pow_add]; ring
-    rw [div_le_iff₀ (by positivity), ← h1]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    exact_mod_cast two_mul_three_pow_le_factorial k
-  calc Real.exp M - 1 - M = ∑' k, M ^ (k + 2) / (Nat.factorial (k + 2) : ℝ) := (htail.summable.hasSum.unique htail).symm
-    _ ≤ ∑' k, (M ^ 2 / 2) * (M / 3) ^ k :=
-      Summable.tsum_le_tsum hterm htail.summable hb.summable
-    _ = (M ^ 2 / 2) * (1 - M / 3)⁻¹ := hb.summable.hasSum.unique hb
-    _ = M ^ 2 / (2 * (1 - M / 3)) := by field_simp
-/-- Anytime-стоп ПО ОКНАМ (13f): окно ω ∈ Fin n → V — одно наблюдение; окна iid с
-q_w = ∏ p_i. Для Y(ω) = λ·Σ_i (X_i(ω_i) − μ_i) с λ(X_i − μ_i) ≤ M и бюджетом σ²:
-E_q e^{Y} ≤ e^{κ_w}, κ_w = n·(σ²/M²)·(e^M − 1 − M) (Bennett), значит
-P[∃ w ≤ W: Σ_{<w} Y ≥ w·κ_w + ln(1/δ)] ≤ δ. Элементы окна НЕ iid — суммировать
-по элементам нельзя (нарушение посылки), только по окнам. -/
+    Real.exp M - 1 - M ≤ M ^ 2 / (2 * (1 - M / 3)) :=
+  Hagi.Probability.exp_le_chord_nonneg M hM0 hM3
+
 theorem anytime_stop_window {n : ℕ} (V : Type) [Fintype V] [Nonempty V] (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : Fin n → V → ℝ) (lam M σ2 : ℝ) (hM : 0 < M) (hσ2 : 0 ≤ σ2)
     (hX : ∀ i v, lam * (X i v - coordMean p X i) ≤ M)

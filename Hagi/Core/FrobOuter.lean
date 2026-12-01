@@ -38,6 +38,16 @@ variable {m r n : Type} [Fintype m] [Fintype r] [Fintype n]
 /-- Frobenius-квадрат -/
 def frobSq (A : Matrix m r ℝ) : ℝ := ∑ a, ∑ b, (A a b) ^ 2
 
+omit [DecidableEq m] [DecidableEq r] [DecidableEq n] in
+/-- Frobenius-квадрат неотрицателен (каноничная форма; локальные копии удалены). -/
+theorem frobSq_nonneg (A : Matrix m r ℝ) : 0 ≤ frobSq A :=
+  Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+omit [DecidableEq m] [DecidableEq r] [DecidableEq n] in
+/-- Скаляр выходит квадратом: frobSq(c•A) = c²·frobSq A. -/
+theorem frobSq_smul (A : Matrix m r ℝ) (c : ℝ) : frobSq (c • A) = c ^ 2 * frobSq A := by
+  simp [frobSq, Finset.mul_sum, mul_pow]
+
 /-- Внешнее произведение u ⊗ v -/
 def outer (u : m → ℝ) (v : r → ℝ) : Matrix m r ℝ :=
   Matrix.of fun a b => u a * v b

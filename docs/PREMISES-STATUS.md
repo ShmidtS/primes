@@ -2,7 +2,7 @@
 
 Источники: `scripts/assumptions.lock` (проверка AssumptionScan
 против кода), `scripts/premise_registry.toml` (типизированный
-реестр, PremiseRegistry). Строки таблицы — премисы, которые ЕЩЁ
+реестр, PremiseRegistry). Элементы списка ниже — премисы, которые ЕЩЁ
 ОТКРЫТЫ (не доказаны в Hagi). Полный бюджет: 106 h_emp-binders по
 36 файлам + 11 operational + 11 unprefixed.
 
