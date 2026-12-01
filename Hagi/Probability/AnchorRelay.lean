@@ -167,6 +167,22 @@ theorem relay_periodic_reset (m q r : ℕ) (δ ε : ℝ)
   simp only [Nat.add_sub_cancel_left] at hreset
   linarith
 
+/-- **Частота сброса из бюджета**: если сертификат даёт `δ`, шаг дрейфа `ε` и период `m ≥ 1`
+удовлетворяет `δ + ε·(m − 1) ≤ B`, то на любом уровне `K = m·q + r`, `r < m`,
+дрейф `≤ B`: чем меньше шаг дрейфа, тем реже можно сбрасывать (`m ≤ 1 + (B − δ)/ε`). -/
+theorem relay_budget_sufficient (m : ℕ) (hm : 0 < m) (δ ε B : ℝ)
+    (hcert : ∀ i, D.d (M (m * i)) Pstar ≤ δ) (hstep : ∀ j, drift D M j ≤ ε)
+    (hB : δ + ε * ((m : ℕ) : ℝ) ≤ B) (q r : ℕ) (hrm : r < m) :
+    D.d (M (m * q + r)) Pstar ≤ B := by
+  have h := relay_periodic_reset D M Pstar m q r δ ε hcert hstep hrm
+  have hε0 : (0 : ℝ) ≤ ε := by
+    have h0 := hstep 0
+    simp only [drift] at h0
+    have hn := D.nonneg (M 0) (M 1)
+    linarith
+  have hrcast : ((r : ℕ) : ℝ) ≤ ((m : ℕ) : ℝ) := (Nat.cast_lt.mpr hrm).le
+  nlinarith [mul_le_mul_of_nonneg_left hrcast hε0]
+
 /-- **KL-сертификат ⇒ TV-сброс**: если уровень `m` даёт `klDef p_{M_m} p* ≤ κ` (нат, обе pmf
 строго положительны), то по Пинскеру `TV ≤ √(2κ)` и дрейф на уровне `K`
 `≤ √(2κ) + Σ_{j=m}^{K−1} drift j` — мост от KL-сертификатов кода к метрике `tvDef`. -/

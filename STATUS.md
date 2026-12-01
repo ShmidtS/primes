@@ -306,6 +306,7 @@
   при drift j ≤ c·q^j, 0 ≤ q < 1: Σ_{j<K} drift j ≤ c/(1−q) — бюджет ограничен независимо от глубины лестницы. — `relay_geometric_budget`, `pow_le_one_of_lt_one`
   если d(M_{m·i}, P*) ≤ δ на каждом уровне m·i, шаги ≤ ε и r < m, то d(M_{m·q+r}, P*) ≤ δ + ε·r — периодический сброс ограничивает дрейф величиной δ + m·ε независимо от числа ступеней q (критерий частоты сброса). — `relay_periodic_reset`
   если сертификат уровня m дан в KL: klDef(p_{M_m}, p*) ≤ κ (обе pmf строго положительны), то по Пинскеру d(M_K, p*) ≤ √(2κ) + Σ_{j=m}^{K−1} drift j — мост от KL-сертификатов кода (nat) к TV-метрике. — `relay_kl_reset`
+  если δ + ε·m ≤ B и r < m, то d(M_{m·q+r}, P*) ≤ B — достаточная частота сброса: период m ≤ (B − δ)/ε; чем меньше шаг дрейфа, тем реже нужен внешний сброс. — `relay_budget_sufficient`
 
 - [MacroButterfly.lean](Hagi/Probability/MacroButterfly.lean) — «эффект бабочки» при сжатии 0 → k: макро-состояние T : V → W, push p T w = Σ_{T v = w} p v; Σ_w push = Σ_v p, p v ≤ push p T (T v), H(T X) = −Σ_v p_v·ln p_{T v}. — `push`, `push_sum`, `push_self_le`, `ent_push`
   H(T X) ≤ H(X): разность — сумма членов p_v·ln(p_{T v}/p_v) ≥ 0; неинъективный T теряет информацию. — `macro_entropy_le`
