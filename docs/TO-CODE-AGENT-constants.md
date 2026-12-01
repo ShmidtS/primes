@@ -102,7 +102,8 @@
     выборочная σ̂²), заменить эмпирический радиус на строгий exp(−λt + nσ²/M²·M²/(2(1−M/3))).
     С выборочной σ̂² этого делать нельзя (гарантия потеряна) — сначала бюджет (например из
     range-гарантии R²/4), затем подстановка. λ из п.7: λ = argmin,但现在 просто сетка Λ.
-
+
+
 13d. **Оптимальность шага η* = A/(2C) доказана** (`certified_drop_le_A2_4C`,
     `certified_drop_tight`, `certified_drop_decomposition`): для мажоранты CE(θ−ηu) ≤ CE(θ) −
     ηA + η²C гарантия падения ηA − η²C ≤ A²/(4C) при любом η, равенство только при η = A/(2C),
@@ -196,6 +197,25 @@ f16-шкалы (41). `rms_eps·d0/d1`, гейны `√(d0/d1)` (`WidthGrowth`); 
     где D ≥ 0 и r* ≤ Δ_{m−1} (Δ_{n} = 0). Доля x_i ∝ (1 − r*/Δ_i)₊². Постарайся: c ∈ [1.0, 1.3] —
     при большом c решение прижимается к равномерному и проигрывает √Δ (лабораторные прогоны).
     cert_check: `abs(Σ share − 1) < 1e-9`, `r ≥ 0`, `r ≤ min(active Δ)`.
+15. **Universal scaling (arXiv:2611.35517) + Procrustes-перенос — три вещи, которые код не делает.**
+    Код: `wd` фиксированный (optimal_lm.py:736, `wd=…` без зависимости от T), peak lr без
+    1/√T-скейлинга, `CosineAnnealingLR(eta_min=1e-3)` (optimal_lm.py:1150).
+    (a) `timescale_invariant_sqrt` (LastIterateConvex.lean): при λ(T) = λ_ref/√T и
+    η(T) = η_ref/√T произведение λ·η·T = λ_ref·η_ref не зависит от T — это и есть «фиксированный
+    timescale» scaling collapse. Код с постоянным wd нарушает инвариант: при росте T суммарный
+    decay T·λ·η растёт как T. Сделать: `wd = wd_ref / sqrt(T_total)`, `peak_lr = lr_ref / sqrt(T_total)`
+    (обе величины — DERIVED-CONFIG, не FREE).
+    (b) `linear_decay_varTerm_le` / `positive_floor_varTerm_ge`: расписание, затухающее до 0,
+    даёт varTerm ≤ 2 (O(1/√T) без ln T); любой пол c_min > 0 проигрывает Σ c_min²/(T−1−τ) ≤ 2·varTerm,
+    т.е. Ω(ln T). Для кода: `eta_min=0` прав по скорости; `eta_min=1e-3` (bench, optimal_lm.py:1150) —
+    положительный пол, проигрывает ln T. Пол cosine [3/20, 1] — отдельный коридор `cosine_sched_bounds`
+    (NadyaOptimal), не требование к eta_min.
+    (c) `keySwap_gate_invariant` (ProcrustesTransfer.lean): выравнивание ключей (θ, t) линейной
+    изометрией не меняет вердикт `autoGate` — Procrustes-центрирование/поворот перед warm/cold-гейтом
+    сохраняет сертификацию переноса; `ls_scale_min`: масштаб наименьших квадратов s* = ⟪u,v⟫/‖u‖²
+    единственный минимизатор, |s*| ≤ ‖v‖/‖u‖. Код может добавить `--mode adapter-transfer-procrustes`
+    (изометрия + LS-масштаб перед гейтом) без потери гарантии.
+
 ## FREE (теория не выводит; не выдавать за вывод)
 
 `LZP cf = min(0.94, 0.30 + 0.08·ml)`, `BYPASS_T5_MIN = 3`, Witten–Bell 0.8,
