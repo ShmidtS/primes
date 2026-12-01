@@ -243,4 +243,66 @@ theorem indep_gap_cond_nonneg (p : X × Y × Z → ℝ) (hp : ∀ w, 0 < p w) :
 
 end Latent
 
+section Uniform
+
+variable (p : X × Y → ℝ)
+
+/-- Условное распределение `X | Y = y`. -/
+noncomputable def conditionalCol (p : X × Y → ℝ) (y : Y) : X → ℝ :=
+  fun x => p (x, y) / rightMarginal p y
+
+theorem condCol_eq (hp : JointPMF p) (x : X) (y : Y) :
+    conditionalCol p y x = p (x, y) / rightMarginal p y := rfl
+
+theorem condCol_sum (hp : JointPMF p) (y : Y) : ∑ x, conditionalCol p y x = 1 := by
+  have hr : rightMarginal p y = ∑ x, p (x, y) := by
+    simp [rightMarginal, leftMarginal, Finset.sum_comm]
+  simp only [conditionalCol, hr, ← Finset.sum_div]
+  exact div_self (Finset.sum_pos (fun x _ => hp.1 _) Finset.univ_nonempty).ne'
+
+/-- `KL(X|y ‖ X) = −H(X|y) + ln|X|` при равномерном `X`. -/
+theorem kl_condCol_uniform (hp : JointPMF p) (y : Y)
+    (hu : ∀ x, leftMarginal p x = 1 / (Fintype.card X : ℝ)) :
+    klDef (conditionalCol p y) (leftMarginal p)
+      = -entDef (conditionalCol p y) + Real.log (Fintype.card X : ℝ) := by
+  have hcard : (0 : ℝ) < Fintype.card X := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  have hu' : ∀ x, leftMarginal p x = (Fintype.card X : ℝ)⁻¹ := by intro x; rw [hu x]; ring
+  unfold klDef entDef
+  have hterm : ∀ x : X, conditionalCol p y x * Real.log (conditionalCol p y x / leftMarginal p x)
+      = conditionalCol p y x * Real.log (conditionalCol p y x)
+        + conditionalCol p y x * Real.log (Fintype.card X : ℝ) := by
+    intro x
+    have hc : 0 < conditionalCol p y x := div_pos (hp.1 _) (rM_pos p hp y)
+    rw [hu', Real.log_div hc.ne' (inv_ne_zero hcard.ne'), Real.log_inv]
+    linarith
+  simp only [hterm, neg_neg]
+  rw [Finset.sum_add_distrib, ← Finset.sum_mul, condCol_sum p hp y, one_mul]
+
+/-- **Критерий шумового домена**: если `X` (следующий байт) равномерен по маргиналу, то
+`ln|X| − Σ_y p_Y(y)·H(X | Y = y) = Σ_y p_Y(y)·KL(X|y ‖ X) = I(X;Y)`: условная энтропия
+порядка-1 не ниже `(1 − τ)·ln|X|` ровно когда остаточная взаимная информация
+`I(X;Y) ≤ τ·ln|X|`. Порог `0.985·ln 256` ⇔ `I ≤ 0.015·ln 256 ≈ 0.083` nat. -/
+theorem uniform_cond_gap (hp : JointPMF p) (hu : ∀ x, leftMarginal p x = 1 / (Fintype.card X : ℝ)) :
+    Real.log (Fintype.card X : ℝ)
+        - ∑ y, rightMarginal p y * entDef (conditionalCol p y)
+      = ∑ y, rightMarginal p y * klDef (conditionalCol p y) (leftMarginal p) := by
+  have hsum : ∑ y, rightMarginal p y = 1 := rM_sum p hp
+  have hterm : ∀ y : Y, rightMarginal p y * klDef (conditionalCol p y) (leftMarginal p)
+      = rightMarginal p y * (-entDef (conditionalCol p y))
+        + rightMarginal p y * Real.log (Fintype.card X : ℝ) := by
+    intro y; rw [kl_condCol_uniform p hp y hu]; ring
+  have h1 : ∑ y, (rightMarginal p y * -entDef (conditionalCol p y)
+        + rightMarginal p y * Real.log (Fintype.card X : ℝ))
+      = (∑ y, rightMarginal p y * -entDef (conditionalCol p y)) + Real.log (Fintype.card X : ℝ) := by
+    rw [Finset.sum_add_distrib, ← Finset.sum_mul, hsum, one_mul]
+  simp only [hterm]
+  rw [h1]
+  have h2 : ∑ y, rightMarginal p y * -entDef (conditionalCol p y)
+      = -∑ y, rightMarginal p y * entDef (conditionalCol p y) := by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl (fun y _ => by ring)
+  rw [h2]; ring
+
+end Uniform
+
 end Hagi.Probability.TotalCorrelationGap
