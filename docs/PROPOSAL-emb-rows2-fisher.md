@@ -20,11 +20,9 @@ stage-two quantizer — only the score changes.
 
 ## A/B at equal bytes (measured, same script)
 
-| k | CE, score ‖res‖² (code) | CE, score p·‖res‖² | gain | overlap |
-|---|---|---|---|---|
-| 32 | 2.9123 | 2.6509 | −0.2614 nat | 9/32 |
-| 64 | 2.7319 | 2.6559 | −0.0760 | 32/64 |
-| 128 | 2.6809 | 2.6560 | −0.0249 | 70/128 |
+- **k**: 32; **CE, score ‖res‖² (code)**: 2.9123; **CE, score p·‖res‖²**: 2.6509; **gain**: −0.2614 nat; **overlap**: 9/32
+- **k**: 64; **CE, score ‖res‖² (code)**: 2.7319; **CE, score p·‖res‖²**: 2.6559; **gain**: −0.0760; **overlap**: 32/64
+- **k**: 128; **CE, score ‖res‖² (code)**: 2.6809; **CE, score p·‖res‖²**: 2.6560; **gain**: −0.0249; **overlap**: 70/128
 
 Reference points: k = 0 → 3.0326; k = 256 (all rows, norm score) → 2.6472.
 **32 Fisher-scored rows (320 B) reach what 256 norm-scored rows (2560 B)

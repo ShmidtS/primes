@@ -245,7 +245,6 @@
 - гейт worst_growth с клиппингом, односторонняя версия: если E D + E(−c − D)₊ ≤ g₀ (большие улучшения не штрафуются), то P(mean clip − radius(σ², 2c) > g₀) ≤ α; посылка слабее симметричной (E(|D| − c)₊), заключение то же. — `admit_false_le_clipped_one_sided`
 - при 0 ≤ c: clip c x − (−c − x)₊ ≤ x — нижняя граница без штрафа за большие улучшения (d > c); в среднем E[clip c d] − E[(−c − d)₊] ≤ E[d]; односторонний хвост ≤ симметричного (|x| − c)₊. — `clip_lower_one_sided`, `mean_clip_lower_one_sided`, `clip_one_sided_le_sym`
 
-
 - при 0 < a ≤ b выполняется ln b − ln a ≤ (b − a)/a. — `log_sub_le_div`
 
 - для положительных a, b справедливо |ln a − ln b| ≤ |a − b|/min(a, b). — `abs_log_sub_le`
@@ -380,7 +379,6 @@
 
 - при росте ширины n ≤ m ключ, дополненный нулями, сохраняет косинусное сходство с любым прошлым воспоминанием: cos(pad u, pad v) = cos(u, v); суммы квадратов и скалярное произведение не меняются. — `cosSim_zeroPad_invariant`
 
-
 - если каждая задача из sep-separated набора good tasks допускает подходящий ответ через некоторое состояние S, то число задач не превосходит числа состояний. — `separated_needs_capacity`
 
 - в аналогичной модели с кодированием encode: A → Q и |Q| ≤ 2^B число задач не превосходит 2^B. Отдельно доказана лишь неотрицательность log₂(|S|) для непустого конечного S, а не оценка взаимной информации. — `router_capacity_bound`, `bits_floor`
@@ -412,12 +410,7 @@
 
 - на конечном носителе уровней l стоимость задана как adaptiveCost(c, M) = Σ_l c_l·M_l²; при c_l ≥ 0, M_l ≥ 0, L ≥ 0, r > 0 и поточечном условии M_l ≤ L/r: adaptiveCost(c, M) ≤ Σ_l c_l·(L/r)². — `adaptive_le_static`
 
-
-
-
-
 - при тех же условиях, если дополнительно c_{l₀} > 0 и M_{l₀} < L/r, неравенство стоимостей строгое. — `adaptive_lt_of_strict`
-
 
 - [AlignmentRisk.lean](Hagi/Model/AlignmentRisk.lean) — для непустого конечного словаря V, строго положительных нормированных p, q: V → ℝ, c ≥ 0 и односторонней посылки risk ≤ c·(½·Σ_v |p_v − q_v|) даёт (формулировка обрывается в оригинале). — `kl_budget_risk_bound`
 - [Attention.lean](Hagi/Model/Attention.lean) — при T ≥ 1, d ≥ 1 и n_kv < n_h отношение стоимостей KV-кэшей равно n_kv/n_h и строго меньше единицы; mla_cache_saving даёт (формулировка обрывается в оригинале). — `gqa_kv_ratio`, `gqa_kv_lt`, `mla_cache_saving`
@@ -480,141 +473,57 @@
 
 - среднее собственных отрицательных направлений равно −meanResidualTranspose(X, θ, y); среднее действие равно −batchAlignment(X, θ, y); при batchRangeSquare(X, θ, y) > 0 безопасный шаг строго снижает арифметическое среднее CE на заданном конечном батче. — `batchMeanDirection_eq_neg_meanResidualTranspose`, `batchMeanAction_common`, `batchLoss_safeStep_lt`
 
-
-
-
-
 - для блочного представления Blocks(m) = Fin 3 → Fin m → ℝ: (globalRms(x))² = (Σ_{b ∈ Fin 3} (blockRms(x(b)))²) / 3. — `global_eq_mean_blocks`
-
 
 - если blockRms(x(b₁)) = blockRms(x(b₂)) для всех блоков b₁, b₂ ∈ Fin 3, то globalNorm(x) = blockNorm(x). — `equal_blocks_global`
 
-
 - исходный one-hot CE восстанавливается умножением нормированной потери на положительный ceBound(X); бюджет преобразуется точно при B ≠ 0 и eps ≠ 0. — `ceBound_mul_joint_normalizedCE`, `sample_budget_normalized_eq_raw`
-
-
-
 
 - полный кандидат fast с нулевым связанным штрафом возвращается без изменений; при ненулевом штрафе используется точный связанный выбор scales. — `shortcutScales_eq_fast_of_coupledPenalty_eq_zero`, `selectedCoupledScales`
 
-
-
 - в обеих ветвях значение связанного штрафа равно значению на полном связанном минимизаторе; это равенство оценок, а не равенство выбранных кодов или исходного CE. — `shortcutScales_score_eq_selectedCoupled`
-
-
 
 - для конечного непустого V и любого η ≥ 0: CE(next(η)) ≤ CE(θ) − η·ceAlignment(X, θ, t) + (η·ceStepRange(X, θ, t))²/8; направление — отрицательный транспонированный softmax-остаток. — `ceOneHot_next_le`
 
-
-
-
-
 - для эквивалентности (Fin G × Fin 5) ≃ Fin(5·G) и непустого V: CE(jointParameters(e, w, scales)) ≤ CE(w) + Σ_g blockPenalty(e, X, w, g, scales(g)). — `ceOneHot_joint_le_blockPenalties`
 
-
-
 - каждый избранный код минимизирует блочный штраф blockPenalty среди полного конечного семейства из 255 кодов; при G ≥ 2 независимый локальный поиск использует строго меньше математических вычислений оценки, чем полное число совместных кандидатов. — `selectedGroupScales_spec`
-
-
-
 
 - для непустого конечного V, f с производной J в точке θ, A = −(производная CE(f) в θ вдоль d), размаха (J·d)_u − (J·d)_v ≤ R и остатка ‖f(w) − f(θ) − J(w−θ)‖ ≤ ρ·‖w−θ‖² на замкнутом шаре радиуса r вокруг θ: при η ≥ 0 и η·‖d‖ ≤ r, CE(f(θ+η·d)) ≤ CE(f(θ)) − η·A + η²·(R²/8 + 2·ρ·‖d‖²). — `ceOneHot_local_line_majorize_of_jacobian_remainder`
 - пакетная версия: для батча B примеров с общим остатком sup-нормы ρ (max по (b,v)) и общим размахом R: Σ_b CE_b(θ+ηu) ≤ Σ_b CE_b(θ) − ηA + η²·(B·R²/8 + 2B·ρ‖u‖²), A = −Σ_b dCE_b[u]; это a-priori форма certified_step (optimal_lm.py). — `batch_line_majorize_remainder_endpoint`
 - то же с остатком только в конечной точке луча: при ‖f(θ+ηd) − fθ − η·Jd‖ ≤ ρ·(η‖d‖)² (без шаровой посылки) CE(f(θ+ηd)) ≤ CE(fθ) − ηA + η²(R²/8 + 2ρ‖d‖²); достаточно двух forward и JVP для нелинейного ствола. — `ceOneHot_line_majorize_of_remainder_at_endpoint`
 
-
-
-
-
-
 - связанный выбор scales минимизирует связанный штраф по всему пространству функций Fin G → DyadicScaleCode; этот минимум сравнивается с суммой раздельных блочных штрафов; исходный CE не упорядочивается. — `selectedCoupledScales_spec`, `selectedCoupledScales_le_selectedGroupScales_total`
-
-
-
 
 - на истории пар «банк кодов — метка» с непустым конечным типом меток, при r > 0 и V ≥ 0: вероятность того, что условная граница дисперсии V влечёт одновременное |historyAdditive| < r для всех m моделей, не менее 1 − 2·m·e^(−r²/(4·(V + ceBound(X)·r))). — `raw_bank_freedman_confidence`
 
-
-
-
-
 - запись и чтение RAM — протокольный API поверх GDNRAM-носителя: чтение по тому же адресу после записи возвращает значение в точности (упаковка идеального one-hot roundtrip); чтение по другому адресу не затронуто записью (one-hot независимость слотов, режим lag-1). — `ramStore`, `ramLoad`, `ram_store_load_roundtrip`, `ram_store_isolation`
-
-
-
-
-
 
 - для непустого конечного V производная CE вдоль направления gatedDirection(X, θ, t) в нуле равна −gatedAlignment(X, θ, t). — `hasDerivAt_gatedLineObjective`
 
-
-
 - при gatedAlignment(X, θ, t) > 0 существует η > 0 со строгим локальным снижением фактического CE управляемой модели; явный размер шага не вычисляется. — `exists_gated_ceOneHot_descent`
-
-
-
 
 - NT-Xent: для nt2(m) = ln(1 + e^(−m)): неотрицательность, строгое убывание по марже, значение log 2 при m = 0 и верхняя граница log 2 при m ≥ 0. — `nt2_nonneg`, `nt2_anti`, `nt2_zero_margin`, `nt2_le_log2`
 
-
-
-
 - если параметры состояния S (типа GrowthState евклидова пространства размерности n) равны w, то параметры шага advance равны jointStepE(a, w, η); η > 0 входит в построение входных данных. — `machine_param_bridge`
-
-
 
 - нелинейная лемма о спуске: при посылках мажоризатора Якобиана (остаток ‖f(w) − f(θ) − J(w−θ)‖ ≤ ρ·‖w−θ‖² на шаре радиуса r, размах (J·d) ≤ R, η·‖d‖ ≤ r): CE(f(θ+η·d)) ≤ CE(f(θ)) − η·A + (curvature(R, ρ, ‖d‖²)/2)·η², где составная кривизна curvature(R, ρ, dn) = R²/4 + 4·ρ·dn (без отброшенных перекрёстных членов). — `ceOneHot_nonlinear_descent_le`
 
-
-
-
-
-
-
 - GRPO: при n > 0 сумма преимуществ нулевая, а среднее оптимально как baseline; при σ > 0 и явном Σ(r − mean)² = σ²·n: ΣA_i² = n для стандартизованных преимуществ. — `groupAdv_sum_zero`, `groupAdv_sq_min`, `groupAdv_std_unit`
-
-
-
 
 - RLHF: для строго положительных нормированных q, p и β ≥ 0 вычитание β·klDef(q, p) не увеличивает ожидаемую награду. — `rlhf_penalty_floor`
 
-
-
 - z = reconstruct(R, k) + (z − reconstruct(R, k)); при D(0) ≥ 0, ρ_k ≥ 0 и D(k+1) ≤ ρ_k·D(k) для k < K: D(K) ≤ (∏_{k<K} ρ_k)·D(0). — `residual_sum_split`, `refine_geometric`
-
-
-
 
 - при 0 ≤ ρ_k ≤ ρ < 1, eps_k ≤ ε, ε ≥ 0, D(k+1) ≤ ρ_k·D(k) + eps_k и D(k) ≥ 0: D(K) ≤ ρ^K·D(0) + ε·(1 − ρ^K)/(1 − ρ). — `error_budget_uniform`
 
-
-
 - parametric softmax-head core: оси CE-семейства (gated, tanh, packed, grouped/joint scale, padding, held-out confidence, batch descent) становятся конфигурацией — отображение логитов (ident/tanh; единственная точка рекурсии — применение отображения), редукция с весами, конфигурация головы; функционал headCE определён рекурсией по конфигурации, headLoss — агрегация по редукции. SSOT остаётся Hagi.ceOneHot: существующие утверждения — инстансы при тождественном отображении (headCE_ident — определительное равенство); ни одно утверждение существующих модулей не меняется. Ось scale/quantizer сознательно НЕ конструктор (меняет константы штрафов, не функционал). — `LogitMap`, `LogitMap.apply`, `Reduction`, `HeadConfig`, `headCE`, `headLoss`, `Hagi.ceOneHot`, `LogitMap.ident`, `headCE_ident`
-
-
-
-
-
-
-
-
-
-
 
 - для состояния S типа GrowthState(X) и свежего входа этапа при законах роста/слияния/совместного шага/сжатия: compressEnergy ≤ S.energy − (growGain + gap + (η·⟪grad, d⟫ − L·η²·‖d‖²/2) − κ·s·quantErr); посылки: gap ≥ 0, L > 0, η ≤ 1/L, ‖d‖² ≤ ⟪grad, d⟫ и соответствующие неравенства энергии. — `advance_energy_drop`
 
-
-
-
-
-
 - для модели x ↦ (tanh(x), 0) на Fin 2: CE((tanh(2/33), 0)) ≤ CE((0, 0)) − 1/66; локальная оценка остатка имеет радиус 1 и коэффициент 2. — `ceOneHot_tanh_step_le`
 
-
-
-
 - спуск делается строгим; равенство фактического спада величине 1/66 не утверждается. — `ceOneHot_tanh_step_lt`
-
 
 - residual-шаг (1+μ)-липшицев при μ-липшицевой ветви f. — `resStep_lipschitz`
 - сертифицированный спуск головы δ (посылка hdrop) переносится через один residual-блок с утечкой Lc·μ·‖dx‖; μ = 0 — нулевая утечка. — `residual_transfer_le`, `residual_transfer_descent`, `residual_transfer_descent_strict`
@@ -902,43 +811,27 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
 - в рекуррентности e(t+1) = d_t + e_t − comp(d_t + e_t) со сжатой и полной траекториями с общим началом получается точное равенство xC_n − xF_n = eta·(e_n − e_0). — `ef_iterate_shadow`
 
-
-
 - квадрат нормы несжатого остатка порогового компрессора ограничен |k|·τ². — `thrComp_barrier`
-
 
 - остаток r_G(z) = inf_φ ‖Tz − e^{iφ}z‖ не меняется при фазовом вращении. — `quotientResidual_gauge_invariant`
 
-
 - если Tz = rot φ₀ z, то r_G(z) = 0; дополнительно T^k z = rot(kφ₀) z. — `relativeEquilibrium_residual_zero, relativeEquilibrium_orbit`
-
 
 - при s ≠ 1 скалярная модель имеет точное решение x_t − c/(1−s) = s^t·(x₀ − c/(1−s)). — `seq_dev_exact`
 
-
 - вычисленный преемник состояния имеет параметры params′ = next(S.params, eta), энергию energy′ = logitCE(params′), а при capability = −logitCE(params) и capability′ = −logitCE(params′) прирост capability — тот же CE-спуск, без второго учёта каналов. — `step_params, step_energy, step_capability`
-
-
-
 
   TwoDomainConfidence + HoldoutWithoutReplacement + AnytimeHoldoutStop
  .
 
 - для модели f: Ω → [0,1], фиксированной до просмотра данных, при k > 0: P[|holdoutMean − popMean| ≥ ε] ≤ 2exp(−2kε²); выбор модели ПОСЛЕ просмотра holdout ломает несмещённость (негатив). — `holdout_concentration, selection_bias_*`
 
-
-
-
   (бюджет как premise-канал, пространство имён Hagi.Theory) + VerticalCapstone
   (пространство имён Hagi.Unified).
 
 - OT-условный путь и замкнутый conditional VF (equations 20–22 статьи Flow Matching), честно дискретно — на конечном словаре V. — `cfmPsi, cfmOtField, cfmSigma`
 
-
-
 - per-sample CFM loss совпадает с инстанциацией sqDiffObjective на паре (v t (ψ_t x₀), otField) — мост definitional (rfl). — `cfmSampleLoss, cfmSampleLoss_eq_sqDiff`
-
-
 
 - контракт — интерпретируемость как description-length bound (iWSP rebuild bottleneck, arXiv 2611.18114): сертификат = существование описания d бюджетом ≤ B, чей rebuild R(d) сохраняет качество в пределах ε по лоссу ℓ. — `RebuildSystem, Rebuildable`
   как description-length bound (iWSP rebuild bottleneck, arXiv

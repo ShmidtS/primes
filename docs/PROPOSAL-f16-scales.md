@@ -3,18 +3,14 @@
 Measured on the real `quantize_model` path (`scripts/ab_entropy_weights.py`, 60
 steps, bits = 2, 21 480 weights):
 
-| item | bytes | share | bit/weight |
-|---|---:|---:|---:|
-| levels `Q.size·2/8` | 5 370 | 53 % | 2.00 |
-| scales, float32 per row (24 weights) | 4 804 | **47 %** | 1.79 |
-| export | 10 174 | 100 % | 3.79 |
+- **item**: levels `Q.size·2/8`; **bytes**: 5 370; **share**: 53 %; **bit/weight**: 2.00
+- **item**: scales, float32 per row (24 weights); **bytes**: 4 804; **share**: **47 %**; **bit/weight**: 1.79
+- **item**: export; **bytes**: 10 174; **share**: 100 %; **bit/weight**: 3.79
 
 Scales, not levels, dominate a narrow model. Casting the scales to float16:
 
-| scales | export | OOS CE |
-|---|---:|---:|
-| float32 | 10 174 B | 3.0326 |
-| **float16** | **7 772 B (−24 %)** | **3.0327 (+0.0001)** |
+- **scales**: float32; **export**: 10 174 B; **OOS CE**: 3.0326
+- **scales**: **float16**; **export**: **7 772 B (−24 %)**; **OOS CE**: **3.0327 (+0.0001)**
 
 Level entropy coding would give only −3 % (level histogram 0.447/0.288/0.265,
 H = 1.538 vs 1.585 bit/weight) — which is why PROPOSAL 37 was reverted: it

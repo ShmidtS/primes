@@ -13,30 +13,28 @@ Authors: Aleksandar Markovski». Совместимо с Mathlib (Apache 2.0);
 
 ## 1. Инвентарь (22 SVD-модуля, Hagi/External/Flywheel/)
 
-| # | Модуль | Роль / главный decl |
-|---|---|---|
-| 1 | SVD.lean | hub: реэкспорт SVD-семейства |
-| 2 | SVDCore.lean | `svd_decomposition` :565 (ℂ, n×n, существование A = U Σ V*) |
-| 3 | SVDReal.lean | `svd_decomposition` :352 (ℝ-вариант) |
-| 4 | SVDDiagonal.lean | структура диагонального ядра Σ |
-| 5 | SVDEigenvalues.lean | сингулярные числа через спектр A*A |
-| 6 | SVDRectangular.lean | hub прямоугольного семейства |
-| 7 | SVDRectangularDecomposition.lean | `svd_decomposition_rectangular` :541 (m×n) |
-| 8 | SVDRectangularOrdering.lean | убывание сингулярных чисел |
-| 9 | SVDRectangularNorms.lean | нормы через σ |
-| 10 | SVDRectangularCoherence.lean | coherence-инварианты |
-| 11 | SVDTruncated.lean | rank-k усечение |
-| 12 | TruncatedSVDRank1.lean | rank-1 хвост |
-| 13 | EckartYoungLower.lean | `eckart_young_lower_bound` :45 |
-| 14 | CourantFischer.lean | `courantFischer_maxMin_bounds` :950, `courantFischer_minMax_bounds` :1090 |
-| 15 | WeylInequality.lean | `weyl_eigenvalue_bounds` :374, `weyl_singularValue_perturbation` :774 |
-| 16 | SpectralNormGap.lean | щели спектральной нормы |
-| 17 | CoherenceCharacterization.lean | характеризация coherence |
-| 18 | FrobeniusNorm.lean | Frobenius-норма, связь с σ |
-| 19 | MatrixNormRelations.lean | соотношения матричных норм |
-| 20 | MDLRank.lean | MDL-ранговые оценки |
-| 21 | NormSupport.lean | support-леммы о нормах |
-| 22 | NegDiagRank.lean | ранг с отрицательной диагональю (сервисный) |
+- **#**: 1; **Модуль**: SVD.lean; **Роль / главный decl**: hub: реэкспорт SVD-семейства
+- **#**: 2; **Модуль**: SVDCore.lean; **Роль / главный decl**: `svd_decomposition` :565 (ℂ, n×n, существование A = U Σ V*)
+- **#**: 3; **Модуль**: SVDReal.lean; **Роль / главный decl**: `svd_decomposition` :352 (ℝ-вариант)
+- **#**: 4; **Модуль**: SVDDiagonal.lean; **Роль / главный decl**: структура диагонального ядра Σ
+- **#**: 5; **Модуль**: SVDEigenvalues.lean; **Роль / главный decl**: сингулярные числа через спектр A*A
+- **#**: 6; **Модуль**: SVDRectangular.lean; **Роль / главный decl**: hub прямоугольного семейства
+- **#**: 7; **Модуль**: SVDRectangularDecomposition.lean; **Роль / главный decl**: `svd_decomposition_rectangular` :541 (m×n)
+- **#**: 8; **Модуль**: SVDRectangularOrdering.lean; **Роль / главный decl**: убывание сингулярных чисел
+- **#**: 9; **Модуль**: SVDRectangularNorms.lean; **Роль / главный decl**: нормы через σ
+- **#**: 10; **Модуль**: SVDRectangularCoherence.lean; **Роль / главный decl**: coherence-инварианты
+- **#**: 11; **Модуль**: SVDTruncated.lean; **Роль / главный decl**: rank-k усечение
+- **#**: 12; **Модуль**: TruncatedSVDRank1.lean; **Роль / главный decl**: rank-1 хвост
+- **#**: 13; **Модуль**: EckartYoungLower.lean; **Роль / главный decl**: `eckart_young_lower_bound` :45
+- **#**: 14; **Модуль**: CourantFischer.lean; **Роль / главный decl**: `courantFischer_maxMin_bounds` :950, `courantFischer_minMax_bounds` :1090
+- **#**: 15; **Модуль**: WeylInequality.lean; **Роль / главный decl**: `weyl_eigenvalue_bounds` :374, `weyl_singularValue_perturbation` :774
+- **#**: 16; **Модуль**: SpectralNormGap.lean; **Роль / главный decl**: щели спектральной нормы
+- **#**: 17; **Модуль**: CoherenceCharacterization.lean; **Роль / главный decl**: характеризация coherence
+- **#**: 18; **Модуль**: FrobeniusNorm.lean; **Роль / главный decl**: Frobenius-норма, связь с σ
+- **#**: 19; **Модуль**: MatrixNormRelations.lean; **Роль / главный decl**: соотношения матричных норм
+- **#**: 20; **Модуль**: MDLRank.lean; **Роль / главный decl**: MDL-ранговые оценки
+- **#**: 21; **Модуль**: NormSupport.lean; **Роль / главный decl**: support-леммы о нормах
+- **#**: 22; **Модуль**: NegDiagRank.lean; **Роль / главный decl**: ранг с отрицательной диагональю (сервисный)
 
 ## 2. Зависимость-карта
 

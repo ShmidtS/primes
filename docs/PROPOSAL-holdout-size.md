@@ -38,10 +38,8 @@ best state by holdout CE is peeking over hypotheses).
 
 ## (c) Numbers (ε = 0.05·B, δ = 0.05)
 
-| N | k required (ceiling) | code holds | ε that k = 512 does certify | 2ε |
-|---|---|---|---|---|
-| 2 (old + one candidate, no peeking) | ln(40/0.05)/0.005 = 876.4 → **877** | ≤ 512 | 0.0654·B | 0.131·B |
-| 10 (working figure for |Θ|) | ln(400/0.05)/0.005 = 1198.3 → **1199** | ≤ 512 | 0.0765·B | 0.153·B |
+- **N**: 2 (old + one candidate, no peeking); **k required (ceiling)**: ln(40/0.05)/0.005 = 876.4 → **877**; **code holds**: ≤ 512; **ε that k = 512 does certify**: 0.0654·B; **2ε**: 0.131·B
+- **N**: 10 (working figure for; **k required (ceiling)**: Θ; **code holds**: ); **ε that k = 512 does certify**: ln(400/0.05)/0.005 = 1198.3 → **1199**; **2ε**: ≤ 512
 
 So at `k ≤ 512` the certificate is "population risk of the accepted
 block is no worse than old by more than ≈ 0.13–0.15·B with

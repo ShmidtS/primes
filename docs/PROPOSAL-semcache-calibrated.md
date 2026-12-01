@@ -27,11 +27,9 @@ bytes it has already decoded — it is a function of the stream).
 
 ## Measured (60 steps, k = 32 context, K = 8, λ = 0.3)
 
-| domain | CE model | fixed λ·s | cosine gate τ = 0.9 | calibrated, N = 16 |
-|---|---:|---:|---:|---:|
-| periodic template | 4.6367 | 3.4591 (−1.18) | 4.0796 (−0.56) | **3.8777 (−0.76)** |
-| Zipf bytes | 4.7785 | 4.8873 (+0.11) | 4.8217 (+0.04) | **4.7785 (0.0000)** |
-| random bytes | 5.9905 | 6.1245 (+0.13) | 5.9978 (+0.01) | **5.9905 (0.0000)** |
+- **domain**: periodic template; **CE model**: 4.6367; **fixed λ·s**: 3.4591 (−1.18); **cosine gate τ = 0.9**: 4.0796 (−0.56); **calibrated, N = 16**: **3.8777 (−0.76)**
+- **domain**: Zipf bytes; **CE model**: 4.7785; **fixed λ·s**: 4.8873 (+0.11); **cosine gate τ = 0.9**: 4.8217 (+0.04); **calibrated, N = 16**: **4.7785 (0.0000)**
+- **domain**: random bytes; **CE model**: 5.9905; **fixed λ·s**: 6.1245 (+0.13); **cosine gate τ = 0.9**: 5.9978 (+0.01); **calibrated, N = 16**: **5.9905 (0.0000)**
 
 The calibrated rule keeps 64 % of the periodic-domain gain and is exactly
 neutral where the memory has nothing to say. HAGI's domains are template-like

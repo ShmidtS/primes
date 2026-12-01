@@ -26,11 +26,9 @@ with a differentiable proxy for the level histogram (softmax over the 2-bit leve
 
 ## Measured (`scripts/ab_qat_codedsize.py`, 60 steps, cool = 20, toy domain)
 
-| lam | CE fp32 | CE quantised | export bytes | coded-bytes lower bound (2-bit H) |
-|---|---:|---:|---:|---:|
-| 0 | 2.2485 | 3.0326 | 10174 | 218 B |
-| 3e-3 | 2.2421 | 3.0298 | 10174 | 205 B (−6 %) |
-| 1e-2 | 2.2497 | **3.0232** | 10174 | **202 B (−7.3 %)** |
+- **lam**: 0; **CE fp32**: 2.2485; **CE quantised**: 3.0326; **export bytes**: 10174; **coded-bytes lower bound (2-bit H)**: 218 B
+- **lam**: 3e-3; **CE fp32**: 2.2421; **CE quantised**: 3.0298; **export bytes**: 10174; **coded-bytes lower bound (2-bit H)**: 205 B (−6 %)
+- **lam**: 1e-2; **CE fp32**: 2.2497; **CE quantised**: **3.0232**; **export bytes**: 10174; **coded-bytes lower bound (2-bit H)**: **202 B (−7.3 %)**
 
 The ceiling is low at 2 bits (H ≤ 2 bits/weight, 4 levels); the term matters at
 3–4 bits and for the entropy-coded container. Quantised CE also improves

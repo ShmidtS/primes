@@ -6,12 +6,10 @@
 bias term `2·b·L/n` dominates the radius. Recomputed (`scripts/audit_constants.py`,
 σ² = 1.6, α = 0.05/Bonf):
 
-| b | Bonf | r @164 | r @975 | r @2776 |
-|---|---|---:|---:|---:|
-| 3.0 | 16 | 0.686 | 0.224 | 0.123 |
-| 3.0 | 201 | 0.859 | **0.273** | 0.148 |
-| 24.5 | 16 | 2.380 | 0.509 | 0.223 |
-| 24.5 | 201 | 3.217 | **0.669** | 0.288 |
+- **b**: 3.0; **Bonf**: 16; **r @164**: 0.686; **r @975**: 0.224; **r @2776**: 0.123
+- **b**: 3.0; **Bonf**: 201; **r @164**: 0.859; **r @975**: **0.273**; **r @2776**: 0.148
+- **b**: 24.5; **Bonf**: 16; **r @164**: 2.380; **r @975**: 0.509; **r @2776**: 0.223
+- **b**: 24.5; **Bonf**: 201; **r @164**: 3.217; **r @975**: **0.669**; **r @2776**: 0.288
 
 The "full Bonferroni is blind" result (sensitivity 0.65 nat at 975 windows) is
 the tail of `b`, not Bonferroni: the table's `b = 3` rows are the *hypothetical*
@@ -33,11 +31,9 @@ mean differs from the true mean by at most `mean((|d| − c)₊)` (`mean_clip_bi
 fitted to the book's numbers (σ = 1.6, 1 % exponential tail to 24.5 nat;
 `scripts/audit_constants.py`):
 
-| n | Bonf | unclipped (b = 24.5) | best clip c* | clipped radius |
-|---|---|---:|---:|---:|
-| 975 | 16 | 0.509 | 4.0 | **0.319** |
-| 975 | 201 | 0.669 | 3.0 | **0.391** |
-| 1385 | 201 | 0.500 | 4.0 | **0.313** |
+- **n**: 975; **Bonf**: 16; **unclipped (b = 24.5)**: 0.509; **best clip c***: 4.0; **clipped radius**: **0.319**
+- **n**: 975; **Bonf**: 201; **unclipped (b = 24.5)**: 0.669; **best clip c***: 3.0; **clipped radius**: **0.391**
+- **n**: 1385; **Bonf**: 201; **unclipped (b = 24.5)**: 0.500; **best clip c***: 4.0; **clipped radius**: **0.313**
 
 With the current window budget (282 600 / 201 = 1 405 per domain, c976467) and
 `c = 3` the full certificate needs `n*(0.25) = 1 474` windows — so the code is

@@ -17,11 +17,9 @@ at all.
 
 ## Recomputed (`scripts/audit_constants.py`, σ = 1.6, α = 0.05/Bonf)
 
-| n | Bonf | EB, heavy tail (b = 24.5) | clipped EB (43) | **Catoni** |
-|---|---|---:|---:|---:|
-| 975 | 201 | 0.669 | 0.378 | **0.209** |
-| 1405 | 201 | 0.500 | 0.308 | **0.174** |
-| 4096 | 16 | 0.161 | 0.159 | **0.085** |
+- **n**: 975; **Bonf**: 201; **EB, heavy tail (b = 24.5)**: 0.669; **clipped EB (43)**: 0.378; ****Catoni****: **0.209**
+- **n**: 1405; **Bonf**: 201; **EB, heavy tail (b = 24.5)**: 0.500; **clipped EB (43)**: 0.308; ****Catoni****: **0.174**
+- **n**: 4096; **Bonf**: 16; **EB, heavy tail (b = 24.5)**: 0.161; **clipped EB (43)**: 0.159; ****Catoni****: **0.085**
 
 At the current window budget the full-Bonferroni gate sees 0.17 nat (today:
 0.67 at Bonf = 16). False rollbacks per check 0.63 → 0.05.

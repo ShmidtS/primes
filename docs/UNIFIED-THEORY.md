@@ -44,7 +44,6 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 - **Compressed RAM** — [HadamardRotateInvariant](Hagi/Contracts/HadamardRotateInvariant.lean): `rotate_mul_transpose`, `frob_sq_inv` — код: not wired (56)
 - **Target** — [IdealModel](Hagi/Unified/IdealModel.lean): `Pareto`, `ideal_is_bytes_minimization` — код: —
 
-
 ## What follows (and what does not)
 
 1. **Within the class, the only improvable axis is bytes.** Risk is bounded by

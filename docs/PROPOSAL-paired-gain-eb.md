@@ -35,11 +35,9 @@ used by the repair loop (unified.py:663, 847, 868) — its formula is exactly
 
 ## Numbers (n = 4096, α = 0.01, L = ln 200 ≈ 5.3)
 
-| σ̂ (nat) | b (nat) | EB radius | `2.4·SE` (code) |
-|---|---|---|---|
-| 1.0 | 4.0 | 0.061 | 0.038 |
-| 1.0 | 2.0 | 0.056 | 0.038 |
-| 0.3 | 2.0 | 0.033 | 0.011 |
+- **σ̂ (nat)**: 1.0; **b (nat)**: 4.0; **EB radius**: 0.061; **`2.4·SE` (code)**: 0.038
+- **σ̂ (nat)**: 1.0; **b (nat)**: 2.0; **EB radius**: 0.056; **`2.4·SE` (code)**: 0.038
+- **σ̂ (nat)**: 0.3; **b (nat)**: 2.0; **EB radius**: 0.033; **`2.4·SE` (code)**: 0.011
 
 The EB radius is ≈1.5–3× wider than the normal heuristic — the price of a
 guarantee. It shrinks with `n` (`radius_anti`): at `n → 4n` the additive term

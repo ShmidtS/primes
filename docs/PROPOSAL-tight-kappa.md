@@ -53,11 +53,9 @@ kappa(R) = (exp(R) - 1 - R) / R**2  # math.exp, R > 0
 Win factors (curvature deflation = certified-drop inflation, exactly
 `e^R/κ(R)` on the η*≤1 branch):
 
-| R    | e^R     | κ(R)   | e^R/κ(R) |
-|------|---------|--------|----------|
-| 0.5  | 1.6487  | 0.5949 | 2.77×    |
-| 1.0  | 2.7183  | 0.7183 | 3.79×    |
-| 2.0  | 7.3891  | 1.0973 | 6.73×    |
+- **R**: 0.5; **e^R**: 1.6487; **κ(R)**: 0.5949; **e^R/κ(R)**: 2.77×
+- **R**: 1.0; **e^R**: 2.7183; **κ(R)**: 0.7183; **e^R/κ(R)**: 3.79×
+- **R**: 2.0; **e^R**: 7.3891; **κ(R)**: 1.0973; **e^R/κ(R)**: 6.73×
 
 ## (b) Minimal Python diff (in `hagi/lm.py::_certified_step`)
 
@@ -91,10 +89,8 @@ displacement `d = [1.4, −0.6, 0.4, −0.6, −0.6]` (R = 2.0), target =
 argmax — R chosen so the TIGHT safe step respects the mandatory
 η ≤ 1 cap:
 
-| version | C      | η*     | certified drop | real drop | sound (real ≥ cert) |
-|---------|--------|--------|----------------|-----------|---------------------|
-| weak e^R  | 4.7290 | 0.1480 | 0.1036 | 0.4072 | yes |
-| tight κ   | 0.7023 | 0.9968 | 0.6978 | 2.4297 | yes |
+- **version**: weak e^R; **C**: 4.7290; **η***: 0.1480; **certified drop**: 0.1036; **real drop**: 0.4072; **sound (real ≥ cert)**: yes
+- **version**: tight κ; **C**: 0.7023; **η***: 0.9968; **certified drop**: 0.6978; **real drop**: 2.4297; **sound (real ≥ cert)**: yes
 
 Certified-drop gain = 6.73× = exactly `e^R/κ(R)`; step-size gain the
 same factor. Both branches are individually certified.

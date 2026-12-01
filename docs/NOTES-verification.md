@@ -6,16 +6,14 @@ first) and recomputed from its formula. "Not reproducible" means the prototype
 
 ## HAGI-Prime reports 1–3
 
-| Claim | Status |
-|---|---|
-| every cited certificate (HNet-2, GDN, MLA, Polar, GPM, bypass, trit5, Hadamard, ResidualVQ, MirrorHedge, κ-curvature, importance sampling) | exists in primes |
-| `residual_masking` | the one gap → `ResidualMasking.lean` (`gradCE_zero_of_onehot`, `masked_saving_frac`) |
-| state-carry chunk equivalence | `GDNBridge.gdnScan_append`; `carry_without_wrap_leaks` (why `wrap` must zero the state) |
-| AdamSNR `af ≤ min(s,1) ≤ √2·af` | `adam_le_clipped`, `clipped_le_sqrt2_adam_*` |
-| `rootT` n* = ⌈1/t*²⌉ | `radius_le_iff_ge_root`; at σ² = 0.25, b = 1.2, ε = 0.15, α = 0.05: n* = 181, r(181) = 0.1499 — exact |
-| water-filling, epoch stop | `water_filling_exists`, `stop_condition`; E* = 3 iff 952 < λR₀ ≤ 1304 |
-| curvature κ(R') = (e^R'−1−R')/R'², C_bennett = 0.000969, C_range = 0.28125 | reproduce; ratio 290.3 vs 279.2 (4 %, Var differs); **`curv_coarse = 1446.84` not reproducible** — do not cite as measured |
-| archiver 0.6625 / 0.9375 / 0.5000 bpb (4.06× / 2.89× / 3.78× zlib), quant 108200 → 28649 B, growth gain 0.1770 | reproduce |
+- **Claim**: every cited certificate (HNet-2, GDN, MLA, Polar, GPM, bypass, trit5, Hadamard, ResidualVQ, MirrorHedge, κ-curvature, importance sampling); **Status**: exists in primes
+- **Claim**: `residual_masking`; **Status**: the one gap → `ResidualMasking.lean` (`gradCE_zero_of_onehot`, `masked_saving_frac`)
+- **Claim**: state-carry chunk equivalence; **Status**: `GDNBridge.gdnScan_append`; `carry_without_wrap_leaks` (why `wrap` must zero the state)
+- **Claim**: AdamSNR `af ≤ min(s,1) ≤ √2·af`; **Status**: `adam_le_clipped`, `clipped_le_sqrt2_adam_*`
+- **Claim**: `rootT` n* = ⌈1/t*²⌉; **Status**: `radius_le_iff_ge_root`; at σ² = 0.25, b = 1.2, ε = 0.15, α = 0.05: n* = 181, r(181) = 0.1499 — exact
+- **Claim**: water-filling, epoch stop; **Status**: `water_filling_exists`, `stop_condition`; E* = 3 iff 952 < λR₀ ≤ 1304
+- **Claim**: curvature κ(R') = (e^R'−1−R')/R'², C_bennett = 0.000969, C_range = 0.28125; **Status**: reproduce; ratio 290.3 vs 279.2 (4 %, Var differs); **`curv_coarse = 1446.84` not reproducible** — do not cite as measured
+- **Claim**: archiver 0.6625 / 0.9375 / 0.5000 bpb (4.06× / 2.89× / 3.78× zlib), quant 108200 → 28649 B, growth gain 0.1770; **Status**: reproduce
 
 ## HagiOptimalV3 report
 
@@ -70,18 +68,17 @@ the certified-drop ratio, not wall-clock.
 
 ## Measured on HAGI_v2 (the two `ab_*.py` scripts)
 
-| Claim | Recomputed | Verdict |
-|---|---|---|
-| L2 fire 19.9 % vs r=2 (50 %) → 2.5× | 2.51× | ✓ |
-| 19.9 % vs full layer → 5× | 5.03× | ✓ |
-| mean CE row 1 | 0.8732 | ✓ |
-| mean CE rows 2/3/4/5 | 0.8493 / 0.8485 / 1.7418 / 1.0057 | report says 0.8489 / 0.8482 / 1.7416 / 1.0059 — 3rd–4th digit mismatch (rounding of inputs?) |
-| worst forgetting 0.2674 → 0.0576 = 4.4× | 4.64× | report understates |
-| AdamSNR memory −31.4 % | 7680/24492 = 0.3136 | ✓ |
-| "saving 7.7k floats = v_v on emb + E_bi" | 256·24 + 256·8 = 8192 ≠ 7680 | composition does not add up (7680 = 5·1536) |
-| EF21 ΔCE | +0.0171 | ✓ |
-| Early-exit ΔCE | −0.0077 | ✓ |
-| Top-1 agreement 99.01/99.07 %, coverage 52.5/52.9/61.5 % | empirical | not reproducible here |
+- **Claim**: L2 fire 19.9 % vs r=2 (50 %) → 2.5×; **Recomputed**: 2.51×; **Verdict**: ✓
+- **Claim**: 19.9 % vs full layer → 5×; **Recomputed**: 5.03×; **Verdict**: ✓
+- **Claim**: mean CE row 1; **Recomputed**: 0.8732; **Verdict**: ✓
+- **Claim**: mean CE rows 2/3/4/5; **Recomputed**: 0.8493 / 0.8485 / 1.7418 / 1.0057; **Verdict**: report says 0.8489 / 0.8482 / 1.7416 / 1.0059 — 3rd–4th digit mismatch (rounding of inputs?)
+- **Claim**: worst forgetting 0.2674 → 0.0576 = 4.4×; **Recomputed**: 4.64×; **Verdict**: report understates
+- **Claim**: AdamSNR memory −31.4 %; **Recomputed**: 7680/24492 = 0.3136; **Verdict**: ✓
+- **Claim**: "saving 7.7k floats = v_v on emb + E_bi"; **Recomputed**: 256·24 + 256·8 = 8192 ≠ 7680; **Verdict**: composition does not add up (7680 = 5·1536)
+- **Claim**: EF21 ΔCE; **Recomputed**: +0.0171; **Verdict**: ✓
+- **Claim**: Early-exit ΔCE; **Recomputed**: −0.0077; **Verdict**: ✓
+- **Claim**: Top-1 agreement 99.01/99.07 %, coverage 52.5/52.9/61.5 %; **Recomputed**: empirical; **Verdict**: not reproducible here
+
 - PROPOSAL 31 (new): log `L_h·bres₂` per block at export and replace the fixed
 - The AdamSNR memory accounting (7680 vs 8192) must be reconciled before the
 
@@ -105,7 +102,6 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
 - Detection: `#check` from a probe file, not only `lake build`. Freeze does not catch
   "never declared". Candidate rule (3rd time): after adding theorems, run a
   probe `#check` for every new name from an importing file.
-
 
 ## TO-CODE-AGENT history (moved from the acting list 2026-11-30)
 
@@ -222,7 +218,6 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   деление оптимально, weighted полезен только при разных `σ_r`/`b_r`. NOTE (deriv2-доказательство
   отложено — plumbing); численно проверьте перед выбором `w`; Не включайте `HAGI_PAIRED_ANCHOR` по умолчанию до этой правки.
 
-
 ## 2026-11-30 — Freeze нашёл потерю теории (restore Hagi/Unified/SamDescent.lean)
 
 - Коммит 4b4ff513 (02.11, «merge SamDescent into SignDescent») удалил файл
@@ -241,7 +236,6 @@ symbolic part (`mixsum_one_strict`), consistent with MixWeights. Not reproducibl
   (`Hagi/Unified/SignDescent.lean`): буфер момента несёт старый домен; reset m ← g_new
   даёт полный сигнал. Рецепт в TO-CODE-AGENT п.10 (проверка: worst_growth ≤ 0.099 при
   CE нового ≤ 0.9735 на тех же трёх книгах).
-
 
 ### HAGI-Prime (NumPy/SciPy, `/var/hagi_prime` — вне C:\HAGI_v2; спецификация от пользователя 2026-11-30)
 Формализовано из спецификации то, чего не было в Hagi:

@@ -41,12 +41,10 @@ def test_worst_gate_certified_no_false_rollback():
 
 ## Measured with the real `paired_margin_eb` (σ = 0.64, 138 domains, 40 trials)
 
-| w | radius (α/138) | point-threshold false trips / 5520 | certified trips |
-|---|---|---|---|
-| 16 | **2.088** | 319 (5.8 %) | 0 |
-| 64 | 0.779 | 7 | 0 |
-| 128 | 0.509 | 0 | 0 |
-| 237 | 0.322 | 0 | 0 |
+- **w**: 16; **radius (α/138)**: **2.088**; **point-threshold false trips / 5520**: 319 (5.8 %); **certified trips**: 0
+- **w**: 64; **radius (α/138)**: 0.779; **point-threshold false trips / 5520**: 7; **certified trips**: 0
+- **w**: 128; **radius (α/138)**: 0.509; **point-threshold false trips / 5520**: 0; **certified trips**: 0
+- **w**: 237; **radius (α/138)**: 0.322; **point-threshold false trips / 5520**: 0; **certified trips**: 0
 
 The point threshold fails exactly as predicted, and the certified gate never
 trips on noise. **But** with Bonferroni over 138 domains and only 16 windows the

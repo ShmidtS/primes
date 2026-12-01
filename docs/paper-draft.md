@@ -98,41 +98,39 @@ is an instance of the theorem), **conditional** (holds under a model
 hypothesis the code does not check), **honest gap** (the code does
 something the theorem does not cover).
 
-| Layer | Canon (Lean file:line) | Code anchor | Status |
-|---|---|---|---|
-| growth | `grow_block_bench_sound` (Hagi/Theory/GrowTrunkBlock.lean:123); `function_preserving_growth` (Hagi/Theory/FunctionPreservingGrowth.lean:199) | `_block_add`/`grow`, hagi/lm.py:581-601 @ca52eb4 | exact |
-| growth | `grow_blocks_repeat_sound` (Hagi/Theory/GrowTrunkBlock.lean:148) | `MAX_BLOCKS = 2`, hagi/unified.py:381 @ca52eb4 | exact (2 blocks) |
-| growth | `growthGate` (Hagi/Theory/NegativeTransfer.lean:570) | `_maybe_grow`, hagi/unified.py:383-440 @ca52eb4 | honest gap: heuristic signal, not the canonical gate |
-| growth | `snap_k_eq_ceil` (Hagi/Theory/GrowSnap.lean:342); `grow_snap_cycle_sound` (:145) | no snap grid in HAGI_v2; bench twin `--mode grow-snap` | honest gap: no consumer code |
-| growth | `adapter_step_certified` (Hagi/Theory/AdapterGrowth.lean:190) | bench twin `--mode adapter-grow` | conditional (bench carrier) |
-| step | `ce_range_code_drop` (Hagi/Theory/AdaptiveMajorizer.lean:1409) | range branch, hagi/lm.py:1313-1324 @1ae924e | exact |
-| step | `ce_adaptive_code_drop` (Hagi/Theory/AdaptiveMajorizer.lean:1429) | `_adaptive_step`, hagi/lm.py:1261 @1ae924e | conditional (window (1e-5, 50]) |
-| step | `CertifiedFiniteStep` (Hagi/Theory/FunctionPreservingGrowth.lean:401); `warmup_h1_of_certified_steps` (:410) | `_certified_finite_step`, hagi/lm.py:826-879 @ca52eb4 | conditional (one objective) |
-| step | `useful_first_step` (Hagi/Theory/FunctionPreservingGrowth.lean:583); `first_step_useful_certified` (:637) | block `grow()`, hagi/lm.py:589-601 @ca52eb4 | conditional (a < 0, hlin) |
-| step | `adam_first_step_dot_pos` (Hagi/Step/AdamDirection.lean:85); `ema_sign_flip_negative` (:125) | `torch.optim.Adam`, hagi/lm.py:349 @b3740e0 | exact as a verdict: descent only at t = 1 |
-| step | `mgda_eq_of_stationary` (Hagi/Model/BatchCEDescentMgdaCode.lean:126) | `mgda_weights`, hagi/selfmodel.py:35-60 @ca52eb4 | exact at ε = 0, equal ‖g‖ |
-| reading | `covStartsStep_covers` (Hagi/Theory/CoverageReading.lean:184); `hier_covers_any_n` (:283) | bench twin `--mode adaptive-span`, `generate-hier` | honest gap: no consumer code |
-| reading | `slot_last` (Hagi/Theory/CoverageReading.lean:720); `slotRev_first` (:734) | `_windows`, hagi/unified.py:297-316 @b3740e0 | exact for order; honest gap: target adjacency |
-| reading | `slot_last` (Hagi/Theory/CoverageReading.lean:720); `padSlot_tail` (:748); `padSlot_last` (:756); `padSlot_full` (:765) | train_guarded holdout, hagi/lm.py:905-907 @bab8aff; `_read_all_windows`, hagi/lm.py:1041-1054 @bab8aff; `generate`, hagi/lm.py:1126-1127 @bab8aff | exact for order; honest gap: `unified.py:1010` @bab8aff still reads `[::-1]` |
-| step | `chain_linear` (Hagi/Theory/FunctionPreservingGrowth.lean:720); `useful_of_adam_first` (:741) | block `grow()`, hagi/lm.py:581/:594-596 @ca52eb4 | conditional (linear carrier; nonlinear: strict descent only) |
-| probability | `holdout_gate_two_way` (Hagi/Theory/HoldoutGateTwoWay.lean:52); `holdout_gate_two_way_delta` (:109) | growth gate, hagi/unified.py:536-543/:563-567/:577 @b3740e0 | conditional (iid slice; k = 512 near-vacuous) |
-| transfer | `neg_transfer_char` (Hagi/Theory/NegativeTransfer.lean:117); `nl_drop_optimal` (:481) | `_fit_domain_adapter`, hagi/unified.py:360/:367 @b3740e0 | conditional (quad model) |
-| transfer | `auto_transfer_gate_sound` (Hagi/Theory/AutoTransferGate.lean:139) | bench twin `--mode transfer-gate-certified` | honest gap: no consumer code |
-| compression | `constant_distill_exact` (Hagi/Theory/AdapterGrowth.lean:782); `distill_coverage_preserved` (:824) | bench twin `--mode distill` | honest gap: no consumer code |
-| compression | `codelength_ge_entropy_of_kraft` (Hagi/Theory/ArchiverCodeLength.lean:55); `idealLen_le_ce_add_one` (:164) | `probs_to_cdf`/`encode_step`, hagi/archiver.py:33-70 @b3740e0 | conditional (ideal coder, not range coder) |
-| compression | `trit_roundtrip` (Hagi/Theory/TritCodec.lean:117) | `decode_step`, hagi/archiver.py:96-118 @b3740e0 | honest gap: positional pack, not a range coder |
-| probability | `empirical_bernstein_mean_bound` (Hagi/Probability/EmpiricalBernstein.lean:286); `batch_drop_generalizes` (Hagi/Contracts/BatchGlobalTelescope.lean:122) | refine loop, hagi/lm.py:978-1008 @ca52eb4 | conditional (iid batch) |
-| probability | `certified_rounds_union` (Hagi/Contracts/BatchGlobalTelescope.lean:367) | 8-round loop, hagi/lm.py:978-1008 @ca52eb4 | conditional (independent rounds; WOR open) |
-| rollback | `rollback_gate_sound` (Hagi/Theory/RollbackGate.lean:99); `backtrack_accept_drop` (:262) | `guarded_optimizer_step`, hagi/selfmodel.py:78-180 @ca52eb4 | exact as a predicate |
-| rollback | `repair_sound` (Hagi/Theory/RepairForgetting.lean:105); `repair_drop_bound` (:78) | `_repair_forgetting`, hagi/unified.py:408-454 @e9a96fc | exact for control flow; linear bound only |
-| compression | `trit5_roundtrip` (Hagi/Theory/NadyaOptimal.lean:79); `int4_roundtrip` (:98); `exists_best_mse_scale` (:126) | `trit5Pack`/`_pack_int4`/`_best_mse_ternary`, Надя.txt:390-440 (snapshot 2026-11-24) | exact for the pack; honest gap: list-level int4 padding, candidate list |
-| step | `cosine_sched_bounds` (Hagi/Theory/NadyaOptimal.lean:143); `muon_step_norm_bound` (:201) | HybridMuon schedule, Надя.txt:120-152 | conditional (polar norm c is a hypothesis; momentum and weight decay outside) |
-| probability | `paired_lcb_false_grow_bound` (Hagi/Theory/NadyaOptimal.lean:270) | LCB gate, Надя.txt:109-112/:884-890 | conditional (deterministic radius r; code uses z·σ̂/√n) |
-| compression | `bypass_reaches_compression_limit` (Hagi/Theory/NadyaOptimal.lean:304); `ce_covered_zero` (Hagi/Theory/ExactBypass.lean:70) | EXACT_BYPASS, Надя.txt:695-750 | exact for the ideal coder (q = 1 on the support) |
-| growth | `wlogits_width_preserved` (Hagi/Theory/WidthGrowth.lean:597); `attn_score_scale_preserved` (:329); `rotary_old_pairs_unchanged` (:266) | `grow_width`, Надя.txt (function name) | exact for nh = 1, even width; honest gap: nh > 1, odd width, clip are hypotheses `WGrowth` |
-| step | `hagi_master_v35` (Hagi/Theory/MasterTheoremV3.lean:458); premise contract `OptimizerPremises` (Hagi/Theory/MasterTheoremV3.lean:428) | Muon layer update `W1 -= (cos_lr*0.7)*newton_schulz_orthogonalize(m1, iters=3)` (hagi/core.py:1755 @ca52eb4) | exact as a consolidation (§4.1); the optimizer bridges, row by row, are the table of §4.5 |
-| rollback | `post_warmup_growth_safe` (Hagi/Theory/FunctionPreservingGrowth.lean:351) | keep-iff-holdout, hagi/unified.py:435-437 @ca52eb4 | conditional (h1) |
-| step | `descentPath_apply_pos` (Hagi/Optimization/PercolationPath.lean:238); `exists_descentGraph_edge_of_useful_step` (Hagi/Optimization/PercolationPath.lean:230); `crosses_pos` (Hagi/Optimization/PercolationPath.lean:125) | no graph routing in HAGI_v2; HedgeRouter branches by loss weights, hagi/core.py:1809-1810 @ca52eb4 | honest gap: no consumer code |
+- **Layer**: growth; **Canon (Lean file:line)**: `grow_block_bench_sound` (Hagi/Theory/GrowTrunkBlock.lean:123); `function_preserving_growth` (Hagi/Theory/FunctionPreservingGrowth.lean:199); **Code anchor**: `_block_add`/`grow`, hagi/lm.py:581-601 @ca52eb4; **Status**: exact
+- **Layer**: growth; **Canon (Lean file:line)**: `grow_blocks_repeat_sound` (Hagi/Theory/GrowTrunkBlock.lean:148); **Code anchor**: `MAX_BLOCKS = 2`, hagi/unified.py:381 @ca52eb4; **Status**: exact (2 blocks)
+- **Layer**: growth; **Canon (Lean file:line)**: `growthGate` (Hagi/Theory/NegativeTransfer.lean:570); **Code anchor**: `_maybe_grow`, hagi/unified.py:383-440 @ca52eb4; **Status**: honest gap: heuristic signal, not the canonical gate
+- **Layer**: growth; **Canon (Lean file:line)**: `snap_k_eq_ceil` (Hagi/Theory/GrowSnap.lean:342); `grow_snap_cycle_sound` (:145); **Code anchor**: no snap grid in HAGI_v2; bench twin `--mode grow-snap`; **Status**: honest gap: no consumer code
+- **Layer**: growth; **Canon (Lean file:line)**: `adapter_step_certified` (Hagi/Theory/AdapterGrowth.lean:190); **Code anchor**: bench twin `--mode adapter-grow`; **Status**: conditional (bench carrier)
+- **Layer**: step; **Canon (Lean file:line)**: `ce_range_code_drop` (Hagi/Theory/AdaptiveMajorizer.lean:1409); **Code anchor**: range branch, hagi/lm.py:1313-1324 @1ae924e; **Status**: exact
+- **Layer**: step; **Canon (Lean file:line)**: `ce_adaptive_code_drop` (Hagi/Theory/AdaptiveMajorizer.lean:1429); **Code anchor**: `_adaptive_step`, hagi/lm.py:1261 @1ae924e; **Status**: conditional (window (1e-5, 50])
+- **Layer**: step; **Canon (Lean file:line)**: `CertifiedFiniteStep` (Hagi/Theory/FunctionPreservingGrowth.lean:401); `warmup_h1_of_certified_steps` (:410); **Code anchor**: `_certified_finite_step`, hagi/lm.py:826-879 @ca52eb4; **Status**: conditional (one objective)
+- **Layer**: step; **Canon (Lean file:line)**: `useful_first_step` (Hagi/Theory/FunctionPreservingGrowth.lean:583); `first_step_useful_certified` (:637); **Code anchor**: block `grow()`, hagi/lm.py:589-601 @ca52eb4; **Status**: conditional (a < 0, hlin)
+- **Layer**: step; **Canon (Lean file:line)**: `adam_first_step_dot_pos` (Hagi/Step/AdamDirection.lean:85); `ema_sign_flip_negative` (:125); **Code anchor**: `torch.optim.Adam`, hagi/lm.py:349 @b3740e0; **Status**: exact as a verdict: descent only at t = 1
+- **Layer**: step; **Canon (Lean file:line)**: `mgda_eq_of_stationary` (Hagi/Model/BatchCEDescentMgdaCode.lean:126); **Code anchor**: `mgda_weights`, hagi/selfmodel.py:35-60 @ca52eb4; **Status**: exact at ε = 0, equal ‖g‖
+- **Layer**: reading; **Canon (Lean file:line)**: `covStartsStep_covers` (Hagi/Theory/CoverageReading.lean:184); `hier_covers_any_n` (:283); **Code anchor**: bench twin `--mode adaptive-span`, `generate-hier`; **Status**: honest gap: no consumer code
+- **Layer**: reading; **Canon (Lean file:line)**: `slot_last` (Hagi/Theory/CoverageReading.lean:720); `slotRev_first` (:734); **Code anchor**: `_windows`, hagi/unified.py:297-316 @b3740e0; **Status**: exact for order; honest gap: target adjacency
+- **Layer**: reading; **Canon (Lean file:line)**: `slot_last` (Hagi/Theory/CoverageReading.lean:720); `padSlot_tail` (:748); `padSlot_last` (:756); `padSlot_full` (:765); **Code anchor**: train_guarded holdout, hagi/lm.py:905-907 @bab8aff; `_read_all_windows`, hagi/lm.py:1041-1054 @bab8aff; `generate`, hagi/lm.py:1126-1127 @bab8aff; **Status**: exact for order; honest gap: `unified.py:1010` @bab8aff still reads `[::-1]`
+- **Layer**: step; **Canon (Lean file:line)**: `chain_linear` (Hagi/Theory/FunctionPreservingGrowth.lean:720); `useful_of_adam_first` (:741); **Code anchor**: block `grow()`, hagi/lm.py:581/:594-596 @ca52eb4; **Status**: conditional (linear carrier; nonlinear: strict descent only)
+- **Layer**: probability; **Canon (Lean file:line)**: `holdout_gate_two_way` (Hagi/Theory/HoldoutGateTwoWay.lean:52); `holdout_gate_two_way_delta` (:109); **Code anchor**: growth gate, hagi/unified.py:536-543/:563-567/:577 @b3740e0; **Status**: conditional (iid slice; k = 512 near-vacuous)
+- **Layer**: transfer; **Canon (Lean file:line)**: `neg_transfer_char` (Hagi/Theory/NegativeTransfer.lean:117); `nl_drop_optimal` (:481); **Code anchor**: `_fit_domain_adapter`, hagi/unified.py:360/:367 @b3740e0; **Status**: conditional (quad model)
+- **Layer**: transfer; **Canon (Lean file:line)**: `auto_transfer_gate_sound` (Hagi/Theory/AutoTransferGate.lean:139); **Code anchor**: bench twin `--mode transfer-gate-certified`; **Status**: honest gap: no consumer code
+- **Layer**: compression; **Canon (Lean file:line)**: `constant_distill_exact` (Hagi/Theory/AdapterGrowth.lean:782); `distill_coverage_preserved` (:824); **Code anchor**: bench twin `--mode distill`; **Status**: honest gap: no consumer code
+- **Layer**: compression; **Canon (Lean file:line)**: `codelength_ge_entropy_of_kraft` (Hagi/Theory/ArchiverCodeLength.lean:55); `idealLen_le_ce_add_one` (:164); **Code anchor**: `probs_to_cdf`/`encode_step`, hagi/archiver.py:33-70 @b3740e0; **Status**: conditional (ideal coder, not range coder)
+- **Layer**: compression; **Canon (Lean file:line)**: `trit_roundtrip` (Hagi/Theory/TritCodec.lean:117); **Code anchor**: `decode_step`, hagi/archiver.py:96-118 @b3740e0; **Status**: honest gap: positional pack, not a range coder
+- **Layer**: probability; **Canon (Lean file:line)**: `empirical_bernstein_mean_bound` (Hagi/Probability/EmpiricalBernstein.lean:286); `batch_drop_generalizes` (Hagi/Contracts/BatchGlobalTelescope.lean:122); **Code anchor**: refine loop, hagi/lm.py:978-1008 @ca52eb4; **Status**: conditional (iid batch)
+- **Layer**: probability; **Canon (Lean file:line)**: `certified_rounds_union` (Hagi/Contracts/BatchGlobalTelescope.lean:367); **Code anchor**: 8-round loop, hagi/lm.py:978-1008 @ca52eb4; **Status**: conditional (independent rounds; WOR open)
+- **Layer**: rollback; **Canon (Lean file:line)**: `rollback_gate_sound` (Hagi/Theory/RollbackGate.lean:99); `backtrack_accept_drop` (:262); **Code anchor**: `guarded_optimizer_step`, hagi/selfmodel.py:78-180 @ca52eb4; **Status**: exact as a predicate
+- **Layer**: rollback; **Canon (Lean file:line)**: `repair_sound` (Hagi/Theory/RepairForgetting.lean:105); `repair_drop_bound` (:78); **Code anchor**: `_repair_forgetting`, hagi/unified.py:408-454 @e9a96fc; **Status**: exact for control flow; linear bound only
+- **Layer**: compression; **Canon (Lean file:line)**: `trit5_roundtrip` (Hagi/Theory/NadyaOptimal.lean:79); `int4_roundtrip` (:98); `exists_best_mse_scale` (:126); **Code anchor**: `trit5Pack`/`_pack_int4`/`_best_mse_ternary`, Надя.txt:390-440 (snapshot 2026-11-24); **Status**: exact for the pack; honest gap: list-level int4 padding, candidate list
+- **Layer**: step; **Canon (Lean file:line)**: `cosine_sched_bounds` (Hagi/Theory/NadyaOptimal.lean:143); `muon_step_norm_bound` (:201); **Code anchor**: HybridMuon schedule, Надя.txt:120-152; **Status**: conditional (polar norm c is a hypothesis; momentum and weight decay outside)
+- **Layer**: probability; **Canon (Lean file:line)**: `paired_lcb_false_grow_bound` (Hagi/Theory/NadyaOptimal.lean:270); **Code anchor**: LCB gate, Надя.txt:109-112/:884-890; **Status**: conditional (deterministic radius r; code uses z·σ̂/√n)
+- **Layer**: compression; **Canon (Lean file:line)**: `bypass_reaches_compression_limit` (Hagi/Theory/NadyaOptimal.lean:304); `ce_covered_zero` (Hagi/Theory/ExactBypass.lean:70); **Code anchor**: EXACT_BYPASS, Надя.txt:695-750; **Status**: exact for the ideal coder (q = 1 on the support)
+- **Layer**: growth; **Canon (Lean file:line)**: `wlogits_width_preserved` (Hagi/Theory/WidthGrowth.lean:597); `attn_score_scale_preserved` (:329); `rotary_old_pairs_unchanged` (:266); **Code anchor**: `grow_width`, Надя.txt (function name); **Status**: exact for nh = 1, even width; honest gap: nh > 1, odd width, clip are hypotheses `WGrowth`
+- **Layer**: step; **Canon (Lean file:line)**: `hagi_master_v35` (Hagi/Theory/MasterTheoremV3.lean:458); premise contract `OptimizerPremises` (Hagi/Theory/MasterTheoremV3.lean:428); **Code anchor**: Muon layer update `W1 -= (cos_lr*0.7)*newton_schulz_orthogonalize(m1, iters=3)` (hagi/core.py:1755 @ca52eb4); **Status**: exact as a consolidation (§4.1); the optimizer bridges, row by row, are the table of §4.5
+- **Layer**: rollback; **Canon (Lean file:line)**: `post_warmup_growth_safe` (Hagi/Theory/FunctionPreservingGrowth.lean:351); **Code anchor**: keep-iff-holdout, hagi/unified.py:435-437 @ca52eb4; **Status**: conditional (h1)
+- **Layer**: step; **Canon (Lean file:line)**: `descentPath_apply_pos` (Hagi/Optimization/PercolationPath.lean:238); `exists_descentGraph_edge_of_useful_step` (Hagi/Optimization/PercolationPath.lean:230); `crosses_pos` (Hagi/Optimization/PercolationPath.lean:125); **Code anchor**: no graph routing in HAGI_v2; HedgeRouter branches by loss weights, hagi/core.py:1809-1810 @ca52eb4; **Status**: honest gap: no consumer code
 
 **What is proved end to end.** Inside Lean, with no code hypothesis: the
 cycle theorem (`certify_then_commit_sound`,
@@ -247,22 +245,20 @@ G-bound), the hier block (`nB B w s'`, `0 < B`, `0 < s'`, `s' ≤ w`), plus
 `hw : 0 < w` and `hdiv : w ∣ B`. Each clause is a delegate to an
 already-proven theorem with hypotheses verbatim and no weakening.
 
-| # | clause (Lean-verbatim) | delegate | carrier | since |
-|---|---|---|---|---|
-| (1) | `params bs.length ≤ 2 * k * dd` — parameter budget at any cycle length | `self_compress_loop_sound` | Hagi/Theory/AdapterGrowth.lean:722 | v3.1 |
-| (2) | `perTaskVec (s τ) a = perTaskVec (s 0) a` — zero forgetting by per-task adapter isolation | `adapter_per_task_sound` | Hagi/Theory/AdapterGrowth.lean:579 | v3.1 |
-| (3) | `step bs.length ≤ o0 + bs.sum` — the certified objective telescope | (machine obj bound) | Hagi/Theory/MasterTheoremV3.lean:83 | v3.1 |
-| (4) | `coversPrim CovP (st n) i` — coverage is monotone along the append-only cycle | `iterative_loop_sound` | Hagi/Theory/MiniHagiLoop.lean:154 | v3.1 |
-| (5) | `quadObj tB θ > quadObj tB 0 ↔ 2 * ⟪θ, tB⟫_ℝ < ‖θ‖^2` — transfer governed by an EXACT iff boundary | `neg_transfer_char` | Hagi/Theory/NegativeTransfer.lean:117 | v3.1 |
-| (6) | `snapK Lq dq εq hεq hLd0 = ⌈log₂ (Lq * dq / εq)⌉ - 1` — the snap grid is MINIMAL for the ε-budget | `snap_k_eq_ceil` | Hagi/Theory/GrowSnap.lean:342 | v3.1 |
-| (7) | `∀ ib < nc, ∃ sw ∈ covStarts nc kc, sw ≤ ib ∧ ib < sw + kc` — every byte of the input is covered by some lattice window | `covStarts_covers` | Hagi/Theory/CoverageReading.lean:54 | v3.1 |
-| (8) | `f z - nE * nlBudget γ L G ≤ f (nlRun nE γ grad z) ∧ f (nlRun nE γ grad z) ≤ f z` — smooth sufficient-transfer bound at equal GD budget, `nlBudget γ L G = γ·G² + L·γ²·G²/2` | `smooth_obj_transfer_bound` | Hagi/Theory/NegativeTransfer.lean:386 | v3.1 |
-| (9) | `nlDrop (1 / L) L G = G ^ 2 / (2 * L)` — the certified-optimal single-step drop γ* = 1/L | `nl_drop_optimal` | Hagi/Theory/NegativeTransfer.lean:481 | v3.2 |
-| (10) | `∀ ib < nB, ∃ t ∈ hierStarts nB B w s', t ≤ ib ∧ ib < t + w` — coverage of `[0, nB)` at ANY nB, streaming peak ≤ m windows | `hier_covers_any_n` | Hagi/Theory/CoverageReading.lean:282 | v3.2 |
-| (11) | `(hierStarts nB B w w).length = (nB + w - 1) / w ∧ ∀ Ll : List ℕ, (∀ ib < nB, ∃ t ∈ Ll, t ≤ ib ∧ ib < t + w) → (nB + w - 1) / w ≤ Ll.length` — the machine's total at s = w EQUALS ⌈n/w⌉, and no covering list of width-w windows is shorter | `hier_optimal` | Hagi/Theory/CoverageReading.lean:531 | v3.3 |
-| (12) | the useful first growth step | `first_step_strict_improves` | Hagi/Theory/FunctionPreservingGrowth.lean:675 | v3.4 |
-| (13) | the Adam first step | `adam_first_step_dot_pos` | Hagi/Step/AdamDirection.lean:85 | v3.4 |
-| (14) | the two-way holdout gate | `holdout_gate_two_way_delta` | Hagi/Theory/HoldoutGateTwoWay.lean:109 | v3.4 |
+- **#**: (1); **clause (Lean-verbatim)**: `params bs.length ≤ 2 * k * dd` — parameter budget at any cycle length; **delegate**: `self_compress_loop_sound`; **carrier**: Hagi/Theory/AdapterGrowth.lean:722; **since**: v3.1
+- **#**: (2); **clause (Lean-verbatim)**: `perTaskVec (s τ) a = perTaskVec (s 0) a` — zero forgetting by per-task adapter isolation; **delegate**: `adapter_per_task_sound`; **carrier**: Hagi/Theory/AdapterGrowth.lean:579; **since**: v3.1
+- **#**: (3); **clause (Lean-verbatim)**: `step bs.length ≤ o0 + bs.sum` — the certified objective telescope; **delegate**: (machine obj bound); **carrier**: Hagi/Theory/MasterTheoremV3.lean:83; **since**: v3.1
+- **#**: (4); **clause (Lean-verbatim)**: `coversPrim CovP (st n) i` — coverage is monotone along the append-only cycle; **delegate**: `iterative_loop_sound`; **carrier**: Hagi/Theory/MiniHagiLoop.lean:154; **since**: v3.1
+- **#**: (5); **clause (Lean-verbatim)**: `quadObj tB θ > quadObj tB 0 ↔ 2 * ⟪θ, tB⟫_ℝ < ‖θ‖^2` — transfer governed by an EXACT iff boundary; **delegate**: `neg_transfer_char`; **carrier**: Hagi/Theory/NegativeTransfer.lean:117; **since**: v3.1
+- **#**: (6); **clause (Lean-verbatim)**: `snapK Lq dq εq hεq hLd0 = ⌈log₂ (Lq * dq / εq)⌉ - 1` — the snap grid is MINIMAL for the ε-budget; **delegate**: `snap_k_eq_ceil`; **carrier**: Hagi/Theory/GrowSnap.lean:342; **since**: v3.1
+- **#**: (7); **clause (Lean-verbatim)**: `∀ ib < nc, ∃ sw ∈ covStarts nc kc, sw ≤ ib ∧ ib < sw + kc` — every byte of the input is covered by some lattice window; **delegate**: `covStarts_covers`; **carrier**: Hagi/Theory/CoverageReading.lean:54; **since**: v3.1
+- **#**: (8); **clause (Lean-verbatim)**: `f z - nE * nlBudget γ L G ≤ f (nlRun nE γ grad z) ∧ f (nlRun nE γ grad z) ≤ f z` — smooth sufficient-transfer bound at equal GD budget, `nlBudget γ L G = γ·G² + L·γ²·G²/2`; **delegate**: `smooth_obj_transfer_bound`; **carrier**: Hagi/Theory/NegativeTransfer.lean:386; **since**: v3.1
+- **#**: (9); **clause (Lean-verbatim)**: `nlDrop (1 / L) L G = G ^ 2 / (2 * L)` — the certified-optimal single-step drop γ* = 1/L; **delegate**: `nl_drop_optimal`; **carrier**: Hagi/Theory/NegativeTransfer.lean:481; **since**: v3.2
+- **#**: (10); **clause (Lean-verbatim)**: `∀ ib < nB, ∃ t ∈ hierStarts nB B w s', t ≤ ib ∧ ib < t + w` — coverage of `[0, nB)` at ANY nB, streaming peak ≤ m windows; **delegate**: `hier_covers_any_n`; **carrier**: Hagi/Theory/CoverageReading.lean:282; **since**: v3.2
+- **#**: (11); **clause (Lean-verbatim)**: `(hierStarts nB B w w).length = (nB + w - 1) / w ∧ ∀ Ll : List ℕ, (∀ ib < nB, ∃ t ∈ Ll, t ≤ ib ∧ ib < t + w) → (nB + w - 1) / w ≤ Ll.length` — the machine's total at s = w EQUALS ⌈n/w⌉, and no covering list of width-w windows is shorter; **delegate**: `hier_optimal`; **carrier**: Hagi/Theory/CoverageReading.lean:531; **since**: v3.3
+- **#**: (12); **clause (Lean-verbatim)**: the useful first growth step; **delegate**: `first_step_strict_improves`; **carrier**: Hagi/Theory/FunctionPreservingGrowth.lean:675; **since**: v3.4
+- **#**: (13); **clause (Lean-verbatim)**: the Adam first step; **delegate**: `adam_first_step_dot_pos`; **carrier**: Hagi/Step/AdamDirection.lean:85; **since**: v3.4
+- **#**: (14); **clause (Lean-verbatim)**: the two-way holdout gate; **delegate**: `holdout_gate_two_way_delta`; **carrier**: Hagi/Theory/HoldoutGateTwoWay.lean:109; **since**: v3.4
 
 Versions: `hagi_master_v31` (`Hagi/Theory/MasterTheoremV3.lean:128`) = (1)–(8);
 `hagi_master_v32` (`:187`) = v3.1 + (9)(10); `hagi_master_v33` (`:252`)
@@ -284,15 +280,13 @@ trailing clauses: (O7) = the premise contract `OptimizerPremises` itself,
 then six clauses (O1)–(O6), discharged through ONE delegate (`hV34`) plus
 one proved theorem per clause.
 
-| Clause | Statement | Delegate |
-|---|---|---|
-| (O7) | the single premise contract `OptimizerPremises` (kink-free, `G ≠ 0`, equal masks, `S_batch > 0`) holds — first conjunct of the block | the structure itself |
-| (O1) | grad structure: `∇_{W1} CE` of one input is rank one (`g ⊗ x`); over a batch `D CE[Δ] = −⟨Σ_t g_t ⊗ x_t, Δ⟩` | `w1_grad_rank_one` (Hagi/Theory/FirstLayerGrad.lean:123); `batch_directional_derivative` (Hagi/Theory/BatchRankOne.lean:65) |
-| (O2) | smooth step: at `γ* = 1/S_batch` the batch CE sum drops by `‖D‖²/(2·S_batch)`; along any `d ≠ 0`: `γ* = a/(L‖d‖²)`, drop `a²/(2L‖d‖²)` | `w1BatchCE_optimal_step_drop` (Hagi/Theory/FirstLayerLipBatch.lean:218); `dir_drop_optimal` (Hagi/Theory/MomentumAlign.lean:112) |
-| (O3) | Muon optimality: `⟨G, Δ⟩ ≤ Σσ` over the isometries (`ΔᵀΔ = 1`; wide: `ΔΔᵀ = 1`), the maximum attained | `muon_step_optimal_in_isometry_group` (Hagi/Theory/MuonIsometry.lean:175); `wide_step_optimal'` (Hagi/Theory/WideSVD.lean:317) |
-| (O4) | NS approximation: `σ₀ ∈ [1/2, 1] ⇒ σ₃ ≥ 39/40`; `⟨G, ns_k G⟩ = Σ σ i·ns_seq k (σ i)` | `ns_sigma_min_three` (Hagi/Theory/NewtonSchulzSigma.lean:126); `muon_alignment_exact` (Hagi/Theory/MuonAlignment.lean:104); `wide_alignment_exact'` (Hagi/Theory/WideSVD.lean:306) |
-| (O5) | descent certificate: `∃ η > 0` with strict CE decrease after `W1 − η·ns_k(Ĝ)`, layer of ANY shape, one input and batch | `muon_step_useful_w1_rect'` (Hagi/Theory/MuonDescentW1Rect.lean:348); `muon_step_useful_w1_rect_batch'` (:369) |
-| (O6) | momentum: `⟨G,m⟩ ≥ (1−μ)‖G‖² − μ‖G‖‖m_prev‖` always, `≥ ‖G‖²` if `⟨G,m_prev⟩ ≥ ‖G‖²`; Muon with momentum: `⟨G,Xₖ⟩ ≥ ‖m‖_F − ‖G−m‖_F‖Xₖ‖_F` | `momentum_align_cs` (Hagi/Theory/MomentumAlign.lean:149); `momentum_align_ge_grad` (:179); `muon_momentum_bound` (:419) |
+- **Clause**: (O7); **Statement**: the single premise contract `OptimizerPremises` (kink-free, `G ≠ 0`, equal masks, `S_batch > 0`) holds — first conjunct of the block; **Delegate**: the structure itself
+- **Clause**: (O1); **Statement**: grad structure: `∇_{W1} CE` of one input is rank one (`g ⊗ x`); over a batch `D CE[Δ] = −⟨Σ_t g_t ⊗ x_t, Δ⟩`; **Delegate**: `w1_grad_rank_one` (Hagi/Theory/FirstLayerGrad.lean:123); `batch_directional_derivative` (Hagi/Theory/BatchRankOne.lean:65)
+- **Clause**: (O2); **Statement**: smooth step: at `γ* = 1/S_batch` the batch CE sum drops by `‖D‖²/(2·S_batch)`; along any `d ≠ 0`: `γ* = a/(L‖d‖²)`, drop `a²/(2L‖d‖²)`; **Delegate**: `w1BatchCE_optimal_step_drop` (Hagi/Theory/FirstLayerLipBatch.lean:218); `dir_drop_optimal` (Hagi/Theory/MomentumAlign.lean:112)
+- **Clause**: (O3); **Statement**: Muon optimality: `⟨G, Δ⟩ ≤ Σσ` over the isometries (`ΔᵀΔ = 1`; wide: `ΔΔᵀ = 1`), the maximum attained; **Delegate**: `muon_step_optimal_in_isometry_group` (Hagi/Theory/MuonIsometry.lean:175); `wide_step_optimal'` (Hagi/Theory/WideSVD.lean:317)
+- **Clause**: (O4); **Statement**: NS approximation: `σ₀ ∈ [1/2, 1] ⇒ σ₃ ≥ 39/40`; `⟨G, ns_k G⟩ = Σ σ i·ns_seq k (σ i)`; **Delegate**: `ns_sigma_min_three` (Hagi/Theory/NewtonSchulzSigma.lean:126); `muon_alignment_exact` (Hagi/Theory/MuonAlignment.lean:104); `wide_alignment_exact'` (Hagi/Theory/WideSVD.lean:306)
+- **Clause**: (O5); **Statement**: descent certificate: `∃ η > 0` with strict CE decrease after `W1 − η·ns_k(Ĝ)`, layer of ANY shape, one input and batch; **Delegate**: `muon_step_useful_w1_rect'` (Hagi/Theory/MuonDescentW1Rect.lean:348); `muon_step_useful_w1_rect_batch'` (:369)
+- **Clause**: (O6); **Statement**: momentum: `⟨G,m⟩ ≥ (1−μ)‖G‖² − μ‖G‖‖m_prev‖` always, `≥ ‖G‖²` if `⟨G,m_prev⟩ ≥ ‖G‖²`; Muon with momentum: `⟨G,Xₖ⟩ ≥ ‖m‖_F − ‖G−m‖_F‖Xₖ‖_F`; **Delegate**: `momentum_align_cs` (Hagi/Theory/MomentumAlign.lean:149); `momentum_align_ge_grad` (:179); `muon_momentum_bound` (:419)
 
 (O1)–(O6) are conditioned on (O7). The layer premises live in ONE
 contract, the structure `OptimizerPremises`
@@ -358,21 +352,17 @@ span fullness). The deterministic selector `hybrid_step_sound`
 (`Hagi/Theory/Continual.lean:456`) picks the branch with NO weakening of
 its guarantee.
 
-| measured state | mechanism | what it gives |
-|---|---|---|
-| no conflict (dot ≥ 0) | A-GEM free step | full gradient, zero price |
-| rare conflicts at task start | A-GEM | progress 0.267 vs 0.050 |
-| per-point forgetting bound required | rank-trunc | forgetA −0.0013 vs −0.140 |
-| span(A) exhausted | rank-trunc | only escape |
-| strict zero influence on old task | full-GPM | exact, expensive |
-| non-conflicting task allows zero step | zero-GPM | cheap, no progress guarantee |
+- **measured state**: no conflict (dot ≥ 0); **mechanism**: A-GEM free step; **what it gives**: full gradient, zero price
+- **measured state**: rare conflicts at task start; **mechanism**: A-GEM; **what it gives**: progress 0.267 vs 0.050
+- **measured state**: per-point forgetting bound required; **mechanism**: rank-trunc; **what it gives**: forgetA −0.0013 vs −0.140
+- **measured state**: span(A) exhausted; **mechanism**: rank-trunc; **what it gives**: only escape
+- **measured state**: strict zero influence on old task; **mechanism**: full-GPM; **what it gives**: exact, expensive
+- **measured state**: non-conflicting task allows zero step; **mechanism**: zero-GPM; **what it gives**: cheap, no progress guarantee
 
 Head-to-head, same task/wA/budget/eta/grid (24 steps, exact `Fraction`s):
 
-| arm | B_progress | forgetA | committed | holds |
-|---|---|---|---|---|
-| rank-trunc | 0.0499 | −0.0013 | 24 | 0 |
-| A-GEM | 0.2667 | −0.1402 | 24 | 0 |
+- **arm**: rank-trunc; **B_progress**: 0.0499; **forgetA**: −0.0013; **committed**: 24; **holds**: 0
+- **arm**: A-GEM; **B_progress**: 0.2667; **forgetA**: −0.1402; **committed**: 24; **holds**: 0
 
 A-GEM advances ×5.3 faster; all 18 conflict projections had interference
 EXACTLY zero (`agem_step_nonneg_interf`, `Hagi/Theory/Continual.lean:326`).
@@ -405,11 +395,9 @@ finite-difference training of the new block only. Soundness:
 `grow_blocks_repeat_sound` (`Hagi/Theory/GrowTrunkBlock.lean:148`) and
 `grow_blocks_obj_invariant_repeat` (`:164`).
 
-| depth | max feature denominator (digits) | certified steps |
-|---|---|---|
-| 3 | 280 | 4 (block 3) |
-| 4 | 840 | 4 (block 4) |
-| 5 | 2520 | 4 (block 5) |
+- **depth**: 3; **max feature denominator (digits)**: 280; **certified steps**: 4 (block 3)
+- **depth**: 4; **max feature denominator (digits)**: 840; **certified steps**: 4 (block 4)
+- **depth**: 5; **max feature denominator (digits)**: 2520; **certified steps**: 4 (block 5)
 
 16 certified steps, objective strictly decreasing between grow-trainings
 and exactly invariant at each grow. Limit: denominators grow ×~3.2 per
@@ -423,11 +411,9 @@ obj_final ≤ obj_cycle_start + Σ bounds (cumulative ~2.7e-38). Lean:
 `snap_preserves_objective_bound` (`Hagi/Theory/GrowSnap.lean:81`),
 `snap_denominator_reset` (`:119`), `grow_snap_cycle_sound` (`:145`).
 
-| | exact arithmetic | snap q/2^40 |
-|---|---|---|
-| max trunk depth reached | 5 | 8 (6 grow events, 28 certified steps) |
-| feature denominators | 2520 digits (depth 5) | 13 digits (bounded 2^40, asserted at every grow) |
-| cycle time | 62 s | 8.1 s |
+- ****: max trunk depth reached; **exact arithmetic**: 5; **snap q/2^40**: 8 (6 grow events, 28 certified steps)
+- ****: feature denominators; **exact arithmetic**: 2520 digits (depth 5); **snap q/2^40**: 13 digits (bounded 2^40, asserted at every grow)
+- ****: cycle time; **exact arithmetic**: 62 s; **snap q/2^40**: 8.1 s
 
 Does not claim: snap is not objective-monotone — the certified state
 carries a bound, not a drop; 3 of the 6 snaps actually improved the
@@ -437,12 +423,10 @@ objective.
 objective-invariant admission and train only the new parameters by
 certified steps.
 
-| mechanism | new params/grow | max depth | maxden |
-|---|---|---|---|
-| identity/fiber block | 21 (block) | 8 (snap) | 13 digits (snap) |
-| adapter r=1/r=2 (LoRA side-branch) | 8/16 (2·r·d) | — | exact Fractions |
-| adapter + snap composite (8 levels r=1) | 8/level, 64 total | 10 | 13 digits (≤2^40, every level) |
-| SVD-Matryoshka merge (stack → single) | 16 (rank ρ=2) | 10 → 1 matvec | 13 digits |
+- **mechanism**: identity/fiber block; **new params/grow**: 21 (block); **max depth**: 8 (snap); **maxden**: 13 digits (snap)
+- **mechanism**: adapter r=1/r=2 (LoRA side-branch); **new params/grow**: 8/16 (2·r·d); **max depth**: —; **maxden**: exact Fractions
+- **mechanism**: adapter + snap composite (8 levels r=1); **new params/grow**: 8/level, 64 total; **max depth**: 10; **maxden**: 13 digits (≤2^40, every level)
+- **mechanism**: SVD-Matryoshka merge (stack → single); **new params/grow**: 16 (rank ρ=2); **max depth**: 10 → 1 matvec; **maxden**: 13 digits
 
 Core theory (Hagi/Theory/AdapterGrowth.lean): `adapter_neutral_B` (:103)
 — B = 0 makes the side-branch EXACTLY neutral for arbitrary A;
@@ -476,11 +460,9 @@ factorization merges the stack into a single adapter:
 `adapter_merge_error_bound` (:457, σ_tail + ℓ¹-Lipschitz),
 `adapter_merge_params` (:443). Measured (exact rank of Δ = 2):
 
-| model | params | matvec | obj change | certified bound |
-|---|---|---|---|---|
-| stack 8×r=1 | 64 | 8 | final 1.02460e-2 | cycle bound holds |
-| merged k=ρ=2 | 16 (−75%) | 1 | −6.7e-11 (improvement) | 6.60e-8 |
-| merged k=1 | 8 (−87.5%) | 1 | ~0.51 degradation | holds, unusable |
+- **model**: stack 8×r=1; **params**: 64; **matvec**: 8; **obj change**: final 1.02460e-2; **certified bound**: cycle bound holds
+- **model**: merged k=ρ=2; **params**: 16 (−75%); **matvec**: 1; **obj change**: −6.7e-11 (improvement); **certified bound**: 6.60e-8
+- **model**: merged k=1; **params**: 8 (−87.5%); **matvec**: 1; **obj change**: ~0.51 degradation; **certified bound**: holds, unusable
 
 k=1 (σ_tail ≈ 0.998) is correctly reported unusable; the data gave
 rank 2 < min(d,L) = 4, so the bound is not vacuum.
@@ -630,14 +612,12 @@ while symbolic storage needs only the 6 values (`symbolic_storage_cheaper`,
 **Mini-HAGI v3: the full certified assembly in one trace** (live corpus
 snapshot, 115 points).
 
-| phase | mechanism | measured result |
-|---|---|---|
-| P1 bypass | exact-gate const clusters | 6 clusters, 108/115, coverage monotone bit-exact |
-| P2 distill | θ(c_j) rank-1 adapters, certified init | cluster CE = 0 BIT-EXACT; gate branches 115 → 0 |
-| P3 adapter residual | certified fd-steps | 7/7 committed, residual CE 3.8022 → 0.5120 |
-| P4 self-compress | admit→learn→exact-merge, K=d=4 | params ≤ 32 after EVERY merge; obj 0.5120 → 0.0733; merge telescope = 0 |
-| P5 EB stop | commit = 0 ⇒ STOP | branch active; actual stop = budget MAX_ITER = 6 (pin 16) |
-| total | v3_assembly_sound | 55 certified steps, 0 holds, forget = 0, params ≤ 32, 1.87 s |
+- **phase**: P1 bypass; **mechanism**: exact-gate const clusters; **measured result**: 6 clusters, 108/115, coverage monotone bit-exact
+- **phase**: P2 distill; **mechanism**: θ(c_j) rank-1 adapters, certified init; **measured result**: cluster CE = 0 BIT-EXACT; gate branches 115 → 0
+- **phase**: P3 adapter residual; **mechanism**: certified fd-steps; **measured result**: 7/7 committed, residual CE 3.8022 → 0.5120
+- **phase**: P4 self-compress; **mechanism**: admit→learn→exact-merge, K=d=4; **measured result**: params ≤ 32 after EVERY merge; obj 0.5120 → 0.0733; merge telescope = 0
+- **phase**: P5 EB stop; **mechanism**: commit = 0 ⇒ STOP; **measured result**: branch active; actual stop = budget MAX_ITER = 6 (pin 16)
+- **phase**: total; **mechanism**: v3_assembly_sound; **measured result**: 55 certified steps, 0 holds, forget = 0, params ≤ 32, 1.87 s
 
 > **Theorem (v3_assembly_sound).** `Hagi/Theory/AdapterGrowth.lean:884`.
 > The unified adapter machine is the CONJUNCTION of the distill branch
@@ -714,20 +694,18 @@ Optimizer bridges, one row per module. **Code** is the consumer's line
 the row is checked against; **status** is exact, conditional or honest gap
 as in §2.2. Each row states a theorem, not a code fact.
 
-| module | declarations (Lean anchor) | fact | code | status |
-|---|---|---|---|---|
-| GradLayer | `hasFDerivAt_w1L` (Hagi/Theory/FirstLayerGrad.lean:87); `w1_grad_rank_one` (:123); `batch_directional_derivative` (Hagi/Theory/BatchRankOne.lean:65); `sgd_step_attains` (:136) | outside the kink `f'(W1)[Δ] = ⟨G, Δ⟩` with the rank-one `G = g ⊗ x` (batch `Σ_t g_t ⊗ x_t`); −G/‖G‖_F is the steepest step in the Frobenius ball | first layer `W1`, hagi/lm.py:586/:594 @ca52eb4 | honest gap: strict descent only (no certified drop) |
-| OptimalStep | `rank_one_inner_le` (Hagi/Theory/MuonSpectral.lean:156); `rank_one_attains` (:231); `smax_eq_opNorm` (Hagi/Theory/MuonSpectral.lean:333); `smax_le_frobenius` (:354) | the rank-one step attains σ_max (Courant–Fischer) = `‖G‖₂` ≤ `‖G‖_F` | `newton_schulz_orthogonalize` (hagi/core.py:1350, iters=3 at core.py:1755 @ca52eb4) | honest gap: rank-one slice of the spectral ball |
-| Muon | `muon_step_optimal_in_isometry_group` (Hagi/Theory/MuonIsometry.lean:175); `ns_defect_bound` (Hagi/Theory/NewtonSchulzSigma.lean:83), `ns_sigma_min_three` (Hagi/Theory/NewtonSchulzSigma.lean:126); `muon_alignment_exact` (Hagi/Theory/MuonAlignment.lean:104); `normed_sigma_le_one` (Hagi/Theory/MuonDescent.lean:122), `muon_step_useful` (Hagi/Theory/MuonDescent.lean:176) | `max_{ΔᵀΔ = I} ⟨G, Δ⟩ = ssum G` at `U Vᵀ`, no von Neumann; the code's scheme σ ↦ σ(3 − σ²)/2 keeps the singular vectors of `G` and gives σ₃ ≥ 39/40 for σ₀ ≥ 1/2, `⟨G, ns₃(Ĝ)⟩ ≥ ‖G‖_F` | Newton–Schulz iteration (hagi/core.py:1363, Frobenius normalisation core.py:1353) | honest gap: `η` only exists |
-| W1 (square) | `w1_fderiv_apply` (Hagi/Theory/MuonDescentW1.lean:65); `muon_step_useful_w1` (:104); `muon_step_useful_w1_batch` (:193) | derivative identity for the square layer `W1` (one input, batch); certificate instantiated | batch cross_entropy mean lm.py:688 | honest gap: momentum `m1`, `cos_lr·0.7`, Lipschitz bound, convergence |
-| Rectangular iterate | `code_step_eq_ns_step` (Hagi/Theory/MuonWide.lean:52); `ns_step_wide_svd` (:61); `ns_iter_wide_svd` (:116); `wide_alignment_exact` (:163); `wide_alignment_ge_gradient` (:178); `wide_step_optimal` (:245) | the code line equals the proved rectangular step `ns_step` for `m×n`; given `G = U·diag σ·Vᵀ`, `UᵀU = VᵀV = I`, every iterate keeps the singular bases, `⟨G, X_k⟩ = Σ σ i·ns_seq k (σ i)`, `≥ ⟨G, G⟩` for `σ i ≤ 1`; max over row isometries `ΔΔᵀ = I` is `Σ σ i` at `U Vᵀ` | transpose when rows > columns (hagi/core.py:1358), `X = 0.5 * (3.0 * I_m - X @ X.T) @ X` (core.py:1363), transpose back; zero-norm guard core.py:1355; iters = 4 by default, 3 at core.py:1755 @ca52eb4 | honest gap: zero-norm guard is a code fact without a theorem |
-| WideSVD | `exists_wide_svd` (Hagi/Theory/WideSVD.lean:155); `wide_alignment_exact'` (:306); `wide_step_optimal'` (:317); `wfrobSq_eq_sum_sigma_sq` (Hagi/Theory/WideSVD.lean:372); `wnormed_sigma_le_one` (:391); `wide_alignment_ge_gradient'` (:418); `muon_step_useful_wide` (:446) | every real `m×n` matrix with `m ≤ n` is `U·diag σ·Vᵀ`, `UᵀU = VᵀV = I` — the alignment statements hold without a decomposition hypothesis; the normalised wide gradient has `σ i ≤ 1`, so `⟨G, wide_iter k Ĝ⟩ ≥ ‖G‖_F` with no structural hypothesis on `G` | transposition (hagi/core.py:1358 @ca52eb4) | honest gap: certificate on the coordinate carrier `m → n → ℝ` |
-| Tall buffer | `ns_step_transpose`, `code_ns_eq_wide_iter` (Hagi/Theory/MuonWide.lean:261/:286) | the code's transpose–iterate–transpose equals `wide_iter k G` for a buffer of any shape: an efficiency device only | transposition of a tall buffer (hagi/core.py:1358–1361 @ca52eb4); Frobenius normalisation core.py:1353 | exact for the step; honest gap: descent certificate not instantiated on this carrier |
-| W1, `card ι ≤ card δ` | `w1_fderiv_apply_R` (Hagi/Theory/MuonDescentW1Rect.lean:63); `muon_step_rect_of_fderiv` (:113); `muon_step_useful_w1_rect` (:134); `muon_step_useful_w1_rect_batch` (:203) | for `W1 : ι → δ → ℝ` with `card ι ≤ card δ`, outside the kink, `G ≠ 0`, CE strictly decreases along `W1 − η·wide_iter k Ĝ` | rectangular first layer `W1 : dim × hidden` (hagi/lm.py:586 @ca52eb4) | honest gap: mean loss |
-| W1, any shape | `fdot_transpose` (Hagi/Theory/MuonDescentW1Rect.lean:248); `wnormed_transpose` (:264); `tall_alignment_ge_gradient` (:276); `alignment_ge_gradient_any` (:300); `w1StepR_eq_code_ns` (:321); `muon_step_useful_w1_rect'` (:348); `muon_step_useful_w1_rect_batch'` (:369) | the dimension premise removed: for the layer of ANY shape, outside the kink, `G ≠ 0`, `⟨G, wide_iter k Ĝ⟩ ≥ ‖G‖_F` and CE strictly decreases, any `k`; the theorem's step equals the code's output `code_ns` | Muon update hagi/core.py:1755 | honest gap: von Neumann, `η`, momentum, mean loss |
-| SmoothLip | `w1CE_lipschitz_param` (Hagi/Theory/FirstLayerLip.lean:182); `w1CE_descent_lemma` (:258); `w1CE_drop_of_step` (:339); `w1CE_optimal_step_drop` (:392) | the CE of the relu block is globally 2·‖wo‖_F·‖x‖₂-Lipschitz in `W1`; inside one activation region the gradient is ‖wo‖_F²·‖x‖₂²-Lipschitz; the plain-GD step γ* = 1/S with drop ‖D‖²/(2S) is a computable number | growth gate L := CE value (hagi/unified.py:400 @ca52eb4); certified-step curvature denom = Q' + 4·curv_reg (hagi/core.py:1314 @ca52eb4); Adam lr 3e-3 | honest gap: no global smoothness across the kink, one input; the code logs neither ‖wo‖_F nor ‖x‖₂ and its Adam step is normalised; the step's directional curvature `denom` is a different, already measured quantity (`ce_range_code_drop`) |
-| SmoothBatch | `w1BatchCE_descent_lemma` (Hagi/Theory/FirstLayerLipBatch.lean:113); `w1BatchCE_optimal_step_drop` (:218); `w1MeanCE_optimal_step_drop` (:247); `S_batch_le_max` (:86) | `S_batch = ‖wo‖_F²·Σ_t‖x t‖₂²` (≤ `B·‖wo‖_F²·max_t‖x t‖₂²`); the batch-gradient step drops at least `nlDrop γ S_batch ‖D_batch‖_F` with `γ*_batch = 1/S_batch`; for the mean loss `S_mean = S_batch/B`, `γ*_mean = B/S_batch` | `ce(reduction="mean")` (hagi/lm.py:299 @ca52eb4) | honest gap: no smoothness across the kink; the code's direction is Muon/Adam on `m1`; telemetry not in the code |
-| MomentumAlign | `dir_drop_optimal` (Hagi/Theory/MomentumAlign.lean:112); `momentum_align` (:140); `momentum_align_ge` (:169); `momentum_dir_drop_le_gd` (:207); `w1BatchCE_dir_optimal_step_drop` (:261); `muon_momentum_bound` (:419); `muon_momentum_third` (:442) | see **Momentum** below | momentum buffer `m1 = 0.85·m1 + 0.15·gW1` (hagi/core.py:1754 @ca52eb4, EMA without Nesterov term or bias correction); Muon update core.py:1755 orthogonalises `m1` | honest gap: the residual condition is not checked by the code, `cos_lr·0.7`, kink, telemetry |
+- **module**: GradLayer; **declarations (Lean anchor)**: `hasFDerivAt_w1L` (Hagi/Theory/FirstLayerGrad.lean:87); `w1_grad_rank_one` (:123); `batch_directional_derivative` (Hagi/Theory/BatchRankOne.lean:65); `sgd_step_attains` (:136); **fact**: outside the kink `f'(W1)[Δ] = ⟨G, Δ⟩` with the rank-one `G = g ⊗ x` (batch `Σ_t g_t ⊗ x_t`); −G/‖G‖_F is the steepest step in the Frobenius ball; **code**: first layer `W1`, hagi/lm.py:586/:594 @ca52eb4; **status**: honest gap: strict descent only (no certified drop)
+- **module**: OptimalStep; **declarations (Lean anchor)**: `rank_one_inner_le` (Hagi/Theory/MuonSpectral.lean:156); `rank_one_attains` (:231); `smax_eq_opNorm` (Hagi/Theory/MuonSpectral.lean:333); `smax_le_frobenius` (:354); **fact**: the rank-one step attains σ_max (Courant–Fischer) = `‖G‖₂` ≤ `‖G‖_F`; **code**: `newton_schulz_orthogonalize` (hagi/core.py:1350, iters=3 at core.py:1755 @ca52eb4); **status**: honest gap: rank-one slice of the spectral ball
+- **module**: Muon; **declarations (Lean anchor)**: `muon_step_optimal_in_isometry_group` (Hagi/Theory/MuonIsometry.lean:175); `ns_defect_bound` (Hagi/Theory/NewtonSchulzSigma.lean:83), `ns_sigma_min_three` (Hagi/Theory/NewtonSchulzSigma.lean:126); `muon_alignment_exact` (Hagi/Theory/MuonAlignment.lean:104); `normed_sigma_le_one` (Hagi/Theory/MuonDescent.lean:122), `muon_step_useful` (Hagi/Theory/MuonDescent.lean:176); **fact**: `max_{ΔᵀΔ = I} ⟨G, Δ⟩ = ssum G` at `U Vᵀ`, no von Neumann; the code's scheme σ ↦ σ(3 − σ²)/2 keeps the singular vectors of `G` and gives σ₃ ≥ 39/40 for σ₀ ≥ 1/2, `⟨G, ns₃(Ĝ)⟩ ≥ ‖G‖_F`; **code**: Newton–Schulz iteration (hagi/core.py:1363, Frobenius normalisation core.py:1353); **status**: honest gap: `η` only exists
+- **module**: W1 (square); **declarations (Lean anchor)**: `w1_fderiv_apply` (Hagi/Theory/MuonDescentW1.lean:65); `muon_step_useful_w1` (:104); `muon_step_useful_w1_batch` (:193); **fact**: derivative identity for the square layer `W1` (one input, batch); certificate instantiated; **code**: batch cross_entropy mean lm.py:688; **status**: honest gap: momentum `m1`, `cos_lr·0.7`, Lipschitz bound, convergence
+- **module**: Rectangular iterate; **declarations (Lean anchor)**: `code_step_eq_ns_step` (Hagi/Theory/MuonWide.lean:52); `ns_step_wide_svd` (:61); `ns_iter_wide_svd` (:116); `wide_alignment_exact` (:163); `wide_alignment_ge_gradient` (:178); `wide_step_optimal` (:245); **fact**: the code line equals the proved rectangular step `ns_step` for `m×n`; given `G = U·diag σ·Vᵀ`, `UᵀU = VᵀV = I`, every iterate keeps the singular bases, `⟨G, X_k⟩ = Σ σ i·ns_seq k (σ i)`, `≥ ⟨G, G⟩` for `σ i ≤ 1`; max over row isometries `ΔΔᵀ = I` is `Σ σ i` at `U Vᵀ`; **code**: transpose when rows > columns (hagi/core.py:1358), `X = 0.5 * (3.0 * I_m - X @ X.T) @ X` (core.py:1363), transpose back; zero-norm guard core.py:1355; iters = 4 by default, 3 at core.py:1755 @ca52eb4; **status**: honest gap: zero-norm guard is a code fact without a theorem
+- **module**: WideSVD; **declarations (Lean anchor)**: `exists_wide_svd` (Hagi/Theory/WideSVD.lean:155); `wide_alignment_exact'` (:306); `wide_step_optimal'` (:317); `wfrobSq_eq_sum_sigma_sq` (Hagi/Theory/WideSVD.lean:372); `wnormed_sigma_le_one` (:391); `wide_alignment_ge_gradient'` (:418); `muon_step_useful_wide` (:446); **fact**: every real `m×n` matrix with `m ≤ n` is `U·diag σ·Vᵀ`, `UᵀU = VᵀV = I` — the alignment statements hold without a decomposition hypothesis; the normalised wide gradient has `σ i ≤ 1`, so `⟨G, wide_iter k Ĝ⟩ ≥ ‖G‖_F` with no structural hypothesis on `G`; **code**: transposition (hagi/core.py:1358 @ca52eb4); **status**: honest gap: certificate on the coordinate carrier `m → n → ℝ`
+- **module**: Tall buffer; **declarations (Lean anchor)**: `ns_step_transpose`, `code_ns_eq_wide_iter` (Hagi/Theory/MuonWide.lean:261/:286); **fact**: the code's transpose–iterate–transpose equals `wide_iter k G` for a buffer of any shape: an efficiency device only; **code**: transposition of a tall buffer (hagi/core.py:1358–1361 @ca52eb4); Frobenius normalisation core.py:1353; **status**: exact for the step; honest gap: descent certificate not instantiated on this carrier
+- **module**: W1, `card ι ≤ card δ`; **declarations (Lean anchor)**: `w1_fderiv_apply_R` (Hagi/Theory/MuonDescentW1Rect.lean:63); `muon_step_rect_of_fderiv` (:113); `muon_step_useful_w1_rect` (:134); `muon_step_useful_w1_rect_batch` (:203); **fact**: for `W1 : ι → δ → ℝ` with `card ι ≤ card δ`, outside the kink, `G ≠ 0`, CE strictly decreases along `W1 − η·wide_iter k Ĝ`; **code**: rectangular first layer `W1 : dim × hidden` (hagi/lm.py:586 @ca52eb4); **status**: honest gap: mean loss
+- **module**: W1, any shape; **declarations (Lean anchor)**: `fdot_transpose` (Hagi/Theory/MuonDescentW1Rect.lean:248); `wnormed_transpose` (:264); `tall_alignment_ge_gradient` (:276); `alignment_ge_gradient_any` (:300); `w1StepR_eq_code_ns` (:321); `muon_step_useful_w1_rect'` (:348); `muon_step_useful_w1_rect_batch'` (:369); **fact**: the dimension premise removed: for the layer of ANY shape, outside the kink, `G ≠ 0`, `⟨G, wide_iter k Ĝ⟩ ≥ ‖G‖_F` and CE strictly decreases, any `k`; the theorem's step equals the code's output `code_ns`; **code**: Muon update hagi/core.py:1755; **status**: honest gap: von Neumann, `η`, momentum, mean loss
+- **module**: SmoothLip; **declarations (Lean anchor)**: `w1CE_lipschitz_param` (Hagi/Theory/FirstLayerLip.lean:182); `w1CE_descent_lemma` (:258); `w1CE_drop_of_step` (:339); `w1CE_optimal_step_drop` (:392); **fact**: the CE of the relu block is globally 2·‖wo‖_F·‖x‖₂-Lipschitz in `W1`; inside one activation region the gradient is ‖wo‖_F²·‖x‖₂²-Lipschitz; the plain-GD step γ* = 1/S with drop ‖D‖²/(2S) is a computable number; **code**: growth gate L := CE value (hagi/unified.py:400 @ca52eb4); certified-step curvature denom = Q' + 4·curv_reg (hagi/core.py:1314 @ca52eb4); Adam lr 3e-3; **status**: honest gap: no global smoothness across the kink, one input; the code logs neither ‖wo‖_F nor ‖x‖₂ and its Adam step is normalised; the step's directional curvature `denom` is a different, already measured quantity (`ce_range_code_drop`)
+- **module**: SmoothBatch; **declarations (Lean anchor)**: `w1BatchCE_descent_lemma` (Hagi/Theory/FirstLayerLipBatch.lean:113); `w1BatchCE_optimal_step_drop` (:218); `w1MeanCE_optimal_step_drop` (:247); `S_batch_le_max` (:86); **fact**: `S_batch = ‖wo‖_F²·Σ_t‖x t‖₂²` (≤ `B·‖wo‖_F²·max_t‖x t‖₂²`); the batch-gradient step drops at least `nlDrop γ S_batch ‖D_batch‖_F` with `γ*_batch = 1/S_batch`; for the mean loss `S_mean = S_batch/B`, `γ*_mean = B/S_batch`; **code**: `ce(reduction="mean")` (hagi/lm.py:299 @ca52eb4); **status**: honest gap: no smoothness across the kink; the code's direction is Muon/Adam on `m1`; telemetry not in the code
+- **module**: MomentumAlign; **declarations (Lean anchor)**: `dir_drop_optimal` (Hagi/Theory/MomentumAlign.lean:112); `momentum_align` (:140); `momentum_align_ge` (:169); `momentum_dir_drop_le_gd` (:207); `w1BatchCE_dir_optimal_step_drop` (:261); `muon_momentum_bound` (:419); `muon_momentum_third` (:442); **fact**: see **Momentum** below; **code**: momentum buffer `m1 = 0.85·m1 + 0.15·gW1` (hagi/core.py:1754 @ca52eb4, EMA without Nesterov term or bias correction); Muon update core.py:1755 orthogonalises `m1`; **status**: honest gap: the residual condition is not checked by the code, `cos_lr·0.7`, kink, telemetry
 
 The last three rows sit at the layer `W1` of the growth block (hagi/lm.py:586).
 
@@ -924,10 +902,8 @@ open in the code: hagi/unified.py:1010 @bab8aff reads `[::-1]` with
 plain Adam arm on the bench carrier with the trunk frozen — a simulation,
 not a consumer run.
 
-| corpus | fOld | certified | plain Adam (steps) | verdict |
-|---|---|---|---|---|
-| snapshot (34 pts, T=2, n_params=66) | 3.761650 | 2.783855 (600 COMMIT, 0 HOLD, 0 halvings, sum_drop 0.561600) | 3.583951 (2) | PASS |
-| live corpus (T=2, n_params=102) | 4.811144 | 3.394217 (600 COMMIT, 0 HOLD, 0 halvings, sum_drop 0.780696) | 4.444299 (4) | PASS |
+- **corpus**: snapshot (34 pts, T=2, n_params=66); **fOld**: 3.761650; **certified**: 2.783855 (600 COMMIT, 0 HOLD, 0 halvings, sum_drop 0.561600); **plain Adam (steps)**: 3.583951 (2); **verdict**: PASS
+- **corpus**: live corpus (T=2, n_params=102); **fOld**: 4.811144; **certified**: 3.394217 (600 COMMIT, 0 HOLD, 0 halvings, sum_drop 0.780696); **plain Adam (steps)**: 4.444299 (4); **verdict**: PASS
 
 Does not claim: plain Adam ALSO lowered the objective — without a
 certificate; the certificate is a batch mean over all points, not a task
@@ -950,14 +926,12 @@ holdout); 8 committed training steps; 6/6 holdout predictions certified
 **From proxies to formulas.** Each operating parameter is a formula with
 a Lean anchor, a bench application and measured bits.
 
-| Parameter | Certified formula | Lean anchor | Measured effect |
-|---|---|---|---|
-| snap grid | `k* = ⌈log₂(L·d/ε)⌉−1` | `snap_k_eq_ceil`, `Hagi/Theory/GrowSnap.lean:342` | auto-k* in 4 snap modes (k*=18/19/20; trunk-freeze k*=11); 2788 bits saved vs legacy k=40 over 33 snap events |
-| transfer gate | warm ⟺ `start_gap = f(θA) − f(0) ≤ n•nlBudget γ L G` (`certified_transfer_gate` ← `sufficient_negative_transfer`; `nlBudget = γG² + Lγ²G²/2`) | `nlBudget`, `Hagi/Theory/NegativeTransfer.lean:242` | exact boundary nlBudget(1/5, 2, 2) = 24/25; gap 24/25 → warm, 25/25 → cold-certified; 3 pairs warm, forgetA = 0 |
-| window span | `s = min(w, ⌈(n−w)/(m−2)⌉)` | `covStartsStep_adaptive_covers`, `Hagi/Theory/CoverageReading.lean:233` | w=m=64: n=540 → s=8, 61 windows; n=4032 → s=64 (boundary); n≥4160 → honest INFEASIBLE (None) instead of silent truncation |
-| step size | `γ* = 1/L`, `nlDrop (1/L) L G = G²/(2L)` | `nl_drop_optimal`, `Hagi/Theory/NegativeTransfer.lean:481` | auto-LR = 1/(2·trace H̄): γ_auto = 0.477 / 0.520 / 0.667 (exact Fractions) vs old 1/10; verdicts bit-identical |
-| window layout | `B = w(m−1)`, `s = w` ⇒ `(B−w)/s+2 = m`; peak ≤ m | `hier_peak_window_budget`, `Hagi/Theory/CoverageReading.lean:314` | n=100000: 25 blocks, 24×63+51, total 1563, peak 63; single-level n=8128 needs 127 > 64 (INFEASIBLE), hier [63,63,1] peak 63 |
-| window width rule | fixed: w = w_max; linear: corridor [c·n, c·(n+w)); mixed α=2: w* = √(a/c), lower ⌈n/w⌉·(a+c·w²) ≥ 2n·√(a·c) | `windowCost_fixed_mono`/`windowCost_linear_near_const`/`mixedCost_relax_min(_eq)`/`mixedCost_lower`, `Hagi/Theory/CoverageReading.lean:575`/:602/:630/:650/:675 | n=100000, w∈{16,64,256}: reads 6250/1563/391; linear totals 100000/100032/100096; fixed optimum w=256 → 391 reads |
+- **Parameter**: snap grid; **Certified formula**: `k* = ⌈log₂(L·d/ε)⌉−1`; **Lean anchor**: `snap_k_eq_ceil`, `Hagi/Theory/GrowSnap.lean:342`; **Measured effect**: auto-k* in 4 snap modes (k*=18/19/20; trunk-freeze k*=11); 2788 bits saved vs legacy k=40 over 33 snap events
+- **Parameter**: transfer gate; **Certified formula**: warm ⟺ `start_gap = f(θA) − f(0) ≤ n•nlBudget γ L G` (`certified_transfer_gate` ← `sufficient_negative_transfer`; `nlBudget = γG² + Lγ²G²/2`); **Lean anchor**: `nlBudget`, `Hagi/Theory/NegativeTransfer.lean:242`; **Measured effect**: exact boundary nlBudget(1/5, 2, 2) = 24/25; gap 24/25 → warm, 25/25 → cold-certified; 3 pairs warm, forgetA = 0
+- **Parameter**: window span; **Certified formula**: `s = min(w, ⌈(n−w)/(m−2)⌉)`; **Lean anchor**: `covStartsStep_adaptive_covers`, `Hagi/Theory/CoverageReading.lean:233`; **Measured effect**: w=m=64: n=540 → s=8, 61 windows; n=4032 → s=64 (boundary); n≥4160 → honest INFEASIBLE (None) instead of silent truncation
+- **Parameter**: step size; **Certified formula**: `γ* = 1/L`, `nlDrop (1/L) L G = G²/(2L)`; **Lean anchor**: `nl_drop_optimal`, `Hagi/Theory/NegativeTransfer.lean:481`; **Measured effect**: auto-LR = 1/(2·trace H̄): γ_auto = 0.477 / 0.520 / 0.667 (exact Fractions) vs old 1/10; verdicts bit-identical
+- **Parameter**: window layout; **Certified formula**: `B = w(m−1)`, `s = w` ⇒ `(B−w)/s+2 = m`; peak ≤ m; **Lean anchor**: `hier_peak_window_budget`, `Hagi/Theory/CoverageReading.lean:314`; **Measured effect**: n=100000: 25 blocks, 24×63+51, total 1563, peak 63; single-level n=8128 needs 127 > 64 (INFEASIBLE), hier [63,63,1] peak 63
+- **Parameter**: window width rule; **Certified formula**: fixed: w = w_max; linear: corridor [c·n, c·(n+w)); mixed α=2: w* = √(a/c), lower ⌈n/w⌉·(a+c·w²) ≥ 2n·√(a·c); **Lean anchor**: `windowCost_fixed_mono`/`windowCost_linear_near_const`/`mixedCost_relax_min(_eq)`/`mixedCost_lower`, `Hagi/Theory/CoverageReading.lean:575`/:602/:630/:650/:675; **Measured effect**: n=100000, w∈{16,64,256}: reads 6250/1563/391; linear totals 100000/100032/100096; fixed optimum w=256 → 391 reads
 
 Two structural remarks. The optimal-step clause is self-contained:
 `φ(1/L) − φ(γ) = (G²/(2L))·(1 − Lγ)² ≥ 0` is a complete square
@@ -1149,108 +1123,107 @@ SVD upstream landing (docs/UPSTREAM-SVD.md).
 Anchors not already cited in the body. Line numbers are re-anchored
 centrally.
 
-| Anchor | File:line |
-|---|---|
-| kappa_le_expR | Hagi/Theory/AdaptiveMajorizer.lean:309 |
-| grow_snap_cycle_sound | Hagi/Theory/GrowSnap.lean:145 |
-| adapter_neutral_B | Hagi/Theory/AdapterGrowth.lean:101 |
-| adapter_snap_cycle_sound | Hagi/Theory/AdapterGrowth.lean:281 |
-| rank_select_sound | Hagi/Theory/AdapterGrowth.lean:326 |
-| adapter_stack_rank_bound | Hagi/Theory/AdapterGrowth.lean:414 |
-| adapter_merge_params | Hagi/Theory/AdapterGrowth.lean:441 |
-| adapter_merge_error_bound | Hagi/Theory/AdapterGrowth.lean:455 |
-| naive_decay_leak | Hagi/Theory/WeightDecayLeak.lean:126 |
-| wd_gpm_step_sound | Hagi/Theory/WeightDecayLeak.lean:157 |
-| empirical_bernstein_bound | Hagi/Probability/EmpiricalBernstein.lean:208 |
-| oe_search_complete | Hagi/Theory/OEComplete.lean:80 |
-| ce_total_eq_residual | Hagi/Theory/ExactBypass.lean:90 |
-| exact_gate_sound | Hagi/Theory/ExactBypass.lean:97 |
-| adapter_isolation_zero_forgetting | Hagi/Theory/AdapterGrowth.lean:564 |
-| trunk_update_needs_projection | Hagi/Theory/AdapterGrowth.lean:614 |
-| IterState | Hagi/Theory/MiniHagiLoop.lean:117 |
-| iterStep | Hagi/Theory/MiniHagiLoop.lean:122 |
-| coversPrim | Hagi/Theory/MiniHagiLoop.lean:128 |
-| coverage_append_monotone | Hagi/Theory/MiniHagiLoop.lean:134 |
-| selfCompressParams | Hagi/Theory/AdapterGrowth.lean:691 |
-| self_compress_params_bounded | Hagi/Theory/AdapterGrowth.lean:696 |
-| self_compress_params_contrast | Hagi/Theory/AdapterGrowth.lean:706 |
-| distillAdapter | Hagi/Theory/AdapterGrowth.lean:773 |
-| distill_prob_one | Hagi/Theory/AdapterGrowth.lean:803 |
-| distill_coverage_preserved | Hagi/Theory/AdapterGrowth.lean:819 |
-| distill_param_count | Hagi/Theory/AdapterGrowth.lean:832 |
-| distill_params_total | Hagi/Theory/AdapterGrowth.lean:839 |
-| symbolic_storage_cheaper | Hagi/Theory/AdapterGrowth.lean:848 |
-| fact_append_preserves | Hagi/Theory/FactLedger.lean:59 |
-| fact_lookup_monotone | Hagi/Theory/FactLedger.lean:67 |
-| rangeWrap_inrange | Hagi/Theory/RangeWrap.lean:43 |
-| rangeWrap_fixed_point | Hagi/Theory/RangeWrap.lean:53 |
-| selectW_spec | Hagi/Theory/AdaptiveContext.lean:51 |
-| selectW_occam_minimal | Hagi/Theory/AdaptiveContext.lean:73 |
-| selectW_budget_bound | Hagi/Theory/AdaptiveContext.lean:101 |
-| consolidate_prompt_empty | Hagi/Theory/KnowledgeConsolidation.lean:66 |
-| remember_preserves_pages | Hagi/Theory/KnowledgeConsolidation.lean:72 |
-| learn_from_dialog_archives | Hagi/Theory/KnowledgeConsolidation.lean:79 |
-| covStarts_trunc_uncovered_zero | Hagi/Theory/CoverageReading.lean:130 |
-| covStartsStep_adaptive_covers | Hagi/Theory/CoverageReading.lean:233 |
-| hagi_master_v31 | Hagi/Theory/MasterTheoremV3.lean:128 |
-| nlBudget | Hagi/Theory/NegativeTransfer.lean:242 |
-| covStartsStep_len_le | Hagi/Theory/CoverageReading.lean:220 |
-| hagi_master_v32 | Hagi/Theory/MasterTheoremV3.lean:187 |
-| nlStep | Hagi/Theory/NegativeTransfer.lean:231 |
-| nlDrop | Hagi/Theory/NegativeTransfer.lean:434 |
-| nl_drop_bound | Hagi/Theory/NegativeTransfer.lean:443 |
-| nlDrop_le_optimal | Hagi/Theory/NegativeTransfer.lean:467 |
-| hierBlockLen | Hagi/Theory/CoverageReading.lean:268 |
-| hierStarts | Hagi/Theory/CoverageReading.lean:273 |
-| hier_peak_window_budget | Hagi/Theory/CoverageReading.lean:314 |
-| adaptive_claim_scaled_bounds | Hagi/Theory/AdaptiveMajorizer.lean:1437 |
-| batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary | Hagi/Model/BatchCEDescentMgdaCode.lean:146 |
-| warmup_safe | Hagi/Theory/FunctionPreservingGrowth.lean:302 |
-| backtrack_accept_drop | Hagi/Theory/RollbackGate.lean:261 |
-| warmup_h1_of_certified_steps | Hagi/Theory/FunctionPreservingGrowth.lean:408 |
-| batch_drop_not_global | Hagi/Theory/FunctionPreservingGrowth.lean:463 |
-| certified_step_block_of_range | Hagi/Theory/FunctionPreservingGrowth.lean:490 |
-| certified_batch_drop_global | Hagi/Contracts/BatchGlobalTelescope.lean:178 |
-| rounds_union | Hagi/Contracts/BatchGlobalTelescope.lean:300 |
-| RepairRun | Hagi/Theory/RepairForgetting.lean:61 |
-| acceptedCount | Hagi/Theory/RepairForgetting.lean:69 |
-| repair_drop_bound | Hagi/Theory/RepairForgetting.lean:78 |
-| accepted_le_budget | Hagi/Theory/RepairForgetting.lean:93 |
-| slot | Hagi/Theory/CoverageReading.lean:707 |
-| slotRev | Hagi/Theory/CoverageReading.lean:712 |
-| slotRev_first | Hagi/Theory/CoverageReading.lean:732 |
-| slot_mono | Hagi/Theory/CoverageReading.lean:716 |
-| slotRev_last | Hagi/Theory/CoverageReading.lean:726 |
-| codelength_ge_entropy_of_uniquelyDecodable | Hagi/Theory/ArchiverCodeLength.lean:106 |
-| idealLen_kraft | Hagi/Theory/ArchiverCodeLength.lean:150 |
-| idealLen_ge_entropy | Hagi/Theory/ArchiverCodeLength.lean:157 |
-| idealLen_le_ce_add_one | Hagi/Theory/ArchiverCodeLength.lean:164 |
-| ceBits_eq_entBits_add_kl | Hagi/Theory/ArchiverCodeLength.lean:194 |
-| idealLen_self_bounds | Hagi/Theory/ArchiverCodeLength.lean:208 |
-| ema_one_unbiased | Hagi/Step/AdamDirection.lean:67 |
-| adam_first_step_dot_nonneg | Hagi/Step/AdamDirection.lean:74 |
-| adam_coord_sign_flip_neg | Hagi/Step/AdamDirection.lean:106 |
-| adam_step_not_always_descent | Hagi/Step/AdamDirection.lean:116 |
-| ema_sign_flip_negative | Hagi/Step/AdamDirection.lean:125 |
-| linDrop | Hagi/Theory/FunctionPreservingGrowth.lean:578 |
-| useful_first_step_pos | Hagi/Theory/FunctionPreservingGrowth.lean:589 |
-| useful_eta_le | Hagi/Theory/FunctionPreservingGrowth.lean:596 |
-| exists_useful_eta | Hagi/Theory/FunctionPreservingGrowth.lean:619 |
-| no_signal_no_drop | Hagi/Theory/FunctionPreservingGrowth.lean:628 |
-| first_step_useful_certified | Hagi/Theory/FunctionPreservingGrowth.lean:640 |
-| identityBlock | Hagi/Theory/FunctionPreservingGrowth.lean:136 |
-| trunk_function_preserving | Hagi/Theory/FunctionPreservingGrowth.lean:165 |
-| lmLogits_grow_identity | Hagi/Theory/FunctionPreservingGrowth.lean:175 |
-| warmup_telescope | Hagi/Theory/FunctionPreservingGrowth.lean:287 |
-| warmup_strict | Hagi/Theory/FunctionPreservingGrowth.lean:317 |
-| uncertified_step_can_worsen | Hagi/Theory/FunctionPreservingGrowth.lean:334 |
-| block_step_certified_of_range_bound | Hagi/Theory/FunctionPreservingGrowth.lean:506 |
-| block_step_commit_of_range_bound | Hagi/Theory/FunctionPreservingGrowth.lean:520 |
-| block_range_bound_violated_not_certified | Hagi/Theory/FunctionPreservingGrowth.lean:535 |
-| hagi_master_v33 | Hagi/Theory/MasterTheoremV3.lean:252 |
-| useful_of_adam_first | Hagi/Theory/FunctionPreservingGrowth.lean:744 |
-| padSlot | Hagi/Theory/CoverageReading.lean:741 |
-| padSlot_tail | Hagi/Theory/CoverageReading.lean:746 |
-| padSlot_last | Hagi/Theory/CoverageReading.lean:754 |
-| padSlot_full | Hagi/Theory/CoverageReading.lean:763 |
-| mgda_norm_sq_le_of_stationary | Hagi/Model/BatchCEDescentMgdaCode.lean:102 |
+- **Anchor**: kappa_le_expR; **File:line**: Hagi/Theory/AdaptiveMajorizer.lean:309
+- **Anchor**: grow_snap_cycle_sound; **File:line**: Hagi/Theory/GrowSnap.lean:145
+- **Anchor**: adapter_neutral_B; **File:line**: Hagi/Theory/AdapterGrowth.lean:101
+- **Anchor**: adapter_snap_cycle_sound; **File:line**: Hagi/Theory/AdapterGrowth.lean:281
+- **Anchor**: rank_select_sound; **File:line**: Hagi/Theory/AdapterGrowth.lean:326
+- **Anchor**: adapter_stack_rank_bound; **File:line**: Hagi/Theory/AdapterGrowth.lean:414
+- **Anchor**: adapter_merge_params; **File:line**: Hagi/Theory/AdapterGrowth.lean:441
+- **Anchor**: adapter_merge_error_bound; **File:line**: Hagi/Theory/AdapterGrowth.lean:455
+- **Anchor**: naive_decay_leak; **File:line**: Hagi/Theory/WeightDecayLeak.lean:126
+- **Anchor**: wd_gpm_step_sound; **File:line**: Hagi/Theory/WeightDecayLeak.lean:157
+- **Anchor**: empirical_bernstein_bound; **File:line**: Hagi/Probability/EmpiricalBernstein.lean:208
+- **Anchor**: oe_search_complete; **File:line**: Hagi/Theory/OEComplete.lean:80
+- **Anchor**: ce_total_eq_residual; **File:line**: Hagi/Theory/ExactBypass.lean:90
+- **Anchor**: exact_gate_sound; **File:line**: Hagi/Theory/ExactBypass.lean:97
+- **Anchor**: adapter_isolation_zero_forgetting; **File:line**: Hagi/Theory/AdapterGrowth.lean:564
+- **Anchor**: trunk_update_needs_projection; **File:line**: Hagi/Theory/AdapterGrowth.lean:614
+- **Anchor**: IterState; **File:line**: Hagi/Theory/MiniHagiLoop.lean:117
+- **Anchor**: iterStep; **File:line**: Hagi/Theory/MiniHagiLoop.lean:122
+- **Anchor**: coversPrim; **File:line**: Hagi/Theory/MiniHagiLoop.lean:128
+- **Anchor**: coverage_append_monotone; **File:line**: Hagi/Theory/MiniHagiLoop.lean:134
+- **Anchor**: selfCompressParams; **File:line**: Hagi/Theory/AdapterGrowth.lean:691
+- **Anchor**: self_compress_params_bounded; **File:line**: Hagi/Theory/AdapterGrowth.lean:696
+- **Anchor**: self_compress_params_contrast; **File:line**: Hagi/Theory/AdapterGrowth.lean:706
+- **Anchor**: distillAdapter; **File:line**: Hagi/Theory/AdapterGrowth.lean:773
+- **Anchor**: distill_prob_one; **File:line**: Hagi/Theory/AdapterGrowth.lean:803
+- **Anchor**: distill_coverage_preserved; **File:line**: Hagi/Theory/AdapterGrowth.lean:819
+- **Anchor**: distill_param_count; **File:line**: Hagi/Theory/AdapterGrowth.lean:832
+- **Anchor**: distill_params_total; **File:line**: Hagi/Theory/AdapterGrowth.lean:839
+- **Anchor**: symbolic_storage_cheaper; **File:line**: Hagi/Theory/AdapterGrowth.lean:848
+- **Anchor**: fact_append_preserves; **File:line**: Hagi/Theory/FactLedger.lean:59
+- **Anchor**: fact_lookup_monotone; **File:line**: Hagi/Theory/FactLedger.lean:67
+- **Anchor**: rangeWrap_inrange; **File:line**: Hagi/Theory/RangeWrap.lean:43
+- **Anchor**: rangeWrap_fixed_point; **File:line**: Hagi/Theory/RangeWrap.lean:53
+- **Anchor**: selectW_spec; **File:line**: Hagi/Theory/AdaptiveContext.lean:51
+- **Anchor**: selectW_occam_minimal; **File:line**: Hagi/Theory/AdaptiveContext.lean:73
+- **Anchor**: selectW_budget_bound; **File:line**: Hagi/Theory/AdaptiveContext.lean:101
+- **Anchor**: consolidate_prompt_empty; **File:line**: Hagi/Theory/KnowledgeConsolidation.lean:66
+- **Anchor**: remember_preserves_pages; **File:line**: Hagi/Theory/KnowledgeConsolidation.lean:72
+- **Anchor**: learn_from_dialog_archives; **File:line**: Hagi/Theory/KnowledgeConsolidation.lean:79
+- **Anchor**: covStarts_trunc_uncovered_zero; **File:line**: Hagi/Theory/CoverageReading.lean:130
+- **Anchor**: covStartsStep_adaptive_covers; **File:line**: Hagi/Theory/CoverageReading.lean:233
+- **Anchor**: hagi_master_v31; **File:line**: Hagi/Theory/MasterTheoremV3.lean:128
+- **Anchor**: nlBudget; **File:line**: Hagi/Theory/NegativeTransfer.lean:242
+- **Anchor**: covStartsStep_len_le; **File:line**: Hagi/Theory/CoverageReading.lean:220
+- **Anchor**: hagi_master_v32; **File:line**: Hagi/Theory/MasterTheoremV3.lean:187
+- **Anchor**: nlStep; **File:line**: Hagi/Theory/NegativeTransfer.lean:231
+- **Anchor**: nlDrop; **File:line**: Hagi/Theory/NegativeTransfer.lean:434
+- **Anchor**: nl_drop_bound; **File:line**: Hagi/Theory/NegativeTransfer.lean:443
+- **Anchor**: nlDrop_le_optimal; **File:line**: Hagi/Theory/NegativeTransfer.lean:467
+- **Anchor**: hierBlockLen; **File:line**: Hagi/Theory/CoverageReading.lean:268
+- **Anchor**: hierStarts; **File:line**: Hagi/Theory/CoverageReading.lean:273
+- **Anchor**: hier_peak_window_budget; **File:line**: Hagi/Theory/CoverageReading.lean:314
+- **Anchor**: adaptive_claim_scaled_bounds; **File:line**: Hagi/Theory/AdaptiveMajorizer.lean:1437
+- **Anchor**: batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary; **File:line**: Hagi/Model/BatchCEDescentMgdaCode.lean:146
+- **Anchor**: warmup_safe; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:302
+- **Anchor**: backtrack_accept_drop; **File:line**: Hagi/Theory/RollbackGate.lean:261
+- **Anchor**: warmup_h1_of_certified_steps; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:408
+- **Anchor**: batch_drop_not_global; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:463
+- **Anchor**: certified_step_block_of_range; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:490
+- **Anchor**: certified_batch_drop_global; **File:line**: Hagi/Contracts/BatchGlobalTelescope.lean:178
+- **Anchor**: rounds_union; **File:line**: Hagi/Contracts/BatchGlobalTelescope.lean:300
+- **Anchor**: RepairRun; **File:line**: Hagi/Theory/RepairForgetting.lean:61
+- **Anchor**: acceptedCount; **File:line**: Hagi/Theory/RepairForgetting.lean:69
+- **Anchor**: repair_drop_bound; **File:line**: Hagi/Theory/RepairForgetting.lean:78
+- **Anchor**: accepted_le_budget; **File:line**: Hagi/Theory/RepairForgetting.lean:93
+- **Anchor**: slot; **File:line**: Hagi/Theory/CoverageReading.lean:707
+- **Anchor**: slotRev; **File:line**: Hagi/Theory/CoverageReading.lean:712
+- **Anchor**: slotRev_first; **File:line**: Hagi/Theory/CoverageReading.lean:732
+- **Anchor**: slot_mono; **File:line**: Hagi/Theory/CoverageReading.lean:716
+- **Anchor**: slotRev_last; **File:line**: Hagi/Theory/CoverageReading.lean:726
+- **Anchor**: codelength_ge_entropy_of_uniquelyDecodable; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:106
+- **Anchor**: idealLen_kraft; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:150
+- **Anchor**: idealLen_ge_entropy; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:157
+- **Anchor**: idealLen_le_ce_add_one; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:164
+- **Anchor**: ceBits_eq_entBits_add_kl; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:194
+- **Anchor**: idealLen_self_bounds; **File:line**: Hagi/Theory/ArchiverCodeLength.lean:208
+- **Anchor**: ema_one_unbiased; **File:line**: Hagi/Step/AdamDirection.lean:67
+- **Anchor**: adam_first_step_dot_nonneg; **File:line**: Hagi/Step/AdamDirection.lean:74
+- **Anchor**: adam_coord_sign_flip_neg; **File:line**: Hagi/Step/AdamDirection.lean:106
+- **Anchor**: adam_step_not_always_descent; **File:line**: Hagi/Step/AdamDirection.lean:116
+- **Anchor**: ema_sign_flip_negative; **File:line**: Hagi/Step/AdamDirection.lean:125
+- **Anchor**: linDrop; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:578
+- **Anchor**: useful_first_step_pos; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:589
+- **Anchor**: useful_eta_le; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:596
+- **Anchor**: exists_useful_eta; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:619
+- **Anchor**: no_signal_no_drop; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:628
+- **Anchor**: first_step_useful_certified; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:640
+- **Anchor**: identityBlock; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:136
+- **Anchor**: trunk_function_preserving; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:165
+- **Anchor**: lmLogits_grow_identity; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:175
+- **Anchor**: warmup_telescope; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:287
+- **Anchor**: warmup_strict; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:317
+- **Anchor**: uncertified_step_can_worsen; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:334
+- **Anchor**: block_step_certified_of_range_bound; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:506
+- **Anchor**: block_step_commit_of_range_bound; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:520
+- **Anchor**: block_range_bound_violated_not_certified; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:535
+- **Anchor**: hagi_master_v33; **File:line**: Hagi/Theory/MasterTheoremV3.lean:252
+- **Anchor**: useful_of_adam_first; **File:line**: Hagi/Theory/FunctionPreservingGrowth.lean:744
+- **Anchor**: padSlot; **File:line**: Hagi/Theory/CoverageReading.lean:741
+- **Anchor**: padSlot_tail; **File:line**: Hagi/Theory/CoverageReading.lean:746
+- **Anchor**: padSlot_last; **File:line**: Hagi/Theory/CoverageReading.lean:754
+- **Anchor**: padSlot_full; **File:line**: Hagi/Theory/CoverageReading.lean:763
+- **Anchor**: mgda_norm_sq_le_of_stationary; **File:line**: Hagi/Model/BatchCEDescentMgdaCode.lean:102
+

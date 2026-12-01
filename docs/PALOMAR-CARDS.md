@@ -762,17 +762,15 @@ fetch. Три прохода: API `q=` по 24 фразам (все 7 новых
 API `q=` по 10 одиночным терминам, локальный word-boundary скан полного
 дампа.
 
-| Тема | q= фраза | Локальный скан | Вердикт |
-| --- | --- | --- | --- |
-| Adam first step descent | 0 | adam 0 (word) | нет |
-| sign flip momentum | 0 | sign flip 0; momentum 3 | нет |
-| Kraft entropy codelength | 0 | kraft 0, mcmillan 0, entropy 16 | нет |
-| cross entropy arithmetic coding | 0 | cross entropy 0, arithmetic coding 0 | нет |
-| warm start new block | 0 | warm start / warm-up / warmup 0 | нет |
-| function preserving growth | 0 | function preserving 0, net2net 0 | нет |
-| first step improvement | 0 | first step 3 | нет |
-| Muon / Newton–Schulz / SVD | 0 | 0 тематических | нет |
-| прежние темы (13 карточек) | 3 размытых (gamma star, negative transfer, mixed cost) | — | нет (как в проверке 2) |
+- **Тема**: Adam first step descent; **q= фраза**: 0; **Локальный скан**: adam 0 (word); **Вердикт**: нет
+- **Тема**: sign flip momentum; **q= фраза**: 0; **Локальный скан**: sign flip 0; momentum 3; **Вердикт**: нет
+- **Тема**: Kraft entropy codelength; **q= фраза**: 0; **Локальный скан**: kraft 0, mcmillan 0, entropy 16; **Вердикт**: нет
+- **Тема**: cross entropy arithmetic coding; **q= фраза**: 0; **Локальный скан**: cross entropy 0, arithmetic coding 0; **Вердикт**: нет
+- **Тема**: warm start new block; **q= фраза**: 0; **Локальный скан**: warm start / warm-up / warmup 0; **Вердикт**: нет
+- **Тема**: function preserving growth; **q= фраза**: 0; **Локальный скан**: function preserving 0, net2net 0; **Вердикт**: нет
+- **Тема**: first step improvement; **q= фраза**: 0; **Локальный скан**: first step 3; **Вердикт**: нет
+- **Тема**: Muon / Newton–Schulz / SVD; **q= фраза**: 0; **Локальный скан**: 0 тематических; **Вердикт**: нет
+- **Тема**: прежние темы (13 карточек); **q= фраза**: 3 размытых (gamma star, negative transfer, mixed cost); **Локальный скан**: —; **Вердикт**: нет (как в проверке 2)
 
 Размытые срабатывания прочитаны (abstract) и нерелевантны: "adam" —
 substring в чужих текстах (Schur/Rademacher); "momentum" — угловой момент

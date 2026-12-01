@@ -17,12 +17,10 @@ matrix (`capture[id(W)]`).
 
 ## Measured (`scripts/ab_fisher_rows.py`, 60 steps, toy domain, equal bytes)
 
-| scope | k | CE by ‖res‖² | CE by Fisher | gain |
-|---|---:|---:|---:|---:|
-| internal matrices (24×24 each), k = 8 | 8 | 2.4801 | 2.4451 | **−0.035 nat** |
-| internal matrices, k = 4 | 4 | 2.5020 | 2.4819 | **−0.020 nat** |
-| internal matrices, k = 32 (= all rows) | 32 | 2.3194 | 2.3194 | 0 (selection is moot) |
-| emb (29c, live book) | 32 | — | — | −0.55 nat |
+- **scope**: internal matrices (24×24 each), k = 8; **k**: 8; **CE by ‖res‖²**: 2.4801; **CE by Fisher**: 2.4451; **gain**: **−0.035 nat**
+- **scope**: internal matrices, k = 4; **k**: 4; **CE by ‖res‖²**: 2.5020; **CE by Fisher**: 2.4819; **gain**: **−0.020 nat**
+- **scope**: internal matrices, k = 32 (= all rows); **k**: 32; **CE by ‖res‖²**: 2.3194; **CE by Fisher**: 2.3194; **gain**: 0 (selection is moot)
+- **scope**: emb (29c, live book); **k**: 32; **CE by ‖res‖²**: —; **CE by Fisher**: —; **gain**: −0.55 nat
 
 Smaller than emb because the internal matrices are 24 rows wide and their
 inputs are RMS-normalised (G ≈ I); the gain grows with width and with

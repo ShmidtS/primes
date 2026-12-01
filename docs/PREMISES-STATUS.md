@@ -25,49 +25,47 @@
 
 ## Открытые премисы
 
-| Премис | Класс | Файлы (блокируемые пакеты теорем) | Что нужно для доказательства |
-|---|---|---|---|
-| h_emp_01 | Empirical | Probability/ConditionalSuccess; Dynamics/GrowthBridge; Research/Legacy/MasterHAGI | внешний base-rate успеха: стат. замер испытаний |
-| h_emp_indep | Empirical | те же 3 файла | независимость событий успеха: схема сэмплирования |
-| h_emp_meas | Empirical | те же 3 файла | измеримость события: конструкция измеримого носителя данных |
-| h_emp_p | Empirical | те же 3 файла | оценка p из частот: внешний датасет |
-| h_emp_attsmooth | Model | Pretraining/ProbeError | липшицевость attention: доказать из параметров архитектуры |
-| h_emp_cooling | Empirical | Energy/Landauer | физический закон охлаждения (термодинамика) |
-| h_emp_credit | Empirical | Energy/Landauer | учёт энергобаланса credit-assignment (замер) |
-| h_emp_landauer | Empirical | Energy/Landauer | предел Ландауэра (физическая константа) |
-| h_emp_memwrite | Empirical | Energy/Landauer; Research/Legacy/AdvanceWitness | энергия записи (замер устройства) |
-| h_emp_finite_time | Model | Energy/Landauer | конкретный горизонт: фиксация параметра T |
-| h_emp_res | Empirical | Energy/STEStep | residual статистика straight-through (замер) |
-| h_emp_scaling | Approximation | Ensemble/PolicyCompatibility | скейлинг-закон совместимости (fit) |
-| h_emp_G | Empirical | Generalization/ModeState; Research/Legacy/CorePremisesDerived, MasterHAGI | измеренная граница прироста |
-| h_emp_fit | Empirical | Generalization/ModeState | residual-статистика fit'а модового состояния |
-| h_emp_frontier_scaling | Approximation | Growth/GainRenewal | степенной закон фронтера (fit данных) |
-| h_emp_pl | Approximation | Growth/Grow | power-law аппроксимация роста |
-| h_emp_disp_step | Empirical | Research/SeedOnly | замер дисперсии шага |
-| h_emp_cone | Model | Growth/Takeoff; Research/Legacy/ArchitectureTheorem | включение в конус роста из динамики модели |
-| h_emp_cone0 | Model | Takeoff; ArchitectureTheorem; Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff | начальное состояние в конусе: стартовые условия прогона |
-| h_emp_step | Empirical | Takeoff; ArchitectureTheorem; Assumptions; MasterHAGITrunc | измеренный одношаговый закон роста |
-| h_emp_dyn | Empirical | ModeState; LinearCone; Takeoff; 5 legacy-файлов | измеренный закон динамики (частично: h_emp_dyn_explicit — proven-обёртка) |
-| h_emp_gain_prod | Empirical | Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff | произведение приростов (частично: h_emp_gain_geometric — proven) |
-| h_emp_C_cap | Model | Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff | граница capability (аргумент масштабирования) |
-| h_emp_beta | Model | те же 4 legacy-файла | интерполяционный параметр easing |
-| h_emp_conc | Model | Research/Legacy/TopLevel | вогнутость целевого функционала модели |
-| h_emp_grow | Model | CorePremisesDerived; MasterHAGI; System/GrowthState | карта роста (модельная): вывод из h_emp_dyn-типа законов |
-| h_emp_quad | Model | Research/Legacy/RecursiveGrowth | квадратичность локальной аппроксимации |
-| h_emp_merge | Mathematical (partial: flat-concat + весь выпуклый класс разряжены) | StageCalculus; CorePremisesDerived; MasterHAGI; RecursiveGrowth; GrowthState | алгебра merge-закона; РАЗРЯЖЕНА для two-expert flat-concat (h_emp_merge_of_bridge, Nonvacuity) и для ВСЕГО класса конечных выпуклых комбинаций (h_emp_merge_of_bridgeW, Nonvacuity: точное равенство merge_energy_bridgeW со взвешенным jensen-зазором через lse_weighted_le, InfoCore; покрывает α-микширование и N-экспертное среднее); вне выпуклого класса (Hadamard / блочно-диагональные) — внешний |
-| h_emp_dist | Model (partial) | StageCalculus; MasterHAGI; RecursiveGrowth; PPT; GrowthState | регулярность распределения; точечно-массная форма уже разряжена (PPTCanonical) |
-| h_emp_lip | Model (partial: градиентная модель разряжена) | StageCalculus; MasterHAGI; RecursiveGrowth; TopLevel; SeedOnly; TernaryExact; GrowthState | липшицевость: РАЗРЯЖЕНА на модели κ = sup‖∇E‖ (lip_energy_from_gradient + discharge_premise_h_emp_lip_euclidean); внешний — измеренный κ (как rn_lipschitz_region в RMSNormTransfer) |
-| h_emp_smooth | Model (partial: L-гладкий градиент разряжен) | 8 файлов (StageCalculus…SafeQPStep) | гладкость: РАЗРЯЖЕНА на модели L-гладкого градиента (joint_emp_smooth_derived — точная форма joint_stage); внешний — измеренный L |
-| h_emp_gate | Empirical | Pretraining/SyntheticPretrain | статистика активации гейта (замер probe) |
-| h_emp_gap | Empirical | Step/Compound | наблюдаемый suboptimality gap (трейс обучения) |
-| h_emp_c | Model | Step/Compound | масштабная константа модели |
-| h_emp_decay | Model | Step/Compound | закон убывания модели |
-| h_emp_fiber | Empirical (partial) | Research/PPT | измеримость волокон сэмплера; identity-сэмплер разряжен (PPTCanonical); runtime-цепь — внешняя |
-| h_emp_second | Empirical | Autonomy/Insight | второй момент (внешний замер) |
-| h_emp_noise_bound | Empirical | Step/SafeQP; Unified/AnytimeMartingale | норма шума стохастического оракула (замер) |
-| h_emp_noise_indep | Empirical | те же 2 | независимость шума по шагам |
-| h_emp_noise_meas | Empirical | те же 2 | измеримость шума |
-| h_emp_noise_zero | Empirical | те же 2 | несмещённость оракула (калибровка residual) |
+- **Премис**: h_emp_01; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Probability/ConditionalSuccess; Dynamics/GrowthBridge; Research/Legacy/MasterHAGI; **Что нужно для доказательства**: внешний base-rate успеха: стат. замер испытаний
+- **Премис**: h_emp_indep; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 3 файла; **Что нужно для доказательства**: независимость событий успеха: схема сэмплирования
+- **Премис**: h_emp_meas; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 3 файла; **Что нужно для доказательства**: измеримость события: конструкция измеримого носителя данных
+- **Премис**: h_emp_p; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 3 файла; **Что нужно для доказательства**: оценка p из частот: внешний датасет
+- **Премис**: h_emp_attsmooth; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Pretraining/ProbeError; **Что нужно для доказательства**: липшицевость attention: доказать из параметров архитектуры
+- **Премис**: h_emp_cooling; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Energy/Landauer; **Что нужно для доказательства**: физический закон охлаждения (термодинамика)
+- **Премис**: h_emp_credit; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Energy/Landauer; **Что нужно для доказательства**: учёт энергобаланса credit-assignment (замер)
+- **Премис**: h_emp_landauer; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Energy/Landauer; **Что нужно для доказательства**: предел Ландауэра (физическая константа)
+- **Премис**: h_emp_memwrite; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Energy/Landauer; Research/Legacy/AdvanceWitness; **Что нужно для доказательства**: энергия записи (замер устройства)
+- **Премис**: h_emp_finite_time; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Energy/Landauer; **Что нужно для доказательства**: конкретный горизонт: фиксация параметра T
+- **Премис**: h_emp_res; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Energy/STEStep; **Что нужно для доказательства**: residual статистика straight-through (замер)
+- **Премис**: h_emp_scaling; **Класс**: Approximation; **Файлы (блокируемые пакеты теорем)**: Ensemble/PolicyCompatibility; **Что нужно для доказательства**: скейлинг-закон совместимости (fit)
+- **Премис**: h_emp_G; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Generalization/ModeState; Research/Legacy/CorePremisesDerived, MasterHAGI; **Что нужно для доказательства**: измеренная граница прироста
+- **Премис**: h_emp_fit; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Generalization/ModeState; **Что нужно для доказательства**: residual-статистика fit'а модового состояния
+- **Премис**: h_emp_frontier_scaling; **Класс**: Approximation; **Файлы (блокируемые пакеты теорем)**: Growth/GainRenewal; **Что нужно для доказательства**: степенной закон фронтера (fit данных)
+- **Премис**: h_emp_pl; **Класс**: Approximation; **Файлы (блокируемые пакеты теорем)**: Growth/Grow; **Что нужно для доказательства**: power-law аппроксимация роста
+- **Премис**: h_emp_disp_step; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Research/SeedOnly; **Что нужно для доказательства**: замер дисперсии шага
+- **Премис**: h_emp_cone; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Growth/Takeoff; Research/Legacy/ArchitectureTheorem; **Что нужно для доказательства**: включение в конус роста из динамики модели
+- **Премис**: h_emp_cone0; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Takeoff; ArchitectureTheorem; Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff; **Что нужно для доказательства**: начальное состояние в конусе: стартовые условия прогона
+- **Премис**: h_emp_step; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Takeoff; ArchitectureTheorem; Assumptions; MasterHAGITrunc; **Что нужно для доказательства**: измеренный одношаговый закон роста
+- **Премис**: h_emp_dyn; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: ModeState; LinearCone; Takeoff; 5 legacy-файлов; **Что нужно для доказательства**: измеренный закон динамики (частично: h_emp_dyn_explicit — proven-обёртка)
+- **Премис**: h_emp_gain_prod; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff; **Что нужно для доказательства**: произведение приростов (частично: h_emp_gain_geometric — proven)
+- **Премис**: h_emp_C_cap; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Assumptions; MasterHAGITrunc; Nonvacuity; StateTakeoff; **Что нужно для доказательства**: граница capability (аргумент масштабирования)
+- **Премис**: h_emp_beta; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: те же 4 legacy-файла; **Что нужно для доказательства**: интерполяционный параметр easing
+- **Премис**: h_emp_conc; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Research/Legacy/TopLevel; **Что нужно для доказательства**: вогнутость целевого функционала модели
+- **Премис**: h_emp_grow; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: CorePremisesDerived; MasterHAGI; System/GrowthState; **Что нужно для доказательства**: карта роста (модельная): вывод из h_emp_dyn-типа законов
+- **Премис**: h_emp_quad; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Research/Legacy/RecursiveGrowth; **Что нужно для доказательства**: квадратичность локальной аппроксимации
+- **Премис**: h_emp_merge; **Класс**: Mathematical (partial: flat-concat + весь выпуклый класс разряжены); **Файлы (блокируемые пакеты теорем)**: StageCalculus; CorePremisesDerived; MasterHAGI; RecursiveGrowth; GrowthState; **Что нужно для доказательства**: алгебра merge-закона; РАЗРЯЖЕНА для two-expert flat-concat (h_emp_merge_of_bridge, Nonvacuity) и для ВСЕГО класса конечных выпуклых комбинаций (h_emp_merge_of_bridgeW, Nonvacuity: точное равенство merge_energy_bridgeW со взвешенным jensen-зазором через lse_weighted_le, InfoCore; покрывает α-микширование и N-экспертное среднее); вне выпуклого класса (Hadamard / блочно-диагональные) — внешний
+- **Премис**: h_emp_dist; **Класс**: Model (partial); **Файлы (блокируемые пакеты теорем)**: StageCalculus; MasterHAGI; RecursiveGrowth; PPT; GrowthState; **Что нужно для доказательства**: регулярность распределения; точечно-массная форма уже разряжена (PPTCanonical)
+- **Премис**: h_emp_lip; **Класс**: Model (partial: градиентная модель разряжена); **Файлы (блокируемые пакеты теорем)**: StageCalculus; MasterHAGI; RecursiveGrowth; TopLevel; SeedOnly; TernaryExact; GrowthState; **Что нужно для доказательства**: липшицевость: РАЗРЯЖЕНА на модели κ = sup‖∇E‖ (lip_energy_from_gradient + discharge_premise_h_emp_lip_euclidean); внешний — измеренный κ (как rn_lipschitz_region в RMSNormTransfer)
+- **Премис**: h_emp_smooth; **Класс**: Model (partial: L-гладкий градиент разряжен); **Файлы (блокируемые пакеты теорем)**: 8 файлов (StageCalculus…SafeQPStep); **Что нужно для доказательства**: гладкость: РАЗРЯЖЕНА на модели L-гладкого градиента (joint_emp_smooth_derived — точная форма joint_stage); внешний — измеренный L
+- **Премис**: h_emp_gate; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Pretraining/SyntheticPretrain; **Что нужно для доказательства**: статистика активации гейта (замер probe)
+- **Премис**: h_emp_gap; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Step/Compound; **Что нужно для доказательства**: наблюдаемый suboptimality gap (трейс обучения)
+- **Премис**: h_emp_c; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Step/Compound; **Что нужно для доказательства**: масштабная константа модели
+- **Премис**: h_emp_decay; **Класс**: Model; **Файлы (блокируемые пакеты теорем)**: Step/Compound; **Что нужно для доказательства**: закон убывания модели
+- **Премис**: h_emp_fiber; **Класс**: Empirical (partial); **Файлы (блокируемые пакеты теорем)**: Research/PPT; **Что нужно для доказательства**: измеримость волокон сэмплера; identity-сэмплер разряжен (PPTCanonical); runtime-цепь — внешняя
+- **Премис**: h_emp_second; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Autonomy/Insight; **Что нужно для доказательства**: второй момент (внешний замер)
+- **Премис**: h_emp_noise_bound; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: Step/SafeQP; Unified/AnytimeMartingale; **Что нужно для доказательства**: норма шума стохастического оракула (замер)
+- **Премис**: h_emp_noise_indep; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 2; **Что нужно для доказательства**: независимость шума по шагам
+- **Премис**: h_emp_noise_meas; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 2; **Что нужно для доказательства**: измеримость шума
+- **Премис**: h_emp_noise_zero; **Класс**: Empirical; **Файлы (блокируемые пакеты теорем)**: те же 2; **Что нужно для доказательства**: несмещённость оракула (калибровка residual)
 
 ## Operational (execution links, 11)
 

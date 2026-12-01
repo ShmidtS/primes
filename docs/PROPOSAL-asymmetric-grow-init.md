@@ -70,12 +70,10 @@ an old byte are unchanged at step 0 (`< 1e-5`).
 
 ## Measured on HAGI_v2 (scripts/ab_grow_init.py, 150 + 150 steps, two seeds)
 
-| eps | seed | CE before grow | CE after 150 steps | first-step ‖∂L/∂W_up‖ |
-|---|---|---|---|---|
-| 0 | 0 | 1.7097 | 1.9466 | **0.0000** |
-| 0 | 1 | 1.5076 | 1.5026 | **0.0000** |
-| 1e-3 | 0 | 1.7097 | 1.9467 | 0.0003 |
-| 1e-3 | 1 | 1.5076 | 1.5025 | 0.0003 |
+- **eps**: 0; **seed**: 0; **CE before grow**: 1.7097; **CE after 150 steps**: 1.9466; **first-step ‖∂L/∂W_up‖**: **0.0000**
+- **eps**: 0; **seed**: 1; **CE before grow**: 1.5076; **CE after 150 steps**: 1.5026; **first-step ‖∂L/∂W_up‖**: **0.0000**
+- **eps**: 1e-3; **seed**: 0; **CE before grow**: 1.7097; **CE after 150 steps**: 1.9467; **first-step ‖∂L/∂W_up‖**: 0.0003
+- **eps**: 1e-3; **seed**: 1; **CE before grow**: 1.5076; **CE after 150 steps**: 1.5025; **first-step ‖∂L/∂W_up‖**: 0.0003
 
 The theory is confirmed exactly (zero gradient at `W_down = 0`, non-zero at
 `eps`), **but the CE outcome is indistinguishable**: `W_down` leaves zero through

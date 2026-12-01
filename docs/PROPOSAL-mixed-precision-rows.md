@@ -46,12 +46,10 @@ def test_alloc_bits_equal_budget_lower_error():
 
 ## Measured on HAGI_v2 (scripts/ab_export_quant.py, 60 steps, structured stream, holdout CE)
 
-| variant | CE | bytes | Δ |
-|---|---|---|---|
-| fp32 | 2.2485 | — | — |
-| trits, uniform (today) | 3.0326 | 10174 | +0.78 nat |
-| + gauge balance (25b) | 3.0337 | 10174 | no effect (weights already balanced at this scale) |
-| + per-row 2nd stage on `emb` | **2.6769** | 11964 (+18 %) | **−0.36 nat of the 0.78** |
+- **variant**: fp32; **CE**: 2.2485; **bytes**: —; **Δ**: —
+- **variant**: trits, uniform (today); **CE**: 3.0326; **bytes**: 10174; **Δ**: +0.78 nat
+- **variant**: + gauge balance (25b); **CE**: 3.0337; **bytes**: 10174; **Δ**: no effect (weights already balanced at this scale)
+- **variant**: + per-row 2nd stage on `emb`; **CE**: **2.6769**; **bytes**: 11964 (+18 %); **Δ**: **−0.36 nat of the 0.78**
 
 **Scope correction (found by the measurement):** the row-block Hadamard in
 `quant_per_row` mixes rows, so a per-row stage count is only consistent where
@@ -61,13 +59,11 @@ or rotate by columns only. The 4× rule on `contrib` is unchanged.
 
 ## Budget curve (300 steps, wd 1e-3, `--sweep`): emb rows given a 2nd trit stage
 
-| rows @2 stages | CE | bytes | Δ bytes |
-|---|---|---|---|
-| 0 (today) | 4.1109 | 10174 | — |
-| 32 | 3.3955 | 10494 | +3 % |
-| 64 | 3.2758 | 10814 | +6 % |
-| **128** | **3.1006** | 11454 | **+13 %** |
-| 256 | 3.1149 | 12734 | +25 % (saturates: next gain needs a 3rd stage) |
+- **rows @2 stages**: 0 (today); **CE**: 4.1109; **bytes**: 10174; **Δ bytes**: —
+- **rows @2 stages**: 32; **CE**: 3.3955; **bytes**: 10494; **Δ bytes**: +3 %
+- **rows @2 stages**: 64; **CE**: 3.2758; **bytes**: 10814; **Δ bytes**: +6 %
+- **rows @2 stages**: **128**; **CE**: **3.1006**; **bytes**: 11454; **Δ bytes**: **+13 %**
+- **rows @2 stages**: 256; **CE**: 3.1149; **bytes**: 12734; **Δ bytes**: +25 % (saturates: next gain needs a 3rd stage)
 
 Half of the `emb` rows carry almost all of the recoverable loss (−1.0 of the
 2.3 nat quantisation cost for +13 % bytes). The 4× rule picks 81 rows
@@ -134,11 +130,9 @@ Store `bits` per row in the quant params (`dequant_per_row` already reads
 
 ## Extending beyond `emb`: drop the row rotation (`--cols-only`, 300 steps, wd 1e-3)
 
-| variant | CE | bytes | Δ bytes | Δ CE per +kB |
-|---|---|---|---|---|
-| uniform trits | 4.1109 | 10174 | — | — |
-| emb only, 128 rows @2 | 3.1006 | 11454 | +1280 | −0.79 /kB |
-| all tables, no row rotation, 579 rows @2 | **2.9475** | 14040 | +3866 | −0.30 /kB |
+- **variant**: uniform trits; **CE**: 4.1109; **bytes**: 10174; **Δ bytes**: —; **Δ CE per +kB**: —
+- **variant**: emb only, 128 rows @2; **CE**: 3.1006; **bytes**: 11454; **Δ bytes**: +1280; **Δ CE per +kB**: −0.79 /kB
+- **variant**: all tables, no row rotation, 579 rows @2; **CE**: **2.9475**; **bytes**: 14040; **Δ bytes**: +3866; **Δ CE per +kB**: −0.30 /kB
 
 Removing the row-block Hadamard makes per-row stages valid on the 2-D matrices
 too and recovers a further −0.15 nat, but at ~2.6× worse CE-per-byte than the

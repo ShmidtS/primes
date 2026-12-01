@@ -72,11 +72,9 @@ def test_gauge_balance_is_function_preserving():
 
 ## Measured (scripts/ab_export_quant.py, HAGI_v2, structured stream)
 
-| run | fp32 | trits no-gauge | trits gauge | clip levels (bits=4) no-gauge / gauge | gauge max_log_shift |
-|---|---|---|---|---|---|
-| 60 steps, wd 0 | 2.2485 | 3.0326 | 3.0337 | — | — |
-| 60 steps, bits=4 | 2.2485 | 2.2840 | 2.2840 | 976 / 978 | — |
-| 300 steps, wd 1e-3 | 1.8097 | 4.1109 | 4.1236 | — | swiglu 0.637, bigram 0.046 |
+- **run**: 60 steps, wd 0; **fp32**: 2.2485; **trits no-gauge**: 3.0326; **trits gauge**: 3.0337; **clip levels (bits=4) no-gauge / gauge**: —; **gauge max_log_shift**: —
+- **run**: 60 steps, bits=4; **fp32**: 2.2485; **trits no-gauge**: 2.2840; **trits gauge**: 2.2840; **clip levels (bits=4) no-gauge / gauge**: 976 / 978; **gauge max_log_shift**: —
+- **run**: 300 steps, wd 1e-3; **fp32**: 1.8097; **trits no-gauge**: 4.1109; **trits gauge**: 4.1236; **clip levels (bits=4) no-gauge / gauge**: —; **gauge max_log_shift**: swiglu 0.637, bigram 0.046
 
 **No CE gain from the gauge in any run, and no reduction of clip-saturated levels.**
 The gauge does move weights (factor e^0.64 on SwiGLU), but `_best_mse_scale`

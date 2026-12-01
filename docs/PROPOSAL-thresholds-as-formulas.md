@@ -4,11 +4,9 @@ One rule (`Hagi/Unified/DecisionRule.lean`): act iff `ĝ − radius(n, α) > λ�
 Three current constants contradict it; each has an exact replacement
 (`docs/DERIVED-CONFIG.md` §3). σ² = 1.6 is the code's own window-CE variance.
 
-| constant | code | problem | replacement |
-|---|---|---|---|
-| `ANCHOR_SE_MULT` / `ANCHOR_MIN_WINDOWS` | 4.0 / 32 | 4·SE is not a finite-sample guarantee; radius at 32 windows is 1.5–3.0 nat vs tol 0.25 | gate on `radius(σ², b, n, α)`; `ANCHOR_MIN_WINDOWS = n*(0.25) = ⌈1/rootT²⌉` = 463 (Bonf 1) … 978 (Bonf 16) |
-| `ADAPTER_MIN_GAIN` with `ADAPTER_VAL_WINDOWS = 4096` | 0.005 | radius(4096) = 0.073 ≫ 0.005: gains indistinguishable from noise pass | either `n = n*(0.005) = 764 311` windows, or `MIN_GAIN = radius(n)` (0.073 at 4096) — the gate already uses `paired_margin_eb`, so only the floor must move |
-| `choose_emb_rows2(lam)` | 5e-4 | λ is the MDL byte price `8·ln 2 / N`; 5e-4 corresponds to N ≈ 11 kB, the live book is ≈ 400 kB → λ overestimated ≈ 36×, too few rows chosen | `lam = 8 * math.log(2) / len(data)` |
+- **constant**: `ANCHOR_SE_MULT` / `ANCHOR_MIN_WINDOWS`; **code**: 4.0 / 32; **problem**: 4·SE is not a finite-sample guarantee; radius at 32 windows is 1.5–3.0 nat vs tol 0.25; **replacement**: gate on `radius(σ², b, n, α)`; `ANCHOR_MIN_WINDOWS = n*(0.25) = ⌈1/rootT²⌉` = 463 (Bonf 1) … 978 (Bonf 16)
+- **constant**: `ADAPTER_MIN_GAIN` with `ADAPTER_VAL_WINDOWS = 4096`; **code**: 0.005; **problem**: radius(4096) = 0.073 ≫ 0.005: gains indistinguishable from noise pass; **replacement**: either `n = n*(0.005) = 764 311` windows, or `MIN_GAIN = radius(n)` (0.073 at 4096) — the gate already uses `paired_margin_eb`, so only the floor must move
+- **constant**: `choose_emb_rows2(lam)`; **code**: 5e-4; **problem**: λ is the MDL byte price `8·ln 2 / N`; 5e-4 corresponds to N ≈ 11 kB, the live book is ≈ 400 kB → λ overestimated ≈ 36×, too few rows chosen; **replacement**: `lam = 8 * math.log(2) / len(data)`
 
 ## Patch
 
