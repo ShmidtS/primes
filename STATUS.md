@@ -757,6 +757,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
   при 0 < ε < 1, Z_S > 0, Z_{¬S} > 0: β* = ln((1−ε)·Z_{¬S}/(ε·Z_S)) даёт ровно P(S) = 1 − ε — формула вместо константы BYPASS_BOOST = 8. — `boostFor`, `boost_for_target`
   β* ≥ 0 ⇔ ε·Z_S ≤ (1−ε)·Z_{¬S}: буст нужен только при большой массе вне словаря, при хорошем словаре β* < 0 (буст вредит). — `boost_nonneg_iff`
   при Z_S > 0 и Z_{¬S} > 0: P(S) строго возрастает по β, поэтому β* — минимальный буст под цель P(S) ≥ 1 − ε. — `prob_S_strictMono`
+  при β* + ln w (вес словаря w > 0 в логите): P(S) = w(1−ε)/(w(1−ε)+ε), и P(S) < 1−ε ⇔ w < 1 — вес словаря нельзя смешивать с β* в одном логарифме (TO-CODE 16b). — `boost_with_weight_target`
 
 - [LoopInstances.lean](Hagi/Unified/LoopInstances.lean) — на квадратичной цели шаг x − ∇Q(a, x) даёт Q = 0. — `quadCert_hits_optimum`
 - [MachineProto.lean](Hagi/Unified/MachineProto.lean) — вычисленный зазор machineGap(a, w, η) равен loss(w) − loss(jointStep(a, w, η)), так что величина шага берётся из функции весов. — `machineProto_gap`

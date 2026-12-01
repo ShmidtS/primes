@@ -112,4 +112,42 @@ theorem prob_S_strictMono (ℓ : V → ℝ) (S : Finset V)
   rw [div_lt_div_iff₀ hsa hsb]
   nlinarith [key]
 
+/-- **Вес словаря в логите**: если к логитам словаря прибавить `β* + ln w` (вместо `β*`),
+то `P(S) = w·(1−ε)/(w·(1−ε) + ε)` — цель `1−ε` достигается только при `w = 1`; при `w < 1`
+уверенность занижена, и то же значение является точным бустом под цель `ε_w = 1 − w·(1−ε)`.
+Нельзя смешивать вес словаря с β* в одном логарифме (TO-CODE 16b). -/
+theorem boost_with_weight_target (ℓ : V → ℝ) (S : Finset V) (ε w : ℝ)
+    (hε : 0 < ε) (hε1 : ε < 1) (hS : 0 < mass ℓ S) (hC : 0 < mass ℓ Sᶜ) (hw : 0 < w) :
+    probS ℓ S (boostFor ℓ S ε + Real.log w)
+      = w * (1 - ε) / (w * (1 - ε) + ε)
+      ∧ (probS ℓ S (boostFor ℓ S ε + Real.log w) < 1 - ε ↔ w < 1) := by
+  have h' : 0 < ε * mass ℓ S := mul_pos hε hS
+  have hpos : (0 : ℝ) < (1 - ε) * mass ℓ Sᶜ / (ε * mass ℓ S) := by positivity
+  rw [prob_S_boost, Real.exp_add, boostFor, Real.exp_log hpos, Real.exp_log hw]
+  have hA : (1 - ε) * mass ℓ Sᶜ / (ε * mass ℓ S) * w * mass ℓ S
+      = (1 - ε) * mass ℓ Sᶜ / ε * w := by
+    field_simp [hε.ne', hS.ne']
+  have he : 0 < (1 - ε) := by linarith
+  have hA0 : (0 : ℝ) < (1 - ε) * mass ℓ Sᶜ / ε := by positivity
+  have hC' : (0 : ℝ) < mass ℓ Sᶜ * (1 - ε) := mul_pos hC he
+  have hε' : (0 : ℝ) < ε * (1 - ε) := mul_pos hε he
+  rw [hA]
+  have hcomm : (1 - ε) * mass ℓ Sᶜ / ε * w = w * ((1 - ε) * mass ℓ Sᶜ / ε) := by ring
+  rw [hcomm]
+  have hden : (0 : ℝ) < w * ((1 - ε) * mass ℓ Sᶜ / ε) + mass ℓ Sᶜ := by positivity
+  have hcancel : (w * ((1 - ε) * mass ℓ Sᶜ / ε))
+      / (w * ((1 - ε) * mass ℓ Sᶜ / ε) + mass ℓ Sᶜ)
+      = (w * (1 - ε)) / (w * (1 - ε) + ε) := by
+    have hb : (0 : ℝ) < mass ℓ Sᶜ / ε := by positivity
+    field_simp [hε.ne', hC.ne']
+  constructor
+  · exact hcancel
+  · rw [hcancel, div_lt_iff₀ (by positivity : (0 : ℝ) < w * (1 - ε) + ε)]
+    constructor
+    · intro h
+      nlinarith [hC', hε']
+    · intro hw1
+      have hw1' : w * (1 - ε) < 1 - ε := by nlinarith
+      nlinarith [hC', hε']
+
 end Hagi.Unified.BypassBoost
