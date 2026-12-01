@@ -91,6 +91,7 @@
 - [ThermoCondensation.lean](Hagi/Budget/ThermoCondensation.lean) — 1/(k+1)! ≤ 1/k! для натурального k. — `inv_fact_mono`
 - [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — при Σ_i T_i > 0 токенно-взвешенное среднее g равно обычному среднему плюс выборочной ковариации T и g, делённой на среднее T. — `token_weight_decomposition`
 - [WaterFilling.lean](Hagi/Budget/WaterFilling.lean) — для c_l ≥ 0 и любого натурального B существует натуральное распределение f с Σ_l f_l ≤ B, при котором — `exists_balanced_allocation`
+- [RepairShare.lean](Hagi/Unified/RepairShare.lean) — доли байтов ремонта: `∝ √Δ` не минимакс (контрпример Δ₁=4, Δ₂=1); водонапорение x_i = (1 − r/Δ_i)₊²/c² выравнивает остатки Δ_i(1 − c√x_i) = r, `r` существует (IVT) и вычисляется замкнуто: для активного префикса длины m уравнение Σ(1 − r/Δ_j)² = 1 квадратное `A r² − 2B r + (m − 1) = 0`, `A = Σ 1/Δ_j²`, `B = Σ 1/Δ_j`, меньший корень `r* = (B − √(B² − A(m−1)))/A ≥ 0` — без бисекции. — `sqrt_share_not_minimax`, `water_filling_exists`, `waterfill_quadratic_identity`, `waterfill_rstar_root`, `waterfill_rstar_nonneg`, `waterfill_rstar_closed`
 - [WeightedExpAlloc.lean](Hagi/Budget/WeightedExpAlloc.lean) — на конечном непустом ι при κ_i > 0 и w_i > 0 построенное распределение точно удовлетворяет Σ_i w_i·weightedExpAllocation(c, κ, w, B)_i = B. — `weightedExpAllocation_budget`
 
 - Побитное распределение + закон ошибки по стадиям + изо-Фробениус чувствительность + пересертификация собраны в один шаговый сертификат (композиция, без новой математики).

@@ -105,4 +105,80 @@ theorem water_filling_exists (c : ℝ) (Δ : ℕ → ℝ) (n : ℕ) (m : ℝ) (h
   refine ⟨r, hrm.1, hrm.2, ?_⟩
   exact hrF
 
+/-! ### Замкнутый расчёт уровня `r*` по активному префиксу (без бисекции) -/
+
+/-- Для отсортированного по убыванию профиля `Δ₀ ≥ … ≥ Δ_{m−1} > 0` активного
+префикса длины `m` уравнение водонапорения `∑_{j<m} (1 − r/Δ_j)² = 1` —
+квадратное: `A r² − 2 B r + (m − 1) = 0`, `A = Σ 1/Δ_j²`, `B = Σ 1/Δ_j`.
+Его меньший корень — замкнутая формула
+`r* = (B − √(B² − A·(m − 1)))/A` (тот, что лежит в `[0, Δ_{m−1}]`). -/
+theorem waterfill_quadratic_identity {m : ℕ} (Δ : Fin m → ℝ) (hΔ : ∀ j, 0 < Δ j) (r : ℝ) :
+    (∑ j, (1 - r / Δ j) ^ 2)
+      = (∑ j, 1 / (Δ j) ^ 2) * r ^ 2 - 2 * (∑ j, 1 / Δ j) * r + (m : ℝ) := by
+  have h1 : ∀ j, (1 - r / Δ j) ^ 2 = 1 - 2 * r / Δ j + (1 / (Δ j) ^ 2) * r ^ 2 := by
+    intro j
+    have hd : (1 / (Δ j) ^ 2) * r ^ 2 = (r / Δ j) ^ 2 := by
+      rw [div_pow]; field_simp
+    rw [hd]; ring
+  rw [Finset.sum_congr rfl (fun j _ => h1 j)]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← Finset.mul_sum, ← Finset.sum_mul,
+    div_eq_mul_inv, one_pow, one_mul, inv_pow]
+  ring
+
+/-- Меньший корень квадратного уравнения даёт уровень: если
+`D = B² − A·(m − 1) ≥ 0`, `A > 0`, то для `r* = (B − √D)/A`
+выполнено `A r*² − 2 B r* + (m − 1) = 0`. -/
+theorem waterfill_rstar_root {A B m : ℝ} (hA : 0 < A) (hD : 0 ≤ B ^ 2 - A * (m - 1)) :
+    A * (((B - Real.sqrt (B ^ 2 - A * (m - 1))) / A) ^ 2)
+      - 2 * B * ((B - Real.sqrt (B ^ 2 - A * (m - 1))) / A) + (m - 1) = 0 := by
+  set S : ℝ := Real.sqrt (B ^ 2 - A * (m - 1)) with hSdef
+  have hs : S ^ 2 = B ^ 2 - A * (m - 1) := Real.sq_sqrt hD
+  have hA0 : A ≠ 0 := hA.ne'
+  have hkey : ((B - S) / A) * (B + S) = m - 1 := by
+    field_simp [hA0]; nlinarith [hs]
+  field_simp [hA0]
+  nlinarith [hkey, hs, sq_nonneg S, sq_nonneg B]
+
+
+theorem waterfill_rstar_nonneg {A B m : ℝ} (hA : 0 < A) (hB : 0 ≤ B) (hm : 1 ≤ m)
+    (hD : 0 ≤ B ^ 2 - A * (m - 1)) :
+    0 ≤ (B - Real.sqrt (B ^ 2 - A * (m - 1))) / A := by
+  have hsub : B ^ 2 - A * (m - 1) ≤ B ^ 2 := by
+    nlinarith [mul_nonneg hA.le (sub_nonneg.2 (by linarith : (1:ℝ) ≤ m))]
+  have hs : Real.sqrt (B ^ 2 - A * (m - 1)) ≤ Real.sqrt (B ^ 2) := Real.sqrt_le_sqrt hsub
+  rw [Real.sqrt_sq_eq_abs B, abs_of_nonneg hB] at hs
+  exact (div_nonneg (sub_nonneg.2 hs) hA.le)
+
+/-- **Замкнутый уровень водонапорения по активному префиксу**: при `Δ j > 0`,
+`m ≥ 1`, `D = B² − A(m−1) ≥ 0` и `r* ≤ Δ j` для всех `j` сумма долей
+`∑ share 1 (Δ j) r* = 1` — уровень вычисляется одной формулой, без бисекции. -/
+theorem waterfill_rstar_closed {m : ℕ} (Δ : Fin m → ℝ) (hΔ : ∀ j, 0 < Δ j) (hm : 1 ≤ m)
+    (hD : 0 ≤ (∑ j, 1 / Δ j) ^ 2 - (∑ j, 1 / (Δ j) ^ 2) * ((m : ℝ) - 1))
+    (hrle : ∀ j, ((∑ k, 1 / Δ k) - Real.sqrt ((∑ k, 1 / Δ k) ^ 2
+        - (∑ k, 1 / (Δ k) ^ 2) * ((m : ℝ) - 1))) / (∑ k, 1 / (Δ k) ^ 2) ≤ Δ j) :
+    ∑ j, share 1 (Δ j) ((∑ k, 1 / Δ k - Real.sqrt ((∑ k, 1 / Δ k) ^ 2
+        - (∑ k, 1 / (Δ k) ^ 2) * ((m : ℝ) - 1))) / (∑ k, 1 / (Δ k) ^ 2)) = 1 := by
+  have hmpos : 0 < m := by omega
+  letI : Nonempty (Fin m) := ⟨⟨0, by omega⟩⟩
+  have hA : 0 < ∑ j, 1 / (Δ j) ^ 2 := Finset.sum_pos (fun j _ => div_pos (by norm_num) (sq_pos_of_pos (hΔ j))) Finset.univ_nonempty
+  set r : ℝ := ((∑ k, 1 / Δ k) - Real.sqrt ((∑ k, 1 / Δ k) ^ 2
+      - (∑ k, 1 / (Δ k) ^ 2) * ((m : ℝ) - 1))) / (∑ k, 1 / (Δ k) ^ 2) with hr
+  have hroot : (∑ j, 1 / (Δ j) ^ 2) * r ^ 2 - 2 * (∑ j, 1 / Δ j) * r + ((m : ℝ) - 1) = 0 :=
+    waterfill_rstar_root hA hD
+  have hid : (∑ j, (1 - r / Δ j) ^ 2) = 1 := by
+    have := waterfill_quadratic_identity Δ hΔ r
+    linarith
+  calc ∑ j, share 1 (Δ j) r
+      = ∑ j, (1 - r / Δ j) ^ 2 := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        unfold share
+        have hr0 : 0 ≤ r := waterfill_rstar_nonneg hA (Finset.sum_nonneg fun k _ => (one_div_pos.mpr (hΔ k)).le) (by exact_mod_cast hm) hD
+        have hd : 1 - r / Δ j ≥ 0 := by
+          have h1 := hrle j
+          have h2 : r / Δ j ≤ 1 := (div_le_one (hΔ j)).2 h1
+          linarith
+        rw [max_eq_right hd, one_pow, div_one]
+
+    _ = 1 := hid
 end Hagi.Unified.RepairShare
