@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import Hagi.Math.Info.InfoCore
+import Hagi.Probability.FannesPinsker
 
 /-!
 # AnchorRelay — телескоп дрейфа для эстафеты якорей M₀ → M₁ → … → M_K
@@ -146,5 +146,48 @@ noncomputable def tvDist {V : Type*} [Fintype V] : Dist (V → ℝ) where
     have : p v - r v = (p v - q v) + (q v - r v) := by ring
     rw [this]
     exact abs_add_le _ _
+
+/-- **Периодический сброс**: если на каждом уровне `m·i` внешний сертификатор даёт
+`d(M_{m·i}, P*) ≤ δ`, каждый шаг `≤ ε` и `r < m`, то `d(M_{m·q + r}, P*) ≤ δ + r·ε`
+— дрейф ограничен `δ + m·ε` независимо от числа ступеней `q` (критерий частоты сброса). -/
+theorem relay_periodic_reset (m q r : ℕ) (δ ε : ℝ)
+    (hcert : ∀ i, D.d (M (m * i)) Pstar ≤ δ) (hstep : ∀ j, drift D M j ≤ ε)
+    (hrm : r < m) :
+    D.d (M (m * q + r)) Pstar ≤ δ + ε * r := by
+  have hε0 : (0 : ℝ) ≤ ε := by
+    have h0 := hstep 0
+    simp only [drift] at h0
+    have hn := D.nonneg (M 0) (M 1)
+    linarith
+  have hle : m * q ≤ m * q + r := Nat.le_add_right _ _
+  have hreset := relay_reset D M Pstar (m * q) (m * q + r) hle δ (hcert q)
+  have hsum : (∑ j ∈ Finset.range r, drift D M (m * q + j)) ≤ ε * r := by
+    calc _ ≤ ∑ j ∈ Finset.range r, ε := Finset.sum_le_sum (fun j _ => hstep _)
+      _ = ε * r := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
+  simp only [Nat.add_sub_cancel_left] at hreset
+  linarith
+
+/-- **KL-сертификат ⇒ TV-сброс**: если уровень `m` даёт `klDef p_{M_m} p* ≤ κ` (нат, обе pmf
+строго положительны), то по Пинскеру `TV ≤ √(2κ)` и дрейф на уровне `K`
+`≤ √(2κ) + Σ_{j=m}^{K−1} drift j` — мост от KL-сертификатов кода к метрике `tvDef`. -/
+theorem relay_kl_reset {V : Type*} [Fintype V] (pM : ℕ → V → ℝ) (pstar : V → ℝ)
+    (hpM : ∀ k v, 0 < pM k v) (hpM1 : ∀ k, ∑ v, pM k v = 1)
+    (hps : ∀ v, 0 < pstar v) (hps1 : ∑ v, pstar v = 1)
+    (m K : ℕ) (hmK : m ≤ K) (κ : ℝ) (hκ : klDef (pM m) pstar ≤ κ) :
+    tvDef (pM K) pstar ≤ Real.sqrt (2 * κ)
+      + ∑ j ∈ Finset.range (K - m), drift tvDist pM (m + j) := by
+  have hcert : tvDist.d (pM m) pstar ≤ Real.sqrt (2 * κ) := by
+    have hp := pinsker_sqrt_kl (pM m) pstar (hpM m) (hpM1 m) hps hps1
+    have hk : tvDef (pM m) pstar ≤ Real.sqrt (klDef (pM m) pstar) := by
+      unfold tvDef
+      have h2 : (∑ v, |pM m v - pstar v|) / 2 = (1 / 2 : ℝ) * ∑ v, |pM m v - pstar v| := by ring
+      rw [h2]
+      exact hp
+    have hknn : 0 ≤ klDef (pM m) pstar := kl_nonneg (pM m) pstar (hpM m) hps (hpM1 m) hps1
+    have hsq : Real.sqrt (klDef (pM m) pstar) ≤ Real.sqrt (2 * κ) :=
+      Real.sqrt_le_sqrt (by linarith)
+    exact le_trans hk hsq
+  have h := relay_reset tvDist pM pstar m K hmK (Real.sqrt (2 * κ)) hcert
+  exact h
 
 end Hagi.Probability.AnchorRelay

@@ -304,6 +304,8 @@
   если каждый шаг ≥ ε, то max(d(M_K,P*), d(M_{K+1},P*)) ≥ ε/2 — якорь не ближе к истине, чем полшага. — `relay_floor`
   если уровень m ≤ K имеет внешние данные/верификатор с d(M_m, P*) ≤ δ, то d(M_K, P*) ≤ δ + Σ_{j=m}^{K−1} drift j — сброс накопленного дрейфа. — `relay_reset`
   при drift j ≤ c·q^j, 0 ≤ q < 1: Σ_{j<K} drift j ≤ c/(1−q) — бюджет ограничен независимо от глубины лестницы. — `relay_geometric_budget`, `pow_le_one_of_lt_one`
+  если d(M_{m·i}, P*) ≤ δ на каждом уровне m·i, шаги ≤ ε и r < m, то d(M_{m·q+r}, P*) ≤ δ + ε·r — периодический сброс ограничивает дрейф величиной δ + m·ε независимо от числа ступеней q (критерий частоты сброса). — `relay_periodic_reset`
+  если сертификат уровня m дан в KL: klDef(p_{M_m}, p*) ≤ κ (обе pmf строго положительны), то по Пинскеру d(M_K, p*) ≤ √(2κ) + Σ_{j=m}^{K−1} drift j — мост от KL-сертификатов кода (nat) к TV-метрике. — `relay_kl_reset`
 
 - единый concentration-API для Hoeffding-семейства средних хвостов: concConfidence(ε, n) = e^(−2nε²) — канонический односторонний [0,1] confidence; concConfidenceTwoSided(ε, n) = 2·exp(−2nε²); парный радиус concRadius(δ, n) = √(ln(1/δ)/(2n)) с двойственностью concRadius_valid; concConfidence_pm1_rescale — [−1,1]-форма гейта e^(−nη²/2) есть concConfidence(η/2, n) (радиус на [−1,1] удваивается). — `concConfidence`, `concConfidenceTwoSided`, `concRadius`, `concRadius_valid`, `concConfidence_pm1_rescale`
 
