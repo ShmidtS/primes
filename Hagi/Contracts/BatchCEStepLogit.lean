@@ -112,4 +112,30 @@ theorem batchTrainStepLogit_ge [Nonempty V] (X : Fin B → Matrix V (Fin n) ℝ)
     batchSafeStep X (coreParameters S) y ≤ batchLogitSafeStep X (coreParameters S) y :=
   batchLogitSafeStep_ge_batchSafeStep X (coreParameters S) y hR
 
+/-! ### Точность константы A²/(4C): оптимум шага в классе мажорант -/
+
+/-- Максимальное гарантированное падение для мажоранты CE(θ − ηu) ≤ CE(θ) − η·A + η²·C
+(C > 0): certified drop CE(θ) − CE(θ − ηu) ≥ η·A − η²·C, и для любого η
+η·A − η²·C ≤ A²/(4C). Следовательно η* = A/(2C) максимизирует гарантию во всём классе. -/
+theorem certified_drop_le_A2_4C {A C η d : ℝ} (hC : 0 < C)
+    (hdrop : d ≤ η * A - η ^ 2 * C) : d ≤ A ^ 2 / (4 * C) := by
+  have hC4 : (0:ℝ) < 4 * C := by linarith
+  refine hdrop.trans ?_
+  rw [le_div_iff₀ hC4]
+  have h2 : (0:ℝ) ≤ (2 * C * η - A) ^ 2 := sq_nonneg _
+  nlinarith
+
+/-- Точность: при η = A/(2C) гарантия падения η·A − η²·C равна ровно A²/(4C) —
+константа не улучшаема в классе мажорант. -/
+theorem certified_drop_tight {A C : ℝ} (hC : 0 < C) :
+    (A / (2 * C)) * A - (A / (2 * C)) ^ 2 * C = A ^ 2 / (4 * C) := by
+  field_simp
+  ring
+
+/-- Любое отклонение от η* = A/(2C) уменьшает гарантию ровно на C·(η − η*)²:
+η·A − η²·C = A²/(4C) − C·(η − A/(2C))². -/
+theorem certified_drop_decomposition {A C η : ℝ} (hC : C ≠ 0) :
+    η * A - η ^ 2 * C = A ^ 2 / (4 * C) - C * (η - A / (2 * C)) ^ 2 := by
+  field_simp
+  ring
 end Hagi.Contracts.BatchCEStep

@@ -121,7 +121,7 @@
 
 ## Hagi/Contracts/
 
-- [BatchCEStepLogit.lean](Hagi/Contracts/BatchCEStepLogit.lean) — шаг с η' = 4A/R'² (logit-размах) — то же состояние, что и словарный шаг, только поле η меняется: L(θ') < L(θ) строго при R'² > 0; сертификат (floor, риск, бюджет) построен для этого шага; при R'² > 0 шаг η ≤ η'. — `batchCEObjective_batchTrainStepLogit_lt`, `batchTrainStepLogitCert`, `batchTrainStepLogit_ge`
+- [BatchCEStepLogit.lean](Hagi/Contracts/BatchCEStepLogit.lean) — шаг с η' = 4A/R'² (logit-размах) — то же состояние, что и словарный шаг, только поле η меняется: L(θ') < L(θ) строго при R'² > 0; сертификат (floor, риск, бюджет) построен для этого шага; при R'² > 0 шаг η ≤ η'. — `batchCEObjective_batchTrainStepLogit_lt`, `batchTrainStepLogitCert`, `batchTrainStepLogit_ge`; оптимальность η* = A/(2C) в классе мажорант: для любой мажоранты CE(θ−ηu) ≤ CE(θ) − ηA + η²C (C > 0) гарантия падения ηA − η²C ≤ A²/(4C) при любом η, равенство при η = A/(2C), и ηA − η²C = A²/(4C) − C·(η − A/(2C))² — шаг A/C из ранней версии давал нулевую гарантию (Map≠Territory) — `certified_drop_le_A2_4C`, `certified_drop_tight`, `certified_drop_decomposition`
 - [BatchRangeBF16Cert.lean](Hagi/Contracts/BatchRangeBF16Cert.lean) — точное значение 2·A²/R'² (R'² — logit-размах батча); по-логитная bf16-ошибка — ПОСЫЛКА, универсального утверждения об
 - [BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean) — острая оценка R'²(X, θ, y) ≤ rangeCurvature(X) · A(X, θ, y) на среднюю CE-оценку, без посылок (транзитивность
 - [BatchCEBestResidual.lean](Hagi/Contracts/BatchCEBestResidual.lean) — при T > 0 найдётся t ∈ {0, …, T−1}, значение A в котором не превосходит среднего Чезаро за префикс. — `exists_alignment_le_fixedAlignmentCesaro`
