@@ -21,9 +21,9 @@ For the first layer `W1 : ι → δ → ℝ` with the read-out `wo`, the relu
 block `relu(W1ᵀx + b)ᵀ wo`, and the batch objective `Σ_t CE_{y t}` over
 inputs `x t`:
 
-- `w1CE_descent_lemma` (Hagi/Theory/FirstLayerLip.lean:258), one input:
+- `w1CE_descent_lemma` ([FirstLayerLip.lean:258](Hagi/Theory/FirstLayerLip.lean)), one input:
   `CE(V1) ≤ CE(W1) + ⟨∇CE, Δ⟩ + S/2·‖Δ‖_F²`, `S = ‖wo‖_F²·‖x‖₂²`.
-- `w1BatchCE_descent_lemma` (Hagi/Theory/FirstLayerLipBatch.lean:113),
+- `w1BatchCE_descent_lemma` ([FirstLayerLipBatch.lean:113](Hagi/Theory/FirstLayerLipBatch.lean)),
   batch: the same for the batch sum with
   `S_batch = ‖wo‖_F²·Σ_t ‖x t‖₂²` and the batch direction
   `D_batch = Σ_t g_t ⊗ x_t` (`w1BatchDescentDir` = minus `w1BatchGradR`,
@@ -72,7 +72,7 @@ number (`docs/DERIVED-CONFIG.md`, row «Adam lr»).
 
 Optional warning (telemetry, not a gate): `warn` if `lr > 2 / S_mean`
 with `S_mean = S_batch / B`. Theory: `nl_coef_nonneg`
-(Hagi/Theory/NegativeTransfer.lean:246) — for `0 < γ ≤ 2/L` the
+([NegativeTransfer.lean:246](Hagi/Theory/NegativeTransfer.lean)) — for `0 < γ ≤ 2/L` the
 guaranteed drop `nlDrop γ L G = γG² − Lγ²G²/2` is non-negative, for
 `γ > 2/L` it is negative, so the step is outside the proved descent
 zone. The warning applies to a plain gradient step; the Adam step is

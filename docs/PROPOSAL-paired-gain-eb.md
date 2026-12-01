@@ -24,13 +24,13 @@ used by the repair loop (unified.py:663, 847, 868) — its formula is exactly
 
 ## What is proved
 
-- `radius` (Hagi/Probability/PairedGain.lean:35):
+- `radius` ([PairedGain.lean:35](Hagi/Probability/PairedGain.lean)):
   `r = √(2σ̂²·ln(2/α)/n) + 2b·ln(2/α)/n`.
-- `diffX_sum` (PairedGain.lean:43), `centX_sum` (PairedGain.lean:83): the sample
+- `diffX_sum` ([PairedGain.lean:43](Hagi/Probability/PairedGain.lean)), `centX_sum` ([PairedGain.lean:83](Hagi/Probability/PairedGain.lean)): the sample
   mean of the paired differences is exactly the EB statistics.
-- `admit_false_le` (PairedGain.lean:53): under the null of zero true gain,
+- `admit_false_le` ([PairedGain.lean:53](Hagi/Probability/PairedGain.lean)): under the null of zero true gain,
   `P[mean − r > g₀] ≤ α` for any `n`.
-- `admit_false_le_shifted` (PairedGain.lean:94): the same when the true gain
+- `admit_false_le_shifted` ([PairedGain.lean:94](Hagi/Probability/PairedGain.lean)): the same when the true gain
   is merely `≤ g₀` — covers every gate threshold, not only zero.
 
 ## Numbers (n = 4096, α = 0.01, L = ln 200 ≈ 5.3)

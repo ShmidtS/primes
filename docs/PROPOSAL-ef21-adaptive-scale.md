@@ -13,18 +13,18 @@ trajectory. `qTern` keeps only coordinates with `|m i| > s/2`.
 
 ## What is proved
 
-- `qTernVec_inner` (Hagi/Optimization/EF21Scale.lean:59): the alignment
+- `qTernVec_inner` ([EF21Scale.lean:59](Hagi/Optimization/EF21Scale.lean)): the alignment
   `A = Σ m i · d i` that drives `η = 4A/R'²` equals
   `s · Σ_{|m i| > s/2} |m i|` exactly.
-- `qTernVec_freeze` (EF21Scale.lean:90): with `‖m‖_∞ < s/2` the direction is
+- `qTernVec_freeze` ([EF21Scale.lean:90](Hagi/Optimization/EF21Scale.lean)): with `‖m‖_∞ < s/2` the direction is
   zero and `A = 0` — the step is rejected (`A <= 0` branch, lm.py:1642) after
   paying forward + JVP. A frozen `s*` reaches this state whenever the
   gradient norm falls below `s*/2` — i.e. near convergence.
-- `qTernVec_inner_ge_adaptive` (EF21Scale.lean:96): with
+- `qTernVec_inner_ge_adaptive` ([EF21Scale.lean:96](Hagi/Optimization/EF21Scale.lean)): with
   `s = ‖m‖_∞/2` the alignment is at least
   `‖m‖_∞/2 · ‖m‖₁ − n·‖m‖_∞²/8` at any gradient level; the kept mass is
   never below `1 − n‖u‖_∞/(4‖u‖₁)` of `‖u‖₁`.
-- `qTernVec_certifiedDrop_ge` (EF21Scale.lean:114): the certified drop
+- `qTernVec_certifiedDrop_ge` ([EF21Scale.lean:114](Hagi/Optimization/EF21Scale.lean)): the certified drop
   `2A²/R'²` is bounded below by `2·A_min²/R'²` with that `A_min`.
 
 Literature (ask.sciencemadereadable): an optimum-scaled uniform quantizer is

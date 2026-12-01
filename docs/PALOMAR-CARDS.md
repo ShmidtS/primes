@@ -34,7 +34,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   подстановкой эмпирической дисперсии: √-член несёт `σ̂` вместо
   диапазона `R` (экономия vs Hoeffding при `σ̂² ≪ R²`).
 - **Anchor.** `Hagi.Probability.EmpiricalBernstein.empirical_bernstein_bound`
-  (Hagi/Probability/EmpiricalBernstein.lean:208).
+  ([EmpiricalBernstein.lean:208](Hagi/Probability/EmpiricalBernstein.lean)).
 - **Dependencies.** Mathlib (MeasureTheory/Martingale basics);
   внутренний модуль `Hagi.Probability.FreedmanInversion`.
 - **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
@@ -55,7 +55,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   `ΔC·P = 0` оставляет её точно инвариантной
   (`compl_step_preserves`).
 - **Anchor.** `Hagi.Theory.WeightDecayLeak.naive_decay_leak`
-  (Hagi/Theory/WeightDecayLeak.lean:126); сопутствующая
+  ([WeightDecayLeak.lean:126](Hagi/Theory/WeightDecayLeak.lean)); сопутствующая
   `wd_gpm_step_sound` (:159).
 - **Dependencies.** Mathlib (Matrix, Real.sqrt); локальные
   леммы модуля.
@@ -74,7 +74,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   теряет больше ε качества»: любой argmax-over-generated
   ε-аппроксимирует глобальный optimum.
 - **Anchor.** `Hagi.Growth.StateBinding.candidate_completeness_find`
-  (Hagi/Growth/StateBinding.lean:86).
+  ([StateBinding.lean:86](Hagi/Growth/StateBinding.lean)).
 - **Dependencies.** Mathlib (Finset, DecidablePred); без
   внешних теорий.
 - **Status.** Machine-checked; аксиомы: стандартные три Lean.
@@ -90,7 +90,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   классификатор с вероятностью 1 на покрытии даёт нулевую
   ошибку кросс-энтропии.
 - **Anchor.** `Hagi.Theory.ExactBypass.ce_covered_zero`
-  (Hagi/Theory/ExactBypass.lean:72); строится на
+  ([ExactBypass.lean:72](Hagi/Theory/ExactBypass.lean)); строится на
   `ce_pointwise_of_prob_one` (:64).
 - **Dependencies.** Mathlib (Real.log, List.sum); без внешних
   теорий.
@@ -112,7 +112,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   слияния: shared-часть переносится без ошибки, платится
   только средний residual.
 - **Anchor.** `Hagi.Architecture.FactorizedMerge.factorized_error_bound`
-  (Hagi/Architecture/FactorizedMerge.lean:141); опирается на
+  ([FactorizedMerge.lean:141](Hagi/Architecture/FactorizedMerge.lean)); опирается на
   `merge_core_residual_identity` (:76),
   `factorized_merge_exact` (:101).
 - **Dependencies.** Mathlib (NormedSpace, Finset.sum);
@@ -133,7 +133,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   Элементарный, но конструктивно полезный факт для certified
   вычислений на фиксированной сетке.
 - **Anchor.** `Hagi.Theory.GrowSnap.snap_denominator_reset`
-  (Hagi/Theory/GrowSnap.lean:120).
+  ([GrowSnap.lean:120](Hagi/Theory/GrowSnap.lean)).
 - **Dependencies.** Mathlib (Rat, Int.divisibility); без
   внешних теорий.
 - **Status.** Machine-checked; аксиомы: стандартные три Lean.
@@ -153,7 +153,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   опровергаются контрпримером `p(9/10) = −35451/100000 < 0`
   (`polar_express_bad_coeff_counterex`).
 - **Anchor.** `Hagi.Optimization.PolarExpressCert.polar_express_cycle_cert`
-  (Hagi/Optimization/PolarExpressCert.lean:402);
+  ([PolarExpressCert.lean:402](Hagi/Optimization/PolarExpressCert.lean));
   ступенчатые леммы `polar_express_step{1,2,3}_bound`.
 - **Dependencies.** Mathlib (Real.arith, nlinarith); без
   внешних теорий.
@@ -175,7 +175,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
 
   Явный счёт: `card(A) + card(B) = 2·|r|·|d|`.
 - **Anchor.** `Hagi.Theory.AdapterGrowth.adapter_param_count_le_block`
-  (Hagi/Theory/AdapterGrowth.lean:158); `adapter_param_count`
+  ([AdapterGrowth.lean:158](Hagi/Theory/AdapterGrowth.lean)); `adapter_param_count`
   (:140), `block_param_count` (:152),
   `adapter_param_count_lt_block` (:167).
 - **Dependencies.** Mathlib (Fintype, Finset.card); без внешних
@@ -199,7 +199,7 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   descent-зоне [0, 2/L]), а максимальный drop равен
   `φ(1/L) = G²/(2L)` (одношаговый sufficient decrease).
 - **Anchor.** `Hagi.Theory.NegativeTransfer.nlDrop_le_optimal`
-  (Hagi/Theory/NegativeTransfer.lean:467); `nl_drop_optimal`
+  ([NegativeTransfer.lean:467](Hagi/Theory/NegativeTransfer.lean)); `nl_drop_optimal`
   (:481); premise-форма `nl_drop_bound` (:443); определения
   `nlDrop` (:434), `nlStep` (:231).
 - **Dependencies.** Mathlib (NormedSpace, inner product);
@@ -228,7 +228,7 @@ bounded peak
   т.е. streaming peak-память ≤ m окон (total растёт с числом
   блоков ⌈n/B⌉ — честное peak ≠ total).
 - **Anchor.** `Hagi.Theory.CoverageReading.hier_covers_any_n`
-  (Hagi/Theory/CoverageReading.lean:282);
+  ([CoverageReading.lean:282](Hagi/Theory/CoverageReading.lean));
   `hier_peak_window_budget` (:315); определения `hierBlockLen`
   (:268), `hierStarts` (:273).
 - **Dependencies.** Та же Mathlib-база; сведение поблочно к
@@ -265,7 +265,7 @@ and budget
   Card 10).
 - **Anchor.**
   `Hagi.Theory.CoverageReading.covStartsStep_covers`
-  (Hagi/Theory/CoverageReading.lean:184);
+  ([CoverageReading.lean:184](Hagi/Theory/CoverageReading.lean));
   `covStartsStep_len_le` (:220);
   `covStartsStep_adaptive_covers` (:233).
 - **Dependencies.** Mathlib (List, Nat.div); без внешних
@@ -309,7 +309,7 @@ with width-w windows
   гипотеза B* = √(nw) опровергнута телескоп-суммой).
 - **Anchor.**
   `Hagi.Theory.CoverageReading.hier_total_floor`
-  (Hagi/Theory/CoverageReading.lean:494);
+  ([CoverageReading.lean:494](Hagi/Theory/CoverageReading.lean));
   `hier_total_min` (:462); `hier_optimal` (:533);
   `hier_total_formula` (:440); `hier_blocks_sum_tiling` (:389);
   `covStartsStep_len_tiling` (:354); определения `hierBlockLen`
@@ -356,7 +356,7 @@ width-independent
   c·w меняет вывод на противоположный (w_max → свободно).
 - **Anchor.**
   `Hagi.Theory.WindowTradeoff.windowCost_linear_near_const`
-  (Hagi/Theory/CoverageReading.lean:592);
+  ([CoverageReading.lean:592](Hagi/Theory/CoverageReading.lean));
   `windowCost_linear_bounds` (:586);
   `windowCost_fixed_mono` (:577); `ceil_div_anti` (:555);
   `windowCost_hier` (:613).
@@ -412,7 +412,7 @@ width-independent
   (GROW ⟺ λ < pb/params, монотонность по λ).
 - **Anchor.**
   `Hagi.Theory.GrowthGate.growthGate`
-  (Hagi/Theory/NegativeTransfer.lean:570, namespace внутри модуля);
+  ([NegativeTransfer.lean:570](Hagi/Theory/NegativeTransfer.lean), namespace внутри модуля);
   `growth_gate_stay_char` (:580); `nl_drop_step_eq` (:608);
   `nl_drop_total` (:620); `growth_gate_sound` (:677).
   Потребитель: bench `--mode grow-snap` / `adapter-grow`.
@@ -461,7 +461,7 @@ need not be
   (descent-проверка/backtracking), а не доверие оптимизатору.
 - **Anchor.**
   `Hagi.Step.adam_first_step_dot_pos`
-  (Hagi/Step/AdamDirection.lean:85);
+  ([AdamDirection.lean:85](Hagi/Step/AdamDirection.lean));
   `adam_first_step_dot_nonneg` (:74);
   `ema_sign_flip_negative` (:125);
   `adam_step_not_always_descent` (:116); определения `ema` (:44),
@@ -512,7 +512,7 @@ need not be
   KL-расхождение модели от данных. Хорошая модель = хороший архиватор.
 - **Anchor.**
   `Hagi.Theory.ArchiverCodeLength.codelength_ge_entropy_of_uniquelyDecodable`
-  (Hagi/Theory/ArchiverCodeLength.lean:106);
+  ([ArchiverCodeLength.lean:106](Hagi/Theory/ArchiverCodeLength.lean));
   `idealLen_le_ce_add_one` (:164); `ceBits_eq_entBits_add_kl` (:194);
   `idealLen_self_bounds` (:208); определения `expLen` (:35),
   `entBits` (:38), `ceBits` (:41), `log2` (:126), `idealLen` (:129).
@@ -560,7 +560,7 @@ one iff there is residual signal
   identity, `CE = fOld`).
 - **Anchor.**
   `Hagi.Theory.FunctionPreservingGrowth.useful_eta_le`
-  (Hagi/Theory/FunctionPreservingGrowth.lean:596);
+  ([FunctionPreservingGrowth.lean:596](Hagi/Theory/FunctionPreservingGrowth.lean));
   `exists_useful_eta` (:616); `first_step_strict_improves` (:672);
   `first_step_useful_certified` (:637); `useful_first_step_pos` (:586);
   `no_signal_no_drop` (:625); определения `linDrop` (:575), `stepEps` (:391).
@@ -630,9 +630,9 @@ one iff there is residual signal
   батч: `muon_step_useful_w1_rect_batch'`; шаг теоремы = вывод кода
   (`w1StepR_eq_code_ns`, core.py:1358–1361).
   Консолидация: обе теоремы этой карточки — клозы (O3) и (O4)
-  единой теоремы `hagi_master_v35` (Hagi/Theory/MasterTheoremV3.lean:458)
+  единой теоремы `hagi_master_v35` ([MasterTheoremV3.lean:458](Hagi/Theory/MasterTheoremV3.lean))
   с контрактом посылок `OptimizerPremises`
-  (Hagi/Theory/MasterTheoremV3.lean:428); там же — сертификат спуска
+  ([MasterTheoremV3.lean:428](Hagi/Theory/MasterTheoremV3.lean)); там же — сертификат спуска
   (O5) и момент (O6). Без фон Неймана: максимум доказан только на
   изометриях.
 - **Наглядность.** Идеальный шаг Muon (ортогонализованный градиент)
@@ -642,22 +642,22 @@ one iff there is residual signal
   которую код подаёт в итерацию (фробениусова нормировка).
 - **Anchor.**
   `Hagi.Theory.MuonIsometry.muon_step_optimal_in_isometry_group`
-  (Hagi/Theory/MuonIsometry.lean:175);
+  ([MuonIsometry.lean:175](Hagi/Theory/MuonIsometry.lean));
   `Hagi.Theory.MuonAlignment.muon_alignment_exact`
-  (Hagi/Theory/MuonAlignment.lean:104); `muon_near_optimal` (:131);
+  ([MuonAlignment.lean:104](Hagi/Theory/MuonAlignment.lean)); `muon_near_optimal` (:131);
   `Hagi.Theory.MuonDescent.normed_near_optimal`
-  (Hagi/Theory/MuonDescent.lean:156); `normed_sigma_le_one` (:122);
+  ([MuonDescent.lean:156](Hagi/Theory/MuonDescent.lean)); `normed_sigma_le_one` (:122);
   `Hagi.Theory.WideSVD.wide_alignment_ge_gradient'`
-  (Hagi/Theory/WideSVD.lean:418);
+  ([WideSVD.lean:418](Hagi/Theory/WideSVD.lean));
   `Hagi.Theory.MuonDescentW1Rect.muon_step_useful_w1_rect`
-  (Hagi/Theory/MuonDescentW1Rect.lean:134),
+  ([MuonDescentW1Rect.lean:134](Hagi/Theory/MuonDescentW1Rect.lean)),
   `muon_step_useful_w1_rect_batch` (:203);
   `Hagi.Theory.MuonDescentW1Rect.tall_alignment_ge_gradient`
-  (Hagi/Theory/MuonDescentW1Rect.lean:276),
+  ([MuonDescentW1Rect.lean:276](Hagi/Theory/MuonDescentW1Rect.lean)),
   `alignment_ge_gradient_any` (:300), `muon_step_useful_w1_rect'`
   (:348), `muon_step_useful_w1_rect_batch'` (:369);
-  определения `ns_iter` (Hagi/Theory/MuonAlignment.lean:86), `ns_p`
-  (Hagi/Theory/NewtonSchulzSigma.lean:42), `ns_seq` (:45).
+  определения `ns_iter` ([MuonAlignment.lean:86](Hagi/Theory/MuonAlignment.lean)), `ns_p`
+  ([NewtonSchulzSigma.lean:42](Hagi/Theory/NewtonSchulzSigma.lean)), `ns_seq` (:45).
 - **Dependencies.** Mathlib; собственный `smax_svd`
   (Hagi/Theory/MuonSpectral.lean) и SVD-файлы Flywheel
   (`Hagi.External.Flywheel.Matrix.SVD.Real`).
@@ -690,7 +690,7 @@ one iff there is residual signal
   Ньютона–Шульца к полярному фактору: `1/2 → 11/16 → 1 − 1075/8192
   → ≈ 0.975300` (точная траектория от `1/2`).
 - **Anchor.** `Hagi.Theory.NewtonSchulzSigma.ns_defect_bound`
-  (Hagi/Theory/NewtonSchulzSigma.lean:83); `ns_sigma_min_three` (:126);
+  ([NewtonSchulzSigma.lean:83](Hagi/Theory/NewtonSchulzSigma.lean)); `ns_sigma_min_three` (:126);
   `ns_quadratic_invariant` (:51); `ns_step_eigenvalue_sigma` (:200);
   определения `ns_p` (:42), `ns_seq` (:45).
 - **Dependencies.** Mathlib; statement — только `ℝ`.

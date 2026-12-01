@@ -29,19 +29,19 @@ outside the relu kink, with the batch gradient
 `G = −Σ_t g_t ⊗ x_t ≠ 0` and `Ĝ = G/‖G‖_F`:
 
 - `muon_step_useful_w1`, `muon_step_useful_w1_batch`
-  (Hagi/Theory/MuonDescentW1.lean:104/:193):
+  ([MuonDescentW1.lean:104](Hagi/Theory/MuonDescentW1.lean)/:193):
   `∃ η > 0, CE(W1 − η·wide_iter k Ĝ) < CE(W1)`.
 - Any shape (Hagi/Theory/MuonDescentW1Rect.lean):
   `muon_step_useful_w1_rect'`, `muon_step_useful_w1_rect_batch'`
   (:348/:369); the square-layer pair `muon_step_useful_w1`,
   `muon_step_useful_w1_batch` sits at :134/:203.
-- `muon_step_inner_ge_frob` (Hagi/Theory/MuonDescent.lean:136):
+- `muon_step_inner_ge_frob` ([MuonDescent.lean:136](Hagi/Theory/MuonDescent.lean)):
   `⟨G, ns_k(Ĝ)⟩ ≥ ‖G‖_F` — first-order drop at least that of the
   sign step (`muon_vs_sign_first_order`, :196).
-- `muon_near_optimal` (Hagi/Theory/MuonAlignment.lean:131);
-  `normed_sigma_le_one` (MuonDescent.lean:122):
+- `muon_near_optimal` ([MuonAlignment.lean:131](Hagi/Theory/MuonAlignment.lean));
+  `normed_sigma_le_one` ([MuonDescent.lean:122](Hagi/Theory/MuonDescent.lean)):
   `⟨Ĝ, ns₃(Ĝ)⟩ ≥ (39/40)·Σ_{σ i ≥ 1/2} σ i(Ĝ)`
-  (`ns_sigma_min_three`, NewtonSchulzSigma.lean:126).
+  (`ns_sigma_min_three`, [NewtonSchulzSigma.lean:126](Hagi/Theory/NewtonSchulzSigma.lean)).
 - Momentum (`Hagi/Theory/MomentumAlign.lean`): the code keeps
   `m1 = 0.85·m1 + 0.15·gW1` (core.py:1754; no Nesterov term,
   no bias correction) and orthogonalises `m1`. Proved:

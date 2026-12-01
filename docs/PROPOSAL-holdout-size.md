@@ -17,7 +17,7 @@ This proposal states the `k` the certificate needs.
 
 ## (b) The Lean anchor and the budget formula
 
-`holdout_gate_two_way_delta` (Hagi/Theory/HoldoutGateTwoWay.lean:109):
+`holdout_gate_two_way_delta` ([HoldoutGateTwoWay.lean:109](Hagi/Theory/HoldoutGateTwoWay.lean)):
 
 - carrier: finite population `Ω`, loss `ℓ : Θ → Ω → ℝ` with
   `0 ≤ ℓ θ ω ≤ B` (`hℓ`), `k > 0` iid draws `Fin k → Ω`,

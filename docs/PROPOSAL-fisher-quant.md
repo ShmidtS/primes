@@ -72,7 +72,7 @@ price = float((g.abs() * eps).sum() + 0.5 * (c * eps ** 2).sum())
 ## (d) Sanity numbers
 
 Exact-rational (Fraction) dataset, 3 samples × 3 coordinates,
-A = [[1,0,0],[1,2,0],[0,1,3]], y = [1,4,3], θ = (1,1,1),
+A = [1,0,0],[1,2,0],[0,1,3]], y = [1,4,3], θ = (1,1,1),
 δ = (1/8, −1/4, 1/8):
 
 - `quadLoss_second_order` identity: EXACT equality on Fractions
