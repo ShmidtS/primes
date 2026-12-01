@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Normed.Algebra.Exponential
 import Hagi.Theory.BennettOneSided
 import Hagi.Probability.CertifiedEstimator
+import Hagi.Probability.DiscreteVille
 
 /-!
 # BennettHoldout — односторонний Bennett для holdout-суммы
@@ -17,7 +18,7 @@ set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.BennettHoldout
 
-open Hagi.Probability Hagi.Theory.BennettOneSided
+open Hagi.Probability Hagi.Probability.DiscreteVille Hagi.Theory.BennettOneSided
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
@@ -180,4 +181,39 @@ theorem bennett_psi_le (M : ℝ) (hM0 : 0 ≤ M) (hM3 : M < 3) :
       Summable.tsum_le_tsum hterm htail.summable hb.summable
     _ = (M ^ 2 / 2) * (1 - M / 3)⁻¹ := hb.summable.hasSum.unique hb
     _ = M ^ 2 / (2 * (1 - M / 3)) := by field_simp
+/-- Anytime-стоп ПО ОКНАМ (13f): окно ω ∈ Fin n → V — одно наблюдение; окна iid с
+q_w = ∏ p_i. Для Y(ω) = λ·Σ_i (X_i(ω_i) − μ_i) с λ(X_i − μ_i) ≤ M и бюджетом σ²:
+E_q e^{Y} ≤ e^{κ_w}, κ_w = n·(σ²/M²)·(e^M − 1 − M) (Bennett), значит
+P[∃ w ≤ W: Σ_{<w} Y ≥ w·κ_w + ln(1/δ)] ≤ δ. Элементы окна НЕ iid — суммировать
+по элементам нельзя (нарушение посылки), только по окнам. -/
+theorem anytime_stop_window {n : ℕ} (V : Type) [Fintype V] [Nonempty V] (p : Fin n → V → ℝ) (hp : IsProbSys p)
+    (X : Fin n → V → ℝ) (lam M σ2 : ℝ) (hM : 0 < M) (hσ2 : 0 ≤ σ2)
+    (hX : ∀ i v, lam * (X i v - coordMean p X i) ≤ M)
+    (hV : ∀ i, ∑ v, p i v * (lam * (X i v - coordMean p X i)) ^ 2 ≤ σ2)
+    (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (W : ℕ) :
+    prodPq (fun _ : Fin W => prodDens p)
+      (fun Ω => ∃ w : ℕ, ∃ hw : w ≤ W,
+        (w : ℝ) * ((n : ℝ) * (σ2 / M ^ 2 * (Real.exp M - 1 - M))) + Real.log (δ⁻¹)
+          ≤ ∑ u, lam * centeredSum p X (pref Ω w hw u)) ≤ δ := by
+  classical
+  have hY : ∑ ω : Fin n → V, prodDens p ω * Real.exp (lam * centeredSum p X ω)
+      ≤ Real.exp ((n : ℝ) * (σ2 / M ^ 2 * (Real.exp M - 1 - M))) := by
+    have h := sum_mgf_bennett_exp p hp X lam M σ2 hM hσ2 hX hV
+    unfold prodE at h
+    have hnn : ∀ ω, 0 ≤ prodDens p ω := fun ω => prodDens_nonneg hp ω
+    have hq1 : ∑ ω : Fin n → V, prodDens p ω = 1 := by
+      simp only [prodDens]
+      rw [sum_prod_factor]
+      calc ∏ i, ∑ v, p i v = ∏ _i : Fin n, (1:ℝ) := Finset.prod_congr rfl fun i _ => (hp i).2
+        _ = 1 := Finset.prod_const_one
+    simpa only [prodE] using h
+  have hq0 : ∀ ω : Fin n → V, 0 ≤ prodDens p ω := fun ω => prodDens_nonneg hp ω
+  have hq1 : ∑ ω : Fin n → V, prodDens p ω = 1 := by
+    simp only [prodDens]
+    rw [sum_prod_factor]
+    calc ∏ i, ∑ v, p i v = ∏ i : Fin n, (1:ℝ) := Finset.prod_congr rfl fun i _ => (hp i).2
+      _ = 1 := Finset.prod_const_one
+  exact anytime_stop_shifted (V := Fin n → V) (q := prodDens p) hq0 hq1
+    (Y := fun ω => lam * centeredSum p X ω) ((n : ℝ) * (σ2 / M ^ 2 * (Real.exp M - 1 - M)))
+    hY δ hδ hδ1 W
 end Hagi.Theory.BennettHoldout
