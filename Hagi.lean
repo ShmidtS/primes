@@ -283,6 +283,7 @@ import Hagi.Probability.FiniteBayes
 import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.TotalCorrelationGap
 import Hagi.Probability.AnchorRelay
+import Hagi.Probability.ZeroFailureCert
 import Hagi.Probability.MacroButterfly
 import Hagi.Probability.FiniteEM
 import Hagi.Probability.FiniteMultiEM

@@ -1,0 +1,70 @@
+import Mathlib.Tactic
+import Hagi.Probability.FannesPinsker
+
+set_option linter.style.header false
+
+/-!
+# Правило нуля отказов (сертификат счётчика словаря)
+
+Словарь (точный обход) принимается кодом после `MIN` одинаковых наблюдений без
+отказа. Если истинная вероятность отказа `q`, то вероятность увидеть `n` успехов
+и ноль отказов равна `(1 − q)^n`. Правило «`n` успехов ⇒ `q ≤ τ` с уверенностью
+`1 − δ`» состоятельно только при `(1 − τ)^n ≤ δ`, что гарантировано при
+`n ≥ ln(1/δ)/τ`. Для `ε = 10⁻³` и `δ = 0.05` это `n ≥ ln 20 / 10⁻³ ≈ 3000`,
+а не 3–6: пороги 3/6 не согласованы с целевой уверенностью.
+-/
+
+
+open Finset Real
+
+namespace Hagi.Probability
+
+/-- Вероятность нуля отказов при `n` независимых испытаниях с отказом `q`. -/
+theorem zero_failure_prob (q : ℝ) (n : ℕ) :
+    (1 - q) ^ n = ∏ _i ∈ Finset.range n, (1 - q) := by
+  rw [Finset.prod_const, Finset.card_range]
+
+/-- **Экспоненциальная верхняя граница**: `(1 − τ)^n ≤ exp(−τ n)` для `τ ≤ 1`. -/
+theorem one_sub_pow_le_exp (τ : ℝ) (n : ℕ) (hτ : τ ≤ 1) :
+    (1 - τ) ^ n ≤ Real.exp (-τ * n) := by
+  have h1 : (1 - τ) ≤ Real.exp (-τ) := by
+    have := Real.add_one_le_exp (-τ)
+    linarith [this]
+  have h2 : (1 - τ) ^ n ≤ (Real.exp (-τ)) ^ n := pow_le_pow_left₀ (by linarith) h1 n
+  rw [← Real.exp_nat_mul] at h2
+  simpa [nsmul_eq_mul, mul_comm] using h2
+
+/-- **Порог счётчика из цели**: если `ln(1/δ)/τ ≤ n`, то `P(ноль отказов | q ≥ τ) ≤ δ`:
+`n` успехов без отказа опровергают `q ≥ τ` с уверенностью `1 − δ`. -/
+theorem zero_failure_count (τ δ : ℝ) (n : ℕ) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1)
+    (hδ : 0 < δ) (hδ1 : δ < 1) (hn : Real.log (1 / δ) / τ ≤ n) :
+    (1 - τ) ^ n ≤ δ := by
+  have hexp := one_sub_pow_le_exp τ n hτ1
+  have hln : Real.log (1 / δ) = -Real.log δ := by
+    rw [one_div, Real.log_inv]
+  have hcast : (-τ * (n : ℝ)) ≤ -Real.log (1 / δ) := by
+    have h1 : Real.log (1 / δ) / τ ≤ (n : ℝ) := hn
+    have := (div_le_iff₀ hτ0).mp h1
+    nlinarith
+  calc (1 - τ) ^ n ≤ Real.exp (-τ * n) := hexp
+    _ ≤ Real.exp (-Real.log (1 / δ)) := Real.exp_le_exp.mpr hcast
+    _ = δ := by rw [hln, neg_neg, Real.exp_log hδ]
+
+/-- Числовое следствие: при `τ = 1/1000`, `δ = 1/20` порог равен `1000·ln 20 ≈ 2996`. -/
+theorem zero_failure_count_thousand (n : ℕ) (hn : 1000 * Real.log 20 ≤ (n : ℝ)) :
+    ((1 : ℝ) - 1/1000) ^ n ≤ 1/20 := by
+  have hτ0 : (0 : ℝ) < 1/1000 := by norm_num
+  have hτ1 : (1/1000 : ℝ) ≤ 1 := by norm_num
+  have hδ0 : (0 : ℝ) < 1/20 := by norm_num
+  have hδ1 : (1/20 : ℝ) < 1 := by norm_num
+  have h1 : Real.log (1 / (1/20 : ℝ)) / (1/1000) = 1000 * Real.log 20 := by
+    have h2 : Real.log (1 / (20 : ℝ)) = -Real.log 20 := by
+      simpa [one_div] using Real.log_inv (20 : ℝ)
+    rw [Real.log_div one_ne_zero (by norm_num : (1:ℝ) / 20 ≠ 0)]
+    simp only [Real.log_one, zero_div]
+    rw [h2]; ring
+  have hn' : Real.log (1 / (1/20 : ℝ)) / (1/1000) ≤ n := by
+    rw [h1]; exact_mod_cast hn
+  exact zero_failure_count (1/1000) (1/20) n hτ0 hτ1 hδ0 hδ1 hn'
+
+end Hagi.Probability
