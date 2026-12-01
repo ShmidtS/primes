@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Normed.Algebra.Exponential
 import Hagi.Theory.BennettOneSided
 import Hagi.Probability.CertifiedEstimator
 
@@ -113,4 +114,70 @@ theorem bennett_chernoff {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   rw [← Real.exp_add] at h3
   exact h3
 
+/-! ### ψ-Бернстайна из ряда: e^M − 1 − M ≤ M²/(2(1 − M/3)), 0 ≤ M < 3 -/
+
+/-- Факториал растёт быстрее 3^k: 2·3^k ≤ (k+2)! (равенство при k = 0, 1). -/
+theorem two_mul_three_pow_le_factorial (k : ℕ) : 2 * 3 ^ k ≤ Nat.factorial (k + 2) := by
+  induction k with
+  | zero => norm_num
+  | succ k ih =>
+      have h3 : (3 : ℕ) ^ (k + 1) = 3 * 3 ^ k := by ring
+      have hf : Nat.factorial (k + 3) = (k + 3) * Nat.factorial (k + 2) := by
+        rw [show k + 3 = (k + 2) + 1 by omega, Nat.factorial_succ]
+      rw [show k + 1 + 2 = k + 3 by omega, h3, hf]
+      calc 2 * (3 * 3 ^ k) = 3 * (2 * 3 ^ k) := by ring
+        _ ≤ 3 * Nat.factorial (k + 2) := Nat.mul_le_mul_left 3 ih
+        _ ≤ (k + 3) * Nat.factorial (k + 2) := Nat.mul_le_mul_right _ (by omega)
+
+/-- Хвост ряда экспоненты суммируется к e^M − 1 − M. -/
+theorem exp_tail_hasSum (M : ℝ) :
+    HasSum (fun k : ℕ => M ^ (k + 2) / (Nat.factorial (k + 2) : ℝ)) (Real.exp M - 1 - M) := by
+  have h := NormedSpace.expSeries_hasSum_exp_of_mem_ball' M
+    ((NormedSpace.expSeries_radius_eq_top ℝ ℝ).symm ▸ edist_lt_top _ _)
+  rw [← Real.exp_eq_exp_ℝ] at h
+  have h' : HasSum (fun n : ℕ => M ^ n / (Nat.factorial n : ℝ)) (Real.exp M) := by
+    simpa [nsmul_eq_mul, div_eq_mul_inv, one_mul, mul_comm] using h
+  have hr2 : ∑ i ∈ Finset.range 2, (fun n : ℕ => M ^ n / (Nat.factorial n : ℝ)) i = 1 + M := by
+    simp [Finset.sum_range_succ]
+  have := (hasSum_nat_add_iff (f := fun n : ℕ => M ^ n / (Nat.factorial n : ℝ)) 2).mpr
+    (by
+      have h'' : HasSum (fun n : ℕ => M ^ n / (Nat.factorial n : ℝ)) ((Real.exp M - 1 - M) + (1 + M)) := by
+        convert h' using 1 <;> ring
+      rw [hr2]; exact h'')
+  simpa [add_comm, add_left_comm, add_assoc] using this
+
+/-- ψ-Бернстайна: e^M − 1 − M ≤ M²/(2(1 − M/3)) при 0 ≤ M < 3. -/
+theorem bennett_psi_le (M : ℝ) (hM0 : 0 ≤ M) (hM3 : M < 3) :
+    Real.exp M - 1 - M ≤ M ^ 2 / (2 * (1 - M / 3)) := by
+  have hr : M / 3 < 1 := by linarith
+  have hr0 : 0 ≤ M / 3 := by positivity
+  have htail := exp_tail_hasSum M
+  have hb : HasSum (fun k : ℕ => (M ^ 2 / 2) * (M / 3) ^ k) ((M ^ 2 / 2) * (1 - M / 3)⁻¹) :=
+    hasSum_geometric_of_lt_one hr0 hr |>.mul_left (M ^ 2 / 2)
+  have hterm : ∀ k : ℕ, M ^ (k + 2) / (Nat.factorial (k + 2) : ℝ) ≤ (M ^ 2 / 2) * (M / 3) ^ k := by
+    intro k
+    rcases eq_or_lt_of_le hM0 with h0 | hpos
+    · subst h0; simp
+    have hf := two_mul_three_pow_le_factorial k
+    have hf' : ((2 * 3 ^ k : ℕ) : ℝ) ≤ (Nat.factorial (k + 2) : ℝ) := by exact_mod_cast hf
+    have hpow : ((M / 3) ^ k : ℝ) * (3 ^ k : ℝ) = M ^ k := by
+      rw [← mul_pow]; ring
+    have hM2 : 0 < M ^ 2 := by positivity
+    have hMk : 0 ≤ M ^ k := by positivity
+    have h1 : (M ^ 2 / 2) * (M / 3) ^ k * ((2 * 3 ^ k : ℕ) : ℝ) = M ^ (k + 2) := by
+      have hp : ((M / 3) ^ k : ℝ) * (3 ^ k : ℝ) = M ^ k := by
+        rw [← mul_pow]; congr 1; ring
+      push_cast
+      rw [show (M ^ 2 / 2) * (M / 3) ^ k * (2 * 3 ^ k) = (M ^ 2 / 2) * 2 * ((M / 3) ^ k * (3 ^ k : ℝ)) by ring,
+        hp]
+      have : M ^ 2 / 2 * 2 = M ^ 2 := by ring
+      rw [this, pow_add]; ring
+    rw [div_le_iff₀ (by positivity), ← h1]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    exact_mod_cast two_mul_three_pow_le_factorial k
+  calc Real.exp M - 1 - M = ∑' k, M ^ (k + 2) / (Nat.factorial (k + 2) : ℝ) := (htail.summable.hasSum.unique htail).symm
+    _ ≤ ∑' k, (M ^ 2 / 2) * (M / 3) ^ k :=
+      Summable.tsum_le_tsum hterm htail.summable hb.summable
+    _ = (M ^ 2 / 2) * (1 - M / 3)⁻¹ := hb.summable.hasSum.unique hb
+    _ = M ^ 2 / (2 * (1 - M / 3)) := by field_simp
 end Hagi.Theory.BennettHoldout
