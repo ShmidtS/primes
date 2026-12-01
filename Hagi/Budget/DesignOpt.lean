@@ -133,6 +133,21 @@ theorem spectral_rank_exists (sigma : ℕ → ℝ) (eps : ℝ)
   rw [hempty, Finset.sum_empty]
   exact mul_nonneg (le_of_lt heps) (Finset.sum_nonneg
     fun j _ => sq_nonneg (sigma j))
+/-- **The MINIMAL spectral rank exists and is attained**: for a nonempty spectrum
+and ε_r > 0 the set {r : tail(r) ≤ ε_r·total} is nonempty (`spectral_rank_exists`),
+so r* = min of that set is well-defined, satisfies the budget, and every r < r*
+violates it. -/
+theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
+    (heps : 0 < eps) (s : Finset ℕ) (hs : s.Nonempty) :
+    ∃ r : ℕ, (∑ j ∈ s.filter (fun j => j ≥ r), (sigma j)^2 ≤ eps * ∑ j ∈ s, (sigma j)^2)
+      ∧ ∀ r' < r, eps * ∑ j ∈ s, (sigma j)^2 < ∑ j ∈ s.filter (fun j => j ≥ r'), (sigma j)^2 := by
+  classical
+  have hne : ∃ r, ∑ j ∈ s.filter (fun j => j ≥ r), (sigma j)^2 ≤ eps * ∑ j ∈ s, (sigma j)^2 :=
+    spectral_rank_exists sigma eps heps s hs
+  refine ⟨Nat.find hne, Nat.find_spec hne, ?_⟩
+  intro r' hr'
+  exact lt_of_not_ge (Nat.find_min hne hr')
+
 
 /-- **The adaptive NS budget exists**:
 the PROOF uses the strong assumption `e 100 = 0` — the

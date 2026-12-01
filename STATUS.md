@@ -84,6 +84,7 @@
 - [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) — если ошибка строго убывает на каждом соседнем шаге, то она строго убывает между любыми временами m < k. — `error_chain_descends`
 
 - [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — при m ≤ m′ конечная сумма (σ_j)² по индексам j ≥ m′ не превосходит суммы по j ≥ m. — `spectral_tail_mono`
+- [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — минимальный спектральный ранг существует: для непустого спектра и ε > 0 множество {r : Σ_{j≥r} σ_j² ≤ ε·Σσ_j²} непусто (r = max+1 даёт пустой хвост), значит r* = min множества определено, даёт бюджет, и всякое r < r* его нарушает; при e 100 = 0 адаптивный NS-бюджет — константа s* = 100. — `spectral_rank_exists`, `spectral_rank_min`
 - [ElementQuant.lean](Hagi/Budget/ElementQuant.lean) — если ‖dE − AB‖ = tail, ‖AB − QAB‖ = qerr и tail + qerr < qdirect, то ‖dE − QAB‖ < qdirect. — `factor_quant_go`
 - [JointCost.lean](Hagi/Budget/JointCost.lean) — при N ≥ 2, h > 0 и 0 ≤ r ≤ h стоимость N·nsIter(h, h) + 3·nsIter(r, N·h) не превосходит nsIter(N·h, N·h). — `nsIter_block_le`
 - [RankBudget.lean](Hagi/Budget/RankBudget.lean) — при c_j > 0, κ_j > 0, λ > 0, равенстве c_j·κ_j·e^(−κ_j·r*_j) = λ·(m_j + n_j) и одинаковой взвешенной стоимости распределений суммарный — `rankResidual_equalized`
