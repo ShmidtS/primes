@@ -373,6 +373,7 @@ import Hagi.Unified.StochasticLoop
 import Hagi.Unified.StochasticCELearning
 import Hagi.Unified.EmpiricalPremises
 import Hagi.Unified.LogitCert
+import Hagi.Unified.BypassBoost
 import Hagi.Theory.LogitGrowth
 import Hagi.Unified.LoopInstances
 import Hagi.Training.Ctv2Telescope

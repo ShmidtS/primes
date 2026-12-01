@@ -734,6 +734,11 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - [Liveness.lean](Hagi/Unified/Liveness.lean) — если p строго положительно и нормировано, а отклонения d не являются общим константным вектором, то twoGap(p, d) > 0. — `liveness_merge`
 - [LogitCert.lean](Hagi/Unified/LogitCert.lean) — скалярная функция logitCE строго антитонна. — `logitCE_strictAnti`
 
+- [BypassBoost.lean](Hagi/Unified/BypassBoost.lean) — буст β на логитах словаря S: P(S) = e^β·Z_S/(e^β·Z_S + Z_{¬S}), Z_S = Σ_{i∈S} e^{ℓ_i}, Z_{¬S} = Σ_{i∉S} e^{ℓ_i}. — `prob_S_boost`
+  при 0 < ε < 1, Z_S > 0, Z_{¬S} > 0: β* = ln((1−ε)·Z_{¬S}/(ε·Z_S)) даёт ровно P(S) = 1 − ε — формула вместо константы BYPASS_BOOST = 8. — `boostFor`, `boost_for_target`
+  β* ≥ 0 ⇔ ε·Z_S ≤ (1−ε)·Z_{¬S}: буст нужен только при большой массе вне словаря, при хорошем словаре β* < 0 (буст вредит). — `boost_nonneg_iff`
+  при Z_S > 0 и Z_{¬S} > 0: P(S) строго возрастает по β, поэтому β* — минимальный буст под цель P(S) ≥ 1 − ε. — `prob_S_strictMono`
+
 - [LoopInstances.lean](Hagi/Unified/LoopInstances.lean) — на квадратичной цели шаг x − ∇Q(a, x) даёт Q = 0. — `quadCert_hits_optimum`
 - [MachineProto.lean](Hagi/Unified/MachineProto.lean) — вычисленный зазор machineGap(a, w, η) равен loss(w) − loss(jointStep(a, w, η)), так что величина шага берётся из функции весов. — `machineProto_gap`
 
