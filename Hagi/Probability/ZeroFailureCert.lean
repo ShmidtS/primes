@@ -67,4 +67,22 @@ theorem zero_failure_count_thousand (n : ℕ) (hn : 1000 * Real.log 20 ≤ (n : 
     rw [h1]; exact_mod_cast hn
   exact zero_failure_count (1/1000) (1/20) n hτ0 hτ1 hδ0 hδ1 hn'
 
+/-- **Объём выборки для двустороннего Hoeffding-хвоста**: если `n ≥ ln(2/δ)/(2τ²)`,
+то `2·exp(−2τ²n) ≤ δ`: оценка среднего по `n` наблюдениям в `[0,1]` точна до `τ`
+с уверенностью `1 − δ`. Для `δ = 1/20`, `τ = 10⁻²`: `n ≥ 10⁴·ln 20 / 2 ≈ 15 000`. -/
+theorem hoeffding_tail_size (τ δ : ℝ) (n : ℕ) (hτ : 0 < τ) (hδ : 0 < δ)
+    (hn : Real.log (2 / δ) / (2 * τ ^ 2) ≤ n) :
+    2 * Real.exp (-2 * τ ^ 2 * n) ≤ δ := by
+  have hτ2 : (0 : ℝ) < 2 * τ ^ 2 := by positivity
+  have h1 := (div_le_iff₀ hτ2).mp hn
+  have hexp : Real.exp (-2 * τ ^ 2 * n) ≤ Real.exp (-Real.log (2 / δ)) :=
+    Real.exp_le_exp.mpr (by nlinarith)
+  have hval : Real.exp (-Real.log (2 / δ)) = δ / 2 := by
+    rw [Real.log_div _ (ne_of_gt hδ), Real.exp_neg,
+      Real.exp_sub, Real.exp_log (by norm_num : (0:ℝ) < 2), Real.exp_log hδ]
+    field_simp
+    norm_num
+  rw [hval] at hexp
+  linarith
+
 end Hagi.Probability
