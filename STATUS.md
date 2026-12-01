@@ -58,6 +58,10 @@
   при T > 0: (λ_ref/√T)·(η_ref/√T)·T = λ_ref·η_ref — произведение decoupled-WD λ·η·T инвариантно к масштабу времени. — `timescale_invariant_sqrt`
   при η₀ > 0: |−η₀| − 0 > 0²/(2η₀) + η₀/2 — коэффициент ½ при η_{T−1} верен для w_{T−1}, но не для точки w_T после шага (T = 1). — `last_iterate_T1_half_counterex`
 
+- [LastIterateBound.lean](Hagi/Optimization/LastIterateBound.lean) — шаг субградиентного спуска: для g ∈ ∂f(w), η ≥ 0: 2η(f w − f z) ≤ ‖w − z‖² − ‖(w − η•g) − z‖² + η²‖g‖² (нетривиальный ингредиент Eq. 1.5). — `one_step_descent`
+  для w_{τ+1} = w_τ − η_τ•g(w_τ), τ < t, η_τ ≥ 0: 2·Σ η_τ(f(w_τ) − f z) ≤ ‖w₀ − z‖² − ‖w_t − z‖² + Σ η_τ²‖g(w_τ)‖² (телескоп). — `telescope_bound`
+  при ‖g(w_τ)‖ ≤ G, G ≥ 0, t > 0, η_τ > 0: найдётся τ < t с f(w_τ) − f z ≤ (‖w₀ − z‖² + G²·Ση_τ²)/(2·Ση_τ) — O(1/√t) без ln t. — `average_gap_le`
+
 - [Momentum.lean](Hagi/Optimization/Momentum.lean) — при q > 0, β, δ ≥ 0, q + β < 1 и e_{k+1} ≤ q·e_k + β·e_{k−1} + δ ошибка ограничена полом δ/(1−q−β) плюс затухающим членом с темпом momentumRate q β. — `momentum_floor`, `momentumRate`
 - [MomentumHB.lean](Hagi/Optimization/MomentumHB.lean) — при 0 < β < 1 и (1−√β)² ≤ η·μ ≤ (1+√β)² дискриминант неположителен; для корня уравнения λ² − tλ + β = 0 при β > 0 и дискриминанте ≤ 0 модуль корня ограничен (hb_root_modulus). — `hb_discriminant_interval`, `hb_root_modulus`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`

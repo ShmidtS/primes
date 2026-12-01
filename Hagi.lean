@@ -411,6 +411,7 @@ import Hagi.Optimization.PLConvergence
 import Hagi.Optimization.NeuronAlloc
 import Hagi.Optimization.LRSchedule
 import Hagi.Optimization.LastIterateConvex
+import Hagi.Optimization.LastIterateBound
 import Hagi.Optimization.DREAM
 import Hagi.Optimization.SubspaceGrowth
 import Hagi.Optimization.AdaptiveCycle
