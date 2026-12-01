@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Hagi.Math.Info.InfoCore
 
 /-!
 # BypassBoost — маржинальный буст логита точного словаря вместо константы
@@ -149,5 +150,28 @@ theorem boost_with_weight_target (ℓ : V → ℝ) (S : Finset V) (ε w : ℝ)
     · intro hw1
       have hw1' : w * (1 - ε) < 1 - ε := by nlinarith
       nlinarith [hC', hε']
+
+open Hagi.Prelude in
+/-- **Калибровочная цель буста**: если словарь прав с вероятностью `c`, а после буста
+`P(S) = p`, то ожидаемый CE словаря равен `−c·ln p − (1−c)·ln(1−p)`; он минимален при
+`p = c` (избыток = KL(Bern(c) ‖ Bern(p)) ≥ 0). Значит целевая уверенность `1 − ε` в
+`boostFor` обязана быть `c` — оценённой надёжностью словаря (DERIVED из счётчика, TO-CODE 20),
+а не FREE-константой `ε = 10⁻³`: при `c < 1 − ε` буст перекалиброван и проигрывает. -/
+theorem boost_calib_optimum (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 < p) (hp1 : p < 1) :
+    -c * Real.log c - (1 - c) * Real.log (1 - c)
+      ≤ -c * Real.log p - (1 - c) * Real.log (1 - p) := by
+  let q : Bool → ℝ := fun b => if b then c else 1 - c
+  let r : Bool → ℝ := fun b => if b then p else 1 - p
+  have hq : ∀ b, 0 < q b := by
+    intro b; cases b <;> simp [q] <;> linarith
+  have hr : ∀ b, 0 < r b := by
+    intro b; cases b <;> simp [r] <;> linarith
+  have hsq : ∑ b, q b = 1 := by simp [q, Bool.false_eq_true, if_true, if_false]
+  have hsr : ∑ b, r b = 1 := by simp [r, Bool.false_eq_true, if_true, if_false]
+  have h := Hagi.Prelude.kl_nonneg q r hq hr hsq hsr
+  unfold klDef at h
+  simp only [Fintype.sum_bool, q, r, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at h
+  rw [Real.log_div (ne_of_gt hc0) (ne_of_gt hp0), Real.log_div (by linarith) (by linarith)] at h
+  linarith
 
 end Hagi.Unified.BypassBoost
