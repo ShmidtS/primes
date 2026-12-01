@@ -1,0 +1,204 @@
+import Hagi.Probability.FiniteLogScore
+
+/-!
+# TotalCorrelationGap — закон сохранения сложности блоковой дистилляции
+
+Одношаговая дистилляция блока `(X, Y)` (два элемента блока; общий блок `B` — индукция
+по цепному правилу) в независимый предиктор `q(x, y) = q_X(x)·q_Y(y)` с маргиналами
+учителя `p_X, p_Y` платит точный зазор:
+`CE_indep − CE_joint = KL(p_{XY} ‖ p_X ⊗ p_Y) = I(X; Y) = Σ_x p_X(x)·KL(p(·|x) ‖ p_Y) ≥ 0`,
+и зазор равен нулю **тогда и только тогда**, когда элементы блока условно независимы.
+Это «Стена 1» иерархической дистилляции 0D → 1D → …: без латента `z`, обнуляющего
+`I(X_j; X_{<j} | past, z)`, однопроходная дистилляция блока не может быть безубыточной.
+-/
+
+set_option relaxedAutoImplicit false
+set_option linter.style.header false
+
+namespace Hagi.Probability.TotalCorrelationGap
+
+open Finset
+open Hagi.Prelude Hagi.Probability.FiniteJointLogScore Hagi.Probability.FiniteLogScore
+
+variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y] [Nonempty X] [Nonempty Y]
+
+/-- Независимый предиктор с маргиналами `p`: `p_X(x)·p_Y(y)`. -/
+noncomputable def indepProd (p : X × Y → ℝ) : X × Y → ℝ :=
+  fun z => leftMarginal p z.1 * leftMarginal (fun z => p (z.2, z.1)) z.2
+
+/-- Правый маргинал `p` через перестановку пары. -/
+noncomputable def rightMarginal (p : X × Y → ℝ) : Y → ℝ :=
+  leftMarginal (fun z : Y × X => p (z.2, z.1))
+
+omit [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem indepProd_def (p : X × Y → ℝ) (x : X) (y : Y) :
+    indepProd p (x, y) = leftMarginal p x * rightMarginal p y := rfl
+
+section Lemmas
+
+variable (p : X × Y → ℝ)
+
+/-- Посылки: `p` — строго положительное распределение на `X × Y`. -/
+def JointPMF (p : X × Y → ℝ) : Prop := (∀ z, 0 < p z) ∧ (∑ z, p z = 1)
+
+omit [Fintype X] [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem lM_nonneg (hp : ∀ z, 0 ≤ p z) (x : X) : 0 ≤ leftMarginal p x :=
+  Finset.sum_nonneg fun y _ => hp (x, y)
+
+omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
+theorem lM_pos (hp : JointPMF p) (x : X) : 0 < leftMarginal p x := by
+  have : (0 : ℝ) < ∑ y, p (x, y) := Finset.sum_pos (fun y _ => hp.1 (x, y)) Finset.univ_nonempty
+  exact this
+
+omit [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem lM_sum (hp : JointPMF p) : ∑ x, leftMarginal p x = 1 :=
+  (Fintype.sum_prod_type p).symm.trans hp.2
+
+omit [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem rM_pos (hp : JointPMF p) (y : Y) : 0 < rightMarginal p y := by
+  show (0 : ℝ) < ∑ x, p (x, y)
+  exact Finset.sum_pos (fun x _ => hp.1 (x, y)) Finset.univ_nonempty
+
+omit [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem rM_sum (hp : JointPMF p) : ∑ y, rightMarginal p y = 1 := by
+  show (∑ y, ∑ x, p (x, y)) = 1
+  rw [Finset.sum_comm]
+  exact (Fintype.sum_prod_type p).symm.trans hp.2
+
+omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
+theorem lM_pmf (hp : JointPMF p) : KLSupported (leftMarginal p) (leftMarginal p) :=
+  ⟨lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le), lM_sum p hp, lM_pos p hp, lM_sum p hp⟩
+
+omit [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem rM_pmf (hp : JointPMF p) : KLSupported (rightMarginal p) (rightMarginal p) :=
+  ⟨lM_nonneg _ (fun z => (fun z => (hp.1 z).le) (z.2, z.1)), rM_sum p hp, rM_pos p hp, rM_sum p hp⟩
+
+omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
+theorem cond_eq (hp : JointPMF p) (x : X) (y : Y) : conditionalRow p x y = p (x, y) / leftMarginal p x := by
+  simp only [conditionalRow, if_pos (lM_pos p ‹_› x)]
+
+omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
+theorem cond_pmf (hp : JointPMF p) (x : X) : KLSupported (conditionalRow p x) (conditionalRow p x) := by
+  have hx := lM_pos p hp x
+  have hsum : (∑ y : Y, p (x, y)) / leftMarginal p x = (∑ y : Y, p (x, y) / leftMarginal p x) := by
+    rw [Finset.sum_div]
+  refine ⟨fun y => by rw [cond_eq p hp x y]; exact div_nonneg (hp.1 _).le (lM_pos p hp x).le, ?_,
+    fun y => by rw [cond_eq p hp x y]; exact div_pos (hp.1 _) (lM_pos p hp x), ?_⟩
+  · simp only [cond_eq p hp x]
+    rw [← hsum]
+    show (∑ y : Y, p (x, y)) / (∑ y : Y, p (x, y)) = 1
+    exact div_self hx.ne'
+  · simp only [cond_eq p hp x]
+    rw [← hsum]
+    show (∑ y : Y, p (x, y)) / (∑ y : Y, p (x, y)) = 1
+    exact div_self hx.ne'
+omit [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+theorem leftMarginal_indepProd (hp : JointPMF p) :
+    leftMarginal (indepProd p) = leftMarginal p := by
+  funext x
+  show (∑ y : Y, leftMarginal p x * rightMarginal p y) = ∑ y : Y, p (x, y)
+  rw [← Finset.mul_sum, rM_sum p hp, mul_one]
+  rfl
+
+omit [DecidableEq X] [DecidableEq Y] in
+theorem indep_pmf (hp : JointPMF p) : KLSupported (indepProd p) (indepProd p) := by
+  have h' : (∑ z : X × Y, indepProd p z) = (∑ x, leftMarginal p x) * (∑ y, rightMarginal p y) := by
+    rw [Fintype.sum_prod_type (α₁ := X) (α₂ := Y), Finset.sum_mul_sum]
+    rfl
+  refine ⟨fun z => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) _) (lM_nonneg (X := Y) (Y := X) _ (fun z => (hp.1 (z.2, z.1)).le) _), ?_,
+    fun z => mul_pos (lM_pos p hp _) (rM_pos p hp _), ?_⟩
+  · rw [h', lM_sum p hp, rM_sum p hp, one_mul]
+  · rw [h', lM_sum p hp, rM_sum p hp, one_mul]
+
+end Lemmas
+
+section Gap
+
+variable (p : X × Y → ℝ)
+
+
+omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
+theorem condRow_indepProd (hp : JointPMF p) (x : X) (y : Y) :
+    conditionalRow (indepProd p) x y = rightMarginal p y := by
+  have hx : 0 < leftMarginal (indepProd p) x := by
+    rw [leftMarginal_indepProd p hp]; exact lM_pos p hp x
+  rw [conditionalRow, if_pos hx, indepProd, leftMarginal_indepProd p hp]
+  show leftMarginal p x * rightMarginal p y / leftMarginal p x = rightMarginal p y
+  exact mul_div_cancel_left₀ (rightMarginal p y) (lM_pos p hp x).ne'
+
+omit [DecidableEq X] [DecidableEq Y] in
+/-- **Зазор независимой дистилляции — это взаимная информация**:
+`CE(p, p_X ⊗ p_Y) − CE(p, p) = Σ_x p_X(x)·KL(p(·|x) ‖ p_Y)`. -/
+theorem indep_gap_eq_mutual (hp : JointPMF p) :
+    ceDef p (indepProd p) - ceDef p p
+      = ∑ x, leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) := by
+  have hchain_q := ceDef_chain (X := X) (Y := Y) p (indepProd p) (fun z => (hp.1 z).le)
+    (fun z _ => mul_pos (lM_pos p hp _) (rM_pos p hp _))
+    (fun x _ => by rw [leftMarginal_indepProd p hp]; exact lM_pos p hp x)
+  have hchain_p := ceDef_chain (X := X) (Y := Y) p p (fun z => (hp.1 z).le) (fun z _ => hp.1 _) (fun x _ => lM_pos p hp x)
+  rw [hchain_q, hchain_p, leftMarginal_indepProd p hp]
+  have hz : ceDef (leftMarginal p) (leftMarginal p)
+      + ∑ x, leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow (indepProd p) x)
+      - (ceDef (leftMarginal p) (leftMarginal p)
+      + ∑ x, leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow p x))
+      = (∑ x, leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow (indepProd p) x))
+        - ∑ x, leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow p x) := by ring
+  rw [hz]
+  have hterm : ∀ x, leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow (indepProd p) x)
+      - leftMarginal p x * ceDef (conditionalRow p x) (conditionalRow p x)
+      = leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) := by
+    intro x
+    have hcond : ∀ y, conditionalRow (indepProd p) x y = rightMarginal p y := condRow_indepProd p hp x
+    have hce : ceDef (conditionalRow p x) (conditionalRow (indepProd p) x)
+        = ceDef (conditionalRow p x) (rightMarginal p) := by
+      unfold ceDef
+      congr 1
+      exact Finset.sum_congr rfl fun y _ => by rw [hcond y]
+    rw [hce, ← mul_sub]
+    rw [klDef_eq_ceDef_sub (conditionalRow p x) (rightMarginal p) (fun y => (rM_pos p hp y).ne')]
+  rw [← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl (fun x _ => hterm x)
+
+omit [DecidableEq X] [DecidableEq Y] in
+/-- **Зазор — это KL(joint ‖ indep)**, значит неотрицателен. -/
+theorem indep_gap_nonneg (hp : JointPMF p) :
+    0 ≤ ceDef p (indepProd p) - ceDef p p := by
+  rw [indep_gap_eq_mutual p hp]
+  exact Finset.sum_nonneg fun x _ => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) x)
+    (klDef_nonneg_of_support _ _ (cond_pmf p hp x).1 (rM_pmf p hp).1
+      (cond_pmf p hp x).2.1 (rM_pmf p hp).2.1 (fun y _ => (rM_pmf p hp).2.2.1 y))
+
+omit [DecidableEq X] [DecidableEq Y] in
+/-- **Безубыточность ⇔ независимость**: зазор нулевой тогда и только тогда, когда
+`p(x,y) = p_X(x)·p_Y(y)` для всех `x, y` (для строго положительного `p`). -/
+theorem indep_gap_eq_zero_iff_indep (hp : JointPMF p) :
+    ceDef p (indepProd p) - ceDef p p = 0 ↔ ∀ z, p z = indepProd p z := by
+  constructor
+  · intro h0
+    rw [indep_gap_eq_mutual p hp] at h0
+    have hsum : (∑ x, leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p)) = 0 := h0
+    have hterm : ∀ x, leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) = 0 := by
+      intro x
+      have hnn : ∀ x ∈ Finset.univ, 0 ≤ leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) :=
+        fun x _ => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) x)
+          (klDef_nonneg_of_support _ _ (cond_pmf p hp x).1 (rM_pmf p hp).1
+            (cond_pmf p hp x).2.1 (rM_pmf p hp).2.1 (fun y _ => (rM_pmf p hp).2.2.1 y))
+      exact (Finset.sum_eq_zero_iff_of_nonneg hnn).mp hsum x (Finset.mem_univ x)
+    intro z
+    have hx : klDef (conditionalRow p z.1) (rightMarginal p) = 0 :=
+      (mul_eq_zero.mp (hterm z.1)).resolve_left (lM_pos p hp z.1).ne'
+    have hrow : conditionalRow p z.1 = rightMarginal p :=
+      ((klDef_eq_zero_iff_of_support _ _ (cond_pmf p hp z.1).1 (rM_pmf p hp).1
+        (cond_pmf p hp z.1).2.1 (rM_pmf p hp).2.1 (fun y _ => (rM_pmf p hp).2.2.1 y)).mp hx).symm
+    have hrow' := congrFun hrow z.2
+    rw [cond_eq p hp z.1 z.2] at hrow'
+    show p (z.1, z.2) = leftMarginal p z.1 * rightMarginal p z.2
+    rw [mul_comm]
+    exact ((div_eq_iff (lM_pos p hp z.1).ne').mp hrow')
+  · intro h
+    have hi : p = indepProd p := funext h
+    rw [← hi, sub_self]
+
+end Gap
+
+end Hagi.Probability.TotalCorrelationGap

@@ -293,6 +293,9 @@
 - [SphericalAngle.lean](Hagi/Probability/SphericalAngle.lean) — при n > 0: Ω(n+2) = (2π/n)·Ω(n); чётная ветвь ограничивается геометрически от 8, нечётная — от 9. — `sphericalAngle_add_two`, `sphericalAngle_even_geo`, `sphericalAngle_odd_geo`
 - [StationaryFlatness.lean](Hagi/Probability/StationaryFlatness.lean) — для натуральнозначного X ≤ M на конечном вероятностном пространстве E[X] = Σ_{k<M} P(X ≥ k+1). — `tail_sum_identity`
 
+- [TotalCorrelationGap.lean](Hagi/Probability/TotalCorrelationGap.lean) — закон сохранения сложности блоковой дистилляции: для строго положительного p на X×Y и независимого предиктора indepProd p (x,y) = p_X(x)·p_Y(y) зазор CE(p, p_X⊗p_Y) − CE(p, p) = Σ_x p_X(x)·KL(p(·|x) ‖ p_Y) — взаимная информация I(X;Y). — `indep_gap_eq_mutual`
+  зазор ≥ 0; зазор = 0 ⇔ p(x,y) = p_X(x)·p_Y(y) для всех (x,y): однопроходная дистилляция блока безубыточна тогда и только тогда, когда элементы блока независимы (латент z, обнуляющий условную взаимную информацию, обязателен). — `indep_gap_nonneg`, `indep_gap_eq_zero_iff_indep`
+
 - единый concentration-API для Hoeffding-семейства средних хвостов: concConfidence(ε, n) = e^(−2nε²) — канонический односторонний [0,1] confidence; concConfidenceTwoSided(ε, n) = 2·exp(−2nε²); парный радиус concRadius(δ, n) = √(ln(1/δ)/(2n)) с двойственностью concRadius_valid; concConfidence_pm1_rescale — [−1,1]-форма гейта e^(−nη²/2) есть concConfidence(η/2, n) (радиус на [−1,1] удваивается). — `concConfidence`, `concConfidenceTwoSided`, `concRadius`, `concRadius_valid`, `concConfidence_pm1_rescale`
 
 - EB-confidence как дополнение Freedman — σ̂-подстановка + аддитивный член (Maurer–Pontil). — `freedman_tail_two_sided`, `eb_radius_algebra`, `empirical_bernstein_bound`, `empirical_bernstein_mean_bound`
