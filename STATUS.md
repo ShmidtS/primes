@@ -238,7 +238,7 @@
 - преобразование Жегалкина/Мёбиуса как рекурсивная «бабочка» по последней координате, T(f) = (T(f₀), T(f₀) ⊕ T(f₁)), на таблицах истинности (Bool^n → Bool). — `anfTransform`
 
 ## Hagi/Probability/
-- [DiscreteVille.lean](Hagi/Probability/DiscreteVille.lean) — дискретный супермартингал: L_t = ∏_{i<t} e^{X(ω_i)} на iid q с E_q e^X ≤ 1; остановленный процесс S_t (заморозка при L_t ≥ a) удовлетворяет E[S_{t+1}] ≤ E[S_t] — шаг Doob/Ville без Measure и фильтрации; заключительная P[∃t≤n: L_t ≥ a] ≤ 1/a — в работе. — `S_exp_nonincreasing`
+- [DiscreteVille.lean](Hagi/Probability/DiscreteVille.lean) — дискретный Ville без Measure/фильтрации: L_t = ∏_{i<t} e^{X(ω_i)} на iid q с E_q e^X ≤ 1; остановленный при L_t ≥ a процесс (явный флаг) — супермартингал E[S_{t+1}] ≤ E[S_t]; отсюда P[∃t ≤ n: L_t ≥ a] ≤ 1/a — anytime-граница без log n (union bound даёт log). Разряжает «гипотезу контракта» AnytimeHoldoutStop для iid holdout. — `stopped_exp_nonincreasing`, `stopped_val_ge`, `ville_stopped`
 - [MirrorHedgeMWU.lean](Hagi/Probability/MirrorHedgeMWU.lean) — MWU/Hedge с потерями ℓ ≥ 0: при η·ℓ ≤ 1/2 log-потенциал ≤ 2·√(η·ℓ̄·ln K) и regret ≤ √(2T·ln K); при клипе ℓ ≤ L достаточно η ≤ 1/(2L) (код: клип 10, η = 0.05 — ровно граница); оптимальная propensity по нормам потерь минимизирует MSE оценки. — `mwu_sqrt_bound`, `mwu_small_of_clip`, `selectedLoss_optimalPropensity_mse_le`
 
 - два условия приёма с δ/2 на каждое (0 < δ < 2): ложный приём ≤ δ — форма для кода выбора снимок|EMA. — `admit_two_conditions_half_delta`

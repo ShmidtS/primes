@@ -323,7 +323,10 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 2. **ParetoStepCert на остром drop** (§12.1): нужна LogitRange-версия batchTrainStep_cert
    (свой train-step + репликация guard-веток), ~200 строк; выигрыш — drop' = 2A²/R'² вместо 2A²/Q̄.
 2a. **Bennett holdout-хвост** — ДОКАЗАН 2026-11-30 (`Hagi/Theory/BennettHoldout.lean`: `sum_mgf_bennett_exp`, `bennett_chernoff`; E[e^{λΣ(X−μ)}] ≤ exp(n·σ²/M²·(e^M−1−M)) и P(ΣX−Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M−1−M))). Это закрывает «Catoni n*» как формулу: Bennett-хвост строго теснее Hoeffding λ²n/8 при σ² ≪ M². Открытым остаётся: (а) anytime-версия — супермартингал L_t = exp(λS_t − t·ψ) для частичных сумм в носителе prodPq (сейчас `anytime_catoni` берёт Supermartingale как посылку); (б) оптимальный λ (корень через W Ламберта) — не формализован.
-2c. **Anytime-Bennett (дискретный Ville в носителе prodPq)** — ЧАСТИЧНО 2026-12-01:
+2c. **Anytime-Bennett (дискретный Ville в носителе prodPq)** — ДОКАЗАН 2026-12-01
+   (`ville_stopped`: P[∃t ≤ n: L_t ≥ a] ≤ 1/a; остановленный процесс с явным флагом
+   (ℝ × Bool) — супермартингал через `prodE_snoc`; связка — Markov). Урок: «S ≠ L» как
+   индикатор остановки численно ненадёжен — нужен явный флаг. История попыток:
    `Hagi/Probability/DiscreteVille.lean`: процесс L_t = ∏ e^{X(ω_i)} и остановленный S_t;
    ДОКАЗАН супермартингальный шаг `S_exp_nonincreasing`: E_q[S_{t+1}] ≤ E_q[S_t] при
    E_q e^X ≤ 1 (через `prodE_snoc`). Осталась связка P[hit] ≤ 1/a: текущее S определено
