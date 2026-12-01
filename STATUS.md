@@ -1242,6 +1242,11 @@ X : Matrix m n ℝ, G = U·diag σ·Vᵀ, U : m×m, V : n×m, UᵀU = VᵀV = 1.
 - [BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean) — при x ≤ M: e^x − 1 − x ≤ (x/M)²·(e^M − 1 − M); односторонний Bennett при M₊ ≤ R; точное приращение CE при сдвиге логитов на η равно логарифму производящей функции момента; ΔCE ≤ η(μ − d_y) + Var/M₊²·(e^{ηM₊} − 1 − ηM₊); у мажоранты g(η) есть корень η_root > 0, g(η) < 0 на (0, η_root), минимизатор η* стационарен, но Δ* может быть > 0; границы CE и мажоранты по батчу; шаг с g < 0 есть HonestTransition. — `bennett_exp_le, mgf_bennett_one_sided, ce_eta_eq_log_mgf, ce_eta_plus_eq_log_mgf, ce_eta_le_bennett, exists_root, majorant_neg_between_roots, eta_star_stationary, batch_ce_le_bennett, batch_majorant_le, bennett_honest_step`
 - [JVPStep.lean](Hagi/Theory/JVPStep.lean) — логиты вдоль θ + ε•u имеют производную f′u; (f(θ+εu) − fθ)/ε → f′u; при L-липшицевой f′: ‖f(θ+εu) − fθ − ε•f′u‖ ≤ L·ε²·‖u‖²; для линейного слоя разность точна при любом ε. — `direction_deriv, direction_tendsto, direction_fd_error, direction_fd_exact_linear`
 
+- [ProcrustesTransfer.lean](Hagi/Theory/ProcrustesTransfer.lean) — Procrustes-перенос ключей ẑ_B = μ_B + s·R(z_A − μ_A): масштаб наименьших квадратов lsScale u v = ⟪u,v⟫/‖u‖² при u ≠ 0 — единственный минимизатор невязки ‖v − s•u‖², минимум ‖v‖² − ⟪u,v⟫²/‖u‖² ≥ 0. — `ls_scale_min`, `residual_min_value`, `ls_residual_nonneg`
+  при u ≠ 0: |lsScale u v| ≤ ‖v‖/‖u‖ (масштаб не раздувает норму сильнее отношения норм); при v = c•u масштаб равен c и невязка 0. — `ls_scale_norm_le`, `procrustes_exact`
+  при |1 − 2η| > 0 и линейной изометрии f: autoGate η k (f t) (f θ) = autoGate η k t θ — выравнивание ключей изометрией не меняет вердикт warm/cold-гейта. — `keySwap_gate_invariant`
+  если f_AB z = f_HB (f_AH z) для всех z, то ‖z_B − f_AB z_A‖ = ‖z_B − f_HB (f_AH z_A)‖ (нулевой цикл-дрейф через hub). — `chain_zero_drift`
+
 ## Hagi/Deployment/
 
 - вес маршрута w непрерывен, канареечный разгон 0 → 1, утечка линейна по w; e-процесс следит за вредом (Ville — посылки). — `cascade_leak_router_linear`
