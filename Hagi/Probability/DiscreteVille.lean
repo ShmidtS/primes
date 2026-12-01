@@ -35,40 +35,21 @@ theorem L_nonneg (X : V → ℝ) : ∀ (t : ℕ) (ω : Fin t → V), 0 ≤ L X t
 
 /-! ### Явный флаг остановки (чистая конструкция) -/
 
-/-- Остановленный процесс с явным флагом: значение замораживается, как только
-флаг поднят или L_t достигла a. -/
+variable {V : Type} [Fintype V] [Nonempty V]
+
+/-- Остановленный процесс с явным флагом: пока флаг опущен, значение = L_t; при
+первом пересечении (L_{t+1} ≥ a) значение замораживается и флаг поднимается. -/
 noncomputable def stopped (X : V → ℝ) (a : ℝ) : ∀ t : ℕ, (Fin t → V) → ℝ × Bool
   | 0, _ => (1, false)
   | (t + 1), ω =>
-      if (stopped X a t (fun j => ω j.castSucc)).2 ∨ a ≤ L X t (fun j => ω j.castSucc)
-      then ((stopped X a t (fun j => ω j.castSucc)).1, true)
+      if (stopped X a t (fun j => ω j.castSucc)).2 then (stopped X a t (fun j => ω j.castSucc))
+      else if a ≤ L X (t + 1) ω then (L X (t + 1) ω, true)
       else (L X (t + 1) ω, false)
 
-/-- Событие «порог достигнут»: поднялся флаг. -/
-def hit (X : V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin t → V) : Prop := (stopped X a t ω).2 = true
+/-- Попадание: флаг поднят к моменту n. -/
+def hit (X : V → ℝ) (a : ℝ) (n : ℕ) (ω : Fin n → V) : Prop := (stopped X a n ω).2 = true
 
-/-- Поднявшись, флаг не опускается, и значение с этого момента ≥ a и постоянно. -/
-theorem stopped_flag_monotone (X : V → ℝ) (a : ℝ) :
-    ∀ (t : ℕ) (ω : Fin (t + 1) → V),
-      (stopped X a t (fun j => ω j.castSucc)).2 = true →
-        stopped X a (t + 1) ω = ((stopped X a t (fun j => ω j.castSucc)).1, true) := by
-  intro t ω h
-  simp only [stopped, if_pos (Or.inl h)]
-
-/-- Флаг опущен ⇔ процесс ещё не останавливался: значение равно L_t. -/
-theorem stopped_unstopped_eq_L (X : V → ℝ) (a : ℝ) :
-    ∀ (t : ℕ) (ω : Fin t → V), (stopped X a t ω).2 = false → stopped X a t ω = (L X t ω, false) := by
-  intro t
-  induction t with
-  | zero => intro _ _; rfl
-  | succ t ih =>
-      intro ω h
-      simp only [hit, stopped] at h
-      by_cases hd : (stopped X a t (fun j => ω j.castSucc)).2 ∨ a ≤ L X t (fun j => ω j.castSucc)
-      · rw [if_pos hd] at h; simp at h
-      · simp only [stopped, if_neg hd] at h ⊢
-
-/-- Как только флаг поднят, значение ≥ a (индукция по моменту поднятия). -/
+/-- Флаг поднят ⇒ a ≤ значение. -/
 theorem stopped_val_ge (X : V → ℝ) (a : ℝ) :
     ∀ (t : ℕ) (ω : Fin t → V), hit X a t ω → a ≤ (stopped X a t ω).1 := by
   intro t
@@ -76,19 +57,34 @@ theorem stopped_val_ge (X : V → ℝ) (a : ℝ) :
   | zero => intro ω h; simp [hit, stopped] at h
   | succ t ih =>
       intro ω h
-      simp only [hit, stopped] at h
-      by_cases hd : (stopped X a t (fun j => ω j.castSucc)).2 ∨ a ≤ L X t (fun j => ω j.castSucc)
-      · simp only [stopped, if_pos hd]
-        by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
-        · exact ih _ hp
-        · have hL : a ≤ L X t (fun j => ω j.castSucc) := hd.resolve_left hp
-          have hSL : stopped X a t (fun j => ω j.castSucc) = (L X t (fun j => ω j.castSucc), false) :=
-            stopped_unstopped_eq_L X a t _ (Bool.not_eq_true _ |>.mp hp)
-          rw [hSL]; exact hL
-      · simp only [stopped, if_neg hd] at h ⊢
-        exact absurd h (by simp)
+      unfold hit at h; rw [stopped] at h ⊢
+      by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
+      · rw [if_pos hp] at h ⊢; simpa using ih _ hp
+      · rw [if_neg hp] at h ⊢; split at h <;> simp_all
 
-/-- Супермартингальный шаг для значения остановленного процесса. -/
+/-- Флаг опущен ⇒ значение равно L. -/
+theorem stopped_unstopped_eq_L (X : V → ℝ) (a : ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V), (stopped X a t ω).2 = false → stopped X a t ω = (L X t ω, false) := by
+  intro t
+  induction t with
+  | zero => intro ω h; rfl
+  | succ t ih =>
+      intro ω h
+      rw [stopped] at h ⊢
+      by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
+      · rw [if_pos hp] at h; rw [h] at hp; simp at hp
+      · rw [if_neg hp] at h ⊢; split at h <;> simp_all
+
+/-- Обратное (глубина ≥ 1): a ≤ L_{t+1} ⇒ флаг поднят к t+1. -/
+theorem hit_of_ge (X : V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin (t + 1) → V) :
+    a ≤ L X (t + 1) ω → hit X a (t + 1) ω := by
+  intro h
+  unfold hit; rw [stopped]
+  by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
+  · rw [if_pos hp]; exact hp
+  · rw [if_neg hp, if_pos h]
+
+/-- Супермартингальный шаг для остановленного значения: E[S_{t+1}] ≤ E[S_t]. -/
 theorem stopped_exp_nonincreasing (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (X : V → ℝ) (a : ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (t : ℕ) :
     prodE (fun _ : Fin (t + 1) => q) (fun ω => (stopped X a (t + 1) ω).1)
@@ -96,40 +92,35 @@ theorem stopped_exp_nonincreasing (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 
   classical
   have hsnoc := prodE_snoc (fun _ : Fin (t + 1) => q) (fun ω => (stopped X a (t + 1) ω).1)
   rw [hsnoc]
-  have hLnn : ∀ (t : ℕ) (ω : Fin t → V), 0 ≤ L X t ω := by
-    intro t ω; induction t with
-    | zero => simp [L]
-    | succ t ih => simp only [L]; exact mul_nonneg (ih _) (Real.exp_pos _).le
-  have hSnn : ∀ (t : ℕ) (ω : Fin t → V), 0 ≤ (stopped X a t ω).1 := by
-    intro t
-    induction t with
-    | zero => intro _; simp [stopped]
-    | succ t ih =>
-        intro ω; simp only [stopped]; split
-        · exact ih _
-        · exact hLnn _ _
+  have hpref : ∀ (ω : Fin t → V) (x : V),
+      (fun j : Fin t => Fin.snoc (α := fun _ => V) ω x j.castSucc) = ω := by
+    intro ω x; funext j; simp
   have hstep : ∀ ω : Fin t → V,
       (∑ x, q x * (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1)
         ≤ (stopped X a t ω).1 := by
     intro ω
-    by_cases h : (stopped X a t ω).2 ∨ a ≤ L X t ω
+    by_cases hp : (stopped X a t ω).2 = true
     · have e : ∀ x, (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1 = (stopped X a t ω).1 := by
         intro x
-        have hpref : (fun j : Fin t => Fin.snoc (α := fun _ => V) ω x j.castSucc) = ω := by funext j; simp
-        simp only [stopped, Fin.snoc_castSucc, hpref]; rw [if_pos h]
+        simp only [stopped, Fin.snoc_castSucc, hpref, if_pos hp]
       simp only [e, ← Finset.sum_mul, hq1, one_mul, le_refl]
     · have hS : stopped X a t ω = (L X t ω, false) :=
-        stopped_unstopped_eq_L X a t ω (Bool.not_eq_true _ |>.mp (not_or.mp h).1)
-      have e : ∀ x, (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1 = L X t ω * Real.exp (X x) := by
+        stopped_unstopped_eq_L X a t ω (Bool.not_eq_true _ |>.mp hp)
+      have e : ∀ x, (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1 = L X (t + 1) (Fin.snoc (α := fun _ => V) ω x) := by
         intro x
-        have hpref : (fun j : Fin t => Fin.snoc (α := fun _ => V) ω x j.castSucc) = ω := by funext j; simp
-        simp only [stopped, Fin.snoc_castSucc, hpref]
-        rw [if_neg h, L, Fin.snoc_last, hpref]
+        simp only [stopped, Fin.snoc_castSucc, hpref, if_neg hp]
+        split <;> rfl
+      have eL : ∀ x, L X (t + 1) (Fin.snoc (α := fun _ => V) ω x) = L X t ω * Real.exp (X x) := by
+        intro x
+        simp only [L, Fin.snoc_castSucc, hpref, Fin.snoc_last]
       have e2 : ∑ x, q x * (L X t ω * Real.exp (X x)) = L X t ω * ∑ x, q x * Real.exp (X x) := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun x _ => by ring
-      rw [Finset.sum_congr rfl (fun x _ => by rw [e x]), e2, hS]
-      calc L X t ω * ∑ x, q x * Real.exp (X x) ≤ L X t ω * 1 := mul_le_mul_of_nonneg_left hX (hLnn t ω)
-        _ = L X t ω := mul_one _
+      calc (∑ x, q x * (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1)
+          = ∑ x, q x * (L X t ω * Real.exp (X x)) := by
+            refine Finset.sum_congr rfl fun x _ => ?_; rw [e x, eL x]
+        _ = L X t ω * ∑ x, q x * Real.exp (X x) := e2
+        _ ≤ L X t ω * 1 := mul_le_mul_of_nonneg_left hX (L_nonneg X t ω)
+        _ = (stopped X a t ω).1 := by rw [hS]; ring
   calc (∑ pref : Fin t → V, (∏ i, q (pref i)) * ∑ x, q x * (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) pref x)).1)
       ≤ ∑ pref : Fin t → V, (∏ i, q (pref i)) * (stopped X a t pref).1 :=
         Finset.sum_le_sum fun pref _ => mul_le_mul_of_nonneg_left (hstep pref)
@@ -151,9 +142,8 @@ theorem ville_stopped (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v
     | zero => intro _; simp [stopped]
     | succ n ih =>
         intro ω
-        simp only [stopped]; split
-        · exact ih _
-        · exact L_nonneg X (n + 1) ω
+        simp only [stopped]; split <;> [exact ih _; skip]
+        split <;> exact L_nonneg X (n + 1) ω
   have hind : ∀ ω : Fin n → V, (if hit X a n ω then (1:ℝ) else 0) ≤ (stopped X a n ω).1 / a := by
     intro ω
     rw [le_div_iff₀ ha]; split
@@ -171,4 +161,63 @@ theorem ville_stopped (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v
           (Finset.prod_nonneg fun i _ => hq0 _)
     _ = (∑ ω, (∏ i, q (ω i)) * (stopped X a n ω).1) / a := hsum
     _ ≤ 1 / a := div_le_div_of_nonneg_right hE ha.le
+
+/-- Префикс длины t ≤ n. -/
+def pref {n : ℕ} (ω : Fin n → V) (t : ℕ) (ht : t ≤ n) : Fin t → V :=
+  fun i => ω (Fin.castLE ht i)
+
+/-- L_t — экспонента суммы: L_t ω = exp(Σ_{i<t} X(ω i)). -/
+theorem L_eq_exp_sum (X : V → ℝ) : ∀ (t : ℕ) (ω : Fin t → V), L X t ω = Real.exp (∑ i, X (ω i)) := by
+  intro t
+  induction t with
+  | zero => intro ω; simp [L]
+  | succ t ih =>
+      intro ω
+      simp [L, ih (fun j => ω j.castSucc), Fin.sum_univ_castSucc, Fin.snoc_last, ← Real.exp_add]
+
+/-- Флаг «липкий»: поднят на префиксе t ≤ n ⇒ поднят к n. -/
+theorem hit_mono (X : V → ℝ) (a : ℝ) :
+    ∀ (t n : ℕ) (h : t ≤ n), ∀ ω : Fin n → V, hit X a t (pref ω t h) → hit X a n ω := by
+  intro t n h
+  induction n, h using Nat.le_induction with
+  | base => intro ω hh; exact hh
+  | succ n hn ih =>
+      intro ω hh
+      unfold hit at hh ⊢; rw [stopped]
+      have hpref : (fun j : Fin n => ω j.castSucc) = pref ω n (by simpa using hn) := rfl
+      have hh' : hit X a t (pref (fun j : Fin n => ω j.castSucc) t hn) := by
+        simp only [hit, pref, Fin.castSucc_castLE]
+        congr 1
+      have hhit := ih _ hh'
+      unfold hit at hhit
+      rw [if_pos hhit]; exact hhit
+
+/-- Anytime-стоп для iid holdout (форма stop-rule кода): если E_q e^{X} ≤ 1, то
+P[∃ t ≤ n: Σ_{i<t} X(ω_i) ≥ ln(1/δ)] ≤ δ. -/
+theorem anytime_stop_iid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : V → ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω t ht i)) ≤ δ := by
+  classical
+  have h : prodPq (fun _ : Fin n => q) (fun ω => hit X δ⁻¹ n ω) ≤ δ :=
+    by simpa [one_div_div] using ville_stopped q hq0 hq1 X hX δ⁻¹ (by positivity) n
+  refine le_trans (prodPq_mono _ (fun i => ⟨fun v => hq0 v, hq1⟩)
+    (fun ω : Fin n → V => ∃ t : ℕ, ∃ ht : t ≤ n, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω t ht i))
+    (fun ω => hit X δ⁻¹ n ω) ?_) h
+  intro ω ⟨t, ht, hsum⟩
+  rcases t with _ | t
+  · exfalso; simp [pref] at hsum
+    have h1 : (1:ℝ) < δ⁻¹ := by
+      exact one_lt_inv_iff₀.mpr ⟨hδ, hδ1⟩
+    have := Real.log_pos h1
+    have := Real.log_pos h1
+    have h2 : Real.log δ⁻¹ ≤ 0 := by simpa using hsum
+    linarith
+  have ht1 : t + 1 ≤ n := ht
+  have e : L X (t + 1) (pref ω (t + 1) ht1) = Real.exp (∑ i, X (pref ω (t + 1) ht1 i)) :=
+    L_eq_exp_sum X (t + 1) _
+  have hge : δ⁻¹ ≤ L X (t + 1) (pref ω (t + 1) ht1) := by
+    rw [e, ← Real.exp_log (show (0:ℝ) < δ⁻¹ by positivity), Real.exp_le_exp]; exact hsum
+  exact hit_mono X δ⁻¹ (t + 1) n ht1 ω (hit_of_ge X δ⁻¹ t _ hge)
+
 end Hagi.Probability.DiscreteVille
