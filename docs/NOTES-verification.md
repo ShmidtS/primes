@@ -320,6 +320,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
    неравенство Коши–Буняковского. В Lean это ConvexOn + HasDerivAt plumbing, ~полдня; в Mathlib
   готового нет (проверено). Более дешёвая промежуточная цель: softmax ∈ симплекс (тривиально) и
    монотонность по скорам — закрывает P1 как «посылка симплекса», но не Lipschitz-часть.
+   Оценка 2026-12-01: прямой путь без Baillon–Haddad — J = diag p − ppᵀ с 0 ⪯ J ⪯ I
+   (⇔ Var_p(u) ≤ ‖u‖² = ½Σp_ip_j(u_i−u_j)²), тогда ‖Jv‖² = ⟨v,J²v⟩ ≤ ⟨v,Jv⟩ ≤ ‖v‖²;
+   нужен PSD-аппарат (Matrix.PosSemidef + квадратичная форма) — ~полдня, потребитель тот же.
 2. **ParetoStepCert на остром drop** (§12.1): нужна LogitRange-версия batchTrainStep_cert
    (свой train-step + репликация guard-веток), ~200 строк; выигрыш — drop' = 2A²/R'² вместо 2A²/Q̄.
 2a. **Bennett holdout-хвост** — ДОКАЗАН 2026-11-30 (`Hagi/Theory/BennettHoldout.lean`: `sum_mgf_bennett_exp`, `bennett_chernoff`; E[e^{λΣ(X−μ)}] ≤ exp(n·σ²/M²·(e^M−1−M)) и P(ΣX−Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M−1−M))). Это закрывает «Catoni n*» как формулу: Bennett-хвост строго теснее Hoeffding λ²n/8 при σ² ≪ M². Открытым остаётся: (а) anytime-версия — супермартингал L_t = exp(λS_t − t·ψ) для частичных сумм в носителе prodPq (сейчас `anytime_catoni` берёт Supermartingale как посылку); (б) оптимальный λ (корень через W Ламберта) — не формализован.
