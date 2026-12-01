@@ -290,6 +290,15 @@ Map ≠ Territory: маленький выигрыш от z-as-input не опр
 A/B блокового предиктора: (indep-product без z) vs (indep-product при z) — разница CE и
 есть оценка I(X;Y|past) − I(X;Y|past,z); формализация: `indep_gap_cond` (TotalCorrelationGap.lean).
 
+### ed4c84c (сертифицировано 2026-12-02) — 16b устранён (вариант б)
+`epses` per-позиция: ε_w = 1 − w·(1−ε) для 5-/3-байтовых словарей и дальнего 12-байтового
+(cf8f33a, BYPASS_L_W); `beta = log1p(−ε_w) + ln Z¬S − ln ε_w − lg[pred]` = `boostFor ℓ S ε_w`;
+`_add = beta` без ln w; `cert_check("bypass.boost_formula", min(P(S) − (1−ε_w)) > −1e-3)`.
+По `prob_S_boost` P(S) = e^{lg+β*}/(e^{lg+β*}+Z¬S) = 1−ε_w точно ⇒ `boost_with_weight_target`
+с w=1 — согласовано. Отрицательный β* clamped к 0: P(S) > 1−ε_w (словарь увереннее цели) —
+гарантия не нарушена. TO-CODE 16 закрыт. Остаются открытыми: 17 (блоковый предиктор с z),
+18 (якоря из данных), 19 (период сброса m = ⌊(B−δ)/ε⌋, ε — измеренный дрейф).
+
 ### 6d25987 (сертифицировано 2026-12-02 с замечанием 16b) — TO-CODE 15 и 16 приняты
 15: `HAGI_SQRT_T=1` ⇒ `_sq = √(REF/T)`, `lr_muon·_sq`, `lr_adam·_sq`, `wd·_sq`; `eta_min=0.0`.
 Совпадает с `timescale_invariant_sqrt` (λ(T)η(T)T = λ_ref η_ref REF — константа) и
