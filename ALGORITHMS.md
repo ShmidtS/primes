@@ -355,7 +355,9 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
    E[S_{t+1}] ≤ E[S_t] → P[∃ t ≤ n: Σ_{i<t} X(ω_i) ≥ ln(1/δ)] ≤ δ. Применение:
    проверять holdout после каждого t; стоп при Σ X ≥ ln(1/δ) — anytime без log n
    (union bound давал бы log n). Контроль: δ = 0.05 ⇒ порог ln 20 ≈ 3.0.
-   Не следует: зависимые окна (iid — посылка), адаптивный выбор λ по данным.
+   Выбор λ по конечной сетке Λ (например |Λ| = 4): порог ln(|Λ|/δ) — `ville_finset_union`,
+   т.е. Σ_k 1/a_k ≤ δ при a_k = |Λ|/δ. Не следует: зависимые окна (iid — посылка),
+   выбор λ по тому же holdout вне сетки.
 
 Формализация: [DiscreteVille.lean](Hagi/Probability/DiscreteVille.lean), [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean)
 

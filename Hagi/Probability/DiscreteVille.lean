@@ -220,4 +220,21 @@ theorem anytime_stop_iid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, 
     rw [e, ← Real.exp_log (show (0:ℝ) < δ⁻¹ by positivity), Real.exp_le_exp]; exact hsum
   exact hit_mono X δ⁻¹ (t + 1) n ht1 ω (hit_of_ge X δ⁻¹ t _ hge)
 
+
+/-- Ville-union по конечной сетке процессов: для семейства X_k с E_q e^{X_k} ≤ 1,
+порогов a_k > 0 и Σ_{k∈S} 1/a_k ≤ δ: P[∃k ∈ S: процесс k пересёк a_k к n] ≤ δ.
+Снимает запрет «адаптивный выбор λ»: годится любая конечная сетка λ_k с
+Σ_k 1/a_k ≤ δ (например a_k = |S|/δ — loss лишь ln|S|). -/
+theorem ville_finset_union {ι : Type} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : ι → V → ℝ) (hX : ∀ k, ∑ v, q v * Real.exp (X k v) ≤ 1)
+    (a : ι → ℝ) (ha : ∀ k, 0 < a k) (n : ℕ) (S : Finset ι) (δ : ℝ)
+    (hδ : ∑ k ∈ S, 1 / a k ≤ δ) :
+    prodPq (fun _ : Fin n => q) (fun ω => ∃ k ∈ S, hit (X k) (a k) n ω) ≤ δ := by
+  classical
+  refine le_trans (prodPq_union_finset _ (fun i => ⟨fun v => hq0 v, hq1⟩) _ _) ?_
+  calc ∑ k ∈ S, prodPq (fun _ : Fin n => q) (fun ω => hit (X k) (a k) n ω)
+      ≤ ∑ k ∈ S, 1 / a k :=
+        Finset.sum_le_sum fun k _ => ville_stopped q hq0 hq1 (X k) (hX k) (a k) (ha k) n
+    _ ≤ δ := hδ
+
 end Hagi.Probability.DiscreteVille
