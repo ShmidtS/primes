@@ -237,4 +237,47 @@ theorem ville_finset_union {ι : Type} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) 
         Finset.sum_le_sum fun k _ => ville_stopped q hq0 hq1 (X k) (hX k) (a k) (ha k) n
     _ ≤ δ := hδ
 
+/-- Anytime-стоп со сдвигом (форма для Bennett-κ): если E_q e^{Y} ≤ e^{κ} и процесс
+X = Y − κ (тогда E_q e^X ≤ 1), то P[∃ t ≤ n: Σ Y_i ≥ t·κ + ln(1/δ)] ≤ δ.
+Порог обязан содержать t·κ — без него (κ = 0 при ψ > 0) граница δ недействительна. -/
+theorem anytime_stop_shifted (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (Y : V → ℝ) (κ : ℝ) (hY : ∑ v, q v * Real.exp (Y v) ≤ Real.exp κ)
+    (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        (t : ℝ) * κ + Real.log (δ⁻¹) ≤ ∑ i, Y (pref ω t ht i)) ≤ δ := by
+  classical
+  have hX : ∑ v, q v * Real.exp (Y v - κ) ≤ 1 := by
+    have h1 : ∑ v, q v * Real.exp (Y v - κ) = Real.exp (-κ) * ∑ v, q v * Real.exp (Y v) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun v _ => ?_
+      rw [show Y v - κ = -κ + Y v by ring, Real.exp_add]
+      ring
+    rw [h1]
+    calc Real.exp (-κ) * ∑ v, q v * Real.exp (Y v) ≤ Real.exp (-κ) * Real.exp κ :=
+          mul_le_mul_of_nonneg_left hY (Real.exp_pos _).le
+      _ = 1 := by rw [← Real.exp_add]; simp
+  have h := anytime_stop_iid q hq0 hq1 (fun v => Y v - κ) hX δ hδ hδ1 n
+  refine le_trans (prodPq_mono _ (fun i => ⟨fun v => hq0 v, hq1⟩)
+    (fun ω : Fin n → V => ∃ t : ℕ, ∃ ht : t ≤ n,
+      (t : ℝ) * κ + Real.log (δ⁻¹) ≤ ∑ i, Y (pref ω t ht i))
+    (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+      Real.log (δ⁻¹) ≤ ∑ i, (Y (pref ω t ht i) - κ)) ?_) h
+  intro ω ⟨t, ht, hle⟩
+  refine ⟨t, ht, ?_⟩
+  have hs : ∑ i, (Y (pref ω t ht i) - κ) = (∑ i, Y (pref ω t ht i)) - (t : ℝ) * κ := by
+    rw [Finset.sum_sub_distrib]
+    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  rw [hs]
+  linarith
+/-- Любая мажоранта E_q e^{Y} ≤ 1 + κ (κ ≥ 0), в частности Bennett
+1 + (σ²/M²)·(e^M − 1 − M) или ψ-Бернстайна 1 + σ²/M²·M²/(2(1−M/3)), годится как
+посылка сдвинутого anytime-стопа с этим κ. -/
+theorem anytime_stop_of_mgf_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (Y : V → ℝ) (κ : ℝ) (hκ : 0 ≤ κ) (hY : ∑ v, q v * Real.exp (Y v) ≤ 1 + κ)
+    (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        (t : ℝ) * κ + Real.log (δ⁻¹) ≤ ∑ i, Y (pref ω t ht i)) ≤ δ :=
+  anytime_stop_shifted q hq0 hq1 Y κ (hY.trans (by linarith [Real.add_one_le_exp κ])) δ hδ hδ1 n
 end Hagi.Probability.DiscreteVille
