@@ -161,6 +161,7 @@ import Hagi.Probability.ValCost
 import Hagi.Probability.NoiseTemperature
 import Hagi.Growth.PlasticityLedger
 import Hagi.Model.SoftmaxStep
+import Hagi.Model.UniversalScaling
 import Hagi.Model.SoftmaxHead
 import Hagi.Model.CEGradient
 import Hagi.Model.CEDescent

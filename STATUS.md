@@ -478,6 +478,10 @@
 - [Sidon.lean](Hagi/Model/Sidon.lean) — для Sidon-множества S, t(i) ∈ S, строго монотонного t, i < j, k < l: равенство t(j) − t(i) = t(l) − t(k) влечёт i = k и j = l. — `sidon_pair_diff_injective`
 - [SoftmaxStep.lean](Hagi/Model/SoftmaxStep.lean) — для одномерной CE с логитом w производная равна −1/(1 + e^w), градиент глобально 1/4-липшицев. — `logitCE_deriv`, `grad_lipschitz`
 
+- [UniversalScaling.lean](Hagi/Model/UniversalScaling.lean) — universal scaling law (3.1): срез L(x) = (1−Φ(x))·L_off + Φ(x)·(L* + α·C^β) переписывается как [(1−Φ)L_off + Φ·L*] + (α·Φ(x))·C^β — показатель β один для всех срезов x; при Φ(1) = 1 срез x = 1 — концевой закон L* + α·C^β. — `universal_slice_same_exponent`, `universal_end_point`
+  (active + stale)/active = 1 + stale/active при active > 0 — TPP_body/TPP_active фиксируется отношением stale/active. — `tpp_body_ratio_invariant`
+  при A ≥ 0, R ≥ 0, Q > 0 и num(1) > 0: Φ(x) = num(x)/num(1), num(x) = A + 1/(x − x²/2 + Q) + R(1−x), не возрастает на [0,1] и Φ(x) ≥ 1 = Φ(1) — область значений [1, ∞) выведена. — `phiLinear_antitone`, `phiLinear_ge_one`, `phiLinear_one`
+
 - [SourceMixture.lean](Hagi/Model/SourceMixture.lean) — если Σλ = 1 и каждый источник нормирован, смесь нормирована; неотрицательность смеси дополнительно требует λ ≥ 0 и p(s, x) ≥ 0. — `mixture_sum_one`, `mixture_nonneg`
 - [SpecDecoding.lean](Hagi/Model/SpecDecoding.lean) — anchorSeq(α, x, n) = ema(1−α, x, n); при 0 ≤ α ≤ 1 и всех x(t) ∈ [lo, hi] вся якорная траектория лежит в [lo, hi]. — `anchor_eq_ema`, `anchor_stable`
 
