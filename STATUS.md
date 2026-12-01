@@ -307,6 +307,10 @@
   если d(M_{m·i}, P*) ≤ δ на каждом уровне m·i, шаги ≤ ε и r < m, то d(M_{m·q+r}, P*) ≤ δ + ε·r — периодический сброс ограничивает дрейф величиной δ + m·ε независимо от числа ступеней q (критерий частоты сброса). — `relay_periodic_reset`
   если сертификат уровня m дан в KL: klDef(p_{M_m}, p*) ≤ κ (обе pmf строго положительны), то по Пинскеру d(M_K, p*) ≤ √(2κ) + Σ_{j=m}^{K−1} drift j — мост от KL-сертификатов кода (nat) к TV-метрике. — `relay_kl_reset`
 
+- [MacroButterfly.lean](Hagi/Probability/MacroButterfly.lean) — «эффект бабочки» при сжатии 0 → k: макро-состояние T : V → W, push p T w = Σ_{T v = w} p v; Σ_w push = Σ_v p, p v ≤ push p T (T v), H(T X) = −Σ_v p_v·ln p_{T v}. — `push`, `push_sum`, `push_self_le`, `ent_push`
+  H(T X) ≤ H(X): разность — сумма членов p_v·ln(p_{T v}/p_v) ≥ 0; неинъективный T теряет информацию. — `macro_entropy_le`
+  если T v = T v' и q постоянна на волокне, то |p v − q v| + |p v' − q v'| ≥ |p v − p v'|: противоположные микро-продолжения в одном волокне неразличимы для якоря уровня k. — `fiber_collision_bound`
+
 - единый concentration-API для Hoeffding-семейства средних хвостов: concConfidence(ε, n) = e^(−2nε²) — канонический односторонний [0,1] confidence; concConfidenceTwoSided(ε, n) = 2·exp(−2nε²); парный радиус concRadius(δ, n) = √(ln(1/δ)/(2n)) с двойственностью concRadius_valid; concConfidence_pm1_rescale — [−1,1]-форма гейта e^(−nη²/2) есть concConfidence(η/2, n) (радиус на [−1,1] удваивается). — `concConfidence`, `concConfidenceTwoSided`, `concRadius`, `concRadius_valid`, `concConfidence_pm1_rescale`
 
 - EB-confidence как дополнение Freedman — σ̂-подстановка + аддитивный член (Maurer–Pontil). — `freedman_tail_two_sided`, `eb_radius_algebra`, `empirical_bernstein_bound`, `empirical_bernstein_mean_bound`

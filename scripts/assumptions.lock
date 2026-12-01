@@ -1,7 +1,7 @@
 h_emp files: 36
 h_emp identifiers: 112
 h_emp proven theorems: 6
-primitive defs: 13
+primitive defs: 14
 operational premise names: 11
 
 [premise classes]
@@ -66,6 +66,7 @@ Hagi/Math/Info/InfoCore.lean:softmaxP
 Hagi/Math/Info/InfoCore.lean:tvDef
 Hagi/Math/Info/InfoCore.lean:tvHalf
 Hagi/Probability/AnchorRelay.lean:tvDist
+Hagi/Probability/MacroButterfly.lean:ent
 Hagi/Research/OmniState.lean:entryCount
 Hagi/Step/Upgrades.lean:softmaxW
 Hagi/Theory/ArchiverCodeLength.lean:entBits
