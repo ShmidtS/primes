@@ -264,6 +264,16 @@ certified_step: ρ в точке η₀, C = ΣR²/8 + 2ρΣ‖D‖², η_cert = 
 `admit_two_conditions_false_le`), e42ced0 (worst_growth на Clipped-EB — наш
 `clip_one_sided_le_sym`) — приняты.
 
+### 849ce54, e73258e, a89550a, f714136 (сертифицировано 2026-12-01, с замечанием 14)
+e73258e wf: водонапорение как опция (default sqrt) — по смыслу RepairShare.lean, НО уровень
+r = 0.5·min(costs) — эвристика, не минимаксный r*; формализовано `waterfill_rstar_closed`,
+исправление — TO-CODE 14. a89550a: откатанные домены не участвуют в worst-гейте — согласовано с
+AnytimeHoldoutStop (rollback ⇒ окно не в счёт). f714136 REPAIR_COST=anchor: Δ от опоры
+(накопленное забывание) — соответствует модели `resid` (Δ — прирост от базы), корректнее чем
+post−pre за приём; REPAIR_FLOOR — поверхностный пол, требует cert_check Σ share = 1.
+849ce54 — диагностика (anytime, step_efficiency) ✓.
+
+
 ### 3757750 (сертифицировано 2026-12-01, с замечанием)
 13h cert_check внедрён: hedge η·clip, C > 0 + step_eff ≤ 1, anytime.premises
 (λc < 3, κ ≥ 0, |d| ≤ clip, ndim) — корректно; нарушения пишутся в журнал и дают HOLD.
