@@ -201,4 +201,46 @@ theorem indep_gap_eq_zero_iff_indep (hp : JointPMF p) :
 
 end Gap
 
+section Latent
+
+variable {Z : Type*} [Fintype Z] [DecidableEq Z] [Nonempty Z]
+
+/-- Условное совместное распределение `(X, Y) | Z = z`. -/
+noncomputable def condJoint (p : X × Y × Z → ℝ) (z : Z) : X × Y → ℝ :=
+  fun w => p (w.1, w.2, z) / ∑ u : X × Y, p (u.1, u.2, z)
+
+/-- **Латент не обнуляет зазор бесплатно**: при фиксированном `z` зазор независимого
+предиктора равен `I(X; Y | Z = z) ≥ 0`; усреднённый по `z` зазор — это `I(X; Y | Z)`,
+и латент полезен ровно настолько, насколько уменьшает условную взаимную информацию. -/
+theorem indep_gap_cond (p : X × Y × Z → ℝ) (hp : ∀ w, 0 < p w) (z : Z) :
+    ceDef (condJoint p z) (indepProd (condJoint p z)) - ceDef (condJoint p z) (condJoint p z)
+      = ∑ x, leftMarginal (condJoint p z) x
+          * klDef (conditionalRow (condJoint p z) x) (rightMarginal (condJoint p z)) := by
+  have hz : (0 : ℝ) < ∑ u : X × Y, p (u.1, u.2, z) := Finset.sum_pos (fun u _ => hp _) Finset.univ_nonempty
+  have hj : JointPMF (condJoint p z) := by
+    refine ⟨?_, ?_⟩
+    · intro w
+      show 0 < p (w.1, w.2, z) / ∑ u : X × Y, p (u.1, u.2, z)
+      exact div_pos (hp (w.1, w.2, z)) hz
+    unfold condJoint
+    rw [← Finset.sum_div, div_self hz.ne']
+  exact indep_gap_eq_mutual (condJoint p z) hj
+
+/-- Средний по латенту зазор — неотрицательная взвешенная сумма условных взаимных информаций. -/
+theorem indep_gap_cond_nonneg (p : X × Y × Z → ℝ) (hp : ∀ w, 0 < p w) :
+    0 ≤ ∑ z, (∑ u : X × Y, p (u.1, u.2, z)) *
+      (ceDef (condJoint p z) (indepProd (condJoint p z)) - ceDef (condJoint p z) (condJoint p z)) := by
+  refine Finset.sum_nonneg fun z _ => mul_nonneg (Finset.sum_nonneg fun u _ => (hp (u.1, u.2, z)).le) ?_
+  have hz : (0 : ℝ) < ∑ u : X × Y, p (u.1, u.2, z) := Finset.sum_pos (fun u _ => hp _) Finset.univ_nonempty
+  have hj : JointPMF (condJoint p z) := by
+    refine ⟨?_, ?_⟩
+    · intro w
+      show 0 < p (w.1, w.2, z) / ∑ u : X × Y, p (u.1, u.2, z)
+      exact div_pos (hp (w.1, w.2, z)) hz
+    unfold condJoint
+    rw [← Finset.sum_div, div_self hz.ne']
+  exact indep_gap_nonneg (condJoint p z) hj
+
+end Latent
+
 end Hagi.Probability.TotalCorrelationGap
