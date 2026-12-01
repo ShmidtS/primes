@@ -264,6 +264,12 @@ certified_step: ρ в точке η₀, C = ΣR²/8 + 2ρΣ‖D‖², η_cert = 
 `admit_two_conditions_false_le`), e42ced0 (worst_growth на Clipped-EB — наш
 `clip_one_sided_le_sym`) — приняты.
 
+### 3757750 (сертифицировано 2026-12-01, с замечанием)
+13h cert_check внедрён: hedge η·clip, C > 0 + step_eff ≤ 1, anytime.premises
+(λc < 3, κ ≥ 0, |d| ≤ clip, ndim) — корректно; нарушения пишутся в журнал и дают HOLD.
+НЕ ловит единицы: 13g (сумма по элементам с κ для mean) остаётся в коде (строки 840–847).
+Дополнение в TO-CODE: anytime.units (Y_mode mean|sum; sum запрещён при λmc ≥ 3).
+
 ### 6433d4e, 88aca29, 41377c1 (сертифицировано 2026-12-01, с замечанием 13g)
 41377c1 13f: κ_w = ψ(λc)/4 (mean-версия) ✓, но суммирование осталось по ЭЛЕМЕНТАМ
 (λ·d_i.sum(), t = d_i.size, hist по элементам) — сумма с κ для mean ⇒ порог занижен

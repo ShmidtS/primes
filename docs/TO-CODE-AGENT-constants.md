@@ -165,6 +165,17 @@
     не применение границы. Это дешёвая страховка от рассинхронизации единиц, которую
     комментарии не ловят.
 
+13g ОСТАЁТСЯ ОТКРЫТЫМ (проверка 3757750): optimal_lm.py:840–847 по-прежнему `_n_new = d_i.size`,
+    `stop_sum[0] += λ·d_i.sum()`, `any_hist.extend(d_i.tolist())` — сумма по элементам с
+    κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
+    но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
+    или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.
+    Тело: y_w = λ·(d_i.mean() if mean else d_i.sum()); stop_sum[0] += y_w; stop_sum[1] += 1;
+    any_hist.append(y_w/λ). Sum-режим при m ≈ 100 даёт λmc ≈ 9.5 > 3 ⇒ HOLD — верно: сумма
+    по окну из 100 элементов не сертифицируема (`anytime_stop_window`: κ_w ~ ψ(λmc)/(λ²m)).
+    Mean-режим: κ_w = ψ(λc)/4, σ̂² по прошлым mean_w ≤ c²/4 ✓.
+
+
 ## Не менять (EXACT)
 
 `paired_margin_eb`: `L = ln(2·n_states/δ)` = `PairedGain.admit_false_le`; радиус
