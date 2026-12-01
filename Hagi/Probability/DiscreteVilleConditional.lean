@@ -1,0 +1,196 @@
+import Hagi.Probability.DiscreteVille
+import Hagi.Probability.Azuma
+
+/-!
+# DiscreteVilleConditional — anytime-стоп с приращениями, зависящими от истории
+
+Обобщение `DiscreteVille.lean`: приращение X_t(ω_{<t}, v) зависит от прошлого
+(λ_t по выборочной σ̂², data-зависимый шаг). Процесс
+L_{t+1} = L_t · e^{X_t(ω_{<t}, ω_t)} — супермартингал при условной посылке
+∀ t ω, Σ_v q(v)·e^{X_t(ω, v)} ≤ 1; Ville даёт P[∃t ≤ n: L_t ≥ a] ≤ 1/a.
+Делает законным адаптивный выбор λ по прошлым наблюдениям (TO-CODE 13e).
+-/
+
+set_option relaxedAutoImplicit false
+
+namespace Hagi.Probability.DiscreteVilleConditional
+
+open Hagi.Probability
+
+variable {V : Type} [Fintype V] [Nonempty V]
+
+/-- Процесс с условными приращениями: L_0 = 1, L_{t+1}(ω) = L_t(ω_{<t})·e^{X_t(ω_{<t}, ω_t)}. -/
+noncomputable def LC (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) : ∀ t : ℕ, (Fin t → V) → ℝ
+  | 0, _ => 1
+  | (t + 1), ω => LC X t (fun j => ω j.castSucc) * Real.exp (X t (fun j => ω j.castSucc) (ω (Fin.last t)))
+
+theorem LC_nonneg (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) : ∀ (t : ℕ) (ω : Fin t → V), 0 ≤ LC X t ω := by
+  intro t ω
+  induction t with
+  | zero => simp [LC]
+  | succ t ih => simp only [LC]; exact mul_nonneg (ih _) (Real.exp_pos _).le
+
+/-- Остановленный процесс: пока флаг опущен, значение = L_t; при первом пересечении
+L_{t+1} ≥ a значение замораживается и флаг поднимается. -/
+noncomputable def stoppedC (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) : ∀ t : ℕ, (Fin t → V) → ℝ × Bool
+  | 0, _ => (1, false)
+  | (t + 1), ω =>
+      if (stoppedC X a t (fun j => ω j.castSucc)).2 then (stoppedC X a t (fun j => ω j.castSucc))
+      else if a ≤ LC X (t + 1) ω then (LC X (t + 1) ω, true)
+      else (LC X (t + 1) ω, false)
+
+/-- Попадание: флаг поднят к моменту n. -/
+def hitC (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) (n : ℕ) (ω : Fin n → V) : Prop :=
+  (stoppedC X a n ω).2 = true
+
+/-- Флаг поднят ⇒ a ≤ значение. -/
+theorem stoppedC_val_ge (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V), hitC X a t ω → a ≤ (stoppedC X a t ω).1 := by
+  intro t
+  induction t with
+  | zero => intro ω h; simp [hitC, stoppedC] at h
+  | succ t ih =>
+      intro ω h
+      unfold hitC at h; rw [stoppedC] at h ⊢
+      by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
+      · rw [if_pos hp] at h ⊢; exact ih _ hp
+      · rw [if_neg hp] at h ⊢
+        by_cases hc : a ≤ LC X (t + 1) ω
+        · rw [if_pos hc] at h ⊢; exact hc
+        · rw [if_neg hc] at h; simp at h
+
+/-- Флаг опущен ⇒ значение = L. -/
+theorem stoppedC_unstopped_eq_L (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V), (stoppedC X a t ω).2 = false →
+      stoppedC X a t ω = (LC X t ω, false) := by
+  intro t
+  induction t with
+  | zero => intro ω h; rfl
+  | succ t ih =>
+      intro ω h
+      rw [stoppedC] at h ⊢
+      by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
+      · rw [if_pos hp] at h; rw [h] at hp; simp at hp
+      · rw [if_neg hp] at h ⊢
+        by_cases hc : a ≤ LC X (t + 1) ω
+        · rw [if_pos hc] at h ⊢; exact absurd h (by simp)
+        · rw [if_neg hc] at h ⊢
+
+/-- a ≤ L_t ⇒ флаг поднят (глубина ≥ 1). -/
+theorem hitC_of_ge (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin (t + 1) → V) :
+    a ≤ LC X (t + 1) ω → hitC X a (t + 1) ω := by
+  intro h
+  unfold hitC; rw [stoppedC]
+  by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
+  · rw [if_pos hp]; exact hp
+  · rw [if_neg hp, if_pos h]
+
+/-- Супермартингальный шаг: Σ_v q(v)·S_{t+1}(ω·v) ≤ S_t(ω). -/
+theorem stoppedC_step_le (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ) (a : ℝ) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X t ω v) ≤ 1) (ω : Fin t → V) :
+    (∑ v, q v * (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1)
+      ≤ (stoppedC X a t ω).1 := by
+  classical
+  have hpref : ∀ v : V, (fun j : Fin t => Fin.snoc (α := fun _ => V) ω v j.castSucc) = ω := by
+    intro v; funext j; simp
+  by_cases hp : (stoppedC X a t ω).2 = true
+  · have e : ∀ v, (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1 = (stoppedC X a t ω).1 := by
+      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, if_pos hp]
+    simp only [e, ← Finset.sum_mul, hq1, one_mul, le_refl]
+  · have hS : stoppedC X a t ω = (LC X t ω, false) :=
+      stoppedC_unstopped_eq_L X a t ω (Bool.not_eq_true _ |>.mp hp)
+    have e : ∀ v, (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1 = LC X (t + 1) (Fin.snoc (α := fun _ => V) ω v) := by
+      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, if_neg hp]; split <;> rfl
+    have eL : ∀ v, LC X (t + 1) (Fin.snoc (α := fun _ => V) ω v) = LC X t ω * Real.exp (X t ω v) := by
+      intro v; simp only [LC, Fin.snoc_castSucc, hpref v, Fin.snoc_last]
+    rw [hS]
+    calc (∑ v, q v * (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1)
+        = ∑ v, q v * (LC X t ω * Real.exp (X t ω v)) := by
+          refine Finset.sum_congr rfl fun v _ => ?_; rw [e v, eL v]
+      _ = LC X t ω * ∑ v, q v * Real.exp (X t ω v) := by
+          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun v _ => by ring
+      _ ≤ LC X t ω * 1 := mul_le_mul_of_nonneg_left (hX t ω) (LC_nonneg X t ω)
+      _ = (LC X t ω, false).1 := by simp
+
+/-- Флаг «липкий»: поднят на префиксе t ≤ n ⇒ поднят к n. -/
+theorem hitC_mono (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) :
+    ∀ (t n : ℕ) (h : t ≤ n), ∀ ω : Fin n → V,
+      hitC X a t (Hagi.Probability.DiscreteVille.pref ω t h) → hitC X a n ω := by
+  intro t n h
+  induction n, h using Nat.le_induction with
+  | base => intro ω hh; exact hh
+  | succ n hn ih =>
+      intro ω hh
+      unfold hitC at hh ⊢; rw [stoppedC]
+      have hh' : hitC X a t (Hagi.Probability.DiscreteVille.pref (fun j : Fin n => ω j.castSucc) t hn) := by
+        simp only [hitC, Hagi.Probability.DiscreteVille.pref]
+        congr 1
+      have hhit := ih _ hh'
+      unfold hitC at hhit
+      rw [if_pos hhit]; exact hhit
+
+/-- Условный Ville: P[∃ t ≤ n: L_t ≥ a] ≤ 1/a для a > 0. -/
+theorem ville_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X t ω v) ≤ 1)
+    (a : ℝ) (ha : 1 < a) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) ≤ 1 / a := by
+  classical
+  -- E[S_n] ≤ 1
+  have ha0 : 0 < a := lt_trans zero_lt_one ha
+  have hE : prodE (fun _ : Fin n => q) (fun ω => (stoppedC X a n ω).1) ≤ 1 := by
+    induction n with
+    | zero => simp [prodE, prodDens, stoppedC]
+    | succ n ih =>
+        have hsnoc := prodE_snoc (fun _ : Fin (n + 1) => q) (fun ω => (stoppedC X a (n + 1) ω).1)
+        rw [hsnoc]
+        calc (∑ ω : Fin n → V, (∏ i, q (ω i)) * ∑ v, q v * (stoppedC X a (n + 1) (Fin.snoc (α := fun _ => V) ω v)).1)
+            ≤ ∑ ω : Fin n → V, (∏ i, q (ω i)) * (stoppedC X a n ω).1 :=
+              Finset.sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left (stoppedC_step_le X q a hq1 hX ω)
+                (Finset.prod_nonneg fun i _ => hq0 _)
+          _ = prodE (fun _ : Fin n => q) (fun ω => (stoppedC X a n ω).1) := rfl
+          _ ≤ 1 := ih
+  have hval_nn : ∀ (m : ℕ) (ω : Fin m → V), 0 ≤ (stoppedC X a m ω).1 := by
+    intro m
+    induction m with
+    | zero => intro _; simp [stoppedC]
+    | succ m ih =>
+        intro ω
+        simp only [stoppedC]; split
+        · exact ih _
+        · split <;> exact LC_nonneg X (m + 1) ω
+  have hind : ∀ ω : Fin n → V, (if hitC X a n ω then (1:ℝ) else 0) ≤ (stoppedC X a n ω).1 / a := by
+    intro ω
+    rw [le_div_iff₀ ha0]; split
+    · simpa using stoppedC_val_ge X a n ω ‹_›
+    · simpa using hval_nn n ω
+  unfold prodPq prodE prodDens at *
+  simp only
+  have hsum : (∑ ω, (∏ i, q (ω i)) * ((stoppedC X a n ω).1 / a))
+      = (∑ ω, (∏ i, q (ω i)) * (stoppedC X a n ω).1) / a := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun ω _ => by rw [mul_div_assoc']
+  -- событие ∃t ≤ n: a ≤ L_t влечёт hitC: a ≤ L_t на префиксе t ⇒ флаг к t+1; липкость до n
+  have hmono : ∀ ω : Fin n → V, (∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) → hitC X a n ω := by
+    intro ω ⟨t, ht, hle⟩
+    rcases t with _ | t
+    · exfalso; have h1 : LC X 0 (Hagi.Probability.DiscreteVille.pref ω 0 ht) = 1 := rfl; rw [h1] at hle; linarith
+    have ht1 : t + 1 ≤ n := ht
+    have h1 : hitC X a (t + 1) (Hagi.Probability.DiscreteVille.pref ω (t + 1) ht1) :=
+      hitC_of_ge X a t _ hle
+    exact hitC_mono X a (t + 1) n ht1 ω h1
+  calc (∑ ω, (∏ i, q (ω i)) * if (∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) then 1 else 0)
+      ≤ ∑ ω, (∏ i, q (ω i)) * ((stoppedC X a n ω).1 / a) :=
+        Finset.sum_le_sum fun ω _ => by
+          refine mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun i _ => hq0 _)
+          split
+          · rename_i hev
+            have h := hind ω
+            rw [if_pos (hmono ω hev)] at h
+            exact h
+          · exact div_nonneg (hval_nn n ω) ha0.le
+    _ = (∑ ω, (∏ i, q (ω i)) * (stoppedC X a n ω).1) / a := hsum
+    _ ≤ 1 / a := div_le_div_of_nonneg_right hE ha0.le
+
+end Hagi.Probability.DiscreteVilleConditional
