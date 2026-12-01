@@ -52,6 +52,12 @@
 - [InexactContraction.lean](Hagi/Optimization/InexactContraction.lean) — при 0 < q < 1, ε ≥ 0, x_{k+1} ≤ q·x_k + ε, B > 0, x₀ ≤ B и q^K < (τ − ε/(1−q))/B: x_K < τ. — `inexact_contraction_halt`
 - [LRSchedule.lean](Hagi/Optimization/LRSchedule.lean) — для непустого конечного множества C и ε: polyWeights C eps неотрицательны и в сумме дают 1; при ε > 0 и C u < C w веса строго монотонны: вес u больше веса w. — `polyWeights_strict_mono`
 
+- [LastIterateConvex.lean](Hagi/Optimization/LastIterateConvex.lean) — член дисперсии last-iterate выпуклого SGD varTerm(η,T) = ½·Σ_{τ<T−1} η_τ²/S_{τ+1} + η_{T−1}/2, S_k = Σ_{τ∈[k,T)} η_τ: S_k = η_k + S_{k+1} и 1/S_k = 1/S_{k+1} − η_k/(S_k·S_{k+1}). — `sufSum_succ`, `sufSum_inv_split`
+  при T ≥ 1 и линейном затухании s_τ = (T−τ)/T: каждый член s_τ²/S_{τ+1} ≤ 4/T и varTerm ≤ 2 — O(1/√T) без ln T. — `linear_decay_term_bound`, `linear_decay_varTerm_le`
+  при 0 < c_min ≤ s_t ≤ 1 (t ≤ T): Σ_{τ<T−1} c_min²/(T−1−τ) ≤ 2·varTerm — гармонический рост Ω(ln T), любой положительный пол расписания проигрывает. — `positive_floor_varTerm_ge`
+  при T > 0: (λ_ref/√T)·(η_ref/√T)·T = λ_ref·η_ref — произведение decoupled-WD λ·η·T инвариантно к масштабу времени. — `timescale_invariant_sqrt`
+  при η₀ > 0: |−η₀| − 0 > 0²/(2η₀) + η₀/2 — коэффициент ½ при η_{T−1} верен для w_{T−1}, но не для точки w_T после шага (T = 1). — `last_iterate_T1_half_counterex`
+
 - [Momentum.lean](Hagi/Optimization/Momentum.lean) — при q > 0, β, δ ≥ 0, q + β < 1 и e_{k+1} ≤ q·e_k + β·e_{k−1} + δ ошибка ограничена полом δ/(1−q−β) плюс затухающим членом с темпом momentumRate q β. — `momentum_floor`, `momentumRate`
 - [MomentumHB.lean](Hagi/Optimization/MomentumHB.lean) — при 0 < β < 1 и (1−√β)² ≤ η·μ ≤ (1+√β)² дискриминант неположителен; для корня уравнения λ² − tλ + β = 0 при β > 0 и дискриминанте ≤ 0 модуль корня ограничен (hb_root_modulus). — `hb_discriminant_interval`, `hb_root_modulus`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`

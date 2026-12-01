@@ -87,6 +87,14 @@ N = 115 072.
    `CosineAnnealingLR` с `eta_min = 0` (lm.py:404) ⇒ sched(T) = 0;
    доказанный коридор — [3/20, 1] (`cosine_sched_bounds`). Код выходит
    ниже доказанного минимума; шаги в конце цикла не покрыты теоремой.
+   Уточнение (universal scaling, `linear_decay_varTerm_le` /
+   `positive_floor_varTerm_ge`, [LastIterateConvex.lean](../Hagi/Optimization/LastIterateConvex.lean)):
+   расписание, затухающее до 0, даёт по last-iterate выпуклого SGD
+   varTerm ≤ 2 (O(1/√T) без ln T); любой пол c_min > 0 даёт
+   Σ c_min²/(T−1−τ) ≤ 2·varTerm, т.е. проигрыш Ω(ln T). Иными словами,
+   eta_min = 0 прав по скорости, акоридор [3/20, 1] — это предмет
+   `cosine_sched_bounds`, а не требование к полу: не «ложная тревога»,
+   а два разных утверждения о разных расписаниях.
 2. **Growth L.** Код подставляет значение CE-функции потерь в роль L
    (unified.py:400-405); теорема требует Lipschitz-константу majorizer
    (`nl_drop_optimal`). Пока L ≠ Lipschitz, `signal ≤ c_add` — не
