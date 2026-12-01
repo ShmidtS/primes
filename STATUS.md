@@ -300,6 +300,11 @@
 - [TotalCorrelationGap.lean](Hagi/Probability/TotalCorrelationGap.lean) — закон сохранения сложности блоковой дистилляции: для строго положительного p на X×Y и независимого предиктора indepProd p (x,y) = p_X(x)·p_Y(y) зазор CE(p, p_X⊗p_Y) − CE(p, p) = Σ_x p_X(x)·KL(p(·|x) ‖ p_Y) — взаимная информация I(X;Y). — `indep_gap_eq_mutual`
   зазор ≥ 0; зазор = 0 ⇔ p(x,y) = p_X(x)·p_Y(y) для всех (x,y): однопроходная дистилляция блока безубыточна тогда и только тогда, когда элементы блока независимы (латент z, обнуляющий условную взаимную информацию, обязателен). — `indep_gap_nonneg`, `indep_gap_eq_zero_iff_indep`
 
+- [AnchorRelay.lean](Hagi/Probability/AnchorRelay.lean) — эстафета якорей M₀ → M₁ → … → M_K для функции расстояния D (рефлексивность, симметрия, треугольник; tvDef — пример через tvDist): телескоп дрейфа d(M_K, P*) ≤ d(M_0, P*) + Σ_{j<K} d(M_j, M_{j+1}) — без внешнего якоря сумма дрейфов единственная граница. — `Dist`, `chain_le_sum`, `relay_telescope`, `tvDist`
+  если каждый шаг ≥ ε, то max(d(M_K,P*), d(M_{K+1},P*)) ≥ ε/2 — якорь не ближе к истине, чем полшага. — `relay_floor`
+  если уровень m ≤ K имеет внешние данные/верификатор с d(M_m, P*) ≤ δ, то d(M_K, P*) ≤ δ + Σ_{j=m}^{K−1} drift j — сброс накопленного дрейфа. — `relay_reset`
+  при drift j ≤ c·q^j, 0 ≤ q < 1: Σ_{j<K} drift j ≤ c/(1−q) — бюджет ограничен независимо от глубины лестницы. — `relay_geometric_budget`, `pow_le_one_of_lt_one`
+
 - единый concentration-API для Hoeffding-семейства средних хвостов: concConfidence(ε, n) = e^(−2nε²) — канонический односторонний [0,1] confidence; concConfidenceTwoSided(ε, n) = 2·exp(−2nε²); парный радиус concRadius(δ, n) = √(ln(1/δ)/(2n)) с двойственностью concRadius_valid; concConfidence_pm1_rescale — [−1,1]-форма гейта e^(−nη²/2) есть concConfidence(η/2, n) (радиус на [−1,1] удваивается). — `concConfidence`, `concConfidenceTwoSided`, `concRadius`, `concRadius_valid`, `concConfidence_pm1_rescale`
 
 - EB-confidence как дополнение Freedman — σ̂-подстановка + аддитивный член (Maurer–Pontil). — `freedman_tail_two_sided`, `eb_radius_algebra`, `empirical_bernstein_bound`, `empirical_bernstein_mean_bound`
