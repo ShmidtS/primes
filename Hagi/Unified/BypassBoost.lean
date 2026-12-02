@@ -174,4 +174,33 @@ theorem boost_calib_optimum (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 < p
   rw [Real.log_div (ne_of_gt hc0) (ne_of_gt hp0), Real.log_div (by linarith) (by linarith)] at h
   linarith
 
+/-- **Температура (АРУ) по контексту**: если логит `ℓ = ln(c/(1−c))` откалиброван под
+истинную надёжность `c`, то масштабирование `s·ℓ` (`s > 0`) даёт предиктор
+`p_s = 1/(1+e^{−sℓ})` с `p_1 = c`, и избыток CE равен `KL(Bern(c) ‖ Bern(p_s)) ≥ 0`
+с равенством только при `s = 1` (если `c ≠ 1/2`). Неограниченная АРУ (`s → ∞`) —
+сверх-уверенность на шаблонах и «взрыв» на незнакомых числах (lab: `ac_var = 5.98`);
+ограничение коридором — это ограничение избытка KL. -/
+theorem temp_scale_excess (c s : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hs : 0 < s) :
+    -c * Real.log c - (1 - c) * Real.log (1 - c)
+      ≤ -c * Real.log (1 / (1 + Real.exp (-s * Real.log (c / (1 - c)))))
+        - (1 - c) * Real.log (1 - 1 / (1 + Real.exp (-s * Real.log (c / (1 - c))))) := by
+  have hexp : Real.exp (-Real.log (c / (1 - c))) = (1 - c) / c := by
+    rw [Real.exp_neg, Real.exp_log (by positivity : 0 < c / (1 - c)), inv_div]
+  have hp1 : (1 : ℝ) / (1 + Real.exp (-1 * Real.log (c / (1 - c)))) = c := by
+    simp only [neg_one_mul]
+    rw [hexp]
+    have hc' : (0 : ℝ) ≠ 1 - c := by linarith
+    field_simp [hc']
+    ring
+  have hp' : 0 < 1 / (1 + Real.exp (-s * Real.log (c / (1 - c)))) := by positivity
+  have hp'1 : 1 / (1 + Real.exp (-s * Real.log (c / (1 - c)))) < 1 := by
+    have : 0 < Real.exp (-s * Real.log (c / (1 - c))) := Real.exp_pos _
+    exact (div_lt_one (by linarith : (0:ℝ) < 1 + Real.exp (-s * Real.log (c / (1 - c))))).2 (by linarith)
+  have h := boost_calib_optimum c (1 / (1 + Real.exp (-s * Real.log (c / (1 - c))))) hc0 hc1 hp' hp'1
+  have h1 : -c * Real.log c - (1 - c) * Real.log (1 - c)
+      = -c * Real.log (1 / (1 + Real.exp (-1 * Real.log (c / (1 - c)))))
+        - (1 - c) * Real.log (1 - 1 / (1 + Real.exp (-1 * Real.log (c / (1 - c))))) := by
+    rw [hp1]
+  exact h1 ▸ h
+
 end Hagi.Unified.BypassBoost

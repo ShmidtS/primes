@@ -191,4 +191,20 @@ theorem prior_floor_cost (p : V → ℝ) (α : ℝ) (hα0 : 0 < α) (hα1 : α <
 
 end PriorInit
 
+open Hagi.Prelude in
+/-- **Волну дефицита нельзя вычесть сдвигом логита**: сдвиг `z + g(c)`, зависящий только
+от контекста, не меняет распределение — softmax инвариантен к константе. Поэтому
+периодическая компонента дефицита `d_t = ln(p/q)` снимается только изменением формы
+`q(·|c)` по контексту (лаговые/периодические признаки), а не калибровкой. -/
+theorem softDef_shift_invariant {V : Type*} [Fintype V] [Nonempty V] (z : V → ℝ) (c : ℝ) :
+    softDef (fun v => z v + c) = softDef z := by
+  funext v
+  have hpos : 0 < ∑ b, Real.exp (z b) := Finset.sum_pos (fun b _ => Real.exp_pos (z b)) Finset.univ_nonempty
+  show Real.exp (z v + c) / ∑ b, Real.exp (z b + c) = Real.exp (z v) / ∑ b, Real.exp (z b)
+  have hsum : ∑ b, Real.exp (z b + c) = Real.exp c * ∑ b, Real.exp (z b) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun b _ => by rw [Real.exp_add (z b) c]; ring
+  rw [Real.exp_add (z v) c, hsum]
+  field_simp [hpos.ne']
+
 end Hagi.Probability
