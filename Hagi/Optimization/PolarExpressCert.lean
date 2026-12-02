@@ -424,4 +424,24 @@ theorem polar_express_bad_coeff_counterex :
 
 end Instantiations
 
+section ThreeMM
+
+open Matrix
+
+/-- **PolarExpress-3mm**: матричный шаг `a·X + b·X³ + c·X⁵` требует лишь `X³` и
+`X⁵`; квинтика `X⁵ = X·(XᵀX)·(XᵀX)` (по сингулярным значениям — `x⁵`) вычисляется
+за три умножения: `X₂ = X·Xᵀ`, `X₃ = X₂·X`, `X₅ = X₂·X₃` — чистая ассоциативность,
+без четвёртого произведения. Вместе с `X³ = X·(XᵀX)` шаг — 5 умножений вместо 6. -/
+theorem polar_3mm_eq {n : Type*} [Fintype n] [DecidableEq n] (X : Matrix n n ℝ) :
+    X * Xᵀ * (X * Xᵀ * X) = X * (Xᵀ * X) * (Xᵀ * X) := by
+  simp only [Matrix.mul_assoc]
+
+/-- Грамова форма: `(XᵀX)² = Xᵀ·(X·Xᵀ)·X` — левый множитель `X₂ = X·Xᵀ`
+вычисляется один раз и на `X`, и на `Xᵀ`. -/
+theorem polar_3mm_gram {n : Type*} [Fintype n] [DecidableEq n] (X : Matrix n n ℝ) :
+    (Xᵀ * X) * (Xᵀ * X) = Xᵀ * (X * Xᵀ) * X := by
+  simp only [Matrix.mul_assoc]
+
+end ThreeMM
+
 end Hagi.Optimization

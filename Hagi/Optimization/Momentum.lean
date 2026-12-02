@@ -859,4 +859,21 @@ theorem anderson_momentum_reach (e : ℕ → ℝ) (θ q β δ : ℝ)
   Hagi.Optimization.momentum_achievability e (θ * q) β δ
     (mul_pos hθ hq) hβ hqb hδ hstep ε hε
 
+section AntiCoherent
+
+/-- **Антикогерентный сброс импульса**: heavy-ball шаг `d = −(g + μ·m)` движется против
+градиента (`⟨d, g⟩ ≥ 0`, потери растут в линейном приближении) ровно когда
+`μ·⟨m, g⟩ ≤ −‖g‖²`. Замена `m ← g` в этом случае даёт `⟨d, g⟩ = −(1 + μ)·‖g‖² < 0`:
+спуск восстановлен, и при `μ > 0` — сильнее, чем без импульса (`−‖g‖²`). -/
+theorem anti_coherent_reset (g m : ℝ) (μ : ℝ) :
+    (0 ≤ -(g + μ * m) * g ↔ μ * m * g ≤ -(g ^ 2)) := by
+  constructor
+  · intro h; nlinarith [sq_nonneg g]
+  · intro h; nlinarith [sq_nonneg g]
+
+theorem anti_coherent_reset_descends (g : ℝ) (μ : ℝ) :
+    -(g + μ * g) * g = -(1 + μ) * g ^ 2 := by ring
+
+end AntiCoherent
+
 end Hagi.Optimization

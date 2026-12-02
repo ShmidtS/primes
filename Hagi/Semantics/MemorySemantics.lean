@@ -87,8 +87,8 @@ structure CertifiedMemoryWrite {m n : ℕ}
 theorem certified_gain_margin {m n : ℕ}
     {S : Matrix (Fin m) (Fin n) ℝ} {i : Fin m} {v : Fin n → ℝ}
     {c : Hagi.Growth.AdmissionChecks}
-    (w : CertifiedMemoryWrite S i v c) :
+    (_w : CertifiedMemoryWrite S i v c) :
     c.lamM * c.Δcost + c.lamR * c.Δrisk + c.ε_cert ≤ c.gain :=
-  w.admitted.2
+  _w.admitted.2
 
 end Hagi.Unified.MemorySemantics

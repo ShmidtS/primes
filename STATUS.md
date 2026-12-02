@@ -1463,3 +1463,19 @@ MasterHAGICore оставлены — живые потребители (MasterH
 - growth gate (bench_bridge.py:5862, :5882): G² — сумма квадратов fd-градиентов, L — выборочная кривизна (proxy); при L = 0 → GROW fail-closed. — `growth_gate_measure`
 - `--gate-test` (bench_bridge.py:5952): 6 синтетик STAY/GROW.
 - `--mode certified-warmup-sim` (`certified_warmup_sim_run`): certified warm-up против plain Adam на adapter-grow.
+
+### Hagi/Optimization/PolarExpressCert.lean — 3mm-форма
+
+- **Идея.** Квинтика шага `X⁵ = (X·Xᵀ)·((X·Xᵀ)·X)` — три умножения вместо четырёх (чистая ассоциативность).
+- **Статус.** DERIVED.
+- **Формулы.**
+  - `X·Xᵀ·(X·Xᵀ·X) = X·(XᵀX)·(XᵀX)`. — `polar_3mm_eq`
+  - `(XᵀX)² = Xᵀ·(X·Xᵀ)·X`. — `polar_3mm_gram`
+
+### Hagi/Optimization/Momentum.lean — антикогерентный сброс
+
+- **Идея.** Шаг `−(g + μ·m)` идёт против градиента ⇔ `μ·⟨m,g⟩ ≤ −‖g‖²`; сброс `m ← g` восстанавливает спуск.
+- **Статус.** DERIVED.
+- **Формулы.**
+  - `⟨−(g + μm), g⟩ ≥ 0 ⇔ μ·m·g ≤ −g²`. — `anti_coherent_reset`
+  - после сброса: `⟨−(g + μg), g⟩ = −(1+μ)·g²`. — `anti_coherent_reset_descends`
