@@ -354,4 +354,21 @@ theorem indep_optimal_on_noise (hp : JointPMF p) (qX : X → ℝ) (qY : Y → �
 
 end Optimal
 
+section Chain
+
+variable (p : X × Y → ℝ)
+
+/-- **Цепное тождество (условная энтропия)**: `H(X, Y) = H(X) + Σ_x p_X(x)·H(Y | X = x)`.
+Следствие `ceDef_chain` при `q = p`: сколько контекста ни добавляй, энтропия блока
+расщепляется на маргинальную плюс среднюю условную — выигрыш следующего контекста
+`H(Y | X_1..X_k) − H(Y | X_1..X_{k+1}) = I(Y; X_{k+1} | X_1..X_k)` неотрицателен
+(`indep_gap_cond_nonneg`), поэтому «читать дальше» полезно ровно на эту величину. -/
+theorem cond_entropy_chain (hp : JointPMF p) :
+    ceDef p p = entDef (leftMarginal p) + ∑ x, leftMarginal p x * entDef (conditionalRow p x) := by
+  have h := ceDef_chain p p (fun z => (hp.1 z).le) (fun z _ => hp.1 z) (fun x _ => lM_pos p hp x)
+  rw [ceDef_self, ceDef_self] at h
+  exact h
+
+end Chain
+
 end Hagi.Probability.TotalCorrelationGap
