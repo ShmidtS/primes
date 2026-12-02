@@ -659,7 +659,23 @@ theorem kl_uniform_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
         have hvA : v ∈ A := by simpa using hv
         rw [if_pos hvA]
 
+/-- **Массы разбиения в сумме — единица**: для дизъюнктного покрытия `A j` и
+распределения `q` сумма `q(A_j)` по частям равна 1 (перестановка сумм и разбиение
+носителя). -/
+theorem sum_mass_partition {V : Type*} [Fintype V] [DecidableEq V] {M : ℕ}
+    (A : Fin M → Finset V) (hdisj : ∀ i j, i ≠ j → Disjoint (A i) (A j))
+    (hcover : Finset.univ = Finset.biUnion Finset.univ A) (q : V → ℝ) (hq1 : ∑ v, q v = 1) :
+    ∑ j, ∑ v ∈ A j, q v = 1 := by
+  classical
+  have h : ∑ j, ∑ v ∈ A j, q v = ∑ v ∈ Finset.biUnion Finset.univ A, q v := by
+    rw [Finset.sum_biUnion]
+    have hd : Set.PairwiseDisjoint ((Finset.univ : Finset (Fin M)) : Set (Fin M)) A :=
+      fun i _ j _ hij => hdisj i j hij
+    exact hd
+  rw [h, ← hcover, hq1]
+
 end LowerBound
+
 
 
 end Hagi.Probability
