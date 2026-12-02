@@ -207,4 +207,14 @@ theorem softDef_shift_invariant {V : Type*} [Fintype V] [Nonempty V] (z : V → 
   rw [Real.exp_add (z v) c, hsum]
   field_simp [hpos.ne']
 
+/-- **Успехи на train — не сертификат**: для любого конечного `D` и `x ∉ D` существует
+прогнозатор безошибочный на `D` и ошибающийся на `x`; тогда `n = |D|` успехов без отказа
+на `D` совместим с любой истинной частотой отказа на новых данных. Правило нуля отказов
+(`zero_failure_count`) требует независимых испытаний (holdout), а не повторов обучающей
+выборки. -/
+theorem zero_failure_memorized_counterex {V : Type*} [DecidableEq V] (D : Finset V) (x : V)
+    (hx : x ∉ D) :
+    ∃ f : V → Bool, (∀ y ∈ D, f y = true) ∧ f x = false :=
+  ⟨fun y => decide (y ∈ D), fun y hy => by simp [hy], by simp [hx]⟩
+
 end Hagi.Probability
