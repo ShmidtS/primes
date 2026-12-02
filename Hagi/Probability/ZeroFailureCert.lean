@@ -570,6 +570,64 @@ theorem steps_lower_bound (δ G : ℝ) (p : ℕ → ℝ) (T : ℕ)
   · have hT : (0 : ℝ) < (T : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hT0
     linarith [hsum', hG]
 
+/-- **Minimax для одного предиктора — точное совпадение U = L**: (нижняя) для любого
+строго положительного `q` найдётся `v₀` с `q v₀ ≤ 1/|V|`, и вырожденный источник
+`δ_{v₀}` даёт `KL(δ_{v₀} ‖ q) = −ln q v₀ ≥ ln|V|`; (верхняя) равномерный предиктор `u`
+даёт `KL(p ‖ u) = ln|V| − H(p) ≤ ln|V|` для любого `p`. Значит minimax по одному
+предиктору равен `ln|V|` — это точная нижняя граница для `M = 1`, сильнее общей `1/16`,
+и показывает порядок: `M` предикторов должны делить `ln|V|` между собой. -/
+theorem minimax_single_lower {V : Type*} [Fintype V] [Nonempty V]
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
+    ∃ v₀ : V, Real.log (Fintype.card V : ℝ) ≤ -Real.log (q v₀) := by
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  obtain ⟨v₀, _, hmin⟩ := Finset.exists_min_image Finset.univ q Finset.univ_nonempty
+  have hle : (Fintype.card V : ℝ) * q v₀ ≤ 1 := by
+    calc (Fintype.card V : ℝ) * q v₀ = ∑ _v : V, q v₀ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      _ ≤ ∑ v, q v := Finset.sum_le_sum fun v _ => hmin v (Finset.mem_univ v)
+      _ = 1 := hq1
+  refine ⟨v₀, ?_⟩
+  have hqpos : (0 : ℝ) < q v₀ := hq v₀
+  have hcard' : (0 : ℝ) < (Fintype.card V : ℝ) := hcard
+  have hlog : Real.log ((Fintype.card V : ℝ) * q v₀) ≤ 0 := Real.log_nonpos (mul_nonneg hcard'.le hqpos.le) hle
+  rw [Real.log_mul (ne_of_gt hcard') (ne_of_gt hqpos)] at hlog
+  linarith
+
+/-- Энтропия неотрицательна для строго положительного `p` (сумма в форме `-∑ p log p`). -/
+theorem ent_nonneg' {V : Type*} [Fintype V] (p : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) :
+    0 ≤ -∑ v, p v * Real.log (p v) := by
+  have hle : ∀ v, p v ≤ 1 := by
+    intro v
+    have : p v ≤ ∑ w, p w := Finset.single_le_sum (fun w _ => (hp w).le) (Finset.mem_univ v)
+    rw [hp1] at this; exact this
+  have hterm : ∀ v, p v * Real.log (p v) = -(p v * (-Real.log (p v))) := fun v => by ring
+  rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.sum_neg_distrib, neg_neg]
+  exact Finset.sum_nonneg fun v _ =>
+    mul_nonneg (hp v).le (neg_nonneg.mpr (Real.log_nonpos (hp v).le (hle v)))
+
+/-- **Верхняя половина minimax для одного предиктора**: равномерный `u(v) = 1/|V|`
+даёт `KL(p ‖ u) = ln|V| − H(p) ≤ ln|V|` для любого `p` — вместе с `minimax_single_lower`
+minimax по одному предиктору равен ровно `ln|V|`. -/
+theorem minimax_single_upper {V : Type*} [Fintype V] [Nonempty V]
+    (p : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) :
+    klDef p (fun _ => 1 / (Fintype.card V : ℝ)) ≤ Real.log (Fintype.card V : ℝ) := by
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  let u : V → ℝ := fun _ => 1 / (Fintype.card V : ℝ)
+  have hu : ∀ v, 0 < u v := fun _ => by unfold u; positivity
+  have hu1 : ∑ v : V, u v = 1 := by
+    unfold u
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one_div_cancel hcard.ne']
+  have hk : klDef p u = ceDef p u - ceDef p p := klDef_eq_ceDef_sub p u (fun v => (hu v).ne')
+  have hce : ceDef p u = Real.log (Fintype.card V : ℝ) := by
+    unfold ceDef u
+    have hlog : ∀ v : V, Real.log (1 / (Fintype.card V : ℝ)) = -Real.log (Fintype.card V : ℝ) := by
+      intro v
+      simp only [one_div, Real.log_inv, neg_neg]
+    simp only [hlog, mul_neg, Finset.sum_neg_distrib, ← Finset.sum_mul, hp1, one_mul, neg_neg]
+    rw [one_div, Real.log_inv]; ring
+  have hself : ceDef p p = -∑ v, p v * Real.log (p v) := rfl
+  rw [hk, hce, hself]
+  linarith [ent_nonneg' p hp hp1]
+
 end LowerBound
 
 end Hagi.Probability
