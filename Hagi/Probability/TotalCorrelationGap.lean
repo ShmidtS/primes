@@ -305,4 +305,53 @@ theorem uniform_cond_gap (hp : JointPMF p) (hu : ∀ x, leftMarginal p x = 1 / (
 
 end Uniform
 
+section Optimal
+
+variable (p : X × Y → ℝ)
+
+/-- Произведение предикторов расщепляется: `CE(p, q_X ⊗ q_Y) = CE(p_X, q_X) + CE(p_Y, q_Y)`. -/
+theorem ce_prod_split (p : X × Y → ℝ) (qX : X → ℝ) (qY : Y → ℝ)
+    (hqX : ∀ x, qX x ≠ 0) (hqY : ∀ y, qY y ≠ 0) :
+    ceDef p (fun z => qX z.1 * qY z.2) = ceDef (leftMarginal p) qX + ceDef (rightMarginal p) qY := by
+  have hmul : ∀ x : X, ∀ y : Y, Real.log (qX x * qY y) = Real.log (qX x) + Real.log (qY y) :=
+    fun x y => Real.log_mul (hqX x) (hqY y)
+  rw [ceDef, Fintype.sum_prod_type]
+  simp only [Prod.fst, Prod.snd]
+  have hA : ∀ x : X, ∑ y, p (x, y) * Real.log (qX x) = (∑ y, p (x, y)) * Real.log (qX x) :=
+    fun x => (Finset.sum_mul _ _ _).symm
+  have hB : ∀ y : Y, ∑ x, p (x, y) * Real.log (qY y) = (∑ x, p (x, y)) * Real.log (qY y) :=
+    fun y => (Finset.sum_mul _ _ _).symm
+  have hC : ∑ x, ∑ y, p (x, y) * Real.log (qY y) = ∑ y, (∑ x, p (x, y)) * Real.log (qY y) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl (fun y _ => hB y)
+  simp only [hmul, mul_add, Finset.sum_add_distrib, hA, hC]
+  simp only [ceDef, leftMarginal, rightMarginal]
+  ring
+
+/-- **Собственный продукт оптимален среди продуктов**: для любого `p` независимый предиктор
+`p_X ⊗ p_Y` минимизирует `CE(p, q_X ⊗ q_Y)` по `q_X`, `q_Y`. На шумовом домене
+(`p = p_X ⊗ p_Y`, `indep_gap_eq_zero_iff_indep`) он оптимален среди всех предикторов:
+наблюдаемое «улучшение» опоры там — флуктуация (HAGI_v2 bb8bb58). -/
+theorem indep_optimal_on_noise (hp : JointPMF p) (qX : X → ℝ) (qY : Y → ℝ)
+    (hqX : ∀ x, 0 < qX x) (hqY : ∀ y, 0 < qY y)
+    (hsX : ∑ x, qX x = 1) (hsY : ∑ y, qY y = 1) :
+    ceDef p (indepProd p) ≤ ceDef p (fun z => qX z.1 * qY z.2) := by
+  have hx : ∀ x, leftMarginal p x ≠ 0 := fun x => (lM_pos p hp x).ne'
+  have hy : ∀ y, rightMarginal p y ≠ 0 := fun y => (rM_pos p hp y).ne'
+  have hx' : ∀ x, qX x ≠ 0 := fun x => (hqX x).ne'
+  have hy' : ∀ y, qY y ≠ 0 := fun y => (hqY y).ne'
+  have hs := ce_prod_split p qX qY hx' hy'
+  have hself : ceDef p (indepProd p) = entDef (leftMarginal p) + entDef (rightMarginal p) :=
+    ce_prod_split p (leftMarginal p) (rightMarginal p) hx hy
+  have h1 := kl_nonneg_of_nonneg (leftMarginal p) qX (fun x => (lM_pos p hp x).le) hqX (lM_sum p hp) hsX
+  have hrn : ∀ y, 0 ≤ rightMarginal p y := fun y => Finset.sum_nonneg fun x _ => (hp.1 (x, y)).le
+  have h2 := kl_nonneg_of_nonneg (rightMarginal p) qY hrn hqY (rM_sum p hp) hsY
+  rw [klDef_eq_ceDef_sub (leftMarginal p) qX hx', ceDef_self (leftMarginal p)] at h1
+  rw [klDef_eq_ceDef_sub (rightMarginal p) qY hy', ceDef_self (rightMarginal p)] at h2
+  calc ceDef p (indepProd p) = entDef (leftMarginal p) + entDef (rightMarginal p) := hself
+    _ ≤ ceDef (leftMarginal p) qX + ceDef (rightMarginal p) qY := by linarith
+    _ = ceDef p (fun z => qX z.1 * qY z.2) := hs.symm
+
+end Optimal
+
 end Hagi.Probability.TotalCorrelationGap
