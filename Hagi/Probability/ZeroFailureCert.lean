@@ -146,4 +146,49 @@ theorem loss_energy_split (N : ℕ) (ℓ : ℕ → ℝ) :
     field_simp [hN0]
   rw [mul_comm (N : ℝ) _, this]; ring
 
+section PriorInit
+
+open Hagi.Prelude
+
+variable {V : Type*} [Fintype V] [Nonempty V]
+
+/-- **Аналитическая инициализация выхода**: `b_out = ln P_train` даёт на шаге 0
+предиктор `softmax(b_out) = P_train`, поэтому стартовая CE на train равна `H(P_train)`,
+а на любом другом `p` — `H(p) + KL(p ‖ P_train)`: вся избыточность между доменами
+остаётся нейросети, но униграммная структура train достаётся бесплатно. -/
+theorem prior_init_shift_ce (p q : V → ℝ) (hq : ∀ x, 0 < q x) :
+    ceDef p q = ceDef p p + klDef p q := by
+  rw [klDef_eq_ceDef_sub p q (fun x => (hq x).ne')]
+  ring
+
+/-- **Цена пола**: сглаживание `q = (1 − α)·p + α/|V|` (α — доля равномерного фона)
+увеличивает CE не более чем на `−ln(1 − α)`: для `α = 0.02` это `≈ 0.020 nat` за позицию.
+Байты, отсутствующие в train, получают массу `α/|V|`, что защищает дообучение на новых
+доменах (кириллица после английского). -/
+theorem prior_floor_cost (p : V → ℝ) (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1)
+    (hp : ∀ x, 0 < p x) (hs : ∑ x, p x = 1) :
+    ceDef p (fun x => (1 - α) * p x + α / Fintype.card V)
+      ≤ ceDef p p - Real.log (1 - α) := by
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  have h2 : (0 : ℝ) < 1 - α := by linarith
+  have hterm : ∀ x, p x * Real.log ((1 - α) * p x)
+      ≤ p x * Real.log ((1 - α) * p x + α / Fintype.card V) := by
+    intro x
+    exact mul_le_mul_of_nonneg_left
+      (Real.log_le_log (mul_pos h2 (hp x)) (by
+        have : 0 ≤ α / Fintype.card V := by positivity
+        linarith)) (hp x).le
+  have hterm' : ∀ x, p x * Real.log ((1 - α) * p x) = p x * Real.log (p x) + p x * Real.log (1 - α) := by
+    intro x; rw [Real.log_mul h2.ne' (hp x).ne']; ring
+  unfold ceDef
+  calc -(∑ x, p x * Real.log ((1 - α) * p x + α / Fintype.card V))
+      ≤ -(∑ x, p x * Real.log ((1 - α) * p x)) := neg_le_neg (Finset.sum_le_sum (fun x _ => hterm x))
+    _ = -(∑ x, (p x * Real.log (p x) + p x * Real.log (1 - α))) := by
+        rw [Finset.sum_congr rfl (fun x _ => hterm' x)]
+    _ = -(∑ x, p x * Real.log (p x)) - Real.log (1 - α) := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_mul, hs, one_mul]
+        ring
+
+end PriorInit
+
 end Hagi.Probability
