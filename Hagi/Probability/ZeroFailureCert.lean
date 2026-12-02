@@ -744,6 +744,27 @@ theorem minimax_partition_avg {V : Type*} [Fintype V] [DecidableEq V] [Nonempty 
     div_le_div_of_nonneg_right hR hMR2.le
   exact le_trans (neg_le_neg (Real.log_le_log (div_pos hS hMR2) hle)) (hJ j)
 
+/-- **Совместная `ε`-калибровка ограничивает число частей**: если `M` предикторов на каждой
+равномерной части `U_j` разбиения имеют дефицит `≤ ε` (каждый предиктор), то `ln M ≤ ε`. -/
+theorem calib_partition_bound {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {M : ℕ} (hM : 0 < M) (A : Fin M → Finset V)
+    (hA : ∀ j, (A j).Nonempty) (hdisj : ∀ i j, i ≠ j → Disjoint (A i) (A j))
+    (hcover : Finset.univ = Finset.biUnion Finset.univ A)
+    (q : Fin M → V → ℝ) (hq : ∀ i v, 0 < q i v) (hq1 : ∀ i, ∑ v, q i v = 1)
+    (ε : ℝ) (hε : ∀ i j, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i) ≤ ε) :
+    Real.log (M : ℝ) ≤ ε := by
+  obtain ⟨j, hj⟩ := minimax_partition_avg hM A hA hdisj hcover q hq hq1
+  have havg : (∑ i, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i)) / M
+      ≤ ε := by
+    have : (∑ i, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i))
+        ≤ ∑ i, ε := Finset.sum_le_sum fun i _ => hε i j
+    have hc : ∑ i : Fin M, (ε : ℝ) = (M : ℝ) * ε := by
+      simp [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin, mul_comm]
+    rw [hc] at this
+    have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+    exact (div_le_iff₀ hMR).mpr (this.trans_eq (mul_comm _ _))
+  exact le_trans hj havg
+
 end LowerBound
 
 
