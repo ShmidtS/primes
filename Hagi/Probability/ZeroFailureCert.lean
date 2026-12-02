@@ -538,6 +538,38 @@ theorem nfl_budget {Ctx : Type*} [Fintype Ctx] {B M : ℕ}
       _ = (Fintype.card Ctx : ℝ) * (4 * (((B : ℝ) + (Fintype.card Ctx : ℝ)) ^ 2)) := by ring
   exact hdiv.trans hsum
 
+/-- **Нижняя граница по числу шагов**: если за один шаг обучения дефицит
+`KL(p ‖ q_t)` убывает не более чем на `δ > 0` (липшицева динамика по шагу), то, чтобы
+уменьшить дефицит на `G`, нужно не менее `G/δ` шагов. Это вычислительная нижняя граница
+на **время**: никакой оптимизатор с ограниченным шагом не догоняет более быстрый класс
+источников за меньше, чем `G/δ` шагов; `δ` ограничен сверху устойчивостью (шаг больше —
+расходимость), поэтому `T ≥ G/δ_max` — DERIVED, не FREE. -/
+theorem steps_lower_bound (δ G : ℝ) (p : ℕ → ℝ) (T : ℕ)
+    (hδ : 0 < δ) (hstep : ∀ t, t < T → p t - δ ≤ p (t + 1)) (hG : G ≤ p 0 - p T) :
+    G / δ ≤ T := by
+  have hsum : ∀ t, t ≤ T → p 0 - p t ≤ ((t : ℝ)) * δ := by
+    intro t
+    induction t with
+    | zero => intro _; simp
+    | succ t ih =>
+      intro ht
+      have h1 : p t - δ ≤ p (t + 1) := hstep t ht
+      have h2 := ih (Nat.le_of_succ_le ht)
+      have : ((t + 1 : ℕ) : ℝ) = (t : ℝ) + 1 := by norm_num
+      rw [this]
+      push_cast at h2 ⊢
+      linarith
+  have hsum' := hsum T (Nat.le_refl T)
+  rw [div_le_iff₀ hδ]
+  by_cases hT0 : T = 0
+  · subst hT0
+    have : p 0 - p 0 = 0 := sub_self _
+    rw [this] at hG
+    simp only [Nat.cast_zero, zero_mul]
+    linarith
+  · have hT : (0 : ℝ) < (T : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hT0
+    linarith [hsum', hG]
+
 end LowerBound
 
 end Hagi.Probability
