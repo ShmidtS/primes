@@ -765,6 +765,38 @@ theorem calib_partition_bound {V : Type*} [Fintype V] [DecidableEq V] [Nonempty 
     exact (div_le_iff₀ hMR).mpr (this.trans_eq (mul_comm _ _))
   exact le_trans hj havg
 
+/-- **Верхняя граница для квази-вырожденных предикторов**: если `M` строго
+положительных предикторов дают каждой точке `v_j` массу `≥ c/M` (`c ≤ 1`), то
+на вырожденном источнике `δ_{v_j}` средний дефицит `(1/M) Σ_i KL(δ_{v_j} ‖ q_i) ≤ ln(M/c)`.
+Вместе с `calib_partition_bound` (нижняя `ln M`): minimax по `M` предикторам на
+вырожденных источниках лежит в `[ln M, ln(M/c)]`; при `c → 1` границы совпадают —
+**U = L для вырожденного класса при `M` квази-вырожденных предикторах**. -/
+theorem degenerate_avg_upper {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {M : ℕ} (hM : 0 < M) (v : Fin M → V) (q : Fin M → V → ℝ)
+    (hq : ∀ i x, 0 < q i x) (c : ℝ) (hc : 0 < c)
+    (hmass : ∀ i j, c / M ≤ q i (v j)) (j : Fin M) :
+    (∑ i, klDef (fun x => if x = v j then 1 else 0) (q i)) / M ≤ Real.log (M / c) := by
+  have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+  have hkl : ∀ i, klDef (fun x => if x = v j then 1 else 0) (q i) = -Real.log (q i (v j)) := by
+    intro i
+    unfold klDef
+    rw [Finset.sum_eq_single (v j)
+      (fun x _ hx => by simp only [ite_eq_right hx, zero_mul])
+      (fun (h : v j ∉ Finset.univ) => absurd (Finset.mem_univ (v j)) h)]
+    simp only [↓reduceIte, ite_eq_left rfl, one_mul, one_div, Real.log_inv]
+  have hterm : ∀ i, -Real.log (q i (v j)) ≤ Real.log (M / c) := by
+    intro i
+    have hm : c / M ≤ q i (v j) := hmass i j
+    have hcM : (0 : ℝ) < c / M := div_pos hc (by exact_mod_cast hM)
+    have h1 : Real.log (c / M) ≤ Real.log (q i (v j)) := Real.log_le_log hcM hm
+    have hdiv : (M : ℝ) / c = (c / M)⁻¹ := by rw [inv_div]
+    rw [hdiv, Real.log_inv]
+    linarith
+  rw [Finset.sum_congr rfl (fun i _ => hkl i)]
+  calc (∑ i, -Real.log (q i (v j))) / M
+      ≤ (∑ i, Real.log (M / c)) / M := div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => hterm i) hMR.le
+    _ = Real.log (M / c) := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]; field_simp
+
 end LowerBound
 
 
