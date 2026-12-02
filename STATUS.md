@@ -1485,3 +1485,12 @@ MasterHAGICore оставлены — живые потребители (MasterH
 - **Формулы.**
   - `⟨−(g + μm), g⟩ ≥ 0 ⇔ μ·m·g ≤ −g²`. — `anti_coherent_reset`
   - после сброса: `⟨−(g + μg), g⟩ = −(1+μ)·g²`. — `anti_coherent_reset_descends`
+
+### Hagi/Probability/ZeroFailureCert.lean — нижняя граница по ёмкости (no-free-lunch)
+
+- **Идея.** Любое семейство из `M` внутренних бернуллиевских предикторов проигрывает ≥ `1/(4(M+1)²)` на каком-то источнике: `ε`-калибровка на всём классе требует `M ≥ 1/(2√ε) − 1` предикторов на контекст. Первая нижняя граница в дереве — ёмкость DERIVED из цели, не FREE.
+- **Статус.** DERIVED.
+- **Формулы.**
+  - `1 ≤ |↑j − ↑j'|` для различных `j, j' : Fin (n+1)`. — `cast_dist`
+  - `bern c`, `∑ bern c = 1`, `TV(bern c, bern d) = |c − d|`. — `bern`, `bern_pos`, `bern_sum`, `tv_bern`
+  - для любых `M` и `q : Fin M → ℝ` из `(0,1)` найдётся `c ∈ (0,1)` с `1/(4(M+1)²) ≤ KL(bern c ‖ bern (q i))` для всех `i`. — `nfl_bernoulli_count`

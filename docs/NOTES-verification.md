@@ -321,6 +321,14 @@ Nat-omega. Следующий заход — без `set`.
 (неравенство треугольника с abs-атомами и `2j+1 < 2(M+1)`) оформить через
 `abs_sub_le` + `Nat`-omega + `exact_mod_cast`, без `set`.
 
+### Собрано: `nfl_bernoulli_count` — первая нижняя граница (парковка снята)
+После изолированных probe: `cast_dist` (Nat-omega + cast), `hspace` — `2r ≤ |cand j − cand j'|`
+(константа была ослаблена вдвое — настоящая причина «False» у linarith), финал `hfinj` —
+`abs_lt.mp` + `le_abs_self`/`neg_le_abs` + `by_cases`; `pinsker_sqrt_kl` даёт `½Σ`, согласовано
+с `tvDef` через `simpa [one_div, div_eq_mul_inv, mul_comm]`. Прошлые «диагнозы» про `set`/linarith
+были неверны. Урок: при «linarith failed» на очевидном — сначала проверить константы в гипотезах
+(здесь `r` вместо `2r`), потом окружение.
+
 ### Парковка: `nfl_bernoulli_count` — первая нижняя граница (no-free-lunch по ёмкости)
 Утверждение: для любого семейства из `M` внутренних бернуллиевских предикторов
 `q i ∈ (0,1)` существует источник `c ∈ (0,1)` с `KL(bern c ‖ bern (q i)) ≥ 1/(4(M+1)²)`

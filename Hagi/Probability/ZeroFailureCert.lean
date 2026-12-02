@@ -217,4 +217,147 @@ theorem zero_failure_memorized_counterex {V : Type*} [DecidableEq V] (D : Finset
     ∃ f : V → Bool, (∀ y ∈ D, f y = true) ∧ f x = false :=
   ⟨fun y => decide (y ∈ D), fun y hy => by simp [hy], by simp [hx]⟩
 
+section LowerBound
+
+open Hagi.Prelude
+
+/-- Расстояние между кастами различных элементов `Fin (n+1)` не меньше 1. -/
+theorem cast_dist {n : ℕ} (j j' : Fin (n+1)) (h : j ≠ j') : (1:ℝ) ≤ |((j : ℕ) : ℝ) - ((j' : ℕ) : ℝ)| := by
+  have hne : (j : ℕ) ≠ (j' : ℕ) := fun h' => h (Fin.ext h')
+  rcases Nat.lt_or_gt_of_ne hne with hl | hl
+  · rw [abs_of_nonpos (sub_nonpos.mpr (by exact_mod_cast hl.le)), neg_sub, ← Nat.cast_sub hl.le]
+    exact Nat.one_le_cast.mpr (Nat.sub_pos_of_lt hl)
+  · rw [abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast hl.le)), ← Nat.cast_sub hl.le]
+    exact Nat.one_le_cast.mpr (Nat.sub_pos_of_lt hl)
+
+/-- Бернуллиевское распределение с параметром `c`. -/
+noncomputable def bern (c : ℝ) : Bool → ℝ := fun b => if b then c else 1 - c
+
+theorem bern_pos {c : ℝ} (hc : c ∈ Set.Ioo (0:ℝ) 1) : ∀ b, 0 < bern c b := by
+  intro b; cases b <;> simp [bern, (Set.mem_Ioo.mp hc).1, (Set.mem_Ioo.mp hc).2] <;> linarith
+
+theorem bern_sum (c : ℝ) : ∑ b, bern c b = 1 := by rw [Fintype.sum_bool]; simp [bern]
+
+/-- TV между бернуллиевскими распределениями — `|c − d|`. -/
+theorem tv_bern (c d : ℝ) : tvDef (bern c) (bern d) = |c - d| := by
+  unfold tvDef bern
+  rw [Fintype.sum_bool]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [show (1 - c) - (1 - d) = -(c - d) by ring, abs_neg]
+  ring
+
+/-- **Нижняя граница по числу предикторов (no-free-lunch)**: для любого семейства из
+`M` внутренних бернуллиевских предикторов `q i` существует источник `c ∈ (0, 1)`, на
+котором **каждый** из них проигрывает `KL(bern c ‖ bern (q i)) ≥ 1/(4(M+1)²)`. Чтобы
+быть `ε`-калиброванным на всех источниках класса, семейство обязано иметь не менее
+`M ≥ 1/(2√ε) − 1` различных предикторов на контекст: ёмкость — DERIVED из целевой
+калибровки, а не FREE. Доказательство: `M+1` кандидатов `c_j = (2j+1)/(2(M+1))` с
+шагом `1/(M+1)`; каждый предиктор накрывает радиусом `r = 1/(2(M+1))` не более одного
+кандидата, значит один кандидат не накрыт; Пинскер даёт `KL ≥ TV² = (c − q)² ≥ r²`. -/
+theorem nfl_bernoulli_count {M : ℕ} (q : Fin M → ℝ) (hq : ∀ i, q i ∈ Set.Ioo (0:ℝ) 1) :
+    ∃ c ∈ Set.Ioo (0:ℝ) 1, ∀ i, 1 / (4 * ((M : ℝ) + 1) ^ 2)
+      ≤ klDef (bern c) (bern (q i)) := by
+  classical
+  by_cases hM0 : M = 0
+  · subst hM0
+    exact ⟨1/2, by norm_num, fun i => i.elim0⟩
+  have hMpos : 0 < M := Nat.pos_of_ne_zero hM0
+  have hM : (0 : ℝ) < (M : ℝ) + 1 := by positivity
+  let r : ℝ := 1 / (2 * ((M : ℝ) + 1))
+  have hrpos : 0 < r := by unfold r; positivity
+  let cand : Fin (M + 1) → ℝ := fun j => (2 * (j : ℝ) + 1) / (2 * ((M : ℝ) + 1))
+  have hcand_mem : ∀ j, cand j ∈ Set.Ioo (0:ℝ) 1 := by
+    intro j
+    unfold cand
+    constructor
+    · positivity
+    · rw [div_lt_iff₀ (by positivity)]
+      have hj : 2 * (j : ℕ) + 1 < 2 * (M + 1) := by omega
+      have hj' : ((2 * (j : ℕ) + 1 : ℕ) : ℝ) = 2 * (j : ℝ) + 1 := by push_cast; ring
+      have hM' : (((M + 1 : ℕ) : ℝ)) = (M : ℝ) + 1 := by push_cast; ring
+      rw [one_mul]
+      rw [← hj', ← hM']
+      exact_mod_cast hj
+  have hcand_sub : ∀ j j' : Fin (M+1), cand j - cand j' = ((j : ℝ) - (j' : ℝ)) / ((M : ℝ) + 1) := by
+    intro j j'
+    unfold cand
+    field_simp [hM.ne']
+    ring
+  have hspace : ∀ j j' : Fin (M+1), j ≠ j' → 2 * r ≤ |cand j - cand j'| := by
+    intro j j' h
+    rw [hcand_sub, abs_div, abs_of_nonneg (le_of_lt hM)]
+    unfold r
+    rw [show (2 * (1 / (2 * ((M:ℝ)+1))) : ℝ) = 1 / ((M:ℝ)+1) by field_simp [hM.ne'],
+      div_le_div_iff₀ hM hM]
+    exact mul_le_mul_of_nonneg_right (cast_dist j j' h) (by positivity)
+  let hit : Finset (Fin (M+1)) := Finset.univ.filter (fun j => ∃ i : Fin M, |cand j - q i| < r)
+  have hrep : ∀ j ∈ hit, ∃ i : Fin M, |cand j - q i| < r := by
+    intro j hj
+    simp only [hit, Finset.mem_filter] at hj
+    exact hj.2
+  let f : Fin (M+1) → Fin M := fun j => if h : ∃ i : Fin M, |cand j - q i| < r then h.choose else ⟨0, hMpos⟩
+  have hfspec : ∀ j ∈ hit, |cand j - q (f j)| < r := by
+    intro j hj
+    have h : ∃ i : Fin M, |cand j - q i| < r := hrep j hj
+    have : f j = h.choose := by unfold f; simp [h]
+    rw [this]; exact h.choose_spec
+  have hfinj : ∀ j ∈ hit, ∀ j' ∈ hit, f j = f j' → j = j' := by
+    intro j hj j' hj' heq
+    by_contra hne
+    have h1 := hspace j j' hne
+    have htri : |cand j - cand j'| ≤ |cand j - q (f j)| + |cand j' - q (f j)| := by
+      have := abs_sub_le (cand j) (q (f j)) (cand j')
+      rw [abs_sub_comm (q (f j)) (cand j')] at this
+      exact this
+    have h2 := hfspec j hj
+    have h3 : |cand j' - q (f j)| < r := by rw [heq]; exact hfspec j' hj'
+    obtain ⟨h2a, h2b⟩ := abs_lt.mp h2
+    obtain ⟨h3a, h3b⟩ := abs_lt.mp h3
+    have h1' : (cand j - cand j' ≤ -(2 * r) ∨ 2 * r ≤ cand j - cand j') := by
+      by_cases hd : cand j - cand j' < 0
+      · left; rw [abs_of_neg hd] at h1; linarith
+      · right; rw [abs_of_nonneg (not_lt.mp hd)] at h1; exact h1
+    have ha1 : cand j - cand j' ≤ |cand j - cand j'| := le_abs_self _
+    have hb1 : cand j - q (f j) ≤ |cand j - q (f j)| := le_abs_self _
+    have hb2 : -(cand j - q (f j)) ≤ |cand j - q (f j)| := neg_le_abs _
+    have hc1 : cand j' - q (f j) ≤ |cand j' - q (f j)| := le_abs_self _
+    have hc2 : -(cand j' - q (f j)) ≤ |cand j' - q (f j)| := neg_le_abs _
+    have ha2 : -(cand j - cand j') ≤ |cand j - cand j'| := neg_le_abs _
+    rcases h1' with h | h <;> linarith
+  have hmaps : Set.MapsTo f (↑hit : Set (Fin (M+1))) (↑(Finset.univ : Finset (Fin M))) :=
+    fun j _ => Finset.mem_univ _
+  have hcard : hit.card ≤ M := by
+    have := Finset.card_le_card_of_injOn f hmaps (fun j hj j' hj' => hfinj j (by simpa using hj) j' (by simpa using hj'))
+    simpa using this
+  have hunhit : ∃ j : Fin (M+1), j ∉ hit := by
+    by_contra hall
+    have hsub : Finset.univ ⊆ hit := fun j _ => by
+      by_contra h
+      exact (hall ⟨j, h⟩).elim
+    have hc := Finset.card_le_card hsub
+    simp only [Finset.card_univ, Fintype.card_fin] at hc
+    omega
+  obtain ⟨j, hj⟩ := hunhit
+  refine ⟨cand j, hcand_mem j, fun i => ?_⟩
+  have hnot : ∀ i, ¬ |cand j - q i| < r := by
+    simpa only [hit, Finset.mem_filter, Finset.mem_univ, true_and, not_exists] using hj
+  have hfar : r ≤ |cand j - q i| := not_lt.mp (hnot i)
+  have hk : tvDef (bern (cand j)) (bern (q i)) ≤ Real.sqrt (klDef (bern (cand j)) (bern (q i))) := by
+    unfold tvDef klDef
+    simpa [one_div, div_eq_mul_inv, mul_comm] using
+      pinsker_sqrt_kl (bern (cand j)) (bern (q i)) (bern_pos (hcand_mem j)) (bern_sum _)
+        (bern_pos (hq i)) (bern_sum _)
+  have hknn : 0 ≤ klDef (bern (cand j)) (bern (q i)) :=
+    kl_nonneg (bern (cand j)) (bern (q i)) (bern_pos (hcand_mem j)) (bern_pos (hq i))
+      (bern_sum _) (bern_sum _)
+  rw [tv_bern] at hk
+  have hsq : |cand j - q i| ^ 2 ≤ klDef (bern (cand j)) (bern (q i)) := by
+    nlinarith [Real.sq_sqrt hknn, sq_nonneg (Real.sqrt (klDef (bern (cand j)) (bern (q i))))]
+  have hfar2 : r ^ 2 ≤ |cand j - q i| ^ 2 := (sq_le_sq₀ (le_of_lt hrpos) (abs_nonneg _)).mpr hfar
+  have hdiv : r ^ 2 = 1 / (4 * ((M:ℝ)+1) ^ 2) := by unfold r; field_simp [hM.ne']; ring
+  rw [hdiv] at hfar2
+  linarith
+
+end LowerBound
+
 end Hagi.Probability
