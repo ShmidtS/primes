@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Probability.FannesPinsker
+import Hagi.Probability.EntropyConvexity
 
 set_option linter.style.header false
 
@@ -380,6 +381,122 @@ theorem nfl_context_count {Ctx : Type*} [Fintype Ctx] {M : ℕ}
         have hpos : (0 : ℝ) < 4 * ((M : ℝ) + 1) ^ 2 := by positivity
         field_simp [hpos.ne']
     _ ≤ ∑ ctx, klDef (bern (c ctx)) (bern (q ctx (pick ctx))) := Finset.sum_le_sum (fun ctx _ => hterm ctx)
+
+/-- **Разрез сохраняет KL-проигрыш**: для `A ⊆ V` pushforward по индикатору `A` даёт
+`KL(Bern(p(A)) ‖ Bern(q(A))) ≤ KL(p ‖ q)` (data processing). Поэтому нижняя граница
+по Бернулли переносится на любой алфавит: `M` распределений на `V` проигрывают
+≥ `1/(4(M+1)²)` на некотором источнике — константа не зависит от `|V|`. -/
+theorem kl_push_bool {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (A : Finset V) (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1)
+    (hpA : 0 < ∑ v ∈ A, p v) (hpA1 : ∑ v ∈ A, p v < 1)
+    (hqA : 0 < ∑ v ∈ A, q v) (hqA1 : ∑ v ∈ A, q v < 1) :
+    klDef (bern (∑ v ∈ A, p v)) (bern (∑ v ∈ A, q v)) ≤ klDef p q := by
+  let T : V → Bool := fun v => decide (v ∈ A)
+  have h := kl_data_processing T p q hp hp1 hq hq1
+  have hfilter : Finset.filter (fun v => T v = true) Finset.univ = A := by
+    ext v
+    simp [T]
+  have htrue : ∀ f : V → ℝ, ∑ v ∈ Finset.filter (fun v => T v = true) Finset.univ, f v = ∑ v ∈ A, f v := by
+    intro f; rw [hfilter]
+  have hfalse : ∀ f : V → ℝ, ∑ v ∈ Finset.filter (fun v => T v = false) Finset.univ, f v
+      = (∑ v, f v) - ∑ v ∈ A, f v := by
+    intro f
+    have hsum := Finset.sum_filter_add_sum_filter_not Finset.univ (fun v => T v = true) f
+    have hneg : Finset.filter (fun v => ¬ T v = true) Finset.univ
+        = Finset.filter (fun v => T v = false) Finset.univ := by
+      ext v; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Bool.not_eq_true]
+    rw [hneg, hfilter] at hsum
+    linarith
+  unfold klDef
+  rw [Fintype.sum_bool]
+  simp only [bern, Bool.false_eq_true, ↓reduceIte]
+  have hpt : (∑ v ∈ Finset.filter (fun v => T v = true) Finset.univ, p v) = ∑ v ∈ A, p v := htrue p
+  have hqt : (∑ v ∈ Finset.filter (fun v => T v = true) Finset.univ, q v) = ∑ v ∈ A, q v := htrue q
+  have hpf : (∑ v ∈ Finset.filter (fun v => T v = false) Finset.univ, p v) = 1 - ∑ v ∈ A, p v := by
+    rw [hfalse p, hp1]
+  have hqf : (∑ v ∈ Finset.filter (fun v => T v = false) Finset.univ, q v) = 1 - ∑ v ∈ A, q v := by
+    rw [hfalse q, hq1]
+  rw [Fintype.sum_bool] at h
+  simp only [hpt, hqt, hpf, hqf] at h
+  convert h using 1 <;> congr 1 <;> ring
+
+/-- **Нижняя граница на любом алфавите**: для любых `V` с `|V| ≥ 2` и семейства из `M`
+строго положительных распределений `q i` на `V` существует строго положительное
+распределение `p` с `KL(p ‖ q i) ≥ 1/(4(M+1)²)` для всех `i`. Константа та же, что в
+бернуллиевском случае, и не зависит от `|V|`: `ε`-калибровка на всём симплексе требует
+`≥ 1/(2√ε) − 1` различных распределений на контекст — независимо от размера алфавита.
+Источник `p` берётся двухмассовым на разрезе `{v₀}` и его дополнении. -/
+theorem nfl_alphabet_count {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (hv2 : 2 ≤ Fintype.card V) {M : ℕ} (q : Fin M → V → ℝ)
+    (hq : ∀ i v, 0 < q i v) (hq1 : ∀ i, ∑ v, q i v = 1) :
+    ∃ p : V → ℝ, (∀ v, 0 < p v) ∧ (∑ v, p v = 1) ∧
+      ∀ i, 1 / (4 * ((M : ℝ) + 1) ^ 2) ≤ klDef p (q i) := by
+  classical
+  have hpos : 0 < Fintype.card V := by omega
+  set v0 : V := Classical.choice (Fintype.card_pos_iff.mp hpos) with hv0
+  have hcardc0 : ((Finset.univ \ ({v0} : Finset V)).card : ℕ) = Fintype.card V - 1 := by
+    rw [Finset.card_sdiff]
+    simp
+  obtain ⟨w, hw⟩ : ∃ w : V, w ≠ v0 := by
+    by_contra hall
+    have : Fintype.card V ≤ 1 := by
+      have : ∀ v : V, v = v0 := fun v => Classical.byContradiction (fun h => hall ⟨v, h⟩)
+      have : (Finset.univ : Finset V) ⊆ {v0} := fun v _ => Finset.mem_singleton.mpr (this v)
+      have := Finset.card_le_card this
+      simpa using this
+    omega
+  have hqiA : ∀ i, q i v0 ∈ Set.Ioo (0:ℝ) 1 := by
+    intro i
+    rw [Set.mem_Ioo]
+    refine ⟨hq i v0, ?_⟩
+    have hwq := hq i w
+    have hwsum : q i w ≤ ∑ v ∈ (Finset.univ \ ({v0} : Finset V)), q i v :=
+      Finset.single_le_sum (fun v _ => (hq i v).le) (by simp [hw])
+    have h := Finset.sum_sdiff (show ({v0} : Finset V) ⊆ Finset.univ by simp) (f := q i)
+    simp only [Finset.sum_singleton] at h
+    rw [hq1 i] at h
+    linarith
+  obtain ⟨c, hc, hcb⟩ := nfl_bernoulli_count (fun i => q i v0) hqiA
+  set p : V → ℝ := fun v => if v = v0 then c else (1 - c) / ((Fintype.card V : ℝ) - 1) with hpdef
+  have hcard : (Fintype.card V : ℝ) - 1 > 0 := by
+    have hc1 : (1 : ℕ) < Fintype.card V := hv2
+    have : (1 : ℝ) < (Fintype.card V : ℝ) := by exact_mod_cast hc1
+    linarith
+  have hp : ∀ v, 0 < p v := by
+    intro v
+    have hc2 := (Set.mem_Ioo.mp hc).2
+    unfold p
+    split
+    · exact (Set.mem_Ioo.mp hc).1
+    · positivity
+  have hp0 : p v0 = c := by simp [p]
+  have hp1 : ∑ v, p v = 1 := by
+    have h := Finset.sum_sdiff (show ({v0} : Finset V) ⊆ Finset.univ by simp) (f := p)
+    simp only [Finset.sum_singleton] at h
+    have hsum : ∑ v ∈ (Finset.univ \ ({v0} : Finset V)), p v = 1 - c := by
+      have hall : ∀ v ∈ (Finset.univ \ ({v0} : Finset V)),
+          p v = (1 - c) / ((Fintype.card V : ℝ) - 1) := by
+        intro v hv
+        have hv2' : v ≠ v0 := by simpa using hv
+        simp only [p, if_neg hv2']
+      rw [Finset.sum_congr rfl hall, Finset.sum_const, nsmul_eq_mul, hcardc0]
+      have hc1 : (1 : ℕ) ≤ Fintype.card V := by omega
+      rw [Nat.cast_sub hc1, Nat.cast_one]
+      field_simp [hcard.ne']
+    rw [hp0, hsum] at h
+    ring_nf at h
+    linarith
+  refine ⟨p, hp, hp1, fun i => ?_⟩
+  have hpA : ∑ v ∈ ({v0} : Finset V), p v = c := by simp [hp0]
+  have hqA : ∀ i, ∑ v ∈ ({v0} : Finset V), q i v = q i v0 := fun i => by simp
+  have hpush := kl_push_bool ({v0} : Finset V) p (q i) hp hp1 (hq i) (hq1 i)
+    (by rw [hpA]; exact (Set.mem_Ioo.mp hc).1)
+    (by rw [hpA]; exact (Set.mem_Ioo.mp hc).2)
+    (by rw [hqA i]; exact (Set.mem_Ioo.mp (hqiA i)).1)
+    (by rw [hqA i]; exact (Set.mem_Ioo.mp (hqiA i)).2)
+  rw [hpA, hqA i] at hpush
+  exact (hcb i).trans hpush
 
 end LowerBound
 
