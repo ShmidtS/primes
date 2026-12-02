@@ -547,6 +547,7 @@ import Hagi.Theory.MasterEF
 import Hagi.Theory.OnlinePL
 import Hagi.Theory.MDLPrune
 import Hagi.Theory.MDLPruneRank
+import Hagi.Theory.MacroExpansion
 import Hagi.Theory.SelfEdit
 import Hagi.Theory.RollbackGate
 import Hagi.Theory.AdapterGrowth
