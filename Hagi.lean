@@ -469,6 +469,7 @@ import Hagi.Contracts.SparseInferenceCert
 import Hagi.Contracts.ComputeToQuality
 import Hagi.Contracts.DataToQuality
 import Hagi.Contracts.CurriculumCert
+import Hagi.Contracts.CurriculumMacro
 import Hagi.Contracts.KVCacheCert
 import Hagi.Contracts.DepthExitCert
 import Hagi.Contracts.LogitGrad
