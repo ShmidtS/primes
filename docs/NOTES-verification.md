@@ -301,6 +301,19 @@ KT-оценка сама убирает смещение первого поря
 что-то одно — либо add-½ без вычета, либо plug-in с вычетом; и логировать обе оценки.
 a308501: NaN-окна контроля пропускаются с cert_check — корректно (NaN ≠ улучшение).
 
+### Диагноз linarith с abs (воспроизведено в .tmp/probe_set.lean)
+В этой сборке `linarith` не закрывает очевидно линейные цели после размотки `|x|`:
+`(d r : ℝ) (h : d ≤ -r) : r ≤ -d` через `linarith` — «failed to find a contradiction»
+после `rw [abs_of_neg hd] at h1`; аналогично с `abs_lt.mp`/`le_abs_self`-фактами.
+Это не ошибка постановки, а особенность окружения (вероятно, `linarith` без
+`linear_combination`-нормализации унарного минуса на разностях). Обход: формулировать
+`abs`-неравенства через `sq` (`|x| = √(x²)`, `sq_le_sq₀`) или `Max.max`, либо
+доказывать треугольник через `abs_sub_le` + `linarith [abs_nonneg …]` с явными
+`have : a - b ≤ |a - b| := le_abs_self _` и `have : -(a - b) ≤ |a - b| := neg_abs_le _`.
+Для `nfl_bernoulli_count` это означает: финал `hfinj` переписать через `sq`
+(`(cand j − q)² < r²` и `|cand j − cand j'|² ≥ (2r)²` по `cast_dist`) — тогда
+`nlinarith` с `sq_nonneg` замкнёт. Это следующий заход.
+
 ### Парковка (повторно): `nfl_bernoulli_count` — 12+ итераций, корневая причина найдена
 Лемма `cast_dist` (`1 ≤ |↑j − ↑j'|` при `j ≠ j' : Fin (n+1)`) собрана чисто отдельно
 (через `Nat.lt_or_gt_of_ne`, `abs_of_nonpos/nonneg`, `Nat.cast_sub`, `Nat.one_le_cast`).
