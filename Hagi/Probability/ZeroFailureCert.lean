@@ -676,8 +676,9 @@ theorem sum_mass_partition {V : Type*} [Fintype V] [DecidableEq V] {M : ℕ}
 
 theorem jensen_avg_mass {M : ℕ} (hM : 0 < M) (x : Fin M → ℝ) (hx : ∀ i, 0 < x i) :
     -Real.log ((∑ i, x i) / M) ≤ (∑ i, -Real.log (x i)) / M := by
-  haveI : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
   have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+  have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
+  haveI := this
   have hsum : ∑ i ∈ (Finset.univ : Finset (Fin M)), (1 / (M : ℝ)) = 1 := by
     simp [Finset.sum_const, nsmul_eq_mul, hMR.ne']
   have hj := log_sum_ineq_on (Finset.univ : Finset (Fin M)) Finset.univ_nonempty
@@ -702,6 +703,46 @@ theorem jensen_avg_mass {M : ℕ} (hM : 0 < M) (x : Fin M → ℝ) (hx : ∀ i, 
   have hD : Real.log (∑ i, x i) = Real.log ((∑ i, x i) / M) + Real.log (M : ℝ) := by
     rw [Real.log_div hS.ne' hMR.ne']; ring
   linarith
+
+/-- **Minimax по `M` предикторам — средний дефицит `≥ ln M`**: для разбиения `A j` на `M`
+непустых частей найдётся часть, на которой средний по предикторам дефицит `≥ ln M`.
+(Дженсен `kl_uniform_ge` + `jensen_avg_mass` + `sum_mass_partition`.) -/
+theorem minimax_partition_avg {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    {M : ℕ} (hM : 0 < M) (A : Fin M → Finset V)
+    (hA : ∀ j, (A j).Nonempty) (hdisj : ∀ i j, i ≠ j → Disjoint (A i) (A j))
+    (hcover : Finset.univ = Finset.biUnion Finset.univ A)
+    (q : Fin M → V → ℝ) (hq : ∀ i v, 0 < q i v) (hq1 : ∀ i, ∑ v, q i v = 1) :
+    ∃ j, Real.log (M : ℝ)
+      ≤ (∑ i, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i)) / M := by
+  have hJ : ∀ j : Fin M, -Real.log ((∑ i, ∑ v ∈ A j, q i v) / M)
+      ≤ (∑ i, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i)) / M := by
+    intro j
+    have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+    have h1 := jensen_avg_mass hM (fun i => ∑ v ∈ A j, q i v)
+      (fun i => Finset.sum_pos (fun v _ => hq i v) (hA j))
+    have h2 : (∑ i, -Real.log (∑ v ∈ A j, q i v)) / M
+        ≤ (∑ i, klDef (fun v => if v ∈ A j then 1 / ((A j).card : ℝ) else 0) (q i)) / M := by
+      exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => kl_uniform_ge (A j) (hA j) (q i) (hq i)) hMR.le
+    linarith
+  have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+  have hsumM : ∑ j : Fin M, ∑ i, ∑ v ∈ A j, q i v = M := by
+    rw [Finset.sum_comm]
+    have : ∀ i : Fin M, ∑ j, ∑ v ∈ A j, q i v = 1 := fun i =>
+      sum_mass_partition A hdisj hcover (q i) (hq1 i)
+    simp only [this, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin, mul_one]
+  haveI : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
+  have hMR2 : (0 : ℝ) < M := by exact_mod_cast hM
+  obtain ⟨j, _, hj⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) (f := fun j => ∑ i, ∑ v ∈ A j, q i v)
+    (g := fun _ => 1) Finset.univ_nonempty (by rw [hsumM]; simp)
+  refine ⟨j, ?_⟩
+  have hlog : Real.log (M : ℝ) = -Real.log (1 / (M : ℝ)) := by rw [one_div, Real.log_inv, neg_neg]
+  rw [hlog]
+  have hS : (0 : ℝ) < ∑ i, ∑ v ∈ A j, q i v :=
+    Finset.sum_pos (fun i _ => Finset.sum_pos (fun v _ => hq i v) (hA j)) Finset.univ_nonempty
+  have hR : (∑ i, ∑ v ∈ A j, q i v) ≤ (1 : ℝ) := by exact_mod_cast hj
+  have hle : (∑ i, ∑ v ∈ A j, q i v) / M ≤ (1 : ℝ) / M :=
+    div_le_div_of_nonneg_right hR hMR2.le
+  exact le_trans (neg_le_neg (Real.log_le_log (div_pos hS hMR2) hle)) (hJ j)
 
 end LowerBound
 
