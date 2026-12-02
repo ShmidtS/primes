@@ -102,6 +102,7 @@ import Hagi.Information.SoftmaxTemp
 import Hagi.Information.SemCache
 import Hagi.Information.SoftmaxLipschitz
 import Hagi.Information.LzpExpert
+import Hagi.Information.DAGCompression
 import Hagi.Probability.KLSBridge
 import Hagi.Probability.ThermoBridge
 import Hagi.Architecture.CortexFiber
