@@ -342,6 +342,27 @@ Nat-omega. Следующий заход — без `set`.
 Результат: minimax по `M` внутренним предикторам `≥ ln M` ⇒ `ε`-калибровка требует
 `M ≥ 1/ε` — асимптотически сильнее `nfl_bernoulli_count` (`1/√ε`).
 
+### arXiv:2603.20396 «Compression is all you need» — что взято и что уточнено (2026-08-24)
+Статья верифицирована (arXiv, submitted 20 Mar 2026). Theorem 1 (Aₙ: log-макросы →
+экспоненциальное расширение) и Theorem 4 (Fₙ: poly-макросы → линейное) **уже
+формально верифицированы авторами в Lean 4** (`Aksenov239/lean-fun`) — не дублируем.
+Собрано здесь (новое):
+* `Hagi/Information/DAGCompression.lean` — PageRank на DAG с фиксом стоков.
+  **Уточнение к §5.1**: с исправлением (столбец стока = телепорт) оператор является
+  α-сжатием в ℓ¹ и стационарная точка единственна только при `Q̃` (столбец стока =
+  τ), а не при «истинной» `Q` статьи: с `Q` разность образов на стоках не сокращается
+  (телепорт-член `τ·Σ_{стоки}(π₁−π₂)` ≠ 0). Плюс анти-Pudlák гейт и метрики T₀/I₀.
+* `Hagi/Theory/MDLPruneRank.lean` — мост к prune: `bits' = bits − λ·π`, окупающийся
+  узел не выбрасывается.
+* `Hagi/Theory/MacroExpansion.lean` — нильпотентный критерий стека адаптеров.
+* `scripts/CompressionMetrics.py` — аудит корпуса: **9889 деклараций; медиана
+  wrapped ≈ 50–70 и почти постоянна по глубинам 3–27 (Aₙ-зона, как MathLib);
+  наклон медианы log₂(unwrapped+1) по depth ≈ 0.5–0.6 бит/уровень** (MathLib ≈ 1).
+  Топ-I₁ (несущие): `State.TrainState`, `Model.ceLogits`, `Prelude.softDef`,
+  `Model.ReferenceMachine.grad`, `Model.ceResidual`. Ограничение: текстовый
+  (не .olean) разбор — тактика `omega` совпадает с именем декларации; <0.1% имён
+  с удвоенным namespace. Агрегаты устойчивы, топ-15 — подсказка, не вердикт.
+
 ### Программа нижних границ: собраны 7 теорем, первое U = L (2026-12-02)
 `nfl_bernoulli_count`, `nfl_context_count`, `kl_push_bool`, `nfl_alphabet_count`,
 `nfl_budget`, `steps_lower_bound`, `minimax_single_lower` + `minimax_single_upper`
