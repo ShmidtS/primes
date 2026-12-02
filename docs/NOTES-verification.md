@@ -321,6 +321,17 @@ Nat-omega. Следующий заход — без `set`.
 (неравенство треугольника с abs-атомами и `2j+1 < 2(M+1)`) оформить через
 `abs_sub_le` + `Nat`-omega + `exact_mod_cast`, без `set`.
 
+### Программа нижних границ: собраны 7 теорем, первое U = L (2026-12-02)
+`nfl_bernoulli_count`, `nfl_context_count`, `kl_push_bool`, `nfl_alphabet_count`,
+`nfl_budget`, `steps_lower_bound`, `minimax_single_lower` + `minimax_single_upper`
+(minimax по одному предиктору = `ln|V|` — первое точное совпадение U = L в дереве).
+Следующий шаг — minimax по `M` внутренним предикторам: через разбиение алфавита на `M`
+частей и Дженсена `KL(U_{A_j} ‖ q_i) ≥ −ln q_i(A_j)`; так как `Σ_j Σ_i q_i(A_j) = M`,
+найдётся `j` с `Σ_i q_i(A_j) ≤ 1`, и для него `min_i KL ≥ ln M` при равных частях.
+Это даст `minimax_M = Θ(ln M)` и с `nfl_budget` — нижнюю границу объёма `M ≥ e^{ε̄}`…
+Формализация разбиения `A_j = {v : v mod M = j}` требует `DecidableEq`/`Fintype`
+на `V` — отложено на следующий заход (не собрано за один ход).
+
 ### Собрано: `nfl_bernoulli_count` — первая нижняя граница (парковка снята)
 После изолированных probe: `cast_dist` (Nat-omega + cast), `hspace` — `2r ≤ |cand j − cand j'|`
 (константа была ослаблена вдвое — настоящая причина «False» у linarith), финал `hfinj` —
