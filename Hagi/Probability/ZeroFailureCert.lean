@@ -674,6 +674,35 @@ theorem sum_mass_partition {V : Type*} [Fintype V] [DecidableEq V] {M : ℕ}
     exact hd
   rw [h, ← hcover, hq1]
 
+theorem jensen_avg_mass {M : ℕ} (hM : 0 < M) (x : Fin M → ℝ) (hx : ∀ i, 0 < x i) :
+    -Real.log ((∑ i, x i) / M) ≤ (∑ i, -Real.log (x i)) / M := by
+  haveI : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
+  have hMR : (0 : ℝ) < M := by exact_mod_cast hM
+  have hsum : ∑ i ∈ (Finset.univ : Finset (Fin M)), (1 / (M : ℝ)) = 1 := by
+    simp [Finset.sum_const, nsmul_eq_mul, hMR.ne']
+  have hj := log_sum_ineq_on (Finset.univ : Finset (Fin M)) Finset.univ_nonempty
+    (fun _ => (1 / (M : ℝ))) x (fun i _ => by positivity) (fun i _ => hx i)
+  rw [hsum, one_mul] at hj
+  have hterm : ∀ i : Fin M, (1 / (M : ℝ)) * Real.log ((1 / (M : ℝ)) / x i)
+      = (1 / (M : ℝ)) * (-Real.log (x i)) - Real.log (M : ℝ) / M := by
+    intro i
+    rw [Real.log_div (one_div_ne_zero hMR.ne') (hx i).ne']
+    have h1 : Real.log (1 / (M : ℝ)) = -Real.log (M : ℝ) := by rw [one_div, Real.log_inv]
+    rw [h1]
+    field_simp
+    ring
+  rw [Finset.sum_congr rfl (fun i _ => hterm i), Finset.sum_sub_distrib,
+    Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin] at hj
+  have hM1 : (M : ℝ) * (Real.log (M : ℝ) / M) = Real.log (M : ℝ) := by field_simp
+  rw [hM1] at hj
+  have hS : (0:ℝ) < ∑ i, x i := Finset.sum_pos (fun i _ => hx i) Finset.univ_nonempty
+  have hA : ∑ i, (1 / (M : ℝ)) * (-Real.log (x i)) = (∑ i, -Real.log (x i)) / M := by
+    rw [Finset.sum_div]; exact Finset.sum_congr rfl fun i _ => by simp [div_eq_mul_inv, mul_comm]
+  have hL : Real.log (1 / ∑ i, x i) = -Real.log (∑ i, x i) := by rw [one_div, Real.log_inv]
+  have hD : Real.log (∑ i, x i) = Real.log ((∑ i, x i) / M) + Real.log (M : ℝ) := by
+    rw [Real.log_div hS.ne' hMR.ne']; ring
+  linarith
+
 end LowerBound
 
 
