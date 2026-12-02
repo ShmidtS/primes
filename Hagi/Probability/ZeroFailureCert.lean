@@ -498,6 +498,46 @@ theorem nfl_alphabet_count {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
   rw [hpA, hqA i] at hpush
   exact (hcb i).trans hpush
 
+/-- **Бюджетная нижняя граница**: при общем бюджете `B` распределений на `N` контекстов
+(в k-марковском классе `N = |V|^k` растёт экспоненциально по `k`) равномерная доля
+`M = B/N` на контекст даёт источник с суммарным дефицитом `≥ N²/(4(B + N)²)` —
+квадратичный рост по `N` при фиксированном `B`: без памяти длины `k` (то есть без
+параметров, растущих как `|V|^k`) `ε`-калибровка на всём k-марковском классе
+невозможна. Это нижняя граница на **объём** модели; вычислительная — следующий шаг. -/
+theorem nfl_budget {Ctx : Type*} [Fintype Ctx] {B M : ℕ}
+    (hB : Fintype.card Ctx * M ≤ B) (hN : 0 < Fintype.card Ctx)
+    (q : Ctx → Fin M → ℝ) (hq : ∀ ctx i, q ctx i ∈ Set.Ioo (0:ℝ) 1) (pick : Ctx → Fin M) :
+    ∃ c : Ctx → ℝ, (∀ ctx, c ctx ∈ Set.Ioo (0:ℝ) 1) ∧
+      (Fintype.card Ctx : ℝ) ^ 2 / (4 * ((B : ℝ) + Fintype.card Ctx) ^ 2)
+        ≤ ∑ ctx, klDef (bern (c ctx)) (bern (q ctx (pick ctx))) := by
+  obtain ⟨c, hc, hsum⟩ := nfl_context_count q hq pick
+  refine ⟨c, hc, ?_⟩
+  have hcast : ((Fintype.card Ctx * M : ℕ) : ℝ) ≤ (B : ℝ) := by exact_mod_cast hB
+  have hN' : (0 : ℝ) < (Fintype.card Ctx : ℝ) := by exact_mod_cast hN
+  rw [show ((Fintype.card Ctx * M : ℕ) : ℝ) = (Fintype.card Ctx : ℝ) * (M : ℝ) by push_cast; rfl] at hcast
+  have hdiv : (Fintype.card Ctx : ℝ) ^ 2 / (4 * ((B : ℝ) + Fintype.card Ctx) ^ 2)
+      ≤ (Fintype.card Ctx : ℝ) / (4 * ((M : ℝ) + 1) ^ 2) := by
+    rw [div_le_div_iff₀ (by positivity) (by positivity)]
+    have h1 : ((Fintype.card Ctx : ℝ) * ((M : ℝ) + 1)) ^ 2
+        ≤ ((B : ℝ) + (Fintype.card Ctx : ℝ)) ^ 2 := by
+      apply pow_le_pow_left₀ (mul_nonneg (le_of_lt hN') (show 0 ≤ (M : ℝ) + 1 by positivity))
+      linarith
+    have h2 : (Fintype.card Ctx : ℝ) ^ 2 * ((M : ℝ) + 1) ^ 2
+        = ((Fintype.card Ctx : ℝ) * ((M : ℝ) + 1)) ^ 2 := by ring
+    have h3 : (Fintype.card Ctx : ℝ) ≤ (Fintype.card Ctx : ℝ) ^ 2 := by
+      have h1' : (1 : ℝ) ≤ (Fintype.card Ctx : ℝ) := by exact_mod_cast hN
+      nlinarith
+    have h4 : (Fintype.card Ctx : ℝ) * ((M : ℝ) + 1) ^ 2
+        ≤ ((Fintype.card Ctx : ℝ) * ((M : ℝ) + 1)) ^ 2 :=
+      (mul_le_mul_of_nonneg_right h3 (show 0 ≤ ((M : ℝ) + 1) ^ 2 by positivity)).trans_eq (by ring)
+    have hkey := mul_le_mul_of_nonneg_left (h4.trans h1) hN'.le
+    calc (Fintype.card Ctx : ℝ) ^ 2 * (4 * ((M : ℝ) + 1) ^ 2)
+        = 4 * ((Fintype.card Ctx : ℝ) * ((Fintype.card Ctx : ℝ) * ((M : ℝ) + 1) ^ 2)) := by ring
+      _ ≤ 4 * ((Fintype.card Ctx : ℝ) * (((B : ℝ) + (Fintype.card Ctx : ℝ)) ^ 2)) :=
+            mul_le_mul_of_nonneg_left hkey (by norm_num)
+      _ = (Fintype.card Ctx : ℝ) * (4 * (((B : ℝ) + (Fintype.card Ctx : ℝ)) ^ 2)) := by ring
+  exact hdiv.trans hsum
+
 end LowerBound
 
 end Hagi.Probability
