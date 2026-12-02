@@ -745,7 +745,7 @@ theorem minimax_partition_avg {V : Type*} [Fintype V] [DecidableEq V] [Nonempty 
   exact le_trans (neg_le_neg (Real.log_le_log (div_pos hS hMR2) hle)) (hJ j)
 
 /-- **Совместная `ε`-калибровка ограничивает число частей**: если `M` предикторов на каждой
-равномерной части `U_j` разбиения имеют дефицит `≤ ε` (каждый предиктор), то `ln M ≤ ε`. -/
+равномерной части разбиения имеют дефицит `≤ ε` (каждый предиктор), то `ln M ≤ ε`. -/
 theorem calib_partition_bound {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     {M : ℕ} (hM : 0 < M) (A : Fin M → Finset V)
     (hA : ∀ j, (A j).Nonempty) (hdisj : ∀ i j, i ≠ j → Disjoint (A i) (A j))
