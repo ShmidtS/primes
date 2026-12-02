@@ -252,4 +252,84 @@ theorem pagerank_isolated_zero_teleport (W : DagWeights ι) (T : Teleport ι)
     (hgate : ∀ v, (∀ u, W.w u v = 0) → T.τ v = 0) :
     T.τ v = 0 := hgate v hv
 
+/-! ### Редуктивная и дедуктивная компрессия (§5, Table 3 статьи)
+
+Для узла `u` с развёрнутой длиной `|u|_G` (unwrapped: все ссылки
+раскрыты до примитивов) и обёрнутой длиной `|u|_{G'\setminus\{u\}}`
+(wrapped: токены в определении при данном наборе макросов) статья вводит
+`T₀` (редуктивная компрессия) и `I₀` (дедуктивная компрессия:
+`|B|/|S|` — длина доказательства к длине формулировки).
+-/
+
+/-- Модель узла DAG: обёрнутая и развёрнутая длины (в натуральных числах). -/
+structure Node where
+  /-- Обёрнутая длина (токены определения). -/
+  wrapped : ℕ
+  /-- Развёрнутая длина (после раскрытия всех ссылок). -/
+  unwrapped : ℕ
+
+/-- Редуктивная компрессия `T₀(u) = unwrapped / max(wrapped, 1)`. -/
+noncomputable def reductiveCompression (u : Node) : ℝ :=
+  (u.unwrapped : ℝ) / max (u.wrapped : ℝ) 1
+
+/-- Дедуктивная компрессия `I₀(u) = proof / max(statement, 1)`. -/
+noncomputable def deductiveCompression (proof statement : ℕ) : ℝ :=
+  (proof : ℝ) / max (statement : ℝ) 1
+
+theorem reductiveCompression_nonneg (u : Node) : 0 ≤ reductiveCompression u := by
+  unfold reductiveCompression
+  positivity
+
+/-- `T₀ ≥ 1` для непустого узла, когда развёрнутая длина не меньше обёрнутой
+(иерархия не раздувает): применение макросов не увеличивает число токенов. -/
+theorem reductiveCompression_ge_one (u : Node) (h : u.wrapped ≤ u.unwrapped) (hpos : 0 < u.unwrapped) :
+    1 ≤ reductiveCompression u := by
+  unfold reductiveCompression
+  rw [le_div_iff₀ (by positivity : (0:ℝ) < max (u.wrapped : ℝ) 1), one_mul]
+  rcases Nat.eq_zero_or_pos u.wrapped with h0 | hpos
+  · simp only [h0, Nat.cast_zero, max_eq_right (zero_le_one)]
+    have h1 : (1 : ℝ) ≤ (u.unwrapped : ℝ) := by exact_mod_cast hpos
+    exact h1
+  · have h1 : (1 : ℝ) ≤ (u.wrapped : ℝ) := by exact_mod_cast hpos
+    rw [max_eq_left h1]
+    exact_mod_cast h
+
+/-- Иерархическая компрессия: для списка узлов с `wrapped ≤ unwrapped`
+суммарная обёрнутая длина не превосходит суммарной развёрнутой. -/
+theorem hierarchy_compresses (nodes : List Node)
+    (h : ∀ u ∈ nodes, u.wrapped ≤ u.unwrapped) :
+    (nodes.map (fun u => u.wrapped)).sum ≤ (nodes.map (fun u => u.unwrapped)).sum :=
+  List.sum_le_sum h
+
+/-- `I₀ > 1` ровно когда доказательство длиннее `max(statement, 1)`. -/
+theorem deductiveCompression_gt_one_iff (proof statement : ℕ) :
+    1 < deductiveCompression proof statement ↔ max statement 1 < proof := by
+  unfold deductiveCompression
+  by_cases hpos : 0 < statement
+  · have h1 : (1 : ℝ) ≤ (statement : ℝ) := by exact_mod_cast hpos
+    have hs : (0 : ℝ) < (statement : ℝ) := by exact_mod_cast hpos
+    rw [max_eq_left h1]
+    constructor
+    · intro h
+      have := (lt_div_iff₀ hs).mp h
+      rw [one_mul] at this
+      have hmax : (max statement 1 : ℕ) = statement := Nat.max_eq_left hpos
+      have h2 : statement < proof := by exact_mod_cast this
+      omega
+    · intro h
+      apply (lt_div_iff₀ hs).mpr
+      rw [one_mul]
+      have hmax : (max statement 1 : ℕ) = statement := Nat.max_eq_left hpos
+      have h2 : statement < proof := by omega
+      exact_mod_cast h2
+  · have h0 : statement = 0 := by omega
+    subst h0
+    simp only [Nat.cast_zero, max_eq_right (zero_le_one), div_one]
+    constructor
+    · intro h
+      exact_mod_cast h
+    · intro h
+      have h2 : (1 : ℝ) < (proof : ℝ) := by exact_mod_cast h
+      linarith
+
 end Hagi.Information.DAGCompression

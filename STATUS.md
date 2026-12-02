@@ -443,6 +443,7 @@
   - **ℓ¹-сжатие**: `‖Pπ₁ − Pπ₂‖₁ ≤ α·‖π₁ − π₂‖₁`. — `pagerank_l1_contraction`
   - **единственность** стационарного распределения при `α < 1` (без Перрона–Фробениуса). — `IsStationary`, `pagerank_stationary_unique`
   - анти-Pudlák гейт: изолированный узел (нет входящих ссылок) получает нулевую массу телепортации. — `pagerank_isolated_zero_teleport`
+  - метрики Table 3 статьи: узел с обёрнутой и развёрнутой длинами; T₀(u) = unwrapped/max(wrapped,1), I₀ = proof/max(statement,1); `T₀ ≥ 1` для непустого узла при `wrapped ≤ unwrapped`; сумма wrapped ≤ сумма unwrapped по списку; `I₀ > 1 ↔ max(statement,1) < proof`. — `Node`, `reductiveCompression`, `deductiveCompression`, `reductiveCompression_nonneg`, `reductiveCompression_ge_one`, `hierarchy_compresses`, `deductiveCompression_gt_one_iff`
 - **Следствие для `MDLPrune`.** Плоская цена `libCodeCost` (см. `prune_can_drop_useful_expert`) не различает несущий макрос и одноразового эксперта; `I₁ = π` различает: узел с входящими ссылками сохраняет массу, изолированный курьёз — нет (`pagerank_isolated_zero_teleport`).
 
 - при росте ширины n ≤ m ключ, дополненный нулями, сохраняет косинусное сходство с любым прошлым воспоминанием: cos(pad u, pad v) = cos(u, v); суммы квадратов и скалярное произведение не меняются. — `cosSim_zeroPad_invariant`
