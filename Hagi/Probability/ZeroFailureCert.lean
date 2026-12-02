@@ -358,6 +358,29 @@ theorem nfl_bernoulli_count {M : ℕ} (q : Fin M → ℝ) (hq : ∀ i, q i ∈ S
   rw [hdiv] at hfar2
   linarith
 
+/-- **Ёмкость растёт линейно по числу независимых контекстов**: если для каждого
+контекста `ctx` модель располагает `M` бернуллиевскими предикторами `q ctx`, то
+найдётся источник `c : Ctx → (0,1)`, дающий в каждом контексте проигрыш
+`≥ 1/(4(M+1)²)` **любому** выбираемому по контексту предиктору; суммарный дефицит
+по `N` контекстам — `≥ N/(4(M+1)²)`. При общем бюджете `B` (`N · M ≤ B`) дефицит
+`≥ N/(4(B/N + 1)²)`: `ε`-калибровка на всех контекстах стоит `≥ N·(1/(2√ε) − 1)`. -/
+theorem nfl_context_count {Ctx : Type*} [Fintype Ctx] {M : ℕ}
+    (q : Ctx → Fin M → ℝ) (hq : ∀ ctx i, q ctx i ∈ Set.Ioo (0:ℝ) 1) (pick : Ctx → Fin M) :
+    ∃ c : Ctx → ℝ, (∀ ctx, c ctx ∈ Set.Ioo (0:ℝ) 1) ∧
+      (Fintype.card Ctx : ℝ) / (4 * ((M : ℝ) + 1) ^ 2)
+        ≤ ∑ ctx, klDef (bern (c ctx)) (bern (q ctx (pick ctx))) := by
+  classical
+  choose c hc using fun ctx => nfl_bernoulli_count (q ctx) (hq ctx)
+  refine ⟨c, fun ctx => (hc ctx).1, ?_⟩
+  have hterm : ∀ ctx, 1 / (4 * ((M : ℝ) + 1) ^ 2)
+      ≤ klDef (bern (c ctx)) (bern (q ctx (pick ctx))) := fun ctx => (hc ctx).2 (pick ctx)
+  calc (Fintype.card Ctx : ℝ) / (4 * ((M : ℝ) + 1) ^ 2)
+      = ∑ _ctx : Ctx, 1 / (4 * ((M : ℝ) + 1) ^ 2) := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+        have hpos : (0 : ℝ) < 4 * ((M : ℝ) + 1) ^ 2 := by positivity
+        field_simp [hpos.ne']
+    _ ≤ ∑ ctx, klDef (bern (c ctx)) (bern (q ctx (pick ctx))) := Finset.sum_le_sum (fun ctx _ => hterm ctx)
+
 end LowerBound
 
 end Hagi.Probability
