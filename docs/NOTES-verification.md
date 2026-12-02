@@ -321,6 +321,17 @@ Nat-omega. Следующий заход — без `set`.
 (неравенство треугольника с abs-атомами и `2j+1 < 2(M+1)`) оформить через
 `abs_sub_le` + `Nat`-omega + `exact_mod_cast`, без `set`.
 
+### Следующий заход: minimax по M предикторам (план, без sorry)
+Лемма Дженсена для равномерного `U_A`: `KL(U_A ‖ q) ≥ −ln q(A)`. Она — DPI для индикатора
+`A` при `p(A) = 1` (вырожденный Бернулли): текущая `kl_push_bool` требует `p(A) < 1`,
+нужна nonneg-версия (`kl_data_processing` допускает `0 ≤ ρ`? — в репозитории строгая
+положительность; расширить через `kl_data_processing_of_nonneg` или предел). Затем:
+`Σ_j Σ_i q_i(A_j) = M` ⇒ ∃j: `Σ_i q_i(A_j) ≤ 1` ⇒ `min_i q_i(A_j) ≤ 1/M` ⇒ на этой
+части `min_i KL(U_{A_j}‖q_i) ≥ ln M`. Разбиение `A` — как гипотеза теоремы (для
+`V = Fin n`, `A j = {v : v % M = j}` — отдельная конструктивная лемма).
+Результат: minimax по `M` внутренним предикторам `≥ ln M` ⇒ `ε`-калибровка требует
+`M ≥ 1/ε` — асимптотически сильнее `nfl_bernoulli_count` (`1/√ε`).
+
 ### Программа нижних границ: собраны 7 теорем, первое U = L (2026-12-02)
 `nfl_bernoulli_count`, `nfl_context_count`, `kl_push_bool`, `nfl_alphabet_count`,
 `nfl_budget`, `steps_lower_bound`, `minimax_single_lower` + `minimax_single_upper`
