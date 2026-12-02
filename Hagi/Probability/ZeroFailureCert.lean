@@ -628,6 +628,38 @@ theorem minimax_single_upper {V : Type*} [Fintype V] [Nonempty V]
   rw [hk, hce, hself]
   linarith [ent_nonneg' p hp hp1]
 
+/-- **Дженсен для равномерного на части**: `KL(U_A ‖ q) ≥ −ln q(A)` — информационное
+содержание выбора части `A` не меньше логарифма её `q`-массы. -/
+theorem kl_uniform_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+    (A : Finset V) (hA : A.Nonempty) (q : V → ℝ) (hq : ∀ v, 0 < q v) :
+    -Real.log (∑ v ∈ A, q v)
+      ≤ klDef (fun v => if v ∈ A then 1 / ((A.card : ℝ)) else 0) q := by
+  have hcard : (0 : ℝ) < (A.card : ℝ) := by exact_mod_cast Finset.card_pos.mpr hA
+  have hsum : ∑ v ∈ A, (1 / ((A.card : ℝ)) : ℝ) = 1 := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_one_div_cancel hcard.ne']
+  have hj := log_sum_ineq_on A hA (fun _ => (1 / ((A.card : ℝ)) : ℝ)) q
+    (fun v _ => by positivity) (fun v _ => hq v)
+  rw [hsum, one_mul] at hj
+  unfold klDef
+  calc -Real.log (∑ v ∈ A, q v) = Real.log (1 / ∑ v ∈ A, q v) := by
+        rw [one_div, Real.log_inv]
+    _ ≤ ∑ v ∈ A, (1 / ((A.card : ℝ)) : ℝ) * Real.log ((1 / ((A.card : ℝ)) : ℝ) / q v) := hj
+    _ = ∑ v : V, (if v ∈ A then (1 / ((A.card : ℝ)) : ℝ) else 0)
+          * Real.log ((if v ∈ A then (1 / ((A.card : ℝ)) : ℝ) else 0) / q v) := by
+        rw [← Finset.sum_sdiff (Finset.subset_univ A)]
+        have h0 : ∑ x ∈ (Finset.univ : Finset V) \ A,
+            (if x ∈ A then (1 / ((A.card : ℝ)) : ℝ) else 0)
+              * Real.log ((if x ∈ A then (1 / ((A.card : ℝ)) : ℝ) else 0) / q x) = 0 := by
+          refine Finset.sum_eq_zero fun x hx => ?_
+          have hx' : x ∉ A := by simpa using hx
+          rw [if_neg hx']
+          simp
+        rw [h0, zero_add]
+        refine Finset.sum_congr rfl fun v hv => ?_
+        have hvA : v ∈ A := by simpa using hv
+        rw [if_pos hvA]
+
 end LowerBound
+
 
 end Hagi.Probability
