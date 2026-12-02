@@ -115,4 +115,35 @@ theorem plateau_resolution_diff (Δ ε σ νo νn : ℝ)
   obtain ⟨c, d⟩ := abs_le.mp hνn
   linarith
 
+/-- **Энергия профиля потерь расщепляется на DC и AC**: для профиля `ℓ_t` с средним `μ`
+`Σ_t ℓ_t² = N·μ² + Σ_t (ℓ_t − μ)²` — нулевая гармоника (Парсевль для `k = 0`) есть
+`N·μ²`, остаточная энергия `Σ (ℓ_t − μ)²` — сумма энергий всех гармоник `k ≥ 1`.
+Периодический пик в AC-спектре потерь на периоде `P` — сигнал условной взаимной
+информации `I(X_t; X_{t−P} | …)` (по `cond_entropy_chain`): лаговый контекст
+уменьшает энтропию ровно на неё. -/
+theorem loss_energy_split (N : ℕ) (ℓ : ℕ → ℝ) :
+    ∑ t ∈ Finset.range N, ℓ t ^ 2
+      = N * (∑ t ∈ Finset.range N, ℓ t / N) ^ 2
+        + ∑ t ∈ Finset.range N, (ℓ t - (∑ s ∈ Finset.range N, ℓ s) / N) ^ 2 := by
+  by_cases hN : N = 0
+  · simp [hN]
+  have hN0 : (N : ℝ) ≠ 0 := by exact_mod_cast hN
+  set μ : ℝ := (∑ s ∈ Finset.range N, ℓ s) / N with hμdef
+  have hsumμ : ∑ t ∈ Finset.range N, ℓ t = N * μ := by
+    rw [hμdef]
+    field_simp [hN0]
+  have hterm : ∀ t ∈ Finset.range N, (ℓ t - μ) ^ 2
+      = ℓ t ^ 2 - ℓ t * (2 * μ) + μ ^ 2 := by
+    intro t _; ring
+  have hsum2 : ∑ t ∈ Finset.range N, (ℓ t - μ) ^ 2
+      = (∑ t ∈ Finset.range N, ℓ t ^ 2) - N * μ ^ 2 := by
+    rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      ← Finset.sum_mul, hsumμ, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    ring
+  have hμ : μ = (∑ t ∈ Finset.range N, ℓ t) / N := hμdef
+  rw [hsum2, ← Finset.sum_div, ← hμ]
+  have : ((∑ t ∈ Finset.range N, ℓ t : ℝ) / N) ^ 2 * N = (∑ t ∈ Finset.range N, ℓ t) ^ 2 / N := by
+    field_simp [hN0]
+  rw [mul_comm (N : ℝ) _, this]; ring
+
 end Hagi.Probability
