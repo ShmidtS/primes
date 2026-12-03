@@ -1036,4 +1036,53 @@ theorem bayesCatT_lower' (A : (Fin 3 → V) → V → ℝ) (v₁ v₂ : V) (hxy 
       simp only [hobs1, hobs2] at hsplit
       norm_num at h
       linarith
+
+/-! ### Le Cam с несколькими общими точками (дискретизация непрерывного случая)
+
+Если эксперименты `p, q` пересекаются на конечном множестве точек `S` с весами
+`p x ≥ α x`, `q x ≥ α x`, то для любого `A`:
+`(∑_{x ∈ S} α x) · (θ₁ − θ₀)² / 2 ≤ ∑ p (A − θ₀)² + ∑ q (A − θ₁)²`.
+При измельчении сетки сумма весов сохраняется — граница не зависит от числа точек. -/
+
+/-- Поточечный Le Cam: общая точка `x₀` с весами `≥ α`. -/
+theorem leCam_point (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ α : ℝ) (x₀ : X)
+    (hα : 0 ≤ α) (hp₀ : α ≤ p x₀) (hq₀ : α ≤ q x₀) :
+    α * (θ₁ - θ₀) ^ 2 / 2 ≤ p x₀ * (A x₀ - θ₀) ^ 2 + q x₀ * (A x₀ - θ₁) ^ 2 := by
+  have hs : (θ₁ - θ₀) ^ 2 ≤ 2 * ((A x₀ - θ₀) ^ 2 + (A x₀ - θ₁) ^ 2) := by
+    have e : θ₁ - θ₀ = (A x₀ - θ₀) - (A x₀ - θ₁) := by ring
+    rw [e]
+    nlinarith [sq_nonneg ((A x₀ - θ₀) - (A x₀ - θ₁)), sq_nonneg ((A x₀ - θ₀) + (A x₀ - θ₁))]
+  have hu : (0:ℝ) ≤ (A x₀ - θ₀) ^ 2 := sq_nonneg _
+  have hv : (0:ℝ) ≤ (A x₀ - θ₁) ^ 2 := sq_nonneg _
+  have mu : α * (A x₀ - θ₀) ^ 2 ≤ p x₀ * (A x₀ - θ₀) ^ 2 := mul_le_mul_of_nonneg_right hp₀ hu
+  have mv : α * (A x₀ - θ₁) ^ 2 ≤ q x₀ * (A x₀ - θ₁) ^ 2 := mul_le_mul_of_nonneg_right hq₀ hv
+  have h2' : α * ((θ₁ - θ₀) ^ 2 / 2) ≤ α * ((A x₀ - θ₀) ^ 2 + (A x₀ - θ₁) ^ 2) :=
+    mul_le_mul_of_nonneg_left (by nlinarith) hα
+  rw [mul_add, ← mul_div_assoc] at h2'
+  linarith
+
+theorem leCam_multi_point (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ : ℝ) (α : X → ℝ) (S : Finset X)
+    (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x) (hα : ∀ x ∈ S, 0 ≤ α x)
+    (hpS : ∀ x ∈ S, α x ≤ p x) (hqS : ∀ x ∈ S, α x ≤ q x) :
+    (∑ x ∈ S, α x) * (θ₁ - θ₀) ^ 2 / 2
+      ≤ (∑ x, p x * (A x - θ₀) ^ 2) + (∑ x, q x * (A x - θ₁) ^ 2) := by
+  classical
+  have hpoint : ∀ x ∈ S, α x * (θ₁ - θ₀) ^ 2 / 2
+      ≤ p x * (A x - θ₀) ^ 2 + q x * (A x - θ₁) ^ 2 := by
+    intro x hx
+    exact leCam_point p q A θ₀ θ₁ (α x) x (hα x hx) (hpS x hx) (hqS x hx)
+  have hsum : (∑ x ∈ S, α x * (θ₁ - θ₀) ^ 2 / 2) ≤ (∑ x ∈ S, (p x * (A x - θ₀) ^ 2 + q x * (A x - θ₁) ^ 2)) :=
+    Finset.sum_le_sum hpoint
+  have hsplit : (∑ x ∈ S, (p x * (A x - θ₀) ^ 2 + q x * (A x - θ₁) ^ 2))
+      ≤ (∑ x, p x * (A x - θ₀) ^ 2) + (∑ x, q x * (A x - θ₁) ^ 2) := by
+    rw [Finset.sum_add_distrib]
+    have h1 : (∑ x ∈ S, p x * (A x - θ₀) ^ 2) ≤ ∑ x, p x * (A x - θ₀) ^ 2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S)
+        (fun x _ _ => mul_nonneg (hp x) (sq_nonneg _))
+    have h2 : (∑ x ∈ S, q x * (A x - θ₁) ^ 2) ≤ ∑ x, q x * (A x - θ₁) ^ 2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S)
+        (fun x _ _ => mul_nonneg (hq x) (sq_nonneg _))
+    linarith
+  calc (∑ x ∈ S, α x) * (θ₁ - θ₀) ^ 2 / 2 = (∑ x ∈ S, α x * (θ₁ - θ₀) ^ 2 / 2) := by rw [mul_comm, Finset.mul_sum, ← Finset.sum_div]; congr 1; apply Finset.sum_congr rfl; intro x _; ring
+    _ ≤ _ := hsum.trans hsplit
 end Hagi.Probability.Optimality
