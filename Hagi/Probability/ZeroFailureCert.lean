@@ -974,6 +974,102 @@ theorem kl_push_le_nonneg {V W : Type*} [Fintype V] [Fintype W]
   rw [hR]
   exact Finset.sum_le_sum (fun w _ => fiber_le T ρ γ hρ hγ hsupp w)
 
+
+/-! ### Зазор независимого предиктора и DPI для него (закрывает парковку indep_gap_push_le) -/
+
+variable {X Y W : Type*} [Fintype X] [Fintype Y] [Fintype W] [Nonempty X] [Nonempty Y]
+  [DecidableEq X] [DecidableEq Y] [DecidableEq W]
+
+noncomputable def marg1 (p : X × Y → ℝ) : X → ℝ := fun x => ∑ y, p (x, y)
+noncomputable def marg2 (p : X × Y → ℝ) : Y → ℝ := fun y => ∑ x, p (x, y)
+noncomputable def pushSnd (T : Y → W) (p : X × Y → ℝ) : X × W → ℝ :=
+  fun z => ∑ y ∈ Finset.filter (fun y => T y = z.2) Finset.univ, p (z.1, y)
+
+theorem marg1_pushSnd (T : Y → W) (p : X × Y → ℝ) : marg1 (pushSnd T p) = marg1 p := by
+  funext x
+  have h : (∑ y, p (x, y)) = ∑ w : W, ∑ y ∈ Finset.filter (fun y => T y = w) Finset.univ, p (x, y) :=
+    (Finset.sum_fiberwise Finset.univ T (fun y => p (x, y))).symm
+  unfold marg1 pushSnd
+  simp only []
+  exact h.symm
+
+theorem marg2_pushSnd (T : Y → W) (p : X × Y → ℝ) : marg2 (pushSnd T p) = fun w => ∑ y ∈ Finset.filter (fun y => T y = w) Finset.univ, marg2 p y := by
+  funext w
+  unfold marg2 pushSnd
+  simp only []
+  rw [Finset.sum_comm]
+
+theorem fiber_pushSnd (T : Y → W) (p : X × Y → ℝ) (x : X) (w : W) :
+    (∑ z ∈ Finset.filter (fun z : X × Y => (z.1, T z.2) = (x, w)) Finset.univ, p z)
+      = pushSnd T p (x, w) := by
+  have hfib : Finset.filter (fun z : X × Y => (z.1, T z.2) = (x, w)) Finset.univ
+      = (Finset.univ.filter (fun z : X × Y => z.1 = x)).filter (fun z => T z.2 = w) := by
+    ext z
+    simp [Prod.mk.injEq]
+  rw [hfib]
+  unfold pushSnd
+  simp only []
+  rw [Finset.sum_nbij (fun z : X × Y => z.2)]
+  · intro z hz
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hz).2⟩
+  · intro z1 hz1 z2 hz2 h
+    have h1' := Finset.mem_filter.mp (Finset.mem_coe.mp hz1)
+    have h2' := Finset.mem_filter.mp (Finset.mem_coe.mp hz2)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1' h2'
+    have e1 := h1'.1
+    have e2 := h2'.1
+    exact Prod.ext (e1.trans e2.symm) h
+  · intro y hy
+    exact ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩, ((Finset.mem_filter.mp hy).2)⟩, rfl⟩
+  · intro z hz
+    have h' := Finset.mem_filter.mp hz
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h'
+    have e1 : z.1 = x := h'.1
+    exact congrArg p (Prod.ext e1 rfl)
+
+noncomputable def mutualGap (p : X × Y → ℝ) : ℝ :=
+  klDef p (fun z => marg1 p z.1 * marg2 p z.2)
+
+theorem indepProd_pushSnd (T : Y → W) (p : X × Y → ℝ) :
+    (fun z : X × W => marg1 (pushSnd T p) z.1 * marg2 (pushSnd T p) z.2)
+      = fun z : X × W => ∑ y ∈ Finset.filter (fun y => T y = z.2) Finset.univ, marg1 p z.1 * marg2 p y := by
+  funext z
+  rw [marg1_pushSnd, marg2_pushSnd]
+  simp only []
+  rw [← Finset.mul_sum]
+
+theorem mutual_gap_pushSnd_le (T : Y → W) (p : X × Y → ℝ)
+    (hp : ∀ z, 0 ≤ p z) :
+    mutualGap (pushSnd T p) ≤ mutualGap p := by
+  unfold mutualGap
+  rw [indepProd_pushSnd]
+  have hγ : ∀ z : X × Y, 0 ≤ marg1 p z.1 * marg2 p z.2 :=
+    fun z => mul_nonneg (Finset.sum_nonneg fun y _ => hp _) (Finset.sum_nonneg fun x _ => hp _)
+  have hsupp : ∀ z : X × Y, 0 < p z → 0 < marg1 p z.1 * marg2 p z.2 := by
+    intro z hz
+    have h1 : p (z.1, z.2) ≤ ∑ y, p (z.1, y) := Finset.single_le_sum (fun y _ => hp (z.1, y)) (Finset.mem_univ z.2)
+    have h2 : p (z.1, z.2) ≤ ∑ x, p (x, z.2) := Finset.single_le_sum (fun x _ => hp (x, z.2)) (Finset.mem_univ z.1)
+    exact mul_pos (lt_of_lt_of_le hz h1) (lt_of_lt_of_le hz h2)
+  have key := Hagi.Probability.kl_push_le_nonneg (V := X × Y) (W := X × W) (fun z => (z.1, T z.2)) p
+    (fun z => marg1 p z.1 * marg2 p z.2) hp hγ hsupp
+  have hR : ∀ z : X × W, (∑ v ∈ Finset.filter (fun v : X × Y => (v.1, T v.2) = z) Finset.univ, marg1 p v.1 * marg2 p v.2)
+      = ∑ y ∈ Finset.filter (fun y => T y = z.2) Finset.univ, marg1 p z.1 * marg2 p y := by
+    intro z
+    rw [Finset.sum_nbij (fun v : X × Y => v.2)]
+    · intro v hv
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Prod.ext_iff.mp (Finset.mem_filter.mp hv).2).2⟩
+    · intro v1 hv1 v2 hv2 h
+      have h1' := (Prod.ext_iff.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hv1)).2).1
+      have h2' := (Prod.ext_iff.mp (Finset.mem_filter.mp (Finset.mem_coe.mp hv2)).2).1
+      exact Prod.ext (h1'.trans h2'.symm) h
+    · intro y hy
+      exact ⟨(z.1, y), Finset.mem_filter.mpr ⟨Finset.mem_univ _, Prod.ext_iff.mpr ⟨rfl, (Finset.mem_filter.mp hy).2⟩⟩, rfl⟩
+    · intro v hv
+      have h' := (Prod.ext_iff.mp (Finset.mem_filter.mp hv).2)
+      exact congrArg (fun w => marg1 p w.1 * marg2 p v.2) (Prod.ext h'.1 h'.2)
+  simp only [fiber_pushSnd, hR] at key
+  exact key
+
 end LowerBound
 
 
