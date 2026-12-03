@@ -64,4 +64,36 @@ theorem stackProd_nil2 (L : List (Matrix d d ℝ)) (hnd : L.Nodup)
     simp only [mul_add, add_mul, one_mul, mul_one, hcross, add_zero, zero_add, List.sum_cons]
     abel
 
+/-! ### Коммутативная нормализация сжимает пространство поиска (п.3.2 разбора статьи)
+
+В `OEComplete` перебор идёт в некоммутативном синтаксисе (`Fₙ`: `n^r` слов длины `r`).
+Приведение коммутативных фрагментов к мультимножествам (`Aₙ`) даёт `C(r+n−1, n−1)`;
+для `n = 2` это `r + 1` против `2^r`. -/
+
+/-- Число мультимножеств размера `r` из двух типов — `r + 1` (значение `f 0` из `0..r`). -/
+theorem multiset_count_two (r : ℕ) :
+    Nat.card {f : Fin 2 → ℕ // f 0 + f 1 = r} = r + 1 := by
+  classical
+  have h : {f : Fin 2 → ℕ // f 0 + f 1 = r} ≃ Fin (r + 1) := by
+    refine ⟨fun f => ⟨f.1 0, by have := f.2; omega⟩,
+      fun i => ⟨fun j => if j = 0 then (i : ℕ) else r - i, by simp; omega⟩, ?_, ?_⟩
+    · intro f
+      apply Subtype.ext
+      funext j
+      fin_cases j <;> simp [(f.2 : f.1 0 + f.1 1 = r)] <;> omega
+    · intro i
+      apply Fin.ext
+      simp
+  exact Nat.card_congr h |>.trans (Nat.card_fin _)
+
+theorem commutative_count_two (r : ℕ) :
+    Nat.card {f : Fin 2 → ℕ // f 0 + f 1 = r} ≤ Fintype.card (Fin r → Fin 2) := by
+  rw [multiset_count_two, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  induction r with
+  | zero => norm_num
+  | succ r ih =>
+    have : (r + 1) + 1 ≤ 2 ^ r + 2 ^ r := by linarith
+    rw [pow_succ]
+    linarith
+
 end Hagi.Theory.MacroExpansion
