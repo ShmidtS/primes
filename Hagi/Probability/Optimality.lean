@@ -216,4 +216,78 @@ theorem upper_bound_of_row_residual {X Y : Type*} [Fintype X] [Fintype Y] [Nonem
             _ = ∑ z : X × Y, p z := (Fintype.sum_prod_type p).symm
             _ = 1 := hp1
         rw [hsum, one_mul]
+
+/-- **Относительная оптимальность**: `config` допустима, в бюджете, дефицит `≤ L`
+на классе, и каждый конкурент того же бюджета проигрывает `≥ L` на какой-то задаче
+(без требования `L ≤ D config task` для самой `config` — послабление относительно
+`IsOptimalOn`, достаточное для «никто не лучше»). -/
+def IsOptimalUpTo {Config Task : Type*} (D : Deficit Config Task) (Budget : Config → ℝ)
+    (Valid : Config → Prop) (𝒞 : Task → Prop) (B L : ℝ) (config : Config) : Prop :=
+  Valid config ∧ Budget config ≤ B ∧ UpperBound D 𝒞 L config ∧
+    ∀ competitor, Valid competitor → Budget competitor ≤ B → ∃ task, 𝒞 task ∧ L ≤ D competitor task
+
+/-- `IsOptimalOn` влечёт `IsOptimalUpTo` с тем же `L`. -/
+theorem IsOptimalOn.toUpTo {Config Task : Type*} {D : Deficit Config Task} {Budget : Config → ℝ}
+    {Valid : Config → Prop} {𝒞 : Task → Prop} {B L : ℝ} {config : Config}
+    (h : IsOptimalOn D Budget Valid 𝒞 B L config) : IsOptimalUpTo D Budget Valid 𝒞 B L config := by
+  obtain ⟨hv, hb, hu, hl⟩ := h
+  exact ⟨hv, hb, hu, fun competitor hvc hbc => hl competitor hvc hbc⟩
+
+
+/-- Вариант нижней границы с выбором строки: если **найдётся** строка `x₀` с
+`p(x₀)·(Σ_y p(y|x₀)|Δ|/2)² ≥ τ`, то `KL(p‖q) ≥ τ/4`. -/
+theorem lower_bound_exists_row {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p q : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hq : ∀ z, 0 < q z)
+    (hmarg : leftMarginal p = leftMarginal q)
+    (hβ : ∀ x y, |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| ≤ 1)
+    (τ : ℝ)
+    (hrow : ∃ x₀ : X, leftMarginal p x₀ *
+      (∑ y, conditionalRow p x₀ y * |Real.log (conditionalRow p x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ τ) :
+    τ / 4 ≤ klDef p q := by
+  have h := kl_cond_skip_lower_weighted p q hp hq hmarg hβ
+  obtain ⟨x₀, hx₀⟩ := hrow
+  have hsingle : leftMarginal p x₀ * (∑ y, conditionalRow p x₀ y * |Real.log (conditionalRow p x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2
+      ≤ ∑ x, leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 := by
+    have hnn : ∀ x, 0 ≤ leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 :=
+      fun x => mul_nonneg (Finset.sum_nonneg fun y _ => (hp (x, y)).le) (sq_nonneg _)
+    exact Finset.single_le_sum (fun x _ => hnn x) (Finset.mem_univ x₀)
+  calc τ / 4 = (1 / 4) * τ := by ring
+    _ ≤ (1 / 4) * ∑ x, leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 :=
+        mul_le_mul_of_nonneg_left (hx₀.trans hsingle) (by norm_num)
+    _ ≤ klDef p q := h
+
+/-- **Скип оптимален с точностью до `δ` на adversarial-классе**. Допустимый
+аппроксимант: строго положительный, вероятностный, маргинал `p₀` сохранён, невязка
+`|Δ| ≤ 1`. Если у каждого допустимого `q` есть строка с `p₀(x₀)·(Σ_y p₀(y|x₀)|Δ_q|/2)² ≥ 4δ`,
+то `qOpt` с равномерной `|Δ| ≤ δ` имеет дефицит `≤ δ` (верх), а каждый конкурент —
+`≥ δ` (низ): `IsOptimalUpTo` с `L = δ`. Посылка adversarial-строки — условие на
+**класс**, а не на алгоритм; при `q = qOpt` она несовместима с малым `δ`, поэтому
+`IsOptimalOn` здесь недостижим — только `IsOptimalUpTo`. -/
+theorem skip_optimal_up_to {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp₀1 : ∑ z, p₀ z = 1)
+    (δ : ℝ) (hδ : 0 ≤ δ)
+    (Valid : (X × Y → ℝ) → Prop)
+    (hValid : ∀ q, Valid q → ((∀ z, 0 < q z) ∧ (∑ z, q z = 1) ∧ leftMarginal p₀ = leftMarginal q
+      ∧ ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow q x y)| ≤ 1))
+    (hadv : ∀ q, Valid q → ∃ x₀ : X, leftMarginal p₀ x₀ *
+        (∑ y, conditionalRow p₀ x₀ y * |Real.log (conditionalRow p₀ x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ 4 * δ)
+    (qOpt : X × Y → ℝ) (hqOpt : Valid qOpt)
+    (hresOpt : ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow qOpt x y)| ≤ δ) :
+    IsOptimalUpTo (D := fun q p => klDef p q) (Budget := fun _ => 0) Valid
+      (fun p => p = p₀) 0 δ qOpt := by
+  obtain ⟨hqposOpt, hq1Opt, hmargOpt, hΔOpt⟩ := hValid qOpt hqOpt
+  refine ⟨hqOpt, le_refl 0, ?_, ?_⟩
+  · intro p hp
+    rw [hp]
+    exact upper_bound_of_row_residual p₀ qOpt hp₀ hp₀1 hqposOpt hmargOpt δ hδ hresOpt
+  · intro q hq _
+    obtain ⟨hqpos, hq1, hmarg, hΔ⟩ := hValid q hq
+    refine ⟨p₀, rfl, ?_⟩
+    have h := lower_bound_exists_row p₀ q hp₀ hqpos hmarg hΔ (4 * δ) (hadv q hq)
+    have h4 : (4 * δ) / 4 = δ := by ring
+    rw [h4] at h
+    exact h
 end Hagi.Probability.Optimality
