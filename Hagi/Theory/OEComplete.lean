@@ -115,4 +115,21 @@ theorem oe_search_terminates (space : List Prog) :
       simp only [List.length_cons]
       omega
 
+
+/-- **Нормализация с сохранением наблюдений**: если `norm : Prog → Prog` сохраняет
+`obsV` (например, коммутативно-ассоциативная перепись фрагментов — `Aₙ`-мультимножества
+вместо `Fₙ`-слов, `MacroExpansion.commutative_count_two`), то OE-поиск по
+`space.map norm` так же полон, а пространство не больше исходного. -/
+theorem oe_search_norm_complete {p : Prog} {space : List Prog}
+    (norm : Prog → Prog) (hnorm : ∀ q, obsV (norm q) = obsV q) (hp : p ∈ space) :
+    ∃ q ∈ oeFirsts obsV (space.map norm), obsV q = obsV p := by
+  have hmem : norm p ∈ space.map norm := List.mem_map_of_mem (f := norm) hp
+  obtain ⟨q, hq, hobs⟩ := oe_search_complete obsV hmem
+  exact ⟨q, hq, hobs.trans (hnorm p)⟩
+
+theorem oe_search_norm_length (space : List Prog) (norm : Prog → Prog) :
+    (oeFirsts obsV (space.map norm)).length ≤ space.length := by
+  have := oe_search_terminates obsV (space.map norm)
+  simpa [List.length_map] using this
+
 end Hagi.Theory.OEComplete
