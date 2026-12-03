@@ -549,6 +549,17 @@ PE/exe) — пропуск: по `uniform_cond_gap` условная энтро�
 порог `τ(n)` (24в) остаётся для шума среднего. ✓ TO-CODE 26 закрыт. Открыты: 17, 18
 (частично), 19, 21, 23, 25б.
 
+### Готовая формализация: Mathlib `InformationTheory.KullbackLeibler` (найдено через lefttosolve/prove2me)
+`Mathlib/InformationTheory/KullbackLeibler/DataProcessing.lean:158` — `klDiv_map_le`:
+DPI для конечных мер на стандартном борелевском (`klDiv (μ.map g) (ν.map g) ≤ klDiv μ ν`
+для измеримого `g`). Это в точности инструмент для parked `indep_gap_push_le`
+(DPI для зазора): `klDiv` допускает нули, поэтому pushforward не требует
+строгой положительности `JointPMF` — препятствие (1)–(2) парковки снимается, если
+переформулировать зазор через конечные меры (`Measure.ofFinite`/`PMF.toMeasure`),
+а не через `V → ℝ`. План захода: (а) `toMeasure : JointPMF → Measure`, (б) зазор как
+`klDiv` суммы строк, (в) `klDiv_map_le` для `T`. Не делаем сейчас: HAGI_v2 не
+потребляет `indep_gap_push_le` напрямую (YAGNI); приоритет — ниже новых нижних границ.
+
 ### Парковка: `indep_gap_push_le` (DPI для зазора) — 5 итераций, отложено
 Утверждение: для сюръективного `T : Y → W` зазор независимого предиктора на `(X, T(Y))`
 не больше зазора на `(X, Y)`. Математически это `kl_data_processing` (EntropyConvexity)
