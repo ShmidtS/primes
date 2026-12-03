@@ -166,4 +166,54 @@ theorem lower_bound_on_approximants {X Y : Type*} [Fintype X] [Fintype Y] [Nonem
     _ ≤ (1 / 4) * ∑ x, leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 :=
         mul_le_mul_of_nonneg_left (hτ.trans hsingle) (by norm_num)
     _ ≤ klDef p q := h
+
+/-- **Верхняя граница для аппроксиманта с равномерной невязкой**: если
+`|ln(p/q)| ≤ δ` всюду в каждой строке, то `KL(p‖q) ≤ δ` (chain rule + `kl_le_of_logit_frob`). -/
+theorem upper_bound_of_row_residual {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p q : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hp1 : ∑ z, p z = 1) (hq : ∀ z, 0 < q z)
+    (hmarg : leftMarginal p = leftMarginal q)
+    (δ : ℝ) (hδ : 0 ≤ δ)
+    (hres : ∀ x y, |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| ≤ δ) :
+    klDef p q ≤ δ := by
+  have hlpos : ∀ x, 0 < leftMarginal p x := fun x => Finset.sum_pos (fun y _ => hp (x, y)) Finset.univ_nonempty
+  have hchain := klDef_chain p q (fun z => (hp z).le) (fun z _ => hq z) (fun x h => hmarg ▸ hlpos x)
+  have hlm : leftMarginal q = leftMarginal p := hmarg.symm
+  rw [hlm] at hchain
+  have hself : klDef (leftMarginal p) (leftMarginal p) = 0 := by
+    unfold klDef
+    simp [Finset.sum_eq_zero]
+  rw [hself, zero_add] at hchain
+  have hrow : ∀ x, klDef (conditionalRow p x) (conditionalRow q x) ≤ δ := by
+    intro x
+    have hpx : 0 < leftMarginal p x := hlpos x
+    have hpx' : 0 < leftMarginal q x := by rw [← hmarg]; exact hpx
+    have hp1 : ∑ y, conditionalRow p x y = 1 := by
+      unfold conditionalRow; rw [ite_eq_left hpx, ← Finset.sum_div]
+      unfold leftMarginal
+      exact div_self (ne_of_gt hpx)
+    have hq1 : ∑ y, conditionalRow q x y = 1 := by
+      unfold conditionalRow; rw [ite_eq_left hpx', ← Finset.sum_div]
+      unfold leftMarginal
+      exact div_self (ne_of_gt hpx')
+    have hppos : ∀ y, 0 < conditionalRow p x y := by
+      intro y; unfold conditionalRow; rw [ite_eq_left hpx]; exact div_pos (hp (x, y)) hpx
+    have hqpos : ∀ y, 0 < conditionalRow q x y := by
+      intro y; unfold conditionalRow; rw [ite_eq_left hpx']; exact div_pos (hq (x, y)) hpx'
+    exact kl_le_of_logit_frob (conditionalRow p x) (conditionalRow q x) hppos hp1 hqpos
+      (fun y => Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y))
+      (fun y => by rw [Real.log_div (hppos y).ne' (hqpos y).ne']; exact le_abs_self _) hδ
+      (fun y => by rw [← sq_abs]; exact (sq_le_sq₀ (abs_nonneg _) hδ).mpr (hres x y))
+  have hnn : ∀ x, 0 ≤ leftMarginal p x := fun x => Finset.sum_nonneg fun y _ => (hp (x, y)).le
+  rw [hchain]
+  calc ∑ x, leftMarginal p x * klDef (conditionalRow p x) (conditionalRow q x)
+      ≤ ∑ x, leftMarginal p x * δ := Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (hrow x) (hnn x)
+    _ = δ := by
+        rw [← Finset.sum_mul]
+        have hsum : (∑ x, leftMarginal p x) = 1 := by
+          calc (∑ x, leftMarginal p x) = ∑ x, ∑ y, p (x, y) := by rfl
+            _ = ∑ z : X × Y, p z := (Fintype.sum_prod_type p).symm
+            _ = 1 := hp1
+        rw [hsum, one_mul]
 end Hagi.Probability.Optimality
