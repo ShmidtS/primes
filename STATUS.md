@@ -530,6 +530,12 @@
 - [Hagi/Model/CEGroupedScalePattern.lean](Hagi/Model/CEGroupedScalePattern.lean) — ≤ n+1 тернарных паттернов на блок по всем шкалам.
   - `pattern w s i = roundTern (w i/s) = sign (w i)`, пока `s < 2|w i|`, затем `0`. — `pattern`, `pattern_eq_if`
   - опора `support w s = {i | s < 2|w i|}` антимонотонна (цепь), паттерн ⇔ опора; в цепи разные множества имеют разные мощности ⇒ на любом конечном `T ⊂ (0,∞)` число паттернов ≤ n+1 (для n = 5: ≤ 6 вместо 255). — `support`, `support_anti`, `pattern_eq_of_support`, `support_eq_of_pattern`, `support_chain`, `support_eq_of_card_eq`, `pattern_card_le`
+- [Hagi/Theory/HoltzItems.lean](Hagi/Theory/HoltzItems.lean) — ядра из arXiv:2612.03144 (Хольц), перенесённые на HAGI.
+  - **глубинное демпфирование**: `(1+κ/m)^m ≤ e^κ` при `−m ≤ κ` (без посылки ложно при чётном m и κ < −m — найдено доказательством). — `depth_scaled_stackGain_le_exp`
+  - **оптимальная глубина усиления**: `c₁/m + c₂ m/x ≥ 2√(c₁c₂/x)`, равенство в `m* = √(c₁x/c₂)` — объём данных задаёт глубину. — `optimal_amplification_depth`, `amplification_value_at_opt`
+  - **Бехренд**: `‖u‖=‖v‖=‖w‖` и `u + w = 2v ⇒ u = v = w` (параллелограмм) — адресация без тройных резонансов. — `behrend_no_midpoint`
+  - **унимодулярная инвариантность**: `det C = ±1 ⇒ det((YC)ᵀ(YC)) = det(YᵀY)`. — `unimodular_det_inv`
+  - **четвёртостепенная сетка**: `j⁴ ≤ T⁴ ⇔ j ≤ T`, `log T⁴ = 4 log T`; Рисс-ядро `∑ g_a (1/a − 1/y)` неотрицательно. — `quartic_grid_iff`, `log_quartic`, `rieszKernelSum`, `rieszKernelSum_nonneg`
 - [HNet.lean](Hagi/Model/HNet.lean) — при r > 1 и T > 0: 0 < T/r < T; экономия c·(T/r)² = c·T²/r², а при c > 0 экономия строгая. — `hier_seq_shorten`, `hier_attn_saving`, `hier_attn_saving_lt`
   - **субквадратичный миксер**: при свёртке `H·V mod x^u` стоимость `a·T²/u + b·u·log₂u ≥ 2√(ab)·T·√(log₂u)` — почти линейна по `T`; оптимум `r* = Θ(√((b/a)·log T))` вместо `T^{1/3}`. — `amgm2`, `hnet_sup_cost_floor`
 - [HNet2.lean](Hagi/Model/HNet2.lean) — при r1, r2 ≠ 0: hier2Positions(T, r1, r2) = T/r1/r2; при T ≥ 0, r1 ≥ 1, r2 ≥ 1: hier2Positions(T, r1, r2) ≤ T. — `hier2_compression_product`, `hier2_positions_le`
