@@ -552,6 +552,13 @@ new def `IsOptimalUpTo`), либо (б) явный класс задач с `KL(
 - `Hagi/Theory/OEComplete.lean` (98f4d078): `subterm_collapse_card` — `eval = eval'∘π ⇒ |eval(s)| ≤ |π(s)|`.
 - Сертифицированы HAGI_v2 fbd53b5 (clipped-EB anchor gate) и 3741373.
 
+### CEGroupedScalePattern — закрыто (791c6068): ≤ n+1 паттернов через support-цепь
+`pattern_card_le`: на любом конечном `T ⊂ (0,∞)` число различных `roundTern (w/s)`-векторов ≤ n+1.
+Доказательство: опора антимонотонна ⇒ цепь; разные паттерны ⇔ разные опоры; в цепи равные
+мощности ⇒ равные множества (`Finset.eq_of_subset_of_card_le`) ⇒ мощность опоры инъективна на
+образе ⇒ `card_le_card_of_injOn` в `Fin (n+1)`. Урок: три захода через «представителя»
+(`max'`/`min'`) упирались в `pattern w 0 = 0` ≠ «все sign»; цепь опор устраняет проблему.
+
 ### CEGroupedScalePattern — 3-й заход: найдена правильная формулировка (support-цепь)
 Ошибки предыдущих заходов: (1) `pattern_const_between` требует интервал **открытый слева**
 (`¬(s < t ∧ t ≤ s')`), а не `[s, s']` — на границе `t = s'` координата уже переключилась;
