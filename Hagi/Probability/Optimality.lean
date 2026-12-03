@@ -830,4 +830,28 @@ theorem bayesCatT_lower (A : (Fin 3 → V) → V → ℝ) (v₁ v₂ : V) (hxy :
   calc (1 : ℝ) / (Fintype.card V * (2 * Fintype.card V) ^ 3) * (Fintype.card V * (2 * Fintype.card V) ^ 3) = 1 := by
         field_simp
     _ ≤ _ := hpair.trans hsplit
+
+/-! ### Сводка: дискретный минимакс как `IsOptimalOn`
+
+Дефицит `bayesDisc · a`, класс задач — все алгоритмы; `bayesDiscOpt` — оптимален на этом
+классе: верх `a²/2` достигается, низ `a²/2` — для любого конкурента. -/
+
+theorem disc_optimal_on (a : ℝ) :
+    IsOptimalOn (Task := Unit) (D := fun A _ => bayesDisc A a) (Budget := fun _ => 0) (fun _ => True)
+      (fun _ => True) 0 (a ^ 2 / 2) (bayesDiscOpt a) := by
+  refine ⟨trivial, le_refl 0, ?_, ?_⟩
+  · intro _
+    simp [bayesDisc_opt]
+  · intro A _ _
+    exact ⟨(), trivial, bayesDisc_lower A a⟩
+
+/-- То же после 3 наблюдений (при `a ≠ 0`): `bayesDiscTOpt` оптимален с `L = a²/8`. -/
+theorem discT_optimal_on {a : ℝ} (ha : a ≠ 0) :
+    IsOptimalOn (Task := Unit) (D := fun A _ => bayesDiscT A a) (Budget := fun _ => 0) (fun _ => True)
+      (fun _ => True) 0 (a ^ 2 / 8) bayesDiscTOpt := by
+  refine ⟨trivial, le_refl 0, ?_, ?_⟩
+  · intro _
+    simp [bayesDiscT_opt ha]
+  · intro A _ _
+    exact ⟨(), trivial, bayesDiscT_lower A a⟩
 end Hagi.Probability.Optimality
