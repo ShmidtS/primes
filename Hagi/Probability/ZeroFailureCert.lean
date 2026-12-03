@@ -1557,5 +1557,56 @@ theorem cond_mi_nonneg (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z) : 0 ≤ c
   have := condHAB_le_condHA p hp
   linarith
 
+theorem condHA_eq_split (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z) :
+    condHA p = ∑ a, ∑ b, (∑ x, p (a, b, x)) * ceDef (fun x => p (a, b, x) / ∑ x, p (a, b, x))
+      (fun x => (∑ b', p (a, b', x)) / ∑ b', ∑ x', p (a, b', x')) := by
+  unfold condHA
+  apply Finset.sum_congr rfl
+  intro a _
+  have hA : (0:ℝ) < ∑ b, ∑ x, p (a, b, x) := Finset.sum_pos (fun b _ => Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty) Finset.univ_nonempty
+  have hb : ∀ b, (0:ℝ) < ∑ x, p (a, b, x) := fun b => Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty
+  have hw : (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x))
+      = fun x => ∑ b, ((∑ x, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x)) * (p (a, b, x) / ∑ x, p (a, b, x)) := by
+    funext x
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro b _
+    field_simp
+    exact (mul_div_cancel_right₀ _ (hb b).ne').symm
+  rw [hw, ceDef_linear, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro b _
+  field_simp
+
+/-- **Дизъюнктный контекст**: `p_{X|a,b} = p_{X|a}` ⇒ `I(b;X|a) = 0`, `Ifull = IA`. -/
+theorem disjoint_cache_Ifull_eq_IA (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z)
+    (hdisj : ∀ a b x, p (a, b, x) / ∑ x, p (a, b, x)
+      = (∑ b', p (a, b', x)) / ∑ b', ∑ x', p (a, b', x')) : Ifull p = IA p := by
+  have h : condHAB p = condHA p := by
+    rw [condHA_eq_split p hp]
+    unfold condHAB
+    apply Finset.sum_congr rfl
+    intro a _
+    apply Finset.sum_congr rfl
+    intro b _
+    rw [funext (fun x => hdisj a b x)]
+  rw [mi_chain_rule p, h]; ring
+
+open Hagi.Prelude Hagi.Probability.FiniteLogScore in
+theorem ceDef_uniform (V : Type*) [Fintype V] [Nonempty V] :
+    ceDef (fun _ : V => (1 : ℝ) / Fintype.card V) (fun _ => (1 : ℝ) / Fintype.card V)
+      = Real.log (Fintype.card V) := by
+  unfold ceDef
+  have hc : (0:ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  have hin : (1 : ℝ) / Fintype.card V = (Fintype.card V : ℝ)⁻¹ := one_div _
+  have hin2 : (-(1 : ℝ) / Fintype.card V) = -(Fintype.card V : ℝ)⁻¹ := by rw [neg_div, hin]
+  have h1 : ∀ _ : V, (1 : ℝ) / Fintype.card V * Real.log ((1 : ℝ) / Fintype.card V)
+      = -(1 : ℝ) / Fintype.card V * Real.log (Fintype.card V) := by
+    intro v
+    rw [hin, Real.log_inv]
+    rw [hin2, neg_mul, mul_neg]
+  rw [Finset.sum_congr rfl (fun v _ => h1 v), Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    ← mul_assoc, hin2, mul_neg, mul_inv_cancel₀ hc.ne', neg_mul, one_mul, neg_neg]
+
 end TrunkCacheSplit
 end Hagi.Probability
