@@ -470,6 +470,16 @@
 
 - цепочка из m принятых адаптаций: адаптация k тратит срез δₖ на задачу tsk(k); суммарные расходы равны исходным расходам плюс Σₖ δₖ. Контракт контроля забывания старых задач — не доказан. — `auditSpendChain`, `auditSpendChain_delta_split`
 
+### Hagi/Model/HNetD.lean — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
+
+- **Идея.** Обобщение `hier2Positions` (`T / r1 / r2`) на глубину `D`: позиции главной сети `T / Π r ℓ` сжимаются экспоненциально по `D`, а суммарная память узлов всех уровней остаётся линейной по `T` и не растёт с `D` (геометрическая прогрессия).
+- **Статус.** DERIVED.
+- **Формулы.**
+  - `hierDPositions T r D = T / Π_{ℓ<D} r ℓ`, `levelNodes`, `hierDMemory`. — `hierDPositions`, `levelNodes`, `hierDMemory`
+  - `rmin^D ≤ Π r ℓ` при `r ℓ ≥ rmin ≥ 1`. — `prod_ge`
+  - при `r ℓ ≥ rmin ≥ 1` позиции `≤ T / rmin^D`. — `hierD_positions_le`
+  - узлы уровня `d` `≤ T / rmin^d`. — `levelNodes_le`
+  - при `rmin > 1` память `Σ_{d ≤ D} T / rmin^d ≤ T · rmin/(rmin − 1)` — не зависит от `D`. — `hierD_memory_le`
 ## Hagi/Model/
 
 - при n > 0 и Σ_i P_i = 1 выполнено 1/n ≤ Σ_i P_i², с равенством ровно при P_i = 1/n для всех i; неотрицательность P для этой квадратичной формулировки не требуется. — `switch_floor`, `switch_floor_eq_iff`
