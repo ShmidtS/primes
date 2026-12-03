@@ -576,6 +576,11 @@ new def `IsOptimalUpTo`), либо (б) явный класс задач с `KL(
 - `rope_dyadic_approx_error (≤ π/2^{q+1})`: требует `|sin x| ≤ |x|` — в Mathlib нет готового под этим именем (exact? не нашёл); путь через `Real.convexOn_cos` хорду или `Real.cos_le` + `sin_cos_sq`. Узкое место — только эта лемма.
 - `Dust` even/odd: не начато.
 
+### e1364fc, 1bd9b2b, 7872fae (сертифицировано)
+- **1bd9b2b** (`unified.pt` без дубля словарей: t5/t3 только в `bypass_t5/t3.bin`): уменьшает `C_state` — согласовано с `MDLPrune.libCodeCost` (код состояния считается один раз, а не дублируется). FREE.
+- **e1364fc** (мёртвые записи словарей не пишутся): то же — `libCodeCost` не растёт от мёртвых кодов; согласовано с `prune_keeps_load_bearing` (живые сохранены). FREE.
+- **7872fae** (`save()` проверяет pytest/песочницу ДО записей): защитное, к теории не относится. FREE.
+
 ### fbd53b5, 3741373 (сертифицировано)
 - **fbd53b5** (`HAGI_ANCHOR_CLIPPED=1`): anchor-гейт берёт `max(scored, mean(clip(−D, −1, 1)) − r_clipped)` с `paired_margin_eb_clipped(c=1.0)` и катастрофой `WORST_CAT_FRAC=0.02` — та же статистика, что в `worst_gate_false_rollback_le`/`clip_freezes_tail` (clip замораживает тяжёлый хвост Бернштейна); `max` двух радиусов консервативен (верхняя граница риска ≥ каждой). Шкала `WORST_CAT_FRAC` — в единицах clipped-harm ∈ [0,1], отдельна от `WORST_CAT_D` (nat): согласовано, не смешивается. FREE.
 - **3741373**: досрочный `break` ремонта при вреде > `WORST_CAT_D` — не меняет решение гейта (оно уже принято), только экономит шаги. FREE.
