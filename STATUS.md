@@ -134,7 +134,7 @@
 ## Hagi/Contracts/
 
 - [Hagi/Theory/HadamardIncoherence.lean](Hagi/Theory/HadamardIncoherence.lean) — когерентность `cohSq = ‖w‖∞²/‖w‖₂²`, гейт поворота Адамара.
-  - **квадратичный твист**: знаковая диагональ `D_s` (аналог `D_p = diag((k/p))`) изометрична — `cohSq (D_s w) = cohSq w`; гейт по конечному семейству `{w} ∪ {H D_s w}` никогда не хуже `cohSq w`. — `signDiag`, `l2Sq_signDiag`, `infNorm_signDiag`, `cohSq_signDiag`, `cohSq_min_family_le`
+  - **квадратичный твист**: знаковая диагональ (аналог характеров Лежандра) изометрична: `cohSq (signDiag s hs w) = cohSq w`; гейт по конечному семейству `{w} ∪ {H · signDiag w}` никогда не хуже `cohSq w`. — `signDiag`, `l2Sq_signDiag`, `infNorm_signDiag`, `cohSq_signDiag`, `cohSq_min_family_le`
 - [Hagi/Contracts/QuotientShare.lean](Hagi/Contracts/QuotientShare.lean) — разделение работы по фактор-орбите симметрии: точная арифметика стоимости.
   - наивное дерево `W_naive k m = m·(2^k − 1)`, фактор-разделённое `W_sup k (2^k) = k·2^k`. — `W_naive`, `W_sup`, `W_naive_eq`, `W_sup_eq`
   - строгое превосходство при `k ≥ 2` (при `k = 10` — `102×`). — `sup_beats_naive`, `speedup_k10`, `succ_le_two_pow`, `succ_succ_le_two_pow`
