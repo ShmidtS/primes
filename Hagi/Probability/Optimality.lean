@@ -136,4 +136,34 @@ theorem uniform_optimal_point (B : ℝ) (hB : 0 ≤ B) :
 
 end PointMass
 
+
+open Hagi.Prelude
+open Hagi.Probability.FiniteJointLogScore
+
+/-- **Нижняя граница по классу аппроксимантов**: если источник `p` имеет строку `x₀`
+с `p`-взвешенной невязкой `Σ_y p(y|x₀)·|ln(p/q) − …|/2 ≥ √τ` для **любого** `q` из
+класса (маргинал сохранён, `|Δ| ≤ 1`), то `KL(p‖q) ≥ τ/4` для всех таких `q`.
+Это `LowerBoundOn`-инстанс для bigram-скипа: `L = τ/4` не зависит от `q`. -/
+theorem lower_bound_on_approximants {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) (hp1 : ∑ z, p z = 1)
+    (x₀ : X) (τ : ℝ)
+    (hrow : ∀ q : X × Y → ℝ, (∀ z, 0 < q z) → (∑ z, q z = 1) → leftMarginal p = leftMarginal q →
+      (∀ x y, |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| ≤ 1) →
+      leftMarginal p x₀ * (∑ y, conditionalRow p x₀ y * |Real.log (conditionalRow p x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ τ) :
+    ∀ q : X × Y → ℝ, (∀ z, 0 < q z) → (∑ z, q z = 1) → leftMarginal p = leftMarginal q →
+      (∀ x y, |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| ≤ 1) →
+      τ / 4 ≤ klDef p q := by
+  intro q hq hq1 hmarg hβ
+  have h := kl_cond_skip_lower_weighted p q hp hq hmarg hβ
+  have hsingle : leftMarginal p x₀ * (∑ y, conditionalRow p x₀ y * |Real.log (conditionalRow p x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2
+      ≤ ∑ x, leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 := by
+    have hnn : ∀ x, 0 ≤ leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 := fun x =>
+      mul_nonneg (Finset.sum_nonneg fun y _ => (hp (x, y)).le) (sq_nonneg _)
+    exact Finset.single_le_sum (fun x _ => hnn x) (Finset.mem_univ x₀)
+  have hτ := hrow q hq hq1 hmarg hβ
+  calc τ / 4 = (1 / 4) * τ := by ring
+    _ ≤ (1 / 4) * ∑ x, leftMarginal p x * (∑ y, conditionalRow p x y * |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| / 2) ^ 2 :=
+        mul_le_mul_of_nonneg_left (hτ.trans hsingle) (by norm_num)
+    _ ≤ klDef p q := h
 end Hagi.Probability.Optimality
