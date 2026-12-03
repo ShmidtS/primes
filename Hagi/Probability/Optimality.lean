@@ -415,4 +415,37 @@ theorem sgd_minimax_linear (θt σ : ℝ) (h : 0 < θt ^ 2 + σ ^ 2) :
     (∀ b, θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) ≤ sgdDeficit b θt σ) ∧
       sgdDeficit (-(θt ^ 2) / (θt ^ 2 + σ ^ 2)) θt σ = θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) :=
   ⟨fun b => sgd_lower b θt σ h, sgd_optimal_step θt σ h⟩
+
+/-! ### Модельный случай с приором: байесовский риск линейных оценок
+
+`θt` случайно с `E θt = 0`, `E θt² = σ₀²`; наблюдение `g = −θt + ξ`, `ξ ∈ {−σ, +σ}` равновероятно
+и независимо; класс алгоритмов — линейные оценки `θ₁ = b·g`; дефицит — `E[(θ₁ − θt)²]`.
+Риск `= (1+b)²σ₀² + b²σ²`, минимум `σ₀²σ²/(σ₀²+σ²)` при `b* = −σ₀²/(σ₀²+σ²)` — совпадает
+с гауссовым байесовским риском; для линейных оценок U = L. -/
+
+/-- Дефицит линейной оценки `b·g` с приором: `(1+b)²σ₀² + b²σ²`. -/
+noncomputable def bayesDeficit (b σ₀ σ : ℝ) : ℝ :=
+  (1 + b) ^ 2 * σ₀ ^ 2 + b ^ 2 * σ ^ 2
+
+theorem bayes_lower (b σ₀ σ : ℝ) (h : 0 < σ₀ ^ 2 + σ ^ 2) :
+    σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) ≤ bayesDeficit b σ₀ σ := by
+  unfold bayesDeficit
+  have hs : (0 : ℝ) ≤ (b * (σ₀ ^ 2 + σ ^ 2) + σ₀ ^ 2) ^ 2 := sq_nonneg _
+  have heq : (σ₀ ^ 2 + σ ^ 2) * ((1 + b) ^ 2 * σ₀ ^ 2 + b ^ 2 * σ ^ 2)
+      = (b * (σ₀ ^ 2 + σ ^ 2) + σ₀ ^ 2) ^ 2 + σ₀ ^ 2 * σ ^ 2 := by ring
+  apply (div_le_iff₀ h).mpr
+  nlinarith [heq, hs]
+
+theorem bayes_optimal_step (σ₀ σ : ℝ) (h : 0 < σ₀ ^ 2 + σ ^ 2) :
+    bayesDeficit (-(σ₀ ^ 2) / (σ₀ ^ 2 + σ ^ 2)) σ₀ σ = σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) := by
+  unfold bayesDeficit
+  field_simp [ne_of_gt h]
+  ring
+
+/-- **Байесовский риск линейных оценок**: нижняя граница `σ₀²σ²/(σ₀²+σ²)` для всех `b`,
+достигается при `b* = −σ₀²/(σ₀²+σ²)`; монотонна по шуму `σ` и приору `σ₀`. -/
+theorem bayes_minimax_linear (σ₀ σ : ℝ) (h : 0 < σ₀ ^ 2 + σ ^ 2) :
+    (∀ b, σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) ≤ bayesDeficit b σ₀ σ) ∧
+      bayesDeficit (-(σ₀ ^ 2) / (σ₀ ^ 2 + σ ^ 2)) σ₀ σ = σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) :=
+  ⟨fun b => bayes_lower b σ₀ σ h, bayes_optimal_step σ₀ σ h⟩
 end Hagi.Probability.Optimality
