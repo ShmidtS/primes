@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.FannesPinsker
 import Hagi.Probability.EntropyConvexity
 
@@ -1307,6 +1308,28 @@ theorem abs_sub_ge_half_log_ratio {V : Type*} [Fintype V] (p q : V → ℝ) (hp 
     have hq'' : q v - p v = q v * (1 - Real.exp (-(Real.log (q v) - Real.log (p v)))) := by linarith [hp']
     rw [hq'']
     nlinarith [hle, hm']
+
+
+
+/-! ### Взвешенная нижняя KL-граница условного скипа -/
+
+/-- **Строчная нижняя граница**: в строке `x` с условными `p(·|x)`, `q(·|x)` и
+невязкой логитов `Δ_y = ln p(y|x) − ln q(y|x)`, `|Δ_y| ≤ 1`:
+`KL(p(·|x)‖q(·|x)) ≥ ¼·(Σ_y p(y|x)·|Δ_y|/2)²` — `p`-взвешенная невязка
+(Пинскер в квадрате + `abs_sub_ge_half_log_ratio`). -/
+theorem kl_row_lower_weighted {V : Type*} [Fintype V] (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
+    (hβ : ∀ v, |Real.log (p v) - Real.log (q v)| ≤ 1) :
+    (1 / 4) * (∑ v : V, p v * |Real.log (p v) - Real.log (q v)| / 2) ^ 2 ≤ klDef p q := by
+  have hrow : (∑ v : V, p v * |Real.log (p v) - Real.log (q v)| / 2) ≤ ∑ v : V, |p v - q v| :=
+    Finset.sum_le_sum fun v _ => abs_sub_ge_half_log_ratio p q hp hq v (hβ v)
+  have hL : (0 : ℝ) ≤ ∑ v : V, p v * |Real.log (p v) - Real.log (q v)| / 2 :=
+    Finset.sum_nonneg fun v _ => div_nonneg (mul_nonneg (hp v).le (abs_nonneg _)) (by norm_num)
+  have hL' : (0 : ℝ) ≤ ∑ v : V, |p v - q v| := Finset.sum_nonneg fun v _ => abs_nonneg _
+  have hsq : (∑ v : V, p v * |Real.log (p v) - Real.log (q v)| / 2) ^ 2 ≤ (∑ v : V, |p v - q v|) ^ 2 :=
+    (sq_le_sq₀ hL hL').mpr hrow
+  have hk := kl_ge_quarter_l1_sq p q hp hp1 hq hq1
+  nlinarith [hsq, hk]
 
 
 end LowerBound
