@@ -16,7 +16,7 @@ set_option linter.style.header false
 -/
 
 
-open Finset Real
+open Finset Real Topology
 
 namespace Hagi.Probability
 
@@ -796,6 +796,44 @@ theorem degenerate_avg_upper {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V
   calc (∑ i, -Real.log (q i (v j))) / M
       ≤ (∑ i, Real.log (M / c)) / M := div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ => hterm i) hMR.le
     _ = Real.log (M / c) := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]; field_simp
+
+
+/-! ### Клип логитов замораживает хвост (теория к HAGI_v2 4657eab) -/
+
+/-- Клип `min (max y (−c)) c` справа от `c` — константа, производная `0`. -/
+theorem clip_deriv_zero_right (c x : ℝ) (hc : 0 ≤ c) (hx : c < x) :
+    HasDerivAt (fun y => min (max y (-c)) c) 0 x := by
+  have h1 : ∀ᶠ y in 𝓝 x, min (max y (-c)) c = (c:ℝ) := by
+    filter_upwards [lt_mem_nhds hx] with y hy
+    exact min_eq_right (le_trans (le_of_lt hy) (le_max_left y (-c)))
+  exact (hasDerivAt_const x c).congr_of_eventuallyEq (by filter_upwards [h1] with y hy; exact hy)
+
+/-- Клип `min (max y (−c)) c` слева от `−c` — константа, производная `0`. -/
+theorem clip_deriv_zero_left (c x : ℝ) (hc : 0 ≤ c) (hx : x < -c) :
+    HasDerivAt (fun y => min (max y (-c)) c) 0 x := by
+  have h1 : ∀ᶠ y in 𝓝 x, min (max y (-c)) c = (-c:ℝ) := by
+    filter_upwards [gt_mem_nhds hx] with y hy
+    rw [max_eq_right (le_of_lt hy), min_eq_left (by linarith : (-c:ℝ) ≤ c)]
+  exact (hasDerivAt_const x (-c)).congr_of_eventuallyEq (by filter_upwards [h1] with y hy; exact hy)
+
+/-- **Клип замораживает хвост**: если шаг обучения пропускает логит через клип
+(производная клипа `0` вне `[−c, c]`), то на позициях с `|logit| > c` эффективный
+спуск `δ` по логиту равен `0`; по `steps_lower_bound` (`T ≥ G/δ`) любое `G > 0`
+на таких позициях требует `T = ∞` — они не исправляются обучением. Отсюда: клип
+только на инференсе. -/
+theorem clip_freezes_tail (c x g : ℝ) (hc : 0 ≤ c) (hx : c < |x|) :
+    HasDerivAt (fun z => (min (max z (-c)) c) * g) 0 x := by
+  have hd : HasDerivAt (fun z => min (max z (-c)) c) 0 x := by
+    by_cases hxc : x < -c
+    · exact clip_deriv_zero_left c x hc hxc
+    · have : c < x := by
+        have h1 : -c ≤ x := le_of_not_gt hxc
+        by_contra hcon
+        have h2 : x ≤ c := le_of_not_gt hcon
+        have : |x| ≤ c := abs_le.mpr ⟨h1, h2⟩
+        linarith
+      exact clip_deriv_zero_right c x hc this
+  convert hd.mul (hasDerivAt_const x g) using 1 <;> simp
 
 end LowerBound
 
