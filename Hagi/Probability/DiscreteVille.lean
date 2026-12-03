@@ -280,4 +280,53 @@ theorem anytime_stop_of_mgf_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : �
       (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
         (t : ℝ) * κ + Real.log (δ⁻¹) ≤ ∑ i, Y (pref ω t ht i)) ≤ δ :=
   anytime_stop_shifted q hq0 hq1 Y κ (hY.trans (by linarith [Real.add_one_le_exp κ])) δ hδ hδ1 n
+/-! ### Ville на детерминированной подпоследовательности (разреженный каденс) -/
+
+/-- Проверка супермартингала только в точках `τ j ≤ n` (например `τ j = j⁴`): событие
+  «на какой-то сеточной точке `L ≥ a`». -/
+def hitGrid (X : V → ℝ) (a : ℝ) (τ : ℕ → ℕ) (m n : ℕ) (hτ : ∀ j, j < m → τ j ≤ n)
+    (ω : Fin n → V) : Prop :=
+  ∃ j : ℕ, ∃ hj : j < m, a ≤ L X (τ j) (pref ω (τ j) (hτ j hj))
+
+/-- **Гарантия на сетке**: `P[∃ j < m: L_{τ j} ≥ a] ≤ 1/a` — та же константа, что и у
+  пошагового Ville (без union-штрафа за число проверок `m`): флаг `stopped` липкий
+  (`hit_mono`), поэтому попадание на сетке есть попадание на полном горизонте. -/
+theorem ville_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : V → ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (a : ℝ) (ha : 0 < a)
+    (τ : ℕ → ℕ) (m n : ℕ) (hτ : ∀ j, j < m → τ j ≤ n) :
+    prodPq (fun _ : Fin n => q) (fun ω => hitGrid X a τ m n hτ ω) ≤ 1 / a := by
+  classical
+  by_cases ha1 : a ≤ 1
+  · have h1 : prodPq (fun _ : Fin n => q) (fun ω => hitGrid X a τ m n hτ ω) ≤ 1 :=
+      prodPq_le_one (fun _ => q) (fun _ => ⟨hq0, hq1⟩) _
+    exact h1.trans ((one_le_div ha).2 ha1)
+  have hrec : ∀ t : ℕ, ∀ ω' : Fin t → V, a ≤ L X t ω' → hit X a t ω' := by
+    intro t
+    induction t with
+    | zero => intro ω' h; simp [L] at h; linarith
+    | succ t ih =>
+        intro ω' h
+        unfold hit
+        rw [stopped]
+        by_cases hp : (stopped X a t (fun j => ω' j.castSucc)).2 = true
+        · rw [if_pos hp]; exact hp
+        · rw [if_neg hp, if_pos h]
+  have hsub : ∀ ω : Fin n → V, hitGrid X a τ m n hτ ω → hit X a n ω := by
+    intro ω ⟨j, hj, hge⟩
+    exact hit_mono X a (τ j) n (hτ j hj) ω (hrec _ _ hge)
+  have hle : prodPq (fun _ : Fin n => q) (fun ω => hitGrid X a τ m n hτ ω)
+      ≤ prodPq (fun _ : Fin n => q) (fun ω => hit X a n ω) := by
+    unfold prodPq
+    apply Finset.sum_le_sum
+    intro ω _
+    simp only []
+    by_cases h : hitGrid X a τ m n hτ ω
+    · rw [if_pos h, if_pos (hsub ω h)]
+    · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
+      have hi : (0:ℝ) ≤ (if hit X a n ω then (1:ℝ) else 0) := by split <;> norm_num
+      rw [if_neg h, mul_zero]
+      exact mul_nonneg hn hi
+  exact hle.trans (ville_stopped q hq0 hq1 X hX a ha n)
+
+
 end Hagi.Probability.DiscreteVille
