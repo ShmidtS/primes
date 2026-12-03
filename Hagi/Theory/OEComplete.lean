@@ -132,4 +132,22 @@ theorem oe_search_norm_length (space : List Prog) (norm : Prog → Prog) :
   have := oe_search_terminates obsV (space.map norm)
   simpa [List.length_map] using this
 
+/-! ### Субтермовое разделение работы (Subterm-OE) -/
+
+/-- **Коллапс подзадач по фактор-эквивалентности**: если вычислитель `eval`
+факторизуется через `π` (`eval = eval' ∘ π`), то число различных вычисляемых
+подзадач на `s` не превосходит `|π(s)|` — дерево вызовов сворачивается в DAG
+без изменения исходного AST (например, `x² = (-x)²` на корнях единицы
+склеивает антиподальные ветви: `n log n` вместо `n²`). -/
+theorem subterm_collapse_card {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
+    (eval : α → β) (eval' : γ → β) (π : α → γ) (h : eval = eval' ∘ π)
+    (s : Finset α) : (s.image eval).card ≤ (s.image π).card := by
+  classical
+  have hsub : s.image eval ⊆ Finset.image eval' (s.image π) := by
+    intro b hb
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb
+    refine Finset.mem_image.mpr ⟨π a, Finset.mem_image_of_mem _ ha, ?_⟩
+    rw [show eval a = (eval' ∘ π) a from congrFun h a]; rfl
+  exact le_trans (Finset.card_le_card hsub) Finset.card_image_le
+
 end Hagi.Theory.OEComplete
