@@ -176,6 +176,7 @@ import Hagi.Model.CEModel
 import Hagi.Model.ShiftedTarget
 import Hagi.Model.TanhCEStep
 import Hagi.Model.CEGroupedScale
+import Hagi.Model.CEGroupedScalePattern
 import Hagi.Model.EnergyReasoning.Pseudolikelihood
 import Hagi.Model.CEJointScale
 import Hagi.Model.CECoupledShortcut
