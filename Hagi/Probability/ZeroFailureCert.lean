@@ -1166,6 +1166,76 @@ theorem kl_point_ge_of_residual {X Y : Type*} [Fintype X] [Fintype Y] [Decidable
     (Real.log_div (hp x₀ y₀).ne' (hq x₀ y₀).ne').symm
   linarith
 
+
+/-- Обратная оценка на произвольных конечных типах: для `A : X → Y → ℝ` найдётся
+`(x, y)` с `A x y² ≥ (Σ A²)/(card X · card Y)`. -/
+theorem entry_sq_ge_frob_div' {X Y : Type*} [Fintype X] [Fintype Y]
+    (A : X → Y → ℝ) (hm : 0 < Fintype.card X) (hn : 0 < Fintype.card Y) :
+    ∃ x y, (∑ x, ∑ y, (A x y) ^ 2) / (Fintype.card X * Fintype.card Y) ≤ (A x y) ^ 2 := by
+  haveI : Nonempty X := Fintype.card_pos_iff.mp hm
+  haveI : Nonempty Y := Fintype.card_pos_iff.mp hn
+  set S : ℝ := ∑ x, ∑ y, (A x y) ^ 2 with hS
+  have hmR : (0 : ℝ) < Fintype.card X := by exact_mod_cast hm
+  have hnR : (0 : ℝ) < Fintype.card Y := by exact_mod_cast hn
+  obtain ⟨x, _, hx⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) (f := fun _ : X => S / Fintype.card X)
+    (g := fun x => ∑ y, (A x y) ^ 2) Finset.univ_nonempty (by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have : (Fintype.card X : ℝ) ≠ 0 := hmR.ne'
+    field_simp [this]
+    exact le_rfl)
+  obtain ⟨y, _, hy⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) (f := fun _ : Y => (S / Fintype.card X) / Fintype.card Y)
+    (g := fun y => (A x y) ^ 2) Finset.univ_nonempty (by
+    have heq : (Fintype.card Y : ℝ) * ((S / Fintype.card X) / Fintype.card Y) = S / Fintype.card X := by
+      have hn0 : (Fintype.card Y : ℝ) ≠ 0 := hnR.ne'
+      field_simp
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, heq]
+    exact hx)
+  have hm0 : (Fintype.card X : ℝ) ≠ 0 := hmR.ne'
+  have hn0 : (Fintype.card Y : ℝ) ≠ 0 := hnR.ne'
+  exact ⟨x, y, by convert hy using 1 <;> field_simp [hm0, hn0]⟩
+
+
+/-- **Структурная нижняя граница недооценивающего аппроксиманта**: если невязка
+`Δ = ln p − ln q` неотрицательна всюду и `‖Δ‖_F ≥ σ`, то найдётся ячейка с
+`Δ ≥ σ/√(mn)` (в ней `Δ² ≥ ‖Δ‖_F²/(mn)` и `Δ ≥ 0`), и точечный источник на ней
+имеет дефицит `≥ σ/√(mn) − ln p`. Для `SVD_r(PMI)` в роли `σ` — хвост `σ_{r+1}`
+(Eckart–Young). Ограничение: верно для аппроксимантов с `q ≤ p` (недооценка);
+переоценивающие ячейки точечный тест не ловят. -/
+theorem kl_lower_of_frob_residual' {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+    (p q : X → Y → ℝ) (hp : ∀ x y, 0 < p x y) (hq : ∀ x y, 0 < q x y)
+    (hnn : ∀ x y, 0 ≤ Real.log (p x y) - Real.log (q x y))
+    (hm : 0 < Fintype.card X) (hn : 0 < Fintype.card Y)
+    (σ : ℝ) (hσ : σ ≤ Real.sqrt (∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2)) :
+    ∃ x₀ y₀, σ / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ)) - Real.log (p x₀ y₀)
+      ≤ klDef (fun z : X × Y => if z = (x₀, y₀) then 1 else 0) (fun z => q z.1 z.2) := by
+  haveI : Nonempty X := Fintype.card_pos_iff.mp hm
+  haveI : Nonempty Y := Fintype.card_pos_iff.mp hn
+  obtain ⟨x₀, y₀, h⟩ := entry_sq_ge_frob_div'
+    (fun x y => Real.log (p x y) - Real.log (q x y)) hm hn
+  have hΔ : Real.log (p x₀ y₀) - Real.log (q x₀ y₀) ≥ 0 := hnn x₀ y₀
+  have hsq : (Real.log (p x₀ y₀) - Real.log (q x₀ y₀)) ^ 2
+      ≥ (∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / (Fintype.card X * Fintype.card Y) := h
+  have hmn : (0 : ℝ) < Fintype.card X * Fintype.card Y := by positivity
+  have hsqrt : Real.sqrt ((∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / (Fintype.card X * Fintype.card Y))
+      ≤ Real.log (p x₀ y₀) - Real.log (q x₀ y₀) := by
+    calc Real.sqrt ((∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / (Fintype.card X * Fintype.card Y))
+        ≤ Real.sqrt ((Real.log (p x₀ y₀) - Real.log (q x₀ y₀)) ^ 2) := Real.sqrt_le_sqrt hsq
+      _ = Real.log (p x₀ y₀) - Real.log (q x₀ y₀) := Real.sqrt_sq hΔ
+  have hsd : Real.sqrt (∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2)
+      / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ))
+      = Real.sqrt ((∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / (Fintype.card X * Fintype.card Y)) :=
+    (Real.sqrt_div (Finset.sum_nonneg fun x _ => Finset.sum_nonneg fun y _ => sq_nonneg _) (Fintype.card X * Fintype.card Y : ℝ)).symm
+  refine ⟨x₀, y₀, ?_⟩
+  have h1 : σ / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ))
+      ≤ Real.log (p x₀ y₀) - Real.log (q x₀ y₀) := by
+    calc σ / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ))
+        ≤ Real.sqrt (∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ)) :=
+          div_le_div_of_nonneg_right hσ (Real.sqrt_nonneg _)
+      _ = Real.sqrt ((∑ x, ∑ y, (Real.log (p x y) - Real.log (q x y)) ^ 2) / (Fintype.card X * Fintype.card Y)) := hsd
+      _ ≤ Real.log (p x₀ y₀) - Real.log (q x₀ y₀) := hsqrt
+  exact kl_point_ge_of_residual p q hp hq x₀ y₀
+    (σ / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ))) h1
+
 end LowerBound
 
 
