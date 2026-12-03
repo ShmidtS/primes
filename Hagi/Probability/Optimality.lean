@@ -893,4 +893,24 @@ theorem leCam_two_point (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ α : ℝ)
     rw [mul_div_assoc'] at h2'
     linarith
   exact hkey.trans (add_le_add h1 h2)
+
+/-- Кодирование наблюдений: `0 ↦ g = 0`, `1 ↦ g = −2a`, `2 ↦ g = 2a`. -/
+noncomputable def gOf (a : ℝ) : Fin 3 → ℝ := ![0, -2 * a, 2 * a]
+
+/-- `bayesDisc_lower` как следствие `leCam_two_point`: `g = 0` — общая точка двух
+экспериментов (θ₀ = a: `g ∈ {0, −2a}`; θ₁ = −a: `g ∈ {0, 2a}`), веса 1. -/
+theorem bayesDisc_lower' (A : ℝ → ℝ) (a : ℝ) : a ^ 2 / 2 ≤ bayesDisc A a := by
+  rw [bayesDisc_eq]
+  have hg : ∀ i : Fin 3, (gOf a) i = ![0, -2 * a, 2 * a] i := fun i => rfl
+  have h := leCam_two_point (fun i => if i = 0 || i = 1 then (1:ℝ) else 0)
+    (fun i => if i = 0 || i = 2 then (1:ℝ) else 0)
+    (fun i => A (gOf a i)) a (-(a)) 1 0 (fun i => by split <;> simp) (fun i => by split <;> simp)
+    (by norm_num) (by simp) (by simp)
+  rw [Fin.sum_univ_three, Fin.sum_univ_three] at h
+  simp only [gOf, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two] at h
+  norm_num at h ⊢
+  have h16 : (0 : ℝ) < 4 := by norm_num
+  apply (le_div_iff₀ h16).mpr
+  calc a ^ 2 / 2 * 4 = 1 * (-(a) - a) ^ 2 / 2 := by ring
+    _ ≤ _ := by simpa [add_comm, add_left_comm, add_assoc] using h
 end Hagi.Probability.Optimality
