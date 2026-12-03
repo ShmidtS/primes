@@ -529,4 +529,42 @@ theorem bayesT_risk_mono (σ₀ σ : ℝ) (T : ℕ) (h : 0 < (T : ℝ) * σ₀ ^
   push_cast
   have hnn : (0 : ℝ) ≤ σ₀ ^ 2 := by positivity
   linarith
+
+/-- **Оптимальность скипа на семействе задач с общей условной структурой**: класс задач
+`𝒞 p := (положительная, вероятностная, та же условная таблица, что у `p₀`)`; дефицит
+аппроксиманта зависит только от условных (`klDef_chain`, маргинальный член равен 0 при
+сохранённом маргинале — но здесь маргинал может отличаться; для простоты берём задачи
+с тем же маргиналом). Тогда `|Δ| ≤ δ` у `qOpt` даёт верх `δ` **равномерно по семейству**,
+а adversarial-строка конкурентов — низ `δ`; `IsOptimalOn` с `L = δ` при точном равенстве
+на `p₀`. -/
+theorem skip_optimal_on_family {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp₀1 : ∑ z, p₀ z = 1)
+    (δ : ℝ) (hδ : 0 ≤ δ)
+    (Valid : (X × Y → ℝ) → Prop)
+    (hValid : ∀ q, Valid q → ((∀ z, 0 < q z) ∧ (∑ z, q z = 1) ∧ leftMarginal p₀ = leftMarginal q
+      ∧ ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow q x y)| ≤ 1))
+    (hadv : ∀ q, Valid q → ∃ x₀ : X, leftMarginal p₀ x₀ *
+        (∑ y, conditionalRow p₀ x₀ y * |Real.log (conditionalRow p₀ x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ 4 * δ)
+    (qOpt : X × Y → ℝ) (hqOpt : Valid qOpt)
+    (hresOpt : ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow qOpt x y)| ≤ δ)
+    (hexact : klDef p₀ qOpt = δ) :
+    IsOptimalOn (D := fun q p => klDef p q) (Budget := fun _ => 0) Valid
+      (fun p => (∀ z, 0 < p z) ∧ (∑ z, p z = 1) ∧ leftMarginal p = leftMarginal p₀ ∧
+        ∀ x y, conditionalRow p x y = conditionalRow p₀ x y) 0 δ qOpt := by
+  obtain ⟨hqpos, hq1, hmarg, hΔ⟩ := hValid qOpt hqOpt
+  refine ⟨hqOpt, le_refl 0, ?_, ?_⟩
+  · intro p ⟨hppos, hp1, hmp, hcond⟩
+    -- верх: |Δ| у qOpt относительно p совпадает с |Δ| относительно p₀
+    apply upper_bound_of_row_residual p qOpt hppos hp1 hqpos (hmp.trans hmarg) δ hδ
+    intro x y
+    rw [hcond x y]
+    exact hresOpt x y
+  · intro q hq _
+    obtain ⟨hqpos', hq1', hmarg', hΔ'⟩ := hValid q hq
+    refine ⟨p₀, ⟨hp₀, hp₀1, rfl, fun _ _ => rfl⟩, ?_⟩
+    have h := lower_bound_exists_row p₀ q hp₀ hqpos' hmarg' hΔ' (4 * δ) (hadv q hq)
+    have h4 : (4 * δ) / 4 = δ := by ring
+    rw [h4] at h
+    exact h
 end Hagi.Probability.Optimality
