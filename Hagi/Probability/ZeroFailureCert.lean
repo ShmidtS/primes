@@ -1500,6 +1500,20 @@ theorem no_gain_implies_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p 
   linarith
 
 
+/-- **Построчечный (условный) сэндвич**: для контекста `a` с фоном `p₀` и модели `q a`:
+  `∑ w a · ΔCE_a ≤ ∑ w a · I_stream(p_a, p₀)` при неотрицательных весах. Это лаговая версия
+  аудита: корреляция, доступная по контексту `a` (лагу `k`), — потолок выигрыша модели,
+  видящей только `a`; остаток ниже фона на дизъюнктном потоке = извлечённая часть `I_a`. -/
+theorem cond_delta_ce_le {A : Type*} [Fintype A] (w : A → ℝ) (r q : A → V → ℝ) (p₀ : V → ℝ)
+    (hw : ∀ a, 0 ≤ w a) (hr : ∀ a v, 0 < r a v) (hr1 : ∀ a, ∑ v, r a v = 1)
+    (hq : ∀ a v, 0 < q a v) (hq1 : ∀ a, ∑ v, q a v = 1) (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1) :
+    (∑ a, w a * (ceDef (r a) p₀ - ceDef (r a) (q a)))
+      ≤ ∑ a, w a * IStream (r a) p₀ := by
+  apply Finset.sum_le_sum
+  intro a _
+  exact mul_le_mul_of_nonneg_left (delta_ce_le_IStream (r a) p₀ (q a) (hr a) (hr1 a) (hq a) (hq1 a) hp0) (hw a)
+
+
 end StreamSplit
 
 section TrunkCacheSplit
