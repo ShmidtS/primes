@@ -913,4 +913,127 @@ theorem bayesDisc_lower' (A : ℝ → ℝ) (a : ℝ) : a ^ 2 / 2 ≤ bayesDisc A
   apply (le_div_iff₀ h16).mpr
   calc a ^ 2 / 2 * 4 = 1 * (-(a) - a) ^ 2 / 2 := by ring
     _ ≤ _ := by simpa [add_comm, add_left_comm, add_assoc] using h
+
+/-! ### Нормированный Le Cam two-point (ответ — вектор `V → ℝ`)
+
+Общий корень категориальных минимаксов: два эксперимента с весами `p, q` на `X`,
+общая точка `x₀` с весами `≥ α`. Для любого `A : X → (V → ℝ)`:
+`α ‖θ₁ − θ₀‖² / 2 ≤ ∑_x p_x ‖A x − θ₀‖² + ∑_x q_x ‖A x − θ₁‖²`. -/
+
+variable {X V : Type*} [Fintype X] [DecidableEq X] [Fintype V]
+
+/-- Квадратичная норма разности в `V → ℝ`. -/
+noncomputable def sqNorm (u : V → ℝ) : ℝ := ∑ w, (u w) ^ 2
+
+set_option maxHeartbeats 800000 in
+theorem leCam_two_point_norm (p q : X → ℝ) (A : X → V → ℝ) (θ₀ θ₁ : V → ℝ) (α : ℝ) (x₀ : X)
+    (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x) (hα : 0 ≤ α) (hp₀ : α ≤ p x₀) (hq₀ : α ≤ q x₀) :
+    α * sqNorm (fun w => θ₁ w - θ₀ w) / 2
+      ≤ (∑ x, p x * sqNorm (fun w => A x w - θ₀ w)) + (∑ x, q x * sqNorm (fun w => A x w - θ₁ w)) := by
+  -- поэлементная парабола: ‖θ₁−θ₀‖² ≤ 2(‖A x₀ − θ₀‖² + ‖A x₀ − θ₁‖²)
+  have hs : sqNorm (fun w => θ₁ w - θ₀ w) ≤ 2 * (sqNorm (fun w => A x₀ w - θ₀ w) + sqNorm (fun w => A x₀ w - θ₁ w)) := by
+    unfold sqNorm
+    conv_rhs => rw [mul_add, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_le_sum
+    intro w _
+    have e : θ₁ w - θ₀ w = (A x₀ w - θ₀ w) - (A x₀ w - θ₁ w) := by ring
+    simp only []
+    show (θ₁ w - θ₀ w) ^ 2 ≤ 2 * (A x₀ w - θ₀ w) ^ 2 + 2 * (A x₀ w - θ₁ w) ^ 2
+    rw [e]
+    nlinarith [sq_nonneg ((A x₀ w - θ₀ w) - (A x₀ w - θ₁ w)), sq_nonneg ((A x₀ w - θ₀ w) + (A x₀ w - θ₁ w))]
+  have hu : (0:ℝ) ≤ sqNorm (fun w => A x₀ w - θ₀ w) := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hv : (0:ℝ) ≤ sqNorm (fun w => A x₀ w - θ₁ w) := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have mu : α * sqNorm (fun w => A x₀ w - θ₀ w) ≤ p x₀ * sqNorm (fun w => A x₀ w - θ₀ w) :=
+    mul_le_mul_of_nonneg_right hp₀ hu
+  have mv : α * sqNorm (fun w => A x₀ w - θ₁ w) ≤ q x₀ * sqNorm (fun w => A x₀ w - θ₁ w) :=
+    mul_le_mul_of_nonneg_right hq₀ hv
+  have h1 : p x₀ * sqNorm (fun w => A x₀ w - θ₀ w) ≤ ∑ x, p x * sqNorm (fun w => A x w - θ₀ w) :=
+    single_le_sum_of_nonneg p (fun x => sqNorm (fun w => A x w - θ₀ w)) hp
+      (fun x => Finset.sum_nonneg fun _ _ => sq_nonneg _) x₀
+  have h2 : q x₀ * sqNorm (fun w => A x₀ w - θ₁ w) ≤ ∑ x, q x * sqNorm (fun w => A x w - θ₁ w) :=
+    single_le_sum_of_nonneg q (fun x => sqNorm (fun w => A x w - θ₁ w)) hq
+      (fun x => Finset.sum_nonneg fun _ _ => sq_nonneg _) x₀
+  have hα' : α * (sqNorm (fun w => θ₁ w - θ₀ w) / 2) ≤ α * (sqNorm (fun w => A x₀ w - θ₀ w) + sqNorm (fun w => A x₀ w - θ₁ w)) :=
+    mul_le_mul_of_nonneg_left (by nlinarith) hα
+  rw [mul_add, ← mul_div_assoc] at hα'
+  linarith
+
+variable {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
+
+omit [Nonempty V] in
+/-- `catLoss r v = sqNorm (r − e_v)`. -/
+theorem catLoss_eq_sqNorm (r : V → ℝ) (v : V) :
+    catLoss r v = sqNorm (fun w => r w - if w = v then (1:ℝ) else 0) := rfl
+
+theorem sqNorm_orth (v₁ v₂ : V) (hxy : v₁ ≠ v₂) :
+    sqNorm (fun w => (if w = v₂ then (1:ℝ) else 0) - (if w = v₁ then (1:ℝ) else 0)) = 2 := by
+  have ha : (∑ w, (if w = v₂ then (1:ℝ) else 0) ^ 2) = 1 := by
+    simp
+  have hb : (∑ w, (if w = v₁ then (1:ℝ) else 0) ^ 2) = 1 := by
+    simp
+  have hab : (∑ w, (if w = v₂ then (1:ℝ) else 0) * (if w = v₁ then (1:ℝ) else 0)) = 0 := by
+    rw [Finset.sum_eq_single v₁]
+    · simp [hxy]
+    · intro w _ hw; simp [hw]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  have hab2 : (∑ w, 2 * ((if w = v₂ then (1:ℝ) else 0) * (if w = v₁ then (1:ℝ) else 0))) = 0 := by
+    rw [← Finset.mul_sum, hab]; ring
+  unfold sqNorm
+  have hexp : ∀ w : V, ((if w = v₂ then (1:ℝ) else 0) - (if w = v₁ then (1:ℝ) else 0)) ^ 2
+      = (if w = v₂ then (1:ℝ) else 0) ^ 2 - 2 * ((if w = v₂ then (1:ℝ) else 0) * (if w = v₁ then (1:ℝ) else 0))
+        + (if w = v₁ then (1:ℝ) else 0) ^ 2 := by
+    intro w; ring
+  rw [Finset.sum_congr rfl (fun w _ => hexp w), Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ha, hab2, hb]
+  ring
+
+/-- `bayesCatT_lower` как следствие нормированного Le Cam. -/
+theorem bayesCatT_lower' (A : (Fin 3 → V) → V → ℝ) (v₁ v₂ : V) (hxy : v₁ ≠ v₂) :
+    1 / (Fintype.card V * (2 * Fintype.card V) ^ 3) ≤ bayesCatT A := by
+  let X := Fin 3 → V
+  let p : X → ℝ := fun g => if g = fun _ => v₂ then 1 else 0
+  let q : X → ℝ := fun g => if g = fun _ => v₂ then 1 else 0
+  let A' : X → V → ℝ := fun g => A g
+  let e₁ : V → ℝ := fun w => if w = v₁ then (1:ℝ) else 0
+  let e₂ : V → ℝ := fun w => if w = v₂ then (1:ℝ) else 0
+  have h := leCam_two_point_norm p q A' e₁ e₂ 1 (fun _ => v₂)
+    (fun g => by unfold p; split <;> simp) (fun g => by unfold q; split <;> simp) (by norm_num)
+    (by unfold p; simp) (by unfold q; simp)
+  have hobs1 : catObs v₁ (fun _ : Fin 3 => (false, v₂)) = fun _ => v₂ := by funext i; rfl
+  have hobs2 : catObs v₂ (fun _ : Fin 3 => (true, v₂)) = fun _ => v₂ := by funext i; rfl
+  have hpsum : (∑ g, p g * sqNorm (fun w => A' g w - e₁ w)) = catLoss (A (fun _ => v₂)) v₁ := by
+    unfold p A' e₁
+    rw [Finset.sum_eq_single (fun _ => v₂)]
+    · simp [catLoss_eq_sqNorm]
+    · intro g _ hg; simp [hg]
+    · intro hg; exact absurd (Finset.mem_univ _) hg
+  have hqsum : (∑ g, q g * sqNorm (fun w => A' g w - e₂ w)) = catLoss (A (fun _ => v₂)) v₂ := by
+    unfold q A' e₂
+    rw [Finset.sum_eq_single (fun _ => v₂)]
+    · simp [catLoss_eq_sqNorm]
+    · intro g _ hg; simp [hg]
+    · intro hg; exact absurd (Finset.mem_univ _) hg
+  rw [hpsum, hqsum] at h
+  have hn : sqNorm (fun w => e₂ w - e₁ w) = 2 := by
+    unfold e₁ e₂
+    convert sqNorm_orth v₁ v₂ hxy using 1
+  rw [hn] at h
+  unfold bayesCatT
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  have hpos : (0 : ℝ) < Fintype.card V * (2 * Fintype.card V) ^ 3 := by positivity
+  apply (le_div_iff₀ hpos).mpr
+  calc (1 : ℝ) / (Fintype.card V * (2 * Fintype.card V) ^ 3) * (Fintype.card V * (2 * Fintype.card V) ^ 3) = 1 := by
+        field_simp
+    _ ≤ _ := by
+      have hnn : ∀ x : V × (Fin 3 → Bool × V), (0 : ℝ) ≤ catLoss (A (catObs x.1 x.2)) x.1 :=
+        fun x => catLoss_nonneg _ _
+      have hne : (v₁, fun _ : Fin 3 => (false, v₂)) ≠ (v₂, fun _ : Fin 3 => (true, v₂)) := by
+        intro hh; exact hxy (congrArg Prod.fst hh)
+      have hsplit := two_le_sum_of_nonneg Finset.univ
+        (fun x : V × (Fin 3 → Bool × V) => catLoss (A (catObs x.1 x.2)) x.1) hnn
+        (v₁, fun _ : Fin 3 => (false, v₂)) (v₂, fun _ : Fin 3 => (true, v₂))
+        (Finset.mem_univ _) (Finset.mem_univ _) hne
+      simp only [hobs1, hobs2] at hsplit
+      norm_num at h
+      linarith
 end Hagi.Probability.Optimality
