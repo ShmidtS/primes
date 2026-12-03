@@ -1406,4 +1406,86 @@ theorem rademacherNoise_norm_le_one {K X : Type*} [NormedAddCommGroup X]
     ‖rademacherNoise u i j ω‖ ≤ 1 := by
   cases h : ω j <;> simp [rademacherNoise, h, signR, hu]
 
+
+/-- Чётная часть: зависит от `δ` только через `δ_i δ_j`. -/
+def quadfEven (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) : ℝ :=
+  quadf d A b x + ∑ i, ∑ j, A i j * δ i * δ j
+
+/-- Нечётная (линейная по `δ`) часть: `xᵀ(A + Aᵀ)δ + b·δ` (= `quadfGrad · δ`). -/
+def quadfOdd (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) : ℝ :=
+  ∑ i, ∑ j, (A i j + A j i) * x i * δ j + ∑ i, b i * δ i
+
+theorem quadf_even_odd (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) :
+    quadf d A b (fun l => x l + δ l) = quadfEven d A b x δ + quadfOdd d A b x δ := by
+  have hterm : ∀ i j, A i j * (x i + δ i) * (x j + δ j)
+      = A i j * x i * x j + A i j * δ i * δ j + (A i j * x i * δ j + A i j * δ i * x j) := by
+    intro i j; ring
+  have hcross : (∑ i, ∑ j, A i j * δ i * x j) = ∑ i, ∑ j, A j i * x i * δ j := by
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro i _
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  -- разложение левой суммы по слагаемым
+  have hL : (∑ i, ∑ j, A i j * (x i + δ i) * (x j + δ j))
+      = (∑ i, ∑ j, A i j * x i * x j) + (∑ i, ∑ j, A i j * δ i * δ j)
+        + (∑ i, ∑ j, A i j * x i * δ j) + (∑ i, ∑ j, A i j * δ i * x j) := by
+    have step : ∀ i, ∑ j, A i j * (x i + δ i) * (x j + δ j)
+        = (∑ j, A i j * x i * x j) + (∑ j, A i j * δ i * δ j)
+          + (∑ j, A i j * x i * δ j) + (∑ j, A i j * δ i * x j) := by
+      intro i
+      calc ∑ j, A i j * (x i + δ i) * (x j + δ j)
+          = ∑ j, (A i j * x i * x j + A i j * δ i * δ j + (A i j * x i * δ j + A i j * δ i * x j)) :=
+            Finset.sum_congr rfl (fun j _ => hterm i j)
+        _ = _ := by simp only [Finset.sum_add_distrib]; ring
+    simp_rw [step, Finset.sum_add_distrib]
+  -- правая часть: (A + Aᵀ)·xδ распадается
+  have hR : (∑ i, ∑ j, (A i j + A j i) * x i * δ j)
+      = (∑ i, ∑ j, A i j * x i * δ j) + ∑ i, ∑ j, A j i * x i * δ j := by
+    simp_rw [add_mul, Finset.sum_add_distrib]
+  have hb : (∑ i, b i * (x i + δ i)) = (∑ i, b i * x i) + ∑ i, b i * δ i := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  simp only [quadf, quadfEven, quadfOdd, hL, hR, hcross, hb]
+  ring
+
+theorem quadfEven_neg (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) : quadfEven d A b x (fun l => -δ l) = quadfEven d A b x δ := by
+  simp only [quadfEven]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  ring
+
+theorem quadfOdd_neg (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) : quadfOdd d A b x (fun l => -δ l) = -quadfOdd d A b x δ := by
+  simp only [quadfOdd]
+  have h1 : (∑ i, ∑ j, (A i j + A j i) * x i * (-δ j)) = -(∑ i, ∑ j, (A i j + A j i) * x i * δ j) := by
+    rw [Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => show (A i j + A j i) * x i * (-δ j) = -((A i j + A j i) * x i * δ j) from by ring))]
+    simp only [Finset.sum_neg_distrib]
+  have h2 : (∑ i, b i * (-δ i)) = -(∑ i, b i * δ i) := by
+    rw [Finset.sum_congr rfl (fun i _ => show b i * (-δ i) = -(b i * δ i) from by ring)]
+    simp only [Finset.sum_neg_distrib]
+  rw [h1, h2]
+  ring
+
+/-- **Антиподальная разность сокращает чётную часть**: `f(x+δ) − f(x−δ) = 2·f_odd(δ)`. -/
+theorem quadf_antipodal_diff (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
+    (x δ : Fin d → ℝ) :
+    quadf d A b (fun l => x l + δ l) - quadf d A b (fun l => x l - δ l)
+      = 2 * quadfOdd d A b x δ := by
+  have h1 := quadf_even_odd d A b x δ
+  have h2 := quadf_even_odd d A b x (fun l => -δ l)
+  rw [quadfEven_neg, quadfOdd_neg] at h2
+  have h2' : quadf d A b (fun l => x l - δ l) = quadfEven d A b x δ - quadfOdd d A b x δ := by
+    convert h2 using 1
+  linarith
 end Hagi.Pretraining

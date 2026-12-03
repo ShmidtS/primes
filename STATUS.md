@@ -691,6 +691,7 @@
 ## Hagi/Pretraining/
 
 - [Dust.lean](Hagi/Pretraining/Dust.lean) — среднее signR(u(i))·signR(u(j)) по булеву кубу вычисляется как 1 при i = j и 0 иначе; при σ ≠ 0 среднее симметричной разности точно — `hcDelta`, `esUnbiased`
+  - **чётно-нечётное разложение**: `f(x+δ) = f_even(δ) + f_odd(δ)`, `f_odd = xᵀ(A+Aᵀ)δ + bδ` (= `quadfGrad·δ`), `f_even` инвариантна при `δ ↦ −δ`; антиподальная разность `f(x+δ) − f(x−δ) = 2·f_odd(δ)` — чётная ветвь разделяется между `+δ` и `−δ`, один «разделённый» проход вместо двух. — `quadfEven`, `quadfOdd`, `quadf_even_odd`, `quadfEven_neg`, `quadfOdd_neg`, `quadf_antipodal_diff`
 - [ProbeError.lean](Hagi/Pretraining/ProbeError.lean) — при σ > 0 и модельной гладкости с константой L абсолютная ошибка прямой разности не превышает (L/2)·σ·‖v‖²; для аффинной функции прямая проба точна. — `fd_probe_error`, `linear_probe_exact`
 - [RobustnessLaw.lean](Hagi/Pretraining/RobustnessLaw.lean) — интерполяция точек с L-липшицевой функцией влечёт |y(i + 1) − y(i)| ≤ L·|x(i + 1) − x(i)|; слишком крутая функция не допускает такого интерполятора — `robust_interpolation_lipschitz_floor`, `no_lipschitz_interpolator_of_steep`
 - [Speedrun.lean](Hagi/Pretraining/Speedrun.lean) — изменение суммы экспонент при сдвиге одного логита вычисляется точно; при положительной исходной сумме изменение CE выражается как целевой член — `cePartition_move`, `ceLogit_move_change`
