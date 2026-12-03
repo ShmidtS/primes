@@ -450,6 +450,19 @@ config` = `config` допустима, в бюджете, её дефицит `�
 пуст; нужна структурная граница по редким контекстам). Честный статус: определение есть,
 первая оптимальность доказана для тривиального класса, для целевой конфигурации — нет.
 
+### Roadmap HVM: сделано за этот заход
+- `Hagi/Core/DyadTree.lean` (f99274d8): носитель, `valMid = leafSum/2^d`, потолок знаменателей, циклотомический `rot` (порядок `2^(d+1)`, НЕ инволюция — комментарий в roadmap неверен: `rot(node neg pos) = node neg neg`) с изометрией `sqSum`.
+- `Hagi/Contracts/QuotientShare.lean` (0d309dcc): `W_naive = m(2^k−1)`, `W_sup = k·2^k`, превосходство при `k ≥ 2`, битовая граница: `n log n P² < n² ⇔ k(k+4)² < 2^k`, минимальный порог `k* = 12` (проверено направление: битовая ДЕШЕВЛЕ при k ≥ 12, при k = 11 ещё дороже).
+- `Hagi/Model/HNet.lean` (58dcee78): `hnet_sup_cost_floor` — AM-GM `2√(ab)T√L` для свёрточного миксера; `r* = Θ(√((b/a) log T))`.
+- `Hagi/Theory/MDLSearchOrder.lean` (fc22348b): `levin_rank_boost_of_ast_gap` — приор короче в `2^ΔL` раз (ΔL=20 ⇒ >10^6). Формулировка в ℕ-cast (rpow в ℝ избегался).
+- `Hagi/Theory/OEComplete.lean` (98f4d078): `subterm_collapse_card` — `eval = eval'∘π ⇒ |eval(s)| ≤ |π(s)|`.
+- Сертифицированы HAGI_v2 fbd53b5 (clipped-EB anchor gate) и 3741373.
+
+### Парковка (ROI ниже, чем у других пунктов)
+- `CEGroupedScalePattern` (≤ n+1 тернарных паттернов): вторая попытка через `Finset.max'` снова упёрлась в представителя для `max' = 0` (там все `t ≤ s` нулевые, но `t > s` возможны; прямое доказательство через `pattern_eq_if` — по случаю). Идея верна; нужен свежий заход с `pattern_rep` без `max'`: перебор `s` по возрастанию порогов (`List.fold`).
+- `rope_dyadic_approx_error (≤ π/2^{q+1})`: требует `|sin x| ≤ |x|` — в Mathlib нет готового под этим именем (exact? не нашёл); путь через `Real.convexOn_cos` хорду или `Real.cos_le` + `sin_cos_sq`. Узкое место — только эта лемма.
+- `Dust` even/odd: не начато.
+
 ### fbd53b5, 3741373 (сертифицировано)
 - **fbd53b5** (`HAGI_ANCHOR_CLIPPED=1`): anchor-гейт берёт `max(scored, mean(clip(−D, −1, 1)) − r_clipped)` с `paired_margin_eb_clipped(c=1.0)` и катастрофой `WORST_CAT_FRAC=0.02` — та же статистика, что в `worst_gate_false_rollback_le`/`clip_freezes_tail` (clip замораживает тяжёлый хвост Бернштейна); `max` двух радиусов консервативен (верхняя граница риска ≥ каждой). Шкала `WORST_CAT_FRAC` — в единицах clipped-harm ∈ [0,1], отдельна от `WORST_CAT_D` (nat): согласовано, не смешивается. FREE.
 - **3741373**: досрочный `break` ремонта при вреде > `WORST_CAT_D` — не меняет решение гейта (оно уже принято), только экономит шаги. FREE.
