@@ -193,4 +193,35 @@ theorem ville_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V 
     _ = (∑ ω, (∏ i, q (ω i)) * (stoppedC X a n ω).1) / a := hsum
     _ ≤ 1 / a := div_le_div_of_nonneg_right hE ha0.le
 
+/-- Проверка условного супермартингала только в точках `τ j ≤ n`. -/
+def hitGridC (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) (τ : ℕ → ℕ) (m n : ℕ)
+    (hτ : ∀ j, j < m → τ j ≤ n) (ω : Fin n → V) : Prop :=
+  ∃ j : ℕ, ∃ hj : j < m, a ≤ LC X (τ j) (Hagi.Probability.DiscreteVille.pref ω (τ j) (hτ j hj))
+open Classical in
+/-- **Ville на сетке, условная версия**: `P[∃ j < m: L_{τ j} ≥ a] ≤ 1/a` без union-штрафа за `m`
+  (событие на сетке вложено в `∃ t ≤ n`). -/
+theorem ville_grid_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X t ω v) ≤ 1)
+    (a : ℝ) (ha : 1 < a) (τ : ℕ → ℕ) (m n : ℕ) (hτ : ∀ j, j < m → τ j ≤ n) :
+    prodPq (fun _ : Fin n => q) (fun ω => hitGridC X a τ m n hτ ω) ≤ 1 / a := by
+  have hsub : ∀ ω : Fin n → V, hitGridC X a τ m n hτ ω →
+      ∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht) :=
+    fun ω ⟨j, hj, hge⟩ => ⟨τ j, hτ j hj, hge⟩
+  have hle : prodPq (fun _ : Fin n => q) (fun ω => hitGridC X a τ m n hτ ω)
+      ≤ prodPq (fun _ : Fin n => q)
+        (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) := by
+    unfold prodPq
+    apply Finset.sum_le_sum
+    intro ω _
+    simp only []
+    by_cases h : hitGridC X a τ m n hτ ω
+    · rw [if_pos h, if_pos (hsub ω h)]
+    · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
+      have hi : (0:ℝ) ≤ (if (∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) then (1:ℝ) else 0) := by
+        split <;> norm_num
+      simp only [h, if_false, mul_zero]
+      exact mul_nonneg hn hi
+  exact hle.trans (ville_conditional X q hq0 hq1 hX a ha n)
+
 end Hagi.Probability.DiscreteVilleConditional
