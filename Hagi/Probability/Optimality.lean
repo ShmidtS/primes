@@ -290,4 +290,88 @@ theorem skip_optimal_up_to {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
     have h4 : (4 * δ) / 4 = δ := by ring
     rw [h4] at h
     exact h
+
+/-- KL бинарной пары `p = (½+ε, ½−ε)` против равномерной `q = (½,½)`. -/
+noncomputable def klPair (ε : ℝ) : ℝ :=
+  (1 / 2 + ε) * Real.log (1 + 2 * ε) + (1 / 2 - ε) * Real.log (1 - 2 * ε)
+
+theorem klPair_zero : klPair 0 = 0 := by
+  unfold klPair; simp
+
+theorem klPair_half : klPair (1 / 2) = Real.log 2 := by
+  unfold klPair; simp; ring
+
+theorem klPair_eq : klPair = fun ε => (1 / 2 + ε) * Real.log (1 + 2 * ε) - (1 / 2) * Real.negMulLog (1 - 2 * ε) := by
+  funext ε
+  unfold klPair Real.negMulLog
+  ring
+
+theorem continuousOn_klPair : ContinuousOn klPair (Set.Icc 0 (1 / 2)) := by
+  set_option maxHeartbeats 800000 in
+  rw [klPair_eq]
+  have h1 : ContinuousOn (fun ε : ℝ => (1 / 2 + ε) * Real.log (1 + 2 * ε)) (Set.Icc 0 (1 / 2)) := by
+    have hc : Continuous (fun ε : ℝ => 1 + 2 * ε) := by fun_prop
+    apply ContinuousOn.mul ((continuous_const.add continuous_id).continuousOn)
+    apply ContinuousOn.log hc.continuousOn
+    intro ε hε
+    have := (Set.mem_Icc.mp hε).1
+    positivity
+  have h2 : ContinuousOn (fun ε : ℝ => (1 / 2 : ℝ) * Real.negMulLog (1 - 2 * ε)) (Set.Icc 0 (1 / 2)) := by
+    have hc : Continuous (fun ε : ℝ => 1 - 2 * ε) := by fun_prop
+    exact continuous_const.mul ((Real.continuous_negMulLog).comp hc) |>.continuousOn
+  exact h1.sub h2
+
+/-- **Существование задачи с дефицитом ровно `δ`**: для любого `0 ≤ δ ≤ ln 2` найдётся
+`ε ∈ [0, ½]` с `klPair ε = δ` (IVT — `klPair` непрерывна на `[0, ½]`, `0` в нуле, `ln 2` на конце). -/
+theorem exists_klPair_eq {δ : ℝ} (h0 : 0 ≤ δ) (h1 : δ ≤ Real.log 2) :
+    ∃ ε, 0 ≤ ε ∧ ε ≤ 1 / 2 ∧ klPair ε = δ := by
+  have hmem : δ ∈ Set.Icc (klPair 0) (klPair (1 / 2)) := by
+    rw [klPair_zero, klPair_half]; exact ⟨h0, h1⟩
+  have h := intermediate_value_Icc (a := (0 : ℝ)) (b := (1 / 2 : ℝ)) (by norm_num)
+    (f := klPair) continuousOn_klPair hmem
+  obtain ⟨ε, hε, hεeq⟩ := h
+  refine ⟨ε, (Set.mem_Icc.mp hε).1, (Set.mem_Icc.mp hε).2, hεeq⟩
+
+
+/-- **Абсолютная оптимальность скипа на однозадачном классе**: если класс задач — `{p₀}`,
+аппроксимант `qOpt` имеет дефицит **ровно** `δ` на `p₀`, а каждый допустимый конкурент —
+adversarial-строку `≥ 4δ`, то `qOpt` оптимальна в смысле `IsOptimalOn` с `L = δ`
+(существование `p₀` с `KL = δ` гарантирует `exists_klPair_eq` при `δ ≤ ln 2`). -/
+theorem skip_optimal_on {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
+    [DecidableEq X] [DecidableEq Y]
+    (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp₀1 : ∑ z, p₀ z = 1)
+    (δ : ℝ) (hδ : 0 ≤ δ)
+    (Valid : (X × Y → ℝ) → Prop)
+    (hValid : ∀ q, Valid q → ((∀ z, 0 < q z) ∧ (∑ z, q z = 1) ∧ leftMarginal p₀ = leftMarginal q
+      ∧ ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow q x y)| ≤ 1))
+    (hadv : ∀ q, Valid q → ∃ x₀ : X, leftMarginal p₀ x₀ *
+        (∑ y, conditionalRow p₀ x₀ y * |Real.log (conditionalRow p₀ x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ 4 * δ)
+    (qOpt : X × Y → ℝ) (hqOpt : Valid qOpt)
+    (hexact : klDef p₀ qOpt = δ) :
+    IsOptimalOn (D := fun q p => klDef p q) (Budget := fun _ => 0) Valid (fun p => p = p₀) 0 δ qOpt := by
+  obtain ⟨hqpos, hq1, hmarg, hΔ⟩ := hValid qOpt hqOpt
+  refine ⟨hqOpt, le_refl 0, ?_, ?_⟩
+  · intro p hp
+    show klDef p qOpt ≤ δ
+    rw [hp, hexact]
+  · intro q hq _
+    obtain ⟨hqpos', hq1', hmarg', hΔ'⟩ := hValid q hq
+    refine ⟨p₀, rfl, ?_⟩
+    have h := lower_bound_exists_row p₀ q hp₀ hqpos' hmarg' hΔ' (4 * δ) (hadv q hq)
+    have h4 : (4 * δ) / 4 = δ := by ring
+    rw [h4] at h
+    exact h
+
+
+/-- `klPair ε` — это в точности `KL(p_ε‖u)` для `p_ε = (½+ε, ½−ε)` против равномерной `u`. -/
+theorem klDef_pair_eq_klPair {ε : ℝ} :
+    klDef (fun b : Bool => if b then 1 / 2 + ε else 1 / 2 - ε) (fun _ => 1 / 2) = klPair ε := by
+  unfold klDef klPair
+  rw [Fintype.sum_bool]
+  simp only [↓reduceIte, Bool.false_eq_true, if_false]
+  have h1 : Real.log ((1 / 2 + ε) / (1 / 2)) = Real.log (1 + 2 * ε) := by
+    congr 1; field_simp
+  have h2 : Real.log ((1 / 2 - ε) / (1 / 2)) = Real.log (1 - 2 * ε) := by
+    congr 1; field_simp
+  rw [h1, h2]
 end Hagi.Probability.Optimality
