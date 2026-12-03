@@ -1482,6 +1482,24 @@ theorem kl_background_eq_IStream (p p₀ : V → ℝ) (hp : ∀ v, 0 < p v) (hp1
   exact klDef_eq_ceDef_sub_of_support p p₀ (fun v => (hp v).le) (fun v _ => hp0 v)
 
 
+/-- **Аудит выбеливания**: если остаток модели бел (`KL(p‖q) = 0`, т.е. `q = p`), модель
+  извлекла из потока всю доступную корреляцию: `ΔCE = I_stream`. -/
+theorem whitened_residual_full_extraction (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
+    (hp0 : ∀ v, 0 < p₀ v) (hq : ∀ v, 0 < q v) (hq' : q = p) : ceDef p p₀ - ceDef p q = IStream p p₀ := by
+  subst hq'
+  unfold IStream
+  ring
+
+/-- Обратное: `ΔCE ≤ 0` на потоке со структурой (`I_stream > 0`) ⇒ `KL ≥ I_stream > 0` —
+  модель не извлекла ничего; провал CE ниже фона **на дизъюнктном потоке** есть точный индикатор
+  извлечённой корреляции (равен `I_stream − KL`). -/
+theorem no_gain_implies_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v)
+    (h : ceDef p p₀ - ceDef p q ≤ 0) : IStream p p₀ ≤ klDef p q := by
+  rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0] at h
+  linarith
+
+
 end StreamSplit
 
 section TrunkCacheSplit
