@@ -1332,6 +1332,56 @@ theorem kl_row_lower_weighted {V : Type*} [Fintype V] (p q : V → ℝ)
   nlinarith [hsq, hk]
 
 
+/-- **Условный скип с сохранением маргинала — взвешенная нижняя граница**: если
+левый маргинал не меняется, `KL(совм) = Σ_x p(x)·KL(строка)` (`klDef_chain`), и
+каждая строка с `|Δ| ≤ 1` даёт `KL(совм) ≥ ¼·Σ_x p(x)·(Σ_y p(y|x)·|Δ_{xy}|/2)²`.
+Это структурная нижняя граница для `SVD_r(PMI)`-скипа, взвешенная по массе
+контекста: ловит редкие контексты с большим `p`-взвешенным хвостом, где
+равномерная `kl_lower_of_frob_residual'` даёт `σ/√(mn)` ≈ 0. -/
+theorem kl_cond_skip_lower_weighted {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y] (p q : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hq : ∀ z, 0 < q z)
+    (hmarg : Hagi.Probability.FiniteJointLogScore.leftMarginal p = Hagi.Probability.FiniteJointLogScore.leftMarginal q)
+    (hβ : ∀ x y, |Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow p x y) - Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow q x y)| ≤ 1) :
+    (1 / 4) * ∑ x, Hagi.Probability.FiniteJointLogScore.leftMarginal p x *
+        (∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow p x y * |Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow p x y) - Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow q x y)| / 2) ^ 2
+      ≤ klDef p q := by
+  have hlpos : ∀ x, 0 < Hagi.Probability.FiniteJointLogScore.leftMarginal p x := fun x => Finset.sum_pos (fun y _ => hp (x, y)) Finset.univ_nonempty
+  have hchain := Hagi.Probability.FiniteJointLogScore.klDef_chain p q (fun z => (hp z).le) (fun z _ => hq z) (fun x h => hmarg ▸ hlpos x)
+  have hlm : Hagi.Probability.FiniteJointLogScore.leftMarginal q = Hagi.Probability.FiniteJointLogScore.leftMarginal p := hmarg.symm
+  rw [hlm] at hchain
+  have hself : klDef (Hagi.Probability.FiniteJointLogScore.leftMarginal p) (Hagi.Probability.FiniteJointLogScore.leftMarginal p) = 0 := by
+    unfold klDef
+    simp [Finset.sum_eq_zero]
+  rw [hself, zero_add] at hchain
+  rw [hchain]
+  have hrow : ∀ x, (1 / 4) * (∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow p x y * |Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow p x y) - Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow q x y)| / 2) ^ 2
+      ≤ klDef (Hagi.Probability.FiniteJointLogScore.conditionalRow p x) (Hagi.Probability.FiniteJointLogScore.conditionalRow q x) := by
+    intro x
+    have hpx : 0 < Hagi.Probability.FiniteJointLogScore.leftMarginal p x := hlpos x
+    have hpx' : 0 < Hagi.Probability.FiniteJointLogScore.leftMarginal q x := by rw [← hmarg]; exact hpx
+    have hp1 : ∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow p x y = 1 := by
+      unfold Hagi.Probability.FiniteJointLogScore.conditionalRow; rw [ite_eq_left hpx]
+      rw [← Finset.sum_div]
+      unfold Hagi.Probability.FiniteJointLogScore.leftMarginal
+      exact div_self (ne_of_gt hpx)
+    have hq1 : ∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow q x y = 1 := by
+      unfold Hagi.Probability.FiniteJointLogScore.conditionalRow; rw [ite_eq_left hpx']
+      rw [← Finset.sum_div]
+      unfold Hagi.Probability.FiniteJointLogScore.leftMarginal
+      exact div_self (ne_of_gt hpx')
+    have hppos : ∀ y, 0 < Hagi.Probability.FiniteJointLogScore.conditionalRow p x y := by
+      intro y; unfold Hagi.Probability.FiniteJointLogScore.conditionalRow; rw [ite_eq_left hpx]; exact div_pos (hp (x, y)) hpx
+    have hqpos : ∀ y, 0 < Hagi.Probability.FiniteJointLogScore.conditionalRow q x y := by
+      intro y; unfold Hagi.Probability.FiniteJointLogScore.conditionalRow; rw [ite_eq_left hpx']; exact div_pos (hq (x, y)) hpx'
+    exact Hagi.Probability.kl_row_lower_weighted (Hagi.Probability.FiniteJointLogScore.conditionalRow p x) (Hagi.Probability.FiniteJointLogScore.conditionalRow q x)
+      hppos hp1 hqpos hq1 (hβ x)
+  have hlmnn : ∀ x, 0 ≤ Hagi.Probability.FiniteJointLogScore.leftMarginal p x := fun x => (Finset.sum_nonneg fun y _ => (hp (x, y)).le)
+  calc (1 / 4) * ∑ x, Hagi.Probability.FiniteJointLogScore.leftMarginal p x * (∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow p x y * |Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow p x y) - Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow q x y)| / 2) ^ 2
+      = ∑ x, Hagi.Probability.FiniteJointLogScore.leftMarginal p x * ((1 / 4) * (∑ y, Hagi.Probability.FiniteJointLogScore.conditionalRow p x y * |Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow p x y) - Real.log (Hagi.Probability.FiniteJointLogScore.conditionalRow q x y)| / 2) ^ 2) := by
+        rw [Finset.mul_sum]; congr 1; ext x; ring
+    _ ≤ ∑ x, Hagi.Probability.FiniteJointLogScore.leftMarginal p x * klDef (Hagi.Probability.FiniteJointLogScore.conditionalRow p x) (Hagi.Probability.FiniteJointLogScore.conditionalRow q x) :=
+        Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (hrow x) (hlmnn x)
+
 end LowerBound
 
 
