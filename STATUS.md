@@ -1359,6 +1359,8 @@ X : Matrix m n ℝ, G = U·diag σ·Vᵀ, U : m×m, V : n×m, UᵀU = VᵀV = 1.
 - матричная форма momentum_align ([MomentumAlign.lean:482](Hagi/Theory/MomentumAlign.lean)). — `wfdot_mom_align`
 
 - Безусловное (1−μ)‖G‖² ≤ ⟪G,m⟫ неверно (при m_prev = −G); ‖G‖² — только при ⟪G,m_prev⟫ ≥ ‖G‖²; «следствие ‖G‖/2» ложно — верно ‖G‖/3. Знак ⟨G−m, X⟩ неизвестен; условие muon_momentum_third код не проверяет; μ = 0.85 не выводится. — `muon_momentum_third`
+- [OEComplete.lean](Hagi/Theory/OEComplete.lean) — поиск по наблюдательной эквивалентности полон и завершается.
+  - **субтермовое разделение работы**: если `eval = eval' ∘ π`, то число различных подзадач на `s` ≤ `|π(s)|` — дерево вызовов сворачивается в DAG без изменения AST (x² = (−x)² на корнях единицы). — `subterm_collapse_card`
 - [MDLSearchOrder.lean](Hagi/Theory/MDLSearchOrder.lean) — MDL-порядок перебора оптимальнен (Крафт-приор `p_k = 2^{-L_k}`).
   - **выигрыш Левина от переноса разделения работы из кода в семантику**: при `ΔL = L_fft − L_sup` битах разницы AST приор короче растёт в `2^ΔL` раз (`ΔL = 20` ⇒ `> 10^6`). — `one_div_two_pow`, `levin_rank_boost_of_ast_gap`, `levin_rank_boost_20`, `levin_rank_boost_ratio`
 - [BennettHoldout.lean](Hagi/Theory/BennettHoldout.lean) — ψ-Бернстайна e^M − 1 − M ≤ M²/(2(1 − M/3)) на 0 ≤ M < 3 (из ряда: M^{k+2}/(k+2)! ≤ (M²/2)(M/3)^k, т.к. 2·3^k ≤ (k+2)!; геометрическая сумма) — замена эмпирического радиуса строгим при известной σ²; для независимых координат с λ·(X_i − μ_i) ≤ M и бюджетом дисперсии Σ_v p_i(v)·(λ(X_i(v) − μ_i))² ≤ σ²: Σ_v p_i(v)·e^{λ(X_i(v) − μ_i)} ≤ e^{M²/(2(1−M/3))}, MGF координат и сумм — `bennett_psi_le`, `exp_tail_hasSum`, `two_mul_three_pow_le_factorial`, `coord_mgf_bennett`, `sum_mgf_bennett`, `bennett_chernoff`, `anytime_stop_window`
