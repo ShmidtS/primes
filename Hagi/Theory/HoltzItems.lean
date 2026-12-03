@@ -183,4 +183,22 @@ theorem sizeReduce_collinear (n : ℕ) (u : Fin n → ℝ) (c : ℝ) (_hu : ∑ 
   ring
 
 
+
+
+/-- Для дрейфа `g a = β` сглаженная сумма равна `β·(H_y − 1)`: медленный дрейф не
+  маскируется сглаживанием (сглаживание действует на осцилляции, не на тренд). -/
+theorem rieszKernelSum_const (β : ℝ) {y : ℕ} (hy : 1 ≤ y) :
+    rieszKernelSum (fun _ => β) y = β * ((∑ a ∈ Finset.Icc 1 y, (1:ℝ) / a) - 1) := by
+  classical
+  have hypos : (0:ℝ) < y := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hy)
+  have hy' : (y : ℝ) ≠ 0 := hypos.ne'
+  have hcard : (Finset.Icc (1:ℕ) y).card = y := by rw [Nat.card_Icc]; omega
+  have hsum : (∑ a ∈ Finset.Icc 1 y, ((1:ℝ) / a - 1 / y)) = (∑ a ∈ Finset.Icc 1 y, (1:ℝ) / a) - 1 := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, hcard, nsmul_eq_mul]
+    push_cast
+    rw [mul_one_div_cancel hy']
+  unfold rieszKernelSum
+  simp only []
+  conv_rhs => rw [← hsum, Finset.mul_sum]
+
 end Hagi.Theory.HoltzItems
