@@ -25,6 +25,7 @@ import Hagi.Probability.ZeroFailureCert
 -/
 
 namespace Hagi.Probability.Optimality
+open Hagi.Prelude
 
 /-- Дефицит конфигурации на задаче. -/
 def Deficit (Config Task : Type*) := Config → Task → ℝ
@@ -84,5 +85,55 @@ theorem optimal_same_bound {Config Task : Type*} (D : Deficit Config Task)
 конфигурациям (строго положительные предикторы), т.е.вариант `LowerBoundOn` с предикатом
 `Valid config`. Это и есть мост «U = L ⇒ оптимальность» для HAGI_v2-конфигураций;
 не добавлено сейчас, чтобы не раздувать определение до появления потребителя. -/
+
+
+/-- Нижняя граница по **допустимым** конфигурациям (`Valid config`). -/
+def LowerBoundOn {Config Task : Type*} (D : Deficit Config Task) (Budget : Config → ℝ)
+    (Valid : Config → Prop) (𝒞 : Task → Prop) (L B : ℝ) : Prop :=
+  ∀ config, Valid config → Budget config ≤ B → ∃ task, 𝒞 task ∧ L ≤ D config task
+
+/-- Оптимальность относительно допустимого класса. -/
+def IsOptimalOn {Config Task : Type*} (D : Deficit Config Task) (Budget : Config → ℝ)
+    (Valid : Config → Prop) (𝒞 : Task → Prop) (B L : ℝ) (config : Config) : Prop :=
+  Valid config ∧ Budget config ≤ B ∧ UpperBound D 𝒞 L config ∧ LowerBoundOn D Budget Valid 𝒞 L B
+
+/-! ### Инстанциация 1: точечные источники, один предиктор — равномерный предиктор оптимален -/
+
+section PointMass
+
+variable {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
+
+/-- Задача = вырожденный источник `δ_v`; дефицит предиктора `q` — `KL(δ_v ‖ q) = −ln q v`. -/
+noncomputable def pointDeficit (q : V → ℝ) (v : V) : ℝ :=
+  klDef (fun x => if x = v then 1 else 0) q
+
+/-- Вырожденный KL: `KL(δ_v ‖ q) = −ln q v` для строго положительного `q`. -/
+theorem pointDeficit_eq (q : V → ℝ) (hq : ∀ v, 0 < q v) (v : V) :
+    pointDeficit q v = -Real.log (q v) := by
+  unfold pointDeficit klDef
+  rw [Finset.sum_eq_single v
+    (fun x _ hx => by simp only [ite_eq_right hx, zero_mul])
+    (fun h => absurd (Finset.mem_univ v) h)]
+  simp only [↓reduceIte, one_mul, one_div, Real.log_inv]
+
+/-- **Равномерный предиктор оптимален на классе точечных источников**:
+для допустимого `q` (`minimax_single_lower`) найдётся `v₀` с `ln|V| ≤ KL(δ_{v₀}‖q)`,
+а равномерный `u` даёт `KL(δ_v‖u) = ln|V|` на каждом `v` — `U = L = ln|V|`. -/
+theorem uniform_optimal_point (B : ℝ) (hB : 0 ≤ B) :
+    IsOptimalOn (D := pointDeficit) (Budget := fun _ => 0)
+      (Valid := fun q => (∀ v, 0 < q v) ∧ ∑ v, q v = 1) (𝒞 := fun _ => True)
+      B (Real.log (Fintype.card V : ℝ)) ((fun (_ : V) => 1 / (Fintype.card V : ℝ)) : V → ℝ) := by
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  refine ⟨⟨fun v => by positivity, ?_⟩, hB, ?_, ?_⟩
+  · rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one_div_cancel hcard.ne']
+  · intro v _
+    rw [pointDeficit_eq _ (fun _ => by positivity)]
+    simp only [one_div, Real.log_inv, neg_neg, Real.log_inv]
+    exact le_rfl
+  · intro q ⟨hq, hq1⟩ _
+    obtain ⟨v₀, h⟩ := minimax_single_lower q hq hq1
+    exact ⟨v₀, trivial, by rw [pointDeficit_eq q hq]; exact h⟩
+
+end PointMass
 
 end Hagi.Probability.Optimality
