@@ -1236,6 +1236,79 @@ theorem kl_lower_of_frob_residual' {X Y : Type*} [Fintype X] [Fintype Y] [Decida
   exact kl_point_ge_of_residual p q hp hq x₀ y₀
     (σ / Real.sqrt ((Fintype.card X * Fintype.card Y : ℝ))) h1
 
+/-- **Пинскер в квадрате**: для распределений `p q` (`KL(p‖q) ≥ ¼·‖p−q‖₁²`).
+Прямое возведение `pinsker_sqrt_kl` в квадрат. -/
+theorem kl_ge_quarter_l1_sq {V : Type*} [Fintype V] (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
+    (1 / 4) * (∑ v : V, |p v - q v|) ^ 2 ≤ klDef p q := by
+  have h := pinsker_sqrt_kl p q hp hp1 hq hq1
+  have hL : (0 : ℝ) ≤ (1/2) * ∑ v : V, |p v - q v| := by positivity
+  have hsq : (Real.sqrt (klDef p q)) ^ 2 = klDef p q := Real.sq_sqrt (kl_nonneg p q hp hq hp1 hq1)
+  have hsquare : ((1/2) * ∑ v : V, |p v - q v|) ^ 2 ≤ (Real.sqrt (klDef p q)) ^ 2 :=
+    (sq_le_sq₀ hL (Real.sqrt_nonneg _)).mpr h
+  rw [hsq] at hsquare
+  nlinarith [hsquare]
+
+/-- **Хорда экспоненты на `[0,1]`**: `1 − e^{−Δ} ≥ Δ·(1 − e^{−1}) ≥ Δ/2`
+(выпуклость `e^{−x}`, `2 < e`). -/
+theorem one_sub_exp_neg_ge_half (d : ℝ) (h0 : 0 ≤ d) (h1 : d ≤ 1) : d / 2 ≤ 1 - Real.exp (-d) := by
+  have hc : Real.exp ((1 - d) * 0 + d * (-1)) ≤ (1 - d) * Real.exp 0 + d * Real.exp (-1) :=
+    convexOn_exp.2 (Set.mem_univ (0:ℝ)) (Set.mem_univ (-1:ℝ)) (by linarith) h0 (by ring)
+  have hl : (1 - d) * (0:ℝ) + d * (-1) = -d := by ring
+  rw [hl, Real.exp_zero, mul_one] at hc
+  have hhalf : Real.exp (-1) ≤ 1 / 2 := by
+    rw [Real.exp_neg, one_div, inv_le_inv₀ (Real.exp_pos 1) (by norm_num)]
+    linarith [Real.exp_one_gt_two]
+  have hd := mul_le_mul_of_nonneg_left hhalf h0
+  linarith
+
+/-- **Невязка масс через невязку логитов (при `|Δ| ≤ 1`)**:
+`|p − q| ≥ p·|ln p − ln q|/2`. -/
+theorem abs_sub_ge_half_log_ratio {V : Type*} [Fintype V] (p q : V → ℝ) (hp : ∀ v, 0 < p v)
+    (hq : ∀ v, 0 < q v) (v : V) (hβ : |Real.log (p v) - Real.log (q v)| ≤ 1) :
+    p v * |Real.log (p v) - Real.log (q v)| / 2 ≤ |p v - q v| := by
+  have hq' : q v = p v * Real.exp (-(Real.log (p v) - Real.log (q v))) := by
+    calc q v = Real.exp (Real.log (q v)) := (Real.exp_log (hq v)).symm
+      _ = Real.exp (Real.log (p v) - (Real.log (p v) - Real.log (q v))) := by congr 1; ring
+      _ = p v * Real.exp (-(Real.log (p v) - Real.log (q v))) := by
+          rw [Real.exp_sub, Real.exp_log (hp v), Real.exp_neg]; ring
+  have hp' : p v = q v * Real.exp (-(Real.log (q v) - Real.log (p v))) := by
+    calc p v = Real.exp (Real.log (p v)) := (Real.exp_log (hp v)).symm
+      _ = Real.exp (Real.log (q v) - (Real.log (q v) - Real.log (p v))) := by congr 1; ring
+      _ = q v * Real.exp (-(Real.log (q v) - Real.log (p v))) := by
+          rw [Real.exp_sub, Real.exp_log (hq v), Real.exp_neg]; ring
+  obtain ⟨h1, h2⟩ := abs_le.mp hβ
+  rcases le_total 0 (Real.log (p v) - Real.log (q v)) with h | h
+  · have hd : (Real.log (p v) - Real.log (q v)) / 2 ≤ 1 - Real.exp (-(Real.log (p v) - Real.log (q v))) :=
+      one_sub_exp_neg_ge_half _ h h2
+    have hpq' : 0 ≤ p v - q v := by
+      have : 0 ≤ p v * (1 - Real.exp (-(Real.log (p v) - Real.log (q v)))) := mul_nonneg (hp v).le (by linarith)
+      linarith [hq', this]
+    rw [abs_of_nonneg h, abs_of_nonneg hpq']
+    have hm : p v * ((Real.log (p v) - Real.log (q v)) / 2)
+        ≤ p v * (1 - Real.exp (-(Real.log (p v) - Real.log (q v)))) :=
+      mul_le_mul_of_nonneg_left hd (hp v).le
+    nlinarith [hq']
+  · have hd := one_sub_exp_neg_ge_half (Real.log (q v) - Real.log (p v)) (by linarith) (by linarith)
+    have hpq' : 0 ≤ q v - p v := by
+      have : 0 ≤ q v * (1 - Real.exp (-(Real.log (q v) - Real.log (p v)))) := mul_nonneg (hq v).le (by linarith)
+      linarith [hp', this]
+    have hle : p v ≤ q v := by
+      have := Real.exp_le_exp.mpr (neg_nonpos.mpr (show 0 ≤ Real.log (q v) - Real.log (p v) by linarith))
+      rw [Real.exp_zero] at this
+      nlinarith [hp']
+    rw [abs_of_nonpos h, abs_sub_comm, abs_of_nonneg hpq']
+    have hd' : Real.log (q v) - Real.log (p v) = -(Real.log (p v) - Real.log (q v)) := by ring
+    have hm : q v * ((Real.log (q v) - Real.log (p v)) / 2)
+        ≤ q v * (1 - Real.exp (-(Real.log (q v) - Real.log (p v)))) :=
+      mul_le_mul_of_nonneg_left hd (hq v).le
+    have hm' := mul_le_mul_of_nonneg_left hd (hp v).le
+    rw [hd'] at hm'
+    have hq'' : q v - p v = q v * (1 - Real.exp (-(Real.log (q v) - Real.log (p v)))) := by linarith [hp']
+    rw [hq'']
+    nlinarith [hle, hm']
+
+
 end LowerBound
 
 
