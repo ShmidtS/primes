@@ -150,4 +150,37 @@ theorem rieszKernelSum_nonneg (g : ℕ → ℝ) (y : ℕ) (hg : ∀ a, 0 ≤ g a
     exact one_div_le_one_div_of_le ha0' (by exact_mod_cast ha.2)
   exact mul_nonneg (hg a) (sub_nonneg.mpr hle)
 
+/-! ### Унимодулярная редукция: когда она бесполезна -/
+
+/-- Шаг размерной редукции столбца `y` относительно опорного `u ≠ 0`:
+  `y ↦ y − round(⟨y, u⟩/‖u‖²) · u` — целочисленный (унимодулярный) сдвиг базиса. -/
+noncomputable def sizeReduce (n : ℕ) (u y : Fin n → ℝ) : Fin n → ℝ :=
+  fun i => y i - ((round ((∑ k, y k * u k) / ∑ k, u k * u k) : ℤ) : ℝ) * u i
+
+/-- Для ортогональных столбцов редукция — тождество: `round(0) = 0`. Значит для
+  ортогональных блоков поляризованного спектрального шага (столбцы почти ортогональны)
+  целочисленный шаг базиса ничего не
+  меняет — дефект Адамара (произведение норм столбцов к корню детерминанта грамиана)
+  уже близок к 1, улучшать нечего, а метаданные обратной матрицы — чистый оверхед. -/
+theorem sizeReduce_id_of_orthogonal (n : ℕ) (u y : Fin n → ℝ)
+    (hu : ∑ k, u k * u k ≠ 0) (horth : ∑ k, y k * u k = 0) : sizeReduce n u y = y := by
+  funext i
+  unfold sizeReduce
+  rw [horth, zero_div, round_zero, Int.cast_zero, zero_mul, sub_zero]
+
+/-- **Сдвиг меняет нормы, но не объём**: `det` инвариантен (`unimodular_det_inv`), поэтому
+  дефект Адамара `Δ_orth` под унимодулярной редукцией может только уменьшаться или расти за
+  счёт `∏‖y_j‖` — и для коллинеарных столбцов (`y = c·u`, не целого) уменьшение существенно:
+  `round(c)` снимает целую часть коллинеарности. -/
+theorem sizeReduce_collinear (n : ℕ) (u : Fin n → ℝ) (c : ℝ) (_hu : ∑ k, u k * u k ≠ 0) :
+    sizeReduce n u (fun i => c * u i) = fun i => (c - (round c : ℤ)) * u i := by
+  funext i
+  unfold sizeReduce
+  have hinner : (∑ k, (c * u k) * u k) = c * ∑ k, u k * u k := by
+    rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro k _; ring
+  rw [hinner, mul_div_cancel_right₀ c _hu]
+  push_cast
+  ring
+
+
 end Hagi.Theory.HoltzItems
