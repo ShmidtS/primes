@@ -586,25 +586,25 @@ N = 65536` — теорема вне области действия; «при `
 ### Готовая формализация: Mathlib `InformationTheory.KullbackLeibler` (найдено через lefttosolve/prove2me)
 `Mathlib/InformationTheory/KullbackLeibler/DataProcessing.lean:158` — `klDiv_map_le`:
 DPI для конечных мер на стандартном борелевском (`klDiv (μ.map g) (ν.map g) ≤ klDiv μ ν`
-для измеримого `g`). Это в точности инструмент для parked `indep_gap_push_le`
+для измеримого `g`). Это в точности инструмент для parked indep_gap_push_le (parked)
 (DPI для зазора): `klDiv` допускает нули, поэтому pushforward не требует
 строгой положительности `JointPMF` — препятствие (1)–(2) парковки снимается, если
 переформулировать зазор через конечные меры (`Measure.ofFinite`/`PMF.toMeasure`),
 а не через `V → ℝ`. План захода: (а) `toMeasure : JointPMF → Measure`, (б) зазор как
 `klDiv` суммы строк, (в) `klDiv_map_le` для `T`. Не делаем сейчас: HAGI_v2 не
-потребляет `indep_gap_push_le` напрямую (YAGNI); приоритет — ниже новых нижних границ.
+потребляет indep_gap_push_le (parked) напрямую (YAGNI); приоритет — ниже новых нижних границ.
 
 ### ЗАКРЫТО: `kl_push_le_nonneg` — DPI без строгой положительности (`ZeroFailureCert`)
 Препятствие (1) парковки снято: `kl_push_le_nonneg` доказан для `0 ≤ ρ, γ`,
 `support ρ ⊆ support γ` (равенство сумм не требуется) через `log_sum_ineq_on` на
 носителе внутри каждого волокна; нули `ρ` дают `0·ln 0 = 0` с обеих сторон. Это
 позволяет строить зазор независимого предиктора на `(X, T(Y))` при несюръективном `T`
-без `JointPMF`-положительности. Осталось для самой `indep_gap_push_le`: собрать
+без `JointPMF`-положительности. Осталось для самой indep_gap_push_le (parked): собрать
 `Σ_x p_X(x)·KL(row_x∘T ‖ p_Y∘T) ≤ Σ_x p_X(x)·KL(row_x ‖ p_Y)` по строкам (препятствия
 (2)–(4) — чисто syntactic, `cond_eq`/`.1/.2`) — следующий заход, теперь без
 положительности.
 
-### Парковка: `indep_gap_push_le` (DPI для зазора) — 5 итераций, отложено
+### Парковка: indep_gap_push_le (parked) (DPI для зазора) — 5 итераций, отложено
 Утверждение: для сюръективного `T : Y → W` зазор независимого предиктора на `(X, T(Y))`
 не больше зазора на `(X, Y)`. Математически это `kl_data_processing` (EntropyConvexity)
 по каждой строке: `Σ_x p_X(x)·KL(row_x ∘ T ‖ p_Y ∘ T) ≤ Σ_x p_X(x)·KL(row_x ‖ p_Y)`.

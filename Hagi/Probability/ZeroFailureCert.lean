@@ -878,7 +878,7 @@ theorem kl_le_of_logit_frob {V : Type*} [Fintype V] (p q : V → ℝ)
   exact (hΔ v).trans h2
 
 
-/-! ### DPI для неотрицательных распределений (закрывает парковку `indep_gap_push_le`) -/
+/-! ### DPI для неотрицательных распределений (закрывает парковку indep_gap_push_le (parked)) -/
 
 /-- Волокно: неравенство лог-суммы на носителе `ρ` внутри одного волокна `T⁻¹(w)`. -/
 theorem fiber_le {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
@@ -951,7 +951,7 @@ theorem fiber_le {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [Decidabl
 `support ρ ⊆ support γ` pushforward вдоль `T` не увеличивает KL (равенство сумм не требуется). Строго
 положительный случай — `kl_data_processing`; здесь нули `ρ` дают вклад `0` с обеих
 сторон, а `γ = 0` вне носителя `ρ` не входит в отношение. Это снимает препятствие (1)
-парковки `indep_gap_push_le` (строгая положительность `JointPMF` мешала pushFst). -/
+парковки indep_gap_push_le (parked) (строгая положительность `JointPMF` мешала pushFst). -/
 theorem kl_push_le_nonneg {V W : Type*} [Fintype V] [Fintype W]
     [DecidableEq V] [DecidableEq W] [Nonempty V]
     (T : V → W) (ρ γ : V → ℝ)
