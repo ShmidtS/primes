@@ -1106,6 +1106,43 @@ theorem rank_select_exists (σ : ℕ → ℝ) (ε : ℝ) (R rmax : ℕ)
   have := S.min'_le r' hr'S
   linarith
 
+
+/-- **Обратная оценка**: для матрицы `A` найдётся элемент с `A i j² ≥ ‖A‖_F²/(m·n)`.
+(Среднее по строкам, затем по столбцам; `exists_le_of_sum_le` с константой.) Это
+нижняя граница max-невязки через норму Фробениса — кирпич для нижней KL-границы
+низкоранговых аппроксимантов (Eckart–Young: `‖Δ‖_F ≥ σ_{r+1}`). -/
+theorem entry_sq_ge_frob_div {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (hm : 0 < m) (hn : 0 < n) :
+    ∃ i j, (∑ i, ∑ j, (A i j) ^ 2) / (m * n) ≤ (A i j) ^ 2 := by
+  haveI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  set S : ℝ := ∑ i, ∑ j, (A i j) ^ 2 with hS
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  -- средняя строка: ∃ i, S/m ≤ Σ_j A i j²
+  have hrow : m * (S / m) ≤ ∑ i, ∑ j, (A i j) ^ 2 := by
+    have hm0 : (m:ℝ) ≠ 0 := by exact_mod_cast hm.ne'
+    field_simp [hm0]
+    exact le_rfl
+  obtain ⟨i, _, hi⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) (f := fun _ : Fin m => S / m)
+    (g := fun i => ∑ j, (A i j) ^ 2) Finset.univ_nonempty (by
+    simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using hrow)
+  -- средний элемент строки: ∃ j, (S/m)/n ≤ A i j²
+  have hcol : n * ((S / m) / n) ≤ ∑ j, (A i j) ^ 2 := by
+    have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+    have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+    have heq : (n : ℝ) * ((S / m) / n) = S / m := by
+      have hn0 : (n : ℝ) ≠ 0 := hnR.ne'
+      field_simp
+    rw [heq]
+    exact hi
+
+  obtain ⟨j, _, hj⟩ := Finset.exists_le_of_sum_le (s := Finset.univ) (f := fun _ : Fin n => (S / m) / n)
+    (g := fun j => (A i j) ^ 2) Finset.univ_nonempty (by
+    simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using hcol)
+  have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  exact ⟨i, j, by convert hj using 1 <;> field_simp [hm0, hn0]⟩
+
 end LowerBound
 
 
