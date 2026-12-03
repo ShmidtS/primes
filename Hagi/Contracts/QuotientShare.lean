@@ -170,4 +170,22 @@ theorem W_sup_b_two (k : ℕ) : W_sup_b 2 k = W_sup k (2 ^ k) := by
 /-- Случай `b = 3` (ternary / F3-подобные смеси): `k·3^k < 3^k(3^k−1)` при `k ≥ 2`. -/
 theorem ternary_beats_naive (k : ℕ) (hk : 2 ≤ k) : W_sup_b 3 k < W_naive_b 3 k :=
   sup_b_beats_naive_b 3 k (by omega) hk
+
+/-! ### ANF-следствие: стоимость полинома Жегалкина = `W_sup k (2^k)`
+
+Полином Жегалкина (ANF) на `k` булевых переменных имеет `2^k` монoмов (по одному на каждое
+подмножество переменных = `Fin k → Bool`); каждый моном — до `k` конъюнкций. Полная работа
+`k·2^k = W_sup k (2^k)` — та же, что у Walsh–Hadamard, и строго меньше наивного попарного
+смешивания. -/
+
+theorem anf_monoms_card (k : ℕ) : Fintype.card (Fin k → Bool) = 2 ^ k := by simp
+
+/-- Стоимость ANF: `2^k` монoмов × `k` конъюнкций = `W_sup k (2^k)`. -/
+theorem anf_cost_eq_W_sup (k : ℕ) : k * Fintype.card (Fin k → Bool) = W_sup k (2 ^ k) := by
+  rw [anf_monoms_card, W_sup_eq]
+
+/-- ANF дешевле наивного смешивания при `k ≥ 2`. -/
+theorem anf_beats_naive (k : ℕ) (hk : 2 ≤ k) : k * Fintype.card (Fin k → Bool) < W_naive k (2 ^ k) := by
+  rw [anf_monoms_card]
+  exact (W_sup_eq k) ▸ sup_beats_naive k hk
 end Hagi.Contracts.QuotientShare
