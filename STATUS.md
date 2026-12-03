@@ -532,6 +532,9 @@
 - [Hagi/Model/CEGroupedScalePattern.lean](Hagi/Model/CEGroupedScalePattern.lean) — ≤ n+1 тернарных паттернов на блок по всем шкалам.
   - `pattern w s i = roundTern (w i/s) = sign (w i)`, пока `s < 2|w i|`, затем `0`. — `pattern`, `pattern_eq_if`
   - опора `support w s = {i | s < 2|w i|}` антимонотонна (цепь), паттерн ⇔ опора; в цепи разные множества имеют разные мощности ⇒ на любом конечном `T ⊂ (0,∞)` число паттернов ≤ n+1 (для n = 5: ≤ 6 вместо 255). — `support`, `support_anti`, `pattern_eq_of_support`, `support_eq_of_pattern`, `support_chain`, `support_eq_of_card_eq`, `pattern_card_le`
+- [Hagi/Optimization/PolarExpressCert.lean](Hagi/Optimization/PolarExpressCert.lean) — бассейн шага Ньютона–Шульца и конечный гейт.
+  - `g(s) = 3s/2 − s³/2`: `g − 1 = −(s−1)²(s+2)/2` (квадратичное сжатие к 1), `g − s = s(1−s²)/2`; на `(0,1)` рост `s < g < 1`; **расходимость `g < −s` только при `s² > 5`** (при `3 < s² < 5` — `|g| < s`, сжатие к −1, а не расходимость). — `nsStep`, `nsStep_sub_one`, `nsStep_sub_self`, `nsStep_lt_one_of_lt_sqrt3`, `nsStep_gt_self_of_lt_one`, `nsStep_neg_of_gt_sqrt5`, `nsStep_abs_lt_self_of_between`
+  - предикат приёма для `Option ℝ`: `none ⇒ отказ`, `admitOption = true ⇒ значение конечно` — проверка конечности строго до порогов (NaN-прохождения как ok). — `admitOption`, `admitOption_none`, `admitOption_isSome`
 - [Hagi/Runtime/TwoCutoffAccum.lean](Hagi/Runtime/TwoCutoffAccum.lean) — целочисленный суб-сеточный аккумулятор: малые обновления не теряются (ответ на потерю малых шагов в `BF16Delta` и квантовщике EF21).
   - состояние `(W, acc)`, шаг `(W + (acc+r)/b, (acc+r) % b)`: `W·b + acc` растёт ровно на `r` (точно), `0 ≤ acc < b`; после `n` шагов — ровно `n·r`. — `step`, `step_invariant`, `step_acc_bound`, `iterate_invariant`
 - [Hagi/Theory/HoltzItems.lean](Hagi/Theory/HoltzItems.lean) — ядра из arXiv:2612.03144 (Хольц), перенесённые на HAGI.

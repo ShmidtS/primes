@@ -444,4 +444,76 @@ theorem polar_3mm_gram {n : Type*} [Fintype n] [DecidableEq n] (X : Matrix n n �
 
 end ThreeMM
 
+
+/-! # PolarExpressCert — бассейн шага Ньютона–Шульца и конечный гейт
+
+- `ns_step` `g(s) = 3s/2 − s³/2`: `g(s) − 1 = −(s−1)²(s+2)/2` (квадратичное сжатие к `1` из
+  `(0,√3)`), `g(s) − s = s(1−s²)/2`. **Поправка к плану**: при `s² > 3` нет «строгой
+  расходимости» — при `3 < s² < 5` шаг отрицателен и `|g(s)| < s` (сходимость к `−1`);
+  расходимость (`g(s) < −s`) только при `s² > 5`.
+- `admitOption`: предикат приёма для значения `Option ℝ` — `none ⇒ отказ`; аналог
+  `isFinite`-гейта до пороговых сравнений (`NaN ≥ thr` и `NaN > drift` обе `False` в IEEE —
+  катастрофа проходила как `ok`). -/
+
+section PolarExpressCert
+
+/-- Шаг Ньютона–Шульца. -/
+noncomputable def nsStep (s : ℝ) : ℝ := (3 / 2) * s - s ^ 3 / 2
+
+theorem nsStep_sub_one (s : ℝ) : nsStep s - 1 = -(s - 1) ^ 2 * (s + 2) / 2 := by
+  unfold nsStep; ring
+
+theorem nsStep_sub_self (s : ℝ) : nsStep s - s = s * (1 - s ^ 2) / 2 := by
+  unfold nsStep; ring
+
+/-- На `(0, 1)`: `s < g(s) < 1` — монотонный рост к `1`. -/
+theorem nsStep_lt_one_of_lt_sqrt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≠ 1) (h3 : s ^ 2 < 3) :
+    nsStep s < 1 := by
+  have h := nsStep_sub_one s
+  have hn1 : (0:ℝ) < s + 2 := by nlinarith
+  have hn2 : (0:ℝ) < (s - 1) ^ 2 := by
+    rcases lt_or_gt_of_ne h1 with h1a | h1a
+    · have : (0:ℝ) < 1 - s := sub_pos.mpr (by linarith)
+      nlinarith [sq_nonneg (s - 1)]
+    · exact pow_pos (sub_pos.mpr (by linarith)) 2
+  nlinarith
+
+theorem nsStep_gt_self_of_lt_one {s : ℝ} (h0 : 0 < s) (h1 : s < 1) : s < nsStep s := by
+  have := nsStep_sub_self s
+  have : 1 - s ^ 2 > 0 := by nlinarith
+  have : s * (1 - s ^ 2) / 2 > 0 := by positivity
+  linarith
+
+/-- **Расходимость только при `s² > 5`**: `g(s) < −s`. -/
+theorem nsStep_neg_of_gt_sqrt5 {s : ℝ} (h5 : 5 < s ^ 2) (h0 : 0 < s) : nsStep s < -s := by
+  have := nsStep_sub_self s
+  have : s * (1 - s ^ 2) / 2 < -2 * s := by nlinarith
+  linarith
+
+/-- При `3 < s² < 5` шаг отрицателен, но `|g(s)| < s` — сжатие, не расходимость. -/
+theorem nsStep_abs_lt_self_of_between {s : ℝ} (h3 : 3 < s ^ 2) (h5 : s ^ 2 < 5) (h0 : 0 < s) :
+    |nsStep s| < s := by
+  rw [abs_lt]
+  constructor
+  · have := nsStep_sub_self s
+    have : s * (1 - s ^ 2) / 2 > -2 * s := by nlinarith
+    linarith
+  · have := nsStep_sub_self s
+    have : s * (1 - s ^ 2) / 2 < 0 := by nlinarith
+    linarith
+
+/-- Предикат приёма для `Option ℝ`: `none` ⇒ отказ; порог сравнивается только с конечным. -/
+noncomputable def admitOption (thr : ℝ) : Option ℝ → Bool
+  | none => false
+  | some v => decide (thr ≤ v)
+
+theorem admitOption_none (thr : ℝ) : admitOption thr none = false := rfl
+
+theorem admitOption_isSome {thr : ℝ} {x : Option ℝ} (h : admitOption thr x = true) :
+    x.isSome = true := by
+  cases x with
+  | none => simp [admitOption] at h
+  | some v => rfl
+
+end PolarExpressCert
 end Hagi.Optimization
