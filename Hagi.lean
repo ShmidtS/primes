@@ -447,6 +447,7 @@ import Hagi.State.Transition
 import Hagi.State.TrainTrajectory
 import Hagi.State.EvalBindingCert
 import Hagi.State.Views
+import Hagi.Contracts.QuotientShare
 import Hagi.Contracts.ObjectiveTrajectory
 import Hagi.Contracts.EMTrajectory
 import Hagi.Contracts.GuardedLogitTrajectory

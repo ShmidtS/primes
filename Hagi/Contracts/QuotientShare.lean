@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
+-/
+
+import Mathlib.Tactic
+
+set_option linter.style.header false
+
+/-!
+# QuotientShare — разделение работы по фактор-орбите симметрии
+
+Рекурсия `E(p, x) = Φ(x, E(p₀, π(x)), E(p₁, π(x)))` на множестве `S` с
+симметрией `σ` (`π ∘ σ = π`, `|π(S)| = |S|/2`) склеивает антиподальные ветви
+в общую подзадачу: наивное дерево и фактор-разделённое дерево имеют **точную**
+арифметику стоимости (в стиле `KVCacheCert`), без асимптотик.
+
+* `W_naive_eq` — `W_naive k m = m·(2^k − 1)` (обе ветви несут полное число
+  листьев `m`);
+* `W_sup_eq` — `W_sup k (2^k) = k·2^k` (каждый уровень делит `m` пополам);
+* `sup_beats_naive` — `∀ k ≥ 2`, `W_sup < W_naive` на `n = m = 2^k`;
+* `bitCost_beats_dense` / `bitCost_threshold_min` — битовая работа
+  `n·log n·P²` при `P = k+4` дешевле плотной `n²` ⇔ `k·(k+4)² < 2^k`
+  (порог `k* = 12`, `n ≥ 4096`; при `k = 11` ещё дороже).
+-/
+
+namespace Hagi.Contracts.QuotientShare
+
+/-- `k + 1 ≤ 2^k` при `k ≥ 1`. -/
+theorem succ_le_two_pow : ∀ k, 1 ≤ k → k + 1 ≤ 2 ^ k := by
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base => norm_num
+  | succ j hj ih => rw [Nat.pow_succ]; omega
+
+/-- `k + 2 ≤ 2^k` при `k ≥ 2`. -/
+theorem succ_succ_le_two_pow : ∀ k, 2 ≤ k → k + 2 ≤ 2 ^ k := by
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base => norm_num
+  | succ j hj ih => rw [Nat.pow_succ]; omega
+
+/-- Наивное дерево: обе ветви несут полное число листьев `m`. -/
+def W_naive : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | k + 1, m => 2 * W_naive k m + m
+
+/-- Фактор-разделённое дерево: каждый уровень делит `m` пополам. -/
+def W_sup : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | k + 1, m => 2 * W_sup k (m / 2) + m
+
+theorem W_naive_eq : ∀ k m, W_naive k m = m * (2 ^ k - 1) := by
+  intro k
+  induction k with
+  | zero => intro m; simp [W_naive]
+  | succ k ih =>
+      intro m
+      rw [W_naive, ih m, Nat.pow_succ]
+      have hpow : 0 < 2 ^ k := Nat.pow_pos (by norm_num)
+      have hsub' : 2 ^ k * 2 - 1 = (2 ^ k - 1) * 2 + 1 := by omega
+      rw [hsub', mul_add, mul_one]
+      ring
+
+theorem W_sup_eq : ∀ k, W_sup k (2 ^ k) = k * 2 ^ k := by
+  intro k
+  induction k with
+  | zero => simp [W_sup]
+  | succ k ih =>
+      rw [W_sup, Nat.pow_succ]
+      have hd : (2:ℕ) ^ k * 2 / 2 = 2 ^ k := by rw [← Nat.mul_comm (2:ℕ) (2 ^ k), Nat.mul_div_right (2 ^ k) (by norm_num : (0:ℕ) < 2)]
+      rw [hd]
+      rw [ih]
+      ring
+
+/-- **Превосходство**: при `k ≥ 2` фактор-разделённое дерево строго дешевле
+наивного на `n = m = 2^k` (при `k = 10` — `102×`, при `k = 12` — `341×`). -/
+theorem sup_beats_naive (k : ℕ) (hk : 2 ≤ k) : W_sup k (2 ^ k) < W_naive k (2 ^ k) := by
+  rw [W_sup_eq, W_naive_eq]
+  have h3 : 3 ≤ 2 ^ k := by
+    exact Nat.le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num : 0 < 2) hk)
+  have hk1 : 1 ≤ k := by omega
+  have hlt : k < 2 ^ k - 1 := by
+    have h := succ_le_two_pow k hk1
+    have := succ_succ_le_two_pow k hk
+    omega
+  calc k * 2 ^ k < (2 ^ k - 1) * 2 ^ k := by
+        exact Nat.mul_lt_mul_of_pos_right hlt (Nat.pow_pos (by norm_num : (0:ℕ) < 2))
+    _ = 2 ^ k * (2 ^ k - 1) := Nat.mul_comm _ _
+
+/-- Отношение стоимостей: `(2^k − 1)/k` — ускорение при `k = 10` равно `102`. -/
+theorem speedup_k10 : (2 ^ 10 - 1) / 10 = 102 := by norm_num
+
+/-- **Битовая граница**: при `P = k + 4` битах побитовая работа
+`W_bit = n·log n·P²` меньше плотной `n²` ⇔ `k·(k+4)² < 2^k`; это верно при
+`k ≥ 12` (`n ≥ 4096`) и остаётся верным при всех больших `k` (экспонента
+растёт быстрее полинома). -/
+theorem bitCost_beats_dense (k : ℕ) (hk : 12 ≤ k) :
+    2 ^ k * k * (k + 4) ^ 2 < (2 ^ k) ^ 2 := by
+  have h1 : (2 ^ k) ^ 2 = 2 ^ k * 2 ^ k := by ring
+  rw [h1, mul_assoc]
+  apply Nat.mul_lt_mul_of_pos_left _ (Nat.pow_pos (by norm_num : (0:ℕ) < 2))
+  have hall : ∀ j, 12 ≤ j → j * (j + 4) ^ 2 < 2 ^ j := by
+    intro j hj
+    induction j, hj using Nat.le_induction with
+    | base => norm_num
+    | succ j hj ih =>
+        rw [Nat.pow_succ]
+        have hstep : (j + 1) * (j + 1 + 4) ^ 2 ≤ 2 * (j * (j + 4) ^ 2) := by
+          have hj' : (12:ℤ) ≤ j := by exact_mod_cast hj
+          have hz : (((j + 1 : ℕ) * (j + 1 + 4) ^ 2 : ℕ) : ℤ) ≤ ((2 * (j * (j + 4) ^ 2) : ℕ) : ℤ) := by
+            push_cast; nlinarith [sq_nonneg ((j:ℤ) + 2)]
+          exact_mod_cast hz
+        have hs : ((2:ℕ) ^ (j + 1) : ℤ) = 2 * (2:ℕ) ^ j := by push_cast; ring
+        have ih' : ((j * (j + 4) ^ 2 : ℕ) : ℤ) < (2:ℕ) ^ j := by exact_mod_cast ih
+        have hz : (((j + 1 : ℕ) * (j + 1 + 4) ^ 2 : ℕ) : ℤ) < (2:ℕ) ^ (j + 1) := by
+          rw [hs]; push_cast; linarith
+        exact_mod_cast hz
+  exact hall k hk
+
+/-- Порог `k* = 12` минимален: при `k = 11` битовая версия ещё дороже. -/
+theorem bitCost_threshold_min : (2 ^ 11) ^ 2 < 2 ^ 11 * 11 * (11 + 4) ^ 2 := by norm_num
+
+end Hagi.Contracts.QuotientShare
