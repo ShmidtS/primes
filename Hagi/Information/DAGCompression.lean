@@ -332,4 +332,26 @@ theorem deductiveCompression_gt_one_iff (proof statement : ℕ) :
       have h2 : (1 : ℝ) < (proof : ℝ) := by exact_mod_cast h
       linarith
 
+
+/-! ### Bypass-макросы как источник редуктивной компрессии (п.3.3 разбора статьи) -/
+
+/-- **Bypass-макрос**: правило (ExactBypass/RangeWrap/ConstantDistill в HAGI_v2)
+с обёрнутой длиной `w` бит (запись в словаре), покрывающее `n` позиций с экономией
+`g` nat на позицию (`ce_split` в `ExactBypass`: CE = покрытая часть 0 + остаток).
+Редуктивная компрессия макроса — отношение развёрнутой экономии к обёрнутой цене. -/
+noncomputable def bypassT0 (n : ℕ) (g w : ℝ) : ℝ := (n : ℝ) * g / max w 1
+
+/-- **Макрос окупается ⇔ `T₀ ≥ 1`**: обходной макрос с `n` позициями и экономией `g`
+окупает свою запись в словаре `w` бит (`w ≤ n·g`) и развёрнутая экономия не меньше
+единицы (`1 ≤ n·g`) — иначе деление на `max w 1` не даёт `≥ 1`. -/
+theorem bypassT0_ge_one_iff (n : ℕ) (g w : ℝ) :
+    1 ≤ bypassT0 n g w ↔ (w ≤ (n : ℝ) * g ∧ 1 ≤ (n : ℝ) * g) := by
+  unfold bypassT0
+  rw [le_div_iff₀ (by positivity : (0 : ℝ) < max w 1), one_mul]
+  constructor
+  · intro h
+    exact ⟨le_trans (le_max_left w 1) h, le_trans (le_max_right w 1) h⟩
+  · rintro ⟨h1, h2⟩
+    exact max_le h1 h2
+
 end Hagi.Information.DAGCompression
