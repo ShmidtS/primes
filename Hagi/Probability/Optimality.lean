@@ -659,4 +659,97 @@ theorem bayesDiscT_lower (A : (Fin 3 → ℝ) → ℝ) (a : ℝ) :
   apply (le_div_iff₀ h16).mpr
   calc a ^ 2 / 8 * 16 = 2 * a ^ 2 := by ring
     _ ≤ _ := hsq.trans hsplit
+
+/-- Оптимальный алгоритм: первый ненулевой `g_i` даёт `θt = −g_i/2`; иначе 0. -/
+noncomputable def bayesDiscTOpt (g : Fin 3 → ℝ) : ℝ :=
+  if h : ∃ i, g i ≠ 0 then -(g (Classical.choose h)) / 2 else 0
+
+noncomputable def obsVal (θt : Bool) (ξ : Fin 3 → Bool) (a : ℝ) (i : Fin 3) : ℝ :=
+  (if θt then -(a) else a) + (if ξ i then a else -(a))
+
+theorem obsVal_eq (θt : Bool) (ξ : Fin 3 → Bool) (a : ℝ) (i : Fin 3) :
+    obsVal θt ξ a i = if θt = ξ i then (0 : ℝ) else -2 * (if θt then a else -(a)) := by
+  unfold obsVal
+  cases θt <;> cases ξ i <;> simp <;> ring
+
+/-- Точное восстановление: есть ненулевой `g_i` ⇒ ответ равен `θt`. -/
+theorem bayesDiscTOpt_recovery {a : ℝ} (ha : a ≠ 0) (θt : Bool) (ξ : Fin 3 → Bool)
+    (h : ∃ i, obsVal θt ξ a i ≠ 0) :
+    bayesDiscTOpt (fun i => obsVal θt ξ a i) = if θt then a else -(a) := by
+  unfold bayesDiscTOpt
+  rw [dif_pos h]
+  show -((fun i => obsVal θt ξ a i) (Classical.choose h)) / 2 = _
+  simp only []
+  have hc := Classical.choose_spec h
+  rw [obsVal_eq] at hc
+  by_cases hk : θt = ξ (Classical.choose h)
+  · rw [if_pos hk] at hc; exact absurd hc (by simp)
+  · rw [if_neg hk] at hc
+    have hv : (if θt then a else -(a)) ≠ 0 := by cases θt <;> simp [ha]
+    rw [obsVal_eq, if_neg hk]
+    show -(-2 * (if θt then a else -(a))) / 2 = _
+    ring
+
+/-- Все `g_i = 0` ⇔ `ξ ≡ θt`. -/
+theorem all_zero_iff {a : ℝ} (ha : a ≠ 0) (θt : Bool) (ξ : Fin 3 → Bool) :
+    (¬ ∃ i, obsVal θt ξ a i ≠ 0) ↔ ξ = fun _ => θt := by
+  constructor
+  · intro h
+    funext i
+    by_contra hk
+    have hi : obsVal θt ξ a i = 0 := by
+      by_contra hc; exact h ⟨i, hc⟩
+    have hk' : θt ≠ ξ i := fun e => hk e.symm
+    rw [obsVal_eq, if_neg hk'] at hi
+    cases θt <;> simp at hi <;> exact ha (by linarith)
+  · intro h
+    rw [h]
+    intro hc
+    obtain ⟨i, hi⟩ := hc
+    have hi' : (fun _ => θt : Fin 3 → Bool) i = θt := rfl
+    rw [← hi'] at hi
+    rw [obsVal_eq, if_pos rfl] at hi
+    exact hi rfl
+
+theorem bayesDiscTOpt_zero (θt : Bool) (ξ : Fin 3 → Bool) (a : ℝ)
+    (h : ¬ ∃ i, obsVal θt ξ a i ≠ 0) :
+    bayesDiscTOpt (fun i => obsVal θt ξ a i) = 0 := by
+  unfold bayesDiscTOpt
+  exact dif_neg h
+
+/-- **Достижимость**: `bayesDiscTOpt` имеет риск ровно `a²/8`. -/
+theorem bayesDiscT_opt {a : ℝ} (ha : a ≠ 0) :
+    bayesDiscT bayesDiscTOpt a = a ^ 2 / 8 := by
+  have hθ : ∀ θt : Bool, (∑ ξ : Fin 3 → Bool,
+      (bayesDiscTOpt (fun i => obsVal θt ξ a i) - (if θt then a else -(a))) ^ 2) = a ^ 2 := by
+    intro θt
+    rw [Finset.sum_eq_single (fun _ => θt)]
+    · have hz := (all_zero_iff ha θt (fun _ => θt)).mpr rfl
+      rw [bayesDiscTOpt_zero θt (fun _ => θt) a hz]
+      cases θt <;> simp
+    · intro ξ _ hne
+      have h : ∃ i, obsVal θt ξ a i ≠ 0 := by
+        by_contra hc
+        apply hne
+        exact (all_zero_iff ha θt ξ).mp hc
+      rw [bayesDiscTOpt_recovery ha θt ξ h]
+      cases θt <;> simp
+    · intro hc; exact absurd (Finset.mem_univ _) hc
+  have h1 : (∑ ξ : Fin 3 → Bool, (bayesDiscTOpt (fun i => obsVal true ξ a i) - a) ^ 2) = a ^ 2 := by
+    have := hθ true; simpa using this
+  have h2 : (∑ ξ : Fin 3 → Bool, (bayesDiscTOpt (fun i => obsVal false ξ a i) - -(a)) ^ 2) = a ^ 2 := by
+    have := hθ false; simpa using this
+  unfold bayesDiscT
+  show (∑ p : Bool × (Fin 3 → Bool), _) / 16 = _
+  rw [Fintype.sum_prod_type, Fintype.sum_bool]
+  unfold obsVal at h1 h2
+  simp only [if_pos rfl, if_neg (Bool.false_ne_true), ↓reduceIte] at h1 h2
+  simp only [↓reduceIte, Bool.false_eq_true, if_false, if_true]
+  rw [h1, h2]
+  ring
+
+/-- **Минимакс для всех алгоритмов после 3 наблюдений**: `a²/8`. -/
+theorem bayesDiscT_minimax {a : ℝ} (ha : a ≠ 0) :
+    (∀ A, a ^ 2 / 8 ≤ bayesDiscT A a) ∧ bayesDiscT bayesDiscTOpt a = a ^ 2 / 8 :=
+  ⟨fun A => bayesDiscT_lower A a, bayesDiscT_opt ha⟩
 end Hagi.Probability.Optimality
