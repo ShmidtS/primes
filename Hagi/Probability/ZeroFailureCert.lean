@@ -877,6 +877,103 @@ theorem kl_le_of_logit_frob {V : Type*} [Fintype V] (p q : V → ℝ)
     rwa [abs_of_nonneg hδ0] at this
   exact (hΔ v).trans h2
 
+
+/-! ### DPI для неотрицательных распределений (закрывает парковку `indep_gap_push_le`) -/
+
+/-- Волокно: неравенство лог-суммы на носителе `ρ` внутри одного волокна `T⁻¹(w)`. -/
+theorem fiber_le {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
+    (T : V → W) (ρ γ : V → ℝ) (hρ : ∀ v, 0 ≤ ρ v) (hγ : ∀ v, 0 ≤ γ v)
+    (hsupp : ∀ v, 0 < ρ v → 0 < γ v) (w : W) :
+    (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
+      * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
+        / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v))
+      ≤ ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v * Real.log (ρ v / γ v) := by
+  by_cases hne : (Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v))).Nonempty
+  · have hposγ : (0 : ℝ) < ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), γ v :=
+      Finset.sum_pos (fun v hv => hsupp v (Finset.mem_filter.mp (Finset.filter_subset _ _ hv)).2) hne
+    have hposρ : (0 : ℝ) < ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v :=
+      Finset.sum_pos (fun v hv => (Finset.mem_filter.mp (Finset.filter_subset _ _ hv)).2) hne
+    have hls := log_sum_ineq_on (Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v))) hne ρ γ
+      (fun v hv => (Finset.mem_filter.mp (Finset.filter_subset _ _ hv)).2) (fun v hv => hsupp v (Finset.mem_filter.mp (Finset.filter_subset _ _ hv)).2)
+    have hsub : Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)) ⊆ Finset.filter (fun v => T v = w) Finset.univ :=
+      Finset.filter_subset_filter _ (Finset.filter_subset _ _)
+    have hγle : (∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), γ v)
+        ≤ ∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v := by
+      rw [← Finset.sum_sdiff hsub]
+      have := Finset.sum_nonneg (s := Finset.filter (fun v => T v = w) Finset.univ \ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v))) (fun v _ => hγ v)
+      linarith
+    have hB' : (0 : ℝ) < ∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v := lt_of_lt_of_le hposγ hγle
+    -- LHS fiber sums of ρ over univ = over s (ρ = 0 outside s)
+    have hLρ : (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
+        = ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v := by
+      rw [← Finset.sum_sdiff hsub]
+      have h0 : ∀ v ∈ Finset.filter (fun v => T v = w) Finset.univ \ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v = 0 := by
+        intro v hv
+        have h1 := (Finset.mem_sdiff.mp hv).1
+        have h2 := (Finset.mem_sdiff.mp hv).2
+        have h3 : ¬ (0 < ρ v) := fun hpos =>
+          h2 (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp h1).1, hpos⟩, (Finset.mem_filter.mp h1).2⟩)
+        rw [le_antisymm (not_lt.mp h3) (hρ v)]
+      rw [Finset.sum_eq_zero h0, zero_add]
+    rw [hLρ]
+    have hlog : Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+          / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v))
+        ≤ Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+          / (∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), γ v)) :=
+      Real.log_le_log (div_pos hposρ hB') (by
+        rw [div_le_div_iff₀ hB' hposγ]
+        exact mul_le_mul_of_nonneg_left hγle hposρ.le)
+    calc (∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+          * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+            / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v))
+        ≤ (∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+          * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v)
+            / (∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), γ v)) :=
+          mul_le_mul_of_nonneg_left hlog hposρ.le
+      _ ≤ _ := hls
+  · have he : Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)) = ∅ :=
+      Finset.not_nonempty_iff_eq_empty.mp hne
+    rw [he, Finset.sum_empty]
+    have hzero : (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v) = 0 := by
+      have hsub : Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)) ⊆ Finset.filter (fun v => T v = w) Finset.univ :=
+        Finset.filter_subset_filter _ (Finset.filter_subset _ _)
+      rw [← Finset.sum_subset hsub (fun v hv hv' => by
+        have h3 : ¬ (0 < ρ v) := fun hpos =>
+          hv' (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hv).1, hpos⟩, (Finset.mem_filter.mp hv).2⟩)
+        rw [le_antisymm (not_lt.mp h3) (hρ v)]), he, Finset.sum_empty]
+
+    rw [hzero]
+    simp
+
+
+
+/-- **DPI без строгой положительности**: для `0 ≤ ρ, γ` с равными суммами и
+`support ρ ⊆ support γ` pushforward вдоль `T` не увеличивает KL (равенство сумм не требуется). Строго
+положительный случай — `kl_data_processing`; здесь нули `ρ` дают вклад `0` с обеих
+сторон, а `γ = 0` вне носителя `ρ` не входит в отношение. Это снимает препятствие (1)
+парковки `indep_gap_push_le` (строгая положительность `JointPMF` мешала pushFst). -/
+theorem kl_push_le_nonneg {V W : Type*} [Fintype V] [Fintype W]
+    [DecidableEq V] [DecidableEq W] [Nonempty V]
+    (T : V → W) (ρ γ : V → ℝ)
+    (hρ : ∀ v, 0 ≤ ρ v) (hγ : ∀ v, 0 ≤ γ v)
+    (hsupp : ∀ v, 0 < ρ v → 0 < γ v) :
+    (∑ w : W, (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
+        * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
+          / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v)))
+    ≤ ∑ v : V, ρ v * Real.log (ρ v / γ v) := by
+  have hR : (∑ v : V, ρ v * Real.log (ρ v / γ v))
+      = ∑ w : W, ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v * Real.log (ρ v / γ v) := by
+    rw [(Finset.sum_fiberwise Finset.univ T (fun v => ρ v * Real.log (ρ v / γ v))).symm]
+    apply Finset.sum_congr rfl
+    intro w _
+    rw [← Finset.sum_subset (Finset.filter_subset_filter _ (Finset.filter_subset _ _)) (by
+      intro v hv hv'
+      have h3 : ¬ (0 < ρ v) := fun hpos =>
+        hv' (Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hv).1, hpos⟩, (Finset.mem_filter.mp hv).2⟩)
+      rw [le_antisymm (not_lt.mp h3) (hρ v), zero_mul])]
+  rw [hR]
+  exact Finset.sum_le_sum (fun w _ => fiber_le T ρ γ hρ hγ hsupp w)
+
 end LowerBound
 
 
