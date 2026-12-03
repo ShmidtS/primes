@@ -5,6 +5,7 @@ import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Model.AttentionTransfer
 import Hagi.Core.RoPEMoments
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 set_option linter.style.header false
 
@@ -360,5 +361,75 @@ example : ‖toEuc (![(3, 4), (0, 0)] : Fin 2 → ℝ × ℝ)‖ = 5 := by
     norm_num [Fin.sum_univ_two]
   exact (sq_eq_sq₀ (norm_nonneg _) (by norm_num)).mp
     (h.trans (by norm_num : (25 : ℝ) = (5 : ℝ) ^ 2))
+
+/-! ### Диадическая аппроксимация RoPE (без cos/sin в исполнении) -/
+
+section DyadicRoPE
+open Real
+theorem abs_sub_round_le_half (x : ℝ) : abs (x - round x) ≤ 1 / 2 := by
+  rw [round_eq]
+  have h1 := Int.floor_le (x + 1 / 2)
+  have h2 := Int.lt_floor_add_one (x + 1 / 2)
+  rw [abs_le]
+  constructor <;> push_cast <;> linarith
+
+/-- 2D-поворот на угол `θ`. -/
+noncomputable def rot2 (θ : ℝ) (v : ℝ × ℝ) : ℝ × ℝ :=
+  (v.1 * cos θ - v.2 * sin θ, v.1 * sin θ + v.2 * cos θ)
+
+theorem rot2_sub_le (θ θ' : ℝ) (v : ℝ × ℝ) :
+    (rot2 θ v - rot2 θ' v).1 ^ 2 + (rot2 θ v - rot2 θ' v).2 ^ 2
+      ≤ 4 * (θ - θ') ^ 2 * (v.1 ^ 2 + v.2 ^ 2) := by
+  have hcs : abs (cos θ - cos θ') ≤ abs (θ - θ') := abs_cos_sub_cos_le θ θ'
+  have hss : abs (sin θ - sin θ') ≤ abs (θ - θ') := abs_sin_sub_sin_le θ θ'
+  have h1 : (rot2 θ v - rot2 θ' v).1 = v.1 * (cos θ - cos θ') - v.2 * (sin θ - sin θ') := by
+    simp [rot2]; ring
+  have h2 : (rot2 θ v - rot2 θ' v).2 = v.1 * (sin θ - sin θ') + v.2 * (cos θ - cos θ') := by
+    simp [rot2]; ring
+  have ha1 : abs (rot2 θ v - rot2 θ' v).1 ≤ abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ') := by
+    rw [h1]
+    calc abs (v.1 * (cos θ - cos θ') - v.2 * (sin θ - sin θ'))
+        ≤ abs (v.1 * (cos θ - cos θ')) + abs (v.2 * (sin θ - sin θ')) := abs_sub _ _
+      _ = abs v.1 * abs (cos θ - cos θ') + abs v.2 * abs (sin θ - sin θ') := by rw [abs_mul, abs_mul]
+      _ ≤ abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ') := by
+          exact add_le_add (mul_le_mul_of_nonneg_left hcs (abs_nonneg _)) (mul_le_mul_of_nonneg_left hss (abs_nonneg _))
+  have ha2 : abs (rot2 θ v - rot2 θ' v).2 ≤ abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ') := by
+    rw [h2]
+    calc abs (v.1 * (sin θ - sin θ') + v.2 * (cos θ - cos θ'))
+        ≤ abs (v.1 * (sin θ - sin θ')) + abs (v.2 * (cos θ - cos θ')) := abs_add_le _ _
+      _ = abs v.1 * abs (sin θ - sin θ') + abs v.2 * abs (cos θ - cos θ') := by rw [abs_mul, abs_mul]
+      _ ≤ abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ') := by
+          exact add_le_add (mul_le_mul_of_nonneg_left hss (abs_nonneg _)) (mul_le_mul_of_nonneg_left hcs (abs_nonneg _))
+  have hsq1 : (rot2 θ v - rot2 θ' v).1 ^ 2 ≤ (abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ')) ^ 2 :=
+    by rw [← sq_abs]; exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).mpr ha1
+  have hsq2 : (rot2 θ v - rot2 θ' v).2 ^ 2 ≤ (abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ')) ^ 2 :=
+    by rw [← sq_abs]; exact (sq_le_sq₀ (abs_nonneg _) (by positivity)).mpr ha2
+  have habs : (abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ')) ^ 2 ≤ 2 * (v.1 ^ 2 + v.2 ^ 2) * (θ - θ') ^ 2 := by
+    have h1 : abs v.1 ^ 2 = v.1 ^ 2 := sq_abs _
+    have h2 : abs v.2 ^ 2 = v.2 ^ 2 := sq_abs _
+    have h3 : abs (θ - θ') ^ 2 = (θ - θ') ^ 2 := sq_abs _
+    have hsq : (abs v.1 * abs (θ - θ') + abs v.2 * abs (θ - θ')) ^ 2
+        = (abs v.1 + abs v.2) ^ 2 * abs (θ - θ') ^ 2 := by ring
+    rw [hsq, h3]
+    nlinarith [sq_nonneg (abs v.1 - abs v.2), sq_abs v.1, sq_abs v.2]
+  nlinarith [hsq1, hsq2, habs]
+
+/-- **Диадическая аппроксимация RoPE**: для любого `θ` найдётся целое `k` с
+`|θ − kπ/2^q| ≤ π/2^(q+1)`; ошибка 2D-поворота ≤ `4·(π/2^(q+1))²·‖v‖²`. -/
+theorem exists_dyadic_angle (θ : ℝ) (q : ℕ) :
+    ∃ k : ℤ, abs (θ - k * π / 2 ^ q) ≤ π / 2 ^ (q + 1) := by
+  have h := abs_sub_round_le_half (θ * 2 ^ q / π)
+  have hπ : (0 : ℝ) < π := Real.pi_pos
+  refine ⟨round (θ * 2 ^ q / π), ?_⟩
+  have hconv : θ - (round (θ * 2 ^ q / π)) * π / 2 ^ q = (θ * 2 ^ q / π - round (θ * 2 ^ q / π)) * (π / 2 ^ q) := by
+    field_simp [hπ.ne']
+  rw [hconv, abs_mul, abs_of_pos (by positivity : 0 < π / 2 ^ q)]
+  calc abs (θ * 2 ^ q / π - round (θ * 2 ^ q / π)) * (π / 2 ^ q)
+      ≤ (1 / 2) * (π / 2 ^ q) := mul_le_mul_of_nonneg_right h (by positivity)
+    _ = π / 2 ^ (q + 1) := by
+        rw [pow_succ]
+        field_simp [hπ.ne']
+
+end DyadicRoPE
 
 end Hagi.Model.RoPETransfer
