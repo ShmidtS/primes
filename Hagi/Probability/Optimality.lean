@@ -854,4 +854,43 @@ theorem discT_optimal_on {a : ℝ} (ha : a ≠ 0) :
     simp [bayesDiscT_opt ha]
   · intro A _ _
     exact ⟨(), trivial, bayesDiscT_lower A a⟩
+
+/-! ### Le Cam two-point (общая форма, без распределений)
+
+Два эксперимента с весами `p`, `q` на общем множестве `X`. Если есть `x₀` с
+`p x₀ ≥ α` и `q x₀ ≥ α`, любой алгоритм `A` имеет `∑ p (A − θ₀)² + ∑ q (A − θ₁)² ≥ α (θ₁ − θ₀)² / 2`.
+Частные случаи: `bayesDisc` (два исхода с g = 0), `bayesCatT` (catLoss). -/
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+theorem single_le_sum_of_nonneg {ι : Type*} [Fintype ι] [DecidableEq ι] (w f : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hf : ∀ i, 0 ≤ f i) (x : ι) : w x * f x ≤ ∑ i, w i * f i := by
+  have h1 : ∀ i ∈ Finset.univ.erase x, (0 : ℝ) ≤ w i * f i := fun i _ => mul_nonneg (hw i) (hf i)
+  have h2 := Finset.sum_erase_add (Finset.univ : Finset ι) (fun i => w i * f i) (Finset.mem_univ x)
+  have h3 : (0 : ℝ) ≤ ∑ i ∈ Finset.univ.erase x, w i * f i := Finset.sum_nonneg h1
+  linarith
+
+theorem leCam_two_point (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ α : ℝ) (x₀ : X)
+    (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x) (hα : 0 ≤ α) (hp₀ : α ≤ p x₀) (hq₀ : α ≤ q x₀) :
+    α * (θ₁ - θ₀) ^ 2 / 2 ≤ (∑ x, p x * (A x - θ₀) ^ 2) + (∑ x, q x * (A x - θ₁) ^ 2) := by
+  have h1 : p x₀ * (A x₀ - θ₀) ^ 2 ≤ ∑ x, p x * (A x - θ₀) ^ 2 :=
+    single_le_sum_of_nonneg p (fun x => (A x - θ₀) ^ 2) hp (fun x => sq_nonneg _) x₀
+  have h2 : q x₀ * (A x₀ - θ₁) ^ 2 ≤ ∑ x, q x * (A x - θ₁) ^ 2 :=
+    single_le_sum_of_nonneg q (fun x => (A x - θ₁) ^ 2) hq (fun x => sq_nonneg _) x₀
+  have hs : (θ₁ - θ₀) ^ 2 ≤ 2 * ((A x₀ - θ₀) ^ 2 + (A x₀ - θ₁) ^ 2) := by
+    have e : θ₁ - θ₀ = (A x₀ - θ₀) - (A x₀ - θ₁) := by ring
+    rw [e]
+    nlinarith [sq_nonneg ((A x₀ - θ₀) - (A x₀ - θ₁)), sq_nonneg ((A x₀ - θ₀) + (A x₀ - θ₁))]
+  have hu : (0:ℝ) ≤ (A x₀ - θ₀) ^ 2 := sq_nonneg _
+  have hv : (0:ℝ) ≤ (A x₀ - θ₁) ^ 2 := sq_nonneg _
+  have mu : α * (A x₀ - θ₀) ^ 2 ≤ p x₀ * (A x₀ - θ₀) ^ 2 := mul_le_mul_of_nonneg_right hp₀ hu
+  have mv : α * (A x₀ - θ₁) ^ 2 ≤ q x₀ * (A x₀ - θ₁) ^ 2 := mul_le_mul_of_nonneg_right hq₀ hv
+  have hkey : α * (θ₁ - θ₀) ^ 2 / 2 ≤ p x₀ * (A x₀ - θ₀) ^ 2 + q x₀ * (A x₀ - θ₁) ^ 2 := by
+    have hsum : α * ((A x₀ - θ₀) ^ 2 + (A x₀ - θ₁) ^ 2) ≤ p x₀ * (A x₀ - θ₀) ^ 2 + q x₀ * (A x₀ - θ₁) ^ 2 := by
+      rw [mul_add]; linarith
+    have h2' : α * ((θ₁ - θ₀) ^ 2 / 2) ≤ α * ((A x₀ - θ₀) ^ 2 + (A x₀ - θ₁) ^ 2) :=
+      mul_le_mul_of_nonneg_left (by nlinarith) hα
+    rw [mul_div_assoc'] at h2'
+    linarith
+  exact hkey.trans (add_le_add h1 h2)
 end Hagi.Probability.Optimality
