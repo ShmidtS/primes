@@ -448,4 +448,85 @@ theorem bayes_minimax_linear (σ₀ σ : ℝ) (h : 0 < σ₀ ^ 2 + σ ^ 2) :
     (∀ b, σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) ≤ bayesDeficit b σ₀ σ) ∧
       bayesDeficit (-(σ₀ ^ 2) / (σ₀ ^ 2 + σ ^ 2)) σ₀ σ = σ₀ ^ 2 * σ ^ 2 / (σ₀ ^ 2 + σ ^ 2) :=
   ⟨fun b => bayes_lower b σ₀ σ h, bayes_optimal_step σ₀ σ h⟩
+
+/-! ### Многошаговый байесовский риск линейных оценок (скорость 1/T)
+
+`T` независимых наблюдений `g_i = −θt + ξ_i`, среднее `ḡ = (1/T)Σ g_i` имеет шум
+дисперсии `σ²/T`. Линейная оценка `θ_T = b·ḡ` с приором (`E θt = 0`, `E θt² = σ₀²`) имеет
+риск `(1+b)²σ₀² + b²σ²/T ≥ σ₀²σ²/(Tσ₀² + σ²)` — убывает как `1/T`; равенство при
+`b* = −σ₀²/(σ₀² + σ²/T)`. -/
+
+/-- Риск линейной оценки `b·ḡ` после `T` шагов: `(1+b)²σ₀² + b²σ²/T`. -/
+noncomputable def bayesTDeficit (b σ₀ σ : ℝ) (T : ℕ) : ℝ :=
+  (1 + b) ^ 2 * σ₀ ^ 2 + b ^ 2 * (σ ^ 2 / (T : ℝ))
+
+theorem bayesT_lower (b σ₀ σ : ℝ) (T : ℕ) (hT : 0 < T) (h : 0 < σ₀ ^ 2 + σ ^ 2 / T) :
+    σ₀ ^ 2 * (σ ^ 2 / T) / (σ₀ ^ 2 + σ ^ 2 / T) ≤ bayesTDeficit b σ₀ σ T := by
+  unfold bayesTDeficit
+  have hs : (0 : ℝ) ≤ (b * (σ₀ ^ 2 + σ ^ 2 / T) + σ₀ ^ 2) ^ 2 := sq_nonneg _
+  have heq : (σ₀ ^ 2 + σ ^ 2 / T) * ((1 + b) ^ 2 * σ₀ ^ 2 + b ^ 2 * (σ ^ 2 / T))
+      = (b * (σ₀ ^ 2 + σ ^ 2 / T) + σ₀ ^ 2) ^ 2 + σ₀ ^ 2 * (σ ^ 2 / T) := by ring
+  have h' : (0 : ℝ) < σ₀ ^ 2 + σ ^ 2 / T := by
+    push_cast
+    have : (0 : ℝ) < T := by exact_mod_cast hT
+    positivity
+  apply (div_le_iff₀ h').mpr
+  nlinarith [heq, hs]
+
+theorem quad_min_identity (A B : ℝ) (hA : A ≠ 0) (hB : B ≠ 0) (h : A + B ≠ 0) :
+    (1 + -(A / (A + B))) ^ 2 * A + (-(A / (A + B))) ^ 2 * B = A * B / (A + B) := by
+  have h1 : 1 + -(A / (A + B)) = B / (A + B) := by field_simp [h]; ring
+  rw [h1, neg_sq]
+  have h2 : (B / (A + B)) ^ 2 * A + (A / (A + B)) ^ 2 * B
+      = (B ^ 2 * A + A ^ 2 * B) / (A + B) ^ 2 := by
+    rw [div_pow, div_pow]
+    rw [show (B ^ 2 / (A + B) ^ 2) * A = B ^ 2 * A / (A + B) ^ 2 from by ring,
+      show (A ^ 2 / (A + B) ^ 2) * B = A ^ 2 * B / (A + B) ^ 2 from by ring]
+    rw [← add_div]
+  rw [h2]
+  have h3 : B ^ 2 * A + A ^ 2 * B = A * B * (A + B) := by ring
+  rw [h3]
+  have h4 : (A + B) ^ 2 = (A + B) * (A + B) := by ring
+  rw [h4]
+  rw [mul_comm (A * B) (A + B)]
+  exact mul_div_mul_left (A * B) (A + B) h
+
+theorem bayesT_optimal_step (σ₀ σ : ℝ) (hσ₀ : σ₀ ≠ 0) (hσ : σ ≠ 0) (T : ℕ) (hT : 0 < T) :
+    bayesTDeficit (-(σ₀ ^ 2) / (σ₀ ^ 2 + σ ^ 2 / T)) σ₀ σ T
+      = σ₀ ^ 2 * (σ ^ 2 / T) / (σ₀ ^ 2 + σ ^ 2 / T) := by
+  have hT' : (0 : ℝ) < T := by exact_mod_cast hT
+  have hne1 : σ₀ ^ 2 ≠ 0 := pow_ne_zero _ hσ₀
+  have hne2 : σ ^ 2 / T ≠ 0 := div_ne_zero (pow_ne_zero _ hσ) hT'.ne'
+  have hne : σ₀ ^ 2 + σ ^ 2 / T ≠ 0 := by
+    have h1 : (0:ℝ) < σ₀ ^ 2 := sq_pos_of_ne_zero hσ₀
+    have h2 : (0:ℝ) < σ ^ 2 := sq_pos_of_ne_zero hσ
+    have h3 : (0:ℝ) < σ ^ 2 / T := div_pos h2 hT'
+    linarith
+  have h := quad_min_identity (σ₀ ^ 2) (σ ^ 2 / T) hne1 hne2 hne
+  simpa only [bayesTDeficit, neg_div] using h
+
+
+/-- **Многошаговый байесовский риск**: `σ₀²(σ²/T)/(σ₀² + σ²/T) = σ₀²σ²/(Tσ₀² + σ²)` —
+нижняя граница для всех линейных оценок, достигается при `b* = −σ₀²/(σ₀² + σ²/T)`. -/
+theorem bayesT_minimax_linear (σ₀ σ : ℝ) (hσ₀ : σ₀ ≠ 0) (hσ : σ ≠ 0) (T : ℕ) (hT : 0 < T) (h : 0 < σ₀ ^ 2 + σ ^ 2 / T) :
+    (∀ b, σ₀ ^ 2 * (σ ^ 2 / T) / (σ₀ ^ 2 + σ ^ 2 / T) ≤ bayesTDeficit b σ₀ σ T) ∧
+      bayesTDeficit (-(σ₀ ^ 2) / (σ₀ ^ 2 + σ ^ 2 / T)) σ₀ σ T
+        = σ₀ ^ 2 * (σ ^ 2 / T) / (σ₀ ^ 2 + σ ^ 2 / T) :=
+  ⟨fun b => bayesT_lower b σ₀ σ T hT h, bayesT_optimal_step σ₀ σ hσ₀ hσ T hT⟩
+
+/-- Эквивалентная форма: риск `= σ₀²σ²/(Tσ₀² + σ²)`. -/
+theorem bayesT_risk_eq (σ₀ σ : ℝ) (T : ℕ) (hT : 0 < T) :
+    σ₀ ^ 2 * (σ ^ 2 / T) / (σ₀ ^ 2 + σ ^ 2 / T) = σ₀ ^ 2 * σ ^ 2 / ((T : ℝ) * σ₀ ^ 2 + σ ^ 2) := by
+  have hT' : (0 : ℝ) < T := by exact_mod_cast hT
+  field_simp [hT'.ne']
+
+/-- Риск убывает по `T`: `σ₀²σ²/((T+1)σ₀² + σ²) ≤ σ₀²σ²/(Tσ₀² + σ²)`. -/
+theorem bayesT_risk_mono (σ₀ σ : ℝ) (T : ℕ) (h : 0 < (T : ℝ) * σ₀ ^ 2 + σ ^ 2) :
+    σ₀ ^ 2 * σ ^ 2 / (((T + 1 : ℕ) : ℝ) * σ₀ ^ 2 + σ ^ 2)
+      ≤ σ₀ ^ 2 * σ ^ 2 / ((T : ℝ) * σ₀ ^ 2 + σ ^ 2) := by
+  have h1 : (0 : ℝ) ≤ σ₀ ^ 2 * σ ^ 2 := by positivity
+  apply div_le_div_of_nonneg_left h1 h
+  push_cast
+  have hnn : (0 : ℝ) ≤ σ₀ ^ 2 := by positivity
+  linarith
 end Hagi.Probability.Optimality
