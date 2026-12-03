@@ -616,4 +616,47 @@ theorem bayesDisc_opt (a : ℝ) : bayesDisc (bayesDiscOpt a) a = a ^ 2 / 2 := by
 theorem bayesDisc_minimax (a : ℝ) :
     (∀ A, a ^ 2 / 2 ≤ bayesDisc A a) ∧ bayesDisc (bayesDiscOpt a) a = a ^ 2 / 2 :=
   ⟨fun A => bayesDisc_lower A a, bayesDisc_opt a⟩
+
+/-! ### Дискретный байесовский риск для всех алгоритмов после 3 наблюдений
+
+`θt ∈ {−a, a}`, `ξ_i ∈ {−a, a}` независимы равновероятно, `g_i = −θt + ξ_i ∈ {0, −2θt}`.
+Два исхода — `(θt = a, ξ ≡ a)` и `(θt = −a, ξ ≡ −a)` — дают одинаковое наблюдение `g ≡ 0`
+(вероятность каждого `2^{−4}`). Любой алгоритм `A` даёт на них одинаковый ответ `A(0)`,
+вклад этих двух исходов `((A(0) − a)² + (A(0) + a)²) / 16 ≥ a² / 8`; остальные исходы
+неотрицательны. Значит **для любого `A` риск `≥ a² / 2^T`** (экспоненциальная скорость). -/
+
+/-- Дискретный риск после 3 шагов: среднее по 16 равновероятным исходам `(θt, ξ)`. -/
+noncomputable def bayesDiscT (A : (Fin 3 → ℝ) → ℝ) (a : ℝ) : ℝ :=
+  (∑ p : Bool × (Fin 3 → Bool),
+    (A (fun i => (if p.1 then -(a) else a) + (if p.2 i then a else -(a))) - (if p.1 then a else -(a))) ^ 2)
+      / (16 : ℝ)
+
+theorem two_le_sum_of_nonneg {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℝ) (hnn : ∀ p, 0 ≤ f p)
+    (x y : ι) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≠ y) : f x + f y ≤ ∑ p ∈ s, f p := by
+  have hy' : y ∈ s.erase x := Finset.mem_erase.mpr ⟨Ne.symm hxy, hy⟩
+  have h1 := Finset.sum_erase_add s f hx
+  have h2 := Finset.sum_erase_add (s.erase x) f hy'
+  have hnn' : (0 : ℝ) ≤ ∑ p ∈ (s.erase x).erase y, f p := Finset.sum_nonneg fun p _ => hnn p
+  linarith
+
+/-- **Нижняя граница для всех алгоритмов**: `bayesDiscT A a ≥ a² / 8`. -/
+theorem bayesDiscT_lower (A : (Fin 3 → ℝ) → ℝ) (a : ℝ) :
+    a ^ 2 / 8 ≤ bayesDiscT A a := by
+  let f : Bool × (Fin 3 → Bool) → ℝ := fun p =>
+    (A (fun i => (if p.1 then -(a) else a) + (if p.2 i then a else -(a))) - (if p.1 then a else -(a))) ^ 2
+  have hnn : ∀ p, (0 : ℝ) ≤ f p := fun p => sq_nonneg _
+  have h1 : f (true, fun _ : Fin 3 => true) = (A (fun _ : Fin 3 => 0) - a) ^ 2 := by simp [f]
+  have h2 : f (false, fun _ : Fin 3 => false) = (A (fun _ : Fin 3 => 0) - -(a)) ^ 2 := by simp [f]
+  have hxy : (true, fun _ : Fin 3 => true) ≠ (false, fun _ : Fin 3 => false) := by
+    intro h; have := congrArg Prod.fst h; simp at this
+  have hsplit := two_le_sum_of_nonneg Finset.univ f hnn _ _ (Finset.mem_univ _) (Finset.mem_univ _) hxy
+  rw [h1, h2] at hsplit
+  have hsq : (A (fun _ : Fin 3 => 0) - a) ^ 2 + (A (fun _ : Fin 3 => 0) - -(a)) ^ 2 ≥ 2 * a ^ 2 := by
+    nlinarith [sq_nonneg (A (fun _ : Fin 3 => 0) - a + (A (fun _ : Fin 3 => 0) + a)), sq_nonneg (A (fun _ : Fin 3 => 0))]
+  unfold bayesDiscT
+  change (∑ p : Bool × (Fin 3 → Bool), _) / 16 ≥ _
+  have h16 : (0 : ℝ) < 16 := by norm_num
+  apply (le_div_iff₀ h16).mpr
+  calc a ^ 2 / 8 * 16 = 2 * a ^ 2 := by ring
+    _ ≤ _ := hsq.trans hsplit
 end Hagi.Probability.Optimality
