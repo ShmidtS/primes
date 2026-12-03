@@ -61,4 +61,28 @@ theorem expectedRank_le_kraft {N : ℕ} (L : Fin N → ℕ) :
   intro k
   exact ⟨pow_nonneg (by norm_num) _, pow_le_one₀ (by norm_num) (by norm_num)⟩
 
+/-- **Выигрыш Левина от переноса разделения работы из кода в семантику вычислителя**:
+если явная реализация (Cooley–Tukey: битовая инверсия + корни + split/zip) имеет
+AST-длину `L_fft`, а суперпозиционная рекурсия `even(x²) + x·odd(x²)` — `L_sup`, то
+приор Крафта растёт в `2^{L_fft − L_sup}` раз. При `ΔL = 20` — более чем в `10^6`. -/
+theorem one_div_two_pow (n : ℕ) : (1 / 2 : ℝ) ^ n = ((2 : ℝ) ^ n) ⁻¹ := by
+  rw [one_div, inv_pow]
+
+theorem levin_rank_boost_of_ast_gap (L_fft L_sup : ℕ) (h : L_sup ≤ L_fft) :
+    (1 / 2 : ℝ) ^ L_sup = ((2 ^ (L_fft - L_sup) : ℕ) : ℝ) * (1 / 2 : ℝ) ^ L_fft := by
+  have hc : ∀ n : ℕ, ((2 : ℝ) ^ n) = ((2 ^ n : ℕ) : ℝ) := fun n => (Nat.cast_pow 2 n).symm
+  have h1 : (((2 ^ (L_fft - L_sup) : ℕ) : ℝ)) * (2 : ℝ) ^ L_sup = (2 : ℝ) ^ L_fft := by
+    rw [hc L_sup, hc L_fft, ← Nat.cast_mul, ← pow_add, Nat.add_comm, Nat.add_sub_cancel' h]
+  rw [one_div_two_pow, one_div_two_pow, ← h1, mul_inv_rev, mul_comm]
+  field_simp [pow_ne_zero L_fft (by norm_num : (2:ℝ) ≠ 0)]
+
+theorem levin_rank_boost_20 : (10 : ℝ) ^ 6 < ((2 ^ (20 : ℕ) : ℕ) : ℝ) := by
+  norm_num
+
+/-- Отношение приоров: `p_sup / p_fft = 2^{ΔL}` (для `ΔL ≥ 20` — `> 10^6`). -/
+theorem levin_rank_boost_ratio (L_fft L_sup : ℕ) (h : L_sup ≤ L_fft) :
+    (1 / 2 : ℝ) ^ L_sup / (1 / 2 : ℝ) ^ L_fft = ((2 ^ (L_fft - L_sup) : ℕ) : ℝ) := by
+  rw [div_eq_mul_inv, levin_rank_boost_of_ast_gap L_fft L_sup h]
+  field_simp [pow_ne_zero L_fft (by norm_num : (2:ℝ) ≠ 0)]
+
 end Hagi.Theory.MDLSearchOrder
