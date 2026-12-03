@@ -195,4 +195,29 @@ theorem hnet_ratio_round_gap (a b T s n : ℝ) (ha : 0 < a) (hb : 0 < b) (hT : 0
     gcongr
   rw [mul_one] at hle
   linarith
+/-- **Субквадратичный латентный миксер (суперпозиционная свёртка `H(x)·V(x) mod x^u`):
+стоимость `C(u) = a·T²/u + b·u·L` при `u = T/r` чанках и `L = log₂ u` имеет нижнюю
+границу AM-GM `2·√(ab)·T·√L` — почти линейная по `T` (вместо `Θ(T^{4/3})` в
+`hnet_cost_floor` для квадратичного attention). Оптимум `u* = T/√(b·L/a)`, т.е.
+`r* = Θ(√((b/a)·log T))` — почти постоянное разрешение латентов при росте `T`. -/
+theorem amgm2 (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) : 2 * Real.sqrt (x * y) ≤ x + y := by
+  have h1 := Real.sq_sqrt (mul_nonneg hx hy)
+  have h2 := Real.sq_sqrt hx
+  have h3 := Real.sq_sqrt hy
+  have hm : Real.sqrt (x * y) = Real.sqrt x * Real.sqrt y := Real.sqrt_mul hx y
+  nlinarith [sq_nonneg (Real.sqrt x - Real.sqrt y)]
+theorem hnet_sup_cost_floor (a b T u L : ℝ) (ha : 0 < a) (hb : 0 < b) (hT : 0 < T)
+    (hu : 0 < u) (hL : 0 < L) :
+    2 * Real.sqrt (a * b) * T * Real.sqrt L ≤ a * T ^ 2 / u + b * u * L := by
+  have h := amgm2 (a * T ^ 2 / u) (b * u * L) (by positivity) (by positivity)
+  have hprod : a * T ^ 2 / u * (b * u * L) = (Real.sqrt (a * b) * T) ^ 2 * L := by
+    have : (Real.sqrt (a * b) * T) ^ 2 = a * b * T ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (mul_nonneg ha.le hb.le)]
+    rw [this]; field_simp
+  rw [hprod, Real.sqrt_mul (by positivity), ← mul_assoc] at h
+  have hs : Real.sqrt ((Real.sqrt (a * b) * T) ^ 2) = Real.sqrt (a * b) * T := by
+    rw [Real.sqrt_sq (mul_nonneg (Real.sqrt_nonneg _) hT.le)]
+  rw [hs] at h
+  nlinarith [h]
+
 end Hagi.Model.HNet

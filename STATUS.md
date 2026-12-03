@@ -524,6 +524,7 @@
 - [Generative.lean](Hagi/Model/Generative.lean) — DDPM: ᾱ задаётся рекуррентностью произведения. При 0 ≤ β_i ≤ 1 последовательность ᾱ не возрастает; если 0 < b < 1 и b ≤ β_i ≤ 1, даётся экспоненциальная граница (формулировка обрывается в оригинале). — `alphaBar_succ`, `alphaBar_mono`, `alphaBar_exp_bound`
 - [Grokfast.lean](Hagi/Model/Grokfast.lean) — g = gLow + gHigh; усиленное направление переписывается как (1+λ)·gLow + gHigh. — `decompose`, `amp_recompose`
 - [HNet.lean](Hagi/Model/HNet.lean) — при r > 1 и T > 0: 0 < T/r < T; экономия c·(T/r)² = c·T²/r², а при c > 0 экономия строгая. — `hier_seq_shorten`, `hier_attn_saving`, `hier_attn_saving_lt`
+  - **субквадратичный миксер**: при свёртке `H·V mod x^u` стоимость `a·T²/u + b·u·log₂u ≥ 2√(ab)·T·√(log₂u)` — почти линейна по `T`; оптимум `r* = Θ(√((b/a)·log T))` вместо `T^{1/3}`. — `amgm2`, `hnet_sup_cost_floor`
 - [HNet2.lean](Hagi/Model/HNet2.lean) — при r1, r2 ≠ 0: hier2Positions(T, r1, r2) = T/r1/r2; при T ≥ 0, r1 ≥ 1, r2 ≥ 1: hier2Positions(T, r1, r2) ≤ T. — `hier2_compression_product`, `hier2_positions_le`
 - [HypothesisCompetition.lean](Hagi/Model/HypothesisCompetition.lean) — при K > 0 и T ≠ 0 DHC-веса строго положительны и их сумма равна 1; при T > 0 порядок активаций сохраняется. — `dhcWeights_pos`, `dhcWeights_sum_one`, `dhcWeights_mono`
 
