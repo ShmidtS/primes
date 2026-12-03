@@ -1143,6 +1143,29 @@ theorem entry_sq_ge_frob_div {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (hm : 
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   exact ⟨i, j, by convert hj using 1 <;> field_simp [hm0, hn0]⟩
 
+
+/-- **Точечный источник на плохой ячейке**: если невязка логитов `ln p − ln q` в
+ячейке `(x₀, y₀)` не меньше `δ`, то вырожденный источник `δ_{(x₀,y₀)}` имеет
+дефицит `KL(δ‖q) = −ln q(y₀|x₀) ≥ δ − ln p(y₀|x₀)` (и `≥ δ`, если `p ≤ 1`).
+Это нижняя KL-граница для низкорангового аппроксиманта: `entry_sq_ge_frob_div`
+даёт ячейку с `|Δ| ≥ ‖Δ‖_F/√(mn)`, Eckart–Young — `‖Δ‖_F ≥ σ_{r+1}`. -/
+theorem kl_point_ge_of_residual {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
+    [Nonempty X] [Nonempty Y] (p q : X → Y → ℝ) (hp : ∀ x y, 0 < p x y) (hq : ∀ x y, 0 < q x y)
+    (x₀ : X) (y₀ : Y) (δ : ℝ) (hδ : δ ≤ Real.log (p x₀ y₀) - Real.log (q x₀ y₀)) :
+    δ - Real.log (p x₀ y₀) ≤ klDef (fun z : X × Y => if z = (x₀, y₀) then 1 else 0)
+      (fun z => q z.1 z.2) := by
+  have hkl : klDef (fun z : X × Y => if z = (x₀, y₀) then 1 else 0) (fun z => q z.1 z.2)
+      = -Real.log (q x₀ y₀) := by
+    unfold klDef
+    rw [Finset.sum_eq_single (x₀, y₀)
+      (fun z _ hz => by simp only [ite_eq_right hz, zero_mul])
+      (fun h => absurd (Finset.mem_univ (x₀, y₀)) h)]
+    simp only [↓reduceIte, one_mul, one_div, Real.log_inv]
+  rw [hkl]
+  have hlog : Real.log (p x₀ y₀) - Real.log (q x₀ y₀) = Real.log (p x₀ y₀ / q x₀ y₀) :=
+    (Real.log_div (hp x₀ y₀).ne' (hq x₀ y₀).ne').symm
+  linarith
+
 end LowerBound
 
 
