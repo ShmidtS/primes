@@ -835,6 +835,48 @@ theorem clip_freezes_tail (c x g : ℝ) (hc : 0 ≤ c) (hx : c < |x|) :
       exact clip_deriv_zero_right c x hc this
   convert hd.mul (hasDerivAt_const x g) using 1 <;> simp
 
+
+/-! ### Верхняя граница KL через лог-отношение и мост к Eckart–Young -/
+
+/-- **KL ≤ max лог-отношения**: если `∀ v, ln(p v / q v) ≤ ε`, то `KL(p‖q) ≤ ε`
+(безусловно, достаточно односторонней границы). -/
+theorem kl_le_of_log_ratio {V : Type*} [Fintype V] (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 < q v)
+    {ε : ℝ} (hε : ∀ v, Real.log (p v / q v) ≤ ε) :
+    klDef p q ≤ ε := by
+  unfold klDef
+  have hterm : ∀ v, p v * Real.log (p v / q v) ≤ p v * ε :=
+    fun v => mul_le_mul_of_nonneg_left (hε v) (hp v).le
+  calc ∑ v, p v * Real.log (p v / q v) ≤ ∑ v, p v * ε := Finset.sum_le_sum fun v _ => hterm v
+    _ = ε := by rw [← Finset.sum_mul, hp1, one_mul]
+
+/-- **Квадрат элемента ≤ квадрата нормы Фробениуса** (для вещественной матрицы). -/
+theorem entry_sq_le_frobSq {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℝ) (i : Fin m) (j : Fin n) :
+    (A i j) ^ 2 ≤ ∑ i', ∑ j', (A i' j') ^ 2 := by
+  have h1 : (A i j) ^ 2 ≤ ∑ j' ∈ (Finset.univ : Finset (Fin n)), (A i j') ^ 2 :=
+    Finset.single_le_sum (fun j' _ => sq_nonneg (A i j')) (Finset.mem_univ j)
+  have h2 : (∑ j' ∈ (Finset.univ : Finset (Fin n)), (A i j') ^ 2)
+      ≤ ∑ i' ∈ (Finset.univ : Finset (Fin m)), ∑ j' ∈ (Finset.univ : Finset (Fin n)), (A i' j') ^ 2 :=
+    Finset.single_le_sum (fun i' _ => Finset.sum_nonneg fun j' _ => sq_nonneg (A i' j')) (Finset.mem_univ i)
+  exact h1.trans h2
+
+/-- **Мост к Eckart–Young**: если невязка логитов `Δ = log p − log q` построчно имеет
+`|Δ v| ≤ δ` (где `δ² ≤ Σ Δ²` — норма Фробениуса), то `KL(p‖q) ≤ δ`. Для PMI-скипа
+ранга `r` невязка аппроксимации даёт `δ = ‖ΔPMI‖` — верхняя граница дефицита через
+`eckart_young_frobenius` (хвост сингулярных чисел). -/
+theorem kl_le_of_logit_frob {V : Type*} [Fintype V] (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 < q v)
+    (Δ : V → ℝ) (hΔ : ∀ v, Real.log (p v / q v) ≤ |Δ v|)
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : ∀ v, (Δ v) ^ 2 ≤ δ ^ 2) :
+    klDef p q ≤ δ := by
+  apply kl_le_of_log_ratio p q hp hp1 hq
+  intro v
+  have h1 : (|Δ v|) ^ 2 ≤ |δ| ^ 2 := by simpa [sq_abs, abs_of_nonneg hδ0] using hδ v
+  have h2 : |Δ v| ≤ δ := by
+    have := (sq_le_sq₀ (abs_nonneg _) (abs_nonneg δ) |>.mp h1)
+    rwa [abs_of_nonneg hδ0] at this
+  exact (hΔ v).trans h2
+
 end LowerBound
 
 
