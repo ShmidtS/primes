@@ -1467,4 +1467,95 @@ theorem ce_diff_cancel_stream (p q q' : V → ℝ) (hp : ∀ v, 0 < p v)
   linarith
 
 end StreamSplit
+
+section TrunkCacheSplit
+
+open Hagi.Prelude Hagi.Probability.FiniteLogScore
+
+variable {A B X : Type*} [Fintype A] [Fintype B] [Fintype X] [Nonempty A] [Nonempty B] [Nonempty X]
+
+omit [Fintype A] [Nonempty A] in
+theorem ceDef_linear (r : B → X → ℝ) (w : B → ℝ) (q : X → ℝ) :
+    ceDef (fun x => ∑ b, w b * r b x) q = ∑ b, w b * ceDef (r b) q := by
+  unfold ceDef
+  have h1 : ∀ x : X, (∑ b, w b * r b x) * Real.log (q x) = ∑ b, w b * (r b x * Real.log (q x)) := by
+    intro x
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro b _
+    ring
+  have h2 : ∀ b : B, w b * (-(∑ x, r b x * Real.log (q x))) = -∑ x, w b * (r b x * Real.log (q x)) := by
+    intro b
+    rw [show w b * -(∑ x, r b x * Real.log (q x)) = -(w b * ∑ x, r b x * Real.log (q x)) by ring,
+      Finset.mul_sum, ← Finset.sum_neg_distrib]
+  rw [Finset.sum_congr rfl (fun x _ => h1 x),
+    Finset.sum_comm,
+    Finset.sum_congr rfl (fun b _ => h2 b), ← Finset.sum_neg_distrib]
+
+/-! ### Trunk vs cache: цепное правило корреляции
+
+`I((a,b);X) = I(a;X) + I(b;X|a)`, `I(b;X|a) = H(X|a) − H(X|a,b) ≥ 0`: CE-гейт без отключённого
+кэша `b` переоценивает качество ствола на величину условной корреляции кэша. -/
+
+/-- Условная корреляция контекста `(a,b)` с символом `x`: разность условных энтропий. -/
+noncomputable def condHAB (p : A × B × X → ℝ) : ℝ :=
+  ∑ a, ∑ b, (∑ x, p (a, b, x)) * ceDef (fun x => p (a, b, x) / ∑ x, p (a, b, x)) (fun x => p (a, b, x) / ∑ x, p (a, b, x))
+noncomputable def condHA (p : A × B × X → ℝ) : ℝ :=
+  ∑ a, (∑ b, ∑ x, p (a, b, x)) * ceDef (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x)) (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x))
+
+/-- **Условие уменьшает энтропию**: `H(X|a,b) ≤ H(X|a)`. -/
+theorem condHAB_le_condHA (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z) : condHAB p ≤ condHA p := by
+  have hsum : ∀ a, (∑ b, ∑ x, p (a, b, x)) = (∑ b, ∑ x, p (a, b, x)) := fun a => rfl
+  unfold condHA condHAB
+  have hlin : ∀ a, (∑ b, ∑ x, p (a, b, x)) * ceDef (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x)) (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x))
+      = ∑ b, (∑ x, p (a, b, x)) * ceDef (fun x => p (a, b, x) / ∑ x, p (a, b, x)) (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x)) := by
+    intro a
+    have hA : (0:ℝ) < ∑ b, ∑ x, p (a, b, x) := Finset.sum_pos (fun b _ => Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty) Finset.univ_nonempty
+    have hw : (fun x => (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x))
+        = fun x => ∑ b, ((∑ x, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x)) * (p (a, b, x) / ∑ x, p (a, b, x)) := by
+      funext x
+      have hb : ∀ b, (0:ℝ) < ∑ x, p (a, b, x) := fun b => Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty
+      rw [Finset.sum_div]
+      apply Finset.sum_congr rfl
+      intro b _
+      field_simp
+      exact (mul_div_cancel_right₀ _ (hb b).ne').symm
+    rw [hw, ceDef_linear, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro b _
+    have hb : (0:ℝ) < ∑ x, p (a, b, x) := Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty
+    field_simp
+  rw [Finset.sum_congr rfl (fun a _ => hlin a)]
+  apply Finset.sum_le_sum
+  intro a _
+  apply Finset.sum_le_sum
+  intro b _
+  have hA : (0:ℝ) < ∑ b, ∑ x, p (a, b, x) := Finset.sum_pos (fun b _ => Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty) Finset.univ_nonempty
+  have hb : (0:ℝ) < ∑ x, p (a, b, x) := Finset.sum_pos (fun x _ => hp _) Finset.univ_nonempty
+  have hr : ∀ x, 0 < p (a, b, x) / ∑ x, p (a, b, x) := fun x => div_pos (hp _) hb
+  have hrA : ∀ x, 0 < (∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x) := fun x => div_pos (Finset.sum_pos (fun b _ => hp _) Finset.univ_nonempty) hA
+  have hs1 : ∑ x, p (a, b, x) / ∑ x, p (a, b, x) = 1 := by rw [← Finset.sum_div]; exact div_self hb.ne'
+  have hs2 : (∑ x, ((∑ b, p (a, b, x)) / ∑ b, ∑ x, p (a, b, x))) = 1 := by
+    rw [← Finset.sum_div, Finset.sum_comm]
+    exact div_self hA.ne'
+  exact mul_le_mul_of_nonneg_left (ceDef_self_le_of_support _ _ (fun x => (hr x).le) (fun x => (hrA x).le) hs1 hs2 (fun x _ => hrA x)) (Finset.sum_nonneg fun _ _ => (hp _).le)
+
+noncomputable def Ifull (p : A × B × X → ℝ) : ℝ := ceDef (fun x => ∑ a, ∑ b, p (a, b, x)) (fun x => ∑ a, ∑ b, p (a, b, x)) - condHAB p
+noncomputable def IA (p : A × B × X → ℝ) : ℝ := ceDef (fun x => ∑ a, ∑ b, p (a, b, x)) (fun x => ∑ a, ∑ b, p (a, b, x)) - condHA p
+
+theorem IA_le_Ifull (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z) : IA p ≤ Ifull p := by
+  unfold IA Ifull
+  have := condHAB_le_condHA p hp
+  linarith
+
+omit [Nonempty A] [Nonempty B] [Nonempty X] in
+/-- **Цепное правило**: `I((a,b);X) = I(a;X) + I(b;X|a)`, `I(b;X|a) := H(X|a) − H(X|a,b) ≥ 0`. -/
+theorem mi_chain_rule (p : A × B × X → ℝ) : Ifull p = IA p + (condHA p - condHAB p) := by
+  unfold Ifull IA; ring
+
+theorem cond_mi_nonneg (p : A × B × X → ℝ) (hp : ∀ z, 0 < p z) : 0 ≤ condHA p - condHAB p := by
+  have := condHAB_le_condHA p hp
+  linarith
+
+end TrunkCacheSplit
 end Hagi.Probability

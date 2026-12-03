@@ -511,15 +511,12 @@ ANF (`2^k` монoмов × `k` = `W_sup`). Единый вывод: факто�
 (униграммы) — `I_stream` зависит от выбора `p₀`. Разложение `I = I_struct + I_cache|struct`
 (цепное правило) **не** формализовано — нужен условный `I` по паре, а не только маргинал.
 
-### Запарковано: цепное правило Trunk vs cache (`I(S;X) = I(a;X) + I(b;X|a)`)
-11+ попыток в `.tmp/probe_chain.lean` ушли на β-редукцию `(a,b).1`, precedence `∑ x, p / M` и
-линейность `ceDef` по первому аргументу (`ceDef (∑ w_b r_b) q = ∑ w_b ceDef r_b q`).
-Правильный план (KISS):
-1. `ceDef_linear` — одной строкой: `unfold ceDef; rw [Finset.sum_congr rfl (fun x _ => (Finset.sum_mul ..)), Finset.sum_comm]`, без simp с `sum_comm`;
-2. условные строки определить как `fun x => p (a,b,x) / ∑ x, p (a,b,x)` **без** обёрток `margAB`, чтобы `div_self` применялся синтаксически;
-3. `condHAB_le_condHA` = `∑ mAB·CE(r_b,r_b) ≤ ∑ mAB·CE(r_b,rA)` (по строкам `ceDef_self_le`) `= ∑ mA·(mAB/mA)·CE(r_b,rA) = ∑ mA·CE(rA,rA)` (линейность).
-4. `mi_chain_rule` — тривиальная алгебра.
-Возобновить при следующем заходе с чистого листа, начиная с шага 1 в изолированной пробе.
+### Цепное правило Trunk vs cache — сделано (ZeroFailureCert, секция `TrunkCacheSplit`)
+После 11+ неудач план сработал: `ceDef_linear` одной строкой (`sum_congr` + `sum_comm` + `sum_neg`),
+условные строки без обёрток (`div_self` синтаксически), `condHAB_le_condHA` = построчный
+`ceDef_self_le` + линейность. `I((a,b);X) = I(a;X) + I(b;X|a)`, `I(b;X|a) ≥ 0`.
+Урок: β-редукция `(a,b).1` и precedence `∑ x, p / M` — определять слагаемые сразу в
+нужной синтаксической форме, а не бороться rw.
 
 ### Оставшаяся честная граница
 Гауссов posterior для **нелинейных** алгоритмов (непрерывная модель) не формализован;
