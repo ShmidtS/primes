@@ -1070,6 +1070,42 @@ theorem mutual_gap_pushSnd_le (T : Y → W) (p : X × Y → ℝ)
   simp only [fiber_pushSnd, hR] at key
   exact key
 
+/-- **Хвост нормы монотонен по рангу**: `tail r = sqrt(Σ_{r ≤ i ≤ R} σ i²)` не возрастает
+по `r` — верхняя граница дефицита SVD_r по `kl_le_of_logit_frob`. -/
+theorem tail_sqrt_mono (σ : ℕ → ℝ) (R r r' : ℕ) (h : r ≤ r') (hR : r' ≤ R) :
+    Real.sqrt (∑ i ∈ Finset.Icc r' R, (σ i) ^ 2) ≤ Real.sqrt (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) := by
+  apply Real.sqrt_le_sqrt
+  have hsub : Finset.Icc r' R ⊆ Finset.Icc r R := Finset.Icc_subset_Icc h (le_refl _)
+  have : (∑ i ∈ Finset.Icc r' R, (σ i) ^ 2) ≤ (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) := by
+    rw [← Finset.sum_sdiff hsub]
+    have := Finset.sum_nonneg (s := Finset.Icc r R \ Finset.Icc r' R) (fun i _ => sq_nonneg (σ i))
+    linarith
+  exact this
+
+/-- **Выбор ранга — DERIVED, не FREE**: если `tail rmax ≤ ε`, существует минимальный
+`r ≤ rmax` с `tail r ≤ ε` (и для всех `r' < r` — `tail r' > ε`). Ранг скипа — функция
+`ε_target` и спектра PMI (pmi_sigma_tail в HAGI_v2), а не константа 8. -/
+theorem rank_select_exists (σ : ℕ → ℝ) (ε : ℝ) (R rmax : ℕ)
+    (hmax : Real.sqrt (∑ i ∈ Finset.Icc rmax R, (σ i) ^ 2) ≤ ε) :
+    ∃ r ≤ rmax, Real.sqrt (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) ≤ ε ∧
+      ∀ r' < r, ε < Real.sqrt (∑ i ∈ Finset.Icc r' R, (σ i) ^ 2) := by
+  classical
+  set S : Finset ℕ := (Finset.Icc 0 rmax).filter (fun r => Real.sqrt (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) ≤ ε) with hS
+  have hne : S.Nonempty := by
+    refine ⟨rmax, ?_⟩
+    rw [hS]
+    exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.zero_le _, le_refl _⟩, hmax⟩
+  set r := S.min' hne with hr
+  have hrS : r ∈ S := S.min'_mem hne
+  have hrle : Real.sqrt (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) ≤ ε := (Finset.mem_filter.mp hrS).2
+  have hrmax : r ≤ rmax := (Finset.mem_Icc.mp (Finset.mem_filter.mp hrS).1).2
+  refine ⟨r, hrmax, hrle, fun r' hr' => ?_⟩
+  by_contra hcon
+  push_neg at hcon
+  have hr'S : r' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.zero_le _, le_trans (le_of_lt hr') hrmax⟩, hcon⟩
+  have := S.min'_le r' hr'S
+  linarith
+
 end LowerBound
 
 
