@@ -752,4 +752,82 @@ theorem bayesDiscT_opt {a : ℝ} (ha : a ≠ 0) :
 theorem bayesDiscT_minimax {a : ℝ} (ha : a ≠ 0) :
     (∀ A, a ^ 2 / 8 ≤ bayesDiscT A a) ∧ bayesDiscT bayesDiscTOpt a = a ^ 2 / 8 :=
   ⟨fun A => bayesDiscT_lower A a, bayesDiscT_opt ha⟩
+
+/-! ### Категориальный байесовский риск для всех алгоритмов (словарь `V`, 3 наблюдения)
+
+`θt ∈ V` равновероятно; каждое наблюдение `g_i` с вероятностью ½ равно `θt`, иначе —
+равномерный случайный класс. Два исхода — `(θt = v₁, все наблюдения шумовые и равны v₂)` и
+`(θt = v₂, все наблюдения точные)` — дают одинаковую последовательность `g ≡ v₂`
+(вероятность каждого `1/(|V|·(2|V|)^3)`). Любой алгоритм `A` теряет на этой паре `≥ 1`
+(квадратичная потеря на one-hot), остальные исходы неотрицательны ⇒ **для любого `A`
+риск `≥ 1/(|V|·(2|V|)^3)`** — экспоненциальная скорость по числу наблюдений. -/
+
+variable {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
+
+/-- One-hot квадратическая потеря ответа `r : V → ℝ` против истинного класса `v`. -/
+noncomputable def catLoss (r : V → ℝ) (v : V) : ℝ := ∑ w, (r w - if w = v then (1 : ℝ) else 0) ^ 2
+
+/-- Наблюдение: `b = true` — точное, иначе шум `c`. -/
+noncomputable def catObs (θt : V) (o : Fin 3 → Bool × V) : Fin 3 → V :=
+  fun i => if (o i).1 then θt else (o i).2
+
+/-- Категориальный риск: среднее по всем `|V|·(2|V|)^3` исходам `(θt, o)`. -/
+noncomputable def bayesCatT (A : (Fin 3 → V) → V → ℝ) : ℝ :=
+  (∑ p : V × (Fin 3 → Bool × V), catLoss (A (catObs p.1 p.2)) p.1)
+    / (Fintype.card V * (2 * Fintype.card V) ^ 3)
+
+omit [Nonempty V] in
+theorem catLoss_nonneg (r : V → ℝ) (v : V) : 0 ≤ catLoss r v :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
+
+omit [Nonempty V] in
+/-- `catLoss r v = ∑ w r w² − 2 r v + 1`. -/
+theorem catLoss_eq (r : V → ℝ) (v : V) : catLoss r v = (∑ w, (r w) ^ 2) - 2 * r v + 1 := by
+  unfold catLoss
+  have hexp : ∀ w : V, (r w - if w = v then (1 : ℝ) else 0) ^ 2
+      = (r w) ^ 2 - 2 * (r w * (if w = v then (1 : ℝ) else 0)) + (if w = v then (1 : ℝ) else 0) ^ 2 := by
+    intro w; split <;> ring
+  have hstep : (∑ w, (r w - if w = v then (1 : ℝ) else 0) ^ 2)
+      = (∑ w, (r w) ^ 2) - 2 * (∑ w, r w * (if w = v then (1 : ℝ) else 0))
+        + ∑ w, (if w = v then (1 : ℝ) else 0) ^ 2 := by
+    conv_rhs => rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun w _ => hexp w
+  have h1 : (∑ w, r w * (if w = v then (1 : ℝ) else 0)) = r v := by simp
+  have h2 : (∑ w, (if w = v then (1 : ℝ) else 0) ^ 2) = 1 := by
+    rw [Finset.sum_eq_single v]
+    · simp
+    · intro w _ hw; simp [hw]
+    · intro h; exact absurd (Finset.mem_univ _) h
+  rw [hstep, h1, h2]
+
+/-- **Нижняя граница для всех алгоритмов**: `bayesCatT A ≥ 1/(|V|·(2|V|)^3)`. -/
+theorem bayesCatT_lower (A : (Fin 3 → V) → V → ℝ) (v₁ v₂ : V) (hxy : v₁ ≠ v₂) :
+    1 / (Fintype.card V * (2 * Fintype.card V) ^ 3) ≤ bayesCatT A := by
+  have hnn : ∀ p : V × (Fin 3 → Bool × V), (0 : ℝ) ≤ catLoss (A (catObs p.1 p.2)) p.1 :=
+    fun p => catLoss_nonneg _ _
+  have hobs1 : catObs v₁ (fun _ : Fin 3 => (false, v₂)) = fun _ => v₂ := by funext i; rfl
+  have hobs2 : catObs v₂ (fun _ : Fin 3 => (true, v₂)) = fun _ => v₂ := by funext i; rfl
+  have hne : (v₁, fun _ : Fin 3 => (false, v₂)) ≠ (v₂, fun _ : Fin 3 => (true, v₂)) := by
+    intro h; exact hxy (congrArg Prod.fst h)
+  have hsplit := two_le_sum_of_nonneg Finset.univ
+    (fun p : V × (Fin 3 → Bool × V) => catLoss (A (catObs p.1 p.2)) p.1) hnn
+    (v₁, fun _ : Fin 3 => (false, v₂)) (v₂, fun _ : Fin 3 => (true, v₂))
+    (Finset.mem_univ _) (Finset.mem_univ _) hne
+  simp only [hobs1, hobs2] at hsplit
+  have hcauchy : (A (fun _ => v₂) v₁ + A (fun _ => v₂) v₂) ^ 2
+      ≤ ((A (fun _ => v₂) v₁) ^ 2 + (A (fun _ => v₂) v₂) ^ 2) * 2 := by
+    nlinarith [sq_nonneg (A (fun _ => v₂) v₁ - A (fun _ => v₂) v₂)]
+  have hle : (A (fun _ => v₂) v₁) ^ 2 + (A (fun _ => v₂) v₂) ^ 2 ≤ ∑ w, (A (fun _ => v₂) w) ^ 2 :=
+    two_le_sum_of_nonneg Finset.univ (fun w => (A (fun _ => v₂) w) ^ 2) (fun w => sq_nonneg _)
+      v₁ v₂ (Finset.mem_univ _) (Finset.mem_univ _) hxy
+  have hpair : 1 ≤ catLoss (A (fun _ => v₂)) v₁ + catLoss (A (fun _ => v₂)) v₂ := by
+    rw [catLoss_eq, catLoss_eq]
+    nlinarith [sq_nonneg (A (fun _ => v₂) v₁ + A (fun _ => v₂) v₂ - 1)]
+  unfold bayesCatT
+  have hcard : (0 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  have hpos : (0 : ℝ) < Fintype.card V * (2 * Fintype.card V) ^ 3 := by positivity
+  apply (le_div_iff₀ hpos).mpr
+  calc (1 : ℝ) / (Fintype.card V * (2 * Fintype.card V) ^ 3) * (Fintype.card V * (2 * Fintype.card V) ^ 3) = 1 := by
+        field_simp
+    _ ≤ _ := hpair.trans hsplit
 end Hagi.Probability.Optimality
