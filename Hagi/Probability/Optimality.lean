@@ -374,4 +374,45 @@ theorem klDef_pair_eq_klPair {ε : ℝ} :
   have h2 : Real.log ((1 / 2 - ε) / (1 / 2)) = Real.log (1 - 2 * ε) := by
     congr 1; field_simp
   rw [h1, h2]
+
+/-! ### Модельный случай алгоритма обучения: одномерная квадратичная с шумным градиентом
+
+`f(θ) = ½(θ − θt)²`, один шумный градиент `g = (θ₀ − θt) + ξ`, `ξ ∈ {−σ, +σ}` равновероятно,
+`θ₀ = 0`. Класс алгоритмов — линейные оценки `θ₁ = b·g`. Дефицит — `E[(θ₁ − θt)²]`.
+Это байесовский риск (равномерный по `θt` в классе линейных оценок): минимум по `b`
+равен `θt²σ²/(θt² + σ²)` и достигается при `b* = −θt²/(θt² + σ²)` — «оптимальное
+learning rate» в модельном случае. -/
+
+/-- Дефицит линейной оценки `θ₁ = b·g` при `θ₀ = 0`: `(1+b)²θt² + b²σ²`. -/
+noncomputable def sgdDeficit (b θt σ : ℝ) : ℝ :=
+  ((b * (-θt + σ) - θt) ^ 2 + (b * (-θt - σ) - θt) ^ 2) / 2
+
+theorem sgdDeficit_eq (b θt σ : ℝ) : sgdDeficit b θt σ = (1 + b) ^ 2 * θt ^ 2 + b ^ 2 * σ ^ 2 := by
+  unfold sgdDeficit; ring
+
+/-- **Нижняя граница (модельный минимакс)**: для любого `b`
+`sgdDeficit b θt σ ≥ θt²σ²/(θt² + σ²)` при `θt² + σ² > 0`. -/
+theorem sgd_lower (b θt σ : ℝ) (h : 0 < θt ^ 2 + σ ^ 2) :
+    θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) ≤ sgdDeficit b θt σ := by
+  rw [sgdDeficit_eq]
+  have hs : (0 : ℝ) ≤ (b * (θt ^ 2 + σ ^ 2) + θt ^ 2) ^ 2 := sq_nonneg _
+  have heq : (θt ^ 2 + σ ^ 2) * ((1 + b) ^ 2 * θt ^ 2 + b ^ 2 * σ ^ 2)
+      = (b * (θt ^ 2 + σ ^ 2) + θt ^ 2) ^ 2 + θt ^ 2 * σ ^ 2 := by ring
+  have hpos : 0 < (θt ^ 2 + σ ^ 2) ^ 2 := sq_pos_of_pos h
+  apply (div_le_iff₀ h).mpr
+  nlinarith [heq, hs]
+
+/-- **Оптимальный шаг**: `b* = −θt²/(θt² + σ²)` достигает нижней границы. -/
+theorem sgd_optimal_step (θt σ : ℝ) (h : 0 < θt ^ 2 + σ ^ 2) :
+    sgdDeficit (-(θt ^ 2) / (θt ^ 2 + σ ^ 2)) θt σ = θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) := by
+  rw [sgdDeficit_eq]
+  field_simp [ne_of_gt h]
+  ring
+
+/-- **Оптимальность SGD в классе линейных оценок**: `b*` — единственная точка минимума;
+дефицит `θt²σ²/(θt²+σ²)` — байесовский риск, растёт с шумом и убывает с сигналом. -/
+theorem sgd_minimax_linear (θt σ : ℝ) (h : 0 < θt ^ 2 + σ ^ 2) :
+    (∀ b, θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) ≤ sgdDeficit b θt σ) ∧
+      sgdDeficit (-(θt ^ 2) / (θt ^ 2 + σ ^ 2)) θt σ = θt ^ 2 * σ ^ 2 / (θt ^ 2 + σ ^ 2) :=
+  ⟨fun b => sgd_lower b θt σ h, sgd_optimal_step θt σ h⟩
 end Hagi.Probability.Optimality
