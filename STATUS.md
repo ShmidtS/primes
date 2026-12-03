@@ -326,6 +326,8 @@
   сертификат уровня не переносится без ограничения дрейфа: на ℝ с d = |·−·| для любых δ ≥ 0, B ≥ 0 есть M с d(M_0, P*) ≤ δ и d(M_1, P*) > B — опора, установленная на уровне m (смена кода — частный случай смены модели), действительна на K только через `relay_reset`. — `absDist`, `cert_stale_counterex`
 ### Hagi/Probability/ZeroFailureCert.lean — правило нуля отказов
 
+  - **разложение CE на потоке**: `CE(p,q) = (фон − I_stream) + KL(p‖q)`, `I_stream = CE(p,p₀) − CE(p,p)`; выигрыш над фоном `ΔCE = I_stream − KL ≤ I_stream` (корреляция потока — потолок), `I_stream − χ² ≤ ΔCE`; избыточная CE: `¼‖p−q‖₁² ≤ KL ≤ χ²`; константа потока сокращается в разности моделей (аналог «дальнего якоря»). — `chiSqDef`, `kl_le_chiSq`, `ce_stream_sandwich`, `IStream`, `ce_stream_split`, `delta_ce_eq_IStream_sub_kl`, `delta_ce_le_IStream`, `delta_ce_ge_IStream_sub_chiSq`, `ce_diff_cancel_stream`
+
 - **Идея.** Словарь принимается после `n` успехов без отказа; при истинном отказе `q` это происходит с вероятностью `(1−q)^n ≤ exp(−qn)`. Уверенность `1−δ` в `q ≤ τ` требует `n ≥ ln(1/δ)/τ`.
 - **Статус.** DERIVED.
 - **Формулы.**

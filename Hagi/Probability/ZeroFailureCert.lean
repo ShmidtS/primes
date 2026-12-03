@@ -1386,4 +1386,85 @@ end LowerBound
 
 
 
+
+section StreamSplit
+
+variable {V : Type*} [Fintype V]
+
+open Hagi.Prelude Hagi.Probability.FiniteLogScore
+
+/-! ### Разложение кросс-энтропии на потоке: фон − корреляция + дивергенция
+
+Для потока `p`, фона `p₀` (маргинал/униграмма) и модели `q`:
+`ceDef p q = (ceDef p p₀ − I_stream) + KL(p‖q)`, где `I_stream := ceDef p p₀ − ceDef p p`
+— доступная корреляция потока (выигрыш идеальной предсказателя над фоном). Выигрыш модели
+над фоном `ΔCE = I_stream − KL(p‖q)` зажат: `I_stream − χ² ≤ ΔCE ≤ I_stream`, а избыточная
+CE над собственным пределом — `¼‖p−q‖₁² ≤ KL ≤ χ²`. Константа потока `ceDef p p` сокращается
+в любых разностях — информационно-теоретический аналог «удаления `c_d`». -/
+
+/-- χ²-дивергенция `∑ p (p/q − 1)`. -/
+noncomputable def chiSqDef (p q : V → ℝ) : ℝ := ∑ v, p v * (p v / q v - 1)
+
+/-- **Верхняя граница KL через χ²** (`log x ≤ x − 1`). -/
+theorem kl_le_chiSq (p q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) : klDef p q ≤ chiSqDef p q := by
+  unfold klDef chiSqDef
+  apply Finset.sum_le_sum
+  intro v _
+  have hpos : 0 < p v / q v := div_pos (hp v) (hq v)
+  have h := Real.log_le_sub_one_of_pos hpos
+  exact mul_le_mul_of_nonneg_left h (hp v).le
+
+/-- **Двусторонний сэндвич для избыточной CE над собственным пределом потока**. -/
+theorem ce_stream_sandwich (p q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
+    (1 / 4) * (∑ v, |p v - q v|) ^ 2 ≤ ceDef p q - ceDef p p ∧
+      ceDef p q - ceDef p p ≤ chiSqDef p q := by
+  have hkl : ceDef p q - ceDef p p = klDef p q := (klDef_eq_ceDef_sub_of_support p q (fun v => (hp v).le) (fun v _ => hq v)).symm
+  rw [hkl]
+  exact ⟨kl_ge_quarter_l1_sq p q hp hp1 hq hq1, kl_le_chiSq p q hp hp1 hq hq1⟩
+
+/-- Доступная корреляция потока: выигрыш идеального предсказателя над фоном `p₀`. -/
+noncomputable def IStream (p p₀ : V → ℝ) : ℝ := ceDef p p₀ - ceDef p p
+
+/-- **Точное разложение**: `CE(p,q) = фон − I_stream + KL(p‖q)`. -/
+theorem ce_stream_split (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) :
+    ceDef p q = (ceDef p p₀ - IStream p p₀) + klDef p q := by
+  have hkl : ceDef p q - ceDef p p = klDef p q := (klDef_eq_ceDef_sub_of_support p q (fun v => (hp v).le) (fun v _ => hq v)).symm
+  unfold IStream
+  linarith
+
+/-- **Выигрыш модели над фоном**: `ΔCE = I_stream − KL(p‖q) ≤ I_stream` — корреляция
+  потока есть потолок, дивергенция модели — потерянная часть. -/
+theorem delta_ce_eq_IStream_sub_kl (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
+    (_hp0 : ∀ v, 0 < p₀ v) :
+    ceDef p p₀ - ceDef p q = IStream p p₀ - klDef p q := by
+  have h := ce_stream_split p p₀ q hp hq
+  unfold IStream at h ⊢
+  linarith
+
+theorem delta_ce_le_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v) :
+    ceDef p p₀ - ceDef p q ≤ IStream p p₀ := by
+  rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0]
+  have := klDef_nonneg_of_support p q (fun v => (hp v).le) (fun v => (hq v).le) hp1 hq1 (fun v _ => hq v)
+  linarith
+
+theorem delta_ce_ge_IStream_sub_chiSq (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v) :
+    IStream p p₀ - chiSqDef p q ≤ ceDef p p₀ - ceDef p q := by
+  rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0]
+  have := kl_le_chiSq p q hp hp1 hq hq1
+  linarith
+
+/-- **Константа потока сокращается в разности**: сравнение двух моделей `q, q'` на одном
+  потоке не зависит от `ceDef p p` (ни от `p₀`). -/
+theorem ce_diff_cancel_stream (p q q' : V → ℝ) (hp : ∀ v, 0 < p v)
+    (hq : ∀ v, 0 < q v) (hq' : ∀ v, 0 < q' v) :
+    ceDef p q - ceDef p q' = klDef p q - klDef p q' := by
+  have h1 := klDef_eq_ceDef_sub_of_support p q (fun v => (hp v).le) (fun v _ => hq v)
+  have h2 := klDef_eq_ceDef_sub_of_support p q' (fun v => (hp v).le) (fun v _ => hq' v)
+  linarith
+
+end StreamSplit
 end Hagi.Probability
