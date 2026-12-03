@@ -120,4 +120,26 @@ theorem bitCost_beats_dense (k : ℕ) (hk : 12 ≤ k) :
 /-- Порог `k* = 12` минимален: при `k = 11` битовая версия ещё дороже. -/
 theorem bitCost_threshold_min : (2 ^ 11) ^ 2 < 2 ^ 11 * 11 * (11 + 4) ^ 2 := by norm_num
 
+
+/-- Плотная (не факторизованная) реализация `k`-кубитного унитарного смешивания:
+каждая пара базисных состояний получает фазу — `2^k (2^k − 1)` связей. -/
+def W_dense : ℕ → ℕ := fun k => 2 ^ k * (2 ^ k - 1)
+
+/-- Walsh–Hadamard на `k` кубитах: `k` слоёв по `2^k` двухбитных вентилей = `W_sup k (2^k)`. -/
+theorem hadamard_eq_W_sup (k : ℕ) : k * 2 ^ k = W_sup k (2 ^ k) := (W_sup_eq k).symm
+
+/-- **Hadamard дешевле плотного смешивания** при `k ≥ 2`: `k·2^k < 2^k(2^k − 1)`. -/
+theorem hadamard_beats_dense (k : ℕ) (hk : 2 ≤ k) : W_sup k (2 ^ k) < W_dense k := by
+  rw [W_sup_eq, W_dense]
+  have h2 : 0 < 2 ^ k := Nat.pow_pos (by decide)
+  have h3 : k < 2 ^ k - 1 := by
+    have := succ_succ_le_two_pow k hk
+    omega
+  calc k * 2 ^ k < (2 ^ k - 1) * 2 ^ k := by
+        exact Nat.mul_lt_mul_of_pos_right h3 h2
+    _ = 2 ^ k * (2 ^ k - 1) := Nat.mul_comm _ _
+
+/-- Отношение стоимостей при `k = 10`: плотное — `1023`, факторизованное — `10`. -/
+theorem hadamard_speedup_k10 : W_dense 10 / W_sup 10 (2 ^ 10) = 102 := by
+  rw [W_dense, W_sup_eq]; norm_num
 end Hagi.Contracts.QuotientShare
