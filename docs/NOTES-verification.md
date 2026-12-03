@@ -627,6 +627,14 @@ new def `IsOptimalUpTo`), либо (б) явный класс задач с `KL(
 - `rope_dyadic_approx_error (≤ π/2^{q+1})`: требует `|sin x| ≤ |x|` — в Mathlib нет готового под этим именем (exact? не нашёл); путь через `Real.convexOn_cos` хорду или `Real.cos_le` + `sin_cos_sq`. Узкое место — только эта лемма.
 - `Dust` even/odd: не начато.
 
+### b969406, 55d9733 (сертифицировано); TO-CODE 43 реализован
+- **b969406**: нечисловой (NaN/inf) результат holdout-контроля ⇒ `regression=True` — приём
+  домена откатывается (fail-closed, согласовано с `ZeroFailureCert`: нечисловое свидетельство
+  не может подтвердить). NaN в книге → JSON `null` (валидный JSON). Тест
+  `test_ledger_nan_becomes_null_and_nonfinite_holdout_rolls_back`. FREE.
+- Внутри: предупреждение при `0 < HAGI_ROPE_DYADIC_Q < 12` — TO-CODE 43 закрыт.
+- **55d9733**: комментарий. FREE.
+
 ### d69160f (сертифицировано) — TO-CODE 42а реализован
 `HAGI_ROPE_DYADIC_Q` (по умолчанию 0 — выключено): углы `k·π/2^q`, период `4·2^q` шагов на
 `2π` — в точности `exists_dyadic_angle`/`rot2_sub_le` (ошибка 2D-блока `≤ 2π/2^(q+1)`, при
