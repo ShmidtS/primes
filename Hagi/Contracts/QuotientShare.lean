@@ -142,4 +142,32 @@ theorem hadamard_beats_dense (k : ℕ) (hk : 2 ≤ k) : W_sup k (2 ^ k) < W_dens
 /-- Отношение стоимостей при `k = 10`: плотное — `1023`, факторизованное — `10`. -/
 theorem hadamard_speedup_k10 : W_dense 10 / W_sup 10 (2 ^ 10) = 102 := by
   rw [W_dense, W_sup_eq]; norm_num
+
+/-- Фактор-разделённое дерево по основанию `b`: `k` уровней, `k·b^k` работа. -/
+def W_sup_b (b : ℕ) : ℕ → ℕ := fun k => k * b ^ k
+
+/-- Наивное (не факторизованное) смешивание `b^k` листьев: `b^k (b^k − 1)` связей. -/
+def W_naive_b (b : ℕ) : ℕ → ℕ := fun k => b ^ k * (b ^ k - 1)
+
+/-- **Факторизация выигрывает при любом основании `b ≥ 2`**: `k·b^k < b^k(b^k−1)` при `k ≥ 2`. -/
+theorem sup_b_beats_naive_b (b k : ℕ) (hb : 2 ≤ b) (hk : 2 ≤ k) : W_sup_b b k < W_naive_b b k := by
+  unfold W_sup_b W_naive_b
+  have h1 : 0 < b ^ k := Nat.pow_pos (by omega)
+  have h2 : k < b ^ k - 1 := by
+    have hle : ∀ n, 2 ^ n ≤ b ^ n := fun n => Nat.pow_le_pow_left (by omega) n
+    have hk1 : 1 ≤ k := by omega
+    have h3 : k + 2 ≤ 2 ^ k := succ_succ_le_two_pow k hk
+    have h4 : k + 2 ≤ b ^ k := h3.trans (hle k)
+    have h5 : b ^ k - 1 < b ^ k := Nat.sub_lt h1 (by decide)
+    omega
+  calc k * b ^ k < (b ^ k - 1) * b ^ k := Nat.mul_lt_mul_of_pos_right h2 h1
+    _ = b ^ k * (b ^ k - 1) := Nat.mul_comm _ _
+
+/-- Частный случай `b = 2` совпадает с `W_sup`. -/
+theorem W_sup_b_two (k : ℕ) : W_sup_b 2 k = W_sup k (2 ^ k) := by
+  unfold W_sup_b; rw [W_sup_eq]
+
+/-- Случай `b = 3` (ternary / F3-подобные смеси): `k·3^k < 3^k(3^k−1)` при `k ≥ 2`. -/
+theorem ternary_beats_naive (k : ℕ) (hk : 2 ≤ k) : W_sup_b 3 k < W_naive_b 3 k :=
+  sup_b_beats_naive_b 3 k (by omega) hk
 end Hagi.Contracts.QuotientShare
