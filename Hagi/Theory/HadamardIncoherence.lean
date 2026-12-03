@@ -347,4 +347,40 @@ theorem cohSq_gate_never_worsens (w w' : (Fin k → ZMod 2) → ℚ) :
   · rw [if_pos h]; exact (min_eq_left (le_of_lt h)).symm
   · rw [if_neg h]; exact (min_eq_right (le_of_not_gt h)).symm
 
+
+/-! ### Квадратичный твист: знаковая диагональ не меняет когерентность -/
+
+/-- Знаковая диагональ `D_s w i = s i * w i`, `s i ∈ {±1}` (аналог `D_p = diag((k/p))`). -/
+def signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)
+    (w : (Fin k → ZMod 2) → ℚ) : (Fin k → ZMod 2) → ℚ := fun i => s i * w i
+
+theorem l2Sq_signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)
+    (w : (Fin k → ZMod 2) → ℚ) : l2Sq (signDiag s hs w) = l2Sq w := by
+  unfold l2Sq signDiag
+  apply Finset.sum_congr rfl
+  intro i _
+  rcases hs i with h | h <;> rw [h] <;> ring
+
+theorem infNorm_signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)
+    (w : (Fin k → ZMod 2) → ℚ) : infNorm (signDiag s hs w) = infNorm w := by
+  unfold infNorm signDiag
+  rw [Finset.sup'_congr (Finset.univ_nonempty) rfl]
+  intro i _
+  rcases hs i with h | h <;> simp [h]
+
+/-- **Твист `D_s` изометричен**: `cohSq (D_s w) = cohSq w`. Следствие: семейство твистов
+`{H D_s}` имеет те же значения `cohSq`, что и повороты `H` знаковых вариантов `w`; селектор по
+`{I} ∪ {H D_s}` никогда не хуже `I`. -/
+theorem cohSq_signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)
+    (w : (Fin k → ZMod 2) → ℚ) : cohSq (signDiag s hs w) = cohSq w := by
+  unfold cohSq
+  rw [l2Sq_signDiag, infNorm_signDiag]
+
+/-- Селектор по конечному семейству кандидатов `T` (содержащему `w`): минимум `cohSq` не хуже
+  `cohSq w`. Применение: `T = {w} ∪ {rotate (D_s w) | s}` — гейт QS-Hadamard-твиста. -/
+theorem cohSq_min_family_le (w : (Fin k → ZMod 2) → ℚ)
+    (T : Finset ((Fin k → ZMod 2) → ℚ)) [DecidableEq ((Fin k → ZMod 2) → ℚ)]
+    (hw : w ∈ T) :
+    (T.image cohSq).min' ⟨cohSq w, Finset.mem_image.mpr ⟨w, hw, rfl⟩⟩ ≤ cohSq w :=
+  Finset.min'_le _ _ (Finset.mem_image.mpr ⟨w, hw, rfl⟩)
 end Hagi.Theory.HadamardIncoherence
