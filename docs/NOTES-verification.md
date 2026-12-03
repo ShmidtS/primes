@@ -552,6 +552,18 @@ new def `IsOptimalUpTo`), либо (б) явный класс задач с `KL(
 - `Hagi/Theory/OEComplete.lean` (98f4d078): `subterm_collapse_card` — `eval = eval'∘π ⇒ |eval(s)| ≤ |π(s)|`.
 - Сертифицированы HAGI_v2 fbd53b5 (clipped-EB anchor gate) и 3741373.
 
+### CEGroupedScalePattern — 3-й заход: найдена правильная формулировка (support-цепь)
+Ошибки предыдущих заходов: (1) `pattern_const_between` требует интервал **открытый слева**
+(`¬(s < t ∧ t ≤ s')`), а не `[s, s']` — на границе `t = s'` координата уже переключилась;
+(2) `pattern w 0 = 0` (т.к. `w/0 = 0`), а `pattern w s` при `s > 0` с `w ≠ 0` — `sign` ⇒
+`0` **не** представитель для «все sign»-зоны; при `max' = 0` нужен `b ∈ (0, t_min⁺)`, которого
+нет в `insert 0 thresholds`. Правильная формулировка: `support w s := {i | s < 2|w i|}` —
+убывающая цепь по `s`, `pattern w s = fun i => if i ∈ support then sign (w i) else 0`, число
+различных паттернов = число различных `support` ≤ n+1 (цепь подмножеств `Fin n` длины ≤ n+1).
+Доказательство цепи: `s ≤ s' ⇒ support s' ⊆ support s`; различные `support` соответствуют
+различным `|{i | t_i > s}|`-уровням, которых ≤ n+1. Это формализуемо через `Finset.card_le_card`
++ `Nat.succ_le_of_lt` по строгим включениям. Паркинг до следующего захода.
+
 ### Парковка (ROI ниже, чем у других пунктов)
 - `CEGroupedScalePattern` (≤ n+1 тернарных паттернов): вторая попытка через `Finset.max'` снова упёрлась в представителя для `max' = 0` (там все `t ≤ s` нулевые, но `t > s` возможны; прямое доказательство через `pattern_eq_if` — по случаю). Идея верна; нужен свежий заход с `pattern_rep` без `max'`: перебор `s` по возрастанию порогов (`List.fold`).
 - `rope_dyadic_approx_error (≤ π/2^{q+1})`: требует `|sin x| ≤ |x|` — в Mathlib нет готового под этим именем (exact? не нашёл); путь через `Real.convexOn_cos` хорду или `Real.cos_le` + `sin_cos_sq`. Узкое место — только эта лемма.
