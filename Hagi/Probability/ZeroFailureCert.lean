@@ -1466,6 +1466,22 @@ theorem ce_diff_cancel_stream (p q q' : V → ℝ) (hp : ∀ v, 0 < p v)
   have h2 := klDef_eq_ceDef_sub_of_support p q' (fun v => (hp v).le) (fun v _ => hq' v)
   linarith
 
+/-- Содержательная форма: любая модель `q` с `KL(p‖q) ≥ I_stream` (включая `q = p₀`,
+  где `KL = CE(p,p₀) − CE(p,p) = I_stream`) не проходит гейт `ΔCE ≥ τ` при `τ > 0`. -/
+theorem gate_rejects_of_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1)
+    (τ : ℝ) (hτ : 0 < τ) (hkl : IStream p p₀ ≤ klDef p q) :
+    ¬ (τ ≤ ceDef p p₀ - ceDef p q) := by
+  rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0]
+  linarith
+
+/-- Модель-фон `q = p₀` имеет `KL(p‖p₀) = I_stream` — предельный случай: не проходит гейт. -/
+theorem kl_background_eq_IStream (p p₀ : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
+    (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1) : klDef p p₀ = IStream p p₀ := by
+  unfold IStream
+  exact klDef_eq_ceDef_sub_of_support p p₀ (fun v => (hp v).le) (fun v _ => hp0 v)
+
+
 end StreamSplit
 
 section TrunkCacheSplit
