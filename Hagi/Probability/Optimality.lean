@@ -567,4 +567,53 @@ theorem skip_optimal_on_family {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y
     have h4 : (4 * δ) / 4 = δ := by ring
     rw [h4] at h
     exact h
+
+/-! ### Дискретный байесовский риск для **всех** алгоритмов (σ = a)
+
+`θt ∈ {−a, a}`, `ξ ∈ {−a, a}` равновероятно и независимо, `g = −θt + ξ`. При `a ≠ 0`:
+`g = 0` (вер. ½: `(a, a)`, `(−a, −a)`) — `θt` не различим; `g = −2a` ⇒ `θt = a`; `g = 2a` ⇒ `θt = −a`.
+Любой алгоритм `A : ℝ → ℝ` имеет `E[(A(g) − θt)²] ≥ a²/2`, минимум достигается
+`A(±2a) = ∓a`… (восстановление) и `A(0) = 0`. Это полный аналог гауссова байесовского риска
+`σ₀²σ²/(σ₀²+σ²)` при `σ₀ = σ = a`: `a²·a²/(2a²) = a²/2`. -/
+
+/-- Дискретный байесовский риск алгоритма `A` при четырёх равновероятных исходах. -/
+noncomputable def bayesDisc (A : ℝ → ℝ) (a : ℝ) : ℝ :=
+  ((A (-(a) + a) - a) ^ 2 + (A (-(-(a)) + -(a)) - -(a)) ^ 2
+    + (A (-(a) + -(a)) - a) ^ 2 + (A (-(-(a)) + a) - -(a)) ^ 2) / 4
+
+/-- Четыре исхода `(θt, ξ)`: `(a,a)→g=0`, `(−a,−a)→g=0`, `(a,−a)→g=−2a`, `(−a,a)→g=2a`. -/
+theorem bayesDisc_eq (A : ℝ → ℝ) (a : ℝ) :
+    bayesDisc A a = ((A 0 - a) ^ 2 + (A 0 + a) ^ 2 + (A (-2 * a) - a) ^ 2 + (A (2 * a) + a) ^ 2) / 4 := by
+  unfold bayesDisc
+  congr 1
+  ring
+
+/-- **Нижняя граница для всех алгоритмов**: `bayesDisc A a ≥ a²/2`. -/
+theorem bayesDisc_lower (A : ℝ → ℝ) (a : ℝ) : a ^ 2 / 2 ≤ bayesDisc A a := by
+  rw [bayesDisc_eq]
+  have h1 : (0 : ℝ) ≤ (A (-2 * a) - a) ^ 2 := sq_nonneg _
+  have h2 : (0 : ℝ) ≤ (A (2 * a) + a) ^ 2 := sq_nonneg _
+  have h3 : (A 0 - a) ^ 2 + (A 0 + a) ^ 2 ≥ 2 * a ^ 2 := by
+    nlinarith [sq_nonneg (A 0 - a + (A 0 + a)), sq_nonneg (A 0)]
+  nlinarith
+
+/-- **Оптимальный алгоритм**: `A*(0) = 0`, `A*(−2a) = a`, `A*(2a) = −a` достигает `a²/2`. -/
+noncomputable def bayesDiscOpt (a : ℝ) : ℝ → ℝ :=
+  fun g => if g = 0 then 0 else if g = -2 * a then a else if g = 2 * a then -(a) else 0
+
+theorem bayesDisc_opt (a : ℝ) : bayesDisc (bayesDiscOpt a) a = a ^ 2 / 2 := by
+  rw [bayesDisc_eq]
+  by_cases h : a = 0
+  · subst h; unfold bayesDiscOpt; simp
+  · unfold bayesDiscOpt
+    simp only [if_pos rfl, if_neg (show (0:ℝ) ≠ -2 * a from by intro h0; apply h; linarith), if_neg (show (0:ℝ) ≠ 2 * a from by intro h0; apply h; linarith),
+      if_neg (show (-2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), if_pos rfl,
+      if_neg (show (2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), if_neg (show (2 * a : ℝ) ≠ -2 * a from by intro h0; apply h; linarith), if_true, if_false]
+    ring
+
+/-- **Дискретный байесовский минимакс для всех алгоритмов**: `a²/2 ≤ bayesDisc A a` для
+любого `A`, достигается `bayesDiscOpt`. Совпадает с гауссовым риском при `σ₀ = σ = a`. -/
+theorem bayesDisc_minimax (a : ℝ) :
+    (∀ A, a ^ 2 / 2 ≤ bayesDisc A a) ∧ bayesDisc (bayesDiscOpt a) a = a ^ 2 / 2 :=
+  ⟨fun A => bayesDisc_lower A a, bayesDisc_opt a⟩
 end Hagi.Probability.Optimality
