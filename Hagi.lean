@@ -231,6 +231,7 @@ import Hagi.Runtime.TernaryExact
 import Hagi.Theory.TritCodec
 import Hagi.Runtime.VennPacking
 import Hagi.Runtime.CertChecker
+import Hagi.Runtime.TwoCutoffAccum
 import Hagi.Step.JointPreserve
 import Hagi.Budget.ElementQuant
 import Hagi.Budget.ResidualVQ

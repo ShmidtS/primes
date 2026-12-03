@@ -530,6 +530,8 @@
 - [Hagi/Model/CEGroupedScalePattern.lean](Hagi/Model/CEGroupedScalePattern.lean) — ≤ n+1 тернарных паттернов на блок по всем шкалам.
   - `pattern w s i = roundTern (w i/s) = sign (w i)`, пока `s < 2|w i|`, затем `0`. — `pattern`, `pattern_eq_if`
   - опора `support w s = {i | s < 2|w i|}` антимонотонна (цепь), паттерн ⇔ опора; в цепи разные множества имеют разные мощности ⇒ на любом конечном `T ⊂ (0,∞)` число паттернов ≤ n+1 (для n = 5: ≤ 6 вместо 255). — `support`, `support_anti`, `pattern_eq_of_support`, `support_eq_of_pattern`, `support_chain`, `support_eq_of_card_eq`, `pattern_card_le`
+- [Hagi/Runtime/TwoCutoffAccum.lean](Hagi/Runtime/TwoCutoffAccum.lean) — целочисленный суб-сеточный аккумулятор: малые обновления не теряются (ответ на потерю малых шагов в `BF16Delta` и квантовщике EF21).
+  - состояние `(W, acc)`, шаг `(W + (acc+r)/b, (acc+r) % b)`: `W·b + acc` растёт ровно на `r` (точно), `0 ≤ acc < b`; после `n` шагов — ровно `n·r`. — `step`, `step_invariant`, `step_acc_bound`, `iterate_invariant`
 - [Hagi/Theory/HoltzItems.lean](Hagi/Theory/HoltzItems.lean) — ядра из arXiv:2612.03144 (Хольц), перенесённые на HAGI.
   - **глубинное демпфирование**: `(1+κ/m)^m ≤ e^κ` при `−m ≤ κ` (без посылки ложно при чётном m и κ < −m — найдено доказательством). — `depth_scaled_stackGain_le_exp`
   - **оптимальная глубина усиления**: `c₁/m + c₂ m/x ≥ 2√(c₁c₂/x)`, равенство в `m* = √(c₁x/c₂)` — объём данных задаёт глубину. — `optimal_amplification_depth`, `amplification_value_at_opt`
