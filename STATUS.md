@@ -222,6 +222,7 @@
   - диадическое значение с нормальной формой `valMid t = leafSum t / 2^d`; нуль без третьего конструктора. — `valMid`, `valMid_eq_leafSum_div_pow`, `valMid_node_neg_pos`
   - потолок знаменателей: на глубине `p+1` знаменатель `valMid` делит `2^(p+1)` (жёсткий потолок вместо экспоненциального роста знаменателей). — `valMid_den_dvd`
   - структурный поворот `rot` — циклотомический (порядок `2^(d+1)`), точная изометрия по сумме квадратов листьев без тригонометрии. — `rot`, `rot_node`, `rot_sqSum`, `rot_node_neg_pos`
+  - изоморфизм с гиперкубом: `rebuild f` по таблице листьев `f : List Bool → DyadTree 0`, `path (rebuild f) bs = f bs` на путях длины `k` — `valMid` глубины `k` есть многолинейная оценка по `HC k` (`Dust`). — `path`, `rebuild`, `path_rebuild`
 - [Ambig.lean](Hagi/Core/Ambig.lean) — lse(v ↦ z_v + c) = lse(z) + c. — `lse_shift`
 - [Attention.lean](Hagi/Core/Attention.lean) — при p_i ≥ 0 норма ошибки взвешенного выхода не превосходит Σ_i p_i·‖e_i‖. — `attention_error_damped_sum`
 - [BlockDiag.lean](Hagi/Core/BlockDiag.lean) — блок k действия блочно-диагональной матрицы M на стекованный вектор равен M_k, умноженной на соответствующий срез вектора. — `blockDiagonal'_mulVec_apply`
