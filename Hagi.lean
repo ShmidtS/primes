@@ -151,6 +151,7 @@ import Hagi.Theory.BennettClip
 import Hagi.Theory.MOPDSafeConsolidation
 import Hagi.Theory.StackDepthLower
 import Hagi.Theory.StackDepthCond
+import Hagi.Theory.StackClassOptimality
 import Hagi.Theory.BennettHoldout
 import Hagi.Theory.JVPStep
 import Hagi.Probability.Catoni
