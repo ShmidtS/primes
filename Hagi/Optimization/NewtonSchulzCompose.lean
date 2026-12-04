@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Data.Matrix.Basic
 import Hagi.Optimization.PolarExpressCert
 
 /-!
@@ -39,27 +40,220 @@ theorem compose_cert {α : Type*} [LE α] (C : Chain α) : ∀ K x, C.lo 0 ≤ x
       obtain ⟨a, b⟩ := ih x h1 h2
       exact C.step K (iter C K x) a b
 
-/-- Для расписания Newton–Schulz: шаги — `p5 a b c`, интервалы — подайте сертификаты
-каждого шага (например из `polar_express_step_bound_up` или `polar_express_step_bound_down_end` с коэффициентами
-расписания) — и `compose_cert` даёт итоговый интервал. -/
-def nsChain (coef : ℕ → ℝ × ℝ × ℝ) (lo hi : ℕ → ℝ)
-    (step : ∀ k x, lo k ≤ x → x ≤ hi k →
-      lo (k + 1) ≤ Hagi.Optimization.p5 (coef k).1 (coef k).2.1 (coef k).2.2 x ∧
-        Hagi.Optimization.p5 (coef k).1 (coef k).2.1 (coef k).2.2 x ≤ hi (k + 1)) :
-    (Chain ℝ) where
-  f k x := Hagi.Optimization.p5 (coef k).1 (coef k).2.1 (coef k).2.2 x
-  lo := lo
-  hi := hi
-  step := step
+/-- Purely monotone step (Q >= 0 on all of [lo, hi], left of the parabola vertex). -/
+theorem polar_express_step_bound_up_left (a b c lo hi BL BH : ℝ)
+    (hc : 0 ≤ c) (hlo : 0 ≤ lo) (hleh : lo ≤ hi)
+    (hv : 3 * b + 10 * c * (hi * hi) ≤ 0) (hQ : 0 ≤ polarQ a b c (hi * hi))
+    (hn : BL ≤ p5 a b c lo) (hx : p5 a b c hi ≤ BH)
+    {x : ℝ} (hxlo : lo ≤ x) (hxhi : x ≤ hi) : BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH := by
+  have hQA : ∀ z ∈ Set.Ioo lo hi, 0 ≤ polarQ a b c (z * z) := by
+    intro z ⟨hz1, hz2⟩
+    have hz0 : 0 ≤ z := by linarith
+    exact polarQ_nonneg_left a b c (z * z) (hi * hi) hc (by nlinarith) (by nlinarith) hv hQ
+  have hmono := p5_monotoneOn_of_Q a b c lo hi hQA
+  exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
+         le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
 
-/-- **Перенос на произвольное расписание**: 10 шагов (или любое `K`) с пошаговыми
-сертификатами дают `σ ∈ [lo 0, hi 0] ↦ [lo K, hi K]`. -/
-theorem ns_schedule_cert (coef : ℕ → ℝ × ℝ × ℝ) (lo hi : ℕ → ℝ) (K : ℕ)
-    (step : ∀ k x, lo k ≤ x → x ≤ hi k →
-      lo (k + 1) ≤ Hagi.Optimization.p5 (coef k).1 (coef k).2.1 (coef k).2.2 x ∧
-        Hagi.Optimization.p5 (coef k).1 (coef k).2.1 (coef k).2.2 x ≤ hi (k + 1))
-    (x : ℝ) (hx1 : lo 0 ≤ x) (hx2 : x ≤ hi 0) :
-    lo K ≤ iter (nsChain coef lo hi step) K x ∧ iter (nsChain coef lo hi step) K x ≤ hi K :=
-  compose_cert _ K x hx1 hx2
+/-- Purely monotone step (Q >= 0 on all of [lo, hi], right of the parabola vertex). -/
+theorem polar_express_step_bound_up_right (a b c lo hi BL BH : ℝ)
+    (hc : 0 ≤ c) (hlo : 0 ≤ lo) (hleh : lo ≤ hi)
+    (hv : 0 ≤ 3 * b + 10 * c * (lo * lo)) (hQ : 0 ≤ polarQ a b c (lo * lo))
+    (hn : BL ≤ p5 a b c lo) (hx : p5 a b c hi ≤ BH)
+    {x : ℝ} (hxlo : lo ≤ x) (hxhi : x ≤ hi) : BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH := by
+  have hQC : ∀ z ∈ Set.Ioo lo hi, 0 ≤ polarQ a b c (z * z) := by
+    intro z ⟨hz1, _⟩
+    exact polarQ_nonneg_right a b c (z * z) (lo * lo) hc (by nlinarith) hv hQ
+  have hmono := p5_monotoneOn_of_Q a b c lo hi hQC
+  exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
+         le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
+
+/-- Purely monotone step when `9b² ≤ 20ac` (Q >= 0 everywhere, no critical points). -/
+theorem polar_express_step_bound_disc_nonpos (a b c lo hi BL BH : ℝ)
+    (hc : 0 < c) (hdisc : 9 * b ^ 2 ≤ 20 * a * c) (hleh : lo ≤ hi)
+    (hn : BL ≤ p5 a b c lo) (hx : p5 a b c hi ≤ BH)
+    {x : ℝ} (hxlo : lo ≤ x) (hxhi : x ≤ hi) : BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH := by
+  have hQ : ∀ z ∈ Set.Ioo lo hi, 0 ≤ polarQ a b c (z * z) := by
+    intro z _
+    have hmul : 0 ≤ 20 * c * polarQ a b c (z * z) := by
+      have hid : 20 * c * polarQ a b c (z * z) =
+          (10 * c * (z * z) + 3 * b) ^ 2 + (20 * a * c - 9 * b ^ 2) := by
+        unfold polarQ; ring
+      rw [hid]
+      nlinarith [sq_nonneg (10 * c * (z * z) + 3 * b)]
+    exact nonneg_of_mul_nonneg_right hmul (by linarith)
+  have hmono := p5_monotoneOn_of_Q a b c lo hi hQ
+  exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
+         le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
+
+/-- Step `DOWN -> gap G2 -> UP` (when `lo` is already right of the first root). -/
+theorem polar_express_step_bound_down_up (a b c lo hi e2 d1 BL BH : ℝ)
+    (ha : 0 ≤ a) (hb : b ≤ 0) (hc : 0 ≤ c) (hlo : 0 ≤ lo)
+    (hg0 : lo ≤ e2) (hg1 : e2 ≤ d1) (hg2 : d1 ≤ hi)
+    (hB1 : polarQ a b c (lo * lo) ≤ 0) (hB2 : polarQ a b c (e2 * e2) ≤ 0)
+    (hC1 : 0 ≤ 3 * b + 10 * c * (d1 * d1)) (hC2 : 0 ≤ polarQ a b c (d1 * d1))
+    (hn1 : BL ≤ p5 a b c e2) (hn2 : BL ≤ p5 a b c d1)
+    (hn3 : BL ≤ a * e2 + b * d1 ^ 3 + c * e2 ^ 5)
+    (hx1 : p5 a b c lo ≤ BH) (hx2 : p5 a b c hi ≤ BH)
+    (hx3 : a * d1 + b * e2 ^ 3 + c * d1 ^ 5 ≤ BH)
+    {x : ℝ} (hxlo : lo ≤ x) (hxhi : x ≤ hi) : BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH := by
+  have hQB : ∀ z ∈ Set.Ioo lo e2, polarQ a b c (z * z) ≤ 0 := by
+    intro z ⟨hz1, hz2⟩
+    exact polarQ_nonpos_mid a b c (z * z) (lo * lo) (e2 * e2)
+      (by nlinarith) (by nlinarith) hB1 hB2 hc
+  have hQC : ∀ z ∈ Set.Ioo d1 hi, 0 ≤ polarQ a b c (z * z) := by
+    intro z ⟨hz1, _⟩
+    exact polarQ_nonneg_right a b c (z * z) (d1 * d1) hc (by nlinarith) hC1 hC2
+  rcases le_or_gt x e2 with hxB | hxB
+  · have hanti := p5_antitoneOn_of_Q a b c lo e2 hQB
+    exact ⟨le_trans hn1 (hanti ⟨hxlo, hxB⟩ ⟨hg0, le_refl e2⟩ hxB),
+           le_trans (hanti ⟨le_refl lo, hg0⟩ ⟨hxlo, hxB⟩ hxlo) hx1⟩
+  rcases le_or_gt x d1 with hxG2 | hxG2
+  · have hbox := p5_monomial_box a b c e2 d1 x ha hb hc (by linarith [hlo, hg0]) (le_of_lt hxB) hxG2
+    exact ⟨le_trans hn3 hbox.1, le_trans hbox.2 hx3⟩
+  · have hmono := p5_monotoneOn_of_Q a b c d1 hi hQC
+    exact ⟨le_trans hn2 (hmono ⟨le_refl d1, hg2⟩ ⟨le_of_lt hxG2, hxhi⟩ (le_of_lt hxG2)),
+           le_trans (hmono ⟨le_of_lt hxG2, hxhi⟩ ⟨hg2, le_refl hi⟩ hxhi) hx2⟩
+
+
+/-- Sequential composition of `p5` polynomials over a list of `(a, b, c)`. -/
+def p5Chain : List (ℝ × ℝ × ℝ) → ℝ → ℝ
+  | [], x => x
+  | (a, b, c) :: rest, x => p5Chain rest (p5 a b c x)
+
+@[simp] theorem p5Chain_nil (x : ℝ) : p5Chain [] x = x := rfl
+
+@[simp] theorem p5Chain_cons (a b c : ℝ) (rest : List (ℝ × ℝ × ℝ)) (x : ℝ) :
+    p5Chain ((a, b, c) :: rest) x = p5Chain rest (p5 a b c x) := rfl
+
+theorem p5Chain_append (s₁ s₂ : List (ℝ × ℝ × ℝ)) (x : ℝ) :
+    p5Chain (s₁ ++ s₂) x = p5Chain s₂ (p5Chain s₁ x) := by
+  induction s₁ generalizing x with
+  | nil => rfl
+  | cons hd tl ih =>
+      rcases hd with ⟨a, b, c⟩
+      simp only [List.cons_append, p5Chain_cons]
+      exact ih (p5 a b c x)
+
+/-- Per-step interval certificate for one polynomial `p5 a b c`. -/
+def PolarStepCert (a b c lo hi BL BH : ℝ) : Prop :=
+  ∀ {x : ℝ}, lo ≤ x → x ≤ hi → BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH
+
+/-- Inductive certificate chain: maps `[lo, hi]` into `[BL, BH]`. -/
+inductive PolarChainCert : ℝ → ℝ → List (ℝ × ℝ × ℝ) → ℝ → ℝ → Prop where
+  | nil {lo hi BL BH : ℝ} (hlo : BL ≤ lo) (hhi : hi ≤ BH) : PolarChainCert lo hi [] BL BH
+  | cons {a b c lo hi midL midH BL BH : ℝ} {rest : List (ℝ × ℝ × ℝ)}
+      (hstep : PolarStepCert a b c lo hi midL midH)
+      (hrest : PolarChainCert midL midH rest BL BH) :
+      PolarChainCert lo hi ((a, b, c) :: rest) BL BH
+
+/-- **Main composition theorem**: any chain of certified `p5` steps maps `[lo, hi]`
+into `[BL, BH]`. -/
+theorem polar_express_compose_cert {lo hi BL BH : ℝ} {steps : List (ℝ × ℝ × ℝ)}
+    (hcert : PolarChainCert lo hi steps BL BH) {x : ℝ} (hx1 : lo ≤ x) (hx2 : x ≤ hi) :
+    BL ≤ p5Chain steps x ∧ p5Chain steps x ≤ BH := by
+  induction hcert generalizing x with
+  | nil hlo hhi => exact ⟨le_trans hlo hx1, le_trans hx2 hhi⟩
+  | cons hstep _ ih =>
+      have hm := hstep hx1 hx2
+      exact ih hm.1 hm.2
+
+/-- Concatenation of two certified chain segments. -/
+theorem PolarChainCert.append {lo hi mL mH BL BH : ℝ} {s₁ s₂ : List (ℝ × ℝ × ℝ)}
+    (h₁ : PolarChainCert lo hi s₁ mL mH) (h₂ : PolarChainCert mL mH s₂ BL BH) :
+    PolarChainCert lo hi (s₁ ++ s₂) BL BH := by
+  induction h₁ with
+  | nil hlo hhi =>
+      cases h₂ with
+      | nil hlo2 hhi2 => exact .nil (le_trans hlo2 hlo) (le_trans hhi hhi2)
+      | cons hstep hrest =>
+          refine .cons (fun hx1 hx2 => hstep (le_trans hlo hx1) (le_trans hx2 hhi)) hrest
+  | cons hstep _ ih => exact .cons hstep (ih h₂)
+
+/-- Repeating one step `k` times inside an invariant box `[lo, hi]`. -/
+theorem polar_express_iterate_invariant {a b c lo hi : ℝ}
+    (hstep : PolarStepCert a b c lo hi lo hi)
+    (k : ℕ) {x : ℝ} (hx1 : lo ≤ x) (hx2 : x ≤ hi) :
+    lo ≤ (p5 a b c)^[k] x ∧ (p5 a b c)^[k] x ≤ hi := by
+  induction k generalizing x with
+  | zero => exact ⟨hx1, hx2⟩
+  | succ k ih =>
+      have hm := hstep hx1 hx2
+      simpa [Function.iterate_succ_apply] using ih hm.1 hm.2
+
+theorem p5Chain_replicate (k : ℕ) (a b c x : ℝ) :
+    p5Chain (List.replicate k (a, b, c)) x = (p5 a b c)^[k] x := by
+  induction k generalizing x with
+  | zero => rfl
+  | succ k ih => simp [List.replicate_succ, Function.iterate_succ_apply, ih]
+
+theorem PolarChainCert.replicate_invariant {a b c lo hi : ℝ}
+    (hstep : PolarStepCert a b c lo hi lo hi) (k : ℕ) :
+    PolarChainCert lo hi (List.replicate k (a, b, c)) lo hi := by
+  induction k with
+  | zero => exact .nil le_rfl le_rfl
+  | succ k ih => exact .cons hstep ih
+
+
+open Matrix
+
+/-- Rectangular PolarExpress-3mm for a matrix of any shape `m × n`. -/
+theorem polar_3mm_rect_eq {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
+    X * Xᵀ * (X * Xᵀ * X) = X * (Xᵀ * X) * (Xᵀ * X) := by
+  simp only [Matrix.mul_assoc]
+
+/-- Left Gram factorization without dimension restrictions. -/
+theorem polar_3mm_rect_gram_left {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
+    (X * Xᵀ) * (X * Xᵀ) * X = X * (Xᵀ * X) * (Xᵀ * X) := by
+  simp only [Matrix.mul_assoc]
+
+/-- Right Gram factorization. -/
+theorem polar_3mm_rect_gram_right {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
+    (Xᵀ * X) * (Xᵀ * X) = Xᵀ * (X * Xᵀ) * X := by
+  simp only [Matrix.mul_assoc]
+
+/-- Matrix step polynomial on `Matrix m n ℝ`. -/
+def p5Mat {m n : Type*} [Fintype m] [Fintype n] (a b c : ℝ) (X : Matrix m n ℝ) : Matrix m n ℝ :=
+  a • X + b • (X * (Xᵀ * X)) + c • (X * (Xᵀ * X) * (Xᵀ * X))
+
+/-- Left Gram form `P_L * X` with `P_L = aI + b(XXᵀ) + c(XXᵀ)²` (`m×m`, best for `m ≤ n`). -/
+theorem p5Mat_eq_left_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
+    (a b c : ℝ) (X : Matrix m n ℝ) :
+    p5Mat a b c X =
+      (a • (1 : Matrix m m ℝ) + b • (X * Xᵀ) + c • ((X * Xᵀ) * (X * Xᵀ))) * X := by
+  unfold p5Mat
+  simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_assoc]
+
+/-- Right Gram form `X * P_R` with `P_R = aI + b(XᵀX) + c(XᵀX)²` (`n×n`, best for `n ≤ m`). -/
+theorem p5Mat_eq_right_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (a b c : ℝ) (X : Matrix m n ℝ) :
+    p5Mat a b c X =
+      X * (a • (1 : Matrix n n ℝ) + b • (Xᵀ * X) + c • ((Xᵀ * X) * (Xᵀ * X))) := by
+  unfold p5Mat
+  simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, Matrix.mul_assoc]
+
+/-- Compatibility with transpose (bridge to the tall branch of `MuonDescentW1Rect`). -/
+theorem p5Mat_transpose {m n : Type*} [Fintype m] [Fintype n] (a b c : ℝ) (X : Matrix m n ℝ) :
+    (p5Mat a b c X)ᵀ = p5Mat a b c Xᵀ := by
+  unfold p5Mat
+  simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_mul,
+    Matrix.transpose_transpose, Matrix.mul_assoc]
+
+/-- Composition of the matrix step over a list of coefficients. -/
+def p5MatChain {m n : Type*} [Fintype m] [Fintype n] :
+    List (ℝ × ℝ × ℝ) → Matrix m n ℝ → Matrix m n ℝ
+  | [], X => X
+  | (a, b, c) :: rest, X => p5MatChain rest (p5Mat a b c X)
+
+theorem p5MatChain_transpose {m n : Type*} [Fintype m] [Fintype n]
+    (steps : List (ℝ × ℝ × ℝ)) (X : Matrix m n ℝ) :
+    (p5MatChain steps X)ᵀ = p5MatChain steps Xᵀ := by
+  induction steps generalizing X with
+  | nil => rfl
+  | cons hd tl ih =>
+      rcases hd with ⟨a, b, c⟩
+      rw [p5MatChain, p5MatChain]
+      have h := ih (p5Mat a b c X)
+      rw [h, p5Mat_transpose]
+
 
 end Hagi.Optimization.NewtonSchulzCompose
