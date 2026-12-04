@@ -558,6 +558,7 @@ import Hagi.Theory.SafeStep
 import Hagi.Theory.MasterTheorem
 import Hagi.Theory.MasterEF
 import Hagi.Theory.OnlinePL
+import Hagi.Theory.TemporalQuantum
 import Hagi.Theory.MDLPrune
 import Hagi.Theory.MDLPruneRank
 import Hagi.Theory.MacroExpansion
