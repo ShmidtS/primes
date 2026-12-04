@@ -1502,3 +1502,30 @@ one needs `σ_i (p5Mat a b c X) = p5 a b c (σ_i X)` for the odd polynomial `a x
 (SVD-polynomial lemma; Mathlib lacks it for ℝ rectangular). Route: via `Matrix.IsHermitian`
 of `XᵀX` (eigenvalues of `(XᵀX)^k`) + `Matrix.singularValues` in Mathlib ≥ the `Matrix.SVD`
 API; estimate 60–100 tactic iterations. Then `‖p5MatChain steps X − msign X‖` follows.
+
+### UNPARKED → PROVEN (f34bdfb8): `StackDepthCond` — general finite-context stack bound
+
+Exact statement (file parked at `.tmp/parked/StackDepthCond.lean`, 190 lines):
+`deficitA p q = condGap p + Σ_a pA p a · KL(pYa p a ‖ q a)` for `SeesOnlyA q`,
+where `condGap p := condHA p − condHAB p = Σ_a Σ_b p_ab KL(p_{Y|ab} ‖ p_{Y|a})`.
+First pass: 30 type errors (hand-rolled `Finset` sums with logs; `Real.log_div`
+needs both `≠ 0`; `klDef_eq_ceDef_sub (q p) (hp : ∀ v, p v ≠ 0)`; `ceDef_linear` /
+`klDef_nonneg_of_support` live in `Hagi.Probability.FiniteLogScore`, not `Prelude`).
+Root cause: tooling, not mathematics. Unpark route: (a) add a `FiniteLogScore`
+helper `kl_row_eq_ce_sub_ce` + `sum_mul_ce` next to `condHAB_le_condHA`, or
+(b) wait for a Lean-side assistant pass. Binary case stays proven (`StackDepthLower`).
+
+## StackDepthCond — unparked and proven (f34bdfb8)
+
+User instruction: do not park. Outcome: `Hagi/Theory/StackDepthCond.lean`, sorry-free,
+axioms `[propext, Classical.choice, Quot.sound]`. ~120 tactic iterations; the unblocking
+lessons (recorded for the next ℝ-sum module):
+- `Finset.mul_sum` / `sum_neg_distrib` fail on `A * -(Σ …)`: apply `mul_neg` with EXPLICIT
+  arguments first, then `Finset.mul_sum` via a `have hms := …` with explicit `(s f a)`.
+- `Real.log_div` requires both `≠ 0`; `klDef_eq_ceDef_sub (q p) (hp : ∀ v, p v ≠ 0)`;
+  `mul_div_cancel_left₀ b ha : a * b / a = b`; `div_mul_cancel₀ b ha : b / a * a = b`.
+- `ceDef q p = -Σ q·log p`; never `ring`/`field_simp` near logs (normalises `log(a/b)` into
+  `log(a*b⁻¹)`); use `Real.log_div` and `congr 1; ring` on the argument only.
+- Keep `pYab`/`pYa` folded (`hpY : pYab … = p / pAB := rfl`) and unfold only at the leaf.
+Core identity: `condHA − condHAB = Σ_a Σ_b p_ab KL(p_{Y|ab}‖p_{Y|a})` (no Jensen).
+Main: `deficitA p q = I(b;Y|a) + Σ_a p_a KL(p_{Y|a}‖q_a)`; `no_optimal_a_only`.
