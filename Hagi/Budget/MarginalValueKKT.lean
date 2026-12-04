@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Hagi.Budget.DesignOpt
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
@@ -218,5 +219,21 @@ theorem shadow_price_exists_interior
     have h1 : d i * c k = d k * c i := (div_eq_div_iff hci hck).1 h'
     field_simp [hck, hci] at h1 ⊢
     linarith
+
+
+/-- **Мост к `shadow_price_sum_identity`**: во внутреннем оптимуме суммарная
+предельная ценность равна λ · ∑ c_i — тождество, которое раньше требовало посылку
+`∀ j, marg j = λ c j`, теперь выведено из условия оптимальности. -/
+theorem shadow_price_sum_of_interior
+    {ι : Type} [Fintype ι] [DecidableEq ι]
+    (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (d : ι → ℝ) (k : ι)
+    (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
+    (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
+    (hpos : ∀ i, 0 < x i)
+    (hd : ∀ i, RightDerivAt (e i) (x i) (d i))
+    (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i)) :
+    ∑ i, d i = (d k / c k) * ∑ i, c i :=
+  Hagi.Budget.shadow_price_sum_identity ι d c (d k / c k)
+    (shadow_price_exists_interior e c B x d k hc hx hcost hmax hpos hd hdl)
 
 end Hagi.Budget.MarginalValueKKT

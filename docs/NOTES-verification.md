@@ -1267,5 +1267,5 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - Раньше `DesignOpt.shadow_price_sum_identity` / `WaterFilling.marginalValue_law` брали `∀ j, marg j = λ c j` как гипотезу. Теперь для сепарабельной задачи это необходимое условие: в максимуме неактивный (`x_j = 0`) не имеет большей предельной ценности на единицу цены, чем активный (`x_k > 0`).
 - Доказательство — перенос `ε` бюджета (сохраняет стоимость точно) + ε-форма односторонней производной; `η = g / (2(1/c_j + 1/c_k))` гарантирует `(d_k+η)/c_k < (d_j−η)/c_j`.
-- Внутренний оптимум доказан (`marginal_value_interior_eq`, `shadow_price_exists_interior`): тот же перенос, правая производная в `x_j` вместо `0`; равенство — антисимметрия двух применений.
+- Внутренний оптимум доказан (`marginal_value_interior_eq`, `shadow_price_exists_interior`): тот же перенос, правая производная в `x_j` вместо `0`; равенство — антисимметрия двух применений; `shadow_price_sum_of_interior` замыкает на `shadow_price_sum_identity` (ι : Type, явный аргумент).
 - Lean-уроки: `subst` после `split_ifs` устраняет `i`; `Finset.sum_erase_add s f h : ∑ x ∈ s.erase a, f x + f a = ∑ x ∈ s, f x`; `field_simp` на неравенствах без знака знаменателя опасен — `div_le_div_of_nonneg_right`.
