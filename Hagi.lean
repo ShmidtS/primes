@@ -377,6 +377,7 @@ import Hagi.Unified.RepairCost
 import Hagi.Unified.ReplayCompute
 import Hagi.Unified.RepairShare
 import Hagi.Unified.RepairShareOpt
+import Hagi.Unified.RepairMarginal
 import Hagi.Unified.CertifiedStepCompose
 import Hagi.Unified.IdealModel
 import Hagi.Semantics.FunctionalState
