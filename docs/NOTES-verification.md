@@ -1495,3 +1495,10 @@ Input: Table 3 (MiniMax-M4) coefficients supplied as exact decimals → `Fractio
 - FLOPs note: canonical `(aI+bG+cG²)X` = 4m²n+2m³, 3mm = 6m²n — equal at m=n;
   the user's 25%/19.2% is w.r.t. the 5-matmul form. Not a correctness issue.
 - `DERIVED-CONFIG` Muon exclusion lifted; TO-CODE 56 is now DONE.
+
+### Next (not started): matrix-level Table 3 via singular values
+Scalar certificate `table3_sigma` is per singular value. To lift to `p5MatChain steps X`
+one needs `σ_i (p5Mat a b c X) = p5 a b c (σ_i X)` for the odd polynomial `a x + b x³ + c x⁵`
+(SVD-polynomial lemma; Mathlib lacks it for ℝ rectangular). Route: via `Matrix.IsHermitian`
+of `XᵀX` (eigenvalues of `(XᵀX)^k`) + `Matrix.singularValues` in Mathlib ≥ the `Matrix.SVD`
+API; estimate 60–100 tactic iterations. Then `‖p5MatChain steps X − msign X‖` follows.
