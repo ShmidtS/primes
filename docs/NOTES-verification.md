@@ -527,6 +527,18 @@ ANF (`2^k` монoмов × `k` = `W_sup`). Единый вывод: факто�
 «сжатие лог-множителя в 4 раза» — не здесь: union-штрафа нет вовсе; `log`-фактор возникает
 только в `anytime_stop_iid` через `log(1/δ)` в `a`, и он от сетки не зависит.
 
+### Репозиторий `lefttosolve2/open-math-agents` (новый источник в цели) — аудит
+Доступ: `git clone` падает (2.7 ГБ, invalid index-pack), API/raw — 429 (прокси fake-IP
+`198.18.0.18`), читается только HTML blob-страниц (`rawLines` в JSON). Содержимое: реестр
+**открытых** проблем из arXiv (теория чисел, комбинаторика, алгебра; `statements/` — тысячи
+`arxiv-*.lean`, `proofs/` — попытки агентов), а не база готовых лемм. По ключевым словам
+(Hadamard, Le Cam, Pinsker, minimax, entropy, Behrend, Gram) — 0 попаданий; `settled_elsewhere.json`
+пуст. Релевантные statement-файлы — открытые гипотезы, не наш профиль: `aist-optimal-komlos-constant`
+(K* ∈ [1+√2, 6.9013)), `aist-hebbian-antihebbian-global-stability` (глобальная сходимость
+Hebbian/anti-Hebbian для `0 < τ ≤ 1/2` — гипотеза Lipshutz). Вывод: для закрытия `HONEST-GAP`
+и нижних границ источник не даёт ничего; `Mathlib.Analysis.Matrix` в этой версии отсутствует,
+`exact?`/`apply?` на `det(YᵀY) ≤ ∏‖y_j‖²` леммы не находят.
+
 ### Запарковано: неравенство Адамара для грамиана (`Δ_orth ≥ 1`)
 `exact?` на `det (YᵀY) ≤ ∏ ‖y_j‖²` не нашёл лемму в собранной Mathlib; `Mathlib.Analysis.Matrix`
 не собрана (olean incompatible), пересборка — десятки минут. Доказуемые крайние случаи
