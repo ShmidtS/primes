@@ -589,6 +589,7 @@ import Hagi.Theory.FactLedger
 import Hagi.Theory.RangeWrap
 import Hagi.Theory.AdaptiveContext
 import Hagi.Theory.CoverageReading
+import Hagi.Theory.WindowQuadratic
 import Hagi.Theory.KnowledgeConsolidation
 import Hagi.Theory.RepairForgetting
 import Hagi.Theory.ArchiverCodeLength
