@@ -56,7 +56,9 @@ Holdout/LCB/cosine в структуру не вошли: их теоремы н
 расписание, в т.ч. 10-шаговое M4 Table 3 при наличии коэффициентов),
 `polar_3mm_rect_eq` (3-matmul, прямоугольные матрицы), `muon_momentum_third`
 (⟨G, X⟩ ≥ ‖G‖_F/3 при антикогерентном сбросе), `mup_scale_invariance`.
-Малые σ < 1/2 остаются HONEST-GAP до инстанциации Table 3 (TO-CODE 56).
+**Малые σ закрыты:** `Hagi.Optimization.Table3Cert.table3_sigma` — 10-шаговое расписание
+Table 3 (MiniMax-M4) переводит `σ ∈ [10⁻⁵, 1]` в `[0.99687, 1.002]` (формально,
+коэффициенты — точные рациональные). HONEST-GAP малых σ снят.
 
 Вторая сборка (v2): `hagi_master_v35` ([MasterTheoremV3.lean:458](Hagi/Theory/MasterTheoremV3.lean)) —
 (1)–(14) машины + (O7) ∧ (O1)–(O6) ОДНОЙ конъюнкцией ((O7) — контракт

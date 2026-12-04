@@ -450,6 +450,7 @@ import Hagi.Pretraining.Speedrun
 import Hagi.Optimization.OptimizerVariants
 import Hagi.Optimization.PolarExpressCert
 import Hagi.Optimization.NewtonSchulzCompose
+import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.PercolationPath
 import Hagi.Optimization.Checkpoint
 import Hagi.Probability.GibbsCore
@@ -513,6 +514,7 @@ import Hagi.Model.Routing
 import Hagi.Model.Logic.VennHead
 import Hagi.Contracts.LogicChoiceCert
 import Hagi.Cert.Core
+import Hagi.Cert.CommitLog
 import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 import Hagi.Cert.StepGen
