@@ -1269,3 +1269,8 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Доказательство — перенос `ε` бюджета (сохраняет стоимость точно) + ε-форма односторонней производной; `η = g / (2(1/c_j + 1/c_k))` гарантирует `(d_k+η)/c_k < (d_j−η)/c_j`.
 - Внутренний оптимум доказан (`marginal_value_interior_eq`, `shadow_price_exists_interior`): тот же перенос, правая производная в `x_j` вместо `0`; равенство — антисимметрия двух применений; `shadow_price_sum_of_interior` замыкает на `shadow_price_sum_identity` (ι : Type, явный аргумент).
 - Lean-уроки: `subst` после `split_ifs` устраняет `i`; `Finset.sum_erase_add s f h : ∑ x ∈ s.erase a, f x + f a = ∑ x ∈ s, f x`; `field_simp` на неравенствах без знака знаменателя опасен — `div_le_div_of_nonneg_right`.
+
+## HAGI_v2 5b37440 — worst-гейт по ВСЕМ окнам
+
+- Изменение: если стратификация (словарные окна) отбросила часть окон, гейт дополнительно судит по всем окнам: harm_all = clip(-d, -1, 1).mean(), r_all = paired_margin_eb_clipped(-d, c=1.0, n_states, δ=0.05), откат если (harm_all − r_all) − WORST_TOL_ROLLBACK > 0; берётся строгое из двух решений.
+- Соответствие теории: это сдвинутый EB-порог TailGate (mean − radius ≤ tol) с односторонним клипом; клип harmed на [−1, 1] согласован с c = 1.0 радиуса. Регрессия test_stratified_gate_also_judges_non_dictionary_windows покрывает вред только на неселоварных окнах (+1.5) и отсутствие отката при малом вреде (+0.05). Сертифицировано FREE (соответствует формальному гейту).
