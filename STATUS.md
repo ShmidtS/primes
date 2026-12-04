@@ -542,6 +542,8 @@
   - предикат приёма для `Option ℝ`: `none ⇒ отказ`, `admitOption = true ⇒ значение конечно` — проверка конечности строго до порогов (NaN-прохождения как ok). — `admitOption`, `admitOption_none`, `admitOption_isSome`
 - [Hagi/Runtime/TwoCutoffAccum.lean](Hagi/Runtime/TwoCutoffAccum.lean) — целочисленный суб-сеточный аккумулятор: малые обновления не теряются (ответ на потерю малых шагов в `BF16Delta` и квантовщике EF21).
   - состояние `(W, acc)`, шаг `(W + (acc+r)/b, (acc+r) % b)`: `W·b + acc` растёт ровно на `r` (точно), `0 ≤ acc < b`; после `n` шагов — ровно `n·r`. — `step`, `step_invariant`, `step_acc_bound`, `iterate_invariant`
+- [Hagi/Theory/MasterCertV36.lean](Hagi/Theory/MasterCertV36.lean) — блок сертификации `hagi_master_v36`: конъюнкция (C1)–(C11), каждая — делегат к доказанной теореме.
+  - (C1)–(C3) разреженный каденс Ville (iid / условный / anytime-стоп), без union-штрафа; (C4)–(C5) гейт приёма по `ΔCE ≥ τ` над фоном — модель-фон не проходит; (C6) условие уменьшает энтропию; (C7)–(C8) Le Cam для всех алгоритмов и измельчение сетки; (C9) суб-сеточный аккумулятор сохраняет сумму; (C10) глубинное демпфирование; (C11) Ньютон–Шульц расходится только при `s² > 5`. — `hagi_master_v36`
 - [Hagi/Theory/HoltzItems.lean](Hagi/Theory/HoltzItems.lean) — ядра из arXiv:2612.03144 (Хольц), перенесённые на HAGI.
   - **глубинное демпфирование**: `(1+κ/m)^m ≤ e^κ` при `−m ≤ κ` (без посылки ложно при чётном m и κ < −m — найдено доказательством). — `depth_scaled_stackGain_le_exp`
   - **оптимальная глубина усиления**: `c₁/m + c₂ m/x ≥ 2√(c₁c₂/x)`, равенство в `m* = √(c₁x/c₂)` — объём данных задаёт глубину. — `optimal_amplification_depth`, `amplification_value_at_opt`
