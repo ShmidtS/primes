@@ -1540,3 +1540,7 @@ predictors with receptive field cut to `a` (`SeesOnlyA`), tasks = sources with
 `a`-only `q` — the field must grow to the dependency order. Combined with the earlier
 `leCam_two_point` / `nfl_budget`, this is the shape of the full-stack optimality proof
 requested in TO-CODE 57: `L = min_m I_m` (HONEST-GAP measurement) + `StackDepthCond`.
+
+## HAGI_v2 2b995b5, abf41d5 — feed_all_c.py SKIP_DIRS
+
+**Verdict: PASS** (tooling only; no model code). `.cursor/.vscode/extensions/.dotnet/.store/AppData/Temp/Cache` excluded from the feed scan. All HAGI_v2 commits through abf41d5 certified.
