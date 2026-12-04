@@ -345,6 +345,7 @@ import Hagi.Model.QuantizedAdvance
 import Hagi.Data.BytePatch
 import Hagi.Data.BoolVenn
 import Hagi.Data.AnfTransform
+import Hagi.Data.NandComplete
 import Hagi.Model.GDNBridge
 import Hagi.Model.GDNContraction
 import Hagi.Model.OrbitInvariant
