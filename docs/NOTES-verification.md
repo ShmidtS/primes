@@ -1331,3 +1331,10 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Verdict: FREE (no contradiction with theory), PARTIAL coverage.
 
 - Process: commit 390d62e5 landed with FAIL build AGAIN (chained commit after grep "FAIL" which returns 0). Rule reinforced: never pipe ci.sh into grep before commit; run bash scripts/ci.sh > log; grep -q "CI: PASS" log && git commit.
+
+## HAGI_v2 f96e852 — c_hat diagnostics for water-filling (TO-CODE 52): PARTIAL
+
+- Done: REPAIR_C_USED=1.0; _wf_c_hat = (median over active domains of sqrt(2 m_i (Delta_i - r*)) / Delta_i, c_used); rounds[-1][c_hat, c_used]. Matches RepairMarginal.margYield_share. Test covers 2 active domains.
+- Comment in code: shares x_i = ((1-r/Delta_i)/c)^2 do not depend on c in proportions - correct (c scales all shares; sum=1 fixes r*).
+- NOT done: (2) recompute r* when |c_hat - c_used| > 30% on two consecutive cycles; (3) pairwise consistency check (Delta_i - Delta_j)(Delta_i Delta_j - r(Delta_i+Delta_j)) ~ 0 and resid_model_violated flag. Diagnostics only.
+- Verdict: FREE, PARTIAL.
