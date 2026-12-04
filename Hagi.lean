@@ -517,6 +517,7 @@ import Hagi.Model.Logic.VennHead
 import Hagi.Contracts.LogicChoiceCert
 import Hagi.Cert.Core
 import Hagi.Cert.CommitLog
+import Hagi.Unified.StepProtocol
 import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 import Hagi.Cert.StepGen
