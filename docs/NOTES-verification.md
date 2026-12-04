@@ -1372,3 +1372,29 @@ Not implemented (still open):
 
 Formal anchors: `gdn_carry` / `carry_without_wrap_leaks` (Hagi/Model/GDNBridge.lean),
 `greedy_iff_const` (Hagi/Unified/BellmanPlan.lean), `GPMFreeRatio` (Hagi/Learning/).
+
+## M4 synthesis audit — NewtonSchulzCompose / PowerEnvelope / BennettJacobian (formal)
+
+**Formal (CI PASS, committed):**
+- `Hagi/Optimization/NewtonSchulzCompose.lean` (02be714c, 1471cb71): ℕ-`Chain`/`compose_cert`;
+  List-`p5Chain`/`PolarChainCert`/`polar_express_compose_cert`, `.append`,
+  `polar_express_iterate_invariant`, `p5Chain_replicate`, `PolarChainCert.replicate_invariant`;
+  4 monotonicity modes (`up_left`, `up_right`, `disc_nonpos`, `down_up`); rectangular 3mm
+  (`polar_3mm_rect_eq`, `p5Mat`, `p5Mat_eq_left/right_gram`, `p5Mat_transpose`,
+  `p5MatChain_transpose`). Transfer to any K-step schedule is now mechanical.
+- `Hagi/Energy/PowerEnvelope.lean` (0757d300): `E(f) = αCf + P_s/f ≥ 2√(αCP_s)`,
+  unique optimum `f* = √P_s/√(αC)` (`opEnergy_eq_two_sqrt_iff`).
+- `Hagi/Theory/BennettJacobianMajorizer.lean` (59ced108): `ce_remainder_perturb`,
+  `ce_bennett_jacobian_le` — `CE(f(θ+ηd)) ≤ CE0 + min(Bennett, −ηA + η²R²/8) + 2ρ η²‖d‖²`,
+  no `η ≤ 1`.
+
+**Numerical (own scripts, `.tmp/gen_check.py`, `.tmp/bj_check.py`):**
+- User's `certify_up_chain` BL-rounding trap CONFIRMED: fixed denominator 4096 gives
+  BL = 0 at step 1 from `[1e-5, 1]`; adaptive denominator preserves the certificate.
+- User's Table-3 certificate `[99687/100000, 501/500]` NOT VERIFIED — coefficients
+  (`input_file_0.txt`) absent from both repos.
+- Bennett∪Jacobian dominance CONFIRMED qualitatively (min ≥ 1× always); magnitude in my
+  model is 6.2× median (user: 2.57× / 4.09×) — distribution/parameter dependent, user's
+  script absent.
+
+**Not started from the M4 plan:** `MOPDSafeConsolidation`, `MSA2Hierarchical`.
