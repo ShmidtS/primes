@@ -1296,3 +1296,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - 3da25d2: REPAIR_TOP_SHARE default 0.4 -> 0 (by MarginalValueKKT), _repair_yield aligned by domain NAME (bug: len(bounds)==len(sample)+1 was always false after filtering), reports marginal value nat/byte per domain (matches shadow price idea). Regression test covers A forgotten/not repaired, C half-repaired. FREE.
 - Uncommitted (in progress by code agent): REPAIR_SHARE default "sqrt" -> "wf"; sum_raw checked BEFORE normalisation (tol 1e-6) per TO-CODE 49 item 2. Code matches RepairShareOpt: costs clamped >= 1e-3 (Delta>0), r* by prefix descent, (1-r/Delta)_+^2, inactive get 0. Theory uses single c for all domains; code c=1 implicit (no c^2) - consistent.
 - Not formalised: REPAIR_COST="anchor" (cost from accumulated forgetting) - low priority.
+
+## Audit of user syntheses vs Lean corpus
+
+- Method: 18 keyword searches (by meaning, not by guessed names) over Hagi/. All quantitative claims of both syntheses found EXCEPT the logit-boost closed form. Now proved: Hagi/Information/LogitBoost.lean (dictMass, strictMono, dictMass_at_boost, boost_eq_of_dictMass).
+- Not theorems (empirical prose only): "gradient flows into cheapest channel" (3.3) - only the counterexample trunk_vs_cache_not_implied backs it; "BYPASS_BOOST=8 harmful" - code observation.
+- Lean: Real.exp_lt_exp (not strictMono_exp), StrictMono.injective for uniqueness, div_eq_iff (h.ne'), div_lt_div_iff₀; Lean parses max 0 a ^ 2 / c ^ 2 as (max 0 a)^2/c^2.
