@@ -69,6 +69,7 @@ import Hagi.Pretraining.ProbeError
 import Hagi.Pretraining.RobustnessLaw
 import Hagi.Math.Foundations.StageCalculus
 import Hagi.Unified.CostComposition
+import Hagi.Unified.CostCompositionThree
 import Hagi.Theory.Compression
 import Hagi.Benchmarks.TernaryProbe
 import Hagi.StatMech.Hopfield.Model
