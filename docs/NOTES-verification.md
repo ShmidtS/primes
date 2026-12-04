@@ -1302,3 +1302,11 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Method: 18 keyword searches (by meaning, not by guessed names) over Hagi/. All quantitative claims of both syntheses found EXCEPT the logit-boost closed form. Now proved: Hagi/Information/LogitBoost.lean (dictMass, strictMono, dictMass_at_boost, boost_eq_of_dictMass).
 - Not theorems (empirical prose only): "gradient flows into cheapest channel" (3.3) - only the counterexample trunk_vs_cache_not_implied backs it; "BYPASS_BOOST=8 harmful" - code observation.
 - Lean: Real.exp_lt_exp (not strictMono_exp), StrictMono.injective for uniqueness, div_eq_iff (h.ne'), div_lt_div_iff₀; Lean parses max 0 a ^ 2 / c ^ 2 as (max 0 a)^2/c^2.
+
+## Two open bridges from "time quantum" + "double floor" syntheses — closed
+
+- temporal_quantum_tradeoff: Hagi/Theory/TemporalQuantum.lean (ticks_budget_tau_lower, tracking_ceiling_at_min_tau, ft_tau_lower_bound, tracking_ceiling_mono, tau_star_minimal): tau* = sqrt(H c_ft/B) is the minimal budget-admissible tick and the tracking ceiling v*tau*L/mu is monotone in tau, hence tau* optimal. 23/24 cited theorems existed (ebGap not found by name - irrelevant).
+- ef_step_contract_bridge: Hagi/Theory/EFStepBridge.lean (efStepContract, ef_contract_objective, ef_compose_decrease) in namespace Hagi.Theory (LayerLint: Unified layer 6 cannot import Theory layer 7).
+- double floor: ArchiverCodeLength.coder_sandwich (any UD coder >= H_bits; ideal coder <= H_bits + KL/ln2 + 1). 20/20 cited theorems existed.
+- Also: GDNContraction (beta in (0,2): |1-beta|^t contraction + convergence), LogitBoost (beta* closed form).
+- Process failure: commit 51889be0 landed with FAIL build (namespace rename broke compose reference) - fixed in 40e75a66. Rule: run lake build Hagi + ci.sh BEFORE git commit, chain with &&.
