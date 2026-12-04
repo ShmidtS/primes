@@ -1317,3 +1317,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - New this turn: Hagi/Theory/WindowQuadratic.lean (amgm_two, windowCost_quadratic_opt: w* = sqrt(a/c)). Placed in a SEPARATE module because inserting into CoverageReading shifted docanchors.lock (DOCANCHORS FAIL). Rule: new theorems -> new file unless lock regenerated.
 - AM-GM proof lesson: 20+ blind tactic iterations; the clean route is hkey: x + y - 2 sqrt(xy) = (sqrt x - sqrt y)^2 via Real.sqrt_mul + sq_sqrt, then sq_nonneg / sq_eq_zero_iff / Real.sqrt_inj.
 - Mathlib cache incident: C:/Users/shmid/mathlib4/.lake/build lost some oleans (DocString) after an interrupted build; restored by lake build Mathlib (18249 jobs, ~1 min).
+
+## Parked: NandComplete (NAND functional completeness)
+
+- Statement: every f : (Fin n -> Bool) -> Bool is a closed NandTerm (var | nand a b); proof by induction on n via last-argument split (if c then a else b = (c and a) or (not c and b)), liftT via Fin.castSucc (proved: eval_liftT, eval_andT/orT/notT/constT).
+- Stuck: base case Fin (0+1) vs Fin 1 elaboration (constT/notT with anonymous Fin (0+1) element; Subsingleton.elim needed for t = fun _ => t 0). 20+ tactic iterations. Not critical: AnfTransform + BoolVenn already give a complete enumeration basis for layer 0; NAND is an MDL-minimal basis only.
+- Plan if resumed: prove lemma one_var_ext : forall t : Fin 1 -> Bool, t = fun _ => t 0 via Fin.fin_one_eq_zero / funext; then 4-way by_cases with exact rfl-level evaluation.
