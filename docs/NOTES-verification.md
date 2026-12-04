@@ -1424,3 +1424,13 @@ PowerEnvelope: C 100→88 ⇒ E* −6.2%, f* +6.6% — exact (√0.88).
 
 **Blocked on input:** Table 3 rational coefficients (no `input_file_0.*` in either repo);
 without them `NewtonSchulzCompose` cannot instantiate the 10-step certificate.
+
+## HAGI_v2 7a9d11b — TO-CODE 55 (dV_hat gate, trunk_stalled)
+
+**Verdict: PASS.** `unified.py` `_maybe_widen`: after growth, `rho1 = _rho_free` is re-measured;
+`rho1 ≤ rho + 1e-9` ⇒ `ROLLBACK` (`dV_hat_not_negative`) with exact model restore
+(`_snapshot_model`, logits bit-equal) and `widen_tried` memo. `trunk_stalled`: `trunk_div
+= ΔCE_trunk (post − pre) ≥ 0` on the last 3 domains ⇒ `trunk_mask_k = 0`. Test
+`test_widen_rolls_back_when_potential_does_not_grow` covers the rollback.
+Sign correction: positive `trunk_div` = trunk forgetting; my TO-CODE 55 text said
+"`trunk_div ≤ 0` ⇒ stalled" — the code is right, the doc line was wrong.

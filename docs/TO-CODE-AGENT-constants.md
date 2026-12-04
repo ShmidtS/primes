@@ -1093,8 +1093,8 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    для potential-preserving шагов; структурный шаг обязан показывать ΔV̂ < 0.
 2. **Свежесть `rho_free`**: в entry класть `rho_free`, измеренный на ЭТОМ шаге (проба уже
    есть в `_rho_free`), а не `getattr(self, "_last_rho_free")` со прошлого `.grow`.
-3. **`trunk_stalled`**: cert_check перед TRUNK_MASK_K — если `trunk_div` (pre−post) на
-   последних `W` маскированных шагах ≤ 0 (trunk divergence не растёт), маскировку отключить
+3. **`trunk_stalled`**: cert_check перед TRUNK_MASK_K — если `trunk_div` (post−pre, ΔCE ствола) на
+   последних 3 доменах ≥ 0 (ствол забывает), маскировку отключить
    до конца эпохи и записать `trunk_stalled=True` (TO-CODE 53, п. 3).
 
 ## 56. Table 3 (Muon, 10 шагов) → формальный сертификат через `NewtonSchulzCompose`
