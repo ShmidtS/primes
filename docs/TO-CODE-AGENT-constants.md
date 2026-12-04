@@ -1081,3 +1081,18 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    `ΔV̂ < 0` хотя бы по одному компоненту (`rho_free`, `trunk_div`, спектральный хвост) —
    это необходимое условие из `greedy_not_optimal` (шаг в `I(n)` полезен iff открывает
    дальнейший спуск). Логировать `dV_hat` рядом с `drop` в каждом entry.
+
+## 55. Приём по потенциалу: `dV_hat` как gate (а не лог) + `trunk_stalled`
+
+Проверка 57a022f: `dV_hat` логируется, но не решает; `trunk_stalled` отсутствует.
+
+1. **Gate по `dV_hat`**: для шага с `drop = 0` и ценой > 0 (рост, freeze, TRUNK_MASK)
+   требовать `dV_hat[k] < 0` хотя бы для одного `k in {rho_free, trunk_div, spec_tail}`.
+   Если все компоненты `None` — шаг SKIP с `reason="no_dV"`, а не приём «вслепую».
+   Основание: `Hagi.Unified.BellmanPlan.greedy_iff_const` — жадный ΔJ₃-гейт корректен только
+   для potential-preserving шагов; структурный шаг обязан показывать ΔV̂ < 0.
+2. **Свежесть `rho_free`**: в entry класть `rho_free`, измеренный на ЭТОМ шаге (проба уже
+   есть в `_rho_free`), а не `getattr(self, "_last_rho_free")` со прошлого `.grow`.
+3. **`trunk_stalled`**: cert_check перед TRUNK_MASK_K — если `trunk_div` (pre−post) на
+   последних `W` маскированных шагах ≤ 0 (trunk divergence не растёт), маскировку отключить
+   до конца эпохи и записать `trunk_stalled=True` (TO-CODE 53, п. 3).

@@ -1348,3 +1348,27 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - 20.5M of 23.1M entries had count 0 (first vote, below threshold, do not vote): pure volume ballast. Now not written and unloaded from memory. Logits unchanged (n=0 never votes), counters of live entries preserved; regression test asserts both. Consistent with MDL: inactive entries are description length without predictive effect (ExactBypass ce=0 only for voting entries). FREE.
 - Note: dropping from memory loses the "first vote" history; a context re-seen will be re-created at n=1 on next vote - acceptable since n=0 carries no evidence.
+
+## HAGI_v2 57a022f — TO-CODE 53 (masked trunk pass, GDN carry) / 54 (dV_hat logging)
+
+**Verdict: PASS (PARTIAL vs 53/54 scope).**
+
+Verified by reading `hagi/models/optimal_lm.py` (L1052-1053, L1057) and
+`hagi/selfdev/unified.py` (`_rho_free`, L574-575, L1242):
+
+- `TRUNK_MASK_K`-masked step (every K-th step) forwards with `state = {"S1": None, "S2": None}`
+  so the GDN cheap channel is NOT carried INTO the masked pass (`gdn_carry=False`), while the
+  post-step state still becomes `carry` for the next step (GDN keeps training every step).
+  This matches TO-CODE 53 (SemCache/GDN masked) at the trunk-pass level.
+- `dV_hat = {trunk_div, rho_free}` is logged in every admission entry; `_rho_free` is now
+  measured before the growth gate and reused (one probe batch, seed 13, 128 windows).
+- Test `tests/test_state_carry_wrap.py` restores `TRUNK_MASK_K` after monkeypatching.
+
+Not implemented (still open):
+- `trunk_stalled` cert_check gate from TO-CODE 53 — absent (`rg trunk_stalled` -> 0 hits).
+- `dV_hat` is NOT used as an admission gate (only logged); `_last_rho_free` is set only in
+  `.grow`, so `rho_free` in a non-grow entry is stale (last grow). Harmless while log-only.
+- TO-CODE 52 items 2-3 (`r*` recompute, `resid_model_violated`) still absent.
+
+Formal anchors: `gdn_carry` / `carry_without_wrap_leaks` (Hagi/Model/GDNBridge.lean),
+`greedy_iff_const` (Hagi/Unified/BellmanPlan.lean), `GPMFreeRatio` (Hagi/Learning/).
