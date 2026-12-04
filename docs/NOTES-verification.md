@@ -1323,3 +1323,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Statement: every f : (Fin n -> Bool) -> Bool is a closed NandTerm (var | nand a b); proof by induction on n via last-argument split (if c then a else b = (c and a) or (not c and b)), liftT via Fin.castSucc (proved: eval_liftT, eval_andT/orT/notT/constT).
 - Stuck: base case Fin (0+1) vs Fin 1 elaboration (constT/notT with anonymous Fin (0+1) element; Subsingleton.elim needed for t = fun _ => t 0). 20+ tactic iterations. Not critical: AnfTransform + BoolVenn already give a complete enumeration basis for layer 0; NAND is an MDL-minimal basis only.
 - Plan if resumed: prove lemma one_var_ext : forall t : Fin 1 -> Bool, t = fun _ => t 0 via Fin.fin_one_eq_zero / funext; then 4-way by_cases with exact rfl-level evaluation.
+
+## HAGI_v2 0324f3c — masked trunk pass (TO-CODE 51): PARTIAL
+
+- Done: TRUNK_MASK_K=4 (env), every K-th step bypass_boost=0 (mask), _trunk_only_ce measures trunk CE on the same window grid before/after, entry["trunk_div"] = {pre, post, delta}. Regression test asserts K==4 and reports A/B: trunk_div +0.03..+0.13 -> -0.015..-0.14 (frozen book, 3 domains). Consistent with RelativeDivergenceGate (background cancels in delta).
+- NOT done: (a) only dictionary masked; SemCache/GDN carry not disabled (item 51.1); (b) trunk_div is diagnostics, no cert_check/trunk_stalled gate (item 51.2) - joint Admission still cannot fail on stalled trunk; (c) K=4 chosen by A/B, no formal K* (HONEST-GAP: BellmanPlan gives the criterion but not the number).
+- Verdict: FREE (no contradiction with theory), PARTIAL coverage.
