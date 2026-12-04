@@ -439,6 +439,7 @@ import Hagi.Optimization.SubspaceGrowth
 import Hagi.Optimization.AdaptiveCycle
 import Hagi.Optimization.DirectionPacking
 import Hagi.Energy.Landauer
+import Hagi.Energy.PowerEnvelope
 import Hagi.Pretraining.Speedrun
 import Hagi.Optimization.OptimizerVariants
 import Hagi.Optimization.PolarExpressCert
