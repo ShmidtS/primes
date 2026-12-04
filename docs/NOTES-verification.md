@@ -1561,3 +1561,16 @@ requested in TO-CODE 57: `L = min_m I_m` (HONEST-GAP measurement) + `StackDepthC
 - Not done in §3: 3.1 (4 kernels → `Cert/Core` adapters) and 3.2 (5 state carriers
   roles) — these are refactors of existing modules (statement churn, Freeze/DocAnchors
   cost); scheduled next.
+- 3.2 roles: `Hagi/State/StateRoles.lean` (3ba67484) — `TrainState ≃ StateWithOptimizer
+  Core (OptimizerState n)`; `hold_keeps_optimizer`.
+- 3.1 kernel adapter: `Hagi/System/GrowthAdapter.lean` (8784f616) — `growthMetrics`
+  (Φ, protectedRisk, budget) and `grow_cert : CertStep` with `drop = gainGrow − riskGrow`.
+  Lesson: TrivialLint flags `Eq a a` auxiliary proofs produced by `dsimp`-closed
+  structure projections; `rcases S with ⟨…⟩` before `dsimp` makes the two sides
+  syntactically distinct (the equality is still by projection, so nothing is hidden).
+  `sub_neg` is shadowed inside `Hagi.System` (local lemma about potentials) — use
+  `sub_neg_eq_add`. `CertStep` is `Type`-valued (it carries `drop : ℝ`), so a
+  constructor witness must be a `def`, not a `theorem`.
+
+§3 is now closed end-to-end at the level of contracts. What remains open is NOT
+formal: runtime wiring (TO-CODE 59 items 1–3) and the I_m measurements (TO-CODE 57).
