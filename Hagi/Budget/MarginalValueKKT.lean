@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Budget.DesignOpt
+import Hagi.Budget.WaterFilling
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
@@ -234,6 +235,20 @@ theorem shadow_price_sum_of_interior
     (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i)) :
     ∑ i, d i = (d k / c k) * ∑ i, c i :=
   Hagi.Budget.shadow_price_sum_identity ι d c (d k / c k)
+    (shadow_price_exists_interior e c B x d k hc hx hcost hmax hpos hd hdl)
+
+
+/-- **Мост к `WaterFilling.marginalValue_law`** (universe-polymorphic): во внутреннем
+оптимуме `∑ d j = λ · ∑ c j`, λ = d k / c k. -/
+theorem shadow_price_law_of_interior
+    (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (d : ι → ℝ) (k : ι)
+    (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
+    (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
+    (hpos : ∀ i, 0 < x i)
+    (hd : ∀ i, RightDerivAt (e i) (x i) (d i))
+    (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i)) :
+    ∑ i, d i = (d k / c k) * ∑ i, c i :=
+  Hagi.Budget.marginalValue_law d c (d k / c k)
     (shadow_price_exists_interior e c B x d k hc hx hcost hmax hpos hd hdl)
 
 end Hagi.Budget.MarginalValueKKT
