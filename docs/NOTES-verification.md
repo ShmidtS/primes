@@ -1529,3 +1529,14 @@ lessons (recorded for the next ℝ-sum module):
 - Keep `pYab`/`pYa` folded (`hpY : pYab … = p / pAB := rfl`) and unfold only at the leaf.
 Core identity: `condHA − condHAB = Σ_a Σ_b p_ab KL(p_{Y|ab}‖p_{Y|a})` (no Jensen).
 Main: `deficitA p q = I(b;Y|a) + Σ_a p_a KL(p_{Y|a}‖q_a)`; `no_optimal_a_only`.
+
+## StackClassOptimality — first `LowerBoundOn` on an architecture class (75db8a15)
+
+Direct answer to "is the optimal architecture proven?": NOT `U = L` for the full model,
+but now a **proven lower bound on a real architecture class**: configurations = conditional
+predictors with receptive field cut to `a` (`SeesOnlyA`), tasks = sources with
+`I(b;Y|a) > 0`. `stack_lower_bound`: `LowerBoundOn D 0 (Valid ∧ VQ) 𝒞 L 0` for every
+`L ≤ I(b;Y|a)(p₀)`; `no_isOptimal_zero`: `IsOptimalOn … 0 0 q` is FALSE for any valid
+`a`-only `q` — the field must grow to the dependency order. Combined with the earlier
+`leCam_two_point` / `nfl_budget`, this is the shape of the full-stack optimality proof
+requested in TO-CODE 57: `L = min_m I_m` (HONEST-GAP measurement) + `StackDepthCond`.
