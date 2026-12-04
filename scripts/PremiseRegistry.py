@@ -39,6 +39,10 @@ def load_registry(path=REGISTRY):
         elif ptype == "empirical" and not entry.get("measured", "").strip():
             problems.append(f"{name}: empirical premise requires "
                             "non-empty `measured`")
+        elif ptype == "operational" and not entry.get("runtime_checker", "").strip():
+            problems.append(f"{name}: operational premise requires "
+                            "non-empty `runtime_checker` (non-declarative link: "
+                            "name the runtime check that binds it)")
     modules = data.get("modules", {})
     for key in ("quarantine", "research_prefixes", "deprecated_prefixes"):
         if key in modules and not isinstance(modules[key], list):

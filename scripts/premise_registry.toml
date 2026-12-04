@@ -205,47 +205,58 @@ note = "policy-compatibility scaling approximation"
 
 [premises.hActualDescent]
 type = "operational"
+runtime_checker = "HAGI_v2 unified step: logged dCE on the admission window < 0 (AuditLedger entry `drop`)"
 note = "actual-descent execution link"
 
 [premises.h_descent]
 type = "operational"
+runtime_checker = "same as hActualDescent (named binder in StepCert consumer)"
 note = "descent execution link"
 
 [premises.h_exec]
 type = "operational"
+runtime_checker = "AuditLedger: every accepted step carries a StepRecord with (theta, m, v, t) hash"
 note = "exec execution link"
 
 [premises.h_step_descent]
 type = "operational"
+runtime_checker = "CertifiedLoop: per-step `delta_telescope` entry with negative deltaLevel"
 note = "per-step descent execution link"
 
 [premises.hdescent]
 type = "operational"
+runtime_checker = "compact alias of h_descent; same ledger check"
 note = "descent execution link (compact naming)"
 
 [premises."hdescent'"]
 type = "operational"
+runtime_checker = "primed variant; same ledger check under `HAGI_PRIMED=1`"
 note = "primed descent execution link"
 
 [premises.hexec]
 type = "operational"
+runtime_checker = "compact alias of h_exec; same StepRecord check"
 note = "exec execution link (compact naming)"
 
 [premises.hexecb]
 type = "operational"
+runtime_checker = "b-variant; StepRecord with buffer tag `b`"
 note = "b-variant exec execution link"
 
 [premises.hsample]
 type = "operational"
+runtime_checker = "sampler seed + propensity q_b logged per batch (selectedGradientMSE propensity)"
 note = "sampling execution link"
 
 [premises.hybrid_stack_transfer_descent]
 type = "operational"
+runtime_checker = "per-layer mu_i logged and prod(1+mu_i) - 1 <= leak budget (FastArch3Transfer)"
 note = "hybrid stack transfer descent link"
 
 [premises.hybrid_stack_transfer_descent_strict]
 type = "operational"
 note = "strict hybrid stack transfer descent link"
+runtime_checker = "per-layer mu_i logged and prod(1+mu_i) - 1 <= leak budget (FastArch3Transfer, strict variant)"
 
 # unprefixed empirical premises: per-file (shrink-only in
 # AssumptionScan.UNPREFIXED_EMPIRICAL), keyed FILE::NAME
