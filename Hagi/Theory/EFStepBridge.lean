@@ -51,9 +51,9 @@ theorem ef_compose_decrease (T₁ T₂ : ℕ) (tr₁ : Hagi.Theory.EFTrajectory 
     (tr₂ : Hagi.Theory.EFTrajectory (V := V) T₂) (L ε cOp : ℝ) (hcOp : 0 ≤ cOp)
     (h₁ : 2 * L * ε ≤ ∑ t ∈ Finset.range T₁, tr₁.drop t)
     (h₂ : 2 * L * ε ≤ ∑ t ∈ Finset.range T₂, tr₂.drop t) :
-    (StepCert.compose (efStepContract T₁ tr₁ L ε cOp hcOp h₁) (efStepContract T₂ tr₂ L ε cOp hcOp h₂)).decrease
+    (compose (efStepContract T₁ tr₁ L ε cOp hcOp h₁) (efStepContract T₂ tr₂ L ε cOp hcOp h₂)).decrease
       = (∑ t ∈ Finset.range T₁, tr₁.drop t + ∑ t ∈ Finset.range T₂, tr₂.drop t) - 2 * (2 * L * ε) := by
-  simp only [efStepContract, StepCert.compose]
+  simp only [efStepContract, compose]
   ring
 
 end Hagi.Theory.EFStepBridge
