@@ -92,11 +92,11 @@ theorem greedy_not_optimal :
   · norm_num [bellmanVn]
 
 
+omit [DecidableEq S] [Fintype S] in
 /-- **Когда жадность достаточна**: если `V_k(T(s,a))` не зависит от `a` (действия не меняют
 долгосрочный потенциал), жадный выбор `argmin c(s,a)` беллман-оптимален. Иначе гейт приёма
 обязан включать `ΔV̂ = V_k(T(s,a)) − V_k(s)`: шаг с drop = 0 и ценой > 0 принимается, если
 `ΔV̂ ≤ −c`. -/
-omit [DecidableEq S] in
 theorem greedy_iff_const (L : Layer S A) (k : ℕ) (s : S)
     (hk : ∀ s₁ s₂ : S, bellmanV L k s₁ = bellmanV L k s₂) (a₀ : A)
     (hg : ∀ a, L.c s a₀ ≤ L.c s a) :
@@ -112,6 +112,7 @@ theorem greedy_iff_const (L : Layer S A) (k : ℕ) (s : S)
       exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_univ a₁)⟩
     have hmin := Finset.min'_mem _ hne
     obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hmin
-    rw [← ha, hg a, hk (L.T s a) s]
+    rw [← ha, hk (L.T s a) s]
+    linarith [hg a]
 
 end Hagi.Unified.BellmanPlan
