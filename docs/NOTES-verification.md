@@ -1290,3 +1290,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - User synthesis (CE as field H0 + KL) checked: all 15 cited theorems exist; ce_stream_split already proved. New: ceDiff_eq_klDiff (background cancels identically), gate_on_ce_iff_gate_on_kl, trunk_vs_cache_not_implied (p=(1/4,3/4), q_mix=p, q_trunk=(3/4,1/4): KL = 1/2 ln 3 > 1/2 via Real.exp_one_lt_three).
 - Lean: Real.exp_one_lt_three needs import Mathlib.Analysis.Complex.ExponentialBounds (it is Real despite the file); Real.log_div takes x ≠ 0, y ≠ 0 (positivity closes them); Real.lt_log_iff_exp_lt for y < log x.
+
+## HAGI_v2 3da25d2 + uncommitted — TO-CODE 48/49(landed)
+
+- 3da25d2: REPAIR_TOP_SHARE default 0.4 -> 0 (by MarginalValueKKT), _repair_yield aligned by domain NAME (bug: len(bounds)==len(sample)+1 was always false after filtering), reports marginal value nat/byte per domain (matches shadow price idea). Regression test covers A forgotten/not repaired, C half-repaired. FREE.
+- Uncommitted (in progress by code agent): REPAIR_SHARE default "sqrt" -> "wf"; sum_raw checked BEFORE normalisation (tol 1e-6) per TO-CODE 49 item 2. Code matches RepairShareOpt: costs clamped >= 1e-3 (Delta>0), r* by prefix descent, (1-r/Delta)_+^2, inactive get 0. Theory uses single c for all domains; code c=1 implicit (no c^2) - consistent.
+- Not formalised: REPAIR_COST="anchor" (cost from accumulated forgetting) - low priority.
