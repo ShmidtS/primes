@@ -47,9 +47,16 @@ mean-форма кода). v2 выведена из `hagi_master_v35`
 
 Сборка: `Hagi.Theory.DerivedConfig.optimalConfig_spec` — γ, η, k*, w*
 подставлены в теоремы выше без переформулировки (аксиом ≤3).
-Holdout/LCB/cosine/Muon в структуру не вошли: их теоремы не являются
+Holdout/LCB/cosine в структуру не вошли: их теоремы не являются
 «значение-оптимум» интервала/вероятности — подстановка потребовала
 бы новых statements.
+**Muon обновлено (снято):** Muon входит не как value-оптимум, а как
+**контракт** с доказанными константами: `ns_sigma_min_three` (σ₃ ≥ 39/40 при
+σ₀ ∈ [1/2, 1]), `NewtonSchulzCompose.polar_express_compose_cert` (любое K-шаговое
+расписание, в т.ч. 10-шаговое M4 Table 3 при наличии коэффициентов),
+`polar_3mm_rect_eq` (3-matmul, прямоугольные матрицы), `muon_momentum_third`
+(⟨G, X⟩ ≥ ‖G‖_F/3 при антикогерентном сбросе), `mup_scale_invariance`.
+Малые σ < 1/2 остаются HONEST-GAP до инстанциации Table 3 (TO-CODE 56).
 
 Вторая сборка (v2): `hagi_master_v35` ([MasterTheoremV3.lean:458](Hagi/Theory/MasterTheoremV3.lean)) —
 (1)–(14) машины + (O7) ∧ (O1)–(O6) ОДНОЙ конъюнкцией ((O7) — контракт
