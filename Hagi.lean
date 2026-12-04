@@ -329,6 +329,7 @@ import Hagi.Model.Memory
 import Hagi.Model.Perceiver
 import Hagi.Model.LogitPSV
 import Hagi.Unified.StepContract
+import Hagi.Theory.EFStepBridge
 import Hagi.Training.StepProvider
 import Hagi.Unified.SignDescent
 import Hagi.Unified.SamDescent
