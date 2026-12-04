@@ -155,6 +155,7 @@ import Hagi.Probability.Catoni
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.DiscreteVille
 import Hagi.Probability.DiscreteVilleConditional
+import Hagi.Probability.VilleGridDelay
 import Hagi.Probability.Concentration
 import Hagi.Growth.SelfDevelopment
 import Hagi.Autonomy.ParetoController
