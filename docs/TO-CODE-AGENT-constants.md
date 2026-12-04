@@ -1141,3 +1141,42 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
 
 Результат: `IsOptimalOn D Budget Valid 𝒞 B L config` станет высказыванием, а его
 доказательство сведётся к `StackDepthLower` + `leCam_two_point` + измеренным `I_m`.
+
+## 58. Runtime-баги и HONEST-GAP из §1.1 (код ↔ теория)
+
+Проверено в HAGI_v2 HEAD 0e039c1: пункты ниже **не** реализованы.
+
+1. **`growth_gate`: `L` — это CE loss, а не гладкость.** Внедрить `PROPOSAL #11`:
+   `S_batch = ‖w_o‖_F² · Σ_t ‖x_t‖₂²` (или `1/γ_auto`), логировать; критерий
+   `n G² / (2 S_batch) ≤ c_add`. Канон: `GrowthGate` (Hagi/Training).
+2. **Окна ниже EB-шума** (DERIVED-CONFIG §5, `n* = ⌈1/rootT²⌉`):
+   - `ANCHOR_MIN_WINDOWS = 32` (радиус 1.5–3.0 nat при tol 0.25) → `n*(0.25)` по
+     `AnchorGate.anchor_windows_certified` (Bonf = 16 по доменам); убрать point-anchor
+     (`post ≤ tol` слеп), парный EB — дефолт (`HAGI_PAIRED_ANCHOR`, `WORST_GATE_BONF = 16`).
+   - `ADAPTER_MIN_GAIN = 0.005` / `FIBER_MIN_GAIN = 0.01` на 4096 окнах < радиуса
+     (0.073–0.099) → либо порог > радиуса, либо `ADAPTER_VAL_WINDOWS = n*(ε)`
+     (`DecisionRule.floor_as_effective_data`).
+   - Holdout `max(256, 2%n)` → `k ≥ n*` по `holdout_gate_two_way_delta`.
+   - LCB-проба роста 128/256 → `k ≥ 513` (`paired_lcb_false_grow_bound`, z = 2.4).
+   - `ADMIT_MEM_COST = 1.0` vs `λ_MDL = 8 ln2/N` (72× перекос) → `slot_vs_bytes_price`:
+     цена слота `λ_M·m/M` должна быть ≥ `4·λ_b·M` (`slot_price_dominates_bytes`).
+3. **Незавершённые правки:**
+   - J3 gate (81d8a40): довести лог до `COMMIT/HOLD` через `DecisionRule` (PROPOSAL #59).
+   - Rotated stage-2 (`PROPOSAL #56`): на `emb` квантовать повёрнутый остаток
+     `W^⊤H − Q₁` (`two_stage_rot_both`), ширина → `2^k`; Hadamard вне `emb` — отключить.
+   - Беннетт `η*`: не сертификат. Использовать `clippedStep` (Hagi/Theory/BennettClip.lean,
+     `clippedStep_descends`): `η := min(η_sched, (1−δ)·η_root)`, `η_root` — бисекция на
+     `(0, 8A/V)` до `|g(η_root)| < τ`.
+   - `MixWeights`: при смеси проверять ОБА условия (`admit_two_conditions_half_delta`,
+     `mix_gate_blind`).
+   - `MirrorHedge`: `η ≤ 0.05 = 1/(2L)` при клипе 10.
+   - BUG 49: во всех вызовах `rms_norm` после `Net2Widen` — `rms_eps·d₀/d₁`
+     (`rms_widen_needs_eps`).
+   - Удалить: `CodedSizeQAT` без энтропийного кодера, `AdamMAD`, Optimizer EMA в
+     `train_optimal`, Lazy table step (#30); не считать рабочими `Gauge balance` (#25),
+     `asymmetric grow init` (#27).
+   - Консолидация памяти: incumbent CE **до** обновления весов; replay budget на ℕ
+     (`div`/`mod`); метрика забывания `anchor_ce_after − anchor_ce_before`; инкрементный
+     индекс вместо переиндексации FTS5.
+   - Подключить READY/UNWIRED: #18 `RepairShare`, #53 paired snapshot, #55 Bennett M₊
+     (`BennettJacobianMajorizer`), #58 JVP (`ce_remainder_perturb`), #16 Adam reset, #17 ValWindows.
