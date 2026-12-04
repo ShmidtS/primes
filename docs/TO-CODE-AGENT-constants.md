@@ -1180,3 +1180,49 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
      индекс вместо переиндексации FTS5.
    - Подключить READY/UNWIRED: #18 `RepairShare`, #53 paired snapshot, #55 Bennett M₊
      (`BennettJacobianMajorizer`), #58 JVP (`ce_remainder_perturb`), #16 Adam reset, #17 ValWindows.
+
+## 59. Сертификация 09d5273, 1cd678c — PASS; wiring `StepProtocol` в рантайм
+
+**Сертификация.** `1cd678c` (`_snapshot_wide` / `_restore_wide`): откат widen теперь
+сужает банк адаптеров, волокна, базисы GPM и `dim` вместе с моделью. Соответствует
+формальному контракту `CommitLog.rollback` (лог — `take`, состояние = committed-префикс,
+никаких «наполовину откатанных» структур) и `StateRoles.ofKernel_toKernel` (носитель
+восстанавливается целиком). `tests/test_worst_gate_margin.py`: 18 passed, включая
+`test_widen_rollback_restores_bank_and_fibers`. `09d5273` (feed: скрытые каталоги) —
+инструментально, PASS.
+
+**Формальная сторона (C:\primes, HEAD 3ba67484, CI PASS).** §3 consolidation:
+- 3.4 `Hagi/Unified/StepProtocol.lean`: `PROPOSE → ADMIT → Decision (COMMIT | HOLD |
+  ROLLBACK) → LOG`. `admit_sound` — ложный приём ≤ α; `commit_prefix_kept`,
+  `commit_descent`, `hold_log_unchanged`, `hold_opt_unchanged`.
+- 3.4 `Hagi/Unified/UnifiedThreshold.lean`: один допуск для всех гейтов
+  `ĝ − radius(σ, c·B, n, α) > λ_MDL·ΔB`, `λ_MDL = 8 ln 2 / N`; Bonferroni `α/n_dom`.
+- 3.3 `Hagi/Unified/UnifiedCapstone.lean`: капстоун — структура с независимыми
+  линиями; `ce_ledger_rel := none` (мост CE-гейт ↔ телескоп НЕ доказан).
+- 3.2 `Hagi/State/StateRoles.lean`: `TrainState ≃ StateWithOptimizer Core
+  (OptimizerState n)`; HOLD сохраняет `(m, v, schedStep)`.
+
+**TO-CODE (рантайм).**
+1. Провести все гейты через **одну** функцию порога:
+   `admit = g_hat - radius(sig, c*B, n, alpha) > (8*ln2/N) * dB`.
+   Сейчас допуски размазаны по адаптерам/J3/stage-2/worst-domain с разными формулами
+   (`radius`, `radiusT`, MDL-λ где-то жёстко). Единая функция = проверяемая
+   реализация `UnifiedThreshold`; каждое место вызова — одна строка с именованными
+   аргументами. Bonferroni: `alpha / n_domains` при независимых доменных гейтах.
+2. Схема решений шага — ровно три исхода, как в `StepProtocol.decide`:
+   `admit ∧ cert_step → COMMIT`; иначе `hold_ok → HOLD` (состояние, лог, `(m,v,t)`
+   неизменны — сейчас hold где-то всё же тикает `schedStep`? проверить); иначе
+   `ROLLBACK` (лог = `take(k)`, состояние = committed-префикс; после `1cd678c` —
+   включая widened-структуры). Запрещены четвёртые исходы («GROW без COMMIT»,
+   «HOLD с мутацией»). `status="GROW"` в `_maybe_widen` — это COMMIT с `drop = 0`
+   и `price > 0`: по протоколу он должен пройти `ADMIT`, иначе ROLLBACK
+   (сейчас проверяется только `rho1 > rho`, без EB-гейта).
+3. `ce_ledger_rel`: доказать/опровергнуть связь CE-гейта с бухгалтерским телескопом
+   (`fullObjective = energy + bufferNorm`). Формально слот пуст; в рантайме
+   `BatchGlobalTelescope` и CE-гейт сейчас никак не связаны — нужно либо
+   измерение (корреляция CE-приёма с изменением `fullObjective` на held-out),
+   либо явная пометка «не связано».
+
+**Не закрыто формально (следующий виток).** §3.1: адаптеры четырёх ядер
+(`CertStep`, `HoldStep`, `TransitionStep`, `SystemMetrics`) к `Hagi/Cert/Core` —
+это рефакторинг существующих модулей (statement churn, Freeze/DocAnchor-цена).
