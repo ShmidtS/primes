@@ -1279,3 +1279,9 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - Пробел: RepairShare имел существование уровня r, квадратичное тождество и формулу корня, но не теорему, что выравнивание остатков минимизирует max остатка (обзор это утверждал). Доказано: share = ((1-r/D)_+/c)^2 (Lean parses max 0 a ^ 2 / c ^ 2 as (max 0 a)^2/c^2); resid(share) = D(1-(1-r/D)_+) = r при r <= D; любой профиль y с суммой 1 имеет max resid >= r (иначе y_i > share_i всюду => сумма > 1).
 - Lean: priority of max is higher than ^ in Lean notation (max 0 a ^ 2 parses as (max 0 a)^2); max_div_div_right (hc) : max (a/c) (b/c) = max a b / c; Finset.sum_lt_sum needs explicit witness; lt_irrefl takes the element explicitly.
+
+## WaterFillingClamped — KV water-filling with clamp is fully optimal
+
+- Gap: WaterFilling.waterfilling_bound required c_i e^{-kb* i} = lam for ALL i, which is incompatible with b* i = 0 (inactive). waterfilling_bound_clamped covers the mixed KKT case: per i either active (equality) or inactive (b* i = 0, c i <= lam). Active: tangent e^x >= 1+x gives lam(1-kd) <= c e^{-kb}; inactive: c e^{-kb} >= c(1-kb) >= c - lam*k*b (needs b >= 0, c <= lam, c >= 0). Summing with sum d = 0 yields resid b >= sum_act lam + sum_inact c = resid b*.
+- Important correction found by proof: inactive set is c_i <= lam (NOT c_i >= lam); the per-position bound for inactive cannot be lam(1-kd) - it is c - lam*k*d, and the budget identity closes it.
+- Lean: -kappa * b vs -(kappa * b) differ syntactically after unfold in module build; use convert hle using 1 <;> ring. mul_le_mul_of_nonneg_right takes 0 <= c, not the factor order I assumed.
