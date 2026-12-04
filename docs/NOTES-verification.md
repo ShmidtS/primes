@@ -1343,3 +1343,8 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - Root cause of 30+ failed iterations: (1) constT false was defined as notT (var i) = !x, which is NOT a constant - fixed with trueT i = x NAND (notT x) (always true), constT c = if c then trueT else notT trueT; (2) cases on t 0 did not rewrite f (fun _ => t 0) - fixed by factoring g b := f (fun _ => b) and hg : f t = g (t 0), then cases hb : t 0 <;> simp_all; (3) Fin (0+1) vs Fin 1: accepted definitionally for nand_complete_one f.
 - Lesson: in Bool algebra proofs, check each defining equation by decide on all inputs BEFORE building on it.
+
+## HAGI_v2 31a65f3 — bypass_l.bin: drop n=0 entries on save (HAGI_BYPASS_DROP_N0=1)
+
+- 20.5M of 23.1M entries had count 0 (first vote, below threshold, do not vote): pure volume ballast. Now not written and unloaded from memory. Logits unchanged (n=0 never votes), counters of live entries preserved; regression test asserts both. Consistent with MDL: inactive entries are description length without predictive effect (ExactBypass ce=0 only for voting entries). FREE.
+- Note: dropping from memory loses the "first vote" history; a context re-seen will be re-created at n=1 on next vote - acceptable since n=0 carries no evidence.
