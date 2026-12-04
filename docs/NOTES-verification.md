@@ -1454,3 +1454,19 @@ Sign correction: positive `trunk_div` = trunk forgetting; my TO-CODE 55 text sai
 **All five Lean modules from the M4 plan now exist:** `NewtonSchulzCompose` (10-step cert
 blocked on Table 3 coefficients), `BennettJacobianMajorizer`, `MOPDSafeConsolidation`,
 `MSA2Hierarchical`, `PowerEnvelope`.
+
+## StackDepthLower — first `IsOptimalOn`-type bound for the architecture class (f418fb86)
+
+Question raised: "is the optimal architecture proven?" Honest answer: no; `IsOptimalOn` is
+instantiated only for unigram / skip / linear classes. This module takes the first step for
+an **architecture class** (stacks with bounded receptive field), binary context:
+
+- `deficit p q := KL(p ‖ p_X ⊗ q)`; `FieldZero q` (predictor ignores context).
+- `deficit_eq_info_add_kl`: for `q x y = r y`, `deficit = I(X;Y) + KL(p_Y‖r)` (exact).
+- `field_lower_const`: `deficit ≥ I(X;Y)`; `no_optimal_field_zero`: if `I(X;Y) > 0`, no
+  zero-field stack attains `L = 0` — receptive field must grow to the dependency order.
+- Modelling error caught mid-proof: the first `deficit` (`Σ p log(p/q)`) made the pointwise
+  split off by `−p·log p_X`; the correct conditional-predictor deficit is `KL(p ‖ p_X ⊗ q)`.
+
+**Still open:** general finite `X` (finite Jensen induction over `π`-fibres); full-stack
+`IsOptimalOn` needs a formal architecture class (see TO-CODE / user question).
