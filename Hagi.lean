@@ -519,6 +519,7 @@ import Hagi.Cert.Core
 import Hagi.Cert.CommitLog
 import Hagi.Unified.StepProtocol
 import Hagi.Unified.UnifiedThreshold
+import Hagi.Unified.UnifiedCapstone
 import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 import Hagi.Cert.StepGen
