@@ -1398,3 +1398,29 @@ Formal anchors: `gdn_carry` / `carry_without_wrap_leaks` (Hagi/Model/GDNBridge.l
   script absent.
 
 **Not started from the M4 plan:** `MOPDSafeConsolidation`, `MSA2Hierarchical`.
+
+## M4 synthesis (round 2) — audit + 3 new modules
+
+**Audit:** all ~70 cited identifiers from the synthesis verified present in `Hagi/`
+(`hybrid_stack_transfer_descent_strict`, `hier2_beats_dense`, `two_stage_error_split`,
+`clip_freezes_tail`, `stackProd_nil2`, `pagerank_l1_contraction`, `mix_gate_blind`, …).
+
+**Formal (CI PASS, committed):**
+- `Hagi/Theory/BennettJacobianMajorizer.lean` (59ced108) — see round-1 notes.
+- `Hagi/Theory/MOPDSafeConsolidation.lean` (5ed3ee87): `safeQP_weighted_unified_eps` —
+  `d ∈ safeSet (x_j • ḡ_j) (x_j • ε)` ⇒ `⟪ḡ_j, d⟫ ≥ −ε` for every `j` with `x_j > 0`;
+  `share_weights_applicable` (RepairShare → SafeQP). Corrected an initial wrong
+  statement (`ε ≤ inner`); the valid bridge is `−ε ≤ inner`.
+- `Hagi/Probability/VilleGridDelay.lean` (c5ab5c3e): `ville_grid_conditional` holds for
+  ANY grid `τ`, so the grid is chosen by detection delay: `delay_pow_four`
+  (`j⁴` → `4j³ + 6j² + 4j + 1`), `delay_pow_two` (`j²` → `2j + 1`). Backs the user's
+  recommendation (`j⁴` has a hole 81→256: delay 175 windows).
+- TO-CODE 55 (dV_hat gate + trunk_stalled), 56 (Table 3 coefficients → `Table3Cert.lean`).
+
+**Numeric (own, `.tmp/ef_check.py`):** EF accumulation moves weights without rounding noise
+(`ef 1.0004` vs `sr 1.0108`, `det 1.0000` frozen) — qualitatively confirms M4 §6.2.2 fix;
+the user's MLP numbers (2.7491→2.1661) not reproducible (script absent).
+PowerEnvelope: C 100→88 ⇒ E* −6.2%, f* +6.6% — exact (√0.88).
+
+**Blocked on input:** Table 3 rational coefficients (no `input_file_0.*` in either repo);
+without them `NewtonSchulzCompose` cannot instantiate the 10-step certificate.
