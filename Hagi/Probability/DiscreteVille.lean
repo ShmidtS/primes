@@ -329,4 +329,39 @@ theorem ville_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 
   exact hle.trans (ville_stopped q hq0 hq1 X hX a ha n)
 
 
+/-- **Anytime-стоп на сетке** (форма stop-rule кода с разреженным каденсом):
+  `P[∃ j < m: Σ_{i < τ j} X(ω_i) ≥ log(1/δ)] ≤ δ`. -/
+theorem anytime_stop_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : V → ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (τ : ℕ → ℕ) (m n : ℕ) (hτ : ∀ j, j < m → τ j ≤ n) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i)) ≤ δ := by
+  classical
+  have hinv : (0:ℝ) < δ⁻¹ := by positivity
+  have hsub : ∀ ω : Fin n → V,
+      (∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i)) →
+      hitGrid X (δ⁻¹) τ m n hτ ω := by
+    intro ω ⟨j, hj, hge⟩
+    refine ⟨j, hj, ?_⟩
+    rw [L_eq_exp_sum, ← Real.exp_log hinv, Real.exp_le_exp]
+    exact hge
+  have hle : prodPq (fun _ : Fin n => q)
+        (fun ω => ∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i))
+      ≤ prodPq (fun _ : Fin n => q) (fun ω => hitGrid X (δ⁻¹) τ m n hτ ω) := by
+    unfold prodPq
+    apply Finset.sum_le_sum
+    intro ω _
+    simp only []
+    by_cases h : ∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i)
+    · rw [if_pos h, if_pos (hsub ω h)]
+    · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
+      have hi : (0:ℝ) ≤ (if hitGrid X (δ⁻¹) τ m n hτ ω then (1:ℝ) else 0) := by
+        split <;> norm_num
+      rw [if_neg h, mul_zero]
+      exact mul_nonneg hn hi
+  have hfinal := ville_grid q hq0 hq1 X hX (δ⁻¹) hinv τ m n hτ
+  rw [one_div, inv_inv] at hfinal
+  exact hle.trans hfinal
+
+
 end Hagi.Probability.DiscreteVille
