@@ -147,6 +147,7 @@ import Hagi.Probability.ConditionalSuccess
 import Hagi.Probability.FisherRowScore
 import Hagi.Theory.BennettOneSided
 import Hagi.Theory.BennettJacobianMajorizer
+import Hagi.Theory.BennettClip
 import Hagi.Theory.MOPDSafeConsolidation
 import Hagi.Theory.StackDepthLower
 import Hagi.Theory.BennettHoldout
