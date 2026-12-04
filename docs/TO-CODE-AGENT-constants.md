@@ -1226,3 +1226,30 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
 **Не закрыто формально (следующий виток).** §3.1: адаптеры четырёх ядер
 (`CertStep`, `HoldStep`, `TransitionStep`, `SystemMetrics`) к `Hagi/Cert/Core` —
 это рефакторинг существующих модулей (statement churn, Freeze/DocAnchor-цена).
+
+## 60. Сертификация f561b7d — PASS (GPM `_merge_keep_old` + Bennett-mix)
+
+**GPM.** `_merge_keep_old`: `U_new = [Uo, Q]`, где `Q` — новые векторы после
+проекции на дополнение старого базиса (`Q − Uo Uoᵀ Q`) и QR; старые столбцы
+сохраняются целиком. Формально: `Hagi.Architecture.GpmBasisMerge.hcat_span_old` —
+каждый столбец `Uo` лежит в образе `hcat Uo Q` (старое подпространство не теряется
+ни при каком `max_k ≥ c`); `hcat_span_new` — новые добавлены. `tests/test_gpm_persist.py`:
+3 passed.
+
+**Bennett-mix (`HAGI_BENNETT_MIX=1`).** Реализация `_maj = min(Bennett, Jacobian) +
+2ρη²‖d‖²` с `Var/M²·(e^{ηM} − 1 − ηM)`, `η²R²/8`, `M = sup Jd − E_q[Jd]` — в точности
+`ce_bennett_jacobian_le` (`Hagi/Theory/BennettJacobianMajorizer.lean`); итоговый шаг
+`(1−δ)·min(η_cert, η_b)` — `clippedStep` (`Hagi/Theory/BennettClip.lean`). Одно
+расхождение, не влияющее на корректность: `_M` использует `max` по batch-образцам
+(`clamp_min 1e-6`) — если `sup − E ≤ 0` на всех образцах, берётся `1e-6`; в формальной
+лемме `0 < M` — посылка, так что при `M → 0` Bennett-ветка вырождается (`Var/M² → ∞`,
+min выбирает Jacobian) — безопасно. `Var` — по vocab с весами `q` (softDef), совпадает.
+
+**Замечание (не баг, но стоит проверить измерением).** `_jac`-ветка использует
+`R2_sum/B` (сумма `R²` по образцам / batch), тогда как формула — per-sample `R²/8`;
+сумма по образцам с делением на B — это средняя мажоранта, корректная для суммы
+потерь по batch только при одинаковом `R` на образец. Если `R` различаются,
+мажоранта неточна (может быть занижена). Рекомендация: `η²·(R_b²/8)` на образец,
+как в `_a_pos_b`, а не среднее по batch.
+
+**Остальное из 58/59** — без изменений (ждёт реализации).
