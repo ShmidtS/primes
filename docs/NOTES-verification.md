@@ -1544,3 +1544,20 @@ requested in TO-CODE 57: `L = min_m I_m` (HONEST-GAP measurement) + `StackDepthC
 ## HAGI_v2 2b995b5, abf41d5 — feed_all_c.py SKIP_DIRS
 
 **Verdict: PASS** (tooling only; no model code). `.cursor/.vscode/extensions/.dotnet/.store/AppData/Temp/Cache` excluded from the feed scan. All HAGI_v2 commits through abf41d5 certified.
+
+## §3 consolidation — three items landed
+
+- 3.4 protocol: `Hagi/Unified/StepProtocol.lean` (3052694c) — `PROPOSE → ADMIT →
+  Decision (COMMIT | HOLD | ROLLBACK) → LOG`; `admit_sound` (false accept ≤ α),
+  `commit_prefix_kept`, `commit_descent`, `hold_log_unchanged`, `hold_opt_unchanged`.
+  Design note: `HoldStep`/`FloorsKept` are `Prop` and cannot sit in `Option`/`Sum`
+  inside a `Type`-valued `Decision`; HOLD carries `s' = s` via `Option (PLift …)`.
+- 3.4 thresholds: `Hagi/Unified/UnifiedThreshold.lean` (62baaacf) — one rule
+  `ĝ − radius(σ, c·B, n, α) > λ_MDL·ΔB` with `λ_MDL = 8 ln 2 / N`; `unified_gate_sound`,
+  `unified_gate_bonf` (α/n_dom). Clip `c ≥ 1` only widens the range (sound).
+- 3.3 capstone: `Hagi/Unified/UnifiedCapstone.lean` (5b9259c0) — named structure,
+  six lanes with `LaneStatus`, `ce_ledger_rel := none` by default; no cross-lane
+  implications are derivable (by construction).
+- Not done in §3: 3.1 (4 kernels → `Cert/Core` adapters) and 3.2 (5 state carriers
+  roles) — these are refactors of existing modules (statement churn, Freeze/DocAnchors
+  cost); scheduled next.
