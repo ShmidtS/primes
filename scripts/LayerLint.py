@@ -104,6 +104,11 @@ def check_source(src: str, text: str) -> list:
         tgt = "/".join(segs) + ".lean"
         tfolder = segs[0]
         tl = LAYERS.get(tfolder)
+        if tfolder in ("Benchmarks", "Research", "Legacy") and folder not in ("Benchmarks", "Research", "Legacy"):
+            # quarantine isolation: a live module must never import a quarantined one
+            # (real incident: Theory/Compression -> Benchmarks/TernaryWitness)
+            violations.append(f"{src} -> {tgt} (quarantine import from live module)")
+            continue
         if tl is None:
             continue
         # правило: импорт только из СТРОГО НИЖНИХ слоёв;

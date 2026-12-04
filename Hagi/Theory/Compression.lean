@@ -7,7 +7,7 @@ import Hagi.Unified.SignComp
 import Hagi.Energy.Quantizer
 import Hagi.Runtime.CertChecker
 import Hagi.Runtime.TernaryExact
-import Hagi.Benchmarks.TernaryWitness
+import Hagi.Unified.TernaryWitness
 import Hagi.Optimization.EF21Quantizer
 import Mathlib.Tactic
 

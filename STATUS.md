@@ -1477,7 +1477,7 @@ X : Matrix m n ℝ, G = U·diag σ·Vᵀ, U : m×m, V : n×m, UᵀU = VᵀV = 1.
 - [QuarticWitness.lean](Hagi/Benchmarks/QuarticWitness.lean) — построенные два шага дают qE(w₂) < qE(w₀), сохраняют «qFloor выполнен для qMeasured w₂» и удовлетворяют явному бюджетному условию 0 ≤ 9 ∧ 9 ≤ 10 − 1. — `quartic_two_steps`
 
 - [TernaryProbe.lean](Hagi/Benchmarks/TernaryProbe.lean) — при level > 0, σmax > 0 и |t| ≤ σmax ошибка насыщающего тернарного квантования сдвинутой кубической энергии ограничена вычисленным бюджетом шага. — `ternaryCubicShift_abs_error_le_stepBudget`
-- [TernaryWitness.lean](Hagi/Benchmarks/TernaryWitness.lean) — при s > 0 и «aᵢ в диапазоне» для всех i энергия E_a(quantOpt(s, a)) не превосходит |k|·s²/8. — `quantOpt_energy_bound`
+- [TernaryWitness.lean](Hagi/Unified/TernaryWitness.lean) — при s > 0 и «aᵢ в диапазоне» для всех i энергия E_a(quantOpt(s, a)) не превосходит |k|·s²/8. — `quantOpt_energy_bound`
 
 ## Hagi/Research/
 

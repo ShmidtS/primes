@@ -1,7 +1,7 @@
+import Hagi.Benchmarks.TernaryProbe
 import Hagi.Benchmarks.QuadLoopWitness
 import Hagi.Benchmarks.QuarticWitness
 import Hagi.Benchmarks.QuadraticEndToEnd
-import Hagi.Benchmarks.TernaryWitness
 
 /-!
 # Hagi.Benchmarks — quarantined toy witness modules

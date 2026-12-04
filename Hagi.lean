@@ -71,7 +71,6 @@ import Hagi.Math.Foundations.StageCalculus
 import Hagi.Unified.CostComposition
 import Hagi.Unified.CostCompositionThree
 import Hagi.Theory.Compression
-import Hagi.Benchmarks.TernaryProbe
 import Hagi.StatMech.Hopfield.Model
 import Hagi.StatMech.Hopfield.Concentration
 import Hagi.StatMech.Hopfield.LowerBound
@@ -404,6 +403,7 @@ import Hagi.Unified.LogitCert
 import Hagi.Unified.BypassBoost
 import Hagi.Theory.LogitGrowth
 import Hagi.Unified.LoopInstances
+import Hagi.Unified.TernaryWitness
 import Hagi.Training.Ctv2Telescope
 import Hagi.Model.BYOL
 import Hagi.Model.MeasuredEffects

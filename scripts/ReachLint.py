@@ -70,6 +70,16 @@ def main() -> int:
             if f.exists():
                 nxt |= imports_of(f)
         frontier = nxt - seen
+    # Quarantine leak: a quarantined module (Benchmarks / Research / Legacy)
+    # reachable from the root closure re-enters the default build target
+    # (real incident: `import Hagi.Benchmarks.TernaryProbe` in Hagi.lean).
+    leaked = sorted(m for m in seen if m in legacy and m not in ("Hagi.Benchmarks", "Hagi.Research"))
+    if leaked:
+        print(f"REACHLINT: FAIL — {len(leaked)} quarantined module(s) reachable from "
+              f"Hagi.lean (remove the import; quarantine must stay outside the root):")
+        for m in leaked:
+            print(f"  {m}")
+        return 1
     unreachable = sorted((all_modules - seen) - legacy - QUARANTINED)
     if unreachable:
         print(f"REACHLINT: FAIL — {len(unreachable)} module(s) not "

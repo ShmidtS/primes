@@ -70,6 +70,14 @@ step "LayerLint (imports only from lower layers)"
 out=$(python scripts/LayerLint.py 2>&1 | tail -1)
 echo "$out"; [ "$out" = "LAYERLINT: PASS" ] || { echo "LAYERLINT: FAIL"; fail=1; }
 
+step "SyntaxGuard (unclosed /-, nested namespace, sorry in live modules)"
+out=$(python scripts/SyntaxGuard.py 2>&1 | tail -1)
+echo "$out"; [ "$out" = "SYNTAXGUARD: PASS" ] || { echo "SYNTAXGUARD: FAIL"; fail=1; }
+out=$(python scripts/TestSyntaxGuard.py 2>&1 | tail -1); echo "$out"
+case "$out" in *"SYNTAXGUARD-TESTS: PASS"*) ;; *) echo "SYNTAXGUARD-TESTS: FAIL"; fail=1;; esac
+out=$(python scripts/TestImportLints.py 2>&1 | tail -1); echo "$out"
+case "$out" in *"IMPORTLINT-TESTS: PASS"*) ;; *) echo "IMPORTLINT-TESTS: FAIL"; fail=1;; esac
+
 step "Freeze (no declaration lost / statement changed)"
 out=$(python scripts/Freeze.py 2>&1 | tail -1)
 echo "$out"
