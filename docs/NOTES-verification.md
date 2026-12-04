@@ -1338,3 +1338,8 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Comment in code: shares x_i = ((1-r/Delta_i)/c)^2 do not depend on c in proportions - correct (c scales all shares; sum=1 fixes r*).
 - NOT done: (2) recompute r* when |c_hat - c_used| > 30% on two consecutive cycles; (3) pairwise consistency check (Delta_i - Delta_j)(Delta_i Delta_j - r(Delta_i+Delta_j)) ~ 0 and resid_model_violated flag. Diagnostics only.
 - Verdict: FREE, PARTIAL.
+
+## UNPARKED: NandComplete proved (3240f27f)
+
+- Root cause of 30+ failed iterations: (1) constT false was defined as notT (var i) = !x, which is NOT a constant - fixed with trueT i = x NAND (notT x) (always true), constT c = if c then trueT else notT trueT; (2) cases on t 0 did not rewrite f (fun _ => t 0) - fixed by factoring g b := f (fun _ => b) and hg : f t = g (t 0), then cases hb : t 0 <;> simp_all; (3) Fin (0+1) vs Fin 1: accepted definitionally for nand_complete_one f.
+- Lesson: in Bool algebra proofs, check each defining equation by decide on all inputs BEFORE building on it.
