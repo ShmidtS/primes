@@ -19,9 +19,17 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 def RightDeriv0 (f : ℝ → ℝ) (d : ℝ) : Prop :=
   ∀ η > 0, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε < ε₀ → |f ε - f 0 - ε * d| ≤ η * ε
 
+/-- Правая производная в точке `a` в ε-форме (по шагу `+ε`). -/
+def RightDerivAt (f : ℝ → ℝ) (a d : ℝ) : Prop :=
+  ∀ η > 0, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε < ε₀ → |f (a + ε) - f a - ε * d| ≤ η * ε
+
 /-- Левая производная в точке `a` в ε-форме (по шагу `−ε`). -/
 def LeftDerivAt (f : ℝ → ℝ) (a d : ℝ) : Prop :=
   ∀ η > 0, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε < ε₀ → |f (a - ε) - f a + ε * d| ≤ η * ε
+
+theorem RightDeriv0_eq (f : ℝ → ℝ) (d : ℝ) : RightDeriv0 f d ↔ RightDerivAt f 0 d := by
+  unfold RightDeriv0 RightDerivAt
+  simp [zero_add]
 
 /-- Перенос `ε` бюджета из `k` в `j`: стоимость сохраняется точно. -/
 noncomputable def transfer (c : ι → ℝ) (x : ι → ℝ) (j k : ι) (ε : ℝ) : ι → ℝ :=
@@ -66,14 +74,16 @@ theorem transfer_nonneg (c : ι → ℝ) (x : ι → ℝ) (j k : ι) (ε : ℝ)
   · exact hx i
 
 omit [DecidableEq ι] in
-/-- **Закон предельной ценности**: в точке максимума неактивный механизм не имеет строго
-большей предельной ценности на единицу цены, чем активный. -/
-theorem marginal_value_inactive_le_active
+/-- **Закон предельной ценности**: если `k` активен (`x_k > 0`), то у любого `j ≠ k`
+предельная ценность на единицу цены (правая производная в `x_j`) не больше, чем у `k`
+(левая производная в `x_k`). Перенос `ε` из `k` в `j` сохраняет стоимость и не выводит
+из `x ≥ 0`. -/
+theorem marginal_value_le_of_active
     (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (j k : ι) (dj dk : ℝ)
     (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
     (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
-    (hk : 0 < x k) (hj : x j = 0) (hjk : j ≠ k)
-    (hdj : RightDeriv0 (e j) dj) (hdk : LeftDerivAt (e k) (x k) dk) :
+    (hk : 0 < x k) (hjk : j ≠ k)
+    (hdj : RightDerivAt (e j) (x j) dj) (hdk : LeftDerivAt (e k) (x k) dk) :
     dj / c j ≤ dk / c k := by
   by_contra hcon
   have hlt : dk / c k < dj / c j := lt_of_not_ge hcon
@@ -117,7 +127,7 @@ theorem marginal_value_inactive_le_active
     rw [h3] at h2; linarith
   have hεk : ε ≤ x k * c k := by
     rw [hε]; exact (div_le_iff₀ (by norm_num)).2 (by nlinarith [min_le_right (min (ε₁ * c j) (ε₂ * c k)) (x k * c k)])
-  have hj1 : |e j (ε / c j) - e j 0 - (ε / c j) * dj| ≤ η * (ε / c j) :=
+  have hj1 : |e j (x j + ε / c j) - e j (x j) - (ε / c j) * dj| ≤ η * (ε / c j) :=
     hε₁pos _ (div_pos hεpos hcj) hεj
   have hk1 : |e k (x k - ε / c k) - e k (x k) + (ε / c k) * dk| ≤ η * (ε / c k) :=
     hε₂pos _ (div_pos hεpos hck) hεk'
@@ -139,7 +149,7 @@ theorem marginal_value_inactive_le_active
     have ht := transfer_apply c x j k ε hjk
     rw [Finset.sum_congr rfl hrest, ht.1, ht.2]
     ring
-  have hjlow : (ε / c j) * dj - η * (ε / c j) ≤ e j (ε / c j) - e j 0 := by
+  have hjlow : (ε / c j) * dj - η * (ε / c j) ≤ e j (x j + ε / c j) - e j (x j) := by
     have := hj1; rw [abs_le] at this; linarith
   have hkup : -(ε / c k) * dk - η * (ε / c k) ≤ e k (x k - ε / c k) - e k (x k) := by
     have := hk1; rw [abs_le] at this; linarith
@@ -147,17 +157,66 @@ theorem marginal_value_inactive_le_active
     have h1 : ε / c k * (dk + η) = ε * ((dk + η) / c k) := by ring
     have h2 : ε / c j * (dj - η) = ε * ((dj - η) / c j) := by ring
     rw [h1, h2]; exact mul_lt_mul_of_pos_left hkey hεpos
-  have hpos : 0 < (e j (0 + ε / c j) - e j 0) + (e k (x k - ε / c k) - e k (x k)) := by
+  have hpos : 0 < (e j (x j + ε / c j) - e j (x j)) + (e k (x k - ε / c k) - e k (x k)) := by
     have h4 := sub_pos.mpr hkey'
     have h5 : ε / c j * (dj - η) = (ε / c j) * dj - η * (ε / c j) := by ring
     have h6 : ε / c k * (dk + η) = (ε / c k) * dk + η * (ε / c k) := by ring
     rw [h5, h6] at h4
-    simp only [zero_add]
     linarith
   have hsum : ∑ i, e i (transfer c x j k ε i) > ∑ i, e i (x i) :=
-    lt_of_sub_pos (by rw [hsplit, hj]; exact hpos)
+    lt_of_sub_pos (by rw [hsplit]; exact hpos)
   exact (not_le_of_gt hsum) (hmax (transfer c x j k ε)
     (transfer_nonneg c x j k ε hc hx hk hεpos.le hεk)
     ((transfer_cost c x j k ε hjk (hc j).ne' (hc k).ne') ▸ hcost))
+
+
+omit [DecidableEq ι] in
+/-- Случай неактивного `j` (`x_j = 0`): правая производная в `0` — это `RightDeriv0`. -/
+theorem marginal_value_inactive_le_active
+    (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (j k : ι) (dj dk : ℝ)
+    (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
+    (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
+    (hk : 0 < x k) (hj : x j = 0) (hjk : j ≠ k)
+    (hdj : RightDeriv0 (e j) dj) (hdk : LeftDerivAt (e k) (x k) dk) :
+    dj / c j ≤ dk / c k :=
+  marginal_value_le_of_active e c B x j k dj dk hc hx hcost hmax hk hjk (hj ▸ (RightDeriv0_eq _ _).1 hdj) hdk
+
+omit [DecidableEq ι] in
+/-- **Внутренний оптимум ⇒ равные предельные ценности на единицу цены** для всех пар
+`j ≠ k`. Взяв `λ = d k / c k` получаем `∀ i, d i = λ c i` — в точности посылку
+`DesignOpt.shadow_price_sum_identity` / `WaterFilling.marginalValue_law`. -/
+theorem marginal_value_interior_eq
+    (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (d : ι → ℝ)
+    (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
+    (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
+    (hpos : ∀ i, 0 < x i)
+    (hd : ∀ i, RightDerivAt (e i) (x i) (d i))
+    (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i)) (j k : ι) (hjk : j ≠ k) :
+    d j / c j = d k / c k :=
+  le_antisymm
+    (marginal_value_le_of_active e c B x j k (d j) (d k) hc hx hcost hmax (hpos k) hjk (hd j) (hdl k))
+    (marginal_value_le_of_active e c B x k j (d k) (d j) hc hx hcost hmax (hpos j) hjk.symm (hd k) (hdl j))
+
+omit [DecidableEq ι] in
+/-- **Теневая цена существует**: во внутреннем оптимуме `λ = d k / c k` удовлетворяет
+`∀ i, d i = λ * c i` — посылка закона предельной ценности. -/
+theorem shadow_price_exists_interior
+    (e : ι → ℝ → ℝ) (c : ι → ℝ) (B : ℝ) (x : ι → ℝ) (d : ι → ℝ) (k : ι)
+    (hc : ∀ i, 0 < c i) (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, c i * x i ≤ B)
+    (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, c i * y i ≤ B) → (∑ i, e i (y i)) ≤ ∑ i, e i (x i))
+    (hpos : ∀ i, 0 < x i)
+    (hd : ∀ i, RightDerivAt (e i) (x i) (d i))
+    (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i)) :
+    ∀ i, d i = (d k / c k) * c i := by
+  intro i
+  have h := marginal_value_interior_eq e c B x d hc hx hcost hmax hpos hd hdl i k
+  by_cases hik : i = k
+  · rw [hik]; exact (div_mul_cancel₀ _ (hc k).ne').symm
+  · have h' := h hik
+    have hck : c k ≠ 0 := (hc k).ne'
+    have hci : c i ≠ 0 := (hc i).ne'
+    have h1 : d i * c k = d k * c i := (div_eq_div_iff hci hck).1 h'
+    field_simp [hck, hci] at h1 ⊢
+    linarith
 
 end Hagi.Budget.MarginalValueKKT
