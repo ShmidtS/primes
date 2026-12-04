@@ -1096,3 +1096,27 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
 3. **`trunk_stalled`**: cert_check перед TRUNK_MASK_K — если `trunk_div` (pre−post) на
    последних `W` маскированных шагах ≤ 0 (trunk divergence не растёт), маскировку отключить
    до конца эпохи и записать `trunk_stalled=True` (TO-CODE 53, п. 3).
+
+## 56. Table 3 (Muon, 10 шагов) → формальный сертификат через `NewtonSchulzCompose`
+
+В `primes` есть параметрическая композиция (`PolarChainCert`, `polar_express_compose_cert`,
+`p5MatChain`, 4 режима монотонности). Не хватает только **рациональных троек Table 3**
+(их нет в репозиториях) и генерации посылок.
+
+1. Извлечь из отчёта Table 10 коэффициентов `(a_k, b_k, c_k)` как `Fraction` (не float!).
+2. Прогнать `certify_up_chain` (адаптивный знаменатель `BL` — при фиксированном 4096
+   `BL = 0` уже на шаге 1 от `[1e-5, 1]`, проверено) и получить `(lo_k, hi_k, e1, c1, e2, d1, BL, BH)`.
+3. Сгенерировать `Hagi/Optimization/Table3Cert.lean`:
+   ```
+   theorem table3_step{k}_bound {x : ℝ} (h1 : lo ≤ x) (h2 : x ≤ hi) :
+       BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH :=
+     polar_express_step_bound_up a b c lo hi e1 c1 e2 d1 BL BH
+       (by norm_num1) … (by norm_num1) h1 h2
+   theorem table3_cert : PolarChainCert (1/100000) 1 [step1, …, step10] BL BH :=
+     .cons (fun h1 h2 => table3_step1_bound h1 h2) (… .nil le_rfl le_rfl)
+   theorem table3_rect (X : Matrix m n ℝ) : ‖p5MatChain steps X‖ …
+   ```
+   с `steps := [(a,b,c), …]`; для одинаковых коэффициентов шагов 4–7 —
+   `PolarChainCert.replicate_invariant` (только если бокс `[lo_k, hi_k]` вложен сам в себя).
+4. Задать `lo_0 = 1/100000`, `hi_0 = 1`; итог `BL ≥ 0.996`, `BH ≤ 1.002` закрывает
+   `HONEST-GAP` из `DERIVED-CONFIG` (малые σ Newton–Schulz).
