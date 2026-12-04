@@ -1120,3 +1120,24 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    `PolarChainCert.replicate_invariant` (только если бокс `[lo_k, hi_k]` вложен сам в себя).
 4. Задать `lo_0 = 1/100000`, `hi_0 = 1`; итог `BL ≥ 0.996`, `BH ≤ 1.002` закрывает
    `HONEST-GAP` из `DERIVED-CONFIG` (малые σ Newton–Schulz).
+
+## 57. Формальный класс архитектур для `IsOptimalOn` (нижняя граница полного стека)
+
+Статус: `IsOptimalOn` доказан только для униграмм/скипа/линейного класса;
+для класса стеков — `StackDepthLower` (бинарный контекст, `no_optimal_field_zero`).
+Общий случай (`StackDepthCond`) припаркован. Чтобы сформулировать и доказать
+`IsOptimalOn` для **полной** архитектуры, нужен класс; предлагаю минимальный:
+
+1. **Config** := `(L : ℕ, w : ℕ, comps : Fin L → Block, P : ℕ)` где
+   `Block := att | gdn | moe | norm`, `P` — бюджет параметров, `w` — рецептивное поле.
+2. **Budget c := P c** (число параметров); `Valid c := P c ≤ B ∧ w c ≤ W`.
+3. **Task** := источники порядка `m ≤ W` на `V` (марковские порядка `m`); `𝒞 := {m ≤ W}`.
+4. **LowerBoundOn**: `L := min_m I_m > 0` берётся из `StackDepthLower` (при `w < m`) и
+   `leCam_two_point` (при `w ≥ m`): на подклассе `w < m` нижняя граница — `I(X;Y|π)`; на
+   `w ≥ m` — `a²/2^T`. Код-агент: измерить `I_m` на реальном корпусе (M4: 24K→1M)
+   как `HONEST-GAP`-константу и записать в `DERIVED-CONFIG`.
+5. **UpperBound**: любой `Valid c` с сертификатом спуска (`CertStepGen`, `Ville`) даёт
+   `D c task ≤ L` только при `L ≥ I_m`; иначе — HONEST-GAP.
+
+Результат: `IsOptimalOn D Budget Valid 𝒞 B L config` станет высказыванием, а его
+доказательство сведётся к `StackDepthLower` + `leCam_two_point` + измеренным `I_m`.
