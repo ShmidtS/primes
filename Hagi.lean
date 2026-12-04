@@ -228,6 +228,7 @@ import Hagi.Autonomy.SupervisorSafety
 import Hagi.Pretraining.SyntheticPretrain
 import Hagi.Sparsity.SparseStep0
 import Hagi.System.GrowthState
+import Hagi.System.GrowthAdapter
 import Hagi.System.DerivedState
 import Hagi.Training.GrowthComputedCert
 import Hagi.System.StepCertificate
