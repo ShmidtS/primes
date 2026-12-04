@@ -1329,3 +1329,5 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - Done: TRUNK_MASK_K=4 (env), every K-th step bypass_boost=0 (mask), _trunk_only_ce measures trunk CE on the same window grid before/after, entry["trunk_div"] = {pre, post, delta}. Regression test asserts K==4 and reports A/B: trunk_div +0.03..+0.13 -> -0.015..-0.14 (frozen book, 3 domains). Consistent with RelativeDivergenceGate (background cancels in delta).
 - NOT done: (a) only dictionary masked; SemCache/GDN carry not disabled (item 51.1); (b) trunk_div is diagnostics, no cert_check/trunk_stalled gate (item 51.2) - joint Admission still cannot fail on stalled trunk; (c) K=4 chosen by A/B, no formal K* (HONEST-GAP: BellmanPlan gives the criterion but not the number).
 - Verdict: FREE (no contradiction with theory), PARTIAL coverage.
+
+- Process: commit 390d62e5 landed with FAIL build AGAIN (chained commit after grep "FAIL" which returns 0). Rule reinforced: never pipe ci.sh into grep before commit; run bash scripts/ci.sh > log; grep -q "CI: PASS" log && git commit.
