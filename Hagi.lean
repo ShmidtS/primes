@@ -147,6 +147,7 @@ import Hagi.Unified.Liveness
 import Hagi.Probability.ConditionalSuccess
 import Hagi.Probability.FisherRowScore
 import Hagi.Theory.BennettOneSided
+import Hagi.Theory.BennettJacobianMajorizer
 import Hagi.Theory.BennettHoldout
 import Hagi.Theory.JVPStep
 import Hagi.Probability.Catoni
