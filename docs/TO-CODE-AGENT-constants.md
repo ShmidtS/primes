@@ -1097,7 +1097,7 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    последних 3 доменах ≥ 0 (ствол забывает), маскировку отключить
    до конца эпохи и записать `trunk_stalled=True` (TO-CODE 53, п. 3).
 
-## 56. Table 3 (Muon, 10 шагов) → формальный сертификат через `NewtonSchulzCompose`
+## 56. [DONE b25ee2e9] Table 3 (Muon, 10 шагов) → формальный сертификат через `NewtonSchulzCompose`
 
 В `primes` есть параметрическая композиция (`PolarChainCert`, `polar_express_compose_cert`,
 `p5MatChain`, 4 режима монотонности). Не хватает только **рациональных троек Table 3**

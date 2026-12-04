@@ -1480,3 +1480,18 @@ no Jensen needed). Blocker: ~50 tactic iterations on `ceDef`/`klDef` bookkeeping
 needs explicit argument). Binary case is proven (`StackDepthLower`). Unpark when a
 `klDef_chain`-based helper for "Σ p_ab KL(p_{Y|ab}‖p_{Y|a}) = condHA − condHAB" is added
 to `ZeroFailureCert` next to `condHAB_le_condHA` (same proof skeleton, 1 lemma).
+
+## Table3Cert — HONEST-GAP small-sigma CLOSED (b25ee2e9)
+
+Input: Table 3 (MiniMax-M4) coefficients supplied as exact decimals → `Fraction`.
+- `scripts/table3_cert.py` (user's `certify_up_chain`, adaptive `BL` denominator): all 10
+  steps in regime `step_bound_up`; per-step intervals match the user's trace
+  (`[0.000047,1.1937] … [0.99688,1.00176]`), final certified box `[0.99687, 1.002]`.
+- `scripts/table3_gen.py` → `Hagi/Optimization/Table3Cert.lean`: `step1_bound…step10_bound`
+  (each `polar_express_step_bound_up`, 25 `norm_num1` premises), `table3_cert :
+  PolarChainCert (1/100000) 1 steps 0.99687 1.002`, `table3_sigma`. Build 15 s.
+- Numeric: 3mm ≡ canonical (`max|Δ| = 2.3e-15`, m=1024, n=1536, σ_max-scaled);
+  σ ∈ [0.104, 1.0] → [1.00000, 1.00054].
+- FLOPs note: canonical `(aI+bG+cG²)X` = 4m²n+2m³, 3mm = 6m²n — equal at m=n;
+  the user's 25%/19.2% is w.r.t. the 5-matmul form. Not a correctness issue.
+- `DERIVED-CONFIG` Muon exclusion lifted; TO-CODE 56 is now DONE.
