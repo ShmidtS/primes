@@ -224,4 +224,20 @@ theorem idealLen_self_bounds (p : X → ℝ) [Nonempty X]
   rw [hce] at h
   exact h
 
+/-- **Сэндвич кодера** (двойной пол): любой однозначно декодируемый кодер платит не меньше
+энтропийного пола `H_bits`, а идеальный кодер от модели `q` платит не больше
+`H_bits + KL(p‖q)/ln 2 + 1` — сверх пола только избыточное поле модели. -/
+theorem coder_sandwich (p q : X → ℝ) [Nonempty X]
+    (enc : X → List Bool) (henc : Function.Injective enc)
+    (hud : InformationTheory.IsUniquelyDecodable (Set.range enc))
+    (hp : ∀ x, 0 < p x) (hsum_p : ∑ x, p x = 1)
+    (hq : ∀ x, 0 < q x) (hsum_q : ∑ x, q x = 1) (hq1 : ∀ x, q x ≤ 1) :
+    entBits p ≤ expLen p (fun x => (enc x).length) ∧
+      expLen p (idealLen q) ≤ entBits p + klDef p q / Real.log 2 + 1 := by
+  refine ⟨codelength_ge_entropy_of_uniquelyDecodable p enc henc hud (fun x => (hp x).le)
+    hsum_p, ?_⟩
+  have h := idealLen_le_ce_add_one p q (fun x => (hp x).le) hsum_p hq hq1
+  rw [ceBits_eq_entBits_add_kl p q (fun x => (hp x).le) (fun x _ => hq x)] at h
+  linarith
+
 end Hagi.Theory.ArchiverCodeLength
