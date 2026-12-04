@@ -1310,3 +1310,10 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 - double floor: ArchiverCodeLength.coder_sandwich (any UD coder >= H_bits; ideal coder <= H_bits + KL/ln2 + 1). 20/20 cited theorems existed.
 - Also: GDNContraction (beta in (0,2): |1-beta|^t contraction + convergence), LogitBoost (beta* closed form).
 - Process failure: commit 51889be0 landed with FAIL build (namespace rename broke compose reference) - fixed in 40e75a66. Rule: run lake build Hagi + ci.sh BEFORE git commit, chain with &&.
+
+## Audit of synthesis #4 (MDLThreeCurrency / DesignOpt / CertStepGen)
+
+- 20/20 cited mechanisms present in Lean (lambda_MDL in DecisionRule/AnchorGate, SparseInferenceCert in ComputeToQuality/DepthExitCert, propensity clip in BatchCEDescent*, ceReg in CEChain, kappa(R) in AdaptiveMajorizer/BennettOneSided, StochasticSafeStep, NonlinearMerge, NoiseDisentangle, AutoTransferGate, disjoint windows in Data/ValWindows, pipeline_beats_baseline_iff, rootT, verdict_exhausted, wallClock).
+- New this turn: Hagi/Theory/WindowQuadratic.lean (amgm_two, windowCost_quadratic_opt: w* = sqrt(a/c)). Placed in a SEPARATE module because inserting into CoverageReading shifted docanchors.lock (DOCANCHORS FAIL). Rule: new theorems -> new file unless lock regenerated.
+- AM-GM proof lesson: 20+ blind tactic iterations; the clean route is hkey: x + y - 2 sqrt(xy) = (sqrt x - sqrt y)^2 via Real.sqrt_mul + sq_sqrt, then sq_nonneg / sq_eq_zero_iff / Real.sqrt_inj.
+- Mathlib cache incident: C:/Users/shmid/mathlib4/.lake/build lost some oleans (DocString) after an interrupted build; restored by lake build Mathlib (18249 jobs, ~1 min).
