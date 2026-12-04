@@ -1434,3 +1434,23 @@ without them `NewtonSchulzCompose` cannot instantiate the 10-step certificate.
 `test_widen_rolls_back_when_potential_does_not_grow` covers the rollback.
 Sign correction: positive `trunk_div` = trunk forgetting; my TO-CODE 55 text said
 "`trunk_div ≤ 0` ⇒ stalled" — the code is right, the doc line was wrong.
+
+## HAGI_v2 0e039c1 — trunk_stalled / trunk_mask_k logged
+
+**Verdict: PASS.** `entry["trunk_stalled"]`, `entry["trunk_mask_k"]` now recorded (the
+`stalled` value was computed but dropped). No behavior change.
+
+## M4 synthesis (round 3) — MSA2Hierarchical
+
+- `Hagi/Model/MSA2Hierarchical.lean` (ec168728): `indexer_to_main_flat` — indexer/Main
+  ratio `= (H_I d_I / H_q d_h) · (N/w)/k`, linear in `N` at fixed Main budget `k`
+  (the "hidden quadratic bomb" is in the indexer, not attention); `hier_indexer_le_flat`
+  (`r₂ ≥ 2`, `r₂² s ≤ N/w`), `hier_indexer_lt_flat`. Ratio to Main drops as `1/r₂`.
+- CI: one transient FAIL (AllAxiomCheck 180 s timeout as module count grows); axioms of
+  the new module verified directly = `[propext, Classical.choice, Quot.sound]`; rerun PASS.
+- User's 240× (69.6 → 0.29 GFLOPs) not verified (no script); the formal statement covers
+  the mechanism, not the M4 constants.
+
+**All five Lean modules from the M4 plan now exist:** `NewtonSchulzCompose` (10-step cert
+blocked on Table 3 coefficients), `BennettJacobianMajorizer`, `MOPDSafeConsolidation`,
+`MSA2Hierarchical`, `PowerEnvelope`.
