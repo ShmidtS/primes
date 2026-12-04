@@ -1085,4 +1085,27 @@ theorem leCam_multi_point (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ : ℝ) 
     linarith
   calc (∑ x ∈ S, α x) * (θ₁ - θ₀) ^ 2 / 2 = (∑ x ∈ S, α x * (θ₁ - θ₀) ^ 2 / 2) := by rw [mul_comm, Finset.mul_sum, ← Finset.sum_div]; congr 1; apply Finset.sum_congr rfl; intro x _; ring
     _ ≤ _ := hsum.trans hsplit
+
+/-- **Измельчение сетки не портит границу**: если `S ⊆ S'` и `α ≤ α'` на `S`, то
+  `leCam_multi_point` на `(S', α')` даёт не меньшую нижнюю границу — дискретный аналог
+  предельного перехода к непрерывному Le Cam (уточнение сетки пересечения носителей может
+  только увеличить захваченную массу `∑ α`). -/
+theorem leCam_grid_refine {X : Type*} [Fintype X] [DecidableEq X]
+    (p q : X → ℝ) (A : X → ℝ) (θ₀ θ₁ : ℝ) (α α' : X → ℝ) (S S' : Finset X)
+    (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x) (hα' : ∀ x ∈ S', 0 ≤ α' x)
+    (hpS : ∀ x ∈ S', α' x ≤ p x) (hqS : ∀ x ∈ S', α' x ≤ q x)
+    (hsub : S ⊆ S') (hle : ∀ x ∈ S, α x ≤ α' x) :
+    (∑ x ∈ S, α x) * (θ₁ - θ₀) ^ 2 / 2
+      ≤ (∑ x, p x * (A x - θ₀) ^ 2) + (∑ x, q x * (A x - θ₁) ^ 2) := by
+  have h1 : (∑ x ∈ S, α x) ≤ ∑ x ∈ S, α' x :=
+    Finset.sum_le_sum fun x hx => hle x hx
+  have h2 : (∑ x ∈ S, α' x) ≤ ∑ x ∈ S', α' x := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+    intro x hx' _
+    exact hα' x hx'
+  have h3 := leCam_multi_point p q A θ₀ θ₁ α' S' hp hq hα' hpS hqS
+  have hmul : ((∑ x ∈ S, α x) * (θ₁ - θ₀) ^ 2) / 2 ≤ ((∑ x ∈ S', α' x) * (θ₁ - θ₀) ^ 2) / 2 :=
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (h1.trans h2) (sq_nonneg _)) (by norm_num)
+  exact hmul.trans h3
+
 end Hagi.Probability.Optimality
