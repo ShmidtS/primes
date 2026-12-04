@@ -544,6 +544,8 @@
   - состояние `(W, acc)`, шаг `(W + (acc+r)/b, (acc+r) % b)`: `W·b + acc` растёт ровно на `r` (точно), `0 ≤ acc < b`; после `n` шагов — ровно `n·r`. — `step`, `step_invariant`, `step_acc_bound`, `iterate_invariant`
 - [Hagi/Theory/MasterCertV36.lean](Hagi/Theory/MasterCertV36.lean) — блок сертификации `hagi_master_v36`: конъюнкция (C1)–(C11), каждая — делегат к доказанной теореме.
   - (C1)–(C3) разреженный каденс Ville (iid / условный / anytime-стоп), без union-штрафа; (C4)–(C5) гейт приёма по `ΔCE ≥ τ` над фоном — модель-фон не проходит; (C6) условие уменьшает энтропию; (C7)–(C8) Le Cam для всех алгоритмов и измельчение сетки; (C9) суб-сеточный аккумулятор сохраняет сумму; (C10) глубинное демпфирование; (C11) Ньютон–Шульц расходится только при `s² > 5`. — `hagi_master_v36`
+- [Hagi/Model/GDNContraction.lean](Hagi/Model/GDNContraction.lean) — **открытый диапазон β ∈ (0,2): положительная часть** (до этого было только `gdn_beta_two_no_contraction`).
+  - `gdn_beta_contraction`: ‖S_t k − v‖ = |1−β|^t·‖S k − v‖ точно; `gdn_beta_converges`: при 0 < β < 2 запись сходится к v (ошибка → 0), через предел геометрической прогрессии. — `gdn_beta_converges`
 - [Hagi/Information/LogitBoost.lean](Hagi/Information/LogitBoost.lean) — **оптимальный буст логитов словаря под целевую уверенность** (обзор B.2, ранее не формализовано).
   - `dictMass Z_S Z_¬S β = e^β Z_S / (e^β Z_S + Z_¬S)`; `dictMass_strictMono` (по β); `dictMass_at_boost`: при β* = ln((1−ε)·Z_¬S / (ε·Z_S)) масса словаря ровно 1 − ε; `boost_eq_of_dictMass` — единственность. — `boost_eq_of_dictMass`
 - [Hagi/Probability/RelativeDivergenceGate.lean](Hagi/Probability/RelativeDivergenceGate.lean) — **центрирование гейтов по разности поля**: фон потока H(p_t) сокращается тождественно.

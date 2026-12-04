@@ -344,6 +344,7 @@ import Hagi.Data.BytePatch
 import Hagi.Data.BoolVenn
 import Hagi.Data.AnfTransform
 import Hagi.Model.GDNBridge
+import Hagi.Model.GDNContraction
 import Hagi.Model.RamProtocol
 import Hagi.Step.CPUFreeze
 import Hagi.Model.AdaptiveChunking
