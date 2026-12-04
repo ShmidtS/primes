@@ -518,6 +518,7 @@ import Hagi.Contracts.LogicChoiceCert
 import Hagi.Cert.Core
 import Hagi.Cert.CommitLog
 import Hagi.Unified.StepProtocol
+import Hagi.Unified.UnifiedThreshold
 import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 import Hagi.Cert.StepGen
