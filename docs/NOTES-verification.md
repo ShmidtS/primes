@@ -1470,3 +1470,13 @@ an **architecture class** (stacks with bounded receptive field), binary context:
 
 **Still open:** general finite `X` (finite Jensen induction over `π`-fibres); full-stack
 `IsOptimalOn` needs a formal architecture class (see TO-CODE / user question).
+
+### Parked: `StackDepthCond` (general finite context via `condHAB_le_condHA`)
+
+Plan: `deficitA p q := KL(p ‖ p_{AB} ⊗ q)` with `q` depending on `(a,b)` only via `a`
+decomposes as `(condHA − condHAB) + Σ_a p_a KL(p_{Y|a} ‖ q_a)` (chain rule per fibre,
+no Jensen needed). Blocker: ~50 tactic iterations on `ceDef`/`klDef` bookkeeping
+(`Real.log_div` requires both `≠ 0`, `Finset.sum_mul (s f a)`, `Fintype.sum_prod_type`
+needs explicit argument). Binary case is proven (`StackDepthLower`). Unpark when a
+`klDef_chain`-based helper for "Σ p_ab KL(p_{Y|ab}‖p_{Y|a}) = condHA − condHAB" is added
+to `ZeroFailureCert` next to `condHAB_le_condHA` (same proof skeleton, 1 lemma).
