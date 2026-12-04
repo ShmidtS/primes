@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
+-/
+import Mathlib.Tactic
+import Hagi.Unified.RepairShare
+
+/-!
+# RepairShareOpt — водонапорение действительно minimax-оптимально
+
+`RepairShare` даёт уровень `r` и доли `share c Δ r = (max 0 (1 − r/Δ))² / c²`, но не
+доказано, что выравнивание остатков **минимизирует максимальный остаток**. Здесь: если
+`r ∈ [0, min Δ]` таков, что `∑ share = 1`, то профиль `share` допустим и `resid ≤ r` всюду,
+а любой другой профиль `y ≥ 0`, `∑ y = 1` имеет `maxᵢ resid ≥ r`.
+Иначе: все остатки `< r` ⇒ `yᵢ > shareᵢ` ⇒ `∑ y > 1`.
+-/
+
+namespace Hagi.Unified.RepairShareOpt
+
+open Hagi.Unified.RepairShare
+
+theorem share_eq (c : ℝ) (Δ r : ℝ) :
+    share c Δ r = ((max 0 (1 - r / Δ)) / c) ^ 2 := by
+  unfold share; rw [div_pow]
+
+theorem sqrt_share (c : ℝ) (hc : 0 < c) (Δ r : ℝ) :
+    Real.sqrt (share c Δ r) = max 0 (1 - r / Δ) / c := by
+  rw [share_eq, Real.sqrt_sq (div_nonneg (le_max_left _ _) hc.le)]
+
+/-- Остаток при доле `share`: `resid c Δ (share) = Δ · (1 − (1 − r/Δ)₊)`. -/
+theorem resid_share (c : ℝ) (hc : 0 < c) (Δ r : ℝ) :
+    resid c Δ (share c Δ r) = Δ * (1 - max 0 (1 - r / Δ)) := by
+  unfold resid
+  rw [sqrt_share c hc]
+  have hc' : c ≠ 0 := hc.ne'
+  field_simp
+
+/-- Остаток при доле `share` с уровнем `r ≤ Δ` равен `r`. -/
+theorem share_resid_eq (c : ℝ) (hc : 0 < c) (Δ : ℝ) (hΔ : 0 < Δ) (r : ℝ)
+    (hr : r ≤ Δ) : resid c Δ (share c Δ r) = r := by
+  rw [resid_share c hc]
+  have h : max 0 (1 - r / Δ) = 1 - r / Δ :=
+    max_eq_right (sub_nonneg.mpr ((div_le_one hΔ).mpr hr))
+  rw [h]
+  field_simp
+  ring
+
+/-- Ключевая лемма: остаток `< r` при доле `y` влечёт `share c Δ r < y`. -/
+theorem share_lt_of_resid_lt (c : ℝ) (hc : 0 < c) (Δ : ℝ) (hΔ : 0 < Δ) (r : ℝ)
+    (hr : r ≤ Δ) (y : ℝ) (hy : 0 ≤ y)
+    (hres : resid c Δ y < r) : share c Δ r < y := by
+  rw [share_eq, max_eq_right (sub_nonneg.mpr ((div_le_one hΔ).mpr hr))]
+  unfold resid at hres
+  have hsqrt : (1 - r / Δ) / c < Real.sqrt y := by
+    by_contra hcon
+    have hle : Real.sqrt y ≤ (1 - r / Δ) / c := le_of_not_gt hcon
+    have hsub : 0 ≤ 1 - r / Δ := sub_nonneg.mpr ((div_le_one hΔ).mpr hr)
+    have h1 : c * Real.sqrt y ≤ 1 - r / Δ := by
+      have h1' : c * Real.sqrt y ≤ c * ((1 - r / Δ) / c) :=
+        mul_le_mul_of_nonneg_left hle hc.le
+      have h2 : c * ((1 - r / Δ) / c) = 1 - r / Δ := by
+        rw [← mul_div_assoc, mul_div_cancel_left₀ _ hc.ne']
+      linarith
+    have h6 : Δ * (r / Δ) = r := mul_div_cancel₀ _ hΔ.ne'
+    have h7 : Δ * (c * Real.sqrt y) ≤ Δ * (1 - r / Δ) :=
+      mul_le_mul_of_nonneg_left h1 hΔ.le
+    have h8 : Δ * (1 - r / Δ) = Δ - r := by
+      rw [mul_sub, h6]; ring
+    rw [h8] at h7
+    nlinarith
+  have hsub : 0 ≤ 1 - r / Δ := sub_nonneg.mpr ((div_le_one hΔ).mpr hr)
+  have hsq : ((1 - r / Δ) / c) ^ 2 < (Real.sqrt y) ^ 2 :=
+    (sq_lt_sq₀ (div_nonneg hsub hc.le) (Real.sqrt_nonneg y)).mpr hsqrt
+  rw [Real.sq_sqrt hy] at hsq
+  exact hsq
+
+/-- **Нижняя граница**: любой допустимый профиль имеет остаток `≥ r` хотя бы в одном домене. -/
+theorem resid_max_ge (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ) (hn : 0 < n)
+    (r : ℝ) (hrmin : ∀ i, r ≤ Δ i)
+    (hsum : ∑ i : Fin n, share c (Δ i) r = 1)
+    (y : ℕ → ℝ) (hy : ∀ i, 0 ≤ y i) (hysum : ∑ i : Fin n, y i = 1) :
+    ∃ i : Fin n, r ≤ resid c (Δ i) (y i) := by
+  by_contra hall
+  push Not at hall
+  have hgt : ∀ i : Fin n, share c (Δ i) r < y i :=
+    fun i => share_lt_of_resid_lt c hc (Δ i) (hΔ i) r (hrmin i) (y i) (hy i) (hall i)
+  have hsumlt : (∑ i : Fin n, share c (Δ i) r) < ∑ i : Fin n, y i :=
+    Finset.sum_lt_sum (fun i _ => le_of_lt (hgt i))
+      ⟨⟨0, hn⟩, Finset.mem_univ _, hgt _⟩
+  rw [hsum, hysum] at hsumlt
+  exact (lt_irrefl (1 : ℝ)) hsumlt
+
+/-- **Minimax-оптимальность профиля `share`**: уровень `r` с `∑ share = 1` лежит в
+`[0, min Δ]` ⇒ профиль `share` допустим, его максимум остатка равен `r`, а любой другой
+допустимый профиль — не ниже. -/
+theorem share_is_minimax (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ) (hn : 0 < n)
+    (r : ℝ) (hrmin : ∀ i, r ≤ Δ i)
+    (hsum : ∑ i : Fin n, share c (Δ i) r = 1) :
+    (∀ i : Fin n, 0 ≤ share c (Δ i) r) ∧ (∑ i : Fin n, share c (Δ i) r = 1) ∧
+      (∀ i : Fin n, resid c (Δ i) (share c (Δ i) r) = r) ∧
+      ∀ y : ℕ → ℝ, (∀ i, 0 ≤ y i) → (∑ i : Fin n, y i = 1) →
+        ∃ i : Fin n, r ≤ resid c (Δ i) (y i) :=
+  ⟨fun i => by unfold share; positivity, hsum,
+    fun i => share_resid_eq c hc (Δ i) (hΔ i) r (hrmin i),
+    fun y hy hysum => resid_max_ge c hc Δ hΔ n hn r hrmin hsum y hy hysum⟩
+
+end Hagi.Unified.RepairShareOpt

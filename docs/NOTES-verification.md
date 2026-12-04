@@ -1274,3 +1274,8 @@ the rotated residual). CE emb 5.835 → 5.305. `HAGI_PAIRED_ANCHOR` стал п�
 
 - Изменение: если стратификация (словарные окна) отбросила часть окон, гейт дополнительно судит по всем окнам: harm_all = clip(-d, -1, 1).mean(), r_all = paired_margin_eb_clipped(-d, c=1.0, n_states, δ=0.05), откат если (harm_all − r_all) − WORST_TOL_ROLLBACK > 0; берётся строгое из двух решений.
 - Соответствие теории: это сдвинутый EB-порог TailGate (mean − radius ≤ tol) с односторонним клипом; клип harmed на [−1, 1] согласован с c = 1.0 радиуса. Регрессия test_stratified_gate_also_judges_non_dictionary_windows покрывает вред только на неселоварных окнах (+1.5) и отсутствие отката при малом вреде (+0.05). Сертифицировано FREE (соответствует формальному гейту).
+
+## RepairShareOpt — водонапорение ремонта minimax-оптимально
+
+- Пробел: RepairShare имел существование уровня r, квадратичное тождество и формулу корня, но не теорему, что выравнивание остатков минимизирует max остатка (обзор это утверждал). Доказано: share = ((1-r/D)_+/c)^2 (Lean parses max 0 a ^ 2 / c ^ 2 as (max 0 a)^2/c^2); resid(share) = D(1-(1-r/D)_+) = r при r <= D; любой профиль y с суммой 1 имеет max resid >= r (иначе y_i > share_i всюду => сумма > 1).
+- Lean: priority of max is higher than ^ in Lean notation (max 0 a ^ 2 parses as (max 0 a)^2); max_div_div_right (hc) : max (a/c) (b/c) = max a b / c; Finset.sum_lt_sum needs explicit witness; lt_irrefl takes the element explicitly.
