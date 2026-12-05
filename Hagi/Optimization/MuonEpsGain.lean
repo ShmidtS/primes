@@ -279,4 +279,22 @@ theorem muon_direction_gain_closed (s n ε : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
   have hs : 0 ≤ s := (le_div_iff₀ hpos).mp hu0 |>.trans' (mul_nonneg (by norm_num) hpos.le)
   muon_direction_gain s n ε 21 hn hε hu0 hu1 (rt3_chain_linear_upper _ (div_nonneg hs hpos.le) hu1)
 
+/-- **Скорость убывания Muon с ε по одному направлению**: с `c = (n+ε)/21`
+(`muon_direction_gain_closed`) и `L`-smooth `f` шаг `θ ← θ − (c/L)·Δ_i` даёт
+`f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`. При `‖G‖ → 0` (`n → 0`) gain `→ ε/21`, а `Δ_i → 0`
+линейно (`eps_update_vanishes`) — убывание `O(n²)`: preconditioned-GD сходится, но
+со скоростью, определяемой `ε` (не градиентом) в малом — компромисс 92c2031. -/
+theorem muon_direction_descent (f f' n ε L Δ : ℝ) (hn : 0 ≤ n) (hε : 0 < ε) (hL : 0 < L)
+    (hsm : f' ≤ f - ((n + ε)/21 / L) * ((Δ * (n + ε) / 21) * Δ)
+      + (L / 2) * (((n + ε)/21 / L) * Δ) ^ 2) :
+    f' ≤ f - ((n + ε) ^ 2 / (2 * L * 441)) * Δ ^ 2 := by
+  have hc : (0:ℝ) < (n + ε)/21 := by positivity
+  have hgain : ((n + ε)/21) * Δ ^ 2 ≤ Δ * (n + ε) / 21 * Δ := by ring_nf; exact le_refl _
+  have := precond_descent f f' (Δ * (n + ε) / 21) Δ ((n + ε)/21) L hc hL hgain hsm
+  calc f' ≤ f - (((n + ε)/21) ^ 2 / (2 * L)) * Δ ^ 2 := this
+    _ = f - ((n + ε) ^ 2 / (2 * L * 441)) * Δ ^ 2 := by
+      have h441 : (21 : ℝ) ^ 2 = 441 := by norm_num
+      rw [div_pow, h441]
+      ring
+
 end Hagi.Optimization.MuonEpsGain

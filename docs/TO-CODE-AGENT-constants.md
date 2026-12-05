@@ -1847,3 +1847,26 @@ self._trunk_mask = tm`. То же для `bypass_boost` (уже корректн
 Теория: инвариант шага — `CanonicalTrainState`/`StepProtocol.HOLD` сохраняет `(θ, m, v, t)`
 тождественно; любая временная мутация режима шага обязана восстанавливаться (принцип
 `applyStep`-неизменности, `MacroStatCert`).
+
+## 80. Muon: learning rate вне теоремы — нет `cert_check` на `lr·L ≤ (‖G‖+ε)/21`
+
+**Доказано (C:\primes, `Hagi/Optimization/MuonEpsGain.lean`)**: preconditioned gain шага
+Muon с `ε` по каждому направлению `⟨Δ_i,G_i⟩ ≥ ((n+ε)/21)·‖Δ_i‖²` (константа 21 = a₁a₂a₃
+цепочки rt3, точная: `p5_small_upper_neg`). С `L`-smooth `f` оптимальный шаг
+`θ ← θ − (c/L)·Δ` с `c = (n+ε)/21` даёт `f' ≤ f − (n+ε)²/(2L·441)·Δ²` (`muon_direction_descent`).
+При `n → 0` gain `→ ε/21`, убывание `O(n²)` — сходимость к стационарной точке, но
+скорость в малом определяется `ε`, не градиентом.
+
+**Код** (`optimal_lm.py:347–351`): `upd = muon_orth(v)·sqrt(max(1, r/c))`,
+`p ← W − lr_m·(upd + wd·W)`, `lr_m` — косинусное расписание без привязки к `L` и `‖G‖`.
+Шаг находится внутри теоремы только если `lr_m·21·L ≤ ‖G‖_F + ε`; проверка отсутствует
+(вне теоремы — возможен overshoot на жёстких ландшафтах; `eps_update_vanishes`
+гарантирует лишь `Δ → 0`, не не-увеличение `f`).
+
+**Что нужно:**
+1. Оценка `L̂` — скользящий максимум `‖g_{t+1} − g_t‖ / ‖θ_{t+1} − θ_t‖` (за последние
+   50 шагов); `cert_check(lr_m * 21 * L_hat <= g_norm + eps, "muon.lr_in_theorem")`.
+2. При нарушении — `lr_m ← min(lr_m, (g_norm + eps)/(21·L̂))` (backtracking по
+   `precond_descent`), логировать `muon_lr_clipped`.
+3. Альтернатива дешевле: backtracking Armijo по факту (`f(θ−ηΔ) ≤ f − η c‖Δ‖²/2`)
+   — одна оценка `f` на шаг, без `L̂`.

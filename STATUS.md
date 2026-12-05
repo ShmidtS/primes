@@ -39,6 +39,7 @@
 - [MuonEpsGain.lean](Hagi/Optimization/MuonEpsGain.lean) — **сертификат HAGI_v2 92c2031** (HAGI_MUON_EPS): `eps_zero_scale_invariant` (ε=0: вход NS — доля, инвариант к масштабу G, update не исчезает ⇒ Lemma 4 несходимость), `eps_gain_bounded` (p(u) ≤ 5109/5000), `eps_update_vanishes` (ε>0: p(s/(n+ε)) ≤ C·1e5·n/(n+ε), update → 0 линейно ⇒ Theorem 1). TO-CODE 64: дефолт ε должен быть > 0. **ShmidtS-аудит**: eps_update_vanishes требовала 1e-5 ≤ u; добавлено p5_small_linear (| `p5_small_upper_neg` | `b ≤ 0`, `c ≥ 0`, `c·U² ≤ −b` ⇒ `p5 a b c x ≤ a·x` на `[0,U]` (точный линейный gain) | proved |
 | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 21·u` (u ≤ 0.1: точный каскад a₁a₂a₃ = 20.88; u ≥ 0.1: `rt3_gain_bound` 10.2) | proved |
 | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/21` — совпадает с численным оптимумом `sup p(u)/u = 20.882` | proved |
+| `muon_direction_descent` | шаг `θ ← θ − (c/L)Δ_i`, `c = (n+ε)/21`, `L`-smooth ⇒ `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`; при `n → 0` gain `→ ε/21`, убывание `O(n²)` | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
