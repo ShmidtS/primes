@@ -1870,3 +1870,8 @@ Muon с `ε` по каждому направлению `⟨Δ_i,G_i⟩ ≥ ((n+
    `precond_descent`), логировать `muon_lr_clipped`.
 3. Альтернатива дешевле: backtracking Armijo по факту (`f(θ−ηΔ) ≤ f − η c‖Δ‖²/2`)
    — одна оценка `f` на шаг, без `L̂`.
+
+**Дополнение (armijo_accept_of_small_eta, armijo_rejections_bound, C:\primes `MuonEpsGain`)**:
+Armijo-backtracking с γ = 1/2 завершается за `k ≤ ⌈log₂(η₀·L/c)⌉` отказов (`c = (‖G‖+ε)/21`);
+при `η ≤ c/L` приём гарантирован descent-леммой. Это дешёвая (одна оценка `f` на попытку)
+замена оценке `L̂` — рекомендуемый вариант п.3 TO-CODE 80.

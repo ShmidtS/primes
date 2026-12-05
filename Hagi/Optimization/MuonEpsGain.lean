@@ -297,4 +297,38 @@ theorem muon_direction_descent (f f' n ε L Δ : ℝ) (hn : 0 ≤ n) (hε : 0 < 
       rw [div_pow, h441]
       ring
 
+/-- **Armijo-backtracking завершается**: критерий приёма `f(θ − ηΔ) ≤ f − η·c·Δ²`
+(c ≤ preconditioned gain, `Δ² = ‖Δ‖²`). Если `f` `L`-smooth и `⟨Δ,G⟩ ≥ cΔ²`
+(descent lemma: `f(θ − ηΔ) ≤ f − η⟨Δ,G⟩ + Lη²Δ²/2`), то при `η ≤ c/L` шаг
+принимается. Значит после `k` отказов (`η_k = η₀/2^k ≤ c/L`) приём гарантирован:
+`k ≥ log₂(η₀L/c)`. Дешёвая альтернатива оценке `L̂` (TO-CODE 80, п.3). -/
+theorem armijo_accept_of_small_eta (f f' c L η Δ G : ℝ) (hc : 0 < c) (hL : 0 < L) (hη : 0 < η)
+    (hgain : c * Δ ^ 2 ≤ G * Δ) (hηc : η ≤ c / L)
+    (hsm : f' ≤ f - η * (G * Δ) + (L / 2) * (η * Δ) ^ 2) :
+    f' ≤ f - (η * c / 2) * Δ ^ 2 := by
+  have h1 : η * (G * Δ) ≥ η * (c * Δ ^ 2) := mul_le_mul_of_nonneg_left hgain hη.le
+  have h2 : (L / 2) * (η * Δ) ^ 2 = (L * η ^ 2 / 2) * Δ ^ 2 := by ring
+  have h3 : L * η ^ 2 / 2 * Δ ^ 2 ≤ η * c / 2 * Δ ^ 2 := by
+    have hk : L * η ≤ c := by have h := (le_div_iff₀ hL).1 hηc; nlinarith
+    have : L * η ^ 2 ≤ η * c := by nlinarith [mul_le_mul_of_nonneg_right hk hη.le]
+    exact mul_le_mul_of_nonneg_right (by nlinarith [this]) (sq_nonneg Δ)
+  rw [h2] at hsm
+  have hX : η * c * Δ ^ 2 - η * c / 2 * Δ ^ 2 = η * c / 2 * Δ ^ 2 := by ring
+  nlinarith [h1, h3]
+
+/-- Число отказов Armijo до гарантированного приёма: `η₀/2^k ≤ c/L` при `k ≥ log₂(η₀L/c)`. -/
+theorem armijo_rejections_bound (η₀ c L : ℝ) (hη : 0 < η₀) (hc : 0 < c) (hL : 0 < L)
+    (k : ℕ) (hk : Real.log (η₀ * L / c) ≤ k * Real.log 2) : η₀ / 2 ^ k ≤ c / L := by
+  have h2k : (0:ℝ) < 2 ^ k := by positivity
+  have hlog : Real.log (η₀ * L / c) ≤ Real.log (2 ^ k) := by
+    rw [Real.log_pow]
+    exact hk
+  have hle : η₀ * L / c ≤ 2 ^ k := by
+    exact (Real.log_le_log_iff (div_pos (mul_pos hη hL) hc) (by positivity)).1 hlog
+  have hmul : η₀ * L ≤ c * 2 ^ k := by have := (div_le_iff₀ hc).1 hle; nlinarith
+  rw [le_div_iff₀ hL]
+  calc η₀ / 2 ^ k * L = (η₀ * L) / 2 ^ k := by ring
+    _ ≤ (c * 2 ^ k) / 2 ^ k := div_le_div_of_nonneg_right hmul h2k.le
+    _ = c := by field_simp [ne_of_gt h2k]
+
 end Hagi.Optimization.MuonEpsGain

@@ -40,6 +40,8 @@
 | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 21·u` (u ≤ 0.1: точный каскад a₁a₂a₃ = 20.88; u ≥ 0.1: `rt3_gain_bound` 10.2) | proved |
 | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/21` — совпадает с численным оптимумом `sup p(u)/u = 20.882` | proved |
 | `muon_direction_descent` | шаг `θ ← θ − (c/L)Δ_i`, `c = (n+ε)/21`, `L`-smooth ⇒ `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`; при `n → 0` gain `→ ε/21`, убывание `O(n²)` | proved |
+| `armijo_accept_of_small_eta` | при `η ≤ c/L` Armijo-критерий `f' ≤ f − (ηc/2)Δ²` выполнен (descent lemma) | proved |
+| `armijo_rejections_bound` | `k ≥ log₂(η₀L/c)` отказов достаточно: `η₀/2^k ≤ c/L` ⇒ приём гарантирован | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
