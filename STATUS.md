@@ -495,7 +495,8 @@
 
 - цепочка из m принятых адаптаций: адаптация k тратит срез δₖ на задачу tsk(k); суммарные расходы равны исходным расходам плюс Σₖ δₖ. Контракт контроля забывания старых задач — не доказан. — `auditSpendChain`, `auditSpendChain_delta_split`
 
-### Hagi/Model/H- [SpecDecodingCost.lean](Hagi/Model/SpecDecodingCost.lean) — **аудит §5.A.5**: speculative_win игнорировал цену драфта. Честный критерий (Leviathan 2023): цикл стоит ρk + 1 (ρ = c_draft/c_target); spec_cost_win_iff (ρk < Σ_{i=1..k} α^i), spec_gain_eq (Σ(α^i − ρ)), spec_no_win_of_rho_ge_alpha (ρ ≥ α — выигрыша нет ни при каком k), spec_gain_step/_mono (вогнутость по k), spec_optimal_k_exists (k* = min{k : α^{k+1} ≤ ρ}).
+### Hagi/Model/H- [GDNMultikey.lean](Hagi/Model/GDNMultikey.lean) — **аудит §5.A.5**: gdn_beta_contraction только для ‖k‖ = 1. Для произвольного k: rank1_norm_sq (‖x − βk(kᵀx)‖² = ‖x‖² − (2β − β²‖k‖²)(kᵀx)²), rank1_nonexpansive_of_le_two (0 ≤ β‖k‖² ≤ 2 ⇒ не расширяет; при k = 0 — тождествен), rank1_expands_of_large (β‖k‖² > 2 ⇒ расширяет на k — взрыв GDN_BETA2). TO-CODE 73.
+- [SpecDecodingCost.lean](Hagi/Model/SpecDecodingCost.lean) — **аудит §5.A.5**: speculative_win игнорировал цену драфта. Честный критерий (Leviathan 2023): цикл стоит ρk + 1 (ρ = c_draft/c_target); spec_cost_win_iff (ρk < Σ_{i=1..k} α^i), spec_gain_eq (Σ(α^i − ρ)), spec_no_win_of_rho_ge_alpha (ρ ≥ α — выигрыша нет ни при каком k), spec_gain_step/_mono (вогнутость по k), spec_optimal_k_exists (k* = min{k : α^{k+1} ≤ ρ}).
 - [MSA2TreeOptimal.lean](Hagi/Model/MSA2TreeOptimal.lean) — **аудит §5.A.5 + ShmidtS-аудит**: оптимум 2-уровневого индексатора hier2_optimal (min = 2√(K₀ s)), hier2_optimal_value (r₂* = √(K₀/s)); beam-модель L-уровневого дерева beamKeys = K₀/r^L + L·s·r (прежняя Σr^i давала Θ(K₀) — в 21× хуже), beamKeys_at_full_depth, beamKeys_log (s(1 + r·log_r(K₀/s)) — логарифм по K₀; якорь 116 при K₀=65536).
 NetD.lean — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
 

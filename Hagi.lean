@@ -365,6 +365,7 @@ import Hagi.Data.AnfTransform
 import Hagi.Data.NandComplete
 import Hagi.Model.GDNBridge
 import Hagi.Model.GDNContraction
+import Hagi.Model.GDNMultikey
 import Hagi.Model.OrbitInvariant
 import Hagi.Model.RamProtocol
 import Hagi.Step.CPUFreeze
