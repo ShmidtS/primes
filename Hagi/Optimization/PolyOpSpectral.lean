@@ -1,0 +1,139 @@
+import Mathlib.Tactic
+import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.Analysis.InnerProductSpace.PiL2
+
+/-!
+# PolyOpSpectral — операторная граница многочлена от симметричного оператора
+
+Для симметричного `T` на `EuclideanSpace ℝ (Fin m)` с собственными значениями
+`λ_i` (ортонормированный базис `eigenvectorBasis`) и многочлена
+`p(x) = Σ_{k<K} c_k x^k`: `polyOp c T K (b_i) = p(λ_i) • b_i`, и
+`‖polyOp c T K v‖² = Σ_i p(λ_i)² ⟪v, b_i⟫²`. Если `∀ i, lo ≤ p(λ_i)² ≤ hi`, то
+`lo·‖v‖² ≤ ‖polyOp c T K v‖² ≤ hi·‖v‖²`. Вместе с `Table3Matrix.frobSq_*` это
+замыкает матричный Table 3 при `T = XXᵀ`, `p = p5`, `lo/hi` — из `table3_cert`.
+-/
+
+namespace Hagi.Optimization.PolyOpSpectral
+
+open Module Module.End LinearMap
+
+variable {m : ℕ}
+
+/-- Многочлен от оператора: `Σ_{k<K} c_k • T^k`. -/
+def polyOp (c : ℕ → ℝ) (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (K : ℕ) :
+    Module.End ℝ (EuclideanSpace ℝ (Fin m)) :=
+  ∑ k ∈ Finset.range K, c k • T ^ k
+
+/-- Многочлен от числа. -/
+def polyVal (c : ℕ → ℝ) (K : ℕ) (x : ℝ) : ℝ := ∑ k ∈ Finset.range K, c k * x ^ k
+
+theorem polyOp_eigenvector (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) (c : ℕ → ℝ) (K : ℕ) (i : Fin m) :
+    polyOp c T K (hT.eigenvectorBasis finrank_euclideanSpace_fin i) =
+      polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  classical
+  have hev : T (hT.eigenvectorBasis finrank_euclideanSpace_fin i) =
+      hT.eigenvalues finrank_euclideanSpace_fin i •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := hT.apply_eigenvectorBasis _ i
+  have hpow : ∀ k, (T ^ k) (hT.eigenvectorBasis finrank_euclideanSpace_fin i) =
+      (hT.eigenvalues finrank_euclideanSpace_fin i) ^ k •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, Module.End.mul_apply, hev, map_smul, ih, smul_smul,
+        pow_succ, mul_comm]
+  unfold polyOp polyVal
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, hpow]
+  simp only [smul_smul, mul_comm]
+  rw [← Finset.sum_smul]
+
+
+
+section Norm
+
+open scoped InnerProductSpace
+
+variable (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric) (c : ℕ → ℝ) (K : ℕ)
+
+/-- `polyOp` в базисе: `P v = Σ_i p(λ_i)·⟪b_i, v⟫ • b_i`. -/
+theorem polyOp_decomp (v : EuclideanSpace ℝ (Fin m)) :
+    polyOp c T K v =
+      ∑ i, (polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) •
+          hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  classical
+  have hv : v = ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ •
+      hT.eigenvectorBasis finrank_euclideanSpace_fin i :=
+    ((hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v).symm
+  conv_lhs => rw [hv]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, polyOp_eigenvector T hT c K i, smul_smul, mul_comm]
+
+/-- Внутреннее произведение с собственным вектором: `⟪b_i, P v⟫ = p(λ_i)·⟪b_i, v⟫`. -/
+theorem inner_polyOp_eigenvector (v : EuclideanSpace ℝ (Fin m)) (i : Fin m) :
+    ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, polyOp c T K v⟫_ℝ =
+      polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ := by
+  classical
+  rw [polyOp_decomp T hT c K v, inner_sum, Finset.sum_eq_single i]
+  · rw [real_inner_smul_right, real_inner_self_eq_norm_sq,
+      (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i,
+      one_pow, mul_one]
+  · intro j _ hji
+    have hz : ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i,
+        hT.eigenvectorBasis finrank_euclideanSpace_fin j⟫_ℝ = 0 :=
+      Orthonormal.inner_eq_zero (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal
+        (Ne.symm hji)
+    simp only [real_inner_smul_right, hz, mul_zero, mul_zero]
+  · intro h; exact absurd (Finset.mem_univ i) h
+
+/-- **Квадрат нормы**: `‖P v‖² = Σ_i p(λ_i)²·⟪b_i, v⟫²`. -/
+theorem polyOp_norm_sq (v : EuclideanSpace ℝ (Fin m)) :
+    ‖polyOp c T K v‖ ^ 2 =
+      ∑ i, (polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2 := by
+  classical
+  rw [← (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right (polyOp c T K v)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_polyOp_eigenvector T hT c K v i]
+  have : 0 ≤ polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ∨
+      polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ≤ 0 := le_total _ _
+  rcases this with h | h
+  · rw [Real.norm_eq_abs, abs_of_nonneg h, sq]
+  · rw [Real.norm_eq_abs, abs_of_nonpos h, sq, neg_mul_eq_mul_neg]
+    ring
+
+/-- **Операторная граница**: если `∀ i, lo ≤ p(λ_i)² ≤ hi`, то
+`lo·‖v‖² ≤ ‖P v‖² ≤ hi·‖v‖²`. -/
+theorem polyOp_norm_bounds (lo hi : ℝ)
+    (hlo : ∀ i, lo ≤ polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) ^ 2)
+    (hhi : ∀ i, polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) ^ 2 ≤ hi)
+    (v : EuclideanSpace ℝ (Fin m)) :
+    lo * ‖v‖ ^ 2 ≤ ‖polyOp c T K v‖ ^ 2 ∧ ‖polyOp c T K v‖ ^ 2 ≤ hi * ‖v‖ ^ 2 := by
+  classical
+  have hv : ‖v‖ ^ 2 =
+      ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
+    have := (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right v
+    simpa [sq, mul_comm] using this.symm
+  rw [polyOp_norm_sq T hT c K v, hv]
+  constructor
+  · rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hnn : 0 ≤ ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := sq_nonneg _
+    have h := mul_le_mul_of_nonneg_left (hlo i) hnn
+    nlinarith [sq_nonneg (polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i))]
+  · rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have hnn : 0 ≤ ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := sq_nonneg _
+    have h := mul_le_mul_of_nonneg_left (hhi i) hnn
+    nlinarith [sq_nonneg (polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i))]
+
+end Norm
+
+end Hagi.Optimization.PolyOpSpectral
