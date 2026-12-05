@@ -998,6 +998,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - интерфейсный слой над слоем сертифицированных шагов: предложение шага (следующее состояние + канонический сертификат — носитель неотделим от доказательства), провайдер шага (init + оракул step: s → Option(предложение шага)); провайдер — ЗНАЧЕНИЕ (выбор провайдера — решение политики, не typeclass), none = сертифицированного продвижения нет (прогресс и hold разделены).
 
 ## Hagi/Theory/
+- [BennettNonlinear.lean](Hagi/Theory/BennettNonlinear.lean) — **аудит §5.B.1**: мажоранта Bennett + квадратичный остаток Якобиана G = −Aη + (V/M²)(e^{ηM}−1−ηM) + Cη² (C = 2ρ‖d‖²): G_deriv, G_deriv_strict_mono (выпуклость ⇒ единственный минимум при C ≥ 0), linear_fails_of_C_large (C ≥ A/η ⇒ G(η) ≥ 0 — линейный η*_lin без поправки на C не сертифицирует спуск, 8.4% батчей), G_deriv_zero_neg (G'(0) = −A). TO-CODE 71.
 - [BennettClip.lean](Hagi/Theory/BennettClip.lean) — **А.1-фикс**: clipStar, step_le_etaStar_descends, clippedStepStar_descends (min(η_sched, η*) — код 32c1606), clipRoot_worse_than_etaStar.
 
 ### Hagi/Contracts/CurriculumMacro.lean — макро-обусловленный куррикулум (§3.6 arXiv:2603.20396)
