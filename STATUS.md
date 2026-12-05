@@ -539,6 +539,8 @@
 | `lap_quad` | для симметричного `W`: `vᵀLv = (Σ_ij W_ij (v_i−v_j)²)/2` (форма Дирихле) | proved |
 | `lap_psd` | `W ≥ 0` ⇒ `vᵀLv ≥ 0` | proved |
 | `tikhonov_lower` | `γ ≥ 0` ⇒ `‖v‖² ≤ vᵀ(I + γL)v` (фильтр `(I+γL)⁻¹` не усиливает) | proved |
+| `schrodinger_psd` | обобщённый лапласиан `L + diag V`, `V ≥ 0` ⇒ PSD | proved |
+| `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | proved |
 
 Обосновывает TO-CODE 77: графовый тихоновский перенос между доменами
 (AdapterBank / NegativeTransfer) вместо бинарного «объединять/изолировать».

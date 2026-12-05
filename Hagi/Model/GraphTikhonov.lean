@@ -67,4 +67,40 @@ theorem tikhonov_lower (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0 �
   rw [hsplit, hvv]
   exact le_add_of_nonneg_right (mul_nonneg hγ (lap_psd W hW hnn v))
 
+/-- **Обобщённый лапласиан (оператор Шрёдингера)** `L + diag V`: при неотрицательном
+потенциале `V` — PSD; при знакопеременном `V ≥ vmin` — `vᵀ(L + diag V)v ≥ vmin·‖v‖²`.
+Для MDLPruneRank потенциал `V_e = bits(e) − λ·π(e)`: несущие макросы (`V_e ≤ 0`)
+получают отрицательный потенциал — «яму», в которой локализуется низкоэнергетическое
+состояние (сохраняемый после прунинга Core), а `vmin` — граница отсечения. -/
+theorem schrodinger_psd (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0 ≤ W i j)
+    (V : n → ℝ) (hV : ∀ i, 0 ≤ V i) (v : n → ℝ) :
+    0 ≤ v ⬝ᵥ ((lap W + Matrix.diagonal V) *ᵥ v) := by
+  have hsplit : v ⬝ᵥ ((lap W + Matrix.diagonal V) *ᵥ v)
+      = v ⬝ᵥ (lap W *ᵥ v) + ∑ i, V i * v i * v i := by
+    simp only [Matrix.mulVec, dotProduct, Matrix.add_apply, Matrix.diagonal_apply, add_mul,
+      Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+      ite_true, mul_add]
+    congr 1
+    exact Finset.sum_congr rfl fun x _ => by ring
+  rw [hsplit]
+  exact add_nonneg (lap_psd W hW hnn v)
+    (Finset.sum_nonneg fun i _ => by nlinarith [sq_nonneg (v i), hV i])
+
+theorem schrodinger_lower (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0 ≤ W i j)
+    (V : n → ℝ) (vmin : ℝ) (hV : ∀ i, vmin ≤ V i) (v : n → ℝ) :
+    vmin * (∑ i, v i * v i) ≤ v ⬝ᵥ ((lap W + Matrix.diagonal V) *ᵥ v) := by
+  have hsplit : v ⬝ᵥ ((lap W + Matrix.diagonal V) *ᵥ v)
+      = v ⬝ᵥ (lap W *ᵥ v) + ∑ i, V i * v i * v i := by
+    simp only [Matrix.mulVec, dotProduct, Matrix.add_apply, Matrix.diagonal_apply, add_mul,
+      Finset.sum_add_distrib, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+      ite_true, mul_add]
+    congr 1
+    exact Finset.sum_congr rfl fun x _ => by ring
+  rw [hsplit]
+  calc vmin * (∑ i, v i * v i) = ∑ i, vmin * (v i * v i) := by rw [Finset.mul_sum]
+    _ ≤ ∑ i, V i * v i * v i := by
+      refine Finset.sum_le_sum fun i _ => ?_
+      nlinarith [mul_le_mul_of_nonneg_right (hV i) (sq_nonneg (v i))]
+    _ ≤ _ := le_add_of_nonneg_left (lap_psd W hW hnn v)
+
 end Hagi.Model.GraphTikhonov
