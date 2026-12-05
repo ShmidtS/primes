@@ -530,4 +530,31 @@ theorem full_decay_shrinks_inactive (lr wd p : ℝ) (hp : 0 < p) (h : 0 < lr * w
     (h1 : lr * wd ≤ 1) : (1 - lr * wd) * p < p := by
   nlinarith [mul_lt_mul_of_pos_left h hp]
 
+/-- **AdamW, первый шаг** (`optimal_lm.py:385–388`, bias-corrected `t = 1`):
+`m̂ = g`, `v̂ = g²` ⇒ `upd = lr·g/(|g| + ε)`. Тогда `|upd| ≤ lr` (равномерная граница шага,
+ε-режим: `|upd| ≤ lr·|g|/ε` — линейно по `g` при малых градиентах, как Muon с ε
+`eps_update_vanishes`). -/
+theorem adam_first_step_bound (lr g ε : ℝ) (hlr : 0 ≤ lr) (hε : 0 < ε) :
+    |lr * g / (|g| + ε)| ≤ lr * |g| / ε := by
+  have hden : 0 < |g| + ε := by positivity
+  rw [abs_div, abs_mul, abs_of_nonneg hden.le, abs_of_nonneg hlr]
+  by_cases hg : g = 0
+  · rw [hg, abs_zero]; simp [hlr]
+  · have h1 : |g| / (|g| + ε) ≤ |g| / ε := (div_le_div_iff₀ hden hε).2 (by nlinarith [abs_nonneg g])
+    have h4 : lr * |g| / (|g| + ε) = lr * (|g| / (|g| + ε)) := by ring
+    have h5 : lr * |g| / ε = lr * (|g| / ε) := by ring
+    rw [h4, h5]
+    exact mul_le_mul_of_nonneg_left h1 hlr
+
+theorem adam_first_step_le_lr (lr g ε : ℝ) (hlr : 0 ≤ lr) (hε : 0 < ε) :
+    |lr * g / (|g| + ε)| ≤ lr := by
+  have hden : 0 < |g| + ε := by positivity
+  rw [abs_div, abs_mul, abs_of_nonneg hden.le, abs_of_nonneg hlr]
+  by_cases hg : g = 0
+  · rw [hg, abs_zero]; simp [hlr]
+  · have h1 : |g| / (|g| + ε) ≤ 1 := (div_le_one hden).2 (by linarith [abs_nonneg g])
+    have h4 : lr * |g| / (|g| + ε) = lr * (|g| / (|g| + ε)) := by ring
+    rw [h4]
+    simpa using mul_le_mul_of_nonneg_left h1 hlr
+
 end Hagi.Optimization.MuonEpsGain

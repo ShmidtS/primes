@@ -53,6 +53,7 @@
 | `muon_armijo_descent` | принятый Armijo-шаг: `f' ≤ f − (η·c_eff/2)Δ²` при фактическом gain (momentum/decay/proj) | proved |
 | `muon_armijo_terminates` | backtracking завершается за `k ≤ ⌈log₂(η₀L/c_eff)⌉` отказов — без оценки L̂ | proved |
 | `lazyDecay_inactive`/`lazyDecay_active_le`/`full_decay_shrinks_inactive` | LazyAdam: неактивная строка неизменна, активная убывает; полное затухание сжимает редкие токены | proved |
+| `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
