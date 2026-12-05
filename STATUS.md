@@ -56,6 +56,8 @@
 | `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | proved |
 | `emaRate_le`/`emaRate_mono`/`ema_window_init_size`/`ema_window_sat` | скорость EMA `min(0.99,(1+t)/(10+t))`: ограничена, монотонна; окно `10/9 → 100` | proved |
 | `warmup_bounds`/`warmup_mono`/`cos_decay_bounds`/`cos_decay_mono`/`scale_preserves_clip` | расписание шага (warmup 0.2→1, cosine ∈ [ms,1] убывает); масштаб ≤1 сохраняет клип lr | proved |
+| `weighted_cauchy_schwarz`/`weighted_cs_le_one` | взвешенный Коши–Буняковский: `(Σwg)² ≤ (Σw)(Σwg²)`; `Σw ≤ 1 ⇒ m² ≤ v` | proved |
+| `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

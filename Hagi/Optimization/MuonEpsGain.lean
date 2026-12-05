@@ -634,4 +634,63 @@ theorem scale_preserves_clip (lr c L s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (h
   have h2 : c / L * s ≤ c / L * 1 := mul_le_mul_of_nonneg_left hs1 hc
   have h3 := mul_le_mul_of_nonneg_right h hs0
   nlinarith
+/-- **Граница первого момента Adam (взвешенный Коши–Буняковский)**: для весов `w ≥ 0`
+(`w_i = (1−β)β^i`, `Σw = 1−β^t ≤ 1`) и градиентов `g_i`:
+`(Σ w_i g_i)² ≤ (Σ w_i)·(Σ w_i g_i²)`. Без bias correction `|m_t|² ≤ v_t`; после —
+`|m̂_t| ≤ √v̂_t·√(1−β₂^t)/(1−β₁^t)`, шаг Adam `≤ lr·√(1−β₂^t)/(1−β₁^t)` — равномерно по `t`
+(при β₁=β₂ — `≤ lr`, классический Kingma–Ba). -/
+theorem weighted_cauchy_schwarz (n : Type) [Fintype n] (w g : n → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    (∑ i, w i * g i) ^ 2 ≤ (∑ i, w i) * ∑ i, w i * g i ^ 2 := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => Real.sqrt (w i))
+    (fun i => Real.sqrt (w i) * g i)
+  have hs : ∀ i, Real.sqrt (w i) ^ 2 = w i := fun i => Real.sq_sqrt (hw i)
+  simp only [hs] at h
+  have e : ∀ i, Real.sqrt (w i) * (Real.sqrt (w i) * g i) = w i * g i := by
+    intro i; rw [← mul_assoc, Real.mul_self_sqrt (hw i)]
+  simp only [e] at h
+  have e2 : ∀ i, (Real.sqrt (w i) * g i) ^ 2 = w i * g i ^ 2 := by
+    intro i
+    rw [mul_pow, Real.sq_sqrt (hw i), mul_comm]
+  simp only [e2] at h
+  exact h
+
+/-- Следствие: `Σw ≤ 1` ⇒ `(Σ w g)² ≤ Σ w g²` (без bias correction `m_t² ≤ v_t`). -/
+theorem weighted_cs_le_one (n : Type) [Fintype n] (w g : n → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (h1 : ∑ i, w i ≤ 1) : (∑ i, w i * g i) ^ 2 ≤ ∑ i, w i * g i ^ 2 := by
+  have h := weighted_cauchy_schwarz n w g hw
+  have hv : 0 ≤ ∑ i, w i * g i ^ 2 :=
+    Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (sq_nonneg _)
+  exact h.trans ((mul_le_mul_of_nonneg_right h1 hv).trans_eq (one_mul _))
+
+theorem adam_step_bound (m v β₁ β₂ lr ε : ℝ) (t : ℕ) (hm : 0 ≤ v) (hε : 0 < ε)
+    (h₁ : β₁ ^ (t + 1) < 1) (h₂ : β₂ ^ (t + 1) < 1) (hlr : 0 ≤ lr) (hcs : m ^ 2 ≤ v) :
+    |lr * (m / (1 - β₁ ^ (t + 1))) / (Real.sqrt (v / (1 - β₂ ^ (t + 1))) + ε)| ≤
+      lr * Real.sqrt (1 - β₂ ^ (t + 1)) / (1 - β₁ ^ (t + 1)) := by
+  have hA : (0:ℝ) < 1 - β₁ ^ (t + 1) := sub_pos.2 h₁
+  have hB : (0:ℝ) < 1 - β₂ ^ (t + 1) := sub_pos.2 h₂
+  have hBs : (0:ℝ) < Real.sqrt (1 - β₂ ^ (t + 1)) := Real.sqrt_pos.2 hB
+  have hm2 : |m| ≤ Real.sqrt v := (Real.le_sqrt (abs_nonneg m) hm).2 (by rw [sq_abs]; exact hcs)
+  have hden : (0:ℝ) < Real.sqrt (v / (1 - β₂ ^ (t + 1))) + ε := by positivity
+  have hsqrt : Real.sqrt (v / (1 - β₂ ^ (t + 1))) = Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) :=
+    Real.sqrt_div hm _
+  rw [abs_div, abs_mul, abs_of_nonneg hlr, abs_of_pos hden]
+  rw [abs_div, abs_of_pos hA, hsqrt]
+  have hs : Real.sqrt (1 - β₂ ^ (t + 1)) * (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) =
+      Real.sqrt v + ε * Real.sqrt (1 - β₂ ^ (t + 1)) := by
+    field_simp
+  have key : |m| ≤ Real.sqrt (1 - β₂ ^ (t + 1)) * (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) := by
+    rw [hs]
+    linarith [mul_nonneg hε.le hBs.le]
+  have hA0 : (0:ℝ) ≤ 1 - β₁ ^ (t + 1) := hA.le
+  have hden' : (0:ℝ) < Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε := by positivity
+  have hdenB : (0:ℝ) ≤ Real.sqrt (1 - β₂ ^ (t + 1)) := hBs.le
+  have e1 : lr * (|m| / (1 - β₁ ^ (t + 1))) / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) =
+      lr * (|m| / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε)) / (1 - β₁ ^ (t + 1)) := by
+    field_simp
+  have hle : |m| / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) ≤
+      Real.sqrt (1 - β₂ ^ (t + 1)) := (div_le_iff₀ hden').2 key
+  have := mul_le_mul_of_nonneg_left hle hlr
+  rw [e1]
+  exact div_le_div_of_nonneg_right this hA0
+
 end Hagi.Optimization.MuonEpsGain
