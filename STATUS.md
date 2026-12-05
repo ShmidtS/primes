@@ -58,6 +58,7 @@
 | `warmup_bounds`/`warmup_mono`/`cos_decay_bounds`/`cos_decay_mono`/`scale_preserves_clip` | расписание шага (warmup 0.2→1, cosine ∈ [ms,1] убывает); масштаб ≤1 сохраняет клип lr | proved |
 | `weighted_cauchy_schwarz`/`weighted_cs_le_one` | взвешенный Коши–Буняковский: `(Σwg)² ≤ (Σw)(Σwg²)`; `Σw ≤ 1 ⇒ m² ≤ v` | proved |
 | `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | proved |
+| `proj_step_norm_le`/`proj_step_scaled_le` | проекция Adam-шага (ортопроектор) и масштаб s не увеличивают норму: `‖P·u‖² ≤ ‖u‖²`, `‖s·P·u‖² ≤ s²‖u‖²` | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

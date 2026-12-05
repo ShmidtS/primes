@@ -418,18 +418,18 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 `⟨P·U, P·g⟩ = ⟨P·U, g⟩` — gain не зависит от того, проецирован ли градиент;
 `‖P·u‖² ≤ ‖u‖²`. Согласованность кода: `g = P g`, `delta = P delta` ⇒ Armijo по
 `⟨delta, g⟩` корректен без поправок. -/
-theorem vecMul_proj (P : Matrix n n ℝ) (v : n → ℝ) (hPsym : Pᵀ = P) :
+theorem vecMul_proj (P : Matrix n n ℝ) (v : n → ℝ) (hPsym : Matrix.transpose P = P) :
     v ᵥ* P = P *ᵥ v := by
   conv_lhs => rw [← hPsym]
   exact Matrix.vecMul_transpose P v
 
 theorem proj_gain_consistent (P : Matrix n n ℝ) (U g : n → ℝ)
-    (hP : P * P = P) (hPsym : Pᵀ = P) :
+    (hP : P * P = P) (hPsym : Matrix.transpose P = P) :
     (P *ᵥ U) ⬝ᵥ (P *ᵥ g) = (P *ᵥ U) ⬝ᵥ g := by
   rw [Matrix.dotProduct_mulVec, vecMul_proj P (P *ᵥ U) hPsym, Matrix.mulVec_mulVec, hP]
 
 /-- Проекция не увеличивает норму: `‖P u‖² ≤ ‖u‖²` (ортопроектор). -/
-theorem proj_norm_le (P : Matrix n n ℝ) (u : n → ℝ) (hP : P * P = P) (hPsym : Pᵀ = P) :
+theorem proj_norm_le (P : Matrix n n ℝ) (u : n → ℝ) (hP : P * P = P) (hPsym : Matrix.transpose P = P) :
     (P *ᵥ u) ⬝ᵥ (P *ᵥ u) ≤ u ⬝ᵥ u := by
   have hPu : (P *ᵥ u) ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (P *ᵥ (P *ᵥ u)) := by
     rw [Matrix.dotProduct_mulVec, vecMul_proj P (P *ᵥ u) hPsym, dotProduct_comm]
@@ -692,5 +692,26 @@ theorem adam_step_bound (m v β₁ β₂ lr ε : ℝ) (t : ℕ) (hm : 0 ≤ v) (
   have := mul_le_mul_of_nonneg_left hle hlr
   rw [e1]
   exact div_le_div_of_nonneg_right this hA0
+
+open scoped Matrix in
+/-- **Проекция Adam-шага** (`optimal_lm.py:387`, `upd_v = _proj_out(…)`): ортопроектор не
+увеличивает квадрат нормы ⇒ граница `adam_step_bound` (по модулю, покоординатно) сохраняется
+для проецированного шага. -/
+theorem proj_step_norm_le {n : Type} [Fintype n] [DecidableEq n] (P : Matrix n n ℝ) (u : n → ℝ)
+    (hP : P * P = P) (hPsym : Matrix.transpose P = P) :
+    (P *ᵥ u) ⬝ᵥ (P *ᵥ u) ≤ u ⬝ᵥ u :=
+  proj_norm_le P u hP hPsym
+
+open scoped Matrix in
+/-- Каскад: проекция шага + масштаб `s ∈ [0,1]` ⇒ норма шага ≤ `s·‖u‖`. -/
+theorem proj_step_scaled_le {n : Type} [Fintype n] [DecidableEq n] (P : Matrix n n ℝ) (u : n → ℝ) (s : ℝ)
+    (hP : P * P = P) (hPsym : Matrix.transpose P = P) :
+    (s • (P *ᵥ u)) ⬝ᵥ (s • (P *ᵥ u)) ≤ s ^ 2 * (u ⬝ᵥ u) := by
+  have h := proj_norm_le P u hP hPsym
+  have e : (s • (P *ᵥ u)) ⬝ᵥ (s • (P *ᵥ u)) = s ^ 2 * ((P *ᵥ u) ⬝ᵥ (P *ᵥ u)) := by
+    simp [dotProduct, smul_apply, mul_comm, Finset.mul_sum]
+    ring
+  rw [e]
+  exact mul_le_mul_of_nonneg_left h (sq_nonneg s)
 
 end Hagi.Optimization.MuonEpsGain
