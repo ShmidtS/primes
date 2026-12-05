@@ -155,4 +155,34 @@ theorem polyOp_isSymmetric (hT : T.IsSymmetric) : (polyOp c T K).IsSymmetric := 
 
 end Symm
 
+section Trace
+
+open scoped InnerProductSpace
+open Module LinearMap
+
+/-- След эндоморфизма — сумма внутренних произведений с ортонормированным базисом. -/
+theorem trace_eq_sum_inner (m : ℕ) (b : OrthonormalBasis (Fin m) ℝ (EuclideanSpace ℝ (Fin m)))
+    (f : Module.End ℝ (EuclideanSpace ℝ (Fin m))) :
+    LinearMap.trace ℝ _ f = ∑ i, ⟪b i, f (b i)⟫_ℝ := by
+  rw [LinearMap.trace_eq_matrix_trace ℝ b.toBasis f]
+  unfold Matrix.trace
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis_repr_apply,
+    OrthonormalBasis.repr_apply_apply]
+  simp
+
+variable (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (c : ℕ → ℝ) (K : ℕ)
+
+/-- След многочлена от симметричного оператора = сумма значений на спектре. -/
+theorem trace_polyOp_eq_sum (hT : T.IsSymmetric) :
+    LinearMap.trace ℝ _ (polyOp c T K) =
+      ∑ i, polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) := by
+  rw [trace_eq_sum_inner m (hT.eigenvectorBasis finrank_euclideanSpace_fin) (polyOp c T K)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [polyOp_eigenvector T hT c K i, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i,
+    one_pow, mul_one]
+
+end Trace
+
 end Hagi.Optimization.PolyOpSpectral
