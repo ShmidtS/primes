@@ -869,6 +869,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - [UnifiedStep.lean](Hagi/System/UnifiedStep.lean) — при Δ > 0 и Tt > 0 гиббсовы веса дают ожидаемую потерю не выше m + Tt·log|ι| для некоторой нижней границы m всех потерь, а ошибка gridQ композитного обновления не — `unified_step_budget`
 
 ## Hagi/Unified/
+- [IdealModel4.lean](Hagi/Unified/IdealModel4.lean) — **аудит §4.1**: расширение IdealModel с 3 осей до 4 (obj, risk, bytes, flops): Axes4, Dominates4, Pareto4, pareto3_implies_pareto4 (добавление оси сужает Парето), ideal4_is_bytes_flops_minimization (при равных obj/risk минимум байт И FLOPs), wallclock_mono (roofline монотонна по F, B).
 - [BypassBoostCalib.lean](Hagi/Unified/BypassBoostCalib.lean) — **аудит B.4 / сертификат d6c8284**: Clopper–Pearson допуск cpEps δ n = 1 − δ^{1/(n+1)} (cp_eps_pos, cp_eps_lt_one, cp_eps_antitone_n — убывает по n); boostFor_antitone (буст не возрастает по ε), cp_boost_le_fixed (фиксированный ε₀ ≤ ε_w(n) ⇒ β*(ε_w) ≤ β*(ε₀) — старый eps = 1e-3 при n = 3..6 завышал буст).
 - [DeltaChannel.lean](Hagi/Unified/DeltaChannel.lean) — **аудит А.3**: все 10 адаптеров toCertStepGen дают `delta := 0` ⇒ `delta_zero_trivial`/`deltaLevel_const_of_zero` (Σ δ = 0, уровень постоянен, `delta_telescope_gen` даёт `0 ≤ 0` — false-commit бюджет пуст). Ремонт: `StepCert.toCertStepGenDelta` с реальным δ = α гейта и носителем deltaLevel по состоянию (`hd`, hd', `alpha_rem' = alpha_rem − δ`).
 

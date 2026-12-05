@@ -400,6 +400,7 @@ import Hagi.Unified.RepairSumOpt
 import Hagi.Unified.BellmanPlan
 import Hagi.Unified.CertifiedStepCompose
 import Hagi.Unified.IdealModel
+import Hagi.Unified.IdealModel4
 import Hagi.Semantics.FunctionalState
 import Hagi.Model.Grokfast
 import Hagi.Unified.HonestTransition
