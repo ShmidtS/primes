@@ -136,6 +136,7 @@
 - На конечном состоянии сохраняются FloorKept, b_n ≥ 0 и b_n ≤ b_0 − Σ_{t<n} spends_t. — `FloorKept`
 
 ## Hagi/Contracts/
+- [CausalKVCacheCert.lean](Hagi/Contracts/CausalKVCacheCert.lean) — **аудит §5.A.4**: KVCacheCert сертифицирует один фиксированный q (тайлы FlashAttention), не авторегрессию. Честная модель: causalAttn, kvRun (шаг t читает q_t и префикс kvs.take (t+1)), kv_run_prefix (причинность: общий префикс длины T ⇒ одинаковые выводы), kv_storage (t+1 пар = O(t·d_k)), kv_step_work (Σ(t+1) = T(T+1)/2; полный пересчёт — в T раз дороже).
 
 - [Hagi/Theory/HadamardIncoherence.lean](Hagi/Theory/HadamardIncoherence.lean) — когерентность `cohSq = ‖w‖∞²/‖w‖₂²`, гейт поворота Адамара.
   - **квадратичный твист**: знаковая диагональ (аналог характеров Лежандра) изометрична: `cohSq (signDiag s hs w) = cohSq w`; гейт по конечному семейству `{w} ∪ {H · signDiag w}` никогда не хуже `cohSq w`. — `signDiag`, `l2Sq_signDiag`, `infNorm_signDiag`, `cohSq_signDiag`, `cohSq_min_family_le`
