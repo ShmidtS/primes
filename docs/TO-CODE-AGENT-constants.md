@@ -1217,11 +1217,16 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    «HOLD с мутацией»). `status="GROW"` в `_maybe_widen` — это COMMIT с `drop = 0`
    и `price > 0`: по протоколу он должен пройти `ADMIT`, иначе ROLLBACK
    (сейчас проверяется только `rho1 > rho`, без EB-гейта).
-3. `ce_ledger_rel`: доказать/опровергнуть связь CE-гейта с бухгалтерским телескопом
-   (`fullObjective = energy + bufferNorm`). Формально слот пуст; в рантайме
-   `BatchGlobalTelescope` и CE-гейт сейчас никак не связаны — нужно либо
-   измерение (корреляция CE-приёма с изменением `fullObjective` на held-out),
-   либо явная пометка «не связано».
+3. `ce_ledger_rel` — **ОПРОВЕРГНУТО формально** (`Hagi/State/CeLedgerRel.lean`,
+   c5bfb58c): CE-гейт видит только модель (`ce_obs`), буферы `(m,v)` ему невидимы;
+   существует пара состояний с равными CE-наблюдениями, на которой `fullObjective`
+   строго растёт (`ce_gate_no_ledger_implication`). Вывод для рантайма: приём шага по
+   CE **не** гарантирует спуск `fullObjective = energy + bufferNorm`. Если
+   `_maybe_widen`/`certified_step` принимают шаг только по CE (или только по
+   `rho_free`), нужно либо (а) добавить в `ADMIT` явную проверку `‖m‖₁+‖v‖₁` не
+   выросла сверх бюджета (тогда гейт — не CE-предикат, и слот можно заполнить),
+   либо (б) зафиксировать, что буферы учитываются в `price`/`budget` (и указать где).
+   Сейчас в `_maybe_widen` откат — только по `rho_free`; `bufferNorm` не участвует.
 
 **Не закрыто формально (следующий виток).** §3.1: адаптеры четырёх ядер
 (`CertStep`, `HoldStep`, `TransitionStep`, `SystemMetrics`) к `Hagi/Cert/Core` —
