@@ -136,4 +136,23 @@ theorem polyOp_norm_bounds (lo hi : ℝ)
 
 end Norm
 
+
+
+section Symm
+
+open scoped InnerProductSpace
+
+variable (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (c : ℕ → ℝ) (K : ℕ)
+
+/-- `polyOp` симметричен, если `T` симметричен. -/
+theorem polyOp_isSymmetric (hT : T.IsSymmetric) : (polyOp c T K).IsSymmetric := by
+  classical
+  intro x y
+  rw [polyOp_decomp T hT c K x, sum_inner, polyOp_decomp T hT c K y, inner_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [real_inner_smul_right, real_inner_smul_left, real_inner_comm]
+  ring
+
+end Symm
+
 end Hagi.Optimization.PolyOpSpectral
