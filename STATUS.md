@@ -340,6 +340,7 @@
 | `diagDrop_residual_frobenius_sq` | для `diag(√(1−r),1,…,1)`: `‖XXᵀ−I‖_F² = r²` | proved |
 | `residual_masks_sigma` | `e(X) = ‖XXᵀ−I‖_F/√m = ε`, но `σ² = 1 − √m·ε` — в `√m` раз хуже, чем допускает `‖·‖₂ ≤ ε` | proved |
 | `diag_max_residual_bounds` | `max_i |(XXᵀ−I) ii| ≤ ε ⇒ σ_i² ≥ 1 − ε` (диагональный случай) | proved |
+| `opnorm_residual_lower` | **общий случай**: `‖XXᵀ−I‖₂ ≤ ε ⇒ (1−ε)‖v‖² ≤ ‖Xᵀv‖²` для всех `v` (через `specNorm`) | proved |
 
 Критерий раннего выхода цепочки PolarExpress (HAGI_v2 `97058f2`, POLAR_ADAPTIVE) должен
 использовать `‖XXᵀ−I‖₂` (или `σ_min`), не среднеквадратичный по Фробениусу. TO-CODE 75.

@@ -1,4 +1,4 @@
-import Mathlib.Analysis.Matrix.Normed
+import Hagi.External.MemT.GDN2Spectral
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Tactic
 
@@ -19,6 +19,7 @@ HAGI_v2 `97058f2` (TO-CODE 64–72, `POLAR_ADAPTIVE`) выходит из цеп
 
 namespace Hagi.Optimization.FrobeniusResidual
 
+open scoped RealInnerProductSpace
 open Matrix
 
 variable {m : Type*} [Fintype m] [DecidableEq m]
@@ -85,5 +86,63 @@ theorem diag_max_residual_bounds (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (i : 
   simp only [Matrix.sub_apply, diagonal_apply, Matrix.one_apply, ite_eq_left, abs_le] at h
   have h2 : -r ≤ ε := by linarith
   linarith
+
+/-- **Корректный критерий в общем случае**: если `‖X Xᵀ − I‖₂ ≤ ε` (спектральная норма),
+то `X Xᵀ ⪰ (1 − ε)·I`: для любого `v`, `(1 − ε)·‖v‖² ≤ ‖Xᵀ v‖²`. Операторная метрика
+не маскирует малые сингулярные числа (в отличие от `residual_masks_sigma`). -/
+theorem opnorm_residual_lower (X : Matrix m m ℝ) (ε : ℝ)
+    (hε : Hagi.External.MemT.specNorm (X * Xᵀ - 1) ≤ ε) (v : m → ℝ) :
+    (1 - ε) * (∑ j, v j * v j) ≤ ∑ j, ((Xᵀ *ᵥ v) j) * ((Xᵀ *ᵥ v) j) := by
+  set E : Matrix m m ℝ := X * Xᵀ - 1 with hE
+  have hnn : 0 ≤ ∑ j, v j * v j := Finset.sum_nonneg fun j _ => mul_self_nonneg (v j)
+  -- ‖Xᵀv‖² = v ⬝ᵥ (XXᵀ v)
+  have hquad : (∑ j, (Xᵀ *ᵥ v) j * (Xᵀ *ᵥ v) j) = v ⬝ᵥ ((X * Xᵀ) *ᵥ v) := by
+    have h1 : v ⬝ᵥ (X *ᵥ (Xᵀ *ᵥ v)) = (v ᵥ* X) ⬝ᵥ (Xᵀ *ᵥ v) :=
+      Matrix.dotProduct_mulVec v X (Xᵀ *ᵥ v)
+    have hsum : (∑ j, (Xᵀ *ᵥ v) j * (Xᵀ *ᵥ v) j) = (v ᵥ* X) ⬝ᵥ (Xᵀ *ᵥ v) := by
+      simp only [Matrix.mulVec_transpose]
+      rfl
+    rw [hsum, ← h1, ← Matrix.mulVec_mulVec]
+  have hsplit : v ⬝ᵥ ((X * Xᵀ) *ᵥ v) = v ⬝ᵥ v + v ⬝ᵥ (E *ᵥ v) := by
+    have hE' : (X * Xᵀ) *ᵥ v = v + E *ᵥ v := by
+      have : X * Xᵀ = E + 1 := by rw [hE]; simp
+      rw [this, Matrix.add_mulVec, Matrix.one_mulVec]
+      exact add_comm _ _
+    rw [hE', dotProduct_add]
+  -- |v ⬝ᵥ (E v)| ≤ ε ‖v‖² (в ℓ²)
+  set w : EuclideanSpace ℝ m := WithLp.toLp 2 v with hw
+  have hnorm : ‖w‖ ^ 2 = ∑ j, v j * v j := by
+    rw [hw]
+    simp only [EuclideanSpace.norm_eq, Real.sq_sqrt (Finset.sum_nonneg fun x _ => sq_nonneg _),
+      Real.norm_eq_abs, sq_abs]
+    exact (Finset.sum_congr rfl fun j _ => (sq (v j)).symm).symm
+  set f : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ m :=
+    Matrix.toEuclideanCLM (n := m) (𝕜 := ℝ) E with hf
+  have hf' : Hagi.External.MemT.specNorm E = ‖f‖ := rfl
+  have hinner : (inner ℝ w (f (WithLp.toLp 2 v))) = v ⬝ᵥ (E *ᵥ v) := by
+    have h := Matrix.inner_toEuclideanCLM (n := m) E (WithLp.toLp 2 v) (WithLp.toLp 2 v)
+    rw [← hw, h]
+  have hbound : |v ⬝ᵥ (E *ᵥ v)|
+      ≤ Hagi.External.MemT.specNorm E * ‖w‖ ^ 2 := by
+    rw [← hinner]
+    have h2 : |(inner ℝ w (f (WithLp.toLp 2 v)))|
+        ≤ ‖w‖ * ‖f (WithLp.toLp 2 v)‖ :=
+      abs_real_inner_le_norm _ _
+    have h3 : ‖f (WithLp.toLp 2 v)‖
+        ≤ Hagi.External.MemT.specNorm E * ‖w‖ := by
+      rw [hf]
+      exact Hagi.External.MemT.specNorm_mulVec_le E _
+    calc |(inner ℝ w (f (WithLp.toLp 2 v)))|
+        ≤ ‖w‖
+          * (Hagi.External.MemT.specNorm E * ‖w‖) :=
+          le_trans h2 (mul_le_mul_of_nonneg_left h3 (norm_nonneg _))
+      _ = Hagi.External.MemT.specNorm E * ‖w‖ ^ 2 := by ring
+  rw [hquad, hsplit]
+  have : v ⬝ᵥ (E *ᵥ v) ≥ -ε * ∑ j, v j * v j := by
+    have h := (abs_le.1 (le_trans hbound (mul_le_mul_of_nonneg_right hε (sq_nonneg _)))).1
+    rw [hnorm] at h
+    linarith
+  have hvv2 : v ⬝ᵥ v = ∑ j, v j * v j := rfl
+  nlinarith
 
 end Hagi.Optimization.FrobeniusResidual

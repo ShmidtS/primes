@@ -1756,6 +1756,11 @@ guard сохранён, ε не входит в `sqrt(max(1, r/c))`-масшта
    поэтому — только SVD/`eigvalsh`).
 3. Логировать `_e_fro` и `_e_op` вместе; флаг `POLAR_EARLY_EXIT_MASKED`, если `_e_fro ≤ ε < _e_op`.
 
+**Дополнение (opnorm_residual_lower, C:\primes `Hagi/Optimization/FrobeniusResidual.lean`)**: общий случай
+доказан — если `‖XXᵀ − I‖₂ ≤ ε`, то `(1 − ε)·‖v‖² ≤ ‖Xᵀv‖²` для любого `v` (т.е.
+`σ_min² ≥ 1 − ε`). Применённое в 945e4a1 условие `‖_G‖₂ ≤ ε` корректно; диагональная проверка
+`diag_max_residual_bounds` — его частный случай.
+
 ## 76. δ-ledger `alpha_rem` (97058f2): двойной счёт при повторном приёме домена
 
 **Место**: `hagi/selfdev/unified.py:566–567`. `_spent` суммирует `_alpha_step` по всем записям
