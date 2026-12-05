@@ -1591,3 +1591,21 @@ formal: runtime wiring (TO-CODE 59 items 1–3) and the I_m measurements (TO-COD
   is a structure (`Orthonormal.inner_eq_zero h hij`), not an `And`; `LinearMap.sum_apply`
   not `Finset.sum_apply` for `Module.End`; `Module.finrank_euclideanSpace_fin` lives in
   namespace `Module`.
+
+## Matrix Table 3 — single step closed (19f9ce24)
+
+`Hagi/Optimization/Table3MatrixCert.lean`: `polyMat c G K` (polynomial of a symmetric
+matrix via `Matrix.toEuclideanLin`), `polyMat_symm`, `polyMat_mulVec`, and
+**`polyMat_frob_bounds`**: if `∀ i, lo ≤ p(λ_i)² ≤ hi` on the spectrum of `G`, then
+`lo·‖X‖_F² ≤ ‖polyMat c G K · X‖_F² ≤ hi·‖X‖_F²`. Supporting: `polyOp_isSymmetric`
+(`PolyOpSpectral.lean`). This closes the matrix-level single step WITHOUT rectangular SVD —
+only the symmetric spectral theorem (`LinearMap.IsSymmetric.eigenvectorBasis`) and
+`Matrix.isSymmetric_toEuclideanLin_iff`.
+
+Remaining for the full PolarExpress chain (next): induction over steps with
+`G_{k+1} = X_{k+1}X_{k+1}ᵀ = p(G_k)² G_k` (same eigenbasis, `λ ↦ p(λ)²λ`), and the
+`eigenvalues`-indexing issue (Mathlib sorts eigenvalues antitone; the bound is constant
+on the spectrum, so a permutation-invariance lemma suffices). Estimated 40+ iterations.
+Lesson: composition of polynomials in ONE operator acts on a common eigenvector as the
+PRODUCT of eigenvalues, not as the scalar-chain composition — the iterative PolarExpress
+chain is not a `polyOp`-composition; it must be modelled stepwise with `G` recomputed.
