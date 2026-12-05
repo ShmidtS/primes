@@ -580,4 +580,58 @@ theorem ema_window_init_size : 1 / (1 - emaRate 0) = 10 / 9 := by rw [ema_window
 
 theorem ema_window_sat : 1 / (1 - 99 / 100 : ℝ) = 100 := by norm_num
 
+/-- **Расписание шага** (`optimal_lm.py:1129`): warmup `s = 0.2 + 0.8·(t+1)/W` линейно
+от `0.2+0.8/W` к `1`; далее косинус `ms + (1−ms)·(1+cos πu)/2 ∈ [ms, 1]`, монотонно убывает
+по фазе `u ∈ [0,1]`. Масштаб ≤ 1 ⇒ клип `lr ← min(lr·s, c_eff/L̂)` сохраняет условие теоремы. -/
+theorem warmup_bounds (W : ℕ) (t : ℕ) (hW : 0 < W) (ht : t < W) :
+    (2 / 10 : ℝ) < (2 / 10 : ℝ) + (8 / 10 : ℝ) * ((t + 1 : ℝ) / W) ∧
+    (2 / 10 : ℝ) + (8 / 10 : ℝ) * ((t + 1 : ℝ) / W) ≤ 1 := by
+  have hW' : (0:ℝ) < W := Nat.cast_pos.2 hW
+  have ht' : (t:ℝ) + 1 ≤ W := by exact_mod_cast Nat.succ_le_of_lt ht
+  have hq : (t + 1 : ℝ) / W ≤ 1 := (div_le_one hW').2 ht'
+  have hq0 : (0:ℝ) < (t + 1 : ℝ) / W := div_pos (by linarith) hW'
+  have hm := mul_le_mul_of_nonneg_left hq (show (0:ℝ) ≤ 8/10 by norm_num)
+  constructor <;> nlinarith
+
+theorem warmup_mono (W : ℕ) (s t : ℕ) (hW : 0 < W) (h : s ≤ t) :
+    (2 / 10 : ℝ) + (8 / 10 : ℝ) * ((s + 1 : ℝ) / W) ≤ (2 / 10 : ℝ) + (8 / 10 : ℝ) * ((t + 1 : ℝ) / W) := by
+  have hW' : (0:ℝ) < W := Nat.cast_pos.2 hW
+  have hst : (s:ℝ) ≤ t := Nat.cast_le.2 h
+  have hq : ((s:ℝ) + 1) / W ≤ ((t:ℝ) + 1) / W :=
+    div_le_div_of_nonneg_right (by linarith) hW'.le
+  have h8 : (0:ℝ) ≤ 8 / 10 := le_of_lt (by norm_num)
+  have := mul_le_mul_of_nonneg_left hq h8
+  nlinarith
+
+theorem cos_decay_bounds (ms u : ℝ) (h1 : ms ≤ 1) :
+    ms ≤ ms + (1 - ms) * (1 + Real.cos (Real.pi * u)) / 2 ∧
+    ms + (1 - ms) * (1 + Real.cos (Real.pi * u)) / 2 ≤ 1 := by
+  have hc : -1 ≤ Real.cos (Real.pi * u) ∧ Real.cos (Real.pi * u) ≤ 1 :=
+    ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩
+  have hn : (0:ℝ) ≤ 1 - ms := by linarith
+  constructor
+  · nlinarith [mul_nonneg hn (show (0:ℝ) ≤ 1 + Real.cos (Real.pi * u) by linarith)]
+  · nlinarith [mul_le_mul_of_nonneg_left hc.2 hn]
+
+theorem cos_decay_mono (ms u v : ℝ) (hms : ms ≤ 1) (hu : 0 ≤ u) (hv : v ≤ 1)
+    (huv : u ≤ v) :
+    ms + (1 - ms) * (1 + Real.cos (Real.pi * v)) / 2 ≤ ms + (1 - ms) * (1 + Real.cos (Real.pi * u)) / 2 := by
+  have hn : (0:ℝ) ≤ 1 - ms := by linarith
+  have hv0 : (0:ℝ) ≤ v := hu.trans huv
+  have h1 : Real.pi * u ≤ Real.pi * v := mul_le_mul_of_nonneg_left huv Real.pi_pos.le
+  have hv' : Real.pi * v ≤ Real.pi := (mul_le_mul_of_nonneg_left hv Real.pi_pos.le).trans_eq (mul_one Real.pi)
+  have hcos : Real.cos (Real.pi * v) ≤ Real.cos (Real.pi * u) :=
+    Real.cos_le_cos_of_nonneg_of_le_pi (x := Real.pi * u) (y := Real.pi * v)
+      (mul_nonneg Real.pi_pos.le hu) hv' h1
+  have h2 : (1 + Real.cos (Real.pi * v)) / 2 ≤ (1 + Real.cos (Real.pi * u)) / 2 := by
+    linarith
+  have := mul_le_mul_of_nonneg_left h2 hn
+  nlinarith
+
+/-- Масштаб `0 ≤ s ≤ 1` не нарушает клип: если `0 ≤ c/L` и `lr ≤ c/L`, то `lr·s ≤ c/L`. -/
+theorem scale_preserves_clip (lr c L s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) (hc : 0 ≤ c / L)
+    (h : lr ≤ c / L) : lr * s ≤ c / L := by
+  have h2 : c / L * s ≤ c / L * 1 := mul_le_mul_of_nonneg_left hs1 hc
+  have h3 := mul_le_mul_of_nonneg_right h hs0
+  nlinarith
 end Hagi.Optimization.MuonEpsGain
