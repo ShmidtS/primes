@@ -511,6 +511,16 @@
 
 - [HNetD.lean](Hagi/Model/HNetD.lean) — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
 
+### Hagi/Unified/RepairShareOpt.lean (дополнение) — minimax в active-set
+
+| theorem | statement | status |
+|---|---|---|
+| `resid_max_ge_active` | без посылки `r ≤ Δ i`: при `∑ share = 1` и активном домене любой профиль `y` имеет `∃ i, r ≤ resid` | proved |
+| `share_is_minimax_active` | `share` (с нулевыми долями у `Δ i ≤ r`) minimax-оптимален | proved |
+
+Закрывает разрыв `share_is_minimax` (hrmin) — покрывает полный water-filling
+(`waterfill_rstar_closed`), где малые домены получают долю 0. Аудит п.5.
+
 ### Hagi/Model/GraphTikhonov.lean — лапласиан PSD, тихоновский фильтр (Shuman 1211.0053)
 
 | theorem | statement | status |

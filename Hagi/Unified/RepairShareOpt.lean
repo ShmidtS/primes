@@ -103,4 +103,49 @@ theorem share_is_minimax (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i,
     fun i => share_resid_eq c hc (Δ i) (hΔ i) r (hrmin i),
     fun y hy hysum => resid_max_ge c hc Δ hΔ n hn r hrmin hsum y hy hysum⟩
 
+/-- **Active-set обобщение** (`r` может превышать `Δ i`: такие домены получают
+долю `0`, их остаток `Δ i` — вне игры). Если уровень `r` с `∑ share = 1` оставляет
+хотя бы один активный домен (`r < Δ i`), то любой допустимый профиль `y` имеет
+`∃ i, r ≤ resid c (Δ i) (y i)`. -/
+theorem resid_max_ge_active (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ) (hn : 0 < n)
+    (r : ℝ) (hact : ∃ i : Fin n, r < Δ i)
+    (hsum : ∑ i : Fin n, share c (Δ i) r = 1)
+    (y : ℕ → ℝ) (hy : ∀ i, 0 ≤ y i) (hysum : ∑ i : Fin n, y i = 1) :
+    ∃ i : Fin n, r ≤ resid c (Δ i) (y i) := by
+  by_contra hall
+  push Not at hall
+  -- активный домен: доля строго больше
+  obtain ⟨a, ha⟩ := hact
+  have hgt : ∀ i : Fin n, r < Δ i → share c (Δ i) r < y i :=
+    fun i hi => share_lt_of_resid_lt c hc (Δ i) (hΔ i) r (le_of_lt hi) (y i) (hy i) (hall i)
+  have hle : ∀ i : Fin n, share c (Δ i) r ≤ y i := by
+    intro i
+    by_cases hi : r < Δ i
+    · exact le_of_lt (hgt i hi)
+    · have : share c (Δ i) r = 0 := by
+        have hle' : share c (Δ i) r ≤ share c (Δ i) (Δ i) := share_mono c (Δ i) (hΔ i) (Δ i) r (le_of_not_gt hi)
+        have h0 : share c (Δ i) (Δ i) = 0 := by
+          unfold share
+          simp [div_self (ne_of_gt (hΔ i))]
+        rw [h0] at hle'
+        exact le_antisymm hle' (by unfold share; positivity)
+      rw [this]; exact hy i
+  have hsumlt : (∑ i : Fin n, share c (Δ i) r) < ∑ i : Fin n, y i :=
+    Finset.sum_lt_sum (fun i _ => hle i) ⟨a, Finset.mem_univ _, hgt a ha⟩
+  rw [hsum, hysum] at hsumlt
+  exact (lt_irrefl (1 : ℝ)) hsumlt
+
+/-- **Minimax-оптимальность в active-set**: при `∑ share = 1` и наличии активного
+домена профиль `share` (с нулевыми долями у исключённых) минимаксимен. -/
+theorem share_is_minimax_active (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ)
+    (hn : 0 < n) (r : ℝ) (hact : ∃ i : Fin n, r < Δ i)
+    (hsum : ∑ i : Fin n, share c (Δ i) r = 1) :
+    (∀ i : Fin n, 0 ≤ share c (Δ i) r) ∧ (∑ i : Fin n, share c (Δ i) r = 1) ∧
+      (∀ i : Fin n, r < Δ i → resid c (Δ i) (share c (Δ i) r) = r) ∧
+      ∀ y : ℕ → ℝ, (∀ i, 0 ≤ y i) → (∑ i : Fin n, y i = 1) →
+        ∃ i : Fin n, r ≤ resid c (Δ i) (y i) :=
+  ⟨fun i => by unfold share; positivity, hsum,
+    fun i hi => share_resid_eq c hc (Δ i) (hΔ i) r (le_of_lt hi),
+    fun y hy hysum => resid_max_ge_active c hc Δ hΔ n hn r hact hsum y hy hysum⟩
+
 end Hagi.Unified.RepairShareOpt
