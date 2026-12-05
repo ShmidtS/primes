@@ -532,6 +532,18 @@
 посылка hcert там — импликация для всех ω): риск anytime-петли ограничен budget'ом,
 а не по-ω импликацией. Аудит п.4'.
 
+### Hagi/Optimization/MuonEpsGain.lean (дополнение) — Theorem 1 Jawanpuria (preconditioned GD)
+
+| theorem | statement | status |
+|---|---|---|
+| `p5_small_lower` | `p5 a b c u ≥ (a − |b|U² − |c|U⁴)·u` на `[0,U]`: малые направления сохраняют gain `≈ a₁` | proved |
+| `precond_descent` | `⟨Δ,G⟩ ≥ c‖Δ‖²`, `L`-smooth ⇒ `f' ≤ f − c²/(2L)·‖Δ‖²` (шаг `η = c/L`) | proved |
+| `muon_direction_gain` | при верхнем линейном gain `p(u) ≤ C·u`: `p(u)²(n+ε) ≤ C·p(u)·s` ⇒ `⟨Δ_i,G_i⟩ ≥ ((n+ε)/C)‖Δ_i‖²` | proved |
+
+С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
+(Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin (`p(u) ≤ C·u` на
+`[1e-5,1]`, численно `C ≈ 1.02`) — открытая (нужен верхний линейный gain цепочки).
+
 ### Hagi/Contracts/GradientBottleneckIdentification.lean (дополнение) — разряжение hΔ
 
 | theorem | statement | status |

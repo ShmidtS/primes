@@ -106,4 +106,79 @@ theorem eps_update_vanishes_small (s n ε : ℝ) (hs : 0 ≤ s) (hn : 0 ≤ n) (
     _ ≤ (|a| + |b| + |c|) * (n / (n + ε)) :=
         mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hsn (by positivity)) (by positivity)
 
+/-- Нижняя граница линейного gain на малых `u`: `p5 a b c u ≥ (a − |b|U − |c|U²)·u`
+на `[0, U]` — направления с `s_i/(‖G‖+ε) ≪ 1e-5` сохраняют положительный
+preconditioned gain `≈ a₁`. -/
+theorem p5_small_lower (a b c U u : ℝ) (hU : 0 ≤ U) (hu0 : 0 ≤ u) (hu : u ≤ U) :
+    (a - |b| * U ^ 2 - |c| * U ^ 4) * u ≤ p5 a b c u := by
+  have h2 : u ^ 2 ≤ U ^ 2 := pow_le_pow_left₀ hu0 hu 2
+  have h3 : u ^ 3 ≤ U ^ 2 * u := by
+    have : u ^ 3 = u ^ 2 * u := by ring
+    rw [this]; exact mul_le_mul_of_nonneg_right h2 hu0
+  have h5 : u ^ 5 ≤ U ^ 4 * u := by
+    have : u ^ 5 = u ^ 4 * u := by ring
+    rw [this]; exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hu0 hu 4) hu0
+  have hb : b * u ^ 3 ≥ -|b| * U ^ 2 * u := by
+    have h1 : -|b| * (u ^ 3) ≤ b * u ^ 3 :=
+      mul_le_mul_of_nonneg_right (neg_abs_le b) (pow_nonneg hu0 3)
+    have h3' : -|b| * U ^ 2 * u ≤ -|b| * u ^ 3 := by
+      have := mul_le_mul_of_nonneg_left h3 (abs_nonneg b)
+      nlinarith
+    nlinarith
+  have hc : c * u ^ 5 ≥ -|c| * U ^ 4 * u := by
+    have h1 : -|c| * (u ^ 5) ≤ c * u ^ 5 :=
+      mul_le_mul_of_nonneg_right (neg_abs_le c) (pow_nonneg hu0 5)
+    have h5' : -|c| * U ^ 4 * u ≤ -|c| * u ^ 5 := by
+      have := mul_le_mul_of_nonneg_left h5 (abs_nonneg c)
+      nlinarith
+    nlinarith
+  unfold p5
+  nlinarith [hb, hc]
+
+/-- **Descent lemma для preconditioned-направления**: если `⟨Δ, G⟩ ≥ c·‖Δ‖²` (равномерный
+preconditioned gain) и `f` — `L`-smooth, то шаг `θ' = θ − ηΔ` с `η = c/L` даёт
+`f(θ') ≤ f(θ) − c²/(2L)·‖Δ‖²`. Это Theorem 1 Jawanpuria в preconditioned-GD форме:
+убывание пропорционально `‖Δ‖²`, а при `ε > 0` (`eps_update_vanishes`) `Δ → 0`
+вместе с `G` — сходимость к стационарной точке. -/
+theorem precond_descent (f f' G Δ : ℝ) (c L : ℝ) (hc : 0 < c) (hL : 0 < L)
+    (hgain : c * Δ ^ 2 ≤ G * Δ)
+    (hsmooth : f' ≤ f - (c / L) * (G * Δ) + (L / 2) * ((c / L) * Δ) ^ 2) :
+    f' ≤ f - (c ^ 2 / (2 * L)) * Δ ^ 2 := by
+  have hη : (0:ℝ) < c / L := div_pos hc hL
+  have hmul : (c ^ 2 / L) * Δ ^ 2 ≤ (c / L) * (G * Δ) := by
+    have h1 := mul_le_mul_of_nonneg_left hgain hη.le
+    have hid : (c / L) * (c * Δ ^ 2) = (c ^ 2 / L) * Δ ^ 2 := by ring
+    rw [hid] at h1; exact h1
+  have hsquare : (L / 2) * ((c / L) * Δ) ^ 2 = (c ^ 2 / (2 * L)) * Δ ^ 2 := by
+    have h1 : (c / L) * Δ = (c * Δ) / L := by ring
+    rw [h1, div_pow]
+    have h2 : (0:ℝ) ≤ L⁻¹ ^ 2 := by positivity
+    field_simp [ne_of_gt hL]
+    try ring
+  rw [hsquare] at hsmooth
+  have hhalf : (c ^ 2 / (2 * L)) * Δ ^ 2 = (c ^ 2 / L) * Δ ^ 2 / 2 := by ring
+  nlinarith [hmul, hhalf]
+/-- **Спектральный preconditioned gain** шага Muon с `ε`, одно сингулярное направление:
+`u = s/(n+ε)`, `Δ_i = p(u)`, `⟨Δ_i, G_i⟩ = p(u)·s`, `‖Δ_i‖² = p(u)²`. Если на диапазоне
+выполнен верхний линейный gain `p(u) ≤ C·u` (для `rt3Steps` на `[1e-5,1]` — численно
+`C ≈ 1.02`, из `p(u)/u ≤ a₁` и `p(1)=1`), то `‖Δ_i‖² ≤ (C/(n+ε))·⟨Δ_i, G_i⟩`:
+preconditioned gain `≥ (n+ε)/C` по каждому направлению. Вместе с `precond_descent`
+(c = (n+ε)/C) и `eps_update_vanishes` (`Δ → 0` при `G → 0`) это даёт Theorem 1
+Jawanpuria: убывание `≥ (n+ε)²/(2LC²)·‖Δ‖² → 0` — сходимость к стационарной точке. -/
+theorem muon_direction_gain (s n ε C : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
+    (hu0 : (1/100000 : ℝ) ≤ s / (n + ε)) (hu1 : s / (n + ε) ≤ 1)
+    (hlin : p5Chain rt3Steps (s / (n + ε)) ≤ C * (s / (n + ε))) :
+    (p5Chain rt3Steps (s / (n + ε))) ^ 2 * (n + ε)
+      ≤ C * p5Chain rt3Steps (s / (n + ε)) * s := by
+  set u : ℝ := s / (n + ε) with hu
+  set p : ℝ := p5Chain rt3Steps u with hp'
+  have hpos : 0 < n + ε := by positivity
+  have hu0' : 0 < u := lt_of_lt_of_le (by norm_num) hu0
+  have hcp : (261/1250000 : ℝ) * u ≤ p := (le_div_iff₀ hu0').1 (rt3_cp hu0 hu1)
+  have hp : 0 < p := lt_of_lt_of_le (mul_pos (by norm_num) hu0') hcp
+  have hsu : s = u * (n + ε) := by rw [hu]; field_simp [ne_of_gt hpos]
+  have h1 : p ^ 2 ≤ p * (C * u) := by nlinarith [hlin, hp]
+  have h2 : p * (C * u) * (n + ε) = C * p * s := by rw [hsu]; ring
+  nlinarith [h1, h2, hpos.le]
+
 end Hagi.Optimization.MuonEpsGain
