@@ -1,0 +1,70 @@
+import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Tactic
+
+/-!
+# GraphTikhonov — графовый лапласиан PSD и тихоновский фильтр (Shuman et al. 2013, arXiv:1211.0053)
+
+`lap W = diag(rowsum W) − W`; для симметричного `W` с неотрицательными весами
+`vᵀLv = ½ Σ_ij W_ij (v_i − v_j)² ≥ 0` (форма Дирихле), а тихоновский фильтр
+`(I + γL)⁻¹` при `γ ≥ 0` удовлетворяет `vᵀ(I+γL)v ≥ ‖v‖²` — сглаживание внутри
+кластеров доменов без усиления (negative-transfer guard для AdapterBank).
+-/
+
+namespace Hagi.Model.GraphTikhonov
+open scoped Matrix
+open Matrix Finset
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Графовый лапласиан `L = diag(rowsum W) − W`. -/
+noncomputable def lap (W : Matrix n n ℝ) : Matrix n n ℝ :=
+  Matrix.diagonal (fun i => ∑ j, W i j) - W
+
+theorem lap_quad (W : Matrix n n ℝ) (hW : Wᵀ = W) (v : n → ℝ) :
+    v ⬝ᵥ (lap W *ᵥ v) = (∑ i, ∑ j, W i j * (v i - v j) * (v i - v j)) / 2 := by
+  have hs : ∑ i, ∑ j, W i j * (v i - v j) * v j = -∑ i, ∑ j, W i j * (v i - v j) * v i := by
+    have hcomm : ∀ (g : n → n → ℝ), ∑ a, ∑ b, g a b = ∑ b, ∑ a, g a b := fun g => Finset.sum_comm
+    have hn : ∀ (g : n → ℝ), -∑ j, g j = ∑ j, -(g j) := fun g => (Finset.sum_neg_distrib (s := Finset.univ) (f := g)).symm
+    rw [hcomm, hn]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hn]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    have hij : W x i = W i x := by rw [show W x i = Wᵀ i x from rfl, hW]
+    rw [hij]; ring
+  have hL : v ⬝ᵥ (lap W *ᵥ v) = ∑ i, ∑ j, W i j * (v i - v j) * v i := by
+    have h0 : v ⬝ᵥ (lap W *ᵥ v) = ∑ i, v i * (v i * (∑ j, W i j) - ∑ j, W i j * v j) := by
+      simp [lap, Matrix.mulVec, dotProduct, mul_sub, Finset.sum_sub_distrib, Matrix.diagonal_apply,
+        Finset.mul_sum, sub_mul, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ]
+      refine Finset.sum_congr rfl fun x _ => ?_
+      rw [Finset.sum_mul, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    refine Eq.trans h0 (Finset.sum_congr rfl fun i _ => ?_)
+    simp only [mul_sub, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hL, eq_div_iff (by norm_num : (2 : ℝ) ≠ 0)]
+  have hopen : ∀ i j : n, W i j * (v i - v j) * (v i - v j)
+      = W i j * (v i - v j) * v i - W i j * (v i - v j) * v j := by
+    intro i j; ring
+  simp only [hopen, Finset.sum_sub_distrib]
+  rw [hs, sub_neg_eq_add]
+  ring
+
+theorem lap_psd (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0 ≤ W i j) (v : n → ℝ) :
+    0 ≤ v ⬝ᵥ (lap W *ᵥ v) := by
+  rw [lap_quad W hW v]
+  refine div_nonneg (Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => ?_) (by norm_num)
+  nlinarith [sq_nonneg (v i - v j), hnn i j]
+
+/-- **Тихонов (I + γL)**: `v ⬝ᵥ ((1 + γL) v) ≥ ‖v‖²` при `γ ≥ 0` — регрессия на графе доменов
+`(I + γL)⁻¹ y` — контрактивна и не усиливает сигнал (Shuman et al., III-A1). -/
+theorem tikhonov_lower (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0 ≤ W i j)
+    (γ : ℝ) (hγ : 0 ≤ γ) (v : n → ℝ) :
+    (∑ i, v i * v i) ≤ v ⬝ᵥ ((1 + γ • lap W) *ᵥ v) := by
+  have hsplit : v ⬝ᵥ ((1 + γ • lap W) *ᵥ v)
+      = v ⬝ᵥ v + γ * (v ⬝ᵥ (lap W *ᵥ v)) := by
+    simp only [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_add,
+      dotProduct_smul, smul_eq_mul]
+  have hvv : v ⬝ᵥ v = ∑ i, v i * v i := rfl
+  rw [hsplit, hvv]
+  exact le_add_of_nonneg_right (mul_nonneg hγ (lap_psd W hW hnn v))
+
+end Hagi.Model.GraphTikhonov

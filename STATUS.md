@@ -511,6 +511,17 @@
 
 - [HNetD.lean](Hagi/Model/HNetD.lean) — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
 
+### Hagi/Model/GraphTikhonov.lean — лапласиан PSD, тихоновский фильтр (Shuman 1211.0053)
+
+| theorem | statement | status |
+|---|---|---|
+| `lap_quad` | для симметричного `W`: `vᵀLv = (Σ_ij W_ij (v_i−v_j)²)/2` (форма Дирихле) | proved |
+| `lap_psd` | `W ≥ 0` ⇒ `vᵀLv ≥ 0` | proved |
+| `tikhonov_lower` | `γ ≥ 0` ⇒ `‖v‖² ≤ vᵀ(I + γL)v` (фильтр `(I+γL)⁻¹` не усиливает) | proved |
+
+Обосновывает TO-CODE 77: графовый тихоновский перенос между доменами
+(AdapterBank / NegativeTransfer) вместо бинарного «объединять/изолировать».
+
 ### Hagi/Model/SoftmaxPerturb.lean — T-независимая устойчивость softmax (P1 разряжен)
 
 | theorem | statement | status |
