@@ -135,6 +135,30 @@ theorem p5_small_lower (a b c U u : ℝ) (hU : 0 ≤ U) (hu0 : 0 ≤ u) (hu : u 
   unfold p5
   nlinarith [hb, hc]
 
+/-- Верхняя граница линейного gain на `[0, U]`: `p5 a b c u ≤ (|a| + |b|·U² + |c|·U⁴)·u`
+(без `|·|` слева — верно и для отрицательных `p5`). -/
+theorem p5_small_upper (a b c U u : ℝ) (hU : 0 ≤ U) (hu0 : 0 ≤ u) (hu : u ≤ U) :
+    p5 a b c u ≤ (|a| + |b| * U ^ 2 + |c| * U ^ 4) * u := by
+  have h3 : u ^ 3 ≤ U ^ 2 * u := by
+    have : u ^ 3 = u ^ 2 * u := by ring
+    rw [this]; exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hu0 hu 2) hu0
+  have h5 : u ^ 5 ≤ U ^ 4 * u := by
+    have : u ^ 5 = u ^ 4 * u := by ring
+    rw [this]; exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hu0 hu 4) hu0
+  have ha : a * u ≤ |a| * u := mul_le_mul_of_nonneg_right (le_abs_self a) hu0
+  have hb : b * u ^ 3 ≤ |b| * (U ^ 2 * u) := by
+    have h1 : b * u ^ 3 ≤ |b| * u ^ 3 :=
+      mul_le_mul_of_nonneg_right (le_abs_self b) (pow_nonneg hu0 3)
+    have h2 := mul_le_mul_of_nonneg_left h3 (abs_nonneg b)
+    nlinarith
+  have hc : c * u ^ 5 ≤ |c| * (U ^ 4 * u) := by
+    have h1 : c * u ^ 5 ≤ |c| * u ^ 5 :=
+      mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hu0 5)
+    have h2 := mul_le_mul_of_nonneg_left h5 (abs_nonneg c)
+    nlinarith
+  unfold p5
+  nlinarith [ha, hb, hc]
+
 /-- **Descent lemma для preconditioned-направления**: если `⟨Δ, G⟩ ≥ c·‖Δ‖²` (равномерный
 preconditioned gain) и `f` — `L`-smooth, то шаг `θ' = θ − ηΔ` с `η = c/L` даёт
 `f(θ') ≤ f(θ) − c²/(2L)·‖Δ‖²`. Это Theorem 1 Jawanpuria в preconditioned-GD форме:
@@ -158,6 +182,63 @@ theorem precond_descent (f f' G Δ : ℝ) (c L : ℝ) (hc : 0 < c) (hL : 0 < L)
   rw [hsquare] at hsmooth
   have hhalf : (c ^ 2 / (2 * L)) * Δ ^ 2 = (c ^ 2 / L) * Δ ^ 2 / 2 := by ring
   nlinarith [hmul, hhalf]
+/-- **Замыкание посылки `hlin`**: на `[0, 1]` цепочка rt3 удовлетворяет верхнему
+линейному gain `p(u) ≤ C·u` с `C = 420` (при `u ≤ 1e-5`: композиция трёх
+`p5_small_upper`, грубые константы `15·7·4`) либо `C = 102200`
+(при `u ≥ 1e-5`: `rt3_gain_bound` и `u ≥ 1e-5`). Итоговая константа `C = 102200`
+грубая (численно `p(u)/u ≤ 20.9`); достаточна для `muon_direction_gain`:
+preconditioned gain `≥ (n+ε)/102200`. -/
+theorem rt3_chain_linear_upper (u : ℝ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    p5Chain rt3Steps u ≤ (102200 : ℝ) * u := by
+  by_cases h : (1/100000 : ℝ) ≤ u
+  · have hb := (rt3_gain_bound h hu1)
+    have hp0 : 0 ≤ p5Chain rt3Steps u := le_trans (by norm_num) (rt3_sigma h hu1).1
+    rw [abs_of_nonneg hp0] at hb
+    calc p5Chain rt3Steps u ≤ (5109/5000 : ℝ) := hb
+      _ ≤ (102200 : ℝ) * u := by nlinarith [h]
+  · have hsmall : u ≤ 1/100000 := le_of_not_ge h
+    have h420 : p5Chain rt3Steps u ≤ (420 : ℝ) * u := by
+      rw [rt3Steps]
+      simp only [p5Chain]
+      -- шаг 1: u ≤ 1e-5, C₁ = |a₁| + |b₁|U² + |c₁|U⁴ ≤ 15
+      have hC1 : (|(10151/2500 : ℝ)| + |(-17483/2500 : ℝ)| * (1/100000) ^ 2
+          + |(9623/2500 : ℝ)| * (1/100000) ^ 4) ≤ 15 := by norm_num
+      have h1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ 15 * u := by
+        have := p5_small_upper (10151/2500) (-17483/2500) (9623/2500) (1/100000) u (by norm_num) hu0 hsmall
+        nlinarith [hC1]
+      have hp1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ 15/100000 := by
+        have := mul_le_mul_of_nonneg_left hsmall (show (0:ℝ) ≤ 15 by norm_num)
+        nlinarith
+      have hpos1 : (0:ℝ) ≤ 10151/2500 - |(-17483/2500 : ℝ)| * (1/100000) ^ 2
+          - |(9623/2500 : ℝ)| * (1/100000) ^ 4 := by norm_num
+      have hp1' : 0 ≤ p5 (10151/2500) (-17483/2500) (9623/2500) u :=
+        (p5_small_lower (10151/2500) (-17483/2500) (9623/2500) (1/100000) u (by norm_num) hu0 hsmall).trans'
+          (mul_nonneg hpos1 hu0)
+      -- шаг 2: вход ∈ [0, 15e-5], C₂ ≤ 3
+      have hC2 : (|(5429/2000 : ℝ)| + |(-25159/10000 : ℝ)| * (15/100000) ^ 2
+          + |(1963/2500 : ℝ)| * (15/100000) ^ 4) ≤ 3 := by norm_num
+      have h2 : p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u)
+          ≤ 3 * p5 (10151/2500) (-17483/2500) (9623/2500) u := by
+        have := p5_small_upper (5429/2000) (-25159/10000) (1963/2500) (15/100000) _ (by norm_num) hp1' hp1
+        nlinarith [hC2]
+      have hp2 : p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u)
+          ≤ 45/100000 := by
+        have := mul_le_mul_of_nonneg_left hp1 (show (0:ℝ) ≤ 3 by norm_num)
+        nlinarith
+      have hpos2 : (0:ℝ) ≤ 5429/2000 - |(-25159/10000 : ℝ)| * (15/100000) ^ 2
+          - |(1963/2500 : ℝ)| * (15/100000) ^ 4 := by norm_num
+      have hp2' : 0 ≤ p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u) :=
+        (p5_small_lower (5429/2000) (-25159/10000) (1963/2500) (15/100000) _ (by norm_num) hp1' hp1).trans'
+          (mul_nonneg hpos2 hp1')
+      -- шаг 3: вход ∈ [0, 45e-5], C₃ ≤ 3; итог ≤ 3·3·15·u = 135u ≤ 420u
+      have hC3 : (|(9473/5000 : ℝ)| + |(-1119/1000 : ℝ)| * (45/100000) ^ 2
+          + |(2201/10000 : ℝ)| * (45/100000) ^ 4) ≤ 3 := by norm_num
+      have h3 := p5_small_upper (9473/5000) (-1119/1000) (2201/10000) (45/100000) _ (by norm_num) hp2' hp2
+      have hmul1 := mul_le_mul_of_nonneg_left h1 (show (0:ℝ) ≤ 3 by norm_num)
+      have hmul2 := mul_le_mul_of_nonneg_left hmul1 (show (0:ℝ) ≤ 3 by norm_num)
+      nlinarith [hC3, mul_nonneg hu0 (show (0:ℝ) ≤ 135 by norm_num)]
+    exact le_trans h420 (mul_le_mul_of_nonneg_right (show (420:ℝ) ≤ 102200 by norm_num) hu0)
+
 /-- **Спектральный preconditioned gain** шага Muon с `ε`, одно сингулярное направление:
 `u = s/(n+ε)`, `Δ_i = p(u)`, `⟨Δ_i, G_i⟩ = p(u)·s`, `‖Δ_i‖² = p(u)²`. Если на диапазоне
 выполнен верхний линейный gain `p(u) ≤ C·u` (для `rt3Steps` на `[1e-5,1]` — численно
@@ -180,5 +261,15 @@ theorem muon_direction_gain (s n ε C : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
   have h1 : p ^ 2 ≤ p * (C * u) := by nlinarith [hlin, hp]
   have h2 : p * (C * u) * (n + ε) = C * p * s := by rw [hsu]; ring
   nlinarith [h1, h2, hpos.le]
+
+/-- **Theorem 1 Jawanpuria — замкнутая форма**: preconditioned gain шага Muon
+(с `ε > 0`) по каждому направлению `≥ (n+ε)/102200` — без открытых посылок. -/
+theorem muon_direction_gain_closed (s n ε : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
+    (hu0 : (1/100000 : ℝ) ≤ s / (n + ε)) (hu1 : s / (n + ε) ≤ 1) :
+    (p5Chain rt3Steps (s / (n + ε))) ^ 2 * (n + ε)
+      ≤ (102200 : ℝ) * p5Chain rt3Steps (s / (n + ε)) * s :=
+  have hpos : 0 < n + ε := by positivity
+  have hs : 0 ≤ s := (le_div_iff₀ hpos).mp hu0 |>.trans' (mul_nonneg (by norm_num) hpos.le)
+  muon_direction_gain s n ε 102200 hn hε hu0 hu1 (rt3_chain_linear_upper _ (div_nonneg hs hpos.le) hu1)
 
 end Hagi.Optimization.MuonEpsGain
