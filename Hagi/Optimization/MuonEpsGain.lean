@@ -714,4 +714,27 @@ theorem proj_step_scaled_le {n : Type} [Fintype n] [DecidableEq n] (P : Matrix n
   rw [e]
   exact mul_le_mul_of_nonneg_left h (sq_nonneg s)
 
+/-- **EMA-инвариант** (`optimal_lm.py:391–393`, `e ← d·e + (1−d)·p`): при `d ∈ [0,1]` и
+`p ∈ [lo, hi]` выпуклая комбинация остаётся в `[lo, hi]` — EMA-веса не выходят за диапазон
+параметров ни при одном шаге (устойчивость к spike), индукцией по истории. -/
+theorem ema_convex_invariant (d e p lo hi : ℝ) (hd0 : 0 ≤ d) (hd1 : d ≤ 1)
+    (he : lo ≤ e) (he' : e ≤ hi) (hp : lo ≤ p) (hp' : p ≤ hi) :
+    lo ≤ d * e + (1 - d) * p ∧ d * e + (1 - d) * p ≤ hi := by
+  constructor
+  · nlinarith [mul_le_mul_of_nonneg_left he hd0, mul_le_mul_of_nonneg_left hp (sub_nonneg.2 hd1)]
+  · nlinarith [mul_le_mul_of_nonneg_left he' hd0, mul_le_mul_of_nonneg_left hp' (sub_nonneg.2 hd1)]
+
+theorem ema_convex_invariant_list (d : ℝ) (hd0 : 0 ≤ d) (hd1 : d ≤ 1) (ps : List ℝ)
+    (lo hi : ℝ) (hp : ∀ p ∈ ps, lo ≤ p ∧ p ≤ hi) : ∀ e₀, lo ≤ e₀ → e₀ ≤ hi →
+    lo ≤ (ps.foldl (fun e p => d * e + (1 - d) * p) e₀) ∧
+    (ps.foldl (fun e p => d * e + (1 - d) * p) e₀) ≤ hi := by
+  induction ps with
+  | nil => intro e₀ he he'; exact ⟨he, he'⟩
+  | cons p ps ih =>
+    intro e₀ he he'
+    obtain ⟨h1, h2⟩ := hp p (List.mem_cons_self ..)
+    have hstep := ema_convex_invariant d e₀ p lo hi hd0 hd1 he he' h1 h2
+    rw [List.foldl_cons]
+    exact ih (fun q hq => hp q (List.mem_cons_of_mem p hq)) _ hstep.1 hstep.2
+
 end Hagi.Optimization.MuonEpsGain
