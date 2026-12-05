@@ -54,6 +54,7 @@
 | `muon_armijo_terminates` | backtracking завершается за `k ≤ ⌈log₂(η₀L/c_eff)⌉` отказов — без оценки L̂ | proved |
 | `lazyDecay_inactive`/`lazyDecay_active_le`/`full_decay_shrinks_inactive` | LazyAdam: неактивная строка неизменна, активная убывает; полное затухание сжимает редкие токены | proved |
 | `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | proved |
+| `emaRate_le`/`emaRate_mono`/`ema_window_init_size`/`ema_window_sat` | скорость EMA `min(0.99,(1+t)/(10+t))`: ограничена, монотонна; окно `10/9 → 100` | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

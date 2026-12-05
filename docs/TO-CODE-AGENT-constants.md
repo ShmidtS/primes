@@ -1932,3 +1932,5 @@ Armijo-критерий (TO-CODE 80) с константой `c = (‖G‖+ε)/2
 3. `_gn = ‖v‖ + ε` (momentum) ≠ `‖G‖` теоремы: при несброшенном моменте с порогом `κ = 1`
    gain `⟨v,g⟩` может быть сколь угодно мал (`momentum_gain_arbitrarily_small`) —
    `_gn` завышает право на шаг; использовать `⟨v, g⟩/‖v‖` вместо `‖v‖` (TO-CODE 82).
+
+**Аудит `bedff89` (TO-CODE 81–83) — принят**: κ=0.5 (`momentum_gain_kappa`), κ_L=2 (`secant_le_smooth`), c_eff = ⟨Δ,g⟩/‖Δ‖² фактический, клип `lr ← c_eff/L̂`. Замечание: `_ok = _lh ≤ 0 or …` — при отсутствии истории шаг проходит без проверки (вне теоремы); надёжнее Armijo по факту (`muon_armijo_descent`/`muon_armijo_terminates`) — не зависит от L̂.

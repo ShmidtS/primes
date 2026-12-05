@@ -557,4 +557,27 @@ theorem adam_first_step_le_lr (lr g ε : ℝ) (hlr : 0 ≤ lr) (hε : 0 < ε) :
     rw [h4]
     simpa using mul_le_mul_of_nonneg_left h1 hlr
 
+/-- **Скорость EMA** (`optimal_lm.py:389`): `d_t = min(0.99, (1+t)/(10+t))` — ограничена
+`1/10` (окно `10/9`) к `0.99` (окно `100` шагов), монотонна; эквивалентное окно `1/(1−d)`. -/
+noncomputable def emaRate (t : ℕ) : ℝ := min (99 / 100) ((1 + t : ℝ) / (10 + t))
+
+theorem emaRate_le (t : ℕ) : emaRate t ≤ 99 / 100 := min_le_left _ _
+
+theorem emaRate_pos (t : ℕ) : 0 < emaRate t :=
+  lt_min_iff.2 ⟨by norm_num, div_pos (by linarith) (by linarith)⟩
+
+theorem emaRate_mono (s t : ℕ) (h : s ≤ t) : emaRate s ≤ emaRate t := by
+  have hs : (0:ℝ) ≤ s := Nat.cast_nonneg s
+  have ht : (0:ℝ) ≤ t := Nat.cast_nonneg t
+  have hst : (s:ℝ) ≤ t := Nat.cast_le.2 h
+  unfold emaRate
+  exact min_le_min (le_refl _) ((div_le_div_iff₀ (by linarith) (by linarith)).2 (by nlinarith))
+
+/-- Окно EMA: эффективный размер `1/(1−d)`: на старте `d₀ = 1/10` ⇒ окно `10/9` (почти без усреднения),
+при насыщении `d = 0.99` ⇒ окно `100` шагов. -/
+theorem ema_window_init : emaRate 0 = 1 / 10 := by unfold emaRate; norm_num
+theorem ema_window_init_size : 1 / (1 - emaRate 0) = 10 / 9 := by rw [ema_window_init]; field_simp; ring
+
+theorem ema_window_sat : 1 / (1 - 99 / 100 : ℝ) = 100 := by norm_num
+
 end Hagi.Optimization.MuonEpsGain
