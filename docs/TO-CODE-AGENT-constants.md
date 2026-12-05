@@ -1534,3 +1534,44 @@ guard сохранён, ε не входит в `sqrt(max(1, r/c))`-масшта
    `q = e₃/e₀` по слоям — это прямая проверка `ns_residual_decay`.
 3. Связь с TO-CODE 64: при `ε > 0` вход NS `u ≤ 1/(1+ε) < 1` ⇒ сжатие равномерно на
    всём спектре, `q` не зависит от σ → адаптивный бюджет корректен.
+
+
+## 67. Сертификация HAGI_v2 32c1606 / ba5a53b + два исправления (GDN β-потолок, формула нормы)
+
+**Сертифицировано (C:\primes, HEAD ≥ 2e443c22):**
+
+- `32c1606` (Bennett η* в `certified_step`): `_eta_b = argmin_сетки`, шаг
+  `(1−δ)·min(η_cert, η_b)` — в точности `Hagi.Theory.BennettClip.clippedStepStar`
+  (`clippedStepStar_descends`: `g(η) < 0` для любого `η ≤ η*`), перепроверка остатка
+  `ρ(η*)` и укорачивание до `A/(2C)` — `certified_drop_tight`. `SQRT_T=1` ✓
+  (`LastIterateConvex.timescale_invariant_sqrt`), `BENNETT_MIX=1` ✓ (`ce_bennett_jacobian_le`).
+  Доказано также: клип к корню `(1−δ)·η_root` **строго хуже** минимума
+  (`clipRoot_worse_than_etaStar`) — старый путь `η_root` в коде больше не используется.
+- `ba5a53b` (ε по теории, grow_depth): согласован с `MuonEpsGain` (TO-CODE 64).
+- 13g (anytime units): `ANYTIME_MODE = "mean"`, `anytime.units` —
+  `Y_w = λ·mean_j d_j`, `t += 1` за окно ✓ (`anytime_stop_shifted`).
+- `743fec6` POLAR_EXPRESS_10: коэффициенты ≡ `Table3Cert.steps` (σ∈[1e-5,1] ↦ [0.99687, 1.002]).
+
+**Критический формальный баг нормы (GDN2)** — `Hagi/External/MemT/GDN2Spectral.lean`:
+`rowSumNorm A = Σ_ij |A_ij|` — сумма модулей всех элементов, НЕ операторная норма. Для
+`U = 0`: `rowSumNorm (I − UᵀU) = card d` ⇒ условие сжатия `hq1 < 1` в `gdn2_horizon` /
+`gdn2_perturbation` / `gdn2_stabilizes` требует `‖D‖₁ < 1/d` — **вакуозно при d ≥ 2**.
+Исправление: спектральная норма `specNorm A := ‖toEuclideanCLM A‖`; для `U Uᵀ = 1`
+`specNorm (I − UᵀU) ≤ 1` **независимо от d** (`specNorm_projector_le_one`),
+`specNorm (P·D) ≤ specNorm D` (`specNorm_forget_decay_le`).
+
+**Что нужно в коде (`hagi/models/optimal_lm.py`):**
+
+1. **`GDN_BETA_MAX` дефолт `"2.0"` («выключен»)** — но по `GDNContraction.gdn_beta_contraction`
+   сжатие требует `β_t ≤ 1.9` (|1−β| ≥ 0.1): при `β → 2` фактор `(1 − β/2)` → 0, память
+   теряет сжатие (формально: то же, что вакуозное `rowSumNorm`). Поставить дефолт
+   `HAGI_GDN_BETA_MAX = "1.9"`; A/B: `{1.9, 2.0}` по worst-domain CE и по
+   `‖M_t‖`-логу (если `‖M_t‖` растёт при 2.0 — прямое подтверждение).
+2. Если в GDN2-коде есть проверка «норма оператора забывания < 1» через сумму |·| —
+   заменить на спектральную оценку: при ортонормальных `U` (после `orth`) и
+   `‖D‖₂ = max_i |d_i| < 1` сжатие гарантировано **без вычисления нормы**
+   (`specNorm_forget_decay_le`) — не нужен `‖(I−UᵀU)D‖`-замер.
+3. Bennett: `_BENNETT_DELTA` — запас; `clippedStepStar_descends` верен и для `δ = 0`
+   (`min(η_sched, η*)`), δ нужен только против BF16-округления (п. «защита 4·2⁻⁸·M»).
+   Логировать `step_efficiency = (−g(η))/−g(η*)` ∈ (0, 1] — доля гарантии от оптимума.
+

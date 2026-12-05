@@ -990,6 +990,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - интерфейсный слой над слоем сертифицированных шагов: предложение шага (следующее состояние + канонический сертификат — носитель неотделим от доказательства), провайдер шага (init + оракул step: s → Option(предложение шага)); провайдер — ЗНАЧЕНИЕ (выбор провайдера — решение политики, не typeclass), none = сертифицированного продвижения нет (прогресс и hold разделены).
 
 ## Hagi/Theory/
+- [BennettClip.lean](Hagi/Theory/BennettClip.lean) — **А.1-фикс**: clipStar, step_le_etaStar_descends, clippedStepStar_descends (min(η_sched, η*) — код 32c1606), clipRoot_worse_than_etaStar.
 
 ### Hagi/Contracts/CurriculumMacro.lean — макро-обусловленный куррикулум (§3.6 arXiv:2603.20396)
 
