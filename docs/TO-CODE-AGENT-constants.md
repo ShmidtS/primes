@@ -1968,3 +1968,5 @@ Armijo-критерий (TO-CODE 80) с константой `c = (‖G‖+ε)/2
 2. `cert_check(op_norm(UᵀU − I) < 1e-5, "gpm.orthonormal")` (eigvalsh, как в POLAR_ADAPTIVE
    после 945e4a1) — при провале ре-QR; иначе `_proj_out` — не проектор и ledger шагов
    с проекцией (`proj_step_norm_le`) недействителен.
+
+**Аудит `8231086` (TO-CODE 84) — принят**: `cert_check(max|upd| ≤ lr_a·√(1−β₂^ts)/(1−β₁^ts)·(1+1e-6), "adam.step_bound")` — точно `adam_step_bound` (ts = t+1 ≥ 1, b1 = 0.9).

@@ -776,4 +776,22 @@ theorem proj_out_idem_fails_without_orth :
   have h9 : (9:ℝ) = -3 := congrArg (fun M : Matrix (Fin 1 × Fin 1) (Fin 1 × Fin 1) ℝ => M 0 0) h
   norm_num at h9
 
+open scoped Matrix in
+/-- **Widen базиса нулевыми строками**: `U' = [U; 0]` (на `m ⊕ r`) сохраняет
+ортонормальность `U'ᵀU' = UᵀU` ⇒ после widen без пере-QR `_proj_out` остаётся
+ортопроектором (`proj_out_idem_of_orth`), на новых осях `P = I`. -/
+theorem widen_rows_preserves_orth (m k r : Type) [Fintype m] [Fintype k] [Fintype r]
+    [DecidableEq m] [DecidableEq k] [DecidableEq r] [DecidableEq (m ⊕ r)]
+    (U : Matrix m k ℝ) (hU : Matrix.transpose U * U = 1) :
+    let U' : Matrix (m ⊕ r) k ℝ := Matrix.of fun (x : m ⊕ r) (j : k) => Sum.elim (fun a => U a j) (fun _ => (0:ℝ)) x
+    Matrix.transpose U' * U' = 1 := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.transpose_apply]
+  rw [Fintype.sum_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr, zero_mul, Matrix.of_apply]
+  have h : (∑ x : m, U x i * U x j) = (Matrix.transpose U * U) i j := by
+    simp [Matrix.mul_apply, Matrix.transpose_apply]
+  rw [h, hU]
+  simp [Matrix.one_apply]
+
 end Hagi.Optimization.MuonEpsGain
