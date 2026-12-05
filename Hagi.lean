@@ -128,6 +128,7 @@ import Hagi.Energy.PoEBound
 import Hagi.Step.Upgrades
 import Hagi.External.Diversity
 import Hagi.External.MemT.GDN2
+import Hagi.External.MemT.GDN2Spectral
 import Hagi.External.Flywheel.NormSupport
 import Hagi.External.Flywheel.FrobeniusNorm
 import Hagi.External.Flywheel.EckartYoungLower
@@ -140,6 +141,7 @@ import Hagi.External.Flywheel.MDLRank
 import Hagi.Core.RootContrast
 import Hagi.Dynamics.EndpointContraction
 import Hagi.Autonomy.TTTStability
+import Hagi.Autonomy.TTTMatrixStability
 import Hagi.Data.PACBayes
 import Hagi.Autonomy.Insight
 import Hagi.Unified.LinkedProjects

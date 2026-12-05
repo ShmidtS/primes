@@ -15,8 +15,11 @@ namespace Hagi.External.MemT
 variable {d k v : Type*} [Fintype d] [Fintype k] [Fintype v]
   [DecidableEq d] [DecidableEq k] [DecidableEq v]
 
-/-- Строчно-суммарная норма (операторная ℓ₁ по строкам) для
-прямоугольных матриц. -/
+/-- Строчно-суммарная норма: сумма модулей ВСЕХ элементов (НЕ операторная норма!).
+**Предупреждение (аудит):** для `I − UᵀU` при `U = 0` равна `card d`, поэтому условия
+`hq1 < 1` в `gdn2_horizon`/`gdn2_perturbation`/`gdn2_stabilizes` вакуозны при `d ≥ 2`.
+Честное сжатие в спектральной норме — `Hagi.External.MemT.GDN2Spectral`
+(`specNorm_projector_le_one`, `specNorm_forget_decay_le`). -/
 noncomputable def rowSumNorm {m n : Type*} [Fintype m] [Fintype n]
     (A : Matrix m n ℝ) : ℝ := ∑ i, ∑ j, |A i j|
 

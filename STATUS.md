@@ -81,6 +81,7 @@
 - сертифицированный первый шаг (f(a + η·d) < f(a)) — ребро графа спуска для отображения x ↦ x + η·d. Ядро с точной строгой поддержкой нетотально на конечном V (нет бесконечного спуска), поэтому поддержка односторонняя; вероятности попадания в точку и порога перколяции нет. Код-моста: next (графовой маршрутизации в HAGI_v2 @ca52eb4) нет. — `exists_descentGraph_edge_of_useful_step` ([PercolationPath.lean:230](Hagi/Optimization/PercolationPath.lean)), `supportedDescentKernel`, `descentKernelFullSupport`, `descentOrStayKernel`
 
 ## Hagi/Autonomy/
+- [TTTMatrixStability.lean](Hagi/Autonomy/TTTMatrixStability.lean) — **аудит А.5**: TTTStability была только скалярной (`abs W ≤ 1`). Матричная/операторная версия: ttt_clm_product_norm_pow, ttt_clm_bibo, ttt_matrix_bibo (через Matrix.toEuclideanCLM — спектральная норма), ttt_clm_chain_bounded.
 
 - [Insight.lean](Hagi/Autonomy/Insight.lean) — если B·x = 0, то (A·B)·x = 0; если дополнительно kl ≤ ⟨dW, F·dW⟩/2 и ⟨dW, F·dW⟩ ≤ 2·eps, то kl ≤ eps. — `tldr_two_tier_safety`
 - [ParetoController.lean](Hagi/Autonomy/ParetoController.lean) — при ω_i > 0 для всех координат из dirTau(u, ω, a) > 0 следует u_{a,i} > 0. — `pareto_validity`
@@ -1503,6 +1504,7 @@ X : Matrix m n ℝ, G = U·diag σ·Vᵀ, U : m×m, V : n×m, UᵀU = VᵀV = 1.
 - [TruncatedSVDRank1.lean](Hagi/External/Flywheel/TruncatedSVDRank1.lean) — если rank A ≤ 1 и индекс k имеет k ≥ 1, то сингулярное значение № k матрицы A равно 0. — `singularValues₀_eq_zero_of_rank_le_one`
 - [WeylInequality.lean](Hagi/External/Flywheel/WeylInequality.lean) — если rank B ≤ r и i + r < n, сингулярное значение A № (i + r) не превосходит сингулярного значения A + B № i. — `thompson_interlacing`
 
+- GDN2Spectral.lean (Hagi/External/MemT) — **критический баг rowSumNorm**: сумма |a_ij|, не операторная норма; rowSumNorm_vacuous_identity (для U = 0 равна card d ⇒ условия сжатия gdn2_horizon/gdn2_perturbation/gdn2_stabilizes вакуозны при d ≥ 2). Исправление: specNorm (спектральная норма через toEuclideanCLM), specNorm_mul_le, specNorm_mulVec_le, projector_dot_sq, specNorm_projector_le_one (≤ 1 независимо от d при U Uᵀ = 1), specNorm_forget_decay_le. maxHeartbeats 1000000 (EuclideanSpace-instance).
 ## Hagi/External/MemT/
 
 - Обозначим q = (максимальная строчная сумма норм)·(1 − UᵀU) · (максимальная строчная сумма норм) D и b = (максимальная строчная сумма норм)(Uᵀ·diag(ω·V)). При 0 < q < 1 и любом ε > 0 существует T, после которого норма памяти не превышает b/(1 − q) + ε. — `gdn2_stabilizes`
