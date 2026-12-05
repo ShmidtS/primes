@@ -541,6 +541,8 @@
 | `tikhonov_lower` | `γ ≥ 0` ⇒ `‖v‖² ≤ vᵀ(I + γL)v` (фильтр `(I+γL)⁻¹` не усиливает) | proved |
 | `schrodinger_psd` | обобщённый лапласиан `L + diag V`, `V ≥ 0` ⇒ PSD | proved |
 | `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | proved |
+| `pow_support_path` | `(L^k) i j ≠ 0` ⇒ путь длины `k` по рёбрам-носителю (K-хоп локализация, Shuman III-A2) | proved |
+| `sq_support_two_hop` | `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` | proved |
 
 Обосновывает TO-CODE 77: графовый тихоновский перенос между доменами
 (AdapterBank / NegativeTransfer) вместо бинарного «объединять/изолировать».

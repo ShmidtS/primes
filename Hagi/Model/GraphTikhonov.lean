@@ -103,4 +103,43 @@ theorem schrodinger_lower (W : Matrix n n ℝ) (hW : Wᵀ = W) (hnn : ∀ i j, 0
       nlinarith [mul_le_mul_of_nonneg_right (hV i) (sq_nonneg (v i))]
     _ ≤ _ := le_add_of_nonneg_left (lap_psd W hW hnn v)
 
+/-- **K-хоп локализация полиномиального фильтра** (Shuman III-A2): если носитель
+`L` — рёбра графа (`E`), то `(L^k) i j ≠ 0` влечёт существование пути длины `k` из `i` в `j`
+по рёбрам `E`. Поэтому полином Чебышёва порядка `K` — строго `K`-хоп локализован:
+смешивание радиуса `K` за `O(K·|E|)` без диагонализации. -/
+def graphPath (E : n → n → Prop) : ℕ → n → n → Prop
+  | 0, i, j => i = j
+  | k + 1, i, j => ∃ m, graphPath E k i m ∧ E m j
+
+theorem pow_support_path (E : n → n → Prop) (L : Matrix n n ℝ) (hL : ∀ i j, L i j ≠ 0 → E i j)
+    (k : ℕ) (i j : n) (h : (L ^ k) i j ≠ 0) : graphPath E k i j := by
+  induction k generalizing i j with
+  | zero =>
+    simp only [pow_zero, Matrix.one_apply] at h
+    by_cases hij : i = j
+    · exact hij
+    · rw [ite_eq_right hij] at h; exact (h rfl).elim
+  | succ k ih =>
+    rw [pow_succ] at h
+    simp only [Matrix.mul_apply] at h
+    by_contra hcon
+    have hz : ∀ m, (L ^ k) i m * L m j = 0 := by
+      intro m
+      by_cases hk : (L ^ k) i m = 0
+      · rw [hk, zero_mul]
+      · have hpath : graphPath E k i m := ih i m hk
+        have hL0 : L m j = 0 := by
+          by_contra h1
+          exact hcon ⟨m, hpath, hL m j h1⟩
+        rw [hL0, mul_zero]
+    rw [Finset.sum_eq_zero fun m _ => hz m] at h
+    exact (h rfl).elim
+
+/-- Частный случай: `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` (2-хоп соседство). -/
+theorem sq_support_two_hop (E : n → n → Prop) (L : Matrix n n ℝ) (hL : ∀ i j, L i j ≠ 0 → E i j)
+    (i j : n) (h : (L ^ 2) i j ≠ 0) : ∃ m, E i m ∧ E m j := by
+  obtain ⟨m, ⟨m', hm', hmE⟩, hmj⟩ := pow_support_path E L hL 2 i j h
+  subst hm'
+  exact ⟨m, hmE, hmj⟩
+
 end Hagi.Model.GraphTikhonov
