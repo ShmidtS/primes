@@ -365,4 +365,30 @@ theorem decay_ratio_le (U W G w : ℝ) (hw : 0 < w) (hW : W * G ≤ 0) (hUW : 0 
         nlinarith [mul_nonneg hw.le hUW, mul_nonneg (sq_nonneg w) (sq_nonneg W)]
       exact mul_le_mul_of_nonneg_left hUΔ hG.le
 
+/-- **Gain momentum-направления** (код `optimal_lm.py:338–343`): буфер сбрасывается при
+антикогерентности `μ·⟨buf,g⟩ < −‖g‖²`, иначе `v = g + μ·buf`. Тогда
+`⟨v,g⟩ =   ‖g‖² + μ⟨buf,g⟩ ≥ 0` — gain не отрицателен; при строгом неравенстве
+`μ⟨buf,g⟩ > −‖g‖²` — положителен, но может быть сколь угодно мал (no uniform `c`):
+Armijo-константа для `v` должна вычисляться фактически (`⟨v,g⟩/‖U(v)‖²`), не браться
+равной `(‖g‖+ε)/21`. -/
+theorem momentum_gain_nonneg (g buf μ : ℝ) (hμ : 0 ≤ μ)
+    (hcoh : -(g ^ 2) ≤ μ * (buf * g)) : 0 ≤ (g + μ * buf) * g := by
+  have : (g + μ * buf) * g = g ^ 2 + μ * (buf * g) := by ring
+  rw [this]
+  nlinarith [sq_nonneg g]
+
+theorem momentum_gain_pos (g buf μ : ℝ) (hμ : 0 ≤ μ)
+    (hcoh : -(g ^ 2) < μ * (buf * g)) : 0 < (g + μ * buf) * g := by
+  have : (g + μ * buf) * g = g ^ 2 + μ * (buf * g) := by ring
+  rw [this]
+  nlinarith [sq_nonneg g]
+
+/-- Пример: gain может быть сколь угодно мал при когерентном моменте (`buf = −g`, `μ → 1`). -/
+theorem momentum_gain_arbitrarily_small (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) :
+    ∃ g buf μ, 0 ≤ μ ∧ -(g ^ 2) < μ * (buf * g) ∧ (g + μ * buf) * g < δ := by
+  have hδ2 : 0 ≤ 1 - δ / 2 := by linarith
+  refine ⟨1, -1, 1 - δ / 2, hδ2, ?_, ?_⟩
+  · nlinarith
+  · nlinarith
+
 end Hagi.Optimization.MuonEpsGain

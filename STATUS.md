@@ -44,6 +44,8 @@
 | `armijo_rejections_bound` | `k ≥ log₂(η₀L/c)` отказов достаточно: `η₀/2^k ≤ c/L` ⇒ приём гарантирован | proved |
 | `decay_gain_sub`/`decay_gain_le` | `Δ = U + wW`: `⟨Δ,G⟩ = ⟨U,G⟩ + w⟨W,G⟩`; при `⟨W,G⟩ ≤ 0` gain не выше muon-направления | proved |
 | `decay_ratio_le` | эффективный gain `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`, `⟨U,W⟩ ≥ 0` — decay ослабляет Armijo-константу | proved |
+| `momentum_gain_nonneg`/`momentum_gain_pos` | `v = g + μ·buf` при несбросе (`μ⟨buf,g⟩ ≥ −‖g‖²`): `⟨v,g⟩ ≥ 0` (> 0 при строгом) | proved |
+| `momentum_gain_arbitrarily_small` | gain когерентного момента может быть `< δ` — нет равномерной Armijo-константы | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
