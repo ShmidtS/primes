@@ -34,6 +34,7 @@
 - при B > 0 и неотрицательных Bn, t0, c величина (1 + Bn/B)·(t0 + c·B) не меньше t0 + c·Bn + 2·√(c·Bn·t0). — `batch_T_min`
 
 ## Hagi/Optimization/
+- [AdaptiveNS.lean](Hagi/Optimization/AdaptiveNS.lean) — **аудит А.5**: `Foundations.adaptive_ns_exists` опирается на искусственное `e 100 = 0`. Честная версия: `ns_residual_decay` (e(s) ≤ q^s·e₀ при сжатии), `ns_contraction_wellFounded` (бюджет существует для любого ε > 0 без посылки `e 100 = 0`), `ns_budget_minimal` (q^s ≤ ε/e₀ — логарифмическая нижняя граница бюджета, рост 1/(1−q) при q → 1). TO-CODE 66.
 - [MuonEpsGain.lean](Hagi/Optimization/MuonEpsGain.lean) — **сертификат HAGI_v2 92c2031** (HAGI_MUON_EPS): `eps_zero_scale_invariant` (ε=0: вход NS — доля, инвариант к масштабу G, update не исчезает ⇒ Lemma 4 несходимость), `eps_gain_bounded` (p(u) ≤ 5109/5000), `eps_update_vanishes` (ε>0: p(s/(n+ε)) ≤ C·1e5·n/(n+ε), update → 0 линейно ⇒ Theorem 1). TO-CODE 64: дефолт ε должен быть > 0.
 
 для распределения вероятностей p, потерь 0 ≤ ℓ_i ≤ 1 и 0 ≤ η ≤ 1: Σ_i p_i·e^(−η·ℓ_i) ≤ 1 − η·Σ_i p_i·ℓ_i + η²/2. — `hedge_step`
