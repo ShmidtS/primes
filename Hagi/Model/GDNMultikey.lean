@@ -64,4 +64,30 @@ theorem rank1_nonexpansive_of_le_two (k x : n → ℝ) (β : ℝ)
     have := mul_nonneg hcoef (sq_nonneg (∑ j, k j * x j))
     linarith
 
+/-- **Проекция — оптимальный шаг**: при `β = 1/‖k‖²` обновление `x ← x − β·(kᵀx)·k` —
+ортогональная проекция на `k^⊥`: остаток `‖x‖² − (kᵀx)²/‖k‖²` минимален по `β`. -/
+theorem rank1_proj_residual (k x : n → ℝ) (hk : ∑ j, k j * k j ≠ 0) :
+    ∑ i, (x i - (1 / (∑ j, k j * k j)) * (∑ j, k j * x j) * k i) ^ 2
+      = ∑ i, x i ^ 2 - (∑ j, k j * x j) ^ 2 / (∑ j, k j * k j) := by
+  rw [rank1_norm_sq]
+  field_simp [hk]
+  ring
+
+/-- Проекция не хуже любого `β`: `‖res(β)‖² − ‖res(1/‖k‖²)‖² = (β‖k‖² − 1)²·(kᵀx)²/‖k‖² ≥ 0`. -/
+theorem rank1_proj_min (k x : n → ℝ) (β : ℝ) :
+    ∑ i, (x i - (1 / (∑ j, k j * k j)) * (∑ j, k j * x j) * k i) ^ 2
+        ≤ ∑ i, (x i - β * (∑ j, k j * x j) * k i) ^ 2
+      ∨ (∑ j, k j * k j) * (∑ j, k j * x j) = 0 := by
+  by_cases h : (∑ j, k j * k j) * (∑ j, k j * x j) = 0
+  · exact Or.inr h
+  left
+  rw [rank1_norm_sq, rank1_norm_sq]
+  set K : ℝ := ∑ j, k j * k j with hK
+  set S : ℝ := ∑ j, k j * x j with hS
+  have hK0 : K ≠ 0 := fun h0 => h (by rw [h0]; ring)
+  have hKpos : 0 < K := lt_of_le_of_ne (Finset.sum_nonneg fun j _ => mul_self_nonneg (k j)) hK0.symm
+  have hSsq : 0 ≤ S ^ 2 := sq_nonneg S
+  field_simp [hK0]
+  nlinarith [sq_nonneg (β * K - 1), mul_nonneg (sq_nonneg (β * K - 1)) (show 0 ≤ K by linarith), hSsq]
+
 end Hagi.Model.GDNMultikey
