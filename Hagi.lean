@@ -329,6 +329,7 @@ import Hagi.Model.LayerNorm
 import Hagi.Model.RMSNorm
 import Hagi.Model.NormAct
 import Hagi.Model.SpecDecoding
+import Hagi.Model.SpecDecodingCost
 import Hagi.Model.RL
 import Hagi.Model.ResidualVQ
 import Hagi.Model.Adaptive

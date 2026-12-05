@@ -494,7 +494,8 @@
 
 - цепочка из m принятых адаптаций: адаптация k тратит срез δₖ на задачу tsk(k); суммарные расходы равны исходным расходам плюс Σₖ δₖ. Контракт контроля забывания старых задач — не доказан. — `auditSpendChain`, `auditSpendChain_delta_split`
 
-### Hagi/Model/H- [MSA2TreeOptimal.lean](Hagi/Model/MSA2TreeOptimal.lean) — **аудит §5.A.5**: оптимум 2-уровневого индексатора hier2_optimal (min = 2√(K₀ s), AM–GM), hier2_optimal_value (r₂* = √(K₀/s)); L-уровневое дерево treeKeys, treeKeys_at_full_depth (r^L = K₀/s ⇒ K_L = s + s(r^L−1)/(r−1)), treeKeys_lt_log (K_L < s + K₀/(r−1) — ограничено независимо от глубины). TO-CODE 69.
+### Hagi/Model/H- [SpecDecodingCost.lean](Hagi/Model/SpecDecodingCost.lean) — **аудит §5.A.5**: speculative_win игнорировал цену драфта. Честный критерий (Leviathan 2023): цикл стоит ρk + 1 (ρ = c_draft/c_target); spec_cost_win_iff (ρk < Σ_{i=1..k} α^i), spec_gain_eq (Σ(α^i − ρ)), spec_no_win_of_rho_ge_alpha (ρ ≥ α — выигрыша нет ни при каком k), spec_gain_step/_mono (вогнутость по k), spec_optimal_k_exists (k* = min{k : α^{k+1} ≤ ρ}).
+- [MSA2TreeOptimal.lean](Hagi/Model/MSA2TreeOptimal.lean) — **аудит §5.A.5**: оптимум 2-уровневого индексатора hier2_optimal (min = 2√(K₀ s), AM–GM), hier2_optimal_value (r₂* = √(K₀/s)); L-уровневое дерево treeKeys, treeKeys_at_full_depth (r^L = K₀/s ⇒ K_L = s + s(r^L−1)/(r−1)), treeKeys_lt_log (K_L < s + K₀/(r−1) — ограничено независимо от глубины). TO-CODE 69.
 NetD.lean — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
 
 - **Идея.** Обобщение `hier2Positions` (`T / r1 / r2`) на глубину `D`: позиции главной сети `T / Π r ℓ` сжимаются экспоненциально по `D`, а суммарная память узлов всех уровней остаётся линейной по `T` и не растёт с `D` (геометрическая прогрессия).
