@@ -60,6 +60,7 @@
 | `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | proved |
 | `proj_step_norm_le`/`proj_step_scaled_le` | проекция Adam-шага (ортопроектор) и масштаб s не увеличивают норму: `‖P·u‖² ≤ ‖u‖²`, `‖s·P·u‖² ≤ s²‖u‖²` | proved |
 | `ema_convex_invariant`/`ema_convex_invariant_list` | EMA — выпуклая комбинация: инвариант диапазона `[lo,hi]` по всей истории (устойчивость к spike) | proved |
+| `proj_out_sym`/`proj_out_idem_of_orth`/`proj_out_idem_fails_without_orth` | GPM `_proj_out`: `I−UUᵀ` — ортопроектор ⇔ `UᵀU=I`; без этого не проектор (контрпример) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

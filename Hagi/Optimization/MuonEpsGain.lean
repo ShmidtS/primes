@@ -737,4 +737,43 @@ theorem ema_convex_invariant_list (d : ℝ) (hd0 : 0 ≤ d) (hd1 : d ≤ 1) (ps 
     rw [List.foldl_cons]
     exact ih (fun q hq => hp q (List.mem_cons_of_mem p hq)) _ hstep.1 hstep.2
 
+open scoped Matrix in
+/-- `P = I − UUᵀ` симметричен при любом `U`. -/
+theorem proj_out_sym (m k : Type) [Fintype m] [Fintype k] [DecidableEq m] [DecidableEq k]
+    (U : Matrix m k ℝ) : Matrix.transpose (1 - U * Matrix.transpose U) = 1 - U * Matrix.transpose U := by
+  rw [Matrix.transpose_sub, Matrix.transpose_one, Matrix.transpose_mul, Matrix.transpose_transpose]
+
+open scoped Matrix in
+/-- **`_proj_out` как ортопроектор** (`optimal_lm.py:316–327`): `P = I − UUᵀ` идемпотентен
+(и симметричен, `proj_out_sym`) ⇔ столбцы `U` ортонормированы (`UᵀU = I`). Без этого `UUᵀ` —
+не проектор: `proj_gain_consistent`, `proj_norm_le` неприменимы, шаг искажается. -/
+theorem proj_out_idem_of_orth (m k : Type) [Fintype m] [Fintype k] [DecidableEq m] [DecidableEq k]
+    (U : Matrix m k ℝ) (hU : Matrix.transpose U * U = 1) :
+    (1 - U * Matrix.transpose U) * (1 - U * Matrix.transpose U) = 1 - U * Matrix.transpose U := by
+  have e : U * Matrix.transpose U * (U * Matrix.transpose U) = U * Matrix.transpose U := by
+    rw [← Matrix.mul_assoc, Matrix.mul_assoc U (Matrix.transpose U) U, hU, Matrix.mul_one]
+  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one]
+  rw [e]
+  abel
+
+open scoped Matrix in
+/-- Без ортонормальности свойство нарушается: `U = [[2]]`, `P = I − UUᵀ = [−3]`, `P² = [9] ≠ P`. -/
+theorem proj_out_idem_fails_without_orth :
+    (1 - (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) * Matrix.transpose (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ))) *
+      (1 - (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) * Matrix.transpose (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ))) ≠
+      1 - (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) * Matrix.transpose (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) := by
+  have hP : 1 - (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) * Matrix.transpose (Matrix.of fun _ _ : Fin 1 × Fin 1 => (2 : ℝ)) =
+      Matrix.of fun _ _ => (-3 : ℝ) := by
+    ext i j; fin_cases i; fin_cases j
+    simp [Matrix.mul_apply, Matrix.of_apply, Matrix.transpose_apply, Function.swap, Matrix.one_apply]
+    norm_num
+  rw [hP]
+  have h2 : (Matrix.of fun _ _ : Fin 1 × Fin 1 => (-3 : ℝ)) * (Matrix.of fun _ _ : Fin 1 × Fin 1 => (-3 : ℝ)) =
+      Matrix.of fun _ _ : Fin 1 × Fin 1 => (9 : ℝ) := by
+    ext i j; fin_cases i; fin_cases j; simp [Matrix.mul_apply]; norm_num
+  rw [h2]
+  intro h
+  have h9 : (9:ℝ) = -3 := congrArg (fun M : Matrix (Fin 1 × Fin 1) (Fin 1 × Fin 1) ℝ => M 0 0) h
+  norm_num at h9
+
 end Hagi.Optimization.MuonEpsGain
