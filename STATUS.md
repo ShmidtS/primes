@@ -46,6 +46,7 @@
 | `decay_ratio_le` | эффективный gain `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`, `⟨U,W⟩ ≥ 0` — decay ослабляет Armijo-константу | proved |
 | `momentum_gain_nonneg`/`momentum_gain_pos` | `v = g + μ·buf` при несбросе (`μ⟨buf,g⟩ ≥ −‖g‖²`): `⟨v,g⟩ ≥ 0` (> 0 при строгом) | proved |
 | `momentum_gain_arbitrarily_small` | gain когерентного момента может быть `< δ` — нет равномерной Armijo-константы | proved |
+| `momentum_gain_kappa`/`momentum_gain_half` | порог сброса `−(1−κ)‖g‖²` ⇒ gain `≥ κ‖g‖²` (κ=1/2: `≥ ‖g‖²/2`) — равномерная Armijo-константа | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

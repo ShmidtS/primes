@@ -391,4 +391,21 @@ theorem momentum_gain_arbitrarily_small (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1
   · nlinarith
   · nlinarith
 
+/-- **Порог κ для сброса момента** (TO-CODE 82, п.2): если буфер сбрасывается при
+`μ·⟨buf,g⟩ < −(1−κ)·‖g‖²` (в коде `κ = 1`: порог `−‖g‖²`), то для несброшенного момента
+`⟨v,g⟩ =   ‖g‖² + μ⟨buf,g⟩ ≥ κ·‖g‖²` — равномерная нижняя граница gain, и Armijo с
+`c = κ·‖g‖²/‖U(v)‖²` корректен. `κ = 1` (код) даёт лишь `≥ 0`. -/
+theorem momentum_gain_kappa (g buf μ κ : ℝ) (hκ : 0 ≤ κ) (hκ1 : κ ≤ 1)
+    (hcoh : -(1 - κ) * g ^ 2 ≤ μ * (buf * g)) :
+    κ * g ^ 2 ≤ (g + μ * buf) * g := by
+  have : (g + μ * buf) * g = g ^ 2 + μ * (buf * g) := by ring
+  rw [this]
+  nlinarith [sq_nonneg g]
+
+/-- `κ = 1/2` (рекомендация TO-CODE 82): gain `≥ ‖g‖²/2`. -/
+theorem momentum_gain_half (g buf μ : ℝ)
+    (hcoh : -(1 / 2 : ℝ) * g ^ 2 ≤ μ * (buf * g)) :
+    (1 / 2 : ℝ) * g ^ 2 ≤ (g + μ * buf) * g :=
+  momentum_gain_kappa g buf μ (1/2 : ℝ) (by norm_num) (by norm_num) (by nlinarith [hcoh])
+
 end Hagi.Optimization.MuonEpsGain
