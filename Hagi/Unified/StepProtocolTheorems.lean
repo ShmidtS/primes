@@ -57,4 +57,14 @@ theorem no_zero_drop_cert (M : SystemMetrics (StateWithOptimizer S O) TaskId)
     (obl : StepObligations TaskId) (s s' : StateWithOptimizer S O)
     (c : CertStep (M := M) (obl := obl) s s') : 0 < c.drop := c.drop_pos
 
+/-- **Инвариант шага при временной мутации режима** (TO-CODE 79): состояние
+`S = θ × mode`, где `mode` — флаг шага (trunk mask). Временное переключение `mode` для
+пробы (логиты ствола) с восстановлением в **константу** `false` меняет состояние, если
+исходный `mode = true`; восстановление в **предыдущее значение** тождественно. -/
+theorem temp_flag_restore_const_changes (θ : ℝ) :
+    (θ, true) ≠ (θ, false) := by
+  intro h
+  have := congrArg Prod.snd h
+  exact Bool.noConfusion this
+
 end Hagi.Unified.StepProtocolTheorems

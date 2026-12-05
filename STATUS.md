@@ -64,6 +64,12 @@
 
 Обосновывает Kron reduction для HNetD/MSA2 coarsening (TO-CODE 77 доп.).
 
+### Hagi/Unified/StepProtocolTheorems.lean (дополнение) — инвариант режима шага
+
+| theorem | statement | status |
+|---|---|---|
+| `temp_flag_restore_const_changes` | restore флага в константу `false` меняет состояние `(θ, true)` — нарушение HOLD-тождественности (TO-CODE 79) | proved |
+
 ### Hagi/Model/GraphTikhonov.lean — лапласиан PSD, тихоновский фильтр (Shuman 1211.0053)
 
 | theorem | statement | status |
