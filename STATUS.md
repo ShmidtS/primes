@@ -863,6 +863,7 @@ objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 - [UnifiedStep.lean](Hagi/System/UnifiedStep.lean) — при Δ > 0 и Tt > 0 гиббсовы веса дают ожидаемую потерю не выше m + Tt·log|ι| для некоторой нижней границы m всех потерь, а ошибка gridQ композитного обновления не — `unified_step_budget`
 
 ## Hagi/Unified/
+- [DeltaChannel.lean](Hagi/Unified/DeltaChannel.lean) — **аудит А.3**: все 10 адаптеров toCertStepGen дают `delta := 0` ⇒ `delta_zero_trivial`/`deltaLevel_const_of_zero` (Σ δ = 0, уровень постоянен, `delta_telescope_gen` даёт `0 ≤ 0` — false-commit бюджет пуст). Ремонт: `StepCert.toCertStepGenDelta` с реальным δ = α гейта и носителем deltaLevel по состоянию (`hd`, hd', `alpha_rem' = alpha_rem − δ`).
 
 - при w_t ≥ 0 и Σ_t w_t = 1 взвешенная категориальная cross-entropy среднего логита не превосходит взвешенного среднего cross-entropy отдельных логитов. — `merge_stage_linked`
 

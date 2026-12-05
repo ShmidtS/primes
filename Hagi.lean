@@ -537,6 +537,7 @@ import Hagi.Unified.UnifiedCapstone
 import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 import Hagi.Cert.StepGen
+import Hagi.Unified.DeltaChannel
 import Hagi.Cert.Empirical
 import Hagi.Cert.Adapters
 import Hagi.Cert.CertifiedArgmax
