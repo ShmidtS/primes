@@ -2,6 +2,7 @@ import Mathlib.Tactic
 import Mathlib.Analysis.Matrix.Hermitian
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
+import Hagi.Optimization.NewtonSchulzCompose
 
 /-!
 # Table3MatrixCert — замыкание матричного Table 3
@@ -18,7 +19,10 @@ import Hagi.Optimization.PolyOpSpectral
 
 namespace Hagi.Optimization.Table3MatrixCert
 
-open Matrix Hagi.Optimization Hagi.Optimization.PolyOpSpectral
+open Matrix Module Hagi.Optimization Hagi.Optimization.PolyOpSpectral Hagi.Optimization.NewtonSchulzCompose
+open scoped InnerProductSpace
+
+set_option maxHeartbeats 1000000
 
 variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
@@ -92,5 +96,46 @@ theorem polyMat_frob_bounds {d : ℕ} [DecidableEq (Fin d)] (c : ℕ → ℝ)
     rw [hsq, hsq'] at hn
     exact hn
   exact ⟨Table3Matrix.frobSq_ge_of_op_lower _ _ hop_lo X, Table3Matrix.frobSq_le_of_op_upper _ _ hop_hi X⟩
+
+/-- Коэффициенты квадратного многочлена `a + b·x + c·x²`. -/
+noncomputable def quad (a b c : ℝ) : ℕ → ℝ :=
+  fun k => if k = 0 then a else if k = 1 then b else if k = 2 then c else 0
+
+theorem polyVal_quad (a b c x : ℝ) : polyVal (quad a b c) 3 x = a + b * x + c * x ^ 2 := by
+  unfold polyVal quad
+  simp [Finset.sum_range_succ]
+
+/-- `polyMat (quad a b c) G 3 = a•1 + b•G + c•G²` — левая грамм-форма `p5Mat`. -/
+theorem polyMat_quad_eq {d : ℕ} [DecidableEq (Fin d)] (a b c : ℝ) (G : Matrix (Fin d) (Fin d) ℝ) :
+    polyMat (quad a b c) G 3 = a • (1 : Matrix (Fin d) (Fin d) ℝ) + b • G + c • (G * G) := by
+  apply Matrix.toEuclideanLin.injective
+  rw [toEuclideanLin_polyMat]
+  have hT : ∀ (A : Matrix (Fin d) (Fin d) ℝ), Matrix.toEuclideanLin (A * A) =
+      (Matrix.toEuclideanLin A) * (Matrix.toEuclideanLin A) := fun A => by
+    simp [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, Module.End.mul_eq_comp]
+  have h1 : (Matrix.toEuclideanLin (1 : Matrix (Fin d) (Fin d) ℝ)) = 1 := by
+    simp [Matrix.toEuclideanLin, Matrix.toLpLin_one, Module.End.one_eq_id]
+  have hs : polyOp (quad a b c) (Matrix.toEuclideanLin G) 3 =
+      a • 1 + b • Matrix.toEuclideanLin G + c • ((Matrix.toEuclideanLin G) * (Matrix.toEuclideanLin G)) := by
+    unfold polyOp
+    simp [quad, Finset.sum_range_succ, pow_zero, pow_one, pow_two]
+  rw [hs]
+  simp only [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, Matrix.toLpLin_one,
+    map_smul, map_add, smul_eq_mul, h1, Module.End.mul_eq_comp]
+
+/-- **Одношаговый PolarExpress**: `p5Mat a b c X = P·X` с `P = polyMat (quad a b c) G 3`,
+`G = XXᵀ`; фробениусова граница из спектра `G`. -/
+theorem p5Mat_frob_bounds {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (a b c : ℝ) (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian) (lo hi : ℝ)
+    (hlo : ∀ i, lo ≤ polyVal (quad a b c) 3
+      ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ^ 2)
+    (hhi : ∀ i, polyVal (quad a b c) 3
+      ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ^ 2 ≤ hi) :
+    lo * Table3Matrix.frobSq X ≤ Table3Matrix.frobSq (p5Mat a b c X) ∧
+      Table3Matrix.frobSq (p5Mat a b c X) ≤ hi * Table3Matrix.frobSq X := by
+  have hp5 : p5Mat a b c X = polyMat (quad a b c) (X * Xᵀ) 3 * X := by
+    rw [p5Mat_eq_left_gram, polyMat_quad_eq]
+  rw [hp5]
+  exact polyMat_frob_bounds (quad a b c) (X * Xᵀ) hG 3 lo hi hlo hhi X
 
 end Hagi.Optimization.Table3MatrixCert
