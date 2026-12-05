@@ -183,59 +183,62 @@ theorem precond_descent (f f' G Δ : ℝ) (c L : ℝ) (hc : 0 < c) (hL : 0 < L)
   have hhalf : (c ^ 2 / (2 * L)) * Δ ^ 2 = (c ^ 2 / L) * Δ ^ 2 / 2 := by ring
   nlinarith [hmul, hhalf]
 /-- **Замыкание посылки `hlin`** (лестница): на `[0, 1]` цепочка rt3 удовлетворяет
-`p(u) ≤ 104·u`. При `u ≤ 1/100`: композиция трёх `p5_small_upper` с каскадом
-`U₁ = 1` (`C₁ ≤ 15`, `p₁ ≤ 0.15`), `U₂ = 0.15` (`C₂ ≤ 2.78`), `p₂ ≤ 0.417`,
-`U₃ = 0.417` (`C₃ ≤ 2.14`) ⇒ `p ≤ 89·u`. При `u ≥ 1/100`: `rt3_gain_bound`
-даёт `p ≤ 5109/5000 ≤ 102.2·u`. Численно `sup p(u)/u = 20.9` (при `u → 1e-5`);
-константа 104 груба в 5×, лимитирует интервал `[1/100, 1/10]` (уточнение —
-через `step1/2/3_bound`). -/
+`p(u) ≤ 60·u`. При `u ≥ 1/10`: `rt3_gain_bound` даёт `p ≤ 5109/5000 ≤ 10.22·u`.
+При `u ≤ 1/10`: композиция трёх `p5_small_upper` с каскадом `U₁ = 1/10`
+(`C₁ ≤ 4.15`, `p₁ ≤ 0.415`), `C₂ ≤ 3.18` (`p₂ ≤ 1.32`), `C₃ ≤ 4.52`
+⇒ `p ≤ 4.52·3.18·4.15·u ≤ 60u`. Численно `sup p(u)/u = 20.9` (при `u → 1e-5`);
+константа 60 груба в 2.9× (накопление грубых констант каскада). -/
 theorem rt3_chain_linear_upper (u : ℝ) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
-    p5Chain rt3Steps u ≤ (104 : ℝ) * u := by
-  by_cases h : (1/100 : ℝ) ≤ u
+    p5Chain rt3Steps u ≤ (60 : ℝ) * u := by
+  by_cases h : (1/10 : ℝ) ≤ u
   · have hb := rt3_gain_bound (by linarith [h]) hu1
     have hp0 : 0 ≤ p5Chain rt3Steps u := le_trans (by norm_num) (rt3_sigma (by linarith [h]) hu1).1
     rw [abs_of_nonneg hp0] at hb
     calc p5Chain rt3Steps u ≤ (5109/5000 : ℝ) := hb
-      _ ≤ (104 : ℝ) * u := by nlinarith [h]
-  · have hsmall : u ≤ 1/100 := le_of_not_ge h
+      _ ≤ (60 : ℝ) * u := by nlinarith [h]
+  · have hsmall : u ≤ 1/10 := le_of_not_ge h
     rw [rt3Steps]
     simp only [p5Chain]
-    -- шаг 1: u ≤ 1/100 ⇒ C₁ = 15 (U₁ = 1)
-    have hC1 : (|(10151/2500 : ℝ)| + |(-17483/2500 : ℝ)| * (1:ℝ) ^ 2
-        + |(9623/2500 : ℝ)| * (1:ℝ) ^ 4) ≤ 15 := by norm_num
-    have h1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ 15 * u := by
-      have := p5_small_upper (10151/2500) (-17483/2500) (9623/2500) 1 u (by norm_num) hu0 hu1
+    -- шаг 1: u ≤ 1/10 ⇒ C₁ = 4.15 (U₁ = 1/10)
+    have hC1 : (|(10151/2500 : ℝ)| + |(-17483/2500 : ℝ)| * (1/10) ^ 2
+        + |(9623/2500 : ℝ)| * (1/10) ^ 4) ≤ 415/100 := by norm_num
+    have h1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ (415/100) * u := by
+      have := p5_small_upper (10151/2500) (-17483/2500) (9623/2500) (1/10) u (by norm_num) hu0 hsmall
       nlinarith [hC1]
-    have hp1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ 15/100 :=
-      h1.trans ((mul_le_mul_of_nonneg_left hsmall (by norm_num)).trans_eq (by norm_num1))
-    have hpos1 : (0:ℝ) ≤ 10151/2500 - |(-17483/2500 : ℝ)| * (1/100) ^ 2
-        - |(9623/2500 : ℝ)| * (1/100) ^ 4 := by norm_num [abs_of_neg, abs_of_pos]
+    have hp1 : p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ 415/1000 := by
+      calc p5 (10151/2500) (-17483/2500) (9623/2500) u ≤ (415/100 : ℝ) * u := h1
+        _ ≤ (415/100 : ℝ) * (1/10) := mul_le_mul_of_nonneg_left hsmall (by norm_num)
+        _ = 415/1000 := by ring
+    have hpos1 : (0:ℝ) ≤ 10151/2500 - |(-17483/2500 : ℝ)| * (1/10) ^ 2
+        - |(9623/2500 : ℝ)| * (1/10) ^ 4 := by norm_num [abs_of_neg, abs_of_pos]
     have hp1' : 0 ≤ p5 (10151/2500) (-17483/2500) (9623/2500) u :=
-      (p5_small_lower (10151/2500) (-17483/2500) (9623/2500) (1/100) u (by norm_num) hu0 hsmall).trans'
+      (p5_small_lower (10151/2500) (-17483/2500) (9623/2500) (1/10) u (by norm_num) hu0 hsmall).trans'
         (mul_nonneg hpos1 hu0)
-    -- шаг 2: вход ∈ [0, 0.15], C₂ ≤ 3
-    have hC2 : (|(5429/2000 : ℝ)| + |(-25159/10000 : ℝ)| * (15/100) ^ 2
-        + |(1963/2500 : ℝ)| * (15/100) ^ 4) ≤ 278/100 := by norm_num
+    -- шаг 2: вход ∈ [0, 0.0415], C₂ ≤ 3.17
+    have hC2 : (|(5429/2000 : ℝ)| + |(-25159/10000 : ℝ)| * (415/1000) ^ 2
+        + |(1963/2500 : ℝ)| * (415/1000) ^ 4) ≤ 318/100 := by norm_num
     have h2 : p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u)
-        ≤ (278/100 : ℝ) * p5 (10151/2500) (-17483/2500) (9623/2500) u := by
-      have := p5_small_upper (5429/2000) (-25159/10000) (1963/2500) (15/100) _ (by norm_num) hp1' hp1
+        ≤ (318/100 : ℝ) * p5 (10151/2500) (-17483/2500) (9623/2500) u := by
+      have := p5_small_upper (5429/2000) (-25159/10000) (1963/2500) (415/1000) _ (by norm_num) hp1' hp1
       nlinarith [hC2]
     have hp2 : p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u)
-        ≤ 4170/10000 :=
-      h2.trans ((mul_le_mul_of_nonneg_left hp1 (by norm_num)).trans_eq (by norm_num1))
-    have hpos2 : (0:ℝ) ≤ 5429/2000 - |(-25159/10000 : ℝ)| * (15/100) ^ 2
-        - |(1963/2500 : ℝ)| * (15/100) ^ 4 := by norm_num
+        ≤ 131970/100000 := by
+      calc p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u)
+          ≤ (318/100 : ℝ) * p5 (10151/2500) (-17483/2500) (9623/2500) u := h2
+        _ ≤ (318/100 : ℝ) * (415/1000) := mul_le_mul_of_nonneg_left hp1 (by norm_num)
+        _ = 131970/100000 := by ring
+    have hpos2 : (0:ℝ) ≤ 5429/2000 - |(-25159/10000 : ℝ)| * (415/1000) ^ 2
+        - |(1963/2500 : ℝ)| * (415/1000) ^ 4 := by norm_num [abs_of_neg, abs_of_pos]
     have hp2' : 0 ≤ p5 (5429/2000) (-25159/10000) (1963/2500) (p5 (10151/2500) (-17483/2500) (9623/2500) u) :=
-      (p5_small_lower (5429/2000) (-25159/10000) (1963/2500) (15/100) _ (by norm_num) hp1' hp1).trans'
+      (p5_small_lower (5429/2000) (-25159/10000) (1963/2500) (415/1000) _ (by norm_num) hp1' hp1).trans'
         (mul_nonneg hpos2 hp1')
-    -- шаг 3: вход ∈ [0, 0.45], C₃ ≤ 3; итог ≤ 3·3·15·u = 135u
-    have hC3 : (|(9473/5000 : ℝ)| + |(-1119/1000 : ℝ)| * (4170/10000) ^ 2
-        + |(2201/10000 : ℝ)| * (4170/10000) ^ 4) ≤ 214/100 := by norm_num
-    have h3 := p5_small_upper (9473/5000) (-1119/1000) (2201/10000) (4170/10000) _ (by norm_num) hp2' hp2
-    have hmul1 := mul_le_mul_of_nonneg_left h1 (show (0:ℝ) ≤ 278/100 by norm_num)
-    have hmul2 := mul_le_mul_of_nonneg_left hmul1 (show (0:ℝ) ≤ 214/100 by norm_num)
-    nlinarith [hC3, mul_nonneg hu0 (show (0:ℝ) ≤ 104 by norm_num)]
-
+    -- шаг 3: вход ∈ [0, 1.3156], C₃ ≤ 4.52; итог ≤ 4.52·3.18·4.15·u ≤ 60u
+    have hC3 : (|(9473/5000 : ℝ)| + |(-1119/1000 : ℝ)| * (131970/100000) ^ 2
+        + |(2201/10000 : ℝ)| * (131970/100000) ^ 4) ≤ 452/100 := by norm_num
+    have h3 := p5_small_upper (9473/5000) (-1119/1000) (2201/10000) (131970/100000) _ (by norm_num) hp2' hp2
+    have hmul1 := mul_le_mul_of_nonneg_left h1 (show (0:ℝ) ≤ 318/100 by norm_num)
+    have hmul2 := mul_le_mul_of_nonneg_left hmul1 (show (0:ℝ) ≤ 452/100 by norm_num)
+    nlinarith [hC3, mul_nonneg hu0 (show (0:ℝ) ≤ 60 by norm_num)]
 theorem muon_direction_gain (s n ε C : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
     (hu0 : (1/100000 : ℝ) ≤ s / (n + ε)) (hu1 : s / (n + ε) ≤ 1)
     (hlin : p5Chain rt3Steps (s / (n + ε)) ≤ C * (s / (n + ε))) :
@@ -257,9 +260,9 @@ theorem muon_direction_gain (s n ε C : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
 theorem muon_direction_gain_closed (s n ε : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
     (hu0 : (1/100000 : ℝ) ≤ s / (n + ε)) (hu1 : s / (n + ε) ≤ 1) :
     (p5Chain rt3Steps (s / (n + ε))) ^ 2 * (n + ε)
-      ≤ (104 : ℝ) * p5Chain rt3Steps (s / (n + ε)) * s :=
+      ≤ (60 : ℝ) * p5Chain rt3Steps (s / (n + ε)) * s :=
   have hpos : 0 < n + ε := by positivity
   have hs : 0 ≤ s := (le_div_iff₀ hpos).mp hu0 |>.trans' (mul_nonneg (by norm_num) hpos.le)
-  muon_direction_gain s n ε 104 hn hε hu0 hu1 (rt3_chain_linear_upper _ (div_nonneg hs hpos.le) hu1)
+  muon_direction_gain s n ε 60 hn hε hu0 hu1 (rt3_chain_linear_upper _ (div_nonneg hs hpos.le) hu1)
 
 end Hagi.Optimization.MuonEpsGain
