@@ -333,6 +333,17 @@
   если сертификат уровня m дан в KL: klDef(p_{M_m}, p*) ≤ κ (обе pmf строго положительны), то по Пинскеру d(M_K, p*) ≤ √(2κ) + Σ_{j=m}^{K−1} drift j — мост от KL-сертификатов кода (nat) к TV-метрике. — `relay_kl_reset`
   если δ + ε·m ≤ B и r < m, то d(M_{m·q+r}, P*) ≤ B — достаточная частота сброса: период m ≤ (B − δ)/ε; чем меньше шаг дрейфа, тем реже нужен внешний сброс. — `relay_budget_sufficient`
   сертификат уровня не переносится без ограничения дрейфа: на ℝ с d = |·−·| для любых δ ≥ 0, B ≥ 0 есть M с d(M_0, P*) ≤ δ и d(M_1, P*) > B — опора, установленная на уровне m (смена кода — частный случай смены модели), действительна на K только через `relay_reset`. — `absDist`, `cert_stale_counterex`
+### Hagi/Optimization/FrobeniusResidual.lean — остаток Фробениуса маскирует малые σ (аудит POLAR_ADAPTIVE)
+
+| theorem | statement | status |
+|---|---|---|
+| `diagDrop_residual_frobenius_sq` | для `diag(√(1−r),1,…,1)`: `‖XXᵀ−I‖_F² = r²` | proved |
+| `residual_masks_sigma` | `e(X) = ‖XXᵀ−I‖_F/√m = ε`, но `σ² = 1 − √m·ε` — в `√m` раз хуже, чем допускает `‖·‖₂ ≤ ε` | proved |
+| `diag_max_residual_bounds` | `max_i |(XXᵀ−I) ii| ≤ ε ⇒ σ_i² ≥ 1 − ε` (диагональный случай) | proved |
+
+Критерий раннего выхода цепочки PolarExpress (HAGI_v2 `97058f2`, POLAR_ADAPTIVE) должен
+использовать `‖XXᵀ−I‖₂` (или `σ_min`), не среднеквадратичный по Фробениусу. TO-CODE 75.
+
 ### Hagi/Probability/ZeroFailureCert.lean — правило нуля отказов
 
   - **разложение CE на потоке**: `CE(p,q) = (фон − I_stream) + KL(p‖q)`, `I_stream = CE(p,p₀) − CE(p,p)`; выигрыш над фоном `ΔCE = I_stream − KL ≤ I_stream` (корреляция потока — потолок), `I_stream − χ² ≤ ΔCE`; избыточная CE: `¼‖p−q‖₁² ≤ KL ≤ χ²`; константа потока сокращается в разности моделей (аналог «дальнего якоря»). — `chiSqDef`, `kl_le_chiSq`, `ce_stream_sandwich`, `IStream`, `ce_stream_split`, `delta_ce_eq_IStream_sub_kl`, `delta_ce_le_IStream`, `delta_ce_ge_IStream_sub_chiSq`, `ce_diff_cancel_stream`; **нулевой тест гейта роста**: `KL(p‖q) ≥ I_stream ⇒ ¬(τ ≤ ΔCE)` при `τ > 0`; модель-фон `q = p₀` имеет `KL = I_stream` — рост от «случайного старта» до уровня фона не проходит гейт. — `gate_rejects_of_kl_ge_IStream`, `kl_background_eq_IStream`; аудит выбеливания: белый остаток (`q = p`) ⇒ `ΔCE = I_stream` (вся структура извлечена); `ΔCE ≤ 0` ⇒ `KL ≥ I_stream` (ничего не извлечено). — `whitened_residual_full_extraction`, `no_gain_implies_kl_ge_IStream`; построчная (лаговая) версия: `∑ w a·ΔCE_a ≤ ∑ w a·I_stream(p_a, p₀)` — корреляция по контексту-лагу `a` есть потолок выигрыша модели, видящей только `a` (при `A = X`, `w = margA`, `r = условная строка по лагу`). — `cond_delta_ce_le`
