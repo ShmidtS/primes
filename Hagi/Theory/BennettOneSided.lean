@@ -21,7 +21,7 @@ import Hagi.Unified.HonestTransition
 Цепочка сертификата (в порядке файла): mgf → CE (`ce_eta_eq_log_mgf`,
 `ce_eta_plus_eq_log_mgf`, `ce_eta_le_bennett`, батч `batch_ce_le_bennett`) →
 мажоранта `g(η) = −ηA + (V/M²)(e^{ηM} − 1 − ηM)`: `majorant_deriv`,
-`eta_star_stationary` (η* — минимум границы, Δ* может быть > 0),
+`eta_star_stationary` (η* — глобальный минимум границы, `g(η*) < 0` всегда; секция `EtaStar`),
 `neg_near_zero`, `exists_root` (корень `η_root > 0`), `deriv_strict_mono`,
 `majorant_neg_between_roots` (g < 0 на `(0, η_root)`), `batch_majorant_le`
 (min с range-границей), `bennett_honest_step` (шаг с g < 0 — `HonestTransition`).
@@ -108,8 +108,10 @@ theorem majorant_deriv (A M V η : ℝ) (hM : 0 < M) (hV : 0 < V) :
   have h4 : HasDerivAt (fun t => -A * t) (-A) η := by simpa [one_mul] using (hasDerivAt_id η).const_mul (-A)
   convert h4.add h3 using 1 <;> field_simp <;> ring
 /-- Оптимальный шаг `η*` (`η*·M = ln(1 + A·M/V)`) — стационарная точка мажоранты.
-Внимание: значение в ней `Δ* = ((AM+V)/M²)·ln(1+AM/V) − A/M` может быть > 0 при большом шуме
-(A = M = V = 1: Δ* ≈ 0.386) — гарантия убывания требует η < корня, а не η = η*. -/
+**ИСПРАВЛЕНО (А.1):** `g(η*) = A/M − ((AM+V)/M²)·ln(1+AM/V) < 0` всегда; величина
+`((AM+V)/M²)·ln(1+AM/V) − A/M > 0` — это **гарантированный drop** `−g(η*)`, а не рост CE.
+`η*` — глобальный минимум (`eta_star_minimizes_majorant`), `0 < η* < η_root`
+(`eta_star_lt_root`); корень даёт нулевую гарантию и брать его не нужно. -/
 theorem eta_star_stationary (A M V η : ℝ) (hA : 0 ≤ A) (hM : 0 < M) (hV : 0 < V)
     (hstar : η * M = Real.log (1 + A * M / V)) :
     HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) 0 η := by
@@ -155,7 +157,8 @@ theorem neg_near_zero (A M V δ : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (h
   linarith
 
 /-- Сертифицированный шаг существует: при `A > 0` найдётся `η_root > 0` с `g(η_root) = 0`.
-На `(0, η_root)` CE гарантированно убывает; коду — корень (Ньютон от `η*`), а не `η*`. -/
+На `(0, η_root)` CE гарантированно убывает. **ИСПРАВЛЕНО (А.1):** корень даёт нулевую
+гарантию; коду — `η* = argmin g` (`eta_star_minimizes_majorant`, `0 < η* < η_root`). -/
 theorem exists_root (A M V : ℝ) (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) :
     ∃ η : ℝ, 0 < η ∧ -A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) = 0 := by
   have hg (η : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
@@ -406,4 +409,156 @@ theorem majorant_neg_between_roots (A M V η_root t : ℝ) (hA : 0 < A) (hM : 0 
     rw [div_eq_mul_inv, hs₂, zero_sub]
     exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hnonneg) (inv_nonneg.mpr (sub_pos.mpr ht1).le)
   linarith
+
+section EtaStar
+
+/-! ### Исправление А.1: `g(η*) < 0` всегда, `η* < η_root`, `η* = argmin g`
+
+Докстринг `eta_star_stationary` утверждал, что `Δ*` «может быть > 0», и советовал брать
+корень. Это ошибка знака: `g(η*) = A/M − ((AM+V)/M²)·ln(1+AM/V) = (V/M²)·[x − (1+x)ln(1+x)] < 0`
+строго при всех `A, M, V > 0` (при `A=M=V=1`: `g(η*) = −0.386`, `η* = 0.693 < η_root = 1.256`).
+Корень даёт `g = 0` — нулевую гарантию; брать нужно `η*`. -/
+
+variable (A M V : ℝ)
+
+/-- `η*` положителен. -/
+theorem eta_star_pos (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η : ℝ)
+    (hstar : η * M = Real.log (1 + A * M / V)) : 0 < η := by
+  have hAMV : 0 < A * M / V := div_pos (mul_pos hA hM) hV
+  have hs : 0 < Real.log (1 + A * M / V) := (Real.log_pos_iff (by linarith : (0:ℝ) ≤ 1 + A * M / V)).2 (by linarith)
+  have hmul : 0 < η * M := by rw [hstar]; exact hs
+  exact pos_of_mul_pos_left hmul hM.le
+
+/-- Производная мажоранты в `η*` равна нулю. -/
+theorem majorant_deriv_at_eta_star (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η : ℝ)
+    (hstar : η * M = Real.log (1 + A * M / V)) :
+    (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) η = 0 := by
+  have h1 := (majorant_deriv A M V η hM hV).deriv
+  have h2 := (eta_star_stationary A M V η hA.le hM hV hstar).deriv
+  rw [h2] at h1
+  linarith
+
+/-- `g(η*) < 0`: `g' < 0` на `(0, η*)`, `g(0) = 0`. -/
+theorem majorant_at_eta_star_neg (hA : 0 < A) (hM : 0 < M) (hV : 0 < V)
+    (η : ℝ) (hstar : η * M = Real.log (1 + A * M / V)) :
+    -A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) < 0 := by
+  have hη := eta_star_pos A M V hA hM hV η hstar
+  have hg'η := majorant_deriv_at_eta_star A M V hA hM hV η hstar
+  have hmono := deriv_strict_mono A M V hM hV
+  have hg (t : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (t * M) - 1)) t := majorant_deriv A M V t hM hV
+  have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
+    continuous_iff_continuousAt.mpr fun t => (hg t).continuousAt
+  obtain ⟨ξ, hξ, hs⟩ := exists_hasDerivAt_eq_slope
+    (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+    (f' := fun t => -A + (V / M) * (Real.exp (t * M) - 1)) (a := 0) (b := η) hη hcont.continuousOn
+    (fun t _ => hg t)
+  have hlt : (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) ξ <
+      (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) η := hmono hξ.2
+  rw [hg'η] at hlt
+  have hs2 := congrArg (fun x : ℝ => x * η) hs
+  have hs2' : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * η =
+      -A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) := by
+    simpa only [sub_zero, zero_mul, Real.exp_zero, sub_self, mul_zero, add_zero, sub_self,
+      div_mul_cancel₀ _ (ne_of_gt hη)] using hs2
+  have hlt' : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * η < 0 :=
+    mul_neg_of_neg_of_pos (by simpa using hlt) hη
+  rw [hs2'] at hlt'
+  exact hlt'
+
+/-- `η* < η_root`: `g` строго убывает на `(0, η*)`, `g(0) = 0`, поэтому корень `> 0`
+не может лежать в `(0, η*]`. -/
+theorem eta_star_lt_root (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η ηr : ℝ)
+    (hstar : η * M = Real.log (1 + A * M / V))
+    (hroot : 0 < ηr) (hzero : -A * ηr + (V / M ^ 2) * (Real.exp (ηr * M) - 1 - ηr * M) = 0) :
+    η < ηr := by
+  have hg'η := majorant_deriv_at_eta_star A M V hA hM hV η hstar
+  have hmono := deriv_strict_mono A M V hM hV
+  have hg (t : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (t * M) - 1)) t := majorant_deriv A M V t hM hV
+  have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
+    continuous_iff_continuousAt.mpr fun t => (hg t).continuousAt
+  by_contra hle
+  push_neg at hle
+  -- ηr ≤ η: MVT on [0, ηr], slope = g'(ξ) < g'(η) = 0
+  obtain ⟨ξ, hξ, hs⟩ := exists_hasDerivAt_eq_slope
+    (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+    (f' := fun t => -A + (V / M) * (Real.exp (t * M) - 1)) (a := 0) (b := ηr) hroot hcont.continuousOn
+    (fun t _ => hg t)
+  have hξη : ξ < η := lt_of_lt_of_le hξ.2 hle
+  have hlt : (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) ξ <
+      (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) η := hmono hξη
+  rw [hg'η] at hlt
+  have hs2 := congrArg (fun x : ℝ => x * ηr) hs
+  have hs2' : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * ηr =
+      -A * ηr + (V / M ^ 2) * (Real.exp (ηr * M) - 1 - ηr * M) := by
+    have hs3 : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * ηr =
+        (-A * ηr + (V / M ^ 2) * (Real.exp (ηr * M) - 1 - ηr * M)) := by
+      simpa only [sub_zero, zero_mul, Real.exp_zero, sub_self, mul_zero, add_zero, sub_self,
+        div_mul_cancel₀ _ (ne_of_gt hroot)] using hs2
+    rw [hzero] at hs3
+    have := hs3
+    nlinarith [this]
+  have hlt' : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * ηr < 0 :=
+    mul_neg_of_neg_of_pos (by simpa using hlt) hroot
+  rw [hs2'] at hlt'
+  linarith
+
+/-- `η*` — глобальный минимум мажоранты. -/
+theorem eta_star_minimizes_majorant (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η t : ℝ)
+    (hstar : η * M = Real.log (1 + A * M / V)) :
+    -A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) ≤
+      -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M) := by
+  have hg'η := majorant_deriv_at_eta_star A M V hA hM hV η hstar
+  have hmono := deriv_strict_mono A M V hM hV
+  have hg (s : ℝ) : HasDerivAt (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (-A + (V / M) * (Real.exp (s * M) - 1)) s := majorant_deriv A M V s hM hV
+  have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
+    continuous_iff_continuousAt.mpr fun s => (hg s).continuousAt
+  rcases lt_trichotomy t η with h | h | h
+  · obtain ⟨ξ, hξ, hs⟩ := exists_hasDerivAt_eq_slope
+      (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (f' := fun s => -A + (V / M) * (Real.exp (s * M) - 1)) (a := t) (b := η) h hcont.continuousOn
+      (fun s _ => hg s)
+    have hgt : (fun s => -A + (V / M) * (Real.exp (s * M) - 1)) ξ <
+        (fun s => -A + (V / M) * (Real.exp (s * M) - 1)) η := hmono hξ.2
+    rw [hg'η] at hgt
+    have hs2 := congrArg (fun x : ℝ => x * (η - t)) hs
+    rw [div_mul_cancel₀ _ (ne_of_gt (sub_pos.mpr h))] at hs2
+    have hs3 : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * (η - t) =
+        (-A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M)) -
+          (-A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) := by
+      simpa only [sub_zero, zero_mul, Real.exp_zero, sub_self, mul_zero, add_zero, sub_self] using hs2
+    have hneg : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * (η - t) < 0 :=
+      mul_neg_of_neg_of_pos (by simpa using hgt) (sub_pos.mpr h)
+    rw [hs3] at hneg
+    linarith
+  · subst h; exact le_rfl
+  · obtain ⟨ξ, hξ, hs⟩ := exists_hasDerivAt_eq_slope
+      (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))
+      (f' := fun s => -A + (V / M) * (Real.exp (s * M) - 1)) (a := η) (b := t) h hcont.continuousOn
+      (fun s _ => hg s)
+    have hgt : (fun s => -A + (V / M) * (Real.exp (s * M) - 1)) η <
+        (fun s => -A + (V / M) * (Real.exp (s * M) - 1)) ξ := hmono hξ.1
+    rw [hg'η] at hgt
+    have hs2 := congrArg (fun x : ℝ => x * (t - η)) hs
+    rw [div_mul_cancel₀ _ (ne_of_gt (sub_pos.mpr h))] at hs2
+    have hs3 : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * (t - η) =
+        (-A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) -
+          (-A * η + (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M)) := by
+      simpa only [sub_zero, zero_mul, Real.exp_zero, sub_self, mul_zero, add_zero, sub_self] using hs2
+    have hpos : (-A + (V / M) * (Real.exp (ξ * M) - 1)) * (t - η) > 0 :=
+      mul_pos (by simpa using hgt) (sub_pos.mpr h)
+    rw [hs3] at hpos
+    linarith
+
+/-- **Значение в `η*` — гарантированный drop** `−g(η*) = ((AM+V)/M²)·ln(1+AM/V) − A/M > 0`. -/
+theorem drop_at_eta_star_pos (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η : ℝ)
+    (hstar : η * M = Real.log (1 + A * M / V)) :
+    0 < A * η - (V / M ^ 2) * (Real.exp (η * M) - 1 - η * M) := by
+  have := majorant_at_eta_star_neg A M V hA hM hV η hstar
+  linarith
+
+end EtaStar
+
 end Hagi.Theory.BennettOneSided

@@ -125,26 +125,26 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   finite-difference direction is as accurate as the arithmetic. What is *not*
   formalised: the value of L for the HAGI_v2 trunk (needs a measured bound on
   the Hessian of the logits along Muon directions).
-* **η* minimises the bound, it does not certify descent — but the certified step
-  exists.** `eta_star_stationary`: `g(η) = −Aη + (V/M²)(e^{ηM} − 1 − ηM)` has
-  `g'(η*) = 0`, yet `Δ* = g(η*) = ((AM+V)/M²)·ln(1+AM/V) − A/M` can be positive
-  (A = M = V = 1: 0.386). `exists_root`: for `A > 0` there is `η_root > 0` with
-  `g(η_root) = 0` (`g(δ) < 0` near 0 via `κ ≤ e^{R}`, `g(8A/V) > 0` via
-  `e^x ≥ 1 + x + x²/2`, IVT); on `(0, η_root)` CE is guaranteed not to rise. The
-  hagi_opt report reads Δ* as "guaranteed drop"; it is the tightest upper bound.
-  Code: one Newton run from η* inward to `η_root`, then `clip(η, 0, η_root)`.
+* **η* minimises the bound AND certifies descent (corrected, A.1).** `g(η) = −Aη +
+  (V/M²)(e^{ηM} − 1 − ηM)`: `g'(η*) = 0` (`eta_star_stationary`) and
+  **`g(η*) = A/M − ((AM+V)/M²)·ln(1+AM/V) < 0` for all A, M, V > 0**
+  (`majorant_at_eta_star_neg`; at A = M = V = 1: g(η*) = −0.386, η* = 0.693).
+  The earlier text read `((AM+V)/M²)·ln(1+AM/V) − A/M = 0.386` as "g(η*) > 0"; that
+  quantity is `−g(η*)`, i.e. the **guaranteed drop**, not a rise. `η*` is the global
+  minimiser (`eta_star_minimizes_majorant`), `0 < η* < η_root` (`eta_star_lt_root`);
+  the root gives `g = 0` — a zero guarantee. `exists_root` and
+  `majorant_neg_between_roots` remain valid (every `0 < η < η_root` is certified),
+  but the code should take **`η*`** (Newton/bisection on `g' = 0`, or `(1−δ)·η*` for
+  the BennettClip safety margin), not the root.
   **The mgf → CE bridge is closed**: `ce_eta_eq_log_mgf` / `ce_eta_plus_eq_log_mgf`
   (exact: ΔCE = η(μ − d_y) + log Σ q e^{η(d−μ)}), `ce_eta_le_bennett`
   (ΔCE ≤ η(μ − d_y) + (Var_q(d)/M₊²)(e^{ηM₊} − 1 − ηM₊) for η ≥ 0). With
-  `exists_root` this is a certified non-rise step on the logits — the whole
-  chain `mgf → CE → root → clip` is now formalised end to end, and
-  `majorant_neg_between_roots` (g' strictly increasing, g'' = V·e^{ηM} > 0; MVT on
-  both sides of t ⇒ g(t) < 0 strictly for 0 < t < η_root), `batch_ce_le_bennett`
-  (batch mean of ΔCE ≤ batch mean of the majorants with a shared η),
-  Open (classical, not formalised — 3 attempts stalled on `let`-bound `g` plumbing):
-  Newton from above stays above the root (`η − g(η)/g'(η) ∈ [η_root, η)` for
-  `η > η_root`); the code should use bisection on `g` (which `majorant_neg_between_roots`
-  + monotonicity of `g'` already justify) until it is.
+  `eta_star_minimizes_majorant` this is a certified descent step on the logits — the
+  whole chain `mgf → CE → η* → clip` is formalised end to end.
+  `batch_ce_le_bennett` (batch mean of ΔCE ≤ batch mean of the majorants with a
+  shared η). Open (classical, not formalised — 3 attempts stalled on `let`-bound `g`
+  plumbing): Newton on `g'` converges to `η*` from above; until then, bisection on
+  `g'` (justified by `deriv_strict_mono`).
   `direction_fd_exact_linear`: for a linear layer the finite difference is exact at any
   ε ≠ 0 (the hnet logit layer `ceLogits X w = X·w` is linear, so the JVP into the
   Bennett signal `A = −dirAction` carries zero approximation error; L = 0).

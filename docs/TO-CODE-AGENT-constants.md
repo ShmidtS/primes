@@ -18,23 +18,25 @@
    `ceOneHot_line_majorize_of_remainder_at_endpoint` (ALGORITHMS §3.12a):
    CE(θ+ηD) ≤ CE(θ) − ηA + η²·(R²/8 + 2ρ‖D‖²), ρ = ‖f(θ+ηD) − f(θ) − η·JD‖²/(η‖D‖)² —
    ρ вычисляется из уже имеющихся логитов (f(θ) и f(θ+ηD) для ce1 — gratis). Рецепт:
-   (а) η₀ = −4Σa/ΣR², шаг, логиты f(θ+η₀D) → ρ; (б) C = ΣR²/8 + 2ρ·Σ‖D‖², η = A/C (A = −Σa);
-   если η < η₀ — переставить шаг на η и пересчитать ce1; (в) gain = A²/(2C) — a-priori
+   (а) η₀ = −4Σa/ΣR², шаг, логиты f(θ+η₀D) → ρ; (б) C = ΣR²/8 + 2ρ·Σ‖D‖², **η = A/(2C)**
+   (A = −Σa; **ИСПРАВЛЕНО**: раньше было `η = A/C` — нулевая гарантия, см. 13d);
+   если η < η₀ — переставить шаг на η и пересчитать ce1; (в) gain = A²/(4C) — a-priori
    сертификат (не backtest). Контроль: ρ = 0 (линейный ствол) ⇒ совпадает с текущим.
    Затем Bennett (55 + 58) как раньше:
  В `ce_adaptive_curv_le_range_tight` заменить размах `R`
    на односторонний эксцесс `M₊ = max d − ⟨p,d⟩` (выигрыш медиана 2.6–4.6×) и брать
-   **корень** `g(η) = 0`, а не `η*` (Δ* может быть > 0, `eta_star_stationary`;
-   бисекция на `(0, 8A/V)` — `exists_root`, `majorant_neg_between_roots`).
+   **`η*`** (ИСПРАВЛЕНО А.1: `g(η*) < 0` всегда — `majorant_at_eta_star_neg`; `η*` —
+   глобальный минимум `eta_star_minimizes_majorant`; корень даёт нулевую гарантию;
+   `0 < η* < η_root` — `eta_star_lt_root`). Практически: `(1−δ)·η*`, бисекция на `g'`.
    Перенос на ствол: один forward `d = (logits(θ+εu) − logits(θ))/ε`, для слоя
    логитов точно (`direction_fd_exact_linear`), `A = −dirAction` (`hasDerivAt_ce_along`).
 3. **Сертифицированный шаг для живого нелинейного ствола (новое, главный мост).**
    `ceOneHot_line_majorize_of_remainder_at_endpoint`: CE(f(θ+ηu)) ≤ CE(fθ) − ηA +
    η²(R²/8 + 2ρ‖u‖²), где A = ⟨δ_y − softmax(fθ), Ju⟩, R = max(Ju) − min(Ju),
    ρ = ‖f(θ+ηu) − f(θ) − η·Ju‖/(η‖u‖)² — остаток измеряется в ОДНОЙ точке (два forward
-   + один JVP), шар не нужен. Рецепт ALGORITHMS §3.12a: η = A/(R²/8 + 2ρ‖u‖²),
-   drop = A²/(2C). Применять как upper bound на lr_muon·scale в HybridMuonAdamW:
-   если lr > η_cert — клип (как клип η* → η_root в Bennett); если ρ измерить нельзя
+   + один JVP), шар не нужен. Рецепт ALGORITHMS §3.12a: **η = A/(2·(R²/8 + 2ρ‖u‖²))**,
+   drop = A²/(4C) (ИСПРАВЛЕНО: было A/C и A²/(2C)). Применять как upper bound на
+   lr_muon·scale в HybridMuonAdamW: если lr > η_cert — клип; если ρ измерить нельзя
    (нет JVP) — путь прежний. Проверка: worst_growth не хуже 0.085, CE нового ≤ 0.9735.
    Посылка: монотонность ρ(η) вдоль луча — эмпирическая (проверяется двумя точками).
 3b. **J₃-гейт (59, 81d8a40).** Логи уже пишутся; решение: `certified_decision` с
@@ -1164,9 +1166,11 @@ c(s,a') + V_{k+1}(T(s,a'))`. `greedy_not_optimal` — контрпример ж�
    - J3 gate (81d8a40): довести лог до `COMMIT/HOLD` через `DecisionRule` (PROPOSAL #59).
    - Rotated stage-2 (`PROPOSAL #56`): на `emb` квантовать повёрнутый остаток
      `W^⊤H − Q₁` (`two_stage_rot_both`), ширина → `2^k`; Hadamard вне `emb` — отключить.
-   - Беннетт `η*`: не сертификат. Использовать `clippedStep` (Hagi/Theory/BennettClip.lean,
-     `clippedStep_descends`): `η := min(η_sched, (1−δ)·η_root)`, `η_root` — бисекция на
-     `(0, 8A/V)` до `|g(η_root)| < τ`.
+   - Беннетт `η*` — **ИСПРАВЛЕНО (А.1)**: `g(η*) < 0` всегда (`majorant_at_eta_star_neg`),
+     `η* = argmin g` (`eta_star_minimizes_majorant`), `0 < η* < η_root`. Корень даёт
+     нулевую гарантию. Использовать `η := min(η_sched, (1−δ)·η*)`, `η*` — Ньютона/бисекция
+     на `g'(η) = 0` (`deriv_strict_mono` гарантирует сходимость); `clippedStep_descends`
+     остаётся верен и для `(1−δ)·η*` (т.к. `g` убывает на `(0, η*)`).
    - `MixWeights`: при смеси проверять ОБА условия (`admit_two_conditions_half_delta`,
      `mix_gate_blind`).
    - `MirrorHedge`: `η ≤ 0.05 = 1/(2L)` при клипе 10.
