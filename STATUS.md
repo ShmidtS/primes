@@ -804,6 +804,7 @@ NetD.lean — D-уровневая иерархия (п.6.2 разбора arXiv
 - [SubMemory.lean](Hagi/StatMech/Hopfield/SubMemory.lean) — энергия подмножества выражается как (∑_{w∈S} ⟨charProjR(w, v), charProjR(w, v)⟩)/2. — `subsetEnergy_eq`
 
 ## Hagi/State/
+- [LyapunovBuffer.lean](Hagi/State/LyapunovBuffer.lean) — **критический дефект §5.A.1**: fullObjective = energy + Σ|m| + Σ|v| не убывает по валидным шагам (bufferNorm_breaks_descent: Δf = −7/16, Δ|m| = +1/2 ⇒ Δfull = +1/16; fullObjective_not_descent_target — ни при какой f). Исправление: потенциал STORM Φ(w,m) = f(w) + c(m − f'(w))²: phi_at_grad, momentum_closes_gap (шаг момента сжимает разрыв в (1−β) раз), phi_mono (монотонность). TO-CODE 72.
 
 objective = energy, risk = riskOf, budget = budgetOf, TaskId = Unit)
 
