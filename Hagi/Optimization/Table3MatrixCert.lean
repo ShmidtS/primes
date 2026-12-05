@@ -3,6 +3,7 @@ import Mathlib.Analysis.Matrix.Hermitian
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
 import Hagi.Optimization.NewtonSchulzCompose
+import Hagi.Optimization.PolarExpressCert
 
 /-!
 # Table3MatrixCert — замыкание матричного Table 3
@@ -235,5 +236,82 @@ theorem p5Mat_frobSq_exact {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)
     simpa [sq] using h
   simp only [mul_pow, ← Finset.mul_sum]
   rw [hg]
+
+
+
+section Corollary
+
+/-- `p(σ²)·σ = p5(σ)` для `p(x) = a + bx + cx²`, `p5(σ) = aσ + bσ³ + cσ⁵`. -/
+theorem polyVal_quad_sqrt (a b c σ : ℝ) :
+    polyVal (quad a b c) 3 (σ ^ 2) * σ = Hagi.Optimization.p5 a b c σ := by
+  rw [polyVal_quad]
+  unfold Hagi.Optimization.p5
+  ring
+
+/-- **Матричный Table 3 (условная форма)**: если все `σ_i = √λ_i ∈ [lo_σ, hi_σ]` и
+скалярный сертификат даёт `p5(σ) ∈ [B_lo, B_hi]` на этом отрезке, то
+`B_lo²·Σλ_i ≤ ‖p5Mat a b c X‖_F² ≤ B_hi²·Σλ_i`. -/
+theorem p5Mat_table3_matrix {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (a b c B_lo B_hi : ℝ) (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
+    (hp5 : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ Hagi.Optimization.p5 a b c σ ∧
+        Hagi.Optimization.p5 a b c σ ≤ B_hi) (hBlo : 0 ≤ B_lo) :
+    let lam := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin
+    B_lo ^ 2 * ∑ i, lam i ≤ Table3Matrix.frobSq (p5Mat a b c X) ∧
+      Table3Matrix.frobSq (p5Mat a b c X) ≤ B_hi ^ 2 * (Fintype.card (Fin m) : ℝ) := by
+  classical
+  intro lam
+  have hpos : ∀ i, 0 ≤ lam i := by
+    intro i
+    by_contra h
+    have hz : Real.sqrt (lam i) = 0 := Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge h))
+    have h1 := (hspec i).1
+    rw [hz] at h1
+    norm_num at h1
+  rw [p5Mat_frobSq_exact a b c X hG]
+  constructor
+  · rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have h := (hp5 (Real.sqrt (lam i)) (hspec i).1 (hspec i).2).1
+    have he : polyVal (quad a b c) 3 (lam i) * Real.sqrt (lam i) =
+        Hagi.Optimization.p5 a b c (Real.sqrt (lam i)) := by
+      have := polyVal_quad_sqrt a b c (Real.sqrt (lam i))
+      rwa [Real.sq_sqrt (hpos i)] at this
+    have hsq : polyVal (quad a b c) 3 (lam i) ^ 2 * lam i =
+        (polyVal (quad a b c) 3 (lam i) * Real.sqrt (lam i)) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (hpos i)]
+    rw [hsq, he]
+    have hlam2 : lam i = Real.sqrt (lam i) ^ 2 := (Real.sq_sqrt (hpos i)).symm
+    conv_lhs => rw [hlam2]
+    have hnonneg : 0 ≤ Hagi.Optimization.p5 a b c (Real.sqrt (lam i)) := le_trans hBlo h
+    have hσ1 : Real.sqrt (lam i) ^ 2 ≤ 1 := by
+      have := (hspec i).2
+      nlinarith [Real.sqrt_nonneg (lam i), Real.sq_sqrt (hpos i)]
+    have h1 := pow_le_pow_left₀ hBlo h 2
+    calc B_lo ^ 2 * Real.sqrt (lam i) ^ 2 ≤ B_lo ^ 2 * 1 :=
+            mul_le_mul_of_nonneg_left hσ1 (sq_nonneg B_lo)
+      _ = B_lo ^ 2 := mul_one _
+      _ ≤ _ := h1
+  · have hcard : B_hi ^ 2 * (Fintype.card (Fin m) : ℝ) = ∑ _i : Fin m, B_hi ^ 2 := by
+      rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      simp
+    rw [hcard]
+    refine Finset.sum_le_sum fun i _ => ?_
+    have h := (hp5 (Real.sqrt (lam i)) (hspec i).1 (hspec i).2).2
+    have he : polyVal (quad a b c) 3 (lam i) * Real.sqrt (lam i) =
+        Hagi.Optimization.p5 a b c (Real.sqrt (lam i)) := by
+      have := polyVal_quad_sqrt a b c (Real.sqrt (lam i))
+      rwa [Real.sq_sqrt (hpos i)] at this
+    have hsq : polyVal (quad a b c) 3 (lam i) ^ 2 * lam i =
+        (polyVal (quad a b c) 3 (lam i) * Real.sqrt (lam i)) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (hpos i)]
+    rw [hsq, he]
+    have hnonneg : 0 ≤ Hagi.Optimization.p5 a b c (Real.sqrt (lam i)) := le_trans hBlo
+      ((hp5 (Real.sqrt (lam i)) (hspec i).1 (hspec i).2).1)
+    simpa using pow_le_pow_left₀ hnonneg h 2
+
+end Corollary
 
 end Hagi.Optimization.Table3MatrixCert
