@@ -368,6 +368,7 @@ import Hagi.Model.GDNContraction
 import Hagi.Model.GDNMultikey
 import Hagi.Model.SoftmaxPerturb
 import Hagi.Model.GraphTikhonov
+import Hagi.Model.KronReduction
 import Hagi.Model.OrbitInvariant
 import Hagi.Model.RamProtocol
 import Hagi.Step.CPUFreeze

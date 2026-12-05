@@ -532,6 +532,15 @@
 посылка hcert там — импликация для всех ω): риск anytime-петли ограничен budget'ом,
 а не по-ω импликацией. Аудит п.4'.
 
+### Hagi/Model/KronReduction.lean — редукция Крона сохраняет PSD (Shuman II-F)
+
+| theorem | statement | status |
+|---|---|---|
+| `fromBlocks_quad` | `vᵀ M v` для `fromBlocks A B C D` = `x₁ᵀ(A x₁ + B x₂) + x₂ᵀ(C x₁ + D x₂)` | proved |
+| `schur_psd` | `M` PSD, `D` обратима ⇒ `A − B D⁻¹ C` PSD (завершение квадрата, `y* = −D⁻¹Cx`) | proved |
+
+Обосновывает Kron reduction для HNetD/MSA2 coarsening (TO-CODE 77 доп.).
+
 ### Hagi/Model/GraphTikhonov.lean — лапласиан PSD, тихоновский фильтр (Shuman 1211.0053)
 
 | theorem | statement | status |
