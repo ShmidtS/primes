@@ -1609,3 +1609,22 @@ on the spectrum, so a permutation-invariance lemma suffices). Estimated 40+ iter
 Lesson: composition of polynomials in ONE operator acts on a common eigenvector as the
 PRODUCT of eigenvalues, not as the scalar-chain composition — the iterative PolarExpress
 chain is not a `polyOp`-composition; it must be modelled stepwise with `G` recomputed.
+
+## Matrix Table 3 — CLOSED (419ee765)
+
+`Hagi.Optimization.Table3MatrixCert.p5Mat_frobSq_exact`:
+`‖p5Mat a b c X‖_F² = Σ_i p(λ_i)²·λ_i`, `λ_i` = spectrum of `G = XXᵀ`,
+`p(x) = a + b·x + c·x²`. Supporting: `trace_eq_sum_inner` (trace = Σ⟪b_i, T b_i⟫ for
+an orthonormal eigenbasis), `trace_polyOp_eq_sum`, `polyOp_isSymmetric`,
+`polyMat_quad_eq`, `p5Mat_frob_bounds`. No rectangular SVD needed — only the
+symmetric spectral theorem (`LinearMap.IsSymmetric.eigenvectorBasis`) and
+`Matrix.isSymmetric_toEuclideanLin_iff`.
+
+Reading vs scalar `table3_cert`: the scalar certificate bounds `p5(σ) = σ·p(σ²)`.
+With `σ_i² = λ_i`, the exact formula gives `‖p5Mat X‖_F² = Σ σ_i²·p(σ_i²)² = Σ p5(σ_i)²`,
+i.e. the singular values of `p5Mat X` are exactly `p5(σ_i)` — the matrix-level
+statement of Table 3. Combining with `table3_cert` (σ ∈ [1e-5,1] ⇒ p5(σ) ∈
+[0.99687, 1.002]) yields the matrix bound `0.99687²·r ≤ ‖p5Mat X‖_F² ≤ 1.002²·r`
+when all `σ_i ∈ [1e-5, 1]` (r = number of nonzero σ). That last corollary needs
+`σ_i ∈ [1e-5,1]` as a hypothesis on the spectrum (measurement), so it is stated
+as a conditional, not proved here.
