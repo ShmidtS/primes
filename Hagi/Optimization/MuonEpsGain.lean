@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Optimization.PolarRT3Cert
+import Hagi.External.MemT.GDN2Spectral
 
 /-!
 # MuonEpsGain — почему `X/(‖X‖_F + ε)` (HAGI_v2 92c2031) сходится, а `X/‖X‖_F` — нет
@@ -407,5 +408,49 @@ theorem momentum_gain_half (g buf μ : ℝ)
     (hcoh : -(1 / 2 : ℝ) * g ^ 2 ≤ μ * (buf * g)) :
     (1 / 2 : ℝ) * g ^ 2 ≤ (g + μ * buf) * g :=
   momentum_gain_kappa g buf μ (1/2 : ℝ) (by norm_num) (by norm_num) (by nlinarith [hcoh])
+
+section ProjOut
+open scoped Matrix
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- **Проекция шага из защищённого подпространства** (optimal_lm.py:316–352 (_proj_out)):
+градиент и шаг проецируются одним ортопроектором `P` (`P² = P`, `Pᵀ = P`). Тогда
+`⟨P·U, P·g⟩ = ⟨P·U, g⟩` — gain не зависит от того, проецирован ли градиент;
+`‖P·u‖² ≤ ‖u‖²`. Согласованность кода: `g = P g`, `delta = P delta` ⇒ Armijo по
+`⟨delta, g⟩` корректен без поправок. -/
+theorem vecMul_proj (P : Matrix n n ℝ) (v : n → ℝ) (hPsym : Pᵀ = P) :
+    v ᵥ* P = P *ᵥ v := by
+  conv_lhs => rw [← hPsym]
+  exact Matrix.vecMul_transpose P v
+
+theorem proj_gain_consistent (P : Matrix n n ℝ) (U g : n → ℝ)
+    (hP : P * P = P) (hPsym : Pᵀ = P) :
+    (P *ᵥ U) ⬝ᵥ (P *ᵥ g) = (P *ᵥ U) ⬝ᵥ g := by
+  rw [Matrix.dotProduct_mulVec, vecMul_proj P (P *ᵥ U) hPsym, Matrix.mulVec_mulVec, hP]
+
+/-- Проекция не увеличивает норму: `‖P u‖² ≤ ‖u‖²` (ортопроектор). -/
+theorem proj_norm_le (P : Matrix n n ℝ) (u : n → ℝ) (hP : P * P = P) (hPsym : Pᵀ = P) :
+    (P *ᵥ u) ⬝ᵥ (P *ᵥ u) ≤ u ⬝ᵥ u := by
+  have hPu : (P *ᵥ u) ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (P *ᵥ (P *ᵥ u)) := by
+    rw [Matrix.dotProduct_mulVec, vecMul_proj P (P *ᵥ u) hPsym, dotProduct_comm]
+  have hPP : P *ᵥ (P *ᵥ u) = P *ᵥ u := by
+    have h := Matrix.mulVec_mulVec u P P
+    rw [hP] at h
+    exact h
+  have hP' : (P *ᵥ u) ⬝ᵥ u = u ⬝ᵥ (P *ᵥ u) := dotProduct_comm _ _
+  have h3 : ((1 - P) *ᵥ u) ⬝ᵥ ((1 - P) *ᵥ u) = (u ⬝ᵥ u) - (u ⬝ᵥ (P *ᵥ u)) := by
+    have hsplit : ((1 - P) *ᵥ u) = u - (P *ᵥ u) := by
+      simp only [Matrix.sub_mulVec, Matrix.one_mulVec]
+    have hEq : (P *ᵥ u) ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (P *ᵥ u) := by rw [hPu, hPP]
+    rw [hsplit]
+    simp only [sub_dotProduct, dotProduct_sub, hP', hEq]
+    ring
+  rw [hPu, hPP]
+  have h2 : 0 ≤ (u ⬝ᵥ u) - (u ⬝ᵥ (P *ᵥ u)) := by
+    rw [← h3]
+    simpa using dotProduct_self_star_nonneg ((1 - P) *ᵥ u)
+  linarith
+
+end ProjOut
 
 end Hagi.Optimization.MuonEpsGain
