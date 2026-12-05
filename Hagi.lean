@@ -303,6 +303,7 @@ import Hagi.Probability.AnchorRelay
 import Hagi.Probability.ZeroFailureCert
 import Hagi.Probability.RelativeDivergenceGate
 import Hagi.Probability.Optimality
+import Hagi.Probability.OptimalityFamily
 import Hagi.Probability.MacroButterfly
 import Hagi.Probability.FiniteEM
 import Hagi.Probability.FiniteMultiEM
