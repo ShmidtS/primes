@@ -460,6 +460,7 @@ import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
 import Hagi.Optimization.Table3MatrixCert
 import Hagi.Optimization.NakatsukasaHighamPolar
+import Hagi.Optimization.PolarRT3Cert
 import Hagi.Optimization.PercolationPath
 import Hagi.Optimization.Checkpoint
 import Hagi.Probability.GibbsCore
