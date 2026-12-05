@@ -335,6 +335,7 @@ import Hagi.Model.Adaptive
 import Hagi.Model.HNet
 import Hagi.Model.HNet2
 import Hagi.Model.MSA2Hierarchical
+import Hagi.Model.MSA2TreeOptimal
 import Hagi.Model.HNetD
 import Hagi.Model.MambaSSM
 import Hagi.Model.Generative
