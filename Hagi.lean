@@ -456,6 +456,7 @@ import Hagi.Optimization.OptimizerVariants
 import Hagi.Optimization.PolarExpressCert
 import Hagi.Optimization.NewtonSchulzCompose
 import Hagi.Optimization.Table3Cert
+import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PercolationPath
 import Hagi.Optimization.Checkpoint
 import Hagi.Probability.GibbsCore
