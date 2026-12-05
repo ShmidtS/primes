@@ -48,6 +48,8 @@
 | `momentum_gain_arbitrarily_small` | gain когерентного момента может быть `< δ` — нет равномерной Armijo-константы | proved |
 | `momentum_gain_kappa`/`momentum_gain_half` | порог сброса `−(1−κ)‖g‖²` ⇒ gain `≥ κ‖g‖²` (κ=1/2: `≥ ‖g‖²/2`) — равномерная Armijo-константа | proved |
 | `vecMul_proj`/`proj_gain_consistent`/`proj_norm_le` | ортопроектор `P` (GPM `_proj_out`): `v ᵥ* P = P v`, `⟨PU,Pg⟩ = ⟨PU,g⟩`, `‖Pu‖² ≤ ‖u‖²` — Armijo по проекциям без поправок | proved |
+| `secant_le_smooth`/`secant_max_le_smooth` | секущая `‖Δg‖/‖Δθ‖ ≤ L` при L-Липшицевом градиенте ⇒ `L̂ = max секущих ≤ L` — нижняя оценка L (cert с L̂ необходим, не достаточен) | proved |
+| `secant_check_false_pass` | контрпример: `L=2`, `L̂=1` — PASS, но вне теоремы (TO-CODE 83) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

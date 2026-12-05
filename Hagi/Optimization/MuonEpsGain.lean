@@ -453,4 +453,31 @@ theorem proj_norm_le (P : Matrix n n ℝ) (u : n → ℝ) (hP : P * P = P) (hPsy
 
 end ProjOut
 
+/-- **Секущая оценка гладкости — нижняя** (TO-CODE 83): если градиент `L`-Липшицев
+(`‖g(θ₁) − g(θ₀)‖ ≤ L·‖θ₁ − θ₀‖`), то каждая секущая `‖Δg‖/‖Δθ‖ ≤ L`, и максимум секущих
+`L̂` по любой истории удовлетворяет `L̂ ≤ L` — это **нижняя** оценка `L`. Условие теоремы
+`lr·21·L ≤ n` с `L̂` вместо `L` необходимо, но не достаточно: возможны ложные PASS. -/
+theorem secant_le_smooth (dg dθ L : ℝ) (hL : 0 < L) (hdθ : 0 < dθ) (hdg : 0 ≤ dg)
+    (hlip : |dg| ≤ L * dθ) : dg / dθ ≤ L := by
+  rw [div_le_iff₀ hdθ]
+  calc dg = |dg| := (abs_of_nonneg hdg).symm
+    _ ≤ L * dθ := hlip
+  
+
+theorem secant_max_le_smooth (L : ℝ) (hL : 0 < L) (hist : List ℝ)
+    (hsec : ∀ x ∈ hist, ∃ dg dθ, 0 < dθ ∧ 0 ≤ dg ∧ |dg| ≤ L * dθ ∧ x = dg / dθ) :
+    hist.foldr max 0 ≤ L := by
+  induction hist with
+  | nil => simpa using hL.le
+  | cons x xs ih =>
+    rw [List.foldr_cons]
+    obtain ⟨dg, dθ, hdθ, hdg, hlip, hx⟩ := hsec x (List.mem_cons_self ..)
+    have hxL : x ≤ L := by rw [hx]; exact secant_le_smooth dg dθ L hL hdθ hdg hlip
+    exact max_le hxL (ih (fun y hy => hsec y (List.mem_cons_of_mem x hy)))
+
+/-- Контрпример к достаточности: `L = 2`, секущая `1` (L̂ = 1 ≤ L), `lr = 1`, `n = 21`:
+`lr·21·L̂ = 21 ≤ n` — PASS, но `lr·21·L = 42 > n` — вне теоремы. -/
+theorem secant_check_false_pass :
+    (1 : ℝ) * 21 * 1 ≤ 21 ∧ 1 * 21 * 2 > 21 := by norm_num
+
 end Hagi.Optimization.MuonEpsGain
