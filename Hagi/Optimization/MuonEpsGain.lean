@@ -506,4 +506,28 @@ theorem muon_armijo_terminates (η₀ c L : ℝ) (hη : 0 < η₀) (hc : 0 < c) 
     nlinarith
   exact armijo_rejections_bound η₀ c L hη hc hL _ hlog
 
+/-- **LazyAdam-затухание** (`optimal_lm.py:377–384`): строка таблицы с нулевым градиентом
+(редкий байт/токен вне батча) не затухает; активная строка — `p ← (1 − lr·wd)·p`.
+Инвариант: неактивные строки неизменны (иначе редкие токены сжимаются к нулю независимо
+от частоты), активные — уменьшаются при `0 ≤ lr·wd ≤ 1`. -/
+noncomputable def lazyDecay (lr wd p g : ℝ) : ℝ :=
+  if g = 0 then p else (1 - lr * wd) * p
+
+theorem lazyDecay_inactive (lr wd p : ℝ) : lazyDecay lr wd p 0 = p := by
+  simp [lazyDecay]
+
+theorem lazyDecay_active (lr wd p g : ℝ) (hg : g ≠ 0) : lazyDecay lr wd p g = (1 - lr * wd) * p := by
+  simp [lazyDecay, hg]
+
+theorem lazyDecay_active_le (lr wd p g : ℝ) (hg : g ≠ 0) (hp : 0 ≤ p) (h0 : 0 ≤ lr * wd)
+    (h1 : lr * wd ≤ 1) : lazyDecay lr wd p g ≤ p := by
+  rw [lazyDecay_active lr wd p g hg]
+  nlinarith [mul_le_mul_of_nonneg_left h1 hp, mul_nonneg (sub_nonneg.2 h1) hp]
+
+/-- Без lazy (полное затухание) неактивная строка сжимается: `p ← (1−lr·wd)p < p` при
+`lr·wd > 0` — потеря редких токенов (баг, устранённый LazyAdam). -/
+theorem full_decay_shrinks_inactive (lr wd p : ℝ) (hp : 0 < p) (h : 0 < lr * wd)
+    (h1 : lr * wd ≤ 1) : (1 - lr * wd) * p < p := by
+  nlinarith [mul_lt_mul_of_pos_left h hp]
+
 end Hagi.Optimization.MuonEpsGain
