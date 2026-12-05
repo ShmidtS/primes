@@ -142,4 +142,37 @@ theorem sq_support_two_hop (E : n → n → Prop) (L : Matrix n n ℝ) (hL : ∀
   subst hm'
   exact ⟨m, hmE, hmj⟩
 
+/-- Полиномиальный графовый фильтр порядка `K`: `polyFilter a K L = Σ_{k ≤ K} a k • L^k`. -/
+noncomputable def polyFilter (a : ℕ → ℝ) (K : ℕ) (L : Matrix n n ℝ) : Matrix n n ℝ :=
+  ∑ k ∈ Finset.range (K + 1), a k • (L ^ k)
+
+/-- **K-хоп локализация полиномиального фильтра** (SGWT с полиномиальным ядром,
+Shuman III-C): `polyFilter a K L i j ≠ 0` ⇒ существует путь длины `≤ K` из `i` в `j`.
+Вейвлет-банк `T_n g(s L)` с полиномиальным/чебышёвским `g` порядка `K` строго
+локализован радиусом `K`; масштаб `s` меняет коэффициенты, не радиус. -/
+theorem polyFilter_support (E : n → n → Prop) (L : Matrix n n ℝ)
+    (hL : ∀ i j, L i j ≠ 0 → E i j) (a : ℕ → ℝ) (K : ℕ) (i j : n)
+    (h : polyFilter a K L i j ≠ 0) : ∃ k ≤ K, graphPath E k i j := by
+  unfold polyFilter at h
+  rw [Matrix.sum_apply] at h
+  simp only [Matrix.smul_apply, smul_eq_mul] at h
+  by_contra hcon
+  have hz : ∀ k ∈ Finset.range (K + 1), a k * (L ^ k) i j = 0 := by
+    intro k hk
+    by_cases hk0 : (L ^ k) i j = 0
+    · rw [hk0, mul_zero]
+    · exact absurd ⟨k, Finset.mem_range_succ_iff.mp hk, pow_support_path E L hL k i j hk0⟩ hcon
+  rw [Finset.sum_eq_zero hz] at h
+  exact (h rfl).elim
+
+/-- Радиус локализации не зависит от масштаба: для любого `a` носитель `polyFilter a K L`
+лежит в `K`-хоп окрестности (следствие `polyFilter_support`). -/
+theorem polyFilter_radius (E : n → n → Prop) (L : Matrix n n ℝ)
+    (hL : ∀ i j, L i j ≠ 0 → E i j) (a b : ℕ → ℝ) (K : ℕ) (i j : n)
+    (h : polyFilter a K L i j ≠ 0) (hb : polyFilter b K L i j ≠ 0) :
+    ∃ k ≤ K, ∃ k' ≤ K, graphPath E k i j ∧ graphPath E k' i j :=
+  let ⟨k, hk, hp⟩ := polyFilter_support E L hL a K i j h
+  let ⟨k', hk', hp'⟩ := polyFilter_support E L hL b K i j hb
+  ⟨k, hk, k', hk', hp, hp'⟩
+
 end Hagi.Model.GraphTikhonov

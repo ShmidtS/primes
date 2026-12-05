@@ -552,6 +552,8 @@
 | `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | proved |
 | `pow_support_path` | `(L^k) i j ≠ 0` ⇒ путь длины `k` по рёбрам-носителю (K-хоп локализация, Shuman III-A2) | proved |
 | `sq_support_two_hop` | `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` | proved |
+| `polyFilter_support` | SGWT: `polyFilter a K L i j ≠ 0` ⇒ `∃ k ≤ K, graphPath E k i j` (радиус K не зависит от масштаба) | proved |
+| `polyFilter_radius` | два масштаба `a, b` одного порядка K локализованы одинаково | proved |
 
 Обосновывает TO-CODE 77: графовый тихоновский перенос между доменами
 (AdapterBank / NegativeTransfer) вместо бинарного «объединять/изолировать».
