@@ -58,4 +58,32 @@ theorem rt3_sigma {x : ℝ} (hx1 : (1/100000 : ℝ) ≤ x) (hx2 : x ≤ 1) :
 theorem rt3_small_sigma_gap : (261/1250000 : ℝ) < (99687/100000 : ℝ) := by
   norm_num1
 
+
+
+/-! ### Gain/length-границы рантайм-набора (Jawanpuria–Garai–Mishra 2026, Peng–Wang–Yu 2026)
+
+Спектральный шаг Muon характеризуется «gain» `g(σ) = |p5(σ)|` (усиление вдоль
+сингулярного направления) и «length» `g(σ)·σ`. Jawanpuria et al. (arXiv 2610.27747):
+при **ограниченном gain** спектральный оптимизатор сходится как preconditioned GD
+(шаг по наибольшей кривизне). Peng–Wang–Yu (arXiv 2609.39595): сходимость практического
+Muon с конечным NS не требует положительной нижней границы на выходные σ.
+Для рантайм-набора: `gain ≤ 5109/5000` на `[1e-5, 1]` — bounded gain; length ≤ gain. -/
+
+/-- **Bounded gain**: `|p5(σ)| ≤ 5109/5000` на `[1e-5, 1]`. -/
+theorem rt3_gain_bound {x : ℝ} (hx1 : (1/100000 : ℝ) ≤ x) (hx2 : x ≤ 1) :
+    |p5Chain rt3Steps x| ≤ (5109/5000 : ℝ) := by
+  rw [abs_of_nonneg]
+  exact (rt3_sigma hx1 hx2).2
+  have := (rt3_sigma hx1 hx2).1
+  linarith [(show (0 : ℝ) ≤ 261/1250000 by norm_num)]
+
+/-- **Length bound**: `|p5(σ)|·σ ≤ 5109/5000` на `[1e-5, 1]` (т.к. `σ ≤ 1`). -/
+theorem rt3_length_bound {x : ℝ} (hx1 : (1/100000 : ℝ) ≤ x) (hx2 : x ≤ 1) :
+    |p5Chain rt3Steps x| * x ≤ (5109/5000 : ℝ) := by
+  have hg := rt3_gain_bound hx1 hx2
+  have hx0 : 0 ≤ x := le_trans (by norm_num) hx1
+  calc |p5Chain rt3Steps x| * x ≤ (5109/5000 : ℝ) * x := mul_le_mul_of_nonneg_right hg hx0
+    _ ≤ (5109/5000 : ℝ) * 1 := mul_le_mul_of_nonneg_left hx2 (by norm_num)
+    _ = (5109/5000 : ℝ) := mul_one _
+
 end Hagi.Optimization.PolarRT3Cert
