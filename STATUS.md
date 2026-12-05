@@ -521,6 +521,17 @@
 Закрывает разрыв `share_is_minimax` (hrmin) — покрывает полный water-filling
 (`waterfill_rstar_closed`), где малые домены получают долю 0. Аудит п.5.
 
+### Hagi/Unified/StitchingEProcess.lean (дополнение) — вероятностный аналог composed_never_increases
+
+| theorem | statement | status |
+|---|---|---|
+| `gate_risk_union` | `μ{gate_t ∧ bad_t} ≤ α_t ∀t<T ⇒ μ{∃t<T: gate_t ∧ bad_t} ≤ Σ_{t<T} α_t` | proved |
+| `gate_risk_union_le_delta` | при `Σ α_t ≤ δ` (δ-ledger): `P(∃t<T: gate ∧ bad) ≤ δ` | proved |
+
+Закрывает разрыв `CertifiedStepCompose.composed_never_increases` (детерминированная
+посылка hcert там — импликация для всех ω): риск anytime-петли ограничен budget'ом,
+а не по-ω импликацией. Аудит п.4'.
+
 ### Hagi/Model/GraphTikhonov.lean — лапласиан PSD, тихоновский фильтр (Shuman 1211.0053)
 
 | theorem | statement | status |

@@ -204,4 +204,44 @@ theorem stitching_alarm_superset (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
 
 end FreedmanEmpirical
 
+/-- **Риск остановленного по gate шага — union bound по времени**: если для каждого
+шага `t < T` ложный проход EB-гейта имеет вероятность `≤ α t` (детерминированная
+`composed_never_increases` верна лишь условно — на проходах гейта), то вероятность того,
+что хотя бы один шаг до `T` прошёл гейт с плохим исходом, не превосходит `∑_{t<T} α t`.
+Вместе с δ-ledger (`ledger_spend_le_total`, `Σ α t ≤ δ`) это даёт anytime-гарантию
+`P(∃ t ≤ T: gate ∧ bad) ≤ δ` — вероятностный аналог `composed_never_increases`. -/
+theorem gate_risk_union (T : ℕ) (gate bad : ℕ → Ω → Prop)
+    (hg : ∀ t, MeasurableSet {ω | gate t ω ∧ bad t ω})
+    (α : ℕ → ENNReal)
+    (hrisk : ∀ t, μ {ω | gate t ω ∧ bad t ω} ≤ α t) :
+    μ {ω | ∃ t < T, gate t ω ∧ bad t ω} ≤ ∑ t ∈ Finset.range T, α t := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    have hsplit : {ω | ∃ t < T + 1, gate t ω ∧ bad t ω}
+        = {ω | ∃ t < T, gate t ω ∧ bad t ω} ∪ {ω | gate T ω ∧ bad T ω} := by
+      ext ω
+      constructor
+      · rintro ⟨t, ht, hg', hb'⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp ht with h | h
+        · exact Or.inl ⟨t, h, hg', hb'⟩
+        · subst h; exact Or.inr ⟨hg', hb'⟩
+      · rintro (⟨t, ht, hg', hb'⟩ | ⟨hg', hb'⟩)
+        · exact ⟨t, Nat.lt_succ_of_lt ht, hg', hb'⟩
+        · exact ⟨T, Nat.lt_succ_self T, hg', hb'⟩
+    rw [hsplit]
+    calc μ ({ω | ∃ t < T, gate t ω ∧ bad t ω} ∪ {ω | gate T ω ∧ bad T ω})
+        ≤ μ {ω | ∃ t < T, gate t ω ∧ bad t ω} + μ {ω | gate T ω ∧ bad T ω} :=
+          MeasureTheory.measure_union_le _ _
+      _ ≤ ∑ t ∈ Finset.range T, α t + α T := add_le_add ih (hrisk T)
+      _ = ∑ t ∈ Finset.range (T + 1), α t := (Finset.sum_range_succ α T).symm
+
+theorem gate_risk_union_le_delta (T : ℕ) (gate bad : ℕ → Ω → Prop)
+    (hg : ∀ t, MeasurableSet {ω | gate t ω ∧ bad t ω})
+    (α : ℕ → ENNReal)
+    (hrisk : ∀ t, μ {ω | gate t ω ∧ bad t ω} ≤ α t)
+    (δ : ENNReal) (hδ : ∑ t ∈ Finset.range T, α t ≤ δ) :
+    μ {ω | ∃ t < T, gate t ω ∧ bad t ω} ≤ δ :=
+  (gate_risk_union T gate bad hg α hrisk).trans hδ
+
 end Hagi.Unified
