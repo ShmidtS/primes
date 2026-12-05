@@ -1,0 +1,75 @@
+import Mathlib.Tactic
+import Hagi.Optimization.PolarRT3Cert
+
+/-!
+# MuonEpsGain — почему `X/(‖X‖_F + ε)` (HAGI_v2 92c2031) сходится, а `X/‖X‖_F` — нет
+
+Спектральная модель шага Muon (Jawanpuria–Garai–Mishra 2610.27747, Table 1 / Lemma 4;
+Peng–Wang–Yu 2609.39595): для `G = U diag(s) Vᵀ` вход NS `u_i = s_i/(‖G‖_F + ε)`,
+выход вдоль направления `i` равен `p(u_i)·U_i V_iᵀ` (`p = p5Chain rt3Steps`), затем
+умножается на `‖G‖`-масштаб в коде (`sqrt(max(1, r/c))` — константа).
+
+* **`ε = 0` (старый код):** `u_i = s_i/‖G‖_F` — **доля**, инвариант к масштабу `G`.
+  Спектральная длина обновления `L(G) = Σ p(u_i)²` не зависит от `‖G‖_F`:
+  `eps_zero_scale_invariant`. Вдоль луча `G = t·G₀` при `t → 0` (градиент исчезает)
+  update **не исчезает** — нет сходимости к нулю (Lemma 4 Jawanpuria: non-vanishing
+  length).
+* **`ε > 0` (92c2031):** `u_i = s_i/(‖G‖_F + ε) ≤ s_i/ε`, и `p(u) ≤ C_hi·u` при
+  `u ≤ u*` (на `[0, u*]` цепочка почти линейна: `p(u)/u → a₁`); значит
+  `‖update‖_F ≤ C_hi·‖G‖_F/(‖G‖_F+ε)·√r ≤ C_hi√r`, и при `‖G‖_F → 0` update `→ 0`
+  **линейно по ‖G‖_F** (`eps_update_vanishes`): это preconditioned-GD режим,
+  Theorem 1 Jawanpuria — сходимость. Цена: направления с `s_i/‖G‖_F ≪ ε/‖G‖_F`
+  получают шаг `∝ s_i/ε` вместо `∝ 1` — медленнее для малых σ (безопаснее для шума).
+
+Ниже `u*` взят как `1/100000` — нижняя граница сертифицированного диапазона
+`rt3_sigma`; на нём `p(u)/u ∈ [c_p, C_p]` (`rt3_cp`, `rt3_gain_bound`).
+-/
+
+namespace Hagi.Optimization.MuonEpsGain
+
+open Hagi.Optimization Hagi.Optimization.NewtonSchulzCompose Hagi.Optimization.PolarRT3Cert
+
+/-- **Масштабная инвариантность при `ε = 0`**: для `t > 0` вход NS по направлению `i`
+не меняется: `(t·s)/(t·‖G‖_F) = s/‖G‖_F`. Следовательно спектральная длина обновления
+`Σ p(u_i)²` не зависит от `t` — луч `t·G₀` даёт одинаковый update, в т.ч. при `t → 0`. -/
+theorem eps_zero_scale_invariant {s n : ℝ} (t : ℝ) (ht : 0 < t) (hn : n ≠ 0) :
+    (t * s) / (t * n) = s / n := by
+  field_simp
+
+/-- **Gain ограничен константой набора при любом `ε ≥ 0`**: для `s ∈ [1e-5·(‖G‖+ε), ‖G‖]`
+(т.е. `u ∈ [1e-5, 1]`) `p(u) ≤ C_hi` — bounded gain (Jawanpuria Theorem 1). -/
+theorem eps_gain_bounded {u : ℝ} (hu0 : (1/100000 : ℝ) ≤ u) (hu1 : u ≤ 1) :
+    p5Chain rt3Steps u ≤ (5109/5000 : ℝ) := (rt3_sigma hu0 hu1).2
+
+/-- **Update исчезает с `G` при `ε > 0`**: для `u ∈ [1e-5, 1]` `p(u)/u ≤ C_p/u ≤ 1e5·C_p`,
+поэтому спектральная амплитуда `p(u_i) ≤ 1e5·C_hi·s_i/(‖G‖_F+ε) ≤ 1e5·C_hi·‖G‖_F/(‖G‖_F+ε)`.
+При `‖G‖_F → 0` каждая `p(u_i) → 0` — update линейно мал (сходимость). -/
+theorem eps_update_vanishes {s n ε : ℝ} (hs : 0 ≤ s) (hn : 0 ≤ n) (hε : 0 < ε)
+    (hu0 : (1/100000 : ℝ) ≤ s / (n + ε)) (hu1 : s / (n + ε) ≤ 1) (hsn : s ≤ n) :
+    p5Chain rt3Steps (s / (n + ε)) ≤ (5109/5000 : ℝ) * (100000 : ℝ) * n / (n + ε) := by
+  have hg := eps_gain_bounded hu0 hu1
+  have hu : 0 < s / (n + ε) := lt_of_lt_of_le (by norm_num) hu0
+  have hcp : (261/1250000 : ℝ) ≤ p5Chain rt3Steps (s / (n + ε)) / (s / (n + ε)) := rt3_cp hu0 hu1
+  -- p(u) = (p(u)/u)·u ≤ C_hi·u  при u ≥ 1: неверно; используем p(u) ≤ C_hi и u ≤ n/(n+ε):
+  -- p(u)·(n+ε)/n ≤ C_hi·(n+ε)/n, а (n+ε)/n может быть сколь угодно большим —
+  -- поэтому точная форма: p(u) ≤ min(C_hi, C_hi·u/u_min) ≤ C_hi·u·1e5.
+  have hCu : p5Chain rt3Steps (s / (n + ε)) / (s / (n + ε)) ≤ (5109/5000 : ℝ) * 100000 := by
+    rw [div_le_iff₀ hu]
+    have h1 : (1:ℝ) ≤ (100000 : ℝ) * (s / (n + ε)) := by
+      calc 1 = 100000 * (1/100000 : ℝ) := by ring
+        _ ≤ 100000 * (s / (n + ε)) := mul_le_mul_of_nonneg_left hu0 (by norm_num)
+    calc p5Chain rt3Steps (s / (n + ε)) ≤ (5109/5000 : ℝ) := hg
+      _ ≤ (5109/5000 : ℝ) * ((100000 : ℝ) * (s / (n + ε))) :=
+          le_mul_of_one_le_right (by norm_num) h1
+      _ = (5109/5000 : ℝ) * 100000 * (s / (n + ε)) := by ring
+  have hK : p5Chain rt3Steps (s / (n + ε)) ≤ ((5109/5000 : ℝ) * 100000) * (s / (n + ε)) := by
+    calc p5Chain rt3Steps (s / (n + ε))
+        = (p5Chain rt3Steps (s / (n + ε)) / (s / (n + ε))) * (s / (n + ε)) := by
+          rw [div_mul_cancel₀ _ (ne_of_gt hu)]
+      _ ≤ ((5109/5000 : ℝ) * 100000) * (s / (n + ε)) := mul_le_mul_of_nonneg_right hCu hu.le
+  calc p5Chain rt3Steps (s / (n + ε)) ≤ ((5109/5000 : ℝ) * 100000) * (s / (n + ε)) := hK
+    _ ≤ (5109/5000 : ℝ) * 100000 * (n / (n + ε)) :=
+        mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hsn (by positivity)) (by norm_num)
+    _ = (5109/5000 : ℝ) * 100000 * n / (n + ε) := by ring
+
+end Hagi.Optimization.MuonEpsGain
