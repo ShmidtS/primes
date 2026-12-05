@@ -317,4 +317,14 @@ theorem gradient_bottleneck_bound_rect_true_tail (ctxInj : m → n)
             (Hagi.Contracts.LogitGrad.logitGrad z N c v : ℂ)) - Δ‖^2 :=
   eckart_young_lower_bound_rect_true_tail ctxInj hinj _ _ k hΔ
 
+/-- **Разряжение посылки `hΔ`** для низкорангового шага: обновление вида
+`Δ = U·Vᴴ` (Muon/PolarExpress: левый и правый факторы ранга `r`) имеет `rank Δ ≤ r`
+независимо от `m, n`. В `gradient_bottleneck_bound_rect_true_tail` посылка `hΔ`
+выполняется с `k = r` для любого low-rank оптимизатора. -/
+theorem lowRank_step_rank {r : ℕ} {m n : Type*} [Fintype n]
+    (U : Matrix m (Fin r) ℂ) (V : Matrix n (Fin r) ℂ) :
+    (U * Vᴴ).rank ≤ r := by
+  have h1 : U.rank ≤ r := le_trans U.rank_le_card_width (Fintype.card_fin r).le
+  exact le_trans (Matrix.rank_mul_le_left U Vᴴ) h1
+
 end Hagi.Contracts.GradientBottleneckIdentification

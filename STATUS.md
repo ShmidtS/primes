@@ -532,6 +532,15 @@
 посылка hcert там — импликация для всех ω): риск anytime-петли ограничен budget'ом,
 а не по-ω импликацией. Аудит п.4'.
 
+### Hagi/Contracts/GradientBottleneckIdentification.lean (дополнение) — разряжение hΔ
+
+| theorem | statement | status |
+|---|---|---|
+| `lowRank_step_rank` | `Δ = U·Vᴴ`, `U : m×r`, `V : n×r` ⇒ `rank Δ ≤ r` (Muon/PolarExpress шаг) | proved |
+
+В `gradient_bottleneck_bound_rect_true_tail` посылка `hΔ` выполняется с `k = r`.
+Аудит п.6 (hΔ) закрыт; hE (Freedman ↔ stitched) остаётся открытым.
+
 ### Hagi/Model/KronReduction.lean — редукция Крона сохраняет PSD (Shuman II-F)
 
 | theorem | statement | status |
