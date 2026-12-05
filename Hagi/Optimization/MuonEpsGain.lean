@@ -480,4 +480,30 @@ theorem secant_max_le_smooth (L : ℝ) (hL : 0 < L) (hist : List ℝ)
 theorem secant_check_false_pass :
     (1 : ℝ) * 21 * 1 ≤ 21 ∧ 1 * 21 * 2 > 21 := by norm_num
 
+/-- **Сквозной Armijo-протокол шага Muon** (TO-CODE 80–83): направление `Δ` после
+проекций (`proj_gain_consistent`: `⟨Δ,g⟩` инвариантен к проекции градиента), фактически
+измеренный gain `c_eff·Δ² ≤ ⟨Δ,g⟩` (momentum: `momentum_gain_kappa`; decay: `decay_gain_le`),
+backtracking `η_k = η₀/2^k` до первого приёма. Тогда (1) при `η ≤ c_eff/L` приём гарантирован
+(`armijo_accept_of_small_eta`), (2) число отказов `≤ ⌈log₂(η₀L/c_eff)⌉`
+(`armijo_rejections_bound`), (3) принятый шаг убывает: `f' ≤ f − (η·c_eff/2)·Δ²`.
+Оценка `L̂` не требуется — вместо `secant_max_le_smooth` (нижней). -/
+theorem muon_armijo_descent (f f' c L η Δ g : ℝ) (hc : 0 < c) (hL : 0 < L) (hη : 0 < η)
+    (hgain : c * Δ ^ 2 ≤ Δ * g) (hηc : η ≤ c / L)
+    (hsm : f' ≤ f - η * (Δ * g) + (L / 2) * (η * Δ) ^ 2) :
+    f' ≤ f - (η * c / 2) * Δ ^ 2 :=
+  armijo_accept_of_small_eta f f' c L η Δ g hc hL hη (by nlinarith [hgain]) hηc (by rw [mul_comm Δ g] at hsm; exact hsm)
+
+/-- Backtracking завершается: существует `k ≤ ⌈log₂(η₀L/c_eff)⌉`, для которого `η₀/2^k ≤ c_eff/L`. -/
+theorem muon_armijo_terminates (η₀ c L : ℝ) (hη : 0 < η₀) (hc : 0 < c) (hL : 0 < L) :
+    ∃ k : ℕ, η₀ / 2 ^ k ≤ c / L := by
+  refine ⟨Nat.ceil (Real.log (η₀ * L / c) / Real.log 2), ?_⟩
+  have hlog : Real.log (η₀ * L / c) ≤ (Nat.ceil (Real.log (η₀ * L / c) / Real.log 2) : ℝ) * Real.log 2 := by
+    have h2 : (0:ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+    have h := Nat.le_ceil (Real.log (η₀ * L / c) / Real.log 2)
+    have hcast : ((Nat.ceil (Real.log (η₀ * L / c) / Real.log 2) : ℝ)) = Nat.ceil (Real.log (η₀ * L / c) / Real.log 2) := by norm_cast
+    rw [hcast] at h
+    have := (div_le_iff₀ h2).1 h
+    nlinarith
+  exact armijo_rejections_bound η₀ c L hη hc hL _ hlog
+
 end Hagi.Optimization.MuonEpsGain
