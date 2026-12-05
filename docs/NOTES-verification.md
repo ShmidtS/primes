@@ -1574,3 +1574,20 @@ requested in TO-CODE 57: `L = min_m I_m` (HONEST-GAP measurement) + `StackDepthC
 
 §3 is now closed end-to-end at the level of contracts. What remains open is NOT
 formal: runtime wiring (TO-CODE 59 items 1–3) and the I_m measurements (TO-CODE 57).
+
+## Matrix Table 3 — status (441f0f3f)
+
+- Part 1–2 `Hagi/Optimization/Table3Matrix.lean` (8aa0590e): `frobSq (P X) = tr (P² XXᵀ)`
+  for symmetric `P`; operator bounds `∀v, lo·Σv² ≤ Σ(Pv)² ≤ hi·Σv²` ⇒ Frobenius bounds.
+- Part 3 `Hagi/Optimization/PolyOpSpectral.lean` (441f0f3f): for symmetric `T` with
+  eigenbasis `b_i`, `polyOp c T K b_i = p(λ_i)•b_i`; `‖P v‖² = Σ p(λ_i)²⟪b_i,v⟫²`;
+  `polyOp_norm_bounds`. No rectangular SVD needed — only the symmetric spectral theorem.
+- Open bridge (next): `G = XXᵀ` as a matrix → `polyOp (G.toLin') K` acting on
+  `EuclideanSpace`; `PiLp`/`WithLp` conversion makes this ~30 iterations. Then
+  `table3_cert` (scalar `p5(σ) ∈ [0.99687, 1.002]` on the coefficient grid) instantiates
+  `polyOp_norm_bounds` with `lo = 0.99687²`, `hi = 1.002²` and gives the matrix-level
+  certificate `0.99687²‖X‖_F² ≤ ‖p5(XXᵀ)X‖_F² ≤ 1.002²‖X‖_F²`.
+- Lessons (Lean 4.36): `⟪a,b⟫_ℝ` needs `open scoped InnerProductSpace`; `Orthonormal`
+  is a structure (`Orthonormal.inner_eq_zero h hij`), not an `And`; `LinearMap.sum_apply`
+  not `Finset.sum_apply` for `Module.End`; `Module.finrank_euclideanSpace_fin` lives in
+  namespace `Module`.
