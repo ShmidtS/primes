@@ -63,6 +63,7 @@
 | `proj_out_sym`/`proj_out_idem_of_orth`/`proj_out_idem_fails_without_orth` | GPM `_proj_out`: `I−UUᵀ` — ортопроектор ⇔ `UᵀU=I`; без этого не проектор (контрпример) | proved |
 | `widen_rows_preserves_orth` | widen базиса нулевыми строками `[U;0]` сохраняет `UᵀU=I` — после widen без пере-QR `_proj_out` остаётся проектором | proved |
 | `merge_orth` | `_merge_keep_old`: `[Uo Q]` ортонормален при `UoᵀUo=QᵀQ=I`, `UoᵀQ=0` — объединённый базис GPM сохраняет проектор | proved |
+| `pseudo_proj_idem_error_scalar`/`pseudo_proj_kills_step` | дрейф ортонормальности `|u²−1| ≤ ε` ⇒ `|P²−P| ≤ ε(1+ε)`, `|P·x| ≤ ε|x|` — порог 1e-5 ⇒ искажение шага < 1.01e-5 | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

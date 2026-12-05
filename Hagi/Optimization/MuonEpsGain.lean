@@ -840,4 +840,25 @@ theorem merge_orth (m k₁ k₂ : Type) [Fintype m] [Fintype k₁] [Fintype k₂
     simp [Matrix.one_apply]
 
 
+/-- **Псевдопроектор при дрейфе ортонормальности** (TO-CODE 85, порог 1e-5), одномерный базис
+`U = [u]`: `|u² − 1| ≤ ε` ⇒ `P = 1 − u²`: `|P| ≤ ε`, `|P² − P| ≤ ε·(1 + ε)`, и для вектора
+`|P·x| ≤ ε·|x|` — проекция «съедает» не более ε доли шага; при `ε = 0` — точный проектор
+(`proj_out_idem_of_orth`). Замер живой книги: ε = 7e-8 ⇒ искажение < 1e-7. -/
+theorem pseudo_proj_idem_error_scalar (u ε : ℝ) (hε : 0 ≤ ε) (hE : |u ^ 2 - 1| ≤ ε) :
+    |(1 - u ^ 2) ^ 2 - (1 - u ^ 2)| ≤ ε * (1 + ε) := by
+  have h1 : |1 - u ^ 2| ≤ ε := by rw [abs_sub_comm]; exact hE
+  have h2 : |u ^ 2| ≤ 1 + ε := by
+    rw [abs_of_nonneg (sq_nonneg u)]
+    nlinarith [abs_le.1 hE]
+  have e : (1 - u ^ 2) ^ 2 - (1 - u ^ 2) = (1 - u ^ 2) * (-(u ^ 2)) := by ring
+  rw [e, abs_mul, abs_neg]
+  exact mul_le_mul h1 h2 (abs_nonneg _) hε
+
+/-- Скалярная «проекция» с дрейфом: `|P·x| ≤ ε·|x|` — дополнение почти не пропускает шаг. -/
+theorem pseudo_proj_kills_step (u x ε : ℝ) (hε : 0 ≤ ε) (hE : |u ^ 2 - 1| ≤ ε) :
+    |(1 - u ^ 2) * x| ≤ ε * |x| := by
+  have h1 : |1 - u ^ 2| ≤ ε := by rw [abs_sub_comm]; exact hE
+  calc |(1 - u ^ 2) * x| = |1 - u ^ 2| * |x| := abs_mul _ _
+    _ ≤ ε * |x| := mul_le_mul_of_nonneg_right h1 (abs_nonneg x)
+
 end Hagi.Optimization.MuonEpsGain
