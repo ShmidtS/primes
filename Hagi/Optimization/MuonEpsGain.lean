@@ -794,4 +794,50 @@ theorem widen_rows_preserves_orth (m k r : Type) [Fintype m] [Fintype k] [Fintyp
   rw [h, hU]
   simp [Matrix.one_apply]
 
+open scoped Matrix in
+/-- **Объединение базисов GPM** (merge_keep_old, optimal_lm.py:1352–1358): если `Uo` и `Q`
+ортонормальны и `UoᵀQ = 0` (проекция на дополнение + QR), то `U' = [Uo Q]` ортонормален —
+`_proj_out` с расширенным базисом остаётся ортопроектором (`proj_out_idem_of_orth`). -/
+theorem merge_orth (m k₁ k₂ : Type) [Fintype m] [Fintype k₁] [Fintype k₂]
+    [DecidableEq m] [DecidableEq k₁] [DecidableEq k₂] [DecidableEq (k₁ ⊕ k₂)]
+    (Uo : Matrix m k₁ ℝ) (Q : Matrix m k₂ ℝ)
+    (h₁ : Matrix.transpose Uo * Uo = 1) (h₂ : Matrix.transpose Q * Q = 1)
+    (h₀ : Matrix.transpose Uo * Q = 0) :
+    let U' : Matrix m (k₁ ⊕ k₂) ℝ := Matrix.of fun (a : m) (j : k₁ ⊕ k₂) => Sum.elim (Uo a) (Q a) j
+    Matrix.transpose U' * U' = 1 := by
+  ext i j
+  show (Matrix.transpose (Matrix.of fun (a : m) (j : k₁ ⊕ k₂) => Sum.elim (Uo a) (Q a) j) * Matrix.of fun (a : m) (j : k₁ ⊕ k₂) => Sum.elim (Uo a) (Q a) j) i j = (1 : Matrix (k₁ ⊕ k₂) (k₁ ⊕ k₂) ℝ) i j
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Sum.elim_inl, Sum.elim_inr]
+  rcases i with i | i <;> rcases j with j | j
+  all_goals
+    first
+    | (have e : ∀ a : m, (Uo a ⊕ᵥ Q a) (Sum.inl i) * (Uo a ⊕ᵥ Q a) (Sum.inl j) = Uo a i * Uo a j := fun a => rfl
+       rw [Finset.sum_congr rfl (fun a _ => e a)])
+    | (have e : ∀ a : m, (Uo a ⊕ᵥ Q a) (Sum.inl i) * (Uo a ⊕ᵥ Q a) (Sum.inr j) = Uo a i * Q a j := fun a => rfl
+       rw [Finset.sum_congr rfl (fun a _ => e a)])
+    | (have e : ∀ a : m, (Uo a ⊕ᵥ Q a) (Sum.inr i) * (Uo a ⊕ᵥ Q a) (Sum.inl j) = Q a i * Uo a j := fun a => rfl
+       rw [Finset.sum_congr rfl (fun a _ => e a)])
+    | (have e : ∀ a : m, (Uo a ⊕ᵥ Q a) (Sum.inr i) * (Uo a ⊕ᵥ Q a) (Sum.inr j) = Q a i * Q a j := fun a => rfl
+       rw [Finset.sum_congr rfl (fun a _ => e a)])
+  · have h : (∑ a : m, Uo a i * Uo a j) = (Matrix.transpose Uo * Uo) i j := by
+      simp [Matrix.mul_apply, Matrix.transpose_apply]
+    rw [h, h₁]
+    simp [Matrix.one_apply]
+  · have h : (∑ a : m, Uo a i * Q a j) = (Matrix.transpose Uo * Q) i j := by
+      simp [Matrix.mul_apply, Matrix.transpose_apply]
+    rw [h, h₀]
+    simp
+  · have h : (∑ a : m, Q a i * Uo a j) = (Matrix.transpose Q * Uo) i j := by
+      simp [Matrix.mul_apply, Matrix.transpose_apply]
+    have h₀' : Matrix.transpose Q * Uo = 0 := by
+      have := Matrix.transpose_mul (Matrix.transpose Uo) Q
+      rw [← Matrix.transpose_transpose Uo, ← this, h₀, Matrix.transpose_zero]
+    rw [h, h₀']
+    simp
+  · have h : (∑ a : m, Q a i * Q a j) = (Matrix.transpose Q * Q) i j := by
+      simp [Matrix.mul_apply, Matrix.transpose_apply]
+    rw [h, h₂]
+    simp [Matrix.one_apply]
+
+
 end Hagi.Optimization.MuonEpsGain
