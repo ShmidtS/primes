@@ -86,4 +86,31 @@ theorem rt3_length_bound {x : ℝ} (hx1 : (1/100000 : ℝ) ≤ x) (hx2 : x ≤ 1
     _ ≤ (5109/5000 : ℝ) * 1 := mul_le_mul_of_nonneg_left hx2 (by norm_num)
     _ = (5109/5000 : ℝ) := mul_one _
 
+
+
+/-! ### Gain-границы для нормализации `‖G‖_F + ε` (Jawanpuria–Garai–Mishra, Table 1)
+
+NS-обновление с входом `σ/(‖G‖_F + ε)`: `g_i = p(σ_i/(‖G‖_F+ε))`, gain `g_i/σ_i`.
+При `ε > 0`: gain `≤ C_p/ε`, `C_p = max_{0<u≤1} p(u)/u` — bounded gain ⇒ линейная
+сходимость (Theorem 1). При `ε = 0`: gain неограничен, length `≥ c_p` не исчезает —
+**несходимость** при постоянном шаге (Lemma 4). Рантайм `muon_orth` делит на `‖G‖_F`
+без ε — это режим `ε = 0`. Ниже — формальные константы для рантайм-набора. -/
+
+/-- `c_p` рантайм-набора: `261/1250000 ≤ p(u)/u` на `[1e-5, 1]`. -/
+theorem rt3_cp {u : ℝ} (hu0 : (1/100000 : ℝ) ≤ u) (hu1 : u ≤ 1) :
+    (261/1250000 : ℝ) ≤ p5Chain rt3Steps u / u := by
+  have h := (rt3_sigma hu0 hu1).1
+  rw [le_div_iff₀ (lt_of_lt_of_le (by norm_num) hu0)]
+  calc (261/1250000 : ℝ) * u ≤ (261/1250000 : ℝ) * 1 := mul_le_mul_of_nonneg_left hu1 (by norm_num)
+    _ = 261/1250000 := mul_one _
+    _ ≤ p5Chain rt3Steps u := h
+
+/-- **Gain при `ε = 0` ограничен снизу** на сертифицированном диапазоне: для NS без
+смещения `g_i/σ_i = p(σ_i/‖G‖_F)/σ_i`; при `‖G‖_F = 1` это `p(σ)/σ ≥ c_p` — length
+`g_i ≥ c_p·σ` не исчезает относительно `σ`, т.е. update не является vanishing-length
+в смысле Jawanpuria et al. (Table 1, regime «NS, ε=0»). Формально: Lemma 4 их статьи —
+наша нижняя граница gain есть необходимое условие режима (iii). -/
+theorem rt3_gain_zero_eps_lower {u : ℝ} (hu0 : (1/100000 : ℝ) ≤ u) (hu1 : u ≤ 1) :
+    (261/1250000 : ℝ) ≤ p5Chain rt3Steps u / u := rt3_cp hu0 hu1
+
 end Hagi.Optimization.PolarRT3Cert
