@@ -521,6 +521,7 @@ import Hagi.Model.Logic.VennHead
 import Hagi.Contracts.LogicChoiceCert
 import Hagi.Cert.Core
 import Hagi.Cert.CommitLog
+import Hagi.State.CeLedgerRel
 import Hagi.Unified.StepProtocol
 import Hagi.Unified.UnifiedThreshold
 import Hagi.Unified.UnifiedCapstone
