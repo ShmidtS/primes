@@ -331,4 +331,38 @@ theorem armijo_rejections_bound (η₀ c L : ℝ) (hη : 0 < η₀) (hc : 0 < c)
     _ ≤ (c * 2 ^ k) / 2 ^ k := div_le_div_of_nonneg_right hmul h2k.le
     _ = c := by field_simp [ne_of_gt h2k]
 
+/-- **Weight decay в направлении шага** (код: `delta = upd + wd·W`, `optimal_lm.py:351`):
+объединённое направление `Δ = U + wW` имеет gain `⟨Δ,G⟩ = ⟨U,G⟩ + w⟨W,G⟩` и норму
+`‖Δ‖² = ‖U‖² + 2w⟨U,W⟩ + w²‖W‖²`. Если `⟨W,G⟩ < 0` (веса направлены против градиента —
+типичный случай у решения), decay-член **уменьшает** gain на `w·|⟨W,G⟩|`, при этом норма
+растёт ⇒ эффективный preconditioned gain `⟨Δ,G⟩/‖Δ‖²` падает; Armijo по `Δ` с константой
+`c = (n+ε)/21` может отклонять шаги, которые без decay были бы приняты. -/
+theorem decay_gain_sub (U W G w : ℝ) : (U + w * W) * G = U * G + w * (W * G) := by ring
+
+/-- Если `⟨W,G⟩ ≤ 0`, gain объединённого шага не превосходит gain muon-направления. -/
+theorem decay_gain_le (U W G w : ℝ) (hw : 0 ≤ w) (hW : W * G ≤ 0) :
+    (U + w * W) * G ≤ U * G := by
+  rw [decay_gain_sub]
+  have : w * (W * G) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hw hW
+  linarith
+
+/-- Эффективный gain падает: при `⟨U,W⟩ ≥ 0` и `w > 0`, `W ≠ 0` норма `Δ` строго больше
+`‖U‖²`, поэтому `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`. -/
+theorem decay_ratio_le (U W G w : ℝ) (hw : 0 < w) (hW : W * G ≤ 0) (hUW : 0 ≤ U * W)
+    (hU : U ^ 2 ≠ 0) (hG : 0 < U * G) :
+    (U + w * W) * G / (U + w * W) ^ 2 ≤ U * G / U ^ 2 := by
+  have hU0 : U ≠ 0 := fun h => hU (by rw [h]; ring)
+  have hU2 : 0 < U ^ 2 := sq_pos_of_ne_zero hU0
+  have hnorm : U ^ 2 + 2 * w * (U * W) + w ^ 2 * W ^ 2 ≤ (U + w * W) ^ 2 := by ring_nf; exact le_refl _
+  have hw2W : 0 ≤ w ^ 2 * W ^ 2 := mul_nonneg (sq_nonneg w) (sq_nonneg W)
+  have hΔ : 0 < (U + w * W) ^ 2 := by nlinarith [sq_nonneg (U + w * W), hU2, mul_nonneg hw.le hUW, mul_nonneg (sq_nonneg w) (sq_nonneg W)]
+  have hg := decay_gain_le U W G w hw.le hW
+  rw [div_le_div_iff₀ hΔ hU2]
+  calc (U + w * W) * G * U ^ 2 ≤ (U * G) * U ^ 2 := mul_le_mul_of_nonneg_right hg hU2.le
+    _ ≤ U * G * ((U + w * W) ^ 2) := by
+      have hUΔ : U ^ 2 ≤ (U + w * W) ^ 2 := by
+        have := hnorm
+        nlinarith [mul_nonneg hw.le hUW, mul_nonneg (sq_nonneg w) (sq_nonneg W)]
+      exact mul_le_mul_of_nonneg_left hUΔ hG.le
+
 end Hagi.Optimization.MuonEpsGain

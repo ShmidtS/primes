@@ -42,6 +42,8 @@
 | `muon_direction_descent` | шаг `θ ← θ − (c/L)Δ_i`, `c = (n+ε)/21`, `L`-smooth ⇒ `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`; при `n → 0` gain `→ ε/21`, убывание `O(n²)` | proved |
 | `armijo_accept_of_small_eta` | при `η ≤ c/L` Armijo-критерий `f' ≤ f − (ηc/2)Δ²` выполнен (descent lemma) | proved |
 | `armijo_rejections_bound` | `k ≥ log₂(η₀L/c)` отказов достаточно: `η₀/2^k ≤ c/L` ⇒ приём гарантирован | proved |
+| `decay_gain_sub`/`decay_gain_le` | `Δ = U + wW`: `⟨Δ,G⟩ = ⟨U,G⟩ + w⟨W,G⟩`; при `⟨W,G⟩ ≤ 0` gain не выше muon-направления | proved |
+| `decay_ratio_le` | эффективный gain `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`, `⟨U,W⟩ ≥ 0` — decay ослабляет Armijo-константу | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
