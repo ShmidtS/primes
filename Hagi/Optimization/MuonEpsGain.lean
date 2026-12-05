@@ -72,4 +72,38 @@ theorem eps_update_vanishes {s n ε : ℝ} (hs : 0 ≤ s) (hn : 0 ≤ n) (hε : 
         mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hsn (by positivity)) (by norm_num)
     _ = (5109/5000 : ℝ) * 100000 * n / (n + ε) := by ring
 
+/-- **Линейная мажоранта на малых `u`** (аудит: `eps_update_vanishes` требовала
+`1e-5 ≤ u` и не покрывала предел `‖G‖_F → 0`): для `0 ≤ u ≤ U`
+`|p5 a b c u| ≤ (|a| + |b|U² + |c|U⁴)·u`. -/
+theorem p5_small_linear (a b c U u : ℝ) (hU : 0 ≤ U) (hu0 : 0 ≤ u) (hu : u ≤ U) :
+    |p5 a b c u| ≤ (|a| + |b| * U ^ 2 + |c| * U ^ 4) * u := by
+  unfold p5
+  have hfac : a * u + b * u ^ 3 + c * u ^ 5 = (a + b * u ^ 2 + c * u ^ 4) * u := by ring
+  rw [hfac, abs_mul, abs_of_nonneg hu0]
+  refine mul_le_mul_of_nonneg_right ?_ hu0
+  calc |a + b * u ^ 2 + c * u ^ 4|
+      ≤ |a| + |b * u ^ 2| + |c * u ^ 4| := abs_add_le _ _ |>.trans (add_le_add_left (abs_add_le _ _) _)
+    _ = |a| + |b| * u ^ 2 + |c| * u ^ 4 := by rw [abs_mul, abs_mul, abs_pow, abs_pow]; simp [abs_of_nonneg hu0]
+    _ ≤ |a| + |b| * U ^ 2 + |c| * U ^ 4 := by
+        refine add_le_add (add_le_add le_rfl ?_) ?_
+        · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu0 hu 2) (abs_nonneg _)
+        · exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hu0 hu 4) (abs_nonneg _)
+
+/-- **Безусловное исчезновение обновления** при `‖G‖_F → 0` (один шаг): для `s ≤ n`,
+`ε > 0`, любого `u = s/(n+ε) ≤ 1` — **включая `u < 1e-5`** —
+`|p5 (rt3Steps.head) u| ≤ 14.92·u`, и `u → 0` при `n → 0`. -/
+theorem eps_update_vanishes_small (s n ε : ℝ) (hs : 0 ≤ s) (hn : 0 ≤ n) (hε : 0 < ε)
+    (hsn : s ≤ n) (a b c : ℝ) :
+    |p5 a b c (s / (n + ε))|
+      ≤ (|a| + |b| + |c|) * (n / (n + ε)) := by
+  have hu0 : 0 ≤ s / (n + ε) := div_nonneg hs (by positivity)
+  have hu1 : s / (n + ε) ≤ 1 :=
+    (div_le_one (by positivity)).2 (hsn.trans (by linarith))
+  have h := p5_small_linear a b c 1 (s / (n + ε)) (by norm_num) hu0 hu1
+  simp only [one_pow, mul_one] at h
+  calc |p5 a b c (s / (n + ε))|
+      ≤ (|a| + |b| + |c|) * (s / (n + ε)) := h
+    _ ≤ (|a| + |b| + |c|) * (n / (n + ε)) :=
+        mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hsn (by positivity)) (by positivity)
+
 end Hagi.Optimization.MuonEpsGain

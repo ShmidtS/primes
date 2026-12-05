@@ -48,35 +48,38 @@ theorem hier2_optimal_value (K₀ s : ℝ) (hK : 0 < K₀) (hs : 0 < s) :
       _ = (s * Real.sqrt (K₀ / s)) * (s * Real.sqrt (K₀ / s)) := by ring
   rw [h1, ← h2, two_mul]
 
-/-- **Стоимость L-уровневого дерева** с ветвлением `r`: `K_L = K₀/r^L + s·Σ_{i<L} r^i`. -/
-noncomputable def treeKeys (K₀ s : ℝ) (r : ℝ) (L : ℕ) : ℝ :=
-  K₀ / r ^ L + s * ∑ i ∈ Finset.range L, r ^ i
+/-- **Стоимость L-уровневого дерева с поуровневым beam top-s** (аудит: прежняя
+модель `Σ_{i<L} r^i` давала Θ(K₀) — в 21× хуже 2-уровневого оптимума). На каждом
+уровне сканируются `s·r` дочерних узлов выбранных `s` родителей + листья `K₀/r^L`:
+`K_L = K₀/r^L + L·s·r`. -/
+noncomputable def beamKeys (K₀ s r : ℝ) (L : ℕ) : ℝ := K₀ / r ^ L + (L:ℝ) * s * r
 
-/-- **Полная глубина**: при `r^L = K₀/s` (листья — `s` блоков)
-`K_L = s + s·(r^L − 1)/(r − 1)`. -/
-theorem treeKeys_at_full_depth (K₀ s r : ℝ) (L : ℕ) (hK : 0 < K₀) (hs : 0 < s)
-    (hr : r ≠ 1) (hfull : r ^ L = K₀ / s) :
-    treeKeys K₀ s r L = s + s * ((r ^ L - 1) / (r - 1)) := by
-  unfold treeKeys
-  rw [geom_sum_eq hr L, hfull]
-  have h2 : K₀ / (K₀ / s) = s := by field_simp
-  rw [h2]
+/-- Полная глубина: `r^L = K₀/s` ⇒ `K_L = s + L·s·r`. -/
+theorem beamKeys_at_full_depth (K₀ s r : ℝ) (L : ℕ) (hfull : r ^ L = K₀ / s)
+    (hK : K₀ ≠ 0) : beamKeys K₀ s r L = s + (L:ℝ) * s * r := by
+  unfold beamKeys
+  rw [hfull]
+  have h1 : K₀ / (K₀ / s) = s := by field_simp
+  rw [h1]
 
-/-- При `r^L = K₀/s`: `K_L = s + s·(r^L − 1)/(r − 1)`, и так как `r^L − 1 < r^L = K₀/s`,
-`K_L < s + K₀/(r − 1)` — стоимость индексатора **ограничена независимо от глубины**. -/
-theorem treeKeys_lt_log (K₀ s r : ℝ) (L : ℕ) (hK : 0 < K₀) (hs : 0 < s) (hr : 1 < r)
+/-- **Логарифмическая стоимость**: при `r^L = K₀/s` число сканируемых ключей
+`s(1 + r·log_r(K₀/s))` — растёт **логарифмически** по `K₀`, не линейно. -/
+theorem beamKeys_log (K₀ s r : ℝ) (L : ℕ) (hr : 1 < r) (hK : K₀ ≠ 0)
     (hfull : r ^ L = K₀ / s) :
-    treeKeys K₀ s r L < s + K₀ / (r - 1) := by
-  rw [treeKeys_at_full_depth K₀ s r L hK hs hr.ne' hfull]
-  have h1 : s * ((K₀ / s - 1) / (r - 1)) < s * ((K₀ / s) / (r - 1)) := by
-    apply (mul_lt_mul_of_pos_left _ hs)
-    rw [div_lt_div_iff₀ (by linarith) (by linarith)]
-    have hK0 : 0 < K₀ / s := div_pos hK hs
-    linarith
-  have h2 : s * ((K₀ / s) / (r - 1)) = K₀ / (r - 1) := by field_simp
-  rw [h2] at h1
-  rw [show s + s * ((r ^ L - 1) / (r - 1)) = s + s * ((K₀ / s - 1) / (r - 1)) from
-    congrArg (fun x => s + s * ((x - 1) / (r - 1))) hfull]
-  exact add_lt_add_right h1 s
+    beamKeys K₀ s r L = s * (1 + r * (Real.log (K₀ / s) / Real.log r)) := by
+  rw [beamKeys_at_full_depth K₀ s r L hfull hK]
+  have hL : (L:ℝ) * Real.log r = Real.log (K₀ / s) := by
+    have h1 : Real.log (r ^ L) = Real.log (K₀ / s) := by rw [hfull]
+    rw [Real.log_pow] at h1
+    exact h1
+  have hlogr : Real.log r ≠ 0 := (Real.log_pos hr).ne'
+  have hL' : (L:ℝ) = Real.log (K₀ / s) / Real.log r := (eq_div_iff hlogr).2 hL
+  rw [hL']
+  ring
+
+/-- Числовой якорь: `K₀ = 65536, s = 4, r = 4, L = 7` (`4^7 = 16384 = K₀/s`):
+beam `s + L·s·r = 116`; прежняя модель `s·Σ_{i<7} 4^i = 4·5461 = 21844` (в ≈188× хуже);
+2-уровневый оптимум `2√(K₀·s) = 1024`. -/
+example : (4:ℝ) + 7 * 4 * 4 = 116 := by norm_num
 
 end Hagi.Model.MSA2TreeOptimal

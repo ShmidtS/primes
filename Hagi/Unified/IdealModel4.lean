@@ -12,8 +12,10 @@ max(F/Rc, B/Rb) + Tl`): две модели с одинаковыми байта
 в сотни раз (LowRankPolar: ×386). Ниже — честное расширение до **четырёх осей**:
 
 * `Axes4 S := (obj, risk, bytes, flops)`; `Dominates4`, `Pareto4`.
-* `pareto4_implies_pareto3`: доминирование по 4 осям влечёт доминирование по 3 —
-  Парето-множество только сужается (добавление оси FLOPs не «бесплатно»).
+* `Dominates4` строгое по всем 4 осям (аудит: без строгого улучшения по flops
+  равные по 3 осям, но дешёвые по FLOPs не доминируют). Замечание: ни `Pareto3 ⇒ Pareto4`,
+  ни обратное — без дополнительных посылок (4-осевое доминирование с улучшением только по
+  flops не является 3-осевым; 3-осевое не требует `flops`).
 * `ideal4_is_bytes_flops_minimization`: при равных obj/risk минимум байт **и** FLOPs
   даёт Парето-точку по 4 осям (обобщение `ideal_is_bytes_minimization`).
 * `wallclock_mono`: `wallClock` монотонна по `F` и `B` ⇒ Парето по (bytes, flops)
@@ -39,37 +41,29 @@ def Axes4.toAxes (ax : Axes4 S) : IdealModel.Axes S where
   risk := ax.risk
   bytes := ax.bytes
 
-/-- `Q` доминирует `P` по четырём осям. -/
+/-- `Q` доминирует `P` по четырём осям: не хуже по всем и строго лучше хотя бы по одной
+(включая `flops` — аудит: без этого равные по 3 осям, но дешёвые по FLOPs не доминируют). -/
 def Dominates4 (S : Type*) (ax : Axes4 S) (P Q : S) : Prop :=
-  IdealModel.Dominates ax.toAxes P Q ∧ ax.flops Q ≤ ax.flops P
+  ax.obj Q ≤ ax.obj P ∧ ax.risk Q ≤ ax.risk P ∧ ax.bytes Q ≤ ax.bytes P ∧ ax.flops Q ≤ ax.flops P
+    ∧ (ax.obj Q < ax.obj P ∨ ax.risk Q < ax.risk P ∨ ax.bytes Q < ax.bytes P ∨ ax.flops Q < ax.flops P)
 
 /-- Парето-точка по четырём осям. -/
 def Pareto4 (S : Type*) (ax : Axes4 S) (P : S) : Prop := ∀ Q : S, ¬ Dominates4 S ax P Q
 
-/-- **Добавление оси сужает Парето-множество**: Парето по 3 осям ⇒ Парето по 4
-(4-осевое доминирование влечёт 3-осевое). -/
-theorem pareto3_implies_pareto4 (ax : Axes4 S) (P : S) (h : IdealModel.Pareto ax.toAxes P) :
-    Pareto4 S ax P := by
-  rintro Q ⟨hdom, _⟩
-  exact h Q hdom
-
-/-- **Идеал по 4 осям**: при фиксированных obj и risk минимум байт и FLOPs даёт
-Парето-точку (обобщение `ideal_is_bytes_minimization`). -/
 theorem ideal4_is_bytes_flops_minimization (ax : Axes4 S) (P : S)
     (hmin : ∀ Q : S, ax.risk Q ≤ ax.risk P → ax.obj P ≤ ax.obj Q ∧ ax.risk P ≤ ax.risk Q
       ∧ (ax.obj P = ax.obj Q → ax.bytes P ≤ ax.bytes Q ∧ ax.flops P ≤ ax.flops Q)) :
     Pareto4 S ax P := by
   intro Q hdom
-  obtain ⟨hdom3, h5⟩ := hdom
-  change ax.obj Q ≤ ax.obj P ∧ ax.risk Q ≤ ax.risk P ∧ ax.bytes Q ≤ ax.bytes P ∧ _ at hdom3
-  obtain ⟨h1, h2, h3, h4⟩ := hdom3
+  obtain ⟨h1, h2, h3, h5, h4⟩ := hdom
   obtain ⟨hobj, hrisk, hboth⟩ := hmin Q h2
   have heq : ax.obj P = ax.obj Q := le_antisymm hobj h1
   obtain ⟨hbytes, hflops⟩ := hboth heq
-  rcases h4 with h | h | h
+  rcases h4 with h | h | h | h
   · exact absurd h (not_lt_of_ge hobj)
   · exact absurd h (not_lt_of_ge hrisk)
   · exact absurd hbytes (not_le_of_gt h)
+  · exact absurd hflops (not_le_of_gt h)
 
 /-- **wallclock монотонна** по FLOPs и байтам (roofline + launch). -/
 theorem wallclock_mono (F₁ F₂ B₁ B₂ Rc Rb Tl : ℝ) (hRc : 0 < Rc) (hRb : 0 < Rb)
