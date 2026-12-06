@@ -126,4 +126,45 @@ theorem softmax_sub_eq_zero [Nonempty V] (z h : V → ℝ) (hz : ∀ j, h j = 0)
   unfold softmax
   simp only [hz, add_zero]
 
+section CEGradBound
+
+/-- **Градиент CE по логитам ограничен `√2` (L2).** Для вероятностного `p` (`p ≥ 0`,
+`Σ p = 1`) и one-hot `y`: `‖p − e_y‖₂² = Σ p_j² − 2·p_y + 1 ≤ Σ p_j − 2·p_y + 1 = 2·(1 − p_y) ≤ 2`.
+Это **теоретическая** константа Липшица CE по логитам — заменяет h_emp_lip для
+softmax-слоя: `κ_layer ≤ √2·‖X‖₂ → ℝ`-часть, измерять нужно только норму входа. -/
+theorem ce_grad_l2_sq_le_two {V : Type} [Fintype V] [DecidableEq V] (p : V → ℝ) (y : V)
+    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) :
+    ∑ j, (p j - if j = y then 1 else 0) ^ 2 ≤ 2 := by
+  have hle1 : ∀ j, p j ≤ 1 := by
+    intro j
+    have : p j ≤ ∑ k, p k := Finset.single_le_sum (fun k _ => hp k) (Finset.mem_univ j)
+    rw [hps] at this
+    exact this
+  have hsq : ∀ j, (p j) ^ 2 ≤ p j := by
+    intro j
+    have h := mul_le_mul_of_nonneg_left (hle1 j) (hp j)
+    nlinarith
+  have hsumsq : ∑ j, (p j) ^ 2 ≤ ∑ j, p j := Finset.sum_le_sum fun j _ => hsq j
+  have hsplit : ∑ j, (p j - if j = y then 1 else 0) ^ 2
+      = ∑ j, (p j) ^ 2 - 2 * p y + 1 := by
+    have h1 : ∀ j, ((p j - if j = y then 1 else 0) ^ 2 : ℝ)
+        = (p j) ^ 2 - 2 * p j * (if j = y then 1 else 0) + (if j = y then 1 else 0) ^ 2 := by
+      intro j
+      split <;> ring
+    simp only [h1, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    have h2 : (∑ j, (2 * p j * (if j = y then 1 else 0) : ℝ)) = 2 * p y := by
+      simpa using Finset.sum_eq_single (f := fun j => 2 * p j * (if j = y then 1 else 0)) y
+        (fun j _ hj => by rw [if_neg hj]; ring) (fun h => absurd (Finset.mem_univ y) h)
+    have h3 : (∑ j, ((if j = y then 1 else 0) ^ 2 : ℝ)) = 1 := by
+      simpa using Finset.sum_eq_single (f := fun j => ((if j = y then 1 else 0) ^ 2 : ℝ)) y
+        (fun j _ hj => by simp [hj]) (fun h => absurd (Finset.mem_univ y) h)
+    rw [h2, h3]
+  rw [hsplit]
+  have h2 := hsumsq
+  rw [hps] at h2
+  have hy : 0 ≤ p y := hp y
+  linarith
+
+end CEGradBound
+
 end Hagi.Model.SoftmaxPerturb
