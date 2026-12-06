@@ -1991,7 +1991,8 @@ Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
 **Открыто (подтверждено):**
 1. `ALGORITHMS.md` §3.11 п.4–6, §3.12a п.6–7 — исправлено в этом коммите (знак g(η*)<0
    строго, η=A/(2C), ρ=0 ⇒ 4A/R², drop 2A²/R²).
-2. `unified.py:1419/1440` — worst-domain гейт: `n_states = n_eval` без `× m` доменов. По
+2. **ОТКРЫТО.** `unified.py:1419/1440` — worst-domain гейт: `n_states = n_eval` без `× m` доменов;
+   `WORST_GATE_BONF = 16` (886) — Bonferroni на 16, а не на m. По
    `EmpiricalBernstein.eb_all_states` union bound должен покрывать все оценённые состояния:
    `n_states = n_eval * m` (иначе ложный откат ≤ (m/16)·α при Bonferroni/16).
    Формализовано: `EmpiricalBernstein.eb_all_states_multidomain` (m = e·d, L = ln(2ed/α)) и
@@ -2000,11 +2001,16 @@ Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
    Формализовано `MuonEpsGain.eb_radius_le_of_n`: n ≥ 8σ̂²L/ε² и n ≥ 4bL/ε (L = ln(2m/α))
    ⇒ радиус ≤ ε; для b = 1, σ² ≈ 1, m ≤ 400, α = 0.05, ε = 0.25: n* ≈ 600. Не принимать домены
    с меньшим числом окон (ANCHOR_MIN_WINDOWS = 32 → динамический n*).
-4. `growth` L = CE (`unified.py:400`) и `certified_step` без ρ (`optimal_lm.py:1460`):
-   в growth-гейте подставляется CE вместо S = ‖w_o‖²Σ‖x‖² (телеметрия `PROPOSAL #11`),
-   в certified_step — η = 4A/R² без 2ρ‖D‖² (`BennettNonlinear`: η = A/(2C), C = R²/8 + 2ρ‖u‖²).
-5. BypassBoost: жёсткий ε=1e-3 при n=3…6 → Clopper–Pearson ε_w(n) (`BypassBoostCalib`);
-   `PLATEAU_EPS = max(0.005, 2σ)` — в коде уже `max(PLATEAU_EPS, 2σ_holdout)` (1095) ✓.
+4. ~~`growth` L = CE и `certified_step` без ρ~~ — ЗАКРЫТО в коде: `certified_step` использует
+   `C = R2_sum/8 + 2ρ·D_sq`, `η_cert = A/(2C)` (`optimal_lm.py:2000–2002`); L измеряется
+   `derived_lipschitz` (`G²R²/(4a²)`), подстановки CE вместо L в HEAD нет.
+5. ~~BypassBoost жёсткий ε~~ — ЗАКРЫТО: цель `ε = 1 − w·δ^{1/(n+1)}` (`bypass_rel`,
+   `optimal_lm.py:711, 863, 868`) — Clopper–Pearson (`BypassBoostCalib`).
+   `PLATEAU_EPS = max(0.005, 2σ_holdout)` ✓.
+5a. `TwoCutoffAccum._accum_step` (`1e55409`) — `step_invariant` ✓ (аккумулятор float64
+   ниже разрешения p.dtype).
+5b. `MUON_L_MIN_STEP = 1e-4`, `MUON_L_CAP = 1000` (`131cf8f`) — `secant_noise_blowup` ✓.
+5c. `ANCHOR_MIN_WINDOWS` → динамический радиус (`e577d45`, `eb_radius_le_of_n`) ✓.
 6. Открытые теоремы §5 аудита (Table3MatrixCert композиция, IsOptimalOn на CondFamily,
    branchscale_minmax достижимость, Levin-амортизация макросов, 106 h_emp_*) — в рабочем
    плане; hE (Hoeffding) и Jackson — заблокированы отсутствием лемм в Mathlib.
