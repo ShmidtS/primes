@@ -168,7 +168,8 @@
     не применение границы. Это дешёвая страховка от рассинхронизации единиц, которую
     комментарии не ловят.
 
-13g ОСТАЁТСЯ ОТКРЫТЫМ (проверка 3757750): optimal_lm.py:840–847 по-прежнему `_n_new = d_i.size`,
+13g. **ЗАКРЫТ (a0ce909: `ANYTIME_MODE = "mean"`, `_y_w = λ·d_i`).** Доказано `mean_window_bound`/`cosh_dominate_mean_window`: среднее окна лежит в [−c, c], κ_w = ln cosh(λc) (13i) применима без множителя m. История: 13g ОСТАВАЛСЯ ОТКРЫТЫМ (проверка 3757750): optimal_lm.py:840–847 по-прежнему `_n_new = d_i.size`,
+ (проверка 3757750): optimal_lm.py:840–847 по-прежнему `_n_new = d_i.size`,
     `stop_sum[0] += λ·d_i.sum()`, `any_hist.extend(d_i.tolist())` — сумма по элементам с
 13i. **κ_max = ln cosh(λc), не (e^{λc}−1−λc)/4 (OmniHAGI v2 §А.2; доказано
 `cosh_dominate_bounded`).** `optimal_lm.py:1146`: `ANY_KAPPA = (e^{λc}−1−λc)/4` —

@@ -518,4 +518,44 @@ theorem positive_drift_mgf_gt_one {V : Type*} [Fintype V] (q : V → ℝ) (X : V
 
 end PositiveDrift
 
+section MeanUnits
+
+/-- **13g: mean-режим anytime корректен.** Для окна из `m ≥ 1` элементов `d_j ∈ [−c, c]`
+среднее `d̄ = (1/m)Σ d_j` лежит в `[−c, c]` — тот же bound `c`, что и у элементов, поэтому
+`κ_w = ln cosh(λc)` применима к `λ·d̄` без множителя `m` (sum-режим требовал бы `λ·c·m < 3`
+и размах `2cm`; `anytime_sum_units_fails`). HAGI_v2: `ANYTIME_MODE = "mean"`,
+`_y_w = λ·d_i` (`d_i = mean_j`), `κ_w = ln cosh(λc)` (13i). -/
+theorem mean_window_bound {m : ℕ} (hm : 0 < m) (d : Fin m → ℝ) (c : ℝ)
+    (hd : ∀ j, -c ≤ d j ∧ d j ≤ c) :
+    -c ≤ (∑ j, d j) / (m:ℝ) ∧ (∑ j, d j) / (m:ℝ) ≤ c := by
+  have hlo : -c ≤ (∑ j, d j) / (m:ℝ) := by
+    rw [le_div_iff₀ (by exact_mod_cast hm : (0:ℝ) < m)]
+    calc -c * (m:ℝ) = ∑ j : Fin m, -c := by simp [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ j, d j := Finset.sum_le_sum fun j _ => (hd j).1
+  have hhi : (∑ j, d j) / (m:ℝ) ≤ c := by
+    rw [div_le_iff₀ (by exact_mod_cast hm : (0:ℝ) < m)]
+    calc ∑ j, d j ≤ ∑ j, c := Finset.sum_le_sum fun j _ => (hd j).2
+      _ = c * (m:ℝ) := by simp [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  constructor <;> linarith
+
+/-- **κ_w = ln cosh(λc) валидна для среднего по окну** (следствие `cosh_dominate_bounded`
+с равномерными весами `1/m` и `E[d̄] ≤ 0`). -/
+theorem cosh_dominate_mean_window {m : ℕ} (hm : 0 < m) (d : Fin m → ℝ) (c lam : ℝ)
+    (hd : ∀ j, -c ≤ d j ∧ d j ≤ c) (hc : 0 < c) (hlam : 0 ≤ lam)
+    (hmean : (∑ j, d j) / (m:ℝ) ≤ 0) :
+    (∑ j, (1 / (m:ℝ)) * Real.exp (lam * d j)) ≤ Real.cosh (lam * c) := by
+  have hq0 : ∀ j : Fin m, (0:ℝ) ≤ 1 / (m:ℝ) := fun _ => (one_div_pos.mpr (by exact_mod_cast hm)).le
+  have hq1 : (∑ j : Fin m, (1 / (m:ℝ))) = 1 := by
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have hm' : (m:ℝ) ≠ 0 := by exact_mod_cast hm.ne'
+    simp only [Fintype.card_fin, Nat.cast_ofNat, one_div]
+    exact mul_inv_cancel₀ hm'
+  have h2 : (1 / (m:ℝ)) * (∑ j, d j) = (∑ j, d j) / (m:ℝ) := by ring
+  have hmw : (∑ j : Fin m, (1 / (m:ℝ)) * d j) ≤ 0 := by
+    rw [← Finset.mul_sum, h2]
+    exact hmean
+  exact cosh_dominate_bounded m (fun _ => 1 / (m:ℝ)) d lam c hq0 hq1 hd hmw hc hlam
+
+end MeanUnits
+
 end Hagi.Probability.DiscreteVille
