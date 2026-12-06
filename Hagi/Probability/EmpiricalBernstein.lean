@@ -434,4 +434,24 @@ theorem repair_accept_sound (μ μhat ε : ℝ) (hε : 0 < ε) (hbound : |μhat 
     (hμ : μ ≤ 0) (hd : ε < μhat) : False := by
   nlinarith [lt_of_abs_lt hbound, hε]
 
+/-- **Односторонняя версия для гейта `gain > margin`** (unified.py): код использует
+двустороннюю границу `ε` как порог для выигрыша `d > ε` — это консервативно:
+`P(μ̂ − μ < ε) ≥ P(|μ̂ − μ| < ε) ≥ 1 − α`. Односторонняя Бернштейновская граница дала бы
+`L = ln(m/α)` вместо `ln(2m/α)` — экономия `≈ ln 2` в логарифме (≈ 3 % ширины при m=10);
+пока не требуется (KISS). -/
+theorem eb_one_sided_of_two (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (n : ℕ) (Y : (Fin n → V) → ℝ) (ε : ℝ) :
+    prodPq (fun _ => q) (fun ω => |Y ω| < ε) ≤ prodPq (fun _ => q) (fun ω => Y ω < ε) := by
+  have hp : IsProbSys (fun _ : Fin n => q) := fun i => ⟨hq0, hq1⟩
+  exact prodPq_mono (fun _ : Fin n => q) hp _ _ (fun ω h => lt_of_abs_lt h)
+
+/-- Оценка экономии: `ln(2m/α) − ln(m/α) = ln 2` — константа, не зависящая от m и α. -/
+theorem eb_one_sided_log_gap (m : ℕ) (alpha : ℝ) (hm : 0 < m) (hα : 0 < alpha) :
+    Real.log (2 * m / alpha) - Real.log (m / alpha) = Real.log 2 := by
+  have e : (2 * (m:ℝ)) / alpha = 2 * ((m:ℝ) / alpha) := by ring
+  have hm' : (0:ℝ) < (m:ℝ) := Nat.cast_pos.2 hm
+  have hma : (m:ℝ) / alpha ≠ 0 := (div_pos hm' hα).ne'
+  rw [e, Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hma, Real.log_div (ne_of_gt hm') (ne_of_gt hα)]
+  ring
+
 end Hagi.Probability
