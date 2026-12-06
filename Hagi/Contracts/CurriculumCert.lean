@@ -256,6 +256,43 @@ theorem curriculum_steps_kkt_attained (n : ℕ) (Δ : Fin n → ℝ) (D : ℝ)
     rw [Finset.sum_congr rfl fun i _ => h1 i, ← Finset.sum_div, ← Finset.sum_mul, div_eq_mul_inv]
     ring
 
+/-- **Forgetting-aware dual bound (ККТ с ограничением забывания).** Задача: min `Σ Δ_i/d_i`
+при `Σ d_i = D`, `Σ w_i d_i ≤ W` (w_i = ρ_i — коэффициент забывания домена, W ≤ 0.10·D).
+Лагранжиан `L = ΣΔ/d + λ(Σd − D) + μ(Σw d − W)`; стационарность: `d_i = √(Δ_i/(λ+μw_i))`.
+Для любых λ ≥ 0, μ ≥ 0 с `λD + μW > 0` верна двойственная нижняя граница
+`F(d) ≥ (Σ √(Δ_i(λ+μw_i)))²/(λD + μW)` — Коши с `a_i = √(Δ_i/d_i)`, `b_i = √(v_i d_i)`, `v = λ+μw`.
+При μ = 0, λ = 1 — 14j. Максимум по (λ, μ) — точное значение (сильная двойственность,
+F выпукла). Домен с большим забыванием w_i получает долю `∝ √(Δ_i/(λ+μw_i))` — меньше. -/
+theorem curriculum_forget_dual_bound (n : ℕ) (Δ d w : Fin n → ℝ) (D W lam mu : ℝ)
+    (hΔ : ∀ i, 0 < Δ i) (hd : ∀ i, 0 < d i) (hw : ∀ i, 0 ≤ w i)
+    (hD : 0 < D) (hW : 0 ≤ W) (hlam : 0 ≤ lam) (hmu : 0 ≤ mu)
+    (hsum : (∑ i, d i) = D) (hforget : (∑ i, w i * d i) ≤ W) :
+    (∑ i, Real.sqrt (Δ i * (lam + mu * w i))) ^ 2
+      ≤ (∑ i, Δ i / d i) * (lam * D + mu * W) := by
+  have hv : ∀ i, 0 ≤ lam + mu * w i := fun i => add_nonneg hlam (mul_nonneg hmu (hw i))
+  have hC := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n))
+    (fun i => Real.sqrt (Δ i / d i)) (fun i => Real.sqrt ((lam + mu * w i) * d i))
+  have ha : ∀ i, Real.sqrt (Δ i / d i) ^ 2 = Δ i / d i := fun i => Real.sq_sqrt (div_pos (hΔ i) (hd i)).le
+  have hb : ∀ i, Real.sqrt ((lam + mu * w i) * d i) ^ 2 = (lam + mu * w i) * d i :=
+    fun i => Real.sq_sqrt (mul_nonneg (hv i) (hd i).le)
+  have hab : ∀ i, Real.sqrt (Δ i / d i) * Real.sqrt ((lam + mu * w i) * d i)
+      = Real.sqrt (Δ i * (lam + mu * w i)) := by
+    intro i
+    rw [← Real.sqrt_mul (div_pos (hΔ i) (hd i)).le]
+    congr 1
+    field_simp [ne_of_gt (hd i)]
+  simp only [ha, hb, hab] at hC
+  have hsumw : (∑ i, (lam + mu * w i) * d i) = lam * D + mu * (∑ i, w i * d i) := by
+    have hterm : ∀ i, (lam + mu * w i) * d i = lam * d i + mu * (w i * d i) := fun i => by ring
+    rw [Finset.sum_congr rfl fun i _ => hterm i, Finset.sum_add_distrib, ← Finset.mul_sum, hsum,
+      ← Finset.mul_sum]
+  rw [hsumw] at hC
+  have hF : 0 ≤ ∑ i, Δ i / d i := Finset.sum_nonneg fun i _ => (div_pos (hΔ i) (hd i)).le
+  refine hC.trans (mul_le_mul_of_nonneg_left ?_ hF)
+  exact add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hforget hmu)
+
 end CurriculumKKT
+
+
 
 end Hagi.Contracts.CurriculumCert
