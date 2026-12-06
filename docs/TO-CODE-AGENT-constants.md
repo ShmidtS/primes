@@ -1994,7 +1994,8 @@ Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
 2. `unified.py:1419/1440` — worst-domain гейт: `n_states = n_eval` без `× m` доменов. По
    `EmpiricalBernstein.eb_all_states` union bound должен покрывать все оценённые состояния:
    `n_states = n_eval * m` (иначе ложный откат ≤ (m/16)·α при Bonferroni/16).
-   Формализовать `eb_all_states_multidomain` — та же теорема, m = n_eval·m_dom.
+   Формализовано: `EmpiricalBernstein.eb_all_states_multidomain` (m = e·d, L = ln(2ed/α)) и
+   `multidomain_log_understated` (занижение на ln d ⇒ риск ≤ d·α). Исправить `n_states = n_eval * m`.
 3. `ANCHOR_MIN_WINDOWS = 32` (`unified.py:906`): при 32 окнах EB-радиус ≫ допуска 0.25.
    Требовать `n ≥ n*` из `paired_margin_eb` обратной задачи (для c=1, α=0.05, ε=0.25:
    n* ≈ 463); не принимать домены с меньшим числом окон (как пункты 2–3 аудита).

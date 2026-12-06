@@ -544,6 +544,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `eb_all_states` | сквозная EB-граница: все m оценённых состояний внутри `ε(L=ln(2m/α))` с вероятностью ≥ 1−α (union bound, без независимости) — paired_margin_eb(n_states) | proved |
   | `eb_union_log_form`/`union_bound_complement` | paired_margin_eb с n_states: L = ln(2m/α) — EB + union bound по m состояниям (код точен) | proved |
   | `repair_accept_sound` | на «хорошем» событии EB принятие с `μ̂ > ε` при `μ ≤ 0` невозможно ⇒ риск ложного принятия ≤ α (gain > margin) | proved |
+  | `eb_all_states_multidomain`/`multidomain_log_understated` | worst-domain гейт: m = e·d серий, L = ln(2ed/α); n_states = e занижает на ln d (риск ≤ d·α) | proved |
+  | `eb_one_sided_of_two`/`eb_one_sided_log_gap` | двусторонняя EB ⊃ односторонняя; экономия ln 2 (не требуется) | proved |
 - [EntropyConvexity.lean](Hagi/Probability/EntropyConvexity.lean) — для положительных a, b: Σa·ln(Σa/Σb) ≤ Σ a·ln(a/b); KL выпукла по первому аргументу при 0 < λ < 1 и положительных — `log_sum_ineq`, `kl_convex_first`
 - [ExpChord.lean](Hagi/Probability/ExpChord.lean) — хорда экспоненты есть псевдоним Hagi.Foundations.exp_chord_r; для положительного нормированного q и a ≤ g ≤ b, a < b, центрированный MGF ограничивается хордой между a — `exp_chord`, `Hagi.Foundations.exp_chord_r`, `hoeffding_chord_mgf`
 - [FannesPinsker.lean](Hagi/Probability/FannesPinsker.lean) — **CMI iteration** (final assembly of the bounded-CMI route): given per-pair swap gaps `Δ i`, each bounded by its stability term plus information term (`Δ i ≤ stab i + 2√(KL i)` — the `gen_pair_bound` sup-pair bound), the AVERAGE gap obeys the square-root ra… — `cmi_iteration`

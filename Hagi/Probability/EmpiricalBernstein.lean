@@ -454,4 +454,68 @@ theorem eb_one_sided_log_gap (m : ℕ) (alpha : ℝ) (hm : 0 < m) (hα : 0 < alp
   rw [e, Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hma, Real.log_div (ne_of_gt hm') (ne_of_gt hα)]
   ring
 
+/-- **Многодоменный worst-domain гейт** (`unified.py:1419/1440`, TO-CODE 86 п.2): если
+оценено `e` состояний в каждом из `d` доменов, то число оценённых серий равно `m = e·d`,
+и `L = ln(2·e·d/α)`; при `n_states = e` (без `× d`) граница занижена: вероятность «хотя
+бы одна серия вне границы» ≤ d·α, а не α. Следствие `eb_all_states` для `X' (e·k + j) = X k j`. -/
+theorem eb_all_states_multidomain (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : ℕ → ℕ → ∀ t, (Fin t → V) → ℝ)
+    (b : ℝ) (hb : 0 ≤ b) (hbnd : ∀ k j t pref, |X k j t pref| ≤ b)
+    (sig : ℝ) (hsig : 0 < sig)
+    (hmean : ∀ k j t pref,
+      ∑ v, q v * X k j (t + 1) (Fin.snoc (α := fun _ => V) pref v) = 0)
+    (hvar : ∀ k j t pref,
+      ∑ v, q v * (X k j (t + 1) (Fin.snoc (α := fun _ => V) pref v)) ^ 2 ≤ sig)
+    (n : ℕ) (hn : 0 < n)
+    (e d : ℕ) (he : 0 < e) (hd : 0 < d) (alpha : ℝ) (halpha1 : 0 < alpha) (halpha2 : alpha < 1) :
+    1 - alpha ≤ prodPq (fun _ => q)
+      (fun ω => ∀ k < e, ∀ j < d,
+        |azumaSum (X k j) n ω / (n : ℝ)| <
+          Real.sqrt (2 * sig * Real.log (2 * (e * d) / alpha) / (n : ℝ))
+            + 2 * b * Real.log (2 * (e * d) / alpha) / (n : ℝ)) := by
+  have hm : 0 < e * d := mul_pos he hd
+  have h := eb_all_states (m := e * d) q hq0 hq1
+    (fun i => X (i / d) (i % d)) b hb (fun i => hbnd (i / d) (i % d)) sig hsig
+    (fun i => hmean (i / d) (i % d)) (fun i => hvar (i / d) (i % d)) n hn hm alpha halpha1 halpha2
+  have key : ∀ ω : Fin n → V,
+      (∀ i < e * d, |azumaSum (X (i / d) (i % d)) n ω / (n : ℝ)| <
+          Real.sqrt (2 * sig * Real.log (2 * (e * d) / alpha) / (n : ℝ))
+            + 2 * b * Real.log (2 * (e * d) / alpha) / (n : ℝ)) →
+      ∀ k < e, ∀ j < d,
+        |azumaSum (X k j) n ω / (n : ℝ)| <
+          Real.sqrt (2 * sig * Real.log (2 * (e * d) / alpha) / (n : ℝ))
+            + 2 * b * Real.log (2 * (e * d) / alpha) / (n : ℝ) := by
+    intro ω h k hk j hj
+    have hi : k * d + j < e * d := by
+      have : k * d + j < k * d + d := by omega
+      calc k * d + j < k * d + d := this
+        _ = (k + 1) * d := by ring
+        _ ≤ e * d := by
+          have : k + 1 ≤ e := by omega
+          exact Nat.mul_le_mul_right d this
+    have hidx : (k * d + j) / d = k ∧ (k * d + j) % d = j := by
+      constructor
+      · rw [Nat.mul_comm k d, Nat.mul_add_div hd k j, Nat.div_eq_of_lt hj, Nat.add_zero]
+      · rw [Nat.mul_comm k d, Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hj]
+    have hh := h (k * d + j) hi
+    rwa [hidx.1, hidx.2] at hh
+  have hmono := prodPq_mono (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩) _ _ key
+  exact le_trans h (by simpa using hmono)
+
+/-- Ошибка при `n_states = e` вместо `e·d`: логарифм меньше на `ln d`, вероятность
+ложного отката до `d·α` (Bonferroni при α/16 → (d/16)·α). -/
+theorem multidomain_log_understated (e d : ℕ) (alpha : ℝ) (he : 0 < e) (hd : 1 < d)
+    (hα : 0 < alpha) : Real.log (2 * (e * d) / alpha) - Real.log (2 * e / alpha) = Real.log d := by
+  have hd0 : 0 < d := Nat.zero_lt_of_lt hd
+  have he' : (0:ℝ) < e := Nat.cast_pos.2 he
+  have hd' : (0:ℝ) < d := Nat.cast_pos.2 hd0
+  have hea : (e:ℝ) / alpha ≠ 0 := (div_pos he' hα).ne'
+  have e1 : (2 * ((e:ℝ) * d)) / alpha = 2 * ((e:ℝ) * d / alpha) := by ring
+  have e2 : ((e:ℝ) * d) / alpha = (e:ℝ) / alpha * d := by ring
+  have e3 : (2 * (e:ℝ)) / alpha = 2 * ((e:ℝ) / alpha) := by ring
+  rw [e1, e2, e3, Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (by positivity),
+    Real.log_mul hea (ne_of_gt hd'), Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hea]
+  ring
+
 end Hagi.Probability
