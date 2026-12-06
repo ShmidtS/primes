@@ -1978,3 +1978,31 @@ Armijo-критерий (TO-CODE 80) с константой `c = (‖G‖+ε)/2
 **Аудит `627b69c` (затухание hurt β=0.5) — принят**: `hurt ← β·hurt + Δ` — точно `hurt_decay_bound` (инвариант `hurt ≤ Δmax/(1−β) = 2·Δmax`); `eb_all_states` + `repair_accept_sound`: принятие `gain > margin(n_states)` ошибочно с вероятностью ≤ 0.05.
 
 **Аудит `72a046e` (продолжение ремонта квотами только при вреде у меньшинства, `REPAIR_HURT_FRAC = 0.3`) — принят**: `share_mono_Δ` смещает квоты только при *относительных* различиях стоимости; при вреде у большинства доменов равномерная добавка `hurt` почти не меняет нормированные доли — квоты бессильны (стоп корректен). Согласовано с `hurt_decay_bound` (β=0.5). Замечание: порог `0.1` для «заметного» вреда и `0.3` — эмпирика; формального обоснования порога нет (фиксируется как гиперпараметр).
+
+## 86. Сверка внешнего аудита (6.1–6.2) с кодом HEAD — что реально открыто
+
+Проверено по `C:\HAGI_v2` (HEAD 72a046e) и Lean-теоремам `primes`. Пункты аудита, уже
+закрытые в коде (повторно применять не нужно): 13g anytime units (`ANYTIME_MODE="mean"`,
+`κ_w=ψ(λc)/4`, t = окна), GDN `β_max<2` (`GDN_BETA_MAX`, `gdn_nonexpansive`), BypassBoost
+формула β* + `cert_check bypass.boost_formula`, wf-водонапорение с точным `r*`
+(`waterfill_rstar_closed`), Miller–Madow нет (только KT +½), `grow_width` `rms_eps·d0/d1`,
+Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
+
+**Открыто (подтверждено):**
+1. `ALGORITHMS.md` §3.11 п.4–6, §3.12a п.6–7 — исправлено в этом коммите (знак g(η*)<0
+   строго, η=A/(2C), ρ=0 ⇒ 4A/R², drop 2A²/R²).
+2. `unified.py:1419/1440` — worst-domain гейт: `n_states = n_eval` без `× m` доменов. По
+   `EmpiricalBernstein.eb_all_states` union bound должен покрывать все оценённые состояния:
+   `n_states = n_eval * m` (иначе ложный откат ≤ (m/16)·α при Bonferroni/16).
+   Формализовать `eb_all_states_multidomain` — та же теорема, m = n_eval·m_dom.
+3. `ANCHOR_MIN_WINDOWS = 32` (`unified.py:906`): при 32 окнах EB-радиус ≫ допуска 0.25.
+   Требовать `n ≥ n*` из `paired_margin_eb` обратной задачи (для c=1, α=0.05, ε=0.25:
+   n* ≈ 463); не принимать домены с меньшим числом окон (как пункты 2–3 аудита).
+4. `growth` L = CE (`unified.py:400`) и `certified_step` без ρ (`optimal_lm.py:1460`):
+   в growth-гейте подставляется CE вместо S = ‖w_o‖²Σ‖x‖² (телеметрия `PROPOSAL #11`),
+   в certified_step — η = 4A/R² без 2ρ‖D‖² (`BennettNonlinear`: η = A/(2C), C = R²/8 + 2ρ‖u‖²).
+5. BypassBoost: жёсткий ε=1e-3 при n=3…6 → Clopper–Pearson ε_w(n) (`BypassBoostCalib`);
+   `PLATEAU_EPS = max(0.005, 2σ)` — в коде уже `max(PLATEAU_EPS, 2σ_holdout)` (1095) ✓.
+6. Открытые теоремы §5 аудита (Table3MatrixCert композиция, IsOptimalOn на CondFamily,
+   branchscale_minmax достижимость, Levin-амортизация макросов, 106 h_emp_*) — в рабочем
+   плане; hE (Hoeffding) и Jackson — заблокированы отсутствием лемм в Mathlib.
