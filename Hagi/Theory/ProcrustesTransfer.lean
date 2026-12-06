@@ -1,4 +1,5 @@
 import Hagi.Theory.AutoTransferGate
+import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
 # ProcrustesTransfer — перенос ключей через Procrustes-выравнивание (Plato's Key)
@@ -179,5 +180,138 @@ theorem chain_zero_drift (fAB fHB fAH : EuclideanSpace ℝ n ≃ₗᵢ[ℝ] Eucl
     (hcomp : ∀ z, fAB z = fHB (fAH z)) (zA zB : EuclideanSpace ℝ n) :
     ‖zB - fAB zA‖ = ‖zB - fHB (fAH zA)‖ := by
   rw [hcomp zA]
+
+
+section PermCommute
+
+open Matrix
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+
+/-- **Перестановка коммутирует с любой поэлементной нелинейностью**: для матрицы
+перестановки `P = Equiv.Perm.permMatrix ℝ σ` и `f : ℝ → ℝ` (применяемой покоординатно):
+`(P · (f ∘ x)) = f ∘ (P · x)`. Поэтому венгерский Re-Basin (`P ∈ S_h`) — единственный вид
+выравнивания, который переносит нелинейный FFN (SiLU) **точно**. -/
+theorem perm_commutes_pointwise (σ : Equiv.Perm n) (f : ℝ → ℝ) (x : n → ℝ) :
+    (Equiv.Perm.permMatrix ℝ σ) *ᵥ (fun i => f (x i)) = fun i => f ((Equiv.Perm.permMatrix ℝ σ *ᵥ x) i) := by
+  funext i
+  simp [Matrix.mulVec, dotProduct]
+
+/-- **Критерий**: если для матрицы `R` поэлементный квадрат коммутирует с `R` для всех `x`
+(`(R x)_i² = (R (x²))_i`), то каждый элемент `R_ij` идемпотентен (`R_ij² = R_ij`,
+т.е. `R_ij ∈ {0, 1}`); вместе с ортогональностью это делает `R` матрицей перестановки.
+Поэтому плотная ортогональная калибровка `R ∈ O(h)` (Procrustes) **не может** переносить
+нелинейный FFN точно — только `P ∈ S_h`. -/
+theorem commute_sq_iff_idempotent_entries (R : Matrix n n ℝ)
+    (h : ∀ x : n → ℝ, ∀ i, ((R *ᵥ x) i) ^ 2 = (R *ᵥ (fun j => (x j) ^ 2)) i) (i j : n) :
+    R i j ^ 2 = R i j := by
+  classical
+  have h1 := h (Pi.single j (1 : ℝ)) i
+  have hs : (R *ᵥ (Pi.single j (1 : ℝ))) i = R i j := by
+    simp only [Matrix.mulVec, dotProduct, Pi.single_apply]
+    rw [Finset.sum_eq_single j]
+    · simp
+    · intro b _ hb
+      simp [hb]
+    · intro hnj
+      exact absurd (Finset.mem_univ j) hnj
+  have hs2 : (R *ᵥ (fun k => ((Pi.single j (1 : ℝ) : n → ℝ) k) ^ 2)) i = R i j := by
+    have : (fun k => ((Pi.single j (1 : ℝ) : n → ℝ) k) ^ 2) = Pi.single j (1 : ℝ) := by
+      funext k
+      simp [Pi.single_apply]
+    rw [this, hs]
+  rw [hs, hs2] at h1
+  exact h1
+
+/-- **Ортогональная матрица с идемпотентными элементами — перестановка**: если
+`R Rᵀ = 1` и `∀ i j, R i j ^ 2 = R i j`, то `R = Equiv.Perm.permMatrix ℝ σ` для некоторой `σ`
+(каждая строка содержит ровно одну единицу — сумма квадратов по строке равна 1;
+инъективность `σ` — из ортогональности столбцов). -/
+theorem orthogonal_idempotent_is_perm (R : Matrix n n ℝ) (hR : R * Rᵀ = 1)
+    (hid : ∀ i j, R i j ^ 2 = R i j) :
+    ∃ σ : Equiv.Perm n, R = Equiv.Perm.permMatrix ℝ σ := by
+  classical
+  have h01 : ∀ i j, R i j = 0 ∨ R i j = 1 := by
+    intro i j
+    have h := hid i j
+    have h' : R i j * (R i j - 1) = 0 := by
+      calc R i j * (R i j - 1) = R i j * R i j - R i j := by ring
+        _ = 0 := by rw [← sq, h]; ring
+    rcases mul_eq_zero.1 h' with h0 | h1
+    · exact Or.inl h0
+    · exact Or.inr (by linarith)
+  have hdiag : ∀ i, ∑ j, R i j * R i j = 1 := by
+    intro i
+    have h : (R * Rᵀ) i i = (1 : Matrix n n ℝ) i i := by rw [hR]
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at h
+    simpa using h
+  have hrow : ∀ i, ∃! j, R i j = 1 := by
+    intro i
+    have hsum : ∑ j, (if R i j = 1 then (1:ℝ) else 0) = 1 := by
+      calc ∑ j, (if R i j = 1 then (1:ℝ) else 0) = ∑ j, R i j * R i j := by
+            refine Finset.sum_congr rfl fun j _ => ?_
+            rcases h01 i j with h | h
+            · rw [h]; simp
+            · rw [h]; simp
+        _ = 1 := hdiag i
+    have hex : ∃ j, R i j = 1 := by
+      by_contra hnone
+      push_neg at hnone
+      have h0 : ∑ j, (if R i j = 1 then (1:ℝ) else 0) = 0 :=
+        Finset.sum_eq_zero (fun j _ => by simp [hnone j])
+      rw [hsum] at h0
+      exact absurd h0 (by norm_num)
+    obtain ⟨j₀, hj₀⟩ := hex
+    refine ⟨j₀, hj₀, fun j hj => ?_⟩
+    by_contra hne
+    have hnn : ∀ k ∈ Finset.univ, 0 ≤ (if R i k = 1 then (1:ℝ) else 0) := fun k _ => by split <;> simp
+    have h2 : (2:ℝ) ≤ ∑ k ∈ ({j₀, j} : Finset n), (if R i k = 1 then (1:ℝ) else 0) := by
+      rw [Finset.sum_insert (by simp [Ne.symm hne]), Finset.sum_singleton, if_pos hj₀, if_pos hj]
+      norm_num
+    have hle : ∑ k ∈ ({j₀, j} : Finset n), (if R i k = 1 then (1:ℝ) else 0) ≤
+        ∑ k, (if R i k = 1 then (1:ℝ) else 0) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (fun k _ => Finset.mem_univ k) (fun k _ _ => by split <;> simp)
+    rw [hsum] at hle
+    linarith
+  choose! σ hσ using hrow
+  have hσinv : Function.Injective σ := by
+    intro i₁ i₂ h
+    by_contra hne
+    have h1 : R i₁ (σ i₁) = 1 := (hσ i₁).1
+    have h2 : R i₂ (σ i₁) = 1 := by
+      have hh := (hσ i₂).1
+      rw [← h] at hh
+      exact hh
+    have hRT : Rᵀ * R = 1 := (Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).1 hR
+    have hcol : (∑ i, R i (σ i₁) * R i (σ i₁)) = 1 := by
+      have hc : (Rᵀ * R) (σ i₁) (σ i₁) = (1 : Matrix n n ℝ) (σ i₁) (σ i₁) := by rw [hRT]
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] at hc
+      simpa using hc
+    have hnonneg : ∀ i, 0 ≤ R i (σ i₁) * R i (σ i₁) := fun i => mul_self_nonneg _
+    have h2' : (2:ℝ) ≤ ∑ i ∈ ({i₁, i₂} : Finset n), R i (σ i₁) * R i (σ i₁) := by
+      rw [Finset.sum_insert (by simp [hne]), Finset.sum_singleton, h1, h2]
+      norm_num
+    have hle : ∑ i ∈ ({i₁, i₂} : Finset n), R i (σ i₁) * R i (σ i₁) ≤
+        ∑ i, R i (σ i₁) * R i (σ i₁) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (fun i _ => Finset.mem_univ i) (fun i _ _ => hnonneg i)
+    rw [hcol] at hle
+    linarith
+  have hsurj : Function.Surjective σ := (Finite.surjective_of_injective hσinv)
+  refine ⟨Equiv.ofBijective σ ⟨hσinv, hsurj⟩, ?_⟩
+  ext i j
+  by_cases hje : j = σ i
+  · have h1 : R i j = 1 := by rw [hje]; exact (hσ i).1
+    rw [h1]
+    simp [Equiv.Perm.permMatrix, Equiv.toPEquiv, hje]
+    exact Equiv.ofBijective_apply σ _ i
+  · have h0 : R i j = 0 := by
+      rcases h01 i j with h | h
+      · exact h
+      · exact absurd ((hσ i).2 j h) hje
+    rw [h0]
+    simp [Equiv.Perm.permMatrix, Equiv.toPEquiv, hje]
+    exact Ne.symm hje
+
+end PermCommute
 
 end Hagi.Theory.ProcrustesTransfer
