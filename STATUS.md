@@ -499,6 +499,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `warmup_bounds`/`warmup_mono`/`cos_decay_bounds`/`cos_decay_mono`/`scale_preserves_clip` | расписание шага (warmup 0.2→1, cosine ∈ [ms,1] убывает); масштаб ≤1 сохраняет клип lr | proved |
   | `weighted_cauchy_schwarz`/`weighted_cs_le_one` | взвешенный Коши–Буняковский: `(Σwg)² ≤ (Σw)(Σwg²)`; `Σw ≤ 1 ⇒ m² ≤ v` | proved |
   | `widen_rows_preserves_orth` | widen базиса нулевыми строками `[U;0]` сохраняет `UᵀU=I` — после widen без пере-QR _proj_out остаётся проектором | proved |
+  | `secant_noise_blowup` | секущая при малом ‖Δθ‖ с шумом δ: L̂ ≤ L + δ/h — обоснование MUON_L_MIN_STEP/CAP (131cf8f) | proved |
+  | `eb_radius_le_of_n` | минимальное число окон n*: n ≥ 8σ²L/ε² и n ≥ 4bL/ε ⇒ EB-радиус ≤ ε (ANCHOR_MIN_WINDOWS, TO-CODE 86 п.3) | proved |
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`

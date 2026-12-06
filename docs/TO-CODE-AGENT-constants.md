@@ -1997,8 +1997,9 @@ Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
    Формализовано: `EmpiricalBernstein.eb_all_states_multidomain` (m = e·d, L = ln(2ed/α)) и
    `multidomain_log_understated` (занижение на ln d ⇒ риск ≤ d·α). Исправить `n_states = n_eval * m`.
 3. `ANCHOR_MIN_WINDOWS = 32` (`unified.py:906`): при 32 окнах EB-радиус ≫ допуска 0.25.
-   Требовать `n ≥ n*` из `paired_margin_eb` обратной задачи (для c=1, α=0.05, ε=0.25:
-   n* ≈ 463); не принимать домены с меньшим числом окон (как пункты 2–3 аудита).
+   Формализовано `MuonEpsGain.eb_radius_le_of_n`: n ≥ 8σ̂²L/ε² и n ≥ 4bL/ε (L = ln(2m/α))
+   ⇒ радиус ≤ ε; для b = 1, σ² ≈ 1, m ≤ 400, α = 0.05, ε = 0.25: n* ≈ 600. Не принимать домены
+   с меньшим числом окон (ANCHOR_MIN_WINDOWS = 32 → динамический n*).
 4. `growth` L = CE (`unified.py:400`) и `certified_step` без ρ (`optimal_lm.py:1460`):
    в growth-гейте подставляется CE вместо S = ‖w_o‖²Σ‖x‖² (телеметрия `PROPOSAL #11`),
    в certified_step — η = 4A/R² без 2ρ‖D‖² (`BennettNonlinear`: η = A/(2C), C = R²/8 + 2ρ‖u‖²).

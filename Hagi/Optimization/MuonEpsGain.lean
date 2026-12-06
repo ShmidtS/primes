@@ -982,4 +982,40 @@ theorem adam_wd_grows_below (w lr wd : ℝ) (hlr : 0 < lr) (hwd : 0 < wd) (hl : 
       nlinarith [hc]
     linarith
 
+/-- **Секущая при малом шаге неустойчива** (`optimal_lm.py` `131cf8f`, `MUON_L_MIN_STEP = 1e-4`):
+для L-гладкого градиента с аддитивным шумом δ (float32) `‖g₁ − g₀ + δ‖/‖Δθ‖ = L + δ/‖Δθ‖`
+не ограничена при `‖Δθ‖ → 0`; порог `‖Δθ‖ ≥ h` даёт `L̂ ≤ L + δ/h` — потолок
+(MUON_L_CAP). -/
+theorem secant_noise_blowup (L δ h dθ : ℝ) (hδ : 0 < δ) (hh0 : 0 < h) (hh : h ≤ dθ) (hdθ : 0 < dθ) :
+    (L * dθ + δ) / dθ = L + δ / dθ ∧ L + δ / dθ ≤ L + δ / h := by
+  constructor
+  · field_simp
+  · have h2 : 1 / dθ ≤ 1 / h := one_div_le_one_div_of_le hh0 hh
+    calc L + δ / dθ = L + δ * (1 / dθ) := by ring
+      _ ≤ L + δ * (1 / h) := by linarith [mul_le_mul_of_nonneg_left h2 hδ.le]
+      _ = L + δ / h := by ring
+
+/-- **Минимальное число окон n\*** для EB-радиуса ≤ ε (ANCHOR_MIN_WINDOWS, TO-CODE 86 п.3):
+при `n ≥ 8σ²L/ε²` и `n ≥ 4bL/ε` (L = ln(2m/α)) оба слагаемых границы
+`√(2σ²L/n) + 2bL/n` не превосходят ε/2. -/
+theorem eb_radius_le_of_n (sig b L n ε : ℝ) (hsig : 0 ≤ sig) (hb : 0 ≤ b) (hL : 0 ≤ L)
+    (hn : 0 < n) (hε : 0 < ε) (h1 : 8 * sig ^ 2 * L / ε ^ 2 ≤ n)
+    (h2 : 4 * b * L / ε ≤ n) :
+    Real.sqrt (2 * sig ^ 2 * L / n) + 2 * b * L / n ≤ ε := by
+  have hs : Real.sqrt (2 * sig ^ 2 * L / n) ≤ ε / 2 := by
+    have hsq : Real.sqrt (2 * sig ^ 2 * L / n) ^ 2 = 2 * sig ^ 2 * L / n :=
+      Real.sq_sqrt (by positivity)
+    have hle : Real.sqrt (2 * sig ^ 2 * L / n) ≤ Real.sqrt ((ε / 2) ^ 2) :=
+      (Real.le_sqrt (Real.sqrt_nonneg _) (sq_nonneg (ε / 2))).2 (by
+        rw [hsq, show (ε / 2) ^ 2 = ε ^ 2 / 4 by ring, div_le_iff₀ hn]
+        have := (div_le_iff₀ (sq_pos_of_pos hε)).1 h1
+        nlinarith [mul_nonneg (sq_nonneg sig) hL])
+    rw [Real.sqrt_sq_eq_abs, abs_of_nonneg (show (0:ℝ) ≤ ε / 2 by linarith)] at hle
+    nlinarith [sq_nonneg ε, h1]
+  have hlin : 2 * b * L / n ≤ ε / 2 := by
+    rw [div_le_iff₀ hn]
+    have := (div_le_iff₀ hε).1 h2
+    nlinarith
+  linarith
+
 end Hagi.Optimization.MuonEpsGain
