@@ -431,8 +431,7 @@ theorem branchscale_attained {L : Type} [Fintype L] [Nonempty L] (v : L → ℝ)
     rw [mul_comm B _]; exact mul_div_cancel_left₀ B (ne_of_gt hS)
   · intro l
     rw [Real.sq_sqrt (hpos l)]
-    field_simp
-    ring
+    field_simp [ne_of_gt (hv l), ne_of_gt hS]
 
 end BranchUniformity
 
