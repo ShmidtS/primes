@@ -405,7 +405,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `softmax_sub_le` | `‖h‖_∞ ≤ b ⇒ |softmax(z+h) i − softmax z i| ≤ e^{2b} − 1` (не зависит от z, `T`, словаря) | proved |
   | `softmax_ratio_le` | `p' i ≤ e^{2b}·p i` и `p i ≤ e^{2b}·p' i` | proved |
   | `softmax_sub_eq_zero` | `h = 0 ⇒ p' = p` | proved |
-  | `ce_grad_l2_sq_le_two` | **Теоретическая константа Липшица CE по логитам (замена h_emp_lip слоя)**: для p ≥ 0, Σp = 1, one-hot y: ‖p − e_y‖₂² = Σp² − 2p_y + 1 ≤ 2(1 − p_y) ≤ 2 ⇒ ‖∇_z CE‖₂ ≤ √2; κ_layer ≤ √2·‖X‖ — измерять только норму входа | proved |
+  | `ce_grad_l2_sq_le_two`/`popoviciu_disc`/`ce_hessian_rayleigh_le_one` | **Теоретическая константа Липшица CE по логитам (замена h_emp_lip слоя)**: для p ≥ 0, Σp = 1, one-hot y: ‖p − e_y‖₂² = Σp² − 2p_y + 1 ≤ 2(1 − p_y) ≤ 2 ⇒ ‖∇_z CE‖₂ ≤ √2; κ_layer ≤ √2·‖X‖; Поповичу Var_p(x) ≤ (M−m)²/4; гессиан softmax-CE λ_max ≤ 1 при ‖x‖=1 ⇒ L_CE = σ_max(X)² — теоретическая L-гладкость softmax-головы (замена h_emp_smooth) | proved |
 - [SoftmaxStep.lean](Hagi/Model/SoftmaxStep.lean) — для одномерной CE с логитом w производная равна −1/(1 + e^w), градиент глобально 1/4-липшицев. — `logitCE_deriv`, `grad_lipschitz`
 - [SourceMixture.lean](Hagi/Model/SourceMixture.lean) — если Σλ = 1 и каждый источник нормирован, смесь нормирована; неотрицательность смеси дополнительно требует λ ≥ 0 и p(s, x) ≥ 0. — `mixture_sum_one`, `mixture_nonneg`
 - [SpecDecoding.lean](Hagi/Model/SpecDecoding.lean) — anchorSeq(α, x, n) = ema(1−α, x, n); при 0 ≤ α ≤ 1 и всех x(t) ∈ [lo, hi] вся якорная траектория лежит в [lo, hi]. — `anchor_eq_ema`, `anchor_stable`

@@ -167,4 +167,124 @@ theorem ce_grad_l2_sq_le_two {V : Type} [Fintype V] [DecidableEq V] (p : V → �
 
 end CEGradBound
 
+section Popoviciu
+
+/-- **Поповичу (дискретный):** для `x_i ∈ [m, M]` и вероятностного `p`:
+`Var_p(x) = Σ p_i (x_i − μ)² ≤ (M − m)²/4`, где `μ = Σ p_i x_i`. -/
+theorem popoviciu_disc {V : Type} [Fintype V] (p x : V → ℝ) (m M : ℝ)
+    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) (hx : ∀ j, m ≤ x j ∧ x j ≤ M) :
+    let μ : ℝ := ∑ j, p j * x j
+    (∑ j, p j * (x j - μ) ^ 2) ≤ (M - m) ^ 2 / 4 := by
+  intro μ
+  have hkey : ∀ j, (x j) ^ 2 ≤ (M + m) * x j - M * m := by
+    intro j
+    have h := sub_nonneg.2 (hx j).1
+    have h2 := sub_nonneg.2 (hx j).2
+    nlinarith [mul_nonneg h h2]
+  have hE2 : (∑ j, p j * (x j) ^ 2) ≤ (M + m) * μ - M * m := by
+    calc ∑ j, p j * (x j) ^ 2 ≤ ∑ j, p j * ((M + m) * x j - M * m) :=
+          Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hkey j) (hp j)
+      _ = (M + m) * μ - M * m := by
+          have hsplit : (∑ j, p j * ((M + m) * x j - M * m))
+              = (∑ j, p j * ((M + m) * x j)) - (∑ j, p j * (M * m)) := by
+            rw [← Finset.sum_sub_distrib]
+            exact Finset.sum_congr rfl fun j _ => by ring
+          have h1 : (∑ j, p j * ((M + m) * x j)) = (M + m) * (∑ j, p j * x j) := by
+            rw [Finset.mul_sum]
+            exact Finset.sum_congr rfl fun j _ => by ring
+          have h2 : (∑ j, p j * (M * m)) = M * m := by
+            rw [← Finset.sum_mul, hps, one_mul]
+          rw [hsplit, h1, h2]
+  have hvar : (∑ j, p j * (x j - μ) ^ 2) = (∑ j, p j * (x j) ^ 2) - μ ^ 2 := by
+    have : ∀ j, p j * (x j - μ) ^ 2 = p j * (x j) ^ 2 - 2 * μ * (p j * x j) + (μ ^ 2) * p j := by
+      intro j
+      ring
+    rw [Finset.sum_congr rfl (fun j _ => this j), Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    have h1 : (∑ j, 2 * μ * (p j * x j)) = 2 * μ * (∑ j, p j * x j) := by
+      simp only [Finset.mul_sum]
+    have h2 : (∑ j, (μ ^ 2) * p j) = (∑ j, p j) * μ ^ 2 := by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    rw [h1, h2, hps, one_mul]
+    ring
+  rw [hvar]
+  have hbounds : m ≤ μ ∧ μ ≤ M := by
+    constructor
+    · have : (∑ j, p j * m) ≤ ∑ j, p j * x j := Finset.sum_le_sum fun j _ =>
+        mul_le_mul_of_nonneg_left (hx j).1 (hp j)
+      rw [← Finset.sum_mul, hps, one_mul] at this
+      exact this
+    · have : (∑ j, p j * x j) ≤ ∑ j, p j * M := Finset.sum_le_sum fun j _ =>
+        mul_le_mul_of_nonneg_left (hx j).2 (hp j)
+      rw [← Finset.sum_mul, hps, one_mul] at this
+      exact this
+  -- (M−μ)(μ−m) ≤ (M−m)²/4
+  have hamgm : (M - μ) * (μ - m) ≤ ((M - μ) + (μ - m)) ^ 2 / 4 := by
+    have h := sq_nonneg ((M - μ) - (μ - m))
+    have h2 : (M - μ) + (μ - m) = M - m := by ring
+    nlinarith
+  nlinarith [hE2, hamgm, hbounds.1, hbounds.2]
+
+/-- **Гессиан softmax-CE имеет λ_max ≤ 1.** Для `x` с `‖x‖₂ = 1`:
+`xᵀ(diag p − ppᵀ)x = Var_p(x) ≤ (M − m)²/4 ≤ (2(M² + m²))/4 ≤ 1` (Поповичу + `M², m² ≤ Σx²`).
+(Точная константа — ½, но она требует аргумента Bhatia о центрировании; здесь
+достаточная **теоретическая L-гладкость** softmax-CE по логитам, заменяющая
+h_emp_smooth для softmax-головы: `L_CE = 1·σ_max(X)²`.) -/
+theorem ce_hessian_rayleigh_le_one {V : Type} [Fintype V] [Nonempty V] (p x : V → ℝ)
+    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) (hn : ∑ j, (x j) ^ 2 = 1) :
+    let μ : ℝ := ∑ j, p j * x j
+    (∑ j, p j * (x j) ^ 2) - μ ^ 2 ≤ 1 := by
+  intro μ
+  classical
+  -- M = max |x|, m = −M: тогда m ≤ x ≤ M и M² ≤ Σx² = 1 ⇒ (M − m)² = 4M² ≤ 4… нужно ≤ 2
+  -- точнее: берём M = max x, m = min x; (M − m)² ≤ 2(M² + m²) ≤ 2·Σx² = 2
+  set M : ℝ := Finset.sup' Finset.univ Finset.univ_nonempty x with hM
+  set m : ℝ := -Finset.sup' Finset.univ Finset.univ_nonempty (fun j => -x j) with hm
+  have hxM : ∀ j, x j ≤ M := fun j => Finset.le_sup' x (Finset.mem_univ j)
+  have hxm : ∀ j, m ≤ x j := by
+    intro j
+    have h := Finset.le_sup' (fun j => -x j) (Finset.mem_univ j)
+    dsimp only [m]
+    linarith
+  have hpop := popoviciu_disc p x m M hp hps (fun j => ⟨hxm j, hxM j⟩)
+  have hM2 : M ^ 2 ≤ ∑ j, (x j) ^ 2 := by
+    obtain ⟨j0, _, hj0⟩ := Finset.exists_max_image Finset.univ x Finset.univ_nonempty
+    have hMj : M = x j0 := by
+      apply le_antisymm
+      · exact Finset.sup'_le_iff _ _ |>.2 fun j _ => hj0 j (Finset.mem_univ j)
+      · exact Finset.le_sup' x (Finset.mem_univ j0)
+    rw [hMj]
+    exact Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ j0)
+  have hm2 : m ^ 2 ≤ ∑ j, (x j) ^ 2 := by
+    obtain ⟨j0, _, hj0⟩ := Finset.exists_max_image Finset.univ (fun j => -x j) Finset.univ_nonempty
+    have hmj : m = x j0 := by
+      unfold m
+      have : Finset.sup' Finset.univ Finset.univ_nonempty (fun j => -x j) = -x j0 := by
+        apply le_antisymm
+        · exact Finset.sup'_le_iff _ _ |>.2 fun j _ => hj0 j (Finset.mem_univ j)
+        · exact Finset.le_sup' (fun j => -x j) (Finset.mem_univ j0)
+      rw [this]
+      ring
+    rw [hmj]
+    exact Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ j0)
+  have hrange : (M - m) ^ 2 ≤ 4 := by
+    nlinarith [sq_nonneg (M + m), hM2, hm2, hn]
+  have hvar : (∑ j, p j * (x j - μ) ^ 2) = (∑ j, p j * (x j) ^ 2) - μ ^ 2 := by
+    have h1 : (∑ j, 2 * μ * (p j * x j)) = 2 * μ * (∑ j, p j * x j) := by
+      simp only [Finset.mul_sum]
+    have h2 : (∑ j, (μ ^ 2) * p j) = (∑ j, p j) * μ ^ 2 := by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    have : ∀ j, p j * (x j - μ) ^ 2 = p j * (x j) ^ 2 - 2 * μ * (p j * x j) + (μ ^ 2) * p j := by
+      intro j
+      ring
+    rw [Finset.sum_congr rfl (fun j _ => this j), Finset.sum_add_distrib, Finset.sum_sub_distrib, h1, h2, hps, one_mul]
+    ring
+  dsimp only at hpop
+  rw [show (∑ j, p j * (x j - μ) ^ 2) = (∑ j, p j * (x j) ^ 2) - μ ^ 2 from hvar] at hpop
+  rw [le_div_iff₀ (by norm_num : (0:ℝ) < 4)] at hpop
+  linarith
+
+end Popoviciu
+
 end Hagi.Model.SoftmaxPerturb

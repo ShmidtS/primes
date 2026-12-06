@@ -276,6 +276,15 @@ Clopper–Pearson (включая `k > 0` через `betaincinv`), `W*` — з�
 Table 3-сертификата, ≤ 1.002); измерять только нелинейную часть (FFN/GDN2), где
 `h_emp_lip` остаётся посылкой. Это снимает ~40 % h_emp_lip-байнеров (softmax-часть).
 
+13u. **Теоретическая L-гладкость softmax-CE: L = σ_max(X)² (доказано
+`ce_hessian_rayleigh_le_one` через Поповичу).** Для вероятностного `p` и `‖x‖₂ = 1`:
+`xᵀ(diag p − ppᵀ)x = Var_p(x) ≤ (M − m)²/4 ≤ 1` (точная константа ½ требует
+центрирования Bhatia; здесь достаточная). Правило: в `certified_step`/`DescentCore`
+для softmax-головы `L̂ = σ_max(X)²` аналитически (σ_max ≤ 1.002 из Table 3 ⇒
+`L̂ ≤ 1.004`), не измерять `_lh`; `h_emp_smooth` остаётся только для FFN/GDN2.
+В `optimal_lm.py:2040` `_BENNETT_MIX` — минимум Беннетта и Якобиана: Якобиан-часть
+(`2ρ·D_sq`) теперь с ρ sup-норма (13j), Беннетт-часть — с L̂ аналитическим.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.
