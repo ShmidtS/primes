@@ -314,6 +314,104 @@ theorem p5Mat_table3_matrix {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m
 
 end Corollary
 
+/-- **Точная формула для произвольного полиномиального оператора**:
+`‖polyMat c G K · X‖² = Σ_i polyVal c K (λ_i)²·λ_i` (обобщение `p5Mat_frobSq_exact`; G = XXᵀ). -/
+theorem polyMat_frobSq_exact_gen {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (c : ℕ → ℝ) (K : ℕ) (X : Matrix (Fin m) n ℝ)
+    (hG : (X * Xᵀ).IsHermitian) :
+    Table3Matrix.frobSq (polyMat c (X * Xᵀ) K * X) =
+      ∑ i, (polyVal c K
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) ^ 2 *
+        (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+  classical
+  set G := X * Xᵀ with hGdef
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTh
+  set eb := hT.eigenvectorBasis finrank_euclideanSpace_fin with hb
+  set lam := hT.eigenvalues finrank_euclideanSpace_fin with hlam
+  rw [Table3Matrix.frobSq_eq_sum_cols]
+  have hcol : ∀ j : n, ∑ i, ((polyMat c G K * X) i j) ^ 2 =
+      ∑ i, (polyVal c K (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ) ^ 2 := by
+    intro j
+    have hm := polyMat_mulVec c G K (fun k => X k j)
+    have hn := polyOp_norm_sq (Matrix.toEuclideanLin G) hT c K (WithLp.toLp 2 (fun k => X k j))
+    simp only [Table3Matrix.frobSq, Finset.sum_apply]
+    simp only [EuclideanSpace.norm_eq, sq, Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
+      Real.mul_self_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _)] at hn
+    have hn' : ∑ i, ((polyMat c G K * X) i j) ^ 2 =
+        ∑ i, (polyVal c K (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ) ^ 2 := by
+      have hi : ∀ i, (polyMat c G K * X) i j =
+          WithLp.ofLp (polyOp c (Matrix.toEuclideanLin G) K (WithLp.toLp 2 (fun k => X k j))) i := by
+        intro i
+        have := congrFun hm i
+        simp only [Matrix.mulVec, dotProduct] at this
+        simp [Matrix.mul_apply, this]
+      have hn2 : ∑ i, WithLp.ofLp (polyOp c (Matrix.toEuclideanLin G) K
+          (WithLp.toLp 2 (fun k => X k j))) i *
+          WithLp.ofLp (polyOp c (Matrix.toEuclideanLin G) K
+          (WithLp.toLp 2 (fun k => X k j))) i =
+          ∑ i, (polyVal c K (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ) ^ 2 := by
+        simp only [sq] at hn ⊢
+        convert hn using 1 <;> simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
+          Real.mul_self_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _)]
+      simp only [sq, hi]
+      simp only [sq] at hn2
+      exact hn2
+    exact hn'
+  rw [Finset.sum_congr rfl fun j _ => hcol j]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hlamb : ⟪eb i, Matrix.toEuclideanLin G (eb i)⟫_ℝ = lam i := by
+    have := hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i
+    rw [show Matrix.toEuclideanLin G (eb i) = lam i • eb i from this, real_inner_smul_right,
+      real_inner_self_eq_norm_sq, (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i, one_pow, mul_one]
+  have hGram : ∑ j : n, ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ ^ 2 = lam i := by
+    have hcoord : ∀ v w : EuclideanSpace ℝ (Fin m), ⟪v, w⟫_ℝ = ∑ k, WithLp.ofLp v k * WithLp.ofLp w k := by
+      intro v w
+      simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, RCLike.star_def, mul_comm]
+    rw [← hlamb]
+    have hc := hcoord (eb i) (Matrix.toEuclideanLin G (eb i))
+    rw [hc]
+    have hGapp : ∀ k, WithLp.ofLp (Matrix.toEuclideanLin G (eb i)) k =
+        ∑ l, G k l * WithLp.ofLp (eb i) l := by
+      intro k
+      simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, WithLp.ofLp_toLp, Matrix.mulVec,
+        dotProduct]
+    have hsq : ∀ j : n, ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ ^ 2 =
+        (∑ k, WithLp.ofLp (eb i) k * X k j) * (∑ l, X l j * WithLp.ofLp (eb i) l) := by
+      intro j
+      rw [hcoord (eb i) (WithLp.toLp 2 (fun k => X k j))]
+      simp only [WithLp.ofLp_toLp, sq]
+      simp only [Finset.sum_mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      refine Finset.sum_congr rfl fun l _ => ?_
+      ring
+    rw [Finset.sum_congr rfl fun j _ => hsq j]
+    simp only [hGapp, G, Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul,
+      Finset.mul_sum]
+    have hswap : (∑ cc : Fin m, ∑ aa : Fin m, ∑ bb : n,
+          WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+        ∑ bb : n, ∑ aa : Fin m, ∑ cc : Fin m,
+          WithLp.ofLp (eb i) cc * X cc bb * (X aa bb * WithLp.ofLp (eb i) aa) := by
+      -- (cc, aa, bb) → (aa, cc, bb) → (aa, bb, cc) → (bb, aa, cc)
+      rw [Finset.sum_comm]
+      have h2 : ∀ aa : Fin m, (∑ cc : Fin m, ∑ bb : n,
+          WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+          ∑ bb : n, ∑ cc : Fin m, WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa) :=
+        fun aa => Finset.sum_comm
+      simp only [h2]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun bb _ => Finset.sum_congr rfl fun aa _ => ?_
+      refine Finset.sum_congr rfl fun cc _ => ?_
+      ring
+    rw [hswap]
+  have hg : ∑ x : n, ⟪eb i, WithLp.toLp 2 (fun k => X k x)⟫_ℝ ^ 2 = lam i := by
+    have h := hGram
+    simpa [sq] using h
+  simp only [mul_pow, ← Finset.mul_sum]
+  rw [hg]
+
+
+
 /-- **Мост `polyMat` ↔ `Polynomial.aeval`**: `polyMat p.coeff G (p.natDegree + 1) = aeval G p`. -/
 theorem polyMat_eq_aeval {d : ℕ} [DecidableEq (Fin d)] (p : Polynomial ℝ)
     (G : Matrix (Fin d) (Fin d) ℝ) :
@@ -363,4 +461,79 @@ theorem p5MatChain_frob_bounds {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] 
   exact Table3MatrixCert.polyMat_frob_bounds (chainPoly s).coeff (X * Xᵀ) hG
     ((chainPoly s).natDegree + 1) lo hi hlo' hhi' X
 
-end Hagi.Optimization.Table3MatrixCert
+/-- `‖X‖² = Σ_i λ_i` (сумма собственных чисел левого грамма) — частный случай
+`polyMat_frobSq_exact_gen` с `c = quad 1 0 0` (тождественный оператор). -/
+theorem frobSq_eq_sum_eig {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian) :
+    Table3Matrix.frobSq X =
+      ∑ i, (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+  have h := polyMat_frobSq_exact_gen (m := m) (quad 1 0 0) 3 X hG
+  have hp : polyMat (quad 1 0 0) (X * Xᵀ) 3 = 1 := by
+    rw [polyMat_quad_eq]; norm_num
+  have hv : ∀ i, PolyOpSpectral.polyVal (quad 1 0 0) 3
+      ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) = 1 := by
+    intro i; rw [polyVal_quad]; norm_num
+  rw [hp] at h
+  have h1 : (1 : Matrix (Fin m) (Fin m) ℝ) * X = X := Matrix.one_mul X
+  rw [h1] at h
+  simp only [hv, one_pow, one_mul] at h
+  exact h
+
+/-- **Матричная композиция Table 3**: если наклон цепочки `Q(σ) = (chainPoly s).eval σ²` (по
+`chainPoly_eval`: `σ·Q(σ) = p5Chain s σ`) лежит в `[B_lo, B_hi]` на `σ ∈ [1e-5, 1]`
+(`Table3Cert.table3_sigma` для 10 шагов) и все сингулярные числа `X` в `[1e-5, 1]`, то
+`B_lo²·‖X‖² ≤ ‖p5MatChain s X‖² ≤ B_hi²·‖X‖²` — скалярный сертификат переносится на
+матричную цепочку любой длины (`chainPoly_eval`, `polyMat_frobSq_exact_gen`). -/
+theorem p5MatChain_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (s : List (ℝ × ℝ × ℝ)) (B_lo B_hi : ℝ) (X : Matrix (Fin m) n ℝ) (hBlo : 0 ≤ B_lo)
+    (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
+    (hQb : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ (chainPoly s).eval (σ ^ 2) ∧
+        (chainPoly s).eval (σ ^ 2) ≤ B_hi) :
+    B_lo ^ 2 * Table3Matrix.frobSq X ≤ Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ∧
+      Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≤ B_hi ^ 2 * Table3Matrix.frobSq X := by
+  classical
+  have hpos : ∀ i, 0 ≤ (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+    intro i
+    by_contra h
+    have hz : Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) = 0 :=
+      Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge h))
+    have h1 := (hspec i).1
+    rw [hz] at h1
+    norm_num at h1
+  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s), ← polyMat_eq_aeval]
+  rw [polyMat_frobSq_exact_gen (chainPoly s).coeff ((chainPoly s).natDegree + 1) X hG,
+    frobSq_eq_sum_eig X hG, Finset.mul_sum, Finset.mul_sum]
+  set lam := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin with hlamdef
+  have hlam : ∀ i, lam i = Real.sqrt (lam i) ^ 2 := fun i => (Real.sq_sqrt (hpos i)).symm
+  have hσ0 : ∀ i, 0 < Real.sqrt (lam i) := fun i => by have := (hspec i).1; linarith [Real.sqrt_nonneg (lam i)]
+  have hQ : ∀ i, (chainPoly s).eval (lam i)
+      = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) / Real.sqrt (lam i) := by
+    intro i
+    conv_lhs => rw [hlam i]
+    refine (eq_div_iff (hσ0 i).ne').2 ?_
+    rw [mul_comm]
+    exact chainPoly_eval s (Real.sqrt (lam i))
+  have hB : ∀ i, B_lo ≤ (chainPoly s).eval (lam i) ∧ (chainPoly s).eval (lam i) ≤ B_hi :=
+    fun i => by rw [hlam i]; exact hQb _ (hspec i).1 (hspec i).2
+  have hterm : ∀ i, PolyOpSpectral.polyVal (chainPoly s).coeff ((chainPoly s).natDegree + 1) (lam i) ^ 2 * lam i
+      = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) ^ 2 := by
+    intro i
+    have hs1 : Real.sqrt (Real.sqrt (lam i) ^ 2) = Real.sqrt (lam i) := Real.sqrt_sq (hσ0 i).le
+    rw [polyVal_eq_eval, hQ i, hlam i, div_pow, div_mul_eq_mul_div, hs1]
+    field_simp [(hσ0 i).ne']
+  constructor
+  · refine Finset.sum_le_sum fun i _ => ?_
+    have hb := hB i
+    rw [hlam i] at hb
+    rw [polyVal_eq_eval, hlam i]
+    exact mul_le_mul_of_nonneg_right (sq_le_sq₀ hBlo (hBlo.trans hb.1) |>.2 hb.1) (sq_nonneg _)
+  · refine Finset.sum_le_sum fun i _ => ?_
+    have hb := hB i
+    rw [hlam i] at hb
+    rw [polyVal_eq_eval, hlam i]
+    exact mul_le_mul_of_nonneg_right (sq_le_sq₀ (hBlo.trans hb.1) (hBlo.trans hb.1 |>.trans hb.2) |>.2 hb.2) (sq_nonneg _)
+
+end Table3MatrixCert
