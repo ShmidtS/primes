@@ -102,4 +102,38 @@ theorem hierD_memory_le (T : ℝ) (r : ℕ → ℝ) (rmin : ℝ)
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl (fun d hd => hterm d hd)
     _ ≤ T * rmin / (rmin - 1) := by rw [mul_div_assoc]; exact mul_le_mul_of_nonneg_left hsum hT
 
+section TwoStageFlops
+
+/-- **FLOPs стадии ℓ**: узлы уровня ℓ × stride ℓ (одна свёртка на узел со ядром rℓ). -/
+noncomputable def hierDFlops (T : ℝ) (r : ℕ → ℝ) (D : ℕ) : ℝ :=
+  ∑ ℓ ∈ Finset.range D, levelNodes T r ℓ * r ℓ
+
+/-- **Двухступенчатое сжатие дешевле одного шага с тем же receptive field (HNet2-FFT
+r₁ = 4, r₂ = 4 ⇒ T/16).** Для `r = r₁·r₂`, `r₁, r₂ ≥ 2`:
+`r₁ + r₂/r₁ ≤ r₁·r₂` — стоимость двух стадий `T·(r₁ + r₂/r₁)` против `T·r₁r₂` для одной.
+При r₁ = r₂ = 4: `5T` против `16T` (3.2×); равенство только при r₁ = r₂ = 2. -/
+theorem two_stage_cheaper (r₁ r₂ : ℝ) (h1 : 2 ≤ r₁) (h2 : 2 ≤ r₂) :
+    r₁ + r₂ / r₁ ≤ r₁ * r₂ := by
+  have h1' : 0 < r₁ := lt_of_lt_of_le zero_lt_two h1
+  have hnum : r₁ ^ 2 + r₂ ≤ r₁ ^ 2 * r₂ := by
+    have h1sq : 1 ≤ r₁ ^ 2 := by nlinarith [sq_nonneg (r₁ - 1)]
+    have : r₁ ^ 2 * r₂ - r₂ = (r₁ ^ 2 - 1) * r₂ := by ring
+    nlinarith [mul_nonneg (sub_nonneg.2 h1sq) (show 0 ≤ r₂ by linarith)]
+  have hlhs : (r₁ + r₂ / r₁) * r₁ = r₁ ^ 2 + r₂ := by field_simp [ne_of_gt h1']
+  have h2' : (0:ℝ) ≤ r₂ := by linarith
+  have hmul : (r₁ + r₂ / r₁) * r₁ ≤ r₁ * r₂ * r₁ := by
+    rw [hlhs]
+    nlinarith [hnum, mul_nonneg h1'.le (mul_nonneg h1'.le h2')]
+  exact le_of_mul_le_mul_right hmul h1'
+
+/-- **Двухступенчатая стоимость = T·(r₁ + r₂/r₁).** -/
+theorem hierDFlops_two_stage (T r₁ r₂ : ℝ) :
+    hierDFlops T (fun ℓ => if ℓ = 0 then r₁ else r₂) 2 = T * r₁ + (T / r₁) * r₂ := by
+  unfold hierDFlops levelNodes
+  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero]
+  simp only [Finset.prod_range_zero, Finset.prod_range_one, div_one, ↓reduceIte, ite_eq_right one_ne_zero]
+  ring
+
+end TwoStageFlops
+
 end Hagi.Model.HNetD

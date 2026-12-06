@@ -2345,3 +2345,11 @@ softmax-часть `√2` (`ce_grad_l2_sq_le_two`), FFN — измеренная
 квадратичной модели выигрыша доли должны быть `∝ √Δ_i`, а не `∝ Δ_i`; риск забывания ≤ 0.10
 — отдельное ограничение (waterfill 14c), не меняет пропорцию внутри активного набора.
 `Δ_i` измерять как `certified gain per step` (Bennett), не train-loss drop (13o).
+
+14k. **HNet2 two-stage stride: r₁=4, r₂=4 вместо одного stride 16 (доказано
+`two_stage_cheaper`, `hierDFlops_two_stage`).** Для r = r₁·r₂, r₁,r₂ ≥ 2: стоимость
+`T·(r₁ + r₂/r₁) ≤ T·r₁r₂`; при 4,4 — 5T против 16T (3.2×) при том же receptive field T/16.
+Правило: в `HNet2`/downsampler цепочка `Conv(stride 4) → Conv(stride 4)` вместо `Conv(stride 16)`
+(плюс нелинейность между ступенями — Re-Basin по `ProcrustesTransfer` только для линейных
+ступеней). Обобщается: для r = 2^k оптимально k ступеней по 2 (стоимость 2kT vs 2^k·T);
+выбор k ограничен memory `hierDMemory ≤ 2T` (r ≥ 2).
