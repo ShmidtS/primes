@@ -794,4 +794,46 @@ theorem p5MatChain_steps_frob_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n
       ≤ Real.sqrt ((501/500 : ℝ) ^ 2 * Fintype.card (Fin m)) := Real.sqrt_le_sqrt h
     _ = Real.sqrt ((501/500 : ℝ) ^ 2) * Real.sqrt (Fintype.card (Fin m)) := Real.sqrt_mul (sq_nonneg (501/500 : ℝ)) (Fintype.card (Fin m))
 
+
+/-- **Априорная константа спуска полярного шага**: `c_eff = ⟨Δ, X⟩/‖Δ‖² ≥ B_lo·‖X‖_*/(B_hi²·m)`
+(при `0 < B_lo`, `m ≥ 1`; `‖X‖_* = Σσ_i` — ядерная норма). Готовая константа для
+`muon_direction_descent` (шаг `θ − (c/L)·Δ` убывает при `lr·L ≤ c`) на первом шаге,
+когда фактического `c_eff = ⟨Δ, g⟩/‖Δ‖²` ещё нет. -/
+theorem p5MatChain_gain_ratio {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)] [NeZero m]
+    (s : List (ℝ × ℝ × ℝ)) (B_lo B_hi : ℝ) (hBlo : 0 < B_lo) (hBhi : 0 < B_hi) (X : Matrix (Fin m) n ℝ)
+    (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
+    (hp5 : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ NewtonSchulzCompose.p5Chain s σ ∧
+        NewtonSchulzCompose.p5Chain s σ ≤ B_hi) :
+    (∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j) /
+        Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≥
+      B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) /
+        (B_hi ^ 2 * Fintype.card (Fin m)) := by
+  have hlo := (p5MatChain_gain_lower s B_lo B_hi X hBlo.le hG hspec hp5).1
+  have hhi := (p5MatChain_table3 s B_lo B_hi X hBlo.le hG hspec hp5).2
+  have hcard : (0 : ℝ) < Fintype.card (Fin m) := by
+    have : Fintype.card (Fin m) = m := Fintype.card_fin m
+    rw [this]; exact_mod_cast NeZero.pos m
+  have hlo2 : (0 : ℝ) < B_lo ^ 2 * Fintype.card (Fin m) := by positivity
+  have hlo' : (0 : ℝ) ≤ B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) :=
+    mul_nonneg hBlo.le (Finset.sum_nonneg fun _ _ => Real.sqrt_nonneg _)
+  have hΔ : 0 ≤ Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) :=
+    Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hlo' : 0 ≤ B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) :=
+    mul_nonneg hBlo.le (Finset.sum_nonneg fun _ _ => Real.sqrt_nonneg _)
+  have hX : 0 ≤ ∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j := hlo'.trans hlo
+  have hlo2 : (0 : ℝ) < B_lo ^ 2 * Fintype.card (Fin m) := by positivity
+  have hpos1 : 0 < B_hi ^ 2 * Fintype.card (Fin m) := by positivity
+  have hden : 0 < Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) :=
+    lt_of_lt_of_le hlo2 (p5MatChain_table3 s B_lo B_hi X hBlo.le hG hspec hp5).1
+  generalize hD : Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) = D at hlo hhi hden hΔ
+  rw [ge_iff_le, div_le_div_iff₀ hpos1 hden]
+  calc B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) * D
+      ≤ B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) *
+          (B_hi ^ 2 * Fintype.card (Fin m)) := mul_le_mul_of_nonneg_left hhi hlo'
+    _ ≤ (∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j) * (B_hi ^ 2 * Fintype.card (Fin m)) :=
+        mul_le_mul_of_nonneg_right hlo hpos1.le
+
 end Table3MatrixCert
