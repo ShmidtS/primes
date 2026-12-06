@@ -196,6 +196,17 @@ w_ttt; zero-pad SemCache инвариантен по `cosSim_zeroPad_invariant`)
 `optimal_lm.py` `widen_dim`/`grow`: если `rms_eps` не масштабируется — логиты после
 автороста сдвигаются и `certified_step` cert на старых логитах становится невалидным.
 
+13l. **Раздельные контуры ствола и Bypass (OmniHAGI v2 §А.5; доказано
+`bypass_paralysis_factor`).** Градиент смеси `−ln((1−α)p_net + αp_sym)` по `p_net`
+равен `(1−α)/p_mix`; если байпас лучше в `η⁻¹` раз, множитель `≤ ((1−α)/α)·η·(1/p_net)`
+— при `α → 1` ствол парализуется (`(1−α)p_net[y]/p_mix[y] ~ 1e-5`). Правило: ствол
+обучать на **чистом CE** (смешанные потери — только для оценки), `Bypass` калибровать
+Clopper–Pearson (включая `k > 0` через `betaincinv`), `W*` — золотым сечением на
+валидации (`MixWeights.golden_section_mix`, 40 итераций), приём — двухкритериальный
+`PairedMarginEBGate` с `max(0, −c − d)`. В `optimal_lm.py` `mixed_loss` применяется
+к градиенту — при `HAGI_MIX_W < 1` и выученном `Bypass` это парализует ствол; нужно
+`loss_trunk = CE чистый`, `mix` — только в `evaluate`.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.

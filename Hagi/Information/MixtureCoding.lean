@@ -135,6 +135,37 @@ theorem mix_grad_scale_le_pure (w p₁ p₂ : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1)
   rw [div_le_div_iff₀ hpos hp₁]
   nlinarith [mul_pos hw0 hp₁, mul_nonneg (sub_nonneg.2 hw1) hp₂.le]
 
+/-- **Парализация ствола через Bypass (OmniHAGI v2 §А.5).** Градиент смеси
+`−ln((1−α)p₁ + αp₂)` по `p₁` равен `(1−α)/p_mix`. Если байпас лучше нейрона в
+`η⁻¹` раз (`p₂ = p₁/η`, `η < 1`), то множитель относительно чистого градиента `1/p₁`
+не превосходит `(1−α)·η/α` — при `α → 1` затухает линейно по `(1−α)`, т.е. ствол
+перестаёт учить нелинейные остатки. Поэтому нужны раздельные контуры: ствол — на чистом
+CE, байпас — на Clopper–Pearson калибровке, смешение — золотым сечением на валидации. -/
+theorem bypass_paralysis_factor (α p₁ p₂ : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (hp₁ : 0 < p₁)
+    (hp₂ : 0 < p₂) :
+    (1 - α) / ((1 - α) * p₁ + α * p₂) ≤ ((1 - α) / α) * (p₁ / p₂) * (1 / p₁) := by
+  have hmix : 0 < (1 - α) * p₁ + α * p₂ :=
+    add_pos (mul_pos (sub_pos.2 hα1) hp₁) (mul_pos hα0 hp₂)
+  rw [div_le_iff₀ hmix]
+  have hlow : α * p₂ ≤ (1 - α) * p₁ + α * p₂ := by linarith [mul_pos (sub_pos.2 hα1) hp₁]
+  have hstep : (1 - α) ≤ ((1 - α) / α) * (p₁ / p₂) * (1 / p₁) * (α * p₂) := by
+    field_simp [ne_of_gt hα0, ne_of_gt hp₁, ne_of_gt hp₂, ne_of_gt (sub_pos.2 hα1)] <;> simp
+  have hK : 0 ≤ ((1 - α) / α) * (p₁ / p₂) * (1 / p₁) :=
+    mul_nonneg (mul_nonneg (div_nonneg (sub_nonneg.2 (le_of_lt hα1)) hα0.le) (div_nonneg hp₁.le hp₂.le))
+      (by positivity)
+  exact le_trans hstep (mul_le_mul_of_nonneg_left hlow hK)
+
+/-- **Следствие: при фиксированном превосходстве байпаса `η = p₁/p₂` градиент ствола
+затухает как `(1−α)/α` при `α → 1`.** Формально: `(1−α)/p_mix ≤ ((1−α)/α)·η·(1/p₁)`. -/
+theorem bypass_paralysis_eta (α p₁ η : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (hp₁ : 0 < p₁)
+    (hη : 0 < η) :
+    (1 - α) / ((1 - α) * p₁ + α * (p₁ / η)) ≤ ((1 - α) / α) * η * (1 / p₁) := by
+  have hp₂ : 0 < p₁ / η := div_pos hp₁ hη
+  have h := bypass_paralysis_factor α p₁ (p₁ / η) hα0 hα1 hp₁ hp₂
+  have hid : p₁ / (p₁ / η) = η := by field_simp [ne_of_gt hp₁, ne_of_gt hη]
+  rw [hid] at h
+  exact h
+
 end SumVsMix
 
 end Hagi.Information.MixtureCoding
