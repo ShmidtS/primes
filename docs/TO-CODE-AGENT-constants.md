@@ -2090,3 +2090,13 @@ rank-deficient градиенты (σ = 0 даёт p5Chain(0) = 0 — нулев
 `≤ c²/4`. В режиме `sum` остаётся только `λ·c·m < 3` — этого **недостаточно** (условие
 ψ-Бернстайна, а не супермартингальный сдвиг): при `m → ∞` FPR → 1. Рекомендация:
 `ANYTIME_MODE = "sum"` отключить или требовать `κ_t = m·ψ(λc)/4` на окно.
+
+**`UnifiedCapstone.ce_ledger_rel` заполнен (позитивное замыкание `CeLedgerRel`)**:
+`dual_trust_damp_l2`/`dual_trust_beta_bound` (L2, λ) и `dual_trust_damp_l1`/`dual_trust_beta_bound_l1`
+(L1, `fullObjective` = energy + Σ|m| + Σ|v|), `ce_ledger_rel_dual_trust`. Формула AutoHAGI v4
+`β = min(1, √((‖m‖² + ΔE/(2λ))/‖m_raw‖²))` **верна** (ΔΦ ≤ −ΔE/2 при любом η); уточнения для кода:
+(1) при `‖m_raw‖² = 0` брать β = 1 (иначе NaN);
+(2) ΔE — из certified gain (BennettOneSided/EB нижняя граница), не point estimate;
+(3) β ≥ 0 обязателен (|β·m| = β·|m| в L1-версии);
+(4) для `fullObjective` (L1-норма буфера) формула — **L1**: `β = min(1, (‖m‖₁ + ΔE/2)/‖m_raw‖₁)`
+(β, не β²). В `optimal_lm.py` буфер `m_buf` — L1 в `fullObjective`, значит нужна L1-версия.

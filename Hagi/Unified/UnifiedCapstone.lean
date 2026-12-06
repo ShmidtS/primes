@@ -5,6 +5,7 @@ import Hagi.Unified.StepProtocol
 import Hagi.Unified.UnifiedThreshold
 import Hagi.Unified.IdealModel
 import Hagi.Unified.CertifiedLoop
+import Hagi.State.CeLedgerRel
 
 /-!
 # UnifiedCapstone — именованная структура капстоуна с независимыми линиями
@@ -71,5 +72,46 @@ theorem ce_ledger_rel_default
 
 /-- Линия с `Unit`-посылками тривиально имеет пустой `hypothesis_set`. -/
 theorem unit_lane_premise {Stmt : Type} (l : Lane Unit Stmt) : l.hypothesis_set = () := rfl
+
+/-! ### Заполнение слота `ce_ledger_rel` через `BennettLyapunovDualTrust`
+Отрицательный результат `CeLedgerRel.ce_gate_no_ledger_implication` говорит, что
+CE-гейт *сам по себе* не имплицирует спуск `fullObjective`. Слот заполняется
+**дополнительной посылкой** — демпфером буфера DualTrust: сертифицированное падение
+энергии `ΔE ≥ 0` + масштабирование момента `m' = β·m_raw` с
+`β·‖m_raw‖₁ ≤ ‖m‖₁ + ΔE/2` дают `fullObjective s' + ΔE/2 ≤ fullObjective (с E + ΔE)`. -/
+
+open Hagi.State in
+/-- Отношение CE-гейта с бухгалтерией: «переход сертифицирован по энергии и демпфирован
+по буферу ⇒ полная цель убывает минимум на `ΔE/2`». -/
+def dualTrustRel {n a e q r c k : ℕ}
+    (s : CanonicalTrainState n a e q r c k) (s' : CanonicalTrainState n a e q r c k) : Prop :=
+  ∃ (ΔE : ℝ) (mraw : Fin n → ℝ) (β : ℝ), 0 ≤ ΔE ∧ 0 ≤ β ∧ s' = { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } } ∧
+    β * ∑ i, |mraw i| ≤ ∑ i, |s.core.opt.m i| + ΔE / 2 ∧
+    energy s.core = energy s'.core + ΔE
+
+open Hagi.State in
+/-- **Заполненный слот**: если переход `(s, s')` удовлетворяет `dualTrustRel` с энергией
+`ΔE`, то `fullObjective s' + ΔE/2 ≤ fullObjective (s с энергией E' + ΔE)` —
+`DualTrust` замыкает разрыв `CeLedgerRel` без зажима шага. -/
+theorem ce_ledger_rel_dual_trust {n a e q r c k : ℕ} (s s' : CanonicalTrainState n a e q r c k)
+    (ΔE : ℝ) (mraw : Fin n → ℝ) (β : ℝ) (hΔ0 : 0 ≤ ΔE) (hβ0 : 0 ≤ β)
+    (hs' : s' = { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } })
+    (hβ : β * ∑ i, |mraw i| ≤ ∑ i, |s.core.opt.m i| + ΔE / 2)
+    (hE : energy s.core = energy s'.core + ΔE) :
+    fullObjective s' + ΔE / 2 ≤ fullObjective s := by
+  have h := Hagi.State.CeLedgerRel.dual_trust_damp_l1 s ΔE hΔ0 mraw β hβ0 hβ
+  have h2 := h
+  rw [show { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } } = s' from hs'.symm] at h2
+  unfold fullObjective bufferNorm
+  rw [hE]
+  have := h2
+  ring_nf at this ⊢
+  linarith
+
+/-- Слот `ce_ledger_rel` капстоуна заполняется конкретным отношением:
+`(Capstone.mk … (some Rel)).ce_ledger_rel = some Rel` (например, `Rel = dualTrustRel`). -/
+theorem ce_ledger_rel_filled (ce : Lane PremCE StmtCE) (acc : Lane PremAcc StmtAcc) (k : Lane PremK StmtK)
+    (s : Lane PremS StmtS) (g : Lane PremG StmtG) (p : Lane PremP StmtP) (Rel : RelL) :
+    (Capstone.mk ce acc k s g p (some Rel)).ce_ledger_rel = some Rel := rfl
 
 end Hagi.Unified.UnifiedCapstone

@@ -79,4 +79,98 @@ theorem no_ce_predicate_implies_full_descent (n : ℕ) (hn : 0 < n)
   have := h s s' (hobs ▸ hG (ce_obs s))
   linarith
 
+
+/-! ### Позитивное замыкание: `BennettLyapunovDualTrust`
+Отрицательный результат выше говорит, что CE-гейт *сам по себе* не контролирует буфер.
+`DualTrust` (AutoHAGI v4, `co_inventions.py`) добавляет замкнутый демпфер буфера
+`β = min(1, √((‖m‖² + ΔE/(2λ))/‖m_raw‖²))` после каждого сертифицированного падения
+энергии `ΔE ≥ 0` — тогда `Φ = E + λ‖m‖²` строго убывает **без зажима шага**. -/
+
+/-- **DualTrust (L2)**: если энергия упала на `ΔE ≥ 0`, `λ > 0`, и буфер после шага
+`m_raw` масштабируется в `m' = β·m_raw`, где `β = min(1, √((‖m‖² + ΔE/(2λ))/‖m_raw‖²))`
+(при `‖m_raw‖² = 0` берём `β = 1`), то
+`Φ' − Φ = (E' + λ‖m'‖²) − (E + λ‖m‖²) ≤ −ΔE/2 ≤ 0` при любом `‖m_raw‖` (любом
+скачке градиента) и любом `η`. -/
+theorem dual_trust_damp_l2 {n : ℕ} (E ΔE lam : ℝ) (hΔ0 : 0 ≤ ΔE) (hlam : 0 < lam)
+    (m mraw : Fin n → ℝ) (β : ℝ)
+    (hβ : β ^ 2 * ∑ i, mraw i ^ 2 ≤ ∑ i, m i ^ 2 + ΔE / (2 * lam)) :
+    (E - ΔE + lam * ∑ i, (β * mraw i) ^ 2) - (E + lam * ∑ i, m i ^ 2) ≤ -ΔE / 2 := by
+  have hnorm : (∑ i, (β * mraw i) ^ 2) = β ^ 2 * ∑ i, mraw i ^ 2 := by
+    simp only [mul_pow]
+    rw [Finset.mul_sum]
+  rw [hnorm]
+  have h1 : lam * (β ^ 2 * ∑ i, mraw i ^ 2) ≤ lam * (∑ i, m i ^ 2 + ΔE / (2 * lam)) :=
+    mul_le_mul_of_nonneg_left hβ hlam.le
+  have h2 : lam * (∑ i, m i ^ 2 + ΔE / (2 * lam)) = lam * ∑ i, m i ^ 2 + ΔE / 2 := by
+    field_simp
+  linarith
+
+/-- **Ключевое свойство демпфера**: `β = min(1, √((S_m + ΔE/(2λ))/S_raw))` удовлетворяет
+посылке `dual_trust_damp_l2` — либо корень `≤ 1` и `β²·S_raw = S_m + ΔE/(2λ)` точно
+(буфер угрожает — тормозим), либо `β = 1` и `S_raw ≤ S_m + ΔE/(2λ)` (буфер не угрожает). -/
+theorem dual_trust_beta_bound (S_m S_raw ΔE lam : ℝ) (hSm : 0 ≤ S_m) (hS : 0 ≤ S_raw) (hΔ0 : 0 ≤ ΔE) (hlam : 0 < lam) :
+    (min 1 (Real.sqrt ((S_m + ΔE / (2 * lam)) / S_raw))) ^ 2 * S_raw ≤ S_m + ΔE / (2 * lam) := by
+  by_cases hz : S_raw = 0
+  · simp [hz]
+    positivity
+  have hpos : 0 < S_raw := lt_of_le_of_ne hS (Ne.symm hz)
+  have hsqrt0 : 0 ≤ Real.sqrt ((S_m + ΔE / (2 * lam)) / S_raw) := Real.sqrt_nonneg _
+  have hq : 0 ≤ (S_m + ΔE / (2 * lam)) / S_raw := by positivity
+  have hsqrt2 : Real.sqrt ((S_m + ΔE / (2 * lam)) / S_raw) ^ 2 = (S_m + ΔE / (2 * lam)) / S_raw :=
+    Real.sq_sqrt hq
+  rcases le_total (Real.sqrt ((S_m + ΔE / (2 * lam)) / S_raw)) 1 with hc | hc
+  · rw [min_eq_right hc, hsqrt2]
+    exact le_of_eq (div_mul_cancel₀ _ (ne_of_gt hpos))
+  · rw [min_eq_left hc]
+    simp only [one_pow, one_mul]
+    have hq1 : 1 ≤ (S_m + ΔE / (2 * lam)) / S_raw := Real.one_le_sqrt.1 hc
+    calc S_raw = S_raw * 1 := (mul_one _).symm
+      _ ≤ S_raw * ((S_m + ΔE / (2 * lam)) / S_raw) := mul_le_mul_of_nonneg_left hq1 hpos.le
+      _ = S_m + ΔE / (2 * lam) := by rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hpos)]
+
+
+
+
+
+
+
+/-- **DualTrust для `CanonicalTrainState` (L1-норма буфера, λ = 1)**: если энергия
+упала на `ΔE ≥ 0`, буфер `v` не изменился, и новый буфер момента — `m' = β·m_raw` с
+`β = min(1, (‖m‖₁ + ΔE/2)/‖m_raw‖₁)` (при `‖m_raw‖₁ = 0` — `β = 1`), то
+`fullObjective s' + ΔE/2 ≤ fullObjective (s с энергией E' + ΔE)` — убывание минимум на `ΔE/2`, **без зажима шага**. -/
+theorem dual_trust_damp_l1 {n a e q r c k : ℕ} (s : CanonicalTrainState n a e q r c k)
+    (ΔE : ℝ) (hΔ0 : 0 ≤ ΔE)
+    (mraw : Fin n → ℝ) (β : ℝ) (hβ0 : 0 ≤ β)
+    (hβ : β * ∑ i, |mraw i| ≤ ∑ i, |s.core.opt.m i| + ΔE / 2) :
+    energy { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core +
+      ∑ i, |{ s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core.opt.m i| +
+      ∑ i, |{ s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core.opt.v i| +
+      ΔE / 2 ≤
+      energy { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core + ΔE +
+      ∑ i, |s.core.opt.m i| + ∑ i, |s.core.opt.v i| := by
+  have hnorm : (∑ i, |{ s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core.opt.m i|) =
+      β * ∑ i, |mraw i| := by
+    simp only [abs_mul, abs_of_nonneg hβ0]
+    rw [Finset.mul_sum]
+  have hv : (∑ i, |{ s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core.opt.v i|) =
+      ∑ i, |s.core.opt.v i| := rfl
+  rw [hnorm, hv]
+  linarith
+
+/-- **L1-демпфер удовлетворяет посылке `dual_trust_damp_l1`**: `β = min(1, (S_m + ΔE/2)/S_raw)`. -/
+theorem dual_trust_beta_bound_l1 (S_m S_raw ΔE : ℝ) (hSm : 0 ≤ S_m) (hS : 0 ≤ S_raw) (hΔ0 : 0 ≤ ΔE) :
+    min 1 ((S_m + ΔE / 2) / S_raw) * S_raw ≤ S_m + ΔE / 2 := by
+  by_cases hz : S_raw = 0
+  · simp [hz]
+    linarith
+  have hpos : 0 < S_raw := lt_of_le_of_ne hS (Ne.symm hz)
+  rcases le_total ((S_m + ΔE / 2) / S_raw) 1 with hc | hc
+  · rw [min_eq_right hc]
+    exact le_of_eq (div_mul_cancel₀ _ (ne_of_gt hpos))
+  · rw [min_eq_left hc]
+    simp only [one_mul]
+    calc S_raw = S_raw * 1 := (mul_one _).symm
+      _ ≤ S_raw * ((S_m + ΔE / 2) / S_raw) := mul_le_mul_of_nonneg_left hc hpos.le
+      _ = S_m + ΔE / 2 := by rw [mul_comm, div_mul_cancel₀ _ (ne_of_gt hpos)]
+
 end Hagi.State.CeLedgerRel
