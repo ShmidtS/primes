@@ -504,6 +504,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`
+  | `p5Mat_mul_symm_right`/`p5MatChain_cons_right_gram`/`right_gram_symm` | ядро матричной композиции Table 3: шаг на `X·M` = `X·(M·P(a,b,c,MKM))`; цепочка — правые грамм-полиномы от `K=XᵀX` (следующий шаг: композиция коэффициентов через Polynomial ⇒ `p5MatChain_table3`) | proved |
 - [OptimizerVariants.lean](Hagi/Optimization/OptimizerVariants.lean) — накопитель Adagrad не убывает по шагам: A_t ≤ A_{t+1}. — `acc_mono`
 - [PLConvergence.lean](Hagi/Optimization/PLConvergence.lean) — при L > 0, 0 < μ ≤ L, E* ≤ E_t, E_{t+1} ≤ E_t − G_t/(2L) и 2μ·(E_t − E*) ≤ G_t: E_t − E* ≤ (1 − μ/L)^t·(E₀ − E*). — `pl_linear_convergence`
 - [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean) — The descent path statement for a trajectory that decreases for `T` steps. — `descentPath_of_iterate`

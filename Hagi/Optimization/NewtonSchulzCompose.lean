@@ -256,4 +256,37 @@ theorem p5MatChain_transpose {m n : Type*} [Fintype m] [Fintype n]
       rw [h, p5Mat_transpose]
 
 
+/-- **Шаг на `X·M`** (ядро матричной композиции Table 3): если `M` симметричен, то
+`p5Mat a b c (X * M) = X * (M * P(a, b, c, M * Xᵀ * X * M))`, где
+`P(a, b, c, K) = a·I + b·K + c·K²` — правый грамм-полином нового шага выражается через
+`K' = M·(XᵀX)·M`; при `M = Q(K)` (полином от `K = XᵀX`) `K'` — снова полином от `K`
+(степень ≤ 2·deg Q + 1), и `p5MatChain steps X = X·Q_steps(K)`. -/
+theorem p5Mat_mul_symm_right {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (a b c : ℝ) (X : Matrix m n ℝ) (M : Matrix n n ℝ) (hM : Mᵀ = M) :
+    p5Mat a b c (X * M) =
+      X * (M * (a • (1 : Matrix n n ℝ) + b • (M * (Xᵀ * X) * M)
+        + c • ((M * (Xᵀ * X) * M) * (M * (Xᵀ * X) * M)))) := by
+  have hK : (X * M)ᵀ * (X * M) = M * (Xᵀ * X) * M := by
+    rw [Matrix.transpose_mul, hM]
+    simp only [Matrix.mul_assoc]
+  rw [p5Mat_eq_right_gram a b c (X * M), hK]
+  -- (X*M) * (a + b K' + c K'²) = X * (M * (a + b K' + c K'²))
+  simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, Matrix.mul_assoc]
+
+/-- Композиция через правый грамм: `p5MatChain (a,b,c) :: rest X = p5MatChain rest (X * P(a,b,c,K))`. -/
+theorem p5MatChain_cons_right_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (a b c : ℝ) (rest : List (ℝ × ℝ × ℝ)) (X : Matrix m n ℝ) :
+    p5MatChain ((a, b, c) :: rest) X =
+      p5MatChain rest (X * (a • (1 : Matrix n n ℝ) + b • (Xᵀ * X)
+        + c • ((Xᵀ * X) * (Xᵀ * X)))) := by
+  show p5MatChain rest (p5Mat a b c X) = _
+  rw [p5Mat_eq_right_gram a b c X]
+
+/-- Симметричность правого грамм-полинома. -/
+theorem right_gram_symm {n : Type*} [Fintype n] [DecidableEq n] (a b c : ℝ) (X : Matrix n n ℝ) :
+    Matrix.transpose (a • (1 : Matrix n n ℝ) + b • (Xᵀ * X) + c • ((Xᵀ * X) * (Xᵀ * X))) =
+      a • (1 : Matrix n n ℝ) + b • (Xᵀ * X) + c • ((Xᵀ * X) * (Xᵀ * X)) := by
+  simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_one, Matrix.transpose_mul,
+    Matrix.transpose_transpose]
+
 end Hagi.Optimization.NewtonSchulzCompose
