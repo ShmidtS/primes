@@ -870,4 +870,32 @@ theorem merge_orth_compl (m k₁ k₂ : Type) [Fintype m] [Fintype k₁] [Fintyp
     Matrix.transpose Uo * (Q - Uo * (Matrix.transpose Uo * Q)) = 0 := by
   rw [Matrix.mul_sub, ← Matrix.mul_assoc, h₁, Matrix.one_mul, sub_self]
 
+/-- **1/√T-скейлинг шага** (sqrt_t_scale, optimal_lm.py:27–28; Universal scaling
+`η(T) = η_ref/√T`): `s(T) = √(REF/max 1 T)`; `s(REF) = 1`, монотонно убывает по `T`,
+`s(T)·√T = √REF` при `T ≥ 1` — произведение шага на √T инвариантно (постоянная
+«эффективной длины пути» `η·√T` для sum-of-steps за горизонт `T`). -/
+noncomputable def sqrtTScale (ref : ℕ) (T : ℕ) : ℝ := Real.sqrt (ref / max 1 T)
+
+theorem sqrtTScale_ref (ref : ℕ) (href : 0 < ref) : sqrtTScale ref ref = 1 := by
+  unfold sqrtTScale
+  rw [max_eq_right href, div_self (Nat.cast_ne_zero.2 href.ne'), Real.sqrt_one]
+
+theorem sqrtTScale_mono (ref : ℕ) (a b : ℕ) (hab : a ≤ b) : sqrtTScale ref b ≤ sqrtTScale ref a := by
+  unfold sqrtTScale
+  apply Real.sqrt_le_sqrt
+  have hma : (0:ℝ) < (max 1 a : ℕ) := by
+    have : (1:ℝ) ≤ (max 1 a : ℕ) := Nat.cast_le.2 (Nat.le_max_left 1 a)
+    linarith
+  have hmb : (0:ℝ) < (max 1 b : ℕ) := by
+    have : (1:ℝ) ≤ (max 1 b : ℕ) := Nat.cast_le.2 (Nat.le_max_left 1 b)
+    linarith
+  rw [div_le_div_iff₀ hmb hma]
+  have hmax : (max 1 a : ℕ) ≤ (max 1 b : ℕ) := max_le_max (le_refl 1) hab
+  exact mul_le_mul_of_nonneg_left (Nat.cast_le.2 hmax) (Nat.cast_nonneg ref)
+
+theorem sqrtTScale_mul_sqrt (ref : ℕ) (T : ℕ) (hT : 0 < T) : sqrtTScale ref T * Real.sqrt T = Real.sqrt ref := by
+  unfold sqrtTScale
+  rw [max_eq_right hT, ← Real.sqrt_mul (div_nonneg (Nat.cast_nonneg ref) (Nat.cast_nonneg T)), div_mul_cancel₀]
+  exact (Nat.cast_ne_zero.2 hT.ne')
+
 end Hagi.Optimization.MuonEpsGain
