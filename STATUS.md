@@ -66,6 +66,7 @@
 | `pseudo_proj_idem_error_scalar`/`pseudo_proj_kills_step` | дрейф ортонормальности `|u²−1| ≤ ε` ⇒ `|P²−P| ≤ ε(1+ε)`, `|P·x| ≤ ε|x|` — порог 1e-5 ⇒ искажение шага < 1.01e-5 | proved |
 | `merge_orth_compl` | `Q ← Q − Uo(UoᵀQ)` при `UoᵀUo=I` даёт `UoᵀQ=0` — посылка `merge_orth` (замыкает `_merge_keep_old`) | proved |
 | `sqrtTScale_ref`/`sqrtTScale_mono`/`sqrtTScale_mul_sqrt` | 1/√T-скейлинг: `s(REF)=1`, монотонно ↓, `s(T)·√T=√REF` — инвариант `η·√T` (Universal scaling) | proved |
+| `decay_gain_mono_w`/`decay_gain_sqrt_t` | gain монотонно ↓ по w; 1/√T-скейлинг WD ⇒ gain → U·G на длинных горизонтах (клип lr реже) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

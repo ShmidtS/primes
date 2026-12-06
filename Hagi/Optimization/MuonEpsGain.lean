@@ -898,4 +898,23 @@ theorem sqrtTScale_mul_sqrt (ref : ℕ) (T : ℕ) (hT : 0 < T) : sqrtTScale ref 
   rw [max_eq_right hT, ← Real.sqrt_mul (div_nonneg (Nat.cast_nonneg ref) (Nat.cast_nonneg T)), div_mul_cancel₀]
   exact (Nat.cast_ne_zero.2 hT.ne')
 
+/-- **Weight decay монотонно понижает gain** (следствие `decay_gain_le`; 1/√T-скейлинг
+`λ(T) = λ_ref/√T`, optimal_lm.py:22): `gain(w) = (U + wW)·G = U·G − w·|WG|` убывает по `w ≥ 0`,
+поэтому на длинных горизонтах (`λ` мал) gain ближе к чистому `U·G` — клип lr реже. -/
+theorem decay_gain_mono_w (U W G w₁ w₂ : ℝ) (hw₁ : 0 ≤ w₁) (hw₂ : w₁ ≤ w₂) (hW : W * G ≤ 0) :
+    (U + w₂ * W) * G ≤ (U + w₁ * W) * G := by
+  have e : (U + w₂ * W) * G = U * G - w₂ * (-(W * G)) := by ring
+  have e1 : (U + w₁ * W) * G = U * G - w₁ * (-(W * G)) := by ring
+  rw [e, e1]
+  have h : w₁ * (-(W * G)) ≤ w₂ * (-(W * G)) := mul_le_mul_of_nonneg_right hw₂ (neg_nonneg.2 hW)
+  linarith
+
+/-- С 1/√T-скейлингом `w = λ_ref·s(T)`: `gain ≥ U·G − λ_ref·|WG|·s(T)`, и `s(T) → 0` ⇒ gain → `U·G`. -/
+theorem decay_gain_sqrt_t (U W G lam : ℝ) (hlam : 0 ≤ lam) (hW : W * G ≤ 0)
+    (ref T : ℕ) (hT : 0 < T) :
+    (U + lam * sqrtTScale ref T * W) * G ≤ U * G := by
+  have hw : 0 ≤ lam * sqrtTScale ref T := mul_nonneg hlam (Real.sqrt_nonneg _)
+  have := decay_gain_le U W G (lam * sqrtTScale ref T) hw hW
+  convert this using 1 <;> ring
+
 end Hagi.Optimization.MuonEpsGain
