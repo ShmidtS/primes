@@ -274,4 +274,16 @@ theorem dyn_of_budget_gate (C : ℕ → ℝ) (γ ρ β ξ δB : ℝ) (hγ : 0 < 
   rw [mul_comm]
   exact hgate
 
+/-- **h_emp_gain_prod выводится из бюджетного гейта.** `γ·D t ≤ G t` (прирост ёмкости
+не превосходит выигрыша) при `D t = (C(t+1) − C t)/γ` — это `C(t+1) − C t ≤ G t`:
+выигрыш шага покрывает прирост coded-size. Это часть гейта `gain − margin ≥ λ_B·δB`
+(`widen_event_psi_drop`) при `λ_B ≥ 1, margin = 0`; в общем случае `γ·D ≤ G` —
+более слабое требование, следует из гейта при `λ_B ≥ 1`. -/
+theorem gain_prod_of_budget_gate (C : ℕ → ℝ) (γ G : ℝ) (t : ℕ) (hγ : γ ≠ 0)
+    (hgate : C (t + 1) - C t ≤ G) :
+    γ * D_of C γ t ≤ G := by
+  unfold D_of
+  field_simp [hγ]
+  exact hgate
+
 end Hagi
