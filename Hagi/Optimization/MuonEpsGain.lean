@@ -996,6 +996,25 @@ theorem secant_noise_blowup (L δ h dθ : ℝ) (hδ : 0 < δ) (hh0 : 0 < h) (hh 
       _ ≤ L + δ * (1 / h) := by linarith [mul_le_mul_of_nonneg_left h2 hδ.le]
       _ = L + δ / h := by ring
 
+/-- **Секущая окна SPAN = k шагов** (optimal_lm.py b332c7c, `MUON_SECANT_SPAN = 50`):
+для L-гладкого градиента и аддитивного шума с `‖ξ‖ ≤ b` стохастическая секущая
+`‖g_t − g_s‖/‖θ_t − θ_s‖ ≤ L + 2b/‖θ_t − θ_s‖`; если `‖θ_t − θ_s‖ ≥ k·h`
+(путь не короче k шагов по h), смещение `≤ 2b/(k·h)` убывает как `1/k` —
+поэтому окно в k шагов уменьшает вклад шума батча в k раз относительно соседних шагов. -/
+theorem secant_span_bias (L b k h dθ a : ℝ) (hb : 0 ≤ b) (hk : 0 < k) (hh : 0 < h)
+    (hd : k * h ≤ dθ) (hdθ : 0 < dθ) (hL : a ≤ L * dθ) :
+    (a + 2 * b) / dθ ≤ L + 2 * b / (k * h) := by
+  have h1 : (a + 2 * b) / dθ ≤ (L * dθ + 2 * b) / dθ := by
+    exact div_le_div_of_nonneg_right (by linarith) hdθ.le
+  have h2 : (L * dθ + 2 * b) / dθ = L + 2 * b / dθ := by field_simp
+  have h3 : 1 / dθ ≤ 1 / (k * h) := one_div_le_one_div_of_le (by positivity) hd
+  rw [h2] at h1
+  refine h1.trans ?_
+  have h4 : 0 ≤ 2 * b := by linarith
+  calc L + 2 * b / dθ = L + 2 * b * (1 / dθ) := by ring
+    _ ≤ L + 2 * b * (1 / (k * h)) := by linarith [mul_le_mul_of_nonneg_left h3 h4]
+    _ = L + 2 * b / (k * h) := by ring
+
 /-- **Минимальное число окон n\*** для EB-радиуса ≤ ε (ANCHOR_MIN_WINDOWS, TO-CODE 86 п.3):
 при `n ≥ 8σ²L/ε²` и `n ≥ 4bL/ε` (L = ln(2m/α)) оба слагаемых границы
 `√(2σ²L/n) + 2bL/n` не превосходят ε/2. -/
