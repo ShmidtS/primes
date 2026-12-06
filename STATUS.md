@@ -226,6 +226,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [GDN2.lean](Hagi/External/MemT/GDN2.lean) — Корректность сброса: свежая память (M₀ = 0) на всём горизонте ограничена b·(1−qᵗ)/(1−q) ≤ b/(1−q) — независимая траектория стартует с чистого листа и никогда не превышает потолок инжекции. — `gdn2_reset_bound`
 - [GDN2Spectral.lean](Hagi/External/MemT/GDN2Spectral.lean) — **Честное сжатие**: `specNorm ((I − UᵀU) * D) ≤ specNorm D`. — `specNorm_forget_decay_le`
+  | `gdn2_forget_nonexpansive`/`gdn2_stationary_bound` | **GDN-2 stability (Multi-Head Associative Memory)**: ‖(I − βkkᵀ)y‖² = ‖y‖² − β(2−β)(k·y)² ≤ ‖y‖² при β ∈ [0,2], ‖k‖=1 ⇒ M_t ≤ αM_{t−1} + β‖v‖; стационарно ‖M_t‖ ≤ B + c/(1−α) (α=0.9: B + 10c) — β < 1.9 корректно | proved |
 
 ## Hagi/Generalization/
 

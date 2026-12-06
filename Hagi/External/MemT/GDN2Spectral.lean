@@ -126,4 +126,66 @@ theorem specNorm_forget_decay_le (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (D : M
     specNorm ((1 : Matrix d d ℝ) - Uᵀ * U) * specNorm D ≤ specNorm D :=
   by rw [mul_comm]; exact mul_le_of_le_one_right (specNorm_nonneg D) (specNorm_projector_le_one U hU)
 
+section GDN2Recursion
+
+variable {d : Type} [Fintype d] [DecidableEq d]
+
+/-- **Оператор забывания GDN-2 не растягивает (β ∈ [0, 2], ‖k‖ = 1).** Для вектора `k`
+единиичной нормы: `(I − β·kkᵀ)y = y − β·(k·y)·k`, и
+`‖(I − βkkᵀ)y‖² = ‖y‖² − β(2−β)(k·y)² ≤ ‖y‖²` при `β ∈ [0,2]`. Поэтому рекурсия
+`M_t = α(I − βkkᵀ)M_{t−1} + βkvᵀ` при `0 ≤ α ≤ 1` даёт `‖M_t‖ ≤ α‖M_{t−1}‖ + β‖v‖`:
+ограничение `β < 1.9` (HAGI_GDN_BETA2 запись в (0, 2)) корректно — при `β ≤ 2` проекторная
+часть не растёт. -/
+theorem gdn2_forget_nonexpansive (k y : d → ℝ) (hk : k ⬝ᵥ k = 1) (β : ℝ)
+    (hβ0 : 0 ≤ β) (hβ2 : β ≤ 2) :
+    (fun i => y i - β * (k ⬝ᵥ y) * k i) ⬝ᵥ (fun i => y i - β * (k ⬝ᵥ y) * k i) ≤ y ⬝ᵥ y := by
+  have hexpand : (fun i => y i - β * (k ⬝ᵥ y) * k i) ⬝ᵥ (fun i => y i - β * (k ⬝ᵥ y) * k i)
+      = y ⬝ᵥ y - β * (2 - β) * (k ⬝ᵥ y) ^ 2 := by
+    simp only [dotProduct]
+    have h1 : ∀ i, (y i - β * (∑ j, k j * y j) * k i) * (y i - β * (∑ j, k j * y j) * k i)
+        = y i * y i - 2 * β * (∑ j, k j * y j) * (k i * y i)
+          + β ^ 2 * (∑ j, k j * y j) ^ 2 * (k i * k i) := by
+      intro i
+      ring
+    have hkk : (∑ i, k i * k i) = 1 := hk
+    rw [Finset.sum_congr rfl (fun i _ => h1 i), Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      ← Finset.mul_sum, ← Finset.mul_sum, hkk]
+    ring
+  rw [hexpand]
+  have hcoef : 0 ≤ β * (2 - β) := mul_nonneg hβ0 (by linarith)
+  have hsquare : 0 ≤ (k ⬝ᵥ y) ^ 2 := sq_nonneg _
+  nlinarith
+
+/-- **Стационарная граница** (итерация при `α < 1`): если `‖M_t‖ ≤ α‖M_{t−1}‖ + c` на каждом
+шаге и `‖M_0‖ ≤ B`, то `‖M_t‖ ≤ B + c/(1−α)`. -/
+theorem gdn2_stationary_bound (a c B : ℝ) (ha0 : 0 ≤ a) (ha1 : a < 1) (hB : 0 ≤ B)
+    (hc : 0 ≤ c) (T : ℕ) (M : ℕ → ℝ) (hM0 : M 0 ≤ B)
+    (hstep : ∀ t, M (t + 1) ≤ a * M t + c) :
+    M T ≤ B + c / (1 - a) := by
+  have hpos : 0 < 1 - a := by linarith
+  have hmain : ∀ t, M t ≤ a ^ t * B + c * (1 - a ^ t) / (1 - a) := by
+    intro t
+    induction t with
+    | zero => simp [hM0]
+    | succ t ih =>
+      have hage : 0 ≤ a ^ t := pow_nonneg ha0 t
+      calc M (t + 1) ≤ a * M t + c := hstep t
+        _ ≤ a * (a ^ t * B + c * (1 - a ^ t) / (1 - a)) + c :=
+              add_le_add (mul_le_mul_of_nonneg_left ih ha0) (le_refl c)
+        _ = a ^ (t + 1) * B + c * (1 - a ^ (t + 1)) / (1 - a) := by
+              rw [pow_succ]
+              have hpos' : (1 - a) ≠ 0 := by linarith
+              field_simp [hpos']
+              ring
+  have hle : c * (1 - a ^ T) / (1 - a) ≤ c / (1 - a) := by
+    rw [div_le_div_iff₀ hpos hpos]
+    have : 0 ≤ a ^ T := pow_nonneg ha0 T
+    nlinarith [mul_nonneg hc this]
+  have h2 : a ^ T * B ≤ B := by
+    calc a ^ T * B ≤ 1 * B := mul_le_mul_of_nonneg_right (pow_le_one₀ ha0 ha1.le) hB
+      _ = B := one_mul _
+  linarith [hmain T, hle, h2]
+
+end GDN2Recursion
+
 end Hagi.External.MemT
