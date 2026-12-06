@@ -170,6 +170,23 @@
 
 13g ОСТАЁТСЯ ОТКРЫТЫМ (проверка 3757750): optimal_lm.py:840–847 по-прежнему `_n_new = d_i.size`,
     `stop_sum[0] += λ·d_i.sum()`, `any_hist.extend(d_i.tolist())` — сумма по элементам с
+13i. **κ_max = ln cosh(λc), не (e^{λc}−1−λc)/4 (OmniHAGI v2 §А.2; доказано
+`cosh_dominate_bounded`).** `optimal_lm.py:1146`: `ANY_KAPPA = (e^{λc}−1−λc)/4` —
+антиконсервативно: для `d ∈ [−c,c]` с `E d ≤ 0` худший нуль `P(d=±c)=½` даёт
+`ln E[e^{λd}] = ln cosh(λc)`, а формула `/4` предполагает σ² = c²/4 (размах c), тогда как
+размах равен 2c (Popoviciu σ² ≤ c²). При `λ=0.05, c=3`: 0.00296 vs 0.01121 — в 3.8×.
+Исправление: `ANY_KAPPA = math.log(math.cosh(ANY_LAM*ANY_CLIP))` (≈ (λc)²/2 при λc<1.5;
+добавить assert `ANY_LAM*ANY_CLIP < 1.5`); `_k_emp` по-прежнему `min(budget, empirical)`,
+где budget = κ_max. В `mean`-режиме `c` — bound на среднее окна, формула та же.
+
+13j. **ρ — sup-норма, не RMS (OmniHAGI v2 §А.3; `ce_remainder_perturb` требует ‖·‖_∞).**
+`optimal_lm.py:2033/2061`: `rho = Σ(rem²)/(η²·D²)` — RMS по NV компонентам, занижает
+sup-норму в √(NV) раз (при V=256, N=64 — в 128 раз), т.е. `C = ΣR²/8 + 2ρD²` занижен и
+`η_cert` завышен. Исправление: `rho = rem.abs().max()**2 * NV / (eta**2 * D_sq)`?
+Нет — по определению `‖rem‖_∞ ≤ ρ·η²·‖u‖²` ⇒ `rho = rem.abs().max() / (eta*eta*D_sq)`
+(без квадрата на max, т.к. ‖·‖_∞ — модуль). Плюс разделить чистую CE-производную
+`A_CE` от балансировщика роутера (`router_balance` в loss → отдельный Jacobian).
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.
