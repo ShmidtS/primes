@@ -211,6 +211,25 @@ theorem early_exit_certificate (blocks : List (DepthBlock X))
 
 /-! ## Numeric anchors (two-layer tail) -/
 
+/-- **Ранний выход сохраняет argmax при зазоре (OmniHAGI v2 DepthExitCert).** Если
+логиты раннего и полного выхода отличаются не более чем на `ε` в sup-норме
+(`ε ≤ L_h·exitLeak`, `early_exit_error_bound` + Липшиц головы), и зазор раннего выхода
+`gap = z_top1 − z_top2 > 2ε`, то argmax совпадает: `|z_top1 − z'_top1| ≤ ε`,
+`|z_top2 − z'_top2| ≤ ε` ⇒ `z'_top1 > z_top1 − ε > z_top2 + ε > z'_top2`. -/
+theorem early_exit_argmax_match {V : Type} [Fintype V] [DecidableEq V] (z z' : V → ℝ)
+    (top1 top2 : V) (htop1 : ∀ v, v ≠ top1 → z v ≤ z top1) (htop2 : ∀ v, v ≠ top1 → z v ≤ z top2)
+    (htop2ne : top2 ≠ top1) (ε : ℝ) (hε : 0 ≤ ε)
+    (hclose : ∀ v, |z v - z' v| ≤ ε)
+    (hgap : 2 * ε < z top1 - z top2) :
+    ∀ v, v ≠ top1 → z' v < z' top1 := by
+  intro v hv
+  have h1 := hclose top1
+  have h2 := hclose v
+  have hzv : z v ≤ z top2 := htop2 v hv
+  obtain ⟨h1a, h1b⟩ := abs_le.mp h1
+  obtain ⟨h2a, h2b⟩ := abs_le.mp h2
+  linarith [htop1 v hv]
+
 namespace Anchor
 
 private noncomputable def d1 : DepthBlock X :=

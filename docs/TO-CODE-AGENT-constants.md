@@ -2297,3 +2297,10 @@ bounded ⇒ bound σ ✓). Заменять «теоретической кон�
 `SafeQPRepairEngine` вес `[0.715, 0.285, 0, 0]` корректен только если активных ≥ 1
 (`f₀e^{−κb₀} = λ`); assert `max_i f_i e^{−κb*_i} = λ`, иначе `λ := max f` и `b* = 0`
 (ремонт не нужен).
+
+14d. **DepthExitCert: argmax-гарантия через зазор (доказано `early_exit_argmax_match`).**
+`‖z_h − z_H‖∞ ≤ ε` (ε = L_h·exitLeak из `early_exit_error_bound`) и `gap = z_top1 − z_top2 > 2ε`
+⇒ argmax совпадает детерминированно. Правило: в `DepthExitCert` выход на слое h разрешать при
+`gap(z_h) > 2·L_h·exitLeak(blocks.drop h)` (не при фиксированном пороге); `42%` выходов
+с `100% argmax match` — следствие того, что зазоры на этих позициях > 2ε. Липшиц головы:
+softmax-часть `√2` (`ce_grad_l2_sq_le_two`), FFN — измеренная; TTT-член — `‖W_op‖ ≤ 1`.
