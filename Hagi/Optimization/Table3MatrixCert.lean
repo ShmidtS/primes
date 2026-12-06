@@ -413,6 +413,87 @@ theorem polyMat_frobSq_exact_gen {m : ℕ} {n : Type} [Fintype n] [DecidableEq (
 
 
 
+/-- **Точный полярный gain**: `⟨P·X, X⟩_F = Σ_i p(λ_i)·λ_i` (для `P` из левого грамма;
+при `p = chainPoly`: `Σ_i p5Chain(σ_i)·σ_i`). -/
+theorem polyMat_inner_exact_gen {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (c : ℕ → ℝ) (K : ℕ) (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian) :
+    ∑ i, ∑ j, (polyMat c (X * Xᵀ) K * X) i j * X i j =
+      ∑ i, polyVal c K ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) *
+        (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+  classical
+  set G := X * Xᵀ with hGdef
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTh
+  set eb := hT.eigenvectorBasis finrank_euclideanSpace_fin with hb
+  set lam := hT.eigenvalues finrank_euclideanSpace_fin with hlam
+  have hcoord : ∀ v w : EuclideanSpace ℝ (Fin m), ⟪v, w⟫_ℝ = ∑ k, WithLp.ofLp v k * WithLp.ofLp w k := by
+    intro v w
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
+  have hcol : ∀ j : n, ∑ i, ((polyMat c G K * X) i j) * X i j =
+      ∑ i, polyVal c K (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ ^ 2 := by
+    intro j
+    have hm := polyMat_mulVec c G K (fun k => X k j)
+    have hi : ∀ i, (polyMat c G K * X) i j =
+        WithLp.ofLp (polyOp c (Matrix.toEuclideanLin G) K (WithLp.toLp 2 (fun k => X k j))) i := by
+      intro i
+      have := congrFun hm i
+      simp only [Matrix.mulVec, dotProduct] at this
+      simp [Matrix.mul_apply, this]
+    have hin := polyOp_inner_self (Matrix.toEuclideanLin G) hT c K (WithLp.toLp 2 (fun k => X k j))
+    rw [← hin, hcoord]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hi i]
+  rw [Finset.sum_comm, Finset.sum_congr rfl fun j _ => hcol j, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hlamb : ⟪eb i, Matrix.toEuclideanLin G (eb i)⟫_ℝ = lam i := by
+    have := hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i
+    rw [show Matrix.toEuclideanLin G (eb i) = lam i • eb i from this, real_inner_smul_right,
+      real_inner_self_eq_norm_sq, (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i, one_pow, mul_one]
+  have hGram : ∑ j : n, ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ ^ 2 = lam i := by
+    have hcoord : ∀ v w : EuclideanSpace ℝ (Fin m), ⟪v, w⟫_ℝ = ∑ k, WithLp.ofLp v k * WithLp.ofLp w k := by
+      intro v w
+      simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, RCLike.star_def, mul_comm]
+    rw [← hlamb]
+    have hc := hcoord (eb i) (Matrix.toEuclideanLin G (eb i))
+    rw [hc]
+    have hGapp : ∀ k, WithLp.ofLp (Matrix.toEuclideanLin G (eb i)) k =
+        ∑ l, G k l * WithLp.ofLp (eb i) l := by
+      intro k
+      simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, WithLp.ofLp_toLp, Matrix.mulVec,
+        dotProduct]
+    have hsq : ∀ j : n, ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ ^ 2 =
+        (∑ k, WithLp.ofLp (eb i) k * X k j) * (∑ l, X l j * WithLp.ofLp (eb i) l) := by
+      intro j
+      rw [hcoord (eb i) (WithLp.toLp 2 (fun k => X k j))]
+      simp only [WithLp.ofLp_toLp, sq]
+      simp only [Finset.sum_mul_sum]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      refine Finset.sum_congr rfl fun l _ => ?_
+      ring
+    rw [Finset.sum_congr rfl fun j _ => hsq j]
+    simp only [hGapp, G, Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul,
+      Finset.mul_sum]
+    have hswap : (∑ cc : Fin m, ∑ aa : Fin m, ∑ bb : n,
+          WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+        ∑ bb : n, ∑ aa : Fin m, ∑ cc : Fin m,
+          WithLp.ofLp (eb i) cc * X cc bb * (X aa bb * WithLp.ofLp (eb i) aa) := by
+      -- (cc, aa, bb) → (aa, cc, bb) → (aa, bb, cc) → (bb, aa, cc)
+      rw [Finset.sum_comm]
+      have h2 : ∀ aa : Fin m, (∑ cc : Fin m, ∑ bb : n,
+          WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+          ∑ bb : n, ∑ cc : Fin m, WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa) :=
+        fun aa => Finset.sum_comm
+      simp only [h2]
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun bb _ => Finset.sum_congr rfl fun aa _ => ?_
+      refine Finset.sum_congr rfl fun cc _ => ?_
+      ring
+    rw [hswap]
+  have hg : ∑ x : n, ⟪eb i, WithLp.toLp 2 (fun k => X k x)⟫_ℝ ^ 2 = lam i := by
+    have h := hGram
+    simpa [sq] using h
+  rw [← Finset.mul_sum, hg]
+
+
 /-- **Мост `polyMat` ↔ `Polynomial.aeval`**: `polyMat p.coeff G (p.natDegree + 1) = aeval G p`. -/
 theorem polyMat_eq_aeval {d : ℕ} [DecidableEq (Fin d)] (p : Polynomial ℝ)
     (G : Matrix (Fin d) (Fin d) ℝ) :
@@ -546,5 +627,64 @@ theorem p5MatChain_steps_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n]
         (501 / 500 : ℝ) ^ 2 * Fintype.card (Fin m) :=
   p5MatChain_table3 Table3Cert.steps _ _ X (by norm_num) hG hspec
     (fun σ h1 h2 => Table3Cert.table3_sigma h1 h2)
+
+
+/-- **Полярный gain цепочки (точная формула)**: при σ(X) ∈ [1e-5, 1]
+`⟨p5MatChain s X, X⟩_F = Σ_i p5Chain s σ_i·σ_i`, где `σ_i = √λ_i` — сингулярные числа `X`. -/
+theorem p5MatChain_inner_exact {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (s : List (ℝ × ℝ × ℝ)) (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) :
+    ∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j =
+      ∑ i, NewtonSchulzCompose.p5Chain s (Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) *
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) := by
+  classical
+  have hpos : ∀ i, 0 ≤ (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+    intro i
+    by_contra h
+    have hz : Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) = 0 :=
+      Real.sqrt_eq_zero_of_nonpos (le_of_lt (lt_of_not_ge h))
+    have h1 := hspec i
+    rw [hz] at h1
+    norm_num at h1
+  set lam := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin with hlamdef
+  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s), ← polyMat_eq_aeval]
+  rw [polyMat_inner_exact_gen (chainPoly s).coeff ((chainPoly s).natDegree + 1) X hG]
+  have hlam : ∀ i, lam i = Real.sqrt (lam i) ^ 2 := fun i => (Real.sq_sqrt (hpos i)).symm
+  have hσ0 : ∀ i, 0 < Real.sqrt (lam i) := fun i => lt_of_lt_of_le (by norm_num) (hspec i)
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← hlamdef]
+  rw [polyVal_eq_eval, hlam i]
+  have hQ : (chainPoly s).eval (Real.sqrt (lam i) ^ 2)
+      = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) / Real.sqrt (lam i) := by
+    refine (eq_div_iff (hσ0 i).ne').2 ?_
+    rw [mul_comm]
+    exact chainPoly_eval s (Real.sqrt (lam i))
+  rw [hQ, hlam i]
+  simp only [Real.sqrt_sq (hσ0 i).le]
+  field_simp [(hσ0 i).ne']
+
+/-- **Нижняя граница gain полярного шага**: если `B_lo ≤ p5Chain s σ ≤ B_hi` на `σ ∈ [1e-5, 1]`,
+то `⟨Δ, X⟩ ≥ B_lo·‖X‖_*` (ядерная норма `‖X‖_* = Σσ_i`), а `‖Δ‖² ≤ B_hi²·m`, поэтому
+константа спуска `⟨Δ, X⟩/‖Δ‖² ≥ B_lo·‖X‖_*/(B_hi²·m)`. -/
+theorem p5MatChain_gain_lower {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (s : List (ℝ × ℝ × ℝ)) (B_lo B_hi : ℝ) (X : Matrix (Fin m) n ℝ) (hBlo : 0 ≤ B_lo)
+    (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
+    (hp5 : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ NewtonSchulzCompose.p5Chain s σ ∧
+        NewtonSchulzCompose.p5Chain s σ ≤ B_hi) :
+    B_lo * (∑ i, Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i)) ≤
+      ∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j ∧
+      Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≤ B_hi ^ 2 * Fintype.card (Fin m) := by
+  classical
+  have hσ0 : ∀ i, 0 ≤ Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) :=
+    fun i => Real.sqrt_nonneg _
+  constructor
+  · rw [p5MatChain_inner_exact s X hG (fun i => (hspec i).1), Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hp5 _ (hspec i).1 (hspec i).2).1 (hσ0 i)
+  · exact (p5MatChain_table3 s B_lo B_hi X hBlo hG hspec hp5).2
 
 end Table3MatrixCert

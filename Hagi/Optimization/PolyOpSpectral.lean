@@ -91,6 +91,17 @@ theorem inner_polyOp_eigenvector (v : EuclideanSpace ℝ (Fin m)) (i : Fin m) :
     simp only [real_inner_smul_right, hz, mul_zero, mul_zero]
   · intro h; exact absurd (Finset.mem_univ i) h
 
+/-- **Внутреннее произведение с самим собой**: `⟪P v, v⟫ = Σ_i p(λ_i)·⟪b_i, v⟫²` (полярный gain). -/
+theorem polyOp_inner_self (v : EuclideanSpace ℝ (Fin m)) :
+    ⟪polyOp c T K v, v⟫_ℝ =
+      ∑ i, polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
+  classical
+  rw [real_inner_comm, ← (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_inner_mul_inner v (polyOp c T K v)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_polyOp_eigenvector T hT c K v i, real_inner_comm v (hT.eigenvectorBasis finrank_euclideanSpace_fin i), sq]
+  ring
+
 /-- **Квадрат нормы**: `‖P v‖² = Σ_i p(λ_i)²·⟪b_i, v⟫²`. -/
 theorem polyOp_norm_sq (v : EuclideanSpace ℝ (Fin m)) :
     ‖polyOp c T K v‖ ^ 2 =
