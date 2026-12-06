@@ -95,4 +95,57 @@ theorem waterfilling_bound_clamped (c : ι → ℝ) (kappa : ℝ)
   rw [hsumd'] at hle
   convert hle using 1 <;> ring
 
+/-- **Waterfill r* — минимакс-ремонт забывания (OmniHAGI v2 SafeQPRepairEngine).**
+Забывание по домену `i` после ремонта `b_i`: `F_i(b) = f_i·e^{−κ b_i}` (убывает по `b_i`).
+Минимакс `min_b max_i F_i(b)` при `Σ b = Σ b*`, `b ≥ 0` достигается waterfill'ом:
+активные `f_i e^{−κ b*_i} = λ`, неактивные `b*_i = 0 ∧ f_i ≤ λ`. Тогда для любого `b`
+с той же суммой `∃ i, λ ≤ f_i e^{−κ b_i}` — т.е. `max_i F_i(b) ≥ λ = max_i F_i(b*)`.
+Для `[0.715, 0.285, 0, 0]` (4 домена): активны первые два, `f₃, f₄ ≤ λ`. -/
+theorem waterfill_minimax_bound [Nonempty ι] (f : ι → ℝ) (kappa lam : ℝ) (hlam : 0 < lam)
+    (hkappa : 0 < kappa) (bstar b : ι → ℝ)
+    (hact : ∀ i, f i * Real.exp (-kappa * bstar i) = lam ∨ (bstar i = 0 ∧ f i ≤ lam))
+    (hactive : ∃ i, f i * Real.exp (-kappa * bstar i) = lam)
+    (hbudget : ∑ i, b i = ∑ i, bstar i)
+    (hb : ∀ i, 0 ≤ b i) :
+    ∃ i, lam ≤ f i * Real.exp (-kappa * b i) := by
+  by_contra h
+  push Not at h
+  have hlt : ∀ i, f i * Real.exp (-kappa * b i) < lam := h
+  have hstep : ∀ i, bstar i ≤ b i := by
+    intro i
+    rcases hact i with h | h
+    · have hf : 0 < f i := by
+        by_contra hf0
+        have hfn : f i ≤ 0 := le_of_not_gt hf0
+        have := mul_nonpos_of_nonpos_of_nonneg hfn (Real.exp_pos (-kappa * bstar i)).le
+        rw [h] at this
+        linarith
+      have h1 : f i * Real.exp (-kappa * b i) < f i * Real.exp (-kappa * bstar i) := by
+        rw [h]; exact hlt i
+      have h2 : Real.exp (-kappa * b i) < Real.exp (-kappa * bstar i) := by
+        by_contra h2n
+        have h2le : Real.exp (-kappa * bstar i) ≤ Real.exp (-kappa * b i) := le_of_not_gt h2n
+        have := mul_le_mul_of_nonneg_left h2le hf.le
+        linarith
+      have h3 : -kappa * b i < -kappa * bstar i := Real.exp_lt_exp.mp h2
+      have hk' : kappa > 0 := hkappa
+      nlinarith
+    · rw [h.1]; exact hb i
+  -- если все b i = bstar i — противоречие с hlt для активного или с бюджетом при b > 0
+  have hstrict : ∃ i, bstar i < b i := by
+    by_contra hno
+    push Not at hno
+    have heq : ∀ i, b i = bstar i := fun i => le_antisymm (hno i) (hstep i)
+    have hall : ∀ i, f i * Real.exp (-kappa * bstar i) < lam := by
+      intro i
+      rw [← heq i]; exact hlt i
+    obtain ⟨i1, h1⟩ := hactive
+    have := hall i1
+    rw [h1] at this
+    linarith
+  obtain ⟨i0, hi0⟩ := hstrict
+  have hsum_lt : (∑ i, bstar i) < (∑ i, b i) :=
+    Finset.sum_lt_sum (fun i _ => hstep i) ⟨i0, Finset.mem_univ i0, hi0⟩
+  linarith
+
 end Hagi.Budget

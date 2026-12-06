@@ -61,6 +61,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — при Σ_i T_i > 0 токенно-взвешенное среднее g равно обычному среднему плюс выборочной ковариации T и g, делённой на среднее T. — `token_weight_decomposition`
 - [WaterFilling.lean](Hagi/Budget/WaterFilling.lean) — для c_l ≥ 0 и любого натурального B существует натуральное распределение f с Σ_l f_l ≤ B, при котором — `exists_balanced_allocation`
 - [WaterFillingClamped.lean](Hagi/Budget/WaterFillingClamped.lean) — теоремы: `waterfilling_bound_clamped`
+  | `waterfill_minimax_bound` | **Waterfill r* — минимакс-ремонт забывания (SafeQPRepairEngine)**: F_i(b) = f_i·e^{−κb_i}; при активных f_i e^{−κb*_i} = λ (∃ активный), неактивных b*_i = 0 ∧ f_i ≤ λ ⇒ ∀b с той же суммой ∃i: λ ≤ F_i(b), т.е. max F(b) ≥ λ = max F(b*) | proved |
 - [WeightedExpAlloc.lean](Hagi/Budget/WeightedExpAlloc.lean) — на конечном непустом ι при κ_i > 0 и w_i > 0 построенное распределение точно удовлетворяет Σ_i w_i·weightedExpAllocation(c, κ, w, B)_i = B. — `weightedExpAllocation_budget`
 
 ## Hagi/Cert/
