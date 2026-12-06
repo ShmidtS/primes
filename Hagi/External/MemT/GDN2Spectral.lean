@@ -188,4 +188,25 @@ theorem gdn2_stationary_bound (a c B : ℝ) (ha0 : 0 ≤ a) (ha1 : a < 1) (hB : 
 
 end GDN2Recursion
 
+section Net2Widen
+
+/-- **Net2Net-invariance forget-оператора GDN2 при widen d → d+1.** При расширении
+состояния нулём (`k' = snoc k 0`, `y' = snoc y 0`) обновление забывания на расширенном
+состоянии равно расширенному обновлению: `(I − βkkᵀ)` на новых осях тождественно.
+Следовательно widen памяти d_h (Net2Widen) сохраняет функцию: CE до/после равны,
+‖M‖-оценки переносятся (14e). -/
+theorem gdn2_forget_pad_invariant (d : ℕ) (k y : Fin d → ℝ) (β : ℝ) :
+    Fin.snoc (fun i : Fin d => y i - β * (k ⬝ᵥ y) * k i) (0 : ℝ)
+      = fun i : Fin (d + 1) => Fin.snoc (α := fun _ => ℝ) y 0 i - β * (Fin.snoc (α := fun _ => ℝ) k 0 ⬝ᵥ Fin.snoc (α := fun _ => ℝ) y 0)
+          * Fin.snoc (α := fun _ => ℝ) k 0 i := by
+  have hdot : Fin.snoc (α := fun _ => ℝ) k 0 ⬝ᵥ Fin.snoc (α := fun _ => ℝ) y 0 = k ⬝ᵥ y := by
+    simp [dotProduct, Fin.sum_univ_castSucc]
+  funext i
+  refine Fin.lastCases ?_ ?_ i
+  · simp
+  · intro j
+    rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, hdot]
+
+end Net2Widen
+
 end Hagi.External.MemT
