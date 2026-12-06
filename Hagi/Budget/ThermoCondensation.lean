@@ -410,6 +410,30 @@ theorem branchscale_minmax {L : Type} [Fintype L] [Nonempty L] (s v : L → ℝ)
   rw [div_le_iff₀ hpos]
   linarith
 
+
+/-- **Достижимость нижней границы `branchscale_minmax`**: равномерное распределение
+`s_l² = B / (v_l·S)`, `S = ∑ (v_l)⁻¹`, даёт `s_l²·v_l = B/S = const` для всех `l` и `∑ s_l² = B`,
+то есть минимум `M = B/S` достигается (принцип `s_l²·v_l ≈ const`). -/
+theorem branchscale_attained {L : Type} [Fintype L] [Nonempty L] (v : L → ℝ) (hv : ∀ l, 0 < v l)
+    {B : ℝ} (hB : 0 < B) :
+    ∃ s : L → ℝ, (∑ l, s l ^ 2 = B) ∧ (∀ l, s l ^ 2 * v l = B / ∑ k, (v k)⁻¹) := by
+  have hinv : ∀ l, 0 < (v l)⁻¹ := fun l => inv_pos.mpr (hv l)
+  have hS : 0 < ∑ l, (v l)⁻¹ := by
+    obtain ⟨l⟩ := ‹Nonempty L›
+    exact Finset.sum_pos (fun k _ => hinv k) ⟨l, Finset.mem_univ l⟩
+  have hpos : ∀ l, 0 ≤ B / (v l * ∑ k, (v k)⁻¹) := fun l => div_nonneg hB.le (mul_nonneg (hv l).le hS.le)
+  refine ⟨fun l => Real.sqrt (B / (v l * ∑ k, (v k)⁻¹)), ?_, ?_⟩
+  · rw [Finset.sum_congr rfl (fun l _ => Real.sq_sqrt (hpos l))]
+    have hcongr : ∀ l ∈ Finset.univ, B / (v l * ∑ k, (v k)⁻¹) = B * (v l)⁻¹ / ∑ k, (v k)⁻¹ := by
+      intro l _
+      field_simp
+    rw [Finset.sum_congr rfl hcongr, ← Finset.sum_div, ← Finset.mul_sum]
+    rw [mul_comm B _]; exact mul_div_cancel_left₀ B (ne_of_gt hS)
+  · intro l
+    rw [Real.sq_sqrt (hpos l)]
+    field_simp
+    ring
+
 end BranchUniformity
 
 section DeadLayer

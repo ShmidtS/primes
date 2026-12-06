@@ -55,6 +55,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [RankBudget.lean](Hagi/Budget/RankBudget.lean) — при c_j > 0, κ_j > 0, λ > 0, равенстве c_j·κ_j·e^(−κ_j·r*_j) = λ·(m_j + n_j) и одинаковой взвешенной стоимости распределений суммарный — `rankResidual_equalized`
 - [ResidualVQ.lean](Hagi/Budget/ResidualVQ.lean) — Первая производная — смещение `p − q`: в среднем по данным (когда метка — сдвинутый класс с вероятностью p) первый член обнуляется, остаётся второй порядок. — `hasDerivAt_ceShift_zero`
 - [ThermoCondensation.lean](Hagi/Budget/ThermoCondensation.lean) — 1/(k+1)! ≤ 1/k! для натурального k. — `inv_fact_mono`
+  | `branchscale_minmax`/`branchscale_attained` | **принцип s_l²·v_l = const замкнут**: нижняя граница B/Σ(1/v_l) достигается равномерным распределением `s_l² = B/(v_l·Σ1/v)` | proved |
 - [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — при Σ_i T_i > 0 токенно-взвешенное среднее g равно обычному среднему плюс выборочной ковариации T и g, делённой на среднее T. — `token_weight_decomposition`
 - [WaterFilling.lean](Hagi/Budget/WaterFilling.lean) — для c_l ≥ 0 и любого натурального B существует натуральное распределение f с Σ_l f_l ≤ B, при котором — `exists_balanced_allocation`
 - [WaterFillingClamped.lean](Hagi/Budget/WaterFillingClamped.lean) — теоремы: `waterfilling_bound_clamped`
