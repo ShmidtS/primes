@@ -117,6 +117,7 @@ import Hagi.Architecture.GpmBasisMerge
 import Hagi.Architecture.CascadeLeak
 import Hagi.Architecture.IsoFrobCascade
 import Hagi.Architecture.Heterarchy
+import Hagi.Architecture.KernelSelect
 import Hagi.Architecture.Configuration
 import Hagi.Architecture.ResidualSplit
 import Hagi.Budget.TokenWeightBias
