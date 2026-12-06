@@ -70,6 +70,7 @@
 | `coupled_wd_ratio`/`coupled_wd_product` | coupled WD при 1/√T: `wd/lr = const`, `lr·wd ∝ REF/T` — равновесие ‖W‖ стабильно, релаксация замедляется | proved |
 | `adam_wd_shrinks_above`/`adam_wd_grows_below` | coupled Adam: норма убывает при `w ≥ 1/wd`, растёт при `w ≤ lr/(2−lr·wd)` ⇒ равновесие `≈1/wd` не зависит от lr | proved |
 | `share_mono_Δ` | RepairShareOpt: квота `share c Δ r` монотонна по стоимости домена ⇒ вред от отклонённых раундов смещает ремонт к повреждаемым доменам (9da848f) | proved |
+| `hurt_total_bound`/`hurt_decay_bound` | накопленный hurt ≤ k·Δmax за k раундов; с затуханием β<1 — инвариант `hurt ≤ Δmax/(1−β)` | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута

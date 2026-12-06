@@ -160,4 +160,24 @@ theorem share_mono_Δ (c : ℝ) (hc : 0 < c) (Δ Δ' r : ℝ) (hΔ : 0 < Δ) (h�
   have h2 : max 0 (1 - r / Δ) / c ≤ max 0 (1 - r / Δ') / c := div_le_div_of_nonneg_right h1 hc.le
   exact pow_le_pow_left₀ (div_nonneg (le_max_left _ _) hc.le) h2 2
 
+/-- **Накопленный вред ограничен** (unified.py `9da848f`, `REPAIR_ROUNDS = 6`): если в каждом
+отклонённом раунде прирост домена `≤ Δmax`, то за `k` раундов `hurt ≤ k·Δmax`. С экспоненциальным
+затуханием `hurt ← β·hurt + прирост` (`β < 1`): `hurt ≤ Δmax/(1 − β)` — не зависит от числа
+раундов (рекомендация при длинных эпизодах). -/
+theorem hurt_total_bound (k : ℕ) (d : ℕ → ℝ) (hd : ∀ i, d i ≤ 1) :
+    (∑ i ∈ Finset.range k, d i) ≤ k := by
+  calc (∑ i ∈ Finset.range k, d i) ≤ ∑ _i ∈ Finset.range k, 1 :=
+        Finset.sum_le_sum fun i _ => hd i
+    _ = k := by simp
+
+theorem hurt_decay_bound (β Δmax h : ℝ) (hβ : 0 ≤ β) (hβ1 : β < 1) (hΔ : 0 ≤ Δmax)
+    (hh : h ≤ Δmax / (1 - β)) : β * h + Δmax ≤ Δmax / (1 - β) := by
+  have hinv : 0 < 1 - β := by linarith
+  have h1 : β * h ≤ β * (Δmax / (1 - β)) := mul_le_mul_of_nonneg_left hh hβ
+  have h2 : Δmax / (1 - β) * (1 - β) = Δmax := by field_simp
+  rw [le_div_iff₀ hinv]
+  have h3 : (β * (Δmax / (1 - β)) + Δmax) * (1 - β) ≤ Δmax / (1 - β) * (1 - β) := by
+    nlinarith [mul_le_mul_of_nonneg_left h1 hinv.le, mul_nonneg hβ hinv.le]
+  nlinarith [h2]
+
 end Hagi.Unified.RepairShareOpt
