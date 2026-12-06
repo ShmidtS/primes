@@ -287,4 +287,63 @@ theorem ce_hessian_rayleigh_le_one {V : Type} [Fintype V] [Nonempty V] (p x : V 
 
 end Popoviciu
 
+section PriorInit
+
+/-- **PriorInit: лог-униграммный prior даёт ровно униграммное распределение.**
+`softmax (log π) = π` для вероятностного `π > 0` — поэтому инициализация смещения
+выходного слоя `b_out = log π` (при нулевых весах) стартует с модели, предсказывающей
+униграммы точно. -/
+theorem softmax_log_eq {V : Type} [Fintype V] [Nonempty V] (p : V → ℝ)
+    (hp : ∀ x, 0 < p x) (hps : ∑ x, p x = 1) :
+    softmax (fun x => Real.log (p x)) = p := by
+  funext x
+  unfold softmax
+  have hsum : (∑ j : V, Real.exp (Real.log (p j))) = 1 := by
+    rw [Finset.sum_congr rfl fun j _ => Real.exp_log (hp j)]
+    exact hps
+  rw [Real.exp_log (hp x), hsum, div_one]
+
+/-- **Стартовый CE при PriorInit равен униграммной энтропии** `H(π) = Σ π·(−log π)`,
+и `H(π) ≤ ln|V|` (Jensen): мгновенное падение стартового CE с `ln|V|` (uniform init,
+`b_out = 0`) до `H(π)` без единого матричного умножения. -/
+theorem prior_init_start_ce {V : Type} [Fintype V] [Nonempty V] (p : V → ℝ)
+    (hp : ∀ x, 0 < p x) (hps : ∑ x, p x = 1) :
+    (∑ x, p x * (-Real.log (softmax (fun x => Real.log (p x)) x)))
+      = ∑ x, p x * (-Real.log (p x)) ∧
+    (∑ x, p x * (-Real.log (p x))) ≤ Real.log (Fintype.card V) := by
+  refine ⟨by rw [softmax_log_eq p hp hps], ?_⟩
+  have hV : (0:ℝ) < Fintype.card V := by positivity
+  -- H(p) − ln|V| = Σ p·ln(1/(V·p)) ≤ Σ p·(1/(V·p) − 1) = 1 − 1 = 0
+  have hper : ∀ x, p x * (-Real.log (p x)) - p x * Real.log (Fintype.card V)
+      = p x * Real.log (1 / ((Fintype.card V : ℝ) * p x)) := by
+    intro x
+    have hVp : (Fintype.card V : ℝ) * p x ≠ 0 := mul_ne_zero (ne_of_gt hV) (ne_of_gt (hp x))
+    rw [Real.log_div (by norm_num : (1:ℝ) ≠ 0) hVp, Real.log_one,
+      Real.log_mul (ne_of_gt hV) (ne_of_gt (hp x))]
+    ring
+  have hsum : (∑ x, (p x * (-Real.log (p x)) - p x * Real.log (Fintype.card V)))
+      = (∑ x, p x * (-Real.log (p x))) - Real.log (Fintype.card V) := by
+    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hps, one_mul]
+  have hbound : ∀ x, p x * Real.log (1 / ((Fintype.card V : ℝ) * p x))
+      ≤ p x * (1 / ((Fintype.card V : ℝ) * p x) - 1) :=
+    fun x => mul_le_mul_of_nonneg_left
+      (Real.log_le_sub_one_of_pos (one_div_pos.mpr (mul_pos hV (hp x)))) (hp x).le
+  have hsumbound : (∑ x, p x * (1 / ((Fintype.card V : ℝ) * p x) - 1)) = 0 := by
+    have h1 : ∀ x, p x * (1 / ((Fintype.card V : ℝ) * p x) - 1) = 1 / (Fintype.card V : ℝ) - p x := by
+      intro x
+      field_simp [ne_of_gt (hp x), ne_of_gt hV]
+    rw [Finset.sum_congr rfl fun x _ => h1 x, Finset.sum_sub_distrib, ← Finset.sum_div,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hps]
+    have hV' : (Fintype.card V : ℝ) ≠ 0 := ne_of_gt hV
+    field_simp [hV']
+    ring
+  have hmain : (∑ x, (p x * (-Real.log (p x)) - p x * Real.log (Fintype.card V))) ≤ 0 := by
+    calc (∑ x, (p x * (-Real.log (p x)) - p x * Real.log (Fintype.card V)))
+        = ∑ x, p x * Real.log (1 / ((Fintype.card V : ℝ) * p x)) := Finset.sum_congr rfl fun x _ => hper x
+      _ ≤ ∑ x, p x * (1 / ((Fintype.card V : ℝ) * p x) - 1) := Finset.sum_le_sum fun x _ => hbound x
+      _ = 0 := hsumbound
+  linarith [hsum, hmain]
+
+end PriorInit
+
 end Hagi.Model.SoftmaxPerturb
