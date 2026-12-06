@@ -217,6 +217,17 @@ Clopper–Pearson (включая `k > 0` через `betaincinv`), `W*` — з�
 свободные биты `Σ_e ⌊log₂(h_e!)⌋` упаковывать в перестановку нейронов SwiGLU
 после cohSq-гейта (перестановка не меняет cohSq — коммутирует с |·|).
 
+13n. **Снятие потолков роста (HAGI_v2 940410d: WIDEN_MAX_DIM=0, GROW_BLOCKS=0) —
+корректно только с бюджетным гейтом (доказано `widen_event_psi_drop`).** Рост ёмкости
+не меняет функцию на старых данных, но увеличивает coded-size на `δB` (новые веса);
+Ψ' + (gain − λB·δB) ≤ Ψ. Правило: приём роста ⇔ `gain − margin ≥ λB·δB`, где
+`λB = HAGI_ARCH_LAMBDA` (0.10 после 659ba5a), `δB` — прирост `coded_size_term`
+(или оцененных битов новых весов), `gain` — сертифицированный выигрыш CE на новых данных.
+Если `admissionMargin = gain − margin − λB·δB` — ✓; если в гейте нет `λB·δB`
+(только `gain − margin`) — без потолка `B` растёт неограниченно, а `.hagi2` бьёт budget.
+Проверить: `_cap_blocks = MAX_BLOCKS or (len(blocks)+2)` — это не бюджет, а резерв;
+добавить `assert coded_size_term(m) <= BUDGET_BYTES` или гейт по `λB·δB`.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.

@@ -85,6 +85,33 @@ def iter (step : S → S × ℝ) (s0 : S) : ℕ → S
   | 0 => s0
   | (t + 1) => (step (iter step s0 t)).1
 
+/-- **Рост ёмкости (widen/fibers) с бюджетом.** Функция сохраняется на старых данных,
+но coded-size растёт на `δB` (новые веса), а энергия может упасть на `gain` (новая ёмкость
+на новых данных) либо вырасти. Потолок MAX_BLOCKS/WIDEN_MAX не нужен: приём по
+`gain − margin ≥ λ_B·δB` (admissionMargin) гарантирует неубывание Ψ. -/
+structure WidenEvent (E mNorm B F : S → ℝ) (lamB δB gain : ℝ) (s s' : S) : Prop where
+  hdB : 0 ≤ δB
+  hgain : 0 ≤ gain
+  hE : E s' + gain ≤ E s
+  hm : mNorm s' = mNorm s
+  hB : B s' = B s + δB
+  hF : F s' = F s
+
+/-- **Рост ёмкости уменьшает Ψ минимум на `gain − λ_B·δB`.** Если гейт принял рост
+(`gain − margin ≥ λ_B·δB`, т.е. `margin ≥ 0` и `λ_B·δB + margin ≤ gain`), то
+`Ψ' + margin ≤ Ψ`: потолок блоков/ширины не нужен — каждый принятый рост не хуже
+предыдущего состояния на `margin`. Снятие WIDEN_MAX_DIM/GROW_BLOCKS (HAGI_v2 940410d)
+корректно ровно при этом гейте. -/
+theorem widen_event_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (δB gain : ℝ)
+    (hlamB : 0 ≤ lamB) (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s') :
+    psi4 E mNorm B F lamM lamB lamF s' + (gain - lamB * δB) ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  rcases hev with ⟨hdB, hgain, hE, hm, hB, hF⟩
+  unfold psi4
+  rw [hm, hF, hB]
+  have hmul : lamB * (B s + δB) = lamB * B s + lamB * δB := by ring
+  rw [hmul]
+  linarith
+
 /-- **Телескоп.** Если оператор шага каждый раз уменьшает `Ψ` минимум на `drop ≥ 0`
 (шаг — одно из трёх событий: `opt_event_psi_drop`, `quant_event_psi_drop`,
 `grow_event_psi_hold`), то после `T` шагов `Ψ_T + Σ_t drop_t ≤ Ψ_0`. -/
@@ -103,5 +130,20 @@ theorem psi4_telescope (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (step : 
     rw [h2, Finset.sum_range_succ]
     have := hdrop (iter step s0 T)
     linarith
+
+/-- **После `T` шагов, каждый из которых — Optim/Quant/Widen-событие с неотрицательным
+выигрышем (`drop ≥ 0`), `Ψ_T ≤ Ψ_0`** — без потолка на число ростов: потолок требуется
+только для budget (конечность ресурсов), не для корректности. -/
+theorem psi4_nonincreasing_of_events (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (step : S → S × ℝ) (s0 : S)
+    (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s)
+    (hdrop : ∀ s, 0 ≤ (step s).2) (T : ℕ) :
+    psi4 E mNorm B F lamM lamB lamF (iter step s0 T) ≤ psi4 E mNorm B F lamM lamB lamF s0 := by
+  have h := psi4_telescope E mNorm B F lamM lamB lamF step s0 hstep hdrop T
+  have hsum : 0 ≤ ∑ t ∈ Finset.range T, (step (iter step s0 t)).2 :=
+    Finset.sum_nonneg fun t _ => hdrop _
+  linarith
+
 
 end Hagi.Unified.Psi4Composition
