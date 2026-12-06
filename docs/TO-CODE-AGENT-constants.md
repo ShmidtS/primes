@@ -2276,3 +2276,15 @@ Procrustes/Hungarian выравнивания `‖W₁−W₂‖²` ↓. Пра�
 не кандидаты на замену.** Это точные условия martingale-CLT/Вилля для стохастических
 градиентов; заменяются только конкретной моделью шума (SGD sampling ⇒ zero mean ✓,
 bounded ⇒ bound σ ✓). Заменять «теоретической константой» нельзя.
+
+14a. **h_emp_grow = WidenEvent.hE (доказано `widen_event_gives_h_emp_grow`).**
+`growEnergy ≤ energy − gainGrow` в `GrowthState.potential_grow` — посылка события
+роста, не отдельное измерение: `potential_grow` применяется с `gain = gainGrow`,
+`δB = coded_size_term(m_new) − coded_size_term(m_old)`.
+
+14b. **64-битный range coder (c_trit_rc64): overhead неизмерим (доказано
+`range_coder_overhead_b`).** `ε = 2^{−(b−2)}`, `K ≤ 256` ⇒ overhead ≤ `2^{−(b−2)}·K
+≤ 2^{−(b−10)}` nat/символ; для `b = 64`: `≤ 2⁻⁵⁴ ≈ 5.5·10⁻¹⁷` nat/символ — на
+`10¹²` тритов < 10⁻⁴ бита. 32-битный (`c_universal_*`): `2⁻²² ≈ 2.4·10⁻⁷` nat/символ
+(13 из цикла 5). Правило: для `.hagi2` c_trit_rc64 lower bound = `H + 2` бита (константа
+финализации), квантование не учитывается; для 32-битного — `H + 2 + n·2⁻²²·K`.

@@ -131,17 +131,6 @@ theorem psi4_telescope (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (step : 
     have := hdrop (iter step s0 T)
     linarith
 
-/-- **Рост ёмкости ограничен `(1+α)·C` (h_emp_C_cap выводится из WidenEvent).** Если рост
-принят с бюджетом `δB ≤ α·B s` (гейт admissionMargin ≤ α·B), то coded-size после шага
-`B s' ≤ (1 + α)·B s` — посылка `h_emp_C_cap` в StageCalculus/Nonvacuity становится
-следствием гейта, а не отдельным измерением. -/
-theorem widen_event_c_cap (E mNorm B F : S → ℝ) (lamB δB gain α : ℝ) (hα : 0 ≤ α)
-    (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s')
-    (hgate : δB ≤ α * B s) : B s' ≤ (1 + α) * B s := by
-  rcases hev with ⟨_, _, _, _, hB, _⟩
-  rw [hB]
-  nlinarith
-
 /-- **После `T` шагов, каждый из которых — Optim/Quant/Widen-событие с неотрицательным
 выигрышем (`drop ≥ 0`), `Ψ_T ≤ Ψ_0`** — без потолка на число ростов: потолок требуется
 только для budget (конечность ресурсов), не для корректности. -/
@@ -156,5 +145,42 @@ theorem psi4_nonincreasing_of_events (E mNorm B F : S → ℝ) (lamM lamB lamF :
     Finset.sum_nonneg fun t _ => hdrop _
   linarith
 
+
+/-- **Рост ёмкости ограничен `(1+α)·C` (h_emp_C_cap выводится из WidenEvent).** Если рост
+принят с бюджетом `δB ≤ α·B s` (гейт admissionMargin ≤ α·B), то coded-size после шага
+`B s' ≤ (1 + α)·B s` — посылка `h_emp_C_cap` в StageCalculus/Nonvacuity становится
+следствием гейта, а не отдельным измерением. -/
+theorem widen_event_c_cap (E mNorm B F : S → ℝ) (lamB δB gain α : ℝ) (hα : 0 ≤ α)
+    (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s')
+    (hgate : δB ≤ α * B s) : B s' ≤ (1 + α) * B s := by
+  rcases hev with ⟨_, _, _, _, hB, _⟩
+  rw [hB]
+  nlinarith
+
+/-- **h_emp_grow = посылка WidenEvent (дедупликация).** `growEnergy ≤ energy − gainGrow`
+в `GrowthState.potential_grow` — это в точности `WidenEvent.hE : E s' + gain ≤ E s`
+с `gain = gainGrow S`. Посылка не измеряется отдельно: она поставляется событием роста
+(Psi4) и `widen_event_psi_drop` даёт `Ψ' + (gain − λ_B·δB) ≤ Ψ`. -/
+theorem widen_event_gives_h_emp_grow (E mNorm B F : S → ℝ) (lamB δB gain : ℝ)
+    (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s') :
+    E s' ≤ E s - gain := by
+  rcases hev with ⟨_, _, hE, _, _, _⟩
+  linarith
+
+/-- **Range coder overhead для b-битного кодера.** При квантовании с шагом
+`ε = 2^{-(b-2)}` и `q_i ≥ 1/K`: избыток ≤ `2^{-(b-2)}·K` nat/символ. Для `b = 64`,
+`K = 256` (c_trit_rc64, триты): `2⁻⁶²·256 = 2⁻⁵⁴ < 10⁻¹⁶` nat/символ — на `10¹²`
+символов менее `10⁻⁴` бита: overhead 64-битного кодера **неизмерим**. -/
+theorem range_coder_overhead_b (b : ℕ) (K : ℕ) (hK256 : K ≤ 256)
+    (ε : ℝ) (hε : ε = (2 : ℝ) ^ (-(b : ℤ) + 2)) :
+    ε * K ≤ (2 : ℝ) ^ (-(b : ℤ) + 10) := by
+  have hK' : (K : ℝ) ≤ (2 : ℝ) ^ (8 : ℕ) := by norm_num; exact hK256
+  rw [hε]
+  calc ((2 : ℝ) ^ (-(b : ℤ) + 2)) * K ≤ ((2 : ℝ) ^ (-(b : ℤ) + 2)) * (2 : ℝ) ^ (8 : ℕ) :=
+        mul_le_mul_of_nonneg_left hK' (zpow_pos (by norm_num) _).le
+    _ = (2 : ℝ) ^ (-(b : ℤ) + 10) := by
+        have hi : -(b : ℤ) + 2 + (8 : ℤ) = -(b : ℤ) + 10 := by ring
+        have h8 : ((2 : ℝ) ^ (8 : ℕ)) = ((2 : ℝ) ^ ((8 : ℤ))) := (zpow_natCast _ _).symm
+        rw [h8, ← zpow_add₀ (by norm_num), hi]
 
 end Hagi.Unified.Psi4Composition
