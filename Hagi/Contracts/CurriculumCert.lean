@@ -211,4 +211,51 @@ theorem anchor_total_swap :
 
 end Anchor
 
+section CurriculumKKT
+
+/-- **ККТ-оптимум распределения шагов по доменам (CurriculumScheduler).** Для
+`F(d) = Σ_i Δ_i/d_i` (выигрыш на шаг) при `Σ d_i = D`, `d_i > 0`, `Δ_i > 0`: минимум
+достигается при `d_i ∝ √Δ_i` и равен `(Σ √Δ_i)²/D`. Нижняя граница — Коши–Буняковский:
+`(Σ √Δ_i)² = (Σ (√Δ_i/√d_i)·√d_i)² ≤ (Σ Δ_i/d_i)·D`. Это обосновывает доли OR-Tools
+(`{'D0': 1, 'D1': 3, …}`): домен с бо́льшим Δ_i получает `√Δ_i`-пропорционально больше шагов. -/
+theorem curriculum_steps_kkt_lower (n : ℕ) (Δ d : Fin n → ℝ) (D : ℝ)
+    (hΔ : ∀ i, 0 < Δ i) (hd : ∀ i, 0 < d i) (hsum : (∑ i, d i) = D) :
+    (∑ i, Real.sqrt (Δ i)) ^ 2 ≤ (∑ i, Δ i / d i) * D := by
+  have hsq : ∀ i, 0 < Real.sqrt (Δ i) * Real.sqrt (d i) := fun i => mul_pos (Real.sqrt_pos.2 (hΔ i)) (Real.sqrt_pos.2 (hd i))
+  -- Коши–Буняковский: (Σ a_i b_i)² ≤ (Σ a_i²)(Σ b_i²), a_i = √Δ_i/√d_i, b_i = √d_i
+  have hC := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n))
+    (fun i => Real.sqrt (Δ i) / Real.sqrt (d i)) (fun i => Real.sqrt (d i))
+  have ha : ∀ i, (Real.sqrt (Δ i) / Real.sqrt (d i)) ^ 2 = Δ i / d i := by
+    intro i
+    rw [div_pow, Real.sq_sqrt (hΔ i).le, Real.sq_sqrt (hd i).le]
+  have hb : ∀ i, (Real.sqrt (d i)) ^ 2 = d i := fun i => Real.sq_sqrt (hd i).le
+  have hab : ∀ i, (Real.sqrt (Δ i) / Real.sqrt (d i)) * Real.sqrt (d i) = Real.sqrt (Δ i) := by
+    intro i
+    rw [div_mul_cancel₀ _ (ne_of_gt (Real.sqrt_pos.2 (hd i)))]
+  simp only [ha, hb, hab, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ,
+    Fintype.card_fin] at hC
+  rw [← hsum]
+  nlinarith [hC]
+
+/-- **Оптимум достигается при `d_i = D·√Δ_i/Σ√Δ_j`.** Тогда `Σ Δ_i/d_i = (Σ√Δ_i)²/D`. -/
+theorem curriculum_steps_kkt_attained (n : ℕ) (Δ : Fin n → ℝ) (D : ℝ)
+    (hΔ : ∀ i, 0 < Δ i) (hD : 0 < D) (hS : 0 < ∑ j, Real.sqrt (Δ j)) :
+    let d : Fin n → ℝ := fun i => D * Real.sqrt (Δ i) / (∑ j, Real.sqrt (Δ j))
+    (∑ i, d i) = D ∧ (∑ i, Δ i / d i) = (∑ i, Real.sqrt (Δ i)) ^ 2 / D := by
+  intro d
+  constructor
+  · unfold d
+    rw [← Finset.sum_div, ← Finset.mul_sum, mul_div_cancel_right₀ _ (ne_of_gt hS)]
+  · have hdi : ∀ i, 0 < d i := fun i => div_pos (mul_pos hD (Real.sqrt_pos.2 (hΔ i))) hS
+    have h1 : ∀ i, Δ i / d i = Real.sqrt (Δ i) * (∑ j, Real.sqrt (Δ j)) / D := by
+      intro i
+      unfold d
+      have hs : Real.sqrt (Δ i) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 (hΔ i))
+      field_simp [ne_of_gt hD, hs, ne_of_gt hS]
+      rw [Real.sq_sqrt (hΔ i).le]
+    rw [Finset.sum_congr rfl fun i _ => h1 i, ← Finset.sum_div, ← Finset.sum_mul, div_eq_mul_inv]
+    ring
+
+end CurriculumKKT
+
 end Hagi.Contracts.CurriculumCert
