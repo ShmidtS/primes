@@ -410,5 +410,27 @@ theorem aeval_right_eq_left {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m
         Algebra.algebraMap_eq_smul_one, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_smul]
       rw [mul_K_pow_left X k]
 
+open Polynomial in
+/-- `stepPoly` на `σ²` равен `p5` на `σ`: `a + bσ² + cσ⁴ = p5 a b c σ`. -/
+theorem stepPoly_eval (t : ℝ × ℝ × ℝ) (σ : ℝ) :
+    σ * (stepPoly t).eval (σ ^ 2) = p5 t.1 t.2.1 t.2.2 σ := by
+  simp [stepPoly, p5, eval_add, eval_mul, eval_C, eval_pow, eval_X]
+  ring
+
+open Polynomial in
+/-- **Скалярный мост**: `σ · eval (σ²) (chainPoly s) = p5Chain s σ` — матричная цепочка на
+сингулярном числе `σ` равна скалярной `p5Chain` (поэтому `Q(λ)² = p5Chain s √λ²/λ`). -/
+theorem chainPoly_eval (s : List (ℝ × ℝ × ℝ)) (σ : ℝ) :
+    σ * (chainPoly s).eval (σ ^ 2) = p5Chain s σ := by
+  induction s generalizing σ with
+  | nil => simp [p5Chain, chainPoly]
+  | cons h rest ih =>
+      obtain ⟨a, b, c⟩ := h
+      simp only [p5Chain_cons, chainPoly, eval_mul, eval_comp, eval_pow, eval_X]
+      rw [← mul_assoc, stepPoly_eval]
+      have e : (stepPoly (a, b, c)).eval (σ ^ 2) ^ 2 * σ ^ 2 =
+          (σ * (stepPoly (a, b, c)).eval (σ ^ 2)) ^ 2 := by ring
+      rw [e, stepPoly_eval, ih]
+
 end Hagi.Optimization.NewtonSchulzCompose
 

@@ -507,6 +507,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`
   | `p5Mat_mul_symm_right`/`p5MatChain_cons_right_gram`/`right_gram_symm` | ядро матричной композиции Table 3: шаг на `X·M` = `X·(M·P(a,b,c,MKM))`; цепочка — правые грамм-полиномы от `K=XᵀX` | proved |
   | `p5MatChain_eq_right_poly` (+`stepPoly`,`chainPoly`,`aeval_stepPoly`,`aeval_symm`,`aeval_comm`,`comm_sq`) | **матричная композиция Table 3**: `p5MatChain s X = X·aeval (XᵀX) (chainPoly s)`, `Q(h::s) = P h·(Q s)∘(P h²·X)` — сведена к одному многочлену от грамма (без SVD) | proved |
+  | `stepPoly_eval`/`chainPoly_eval` | скалярный мост Table 3: `σ·eval(σ²)(chainPoly s) = p5Chain s σ` — матричная цепочка на сингулярном числе = скалярной p5Chain | proved |
 - [OptimizerVariants.lean](Hagi/Optimization/OptimizerVariants.lean) — накопитель Adagrad не убывает по шагам: A_t ≤ A_{t+1}. — `acc_mono`
 - [PLConvergence.lean](Hagi/Optimization/PLConvergence.lean) — при L > 0, 0 < μ ≤ L, E* ≤ E_t, E_{t+1} ≤ E_t − G_t/(2L) и 2μ·(E_t − E*) ≤ G_t: E_t − E* ≤ (1 − μ/L)^t·(E₀ − E*). — `pl_linear_convergence`
 - [PercolationPath.lean](Hagi/Optimization/PercolationPath.lean) — The descent path statement for a trajectory that decreases for `T` steps. — `descentPath_of_iterate`
