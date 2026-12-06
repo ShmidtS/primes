@@ -237,6 +237,9 @@ end Hagi.Growth
 
 namespace Hagi
 export Hagi.Growth (ConeRatio cone_ratio_invariant cone_ratio_geometric_growth)
+/-- Прирост ёмкости как разность coded-size, нормированная на γ (глобальное определение). -/
+noncomputable def D_of (C : ℕ → ℝ) (γ : ℝ) : ℕ → ℝ := fun t => (C (t + 1) - C t) / γ
+
 /-- **Закон роста ёмкости — определение, а не посылка (h_emp_step → def).** Если прирост
 определён как `D t := (C (t+1) − C t)/γ` (γ ≠ 0) — ровно то, что даёт `WidenEvent`
 с `δB = γ·D t`: `B s' = B s + δB` — то `h_emp_step : C (t+1) = C t + γ·D t` выполняется
@@ -257,5 +260,18 @@ theorem growth_def_of_widen (C : ℕ → ℝ) (γ δB : ℝ) (hγ : γ ≠ 0) (t
     C (t + 1) = C t + γ * (δB / γ) := by
   field_simp [hγ]
   exact hB
+
+/-- **h_emp_dyn выводится из бюджетного гейта следующего шага.** Динамика
+`ρ·D t + β·C t − ξ t ≤ D (t+1)` — это требование к приросту следующего шага:
+если гейт гарантирует `δB_{t+1} ≥ γ·(ρ·D t + β·C t − ξ t)` (бюджетный минимум,
+`admissionMargin` с учётом затухания ρ и вклада ёмкости β), то `h_emp_dyn` выполняется
+по `D (t+1) = δB_{t+1}/γ`. -/
+theorem dyn_of_budget_gate (C : ℕ → ℝ) (γ ρ β ξ δB : ℝ) (hγ : 0 < γ) (t : ℕ)
+    (hD : D_of C γ (t + 1) = δB / γ)
+    (hgate : γ * (ρ * D_of C γ t + β * C t - ξ) ≤ δB) :
+    ρ * D_of C γ t + β * C t - ξ ≤ D_of C γ (t + 1) := by
+  rw [hD, le_div_iff₀ hγ]
+  rw [mul_comm]
+  exact hgate
 
 end Hagi
