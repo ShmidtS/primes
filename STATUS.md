@@ -521,7 +521,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Table3Cert.lean](Hagi/Optimization/Table3Cert.lean) — Итоговая теорема: для любого `x ∈ [1e-5, 1]` десятишаговая композиция лежит в `[0.99687, 1.002]`. — `table3_sigma`
 - [Table3Matrix.lean](Hagi/Optimization/Table3Matrix.lean) — Операторная верхняя граница (`∀ v, Σ(Pv)² ≤ hi·Σv²`) ⇒ фробениусова. — `frobSq_le_of_op_upper`
 - [Table3MatrixCert.lean](Hagi/Optimization/Table3MatrixCert.lean) — **Матричный Table 3 (условная форма)**: если все `σ_i = √λ_i ∈ [lo_σ, hi_σ]` и скалярный сертификат даёт `p5(σ) ∈ [B_lo, B_hi]` на этом отрезке, то `B_lo²·Σλ_i ≤ ‖p5Mat a b c X‖_F² ≤ B_hi²·Σλ_i`. — `p5Mat_table3_matrix`
-  | `polyMat_eq_aeval`/`polyVal_eq_eval`/`p5MatChain_frob_bounds`/`polyMat_frobSq_exact_gen`/`frobSq_eq_sum_eig`/`p5MatChain_table3` | **матричная композиция Table 3 замкнута**: `p5Chain s σ ∈ [B_lo,B_hi]` на σ∈[1e-5,1] и σ(X)∈[1e-5,1] ⇒ `B_lo²‖X‖² ≤ ‖p5MatChain s X‖² ≤ B_hi²‖X‖²` (любая длина цепочки; 10 шагов table3_sigma ⇒ [0.99687,1.002]²) | proved |
+  | `polyMat_eq_aeval`/`polyVal_eq_eval`/`p5MatChain_frob_bounds`/`polyMat_frobSq_exact_gen`/`frobSq_eq_sum_eig`/`p5MatChain_table3`/`p5MatChain_steps_table3` | **Table 3 замкнута на матричном уровне**: `p5Chain s σ ∈ [B_lo,B_hi]` на σ∈[1e-5,1] и σ(X)∈[1e-5,1] ⇒ `B_lo²·m ≤ ‖p5MatChain s X‖² ≤ B_hi²·m` (сертификат ортогонализации, любая длина цепочки); для 10 шагов: `0.99687²·m ≤ ‖p5MatChain steps X‖² ≤ 1.002²·m` | proved |
 
 ## Hagi/Planning/
 

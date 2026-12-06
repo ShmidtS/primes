@@ -3,6 +3,7 @@ import Mathlib.Analysis.Matrix.Hermitian
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
 import Hagi.Optimization.NewtonSchulzCompose
+import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.PolarExpressCert
 
 /-!
@@ -479,21 +480,21 @@ theorem frobSq_eq_sum_eig {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
   simp only [hv, one_pow, one_mul] at h
   exact h
 
-/-- **Матричная композиция Table 3**: если наклон цепочки `Q(σ) = (chainPoly s).eval σ²` (по
-`chainPoly_eval`: `σ·Q(σ) = p5Chain s σ`) лежит в `[B_lo, B_hi]` на `σ ∈ [1e-5, 1]`
-(`Table3Cert.table3_sigma` для 10 шагов) и все сингулярные числа `X` в `[1e-5, 1]`, то
-`B_lo²·‖X‖² ≤ ‖p5MatChain s X‖² ≤ B_hi²·‖X‖²` — скалярный сертификат переносится на
-матричную цепочку любой длины (`chainPoly_eval`, `polyMat_frobSq_exact_gen`). -/
+/-- **Матричная композиция Table 3 — сертификат ортогонализации**: если
+`p5Chain s σ ∈ [B_lo, B_hi]` на `σ ∈ [1e-5, 1]` (`Table3Cert.table3_sigma` для 10 шагов) и все
+сингулярные числа `X` в `[1e-5, 1]`, то `B_lo²·m ≤ ‖p5MatChain s X‖² ≤ B_hi²·m`:
+скалярный сертификат переносится на матричную цепочку любой длины, и норма выхода
+`≈ √m` независимо от `‖X‖` (все сингулярные числа вытягиваются к 1). -/
 theorem p5MatChain_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
     (s : List (ℝ × ℝ × ℝ)) (B_lo B_hi : ℝ) (X : Matrix (Fin m) n ℝ) (hBlo : 0 ≤ B_lo)
     (hG : (X * Xᵀ).IsHermitian)
     (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
         ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
         Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
-    (hQb : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ (chainPoly s).eval (σ ^ 2) ∧
-        (chainPoly s).eval (σ ^ 2) ≤ B_hi) :
-    B_lo ^ 2 * Table3Matrix.frobSq X ≤ Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ∧
-      Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≤ B_hi ^ 2 * Table3Matrix.frobSq X := by
+    (hp5 : ∀ σ : ℝ, 1 / 100000 ≤ σ → σ ≤ 1 → B_lo ≤ NewtonSchulzCompose.p5Chain s σ ∧
+        NewtonSchulzCompose.p5Chain s σ ≤ B_hi) :
+    B_lo ^ 2 * Fintype.card (Fin m) ≤ Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ∧
+      Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≤ B_hi ^ 2 * Fintype.card (Fin m) := by
   classical
   have hpos : ∀ i, 0 ≤ (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
     intro i
@@ -503,12 +504,11 @@ theorem p5MatChain_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [Deci
     have h1 := (hspec i).1
     rw [hz] at h1
     norm_num at h1
-  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s), ← polyMat_eq_aeval]
-  rw [polyMat_frobSq_exact_gen (chainPoly s).coeff ((chainPoly s).natDegree + 1) X hG,
-    frobSq_eq_sum_eig X hG, Finset.mul_sum, Finset.mul_sum]
   set lam := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin with hlamdef
   have hlam : ∀ i, lam i = Real.sqrt (lam i) ^ 2 := fun i => (Real.sq_sqrt (hpos i)).symm
   have hσ0 : ∀ i, 0 < Real.sqrt (lam i) := fun i => by have := (hspec i).1; linarith [Real.sqrt_nonneg (lam i)]
+  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s), ← polyMat_eq_aeval]
+  rw [polyMat_frobSq_exact_gen (chainPoly s).coeff ((chainPoly s).natDegree + 1) X hG]
   have hQ : ∀ i, (chainPoly s).eval (lam i)
       = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) / Real.sqrt (lam i) := by
     intro i
@@ -516,8 +516,6 @@ theorem p5MatChain_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [Deci
     refine (eq_div_iff (hσ0 i).ne').2 ?_
     rw [mul_comm]
     exact chainPoly_eval s (Real.sqrt (lam i))
-  have hB : ∀ i, B_lo ≤ (chainPoly s).eval (lam i) ∧ (chainPoly s).eval (lam i) ≤ B_hi :=
-    fun i => by rw [hlam i]; exact hQb _ (hspec i).1 (hspec i).2
   have hterm : ∀ i, PolyOpSpectral.polyVal (chainPoly s).coeff ((chainPoly s).natDegree + 1) (lam i) ^ 2 * lam i
       = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) ^ 2 := by
     intro i
@@ -525,15 +523,28 @@ theorem p5MatChain_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [Deci
     rw [polyVal_eq_eval, hQ i, hlam i, div_pow, div_mul_eq_mul_div, hs1]
     field_simp [(hσ0 i).ne']
   constructor
-  · refine Finset.sum_le_sum fun i _ => ?_
-    have hb := hB i
-    rw [hlam i] at hb
-    rw [polyVal_eq_eval, hlam i]
-    exact mul_le_mul_of_nonneg_right (sq_le_sq₀ hBlo (hBlo.trans hb.1) |>.2 hb.1) (sq_nonneg _)
-  · refine Finset.sum_le_sum fun i _ => ?_
-    have hb := hB i
-    rw [hlam i] at hb
-    rw [polyVal_eq_eval, hlam i]
-    exact mul_le_mul_of_nonneg_right (sq_le_sq₀ (hBlo.trans hb.1) (hBlo.trans hb.1 |>.trans hb.2) |>.2 hb.2) (sq_nonneg _)
+  · rw [mul_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [← hlamdef, hterm i]
+    exact sq_le_sq₀ hBlo (hBlo.trans (hp5 _ (hspec i).1 (hspec i).2).1) |>.2 (hp5 _ (hspec i).1 (hspec i).2).1
+  · rw [mul_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [← hlamdef, hterm i]
+    have hb := hp5 _ (hspec i).1 (hspec i).2
+    exact sq_le_sq₀ (hBlo.trans hb.1) (hBlo.trans hb.1 |>.trans hb.2) |>.2 hb.2
+
+/-- **Table 3 замкнута на матричном уровне**: для 10 шагов (`Table3Cert.steps`) и любого `X` с
+сингулярными числами в `[1e-5, 1]`: `0.99687²·m ≤ ‖p5MatChain steps X‖² ≤ 1.002²·m`. -/
+theorem p5MatChain_steps_table3 {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, 1 / 100000 ≤ Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ∧
+        Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1) :
+    (99687 / 100000 : ℝ) ^ 2 * Fintype.card (Fin m) ≤
+        Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X) ∧
+      Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X) ≤
+        (501 / 500 : ℝ) ^ 2 * Fintype.card (Fin m) :=
+  p5MatChain_table3 Table3Cert.steps _ _ X (by norm_num) hG hspec
+    (fun σ h1 h2 => Table3Cert.table3_sigma h1 h2)
 
 end Table3MatrixCert
