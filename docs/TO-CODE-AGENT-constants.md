@@ -2100,3 +2100,13 @@ rank-deficient градиенты (σ = 0 даёт p5Chain(0) = 0 — нулев
 (3) β ≥ 0 обязателен (|β·m| = β·|m| в L1-версии);
 (4) для `fullObjective` (L1-норма буфера) формула — **L1**: `β = min(1, (‖m‖₁ + ΔE/2)/‖m_raw‖₁)`
 (β, не β²). В `optimal_lm.py` буфер `m_buf` — L1 в `fullObjective`, значит нужна L1-версия.
+
+**Range coder overhead (замыкание `fixed_length_gap`)**: доказано
+`range_coder_symbol_overhead` (`log p − log q ≤ ε/q` при `|p−q| ≤ ε`) и
+`range_coder_overhead_bound` (`E[len] − H ≤ ε·K` nat/символ при `q ≥ 1/K`).
+Для C99 UniversalCausalProgramSynthesizer (`667 B` vs zlib `748 B`): (1) проверьте, что
+частотная шкала `2^{b-2}` (b=32) даёт `|q − p̂| ≤ 2⁻³⁰` на символ — тогда overhead
+`≤ 2⁻³⁰·K` nat (K ≤ 256 ⇒ `< 2.4e-7` nat, для `n = 10⁶` — `< 0.4` бита); (2) добавьте
+assert `sum(freq) ≤ 2^{b-2}` и `freq ≥ 1` на каждый bucket (иначе `q = 0` ⇒ NaN log);
+(3) финализация: carry/flush ≤ 2 бита — уже в реализации; фикс: в `len` отчётах
+указывать `H + 2 + nεK` как нижнюю границу достижимого, а не `H`.
