@@ -933,4 +933,53 @@ theorem coupled_wd_product (lr wd lr_ref wd_ref s : ℝ)
     (h : lr = lr_ref * s) (h' : wd = wd_ref * s) : lr * wd = (lr_ref * wd_ref) * s ^ 2 := by
   rw [h, h']; ring
 
+/-- **Равновесие Adam с weight decay (coupled WD)**: скалярный шаг для `w > 0`
+(`|upd| ≈ lr`, optimal_lm.py:377–388): `w' = (1 − lr·wd)·w − lr`.
+(1) если `w ≥ 1/wd` и `lr·wd ≤ 1`, то `|w'| ≤ w` — норма убывает;
+(2) если `w ≤ lr/(2 − lr·wd)`, то `|w'| ≥ w` — растёт (граница `1/wd − lr` недостаточна: при
+`w = 1/wd − lr` шаг `−lr` доминирует — Lean поймал). Равновесная норма `w* ≈ 1/wd` **не зависит от
+lr** (Andriushenko et al. 2023; Zhang et al. «Why Adam normalizes»: `wd = λ·lr` ⇒ `‖W‖ → λ⁻¹`),
+поэтому 1/√T-скейлинг сохраняет равновесие (`coupled_wd_ratio`). -/
+theorem adam_wd_shrinks_above (w lr wd : ℝ) (hlr : 0 ≤ lr) (hwd : 0 < wd) (hl : lr * wd ≤ 1)
+    (hw : 1 / wd ≤ w) : |(1 - lr * wd) * w - lr| ≤ w := by
+  have hinv : wd * (1 / wd) = 1 := (one_div wd).symm ▸ mul_inv_cancel₀ (ne_of_gt hwd)
+  have hw0 : 0 ≤ w := (div_nonneg (by norm_num) hwd.le).trans hw
+  have hW1 : wd * (1 / wd) ≤ wd * w := mul_le_mul_of_nonneg_left hw hwd.le
+  rw [abs_le]
+  constructor
+  · nlinarith [mul_nonneg (mul_nonneg hlr hwd.le) hw0]
+  · have h1 : lr * wd * w ≤ w := by
+      nlinarith [mul_le_mul_of_nonneg_right hl hw0]
+    have h2 : lr ≤ lr * wd * w := by nlinarith [mul_le_mul_of_nonneg_right hW1 hlr]
+    nlinarith
+
+theorem adam_wd_grows_below (w lr wd : ℝ) (hlr : 0 < lr) (hwd : 0 < wd) (hl : lr * wd ≤ 1)
+    (hw : w ≤ lr / (2 - lr * wd)) : w ≤ |(1 - lr * wd) * w - lr| := by
+  have hden : 0 < 2 - lr * wd := by linarith
+  have ha : 0 ≤ 1 - lr * wd := sub_nonneg.2 hl
+  have hkey : (1 - lr * wd) * w - lr < 0 := by
+    by_cases hw0 : w ≤ 0
+    · have : (1 - lr * wd) * w ≤ 0 := mul_nonpos_of_nonneg_of_nonpos ha hw0
+      linarith
+    · have hw0' : 0 ≤ w := (not_le.1 hw0).le
+      have h1 : (1 - lr * wd) * w ≤ (1 - lr * wd) * (lr / (2 - lr * wd)) :=
+        mul_le_mul_of_nonneg_left hw ha
+      have h2 : (1 - lr * wd) * (lr / (2 - lr * wd)) < lr := by
+        rw [← mul_div_assoc, div_lt_iff₀ hden]
+        nlinarith
+      linarith
+  rw [abs_of_neg hkey]
+  by_cases hw0 : w ≤ 0
+  · nlinarith
+  · have hw0' : 0 ≤ w := (not_le.1 hw0).le
+    have h3 : lr - (1 - lr * wd) * w ≥ lr - (1 - lr * wd) * (lr / (2 - lr * wd)) := by
+      have := mul_le_mul_of_nonneg_left hw ha
+      linarith
+    have h4 : lr - (1 - lr * wd) * (lr / (2 - lr * wd)) ≥ lr / (2 - lr * wd) := by
+      refine (div_le_iff₀ hden).2 ?_
+      have hc : lr / (2 - lr * wd) * (2 - lr * wd) = lr := by field_simp
+      have := mul_nonneg hlr.le hden.le
+      nlinarith [hc]
+    linarith
+
 end Hagi.Optimization.MuonEpsGain
