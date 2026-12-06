@@ -338,4 +338,26 @@ theorem empirical_bernstein_mean_bound (q : V → ℝ)
   rw [hsplit]
   exact hω
 
+/-- **EB с union bound по числу оценённых состояний** (`paired_margin_eb(…, n_states)`,
+unified.py:1000/1414/1435): `L = ln(2·m/α)` — применяем `empirical_bernstein_mean_bound`
+с `α' = α/m` к каждому из `m` состояний; вероятность, что **хотя бы одно** из `m` состояний
+нарушает границу, ≤ α (union bound). Формула кода `√(2σ̂²L/n) + 2bL/n` с
+`L = ln(2·n_states/0.05)` — точная. -/
+theorem eb_union_log_form (m : ℕ) (alpha : ℝ) (hm : 0 < m) (hα1 : 0 < alpha) (hα2 : alpha < 1) :
+    Real.log (2 / (alpha / m)) = Real.log (2 * m / alpha) := by
+  have hm' : (0:ℝ) < m := Nat.cast_pos.2 hm
+  have hm0 : (m:ℝ) ≠ 0 := ne_of_gt hm'
+  field_simp [Real.log_div (by positivity) (by positivity)]
+
+/-- Вероятность объединения: если каждое из `m` событий имеет вероятность ≥ 1 − α/m,
+то все `m` выполняются с вероятностью ≥ 1 − α (независимость не нужна). -/
+theorem union_bound_complement (m : ℕ) (alpha : ℝ) (hm : 0 < m) (p : ℕ → ℝ)
+    (hp : ∀ i, i < m → p i ≤ alpha / m) :
+    (∑ i ∈ Finset.range m, p i) ≤ alpha := by
+  have hm' : (0:ℝ) < m := Nat.cast_pos.2 hm
+  calc (∑ i ∈ Finset.range m, p i) ≤ ∑ _i ∈ Finset.range m, alpha / m :=
+        Finset.sum_le_sum fun i hi => hp i (Finset.mem_range.1 hi)
+    _ = (m : ℝ) * (alpha / m) := by simp
+    _ = alpha := by field_simp
+
 end Hagi.Probability
