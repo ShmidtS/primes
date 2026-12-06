@@ -147,6 +147,37 @@ inductive PolarChainCert : ℝ → ℝ → List (ℝ × ℝ × ℝ) → ℝ → 
       (hrest : PolarChainCert midL midH rest BL BH) :
       PolarChainCert lo hi ((a, b, c) :: rest) BL BH
 
+/-- **Шаговой сертификат на `[0, hi]`** (низ окна = 0): если `Q ≥ 0` на `[0, hi]`
+(проверяется по правому концу: `polarQ_nonneg_left`) и `p5 hi ≤ BH`, то шаг переводит
+`[0, hi]` в `[0, BH]` — `p5` нечётна и монотонна на этом куске. -/
+theorem polar_step_box_zero (a b c hi BH : ℝ) (hc : 0 ≤ c) (hhi : 0 ≤ hi)
+    (hv : 3 * b + 10 * c * (hi * hi) ≤ 0) (hQ : 0 ≤ polarQ a b c (hi * hi))
+    (hx : p5 a b c hi ≤ BH) : PolarStepCert a b c 0 hi 0 BH := by
+  intro x hx0 hx1
+  have hmono : MonotoneOn (p5 a b c) (Set.Icc 0 hi) :=
+    p5_monotoneOn_of_Q a b c 0 hi (fun z hz =>
+      polarQ_nonneg_left a b c (z * z) (hi * hi) hc (mul_self_nonneg z)
+        (by nlinarith [hz.1, hz.2]) hv hQ)
+  have hm := hmono (Set.mem_Icc.2 ⟨hx0, hx1⟩) (Set.mem_Icc.2 ⟨hhi, le_rfl⟩) hx1
+  constructor
+  · have h0 : p5 a b c 0 = 0 := by simp [p5]
+    have hm0 := hmono (Set.mem_Icc.2 ⟨le_rfl, hhi⟩) (Set.mem_Icc.2 ⟨hx0, hx1⟩) hx0
+    rw [h0] at hm0
+    simpa using hm0
+  · exact hm.trans hx
+
+/-- **Объединение двух сертификатов по разбиению домена**: цепочка `s` переводит
+`[lo, mid]` в `[BL, BH]` и `[mid, hi]` в `[BL, BH]` ⇒ она переводит `[lo, hi]` в `[BL, BH]`. -/
+theorem polar_chain_union {lo mid hi BL BH : ℝ} {s : List (ℝ × ℝ × ℝ)}
+    (hlo : lo ≤ mid) (hmid : mid ≤ hi)
+    (h₁ : ∀ {x : ℝ}, lo ≤ x → x ≤ mid → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH)
+    (h₂ : ∀ {x : ℝ}, mid ≤ x → x ≤ hi → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH) :
+    ∀ {x : ℝ}, lo ≤ x → x ≤ hi → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH := by
+  intro x hx1 hx2
+  by_cases hxm : x ≤ mid
+  · exact h₁ hx1 hxm
+  · exact h₂ (le_of_lt (lt_of_not_ge hxm)) hx2
+
 /-- **Main composition theorem**: any chain of certified `p5` steps maps `[lo, hi]`
 into `[BL, BH]`. -/
 theorem polar_express_compose_cert {lo hi BL BH : ℝ} {steps : List (ℝ × ℝ × ℝ)}

@@ -93,4 +93,83 @@ theorem table3_sigma {x : ℝ} (hx1 : (1/100000 : ℝ) ≤ x) (hx2 : x ≤ 1) :
     ((99687/100000) : ℝ) ≤ p5Chain steps x ∧ p5Chain steps x ≤ ((501/500) : ℝ) :=
   polar_express_compose_cert table3_cert hx1 hx2
 
+
+
+set_option maxHeartbeats 1000000 in
+/-- **Table 3 на нулевом окне**: `σ ∈ [0, 1e-5] ↦ [0, 0.997]` — нижний край домена,
+где цепочка ещё не успевает вытянуть σ к 1 (компоненты с относительным σ < 1e-5
+подавляются — фильтрация шума); верхняя граница всё равно ≤ 1.002. -/
+theorem table3_cert0 : PolarChainCert 0 (1/100000 : ℝ) steps 0 ((501/500) : ℝ) := by
+  refine   .cons (polar_step_box_zero (4732508849/1000000000 : ℝ) (-12335020239/1000000000 : ℝ)
+      (4398126631/500000000 : ℝ) (1/100000 : ℝ) (4733/100000000 : ℝ) (by norm_num1) (by norm_num1)
+      (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+    (
+      .cons (polar_step_box_zero (89420089/20000000 : ℝ) (-7504230597/1000000000 : ℝ)
+          (722558403/200000000 : ℝ) (4733/100000000 : ℝ) (2117/10000000 : ℝ) (by norm_num1) (by norm_num1)
+          (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+        (
+          .cons (polar_step_box_zero (709120541/200000000 : ℝ) (-1052300873/250000000 : ℝ)
+              (180941483/125000000 : ℝ) (2117/10000000 : ℝ) (7507/10000000 : ℝ) (by norm_num1) (by norm_num1)
+              (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+            (
+              .cons (polar_step_box_zero (3640357367/1000000000 : ℝ) (-4583299393/1000000000 : ℝ)
+                  (1733817117/1000000000 : ℝ) (7507/10000000 : ℝ) (2733/1000000 : ℝ) (by norm_num1) (by norm_num1)
+                  (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                (
+                  .cons (polar_step_box_zero (3640357367/1000000000 : ℝ) (-4583299393/1000000000 : ℝ)
+                      (1733817117/1000000000 : ℝ) (2733/1000000 : ℝ) (9951/1000000 : ℝ) (by norm_num1) (by norm_num1)
+                      (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                    (
+                      .cons (polar_step_box_zero (3640357367/1000000000 : ℝ) (-4583299393/1000000000 : ℝ)
+                          (1733817117/1000000000 : ℝ) (9951/1000000 : ℝ) (3623/100000 : ℝ) (by norm_num1) (by norm_num1)
+                          (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                        (
+                          .cons (polar_step_box_zero (3640357367/1000000000 : ℝ) (-4583299393/1000000000 : ℝ)
+                              (1733817117/1000000000 : ℝ) (3623/100000 : ℝ) (1317/10000 : ℝ) (by norm_num1) (by norm_num1)
+                              (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                            (
+                              .cons (polar_step_box_zero (1543733341/500000000 : ℝ) (-3887196433/1000000000 : ℝ)
+                                  (91905513/62500000 : ℝ) (1317/10000 : ℝ) (1989/5000 : ℝ) (by norm_num1) (by norm_num1)
+                                  (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                                (
+                                  .cons (polar_step_box_zero (2379997469/1000000000 : ℝ) (-2344821481/1000000000 : ℝ)
+                                      (926746169/1000000000 : ℝ) (1989/5000 : ℝ) (2021/2500 : ℝ) (by norm_num1) (by norm_num1)
+                                      (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                                    (
+                                      .cons (polar_step_box_zero (2/1 : ℝ) (-3/2 : ℝ)
+                                          (1/2 : ℝ) (2021/2500 : ℝ) (501/500 : ℝ) (by norm_num1) (by norm_num1)
+                                          (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1)
+    (by first | (simp only [polarQ, p5]; norm_num1) | norm_num1))
+                                        (.nil (by norm_num1) (by norm_num1)))))))))))
+
+/-- **Table 3 на всём замкнутом домене `σ ∈ [0, 1]`**: `0 ≤ p5Chain steps σ ≤ 1.002`
+(нижняя граница 0.99687 — только на `[1e-5, 1]`, `table3_sigma`). -/
+theorem table3_sigma0 {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    0 ≤ p5Chain steps x ∧ p5Chain steps x ≤ (501/500 : ℝ) := by
+  by_cases hxm : x ≤ 1/100000
+  · have h := polar_express_compose_cert (lo := (0 : ℝ)) (hi := (1/100000 : ℝ)) (BL := (0 : ℝ))
+      (BH := (501/500 : ℝ)) table3_cert0 (x := x)
+    exact h hx0 hxm
+  · have h := table3_sigma (show 1/100000 ≤ x by linarith) hx1
+    exact ⟨le_trans (by norm_num1) h.1, h.2⟩
+
 end Hagi.Optimization.Table3Cert

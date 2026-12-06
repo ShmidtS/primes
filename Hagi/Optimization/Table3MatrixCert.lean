@@ -687,4 +687,95 @@ theorem p5MatChain_gain_lower {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin
     exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hp5 _ (hspec i).1 (hspec i).2).1 (hσ0 i)
   · exact (p5MatChain_table3 s B_lo B_hi X hBlo hG hspec hp5).2
 
+
+/-- **Собственные числа левого грамма неотрицательны**: `λ_i = ⟪G e_i, e_i⟫ = ‖Xᵀ e_i‖² ≥ 0`
+(PSD без `StarOrderedRing`; в Mathlib `posSemidef_self_mul_conjTranspose` требует его для ℝ). -/
+theorem gram_eig_nonneg {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)]
+    (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian) (i : Fin m) :
+    0 ≤ (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i := by
+  classical
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTh
+  set eb := hT.eigenvectorBasis finrank_euclideanSpace_fin with hb
+  have hlamb : ⟪eb i, Matrix.toEuclideanLin (X * Xᵀ) (eb i)⟫_ℝ =
+      hT.eigenvalues finrank_euclideanSpace_fin i := by
+    have := hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i
+    rw [show Matrix.toEuclideanLin (X * Xᵀ) (eb i) = hT.eigenvalues finrank_euclideanSpace_fin i • eb i from this,
+      real_inner_smul_right, real_inner_self_eq_norm_sq, (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i,
+      one_pow, mul_one]
+  rw [← hlamb]
+  have hcoord : ∀ v w : EuclideanSpace ℝ (Fin m), ⟪v, w⟫_ℝ = ∑ k, WithLp.ofLp v k * WithLp.ofLp w k := by
+    intro v w
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
+  rw [hcoord]
+  have hGapp : ∀ k, WithLp.ofLp (Matrix.toEuclideanLin (X * Xᵀ) (eb i)) k =
+      ∑ l, (X * Xᵀ) k l * WithLp.ofLp (eb i) l := by
+    intro k
+    simp only [Matrix.toEuclideanLin, Matrix.toLpLin_apply, WithLp.ofLp_toLp, Matrix.mulVec, dotProduct]
+  simp only [hGapp, Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul, Finset.mul_sum]
+  have hswap : (∑ cc : Fin m, ∑ aa : Fin m, ∑ bb : n,
+        WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+      ∑ bb : n, ∑ cc : Fin m, ∑ aa : Fin m,
+        WithLp.ofLp (eb i) cc * X cc bb * (X aa bb * WithLp.ofLp (eb i) aa) := by
+    rw [Finset.sum_comm]
+    have h2 : ∀ aa : Fin m, (∑ cc : Fin m, ∑ bb : n,
+        WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa)) =
+        ∑ bb : n, ∑ cc : Fin m, WithLp.ofLp (eb i) cc * (X cc bb * X aa bb * WithLp.ofLp (eb i) aa) :=
+      fun aa => Finset.sum_comm
+    simp only [h2]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun bb _ => Finset.sum_congr rfl fun aa _ => ?_
+    refine Finset.sum_congr rfl fun cc _ => ?_
+    ring
+  rw [hswap]
+  simp only [← Finset.sum_mul, ← Finset.mul_sum]
+  refine Finset.sum_nonneg fun c _ => ?_
+  rw [Finset.sum_congr rfl (fun k _ => mul_comm (X k c) (WithLp.ofLp (eb i) k))]
+  exact mul_self_nonneg _
+
+
+/-- **Верхняя граница цепочки на всём домене** (без условия `σ ≥ 1e-5`): если
+`p5Chain s σ ≤ B_hi` на `σ ∈ [0, 1]` и `σ(X) ≤ 1`, то `‖p5MatChain s X‖² ≤ B_hi²·m` —
+компоненты с `σ < 1e-5` (и нулевые) тоже удовлетворяют границе (`table3_sigma0`). -/
+theorem p5MatChain_norm_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (s : List (ℝ × ℝ × ℝ)) (B_hi : ℝ) (X : Matrix (Fin m) n ℝ)
+    (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1)
+    (hp5 : ∀ σ : ℝ, 0 ≤ σ → σ ≤ 1 → 0 ≤ NewtonSchulzCompose.p5Chain s σ ∧
+        NewtonSchulzCompose.p5Chain s σ ≤ B_hi) :
+    Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain s X) ≤ B_hi ^ 2 * Fintype.card (Fin m) := by
+  classical
+  have hpos : ∀ i, 0 ≤ (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i :=
+    fun i => gram_eig_nonneg X hG i
+  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s), ← polyMat_eq_aeval]
+  rw [polyMat_frobSq_exact_gen (chainPoly s).coeff ((chainPoly s).natDegree + 1) X hG]
+  set lam := (Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin with hlamdef
+  have hlam : ∀ i, lam i = Real.sqrt (lam i) ^ 2 := fun i => (Real.sq_sqrt (hpos i)).symm
+  have hterm : ∀ i, PolyOpSpectral.polyVal (chainPoly s).coeff ((chainPoly s).natDegree + 1) (lam i) ^ 2 * lam i
+      = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) ^ 2 := by
+    intro i
+    have h := chainPoly_eval s (Real.sqrt (lam i))
+    rw [polyVal_eq_eval]
+    conv_lhs => rw [hlam i]
+    calc (chainPoly s).eval (Real.sqrt (lam i) ^ 2) ^ 2 * Real.sqrt (lam i) ^ 2
+        = (Real.sqrt (lam i) * (chainPoly s).eval (Real.sqrt (lam i) ^ 2)) ^ 2 := by ring
+      _ = NewtonSchulzCompose.p5Chain s (Real.sqrt (lam i)) ^ 2 := by rw [← h]
+  rw [mul_comm, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  exact Finset.sum_le_sum fun i _ => by
+    rw [hterm i]
+    have hs : Real.sqrt (lam i) ≤ 1 := hspec i
+    have hb := hp5 _ (Real.sqrt_nonneg _) hs
+    simpa only [pow_two] using pow_le_pow_left₀ hb.1 hb.2 2
+
+/-- **Table 3, верхняя граница на всём домене**: для 10 шагов и любого `X` с `σ(X) ≤ 1`
+(после нормировки `X/(‖X‖_F+ε)` всегда): `‖p5MatChain steps X‖² ≤ 1.002²·m`. -/
+theorem p5MatChain_steps_norm_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1) :
+    Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X) ≤
+      (501/500 : ℝ) ^ 2 * Fintype.card (Fin m) :=
+  p5MatChain_norm_le Table3Cert.steps _ X hG hspec
+    (fun σ h1 h2 => Table3Cert.table3_sigma0 h1 h2)
+
 end Table3MatrixCert
