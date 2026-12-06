@@ -364,4 +364,64 @@ theorem anytime_stop_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v,
   exact hle.trans hfinal
 
 
+
+/-! ### Анти-пример: единицы anytime-стопа (TO-CODE 13g, `optimal_lm.py` `anytime.units`)
+Если `κ = ψ(λc)/4` рассчитан для **одного окна** (среднее по `m` элементам), а `Y` суммируется
+по элементам (`Y_w = λ Σ_j d_j`, `t += m`), то супермартингальный сдвиг `Y_w − κ` нарушается:
+`E e^{Y_w − κ} = cosh(λc)^m / e^{κ} → ∞`. Формально — на окне из `m` радемахеровских элементов. -/
+
+/-- `cosh x > 1` при `x > 0` (через `cosh² = 1 + sinh²` и `sinh x > 0`). -/
+theorem cosh_gt_one_of_pos {x : ℝ} (hx : 0 < x) : 1 < Real.cosh x := by
+  have h := Real.sinh_sq x
+  have hs : 0 < Real.sinh x := by
+    have h1 : Real.exp (-x) < Real.exp x := Real.exp_lt_exp.mpr (by linarith)
+    have h2 : Real.sinh x = (Real.exp x - Real.exp (-x)) / 2 := Real.sinh_eq x
+    rw [h2]
+    linarith
+  nlinarith [sq_pos_of_pos hs, Real.cosh_pos x]
+
+/-- Сумма `e^{λ Σ d_j}` по всем окнам `ω : Fin m → Bool` (d = ±c) равна `(e^{λc} + e^{−λc})^m`. -/
+theorem exp_sum_rademacher (m : ℕ) (lam c : ℝ) :
+    (∑ ω : Fin m → Bool, Real.exp (lam * ∑ j, (if ω j then c else -c))) =
+      ((Real.exp (lam * c) + Real.exp (-(lam * c))) : ℝ) ^ m := by
+  classical
+  have h1 : ∀ ω : Fin m → Bool, Real.exp (lam * ∑ j, (if ω j then c else -c)) =
+      ∏ j, Real.exp (lam * (if ω j then c else -c)) := by
+    intro ω
+    rw [Finset.mul_sum, ← Real.exp_sum]
+  simp only [h1]
+  calc ∑ ω : Fin m → Bool, ∏ j, Real.exp (lam * (if ω j then c else -c))
+      = ∏ j : Fin m, ∑ b : Bool, Real.exp (lam * (if b then c else -c)) := by
+        rw [Finset.prod_univ_sum, Fintype.piFinset_univ]
+    _ = (Real.exp (lam * c) + Real.exp (-(lam * c))) ^ m := by
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+        simp
+
+/-- **Супермартингальный сдвиг нарушен при суммировании по элементам** (TO-CODE 13g): для окна
+из `m ≥ 1` радемахеровских элементов с `λc > 0` и бюджетом `κ = ψ/4` для **одного окна**
+(`e^{ψ} = cosh(λc)` — среднее `e^{λd}` по одному элементу), среднее `e^{Y_w}` по окну равно
+`cosh(λc)^m` и `E e^{Y_w − κ} = cosh(λc)^m / e^{κ} > 1`: процесс `e^{Y − κ}` — не супермартингал,
+anytime-граница `t·κ + ln(1/δ)` недействительна (FPR → 1 при `m → ∞`).
+Корректные единицы: `Y_w` — среднее по окну (`ANYTIME_MODE = "mean"`), `t` — число окон. -/
+theorem anytime_sum_units_fails (m : ℕ) (hm : 1 ≤ m) (lam c : ℝ) (hlc : 0 < lam * c) :
+    let ψ := Real.log (Real.cosh (lam * c))
+    let κ := ψ / 4
+    ((Real.cosh (lam * c)) ^ m) / Real.exp κ > 1 := by
+  intro ψ κ
+  have hcosh : 1 < Real.cosh (lam * c) := cosh_gt_one_of_pos hlc
+  have hcosh0 : 0 < Real.cosh (lam * c) := lt_trans zero_lt_one hcosh
+  have hψ : 0 < ψ := Real.log_pos hcosh
+  have hA : (Real.cosh (lam * c)) ^ m = Real.exp (m * ψ) := by
+    rw [Real.exp_nat_mul, Real.exp_log hcosh0]
+  rw [hA, div_eq_mul_inv, ← Real.exp_neg, ← Real.exp_add]
+  refine (Real.one_lt_exp_iff).2 ?_
+  have hconv : m * ψ + -κ = m * ψ - κ := by ring
+  rw [hconv]
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  dsimp [κ]
+  rw [div_eq_mul_inv]
+  have hm0 : (0:ℝ) ≤ m := by exact_mod_cast Nat.zero_le m
+  have h : (0:ℝ) < m * ψ - ψ * (1 / 4) := by nlinarith [mul_nonneg hm0 hψ.le, mul_le_mul_of_nonneg_right hm' hψ.le]
+  convert h using 1 <;> ring
+
 end Hagi.Probability.DiscreteVille
