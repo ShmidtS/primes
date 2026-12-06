@@ -2,9 +2,10 @@
 
 Формат: раздел = папка (относительный путь), строка = файл корневого замыкания `Hagi.lean`:
 - [File.lean](путь) — что доказано (главная теорема словами, из docstring) — `имя_доказательства`.
-Для файлов с несколькими результатами перечислены дополнительные теоремы (из дополнений).
+Для файлов с несколькими результатами перечислены дополнительные теоремы (вложенные строки).
 Всё — без `sorry` (SyntaxGuard), CI `scripts/ci.sh`: BUILD, LAYERLINT, DOCLINT, STATUSLINT,
 TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Research/`, `Hagi/Benchmarks/`.
+Генерация: `python scripts/gen_status.py` (единственный писатель STATUS.md).
 
 Три уровня: 1. математическая база; 2. условные сертификаты; 3. мосты к HAGI_v2.
 Передача в код: `docs/TO-CODE-AGENT-constants.md` (пункты 1–85, применены 71–85).
@@ -450,103 +451,54 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 102200·u` (u ≤ 1e-5: композиция 15·3·3; u ≥ 1e-5: `rt3_gain_bound`) | proved |
   | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/102200` (численно `p(u)/u ≤ 20.9`, константа грубая) | proved |
   | `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | proved |
-
   | `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | proved |
-
   | `adam_wd_shrinks_above`/`adam_wd_grows_below` | coupled Adam: норма убывает при `w ≥ 1/wd`, растёт при `w ≤ lr/(2−lr·wd)` ⇒ равновесие `≈1/wd` не зависит от lr | proved |
-
   | `armijo_accept_of_small_eta` | при `η ≤ c/L` Armijo-критерий `f' ≤ f − (ηc/2)Δ²` выполнен (descent lemma) | proved |
-
   | `armijo_rejections_bound` | `k ≥ log₂(η₀L/c)` отказов достаточно: `η₀/2^k ≤ c/L` ⇒ приём гарантирован | proved |
-
   | `coupled_wd_ratio`/`coupled_wd_product` | coupled WD при 1/√T: `wd/lr = const`, `lr·wd ∝ REF/T` — равновесие ‖W‖ стабильно, релаксация замедляется | proved |
-
   | `decay_gain_mono_w`/`decay_gain_sqrt_t` | gain монотонно ↓ по w; 1/√T-скейлинг WD ⇒ gain → U·G на длинных горизонтах (клип lr реже) | proved |
-
   | `decay_gain_sub`/`decay_gain_le` | `Δ = U + wW`: `⟨Δ,G⟩ = ⟨U,G⟩ + w⟨W,G⟩`; при `⟨W,G⟩ ≤ 0` gain не выше muon-направления | proved |
-
   | `decay_ratio_le` | эффективный gain `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`, `⟨U,W⟩ ≥ 0` — decay ослабляет Armijo-константу | proved |
-
   | `emaRate_le`/`emaRate_mono`/`ema_window_init_size`/`ema_window_sat` | скорость EMA `min(0.99,(1+t)/(10+t))`: ограничена, монотонна; окно `10/9 → 100` | proved |
-
   | `ema_convex_invariant`/`ema_convex_invariant_list` | EMA — выпуклая комбинация: инвариант диапазона `[lo,hi]` по всей истории (устойчивость к spike) | proved |
-
   | `fromBlocks_quad` | `vᵀ M v` для `fromBlocks A B C D` = `x₁ᵀ(A x₁ + B x₂) + x₂ᵀ(C x₁ + D x₂)` | proved |
-
   | `lap_psd` | `W ≥ 0` ⇒ `vᵀLv ≥ 0` | proved |
-
   | `lap_quad` | для симметричного W: `vᵀLv = (Σ_ij W_ij (v_i−v_j)²)/2` (форма Дирихле) | proved |
-
   | `lazyDecay_inactive`/`lazyDecay_active_le`/`full_decay_shrinks_inactive` | LazyAdam: неактивная строка неизменна, активная убывает; полное затухание сжимает редкие токены | proved |
-
   | `lowRank_step_rank` | `Δ = U·Vᴴ`, `U : m×r`, `V : n×r` ⇒ `rank Δ ≤ r` (Muon/PolarExpress шаг) | proved |
-
   | `merge_orth_compl` | `Q ← Q − Uo(UoᵀQ)` при `UoᵀUo=I` даёт `UoᵀQ=0` — посылка `merge_orth` (замыкает _merge_keep_old) | proved |
-
   | `merge_orth` | _merge_keep_old: `[Uo Q]` ортонормален при `UoᵀUo=QᵀQ=I`, `UoᵀQ=0` — объединённый базис GPM сохраняет проектор | proved |
-
   | `momentum_gain_arbitrarily_small` | gain когерентного момента может быть `< δ` — нет равномерной Armijo-константы | proved |
-
   | `momentum_gain_kappa`/`momentum_gain_half` | порог сброса `−(1−κ)‖g‖²` ⇒ gain `≥ κ‖g‖²` (κ=1/2: `≥ ‖g‖²/2`) — равномерная Armijo-константа | proved |
-
   | `momentum_gain_nonneg`/`momentum_gain_pos` | `v = g + μ·buf` при несбросе (`μ⟨buf,g⟩ ≥ −‖g‖²`): `⟨v,g⟩ ≥ 0` (> 0 при строгом) | proved |
-
   | `muon_armijo_descent` | принятый Armijo-шаг: `f' ≤ f − (η·c_eff/2)Δ²` при фактическом gain (momentum/decay/proj) | proved |
-
   | `muon_armijo_terminates` | backtracking завершается за `k ≤ ⌈log₂(η₀L/c_eff)⌉` отказов — без оценки L̂ | proved |
-
   | `muon_direction_descent` | шаг `θ ← θ − (c/L)Δ_i`, `c = (n+ε)/21`, `L`-smooth ⇒ `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`; при `n → 0` gain `→ ε/21`, убывание `O(n²)` | proved |
-
   | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/21` — совпадает с численным оптимумом `sup p(u)/u = 20.882` | proved |
-
   | `polyFilter_radius` | два масштаба `a, b` одного порядка K локализованы одинаково | proved |
-
   | `polyFilter_support` | SGWT: `polyFilter a K L i j ≠ 0` ⇒ `∃ k ≤ K, graphPath E k i j` (радиус K не зависит от масштаба) | proved |
-
   | `pow_support_path` | `(L^k) i j ≠ 0` ⇒ путь длины k по рёбрам-носителю (K-хоп локализация, Shuman III-A2) | proved |
-
   | `proj_out_sym`/`proj_out_idem_of_orth`/`proj_out_idem_fails_without_orth` | GPM _proj_out: `I−UUᵀ` — ортопроектор ⇔ `UᵀU=I`; без этого не проектор (контрпример) | proved |
-
   | `proj_step_norm_le`/`proj_step_scaled_le` | проекция Adam-шага (ортопроектор) и масштаб s не увеличивают норму: `‖P·u‖² ≤ ‖u‖²`, `‖s·P·u‖² ≤ s²‖u‖²` | proved |
-
   | `pseudo_proj_idem_error_scalar`/`pseudo_proj_kills_step` | дрейф ортонормальности `|u²−1| ≤ ε` ⇒ `|P²−P| ≤ ε(1+ε)`, `|P·x| ≤ ε|x|` — порог 1e-5 ⇒ искажение шага < 1.01e-5 | proved |
-
   | `rank1_proj_min` | `β = 1/‖k‖²` минимизирует `‖res(β)‖²` (разность `≥ 0`) | proved |
-
   | `rank1_proj_residual` | `β = 1/‖k‖²`: `‖res‖² = ‖x‖² − (kᵀx)²/‖k‖²` (проекция на `k^⊥`) | proved |
-
   | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 21·u` (u ≤ 0.1: точный каскад a₁a₂a₃ = 20.88; u ≥ 0.1: `rt3_gain_bound` 10.2) | proved |
-
   | `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | proved |
-
   | `schrodinger_psd` | обобщённый лапласиан `L + diag V`, `V ≥ 0` ⇒ PSD | proved |
-
   | `schur_psd` | M PSD, `D` обратима ⇒ `A − B D⁻¹ C` PSD (завершение квадрата, `y* = −D⁻¹Cx`) | proved |
-
   | `secant_check_false_pass` | контрпример: `L=2`, `L̂=1` — PASS, но вне теоремы (TO-CODE 83) | proved |
-
   | `secant_le_smooth`/`secant_max_le_smooth` | секущая `‖Δg‖/‖Δθ‖ ≤ L` при L-Липшицевом градиенте ⇒ `L̂ = max секущих ≤ L` — нижняя оценка L (cert с L̂ необходим, не достаточен) | proved |
-
   | `softmax_ratio_le` | `p' i ≤ e^{2b}·p i` и `p i ≤ e^{2b}·p' i` | proved |
-
   | `softmax_sub_eq_zero` | `h = 0 ⇒ p' = p` | proved |
-
   | `softmax_sub_le` | `‖h‖_∞ ≤ b ⇒ |softmax(z+h) i − softmax z i| ≤ e^{2b} − 1` (не зависит от z, `T`, словаря) | proved |
-
   | `sq_support_two_hop` | `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` | proved |
-
   | `sqrtTScale_ref`/`sqrtTScale_mono`/`sqrtTScale_mul_sqrt` | 1/√T-скейлинг: `s(REF)=1`, монотонно ↓, `s(T)·√T=√REF` — инвариант `η·√T` (Universal scaling) | proved |
-
   | `tikhonov_lower` | `γ ≥ 0` ⇒ `‖v‖² ≤ vᵀ(I + γL)v` (фильтр `(I+γL)⁻¹` не усиливает) | proved |
-
   | `vecMul_proj`/`proj_gain_consistent`/`proj_norm_le` | ортопроектор P (GPM _proj_out): `v ᵥ* P = P v`, `⟨PU,Pg⟩ = ⟨PU,g⟩`, `‖Pu‖² ≤ ‖u‖²` — Armijo по проекциям без поправок | proved |
-
   | `warmup_bounds`/`warmup_mono`/`cos_decay_bounds`/`cos_decay_mono`/`scale_preserves_clip` | расписание шага (warmup 0.2→1, cosine ∈ [ms,1] убывает); масштаб ≤1 сохраняет клип lr | proved |
-
   | `weighted_cauchy_schwarz`/`weighted_cs_le_one` | взвешенный Коши–Буняковский: `(Σwg)² ≤ (Σw)(Σwg²)`; `Σw ≤ 1 ⇒ m² ≤ v` | proved |
-
   | `widen_rows_preserves_orth` | widen базиса нулевыми строками `[U;0]` сохраняет `UᵀU=I` — после widen без пере-QR _proj_out остаётся проектором | proved |
-
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`
@@ -590,11 +542,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [DiscreteVilleConditional.lean](Hagi/Probability/DiscreteVilleConditional.lean) — условный Ville: приращения X_t(ω_{<t}, v) зависят от истории; L_{t+1} = L_t·e^{X_t}; при ∀t ω Σ_v q(v)e^{X_t(ω,v)} ≤ 1 процесс — супермартингал, остановленный при первом пересечении L_{t+1} ≥ a (флаг (ℝ × Bool), реактивен) ⇒ P[∃t ≤ n: L_t ≥ a] ≤ 1/a (a > 1). Делает законным адаптивный λ_t по прошлым данным (выборочная σ̂² по ω_{<t}) — закрывает 13e без априорного бюджета. — `stoppedC_step_le`, `hitC_mono`, `ville_conditional`
 - [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean) — Оценка экономии: `ln(2m/α) − ln(m/α) = ln 2` — константа, не зависящая от m и α. — `eb_one_sided_log_gap`
   | `eb_all_states` | сквозная EB-граница: все m оценённых состояний внутри `ε(L=ln(2m/α))` с вероятностью ≥ 1−α (union bound, без независимости) — paired_margin_eb(n_states) | proved |
-
   | `eb_union_log_form`/`union_bound_complement` | paired_margin_eb с n_states: L = ln(2m/α) — EB + union bound по m состояниям (код точен) | proved |
-
   | `repair_accept_sound` | на «хорошем» событии EB принятие с `μ̂ > ε` при `μ ≤ 0` невозможно ⇒ риск ложного принятия ≤ α (gain > margin) | proved |
-
 - [EntropyConvexity.lean](Hagi/Probability/EntropyConvexity.lean) — для положительных a, b: Σa·ln(Σa/Σb) ≤ Σ a·ln(a/b); KL выпукла по первому аргументу при 0 < λ < 1 и положительных — `log_sum_ineq`, `kl_convex_first`
 - [ExpChord.lean](Hagi/Probability/ExpChord.lean) — хорда экспоненты есть псевдоним Hagi.Foundations.exp_chord_r; для положительного нормированного q и a ≤ g ≤ b, a < b, центрированный MGF ограничивается хордой между a — `exp_chord`, `Hagi.Foundations.exp_chord_r`, `hoeffding_chord_mgf`
 - [FannesPinsker.lean](Hagi/Probability/FannesPinsker.lean) — **CMI iteration** (final assembly of the bounded-CMI route): given per-pair swap gaps `Δ i`, each bounded by its stability term plus information term (`Δ i ≤ stab i + 2√(KL i)` — the `gen_pair_bound` sup-pair bound), the AVERAGE gap obeys the square-root ra… — `cmi_iteration`
@@ -899,9 +848,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `resid_max_ge_active` | без посылки `r ≤ Δ i`: при `∑ share = 1` и активном домене любой профиль y имеет `∃ i, r ≤ resid` | proved |
   | `share_is_minimax_active` | `share` (с нулевыми долями у `Δ i ≤ r`) minimax-оптимален | proved |
   | `hurt_total_bound`/`hurt_decay_bound` | накопленный hurt ≤ k·Δmax за k раундов; с затуханием β<1 — инвариант `hurt ≤ Δmax/(1−β)` | proved |
-
   | `share_mono_Δ` | RepairShareOpt: квота `share c Δ r` монотонна по стоимости домена ⇒ вред от отклонённых раундов смещает ремонт к повреждаемым доменам (9da848f) | proved |
-
 - [RepairSumOpt.lean](Hagi/Unified/RepairSumOpt.lean) — Предельная отдача на профиле `quadShare` одинакова по всем доменам: `c·Δ_i/(2√x_i) = c·√(Σ Δ_j²)/2`. — `margYield_quadShare_const`
 - [ReplayCompute.lean](Hagi/Unified/ReplayCompute.lean) — Доля байтов ремонта домена `∝ √Δ` (Δ — прирост CE): монотонна по Δ. — `sqrt_share_mono`
 - [Rollback.lean](Hagi/Unified/Rollback.lean) — Именованный откат никогда не меняет длину и не трогает новые имена. — `named_length`
@@ -912,7 +859,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [StepProtocol.lean](Hagi/Unified/StepProtocol.lean) — **Корректность ADMIT**: при истинном среднем ≤ λ·ΔB вероятность ложного приёма ≤ α. — `admit_sound`
 - [StepProtocolTheorems.lean](Hagi/Unified/StepProtocolTheorems.lean) — **Инвариант шага при временной мутации режима** (TO-CODE 79): состояние `S = θ × mode`, где `mode` — флаг шага (trunk mask). Временное переключение `mode` для пробы (логиты ствола) с восстановлением в **константу** false меняет состояние, если исходный `m… — `temp_flag_restore_const_changes`
   | `temp_flag_restore_const_changes` | restore флага в константу false меняет состояние `(θ, true)` — нарушение HOLD-тождественности (TO-CODE 79) | proved |
-
 - [StitchingEProcess.lean](Hagi/Unified/StitchingEProcess.lean) — **Риск остановленного по gate шага — union bound по времени**: если для каждого шага `t < T` ложный проход EB-гейта имеет вероятность `≤ α t` (детерминированная `composed_never_increases` верна лишь условно — на проходах гейта), то вероятность того, что хот… — `gate_risk_union`
   | `gate_risk_union` | `μ{gate_t ∧ bad_t} ≤ α_t ∀t<T ⇒ μ{∃t<T: gate_t ∧ bad_t} ≤ Σ_{t<T} α_t` | proved |
   | `gate_risk_union_le_delta` | при `Σ α_t ≤ δ` (δ-ledger): `P(∃t<T: gate ∧ bad) ≤ δ` | proved |
