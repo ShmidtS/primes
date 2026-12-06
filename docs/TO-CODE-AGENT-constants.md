@@ -2254,3 +2254,25 @@ assert `sum(freq) ≤ 2^{b-2}` и `freq ≥ 1` на каждый bucket (ина�
 на худшем нуле `P(d = ±c) = 1/2`. Проверить в `optimal_lm.py` (`anytime`, `DiscreteVille`):
 `kappa = math.log(math.cosh(lam*c))` + проверка `lam*c < 1.5` (линейность κ ≈ (λc)²/2);
 для `mean`-режима (`ANYTIME_MODE="mean"`) `c` — bound на среднее, не на слагаемое.
+
+13w. **h_emp_step — определение (доказано `step_law_of_growth_def`).** `D t` — не
+измерение, а `(coded_size_term(m_{t+1}) − coded_size_term(m_t))/γ`: закон роста
+`C(t+1) = C t + γ·D t` выполняется по построению. В `selfdev/unified.py` при `grow`
+писать `D = (B_new − B_old)/gamma` в entry.
+
+13x. **h_emp_merge: G = ¼‖a−b‖² ≥ 0 (доказано `merge_jensen_quad`).** Усреднение
+линейных слоёв (Model Soup) даёт энергию `≤ Emean` с зазором `¼‖W₁−W₂‖²`; после
+Procrustes/Hungarian выравнивания `‖W₁−W₂‖²` ↓. Правило: в `AlignedMerge`/`ProcrustesAligner`
+принимать merge при `E merged ≤ Emean − ¼‖a−b‖²` после выравнивания; для нелинейных
+(SiLU-FFN) — только перестановка (`perm_commutes_pointwise`, 2d773783).
+
+13y. **h_emp_dyn выводится из бюджетного гейта следующего шага (доказано
+`dyn_of_budget_gate`).** `ρ·D t + β·C t − ξ t ≤ D(t+1)` ⇔ `δB_{t+1} ≥ γ·(ρ·D t + β·C t − ξ t)`.
+Правило: в `_cap_blocks`/`grow` нижняя граница прироста coded-size следующего шага —
+`γ·(ρ·D_prev + β·C − ξ)` (ρ — HAGI_RHO_FREE, β — HAGI_BETA, ξ — дрейф); если гейт допускает
+меньший прирост — `h_emp_dyn` нарушается и `frontier_cone_inductive` неприменим. Измерять ξ.
+
+13z. **h_emp_noise_* (AnytimeMartingale: meas/zero/indep/bound) — СТРУКТУРНЫЕ посылки,
+не кандидаты на замену.** Это точные условия martingale-CLT/Вилля для стохастических
+градиентов; заменяются только конкретной моделью шума (SGD sampling ⇒ zero mean ✓,
+bounded ⇒ bound σ ✓). Заменять «теоретической константой» нельзя.
