@@ -519,6 +519,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Table3Cert.lean](Hagi/Optimization/Table3Cert.lean) — Итоговая теорема: для любого `x ∈ [1e-5, 1]` десятишаговая композиция лежит в `[0.99687, 1.002]`. — `table3_sigma`
 - [Table3Matrix.lean](Hagi/Optimization/Table3Matrix.lean) — Операторная верхняя граница (`∀ v, Σ(Pv)² ≤ hi·Σv²`) ⇒ фробениусова. — `frobSq_le_of_op_upper`
 - [Table3MatrixCert.lean](Hagi/Optimization/Table3MatrixCert.lean) — **Матричный Table 3 (условная форма)**: если все `σ_i = √λ_i ∈ [lo_σ, hi_σ]` и скалярный сертификат даёт `p5(σ) ∈ [B_lo, B_hi]` на этом отрезке, то `B_lo²·Σλ_i ≤ ‖p5Mat a b c X‖_F² ≤ B_hi²·Σλ_i`. — `p5Mat_table3_matrix`
+  | `polyMat_eq_aeval`/`polyVal_eq_eval`/`p5MatChain_frob_bounds` | **матричная композиция Table 3 замкнута**: мост polyMat↔aeval; `Q(chainPoly s)(μ)² ∈ [lo,hi]` на спектре `XXᵀ` ⇒ `lo·‖X‖² ≤ ‖p5MatChain s X‖² ≤ hi·‖X‖²` | proved |
 
 ## Hagi/Planning/
 

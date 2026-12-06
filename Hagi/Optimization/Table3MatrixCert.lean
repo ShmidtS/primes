@@ -314,4 +314,53 @@ theorem p5Mat_table3_matrix {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m
 
 end Corollary
 
+/-- **Мост `polyMat` ↔ `Polynomial.aeval`**: `polyMat p.coeff G (p.natDegree + 1) = aeval G p`. -/
+theorem polyMat_eq_aeval {d : ℕ} [DecidableEq (Fin d)] (p : Polynomial ℝ)
+    (G : Matrix (Fin d) (Fin d) ℝ) :
+    polyMat p.coeff G (p.natDegree + 1) = Polynomial.aeval G p := by
+  have hT : ∀ (A B : Matrix (Fin d) (Fin d) ℝ), Matrix.toEuclideanLin (A * B) =
+      (Matrix.toEuclideanLin A) * (Matrix.toEuclideanLin B) := fun A B => by
+    simp [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, Module.End.mul_eq_comp]
+  have hpow : ∀ k : ℕ, Matrix.toEuclideanLin (G ^ k) = (Matrix.toEuclideanLin G) ^ k := by
+    intro k
+    induction k with
+    | zero => ext i; simp [Matrix.toEuclideanLin]
+    | succ k ih => rw [pow_succ, hT, ih, ← pow_succ]
+  have hmap : Matrix.toEuclideanLin (Polynomial.aeval G p) =
+      Polynomial.aeval (Matrix.toEuclideanLin G) p := by
+    rw [Polynomial.aeval_eq_sum_range, Polynomial.aeval_eq_sum_range, map_sum]
+    exact Finset.sum_congr rfl fun i _ => by rw [map_smul, hpow i]
+  apply Matrix.toEuclideanLin.injective
+  rw [toEuclideanLin_polyMat, hmap, Polynomial.aeval_eq_sum_range]
+  rfl
+
+/-- Скалярный мост: `polyVal p.coeff (n+1) x = eval x p`. -/
+theorem polyVal_eq_eval (p : Polynomial ℝ) (x : ℝ) :
+    PolyOpSpectral.polyVal p.coeff (p.natDegree + 1) x = p.eval x := by
+  unfold PolyOpSpectral.polyVal
+  rw [Polynomial.eval_eq_sum_range]
+
+/-- **Frobenius-границы цепочки через многочлен**: если `Q(μ)² ∈ [lo, hi]` для всех собственных
+значений `μ` левого грамма `K' = XXᵀ` (Q = chainPoly s), то `lo·‖X‖² ≤ ‖p5MatChain s X‖² ≤ hi·‖X‖²`
+(через `polyMat_frob_bounds`; скалярно `Q(λ) = p5Chain s √λ / √λ`). -/
+theorem p5MatChain_frob_bounds {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (s : List (ℝ × ℝ × ℝ)) (X : Matrix (Fin m) n ℝ) (lo hi : ℝ)
+    (hG : (X * Xᵀ).IsHermitian)
+    (hlo : ∀ i, lo ≤ ((chainPoly s).eval ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues
+        finrank_euclideanSpace_fin i)) ^ 2)
+    (hhi : ∀ i, ((chainPoly s).eval ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues
+        finrank_euclideanSpace_fin i)) ^ 2 ≤ hi) :
+    lo * Table3Matrix.frobSq X ≤ Table3Matrix.frobSq (p5MatChain s X) ∧
+      Table3Matrix.frobSq (p5MatChain s X) ≤ hi * Table3Matrix.frobSq X := by
+  rw [p5MatChain_eq_right_poly s X, aeval_right_eq_left X (chainPoly s),
+    ← Table3MatrixCert.polyMat_eq_aeval]
+  have hlo' : ∀ i, lo ≤ PolyOpSpectral.polyVal (chainPoly s).coeff ((chainPoly s).natDegree + 1)
+      ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ^ 2 := by
+    intro i; rw [polyVal_eq_eval]; exact hlo i
+  have hhi' : ∀ i, PolyOpSpectral.polyVal (chainPoly s).coeff ((chainPoly s).natDegree + 1)
+      ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ^ 2 ≤ hi := by
+    intro i; rw [polyVal_eq_eval]; exact hhi i
+  exact Table3MatrixCert.polyMat_frob_bounds (chainPoly s).coeff (X * Xᵀ) hG
+    ((chainPoly s).natDegree + 1) lo hi hlo' hhi' X
+
 end Hagi.Optimization.Table3MatrixCert

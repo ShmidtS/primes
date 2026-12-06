@@ -383,5 +383,32 @@ theorem p5MatChain_eq_right_poly {m n : Type*} [Fintype m] [Fintype n] [Decidabl
       conv_rhs => rw [map_mul, Polynomial.aeval_comp]
       rw [← Matrix.mul_assoc]
 
+/-- Перенос правого грамма налево: `X · K^n = (K')^n · X`, `K = XᵀX`, `K' = XXᵀ`. -/
+theorem mul_K_pow_left {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (X : Matrix m n ℝ) (k : ℕ) :
+    X * (Xᵀ * X) ^ k = ((X * Xᵀ) ^ k) * X := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      rw [pow_succ, ← pow_succ]
+      calc X * ((Xᵀ * X) ^ k * (Xᵀ * X)) = (X * (Xᵀ * X) ^ k) * (Xᵀ * X) :=
+            (Matrix.mul_assoc X ((Xᵀ * X) ^ k) (Xᵀ * X)).symm
+        _ = ((X * Xᵀ) ^ k * X) * (Xᵀ * X) := by rw [ih]
+        _ = (X * Xᵀ) ^ k * (X * (Xᵀ * X)) := Matrix.mul_assoc ((X * Xᵀ) ^ k) X (Xᵀ * X)
+        _ = (X * Xᵀ) ^ k * ((X * Xᵀ) * X) := by rw [(Matrix.mul_assoc X Xᵀ X).symm]
+        _ = ((X * Xᵀ) ^ k * (X * Xᵀ)) * X := (Matrix.mul_assoc ((X * Xᵀ) ^ k) (X * Xᵀ) X).symm
+        _ = (X * Xᵀ) ^ k * (X * Xᵀ) * X := by rfl
+/-- `X · aeval K p = aeval K' p · X` — правая грамм-форма ⇔ левая. -/
+theorem aeval_right_eq_left {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (X : Matrix m n ℝ)
+    (p : Polynomial ℝ) :
+    X * Polynomial.aeval (Xᵀ * X) p = Polynomial.aeval (X * Xᵀ) p * X := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [map_add, Matrix.mul_add, Matrix.add_mul, hp, hq]
+  | monomial k a =>
+      rw [← Polynomial.C_mul_X_pow_eq_monomial]
+      simp only [map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
+        Algebra.algebraMap_eq_smul_one, Matrix.one_mul, Matrix.smul_mul, Matrix.mul_smul]
+      rw [mul_K_pow_left X k]
+
 end Hagi.Optimization.NewtonSchulzCompose
 
