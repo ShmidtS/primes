@@ -107,6 +107,7 @@ import Hagi.Information.SoftmaxLipschitz
 import Hagi.Information.LzpExpert
 import Hagi.Information.DAGCompression
 import Hagi.Unified.Planar2D
+import Hagi.Unified.Psi4Composition
 import Hagi.Probability.KLSBridge
 import Hagi.Probability.ThermoBridge
 import Hagi.Architecture.CortexFiber
