@@ -112,4 +112,20 @@ theorem rhoFree_matrix_eq (U : Fin r → (Fin n → ℝ)) (hU : Orthonormal U) {
     simp [h0, hp, dot]
   · unfold rhoFree
     field_simp [hz]
+/-- **Норма GPM-проекции через ρ_free:** `‖g_⊥‖² = ρ_free·‖g‖²`. -/
+theorem proj_norm_sq_eq_rhoFree (U : Fin k → (Fin n → ℝ)) (g : Fin n → ℝ) (hg : g ≠ 0) :
+    dot (projOut U g) (projOut U g) = rhoFree U g * dot g g := by
+  rw [rhoFree, div_mul_cancel₀ _ (ne_of_gt (dot_pos_of_ne_zero g hg))]
+
+/-- **Обоснование WIDEN_MIN_RHO (HAGI_v2 fced513).** Если после расширения свободная доля
+`ρ_free ≤ ρ_min`, то следующий GPM-шаг имеет норму `≤ √ρ_min·‖g‖`: расширение, после
+которого `ρ_free` не достигла минимума, «не окупается» — градиент почти целиком в
+защищённом подпространстве. При `ρ_min = 0.025` шаг `≤ 0.158·‖g‖`. Поэтому правило
+«рост принят ⇔ ρ_free(after) ≥ max(ρ_free(before), ρ_min)» необходимо. -/
+theorem widen_min_rho_step_bound (U : Fin k → (Fin n → ℝ)) (g : Fin n → ℝ) (hg : g ≠ 0)
+    (ρmin : ℝ) (hρ : rhoFree U g ≤ ρmin) :
+    Real.sqrt (dot (projOut U g) (projOut U g)) ≤ Real.sqrt ρmin * Real.sqrt (dot g g) := by
+  rw [proj_norm_sq_eq_rhoFree U g hg, Real.sqrt_mul (rhoFree_nonneg U g hg)]
+  exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hρ) (Real.sqrt_nonneg _)
+
 end Hagi.Step.GPM

@@ -244,6 +244,13 @@ Clopper–Pearson (включая `k > 0` через `betaincinv`), `W*` — з�
 `acc_kNN`, `acc_model` — только по уже декодированным позициям (декодер знает байты);
 `c_EB` из `cpEps δ n` — Clopper–Pearson при нуле отказов, `betaincinv` при k > 0.
 
+13q. **WIDEN_MIN_RHO = 0.1·WIDEN_RHO (fced513) — обосновано (`widen_min_rho_step_bound`).
+** `‖g_⊥‖² = ρ_free·‖g‖²` ⇒ при `ρ_free(after) ≤ ρ_min` следующий GPM-шаг
+`≤ √ρ_min·‖g‖` (для 0.025 — 0.158·‖g‖). Правило верно; добавить в `rho1`-гейт
+измерение **после** расширения на реальном градиенте нового батча (не на `g` до
+роста — `U' = hcat U Q` меняет `projOut`); для `rho1 = None` (нет измерения) рост
+не принимать (`rho1 is not None` ✓ уже есть).
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.
