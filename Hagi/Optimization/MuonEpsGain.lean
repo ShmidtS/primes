@@ -861,4 +861,13 @@ theorem pseudo_proj_kills_step (u x ε : ℝ) (hε : 0 ≤ ε) (hE : |u ^ 2 - 1|
   calc |(1 - u ^ 2) * x| = |1 - u ^ 2| * |x| := abs_mul _ _
     _ ≤ ε * |x| := mul_le_mul_of_nonneg_right h1 (abs_nonneg x)
 
+open scoped Matrix in
+/-- **Проекция новых направлений на дополнение старого базиса** (merge_keep_old: `Q ← Q − Uo(UoᵀQ)`):
+при ортонормальном `Uo` (`UoᵀUo = I`) получаем `UoᵀQ' = 0` — посылка `merge_orth` (объединённый
+базис ортонормален, `_proj_out` остаётся проектором). -/
+theorem merge_orth_compl (m k₁ k₂ : Type) [Fintype m] [Fintype k₁] [Fintype k₂] [DecidableEq m]
+    [DecidableEq k₁] [DecidableEq k₂] (Uo Q : Matrix m k₁ ℝ) (h₁ : Matrix.transpose Uo * Uo = 1) :
+    Matrix.transpose Uo * (Q - Uo * (Matrix.transpose Uo * Q)) = 0 := by
+  rw [Matrix.mul_sub, ← Matrix.mul_assoc, h₁, Matrix.one_mul, sub_self]
+
 end Hagi.Optimization.MuonEpsGain
