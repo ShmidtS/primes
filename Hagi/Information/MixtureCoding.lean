@@ -2,6 +2,8 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.Calculus.Deriv.Basic
 
 /-!
 # MixtureCoding — сжатие смесью экспертов: регрет-форма
@@ -72,5 +74,53 @@ theorem hedge_negLogW_le {K : Type*} [Fintype K] [Nonempty K] (L : K → ℝ) (m
   have h3 : Real.log (∑ k, Real.exp (-L k)) ≤ Real.log (Fintype.card K : ℝ) - m := by linarith
   rw [h2]
   linarith
+section SumVsMix
+
+/-- **Сумма CE ≥ CE смеси (анти-теорема §4.3.2 «double CE bias»).** Потеря
+«`CE_нейро + CE_симв`» (двойной учёт) не меньше потери смеси `−ln(W·p₁ + (1−W)·p₂)`,
+если `p₁, p₂ ≤ 1` (вероятности). Равенство — только в вырожденных случаях. -/
+theorem sum_ce_ge_mix (w p₁ p₂ : ℝ) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
+    (hp₁0 : 0 < p₁) (hp₁1 : p₁ ≤ 1) (hp₂0 : 0 < p₂) (hp₂1 : p₂ ≤ 1) :
+    (-Real.log p₁) + (-Real.log p₂) ≥ -Real.log (w * p₁ + (1 - w) * p₂) := by
+  have hpos : 0 < w * p₁ + (1 - w) * p₂ := by
+    by_cases hw0' : w = 0
+    · simpa [hw0', zero_mul, zero_add] using hp₂0
+    by_cases hw1' : w = 1
+    · simpa [hw1', sub_self, zero_mul, add_zero] using hp₁0
+    exact add_pos (mul_pos (lt_of_le_of_ne hw0 (Ne.symm hw0')) hp₁0)
+      (mul_pos (sub_pos.2 (lt_of_le_of_ne hw1 hw1')) hp₂0)
+  have hlog : -Real.log p₁ + -Real.log p₂ = -Real.log (p₁ * p₂) := by
+    have : Real.log (p₁ * p₂) = Real.log p₁ + Real.log p₂ := Real.log_mul (ne_of_gt hp₁0) (ne_of_gt hp₂0)
+    rw [this]; ring
+  have hle : Real.log (p₁ * p₂) ≤ Real.log (w * p₁ + (1 - w) * p₂) :=
+    Real.log_le_log (mul_pos hp₁0 hp₂0) (by
+      have hid : w * p₁ + (1 - w) * p₂ - p₁ * p₂ = w * p₁ * (1 - p₂) + (1 - w) * p₂ * (1 - p₁) := by ring
+      have hnn : 0 ≤ w * p₁ * (1 - p₂) + (1 - w) * p₂ * (1 - p₁) :=
+        add_nonneg (mul_nonneg (mul_nonneg hw0 hp₁0.le) (sub_nonneg.2 hp₂1))
+          (mul_nonneg (mul_nonneg (sub_nonneg.2 hw1) hp₂0.le) (sub_nonneg.2 hp₁1))
+      have h0 : 0 ≤ w * p₁ + (1 - w) * p₂ - p₁ * p₂ := by rw [hid]; exact hnn
+      linarith)
+  rw [hlog]
+  exact neg_le_neg hle
+
+/-- **Двойной учёт удваивает градиент.** Если обе модели дают одинаковую вероятность
+`p(y)` на верном байте, то `CE_mix(y) = −ln p(y)` (смесь не зависит от весов), а
+`CE_sum(y) = −2·ln p(y)`; производная `CE_sum` ровно вдвое больше производной `CE_mix`.
+Следовательно эффективный шаг optimizations удваивается и константа η* теоремы
+спуска (Bennett) перестаёт быть безопасной. -/
+theorem sum_ce_grad_double_at_equal (p : ℝ → ℝ) (x v : ℝ)
+    (hp : ∀ y, 0 < p y) (hp' : HasDerivAt p v x) :
+    HasDerivAt (fun y => (-Real.log (p y)) + (-Real.log (p y))) (2 * (-v / p x)) x := by
+  have h1 : HasDerivAt (fun y => -Real.log (p y)) (-(v / p x)) x := by
+    have h2 : HasDerivAt (fun y => Real.log (p y)) (v / p x) x := by
+      have h3 : HasDerivAt (fun y => Real.log (p y)) ((p x)⁻¹ * v) x :=
+        (Real.hasDerivAt_log (ne_of_gt (hp x))).comp x hp'
+      simpa [inv_mul_eq_div] using h3
+    have := h2.neg
+    convert this using 1 <;> simp [neg_div]
+  have := h1.add h1
+  convert this using 1 <;> ring
+
+end SumVsMix
 
 end Hagi.Information.MixtureCoding
