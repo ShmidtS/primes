@@ -778,4 +778,20 @@ theorem p5MatChain_steps_norm_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n
   p5MatChain_norm_le Table3Cert.steps _ X hG hspec
     (fun σ h1 h2 => Table3Cert.table3_sigma0 h1 h2)
 
+
+/-- **Норма шага Muon сертифицирована**: `‖p5MatChain steps X‖_F ≤ 1.002·√m` при `σ(X) ≤ 1`
+(нормировка `X/(‖X‖_F+ε)` гарантирует это) — независимо от ранга и обусловленности `X`. -/
+theorem p5MatChain_steps_frob_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [DecidableEq (Fin m)]
+    (X : Matrix (Fin m) n ℝ) (hG : (X * Xᵀ).IsHermitian)
+    (hspec : ∀ i, Real.sqrt
+        ((Matrix.isSymmetric_toEuclideanLin_iff.mpr hG).eigenvalues finrank_euclideanSpace_fin i) ≤ 1) :
+    Real.sqrt (Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X)) ≤
+      (501/500 : ℝ) * Real.sqrt (Fintype.card (Fin m)) := by
+  have h := p5MatChain_steps_norm_le X hG hspec
+  have hB : (0:ℝ) ≤ 501/500 := by norm_num1
+  rw [← Real.sqrt_sq hB]
+  calc Real.sqrt (Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X))
+      ≤ Real.sqrt ((501/500 : ℝ) ^ 2 * Fintype.card (Fin m)) := Real.sqrt_le_sqrt h
+    _ = Real.sqrt ((501/500 : ℝ) ^ 2) * Real.sqrt (Fintype.card (Fin m)) := Real.sqrt_mul (sq_nonneg (501/500 : ℝ)) (Fintype.card (Fin m))
+
 end Table3MatrixCert

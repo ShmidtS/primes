@@ -524,7 +524,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Table3MatrixCert.lean](Hagi/Optimization/Table3MatrixCert.lean) — **Матричный Table 3 (условная форма)**: если все `σ_i = √λ_i ∈ [lo_σ, hi_σ]` и скалярный сертификат даёт `p5(σ) ∈ [B_lo, B_hi]` на этом отрезке, то `B_lo²·Σλ_i ≤ ‖p5Mat a b c X‖_F² ≤ B_hi²·Σλ_i`. — `p5Mat_table3_matrix`
   | `polyMat_eq_aeval`/`polyVal_eq_eval`/`p5MatChain_frob_bounds`/`polyMat_frobSq_exact_gen`/`frobSq_eq_sum_eig`/`p5MatChain_table3`/`p5MatChain_steps_table3` | **Table 3 замкнута на матричном уровне**: `p5Chain s σ ∈ [B_lo,B_hi]` на σ∈[1e-5,1] и σ(X)∈[1e-5,1] ⇒ `B_lo²·m ≤ ‖p5MatChain s X‖² ≤ B_hi²·m` (сертификат ортогонализации, любая длина цепочки); для 10 шагов: `0.99687²·m ≤ ‖p5MatChain steps X‖² ≤ 1.002²·m` | proved |
   | `polyMat_inner_exact_gen`/`p5MatChain_inner_exact`/`p5MatChain_gain_lower` | **точный полярный gain**: `⟨P·X, X⟩_F = Σ p(λ_i)·λ_i`; для цепочки `⟨p5MatChain s X, X⟩ = Σ p5Chain(σ_i)·σ_i ≥ B_lo·‖X‖_*` при `‖Δ‖² ≤ B_hi²·m` ⇒ константа спуска `≥ B_lo·‖X‖_*/(B_hi²·m)` | proved |
-  | `gram_eig_nonneg`/`p5MatChain_norm_le`/`p5MatChain_steps_norm_le` | **верхняя граница Table 3 на всём домене**: σ(X) ≤ 1 (без σ ≥ 1e-5, включая нулевые) ⇒ `‖p5MatChain steps X‖² ≤ 1.002²·m`; λ_i = ‖Xᵀe_i‖² ≥ 0 (PSD без StarOrderedRing) | proved |
+  | `gram_eig_nonneg`/`p5MatChain_norm_le`/`p5MatChain_steps_norm_le`/`p5MatChain_steps_frob_le` | **верхняя граница Table 3 на всём домене**: σ(X) ≤ 1 (без σ ≥ 1e-5, включая нулевые) ⇒ `‖p5MatChain steps X‖_F ≤ 1.002·√m`; λ_i = ‖Xᵀe_i‖² ≥ 0 (PSD без StarOrderedRing) | proved |
 
 ## Hagi/Planning/
 
