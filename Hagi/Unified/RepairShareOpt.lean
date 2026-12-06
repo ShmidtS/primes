@@ -148,4 +148,16 @@ theorem share_is_minimax_active (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ :
     fun i hi => share_resid_eq c hc (Δ i) (hΔ i) r (le_of_lt hi),
     fun y hy hysum => resid_max_ge_active c hc Δ hΔ n hn r hact hsum y hy hysum⟩
 
+/-- **Квота монотонна по стоимости домена** (unified.py `9da848f`: в стоимость `Δᵢ`
+добавляется накопленный вред `hurtᵢ ≥ 0` от отклонённых раундов): при `Δ ≤ Δ'` (обе `> 0`,
+`r ≥ 0`) доля `share c Δ r ≤ share c Δ' r` — добавление вреда не уменьшает квоту домена,
+ремонт смещается к повреждаемым доменам. -/
+theorem share_mono_Δ (c : ℝ) (hc : 0 < c) (Δ Δ' r : ℝ) (hΔ : 0 < Δ) (hΔ' : 0 < Δ')
+    (hr : 0 ≤ r) (h : Δ ≤ Δ') : share c Δ r ≤ share c Δ' r := by
+  rw [share_eq, share_eq]
+  have hdiv : r / Δ' ≤ r / Δ := (div_le_div_iff₀ hΔ' hΔ).2 (by nlinarith)
+  have h1 : max 0 (1 - r / Δ) ≤ max 0 (1 - r / Δ') := max_le_max (by linarith) (by linarith)
+  have h2 : max 0 (1 - r / Δ) / c ≤ max 0 (1 - r / Δ') / c := div_le_div_of_nonneg_right h1 hc.le
+  exact pow_le_pow_left₀ (div_nonneg (le_max_left _ _) hc.le) h2 2
+
 end Hagi.Unified.RepairShareOpt
