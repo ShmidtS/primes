@@ -1,5 +1,7 @@
 import Hagi.Probability.Azuma
 import Hagi.Probability.CertifiedEstimator
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # DiscreteVille — Ville/Doob для произведения iid в конечном носителе
@@ -424,4 +426,69 @@ theorem anytime_sum_units_fails (m : ℕ) (hm : 1 ≤ m) (lam c : ℝ) (hlc : 0 
   have h : (0:ℝ) < m * ψ - ψ * (1 / 4) := by nlinarith [mul_nonneg hm0 hψ.le, mul_le_mul_of_nonneg_right hm' hψ.le]
   convert h using 1 <;> ring
 
+section CoshBound
+
+/-- **Хордовое неравенство для экспоненты на [−c, c].** Для `|x| ≤ c`:
+`e^{λx} ≤ cosh(λc) + (x/c)·sinh(λc)` — график `e^{λ·}` выпуклый вниз, значит лежит
+не выше хорды между `(−c, e^{−λc})` и `(c, e^{λc})`; хорда алгебраически равна
+`cosh(λc) + (x/c)·sinh(λc)`. -/
+theorem exp_le_chord (lam c x : ℝ) (hc : 0 < c) (hx : -c ≤ x) (hx2 : x ≤ c) :
+    Real.exp (lam * x) ≤ Real.cosh (lam * c) + (x / c) * Real.sinh (lam * c) := by
+  have h2c : (0:ℝ) < 2 * c := by linarith
+  set a : ℝ := (c - x) / (2 * c) with ha
+  set b : ℝ := (x + c) / (2 * c) with hb
+  have ha0 : 0 ≤ a := div_nonneg (by linarith) h2c.le
+  have hb0 : 0 ≤ b := div_nonneg (by linarith) h2c.le
+  have hab : a + b = 1 := by rw [ha, hb]; field_simp [ne_of_gt hc]; ring
+  have hmix : a • (-(lam * c):ℝ) + b • (lam * c) = lam * x := by
+    simp only [smul_eq_mul, ha, hb]
+    field_simp [ne_of_gt hc]; ring
+  have hconv := convexOn_exp.2 (Set.mem_univ (-(lam * c):ℝ)) (Set.mem_univ (lam * c:ℝ)) ha0 hb0 hab
+  rw [hmix] at hconv
+  have hcosh : (Real.exp (lam * c) + Real.exp (-(lam * c))) / 2 = Real.cosh (lam * c) :=
+    (Real.cosh_eq (lam * c)).symm
+  have hsinh : (Real.exp (lam * c) - Real.exp (-(lam * c))) / 2 = Real.sinh (lam * c) :=
+    (Real.sinh_eq (lam * c)).symm
+  rw [← hcosh, ← hsinh]
+  simp only [smul_eq_mul, ha, hb] at hconv
+  field_simp [ne_of_gt hc] at hconv ⊢
+  nlinarith [hconv]
+
+/-- **Безусловная верхняя граница κ для ограниченного дрейфа с E[d] ≤ 0.** Для любого
+распределения `p` на `d_i ∈ [−c, c]` с `Σ p_i d_i ≤ 0`: `E[e^{λd}] ≤ cosh(λc)`, т.е.
+`κ_max = ln cosh(λc) ≈ (λc)²/2` — худший случай симметричный `±c` (Popoviciu:
+размах `2c`, σ² ≤ c²). Это исправляет антиконсервативную ошибку
+`(e^{λc} − 1 − λc)/4` (OmniHAGI v2 §А.2): при `λc = 0.15` она занижает κ в 3.8 раза. -/
+theorem cosh_dominate_bounded (n : ℕ) (p : Fin n → ℝ) (d : Fin n → ℝ) (lam c : ℝ)
+    (hp : ∀ i, 0 ≤ p i) (hps : ∑ i, p i = 1) (hd : ∀ i, -c ≤ d i ∧ d i ≤ c)
+    (hmean : ∑ i, p i * d i ≤ 0) (hc : 0 < c) (hlam : 0 ≤ lam) :
+    (∑ i, p i * Real.exp (lam * d i)) ≤ Real.cosh (lam * c) := by
+  have hterm : ∀ i, p i * Real.exp (lam * d i)
+      ≤ p i * (Real.cosh (lam * c) + (d i / c) * Real.sinh (lam * c)) :=
+    fun i => mul_le_mul_of_nonneg_left (exp_le_chord lam c (d i) hc (hd i).1 (hd i).2) (hp i)
+  have hsum : (∑ i, p i * (Real.cosh (lam * c) + (d i / c) * Real.sinh (lam * c)))
+      = Real.cosh (lam * c) + (∑ i, p i * d i) * (Real.sinh (lam * c) / c) := by
+    rw [Finset.sum_congr rfl (fun i _ => mul_add (p i) _ _), Finset.sum_add_distrib]
+    have h1 : (∑ i, p i * Real.cosh (lam * c)) = Real.cosh (lam * c) := by
+      rw [← Finset.sum_mul, hps, one_mul]
+    have h2 : (∑ i, p i * ((d i / c) * Real.sinh (lam * c))) = (∑ i, p i * d i) * (Real.sinh (lam * c) / c) := by
+      have heq : ∀ i, p i * ((d i / c) * Real.sinh (lam * c)) = (p i * d i) * (Real.sinh (lam * c) / c) := by
+        intro i
+        rw [div_eq_mul_inv]
+        ring
+      rw [Finset.sum_congr rfl (fun i _ => heq i), ← Finset.sum_mul]
+    rw [h1, h2]
+  calc (∑ i, p i * Real.exp (lam * d i))
+      ≤ ∑ i, p i * (Real.cosh (lam * c) + (d i / c) * Real.sinh (lam * c)) :=
+        Finset.sum_le_sum fun i _ => hterm i
+    _ = Real.cosh (lam * c) + (∑ i, p i * d i) * (Real.sinh (lam * c) / c) := hsum
+    _ ≤ Real.cosh (lam * c) := by
+      have hsin : 0 ≤ Real.sinh (lam * c) / c :=
+        div_nonneg (Real.sinh_nonneg_iff.2 (mul_nonneg hlam hc.le)) hc.le
+      have hprod : (∑ i, p i * d i) * (Real.sinh (lam * c) / c) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hmean hsin
+      linarith
+
+-- Числовая проверка для m = 0.15 (λ = 0.05, c = 3): (e^m − 1 − m)/4 = 0.002959 < 0.011208 = ln cosh m — в коде.
+
+end CoshBound
 end Hagi.Probability.DiscreteVille

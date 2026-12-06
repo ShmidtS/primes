@@ -2122,3 +2122,13 @@ assert `sum(freq) ≤ 2^{b-2}` и `freq ≥ 1` на каждый bucket (ина�
 параметров `|∇mix| ≤ |∇CE_ne|` (W/p_mix ≤ 1/p₁), так что `certified_step(m, m.logits, …)`
 остаётся безопасным и при `HAGI_MIX_W < 1` (unified.py:1415 ✓); (3) `QAT_CODED_LAM·coded_size` добавляется к CE —
 это не двойной учёт (другой член), но в `certified_step` он должен входить в `L̂`.
+
+**Антиконсервативная κ в AnytimeHoldoutMonitor (OmniHAGI v2 §А.2)**: доказано
+`cosh_dominate_bounded` (`E[e^{λd}] ≤ cosh(λc)` для `d ∈ [−c,c]`, `E d ≤ 0`, `λ ≥ 0`) и
+`exp_le_chord`. Правило для кода: `κ_max = min((λc)²/2, ln cosh(λc)) = ln cosh(λc)`
+(т.к. `ln cosh m ≤ m²/2`); **не** `(e^{λc} − 1 − λc)/4` — эта формула предполагает σ² = c²/4
+(размах c), тогда как Popoviciu для размаха 2c даёт σ² ≤ c². При `λ = 0.05, c = 3`
+(`λc = 0.15`): старая κ = 0.00296, истинная ln cosh = 0.01121 — супермартингал Вилля нарушался
+на худшем нуле `P(d = ±c) = 1/2`. Проверить в `optimal_lm.py` (`anytime`, `DiscreteVille`):
+`kappa = math.log(math.cosh(lam*c))` + проверка `lam*c < 1.5` (линейность κ ≈ (λc)²/2);
+для `mean`-режима (`ANYTIME_MODE="mean"`) `c` — bound на среднее, не на слагаемое.
