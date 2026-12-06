@@ -85,4 +85,33 @@ theorem levin_rank_boost_ratio (L_fft L_sup : ℕ) (h : L_sup ≤ L_fft) :
   rw [div_eq_mul_inv, levin_rank_boost_of_ast_gap L_fft L_sup h]
   field_simp [pow_ne_zero L_fft (by norm_num : (2:ℝ) ≠ 0)]
 
+
+/-- **Levin-амортизация макросов**: программа с `k` использованиями тела длины `L_c` бит
+(inline-описание `L + k·L_c`) после выделения макроса (описание `L_m`, ссылка `r` бит,
+`r = ⌈log₂ M⌉` для словаря размера `M`) имеет длину `L' = L + L_m + k·r`, и приор
+Крафта растёт в `2^{ΔL}` раз, `ΔL = k·L_c − L_m − k·r = k(L_c − r) − L_m`. -/
+theorem macro_levin_amortize (L k L_c L_m r : ℕ) (hk : L_m + k * r ≤ k * L_c) :
+    ((2 ^ (k * L_c - L_m - k * r : ℕ) : ℝ)) * ((1 / 2 : ℝ) ^ (L + k * L_c)) =
+      (1 / 2 : ℝ) ^ (L + L_m + k * r) := by
+  have hexp : (k * L_c - L_m - k * r) + (L + L_m + k * r) = L + k * L_c := by omega
+  have hpow : ((2 : ℝ) ^ (k * L_c - L_m - k * r)) * ((2 : ℝ) ^ (L + L_m + k * r)) =
+      (2 : ℝ) ^ (L + k * L_c) := by
+    rw [← pow_add, hexp]
+  have hz1 : (2 : ℝ) ^ (L + k * L_c) ≠ 0 := pow_ne_zero _ (by norm_num)
+  have hz2 : (2 : ℝ) ^ (L + L_m + k * r) ≠ 0 := pow_ne_zero _ (by norm_num)
+  rw [one_div_two_pow, one_div_two_pow]
+  push_cast
+  field_simp [hz1, hz2]
+  exact hpow
+
+/-- **Условие окупаемости макроса**: амортизация выгодна (`ΔL > 0`) при
+`k ≥ ⌈(L_m + 1)/(L_c − r)⌉`, в частности при `k ≥ L_m + 1`, если `L_c − r ≥ 1`. -/
+theorem macro_levin_break_even (k L_c L_m r : ℕ) (hr : r ≤ L_c) (hk : L_m + 1 ≤ k)
+    (hgap : 1 ≤ L_c - r) : 0 < k * L_c - L_m - k * r := by
+  have h1 : k * (L_c - r) = k * L_c - k * r := Nat.mul_sub k L_c r
+  have h2 : k * (L_c - r) ≥ k := by
+    calc k * (L_c - r) ≥ k * 1 := Nat.mul_le_mul_left k hgap
+      _ = k := mul_one k
+  omega
+
 end Hagi.Theory.MDLSearchOrder
