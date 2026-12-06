@@ -228,6 +228,22 @@ Clopper–Pearson (включая `k > 0` через `betaincinv`), `W*` — з�
 Проверить: `_cap_blocks = MAX_BLOCKS or (len(blocks)+2)` — это не бюджет, а резерв;
 добавить `assert coded_size_term(m) <= BUDGET_BYTES` или гейт по `λB·δB`.
 
+13o. **StitchingEProcess: только мартингальные факторы (OmniHAGI v2 §А.4; доказано
+`positive_drift_mgf_gt_one`).** Улучшение train-loss `gain_train = −dE_train` под
+градиентным спуском имеет `E[gain] > 0` ⇒ `E[e^{λ·gain}] > 1` — не супермартингал,
+Вилль нарушается на первом шаге (false alarm → «забывание» без реального дрейфа).
+Правило: в `stitching_eprocess_anytime` (primes `StitchingEProcess.lean`) подавать
+только `holdout_drift`, `forgetting_excess`, `quant_excess` — центрированные
+(нулевое среднее под H₀) лог-факторы; `dE_train` — только в `ce_ledger`, не в e-process.
+
+13p. **SemCache: λ_t = λ·max(acc_kNN − acc_model, 0)·s — окупается (OmniHAGI v2 §Б.2;
+доказано `semcache_calibration_breakeven`).** `−ln mix ≤ (1−λs)(−ln p) + λs(−ln q)`;
+если на проверенных позициях `E[CE_knn] + nΔ ≤ E[CE_net]` (Δ ≥ 0 по `PairedMarginEBGate`,
+`δ/2` на ствол и смесь), то `E[CE_mix] + n·λs·Δ ≤ E[CE_net]`. При `Δ = 0` гейт даёт
+`λ_t = 0` ⇒ `CE_mix = CE_net` (вес закрывается сам, `worse_never_helps`). Правило:
+`acc_kNN`, `acc_model` — только по уже декодированным позициям (декодер знает байты);
+`c_EB` из `cpEps δ n` — Clopper–Pearson при нуле отказов, `betaincinv` при k > 0.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.

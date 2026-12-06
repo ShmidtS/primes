@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # SemCache — kNN-прогноз по скрытому состоянию (SEMCACHE, cmix-neif-2.0 §4.1)
@@ -53,6 +54,46 @@ theorem true_ce_lower (py qy lam s : ℝ) (hpy : 0 ≤ py) (hqy : 0 ≤ qy)
 theorem worse_never_helps (py qy lam s : ℝ) (hp : 0 < py) (hq : qy ≤ py) (hl : 0 ≤ lam * s)
     (hs : lam * s ≤ 1) : mix py qy lam s ≤ py := by
   unfold mix; nlinarith
+
+/-- **Смесь не хуже выпуклой комбинации CE (вогнутость log).** Для `a = λ·s ∈ [0,1]`:
+`−ln((1−a)p + a q) ≤ (1−a)·(−ln p) + a·(−ln q)`. -/
+theorem mix_ce_le_convex (py qy lam s : ℝ) (hpy : 0 < py) (hqy : 0 < qy)
+    (hl : 0 ≤ lam * s) (hs : lam * s ≤ 1) :
+    -Real.log (mix py qy lam s) ≤ (1 - lam * s) * (-Real.log py) + lam * s * (-Real.log qy) := by
+  have hc : ConcaveOn ℝ (Set.Ioi 0) Real.log := strictConcaveOn_log_Ioi.concaveOn
+  have hmem : py ∈ Set.Ioi 0 := hpy
+  have hmem2 : qy ∈ Set.Ioi 0 := hqy
+  have hb : 0 ≤ 1 - lam * s := sub_nonneg.2 hs
+  have hab : lam * s + (1 - lam * s) = 1 := by ring
+  have h := hc.2 hmem hmem2 hb hl (by ring)
+  simp only [smul_eq_mul] at h
+  unfold mix
+  nlinarith [h]
+
+/-- **Самокалибровка SemCache окупается (OmniHAGI v2 §Б.2).** Пусть на проверенных
+позициях кэш лучше модели в среднем на `Δ` (по EB-гейту `acc_kNN − acc_model ≥ c_EB > 0`
+⇒ `Δ ≥ 0` w.p. `1 − δ`), тогда смесь с весом `a = λ·s` уменьшает ожидаемую CE минимум
+на `a·Δ`: `E[CE_mix] ≤ E[CE_p] − a·Δ`. При `Δ = 0` (гейт закрыт) `λ_t = 0` и `CE_mix = CE_p` —
+вес памяти закрывается сам. -/
+theorem semcache_calibration_breakeven {n : ℕ} (p q : Fin n → ℝ) (lam s Δ : ℝ)
+    (hp : ∀ i, 0 < p i) (hq : ∀ i, 0 < q i) (hl : 0 ≤ lam * s) (hs : lam * s ≤ 1)
+    (_hΔ : 0 ≤ Δ)
+    (hcache : (∑ i, -Real.log (q i)) + (n : ℝ) * Δ ≤ ∑ i, -Real.log (p i)) :
+    (∑ i, -Real.log (mix (p i) (q i) lam s))
+      + (n : ℝ) * (lam * s) * Δ ≤ ∑ i, -Real.log (p i) := by
+  have hterm : ∀ i, -Real.log (mix (p i) (q i) lam s)
+      ≤ (1 - lam * s) * (-Real.log (p i)) + lam * s * (-Real.log (q i)) :=
+    fun i => mix_ce_le_convex (p i) (q i) lam s (hp i) (hq i) hl hs
+  have hsum : (∑ i, -Real.log (mix (p i) (q i) lam s))
+      ≤ ∑ i, ((1 - lam * s) * (-Real.log (p i)) + lam * s * (-Real.log (q i))) := by
+    exact Finset.sum_le_sum (fun i _ => hterm i)
+  have hsplit : (∑ i, ((1 - lam * s) * (-Real.log (p i)) + lam * s * (-Real.log (q i))))
+      = (1 - lam * s) * (∑ i, -Real.log (p i)) + lam * s * (∑ i, -Real.log (q i)) := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+  rw [hsplit] at hsum
+  have hmul : lam * s * ((∑ i, -Real.log (q i)) + (n : ℝ) * Δ) ≤ lam * s * (∑ i, -Real.log (p i)) :=
+    mul_le_mul_of_nonneg_left hcache hl
+  nlinarith [hsum, hmul]
 
 /-! ### Инвариантность косинуса при росте ширины (HAGI-Prime SemCache zero-pad)
 При росте ширины d₀ → d₁ старый нормированный ключ дополняется нулями;

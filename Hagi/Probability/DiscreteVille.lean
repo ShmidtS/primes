@@ -491,4 +491,31 @@ theorem cosh_dominate_bounded (n : ℕ) (p : Fin n → ℝ) (d : Fin n → ℝ) 
 -- Числовая проверка для m = 0.15 (λ = 0.05, c = 3): (e^m − 1 − m)/4 = 0.002959 < 0.011208 = ln cosh m — в коде.
 
 end CoshBound
+section PositiveDrift
+
+/-- **Положительный дрейф ≠ нулевой супермартингал (OmniHAGI v2 §А.4).** Если X имеет
+положительное среднее `Σ q·X > 0` и `λ > 0`, то `Σ q·e^{λX} > 1`: процесс
+`E_t = exp(λ·Σ_{i≤t} X_i)` растёт в среднем и **не может** быть супермартингалом с началом 1.
+Поэтому в StitchingEProcess нельзя подавать улучшение train-loss
+(`gain_train = −dE_train > 0` под градиентным спуском): условие Вилля нарушается на первом
+шаге. Допустимы только мартингальные лог-факторы валидационного дрейфа
+(holdout_drift, forgetting_excess, quant_excess) с нулевым средним под H₀. -/
+theorem positive_drift_mgf_gt_one {V : Type*} [Fintype V] (q : V → ℝ) (X : V → ℝ) (lam : ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (hlam : 0 < lam) (hmean : 0 < ∑ v, q v * X v) :
+    1 < ∑ v, q v * Real.exp (lam * X v) := by
+  have hJ : Real.exp (lam * ∑ v, q v * X v) ≤ ∑ v, q v * Real.exp (lam * X v) := by
+    have hJ := convexOn_exp.map_sum_le (t := Finset.univ) (w := q) (p := fun v => lam * X v)
+      (fun v _ => hq0 v) hq1 (fun v _ => Set.mem_univ _)
+    simp only [smul_eq_mul] at hJ
+    have hlam : ∑ x, q x * (lam * X x) = lam * ∑ v, q v * X v := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun v _ => by ring
+    rw [hlam] at hJ
+    exact hJ
+  have hpos : 0 < lam * ∑ v, q v * X v := mul_pos hlam hmean
+  have h2 : 1 < Real.exp (lam * ∑ v, q v * X v) := Real.one_lt_exp_iff.2 hpos
+  exact lt_of_lt_of_le h2 hJ
+
+end PositiveDrift
+
 end Hagi.Probability.DiscreteVille
