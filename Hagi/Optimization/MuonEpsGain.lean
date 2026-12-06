@@ -917,4 +917,20 @@ theorem decay_gain_sqrt_t (U W G lam : ℝ) (hlam : 0 ≤ lam) (hW : W * G ≤ 0
   have := decay_gain_le U W G (lam * sqrtTScale ref T) hw hW
   convert this using 1 <;> ring
 
+/-- **Связанный weight decay** (`optimal_lm.py:1025–1026`: `lr_muon = lr·s(T)`,
+`wd = wd_ref·s(T)`): отношение `wd/lr` инвариантно по горизонту (`wd/lr = wd_ref/lr_ref`), а
+произведение `lr·wd ∝ s(T)² = REF/T`. Это «слабая» форма coupled WD (Andriushenko et al. 2023:
+`wd = λ·lr` ⇒ равновесная норма весов не зависит от lr). Следствие: при `T → ∞` равновесие
+`‖W‖² ∝ wd/lr` сохраняется, а скорость релаксации к нему `∝ lr·wd = REF/T` — замедляется. -/
+theorem coupled_wd_ratio (lr wd lr_ref wd_ref s : ℝ) (hlr : 0 < lr) (hlr_ref : 0 < lr_ref)
+    (h : lr = lr_ref * s) (h' : wd = wd_ref * s) : wd / lr = wd_ref / lr_ref := by
+  rw [h', h, div_eq_mul_inv, div_eq_mul_inv]
+  by_cases hs : s = 0
+  · subst s; simp at h; linarith
+  · field_simp
+
+theorem coupled_wd_product (lr wd lr_ref wd_ref s : ℝ)
+    (h : lr = lr_ref * s) (h' : wd = wd_ref * s) : lr * wd = (lr_ref * wd_ref) * s ^ 2 := by
+  rw [h, h']; ring
+
 end Hagi.Optimization.MuonEpsGain

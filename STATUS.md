@@ -67,6 +67,7 @@
 | `merge_orth_compl` | `Q ← Q − Uo(UoᵀQ)` при `UoᵀUo=I` даёт `UoᵀQ=0` — посылка `merge_orth` (замыкает `_merge_keep_old`) | proved |
 | `sqrtTScale_ref`/`sqrtTScale_mono`/`sqrtTScale_mul_sqrt` | 1/√T-скейлинг: `s(REF)=1`, монотонно ↓, `s(T)·√T=√REF` — инвариант `η·√T` (Universal scaling) | proved |
 | `decay_gain_mono_w`/`decay_gain_sqrt_t` | gain монотонно ↓ по w; 1/√T-скейлинг WD ⇒ gain → U·G на длинных горизонтах (клип lr реже) | proved |
+| `coupled_wd_ratio`/`coupled_wd_product` | coupled WD при 1/√T: `wd/lr = const`, `lr·wd ∝ REF/T` — равновесие ‖W‖ стабильно, релаксация замедляется | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
