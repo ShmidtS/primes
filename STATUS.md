@@ -386,6 +386,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [QuantizedAdvance.lean](Hagi/Model/QuantizedAdvance.lean) — для состояния S типа GrowthState(X): (advanceQ(S, u, q)).params = q(S.params − η • d), где η и d — поля stepDir входа u. — `advanceQ_quantized`
 - [RL.lean](Hagi/Model/RL.lean) — УРОВЕНЬ 2 No31: предпочтение монотонно по награде — p(y1 > y2) > 1/2 ⟺ r1 > r2 (Bradley-Terry link корректно кодирует порядок наград). — `bt_pref_iff`
 - [RMSNorm.lean](Hagi/Model/RMSNorm.lean) — RMSNorm инвариантен к масштабу: rnVec(c·x) = rnVec(x) при c > 0. — `rn_scale_invariant`
+  | `padWiden`/`rnEpsVec`/`ms_padWiden`/`rnEps_padWiden_invariant` | **Net2Widen rms_eps (OmniHAGI v2 §А.6)**: ms(padWiden x) = (d₀/d₁)·ms x; RMSNorm с ε-полом инвариантен при widen ⇔ ε' = ε·d₀/d₁ и g' = g·√(d₀/d₁) — иначе логиты сдвигаются на √(d₁/d₀) | proved |
 - [RMSNormTransfer.lean](Hagi/Model/RMSNormTransfer.lean) — Strict variant of the ε-discharged stack theorem. — `attention_stack_transfer_rmsnorm_eps_strict`
 - [RVCore.lean](Hagi/Model/RVCore.lean) — 32-битное сложение слов: (a.toNat + b.toNat) mod 2³²; разность оборачивается по тому же модулю; побитовое И. — `wordAdd_spec`, `wordSub_spec`, `wordAnd_spec`
 - [RamProtocol.lean](Hagi/Model/RamProtocol.lean) — ВЫБОР НЕ МЕНЯЕТ ПАМЯТЬ: любые два допущенных доступа по ТОМУ ЖЕ sel дают одно значение — val зависит только от состояния и sel (selection чист: `ramAccess` не пишет, в согласии с изоляцией записей). — `ram_access_selection_free`

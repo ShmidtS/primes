@@ -95,4 +95,78 @@ theorem rms_not_centered (hn : 1 ≤ n) :
   rw [hsum1, div_self hnpos, Real.sqrt_one, div_one]
   exact hsum1
 
+section Widen
+
+/-- Лемма о сумме: zero-pad не меняет сумму (индукция по числу добавленных нулей). -/
+theorem sum_padWiden_aux {d0 : ℕ} (f : Fin d0 → ℝ) (k : ℕ) :
+    (∑ i : Fin (d0 + k), (if hi : (i:ℕ) < d0 then f ⟨i, hi⟩ else 0))
+      = ∑ i : Fin d0, f i := by
+  induction k with
+  | zero =>
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp [i.2]
+  | succ k ih =>
+    rw [Nat.add_succ, Fin.sum_univ_castSucc]
+    have hcs : (∑ i : Fin (d0 + k), (if hi : ((i.castSucc : Fin (d0 + k + 1)):ℕ) < d0 then f ⟨(i.castSucc : Fin (d0 + k + 1)), hi⟩ else 0))
+        = ∑ i : Fin (d0 + k), (if hi : (i:ℕ) < d0 then f ⟨i, hi⟩ else 0) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simp only [Fin.coe_castSucc]
+    rw [hcs, ih]
+    have hlast : ¬ (Fin.last (d0 + k) : ℕ) < d0 := by
+      simp only [Fin.last]
+      omega
+    rw [dif_neg hlast]
+    exact add_zero _
+
+/-- Zero-pad widening `d₀ → d₁` (`d₀ ≤ d₁`). -/
+def padWiden {d0 d1 : ℕ} (h : d0 ≤ d1) (x : Fin d0 → ℝ) : Fin d1 → ℝ :=
+  fun i => if hi : (i : ℕ) < d0 then x ⟨i, hi⟩ else 0
+
+/-- RMSNorm с ε-полом. -/
+noncomputable def rnEpsVec (ε : ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
+  fun i => x i / sqrt (ms x + ε)
+
+/-- **Средний квадрат при zero-pad.** `ms (padWiden x) = (d₀/d₁)·ms x` при `d₀ ≤ d₁`, `d₁ > 0`. -/
+theorem ms_padWiden {d0 d1 : ℕ} (h : d0 ≤ d1) (hd1 : 0 < d1) (x : Fin d0 → ℝ) :
+    ms (padWiden h x) = (d0 / d1) * ms x := by
+  have hite : ∀ j : Fin d1, ((if hi : (j:ℕ) < d0 then x ⟨j, hi⟩ else 0)) ^ 2
+      = (if hi : (j:ℕ) < d0 then (x ⟨j, hi⟩) ^ 2 else 0) := by
+    intro j
+    by_cases hj : (j:ℕ) < d0 <;> simp [hj]
+  have hsplit : ∑ i : Fin d1, (if hi : (i:ℕ) < d0 then (x ⟨i, hi⟩) ^ 2 else 0)
+      = ∑ i : Fin d0, (x i) ^ 2 := by
+    obtain ⟨k, hk⟩ : ∃ k, d1 = d0 + k := ⟨d1 - d0, by omega⟩
+    subst hk
+    exact sum_padWiden_aux (fun i => (x i) ^ 2) k
+  unfold ms padWiden
+  simp only [hite]
+  rw [hsplit]
+  field_simp
+  rcases Nat.eq_zero_or_pos d0 with hd0' | hd0'
+  · subst hd0'
+    simp
+  · have hd0'' : (d0:ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.1 hd0')
+    exact (mul_div_cancel_right₀ _ hd0'').symm
+
+/-- **RMSNorm с ε-полом инвариантен при widen, если `ε' = ε·d₀/d₁` и гейн
+`g' = g·sqrt(d₀/d₁)`.** Тогда `g'·rnEpsVec ε' (padWiden x) (castLE i) = g i · rnEpsVec ε x i`:
+функция слоя сохраняется точно (OmniHAGI v2 `rms_eps *= d0/d1`, измеренный сдвиг
+логитов `1.78e-15`). Без масштабирования `ε` логиты сдвигаются на `sqrt(d₁/d₀)`. -/
+theorem rnEps_padWiden_invariant {d0 d1 : ℕ} (h : d0 ≤ d1) (hd0 : 0 < d0) (hd1 : 0 < d1)
+    (x : Fin d0 → ℝ) (ε : ℝ) (hpos : 0 < ms x + ε) (g : Fin d0 → ℝ) (i : Fin d0) :
+    (sqrt (d0 / d1) * g i) * rnEpsVec (ε * (d0 / d1)) (padWiden h x) (Fin.castLE h i)
+      = g i * rnEpsVec ε x i := by
+  have hpad : padWiden h x (Fin.castLE h i) = x i := by
+    simp [padWiden, i.2]
+  have hsum : ms (padWiden h x) + ε * (d0 / d1) = (d0 / d1) * (ms x + ε) := by
+    rw [ms_padWiden h hd1]
+    ring
+  simp only [rnEpsVec, hpad, hsum]
+  rw [Real.sqrt_mul (show 0 ≤ (d0:ℝ) / d1 by positivity)]
+  have hsqrt : 0 < sqrt (ms x + ε) := Real.sqrt_pos.2 hpos
+  have hs0 : 0 < sqrt ((d0:ℝ) / d1) := by positivity
+  field_simp [ne_of_gt hs0, ne_of_gt hsqrt]
+
+end Widen
+
 end Hagi.Model.RMSNorm

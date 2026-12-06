@@ -187,6 +187,15 @@ sup-норму в √(NV) раз (при V=256, N=64 — в 128 раз), т.е. 
 (без квадрата на max, т.к. ‖·‖_∞ — модуль). Плюс разделить чистую CE-производную
 `A_CE` от балансировщика роутера (`router_balance` в loss → отдельный Jacobian).
 
+13k. **Net2Widen по dim: `rms_eps *= d0/d1` и `rms_g *= sqrt(d0/d1)` одновременно
+(OmniHAGI v2 §А.6; доказано `rnEps_padWiden_invariant`).** При zero-pad widen `d0 → d1`
+`ms(pad x) = (d0/d1)·ms x`, поэтому фиксация `rms_eps = 1e-5` сдвигает логиты на
+`sqrt(d1/d0)` (для 32→48 — на 1.22×). Правило: `rms_eps_new = rms_eps * d0 / d1`,
+`rms_g_new = rms_g * sqrt(d0/d1)` (включая блочную структуру Multi-Head GDN2, fibers,
+w_ttt; zero-pad SemCache инвариантен по `cosSim_zeroPad_invariant`). Проверить
+`optimal_lm.py` `widen_dim`/`grow`: если `rms_eps` не масштабируется — логиты после
+автороста сдвигаются и `certified_step` cert на старых логитах становится невалидным.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.
