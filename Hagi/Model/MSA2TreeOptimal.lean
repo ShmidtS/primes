@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic
+import Mathlib.Analysis.MeanInequalities
 import Hagi.Model.MSA2Hierarchical
 
 /-!
@@ -81,5 +82,46 @@ theorem beamKeys_log (K₀ s r : ℝ) (L : ℕ) (hr : 1 < r) (hK : K₀ ≠ 0)
 beam `s + L·s·r = 116`; прежняя модель `s·Σ_{i<7} 4^i = 4·5461 = 21844` (в ≈188× хуже);
 2-уровневый оптимум `2√(K₀·s) = 1024`. -/
 example : (4:ℝ) + 7 * 4 * 4 = 116 := by norm_num
+
+section BeamOptimal
+
+/-- **AM–GM для beam-индексатора глубины 2 (MSA2-Tree, §4.1.5):**
+`K₀/r² + 2·s·r ≥ 3·(K₀·s²)^{1/3}` при `r > 0`, равенство ⇔ `s·r = K₀/r²`, т.е.
+`r* = (K₀/s)^{1/3}`. Для лог-члена `2·ln r` оптимум `r = e`; целое `r = 3` — ближайшее
+вниз (ln 3 > 1 ⇒ `3·ln 3 > e`), `r = 2` — вверх. Поэтому `r = 3` — правильный выбор
+ветвления при `L = 2` (аудит §4.1.5). -/
+theorem beamKeys_optimal_L2 (K₀ s r : ℝ) (hK : 0 < K₀) (hs : 0 < s) (hr : 0 < r) :
+    3 * (K₀ * s ^ 2) ^ ((1:ℝ) / 3) ≤ K₀ / r ^ 2 + 2 * s * r := by
+  have hr2 : 0 < r ^ 2 := sq_pos_of_pos hr
+  let z : Fin 3 → ℝ := fun i => if i = 0 then K₀ / r ^ 2 else s * r
+  have hz : ∀ i, 0 ≤ z i := by
+    intro i
+    unfold z
+    split
+    · exact (div_pos hK hr2).le
+    · exact (mul_pos hs hr).le
+  have hw' : (0:ℝ) < ∑ _i : Fin 3, (1:ℝ) := by norm_num
+  have h := Real.geom_mean_le_arith_mean (ι := Fin 3) Finset.univ (fun _ => (1:ℝ)) z
+    (fun _ _ => zero_le_one) hw' (fun i _ => hz i)
+  have hprod : (∏ i : Fin 3, z i) = K₀ * s ^ 2 := by
+    unfold z
+    rw [Fin.prod_univ_three]
+    norm_num [sub_self, zero_ne_one]
+    field_simp [ne_of_gt hr2]
+  have hsum : (∑ i : Fin 3, z i) = K₀ / r ^ 2 + 2 * s * r := by
+    unfold z
+    rw [Fin.sum_univ_three]
+    norm_num [sub_self, zero_ne_one]
+    ring
+  simp only [hsum, hprod, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ,
+    Fintype.card_fin, Nat.cast_ofNat, one_mul, Real.rpow_one] at h
+  have h3 : ((3:ℕ) : ℝ) ≠ 0 := by norm_num
+  have h' := mul_le_mul_of_nonneg_left h (show (0:ℝ) ≤ 3 by norm_num)
+  have hcancel : (3:ℝ) * ((K₀ / r ^ 2 + 2 * s * r) * (3:ℝ)⁻¹) = K₀ / r ^ 2 + 2 * s * r := by field_simp
+  rw [div_eq_mul_inv, hcancel] at h'
+  rw [one_div]
+  exact h'
+
+end BeamOptimal
 
 end Hagi.Model.MSA2TreeOptimal
