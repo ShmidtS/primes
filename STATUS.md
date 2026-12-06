@@ -21,6 +21,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [GpmBasisMerge.lean](Hagi/Architecture/GpmBasisMerge.lean) — Объединение добавляет span новых: столбец Q — образ базисного вектора. — `hcat_span_new`
 - [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — обращение доминирования a над b в одном контексте и b над a в другом несовместимо ни с одним RankingConsistent. — `no_global_ranking`, `RankingConsistent`
 - [IsoFrobCascade.lean](Hagi/Architecture/IsoFrobCascade.lean) — Comparison: the isotropic cascade energy never exceeds the squared spectral-product gain `cascadeGain S ^ 2` (each layer: `frobSq / d ≤ ‖J‖²`, then product monotonicity). — `isoCascadeEnergy_le_cascadeGain_sq`
+- [KernelSelect.lean](Hagi/Architecture/KernelSelect.lean) — **Кандидат с минимальным измеренным временем существует** (конечное непустое множество). — `exists_min_measure`
 - [LiveDelta.lean](Hagi/Architecture/LiveDelta.lean) — ранг низкорангового блока Aᵀ·B не превосходит мощности внутреннего индексного типа r. — `block_rank_le`, `Fintype.card`
 - [ManifoldHyperConn.lean](Hagi/Architecture/ManifoldHyperConn.lean) — гипотезы в форме посылок: неотрицательные элементы, суммы строк = 1, суммы столбцов = 1; Sinkhorn-балансировка не нужна и не утверждается. — `IsRowStochastic`, `IsDoublyStochastic`
 - [OrthoInjection.lean](Hagi/Architecture/OrthoInjection.lean) — при ортонормальных столбцах U остаток проекции удовлетворяет Uᵀ·(A − U·(Uᵀ·A)) = 0. — `fiberSplitOrtho`, `IsOrthoCol`
@@ -856,6 +857,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [NCStepCert.lean](Hagi/Unified/NCStepCert.lean) — при положительных gains, допустимых риске и бюджете, покомпонентном начальном floor и n ≥ 1 энергия траектории строго убывает, а счётчик cpu остаётся исходным. — `nc_loop_horizon`
 - [NegativeTests.lean](Hagi/Unified/NegativeTests.lean) — любой StepCert даёт riskSpend ≤ riskLim непосредственно из своей структуры. — `risk_limit_respected`, `StepCert`
 - [ParetoExecution.lean](Hagi/Unified/ParetoExecution.lean) — определения/структуры без теорем
+- [Planar2D.lean](Hagi/Unified/Planar2D.lean) — планарный 2D-предиктор (OmniHAGI v6): точен на аффинных изображениях; калиброванная граница избытка байпаса.
+  | `planarPred`/`planar_exact_on_affine`/`bypass_share_2d` | **2D-байпас (c_2d_spatial)**: планарный предиктор a+b−c точен на I = αx+βy+γ; при калибровке Clopper–Pearson ρ ≤ cpEps δ n избыток ≤ cpEps·N·L_max (64×64, δ=0.01: ≈ 4.5 B ≪ 70 B выигрыша против PNG) | proved |
 - [QuadMachine.lean](Hagi/Unified/QuadMachine.lean) — БЮДЖЕТНАЯ ГРАНИЦА: #commits ≤ T при любой траектории (цена шага неотрицательна ⇒ бюджет не может тратить больше T·c). — `commitCountBound`
 - [RateTheory.lean](Hagi/Unified/RateTheory.lean) — если κ ≥ 0, μ > 0, 2κμ < 1, E* ≤ obj(f_t), 2μ·(obj − E*) ≤ gsqr, κ·gsqr ≤ drops и obj_{t+1} ≤ obj_t − drops, то obj(f_n) − E* ≤ (1 − 2κμ)^n·(obj(f₀) − E*). — `pl_linear`
 - [RecursiveClean.lean](Hagi/Unified/RecursiveClean.lean) — из структуры CleanCertificate, положительной внесетевой массы вне корня и непустого множества рёбер следует branchLocality ≤ εA, timeConsistency = 1. — `clean_neuron_of_conditions`, `CleanCertificate`
