@@ -237,4 +237,25 @@ end Hagi.Growth
 
 namespace Hagi
 export Hagi.Growth (ConeRatio cone_ratio_invariant cone_ratio_geometric_growth)
+/-- **Закон роста ёмкости — определение, а не посылка (h_emp_step → def).** Если прирост
+определён как `D t := (C (t+1) − C t)/γ` (γ ≠ 0) — ровно то, что даёт `WidenEvent`
+с `δB = γ·D t`: `B s' = B s + δB` — то `h_emp_step : C (t+1) = C t + γ·D t` выполняется
+автоматически. 25 байнеров `h_emp_step` в Growth/Takeoff и Legacy/Assumptions —
+заменяются определением `D` из измеренного `δB` (coded_size_term). -/
+theorem step_law_of_growth_def (C : ℕ → ℝ) (γ : ℝ) (hγ : γ ≠ 0) :
+    let D : ℕ → ℝ := fun t => (C (t + 1) - C t) / γ
+    ∀ t, C (t + 1) = C t + γ * D t := by
+  intro D t
+  unfold D
+  field_simp
+  ring
+
+/-- **Обратное: из закона роста прирост выражается через δB.** Если
+`C (t+1) = C t + δB` (WidenEvent) и `γ ≠ 0`, то `D t = δB/γ` удовлетворяет закону. -/
+theorem growth_def_of_widen (C : ℕ → ℝ) (γ δB : ℝ) (hγ : γ ≠ 0) (t : ℕ)
+    (hB : C (t + 1) = C t + δB) :
+    C (t + 1) = C t + γ * (δB / γ) := by
+  field_simp [hγ]
+  exact hB
+
 end Hagi

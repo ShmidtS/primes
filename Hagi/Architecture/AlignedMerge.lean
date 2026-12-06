@@ -143,4 +143,32 @@ theorem mergeEnergyPerturbed {d r1 r2 : ℕ} (V : Matrix (Fin d) (Fin r1) ℝ)
   rw [hsplit, orthoNorm V hV r, orthoNorm W hW s]
   nlinarith [hcrossle, hXpos]
 
+section MergeJensen
+
+/-- **Слияние усреднением не хуже среднего энергий (h_emp_merge с G = 0 гарантированно).**
+Для квадратичной энергии `E w = ‖w − y‖²` (или `‖X w − y‖²` по линейности):
+`‖(a+b)/2 − y‖² = ½‖a−y‖² + ½‖b−y‖² − ¼‖a−b‖²`, поэтому `E(merged) ≤ Emean` —
+зазор `G = ¼‖a−b‖² ≥ 0` (растёт с рассогласованием: после Procrustes/Re-Basin
+выравнивания `‖a−b‖²` уменьшается, но и G — это бонус к гарантии, не риск).
+Для CE по логитам (выпуклая) — то же по Йенсену. -/
+theorem merge_jensen_quad {n : ℕ} (a b y : Fin n → ℝ) :
+    (∑ i, (((a i + b i) / 2 - y i)) ^ 2)
+      = (∑ i, (a i - y i) ^ 2) / 2 + (∑ i, (b i - y i) ^ 2) / 2
+        - (∑ i, (a i - b i) ^ 2) / 4 := by
+  have h : ∀ i, ((a i + b i) / 2 - y i) ^ 2
+      = (a i - y i) ^ 2 / 2 + (b i - y i) ^ 2 / 2 - (a i - b i) ^ 2 / 4 := by
+    intro i
+    ring
+  rw [Finset.sum_congr rfl (fun i _ => h i), Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    ← Finset.sum_div, ← Finset.sum_div, ← Finset.sum_div]
+
+/-- **Следствие: `E merged ≤ Emean`** (h_emp_merge с G = ¼‖a−b‖²). -/
+theorem merge_energy_le_mean {n : ℕ} (a b y : Fin n → ℝ) :
+    (∑ i, ((a i + b i) / 2 - y i) ^ 2) + (∑ i, (a i - b i) ^ 2) / 4
+      ≤ (∑ i, (a i - y i) ^ 2) / 2 + (∑ i, (b i - y i) ^ 2) / 2 := by
+  rw [merge_jensen_quad]
+  linarith
+
+end MergeJensen
+
 end Hagi.Architecture
