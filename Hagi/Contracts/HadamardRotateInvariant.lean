@@ -135,4 +135,92 @@ theorem fisher_eq_rotate_logits (m n k : ℕ) (X : Matrix (Fin m) (Fin k) ℝ) (
       rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mul]
 
 
+section Coherence
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+
+/-- **Коши–Буняковский в ℓ₁/ℓ₂ форме: `‖v‖₁² ≤ n·‖v‖₂²`.** -/
+theorem l1_sq_le_card_l2_sq (v : n → ℝ) :
+    (∑ i, |v i|) ^ 2 ≤ (Fintype.card n) * ∑ i, (v i) ^ 2 := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset n) (fun i => |v i|) (fun _ => (1:ℝ))
+  have h1 : ∑ i, (v i) ^ 2 = ∑ i, (|v i|) ^ 2 := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [sq_abs]
+  have h2 : (∑ i : n, (1:ℝ)) = Fintype.card n := by simp
+  have h3 : ∑ i, |v i| * (1:ℝ) = ∑ i, |v i| := by simp
+  rw [← h1] at h
+  simp only [one_pow, Finset.sum_const, nsmul_eq_mul, mul_one] at h
+  rw [mul_comm] at h
+  exact h
+
+/-- **Когерентность.** `coh²(v) = n·‖v‖∞²/‖v‖₂² ∈ [1, n]`: `1` для «плоского» вектора,
+`n` для one-hot. `‖v‖∞` — максимум `|v i|` по `i`. -/
+noncomputable def cohSq [Nonempty n] (v : n → ℝ) : ℝ :=
+  (Fintype.card n) * (Finset.sup' Finset.univ Finset.univ_nonempty (fun i => |v i|)) ^ 2
+    / (∑ i, (v i) ^ 2)
+
+/-- **‖Hv‖∞ ≤ ‖v‖₁ при `|H_ij| ≤ 1`** (Адамар). Следствие: `coh²(Hv) ≤ n·‖v‖₁²/‖v‖₂²`
+при ортогональном `H` (‖Hv‖₂ = ‖v‖₂) — выбор базиса по минимуму когерентности эквивалентен
+минимизации отношения ℓ₁/ℓ₂ (разреженности) во вращённом базисе; для `v` с ‖v‖₁² ≤ k‖v‖₂²
+получаем `coh²(Hv) ≤ k`, т.е. Hadamard «выравнивает» k-разреженные векторы. -/
+theorem hadamard_linf_le_l1 (v : n → ℝ) (H : Matrix n n ℝ) (c : ℝ) (hc : 0 ≤ c)
+    (hH : ∀ i j, |H i j| ≤ c) :
+    ∀ i, |(H *ᵥ v) i| ≤ c * ∑ j, |v j| := by
+  intro i
+  have h : (H *ᵥ v) i = ∑ j, H i j * v j := by simp [Matrix.mulVec, dotProduct]
+  rw [h]
+  calc |∑ j, H i j * v j| ≤ ∑ j, |H i j * v j| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j, |v j| * c := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        calc |H i j * v j| = |H i j| * |v j| := abs_mul _ _
+          _ ≤ c * |v j| := mul_le_mul_of_nonneg_right (hH i j) (abs_nonneg _)
+          _ = |v j| * c := mul_comm _ _
+    _ = c * ∑ j, |v j| := by rw [← Finset.sum_mul]; ring
+
+/-- **Hadamard выравнивает k-разреженные векторы.** Если `‖v‖₁² ≤ k·‖v‖₂²` и `H`
+ортогональна (`H·Hᵀ = 1`) с нормированными элементами `|H_ij| ≤ 1/√n` (Сильвестр/√n,
+блочный Адамар на 48/24 без next_pow2-раздутия), то `cohSq (H *ᵥ v) ≤ k`.
+Это обосновывает `cohSq`-гейт перед Адамаром (OmniHAGI v2 §Б.3): для k-разреженного
+`v` когерентность после вращения ограничена `k` независимо от `n`. -/
+theorem cohSq_hadamard_le_of_l1 [Nonempty n] (v : n → ℝ) (H : Matrix n n ℝ)
+    (hH : ∀ i j, |H i j| ≤ 1 / Real.sqrt (Fintype.card n)) (horth : H * Hᵀ = 1)
+    (k : ℝ) (hpos : 0 < ∑ i, (v i) ^ 2)
+    (hl1 : (∑ i, |v i|) ^ 2 ≤ k * ∑ i, (v i) ^ 2) :
+    cohSq (H *ᵥ v) ≤ k := by
+  have hn : (0:ℝ) < Fintype.card n := by positivity
+  have hT : Hᵀ * H = 1 := (Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).1 horth
+  have hnorm : ∑ i, ((H *ᵥ v) i) ^ 2 = ∑ i, (v i) ^ 2 := by
+    simp only [sq]
+    rw [← dotProduct, ← dotProduct]
+    rw [Matrix.dotProduct_mulVec (H *ᵥ v) H v]
+    rw [← Matrix.mulVec_transpose H (H *ᵥ v)]
+    rw [Matrix.mulVec_mulVec, hT, Matrix.one_mulVec]
+  have hc : 0 ≤ 1 / Real.sqrt (Fintype.card n) := by positivity
+  have hsup : Finset.sup' Finset.univ Finset.univ_nonempty (fun i => |(H *ᵥ v) i|)
+      ≤ (1 / Real.sqrt (Fintype.card n)) * ∑ i, |v i| :=
+    Finset.sup'_le_iff _ _ |>.2 fun i _ => hadamard_linf_le_l1 v H _ hc hH i
+  have hsup0 : 0 ≤ Finset.sup' Finset.univ Finset.univ_nonempty (fun i => |(H *ᵥ v) i|) := by
+    have h := Finset.le_sup' (s := Finset.univ) (f := fun i => |(H *ᵥ v) i|) (Finset.mem_univ (Classical.arbitrary n))
+    exact (abs_nonneg _).trans h
+  unfold cohSq
+  rw [hnorm]
+  rw [div_le_iff₀ hpos]
+  have hsq : Finset.sup' Finset.univ Finset.univ_nonempty (fun i => |(H *ᵥ v) i|) ^ 2
+      ≤ ((1 / Real.sqrt (Fintype.card n)) * ∑ i, |v i|) ^ 2 :=
+    pow_le_pow_left₀ hsup0 hsup 2
+  have hsqr : Real.sqrt (Fintype.card n) ^ 2 = Fintype.card n := Real.sq_sqrt hn.le
+  have hsplit : ((1 / Real.sqrt (Fintype.card n)) * ∑ i, |v i|) ^ 2
+      = (∑ i, |v i|) ^ 2 / Fintype.card n := by
+    rw [mul_pow, div_pow, Real.sq_sqrt hn.le]
+    ring
+  rw [hsplit] at hsq
+  have hcancel : Fintype.card n * ((∑ i, |v i|) ^ 2 / Fintype.card n) = (∑ i, |v i|) ^ 2 := by
+    field_simp [ne_of_gt hn]
+  calc Fintype.card n * Finset.sup' Finset.univ Finset.univ_nonempty (fun i => |(H *ᵥ v) i|) ^ 2
+      ≤ Fintype.card n * ((∑ i, |v i|) ^ 2 / Fintype.card n) := mul_le_mul_of_nonneg_left hsq hn.le
+    _ = (∑ i, |v i|) ^ 2 := hcancel
+    _ ≤ k * ∑ i, (v i) ^ 2 := hl1
+
+end Coherence
+
 end Hagi.Contracts.HadamardRotateInvariant
