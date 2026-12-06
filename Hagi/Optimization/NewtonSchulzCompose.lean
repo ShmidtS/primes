@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
 import Mathlib.Data.Matrix.Basic
+import Mathlib.Algebra.Polynomial.Eval.Algebra
 import Hagi.Optimization.PolarExpressCert
 
 /-!
@@ -289,4 +290,98 @@ theorem right_gram_symm {n : Type*} [Fintype n] [DecidableEq n] (a b c : ℝ) (X
   simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_one, Matrix.transpose_mul,
     Matrix.transpose_transpose]
 
+open Polynomial in
+/-- Правый грамм-многочлен шага: `P(a,b,c) = a + b·X + c·X²`. -/
+noncomputable def stepPoly (t : ℝ × ℝ × ℝ) : Polynomial ℝ :=
+  C t.1 + C t.2.1 * X + C t.2.2 * X ^ 2
+
+open Polynomial in
+/-- Правый грамм-многочлен цепочки: `Q [] = 1`,
+`Q (h :: s) = P h * (Q s).comp (P h ^ 2 * X)` — после шага `h` правый грамм
+`K₁ = M K M = P h(K)² K`, затем `s`. -/
+noncomputable def chainPoly : List (ℝ × ℝ × ℝ) → Polynomial ℝ
+  | [] => 1
+  | h :: s => stepPoly h * (chainPoly s).comp (stepPoly h ^ 2 * X)
+
+open Polynomial in
+theorem aeval_stepPoly {n : Type*} [Fintype n] [DecidableEq n] (t : ℝ × ℝ × ℝ) (K : Matrix n n ℝ) :
+    Polynomial.aeval K (stepPoly t) =
+      t.1 • (1 : Matrix n n ℝ) + t.2.1 • K + t.2.2 • (K * K) := by
+  simp [stepPoly, map_add, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X,
+    pow_succ, pow_zero, Algebra.algebraMap_eq_smul_one]
+
+open Polynomial in
+theorem aeval_symm {n : Type*} [Fintype n] [DecidableEq n] (K : Matrix n n ℝ) (hK : Kᵀ = K)
+    (p : Polynomial ℝ) : (Polynomial.aeval K p)ᵀ = Polynomial.aeval K p := by
+  have hKpow : ∀ k : ℕ, (K ^ k)ᵀ = K ^ k := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+        calc (K ^ (k + 1))ᵀ = (K ^ k * K)ᵀ := by rw [pow_succ]
+          _ = Kᵀ * (K ^ k)ᵀ := Matrix.transpose_mul _ _
+          _ = K ^ k * K := by rw [hK, ih, ← pow_succ K k]; exact (pow_succ' K k).symm
+          _ = K ^ (k + 1) := (pow_succ K k).symm
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [map_add, Matrix.transpose_add, hp, hq]
+  | monomial n a =>
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, Polynomial.aeval_C, map_pow,
+        Polynomial.aeval_X, Algebra.algebraMap_eq_smul_one, Matrix.transpose_mul, hKpow,
+        Matrix.transpose_smul, Matrix.smul_mul]
+      simp [Matrix.mul_apply, Matrix.one_apply]
+
+set_option maxHeartbeats 1000000 in
+open Polynomial in
+/-- **Цепочка = `X · Q(K)`**: `p5MatChain s X = X * aeval (XᵀX) (chainPoly s)` — матричная
+композиция Table 3 сведена к одному многочлену `chainPoly s` от правого грамма. -/
+theorem comm_sq {n : Type*} [Fintype n] [DecidableEq n] (K A : Matrix n n ℝ) (hA : A * K = K * A) :
+    K * A * A = A ^ 2 * K := by
+  rw [pow_two]
+  calc K * A * A = (A * K) * A := by rw [← hA]
+    _ = A * (K * A) := Matrix.mul_assoc A K A
+    _ = A * (A * K) := by rw [hA]
+    _ = (A * A) * K := (Matrix.mul_assoc A A K).symm
+
+theorem aeval_comm {n : Type*} [Fintype n] [DecidableEq n] (K : Matrix n n ℝ) (p : Polynomial ℝ) :
+    Polynomial.aeval K p * K = K * Polynomial.aeval K p := by
+  have hKpow : ∀ k : ℕ, K ^ k * K = K * K ^ k := fun k => by
+    rw [← pow_succ K k, pow_succ' K k]
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [map_add, Matrix.add_mul, Matrix.mul_add, hp, hq]
+  | monomial n a =>
+      rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, Polynomial.aeval_C, map_pow,
+        Polynomial.aeval_X, Algebra.algebraMap_eq_smul_one]
+      simp [Matrix.one_mul, Matrix.smul_mul, Matrix.mul_smul, hKpow n]
+
+set_option maxHeartbeats 1000000 in
+open Polynomial in
+/-- **Цепочка = `X · Q(K)`**: `p5MatChain s X = X * aeval (XᵀX) (chainPoly s)` — матричная
+композиция Table 3 сведена к одному многочлену `chainPoly s` от правого грамма. -/
+theorem p5MatChain_eq_right_poly {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (s : List (ℝ × ℝ × ℝ)) (X : Matrix m n ℝ) :
+    p5MatChain s X = X * Polynomial.aeval (Xᵀ * X) (chainPoly s) := by
+  induction s generalizing X with
+  | nil => simp [p5MatChain, chainPoly]
+  | cons h rest ih =>
+      rw [p5MatChain_cons_right_gram h.1 h.2.1 h.2.2 rest X]
+      rw [← aeval_stepPoly h (Xᵀ * X), ih (X * Polynomial.aeval (Xᵀ * X) (stepPoly h))]
+      have hsymm : (Xᵀ * X)ᵀ = Xᵀ * X := by rw [Matrix.transpose_mul, Matrix.transpose_transpose]
+      have hMsymm := aeval_symm (Xᵀ * X) hsymm (stepPoly h)
+      have hK : (X * Polynomial.aeval (Xᵀ * X) (stepPoly h))ᵀ *
+          (X * Polynomial.aeval (Xᵀ * X) (stepPoly h)) =
+          Polynomial.aeval (Xᵀ * X) (stepPoly h ^ 2 * Polynomial.X) := by
+        rw [Matrix.transpose_mul, hMsymm, map_mul, map_pow, Polynomial.aeval_X]
+        simp only [Matrix.mul_assoc]
+        rw [← Matrix.mul_assoc Xᵀ X (Polynomial.aeval (Xᵀ * X) (stepPoly h)),
+          ← Matrix.mul_assoc (Polynomial.aeval (Xᵀ * X) (stepPoly h)) (Xᵀ * X)
+            (Polynomial.aeval (Xᵀ * X) (stepPoly h)),
+          aeval_comm (Xᵀ * X) (stepPoly h)]
+        have hA := aeval_comm (Xᵀ * X) (stepPoly h)
+        exact comm_sq (Xᵀ * X) (Polynomial.aeval (Xᵀ * X) (stepPoly h)) hA
+      simp only [chainPoly]
+      rw [hK]
+      conv_rhs => rw [map_mul, Polynomial.aeval_comp]
+      rw [← Matrix.mul_assoc]
+
 end Hagi.Optimization.NewtonSchulzCompose
+
