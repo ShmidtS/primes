@@ -175,6 +175,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
   collects the quantisation error of *all* rows. Rotation helps only when the
   scale is per rotated row (the hagi_opt scaler) — the theorem about the
   invariant says nothing about this, which is exactly what ccff82d measured.
+* **Fisher-equalised Hadamard rotation (new, `FisherRowScore.fisher_eq_rotate_logits` / `rowFisherScore_eq_rotate`)**: with a symmetric invertible `D` (diagonal `d_j² = (1/B)·Σ_b X_bj²`) and orthogonal `H`, `(X·D⁻¹·H)·(Wᵀ·D·H)ᵀ = X·W` exactly — logits unchanged, `D⁻¹` is absorbed by the preceding RMSNorm for free. After equalisation the channel energies of `X·D⁻¹` are all `B`, so for uncorrelated channels `rowFisherScore (X·D⁻¹) e = ‖e‖²` (`rowFisherScore_isotropic` regime): the rotation no longer mixes channels of different energy, which is the mechanism behind the +6.8 nat / 47.8× degradation of the naive rotation on anisotropic inputs. The withdrawal above stands for the *un-equalised* rotation; the equalised form is the one to A/B (`D` per-column RMS of the batch, folded into the previous RMSNorm gain).
 * **Hadamard rotation is exact exactly at power-of-two widths.**
   `hadamard_rotate_mul_transpose` instantiates the generic `rotate_mul_transpose_gen`
   with the Sylvester matrix (`hadamardOrthonormal_mul_transpose`), which exists only

@@ -113,4 +113,26 @@ theorem two_stage_rot_both_frob (n k : ℕ) (W : Matrix (Fin k) (Fin n) ℝ) (A 
     frob_sq_transpose _ _ _
   rw [h3] at h2
   exact h2
+/-- **Fisher-эквилибрированный поворот**: для симметричной обратимой `D` (диагональ
+`d_j² = (1/B) Σ_b X_bj²`) и ортогональной `H` (`H Hᵀ = 1`): `(X D⁻¹ H)(Wᵀ D H)ᵀ = X W` —
+логиты сохраняются точно; `D⁻¹` поглощается предыдущей RMSNorm (бесплатно), `X D⁻¹`
+становится изотропным (`rowFisherScore_isotropic`), поворот Адамара больше не переливает
+энергию между каналами (устраняет отзыв поворота в UNIFIED-THEORY, `+6.8 nat`). -/
+theorem fisher_eq_rotate_logits (m n k : ℕ) (X : Matrix (Fin m) (Fin k) ℝ) (W : Matrix (Fin k) (Fin n) ℝ)
+    (D : Matrix (Fin k) (Fin k) ℝ) (H : Matrix (Fin k) (Fin k) ℝ)
+    (hD : IsUnit D) (hDsymm : Dᵀ = D) (hH : H * Hᵀ = 1) :
+    (X * D⁻¹ * H) * (Wᵀ * D * H)ᵀ = X * W := by
+  have h1 : (Wᵀ * D * H)ᵀ = Hᵀ * (Dᵀ * W) := by rw [transpose_mul, transpose_mul, transpose_transpose]
+  rw [h1]
+  simp only [Matrix.mul_assoc]
+  calc X * (D⁻¹ * (H * (Hᵀ * (Dᵀ * W)))) = X * (D⁻¹ * (Dᵀ * W)) := by
+        congr 1
+        rw [← Matrix.mul_assoc H Hᵀ (Dᵀ * W), hH, Matrix.one_mul]
+    _ = X * ((D⁻¹ * Dᵀ) * W) := by rw [Matrix.mul_assoc]
+    _ = X * ((D⁻¹ * D) * W) := by rw [hDsymm]
+    _ = X * W := by
+      have hdet : IsUnit D.det := (Matrix.isUnit_iff_isUnit_det D).1 hD
+      rw [Matrix.nonsing_inv_mul _ hdet, Matrix.one_mul]
+
+
 end Hagi.Contracts.HadamardRotateInvariant

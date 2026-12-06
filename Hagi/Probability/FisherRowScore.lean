@@ -84,4 +84,47 @@ theorem rowFisherScore_isotropic (X : Matrix (Fin B) (Fin n) ℝ) (e : Fin n →
   have hn : ∀ j, (σ ^ 2 * (B : ℝ)) / (B : ℝ) * e j ^ 2 = σ ^ 2 * e j ^ 2 := by
     intro j; field_simp
   rw [Finset.sum_congr rfl (fun j _ => hn j), ← Finset.mul_sum]
+
+section FisherEqRotate
+
+open Matrix
+
+/-- **Эквилибрование выравнивает энергию каналов**: при `d_j² = (1/B) Σ_b X_bj²` диагональ
+грамма `X D⁻¹` равна `B` для каждого канала (все каналы — одна энергия), поэтому если
+грамм `X` диагонален (некоррелированные каналы), `rowFisherScore (X D⁻¹) e = ‖e‖²` —
+Фишер-выигрыша между строками нет и поворот Адамара на `X D⁻¹` не смешивает каналы
+с разной энергией. -/
+theorem rowFisherScore_eq_rotate (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ) (hB : 0 < B)
+    (d : Fin n → ℝ) (hd : ∀ j, 0 < d j) (hdeq : ∀ j, d j ^ 2 = (∑ b, X b j ^ 2) / (B : ℝ))
+    (hunc : ∀ i j, i ≠ j → ∑ b, X b i * X b j = 0) :
+    ∀ e : Fin n → ℝ, rowFisherScore (X * Matrix.diagonal (fun j => (d j)⁻¹)) e = ∑ j, e j ^ 2 := by
+  intro e
+  have hmul : ∀ b j, (X * Matrix.diagonal (fun j => (d j)⁻¹)) b j = X b j * (d j)⁻¹ := by
+    intro b j
+    simp [Matrix.mul_apply, Matrix.diagonal_apply, Finset.sum_ite_eq']
+  have hcol : ∀ i j, ∑ b, (X * Matrix.diagonal (fun j => (d j)⁻¹)) b i * (X * Matrix.diagonal (fun j => (d j)⁻¹)) b j =
+      (∑ b, X b i * X b j) * ((d i)⁻¹ * (d j)⁻¹) := by
+    intro i j
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    rw [hmul, hmul]
+    ring
+  have hunc' : ∀ i j, i ≠ j → ∑ b, (X * Matrix.diagonal (fun j => (d j)⁻¹)) b i * (X * Matrix.diagonal (fun j => (d j)⁻¹)) b j = 0 := by
+    intro i j hij
+    rw [hcol, hunc i j hij, zero_mul]
+  rw [rowFisherScore_diag _ e hunc']
+  have hdiag : ∀ j, (∑ b, (X * Matrix.diagonal (fun j => (d j)⁻¹)) b j ^ 2) / (B : ℝ) = 1 := by
+    intro j
+    have h1 : ∑ b, (X * Matrix.diagonal (fun j => (d j)⁻¹)) b j ^ 2 = (∑ b, X b j ^ 2) * ((d j)⁻¹) ^ 2 := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun b _ => ?_
+      rw [hmul]
+      ring
+    rw [h1, show (∑ b, X b j ^ 2) * (d j)⁻¹ ^ 2 / (B : ℝ) = ((∑ b, X b j ^ 2) / (B : ℝ)) * ((d j)⁻¹) ^ 2 from by ring,
+      ← hdeq j, inv_pow]
+    exact mul_inv_cancel₀ (ne_of_gt (sq_pos_of_pos (hd j)))
+  exact Finset.sum_congr rfl (fun j _ => by rw [hdiag j, one_mul])
+
+end FisherEqRotate
+
 end Hagi.Probability.FisherRowScore
