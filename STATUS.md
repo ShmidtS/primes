@@ -452,6 +452,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/102200` (численно `p(u)/u ≤ 20.9`, константа грубая) | proved |
   | `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | proved |
   | `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | proved |
+  | `weighted_cs_ratio`/`adam_weight_ratio`/`adam_step_bound_gen`/`adam_D_t_closed` | Adam при β₁≠β₂ (34f7a8c): `m² ≤ D_t·v`, `D_t = (1−β₁)²/(1−β₂)·(1−r^{t+1})/(1−r)`, `r=β₁²/β₂`; шаг ≤ lr·√D_t·√B/A | proved |
   | `adam_wd_shrinks_above`/`adam_wd_grows_below` | coupled Adam: норма убывает при `w ≥ 1/wd`, растёт при `w ≤ lr/(2−lr·wd)` ⇒ равновесие `≈1/wd` не зависит от lr | proved |
   | `armijo_accept_of_small_eta` | при `η ≤ c/L` Armijo-критерий `f' ≤ f − (ηc/2)Δ²` выполнен (descent lemma) | proved |
   | `armijo_rejections_bound` | `k ≥ log₂(η₀L/c)` отказов достаточно: `η₀/2^k ≤ c/L` ⇒ приём гарантирован | proved |

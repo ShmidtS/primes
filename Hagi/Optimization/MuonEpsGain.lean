@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.Algebra.Field.GeomSum
 import Hagi.Optimization.PolarRT3Cert
 import Hagi.External.MemT.GDN2Spectral
 
@@ -1017,5 +1018,90 @@ theorem eb_radius_le_of_n (sig b L n ε : ℝ) (hsig : 0 ≤ sig) (hb : 0 ≤ b)
     have := (div_le_iff₀ hε).1 h2
     nlinarith
   linarith
+
+/-- **Взвешенный Коши–Буняковский с разными весами** (adam_step_bound при β₁ ≠ β₂,
+HAGI_v2 34f7a8c): для `a_k = (1−β₁)β₁^k`, `b_k = (1−β₂)β₂^k` (`b_k > 0`)
+`(Σ a_k g_k)² ≤ (Σ a_k²/b_k)·(Σ b_k g_k²)`, причём `a_k²/b_k = D·r^k`,
+`D = (1−β₁)²/(1−β₂)`, `r = β₁²/β₂`. -/
+theorem weighted_cs_ratio (n : Type) [Fintype n] (a b g : n → ℝ) (hb : ∀ k, 0 < b k) :
+    (∑ k, a k * g k) ^ 2 ≤ (∑ k, a k ^ 2 / b k) * ∑ k, b k * g k ^ 2 := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun k => a k / Real.sqrt (b k))
+    (fun k => Real.sqrt (b k) * g k)
+  have hs : ∀ k, Real.sqrt (b k) ^ 2 = b k := fun k => Real.sq_sqrt (hb k).le
+  have e' : ∀ k, (a k / Real.sqrt (b k)) * (Real.sqrt (b k) * g k) = a k * g k := by
+    intro k
+    field_simp [Real.sqrt_ne_zero'.2 (hb k)]
+    <;> ring
+  have e2 : ∀ k, (a k / Real.sqrt (b k)) ^ 2 = a k ^ 2 / b k := by
+    intro k
+    rw [div_pow, Real.sq_sqrt (hb k).le]
+  simp only [e', e2, mul_pow, hs] at h
+  exact h
+
+/-- Отношение весов: `(1−β₁)²β₁^{2k}/((1−β₂)β₂^k) = D·r^k`, `D = (1−β₁)²/(1−β₂)`, `r = β₁²/β₂`. -/
+theorem adam_weight_ratio (β₁ β₂ : ℝ) (k : ℕ) (h₂ : β₂ ≠ 0) (h₂' : 1 - β₂ ≠ 0) :
+    ((1 - β₁) * β₁ ^ k) ^ 2 / ((1 - β₂) * β₂ ^ k) =
+      ((1 - β₁) ^ 2 / (1 - β₂)) * (β₁ ^ 2 / β₂) ^ k := by
+  have h : (β₁ ^ k) ^ 2 = (β₁ ^ 2) ^ k := by rw [← pow_mul, ← pow_mul, Nat.mul_comm]
+  rw [mul_pow, h, div_pow, ← div_div]
+  field_simp
+
+/-- **Adam с общим весом Коши–Буняковского**: если `m² ≤ c·v` (`c ≥ 0`), то
+`|upd| ≤ lr·√c·√(1−β₂^t)/(1−β₁^t)` — обобщение `adam_step_bound` (c = 1−β₁^t = 1−β₂^t). -/
+theorem adam_step_bound_gen (m v β₁ β₂ lr ε c : ℝ) (t : ℕ) (hm : 0 ≤ v) (hε : 0 < ε)
+    (h₁ : β₁ ^ (t + 1) < 1) (h₂ : β₂ ^ (t + 1) < 1) (hlr : 0 ≤ lr) (hc : 0 ≤ c)
+    (hcs : m ^ 2 ≤ c * v) :
+    |lr * (m / (1 - β₁ ^ (t + 1))) / (Real.sqrt (v / (1 - β₂ ^ (t + 1))) + ε)| ≤
+      lr * Real.sqrt c * Real.sqrt (1 - β₂ ^ (t + 1)) / (1 - β₁ ^ (t + 1)) := by
+  by_cases hc0 : c = 0
+  · have h0 : m ^ 2 ≤ 0 := by rw [hc0] at hcs; simpa using hcs
+    have hm0 : m = 0 := sq_eq_zero_iff.1 (le_antisymm h0 (sq_nonneg m))
+    subst hm0; simp [hc0]
+  · have hcpos : 0 < c := lt_of_le_of_ne hc (Ne.symm hc0)
+    have hA : (0:ℝ) < 1 - β₁ ^ (t + 1) := sub_pos.2 h₁
+    have hB : (0:ℝ) < 1 - β₂ ^ (t + 1) := sub_pos.2 h₂
+    have hBs : (0:ℝ) < Real.sqrt (1 - β₂ ^ (t + 1)) := Real.sqrt_pos.2 hB
+    have hcs' : m ^ 2 ≤ Real.sqrt c ^ 2 * v := by
+      rw [Real.sq_sqrt hc]; exact hcs
+    have hm2 : |m| ≤ Real.sqrt (Real.sqrt c ^ 2 * v) :=
+      (Real.le_sqrt (abs_nonneg m) (mul_nonneg (sq_nonneg _) hm)).2 (by rw [sq_abs]; exact hcs')
+    have hsplit : Real.sqrt (Real.sqrt c ^ 2 * v) = Real.sqrt c * Real.sqrt v := by
+      rw [Real.sqrt_mul (sq_nonneg (Real.sqrt c)), Real.sqrt_sq (Real.sqrt_nonneg c)]
+    rw [hsplit] at hm2
+    have hden : (0:ℝ) < Real.sqrt (v / (1 - β₂ ^ (t + 1))) + ε := by positivity
+    have hsqrt : Real.sqrt (v / (1 - β₂ ^ (t + 1))) = Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) :=
+      Real.sqrt_div hm _
+    rw [abs_div, abs_mul, abs_of_nonneg hlr, abs_of_pos hden]
+    rw [abs_div, abs_of_pos hA, hsqrt]
+    have hs : Real.sqrt (1 - β₂ ^ (t + 1)) * (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) =
+        Real.sqrt v + ε * Real.sqrt (1 - β₂ ^ (t + 1)) := by
+      field_simp
+    have hkey : |m| ≤ Real.sqrt c * (Real.sqrt v + ε * Real.sqrt (1 - β₂ ^ (t + 1))) := by
+      nlinarith [mul_nonneg (Real.sqrt_nonneg c) (mul_nonneg hε.le hBs.le)]
+    have hA0 : (0:ℝ) ≤ 1 - β₁ ^ (t + 1) := hA.le
+    have hden' : (0:ℝ) < Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε := by positivity
+    have hle : |m| / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) ≤
+        Real.sqrt c * Real.sqrt (1 - β₂ ^ (t + 1)) := by
+      rw [div_le_iff₀ hden', mul_assoc, hs]
+      convert hkey using 1 <;> ring
+    have := mul_le_mul_of_nonneg_left hle hlr
+    have e1 : lr * (|m| / (1 - β₁ ^ (t + 1))) / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε) =
+        lr * (|m| / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε)) / (1 - β₁ ^ (t + 1)) := by
+      field_simp
+    rw [e1]
+    calc lr * (|m| / (Real.sqrt v / Real.sqrt (1 - β₂ ^ (t + 1)) + ε)) / (1 - β₁ ^ (t + 1)) ≤
+          (lr * (Real.sqrt c * Real.sqrt (1 - β₂ ^ (t + 1)))) / (1 - β₁ ^ (t + 1)) :=
+        div_le_div_of_nonneg_right this hA0
+      _ = lr * Real.sqrt c * Real.sqrt (1 - β₂ ^ (t + 1)) / (1 - β₁ ^ (t + 1)) := by ring
+
+/-- **Adam при β₁ ≠ β₂** (HAGI_v2 34f7a8c): `m² ≤ D_t·v`, `D_t = D·Σ_{k≤t} r^k`,
+`D = (1−β₁)²/(1−β₂)`, `r = β₁²/β₂`; замкнутая форма суммы. При β₁ = β₂: `D_t = 1−β^{t+1}`. -/
+theorem adam_D_t_closed (β₁ β₂ : ℝ) (t : ℕ) (hr : β₁ ^ 2 / β₂ ≠ 1) :
+    ∑ k ∈ Finset.range (t + 1), (β₁ ^ 2 / β₂) ^ k =
+      (1 - (β₁ ^ 2 / β₂) ^ (t + 1)) / (1 - β₁ ^ 2 / β₂) := by
+  rw [geom_sum_eq hr]
+  have : 1 - β₁ ^ 2 / β₂ ≠ 0 := sub_ne_zero.2 (Ne.symm hr)
+  field_simp
+  ring
 
 end Hagi.Optimization.MuonEpsGain

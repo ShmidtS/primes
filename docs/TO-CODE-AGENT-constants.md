@@ -2014,3 +2014,5 @@ Muon κ=0.5, 1/√T-скейлинг lr/wd (`coupled_wd_ratio`).
 6. Открытые теоремы §5 аудита (Table3MatrixCert композиция, IsOptimalOn на CondFamily,
    branchscale_minmax достижимость, Levin-амортизация макросов, 106 h_emp_*) — в рабочем
    плане; hE (Hoeffding) и Jackson — заблокированы отсутствием лемм в Mathlib.
+
+**Аудит `34f7a8c` (adam_step_bound посылка при β₁≠β₂) — принят и формализован**: `weighted_cs_ratio` + `adam_weight_ratio` дают `m_t² ≤ D_t·v_t`, `D_t = (1−β₁)²/(1−β₂)·(1−r^{t+1})/(1−r)`, `r = β₁²/β₂` (`adam_D_t_closed`); шаг ≤ lr·√D_t·√(1−β₂^t)/(1−β₁^t) (`adam_step_bound_gen`). При β₁=β₂ D_t = 1−β^{t+1} (совпадает с прежним). Диагностика только без проекции GPM — корректно (`proj_step_norm_le` даёт отдельную границу).
