@@ -285,6 +285,13 @@ Table 3-сертификата, ≤ 1.002); измерять только нел
 В `optimal_lm.py:2040` `_BENNETT_MIX` — минимум Беннетта и Якобиана: Якобиан-часть
 (`2ρ·D_sq`) теперь с ρ sup-норма (13j), Беннетт-часть — с L̂ аналитическим.
 
+13v. **h_emp_C_cap выводится из бюджетного гейта (доказано `widen_event_c_cap`).**
+Если рост принят при `δB ≤ α·B` (α — доля прироста coded-size, напр. 0.10 =
+HAGI_ARCH_LAMBDA), то `B' ≤ (1+α)·B`. Правило: в `_cap_blocks`/`grow` добавить
+`assert coded_size_term(m_new) <= (1 + alpha) * coded_size_term(m_old)` с
+`alpha = HAGI_ARCH_LAMBDA` — тогда `h_emp_C_cap` в StageCalculus/Nonvacuity —
+не измерение, а следствие гейта; `HAGI_C_CAP_ALPHA` отдельной переменной не нужно.
+
     κ = ψ/4 для mean. cert_check `anytime.premises` это не ловит: он проверяет ndim/clip,
     но не ЕДИНИЦЫ. Добавить в cert_check проверку единиц `anytime.units`: Y_mode = 'mean'
     или 'sum' — одно на оба; при sum: λ·c·m < 3 (иначе False ⇒ HOLD); при mean: κ_w = ψ(λc)/4.

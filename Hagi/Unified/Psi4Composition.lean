@@ -131,6 +131,17 @@ theorem psi4_telescope (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (step : 
     have := hdrop (iter step s0 T)
     linarith
 
+/-- **Рост ёмкости ограничен `(1+α)·C` (h_emp_C_cap выводится из WidenEvent).** Если рост
+принят с бюджетом `δB ≤ α·B s` (гейт admissionMargin ≤ α·B), то coded-size после шага
+`B s' ≤ (1 + α)·B s` — посылка `h_emp_C_cap` в StageCalculus/Nonvacuity становится
+следствием гейта, а не отдельным измерением. -/
+theorem widen_event_c_cap (E mNorm B F : S → ℝ) (lamB δB gain α : ℝ) (hα : 0 ≤ α)
+    (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s')
+    (hgate : δB ≤ α * B s) : B s' ≤ (1 + α) * B s := by
+  rcases hev with ⟨_, _, _, _, hB, _⟩
+  rw [hB]
+  nlinarith
+
 /-- **После `T` шагов, каждый из которых — Optim/Quant/Widen-событие с неотрицательным
 выигрышем (`drop ≥ 0`), `Ψ_T ≤ Ψ_0`** — без потолка на число ростов: потолок требуется
 только для budget (конечность ресурсов), не для корректности. -/
