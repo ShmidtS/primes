@@ -121,6 +121,20 @@ theorem sum_ce_grad_double_at_equal (p : ℝ → ℝ) (x v : ℝ)
   have := h1.add h1
   convert this using 1 <;> ring
 
+/-- **Шаг, сертифицированный по CE нейрона, безопасен для смеси.** Если символьная
+часть не зависит от параметров (`p₂` константа), градиент смеси по `p₁` равен
+`−W/p_mix`, и `W/p_mix ≤ 1/p₁` (т.к. `p_mix ≥ W·p₁`): модуль градиента смеси не
+превосходит модуля градиента чистой CE нейрона. Поэтому certified_step по
+logits (Bennett/MUON η*) остаётся валидным и при `HAGI_MIX_W < 1`. -/
+theorem mix_grad_scale_le_pure (w p₁ p₂ : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1) (hp₁ : 0 < p₁)
+    (hp₂ : 0 < p₂) : w / (w * p₁ + (1 - w) * p₂) ≤ 1 / p₁ := by
+  have hpos : 0 < w * p₁ + (1 - w) * p₂ := by
+    calc (0:ℝ) < w * p₁ := mul_pos hw0 hp₁
+      _ = w * p₁ + 0 := by ring
+      _ ≤ w * p₁ + (1 - w) * p₂ := add_le_add (le_refl _) (mul_nonneg (sub_nonneg.2 hw1) hp₂.le)
+  rw [div_le_div_iff₀ hpos hp₁]
+  nlinarith [mul_pos hw0 hp₁, mul_nonneg (sub_nonneg.2 hw1) hp₂.le]
+
 end SumVsMix
 
 end Hagi.Information.MixtureCoding

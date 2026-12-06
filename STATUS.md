@@ -256,7 +256,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [LzpExpert.lean](Hagi/Information/LzpExpert.lean) — С верным кандидатом b вероятность смеси не меньше `λ·cf` — выигрыш `−log(λ·cf)` относительно любой контекстной вероятности `p b < λ·cf`. — `lzp_true_ce_lower`
 - [MixWeights.lean](Hagi/Information/MixWeights.lean) — Производная суммы по W: `d/dW mixsum(W) = Σ (q_i − p_i)/m_i(W)`. — `mixsum_deriv`
 - [MixtureCoding.lean](Hagi/Information/MixtureCoding.lean) — CE смеси предикторов на символе: `-log Σ w_k p_k`. — `mixCE`
-  | `sum_ce_ge_mix`/`sum_ce_grad_double_at_equal` | **Double CE bias (аудит §4.3.2)**: CE_нейро + CE_симв ≥ CE смеси (p ≤ 1); при равных вероятностях производная суммы ровно вдвое больше ⇒ двойной учёт удваивает эффективный шаг и ломает константу η* теоремы спуска | proved |
+  | `sum_ce_ge_mix`/`sum_ce_grad_double_at_equal`/`mix_grad_scale_le_pure` | **Double CE bias (аудит §4.3.2)**: CE_нейро + CE_симв ≥ CE смеси (p ≤ 1); при равных вероятностях производная суммы ровно вдвое больше ⇒ двойной учёт удваивает эффективный шаг и ломает константу η* теоремы спуска; обратное: шаг, сертифицированный по CE нейрона, безопасен для смеси (W/p_mix ≤ 1/p₁ при p_sym без параметров) | proved |
 - [SemCache.lean](Hagi/Information/SemCache.lean) — Косинусное сходство ключа и всех прошлых воспоминаний сохраняется при росте ширины (дополнение нулями). — `cosSim_zeroPad_invariant`
 - [SoftmaxLipschitz.lean](Hagi/Information/SoftmaxLipschitz.lean) — ℓ₂-следствие: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1). — `softDef_l2_lipschitz`
 - [SoftmaxTemp.lean](Hagi/Information/SoftmaxTemp.lean) — Вес лучшего из двух соседей с зазором g: `1 − e^{−g/T} < w < 1`. — `top_weight_bounds`
