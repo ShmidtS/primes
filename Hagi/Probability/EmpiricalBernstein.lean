@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: HAGI_v2 formalization team
 -/
 import Hagi.Probability.Freedman
+import Hagi.Probability.CertifiedEstimator
 import Mathlib.Tactic
 set_option linter.style.header false
 
@@ -359,5 +360,68 @@ theorem union_bound_complement (m : ℕ) (alpha : ℝ) (hm : 0 < m) (p : ℕ →
         Finset.sum_le_sum fun i hi => hp i (Finset.mem_range.1 hi)
     _ = (m : ℝ) * (alpha / m) := by simp
     _ = alpha := by field_simp
+
+/-- **Сквозная EB-граница для `m` оценённых состояний**: если для каждого `i < m` процесс `Xᵢ`
+удовлетворяет посылкам `empirical_bernstein_mean_bound` (центрирование, дисперсия ≤ sig, ограничение
+`b`), то с вероятностью ≥ 1 − α **все** `m` средних внутри `ε = √(2σ²L/n) + 2bL/n`, `L = ln(2m/α)`
+(`paired_margin_eb(…, n_states=m)`); без независимости между состояниями. -/
+theorem eb_all_states (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (X : ℕ → ∀ t, (Fin t → V) → ℝ)
+    (b : ℝ) (hb : 0 ≤ b) (hbnd : ∀ i t pref, |X i t pref| ≤ b)
+    (sig : ℝ) (hsig : 0 < sig)
+    (hmean : ∀ i t pref,
+      ∑ v, q v * X i (t + 1) (Fin.snoc (α := fun _ => V) pref v) = 0)
+    (hvar : ∀ i t pref,
+      ∑ v, q v * (X i (t + 1) (Fin.snoc (α := fun _ => V) pref v)) ^ 2 ≤ sig)
+    (n : ℕ) (hn : 0 < n)
+    (m : ℕ) (hm : 0 < m) (alpha : ℝ) (halpha1 : 0 < alpha) (halpha2 : alpha < 1) :
+    let L := Real.log (2 * m / alpha)
+    1 - alpha ≤ prodPq (fun _ => q)
+      (fun ω => ∀ i < m, |azumaSum (X i) n ω / (n : ℝ)| <
+        Real.sqrt (2 * sig * L / (n : ℝ)) + 2 * b * L / (n : ℝ)) := by
+  intro L
+  have hαm : 0 < alpha / m := div_pos halpha1 (Nat.cast_pos.2 hm)
+  have hαm2 : alpha / m < 1 := (div_lt_one (Nat.cast_pos.2 hm)).2 (by
+    have : (1:ℝ) ≤ m := Nat.cast_le.2 hm
+    nlinarith)
+  -- вероятность дополнения «∃ i: вне границы» ≤ ∑ вероятностей ≤ α
+  have hsingle : ∀ i : ℕ, i < m →
+      1 - alpha / m ≤ prodPq (fun _ => q)
+        (fun ω => |azumaSum (X i) n ω / (n : ℝ)| <
+          Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ)) := by
+    intro i hi
+    have := empirical_bernstein_mean_bound q hq0 hq1 (X i) b hb (hbnd i) sig hsig
+      (hmean i) (hvar i) n hn (alpha / m) hαm hαm2
+    rw [eb_union_log_form m alpha hm halpha1 halpha2] at this
+    exact this
+  classical
+  have hp : IsProbSys (fun _ : Fin n => q) := fun i => ⟨hq0, hq1⟩
+  have hL : L = Real.log (2 * m / alpha) := rfl
+  rw [hL]
+  have himp : ∀ ω : Fin n → V, (¬ ∃ i ∈ Finset.range m, ¬ |azumaSum (X i) n ω / (n : ℝ)| <
+        Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ)) →
+      ∀ i < m, |azumaSum (X i) n ω / (n : ℝ)| <
+        Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ) := by
+    intro ω h i hi
+    by_contra hneg
+    exact h ⟨i, Finset.mem_range.2 hi, hneg⟩
+  have hmono := prodPq_mono (fun _ : Fin n => q) hp _ _ himp
+  rw [prodPq_compl (fun _ : Fin n => q) hp] at hmono
+  have hunion : prodPq (fun _ : Fin n => q) (fun ω => ∃ i ∈ Finset.range m, ¬ |azumaSum (X i) n ω / (n : ℝ)| <
+      Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ)) ≤
+      ∑ i ∈ Finset.range m, prodPq (fun _ : Fin n => q) (fun ω => ¬ |azumaSum (X i) n ω / (n : ℝ)| <
+        Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ)) :=
+    prodPq_union_finset _ hp _ _
+  have hsum : (∑ i ∈ Finset.range m, prodPq (fun _ : Fin n => q) (fun ω => ¬ |azumaSum (X i) n ω / (n : ℝ)| <
+      Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ))) ≤ alpha := by
+    refine union_bound_complement m alpha hm _ fun i hi => ?_
+    rw [prodPq_compl (fun _ : Fin n => q) hp]
+    have := hsingle i hi
+    linarith
+  have hP : prodPq (fun _ : Fin n => q) (fun ω => ∃ i ∈ Finset.range m, ¬ |azumaSum (X i) n ω / (n : ℝ)| <
+      Real.sqrt (2 * sig * Real.log (2 * m / alpha) / (n : ℝ)) + 2 * b * Real.log (2 * m / alpha) / (n : ℝ)) ≤ alpha :=
+    hunion.trans hsum
+  linarith
 
 end Hagi.Probability

@@ -40,8 +40,8 @@ Hagi/Optimization/PolarExpressCert.lean:372	polar_express_step3_bound|decl
 Hagi/Optimization/PolarExpressCert.lean:402	polar_express_cycle_cert|decl
 Hagi/Probability/CertifiedEstimator.lean:103	prodPq_compl|decl
 Hagi/Probability/CertifiedEstimator.lean:119	prodPq_mono|decl
-Hagi/Probability/EmpiricalBernstein.lean:208	empirical_bernstein_bound|decl
-Hagi/Probability/EmpiricalBernstein.lean:286	empirical_bernstein_mean_bound|decl
+Hagi/Probability/EmpiricalBernstein.lean:208	empirical_bernstein_bound|inner
+Hagi/Probability/EmpiricalBernstein.lean:286	empirical_bernstein_mean_bound|inner
 Hagi/Probability/FiniteLogScore.lean:168	ceDef_self_le_of_support|decl
 Hagi/Probability/FiniteLogScore.lean:97	klDef_eq_ceDef_sub_of_support|decl
 Hagi/Probability/PairedGain.lean:35	§/-!|inner

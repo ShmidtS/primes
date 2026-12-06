@@ -72,6 +72,7 @@
 | `share_mono_Δ` | RepairShareOpt: квота `share c Δ r` монотонна по стоимости домена ⇒ вред от отклонённых раундов смещает ремонт к повреждаемым доменам (9da848f) | proved |
 | `hurt_total_bound`/`hurt_decay_bound` | накопленный hurt ≤ k·Δmax за k раундов; с затуханием β<1 — инвариант `hurt ≤ Δmax/(1−β)` | proved |
 | `eb_union_log_form`/`union_bound_complement` | paired_margin_eb с n_states: L = ln(2m/α) — EB + union bound по m состояниям (код точен) | proved |
+| `eb_all_states` | сквозная EB-граница: все m оценённых состояний внутри `ε(L=ln(2m/α))` с вероятностью ≥ 1−α (union bound, без независимости) — paired_margin_eb(n_states) | proved |
 
 С `eps_update_vanishes` (`Δ → 0` при `G → 0`) — сходимость к стационарной точке
 (Theorem 1 Jawanpuria в preconditioned-GD форме). Посылка hlin замкнута
