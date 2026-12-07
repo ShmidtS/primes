@@ -231,6 +231,17 @@ theorem merge_gap_budget (Ea0 Eb0 Ea Eb lamB dBm gap0 Wf : ℝ)
     |Ea - Eb| ≤ 2 * lamB * dBm := by
   linarith
 
+/-- **Верхняя граница горизонта merger-цикла.** Раздельное обучение k шагов на чужих
+доменах с forgetting rate w (const) даёт расхождение `gap(k) ≤ gap₀ + w·k` (15c);
+слияние допустимо при `gap ≤ 2·λ_B·dB_m` (14y). Значит цикл обязан завершиться слиянием
+при `k ≤ (2·λ_B·dB_m − gap₀)/w` — иначе расхождение превысит бюджет и merger-цикл
+не окупится (останутся две ветки = widen без слияния, 14p: Ψ₄-убыток λ_B·δB). -/
+theorem merge_k_upper (gap₀ w lamB dBm k : ℝ)
+    (hw : 0 < w) (hgap : gap₀ + w * k ≤ 2 * lamB * dBm) :
+    k ≤ (2 * lamB * dBm - gap₀) / w := by
+  rw [le_div_iff₀ hw]
+  linarith
+
 end MergeJensen
 
 end Hagi.Architecture
