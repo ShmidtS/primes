@@ -81,6 +81,20 @@ theorem kernel_switch_justified {ι : Type} [Fintype ι] [Nonempty ι] (T Δ : �
   rw [h2, h3]
   exact mul_le_mul_of_nonneg_left h hG
 
+/-- **Merger-цикл выгоден по FLOPs iff суммарный выигрыш веток на единицу времени выше
+одиночной ветки.** Цикл: две ветки (время T_a, T_b; certified gain Δ_a, Δ_b) → слияние
+(экономия бит, 14w). Единичная ветка: T_s, Δ_s. Стоимость единицы выигрыша цикла
+`(T_a + T_b)/(Δ_a + Δ_b)` ≤ `T_s/Δ_s` ⇔ `(T_a + T_b)·Δ_s ≤ T_s·(Δ_a + Δ_b)`:
+специализация веток должна окупать удвоение времени. -/
+theorem merge_cycle_flops_iff (Ta Tb Ts Δa Δb Δs : ℝ)
+    (hTa : 0 < Ta) (hTb : 0 < Tb) (hTs : 0 < Ts) (hΔa : 0 < Δa) (hΔb : 0 < Δb) (hΔs : 0 < Δs) :
+    (Ta + Tb) / (Δa + Δb) ≤ Ts / Δs ↔ (Ta + Tb) * Δs ≤ Ts * (Δa + Δb) := by
+  constructor
+  · intro h
+    exact (div_le_div_iff₀ (add_pos hΔa hΔb) hΔs).mp h
+  · intro h
+    exact (div_le_div_iff₀ (add_pos hΔa hΔb) hΔs).mpr h
+
 end GainPerWall
 
 end Hagi.Architecture.KernelSelect
