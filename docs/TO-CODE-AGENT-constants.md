@@ -2395,3 +2395,12 @@ forgetting rate домена i после шагов на других; W = 0.10
 `admission(dE/2 − λ_B·δB ≥ margin)`; измерять dE как certified gain (Bennett) ПЕРВЫМИ шагами
 после widen; если `dE < 2λ_B·δB` — откат widen (Net2Shrink: обнулить новые оси — обратим по 14l).
 Это же объясняет, почему widen без обучения в коде давал рост CE в `psi4` — не баг, стоимость бит.
+
+14q. **Смешанный Ψ₄-telescope (доказано `mixed_event_drop`, `mixed_psi4_telescope`,
+`mixed_psi4_nonincreasing`).** Один индуктивный тип `MixedEvent` (opt | quant | grow |
+widenOpt) с drop: Opt `dE/2`, Quant `λ_B·dB/2`, Grow `0`, Widen+Opt `dE/2 − λ_B·δB`.
+Любая траектория с drop ≥ 0 (widen — только при budget gate 14p) не убывает Ψ₄:
+`ψ₄(s_T) + Σ_t drop_t ≤ ψ₄(s₀)`. Правило для `StepProtocol`: журнал шагов классифицировать
+по этим 4 типам, считать `drop_t` и assert `Σ drop_t ≥ 0` за окно (в т.ч. widen-пары:
+widen без последующего opt в том же окне — нарушение, rollback). Это сертификат
+«прогресс не хуже стартового» для всей смешанной траектории (Ψ₄ ≤ ψ₄₀ навсегда).

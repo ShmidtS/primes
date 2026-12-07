@@ -251,4 +251,70 @@ theorem widen_opt_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE
 
 end WidenGate
 
+section MixedTelescope
+
+/-- **Смешанное Ψ₄-событие** `s → s'`: Opt, Quant, Grow или составное Widen+Opt
+(через промежуточное состояние — Net2Widen 14l с budget gate 14p). -/
+inductive MixedEvent (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (s s' : S) : Type _
+  | opt (dE : ℝ) (h : OptEvent E mNorm B F lamM dE s s')
+  | quant (dB : ℝ) (h : QuantEvent E mNorm B F lamB dB s s')
+  | grow (h : GrowEvent E mNorm B F s s')
+  | widenOpt (s₁ : S) (δB dE : ℝ) (hw : WidenEvent E mNorm B F lamB δB 0 s s₁)
+      (ho : OptEvent E mNorm B F lamM dE s₁ s')
+
+/-- drop смешанного события: Opt `dE/2`, Quant `lamB·dB/2`, Grow `0`, Widen+Opt `dE/2 − lamB·δB`. -/
+noncomputable def mixedDrop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) {s s' : S}
+    (ev : MixedEvent E mNorm B F lamM lamB lamF s s') : ℝ :=
+  match ev with
+  | .opt dE _ => dE / 2
+  | .quant dB _ => lamB * dB / 2
+  | .grow _ => 0
+  | .widenOpt _ δB dE _ _ => dE / 2 - lamB * δB
+
+/-- **Каждое смешанное событие — Ψ₄-неубывающий шаг со своим drop** (обобщение
+`opt/quant/grow_event_psi_drop` и `widen_opt_compose` на один индуктивный тип). -/
+theorem mixed_event_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) {s s' : S} (ev : MixedEvent E mNorm B F lamM lamB lamF s s') :
+    psi4 E mNorm B F lamM lamB lamF s' + mixedDrop E mNorm B F lamM lamB lamF ev
+      ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  rcases ev with ⟨dE, h⟩ | ⟨dB, h⟩ | ⟨h⟩ | ⟨s₁, δB, dE, hw, ho⟩
+  · exact opt_event_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF dE s s' h
+  · exact quant_event_psi_drop E mNorm B F lamM lamB lamF hlamM hlamB dB s s' h
+  · simpa [mixedDrop] using (grow_event_psi_hold E mNorm B F lamM lamB lamF s s' h).le
+  · exact widen_opt_compose E mNorm B F lamM lamB lamF δB dE hlamB hlamF s s₁ s' hw ho
+
+/-- Шаг смешанного расписания: `(s', drop)`. -/
+noncomputable def mixedStep (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (sched : ∀ s : S, (s' : S) × MixedEvent E mNorm B F lamM lamB lamF s s') : S → S × ℝ :=
+  fun s => ((sched s).1, mixedDrop E mNorm B F lamM lamB lamF (sched s).2)
+
+/-- **Смешанный телескоп**: расписание с drop ≥ 0 на каждом шаге (для widenOpt —
+budget gate 13n/14p) даёт `psi4 (iter T) + Σ drop ≤ psi4 s0` — Ψ₄ не убывает на
+произвольной смеси Opt/Quant/Grow/Widen+Opt событий. -/
+theorem mixed_psi4_telescope (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (sched : ∀ s : S, (s' : S) × MixedEvent E mNorm B F lamM lamB lamF s s')
+    (hdrop : ∀ s, 0 ≤ mixedDrop E mNorm B F lamM lamB lamF (sched s).2) (T : ℕ) (s0 : S) :
+    psi4 E mNorm B F lamM lamB lamF (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 T)
+      + ∑ t ∈ Finset.range T, (mixedStep E mNorm B F lamM lamB lamF sched
+          (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 t)).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s0 :=
+  psi4_telescope E mNorm B F lamM lamB lamF (mixedStep E mNorm B F lamM lamB lamF sched) s0
+    (fun s => mixed_event_drop E mNorm B F lamM lamB lamF hlamM hlamB hlamF (sched s).2) hdrop T
+
+/-- **Следствие: Ψ₄ не убывает на смешанной траектории.** -/
+theorem mixed_psi4_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (sched : ∀ s : S, (s' : S) × MixedEvent E mNorm B F lamM lamB lamF s s')
+    (hdrop : ∀ s, 0 ≤ mixedDrop E mNorm B F lamM lamB lamF (sched s).2) (T : ℕ) (s0 : S) :
+    psi4 E mNorm B F lamM lamB lamF (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 T)
+      ≤ psi4 E mNorm B F lamM lamB lamF s0 := by
+  have h := mixed_psi4_telescope E mNorm B F lamM lamB lamF hlamM hlamB hlamF sched hdrop T s0
+  have hn : 0 ≤ ∑ t ∈ Finset.range T, (mixedStep E mNorm B F lamM lamB lamF sched
+      (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 t)).2 :=
+    Finset.sum_nonneg fun t _ => hdrop _
+  linarith
+
+end MixedTelescope
+
 end Hagi.Unified.Psi4Composition
