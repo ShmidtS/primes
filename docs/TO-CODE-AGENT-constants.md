@@ -3015,3 +3015,21 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   (3) суммарный бюджет за серию без сброса ≤ `tol₀/(1−ρ) = 2·tol₀` вместо `T·tol₀`; (4) логировать
   `tol_t` и `Σ grow` на домен (новый ключ `forget_budget_spent`). Тест: при `T = 10⁴` без сбросов
   `Σ grow ≤ 2·tol₀ + 1e-9`; при `ρ = 0.5`, `tol₀ = 0.25` после 20 шагов `tol_t ≤ floor_t`.
+
+16q. **Оплата widen в коде vs `WidenFlopsEvent` (аудит `unified.py` ~606 после `2b3e0b0`).**
+  Код: `_thr = 2.0·ADMIT_MEM_COST·dparams/P`, `ok = dE ≥ _thr` (ADMIT_MEM_COST = 0.10 = λ_B).
+  Теория (`WidenFlopsEvent`, `widen_flops_psi_drop`, `widen_flops_admissible`): гейт
+  `gain ≥ λ_B·δB + λ_F·dF`, где `gain` — измеренный ΔΨ₄ (в нат-эквиваленте), `δB = Δnumel/P`,
+  `dF = ΔFLOPs/step` в тех же единицах, что и `gain`. Расхождения: (1) **FLOPs-ось
+  отсутствует** — widen, увеличивающий только FLOPs (больше шагов/глубины при том же numel,
+  напр. `_train_task` extra epochs, повторные проходы волокна), проходит бесплатно; нужно
+  `_thr = 2·(λ_B·δB + λ_F·dF)` с `λ_F = HAGI_FLOPS_LAMBDA` (по умолчанию 0 — как `ADMIT_MEM_COST`
+  до `2b3e0b0`, включать при бюджете инференса); `dF` — из `flops_per_token(model)` до/после.
+  (2) Коэффициент 2.0 — согласован с DualTrust (буфер `OptEvent.hm` растёт до +ΔE/2 ⇒ порог
+  удваивается, чтобы Ψ₄ не вырос); оставить, но логировать его происхождение
+  (`"margin": "dual_trust_half_buffer"`). (3) `_dE` измерен на хвосте нового домена (`tail_ce`),
+  `new_ce_before` — до; это перенос на одном домене — EB-радиус `paired_margin_eb` не вычтен:
+  при `n_tail = 8192` байт радиус ~0.04–0.07 нат сопоставим с порогом; правило:
+  `_thr_eff = _thr + paired_margin_eb(tail_paired_diff, n_states=1)` (как в worst-гейте).
+  Тест: widen с `dparams = 0`, `dF > 0` при `λ_F > 0` должен требовать оплату; с `λ_F = 0`
+  порог совпадает с текущим.

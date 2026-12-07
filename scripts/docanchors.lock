@@ -19,11 +19,11 @@ Hagi/Optimization/PolarExpressCert.lean:372	polar_express_step3_bound|decl
 Hagi/Optimization/PolarExpressCert.lean:402	polar_express_cycle_cert|decl
 Hagi/Probability/EmpiricalBernstein.lean:208	empirical_bernstein_bound|inner
 Hagi/Probability/EmpiricalBernstein.lean:286	empirical_bernstein_mean_bound|inner
-Hagi/Probability/PairedGain.lean:35	§/-!|inner
-Hagi/Probability/PairedGain.lean:43	§/-!|inner
-Hagi/Probability/PairedGain.lean:53	§/-!|inner
-Hagi/Probability/PairedGain.lean:83	diffX_sum|end
-Hagi/Probability/PairedGain.lean:94	admit_false_le|inner
+Hagi/Probability/PairedGain.lean:36	§/-!|inner
+Hagi/Probability/PairedGain.lean:44	§/-!|inner
+Hagi/Probability/PairedGain.lean:54	§/-!|inner
+Hagi/Probability/PairedGain.lean:84	diffX_sum|end
+Hagi/Probability/PairedGain.lean:95	admit_false_le|inner
 Hagi/Research/Legacy/Nonvacuity.lean:267	merge_energy_bridgeW|decl
 Hagi/Step/AdamDirection.lean:106	adam_coord_sign_flip_neg|decl
 Hagi/Step/AdamDirection.lean:116	adam_step_not_always_descent|decl

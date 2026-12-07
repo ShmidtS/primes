@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Probability.EmpiricalBernstein
+import Hagi.Math.Foundations.Recurrence
 
 /-!
 # PairedGain — сертифицированный гейт парного выигрыша адаптера
@@ -800,15 +801,6 @@ theorem tol_fixed_cumulative_unbounded (tol : ℝ) (T : ℕ) (grow : ℕ → ℝ
         Finset.sum_le_sum fun t ht => hg t (Finset.mem_range.mp ht)
     _ = T * tol := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range]
 
-/-- Тождество геометрической суммы: `(1 − ρ)·∑_{k<N} ρ^k = 1 − ρ^N`. -/
-theorem geom_sum_mul_one_sub (ρ : ℝ) (N : ℕ) :
-    (1 - ρ) * ∑ k ∈ Finset.range N, ρ ^ k = 1 - ρ ^ N := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, pow_succ]
-    ring
-
 /-- **Затухающий толеранс `tol_t = tol₀·ρ^t`, `ρ ∈ [0,1)` — суммарный бюджет забывания
   ограничен** `tol₀/(1−ρ)` независимо от числа шагов (при фиксированном `tol₀` бюджет
   растёт как `T·tol₀`). Совместно с `radius_eventually_le`: пока `tol_t > radius_t`
@@ -827,7 +819,7 @@ theorem tol_decaying_sum_bounded (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 
     _ = tol0 * ∑ t ∈ Finset.range T, ρ ^ t := hsum
     _ ≤ tol0 / (1 - ρ) := by
       have h2 : (1 - ρ) * (tol0 * ∑ t ∈ Finset.range T, ρ ^ t) = tol0 * (1 - ρ ^ T) := by
-        rw [mul_left_comm (1 - ρ), geom_sum_mul_one_sub]
+        rw [mul_left_comm (1 - ρ), Hagi.Foundations.geom_telescope]
       have hp1 : ρ ^ T ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
       rw [le_div_iff₀ h1, mul_comm, h2]
       have hle : 1 - ρ ^ T ≤ 1 := sub_le_self _ (pow_nonneg hρ0 _)
