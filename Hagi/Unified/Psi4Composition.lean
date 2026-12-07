@@ -183,4 +183,36 @@ theorem range_coder_overhead_b (b : ℕ) (K : ℕ) (hK256 : K ≤ 256)
         have h8 : ((2 : ℝ) ^ (8 : ℕ)) = ((2 : ℝ) ^ ((8 : ℤ))) := (zpow_natCast _ _).symm
         rw [h8, ← zpow_add₀ (by norm_num), hi]
 
+section QuantCoder
+
+/-- **b-битный range coder — это QuantEvent с ничтожным dB.** Если перекодировка
+вероятностей `p → q` (|p − q| ≤ ε_b = 2^{−(b−2)}, K ≤ 256 алфавит) поднимает CE не более
+чем на `ov := ε_b·K ≤ 2^{−b+10}` nat (`range_coder_overhead_bound`) и экономит биты
+`B s' + 2·ov ≤ B s`, то `QuantEvent … lamB=1 (dB := 2·ov) s s'`. Для b = 64:
+`dB ≤ 2^{−53}` — квантование кодера почти бесплатно в Ψ₄ (через `quant_event_psi_drop`). -/
+theorem quant_event_of_coder_overhead (E mNorm B F : S → ℝ) (lamB ov : ℝ)
+    (hlamB : 1 ≤ lamB) (hov : 0 ≤ ov) (s s' : S)
+    (hE : E s' ≤ E s + lamB * ov) (hm : mNorm s' = mNorm s) (hF : F s' = F s)
+    (hB : B s' + lamB * (2 * ov) ≤ B s) :
+    QuantEvent E mNorm B F lamB (2 * ov) s s' := by
+  refine ⟨by positivity, ?_, ?_, hm, hF⟩
+  · calc B s' + 2 * ov = B s' + 1 * (2 * ov) := by ring
+      _ ≤ B s' + lamB * (2 * ov) := by gcongr
+      _ ≤ B s := hB
+  have h2 : lamB * (2 * ov) / 2 = lamB * ov := by ring
+  rw [h2]
+  exact hE
+
+/-- **Concrete: b-битный coder даёт QuantEvent с dB = 2^{−b+9}** (lamB = 1, ε_b·K ≤ 2^{−b+10}). -/
+theorem quant_event_coder_b64 (E mNorm B F : S → ℝ) (s s' : S)
+    (hE : E s' ≤ E s + (2 : ℝ) ^ (-(54 : ℤ))) (hm : mNorm s' = mNorm s) (hF : F s' = F s)
+    (hB : B s' + (2 : ℝ) ^ (-(53 : ℤ)) ≤ B s) :
+    QuantEvent E mNorm B F 1 ((2 : ℝ) ^ (-(53 : ℤ))) s s' := by
+  have hov : (0:ℝ) ≤ (2 : ℝ) ^ (-(54 : ℤ)) := zpow_nonneg (by norm_num) _
+  have h := quant_event_of_coder_overhead E mNorm B F 1 ((2 : ℝ) ^ (-(54 : ℤ))) (by norm_num) hov s s'
+    (by simpa using hE) hm hF (by convert hB using 1 <;> ring)
+  convert h using 1 <;> ring
+
+end QuantCoder
+
 end Hagi.Unified.Psi4Composition
