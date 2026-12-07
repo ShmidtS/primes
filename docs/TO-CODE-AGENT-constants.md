@@ -3033,3 +3033,17 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   `_thr_eff = _thr + paired_margin_eb(tail_paired_diff, n_states=1)` (как в worst-гейте).
   Тест: widen с `dparams = 0`, `dF > 0` при `λ_F > 0` должен требовать оплату; с `λ_F = 0`
   порог совпадает с текущим.
+
+16r. **Якорь `Lc` для FastArch3Transfer / AttentionTransfer (доказано `lse_mono`, `lse_add_const`,
+  `lse_sub_le_of_bound`, `lse_lipschitz_inf`, `ce_lipschitz_inf_two`).** CE с one-hot меткой
+  `CE(z) = logsumexp z − z_y`: logsumexp 1-Lipschitz по `‖·‖_∞` (монотонность + сдвиг константой),
+  поэтому `|CE(z+h) − CE(z)| ≤ |Δlse| + |h_y| ≤ 2·‖h‖_∞` — **константа 2 не зависит от `|V|`, `T` и
+  температуры**, вместе с `ce_grad_l2_sq_le_two` (‖p − e_y‖₂² ≤ 2) и `ce_hessian_rayleigh_le_one`.
+  Следствие для `AttentionTransfer` (гипотеза `hloss : LipschitzWith Lc loss`): `Lc = 2` —
+  точная (достигается при `z_y` сдвиге), в L2-норме — `√2`. Правила для `HAGI_v2`
+  (`scripts/derive_config.py`, `Lc`/`LIPSCHITZ_*` константы, `hagi/models/optimal_lm.py` transfer-бонус):
+  (1) если конфиг использует `Lc = 2` в sup-норме — согласовано; если `Lc > 2` (запас) — завышает
+  перенос-оценку и бонифицирует рост блоков (`dV_hat`) сверх меры; ставьте `Lc = 2` для CE,
+  `Lc = 1` для logit-CE с мягкими метками (там `‖p − y‖∞ ≤ 1`); (2) при метках температуры
+  (`τ ≠ 1`) `Lc = 2/τ`; (3) для label-smoothing `y` — то же `2` (не зависит от `y`). Тест: численно
+  `sup_z |CE(z+h) − CE(z)| / ‖h‖_∞ ≤ 2 + 1e-9` для случайных `z ∈ ℝ^{|V|}`, `|V| ∈ {50, 50k}`.

@@ -346,4 +346,72 @@ theorem prior_init_start_ce {V : Type} [Fintype V] [Nonempty V] (p : V → ℝ)
 
 end PriorInit
 
+
+section CELipschitz
+
+variable [Nonempty V] [DecidableEq V]
+
+/-- `logsumexp`. -/
+noncomputable def lse (z : V → ℝ) : ℝ := Real.log (∑ j, Real.exp (z j))
+
+/-- `logsumexp` монотонен по поточечному порядку. -/
+theorem lse_mono (z w : V → ℝ) (h : ∀ i, z i ≤ w i) : lse z ≤ lse w := by
+  unfold lse
+  exact Real.log_le_log (Finset.sum_pos (fun j _ => Real.exp_pos _) Finset.univ_nonempty)
+    (Finset.sum_le_sum fun j _ => Real.exp_le_exp.2 (h j))
+
+theorem sum_exp_pos (z : V → ℝ) : 0 < ∑ j, Real.exp (z j) :=
+  Finset.sum_pos (fun j _ => Real.exp_pos _) Finset.univ_nonempty
+
+/-- **Сдвиг всех логитов на константу:** `lse (z + c) = lse z + c`. -/
+theorem lse_add_const (z : V → ℝ) (c : ℝ) : lse (fun i => z i + c) = lse z + c := by
+  unfold lse
+  simp only []
+  have hs : ∑ j, Real.exp (z j + c) = Real.exp c * ∑ j, Real.exp (z j) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => (Real.exp_add (z j) c).trans (mul_comm _ _)
+  rw [hs, Real.log_mul (Real.exp_pos c).ne' (sum_exp_pos z).ne', Real.log_exp, add_comm]
+
+/-- **Односторонняя оценка `logsumexp`:** если `w i − z i ≤ b` для всех `i`, то
+`lse w − lse z ≤ b`. -/
+theorem lse_sub_le_of_bound (z w : V → ℝ) (b : ℝ) (h : ∀ i, w i - z i ≤ b) :
+    lse w - lse z ≤ b := by
+  have h1 : lse w ≤ lse (fun i => z i + b) := lse_mono w _ (fun i => by have := h i; linarith)
+  rw [lse_add_const] at h1
+  linarith
+
+/-- **`logsumexp` 1-Lipschitz по равномерной норме:** `|lse w − lse z| ≤ max_i |w i − z i|`. -/
+theorem lse_lipschitz_inf (z w : V → ℝ) (b : ℝ) (hb : ∀ i, |w i - z i| ≤ b) :
+    |lse w - lse z| ≤ b := by
+  have hlo : ∀ i, w i - z i ≤ b := fun i => (abs_le.mp (hb i)).2
+  have hhi : ∀ i, z i - w i ≤ b := fun i => by have := (abs_le.mp (hb i)).1; linarith
+  rw [abs_le]
+  constructor
+  · have := lse_sub_le_of_bound w z b hhi
+    linarith
+  · have := lse_sub_le_of_bound z w b hlo
+    linarith
+
+/-- CE с one-hot меткой `y`: `CE z = lse z − z y`. -/
+noncomputable def ceOneHot (y : V) (z : V → ℝ) : ℝ := lse z - z y
+
+/-- **CE 2-Lipschitz по логитам в равномерной норме** (`Lc ≤ 2`; точнее —
+`|ΔCE| ≤ |Δlse| + |Δz_y| ≤ 2·‖h‖_∞`). -/
+theorem ce_lipschitz_inf_two (y : V) (z h : V → ℝ) (b : ℝ) (hb : ∀ i, |h i| ≤ b) :
+    |ceOneHot y (fun i => z i + h i) - ceOneHot y z| ≤ 2 * b := by
+  unfold ceOneHot
+  have h1 : |lse (fun i => z i + h i) - lse z| ≤ b := by
+    rw [abs_sub_comm]; exact lse_lipschitz_inf (fun i => z i + h i) z b (fun i => by simpa using hb i)
+  have h2 : |h y| ≤ b := hb y
+  have heq : (lse (fun i => z i + h i) - (fun i => z i + h i) y) - (lse z - z y)
+      = (lse (fun i => z i + h i) - lse z) - h y := by ring
+  simp only []
+  rw [heq]
+  calc |(lse (fun i => z i + h i) - lse z) - h y| ≤ |lse (fun i => z i + h i) - lse z| + |h y| :=
+        abs_sub _ _
+    _ ≤ b + b := add_le_add h1 h2
+    _ = 2 * b := by ring
+
+end CELipschitz
+
 end Hagi.Model.SoftmaxPerturb
