@@ -225,9 +225,11 @@ mechanism).
 * **JVP transfer: the finite-`ε` error is now quantified** (`direction_fd_error`):
   if `f'` is L-Lipschitz along the ray, `‖f(θ+εu) − fθ − ε f'u‖ ≤ L ε²‖u‖²`; at
   `ε = 1e-3` this is `1e-6·L·‖u‖²` against float32 round-off ~1e-7 relative — the
-  finite-difference direction is as accurate as the arithmetic. What is *not*
-  formalised: the value of L for the HAGI_v2 trunk (needs a measured bound on
-  the Hessian of the logits along Muon directions).
+  finite-difference direction is as accurate as the arithmetic. The value of `L` for the HAGI_v2 trunk is now a
+  *computable* estimator (16k, `smoothness_lower_with_noise`): subtract the noise energy,
+  `L̂² = (‖Δg‖² − 2σ̂²)/‖Δθ‖²` with `σ̂` from 16b; the naive secant is inflated by
+  `√2σ/‖Δθ‖` (`naive_secant_inflated_by_noise`), which is exactly the «планка 2000» artefact.
+  Only the *Hessian bound itself* (a property of the trunk) remains a measurement.
 * **η* minimises the bound AND certifies descent (corrected, A.1).** `g(η) = −Aη +
   (V/M²)(e^{ηM} − 1 − ηM)`: `g'(η*) = 0` (`eta_star_stationary`) and
   **`g(η*) = A/M − ((AM+V)/M²)·ln(1+AM/V) < 0` for all A, M, V > 0**

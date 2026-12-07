@@ -1142,4 +1142,31 @@ theorem lmin_step_rule (σ κ L : ℝ) (hσ : 0 ≤ σ) (hκ : 0 < κ) (hL : 0 <
   rw [div_le_iff₀ hdθ0]
   nlinarith [mul_le_mul_of_nonneg_right hdθ hdθ0.le]
 
+/-- **Нижняя оценка гладкости с поправкой на шум (weak spot «value of L for the trunk`).**
+Для пары шагов с шумом `‖Δg‖² = ‖L-часть‖² + 2σ²` (два независимых шума): если гладкая часть
+не превосходит `L·‖Δθ‖`, то `L² ≥ (‖Δg‖² − 2σ²)/‖Δθ‖²` — состоятельная нижняя оценка, тогда
+как наивная `‖Δg‖²/‖Δθ‖²` завышает `L²` на `2σ²/‖Δθ‖²`. -/
+theorem smoothness_lower_with_noise (dg dθ σ : ℝ) (hdθ : 0 < dθ) (hσ : 0 ≤ σ)
+    (hnoise : 2 * σ ^ 2 ≤ dg ^ 2) :
+    (dg ^ 2 - 2 * σ ^ 2) / dθ ^ 2 ≤ dg ^ 2 / dθ ^ 2 ∧ 0 ≤ (dg ^ 2 - 2 * σ ^ 2) / dθ ^ 2 := by
+  have hθ2 : 0 < dθ ^ 2 := sq_pos_of_pos hdθ
+  constructor
+  · exact div_le_div_of_nonneg_right (sub_le_self _ (mul_nonneg (by norm_num) (sq_nonneg σ))) hθ2.le
+  · exact div_nonneg (sub_nonneg.mpr hnoise) hθ2.le
+
+/-- **Наивная секущая завышает L на шум:** при `‖Δg‖² = L²‖Δθ‖² + 2σ²` секущая
+`‖Δg‖/‖Δθ‖ ≥ √2·σ/‖Δθ‖` растёт как `1/‖Δθ‖` при малых шагах («планка 2000») — это не
+гладкость. Поправка: `√((‖Δg‖² − 2σ̂²)/‖Δθ‖²)` или пропуск пар с `‖Δθ‖ < 2σ̂/(κL)` (16b-доп). -/
+theorem naive_secant_inflated_by_noise (L dg dθ σ : ℝ) (hdθ : 0 < dθ) (hσ : 0 < σ)
+    (hdg : 0 ≤ dg) (hnoise : dg ^ 2 = L ^ 2 * dθ ^ 2 + 2 * σ ^ 2) :
+    Real.sqrt 2 * σ / dθ ≤ dg / dθ := by
+  have hsq : 0 ≤ Real.sqrt 2 * σ := by positivity
+  have hs2 : (Real.sqrt 2 * σ) ^ 2 = 2 * σ ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (by norm_num)]
+  have hkey : Real.sqrt 2 * σ ≤ dg := by
+    apply (sq_le_sq₀ hsq hdg).1
+    rw [hs2, hnoise]
+    exact le_add_of_nonneg_left (mul_nonneg (sq_nonneg L) (sq_nonneg dθ))
+  exact (div_le_div_iff_of_pos_right hdθ).2 hkey
+
 end Hagi.Optimization.MuonEpsGain
