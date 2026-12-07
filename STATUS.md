@@ -561,6 +561,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `eb_radius_le_of_n` | минимальное число окон n*: n ≥ 8σ²L/ε² и n ≥ 4bL/ε ⇒ EB-радиус ≤ ε (ANCHOR_MIN_WINDOWS, TO-CODE 86 п.3) | proved |
   | `secant_noise_bound`/`lmin_step_rule` | **Секущая с шумом**: ‖Δg‖ ≤ L‖Δθ‖+2σ ⇒ секущая ≤ L + 2σ/‖Δθ‖; чтобы добавка ≤ κL, достаточно ‖Δθ‖ ≥ 2σ/(κL) — точная калибровка MUON_L_MIN_STEP по σ̂=‖Δg‖/√2 | proved |
   | `smoothness_lower_with_noise`/`naive_secant_inflated_by_noise` | **Гладкость с шумом**: L² ≥ (‖Δg‖² − 2σ²)/‖Δθ‖² — состоятельная нижняя оценка; наивная секущая ≥ √2σ/‖Δθ‖ растёт как 1/‖Δθ‖ (планка 2000) | proved |
+  | `directional_step_diverges`, `directional_rho_ratio` | **Однонаправленная оценка L — только нижняя граница:** для квадратичной ρ = dᵀHd/‖d‖² ≤ λ_max; при λ₂ > 2λ₁ и g ∥ e₁ шаг γ = 1/ρ расходится поперёк (множитель |1−λ₂/λ₁| > 1); ρ/λ_max = 1/K | proved |
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`

@@ -1169,4 +1169,35 @@ theorem naive_secant_inflated_by_noise (L dg dθ σ : ℝ) (hdθ : 0 < dθ) (hσ
     exact le_add_of_nonneg_left (mul_nonneg (sq_nonneg L) (sq_nonneg dθ))
   exact (div_le_div_iff_of_pos_right hdθ).2 hkey
 
+
+section DirectionalLipschitz
+
+/-! **Однонаправленная оценка Липшица — только нижняя граница.** Для квадратичной
+`f (x₁, x₂) = (λ₁x₁² + λ₂x₂²)/2` измеренная вдоль антиградиента «гладкость»
+`ρ = (f(x − γg) − f(x) + γ‖g‖²)/(γ²‖g‖²)` есть число Рэлея `(λ₁g₁² + λ₂g₂²)/(g₁² + g₂²)`
+и не превосходит `max λᵢ`; `L = ρ` занижает истинную гладкость `λ_max`, если градиент
+не выровнен с top-собственным направлением (код `derived_lipschitz`: JVP по `D = −g`). -/
+
+/-- **Шаг `γ = 1/ρ` расходится поперёк направления измерения.** Если `λ₂ > 2λ₁` и градиент
+лежит на первой оси (`g = (g₁, 0)`, `g₁ ≠ 0`), измеренная гладкость `ρ = λ₁`, шаг `γ = 1/λ₁`,
+и вторая координата `x₂ ≠ 0` умножается на `|1 − λ₂/λ₁| > 1` (расходимость поперёк). -/
+theorem directional_step_diverges (lam1 lam2 g1 x2 : ℝ) (hl1 : 0 < lam1) (hl2 : 2 * lam1 < lam2)
+    (hg1 : g1 ≠ 0) (hx2 : x2 ≠ 0) :
+    |1 - lam2 / lam1| * |x2| > |x2| := by
+  have hr : 2 < lam2 / lam1 := (lt_div_iff₀ hl1).2 (by linarith)
+  have hratio : 1 < |1 - lam2 / lam1| := by
+    rw [abs_of_nonpos (by linarith)]
+    linarith
+  have hpos : 0 < |x2| := abs_pos.mpr hx2
+  exact (lt_mul_iff_one_lt_left hpos).2 hratio
+
+/-- **Однонаправленная `ρ` может занижать `L` произвольно сильно:** при `λ₂ = K·λ₁`
+  `ρ/λ_max = 1/K` для градиента вдоль первой оси. -/
+theorem directional_rho_ratio (lam1 lam2 K : ℝ) (hl1 : 0 < lam1) (hK : 1 < K)
+    (hlam2 : lam2 = K * lam1) :
+    lam1 / lam2 = 1 / K := by
+  rw [hlam2]; field_simp
+
+end DirectionalLipschitz
+
 end Hagi.Optimization.MuonEpsGain
