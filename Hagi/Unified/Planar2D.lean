@@ -99,4 +99,32 @@ theorem bypass_compose_net (h ρ g_p c_p Δ c : ℝ)
 
 end PlanarMerge
 
-end Hagi.Unified.Planar2D
+/-- **Нейро-символьная шина (отчёт №2, блок 2): макрос = верифицированный обход.**
+В терминах `bypass_compose_net` (`(1−ρ)·g_p` — выигрыш bypass-слоя, `c_p` — стоимость проверки)
+макрос с доказанной корректностью не нуждается в проверке (`c_p = 0`) и не промахивается
+(`ρ = 0`): его чистый выигрыш равен полному `g_p`. -/
+theorem macro_bus_gain (h ρ g_p c_p Δ c : ℝ) (hh : 0 ≤ h) (hh1 : h ≤ 1) (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (hgp : 0 ≤ g_p) (hcp : 0 ≤ c_p) (hp : c_p ≤ (1 - ρ) * g_p) (hc : c ≤ h * Δ) (hΔ : 0 ≤ Δ) :
+    0 ≤ (1 - h) * ((1 - 0) * g_p - 0) + (h * Δ - c) := by
+  have h1 : (1 - h) * ((1 - 0) * g_p - 0) = (1 - h) * g_p := by ring
+  rw [h1]
+  have := bypass_compose_net h ρ g_p c_p Δ c hh hh1 hρ hρ1 hgp hcp hp hc hΔ
+  have hnn : (0:ℝ) ≤ (1 - h) * g_p := mul_nonneg (by linarith) hgp
+  linarith
+
+/-- **Макро-шина доминирует планарный обход с проверкой:** планарный слой с промахами
+(`ρ > 0`) или платной проверкой (`c_p > 0`) даёт строго меньший выигрыш, чем макро-шина
+(`ρ = 0`, `c_p = 0`), при том же `g_p`. -/
+theorem macro_bus_beats_planar (h ρ g_p c_p : ℝ) (hh : 0 ≤ h) (hh1 : h < 1) (hρ : 0 ≤ ρ)
+    (hρ1 : ρ ≤ 1) (hgp : 0 < g_p) (hcp : 0 ≤ c_p) (hp : c_p ≤ (1 - ρ) * g_p)
+    (hstrict : 0 < ρ ∨ 0 < c_p) :
+    (1 - h) * ((1 - ρ) * g_p - c_p) < (1 - h) * g_p := by
+  have hloss : (1 - ρ) * g_p - c_p < g_p := by
+    rcases hstrict with hr | hcp'
+    · have : (1 - ρ) * g_p < 1 * g_p := by
+        have : (1 - ρ : ℝ) < 1 := by linarith
+        exact (mul_lt_mul_of_pos_right this hgp)
+      linarith [hp]
+    · have : (1 - h : ℝ) > 0 := by linarith
+      nlinarith [mul_pos this hcp', hp]
+  exact mul_lt_mul_of_pos_left hloss (by linarith)
