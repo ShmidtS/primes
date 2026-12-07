@@ -291,6 +291,22 @@ theorem curriculum_forget_dual_bound (n : ℕ) (Δ d w : Fin n → ℝ) (D W lam
   refine hC.trans (mul_le_mul_of_nonneg_left ?_ hF)
   exact add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hforget hmu)
 
+/-- **Forgetting probe: шум измерения скорости забывания.** Для домена i CE до/после D чужих
+шагов измеряется с ошибкой ≤ ε (probe-batch, Clopper–Pearson 14n). Истинная скорость
+`w = (CE_after − CE_before)/D`, измеренная `ŵ = (ĈE_after − ĈE_before)/D`; тогда
+`|ŵ − w| ≤ 2ε/D` — при D ≥ 2ε/δ_w шум ≤ δ_w. Для 14m (Σ w d ≤ W) это даёт робастность:
+при W ≥ Σ d·ŵ + 2ε/D·Σd ограничение забывания выполнено и для истинных w. -/
+theorem forget_rate_noise_bound (CEb CEa ĈEb ĈEa D ε : ℝ)
+    (hD : 0 < D) (hε : 0 ≤ ε) (hb : |ĈEb - CEb| ≤ ε) (ha : |ĈEa - CEa| ≤ ε) :
+    |(ĈEa - ĈEb) / D - (CEa - CEb) / D| ≤ 2 * ε / D := by
+  have h1 : (ĈEa - ĈEb) - (CEa - CEb) = (ĈEa - CEa) - (ĈEb - CEb) := by ring
+  rw [← sub_div, h1, abs_div, abs_of_pos hD]
+  have h2 : |(ĈEa - CEa) - (ĈEb - CEb)| ≤ 2 * ε :=
+    calc |(ĈEa - CEa) - (ĈEb - CEb)| ≤ |ĈEa - CEa| + |ĈEb - CEb| := abs_sub _ _
+      _ ≤ ε + ε := add_le_add ha hb
+      _ = 2 * ε := by ring
+  exact (div_le_div_of_nonneg_right h2 hD.le)
+
 end CurriculumKKT
 
 
