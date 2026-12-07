@@ -50,4 +50,39 @@ theorem bypass_share_2d (N : ℕ) (ρ L_max δ : ℝ) (n : ℕ) (hρ : 0 ≤ ρ)
   calc ρ * (N : ℝ) * L_max ≤ Hagi.Unified.BypassBoostCalib.cpEps δ n * (N : ℝ) * L_max :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hcal hN) hL
 
+section PlanarMerge
+
+/-- **Planar-предиктор аффинен — merger планарных веток точен.**
+`planarPred ((a₁+a₂)/2) ((b₁+b₂)/2) ((c₁+c₂)/2) = (planarPred a₁ b₁ c₁ + planarPred a₂ b₂ c₂)/2`:
+усреднение весов веток равно усреднению функций (14w с G = 0), поэтому для планарного
+байпаса merger допустим всегда — ошибка слияния нулевая. -/
+theorem planar_pred_affine (a₁ b₁ c₁ a₂ b₂ c₂ : ℝ) :
+    planarPred ((a₁ + a₂) / 2) ((b₁ + b₂) / 2) ((c₁ + c₂) / 2)
+      = (planarPred a₁ b₁ c₁ + planarPred a₂ b₂ c₂) / 2 := by
+  unfold planarPred; ring
+
+/-- **Остаток слияния планарных веток ≤ max остатков.** Для изображения I остаток
+`I − planarPred (I₁) (I₂) (I₃)` линеен по I, поэтому residual merged = среднее residual,
+откуда `|res_merged| ≤ max |res₁| |res₂|` — планарный bypass-предиктор после слияния не хуже
+худшей ветки (14w для Planar2D, `bypass_share_2d` сохраняется). -/
+theorem planar_residual_merge_le (I a₁ b₁ c₁ a₂ b₂ c₂ : ℝ) :
+    |I - planarPred ((a₁ + a₂) / 2) ((b₁ + b₂) / 2) ((c₁ + c₂) / 2)|
+      ≤ max |I - planarPred a₁ b₁ c₁| |I - planarPred a₂ b₂ c₂| := by
+  have h := planar_pred_affine a₁ b₁ c₁ a₂ b₂ c₂
+  rw [h]
+  have hres : I - (planarPred a₁ b₁ c₁ + planarPred a₂ b₂ c₂) / 2
+      = ((I - planarPred a₁ b₁ c₁) + (I - planarPred a₂ b₂ c₂)) / 2 := by ring
+  rw [hres]
+  have habs : ∀ x y : ℝ, |(x + y) / 2| ≤ (|x| + |y|) / 2 := by
+    intro x y
+    rw [abs_div, abs_of_pos (by norm_num : (0:ℝ) < 2)]
+    exact div_le_div_of_nonneg_right (abs_add_le x y) (by norm_num)
+  calc |((I - planarPred a₁ b₁ c₁) + (I - planarPred a₂ b₂ c₂)) / 2|
+      ≤ (|I - planarPred a₁ b₁ c₁| + |I - planarPred a₂ b₂ c₂|) / 2 := habs _ _
+    _ ≤ (max |I - planarPred a₁ b₁ c₁| |I - planarPred a₂ b₂ c₂| + max |I - planarPred a₁ b₁ c₁| |I - planarPred a₂ b₂ c₂|) / 2 :=
+      div_le_div_of_nonneg_right (add_le_add (le_max_left _ _) (le_max_right _ _)) (by norm_num)
+    _ = max |I - planarPred a₁ b₁ c₁| |I - planarPred a₂ b₂ c₂| := by ring
+
+end PlanarMerge
+
 end Hagi.Unified.Planar2D
