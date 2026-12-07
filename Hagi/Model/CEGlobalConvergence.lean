@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib
 import Hagi.Core.Concat
 import Hagi.Model.SoftmaxHead
+import Hagi.Model.SoftmaxPerturb
 import Hagi.Model.GatedCEDescent
 
 /-!
@@ -480,6 +481,182 @@ theorem lse_descent (a b : V → ℝ) :
     try exact Finset.sum_congr rfl (fun v _ => by ring)
   rw [hsoft] at hres
   linarith
+
+
+/-- **`lse` is 1-Lipschitz along a line in Euclidean norm:**
+`|lse (a + b) − lse a| ≤ √(∑ b v²)`. Proof: `G 1 − G 0 = G'(τ) = Σ softDef_v · b v`
+and Cauchy–Schwarz under the probability `softDef` (its sum is 1, each term ≤ 1):
+`(Σ p v · b v)² ≤ (Σ p v)·(Σ p v · b v²) ≤ Σ b v²`. -/
+theorem lse_line_lipschitz_one (a b : V → ℝ) :
+    Hagi.lse (a + b) - Hagi.lse a ≤ Real.sqrt (∑ v, b v * b v) := by
+  set G : ℝ → ℝ := fun s => Real.log (∑ v, Real.exp (a v + s * b v)) with hG
+  have hGd : ∀ x : ℝ, HasDerivAt G
+      ((∑ v, b v * Real.exp (a v + x * b v))
+        / ∑ v, Real.exp (a v + x * b v)) x :=
+    fun x => hasDerivAt_log_exp_sum_line a b x
+  have hcont : Continuous G := continuous_iff_continuousAt.2 fun x => (hGd x).continuousAt
+  have hdiff : DifferentiableOn ℝ G (Set.Ioo 0 1) := fun x _ =>
+    (hGd x).differentiableAt.differentiableWithinAt
+  obtain ⟨τ, hτ, hτd⟩ := exists_deriv_eq_slope G (by norm_num) hcont.continuousOn hdiff
+  rw [(hGd τ).deriv] at hτd
+  have hτ0 : (0:ℝ) < τ := hτ.1
+  have hτ1 : τ < 1 := hτ.2
+  have hbound : ∀ x : ℝ,
+      (∑ v, b v * Real.exp (a v + x * b v)) / ∑ v, Real.exp (a v + x * b v)
+        ≤ Real.sqrt (∑ v, b v * b v) := by
+    intro x
+    set S : ℝ := ∑ v, Real.exp (a v + x * b v) with hS
+    have hpos : 0 < S := exp_sum_line_pos a b x
+    have hS1 : (∑ v, b v * Real.exp (a v + x * b v)) / S = ∑ v, (Real.exp (a v + x * b v) / S) * b v := by
+      rw [Finset.sum_div]; exact Finset.sum_congr rfl fun v _ => by field_simp
+    rw [hS1]
+    have hle1 : ∀ v, Real.exp (a v + x * b v) / S ≤ 1 := fun v =>
+      (div_le_one hpos).2 (Finset.single_le_sum
+        (fun (k:V) (_ : k ∈ Finset.univ) => (Real.exp_pos (a k + x * b k)).le) (Finset.mem_univ v))
+    have hnn : ∀ v, 0 ≤ Real.exp (a v + x * b v) / S := fun v => (div_pos (Real.exp_pos _) hpos).le
+    have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+      (fun v => Real.exp (a v + x * b v) / S) (fun v => b v)
+    have hsq : (∑ v, (Real.exp (a v + x * b v) / S) ^ 2) ≤ 1 := by
+      calc ∑ v, (Real.exp (a v + x * b v) / S) ^ 2
+          ≤ ∑ v, Real.exp (a v + x * b v) / S :=
+            Finset.sum_le_sum fun v _ => by nlinarith [hnn v, hle1 v]
+        _ = 1 := by rw [← Finset.sum_div]; exact div_self hpos.ne'
+    have hbn : 0 ≤ ∑ v, b v * b v := Finset.sum_nonneg fun v _ => mul_self_nonneg _
+    have hcs' : (∑ v, (Real.exp (a v + x * b v) / S) * b v) ^ 2
+        ≤ (∑ v, b v * b v) := by
+      have h := hcs.trans (mul_le_mul_of_nonneg_right hsq
+        (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+      simpa [pow_two] using h
+    have h1 : (∑ v, (Real.exp (a v + x * b v) / S) * b v) ^ 2
+        ≤ (Real.sqrt (∑ v, b v * b v)) ^ 2 := by
+      rw [Real.sq_sqrt hbn]; exact hcs'
+    exact le_of_sq_le_sq h1 (Real.sqrt_nonneg _)
+  have hG0 : G 0 = Hagi.lse a := by
+    simp [hG, Hagi.lse]
+  have hG1 : G 1 = Hagi.lse (a + b) := by
+    show Real.log (∑ v, Real.exp (a v + 1 * b v)) = Hagi.lse (a + b)
+    congr 1
+    exact Finset.sum_congr rfl fun v _ => by simp [Pi.add_apply]
+  rw [hG0, hG1] at hτd
+  rw [sub_zero, div_one] at hτd
+  have := hbound τ
+  linarith
+
+/-- **`lse` is 1-Lipschitz along a line, symmetric form:** `|lse (a + b) − lse a| ≤ ‖b‖₂`. -/
+theorem lse_line_lipschitz_abs (a b : V → ℝ) :
+    |Hagi.lse (a + b) - Hagi.lse a| ≤ Real.sqrt (∑ v, b v * b v) := by
+  have h1 := lse_line_lipschitz_one a b
+  have h2 : Hagi.lse a - Hagi.lse (a + b) ≤ Real.sqrt (∑ v, (-b v) * (-b v)) := by
+    have := lse_line_lipschitz_one (a + b) (fun v => -b v)
+    have hab : a + b + (fun v => -b v) = a := by
+      funext v; simp [Pi.add_apply, Pi.neg_apply]
+    rw [hab] at this
+    simpa [sub_eq_add_neg] using this
+  simp only [neg_mul_neg] at h2
+  rw [abs_le]
+  exact ⟨by linarith, h1⟩
+
+
+/-- **Mean value bound along a line:** if `f` is continuous, differentiable everywhere with
+derivative bounded above by `C`, then `f 1 − f 0 ≤ C`. -/
+private theorem line_slope_le (f f' : ℝ → ℝ) (hcont : Continuous f)
+    (hd : ∀ x, HasDerivAt f (f' x) x) (C : ℝ) (h : ∀ x, f' x ≤ C) :
+    f 1 - f 0 ≤ C := by
+  have hdiff : DifferentiableOn ℝ f (Set.Ioo 0 1) := fun x _ =>
+    (hd x).differentiableAt.differentiableWithinAt
+  obtain ⟨τ, hτ, hτd⟩ := exists_deriv_eq_slope f (by norm_num) hcont.continuousOn hdiff
+  have hτ0 : (0:ℝ) < τ := hτ.1
+  have hτ1 : τ < 1 := hτ.2
+  rw [(hd τ).deriv] at hτd
+  have := h τ
+  rw [hτd] at this
+  field_simp at this
+  nlinarith
+
+/-- **One-hot CE is √2-Lipschitz in the logits (Euclidean):** `|CE (a + b) − CE a| ≤ √2·‖b‖₂`.
+Along the line `f t = lse (a + t·b) − (a y + t·b y)` the derivative is `Σ (p v − 𝟙_{v=y})·b v`;
+Cauchy–Schwarz and `ce_grad_l2_sq_le_two` (`‖p − e_y‖₂² ≤ 2`) give `|f'| ≤ √2·‖b‖₂`. -/
+theorem ce_line_lipschitz_sqrt_two {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    (a : V → ℝ) (y : V) (b : V → ℝ) :
+    |(Hagi.lse (a + b) - (a + b) y) - (Hagi.lse a - a y)|
+      ≤ Real.sqrt 2 * Real.sqrt (∑ v, b v * b v) := by
+  set G : ℝ → ℝ := fun s => Real.log (∑ v, Real.exp (a v + s * b v)) with hG
+  set f : ℝ → ℝ := fun s => G s - (a y + s * b y) with hf
+  have hGd : ∀ x : ℝ, HasDerivAt G
+      ((∑ v, b v * Real.exp (a v + x * b v))
+        / ∑ v, Real.exp (a v + x * b v)) x :=
+    fun x => hasDerivAt_log_exp_sum_line a b x
+  have hfd : ∀ x : ℝ, HasDerivAt f
+      ((∑ v, b v * Real.exp (a v + x * b v)) / ∑ v, Real.exp (a v + x * b v) - b y) x := by
+    intro x
+    have h2 : HasDerivAt (fun s => a y + s * b y) (b y) x := by
+      simpa [id, one_mul, add_comm] using (((hasDerivAt_id x).mul_const (b y)).add_const (a y))
+    exact (hGd x).sub h2
+  have hcont : Continuous f := continuous_iff_continuousAt.2 fun x => (hfd x).continuousAt
+  have hbound : ∀ x : ℝ,
+      |(∑ v, b v * Real.exp (a v + x * b v)) / ∑ v, Real.exp (a v + x * b v) - b y|
+        ≤ Real.sqrt 2 * Real.sqrt (∑ v, b v * b v) := by
+    intro x
+    set S : ℝ := ∑ v, Real.exp (a v + x * b v) with hS
+    have hpos : 0 < S := exp_sum_line_pos a b x
+    set p : V → ℝ := Hagi.Prelude.softDef (fun w => a w + x * b w) with hp
+    have hp0 : ∀ v, 0 ≤ p v := Hagi.Prelude.softDef_nonneg _
+    have hps : ∑ v, p v = 1 := Hagi.Prelude.softDef_sum_one _
+    have hnum : (∑ v, b v * Real.exp (a v + x * b v)) / S = ∑ v, p v * b v := by
+      rw [Finset.sum_div]
+      exact Finset.sum_congr rfl fun v _ => by
+        show b v * Real.exp (a v + x * b v) / S = p v * b v
+        rw [hp]; show _ = (Real.exp (a v + x * b v) / S) * b v
+        field_simp
+    have hby : b y = ∑ v, (if v = y then 1 else 0) * b v := by
+      simp
+    rw [hnum, hby, ← Finset.sum_sub_distrib,
+      Finset.sum_congr rfl (fun v _ => (sub_mul (p v) _ (b v)).symm)]
+    have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+      (fun v => p v - if v = y then 1 else 0) (fun v => b v)
+    have hgrad := Hagi.Model.SoftmaxPerturb.ce_grad_l2_sq_le_two p y hp0 hps
+    have hbnn : 0 ≤ ∑ v, b v * b v := Finset.sum_nonneg fun v _ => mul_self_nonneg _
+    have hb2 : ∑ v, b v ^ 2 = ∑ v, b v * b v := by simp [pow_two]
+    have heq : (∑ v, (p v - if v = y then 1 else 0) * b v) ^ 2
+        ≤ (Real.sqrt 2 * Real.sqrt (∑ v, b v * b v)) ^ 2 := by
+      have h1 : (∑ v, (p v - if v = y then 1 else 0) * b v) ^ 2
+          ≤ (∑ v, (p v - if v = y then 1 else 0) ^ 2) * ∑ v, b v ^ 2 := by
+        simpa [mul_comm, hb2] using hcs
+      have h2 : (∑ v, (p v - if v = y then 1 else 0) ^ 2) * ∑ v, b v ^ 2
+          ≤ (Real.sqrt 2 * Real.sqrt (∑ v, b v * b v)) ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt (by norm_num), Real.sq_sqrt hbnn]
+        have : ∑ v, b v ^ 2 = ∑ v, b v * b v := hb2
+        nlinarith [hgrad]
+      exact h1.trans h2
+    have hnn : 0 ≤ Real.sqrt 2 * Real.sqrt (∑ v, b v * b v) :=
+      mul_nonneg (by positivity) (Real.sqrt_nonneg _)
+    rw [abs_le]
+    constructor
+    · have hneg : (-(∑ v, (p v - if v = y then 1 else 0) * b v)) ^ 2
+          ≤ (Real.sqrt 2 * Real.sqrt (∑ v, b v * b v)) ^ 2 := by
+        rw [neg_pow_two]; exact heq
+      simpa using (neg_le_neg_iff).2 (le_of_sq_le_sq hneg hnn)
+    · exact le_of_sq_le_sq heq hnn
+  have hf0 : f 0 = Hagi.lse a - a y := by
+    simp only [hf, hG, zero_mul, add_zero, Hagi.lse]
+  have hf1 : f 1 = Hagi.lse (a + b) - (a + b) y := by
+    simp only [hf, hG, one_mul, Hagi.lse, Pi.add_apply]
+  have hup : f 1 - f 0 ≤ Real.sqrt 2 * Real.sqrt (∑ v, b v * b v) :=
+    have hb := fun x => (abs_le.mp (hbound x)).2
+    line_slope_le f (fun x => (∑ v, b v * Real.exp (a v + x * b v))
+      / ∑ v, Real.exp (a v + x * b v) - b y) hcont hfd _ hb
+  have hlo : -f 1 - (-f 0) ≤ Real.sqrt 2 * Real.sqrt (∑ v, b v * b v) := by
+    refine line_slope_le (fun t => -f t)
+      (fun x => -((∑ v, b v * Real.exp (a v + x * b v))
+        / ∑ v, Real.exp (a v + x * b v) - b y)) hcont.neg (fun x => (hfd x).neg) _ ?_
+    intro x
+    have := (abs_le.mp (hbound x)).1
+    linarith
+  rw [hf0, hf1] at hup hlo
+  rw [abs_le]
+  constructor
+  · linarith
+  · exact hup
 
 end Smoothness
 
