@@ -2404,3 +2404,14 @@ widenOpt) с drop: Opt `dE/2`, Quant `λ_B·dB/2`, Grow `0`, Widen+Opt `dE/2 −
 по этим 4 типам, считать `drop_t` и assert `Σ drop_t ≥ 0` за окно (в т.ч. widen-пары:
 widen без последующего opt в том же окне — нарушение, rollback). Это сертификат
 «прогресс не хуже стартового» для всей смешанной траектории (Ψ₄ ≤ ψ₄₀ навсегда).
+
+14r. **KernelRacer по стоимости единицы выигрыша (доказано `kernel_select_gain_cost`,
+`kernel_select_gain_regret`, `kernel_switch_justified`).** Выбирать ядро не по min wall
+(`kernel_select_min_wall`), а по **min `T/Δ`** (wall / certified gain per step): это минимум
+FLOPs на nat снижения CE. Regret при зашумлении ≤ 2δ. Правило в `KernelRacer`: для каждого
+кандидата k измерять `wall_k` и `Δ_k` (Bennett gain на probe-batch из 256 B), ранжировать по
+`wall_k/Δ_k`; смена текущего ядра — только если `T_new/T_cur ≤ Δ_new/Δ_cur` (иначе racer
+«прыгает» на быстрое, но слабое ядро). 14p принято в `39d9eea` ✓ (`widen_paid` с порогом
+2·λ_B·δB). 13l: `HAGI_MIX_W=1.0` по умолчанию — паралич снят де-факто; при `mix_w < 1`
+`mixed_loss` в градиенте допустима только если trunk-градиент не режется (13l теория:
+`mix_grad_scale_le_pure` — шаг по pure CE безопасен для mix, обратное неверно).

@@ -40,4 +40,47 @@ theorem exists_min_measure {ι : Type} [Fintype ι] [Nonempty ι] (Tm : ι → �
   obtain ⟨sel, hsel⟩ := Finset.exists_min_image (Finset.univ : Finset ι) Tm (Finset.univ_nonempty)
   exact ⟨sel, fun j => hsel.2 j (Finset.mem_univ j)⟩
 
+section GainPerWall
+
+/-- **Стоимость единицы выигрыша**: время шага / certified gain per step. Ядро с
+минимальным `T/Δ` даёт минимум FLOPs на nat снижения CE (цель «максимальное качество
+при минимальных вычислениях»). -/
+noncomputable def gainCost (T Δ : ι → ℝ) (k : ι) : ℝ := T k / Δ k
+
+/-- **Выбор ядра по min T/Δ оптимален по total FLOPs для целевого выигрыша G.** Если `sel`
+минимизирует `T/Δ`, то для любого k и цели G: `T(sel)·G/Δ(sel) ≤ T(k)·G/Δ(k)` —
+число шагов `G/Δ` × время шага. Смена ядра оправдана iff `T'/T ≤ Δ'/Δ`. -/
+theorem kernel_select_gain_cost {ι : Type} [Fintype ι] [Nonempty ι] (T Δ : ι → ℝ) (sel : ι)
+    (hΔ : ∀ k, 0 < Δ k) (hsel : ∀ j, T sel / Δ sel ≤ T j / Δ j) (G : ℝ) (hG : 0 ≤ G) (k : ι) :
+    T sel * (G / Δ sel) ≤ T k * (G / Δ k) := by
+  have h1 := hsel k
+  have h2 : T sel * (G / Δ sel) = G * (T sel / Δ sel) := by ring
+  have h3 : T k * (G / Δ k) = G * (T k / Δ k) := by ring
+  rw [h2, h3]
+  exact mul_le_mul_of_nonneg_left h1 hG
+
+/-- **Regret при зашумлённом T/Δ: `T sel/Δ sel ≤ T best/Δ best + 2δ/Δmin`.** Если измеренное
+`T/Δ` отличается от истинного не более чем на δ (по всем k), выбор min даёт regret ≤ 2δ
+по стоимости единицы выигрыша. -/
+theorem kernel_select_gain_regret {ι : Type} [Fintype ι] [Nonempty ι] (T Δ c : ι → ℝ) (δ : ℝ)
+    (hδ : ∀ k, |T k / Δ k - c k| ≤ δ) (sel : ι) (hsel : ∀ j, c sel ≤ c j) (best : ι) :
+    T sel / Δ sel ≤ T best / Δ best + 2 * δ := by
+  have h1 := hsel best
+  have h2 := abs_sub_abs_le_abs_sub (T sel / Δ sel) (c sel) |>.trans (hδ sel)
+  have h3 := abs_sub_abs_le_abs_sub (T best / Δ best) (c best) |>.trans (hδ best)
+  have h2' : T sel / Δ sel - c sel ≤ δ := (abs_le.1 (hδ sel)).2
+  have h3' : -δ ≤ T best / Δ best - c best := (abs_le.1 (hδ best)).1
+  linarith
+
+/-- **Смена ядра оправдана iff `T'/T ≤ Δ'/Δ`** (сравнение с текущим ядром). -/
+theorem kernel_switch_justified {ι : Type} [Fintype ι] [Nonempty ι] (T Δ : ι → ℝ)
+    (cur new : ι) (h : T new / Δ new ≤ T cur / Δ cur) (G : ℝ) (hG : 0 ≤ G) :
+    T new * (G / Δ new) ≤ T cur * (G / Δ cur) := by
+  have h2 : T new * (G / Δ new) = G * (T new / Δ new) := by ring
+  have h3 : T cur * (G / Δ cur) = G * (T cur / Δ cur) := by ring
+  rw [h2, h3]
+  exact mul_le_mul_of_nonneg_left h hG
+
+end GainPerWall
+
 end Hagi.Architecture.KernelSelect
