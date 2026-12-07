@@ -801,6 +801,21 @@ theorem tol_fixed_cumulative_unbounded (tol : ℝ) (T : ℕ) (grow : ℕ → ℝ
         Finset.sum_le_sum fun t ht => hg t (Finset.mem_range.mp ht)
     _ = T * tol := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range]
 
+/-- **Геометрическая сумма ограничена:** `∑_{t<T} tol₀·ρ^t ≤ tol₀/(1−ρ)` при `ρ ∈ [0,1)`. -/
+theorem geom_sum_le_bound (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (T : ℕ) :
+    ∑ t ∈ Finset.range T, tol0 * ρ ^ t ≤ tol0 / (1 - ρ) := by
+  have h1 : 0 < 1 - ρ := by linarith
+  rw [le_div_iff₀ h1, mul_comm]
+  have h2 : (1 - ρ) * ∑ t ∈ Finset.range T, tol0 * ρ ^ t = tol0 * (1 - ρ ^ T) := by
+    rw [Finset.mul_sum,
+      Finset.sum_congr rfl (fun t _ => by ring :
+        ∀ t ∈ Finset.range T, (1 - ρ) * (tol0 * ρ ^ t) = tol0 * ((1 - ρ) * ρ ^ t)),
+      ← Finset.mul_sum, ← Finset.mul_sum, ← Hagi.Foundations.geom_telescope]
+  have hp1 : ρ ^ T ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+  rw [h2]
+  have hle : 1 - ρ ^ T ≤ 1 := sub_le_self _ (pow_nonneg hρ0 _)
+  simpa using mul_le_mul_of_nonneg_left hle htol0
+
 /-- **Затухающий толеранс `tol_t = tol₀·ρ^t`, `ρ ∈ [0,1)` — суммарный бюджет забывания
   ограничен** `tol₀/(1−ρ)` независимо от числа шагов (при фиксированном `tol₀` бюджет
   растёт как `T·tol₀`). Совместно с `radius_eventually_le`: пока `tol_t > radius_t`
@@ -840,6 +855,39 @@ theorem tol_decaying_eventually_le (tol0 ρ ε : ℝ) (htol0 : 0 ≤ tol0) (hρ0
   obtain ⟨t₀, ht₀⟩ := Filter.eventually_atTop.1 hev
   refine ⟨t₀, fun t ht => ?_⟩
   exact le_of_lt (ht₀ t ht)
+
+
+/-- **Power of the worst gate needs `tol ≥ radius`:** if the measured growth is
+deterministically bounded by `mu_star` and `mu_star < tol + radius`, a rollback can never fire — the gate
+is blind to any true growth up to `mu_star`. Hence a tolerance below the EB-radius turns the gate
+into "never roll back" (no false rollbacks, but no true ones either). -/
+theorem worst_gate_blind_below_radius (tol radius mu_star : ℝ)
+    (hbound : ∀ mean : ℝ, mean ≤ mu_star) (hblind : mu_star < tol + radius) :
+    ¬ ∃ mean : ℝ, mean - radius > tol := by
+  rintro ⟨mean, h⟩
+  have := hbound mean
+  linarith
+
+/-- **Tolerance with an EB floor:** `tol_t = max (tol₀·ρ^t) (radius t)` keeps the gate powered
+(true growth above `tol_t + radius_t` is detectable) and bounds the forgetting budget by
+`tol₀/(1−ρ)` plus the sum of the radii over the horizon. -/
+theorem tol_floor_sum_bound (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (T : ℕ)
+    (radius : ℕ → ℝ) (hr0 : ∀ t, 0 ≤ radius t) (grow : ℕ → ℝ)
+    (hg : ∀ t < T, grow t ≤ max (tol0 * ρ ^ t) (radius t)) :
+    ∑ t ∈ Finset.range T, grow t ≤ tol0 / (1 - ρ) + ∑ t ∈ Finset.range T, radius t := by
+  have h1 : ∑ t ∈ Finset.range T, grow t
+      ≤ ∑ t ∈ Finset.range T, (tol0 * ρ ^ t + radius t) := by
+    refine Finset.sum_le_sum fun t ht => ?_
+    have ha : 0 ≤ tol0 * ρ ^ t := mul_nonneg htol0 (pow_nonneg hρ0 _)
+    have hb : 0 ≤ radius t := hr0 t
+    exact (hg t (Finset.mem_range.mp ht)).trans (by
+      by_cases h : tol0 * ρ ^ t ≤ radius t
+      · rw [max_eq_right h]; linarith
+      · rw [max_eq_left (le_of_not_ge h)]; linarith)
+  rw [Finset.sum_add_distrib] at h1
+  have h2 : ∑ t ∈ Finset.range T, tol0 * ρ ^ t ≤ tol0 / (1 - ρ) :=
+    geom_sum_le_bound tol0 ρ htol0 hρ0 hρ1 T
+  linarith
 
 end DecayTol
 

@@ -3057,3 +3057,16 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   констант (или `hagi/base/gpu.py`/`hagi/models/optimal_lm.py`-эквиваленты: lr Muon, ns_iters,
   momentum, wd, Adam β, commit_eps, z_lcb), либо подтвердить, что более не используются
   (тогда они уйдут из таблицы в раздел «removed»).
+
+16t. **Floor для затухающего worst-допуска (доказано `worst_gate_blind_below_radius`, `geom_sum_le_bound`,
+  `tol_floor_sum_bound`; дополняет 16p).** Если `tol_t < radius_t` (EB-радиус домена при текущем `n`) и
+  измеренный рост ограничен `mu_star < tol_t + radius_t`, откат не сработает никогда — гейт слеп к любому
+  истинному росту до `mu_star`. Поэтому расписание 16p обязано иметь floor: `tol_t = max(tol₀·ρ^{t−t_r}, radius_t)`;
+  тогда гейт остаётся «мощным» (истинный рост `≥ tol_t + radius_t` обнаруживается с вероятностью ≥ 1 − α) и
+  бюджет забывания за горизонт `T` ограничен: `Σ_t grow_t ≤ tol₀/(1−ρ) + Σ_t radius_t`. Правила для
+  `HAGI_v2` (`_worst_exceeds`, `WORST_TOL_ROLLBACK`): (1) `tol_t = max(WORST_TOL·0.5^{(t−t_r)/T_half},
+  paired_margin_eb(worst_diff, n_states=1))`, `T_half = 2·T_warm`, `t_r` — последний успешный ремонт;
+  (2) `radius_t` считать из текущего окна `n_t` (растёт с данными ⇒ floor опускается сам);
+  (3) логировать `tol_t`, `radius_t`, `Σ grow` (ключ `forget_budget_spent`); (4) откат по
+  `grow − radius_t > tol_t` без изменений (`worst_gate_certified_false_rollback` в силе для каждого `t`).
+  Тест: при `n` = 2⁴, 2⁸, 2¹² окнам соответствует floor 0.16 / 0.04 / 0.01 нат — толеранс не ниже.
