@@ -174,6 +174,27 @@ theorem widen_payback_dB_upper (lamB δB η gmin ρ : ℝ) (k : ℕ)
   refine (le_div_iff₀ (by linarith : 0 < 2 * lamB)).2 ?_
   nlinarith [hpay, h2]
 
+/-- **Самосогласованная окупаемость: если свободная доля после widen пропорциональна
+новому блоку, `ρ = δB/λ_B` (новые оси полностью свободны, биты блока `λ_B·δB`), то
+условие 14t `2λ_B·δB ≤ k·η·√ρ·gmin²` равносильно `√δB ≤ k·η·gmin²/(2λ_B)`, т.е.
+`δB ≤ (k·η·gmin²/(2·λ_B))²`. Это оптимальный размер блока роста: малый блок даёт
+мало свободы (шаг ≤ √ρ·‖g‖), большой — дорого стоит; квадратичная граница замыкает
+оба ограничения. -/
+theorem widen_payback_selfconsistent (lamB δB η gmin : ℝ) (k : ℕ)
+    (hlamB : 0 < lamB) (hδB : 0 < δB) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k)
+    (hρ : lamB * (2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ δB) :
+    2 * lamB * δB ≤ (k : ℝ) * η * Real.sqrt (δB / lamB) * gmin ^ 2 := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hA : (0:ℝ) < (k : ℝ) * η * gmin ^ 2 := by positivity
+  -- из hρ: λ_B·(2λ_B δB/(kη gmin²))² ≤ δB  ⇔  (2λ_B δB/(kη gmin²))² ≤ δB/λ_B
+  have hρ' : (2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ δB / lamB := by
+    exact (le_div_iff₀ hlamB).mpr (by rw [mul_comm]; exact hρ)
+  have h1 : 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt (δB / lamB) := by
+    have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
+    exact (Real.le_sqrt h1' (div_pos hδB hlamB).le).mpr hρ'
+  rw [div_le_iff₀ hA] at h1
+  convert h1 using 1 <;> ring
+
 end Payback
 
 end Hagi.Step.GPM
