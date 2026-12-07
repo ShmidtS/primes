@@ -79,6 +79,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [CausalCortexFiber.lean](Hagi/Causality/CausalCortexFiber.lean) — **MDL-правило добавления ребра:** ребро `e` с вкладом в CE `ΔCE = CE(k) − CE(k+1) > 0` добавляется ⇔ `ΔCE ≥ λ·ln d` (стоимость кодирования родителя). Эквивалентно: MDL-цель `CE(k) + λ·C(d,k)` не возрастает. — `mdl_edge_rule`
 - [DoExploration.lean](Hagi/Causality/DoExploration.lean) — **Do-exploration доминирует:** наблюдение даёт `0`, вмешательство даёт `ln 2 > 0`. Правило для `GainRenewal`: действие исследования `a` оправдано, когда `I(G; Y | do(a)) − I(G; Y | obs) ≥ cost(a)`; для XOR-конфаундеров разность равна `ln 2`. — `do_beats_obs`
+- [HorizonGate.lean](Hagi/Causality/HorizonGate.lean) — **Удвоение бит состояния:** `ε → ε/2` отодвигает горизонт ровно на `ln 2 / λ`. — `horizon_bits_gain`
 
 ## Hagi/Cert/
 
@@ -403,6 +404,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `ivf_scan_double_count`/`ivf_exists_cluster_recall` | **IVF recall (3-means MIPS)**: double-counting Σ_c |{q : c ∈ scanned q}| = nprobe·|Q| ⇒ ∃ кластер с долей сканирующих запросов ≥ nprobe/C; worst-case кластер может быть 0 ⇒ для C=3 нужен nprobe=3 либо MIPS-консистентность центроидов | proved |
   | `obs_mutual_zero`/`do_mutual_log_two`/`do_beats_obs` | **Do-exploration**: XOR-механизм Y = X₁⊕X₂ — I(X₁;Y)=0 при наблюдении, I(X₂;Y)=ln 2 после do(X₁:=a) ⇒ GainRenewal учитывает I(G;Y|do(a)) − I(G;Y|obs) ≥ cost(a) | proved |
   | `mdlCost_dense`/`fiber_saving_nonneg`/`mdl_edge_rule` | **CausalCortexFiber**: MDL-стоимость структуры (d+k)·ln d; плотный DAG (d+d(d−1)/2)·ln d; фибр с k рёбрами экономит (d(d−1)/2−k)·ln d ≥ 0; ребро добавляется ⇔ ΔCE ≥ λ·ln d | proved |
+  | `horizon_gate_valid`/`horizon_gate_skip_faster`/`horizon_bits_gain` | **HorizonGate**: t*_k = ln(Δ/ε_k)/λ_k; gate = первый масштаб с t ≤ t*_k ⇒ δ_k t ≤ Δ; масштаб с t* < t даёт границу > Δ; ε→ε/2 сдвигает горизонт на ln2/λ | proved |
 - [MachineBridge.lean](Hagi/Model/MachineBridge.lean) — END-TO-END: машинный цикл в размерности n даёт ФАКТИЧЕСКИЙ спад энергии состояния обучения. Все величины — вычисленные функции весов; леджер сжатия — `compress_energy_ledger`; мост параметров — `machine_param_bridge`. Строгость (hstrict): погрешность шаг+кв… — `machine_actual_descent_n`
 - [MambaSSM.lean](Hagi/Model/MambaSSM.lean) — при c > 0, κ > 0 и κ < T: c·T·κ < c·T·T. — `ssm_linear_cost_lt`
 - [MeasuredEffects.lean](Hagi/Model/MeasuredEffects.lean) — для MS, содержащего способность, бюджет и типизированные эффекты: эффекты шага отождествляются с measure(S, batch), а trainStep_budget_balance даёт (формулировка обрывается в оригинале). — `trainStep_measured`, `trainStep_budget_balance`
