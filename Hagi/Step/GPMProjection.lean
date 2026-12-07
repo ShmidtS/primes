@@ -384,4 +384,35 @@ theorem projOut_avg_norm_le (U : Fin k → (Fin n → ℝ)) (a b : Fin n → ℝ
 
 end MergeLinear
 
+section GpmPolar
+
+/-- **Порядок `GPM → Polar`: полярная факторизация сохраняет левое ядро U.** Полярный фактор
+аппроксимируется многочленом `p(GGᵀ)·G` (PolarExpress / Table3, любая нечётная цепочка). Если
+`U·G = 0` (G уже спроецирован: `G = P_U G`), то `U·(GGᵀ)^k·G = 0` для всех k — потому
+`U·p(GGᵀ)·G = 0` точно. Обратный порядок (`Polar G`, затем `P_U`) восстанавливает ядро
+проекцией, но ортогональное выравнивание теряется. -/
+theorem gpm_polar_kernel_pow {κ ν μ : Type} [Fintype κ] [Fintype ν] [Fintype μ] [DecidableEq ν] [DecidableEq μ]
+    (U : Matrix κ ν ℝ) (G : Matrix ν μ ℝ) (hker : U * G = 0) (j : ℕ) :
+    U * ((G * Matrix.transpose G) ^ j * G) = 0 := by
+  induction j with
+  | zero => simpa using hker
+  | succ j ih =>
+      have hassoc : U * ((G * Matrix.transpose G) ^ (j + 1) * G)
+          = (U * ((G * Matrix.transpose G) ^ j * G)) * (Matrix.transpose G * G) := by
+        rw [pow_succ]
+        simp only [Matrix.mul_assoc]
+      rw [hassoc, ih, Matrix.zero_mul]
+
+/-- **Следствие для полярного многочлена `p(GGᵀ)·G = Σ_j c_j·(GGᵀ)^j·G`:**
+`U·p(GGᵀ)·G = 0` точно (любые коэффициенты c). -/
+theorem gpm_polar_kernel_poly {κ ν μ : Type} [Fintype κ] [Fintype ν] [Fintype μ] [DecidableEq ν] [DecidableEq μ]
+    (U : Matrix κ ν ℝ) (G : Matrix ν μ ℝ) (hker : U * G = 0) (c : ℕ → ℝ) (K : ℕ) :
+    U * (∑ j ∈ Finset.range (K + 1), (c j : ℝ) • ((G * Matrix.transpose G) ^ j * G)) = 0 := by
+  rw [Matrix.mul_sum]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  have h := gpm_polar_kernel_pow (κ := κ) (ν := ν) (μ := μ) U G hker j
+  rw [Matrix.mul_smul, h, smul_zero]
+
+end GpmPolar
+
 end Hagi.Step.GPM
