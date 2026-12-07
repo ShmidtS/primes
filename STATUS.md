@@ -35,6 +35,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `merge_cycle_flops_iff` | **Merger-цикл по FLOPs**: (T_a+T_b)/(Δ_a+Δ_b) ≤ T_s/Δ_s ⇔ (T_a+T_b)·Δ_s ≤ T_s·(Δ_a+Δ_b) — специализация веток должна окупать удвоение времени (14r × 14x) | proved |
 - [LiveDelta.lean](Hagi/Architecture/LiveDelta.lean) — ранг низкорангового блока Aᵀ·B не превосходит мощности внутреннего индексного типа r. — `block_rank_le`, `Fintype.card`
 - [ManifoldHyperConn.lean](Hagi/Architecture/ManifoldHyperConn.lean) — гипотезы в форме посылок: неотрицательные элементы, суммы строк = 1, суммы столбцов = 1; Sinkhorn-балансировка не нужна и не утверждается. — `IsRowStochastic`, `IsDoublyStochastic`
+  | `mhcLite`/`mhcLite_doubly_stochastic` | **mHC-lite (многогранник Биркгофа)**: M = Σ α_p·P(σ_p), α = softmax(w) — IsDoublyStochastic точно за один проход, без Sinkhorn-итераций (закрывает внешнюю посылку IsDoublyStochastic конструктивным слоем) | proved |
 - [OrthoInjection.lean](Hagi/Architecture/OrthoInjection.lean) — при ортонормальных столбцах U остаток проекции удовлетворяет Uᵀ·(A − U·(Uᵀ·A)) = 0. — `fiberSplitOrtho`, `IsOrthoCol`
 - [ResidualSplit.lean](Hagi/Architecture/ResidualSplit.lean) — по определению ResidualGateOn(η, E, C, P) ↔ η·E − C − P > 0. — `residual_gate_two_sided`, `ResidualGateOn`
 - [SpaceDecoupling.lean](Hagi/Architecture/SpaceDecoupling.lean) — **Nonzero capacity on R**: a nonzero complement direction v is fixed by P_R, so the R-coordinates genuinely move under such an update. — `spaceDecoupling_capacity`

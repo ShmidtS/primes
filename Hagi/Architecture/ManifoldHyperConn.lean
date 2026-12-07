@@ -5,6 +5,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Tactic
 import Hagi.Core.ErrorProp
+import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
 # Manifold hyper-connectivity: doubly stochastic mixing is an L2 contraction
@@ -113,5 +114,59 @@ theorem mhc_stack_no_growth {n : Type*} [Fintype n] [DecidableEq n]
     (fun p hp => rowStochastic_opNorm_le_one p.1 (hM p hp).1)
     (fun p hp => by rw [hres p hp]; exact norm_zero.le)
   simpa using h
+
+section MHCLite
+
+/-- **mHC-lite: смесь матриц перестановок (многогранник Биркгофа).**
+`M(w) = Σ_p α_p(w)·P(σ_p)` с `α = softmax(w)` — выпуклая комбинация матриц перестановок.
+Дважды стохастична ТОЧНО за один прямой проход: без Sinkhorn-итераций. -/
+noncomputable def mhcLite {m : ℕ} (w : Fin m → ℝ) {n : Type} [Fintype n] [DecidableEq n]
+    (σs : Fin m → Equiv.Perm n) : Matrix n n ℝ :=
+  fun i j => (∑ p, (Real.exp (w p) / ∑ q, Real.exp (w q)) * (Equiv.Perm.permMatrix ℝ (σs p)) i j)
+
+theorem mhcLite_nonneg {m : ℕ} (w : Fin m → ℝ) {n : Type} [Fintype n] [DecidableEq n]
+    (σs : Fin m → Equiv.Perm n) (i j : n) : 0 ≤ mhcLite w σs i j := by
+  unfold mhcLite
+  exact Finset.sum_nonneg fun p _ => mul_nonneg (div_nonneg (Real.exp_nonneg _) (Finset.sum_nonneg fun q _ => Real.exp_nonneg _))
+    (by simp [Equiv.Perm.permMatrix, PEquiv.toMatrix, ite_nonneg, zero_le_one])
+
+theorem permMatrix_row_sum {n : Type} [Fintype n] [DecidableEq n] (σ : Equiv.Perm n) (i : n) :
+    ∑ j, (Equiv.Perm.permMatrix ℝ σ) i j = 1 := by
+  unfold Equiv.Perm.permMatrix PEquiv.toMatrix
+  simp
+
+theorem permMatrix_col_sum {n : Type} [Fintype n] [DecidableEq n] (σ : Equiv.Perm n) (j : n) :
+    ∑ i, (Equiv.Perm.permMatrix ℝ σ) i j = 1 := by
+  unfold Equiv.Perm.permMatrix PEquiv.toMatrix
+  rw [Finset.sum_eq_single (Equiv.symm σ j)]
+  · simp
+  · intro b _ hb
+    have : σ b ≠ j := fun h => hb ((Equiv.symm_apply_apply σ b).symm.trans (congrArg (Equiv.symm σ) h))
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix, this]
+  · intro h; exact absurd (Finset.mem_univ _) h
+
+/-- **MAIN: mHC-lite дважды стохастична точно** (softmax-веса неотрицательны и суммируются в 1;
+каждая `P(σ_p)` дважды стохастична; выпуклая комбинация сохраняет суммы строк/столбцов). -/
+theorem mhcLite_doubly_stochastic {m : ℕ} (w : Fin m → ℝ) {n : Type} [Fintype n] [DecidableEq n]
+    (σs : Fin m → Equiv.Perm n) (hm : 0 < m) : IsDoublyStochastic (mhcLite w σs) := by
+  have hne : (Finset.univ : Finset (Fin m)).Nonempty := by
+    exact ⟨⟨0, hm⟩, Finset.mem_univ _⟩
+  have hα : ∑ p, (Real.exp (w p) / ∑ q, Real.exp (w q)) = 1 := by
+    rw [← Finset.sum_div]
+    exact div_self (Finset.sum_pos (fun q _ => Real.exp_pos (w q)) hne).ne'
+  have hswap : ∀ (i j : n), True := fun i j => trivial
+  refine ⟨⟨fun i j => mhcLite_nonneg w σs i j, fun i => ?_⟩, fun j => ?_⟩
+  · unfold mhcLite
+    rw [Finset.sum_comm]
+    rw [Finset.sum_congr rfl fun p _ => (Finset.mul_sum _ _ _).symm]
+    simp only [permMatrix_row_sum, mul_one]
+    exact hα
+  · unfold mhcLite
+    rw [Finset.sum_comm]
+    rw [Finset.sum_congr rfl fun p _ => (Finset.mul_sum _ _ _).symm]
+    simp only [permMatrix_col_sum, mul_one]
+    exact hα
+
+end MHCLite
 
 end Hagi.Architecture.ManifoldHyperConn
