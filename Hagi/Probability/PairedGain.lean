@@ -789,4 +789,66 @@ theorem admit_two_conditions_half_delta {V : Type} [Fintype V] [Nonempty V] (q :
   rw [show δ / 2 + δ / 2 = δ by ring] at h
   exact h
 
+section DecayTol
+
+/-- **Фиксированный толеранс — неограниченный бюджет забывания:** гейт `grow_t ≤ tol`
+  за `T` шагов пропускает суммарный рост до `T·tol` (линейный рост; код `WORST_TOL = 0.25`). -/
+theorem tol_fixed_cumulative_unbounded (tol : ℝ) (T : ℕ) (grow : ℕ → ℝ)
+    (hg : ∀ t < T, grow t ≤ tol) :
+    ∑ t ∈ Finset.range T, grow t ≤ T * tol := by
+  calc ∑ t ∈ Finset.range T, grow t ≤ ∑ _t ∈ Finset.range T, tol :=
+        Finset.sum_le_sum fun t ht => hg t (Finset.mem_range.mp ht)
+    _ = T * tol := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range]
+
+/-- Тождество геометрической суммы: `(1 − ρ)·∑_{k<N} ρ^k = 1 − ρ^N`. -/
+theorem geom_sum_mul_one_sub (ρ : ℝ) (N : ℕ) :
+    (1 - ρ) * ∑ k ∈ Finset.range N, ρ ^ k = 1 - ρ ^ N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, mul_add, ih, pow_succ]
+    ring
+
+/-- **Затухающий толеранс `tol_t = tol₀·ρ^t`, `ρ ∈ [0,1)` — суммарный бюджет забывания
+  ограничен** `tol₀/(1−ρ)` независимо от числа шагов (при фиксированном `tol₀` бюджет
+  растёт как `T·tol₀`). Совместно с `radius_eventually_le`: пока `tol_t > radius_t`
+  гейт остаётся различимым; выбирая `ρ = 1 − tol₀/ε∞·…` нет — `ρ` фиксирован,
+  `tol_t → 0`, поэтому спад следует останавливать на уровне `radius_t(n_t)`. -/
+theorem tol_decaying_sum_bounded (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (T : ℕ)
+    (grow : ℕ → ℝ) (hg : ∀ t < T, grow t ≤ tol0 * ρ ^ t) :
+    ∑ t ∈ Finset.range T, grow t ≤ tol0 / (1 - ρ) := by
+  have hsum : ∑ t ∈ Finset.range T, tol0 * ρ ^ t = tol0 * ∑ t ∈ Finset.range T, ρ ^ t := by
+    rw [Finset.mul_sum]
+  have h1 : 0 < 1 - ρ := by linarith
+  have hpos : 0 ≤ ∑ t ∈ Finset.range T, ρ ^ t := by
+    exact Finset.sum_nonneg fun t _ => pow_nonneg hρ0 _
+  calc ∑ t ∈ Finset.range T, grow t ≤ ∑ t ∈ Finset.range T, tol0 * ρ ^ t :=
+        Finset.sum_le_sum fun t ht => hg t (Finset.mem_range.mp ht)
+    _ = tol0 * ∑ t ∈ Finset.range T, ρ ^ t := hsum
+    _ ≤ tol0 / (1 - ρ) := by
+      have h2 : (1 - ρ) * (tol0 * ∑ t ∈ Finset.range T, ρ ^ t) = tol0 * (1 - ρ ^ T) := by
+        rw [mul_left_comm (1 - ρ), geom_sum_mul_one_sub]
+      have hp1 : ρ ^ T ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+      rw [le_div_iff₀ h1, mul_comm, h2]
+      have hle : 1 - ρ ^ T ≤ 1 := sub_le_self _ (pow_nonneg hρ0 _)
+      simpa using mul_le_mul_of_nonneg_left hle htol0
+
+/-- **Затухающий толеранс падает ниже любого `ε > 0`:** при `ρ ∈ [0,1)` найдётся `t₀` с
+  `tol₀·ρ^t ≤ ε` для всех `t ≥ t₀` (`tol_t → 0`). -/
+theorem tol_decaying_eventually_le (tol0 ρ ε : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ)
+    (hρ1 : ρ < 1) (he : 0 < ε) :
+    ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t → tol0 * ρ ^ t ≤ ε := by
+  have h : Filter.Tendsto (fun t : ℕ => tol0 * ρ ^ t) Filter.atTop (nhds 0) := by
+    have htp : Filter.Tendsto (fun t : ℕ => ρ ^ t) Filter.atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_abs_lt_one (by rw [abs_of_nonneg hρ0]; exact hρ1)
+    simpa using htp.const_mul tol0
+  have hmem : Set.Iio ε ∈ nhds (0:ℝ) :=
+    IsOpen.mem_nhds (isOpen_Iio) (by rw [Set.mem_Iio]; linarith)
+  have hev := h.eventually hmem
+  obtain ⟨t₀, ht₀⟩ := Filter.eventually_atTop.1 hev
+  refine ⟨t₀, fun t ht => ?_⟩
+  exact le_of_lt (ht₀ t ht)
+
+end DecayTol
+
 end Hagi.Probability.PairedGain

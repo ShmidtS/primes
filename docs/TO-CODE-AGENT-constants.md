@@ -2998,3 +2998,20 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   норма ряда ключа `‖y‖²` не растёт ⇒ FOOF (first-of-out-of-focus) калибровка `f_i = ‖k_i‖/max_j‖k_j‖`
   остаётся валидной без перенормировки. Тест: для k ∈ {1, 4, 16}, β ∈ {0.5, 1, 1.5, 2}: норма после
   forget ≤ нормы до (atol 1e-9); при β = 2.5 — усилении хотя бы на одном ряде.
+
+16p. **Бюджет забывания worst-гейта: фиксированный vs затухающий толеранс (доказано
+  `tol_fixed_cumulative_unbounded`, `tol_decaying_sum_bounded`, `tol_decaying_eventually_le`;
+  пункт «ParetoExecution ε_t → 0» отчёта — уточнение: `MIN_GAIN`/`FIBER_MIN_GAIN` — это floor `g₀`,
+  а не допуск; допуск уже убывает как EB-радиус `radius_eventually_le`. Фиксированным остаётся
+  `WORST_TOL = 0.25` / `WORST_TOL_ROLLBACK` / `FORGET_TOL`.)** Гейт `grow_t ≤ tol` при
+  постоянном `tol` за `T` шагов допускает суммарное забывание `T·tol` (растёт линейно — за 10⁴ шагов
+  до 2500 нат по одному домену). При `tol_t = tol₀·ρ^t`, `ρ ∈ [0,1)`: `∑_t grow_t ≤ tol₀/(1−ρ)`
+  (ограничен) и `tol_t → 0`. Правила для `HAGI_v2` (`unified.py`: `WORST_TOL`, `WORST_TOL_ROLLBACK`,
+  `FORGET_TOL`, `_worst_exceeds`, `_repair_forgetting`): (1) заменить константы расписанием
+  `tol_t = max(tol₀·ρ^{t − t_r}, floor_t)`, `ρ = 0.5` за `T_half = 2·T_warm`, где `t_r` — момент
+  последнего успешного ремонта (сброс), `floor_t = 2·radius_t` — текущий EB-радиус worst-домена
+  (гейт не может быть статистически различим ниже `radius_t`; `worst_gate_certified_false_rollback`
+  остаётся в силе для каждого `t`); (2) откат — по прежнему правилу `grow − radius_t > tol_t`;
+  (3) суммарный бюджет за серию без сброса ≤ `tol₀/(1−ρ) = 2·tol₀` вместо `T·tol₀`; (4) логировать
+  `tol_t` и `Σ grow` на домен (новый ключ `forget_budget_spent`). Тест: при `T = 10⁴` без сбросов
+  `Σ grow ≤ 2·tol₀ + 1e-9`; при `ρ = 0.5`, `tol₀ = 0.25` после 20 шагов `tol_t ≤ floor_t`.
