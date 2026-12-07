@@ -365,6 +365,36 @@ theorem window_drop_nonneg (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
   rw [← iter_add] at h
   linarith
 
+/-- **Экскурсия Ψ₄ внутри окна.** Если каждый шаг даёт drop ≥ −D (D = λ_B·δB_max —
+худший одиночный шаг, widen без opt), то `ψ₄(iter t) ≤ ψ₄(s0) + t·D` (индукция). За окно W
+максимальный подъём Ψ₄ ≤ W·D; после окна при `Σ drop ≥ 0` (15j) Ψ₄ возвращается ≤ ψ₄(iter t₀).
+Компромисс W: малое W — частые откаты, большое — экскурсия ≤ W·D. -/
+theorem psi_excursion_bound (E mNorm B F : S → ℝ) (lamM lamB lamF D : ℝ) (step : S → S × ℝ)
+    (s0 : S) (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s) (hD : ∀ s, -D ≤ (step s).2) (T : ℕ) :
+    psi4 E mNorm B F lamM lamB lamF (iter step s0 T) ≤ psi4 E mNorm B F lamM lamB lamF s0 + T * D := by
+  induction T with
+  | zero => simp [iter]
+  | succ T ih =>
+    have h1 := hstep (iter step s0 T)
+    have h2 : iter step s0 (T + 1) = (step (iter step s0 T)).1 := rfl
+    have h3 := hD (iter step s0 T)
+    rw [h2]
+    have : ((T + 1 : ℕ) : ℝ) = T + 1 := by norm_num
+    push_cast
+    nlinarith
+
+/-- **Оконная экскурсия + возврат**: в пределах окна [t₀, t₀+W) Ψ₄ ≤ ψ₄(iter t₀) + W·D,
+и при `Σ drop ≥ 0` за окно — `ψ₄(iter (t₀+W)) ≤ ψ₄(iter t₀)`. -/
+theorem window_excursion (E mNorm B F : S → ℝ) (lamM lamB lamF D : ℝ) (step : S → S × ℝ)
+    (s0 : S) (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s) (hD : ∀ s, -D ≤ (step s).2) (W k : ℕ) (hk : k ≤ W)
+    (hD0 : 0 ≤ D) :
+    psi4 E mNorm B F lamM lamB lamF (iter step s0 k) ≤ psi4 E mNorm B F lamM lamB lamF s0 + W * D := by
+  have h := psi_excursion_bound E mNorm B F lamM lamB lamF D step s0 hstep hD k
+  have : (k : ℝ) ≤ (W : ℝ) := by exact_mod_cast hk
+  nlinarith [mul_le_mul_of_nonneg_right this hD0]
+
 end MixedTelescope
 
 section MergeCycle
