@@ -159,9 +159,8 @@ theorem widen_payback_iff (lamB δB η gmin ρ : ℝ) (k : ℕ)
     convert h1 using 1 <;> ring
 
 /-- **Следствие при `ρ ≤ 1` (ρ_free — доля): окупаемость требует `δB ≤ k·η·gmin²/(2·λ_B)`.**
-При k = 50, η = 1e-3, gmin = 0.5: δB ≤ 6.3e-3; при gmin = 0.1: δB ≤ 2.5e-4. В коде
-`δB = dparams/P ≈ 0.02` (ширина +25%) — в 3–80 раз выше: такие widen'ы не окупаются,
-и порог WIDEN_MIN_RHO = 0.025 их пропускает. -/
+Числовые примеры (k, η, gmin из кода) — в TO-CODE 14u: widen'ы с `δB = dparams/P` порядка
+0.02 нат (ширина +25%) не окупаются при реалистичных gmin, а порог WIDEN_MIN_RHO их пропускает. -/
 theorem widen_payback_dB_upper (lamB δB η gmin ρ : ℝ) (k : ℕ)
     (hlamB : 0 < lamB) (hδB : 0 ≤ δB) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
     (hpay : 2 * lamB * δB ≤ (k : ℝ) * η * Real.sqrt ρ * gmin ^ 2) :
