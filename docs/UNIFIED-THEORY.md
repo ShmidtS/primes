@@ -160,8 +160,10 @@ are merged in one pass with a single gate on the max gap.
 divergence across domains* is now bounded (16c, `branch_divergence_lyapunov`): branches that
 separated by `d₀` under `λ`-Lipschitz dynamics stay within `G·d₀·e^{λt}` in CE, so the
 admissibility tolerance of 14y holds only up to `t* = ln(D/(G·d₀))/λ` — the merger has a
-deadline, after which Procrustes re-alignment (14z) is mandatory. What remains open is the
-*measured* `λ` per domain (the bound is only as good as the secant estimate). The *fixed
+deadline, after which Procrustes re-alignment (14z) is mandatory. The per-domain `λ` is now *measurable* (16f,
+`branch_growth_from_secants`, `lambda_hat_horizon`): a running maximum of the secants
+`d(t+1)/d(t)` gives `ρ`, and `λ̂ = ln ρ` turns the horizon of 16c into a computable deadline;
+`ρ ≤ 1` means the branches contract and the merger has no deadline at all. The *fixed
 point of clone–merge cycles* is now characterised (16d, `merge_cycle_eq_avg_step`): with the
 merger as a plain average, the cycle is exactly one gradient step on the averaged gradient;
 a fixed point is stationary (`ḡ = 0`), and under strong convexity it is the optimum

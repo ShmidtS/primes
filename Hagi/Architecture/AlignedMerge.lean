@@ -391,6 +391,53 @@ theorem merge_deadline_from_divergence (lam d₀ G D : ℝ) (hlam : 0 < lam) (hd
     G * d₀ * Real.exp (lam * t) ≤ D :=
   branch_divergence_horizon lam d₀ G D t hlam hd₀ hG hD ht
 
+/-- **Измеренная λ̂ (закрывает «measured λ per domain»).** Секущая между ветками за шаг
+`r_t = d(t+1)/d(t)`; если `r_t ≤ ρ` при всех `t`, то `d(t) ≤ d₀·ρ^t` — горизонт (16c) с
+`λ̂ = ln ρ`, вычисляемой из журнала секущих, без знания истинной динамики. -/
+theorem branch_growth_from_secants (d : ℕ → ℝ) (ρ : ℝ) (hρ : 0 ≤ ρ)
+    (hsec : ∀ t, d (t + 1) ≤ ρ * d t) (t : ℕ) :
+    d t ≤ d 0 * ρ ^ t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    calc d (t + 1) ≤ ρ * d t := hsec t
+      _ ≤ ρ * (d 0 * ρ ^ t) := mul_le_mul_of_nonneg_left ih hρ
+      _ = d 0 * ρ ^ (t + 1) := by ring
+
+/-- **Оценка `λ̂ = ln ρ` из журнала секущих:** при `ρ > 1` горизонт расхождения
+`t* = ln(D/(G·d₀))/ln ρ`; при `ρ < 1` ветки сходятся и расхождение ограничено `d₀` — merger
+безопасен в любой момент. -/
+theorem lambda_hat_horizon (ρ d₀ G D : ℝ) (hρ : 1 < ρ) (hd₀ : 0 < d₀) (hG : 0 < G) (hD : 0 < D)
+    (t : ℝ) (ht : t ≤ Real.log (D / (G * d₀)) / Real.log ρ) :
+    G * d₀ * ρ ^ t ≤ D := by
+  have hlρ : 0 < Real.log ρ := Real.log_pos hρ
+  have hlog : t * Real.log ρ ≤ Real.log (D / (G * d₀)) :=
+    (le_div_iff₀ hlρ).1 ht
+  have hrp : ρ ^ t = Real.exp (Real.log ρ * t) := by
+    rw [Real.rpow_def_of_nonneg (by linarith) t, if_neg (ne_of_gt (by linarith : 0 < ρ))]
+  have h2 : Real.exp (t * Real.log ρ) ≤ Real.exp (Real.log (D / (G * d₀))) :=
+    Real.exp_le_exp.2 hlog
+  rw [Real.exp_log (div_pos hD (mul_pos hG hd₀))] at h2
+  have h3 : G * d₀ * Real.exp (t * Real.log ρ) ≤ G * d₀ * (D / (G * d₀)) :=
+    mul_le_mul_of_nonneg_left h2 (mul_nonneg hG.le hd₀.le)
+  rw [mul_div_cancel₀ _ (ne_of_gt (mul_pos hG hd₀))] at h3
+  rw [hrp]
+  have : Real.log ρ * t = t * Real.log ρ := mul_comm _ _
+  rw [this]
+  exact h3
+
+/-- **Сходящиеся ветки (`ρ < 1`):** расхождение не превышает `d₀` — merger безопасен без
+дедлайна; `16c` нужен только при `ρ > 1`. -/
+theorem branch_converges_no_deadline (d : ℕ → ℝ) (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ : ρ ≤ 1)
+    (hsec : ∀ t, d (t + 1) ≤ ρ * d t) (t : ℕ) (hd : 0 ≤ d 0) :
+    d t ≤ d 0 := by
+  have h := branch_growth_from_secants d ρ hρ0 hsec t
+  have hpow : ρ ^ t ≤ 1 := by
+    exact pow_le_one₀ hρ0 hρ
+  calc d t ≤ d 0 * ρ ^ t := h
+    _ ≤ d 0 * 1 := mul_le_mul_of_nonneg_left hpow hd
+    _ = d 0 := mul_one _
+
 /-- **Clone→step→merge = один шаг по среднему градиенту.** Ветка `a`: `θ_a − η·g_a`, ветка `b`:
 `θ_b − η·g_b`; merger — среднее (15n `mergeListW_eq_avg`): результат `θ̄ − η·ḡ`, где
 `θ̄ = (θ_a + θ_b)/2`, `ḡ = (g_a + g_b)/2`. Цикл наследует сходимость градиентного спуска:
