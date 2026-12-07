@@ -77,4 +77,58 @@ theorem psi_squeeze (x : ℝ) : (0 ≤ x → psi x ≤ x) ∧ (x ≤ 0 → x ≤
     · rw [if_neg hz]
       have : x = 0 := le_antisymm hx (not_lt.mp hz)
       subst this; simp
+section GradNormVariance
+
+/-- Ожидание на конечном пространстве. -/
+noncomputable def E {Ω : Type*} [Fintype Ω] (p : Ω → ℝ) (f : Ω → ℝ) : ℝ := ∑ ω, p ω * f ω
+
+/-- **Дисперсия не превышает второго момента:** `Var(X) ≤ E[X²]` для вероятности `p`. -/
+theorem var_le_second_moment {Ω : Type*} [Fintype Ω] (p : Ω → ℝ)
+    (hp : ∀ ω, 0 ≤ p ω) (hpsum : ∑ ω, p ω = 1) (X : Ω → ℝ) :
+    E p (fun ω => (X ω - E p X) ^ 2) ≤ E p (fun ω => X ω ^ 2) := by
+  unfold E
+  set m := ∑ ω', p ω' * X ω' with hm
+  have hexp : ∀ ω, p ω * (X ω - m) ^ 2 = p ω * X ω ^ 2 - p ω * (2 * X ω * m) + p ω * m ^ 2 :=
+    fun ω => by ring
+  rw [Finset.sum_congr rfl (fun ω _ => hexp ω)]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  have h1 : ∑ ω, p ω * (2 * X ω * m) = 2 * m * m := by
+    have hA : ∑ ω, p ω * (2 * X ω * m) = 2 * m * (∑ ω, p ω * X ω) := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun ω _ => by ring
+    rw [hA]
+  have h2 : ∑ ω, p ω * m ^ 2 = m ^ 2 := by
+    rw [← Finset.sum_mul, hpsum, one_mul]
+  rw [h1, h2]
+  have hsq : 0 ≤ m ^ 2 := sq_nonneg m
+  linarith
+
+/-- **Var(‖g‖²) ≤ G²·E‖g‖² для клиппированного градиента** (`‖g‖ ≤ G`): `‖g‖⁴ ≤ G²‖g‖²`. -/
+theorem var_gradnorm_sq_le {Ω : Type*} [Fintype Ω] (p : Ω → ℝ)
+    (hp : ∀ ω, 0 ≤ p ω) (hpsum : ∑ ω, p ω = 1) (gnorm : Ω → ℝ) (G : ℝ)
+    (hG : 0 ≤ G) (hnn : ∀ ω, 0 ≤ gnorm ω) (hclip : ∀ ω, gnorm ω ≤ G) :
+    E p (fun ω => (gnorm ω ^ 2 - E p (fun ω => gnorm ω ^ 2)) ^ 2)
+      ≤ G ^ 2 * E p (fun ω => gnorm ω ^ 2) := by
+  have h1 := var_le_second_moment p hp hpsum (fun ω => gnorm ω ^ 2)
+  unfold E at h1 ⊢
+  calc ∑ ω, p ω * (gnorm ω ^ 2 - ∑ ω', p ω' * gnorm ω' ^ 2) ^ 2
+      ≤ ∑ ω, p ω * gnorm ω ^ 4 := by convert h1 using 1 <;> simp [pow_succ] <;> ring
+    _ ≤ ∑ ω, p ω * (G ^ 2 * gnorm ω ^ 2) := by
+        refine Finset.sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left ?_ (hp ω)
+        have hg : 0 ≤ gnorm ω := hnn ω
+        have hG2 : gnorm ω ^ 2 ≤ G ^ 2 := (sq_le_sq₀ hg hG).2 (hclip ω)
+        nlinarith [mul_nonneg hg hg, hG2]
+    _ = G ^ 2 * ∑ ω, p ω * gnorm ω ^ 2 := by
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun ω _ => by ring
+
+/-- **Число окон Катони для радиуса по `‖g‖²`:** при `‖g‖ ≤ G` и `E‖g‖² = s` достаточно
+`n ≥ 2G²s·ln(1/α)/tol²` — вычислимо из clip-радиуса `G` (константа кода) и EMA `s`,
+измерение Var(‖g‖²) не нужно (консервативная верхняя граница). -/
+theorem catoni_n_star_gradnorm (G s alpha tol : ℝ) (hG : 0 < G) (hs : 0 < s) (ha : 0 < alpha)
+    (ha1 : alpha < 1) (ht : 0 < tol) :
+    ∀ n : ℕ, 2 * (G ^ 2 * s) * Real.log (1 / alpha) / tol ^ 2 ≤ n →
+      Real.sqrt ((G ^ 2 * s) * 2 * Real.log (1 / alpha) / n) ≤ tol :=
+  catoni_n_star (G ^ 2 * s) alpha tol (mul_pos (sq_pos_of_pos hG) hs) ha ha1 ht
+
+end GradNormVariance
+
 end Hagi.Probability.Catoni

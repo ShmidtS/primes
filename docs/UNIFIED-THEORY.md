@@ -266,8 +266,10 @@ mechanism).
   step's signal is ‖Pg‖², since the discarded part is orthogonal to P g) and
   `signal_share_le`: ρ ≤ τ ⇔ the step's first-order CE decrease is at most a
   fraction τ of the full step's. So τ *is* the tolerated signal loss per step
-  (τ = 0.25 = "a quarter of the gradient is all we may use"); the Catoni radius
-  on Var(‖g‖²) still needs a measurement on HAGI_v2 domains.
+  (τ = 0.25 = "a quarter of the gradient is all we may use"). The Catoni radius
+  on `Var(‖g‖²)` no longer needs a measurement (16h, `var_gradnorm_sq_le`): for a clipped
+  gradient `Var(‖g‖²) ≤ G²·E‖g‖²`, so `n* = 2G²s·ln(1/α)/tol²` is computable from the clip
+  radius and the second-moment EMA (`catoni_n_star_gradnorm`).
 * **Hadamard rotation: withdrawn for the live path (ccff82d global; 61b3b89/497d20e block-wise — the −11.8 % A/B was on an unrealistic mode; with ResidualVQ stage 2 the rotation breaks the weight/residual coordinate agreement, +3.55 → +4.15 nat). The theorem is about ONE linear layer; stage 2 lives in the original coordinates (`two_stage_error_split`: error = no-rotation error + mismatch `X·Q₁ − (XH)·Q₁(WᵀH)ᵀ`). The fix is formalised: `two_stage_rot_both` — rotating both stages gives `(XH)·Ãᵀ = X·(H·Ãᵀ)` and `W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ`, i.e. the weight error is the rotated-frame error pushed through the orthogonal H (Frobenius invariance — `two_stage_rot_both_frob`: the weight error norm equals the rotated-frame error, via `frob_sq_inv` and `Matrix.mul_eq_one_comm_of_card_eq` for `Hᵀ·H = 1`). The global claim: The invariant is exact
   (7.6e-16 on 28 matrices), yet with per-row quantisation scales the rotation
   costs +6.8 nat instead of +1.0: `frob_sq_inv` preserves the Frobenius norm but
