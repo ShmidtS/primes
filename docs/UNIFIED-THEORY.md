@@ -245,9 +245,12 @@ mechanism).
   `eta_star_minimizes_majorant` this is a certified descent step on the logits — the
   whole chain `mgf → CE → η* → clip` is formalised end to end.
   `batch_ce_le_bennett` (batch mean of ΔCE ≤ batch mean of the majorants with a
-  shared η). Open (classical, not formalised — 3 attempts stalled on `let`-bound `g`
-  plumbing): Newton on `g'` converges to `η*` from above; until then, bisection on
-  `g'` (justified by `deriv_strict_mono`).
+  shared η). **Closed (16g)**: Newton is not needed — bisection on `g'` is formalised:
+  `gprime_root_in_bracket` (IVT + strict monotonicity give the unique root inside any
+  bracket with `g'(lo) ≤ 0 ≤ g'(hi)`), `bisection_step_invariant` (one step keeps the root
+  and halves the bracket), `bisection_length_after` (`(hi − lo)/2ⁿ` after `n` steps).
+  Returning the left edge gives `η̂ ≤ η*` with `g(η̂) ≤ 0`, so the step is certified even
+  before full convergence.
   `direction_fd_exact_linear`: for a linear layer the finite difference is exact at any
   ε ≠ 0 (the hnet logit layer `ceLogits X w = X·w` is linear, so the JVP into the
   Bennett signal `A = −dirAction` carries zero approximation error; L = 0).
