@@ -75,6 +75,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `waterfill_minimax_bound` | **Waterfill r* — минимакс-ремонт забывания (SafeQPRepairEngine)**: F_i(b) = f_i·e^{−κb_i}; при активных f_i e^{−κb*_i} = λ (∃ активный), неактивных b*_i = 0 ∧ f_i ≤ λ ⇒ ∀b с той же суммой ∃i: λ ≤ F_i(b), т.е. max F(b) ≥ λ = max F(b*) | proved |
 - [WeightedExpAlloc.lean](Hagi/Budget/WeightedExpAlloc.lean) — на конечном непустом ι при κ_i > 0 и w_i > 0 построенное распределение точно удовлетворяет Σ_i w_i·weightedExpAllocation(c, κ, w, B)_i = B. — `weightedExpAllocation_budget`
 
+## Hagi/Causality/
+
+- [DoExploration.lean](Hagi/Causality/DoExploration.lean) — **Do-exploration доминирует:** наблюдение даёт `0`, вмешательство даёт `ln 2 > 0`. Правило для `GainRenewal`: действие исследования `a` оправдано, когда `I(G; Y | do(a)) − I(G; Y | obs) ≥ cost(a)`; для XOR-конфаундеров разность равна `ln 2`. — `do_beats_obs`
+
 ## Hagi/Cert/
 
 - [Adapters.lean](Hagi/Cert/Adapters.lean) — Risk-polarity slice: if the canonical risk level at the pre-state is the remaining risk `riskTotalLimit - protectedRisk`, then a certified step's nonnegative risk remainder converts into the protected-risk-under-limit bound after spending. — `protectedRisk_le_of_riskRem`
@@ -396,6 +400,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [MSA2TreeOptimal.lean](Hagi/Model/MSA2TreeOptimal.lean) — **аудит §5.A.5 + ShmidtS-аудит**: оптимум 2-уровневого индексатора hier2_optimal (min = 2√(K₀ s)), hier2_optimal_value (r₂* = √(K₀/s)); beam-модель L-уровневого дерева beamKeys = K₀/r^L + L·s·r (прежняя Σr^i давала Θ(K₀) — в 21× хуже), beamKeys_at_full_depth, beamKeys_log (s(1 + r·log_r(K₀/s)) — логарифм по K₀; якорь 116 при K₀=65536).
   | `beamKeys_optimal_L2` | **MSA2-Tree r*=e / r=3 (аудит §4.1.5)**: K₀/r² + 2·s·r ≥ 3·(K₀·s²)^{1/3} (AM–GM, Fin 3), равенство при r* = (K₀/s)^{1/3}; для лог-члена 2·ln r оптимум r = e, целое r = 3 — ближайшее вниз (ln 3 > 1) | proved |
   | `ivf_scan_double_count`/`ivf_exists_cluster_recall` | **IVF recall (3-means MIPS)**: double-counting Σ_c |{q : c ∈ scanned q}| = nprobe·|Q| ⇒ ∃ кластер с долей сканирующих запросов ≥ nprobe/C; worst-case кластер может быть 0 ⇒ для C=3 нужен nprobe=3 либо MIPS-консистентность центроидов | proved |
+  | `obs_mutual_zero`/`do_mutual_log_two`/`do_beats_obs` | **Do-exploration**: XOR-механизм Y = X₁⊕X₂ — I(X₁;Y)=0 при наблюдении, I(X₂;Y)=ln 2 после do(X₁:=a) ⇒ GainRenewal учитывает I(G;Y|do(a)) − I(G;Y|obs) ≥ cost(a) | proved |
 - [MachineBridge.lean](Hagi/Model/MachineBridge.lean) — END-TO-END: машинный цикл в размерности n даёт ФАКТИЧЕСКИЙ спад энергии состояния обучения. Все величины — вычисленные функции весов; леджер сжатия — `compress_energy_ledger`; мост параметров — `machine_param_bridge`. Строгость (hstrict): погрешность шаг+кв… — `machine_actual_descent_n`
 - [MambaSSM.lean](Hagi/Model/MambaSSM.lean) — при c > 0, κ > 0 и κ < T: c·T·κ < c·T·T. — `ssm_linear_cost_lt`
 - [MeasuredEffects.lean](Hagi/Model/MeasuredEffects.lean) — для MS, содержащего способность, бюджет и типизированные эффекты: эффекты шага отождествляются с measure(S, batch), а trainStep_budget_balance даёт (формулировка обрывается в оригинале). — `trainStep_measured`, `trainStep_budget_balance`
