@@ -1123,4 +1123,23 @@ theorem adam_D_t_closed (β₁ β₂ : ℝ) (t : ℕ) (hr : β₁ ^ 2 / β₂ �
   field_simp
   ring
 
+/-- **Секущая со стохастическим шумом (аудит HAGI_v2 (коммит bd1d474)).** `‖Δg‖ ≤ L‖Δθ‖ + 2σ`
+(плавная часть по Липшицу, две шумовые части ≤ σ каждая) ⇒ секущая `‖Δg‖/‖Δθ‖ ≤ L + 2σ/‖Δθ‖`. -/
+theorem secant_noise_bound (dg dθ L σ : ℝ) (hdθ : 0 < dθ)
+    (hnoise : dg ≤ L * dθ + 2 * σ) (hσ : 0 ≤ σ) :
+    dg / dθ ≤ L + 2 * σ / dθ := by
+  rw [div_le_iff₀ hdθ, add_mul, div_mul_cancel₀ _ (ne_of_gt hdθ)]
+  linarith [mul_le_mul_of_nonneg_right hσ hdθ.le]
+
+/-- **Порог шага для секущей:** чтобы шумовая добавка не превышала `κ·L` (запас
+сглаженности), достаточно `‖Δθ‖ ≥ 2σ/(κ·L)`. При `σ̂ = ‖Δg‖/√2` (16b) — это точная калибровка
+`MUON_L_MIN_STEP`; занижение `σ̂` на 29 % (правило `/2`) уменьшает порог и пропускает шум в `L̂`. -/
+theorem lmin_step_rule (σ κ L : ℝ) (hσ : 0 ≤ σ) (hκ : 0 < κ) (hL : 0 < L)
+    (dθ : ℝ) (hdθ0 : 0 < dθ) (hdθ : 2 * σ / (κ * L) ≤ dθ) :
+    2 * σ / dθ ≤ κ * L := by
+  have hkL : 0 < κ * L := mul_pos hκ hL
+  rw [div_le_iff₀ hkL] at hdθ
+  rw [div_le_iff₀ hdθ0]
+  nlinarith [mul_le_mul_of_nonneg_right hdθ hdθ0.le]
+
 end Hagi.Optimization.MuonEpsGain
