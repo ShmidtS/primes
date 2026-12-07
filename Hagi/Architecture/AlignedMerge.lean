@@ -317,6 +317,35 @@ theorem mergeList_error_le {n : ℕ} (y : Fin n → ℝ) (E₀ : ℝ) :
         fun c hc => hall c (List.mem_cons_of_mem _ hc)
       simpa [mergeList] using hfold t a ha htail
 
+/-- **Дефект foldl-слияния: веса смещены к последним веткам.** `mergeList [a, b, a]` даёт
+`(3a + b)/4`, а не равномерное `(2a + b)/3`: попарное усредление не ассоциативно. Для
+иерархического merger нужен взвешенный fold с счётчиком (см. `mergeListW`). -/
+theorem mergeList_skew (a b : Fin 1 → ℝ) :
+    mergeList [a, b, a] = fun i => (3 * a i + b i) / 4 := by
+  simp only [mergeList, List.foldl_cons, List.foldl_nil]
+  funext i
+  unfold mergeAvg
+  fin_cases i
+  ring
+
+/-- Взвешенное слияние с счётчиком k = число уже усреднённых элементов:
+`acc_k + (x − acc_k)/(k+1)` — бегущее среднее, равномерные веса. -/
+noncomputable def mergeStepW {n : ℕ} (k : ℕ) (acc x : Fin n → ℝ) : Fin n → ℝ :=
+  fun i => acc i + (x i - acc i) / ((k : ℝ) + 1)
+
+/-- `mergeListW l = (Σ a_i)/|l|` — равномерное среднее (бегущее среднее от первого элемента). -/
+noncomputable def mergeListW {n : ℕ} (l : List (Fin n → ℝ)) : Fin n → ℝ :=
+  (l.tail.foldl (fun p a => (p.1 + 1, mergeStepW p.1 p.2 a)) (1, l.headD 0)).2
+
+/-- **Взвешенное слияние = среднее арифметическое** (равномерные веса). -/
+theorem mergeListW_eq_avg {n : ℕ} (a b c : Fin n → ℝ) :
+    mergeListW [a, b, c] = fun i => (a i + b i + c i) / 3 := by
+  show ((List.foldl (fun p a => (p.1 + 1, mergeStepW p.1 p.2 a)) (1, a) [b, c]).2) = _
+  simp only [List.foldl_cons, List.foldl_nil]
+  funext i
+  unfold mergeStepW
+  ring
+
 end MergeList
 end MergeJensen
 
