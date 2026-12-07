@@ -218,6 +218,19 @@ theorem merge_admissible {n : ℕ} (a b y : Fin n → ℝ) (lamB dBm : ℝ)
   · rw [min_eq_right h]
     linarith [habs.1, habs.2]
 
+/-- **Бюджет расхождения для merger из разных доменов.** Пусть начальное расхождение веток
+`|E_a⁰ − E_b⁰| ≤ gap₀`, а раздельное обучение на разных доменах добавляет к расхождению
+не больше `W_forget = Σ_t w_t·d_t` (w_t — forgetting rate, 14m: Σ w d ≤ W). Тогда
+`|E_a − E_b| ≤ gap₀ + W_forget`, и слияние допустимо (14y) при
+`gap₀ + W_forget ≤ 2·λ_B·dB_m`. Следствие: ветки из ОДНОГО домена (w = 0 ⇒ W_forget = 0)
+сливаются при `gap₀ ≤ 2λ_B·dB_m` — всегда раньше, чем ветки из разных доменов. -/
+theorem merge_gap_budget (Ea0 Eb0 Ea Eb lamB dBm gap0 Wf : ℝ)
+    (hWf : 0 ≤ Wf) (hgap0 : |Ea0 - Eb0| ≤ gap0)
+    (hgrow : |Ea - Eb| ≤ |Ea0 - Eb0| + Wf)
+    (hbudget : gap0 + Wf ≤ 2 * lamB * dBm) :
+    |Ea - Eb| ≤ 2 * lamB * dBm := by
+  linarith
+
 end MergeJensen
 
 end Hagi.Architecture
