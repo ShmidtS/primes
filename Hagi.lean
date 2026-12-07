@@ -55,6 +55,7 @@ import Hagi.Energy.EnergyFlow
 import Hagi.Deployment.CanaryRamp
 import Hagi.Growth.GainRenewal
 import Hagi.Causality.DoExploration
+import Hagi.Causality.CausalCortexFiber
 import Hagi.Energy.EntropyProduction
 import Hagi.Autonomy.SupervisorViability
 import Hagi.Runtime.ControllerGates
