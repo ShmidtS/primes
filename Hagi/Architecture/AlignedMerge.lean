@@ -200,6 +200,24 @@ theorem merge_error_le_of_both {n : ℕ} (a b y : Fin n → ℝ) (E₀ : ℝ)
     (∑ i, ((a i + b i) / 2 - y i) ^ 2) ≤ E₀ :=
   (merge_error_le_max a b y).trans (max_le ha hb)
 
+/-- **Допустимость слияния: `E merged ≤ min(E a, E b) + λ_B·dB_m` при расхождении веток
+`|E a − E b| ≤ 2·λ_B·dB_m`.** Из Йенсена `E merged ≤ (E a + E b)/2 = min + |E a − E b|/2`.
+Раздельное обучение k шагов увеличивает расхождение `|E a − E b|` (ветки расходятся),
+поэтому слияние оптимально делать при минимальном k, когда Economия бит покрывает
+расхождение: `k* = min{k : |E_a(k) − E_b(k)| ≤ 2λ_B·dB_m}`. -/
+theorem merge_admissible {n : ℕ} (a b y : Fin n → ℝ) (lamB dBm : ℝ)
+    (hgap : |(∑ i, (a i - y i) ^ 2) - (∑ i, (b i - y i) ^ 2)| ≤ 2 * lamB * dBm) :
+    (∑ i, ((a i + b i) / 2 - y i) ^ 2)
+      ≤ min (∑ i, (a i - y i) ^ 2) (∑ i, (b i - y i) ^ 2) + lamB * dBm := by
+  have hJ := merge_energy_le_mean a b y
+  have habs := abs_le.1 hgap
+  have hG : (0:ℝ) ≤ (∑ i, (a i - b i) ^ 2) / 4 := by positivity
+  rcases le_total (∑ i, (a i - y i) ^ 2) (∑ i, (b i - y i) ^ 2) with h | h
+  · rw [min_eq_left h]
+    linarith [habs.1, habs.2]
+  · rw [min_eq_right h]
+    linarith [habs.1, habs.2]
+
 end MergeJensen
 
 end Hagi.Architecture
