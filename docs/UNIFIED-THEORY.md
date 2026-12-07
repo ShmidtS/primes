@@ -111,6 +111,46 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
    basis is futile, so grow (`Net2Widen.rms_widen`, needs the eps fix — BUG 49)
    or open a fiber (`CortexFiber.fiberPythagoras`).
 
+## Growth and Ψ₄ runtime certificates (TO-CODE 14l–15k)
+
+Synthesis of the growth chain proved in `Psi4Composition`, `GDN2Spectral`, `GPMFreeRatio`,
+`AlignedMerge`, `ProcrustesTransfer`, `Planar2D` (commits 829e384a…b56d6f09).
+
+**Widen (Net2Widen).** Zero-padding commutes with the GDN2 forget operator
+(`gdn2_forget_pad_invariant`), so widen preserves the function exactly (gain = 0). But new
+parameters cost bits: a lone widen raises Ψ₄ by exactly λ_B·δB (`widen_zero_gain_psi_le`) and
+is admissible only as the first half of a composite `widen → opt` with `dE ≥ 2λ_B·δB`
+(`widen_opt_nonincreasing`, budget gate 13n). Rollback is exact (`widen_shrink_roundtrip`).
+Payback analysis (`widen_payback_iff`, `widen_payback_dB_upper`, `widen_payback_selfconsistent`):
+with ρ_free ≤ 1, payback within k steps needs `δB ≤ (k·η·gmin²/(2λ_B))²`; for current η, gmin
+and k = 50 this is δB_max ≈ 1e-5 — trunk widens at δB ≈ 0.02 never pay back on that horizon.
+
+**Merger-цикл (dominant strategy).** Clone (δB bits, 14l) → k separate OptEvents → merge.
+Merge error ≤ max(E_a, E_b) (`merge_error_le_max`, Jensen with G = ¼‖a−b‖²); admissible when
+`|E_a − E_b| ≤ 2λ_B·dB_m` (`merge_admissible`), with gap ≤ gap₀ + Σw·d across domains
+(`merge_gap_budget`) and deadline `k ≤ (2λ_B·dB_m − gap₀)/w` (`merge_k_upper`). Success:
+`ψ₄(final) ≤ ψ₄(0)` whenever `dB_m ≥ δB` (`merge_cycle_nonincreasing`); failure: rollback by
+Net2Shrink keeps the training gain, `ψ₄(s3) ≤ ψ₄(s0)` (`merge_fail_rollback`). Hence the cycle
+is **Ψ₄-risk-free** — no budget gate needed, only a FLOPs gate `(T_a+T_b)·Δ_s ≤ T_s·(Δ_a+Δ_b)`
+(`merge_cycle_flops_iff`). Alignment: FFN needs Hungarian (`merge_perm_aligned_exact`,
+`orthogonal_idempotent_is_perm`); planar/linear layers merge by plain averaging
+(`planar_pred_affine`).
+
+**Ψ₄ telescope at runtime.** All four event types (opt, quant, grow, widenOpt) carry a drop
+(`mixed_event_drop`); the telescope holds without per-step sign (`psi4_telescope'`), so a
+window assert `Σ drop ≥ 0` over W steps gives `ψ₄(iter(t₀+W)) ≤ ψ₄(iter t₀)`
+(`window_drop_nonneg`). Inside the window the excursion is bounded by W·λ_B·δB_max
+(`window_excursion`); W = D_allow/(λ_B·δB_max).
+
+**What follows for the code.** Replace trunk widen with the merger cycle as the primary growth
+mechanism (no `WIDEN_MAX` policing needed beyond 14v's δB filter); log StepProtocol drops by
+event type and assert the window sum; bypass layers (cache → planar → model) compose
+additively (`bypass_compose_net`, `cache_breakeven`, `cache_ttl`).
+
+**What is not proved.** Convergence rate of the separate branches (only Jensen bounds on the
+merge error); existence of a fixed point of clone–merge cycles; interaction of merger with GPM
+protection (ρ_free after merge).
+
 ## Weak spots (true, but narrower than the code needs)
 
 * **`hmean = 0` vs `μ ≤ g₀` — closed.** Every gate now has the *shift*ed EB form:
