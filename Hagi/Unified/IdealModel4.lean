@@ -118,4 +118,64 @@ theorem designopt_rank_is_pareto4 (sigma : ℕ → ℝ) (eps : ℝ) (heps : 0 < 
 
 end DesignOptComposition
 
+section QATBytesCE
+
+/-- **Bytes ↔ ΔCE для QAT (отчёт №1 §IV.Б, IdealModel4 на полном стеке).**
+Веса `n` по `B` бит каждое; ошибка квантования на вес ≤ `c·2^{−B}` (равномерная сетка),
+гладкость `‖∇_W CE‖ ≤ G` ⇒ избыточная CE ≤ `G·√n·c·2^{−B}` (Коши–Буняковский). -/
+noncomputable def qatBytes (B : ℝ) (n : ℕ) : ℝ := n * B
+
+/-- Избыточная CE от квантования: `G·√n·c·2^{−B}`. -/
+noncomputable def qatCeExcess (B : ℝ) (n : ℕ) (G c : ℝ) : ℝ := G * Real.sqrt n * c * (1 / 2) ^ B
+
+/-- **Кривая Bytes↔ΔCE:** добавление одного бита на вес (`B → B + 1`) увеличивает байты ровно
+на `n` и уменьшает избыточную CE ровно вдвое. Точки кривой не доминируют друг друга:
+меньше байтов ⇔ больше ΔCE. -/
+theorem qat_bytes_ce_tradeoff (B : ℝ) (n : ℕ) (G c : ℝ) :
+    qatBytes (B + 1) n - qatBytes B n = n ∧
+      qatCeExcess (B + 1) n G c = qatCeExcess B n G c / 2 := by
+  constructor
+  · unfold qatBytes; push_cast; ring
+  · unfold qatCeExcess
+    have h : (1 / 2 : ℝ) ^ (B + 1) = (1 / 2) ^ B / 2 := by
+      rw [Real.rpow_add_one (by norm_num : (1/2:ℝ) ≠ 0)]
+      ring
+    rw [h]
+    ring
+
+/-- **Точки кривой образуют Парето-фронт:** при `B₁ < B₂`, `n > 0`, `G·c > 0` конфигурация с
+меньшей точностью `B₁` строго дешевле по байтам и строго хуже по ΔCE ⇒ ни одна не доминирует
+другую по осям (obj, bytes) — оптимум выбирает только скорость канала (bandwidth, compute). -/
+theorem qat_curve_pareto (B₁ B₂ n : ℕ) (G c : ℝ) (hn : 0 < n) (hG : 0 < G) (hc : 0 < c)
+    (hB : B₁ < B₂) :
+    qatBytes B₁ n < qatBytes B₂ n ∧ qatCeExcess B₂ n G c < qatCeExcess B₁ n G c := by
+  constructor
+  · unfold qatBytes
+    have hcast : ((n : ℕ) : ℝ) > 0 := by exact_mod_cast hn
+    have hBc : ((B₁ : ℕ) : ℝ) < ((B₂ : ℕ) : ℝ) := by exact_mod_cast hB
+    exact mul_lt_mul_of_pos_left hBc hcast
+  · unfold qatCeExcess
+    have hpow' : ((1 / 2 : ℝ) ^ B₂ : ℝ) < (1 / 2) ^ B₁ := by
+      have hreal : ((2 : ℝ) ^ B₁ : ℝ) < (2 : ℝ) ^ B₂ := by
+        have h := Nat.pow_lt_pow_right (by norm_num : 1 < (2:ℕ)) hB
+        have h' : (((2 : ℕ) ^ B₁ : ℕ) : ℝ) < ((2 : ℕ) ^ B₂ : ℕ) := by exact_mod_cast h
+        rw [Nat.cast_pow, Nat.cast_pow] at h'
+        exact h'
+      have hpos : (0:ℝ) < (2 : ℝ) ^ B₁ := by positivity
+      have hpos2 : (0:ℝ) < (2 : ℝ) ^ B₂ := by positivity
+      have hinv : ((2 : ℝ) ^ B₂ : ℝ)⁻¹ < ((2 : ℝ) ^ B₁ : ℝ)⁻¹ := (inv_lt_inv₀ hpos2 hpos).2 hreal
+      have he1 : ((1 / 2 : ℝ) ^ B₁ : ℝ) = ((2 : ℝ) ^ B₁ : ℝ)⁻¹ := by
+        rw [one_div_pow, inv_eq_one_div]
+      have he2 : ((1 / 2 : ℝ) ^ B₂ : ℝ) = ((2 : ℝ) ^ B₂ : ℝ)⁻¹ := by
+        rw [one_div_pow, inv_eq_one_div]
+      rw [he1, he2]
+      exact hinv
+    have hpow : ((1 / 2 : ℝ) ^ (B₂ : ℝ) : ℝ) < (1 / 2) ^ (B₁ : ℝ) := by
+      rw [Real.rpow_natCast (1/2 : ℝ) B₂, Real.rpow_natCast (1/2 : ℝ) B₁]
+      exact hpow'
+    have hmul : 0 < G * Real.sqrt n * c := by positivity
+    exact mul_lt_mul_of_pos_left hpow hmul
+
+end QATBytesCE
+
 end Hagi.Unified.IdealModel4
