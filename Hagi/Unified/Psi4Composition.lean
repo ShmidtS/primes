@@ -215,4 +215,40 @@ theorem quant_event_coder_b64 (E mNorm B F : S → ℝ) (s s' : S)
 
 end QuantCoder
 
+section WidenGate
+
+/-- **Net2Widen с нулевым gain растит Ψ₄ не более чем на `lamB·δB`.** `gdn2_forget_pad_invariant`
+даёт widen памяти с точным сохранением функции (gain = 0); тогда
+`psi4 s' ≤ psi4 s + lamB·δB` — рост Ψ₄ ограничен стоимостью новых параметров.
+Если при этом `E s' = E s` (чистый Net2Widen без обучения), рост равен `lamB·δB > 0`
+точно: widen недопустим как одиночное Ψ₄-событие, только в составе `widen → opt`. -/
+theorem widen_zero_gain_psi_le (E mNorm B F : S → ℝ) (lamM lamB lamF δB : ℝ)
+    (hlamB : 0 ≤ lamB) (s s' : S) (hev : WidenEvent E mNorm B F lamB δB 0 s s') :
+    psi4 E mNorm B F lamM lamB lamF s' - lamB * δB
+      ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  simpa using widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0 hlamB s s' hev
+
+/-- **Составное событие widen → opt допустимо**: Net2Widen (gain = 0, биты +δB), затем
+`OptEvent` с `2·lamB·δB ≤ dE` даёт `psi4 s'' + (dE/2 − lamB·δB) ≤ psi4 s`.
+Формальное обоснование budget gate 13n: widen окупается ровно тогда, когда
+последующий оптимизационный выигрыш `dE/2` покрывает стоимость новых параметров. -/
+theorem widen_opt_compose (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (s s' s'' : S)
+    (hw : WidenEvent E mNorm B F lamB δB 0 s s') (ho : OptEvent E mNorm B F lamM dE s' s'') :
+    psi4 E mNorm B F lamM lamB lamF s'' + (dE / 2 - lamB * δB)
+      ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  have h1 := widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0 hlamB s s' hw
+  have h2 := opt_event_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF dE s' s'' ho
+  linarith
+
+/-- **Budget gate (13n): при `dE ≥ 2·lamB·δB` составное событие widen → opt не убывает Ψ₄.** -/
+theorem widen_opt_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hdE : 2 * lamB * δB ≤ dE) (s s' s'' : S)
+    (hw : WidenEvent E mNorm B F lamB δB 0 s s') (ho : OptEvent E mNorm B F lamM dE s' s'') :
+    psi4 E mNorm B F lamM lamB lamF s'' ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  have h := widen_opt_compose E mNorm B F lamM lamB lamF δB dE hlamB hlamF s s' s'' hw ho
+  linarith
+
+end WidenGate
+
 end Hagi.Unified.Psi4Composition
