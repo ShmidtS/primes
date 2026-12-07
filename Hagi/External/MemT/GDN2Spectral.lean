@@ -207,6 +207,31 @@ theorem gdn2_forget_pad_invariant (d : ℕ) (k y : Fin d → ℝ) (β : ℝ) :
   · intro j
     rw [Fin.snoc_castSucc, Fin.snoc_castSucc, Fin.snoc_castSucc, hdot]
 
+/-- **Net2Shrink: усечение расширенного состояния (проекция на первые d осей). -/
+noncomputable def shrink {d : ℕ} (k' : Fin (d + 1) → ℝ) : Fin d → ℝ :=
+  fun i => k' i.castSucc
+
+/-- **Widen → Shrink — тождество (roundtrip).** `shrink (snoc k 0) = k`: обнуление новых
+осей возвращает исходное состояние точно. Поэтому rollback widen'а при
+`widen_paid.ok = False` (14p: dE < 2·λ_B·δB) бесплатен по функции: CE и ‖M‖-оценки (14e)
+возвращаются к до-widen значениям, Ψ₄ — к исходному (минус уже потраченные биты обучения). -/
+theorem widen_shrink_roundtrip {d : ℕ} (k : Fin d → ℝ) :
+    shrink (Fin.snoc (α := fun _ => ℝ) k 0) = k := by
+  funext i
+  exact Fin.snoc_castSucc (α := fun _ => ℝ) 0 k i
+
+/-- **Shrink forget-обновления = forget-обновление shrink (коммутация с 14l)** при
+нулевой новой компоненте ключа `k' (last) = 0` — то есть до добавления новых ключей. -/
+theorem shrink_forget_commute {d : ℕ} (k' y' : Fin (d + 1) → ℝ) (β : ℝ)
+    (hlast : k' (Fin.last d) = 0) :
+    shrink (fun i => y' i - β * (k' ⬝ᵥ y') * k' i)
+      = fun i => shrink y' i - β * (shrink k' ⬝ᵥ shrink y') * shrink k' i := by
+  have hdot : shrink k' ⬝ᵥ shrink y' = k' ⬝ᵥ y' := by
+    simp [dotProduct, shrink, Fin.sum_univ_castSucc, hlast]
+  funext i
+  simp only [shrink, dotProduct, Fin.sum_univ_castSucc, hlast, mul_zero, add_zero]
+  simp [hdot]
+
 end Net2Widen
 
 end Hagi.External.MemT

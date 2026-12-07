@@ -231,6 +231,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [GDN2Spectral.lean](Hagi/External/MemT/GDN2Spectral.lean) — **Честное сжатие**: `specNorm ((I − UᵀU) * D) ≤ specNorm D`. — `specNorm_forget_decay_le`
   | `gdn2_forget_nonexpansive`/`gdn2_stationary_bound` | **GDN-2 stability (Multi-Head Associative Memory)**: ‖(I − βkkᵀ)y‖² = ‖y‖² − β(2−β)(k·y)² ≤ ‖y‖² при β ∈ [0,2], ‖k‖=1 ⇒ M_t ≤ αM_{t−1} + β‖v‖; стационарно ‖M_t‖ ≤ B + c/(1−α) (α=0.9: B + 10c) — β < 1.9 корректно | proved |
   | `gdn2_forget_pad_invariant` | **Net2Widen GDN2**: при widen d → d+1 нулём (k' = snoc k 0, y' = snoc y 0) forget-обновление (I − βkkᵀ) на расширенном состоянии = расширенное обновление — widen памяти d_h сохраняет функцию и ‖M‖-оценки | proved |
+  | `shrink`/`widen_shrink_roundtrip`/`shrink_forget_commute` | **Net2Shrink обратим**: shrink(snoc k 0) = k точно; forget-обновление коммутирует с shrink при нулевой новой компоненте ключа — rollback widen'а (widen_paid.ok=False, 14p) бесплатен по функции | proved |
 
 ## Hagi/Generalization/
 

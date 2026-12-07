@@ -2415,3 +2415,12 @@ FLOPs на nat снижения CE. Regret при зашумлении ≤ 2δ. 
 2·λ_B·δB). 13l: `HAGI_MIX_W=1.0` по умолчанию — паралич снят де-факто; при `mix_w < 1`
 `mixed_loss` в градиенте допустима только если trunk-градиент не режется (13l теория:
 `mix_grad_scale_le_pure` — шаг по pure CE безопасен для mix, обратное неверно).
+
+14s. **Net2Shrink — rollback widen'а обратим (доказано `widen_shrink_roundtrip`,
+`shrink_forget_commute`).** `shrink (snoc k 0) = k` точно; forget-обновление коммутирует с
+shrink при `k'(last) = 0` (новые ключи ещё не добавлены). Правило для `unified.py`: при
+`widen_paid.ok = False` (dE < 2·λ_B·δB) — `rollback_widen`: усечь последние оси d_h, M, U
+(нули по 14l), НЕ переинициализировать случайно; состояние возвращается к до-widen точно
+(CE, ‖M‖-bound 14e, Ψ₄ — минус уже потраченные биты обучения на хвосте). Условие: rollback
+делать ДО добавления новых ключей k (иначе shrink_forget_commute неприменим — обнулить
+k-компоненты новых осей явно). Тест: `CE(shrink(widen(s))) == CE(s)` до 1e-6.
