@@ -161,6 +161,31 @@ theorem cache_breakeven_threshold (CE_m CE_k h Δ c : ℝ)
   have h1 : c ≤ h * Δ := (div_le_iff₀ hΔ).mp hh
   linarith
 
+/-- **TTL кэша: момент отключения.** `CE_m : ℕ → ℝ` — CE модели по шагам (невозрастающая
+на окне обучения), `CE_k` — CE кэша (const). Преимущество `Δ_t = CE_m t − CE_k` убывает;
+кэш выгоден ⇔ `h·Δ_t ≥ c` (15a). Если `CE_m T ≤ CE_k + c/h`, то ∀ t ≥ T кэш невыгоден —
+`t* = inf{t : CE_m t ≤ CE_k + c/h}` — TTL. -/
+theorem cache_ttl (CE_m : ℕ → ℝ) (CE_k h c : ℝ) (hh : 0 < h) (hc : 0 ≤ c) (T : ℕ)
+    (hmono : ∀ t, T ≤ t → CE_m (t + 1) ≤ CE_m t) (hT : CE_m T ≤ CE_k + c / h) :
+    ∀ t, T ≤ t → h * (CE_m t - CE_k) ≤ c := by
+  intro t ht
+  have hmono' : ∀ t, T ≤ t → CE_m t ≤ CE_m T := by
+    intro t ht0
+    induction t, ht0 using Nat.le_induction with
+    | base => exact le_refl _
+    | succ t' ht' ih => exact (hmono t' ht').trans ih
+  have h1 : CE_m t ≤ CE_m T := hmono' t ht
+  have h2 : CE_m T - CE_k ≤ c / h := by linarith
+  have h3 : CE_m t - CE_k ≤ c / h := (sub_le_sub_right h1 CE_k).trans h2
+  have hch : h * (c / h) = c := by field_simp
+  have h4 : h * (CE_m t - CE_k) ≤ h * (c / h) := by
+    rcases le_total 0 (CE_m t - CE_k) with h0 | h0
+    · exact mul_le_mul_of_nonneg_left h3 hh.le
+    · have h5 : h * (CE_m t - CE_k) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hh.le h0
+      rw [hch]
+      linarith
+  linarith
+
 end CacheBreakeven
 
 end Hagi.Information.SemCache

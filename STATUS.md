@@ -272,6 +272,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SemCache.lean](Hagi/Information/SemCache.lean) — Косинусное сходство ключа и всех прошлых воспоминаний сохраняется при росте ширины (дополнение нулями). — `cosSim_zeroPad_invariant`
   | `mix_ce_le_convex`/`semcache_calibration_breakeven` | **SemCache-цикл (OmniHAGI v2 §Б.2)**: −ln mix ≤ (1−λs)·(−ln p) + λs·(−ln q) (вогнутость log); если кэш лучше на Δ по EB-гейту, E[CE_mix] + n·λs·Δ ≤ E[CE_p]; при Δ = 0 вес закрывается сам (λ_t = 0) | proved |
   | `cache_breakeven`/`cache_breakeven_threshold` | **Bypass-кэш окупается**: E[CE] = (1−h)·CE_m + h·CE_k + c ≤ CE_m − (h·Δ − c); при hit-rate h ≥ c/Δ кэш не хуже модели (Δ — EB-гейт преимущество kNN, c — цена lookup); порог h* = c/Δ | proved |
+  | `cache_ttl` | **TTL кэша**: CE_m невозрастающая, CE_m T ≤ CE_k + c/h ⇒ ∀t ≥ T h·(CE_m t − CE_k) ≤ c — кэш невыгоден после t* = inf{t : CE_m t ≤ CE_k + c/h} | proved |
 - [SoftmaxLipschitz.lean](Hagi/Information/SoftmaxLipschitz.lean) — ℓ₂-следствие: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1). — `softDef_l2_lipschitz`
 - [SoftmaxTemp.lean](Hagi/Information/SoftmaxTemp.lean) — Вес лучшего из двух соседей с зазором g: `1 − e^{−g/T} < w < 1`. — `top_weight_bounds`
 
