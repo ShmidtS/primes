@@ -160,6 +160,45 @@ are merged in one pass with a single gate on the max gap.
 14m/15e); existence of a fixed point of clone–merge cycles; convergence of the merged branch
 after k steps of separate training.
 
+## Compression, precision and causality certificates (TO-CODE 15s–15x)
+
+Three independent error channels of the runtime are now closed exactly, and one causal
+interface is opened.
+
+- **Compressor decoupling (15s).** For a fixed support `S` the EF21 error `Σ_{i∈S}(a_i − s)²`
+  is minimised by the mean `s* = Σa_i/|S|` (`ef21_scale_mean_min`), and at `s*` the top-k error
+  is `‖a‖² − (Σ_{i<k}a_i)²/k` (`ef21_topk_error_decomp`). Support and scale are therefore
+  independent decisions; the runtime's `s = ‖u‖_∞/2` rule couples them and collapses under
+  outliers. This is the same decoupling that 14t→15o found for widen payback: the budget gate
+  and the step size are separate quantities and mixing them is the error.
+- **Precision-aware polar iteration (15t).** Newton–Schulz `σ ↦ σ·p(σ²)` has no overshoot iff
+  `s·p(s)² ≤ 1` on `s ∈ (0,1]`. Linear HS `p = (3−s)/2` satisfies it identically
+  (`s(3−s)²/4 − 1 = (s−1)²(s−4)/4 ≤ 0`); quadratic QHC overshoots at `s = 4/5`
+  (`3481/3125 > 1`) and is safe only for `s ≤ 1/4`. The bf16 failure of late polar steps is
+  not a rounding artefact but a deterministic overshoot of the polynomial on the upper edge.
+- **Cluster recall (15u).** Double counting gives `Σ_c |{q : c ∈ scanned q}| = nprobe·|Q|`,
+  so *some* cluster reaches `nprobe/C` — an average, not a per-item guarantee. IVF recall@1 is
+  unbounded below without MIPS-consistency of centroids; `nprobe = C` or a validated
+  consistency check is the only closed path.
+- **Intervention vs observation (15v).** For `Y = X₁ ⊕ X₂`, `I(X₁;Y) = 0` but after
+  `do(X₁ := a)`, `I(X₂;Y) = ln 2`. The exploration budget of `GainRenewal` must price
+  `I(·|do) − I(·|obs)`, otherwise XOR-confounded domains receive zero exploration forever.
+- **MDL causal fibre (15w).** Structure cost `(d + k)·ln d`; a fibre with `k` edges saves
+  `(d(d−1)/2 − k)·ln d`; an edge enters iff `ΔCE ≥ λ·ln d`. This is the BIC rule written as a
+  pruning budget, and it composes with 15v: interventions are what make `ΔCE` of an edge
+  observable at all.
+- **Macro bus (15x).** In the bypass algebra (15g) a verified macro is a bypass with
+  `ρ = 0`, `c_p = 0`: it keeps the whole `(1−h)·g_p`. Any runtime check (`c_p > 0`) or
+  miss rate (`ρ > 0`) is strictly dominated. The neuro-symbolic boundary is therefore exact:
+  *proof replaces check*.
+
+**What follows.** The three runtime channels (compressor, polar step, cluster probe) are each
+now a closed inequality with a named constant; the causal interface says *when* exploration
+is worth its price. **What is not proved.** Convergence of the MDL-pruned graph to the true
+SCM (only the cost of the fibre); the interaction of 15t with 15s inside one bf16 step
+(each is proved on its own channel); the gain of `do`-exploration beyond XOR (one-bit
+mechanism).
+
 ## Weak spots (true, but narrower than the code needs)
 
 * **`hmean = 0` vs `μ ≤ g₀` — closed.** Every gate now has the *shift*ed EB form:
