@@ -920,6 +920,48 @@ theorem ce_global_convergence_ident (X : Matrix V (Fin d) ℝ) (t : V)
     [exact ceSmoothL_pos X hne; exact h_rate;
      exact fun x y => ce_smooth_ident X t x y; exact h_pl; exact h_floor]
 
+
+/-- **Сэндвич гладкости линейного CE-головы.** Гессиан `θ ↦ CE(Xθ)` в любой точке —
+`Xᵀ diag(w) X`, где `w` — веса softmax с `w v ∈ [0, 1]` (`ce_hessian_rayleigh_le_one`).
+Число Рэлея любого направления `d` (то, что измеряет код — JVP вдоль `d = −g`,
+`directional_rho_ratio`) не превосходит `ceSmoothL X = ∑‖X_v‖²`: 
+`∑ w v (X_v·d)² ≤ ∑ (X_v·d)² ≤ (∑‖X_v‖²)·‖d‖²` (CS по строкам). Значит `ρ ≤ L_true ≤ ceSmoothL X`:
+измеренная вдоль одного направления `ρ` — нижняя граница, `ceSmoothL` — верхняя. -/
+theorem rayleigh_softmax_hessian_le_frobenius {V : Type} [Fintype V]
+    (X : Matrix V (Fin d) ℝ) (w : V → ℝ) (hw0 : ∀ v, 0 ≤ w v) (hw1 : ∀ v, w v ≤ 1)
+    (dir : Fin d → ℝ) :
+    ∑ v, w v * (∑ j, X v j * dir j) ^ 2
+      ≤ (∑ v, ∑ j, X v j * X v j) * (∑ j, dir j * dir j) := by
+  have hstep1 : ∑ v, w v * (∑ j, X v j * dir j) ^ 2 ≤ ∑ v, (∑ j, X v j * dir j) ^ 2 := by
+    refine Finset.sum_le_sum fun v _ => ?_
+    calc w v * (∑ j, X v j * dir j) ^ 2 ≤ 1 * (∑ j, X v j * dir j) ^ 2 :=
+          mul_le_mul_of_nonneg_right (hw1 v) (sq_nonneg _)
+      _ = (∑ j, X v j * dir j) ^ 2 := one_mul _
+  have hstep2 : ∑ v, (∑ j, X v j * dir j) ^ 2
+      ≤ (∑ v, ∑ j, X v j * X v j) * (∑ j, dir j * dir j) := by
+    have hcs : ∀ v : V, (∑ j, X v j * dir j) ^ 2
+        ≤ (∑ j, X v j * X v j) * (∑ j, dir j * dir j) := fun v =>
+      by simpa [pow_two] using
+        Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => X v j) (fun j => dir j)
+    calc ∑ v, (∑ j, X v j * dir j) ^ 2
+        ≤ ∑ v, (∑ j, X v j * X v j) * (∑ j, dir j * dir j) :=
+          Finset.sum_le_sum fun v _ => hcs v
+      _ = (∑ v, ∑ j, X v j * X v j) * (∑ j, dir j * dir j) := by rw [Finset.sum_mul]
+  exact hstep1.trans hstep2
+
+/-- **Сэндвич:** `ρ(d) ≤ ceSmoothL X` для ненулевого `d` — измеренная однонаправленная
+гладкость (нижняя граница истинной `λ_max`) и `ceSmoothL` (верхняя граница, `ce_smooth_ident`)
+стягивают `L` с двух сторон. -/
+theorem smoothness_sandwich {V : Type} [Fintype V]
+    (X : Matrix V (Fin d) ℝ) (w : V → ℝ) (hw0 : ∀ v, 0 ≤ w v) (hw1 : ∀ v, w v ≤ 1)
+    (dir : Fin d → ℝ) (hd : ∑ j, dir j * dir j ≠ 0) :
+    (∑ v, w v * (∑ j, X v j * dir j) ^ 2) / (∑ j, dir j * dir j)
+      ≤ ceSmoothL X := by
+  have h := rayleigh_softmax_hessian_le_frobenius X w hw0 hw1 dir
+  rw [ceSmoothL]
+  have hpos : 0 < ∑ j, dir j * dir j := lt_of_le_of_ne (Finset.sum_nonneg fun _ _ => mul_self_nonneg _) (Ne.symm hd)
+  exact (div_le_iff₀ hpos).2 (by simpa [mul_comm] using h)
+
 end IdentSmoothness
 
 /-! ## Part 4: the PL-free O(1/T) sublinear rate

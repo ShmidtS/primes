@@ -3112,3 +3112,16 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   (3) для Muon — не влияет (orthogonalized), только для Adam/`lr = 1/L` ветки (`HAGI_DERIVED_LR`).
   Тест: на квадратичной `diag(1, 8)` с `g = (1, 0)` `derived_lipschitz` возвращает `L = 1`, GD с
   `1/L` расходится по второй оси; с power-iteration `L_power = 8` — сходится.
+
+16x. **Сэндвич гладкости линейного CE-головы (доказано `rayleigh_softmax_hessian_le_frobenius`,
+  `smoothness_sandwich`; замыкает 16w).** Гессиан `θ ↦ CE(Xθ)` равен `Xᵀ diag(w) X` с softmax-весами
+  `w ∈ [0,1]`; для любого направления `d`: `ρ(d) = Σ_v w v (X_v·d)² / ‖d‖² ≤ Σ_v (X_v·d)² / ‖d‖² ≤
+  ceSmoothL X = Σ_v ‖X_v‖²` (Коши–Шварц по строкам). Итого: **измеренная однонаправленная
+  `derived_lipschitz` — нижняя граница `L`, `ceSmoothL X` (выводимая из данных без измерений) —
+  верхняя**, и обе согласованы с `ce_smooth_ident`. Правила для `HAGI_v2` (`derived_lipschitz`,
+  `lm.py:965` `lr = 1/L`): (1) вычислять `L_lo = ρ` (JVP, как сейчас) и `L_hi = ceSmoothL X =
+  sum((X**2).sum())` по строкам признаков (O(N·d) без forward-mode); (2) `L = min(L_hi, max(L_lo, L_power))`,
+  где `L_power` — 3 итерации степенного метода на `Xᵀ diag(p) X` (без матрицы — два matvec на итерацию);
+  (3) если `L_hi / L_lo > 8` — логировать `lipschitz_gap` (градиент не выровнен с top-направлением,
+  шаг `1/L_lo` рискован); (4) `γ* = 1/L`. Тест: на квадратичной `diag(1, 8)`, `X = I`, `g = (1,0)`:
+  `L_lo = 1`, `L_power = 8`, `L_hi = 2` (Frobenius) ⇒ `L = 2`, GD с `1/L` сходится.
