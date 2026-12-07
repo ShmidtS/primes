@@ -9,7 +9,7 @@ import math
 import sys
 from fractions import Fraction
 
-SHA = "ca52eb4"
+SHA = "56234b4"  # HAGI_v2 HEAD 2026-12; источники core.py/lm.py/selfmodel.py ниже — legacy (файлы удалены), см. TO-CODE 8
 
 
 # ---- код @SHA: факты (файл:строка) ------------------------------------
@@ -151,8 +151,12 @@ add("growth c_add", "10·(d·h+h²)/N", f"{c_add:.4f} (N={p_all}, no blocks)",
     "growth_gate_stay_char NegativeTransfer.lean:576", "DERIVED")
 add("growth probe n", CODE["probe_grow"], "n·G²/(2L): n не формализовано",
     "growth_gate_stay_char :576", "HONEST-GAP", "—")
-add("growth L", "CE loss (unified.py:400)", "Lipschitz-константа majorizer",
-    "nl_drop_optimal :481", "HONEST-GAP", "—")
+add("growth L", "CE loss (unified.py:400)", "2 (sup-norm по логитам; √2 в L2): Lc не зависит от размера словаря и T",
+    "ce_lipschitz_inf_two SoftmaxPerturb.lean, ce_grad_l2_sq_le_two", "DERIVED")
+add("λ_B (ADMIT_MEM_COST)", "0.10 (unified.py:133)", "единая цена байта роста: порог 2·λ_B·δB + λ_F·dF",
+    "widen_flops_admissible Psi4Composition.lean; TO-CODE 16q", "DERIVED", "—")
+add("worst tol (WORST_TOL)", "0.25 фикс. (unified.py:899)", "tol_t = max(tol₀·ρ^{t−t_r}, 2·radius_t): Σ ≤ tol₀/(1−ρ)",
+    "tol_decaying_sum_bounded PairedGain.lean; TO-CODE 16p", "DERIVED", "—")
 
 # ---- holdout k ≥ ln(2N/δ)/(2(ε/B)²) --------------------------------------
 def hold_k(N, delta, eps):

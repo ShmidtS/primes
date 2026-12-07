@@ -3047,3 +3047,13 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   `Lc = 1` для logit-CE с мягкими метками (там `‖p − y‖∞ ≤ 1`); (2) при метках температуры
   (`τ ≠ 1`) `Lc = 2/τ`; (3) для label-smoothing `y` — то же `2` (не зависит от `y`). Тест: численно
   `sup_z |CE(z+h) − CE(z)| / ‖h‖_∞ ≤ 2 + 1e-9` для случайных `z ∈ ℝ^{|V|}`, `|V| ∈ {50, 50k}`.
+
+16s. **`scripts/derive_config.py` ревизия (пункт 8 отчёта).** SHA обновлён `ca52eb4 → 56234b4`;
+  `growth L` — DERIVED (`Lc = 2` sup-норма / `√2` L2, `ce_lipschitz_inf_two`, `ce_grad_l2_sq_le_two`);
+  добавлены строки λ_B (`ADMIT_MEM_COST = 0.10`, порог `2·λ_B·δB + λ_F·dF`) и worst tol (16p).
+  **Источники `hagi/base/core.py`, `hagi/models/lm.py`, `selfmodel.py` в CODE — legacy: файлы
+  в HAGI_v2 удалены**, их file:line мертвы (muon_scale 0.7, ns_iters 3, ema 0.85/0.15, wd 2e-4,
+  adam 0.9/0.999/1e-8, lr0_hybrid 0.04 …). Просьба к код-агенту: сообщить текущие file:line этих
+  констант (или `hagi/base/gpu.py`/`hagi/models/optimal_lm.py`-эквиваленты: lr Muon, ns_iters,
+  momentum, wd, Adam β, commit_eps, z_lcb), либо подтвердить, что более не используются
+  (тогда они уйдут из таблицы в раздел «removed»).
