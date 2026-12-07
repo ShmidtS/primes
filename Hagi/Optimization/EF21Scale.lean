@@ -174,6 +174,29 @@ theorem ef21_topk_error_decomp (n : ℕ) (a : ℕ → ℝ) (k : ℕ) (hk : k ≤
     linarith
   linarith [e1, hsplit]
 
+/-- **Порог `s*/2` не отсекает поддержку:** `sStar = mean_{i<k} a_i ≥ min_{i<k} a_i`, поэтому
+каждая координата top-k проходит порог `sStar/2` (в runtime `|m| ≥ sStar/2`): qTern на поддержке
+сохраняет все `k*` знаков. -/
+theorem ef21_sstar_ge_min (k : ℕ) (a : ℕ → ℝ) (hk : 0 < k) :
+    let sStar := (∑ j ∈ Finset.range k, a j) / (k : ℝ)
+    ∃ i ∈ Finset.range k, a i ≤ sStar := by
+  intro sStar
+  have hsum : ∑ j ∈ Finset.range k, (sStar - a j) = 0 := by
+    rw [Finset.sum_sub_distrib]
+    have h1 : (∑ j ∈ Finset.range k, sStar) = (k : ℝ) * sStar := by simp
+    rw [h1]
+    have h2 : (k : ℝ) * sStar = ∑ j ∈ Finset.range k, a j := by
+      dsimp [sStar]; field_simp [ne_of_gt (show (0:ℝ) < k by exact_mod_cast hk)]
+    rw [h2]; ring
+  by_contra hcon
+  push_neg at hcon
+  have hpos : 0 < ∑ j ∈ Finset.range k, (a j - sStar) :=
+    Finset.sum_pos (fun j hj => by linarith [hcon j hj]) ⟨(0 : ℕ), Finset.mem_range.mpr hk⟩
+  have hneg : ∑ j ∈ Finset.range k, (a j - sStar) = -∑ j ∈ Finset.range k, (sStar - a j) := by
+    rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hsum] at hneg
+  linarith
+
 end DecoupledTopK
 
 end Hagi.Optimization.EF21Quantizer
