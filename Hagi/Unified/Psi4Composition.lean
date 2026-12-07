@@ -317,4 +317,49 @@ theorem mixed_psi4_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ
 
 end MixedTelescope
 
+section MergeCycle
+
+/-- **Merger-цикл (14w): клон (WidenEvent, gain 0, биты +δB) → k шагов OptEvent →
+слияние (QuantEvent, биты −dB_m, CE не растёт по `merge_error_le_of_both`).
+Суммарно: `ψ₄(final) + Σ dE_t/2 + λ_B·dB_m/2 ≤ ψ₄(0) + λ_B·δB`. Если слияние возвращает
+не меньше бит, чем стоил клон (`dB_m ≥ δB`), цикл Ψ₄-неубывающий при любых dE_t ≥ 0 —
+рост модели через merger-цикл бесплатен по Ψ₄. -/
+theorem merge_cycle_psi (E mNorm B F : S → ℝ) (lamM lamB lamF δB dBm dE : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (s0 s1 s2 s3 : S)
+    (hw : WidenEvent E mNorm B F lamB δB 0 s0 s1)
+    (ho : OptEvent E mNorm B F lamM dE s1 s2)
+    (hq : QuantEvent E mNorm B F lamB dBm s2 s3) :
+    psi4 E mNorm B F lamM lamB lamF s3 + (dE / 2 + lamB * dBm / 2)
+      ≤ psi4 E mNorm B F lamM lamB lamF s0 + lamB * δB := by
+  have h1 := widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0 hlamB s0 s1 hw
+  have h2 := opt_event_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF dE s1 s2 ho
+  have h3 := quant_event_psi_drop E mNorm B F lamM lamB lamF hlamM hlamB dBm s2 s3 hq
+  linarith
+
+/-- **Следствие: merger-цикл с `E' ≤ E` (14w) и `dB_m ≥ δB` не убывает Ψ₄.** В отличие от
+общего QuantEvent (drop `λ_B·dB/2`), merger гарантирует `E s3 ≤ E s2` (`merge_error_le_of_both`),
+поэтому drop слияния — полный `λ_B·dB_m`, и цикл окупается при `dB_m ≥ δB`. -/
+theorem merge_cycle_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB dBm dE : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hdE : 0 ≤ dE) (hret : δB ≤ dBm)
+    (s0 s1 s2 s3 : S)
+    (hw : WidenEvent E mNorm B F lamB δB 0 s0 s1)
+    (ho : OptEvent E mNorm B F lamM dE s1 s2)
+    (hq : QuantEvent E mNorm B F lamB dBm s2 s3) (hEs : E s3 ≤ E s2) :
+    psi4 E mNorm B F lamM lamB lamF s3 ≤ psi4 E mNorm B F lamM lamB lamF s0 := by
+  have h1 := widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0 hlamB s0 s1 hw
+  have h2 := opt_event_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF dE s1 s2 ho
+  rcases hq with ⟨hdB, hB, _, hm, hF⟩
+  have h3 : psi4 E mNorm B F lamM lamB lamF s3 + lamB * dBm ≤ psi4 E mNorm B F lamM lamB lamF s2 := by
+    unfold psi4
+    rw [hm, hF]
+    have hB' : lamB * B s3 + lamB * dBm ≤ lamB * B s2 := by
+      have := mul_le_mul_of_nonneg_left hB hlamB
+      nlinarith [this]
+    nlinarith [mul_le_mul_of_nonneg_left hEs hlamB]
+  have hret' : lamB * δB ≤ lamB * dBm := mul_le_mul_of_nonneg_left hret hlamB
+  have h1' : (0:ℝ) ≤ dE / 2 := by positivity
+  linarith
+
+end MergeCycle
+
 end Hagi.Unified.Psi4Composition
