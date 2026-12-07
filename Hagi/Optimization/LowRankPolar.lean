@@ -84,4 +84,72 @@ theorem p5MatChain_isometry (steps : List (ℝ × ℝ × ℝ)) (QA : Matrix m r 
     have h2 : p5MatChain ((a, b, c) :: rest) C = p5MatChain rest (p5Mat a b c C) := rfl
     rw [h1, h2, p5Mat_isometry a b c QA QB C hA hB, ih (p5Mat a b c C)]
 
+/-- `frobSq M = trace (Mᵀ M)`. -/
+lemma frobSq_eq_trace' {m n : ℕ} [DecidableEq (Fin m)] [DecidableEq (Fin n)]
+    (M : Matrix (Fin m) (Fin n) ℝ) :
+    (∑ i, ∑ j, M i j ^ 2) = (Mᵀ * M).trace := by
+  simp only [Matrix.trace, Matrix.mul_apply, Matrix.transpose_apply, Matrix.diag_apply]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+/-- `frobSq M = trace (M Mᵀ)`. -/
+lemma frobSq_eq_trace'' {m n : ℕ} [DecidableEq (Fin m)] [DecidableEq (Fin n)]
+    (M : Matrix (Fin m) (Fin n) ℝ) :
+    (∑ i, ∑ j, M i j ^ 2) = (M * Mᵀ).trace := by
+  simp only [Matrix.trace, Matrix.mul_apply, Matrix.transpose_apply, Matrix.diag_apply]
+  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+
+/-- **Frobenius-норма инвариантна под изометрией:** для `QᵀQ = 1` `frobSq (Q C Qᵀ) = frobSq C`. -/
+theorem frobSq_isometry {m r : ℕ} [DecidableEq (Fin m)] [DecidableEq (Fin r)]
+    (Q : Matrix (Fin m) (Fin r) ℝ) (hQ : Qᵀ * Q = 1) (C : Matrix (Fin r) (Fin r) ℝ) :
+    (∑ i, ∑ j, (Q * C * Qᵀ) i j ^ 2) = ∑ i, ∑ j, C i j ^ 2 := by
+  rw [frobSq_eq_trace']
+  have h1 : (Q * C * Qᵀ)ᵀ * (Q * C * Qᵀ) = Q * (Cᵀ * C) * Qᵀ := by
+    calc (Q * C * Qᵀ)ᵀ * (Q * C * Qᵀ) = (Q * Cᵀ) * (Qᵀ * Q) * C * Qᵀ := by
+          simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+      _ = Q * (Cᵀ * C) * Qᵀ := by rw [hQ, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+  rw [h1, Matrix.trace_mul_comm (Q * (Cᵀ * C)) Qᵀ, ← Matrix.mul_assoc, hQ, Matrix.one_mul,
+    ← frobSq_eq_trace']
+
+/-- **Левая изометрия:** `frobSq (QA X) = frobSq X` при `QAᵀQA = 1`. -/
+theorem frobSq_left_isometry {m r n : ℕ} [DecidableEq (Fin m)] [DecidableEq (Fin r)]
+    [DecidableEq (Fin n)] (QA : Matrix (Fin m) (Fin r) ℝ) (hA : QAᵀ * QA = 1)
+    (X : Matrix (Fin r) (Fin n) ℝ) :
+    (∑ i, ∑ j, (QA * X) i j ^ 2) = ∑ i, ∑ j, X i j ^ 2 := by
+  rw [frobSq_eq_trace']
+  have h2 : (QA * X)ᵀ * (QA * X) = Xᵀ * (QAᵀ * QA) * X := by
+    calc (QA * X)ᵀ * (QA * X) = Xᵀ * QAᵀ * QA * X := by
+          simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+      _ = Xᵀ * (QAᵀ * QA) * X := by simp only [Matrix.mul_assoc]
+  rw [h2, hA, Matrix.mul_one, ← frobSq_eq_trace']
+
+/-- **Правая изометрия:** `frobSq (X QBᵀ) = frobSq X` при `QBᵀQB = 1`. -/
+theorem frobSq_right_isometry {m r n : ℕ} [DecidableEq (Fin m)] [DecidableEq (Fin r)]
+    [DecidableEq (Fin n)] (QB : Matrix (Fin n) (Fin r) ℝ) (hB : QBᵀ * QB = 1)
+    (X : Matrix (Fin m) (Fin r) ℝ) :
+    (∑ i, ∑ j, (X * QBᵀ) i j ^ 2) = ∑ i, ∑ j, X i j ^ 2 := by
+  rw [frobSq_eq_trace'']
+  have h2 : (X * QBᵀ) * (X * QBᵀ)ᵀ = X * Xᵀ := by
+    calc (X * QBᵀ) * (X * QBᵀ)ᵀ = X * (QBᵀ * QB) * Xᵀ := by
+          simp only [Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
+      _ = X * Xᵀ := by rw [hB, Matrix.mul_one]
+  rw [h2, ← frobSq_eq_trace'']
+
+
+/-- **Перенос Table 3 на QR-ядро:** `frobSq (p5MatChain steps (QA C QBᵀ)) = frobSq (p5MatChain steps C)`
+— все frob-сертификаты Table3MatrixCert применимы к ядру `C` размерности `r` без
+препятствия нулевых собственных значений (малоранговые/прямоугольные градиенты). -/
+theorem frobSq_chain_isometry (steps : List (ℝ × ℝ × ℝ)) (m r n : ℕ) [DecidableEq (Fin m)]
+    [DecidableEq (Fin r)] [DecidableEq (Fin n)] (QA : Matrix (Fin m) (Fin r) ℝ)
+    (QB : Matrix (Fin n) (Fin r) ℝ) (hA : QAᵀ * QA = 1) (hB : QBᵀ * QB = 1)
+    (C : Matrix (Fin r) (Fin r) ℝ) :
+    (∑ i, ∑ j, p5MatChain steps (QA * C * QBᵀ) i j ^ 2)
+      = ∑ i, ∑ j, p5MatChain steps C i j ^ 2 := by
+  rw [p5MatChain_isometry steps QA QB hA hB C]
+  have hr : (∑ i, ∑ j, (QA * p5MatChain steps C * QBᵀ) i j ^ 2)
+      = ∑ i, ∑ j, (QA * p5MatChain steps C) i j ^ 2 := by
+    have := frobSq_right_isometry (m := m) (r := r) (n := n) QB hB (QA * p5MatChain steps C)
+    simpa [Matrix.mul_assoc] using this
+  rw [hr, frobSq_left_isometry QA hA]
+
 end Hagi.Optimization.NewtonSchulzCompose
