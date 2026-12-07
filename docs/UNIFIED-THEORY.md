@@ -147,10 +147,12 @@ mechanism (no `WIDEN_MAX` policing needed beyond 14v's δB filter); log StepProt
 event type and assert the window sum; bypass layers (cache → planar → model) compose
 additively (`bypass_compose_net`, `cache_breakeven`, `cache_ttl`).
 
-**Branch dynamics (15l, 15m).** projOut is linear in the gradient, so GPM protection is
+**Branch dynamics (15l, 15m, 15n).** projOut is linear in the gradient, so GPM protection is
 continuous through a merge (`projOut_avg_norm_le`); on one domain with contraction GD the
 branches converge (`branch_gap_contract`), hence a same-domain clone–merge cycle is pointless —
-merger is meaningful only across domains or with distinct initialisation.
+merger is meaningful only across domains or with distinct initialisation. Hierarchical merging
+of n branches by a fold keeps the error ≤ max over branches (`mergeList_error_le`), so k clones
+are merged in one pass with a single gate on the max gap.
 
 **What is not proved.** Rate of divergence across domains (only the forgetting budget Σw·d of
 14m/15e); existence of a fixed point of clone–merge cycles; convergence of the merged branch
