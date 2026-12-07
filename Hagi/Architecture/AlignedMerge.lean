@@ -349,4 +349,48 @@ theorem mergeListW_eq_avg {n : ℕ} (a b c : Fin n → ℝ) :
 end MergeList
 end MergeJensen
 
+section BranchDivergence
+
+/-- **Скорость расхождения веток по доменам (последний открытый пункт «What is not proved»).**
+Две ветки `θ_a`, `θ_b` разошлись в `t = 0` на `d₀ = ‖θ_a − θ_b‖`; динамика каждой —
+`λ`-Липшицева по начальным данным: `d(t) ≤ d₀·e^{λt}`.
+Если CE на домене `G`-Липшицев по параметрам, расхождение CE веток ≤ `G·d₀·e^{λt}`.
+Клон–слияние безопасно только до горизонта `t* = ln(D/(G·d₀))/λ` (`D` — допуск расхождения),
+затем merger (15i) уже не может гарантировать `|E_a − E_b| ≤ 2λ_B·dB_m` (14y). -/
+theorem branch_divergence_lyapunov (d : ℕ → ℝ) (lam : ℝ) (hlam : 0 < lam)
+    (hstep : ∀ t, d (t + 1) ≤ Real.exp lam * d t) (t : ℕ) :
+    d t ≤ d 0 * Real.exp lam ^ t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    calc d (t + 1) ≤ Real.exp lam * d t := hstep t
+      _ ≤ Real.exp lam * (d 0 * Real.exp lam ^ t) := mul_le_mul_of_nonneg_left ih (Real.exp_pos lam).le
+      _ = d 0 * Real.exp lam ^ (t + 1) := by ring
+
+/-- **Горизонт расхождения:** при `t ≤ ln(D/(G·d₀))/λ` расхождение CE веток ≤ `D`. -/
+theorem branch_divergence_horizon (lam d₀ G D t : ℝ) (hlam : 0 < lam) (hd₀ : 0 < d₀)
+    (hG : 0 < G) (hD : 0 < D)
+    (ht : t ≤ Real.log (D / (G * d₀)) / lam) :
+    G * d₀ * Real.exp (lam * t) ≤ D := by
+  have hlog : lam * t ≤ Real.log (D / (G * d₀)) := by
+    rw [le_div_iff₀ hlam] at ht
+    linarith
+  have h2 : Real.exp (lam * t) ≤ Real.exp (Real.log (D / (G * d₀))) :=
+    Real.exp_le_exp.2 (by linarith [hlog])
+  rw [Real.exp_log (div_pos hD (mul_pos hG hd₀))] at h2
+  have h3 : G * d₀ * Real.exp (lam * t) ≤ G * d₀ * (D / (G * d₀)) :=
+    mul_le_mul_of_nonneg_left h2 (mul_nonneg hG.le hd₀.le)
+  rw [mul_div_cancel₀ _ (ne_of_gt (mul_pos hG hd₀))] at h3
+  linarith
+
+/-- **Правило merger-цикла:** чтобы merger оставался в допуске `D` (14y), слияние должно
+происходить не позже `t* = ln(D/(G·d₀))/λ`; после `t*` расхождение не гарантировано и merger
+нужен с повторным Procrustes-выравниванием (14z). -/
+theorem merge_deadline_from_divergence (lam d₀ G D : ℝ) (hlam : 0 < lam) (hd₀ : 0 < d₀)
+    (hG : 0 < G) (hD : 0 < D) (t : ℝ) (ht : t ≤ Real.log (D / (G * d₀)) / lam) :
+    G * d₀ * Real.exp (lam * t) ≤ D :=
+  branch_divergence_horizon lam d₀ G D t hlam hd₀ hG hD ht
+
+end BranchDivergence
+
 end Hagi.Architecture
