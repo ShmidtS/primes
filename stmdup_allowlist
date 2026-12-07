@@ -42,3 +42,5 @@ Hagi.Theory.WindowTradeoff.mixedCost_relax_min
 Hagi.Theory.WindowTradeoff.mixedCost_relax_min_eq
 # pre-existing: rt3_gain_zero_eps_lower restates rt3_cp at eps = 0 (polar certificate)
 Hagi.Optimization.PolarRT3Cert.rt3_gain_zero_eps_lower
+# PairedGain.geom_sum_le_bound: restates Legacy geometric_eps_sum (Research/Legacy not importable from Probability layer); kept for DecayTol section locality
+Hagi.Probability.PairedGain.geom_sum_le_bound

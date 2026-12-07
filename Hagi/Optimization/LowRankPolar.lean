@@ -152,4 +152,54 @@ theorem frobSq_chain_isometry (steps : List (ℝ × ℝ × ℝ)) (m r n : ℕ) [
     simpa [Matrix.mul_assoc] using this
   rw [hr, frobSq_left_isometry QA hA]
 
+
+section ThinFlops
+
+/-- **Порог переключения на тонкий полярный шаг (FLOPs).** Плотный Newton–Schulz на `m×n`:
+`k` итераций по `c·m·n·s` FLOPs (`s = min(m,n)`). Тонкий путь: тонкий SVD `a·m·n·r` плюс
+`k` итераций на ядре `b·r³`; `frobSq_chain_isometry` переносит все сертификаты на ядро.
+Если `r ≤ s`, `r ≤ m·n` и `a·r + k·b·r² ≤ c·k·s`, тонкий путь не дороже плотного. -/
+theorem thin_polar_flops_le (a b c k m n r s : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (hr : 0 ≤ r) (hs : 0 < s) (hrs : r ≤ s)
+    (hrmn : r ≤ m * n) (hswitch : a * r + k * b * r ^ 2 ≤ c * k * s) :
+    a * m * n * r + k * b * r ^ 3 ≤ k * c * m * n * s := by
+  have h1 : a * m * n * r = (m * n) * (a * r) := by ring
+  have h2 : k * b * r ^ 3 = (m * n) * (k * b * r ^ 2) - (m * n - r) * (k * b * r ^ 2) := by
+    have : r ^ 3 = r * r ^ 2 := by ring
+    rw [this]
+    have hkb : k * b * (r * r ^ 2) = (k * b * r ^ 2) * r := by ring
+    rw [hkb]
+    nlinarith
+  rw [h1, h2]
+  have hnn : 0 ≤ (m * n - r) * (k * b * r ^ 2) :=
+    mul_nonneg (sub_nonneg.mpr hrmn) (mul_nonneg (mul_nonneg hk.le hb.le) (sq_nonneg _))
+  calc (m * n) * (a * r) + ((m * n) * (k * b * r ^ 2) - (m * n - r) * (k * b * r ^ 2))
+      ≤ (m * n) * (a * r) + (m * n) * (k * b * r ^ 2) := by linarith
+    _ = (m * n) * (a * r + k * b * r ^ 2) := by ring
+    _ ≤ (m * n) * (c * k * s) := mul_le_mul_of_nonneg_left hswitch (by positivity)
+    _ = k * c * m * n * s := by ring
+
+/-- **Выигрыш по FLOPs при малом ранге:** если обе части порога не превосходят четверти
+плотной стоимости, тонкий путь стоит не более половины плотного. -/
+theorem thin_polar_halves_flops (a b c k m n r s : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
+    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (hr : 0 ≤ r) (hs : 0 < s) (hrs : r ≤ s)
+    (hrmn : r ≤ m * n) (hr1 : a * r ≤ c * k * s / 4) (hr2 : k * b * r ^ 2 ≤ c * k * s / 4) :
+    a * m * n * r + k * b * r ^ 3 ≤ (k * c * m * n * s) / 2 := by
+  have hswitch : a * r + k * b * r ^ 2 ≤ c * k * s / 2 := by linarith
+  have h1 : a * m * n * r = (m * n) * (a * r) := by ring
+  have h2 : k * b * r ^ 3 = (m * n) * (k * b * r ^ 2) - (m * n - r) * (k * b * r ^ 2) := by
+    have hr3 : r ^ 3 = r * r ^ 2 := by ring
+    have hkb : k * b * (r * r ^ 2) = (k * b * r ^ 2) * r := by ring
+    rw [hr3, hkb]; nlinarith
+  rw [h1, h2]
+  have hnn : 0 ≤ (m * n - r) * (k * b * r ^ 2) :=
+    mul_nonneg (sub_nonneg.mpr hrmn) (mul_nonneg (mul_nonneg hk.le hb.le) (sq_nonneg _))
+  calc (m * n) * (a * r) + ((m * n) * (k * b * r ^ 2) - (m * n - r) * (k * b * r ^ 2))
+      ≤ (m * n) * (a * r) + (m * n) * (k * b * r ^ 2) := by linarith
+    _ = (m * n) * (a * r + k * b * r ^ 2) := by ring
+    _ ≤ (m * n) * (c * k * s / 2) := mul_le_mul_of_nonneg_left hswitch (by positivity)
+    _ = (k * c * m * n * s) / 2 := by ring
+
+end ThinFlops
+
 end Hagi.Optimization.NewtonSchulzCompose

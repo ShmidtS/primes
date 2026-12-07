@@ -214,7 +214,7 @@ SCM (only the cost of the fibre); the interaction of 15t with 15s inside one bf1
 (each is proved on its own channel); the gain of `do`-exploration beyond XOR (one-bit
 mechanism).
 
-## Audit-response certificates (TO-CODE 16l–16s)
+## Audit-response certificates (TO-CODE 16l–16u)
 
 * **OptEvent sign (16l).** The admissible optimisation event lets the DualTrust
   buffer grow to `+ΔE/2` (the former `−ΔE/2` predicate was vacuous at `m = 0`);
