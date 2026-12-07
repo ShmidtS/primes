@@ -332,5 +332,7 @@ mechanism).
 * That the class has no better program — only that the shipped one attains the
   class bound. A real "ideal architecture" theorem needs the class itself to be
   derived (which floor, which riskLim, which δ curve) — a separate programme.
-* NTK spectral entropy (`log det₊ K̄`; only the rank-1 term is formalised).
+* NTK spectral entropy for a general kernel is formalised in the finite-spectrum form
+  (`spectral_entropy_eq`, `uniform_spec_entropy`: `H = log T − (1/T)∑λ log λ`, `H = log r`
+  for a uniform spectrum, `log det₊ = r·(log T − H)`); the infinite-width limit `K̄` is not.
 * Numeric TBPTT bias (tail law is proved; measured GDN `g` are not available).
