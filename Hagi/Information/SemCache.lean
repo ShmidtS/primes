@@ -137,4 +137,30 @@ theorem cosSim_zeroPad_invariant {n m : ℕ} (h : n ≤ m) (u v : Fin n → ℝ)
   unfold cosSim
   rw [hdot, hsq, hsq]
 
+section CacheBreakeven
+
+/-- **Bypass-кэш окупается (SemCache × bypass cache).** Доля попаданий `h ∈ [0, 1]`,
+на попадании кэш (kNN) лучше модели на `Δ` (EB-гейт, 14n: n ≥ 58 проб), цена проверки
+`c ≥ 0` (FLOPs lookup, в единицах CE). Ожидаемая CE: `E = (1−h)·CE_m + h·CE_k + c`
+≤ `CE_m − h·Δ + c`. Кэш выгоден ⇔ `h·Δ ≥ c` — порог hit-rate `h* = c/Δ`. -/
+theorem cache_breakeven (CE_m CE_k h Δ c : ℝ)
+    (hΔ : 0 ≤ Δ) (hc : 0 ≤ c) (h0 : 0 ≤ h) (h_k : CE_k + Δ ≤ CE_m) :
+    (1 - h) * CE_m + h * CE_k + c ≤ CE_m - (h * Δ - c) := by
+  have h1 : h * CE_k ≤ h * (CE_m - Δ) := by
+    have : CE_k ≤ CE_m - Δ := by linarith
+    exact mul_le_mul_of_nonneg_left this h0
+  have : (1 - h) * CE_m + h * CE_k + c = CE_m - h * CE_m + h * CE_k + c := by ring
+  rw [this]
+  linarith
+
+/-- **Порог hit-rate: при `h ≥ c/Δ` (Δ > 0) кэш не хуже модели.** -/
+theorem cache_breakeven_threshold (CE_m CE_k h Δ c : ℝ)
+    (hΔ : 0 < Δ) (hc : 0 ≤ c) (h0 : 0 ≤ h) (h_k : CE_k + Δ ≤ CE_m) (hh : c / Δ ≤ h) :
+    (1 - h) * CE_m + h * CE_k + c ≤ CE_m := by
+  have h' := cache_breakeven CE_m CE_k h Δ c hΔ.le hc h0 h_k
+  have h1 : c ≤ h * Δ := (div_le_iff₀ hΔ).mp hh
+  linarith
+
+end CacheBreakeven
+
 end Hagi.Information.SemCache
