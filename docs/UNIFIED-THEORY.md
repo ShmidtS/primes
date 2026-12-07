@@ -147,9 +147,14 @@ mechanism (no `WIDEN_MAX` policing needed beyond 14v's δB filter); log StepProt
 event type and assert the window sum; bypass layers (cache → planar → model) compose
 additively (`bypass_compose_net`, `cache_breakeven`, `cache_ttl`).
 
-**What is not proved.** Convergence rate of the separate branches (only Jensen bounds on the
-merge error); existence of a fixed point of clone–merge cycles; interaction of merger with GPM
-protection (ρ_free after merge).
+**Branch dynamics (15l, 15m).** projOut is linear in the gradient, so GPM protection is
+continuous through a merge (`projOut_avg_norm_le`); on one domain with contraction GD the
+branches converge (`branch_gap_contract`), hence a same-domain clone–merge cycle is pointless —
+merger is meaningful only across domains or with distinct initialisation.
+
+**What is not proved.** Rate of divergence across domains (only the forgetting budget Σw·d of
+14m/15e); existence of a fixed point of clone–merge cycles; convergence of the merged branch
+after k steps of separate training.
 
 ## Weak spots (true, but narrower than the code needs)
 

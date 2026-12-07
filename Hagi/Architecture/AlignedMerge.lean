@@ -242,6 +242,41 @@ theorem merge_k_upper (gap₀ w lamB dBm k : ℝ)
   rw [le_div_iff₀ hw]
   linarith
 
+/-- **Сходимость веток на одном домене (contraction).** Если обе ветки видят одинаковые
+данные и градиент L-гладкий / μ-сильно выпуклый локально, шаги GD с `η ≤ 2/(L+μ)` дают
+`gap(k+1) ≤ (1 − η·μ)·gap(k)` (стандартная contraction-оценка для разности траекторий).
+Тогда `gap(k) ≤ (1 − ημ)ᵏ·gap₀ → 0`: на одном домене ветки-клоны НЕ расходятся, а сходятся —
+merger допустим с самого начала (k* = 0, 15c) и расхождение не растёт с k. Merger-цикл
+имеет смысл только при разных данных (15c: W_forget) или разной инициализации. -/
+theorem branch_gap_contract (gap : ℕ → ℝ) (η μ : ℝ) (hη : 0 < η) (hμ : 0 ≤ μ) (hημ : η * μ ≤ 1)
+    (hcontract : ∀ k, gap (k + 1) ≤ (1 - η * μ) * gap k) (hgap : ∀ k, 0 ≤ gap k) (k : ℕ) :
+    gap k ≤ (1 - η * μ) ^ k * gap 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h1 := hcontract k
+    have : (0:ℝ) ≤ gap k := hgap k
+    calc gap (k + 1) ≤ (1 - η * μ) * gap k := h1
+      _ ≤ (1 - η * μ) * ((1 - η * μ) ^ k * gap 0) :=
+        mul_le_mul_of_nonneg_left ih (by linarith)
+      _ = (1 - η * μ) ^ (k + 1) * gap 0 := by ring
+
+/-- **Следствие: на одном домене (w = 0, 15c) при contraction ветки сходятся — merger
+допустим с k = 0** и `gap(k) ≤ gap₀ ≤ 2λ_B·dB_m` выполняется на любом k. -/
+theorem merge_same_domain_admissible (gap : ℕ → ℝ) (η μ lamB dBm : ℝ)
+    (hη : 0 < η) (hμ : 0 ≤ μ) (hημ : η * μ ≤ 1)
+    (hcontract : ∀ k, gap (k + 1) ≤ (1 - η * μ) * gap k) (hgap : ∀ k, 0 ≤ gap k)
+    (hb : gap 0 ≤ 2 * lamB * dBm) (k : ℕ) :
+    gap k ≤ 2 * lamB * dBm := by
+  have h := branch_gap_contract gap η μ hη hμ hημ hcontract hgap k
+  have hgap0 : 0 ≤ gap 0 := hgap 0
+  have : (1 - η * μ) ^ k * gap 0 ≤ gap 0 := by
+    have : (0:ℝ) ≤ (1 - η * μ) ^ k * gap 0 := by positivity
+    have hημ0 : (0:ℝ) ≤ η * μ := mul_nonneg hη.le hμ
+    have h1 : (1 - η * μ) ^ k ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
+    nlinarith [mul_le_mul_of_nonneg_right h1 hgap0]
+  linarith
+
 end MergeJensen
 
 end Hagi.Architecture
