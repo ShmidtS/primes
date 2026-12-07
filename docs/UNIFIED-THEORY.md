@@ -214,6 +214,30 @@ SCM (only the cost of the fibre); the interaction of 15t with 15s inside one bf1
 (each is proved on its own channel); the gain of `do`-exploration beyond XOR (one-bit
 mechanism).
 
+## Audit-response certificates (TO-CODE 16l–16s)
+
+* **OptEvent sign (16l).** The admissible optimisation event lets the DualTrust
+  buffer grow to `+ΔE/2` (the former `−ΔE/2` predicate was vacuous at `m = 0`);
+  `optEvent_realizable`, and `WidenFlopsEvent` pays both resource axes:
+  `gain ≥ λ_B·δB + λ_F·dF` (`widen_flops_psi_drop`, `widen_flops_admissible`).
+* **Nonlinear Bennett bracket (16m).** `η_hi = min(A/(V+2C), ln(1+AM/V)/M)`,
+  `η_lo = A/(V e^{η_hi M} + 2C)`, `0 < η_lo ≤ η_hi`, `G'(η_lo) ≤ 0 ≤ G'(η_hi)`,
+  `G(η_lo) ≤ −A η_lo/4` — the step `η_lo` is certified without bisection.
+* **Table 3 on the QR kernel (16n).** `frobSq (p5MatChain steps (QA·C·QBᵀ)) =
+  frobSq (p5MatChain steps C)` (`frobSq_chain_isometry`): every frob-certificate
+  of Table3MatrixCert transfers to the `r×r` core; no zero-eigenvalue obstruction,
+  step-norm bound tightens by `m/r`.
+* **Rank-k GDN-2 forgetting (16o).** `‖(I − βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖²`
+  for any `k` and `β ∈ [0,2]` (`gdn2_forget_rank_k_sq`, `…_nonexpansive`).
+* **Forgetting budget (16p).** A fixed worst-gate tolerance admits `T·tol` of
+  forgetting; a geometric `tol₀·ρ^t` schedule admits `tol₀/(1−ρ)` and tends to 0
+  (`tol_fixed_cumulative_unbounded`, `tol_decaying_sum_bounded`,
+  `tol_decaying_eventually_le`).
+* **CE Lipschitz anchor (16r).** `|CE(z+h) − CE(z)| ≤ 2‖h‖_∞` with `Lc` independent
+  of vocabulary and context (`lse_lipschitz_inf`, `ce_lipschitz_inf_two`);
+  together with `ce_grad_l2_sq_le_two` and `ce_hessian_rayleigh_le_one` the
+  `hloss : LipschitzWith Lc loss` premise of AttentionTransfer is `Lc = 2` (√2 in L2).
+
 ## Weak spots (true, but narrower than the code needs)
 
 * **`hmean = 0` vs `μ ≤ g₀` — closed.** Every gate now has the *shift*ed EB form:
