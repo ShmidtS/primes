@@ -315,6 +315,56 @@ theorem mixed_psi4_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ
     Finset.sum_nonneg fun t _ => hdrop _
   linarith
 
+/-- **Телескоп без требования drop ≥ 0**: `ψ₄(iter T) + Σ drop ≤ ψ₄(s0)` верно при любых
+drop (отдельные шаги могут быть отрицательными — например widen без opt). -/
+theorem psi4_telescope' (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (step : S → S × ℝ) (s0 : S)
+    (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s) (T : ℕ) :
+    psi4 E mNorm B F lamM lamB lamF (iter step s0 T) + ∑ t ∈ Finset.range T, (step (iter step s0 t)).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s0 := by
+  induction T with
+  | zero => simp [iter]
+  | succ T ih =>
+    have h1 := hstep (iter step s0 T)
+    have h2 : iter step s0 (T + 1) = (step (iter step s0 T)).1 := rfl
+    rw [h2, Finset.sum_range_succ]
+    linarith
+
+/-- `iter s0 (t₀ + T) = iter (iter s0 t₀) T`. -/
+theorem iter_add (step : S → S × ℝ) (s0 : S) (t₀ T : ℕ) :
+    iter step s0 (t₀ + T) = iter step (iter step s0 t₀) T := by
+  induction T with
+  | zero => simp [iter]
+  | succ T ih =>
+      have hadd : t₀ + (T + 1) = (t₀ + T) + 1 := by omega
+      rw [hadd]
+      show (step (iter step s0 (t₀ + T))).1 = (step (iter step (iter step s0 t₀) T)).1
+      rw [ih]
+
+/-- **Оконный ассерт StepProtocol (14q, runtime-форма).** Отдельные drop могут быть
+отрицательными (widen без opt в том же шаге: drop = −λ_B·δB), но если за окно W
+`Σ_{t<W} drop(iter t₀ + t) ≥ 0` — то `ψ₄(iter (t₀ + W)) ≤ ψ₄(iter t₀)`. Локальная проверка
+без полной траектории: журнал шагов классифицируется по MixedEvent, drop суммируется за окно. -/
+theorem window_drop_nonneg (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (sched : ∀ s : S, (s' : S) × MixedEvent E mNorm B F lamM lamB lamF s s')
+    (t₀ W : ℕ) (s0 : S)
+    (hwin : 0 ≤ ∑ t ∈ Finset.range W, (mixedStep E mNorm B F lamM lamB lamF sched
+        (iter (mixedStep E mNorm B F lamM lamB lamF sched)
+          (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 t₀) t)).2) :
+    psi4 E mNorm B F lamM lamB lamF
+        (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 (t₀ + W))
+      ≤ psi4 E mNorm B F lamM lamB lamF
+        (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 t₀) := by
+  have hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (mixedStep E mNorm B F lamM lamB lamF sched s).1
+      + (mixedStep E mNorm B F lamM lamB lamF sched s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s :=
+    fun s => mixed_event_drop E mNorm B F lamM lamB lamF hlamM hlamB hlamF (sched s).2
+  have h := psi4_telescope' E mNorm B F lamM lamB lamF (mixedStep E mNorm B F lamM lamB lamF sched)
+    (iter (mixedStep E mNorm B F lamM lamB lamF sched) s0 t₀) hstep W
+  rw [← iter_add] at h
+  linarith
+
 end MixedTelescope
 
 section MergeCycle
