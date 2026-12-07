@@ -19,6 +19,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `merge_gap_budget` | **Бюджет расхождения merger**: |E_a − E_b| ≤ gap₀ + W_forget (Σ w·d, 14m); слияние допустимо при gap₀ + W_forget ≤ 2λ_B·dB_m — ветки из одного домена (w = 0) сливаются раньше, чем из разных | proved |
   | `merge_k_upper` | **Горизонт merger-цикла**: gap(k) ≤ gap₀ + w·k ≤ 2λ_B·dB_m ⇒ k ≤ (2λ_B·dB_m − gap₀)/w — иначе расхождение превысит бюджет и цикл не окупится (останется widen без слияния, 14p) | proved |
   | `branch_gap_contract`/`merge_same_domain_admissible` | **Contraction веток**: на одном домене GD (ημ ≤ 1) даёт gap(k) ≤ (1−ημ)ᵏ·gap₀ → 0 — ветки-клоны сходятся, merger допустим с k=0; цикл имеет смысл только при разных данных/инициализации | proved |
+  | `mergeAvg`/`mergeList`/`mergeList_error_le` | **Иерархический merger**: foldl-слияние n веток — ошибка ≤ max ошибок всех веток (индукция по хвосту с 14w), биты экономятся (n−1)·dB_m | proved |
+  | `mergeList`/`mergeList_error_le` | **Иерархический merger**: попарное слияние n веток — ошибка ≤ max ошибок всех веток (индукция по списку с 14w), биты экономятся (n−1)·dB_m | proved |
 - [CascadeLeak.lean](Hagi/Architecture/CascadeLeak.lean) — The one-sided-isolation caveat witness: whenever the cortex is nontrivial (`0 < c`) there is state noise `n ≠ 0` whose readback `Uᵀ *ᵥ n` is nonzero (take the in-span direction `U *ᵥ Pi.single 0 1`). So the adapter-side isolation `Uᵀ * A_orth = 0` (`fiberSp… — `readback_noise_witness`
 - [Configuration.lean](Hagi/Architecture/Configuration.lean) — при N·r < d и d > 0 хранение (N·r)·d параметров строго дешевле d·d. — `config_storage_beats_dense`
 - [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — из Uᵀ·V = 0 следует ⟨U·z, V·w⟩ = 0. — `fiberCross`

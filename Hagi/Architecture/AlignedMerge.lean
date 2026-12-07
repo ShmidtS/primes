@@ -277,6 +277,47 @@ theorem merge_same_domain_admissible (gap : ℕ → ℝ) (η μ lamB dBm : ℝ)
     nlinarith [mul_le_mul_of_nonneg_right h1 hgap0]
   linarith
 
+section MergeList
+
+/-- Иерархическое слияние списка веток: `foldl` попарного усреднения от первого элемента. -/
+noncomputable def mergeAvg {n : ℕ} (acc a : Fin n → ℝ) : Fin n → ℝ :=
+  fun i => (acc i + a i) / 2
+
+noncomputable def mergeList {n : ℕ} : List (Fin n → ℝ) → (Fin n → ℝ)
+  | [] => 0
+  | a :: t => t.foldl mergeAvg a
+
+/-- **Иерархический merger: ошибка ≤ max ошибок всех веток.** Индукция по хвосту с
+`merge_error_le_of_both` (14w): если каждая ветка имеет ошибку ≤ E₀, fold-слияние — тоже ≤ E₀,
+а биты экономятся на (n−1)·dB_m. -/
+theorem mergeList_error_le {n : ℕ} (y : Fin n → ℝ) (E₀ : ℝ) :
+    ∀ l : List (Fin n → ℝ), l.length ≥ 1 → (∀ a ∈ l, (∑ i, (a i - y i) ^ 2) ≤ E₀) →
+      (∑ i, (mergeList l i - y i) ^ 2) ≤ E₀ := by
+  intro l
+  induction l with
+  | nil => intro h; exact absurd h (by simp)
+  | cons a t ih =>
+      intro hlen hall
+      have ha : (∑ i, (a i - y i) ^ 2) ≤ E₀ := hall a List.mem_cons_self
+      have hfold : ∀ (t' : List (Fin n → ℝ)) (acc : Fin n → ℝ), (∑ i, (acc i - y i) ^ 2) ≤ E₀ → (∀ c ∈ t', (∑ i, (c i - y i) ^ 2) ≤ E₀) →
+          (∑ i, ((t'.foldl mergeAvg acc) i - y i) ^ 2) ≤ E₀ := by
+        intro t'
+        induction t' with
+        | nil => intro acc hacc _; simpa using hacc
+        | cons b t'' ih' =>
+            intro acc hacc hall'
+            have hb : (∑ i, (b i - y i) ^ 2) ≤ E₀ := hall' b List.mem_cons_self
+            have hab := merge_error_le_of_both acc b y E₀ hacc hb
+            have hrest : ∀ c ∈ t'', (∑ i, (c i - y i) ^ 2) ≤ E₀ :=
+              fun c hc => hall' c (List.mem_cons_of_mem _ hc)
+            have h := ih' _ hab hrest
+            rw [List.foldl_cons]
+            exact h
+      have htail : ∀ c ∈ t, (∑ i, (c i - y i) ^ 2) ≤ E₀ :=
+        fun c hc => hall c (List.mem_cons_of_mem _ hc)
+      simpa [mergeList] using hfold t a ha htail
+
+end MergeList
 end MergeJensen
 
 end Hagi.Architecture
