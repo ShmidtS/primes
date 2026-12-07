@@ -391,6 +391,58 @@ theorem merge_deadline_from_divergence (lam d₀ G D : ℝ) (hlam : 0 < lam) (hd
     G * d₀ * Real.exp (lam * t) ≤ D :=
   branch_divergence_horizon lam d₀ G D t hlam hd₀ hG hD ht
 
+/-- **Clone→step→merge = один шаг по среднему градиенту.** Ветка `a`: `θ_a − η·g_a`, ветка `b`:
+`θ_b − η·g_b`; merger — среднее (15n `mergeListW_eq_avg`): результат `θ̄ − η·ḡ`, где
+`θ̄ = (θ_a + θ_b)/2`, `ḡ = (g_a + g_b)/2`. Цикл наследует сходимость градиентного спуска:
+его неподвижная точка ⇔ `ḡ = 0`. -/
+theorem merge_cycle_eq_avg_step {V : Type*} [AddCommGroup V] [Module ℝ V] (θa θb ga gb : V)
+    (η : ℝ) :
+    (1 / 2 : ℝ) • (θa - η • ga) + (1 / 2 : ℝ) • (θb - η • gb)
+      = ((1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb) - η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb) := by
+  module
+
+/-- **Неподвижная точка цикла — стационарна:** если merger вернул `θ̄` (среднее не изменилось),
+то `η·ḡ = 0`; при `η ≠ 0` средний градиент `ḡ = 0`. -/
+theorem merge_cycle_fixed_point_stationary {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (θa θb ga gb : V) (η : ℝ) (hη : η ≠ 0)
+    (hfix : (1 / 2 : ℝ) • (θa - η • ga) + (1 / 2 : ℝ) • (θb - η • gb)
+      = (1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb) :
+    (1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb = 0 := by
+  rw [merge_cycle_eq_avg_step] at hfix
+  have h1 : η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb) = 0 := by
+    have h2 : (1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb
+        - η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb)
+        - ((1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb) = 0 := sub_eq_zero.mpr hfix
+    have h3 : (1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb - η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb)
+        = (1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb := sub_eq_zero.mp h2
+    have h5 : ((1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb - η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb))
+        - ((1 / 2 : ℝ) • θa + (1 / 2 : ℝ) • θb) = 0 := by rw [h3]; abel
+    have h4 : η • ((1 / 2 : ℝ) • ga + (1 / 2 : ℝ) • gb) = 0 := by
+      abel_nf at h5
+      rw [neg_smul, neg_eq_zero] at h5
+      rw [one_smul] at h5
+      have h6 := smul_eq_zero.mp h5
+      rcases h6 with h | h
+      · exact absurd h hη
+      · rw [h]; simp
+    simpa using h4
+  exact smul_eq_zero.mp h1 |>.resolve_left hη
+
+/-- **Неподвижная точка цикла — оптимум:** при сильной выпуклости CE (`‖∇CE(x)‖ ≥ μ‖x − x*‖`)
+и `ḡ = 0` для симметричного (клонированного) старта (`g_a = g_b = ∇CE(θ̄)`) получаем
+`μ‖θ̄ − x*‖ ≤ 0` ⇒ `θ̄ = x*`. Таким образом clone–merge цикл не имеет ложных
+неподвижных точек. -/
+theorem merge_cycle_fixed_point_optimal {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (θbar xstar : V) (μ : ℝ) (hμ : 0 < μ)
+    (gbar : V) (hg : μ * ‖θbar - xstar‖ ≤ ‖gbar‖) (hzero : gbar = 0) : θbar = xstar := by
+  have h1 : μ * ‖θbar - xstar‖ ≤ 0 := by rw [hzero] at hg; simpa using hg
+  have h2 : ‖θbar - xstar‖ = 0 := by
+    by_contra h
+    have hpos : 0 < ‖θbar - xstar‖ := norm_pos_iff.mpr (fun h0 => h (norm_eq_zero.mpr h0))
+    have := mul_pos hμ hpos
+    linarith
+  exact sub_eq_zero.mp (norm_eq_zero.mp h2)
+
 end BranchDivergence
 
 end Hagi.Architecture

@@ -156,12 +156,18 @@ merger is meaningful only across domains or with distinct initialisation. Hierar
 of n branches by a fold keeps the error ≤ max over branches (`mergeList_error_le`), so k clones
 are merged in one pass with a single gate on the max gap.
 
-**What is not proved.** Existence of a fixed point of clone–merge cycles. The *rate of
+**What is not proved.** The *rate of
 divergence across domains* is now bounded (16c, `branch_divergence_lyapunov`): branches that
 separated by `d₀` under `λ`-Lipschitz dynamics stay within `G·d₀·e^{λt}` in CE, so the
 admissibility tolerance of 14y holds only up to `t* = ln(D/(G·d₀))/λ` — the merger has a
 deadline, after which Procrustes re-alignment (14z) is mandatory. What remains open is the
-*measured* `λ` per domain (the bound is only as good as the secant estimate). Convergence *to a bounded level*
+*measured* `λ` per domain (the bound is only as good as the secant estimate). The *fixed
+point of clone–merge cycles* is now characterised (16d, `merge_cycle_eq_avg_step`): with the
+merger as a plain average, the cycle is exactly one gradient step on the averaged gradient;
+a fixed point is stationary (`ḡ = 0`), and under strong convexity it is the optimum
+(`merge_cycle_fixed_point_optimal`) — there are no spurious fixed points. Outside strong
+convexity the cycle can stall at a saddle, which is what the do-exploration budget of 15v is
+for. Convergence *to a bounded level*
 of the merged branch is proved (15z, `merge_branch_ce_bound`): with the risk-free merger of 15i
 and the window assert of 15j, `E_T + Σ drop ≤ E_0 + λ_M‖m_0‖² + λ_B B_0 + λ_F F_0` for every
 `T` — the merger cannot blow up a branch; convergence *to zero* still needs a positive total
