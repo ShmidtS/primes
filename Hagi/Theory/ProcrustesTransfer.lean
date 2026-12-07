@@ -314,4 +314,48 @@ theorem orthogonal_idempotent_is_perm (R : Matrix n n ℝ) (hR : R * Rᵀ = 1)
 
 end PermCommute
 
+section MergeAligned
+
+/-- **Merger двух FFN-веток после permutation-выравнивания — точный.** FFN
+`f(x) = W2 · φ(W1 x)` с покомпонентной φ. Если ветка b выровнена перестановкой σ:
+`Wb1 = P σ · Wa1` и `Wb2 = Wa2 · (P σ)ᵀ`, то `f_a = f_b` точно, и усреднение весов
+`(Wa + Wb)/2` (после обратного выравнивания) даёт ту же функцию — ошибка слияния 0.
+Без выравнивания (`orthogonal_idempotent_is_perm`) плотная ортогональная калибровка
+не переносит нелинейность — merger допустим только через `P ∈ S_h` (Hungarian). -/
+theorem merge_perm_aligned_exact {α β : Type} [Fintype α] [Fintype β] [DecidableEq β]
+    (φ : ℝ → ℝ) (Wa1 : Matrix β α ℝ) (Wa2 : Matrix α β ℝ) (σ : Equiv.Perm β)
+    (Wb1 : Matrix β α ℝ) (Wb2 : Matrix α β ℝ)
+    (h1 : Wb1 = (Equiv.Perm.permMatrix ℝ σ) * Wa1)
+    (h2 : Wb2 = Wa2 * Matrix.transpose (Equiv.Perm.permMatrix ℝ σ))
+    (x : α → ℝ) :
+    Matrix.mulVec Wb2 (fun j => φ (Matrix.mulVec Wb1 x j))
+      = Matrix.mulVec Wa2 (fun j => φ (Matrix.mulVec Wa1 x j)) := by
+  have hPap (i j : β) : (Equiv.Perm.permMatrix ℝ σ) i j = if σ i = j then 1 else 0 := by
+    simp [Equiv.Perm.permMatrix, PEquiv.toMatrix_apply]
+  have hPT : Matrix.transpose (Equiv.Perm.permMatrix ℝ σ) * (Equiv.Perm.permMatrix ℝ σ) = 1 := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, hPap, Matrix.one_apply]
+    by_cases hij : i = j
+    · subst hij
+      rw [Finset.sum_eq_single (Equiv.symm σ i)]
+      · simp
+      · intro b _ hb
+        rw [if_neg (fun h => hb (Equiv.symm_apply_apply σ b ▸ congrArg (Equiv.symm σ) h))]
+        ring
+      · intro h; exact absurd (Finset.mem_univ _) h
+    · have hz : ∀ x, (if σ x = j then (if σ x = i then (1:ℝ) else 0) else 0) = 0 := by
+        intro x; by_cases hx : σ x = j
+        · by_cases hx2 : σ x = i
+          · exact absurd (hx.symm.trans hx2).symm hij
+          · simp [hx2]
+        · simp [hx]
+      simp [hz]
+      exact hij
+  rw [h1, h2]
+  have hcomm := perm_commutes_pointwise σ φ (Matrix.mulVec Wa1 x)
+  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, ← hcomm, Matrix.mulVec_mulVec,
+    Matrix.mulVec_mulVec, Matrix.mul_assoc, hPT, Matrix.mul_one]
+
+end MergeAligned
+
 end Hagi.Theory.ProcrustesTransfer
