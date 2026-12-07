@@ -26,11 +26,13 @@ noncomputable def psi4 (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (s : S) 
   E s + lamM * (mNorm s) ^ 2 + lamB * B s + lamF * F s
 
 /-- **Шаг оптимизатора** (DualTrust, `dual_trust_beta_bound`): энергия убывает на `ΔE`,
-буфер растёт не более чем на `ΔE/(2λ_m)`, coded-size и стоимость шага не растут. -/
+буфер растёт не более чем на `ΔE/(2λ_m)`, coded-size и стоимость шага не растут.
+**Исправлено:** прежний знак `− dE/2` в `hm` делал предикат противоречивым при `mNorm s = 0`,
+`dE > 0` (требовал `0 ≤ −dE/2`); верная граница DualTrust — рост буфера **не более** `+dE/2`. -/
 structure OptEvent (E mNorm B F : S → ℝ) (lamM dE : ℝ) (s s' : S) : Prop where
   hdE : 0 ≤ dE
   hE : E s' + dE ≤ E s
-  hm : lamM * (mNorm s') ^ 2 ≤ lamM * (mNorm s) ^ 2 - dE / 2
+  hm : lamM * (mNorm s') ^ 2 ≤ lamM * (mNorm s) ^ 2 + dE / 2
   hB : B s' ≤ B s
   hF : F s' ≤ F s
 
@@ -491,6 +493,45 @@ theorem merge_branch_ce_bound {S : Type*} (E mNorm B F : S → ℝ) (lamM lamB l
     have h2 : 0 ≤ lamB * B (iter step s0 T) := mul_nonneg hlamB (hB _)
     have h3 : 0 ≤ lamF * F (iter step s0 T) := mul_nonneg hlamF (hF _)
     linarith
+  linarith
+
+/-- **`OptEvent` непротиворечив:** после исправления знака событие реализуется (нулевые буферы,
+нулевые bytes/flops, спуск `dE`). До исправления при `lamM > 0`, `mNorm s = 0` предикат был
+вакуозен. -/
+theorem optEvent_realizable (dE : ℝ) (hdE : 0 ≤ dE) :
+    OptEvent (fun b => if b then 0 else dE) (fun _ => 0) (fun _ => 0) (fun _ => 0) 1 dE false true :=
+  ⟨hdE, by simp, by simp; linarith, by simp, by simp⟩
+
+/-- **Widen с реальным приростом FLOPs:** расширение ширины/блоков увеличивает `F` на `dF`;
+приём только при гейте окупаемости `gain ≥ λ_B·δB + λ_F·dF` (обе ресурсные оси `IdealModel4`). -/
+structure WidenFlopsEvent (E mNorm B F : S → ℝ) (δB dF gain : ℝ) (s s' : S) : Prop where
+  hdB : 0 ≤ δB
+  hdF : 0 ≤ dF
+  hgain : 0 ≤ gain
+  hE : E s' + gain ≤ E s
+  hm : mNorm s' = mNorm s
+  hB : B s' = B s + δB
+  hF : F s' = F s + dF
+
+theorem widen_flops_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (δB dF gain : ℝ) (s s' : S)
+    (hev : WidenFlopsEvent E mNorm B F δB dF gain s s') :
+    psi4 E mNorm B F lamM lamB lamF s' + (gain - lamB * δB - lamF * dF)
+      ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  rcases hev with ⟨hdB, hdF, hgain, hE, hm, hB, hF⟩
+  unfold psi4
+  rw [hm, hB, hF]
+  have hB' := mul_le_mul_of_nonneg_left hdB hlamB
+  have hF' := mul_le_mul_of_nonneg_left hdF hlamF
+  linarith
+
+/-- **Гейт приёма widen по двум осям:** если `lamB·δB + lamF·dF ≤ gain`, Ψ₄ не возрастает. -/
+theorem widen_flops_admissible (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (δB dF gain : ℝ) (s s' : S)
+    (hev : WidenFlopsEvent E mNorm B F δB dF gain s s')
+    (hgate : lamB * δB + lamF * dF ≤ gain) :
+    psi4 E mNorm B F lamM lamB lamF s' ≤ psi4 E mNorm B F lamM lamB lamF s := by
+  have h := widen_flops_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF δB dF gain s s' hev
   linarith
 
 end Hagi.Unified.Psi4Composition
