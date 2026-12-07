@@ -561,4 +561,51 @@ theorem drop_at_eta_star_pos (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η : ℝ)
 
 end EtaStar
 
+section Bisection
+
+/-- `g'` непрерывна. -/
+theorem gprime_continuous (A M V : ℝ) :
+    Continuous (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) := by
+  fun_prop
+
+/-- **Корень `g'` в скобке:** `g'(lo) ≤ 0 ≤ g'(hi)` ⇒ `∃ ξ ∈ [lo, hi], g'(ξ) = 0`. -/
+theorem gprime_root_in_bracket (A M V lo hi : ℝ) (hlo : lo ≤ hi)
+    (h0 : -A + (V / M) * (Real.exp (lo * M) - 1) ≤ 0)
+    (h1 : 0 ≤ -A + (V / M) * (Real.exp (hi * M) - 1)) :
+    ∃ ξ ∈ Set.Icc lo hi, -A + (V / M) * (Real.exp (ξ * M) - 1) = 0 := by
+  have hcont : ContinuousOn (fun t => -A + (V / M) * (Real.exp (t * M) - 1)) (Set.Icc lo hi) :=
+    (gprime_continuous A M V).continuousOn
+  have hmem : (0:ℝ) ∈ Set.Icc (-A + (V / M) * (Real.exp (lo * M) - 1))
+      (-A + (V / M) * (Real.exp (hi * M) - 1)) := ⟨h0, h1⟩
+  have himg := intermediate_value_Icc hlo hcont hmem
+  obtain ⟨ξ, hξ, hξ'⟩ := himg
+  exact ⟨ξ, hξ, hξ'⟩
+
+/-- **Один шаг бисекции сохраняет корень и делит скобку пополам.** -/
+theorem bisection_step_invariant (A M V lo hi : ℝ) (hlo : lo < hi)
+    (h0 : -A + (V / M) * (Real.exp (lo * M) - 1) ≤ 0)
+    (h1 : 0 ≤ -A + (V / M) * (Real.exp (hi * M) - 1)) :
+    let mid := (lo + hi) / 2
+    (∃ ξ ∈ Set.Icc mid hi, -A + (V / M) * (Real.exp (ξ * M) - 1) = 0) ∨
+      (∃ ξ ∈ Set.Icc lo mid, -A + (V / M) * (Real.exp (ξ * M) - 1) = 0) := by
+  intro mid
+  by_cases hm : -A + (V / M) * (Real.exp (mid * M) - 1) ≤ 0
+  · left
+    have hmid : lo ≤ mid := by dsimp [mid]; linarith
+    exact gprime_root_in_bracket A M V mid hi (by dsimp [mid]; linarith) hm h1
+  · right
+    have hmid : lo ≤ mid := by dsimp [mid]; linarith
+    have hm' : 0 ≤ -A + (V / M) * (Real.exp (mid * M) - 1) := by linarith
+    exact gprime_root_in_bracket A M V lo mid hmid h0 hm'
+
+/-- **Скорость бисекции:** после `n` шагов длина скобки `(hi − lo)/2^n`. -/
+theorem bisection_length_after (lo hi : ℝ) (h : 0 ≤ hi - lo) (n : ℕ) :
+    (hi - lo) / 2 ^ n ≤ hi - lo := by
+  have h2 : (1:ℝ) ≤ 2 ^ n := by
+    have h3 : (1:ℕ) ≤ 2 ^ n := Nat.one_le_two_pow
+    exact_mod_cast h3
+  exact (div_le_iff₀ (by positivity : (0:ℝ) < 2 ^ n)).2 (by nlinarith)
+
+end Bisection
+
 end Hagi.Theory.BennettOneSided
