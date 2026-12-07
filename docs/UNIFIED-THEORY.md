@@ -157,8 +157,11 @@ of n branches by a fold keeps the error ≤ max over branches (`mergeList_error_
 are merged in one pass with a single gate on the max gap.
 
 **What is not proved.** Rate of divergence across domains (only the forgetting budget Σw·d of
-14m/15e); existence of a fixed point of clone–merge cycles; convergence of the merged branch
-after k steps of separate training.
+14m/15e); existence of a fixed point of clone–merge cycles. Convergence *to a bounded level*
+of the merged branch is proved (15z, `merge_branch_ce_bound`): with the risk-free merger of 15i
+and the window assert of 15j, `E_T + Σ drop ≤ E_0 + λ_M‖m_0‖² + λ_B B_0 + λ_F F_0` for every
+`T` — the merger cannot blow up a branch; convergence *to zero* still needs a positive total
+drop.
 
 ## Compression, precision and causality certificates (TO-CODE 15s–15x)
 

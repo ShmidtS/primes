@@ -468,4 +468,29 @@ theorem merge_fail_rollback (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE : �
 
 end MergeCycle
 
+/-- **Сходимость merged-ветки (отчёт №1 §IV.Б, «clone–merge convergence»).** После merger
+(`merge_fail_rollback`, 15i: шаг безрисков по Ψ₄) и при оконном условии `Σ drop ≥ 0` (15j)
+для любого `T`: `E_T ≤ E_0 + λ_M‖m_0‖² + λ_B B_0 + λ_F F_0` — CE merged-ветки ограничен
+начальной энергией и бюджетом; лишнее уходит в `Σ drop ≥ 0`. Это не сходимость к нулю
+(для неё нужен положительный суммарный drop), но и не расходимость: merger не может
+«взорвать» ветку. -/
+theorem merge_branch_ce_bound {S : Type*} (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (hE : ∀ s, 0 ≤ E s) (hB : ∀ s, 0 ≤ B s) (hF : ∀ s, 0 ≤ F s)
+    (step : S → S × ℝ) (s0 : S)
+    (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
+      ≤ psi4 E mNorm B F lamM lamB lamF s) (T : ℕ) :
+    E (iter step s0 T) + ∑ t ∈ Finset.range T, (step (iter step s0 t)).2
+      ≤ E s0 + lamM * (mNorm s0) ^ 2 + lamB * B s0 + lamF * F s0 := by
+  have h := psi4_telescope' E mNorm B F lamM lamB lamF step s0 hstep T
+  unfold psi4 at h
+  have hnn : 0 ≤ lamM * (mNorm (iter step s0 T)) ^ 2 + lamB * B (iter step s0 T)
+      + lamF * F (iter step s0 T) := by
+    have h1 : 0 ≤ lamM * (mNorm (iter step s0 T)) ^ 2 :=
+      mul_nonneg hlamM (sq_nonneg (mNorm (iter step s0 T)))
+    have h2 : 0 ≤ lamB * B (iter step s0 T) := mul_nonneg hlamB (hB _)
+    have h3 : 0 ≤ lamF * F (iter step s0 T) := mul_nonneg hlamF (hF _)
+    linarith
+  linarith
+
 end Hagi.Unified.Psi4Composition
