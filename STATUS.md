@@ -242,6 +242,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `gdn2_forget_nonexpansive`/`gdn2_stationary_bound` | **GDN-2 stability (Multi-Head Associative Memory)**: ‖(I − βkkᵀ)y‖² = ‖y‖² − β(2−β)(k·y)² ≤ ‖y‖² при β ∈ [0,2], ‖k‖=1 ⇒ M_t ≤ αM_{t−1} + β‖v‖; стационарно ‖M_t‖ ≤ B + c/(1−α) (α=0.9: B + 10c) — β < 1.9 корректно | proved |
   | `gdn2_forget_pad_invariant` | **Net2Widen GDN2**: при widen d → d+1 нулём (k' = snoc k 0, y' = snoc y 0) forget-обновление (I − βkkᵀ) на расширенном состоянии = расширенное обновление — widen памяти d_h сохраняет функцию и ‖M‖-оценки | proved |
   | `shrink`/`widen_shrink_roundtrip`/`shrink_forget_commute` | **Net2Shrink обратим**: shrink(snoc k 0) = k точно; forget-обновление коммутирует с shrink при нулевой новой компоненте ключа — rollback widen'а (widen_paid.ok=False, 14p) бесплатен по функции | proved |
+  | `lyapunov_error_growth`/`lyapunov_horizon` | **Горизонт Ляпунова**: при ‖δx_{t+1}‖ ≤ e^λ‖δx_t‖ ошибка ≤ ε₀·e^{λt}; точечный прогноз возможен лишь до t ≤ ln(Δ/ε₀)/λ — удвоение бит даёт +ln 2/λ шагов; за горизонтом — только макро-прогноз | proved |
 
 ## Hagi/Generalization/
 

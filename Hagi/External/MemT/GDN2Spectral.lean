@@ -232,6 +232,52 @@ theorem shrink_forget_commute {d : ℕ} (k' y' : Fin (d + 1) → ℝ) (β : ℝ)
   simp only [shrink, dotProduct, Fin.sum_univ_castSucc, hlast, mul_zero, add_zero]
   simp [hdot]
 
+section LyapunovHorizon
+
+/-- **Горизонт Ляпунова (предел предсказуемости).** Если развёртка состояния имеет локальный
+показатель Ляпунова `λ`: каждая ошибка состояния за шаг растёт не более чем в `e^λ` раз
+(`‖δx_{t+1}‖ ≤ e^λ·‖δx_t‖`), то из начальной ошибки `ε₀` (квантование/измерение)
+`‖δx_t‖ ≤ ε₀·e^{λt}`. Для допуска `Δ` точечный прогноз возможен лишь до
+`t ≤ ln(Δ/ε₀)/λ` — логарифмический выигрыш от точности: удвоение бит даёт `+ln 2/λ` шагов.
+За горизонтом — только вероятностный макро-прогноз (Multi-Scale Horizon Gate). -/
+theorem lyapunov_error_growth (δ : ℕ → ℝ) (lam : ℝ) (hlam : 0 ≤ lam)
+    (hstep : ∀ t, δ (t + 1) ≤ Real.exp lam * δ t) (h0 : 0 ≤ δ 0) (t : ℕ) :
+    δ t ≤ Real.exp lam ^ t * δ 0 := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    calc δ (t + 1) ≤ Real.exp lam * δ t := hstep t
+      _ ≤ Real.exp lam * (Real.exp lam ^ t * δ 0) :=
+        mul_le_mul_of_nonneg_left ih (Real.exp_nonneg lam)
+      _ = Real.exp lam ^ (t + 1) * δ 0 := by ring
+
+/-- **Горизонт прогноза: при `ε₀·e^{λt} ≤ Δ` ошибка остаётся в допуске; при `λ > 0`
+`t ≤ ln(Δ/ε₀)/λ`.** Удвоение бит состояния (ε₀ → ε₀/2) отодвигает горизонт на `ln 2/λ` шагов. -/
+theorem lyapunov_horizon (δ : ℕ → ℝ) (lam ε₀ Δ : ℝ)
+    (hlam : 0 < lam) (hε : 0 < ε₀)
+    (hstep : ∀ t, δ (t + 1) ≤ Real.exp lam * δ t) (hδ0 : 0 ≤ δ 0) (h0 : δ 0 ≤ ε₀) (t : ℕ)
+    (ht : (t : ℝ) ≤ Real.log (Δ / ε₀) / lam) (hΔpos : 0 < Δ) :
+    δ t ≤ Δ := by
+  have hg := lyapunov_error_growth δ lam hlam.le hstep hδ0 t
+  have hexp : Real.exp lam ^ t = Real.exp ((t : ℝ) * lam) := by
+    rw [← Real.exp_nsmul]; simp
+  have hlog : lam * (t : ℝ) ≤ Real.log (Δ / ε₀) := by
+    have := ht
+    rw [le_div_iff₀ hlam] at this
+    linarith
+  have h2 : Real.exp lam ^ t ≤ Real.exp (Real.log (Δ / ε₀)) := by
+    rw [hexp]
+    exact Real.exp_le_exp.2 (by linarith [hlog])
+  rw [Real.exp_log (div_pos hΔpos hε)] at h2
+  have h3 : Real.exp lam ^ t * ε₀ ≤ (Δ / ε₀) * ε₀ :=
+    mul_le_mul_of_nonneg_right h2 hε.le
+  rw [div_mul_cancel₀ _ hε.ne'] at h3
+  have hg' : δ t ≤ Real.exp lam ^ t * ε₀ :=
+    hg.trans (mul_le_mul_of_nonneg_left h0 (pow_nonneg (Real.exp_nonneg lam) t))
+  linarith [hg', h3]
+
+end LyapunovHorizon
+
 end Net2Widen
 
 end Hagi.External.MemT
