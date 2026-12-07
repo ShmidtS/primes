@@ -360,6 +360,32 @@ theorem merge_cycle_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB 
   have h1' : (0:ℝ) ≤ dE / 2 := by positivity
   linarith
 
+/-- **Провал merger-цикла: rollback через Net2Shrink сохраняет выигрыш обучения.**
+Клон (WidenEvent, +δB, gain 0) → k шагов OptEvent → слияние невозможно (14y/15h:
+расхождение превысило бюджет) → Net2Shrink обеих веток к одной (14s: точно, биты −δB,
+`E s3 ≤ E s2`). Итог: `ψ₄(s3) ≤ ψ₄(s0)` — Ψ₄ не убывает: биты клона возвращены, а выигрыш
+обучения `dE/2` на оставшейся ветке сохранён. Merger-цикл **безрисков по Ψ₄**:
+успех — экономия бит + выигрыш, провал — только выигрыш. -/
+theorem merge_fail_rollback (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (s0 s1 s2 s3 : S)
+    (hw : WidenEvent E mNorm B F lamB δB 0 s0 s1)
+    (ho : OptEvent E mNorm B F lamM dE s1 s2)
+    (hq : QuantEvent E mNorm B F lamB δB s2 s3) (hEs : E s3 ≤ E s2) :
+    psi4 E mNorm B F lamM lamB lamF s3 ≤ psi4 E mNorm B F lamM lamB lamF s0 := by
+  have h1 := widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0 hlamB s0 s1 hw
+  have h2 := opt_event_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF dE s1 s2 ho
+  rcases ho with ⟨hdE0, _, _, _, _⟩
+  rcases hq with ⟨hdB, hB, _, hm, hF⟩
+  have h3 : psi4 E mNorm B F lamM lamB lamF s3 + lamB * δB ≤ psi4 E mNorm B F lamM lamB lamF s2 := by
+    unfold psi4
+    rw [hm, hF]
+    have hB' : lamB * B s3 + lamB * δB ≤ lamB * B s2 :=
+      by nlinarith [mul_le_mul_of_nonneg_left hB hlamB]
+    nlinarith [mul_le_mul_of_nonneg_left hEs hlamB]
+  have h1' : (0:ℝ) ≤ dE / 2 := by positivity
+  linarith
+
 end MergeCycle
 
 end Hagi.Unified.Psi4Composition
