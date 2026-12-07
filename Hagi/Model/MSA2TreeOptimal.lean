@@ -124,4 +124,50 @@ theorem beamKeys_optimal_L2 (K₀ s r : ℝ) (hK : 0 < K₀) (hs : 0 < s) (hr : 
 
 end BeamOptimal
 
+section IVFRecall
+
+/-- **IVF double-counting (3-means MIPS, отчёт №1 ошибка #3).** Каждый запрос сканирует ровно
+`nprobe` кластеров ⇒ сумма по кластерам числа запросов, их сканирующих, равна `nprobe·|Q|`. -/
+theorem ivf_scan_double_count {C : ℕ} {Q : Type*} [Fintype Q] [DecidableEq Q] [Fintype (Fin C)]
+    (scanned : Q → Finset (Fin C)) (nprobe : ℕ) (hcard : ∀ q, (scanned q).card = nprobe) :
+    (∑ c : Fin C, (Finset.univ.filter fun q => c ∈ scanned q).card) = nprobe * Fintype.card Q := by
+  classical
+  have h1 : ∀ c : Fin C, (Finset.univ.filter fun q => c ∈ scanned q).card
+      = ∑ q : Q, (if c ∈ scanned q then (1:ℕ) else 0) := by
+    intro c
+    classical
+    exact Finset.card_filter (fun q => c ∈ scanned q) Finset.univ
+  rw [Finset.sum_congr rfl (fun c _ => h1 c), Finset.sum_comm]
+  have h2 : ∀ q : Q, ∑ c : Fin C, (if c ∈ scanned q then (1:ℕ) else 0) = (scanned q).card := by
+    intro q
+    simp [Finset.card_filter, Finset.filter_true_of_mem]
+  rw [Finset.sum_congr rfl (fun q _ => h2 q)]
+  simp only [hcard, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id]
+  ring
+
+/-- **∃ кластер с долей сканирующих запросов ≥ nprobe/C**: среднее по кластерам равно
+`nprobe/C`; recall@top-1 для этого кластера ≥ nprobe/C без предположений о данных.
+Для 3-means и `nprobe = 2` — recall ≥ 2/3 в среднем по кластерам (worst-case кластер может
+быть 0 ⇒ нужен `nprobe = C` либо MIPS-консистентность центроидов). -/
+theorem ivf_exists_cluster_recall {C : ℕ} {Q : Type*} [Fintype Q] [DecidableEq Q]
+    (hC : 0 < C) (scanned : Q → Finset (Fin C)) (nprobe : ℕ) (hcard : ∀ q, (scanned q).card = nprobe) :
+    ∃ c : Fin C, nprobe * Fintype.card Q ≤ C * (Finset.univ.filter fun q => c ∈ scanned q).card := by
+  classical
+  have h := ivf_scan_double_count scanned nprobe hcard
+  by_contra hcon
+  push_neg at hcon
+  have hlt : (∑ c : Fin C, C * (Finset.univ.filter fun q => c ∈ scanned q).card)
+      < ∑ c : Fin C, nprobe * Fintype.card Q := by
+    refine Finset.sum_lt_sum (fun c _ => by have := hcon c; omega) ?_
+    exact ⟨⟨0, hC⟩, Finset.mem_univ _, by have := hcon ⟨0, hC⟩; omega⟩
+  rw [← Finset.mul_sum (s := (Finset.univ : Finset (Fin C)))
+      (f := fun c => (Finset.univ.filter fun q => c ∈ scanned q).card) (a := C),
+    ← Finset.sum_mul (s := (Finset.univ : Finset (Fin C))) (f := fun _ => nprobe)
+      (a := Fintype.card Q),
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id, mul_assoc] at hlt
+  have hmul := Nat.mul_lt_mul_left hC |>.mp hlt
+  omega
+
+end IVFRecall
+
 end Hagi.Model.MSA2TreeOptimal
