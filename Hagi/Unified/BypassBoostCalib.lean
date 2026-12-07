@@ -75,4 +75,30 @@ theorem cp_boost_le_fixed (ℓ : V → ℝ) (S : Finset V) (δ ε₀ : ℝ) (n :
     boostFor ℓ S (cpEps δ n) ≤ boostFor ℓ S ε₀ :=
   boostFor_antitone ℓ S ε₀ (cpEps δ n) hε0 hε (cp_eps_lt_one δ n hδ0) hS hC
 
+/-- **Число проб для калибровки bypass: `n + 1 ≥ ln(1/δ)/ε ⇒ cpEps δ n ≤ ε`.**
+Через `1 − x ≤ −ln x` на `x = δ^{1/(n+1)}`: `ε_w ≤ ln(1/δ)/(n+1)`. Для ε = 0.05,
+δ = 0.05 достаточно n = 58 проб (байпас-проверок); без единого отказа Clopper–Pearson
+гарантирует отказ ≤ ε с уверенностью 1 − δ. -/
+theorem cp_eps_le_of_n_ge (δ ε : ℝ) (n : ℕ) (hδ0 : 0 < δ) (hδ1 : δ < 1) (hε : 0 < ε)
+    (hn : Real.log (1 / δ) / ε ≤ (n : ℝ) + 1) : cpEps δ n ≤ ε := by
+  have hn1 : (0:ℝ) < (n : ℝ) + 1 := by positivity
+  have hx : 0 < δ ^ (1 / ((n : ℝ) + 1)) := Real.rpow_pos_of_pos hδ0 _
+  have hlog := Real.add_one_le_exp (x := -Real.log (δ ^ (1 / ((n : ℝ) + 1))))
+  have h1 : 1 - δ ^ (1 / ((n : ℝ) + 1)) ≤ -Real.log (δ ^ (1 / ((n : ℝ) + 1))) :=
+    by have := neg_le_neg (Real.log_le_sub_one_of_pos hx); linarith
+  have h2 : Real.log (δ ^ (1 / ((n : ℝ) + 1))) = Real.log δ / ((n : ℝ) + 1) := by
+    rw [Real.log_rpow hδ0]
+    ring
+  have hinv : Real.log (1 / δ) = -Real.log δ := by rw [one_div, Real.log_inv δ]
+  have hn' : -Real.log δ ≤ ε * ((n : ℝ) + 1) := by
+    rw [hinv] at hn
+    have := (div_le_iff₀ hε).mp hn
+    linarith [this]
+  unfold cpEps
+  have h2' : -Real.log (δ ^ (1 / ((n : ℝ) + 1))) = (-Real.log δ) / ((n : ℝ) + 1) := by
+    rw [h2, neg_div]
+  have h3 : (-Real.log δ) / ((n : ℝ) + 1) ≤ ε := by
+    exact (div_le_iff₀ hn1).2 hn'
+  linarith [h1, h2', h3]
+
 end Hagi.Unified.BypassBoostCalib
