@@ -35,3 +35,10 @@ Hagi.Model.CEGradient.hasFDerivAt_ceOneHot_linear
 # Consolidation 2026-12-01: delegates of Hagi.Growth.positive_selection_dominates / phase_metric_monotone.
 Hagi.Theory.ThermoFieldEcology.selection_dominates
 Hagi.Budget.mono_at
+# Independent second proof (via leCam_two_point) of bayesDisc_lower: pin kept as cross-check of the primary derivation
+Hagi.Probability.Optimality.bayesDisc_lower'
+# pre-existing restatements surfaced by full inventory (stale Hagi.olean hid them): AM-GM optimum in WindowTradeoff restates MSA2TreeOptimal
+Hagi.Theory.WindowTradeoff.mixedCost_relax_min
+Hagi.Theory.WindowTradeoff.mixedCost_relax_min_eq
+# pre-existing: rt3_gain_zero_eps_lower restates rt3_cp at eps = 0 (polar certificate)
+Hagi.Optimization.PolarRT3Cert.rt3_gain_zero_eps_lower

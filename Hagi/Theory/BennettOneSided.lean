@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Hagi.Theory.AdaptiveMajorizer
 import Hagi.Math.Info.InfoCore
 import Hagi.Unified.HonestTransition
@@ -605,6 +606,28 @@ theorem bisection_length_after (lo hi : ℝ) (h : 0 ≤ hi - lo) (n : ℕ) :
     have h3 : (1:ℕ) ≤ 2 ^ n := Nat.one_le_two_pow
     exact_mod_cast h3
   exact (div_le_iff₀ (by positivity : (0:ℝ) < 2 ^ n)).2 (by nlinarith)
+
+/-- **Производная минимума ≠ минимум производных (аудит HAGI_v2, коммит cb5793d).** Бисекция в коде
+идёт по `g'(η) = Σ min(f'_b, h'_b)` — минимуму производных ветвей. Но `(min f h)'` — это
+производная той ветви, которая **меньше по значению**, а не по производной. Контрпример:
+`f(η) = η²`, `h(η) = η` на `(1/2, 1)`: `min f h = f` (производная `2η`), а
+`min f' h' = min(2η, 1) = 1 ≠ 2η`. Обе функции монотонны и бисекция по каждой корректна,
+но их корни различны: корень `min(f',h')` может быть **правее** истинного argmin `min f h`.
+Сертификат при этом сохраняется только если `g(η̂) ≤ 0` проверяется отдельно. -/
+theorem min_deriv_ne_min_derivs_at :
+    HasDerivAt (fun η : ℝ => min (η ^ 2) η) (3 / 2) (3 / 4) ∧
+      min ((3 / 4 : ℝ) * 2) 1 = 1 := by
+  refine ⟨?_, by norm_num⟩
+  have hopen : IsOpen (Set.Ioo (1 / 2 : ℝ) 1) := isOpen_Ioo
+  have hmem : (3 / 4 : ℝ) ∈ Set.Ioo (1 / 2 : ℝ) 1 := by norm_num
+  have heq : (fun η : ℝ => min (η ^ 2) η) =ᶠ[nhds (3 / 4 : ℝ)] (fun η => η ^ 2) := by
+    filter_upwards [hopen.mem_nhds hmem] with x hx
+    have : x ^ 2 ≤ x := by nlinarith [hx.1, hx.2]
+    exact min_eq_left this
+  have hd : HasDerivAt (fun η : ℝ => η ^ 2) (2 * (3 / 4 : ℝ)) (3 / 4) := by
+    simpa using hasDerivAt_pow 2 (3 / 4 : ℝ)
+  have h2 := hd.congr_of_eventuallyEq heq
+  convert h2 using 1 <;> ring
 
 end Bisection
 

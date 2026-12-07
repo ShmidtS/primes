@@ -41,10 +41,6 @@ variable (p : X × Y → ℝ)
 /-- Посылки: `p` — строго положительное распределение на `X × Y`. -/
 def JointPMF (p : X × Y → ℝ) : Prop := (∀ z, 0 < p z) ∧ (∑ z, p z = 1)
 
-omit [Fintype X] [Nonempty X] [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
-theorem lM_nonneg (hp : ∀ z, 0 ≤ p z) (x : X) : 0 ≤ leftMarginal p x :=
-  Finset.sum_nonneg fun y _ => hp (x, y)
-
 omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
 theorem lM_pos (hp : JointPMF p) (x : X) : 0 < leftMarginal p x := by
   have : (0 : ℝ) < ∑ y, p (x, y) := Finset.sum_pos (fun y _ => hp.1 (x, y)) Finset.univ_nonempty
@@ -65,13 +61,20 @@ theorem rM_sum (hp : JointPMF p) : ∑ y, rightMarginal p y = 1 := by
   rw [Finset.sum_comm]
   exact (Fintype.sum_prod_type p).symm.trans hp.2
 
-omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
 theorem lM_pmf (hp : JointPMF p) : KLSupported (leftMarginal p) (leftMarginal p) :=
-  ⟨lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le), lM_sum p hp, lM_pos p hp, lM_sum p hp⟩
+  ⟨fun v => (lM_pos p hp v).le, lM_sum p hp, lM_pos p hp, lM_sum p hp⟩
 
-omit [Nonempty Y] [DecidableEq X] [DecidableEq Y] in
+/-- Переставленная пара тоже JointPMF. -/
+theorem swap_pmf (hp : JointPMF p) : JointPMF (fun z : Y × X => p (z.2, z.1)) :=
+  ⟨fun z => hp.1 _, by
+    have h := hp.2
+    rw [Fintype.sum_prod_type] at h
+    simp only [Fintype.sum_prod_type]
+    rw [Finset.sum_comm]
+    exact h⟩
+
 theorem rM_pmf (hp : JointPMF p) : KLSupported (rightMarginal p) (rightMarginal p) :=
-  ⟨lM_nonneg _ (fun z => (fun z => (hp.1 z).le) (z.2, z.1)), rM_sum p hp, rM_pos p hp, rM_sum p hp⟩
+  ⟨fun v => (lM_pos (fun z => p (z.2, z.1)) (swap_pmf p hp) v).le, rM_sum p hp, rM_pos p hp, rM_sum p hp⟩
 
 omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
 theorem cond_eq (hp : JointPMF p) (x : X) (y : Y) : conditionalRow p x y = p (x, y) / leftMarginal p x := by
@@ -100,12 +103,11 @@ theorem leftMarginal_indepProd (hp : JointPMF p) :
   rw [← Finset.mul_sum, rM_sum p hp, mul_one]
   rfl
 
-omit [DecidableEq X] [DecidableEq Y] in
 theorem indep_pmf (hp : JointPMF p) : KLSupported (indepProd p) (indepProd p) := by
   have h' : (∑ z : X × Y, indepProd p z) = (∑ x, leftMarginal p x) * (∑ y, rightMarginal p y) := by
     rw [Fintype.sum_prod_type (α₁ := X) (α₂ := Y), Finset.sum_mul_sum]
     rfl
-  refine ⟨fun z => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) _) (lM_nonneg (X := Y) (Y := X) _ (fun z => (hp.1 (z.2, z.1)).le) _), ?_,
+  refine ⟨fun z => mul_nonneg ((lM_pos p hp _).le) ((lM_pos (fun z => p (z.2, z.1)) (swap_pmf p hp) _).le), ?_,
     fun z => mul_pos (lM_pos p hp _) (rM_pos p hp _), ?_⟩
   · rw [h', lM_sum p hp, rM_sum p hp, one_mul]
   · rw [h', lM_sum p hp, rM_sum p hp, one_mul]
@@ -159,16 +161,14 @@ theorem indep_gap_eq_mutual (hp : JointPMF p) :
   rw [← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl (fun x _ => hterm x)
 
-omit [DecidableEq X] [DecidableEq Y] in
 /-- **Зазор — это KL(joint ‖ indep)**, значит неотрицателен. -/
 theorem indep_gap_nonneg (hp : JointPMF p) :
     0 ≤ ceDef p (indepProd p) - ceDef p p := by
   rw [indep_gap_eq_mutual p hp]
-  exact Finset.sum_nonneg fun x _ => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) x)
+  exact Finset.sum_nonneg fun x _ => mul_nonneg ((lM_pos p hp x).le)
     (klDef_nonneg_of_support _ _ (cond_pmf p hp x).1 (rM_pmf p hp).1
       (cond_pmf p hp x).2.1 (rM_pmf p hp).2.1 (fun y _ => (rM_pmf p hp).2.2.1 y))
 
-omit [DecidableEq X] [DecidableEq Y] in
 /-- **Безубыточность ⇔ независимость**: зазор нулевой тогда и только тогда, когда
 `p(x,y) = p_X(x)·p_Y(y)` для всех `x, y` (для строго положительного `p`). -/
 theorem indep_gap_eq_zero_iff_indep (hp : JointPMF p) :
@@ -180,7 +180,7 @@ theorem indep_gap_eq_zero_iff_indep (hp : JointPMF p) :
     have hterm : ∀ x, leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) = 0 := by
       intro x
       have hnn : ∀ x ∈ Finset.univ, 0 ≤ leftMarginal p x * klDef (conditionalRow p x) (rightMarginal p) :=
-        fun x _ => mul_nonneg (lM_nonneg (X := X) (Y := Y) p (fun z => (hp.1 z).le) x)
+        fun x _ => mul_nonneg ((lM_pos p hp x).le)
           (klDef_nonneg_of_support _ _ (cond_pmf p hp x).1 (rM_pmf p hp).1
             (cond_pmf p hp x).2.1 (rM_pmf p hp).2.1 (fun y _ => (rM_pmf p hp).2.2.1 y))
       exact (Finset.sum_eq_zero_iff_of_nonneg hnn).mp hsum x (Finset.mem_univ x)
