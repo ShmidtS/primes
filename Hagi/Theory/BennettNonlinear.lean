@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Hagi.Theory.BennettOneSided
 
 /-!
@@ -72,5 +73,220 @@ theorem linear_fails_of_C_large (A M V C η : ℝ) (hA : 0 < A) (hV : 0 ≤ V) (
 theorem G_deriv_zero_neg (A M V C : ℝ) (hM : 0 < M) (hV : 0 < V) :
     HasDerivAt (G A M V C) (-A) 0 := by
   simpa using G_deriv A M V C 0 hM hV
+
+section Bracket
+
+/-- Верхний край скобки: `η_hi = min(A/(V+2C), ln(1+AM/V)/M)`. -/
+noncomputable def etaHi (A M V C : ℝ) : ℝ :=
+  min (A / (V + 2 * C)) (Real.log (1 + A * M / V) / M)
+
+/-- Нижний край скобки: `η_lo = A/(V·e^{η_hi·M} + 2C)`. -/
+noncomputable def etaLo (A M V C : ℝ) : ℝ := A / (V * Real.exp (etaHi A M V C * M) + 2 * C)
+
+/-- `G'` в точке. -/
+noncomputable def Gp (A M V C η : ℝ) : ℝ := -A + (V / M) * (Real.exp (η * M) - 1) + 2 * C * η
+
+/-- **`u/(1+u) ≤ ln(1+u)` при `u > 0`.** -/
+lemma div_one_add_le_log (u : ℝ) (hu : 0 < u) : u / (1 + u) ≤ Real.log (1 + u) := by
+  have h := Real.log_le_sub_one_of_pos (show (0:ℝ) < (1 + u)⁻¹ by positivity)
+  rw [Real.log_inv] at h
+  have hinv : (1 + u)⁻¹ - 1 = -(u / (1 + u)) := by field_simp [ne_of_gt hu]; ring
+  rw [hinv] at h
+  linarith
+
+/-- **Секущая экспоненты:** `0 ≤ x ≤ X ⇒ e^x − 1 ≤ x·e^X`. -/
+lemma exp_sub_one_le_mul_exp (x X : ℝ) (hx : 0 ≤ x) (hX : x ≤ X) :
+    Real.exp x - 1 ≤ x * Real.exp X := by
+  have h1 : 1 - x ≤ Real.exp (-x) := by
+    have := Real.add_one_le_exp (-x); linarith
+  have hpos : 0 < Real.exp x := Real.exp_pos x
+  rw [Real.exp_neg x, inv_eq_one_div] at h1
+  have h3 : Real.exp x * (1 - x) ≤ Real.exp x * (1 / Real.exp x) := mul_le_mul_of_nonneg_left h1 hpos.le
+  have h4 : Real.exp x * (1 / Real.exp x) = 1 := by field_simp
+  have h6 : x * Real.exp x ≤ x * Real.exp X := mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hX) hx
+  nlinarith
+
+variable (A M V C : ℝ)
+
+/-- **Теорема 1:** `0 < η_lo ≤ η_hi`. -/
+theorem eta_lo_pos_le_hi (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (hC : 0 ≤ C) :
+    0 < etaLo A M V C ∧ etaLo A M V C ≤ etaHi A M V C := by
+  have h1 : (0:ℝ) < V + 2 * C := by linarith
+  have h2 : (0:ℝ) < V * Real.exp (etaHi A M V C * M) + 2 * C := by positivity
+  have hu : 0 < A * M / V := by positivity
+  have hlin : 0 < Real.log (1 + A * M / V) := Real.log_pos (by linarith)
+  have hhi0 : 0 < etaHi A M V C := lt_min_iff.2 ⟨div_pos hA h1, div_pos hlin hM⟩
+  have hkey := div_one_add_le_log (A * M / V) hu
+  rw [div_le_iff₀ (by positivity : (0:ℝ) < 1 + A * M / V)] at hkey
+  constructor
+  · unfold etaLo; positivity
+  · -- (i) η_lo ≤ A/(V+2C)
+    have hp1 : etaLo A M V C ≤ A / (V + 2 * C) := by
+      unfold etaLo
+      apply (div_le_div_iff₀ h2 h1).2
+      apply mul_le_mul_of_nonneg_left _ hA.le
+      nlinarith [mul_le_mul_of_nonneg_left (Real.one_le_exp (mul_nonneg hhi0.le hM.le)) hV.le]
+    -- (ii) η_lo ≤ L/M, L := ln(1+AM/V)
+    have hp2 : etaLo A M V C ≤ Real.log (1 + A * M / V) / M := by
+      apply (div_le_div_iff₀ h2 hM).2
+      rcases le_total (A / (V + 2 * C)) (Real.log (1 + A * M / V) / M) with hbr | hbr
+      · -- квадратичная ветка: η_hi = A/(V+2C); AM ≤ L·(V+2C) ≤ L·D
+        have hcond : A * M ≤ Real.log (1 + A * M / V) * (V + 2 * C) := by
+          calc A * M = (A / (V + 2 * C)) * (V + 2 * C) * M := by field_simp [ne_of_gt h1]
+            _ ≤ (Real.log (1 + A * M / V) / M) * (V + 2 * C) * M :=
+                mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hbr h1.le) hM.le
+            _ = Real.log (1 + A * M / V) * (V + 2 * C) := by field_simp [ne_of_gt hM]
+        have hD : V + 2 * C ≤ V * Real.exp (etaHi A M V C * M) + 2 * C := by
+          nlinarith [mul_le_mul_of_nonneg_left (Real.one_le_exp (mul_nonneg hhi0.le hM.le)) hV.le]
+        exact hcond.trans (mul_le_mul_of_nonneg_left hD hlin.le)
+      · -- ветка Bennett: η_hi = L/M, e^{η_hi M} = 1+u
+        have hhi : etaHi A M V C = Real.log (1 + A * M / V) / M := min_eq_right hbr
+        have hexp2 : Real.exp (etaHi A M V C * M) = 1 + A * M / V := by
+          rw [hhi]; rw [div_mul_cancel₀ _ (ne_of_gt hM), Real.exp_log (by linarith)]
+        calc A * M = (A * M / V) * V := by field_simp [ne_of_gt hV]
+          _ ≤ Real.log (1 + A * M / V) * (1 + A * M / V) * V := mul_le_mul_of_nonneg_right hkey hV.le
+          _ = Real.log (1 + A * M / V) * (V * (1 + A * M / V)) := by ring
+          _ = Real.log (1 + A * M / V) * (V * Real.exp (etaHi A M V C * M)) := by rw [hexp2]
+          _ ≤ Real.log (1 + A * M / V) * (V * Real.exp (etaHi A M V C * M) + 2 * C) := by
+              nlinarith [mul_nonneg hlin.le (show 0 ≤ 2 * C by linarith)]
+    exact le_min hp1 hp2
+
+/-- **Теорема 2a:** `G'(η_hi) ≥ 0`. -/
+theorem Gp_eta_hi_nonneg (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (hC : 0 ≤ C) :
+    0 ≤ Gp A M V C (etaHi A M V C) := by
+  have h1 : (0:ℝ) < V + 2 * C := by linarith
+  have e1 : 0 ≤ Gp A M V C (A / (V + 2 * C)) := by
+    unfold Gp
+    have hexp0 := Real.add_one_le_exp (A / (V + 2 * C) * M)
+    have hpos : 0 ≤ V / M := by positivity
+    have hstep : (V / M) * (A / (V + 2 * C) * M)
+        ≤ (V / M) * (Real.exp (A / (V + 2 * C) * M) - 1) := mul_le_mul_of_nonneg_left (by linarith) hpos
+    have hmul : (V / M) * (A / (V + 2 * C) * M) = V * (A / (V + 2 * C)) := by
+      field_simp [ne_of_gt hM]
+    have hcancel : V * (A / (V + 2 * C)) + 2 * C * (A / (V + 2 * C)) = A := by
+      field_simp [ne_of_gt h1]
+    nlinarith
+  have e2 : 0 ≤ Gp A M V C (Real.log (1 + A * M / V) / M) := by
+    unfold Gp
+    have hx : Real.log (1 + A * M / V) / M * M = Real.log (1 + A * M / V) := by
+      field_simp [ne_of_gt hM]
+    rw [hx, Real.exp_log (by positivity)]
+    have hthis : (V / M) * (A * M / V) = A := by field_simp [ne_of_gt hM, ne_of_gt hV]
+    have hsplit : (V / M) * (1 + A * M / V - 1) = (V / M) * (A * M / V) := by ring
+    rw [hsplit, hthis]
+    have hC0 : 0 ≤ 2 * C := by linarith
+    have hlin2 : 0 < Real.log (1 + A * M / V) := Real.log_pos (by have := div_pos (mul_pos hA hM) hV; linarith)
+    have hl1 : 0 ≤ Real.log (1 + A * M / V) / M := div_nonneg hlin2.le hM.le
+    have hl1' : 0 ≤ 2 * C * (Real.log (1 + A * M / V) / M) := mul_nonneg hC0 hl1
+    nlinarith
+  unfold etaHi
+  rcases le_total (A / (V + 2 * C)) (Real.log (1 + A * M / V) / M) with h | h
+  · rw [min_eq_left h]; exact e1
+  · rw [min_eq_right h]; exact e2
+
+/-- **Теорема 2b:** `G'(η_lo) ≤ 0`. -/
+theorem Gp_eta_lo_nonpos (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (hC : 0 ≤ C) :
+    Gp A M V C (etaLo A M V C) ≤ 0 := by
+  have h2 : (0:ℝ) < V * Real.exp (etaHi A M V C * M) + 2 * C := by positivity
+  have hlo := eta_lo_pos_le_hi A M V C hA hM hV hC
+  have hmul : etaLo A M V C * M ≤ etaHi A M V C * M := mul_le_mul_of_nonneg_right hlo.2 hM.le
+  have hexp := exp_sub_one_le_mul_exp (etaLo A M V C * M) (etaHi A M V C * M)
+    (mul_nonneg hlo.1.le hM.le) hmul
+  unfold Gp
+  have h7 : (V / M) * (etaLo A M V C * M) = V * etaLo A M V C := by field_simp [ne_of_gt hM]
+  have hden : V * Real.exp (etaHi A M V C * M) + 2 * C ≠ 0 := ne_of_gt h2
+  have h8 : V * Real.exp (etaHi A M V C * M) * etaLo A M V C + 2 * C * etaLo A M V C = A := by
+    unfold etaLo
+    field_simp [hden]
+  have hstep : (V / M) * (Real.exp (etaLo A M V C * M) - 1)
+      ≤ (V / M) * (etaLo A M V C * M * Real.exp (etaHi A M V C * M)) :=
+    mul_le_mul_of_nonneg_left hexp (by positivity)
+  nlinarith
+
+/-- **Теорема 3:** `G(η_lo) ≤ −A·η_lo/4 < 0` — шаг `η_lo` сертифицирован без бисекции.
+(MVT на `[η_lo/2, η_lo]` даёт `G(η_lo) ≤ G(η_lo/2)`, MVT на `[0, η_lo/2]` — `G(η_lo/2) ≤ −A·η_lo/4`;
+точная интегральная оценка даёт `−A·η_lo/2`.) -/
+theorem G_eta_lo_neg (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (hC : 0 ≤ C) :
+    G A M V C (etaLo A M V C) ≤ -A * etaLo A M V C / 4 ∧ G A M V C (etaLo A M V C) < 0 := by
+  have hlo := eta_lo_pos_le_hi A M V C hA hM hV hC
+  have h2 : (0:ℝ) < V * Real.exp (etaHi A M V C * M) + 2 * C := by positivity
+  set K : ℝ := V * Real.exp (etaHi A M V C * M) + 2 * C with hK
+  have hKpos : 0 < K := h2
+  -- верхняя граница производной на [0, η_lo]
+  have hbound : ∀ η ∈ Set.Icc 0 (etaLo A M V C), Gp A M V C η ≤ -A + K * η := by
+    intro η hη
+    have hη0 : 0 ≤ η := hη.1
+    have hη1 : η * M ≤ etaHi A M V C * M := by
+      have := mul_le_mul_of_nonneg_right hη.2 hM.le
+      nlinarith
+    have hexp := exp_sub_one_le_mul_exp (η * M) (etaHi A M V C * M) (mul_nonneg hη0 hM.le) hη1
+    unfold Gp
+    have h7 : (V / M) * (η * M) = V * η := by field_simp [ne_of_gt hM]
+    have hstep : (V / M) * (Real.exp (η * M) - 1) ≤ (V / M) * (η * M * Real.exp (etaHi A M V C * M)) :=
+      mul_le_mul_of_nonneg_left hexp (by positivity)
+    nlinarith
+  have hcont : ContinuousOn (G A M V C) (Set.Icc 0 (etaLo A M V C)) := by
+    apply Continuous.continuousOn
+    unfold G
+    fun_prop
+  have hderiv : ∀ η ∈ Set.Icc 0 (etaLo A M V C), HasDerivAt (G A M V C) (Gp A M V C η) η :=
+    fun η _ => G_deriv A M V C η hM hV
+  have hden : V * Real.exp (etaHi A M V C * M) + 2 * C ≠ 0 := ne_of_gt h2
+  have h8 : K * etaLo A M V C = A := by
+    unfold etaLo
+    field_simp [hden]
+    ring
+  -- локальный MVT: для a < b в [0, η_lo] существует ξ ∈ [a,b] с G b − G a = G'(ξ)(b − a)
+  have hmvt : ∀ a b : ℝ, 0 ≤ a → a ≤ b → b ≤ etaLo A M V C → a < b →
+      ∃ ξ ∈ Set.Icc a b, G A M V C b - G A M V C a = Gp A M V C ξ * (b - a) := by
+    intro a b ha hab hb hab'
+    have hcont' : ContinuousOn (G A M V C) (Set.Icc a b) := hcont.mono (fun x hx => ⟨le_trans ha hx.1, le_trans hx.2 hb⟩)
+    have hderiv' : ∀ x ∈ Set.Icc a b, HasDerivAt (G A M V C) (Gp A M V C x) x :=
+      fun x hx => hderiv x ⟨le_trans ha hx.1, le_trans hx.2 hb⟩
+    obtain ⟨ξ, hξ, hξ'⟩ := exists_hasDerivAt_eq_slope (f := G A M V C) (f' := Gp A M V C)
+      (a := a) (b := b) hab' hcont' (fun x hx => hderiv x ⟨le_trans ha hx.1.le, le_trans hx.2.le hb⟩)
+    refine ⟨ξ, ⟨hξ.1.le, hξ.2.le⟩, ?_⟩
+    have hne : b - a ≠ 0 := sub_ne_zero.2 hab'.ne'
+    have h := (eq_div_iff hne).mp hξ'
+    nlinarith
+  set L := etaLo A M V C with hL
+  -- половина
+  have hhalf : 0 ≤ L / 2 := div_nonneg hlo.1.le (by norm_num)
+  have hhalfle : L / 2 ≤ L := by linarith
+  have hhalflt : L / 2 < L := by linarith
+  -- G(L) ≤ G(L/2): G'(ξ) ≤ −A + K·L = 0
+  obtain ⟨ξ₁, hξ₁mem, hξ₁⟩ := hmvt (L / 2) L hhalf hhalfle (le_refl _) hhalflt
+  have hb₁ := hbound ξ₁ ⟨le_trans hhalf hξ₁mem.1, hξ₁mem.2⟩
+  have hKx1 : K * ξ₁ ≤ K * L := mul_le_mul_of_nonneg_left hξ₁mem.2 hKpos.le
+  have hG1 : G A M V C L - G A M V C (L / 2) ≤ 0 := by
+    rw [hξ₁]
+    have hhalf' : L - L / 2 = L / 2 := by ring
+    rw [hhalf']
+    have hm := mul_le_mul_of_nonneg_right hb₁ hhalf
+    have hKx1' : K * ξ₁ * (L / 2) ≤ K * L * (L / 2) := mul_le_mul_of_nonneg_right hKx1 hhalf
+    have hKL : K * L * (L / 2) = A * (L / 2) := by rw [show K * L * (L / 2) = (K * L) * (L / 2) from rfl, h8]
+    rw [hKL] at hKx1'
+    rw [add_mul] at hm
+    nlinarith [hKx1']
+  -- G(L/2) ≤ −A·L/4: G'(ξ) ≤ −A + K·L/2 = −A/2
+  obtain ⟨ξ₀, hξ₀mem, hξ₀⟩ := hmvt 0 (L / 2) (by norm_num) hhalf hhalfle (div_pos hlo.1 (by norm_num))
+  have hb₀ := hbound ξ₀ ⟨le_trans (by norm_num) hξ₀mem.1, le_trans hξ₀mem.2 hhalfle⟩
+  have hKx0 : K * ξ₀ ≤ K * (L / 2) := mul_le_mul_of_nonneg_left hξ₀mem.2 hKpos.le
+  have hG0 : G A M V C (L / 2) - G A M V C 0 ≤ -A * L / 4 := by
+    rw [hξ₀]
+    have hm := mul_le_mul_of_nonneg_right hb₀ hhalf
+    have hKx0' : K * ξ₀ * (L / 2) ≤ K * (L / 2) * (L / 2) := mul_le_mul_of_nonneg_right hKx0 hhalf
+    have hK0 : K * (L / 2) * (L / 2) = A * L / 4 := by
+      have h1 : K * (L / 2) = A / 2 := by rw [← mul_div_assoc, h8]
+      rw [h1, mul_comm (A / 2), ← mul_div_assoc]; ring
+    rw [hK0] at hKx0'
+    rw [add_mul] at hm
+    nlinarith [hKx0']
+  rw [G_zero, sub_zero] at hG0
+  constructor
+  · nlinarith
+  · nlinarith
+
+end Bracket
 
 end Hagi.Theory.BennettNonlinear
