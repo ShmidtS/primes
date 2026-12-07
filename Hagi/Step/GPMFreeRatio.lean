@@ -158,6 +158,23 @@ theorem widen_payback_iff (lamB δB η gmin ρ : ℝ) (k : ℕ)
     rw [div_le_iff₀ hA] at h1
     convert h1 using 1 <;> ring
 
+/-- **Следствие при `ρ ≤ 1` (ρ_free — доля): окупаемость требует `δB ≤ k·η·gmin²/(2·λ_B)`.**
+При k = 50, η = 1e-3, gmin = 0.5: δB ≤ 6.3e-3; при gmin = 0.1: δB ≤ 2.5e-4. В коде
+`δB = dparams/P ≈ 0.02` (ширина +25%) — в 3–80 раз выше: такие widen'ы не окупаются,
+и порог WIDEN_MIN_RHO = 0.025 их пропускает. -/
+theorem widen_payback_dB_upper (lamB δB η gmin ρ : ℝ) (k : ℕ)
+    (hlamB : 0 < lamB) (hδB : 0 ≤ δB) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (hpay : 2 * lamB * δB ≤ (k : ℝ) * η * Real.sqrt ρ * gmin ^ 2) :
+    δB ≤ (k : ℝ) * η * gmin ^ 2 / (2 * lamB) := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hs1 : Real.sqrt ρ ≤ 1 := by
+    nlinarith [Real.sq_sqrt hρ, Real.sqrt_nonneg ρ]
+  have h := mul_le_mul_of_nonneg_left hs1 (mul_nonneg (mul_nonneg hk'.le hη.le) (sq_nonneg gmin))
+  have h2 : (k : ℝ) * η * Real.sqrt ρ * gmin ^ 2 ≤ (k : ℝ) * η * 1 * gmin ^ 2 := by
+    nlinarith [h]
+  refine (le_div_iff₀ (by linarith : 0 < 2 * lamB)).2 ?_
+  nlinarith [hpay, h2]
+
 end Payback
 
 end Hagi.Step.GPM
