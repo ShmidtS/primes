@@ -118,4 +118,62 @@ theorem qTernVec_certifiedDrop_ge {n : Type*} [Fintype n] (s R : ℝ) (hs : 0 < 
       certifiedDrop (∑ i, u i * qTernVec s u i) R :=
   certifiedDrop_mono _ _ _ hR h0 (qTernVec_inner_ge s hs u)
 
+section DecoupledTopK
+
+/-- **Decoupled Hadamard-EF21: оптимальный масштаб для фиксированной поддержки.**
+Для непустой поддержки `S` ошибка восстановления `Σ_{i∈S}(a i − s)²` минимальна при
+`s* = (1/|S|)·Σ a i` (среднее): `Σ(a i − s)² = Σ(a i − s*)² + |S|·(s − s*)²`. Наивный
+`s = ‖u‖_∞/2` зануляет все координаты при выбросе — поддержка top-k и шаг s* независимы. -/
+theorem ef21_scale_mean_min {ι : Type*} (S : Finset ι) (hS : S.Nonempty)
+    (a : ι → ℝ) (s : ℝ) :
+    ∑ i ∈ S, (a i - s) ^ 2
+      = ∑ i ∈ S, (a i - (∑ j ∈ S, a j) / (S.card : ℝ)) ^ 2
+        + (S.card : ℝ) * (s - (∑ j ∈ S, a j) / (S.card : ℝ)) ^ 2 := by
+  have hcard : (0:ℝ) < S.card := by exact_mod_cast Finset.card_pos.mpr hS
+  set m := (∑ j ∈ S, a j) / (S.card : ℝ) with hm
+  have hmcard : m * S.card = ∑ j ∈ S, a j := by
+    rw [hm]; field_simp [ne_of_gt hcard]
+  have hmean : ∑ i ∈ S, (a i - m) = 0 := by
+    rw [Finset.sum_sub_distrib]
+    have hsm : ∑ i ∈ S, m = (S.card : ℝ) * m := by simp
+    rw [hsm, ← hmcard]; ring
+  have hexpand : ∀ i, (a i - s) ^ 2 = (a i - m) ^ 2 + (s - m) ^ 2 + 2 * (a i - m) * (m - s) := by
+    intro i; ring
+  rw [Finset.sum_congr rfl (fun i _ => hexpand i), Finset.sum_add_distrib, Finset.sum_add_distrib]
+  have hcross : ∑ i ∈ S, 2 * (a i - m) * (m - s) = 0 := by
+    have h1 : ∑ i ∈ S, 2 * (a i - m) * (m - s) = (∑ i ∈ S, (a i - m)) * (2 * (m - s)) := by
+      rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h1, hmean]; ring
+  have hconst : ∑ i ∈ S, (s - m) ^ 2 = (S.card : ℝ) * (s - m) ^ 2 := by simp
+  rw [hcross, add_zero, hconst]
+
+/-- **Оптимальная поддержка: при `s = s*(k)` ошибка top-k** `E(k) = ‖a‖² − (Σ_{i<k} a i)²/k` —
+минимизация по k ⇔ максимизация `(Σ_{i<k} a i)²/k`. Классический критерий top-k
+спарсификации EF21 (O(n log n)). -/
+theorem ef21_topk_error_decomp (n : ℕ) (a : ℕ → ℝ) (k : ℕ) (hk : k ≤ n) (hkpos : 0 < k) :
+    (∑ i ∈ Finset.range k, (a i - (∑ j ∈ Finset.range k, a j) / (k : ℝ)) ^ 2)
+        + ∑ i ∈ Finset.range n \ Finset.range k, (a i) ^ 2
+      = (∑ i ∈ Finset.range n, (a i) ^ 2) - (∑ j ∈ Finset.range k, a j) ^ 2 / (k : ℝ) := by
+  have hk0 : (0:ℝ) < k := by exact_mod_cast hkpos
+  have hne : (Finset.range k).Nonempty := ⟨(0 : ℕ), Finset.mem_range.mpr hkpos⟩
+  have hcard : ((Finset.range k).card : ℝ) = k := by rw [Finset.card_range]
+  have e1 := ef21_scale_mean_min (Finset.range k) hne a 0
+  rw [hcard] at e1
+  have h0 : ∑ i ∈ Finset.range k, (a i - (0:ℝ)) ^ 2 = ∑ i ∈ Finset.range k, (a i) ^ 2 := by simp
+  rw [h0] at e1
+  have h2 : (0 - (∑ j ∈ Finset.range k, a j) / k) ^ 2 = ((∑ j ∈ Finset.range k, a j) / k) ^ 2 := by ring
+  rw [h2] at e1
+  have h3 : k * ((∑ j ∈ Finset.range k, a j) / k) ^ 2 = (∑ j ∈ Finset.range k, a j) ^ 2 / k := by
+    field_simp [ne_of_gt hk0]
+  rw [h3] at e1
+  have hsplit : (∑ i ∈ Finset.range n, (a i) ^ 2)
+      = (∑ i ∈ Finset.range k, (a i) ^ 2) + ∑ i ∈ Finset.range n \ Finset.range k, (a i) ^ 2 := by
+    have h : (∑ i ∈ Finset.range n \ Finset.range k, (a i) ^ 2)
+        + (∑ i ∈ Finset.range k, (a i) ^ 2) = ∑ i ∈ Finset.range n, (a i) ^ 2 :=
+      Finset.sum_sdiff (Finset.range_subset_range.mpr hk)
+    linarith
+  linarith [e1, hsplit]
+
+end DecoupledTopK
+
 end Hagi.Optimization.EF21Quantizer
