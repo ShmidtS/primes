@@ -276,7 +276,10 @@ mechanism).
   says nothing about per-row error stacking under the inverse rotation. The
   hagi_opt 5.36× / +0.03 nat is not reproducible on HAGI_v2's scaler. Keep the
   theorem; drop the recommendation until scales are applied after rotation.
-  Why (not formalised): with per-row scales `|e_ij| ≤ s_i`, the un-rotated error
+  Why (now formalised, 16i `perRow_error_after_rotation_le`): with per-row scales `|e_ij| ≤ s_i`, the rotated
+  error obeys `|(E·H)_ij| ≤ s_i·√n` — each row collects all `n` coordinates with equal
+  weights, so the per-row bound grows by `√n` even though the Frobenius norm is invariant.
+  Original note: with per-row scales `|e_ij| ≤ s_i`, the un-rotated error
   of output j is `Σ_i X_ij e_ij` (concentrated on the few large rows of X), while
   the rotated one is `Σ_i (XH)_ij e_ij`, and H spreads every row over all k
   coordinates, so `Σ_i |(XH)_ij| ≈ √k · ‖X‖_F/k` for every j — each output now

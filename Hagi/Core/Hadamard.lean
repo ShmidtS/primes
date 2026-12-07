@@ -223,5 +223,49 @@ theorem hadamardOrthonormal_mul_transpose :
       inv_mul_cancel₀ (pow_ne_zero _ (by norm_num))]
   exact smul_orthonormal hadamardReal_mul_transpose hc2
 
+section PerRowScales
+
+
+/-- **Per-row масштабы до вращения увеличивают ошибку каждой строки до `√n·s_i` (weak spot
+«Hadamard rotation with per-row scales»).** Если ошибка квантования строки `i` ограничена
+`|E_ik| ≤ s_i` (масштаб по строке `X` **до** вращения), а вращение `H` равномерно
+(`|H_kj| ≤ 1/√n`, Адамар), то после вращения `|(E·H)_ij| ≤ s_i·√n` для каждого `j`:
+строка собирает ошибки всех `n` своих координат с равными весами. Вращение помогает только
+когда масштаб применяется к уже вращённой строке (ccff82d, +6.8 nat против +1.0). -/
+theorem perRow_error_after_rotation_le (E : Matrix (Fin n) (Fin n) ℝ) (s : Fin n → ℝ)
+    (H : Matrix (Fin n) (Fin n) ℝ)
+    (hE : ∀ i k, |E i k| ≤ s i) (hs : ∀ i, 0 ≤ s i)
+    (hH : ∀ k j, |H k j| ≤ 1 / Real.sqrt n) (hn : 0 < n) (i j : Fin n) :
+    |(E * H) i j| ≤ s i * Real.sqrt n := by
+  have hpos : 0 < 1 / Real.sqrt n := by positivity
+  have hcard : (Finset.univ : Finset (Fin n)).card = n := Fintype.card_fin n
+  have habs : ∀ k, |E i k * H k j| ≤ s i * (1 / Real.sqrt n) := by
+    intro k
+    calc |E i k * H k j| = |E i k| * |H k j| := abs_mul _ _
+      _ ≤ s i * (1 / Real.sqrt n) :=
+          mul_le_mul (hE i k) (hH k j) (abs_nonneg _) (hs i)
+  have hn0 : (0:ℝ) < n := by exact_mod_cast hn
+  have hsqrt : Real.sqrt n ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hn0)
+  have hsq : Real.sqrt n * Real.sqrt n = n := by nlinarith [Real.sq_sqrt hn0.le]
+  have hnn : (n : ℝ) * (1 / Real.sqrt n) = Real.sqrt n := by
+    field_simp [hsqrt]
+    nlinarith [Real.sq_sqrt hn0.le]
+  have hsum0 : (∑ k : Fin n, s i * (1 / Real.sqrt n)) = s i * ((n : ℝ) * (1 / Real.sqrt n)) := by
+    rw [← Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hsum : (∑ k : Fin n, s i * (1 / Real.sqrt n)) = s i * Real.sqrt n := by
+    rw [hsum0, hnn]
+
+  have hbound : ∀ k : Fin n, -(s i * (1 / Real.sqrt n)) ≤ E i k * H k j ∧
+      E i k * H k j ≤ s i * (1 / Real.sqrt n) := by
+    intro k
+    exact abs_le.mp (habs k)
+  rw [Matrix.mul_apply, abs_le, ← hsum]
+  constructor
+  · rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_le_sum fun k _ => (hbound k).1
+  · exact Finset.sum_le_sum fun k _ => (hbound k).2
+
+end PerRowScales
+
 end Hagi.Core
 
