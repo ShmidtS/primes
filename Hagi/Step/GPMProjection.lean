@@ -293,4 +293,95 @@ theorem decay_unprotected (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
   simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+
+section MergeLinear
+
+/-- `dot u (f/2) = dot u f / 2` (→-only лемма для линейности projOut по градиенту). -/
+theorem dot_halfr (u f : Fin n → ℝ) : dot u (fun i => f i / 2) = dot u f / 2 := by
+  unfold dot
+  simp only [Pi.div_apply]
+  rw [Finset.sum_congr rfl (fun x _ => by ring : ∀ x ∈ Finset.univ, u x * (f x / 2) = u x * f x / 2)]
+  rw [← Finset.sum_div]
+
+/-- **Линейность projOut по градиенту**: `projOut U ((a+b)/2) = (projOut U a + projOut U b)/2`. -/
+theorem projOut_avg (U : Fin k → (Fin n → ℝ)) (a b : Fin n → ℝ) :
+    projOut U (fun i => (a i + b i) / 2)
+      = fun i => ((projOut U a i + projOut U b i) / 2) := by
+  have hdot : ∀ x, dot (U x) (fun i => (a i + b i) / 2) = dot (U x) a / 2 + dot (U x) b / 2 := by
+    intro x
+    have h1 : (fun i => (a i + b i) / 2) = (fun i => a i / 2) + (fun i => b i / 2) := by
+      funext i; simp only [Pi.add_apply]; ring
+    rw [h1, dot_add_right, dot_halfr, dot_halfr]
+  funext i
+  unfold projOut
+  simp only [Pi.add_apply, Pi.div_apply]
+  have hsum : (∑ x, dot (U x) (fun i => (a i + b i) / 2) * U x i)
+      = (∑ x, (dot (U x) a * U x i) / 2) + (∑ x, (dot (U x) b * U x i) / 2) := by
+    rw [Finset.sum_congr rfl (fun x _ => by rw [hdot x])]
+    simp only [add_mul, Finset.sum_add_distrib]
+    congr 1 <;> exact Finset.sum_congr rfl fun x _ => by ring
+  rw [hsum, ← Finset.sum_div, ← Finset.sum_div]
+  ring
+
+/-- **Норма проекции слияния ≤ среднего норм проекций веток**: `‖projOut merged‖ ≤ (‖projOut a‖ + ‖projOut b‖)/2`. -/
+theorem projOut_avg_norm_le (U : Fin k → (Fin n → ℝ)) (a b : Fin n → ℝ) :
+    Real.sqrt (dot (projOut U (fun i => (a i + b i) / 2)) (projOut U (fun i => (a i + b i) / 2)))
+      ≤ (Real.sqrt (dot (projOut U a) (projOut U a))
+        + Real.sqrt (dot (projOut U b) (projOut U b))) / 2 := by
+  set p := projOut U a with hp
+  set q := projOut U b with hq
+  have hlin : projOut U (fun i => (a i + b i) / 2) = fun i => (p i + q i) / 2 := projOut_avg U a b
+  rw [hlin]
+  have hpp : 0 ≤ dot p p := by unfold dot; exact Finset.sum_nonneg fun x _ => mul_self_nonneg (p x)
+  have hqq : 0 ≤ dot q q := by unfold dot; exact Finset.sum_nonneg fun x _ => mul_self_nonneg (q x)
+  have hC := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n)) p q
+  have hC' : dot p q * dot p q ≤ dot p p * dot q q := by
+    unfold dot at hC ⊢
+    have e1 : (∑ i, p i * p i) = ∑ i, p i ^ 2 := Finset.sum_congr rfl fun i _ => by ring
+    have e2 : (∑ i, q i * q i) = ∑ i, q i ^ 2 := Finset.sum_congr rfl fun i _ => by ring
+    have e3 : (∑ i, p i * q i) * (∑ i, p i * q i) = (∑ i, p i * q i) ^ 2 := by ring
+    rw [e1, e2, e3]
+    exact hC
+  have hS : Real.sqrt (dot p p) * Real.sqrt (dot q q) ≥ 0 := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  have hS2 : (Real.sqrt (dot p p) * Real.sqrt (dot q q)) ^ 2 = dot p p * dot q q := by
+    rw [mul_pow, Real.sq_sqrt hpp, Real.sq_sqrt hqq]
+  have hpq_abs : |dot p q| ≤ Real.sqrt (dot p p) * Real.sqrt (dot q q) := by
+    have h1 : Real.sqrt (dot p q ^ 2) ≤ Real.sqrt ((Real.sqrt (dot p p) * Real.sqrt (dot q q)) ^ 2) :=
+      Real.sqrt_le_sqrt (by rw [hS2, pow_two]; exact hC')
+    have h2 : Real.sqrt ((Real.sqrt (dot p p) * Real.sqrt (dot q q)) ^ 2)
+        = Real.sqrt (dot p p) * Real.sqrt (dot q q) := Real.sqrt_sq hS
+    rw [Real.sqrt_sq_eq_abs, h2] at h1
+    exact h1
+  have hpq : dot p q ≤ Real.sqrt (dot p p) * Real.sqrt (dot q q) := (abs_le.1 hpq_abs).2
+  have hexpand : dot (fun i => (p i + q i) / 2) (fun i => (p i + q i) / 2)
+      = (dot p p + 2 * dot p q + dot q q) / 4 := by
+    unfold dot
+    rw [Finset.sum_congr rfl (fun x _ => by ring : ∀ x ∈ Finset.univ,
+      ((p x + q x) / 2) * ((p x + q x) / 2) = (p x * p x + 2 * (p x * q x) + q x * q x) / 4)]
+    rw [← Finset.sum_div]
+    simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hexpand]
+  have hnonneg : (0:ℝ) ≤ dot p p + 2 * dot p q + dot q q := by
+    have hsum0 : (0:ℝ) ≤ ∑ i, (p i + q i) * (p i + q i) :=
+      Finset.sum_nonneg fun i _ => mul_self_nonneg _
+    have hexp : (∑ i, (p i + q i) * (p i + q i)) = dot p p + 2 * dot p q + dot q q := by
+      unfold dot
+      rw [Finset.sum_congr rfl (fun i _ => by ring : ∀ i ∈ Finset.univ,
+        (p i + q i) * (p i + q i) = p i * p i + 2 * (p i * q i) + q i * q i)]
+      simp only [Finset.sum_add_distrib, ← Finset.mul_sum]
+    linarith
+  refine (Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩)
+  have hR : ((Real.sqrt (dot p p) + Real.sqrt (dot q q)) / 2) ^ 2
+      = (dot p p + 2 * Real.sqrt (dot p p) * Real.sqrt (dot q q) + dot q q) / 4 := by
+    rw [div_pow, add_sq, Real.sq_sqrt hpp, Real.sq_sqrt hqq]
+    ring
+  rw [hR]
+  have hs1 : Real.sqrt (dot p p) ^ 2 = dot p p := Real.sq_sqrt hpp
+  have hs2 : Real.sqrt (dot q q) ^ 2 = dot q q := Real.sq_sqrt hqq
+  have hpq2 : dot p p + 2 * dot p q + dot q q ≤ dot p p + 2 * Real.sqrt (dot p p) * Real.sqrt (dot q q) + dot q q := by
+    linarith
+  exact div_le_div_of_nonneg_right hpq2 (by norm_num)
+
+end MergeLinear
+
 end Hagi.Step.GPM
