@@ -3125,3 +3125,20 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   (3) если `L_hi / L_lo > 8` — логировать `lipschitz_gap` (градиент не выровнен с top-направлением,
   шаг `1/L_lo` рискован); (4) `γ* = 1/L`. Тест: на квадратичной `diag(1, 8)`, `X = I`, `g = (1,0)`:
   `L_lo = 1`, `L_power = 8`, `L_hi = 2` (Frobenius) ⇒ `L = 2`, GD с `1/L` сходится.
+
+16y. **Anchor veto (`7430eb0`, `_anchor_worst ≤ WORST_TOL`) — сертифицированная форма** (по
+  `worst_gate_certified_false_rollback`, `radius_quarter_add`, `tol_floor_sum_bound`; 16p/16t).
+  Код сравнивает `max_r (mean_r(post) − mean_r(pre)) ≤ 0.25` по ≤ 8 старым доменам на фиксированных окнах
+  без вычитания EB-радиуса. Теория: решение «veto» должно быть `mean_r − radius_r > tol_r`, где
+  `radius_r = paired_margin_eb(diff_r, n_states = m)` (union bound по m ≤ 8 доменам), иначе (а) при
+  малом числе окон на домен (16) ложный veto (отклонить function-preserving блок) идёт с вероятностью
+  до `m·α` и более (без радиуса — по Хеффдингу `m·exp(−2n·tol²/b²)`: при `n = 16`, `tol = 0.25`, `b = 2`
+  это `≈ 8·e^{−0.5} ≈ 4.9` — почти достоверно); при `OLD_GATE_WINDOWS = 282600` на 8 доменов (`n ≈ 35k`)
+  радиус `≈ 0.04` — сравнение значимо, но всё равно без сертификата. (б) `float("inf")` при
+  несравнимых векторах — veto навсегда (нет восстановления). Правила: (1) `_anchor_worst_eff =
+  max_r (mean_r(post) − mean_r(pre)) − paired_margin_eb(pre_r, post_r, n_states=len(names))`;
+  veto, если `_anchor_worst_eff > tol_t` с `tol_t` по 16t (`max(WORST_TOL·ρ^{t−t_r}, radius_t)`);
+  (2) при несравнимости (`inf`) — не veto, а «HOLD_ANCHOR_UNMEASURED» с повторным замером на
+  следующем шаге; (3) логировать `anchor_worst_eff`, `radius_r`, `n_windows_r`. Тест: при
+  `OLD_GATE_WINDOWS = 128` (16 окон/домен) и нулевом истинном сдвиге доля veto ≤ α (0.05); при
+  истинном сдвиге 0.3 на одном домене и 35k окнах — veto всегда.
