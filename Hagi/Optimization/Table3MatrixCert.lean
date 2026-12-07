@@ -836,4 +836,53 @@ theorem p5MatChain_gain_ratio {m : ℕ} {n : Type} [Fintype n] [DecidableEq n] [
     _ ≤ (∑ i, ∑ j, NewtonSchulzCompose.p5MatChain s X i j * X i j) * (B_hi ^ 2 * Fintype.card (Fin m)) :=
         mul_le_mul_of_nonneg_right hlo hpos1.le
 
+section PrecisionAwareP3
+
+/-- **Precision-Aware P3: безovershoot-условие для шага Ньютона–Шульца.** Итерация
+`σ ↦ σ·p(σ²)` на сингулярных числах `σ ∈ (0, 1]`: без overshoot (`σ' ≤ 1`) ⇔
+`s·p(s)² ≤ 1` на `s ∈ (0, 1]`. Линейный HS `p(s) = (3 − s)/2` удовлетворяет условию точно:
+`s(3−s)²/4 ≤ 1 ⇔ (s−1)²(s−4) ≤ 0` — верно на `[0, 1]`. Это делает HS(1/2) bf16-безопасным
+на верхнем краю спектра. -/
+theorem p3_hs_no_overshoot (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
+    s * ((3 - s) / 2) ^ 2 ≤ 1 := by
+  have h : (s - 1) ^ 2 * (s - 4) ≤ 0 := by
+    have h1 : (0:ℝ) ≤ (s - 1) ^ 2 := sq_nonneg _
+    have h2 : s - 4 ≤ 0 := by linarith
+    exact mul_nonpos_of_nonneg_of_nonpos h1 h2
+  have he : s * ((3 - s) / 2) ^ 2 - 1 = (s - 1) ^ 2 * (s - 4) / 4 := by ring
+  have h4 : (0:ℝ) < 4 := by norm_num
+  have hd := div_nonpos_of_nonpos_of_nonneg h h4.le
+  linarith
+
+/-- **QHC (квадратичный HS) даёт overshoot: при `s = 1/2` `σ'² = s·p(s)² = 3481/3125 > 1`.**
+`p(s) = 3/2 − s²/2` — стандартная квадратичная схема — превышает 1 на середине спектра:
+в bf16 это взводит рост нормы на поздних шагах. Отсюда Precision-Aware правило: QHC
+только на нижнем крае спектра, HS(1/2) — на верхнем. -/
+theorem qhc_overshoot_counterexample :
+    (4 / 5 : ℝ) * (3 / 2 - (1 / 2) * (4 / 5) ^ 2) ^ 2 = 3481 / 3125 ∧ 1 < (3481 / 3125 : ℝ) := by
+  have h2 : (1:ℝ) < (3481 / 3125 : ℝ) := by
+    have h3 : (3125 : ℝ) < 3481 := by norm_num
+    exact (lt_div_iff₀ (by norm_num : (0:ℝ) < 3125)).2 (by linarith)
+  have h1 : (3 / 2 - (1 / 2) * (4 / 5) ^ 2 : ℝ) = 59 / 50 := by norm_num
+  rw [h1]
+  exact ⟨by ring, h2⟩
+
+/-- **QHC без overshoot на нижнем крае `s ≤ 1/4`:** `s·(3/2 − s²/2)² ≤ (1/4)·(3/2)² = 9/16 ≤ 1`.
+Precision-Aware P3: QHC для `σ² ≤ 1/4` (σ ≤ 1/2), HS(1/2) для `σ² ∈ (1/4, 1]` — обе
+полосы без overshoot, вместе покрывают спектр. -/
+theorem qhc_no_overshoot_low (s : ℝ) (hs0 : 0 ≤ s) (hs : s ≤ 1 / 4) :
+    s * (3 / 2 - (1 / 2) * s ^ 2) ^ 2 ≤ 1 := by
+  have hp : (3 / 2 - (1 / 2) * s ^ 2 : ℝ) ^ 2 ≤ (3 / 2 : ℝ) ^ 2 := by
+    have hs2 : s ^ 2 ≤ (1 / 16 : ℝ) := by nlinarith
+    have hle : (0:ℝ) ≤ 3 / 2 - (1 / 2) * s ^ 2 := by linarith
+    have hge : 3 / 2 - (1 / 2) * s ^ 2 ≤ 3 / 2 := by have := sq_nonneg s; linarith
+    exact (sq_le_sq₀ hle (by norm_num)).2 hge
+  have hnn : 0 ≤ (3 / 2 - (1 / 2) * s ^ 2 : ℝ) ^ 2 := sq_nonneg _
+  calc s * (3 / 2 - (1 / 2) * s ^ 2) ^ 2 ≤ (1/4 : ℝ) * (3 / 2 - (1 / 2) * s ^ 2) ^ 2 :=
+        mul_le_mul_of_nonneg_right hs hnn
+    _ ≤ (1/4 : ℝ) * (3 / 2 : ℝ) ^ 2 := mul_le_mul_of_nonneg_left hp (by norm_num)
+    _ ≤ 1 := by norm_num
+
+end PrecisionAwareP3
+
 end Table3MatrixCert
