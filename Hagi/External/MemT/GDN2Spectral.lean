@@ -280,4 +280,107 @@ end LyapunovHorizon
 
 end Net2Widen
 
+section ForgetRankK
+
+variable {k d : Type} [Fintype k] [Fintype d] [DecidableEq k] [DecidableEq d]
+
+/-- `(A *ᵥ y) ⬝ᵥ z = y ⬝ᵥ (Aᵀ *ᵥ z)`. -/
+theorem mulVec_dotProduct' {m n : Type} [Fintype m] [Fintype n] (A : Matrix m n ℝ) (y : n → ℝ)
+    (z : m → ℝ) :
+    (A *ᵥ y) ⬝ᵥ z = y ⬝ᵥ (Aᵀ *ᵥ z) := by
+  rw [dotProduct_comm (A *ᵥ y) z, Matrix.dotProduct_mulVec, Matrix.mulVec_transpose, dotProduct_comm]
+
+/-- `P = I − UᵀU` — проектор: `P · (UᵀU) = 0`, `Pᵀ = P`, `P·P = P`. -/
+theorem proj_mul_UTU (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) :
+    ((1 : Matrix d d ℝ) - Uᵀ * U) * (Uᵀ * U) = 0 := by
+  have hQQ : (Uᵀ * U) * (Uᵀ * U) = Uᵀ * U := by
+    have h : Uᵀ * U * (Uᵀ * U) = Uᵀ * (U * Uᵀ) * U := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc U Uᵀ U]
+    rw [h, hU, Matrix.mul_one]
+  rw [Matrix.sub_mul, Matrix.one_mul, hQQ, sub_self]
+
+theorem proj_transpose (U : Matrix k d ℝ) : ((1 : Matrix d d ℝ) - Uᵀ * U)ᵀ = (1 : Matrix d d ℝ) - Uᵀ * U := by
+  simp [Matrix.transpose_sub, Matrix.transpose_mul]
+
+theorem proj_idem (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) :
+    ((1 : Matrix d d ℝ) - Uᵀ * U) * ((1 : Matrix d d ℝ) - Uᵀ * U) = (1 : Matrix d d ℝ) - Uᵀ * U := by
+  have hQQ : (Uᵀ * U) * (Uᵀ * U) = Uᵀ * U := by
+    have h : Uᵀ * U * (Uᵀ * U) = Uᵀ * (U * Uᵀ) * U := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc U Uᵀ U]
+    rw [h, hU, Matrix.mul_one]
+  rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.mul_one, Matrix.one_mul, hQQ]
+  rw [Matrix.mul_one]
+  module
+
+/-- **Идемпотентность в скалярном произведении:** `(Py)·(Py) = y·(Py)` для `P = I − UᵀU`. -/
+theorem proj_self_dot (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d → ℝ) :
+    (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y) ⬝ᵥ (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y)
+      = y ⬝ᵥ (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y) := by
+  rw [mulVec_dotProduct', proj_transpose, Matrix.mulVec_mulVec, proj_idem U hU]
+
+/-- **Ортогональность:** `(Py)·((UᵀU)y) = 0`. -/
+theorem proj_orth (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d → ℝ) :
+    (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y) ⬝ᵥ ((Uᵀ * U) *ᵥ y) = 0 := by
+  rw [mulVec_dotProduct', proj_transpose, Matrix.mulVec_mulVec, proj_mul_UTU U hU,
+    Matrix.zero_mulVec]
+  simp [dotProduct]
+
+/-- **Ранг-k сжатие при `β ∈ [0,2]` (объединяет `specNorm_projector_le_one` (β = 1, ранг k) и
+`gdn2_forget_nonexpansive` (ранг 1, β ∈ [0,2])):** для `U Uᵀ = I_k`
+`(I − βUᵀU)y · (I − βUᵀU)y = ‖Py‖² + (1−β)²·(Uy)·(Uy) ≤ y·y`, где `P = I − UᵀU`. -/
+theorem gdn2_forget_rank_k_sq (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d → ℝ) (β : ℝ) :
+    ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) *ᵥ y ⬝ᵥ ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) *ᵥ y
+      = (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y) ⬝ᵥ (((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y)
+        + (1 - β) ^ 2 * ((U *ᵥ y) ⬝ᵥ (U *ᵥ y)) := by
+  -- разложение (I − βUᵀU)y = P y + (1−β)(UᵀU)y
+  have hsplit : ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) *ᵥ y
+      = ((1 : Matrix d d ℝ) - Uᵀ * U) *ᵥ y + (1 - β) • ((Uᵀ * U) *ᵥ y) := by
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, add_comm]
+    ext i
+    have hite : ∀ x, (if i = x then (1:ℝ) else 0) * y x = if i = x then y x else 0 := by
+      intro x; by_cases h : i = x <;> simp [h]
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, Matrix.mulVec,
+      dotProduct, Matrix.one_apply, Matrix.sub_apply]
+    rw [Finset.sum_congr rfl (fun x _ => sub_mul ((if i = x then (1:ℝ) else 0)) ((Uᵀ * U) i x) (y x)),
+      Finset.sum_sub_distrib, Finset.sum_congr rfl (fun x _ => hite x)]
+    simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    ring
+
+  rw [hsplit]
+  have hexpand : ∀ (a b : d → ℝ) (c : ℝ),
+      (a + c • b) ⬝ᵥ (a + c • b) = a ⬝ᵥ a + 2 * c * (a ⬝ᵥ b) + c ^ 2 * (b ⬝ᵥ b) := by
+    intro a b c
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, dotProduct, add_mul, mul_add]
+    have hcongr : ∀ i, a i * a i + c * b i * a i + (a i * (c * b i) + c * b i * (c * b i))
+        = a i * a i + 2 * c * (a i * b i) + c ^ 2 * (b i * b i) := fun i => by ring
+    rw [Finset.sum_congr rfl (fun i _ => hcongr i), Finset.sum_add_distrib,
+      Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+  rw [hexpand, proj_orth U hU y]
+  ring
+  -- (UᵀU)y · (UᵀU)y = y·((UᵀU)(UᵀU)y) = y·((UᵀU)y) = (Uy)·(Uy)
+  have hQQ : (Uᵀ * U) * (Uᵀ * U) = Uᵀ * U := by
+    have h : Uᵀ * U * (Uᵀ * U) = Uᵀ * (U * Uᵀ) * U := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc U Uᵀ U]
+    rw [h, hU, Matrix.mul_one]
+  have hQT : (Uᵀ * U)ᵀ = Uᵀ * U := by simp [Matrix.transpose_mul]
+  have hUTU : (Uᵀ * U) *ᵥ y = Uᵀ *ᵥ (U *ᵥ y) := (Matrix.mulVec_mulVec y Uᵀ U).symm
+  have hnormUTU : ((Uᵀ * U) *ᵥ y) ⬝ᵥ ((Uᵀ * U) *ᵥ y) = (U *ᵥ y) ⬝ᵥ (U *ᵥ y) := by
+    rw [mulVec_dotProduct' (Uᵀ * U) y ((Uᵀ * U) *ᵥ y), hQT, Matrix.mulVec_mulVec, hQQ, hUTU]
+    rw [dotProduct_comm y (Uᵀ *ᵥ U *ᵥ y), mulVec_dotProduct' Uᵀ (U *ᵥ y) y, Matrix.transpose_transpose]
+  rw [hnormUTU]
+
+/-- **Ранг-k оператор забывания не расширяет:** `β ∈ [0,2]` ⇒ `‖(I − βUᵀU)y‖² ≤ ‖y‖²`. -/
+theorem gdn2_forget_rank_k_nonexpansive (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d → ℝ) (β : ℝ)
+    (hβ0 : 0 ≤ β) (hβ2 : β ≤ 2) :
+    ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) *ᵥ y ⬝ᵥ ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) *ᵥ y
+      ≤ y ⬝ᵥ y := by
+  rw [gdn2_forget_rank_k_sq U hU y β, projector_dot_sq U hU y]
+  have h2 : (1 - β) ^ 2 ≤ 1 := by nlinarith
+  have hnn : 0 ≤ (U *ᵥ y) ⬝ᵥ (U *ᵥ y) := by
+    unfold dotProduct
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg _
+  nlinarith [mul_le_mul_of_nonneg_left h2 hnn]
+
+end ForgetRankK
+
 end Hagi.External.MemT
