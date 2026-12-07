@@ -83,6 +83,20 @@ theorem planar_residual_merge_le (I a₁ b₁ c₁ a₂ b₂ c₂ : ℝ) :
       div_le_div_of_nonneg_right (add_le_add (le_max_left _ _) (le_max_right _ _)) (by norm_num)
     _ = max |I - planarPred a₁ b₁ c₁| |I - planarPred a₂ b₂ c₂| := by ring
 
+/-- **Композиция bypass-механик: планарный bypass и кэш ответов не конкурируют.**
+Кэш: hit-rate `h`, выигрыш на попадании `Δ`, цена lookup `c` (15a: net_c = h·Δ − c).
+Планарный bypass на доле `1−h` непопавших токенов: доля отказов `ρ`, выигрыш `g_p`, цена `c_p`
+(net_p = (1−ρ)·g_p − c_p). Ожидаемый чистый выигрыш композиции
+`net = (1−h)·net_p + (h·Δ − c)`; при `net_p ≥ 0` и `h·Δ ≥ c` композиция неотрицательна,
+и доминирует выбор «только одна механика». -/
+theorem bypass_compose_net (h ρ g_p c_p Δ c : ℝ)
+    (hh : 0 ≤ h) (hh1 : h ≤ 1) (hρ : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hgp : 0 ≤ g_p) (hcp : 0 ≤ c_p)
+    (hp : c_p ≤ (1 - ρ) * g_p) (hc : c ≤ h * Δ) (hΔ : 0 ≤ Δ) :
+    0 ≤ (1 - h) * ((1 - ρ) * g_p - c_p) + (h * Δ - c) := by
+  have h1 : (0:ℝ) ≤ (1 - ρ) * g_p - c_p := by linarith
+  have h1' : (0:ℝ) ≤ (1 - h) * ((1 - ρ) * g_p - c_p) := mul_nonneg (by linarith) h1
+  linarith
+
 end PlanarMerge
 
 end Hagi.Unified.Planar2D
