@@ -121,9 +121,11 @@ Synthesis of the growth chain proved in `Psi4Composition`, `GDN2Spectral`, `GPMF
 parameters cost bits: a lone widen raises Ψ₄ by exactly λ_B·δB (`widen_zero_gain_psi_le`) and
 is admissible only as the first half of a composite `widen → opt` with `dE ≥ 2λ_B·δB`
 (`widen_opt_nonincreasing`, budget gate 13n). Rollback is exact (`widen_shrink_roundtrip`).
-Payback analysis (`widen_payback_iff`, `widen_payback_dB_upper`, `widen_payback_selfconsistent`):
-with ρ_free ≤ 1, payback within k steps needs `δB ≤ (k·η·gmin²/(2λ_B))²`; for current η, gmin
-and k = 50 this is δB_max ≈ 1e-5 — trunk widens at δB ≈ 0.02 never pay back on that horizon.
+Payback analysis — corrected (15o): a GPM step gives `ΔE ≥ (ρ‖g‖²/2)·η` (linear in ρ, via
+`⟨g,Pg⟩ = ‖Pg‖²`), so payback within k steps needs `ρ ≥ 4λ_B·δB/(k·η·gmin²)`; the earlier
+quadratic threshold (`widen_payback_iff`) mixed an upper norm bound with a lower descent bound.
+With k = 50, η = 1e-3, gmin = 0.5: δB ≈ 0.02 still never pays back (ρ_min > 1), but small
+blocks (δB ≤ 1e-4) pay back at ρ_free ≥ 0.03.
 
 **Merger-цикл (dominant strategy).** Clone (δB bits, 14l) → k separate OptEvents → merge.
 Merge error ≤ max(E_a, E_b) (`merge_error_le_max`, Jensen with G = ¼‖a−b‖²); admissible when

@@ -195,6 +195,54 @@ theorem widen_payback_selfconsistent (lamB δB η gmin : ℝ) (k : ℕ)
   rw [div_le_iff₀ hA] at h1
   convert h1 using 1 <;> ring
 
+/-- **ИСПРАВЛЕНИЕ `widen_payback_iff` (нормировка шага).** `widen_payback_iff` смешивал
+`√ρ` (из верхней границы нормы `‖Pg‖ ≤ √ρ‖g‖`) с `gmin²` как если бы это была нижняя граница
+снижения CE. Правильная оценка: для шага `θ' = θ − η·Pg` на L-гладкой CE
+(`E₁ ≤ E₀ − η·⟨g, Pg⟩ + (L/2)·η²·‖Pg‖²`), с `⟨g, Pg⟩ = ‖Pg‖²` и `‖Pg‖² = ρ_free·‖g‖²`:
+`ΔE ≥ η·‖Pg‖²·(1 − Lη/2) ≥ (ρ·‖g‖²/2)·η` при `η ≤ 1/L` — **линейно по ρ**, без квадрата. -/
+theorem gpm_step_descent_linear (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (g : Fin n → ℝ) (hg : g ≠ 0) (L η E₀ E₁ : ℝ)
+    (hL : 0 < L) (hη : 0 < η) (hηL : η ≤ 1 / L)
+    (hsmooth : E₁ ≤ E₀ - η * (g ⬝ᵥ projOut U g) + L / 2 * (η ^ 2 * dot (projOut U g) (projOut U g))) :
+    E₀ - E₁ ≥ (rhoFree U g * dot g g / 2) * η := by
+  have hself : g ⬝ᵥ projOut U g = dot (projOut U g) (projOut U g) := dot_projOut_self U hU g
+  have hrho : dot (projOut U g) (projOut U g) = rhoFree U g * dot g g := proj_norm_sq_eq_rhoFree U g hg
+  rw [hself, hrho] at hsmooth
+  have hρ : 0 ≤ rhoFree U g := rhoFree_nonneg U g hg
+  have hgg : 0 ≤ dot g g := (dot_pos_of_ne_zero g hg).le
+  have hprod : 0 ≤ rhoFree U g * dot g g := mul_nonneg hρ hgg
+  have hlin : L / 2 * (η ^ 2 * (rhoFree U g * dot g g)) ≤ (rhoFree U g * dot g g) * η / 2 := by
+    have hη2 : η ^ 2 ≤ η / L := by
+      calc η ^ 2 = η * η := by ring
+        _ ≤ η * (1 / L) := mul_le_mul_of_nonneg_left hηL hη.le
+        _ = η / L := by ring
+    have h1 : η ^ 2 * (rhoFree U g * dot g g) ≤ (η / L) * (rhoFree U g * dot g g) :=
+      mul_le_mul_of_nonneg_right hη2 hprod
+    calc L / 2 * (η ^ 2 * (rhoFree U g * dot g g))
+        ≤ L / 2 * ((η / L) * (rhoFree U g * dot g g)) := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = (rhoFree U g * dot g g) * η / 2 := by field_simp [ne_of_gt hL]
+  linarith
+
+/-- **Окупаемость widen'а — исправленная (линейная по ρ):** за k шагов с `‖g_t‖² ≥ gmin²`
+`dE ≥ k·η·ρ·gmin²/2`; widen окупается (`dE ≥ 2λ_B·δB`) при `ρ ≥ 4·λ_B·δB/(k·η·gmin²)` —
+без квадрата (ср. `widen_payback_iff`, где порог был квадратичным и заниженным). -/
+theorem widen_payback_linear (lamB δB η gmin ρ : ℝ) (k : ℕ)
+    (hδB : 0 ≤ δB) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) :
+    2 * lamB * δB ≤ (k : ℝ) * η * ρ * gmin ^ 2 / 2 ↔ 4 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) ≤ ρ := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hA : (0:ℝ) < (k : ℝ) * η * gmin ^ 2 := by positivity
+  constructor
+  · intro h
+    have h1 : 4 * lamB * δB ≤ (k : ℝ) * η * ρ * gmin ^ 2 := by linarith
+    have h2 : (k : ℝ) * η * ρ * gmin ^ 2 = ρ * ((k : ℝ) * η * gmin ^ 2) := by ring
+    rw [h2] at h1
+    exact (div_le_iff₀ hA).2 h1
+  · intro h
+    have h1 : 4 * lamB * δB ≤ ρ * ((k : ℝ) * η * gmin ^ 2) := (div_le_iff₀ hA).mp h
+    have h2 : ρ * ((k : ℝ) * η * gmin ^ 2) = (k : ℝ) * η * ρ * gmin ^ 2 := by ring
+    rw [h2] at h1
+    linarith
+
 end Payback
 
 end Hagi.Step.GPM
