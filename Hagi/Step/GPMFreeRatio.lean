@@ -128,4 +128,36 @@ theorem widen_min_rho_step_bound (U : Fin k → (Fin n → ℝ)) (g : Fin n → 
   rw [proj_norm_sq_eq_rhoFree U g hg, Real.sqrt_mul (rhoFree_nonneg U g hg)]
   exact mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hρ) (Real.sqrt_nonneg _)
 
+section Payback
+
+/-- **Окупаемость widen'а за k шагов (WIDEN_MIN_RHO × budget gate 14p).** После widen с
+`ρ_free ≥ ρ_min` GPM-шаг имеет норму `≤ √ρ_min·‖g‖` (`widen_min_rho_step_bound`); при
+шаге вдоль проекции градиента и L-гладкой CE снижение `ΔE_t ≈ η·√ρ_min·‖g_t‖²`.
+Если `‖g_t‖ ≥ gmin > 0` на k шагах, суммарный `dE ≥ k·η·√ρ_min·gmin²`, и widen
+окупается (`dE ≥ 2·λ_B·δB`, 14p) ровно при
+`ρ_min ≥ (2·λ_B·δB / (k·η·gmin²))²` — это нижняя граница WIDEN_MIN_RHO. -/
+theorem widen_payback_iff (lamB δB η gmin ρ : ℝ) (k : ℕ)
+    (hlamB : 0 ≤ lamB) (hδB : 0 ≤ δB) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) :
+    2 * lamB * δB ≤ (k : ℝ) * η * Real.sqrt ρ * gmin ^ 2 ↔
+      (2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ ρ := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hA : (0:ℝ) < (k : ℝ) * η * gmin ^ 2 := by positivity
+  have hB : (0:ℝ) ≤ 2 * lamB * δB := by positivity
+  constructor
+  · intro h
+    have h1 : 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt ρ := by
+      rw [div_le_iff₀ hA]
+      convert h using 1 <;> ring
+    have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
+    calc (2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ Real.sqrt ρ ^ 2 := pow_le_pow_left₀ h1' h1 2
+      _ = ρ := Real.sq_sqrt hρ
+  · intro h
+    have h1 : 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt ρ := by
+      have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
+      exact (Real.le_sqrt h1' hρ).mpr h
+    rw [div_le_iff₀ hA] at h1
+    convert h1 using 1 <;> ring
+
+end Payback
+
 end Hagi.Step.GPM
