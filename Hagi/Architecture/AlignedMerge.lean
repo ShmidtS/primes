@@ -169,6 +169,37 @@ theorem merge_energy_le_mean {n : ℕ} (a b y : Fin n → ℝ) :
   rw [merge_jensen_quad]
   linarith
 
+/-- **Ошибка слияния не превышает худшей из сливаемых веток.** Из `merge_energy_le_mean`
+с `G = ¼‖a−b‖² ≥ 0`: `E merged ≤ (E a + E b)/2 ≤ max E a E b`. Поэтому merger двух
+веток (после Procrustes-выравнивания — с меньшим G) — это QuantEvent с гарантированным
+`E' ≤ E_before` (если обе ветки имели ошибку ≤ E_before): биты убывают (одна ветка вместо
+двух), CE не растёт. Merger — путь роста, который окупается сразу, в отличие от widen
+(14t–14v: widen требует долгого хвоста обучения). -/
+theorem merge_error_le_max {n : ℕ} (a b y : Fin n → ℝ) :
+    (∑ i, ((a i + b i) / 2 - y i) ^ 2)
+      ≤ max (∑ i, (a i - y i) ^ 2) (∑ i, (b i - y i) ^ 2) := by
+  have h := merge_energy_le_mean a b y
+  have hG : (0:ℝ) ≤ (∑ i, (a i - b i) ^ 2) / 4 := by positivity
+  have hmax : (∑ i, (a i - y i) ^ 2) / 2 + (∑ i, (b i - y i) ^ 2) / 2
+      ≤ max (∑ i, (a i - y i) ^ 2) (∑ i, (b i - y i) ^ 2) := by
+    rcases le_total (∑ i, (a i - y i) ^ 2) (∑ i, (b i - y i) ^ 2) with h | h
+    · rw [max_eq_right h]
+      have : (∑ i, (a i - y i) ^ 2) / 2 ≤ (∑ i, (b i - y i) ^ 2) / 2 := by gcongr
+      linarith
+    · rw [max_eq_left h]
+      have : (∑ i, (b i - y i) ^ 2) / 2 ≤ (∑ i, (a i - y i) ^ 2) / 2 := by gcongr
+      linarith
+  linarith
+
+/-- **Merger как QuantEvent: E' ≤ E_before при обеих ветках ≤ E_before.** Если обе
+ветки имели ошибку ≤ E₀, слияние даёт ошибку ≤ E₀, биты убывают на dB ≥ 0 —
+`QuantEvent E mNorm B F lamB dB s s'` с `hE : E s' ≤ E s + lamB·dB/2` выполнено
+тривиально (даже с E' ≤ E). -/
+theorem merge_error_le_of_both {n : ℕ} (a b y : Fin n → ℝ) (E₀ : ℝ)
+    (ha : (∑ i, (a i - y i) ^ 2) ≤ E₀) (hb : (∑ i, (b i - y i) ^ 2) ≤ E₀) :
+    (∑ i, ((a i + b i) / 2 - y i) ^ 2) ≤ E₀ :=
+  (merge_error_le_max a b y).trans (max_le ha hb)
+
 end MergeJensen
 
 end Hagi.Architecture

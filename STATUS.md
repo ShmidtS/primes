@@ -14,6 +14,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [AlignedMerge.lean](Hagi/Architecture/AlignedMerge.lean) — для вещественной матрицы M и вектора w выполняется ⟨M·w, M·w⟩ ≤ ‖M‖²_F · ⟨w, w⟩. — `frobSubord`
   | `merge_jensen_quad`/`merge_energy_le_mean` | **h_emp_merge с G = ¼‖a−b‖² (Йенсен для квадратичной энергии)**: ‖(a+b)/2 − y‖² = ½‖a−y‖² + ½‖b−y‖² − ¼‖a−b‖² ⇒ E merged ≤ Emean; зазор растёт с рассогласованием | proved |
+  | `merge_error_le_max`/`merge_error_le_of_both` | **Merger как QuantEvent**: E(merged) ≤ max(E a, E b) ≤ E₀ при обеих ветках ≤ E₀ — биты убывают, CE не растёт; merger окупается сразу (в отличие от widen 14t–14v) | proved |
 - [CascadeLeak.lean](Hagi/Architecture/CascadeLeak.lean) — The one-sided-isolation caveat witness: whenever the cortex is nontrivial (`0 < c`) there is state noise `n ≠ 0` whose readback `Uᵀ *ᵥ n` is nonzero (take the in-span direction `U *ᵥ Pi.single 0 1`). So the adapter-side isolation `Uᵀ * A_orth = 0` (`fiberSp… — `readback_noise_witness`
 - [Configuration.lean](Hagi/Architecture/Configuration.lean) — при N·r < d и d > 0 хранение (N·r)·d параметров строго дешевле d·d. — `config_storage_beats_dense`
 - [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — из Uᵀ·V = 0 следует ⟨U·z, V·w⟩ = 0. — `fiberCross`
