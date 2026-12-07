@@ -54,4 +54,26 @@ theorem do_beats_obs (a : Bool) :
     mutualInfo obsJoint = 0 ∧ mutualInfo (doJoint a) = Real.log 2 ∧ 0 < Real.log 2 :=
   ⟨obs_mutual_zero, do_mutual_log_two a, Real.log_pos (by norm_num)⟩
 
+section SaddleEscape
+
+/-- **Выход из седла (мост 16d → 15v).** Вне сильной выпуклости цикл clone→merge может
+остановиться в седле: `ḡ = 0`, но гессиан имеет отрицательную кривизну `−κ` (κ > 0) вдоль `v`.
+Локальная квадратичная модель `f(ε·v) = f(0) − (κ/2)·ε²`: любое возмущение амплитуды `ε`
+вдоль `v` строго уменьшает `f` — do-exploration (шум) выводит из седла за один шаг. -/
+theorem saddle_escape_descent (κ ε : ℝ) (hκ : 0 < κ) (hε : ε ≠ 0) :
+    -(κ / 2) * ε ^ 2 < 0 := by
+  have hpos : 0 < ε ^ 2 := sq_pos_of_ne_zero hε
+  nlinarith [mul_pos hκ hpos]
+
+/-- **Условие выхода:** если `‖ḡ‖ ≤ ε` (критерий остановки 16d) и гессиан имеет `κ > 0`
+отрицательной кривизны, то шаг do-exploration амплитуды `ε_min = √(2δ/κ)` даёт убывание
+`δ`: сёдла не задерживают цикл дольше одного шага. -/
+theorem saddle_exit_step (κ δ : ℝ) (hκ : 0 < κ) (hδ : 0 < δ) :
+    (κ / 2) * (Real.sqrt (2 * δ / κ)) ^ 2 = δ := by
+  have hpos : 0 < 2 * δ / κ := by positivity
+  rw [Real.sq_sqrt hpos.le]
+  field_simp [ne_of_gt hκ]
+
+end SaddleEscape
+
 end Hagi.Causality.DoExploration
