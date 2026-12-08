@@ -136,4 +136,82 @@ theorem hierDFlops_two_stage (T r₁ r₂ : ℝ) :
 
 end TwoStageFlops
 
+
+section SparseGate
+
+/-! **C⁰-гейт для разреженного L2.** Жёсткий порог `1[p ≥ 0.5]` разрывен в `p = 0.5`:
+бесконечно малое изменение `p_bnd` скачком меняет `rho_sup` (O(1)-скачок, режет `η*` в 12×).
+Непрерывная замена `g p = max 0 (2 (p − 1/2))` — Липшиц-2, совпадает по знаку с порогом
+(`g p > 0 ⇔ p > 1/2`) и монотонна. -/
+
+/-- Непрерывный гейт разреженности. -/
+noncomputable def gateSp (p : ℝ) : ℝ := max 0 (2 * (p - 1 / 2))
+
+/-- **Липшиц-2:** `|g p₁ − g p₂| ≤ 2|p₁ − p₂|`. -/
+theorem gateSp_lipschitz (p₁ p₂ : ℝ) : |gateSp p₁ - gateSp p₂| ≤ 2 * |p₁ - p₂| := by
+  have hid : ∀ p, gateSp p = |p - 1/2| + (p - 1/2) := by
+    intro p; unfold gateSp
+    by_cases h : 0 ≤ 2 * (p - 1/2)
+    · rw [max_eq_right h, abs_of_nonneg (by linarith)]; ring
+    · rw [max_eq_left (by linarith), abs_of_neg (by linarith)]; ring
+  rw [hid p₁, hid p₂]
+  have hsub : |p₁ - 1/2| - |p₂ - 1/2| ≤ |p₁ - p₂| := by
+    have h := abs_sub_abs_le_abs_sub (p₁ - 1/2) (p₂ - 1/2)
+    have : |p₁ - 1/2 - (p₂ - 1/2)| = |p₁ - p₂| := by congr 1; ring
+    rw [this] at h; exact h
+  have hneg : -(|p₁ - p₂|) ≤ |p₁ - 1/2| - |p₂ - 1/2| := by
+    have h := abs_sub_abs_le_abs_sub (p₂ - 1/2) (p₁ - 1/2)
+    have : |p₂ - 1/2 - (p₁ - 1/2)| = |p₁ - p₂| := by rw [abs_sub_comm]; congr 1; ring
+    rw [this] at h; linarith
+  have hneg : -(|p₁ - p₂|) ≤ |p₁ - 1/2| - |p₂ - 1/2| := by
+    have h := abs_sub_abs_le_abs_sub (p₂ - 1/2) (p₁ - 1/2)
+    have : |p₂ - 1/2 - (p₁ - 1/2)| = |p₁ - p₂| := by rw [abs_sub_comm]; congr 1; ring
+    rw [this] at h; linarith
+  have hp : p₁ - 1/2 - (p₂ - 1/2) = p₁ - p₂ := by ring
+  rw [abs_le]
+  have htri := abs_add_le (p₁ - p₂) (|p₁ - 1/2| - |p₂ - 1/2|)
+  have hmod : |(|p₁ - 1/2| - |p₂ - 1/2|)| ≤ |p₁ - p₂| := abs_le.2 ⟨hneg, hsub⟩
+  have hmod' : |p₁ - p₂| + |(|p₁ - 1/2| - |p₂ - 1/2|)| ≤ 2 * |p₁ - p₂| := by linarith
+  have htri' := le_trans htri hmod'
+  have habsle : |p₁ - p₂ + (|p₁ - 1/2| - |p₂ - 1/2|)| ≤ 2 * |p₁ - p₂| := htri'
+  have heq : (|p₁ - 1/2| + (p₁ - 1/2)) - (|p₂ - 1/2| + (p₂ - 1/2)) = (p₁ - p₂) + (|p₁ - 1/2| - |p₂ - 1/2|) := by ring
+  constructor
+  · rw [heq]; linarith [neg_abs_le (p₁ - p₂), hsub]
+  · rw [heq]; exact le_trans (le_abs_self _) habsle
+
+/-- **Знак совпадает с порогом:** `g p > 0 ⇔ p > 1/2`. -/
+theorem gateSp_pos_iff (p : ℝ) : 0 < gateSp p ↔ 1 / 2 < p := by
+  unfold gateSp
+  by_cases h : 2 * (p - 1/2) ≤ 0
+  · rw [max_eq_left h]
+    constructor <;> intro hh <;> linarith
+  · rw [max_eq_right (by linarith)]
+    constructor <;> intro hh <;> linarith
+
+/-- **Монотонность.** -/
+theorem gateSp_mono (p₁ p₂ : ℝ) (h : p₁ ≤ p₂) : gateSp p₁ ≤ gateSp p₂ := by
+  unfold gateSp
+  exact max_le_max (le_refl 0) (mul_le_mul_of_nonneg_left (sub_le_sub_right h _) (by norm_num))
+
+/-- **Жёсткий порог разрывен в `1/2`:** нет `δ > 0`, при котором `|p − 1/2| < δ` влечёт
+`|f p − f (1/2)| < 1/2` — слева от порога `f = 0`, справа (и в точке) `f = 1`: O(1)-скачок. -/
+theorem hard_gate_not_continuousAt :
+    ¬ ContinuousAt (fun p : ℝ => if 1 / 2 ≤ p then (1:ℝ) else 0) (1 / 2) := by
+  rw [Metric.continuousAt_iff]
+  intro h
+  obtain ⟨δ, hδ, hδ'⟩ := h (1/2) (by norm_num)
+  have hp : dist ((1/2 : ℝ) - δ / 2) (1/2) < δ := by
+    rw [Real.dist_eq]
+    have hd : ((1/2 : ℝ) - δ / 2) - (1/2) = -(δ / 2) := by ring
+    rw [hd, abs_neg, abs_of_pos (by positivity : 0 < δ / 2)]
+    linarith
+  have hval : (if 1 / 2 ≤ (1/2 : ℝ) - δ / 2 then (1:ℝ) else 0) = 0 := by
+    rw [if_neg (by linarith)]
+  have hpt : (if 1 / 2 ≤ (1/2 : ℝ) then (1:ℝ) else 0) = 1 := by rw [if_pos le_rfl]
+  have := hδ' hp
+  rw [hval, hpt, Real.dist_eq] at this
+  norm_num at this
+
+end SparseGate
+
 end Hagi.Model.HNetD
