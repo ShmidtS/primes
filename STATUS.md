@@ -473,6 +473,9 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `consolidation_idempotent` | U y = 0 ⇒ норма остатка = ‖y‖² (базис не растёт) | proved |
 - [TanhCEStep.lean](Hagi/Model/TanhCEStep.lean) — The quantitative bound yields strict CE decrease; no second majorizer application and no claim that the actual decrease equals `1 / 66`. — `ceOneHot_tanh_step_lt`
 - [UniversalScaling.lean](Hagi/Model/UniversalScaling.lean) — universal scaling law (3.1): срез L(x) = (1−Φ(x))·L_off + Φ(x)·(L* + α·C^β) переписывается как [(1−Φ)L_off + Φ·L*] + (α·Φ(x))·C^β — показатель β один для всех срезов x; при Φ(1) = 1 срез x = 1 — концевой закон L* + α·C^β. — `universal_slice_same_exponent`, `universal_end_point`
+- [VocabScaling.lean](Hagi/Model/VocabScaling.lean) — Оптимальный словарь (Tao 2024): C(V) = (N₀ + 2Vd)·D₀·V^{−β} ⇒ V* = βN₀/(2d(1−β)) — минимум compute (через Юнга/Бернулли); словарь ∝ не-embedding параметрам.
+  | `bernoulli_rpow` | x^β ≤ (1−β) + βx при β ∈ (0,1), x > 0 (Юнг) | proved |
+  | `vocabCompute_min` | C(V*) ≤ C(W) ∀ W > 0, V* = βN₀/(2d(1−β)) | proved |
 
 ## Hagi/Model/EnergyReasoning/
 
