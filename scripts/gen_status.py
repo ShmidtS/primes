@@ -66,6 +66,8 @@ def parse(path):
     for m in pat.finditer(s):
         doc = ' '.join(x.strip() for x in m.group(1).strip().split('\n') if x.strip())
         doc = re.sub(r'\s+', ' ', doc)
+        # авто-описание: бэктики только вокруг имён объявлений (StatusLint R4)
+        doc = re.sub(r'`([^`]+)`', lambda m: m.group(1), doc)
         if len(doc) > 260:
             doc = doc[:257] + '…'
         items.append((m.group(2), doc))

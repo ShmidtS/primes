@@ -1,4 +1,5 @@
 import Hagi.Contracts.BatchCEBudgetGuard
+import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
 # Budgeted Pareto step certificate

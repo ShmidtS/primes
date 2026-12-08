@@ -534,6 +534,11 @@ import Hagi.Contracts.GatedCEStepCertificate
 import Hagi.Contracts.GatedCETrajectory
 import Hagi.Contracts.GatedCEGradientNorm
 import Hagi.Contracts.BatchCEBudgetGuard
+import Hagi.Contracts.BatchCEBudgetHalf
+import Hagi.Contracts.BatchCEBudgetPareto
+import Hagi.Contracts.BatchCEBudgetExpanded
+import Hagi.Contracts.BatchCEBudgetIdentity
+import Hagi.Contracts.BatchCEBudgetAsym
 import Hagi.Contracts.BudgetedParetoStepContract
 import Hagi.Contracts.BudgetedParetoStepCert
 import Hagi.Contracts.BatchCEStepLogit

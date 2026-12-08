@@ -1,5 +1,6 @@
 import Hagi.Contracts.BatchCEBudgetGuard
 import Hagi.Unified.StepContract
+import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
 # Nonnegative contract for the guarded Pareto batch transition

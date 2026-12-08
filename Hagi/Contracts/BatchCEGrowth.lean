@@ -7,6 +7,8 @@ import Hagi.Contracts.BatchCEBudgetGuard
 import Hagi.Contracts.ObjectiveTrajectory
 import Hagi.Unified.ParetoExecution
 import Natural
+import Hagi.Contracts.BatchCEBudgetExpanded
+import Hagi.Contracts.BatchCEBudgetHalf
 
 set_option linter.style.header false
 

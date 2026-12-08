@@ -8,6 +8,8 @@ import Hagi.State.Transition
 import Hagi.Contracts.CEStepCertificate
 import Hagi.Contracts.BatchCEStepCore
 import Hagi.Model.BatchCEDescent
+import Hagi.Contracts.BatchCEBudgetIdentity
+import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
 # Repeated common-direction batch CE transitions
