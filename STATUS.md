@@ -214,6 +214,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [EntropyProduction.lean](Hagi/Energy/EntropyProduction.lean) — при p(x) > 0 и q(x) > 0 выполняется e^(−entropyProduction(p, q, x)) = q(x)/p(x). — `exp_neg_entropyProduction`
 - [FreeEnergy.lean](Hagi/Energy/FreeEnergy.lean) — при строго положительных q, p и Σ_v q(v) = 1 выражение Σ_v q(v)·((−τ)·ln(p(v)) + C) + τ·Σ_v q(v)·ln(q(v)) равно τ·KL(q‖p) + C. — `free_energy_gap`
 - [Landauer.lean](Hagi/Energy/Landauer.lean) — для положительных нормированных распределений до и после шага (wPre, wPost), cUnit > 0 и посылок cUnit·KL(wPost‖wPre) ≤ dissipation и dissipation ≤ κ·s·quantErr следует — `landauer_sandwich`
+- [MetabolicHomeostasis.lean](Hagi/Energy/MetabolicHomeostasis.lean) — Запас после притока и расхода остаётся в допустимых границах. — `atp_clamp_bounds`
 - [PairwiseCategorical.lean](Hagi/Energy/PairwiseCategorical.lean) — (E1b) Точное разложение среднего поля: `F(p) = E_{∏p_i}[H] + (1/β) Σ_i Σ_a p i a · log (p i a)` — свободная энергия есть ожидаемая энергия по произведению маргиналов плюс (отрицательная) надбавка энтропии. В форме Шеннона `F(p) = E_{∏p_i}[H] − (1/β) Σ_i H(p_i)`, `H(p_i) … — `meanfield_decomposition`
 - [PoEBound.lean](Hagi/Energy/PoEBound.lean) — для конечных непустого множества переменных V и K, весов w(i) ≥ 0 с суммой 1 и границы R(i) на размах z(i) − Σₗ w(l)·z(l) доказано — `poe_logZ_second_order`
 - [PowerEnvelope.lean](Hagi/Energy/PowerEnvelope.lean) — **Единственность оптимума**: равенство iff `f = √P_s / √(αC)`. — `opEnergy_eq_two_sqrt_iff`

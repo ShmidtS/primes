@@ -7,6 +7,7 @@ import Hagi.Core.FrobOuter
 import Hagi.Core.Kronecker
 import Hagi.Core.BlockDiag
 import Hagi.Core.Merge
+import Hagi.Energy.MetabolicHomeostasis
 import Hagi.Energy.Ternary
 import Hagi.Energy.Quantizer
 import Hagi.Energy.SpikeThreshold
