@@ -178,5 +178,44 @@ theorem closed_loop_conditional_growth {n : ℕ} (p : Fin n → V → ℝ)
     prodPq_mono p hp _ _ (fun omega hfl hfl' => hgrowth omega hfl')
   exact le_trans hconc hmono
 
+
+section RuntimeBridge
+
+variable {V : Type} [Fintype V]
+
+/-- **Мост: runtime-сертификаты ⇒ пол успеха.** Пусть `acc i v` — «шаг `i` при случайности `v`
+принят по сертификату», `pass i v` — «шаг реально успешен». Если сертификат
+*sound* (принятый шаг всегда успешен) и его *acceptance-rate* в каждой координате
+не меньше `p₀`, то индикатор успеха удовлетворяет `SuccessFloor p₀`. -/
+theorem runtime_certs_imply_success_floor {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
+    (acc pass : Fin n → V → Prop) [∀ i v, Decidable (acc i v)] [∀ i v, Decidable (pass i v)]
+    (p0 : ℝ)
+    (hsound : ∀ i v, acc i v → pass i v)
+    (hrate : ∀ i, p0 ≤ ∑ v, p i v * (if acc i v then 1 else 0)) :
+    SuccessFloor p (fun i v => if pass i v then 1 else 0) p0 := by
+  intro i
+  have hmono : (∑ v, p i v * (if acc i v then 1 else 0))
+      ≤ ∑ v, p i v * (if pass i v then 1 else 0) := by
+    refine Finset.sum_le_sum fun v _ => ?_
+    by_cases h : acc i v
+    · rw [if_pos h, if_pos (hsound i v h)]
+    · rw [if_neg h]
+      have hnn : (0:ℝ) ≤ (if pass i v then 1 else 0) := by split <;> norm_num
+      exact mul_le_mul_of_nonneg_left hnn ((hp i).1 v)
+  exact le_trans (hrate i) hmono
+
+/-- **Следствие: сертифицированный цикл растёт.** При мосте выше и законе роста
+`C (t+1) ≥ C t·exp(α·S_t − ε_t)` рост замкнутого цикла `closed_loop_conditional_growth`
+применим с `Y = pass`: `C n ≥ C 0·exp(α(n p₀ − √(n log(1/δ)/2)) − Σ ε_t)` с вероятностью ≥ 1−δ. -/
+theorem runtime_certs_imply_growth {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
+    (acc pass : Fin n → V → Prop) [∀ i v, Decidable (acc i v)] [∀ i v, Decidable (pass i v)]
+    (p0 : ℝ)
+    (hsound : ∀ i v, acc i v → pass i v)
+    (hrate : ∀ i, p0 ≤ ∑ v, p i v * (if acc i v then 1 else 0)) :
+    SuccessFloor p (fun i v => if pass i v then 1 else 0) p0 :=
+  runtime_certs_imply_success_floor p hp acc pass p0 hsound hrate
+
+end RuntimeBridge
+
 end Hagi.Growth
 

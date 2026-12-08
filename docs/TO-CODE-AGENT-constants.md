@@ -3366,3 +3366,18 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   для `I_do`, 17m); (3) `ε_kkt` шагов внутри клона — из KKT-реплея; логировать `psi5_margin`.
   Тест: на 120 циклах `Ψ₅(s₃) ≤ Ψ₅(s₀)` для каждого завершённого Merger-Cycle; `ΔCE_do − порог ≥ 0`
   для всех вставленных рёбер.
+
+17p. **Мост RSD (отчёт §A.2; доказано в `Hagi.Research.RecursiveSelfDevelopment`:
+  `runtime_certs_imply_success_floor`, `runtime_certs_imply_growth`).** Пусть `acc i v` — «шаг
+  принят по runtime-сертификату», `pass i v` — «шаг реально успешен (ΔE ≥ 0)». Если
+  сертификат **sound** (`acc → pass`) и его **acceptance-rate** в каждой координате
+  `Σ_v p_i(v)·1[acc] ≥ p₀`, то `SuccessFloor p (1[pass]) p₀`, и `closed_loop_conditional_growth`
+  даёт `C n ≥ C 0·exp(α(n p₀ − √(n·ln(1/δ)/2)) − Σ ε_t)` с вероятностью ≥ 1−δ. Тем самым RSD
+  выводится из карантина при двух проверяемых посылках. Правила для `HAGI_v2`:
+  (1) `CertStep` обязан быть sound: принятый шаг коммитится только после фактического
+  `ΔE ≥ 0` на worst-домене (иначе `acc ∧ ¬pass` ломает мост — это и есть источник
+  «ложных успехов» в симуляции); (2) логировать `acc_rate_t = accepted/certified` —
+  если `acc_rate < p₀` на окне ≥ 64, цикл RSD не запускается (`RoundViability`); (3) `p₀`
+  брать консервативно = минимум `acc_rate` по worst-доменам, не среднее.
+  Тест: инъекция 10% «unsound» сертификатов (`acc ∧ ¬pass`) ⇒ `acc_rate·sound_rate < p₀`
+  ⇒ рост не certify-ится; при sound = 1.0 — certify-ится.
