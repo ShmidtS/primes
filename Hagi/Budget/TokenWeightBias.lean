@@ -6,32 +6,32 @@ import Mathlib.Tactic
 
 
 /-!
-# TokenWeightBias — the token-weighting bias law
-(source arXiv:2610.02179v1 Eq. (5))
+# TokenWeightBias — закон смещения при взвешивании по токенам
+(источник arXiv:2610.02179v1, ур. (5))
 
-The multi-teacher loss with token-count weights Tᵢ and
-domain gradients gᵢ has the exact decomposition:
+Loss мультитеачера с весами по числу токенов Tᵢ и
+градиентами доменов gᵢ имеет точное разложение:
 
   (∑ Tᵢ gᵢ) / (∑ Tᵢ) = ḡ + Cov(T, g) / T̄
 
-— the token-weighted direction equals the plain domain mean
-plus a covariance bias: when long answers correlate with
-their gradients, the effective domain mixture drifts (their
-measurement: math got ~44% effective weight under
-global-token averaging vs 25% under domain-balanced).
+— направление, взвешенное по токенам, равно обычному среднему по доменам
+плюс ковариационное смещение: когда длинные ответы коррелируют со
+своими градиентами, эффективная смесь доменов дрейфует (их
+измерение: math получила ~44% эффективного веса при
+усреднении по глобальным токенам против 25% при балансе доменов).
 
-* `token_weight_decomposition`: the exact identity (finite
-  sums, no asymptotics) — the controller-relevant content:
-  equal prompt counts do not mean equal domain weights;
-  the bias term is exactly Cov(T,g)/T̄;
-* `zero_bias_iff_uncorrelated`: the bias vanishes EXACTLY
-  when the token counts are uncorrelated with the gradients
-  on the family — the certification condition for
-  "domain-balanced" weighting.
+* `token_weight_decomposition`: точное тождество (конечные
+  суммы, без асимптотик) — содержание, релевантное контроллеру:
+  равные числа промптов не означают равных весов доменов;
+  член смещения — в точности Cov(T,g)/T̄;
+* `zero_bias_iff_uncorrelated`: смещение исчезает В ТОЧНОСТИ
+  когда числа токенов некоррелированы с градиентами
+  по семейству — условие сертификации для
+  взвешивания «domain-balanced».
 
-This feeds the ControllerPolicy line: weights wᵢ,ₜ are part
-of the controller state, and this law is the measurable
-reason fixed averaging is not neutral transport.
+Это питает линию ControllerPolicy: веса wᵢ,ₜ — часть
+состояния контроллера, и этот закон — измеримая
+причина того, что фиксированное усреднение не является нейтральным переносом.
 -/
 
 namespace Hagi.Budget
@@ -40,9 +40,9 @@ open Finset
 
 variable {n : ℕ}
 
-/-- **The token-weighting bias law (Eq. 5)**: the
-token-weighted average gradient is the plain mean plus the
-covariance bias Cov(T,g)/T̄ — an exact finite identity. -/
+/-- **Закон смещения при взвешивании по токенам (ур. 5)**:
+взвешенный по токенам средний градиент равен обычному среднему плюс
+ковариационное смещение Cov(T,g)/T̄ — точное конечное тождество. -/
 theorem token_weight_decomposition (T g : Fin n → ℝ)
     (hTpos : 0 < ∑ i, T i) :
     (∑ i, T i * g i) / (∑ i, T i)
@@ -54,7 +54,7 @@ theorem token_weight_decomposition (T g : Fin n → ℝ)
     | zero => exact absurd hTpos (by simp)
     | succ m => exact_mod_cast (Nat.succ_ne_zero m)
   have hTne : (∑ i, T i) ≠ 0 := ne_of_gt hTpos
-  -- covariance expansion: C = X - S*G/n
+  -- ковариационное разложение: C = X - S*G/n
   have hexp : ∑ i, (T i - (∑ j, T j) / n) * (g i - (∑ j, g j) / n)
       = (∑ i, T i * g i) - (∑ i, T i) * (∑ i, g i) / n := by
     have h1 : ∀ i, (T i - (∑ j, T j) / n) * (g i - (∑ j, g j) / n)
@@ -84,7 +84,7 @@ theorem token_weight_decomposition (T g : Fin n → ℝ)
     ring
     field_simp
     ring
-  -- the two-divisors collapse: (C/n)/(S/n) = C/S
+  -- сокращение двух делителей: (C/n)/(S/n) = C/S
   have hdiv : ((∑ i, (T i - (∑ j, T j) / n) * (g i - (∑ j, g j) / n)) / n)
       / ((∑ j, T j) / n)
       = (∑ i, (T i - (∑ j, T j) / n) * (g i - (∑ j, g j) / n))
@@ -95,11 +95,11 @@ theorem token_weight_decomposition (T g : Fin n → ℝ)
   field_simp
   ring
 
-/-- **Zero bias ⟺ uncorrelated**: the token-weighting bias
-vanishes EXACTLY when the counts and the gradients are
-uncorrelated on the family — the certification condition
-for a genuinely domain-balanced weighting (equal prompts do
-not certify it; zero covariance does). -/
+/-- **Нулевое смещение ⟺ некоррелированность**: смещение при
+взвешивании по токенам исчезает В ТОЧНОСТИ когда счётчики и градиенты
+некоррелированы по семейству — условие сертификации
+для действительно сбалансированного по доменам взвешивания (равные промпты
+его не сертифицируют; нулевая ковариация — да). -/
 theorem zero_bias_iff_uncorrelated (T g : Fin n → ℝ)
     (hTpos : 0 < ∑ i, T i) :
     ((∑ i, T i * g i) / (∑ i, T i)) = (∑ i, g i) / n

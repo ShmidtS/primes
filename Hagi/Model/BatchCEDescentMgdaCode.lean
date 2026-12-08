@@ -3,33 +3,33 @@ import Hagi.Model.BatchCEDescent
 /-!
 # BatchCEDescentMgdaCode
 
-Correspondence bridge from the HAGI_v2 `mgda_weights` Frank-Wolfe solver
-(`hagi/selfmodel.py:35-60` at `1ae924e`, wave 254) to the minimum-norm
-point `batchGradientMinimizer` of the raw residual-gradient convex hull.
+Мост соответствия между Frank-Wolfe-решателем `mgda_weights` из HAGI_v2
+(`hagi/selfmodel.py:35-60` на коммите `1ae924e`, волна 254) и точкой
+минимальной нормы `batchGradientMinimizer` выпуклой оболочки сырых градиентов остатков.
 
-The code normalizes the task gradients (`G = g / (‖g‖ + 1e-12)`), starts
-from the uniform simplex point and runs at most 200 Frank-Wolfe steps
-with step `γ = 2 / (2 + t)`.  It stops as soon as
-`min_j ⟪G_j, d⟫ ≥ ‖d‖^2 - 1e-16` for the mixture `d = ∑ α_j • G_j`
-(selfmodel.py:48-50); the weights are then clamped and renormalized
-(selfmodel.py:55-60), which is the identity whenever the loop was
-entered through the stop test.
+Код нормализует градиенты задач (`G = g / (‖g‖ + 1e-12)`), стартует
+из равномерной точки симплекса и делает не более 200 шагов Frank-Wolfe
+с шагом `γ = 2 / (2 + t)`. Он останавливается, как только
+`min_j ⟪G_j, d⟫ ≥ ‖d‖^2 - 1e-16` для смеси `d = ∑ α_j • G_j`
+(selfmodel.py:48-50); затем веса обрезаются и перенормируются
+(selfmodel.py:55-60), что является тождеством, если цикл был
+войдён через проверку останова.
 
-* `MgdaStationary v α ε` is that stopping test at tolerance `ε`.
-* `mgda_norm_sq_le_of_stationary`: an `ε`-stationary mixture is `2ε`
-  suboptimal in squared norm against every hull point (Young's inequality).
-* `mgda_eq_of_stationary`: at `ε = 0` the mixture IS the minimum-norm
-  point (uniqueness via the existing `Hagi.Step.eq_of_mem_of_forall_norm_le`).
-* `batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary`: the canon
-  instantiation on `batchResidualGradient`.
+* `MgdaStationary v α ε` — эта проверка останова с допуском `ε`.
+* `mgda_norm_sq_le_of_stationary`: `ε`-стационарная смесь `2ε`-субоптимальна
+  по квадрату нормы относительно каждой точки оболочки (неравенство Юнга).
+* `mgda_eq_of_stationary`: при `ε = 0` смесь — точка минимальной нормы
+  (единственность через существующее `Hagi.Step.eq_of_mem_of_forall_norm_le`).
+* `batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary`: каноническая
+  конкретизация на `batchResidualGradient`.
 
-Honest limits: the code solves the problem on
-NORMALIZED gradients, so the canon statement applies verbatim only when
-all task gradients have equal norm (e.g. the test pairs); for unequal
-norms the code's `d` is the min-norm point of the normalized hull, not
-of the raw hull.  A run that exhausts 200 iterations without the stop
-test yields simplex weights only - no certificate follows from this
-module; the `2ε` bound is the only approximate statement.
+Честные ограничения: код решает задачу на
+НОРМАЛИЗОВАННЫХ градиентах, поэтому каноническое утверждение применимо дословно,
+только когда все градиенты задач имеют равную норму (например, тестовые пары);
+при неравных нормах `d` кода — точка минимальной нормы нормализованной
+оболочки, а не сырой. Прогон, исчерпавший 200 итераций без срабатывания
+проверки останова, даёт лишь веса симплекса — из этого модуля не следует
+никакого сертификата; оценка `2ε` — единственное приближённое утверждение.
 -/
 
 set_option relaxedAutoImplicit false
@@ -40,23 +40,23 @@ open Set InnerProductSpace
 
 variable {d K : ℕ}
 
-/-- The task-gradient mixture the code forms from its returned weights. -/
+/-- Смесь градиентов задач, которую код строит по возвращённым весам. -/
 noncomputable def mgdaCodeDirection (v : Fin K → EuclideanSpace ℝ (Fin d))
     (α : Fin K → ℝ) : EuclideanSpace ℝ (Fin d) :=
   ∑ j, α j • v j
 
-/-- Weights lie on the simplex: nonnegative and summing to one. -/
+/-- Веса лежат на симплексе: неотрицательны и в сумме дают единицу. -/
 def SimplexWeights (α : Fin K → ℝ) : Prop :=
   (∀ j, 0 ≤ α j) ∧ ∑ j, α j = 1
 
-/-- The code's Frank-Wolfe stopping test with tolerance `ε`: every vertex
-has at least the mixture's squared norm as alignment. -/
+/-- Проверка останова Frank-Wolfe из кода с допуском `ε`: каждая вершина
+имеет выравнивание не меньше квадрата нормы смеси. -/
 def MgdaStationary (v : Fin K → EuclideanSpace ℝ (Fin d))
     (α : Fin K → ℝ) (ε : ℝ) : Prop :=
   ∀ j, ‖mgdaCodeDirection v α‖ ^ 2 - ε ≤ ⟪v j, mgdaCodeDirection v α⟫_ℝ
 
-/-- Every point of the finite hull is a full convex combination of the
-vertices, and its alignment with any vector is the weighted average. -/
+/-- Каждая точка конечной оболочки — выпуклая комбинация
+вершин, и её выравнивание с любым вектором — взвешенное среднее. -/
 theorem inner_le_of_mem_convexHull_range [Nonempty (Fin K)]
     (v : Fin K → EuclideanSpace ℝ (Fin d))
     {c : EuclideanSpace ℝ (Fin d)}
@@ -87,7 +87,7 @@ theorem inner_le_of_mem_convexHull_range [Nonempty (Fin K)]
     _ = ∑ j, ⟪(if j ∈ s then w j else 0) • v j, D⟫_ℝ := by
       exact Finset.sum_congr rfl fun j _ => by rw [real_inner_smul_left]
 
-/-- A simplex mixture lies in the convex hull of its vertices. -/
+/-- Смесь на симплексе лежит в выпуклой оболочке своих вершин. -/
 theorem mgdaCodeDirection_mem_convexHull [Nonempty (Fin K)]
     (v : Fin K → EuclideanSpace ℝ (Fin d)) (α : Fin K → ℝ)
     (hα : SimplexWeights α) :
@@ -96,9 +96,9 @@ theorem mgdaCodeDirection_mem_convexHull [Nonempty (Fin K)]
   exact (convex_convexHull ℝ _).sum_mem (fun j _ => hα.1 j) (by simpa using hα.2)
     (fun j _ => subset_convexHull ℝ _ ⟨j, rfl⟩)
 
-/-- A stationary mixture is a minimum-norm hull point: any hull point `c`
-is at least as aligned with the mixture as the least-aligned vertex, and
-Young's inequality turns alignment into squared norm. -/
+/-- Стационарная смесь — точка оболочки минимальной нормы: любая точка `c`
+оболочки выровнена со смесью не хуже, чем наименее выровненная вершина, а
+неравенство Юнга превращает выравнивание в квадрат нормы. -/
 theorem mgda_norm_sq_le_of_stationary [Nonempty (Fin K)]
     (v : Fin K → EuclideanSpace ℝ (Fin d)) (α : Fin K → ℝ)
     (hα : SimplexWeights α) {ε : ℝ} (hstat : MgdaStationary v α ε)
@@ -121,8 +121,8 @@ theorem mgda_norm_sq_le_of_stationary [Nonempty (Fin K)]
   have hy := (le_div_iff₀ (by norm_num : (0:ℝ) < 2)).mp hyoung
   linarith [hDc, hy]
 
-/-- The code's exact stopping test (zero tolerance) makes the mixture the
-canon minimum-norm point. -/
+/-- Точная проверка останова из кода (нулевой допуск) делает смесь
+канонической точкой минимальной нормы. -/
 theorem mgda_eq_of_stationary [Nonempty (Fin K)]
     (v : Fin K → EuclideanSpace ℝ (Fin d)) (α : Fin K → ℝ)
     (hα : SimplexWeights α)
@@ -141,8 +141,8 @@ theorem mgda_eq_of_stationary [Nonempty (Fin K)]
   exact Hagi.Step.eq_of_mem_of_forall_norm_le (convex_convexHull ℝ _)
     (mgdaCodeDirection_mem_convexHull v α hα) hω hle hmin
 
-/-- Instantiation at the canon: weights whose normalized-vertex mixture
-passes the code's exact stop reproduce `batchGradientMinimizer`. -/
+/-- Конкретизация на каноне: веса, смесь нормализованных вершин по которым
+проходит точная проверка останова кода, воспроизводят `batchGradientMinimizer`. -/
 theorem batchGradientMinimizer_eq_mgdaCodeDirection_of_stationary
     {V : Type} [Fintype V] {B n : ℕ} [Nonempty (Fin B)]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))

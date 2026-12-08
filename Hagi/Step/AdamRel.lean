@@ -35,9 +35,9 @@ theorem rel_reset_exact (b2 s : ℝ) (hb1 : b2 ≠ 1) : vEMA b2 0 s 1 / (1 - b2 
   rw [hb]
   field_simp [sub_ne_zero.2 hb1]
   ring
-/-- With a gradient-scale increase (`v0 <= s^2`) the Adam-Rel bias-corrected
-second moment of the first step is at least the stale global one: the global
-step is oversized by the ratio. -/
+/-- При росте масштаба градиента (`v0 <= s^2`) скорректированный на bias второй
+момент Adam-Rel первого шага не меньше устаревшего глобального: глобальный
+шаг завышен в этом отношении. -/
 theorem rel_vhat_ge_global (b2 v0 s : ℝ) (hb1 : b2 < 1) (h : v0 ≤ s ^ 2) :
     v0 ≤ vEMA b2 0 s 1 / (1 - b2 ^ (1:ℕ)) := by
   rw [rel_reset_exact b2 s hb1.ne]

@@ -18,10 +18,10 @@ import Hagi.Research.RsiCriterion
 import Hagi.Research.SeedOnly
 
 /-!
-# Hagi.Research — quarantined research models
+# Hagi.Research — карантинные исследовательские модели
 
-Research-model modules (Omni cross-modal invariants, Percolation
-site thresholds, Schelling routing/selection, Discovery PPT). They are
-intentionally OUTSIDE the root `Hagi` import closure and form a closed
-consumer cluster (no main theorem in the root closure cites them).
+Модули исследовательских моделей (кросс-модальные инварианты Omni, пороги
+Percolation site, маршрутизация/отбор Schelling, Discovery PPT). Они намеренно
+ВНЕ корневого импорт-замыкания `Hagi` и образуют замкнутый кластер
+потребителей (ни одна основная теорема в корневом замыкании их не цитирует).
 -/

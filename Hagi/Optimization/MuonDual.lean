@@ -17,11 +17,11 @@ Muon (optimal_lm.py, `lr_muon`): шаг по `G (GᵀG)^{-1/2}` — полярн
 * `muon_direction_max` — любой допустимый `u` не лучше ортогонализованного.
 
 Матричная (ядровая) норма не формализована — это общий каркас двойственности.
-PrimeCertTrain (`optim.py`, MuonGuards): the polar step is applied only under
-three guards — `‖G‖ > ε`, spectral box `‖X‖ ≤ 1049/1024`, `⟨G, X⟩ > 0`.
-`MuonGuards`, `guards_sound` (the step `−η·X` is a descent with
-`‖Δθ‖ ≤ η·c`), `guards_g_ne_zero`, `polar_guards` (the exact polar step passes
-the guards with `c = 1`).
+PrimeCertTrain (`optim.py`, MuonGuards): полярный шаг применяется только при
+трёх guard'ах — `‖G‖ > ε`, спектральный бокс `‖X‖ ≤ 1049/1024`, `⟨G, X⟩ > 0`.
+`MuonGuards`, `guards_sound` (шаг `−η·X` — спуск с
+`‖Δθ‖ ≤ η·c`), `guards_g_ne_zero`, `polar_guards` (точный полярный шаг проходит
+guard'ы при `c = 1`).
 -/
 
 namespace Hagi.Optimization.MuonDual

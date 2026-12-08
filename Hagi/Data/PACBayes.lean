@@ -9,23 +9,23 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# the PAC-Bayes core — Gibbs variational inequality
+# ядро PAC-Bayes — вариационное неравенство Гиббса
 
-The change-of-measure lemma underlying every PAC-Bayes bound,
-proved DETERMINISTICALLY on a finite hypothesis class:
+Лемма о замене меры, лежащая в основе каждой PAC-Bayes-оценки,
+доказанная ДЕТЕРМИНИРОВАННО на конечном классе гипотез:
 `log_weighted_jensen` + `gibbs_variational`:
   E_q f ≤ KL(q‖p) + ln E_p e^f
-With a per-hypothesis Hoeffding step this yields PAC-Bayes
-generalization; that last probabilistic step stays external
-(h_emp_) — the deterministic core is here.
+Вместе с шагом Хёфдинга по каждой гипотезе это даёт PAC-Bayes-оценку
+обобщения; этот последний вероятностный шаг остаётся внешним
+(h_emp_) — здесь только детерминированное ядро.
 -/
 
 open Finset Real
 
 namespace Hagi.Data
 
-/-- Weighted Jensen for log (tangent route): ln y ≤ y/m − 1
-+ ln m at m > 0; weighted sum with Σq = 1 gives
+/-- Взвешенный Йенсен для log (маршрут по касательной): ln y ≤ y/m − 1
++ ln m при m > 0; взвешенная сумма с Σq = 1 даёт
 Σ q ln x ≤ ln Σ qx. -/
 theorem log_weighted_jensen {ι : Type} [Fintype ι] [Nonempty ι] (q x : ι → ℝ)
     (hq : ∀ i, 0 < q i) (hsum : ∑ i, q i = 1) (hx : ∀ i, 0 < x i) :
@@ -84,18 +84,18 @@ theorem log_weighted_jensen {ι : Type} [Fintype ι] [Nonempty ι] (q x : ι →
   rw [hm]
   exact hfin
 
-/-- **The Gibbs variational inequality (roadmap #5, PAC-Bayes
-core)**: for any posterior weights q and prior weights p on
-a finite hypothesis class, and any values f,
+/-- **Вариационное неравенство Гиббса (roadmap #5, ядро
+PAC-Bayes)**: для любых апостериорных весов q и априорных весов p на
+конечном классе гипотез и любых значений f,
 
   E_q f ≤ KL(q‖p) + ln E_p e^f
 
-—the change-of-measure lemma underlying every PAC-Bayes
-bound. Proof: pointwise f_i − ln(q_i/p_i) = ln(p_i e^{f_i}
-/ q_i); the q-weighted sum of the right side is ≤ ln Σ p e^f
-by log_weighted_jensen (concavity). With Hoeffding per
-hypothesis this yields the PAC-Bayes generalization bound;
-that last probabilistic step stays external (h_emp_). -/
+—лемма о замене меры, лежащая в основе каждой PAC-Bayes-оценки.
+Доказательство: поточечно f_i − ln(q_i/p_i) = ln(p_i e^{f_i}
+/ q_i); q-взвешенная сумма правой части ≤ ln Σ p e^f
+по log_weighted_jensen (вогнутость). Вместе с Хёфдингом по каждой
+гипотезе это даёт PAC-Bayes-оценку обобщения;
+этот последний вероятностный шаг остаётся внешним (h_emp_). -/
 theorem gibbs_variational {ι : Type} [Fintype ι] [Nonempty ι]
     (q p : ι → ℝ) (f : ι → ℝ)
     (hq : ∀ i, 0 < q i) (hqs : ∑ i, q i = 1)
@@ -108,7 +108,7 @@ theorem gibbs_variational {ι : Type} [Fintype ι] [Nonempty ι]
     intro i
     rw [hx]
     exact div_pos (mul_pos (hp i) (Real.exp_pos (f i))) (hq i)
-  -- pointwise identity
+  -- поточечное тождество
   have hpt : ∀ i, f i - Real.log (q i / p i) = Real.log (x i) := by
     intro i
     rw [hx]
@@ -121,9 +121,9 @@ theorem gibbs_variational {ι : Type} [Fintype ι] [Nonempty ι]
       rw [Real.log_exp]
     rw [hL, hR]
     ring
-  -- Jensen on x with weights q
+  -- Йенсен для x с весами q
   have hj := log_weighted_jensen q x hq hqs hxp
-  -- chain: E_q f - KL = E_q log x <= log (Σ q x) = log (Σ p e^f)
+  -- цепочка: E_q f - KL = E_q log x <= log (Σ q x) = log (Σ p e^f)
   have hqx : ∑ i, q i * x i = ∑ i, p i * Real.exp (f i) := by
     have e1 : ∑ i : ι, q i * x i = ∑ i : ι, (p i * Real.exp (f i)) := by
       refine Finset.sum_congr rfl (fun i _ => ?_)
@@ -133,7 +133,7 @@ theorem gibbs_variational {ι : Type} [Fintype ι] [Nonempty ι]
       exact mul_div_cancel_left₀ (p i * Real.exp (f i)) (hq i).ne'
     exact e1
   rw [hqx] at hj
-  -- finish: E_q f = E_q (f - log(q/p)) + E_q log(q/p) <= ln Σ p e^f + KL
+  -- финал: E_q f = E_q (f - log(q/p)) + E_q log(q/p) <= ln Σ p e^f + KL
   have hsplit : ∑ i, q i * f i
       = ∑ i, q i * (f i - Real.log (q i / p i)) + ∑ i, q i * Real.log (q i / p i) := by
     rw [← sum_add_distrib (f := fun i => q i * (f i - Real.log (q i / p i)))

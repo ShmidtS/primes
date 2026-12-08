@@ -32,17 +32,17 @@ variational lower bound on the mutual information»):
 open Finset
 
 /-!
-# Canonical information-theoretic objects and their bridges
+# Канонические объекты теории информации и мосты к ним
 
-The classical KL, entropy, TV and cross-entropy all reduce to the
-`Hagi.Prelude` definitions; every variant in the repo is bridged to
-that form by an `..._eq_canonical` theorem (the variant names are kept
-as delegation aliases). Cross-entropy `CE` is `Hagi.Prelude.ceDef`.
+Классические KL, энтропия, TV и кросс-энтропия сводятся к определениям
+из `Hagi.Prelude`; каждый вариант в репозитории приведён к этой форме
+теоремой `..._eq_canonical` (имена вариантов сохранены как делегирующие
+алиасы). Кросс-энтропия `CE` — это `Hagi.Prelude.ceDef`.
 
-Not unified: the matrix/spectral entropy
-`Hagi.Information.entropy` is a different object (cfc of a
-PSD matrix), related to the classical entropy only through the
-diagonal-entropy bridge hypothesis of DiscreteFannes.
+Не унифицировано: матричная/спектральная энтропия
+`Hagi.Information.entropy` — другой объект (cfc для PSD-матрицы),
+связанный с классической энтропией только через гипотезу-мост
+диагональной энтропии из DiscreteFannes.
 -/
 
 open scoped BigOperators
@@ -54,16 +54,16 @@ variable {V : Type*} [Fintype V]
 /- Канонические KL/H/TV (Prelude) напрямую; CE — делегат Prelude.ceDef (= Distill.crossEntropy). -/
 noncomputable def CE (q p : V → ℝ) : ℝ := Hagi.Prelude.ceDef q p
 
-/-- Bridge: `CE` IS the canonical `Prelude.ceDef`. -/
+/-- Мост: `CE` — это канонический `Prelude.ceDef`. -/
 theorem CE_eq_ceDef (q p : V → ℝ) :
     CE q p = Hagi.Prelude.ceDef q p := rfl
 
-/-! ## Bridge theorems: every variant IS the canonical form -/
+/-! ## Теоремы-мосты: каждый вариант — каноническая форма -/
 
 
 
--- (the Energy.FreeEnergy.kldiv bridge lives in
--- Energy/FreeEnergy.lean itself: same-layer import rule)
+-- (мост Energy.FreeEnergy.kldiv находится в самом
+-- Energy/FreeEnergy.lean: правило импортов того же слоя)
 
 
 theorem shannon_eq_canonical {ι : Type*} [Fintype ι]
@@ -84,11 +84,11 @@ theorem tvHalf_eq_canonical {ι : Type*} [Fintype ι]
     Hagi.Information.tvHalf p q = (∑ i, |p i - q i|) / 2 := rfl
 
 
-/-! ## The canonical identity block (one place) -/
+/-! ## Блок канонических тождеств (в одном месте) -/
 
 set_option linter.unusedVariables false in
-/-- KL is the excess cross-entropy over the entropy
-baseline — the canonical form of the law. -/
+/-- KL — избыток кросс-энтропии над энтропийным
+базовым уровнем — каноническая форма закона. -/
 theorem kl_excess_cross_entropy (q p : V → ℝ)
     (hq : ∀ v, q v ≠ 0) (hp : ∀ v, p v ≠ 0) :
     Hagi.Prelude.klDef q p = Hagi.Data.crossEntropy q p - Hagi.Data.crossEntropy q q :=

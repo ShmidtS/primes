@@ -16,13 +16,13 @@ open Real
 namespace Hagi.Foundations
 
 /-- Скалярный потенциал HAGI Φ = E + λR +
-ν·max(0, Q_target − Q). The max(0,·) makes the generalization
-penalty inert above target and active below. -/
+ν·max(0, Q_target − Q). max(0,·) делает штраф за обобщение
+неактивным выше цели и активным ниже. -/
 noncomputable def hagiPotential (E R nu qTarget q : ℝ) (lam : ℝ) : ℝ :=
   E + lam * R + nu * max 0 (qTarget - q)
 
-/-- Monotonicity of the penalty term in `q`: if
-`q - epsQ ≤ q'` with `0 ≤ epsQ`, then
+/-- Монотонность штрафного члена по `q`: если
+`q - epsQ ≤ q'` и `0 ≤ epsQ`, то
 `max 0 (qTarget - q') ≤ max 0 (qTarget - q) + epsQ`. -/
 lemma hagiPotential_penalty_drop (qTarget q q' epsQ : ℝ)
     (heps : 0 ≤ epsQ) (hdrop : q - epsQ ≤ q') :
@@ -40,7 +40,7 @@ lemma hagiPotential_penalty_drop (qTarget q q' epsQ : ℝ)
 end Hagi.Foundations
 
 /-!
-# Sum identities: проекционные тождества сумм
+# Тождества сумм: проекционные тождества сумм
 
 Разложение суммы квадратов отклонений от константы —
 тождество variance/Koenig–Huygens, используемое нормализациями

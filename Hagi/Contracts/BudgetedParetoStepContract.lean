@@ -3,14 +3,14 @@ import Hagi.Unified.StepContract
 import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
-# Nonnegative contract for the guarded Pareto batch transition
+# Неотрицательный контракт для guarded-перехода батча Парето
 
-The actual budget-and-pointwise-CE guard permits both accepted training
-steps and complete-state holds.  This adapter records its supplied-batch CE,
-risk and resource-budget deltas in the ordinary nonnegative `StepContract`.
-The operation cost and risk are abstract supplied inputs rather than physical
-measurements.  Nothing here substitutes stored telemetry or parameter norms
-for CE, or claims a held-out/optimal training result.
+Реальный guard по бюджету и поточечному CE допускает как принятые шаги
+обучения, так и удержания полного состояния. Этот адаптер записывает CE,
+риск и дельты ресурсного бюджета supplied-батча в обычный неотрицательный `StepContract`.
+Стоимость операции и риск — абстрактные supplied-входы, а не физические
+измерения. Здесь ничто не подменяет CE сохранённой телеметрией или нормами
+параметров и не утверждает holdout/оптимальный результат обучения.
 -/
 
 set_option relaxedAutoImplicit false
@@ -24,10 +24,10 @@ open Hagi.Unified.StepCert
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Actual CE decrease, risk increment and resource-budget spend of the real
-budgeted Pareto step.  Only a nonnegative supplied risk increment is needed:
-the existing cost guard rejects negative or unaffordable cost, and holds
-legitimately have all three deltas equal to zero. -/
+/-- Реальное уменьшение CE, приращение риска и расход ресурсного бюджета
+бюджетированного шага Парето. Нужен только неотрицательный supplied-прирост риска:
+существующий guard стоимости отклоняет отрицательную или непосильную стоимость, а
+удержания законно имеют все три дельты, равные нулю. -/
 noncomputable def budgetedParetoStepContract
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

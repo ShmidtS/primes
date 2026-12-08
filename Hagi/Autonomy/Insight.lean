@@ -10,17 +10,17 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# The insight channel
+# Канал insight
 
-* `insight_kl_descent`: the CE gap between student and
-  insight-teacher equals the corresponding KL gap.
-* `insight_consolidation_safe`: SafeQP consolidation gives
-  per-domain drift bounded by `ε` and preserved descent.
-* `experience_cycle_bound`: a Lyapunov budget inequality for
-  one step of the experience gate.
-* `tldr_drift_null`, `tldr_two_tier_safety`: low-rank insight
-  adapters act as zero on the adapter's kernel; combined with
-  the Fisher KL budget this gives two-tier safety.
+* `insight_kl_descent`: зазор CE между студентом и
+  insight-учителем равен соответствующему зазору KL.
+* `insight_consolidation_safe`: консолидация SafeQP даёт
+  дрейф по каждому домену, ограниченный `ε`, и сохранённый спуск.
+* `experience_cycle_bound`: неравенство бюджета Ляпунова для
+  одного шага гейта опыта.
+* `tldr_drift_null`, `tldr_two_tier_safety`: низкоранговые insight-адаптеры
+  действуют как нуль на ядре адаптера; вместе с бюджетом KL по Фишеру
+  это даёт двухуровневую безопасность.
 -/
 
 open Real Finset InnerProductSpace
@@ -31,8 +31,8 @@ section Insight
 
 variable {V : Type*} [Fintype V]
 
-/-- If `kl ≤ ⟪dW, F dW⟫_ℝ / 2` (curvature premise) and
-`⟪dW, F dW⟫_ℝ ≤ 2 * eps`, then `kl ≤ eps`. -/
+/-- Если `kl ≤ ⟪dW, F dW⟫_ℝ / 2` (посылка кривизны) и
+`⟪dW, F dW⟫_ℝ ≤ 2 * eps`, то `kl ≤ eps`. -/
 theorem forgetting_kl_bound {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (F : X →L[ℝ] X) (dW : X) (kl eps : ℝ)
     (h_emp_second : kl ≤ ⟪dW, F dW⟫_ℝ / 2)
@@ -40,9 +40,9 @@ theorem forgetting_kl_bound {X : Type*} [NormedAddCommGroup X] [InnerProductSpac
     kl ≤ eps := by
   linarith
 
-/-- Given the stage inequality
+/-- Если дано ступенчатое неравенство
 `Enext ≤ Et - Gins - Gmerge - eta * dnorm2 / 2 + Cquant + Cexp`,
-the next-cycle energy satisfies
+то энергия следующего цикла удовлетворяет
 `Enext ≤ Et - (Gins + Gmerge + eta * dnorm2 / 2 - Cexp - Cquant)`. -/
 theorem experience_cycle_bound (Et Enext Gins Gmerge dnorm2 eta Cexp Cquant : ℝ)
     (hstage : Enext ≤ Et - Gins - Gmerge - eta * dnorm2 / 2 + Cquant + Cexp) :
@@ -52,7 +52,7 @@ theorem experience_cycle_bound (Et Enext Gins Gmerge dnorm2 eta Cexp Cquant : �
 
 section Consolidation
 
-/-- If `ds` minimizes the distance to `gI` over a convex set `C ∋ 0` contained in the cone `{d | ⟨gold, d⟫ ≥ -heps}`, then `⟨gold, ds⟫ ≥ -heps` and `‖ds‖ ^ 2 ≤ ⟨gI, ds⟫`.
+/-- Если `ds` минимизирует расстояние до `gI` по выпуклому множеству `C ∋ 0`, лежащему в конусе `{d | ⟨gold, d⟫ ≥ -heps}`, то `⟨gold, ds⟫ ≥ -heps` и `‖ds‖ ^ 2 ≤ ⟨gI, ds⟫`.
 -/
 theorem insight_consolidation_safe {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X]
@@ -91,8 +91,8 @@ end Consolidation
 end Insight
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
-/-- If `B.mulVec x = 0` then `(A * B).mulVec x = 0`: a low-rank adapter acts as zero on the kernel of `B`. -/
+-- гипотеза сохранена: документированная посылка API
+/-- Если `B.mulVec x = 0`, то `(A * B).mulVec x = 0`: низкоранговый адаптер действует как нуль на ядре `B`. -/
 theorem tldr_drift_null {m n r : Type} [Fintype m] [Fintype n] [Fintype r]
     (A : Matrix r m ℝ) (B : Matrix m n ℝ) (x : n → ℝ)
     (hx : B.mulVec x = 0) :
@@ -103,8 +103,8 @@ theorem tldr_drift_null {m n r : Type} [Fintype m] [Fintype n] [Fintype r]
   simp [Matrix.mulVec_zero]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
-/-- Combines `tldr_drift_null` with `forgetting_kl_bound`: under `B.mulVec x = 0`, `kl ≤ ⟨dW, F dW⟫ / 2`, and `⟨dW, F dW⟫ ≤ 2 * eps`, the adapter output on `x` is zero and `kl ≤ eps`. -/
+-- гипотеза сохранена: документированная посылка API
+/-- Объединяет `tldr_drift_null` с `forgetting_kl_bound`: при `B.mulVec x = 0`, `kl ≤ ⟨dW, F dW⟫ / 2` и `⟨dW, F dW⟫ ≤ 2 * eps` выход адаптера на `x` равен нулю и `kl ≤ eps`. -/
 theorem tldr_two_tier_safety {m n r : Type} [Fintype m] [Fintype n] [Fintype r]
     {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (A : Matrix r m ℝ) (B : Matrix m n ℝ) (x : n → ℝ)
@@ -115,13 +115,13 @@ theorem tldr_two_tier_safety {m n r : Type} [Fintype m] [Fintype n] [Fintype r]
     (A * B).mulVec x = 0 ∧ kl ≤ eps :=
   ⟨tldr_drift_null A B x hx, forgetting_kl_bound F dW kl eps h_emp_second hball⟩
 
-/-- Exact scalar quadratic KL model `dW ↦ dW ^ 2 / 2` for fixed
-unit-Fisher curvature (not the true KL of an arbitrary
-distribution). -/
+/-- Точная скалярная квадратичная модель KL `dW ↦ dW ^ 2 / 2` для фиксированной
+единичной кривизны Фишера (не истинный KL произвольного
+распределения). -/
 noncomputable def scalarQuadraticKl (dW : ℝ) : ℝ := dW ^ 2 / 2
 
-/-- For the exact scalar model, `forgetting_kl_bound` gives the KL
-budget (fixed unit-Fisher curvature only, not an arbitrary `F`). -/
+/-- Для точной скалярной модели `forgetting_kl_bound` даёт бюджет KL
+(только фиксированная единичная кривизна Фишера, не произвольная `F`). -/
 theorem forgetting_kl_quadratic_unit_fisher (dW eps : ℝ) (hball : dW ^ 2 ≤ 2 * eps) :
     scalarQuadraticKl dW ≤ eps := by
   have hcurvature :
@@ -134,8 +134,8 @@ theorem forgetting_kl_quadratic_unit_fisher (dW eps : ℝ) (hball : dW ^ 2 ≤ 2
   simpa only [ContinuousLinearMap.id_apply, Real.inner_apply, pow_two] using hball
 
 set_option linter.unusedDecidableInType false in
-/-- Kernel safety together with the scalar quadratic KL budget (fixed
-unit-Fisher curvature only). -/
+/-- Безопасность ядра вместе со скалярным квадратичным бюджетом KL (только
+фиксированная единичная кривизна Фишера). -/
 theorem tldr_two_tier_safety_unit_fisher {m n r : Type} [Fintype m] [Fintype n] [Finite r]
     (A : Matrix r m ℝ) (B : Matrix m n ℝ) (x : n → ℝ)
     (hx : B.mulVec x = 0) (dW eps : ℝ) (hball : dW ^ 2 ≤ 2 * eps) :

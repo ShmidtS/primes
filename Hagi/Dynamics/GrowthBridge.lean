@@ -11,11 +11,11 @@ import Hagi.Growth.GainDecomposition
 set_option linter.style.header false
 
 /-!
-# GrowthBridge — growth bridges
+# GrowthBridge — мосты роста
 
-Deterministic takeoff laws (counted, wall-clock), frontier production,
-growth gates, chain-to-cone, ignition, and the takeoff bridge from the
-additive `grow` update of `GrowthState` to multiplicative growth.
+Детерминированные законы takeoff (считанный, wall-clock), производство
+frontier, гейты роста, цепочка-к-конусу, зажигание и мост takeoff от
+аддитивного обновления `grow` в `GrowthState` к мультипликативному росту.
 -/
 
 section fastgrowth
@@ -217,7 +217,7 @@ theorem risk_epsilon_floor (R0 eps beta : ℝ) (N : ℕ)
   have hinvgt1 : 1 < 1 / (1 - beta) := by
     rw [lt_div_iff₀ h1m1]; linarith
   have hlogpos : (0:ℝ) < Real.log (1 / (1 - beta)) := Real.log_pos hinvgt1
-  -- key: N * (-ln(1-β)) ≥ ln(R0/ε) from hN
+  -- ключ: N * (-ln(1-β)) ≥ ln(R0/ε) из hN
   have hkey : Real.log (R0 / eps) ≤ (N:ℝ) * (-Real.log (1 - beta)) := by
     have h3 : Real.log (1 / (1 - beta)) = -Real.log (1 - beta) := by
       rw [Real.log_div (by norm_num : (1:ℝ) ≠ 0) (by linarith : ((1:ℝ) - beta) ≠ 0)]
@@ -287,7 +287,7 @@ namespace Hagi.Dynamics
 полупрямой). -/
 theorem log_one_add_ge_sub_half_sq {x : ℝ} (hx : 0 ≤ x) :
     x - x ^ 2 / 2 ≤ Real.log (1 + x) := by
-  -- the derivative fact: f' t = t²/(1+t) for t ≥ 0
+  -- факт о производной: f' t = t²/(1+t) при t ≥ 0
   have hderivAt : ∀ t : ℝ, 0 ≤ t → HasDerivAt
       (fun t => Real.log (1 + t) - t + t ^ 2 / 2) (t ^ 2 / (1 + t)) t := by
     intro t ht
@@ -307,7 +307,7 @@ theorem log_one_add_ge_sub_half_sq {x : ℝ} (hx : 0 ≤ x) :
       ring
     rw [heq] at hf'
     exact hf'
-  -- continuity on the closed interval
+  -- непрерывность на замкнутом отрезке
   have hcont : ContinuousOn (fun t : ℝ => Real.log (1 + t) - t + t ^ 2 / 2)
       (Set.Icc 0 x) := by
     have h1 : ContinuousOn (fun t : ℝ => 1 + t) (Set.Icc 0 x) :=
@@ -323,7 +323,7 @@ theorem log_one_add_ge_sub_half_sq {x : ℝ} (hx : 0 ≤ x) :
       Continuous.continuousOn
         (Continuous.div (continuous_id.pow 2) continuous_const (by exact fun _ => ne_of_gt two_pos))
     exact (h2.sub continuous_id.continuousOn).add h3
-  -- differentiability + nonneg derivative on the interior
+  -- дифференцируемость + неотрицательная производная внутри
   have hdiff : DifferentiableOn ℝ (fun t : ℝ => Real.log (1 + t) - t + t ^ 2 / 2)
       (interior (Set.Icc 0 x)) := by
     intro t ht
@@ -422,7 +422,7 @@ theorem wallclock_exp_growth (C τ : ℕ → ℝ) (k : ℝ)
     C T ≥ C 0 * Real.exp (k * ∑ t ∈ Finset.range T, τ t
       - (k ^ 2 / 2) * ∑ t ∈ Finset.range T, (τ t) ^ 2) := by
   have hprod := wallclock_exp_growth_product C τ k hk hτ hstep T
-  -- each factor dominates its slack-ed exponent
+  -- каждый множитель доминируется своей экспонентой со слэком
   have hf : ∀ t ∈ Finset.range T,
       Real.exp (k * τ t - (k * τ t) ^ 2 / 2) ≤ 1 + k * τ t := fun t _ =>
     exp_le_one_add (mul_nonneg hk (hτ t))
@@ -430,7 +430,7 @@ theorem wallclock_exp_growth (C τ : ℕ → ℝ) (k : ℝ)
       ≤ ∏ t ∈ Finset.range T, (1 + k * τ t) :=
     prod_exp_le_prod_one_add τ k T hk hτ
   rw [← Real.exp_sum] at hprod'
-  -- the exponent collapses to k·Στ − (k²/2)·Στ²
+  -- экспонента сворачивается к k·Στ − (k²/2)·Στ²
   have hsum : ∑ t ∈ Finset.range T, (k * τ t - (k * τ t) ^ 2 / 2)
       = k * ∑ t ∈ Finset.range T, τ t - (k ^ 2 / 2) * ∑ t ∈ Finset.range T, (τ t) ^ 2 := by
     rw [Finset.sum_sub_distrib]
@@ -463,7 +463,7 @@ theorem wallclock_exp_growth_small_steps (C τ : ℕ → ℝ) (k η : ℝ)
     (T : ℕ) :
     C T ≥ C 0 * Real.exp (k * (∑ t ∈ Finset.range T, τ t) * (1 - η / 2)) := by
   have hmain := wallclock_exp_growth C τ k hk hC0 hτ hstep T
-  -- the slack bound: (k²/2)Στ² ≤ (η/2)·k·Στ
+  -- оценка слэка: (k²/2)Στ² ≤ (η/2)·k·Στ
   have hslack : (k ^ 2 / 2) * ∑ t ∈ Finset.range T, (τ t) ^ 2
       ≤ (η / 2) * (k * ∑ t ∈ Finset.range T, τ t) := by
     have hper : ∀ t ∈ Finset.range T, (k ^ 2 / 2) * (τ t) ^ 2
@@ -481,7 +481,7 @@ theorem wallclock_exp_growth_small_steps (C τ : ℕ → ℝ) (k η : ℝ)
         ≤ ∑ t ∈ Finset.range T, (η / 2) * (k * τ t) := Finset.sum_le_sum hper
       _ = (η / 2) * ∑ t ∈ Finset.range T, (k * τ t) := (Finset.mul_sum _ _ _).symm
       _ = (η / 2) * (k * ∑ t ∈ Finset.range T, τ t) := by rw [← Finset.mul_sum]
-  -- exponent comparison
+  -- сравнение экспонент
   have hexp : Real.exp (k * (∑ t ∈ Finset.range T, τ t) * (1 - η / 2))
       ≤ Real.exp (k * ∑ t ∈ Finset.range T, τ t
         - (k ^ 2 / 2) * ∑ t ∈ Finset.range T, (τ t) ^ 2) :=
@@ -524,7 +524,7 @@ theorem wallclock_rate_from_cone (C : ℕ → ℝ) (s : ℕ → ℕ)
       - Real.log (1 + alpha) * Delta) := by
   set L := Real.log (1 + alpha) with hL
   have hLpos : 0 < L := Real.log_pos (by linarith)
-  -- rewrite the per-cycle factor in exp form
+  -- переписываем пер-цикловый множитель в экспоненциальной форме
   have hpowexp : ∀ t, (1 + alpha) ^ (s t) = Real.exp ((s t : ℝ) * L) := by
     intro t
     have h1 : Real.exp ((s t : ℝ) * L) = Real.exp (L) ^ (s t) := by
@@ -536,7 +536,7 @@ theorem wallclock_rate_from_cone (C : ℕ → ℝ) (s : ℕ → ℕ)
     rw [hpowexp t, mul_comm ((s t : ℝ)) L] at h
     exact h
   have hmain := counted_exp_growth C (fun t => (s t : ℝ)) L hmul' T
-  -- the exponent with the concentration floor substituted
+  -- экспонента с подставленным полом концентрации
   have hcount' : L * (p0 * (T : ℝ) - Delta)
       ≤ L * ∑ t ∈ Finset.range T, (s t : ℝ) :=
     mul_le_mul_of_nonneg_left hcount hLpos.le
@@ -794,20 +794,20 @@ end Hagi.Growth
 end gate
 section chain
 /-!
-# ChainToCone — from the disagreement chain to the growth cone
+# ChainToCone — от цепочки разногласий к конусу роста
 
-* `chain_feeds_cone`: if each conversion factor of `s` is at least
-  `β` and `κ * D ≤ s.E_raw` (all with `0 ≤ β`, `0 ≤ κ`, `0 ≤ D`),
-  then `(β^4 * κ) * D ≤ s.G_cap`.
-* `cone_two_sided_certificate`: if for all steps `gamma * D t ≤ G t ≤
-  gbar * D t`, the step law `C (t+1) = C t + G t` holds, and the cone
-  dynamics `rho * D t + beta * C t ≤ D (t+1)` hold with `gbar * k ≤ rho`
-  and `gbar * k^2 + (1 - rho) * k ≤ beta`, then the cone invariant
-  `k * C t ≤ D t` is preserved up to `T`.
-  A one-sided lower certificate alone is not sufficient for this
-  proof (the upper bound `G t ≤ gbar * D t` is a hypothesis).
-* `geometric_growth_from_certificate`: combining per-step lower certificates
-  via `chain_feeds_cone` with `cone_two_sided_certificate` yields
+* `chain_feeds_cone`: если каждый коэффициент конверсии `s` не меньше
+  `β` и `κ * D ≤ s.E_raw` (всё при `0 ≤ β`, `0 ≤ κ`, `0 ≤ D`),
+  то `(β^4 * κ) * D ≤ s.G_cap`.
+* `cone_two_sided_certificate`: если на всех шагах `gamma * D t ≤ G t ≤
+  gbar * D t`, the step law `C (t+1) = C t + G t` выполнен и динамика
+  конуса `rho * D t + beta * C t ≤ D (t+1)` при `gbar * k ≤ rho`
+  и `gbar * k^2 + (1 - rho) * k ≤ beta`, то инвариант конуса
+  `k * C t ≤ D t` сохраняется до `T`.
+  Одного одностороннего нижнего сертификата для этого
+  доказательства недостаточно (верхняя оценка `G t ≤ gbar * D t` — посылка).
+* `geometric_growth_from_certificate`: комбинирование пер-шаговых нижних
+  сертификатов через `chain_feeds_cone` с `cone_two_sided_certificate` даёт
   `C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T`.
 -/
 
@@ -815,8 +815,8 @@ open scoped BigOperators
 
 namespace Hagi.Growth
 
-/-- If each conversion factor of `s` is at least `β`, `0 ≤ κ`,
-`0 ≤ D`, and `κ * D ≤ s.E_raw`, then `(β^4 * κ) * D ≤ s.G_cap`. -/
+/-- Если каждый коэффициент конверсии `s` не меньше `β`, `0 ≤ κ`,
+`0 ≤ D` и `κ * D ≤ s.E_raw`, то `(β^4 * κ) * D ≤ s.G_cap`. -/
 theorem chain_feeds_cone (s : DisagreementStages)
     {β κ D : ℝ} (hβ : 0 ≤ β) (hκ : 0 ≤ κ) (hD : 0 ≤ D)
     (hcert : β ≤ s.α_align ∧ β ≤ s.α_trunc
@@ -850,13 +850,13 @@ theorem chain_feeds_cone (s : DisagreementStages)
   rw [hchain]
   nlinarith [hfinal, hrew]
 
-/-- Cone invariant preservation under a two-sided certified
-step: assuming `gamma * D t ≤ G t ≤ gbar * D t` for each step,
-the exact step law `C (t + 1) = C t + G t`, nonnegativity of
-`C` and `D`, the cone dynamics `rho * D t + beta * C t ≤ D (t+1)`,
-and the parameter conditions `gbar * k ≤ rho`,
-`gbar * k ^ 2 + (1 - rho) * k ≤ beta`, the invariant
-`k * C t ≤ D t` (assumed at `t = 0`) is preserved for all
+/-- Сохранение инварианта конуса при двусторонне сертифицированном
+шаге: если для каждого шага `gamma * D t ≤ G t ≤ gbar * D t`,
+выполнен точный шаг закон `C (t + 1) = C t + G t`, неотрицательность
+`C` и `D`, динамика конуса `rho * D t + beta * C t ≤ D (t+1)`
+и условия на параметры `gbar * k ≤ rho`,
+`gbar * k ^ 2 + (1 - rho) * k ≤ beta`, то инвариант
+`k * C t ≤ D t` (предполагаемый при `t = 0`) сохраняется для всех
 `t ≤ T`. -/
 theorem cone_two_sided_certificate (C D G : ℕ → ℝ)
     (gamma gbar rho beta k : ℝ) (T : ℕ)
@@ -914,11 +914,11 @@ theorem cone_two_sided_certificate (C D G : ℕ → ℝ)
   intro t ht
   exact hmain t (by rw [Finset.mem_range] at ht; omega)
 
-/-- Takeoff from per-step certificates: if at every step the
-conversion factors of `stages t` are at least `beta`,
+/-- Takeoff из пер-шаговых сертификатов: если на каждом шаге
+коэффициенты конверсии `stages t` не меньше `beta`,
 `kappa * D t ≤ (stages t).E_raw`, `(stages t).G_cap = G t`,
-the increments satisfy `G t ≤ gbar * D t`, and the hypotheses
-of `cone_two_sided_certificate` hold, then
+приращения удовлетворяют `G t ≤ gbar * D t` и посылки
+`cone_two_sided_certificate` выполнены, то
 `C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T`. -/
 theorem geometric_growth_from_certificate
     (C D G : ℕ → ℝ) (stages : ℕ → DisagreementStages)
@@ -942,7 +942,7 @@ theorem geometric_growth_from_certificate
     (hbeta' : gbar * k ^ 2 + (1 - rho) * k ≤ cbeta)
     (hcone0 : k * C 0 ≤ D 0) :
     C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T := by
-  -- lower certificate: gamma·D t ≤ G t via chain_feeds_cone
+  -- нижний сертификат: gamma·D t ≤ G t через chain_feeds_cone
   have hlow : ∀ t ∈ Finset.range T,
       (beta^4 * kappa) * D t ≤ G t := by
     intro t ht
@@ -952,16 +952,16 @@ theorem geometric_growth_from_certificate
       (hcert t ht) (hdiv t ht)
     rw [hG t ht] at hg
     exact hg
-  -- the cone holds under the two-sided certificate
+  -- конус выполнен при двустороннем сертификате
   have hcone := cone_two_sided_certificate C D G
     (beta^4 * kappa) gbar rho cbeta k T hk hD hC
     hstep hlow hup hdyn hrhogk hbeta' hcone0
-  -- takeoff via the elasticity spine: the
-  -- manual induction collapses to
-  -- TakeoffElasticity.elasticity_chain_horizon with the
-  -- constant chain elasticity e t = (beta^4 * kappa) * k
-  -- (the cone gives the per-step elasticity lower bound
-  -- inside the horizon only — hence the horizon form).
+  -- takeoff через ствол упругости: ручная
+  -- индукция сворачивается к
+  -- TakeoffElasticity.elasticity_chain_horizon с постоянной
+  -- цепочечной упругостью e t = (beta^4 * kappa) * k
+  -- (конус даёт пер-шаговую нижнюю оценку упругости
+  -- только внутри горизонта — отсюда горизонтная форма).
   have hgammak : 0 ≤ (beta^4 * kappa) * k :=
     mul_nonneg (mul_nonneg (by positivity) hκ) hk
   have hstep' : ∀ t < T, (1 + (beta^4 * kappa) * k) * C t
@@ -1042,7 +1042,7 @@ theorem T3_ignition
     (T : ℕ) (beta kappa rho cbeta k : ℝ)
     (hβ : 0 < beta) (hκ : 0 < kappa) (hk : 0 < k)
     (hceiling : beta^4 * kappa ≤ ignitionCeiling rho cbeta k)
-  -- runtime certificates
+  -- runtime-сертификаты
     (hD : ∀ t ∈ Finset.range (T + 1), 0 ≤ D t)
     (hC : ∀ t ∈ Finset.range (T + 1), 0 ≤ C t)
     (hcert : ∀ t ∈ Finset.range T, beta ≤ (stages t).α_align
@@ -1092,24 +1092,24 @@ end Hagi.Growth
 end t3
 section unified
 /-!
-# FastGrowth ↔ GrowthState — the takeoff laws on the growth state
+# FastGrowth ↔ GrowthState — законы takeoff на состоянии роста
 
-The bridge from the additive `grow` update to multiplicative
-takeoff: `additive_as_multiplicative` reads the additive
-capability increment as the factor `1 + growGain / capability`;
-`growMul`/`growCycle` iterate the transition; `growCycle_capability`
-gives the exact closed form `C₀ + t·G` (G invariant).
+Мост от аддитивного обновления `grow` к мультипликативному
+takeoff: `additive_as_multiplicative` читает аддитивное
+приращение capability как множитель `1 + growGain / capability`;
+`growMul`/`growCycle` итерируют переход; `growCycle_capability`
+даёт точную замкнутую форму `C₀ + t·G` (G инвариантно).
 
-* `growth_state_geometric_growth`: with success indicators `sigma t ≤ 1`
-  and per-cycle gate `alpha * C_t ≤ G` on successes,
+* `growth_state_geometric_growth`: при индикаторах успеха `sigma t ≤ 1`
+  и пер-цикловом гейте `alpha * C_t ≤ G` на успехах
   `(growCycle T S).capability ≥ S.capability * (1+alpha) ^ Σσ`.
-* `growth_state_geometric_growth_window`: with a fixed gain, the success
-  count and the certified factor are bounded by constants
-  (`Σσ ≤ 1/alpha + 1 − C₀/G`, factor ≤ exp(1 + alpha −
-  alpha·C₀/G)); sustained takeoff needs a capability-dependent
-  gain and is not claimed here.
-* `growth_state_geometric_growth_probabilistic`: with h_emp_ independent
-  [0,1]-success indicators (mean ≥ p0) and a pointwise log-bridge,
+* `growth_state_geometric_growth_window`: при фиксированном выигрыше число
+  успехов и сертифицированный множитель ограничены константами
+  (`Σσ ≤ 1/alpha + 1 − C₀/G`, множитель ≤ exp(1 + alpha −
+  alpha·C₀/G)); устойчивому takeoff нужен зависящий от capability
+  выигрыш, и здесь он не утверждается.
+* `growth_state_geometric_growth_probabilistic`: при h_emp_-независимых
+  индикаторах успеха из [0,1] (среднее ≥ p0) и поточечном log-мосте
   Pr[(growCycle T S ω).capability ≥ S ω.capability *
   exp(a·(p0·T − Δ(T,δ)) − Σε)] ≥ 1 − δ.
 -/
@@ -1122,7 +1122,7 @@ noncomputable section GrowthBridge
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- For `0 < S.capability`:
+/-- Для `0 < S.capability`:
 `(grow S).capability = S.capability * (1 + S.effects.growGain / S.capability)`. -/
 theorem additive_as_multiplicative (S : GrowthState X)
     (hC : 0 < S.capability) :
@@ -1131,15 +1131,15 @@ theorem additive_as_multiplicative (S : GrowthState X)
   change S.capability + S.effects.growGain = _
   field_simp
 
-/-- The grow transition, to be read through
-`growMul_step_multiplicative`: on a certified-success cycle the
-capability multiplier is `1 + alpha`; otherwise capability is
-non-decreasing. -/
+/-- Переход grow, читаемый через
+`growMul_step_multiplicative`: на цикле с сертифицированным успехом
+множитель capability равен `1 + alpha`; иначе capability
+не убывает. -/
 def growMul (S : GrowthState X) : GrowthState X := grow S
 
 theorem growMul_eq_grow (S : GrowthState X) : growMul S = grow S := rfl
 
-/-- The T-fold iteration of the success-gated grow transition. -/
+/-- T-кратная итерация перехода grow, гейтируемого успехом. -/
 def growCycle : ℕ → GrowthState X → GrowthState X
   | 0, S => S
   | t + 1, S => growMul (growCycle t S)
@@ -1149,8 +1149,8 @@ theorem growCycle_succ (t : ℕ) (S : GrowthState X) :
 
 theorem growCycle_zero (S : GrowthState X) : growCycle 0 S = S := rfl
 
-/-- If `0 < S.capability` and `alpha * S.capability ≤ S.effects.growGain`,
-then `S.capability * (1 + alpha) ≤ (growMul S).capability`. -/
+/-- Если `0 < S.capability` и `alpha * S.capability ≤ S.effects.growGain`,
+то `S.capability * (1 + alpha) ≤ (growMul S).capability`. -/
 theorem growMul_step_multiplicative (S : GrowthState X) (alpha : ℝ)
     (hCpos : 0 < S.capability)
     (hsuccess : alpha * S.capability ≤ S.effects.growGain) :
@@ -1163,8 +1163,8 @@ theorem growMul_step_multiplicative (S : GrowthState X) (alpha : ℝ)
   rw [growMul_eq_grow, hbr]
   nlinarith
 
-/-- The measured grow-gain field is INVARIANT under the grow
-transition, hence constant along the growCycle trajectory. -/
+/-- Измеренное поле выигрыша grow ИНВАРИАНТНО относительно перехода
+grow, а потому постоянно вдоль траектории growCycle. -/
 theorem growCycle_growGain (t : ℕ) (S : GrowthState X) :
     (growCycle t S).effects.growGain = S.effects.growGain := by
   induction t with
@@ -1178,19 +1178,19 @@ theorem growCycle_capability_succ (t : ℕ) (S : GrowthState X) :
   rw [growCycle_succ, growMul, grow, growCycle_growGain]
 
 /-- `(growCycle t S).capability = S.capability + t * S.effects.growGain`
-(the gain field is invariant under `grow`). -/
+(поле выигрыша инвариантно относительно `grow`). -/
 theorem growCycle_capability (t : ℕ) (S : GrowthState X) :
     (growCycle t S).capability = S.capability + (t : ℝ) * S.effects.growGain := by
   induction t with
   | zero => rw [growCycle_zero]; ring
   | succ t ih => rw [growCycle_capability_succ, ih]; push_cast; ring
 
-/-- With `0 < alpha`, `sigma t ≤ 1`, positive capability along the
-trajectory, and the success gate `alpha * C_t ≤ S.effects.growGain` on
-every successful cycle:
+/-- При `0 < alpha`, `sigma t ≤ 1`, положительной capability вдоль
+траектории и гейте успеха `alpha * C_t ≤ S.effects.growGain` на
+каждом успешном цикле:
 `(growCycle T S).capability ≥ S.capability * (1 + alpha) ^ Σσ`.
-See `growth_state_geometric_growth_window`: with a fixed gain the
-certified takeoff is bounded. -/
+См. `growth_state_geometric_growth_window`: при фиксированном выигрыше
+сертифицированный takeoff ограничен. -/
 theorem growth_state_geometric_growth (S : GrowthState X) (sigma : ℕ → ℕ)
     (alpha : ℝ) (halpha : 0 < alpha)
     (hgnonneg : 0 ≤ S.effects.growGain)
@@ -1201,7 +1201,7 @@ theorem growth_state_geometric_growth (S : GrowthState X) (sigma : ℕ → ℕ)
     (T : ℕ) :
     (growCycle T S).capability
       ≥ S.capability * (1 + alpha) ^ (∑ t ∈ Finset.range T, sigma t) := by
-    -- per-cycle: C(t+1) ≥ C t · (1+α)^(σ t), case-split on σ t ∈ {0,1}
+    -- пер-цикл: C(t+1) ≥ C t · (1+α)^(σ t), разбор случаев σ t ∈ {0,1}
     have hmul : ∀ t, (growCycle (t + 1) S).capability
         ≥ (growCycle t S).capability * (1 + alpha) ^ (sigma t) := by
       intro t
@@ -1229,15 +1229,15 @@ theorem growth_state_geometric_growth (S : GrowthState X) (sigma : ℕ → ℕ)
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   [IsProbabilityMeasure μ]
 
-/-- With `0 < alpha`, `0 < S.effects.growGain`, the t = 0 gate
-`alpha * C₀ ≤ G`, and the gate `alpha * C_t ≤ G` on every
-successful cycle (evaluated along the exact trajectory
-`C_t = C₀ + t·G`): the success count obeys
-`Σσ ≤ 1/alpha + 1 − C₀/G` and the certified factor obeys
-`(1+alpha) ^ Σσ ≤ exp(1 + alpha − alpha·C₀/G)`. With a fixed
-gain the certified takeoff is a bounded transient; sustained
-takeoff would need a capability-dependent gain and is not
-claimed. -/
+/-- При `0 < alpha`, `0 < S.effects.growGain`, гейте при t = 0
+`alpha * C₀ ≤ G` и гейте `alpha * C_t ≤ G` на каждом
+успешном цикле (вычисленном вдоль точной траектории
+`C_t = C₀ + t·G`): число успехов удовлетворяет
+`Σσ ≤ 1/alpha + 1 − C₀/G`, а сертифицированный множитель —
+`(1+alpha) ^ Σσ ≤ exp(1 + alpha − alpha·C₀/G)`. При фиксированном
+выигрыше сертифицированный takeoff есть ограниченный транзиент;
+устойчивому takeoff понадобился бы зависящий от capability выигрыш,
+и он здесь не утверждается. -/
 theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ → ℕ)
     (alpha : ℝ) (halpha : 0 < alpha)
     (hG : 0 < S.effects.growGain)
@@ -1250,11 +1250,11 @@ theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ �
       ≤ 1 / alpha + 1 - S.capability / S.effects.growGain
     ∧ (1 + alpha) ^ (∑ t ∈ Finset.range T, sigma t)
       ≤ Real.exp (1 + alpha - alpha * S.capability / S.effects.growGain) := by
-  -- the exact additive trajectory: C_t = C₀ + t·G
+  -- точная аддитивная траектория: C_t = C₀ + t·G
   have hadd : ∀ t : ℕ, (growCycle t S).capability
       = S.capability + (t : ℝ) * S.effects.growGain := fun t =>
     growCycle_capability t S
-  -- every success time obeys the gate in its additive form:
+  -- каждый момент успеха удовлетворяет гейту в аддитивной форме:
   -- α·(C₀ + t·G) ≤ G  ⟺  t ≤ 1/α − C₀/G
   have hpos : 0 < alpha * S.effects.growGain := mul_pos halpha hG
   have htime : ∀ t : ℕ, sigma t = 1 →
@@ -1272,8 +1272,8 @@ theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ �
         = (S.effects.growGain - alpha * S.capability) / (alpha * S.effects.growGain) from by
       field_simp]
     exact (le_div_iff₀ hpos).mpr hkey
-  -- the success count is the number of admissible times, and
-  -- every admissible time is below ⌊window⌋ in ℕ
+  -- число успехов — это число допустимых моментов, и
+  -- каждый допустимый момент меньше ⌊window⌋ в ℕ
   set tmax : ℝ := 1 / alpha - S.capability / S.effects.growGain with htmax
   have htmax_nonneg : 0 ≤ tmax := by
     have h1 : S.capability * alpha ≤ S.effects.growGain := by
@@ -1304,7 +1304,7 @@ theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ �
         = (((Finset.range T).filter (fun t : ℕ => (t : ℝ) ≤ tmax)).card : ℝ) := by
       rw [← Finset.sum_filter (p := fun t : ℕ => (t : ℝ) ≤ tmax)]
       simp
-    -- the integer ceiling of the window: every admissible t < K + 1
+    -- целочисленный потолок окна: каждое допустимое t < K + 1
     have hfloornn : (0 : ℤ) ≤ ⌊tmax⌋ := Int.floor_nonneg.mpr htmax_nonneg
     set K : ℕ := Int.toNat ⌊tmax⌋ with hK
     have hKz : (K : ℤ) = ⌊tmax⌋ := Int.toNat_of_nonneg hfloornn
@@ -1346,7 +1346,7 @@ theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ �
     have hc1 := hcount
     rw [htmax] at hc1
     linarith, ?_⟩
-  -- (2): (1+α)^N ≤ e^{αN} (add_one_le_exp iterated), αN ≤ α·window
+  -- (2): (1+α)^N ≤ e^{αN} (итерированный add_one_le_exp), αN ≤ α·window
   have hpow : ∀ n : ℕ, (1 + alpha) ^ n ≤ Real.exp (alpha * (n : ℝ)) := by
     intro n
     induction n with
@@ -1387,13 +1387,13 @@ theorem growth_state_geometric_growth_window (S : GrowthState X) (sigma : ℕ �
     exact hmul
   exact le_trans hN (Real.exp_le_exp.mpr hNle)
 
-/-- With h_emp_ measurable independent [0,1]-valued indicators
-`s t` (mean ≥ p0), positive capability along every trajectory, and
-the pointwise log-bridge `log C_{t+1} − log C_t ≥ a·s t − eps t`,
-the event
+/-- При h_emp_-измеримых независимых индикаторах `s t` из [0,1]
+(среднее ≥ p0), положительной capability вдоль каждой траектории
+и поточечном log-мосте `log C_{t+1} − log C_t ≥ a·s t − eps t`
+событие
 `(growCycle T S ω).capability ≥ S ω.capability *
-exp(a·(p0·T − concDelta T delta) − Σ eps t)` has probability
-≥ `1 − delta` (instantiates `exp_growth_prob_form`). -/
+exp(a·(p0·T − concDelta T delta) − Σ eps t)` имеет вероятность
+≥ `1 − delta` (инстанцирует `exp_growth_prob_form`). -/
 theorem growth_state_geometric_growth_probabilistic
     (S : Ω → GrowthState X) (s : ℕ → Ω → ℝ)
     {T : ℕ} {delta p0 a : ℝ} {eps : ℕ → ℝ}
@@ -1409,7 +1409,7 @@ theorem growth_state_geometric_growth_probabilistic
     μ.real {ω | (growCycle T (S ω)).capability ≥ (S ω).capability * Real.exp
       (a * (p0 * (T : ℝ) - concDelta T delta) - ∑ t ∈ Finset.range T, eps t)}
       ≥ 1 - delta := by
-  -- the capability trajectory of the random state, an Ω-indexed scalar path
+  -- траектория capability случайного состояния — скалярный путь над Ω
   set C : ℕ → Ω → ℝ := fun t ω => (growCycle t (S ω)).capability with hC
   have hmain := exp_growth_prob_form (S := s) (C := C) (T := T) (delta := delta)
     (p0 := p0) (a := a) (eps := eps) hdelta hdelta1 ha
