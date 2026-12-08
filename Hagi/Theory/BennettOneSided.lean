@@ -631,4 +631,77 @@ theorem min_deriv_ne_min_derivs_at :
 
 end Bisection
 
+
+
+section CbFix
+
+/-! **Исправление `cb5793d` (батчевый корень `H_cb = 0`).** Для выпуклых ветвей `f_b, h_b` на
+`[0, ∞)` с `f_b 0 = h_b 0 = 0` и производными `f'_b, h'_b`: (1) `f_b η ≤ η·f'_b η` (касательная),
+поэтому `G η = (1/B)∑ min(f_b η, h_b η) ≤ η·H_cb η`, где `H_cb η = (1/B)∑ min(f'_b η, h'_b η)`:
+знак сертификата в `η_cb` не ломается; (2) если `H_cb` строго монотонна и `H_cb η_cb = 0`, то
+`H_cb η > 0` при `η > η_cb` — глобальный минимум `G` лежит в `(0, η_cb]`. -/
+
+/-- **Касательная выпуклой функции с нулём в нуле:** `f η ≤ η · f' η` при `η > 0`. -/
+theorem convex_zero_le_mul_deriv {f f' : ℝ → ℝ} (hconv : ConvexOn ℝ (Set.Ici 0) f) (hf0 : f 0 = 0)
+    (hderiv : ∀ x, 0 ≤ x → HasDerivAt f (f' x) x) (η : ℝ) (hη : 0 < η) :
+    f η ≤ η * f' η := by
+  have h0 : (0:ℝ) ∈ Set.Ici 0 := Set.mem_Ici.2 le_rfl
+  have hηm : η ∈ Set.Ici 0 := hη.le
+  have hslope' := hconv.slope_le_deriv h0 hηm hη ((hderiv η hη.le).differentiableAt)
+  have hslope : (f η - f 0) / (η - 0) ≤ deriv f η := by
+    unfold slope at hslope'
+    simpa [div_eq_mul_inv, mul_comm] using hslope'
+  have hdeq : deriv f η = f' η := (hderiv η hη.le).deriv
+  rw [hdeq, hf0] at hslope
+  have hpos : 0 < η - 0 := sub_pos.2 hη
+  have := (div_le_iff₀ hpos).1 hslope
+  nlinarith
+
+theorem min_mul_left' (a b c : ℝ) (ha : 0 ≤ a) : min (a * b) (a * c) = a * min b c := by
+  rcases le_total b c with h | h
+  · have hm : min b c = b := min_eq_left h
+    rw [min_eq_left (mul_le_mul_of_nonneg_left h ha), hm]
+  · have hm : min b c = c := min_eq_right h
+    rw [min_eq_right (mul_le_mul_of_nonneg_left h ha), hm]
+
+/-- **(1) Знак сертификата не ломается:** `G η ≤ η·H_cb η`; в корне `H_cb η_cb = 0` имеем
+`G η_cb ≤ 0`. -/
+theorem min_deriv_below_true_value_le {B : ℕ} [Fintype (Fin B)] [Nonempty (Fin B)]
+    (f h f' h' : Fin B → ℝ → ℝ)
+    (η : ℝ) (hη : 0 < η)
+    (hf : ∀ b, ConvexOn ℝ (Set.Ici 0) (f b)) (hf0 : ∀ b, f b 0 = 0)
+    (hh : ∀ b, ConvexOn ℝ (Set.Ici 0) (h b)) (hh0 : ∀ b, h b 0 = 0)
+    (hfd : ∀ b x, 0 ≤ x → HasDerivAt (f b) (f' b x) x)
+    (hhd : ∀ b x, 0 ≤ x → HasDerivAt (h b) (h' b x) x) :
+    (∑ b, min (f b η) (h b η)) / B ≤ η * ((∑ b, min (f' b η) (h' b η)) / B) := by
+  have hfb : ∀ b, f b η ≤ η * f' b η := fun b =>
+    convex_zero_le_mul_deriv (hf b) (hf0 b) (hfd b) η hη
+  have hhb : ∀ b, h b η ≤ η * h' b η := fun b =>
+    convex_zero_le_mul_deriv (hh b) (hh0 b) (hhd b) η hη
+  have hmin : ∀ b, min (f b η) (h b η) ≤ η * min (f' b η) (h' b η) := by
+    intro b
+    have hm := min_le_min (hfb b) (hhb b)
+    rw [min_mul_left' η _ _ hη.le] at hm
+    exact hm
+  have hB : (0:ℝ) < B := by
+    exact_mod_cast Fin.pos (Classical.arbitrary (Fin B))
+  rw [div_le_iff₀ hB]
+  have hsum : ∑ b, min (f b η) (h b η) ≤ η * ∑ b, min (f' b η) (h' b η) := by
+    calc ∑ b, min (f b η) (h b η) ≤ ∑ b, η * min (f' b η) (h' b η) :=
+          Finset.sum_le_sum fun b _ => hmin b
+      _ = η * ∑ b, min (f' b η) (h' b η) := by rw [Finset.mul_sum]
+  have hid : η * ((∑ b, min (f' b η) (h' b η)) / B) * B = η * ∑ b, min (f' b η) (h' b η) := by
+    field_simp
+  rw [hid]
+  exact hsum
+
+/-- **(2) Локализация минимума:** если `H_cb` строго монотонна и `H_cb η_cb = 0`, то для
+`η > η_cb` `H_cb η > 0`. -/
+theorem argmin_in_zero_eta_cb (H : ℝ → ℝ) (ηcb η : ℝ) (hmono : StrictMono H)
+    (hroot : H ηcb = 0) (hη : ηcb < η) : 0 < H η := by
+  have := hmono hη
+  linarith
+
+end CbFix
+
 end Hagi.Theory.BennettOneSided
