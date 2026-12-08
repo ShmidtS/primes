@@ -3574,3 +3574,17 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   в `critical batch size` (MomentumHB) и в `BatchRangeBF16Cert`; (3) тест: измерить
   `Var(m)/Var(g)` на синтетическом i.i.d. шуме — `≈ (1−μ)/(1+μ)` (0.075 / 0.053); при
   коррелированном градиенте фактор меньше — логировать фактический.
+
+18b. **Linear decay вместо cosine (доказано `Hagi.Optimization.LastIterateBound`: `linDecay`,
+  `linDecay_sum`, `linDecay_sq_le`, `linDecay_noise_ratio_le`; Defazio et al. 2310.07831 —
+  linear decay beats cosine на 10 задачах).** Для `η_t = η₀(1 − t/T)`: `Ση = η₀(T+1)/2`,
+  `(1−x)² ≤ 1−x` на `[0,1]` ⇒ вариационный член `T·Ση²/(Ση)² ≤ 2T/(T+1) ≤ 2`; последний шаг
+  ровно `η₀/T` (у cosine — `η₀/(2T)`, но середина пути выше). В коде `neural.py:579`
+  `cos_lr = lr0·½(1 + cos(πt/steps))` — заменить на `lin_lr = lr0·(1 − t/steps)` (или WSD:
+  stable до `0.8·steps`, затем linear до 0). Правила для `HAGI_v2`: (1) основной цикл —
+  linear decay к 0 (worse-case-оптимален, совместим с `linear_decay_varTerm_le` из
+  LastIterateConvex); (2) для anytime-циклов без известного `T` — WSD: `η = lr0` до
+  `t₀`, затем `lr0·(1 − (t−t₀)/D)`; `D = 0.2·T_est`; (3) warmup оставить (Defazio: refined
+  schedule даёт warmup автоматически из наблюдаемых норм градиента); (4) тест: при
+  фиксированном бюджете шагов linear ≤ cosine по final train loss (median of 3 seeds);
+  логировать `Ση²` и `(Ση)²` для сравнения шумового бюджета.
