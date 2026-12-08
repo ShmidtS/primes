@@ -136,4 +136,93 @@ theorem int_le_frac_le_two_int (g1 g2 c1 c2 B : ℝ)
 
 end FractionalBudget
 
+
+section KnapsackHalf
+
+variable {K : Type} [Fintype K] [DecidableEq K]
+
+/-- **Неделимый рюкзак: жадный план + первый невлезший элемент ≥ OPT.** Элементы `i` с ценой
+`c i > 0` и выигрышем `g i ≥ 0`; жадный план — множество `S` (сумма цен ≤ `B`); `k ∉ S` — первый
+невлезший (`B − ∑_S c < c k`), и для всех `i ∉ S` удельный выигрыш не выше `k`-го
+(`g i / c i ≤ g k / c k`). Тогда любой допустимый целочисленный план `y` даёт не больше
+`∑_S g + g k`; так как `g k ≤ OPT_int` при `c k ≤ B` и `∑_S g ≤ OPT_int`, жадный план
+(или один `k`) достигает ≥ ½ оптимума. -/
+theorem knapsack_greedy_half (c g : K → ℝ) (B : ℝ) (S : Finset K) (k : K)
+    (hc : ∀ i, 0 < c i) (hg : ∀ i, 0 ≤ g i) (hS : ∑ i ∈ S, c i ≤ B)
+    (hkS : k ∉ S) (hk : B - ∑ i ∈ S, c i < c k)
+    (hratio : ∀ i, i ∉ S → g i / c i ≤ g k / c k)
+    (hratioS : ∀ i, i ∈ S → g k / c k ≤ g i / c i)
+    (y : K → ℝ) (hy0 : ∀ i, 0 ≤ y i) (hy1 : ∀ i, y i ≤ 1)
+    (hyB : ∑ i, y i * c i ≤ B) :
+    ∑ i, y i * g i ≤ ∑ i ∈ S, g i + g k := by
+  have hsplit : ∑ i, y i * g i = ∑ i ∈ S, y i * g i + ∑ i ∉ S, y i * g i := by
+    classical
+    classical
+    have hS' : S = Finset.univ.filter (fun i => i ∈ S) := by ext i; simp
+    rw [hS', Finset.compl_filter,
+      ← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := fun i => i ∈ S)
+      (fun i => y i * g i)]
+  have hyS : ∑ i ∈ S, y i * c i ≤ ∑ i ∈ S, c i :=
+    Finset.sum_le_sum fun i _ => by nlinarith [hy1 i, hc i]
+  have hrest : ∑ i ∉ S, y i * c i ≤ B - ∑ i ∈ S, y i * c i := by
+    classical
+    have hsum : ∑ i, y i * c i = ∑ i ∈ S, y i * c i + ∑ i ∈ Sᶜ, y i * c i := by
+      have hS' : S = Finset.univ.filter (fun i => i ∈ S) := by ext i; simp
+      rw [hS', Finset.compl_filter,
+        ← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := fun i => i ∈ S)
+        (fun i => y i * c i)]
+    have h := hyB
+    rw [hsum] at h
+    linarith
+  have hnonS : ∀ i ∉ S, y i * g i ≤ y i * ((g k / c k) * c i) := by
+    intro i hi
+    have hle : g i ≤ (g k / c k) * c i := by
+      have h1 : g i / c i * c i ≤ g k / c k * c i :=
+        mul_le_mul_of_nonneg_right (hratio i hi) (hc i).le
+      have h2 : g i / c i * c i = g i := div_mul_cancel₀ _ (hc i).ne'
+      rw [h2] at h1
+      exact h1
+    exact mul_le_mul_of_nonneg_left hle (hy0 i)
+  have hsumNonS : ∑ i ∈ Sᶜ, y i * g i ≤ (g k / c k) * ∑ i ∈ Sᶜ, y i * c i := by
+    calc ∑ i ∈ Sᶜ, y i * g i ≤ ∑ i ∈ Sᶜ, y i * ((g k / c k) * c i) :=
+          Finset.sum_le_sum fun i hi => hnonS i (Finset.mem_compl.1 hi)
+      _ = (g k / c k) * ∑ i ∈ Sᶜ, y i * c i := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun i _ => by ring
+  have hck : 0 < c k := hc k
+  have hkey : (g k / c k) * ∑ i ∈ Sᶜ, y i * c i ≤ g k + ∑ i ∈ S, (1 - y i) * g i := by
+    have h1 : (g k / c k) * ∑ i ∉ S, y i * c i ≤ (g k / c k) * (c k + (∑ i ∈ S, c i - ∑ i ∈ S, y i * c i)) := by
+      refine mul_le_mul_of_nonneg_left (hrest.trans ?_) (div_nonneg (hg k) hck.le)
+      have hySnn : 0 ≤ ∑ i ∈ S, y i * c i := Finset.sum_nonneg fun i _ => mul_nonneg (hy0 i) (hc i).le
+      linarith [hk, hySnn]
+    have h2 : (g k / c k) * (c k + (∑ i ∈ S, c i - ∑ i ∈ S, y i * c i))
+        = (g k / c k) * c k + (g k / c k) * (∑ i ∈ S, c i - ∑ i ∈ S, y i * c i) := by ring
+    have h3 : (g k / c k) * (∑ i ∈ S, c i - ∑ i ∈ S, y i * c i) = (g k / c k) * ∑ i ∈ S, (1 - y i) * c i := by
+      have heq : ∀ i ∈ S, (1 - y i) * c i = c i - y i * c i := fun i _ => by ring
+      rw [Finset.sum_congr rfl heq, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.mul_sum]
+    have h4 : (g k / c k) * ∑ i ∈ S, (1 - y i) * c i = ∑ i ∈ S, (1 - y i) * ((g k / c k) * c i) := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    have h5 : ∀ i ∈ S, (1 - y i) * ((g k / c k) * c i) ≤ (1 - y i) * g i := by
+      intro i hi
+      have hle : (g k / c k) * c i ≤ g i := by
+        have h1 : g k / c k * c i ≤ g i / c i * c i :=
+          mul_le_mul_of_nonneg_right (hratioS i hi) (hc i).le
+        have h2 : g i / c i * c i = g i := div_mul_cancel₀ _ (hc i).ne'
+        rw [h2] at h1
+        exact h1
+      exact mul_le_mul_of_nonneg_left hle (sub_nonneg.2 (hy1 i))
+    have hsum5 : ∑ i ∈ S, (1 - y i) * ((g k / c k) * c i) ≤ ∑ i ∈ S, (1 - y i) * g i :=
+      Finset.sum_le_sum fun i hi => h5 i hi
+    have hcanc : g k / c k * c k = g k := div_mul_cancel₀ _ (hc k).ne'
+    linarith [h1, h2, h3, h4, hsum5, hcanc]
+  rw [hsplit]
+  have hfinal : ∑ i ∈ S, y i * g i + ∑ i ∈ Sᶜ, y i * g i
+      ≤ ∑ i ∈ S, y i * g i + g k + ∑ i ∈ S, (1 - y i) * g i := by linarith [hsumNonS, hkey]
+  have hid : ∑ i ∈ S, y i * g i + ∑ i ∈ S, (1 - y i) * g i = ∑ i ∈ S, g i := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  linarith
+
+end KnapsackHalf
+
 end Hagi.Contracts.BudgetedParetoStepCert

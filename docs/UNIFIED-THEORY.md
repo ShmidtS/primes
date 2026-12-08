@@ -331,8 +331,9 @@ mechanism).
 
 * That the class has no better program — only that the shipped one attains the
   class bound; in the fractional-budget formulation (scalable certified step) the greedy
-  gain/price order is optimal (`fractional_step_optimum`); in the indivisible two-step case
-  the greedy choice is within a factor 2 of the optimum (`int_le_frac_le_two_int`). The class parameters are now partly derived: `riskLim* = √(B/(n·D))`
+  gain/price order is optimal (`fractional_step_optimum`); in the indivisible K-step case the
+  greedy plan plus the first rejected item dominates every feasible plan
+  (`knapsack_greedy_half`), so greedy or the single best item is within a factor 2 of the optimum. The class parameters are now partly derived: `riskLim* = √(B/(n·D))`
   from damage-vs-certification trade-off (`risklim_optimum`), the δ curve `tol_t` from
   16p/16t/17b, and the quality floor as a schedule `floor_t = q_t − max(δ₀·ρ^t, radius_t)`
   (`floor_relax_budget`); what remains a premise is only that a quality vector exists.
