@@ -335,4 +335,6 @@ mechanism).
 * NTK spectral entropy for a general kernel is formalised in the finite-spectrum form
   (`spectral_entropy_eq`, `uniform_spec_entropy`: `H = log T − (1/T)∑λ log λ`, `H = log r`
   for a uniform spectrum, `log det₊ = r·(log T − H)`); the infinite-width limit `K̄` is not.
-* Numeric TBPTT bias (tail law is proved; measured GDN `g` are not available).
+* Numeric TBPTT bias is bounded in closed form (`tbptt_tail_partial_le`,
+  `tbptt_len_sufficient`: residual `≤ B·γ^L/(1−γ)`, `L ≈ log(ε(1−γ)/B)/log γ`); the
+  measured decay `γ` of the shipped GDN is not available to the theory.

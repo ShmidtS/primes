@@ -1,4 +1,5 @@
-import Mathlib.Tactic
+import Mathlib
+import Hagi.Math.Foundations.Recurrence
 import Hagi.Model.Memory
 
 /-!
@@ -291,5 +292,63 @@ theorem gdn_beta_two_no_contraction (S : Matrix (Fin m) (Fin n) ℝ) (k : Fin n 
   have hp : ((1 - (2:ℝ)) ^ t : ℝ) ≠ 0 := by positivity
   have := (smul_eq_zero.mp this).resolve_left hp
   exact hnon this
+
+
+section TBPTTBias
+
+/-- **Хвост геометрического ряда (частичная форма):** `∑_{k < N} B·γ^k ≤ B/(1−γ)` для
+всех `N` при `0 ≤ γ < 1` — полная чувствительность рекурсии с затуханием `γ` ограничена. -/
+theorem tbptt_geom_total_le (B γ : ℝ) (hB : 0 ≤ B) (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) (N : ℕ) :
+    ∑ k ∈ Finset.range N, B * γ ^ k ≤ B / (1 - γ) := by
+  have h1 : 0 < 1 - γ := by linarith
+  rw [le_div_iff₀ h1, mul_comm]
+  have h2 : (1 - γ) * ∑ k ∈ Finset.range N, B * γ ^ k = B * (1 - γ ^ N) := by
+    have hA : (1 - γ) * ∑ k ∈ Finset.range N, B * γ ^ k = B * ((1 - γ) * ∑ k ∈ Finset.range N, γ ^ k) := by
+      simp only [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun k _ => by ring
+    rw [hA, Hagi.Foundations.geom_telescope]
+  have hp1 : γ ^ N ≤ 1 := pow_le_one₀ hγ0 (by linarith)
+  rw [h2]
+  have hle : 1 - γ ^ N ≤ 1 := sub_le_self _ (pow_nonneg hγ0 _)
+  simpa using mul_le_mul_of_nonneg_left hle hB
+
+/-- **Смещение усечённого BPTT:** вклад шагов с `L` и далее не превышает
+`B·γ^L/(1−γ)`; для любого `ε > 0` найдётся длина `L` с остатком `≤ ε`
+(`γ^L → 0`). Это единственный источник смещения при затухающей рекурсии;
+его цена — `L ≥ log(ε(1−γ)/B)/log γ` шагов. -/
+theorem tbptt_len_sufficient (B γ ε : ℝ) (hB : 0 ≤ B) (hγ0 : 0 ≤ γ) (hγ1 : γ < 1)
+    (he : 0 < ε) :
+    ∃ L : ℕ, B * γ ^ L / (1 - γ) ≤ ε := by
+  have htp : Filter.Tendsto (fun L : ℕ => γ ^ L) Filter.atTop (nhds 0) :=
+    tendsto_pow_atTop_nhds_zero_of_abs_lt_one (by rw [abs_of_nonneg hγ0]; exact hγ1)
+  have h : Filter.Tendsto (fun L : ℕ => B * γ ^ L / (1 - γ)) Filter.atTop (nhds 0) := by
+    have hdiv : (fun L : ℕ => B * γ ^ L / (1 - γ)) = fun L => (B / (1 - γ)) * γ ^ L := by
+      funext L; ring
+    rw [hdiv]
+    simpa using tendsto_const_nhds.mul htp
+  have hmem : Set.Iio ε ∈ nhds (0:ℝ) :=
+    IsOpen.mem_nhds (isOpen_Iio) (by rw [Set.mem_Iio]; linarith)
+  obtain ⟨L, hL⟩ := Filter.eventually_atTop.1 (h.eventually hmem)
+  exact ⟨L, le_of_lt (hL L le_rfl)⟩
+
+/-- **Смещение от шагов `≥ L`:** `∑_{k=L}^{N} B·γ^k ≤ B·γ^L/(1−γ)` при `L ≤ N`. -/
+theorem tbptt_tail_partial_le (B γ : ℝ) (hB : 0 ≤ B) (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) (L N : ℕ)
+    (hLN : L ≤ N) :
+    ∑ k ∈ Finset.Ico L (N + 1), B * γ ^ k ≤ B * γ ^ L / (1 - γ) := by
+  have hsum : ∑ k ∈ Finset.Ico L (N + 1), B * γ ^ k = B * γ ^ L * ∑ j ∈ Finset.range (N + 1 - L), γ ^ j := by
+    rw [Finset.sum_Ico_eq_sum_range (fun k => B * γ ^ k) L (N + 1), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [pow_add]
+    ring
+  rw [hsum]
+  have h1 : (∑ j ∈ Finset.range (N + 1 - L), γ ^ j) ≤ 1 / (1 - γ) := by
+    simpa using tbptt_geom_total_le 1 γ (by norm_num) hγ0 hγ1 (N + 1 - L)
+  have h2 : B * γ ^ L * (1 / (1 - γ)) = B * γ ^ L / (1 - γ) := by ring
+  calc B * γ ^ L * ∑ j ∈ Finset.range (N + 1 - L), γ ^ j
+      ≤ B * γ ^ L * (1 / (1 - γ)) :=
+        mul_le_mul_of_nonneg_left h1 (mul_nonneg hB (pow_nonneg hγ0 _))
+    _ = B * γ ^ L / (1 - γ) := h2
+
+end TBPTTBias
 
 end Hagi.Model.GDNBridge
