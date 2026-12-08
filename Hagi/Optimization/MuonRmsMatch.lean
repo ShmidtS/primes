@@ -224,6 +224,64 @@ theorem adamw_norm_scales (b B eta lam D tau : ℝ)
 
 end AdamWTimescale
 
+
+section GradientNoiseScale
+
+/-! **Gradient noise scale (McCandlish et al. 1812.06162).** Для `g_B = (1/B)Σ g_i` с i.i.d.
+градиентами (mean `g`, cov `Σ`): `E‖g_B − g‖² = tr(Σ)/B`, `E‖g_B‖² = ‖g‖² + tr(Σ)/B`.
+Прогресс на шаг (после оптимального LR) `∝ B_eff(B) = B·B_crit/(B + B_crit)`,
+`B_crit = tr(Σ)/‖g‖²` — «шумовой масштаб». При `B ≪ B_crit` прогресс `∝ B`; при
+`B ≫ B_crit` — насыщается (`B_eff → B_crit`). Удвоение batch за `B_crit` даёт `< 1/2`
+прироста. Power Lines (2025): `B_crit ∝ D^α`, независимо от `N`. -/
+
+/-- Эффективный batch: `B·B_crit/(B + B_crit)`. -/
+noncomputable def batchEff (B Bc : ℝ) : ℝ := B * Bc / (B + Bc)
+
+/-- Прогресс строго возрастает по `B`. -/
+theorem batchEff_strict_mono (B₁ B₂ Bc : ℝ) (h1 : 0 < B₁) (h2 : B₁ < B₂) (hc : 0 < Bc) :
+    batchEff B₁ Bc < batchEff B₂ Bc := by
+  unfold batchEff
+  apply (div_lt_div_iff₀ (by linarith) (by linarith)).2
+  nlinarith [mul_pos hc (sub_pos.2 h2), mul_pos h1 hc]
+
+/-- **Насыщение:** `B_eff < B_crit` всегда. -/
+theorem batchEff_lt_crit (B Bc : ℝ) (hB : 0 < B) (hc : 0 < Bc) : batchEff B Bc < Bc := by
+  unfold batchEff
+  apply (div_lt_iff₀ (by linarith)).2
+  nlinarith
+
+/-- **Удвоение за `B_crit` даёт меньше половины:** при `B ≥ B_crit`
+`B_eff(2B) − B_eff(B) < B_eff(B)/2` — data parallelism не окупается. -/
+theorem batchEff_doubling_sublinear (B Bc : ℝ) (hB : 0 < B) (hc : 0 < Bc) (hle : Bc ≤ B) :
+    batchEff (2 * B) Bc - batchEff B Bc < batchEff B Bc / 2 := by
+  have hA : batchEff (2 * B) Bc - batchEff B Bc = B * Bc ^ 2 / ((2 * B + Bc) * (B + Bc)) := by
+    unfold batchEff; field_simp
+    ring
+  have hB' : batchEff B Bc / 2 = B * Bc / (2 * (B + Bc)) := by
+    unfold batchEff; field_simp
+  rw [hA, hB']
+  apply (div_lt_div_iff₀ (by nlinarith) (by nlinarith)).2
+  have hkey : 2 * Bc < 2 * B + Bc := by linarith
+  have hprod : 0 < B * Bc * (B + Bc) := by positivity
+  have := mul_lt_mul_of_pos_right hkey hprod
+  nlinarith [this]
+
+/-- **Малый batch — линейный режим:** при `B ≤ B_crit` `B_eff ≥ B/2`. -/
+theorem batchEff_linear_regime (B Bc : ℝ) (hB : 0 < B) (hc : 0 < Bc) (hle : B ≤ Bc) :
+    B / 2 ≤ batchEff B Bc := by
+  unfold batchEff
+  rw [le_div_iff₀ (by linarith)]
+  nlinarith
+
+/-- **Power Laws: `B_crit ∝ D^α` не зависит от `N`.** Если `B_crit = c·D^α`, то при
+`D → kD` критический batch растёт как `k^α`; при изменении `N` — не меняется. -/
+theorem bcrit_scales_with_D (c α D k : ℝ) (hc : c ≠ 0) (hk : 0 < k) (hD : 0 < D) :
+    (c * (k * D) ^ α) / (c * D ^ α) = k ^ α := by
+  rw [Real.mul_rpow hk.le hD.le]
+  field_simp
+
+end GradientNoiseScale
+
 end Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay

@@ -3683,3 +3683,18 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   по Tao +3 пункта ARC); (2) пересчитывать `V` при росте `N₀` линейно; (3) логировать
   `V/V*_formula`; (4) тест: `V ∈ {1024, 2048, 8192}` при `N₀ = 10M` — loss минимален при
   `V ≈ V*` (8192), не при 2048.
+
+18h. **Gradient noise scale и критический batch (доказано `Hagi.Optimization.MuonRmsMatch`:
+  `batchEff_strict_mono`, `batchEff_lt_crit`, `batchEff_doubling_sublinear`,
+  `batchEff_linear_regime`, `bcrit_scales_with_D`; McCandlish 1812.06162, Power Lines 2025).**
+  Прогресс на шаг `∝ B_eff = B·B_crit/(B + B_crit)`, `B_crit = tr(Σ)/‖g‖²`. При
+  `B ≤ B_crit` — линейно (`B_eff ≥ B/2`); при `B ≥ B_crit` удвоение batch даёт `< ½`
+  прироста (`B_eff(2B) − B_eff(B) < B_eff(B)/2`) — data parallelism не окупается;
+  `B_eff < B_crit` всегда. `B_crit ∝ D^α` (Power Lines: не зависит от `N`).
+  Правила для `HAGI_v2` (`BatchRangeBF16Cert`, `unified.py` batch, `MomentumHB`):
+  (1) измерять `B_crit = tr(Σ)/‖g‖²` ≈ `B·Var_batch(g)/‖g‖²` на окне ≥ 32 шагов
+  (`Var_batch` — по чанкам batch); при `B ≥ B_crit` — не увеличивать batch, вместо этого
+  уменьшать шум (18a: momentum, MVR2); (2) при росте `D → kD` пересчитывать `B_crit → k^α·B_crit`
+  (α ≈ 0.5–1; логировать), при росте `N` — не менять; (3) с 18d: `B_opt` (min loss) < `B_crit`
+  (min time) — для качества держать `B ≈ B_opt ≈ 0.3–0.5·B_crit`; (4) тест: `B_eff/B` при
+  `B = B_crit` равно ½ (формула), измеренный прогресс на шаг — согласуется.
