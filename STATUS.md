@@ -31,6 +31,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [FactorRank.lean](Hagi/Architecture/FactorRank.lean) — точное разложение M = W·H с поэлементно неотрицательными W, H; nonnegRank M задаёт наименьшую допустимую внутреннюю размерность. — `nonnegFactorization`, `nonnegRank`
 - [FactorizedMerge.lean](Hagi/Architecture/FactorizedMerge.lean) — на конечном непустом множестве, если для каждого i выполнено ‖R_i − (W_i − C)‖ ≤ δ_i, то ‖fullMerge(W) − (C + meanResidual(R))‖ не превосходит среднего. — `factorized_error_bound`
 - [GpmBasisMerge.lean](Hagi/Architecture/GpmBasisMerge.lean) — Объединение добавляет span новых: столбец Q — образ базисного вектора. — `hcat_span_new`
+  | `gpm_step_invariant_on_span`, `gpm_step_cost_rank_k` | **GPM-шаг инвариантен на защищённом span:** ΔW = D(I−UᵀU), x ∈ span(U) ⇒ ΔW x = 0 точно (любой порядок); стоимость = D − (D·Uᵀ)·U, O(k·d) на строку | proved |
 - [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — обращение доминирования a над b в одном контексте и b над a в другом несовместимо ни с одним RankingConsistent. — `no_global_ranking`, `RankingConsistent`
 - [IsoFrobCascade.lean](Hagi/Architecture/IsoFrobCascade.lean) — Comparison: the isotropic cascade energy never exceeds the squared spectral-product gain `cascadeGain S ^ 2` (each layer: `frobSq / d ≤ ‖J‖²`, then product monotonicity). — `isoCascadeEnergy_le_cascadeGain_sq`
 - [KernelSelect.lean](Hagi/Architecture/KernelSelect.lean) — **Кандидат с минимальным измеренным временем существует** (конечное непустое множество). — `exists_min_measure`

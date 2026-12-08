@@ -93,4 +93,36 @@ theorem hcat_span_new (Uo : Matrix (Fin d) (Fin c) ℝ) (Q : Matrix (Fin d) (Fin
   · intro b _ hb; rw [e_ne hb]; ring
   · intro h; exact absurd (Finset.mem_univ j) h
 
+
+section GpmStep
+
+/-- **GPM-шаг точно инвариантен на защищённом span.** Шаг весов `ΔW = D·(I − UᵀU)` (проекция
+строк на дополнение span входов защищённого домена, `U Uᵀ = I_k`) даёт `ΔW x = 0` для любого
+`x ∈ span(U)`, т.е. `x = Uᵀ a`: выход линейной модели на домене не меняется ни на каком порядке. -/
+theorem gpm_step_invariant_on_span {m : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)]
+    [DecidableEq (Fin m)]
+    (D : Matrix (Fin m) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ) (hU : U * Uᵀ = 1)
+    (a : Fin k → ℝ) :
+    (D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = 0 := by
+  have hkey : ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U) *ᵥ (Uᵀ *ᵥ a) = 0 := by
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec]
+    have h2 : (Uᵀ * U) *ᵥ (Uᵀ *ᵥ a) = Uᵀ *ᵥ a := by
+      simp only [Matrix.mulVec_mulVec]
+      have h3 : Uᵀ * U * Uᵀ = Uᵀ * (U * Uᵀ) := Matrix.mul_assoc _ _ _
+      rw [h3, hU, Matrix.mul_one]
+    rw [h2, sub_self]
+  have h1 : (D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a)
+      = D *ᵥ (((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U) *ᵥ (Uᵀ *ᵥ a)) :=
+        (Matrix.mulVec_mulVec _ _ _).symm
+  rw [h1, hkey, Matrix.mulVec_zero]
+
+/-- **Стоимость защиты `k` направлений:** шаг остаётся матричным произведением на проектор
+`I − UᵀU` (`O(k·d)` на строку) — то же, что GDN-2 rank-k forget (`16o`). -/
+theorem gpm_step_cost_rank_k {m : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)] [DecidableEq (Fin m)]
+    (D : Matrix (Fin m) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ) :
+    D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U) = D - (D * Uᵀ) * U := by
+  rw [Matrix.mul_sub, Matrix.mul_one, Matrix.mul_assoc]
+
+end GpmStep
+
 end Hagi.Architecture.GpmBasisMerge
