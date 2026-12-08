@@ -67,18 +67,26 @@ quantization/certification error, declared resources, HNet cost.
 lake-библиотеки (`lakefile.toml`): `Hagi`, `Hagi.Benchmarks`,
 `Hagi.Research`; цели по умолчанию — `Hagi` и `Hagi.Benchmarks`.
 
+Слои заданы в `scripts/LayerLint.py` (импортить можно только нижележащие слои):
+`Math`(0) → `Information`, `Core`(1) → `Cert`, `Architecture`, `Data`, `Energy`,
+`Probability`, `External`(2) → `Ensemble`, `Step`, `Optimization`, `Runtime`, `System`,
+`State`(3) → `Model`, `Growth`, `Budget`(4) → `Dynamics`, `Pretraining`, `Autonomy`,
+`Semantics`(5) → `Unified`(6) → `Contracts`, `Challenge`, `Theory`(7) → `Training`(8).
+Каталоги `Cert`/`State`/`Unified`/`Contracts`/`Training` образуют ядро сертификации:
+ядро → состояние → цикл → контракты → макро-цикл.
+
 | Домен | Каталоги | Содержание |
 | --- | --- | --- |
-| База | [`Hagi/Math`](Hagi/Math), [`Hagi/Core`](Hagi/Core), [`Hagi/Numerics`](Hagi/Numerics), [`Hagi/Geometry`](Hagi/Geometry), [`Hagi/Spectral`](Hagi/Spectral), [`Hagi/StatMech`](Hagi/StatMech) | Общие определения, конечные носители, алгебраические и геометрические результаты |
-| Архитектура | [`Hagi/Architecture`](Hagi/Architecture), [`Hagi/Ensemble`](Hagi/Ensemble), [`Hagi/Sparsity`](Hagi/Sparsity) | Композиция компонентов, объединение экспертов, структурные ограничения |
+| База | [`Hagi/Math`](Hagi/Math), [`Hagi/Core`](Hagi/Core), [`Hagi/StatMech`](Hagi/StatMech) | Общие определения, конечные носители, алгебраические и геометрические результаты |
+| Архитектура | [`Hagi/Architecture`](Hagi/Architecture), [`Hagi/Ensemble`](Hagi/Ensemble) | Композиция компонентов, объединение экспертов, зазор ансамбля |
 | Энергия и ресурсы | [`Hagi/Energy`](Hagi/Energy), [`Hagi/Budget`](Hagi/Budget), [`Hagi/Runtime`](Hagi/Runtime) | Квантование, энергия, ресурсный учёт, точные представления исполнения |
-| Данные и обучение | [`Hagi/Data`](Hagi/Data), [`Hagi/Information`](Hagi/Information), [`Hagi/Probability`](Hagi/Probability), [`Hagi/Learning`](Hagi/Learning), [`Hagi/Optimization`](Hagi/Optimization), [`Hagi/Model`](Hagi/Model), [`Hagi/Generalization`](Hagi/Generalization) | Модели данных, выборки и потерь, оценки, оптимизация, вопросы обобщения |
-| Переходы обучения | [`Hagi/Step`](Hagi/Step), [`Hagi/Pretraining`](Hagi/Pretraining), [`Hagi/Planning`](Hagi/Planning), [`Hagi/Contracts`](Hagi/Contracts) | Шаги, контроллеры, контракты переходов, конечные траектории |
+| Данные и обучение | [`Hagi/Data`](Hagi/Data), [`Hagi/Information`](Hagi/Information), [`Hagi/Probability`](Hagi/Probability), [`Hagi/Learning`](Hagi/Learning), [`Hagi/Optimization`](Hagi/Optimization), [`Hagi/Model`](Hagi/Model) | Модели данных, выборки и потерь, оценки, оптимизация, модели шага |
+| Переходы обучения | [`Hagi/Step`](Hagi/Step), [`Hagi/Pretraining`](Hagi/Pretraining), [`Hagi/Contracts`](Hagi/Contracts), [`Hagi/Training`](Hagi/Training) | Шаги, контроллеры, контракты переходов, конечные траектории |
 | Рост и динамика | [`Hagi/Growth`](Hagi/Growth), [`Hagi/Dynamics`](Hagi/Dynamics), [`Hagi/State`](Hagi/State) | Состояния роста, устойчивость, бюджеты, динамические законы |
 | Теория | [`Hagi/Theory`](Hagi/Theory) | Канон-модули, мосты HAGI_v2, growth-семья, bench-мосты; карта — [ALGORITHMS §27](ALGORITHMS.md#27-каноны-theory) |
-| Интеграция | [`Hagi/System`](Hagi/System), [`Hagi/Unified`](Hagi/Unified) | Связанные состояния, измеренные эффекты, мосты, условные сертификаты |
-| Дополнительные направления | [`Hagi/Autonomy`](Hagi/Autonomy) | Маршрутизация и смежные автономные модели |
-| Примеры и сопровождение | [`Hagi/Challenge`](Hagi/Challenge), [`Hagi/Audit`](Hagi/Audit), [`Hagi/External`](Hagi/External) | Сравнительные формулировки, аудит, внешние математические связи |
+| Интеграция | [`Hagi/System`](Hagi/System), [`Hagi/Unified`](Hagi/Unified), [`Hagi/Semantics`](Hagi/Semantics) | Состояние обучения и роста, канареечный ввод, измеренные эффекты, мосты, условные сертификаты |
+| Автономные модели | [`Hagi/Autonomy`](Hagi/Autonomy) | Маршрутизация, воображение (imagination), TTT-устойчивость |
+| Сопровождение | [`Hagi/Challenge`](Hagi/Challenge), [`Hagi/External`](Hagi/External) | Сравнительные формулировки, внешние математические связи |
 | Сертификация и карантин | [`Hagi/Cert`](Hagi/Cert), [`Hagi/Benchmarks`](Hagi/Benchmarks), [`Hagi/Research`](Hagi/Research) | Ядро сертификации (`Hagi/Cert`); демонстрационные свидетели (`Benchmarks`), исследовательские модели Omni/Percolation/Schelling/Discovery и архив Legacy (`Hagi/Research/Legacy`) — вне корневого замыкания `Hagi.lean` |
 
 Что нужно знать контрибьютору:
@@ -89,22 +97,30 @@ lake-библиотеки (`lakefile.toml`): `Hagi`, `Hagi.Benchmarks`,
   `lake build` по умолчанию (`lake build Hagi.Research`), `Benchmarks` входит в цели
   по умолчанию.
 - Формулировки (statements) заморожены `scripts/Freeze.py`.
+- Один модуль — одна тема: сборки несвязанных тем в один файл не допускаются
+  (см. историю `git log --grep="split"`).
 
 ## Документация
 
-- [ALGORITHMS.md](ALGORITHMS.md) — архитектура и алгоритмы обучения, связь рецептов
-  с формальными результатами и их посылками.
-- [STATUS.md](STATUS.md) — главные доказанные результаты по каждому Lean-файлу Root
-  с существенными условиями.
-- [RELATED.md](RELATED.md) — соответствие внешним Lean-проектам.
-- [docs/PROPOSAL-index.md](docs/PROPOSAL-index.md) — пакеты «теория → реализация»;
-  [docs/PREMISES-STATUS.md](docs/PREMISES-STATUS.md) — открытые посылки;
+
+- [ALGORITHMS.md](ALGORITHMS.md) — архитектура и алгоритмы обучения: рецепт цикла,
+  связь с формальными результатами и их посылками.
+- [STATUS.md](STATUS.md) — доказанные результаты по каждому модулю корневого
+  замыкания (генерируется `scripts/gen_status.py`, вручную не править).
+- [docs/UNIFIED-THEORY.md](docs/UNIFIED-THEORY.md) — вся теория одной картой:
+  цепочки сертификатов, слабые места, карта пробелов.
+- [docs/PREMISES-STATUS.md](docs/PREMISES-STATUS.md) — открытые посылки;
   [docs/DERIVED-CONFIG.md](docs/DERIVED-CONFIG.md) — какие параметры обучения выводимы.
-- [docs/UNIFIED-THEORY.md](docs/UNIFIED-THEORY.md) — вся теория одной картой
-  (цепочки сертификатов, слабые места); [docs/TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md)
-  — действующий список для реализатора (сделать / не менять / free);
-  [docs/NOTES-verification.md](docs/NOTES-verification.md) — история: что сертифицировано,
-  измерено и отозвано с причинами.
+- [docs/PROPOSAL-index.md](docs/PROPOSAL-index.md) — индекс предложений
+  «теория → реализация» со статусами; сами предложения — `docs/PROPOSAL-*.md`.
+- [docs/TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) — действующий
+  список задач реализатору (сделать / не менять / свободные константы).
+- [docs/NOTES-verification.md](docs/NOTES-verification.md) — история: что
+  сертифицировано, измерено и отозвано, с причинами.
+- [docs/PALOMAR-CARDS.md](docs/PALOMAR-CARDS.md) — карточки для реестра Palomar;
+  [docs/UPSTREAM-SVD.md](docs/UPSTREAM-SVD.md) — вклад в Mathlib (SVD);
+  [docs/paper-draft.md](docs/paper-draft.md) — черновик статьи.
+- [RELATED.md](RELATED.md) — соответствие внешним Lean-проектам.
 - [Hagi.lean](Hagi.lean) — карта импортов; `scripts/` — средства сопровождения.
 
 ## Сборка и CI
