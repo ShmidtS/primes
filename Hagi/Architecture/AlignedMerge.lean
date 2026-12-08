@@ -492,4 +492,38 @@ theorem merge_cycle_fixed_point_optimal {V : Type*} [NormedAddCommGroup V] [Norm
 
 end BranchDivergence
 
+
+section SwiGLUPerm
+
+/-- SwiGLU-блок со скрытой шириной `K`: `f(x) = Σ_k silu(x·Wg k)·(x·Wu k)·Wd k`. -/
+noncomputable def swiglu (K : ℕ) (Wg Wu Wd : Fin K → ℝ) (x : ℝ) : ℝ :=
+  ∑ k, (x * Wg k) / (1 + Real.exp (-(x * Wg k))) * (x * Wu k) * Wd k
+
+/-- **Перестановка скрытых каналов — симметрия SwiGLU:** любая `π` одновременно на
+`Wg, Wu, Wd` не меняет функцию. -/
+theorem swiglu_perm_invariant (K : ℕ) (Wg Wu Wd : Fin K → ℝ) (π : Equiv.Perm (Fin K)) (x : ℝ) :
+    swiglu K (fun k => Wg (π k)) (fun k => Wu (π k)) (fun k => Wd (π k)) x = swiglu K Wg Wu Wd x := by
+  unfold swiglu
+  exact Fintype.sum_equiv π _ _ (fun k => by simp)
+
+/-- **Наивный мердж без выравнивания ломает функцию.** A: `Wg = (1, 0)`, `Wu = (0, 1)`,
+`Wd = (1, 1)`; B = A с перестановкой каналов (`f^B = f^A = 0`). Наивный мердж
+`(Wg^A, Wu^B, Wd^A)` даёт `silu(x)·x` — не равно ни `f^A`, ни `f^B`. -/
+theorem swiglu_naive_merge_mismatch (x : ℝ) (hx : x ≠ 0) :
+    swiglu 2 (fun k => if k = 0 then 1 else 0) (fun k => if k = 0 then 0 else 1) (fun _ => 1) x = 0
+    ∧ swiglu 2 (fun k => if k = 0 then 0 else 1) (fun k => if k = 0 then 1 else 0) (fun _ => 1) x = 0
+    ∧ swiglu 2 (fun k => if k = 0 then 1 else 0) (fun k => if k = 0 then 1 else 0) (fun _ => 1) x ≠ 0 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold swiglu; simp
+  · unfold swiglu; simp
+  · unfold swiglu
+    have h0 : (0 : Fin 2) ≠ 1 := by decide
+    have h1 : (1 : Fin 2) ≠ 0 := by decide
+    simp only [h0, h1, if_false, if_true, mul_one, mul_zero, zero_mul, add_zero, Fin.sum_univ_two]
+    have he : (0:ℝ) < 1 + Real.exp (-x) := by positivity
+    have hd : x / (1 + Real.exp (-x)) ≠ 0 := div_ne_zero hx he.ne'
+    simpa [mul_comm, mul_one] using mul_ne_zero hx (mul_ne_zero hd one_ne_zero)
+
+end SwiGLUPerm
+
 end Hagi.Architecture

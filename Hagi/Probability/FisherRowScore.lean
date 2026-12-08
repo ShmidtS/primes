@@ -127,4 +127,38 @@ theorem rowFisherScore_eq_rotate (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ) (h
 
 end FisherEqRotate
 
+
+section PreLayerFisher
+
+/-- **Линейный слой `y = D x` (диагональный):** Fisher-балл, вычисленный на **выходах**
+`Y = X Dᵀ`, равен Fisher-баллу входов с весами `s_j²` — то есть искажает важность каналов. -/
+theorem rowFisherScore_output_scaled (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ)
+    (s : Fin n → ℝ) (e : Fin n → ℝ) (hB : 0 < B) :
+    rowFisherScore (X * Matrix.diagonal s) e
+      = rowFisherScore X (fun j => s j * e j) := by
+  unfold rowFisherScore
+  have hmul : ∀ b j, (X * Matrix.diagonal s) b j = X b j * s j := by
+    intro b j; simp [Matrix.mul_apply, Matrix.diagonal_apply, Finset.sum_ite_eq']
+  congr 1
+  refine Finset.sum_congr rfl fun b _ => ?_
+  have hs : (∑ j, e j * (X * Matrix.diagonal s) b j) = ∑ j, (s j * e j) * X b j := by
+    refine Finset.sum_congr rfl fun j _ => ?_; rw [hmul b j]; ring
+  rw [hs]
+
+/-- **Входы, а не выходы, дают истинную цену возмущения строки:** `E_b (δw · x_b)²`
+— это в точности `rowFisherScore X δw`; на выходах `Y = X Dᵀ` та же формула даёт цену
+возмущения **после** масштаба, т.е. `δw' = D δw` — другую величину. -/
+theorem perturbation_cost_is_input_fisher (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ)
+    (dw : Fin n → ℝ) :
+    (∑ b, (∑ j, dw j * X b j) ^ 2) / (B : ℝ) = rowFisherScore X dw := rfl
+
+/-- **Ранг важности каналов инвертируется.** Канал 1: мощность входа `P₁ = 4`, масштаб слоя
+`s₁ = 1/4`; канал 2: `P₂ = 1`, `s₂ = 1`. Истинная важность (pre-layer) `P₁ > P₂`; оценка на
+выходах (`rowFisherScore_output_scaled`) даёт `s₁²·P₁ = 1/4 < 1 = s₂²·P₂` — инверсия. -/
+theorem importance_rank_flip_example :
+    (4:ℝ) > 1 ∧ (1 / 4) ^ 2 * 4 < (1:ℝ) ^ 2 * 1 := by
+  constructor <;> norm_num
+
+end PreLayerFisher
+
 end Hagi.Probability.FisherRowScore

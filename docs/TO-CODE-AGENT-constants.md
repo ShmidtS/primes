@@ -3474,3 +3474,23 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   `Î_plug`; (3) при `N < 4096` и `K_x K_y / N > 0.1` — не принимать лаг вовсе (поправка
   недостоверна); (4) тест: `N ≥ 4096`, истинный лаг 8, ложный 12 с бо́льшим числом одиночных
   ячеек ⇒ `argmax Î_MM = 8`, `argmax Î_plug = 12`.
+
+17w. **Fisher `D_j` — на входах слоя; SwiGLU-мердж требует перестановочного выравнивания
+  (доказано `rowFisherScore_output_scaled`, `perturbation_cost_is_input_fisher`,
+  `importance_rank_flip_example` в `Hagi.Probability.FisherRowScore`; `swiglu`,
+  `swiglu_perm_invariant`, `swiglu_naive_merge_mismatch` в `Hagi.Architecture.AlignedMerge`).**
+  (а) Для `y = D x` Fisher-балл на **выходах** `Y = X Dᵀ` равен баллу входов с весами `s_j²` —
+  искажение важности; истинная цена строки `E_b (δw·x_b)²` = `rowFisherScore X δw` — только
+  **pre-layer** активации. Пример: `P = (4, 1)`, `s = (¼, 1)` ⇒ true-ранг 1 > 2, post-layer —
+  обратный. (б) SwiGLU `f(x) = Σ_k silu(x·Wg_k)(x·Wu_k)·Wd_k` инвариантен к одновременной
+  перестановке `π` скрытых каналов; мердж моделей без выравнивания `π` (наивное среднее
+  или сшивка `(Wg^A, Wu^B, Wd^A)`) даёт функцию, не равную ни одной из моделей (контрпример:
+  `silu(x)·x ≠ 0` при `f^A = f^B ≡ 0`). Правила для `HAGI_v2` (`optimal_lm.py: swiglu`,
+  `W_gate/W_up/W_down`, Merger-Cycle/AlignedMerge, `export_ternary_payload importance`):
+  (1) `importance` для строк `W_*` считать по **входным** активациям слоя (`x` до `W_gate`/
+  `W_up`), не по выходам — иначе после `RMSNorm`/масштаба ранги инвертированы (17w);
+  (2) при мердже двух SwiGLU-блоков — сначала решить задачу о назначении каналов
+  (`π = argmax_π Σ_k ⟨Wg^A_k, Wg^B_{πk}⟩` + то же для `Wu`, `Wd`), применять `π` ко всем трём
+  матрицам **одновременно**, затем усреднять; (3) логировать `perm_cost` до/после — если
+  `‖f^A − f^merged‖ > ‖f^A − f^B‖`, мердж отклонить (QuantEvent не строится);
+  (4) тест: `A` и `B = π(A)` ⇒ `f^merged = f^A` (с выравниванием) и `≠ f^A` (без).
