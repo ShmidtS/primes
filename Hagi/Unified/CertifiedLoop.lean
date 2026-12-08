@@ -854,4 +854,41 @@ theorem kernel_anchor_quad :
   have e2 : anchorB 0 = 10 := by norm_num [anchorB]
   linarith
 
+
+section RiskLimOptimum
+
+/-- **Оптимальный лимит риска шага (вывод границы класса).** Ожидаемый ущерб за `n` шагов
+`≈ n·r·D` (доля `r` плохих шагов с ущербом `D` каждый) плюс стоимость сертификации `≈ B/r`
+(EB-окно `n_evidence ∝ log(2/r)/ε²`: меньший `r` требует больше измерений). `f r = A·r + B/r`
+с `A = n·D > 0`, `B > 0` достигает минимума в `r* = √(B/A)` со значением `2·√(A·B)`:
+`f r − f r* = (√(A·r) − √(B/r))²`. -/
+theorem risklim_optimum (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr : 0 < r) :
+    A * √(B / A) + B / √(B / A) = 2 * √(A * B) ∧
+      0 ≤ A * r + B / r - (A * √(B / A) + B / √(B / A)) := by
+  have hqA : √A ^ 2 = A := Real.sq_sqrt hA.le
+  have hqB : √B ^ 2 = B := Real.sq_sqrt hB.le
+  have hqr : √r ^ 2 = r := Real.sq_sqrt hr.le
+  have hd : √(B / A) = √B / √A := Real.sqrt_div hB.le A
+  have hAB : √(A * B) = √A * √B := Real.sqrt_mul hA.le B
+  have h1 : A * √(B / A) = √A * √B := by
+    rw [hd]; field_simp
+    exact hqA.symm
+  have h2 : B / √(B / A) = √A * √B := by
+    rw [hd]; field_simp
+    exact hqB.symm
+  refine ⟨by rw [h1, h2, hAB]; ring, ?_⟩
+  rw [h1, h2]
+  have hAr : √(A * r) = √A * √r := Real.sqrt_mul hA.le r
+  have hBr : √(B / r) = √B / √r := Real.sqrt_div hB.le r
+  have hid : A * r + B / r - (√A * √B + √A * √B) = (√(A * r) - √(B / r)) ^ 2 := by
+    rw [hAr, hBr, sub_sq]
+    have hAr2 : (√A * √r) ^ 2 = A * r := by rw [mul_pow, hqA, hqr]
+    have hBr2 : (√B / √r) ^ 2 = B / r := by rw [div_pow, hqB, hqr]
+    have hmul : (√A * √r) * (√B / √r) = √A * √B := by field_simp
+    nlinarith
+  rw [hid]
+  exact sq_nonneg _
+
+end RiskLimOptimum
+
 end Hagi.Unified.CertifiedLoopKernel
