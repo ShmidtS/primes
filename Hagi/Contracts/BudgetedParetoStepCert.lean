@@ -59,4 +59,42 @@ noncomputable def budgetedParetoStepCert
   · rw [budgetedParetoBatchTrainStep_of_active X y S opCost opRisk write hActive]
     exact base.quality
 
+
+section FractionalBudget
+
+/-- **Оптимальность жадного шага при дробном бюджете (сертифицированный шаг масштабируем:
+`η ∈ [0, η*]`).** Два admissible шага с ценами `c₁, c₂ > 0`, выигрышами `g₁, g₂ > 0`,
+бюджет `c₁ ≤ B < c₁ + c₂`. Максимум `g₁x₁ + g₂x₂`, `x ∈ [0,1]²`, `c₁x₁ + c₂x₂ ≤ B`, при
+`g₁/c₁ ≥ g₂/c₂` достигается в `x₁ = 1`, `x₂ = (B − c₁)/c₂` — сначала шаг с наибольшим
+удельным выигрышем (gain/price). Точный смысл «программа класса оптимальна»: каждый шаг
+берёт максимум admissible gain на единицу цены. -/
+theorem fractional_step_optimum (g1 g2 c1 c2 B x1 x2 : ℝ)
+    (hg1 : 0 < g1) (hg2 : 0 < g2) (hc1 : 0 < c1) (hc2 : 0 < c2)
+    (hB1 : c1 ≤ B) (hB2 : B < c1 + c2)
+    (hratio : g2 / c2 ≤ g1 / c1)
+    (hx1 : 0 ≤ x1) (hx1' : x1 ≤ 1) (hx2 : 0 ≤ x2) (hx2' : x2 ≤ 1)
+    (hbudget : c1 * x1 + c2 * x2 ≤ B) :
+    g1 * x1 + g2 * x2 ≤ g1 + g2 * ((B - c1) / c2) := by
+  have hsplit : g1 + g2 * ((B - c1) / c2) - (g1 * x1 + g2 * x2)
+      = (g1 - g1 * x1) - (g2 / c2) * (c1 + c2 * x2 - B) := by
+    field_simp
+    ring
+  have hb : c1 + c2 * x2 - B ≤ c1 * (1 - x1) := by nlinarith
+  by_cases hz : c1 + c2 * x2 - B ≤ 0
+  · have h1 : (g2 / c2) * (c1 + c2 * x2 - B) ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (div_nonneg hg2.le hc2.le) hz
+    have h2 : 0 ≤ g1 - g1 * x1 := by nlinarith
+    linarith [hsplit]
+  · push_neg at hz
+    have hc1x : 0 ≤ c1 * (1 - x1) := mul_nonneg hc1.le (by linarith)
+    have h1 : (g2 / c2) * (c1 + c2 * x2 - B) ≤ (g2 / c2) * (c1 * (1 - x1)) :=
+      mul_le_mul_of_nonneg_left hb (div_nonneg hg2.le hc2.le)
+    have h1' : (g2 / c2) * (c1 * (1 - x1)) ≤ (g1 / c1) * (c1 * (1 - x1)) :=
+      mul_le_mul_of_nonneg_right hratio hc1x
+    have h2 : (g1 / c1) * (c1 * (1 - x1)) = g1 - g1 * x1 := by field_simp
+    rw [h2] at h1'
+    nlinarith [hsplit, h1, h1']
+
+end FractionalBudget
+
 end Hagi.Contracts.BudgetedParetoStepCert

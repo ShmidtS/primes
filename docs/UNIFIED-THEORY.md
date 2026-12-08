@@ -330,7 +330,8 @@ mechanism).
 ## What is not proved (and cannot be, from here)
 
 * That the class has no better program — only that the shipped one attains the
-  class bound. The class parameters are now partly derived: `riskLim* = √(B/(n·D))`
+  class bound; in the fractional-budget formulation (scalable certified step) the greedy
+  gain/price order is optimal (`fractional_step_optimum`), the indivisible case is not proved. The class parameters are now partly derived: `riskLim* = √(B/(n·D))`
   from damage-vs-certification trade-off (`risklim_optimum`), the δ curve `tol_t` from
   16p/16t/17b, and the quality floor as a schedule `floor_t = q_t − max(δ₀·ρ^t, radius_t)`
   (`floor_relax_budget`); what remains a premise is only that a quality vector exists.
