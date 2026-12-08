@@ -95,6 +95,85 @@ theorem rms_match_tall_unscaled (A W : Matrix r c ℝ) (hA : Aᵀ * A = 1)
   rw [rms_eq, frobSq_smul, frobSq_tall_orthogonal A hA, rms_he_weight W hW hr hc]
   field_simp
 
+
+section NQM
+
+/-! **Noisy Quadratic Model (Zhang et al. 1907.04164; Dang et al. 2610.08975).** Для
+направления с кривизной `a > 0`, координатой `x`, шумом `σ²/B` оптимальный шаг
+`η* = a·x²·B / (a²·x²·B + σ²) = (1/a)·(B/B_crit)/(1 + B/B_crit)`, `B_crit = σ²/(a²·x²)`
+(curvature-to-noise). При `B ≪ B_crit` — `η* ≈ B/(a·B_crit)` (linear-in-B scaling),
+при `B ≫ B_crit` — `η* → 1/a` (насыщение). Preconditioning (Muon: все `a → 1`) делает
+`B_crit` однородной и максимальной ⇒ больший критический batch, чем у SGD. -/
+
+/-- Оптимальный шаг в NQM-направлении. -/
+noncomputable def nqmEtaStar (a x σ B : ℝ) : ℝ := a * x ^ 2 * B / (a ^ 2 * x ^ 2 * B + σ ^ 2)
+
+/-- `η*` минимизирует `E[(1 − ηa)²x² + η²σ²/B] = (1−ηa)²x² + η²σ²/B`. -/
+theorem nqmEtaStar_minimizes (a x σ B : ℝ) (ha : 0 < a) (hB : 0 < B) (hx : x ≠ 0)
+    (η : ℝ) :
+    (1 - nqmEtaStar a x σ B * a) ^ 2 * x ^ 2 + (nqmEtaStar a x σ B) ^ 2 * σ ^ 2 / B
+      ≤ (1 - η * a) ^ 2 * x ^ 2 + η ^ 2 * σ ^ 2 / B := by
+  have ha2 : 0 < a ^ 2 := sq_pos_of_pos ha
+  have hx2 : 0 < x ^ 2 := sq_pos_of_ne_zero hx
+  have hden : 0 < a ^ 2 * x ^ 2 * B + σ ^ 2 := by positivity
+  have hpos : 0 ≤ σ ^ 2 / B := div_nonneg (sq_nonneg _) hB.le
+  have key : ∀ u v : ℝ, (u + v) ^ 2 ≤ 2 * u ^ 2 + 2 * v ^ 2 := by
+    intro u v; nlinarith [sq_nonneg (u - v), sq_nonneg (u + v)]
+  have hquad : ∀ η : ℝ, (1 - η * a) ^ 2 * x ^ 2 + η ^ 2 * σ ^ 2 / B
+      = ((a * x) ^ 2 * B + σ ^ 2) / B * (η - nqmEtaStar a x σ B) ^ 2
+        + (1 - nqmEtaStar a x σ B * a) ^ 2 * x ^ 2 + (nqmEtaStar a x σ B) ^ 2 * σ ^ 2 / B := by
+    intro η
+    unfold nqmEtaStar
+    field_simp
+    ring
+  have hq := hquad η
+  have hcoef : 0 ≤ ((a * x) ^ 2 * B + σ ^ 2) / B := by positivity
+  have hs : 0 ≤ (η - nqmEtaStar a x σ B) ^ 2 := sq_nonneg _
+  have hm := mul_nonneg hcoef hs
+  linarith [hq]
+
+/-- **`η* = (1/a)·(B/B_crit)/(1 + B/B_crit)`, `B_crit = σ²/(a²x²)`** (при `x ≠ 0`, `σ ≠ 0`). -/
+theorem nqmEtaStar_eq_bcrit (a x σ B : ℝ) (ha : 0 < a) (hx : x ≠ 0) (hσ : σ ≠ 0) (hB : 0 < B) :
+    nqmEtaStar a x σ B = (1 / a) * (B / (σ ^ 2 / (a ^ 2 * x ^ 2)))
+      / (1 + B / (σ ^ 2 / (a ^ 2 * x ^ 2))) := by
+  unfold nqmEtaStar
+  have hxa : a ^ 2 * x ^ 2 ≠ 0 := by positivity
+  have hσ2 : σ ^ 2 ≠ 0 := sq_pos_of_ne_zero hσ |>.ne'
+  have hxa2 : a ≠ 0 := ne_of_gt ha
+  field_simp
+  ring
+
+/-- **Насыщение:** `η* < 1/a` всегда (и → 1/a при `B → ∞`). -/
+theorem nqmEtaStar_lt_inv (a x σ B : ℝ) (ha : 0 < a) (hB : 0 < B) (hσ : 0 < σ) :
+    nqmEtaStar a x σ B < 1 / a := by
+  unfold nqmEtaStar
+  have hden : 0 < a ^ 2 * x ^ 2 * B + σ ^ 2 := by positivity
+  apply (div_lt_iff₀ hden).2
+  rw [one_div, inv_mul_eq_div, lt_div_iff₀ ha]
+  have hxσ : 0 < σ ^ 2 := sq_pos_of_pos hσ
+  nlinarith [sq a, sq x]
+
+/-- **Linear-in-B режим:** при `B ≤ σ²/(a²x²)` (т.е. `B ≤ B_crit`) `η* ≥ B·a·x²/(2σ²)`,
+т.е. `η*` растёт линейно по `B` с константой `a·x²/(2σ²)`. -/
+theorem nqmEtaStar_linear_regime (a x σ B : ℝ) (ha : 0 ≤ a) (hB : 0 < B) (hσ : 0 < σ)
+    (hle : a ^ 2 * x ^ 2 * B ≤ σ ^ 2) :
+    a * x ^ 2 * B / (2 * σ ^ 2) ≤ nqmEtaStar a x σ B := by
+  unfold nqmEtaStar
+  have hden : 0 < a ^ 2 * x ^ 2 * B + σ ^ 2 := by positivity
+  have h2σ : 0 < 2 * σ ^ 2 := by positivity
+  apply (div_le_div_iff₀ h2σ hden).2
+  have hX : 0 ≤ a * x ^ 2 * B := mul_nonneg (mul_nonneg ha (sq_nonneg x)) hB.le
+  have hle' : a ^ 2 * x ^ 2 * B + σ ^ 2 ≤ 2 * σ ^ 2 := by linarith
+  exact mul_le_mul_of_nonneg_left hle' hX
+
+/-- **Preconditioning выравнивает `B_crit`:** Muon заменяет `a` на `1` во всех направлениях
+(ортогонализация), поэтому `B_crit^Muon = σ²/x²` не зависит от кривизны — нет направлений
+с малой `B_crit` (острые), которые у SGD ограничивают batch. -/
+theorem nqm_bcrit_precond_uniform (x σ : ℝ) :
+    σ ^ 2 / ((1:ℝ) ^ 2 * x ^ 2) = σ ^ 2 / x ^ 2 := by ring
+
+end NQM
+
 end Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay

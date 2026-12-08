@@ -3606,3 +3606,20 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   schedule даёт warmup автоматически из наблюдаемых норм градиента); (4) тест: при
   фиксированном бюджете шагов linear ≤ cosine по final train loss (median of 3 seeds);
   логировать `Ση²` и `(Ση)²` для сравнения шумового бюджета.
+
+18c. **NQM: критический batch size и правило масштабирования LR (доказано `Hagi.Optimization.MuonRmsMatch`:
+  `nqmEtaStar_minimizes`, `nqmEtaStar_eq_bcrit`, `nqmEtaStar_lt_inv`, `nqmEtaStar_linear_regime`,
+  `nqm_bcrit_precond_uniform`; Zhang 1907.04164, Dang 2610.08975).** Для направления с
+  кривизной `a`, координатой `x`, шумом `σ²/B`: `η* = ax²B/(a²x²B+σ²) = (1/a)·(B/B_crit)/(1+B/B_crit)`,
+  `B_crit = σ²/(a²x²)` (curvature-to-noise). При `B ≤ B_crit` — `η* ≥ ax²B/(2σ²)` (linear-in-B),
+  при `B ≫ B_crit` — `η* → 1/a` (насыщение). Preconditioning (Muon: все `a → 1`) делает
+  `B_crit = σ²/x²` однородной — нет острых направлений, ограничивающих batch. Правила для
+  `HAGI_v2` (`neural.py` Muon для `W1`, Adam для `W2`; `BatchRangeBF16Cert`, `MomentumHB`):
+  (1) правило масштабирования LR при росте `B` **зависит от направления**: для направлений
+  с высоким curvature-to-noise (острые, `a²x²/σ²` велико) — linear (`η ∝ B`), с низким —
+  sqrt; после Muon все направления линейны ⇒ `η ∝ B` до `B_crit`, затем const;
+  (2) `B_crit` измерять как `tr(H)²/…`? — проще: `B_crit ≈ ‖g‖²·B/Var_batch(g)` (gradient noise
+  scale, McCandlish 1812.06162) на окне; при `B ≥ B_crit` DP не окупается;
+  (3) при увеличении `B` ×16 посреди训练 — держать small-batch обновления в sharpest
+  `0.001%` направлений (топ-σ₁ moment matrix) — устраняет до 59.5% loss gap (2610.08975);
+  (4) тест: логировать `B_crit_t`, `η*/η_t`; `η*·a < 1` всегда.

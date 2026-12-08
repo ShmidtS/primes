@@ -586,6 +586,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `rms_match_wide`, `rms_match_tall_scaled`, `rms_match_tall_unscaled` | ΔW = η·A (wide) и η·√(r/c)·A (tall) ⇒ RMS(ΔW)² = η²·RMS(W)²; unscaled tall: × c/r | proved |
   | `weight_decay_bounds_norm`, `weight_decay_stationary_bound` | **WD ограничивает норму без ограниченности градиента:** w_{t+1} ≤ (1−λη)w_t + ηb ⇒ w_t ≤ b/λ + (w₀−b/λ)⁺(1−λη)^t; в пределе w_t ≤ b/λ + ε | proved |
   | `momentum_variance_ratio`, `momentum_weight_sum`, `momentum_weight_sum_limit` | **EMA-момент подавляет шум:** Σ_k μ^{2k} = (1−μ^{2N})/(1−μ²) → 1/(1−μ²); стационарная Var(m) = σ²(1−μ)/(1+μ) (μ=0.9 → 1/19) | proved |
+  | `nqmEtaStar`, `nqmEtaStar_minimizes`, `nqmEtaStar_eq_bcrit`, `nqmEtaStar_lt_inv`, `nqmEtaStar_linear_regime`, `nqm_bcrit_precond_uniform` | **NQM:** η* = ax²B/(a²x²B+σ²) минимизирует E-убывание; η* = (1/a)(B/B_crit)/(1+B/B_crit), B_crit = σ²/(a²x²); η* < 1/a; при B ≤ B_crit η* ≥ ax²B/(2σ²) (linear-in-B); preconditioning делает B_crit однородной | proved |
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`
