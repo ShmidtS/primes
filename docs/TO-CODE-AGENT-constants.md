@@ -3395,8 +3395,7 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   тяжёлых рядах `TV` ≤ 0.14 при `|X| = 256`; масса рядов с `TV ≥ 0.2` ≤ 0.5.
 
 17r. **Контракты консолидации подпространства памяти (отчёт §A.5; доказано
-  `Hagi.Model.SubspaceConsolidation`: `cum_energy_tail`, `residual_energy_drop`,
-  `consolidation_idempotent`).** Для `consolidate_subspace(X, U)` (`hagi/base/gpu.py`):
+  `Hagi.Model.SubspaceConsolidation`: `cum_energy_tail`, `consolidation_idempotent`; Бессель — `projector_dot_sq` из GDN2Spectral).** Для `consolidate_subspace(X, U)` (`hagi/base/gpu.py`):
   (а) **Eckart–Young по порогу**: если `cum_k = Σ_{i<k} S_i²/Σ S_i² ≥ θ`, то энергия
   отброшенного хвоста `≤ (1−θ)·‖res‖²`; (б) **Бессель**: после добавления направлений
   `V` (ортонормальных, ⟂ U) остаток теряет ровно `‖Vᵀ res‖² = Σ_{i<k} S_i²` ⇒
@@ -3412,3 +3411,20 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   к старым — код берёт `Vh` из остатка, который ⟂ U только при точном `U`); при нарушении
   — пере-SVD объединённой матрицы. Тест: после consolidate `‖X − P_{U'}X‖² ≤ 0.005·‖res‖²`
   на каждой строке; повторный вызов с тем же `X` не меняет форму `U`.
+
+17s. **Контракт `OptimalExport` (отчёт §A.6; доказано `Hagi.Probability.ExportEqualize`:
+  `equalize_roundtrip`, `uniform_bits_optimal`, `equalized_loss_bound`).** (а) Fisher-эквализация
+  `X → X D⁻¹` (`rowFisherScore_eq_rotate`) обратима: `(X D⁻¹)·D = X` — функция модели
+  сохраняется, меняется только базис квантования (для `W`: `W → D W`, компенсировать при
+  инференсе `D⁻¹` или в следующем слое). (б) После эквализации Фишер изотропен, и по Jensen
+  (`x ↦ exp(c·x)` выпукла) при бюджете `Σ b_j = B` минимум искажения `Σ f σ² 2^{-2b_j}`
+  достигается **равномерно** `b_j = B/n`: `f·n·2^{-2B/n} ≤ f·Σ 2^{-2b_j}`. Правила для
+  `HAGI_v2` (`optimal_lm.py: hadamard_mat/quant_per_row`, `quantized.py: export_hagi_lm_payload`):
+  (1) `quant_per_row` после `hadamard_mat` с per-row scale — корректен **только после**
+  Fisher-эквализации (`rowFisherScore_eq_rotate`); без неё per-row scale по `d_j` не
+  выравнивает Фишер (только энергию), и равномерные биты субоптимальны; (2) любая
+  **неравномерная** бит-аллокация (`BitAlloc`) на изотропном слое — строго хуже равномерной
+  (следствие 17s): применять `BitAlloc` только до эквализации или на неизотропных слоях;
+  (3) range coder (`range_coder_overhead_bound`, CodedSizeQAT) — по фактической гистограмме
+  кодов, overhead ≤ ε на символ; (4) тест: после экспорта `‖W − D⁻¹·Q(D W)‖_F² ≤ f·n·2^{-2B/n}`
+  на каждом слое (если нет — эквализация не выполнена либо биты не равномерны).

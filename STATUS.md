@@ -465,7 +465,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [StageSemantics.lean](Hagi/Model/StageSemantics.lean) — ЗНАКОВЫЙ МОСТ DREAM → advance (источник №15, уровень 1): при stepDir := (α/η)·g_{k−τ} − (β/η)·(x_k − x_{k−1}) (η > 0) обновление advance params⁺ = params − η·stepDir В ТОЧНОСТИ реализует DREAM-шаг x⁺ = x − α·g_{k−τ} + β·(x − x⁻): задержанный градиент и неза… — `dream_bridge`
 - [SubspaceConsolidation.lean](Hagi/Model/SubspaceConsolidation.lean) — Контракты consolidate_subspace: хвост энергии ≤ (1−θ)Σσ², остаток теряет ‖Uy‖² (Бессель), идемпотентность без новых направлений.
   | `cum_energy_tail` | cum_m ≥ θ·Σσ² ⇒ Σ_{i≥m} σ_i² ≤ (1−θ)·Σσ² (Eckart–Young) | proved |
-  | `residual_energy_drop` | ‖(I − UᵀU)y‖² = ‖y‖² − ‖Uy‖² | proved |
   | `consolidation_idempotent` | U y = 0 ⇒ норма остатка = ‖y‖² (базис не растёт) | proved |
 - [TanhCEStep.lean](Hagi/Model/TanhCEStep.lean) — The quantitative bound yields strict CE decrease; no second majorizer application and no claim that the actual decrease equals `1 / 66`. — `ceOneHot_tanh_step_lt`
 - [UniversalScaling.lean](Hagi/Model/UniversalScaling.lean) — universal scaling law (3.1): срез L(x) = (1−Φ(x))·L_off + Φ(x)·(L* + α·C^β) переписывается как [(1−Φ)L_off + Φ·L*] + (α·Φ(x))·C^β — показатель β один для всех срезов x; при Φ(1) = 1 срез x = 1 — концевой закон L* + α·C^β. — `universal_slice_same_exponent`, `universal_end_point`
@@ -638,6 +637,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `eb_one_sided_of_two`/`eb_one_sided_log_gap` | двусторонняя EB ⊃ односторонняя; экономия ln 2 (не требуется) | proved |
 - [EntropyConvexity.lean](Hagi/Probability/EntropyConvexity.lean) — для положительных a, b: Σa·ln(Σa/Σb) ≤ Σ a·ln(a/b); KL выпукла по первому аргументу при 0 < λ < 1 и положительных — `log_sum_ineq`, `kl_convex_first`
 - [ExpChord.lean](Hagi/Probability/ExpChord.lean) — хорда экспоненты есть псевдоним Hagi.Foundations.exp_chord_r; для положительного нормированного q и a ≤ g ≤ b, a < b, центрированный MGF ограничивается хордой между a — `exp_chord`, `Hagi.Foundations.exp_chord_r`, `hoeffding_chord_mgf`
+- [ExportEqualize.lean](Hagi/Probability/ExportEqualize.lean) — Контракт OptimalExport: эквализация обратима; при изотропном Фишере равномерные биты оптимальны (Jensen).
+  | `equalize_roundtrip` | (X D⁻¹) D = X — функция сохраняется | proved |
+  | `uniform_bits_optimal` | Σ b_j = B ⇒ n·exp(c·B/n) ≤ Σ exp(c·b_j) | proved |
+  | `equalized_loss_bound` | f·n·2^{-2B/n} ≤ f·Σ 2^{-2b_j} | proved |
 - [FannesPinsker.lean](Hagi/Probability/FannesPinsker.lean) — **CMI iteration** (final assembly of the bounded-CMI route): given per-pair swap gaps `Δ i`, each bounded by its stability term plus information term (`Δ i ≤ stab i + 2√(KL i)` — the `gen_pair_bound` sup-pair bound), the AVERAGE gap obeys the square-root ra… — `cmi_iteration`
 - [FiniteBayes.lean](Hagi/Probability/FiniteBayes.lean) — свидетельство наблюдения вычисляется как Σ_x p₀(x)·K(x, y); при положительном свидетельстве апостериорная вероятность p₀(x)·K(x, y) нормируется этим свидетельством, а — `observationEvidence_eq_sum`, `posterior_apply`
 - [FiniteEM.lean](Hagi/Probability/FiniteEM.lean) — центральное разложение выражает CE(q, jointMass(model)) − H(q) как −log evidence + KL(q, posterior) при положительном свидетельстве наблюдения и supp(q) ⊆ supp(posterior). — `ceDef`, `jointMass`, `entDef`
