@@ -18,55 +18,55 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood.LocalField
 
 set_option linter.style.header false
 /-!
-# Doeblin mixing bound for the heat-bath kernel
+# Оценка перемешивания Дёблина для ядра heat-bath
 
-The Doeblin contraction
-route — re-derived in main from first principles (the quarantined
-`Hagi.Research.PPT` module carries the same math for a toy `Seq`
+Путь контракции Дёблина — заново выведен в main из первых принципов
+(карантинный модуль `Hagi.Research.PPT` несёт ту же математику для
+игрушечного носителя `Seq` за границей карантина; здесь он НЕ импортируется).
 carrier behind the quarantine boundary; it is NOT imported here).
 
-* `doeblinMinorized` — the Doeblin minorization predicate: `0 < c` and
-  every kernel entry `≥ c`.
-* `vecMul` / `hbChain` — one-step pushforward and the n-step chain of a
-  finite kernel.
-* `tv_pair_contraction` — (first principles) any two mass
-  vectors of EQUAL total mass contract under a row-stochastic kernel
-  with entry floor `c`: `TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν)`. Elementary
-  splitting of the signed difference `μ − ν` into positive/negative
-  parts; the pair form needs NO stationarity (stationarity enters only
-  through the corollaries `tv_contraction_stationary_sharp` /
-  `tv_contraction_stationary` — the `(1 − c)` weak form).
-* `heatbathWeight_floor` — field-spread premise: if all local-field
-  differences at a cell are within `M`, then every heat-bath weight is
-  `≥ exp(−M/T)/card α` (each softmax exponent is within `M/T` of the
-  best one).
-* `heatbath_doeblin_floor` — (premise-form) under the
-  field-spread bound and the SUPPORT premise (every target `z` is a
-  single-cell move — unconditionally true when `ι` is a subsingleton,
-  see `heatbath_doeblin_floor_subsingleton`), the heat-bath kernel is
-  `doeblinMinorized` with `c = exp(−M/T)/card α`.
-* `stationaryDensity` — the normalized Boltzmann density; stationary
-  for the heat-bath kernel (from `heatbath_stationary` by linearity).
-* `heatbath_tv_contraction` — Doeblin premise on the
-  heat-bath kernel ⇒ `TV(μK, π̂) ≤ (1 − c)·TV(μ, π̂)` (sharp constant
-  `(1 − |ι→α|·c)` in `heatbath_tv_contraction_sharp`).
-* `heatbath_mixing` / `heatbath_mixing_time` — geometric
-  mixing `TV(μKⁿ, π̂) ≤ (1 − c)ⁿ`, and the explicit mixing-time
-  corollary: `n ≥ log e / log(1 − c)` steps suffice for `TV ≤ e`.
+* `doeblinMinorized` — предикат миноризации Дёблина: `0 < c` и
+  каждый элемент ядра `≥ c`.
+* `vecMul` / `hbChain` — одношаговый пушфорвард и n-шаговая цепь
+ конечного ядра.
+* `tv_pair_contraction` — (первые принципы) любые два вектора мер
+ РАВНОЙ полной массы контрагируют под стохастическим по строкам ядром
+ с нижней гранью элементов `c`: `TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν)`. Элементарное
+ разбиение знаковой разности `μ − ν` на положительную/отрицательную
+ части; парная форма НЕ требует стационарности (стационарность входит только
+ через следствия `tv_contraction_stationary_sharp` /
+ `tv_contraction_stationary` — слабая форма `(1 − c)`).
+* `heatbathWeight_floor` — посылка разброса поля: если все разности
+ локальных полей в ячейке не превосходят `M`, то каждый вес heat-bath
+ `≥ exp(−M/T)/card α` (каждая экспонента softmax отличается от
+ лучшей не более чем на `M/T`).
+* `heatbath_doeblin_floor` — (форма посылки) при оценке
+ разброса поля и посылке НОСИТЕЛЯ (каждая цель `z` —
+ одноклеточный ход — безусловно верно, когда `ι` — подсинглтон,
+ см. `heatbath_doeblin_floor_subsingleton`), ядро heat-bath
+ `doeblinMinorized` с `c = exp(−M/T)/card α`.
+* `stationaryDensity` — нормированная плотность Больцмана; стационарна
+ для ядра heat-bath (из `heatbath_stationary` по линейности).
+* `heatbath_tv_contraction` — посылка Дёблина на
+ ядре heat-bath ⇒ `TV(μK, π̂) ≤ (1 − c)·TV(μ, π̂)` (точная константа
+ `(1 − |ι→α|·c)` в `heatbath_tv_contraction_sharp`).
+* `heatbath_mixing` / `heatbath_mixing_time` — геометрическое
+ перемешивание `TV(μKⁿ, π̂) ≤ (1 − c)ⁿ` и явное следствие
+ о времени перемешивания: `n ≥ log e / log(1 − c)` шагов достаточно для `TV ≤ e`.
 
-## Honest boundaries
+## Честные границы
 
-* The entrywise floor is a PREMISE for the unconditional single-cell
-  kernel: for `card ι ≥ 2` the off-support entries are exactly ZERO,
-  so the Doeblin premise FAILS unless supplied by the consumer (e.g. a
-  scan mixture, or `card ι ≤ 1`). The floor premise subsumes
-  irreducibility and aperiodicity — those are NOT claimed for the
-  unconditional kernel (names `heatbath_irreducible` /
-  `heatbath_aperiodic` are nonexistent).
-* The focused (state-dependent) mixture is OUT of scope: showed
-  the INVARIANCE premise can fail; only the plain single-cell
-  heat-bath kernel is treated.
-* No spectral-gap or cutoff claim; only the Doeblin geometric rate.
+* Поточечная нижняя грань — ПОСЫЛКА для безусловного одноклеточного
+ ядра: при `card ι ≥ 2` элементы вне носителя в точности НУЛЬ,
+ так что посылка Дёблина НЕ ВЫПОЛНЯЕТСЯ, если её не предоставит потребитель (напр.
+ смесь сканирования или `card ι ≤ 1`). Посылка нижней грани поглощает
+ неразложимость и апериодичность — для безусловного ядра они НЕ утверждаются
+ (имена `heatbath_irreducible` /
+ `heatbath_aperiodic` не существуют).
+* Сфокусированная (зависящая от состояния) смесь ВНЕ области действия: показано,
+ что посылка ИНВАРИАНТНОСТИ может нарушаться; рассматривается только
+ простое одноклеточное ядро heat-bath.
+* Никаких утверждений о спектральной щели или cutoff; только геометрическая скорость Дёблина.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -77,31 +77,31 @@ section Generic
 
 variable {S : Type*} [Fintype S] [Nonempty S]
 
-/-- Doeblin minorization: strictly positive floor `c` under EVERY
-kernel entry (row-stochasticity is carried separately by the theorems
-that consume this predicate). -/
+/-- Миноризация Дёблина: строго положительная нижняя грань `c` под КАЖДЫМ
+элементом ядра (стохастичность по строкам отдельно переносится теоремами,
+которые потребляют этот предикат). -/
 def doeblinMinorized (K : S → S → ℝ) (c : ℝ) : Prop :=
   0 < c ∧ ∀ x y, c ≤ K x y
 
-/-- One kernel step applied to a mass vector: `(μK)(y) = Σ_x μ(x)·K(x,y)`. -/
+/-- Один шаг ядра, применённый к вектору меры: `(μK)(y) = Σ_x μ(x)·K(x,y)`. -/
 noncomputable def vecMul (mu : S → ℝ) (K : S → S → ℝ) : S → ℝ :=
   fun y => ∑ x, mu x * K x y
 
-/-- The n-step chain `μKⁿ`, by iterating the one-step pushforward. -/
+/-- N-шаговая цепь `μKⁿ` итерированием одношагового пушфорварда. -/
 noncomputable def hbChain (mu : S → ℝ) (K : S → S → ℝ) : ℕ → S → ℝ
   | 0 => mu
   | n + 1 => vecMul (hbChain mu K n) K
 
 omit [Nonempty S] in
-/-- Total variation is nonnegative (half of a sum of absolute values;
-  the division constant is positive). -/
+/-- Полная вариация неотрицательна (половина суммы модулей;
+ константа деления положительна). -/
 theorem tvDef_nonneg (mu nu : S → ℝ) : 0 ≤ Hagi.Prelude.tvDef mu nu := by
   unfold Hagi.Prelude.tvDef
   exact div_nonneg (Finset.sum_nonneg fun y _ => abs_nonneg _) (by norm_num)
 
 omit [Nonempty S] in
-/-- The pushforward preserves the total mass under row-stochastic
-  kernels. -/
+/-- Пушфорвард сохраняет полную массу под стохастическими по строкам
+ ядрами. -/
 theorem vecMul_sum (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 1)
     (mu : S → ℝ) : ∑ y, vecMul mu K y = ∑ x, mu x := by
   calc ∑ y, vecMul mu K y = ∑ y, ∑ x, mu x * K x y := Finset.sum_congr rfl fun y _ => rfl
@@ -112,21 +112,21 @@ theorem vecMul_sum (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 1)
     _ = ∑ x, mu x := Finset.sum_congr rfl fun x _ => mul_one _
 
 omit [Nonempty S] in
-/-- The pushforward of a nonnegative vector is nonnegative under a
-  nonnegative kernel. -/
+/-- Пушфорвард неотрицательного вектора неотрицателен под
+ неотрицательным ядром. -/
 theorem vecMul_nonneg (K : S → S → ℝ) (hnn : ∀ x y, 0 ≤ K x y)
     (mu : S → ℝ) (hmunn : ∀ x, 0 ≤ mu x) (y : S) :
     0 ≤ vecMul mu K y :=
   Finset.sum_nonneg fun x _ => mul_nonneg (hmunn x) (hnn x y)
 
 omit [Nonempty S] in
-/-- Chain step equation (`hbChain` on `n + 1` pushes the n-th iterate
-  through the kernel). -/
+/-- Уравнение шага цепи (`hbChain` на `n + 1` проталкивает n-ю итерату
+ через ядро). -/
 theorem hbChain_succ (mu : S → ℝ) (K : S → S → ℝ) (n : ℕ) :
     hbChain mu K (n + 1) = vecMul (hbChain mu K n) K := rfl
 
 omit [Nonempty S] in
-/-- The chain preserves unit mass under a row-stochastic kernel. -/
+/-- Цепь сохраняет единичную массу под стохастическим по строкам ядром. -/
 theorem hbChain_sum (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 1)
     (mu : S → ℝ) (hmass : ∑ x, mu x = 1) (n : ℕ) :
     ∑ y, hbChain mu K n y = 1 := by
@@ -136,7 +136,7 @@ theorem hbChain_sum (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 1)
       rw [hbChain_succ, vecMul_sum K hrow, ih]
 
 omit [Nonempty S] in
-/-- The chain preserves nonnegativity under a nonnegative kernel. -/
+/-- Цепь сохраняет неотрицательность под неотрицательным ядром. -/
 theorem hbChain_nonneg (K : S → S → ℝ) (hnn : ∀ x y, 0 ≤ K x y)
     (mu : S → ℝ) (hmunn : ∀ x, 0 ≤ mu x) (n : ℕ) (y : S) :
     0 ≤ hbChain mu K n y := by
@@ -150,17 +150,17 @@ theorem hbChain_nonneg (K : S → S → ℝ) (hnn : ∀ x y, 0 ≤ K x y)
         exact vecMul_nonneg K hnn _ ih y
   exact key n y
 
-/-- (first principles) One-step Doeblin PAIR contraction: for
-any row-stochastic kernel with entry floor `c` and any two mass
-vectors of EQUAL total mass, `TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν)`.
-Elementary proof: split the signed difference `μ − ν` into its
-positive part (on `A`) and negative part (on `B`); each pushed through
-the kernel stays `≥ c·δ` pointwise (`δ = Σ_A (μ − ν)` is the TV
-value); the identity `|P − Q| = P + Q − 2·min(P, Q)` then shrinks the
-total mass `2δ` by `2·|S|·c·δ`. No stationarity and no nonnegativity
-of `μ`, `ν` is needed — only equal total mass. The constant
-`1 − |S|·c` is sharp; `1 − c` is the weak corollary
-below. -/
+/-- (первые принципы) Одношаговая ПАРНАЯ контракция Дёблина: для
+любого стохастического по строкам ядра с нижней гранью элементов `c` и любых двух векторов
+мер РАВНОЙ полной массы `TV(μK, νK) ≤ (1 − |S|·c)·TV(μ, ν)`.
+Элементарное доказательство: разбить знаковую разность `μ − ν` на
+положительную часть (на `A`) и отрицательную (на `B`); каждая, протолкнутая через
+ядро, остаётся поточечно `≥ c·δ` (`δ = Σ_A (μ − ν)` — значение TV);
+тождество `|P − Q| = P + Q − 2·min(P, Q)` затем сжимает
+полную массу `2δ` на `2·|S|·c·δ`. Не нужны ни стационарность, ни неотрицательность
+`μ`, `ν` — только равенство полных масс. Константа
+`1 − |S|·c` точна; `1 − c` — слабое следствие
+ниже. -/
 theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 1)
     (c : ℝ) (hc : ∀ x y, c ≤ K x y) (mu nu : S → ℝ)
     (hmass : ∑ x, mu x = ∑ x, nu x) :
@@ -191,7 +191,7 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
   set Q : S → ℝ := fun y => -∑ x ∈ B, (mu x - nu x) * K x y with hQdef
   have hPy : ∀ y, P y = ∑ x ∈ A, (mu x - nu x) * K x y := fun _ => rfl
   have hQy : ∀ y, Q y = -∑ x ∈ B, (mu x - nu x) * K x y := fun _ => rfl
-  -- the pushed-through signed difference (pair form: no stationarity)
+  -- протолкнутая знаковая разность (парная форма: без стационарности)
   have hdiff : ∀ y, vecMul mu K y - vecMul nu K y = P y - Q y := by
     intro y
     have hsplitA : (∑ x ∈ A, (mu x - nu x) * K x y)
@@ -208,7 +208,7 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
       _ = (∑ x ∈ A, (mu x - nu x) * K x y)
           + (∑ x ∈ B, (mu x - nu x) * K x y) := hsplitA.symm
       _ = P y - Q y := by rw [hPy y, hQy y]; ring
-  -- both halves stay above the Doeblin floor
+  -- обе половины остаются выше нижней грани Дёблина
   have hPge : ∀ y, c * delta ≤ P y := by
     intro y
     rw [hPy y]
@@ -234,7 +234,7 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
     rw [hBdelta] at h1
     calc -∑ x ∈ B, (mu x - nu x) * K x y ≥ -(c * -delta) := neg_le_neg h1
       _ = c * delta := by ring
-  -- totals
+  -- полные массы
   have hinner : ∀ x : S, ∑ y : S, (mu x - nu x) * K x y = (mu x - nu x) := by
     intro x
     calc ∑ y : S, (mu x - nu x) * K x y
@@ -255,7 +255,7 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
           rw [← Finset.sum_neg_distrib]
       _ = -∑ x ∈ B, (mu x - nu x) := by rw [hstep]
       _ = delta := by rw [hBdelta]; ring
-  -- the L1 mass of the signed difference
+  -- L1-масса знаковой разности
   have hL1d : ∑ x : S, |mu x - nu x| = 2 * delta := by
     have hAabs : ∑ x ∈ A, |mu x - nu x| = ∑ x ∈ A, (mu x - nu x) :=
       Finset.sum_congr rfl fun x hx => abs_of_nonneg (hAnn x hx)
@@ -270,13 +270,13 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
       simp
     rw [← hsplit, hAabs, hBabs, hneg, hBdelta]
     ring
-  -- the min-overlap floor
+  -- нижняя грань через минимум пересечения
   have hsummin : (Fintype.card S : ℝ) * (c * delta) ≤ ∑ y, min (P y) (Q y) := by
     calc (Fintype.card S : ℝ) * (c * delta)
         = ∑ y : S, c * delta := by simp
       _ ≤ ∑ y, min (P y) (Q y) :=
           Finset.sum_le_sum fun y _ => le_min (hPge y) (hQge y)
-  -- the L1 identity behind the coupling bound
+  -- L1-тождество за оценкой связывания
   have habs : ∀ y, |vecMul mu K y - vecMul nu K y|
       = P y + Q y - 2 * min (P y) (Q y) := by
     intro y
@@ -286,7 +286,7 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
       ring
     · rw [abs_of_nonneg (by linarith : 0 ≤ P y - Q y), min_eq_right h]
       ring
-  -- assemble
+  -- сборка
   change (∑ y, |vecMul mu K y - vecMul nu K y|) / 2
       ≤ (1 - (Fintype.card S : ℝ) * c) * ((∑ y, |mu y - nu y|) / 2)
   calc (∑ y, |vecMul mu K y - vecMul nu K y|) / 2
@@ -299,10 +299,10 @@ theorem tv_pair_contraction (K : S → S → ℝ) (hrow : ∀ x, ∑ y, K x y = 
     _ = (1 - (Fintype.card S : ℝ) * c) * ((∑ y, |mu y - nu y|) / 2) := by
         rw [hL1d]; ring
 
-/-- One-step contraction TO A STATIONARY measure (sharp
-constant): if `π` is stationary for a row-stochastic kernel with
-entry floor `c`, then `TV(μK, π) ≤ (1 − |S|·c)·TV(μ, π)` for any `μ`
-with the same total mass as `π`. -/
+/-- Одношаговая контракция К СТАЦИОНАРНОЙ мере (точная
+константа): если `π` стационарна для стохастического по строкам ядра с
+нижней гранью элементов `c`, то `TV(μK, π) ≤ (1 − |S|·c)·TV(μ, π)` для любого `μ`
+с той же полной массой, что `π`. -/
 theorem tv_contraction_stationary_sharp (K : S → S → ℝ)
     (hrow : ∀ x, ∑ y, K x y = 1) (c : ℝ) (hc : ∀ x y, c ≤ K x y)
     (pi : S → ℝ) (hstat : ∀ y, vecMul pi K y = pi y) (mu : S → ℝ)
@@ -316,17 +316,17 @@ theorem tv_contraction_stationary_sharp (K : S → S → ℝ)
   exact tv_pair_contraction K hrow c hc mu pi hmass
 
 omit [Nonempty S] in
-/-- `(1 : ℝ) ≤ |S|` for a nonempty finite type. -/
+/-- `(1 : ℝ) ≤ |S|` для непустого конечного типа. -/
 theorem one_le_card_fin (S : Type*) [Fintype S] [Nonempty S] :
     (1 : ℝ) ≤ (Fintype.card S : ℝ) := by
   obtain ⟨a⟩ := ‹Nonempty S›
   rw [← Nat.cast_one, Nat.cast_le]
   exact Finset.one_le_card.2 ⟨a, Finset.mem_univ a⟩
 
-/-- One-step contraction to a stationary measure, weak
-constant: `TV(μK, π) ≤ (1 − c)·TV(μ, π)` (the sharp constant is
-`(1 − |S|·c)`, see `tv_contraction_stationary_sharp`; `0 ≤ c` and
-nonemptiness make the weak form a corollary). -/
+/-- Одношаговая контракция к стационарной мере, слабая
+константа: `TV(μK, π) ≤ (1 − c)·TV(μ, π)` (точная константа —
+`(1 − |S|·c)`, см. `tv_contraction_stationary_sharp`; `0 ≤ c` и
+непустота делают слабую форму следствием). -/
 theorem tv_contraction_stationary (K : S → S → ℝ)
     (hrow : ∀ x, ∑ y, K x y = 1) (c : ℝ) (hc0 : 0 ≤ c)
     (hc : ∀ x y, c ≤ K x y)
@@ -348,7 +348,7 @@ theorem tv_contraction_stationary (K : S → S → ℝ)
   linarith
 
 omit [Nonempty S] in
-/-- TV between two probability vectors is at most one. -/
+/-- TV между двумя векторами вероятностей не превосходит единицы. -/
 theorem tvDef_le_one_of_prob (mu nu : S → ℝ)
     (hnn1 : ∀ x, 0 ≤ mu x) (hnn2 : ∀ x, 0 ≤ nu x)
     (hs1 : ∑ x, mu x = 1) (hs2 : ∑ x, nu x = 1) :
@@ -367,11 +367,11 @@ section WeightFloor
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
-/-- Field-spread weight floor: if all local-field differences at cell
-`i` are bounded by `M` in absolute value and `T > 0`, then EVERY
-heat-bath weight is at least `exp(−M/T) / card α` — each softmax
-exponent is within `M/T` of the largest one, so the normalizer is at
-most `card α · exp(M/T)` times the numerator. -/
+/-- Нижняя грань веса при разбросе поля: если все разности локальных полей
+в ячейке `i` ограничены по модулю `M` и `T > 0`, то КАЖДЫЙ
+вес heat-bath не меньше `exp(−M/T) / card α` — каждая экспонента softmax
+отличается от наибольшей не более чем на `M/T`, так что нормализатор не
+более чем в `card α · exp(M/T)` раз превосходит числитель. -/
 theorem heatbathWeight_floor (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (y : ι → α) (i : ι) (M : ℝ)
     (hM : ∀ a b, |localField B K y i a - localField B K y i b| ≤ M)
@@ -428,16 +428,16 @@ theorem heatbathWeight_floor (B : ι → α → ℝ) (K : ι → ι → α → �
   rw [div_le_div_iff₀ hcardpos hZpos]
   linarith
 
-/-- (premise-form) Doeblin floor for the heat-bath kernel:
-under the field-spread bound `hM` at cell `i`, temperature `T > 0`,
-and the SUPPORT premise `hsupp` (every target `z` agrees with the
-source `y` off cell `i` — i.e. every transition is a single-cell
-move), the heat-bath kernel is `doeblinMinorized` with floor
-`exp(−M/T)/card α`. HONEST: for `card ι ≥ 2` the unconditional
-single-cell kernel does NOT satisfy `hsupp` (off-support entries are
-zero) — the floor is a premise the consumer must discharge (see
-`heatbath_doeblin_floor_subsingleton` for the case where it holds
-unconditionally). -/
+/-- (форма посылки) Нижняя грань Дёблина для ядра heat-bath:
+при оценке разброса поля `hM` в ячейке `i`, температуре `T > 0`
+и посылке НОСИТЕЛЯ `hsupp` (каждая цель `z` совпадает с
+источником `y` вне ячейки `i` — т.е. каждый переход — одноклеточный
+ход) ядро heat-bath `doeblinMinorized` с нижней гранью
+`exp(−M/T)/card α`. ЧЕСТНО: при `card ι ≥ 2` безусловное
+одноклеточное ядро НЕ удовлетворяет `hsupp` (элементы вне носителя —
+ноль) — нижняя грань является посылкой, которую должен закрыть потребитель (см.
+`heatbath_doeblin_floor_subsingleton` для случая, где она выполняется
+безусловно). -/
 theorem heatbath_doeblin_floor (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (i : ι) (M : ℝ)
     (hM : ∀ y a b, |localField B K y i a - localField B K y i b| ≤ M)
@@ -455,10 +455,10 @@ theorem heatbath_doeblin_floor (B : ι → α → ℝ) (K : ι → ι → α →
   · exact heatbathWeight_floor B K T y i M (hM y) hT (z i)
   · next h => exact absurd (fun j hj => hsupp y z j hj) h
 
-/-- The support premise of `heatbath_doeblin_floor` holds
-unconditionally when the cell index type is a subsingleton (a
-single-cell configuration space: every target trivially agrees with
-the source off the only cell). -/
+/-- Посылка носителя `heatbath_doeblin_floor` выполняется
+безусловно, когда тип индекса ячеек — подсинглтон (одноклеточное
+пространство конфигураций: каждая цель тривиально совпадает с
+источником вне единственной ячейки). -/
 theorem heatbath_doeblin_floor_subsingleton (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (i : ι) (M : ℝ)
     (hM : ∀ y a b, |localField B K y i a - localField B K y i b| ≤ M)
@@ -475,28 +475,28 @@ section Stationary
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
-/-- The NORMALIZED Boltzmann density: `boltzmannDensity` divided by
-its total mass (a genuine probability vector on the finite
-configuration space). -/
+/-- НОРМИРОВАННАЯ плотность Больцмана: `boltzmannDensity`, делённая на
+свою полную массу (настоящий вектор вероятностей на конечном
+пространстве конфигураций). -/
 noncomputable def stationaryDensity (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) : (ι → α) → ℝ :=
   fun y => boltzmannDensity B K T y / (∑ z, boltzmannDensity B K T z)
 
-/-- The normalizer is strictly positive (an exponential sum over a
-  nonempty space). -/
+/-- Нормализатор строго положителен (сумма экспонент по
+ непустому пространству). -/
 theorem stationaryDensity_norm_pos (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) :
     0 < ∑ z, boltzmannDensity B K T z :=
   Finset.sum_pos (fun z _ => Real.exp_pos _) Finset.univ_nonempty
 
-/-- The stationary density is strictly positive everywhere. -/
+/-- Стационарная плотность строго положительна всюду. -/
 theorem stationaryDensity_pos (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (y : ι → α) :
     0 < stationaryDensity B K T y := by
   unfold stationaryDensity
   exact div_pos (Real.exp_pos _) (stationaryDensity_norm_pos B K T)
 
-/-- The stationary density sums to one. -/
+/-- Стационарная плотность суммируется в единицу. -/
 theorem stationaryDensity_sum_one (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) :
     ∑ y, stationaryDensity B K T y = 1 := by
@@ -504,9 +504,9 @@ theorem stationaryDensity_sum_one (B : ι → α → ℝ)
   unfold stationaryDensity
   rw [← Finset.sum_div, div_self (ne_of_gt hZ)]
 
-/-- The normalized Boltzmann density is stationary for the heat-bath
-kernel (the unnormalized `heatbath_stationary` divided through by the
-constant normalizer). -/
+/-- Нормированная плотность Больцмана стационарна для ядра heat-bath
+(ненормированная `heatbath_stationary`, делённая на
+постоянный нормализатор). -/
 theorem stationaryDensity_stationary (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (hK : ∀ i j a b, K i j a b = K j i b a)
     (hT : T ≠ 0) (i : ι) (z : ι → α) :
@@ -525,11 +525,11 @@ theorem stationaryDensity_stationary (B : ι → α → ℝ)
     rw [div_mul_eq_mul_div]
   rw [Finset.sum_congr rfl fun y _ => hsplit y, ← Finset.sum_div, hstat]
 
-/-- One-step TV contraction for the heat-bath kernel,
-weak constant: IF the kernel is Doeblin-minorized with
-floor `c` (a PREMISE — see `heatbath_doeblin_floor` for when it
-holds), THEN `TV(μK, π̂) ≤ (1 − c)·TV(μ, π̂)` for every probability
-vector `μ`, with `π̂` the normalized Boltzmann density. -/
+/-- Одношаговая TV-контракция для ядра heat-bath,
+слабая константа: ЕСЛИ ядро миноризовано по Дёблину с
+нижней гранью `c` (ПОСЫЛКА — см. `heatbath_doeblin_floor`, когда она
+выполняется), ТО `TV(μK, π̂) ≤ (1 − c)·TV(μ, π̂)` для каждого вектора
+вероятностей `μ`, где `π̂` — нормированная плотность Больцмана. -/
 theorem heatbath_tv_contraction (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (i : ι) (c : ℝ)
     (hD : doeblinMinorized (heatbathKernel B K T i) c)
@@ -543,10 +543,10 @@ theorem heatbath_tv_contraction (B : ι → α → ℝ)
     (stationaryDensity_stationary B K hK hT i) mu
     (by rw [hmu, stationaryDensity_sum_one])
 
-/-- One-step TV contraction for the heat-bath kernel, SHARP
-constant `1 − |ι→α|·c` (the `1 − c` form is
-`heatbath_tv_contraction`; the row sums force `c ≤ 1/|ι→α|`, so the
-sharp constant is the larger contraction rate). -/
+/-- Одношаговая TV-контракция для ядра heat-bath, ТОЧНАЯ
+константа `1 − |ι→α|·c` (форма `1 − c` —
+`heatbath_tv_contraction`; суммы строк дают `c ≤ 1/|ι→α|`, так что
+точная константа — большая скорость контракции). -/
 theorem heatbath_tv_contraction_sharp (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (i : ι) (c : ℝ)
     (hD : doeblinMinorized (heatbathKernel B K T i) c)
@@ -561,10 +561,10 @@ theorem heatbath_tv_contraction_sharp (B : ι → α → ℝ)
     (stationaryDensity_stationary B K hK hT i) mu
     (by rw [hmu, stationaryDensity_sum_one])
 
-/-- Geometric mixing: under the Doeblin premise, the n-step
-heat-bath chain from ANY start distribution `μ` satisfies
-`TV(μKⁿ, π̂) ≤ (1 − c)ⁿ`. The chain stays a probability vector
-(`hbChain_sum` / `hbChain_nonneg`) and `TV(μ, π̂) ≤ 1`
+/-- Геометрическое перемешивание: при посылке Дёблина n-шаговая
+цепь heat-bath из ЛЮБОГО начального распределения `μ` удовлетворяет
+`TV(μKⁿ, π̂) ≤ (1 − c)ⁿ`. Цепь остаётся вектором вероятностей
+(`hbChain_sum` / `hbChain_nonneg`) и `TV(μ, π̂) ≤ 1`
 (`tvDef_le_one_of_prob`). -/
 theorem heatbath_mixing (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (i : ι) (c : ℝ)
@@ -579,7 +579,7 @@ theorem heatbath_mixing (B : ι → α → ℝ)
     fun x => heatbathKernel_rowsum B K T i x
   have hnnK : ∀ x y, 0 ≤ heatbathKernel B K T i x y :=
     fun x y => heatbathKernel_nonneg B K T i x y
-  -- c ≤ 1: the row sums force card · c ≤ 1
+  -- c ≤ 1: суммы строк дают card · c ≤ 1
   obtain ⟨x0⟩ : Nonempty (ι → α) := inferInstance
   have hcard1 : (1 : ℝ) ≤ (Fintype.card (ι → α) : ℝ) := one_le_card_fin _
   have hcardc : (Fintype.card (ι → α) : ℝ) * c ≤ 1 := by
@@ -619,12 +619,12 @@ theorem heatbath_mixing (B : ι → α → ℝ)
             mul_le_mul_of_nonneg_left ih hc1
         _ = (1 - c) ^ (n + 1) := by rw [pow_succ]; ring
 
-/-- Mixing-time corollary: under the Doeblin premise with
-`c < 1`, after `n ≥ log e / log (1 − c)` steps the chain is within
-`e` (any `e > 0`) of the stationary density in TV. Route: the
-geometric bound `heatbath_mixing` plus `exp (n · log (1 − c)) ≤ e`
-(the base `1 − c` lies in `(0, 1)`, so `log (1 − c) < 0` and the
-division flips). -/
+/-- Следствие о времени перемешивания: при посылке Дёблина с
+`c < 1` после `n ≥ log e / log (1 − c)` шагов цепь находится в пределах
+`e` (любое `e > 0`) от стационарной плотности по TV. Путь: геометрическая
+оценка `heatbath_mixing` плюс `exp (n · log (1 − c)) ≤ e`
+(основание `1 − c` лежит в `(0, 1)`, поэтому `log (1 − c) < 0` и
+деление меняет знак). -/
 theorem heatbath_mixing_time (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) (i : ι) (c : ℝ)
     (hD : doeblinMinorized (heatbathKernel B K T i) c)
@@ -667,14 +667,14 @@ theorem heatbath_mixing_time (B : ι → α → ℝ)
 end Stationary
 
 section Fixture
-/-! ## Fin 2 × Bool fixture (Bex/Kex/xtt carriers) -/
+/-! ## Фикстура Fin 2 × Bool (носители Bex/Kex/xtt) -/
 
 open Hagi.Energy
 
-/-- Numeric anchor for `heatbathWeight_floor` (no theorem, bare
-numbers): with local fields `0` and `3` at the fixture state, the
-spread is `3`, and the floor `exp(−3)/2` is below the exact weight
-`1/(1 + exp(−3))` of the better value. -/
+/-- Числовой якорь для `heatbathWeight_floor` (без теоремы, голые
+числа): при локальных полях `0` и `3` в состоянии фикстуры
+разброс равен `3`, а нижняя грань `exp(−3)/2` ниже точного веса
+`1/(1 + exp(−3))` лучшего значения. -/
 example : Real.exp (-(3 : ℝ)) / (Fintype.card Bool : ℝ)
     ≤ 1 / (1 + Real.exp (-(3 : ℝ))) := by
   have hpos : 0 < Real.exp (-(3 : ℝ)) := Real.exp_pos _
@@ -687,9 +687,9 @@ example : Real.exp (-(3 : ℝ)) / (Fintype.card Bool : ℝ)
   rw [hcard, div_le_div_iff₀ h2 hden]
   nlinarith [hpos, hle, mul_le_mul_of_nonneg_left hle (le_of_lt hpos)]
 
-/-- The same anchor THROUGH `heatbathWeight_floor`: the fixture fields
-`L_0(f) = 0`, `L_0(t) = 3` (spread `3` at `T = 1`) give the weight of
-the better value `f` the floor `exp(−3)/2`. -/
+/-- Тот же якорь ЧЕРЕЗ `heatbathWeight_floor`: поля фикстуры
+`L_0(f) = 0`, `L_0(t) = 3` (разброс `3` при `T = 1`) дают весу
+лучшего значения `f` нижнюю грань `exp(−3)/2`. -/
 example : Real.exp (-(3 : ℝ)) / (Fintype.card Bool : ℝ)
     ≤ heatbathWeight Bex Kex 1 xtt 0 false := by
   have hM : ∀ a b : Bool,
@@ -712,44 +712,44 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Greedy finite termination and the focused-policy invariance premise
+# Жадное конечное завершение и посылка инвариантности сфокусированной политики
 
-The two honest closures of the
-greedy single-cell search story on a FINITE configuration space.
+Два честных замыкания истории
+жадного одноклеточного поиска на КОНЕЧНОМ пространстве конфигураций.
 
-* `greedy_strict_search_terminates` — on a finite space a
-  strictly-improving trajectory cannot be long: a list of
-  configurations along which the energy `H` strictly decreases at
-  every pair has length at most the number of DISTINCT energy values
-  `Fintype.card (Set.image H univ)` (the ranking bound: an infinite
-  strictly-descending chain would produce arbitrarily long such
-  lists). No rate or complexity claim is made.
-* `greedy_search_terminal_is_coordinate_minimum` — a
-  terminal state of strict-improvement greedy search — one where NO
-  single-cell move has a positive local-field margin — is a
-  COORDINATE minimum (`IsCoordinateMinimum` reused verbatim).
-* `focusedDisagreementWeight` — the PRACTICAL focused selection rule
-  of the focused search policy: cell `i` is weighted by its OWN disagreement
-  `Σ_a max 0 (L_i(y_i) − L_i(a))` (state-dependent through y_i itself).
-* `concrete_focus_policy_violates_invariance` — (NEGATIVE
-  witness) the disagreement weight CHANGES under a move of its own
-  cell (fixture: `3 → 0`), so the INVARIANCE premise
-  `w(y^{i←a})_i = w(y)_i` of `focused_mixture_stationary` FAILS for
-  this policy: stationarity of the practical focused sampler is NOT
-  certified — premise-form only.
+* `greedy_strict_search_terminates` — на конечном пространстве
+ строго улучшающая траектория не может быть длинной: список
+ конфигураций, вдоль которого энергия `H` строго убывает на
+ каждой паре, имеет длину не больше числа РАЗЛИЧНЫХ значений энергии
+ `Fintype.card (Set.image H univ)` (оценка ранжирования: бесконечная
+ строго убывающая цепь дала бы сколь угодно длинные такие
+ списки). Никаких утверждений о скорости или сложности не делается.
+* `greedy_search_terminal_is_coordinate_minimum` — терминальное
+ состояние жадного поиска строгих улучшений — то, где НИ один
+ одноклеточный ход не имеет положительной маржи локального поля — является
+ КООРДИНАТНЫМ минимумом (`IsCoordinateMinimum` переиспользуется дословно).
+* `focusedDisagreementWeight` — ПРАКТИЧЕСКОЕ правило сфокусированного выбора
+ сфокусированной политики поиска: ячейка `i` взвешивается её СОБСТВЕНным несогласием
+ `Σ_a max 0 (L_i(y_i) − L_i(a))` (зависит от состояния через сам y_i).
+* `concrete_focus_policy_violates_invariance` — (НЕГАТИВНОЕ
+ свидетель) вес несогласия МЕНЯЕТСЯ при ходе его собственной
+ ячейки (фикстура: `3 → 0`), поэтому посылка ИНВАРИАНТНОСТИ
+ `w(y^{i←a})_i = w(y)_i` для `focused_mixture_stationary` НЕ ВЫПОЛНЯЕТСЯ для
+ этой политики: стационарность практического сфокусированного сэмплера НЕ
+ сертифицирована — только форма посылки.
 
-## Honest boundaries
+## Честные границы
 
-* COORDINATE MINIMUM ≠ GLOBAL MINIMUM ≠ VALID SOLUTION: the terminal
-  state of greedy search is only a coordinate minimum (ties allowed;
-  witness in `Hagi.Energy.SingleCellDescent`: coordinate-min state
-  that is not global); energy says nothing about constraints (see
-  `EnergyStop`).
-* The termination bound is a LIST bound on a finite type; no
-  measure-theoretic packaging, no mixing-time, no convergence rate.
-* The negative result closes the invariance question with a concrete
-  witness; it does NOT define an alternative invariant policy (a
-  y-minus-i-measurable rule would satisfy the premise).
+* КООРДИНАТНЫЙ МИНИМУМ ≠ ГЛОБАЛЬНЫЙ МИНИМУМ ≠ ДОПУСТИМОЕ РЕШЕНИЕ: терминальное
+ состояние жадного поиска — только координатный минимум (ничьи допустимы;
+ свидетель в `Hagi.Energy.SingleCellDescent`: состояние координатного минимума,
+ не являющееся глобальным); энергия ничего не говорит об ограничениях (см.
+ `EnergyStop`).
+* Оценка завершения — оценка СПИСКА на конечном типе; никакой
+ теоретико-мерной упаковки, никакого времени перемешивания, никакой скорости сходимости.
+* Негативный результат закрывает вопрос инвариантности конкретным
+ свидетелем; он НЕ определяет альтернативную инвариантную политику (правило,
+ измеримое относительно y-минус-i, удовлетворяло бы посылке).
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -761,8 +761,8 @@ section Termination
 variable {γ : Type*} [Fintype γ]
 
 omit [Fintype γ] in
-/-- The energy values along a pairwise strictly-improving trajectory
-are pairwise DISTINCT (strictly decreasing), so the mapped list is
+/-- Значения энергии вдоль попарно строго улучшающей траектории
+попарно РАЗЛИЧНЫ (строго убывают), так что отображённый список
 `Nodup`. -/
 private theorem nodup_map_energy_of_pairwise {H : γ → ℝ} {l : List γ}
     (h : l.Pairwise (fun a b => H b < H a)) : (List.map H l).Nodup := by
@@ -778,16 +778,16 @@ private theorem nodup_map_energy_of_pairwise {H : γ → ℝ} {l : List γ}
     rw [List.map_cons, List.nodup_cons]
     exact ⟨fun hmem => absurd (hlt (H x) hmem) (lt_irrefl (H x)), hnod⟩
 
-/-- Greedy finite termination: on a FINITE configuration
-space, a strictly-improving trajectory (a list of configurations
-whose energy `H` strictly decreases along every pair — the
-transitive closure of the per-step strict drop) has length at most
-the number of DISTINCT energy values `Fintype.card (Set.image H
-univ)`. An infinite strictly-descending chain would produce
-arbitrarily long such lists, so none exists. The bound is the honest
-ranking statement; NO rate, complexity or mixing-time claim is made,
-and the terminal state claim is `greedy_search_terminal_is_
-coordinate_minimum` below. -/
+/-- Жадное конечное завершение: на КОНЕЧНОМ пространстве
+конфигураций строго улучшающая траектория (список конфигураций,
+вдоль которого энергия `H` строго убывает на каждой паре —
+транзитивное замыкание пошагового строгого падения) имеет длину не больше
+числа РАЗЛИЧНЫХ значений энергии `Fintype.card (Set.image H
+univ)`. Бесконечная строго убывающая цепь дала бы
+сколь угодно длинные такие списки, поэтому её не существует. Оценка — честная
+формулировка ранжирования; НИКАКИХ утверждений о скорости, сложности или времени перемешивания,
+а утверждение о терминальном состоянии — `greedy_search_terminal_is_
+coordinate_minimum` ниже. -/
 theorem greedy_strict_search_terminates (H : γ → ℝ) (l : List γ)
     (h : l.Pairwise (fun a b => H b < H a)) :
     l.length ≤ Fintype.card (Set.image H (Set.univ : Set γ)) := by
@@ -814,14 +814,14 @@ section Terminal
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*}
 
-/-- The terminal state of strict-improvement greedy search
-is a COORDINATE minimum: if at `y` NO single-cell move has a strictly
-positive local-field margin (`0 < L_i(y_i) − L_i(a)` fails for
-every cell `i` and value `a` — strict improvement is unavailable),
-then `y` is an `IsCoordinateMinimum` (no single-cell move decreases
-the energy; ties allowed). HONEST SCOPE: a coordinate minimum is NOT
-the global minimum (witness in `Hagi.Energy.SingleCellDescent`) and
-NOT a validity certificate (see `EnergyStop`). -/
+/-- Терминальное состояние жадного поиска строгих улучшений
+— КООРДИНАТНЫЙ минимум: если в `y` НИ один одноклеточный ход не имеет строго
+положительной маржи локального поля (`0 < L_i(y_i) − L_i(a)` не выполняется
+для каждой ячейки `i` и значения `a` — строгое улучшение недоступно),
+то `y` — `IsCoordinateMinimum` (ни один одноклеточный ход не уменьшает
+энергию; ничьи допустимы). ЧЕСТНАЯ ОБЛАСТЬ: координатный минимум — НЕ
+глобальный минимум (свидетель в `Hagi.Energy.SingleCellDescent`) и
+НЕ сертификат допустимости (см. `EnergyStop`). -/
 theorem greedy_search_terminal_is_coordinate_minimum (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (hK : ∀ i j a b, K i j a b = K j i b a)
     (y : ι → α)
@@ -838,28 +838,28 @@ end Terminal
 
 section FocusAudit
 
-/-! ## The practical focused selection rule
-INVARIANCE premise. The rule weights cell `i` by its OWN
-disagreement — state-dependent through y_i ITSELF, which is
-exactly what the invariance premise forbids. -/
+/-! ## Практическое правило сфокусированного выбора
+Посылка ИНВАРИАНТНОСТИ. Правило взвешивает ячейку `i` её СОБСТВЕНным
+несогласием — зависит от состояния через САМ y_i, что
+в точности запрещено посылкой инвариантности. -/
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The PRACTICAL focused selection weight:
-cell `i` is weighted by its own disagreement
-`Σ_a max 0 (L_i(y_i) − L_i(a))` with `L` `localField`.
-State-dependent through y_i itself (and through the other cells via the
-field). This is the rule the CRAM focused sampler actually uses;
-against `focused_mixture_stationary` premises it satisfies
-SUPPORT structurally (heat-bath kernels) but INVARIANCE only as an
-UNVERIFIED premise — see the witness below. -/
+/-- ПРАКТИЧЕСКИЙ вес сфокусированного выбора:
+ячейка `i` взвешивается её собственным несогласием
+`Σ_a max 0 (L_i(y_i) − L_i(a))` с `L` `localField`.
+Зависит от состояния через сам y_i (и через другие ячейки посредством
+поля). Это правило, которое реально использует сфокусированный сэмплер CRAM;
+посылкам `focused_mixture_stationary` оно удовлетворяет
+Носитель структурно (ядра heat-bath), но ИНВАРИАНТНОСТЬ — только как
+НЕПРОВЕРЕННАЯ посылка — см. свидетель ниже. -/
 noncomputable def focusedDisagreementWeight (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (y : ι → α) (i : ι) : ℝ :=
   ∑ a, max 0 (localField B K y i (y i) - localField B K y i a)
 
-/-- Numeric anchor: at `xtt = (t, t)` the disagreement weight of
-cell `0` is `max 0 (3 − 3) + max 0 (3 − 0) = 3`. -/
+/-- Числовой якорь: при `xtt = (t, t)` вес несогласия
+ячейки `0` равен `max 0 (3 − 3) + max 0 (3 − 0) = 3`. -/
 example : focusedDisagreementWeight Bex Kex xtt 0 = 3 := by
   have hL : ∀ c, localField Bex Kex xtt 0 c = if c then (3 : ℝ) else 0 := by
     intro c
@@ -868,17 +868,17 @@ example : focusedDisagreementWeight Bex Kex xtt 0 = 3 := by
   simp only [focusedDisagreementWeight, hL, xtt]
   norm_num
 
-/-- (NEGATIVE WITNESS) The practical focused selection rule
-VIOLATES the INVARIANCE premise of `focused_mixture_stationary`
-after the greedy move of cell `0` from `t` to `f` (its local
-field minimizer on the fixture), the weight of cell `0` DROPS from
-`3` to `0` — `w(y^{0←f})_0 ≠ w(y)_0`. The weight depends on y_0
-itself through `L_i(y_i)`, which is exactly what the premise
-forbids. Consequence, stated honestly: the stationarity
-theorem applies to the practical focused sampler ONLY in
-premise-form — the INVARIANCE premise is FALSE for this policy, so
-NO stationarity claim for the practical focused sampler is certified
-here. -/
+/-- (НЕГАТИВНОЕ СВИДЕТЕЛЬСТВО) Практическое правило сфокусированного выбора
+НАРУШАЕТ посылку ИНВАРИАНТНОСТИ `focused_mixture_stationary`
+после жадного хода ячейки `0` из `t` в `f` (её минимизатор локального
+поля на фикстуре): вес ячейки `0` ПАДАЕТ с
+`3` до `0` — `w(y^{0←f})_0 ≠ w(y)_0`. Вес зависит от y_0
+самого через `L_i(y_i)`, что в точности запрещено посылкой.
+Последствие, сформулированное честно: теорема стационарности
+применима к практическому сфокусированному сэмплеру ТОЛЬКО в
+форме посылки — посылка ИНВАРИАНТНОСТИ ЛОЖНА для этой политики, поэтому
+НИКАКОЕ утверждение о стационарности практического сфокусированного сэмплера здесь не
+сертифицировано. -/
 theorem concrete_focus_policy_violates_invariance :
     focusedDisagreementWeight Bex Kex (Function.update xtt 0 false) 0
       ≠ focusedDisagreementWeight Bex Kex xtt 0 := by
@@ -906,12 +906,12 @@ theorem concrete_focus_policy_violates_invariance :
 end FocusAudit
 
 section Fixture
-/-! ## Fin 2 × Bool fixture: the termination bound closes on a
-concrete two-state trajectory (carriers). -/
+/-! ## Фикстура Fin 2 × Bool: оценка завершения замыкается на
+конкретной двухсостояной траектории (носители). -/
 
-/-- Bound fixture: the two-state strictly-decreasing trajectory
-`[true, false]` under `H = fun b => if b then 1 else 0` has length
-`2` at most the cardinality of the two-element energy image. -/
+/-- Фикстура оценки: двухсостояная строго убывающая траектория
+`[true, false]` при `H = fun b => if b then 1 else 0` имеет длину
+`2` — не больше мощности двухэлементного образа энергии. -/
 example :
     ([true, false] : List Bool).length ≤
     Fintype.card (Set.image (fun b => if b then (1 : ℝ) else 0)
@@ -926,59 +926,59 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Concrete validity separation for penalty energies
+# Конкретное разделение допустимости для штрафных энергий
 
-The separation premise
-"H(y) ≤ τ ⇒ valid(y)" INSTANTIATED for concrete penalty energies —
-proved, not postulated. Primary instance: graph coloring with a
-conflict-count energy realized as the pairwise energy
+Посылка разделения
+"H(y) ≤ τ ⇒ valid(y)" КОНКРЕТИЗИРОВАНА для штрафных энергий —
+доказана, а не постулирована. Основной экземпляр: раскраска графа с
+энергией подсчёта конфликтов, реализованной как парная энергия
 `Hagi.Energy.pairwiseEnergy`.
 
-* `energy_threshold_lt_min_penalty_implies_valid` — if the energy is a finite sum of nonnegative
-  penalties, every nonzero penalty is at least `pmin > 0`, and zero
-  penalties imply validity, then energy `< pmin` gives validity.
-  This is the reusable core covering integer-penalty families
-  (sudoku cell/duplicate penalties, nqueens attack pairs) in
-  premise-form: each family supplies its own `hviol`/`hvalid`.
-* `graph_coloring_zero_energy_iff_valid` — the conflict-count energy
-  `pairwiseEnergy 0 (coloringCoupling edges) y` is ZERO exactly when
-  `y` is a proper coloring of `edges` (adjacency-agnostic: `edges`
-  is a Finset of ordered pairs; off-diagonal premise `hnodiag`).
-* `graph_coloring_separation` — the SEPARATION PREMISE PROVED for
-  the coloring family at any `τ < 1`: a configuration with energy
-  `≤ τ` preserves the givens (unary penalty part, via the core
-  lemma) and is a proper coloring (pairwise part: each violated
-  undirected edge costs exactly 1 — both ordered indicators under
-  the `½`-ordered-pair convention — so any violation forces
-  energy ≥ 1 > τ; family-optimal threshold, `τ < 1`).
-* `graph_coloring_stop_sep_valid` — an `EnergyStop` at `τ < 1`
-  PRODUCES a `ValidityCertificate` through
-  `stopping_sound_of_separation` with the separation premise proved
-  above (an instance, not an axiom).
-* `graph_coloring_stop_proper` — the companion theorem carrying the
-  FULL proper-coloring content of the same stop.
+* `energy_threshold_lt_min_penalty_implies_valid` — если энергия — конечная сумма неотрицательных
+ штрафов, каждый ненулевой штраф не меньше `pmin > 0`, а нулевые
+ штрафы влекут допустимость, то энергия `< pmin` даёт допустимость.
+ Это переиспользуемое ядро, покрывающее семейства целочисленных штрафов
+ (штрафы ячеек/дубликатов судоку, пары атак nqueens) в
+ форме посылки: каждое семейство поставляет свои `hviol`/`hvalid`.
+* `graph_coloring_zero_energy_iff_valid` — энергия подсчёта конфликтов
+ `pairwiseEnergy 0 (coloringCoupling edges) y` равна НУЛЮ тогда и только тогда, когда
+ `y` — правильная раскраска `edges` (независимо от смежности: `edges` —
+ Finset упорядоченных пар; внедиагональная посылка `hnodiag`).
+* `graph_coloring_separation` — ПОСЫЛКА РАЗДЕЛЕНИЯ ДОКАЗАНА для
+ семейства раскрасок при любом `τ < 1`: конфигурация с энергией
+ `≤ τ` сохраняет заданные (унарная часть штрафа, через ключевую
+ лемму) и является правильной раскраской (парная часть: каждое нарушенное
+ неориентированное ребро стоит ровно 1 — оба упорядоченных индикатора при
+конвенции `½` упорядоченных пар — так что любое нарушение влечёт
+ энергию ≥ 1 > τ; оптимальный для семейства порог, `τ < 1`).
+* `graph_coloring_stop_sep_valid` — `EnergyStop` при `τ < 1`
+ПРОИЗВОДИТ `ValidityCertificate` через
+`stopping_sound_of_separation` с посылкой разделения, доказанной
+выше (экземпляр, а не аксиома).
+* `graph_coloring_stop_proper` — теорема-компаньон, несущая
+ПОЛНОЕ содержание правильной раскраски того же останова.
 
-## Honest boundaries
+## Честные границы
 
-* The unary constraint slot `C : ι → α → Prop`
-  cannot express the binary edge constraint "colors differ along
-  every edge"; the `ValidityCertificate` below therefore records the
-  unary part (`preserves_givens` + differ from every GIVEN-colored
-  neighbor), while the full proper-coloring content ships as
-  `graph_coloring_stop_proper`. No overclaim is made that the
-  certificate alone encodes proper coloring.
-* LEARNED energies have NO such separation: a low learned energy
-  does NOT imply validity (the zero-field witness in
-  `EnergyStop`: zero energy, invalid
-  board). Acceptance of learned-sampler output is only via an
-  independent validator — the `CRAMAcceptedSolution` route of the
-  `CRAMAcceptedSolution` route.
-* `τ < 1` needs the symmetry premise `hsym` on the ordered edge set
-  (one violated undirected edge contributes two ordered indicators;
-  without symmetry a single directed conflict costs only `½`). The
-  zero-energy iff needs only `hnodiag`.
-* Sudoku/nqueens are NOT separately instantiated here; the general
-  core covers them abstractly in premise-form.
+* Слот унарных ограничений `C : ι → α → Prop`
+ не может выразить бинарное реберное ограничение «цвета различны вдоль
+ каждого ребра»; поэтому `ValidityCertificate` ниже фиксирует
+ унарную часть (`preserves_givens` + отличие от каждого ЗАДАННО раскрашенного
+ соседа), а полное содержание правильной раскраски поставляется как
+ `graph_coloring_stop_proper`. Не делается утверждения, что
+ один сертификат кодирует правильную раскраску.
+* У ОБУЧЕННЫХ энергий НЕТ такого разделения: низкая обученная энергия
+ НЕ влечёт допустимость (свидетель нулевого поля в
+ `EnergyStop`: нулевая энергия, недопустимая
+ доска). Принятие выхода обученного сэмплера — только через
+ независимый валидатор — маршрут `CRAMAcceptedSolution` из
+ маршрута `CRAMAcceptedSolution`.
+* `τ < 1` требует посылку симметрии `hsym` на множестве упорядоченных рёбер
+ (одно нарушенное неориентированное ребро даёт два упорядоченных индикатора;
+ без симметрии один направленный конфликт стоит только `½`). Равенство
+ нулевой энергии iff требует только `hnodiag`.
+* Sudoku/nqueens здесь НЕ конкретизируются отдельно; общее
+ ядро покрывает их абстрактно в форме посылки.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -990,14 +990,14 @@ section General
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- (premise-form) Energy-separation for integer penalty
-sums: if the energy is the finite sum of nonnegative penalties
-(`hpen`), every nonzero penalty is at least `pmin > 0` (`hviol`),
-and zero penalties imply validity (`hvalid`), then an energy below
-`pmin` yields `Valid y`. The premise `hvalid` is one-directional by
-design: only "zero penalties ⇒ valid" is needed; the converse is not
-smuggled in. Reusable across integer-penalty families (coloring
-conflicts here; sudoku/nqueens penalties in premise-form). -/
+/-- (форма посылки) Разделение энергии для целочисленных сумм
+штрафов: если энергия — конечная сумма неотрицательных штрафов
+(`hpen`), каждый ненулевой штраф не меньше `pmin > 0` (`hviol`),
+а нулевые штрафы влекут допустимость (`hvalid`), то энергия ниже
+`pmin` даёт `Valid y`. Посылка `hvalid` по замыслу однонаправленная:
+нужно только «нулевые штрафы ⇒ допустимость»; обратное не
+протаскивается. Переиспользуемо для семейств целочисленных штрафов (конфликты
+раскрасок здесь; штрафы sudoku/nqueens в форме посылки). -/
 theorem energy_threshold_lt_min_penalty_implies_valid
     {κ : Type*} [Fintype κ] {Valid : (ι → α) → Prop}
     (penalty : (ι → α) → κ → ℝ) {pmin : ℝ} (_hpmin : 0 < pmin)
@@ -1020,35 +1020,35 @@ section Coloring
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- Proper coloring, adjacency-agnostic: `y` is proper for the graph
-given by the ordered-pair edge set `edges` when colors differ along
-every edge. `edges` is the ordered representation (the graph is its
-symmetric hull; `hsym` premises make this explicit where needed). -/
+/-- Правильная раскраска, независимо от смежности: `y` правильна для графа,
+заданного множеством рёбер из упорядоченных пар `edges`, когда цвета различны вдоль
+каждого ребра. `edges` — упорядоченное представление (граф — его
+симметричная оболочка; посылки `hsym` делают это явным там, где нужно). -/
 def isProperColoring (edges : Finset (ι × ι)) (y : ι → α) : Prop :=
   ∀ p ∈ edges, y p.1 ≠ y p.2
 
-/-- The coloring coupling: the pairwise kernel realizing the
-conflict-count energy — `K i j a b = 1` exactly on ordered edges with
-equal endpoint colors, `0` otherwise. With the convention
+/-- Связующая раскраска: парное ядро, реализующее энергию
+подсчёта конфликтов — `K i j a b = 1` в точности на упорядоченных рёбрах с
+равными цветами концов, `0` иначе. При конвенции
 (`pairwiseEnergy B K y = Σᵢ B i (y i) + ½·Σ_{i≠j} K i j (y i) (y j)`)
-this energy IS the (half-ordered) conflict count: no separate count
-function is asserted equal to H — H is the conflict count by
-construction. -/
+эта энергия и ЕСТЬ (полуупорядоченный) подсчёт конфликтов: никакая отдельная функция
+подсчёта не утверждена равной H — H есть подсчёт конфликтов по
+построению. -/
 def coloringCoupling (edges : Finset (ι × ι)) : ι → ι → α → α → ℝ :=
   fun i j a b => if (i, j) ∈ edges ∧ a = b then (1 : ℝ) else 0
 
-/-- The unary given-violation penalty: `B i a = 1` when cell `i` has
-a given color and `a` differs from it, `0` otherwise (precoloring
-penalty for the `givens` of the certificate). -/
+/-- Унарный штраф нарушения заданного: `B i a = 1`, когда ячейка `i` имеет
+заданный цвет и `a` отличается от него, `0` иначе (штраф предраскраски
+для `givens` сертификата). -/
 def coloringField (givens : ι → Option α) : ι → α → ℝ :=
   fun i a => if ∃ b, givens i = some b ∧ a ≠ b then (1 : ℝ) else 0
 
-/-- Zero-energy iff validity for the pure coloring family (no unary
-field): the conflict-count energy vanishes exactly on proper
-colorings. Off-diagonal premise `hnodiag` (a diagonal "edge"
-`(i, i)` never has differing endpoint colors, so zero energy cannot
-imply properness there; diagonal pairs contribute nothing to the
-ordered sum). -/
+/-- Нулевая энергия iff допустимость для чистого семейства раскрасок (без унарного
+поля): энергия подсчёта конфликтов обращается в нуль в точности на правильных
+раскрасках. Внедиагональная посылка `hnodiag` (диагональное «ребро»
+`(i, i)` никогда не имеет различных цветов концов, так что нулевая энергия не может
+влечь правильность там; диагональные пары ничего не дают в
+упорядоченную сумму). -/
 theorem graph_coloring_zero_energy_iff_valid (edges : Finset (ι × ι))
     (y : ι → α) (hnodiag : ∀ i, (i, i) ∉ edges) :
     pairwiseEnergy (fun _ _ => (0 : ℝ)) (coloringCoupling edges) y = 0
@@ -1060,7 +1060,7 @@ theorem graph_coloring_zero_energy_iff_valid (edges : Finset (ι × ι))
     fun i => Finset.sum_nonneg fun j _ => hnn i j
   constructor
   · rintro h ⟨a, b⟩ hab hcon
-    -- hab : (a, b) ∈ edges, hcon : y a = y b; derive energy > 0
+    -- hab : (a, b) ∈ edges, hcon : y a = y b; выводим energy > 0
     have hoff : a ≠ b := by
       intro he
       rw [he] at hab
@@ -1096,15 +1096,15 @@ theorem graph_coloring_zero_energy_iff_valid (edges : Finset (ι × ι))
       · rw [if_neg hc]
     rw [pairwiseEnergy, Finset.sum_const_zero, zero_add, hzero, mul_zero]
 
-/-- The separation premise PROVED for the coloring family at any
-`τ < 1`: a configuration `y` with conflict-plus-given energy `≤ τ`
-preserves every given value and is a proper coloring. Unary part via
-the core lemma `energy_threshold_lt_min_penalty_implies_valid` (each
-given violation costs `1`); pairwise part by
-symmetric doubling — a violated undirected edge contributes BOTH
-ordered indicators under the `½` convention, so any violation
-forces energy `≥ 1 > τ` (family-optimal: one violated undirected
-edge costs exactly `1`). -/
+/-- Посылка разделения, ДОКАЗАННАЯ для семейства раскрасок при любом
+`τ < 1`: конфигурация `y` с энергией конфликтов-плюс-заданные `≤ τ`
+сохраняет каждое заданное значение и является правильной раскраской. Унарная часть через
+ключевую лемму `energy_threshold_lt_min_penalty_implies_valid` (каждое
+нарушение заданного стоит `1`); парная часть —
+симметричным удвоением: нарушенное неориентированное ребро даёт ОБА
+упорядоченных индикатора при конвенции `½`, так что любое нарушение
+влечёт энергию `≥ 1 > τ` (оптимально для семейства: одно нарушенное
+неориентированное ребро стоит ровно `1`). -/
 theorem graph_coloring_separation (givens : ι → Option α)
     (edges : Finset (ι × ι)) (τ : ℝ)
     (hsym : ∀ i j, (i, j) ∈ edges → (j, i) ∈ edges)
@@ -1193,13 +1193,13 @@ theorem graph_coloring_separation (givens : ι → Option α)
       linarith
     linarith
 
-/-- An `EnergyStop` for the coloring family at `τ < 1` PRODUCES a
-`ValidityCertificate` — the separation transfer with the premise
-PROVED (this instance, not an axiom): the unary constraint slot
-records "differ from every GIVEN-colored neighbor" plus
-`preserves_givens`. HONEST BOUNDARY: the unary slot cannot express
-the binary edge constraint; the FULL proper-coloring content ships
-as the companion `graph_coloring_stop_proper`. -/
+/-- `EnergyStop` для семейства раскрасок при `τ < 1` ПРОИЗВОДИТ
+`ValidityCertificate` — перенос разделения с посылкой,
+ДОКАЗАННОЙ здесь (экземпляр, а не аксиома): слот унарных ограничений
+фиксирует «отличие от каждого ЗАДАННО раскрашенного соседа» плюс
+`preserves_givens`. ЧЕСТНАЯ ГРАНИЦА: унарный слот не может выразить
+бинарное реберное ограничение; ПОЛНОЕ содержание правильной раскраски поставляется
+компаньоном `graph_coloring_stop_proper`. -/
 def graph_coloring_stop_sep_valid (givens : ι → Option α)
     (edges : Finset (ι × ι)) (τ : ℝ)
     (hsym : ∀ i j, (i, j) ∈ edges → (j, i) ∈ edges)
@@ -1218,10 +1218,10 @@ def graph_coloring_stop_sep_valid (givens : ι → Option α)
       exact fun hc => h2 (hc.trans h1.symm))
     s
 
-/-- The companion theorem carrying the FULL proper-coloring content
-of the same energy stop: the stopped configuration is a proper
-coloring of `edges` (binary constraints — beyond the unary slot of
-`ValidityCertificate`, see `graph_coloring_stop_sep_valid`). -/
+/-- Теорема-компаньон, несущая ПОЛНОЕ содержание правильной раскраски
+того же останова энергии: остановленная конфигурация — правильная
+раскраска `edges` (бинарные ограничения — за пределами унарного слота
+`ValidityCertificate`, см. `graph_coloring_stop_sep_valid`). -/
 theorem graph_coloring_stop_proper (givens : ι → Option α)
     (edges : Finset (ι × ι)) (τ : ℝ)
     (hsym : ∀ i j, (i, j) ∈ edges → (j, i) ∈ edges)
@@ -1233,11 +1233,11 @@ theorem graph_coloring_stop_proper (givens : ι → Option α)
 
 end Coloring
 
-/-! ## Triangle fixture (Fin 3): anchors of the separation -/
+/-! ## Фикстура треугольника (Fin 3): якоря разделения -/
 
 section Fixture
 
-/-- The triangle K₃ as a symmetric ordered edge set (Fin 3). -/
+/-- Треугольник K₃ как симметричное множество упорядоченных рёбер (Fin 3). -/
 private def tri : Finset (Fin 3 × Fin 3) :=
   {(0, 1), (1, 0), (0, 2), (2, 0), (1, 2), (2, 1)}
 
@@ -1248,9 +1248,9 @@ private theorem tri_nodiag : ∀ i : Fin 3, (i, i) ∉ tri := by
   rcases hi with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
     ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rw [h1] at h2 <;> exact absurd h2 (by decide)
 
-/-- Anchor: 2 colors do NOT suffice — no proper 2-coloring of the
-triangle exists (the separation family is non-vacuous: zero-energy
-configurations exist only with ≥ 3 colors). -/
+/-- Якорь: 2 цветов НЕ достаточно — правильной 2-раскраски
+треугольника не существует (семейство разделения непустое: конфигурации нулевой
+энергии существуют только при ≥ 3 цветах). -/
 example : ¬ ∃ y : Fin 3 → Bool, isProperColoring tri y := by
   rintro ⟨y, hy⟩
   have h01 := hy (0, 1) (by simp [tri])
@@ -1260,8 +1260,8 @@ example : ¬ ∃ y : Fin 3 → Bool, isProperColoring tri y := by
   cases h0 : y 0 <;> cases h1 : y 1 <;> cases h2 : y 2 <;>
     simp_all [h0, h1, h2]
 
-/-- Anchor: 3 colors suffice — the identity coloring of the triangle
-has ZERO energy (the `iff` in the zero-separation direction). -/
+/-- Якорь: 3 цветов достаточно — тождественная раскраска треугольника
+имеет НУЛЕВУЮ энергию (`iff` в направлении нулевого разделения). -/
 example : pairwiseEnergy (fun _ _ => (0 : ℝ)) (coloringCoupling tri)
     (fun i => i) = 0 := by
   have hprop : isProperColoring tri (fun i : Fin 3 => i) := by
@@ -1270,8 +1270,8 @@ example : pairwiseEnergy (fun _ _ => (0 : ℝ)) (coloringCoupling tri)
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> simp
   exact (graph_coloring_zero_energy_iff_valid tri _ tri_nodiag).2 hprop
 
-/-- Anchor: the monochrome coloring has conflicts, hence NONZERO
-energy (the `iff` in the converse direction). -/
+/-- Якорь: монохромная раскраска имеет конфликты, а значит НЕБУЛЕВУЮ
+энергию (`iff` в обратном направлении). -/
 example : pairwiseEnergy (fun _ _ => (0 : ℝ)) (coloringCoupling tri)
     (fun _ => (0 : Fin 3)) ≠ 0 := by
   intro hc
@@ -1286,110 +1286,110 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Alternating (z, y) round: strict descent with an inexact latent
+# Чередующийся раунд (z, y): строгий спуск с неточным латентным блоком
 
-The joint latent-visible descent is organized as ALTERNATING ROUNDS
-with per-round tolerances:
+Совместный латентно-видимый спуск организован ЧЕРЕДУЮЩИМИСЯ РАУНДАМИ
+с допусками на раунд:
 
-  round t = z-phase (settle `z` toward `z*` to tolerance η_t) +
-            y-phase (one guarded visible move on computed
-            `K(z_t)`-fields with the COMPOSED guard).
+  раунд t = z-фаза (осадить `z` к `z*` с допуском η_t) +
+            y-фаза (один гейтируемый видимый ход по вычисленным
+            `K(z_t)`-полям с СОСТАВНЫМ гвардом).
 
-Structural fact driving the design: `latentUpdate N m G` and
-`latentEnergy N m G` do NOT depend on the visible state `y`, so the
-latent fixed point `z*` is STATIC across rounds — the coupling is
-one-way (z → visible through `attentionK`), so there is no moving
-latent target and hence no nonzero asymptotic floor; a joint Lyapunov
-function `E_vis + c·‖z−z*‖²` is NOT pursued (it would need the
-z-differentiability the two-phase protocol forbids claiming).
+Структурный факт, движущий дизайн: `latentUpdate N m G` и
+`latentEnergy N m G` НЕ зависят от видимого состояния `y`, поэтому
+латентная неподвижная точка `z*` СТАТИЧНА между раундами — связь
+односторонняя (z → видимое через `attentionK`), так что нет движущейся
+латентной цели, а значит и ненулевого асимптотического пола; совместная функция Ляпунова
+`E_vis + c·‖z−z*‖²` НЕ преследуется (ей нужна
+z-дифференцируемость, которую двухфазный протокол запрещает утверждать).
 
-Main results:
+Основные результаты:
 
-* `alternating_round_nonincreasing` — (ROUND THEOREM,
-  strict form) one full z-then-y round with an INEXACT latent: if
-  the z-phase delivers `‖z_t − z*‖ ≤ η` (premise-form: contracted
-  through the declared softmax-Lipschitz premise
-  `hsoft : |w(z_t) − w(z*)| ≤ Lsm·η`, delivery lemma
-  `LatentEnergy.latent_settle_tolerance`), the computed fields
-  `L̂` of the `K(z_t)`-energy carry numerical error ≤ ε (
-  premise), and the computed margin clears the COMPOSED slack
-  `2·(ε + |S_i|·2κmax·fmax·L_sm·η)` (the `guarded_energy_delta` 2ε plus
-  the `latent_attention_guarded_drop` coupling bound), then the visible energy at the TRUE frozen-z* kernel
-  `pairwiseEnergy B (attentionK κ w(z*) f)` STRICTLY decreases
-  across the round. Composition of `guarded_energy_delta` with
-  `latent_error_couples_field` via the triangle inequality — the
-  frozen statements are used, not restated. Additive over
-  `latent_attention_guarded_drop`: the SEPARATE numerical ε on top
-  of the coupling η and the round packaging.
-* `alternating_zphase_one_step_error` — (η-bookkeeping brick)
-  one z-phase step from ANY state contracts the latent error:
-  `‖latentUpdate N m G z − z*‖ ≤ (Δ/m)·‖z − z*‖` for a fixed point
-  `z*` — per-round tolerances satisfy η_t ≤ q·η_{t−1}, q = Δ/m,
-  WITHOUT restarting (the summability input of the design).
-* `alternating_round_slack_summable` — ROUND-ERROR
-  SUMMABILITY: a round-guard slack sequence with premise-form
-  geometric decay `slack (t+1) ≤ (Δ/m)·slack t` (delivered for
-  the coupling part by `alternating_zphase_one_step_error`) has
-  ALL partial sums bounded by the geometric budget
-  `slack 0 · m/(m−Δ)`.
+* `alternating_round_nonincreasing` — (ТЕОРЕМА О РАУНДЕ,
+ строгая форма) один полный раунд z-затем-y с НЕТОЧНЫМ латентным блоком: если
+ z-фаза доставляет `‖z_t − z*‖ ≤ η` (форма посылки: контракция
+ через объявленную посылку softmax-Липшица
+ `hsoft : |w(z_t) − w(z*)| ≤ Lsm·η`, лемма доставки
+ `LatentEnergy.latent_settle_tolerance`), вычисленные поля
+ `L̂` энергии `K(z_t)` несут численную ошибку ≤ ε (посылка),
+ а вычисленная маржа перекрывает СОСТАВНОЙ зазор
+ `2·(ε + |S_i|·2κmax·fmax·L_sm·η)` (2ε из `guarded_energy_delta` плюс
+ оценка связи `latent_attention_guarded_drop`), тогда видимая энергия на ИСТИННОМ ядре с замороженным z*
+ `pairwiseEnergy B (attentionK κ w(z*) f)` СТРОГО убывает
+ через раунд. Композиция `guarded_energy_delta` с
+`latent_error_couples_field` через неравенство треугольника — замороженные
+утверждения используются, а не переформулируются. Аддитивно поверх
+`latent_attention_guarded_drop`: ОТДЕЛЬНАЯ численная ε сверх
+связи η и упаковки раунда.
+* `alternating_zphase_one_step_error` — (кирпич учёта η)
+ один шаг z-фазы из ЛЮБОГО состояния контрагирует латентную ошибку:
+ `‖latentUpdate N m G z − z*‖ ≤ (Δ/m)·‖z − z*‖` для неподвижной точки
+ `z*` — допуски на раунд удовлетворяют η_t ≤ q·η_{t−1}, q = Δ/m,
+ БЕЗ перезапуска (вход суммируемости дизайна).
+* `alternating_round_slack_summable` — СУММИРУЕМОСТЬ
+ ОШИБКИ РАУНДА: последовательность зазоров гварда раунда с геометрическим
+затуханием в форме посылки `slack (t+1) ≤ (Δ/m)·slack t` (доставляется
+для части связи `alternating_zphase_one_step_error`) имеет
+ ВСЕ частичные суммы, ограниченные геометрическим бюджетом
+`slack 0 · m/(m−Δ)`.
 * `alternating_trajectory_bound` / `alternating_trajectory_
-descent_budget` — TRAJECTORY TELESCOPING: rounds
-  each dropping `d t` (premise-form) telescope to
-  `E (y N) ≤ E (y 0) − Σ d t`; with a bounded-below PREMISE
-  `Emin ≤ E (y t)` the total descent is budgeted by
-  `E (y 0) − Emin` (the floor is a hypothesis, not a conclusion).
-* `alternating_rounds_converge` — TERMINAL FINITE
-  FORM: on a finite configuration space, strictly-decreasing
-  alternating rounds terminate (length ≤ card of the energy
-  image) — the ranking bound reused; the unconditional
-  analytic convergence is not claimed.
+descent_budget` — ТЕЛЕСКОП ТРАЕКТОРИИ: раунды,
+ каждый с падением `d t` (форма посылки), телескопически дают
+ `E (y N) ≤ E (y 0) − Σ d t`; при посылке ОГРАНИЧЕННОСТИ СНИЗУ
+ `Emin ≤ E (y t)` полный спуск ограничен бюджетом
+ `E (y 0) − Emin` (пол — гипотеза, а не заключение).
+* `alternating_rounds_converge` — ТЕРМИНАЛЬНАЯ КОНЕЧНАЯ
+ ФОРМА: на конечном пространстве конфигураций строго убывающие
+ чередующиеся раунды завершаются (длина ≤ мощности образа
+ энергии) — оценка ранжирования переиспользуется; безусловная
+ аналитическая сходимость не утверждается.
 
-## Honest boundaries
+## Честные границы
 
-* PREMISE-FORM throughout: the z-phase inexactness (η, `hsoft`) and
-  the numerical field error (ε) are HYPOTHESES, not conclusions;
-  the softmax-Lipschitz step remains a declared premise, and rejection
-  below the slack carries no information.
-* NO UNCONDITIONAL joint `(z, y)` convergence theorem exists or is
-  claimed: the names `alternating_round_converges` and
-  `visible_descent_joint_z` are NONEXISTENT. What is proven: ONE round,
-  strictly, under premises, plus the premise-form chain/summability
-  statements below.
-* The latent block of a round is inexact but STATIC-TARGETED: the
-  y-independence of `z*` is why no `ε_round/(1−q)` floor appears;
-  a y-dependent latent energy would need a small-gain argument
-  that this file does not provide.
-* The convergence lift stays premise-form and finite: the geometric
-  slack decay and the per-round drops are HYPOTHESES; the energy
-  floor `Emin` is a PREMISE; the terminal statement is the
-  finite/strict form only (length bound via a ranking argument).
-  The UNCONDITIONAL analytic convergence statement
-  `alternating_round_converges` does not exist and stays
-  nonexistent; the near-name
-  `alternating_rounds_converge` (plural) is the finite terminal
-  form and states termination, NOT convergence to a minimizer.
+* ФОРМА ПОСЫЛКИ повсюду: неточность z-фазы (η, `hsoft`) и
+ численная ошибка поля (ε) — ГИПОТЕЗЫ, а не заключения;
+ шаг softmax-Липшица остаётся объявленной посылкой, а отказ
+ ниже зазора не несёт информации.
+* БЕЗУСЛОВНОЙ теоремы совместной сходимости `(z, y)` не существует и
+ она не утверждается: имена `alternating_round_converges` и
+ `visible_descent_joint_z` НЕ СУЩЕСТВУЮТ. Доказано: ОДИН раунд,
+ строго, при посылках, плюс утверждения о цепи/суммируемости
+ в форме посылки ниже.
+* Латентный блок раунда неточен, но со СТАТИЧНОЙ ЦЕЛЬЮ: независимость
+ `z*` от y — причина, почему не появляется пол `ε_round/(1−q)`;
+ латентная энергия, зависящая от y, потребовала бы аргумента о малом усилении,
+ которого этот файл не предоставляет.
+* Подъём сходимости остаётся в форме посылки и конечным: геометрическое
+ затухание зазора и падения на раунд — ГИПОТЕЗЫ; пол энергии
+ `Emin` — ПОСЫЛКА; терминальное утверждение — только
+ конечная/строгая форма (оценка длины через аргумент ранжирования).
+ БЕЗУСЛОВНОЕ аналитическое утверждение о сходимости
+ `alternating_round_converges` не существует и остаётся
+ несуществующим; почти-имя
+ `alternating_rounds_converge` (во множественном числе) — конечная терминальная
+ форма и утверждает завершение, а НЕ сходимость к минимизатору.
 -/
 
 namespace Hagi.Model.EnergyReasoning
 
 open Hagi.Energy (localField pairwiseEnergy)
 
-/-! ## The round theorem -/
+/-! ## Теорема о раунде -/
 section Round
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*}
 
-/-- **`alternating_round_nonincreasing`** — (ROUND THEOREM,
-strict form) one full z-then-y round with an inexact latent: with
-the z-phase settled-state weights `w1 = w(z_t)` within `Lsm·η` of
-the fixed-point weights `w2 = w(z*)` (premise-form delivery: η is
-the settle tolerance of `latent_settle_tolerance`, composed through
-the declared softmax-Lipschitz premise), computed fields `L̂` of the
-`K(z_t)`-energy within ε of the exact ones (numerical
-premise), and the computed margin clearing the COMPOSED slack
-`2·(ε + |S_i|·2κmax·fmax·(Lsm·η))`, the visible energy at the TRUE
-frozen-z* kernel STRICTLY decreases across the round. -/
+/-- **`alternating_round_nonincreasing`** — (ТЕОРЕМА О РАУНДЕ,
+строгая форма) один полный раунд z-затем-y с неточным латентным блоком: если
+веса осаждённого состояния z-фазы `w1 = w(z_t)` в пределах `Lsm·η` от
+весов неподвижной точки `w2 = w(z*)` (доставка в форме посылки: η —
+допуск осаждения из `latent_settle_tolerance`, скомпонованный через
+объявленную посылку softmax-Липшица), вычисленные поля `L̂`
+энергии `K(z_t)` в пределах ε от точных (численная
+посылка), а вычисленная маржа перекрывает СОСТАВНОЙ зазор
+`2·(ε + |S_i|·2κmax·fmax·(Lsm·η))`, то видимая энергия на ИСТИННОМ
+ядре с замороженным z* СТРОГО убывает через раунд. -/
 theorem alternating_round_nonincreasing [Nonempty α]
     (B : ι → α → ℝ) (κ : ι → ι → ℝ) (w1 w2 : ι → ι → ℝ) (f : α → α → ℝ)
     {κmax fmax Lsm η ε : ℝ} (hκ : ∀ i j, 0 ≤ κ i j ∧ κ i j ≤ κmax)
@@ -1430,18 +1430,18 @@ theorem alternating_round_nonincreasing [Nonempty α]
 
 end Round
 
-/-! ## The η-bookkeeping brick -/
+/-! ## Кирпич учёта η -/
 section ZPhase
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **`alternating_zphase_one_step_error`** — (η-bookkeeping
-brick) one z-phase step contracts the latent error toward the
-(y-independent, static) fixed point: for `latentUpdate N m G zstar =
-zstar`, `‖latentUpdate N m G z − zstar‖ ≤ (Δ/m)·‖z − zstar‖`. This
-is the summability input of the design (per-round tolerance
-η_t ≤ q·η_{t−1}, q = Δ/m, without restarting the settle loop); the
-summable-series statement itself is NOT claimed here. -/
+/-- **`alternating_zphase_one_step_error`** — (кирпич учёта
+η) один шаг z-фазы контрагирует латентную ошибку к
+(независимой от y, статической) неподвижной точке: при `latentUpdate N m G zstar =
+zstar`, `‖latentUpdate N m G z − zstar‖ ≤ (Δ/m)·‖z − zstar‖`. Это
+вход суммируемости дизайна (допуск на раунд
+η_t ≤ q·η_{t−1}, q = Δ/m, без перезапуска цикла осаждения); само
+утверждение о суммируемом ряде здесь НЕ утверждается. -/
 theorem alternating_zphase_one_step_error (N : ι → Finset ι) (m : ℝ) (G : ι)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
     (zstar z : ι → ℝ) (hz : latentUpdate N m G zstar = zstar) :
@@ -1452,7 +1452,7 @@ theorem alternating_zphase_one_step_error (N : ι → Finset ι) (m : ℝ) (G : 
 
 end ZPhase
 
-/-! ## Round-error summability (geometric slack budget) -/
+/-! ## Суммируемость ошибки раунда (бюджет геометрического зазора) -/
 section SlackSummable
 
 private theorem slack_partial_sum {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1)
@@ -1481,13 +1481,13 @@ private theorem slack_partial_sum {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q < 1)
           field_simp
           nlinarith [hqn, h5, h3]
 
-/-- **`alternating_round_slack_summable`** — (ROUND-ERROR SUMMABILITY) the composed round-guard slack with
-geometric decay (premise-form `slack (t+1) ≤ (Δ/m)·slack t`; the
-delivery for the C·η_t part is `alternating_zphase_one_step_error`)
-has ALL partial sums bounded by the geometric-series budget
-`slack 0 * m/(m−Δ)`. Premise-form: the decay is a HYPOTHESIS; the
-chain from latent-error contraction to slack decay is documented,
-not claimed here. -/
+/-- **`alternating_round_slack_summable`** — (СУММИРУЕМОСТЬ ОШИБКИ РАУНДА) составной зазор гварда раунда с
+геометрическим затуханием (форма посылки `slack (t+1) ≤ (Δ/m)·slack t`;
+доставка для части C·η_t — `alternating_zphase_one_step_error`)
+имеет ВСЕ частичные суммы, ограниченные бюджетом геометрического ряда
+`slack 0 * m/(m−Δ)`. Форма посылки: затухание — ГИПОТЕЗА;
+цепь от контракции латентной ошибки к затуханию зазора задокументирована,
+а не утверждается здесь. -/
 theorem alternating_round_slack_summable {Δ : ℕ} {m : ℝ}
     (hm : 0 < m) (hΔm : (Δ : ℝ) < m)
     (slack : ℕ → ℝ) (hs0 : 0 ≤ slack 0)
@@ -1514,16 +1514,16 @@ theorem alternating_round_slack_summable {Δ : ℕ} {m : ℝ}
 
 end SlackSummable
 
-/-! ## Trajectory telescoping and the descent budget -/
+/-! ## Телескоп траектории и бюджет спуска -/
 section Trajectory
 
 variable {γ : Type*}
 
-/-- **`alternating_trajectory_bound`** — (TRAJECTORY
-TELESCOPING) a trajectory of rounds `y 0, y 1, …` each satisfying
-the strict-drop premise with per-round drop `d t` (premise-form)
-telescopes: the final visible energy is at most the initial minus
-the total drop. -/
+/-- **`alternating_trajectory_bound`** — (ТЕЛЕСКОП
+ТРАЕКТОРИИ) траектория раундов `y 0, y 1, …`, каждый из которых удовлетворяет
+посылке строгого падения с падением на раунд `d t` (форма посылки),
+телескопически даёт: конечная видимая энергия не больше начальной минус
+суммарное падение. -/
 theorem alternating_trajectory_bound {E : γ → ℝ} (y : ℕ → γ)
     (d : ℕ → ℝ) (N : ℕ)
     (hstep : ∀ t < N, E (y (t + 1)) ≤ E (y t) - d t) :
@@ -1546,16 +1546,16 @@ theorem alternating_trajectory_bound {E : γ → ℝ} (y : ℕ → γ)
       linarith
   exact hkey N hstep
 
-/-- **`alternating_trajectory_descent_budget`** — (floor corollary) with the visible energy BOUNDED BELOW by `Emin`
-(the honest floor premise — nonneg or bounded-below by
-construction; a HYPOTHESIS, not a conclusion), the total descent
-of a strictly-dropping trajectory is bounded: Σ drops ≤
-`E (y 0) − Emin`. Combined with `alternating_round_slack_
-summable`: a per-round drop `d t = c − slack t` with geometric
-slack gives the cumulative descent budget `c·N − slack 0·m/(m−Δ)
-≤ E (y 0) − Emin`, bounding the achievable number of guarded
-rounds (remark, not a theorem — packaging the per-round premises
-as a chain is the recorded next statement). -/
+/-- **`alternating_trajectory_descent_budget`** — (следствие о поле) при видимой энергии, ОГРАНИЧЕННОЙ СНИЗУ `Emin`
+(честная посылка пола — неотрицательность или ограниченность снизу по
+построению; ГИПОТЕЗА, а не заключение), полный спуск
+строго убывающей траектории ограничен: Σ падений ≤
+`E (y 0) − Emin`. В сочетании с `alternating_round_slack_
+summable`: a per-round drop `d t = c − slack t` с геометрическим
+зазором даёт кумулятивный бюджет спуска `c·N − slack 0·m/(m−Δ)
+≤ E (y 0) − Emin`, ограничивая достижимое число гейтируемых
+раундов (замечание, а не теорема — упаковка посылок на раунд
+в цепь — следующее записанное утверждение). -/
 theorem alternating_trajectory_descent_budget {E : γ → ℝ} (y : ℕ → γ)
     (d : ℕ → ℝ) (N : ℕ) (Emin : ℝ)
     (hfloor : ∀ t, Emin ≤ E (y t))
@@ -1567,27 +1567,27 @@ theorem alternating_trajectory_descent_budget {E : γ → ℝ} (y : ℕ → γ)
 
 end Trajectory
 
-/-! ## Terminal statement, finite form -/
+/-! ## Терминальное утверждение, конечная форма -/
 section TerminalFinite
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
 omit [DecidableEq α] in
-/-- **`alternating_rounds_converge`** — (TERMINAL
-FINITE FORM) on a finite configuration space, a trajectory of
-alternating rounds along which the visible energy at the TRUE
-frozen-z* kernel `pairwiseEnergy B (attentionK κ w f)` strictly
-decreases at every pair has length at most the number of DISTINCT
-energy values — the ranking bound reused
-(`greedy_strict_search_terminates` cited, not restated). Hence an
-infinite strictly-improving alternating run CANNOT exist: the
-process reaches a round where the composed guard fails (a STALL —
-the honest terminal outcome; NOT a global-minimum claim).
-Relation to the pinned negative: the UNCONDITIONAL analytic
-convergence statement alternating_round_converges does NOT
-exist; this finite/strict version claims
-TERMINATION only. -/
+/-- **`alternating_rounds_converge`** — (ТЕРМИНАЛЬНАЯ
+КОНЕЧНАЯ ФОРМА) на конечном пространстве конфигураций траектория
+чередующихся раундов, вдоль которой видимая энергия на ИСТИННОМ
+ядре с замороженным z* `pairwiseEnergy B (attentionK κ w f)` строго
+убывает на каждой паре, имеет длину не больше числа РАЗЛИЧНЫХ
+значений энергии — оценка ранжирования переиспользуется
+(`greedy_strict_search_terminates` цитируется, а не переформулируется). Следовательно, бесконечный
+строго улучшающий чередующийся запуск НЕ МОЖЕТ существовать: процесс
+достигает раунда, где составной гвард отказывает (ЗАЯТИЕ —
+честный терминальный исход; НЕ утверждение о глобальном минимуме).
+Отношение к закреплённому негативу: БЕЗУСЛОВНОЕ аналитическое
+утверждение о сходимости alternating_round_converges НЕ
+существует; эта конечная/строгая версия утверждает
+только ЗАВЕРШЕНИЕ. -/
 theorem alternating_rounds_converge (B : ι → α → ℝ) (κ : ι → ι → ℝ)
     (w : ι → ι → ℝ) (f : α → α → ℝ) (l : List (ι → α))
     (h : l.Pairwise (fun a b =>
@@ -1600,13 +1600,13 @@ theorem alternating_rounds_converge (B : ι → α → ℝ) (κ : ι → ι → 
 
 end TerminalFinite
 
-/-! ## Numeric anchors -/
+/-! ## Числовые якоря -/
 section Anchors
 
-/-- ANCHOR (geometric slack sum numeric check): slack t = (1/2)^t
-(q = Δ/m = 1/2, Δ = 1, m = 2): the budget is slack 0 * m/(m−Δ) = 2,
-and the partial sum Σ_{t<5} (1/2)^t = 31/16 ≤ 2 through the
-theorem itself. -/
+/-- ЯКОРЬ (численная проверка суммы геометрического зазора): slack t = (1/2)^t
+(q = Δ/m = 1/2, Δ = 1, m = 2): бюджет равен slack 0 * m/(m−Δ) = 2,
+а частичная сумма Σ_{t<5} (1/2)^t = 31/16 ≤ 2 через саму
+теорему. -/
 example : ∑ t ∈ Finset.range 5, (1 / 2 : ℝ) ^ t ≤ 2 := by
   have h := alternating_round_slack_summable (Δ := 1) (m := 2)
     (by norm_num) (by norm_num) (fun t => (1 / 2 : ℝ) ^ t) (by norm_num)
@@ -1614,8 +1614,8 @@ example : ∑ t ∈ Finset.range 5, (1 / 2 : ℝ) ^ t ≤ 2 := by
   simp at h
   linarith
 
-/-- ANCHOR (trajectory telescoping numeric check): E = 10 − t,
-d = 1, N = 3: final 7 ≤ 10 − 3 through the theorem itself. -/
+/-- ЯКОРЬ (численная проверка телескопа траектории): E = 10 − t,
+d = 1, N = 3: окончательно 7 ≤ 10 − 3 через саму теорему. -/
 example : (fun t => (10 : ℝ) - t) 3
     ≤ (fun t => (10 : ℝ) - t) 0 - ∑ _t ∈ Finset.range 3, (1 : ℝ) := by
   have h := alternating_trajectory_bound (E := fun t => (10 : ℝ) - t)
@@ -1626,22 +1626,22 @@ example : (fun t => (10 : ℝ) - t) 3
 
 end Anchors
 
-/-! ## Fixtures and witnesses -/
+/-! ## Фикстуры и свидетели -/
 section Fixture
 
-/-- **`fan2`** — agreement value-coupling on `Bool`
-(`f a b = −1` iff `a = b`). -/
+/-- **`fan2`** — связывание значений-согласования на `Bool`
+(`f a b = −1` тогда и только тогда, когда `a = b`). -/
 noncomputable def fan2 : Bool → Bool → ℝ := fun a b => if a = b then -1 else 0
 
-/-- **`yan2`** — disagreeing fixture on `Fin 2` (cell 0 ≠ cell 1). -/
+/-- **`yan2`** — несовпадающая фикстура на `Fin 2` (ячейка 0 ≠ ячейка 1). -/
 noncomputable def yan2 : Fin 2 → Bool := ![true, false]
 
-/-- Numeric anchor (Fin 2 / Bool, APPLIED through the round theorem):
-with constant weights (`w1 = w2`, so the latent slack `Lsm·η = 0`),
-exact fields (ε = 0) and the agreement kernel, moving cell 0 of
-`![true, false]` to `false` AGREES with cell 1 and STRICTLY drops
-the energy `0 → −2` — the round theorem fires on a concrete
-instance, not just a norm_num identity. -/
+/-- Числовой якорь (Fin 2 / Bool, ПРИМЕНЁН через теорему о раунде):
+при постоянных весах (`w1 = w2`, так что латентный зазор `Lsm·η = 0`),
+точных полях (ε = 0) и ядре согласования перемещение ячейки 0
+`![true, false]` в `false` СОГЛАСУЕТСЯ с ячейкой 1 и СТРОГО понижает
+энергию `0 → −2` — теорема о раунде срабатывает на конкретном
+экземпляре, а не только на тождестве norm_num. -/
 example : pairwiseEnergy (fun _ _ => (0:ℝ))
     (attentionK (fun _ _ => (1:ℝ)) (fun _ _ => (1:ℝ)) fan2)
     (Function.update yan2 0 false)

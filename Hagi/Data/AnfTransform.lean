@@ -7,49 +7,49 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# ANF/Möbius (Zhegalkin) transform: the compiler-correctness core
+# Преобразование ANF/Мёбиуса (Жегалкина): ядро корректности компилятора
 
-The Python V3 compiler
-side synthesizes Boolean functions into ANF (algebraic normal form)
-via the Möbius/Zhegalkin butterfly and evaluates back; this module
-lands the ANF CORE bridge on the Lean side, over the exact Boolean
-Venn carriers' ambient function space `(Fin n → Bool) → Bool`
-(truth tables over a finite type — the `Hagi.Data.BoolVenn` masks
-are the `n = 2` instance of this carrier).
+Сторона компилятора Python V3
+синтезирует булевы функции в ANF (алгебраическая нормальная форма)
+через бабочку Мёбиуса/Жегалкина и вычисляет обратно; этот модуль
+закрепляет ЯДРО моста ANF на стороне Lean над ambient-пространством функций
+точных булевых носителей Venn `(Fin n → Bool) → Bool`
+(таблицы истинности над конечным типом — маски `Hagi.Data.BoolVenn`
+— это экземпляр `n = 2` этого носителя).
 
-Contents:
+Содержание:
 
-- `anfTransform`: the Zhegalkin transform as the recursive butterfly
-  on the last coordinate — `T f = (T f₀, T f₀ ⊕ T f₁)` where `f₀`
-  (`f₁`) is the `last = false` (`true`) half of the truth table.
-  Computable definition; `anf_snoc_false`/`anf_snoc_true` are its
-  computation rules at a `Fin.snoc` point.
-- `anf_add`: the transform is linear over pointwise xor (GF(2)).
-- `anf_inversion`: the correctness core — the transform is an
-  INVOLUTION (`T (T f) = f` for every `n`): the Möbius inversion on
-  the Boolean lattice, proved by the butterfly induction (false
-  half: IH; true half: linearity + GF(2) cancellation
-  `a ⊕ (a ⊕ b) = b`).
-- `anf_subcube`: the truth-table-derived characterization — the
-  ANF coefficient at `S` is the parity of `f` over the subcube
-  `{x | x ⊆ S}` (`c_S = ⊕_{x ⊆ S} f(x)`), stated in `ZMod 2`
-  parity arithmetic (`anfBit`), via the image-split of the subcube
-  at the last coordinate (`Finset.sum_image`/`sum_union`).
-- `anfEval` + `anf_eval_eq`: evaluating the ANF (the xor of the
-  coefficient monomials — the transform itself, since a monomial
-  `∧_{i ∈ S} xᵢ` at `x` survives exactly on `S ⊆ x`) reproduces
-  `f`: the compile roundtrip `eval ∘ transform = id`, the seed of
-  the ANF-compiler correctness story (truth table ↔ ANF synthesis).
-- `anfFin2_xor`, `anfFin2_and`, `anfFin2_xor_coeffs`: numeric
-  anchors on the `Fin 2` XOR/AND truth tables (decide): transform →
-  eval → original, and the XOR coefficient spot check (constant
-  term false, single-variable term true — the canonical linear ANF).
+- `anfTransform`: преобразование Жегалкина как рекурсивная бабочка
+   по последней координате — `T f = (T f₀, T f₀ ⊕ T f₁)`, где `f₀`
+  (`f₁`) — половина таблицы истинности с `last = false` (`true`).
+   Вычислимое определение; `anf_snoc_false`/`anf_snoc_true` — его
+   правила вычисления в точке `Fin.snoc`.
+- `anf_add`: преобразование линейно относительно поточечного xor (GF(2)).
+- `anf_inversion`: ядро корректности — преобразование есть
+   ИНВОЛЮЦИЯ (`T (T f) = f` для каждого `n`): обращение Мёбиуса на
+  булевой решётке, доказано индукцией по бабочке (половина false:
+   IH; половина true: линейность + сокращение в GF(2)
+   `a ⊕ (a ⊕ b) = b`).
+- `anf_subcube`: характеризация через таблицу истинности — коэффициент ANF
+   при `S` есть чётность `f` по подкубу
+   `{x | x ⊆ S}` (`c_S = ⊕_{x ⊆ S} f(x)`), сформулированная в арифметике
+   чётности `ZMod 2` (`anfBit`), через разбиение образа подкба
+  по последней координате (`Finset.sum_image`/`sum_union`).
+- `anfEval` + `anf_eval_eq`: вычисление ANF (xor
+   мономов-коэффициентов — само преобразование, так как моном
+  `∧_{i ∈ S} xᵢ` в точке `x` выживает ровно при `S ⊆ x`) воспроизводит
+  `f`: круговой проход компиляции `eval ∘ transform = id`, зародыш
+  истории корректности ANF-компилятора (таблица истинности ↔ синтез ANF).
+- `anfFin2_xor`, `anfFin2_and`, `anfFin2_xor_coeffs`: числовые
+   якоря на таблицах истинности XOR/AND для `Fin 2` (decide): преобразование →
+   вычисление → оригинал и выборочная проверка коэффициентов XOR (константный
+   член false, член с одной переменной true — каноническая линейная ANF).
 
-Honest scope (follow-up work): `compose3`, context
-signatures, argument ranges, and collision abstention are NOT
-claimed here — only the core transform/involution/roundtrip. The
-Walsh–Hadamard `vennWalsh` (`Hagi.Data.BoolVenn`) is a
-different transform (±1 character spectrum over ℤ); the ANF
+Честная область действия (последующая работа): `compose3`, контекстные
+сигнатуры, диапазоны аргументов и воздержание при коллизии ЗДЕСЬ
+НЕ утверждаются — только ядро: преобразование/инволюция/круговой проход. Уолша–Адамара
+`vennWalsh` (`Hagi.Data.BoolVenn`) — другое преобразование (спектр характеров ±1 над ℤ); ANF-преобразование —
+бабочка GF(2).
 transform is the GF(2) butterfly.
 -/
 
@@ -57,10 +57,10 @@ namespace Hagi.Data.AnfTransform
 
 /-! ## The butterfly definition and its computation rules -/
 
-/-- The Zhegalkin (Möbius/ANF) transform as the recursive butterfly:
-split the truth table into the `last = false` half `f₀` and the
-`last = true` half `f₁`; the transform is `(T f₀, T f₀ ⊕ T f₁)`.
-Computable; at `n = 0` it is the identity. -/
+/-- Преобразование Жегалкина (Мёбиуса/ANF) как рекурсивная бабочка:
+разделить таблицу истинности на половину `last = false` `f₀` и
+половину `last = true` `f₁`; преобразование есть `(T f₀, T f₀ ⊕ T f₁)`.
+Вычислимо; при `n = 0` это тождество. -/
 def anfTransform : {n : ℕ} → ((Fin n → Bool) → Bool) → ((Fin n → Bool) → Bool)
   | 0, f => f
   | n + 1, f => fun S =>
@@ -69,8 +69,8 @@ def anfTransform : {n : ℕ} → ((Fin n → Bool) → Bool) → ((Fin n → Boo
           anfTransform (fun t => f (Fin.snoc t true)) (Fin.init S)
       else anfTransform (fun t => f (Fin.snoc t false)) (Fin.init S)
 
-/-- Computation rule of the butterfly at a `Fin.snoc` point
-(definitional: `Fin.snoc_last` + `Fin.init_snoc`). -/
+/-- Правило вычисления бабочки в точке `Fin.snoc`
+(дефинициально: `Fin.snoc_last` + `Fin.init_snoc`). -/
 theorem anf_snoc {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
     (t : Fin n → Bool) (b : Bool) :
     anfTransform f (Fin.snoc t b) =
@@ -80,8 +80,8 @@ theorem anf_snoc {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
       else anfTransform (fun t => f (Fin.snoc t false)) t) := by
   simp only [anfTransform, Fin.snoc_last, Fin.init_snoc]
 
-/-- False-half computation rule: the coefficient at `snoc t false`
-is the transform of the false half. -/
+/-- Правило вычисления для половины false: коэффициент в `snoc t false`
+равен преобразованию половины false. -/
 theorem anf_snoc_false {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
     (t : Fin n → Bool) :
     anfTransform f (Fin.snoc t false)
@@ -91,8 +91,8 @@ theorem anf_snoc_false {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
   · next h => exact absurd h (by simp)
   · rfl
 
-/-- True-half computation rule: the coefficient at `snoc t true`
-is `false`-half transform ⊕ `true`-half transform. -/
+/-- Правило вычисления для половины true: коэффициент в `snoc t true`
+равен преобразованию половины `false` ⊕ преобразованию половины `true`. -/
 theorem anf_snoc_true {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
     (t : Fin n → Bool) :
     anfTransform f (Fin.snoc t true)
@@ -103,16 +103,16 @@ theorem anf_snoc_true {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool)
   · rfl
   · next h => exact absurd h (by simp)
 
-/-- GF(2) four-term shuffle (decide-level; Mathlib has no
-`Std.Commutative Bool.xor` instances to delegate to). -/
+/-- Перетасовка четырёх членов GF(2) (на уровне decide; в Mathlib нет
+экземпляров `Std.Commutative Bool.xor`, к которым можно было бы прибегнуть). -/
 theorem anf_xor4 (a b c d : Bool) :
     ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
 /-! ## Linearity and the involution -/
 
-/-- Linearity: the transform is additive over pointwise xor —
-GF(2)-linearity of the butterfly. -/
+/-- Линейность: преобразование аддитивно относительно поточечного xor —
+GF(2)-линейность бабочки. -/
 theorem anf_add {n : ℕ} (g h : (Fin n → Bool) → Bool) :
     ∀ S, anfTransform (fun S => g S ^^ h S) S
       = (anfTransform g S ^^ anfTransform h S) := by
@@ -133,12 +133,12 @@ theorem anf_add {n : ℕ} (g h : (Fin n → Bool) → Bool) :
         ih (fun s => g (Fin.snoc s true)) (fun s => h (Fin.snoc s true)) t,
         anf_xor4]
 
-/-- THE correctness core: the Zhegalkin transform is an involution
-— applying it twice returns the original truth table. This is the
-Möbius inversion on the Boolean lattice (the textbook
-`Σ_{T⊆S} Σ_{U⊆T} ≡ 1 mod 2` argument, realized structurally: the
-false half is the IH outright, the true half is linearity
-`anf_add` plus the GF(2) cancellation `a ⊕ (a ⊕ b) = b`). -/
+/-- ЯДРО корректности: преобразование Жегалкина — инволюция:
+применённое дважды, оно возвращает исходную таблицу истинности. Это
+обращение Мёбиуса на булевой решётке (учебный аргумент
+`Σ_{T⊆S} Σ_{U⊆T} ≡ 1 mod 2`, реализованный структурно: половина
+false — прямо IH, половина true — линейность
+`anf_add` плюс сокращение в GF(2) `a ⊕ (a ⊕ b) = b`). -/
 theorem anf_inversion {n : ℕ} (f : (Fin n → Bool) → Bool) :
     anfTransform (anfTransform f) = f := by
   induction n with
@@ -167,13 +167,13 @@ theorem anf_inversion {n : ℕ} (f : (Fin n → Bool) → Bool) :
 
 /-! ## The subcube parity characterization -/
 
-/-- The subcube below `S`: the truth-table points `x ⊆ S`
-(pointwise implication). -/
+/-- Подкуб под `S`: точки таблицы истинности `x ⊆ S`
+(поточечная импликация). -/
 def subcube {n : ℕ} (S : Fin n → Bool) : Finset (Fin n → Bool) :=
   Finset.univ.filter (fun x => ∀ i, x i → S i)
 
-/-- The false half of a subcube is the snoc-false image of the
-smaller subcube. -/
+/-- Половина false подкуба есть образ snoc-false
+меньшего подкба. -/
 theorem subcube_snoc_false {n : ℕ} (t : Fin n → Bool) :
     subcube (Fin.snoc t false)
       = (subcube t).image
@@ -197,8 +197,8 @@ theorem subcube_snoc_false {n : ℕ} (t : Fin n → Bool) :
       simpa [Fin.snoc_castSucc] using hx' j hj
     | last => exact absurd hi (by simp [Fin.snoc_last])
 
-/-- The full subcube splits at the last coordinate into the two
-snoc images (disjoint: the halves differ at the last bit). -/
+/-- Полный подкуб расщепляется по последней координате на два
+образа snoc (непересекающиеся: половины различаются в последнем бите). -/
 theorem subcube_snoc_true {n : ℕ} (t : Fin n → Bool) :
     subcube (Fin.snoc t true)
       = ((subcube t).image
@@ -238,8 +238,8 @@ theorem anfSnocInjOn {n : ℕ} (c : Bool) (s : Finset (Fin n → Bool)) :
   intro a _ b _ h
   simpa [Fin.init_snoc] using congrArg Fin.init h
 
-/-- The two snoc images are disjoint (the halves differ at the last
-bit). -/
+/-- Два образа snoc не пересекаются (половины различаются в последнем
+бите). -/
 theorem anfDisjointSnocImages {n : ℕ} (t : Fin n → Bool) :
     Disjoint ((subcube t).image
         (fun x => (Fin.snoc x false : Fin (n + 1) → Bool)))
@@ -259,10 +259,10 @@ theorem anfBit_xor (a b : Bool) :
     anfBit (a ^^ b) = (anfBit a + anfBit b) := by
   unfold anfBit; cases a <;> cases b <;> decide
 
-/-- The truth-table-derived characterization: the ANF coefficient
-at `S` is the parity of `f` over the subcube `x ⊆ S` — the textbook
-`c_S = ⊕_{x ⊆ S} f(x)`. The butterfly definition and the subcube
-sum are the same transform. -/
+/-- Характеризация через таблицу истинности: коэффициент ANF
+при `S` есть чётность `f` по подкубу `x ⊆ S` — учебная формула
+`c_S = ⊕_{x ⊆ S} f(x)`. Определение через бабочку и сумма по подкубу
+— одно и то же преобразование. -/
 theorem anf_subcube : ∀ {n : ℕ} (f : (Fin n → Bool) → Bool)
     (S : Fin n → Bool), anfBit (anfTransform f S)
       = (∑ x ∈ subcube S, anfBit (f x)) := by
@@ -296,16 +296,16 @@ theorem anf_subcube : ∀ {n : ℕ} (f : (Fin n → Bool) → Bool)
 
 /-! ## Evaluation and the compile roundtrip -/
 
-/-- ANF evaluation: the polynomial `⊕_S c_S · ∧_{i ∈ S} xᵢ`. The
-monomial at `x` survives exactly on `S ⊆ x`, so the evaluation sum
-IS the transform of the coefficient table at `x`. -/
+/-- Вычисление ANF: полином `⊕_S c_S · ∧_{i ∈ S} xᵢ`. Моном
+в `x` выживает ровно при `S ⊆ x`, поэтому сумма вычисления
+ЕСТЬ преобразование таблицы коэффициентов в `x`. -/
 def anfEval {n : ℕ} (c : (Fin n → Bool) → Bool) (x : Fin n → Bool) :
     Bool := anfTransform c x
 
-/-- The compiler-correctness seed: synthesizing ANF coefficients
-from the truth table (`anfTransform`) and evaluating the ANF back
-(`anfEval`) returns the original function — the truth table ↔ ANF
-roundtrip, for every `n`. -/
+/-- Зародыш корректности компилятора: синтез коэффициентов ANF
+из таблицы истинности (`anfTransform`) и вычисление ANF обратно
+(`anfEval`) возвращают исходную функцию — круговой проход
+таблица истинности ↔ ANF для каждого `n`. -/
 theorem anf_eval_eq {n : ℕ} (f : (Fin n → Bool) → Bool) :
     ∀ x, anfEval (anfTransform f) x = f x := by
   intro x
@@ -313,25 +313,25 @@ theorem anf_eval_eq {n : ℕ} (f : (Fin n → Bool) → Bool) :
 
 /-! ## Numeric anchors on the two-variable (Fin 2) truth tables -/
 
-/-- Anchor (XOR): transform → eval → original on the `Fin 2` XOR
-truth table — the canonical linear ANF carrier. -/
+/-- Якорь (XOR): преобразование → вычисление → оригинал на таблице истинности XOR `Fin 2`
+— канонический носитель линейной ANF. -/
 theorem anfFin2_xor :
     anfEval (anfTransform (fun x : Fin 2 → Bool => x 0 ^^ x 1))
       = (fun x : Fin 2 → Bool => x 0 ^^ x 1) := by
   funext x
   rw [anf_eval_eq]
 
-/-- Anchor (AND): transform → eval → original on the `Fin 2` AND
-truth table — the canonical degree-2 ANF carrier. -/
+/-- Якорь (AND): преобразование → вычисление → оригинал на таблице истинности AND `Fin 2`
+— канонический носитель ANF степени 2. -/
 theorem anfFin2_and :
     anfEval (anfTransform (fun x : Fin 2 → Bool => x 0 && x 1))
       = (fun x : Fin 2 → Bool => x 0 && x 1) := by
   funext x
   rw [anf_eval_eq]
 
-/-- Coefficient spot check (XOR): the constant coefficient is
-`false` and the single-variable coefficient `{0}` is `true` — the
-transform of XOR is the linear ANF `x₀ ⊕ x₁` (decide). -/
+/-- Выборочная проверка коэффициентов (XOR): константный коэффициент
+равен `false`, а коэффициент при одной переменной `{0}` равен `true` —
+преобразование XOR есть линейная ANF `x₀ ⊕ x₁` (decide). -/
 theorem anfFin2_xor_coeffs :
     anfTransform (fun x : Fin 2 → Bool => x 0 ^^ x 1) (fun _ => false)
       = false ∧
@@ -344,48 +344,48 @@ end Hagi.Data.AnfTransform
 set_option linter.style.header false
 
 /-!
-# ANF composition (compose3 seed) with guarded support
+# Композиция ANF (зародыш compose3) с защищённым носителем
 
-Track E5 ladder rung 2 (rung 1: `compose3`). The
-Python V3 compiler composes Boolean stencil functions via
-`compose3(f, g, h) = f(g(x), h(x))` nests over ANF-compiled truth
-tables. This module lands the SEED case honestly on the
-`Hagi.Data.AnfTransform` carriers:
+Ступень 2 лестницы E5 (ступень 1: `compose3`). Компилятор
+Python V3 компонует булевы функции-стенсилы через
+гнёзда `compose3(f, g, h) = f(g(x), h(x))` над таблицами истинности, скомпилированными в ANF.
+Этот модуль честно закрепляет случай ЗАРОДЫША на носителях
+`Hagi.Data.AnfTransform`:
 
-- `anfCompose`: the truth-table-level composition — outer
-  `f : Bool → Bool → Bool`, inner `g, h : (Fin n → Bool) → Bool`
-  on their shared variable set — `anfCompose f g h x
-  = f (g x) (h x)`.
-- `anfCompose_coeff`: the ANF coefficients of the composition are
-  the transform of the composed truth table, in the subcube-parity
-  form (`c_S = ⊕_{x ⊆ S} f(g(x), h(x))` — an INSTANCE of
-  `anf_subcube`, packaged as the compose3 API).
-- `anfCompose_eval`: the compile roundtrip for the composition —
-  evaluating the synthesized ANF reproduces the composed function
-  (an INSTANCE of `anf_eval_eq`, compose3 packaging). Composition
-  at the eval level is definitional; the theorem pins the
-  synthesis pipeline to it.
+- `anfCompose`: композиция на уровне таблиц истинности — внешняя
+   `f : Bool → Bool → Bool`, внутренние `g, h : (Fin n → Bool) → Bool`
+   на общем множестве переменных — `anfCompose f g h x
+   = f (g x) (h x)`.
+- `anfCompose_coeff`: коэффициенты ANF композиции есть
+   преобразование составной таблицы истинности в форме чётности по подкубу
+  (`c_S = ⊕_{x ⊆ S} f(g(x), h(x))` — ЭКЗЕМПЛЯР
+   `anf_subcube`, упакованный как API compose3).
+- `anfCompose_eval`: круговой проход компиляции для композиции —
+   вычисление синтезированной ANF воспроизводит составную функцию
+  (ЭКЗЕМПЛЯР `anf_eval_eq`, упаковка compose3). Композиция
+   на уровне вычисления дефинициальна; теорема закрепляет
+  конвейер синтеза за ней.
 - `anfAgreeOn` / `anfSupportedOn` / `stencil_guard_sound`:
-  context-guard soundness seed — support-dependence (`g x = g y`
-  whenever `x`, `y` agree on the index set `S`) composes: if `g`
-  and `h` are S-supported then so is `anfCompose f g h` for ANY
-  outer `f`. This is the Python context-signature abstention
-  CORRECTNESS direction: a guarded composition never claims
-  coverage beyond its components' support (no false coverage).
-  The converse fails (constant outer `f` kills dependence) and is
-  not claimed.
-- `anfFin2_compose`, `anfFin2_compose_spot`: the Fin 2 anchor —
-  outer OR, inner AND and XOR — transform → eval roundtrip, plus a
-  decide-level numeric spot through the full pipeline.
+   зародыш корректности контекстного гейта — зависимость от носителя (`g x = g y`,
+   когда `x`, `y` согласованы на множестве индексов `S`) компонуется: если `g`
+   и `h` имеют носитель в S, то и `anfCompose f g h` для ЛЮБОЙ
+   внешней `f`. Это направление КОРРЕКТНОСТИ воздержания
+   по контекстной сигнатуре Python: защищённая композиция никогда не утверждает
+   покрытия сверх носителя компонент (нет ложного покрытия).
+   Обратное неверно (постоянная внешняя `f` убивает зависимость) и
+   не утверждается.
+- `anfFin2_compose`, `anfFin2_compose_spot`: якорь Fin 2 —
+   внешняя OR, внутренние AND и XOR — круговой проход преобразование → вычисление плюс
+   числовая выборка уровня decide через весь конвейер.
 
-Degree note (documentation only, not claimed as a theorem): over
-GF(2) ANF, `deg (f ∘ (g, h)) ≤ deg f · max (deg g, deg h)`; the
-truth-table carrier here has no monomial/degree API yet — proving
-it needs a polynomial representation first (a later rung).
+Замечание о степени (только документация, не утверждается как теорема): над
+GF(2) ANF `deg (f ∘ (g, h)) ≤ deg f · max (deg g, deg h)`; носитель в виде
+таблицы истинности здесь пока не имеет API мономов/степени — для доказательства
+сначала нужно полиномиальное представление (более поздняя ступень).
 
-Honest scope: collision abstention and argument-range dispatch are
-NOT claimed here — only the composition seed, its synthesis instances, and
-support soundness.
+Честная область действия: воздержание при коллизии и диспетчеризация по диапазонам
+аргументов ЗДЕСЬ НЕ утверждаются — только зародыш композиции, его экземпляры синтеза и
+корректность носителя.
 -/
 
 namespace Hagi.Data.AnfCompose
@@ -394,27 +394,27 @@ open Hagi.Data.AnfTransform
 
 /-! ## The compose3 seed at the truth-table level -/
 
-/-- The Python `compose3(f, g, h) = f(g(x), h(x))` nest on the
-AnfTransform carriers: outer `f` on `Bool × Bool`, inner `g`, `h`
-on the shared finite variable set `Fin n`. -/
+/-- Гнездо Python `compose3(f, g, h) = f(g(x), h(x))` на носителях
+AnfTransform: внешняя `f` на `Bool × Bool`, внутренние `g`, `h`
+на общем конечном множестве переменных `Fin n`. -/
 def anfCompose {n : ℕ} (f : Bool → Bool → Bool)
     (g h : (Fin n → Bool) → Bool) : (Fin n → Bool) → Bool :=
   fun x => f (g x) (h x)
 
-/-- The ANF coefficients of the composition, in the subcube-parity
-form: the coefficient at `S` is the parity of the composed table
-`x ↦ f (g x) (h x)` over `{x ⊆ S}` — an instance of `anf_subcube`,
-packaged as the compose3 API. -/
+/-- Коэффициенты ANF композиции в форме чётности по подкубу:
+коэффициент при `S` есть чётность составной таблицы
+`x ↦ f (g x) (h x)` по `{x ⊆ S}` — экземпляр `anf_subcube`,
+упакованный как API compose3. -/
 theorem anfCompose_coeff {n : ℕ} (f : Bool → Bool → Bool)
     (g h : (Fin n → Bool) → Bool) (S : Fin n → Bool) :
     anfBit (anfTransform (anfCompose f g h) S)
       = (∑ x ∈ subcube S, anfBit (f (g x) (h x))) :=
   anf_subcube _ _
 
-/-- The compile roundtrip for the composition: the ANF synthesized
-from the composed truth table evaluates back to the composed
-function — an instance of `anf_eval_eq`, packaged as the compose3
-API the Python compiler uses. -/
+/-- Круговой проход компиляции для композиции: ANF, синтезированная
+из составной таблицы истинности, при вычислении возвращает составную
+функцию — экземпляр `anf_eval_eq`, упакованный как API
+compose3, который использует компилятор Python. -/
 theorem anfCompose_eval {n : ℕ} (f : Bool → Bool → Bool)
     (g h : (Fin n → Bool) → Bool) :
     ∀ x, anfEval (anfTransform (anfCompose f g h)) x
@@ -427,18 +427,18 @@ theorem anfCompose_eval {n : ℕ} (f : Bool → Bool → Bool)
 def anfAgreeOn {n : ℕ} (S : Finset (Fin n)) (x y : Fin n → Bool) :
     Prop := ∀ i ∈ S, x i = y i
 
-/-- Support-dependence: `g` depends only on the indices in `S` —
-`g` is constant on the fibers of the `S`-slice. -/
+/-- Зависимость от носителя: `g` зависит только от индексов в `S` —
+`g` постоянна на слоях среза по `S`. -/
 def anfSupportedOn {n : ℕ} (S : Finset (Fin n))
     (g : (Fin n → Bool) → Bool) : Prop :=
   ∀ x y, anfAgreeOn S x y → g x = g y
 
-/-- Context guards compose (the Python context-signature
-abstention correctness direction — no false coverage): if the
-inner functions `g`, `h` each depend only on the index set `S`,
-then the composed function `anfCompose f g h` depends only on
-`S`, for ANY outer `f` — a guard on the composition is justified
-by guards on the components. -/
+/-- Контекстные гейты компонуются (направление корректности воздержания
+по контекстной сигнатуре Python — нет ложного покрытия): если
+внутренние функции `g`, `h` каждая зависят только от множества индексов `S`,
+то составная функция `anfCompose f g h` зависит только от
+`S` для ЛЮБОЙ внешней `f` — гейт на композиции оправдан
+гейтами на компонентах. -/
 theorem stencil_guard_sound {n : ℕ} (S : Finset (Fin n))
     (f : Bool → Bool → Bool)
     (g h : (Fin n → Bool) → Bool)
@@ -450,8 +450,8 @@ theorem stencil_guard_sound {n : ℕ} (S : Finset (Fin n))
 
 /-! ## Fin 2 anchor: f = OR, g = AND, h = XOR -/
 
-/-- Anchor: compose → transform → eval roundtrip on the Fin 2
-OR∘(AND, XOR) nest — the Python-analog two-variable setting. -/
+/-- Якорь: круговой проход композиция → преобразование → вычисление на гнезде
+OR∘(AND, XOR) для Fin 2 — двухпеременная постановка по аналогии с Python. -/
 theorem anfFin2_compose :
     anfEval (anfTransform (anfCompose (fun a b => a || b)
       (fun x : Fin 2 → Bool => x 0 && x 1)
@@ -460,9 +460,9 @@ theorem anfFin2_compose :
   funext x
   rw [anfCompose_eval]
 
-/-- Numeric spot (decide): the anchor composed function at the
-`[true, false]` point is `true` (AND = false, XOR = true, OR =
-true), computed through the full transform → eval pipeline. -/
+/-- Числовая выборка (decide): составная функция-якорь в точке
+`[true, false]` равна `true` (AND = false, XOR = true, OR =
+true), вычислено через весь конвейер преобразование → вычисление. -/
 theorem anfFin2_compose_spot :
     anfEval (anfTransform (anfCompose (fun a b => a || b)
       (fun x : Fin 2 → Bool => x 0 && x 1)
@@ -475,109 +475,109 @@ end Hagi.Data.AnfCompose
 set_option linter.style.header false
 
 /-!
-# ANF dispatch with collision abstention
+# Диспетчеризация ANF с воздержанием при коллизии
 
-Track E5 ladder rung 3 (rungs 3+4: argument ranges + collision
-abstention). The Python V3 compiler
-dispatches among candidate stencils by their argument ranges; when
-two candidates' ranges overlap AMBIGUOUSLY and the candidates
-disagree, the compiler ABSTAINS rather than guessing. This module
-lands that policy as a certified dispatch on the AnfTransform
-carriers:
+Ступень 3 лестницы E5 (ступени 3+4: диапазоны аргументов + воздержание
+при коллизии). Компилятор Python V3
+диспетчирует между кандидатами-стенсилами по их диапазонам аргументов; когда
+диапазоны двух кандидатов НЕОДНОЗНАЧНО перекрываются и кандидаты
+расходятся, компилятор ВОЗДЕРЖИВАЕТСЯ, а не угадывает. Этот модуль
+закрепляет эту политику как сертифицированную диспетчеризацию на носителях
+AnfTransform:
 
-- `AnfCand`: a candidate — a Boolean stencil
-  `(Fin n → Bool) → Bool` plus its `argRanges`, the context
-  signature's range data (a `Finset (Fin n)` of argument
-  positions).
-- `inRange`: a candidate applies at context `x` iff the context
-  supplies EXACTLY the candidate's argument positions — the
-  context's true-position set `{i | x i}` equals `argRanges`
-  (`∀ i, x i = decide (i ∈ R)`). Decidable, so dispatch is
-  computable. Modeling note: the weaker subset
-  reading ("all of R is supplied") is UNSOUND for the
-  disjointness composition — two candidates with empty ranges
-  both trivially apply and may disagree — so exact-match is the
-  honest range model.
-- `collides`: two candidates collide at `x` iff both are in range
-  at `x` AND their outputs disagree.
-- `dispatchOrAbstain`: exactly one candidate in range → its
-  value; none → the default; both → agreement check — agreeing
-  values are returned, disagreeing values ABSTAIN (`none`).
-- `dispatch_sound`: acceptance correctness — if dispatch returns
-  `some v`, then `v` equals the value of every candidate that is
-  in range at `x` (the unique applicable one; when both apply,
-  acceptance itself certified agreement).
-- `dispatch_sound_default`: the `some v` with no candidate in
-  range is exactly the default.
-- `abstain_sound`: no false coverage — when two candidates
-  collide at `x`, dispatch returns `none` (never a value).
-- `guard_disjoint_no_collision`: the composition with the guarded-support
-  story — candidates with DISJOINT
-  (nonempty) `argRanges` NEVER collide (both in range at `x`
-  would force the ranges equal, contradicting disjointness), so
-  the abstention never fires spuriously for support-disjoint
-  candidates. The lemma needs no supportedness hypothesis — it
-  holds for arbitrary stencils, strengthening the guard
-  composition.
-- `anfFin2_dispatch_abstain`, `anfFin2_dispatch_ok`: the Fin 2
-  anchor — a colliding pair (both ranges `{0}`, stencils `x₀` and
-  `x₁`, context `[true, false]` → abstain) and a disjoint pair
-  (`{0}` vs `{1}` → dispatch returns the applicable candidate's
-  value), both by `decide`.
+- `AnfCand`: кандидат — булев стенсил
+   `(Fin n → Bool) → Bool` плюс его `argRanges` — данные диапазонов
+   контекстной сигнатуры (`Finset (Fin n)` позиций
+   аргументов).
+- `inRange`: кандидат применим в контексте `x` тогда и только тогда, когда контекст
+   поставляет РОВНО позиции аргументов кандидата — множество истинных позиций
+   контекста `{i | x i}` равно `argRanges`
+  (`∀ i, x i = decide (i ∈ R)`). Разрешимо, поэтому диспетчеризация
+  вычислима. Модельное замечание: более слабое чтение через подмножество
+  («все из R поставляются») НЕКОРРЕКТНО для композиции
+  через непересекающиеся носители — два кандидата с пустыми диапазонами
+  оба тривиально применимы и могут расходиться — поэтому точное совпадение есть
+  честная модель диапазона.
+- `collides`: два кандидата сталкиваются в `x` тогда и только тогда, когда оба в диапазоне
+   в `x` И их выходы расходятся.
+- `dispatchOrAbstain`: ровно один кандидат в диапазоне → его
+   значение; ни одного → значение по умолчанию; оба → проверка согласия —
+   согласованные значения возвращаются, расходящиеся значения ВОЗДЕРЖИВАЮТСЯ (`none`).
+- `dispatch_sound`: корректность приёма — если диспетчер возвращает
+   `some v`, то `v` равно значению каждого кандидата, который
+   в диапазоне в `x` (единственный применимый; когда применимы оба,
+   сам приём сертифицировал согласие).
+- `dispatch_sound_default`: `some v` при отсутствии кандидатов в
+  диапазоне — это в точности значение по умолчанию.
+- `abstain_sound`: нет ложного покрытия — когда два кандидата
+  сталкиваются в `x`, диспетчер возвращает `none` (никогда не значение).
+- `guard_disjoint_no_collision`: композиция с историей защищённого
+  носителя — кандидаты с НЕПЕРЕСЕКАЮЩИМИСЯ
+  (непустыми) `argRanges` НИКОГДА не сталкиваются (оба в диапазоне в `x`
+  вынудило бы диапазоны быть равными, что противоречит непересечению), поэтому
+  воздержание никогда не срабатывает ложно для кандидатов с непересекающимися носителями.
+  Лемме не нужна гипотеза о носителе — она
+  верна для произвольных стенсилов, что усиливает композицию
+  гейтов.
+- `anfFin2_dispatch_abstain`, `anfFin2_dispatch_ok`: якорь Fin 2 —
+   сталкивающаяся пара (оба диапазона `{0}`, стенсилы `x₀` и
+   `x₁`, контекст `[true, false]` → воздержаться) и непересекающаяся пара
+  (`{0}` против `{1}` → диспетчер возвращает значение применимого
+  кандидата), обе через `decide`.
 
-## Priority dispatch (final E5 rung)
+## Приоритетная диспетчеризация (финальная ступень E5)
 
-The module ALSO carries the second dispatch policy — the Python V3
-arg-range PRIORITY ordering over > 2 stencil candidates:
+Модуль ТАКЖЕ несёт вторую политику диспетчеризации — приоритетное
+упорядочение по диапазонам аргументов Python V3 для > 2 кандидатов-стенсилов:
 
-- `dispatchPriority`: iterate candidates in list order (priority);
-  the FIRST in-range candidate's value wins; later in-range
-  candidates are SHADOWED; `none` iff nothing applies. Unlike
-  `dispatchOrAbstain` (abstain-on-collide), priority RESOLVES
-  overlap by ORDER — BOTH semantics are intentional parts of the
-  design; `dispatch_two_eq_priority` proves they coincide on the
-  non-colliding overlap (with at least one candidate in range;
-  outside it they differ by design: priority returns `none`, the
-  abstaining dispatcher its default).
-- `dispatchPriority_sound`: acceptance correctness — `some v`
-  splits the list as `cs₁ ++ c :: cs₂` with `c` the FIRST
-  in-range candidate (all of `cs₁` out of range) and `v` its
-  value.
-- `dispatchPriority_shadow`: the honest shadowing statement — a
-  candidate after an in-range one never determines the result:
-  the returned value is some PRECEDING in-range candidate's
-  value (a disagreeing later value is provably not returned, by
-  `some`-injectivity).
-- `dispatchPriority_agree_sound`: under pairwise agreement of all
-  in-range candidates, priority dispatch returns exactly the
-  common value — the safety pairing with shadowing (the arg-range
-  priority must be set so that shadowing only happens on agreeing
-  ranges).
-- Fin 2 anchors with THREE candidates (decide): shadowing (the
-  first two share `{0}` and disagree — first wins) and agreement
-  (in-range candidates agree — common value returned).
+- `dispatchPriority`: обходить кандидатов в порядке списка (приоритет);
+   значение ПЕРВОГО кандидата в диапазоне побеждает; более поздние кандидаты в диапазоне
+  затеняются; `none` тогда и только тогда, когда ничего не применимо. В отличие от
+  `dispatchOrAbstain` (воздержание при столкновении), приоритет РАЗРЕШАЕТ
+  перекрытие ПОРЯДКОМ — ОБЕ семантики являются намеренными частями
+  дизайна; `dispatch_two_eq_priority` доказывает, что они совпадают на
+  несталкивающемся перекрытии (при наличии хотя бы одного кандидата в диапазоне;
+  вне его они расходятся по замыслу: приоритет возвращает `none`,
+  воздерживающийся диспетчер — значение по умолчанию).
+- `dispatchPriority_sound`: корректность приёма — `some v`
+  расщепляет список как `cs₁ ++ c :: cs₂`, где `c` — ПЕРВЫЙ
+  кандидат в диапазоне (все из `cs₁` вне диапазона), а `v` — его
+  значение.
+- `dispatchPriority_shadow`: честное утверждение о затенении — кандидат
+   после кандидата в диапазоне никогда не определяет результат:
+   возвращённое значение есть значение некоторого ПРЕДШЕСТВУЮЩЕГО кандидата в диапазоне
+  (расходящееся более позднее значение доказуемо не возвращается, по
+  инъективности `some`).
+- `dispatchPriority_agree_sound`: при попарном согласии всех
+   кандидатов в диапазоне приоритетная диспетчеризация возвращает в точности
+  общее значение — парирование по безопасности с затенением (приоритет
+  по диапазонам аргументов должен быть задан так, чтобы затенение происходило только на
+  согласующихся диапазонах).
+- Якоря Fin 2 с ТРЕМЯ кандидатами (decide): затенение (первые
+   два разделяют `{0}` и расходятся — побеждает первый) и согласие
+  (кандидаты в диапазоне согласны — возвращается общее значение).
 
-Honest scope: STATIC priority lists — dynamic re-ranking NOT
-claimed; end-to-end Python V3 compiler equivalence NOT claimed.
+Честная область действия: СТАТИЧЕСКИЕ списки приоритета — динамическое переранжирование
+НЕ утверждается; сквозная эквивалентность компилятору Python V3 НЕ утверждается.
 -/
 
 namespace Hagi.Data.AnfDispatch
 
 /-! ## Candidates, ranges, collisions -/
 
-/-- A dispatch candidate: a Boolean stencil on the finite variable
-set plus its `argRanges` — the context signature's range data, the
-`Finset` of argument positions the candidate is declared for. -/
+/-- Кандидат на диспетчеризацию: булев стенсил на конечном множестве
+переменных плюс его `argRanges` — данные диапазонов контекстной сигнатуры,
+`Finset` позиций аргументов, для которых кандидат объявлен. -/
 structure AnfCand (n : ℕ) where
   /-- The stencil function (truth table over `Fin n → Bool`). -/
   stencil : (Fin n → Bool) → Bool
-  /-- The candidate's argument positions (context-signature range
-  data). -/
+  /-- Позиции аргументов кандидата (данные диапазонов
+   контекстной сигнатуры). -/
   argRanges : Finset (Fin n)
 
-/-- A candidate applies at context `x` iff the context's
-argument-position set is EXACTLY the candidate's range: `x i`
-is the membership bit of `i` in `argRanges`. Decidable. -/
+/-- Кандидат применим в контексте `x` тогда и только тогда, когда множество
+позиций аргументов контекста — В ТОЧНОСТИ диапазон кандидата: `x i`
+есть бит принадлежности `i` к `argRanges`. Разрешимо. -/
 def inRange {n : ℕ} (R : Finset (Fin n)) (x : Fin n → Bool) : Prop :=
   ∀ i, x i = decide (i ∈ R)
 
@@ -585,19 +585,19 @@ instance {n : ℕ} (R : Finset (Fin n)) (x : Fin n → Bool) :
     Decidable (inRange R x) :=
   Fintype.decidableForallFintype
 
-/-- Two candidates collide at `x`: both are in range at `x` and
-their outputs disagree — the ambiguous-overlap situation in which
-the Python V3 compiler abstains. -/
+/-- Два кандидата сталкиваются в `x`: оба в диапазоне в `x` и
+их выходы расходятся — ситуация неоднозначного перекрытия, в которой
+компилятор Python V3 воздерживается. -/
 def collides {n : ℕ} (a b : AnfCand n) (x : Fin n → Bool) : Prop :=
   inRange a.argRanges x ∧ inRange b.argRanges x ∧ a.stencil x ≠ b.stencil x
 
 /-! ## The dispatch-or-abstain policy -/
 
-/-- The Python V3 dispatch policy, certified form: exactly one
-candidate in range → its value; none in range → the default;
-both in range → agreement check — equal outputs are returned,
-disagreeing outputs ABSTAIN (`none`, the compiler's error
-signal). -/
+/-- Политика диспетчеризации Python V3, сертифицированная форма: ровно один
+кандидат в диапазоне → его значение; ни одного в диапазоне → значение по умолчанию;
+оба в диапазоне → проверка согласия — равные выходы возвращаются,
+расходящиеся выходы ВОЗДЕРЖИВАЮТСЯ (`none` — сигнал ошибки
+компилятора). -/
 def dispatchOrAbstain {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     (x : Fin n → Bool) : Option Bool :=
   if inRange a.argRanges x then
@@ -609,10 +609,10 @@ def dispatchOrAbstain {n : ℕ} (dflt : Bool) (a b : AnfCand n)
 
 /-! ## Soundness -/
 
-/-- Acceptance correctness: if dispatch returns `some v`, then
-`v` is the value of every candidate that is in range at `x` —
-the unique applicable candidate's value (when both apply, the
-returned `some` itself certified that the two agree). -/
+/-- Корректность приёма: если диспетчер возвращает `some v`, то
+`v` есть значение каждого кандидата, который в диапазоне в `x` —
+значение единственного применимого кандидата (когда применимы оба,
+возвращённое `some` само сертифицирует их согласие). -/
 theorem dispatch_sound {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     (x : Fin n → Bool) (v : Bool)
     (h : dispatchOrAbstain dflt a b x = some v) :
@@ -644,7 +644,7 @@ theorem dispatch_sound {n : ℕ} (dflt : Bool) (a b : AnfCand n)
         rw [dispatchOrAbstain]; simp [ha, hb]
       rw [hd] at h; injection h with h; exact h.symm
 
-/-- Default correctness: the only value dispatch can return when
+/-- Корректность значения по умолчанию: единственное значение, которое диспетчер может вернуть, когда
 NO candidate is in range at `x` is the default. -/
 theorem dispatch_sound_default {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     (x : Fin n → Bool) (v : Bool)
@@ -654,9 +654,9 @@ theorem dispatch_sound_default {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     rw [dispatchOrAbstain]; simp [ha, hb]
   rw [hd] at h; injection h with h; exact h.symm
 
-/-- Abstention soundness (no false coverage): when two candidates
-collide at `x` (both in range, outputs disagree), dispatch
-ABSTAINS — it returns `none`, never a possibly-wrong value. -/
+/-- Корректность воздержания (нет ложного покрытия): когда два кандидата
+сталкиваются в `x` (оба в диапазоне, выходы расходятся), диспетчер
+ВОЗДЕРЖИВАЕТСЯ — возвращает `none`, никогда возможно неверное значение. -/
 theorem abstain_sound {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     (x : Fin n → Bool) (hcol : collides a b x) :
     dispatchOrAbstain dflt a b x = none := by
@@ -664,13 +664,13 @@ theorem abstain_sound {n : ℕ} (dflt : Bool) (a b : AnfCand n)
   rw [dispatchOrAbstain]
   simp [ha, hb, hne]
 
-/-- The disjointness composition with the guarded-support
-story: candidates with DISJOINT nonempty `argRanges` never
-collide — both being in range at a context `x` would force the
-ranges to be equal (the context's position set determines the
-range), contradicting disjointness. Holds for arbitrary stencils
-(no supportedness needed), so support-disjoint guarded candidates
-(`stencil_guard_sound`) are never spuriously abstained. -/
+/-- Композиция с непересечением и историей защищённого
+носителя: кандидаты с НЕПЕРЕСЕКАЮЩИМИСЯ непустыми `argRanges` никогда
+не сталкиваются — оба в диапазоне в контексте `x` вынудили бы
+диапазоны быть равными (множество позиций контекста определяет
+диапазон), что противоречит непересечению. Верно для произвольных стенсилов
+(носитель не нужен), поэтому кандидаты с непересекающимися носителями под защитой
+(`stencil_guard_sound`) никогда не воздерживаются ложно. -/
 theorem guard_disjoint_no_collision {n : ℕ} (a b : AnfCand n)
     (hdisj : Disjoint a.argRanges b.argRanges)
     (hne : a.argRanges.Nonempty ∨ b.argRanges.Nonempty) :
@@ -699,11 +699,11 @@ theorem guard_disjoint_no_collision {n : ℕ} (a b : AnfCand n)
 
 /-! ## Fin 2 anchors -/
 
-/-- Anchor (abstention fires): two Fin 2 candidates both declared
-for the argument range `{0}` with stencils `x₀` and `x₁`; at the
-context `[true, false]` (the characteristic point of `{0}`) both
-are in range and disagree (`x₀ = true ≠ false = x₁`), so dispatch
-abstains (decide). -/
+/-- Якорь (воздержание срабатывает): два кандидата Fin 2, оба объявлены
+для диапазона аргументов `{0}` со стенсилами `x₀` и `x₁`; в контексте
+`[true, false]` (характеристическая точка `{0}`) оба
+в диапазоне и расходятся (`x₀ = true ≠ false = x₁`), поэтому диспетчер
+воздерживается (decide). -/
 theorem anfFin2_dispatch_abstain :
     dispatchOrAbstain false
       ⟨fun x : Fin 2 → Bool => x 0, {0}⟩
@@ -711,10 +711,10 @@ theorem anfFin2_dispatch_abstain :
       (fun i => i = 0) = none := by
   decide
 
-/-- Anchor (dispatch succeeds): two Fin 2 candidates with
-DISJOINT ranges `{0}` (stencil `x₀`) and `{1}` (stencil `x₁`); at
-the context `[true, false]` only the first is in range, so
-dispatch returns exactly its value `true` (decide). -/
+/-- Якорь (диспетчеризация успешна): два кандидата Fin 2 с
+НЕПЕРЕСЕКАЮЩИМИСЯ диапазонами `{0}` (стенсил `x₀`) и `{1}` (стенсил `x₁`); в
+контексте `[true, false]` в диапазоне только первый, поэтому
+диспетчер возвращает в точности его значение `true` (decide). -/
 theorem anfFin2_dispatch_ok :
     dispatchOrAbstain false
       ⟨fun x : Fin 2 → Bool => x 0, {0}⟩
@@ -725,22 +725,22 @@ theorem anfFin2_dispatch_ok :
 
 /-! ## Priority dispatch (list order = priority order) -/
 
-/-- The Python V3 arg-range PRIORITY dispatch, certified form:
-iterate candidates in list order (priority); return the FIRST
-in-range candidate's value; `none` if no candidate applies.
-Unlike `dispatchOrAbstain` (which abstains when two
-candidates collide disagreeing), priority dispatch RESOLVES
-overlap by order: an earlier candidate wins, later in-range
-candidates are shadowed (see `dispatchPriority_shadow` for the
-honest statement of that fact). -/
+/-- Приоритетная диспетчеризация по диапазонам аргументов Python V3, сертифицированная форма:
+обходить кандидатов в порядке списка (приоритет); вернуть значение ПЕРВОГО
+кандидата в диапазоне; `none`, если ни один кандидат не применим.
+В отличие от `dispatchOrAbstain` (который воздерживается, когда два
+кандидата сталкиваются с расхождением), приоритетная диспетчеризация РАЗРЕШАЕТ
+перекрытие порядком: побеждает более ранний кандидат, более поздние кандидаты в диапазоне
+затеняются (см. `dispatchPriority_shadow` — честное
+утверждение этого факта). -/
 def dispatchPriority {n : ℕ} (cands : List (AnfCand n)) (x : Fin n → Bool) :
     Option Bool :=
   match cands with
   | [] => none
   | c :: cs => if inRange c.argRanges x then some (c.stencil x) else dispatchPriority cs x
 
-/-- Coverage: if some candidate in the list is in range, the
-priority dispatch returns a value (never abstains). -/
+/-- Покрытие: если некоторый кандидат в списке в диапазоне, приоритетная
+диспетчеризация возвращает значение (никогда не воздерживается). -/
 theorem dispatchPriority_eq_some_of_inRange {n : ℕ} (cs : List (AnfCand n))
     (x : Fin n → Bool) (c : AnfCand n) (hc : c ∈ cs) (hin : inRange c.argRanges x) :
     ∃ v, dispatchPriority cs x = some v := by
@@ -756,12 +756,12 @@ theorem dispatchPriority_eq_some_of_inRange {n : ℕ} (cs : List (AnfCand n))
         rw [hdd]
         exact ih hc
 
-/-- Soundness: if priority dispatch returns `some v`, then the
-list splits as `cs₁ ++ c :: cs₂` where `c` is the FIRST in-range
-candidate (everything in `cs₁` is out of range) and `v` is
-exactly `c`'s value. (First = earliest in list order = highest
-priority; the split form is the honest index-free statement of
-"first".) -/
+/-- Корректность: если приоритетная диспетчеризация возвращает `some v`, то
+список расщепляется как `cs₁ ++ c :: cs₂`, где `c` — ПЕРВЫЙ кандидат в диапазоне
+(всё в `cs₁` вне диапазона), а `v` — в точности значение
+`c`. (Первый = самый ранний в порядке списка = наивысший
+приоритет; форма расщепления — честное утверждение без индексов о том, что
+такое «первый».) -/
 theorem dispatchPriority_sound {n : ℕ} (cs : List (AnfCand n)) (x : Fin n → Bool)
     (v : Bool) (h : dispatchPriority cs x = some v) :
     ∃ (cs₁ : List (AnfCand n)) (c : AnfCand n) (cs₂ : List (AnfCand n)),
@@ -787,17 +787,17 @@ theorem dispatchPriority_sound {n : ℕ} (cs : List (AnfCand n)) (x : Fin n → 
       · exact hc
       · exact hpre e he
 
-/-- Shadowing (the honest statement): if candidate `c` appears
-AFTER an in-range candidate `d` (`cs = cs₁ ++ d :: cs₂` with
-`c ∈ cs₂`), the dispatch result is the value of some in-range
-candidate `e` that ALSO precedes `c` (`c ∈ post`), never `c`'s
-own dispatch. When `(cs.get i).stencil x` happens to coincide
-with `e`'s value the Booleans agree, but that is agreement, not
-dispatch — priority resolved the overlap by ORDER; in particular
-a DISAGREEING later candidate's value is provably not returned
-(`some` injectivity applied to this theorem: the returned value
-is `e.stencil x` for a preceding `e`, so `some c.stencil x` is
-returned only under `c.stencil x = e.stencil x`). -/
+/-- Затенение (честное утверждение): если кандидат `c` стоит
+ПОСЛЕ кандидата в диапазоне `d` (`cs = cs₁ ++ d :: cs₂`, `c ∈ cs₂`),
+результат диспетчеризации есть значение некоторого кандидата в диапазоне
+`e`, который ТАКЖЕ предшествует `c` (`c ∈ post`), а никогда собственная
+диспетчеризация `c`. Когда `(cs.get i).stencil x` случайно совпадает
+со значением `e`, булевы значения согласованы, но это согласие, а не
+диспетчеризация — приоритет разрешил перекрытие ПОРЯДКОМ; в частности
+значение расходящегося более позднего кандидата доказуемо не возвращается
+(инъективность `some`, применённая к этой теореме: возвращённое значение
+есть `e.stencil x` для предшествующего `e`, поэтому `some c.stencil x`
+возвращается только при `c.stencil x = e.stencil x`). -/
 theorem dispatchPriority_shadow {n : ℕ} (cs₁ cs₂ : List (AnfCand n))
     (d c : AnfCand n) (x : Fin n → Bool)
     (hd : inRange d.argRanges x) (hc : c ∈ cs₂) :
@@ -821,12 +821,12 @@ theorem dispatchPriority_shadow {n : ℕ} (cs₁ cs₂ : List (AnfCand n))
       rw [List.cons_append, hstep]
       exact hres
 
-/-- Agreement soundness: if candidate `c` is in range and EVERY
-in-range candidate in the list agrees with it at `x`, the
-priority dispatch returns exactly the common value — under
-pairwise agreement the arg-range priority ordering is safe
-(shadowing only hides agreeing candidates). This is the
-safety-relevant pairing with `dispatchPriority_shadow`. -/
+/-- Корректность согласия: если кандидат `c` в диапазоне и КАЖДЫЙ
+кандидат в диапазоне в списке согласен с ним в `x`, приоритетная
+диспетчеризация возвращает в точности общее значение — при
+попарном согласии упорядочение приоритета по диапазонам аргументов безопасно
+(затенение скрывает только согласующихся кандидатов). Это значимое для
+безопасности парирование с `dispatchPriority_shadow`. -/
 theorem dispatchPriority_agree_sound {n : ℕ} (cs : List (AnfCand n))
     (x : Fin n → Bool) (c : AnfCand n) (hc : c ∈ cs)
     (hin : inRange c.argRanges x)
@@ -850,13 +850,13 @@ theorem dispatchPriority_agree_sound {n : ℕ} (cs : List (AnfCand n))
       · intro e he hin'
         exact hagr e (List.mem_cons_of_mem _ he) hin'
 
-/-- Semantic bridge to for a two-candidate list with NO
-collision and at least one candidate in range, the priority
-dispatch returns exactly what `dispatchOrAbstain` returns — the
-two dispatchers are consistent on the non-colliding overlap of
-their domains. (Outside that overlap the semantics differ by
-design: with NO candidate in range, priority returns `none`
-while the abstaining dispatcher returns its default.) -/
+/-- Семантический мост: для списка из двух кандидатов БЕЗ
+столкновения и хотя бы с одним кандидатом в диапазоне приоритетная
+диспетчеризация возвращает в точности то же, что `dispatchOrAbstain` — два
+диспетчера согласованы на несталкивающемся перекрытии своих
+областей. (Вне этого перекрытия семантики расходятся по
+замыслу: при НУЛЕ кандидатов в диапазоне приоритет возвращает `none`,
+а воздерживающийся диспетчер — своё значение по умолчанию.) -/
 theorem dispatch_two_eq_priority {n : ℕ} (dflt : Bool) (a b : AnfCand n)
     (x : Fin n → Bool) (hnc : ¬ collides a b x)
     (hany : inRange a.argRanges x ∨ inRange b.argRanges x) :
@@ -877,12 +877,12 @@ theorem dispatch_two_eq_priority {n : ℕ} (dflt : Bool) (a b : AnfCand n)
 
 /-! ## Fin 2 anchors: three candidates -/
 
-/-- Anchor (shadowing fires): three Fin 2 candidates; the first
-two are BOTH declared for `{0}` (priority order!) with stencils
-`x₀` and `¬x₀` — they disagree at the context `[true, false]`;
-the third is out of range. Priority dispatch returns the FIRST
-candidate's value `true`; the disagreeing second candidate is
-shadowed (its `false` is never returned) — by `decide`. -/
+/-- Якорь (затенение срабатывает): три кандидата Fin 2; первые
+два ОБА объявлены для `{0}` (порядок приоритета!) со стенсилами
+`x₀` и `¬x₀` — они расходятся в контексте `[true, false]`;
+третий вне диапазона. Приоритетная диспетчеризация возвращает значение ПЕРВОГО
+кандидата `true`; расходящийся второй кандидат затенён
+(его `false` никогда не возвращается) — через `decide`. -/
 theorem anfFin2_priority_shadow :
     dispatchPriority
       [⟨fun x : Fin 2 → Bool => x 0, {0}⟩,
@@ -891,10 +891,10 @@ theorem anfFin2_priority_shadow :
       (fun i => i = 0) = some true := by
   decide
 
-/-- Anchor (agreement): three Fin 2 candidates; two are declared
-for `{0}` with the SAME stencil `x₀` (in range and agreeing at
-`[true, false]`), the third is out of range. Priority dispatch
-returns the common value `true` — the `dispatchPriority_agree_
+/-- Якорь (согласие): три кандидата Fin 2; два объявлены
+для `{0}` с ОДИНАКОВЫМ стенсилом `x₀` (в диапазоне и согласны в
+`[true, false]`), третий вне диапазона. Приоритетная диспетчеризация
+возвращает общее значение `true` — экземпляр `dispatchPriority_agree_
 sound` instance — by `decide`. -/
 theorem anfFin2_priority_agree :
     dispatchPriority

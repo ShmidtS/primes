@@ -8,74 +8,74 @@ import Hagi.Model.SoftmaxPerturb
 import Hagi.Model.GatedCEDescent
 
 /-!
-# Global convergence for the log-linear CE head under PL
+# Глобальная сходимость лог-линейной head CE при PL
 
-The repo's CE descent theory (`Hagi.Model.CEDescent`, the
-`BatchCEDescent*` family) gives local one-step certificates; this
-module adds the global statement: minimizing one-hot cross-entropy over a log-linear
-(softmax) head under a Polyak-Łojasiewicz (PL) condition yields a
-geometric decay of the loss gap under fixed-step gradient descent.
+Теория спуска CE репозитория (`Hagi.Model.CEDescent`, семейство
+`BatchCEDescent*`) даёт локальные одношаговые сертификаты; этот
+модуль добавляет глобальное утверждение: минимизация one-hot перекрёстной энтропии по лог-линейной
+(softmax) head при условии Полака–Лоясиевича (PL) даёт
+геометрическое затухание зазора loss при градиентном спуске с фиксированным шагом.
 
-The two halves are deliberately independent:
+Две половины намеренно независимы:
 
-* convexity of the log-linear CE in the parameters
-  (`ce_loglinear_convex`): `Hagi.ceOneHot t (X *ᵥ θ)` is a
-  log-sum-exp of linear functions of `θ` minus a linear functional,
-  hence convex.  This is the honesty theorem that makes the PL
-  premise plausible for the linear head (`LogitMap.ident` in
+* выпуклость лог-линейного CE по параметрам
+  (`ce_loglinear_convex`): `Hagi.ceOneHot t (X *ᵥ θ)` — это
+  log-sum-exp линейных функций `θ` минус линейный функционал,
+  следовательно выпукла.  Это теорема честности, делающая посылку PL
+  правдоподобной для линейной head (`LogitMap.ident` в
   `Hagi.Model.SoftmaxHead`: `headCE .ident t z = Hagi.ceOneHot t z`
-  by `headCE_ident`).
+  по `headCE_ident`).
 
-* the PL rate (`pl_descent_step`, `ce_global_convergence`): on an
-  abstract real inner product space, the descent lemma with
-  smoothness constant `L` (a premise) plus the PL inequality in
-  gradient-norm form `2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2` gives
-  the one-step contraction with factor `1 - μ / L` and, by
-  induction over the gradient-descent iterate, the geometric rate
+* скорость PL (`pl_descent_step`, `ce_global_convergence`): на
+  абстрактном вещественном евклидовом пространстве лемма спуска с
+  константой гладкости `L` (посылка) плюс неравенство PL в
+  форме нормы градиента `2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2` даёт
+  одношаговую контракцию с фактором `1 - μ / L` и, по
+  индукции по итератам градиентного спуска, геометрическую скорость
   `f (plStep^[T] θ₀) - fstar ≤ (1 - μ / L) ^ T * (f θ₀ - fstar)`.
-  No convexity is needed for the rate itself: PL + smoothness
-  suffice; convexity is the separate statement above.
+  Для самой скорости выпуклость не нужна: достаточно PL + гладкости;
+  выпуклость — отдельное утверждение выше.
 
-## Honest limitations (pinned)
+## Честные ограничения (закреплены)
 
-* Convexity is proved for the **linear** head only.  The saturating
-  head (`LogitMap.tanh`) is non-convex in `θ`; no convexity claim
-  is made for it.
-* The smoothness premise is DISCHARGED for the linear head:
-  `ce_smooth_ident` derives the descent lemma with the row-energy
-  constant `ceSmoothL X = \sum v \sum j X v j ^ 2` (the
-  single-sample analog of the data-geometry bound
-  `(1/n) \sum |phi(x_i)|^2`, unnormalized here).  The sharp
-  constant `lambda_max(X^T X)` and an `L <= B^2`-style feature
-  bound are not formalized.  The PL premise remains a premise: it
-  holds for CE only under additional conditions (realizable logits
-  with margin-type separability), not formalized in this snapshot;
-  `ce_global_convergence_ident` states the corollary with
-  `h_smooth` discharged and PL/floor still explicit. Part 5
-  DISCHARGES PL for the ℓ2-REGULARIZED objective (`ceReg`, weight
-  decay): strong convexity `λ` ⟹ PL `μ = λ` (`strong_convex_pl`),
-  giving `ce_global_convergence_reg` with PL/smoothness derived;
-  the unregularized margin-based route is `Hagi.Model.CEMarginPL`
-(2-class gap head and multiclass, on a ball).
-* Fixed step `1 / L` only; no adaptive step sizes.
-* `ce_loglinear_convex` is stated on the plain parameter space
-  `Fin d → ℝ`.  Transporting `ConvexOn` to the
-  `EuclideanSpace ℝ (Fin d)` carrier of `Hagi.Model.CEGradient` is
-  a linear-isometry transport not formalized here.
-* The O(1/T) rate WITHOUT PL is formalized here for the linear head
-  (`ce_rate_no_pl_ident`): convexity + the derived smoothness give the
-  per-step progress `δ ← δ − δ²/(2LR²)` and a nonlinear recursion yields
-  `f(θ_T) − f* ≤ 2·L·R²/(T+1)` for every `T ≥ 1` (simultaneously a
-  min- and last-iterate bound; the averaged-iterate form is not
-  formalized).  Its pinned premises: the loss floor `f*`, ATTAINMENT
-  `f(θstar) ≤ f*` (without it the statement is false), and an R-bound
-  on ALL iterates' distance to a minimizer (level-set boundedness not
-  formalized).
+* Выпуклость доказана только для **линейной** head.  Насыщающая
+  head (`LogitMap.tanh`) невыпукла по `θ`; для неё утверждение о выпуклости
+  не делается.
+* Посылка гладкости ЗАКРЫТА для линейной head:
+  `ce_smooth_ident` выводит лемму спуска с константой
+  константа `ceSmoothL X = \sum v \sum j X v j ^ 2` (the
+  однообразцовый аналог оценки геометрии данных
+  `(1/n) \sum |phi(x_i)|^2`, здесь ненормированной).  Точная
+  константа `lambda_max(X^T X)` и оценка признаков в стиле `L <= B^2`
+  не формализованы.  Посылка PL остаётся посылкой: она
+  выполняется для CE только при дополнительных условиях (реализуемые логиты
+  с разделимостью маржинального типа), не формализованных в этом снимке;
+  `ce_global_convergence_ident` формулирует следствие с
+  закрытым `h_smooth` и всё ещё явными PL/полом. Часть 5
+  ЗАКРЫВАЕТ PL для ℓ2-РЕГУЛЯРИЗОВАННОЙ цели (`ceReg`, weight
+  decay): сильная выпуклость `λ` ⟹ PL `μ = λ` (`strong_convex_pl`),
+  давая `ce_global_convergence_reg` с выведенными PL/гладкостью;
+  маршрут без регуляризации через маржу — `Hagi.Model.CEMarginPL`
+(2-классная head с зазором и многоклассовая, на шаре).
+* Только фиксированный шаг `1 / L`; никаких адаптивных размеров шага.
+* `ce_loglinear_convex` сформулирована на обычном пространстве параметров
+  `Fin d → ℝ`.  Перенос `ConvexOn` на носитель
+  `EuclideanSpace ℝ (Fin d)` из `Hagi.Model.CEGradient` —
+  перенос линейной изометрии, здесь не формализованный.
+* Скорость O(1/T) БЕЗ PL формализована здесь для линейной head
+  (`ce_rate_no_pl_ident`): выпуклость + выведенная гладкость дают
+  прогресс на шаг `δ ← δ − δ²/(2LR²)`, а нелинейная рекурсия даёт
+  `f(θ_T) − f* ≤ 2·L·R²/(T+1)` для каждого `T ≥ 1` (одновременно оценка
+  минимума и последней итераты; форма среднего по итератам не
+  формализована).  Её закреплённые посылки: пол loss `f*`, ДОСТИЖЕНИЕ
+  `f(θstar) ≤ f*` (без него утверждение ложно) и оценка R на
+  расстояние ВСЕХ итерат до минимизатора (ограниченность множеств уровня
+  не формализована).
 
-Reference search found no
-logsumexp or PL API in the pinned Mathlib commit; the two-point
-weighted AM-GM route adapts the normalization pattern of
-`lse_mean_le_mean_lse` from `Hagi.Core.Concat`.
+Поиск по ссылкам не нашёл
+logsumexp или PL API в закреплённом коммите Mathlib; маршрут взвешенного
+AM-GM для двух точек адаптирует паттерн нормализации
+`lse_mean_le_mean_lse` из `Hagi.Core.Concat`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -84,18 +84,18 @@ open scoped Matrix InnerProductSpace
 
 namespace Hagi.Model.CEGlobalConvergence
 
-/-! ## Part 1: convexity of the log-linear CE in the parameters -/
+/-! ## Часть 1: выпуклость лог-линейного CE по параметрам -/
 
 section Convexity
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-- Two-point weighted Hölder for the exponential sum: for a weight
-`a ∈ [0, 1]`, the sum of `exp (a * z₁ v + (1 - a) * z₂ v)` is
-bounded by `S ^ a * T ^ (1 - a)` with `S`, `T` the two exponential
-sums.  Per-coordinate weighted AM-GM (`Real.
-geom_mean_le_arith_mean2_weighted`) summed over the vocabulary;
-the per-child masses are `1` after normalization. -/
+/-- Взвешенное Гёльдера для двух точек применительно к сумме экспонент: для веса
+`a ∈ [0, 1]` сумма `exp (a * z₁ v + (1 - a) * z₂ v)` не
+превосходит `S ^ a * T ^ (1 - a)`, где `S`, `T` — две суммы экспонент.  Взвешенное AM-GM
+по координатам (`Real.
+geom_mean_le_arith_mean2_weighted`), просуммированное по словарю;
+массы детей после нормализации равны `1`. -/
 theorem holder_exp_sum (a : ℝ) (ha : a ∈ Set.Icc 0 1) (z₁ z₂ : V → ℝ) :
     ∑ v, Real.exp (a * z₁ v + (1 - a) * z₂ v)
       ≤ (∑ v, Real.exp (z₁ v)) ^ a * (∑ v, Real.exp (z₂ v)) ^ (1 - a) := by
@@ -152,10 +152,10 @@ theorem holder_exp_sum (a : ℝ) (ha : a ∈ Set.Icc 0 1) (z₁ z₂ : V → ℝ
     _ = S ^ a * T ^ (1 - a) * 1 := by rw [hmass]
     _ = S ^ a * T ^ (1 - a) := mul_one _
 
-/-- Global convexity of the log-sum-exp: `Hagi.lse` is `ConvexOn`
-the whole logit space.  Generalizes `lse_midpoint_le` (the weight
-`1/2` instance) to arbitrary weights via `holder_exp_sum` and
-monotonicity of the logarithm. -/
+/-- Глобальная выпуклость log-sum-exp: `Hagi.lse` `ConvexOn`
+на всём пространстве логитов.  Обобщает `lse_midpoint_le` (случай веса
+`1/2`) на произвольные веса через `holder_exp_sum` и
+монотонность логарифма. -/
 theorem convexOn_lse : ConvexOn ℝ (Set.univ : Set (V → ℝ)) Hagi.lse := by
   refine ⟨convex_univ, fun x _ y _ c d hc hd hcd => ?_⟩
   have hc' : c ∈ Set.Icc 0 1 := ⟨hc, by linarith [hd, hcd]⟩
@@ -179,12 +179,12 @@ theorem convexOn_lse : ConvexOn ℝ (Set.univ : Set (V → ℝ)) Hagi.lse := by
   rw [hrr]
   exact Real.log_le_log (Hagi.Core.exp_sum_pos (fun v => c * x v + d * y v)) hH
 
-/-- The log-linear CE head is convex in the parameters: `θ ↦
-Hagi.ceOneHot t (X *ᵥ θ)` is convex on the whole parameter space
-`Fin d → ℝ`.  This is the linear-head (`LogitMap.ident`)
-convexity behind the PL premise; no claim is made for the
-saturating head.  A log-sum-exp of linear functions (`convexOn_lse`
-composed with `Matrix.mulVecLin`) minus a linear functional. -/
+/-- Лог-линейная head CE выпукла по параметрам: `θ ↦
+Hagi.ceOneHot t (X *ᵥ θ)` выпукла на всём пространстве параметров
+`Fin d → ℝ`.  Это выпуклость линейной head (`LogitMap.ident`),
+стоящая за посылкой PL; для насыщающей head никаких
+утверждений не делается.  Log-sum-exp линейных функций (`convexOn_lse`,
+скомпонованный с `Matrix.mulVecLin`) минус линейный функционал. -/
 theorem ce_loglinear_convex (X : Matrix V (Fin d) ℝ) (t : V) :
     ConvexOn ℝ (Set.univ : Set (Fin d → ℝ))
       (fun θ => Hagi.ceOneHot t (X *ᵥ θ)) := by
@@ -215,25 +215,25 @@ theorem ce_loglinear_convex (X : Matrix V (Fin d) ℝ) (t : V) :
 end Convexity
 
 
-/-! ## Part 1b: smoothness of the log-linear CE in the parameters
+/-! ## Часть 1b: гладкость лог-линейного CE по параметрам
 
-The descent lemma for `Hagi.lse` with constant `1`, proved by the
-classical 1-D reduction (log-sum-exp Hessian `diag p − ppᵀ ⪯ I`,
-cf. Boyd–Vandenberghe, Convex Optimization §9.1): for the line
-`s ↦ log ∑ exp (a v + s * b v)` the second derivative is the
-`softDef`-variance of `b`, hence in `[0, ∑ b v ^ 2]`; two
-applications of the mean value theorem
-(`exists_deriv_eq_slope`) yield `lse_descent`.  Composing with
-the feature matrix `X` (Cauchy–Schwarz per row,
-`Finset.sum_mul_sq_le_sq_mul_sq`) gives the descent lemma for
-`θ ↦ ceOneHot t (X *ᵥ θ)` with the row-energy constant `ceSmoothL`.
+Лемма спуска для `Hagi.lse` с константой `1`, доказанная
+классической редукцией к одномерному случаю (гессиан log-sum-exp `diag p − ppᵀ ⪯ I`,
+ср. Boyd–Vandenberghe, Convex Optimization §9.1): для прямой
+`s ↦ log ∑ exp (a v + s * b v)` вторая производная — это
+дисперсия по `softDef` величины `b`, следовательно лежит в `[0, ∑ b v ^ 2]`; два
+применения теоремы о среднем значении
+(`exists_deriv_eq_slope`) дают `lse_descent`.  Композиция с
+матрицей признаков `X` (Коши–Буняковский по строкам,
+`Finset.sum_mul_sq_le_sq_mul_sq`) даёт лемму спуска для
+`θ ↦ ceOneHot t (X *ᵥ θ)` с константой энергии строк `ceSmoothL`.
 -/
 
 section Smoothness
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-- Derivative of the exponential normalizer along a line. -/
+/-- Производная нормализатора экспонент вдоль прямой. -/
 private theorem hasDerivAt_exp_sum_line (a b : V → ℝ) (s : ℝ) :
     HasDerivAt (fun s => ∑ v, Real.exp (a v + s * b v))
       (∑ v, b v * Real.exp (a v + s * b v)) s := by
@@ -258,14 +258,14 @@ private theorem exp_sum_line_pos (a b : V → ℝ) (s : ℝ) :
     0 < ∑ v, Real.exp (a v + s * b v) :=
   Hagi.Core.exp_sum_pos _
 
-/-- Derivative of the line `s ↦ lse (a + s • b)`. -/
+/-- Производная прямой `s ↦ lse (a + s • b)`. -/
 private theorem hasDerivAt_log_exp_sum_line (a b : V → ℝ) (s : ℝ) :
     HasDerivAt (fun s => Real.log (∑ v, Real.exp (a v + s * b v)))
       ((∑ v, b v * Real.exp (a v + s * b v))
         / ∑ v, Real.exp (a v + s * b v)) s :=
   (hasDerivAt_exp_sum_line a b s).log (ne_of_gt (exp_sum_line_pos a b s))
 
-/-- Derivative of the numerator `∑ b v * exp (a v + s * b v)`. -/
+/-- Производная числителя `∑ b v * exp (a v + s * b v)`. -/
 private theorem hasDerivAt_bexp_sum_line (a b : V → ℝ) (s : ℝ) :
     HasDerivAt (fun s => ∑ v, b v * Real.exp (a v + s * b v))
       (∑ v, b v * (b v * Real.exp (a v + s * b v))) s := by
@@ -287,7 +287,7 @@ private theorem hasDerivAt_bexp_sum_line (a b : V → ℝ) (s : ℝ) :
   funext x
   simp only [Finset.sum_apply]
 
-/-- Second derivative of the line: the `softDef`-variance form
+/-- Вторая производная прямой: форма дисперсии по `softDef`
 `(N''·N − N'²)/N²`. -/
 private theorem hasDerivAt_grad_log_exp_sum_line (a b : V → ℝ) (s : ℝ) :
     HasDerivAt
@@ -303,7 +303,7 @@ private theorem hasDerivAt_grad_log_exp_sum_line (a b : V → ℝ) (s : ℝ) :
         = ∑ v, b v * b v * Real.exp (a v + s * b v) from
       Finset.sum_congr rfl (fun v _ => by ring), ← pow_two]
 
-/-- Weighted Cauchy–Schwarz: `(∑ b e)² ≤ (∑ b² e)(∑ e)`. -/
+/-- Взвешенный Коши–Буняковский: `(∑ b e)² ≤ (∑ b² e)(∑ e)`. -/
 private theorem exp_line_cs (a b : V → ℝ) (s : ℝ) :
     (∑ v, b v * Real.exp (a v + s * b v))^2
       ≤ (∑ v, b v * b v * Real.exp (a v + s * b v))
@@ -317,7 +317,7 @@ private theorem exp_line_cs (a b : V → ℝ) (s : ℝ) :
             * Real.exp (a v + s * b v) := by ring
       rw [h])
 
-/-- Nonnegativity of the second derivative (variance form). -/
+/-- Неотрицательность второй производной (форма дисперсии). -/
 private theorem second_deriv_nonneg (a b : V → ℝ) (s : ℝ) :
     (0:ℝ) ≤ ((∑ v, b v * b v * Real.exp (a v + s * b v))
           * ∑ v, Real.exp (a v + s * b v)
@@ -326,8 +326,8 @@ private theorem second_deriv_nonneg (a b : V → ℝ) (s : ℝ) :
   refine div_nonneg ?_ (sq_nonneg _)
   nlinarith [exp_line_cs a b s]
 
-/-- The second derivative is at most the squared norm of the
-direction: variance `≤ ∑ softDef v * b v² ≤ ∑ b v²`. -/
+/-- Вторая производная не превосходит квадрата нормы
+направления: дисперсия `≤ ∑ softDef v * b v² ≤ ∑ b v²`. -/
 private theorem second_deriv_le (a b : V → ℝ) (s : ℝ) :
     ((∑ v, b v * b v * Real.exp (a v + s * b v))
           * ∑ v, Real.exp (a v + s * b v)
@@ -364,8 +364,8 @@ private theorem second_deriv_le (a b : V → ℝ) (s : ℝ) :
           (GatedCEUniformCurvature.softDef_le_one _ v) (mul_self_nonneg _))
     _ = ∑ v, b v * b v := by simp
 
-/-- Mean-value bound on the line gradient: the derivative of the
-line is monotone with Lipschitz constant `∑ b v²`. -/
+/-- Оценка среднего значения на градиент прямой: производная
+прямой монотонна с константой Липшица `∑ b v²`. -/
 private theorem grad_line_bounds (a b : V → ℝ) {s : ℝ} (hs : 0 ≤ s) :
     (∑ v, b v * Real.exp (a v)) / ∑ v, Real.exp (a v)
       ≤ (∑ v, b v * Real.exp (a v + s * b v))
@@ -404,12 +404,12 @@ private theorem grad_line_bounds (a b : V → ℝ) {s : ℝ} (hs : 0 ≤ s) :
   rw [← hG0]
   constructor <;> nlinarith
 
-/-- **Descent lemma for log-sum-exp** with smoothness constant `1`
-(the L2 norm written as an explicit sum):
+/-- **Лемма спуска для log-sum-exp** с константой гладкости `1`
+(норма L2 записана явной суммой):
 `lse (a + b) ≤ lse a + ∑ softDef a v * b v + (∑ b v ^ 2) / 2`.
-The proof is the classical line-reduction: the second derivative of
-`s ↦ lse (a + s • b)` is a `softDef`-variance, bounded by `∑ b v²`;
-two mean-value arguments integrate this bound. -/
+Доказательство — классическая редукция к прямой: вторая производная
+`s ↦ lse (a + s • b)` — дисперсия по `softDef`, ограниченная `∑ b v²`;
+два аргумента среднего значения интегрируют эту оценку. -/
 theorem lse_descent (a b : V → ℝ) :
     Hagi.lse (a + b) ≤ Hagi.lse a
       + ∑ v, Hagi.Prelude.softDef a v * b v
@@ -483,9 +483,9 @@ theorem lse_descent (a b : V → ℝ) :
   linarith
 
 
-/-- **`lse` is 1-Lipschitz along a line in Euclidean norm:**
-`|lse (a + b) − lse a| ≤ √(∑ b v²)`. Proof: `G 1 − G 0 = G'(τ) = Σ softDef_v · b v`
-and Cauchy–Schwarz under the probability `softDef` (its sum is 1, each term ≤ 1):
+/-- **`lse` 1-липшицева вдоль прямой в евклидовой норме:**
+`|lse (a + b) − lse a| ≤ √(∑ b v²)`. Доказательство: `G 1 − G 0 = G'(τ) = Σ softDef_v · b v`
+и Коши–Буняковский по вероятности `softDef` (её сумма равна 1, каждый член ≤ 1):
 `(Σ p v · b v)² ≤ (Σ p v)·(Σ p v · b v²) ≤ Σ b v²`. -/
 theorem lse_line_lipschitz_one (a b : V → ℝ) :
     Hagi.lse (a + b) - Hagi.lse a ≤ Real.sqrt (∑ v, b v * b v) := by
@@ -542,7 +542,7 @@ theorem lse_line_lipschitz_one (a b : V → ℝ) :
   have := hbound τ
   linarith
 
-/-- **`lse` is 1-Lipschitz along a line, symmetric form:** `|lse (a + b) − lse a| ≤ ‖b‖₂`. -/
+/-- **`lse` 1-липшицева вдоль прямой, симметричная форма:** `|lse (a + b) − lse a| ≤ ‖b‖₂`. -/
 theorem lse_line_lipschitz_abs (a b : V → ℝ) :
     |Hagi.lse (a + b) - Hagi.lse a| ≤ Real.sqrt (∑ v, b v * b v) := by
   have h1 := lse_line_lipschitz_one a b
@@ -557,8 +557,8 @@ theorem lse_line_lipschitz_abs (a b : V → ℝ) :
   exact ⟨by linarith, h1⟩
 
 
-/-- **Mean value bound along a line:** if `f` is continuous, differentiable everywhere with
-derivative bounded above by `C`, then `f 1 − f 0 ≤ C`. -/
+/-- **Оценка среднего значения вдоль прямой:** если `f` непрерывна, везде дифференцируема и
+производная ограничена сверху `C`, то `f 1 − f 0 ≤ C`. -/
 private theorem line_slope_le (f f' : ℝ → ℝ) (hcont : Continuous f)
     (hd : ∀ x, HasDerivAt f (f' x) x) (C : ℝ) (h : ∀ x, f' x ≤ C) :
     f 1 - f 0 ≤ C := by
@@ -573,9 +573,9 @@ private theorem line_slope_le (f f' : ℝ → ℝ) (hcont : Continuous f)
   field_simp at this
   nlinarith
 
-/-- **One-hot CE is √2-Lipschitz in the logits (Euclidean):** `|CE (a + b) − CE a| ≤ √2·‖b‖₂`.
-Along the line `f t = lse (a + t·b) − (a y + t·b y)` the derivative is `Σ (p v − 𝟙_{v=y})·b v`;
-Cauchy–Schwarz and `ce_grad_l2_sq_le_two` (`‖p − e_y‖₂² ≤ 2`) give `|f'| ≤ √2·‖b‖₂`. -/
+/-- **One-hot CE √2-липшицева по логитам (евклидова):** `|CE (a + b) − CE a| ≤ √2·‖b‖₂`.
+Вдоль прямой `f t = lse (a + t·b) − (a y + t·b y)` производная равна `Σ (p v − 𝟙_{v=y})·b v`;
+Коши–Буняковский и `ce_grad_l2_sq_le_two` (`‖p − e_y‖₂² ≤ 2`) дают `|f'| ≤ √2·‖b‖₂`. -/
 theorem ce_line_lipschitz_sqrt_two {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
     (a : V → ℝ) (y : V) (b : V → ℝ) :
     |(Hagi.lse (a + b) - (a + b) y) - (Hagi.lse a - a y)|
@@ -660,22 +660,22 @@ theorem ce_line_lipschitz_sqrt_two {V : Type} [Fintype V] [Nonempty V] [Decidabl
 
 end Smoothness
 
-/-! ## Part 2: the PL rate on an abstract inner product space -/
+/-! ## Часть 2: скорость PL на абстрактном евклидовом пространстве -/
 
 section PL
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- One gradient-descent step with the canonical smoothness step
-size `1 / L`. -/
+/-- Один шаг градиентного спуска с каноническим шагом
+гладкости `1 / L`. -/
 noncomputable def plStep (grad : E → E) (L : ℝ) : E → E :=
   fun θ => θ - (1 / L) • grad θ
 
-/-- One-step PL descent: under the descent lemma with smoothness
-constant `L` (premise form) and the PL inequality in gradient-norm
-form `2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2`, a single
-`plStep` contracts the loss gap by the factor `1 - μ / L`.  Pure
-first-order arithmetic; no convexity is used. -/
+/-- Одношаговый спуск PL: при лемме спуска с константой
+гладкости `L` (форма посылки) и неравенстве PL в форме
+нормы градиента `2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2` один
+`plStep` контрагирует зазор loss на фактор `1 - μ / L`.  Чистая
+арифметика первого порядка; выпуклость не используется. -/
 theorem pl_descent_step (f : E → ℝ) (grad : E → E) (L μ fstar : ℝ)
     (θ : E) (hL : 0 < L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -716,11 +716,11 @@ theorem pl_descent_step (f : E → ℝ) (grad : E → E) (L μ fstar : ℝ)
     nlinarith [hg, hL]
   linarith
 
-/-- Global geometric convergence under PL: after `T` steps of
-`plStep grad L` the loss gap decays geometrically with factor
-`1 - μ / L`.  The premise `h_rate : μ ≤ L` keeps the factor
-nonnegative (the contraction reading); PL + smoothness suffice —
-convexity is not a premise. -/
+/-- Глобальная геометрическая сходимость при PL: после `T` шагов
+`plStep grad L` зазор loss затухает геометрически с фактором
+`1 - μ / L`.  Посылка `h_rate : μ ≤ L` держит фактор
+неотрицательным (чтение как контракции); достаточно PL + гладкости —
+выпуклость не посылка. -/
 theorem ce_global_convergence (f : E → ℝ) (grad : E → E) (L μ fstar : ℝ)
     (hL : 0 < L) (h_rate : μ ≤ L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -749,14 +749,14 @@ theorem ce_global_convergence (f : E → ℝ) (grad : E → E) (L μ fstar : ℝ
 end PL
 
 
-/-! ## Part 3: the smoothness premise discharged for the linear head
+/-! ## Часть 3: посылка гладкости закрыта для линейной head
 
-The descent lemma for `θ ↦ Hagi.ceOneHot t (X *ᵥ θ)` on
-`EuclideanSpace ℝ (Fin d)` with the row-energy constant
-`ceSmoothL X = ∑ v ∑ j X v j ^ 2` (Frobenius-type: the
-single-sample analog of the data-geometry smoothness
-`(1/n) ∑ ‖φ(xᵢ)‖²`, unnormalized here).  The gradient functional
-matches the derivative direction of
+Лемма спуска для `θ ↦ Hagi.ceOneHot t (X *ᵥ θ)` на
+`EuclideanSpace ℝ (Fin d)` с константой энергии строк
+`ceSmoothL X = ∑ v ∑ j X v j ^ 2` (типа Фробениуса: однообразцовый
+аналог гладкости по геометрии данных
+`(1/n) ∑ ‖φ(xᵢ)‖²`, здесь ненормированной).  Градиентный функционал
+совпадает с направлением производной
 `CEGradient.fderiv_ceOneHot_mulVec` (`Xᵀ (softmax (Xθ) − oneHot t)`).
 -/
 
@@ -764,19 +764,19 @@ section IdentSmoothness
 
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 
-/-- The row-energy smoothness constant of the linear head: the sum
-of squared row norms of the feature matrix `X`. -/
+/-- Константа гладкости по энергии строк для линейной head: сумма
+квадратов норм строк матрицы признаков `X`. -/
 def ceSmoothL (X : Matrix V (Fin d) ℝ) : ℝ := ∑ v, ∑ j, X v j * X v j
 
-/-- The gradient of `θ ↦ ceOneHot t (X *ᵥ θ)` in parameter space:
+/-- Градиент `θ ↦ ceOneHot t (X *ᵥ θ)` в пространстве параметров:
 `Xᵀ (softmax (Xθ) − oneHot t)`. -/
 noncomputable def ceGrad (X : Matrix V (Fin d) ℝ) (t : V)
     (θ : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (fun j => ∑ v, (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
     - if v = t then 1 else 0) * X v j)
 
-/-- Inner-product bridge: the `ceGrad` inner product is the
-softmax-minus-onehot pairing with `X *ᵥ Δ` (the direction of
+/-- Мост внутреннего произведения: внутреннее произведение с `ceGrad` — это
+спаривание softmax-минус-onehot с `X *ᵥ Δ` (направление
 `CEGradient.fderiv_ceOneHot_mulVec`). -/
 theorem ceGrad_inner (X : Matrix V (Fin d) ℝ) (t : V)
     (θ Δ : EuclideanSpace ℝ (Fin d)) :
@@ -789,8 +789,8 @@ theorem ceGrad_inner (X : Matrix V (Fin d) ℝ) (t : V)
   exact Finset.sum_congr rfl (fun v _ =>
     Finset.sum_congr rfl (fun j _ => by ring))
 
-/-- Row-energy bound on the feature map: `‖X *ᵥ h‖² ≤ ceSmoothL X * ‖h‖²`
-(explicit-sum form), by Cauchy–Schwarz per row. -/
+/-- Оценка энергии строк на отображение признаков: `‖X *ᵥ h‖² ≤ ceSmoothL X * ‖h‖²`
+(форма явной суммы), по Коши–Буняковскому для каждой строки. -/
 theorem feature_map_sq_le (X : Matrix V (Fin d) ℝ)
     (h : EuclideanSpace ℝ (Fin d)) :
     ∑ v, (X *ᵥ h.ofLp) v * (X *ᵥ h.ofLp) v
@@ -816,9 +816,9 @@ theorem feature_map_sq_le (X : Matrix V (Fin d) ℝ)
     _ = ceSmoothL X * ∑ j, h.ofLp j * h.ofLp j := by
         rw [ceSmoothL, ← Finset.sum_mul]
 
-/-- **The descent lemma for the linear-head CE**: the smoothness
-premise of `ce_global_convergence` derived, not assumed — with the
-row-energy constant `ceSmoothL X` from the data geometry of `X`. -/
+/-- **Лемма спуска для CE линейной head**: посылка
+гладкости `ce_global_convergence` выведена, а не предположена — с
+константой энергии строк `ceSmoothL X` из геометрии данных `X`. -/
 theorem ce_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (θ θ' : EuclideanSpace ℝ (Fin d)) :
     Hagi.ceOneHot t (X *ᵥ θ'.ofLp)
@@ -834,16 +834,16 @@ theorem ce_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
     try ring
   have hlsed := lse_descent (X *ᵥ θ.ofLp) (X *ᵥ (θ' - θ).ofLp)
   rw [← hadd] at hlsed
-  -- linear part is exact
+  -- линейная часть точна
   have hlin : (X *ᵥ θ'.ofLp) t = (X *ᵥ θ.ofLp) t + (X *ᵥ (θ' - θ).ofLp) t := by
     rw [hadd, Pi.add_apply]
-  -- norm bridge
+  -- мост норм
   have hnorm : ‖θ' - θ‖ ^ 2 = ∑ j, (θ' - θ).ofLp j * (θ' - θ).ofLp j := by
     rw [EuclideanSpace.real_norm_sq_eq]
     exact Finset.sum_congr rfl (fun j _ => by ring)
-  -- feature-map bound
+  -- оценка отображения признаков
   have hfeat := feature_map_sq_le X (θ' - θ)
-  -- softmax pairing minus the one-hot part equals the gradient pairing
+  -- спаривание softmax минус one-hot часть равно градиентному спариванию
   have hsoftpair : ∑ v, Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         * (X *ᵥ (θ' - θ).ofLp) v - (X *ᵥ (θ' - θ).ofLp) t
       = ∑ v, (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
@@ -853,16 +853,16 @@ theorem ce_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
       simp
     rw [hte, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl (fun v _ => by ring)
-  -- the smoothness constant absorbs the feature-map norm
+  -- константа гладкости поглощает норму отображения признаков
   have hsum : (∑ v, (X *ᵥ (θ' - θ).ofLp) v * (X *ᵥ (θ' - θ).ofLp) v) / 2
       ≤ ceSmoothL X / 2 * ∑ j, (θ' - θ).ofLp j * (θ' - θ).ofLp j :=
     by nlinarith [hfeat]
-  -- assemble
+  -- сборка
   rw [hsplit θ', hsplit θ, hlin, ceGrad_inner X t θ (θ' - θ), hnorm]
   linarith [hlsed, hsoftpair, hsum]
 
-/-- The row energy is positive exactly when the feature matrix is
-nonzero. -/
+/-- Энергия строк положительна тогда и только тогда, когда матрица признаков
+ненулевая. -/
 theorem ceSmoothL_pos (X : Matrix V (Fin d) ℝ) (hne : X ≠ 0) :
     0 < ceSmoothL X := by
   by_contra hcon
@@ -887,20 +887,20 @@ theorem ceSmoothL_pos (X : Matrix V (Fin d) ℝ) (hne : X ≠ 0) :
   simp [hall v j]
 
 set_option maxHeartbeats 400000 in
-/-- **Global convergence for the real log-linear CE head with the
-smoothness premise discharged.**  Instantiates `ce_global_convergence`
-on `E = EuclideanSpace ℝ (Fin d)` with `f θ = ceOneHot t (X *ᵥ θ)`
-and gradient `ceGrad X t` (`Xᵀ (softmax (Xθ) − oneHot t)`): the
-descent-lemma premise `h_smooth` is supplied by `ce_smooth_ident`
-with the data-geometry constant `ceSmoothL X`.
+/-- **Глобальная сходимость вещественной лог-линейной head CE с закрытой
+посылкой гладкости.**  Конкретизирует `ce_global_convergence`
+на `E = EuclideanSpace ℝ (Fin d)` с `f θ = ceOneHot t (X *ᵥ θ)`
+и градиентом `ceGrad X t` (`Xᵀ (softmax (Xθ) − oneHot t)`): посылка
+леммы спуска `h_smooth` поставляется `ce_smooth_ident`
+с константой геометрии данных `ceSmoothL X`.
 
-Honest premise ledger: PL (`h_pl`), the loss floor (`h_floor`), the
-optimal value `fstar` and the rate condition `h_rate : μ ≤ L`
-remain explicit.  PL for one-hot CE is not automatic: it holds
-under realizability/margin-type separability conditions (softmax
-must be able to express the target `t`), which are a separate
-formalization task.  The degenerate case `X = 0` (constant loss,
-`L = 0`, step size `1/L` undefined) is excluded by `hne`. -/
+Честный ledger посылок: PL (`h_pl`), пол loss (`h_floor`),
+оптимальное значение `fstar` и условие скорости `h_rate : μ ≤ L`
+остаются явными.  PL для one-hot CE не автоматична: она выполняется
+при условиях реализуемости/разделимости маржинального типа (softmax
+должен уметь выражать цель `t`), что — отдельная
+задача формализации.  Вырожденный случай `X = 0` (постоянный loss,
+`L = 0`, размер шага `1/L` не определён) исключён `hne`. -/
 theorem ce_global_convergence_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (μ fstar : ℝ) (hne : X ≠ 0) (h_rate : μ ≤ ceSmoothL X)
     (h_pl : ∀ θ : EuclideanSpace ℝ (Fin d),
@@ -964,37 +964,37 @@ theorem smoothness_sandwich {V : Type} [Fintype V]
 
 end IdentSmoothness
 
-/-! ## Part 4: the PL-free O(1/T) sublinear rate
+/-! ## Часть 4: сублинейная скорость O(1/T) без PL
 
-Classical convex + L-smooth gradient descent (step `1/L`), NO
-Polyak-Łojasiewicz premise.  Route (cf. Bubeck, *Convex Optimization:
+Классический градиентный спуск для выпуклой + L-гладкой функции (шаг `1/L`), БЕЗ
+посылки Полака–Лоясиевича.  Маршрут (ср. Bubeck, *Convex Optimization:
 Algorithms and Complexity*, Thm 3.3; Nesterov, *Introductory Lectures*,
-§1.2.3): the descent lemma gives `f(x⁺) ≤ f(x) − ‖∇f(x)‖²/(2L)`; first
-order convexity plus Cauchy-Schwarz gives the suboptimality gap
-`δ ≤ ⟨∇f(x), x − θstar⟩ ≤ ‖∇f(x)‖·R`; hence the nonlinear recursion
-`δ_{t+1} ≤ δ_t − δ_t²/(2LR²)`, closed by a division-free nonlinear
-telescope (`nonlin_rec_bound`) to `δ_T ≤ 2LR²/(T+1)` for every `T ≥ 1`.
+§1.2.3): лемма спуска даёт `f(x⁺) ≤ f(x) − ‖∇f(x)‖²/(2L)`; выпуклость
+первого порядка плюс Коши–Буняковский дают зазор субоптимальности
+`δ ≤ ⟨∇f(x), x − θstar⟩ ≤ ‖∇f(x)‖·R`; отсюда нелинейная рекурсия
+`δ_{t+1} ≤ δ_t − δ_t²/(2LR²)`, замыкаемая нелинейным телескопом без деления
+(`nonlin_rec_bound`) в `δ_T ≤ 2LR²/(T+1)` для каждого `T ≥ 1`.
 
-Honesty ledger: the bound holds for EVERY iterate index `t ≥ 1`, so it
-is simultaneously the min-iterate and the last-iterate form; the
-classical AVERAGED-iterate rate `f(θ̄_T) − f* ≤ LR²/T` (Jensen over the
-iterate average) is NOT formalized here.  `h_attains : f θstar ≤ fstar`
-is required: `fstar` is otherwise only a floor, and with all iterates
-pinned at `θstar` the gap would be an arbitrary constant (the statement
-fails).  The R-bound on all iterates (a level-set boundedness
-consequence for CE) remains a premise.
+Ledger честности: оценка выполняется для КАЖДОГО индекса итераты `t ≥ 1`, так что
+одновременно это форма минимума по итератам и последней итераты; классическая
+скорость по СРЕДНЕЙ итерате `f(θ̄_T) − f* ≤ LR²/T` (Йенсен по
+среднему итерат) здесь НЕ формализована.  Требуется `h_attains : f θstar ≤ fstar`:
+иначе `fstar` — лишь пол, и при всех итератах, закреплённых в
+`θstar`, зазор был бы произвольной константой (утверждение
+ложно).  Оценка R на все итераты (следствие ограниченности множеств
+уровня для CE) остаётся посылкой.
 -/
 
 section TangentLower
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- First-order (tangent) lower bound for the log-sum-exp: the linear
-underestimator at `a` evaluated at the direction `b`.  Mean value
-theorem on the line `s ↦ lse (a + s • b)`: `G 1 − G 0 = G'(η)` for
-some `η ∈ (0,1)`, and the monotonicity of the line gradient
-(`grad_line_bounds`) gives `G'(0) ≤ G'(η)`.  The first-order form of
-`ce_loglinear_convex`'s convexity. -/
+/-- Нижняя оценка первого порядка (касательная) для log-sum-exp: линейный
+андерестиматор в `a`, вычисленный в направлении `b`.  Теорема о среднем
+значении на прямой `s ↦ lse (a + s • b)`: `G 1 − G 0 = G'(η)` для
+некоторого `η ∈ (0,1)`, и монотонность градиента прямой
+(`grad_line_bounds`) даёт `G'(0) ≤ G'(η)`.  Форма первого порядка
+выпуклости `ce_loglinear_convex`. -/
 theorem lse_tangent_lower (a b : V → ℝ) :
     Hagi.lse a + ∑ v, Hagi.Prelude.softDef a v * b v
       ≤ Hagi.lse (a + b) := by
@@ -1042,14 +1042,14 @@ section NoPL
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- One-step progress under convexity + smoothness (NO PL): a single
-`plStep` (step size `1/L`) decreases the loss gap by at least the
-square of the gap over `2LR²`.  The descent half is the
-`pl_descent_step` computation; the convexity half is the first-order
-inequality at the minimizer `θstar` plus Cauchy-Schwarz.  The premise
-`h_attains : f θstar ≤ fstar` is REQUIRED (with `h_floor` it pins
-`fstar = f θstar`); the `R = 0` reading of the division is the trivial
-`δ' ≤ δ` (Lean's `x / 0 = 0`). -/
+/-- Одношаговый прогресс при выпуклости + гладкости (БЕЗ PL): один
+`plStep` (размер шага `1/L`) уменьшает зазор loss по крайней мере на
+квадрат зазора над `2LR²`.  Половина спуска — вычисление
+`pl_descent_step`; половина выпуклости — неравенство первого порядка
+в минимизаторе `θstar` плюс Коши–Буняковский.  Посылка
+`h_attains : f θstar ≤ fstar` ОБЯЗАТЕЛЬНА (вместе с `h_floor` она закрепляет
+`fstar = f θstar`); чтение `R = 0` для деления — тривиальное
+`δ' ≤ δ` (`x / 0 = 0` в Lean). -/
 theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     (θstar θ : E) (hL : 0 < L) (hR : 0 ≤ R)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -1061,7 +1061,7 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     f (plStep grad L θ) - fstar
       ≤ (f θ - fstar)
         - (f θ - fstar) ^ 2 / (2 * L * R ^ 2) := by
-  -- descent half (the pl_descent_step computation)
+  -- половина спуска (вычисление pl_descent_step)
   have hstep := h_smooth θ (plStep grad L θ)
   rw [plStep] at hstep
   have hin : ⟪grad θ, θ - (1 / L) • grad θ - θ⟫_ℝ
@@ -1083,7 +1083,7 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     field_simp
     ring
   rw [hXY] at hstep
-  -- convexity half
+  -- половина выпуклости
   have hcvx := h_convex θ θstar
   have hinner : ⟪grad θ, θstar - θ⟫_ℝ = -⟪grad θ, θ - θstar⟫_ℝ := by
     rw [show θstar - θ = -(θ - θstar) from (neg_sub θ θstar).symm,
@@ -1121,11 +1121,11 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     rw [plStep]
     linarith [hstep, h2, hδ]
 
-/-- Nonlinear telescope (division-free form): from the recursion
-`a (n+1) ≤ a n − c·(a n)²` with `a ≥ 0` and `c > 0` conclude
-`c·(m+2)·a (m+1) ≤ 1`, i.e. `a (m+1) ≤ 1/(c·(m+2))`.  Base by AM-GM
-(`x − c·x² ≤ 1/(4c)`); step by the monotonicity of `x ↦ x·(1−c·x)` on
-`[0, 1/(2c)]` (case split on `(m+3)·c·a (m+1) ≥ 1`). -/
+/-- Нелинейный телескоп (форма без деления): из рекурсии
+`a (n+1) ≤ a n − c·(a n)²` с `a ≥ 0` и `c > 0` заключаем
+`c·(m+2)·a (m+1) ≤ 1`, т.е. `a (m+1) ≤ 1/(c·(m+2))`.  База через AM-GM
+(`x − c·x² ≤ 1/(4c)`); шаг через монотонность `x ↦ x·(1−c·x)` на
+`[0, 1/(2c)]` (разбор случаев `(m+3)·c·a (m+1) ≥ 1`). -/
 theorem nonlin_rec_bound {a : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
     (hnn : ∀ n, 0 ≤ a n)
     (hrec : ∀ n, a (n + 1) ≤ a n - c * (a n) ^ 2) (m : ℕ) :
@@ -1191,14 +1191,14 @@ theorem nonlin_rec_bound {a : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
       rw [show ((m + 1 : ℕ) : ℝ) = (m:ℝ) + 1 from by norm_num]
       linarith [key, step]
 
-/-- **Sublinear O(1/T) rate WITHOUT PL**: for convex + L-smooth `f`,
-gradient descent with step `1/L` satisfies
-`f (θ_T) − fstar ≤ 2·L·R²/(T+1)` for every `T ≥ 1`, where `R` bounds
-the distance of EVERY iterate (including `θ₀`) to a minimizer
-`θstar` attaining `fstar` (`h_attains`).  No PL, no strong
-convexity.  The bound holds for every iterate index, so it is both the
-min-iterate and the last-iterate form; the averaged-iterate form is
-not formalized. -/
+/-- **Сублинейная скорость O(1/T) БЕЗ PL**: для выпуклой + L-гладкой `f`
+градиентный спуск с шагом `1/L` удовлетворяет
+`f (θ_T) − fstar ≤ 2·L·R²/(T+1)` для каждого `T ≥ 1`, где `R` ограничивает
+расстояние КАЖДОЙ итераты (включая `θ₀`) до минимизатора
+`θstar`, достигающего `fstar` (`h_attains`).  Ни PL, ни сильной
+выпуклости.  Оценка выполняется для каждого индекса итераты, так что это и форма
+минимума по итератам, и форма последней итераты; форма средней итераты
+не формализована. -/
 theorem ce_rate_no_pl (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     (hL : 0 < L) (hR : 0 ≤ R)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -1282,17 +1282,17 @@ theorem ce_rate_no_pl (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
 
 end NoPL
 
-/-! ## Part 4b: the PL-free rate instantiated on the linear head -/
+/-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
 
 section IdentNoPL
 
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 
-/-- First-order convexity of the ident-head CE, DISCHARGED (not a
-premise): the tangent underestimator at `θ` evaluated at `θ'`.
-`lse_tangent_lower` plus the exact linear `- (X·) t` part; the
-gradient pairing via `ceGrad_inner`.  The first-order form of
-`ce_loglinear_convex`, on the `EuclideanSpace` carrier. -/
+/-- Выпуклость первого порядка CE ident-head, ЗАКРЫТА (не
+посылка): касательный андерестиматор в `θ`, вычисленный в `θ'`.
+`lse_tangent_lower` плюс точная линейная часть `- (X·) t`;
+градиентное спаривание через `ceGrad_inner`.  Форма первого порядка
+`ce_loglinear_convex` на носителе `EuclideanSpace`. -/
 theorem ce_convex_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (θ θ' : EuclideanSpace ℝ (Fin d)) :
     Hagi.ceOneHot t (X *ᵥ θ.ofLp)
@@ -1325,17 +1325,17 @@ theorem ce_convex_ident (X : Matrix V (Fin d) ℝ) (t : V)
   linarith [hlow, hsoftpair, hinner]
 
 set_option maxHeartbeats 400000 in
-/-- **PL-free sublinear rate for the real log-linear CE head.**  No PL
-premise: convexity is supplied by `ce_convex_ident` (derived) and
-smoothness by `ce_smooth_ident` (`L = ceSmoothL X`), giving
-`f (θ_T) − fstar ≤ 2·ceSmoothL X·R²/(T+1)` for every `T ≥ 1`.
+/-- **Сублинейная скорость без PL для вещественной лог-линейной head CE.**  Без посылки
+PL: выпуклость поставляется `ce_convex_ident` (выведена), а
+гладкость — `ce_smooth_ident` (`L = ceSmoothL X`), давая
+`f (θ_T) − fstar ≤ 2·ceSmoothL X·R²/(T+1)` для каждого `T ≥ 1`.
 
-Honest premise ledger: the loss floor (`h_floor`), attainment
-(`h_attains` : `f θstar ≤ fstar`), and the R-bound over all iterates
-(`h_dist`) remain explicit.  Level-set boundedness of the CE (which
-would discharge `R`/`h_dist` for a suitable sublevel set) and
-existence of a minimizer are separate formalization tasks.  `X ≠ 0`
-excludes the degenerate constant-loss case (`L = 0`). -/
+Честный ledger посылок: пол loss (`h_floor`), достижение
+(`h_attains` : `f θstar ≤ fstar`) и оценка R по всем итератам
+(`h_dist`) остаются явными.  Ограниченность множеств уровня CE (которая
+закрыла бы `R`/`h_dist` для подходящего подуровня) и
+существование минимизатора — отдельные задачи формализации.  `X ≠ 0`
+исключает вырожденный случай постоянного loss (`L = 0`). -/
 theorem ce_rate_no_pl_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (fstar R : ℝ) (hne : X ≠ 0) (hR : 0 ≤ R)
     (h_floor : ∀ θ : EuclideanSpace ℝ (Fin d),
@@ -1360,32 +1360,32 @@ theorem ce_rate_no_pl_ident (X : Matrix V (Fin d) ℝ) (t : V)
 
 end IdentNoPL
 
-/-! ## Part 5: PL discharged via regularization
+/-! ## Часть 5: PL закрыта через регуляризацию
 
-The PL premise of `ce_global_convergence_ident` (Part 3) is NOT
-derivable for the unregularized CE: even with realizable data the
-loss is not strongly convex and PL in gradient-norm form fails in
-general.  The honest tractable route is `ℓ2`-REGULARIZATION: the
-regularized objective `ceReg = ceOneHot t (Xθ) + (λ/2)‖θ‖²` is
-λ-strongly convex (the convex CE tangent of `ce_convex_ident` plus
-the quadratic identity), and first-order strong convexity PLUS
-attainment of `fstar` yields the PL inequality with `μ = λ` by
-completing the square — this is `strong_convex_pl`.  No smoothness
-is needed for the PL derivation itself; the descent lemma for
-`ceReg` with `L = ceSmoothL X + λ` (`ceReg_smooth_ident`) is the
-CE bound plus the exact quadratic shift.  The corollary
-`ce_global_convergence_reg` instantiates the rate machine for
-the REAL regularized model: geometric factor
-`1 − λ/(ceSmoothL X + λ)` with only `λ > 0`, the floor `fstar`, and
-attainment (`h_att`, the pattern) explicit — PL and smoothness
-are fully discharged. -/
+Посылка PL `ce_global_convergence_ident` (Часть 3) НЕ
+выводима для нерегуляризованного CE: даже при реализуемых данных
+loss не является сильно выпуклым, и PL в форме нормы градиента в общем
+случае не выполняется.  Честный обозримый маршрут — `ℓ2`-РЕГУЛЯРИЗАЦИЯ:
+регуляризованная цель `ceReg = ceOneHot t (Xθ) + (λ/2)‖θ‖²`
+λ-сильно выпукла (выпуклая касательная CE из `ce_convex_ident` плюс
+тождество квадрата), а сильная выпуклость первого порядка ПЛЮС
+достижение `fstar` даёт неравенство PL с `μ = λ` дополнением
+квадрата — это `strong_convex_pl`.  Для самого вывода PL гладкость
+не нужна; лемма спуска для
+`ceReg` с `L = ceSmoothL X + λ` (`ceReg_smooth_ident`) — это
+оценка CE плюс точный квадратичный сдвиг.  Следствие
+`ce_global_convergence_reg` конкретизирует машину скорости для
+РЕАЛЬНОЙ регуляризованной модели: геометрический фактор
+`1 − λ/(ceSmoothL X + λ)` только с явными `λ > 0`, полом `fstar` и
+достижением (`h_att`, паттерн) — PL и гладкость
+полностью закрыты. -/
 
 section StrongConvexPL
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Norm-square additivity identity: `‖x+y‖² = ‖x‖² + 2⟪x,y⟫ + ‖y‖²`
-on a real inner product space. -/
+/-- Тождество аддитивности квадрата нормы: `‖x+y‖² = ‖x‖² + 2⟪x,y⟫ + ‖y‖²`
+на вещественном евклидовом пространстве. -/
 private theorem norm_add_sq' (x y : E) :
     ‖x + y‖ ^ 2 = ‖x‖ ^ 2 + 2 * ⟪x, y⟫_ℝ + ‖y‖ ^ 2 := by
   have h1 : ‖x + y‖ ^ 2 = ⟪x + y, x + y⟫_ℝ := by
@@ -1395,12 +1395,12 @@ private theorem norm_add_sq' (x y : E) :
     real_inner_self_eq_norm_sq]
   ring
 
-/-- **Strong convexity implies PL** (gradient-norm form, `μ = λ`):
-from the first-order strong-convexity inequality and ATTAINMENT of
-`fstar` at `θstar`, the PL inequality `2λ(f x − fstar) ≤ ‖grad x‖²`
-follows by completing the square in the direction `θstar − x`.
-No smoothness is used.  Attainment is REQUIRED: with `fstar` merely
-a floor the statement is false (`fstar` could lie far below `f`). -/
+/-- **Сильная выпуклость влечёт PL** (форма нормы градиента, `μ = λ`):
+из неравенства сильной выпуклости первого порядка и ДОСТИЖЕНИЯ
+`fstar` в `θstar` следует неравенство PL `2λ(f x − fstar) ≤ ‖grad x‖²`
+дополнением квадрата в направлении `θstar − x`.
+Гладкость не используется.  Достижение ОБЯЗАТЕЛЬНО: если `fstar` — лишь
+пол, утверждение ложно (`fstar` может лежать далеко ниже `f`). -/
 theorem strong_convex_pl (f : E → ℝ) (grad : E → E) (lam fstar : ℝ)
     (hlam : 0 < lam)
     (h_sconvex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ
@@ -1408,7 +1408,7 @@ theorem strong_convex_pl (f : E → ℝ) (grad : E → E) (lam fstar : ℝ)
     (θstar : E) (h_att : f θstar ≤ fstar) (x : E) :
     2 * lam * (f x - fstar) ≤ ‖grad x‖ ^ 2 := by
   have hstep := h_sconvex x θstar
-  -- square completion: -‖g‖² ≤ 2λ(⟪g, d⟫ + λ/2‖d‖²)
+  -- дополнение квадрата: -‖g‖² ≤ 2λ(⟪g, d⟫ + λ/2‖d‖²)
   have hsc : -(‖grad x‖ ^ 2)
       ≤ 2 * lam * (⟪grad x, θstar - x⟫_ℝ + lam / 2 * ‖θstar - x‖ ^ 2) := by
     have hexp := norm_add_sq' (θstar - x) ((1 / lam) • grad x)
@@ -1433,9 +1433,9 @@ section IdentReg
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Exact quadratic shift: `λ/2‖x‖² + λ⟪x,δ⟫ + λ/2‖δ‖² = λ/2‖x+δ‖²`
-(an identity; used for BOTH the strong-convexity lower bound and
-the smoothness upper bound of the regularizer). -/
+/-- Точный квадратичный сдвиг: `λ/2‖x‖² + λ⟪x,δ⟫ + λ/2‖δ‖² = λ/2‖x+δ‖²`
+(тождество; используется И для нижней оценки сильной выпуклости, И
+для верхней оценки гладкости регуляризатора). -/
 private theorem quad_shift (lam : ℝ) (x δ : E) :
     lam / 2 * ‖x‖ ^ 2 + lam * ⟪x, δ⟫_ℝ + lam / 2 * ‖δ‖ ^ 2
       = lam / 2 * ‖x + δ‖ ^ 2 := by
@@ -1443,23 +1443,23 @@ private theorem quad_shift (lam : ℝ) (x δ : E) :
   rw [h]
   ring
 
-/-- The ℓ2-regularized log-linear CE objective:
+/-- ℓ2-регуляризованная лог-линейная цель CE:
 `ceOneHot t (X *ᵥ θ) + (λ/2)‖θ‖²` (weight decay). -/
 noncomputable def ceReg {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) : ℝ :=
   Hagi.ceOneHot t (X *ᵥ θ.ofLp) + lam / 2 * ‖θ‖ ^ 2
 
-/-- The gradient of the regularized objective:
+/-- Градиент регуляризованной цели:
 `ceGrad X t θ + λ • θ`. -/
 noncomputable def ceGradReg {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   ceGrad X t θ + lam • θ
 
-/-- First-order strong convexity of the regularized objective:
-`ceReg` is λ-strongly convex in the first-order sense (the convex
-CE tangent `ce_convex_ident` plus the exact quadratic shift). -/
+/-- Сильная выпуклость первого порядка регуляризованной цели:
+`ceReg` λ-сильно выпукла в смысле первого порядка (выпуклая
+касательная CE `ce_convex_ident` плюс точный квадратичный сдвиг). -/
 theorem ceReg_strong_convex_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (lam : ℝ) (θ θ' : EuclideanSpace ℝ (Fin d)) :
     ceReg X t lam θ + ⟪ceGradReg X t lam θ, θ' - θ⟫_ℝ
@@ -1476,9 +1476,9 @@ theorem ceReg_strong_convex_ident (X : Matrix V (Fin d) ℝ) (t : V)
   simp only [ceReg, hin]
   linarith [hcvx, hq]
 
-/-- **Descent lemma for the regularized objective** with the
-constant `ceSmoothL X + λ`: the CE bound plus the exact
-quadratic shift. -/
+/-- **Лемма спуска для регуляризованной цели** с константой
+`ceSmoothL X + λ`: оценка CE плюс точный
+квадратичный сдвиг. -/
 theorem ceReg_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
     (lam : ℝ) (θ θ' : EuclideanSpace ℝ (Fin d)) :
     ceReg X t lam θ' ≤ ceReg X t lam θ + ⟪ceGradReg X t lam θ, θ' - θ⟫_ℝ
@@ -1498,20 +1498,20 @@ theorem ceReg_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
   simp only [ceReg, hin, hcoef]
   linarith [hsm, hq]
 
-/-- **Global geometric convergence for the REAL ℓ2-regularized
-log-linear CE head — PL fully discharged.**  Instantiates
-rate machine `ce_global_convergence` with `f = ceReg`, gradient
-`ceGradReg`, `L = ceSmoothL X + λ` and `μ = λ`: the smoothness and
-PL premises are DERIVED (`ceReg_smooth_ident`, `ceReg_strong_convex_ident`
-+ `strong_convex_pl`), not assumed.
+/-- **Глобальная геометрическая сходимость РЕАЛЬНОЙ ℓ2-регуляризованной
+лог-линейной head CE — PL полностью закрыта.**  Конкретизирует
+машину скорости `ce_global_convergence` с `f = ceReg`, градиентом
+`ceGradReg`, `L = ceSmoothL X + λ` и `μ = λ`: посылки гладкости и
+PL ВЫВЕДЕНЫ (`ceReg_smooth_ident`, `ceReg_strong_convex_ident`
++ `strong_convex_pl`), а не предположены.
 
-Honest premise ledger: `hlam : 0 < λ` (the regularization strength;
-the PL constant is exactly `λ`, contributed by the regularizer
-alone), the loss floor `h_floor`, and ATTAINMENT `h_att : ceReg θstar
-≤ fstar` (with `h_floor` it pins `fstar = ceReg θstar`) remain
-explicit; the minimizer is supplied by `ceReg_attains` below.  Unlike
-Part 3, `X = 0`
-is allowed (`L = λ > 0`). -/
+Честный ledger посылок: `hlam : 0 < λ` (сила регуляризации;
+константа PL равна в точности `λ`, вклад одного регуляризатора),
+пол loss `h_floor` и ДОСТИЖЕНИЕ `h_att : ceReg θstar
+≤ fstar` (with `h_floor` it pins `fstar = ceReg θstar`) остаются
+явными; минимизатор поставляется `ceReg_attains` ниже.  В отличие от
+Части 3, `X = 0`
+допустимо (`L = λ > 0`). -/
 theorem ce_global_convergence_reg (X : Matrix V (Fin d) ℝ) (t : V)
     (lam fstar : ℝ) (hlam : 0 < lam)
     (h_floor : ∀ θ : EuclideanSpace ℝ (Fin d), fstar ≤ ceReg X t lam θ)
@@ -1532,24 +1532,24 @@ theorem ce_global_convergence_reg (X : Matrix V (Fin d) ℝ) (t : V)
       θstar h_att x)
     h_floor θ₀ T
 
-/-! ### Attainment: the last analytic premise discharged
+/-! ### Достижение: последняя аналитическая посылка закрыта
 
-The ℓ2-regularized objective is COERCIVE (`ceReg_coerce`: CE ≥ 0, so
-`ceReg ≥ (λ/2)‖θ‖²`) and continuous (`ceReg_continuous`), hence on
-the finite-dimensional parameter space it attains its minimum
-(`ceReg_attains`).  This discharges the attainment premise of
-`ce_global_convergence_reg` and yields the fully closed endgame
-`ce_global_convergence_reg_closed` whose only analytic premise is
+ℓ2-регуляризованная цель КОЭРЦИТИВНА (`ceReg_coerce`: CE ≥ 0, значит
+`ceReg ≥ (λ/2)‖θ‖²`) и непрерывна (`ceReg_continuous`), следовательно на
+конечномерном пространстве параметров достигает минимума
+(`ceReg_attains`).  Это закрывает посылку достижения
+`ce_global_convergence_reg` и даёт полностью замкнутый эндшпиль
+`ce_global_convergence_reg_closed`, чья единственная аналитическая посылка —
 `0 < λ`.
 
-Pinned (honest negative): the UNREGULARIZED head
-(`ce_rate_no_pl`) keeps `h_attains` as a premise by mathematical
-necessity — bare CE is not coercive (e.g. `X = 0` gives a constant
-objective); the margin/realizability route stays open. -/
+Закреплено (честный негатив): нерегуляризованная head
+(`ce_rate_no_pl`) сохраняет `h_attains` как посылку по математической
+необходимости — голый CE не коэрцитивен (напр. `X = 0` даёт постоянную
+цель); маршрут через маржу/реализуемость остаётся открытым. -/
 
-/-- Continuity of log-sum-exp: `lse z = log (∑ v, exp (z v))`, the
-sum being strictly positive since `V` is nonempty and each `exp`
-is positive. -/
+/-- Непрерывность log-sum-exp: `lse z = log (∑ v, exp (z v))`, сумма
+строго положительна, поскольку `V` непусто и каждая `exp`
+положительна. -/
 private theorem continuous_lse : Continuous (Hagi.Core.lse : (V → ℝ) → ℝ) := by
   have hsum : Continuous (fun z : V → ℝ => ∑ v, Real.exp (z v)) := by
     apply continuous_finsetSum
@@ -1558,14 +1558,14 @@ private theorem continuous_lse : Continuous (Hagi.Core.lse : (V → ℝ) → ℝ
   refine hsum.log fun z => ne_of_gt ?_
   exact Finset.sum_pos (fun v _ => Real.exp_pos (z v)) Finset.univ_nonempty
 
-/-- One-hot cross-entropy is continuous in the logits: `lse` minus a
-coordinate functional. -/
+/-- One-hot перекрёстная энтропия непрерывна по логитам: `lse` минус
+координатный функционал. -/
 private theorem continuous_ceOneHot (t : V) :
     Continuous (Hagi.ceOneHot t : (V → ℝ) → ℝ) :=
   continuous_lse.sub (continuous_apply t)
 
-/-- The linear feature map `θ ↦ X *ᵥ θ.ofLp` is continuous: each
-output coordinate is a finite sum of scaled parameter coordinates
+/-- Линейное отображение признаков `θ ↦ X *ᵥ θ.ofLp` непрерывно: каждая
+выходная координата — конечная сумма масштабированных координат параметров
 (`PiLp.continuous_apply`). -/
 private theorem continuous_mulVec_ofLp (X : Matrix V (Fin d) ℝ) :
     Continuous (fun w : EuclideanSpace ℝ (Fin d) => X *ᵥ w.ofLp) := by
@@ -1578,8 +1578,8 @@ private theorem continuous_mulVec_ofLp (X : Matrix V (Fin d) ℝ) :
   refine continuous_pi fun v => (hsum v).congr fun w => ?_
   simp only [Matrix.mulVec, dotProduct]
 
-/-- The ℓ2-regularized objective is continuous (CE through the linear
-feature map, plus the continuous quadratic penalty). -/
+/-- ℓ2-регуляризованная цель непрерывна (CE через линейное
+отображение признаков плюс непрерывный квадратичный штраф). -/
 theorem ceReg_continuous (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) :
     Continuous (fun w : EuclideanSpace ℝ (Fin d) => ceReg X t lam w) := by
   have hquad : Continuous
@@ -1588,10 +1588,10 @@ theorem ceReg_continuous (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) :
   unfold ceReg
   exact ((continuous_ceOneHot t).comp (continuous_mulVec_ofLp X)).add hquad
 
-/-- **Coercivity bound** for the regularized objective: since one-hot
-CE is nonnegative (`Hagi.Model.CEHeldout.ceOneHot_nonneg`), the
-regularizer alone gives `ceReg ≥ (λ/2)‖θ‖²`; for `λ > 0` the
-objective diverges along `‖θ‖ → ∞`. -/
+/-- **Оценка коэрцитивности** регуляризованной цели: поскольку one-hot
+CE неотрицательна (`Hagi.Model.CEHeldout.ceOneHot_nonneg`), один
+регуляризатор даёт `ceReg ≥ (λ/2)‖θ‖²`; при `λ > 0` цель
+расходится вдоль `‖θ‖ → ∞`. -/
 theorem ceReg_coerce (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (hlam : 0 ≤ lam) (θ : EuclideanSpace ℝ (Fin d)) :
     lam / 2 * ‖θ‖ ^ 2 ≤ ceReg X t lam θ := by
@@ -1599,12 +1599,12 @@ theorem ceReg_coerce (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
   unfold ceReg
   linarith
 
-/-- **Attainment**: for `λ > 0` the regularized objective attains its
-global minimum.  Route: the sublevel set `{θ | ceReg θ ≤ ceReg 0}` is
-closed (continuity) and bounded (coercivity: `‖θ‖ ≤ √(2·ceReg 0/λ)`),
-hence compact in the finite-dimensional `EuclideanSpace`; the extreme
-value theorem `IsCompact.exists_isMinOn` gives the minimizer, and any
-point outside the sublevel has value strictly above `ceReg 0 ≥ ceReg
+/-- **Достижение**: при `λ > 0` регуляризованная цель достигает
+глобального минимума.  Маршрут: множество подуровня `{θ | ceReg θ ≤ ceReg 0}`
+замкнуто (непрерывность) и ограничено (коэрцитивность: `‖θ‖ ≤ √(2·ceReg 0/λ)`),
+следовательно компактно в конечномерном `EuclideanSpace`; теорема о
+экстремальном значении `IsCompact.exists_isMinOn` даёт минимизатор, а любая
+точка вне подуровня имеет значение строго выше `ceReg 0 ≥ ceReg
 θstar`. -/
 theorem ceReg_attains (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (hlam : 0 < lam) :
@@ -1646,19 +1646,19 @@ theorem ceReg_attains (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
       exact hθ (not_lt.1 hc)
     exact (hmin h0).trans hlt.le
 
-/-- **ENDGAME — geometric convergence for the real ℓ2-regularized
-log-linear CE head with every analytic premise discharged.**
-Instantiates `ce_global_convergence_reg` with `fstar := ceReg θstar`,
-where `θstar` is supplied by `ceReg_attains` (attainment gives BOTH
-the floor `h_floor` and the attainment `h_att`).
+/-- **ЭНДШПИЛЬ — геометрическая сходимость вещественной ℓ2-регуляризованной
+лог-линейной head CE с закрытой каждой аналитической посылкой.**
+Конкретизирует `ce_global_convergence_reg` с `fstar := ceReg θstar`,
+где `θstar` поставляется `ceReg_attains` (достижение даёт И пол
+`h_floor`, И достижение `h_att`).
 
-Honest premise ledger: the ONLY analytic premise is `hlam : 0 < lam`
-(the regularization strength).  No `h_floor`, no `h_att`, no explicit
-`θstar` binder (it is existential inside).  Data `X`, target `t`,
-start `θ₀` and horizon `T` are explicit.  `X = 0` is admissible (the
-objective degenerates to `(λ/2)‖θ‖²` with minimizer `0` and `L = λ`).
-The unregularized rate keeps its `h_attains` premise by
-mathematical necessity (bare CE is not coercive). -/
+Честный ledger посылок: единственная аналитическая посылка — `hlam : 0 < lam`
+(сила регуляризации).  Ни `h_floor`, ни `h_att`, ни явного
+связывающего `θstar` (он экзистенциален внутри).  Данные `X`, цель `t`,
+старт `θ₀` и горизонт `T` явные.  `X = 0` допустимо (цель
+вырождается в `(λ/2)‖θ‖²` с минимизатором `0` и `L = λ`).
+Скорость без регуляризации сохраняет посылку `h_attains` по
+математической необходимости (голый CE не коэрцитивен). -/
 theorem ce_global_convergence_reg_closed (X : Matrix V (Fin d) ℝ) (t : V)
     (lam : ℝ) (hlam : 0 < lam)
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T : ℕ) :

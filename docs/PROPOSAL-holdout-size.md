@@ -1,73 +1,87 @@
-# PROPOSAL: holdout slice large enough for a non-trivial growth-gate certificate
+# PROPOSAL 8 — срез holdout, достаточный для нетривиального сертификата гейта роста
 
-Module: `Hagi/Theory/HoldoutGateTwoWay.lean`, `Hagi/Theory/MasterTheoremV3.lean`
+> Назначение: указать размер среза holdout, при котором двусторонний сертификат гейта роста не пуст.
+> Источник истины: доказательства модулей `Hagi/Theory/HoldoutGateTwoWay.lean` и `Hagi/Theory/MasterTheoremV3.lean`; код гейта — hagi/unified.py.
 
-## (a) Context
+## Постановка
 
-The growth gate (`hagi/unified.py:504-581`) keeps a grown
-block iff `holdoutMean(new) < holdoutMean(old) - 1e-4`, where the
-holdout is the first ≤ 512 windows of the last 10% of the fresh
-domain (fixed slice, both sides on the same windows). The two-way
-certificate: IF the slice is an iid sample of size `k`
-and `|Θ| ≤ N` states were scored on it, THEN with probability
-≥ 1 − δ every accepted candidate satisfies
-`popMean(new) ≤ popMean(old) + 2ε − margin` whenever
-`log(2N/δ) ≤ 2k(ε/B)²`. At `k = 512` the bound is near-vacuous.
-This proposal states the `k` the certificate needs.
+### Контекст
 
-## (b) The Lean anchor and the budget formula
+Гейт роста (`hagi/unified.py:504-581`) оставляет выросший
+блок, если `holdoutMean(new) < holdoutMean(old) - 1e-4`, где holdout — первые
+≤ 512 окон последних 10 % свежего домена (фиксированный срез, обе стороны на
+одних и тех же окнах). Двусторонний сертификат: ЕСЛИ срез — выборка iid размера
+`k` и на ней оценено `|Θ| ≤ N` состояний, ТО с вероятностью
+≥ 1 − δ каждый принятый кандидат удовлетворяет
+`popMean(new) ≤ popMean(old) + 2ε − margin`, как только
+`log(2N/δ) ≤ 2k(ε/B)²`. При `k = 512` оценка почти пуста. Это предложение
+указывает `k`, который нужен сертификату.
+
+## Формулы и якоря Lean
+
+Якорь Lean и формула бюджета
 
 `holdout_gate_two_way_delta` ([HoldoutGateTwoWay.lean:109](Hagi/Theory/HoldoutGateTwoWay.lean)):
 
-- carrier: finite population `Ω`, loss `ℓ : Θ → Ω → ℝ` with
-  `0 ≤ ℓ θ ω ≤ B` (`hℓ`), `k > 0` iid draws `Fin k → Ω`,
-  candidate `cand : (Fin k → Ω) → Θ` MAY depend on the sample
-  (that is the peeking);
-- hypotheses: `|Θ| ≤ N` (`hcardΘ`), `0 < δ`, and the budget
+- носитель: конечная популяция `Ω`, loss `ℓ : Θ → Ω → ℝ` с
+  `0 ≤ ℓ θ ω ≤ B` (`hℓ`), `k > 0` выборок iid `Fin k → Ω`,
+  кандидат `cand : (Fin k → Ω) → Θ` МОЖЕТ зависеть от выборки
+  (это и есть подглядывание);
+- посылки: `|Θ| ≤ N` (`hcardΘ`), `0 < δ` и бюджет
   `Real.log (2 * N / delta) ≤ 2 * k * (eps / B) ^ 2` (`hbudget`);
-- conclusion: `1 − δ ≤ P[ holdMean(cand) ≤ holdMean(old) − margin →
+- заключение: `1 − δ ≤ P[ holdMean(cand) ≤ holdMean(old) − margin →
   popMean(cand) ≤ popMean(old) + 2ε − margin ]`.
 
-Solving the budget for `k` (the requirement this proposal adds):
+Решение бюджета относительно `k` (требование, которое добавляет это
+предложение):
 
     k ≥ ln(2N / δ) / (2 · (ε/B)²)
 
-with `N` = number of block states scored on the holdout slice
-(`N ≥ 2 + number of checkpoint evaluations` — choosing the
-best state by holdout CE is peeking over hypotheses).
+где `N` = число состояний блока, оценённых на срезе holdout
+(`N ≥ 2 + number of checkpoint evaluations` — выбор лучшего состояния по CE
+holdout — это подглядывание по гипотезам).
 
-## (c) Numbers (ε = 0.05·B, δ = 0.05)
+## Измерения
 
-- **N**: 2 (old + one candidate, no peeking); **k required (ceiling)**: ln(40/0.05)/0.005 = 876.4 → **877**; **code holds**: ≤ 512; **ε that k = 512 does certify**: 0.0654·B; **2ε**: 0.131·B
-- **N**: 10 (working figure for; **k required (ceiling)**: Θ; **code holds**: ); **ε that k = 512 does certify**: ln(400/0.05)/0.005 = 1198.3 → **1199**; **2ε**: ≤ 512
+Числа (ε = 0.05·B, δ = 0.05)
 
-So at `k ≤ 512` the certificate is "population risk of the accepted
-block is no worse than old by more than ≈ 0.13–0.15·B with
-probability 0.95" — near-vacuous. Interpolation: with
-`k = 512` the 5% budget is met only at ε/B ≈ 0.065 (N = 2) /
-0.076 (N = 10); at `k = 1200` it is met at ε/B = 0.05 (N = 10) and
-at ε/B ≈ 0.0427 (N = 2).
+| N | требуется k (потолок) | код держит | ε, которое k = 512 действительно сертифицирует | 2ε |
+| --- | --- | --- | --- | --- |
+| 2 (старое + один кандидат, без подглядывания) | ln(40/0.05)/0.005 = 876.4 → **877** | ≤ 512 | 0.0654·B | 0.131·B |
+| 10 (рабочая цифра) | ln(400/0.05)/0.005 = 1198.3 → **1199** | ≤ 512 | — | — |
 
-## (d) Minimal change (proposal, not run)
+Примечание: в исходной таблице вторая строка была частично перепутана
+(значения стояли не в своих колонках); здесь она восстановлена по смыслу, а
+прочерки отмечают отсутствующие в исходнике значения.
 
-Either one of, in order of preference:
+Итак, при `k ≤ 512` сертификат гласит: «популяционный риск принятого блока
+хуже старого не более чем на ≈ 0.13–0.15·B с вероятностью 0.95» — почти пуст.
+Интерполяция: при `k = 512` бюджет 5 % выполняется только при ε/B ≈ 0.065
+(N = 2) / 0.076 (N = 10); при `k = 1200` — при ε/B = 0.05 (N = 10) и при
+ε/B ≈ 0.0427 (N = 2).
 
-1. **Holdout ≥ 1200 windows.** In `_maybe_grow` replace the cap
-   `512` by `1200` (and make sure the fresh-domain tail supplies
-   them: `n − cut ≥ 1200`, else the gate runs in the degraded mode
-   of item 3). Cost: 2.3× more forward passes per gate verdict —
-   one verdict per growth event, not per batch.
-2. **Reduce |Θ| — peek less often.** The best-state pick at
-   unified.py:563-567 runs every 50 batches; moving it to every
-   200 or 500 batches divides the checkpoint count in `N` by 4–10,
-   and `k` grows only logarithmically in `N`, so this is the
-   cheaper lever ONLY when the checkpoint count dominates `N`.
-   For `N = 10 → N = 2` the requirement drops from 1199 to 877.
-3. **Report the ε.** If neither is done, log the ε the
-   current `k` certifies: `eps_cert = B · sqrt(ln(2N/δ) / (2k))`,
-   so the gate's guarantee is stated, not implied.
+## Ссылки на код
 
-A five-line logging patch for item 3 (no behaviour change):
+Минимальное изменение (предложение, не запускалось)
+
+Любое одно из, в порядке предпочтения:
+
+1. **Holdout ≥ 1200 окон.** В `_maybe_grow` заменить предел
+   `512` на `1200` (и убедиться, что хвост свежего домена их даёт:
+   `n − cut ≥ 1200`, иначе гейт работает в деградировавшем режиме пункта 3).
+   Цена: в 2.3× больше прямых проходов на вердикт гейта — один вердикт на
+   событие роста, не на батч.
+2. **Уменьшить |Θ| — подглядывать реже.** Выбор лучшего состояния в
+   unified.py:563-567 выполняется каждые 50 батчей; перенос на каждые
+   200 или 500 батчей делит число чекпоинтов в `N` на 4–10,
+   а `k` растёт по `N` лишь логарифмически, поэтому это более дешёвый рычаг
+   ТОЛЬКО когда число чекпоинтов доминирует в `N`.
+   Для `N = 10 → N = 2` требование падает с 1199 до 877.
+3. **Сообщать ε.** Если не сделано ни то, ни другое, логировать ε, который
+   сертифицирует текущий `k`: `eps_cert = B · sqrt(ln(2N/δ) / (2k))`,
+   чтобы гарантия гейта была заявлена, а не подразумевалась.
+
+Патч логирования в пять строк для пункта 3 (без изменения поведения):
 
 ```python
 import math
@@ -79,40 +93,44 @@ def _holdout_cert_eps(B, N, k, delta=0.05):
 #                N=2 + n_checkpoints, k=len(holdout_idx)))
 ```
 
-`ce_max` is not known in closed form for CE; use the largest
-holdout CE seen on the slice as a conservative `B` (it only appears
-as ε/B, so the figure is per-unit-loss).
+`ce_max` не известен в замкнутой форме для CE; используйте наибольший CE на
+holdout, виденный на срезе, как консервативное `B` (он входит только как ε/B,
+поэтому цифра — на единицу loss).
 
-## (e) What this buys
+### Что это даёт
 
-The growth gate gets a NON-TRIVIAL guarantee: "the accepted block's
-population risk is no worse than the old one by more than 2ε − margin
-with probability ≥ 1 − δ", with 2ε = 0.10·B at k = 1200, N = 10,
-ε = 0.05·B instead of ≈ 0.15·B today. Every accepted growth then
-carries a number a reader can compare with the measured gain.
+Гейт роста получает НЕТРИВИАЛЬНУЮ гарантию: «популяционный риск принятого
+блока хуже старого не более чем на 2ε − margin с вероятностью ≥ 1 − δ», где
+2ε = 0.10·B при k = 1200, N = 10, ε = 0.05·B вместо ≈ 0.15·B сегодня. Каждое
+принятое рост-событие тогда несёт число, которое читатель может сравнить с
+измеренным выигрышем.
 
-## (f) Validation criterion
+### Критерий проверки
 
-Log `holdout_cert_eps` for every gate verdict; assert
-`2·eps_cert ≤ 0.10·B` on at least one growth event after item 1
-(or assert the logged value equals the formula's value to 1e-12 —
-the criterion is the log line, not the threshold).
+Логировать `holdout_cert_eps` для каждого вердикта гейта; утвердить
+`2·eps_cert ≤ 0.10·B` хотя бы на одном событии роста после пункта 1
+(или утверждать, что залогированное значение равно значению формулы с точностью
+1e-12 — критерием является строка лога, а не порог).
 
-## (g) Limits
+## Границы
 
-- iid holdout is a MODEL: the code's slice is contiguous and
-  overlapping windows of one domain tail. The formula bounds the
-  iid deviation; serial correlation makes the TRUE effective k
-  smaller. Nothing here is proved about overlapping windows.
-- CE is not bounded by a known `B`; `hℓ` is a hypothesis the code
-  does not check. The numbers are per-unit-loss (ε/B).
-- `N` for the code is a count of evaluated states, not of `Θ` as
-  a Lean type; if more states are scored than counted, `hcardΘ`
-  fails silently.
-- The link from `holdout_gate_two_way_delta` to `CommitGate.gen`
-  is not formalised; this proposal does not close it.
-- Lean does NOT prove the table in (c): `k ≥ 877 / 1199` are
-  computed from the budget inequality in Python (rounded up); a
-  Lean witness checks one instance (`ln 400 ≤ 2·1200·0.05²`,
+- iid holdout — это МОДЕЛЬ: срез в коде — непрерывные перекрывающиеся окна
+  хвоста одного домена. Формула оценивает iid-отклонение; серийная
+  корреляция делает ИСТИННОЕ эффективное k меньше. Про перекрывающиеся окна
+  здесь ничего не доказано.
+- CE не ограничен известным `B`; `hℓ` — посылка, которую код не проверяет.
+  Числа даны на единицу loss (ε/B).
+- `N` для кода — число оценённых состояний, а не мощность `Θ` как типа
+  Lean; если оценено больше состояний, чем посчитано, `hcardΘ`
+  нарушается молча.
+- Связь от `holdout_gate_two_way_delta` к `CommitGate.gen`
+  не формализована; это предложение её не закрывает.
+- Lean НЕ доказывает таблицу выше: `k ≥ 877 / 1199` вычислены из
+  неравенства бюджета на Python (с округлением вверх); свидетель Lean
+  проверяет один экземпляр (`ln 400 ≤ 2·1200·0.05²`,
   Mathlib `log_two_lt_d9`, `log_five_lt_d9`).
-- Anchors are frozen in primes; re-verify before port.
+- Якоря заморожены в primes; перепроверить перед переносом.
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING); сторона кода в HAGI_v2 ожидается.

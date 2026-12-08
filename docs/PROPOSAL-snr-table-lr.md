@@ -1,66 +1,70 @@
-# PROPOSAL: clipped g-SNR learning rate for byte tables (half the optimizer state)
+# PROPOSAL 15 — клипированная скорость обучения по g-SNR для байтовых таблиц (половина состояния оптимизатора)
 
-Module: `Hagi/Step/AdamSNR.lean`
+> Назначение: заменить состояние AdamW на байтовых таблицах фиксированной построчной скоростью по SNR градиента.
+> Источник истины: код HAGI_v2 (optimal_lm.py, оптимизатор таблиц) и доказательства модулей `Hagi/Step/AdamSNR.lean` и `Hagi/Step/AdamRel.lean`.
 
-**Changed algorithm: YES — optimizer choice for `self.vecs`/tables.**
-The AdamW state `v_m`, `v_v` on byte tables (a row per byte) is replaced by a
-fixed per-row learning rate `lr·min(SNR_row, 1)` measured over a warmup of
-`W` steps.
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — выбор оптимизатора для `self.vecs`/таблиц.**
+Состояние AdamW `v_m`, `v_v` на байтовых таблицах (строка на байт) заменяется
+фиксированной построчной скоростью обучения `lr·min(SNR_row, 1)`, измеренной за
+прогрев из `W` шагов.
 
-`optimal_lm.py:209–212`: AdamW on every table row, `v_v[idx]` is one float per
-weight — one third of the optimizer state. SGD-SaI (Xu et al. 2024,
-arXiv 2412.11768) drops the second moment by scaling the learning rate with
-the gradient SNR at initialisation and matches AdamW on Transformers.
+`optimal_lm.py:209–212`: AdamW на каждой строке таблицы, `v_v[idx]` — один float
+на вес — треть состояния оптимизатора. SGD-SaI (Xu et al. 2024,
+arXiv 2412.11768) убирает второй момент, масштабируя скорость обучения по SNR
+градиента при инициализации, и не уступает AdamW на трансформерах.
 
-## What is proved
+## Формулы и якоря Lean
 
-- `adamFactor_eq_snr_scale` (Hagi/Step/AdamSNR.lean): for a stationary
-  gradient with mean `μ` and std `σ` the Adam multiplier is
-  `(μ/σ)/√(1+(μ/σ)²)` — the SaI factor `μ/σ` times `1/√(1+SNR²)`.
-- `adamFactor_abs_le_one`: `|adamFactor| ≤ 1` — Adam saturates at high SNR.
-- `adamFactor_snr_le`: at low SNR (`|μ| ≤ εσ`) the Adam factor is `≤ ε` —
-  first-order agreement with SaI.
+- `adamFactor_eq_snr_scale` (Hagi/Step/AdamSNR.lean): для стационарного
+  градиента со средним `μ` и стандартным отклонением `σ` множитель Adam равен
+  `(μ/σ)/√(1+(μ/σ)²)` — фактор SaI `μ/σ`, умноженный на `1/√(1+SNR²)`.
+- `adamFactor_abs_le_one`: `|adamFactor| ≤ 1` — Adam насыщается при высоком SNR.
+- `adamFactor_snr_le`: при низком SNR (`|μ| ≤ εσ`) фактор Adam `≤ ε` —
+  совпадение с SaI в первом порядке.
 
-- `adam_le_clipped` (AdamSNR.lean): the clipped factor `min(SNR, 1)` is never
-  below the Adam factor — the clipped-SaI step never under-steps Adam.
-- `clipped_le_sqrt2_adam` (AdamSNR.lean): at `SNR ≤ 1` it exceeds Adam by at
-  most `√2`.
-- `clipped_le_sqrt2_adam_high` (AdamSNR.lean): the same at `SNR ≥ 1`.
+- `adam_le_clipped` (AdamSNR.lean): клипированный фактор `min(SNR, 1)` никогда
+  не ниже фактора Adam — клипированный шаг SaI никогда не недошагивает Adam.
+- `clipped_le_sqrt2_adam` (AdamSNR.lean): при `SNR ≤ 1` он превышает Adam не
+  более чем на `√2`.
+- `clipped_le_sqrt2_adam_high` (AdamSNR.lean): то же при `SNR ≥ 1`.
 
-Consequently the plain SaI factor `μ/σ` overshoots Adam by `√(1+SNR²)` at
-high SNR (frequent bytes); the clipped factor stays within `√2` at low SNR
-and saturates like Adam at high SNR. The `√2` upper bound at `SNR ≥ 1` is
-not proved in primes (honest gap: Adam ≥ `1/√2` there).
+Следовательно, чистый фактор SaI `μ/σ` перешагивает Adam на `√(1+SNR²)` при
+высоком SNR (частые байты); клипированный фактор остаётся в пределах `√2` при
+низком SNR и насыщается как Adam при высоком. Верхняя оценка `√2` при
+`SNR ≥ 1` в primes не доказана (честный пробел: там Adam ≥ `1/√2`).
 
-## Rare rows (link to PROPOSAL 14)
+### Редкие строки (связь с PROPOSAL 14)
 
-`snrEstimate` (AdamSNR.lean) is computed from the list of touches of a row
-only; the gap `d` between touches does not enter it, whereas Adam's second
-moment does (`adam_not_invariant`: `β₂^d·v₀ ≠ v₀`). The clipped g-SNR rate
-therefore also removes the rare-byte touch-step growth of
-`touchStep_dense_mono` — PROPOSAL 15 subsumes PROPOSAL 14 for tables.
+`snrEstimate` (AdamSNR.lean) вычисляется только по списку касаний строки;
+зазор `d` между касаниями в него не входит, тогда как второй момент Adam —
+входит (`adam_not_invariant`: `β₂^d·v₀ ≠ v₀`). Поэтому клипированная скорость
+по g-SNR убирает и рост шага касания редких байтов из
+`touchStep_dense_mono` — PROPOSAL 15 поглощает PROPOSAL 14 для таблиц.
 
-## Applicability boundary (must read for continual training)
+### Граница применимости (обязательно к прочтению для непрерывного обучения)
 
-Adam is scale-invariant: `adamFactor_scale_inv` (AdamSNR.lean) shows that
-rescaling the gradient `g → c·g` leaves the stationary Adam factor unchanged.
-A frozen `row_lr` does not have this property: the step grows linearly in
-`c` (`fixed_rate_step_scales`). This is exactly the failure documented by
-AdaShift (Zhou et al. 2018, correlation of `g_t` and `v_t`) and Adam-Rel
-(Ellis et al., NeurIPS 2024, nonstationary gradient magnitude → oversized
-updates). In HAGI continual training every new domain can rescale the
-gradients, so **the SNR warmup must be rerun per domain** (the adapter /
-growth gate is a natural trigger); between warmups the clipped rate is only
-valid while the gradient scale is stationary. Adam-Rel's alternative — reset
-the Adam timestep per epoch — keeps the second moment and is the safer
-choice when warmup cannot be afforded. Formalised in
-`Hagi/Step/AdamRel.lean`: after the reset the bias-corrected second moment
-is exactly `s²` on the first step of the new scale (`rel_reset_exact`), and
-at least the stale global one whenever the scale grew (`rel_vhat_ge_global`).
+Adam инвариантен к масштабу: `adamFactor_scale_inv` (AdamSNR.lean) показывает,
+что перемасштабирование градиента `g → c·g` не меняет стационарный фактор Adam.
+Замороженный `row_lr` этим свойством не обладает: шаг растёт линейно по
+`c` (`fixed_rate_step_scales`). Это в точности отказ, описанный у AdaShift
+(Zhou et al. 2018, корреляция `g_t` и `v_t`) и Adam-Rel
+(Ellis et al., NeurIPS 2024, нестационарная величина градиента → чрезмерные
+обновления). В непрерывном обучении HAGI каждый новый домен может
+перемасштабировать градиенты, поэтому **прогрев SNR нужно повторять на каждый
+домен** (естественный триггер — гейт адаптера/роста); между прогревами
+клипированная скорость верна, только пока масштаб градиента стационарен.
+Альтернатива Adam-Rel — сброс счётчика шагов Adam на эпоху — сохраняет второй
+момент и является более безопасным выбором, когда прогрев недоступен.
+Формализовано в `Hagi/Step/AdamRel.lean`: после сброса скорректированный на
+смещение второй момент в точности равен `s²` на первом шаге нового масштаба
+(`rel_reset_exact`) и не меньше устаревшего глобального, когда масштаб вырос
+(`rel_vhat_ge_global`).
 
-## Minimal diff (sketch)
+## Ссылки на код
+
+Минимальный diff (эскиз):
 
 ```python
 # warmup W steps: accumulate per row s1 += g, s2 += g*g, cnt += 1
@@ -69,10 +73,14 @@ row_lr = lr * torch.clamp(snr, max=1.0)          # clipped g-SNR rate
 # afterwards: p -= row_lr * g (SGD-M on the table only), no v_m/v_v
 ```
 
-Memory: `-2·|table|` floats for `v_m`, `v_v`, `+2·|table|` during the
-warmup only. Matrices keep Muon (`lr_muon`), which has no second moment.
+Память: `-2·|table|` float на `v_m`, `v_v`, `+2·|table|` только во время
+прогрева. Матрицы сохраняют Muon (`lr_muon`), у которого нет второго момента.
 
-> CE numbers quoted from HAGI_v2 commits before `d90720a` were measured
-> with the certified path training `epochs // 10` (see
-> `Hagi/Unified/TrainBudget.lean`); the bounds above do not depend on the
-> training budget, the empirical margins may change at full length.
+> Числа CE, цитируемые из коммитов HAGI_v2 до `d90720a`, измерены при том,
+> что сертифицированный путь обучался `epochs // 10` (см.
+> `Hagi/Unified/TrainBudget.lean`); приведённые оценки не зависят от бюджета
+> обучения, эмпирические поля могут измениться на полной длине.
+
+## Статус и условия повторного одобрения
+
+Не проверено (UNVERIFIED).

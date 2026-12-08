@@ -1,41 +1,51 @@
-# PROPOSAL 36 — Hidden-state kNN memory with a self-calibrated weight (SEMCACHE for HAGI)
+# PROPOSAL 36 — память kNN по скрытым состояниям с самокалибруемым весом (SEMCACHE для HAGI)
 
-Source: cmix-neif-2.0 §4.1 (Wölk, Hutter Prize 2026; −730 KB S = 0.77 %), theory in
-primes `Hagi/Information/SemCache.lean`, measurement `scripts/ab_semcache_probe.py`
-on the real `HagiOptimalLM.forward_seq(…, capture)` states.
+> Назначение: подмешивать к предсказанию модели голос ближайших прошлых скрытых состояний с весом, калибруемым на потоке.
+> Источник истины: теория — модуль `Hagi/Information/SemCache.lean`; измерение — `scripts/ab_semcache_probe.py` на реальных состояниях `HagiOptimalLM.forward_seq(…, capture)`; источник идеи — cmix-neif-2.0 §4.1 (Wölk, Hutter Prize 2026; −730 KB S = 0.77 %).
 
-## What
+## Постановка
 
-A decoder-side memory of `(hidden state, next byte)` pairs over the already
-coded stream. Where the model is unsure, the `K` nearest past states (cosine)
-vote for the next byte; the vote `q` is mixed into the model's `p` with weight
-`λ_t·s`, where `s` is the best cosine and `λ_t` is **calibrated on the stream**:
+Что
+
+Память со стороны декодера из пар `(hidden state, next byte)` по уже
+кодированному потоку. Где модель не уверена, `K` ближайших прошлых состояний
+(косинус) голосуют за следующий байт; голос `q` подмешивается к `p` модели с
+весом `λ_t·s`, где `s` — лучший косинус, а `λ_t` **калибруется на потоке**:
 
     λ_t = λ · max(acc_kNN − acc_model, 0) over the last N verified positions
 
-Zero parameters, zero archive bytes (the decoder rebuilds the memory from the
-bytes it has already decoded — it is a function of the stream).
+Ноль параметров, ноль байт архива (декодер восстанавливает память из уже
+декодированных байт — это функция потока).
 
-## Why (proved)
+## Формулы и якоря Lean
 
-- `SemCache.false_ce`: a wrong neighbour costs exactly `−log(1 − λ·s)` nat.
-- `SemCache.true_ce_lower`: a right one gives `p' y ≥ λ·s·q y`.
-- `SemCache.worse_never_helps`: if `q y ≤ p y` the mix cannot beat the model —
-  so the weight must vanish whenever the neighbours are not better than the
-  model. Similarity alone does not do that (measured: max-cosine 0.93 at the
-  99 % quantile on random bytes vs 0.996 on the periodic domain — overlapping).
+Почему (доказано)
 
-## Measured (60 steps, k = 32 context, K = 8, λ = 0.3)
+- `SemCache.false_ce`: неверный сосед стоит ровно `−log(1 − λ·s)` nat.
+- `SemCache.true_ce_lower`: верный даёт `p' y ≥ λ·s·q y`.
+- `SemCache.worse_never_helps`: если `q y ≤ p y`, смесь не может победить
+  модель — поэтому вес должен исчезать всякий раз, когда соседи не лучше
+  модели. Одна похожесть этого не даёт (измерено: максимальный косинус 0.93 на
+  99 % квантиле на случайных байтах против 0.996 на периодическом домене —
+  перекрываются).
 
-- **domain**: periodic template; **CE model**: 4.6367; **fixed λ·s**: 3.4591 (−1.18); **cosine gate τ = 0.9**: 4.0796 (−0.56); **calibrated, N = 16**: **3.8777 (−0.76)**
-- **domain**: Zipf bytes; **CE model**: 4.7785; **fixed λ·s**: 4.8873 (+0.11); **cosine gate τ = 0.9**: 4.8217 (+0.04); **calibrated, N = 16**: **4.7785 (0.0000)**
-- **domain**: random bytes; **CE model**: 5.9905; **fixed λ·s**: 6.1245 (+0.13); **cosine gate τ = 0.9**: 5.9978 (+0.01); **calibrated, N = 16**: **5.9905 (0.0000)**
+## Измерения
 
-The calibrated rule keeps 64 % of the periodic-domain gain and is exactly
-neutral where the memory has nothing to say. HAGI's domains are template-like
-(census, code, logs) — the expected case is the first row.
+Измерено (60 шагов, k = 32 контекст, K = 8, λ = 0.3):
 
-## Minimal patch (unified.py / optimal_lm.py, inference only)
+| домен | CE модели | фиксированное λ·s | косинусный гейт τ = 0.9 | калибруемое, N = 16 |
+| --- | --- | --- | --- | --- |
+| периодический шаблон | 4.6367 | 3.4591 (−1.18) | 4.0796 (−0.56) | **3.8777 (−0.76)** |
+| байты Zipf | 4.7785 | 4.8873 (+0.11) | 4.8217 (+0.04) | **4.7785 (0.0000)** |
+| случайные байты | 5.9905 | 6.1245 (+0.13) | 5.9978 (+0.01) | **5.9905 (0.0000)** |
+
+Калибруемое правило сохраняет 64 % выигрыша периодического домена и ровно
+нейтрально там, где памяти нечего сказать. Домены HAGI похожи на шаблоны
+(переписи, код, журналы) — ожидаемый случай — первая строка.
+
+## Ссылки на код
+
+Минимальный патч (unified.py / optimal_lm.py, только инференс):
 
 ```python
 SEM_K, SEM_LAM, SEM_N = 8, 0.3, 16
@@ -53,10 +63,10 @@ def semcache_mix(p, h, mem, hist):            # mem: list of (h_norm, byte); his
     return (1 - lam) * p + lam * q
 ```
 
-Trajectory-neutral (inference/export path only); default off until the code
-agent measures on its domains.
+Нейтрально для траектории (только путь инференса/экспорта); по умолчанию
+выключено, пока код-агент не измерит на своих доменах.
 
-## Test
+### Тест
 
 ```python
 def test_semcache_calibrated_never_hurts_and_helps_on_templates():
@@ -65,3 +75,7 @@ def test_semcache_calibrated_never_hurts_and_helps_on_templates():
     assert ce_calibrated(ZIPF_BYTES) == ce_model(ZIPF_BYTES)       # exactly neutral (measured 0.0000)
     assert ce_calibrated(TEMPLATE_BYTES) < ce_model(TEMPLATE_BYTES) - 0.3   # measured −0.76
 ```
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

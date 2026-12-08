@@ -389,29 +389,29 @@ end Hagi.Unified.ParetoLogit
 set_option linter.style.header false
 
 /-!
-# QualityResourceMin — exact minimum model resources under
-an objective floor
+# QualityResourceMin — точный минимум модельных ресурсов при
+нижней грани цели
 
-This complements the quality-first `ParetoExecution.selection`:
-for a finite candidate family, choose a minimum-cost action whose
-ACTUAL successor has `qfloor ≤ p.value (p.step a s)`. Feasibility is
-the existing conjunction of model safety and both resource caps.
+Дополняет ориентированный на качество `ParetoExecution.selection`:
+для конечного семейства кандидатов выбрать действие минимальной стоимости, у которого
+ФАКТИЧЕСКИЙ преемник имеет `qfloor ≤ p.value (p.step a s)`. Допустимость —
+существующая конъюнкция модельной безопасности и обоих лимитов ресурсов.
 
-* `qualityEligible` is exactly the existing `feasible` condition plus
-  the objective floor; it is not an externally declared desired effect.
-* `resourceCost` is `(memory, operations)` in `ℕ ×ₗ ℕ`, explicitly
-  memory-first. No arbitrary scalarization mixes different units.
-* `exists_minimum_resource` reuses Mathlib's
-  `Finset.exists_min_image`; `minimumResource` is the corresponding
-  noncomputable `Classical.choose` witness.
-* If the eligible set is empty, no witness can be supplied. The API
-  does not fabricate a fallback, a quality improvement, or a feasible
-  over-budget action.
+* `qualityEligible` — это в точности существующее условие `feasible` плюс
+  нижняя грань цели; это не внешне объявленный желаемый эффект.
+* `resourceCost` — это `(memory, operations)` в `ℕ ×ₗ ℕ`, явно
+  с приоритетом памяти. Никакая произвольная скаляризация не смешивает разные единицы.
+* `exists_minimum_resource` переиспользует `Finset.exists_min_image`
+  из Mathlib; `minimumResource` — соответствующий некомпутабельный свидетель через
+  `Classical.choose`.
+* Если допустимое множество пусто, свидетель предоставить нельзя. API
+  не фабрикует fallback, улучшение качества или допустимое
+ действие сверх бюджета.
 
-This is an exact minimum only within the explicitly supplied finite
-family and its model cost/objective. It does not certify a global
-architecture optimum, minimal search complexity/FLOPs, physical bytes,
-hardware latency, task accuracy, or an executable optimizer over ℝ.
+Это точный минимум только внутри явно заданного конечного
+семейства и его модельной стоимости/цели. Он не сертифицирует глобальный
+архитектурный оптимум, минимальную сложность поиска/FLOPs, физические байты,
+задержку оборудования, точность задачи или исполняемый оптимизатор над ℝ.
 -/
 
 namespace Hagi.Unified.QualityResourceMin
@@ -420,19 +420,19 @@ open Prod.Lex Hagi.Unified.ParetoExecution
 
 variable {A : Type} {S : Type*}
 
-/-- The explicit memory-first resource cost in declared model units.
-Operations decide only memory ties; no mixed scalar objective. -/
+/-- Явная стоимость ресурсов с приоритетом памяти в объявленных модельных единицах.
+Операции решают только ничьи по памяти; никакой смешанной скалярной цели. -/
 def resourceCost (p : ControllerProblem A S) (a : A) : ℕ ×ₗ ℕ :=
   toLex (p.memory a, p.operations a)
 
-/-- An action is eligible if it belongs to the original finite feasible
-family AND its actual successor meets the objective floor. -/
+/-- Действие допустимо, если оно принадлежит исходному конечному допустимому
+семейству И его фактический преемник удовлетворяет нижней грани цели. -/
 def qualityEligible (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a : A) : Prop :=
   a ∈ feasible p M C ∧ qfloor ≤ p.value (p.step a s)
 
-/-- A nonempty eligible finite family has a minimum resource-cost action,
-using Mathlib's existing `Finset.exists_min_image`. -/
+/-- Непустое допустимое конечное семейство имеет действие минимальной стоимости ресурсов,
+используя существующий `Finset.exists_min_image` из Mathlib. -/
 theorem exists_minimum_resource (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) :
@@ -449,17 +449,17 @@ theorem exists_minimum_resource (p : ControllerProblem A S) [Fintype A]
   intro b hb
   exact hmin b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
 
-/-- Exact finite-family selection at minimum declared resource cost.
-The eligible witness excludes the empty-family case; the choice is
-mathematical selection, not a certified executable search algorithm. -/
+/-- Точный отбор в конечном семействе при минимальной объявленной стоимости ресурсов.
+Свидетель допустимости исключает случай пустого семейства; выбор —
+математический отбор, а не сертифицированный исполняемый алгоритм поиска. -/
 noncomputable def minimumResource (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) : A :=
   Classical.choose (exists_minimum_resource p s M C qfloor a0 h0)
 
-/-- Full specification: the selected action is eligible, and no other
-eligible action has smaller resource cost. Cost order is the explicitly
-supplied memory-first lexicographic order, not a universal preference. -/
+/-- Полная спецификация: выбранное действие допустимо, и никакое другое
+допустимое действие не имеет меньшей стоимости ресурсов. Порядок стоимостей — явно
+заданный лексикографический порядок с приоритетом памяти, а не универсальное предпочтение. -/
 theorem minimumResource_spec (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) :
@@ -469,25 +469,25 @@ theorem minimumResource_spec (p : ControllerProblem A S) [Fintype A]
             ≤ resourceCost p b :=
   Classical.choose_spec (exists_minimum_resource p s M C qfloor a0 h0)
 
-/-- The selected action retains the original model safety and both
-exact resource caps; no objective-floor exception is introduced. -/
+/-- Выбранное действие сохраняет исходную модельную безопасность и оба
+точных лимита ресурсов; никакого исключения для нижней грани цели не вводится. -/
 theorem minimumResource_feasible (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) :
     minimumResource p s M C qfloor a0 h0 ∈ feasible p M C :=
   (minimumResource_spec p s M C qfloor a0 h0).1.1
 
-/-- Quality is checked at the ACTUAL successor of the selected action,
-not at the witness or at synthesized metadata. -/
+/-- Качество проверяется на ФАКТИЧЕСКОМ преемнике выбранного действия,
+а не на свидетеле или синтезированных метаданных. -/
 theorem minimumResource_next_quality_ge (p : ControllerProblem A S)
     [Fintype A] [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ)
     (a0 : A) (h0 : qualityEligible p s M C qfloor a0) :
     qfloor ≤ p.value (p.step (minimumResource p s M C qfloor a0 h0) s) :=
   (minimumResource_spec p s M C qfloor a0 h0).1.2
 
-/-- No eligible action has smaller declared resource cost than the
-chosen action. This is class-relative, and the cost is not physical
-measurement or a claim of minimum search time. -/
+/-- Никакое допустимое действие не имеет меньшей объявленной стоимости ресурсов, чем
+выбранное действие. Это относительно класса, и стоимость — не физическое
+измерение и не утверждение о минимальном времени поиска. -/
 theorem minimumResource_cost_min (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) :
@@ -496,8 +496,8 @@ theorem minimumResource_cost_min (p : ControllerProblem A S) [Fintype A]
         ≤ resourceCost p b :=
   (minimumResource_spec p s M C qfloor a0 h0).2
 
-/-- The selected action retains the original model-level safety predicate.
-This does not identify that predicate with physical safety. -/
+/-- Выбранное действие сохраняет исходный предикат безопасности на уровне модели.
+Это не отождествляет этот предикат с физической безопасностью. -/
 theorem minimumResource_safe (p : ControllerProblem A S) [Fintype A]
     [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ) (a0 : A)
     (h0 : qualityEligible p s M C qfloor a0) :
@@ -508,19 +508,19 @@ end Hagi.Unified.QualityResourceMin
 set_option linter.style.header false
 
 /-!
-# Guarded robust selection for the scalar logistic controller
+# Гейтированный робастный отбор для скалярного логистического контроллера
 
-This is a one-step specialization of `guardedRobustNext` to the actual
-`logitProblem`, with `logitEstimate` and guard radius `1 / 2`.  The selected
-successor is always an actual feasible logit successor.  Without an estimated
-upgrade it is exactly the stay state; in all cases its logistic cross-entropy
-is no greater than the stay value.
+Это одношаговая специализация `guardedRobustNext` к фактической
+`logitProblem`, с `logitEstimate` и радиусом гварда `1 / 2`.  Выбранный
+преемник всегда является фактическим допустимым логистическим преемником.  Без оценённого
+улучшения это в точности состояние ожидания; во всех случаях его логистическая перекрёстная энтропия
+не больше значения ожидания.
 
-An exact update requires both feasibility of action `1` and an estimated
-upgrade.  The upgrade can alternatively be obtained from an explicit true-CE
-drop of at least `1`; smaller drops need not pass the `2 * (1 / 2)` guard.
-These are deterministic one-step statements, not probability, generalization,
-or parameter-convergence claims.
+Точное обновление требует и допустимости действия `1`, и оценённого
+улучшения.  Улучшение можно также получить из явного падения истинного CE
+не менее `1`; меньшие падения не обязаны проходить гейт `2 * (1 / 2)`.
+Это детерминированные одношаговые утверждения, а не утверждения о вероятности, обобщении
+или сходимости параметров.
 -/
 
 namespace Hagi.Unified.GuardedRobustLogit
@@ -531,12 +531,12 @@ open Hagi.Unified.GuardedRobustSelection
 open Hagi.Unified.ParetoLogit
 open Hagi.Unified.LogitCert
 
-/-- The guarded robust successor specialized to the scalar logistic problem. -/
+/-- Гейтированный робастный преемник, специализированный к скалярной логистической задаче. -/
 noncomputable def guardedLogitNext (eta : ℝ) (M C : ℕ) (w : ℝ) : ℝ :=
   guardedRobustNext (logitProblem eta) logitEstimate (1 / 2) w M C
     (0 : Fin 2) (logit_feasible_zero eta M C)
 
-/-- The guarded successor is the actual step of some original feasible action. -/
+/-- Гейтированный преемник — фактический шаг некоторого исходного допустимого действия. -/
 theorem guardedLogitNext_exists (eta : ℝ) (M C : ℕ) (w : ℝ) :
     ∃ a ∈ feasible (logitProblem eta) M C,
       guardedLogitNext eta M C w = logitStepFun eta a w := by
@@ -544,8 +544,8 @@ theorem guardedLogitNext_exists (eta : ℝ) (M C : ℕ) (w : ℝ) :
     (guardedRobustNext_exists (logitProblem eta) logitEstimate (1 / 2) w M C
       (0 : Fin 2) (logit_feasible_zero eta M C))
 
-/-- If no feasible action passes the estimate-margin guard, the actual
-successor is exactly the stay state. -/
+/-- Если ни одно допустимое действие не проходит гейт маржи оценки, фактический
+преемник — в точности состояние ожидания. -/
 theorem guardedLogitNext_of_no_upgrade (eta : ℝ) (M C : ℕ) (w : ℝ)
     (h : ¬ estimatedUpgrade (logitProblem eta) logitEstimate (1 / 2) w M C
       (0 : Fin 2)) :
@@ -555,9 +555,9 @@ theorem guardedLogitNext_of_no_upgrade (eta : ℝ) (M C : ℕ) (w : ℝ)
     w M C (0 : Fin 2) (logit_feasible_zero eta M C) h]
   exact logitStepFun_zero eta w
 
-/-- Unconditional one-step logistic-CE non-regression.  No positivity or
-resource assumptions are needed: the error bound holds on every feasible
-successor, including the always-feasible stay action. -/
+/-- Безусловная одношаговая нерегрессия логистического CE.  Никаких предположений
+о положительности или ресурсах не требуется: оценка ошибки выполняется на каждом допустимом
+преемнике, включая всегда допустимое действие ожидания. -/
 theorem logitCE_guardedLogitNext_le (eta : ℝ) (M C : ℕ) (w : ℝ) :
     logitCE (guardedLogitNext eta M C w) ≤ logitCE w := by
   have h := guardedRobustNext_quality_ge_stay (logitProblem eta) logitEstimate
@@ -566,8 +566,8 @@ theorem logitCE_guardedLogitNext_le (eta : ℝ) (M C : ℕ) (w : ℝ) :
   change -logitCE w ≤ -logitCE (guardedLogitNext eta M C w) at h
   linarith only [h]
 
-/-- A true-CE drop of at least `1` by action `1` supplies the exact
-`2 * (1 / 2)` estimated-upgrade margin. -/
+/-- Падение истинного CE не менее `1` при действии `1` даёт точную
+маржу оценённого улучшения `2 * (1 / 2)`. -/
 theorem estimatedUpgrade_of_logitCE_drop (eta : ℝ) (heta : 0 < eta)
     (M C : ℕ) (hM : 1 ≤ M) (hC : 2 ≤ C) (w : ℝ)
     (hdrop : 1 ≤ logitCE w - logitCE (w + eta / (1 + Real.exp w))) :
@@ -579,8 +579,8 @@ theorem estimatedUpgrade_of_logitCE_drop (eta : ℝ) (heta : 0 < eta)
   norm_num
   linarith only [hdrop]
 
-/-- With action `1` feasible and the estimated-upgrade guard active, the
-wrapper executes the existing robust logistic update exactly. -/
+/-- При допустимом действии `1` и активном гейте оценённого улучшения
+обёртка исполняет существующее робастное логистическое обновление в точности. -/
 theorem guardedLogitNext_eq_update_of_upgrade (eta : ℝ) (heta : 0 < eta)
     (M C : ℕ) (hM : 1 ≤ M) (hC : 2 ≤ C) (w : ℝ)
     (hup : estimatedUpgrade (logitProblem eta) logitEstimate (1 / 2) w M C
@@ -591,8 +591,8 @@ theorem guardedLogitNext_eq_update_of_upgrade (eta : ℝ) (heta : 0 < eta)
   exact logit_robustNext eta heta w M C (logit_feasible_zero eta M C)
     (logit_feasible_one eta heta M C hM hC)
 
-/-- The same exact update follows from an explicit true-CE drop of at least
-`1`, rather than from a pre-established estimated-upgrade witness. -/
+/-- То же точное обновление следует из явного падения истинного CE не менее
+`1`, а не из заранее установленного свидетеля оценённого улучшения. -/
 theorem guardedLogitNext_eq_update_of_logitCE_drop (eta : ℝ) (heta : 0 < eta)
     (M C : ℕ) (hM : 1 ≤ M) (hC : 2 ≤ C) (w : ℝ)
     (hdrop : 1 ≤ logitCE w - logitCE (w + eta / (1 + Real.exp w))) :
@@ -600,8 +600,8 @@ theorem guardedLogitNext_eq_update_of_logitCE_drop (eta : ℝ) (heta : 0 < eta)
   exact guardedLogitNext_eq_update_of_upgrade eta heta M C hM hC w
     (estimatedUpgrade_of_logitCE_drop eta heta M C hM hC w hdrop)
 
-/-- Under the exact-update resources and an active guard, logistic CE strictly
-decreases by the existing scalar descent theorem. -/
+/-- При ресурсах точного обновления и активном гейте логистический CE строго
+убывает по существующей скалярной теореме спуска. -/
 theorem logitCE_guardedLogitNext_lt_of_upgrade (eta : ℝ) (heta : 0 < eta)
     (M C : ℕ) (hM : 1 ≤ M) (hC : 2 ≤ C) (w : ℝ)
     (hup : estimatedUpgrade (logitProblem eta) logitEstimate (1 / 2) w M C
@@ -614,28 +614,28 @@ end Hagi.Unified.GuardedRobustLogit
 set_option linter.style.header false
 
 /-!
-# RobustResourceMin — minimum declared resources under a
-bounded-estimation quality floor
+# RobustResourceMin — минимальные объявленные ресурсы при нижней грани
+качества с ограниченной оценкой
 
-The exact finite policy of QualityResourceMin requires the successor's objective
-value directly. Here only `estimate` may be available, but every actual
-successor has error bounded by a uniform `eps`. Use the conservative
-eligibility criterion
-`qfloor + eps ≤ estimate (p.step a s)`. It implies the true-objective
-floor `qfloor ≤ p.value (p.step a s)` by elementary arithmetic.
+Точная конечная политика QualityResourceMin требует значение цели преемника
+напрямую. Здесь может быть доступна только `estimate`, но каждый фактический
+преемник имеет ошибку, ограниченную равномерной `eps`. Используется консервативный
+критерий допустимости
+`qfloor + eps ≤ estimate (p.step a s)`. Он влечёт нижнюю грань истинной цели
+`qfloor ≤ p.value (p.step a s)` элементарной арифметикой.
 
-`robustMinimumResource` directly reuses `minimumResource` on the existing
-`withEstimatedValue` problem. Resource costs and actual successors remain
-those of `p`; there is no synthetic effect, second minimization engine or
-resource exception at the upgrade boundary. The witness supplies
-nonemptiness and the error bound supplies all quantitative claims.
+`robustMinimumResource` напрямую переиспользует `minimumResource` на существующей
+задаче `withEstimatedValue`. Стоимости ресурсов и фактические преемники остаются
+таковыми у `p`; нет синтетического эффекта, второй машины минимизации или
+исключения по ресурсам на границе улучшения. Свидетель поставляет
+непустоту, а оценка ошибки поставляет все количественные утверждения.
 
-Optimality is ONLY among lower-bound-certified candidates. A cheaper
-candidate can meet the TRUE floor yet be excluded because its lower
-bound cannot certify it. There is therefore no claim of minimum cost
-among all truly floor-eligible actions, nor global/NAS/hardware/search
-optimality. The absolute-error premise is deterministic; it is not a
-statistical confidence level, calibration claim or physical measurement.
+Оптимальность ТОЛЬКО среди кандидатов, сертифицированных по нижней оценке. Более дешёвый
+кандидат может удовлетворять ИСТИННОЙ грани, но быть исключён, потому что его нижняя
+оценка не может его сертифицировать. Поэтому нет утверждения о минимальной стоимости
+среди всех действительно допустимых по грани действий, ни глобальной/NAS/аппаратной/поисковой
+оптимальности. Посылка абсолютной ошибки детерминированная; это не
+статистический уровень доверия, утверждение о калибровке или физическое измерение.
 -/
 
 namespace Hagi.Unified.RobustResourceMin
@@ -644,8 +644,8 @@ open Hagi.Unified.ParetoExecution Hagi.Unified.QualityResourceMin
 
 variable {A : Type} {S : Type*}
 
-/-- Choose a minimum-resource action in the estimated, conservative
-floor class. Safety, caps, and actual step are definitionally unchanged. -/
+/-- Выбрать действие минимальных ресурсов в оценённом консервативном
+классе грани. Безопасность, лимиты и фактический шаг определением не меняются. -/
 noncomputable def robustMinimumResource {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (a0 : A)
@@ -654,8 +654,8 @@ noncomputable def robustMinimumResource {p : ControllerProblem A S}
   minimumResource (withEstimatedValue p estimate) s M C
     (qfloor + eps) a0 h0
 
-/-- The chosen candidate's estimate meets the shifted floor, and it is
-eligible in the original-step / original-resource policy. -/
+/-- Оценка выбранного кандидата удовлетворяет сдвинутой грани, и он
+допустим в политике исходного шага / исходных ресурсов. -/
 theorem robustMinimumResource_eligible {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (a0 : A)
@@ -666,8 +666,8 @@ theorem robustMinimumResource_eligible {p : ControllerProblem A S}
   (minimumResource_spec (withEstimatedValue p estimate) s M C
     (qfloor + eps) a0 h0).1
 
-/-- The chosen action still has the original model safety and both exact
-resource caps, independent of the quality-estimation error. -/
+/-- Выбранное действие по-прежнему имеет исходную модельную безопасность и оба
+точных лимита ресурсов, независимо от ошибки оценки качества. -/
 theorem robustMinimumResource_feasible {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (a0 : A)
@@ -678,8 +678,8 @@ theorem robustMinimumResource_feasible {p : ControllerProblem A S}
     (qfloor + eps) a0 h0
   exact (mem_feasible_withEstimatedValue p estimate).mp hf
 
-/-- The actual successor meets the true floor. The only estimate-to-truth
-connection is the explicitly supplied uniform absolute-error bound. -/
+/-- Фактический преемник удовлетворяет истинной грани. Единственная связь оценки с истиной —
+явно заданная равномерная оценка абсолютной ошибки. -/
 theorem robustMinimumResource_actual_quality_ge {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (a0 : A)
@@ -696,8 +696,8 @@ theorem robustMinimumResource_actual_quality_ge {p : ControllerProblem A S}
     qfloor eps a0 h0) s) at hq
   linarith
 
-/-- No lower-bound-certified competitor has smaller declared resource
-cost. This deliberately does NOT quantify over every truly eligible b. -/
+/-- Ни один конкурент, сертифицированный по нижней оценке, не имеет меньшей объявленной
+стоимости ресурсов. Это намеренно НЕ квантифицирует по каждому действительно допустимому b. -/
 theorem robustMinimumResource_cost_min {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (a0 : A)
@@ -711,9 +711,9 @@ theorem robustMinimumResource_cost_min {p : ControllerProblem A S}
   exact minimumResource_cost_min (withEstimatedValue p estimate) s M C
     (qfloor + eps) a0 h0 b hb
 
-/-- With the exact objective as estimator and zero error, this connector
-is definitionally the preceding exact minimum-resource selector. No new
-algorithm or conservativeness is added in that exact special case. -/
+/-- При точной цели в качестве оценки и нулевой ошибке этот коннектор
+по определению совпадает с предыдущим точным селектором минимальных ресурсов. В этом точном
+частном случае не добавляется новый алгоритм или консервативность. -/
 theorem robustMinimumResource_zero_exact {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (s : S) (M C : ℕ) (qfloor : ℝ)
     (a0 : A) (h0 : qualityEligible p s M C qfloor a0) :
@@ -725,17 +725,17 @@ end Hagi.Unified.RobustResourceMin
 set_option linter.style.header false
 
 /-!
-# Guarded minimum-resource selection with baseline protection
+# Гейтированный отбор минимальных ресурсов с защитой базовой линии
 
-When a feasible action has estimated quality at least `2 * eps` above the
-stay action, this wrapper uses the existing robust minimum-resource selector.
-The explicit one-sided baseline bound `hbase` turns that guard into a
-certificate for the actual stay-quality floor. Otherwise it returns `stay`.
+Когда допустимое действие имеет оценённое качество не менее чем на `2 * eps` выше
+действия ожидания, эта обёртка использует существующий робастный селектор минимальных ресурсов.
+Явная односторонняя оценка ошибки базовой линии `hbase` превращает этот гейт в
+сертификат фактической грани качества ожидания. Иначе возвращается `stay`.
 
-Under pointwise error bounds on currently feasible actions, the chosen action
-has actual quality no lower than `stay`. Its declared memory-first resource
-cost is minimal among the lower-bound-certified competitors specified below,
-not among all truly nondecreasing actions or architectures.
+При поточечных оценках ошибки на текущих допустимых действиях выбранное действие
+имеет фактическое качество не ниже, чем `stay`. Его объявленная стоимость ресурсов с приоритетом
+памяти минимальна среди указанных ниже конкурентов, сертифицированных по нижней оценке,
+а не среди всех действительно невозрастающих действий или архитектур.
 -/
 
 namespace Hagi.Unified.GuardedRobustResourceMin
@@ -745,8 +745,8 @@ open Hagi.Unified.GuardedRobustSelection Hagi.Unified.RobustResourceMin
 
 variable {A : Type} {S : Type*} [Fintype A]
 
-/-- An estimated upgrade and the one-sided baseline error bound certify the
-actual stay-quality floor for the original feasible action `a`. -/
+/-- Оценённое улучшение и односторонняя оценка ошибки базовой линии сертифицируют
+фактическую грань качества ожидания для исходного допустимого действия `a`. -/
 theorem baselineCertificate_of_margin (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay a : A) (ha : a ∈ feasible p M C)
@@ -758,9 +758,9 @@ theorem baselineCertificate_of_margin (p : ControllerProblem A S)
   change p.value (p.step stay s) + eps ≤ estimate (p.step a s)
   linarith
 
-/-- Use the existing robust minimum-resource action when an estimated upgrade
-exists, and otherwise stay. The baseline bound supplies the eligibility
-certificate; no additional action or optimization engine is introduced. -/
+/-- Использовать существующее робастное действие минимальных ресурсов, когда есть оценённое улучшение,
+иначе ожидать. Оценка базовой линии поставляет сертификат
+допустимости; никакого дополнительного действия или машины оптимизации не вводится. -/
 noncomputable def guardedMinimumResource (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -776,7 +776,7 @@ noncomputable def guardedMinimumResource (p : ControllerProblem A S)
   else
     stay
 
-/-- Without an estimated upgrade, the guarded action is exactly `stay`. -/
+/-- Без оценённого улучшения гейтированное действие — в точности `stay`. -/
 theorem guardedMinimumResource_of_no_upgrade (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -787,8 +787,8 @@ theorem guardedMinimumResource_of_no_upgrade (p : ControllerProblem A S)
   rw [guardedMinimumResource, dite_eq_right]
   exact h
 
-/-- The guarded action remains feasible for the original problem in both the
-upgrade and fallback branches. -/
+/-- Гейтированное действие остаётся допустимым для исходной задачи в обеих
+ветках — улучшения и fallback. -/
 theorem guardedMinimumResource_feasible (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -805,8 +805,8 @@ theorem guardedMinimumResource_feasible (p : ControllerProblem A S)
       p estimate eps s M C stay h0 hbase hup]
     exact h0
 
-/-- With estimation errors bounded on currently feasible actions, the guarded
-minimum-resource action has actual quality at least that of `stay`. -/
+/-- При ошибках оценки, ограниченных на текущих допустимых действиях, гейтированное
+действие минимальных ресурсов имеет фактическое качество не ниже, чем у `stay`. -/
 theorem guardedMinimumResource_quality_ge_stay (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -838,9 +838,9 @@ theorem guardedMinimumResource_quality_ge_stay (p : ControllerProblem A S)
   · rw [guardedMinimumResource_of_no_upgrade
       p estimate eps s M C stay h0 hbase hup]
 
-/-- For any feasible competitor whose actual quality exceeds the stay quality
-by at least `2 * eps`, the guarded upgrade has no greater declared resource
-cost. This is the existing certified-class minimum, not global optimality. -/
+/-- Для любого допустимого конкурента, чьё фактическое качество превосходит качество ожидания
+по крайней мере на `2 * eps`, гейтированное улучшение имеет не большую объявленную стоимость
+ресурсов. Это существующий минимум сертифицированного класса, а не глобальная оптимальность. -/
 theorem guardedMinimumResource_cost_le (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -868,21 +868,21 @@ end Hagi.Unified.GuardedRobustResourceMin
 set_option linter.style.header false
 
 /-!
-# RobustCostSensitivity — uncertainty radius and least certified
-resource cost
+# RobustCostSensitivity — радиус неопределённости и наименьшая
+сертифицированная стоимость ресурсов
 
-Increasing epsilon shifts the estimator floor UP, hence shrinks the
-lower-bound-certified finite class. If both radius levels have eligible
-witnesses, the minimum declared resource cost cannot decrease: the
-small-radius minimum can be compared with the selected large-radius
-candidate, whose eligibility transfers into the smaller class.
+Увеличение epsilon сдвигает грань оценки ВВЕРХ, следовательно сжимает
+конечный класс, сертифицированный по нижней оценке. Если оба уровня радиуса имеют допустимых
+свидетелей, минимальная объявленная стоимость ресурсов не может убывать: минимум
+при малом радиусе можно сравнить с выбранным кандидатом при большом радиусе,
+чья допустимость переносится в меньший класс.
 
-The order remains the explicit `(memory, operations)` Prod.Lex order.
-Memory itself is monotone; neither strict monotonicity nor a separate
-operations-time/FLOPs monotonicity follows. Both witness hypotheses stay
-visible because sufficiently high uncertainty may make the class empty.
-This does not optimize over the wider truly-eligible class and does not
-measure physical resources or make a statistical confidence assertion.
+Порядок остаётся явным порядком `(memory, operations)` Prod.Lex.
+Сама память монотонна; ни строгая монотонность, ни отдельная
+монотонность операций-времени/FLOPs не следует. Обе гипотезы-свидетеля остаются
+видимыми, потому что достаточно высокая неопределённость может сделать класс пустым.
+Это не оптимизирует по более широкому действительно допустимому классу и не
+измеряет физические ресурсы и не делает статистического утверждения о доверии.
 -/
 
 namespace Hagi.Unified.RobustCostSensitivity
@@ -892,8 +892,8 @@ open Hagi.Unified.RobustResourceMin
 
 variable {A : Type} {S : Type*}
 
-/-- Larger radius implies membership in the smaller-radius certified
-class. The actual feasibility component is unchanged. -/
+/-- Больший радиус влечёт принадлежность классу, сертифицированному при меньшем
+радиусе. Компонента фактической допустимости не меняется. -/
 theorem robustEligible_mono_epsilon {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps1 eps2 : ℝ)
@@ -904,9 +904,9 @@ theorem robustEligible_mono_epsilon {p : ControllerProblem A S}
       (qfloor + eps1) a := by
   exact ⟨ha.1, by linarith [ha.2]⟩
 
-/-- Minimum declared resource cost is nondecreasing as the robustness
-radius grows. Both eligible witnesses are required; this is not an
-existence assertion for empty certified classes. -/
+/-- Минимальная объявленная стоимость ресурсов не убывает с ростом радиуса
+робастности. Требуются оба свидетеля допустимости; это не
+утверждение существования для пустых сертифицированных классов. -/
 theorem robustMinimumResource_cost_mono {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps1 eps2 : ℝ) (a1 a2 : A)
@@ -923,8 +923,8 @@ theorem robustMinimumResource_cost_mono {p : ControllerProblem A S}
   exact robustEligible_mono_epsilon estimate s M C qfloor eps1 eps2 h_eps
     (robustMinimumResource_eligible estimate s M C qfloor eps2 a2 h_large)
 
-/-- The first memory coordinate is nondecreasing under the same witness
-premises. No separate operations monotone claim is made. -/
+/-- Первая координата памяти не убывает при тех же посылках-свидетелях.
+Никакого отдельного утверждения о монотонности операций не делается. -/
 theorem robustMinimumResource_memory_mono {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps1 eps2 : ℝ) (a1 a2 : A)
@@ -944,22 +944,22 @@ end Hagi.Unified.RobustCostSensitivity
 set_option linter.style.header false
 
 /-!
-# RobustRadius — exact boundary for estimator-floor admissibility
+# RobustRadius — точная граница допустимости грани оценки
 
-For a given objective floor, the lower-bound-certified class is nonempty
-precisely when `eps ≤ maxEstimate − qfloor`, where `maxEstimate` is the
-existing finite selector's estimated value on its ACTUAL successor.
-The boundary is included; a larger radius has no eligible action.
+Для заданной нижней грани цели класс, сертифицированный по нижней оценке, непуст
+тогда и только тогда, когда `eps ≤ maxEstimate − qfloor`, где `maxEstimate` —
+оценённое значение существующего конечного селектора на его ФАКТИЧЕСКОМ преемнике.
+Граница включена; больший радиус не имеет допустимых действий.
 
-This reuses `ParetoExecution.selection` over `withEstimatedValue`.
-`h_stay` supplies only the nonempty original feasible set, not arbitrary
-robust-floor feasibility. Resource caps remain original and no minimum
-resource or search-time engine is duplicated.
+Это переиспользует `ParetoExecution.selection` над `withEstimatedValue`.
+`h_stay` поставляет только непустое исходное допустимое множество, а не произвольную
+допустимость робастной грани. Лимиты ресурсов остаются исходными, и никакая машина
+минимальных ресурсов или времени поиска не дублируется.
 
-The scalar margin is not a conic/MIP robust-feasibility-radius algorithm,
-an architecture optimum, physical resource certification or statistical
-confidence. Actual objective-floor quality still requires the separate
-absolute-error hypothesis from the previous connector.
+Скалярная маржа — не алгоритм конического/MIP-радиуса робастной допустимости,
+не архитектурный оптимум, не сертификация физических ресурсов и не статистическое
+доверие. Качество по фактической грани цели по-прежнему требует отдельной
+гипотезы абсолютной ошибки из предыдущего коннектора.
 -/
 
 namespace Hagi.Unified.RobustRadius
@@ -968,8 +968,8 @@ open Hagi.Unified.ParetoExecution Hagi.Unified.QualityResourceMin
 
 variable {A : Type} {S : Type*}
 
-/-- Maximum estimated value on an actual successor, computed by the
-existing finite selector. Only its value estimate matters in the margin. -/
+/-- Максимальное оценённое значение на фактическом преемнике, вычисленное
+существующим конечным селектором. В марже важна только его оценка значения. -/
 noncomputable def estimatedMaxValue {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (stay : A) (h_stay : stay ∈ feasible p M C) : ℝ :=
@@ -977,8 +977,8 @@ noncomputable def estimatedMaxValue {p : ControllerProblem A S}
     (selectedNext (withEstimatedValue p estimate) s M C stay
       ((mem_feasible_withEstimatedValue p estimate).mpr h_stay))
 
-/-- The selected maximum dominates the estimated value on each actual
-successor of every original-feasible candidate. -/
+/-- Выбранный максимум доминирует над оценённым значением на каждом фактическом
+преемнике каждого исходно допустимого кандидата. -/
 theorem estimatedMaxValue_upper {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (stay : A) (h_stay : stay ∈ feasible p M C)
@@ -989,8 +989,8 @@ theorem estimatedMaxValue_upper {p : ControllerProblem A S}
     a ((mem_feasible_withEstimatedValue p estimate).mpr ha)
   exact h
 
-/-- Exact admissibility criterion for existence of a conservative
-floor-certified action. Boundary point included. -/
+/-- Точный критерий допустимости существования консервативного
+действия, сертифицированного по грани. Граничная точка включена. -/
 theorem robust_eligible_iff_radius_le_margin {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (stay : A)
@@ -1013,7 +1013,7 @@ theorem robust_eligible_iff_radius_le_margin {p : ControllerProblem A S}
     dsimp [estimatedMaxValue, selectedNext] at he
     linarith
 
-/-- After the maximum estimated margin, no candidate can be eligible. -/
+/-- После максимальной оценённой маржи ни один кандидат не может быть допустимым. -/
 theorem no_robust_eligible_above_margin {p : ControllerProblem A S}
     [Fintype A] [DecidablePred p.safe] (estimate : S → ℝ)
     (s : S) (M C : ℕ) (qfloor eps : ℝ) (stay : A)
@@ -1030,27 +1030,27 @@ end Hagi.Unified.RobustRadius
 set_option linter.style.header false
 
 /-!
-# Executable finite selection with logical guard and relation counters
+# Исполняемый конечный отбор с логическим гвардом и счётчиками отношений
 
-This module instruments the existing `List.filter` and `List.argmin`
-algorithms. It does not implement another minimum engine. Logical
-composite-guard and pair-relation calls are counted, not physical
-instructions, wall time, FLOPs, or allocations. In particular, a
-comparison may evaluate its cost function more than once, and a
-short-circuiting guard need not evaluate every field or successor.
+Этот модуль инструментирует существующие алгоритмы `List.filter` и `List.argmin`.
+Он не реализует ещё одну машину минимизации. Логические вызовы
+составного гварда и парных отношений подсчитываются, а не физические
+инструкции, время работы, FLOPs или аллокации. В частности, сравнение
+может вычислять свою функцию стоимости более одного раза, а
+гвард с коротким замыканием не обязан вычислять каждое поле или преемника.
 -/
 
 namespace Hagi.Unified.ExecutableSelection
 
-/-- Filter a finite list while counting logical composite-guard calls. -/
+/-- Отфильтровать конечный список, подсчитывая логические вызовы составного гварда. -/
 def auditedFilter {α : Type*} (guard : α → Bool) : List α → List α × ℕ
   | [] => ([], 0)
   | a :: as =>
       let (accepted, n) := auditedFilter guard as
       (if guard a then a :: accepted else accepted, n + 1)
 
-/-- The instrumented filter retains precisely the ordinary filter's
-candidates. -/
+/-- Инструментированный фильтр сохраняет в точности кандидаты обычного
+фильтра. -/
 theorem auditedFilter_fst {α : Type*} (guard : α → Bool) (as : List α) :
     (auditedFilter guard as).1 = as.filter guard := by
   induction as with
@@ -1058,7 +1058,7 @@ theorem auditedFilter_fst {α : Type*} (guard : α → Bool) (as : List α) :
   | cons a as ih =>
       cases h : guard a <;> simp [auditedFilter, h, ih]
 
-/-- Every supplied action is inspected by one logical composite guard. -/
+/-- Каждое поданное действие проверяется одним логическим составным гвардом. -/
 theorem auditedFilter_snd {α : Type*} (guard : α → Bool) (as : List α) :
     (auditedFilter guard as).2 = as.length := by
   induction as with
@@ -1066,15 +1066,15 @@ theorem auditedFilter_snd {α : Type*} (guard : α → Bool) (as : List α) :
   | cons a as ih =>
       cases h : guard a <;> simp [auditedFilter, h, ih]
 
-/-- Same step as the library argmin fold, plus one counter increment
-when there is an incumbent and hence a relation call. -/
+/-- Тот же шаг, что свёртка argmin из библиотеки, плюс одно приращение счётчика,
+когда есть действующий кандидат и, следовательно, вызов отношения. -/
 private def argminStep {α R : Type*} [LinearOrder R] (cost : α → R)
     (incumbent : Option α × ℕ) (a : α) : Option α × ℕ :=
   (List.argAux (fun b c => cost b < cost c) incumbent.1 a,
     incumbent.2 + if incumbent.1.isSome then 1 else 0)
 
-/-- Audited finite minimum. The second component counts relation cells
-visited by the fold; it is not a measurement of run-time instructions. -/
+/-- Аудируемый конечный минимум. Вторая компонента подсчитывает ячейки отношений,
+посещённые свёрткой; это не измерение инструкций времени работы. -/
 def auditedArgmin {α R : Type*} [LinearOrder R] (cost : α → R) (as : List α) :
     Option α × ℕ :=
   as.foldl (argminStep cost) (none, 0)
@@ -1112,14 +1112,14 @@ private theorem foldl_argminStep_snd_none_cons {α R : Type*} [LinearOrder R]
   simp only [List.foldl_cons]
   simpa [argminStep, List.argAux] using foldl_argminStep_snd_some cost as a n
 
-/-- The audited fold selects exactly the same candidate as `List.argmin`;
-its first-on-tie and all minimum properties are inherited, not duplicated. -/
+/-- Аудируемая свёртка выбирает в точности того же кандидата, что `List.argmin`;
+его свойства «первый при ничьей» и всех минимумов наследуются, а не дублируются. -/
 theorem auditedArgmin_fst {α R : Type*} [LinearOrder R] (cost : α → R)
     (as : List α) : (auditedArgmin cost as).1 = List.argmin cost as := by
   exact foldl_argminStep_fst cost as none 0
 
-/-- Zero comparisons for no candidates; otherwise exactly one fewer than
-the number of admitted candidates. This follows from the fold itself. -/
+/-- Ноль сравнений при отсутствии кандидатов; иначе ровно на одно меньше,
+чем число допущенных кандидатов. Это следует из самой свёртки. -/
 theorem auditedArgmin_snd {α R : Type*} [LinearOrder R] (cost : α → R)
     (as : List α) : (auditedArgmin cost as).2 = as.length - 1 := by
   cases as with
@@ -1131,19 +1131,19 @@ end Hagi.Unified.ExecutableSelection
 
 
 /-!
-# Executable discrete finite resource selection
+# Исполняемый дискретный конечный отбор ресурсов
 
-A supplied action list is filtered by a concrete Bool guard, then the
-existing `List.argmin` chooses minimum memory-first resource cost among
-quality-eligible actions **in that list**. No `Classical.choose`, default
-action, physical-safety claim, or arbitrary real-valued search is added.
+Поданный список действий фильтруется конкретным Bool-гвардом, затем
+существующий `List.argmin` выбирает минимальную стоимость ресурсов с приоритетом памяти среди
+допустимых по качеству действий **в этом списке**. Не добавляются `Classical.choose`, действие
+по умолчанию, утверждение о физической безопасности или произвольный вещественный поиск.
 
-The point-model adapter casts integer quality into the old real-valued
-controller interface. Its guard equivalence and equality with the old
-minimum cost use that cast model; they do not execute arbitrary real CE.
-Completeness of the input list is a separate explicit premise whenever
-whole-Fintype minimality is claimed. Instrumented counts are logical
-guard and pair-relation calls, not hardware instructions or latency.
+Адаптер точечной модели приводит целочисленное качество к старому интерфейсу контроллера
+с вещественными значениями. Его эквивалентность гварда и равенство со старой
+минимальной стоимостью используют эту модель приведения; они не исполняют произвольный вещественный CE.
+Полнота входного списка — отдельная явная посылка всякий раз,
+когда утверждается минимальность по всему Fintype. Инструментированные счётчики — логические
+вызовы гварда и парных отношений, а не аппаратные инструкции или задержка.
 -/
 
 namespace Hagi.Unified.ExecutableController
@@ -1151,9 +1151,9 @@ namespace Hagi.Unified.ExecutableController
 open Hagi.Unified.ExecutableSelection
 open Hagi.Unified.ParetoExecution Hagi.Unified.QualityResourceMin
 
-/-- A supplied discrete point model with the old controller's `A : Type`
-action carrier. `safetyGuard` is only the model's Boolean admission
-guard, not evidence of physical safety. -/
+/-- Поданная дискретная точечная модель с носителем действий `A : Type`
+старого контроллера. `safetyGuard` — только булев гейт допуска модели,
+а не свидетельство физической безопасности. -/
 structure DiscreteProgram (A : Type) (S : Type*) where
   actions : List A
   state : S
@@ -1166,9 +1166,9 @@ structure DiscreteProgram (A : Type) (S : Type*) where
   operationsCap : ℕ
   qualityFloor : ℤ
 
-/-- Total executable admission at the supplied state. Quality is checked
-at the actual successor. Boolean short-circuiting means that a rejected
-prefix need not evaluate every later field or successor. -/
+/-- Полный исполняемый допуск в поданном состоянии. Качество проверяется
+на фактическом преемнике. Булево короткое замыкание означает, что отклонённый
+префикс не обязан вычислять каждое позднейшее поле или преемника. -/
 def admissionGuard {A : Type} {S : Type*} (p : DiscreteProgram A S) (a : A) : Bool :=
   p.safetyGuard a p.state && decide (p.memory a ≤ p.memoryCap) &&
     decide (p.operations a ≤ p.operationsCap) &&
@@ -1181,9 +1181,9 @@ theorem admissionGuard_eq_true {A : Type} {S : Type*} (p : DiscreteProgram A S) 
         p.qualityFloor ≤ p.quality (p.step a p.state) := by
   simp [admissionGuard, and_assoc]
 
-/-- Adapter of the supplied point model into the old real-valued
-controller. Only the quality value is cast; `step` and resources are
-unchanged. `safe` captures the guard at the fixed supplied state. -/
+/-- Адаптер поданной точечной модели в старый контроллер
+с вещественными значениями. Приводится только значение качества; `step` и ресурсы
+не меняются. `safe` фиксирует гвард в фиксированном поданном состоянии. -/
 @[reducible] def toController {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     ControllerProblem A S where
   value s := (p.quality s : ℝ)
@@ -1196,8 +1196,8 @@ instance {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     DecidablePred (toController p).safe :=
   fun a => inferInstanceAs (Decidable (p.safetyGuard a p.state = true))
 
-/-- The executable guard is exactly old eligibility in the integer-cast
-controller. Both directions cover arbitrary signs of integer quality. -/
+/-- Исполняемый гейт — в точности старая допустимость в контроллере
+с целочисленным приведением. Оба направления покрывают произвольные знаки целочисленного качества. -/
 theorem admissionGuard_iff_qualityEligible {A : Type} {S : Type*} [Fintype A]
     (p : DiscreteProgram A S) (a : A) :
     admissionGuard p a = true ↔
@@ -1214,15 +1214,15 @@ theorem admissionGuard_iff_qualityEligible {A : Type} {S : Type*} [Fintype A]
     change (p.qualityFloor : ℝ) ≤ (p.quality (p.step a p.state) : ℝ) at hquality
     exact_mod_cast hquality
 
-/-- Selection result together with its explicit logical work counters.
-These are model counts, not an automatically generated native profile. -/
+/-- Результат отбора вместе с его явными счётчиками логической работы.
+Это модельные счётчики, а не автоматически сгенерированный нативный профиль. -/
 structure SelectionReport (A : Type) where
   selected : Option A
   guardCalls : ℕ
   comparisons : ℕ
 
-/-- One guarded filter and one existing argmin fold. Both are inspected
-only through the audited kernel; no second minimum algorithm is used. -/
+/-- Один гейтируемый фильтр и одна существующая свёртка argmin. Оба проверяются
+только через аудируемое ядро; вторая алгоритм минимизации не используется. -/
 def selectionReport {A : Type} {S : Type*} (p : DiscreteProgram A S) : SelectionReport A :=
   let admitted := auditedFilter (admissionGuard p) p.actions
   let best := auditedArgmin (fun a => resourceCost (toController p) a) admitted.1
@@ -1230,11 +1230,11 @@ def selectionReport {A : Type} {S : Type*} (p : DiscreteProgram A S) : Selection
     guardCalls := admitted.2
     comparisons := best.2 }
 
-/-- The executable selection as an option; no artificial default action. -/
+/-- Исполняемый отбор как опция; никакого искусственного действия по умолчанию. -/
 def finiteSelection {A : Type} {S : Type*} (p : DiscreteProgram A S) : Option A :=
   (selectionReport p).selected
 
-/-- Actual successor of the returned action at the supplied state. -/
+/-- Фактический преемник возвращённого действия в поданном состоянии. -/
 def selectedNext {A : Type} {S : Type*} (p : DiscreteProgram A S) : Option S :=
   (finiteSelection p).map (fun a => p.step a p.state)
 
@@ -1252,15 +1252,15 @@ private theorem finiteSelection_mem_argmin {A : Type} {S : Type*} (p : DiscreteP
   rw [← finiteSelection_eq_argmin]
   simp [ha]
 
-/-- A returned action really occurs in the supplied list and passed the
-complete composite guard. -/
+/-- Возвращённое действие действительно встречается в поданном списке и прошло
+полный составной гвард. -/
 theorem finiteSelection_mem {A : Type} {S : Type*} (p : DiscreteProgram A S)
     {a : A} (ha : finiteSelection p = some a) :
     a ∈ p.actions ∧ admissionGuard p a = true := by
   exact List.mem_filter.mp (List.argmin_mem (finiteSelection_mem_argmin p ha))
 
-/-- Minimum memory-first resource cost over all eligible input-list
-members. Nothing is claimed about unlisted candidates. -/
+/-- Минимальная стоимость ресурсов с приоритетом памяти по всем допустимым элементам
+входного списка. О незаявленных кандидатах ничего не утверждается. -/
 theorem finiteSelection_minimum {A : Type} {S : Type*} (p : DiscreteProgram A S)
     {a : A} (ha : finiteSelection p = some a) (b : A)
     (hb : b ∈ p.actions) (hguard : admissionGuard p b = true) :
@@ -1268,8 +1268,8 @@ theorem finiteSelection_minimum {A : Type} {S : Type*} (p : DiscreteProgram A S)
   exact List.le_of_mem_argmin (List.mem_filter.mpr ⟨hb, hguard⟩)
     (finiteSelection_mem_argmin p ha)
 
-/-- No returned action precisely when every input action fails the guard.
-There is no fallback witness, and no physical state unchanged theorem. -/
+/-- Ни одно возвращённое действие ровно тогда, когда каждое входное действие не проходит гейт.
+Свидетеля fallback нет, и теоремы о неизменности физического состояния нет. -/
 theorem finiteSelection_none_iff {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     finiteSelection p = none ↔
       ∀ a ∈ p.actions, admissionGuard p a = false := by
@@ -1282,20 +1282,20 @@ theorem finiteSelection_none_iff {A : Type} {S : Type*} (p : DiscreteProgram A S
     have hb := h a ha
     simp [hb]
 
-/-- The optional successor is the actual `step`, not an effects record. -/
+/-- Опциональный преемник — фактический `step`, а не запись эффектов. -/
 theorem selectedNext_eq_some {A : Type} {S : Type*} (p : DiscreteProgram A S)
     {a : A} (ha : finiteSelection p = some a) :
     selectedNext p = some (p.step a p.state) := by
   simp [selectedNext, ha]
 
-/-- Guard counter is exactly the number of supplied actions, including
-when the filtered candidate list is empty. -/
+/-- Счётчик гварда равен в точности числу поданных действий, включая
+случай, когда отфильтрованный список кандидатов пуст. -/
 theorem selectionReport_guardCalls {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     (selectionReport p).guardCalls = p.actions.length := by
   simpa [selectionReport] using auditedFilter_snd (admissionGuard p) p.actions
 
-/-- Pair-relation comparisons are one fewer than admitted candidates,
-or zero if there is no admitted candidate. -/
+/-- Сравнения парных отношений — на одно меньше, чем допущенных кандидатов,
+или ноль, если нет допущенного кандидата. -/
 theorem selectionReport_comparisons {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     (selectionReport p).comparisons =
       (p.actions.filter (admissionGuard p)).length - 1 := by
@@ -1303,16 +1303,16 @@ theorem selectionReport_comparisons {A : Type} {S : Type*} (p : DiscreteProgram 
     auditedArgmin_snd (fun a => resourceCost (toController p) a)
       (auditedFilter (admissionGuard p) p.actions).1
 
-/-- Model relation-call count is bounded by total inputs, but this is
-not minimum CPU, FLOPs, wall time, or a universal search lower bound. -/
+/-- Счётчик вызовов отношений модели ограничен полным числом входов, но это
+не минимум CPU, FLOPs, времени работы и не универсальная нижняя оценка поиска. -/
 theorem selectionReport_comparisons_le {A : Type} {S : Type*} (p : DiscreteProgram A S) :
     (selectionReport p).comparisons ≤ p.actions.length := by
   rw [selectionReport_comparisons]
   exact (Nat.sub_le _ _).trans (List.length_filter_le _ _)
 
-/-- Equality with the old mathematical minimum cost in the cast model,
-provided the input list covers every action. The concrete selected
-actions may differ under cost ties; only their resource costs are equal. -/
+/-- Равенство со старой математической минимальной стоимостью в модели приведения,
+при условии, что входной список покрывает каждое действие. Конкретные выбранные
+действия могут различаться при ничьих по стоимости; равны только их стоимости ресурсов. -/
 theorem finiteSelection_cost_eq_minimumResource {A : Type} {S : Type*} [Fintype A]
     (p : DiscreteProgram A S) {a : A} (ha : finiteSelection p = some a)
     (hcomplete : ∀ b, b ∈ p.actions) :

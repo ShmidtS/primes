@@ -1,49 +1,64 @@
-# PROPOSAL 43 — Clipped empirical-Bernstein radius: half the radius, same certificate
+# PROPOSAL 43 — клип радиуса эмпирического Бернштейна: вдвое меньший радиус, тот же сертификат
 
-## Observation (from the code agent's own numbers, 426c206 / 49f0136)
+> Назначение: клиппировать парные разности, чтобы убрать из радиуса тяжёлый хвост max|d|.
+> Источник истины: доказательства PairedGain (клип и смещение клипа) и пересчёт scripts/audit_constants.py.
 
-`paired_margin_eb` uses `b = max|d|` with a heavy tail (up to 24.5 nat), so the
-bias term `2·b·L/n` dominates the radius. Recomputed (`scripts/audit_constants.py`,
-σ² = 1.6, α = 0.05/Bonf):
+## Постановка
 
-- **b**: 3.0; **Bonf**: 16; **r @164**: 0.686; **r @975**: 0.224; **r @2776**: 0.123
-- **b**: 3.0; **Bonf**: 201; **r @164**: 0.859; **r @975**: **0.273**; **r @2776**: 0.148
-- **b**: 24.5; **Bonf**: 16; **r @164**: 2.380; **r @975**: 0.509; **r @2776**: 0.223
-- **b**: 24.5; **Bonf**: 201; **r @164**: 3.217; **r @975**: **0.669**; **r @2776**: 0.288
+Наблюдение (по собственным числам код-агента, 426c206 / 49f0136)
 
-The "full Bonferroni is blind" result (sensitivity 0.65 nat at 975 windows) is
-the tail of `b`, not Bonferroni: the table's `b = 3` rows are the *hypothetical*
-case of a bounded difference (0.27 nat with Bonf = 201); clipping reaches part
-of that (0.39, below) because its width is `2c`, not `c`. Separately, Bonf = 16 of 201 domains costs `201·0.05/16 = 0.63`
-false rollbacks **per check** — the 4 rollbacks of 12 admissions (4ee720f) are
-consistent with that, not with real regressions.
+`paired_margin_eb` использует `b = max|d|` при тяжёлом хвосте (до 24.5 nat),
+поэтому слагаемое смещения `2·b·L/n` доминирует в радиусе. Пересчитано
+(`scripts/audit_constants.py`, σ² = 1.6, α = 0.05/Bonf):
 
-## Fix (theory: `PairedGain.clip_abs_le`, `mean_clip_bias_le`)
+| b | Bonf | r @164 | r @975 | r @2776 |
+| --- | --- | --- | --- | --- |
+| 3.0 | 16 | 0.686 | 0.224 | 0.123 |
+| 3.0 | 201 | 0.859 | **0.273** | 0.148 |
+| 24.5 | 16 | 2.380 | 0.509 | 0.223 |
+| 24.5 | 201 | 3.217 | **0.669** | 0.288 |
 
-Clip the paired differences at `c` before the radius:
+Результат «полный Бонферрони слеп» (чувствительность 0.65 nat при 975 окнах) —
+это хвост `b`, а не Бонферрони: строки таблицы с `b = 3` — *гипотетический*
+случай ограниченной разности (0.27 nat при Bonf = 201); клиппирование
+достигает части этого (0.39, ниже), потому что его ширина `2c`, а не `c`.
+Отдельно: Bonf = 16 из 201 доменов стоит `201·0.05/16 = 0.63` ложных откатов
+**на проверку** — 4 отката из 12 приёмок (4ee720f) согласуются с этим, а не с
+реальными регрессиями.
+
+## Формулы и якоря Lean
+
+Исправление (теория: `PairedGain.clip_abs_le`, `mean_clip_bias_le`)
+
+Клиппировать парные разности на `c` до радиуса:
 
     r_clip = √(2·σ²_clip·L/n) + 2·c·L/n + mean((|d| − c)₊)
 
-The clipped radius (`admit_false_le_clipped`) is valid with **`b = 2c`** (a
-clipped, centred value lies in `[−c − μ', c − μ']`, width `2c`), and the clipped
-mean differs from the true mean by at most `mean((|d| − c)₊)` (`mean_clip_bias_le`)
-— **measured on the same windows**, not assumed. Recomputed with a tail model
-fitted to the book's numbers (σ = 1.6, 1 % exponential tail to 24.5 nat;
-`scripts/audit_constants.py`):
+Радиус с клипом (`admit_false_le_clipped`) корректен при **`b = 2c`**
+(клиппированное центрированное значение лежит в `[−c − μ', c − μ']`, ширина
+`2c`), а клиппированное среднее отличается от истинного не более чем на
+`mean((|d| − c)₊)` (`mean_clip_bias_le`) — **измерено на тех же окнах**, а не
+предполагается. Пересчитано с моделью хвоста, подогнанной под числа книги
+(σ = 1.6, 1 % экспоненциального хвоста до 24.5 nat; `scripts/audit_constants.py`):
 
-- **n**: 975; **Bonf**: 16; **unclipped (b = 24.5)**: 0.509; **best clip c***: 4.0; **clipped radius**: **0.319**
-- **n**: 975; **Bonf**: 201; **unclipped (b = 24.5)**: 0.669; **best clip c***: 3.0; **clipped radius**: **0.391**
-- **n**: 1385; **Bonf**: 201; **unclipped (b = 24.5)**: 0.500; **best clip c***: 4.0; **clipped radius**: **0.313**
+| n | Bonf | без клипа (b = 24.5) | лучший клип c* | радиус с клипом |
+| --- | --- | --- | --- | --- |
+| 975 | 16 | 0.509 | 4.0 | **0.319** |
+| 975 | 201 | 0.669 | 3.0 | **0.391** |
+| 1385 | 201 | 0.500 | 4.0 | **0.313** |
 
-With the current window budget (282 600 / 201 = 1 405 per domain, c976467) and
-`c = 3` the full certificate needs `n*(0.25) = 1 474` windows — so the code is
-within 5 % of certifying 0.25 nat with Bonferroni over all domains **at the
-present cost**; `n*(0.39) = 755`. False rollbacks fall from 0.63 to 0.05 per
-check. `c` is not
-a constant: `c* = argmin_c radius(2c) + mean((|d| − c)₊)` over the book's own
-window differences — compute it once per cycle.
+## Измерения
 
-## Patch (`hagi/base/trunk_ops.py: paired_margin_eb`)
+При текущем бюджете окон (282 600 / 201 = 1 405 на домен, c976467) и
+`c = 3` полному сертификату нужно `n*(0.25) = 1 474` окон — то есть код в
+5 % от сертификации 0.25 nat с Бонферрони по всем доменам **при нынешней
+цене**; `n*(0.39) = 755`. Ложные откаты падают с 0.63 до 0.05 на проверку.
+`c` — не константа: `c* = argmin_c radius(2c) + mean((|d| − c)₊)` по собственным
+разностям окон книги — вычислять раз за цикл.
+
+## Ссылки на код
+
+Патч (`hagi/base/trunk_ops.py: paired_margin_eb`)
 
 ```python
 def _eb_clip(d, L, n):                                   # c* = argmin_c radius(2c) + tail(c)
@@ -55,9 +70,10 @@ def _eb_clip(d, L, n):                                   # c* = argmin_c radius(
     return best
 # in paired_margin_eb:  c, r = _eb_clip(d, L, n);  return r      (b = 2c: admit_false_le_clipped)
 ```
-and set `HAGI_WORST_GATE_BONF=0` (all checked domains) once this is in.
+и выставить `HAGI_WORST_GATE_BONF=0` (все проверяемые домены), когда это
+войдёт.
 
-## Test
+### Тест
 
 ```python
 def test_clipped_radius_is_tighter_and_honest():
@@ -65,3 +81,7 @@ def test_clipped_radius_is_tighter_and_honest():
     assert paired_margin_eb(d, n_states=201) < 0.45          # was 0.67 at 975 windows (tail model: 0.39)
     assert abs(d.mean() - np.clip(d, -3, 3).mean()) <= np.maximum(0, np.abs(d) - 3).mean() + 1e-12   # mean_clip_bias_le
 ```
+
+## Статус и условия повторного одобрения
+
+Готово к коду (READY).

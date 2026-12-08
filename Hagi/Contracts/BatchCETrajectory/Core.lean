@@ -12,20 +12,20 @@ import Hagi.Contracts.BatchCEBudgetIdentity
 import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
-# Repeated common-direction batch CE transitions
+# Повторяющиеся переходы батчевого CE с общим направлением
 
-A fixed finite batch is re-evaluated after every actual `State.trainStep`.
-The common residual and safe step therefore always use the successor's own
-weights, rather than reusing stale first-step quantities.  Nonempty vocabulary
-is enough for nonnegative CE and for the per-step majorizer.
+Фиксированный конечный батч перевычисляется после каждого фактического `State.trainStep`.
+Общий остаток и безопасный шаг поэтому всегда используют веса самого преемника,
+а не переиспользуют устаревшие величины первого шага.  Непустого словаря
+достаточно для неотрицательности CE и для мажоризатора на шаг.
 
-The actual loss differences telescope and dominate the sum of certified
-majorizer residuals.  Nonnegative CE and antitonicity imply convergence of the
-loss values to their real infimum.  That infimum is not asserted to be zero,
-to be a global optimum, or to make parameters or residuals converge.
+Фактические разности loss телескопируются и доминируют над суммой сертифицированных
+остатков мажоризатора.  Неотрицательность CE и антитоничность влекут сходимость
+значений loss к их вещественному инфимуму.  Не утверждается, что этот инфимум равен нулю,
+является глобальным оптимумом или влечёт сходимость параметров или остатков.
 
-The batch and ledger inputs are supplied and deterministic.  This is not an
-IID, fresh-data, external-quality or hardware-compute theorem.
+Входы батча и ledger даны и детерминированы.  Это не теорема об
+IID, свежих данных, внешнем качестве или аппаратных вычислениях.
 -/
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -34,20 +34,20 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryGuarded
 
-Generic scaled guarded batch CE trajectories: mean and per-sample non-regression, progress counts, budgets, and stabilization.
+Общие масштабированные защищённые траектории батчевого CE: средняя и посемпловая нерегрессия, счётчики прогресса, бюджеты и стабилизация.
 -/
 
 set_option relaxedAutoImplicit false
 
 
 /-!
-# Positive-threshold budgeted Pareto batch trajectories
+# Бюджетированные траектории Парето для батча с положительным порогом
 
-The existing scaled guarded two-action path is specialized to the canonical
-batch controller. Mean and per-sample non-regression follow directly from the
-actual action zero/one successors and require no sign assumption on the
-threshold. Positive thresholds are used only for discrete progress bounds and
-stabilization.
+Существующий масштабированный защищённый путь с двумя действиями специализирован до канонического
+контроллера батча. Средняя и посемпловая нерегрессия следуют напрямую из
+фактических преемников действия ноль/один и не требуют предположения о знаке
+порога. Положительные пороги используются только для дискретных оценок прогресса и
+стабилизации.
 -/
 
 
@@ -62,8 +62,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Every scaled generic guarded successor either stays or executes the
-current-state guarded input transition. The threshold need not be positive. -/
+/-- Каждый масштабированный общий защищённый преемник либо остаётся, либо исполняет
+входной переход с защитой из текущего состояния. Порог не обязан быть положительным. -/
 theorem guardedBatchCEPath_succ_eq_or
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -129,8 +129,8 @@ theorem guardedBatchCEPath_antitone
         (k := k) X y inputFor) δ M C h0 S0 i)) :=
   antitone_nat_of_succ_le (guardedBatchCEPath_succ_le X y inputFor δ M C h0 S0)
 
-/-- Actual mean CE converges to its own conditional infimum, including when
-the batch is empty. This is non-regression, not a strict-descent assertion. -/
+/-- Фактический средний CE сходится к своему условному инфимуму, в том числе когда
+батч пуст. Это нерегрессия, а не утверждение строгого спуска. -/
 theorem guardedBatchCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -147,8 +147,8 @@ theorem guardedBatchCEPath_tendsto_ciInf
     (guardedBatchCEPath_antitone X y inputFor δ M C h0 S0)
     (fun _ => batchCEObjective_nonneg X y _)
 
-/-- The generic guarded empty-batch path retains the explicit raw-zero mean
-convention. -/
+/-- Общий защищённый путь с пустым батчем сохраняет явную конвенцию среднего
+равного сырому нулю. -/
 theorem guardedBatchCEPath_empty
     (X : Fin 0 → Matrix V (Fin n) ℝ) (y : Fin 0 → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -160,9 +160,9 @@ theorem guardedBatchCEPath_empty
         (k := k) X y inputFor) δ M C h0 S0 i) = 0 :=
   emptyBatchCEObjective_zero X y _
 
-/-- Each real sample of the supplied batch is separately non-increasing along
-the generic guarded path; the target at that sample supplies local nonemptiness
-where the existing CE API needs it. -/
+/-- Каждый реальный семпл данного батча отдельно не возрастает вдоль
+общего защищённого пути; цель в этом семпле даёт локальную непустоту там,
+где её требует существующий API CE. -/
 theorem guardedBatchSampleCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -194,8 +194,8 @@ theorem guardedBatchSampleCEPath_antitone
   antitone_nat_of_succ_le
     (guardedBatchSampleCEPath_succ_le X y inputFor δ M C h0 S0 b)
 
-/-- Every real supplied-batch component converges to its own conditional
-infimum, independently of the other components. -/
+/-- Каждая компонента реального данного батча сходится к своему условному
+инфимуму независимо от других компонент. -/
 theorem guardedBatchSampleCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -220,8 +220,8 @@ theorem guardedBatchCEProblem_value_le_zero
     (guardedBatchParetoProblem X y inputFor).value S ≤ 0 :=
   neg_nonpos.mpr (batchCEObjective_nonneg X y S)
 
-/-- At a positive threshold, positive actual value gains are bounded by the
-initial actual supplied-batch mean CE divided by that threshold. -/
+/-- При положительном пороге положительные фактические выигрыши значения ограничены
+начальным фактическим средним CE данного батча, делённым на этот порог. -/
 theorem guardedBatchCEProgressCount_le_div
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ) (hδ : 0 < δ)
@@ -239,8 +239,8 @@ theorem guardedBatchCEProgressCount_le_div
   rw [scaledBiasBinaryPath_zero] at hcount
   simpa only [guardedBatchParetoProblem, zero_sub, neg_neg] using hcount
 
-/-- A nonnegative initial budget stays nonnegative along the generic guarded
-path; no positive threshold or positive operation cost is required. -/
+/-- Неотрицательный начальный бюджет остаётся неотрицательным вдоль общего защищённого
+пути; положительный порог или положительная стоимость операции не требуются. -/
 theorem guardedBatchCEPath_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -259,9 +259,9 @@ theorem guardedBatchCEPath_budget_nonneg
       · rw [hupdate]
         exact guardedBatchTrainStep_budget_nonneg X y inputFor _ ih
 
-/-- A positive actual gain forces both action one and an active generic guard.
-Only that accepted whole-state transition adds the supplied operation cost;
-a rejected guard or unselected update adds zero. -/
+/-- Положительный фактический выигрыш влечёт и действие один, и активную общую защиту.
+Только этот принятый переход полного состояния добавляет данную стоимость операции;
+отклонённая защита или невыбранное обновление добавляет ноль. -/
 theorem guardedBatchCEPath_flops_succ
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (opCost : ℝ)
@@ -325,8 +325,8 @@ theorem guardedBatchCEPath_flops_succ
           (r := r) (k := k) X y inputFor) δ) (δ / 2) _ M C (0 : Fin 2) h0 hnoup]
     rw [guardedBatchParetoProblem_step_zero, ite_eq_right hpos, add_zero]
 
-/-- Exact declared-ledger telescope, inherited directly from the shared
-positive-gain path theorem rather than reproved by induction here. -/
+/-- Точный телескоп объявленного ledger, унаследованный напрямую от общей
+теоремы пути с положительным выигрышем, а не перепроверенный здесь индукцией. -/
 theorem guardedBatchCEPath_flops_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (opCost : ℝ)
@@ -350,8 +350,8 @@ theorem guardedBatchCEPath_flops_eq
     ite_eq_left hpos] at h
   exact h
 
-/-- With nonnegative supplied cost, accepted positive-gain updates have exact
-declared cost bounded by `(opCost / δ) * initial actual mean CE`. -/
+/-- При неотрицательной данной стоимости принятые обновления с положительным выигрышем имеют точную
+объявленную стоимость, ограниченную `(opCost / δ) * initial actual mean CE`. -/
 theorem guardedBatchCEPath_flops_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (opCost : ℝ)
@@ -379,8 +379,8 @@ theorem guardedBatchCEPath_flops_le
   rw [h_value, neg_neg] at hbound
   exact hbound
 
-/-- Eventually every positive-threshold generic guarded successor is
-stationary. -/
+/-- В конце концов каждый преемник с положительным порогом и общей защитой
+стационарен. -/
 theorem guardedBatchCEPath_eventually_succ_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ) (hδ : 0 < δ)
@@ -416,8 +416,8 @@ theorem guardedBatchCEPath_eventually_eq
     (fun S => guardedBatchParetoProblem_step_zero X y inputFor S) 0
     (fun _ => guardedBatchCEProblem_value_le_zero X y inputFor _)
 
-/-- Under any supplied full-state topology, generic eventual constancy gives
-convergence to an eventual state, with no optimality or zero-loss conclusion. -/
+/-- При любой данной топологии полного состояния общая окончательная постоянность даёт
+сходимость к окончательному состоянию без вывода об оптимальности или нулевом loss. -/
 theorem guardedBatchCEPath_tendsto_eventual_state
     [TopologicalSpace (TrainState n a r c k)]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -441,7 +441,7 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryCanonical
 
-Canonical batch-controller guarded trajectory family `batchCEPath*`: non-regression, ledgers, and eventual constancy.
+Каноническое семейство защищённых траекторий батч-контроллера `batchCEPath*`: нерегрессия, ledger и окончательная постоянность.
 -/
 
 set_option relaxedAutoImplicit false
@@ -458,8 +458,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Every scaled batch successor is either the current state or the guarded
-canonical batch update. This does not depend on the threshold's sign. -/
+/-- Каждый масштабированный преемник батча — либо текущее состояние, либо защищённое
+каноническое обновление батча. Это не зависит от знака порога. -/
 theorem batchCEPath_succ_eq_or
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -479,8 +479,8 @@ theorem batchCEPath_succ_eq_or
   guardedBatchCEPath_succ_eq_or X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- Actual mean CE does not increase at a scaled guarded successor, including
-at empty batches and without any positive-threshold premise. -/
+/-- Фактический средний CE не возрастает в масштабированном защищённом преемнике, в том числе
+при пустых батчах и без всякой посылки положительного порога. -/
 theorem batchCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -591,8 +591,8 @@ theorem batchCEProblem_value_le_zero
   guardedBatchCEProblem_value_le_zero X y
     (fun S => batchTrainInput X y S opCost opRisk write) S
 
-/-- At a positive threshold, the number of positive actual value gains is at
-most the initial actual batch mean CE divided by the threshold. -/
+/-- При положительном пороге число положительных фактических выигрышей значения не
+более начального фактического среднего CE батча, делённого на порог. -/
 theorem batchCEProgressCount_le_div
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -606,8 +606,8 @@ theorem batchCEProgressCount_le_div
   guardedBatchCEProgressCount_le_div X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ hδ M C h0 S0 T
 
-/-- A nonnegative initial declared budget remains nonnegative along the entire
-scaled path; neither positivity of the threshold nor of the cost is needed. -/
+/-- Неотрицательный начальный объявленный бюджет остаётся неотрицательным вдоль всего
+масштабированного пути; не нужна ни положительность порога, ни положительность стоимости. -/
 theorem batchCEPath_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -619,9 +619,9 @@ theorem batchCEPath_budget_nonneg
   guardedBatchCEPath_budget_nonneg X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 hbudget T
 
-/-- A positive actual value gain really executes the full guarded canonical
-batch transition, so that accepted step contributes `opCost` to `res.flops`.
-Other steps contribute zero. -/
+/-- Положительный фактический выигрыш значения действительно исполняет полный защищённый канонический
+переход батча, так что принятый шаг добавляет `opCost` к `res.flops`.
+Другие шаги дают ноль. -/
 theorem batchCEPath_flops_succ
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -654,8 +654,8 @@ theorem batchCEPath_flops_eq
     (fun S => batchTrainInput X y S opCost opRisk write) opCost (fun _ => rfl)
     δ hδ M C h0 S0 T
 
-/-- With nonnegative supplied cost, accepted positive-gain batch updates have
-declared `res.flops` increment at most `(opCost / δ) * initial mean CE`. -/
+/-- При неотрицательной данной стоимости принятые обновления батча с положительным выигрышем имеют
+прирост объявленного `res.flops` не более `(opCost / δ) * initial mean CE`. -/
 theorem batchCEPath_flops_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -699,8 +699,8 @@ theorem batchCEPath_eventually_eq
   guardedBatchCEPath_eventually_eq X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ hδ M C h0 S0
 
-/-- Under any supplied full-state topology, the path converges to an eventual
-state. No optimality or objective-zero identification is asserted. -/
+/-- При любой данной топологии полного состояния путь сходится к окончательному
+состоянию. Оптимальность или отождествление с нулём целевой функции не утверждается. -/
 theorem batchCEPath_tendsto_eventual_state
     [TopologicalSpace (TrainState n a r c k)]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
@@ -721,7 +721,7 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryMinNorm
 
-Minimum-norm guarded trajectory family `minimumNormBatchCEPath*`.
+Семейство защищённых траекторий минимальной нормы `minimumNormBatchCEPath*`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -738,8 +738,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Every minimum-norm guarded successor either stays or executes the guarded
-current-state minimum-norm input. -/
+/-- Каждый защищённый преемник минимальной нормы либо остаётся, либо исполняет защищённый
+вход минимальной нормы из текущего состояния. -/
 theorem minimumNormBatchCEPath_succ_eq_or
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -788,8 +788,8 @@ theorem minimumNormBatchCEPath_antitone
   guardedBatchCEPath_antitone X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0
 
-/-- Actual mean CE along the minimum-norm path converges to its own conditional
-infimum. The generic guard alone never supplies strict descent. -/
+/-- Фактический средний CE вдоль пути минимальной нормы сходится к своему условному
+инфимуму. Одна лишь общая защита никогда не даёт строгого спуска. -/
 theorem minimumNormBatchCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -818,8 +818,8 @@ theorem minimumNormBatchCEPath_empty
   guardedBatchCEPath_empty X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- Each actual sample CE does not increase at a minimum-norm guarded
-successor. -/
+/-- CE каждого фактического семпла не возрастает в защищённом преемнике
+минимальной нормы. -/
 theorem minimumNormBatchSampleCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -848,8 +848,8 @@ theorem minimumNormBatchSampleCEPath_antitone
   guardedBatchSampleCEPath_antitone X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 b
 
-/-- Every real sample CE along the minimum-norm path converges to its own
-conditional infimum. -/
+/-- CE каждого реального семпла вдоль пути минимальной нормы сходится к своему
+условному инфимуму. -/
 theorem minimumNormBatchSampleCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -869,8 +869,8 @@ theorem minimumNormBatchSampleCEPath_tendsto_ciInf
 alias minimumNormBatchCEProblem_value_le_zero :=
   Hagi.Contracts.BudgetedBatchCE.minimumNormBatchParetoProblem_value_nonpos
 
-/-- Positive-gain count on the minimum-norm path is bounded by the initial
-actual supplied-batch mean CE divided by the positive threshold. -/
+/-- Число выигрышей на пути минимальной нормы ограничено начальным
+фактическим средним CE данного батча, делённым на положительный порог. -/
 theorem minimumNormBatchCEProgressCount_le_div
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -884,8 +884,8 @@ theorem minimumNormBatchCEProgressCount_le_div
   guardedBatchCEProgressCount_le_div X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ hδ M C h0 S0 T
 
-/-- A nonnegative initial budget remains nonnegative along the minimum-norm
-path, without any sign premise on threshold or operation cost. -/
+/-- Неотрицательный начальный бюджет остаётся неотрицательным вдоль пути минимальной
+нормы без всякой посылки о знаке порога или стоимости операции. -/
 theorem minimumNormBatchCEPath_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -898,9 +898,9 @@ theorem minimumNormBatchCEPath_budget_nonneg
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
     δ M C h0 S0 hbudget T
 
-/-- A positive actual gain on the minimum-norm path forces action one and an
-active guard. Exactly accepted steps add `opCost`; rejected or unselected ones
-add zero. -/
+/-- Положительный фактический выигрыш на пути минимальной нормы влечёт действие один и
+активную защиту. Именно принятые шаги добавляют `opCost`; отклонённые или невыбранные
+добавляют ноль. -/
 theorem minimumNormBatchCEPath_flops_succ
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -933,8 +933,8 @@ theorem minimumNormBatchCEPath_flops_eq
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
     opCost (fun _ => rfl) δ hδ M C h0 S0 T
 
-/-- Accepted minimum-norm updates have declared cost bounded by
-`(opCost / δ) * initial actual mean CE` when the supplied cost is nonnegative. -/
+/-- Принятые обновления минимальной нормы имеют объявленную стоимость, ограниченную
+`(opCost / δ) * initial actual mean CE` при неотрицательной данной стоимости. -/
 theorem minimumNormBatchCEPath_flops_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -963,8 +963,8 @@ theorem minimumNormBatchCEPath_eventually_succ_eq
   guardedBatchCEPath_eventually_succ_eq X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ hδ M C h0 S0
 
-/-- The minimum-norm positive-threshold path eventually equals one full own
-state. -/
+/-- Путь минимальной нормы с положительным порогом в конце концов равен одному полному
+собственному состоянию. -/
 theorem minimumNormBatchCEPath_eventually_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -979,8 +979,8 @@ theorem minimumNormBatchCEPath_eventually_eq
   guardedBatchCEPath_eventually_eq X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ hδ M C h0 S0
 
-/-- Under a supplied full-state topology, the minimum-norm path converges to an
-eventual own state. No optimality, zero-loss or parameter conclusion is added. -/
+/-- При данной топологии полного состояния путь минимальной нормы сходится к
+окончательному собственному состоянию. Оптимальность, нулевой loss или выводы о параметрах не добавляются. -/
 theorem minimumNormBatchCEPath_tendsto_eventual_state
     [TopologicalSpace (TrainState n a r c k)]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)

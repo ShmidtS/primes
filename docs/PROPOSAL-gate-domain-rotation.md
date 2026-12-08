@@ -1,72 +1,98 @@
-# PROPOSAL index — HAGI_v2 port packages from primes
+# PROPOSAL 34 — ротация ограниченного набора измеряемых доменов гейта
 
-Twelve self-contained proposals for the HAGI_v2 implementation
-agent. Each cites Lean anchors proved and frozen in primes
-(anchors to re-verify before port), a minimal Python diff, sanity numbers, a validation
-criterion, and limits. Proposals are mutually independent —
-apply in any order.
+> Назначение: чтобы каждый старый домен измерялся гейтом, а устаревший рост не считался нулём.
+> Источник истины: модель стоимости в primes (budget_split_radius_bounds); код — OLD_GATE_DOMAINS в рабочем дереве HAGI_v2; числа — radius и измерения код-агента.
 
-- **#**: 2; **Document**: [PROPOSAL-tight-kappa.md](PROPOSAL-tight-kappa.md); **Status**: Proposed; **One-liner**: Tight Bennett κ(R)=(e^R−1−R)/R² curvature for the CE adaptive step: 2.77×/3.79×/6.73× larger certified drops at R=0.5/1/2, weaker dominance premise.
-- **#**: 3; **Document**: [PROPOSAL-fisher-quant.md](PROPOSAL-fisher-quant.md); **Status**: Proposed; **One-liner**: Curvature (Fisher/Gershgorin) per-coordinate quantization budgets for the ternary jump and self-edit weight prune: quadratic ΔL ≤ Σ|g|ε + ½Σcε², allocation monotone in curvature.
-- **#**: 4; **Document**: [PROPOSAL-joint-step.md](PROPOSAL-joint-step.md); **Status**: Proposed; **One-liner**: Simultaneous trunk+head certified step CE ≤ −2A²/R² + 2·HL·dd with measured trunk displacement; strict-commit criterion and the joint-vs-alternating window.
-- **#**: 5; **Document**: [PROPOSAL-merge-meas.md](PROPOSAL-merge-meas.md); **Status**: Proposed; **One-liner**: Measured (δ-gated) expert merge for MDL-prune: linResidualGrid on a rational t-grid replaces the δ-free quadratic gate; negative theorem pins why measurement is mandatory.
-- **#**: 6; **Document**: [PROPOSAL-external-plan.md](PROPOSAL-external-plan.md); **Status**: Proposed; **One-liner**: The external optimization plan top-4 ported: projected weight decay (leak factor (1−ηλ) exact), Empirical-Bernstein validation radius (27.49× samples), OE hash-consing prune completeness (relative to probes), PROVEN_EXACT bypass with CE = 0 on covered positions (gate rejects p = 0).
-- **#**: 7; **Document**: [PROPOSAL-certified-warmup.md](PROPOSAL-certified-warmup.md); **Status**: Theory implemented in primes; code-side pending in HAGI_v2; **One-liner**: Warm-up of a grown block via the `_certified_finite_step` mechanism (COMMIT iff drop > 1e-12, else exact-rollback HOLD) on ONE fixed objective instead of plain Adam: closes the h1 premise of `warmup_safe`, so train-objective ≤ fOld becomes certified for any holdout-gate verdict; cost = one forward per trial; per-batch drops still do not telescope (negative theorem).
-- **#**: 8; **Document**: [PROPOSAL-holdout-size.md](PROPOSAL-holdout-size.md); **Status**: Theory implemented in primes; code-side pending in HAGI_v2; **One-liner**: Holdout slice size for a non-trivial growth-gate certificate: k ≥ ln(2N/δ)/(2(ε/B)²); at ε=0.05B, δ=0.05 → k ≥ 1199 (N=10) / 877 (N=2) vs ≤512 in code (2ε ≈ 0.13–0.15B); holdout ≥ 1200 windows or fewer checkpoint peeks.
-- **#**: 9; **Document**: [PROPOSAL-muon-guards.md](PROPOSAL-muon-guards.md); **Status**: Theory implemented in primes; code-side pending in HAGI_v2; **One-liner**: Changed algorithm: NO — guards and telemetry for the Muon step on the growth-block layer W1: skip if ‖G‖_F ≤ eps, warn if σ_max(X₃) > 1+1e-6, accept the step only if the loss decreases on a small batch (operational ∃η), log ⟨G,X₃⟩/‖X₃‖_F and ‖G‖₁/√(mn).
-- **#**: 10; **Document**: [DERIVED-CONFIG.md](DERIVED-CONFIG.md); **Status**: Proposed (derivation only); **One-liner**: Every training parameter is DERIVED (formula + number) or HONEST-GAP; code gaps: cosine floor 3/20 vs eta_min = 0, LCB probe and holdout below derived sizes, growth L is the CE value, not a Lipschitz constant. Script `scripts/derive_config.py`.
-- **#**: 11; **Document**: [PROPOSAL-smoothness-logging.md](PROPOSAL-smoothness-logging.md); **Status**: Theory implemented in primes; code-side pending in HAGI_v2; **One-liner**: Changed algorithm: NO, guards: NO — two telemetry values (`‖wo‖_F²` per block, `max_t ‖x t‖₂²` and `Σ_t ‖x t‖₂²` per batch) turn the proved smoothness `S_batch = ‖wo‖_F²·Σ_t‖x t‖₂²` of the W1 layer into a number: log `S_batch`, `gamma_star = 1/S_batch`, `gamma_star_mean = B/S_batch` next to the Adam lr; optional warn if `lr > 2/S_mean` (outside the proved descent zone `γ ≤ 2/L`).
-- **#**: 12; **Document**: [PROPOSAL-ef21-adaptive-scale.md](PROPOSAL-ef21-adaptive-scale.md); **Status**: EF21Scale; **One-liner**: Theory implemented in primes; code-side pending in HAGI_v2
+## Постановка
 
-Numbering keeps the historical ids: #1 (the weaker e^R majorizer,
-replaced coefficient-for-coefficient by #2) is removed, and the
-remaining numbers are cited from STATUS.md and DERIVED-CONFIG.md.
+Ниже сначала сохранён унаследованный индекс пакетов переноса из primes (с историческими номерами), затем — само предложение.
 
-Statuses: Proposed = ready for the HAGI_v2 agent, pending its port +
-validation (`real ≥ certified` every step) as specified per document;
-«Theory implemented in primes» = the Lean side is done, the
-code-side port is pending.
-- **13** [PROPOSAL-paired-gain-eb.md](PROPOSAL-paired-gain-eb.md) (PairedGain): **ACCEPTED — HAGI_v2 414ede5**: both `paired_gain` call sites now use `paired_margin_eb(d, n_states, delta = 0.01)` (adapters: `n_states = len(cands)`; certificate = `admit_false_union_le`) | Priority: 2 (two one-line call swaps, strict guarantee) — Changed algorithm: YES (one function) — paired-gain lower bound `mean − 2.4·SE` becomes `mean − r_EB` with `r_EB = √(2σ̂²L/n) + 2bL/n`, clipped `b = 2`: `admit_false_le_shifted` gives `P[false admit] ≤ α` for any n and any null `μ ≤ g₀`; the normal heuristic has no finite-sample guarantee
-- **14** [PROPOSAL-lazy-second-moment.md](PROPOSAL-lazy-second-moment.md) (LazyAdam): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 3 (subsumed by 15 for tables; keep if Adam stays) — Changed algorithm: YES (two lines) — dense `v_v.mul_(b2)` decays rare byte rows to `v → 0`; `touchStep_dense_mono`: the touch step grows with staleness up to `lr/ε` (`touchStep_le_eps`); the lazy rule `v_d = v₀` keeps it constant and dominates after bias correction (`vh_lazy_ge_dense`)
-- **15** [PROPOSAL-snr-table-lr.md](PROPOSAL-snr-table-lr.md) (AdamSNR): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 1 (largest memory saving; needs per-domain SNR warmup — see applicability boundary, AdaShift/Adam-Rel) — Changed algorithm: YES (table optimizer) — stationary Adam factor = `(μ/σ)/√(1+(μ/σ)²)` (`adamFactor_eq_snr_scale`), saturating (`adamFactor_abs_le_one`); the clipped g-SNR rate `lr·min(SNR,1)` is within `1/√2` of Adam for every SNR and drops `v_m`/`v_v` on byte tables (one third of the optimizer state)
-- **16** [PROPOSAL-adam-rel-reset.md](PROPOSAL-adam-rel-reset.md) (AdamRel): Theory implemented in primes; already implemented in HAGI_v2 (fresh optimizer per `train_optimal`) | Changed algorithm: NO (certificate + regression guard) — reset `step_count` and Adam moments at the start of each new domain: the global timestep leaves `v̂` at the previous domain's scale and oversizes the step by `s/√v₀` (`rel_vhat_ge_global`); after the reset `v̂ = s²` exactly on the first step (`rel_reset_exact`)
-- **17** [PROPOSAL-val-windows-step.md](PROPOSAL-val-windows-step.md) (ValWindows): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 2 (one expression) — Changed algorithm: YES — window step `max(k, n // 256)` instead of `max(1, n // 256)`: adjacent windows share bytes iff `k > step` (`adjacent_disjoint_iff`), so for domains shorter than `256·k` bytes the EB gate runs on dependent differences (`indep_threshold`); the radius then grows honestly with fewer windows (`radius_anti`)
-- **18** [PROPOSAL-repair-share-minimax.md](PROPOSAL-repair-share-minimax.md) (RepairShare): **REVERTED — HAGI_v2 cc1bdd1** (accepted in 1e707ce, reverted without a stated cause; theory stands, re-approval needs the code agent's measurement) | Priority: 3 (needs calibration `c`) — Changed algorithm: YES — repair byte share `∝ √Δ` is not minimax (`sqrt_share_not_minimax`: Δ = 4, 1 gives unequal residuals); equalise residuals `Δ_i(1 − c√x_i)` by water-filling, matching the worst-domain gate
-- **19** [PROPOSAL-adaptive-ingest-epochs.md](PROPOSAL-adaptive-ingest-epochs.md) (EpochTradeoff): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 3 — Changed algorithm: YES — fixed CYCLE_EPOCHS = 4 → per-ingest stop at lam·R₀·ρ·(1−ρ)^E ≤ c₁ (stop_condition); c₁ = 137 s, ρ ≈ 0.27 from ec80163
-- **20** [PROPOSAL-gate-precheck-windows.md](PROPOSAL-gate-precheck-windows.md) (PairedGain): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 2 (compute only) — Changed algorithm: YES (pre-gate) — skip building the EB gate when n_windows < N(ε) = max(⌈8σL/ε²⌉+1, ⌈4bL/ε⌉+1) (radius_eventually_le + n_suffices); acceptance rule untouched
-- **21** [PROPOSAL-delta-budget.md](PROPOSAL-delta-budget.md) (PairedGain): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 2 (certificate void after 100 checks as is) — Changed algorithm: YES (delta scaling) — delta = δ₀/M per check on the current holdout gives total ≤ δ₀ (delta_budget_scaled); reset on holdout change
-- **22** [PROPOSAL-residual-masking.md](PROPOSAL-residual-masking.md) (ResidualMasking, MirrorHedgeMWU): **IN HAGI_v2 WORKING TREE (uncommitted)**: bypass_mask (residual masking) implemented; importance draw q ∝ | ℓ_b | still pending | Priority: 1 — Changed algorithm: YES — zero gradients on ExactBypass-covered positions (identity, gradCE_zero_of_onehot) and draw windows with q ∝ | ℓ_b | (selectedLoss_optimalPropensity_mse); both missing from train_optimal
-- **23** [PROPOSAL-archiver-mixture.md](PROPOSAL-archiver-mixture.md) (MixtureCoding): Theory implemented in primes; code-side pending in HAGI_v2 | Priority: 2 — Changed algorithm: YES — arithmetic coder on a Hedge mixture (model + PPM-3 + zlib); bpb ≤ best expert + log₂K + regret (mixCE_le_best_regret, hedge_negLogW_le); fixes archiver.py losing 25% to zlib
-- **24** [PROPOSAL-state-carry.md](PROPOSAL-state-carry.md) (GDNBridge): Certificate implemented in primes; code in HAGI_v2 working tree (uncommitted) | Priority: 1 (commit + regression test) — Changed algorithm: already in working tree — forward exact across chunks (gdnScan_append), wrap must zero the state (carry_without_wrap_leaks); backward truncated (TBPTT, honest boundary)
-- **25** [PROPOSAL-gauge-balance.md](PROPOSAL-gauge-balance.md) (GaugeBalance): **ACCEPTED BUT UNWIRED — HAGI_v2 0affafb** defines `gauge_balance` (SwiGLU + BigramSkip; MLA not yet) but nothing calls it; 25b asks for the export-time call + test | Priority: 2 — Changed algorithm: YES — exact gauge balance of every rank-1 factor and SwiGLU neuron before quantization (rank1_gauge identity; stock_balance_attained: c = sqrt( | b | / | a | ) minimises squared norms); arXiv:2611.27889v1
-- **26** [PROPOSAL-worst-domain-gate.md](PROPOSAL-worst-domain-gate.md) (TailGate): **ACCEPTED — HAGI_v2 5a773e6** (`HAGI_WORST_GATE` default on); RareDecay guard test `2a34515` | Priority: 1 — Changed algorithm: YES — worst-domain rollback gate on by default (max_le_imp_mean_le: strictly stronger than the mean gate; mean_le_not_imp_max_le: the mean gate admits single-domain collapse); addendum to 25: MLA factor in gauge_balance
-- **27** [PROPOSAL-asymmetric-grow-init.md](PROPOSAL-asymmetric-grow-init.md) (GaugeBalance): Theory in primes; code-side pending (grow_depth W_down = zeros) | Priority: 2 — Changed algorithm: YES — W_down = ε·sign-noise, W_up = zeros: identity kept at step 0, ∂L/∂W_up = −ε·x·y ≠ 0 from the first step (pairGrad_u_zero_at_d0 / pairGrad_u_at_eps; Lu–Shin–Su 2020); ready-made test attached
-- **28** [PROPOSAL-importance-token-loss.md](PROPOSAL-importance-token-loss.md) (ResidualMasking): Theory in primes; code-side pending (optimal_lm.py:637 uniform CE) | Priority: 1 — Changed algorithm: YES — token loss with q ∝ | ℓ_b | , capped at 1 (Bernoulli): unbiased (masked_importance_unbiased), covered positions get ~0 propensity (covered_propensity_le), subsumes the masking path; ~30 % backward saving at equal gradient quality
-- **29** [PROPOSAL-mixed-precision-rows.md](PROPOSAL-mixed-precision-rows.md) (ResidualVQ): Theory in primes; code-side pending (quant_per_row uniform bits) | Priority: 1 (export-time, trajectory-neutral) — Changed algorithm: YES — per-row bits by 4× water-filling on Fisher contributions (bit_swap_improves_iff; fisher_optimal_scale); synthetic: 0.189× error at equal size (bits 1–4), ready-made test attached
-- **30** [PROPOSAL-lazy-table-step.md](PROPOSAL-lazy-table-step.md) (LazyAdam): **REVERTED — HAGI_v2 cc1bdd1** (accepted in 9a381f3, removed by the revert of 1e707ce; Muon-branch `act` gate kept at optimal_lm.py:214) | Priority: 1 — Changed algorithm: YES — moments and step gated by `act` for 2-D tables (lazy_momentum_bound: drift ≤ c·β/(1−β) = 9c at β₁=0.9; measured 0.095); untouched row bitwise unchanged
-- **31** [NOTES-verification.md](NOTES-verification.md) (DepthExitCert): Margin early exit is a heuristic until `L_h·bres₂` is logged (`margin_exit_unbounded_without_bound`) | Priority: 1 — replace fixed `margin > 2.0` by `2·L_h·bres₂` with logged per-block bound; reconcile AdamSNR memory 7680 vs 8192
-- **33** [PROPOSAL-hnet2-sparse-train.md](PROPOSAL-hnet2-sparse-train.md) (AdaptiveChunking): Cost model in primes; code-side pending (dense u2_all on training path) | Priority: 3 (changes the trajectory: hard gate at train time) — gather W_l2 rows only on boundary positions during training (≈5× fewer level-2 FLOPs; gradient through p_t intact, verified 0.67)
-- **34** [PROPOSAL-gate-domain-rotation.md](PROPOSAL-gate-domain-rotation.md) (PairedGain / TailGate): Cost model in primes (`budget_split_radius_bounds`); code-side: `OLD_GATE_DOMAINS` working tree | Priority: 1 (trajectory-neutral) — rotate the capped measured set so every old domain is measured every ⌈n/m⌉ steps; stale growth = unknown, never 0
+### Унаследованный индекс пакетов переноса из primes
 
-## When the cap becomes necessary (numbers from `radius` with sig2 = 0.05, b = 0.5, α = 0.05, L = ln 40)
+Двенадцать самодостаточных предложений для агента реализации HAGI_v2. В
+каждом указаны якоря Lean, доказанные и замороженные в primes (якоря
+перепроверить перед переносом), минимальный diff на Python, контрольные
+числа, критерий проверки и границы. Предложения взаимно независимы —
+применять в любом порядке.
 
-- **old domains n**: 4; **windows/domain w = 2048/n**: 512; **noise term**: 0.027; **bias term**: 0.007; **radius**: 0.034; **× vs n = 4**: 1.00
-- **old domains n**: 8; **windows/domain w = 2048/n**: 256; **noise term**: 0.038; **bias term**: 0.014; **radius**: 0.052; **× vs n = 4**: 1.54
-- **old domains n**: 16; **windows/domain w = 2048/n**: 128; **noise term**: 0.054; **bias term**: 0.029; **radius**: 0.083; **× vs n = 4**: 2.42
-- **old domains n**: 32; **windows/domain w = 2048/n**: 64; **noise term**: 0.076; **bias term**: 0.058; **radius**: 0.134; **× vs n = 4**: 3.92
+| № | Документ | Статус | Кратко |
+| --- | --- | --- | --- |
+| 2 | [PROPOSAL-tight-kappa.md](PROPOSAL-tight-kappa.md) | Предложено | Точная кривизна Bennett κ(R)=(e^R−1−R)/R² для адаптивного шага CE: в 2.77×/3.79×/6.73× большие сертифицированные снижения при R=0.5/1/2, более слабая посылка доминирования. |
+| 3 | [PROPOSAL-fisher-quant.md](PROPOSAL-fisher-quant.md) | Предложено | Бюджеты квантования по координатам по кривизне (Фишер/Гершгорин) для тернарного прыжка и пруна весов при саморедактировании: квадратичное ΔL ≤ Σ\|g\|ε + ½Σcε², распределение монотонно по кривизне. |
+| 4 | [PROPOSAL-joint-step.md](PROPOSAL-joint-step.md) | Предложено | Одновременный сертифицированный шаг ствол+head CE ≤ −2A²/R² + 2·HL·dd с измеренным смещением ствола; критерий строгой фиксации и окно «совместно против чередования». |
+| 5 | [PROPOSAL-merge-meas.md](PROPOSAL-merge-meas.md) | Предложено | Измеренное (δ-гейт) слияние экспертов для MDL-пруна: linResidualGrid на рациональной t-сетке заменяет свободный от δ квадратичный гейт; отрицательная теорема фиксирует, почему измерение обязательно. |
+| 6 | [PROPOSAL-external-plan.md](PROPOSAL-external-plan.md) | Предложено | Перенесён top-4 внешнего плана оптимизации: проецированный weight decay (фактор утечки (1−ηλ) точный), радиус проверки эмпирического Бернштейна (27.49× выборок), полнота пруна OE hash-consing (относительно проб), обход PROVEN_EXACT с CE = 0 на покрытых позициях (гейт отклоняет p = 0). |
+| 7 | [PROPOSAL-certified-warmup.md](PROPOSAL-certified-warmup.md) | Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Прогрев выросшего блока через механизм `_certified_finite_step` (COMMIT iff снижение > 1e-12, иначе HOLD с точным откатом) на ОДНОЙ фиксированной целевой функции вместо простого Adam: закрывает посылку h1 утверждения `warmup_safe`, так что train-objective ≤ fOld становится сертифицированным при любом вердикте holdout-гейта; цена = один forward на пробу; по-батчевые снижения по-прежнему не телескопируются (отрицательная теорема). |
+| 8 | [PROPOSAL-holdout-size.md](PROPOSAL-holdout-size.md) | Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Размер среза holdout для нетривиального сертификата гейта роста: k ≥ ln(2N/δ)/(2(ε/B)²); при ε=0.05B, δ=0.05 → k ≥ 1199 (N=10) / 877 (N=2) против ≤512 в коде (2ε ≈ 0.13–0.15B); holdout ≥ 1200 окон либо меньше заглядываний в чекпоинты. |
+| 9 | [PROPOSAL-muon-guards.md](PROPOSAL-muon-guards.md) | Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Алгоритм меняется: НЕТ — guard и телеметрия для шага Muon на слое блока роста W1: пропускать, если ‖G‖_F ≤ eps, предупреждать, если σ_max(X₃) > 1+1e-6, принимать шаг, только если loss падает на малом батче (операциональное ∃η), логировать ⟨G,X₃⟩/‖X₃‖_F и ‖G‖₁/√(mn). |
+| 10 | [DERIVED-CONFIG.md](DERIVED-CONFIG.md) | Предложено (только вывод) | Каждый параметр обучения ВЫВЕДЕН (формула + число) или является ЧЕСТНЫМ ПРОБЕЛОМ; пробелы кода: пол косинуса 3/20 против eta_min = 0, проба LCB и holdout ниже выведенных размеров, L роста — это значение CE, а не константа Липшица. Скрипт `scripts/derive_config.py`. |
+| 11 | [PROPOSAL-smoothness-logging.md](PROPOSAL-smoothness-logging.md) | Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Алгоритм меняется: НЕТ, guard: НЕТ — два значения телеметрии (`‖wo‖_F²` на блок, `max_t ‖x t‖₂²` и `Σ_t ‖x t‖₂²` на батч) превращают доказанную гладкость `S_batch = ‖wo‖_F²·Σ_t‖x t‖₂²` слоя W1 в число: логировать `S_batch`, `gamma_star = 1/S_batch`, `gamma_star_mean = B/S_batch` рядом с lr Adam; по желанию предупреждать, если `lr > 2/S_mean` (вне доказанной зоны спуска `γ ≤ 2/L`). |
+| 12 | [PROPOSAL-ef21-adaptive-scale.md](PROPOSAL-ef21-adaptive-scale.md) | EF21Scale | Теория реализована в primes; сторона кода в HAGI_v2 ожидается |
 
-(`budget_split_radius_bounds`: noise × √n, bias × n.) Against `WORST_TOL_ROLLBACK = 0.25`
-the radius is fine up to n ≈ 16 and eats half the tolerance at n = 32 — that is
-the point where `HAGI_OLD_GATE_DOMAINS` should be turned on *together with* the
-rotation above; before that, full coverage (d602812) is strictly better.
+Нумерация сохраняет исторические id: #1 (более слабый мажоризатор e^R,
+заменённый коэффициент-в-коэффициент на #2) удалён, остальные номера
+цитируются из STATUS.md и DERIVED-CONFIG.md.
 
-## Measured (HAGI_v2 working tree, after d602812)
+Статусы: «Предложено» = готово для агента HAGI_v2, ожидает переноса +
+проверки (`real ≥ certified` на каждом шаге), как указано в каждом документе;
+«Теория реализована в primes» = сторона Lean сделана, перенос на сторону кода
+ожидается.
 
-With n = 138 old domains and the 2048 budget the per-domain share was 16 windows
-and the code agent measured a CE-difference error of **0.16 nat — every exceedance
-of the 0.25 tolerance was noise**; raising the budget to 32768 (237 windows/domain)
-gives **0.044 nat**. Check against `radius`: noise-dominated scaling
-`0.16·√(16/237) = 0.042` ≈ 0.044 — the measurement matches the √(W/m) law of
-`budget_split_radius_bounds`. Consequence: full coverage (d602812) is affordable
-only with the 16× budget; the cap + rotation is the alternative when 32768 windows
-per gate are too expensive.
+- **13** [PROPOSAL-paired-gain-eb.md](PROPOSAL-paired-gain-eb.md) (PairedGain): **ПРИНЯТО — HAGI_v2 414ede5**: оба места вызова `paired_gain` теперь используют `paired_margin_eb(d, n_states, delta = 0.01)` (адаптеры: `n_states = len(cands)`; сертификат = `admit_false_union_le`) | Приоритет: 2 (две замены по одной строке, строгая гарантия) — Алгоритм меняется: ДА (одна функция) — нижняя оценка парного выигрыша `mean − 2.4·SE` становится `mean − r_EB` с `r_EB = √(2σ̂²L/n) + 2bL/n`, клип `b = 2`: `admit_false_le_shifted` даёт `P[false admit] ≤ α` для любого n и любой нулевой гипотезы `μ ≤ g₀`; нормальная эвристика не имеет гарантии на конечной выборке
+- **14** [PROPOSAL-lazy-second-moment.md](PROPOSAL-lazy-second-moment.md) (LazyAdam): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 3 (для таблиц поглощается 15; оставить, если остаётся Adam) — Алгоритм меняется: ДА (две строки) — плотное `v_v.mul_(b2)` затухает редкие строки байтов к `v → 0`; `touchStep_dense_mono`: шаг касания растёт с устареванием до `lr/ε` (`touchStep_le_eps`); ленивое правило `v_d = v₀` держит его постоянным и доминирует после коррекции смещения (`vh_lazy_ge_dense`)
+- **15** [PROPOSAL-snr-table-lr.md](PROPOSAL-snr-table-lr.md) (AdamSNR): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 1 (наибольшая экономия памяти; нужен прогрев SNR по домену — см. границу применимости, AdaShift/Adam-Rel) — Алгоритм меняется: ДА (табличный оптимизатор) — стационарный фактор Adam = `(μ/σ)/√(1+(μ/σ)²)` (`adamFactor_eq_snr_scale`), насыщающийся (`adamFactor_abs_le_one`); клипированная скорость по g-SNR `lr·min(SNR,1)` отличается от Adam не более чем на `1/√2` при любом SNR и убирает `v_m`/`v_v` на байтовых таблицах (треть состояния оптимизатора)
+- **16** [PROPOSAL-adam-rel-reset.md](PROPOSAL-adam-rel-reset.md) (AdamRel): Теория реализована в primes; уже реализовано в HAGI_v2 (свежий оптимизатор на `train_optimal`) | Алгоритм меняется: НЕТ (сертификат + регрессионный guard) — сброс `step_count` и моментов Adam в начале каждого нового домена: глобальный счётчик времени оставляет `v̂` на масштабе предыдущего домена и завышает шаг на `s/√v₀` (`rel_vhat_ge_global`); после сброса `v̂ = s²` точно на первом шаге (`rel_reset_exact`)
+- **17** [PROPOSAL-val-windows-step.md](PROPOSAL-val-windows-step.md) (ValWindows): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 2 (одно выражение) — Алгоритм меняется: ДА — шаг окна `max(k, n // 256)` вместо `max(1, n // 256)`: соседние окна делят байты iff `k > step` (`adjacent_disjoint_iff`), так что для доменов короче `256·k` байт EB-гейт работает на зависимых разностях (`indep_threshold`); радиус тогда честно растёт при меньшем числе окон (`radius_anti`)
+- **18** [PROPOSAL-repair-share-minimax.md](PROPOSAL-repair-share-minimax.md) (RepairShare): **ОТКАТ — HAGI_v2 cc1bdd1** (принято в 1e707ce, откачено без указанной причины; теория в силе, повторное одобрение требует измерения код-агента) | Приоритет: 3 (нужна калибровка `c`) — Алгоритм меняется: ДА — доля байт ремонта `∝ √Δ` не минимаксна (`sqrt_share_not_minimax`: Δ = 4, 1 даёт неравные остатки); выравнивать остатки `Δ_i(1 − c√x_i)` методом заполнения водой (water-filling), в согласии с гейтом худшего домена
+- **19** [PROPOSAL-adaptive-ingest-epochs.md](PROPOSAL-adaptive-ingest-epochs.md) (EpochTradeoff): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 3 — Алгоритм меняется: ДА — фиксированные CYCLE_EPOCHS = 4 → остановка по инджесту при lam·R₀·ρ·(1−ρ)^E ≤ c₁ (stop_condition); c₁ = 137 s, ρ ≈ 0.27 из ec80163
+- **20** [PROPOSAL-gate-precheck-windows.md](PROPOSAL-gate-precheck-windows.md) (PairedGain): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 2 (только вычисления) — Алгоритм меняется: ДА (пред-гейт) — пропускать построение EB-гейта, когда n_windows < N(ε) = max(⌈8σL/ε²⌉+1, ⌈4bL/ε⌉+1) (radius_eventually_le + n_suffices); правило приёмки не трогается
+- **21** [PROPOSAL-delta-budget.md](PROPOSAL-delta-budget.md) (PairedGain): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 2 (сертификат пуст после 100 проверок в текущем виде) — Алгоритм меняется: ДА (масштабирование дельты) — delta = δ₀/M на проверку на текущем holdout даёт в сумме ≤ δ₀ (delta_budget_scaled); сброс при смене holdout
+- **22** [PROPOSAL-residual-masking.md](PROPOSAL-residual-masking.md) (ResidualMasking, MirrorHedgeMWU): **В РАБОЧЕМ ДЕРЕВЕ HAGI_v2 (не закоммичено)**: bypass_mask (маскировка остатка) реализован; выборка по важности q ∝ \| ℓ_b \| всё ещё ожидается | Приоритет: 1 — Алгоритм меняется: ДА — нулевые градиенты на позициях, покрытых ExactBypass (тождество, gradCE_zero_of_onehot), и выбор окон с q ∝ \| ℓ_b \| (selectedLoss_optimalPropensity_mse); оба отсутствуют в train_optimal
+- **23** [PROPOSAL-archiver-mixture.md](PROPOSAL-archiver-mixture.md) (MixtureCoding): Теория реализована в primes; сторона кода в HAGI_v2 ожидается | Приоритет: 2 — Алгоритм меняется: ДА — арифметический кодер по смеси Hedge (модель + PPM-3 + zlib); bpb ≤ лучший эксперт + log₂K + regret (mixCE_le_best_regret, hedge_negLogW_le); исправляет проигрыш archiver.py в 25% сценарию zlib
+- **24** [PROPOSAL-state-carry.md](PROPOSAL-state-carry.md) (GDNBridge): Сертификат реализован в primes; код в рабочем дереве HAGI_v2 (не закоммичен) | Приоритет: 1 (коммит + регрессионный тест) — Алгоритм меняется: уже в рабочем дереве — forward точный через чанки (gdnScan_append), на wrap нужно обнулять состояние (carry_without_wrap_leaks); backward усечён (TBPTT, честная граница)
+- **25** [PROPOSAL-gauge-balance.md](PROPOSAL-gauge-balance.md) (GaugeBalance): **ПРИНЯТО, НО НЕ ВЫЗЫВАЕТСЯ — HAGI_v2 0affafb** определяет `gauge_balance` (SwiGLU + BigramSkip; MLA пока нет), но никто его не вызывает; 25b просит вызов при экспорте + тест | Приоритет: 2 — Алгоритм меняется: ДА — точная калибровка (gauge balance) каждого фактора ранга 1 и нейрона SwiGLU перед квантованием (тождество rank1_gauge; stock_balance_attained: c = sqrt( \| b \| / \| a \| ) минимизирует сумму квадратов норм); arXiv:2611.27889v1
+- **26** [PROPOSAL-worst-domain-gate.md](PROPOSAL-worst-domain-gate.md) (TailGate): **ПРИНЯТО — HAGI_v2 5a773e6** (`HAGI_WORST_GATE` по умолчанию включён); guard-тест RareDecay `2a34515` | Приоритет: 1 — Алгоритм меняется: ДА — гейт отката по худшему домену включён по умолчанию (max_le_imp_mean_le: строго сильнее гейта по среднему; mean_le_not_imp_max_le: гейт по среднему допускает коллапс одного домена); дополнение к 25: фактор MLA в gauge_balance
+- **27** [PROPOSAL-asymmetric-grow-init.md](PROPOSAL-asymmetric-grow-init.md) (GaugeBalance): Теория в primes; сторона кода ожидается (grow_depth W_down = zeros) | Приоритет: 2 — Алгоритм меняется: ДА — W_down = ε·sign-noise, W_up = zeros: тождество сохранено на шаге 0, ∂L/∂W_up = −ε·x·y ≠ 0 с первого шага (pairGrad_u_zero_at_d0 / pairGrad_u_at_eps; Lu–Shin–Su 2020); готовый тест приложен
+- **28** [PROPOSAL-importance-token-loss.md](PROPOSAL-importance-token-loss.md) (ResidualMasking): Теория в primes; сторона кода ожидается (optimal_lm.py:637 равномерный CE) | Приоритет: 1 — Алгоритм меняется: ДА — token loss с q ∝ \| ℓ_b \| , с ограничением 1 (Бернулли): несмещённый (masked_importance_unbiased), покрытые позиции получают propensity ~0 (covered_propensity_le), поглощает путь маскировки; ~30 % экономии backward при том же качестве градиента
+- **29** [PROPOSAL-mixed-precision-rows.md](PROPOSAL-mixed-precision-rows.md) (ResidualVQ): Теория в primes; сторона кода ожидается (равномерные биты в quant_per_row) | Приоритет: 1 (время экспорта, нейтрально для траектории) — Алгоритм меняется: ДА — биты на строку методом 4× заполнения водой по вкладам Фишера (bit_swap_improves_iff; fisher_optimal_scale); синтетика: ошибка 0.189× при том же размере (биты 1–4), готовый тест приложен
+- **30** [PROPOSAL-lazy-table-step.md](PROPOSAL-lazy-table-step.md) (LazyAdam): **ОТКАТ — HAGI_v2 cc1bdd1** (принято в 9a381f3, удалено откатом 1e707ce; гейт `act` ветки Muon оставлен в optimal_lm.py:214) | Приоритет: 1 — Алгоритм меняется: ДА — моменты и шаг гейтятся по `act` для двумерных таблиц (lazy_momentum_bound: дрейф ≤ c·β/(1−β) = 9c при β₁=0.9; измерено 0.095); нетронутая строка бит-в-бит не меняется
+- **31** [NOTES-verification.md](NOTES-verification.md) (DepthExitCert): Ранний выход по отступу — эвристика, пока не логируется `L_h·bres₂` (`margin_exit_unbounded_without_bound`) | Приоритет: 1 — заменить фиксированный `margin > 2.0` на `2·L_h·bres₂` с логируемой оценкой на блок; согласовать память AdamSNR 7680 против 8192
+- **33** [PROPOSAL-hnet2-sparse-train.md](PROPOSAL-hnet2-sparse-train.md) (AdaptiveChunking): Модель стоимости в primes; сторона кода ожидается (плотное u2_all на пути обучения) | Приоритет: 3 (меняет траекторию: жёсткий гейт во время обучения) — собирать строки W_l2 только на граничных позициях во время обучения (≈5× меньше FLOPs второго уровня; градиент через p_t цел, проверено 0.67)
+- **34** [PROPOSAL-gate-domain-rotation.md](PROPOSAL-gate-domain-rotation.md) (PairedGain / TailGate): Модель стоимости в primes (`budget_split_radius_bounds`); код: `OLD_GATE_DOMAINS` в рабочем дереве | Приоритет: 1 (нейтрально для траектории) — ротировать ограниченный набор измеряемых доменов, чтобы каждый старый домен измерялся каждые ⌈n/m⌉ шагов; устаревший рост = неизвестен, никогда 0
+
+### Суть предложения
+
+Ротация ограниченного набора измеряемых доменов: каждый старый домен
+измеряется каждые ⌈n/m⌉ шагов; устаревший рост считается неизвестным, а не
+нулём. Код — флаг OLD_GATE_DOMAINS в рабочем дереве. Приоритет 1 (нейтрально для
+траектории).
+
+## Измерения
+
+### Когда ограничение становится необходимым (числа из `radius` при sig2 = 0.05, b = 0.5, α = 0.05, L = ln 40)
+
+| старые домены n | окон/домен w = 2048/n | шумовой член | член смещения | радиус | × против n = 4 |
+| --- | --- | --- | --- | --- | --- |
+| 4 | 512 | 0.027 | 0.007 | 0.034 | 1.00 |
+| 8 | 256 | 0.038 | 0.014 | 0.052 | 1.54 |
+| 16 | 128 | 0.054 | 0.029 | 0.083 | 2.42 |
+| 32 | 64 | 0.076 | 0.058 | 0.134 | 3.92 |
+
+(`budget_split_radius_bounds`: шум × √n, смещение × n.) На фоне `WORST_TOL_ROLLBACK = 0.25`
+радиус нормален до n ≈ 16 и съедает половину допуска при n = 32 — именно там
+нужно включать `HAGI_OLD_GATE_DOMAINS` *вместе с* ротацией выше; до этого
+полное покрытие (d602812) строго лучше.
+
+### Измерено (рабочее дерево HAGI_v2, после d602812)
+
+При n = 138 старых доменов и бюджете 2048 доля на домен была 16 окон, и
+код-агент измерил ошибку разности CE **0.16 nat — каждое превышение допуска
+0.25 было шумом**; поднятие бюджета до 32768 (237 окон/домен) даёт **0.044 nat**.
+Сверка с `radius`: масштабирование по шуму `0.16·√(16/237) = 0.042` ≈ 0.044 —
+измерение совпадает с законом √(W/m) из `budget_split_radius_bounds`. Вывод:
+полное покрытие (d602812) доступно только с бюджетом 16×; ограничение +
+ротация — альтернатива, когда 32768 окон на гейт слишком дороги.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

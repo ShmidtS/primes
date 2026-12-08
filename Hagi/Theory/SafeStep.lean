@@ -12,80 +12,80 @@ import Hagi.Theory.Compression
 import Hagi.Unified.StochasticCELearning
 
 /-!
-# The central stochastic safe step with the Freedman radius
+# Центральный стохастический безопасный шаг с радиусом Фридмана
 
-The CENTRAL theorem of the unified proof chain: ONE
-certified decision mechanism for every update.  Given a proposal
-(direction from ANY provider, an estimated alignment, an estimated
-curvature) and a state-conditioned noise model, the controller EITHER
+ЦЕНТРАЛЬНАЯ теорема единой цепи доказательств: ОДИН
+сертифицированный механизм решения для каждого обновления.  Для предложения
+(направление от ЛЮБОГО поставщика, оценка сонаправленности, оценка
+кривизны) и модели шума, обусловленной состоянием, контроллер ЛИБО
 
-* ACCEPTS: `0 < Â − r ∧ 0 < Ĉ + u`, executes the conservative step
-  `η = (Â − r) / (2 (Ĉ + u))` and — with high probability
-  `1 − exp(−r²/(4σ))` over the minibatch draw — the realized loss
-  obeys `L(θ + ηd) ≤ L(θ) − (Â − r)²/(4(Ĉ+u))`, OR
-* REFUSES: the accept condition fails and the controller holds the
-  state ENTIRELY (`Hold` path — a theorem: nothing changes,
-  `hold_refusal_safe`).
+* ПРИНИМАЕТ: `0 < Â − r ∧ 0 < Ĉ + u`, выполняет консервативный шаг
+   `η = (Â − r) / (2 (Ĉ + u))` и — с вероятностью `1 − exp(−r²/(4σ))`
+   над розыгрышем минибатча — реализованный loss
+  подчиняется `L(θ + ηd) ≤ L(θ) − (Â − r)²/(4(Ĉ+u))`, ЛИБО
+* ОТКАЗЫВАЕТСЯ: условие приёма не выполнено, и контроллер ПОЛНОСТЬЮ
+   удерживает состояние (путь `Hold` — теорема: ничего не меняется,
+   `hold_refusal_safe`).
 
-The radius `r` is DERIVED from the existing Freedman machinery: the
-single-draw variance-form tail `noise_tail_le`
-(`P[g ≥ r] ≤ exp(−r²/(4σ))` in the regime `c·r ≤ 2σ`) is the
-one-measurement instance of `Hagi.Probability.freedman_variance_radius`
-applied to the alignment estimator
-`Â(θ, ω) = A(θ) + noise(θ, ω)` on one minibatch.
+Радиус `r` ВЫВЕДЕН из существующего аппарата Фридмана: одновыборочный
+хвост в дисперсионной форме `noise_tail_le`
+(`P[g ≥ r] ≤ exp(−r²/(4σ))` в режиме `c·r ≤ 2σ`) — это
+экземпляр с одним измерением `Hagi.Probability.freedman_variance_radius`,
+применённый к оценщику сонаправленности
+`Â(θ, ω) = A(θ) + noise(θ, ω)` на одном минибатче.
 
-## Composition
+## Композиция
 
-* `StochasticProposal` — the proposal record: a deterministic carrier
-  `U : UniversalSafeStep Θ` (loss, η-parametrized update direction,
-  true alignment `A`, true curvature `C`, the quadratic majorizer
-  law), the state-conditioned minibatch kernel `noiseLaw θ`, the
-  noise `noise θ ω` with the honest identification
-  `Â(θ,ω) = A(θ) + noise(θ,ω)`, the curvature estimate `Ĉ` with the
-  uncertainty binder `u`, and the noise premises AT EVERY state.
-* `certified_descent_of_noise_le` — SafeStep: on a good draw
-  (`noise ≤ r`) with accept, the conservative quadratic minimization
-  gives the certified drop straight from the majorizer law.
-* `stochastic_safe_step_certified` — the CENTRAL whp theorem: the
-  probability that the controller accepts AND the certified descent
-  fails is at most `exp(−r²/(4σ))`.
-* `stochastic_safe_step_certificate` — the `CertStochasticStep`
-  packaging under a uniform alignment floor.
-* `acceptStepCert` — the `CertStepGen` adapter: an accepted step is a
-  certified step of the general kernel (drops into the certified
-  loop `trajectory_telescope_gen`).
+* `StochasticProposal` — запись предложения: детерминированный носитель
+   `U : UniversalSafeStep Θ` (loss, направление обновления с параметризацией η,
+   истинная сонаправленность `A`, истинная кривизна `C`, квадратичный мажоризатор
+   law), ядро минибатча, обусловленное состоянием, `noiseLaw θ`, шум
+   `noise θ ω` с честной идентификацией
+   `Â(θ,ω) = A(θ) + noise(θ,ω)`, оценка кривизны `Ĉ` со связывающим
+   параметром неопределённости `u` и посылки о шуме В КАЖДОМ состоянии.
+* `certified_descent_of_noise_le` — SafeStep: при хорошей выборке
+   (`noise ≤ r`) и приёме консервативная квадратичная минимизация
+  даёт сертифицированное падение прямо из закона мажоризатора.
+* `stochastic_safe_step_certified` — ЦЕНТРАЛЬНАЯ теорема whp: вероятность
+   того, что контроллер принимает И сертифицированный спуск
+  не выполняется, не превосходит `exp(−r²/(4σ))`.
+* `stochastic_safe_step_certificate` — упаковка `CertStochasticStep`
+   при равномерном полу сонаправленности.
+* `acceptStepCert` — адаптер `CertStepGen`: принятый шаг — это
+  сертифицированный шаг общего ядра (вставляется в сертифицированный
+  цикл `trajectory_telescope_gen`).
 
-## Honest ledger: estimated vs derived vs binder
+## Честный ledger: оценённое, выведенное и связывающее
 
-- ESTIMATED (observable): `Â` (one minibatch measurement of the
-  alignment, `= A + noise`), `Ĉ` (curvature estimate) with the
-  explicit uncertainty `u`.
-- DERIVED: the radius `r` (from the noise model `c`, `σ` — the
-  Freedman closed form), the step size `η`, the certified drop.
-- BINDERS (premise-form, not estimated here): the quadratic
-  majorizer law `majorizes`, the curvature upper bound
-  `curvature_bound : C ≤ Ĉ + u`, the floors in the adapter, the
-  uniform alignment floor of the packaged certificate.
+- ОЦЕНЕНО (наблюдаемо): `Â` (одно измерение сонаправленности на минибатче,
+   `= A + noise`), `Ĉ` (оценка кривизны) с явной
+  неопределённостью `u`.
+- ВЫВЕДЕНО: радиус `r` (из модели шума `c`, `σ` — замкнутая форма
+  Фридмана), размер шага `η`, сертифицированное падение.
+- СВЯЗЫВАЮЩИЕ (в форме посылок, здесь не оцениваются): закон квадратичного
+  мажоризатора `majorizes`, верхняя оценка кривизны
+  `curvature_bound : C ≤ Ĉ + u`, полы в адаптере, равномерный пол
+  сонаправленности упакованного сертификата.
 
-## Honest scope (premise-form limitations)
+## Честная область действия (ограничения в форме посылок)
 
-- Freedman does NOT cover the direction choice: `d` may be
-  data-dependent (any `DirectionProvider`-style proposal), but
-  it is fixed BEFORE the measurement — it lives in the deterministic
-  carrier `U` and the noise premises are conditioned on the state
-  (`noiseLaw` is a function of `θ`, matching the conditioning
-  `∀ a ∈ (markovLaw …).support`).  The tail statement is about the
-  noise GIVEN the state and direction, never about selecting `d`.
-- The variance-form regime `c·r ≤ 2σ` is a premise;
-  outside it the radius `exp(−r²/(4(σ + c·r)))` applies and is
-  NOT restated here.
-- The T-step chaining is cited, not reproved: `stochasticLoop`
-  (the whp loop) and `trajectoryTelescope` (drop telescope of the
+- Фридман НЕ покрывает выбор направления: `d` может
+   зависеть от данных (любое предложение в стиле `DirectionProvider`), но
+   фиксируется ДО измерения — он живёт в детерминированном
+  носителе `U`, а посылки о шуме обусловлены состоянием
+  (`noiseLaw` — функция от `θ`, согласующаяся с обусловливанием
+  `∀ a ∈ (markovLaw …).support`).  Утверждение о хвосте касается шума
+  ПРИ ДАННЫХ состоянии и направлении, а не выбора `d`.
+- Режим дисперсионной формы `c·r ≤ 2σ` — посылка;
+  вне его применим радиус `exp(−r²/(4(σ + c·r)))`, и он здесь
+  НЕ переутверждается.
+- Сцепление T шагов цитируется, а не перепроверяется: `stochasticLoop`
+  (цикл whp) и `trajectoryTelescope` (телескоп падений общего ядра).
 general kernel).
-- `universal_accept_form` proves the drop at the
-  TRUE-value step `A/(2C)`; the present module proves the
-  conservative-estimate step `(Â−r)/(2(Ĉ+u))` — a different object,
-  the one an actual controller can execute.
+- `universal_accept_form` доказывает падение на шаге с ИСТИННЫМ
+  значением `A/(2C)`; настоящий модуль доказывает его для шага с консервативной
+  оценкой `(Â−r)/(2(Ĉ+u))` — другой объект, тот, который
+  фактический контроллер может исполнить.
 -/
 
 set_option relaxedAutoImplicit false
@@ -98,12 +98,12 @@ open Hagi.Probability Hagi.Theory.CEChain
 
 variable {Ω : Type} [Fintype Ω]
 
-/-- The single-draw Freedman tail (the radius of the alignment
-estimate): for a bounded, centered noise `g` with variance at most
-`σ`, in the variance regime `c·r ≤ 2σ`, the one-sided tail obeys
-`P[r ≤ g] ≤ exp(−r²/(4σ))`.  This is the one-measurement instance of
+/-- Одновыборочный хвост Фридмана (радиус оценки
+сонаправленности): для ограниченного центрированного шума `g` с дисперсией не более
+`σ` в дисперсионном режиме `c·r ≤ 2σ` односторонний хвост подчиняется
+`P[r ≤ g] ≤ exp(−r²/(4σ))`.  Это экземпляр с одним измерением
 `freedman_variance_radius`: `V := const σ`,
-`λ := r/(2σ)` with `λ·c ≤ 1` from the regime premise. -/
+`λ := r/(2σ)` с `λ·c ≤ 1` из посылки режима. -/
 
 theorem noise_tail_le (law : PMF Ω) (g : Ω → ℝ) (c σ r : ℝ)
     (hσ : 0 < σ) (hr : 0 < r) (hrc : c * r ≤ 2 * σ)
@@ -118,20 +118,20 @@ theorem noise_tail_le (law : PMF Ω) (g : Ω → ℝ) (c σ r : ℝ)
 
 variable {Θ : Type}
 
-/-- The stochastic proposal record: everything the certified
-decision mechanism sees before committing.  `carrier` is the
-deterministic `UniversalSafeStep` — the direction `d` is
-already baked into `carrier.step`, possibly data-dependent but FIXED
-BEFORE the measurement; `noiseLaw θ` is the minibatch kernel
-conditioned on the state; `noise θ ω` identifies the estimated
-alignment `alignEst θ ω = carrier.alignment θ + noise θ ω`;
-`curvEst`/`curvUnc` carry the curvature estimate with its explicit
-uncertainty binder; `noiseBound`/`noiseVar`/`radius` are the noise
-model from which the Freedman radius is read. -/
+/-- Стохастическая запись предложения: всё, что сертифицированный
+механизм решения видит до обязательства.  `carrier` — это
+детерминированный `UniversalSafeStep` — направление `d` уже
+встроено в `carrier.step`, возможно зависящее от данных, но ФИКСИРОВАННОЕ
+ДО измерения; `noiseLaw θ` — ядро минибатча,
+обусловленное состоянием; `noise θ ω` идентифицирует оценённую
+сонаправленность `alignEst θ ω = carrier.alignment θ + noise θ ω`;
+`curvEst`/`curvUnc` несут оценку кривизны с её явным
+связывающим параметром неопределённости; `noiseBound`/`noiseVar`/`radius` — модель шума,
+из которой считывается радиус Фридмана. -/
 
 structure StochasticProposal (Θ : Type) (Ω : Type) [Fintype Ω] where
-  /-- The deterministic carrier: loss, η-parametrized update,
-  true alignment, true curvature, quadratic majorizer. -/
+  /-- Детерминированный носитель: loss, обновление с параметризацией η,
+   истинная сонаправленность, истинная кривизна, квадратичный мажоризатор. -/
   carrier : UniversalSafeStep Θ
   /-- The minibatch sampling kernel, conditioned on the state. -/
   noiseLaw : Θ → PMF Ω
@@ -162,21 +162,21 @@ structure StochasticProposal (Θ : Type) (Ω : Type) [Fintype Ω] where
 
 namespace StochasticProposal
 
-/-- The accept condition of the central mechanism: positive
-conservative alignment `0 < Â − r` AND positive curvature upper
-bound `0 < Ĉ + u`. -/
+/-- Условие приёма центрального механизма: положительная
+консервативная сонаправленность `0 < Â − r` И положительная верхняя оценка
+кривизны `0 < Ĉ + u`. -/
 def acceptCondition (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω) : Prop :=
   0 < P.alignEst θ ω - P.radius ∧ 0 < P.curvEst + P.curvUnc
 
-/-- The conservative certified step size `η = (Â − r)/(2 (Ĉ + u))`:
-the only step size an actual controller (which sees estimates, not
-truth) can execute. -/
+/-- Консервативный сертифицированный размер шага `η = (Â − r)/(2 (Ĉ + u))`:
+единственный размер шага, который фактический контроллер (видящий оценки, а не
+истину) может исполнить. -/
 noncomputable def certifiedStepSize (P : StochasticProposal Θ Ω)
     (θ : Θ) (ω : Ω) : ℝ :=
   (P.alignEst θ ω - P.radius) / (2 * (P.curvEst + P.curvUnc))
 
-/-- The certified drop `(Â − r)²/(4 (Ĉ + u))`: the guaranteed
-decrease of the conservative step on a good draw. -/
+/-- Сертифицированное падение `(Â − r)²/(4 (Ĉ + u))`: гарантированное
+уменьшение консервативного шага при хорошей выборке. -/
 noncomputable def certifiedDrop (P : StochasticProposal Θ Ω)
     (θ : Θ) (ω : Ω) : ℝ :=
   (P.alignEst θ ω - P.radius) ^ 2 / (4 * (P.curvEst + P.curvUnc))
@@ -191,11 +191,11 @@ end StochasticProposal
 
 /-! ## Stage 3 — the deterministic core (SafeStep arrow) -/
 
-/-- The deterministic core of the central theorem: on a good draw
-(`noise ≤ r`) with the accept condition, the conservative step
-satisfies the certified drop.  One quadratic minimization from the
-majorizer law `majorizes` — the estimate-form sibling of
-`universal_descent`, at the controller's step size. -/
+/-- Детерминированное ядро центральной теоремы: при хорошей выборке
+(`noise ≤ r`) и условии приёма консервативный шаг
+удовлетворяет сертифицированному падению.  Одна квадратичная минимизация из
+закона мажоризатора `majorizes` — родственный результат в форме оценки
+к `universal_descent`, в размере шага контроллера. -/
 theorem certified_descent_of_noise_le (P : StochasticProposal Θ Ω)
     (θ : Θ) (ω : Ω)
     (hnoise : P.noise θ ω ≤ P.radius)
@@ -220,15 +220,15 @@ theorem certified_descent_of_noise_le (P : StochasticProposal Θ Ω)
 
 /-! ## Stage 4 — the CENTRAL theorem -/
 
-/-- THE CENTRAL THEOREM: under the noise premises
-of `StochasticProposal` and in the variance regime
-`c·r ≤ 2σ`, the probability that the controller ACCEPTS the update
-AND the certified descent fails is at most `exp(−r²/(4σ))`.  With
-probability `≥ 1 − exp(−r²/(4σ))` the mechanism is sound: every
-accepted update delivers its certified drop; a refusal is the safe
-`Hold` path (`hold_refusal_safe`).  Proof: the bad event implies
-`r < noise` (contrapositive of `certified_descent_of_noise_le`),
-then the single-draw Freedman tail `noise_tail_le`. -/
+/-- ЦЕНТРАЛЬНАЯ ТЕОРЕМА: при посылках о шуме
+`StochasticProposal` и в дисперсионном режиме
+`c·r ≤ 2σ` вероятность того, что контроллер ПРИНИМАЕТ обновление
+И сертифицированный спуск не выполняется, не превосходит `exp(−r²/(4σ))`.  С
+вероятностью `≥ 1 − exp(−r²/(4σ))` механизм корректен: каждое
+принятое обновление доставляет своё сертифицированное падение; отказ — безопасный
+путь `Hold` (`hold_refusal_safe`).  Доказательство: плохое событие влечёт
+`r < noise` (контрапозиция `certified_descent_of_noise_le`),
+затем одновыборочный хвост Фридмана `noise_tail_le`. -/
 theorem stochastic_safe_step_certified (P : StochasticProposal Θ Ω)
     (θ : Θ) (hσ : 0 < P.noiseVar) (hr : 0 < P.radius)
     (hrc : P.noiseBound * P.radius ≤ 2 * P.noiseVar) :
@@ -260,10 +260,10 @@ theorem stochastic_safe_step_certified (P : StochasticProposal Θ Ω)
     rw [h0]
     split_ifs <;> norm_num
 
-/-- The refusal path is a theorem: when the accept condition fails,
-the controller holds the state ENTIRELY (`Hold` semantics —
-`hold_rollback_total`), so the loss is exactly preserved.  Refusing
-is always safe; the central theorem certifies accepting. -/
+/-- Путь отказа — теорема: когда условие приёма не выполнено,
+контроллер ПОЛНОСТЬЮ удерживает состояние (семантика `Hold` —
+`hold_rollback_total`), так что loss сохраняется в точности.  Отказ
+всегда безопасен; центральная теорема сертифицирует приём. -/
 theorem hold_refusal_safe (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω)
     (_h : ¬ P.acceptCondition θ ω) :
     P.carrier.loss (Hagi.State.applyStep θ Hagi.State.Outcome.hold)
@@ -272,12 +272,12 @@ theorem hold_refusal_safe (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω)
 
 /-! ## Stage 5 — the CertStochasticStep packaging -/
 
-/-- The packaged certificate: if additionally the
-estimated conservative alignment is uniformly at least `a₀` over the
-noise space and every draw is accepted, the accepted step is a
-`CertStochasticStep` with the constant drop
-`a₀²/(4(Ĉ+u))` and failure `exp(−r²/(4σ))` — the form that drops
-into probabilistic consumers. -/
+/-- Упакованный сертификат: если дополнительно
+оценённая консервативная сонаправленность равномерно не меньше `a₀` по
+пространству шума и каждая выборка принимается, принятый шаг — это
+`CertStochasticStep` с постоянным падением
+`a₀²/(4(Ĉ+u))` и неудачей `exp(−r²/(4σ))` — форма, которая вставляется
+в вероятностных потребителей. -/
 noncomputable def stochastic_safe_step_certificate
     (P : StochasticProposal Θ Ω) (θ : Θ) (a₀ : ℝ)
     (hσ : 0 < P.noiseVar) (hr : 0 < P.radius)
@@ -345,11 +345,11 @@ noncomputable def stochastic_safe_step_certificate
 
 variable {TaskId : Type*}
 
-/-- The system metrics of the adapter: the objective IS the carrier
-loss; risk and budget are state-dependent zero channels
-(`loss s * 0`, the `StepProvider.quadMetrics` pattern) and the task
-tag is constant — the adapter certifies the OPTIMIZATION step, not
-the resource ledger: those channels are spent zero and kept whole. -/
+/-- Системные метрики адаптера: целевая функция — это loss носителя;
+риск и бюджет — зависящие от состояния нулевые каналы
+(`loss s * 0`, шаблон `StepProvider.quadMetrics`), а тег задачи
+постоянен — адаптер сертифицирует шаг ОПТИМИЗАЦИИ, а не
+ledger ресурсов: эти каналы тратятся в ноль и сохраняются целыми. -/
 noncomputable def proposalMetrics (U : UniversalSafeStep Θ)
     (t : TaskId) : Hagi.Cert.SystemMetrics Θ TaskId where
   objective := U.loss
@@ -357,13 +357,13 @@ noncomputable def proposalMetrics (U : UniversalSafeStep Θ)
   budget := fun s => U.loss s * 0
   task := fun _ => t
 
-/-- The CertStepGen adapter: an
-ACCEPTED step on a good draw is a certified step of the general
-kernel at the zero delta level — positive certified drop, real
-descent (from `certified_descent_of_noise_le`), the resource
-channels spent zero and kept whole, floors as an explicit
-premise-form binder.  Composed trajectories telescope via
-`trajectoryTelescope` (the kernel law, cited not reproved). -/
+/-- Адаптер CertStepGen: ПРИНЯТЫЙ шаг при хорошей
+выборке — сертифицированный шаг общего ядра на нулевом уровне дельты —
+положительное сертифицированное падение, реальный спуск
+(из `certified_descent_of_noise_le`), каналы ресурсов
+тратятся в ноль и сохраняются целыми, полы — как явный связывающий параметр
+в форме посылки.  Составленные траектории телескопируются через
+`trajectoryTelescope` (закон ядра, цитируется, не перепроверяется). -/
 noncomputable def acceptStepCert (P : StochasticProposal Θ Ω)
     (t : TaskId) (obl : Hagi.Cert.StepObligations TaskId)
     (θ : Θ) (ω : Ω)
@@ -397,15 +397,15 @@ noncomputable def acceptStepCert (P : StochasticProposal Θ Ω)
 
 /-! ## Stage 7 — the T-step chaining pointers (cited, not reproved) -/
 
-/-- Chain pointer to the drop telescope of the general kernel (`Hagi.Cert.trajectory_telescope_gen`): a trajectory of
-`acceptStepCert` steps telescopes — the terminal objective is the
-initial objective minus the sum of certified drops. -/
+/-- Указатель цепочки на телескоп падений общего ядра (`Hagi.Cert.trajectory_telescope_gen`): траектория
+шагов `acceptStepCert` телескопируется — конечная цель равна
+начальной цели минус сумма сертифицированных падений. -/
 alias trajectoryTelescope := Hagi.Cert.trajectory_telescope_gen
 
-/-- Chain pointer to the end-to-end stochastic learning theorem:
-whp descent of the real regularized CE head over the SGD
-loop with the Freedman radius — the T-step stochastic head this
-module's single-step mechanism composes into. -/
+/-- Указатель цепочки на сквозную теорему стохастического обучения:
+спуск whp реального регуляризованного CE head по циклу SGD
+с радиусом Фридмана — стохастический head на T шагов, в который
+композиция одношагового механизма этого модуля и складывается. -/
 alias stochasticLoop :=
   Hagi.Unified.StochasticCELearning.stochastic_ce_loop_whp_pl
 
@@ -414,79 +414,79 @@ end Hagi.Theory.StochasticSafeStep
 /-! ## CompressedSafeStep — safe step with in-step EF compression (ns Hagi.Theory.CompressedSafeStep preserved) -/
 
 /-!
-# Compression-aware safe step with error budget
+# Учитывающий сжатие безопасный шаг с бюджетом ошибки
 
-The compression penalty lives INSIDE the safe step
-— optimization and quantization stop being independent systems.
-The controller knows how much of the descent margin is EATEN by
-compression, and refuses when nothing survives.
+Штраф за сжатие живёт ВНУТРИ безопасного шага
+— оптимизация и квантование перестают быть независимыми системами.
+Контроллер знает, сколько запаса спуска СЪЕДАЕТСЯ сжатием,
+и отказывается, когда ничего не выживает.
 
-The setting: the stored trajectory is COMPRESSED.  Both endpoints of
-each step are quantized states, so the certified descent is measured
-on the compressed trajectory — the only one that exists in memory.
-Each endpoint pays one Lipschitz transport of the quantization error
-`ε_q`, giving the exact additive penalty
+Постановка: сохраняемая траектория СЖАТА.  Оба конца
+каждого шага — квантованные состояния, поэтому сертифицированный спуск измеряется
+на сжатой траектории — единственной, что существует в памяти.
+Каждый конец оплачивает одно липшицево транспортирование ошибки квантования
+`ε_q`, что даёт точный аддитивный штраф
 
-  `L(compress(step θ η)) ≤ L(compress θ) − η·A + η²·C + 2·L_lip·ε_q`
+   `L(compress(step θ η)) ≤ L(compress θ) − η·A + η²·C + 2·L_lip·ε_q`
 
-(both transports used once, no cross terms dropped).  The penalty is
-η-INDEPENDENT, so the optimal step size stays `A / (2C)` and the
-certified drop becomes `A²/(4C) − 2·L_lip·ε_q`: the accept rule
-requires this to be positive — the compression-aware REFUSAL
-(`compressedRefusal`: when `A²/(4C) ≤ 2·L_lip·ε_q`, NO step size has
-a positive certified margin; holding the state is the only sound
-action — the `Hold` path).
+(оба транспортирования использованы по одному разу, перекрёстные члены не отброшены).  Штраф
+НЕ ЗАВИСИТ от η, так что оптимальный размер шага остаётся `A / (2C)`, а
+сертифицированное падение становится `A²/(4C) − 2·L_lip·ε_q`: правило приёма
+требует его положительности — учитывающий сжатие ОТКАЗ
+(`compressedRefusal`: когда `A²/(4C) ≤ 2·L_lip·ε_q`, НИКАКОЙ размер шага не имеет
+положительного сертифицированного запаса; удержание состояния — единственное корректное
+действие — путь `Hold`).
 
-The fractional form `A_eff = A − 2·L_lip·ε_q/η` was considered and
-REJECTED as dishonest: the penalty does not scale with `η`; dividing
-by `η` creates an artificial singularity at small steps and moves
-the argmin for no mathematical reason.  The constant-offset form is
-exact.
+Дробная форма `A_eff = A − 2·L_lip·ε_q/η` рассматривалась и
+ОТВЕРГНУТА как нечестная: штраф не масштабируется с `η`; деление
+на `η` создаёт искусственную особенность при малых шагах и сдвигает
+аргмин без математической причины.  Форма с постоянным смещением
+точна.
 
-## EF comparison
+## Сравнение EF
 
-Plain compression pays `2·L_lip·ε_q` per step — linear in the
-horizon.  With error feedback the iterate deviation is the EXACT
-endpoint identity `xC n − xF n = η•(e n − e 0)`
-(`Hagi.Unified.ErrorFeedback.ef_iterate_shadow`), so the
-Lipschitz transport pays ONCE, at the endpoints: the penalty is
-`L_lip·2·η·√B` under a residual barrier `nrm2 (e t) ≤ B`
-(`Hagi.Unified.ThrComp.thrComp_barrier` instantiates
-`B = card·τ²` absolutely) — CONSTANT in the horizon.  The crossover
-`ef_crossover_ternary_thr`: the EF penalty beats the plain penalty
-once `2·η·τ ≤ (s/2)·n` (the `√card` factors cancel exactly).
+Простое сжатие оплачивает `2·L_lip·ε_q` за шаг — линейно по
+горизонту.  С обратной связью по ошибке отклонение итерат — это ТОЧНОЕ
+тождество концов `xC n − xF n = η•(e n − e 0)`
+(`Hagi.Unified.ErrorFeedback.ef_iterate_shadow`), так что липшицево
+транспортирование оплачивается ОДИН раз, на концах: штраф равен
+`L_lip·2·η·√B` при барьере остатка `nrm2 (e t) ≤ B`
+(`Hagi.Unified.ThrComp.thrComp_barrier` конкретизирует
+`B = card·τ²` абсолютно) — ПОСТОЯННЫЙ по горизонту.  Точка пересечения
+`ef_crossover_ternary_thr`: штраф EF побеждает штраф простого сжатия,
+как только `2·η·τ ≤ (s/2)·n` (множители `√card` точно сокращаются).
 
-## Honest ledger: estimated vs derived vs binder
+## Честный ledger: оценённое, выведенное и связывающее
 
-- BINDERS (premise-form, per-model): the Lipschitz constant `L_lip`
-  (`transport`, the `gridQ_energy_bound` pattern).  The only PROVED
-  Lipschitz law for the CE objective is logit-level
-  (`Model.CEQuantized.ceOneHot_le_of_abs_sub_le`: one-hot CE is
-  2-Lipschitz in a uniform logit displacement); a parameter-level
-  `L_lip` needs the head's logit-map Lipschitz constant and stays a
-  per-model premise.  The distance is an abstract symmetric
-  pseudometric (`dist`); the Euclidean instantiation `dist2` below
-  makes `ε_q = √card·s/2` a THEOREM for `qTern`
-  (`ternaryCompress_l2_le`).
-- DERIVED: the penalty `2·L_lip·ε_q`, the adjusted certified drop,
-  the unchanged step size `A/(2C)`, the EF crossover.
-- Integration (documented, not reproved): the stochastic
-  central step composes by the same algebra — its accept condition
-  `0 < Â−r ∧ 0 < Ĉ+u` with the certified drop
-  `(Â−r)²/(4(Ĉ+u))` folds the same constant penalty into the drop
-  comparison; the refusal theorem there (`hold_refusal_safe`) covers
-  the refusal path verbatim.
+- СВЯЗЫВАЮЩИЕ (в форме посылок, для каждой модели): константа Липшица `L_lip`
+   (`transport`, шаблон `gridQ_energy_bound`).  Единственный ДОКАЗАННЫЙ
+   закон Липшица для целевой функции CE — на уровне логитов
+   (`Model.CEQuantized.ceOneHot_le_of_abs_sub_le`: CE с one-hot липшицева
+   относительно равномерного смещения логитов); на уровне параметров
+   `L_lip` требует константы Липшица логит-отображения head и остаётся
+   посылкой для каждой модели.  Расстояние — абстрактная симметричная
+   евклидова структура (`dist`); евклидова конкретизация `dist2` ниже
+   делает `ε_q = √card·s/2` ТЕОРЕМОЙ для `qTern`
+   (`ternaryCompress_l2_le`).
+- ВЫВЕДЕНО: штраф `2·L_lip·ε_q`, скорректированное сертифицированное падение,
+   неизменённый размер шага `A/(2C)`, пересечение EF.
+- Интеграция (задокументирована, не перепроверена): стохастический
+   центральный шаг компонуется той же алгеброй — его условие приёма
+   `0 < Â−r ∧ 0 < Ĉ+u` с сертифицированным падением
+   `(Â−r)²/(4(Ĉ+u))` сворачивает тот же постоянный штраф в сравнение
+   падений; теорема отказа там (`hold_refusal_safe`) покрывает
+   путь отказа дословно.
 
-## Honest scope
+## Честная область действия
 
-- The compression operator itself is abstract (`compress` with the
-  error binder `compress_err`); `ternaryCompress` is the concrete
-  ternary instantiation, in-range only (`ternInRange` per
-  coordinate — the saturation tail `satTail` is outside).
-- The EF theorems take the shadow identity as a premise (cite,
-  not reprove — the StochasticSafeStep citing pattern), with the
-  proved `thrComp_barrier` as the documented instantiation of the
-  residual barrier.
+- Сам оператор сжатия абстрактен (`compress` со связывающим
+   параметром ошибки `compress_err`); `ternaryCompress` — конкретная
+   троичная конкретизация, только в диапазоне (`ternInRange` на
+   координату — хвост насыщения `satTail` вне её).
+- Теоремы EF берут тождество тени как посылку (цитируется,
+   не перепроверяется — шаблон цитирования StochasticSafeStep), с
+   доказанным `thrComp_barrier` как документированной конкретизацией
+   барьера остатка.
 -/
 
 set_option relaxedAutoImplicit false
@@ -498,12 +498,12 @@ open Hagi.Unified.DescentCore
 
 /-! ## Stage 1 — the compressed-parameter carrier -/
 
-/-- The compression data of a safe step: a deterministic
-`UniversalSafeStep` carrier plus a compression operator with
-its error budget.  The Lipschitz constant `lip` is a per-model
-PREMISE binder (the `gridQ_energy_bound` pattern); the quantization
-error `eps_q` bounds the displacement of every compressed state from
-its exact state. -/
+/-- Данные сжатия безопасного шага: детерминированный носитель
+`UniversalSafeStep` плюс оператор сжатия с его бюджетом
+ошибки.  Константа Липшица `lip` — связывающий параметр ПРЕДПОСЫЛКИ
+для каждой модели (шаблон `gridQ_energy_bound`); ошибка квантования
+`eps_q` ограничивает смещение каждого сжатого состояния от его
+точного состояния. -/
 structure CompressedParams (Θ : Type) where
   /-- The deterministic safe-step carrier (loss, update, A, C, majorizer). -/
   carrier : UniversalSafeStep Θ
@@ -531,8 +531,8 @@ structure CompressedParams (Θ : Type) where
 
 namespace CompressedParams
 
-/-- One-endpoint Lipschitz transport: compressing a state costs at
-most `lip * eps_q` of loss — the price of ONE quantized endpoint. -/
+/-- Липшицево транспортирование на одном конце: сжатие состояния стоит не
+более `lip * eps_q` loss — цена ОДНОГО квантованного конца. -/
 theorem lipschitz_transport (P : CompressedParams Θ) (θ : Θ) :
     P.carrier.loss (P.compress θ) ≤ P.carrier.loss θ + P.lip * P.eps_q := by
   have hbd : P.dist (P.compress θ) θ ≤ P.eps_q := by
@@ -542,12 +542,12 @@ theorem lipschitz_transport (P : CompressedParams Θ) (θ : Θ) :
   have h := P.transport (P.compress θ) θ
   linarith [h, hb]
 
-/-- MAIN THEOREM: the safe step WITH the
-compression penalty folded in.  Executing the step at the exact
-state but reading BOTH endpoints from compressed storage, the loss
-obeys the universal majorizer law with the exact additive penalty
-`2·L_lip·ε_q` — one transport per endpoint, no cross terms.  The
-system knows how much descent margin compression eats. -/
+/-- ГЛАВНАЯ ТЕОРЕМА: безопасный шаг С учтённым
+штрафом за сжатие.  При выполнении шага в точном состоянии,
+но чтении ОБОИХ концов из сжатого хранилища loss подчиняется
+универсальному закону мажоризатора с точным аддитивным штрафом
+`2·L_lip·ε_q` — одно транспортирование на конец, без перекрёстных членов.  Система
+знает, сколько запаса спуска съедает сжатие. -/
 theorem compressed_safe_step (P : CompressedParams Θ) (θ : Θ)
     (η : ℝ) (hη : 0 ≤ η) :
     P.carrier.loss (P.compress (P.carrier.step θ η))
@@ -571,18 +571,18 @@ theorem compressed_safe_step (P : CompressedParams Θ) (θ : Θ)
     (P.carrier.step θ η)
   linarith [h1, h2, h3, hnear0, hnear, hfar]
 
-/-- The compression-aware certified drop: the universal drop
-`A²/(4C)` minus the exact penalty `2·L_lip·ε_q`.  The optimal step
-size is UNCHANGED (`universalStepSize`, `A/(2C)`) because the
-penalty does not depend on `η`. -/
+/-- Учитывающее сжатие сертифицированное падение: универсальное падение
+`A²/(4C)` минус точный штраф `2·L_lip·ε_q`.  Оптимальный размер
+шага НЕ ИЗМЕНЁН (`universalStepSize`, `A/(2C)`), так как штраф
+не зависит от `η`. -/
 noncomputable def compressedCertifiedDrop (P : CompressedParams Θ)
     (θ : Θ) : ℝ :=
   (P.carrier.alignment θ) ^ 2 / (4 * P.carrier.curvature θ)
     - 2 * P.lip * P.eps_q
 
-/-- The accept path: when the compression-aware certified drop is
-positive (the penalty has NOT eaten the descent margin), the optimal
-step certifies exactly that drop on the compressed trajectory. -/
+/-- Путь приёма: когда учитывающее сжатие сертифицированное падение
+положительно (штраф НЕ съел запас спуска), оптимальный
+шаг сертифицирует именно это падение на сжатой траектории. -/
 theorem compressed_descent (P : CompressedParams Θ) (θ : Θ)
     (hC : 0 < P.carrier.curvature θ)
     (hdrop : 0 < compressedCertifiedDrop P θ) :
@@ -601,13 +601,13 @@ theorem compressed_descent (P : CompressedParams Θ) (θ : Θ)
   unfold compressedCertifiedDrop at hdrop ⊢
   linarith
 
-/-- The REFUSAL direction (compression-aware): when the penalty eats
-the whole descent margin (`A²/(4C) ≤ 2·L_lip·ε_q`), NO step size has
-a positive certified margin — the guaranteed descent never beats the
-penalty, so the controller holds the state entirely (the safe `Hold`
-path `hold_refusal_safe`).
-ternary compression is enabled only where it provably does not
-destroy the descent budget. -/
+/-- Направление ОТКАЗА (учитывающее сжатие): когда штраф съедает
+весь запас спуска (`A²/(4C) ≤ 2·L_lip·ε_q`), НИКАКОЙ размер шага не имеет
+положительного сертифицированного запаса — гарантированный спуск никогда не превосходит
+штраф, поэтому контроллер полностью удерживает состояние (безопасный путь
+`Hold` `hold_refusal_safe`).
+Троичное сжатие включается только там, где оно доказуемо не
+разрушает бюджет спуска. -/
 theorem compressedRefusal (P : CompressedParams Θ) (θ : Θ)
     (hC : 0 < P.carrier.curvature θ)
     (heat : (P.carrier.alignment θ) ^ 2 / (4 * P.carrier.curvature θ)
@@ -632,23 +632,23 @@ end CompressedParams
 
 variable {k : Type} [Fintype k]
 
-/-- The concrete ternary compression operator: coordinate-wise
-`qTern s` nearest-grid rounding (the `Runtime.TernaryExact`
-quantizer). -/
+/-- Конкретный оператор троичного сжатия: покоординатное
+округление `qTern s` к ближайшему узлу сетки (квантователь
+`Runtime.TernaryExact`). -/
 noncomputable def ternaryCompress (s : ℝ) (θ : k → ℝ) : k → ℝ :=
   fun i => qTern s (θ i)
 
-/-- The Euclidean pseudo-distance on parameter vectors (the
-instantiation of `CompressedParams.dist` for coordinate quantizers):
-the root of the summed squared coordinate displacement. -/
+/-- Евклидово псевдорасстояние на векторах параметров (конкретизация
+`CompressedParams.dist` для покоординатных квантователей):
+корень из суммы квадратов смещения координат. -/
 noncomputable def dist2 (x y : k → ℝ) : ℝ :=
   Real.sqrt (∑ i, (x i - y i) ^ 2)
 
-/-- The ternary error budget is a THEOREM: compressing every
-coordinate in range with `qTern` displaces the vector by at most
-`√card · s/2` in `dist2` — half a ternary step per coordinate,
-squared and summed.  This is the concrete `ε_q` binder for the
-ternary instantiation. -/
+/-- Бюджет троичной ошибки — это ТЕОРЕМА: сжатие каждой
+координаты в диапазоне с `qTern` смещает вектор не более чем
+на `√card · s/2` в `dist2` — половина троичного шага на координату,
+в квадрате и просуммированная.  Это конкретный связывающий параметр `ε_q`
+для троичной конкретизации. -/
 theorem ternaryCompress_l2_le (s : ℝ) (hs : 0 < s) (θ : k → ℝ)
     (hin : ∀ i, ternInRange s (θ i)) :
     dist2 (ternaryCompress s θ) θ
@@ -673,9 +673,9 @@ theorem ternaryCompress_l2_le (s : ℝ) (hs : 0 < s) (θ : k → ℝ)
 
 /-! ## Stage 3 — the trajectory bounds: plain vs EF -/
 
-/-- The full (uncompressed) trajectory telescope: each step obeys
-the majorizer, so after `n` steps the loss is below the start minus
-the summed per-step margins `η·A − η²·C`. -/
+/-- Телескоп полной (несжатой) траектории: каждый шаг подчиняется
+мажоризатору, поэтому после `n` шагов loss ниже стартового минус
+сумма запасов по шагам `η·A − η²·C`. -/
 theorem full_step_telescope (U : UniversalSafeStep Θ)
     (θF : ℕ → Θ) (η : ℝ) (hη : 0 ≤ η)
     (hstep : ∀ t : ℕ, θF (t + 1) = U.step (θF t) η) (n : ℕ) :
@@ -691,10 +691,10 @@ theorem full_step_telescope (U : UniversalSafeStep Θ)
     rw [hstepn, Finset.sum_range_succ]
     linarith
 
-/-- The plain compressed trajectory bound: with the exact
-trajectory `θF` following the majorizer steps and EVERY stored
-iterate compressed (`hstore`), the penalty is paid at EVERY step —
-`2·L_lip·ε_q` per step, LINEAR in the horizon. -/
+/-- Оценка простой сжатой траектории: когда точная
+траектория `θF` следует шагам мажоризатора и КАЖДАЯ сохранённая
+итерата сжата (`hstore`), штраф оплачивается на КАЖДОМ шаге —
+`2·L_lip·ε_q` за шаг, ЛИНЕЙНО по горизонту. -/
 theorem plain_compressed_trajectory (P : CompressedParams Θ)
     (θF : ℕ → Θ) (η : ℝ) (hη : 0 ≤ η)
     (hstepF : ∀ t : ℕ, θF (t + 1) = P.carrier.step (θF t) η)
@@ -721,12 +721,12 @@ theorem plain_compressed_trajectory (P : CompressedParams Θ)
     rw [hcast]
     linarith
 
-/-- The EF endpoint shadow in `dist2`: if the compressed iterate
-deviates from the full one by the identity
-`xC n − xF n = η•(e n − e 0)` and the residual carries a barrier
-`nrm2 (e t) ≤ B` (instantiated by the PROVED
-`Hagi.Unified.ThrComp.thrComp_barrier`), the parameter displacement
-is at most `2·η·√B` — CONSTANT in the horizon `n`. -/
+/-- Тень конца EF в `dist2`: если сжатая итерата
+отклоняется от полной по тождеству
+`xC n − xF n = η•(e n − e 0)` и остаток несёт барьер
+`nrm2 (e t) ≤ B` (конкретизируемый ДОКАЗАННЫМ
+`Hagi.Unified.ThrComp.thrComp_barrier`), смещение параметров
+не превосходит `2·η·√B` — ПОСТОЯННО по горизонту `n`. -/
 theorem ef_shadow_dist2 (η : ℝ) (hη : 0 ≤ η)
     (e : ℕ → k → ℝ) (B : ℝ) (hB : ∀ t : ℕ, nrm2 (e t) ≤ B)
     (xC xF : ℕ → k → ℝ)
@@ -775,11 +775,11 @@ theorem ef_shadow_dist2 (η : ℝ) (hη : 0 ≤ η)
     _ ≤ Real.sqrt (η ^ 2 * (4 * B)) := hfinal
     _ = 2 * η * Real.sqrt B := by rw [hsplit]; ring
 
-/-- The EF compressed step bound: with error feedback the Lipschitz
-transport pays only at the ENDPOINTS — the total penalty is
-`L_lip·2·η·√B`, CONSTANT in the horizon (the exact shadow
-identity, cited as the premise `hshadow`; `hdist` instantiates the
-abstract distance by `dist2`). -/
+/-- Оценка сжатого шага EF: с обратной связью по ошибке липшицево
+транспортирование оплачивается только на КОНЦАХ — полный штраф равен
+`L_lip·2·η·√B`, ПОСТОЯННЫЙ по горизонту (точное тождество
+тени, цитируемое как посылка `hshadow`; `hdist` конкретизирует
+абстрактное расстояние через `dist2`). -/
 theorem ef_compressed_step_bound
     (P : CompressedParams (k → ℝ))
     (hdist : ∀ x y : k → ℝ, P.dist x y ≤ dist2 x y)
@@ -804,10 +804,10 @@ theorem ef_compressed_step_bound
     mul_le_mul_of_nonneg_left hd P.lip_nonneg
   linarith
 
-/-- The quantitative EF-vs-plain penalty comparison (abstract form):
-when the endpoint shadow displacement `2·η·√B` fits inside `n`
-per-step error budgets `ε_q·n`, the EF penalty is below the plain
-compression penalty — the abstract crossover. -/
+/-- Количественное сравнение штрафов EF и простого (абстрактная форма):
+когда смещение тени концов `2·η·√B` помещается в `n`
+бюджетов ошибки на шаг `ε_q·n`, штраф EF ниже штрафа простого
+сжатия — абстрактное пересечение. -/
 theorem ef_penalty_le_plain (P : CompressedParams Θ)
     (η B : ℝ) (n : ℕ)
     (hcrossover : 2 * η * Real.sqrt B ≤ P.eps_q * (n : ℝ)) :
@@ -823,14 +823,14 @@ theorem ef_penalty_le_plain (P : CompressedParams Θ)
       (mul_nonneg P.eps_nonneg (Nat.cast_nonneg n))
   linarith [h3, h5, hge]
 
-/-- The INSTANTIATED crossover (EF beats plain, both constants are
-theorems): with the threshold compressor's absolute residual barrier
-`B = card·τ²` (`Hagi.Unified.ThrComp.thrComp_barrier`) and the
-ternary budget `ε_q = √card·s/2`
-(`ternaryCompress_l2_le`), the `√card` factors cancel and the EF
-penalty beats the plain ternary penalty exactly when
-`2·η·τ ≤ (s/2)·n` — a half-step of ternary grid per step against
-the residual barrier per step. -/
+/-- КОНКРЕТИЗИРОВАННОЕ пересечение (EF побеждает простое, обе константы —
+теоремы): при абсолютном барьере остатка порогового компрессора
+`B = card·τ²` (`Hagi.Unified.ThrComp.thrComp_barrier`) и троичном
+бюджете `ε_q = √card·s/2`
+(`ternaryCompress_l2_le`) множители `√card` сокращаются, и штраф
+EF побеждает штраф простого троичного ровно когда
+`2·η·τ ≤ (s/2)·n` — половина шага троичной сетки на шаг против
+барьера остатка на шаг. -/
 theorem ef_crossover_ternary_thr (P : CompressedParams (k → ℝ))
     (hcard : (Fintype.card k : ℝ) ≠ 0) (η τ s : ℝ)
     (hτ : 0 < τ) (hs : 0 < s) (n : ℕ)
@@ -862,52 +862,52 @@ end Hagi.Theory.CompressedSafeStep
 /-! ## Confinement — PL confinement geometry (ns Hagi.Theory.Confinement preserved) -/
 
 /-!
-# Confinement for safe-step dynamics
+# Ограниченность для динамики безопасного шага
 
-A safe step that (weakly) decreases the loss keeps the
-whole trajectory inside the start sublevel set; if that sublevel set
-is bounded (coercivity), the trajectory is CONFINED to a ball — and
-on a ball the margin-PL inequality (`Hagi.Model.CEMarginPL.margin_pl_ball`,
-μ = `muBall a B = a²·e^{−a·B}/8`) applies at every iterate, turning
-the ball-scoped PL into a global-on-the-sublevel PL regime with the
-geometric rate `(1 − μ/L)^T`.
+Безопасный шаг, который (слабо) уменьшает loss, удерживает всю
+траекторию внутри начального подуровня; если этот подуровень
+ограничен (коэртивность), траектория ОГРАНИЧЕНА шаром — и
+на шаре неравенство PL с запасом (`Hagi.Model.CEMarginPL.margin_pl_ball`,
+μ = `muBall a B = a²·e^{−a·B}/8`) применимо в каждой итерате, превращая
+PL на шаре в режим PL, глобальный на подуровне, с геометрической
+скоростью `(1 − μ/L)^T`.
 
-## The two halves assembled here
+## Две половины, собранные здесь
 
-* MONOTONICITY (`sublevel_confinement`, `universal_safeStep_confinement`,
-  `plStep_nonincreasing`): any dynamics with `f (s θ) ≤ f θ` stays in
-  `{x | f x ≤ f θ₀}` — a one-induction fact. For the CE chain the
-  monotone map is the universal safe step (`Theory.CEChain.safeStepMap`,
-  drop `A²/4C ≥ 0` from `universal_descent`); for gradient steps it is
-  the smoothness-only descent lemma.
-* COERCIVITY (`ceReg_sublevel_bounded`, `ceReg_safe_step_confinement`):
-  boundedness of the sublevel set. For the ridge objective `ceReg`
-  (λ > 0) this is DERIVED from `ceReg_coerce` with the explicit
-  radius `√(2·ceReg θ₀/λ)`; for a general objective it is a premise.
+* МОНОТОННОСТЬ (`sublevel_confinement`, `universal_safeStep_confinement`,
+   `plStep_nonincreasing`): любая динамика с `f (s θ) ≤ f θ` остаётся в
+   `{x | f x ≤ f θ₀}` — факт одной индукции.  Для цепочки CE
+  монотонное отображение — универсальный безопасный шаг (`Theory.CEChain.safeStepMap`,
+  спуск `A²/4C ≥ 0` из `universal_descent`); для градиентных шагов это
+  лемма спуска только из гладкости.
+* КОЭРТИВНОСТЬ (`ceReg_sublevel_bounded`, `ceReg_safe_step_confinement`):
+  ограниченность подуровня.  Для ридж-целевой функции `ceReg`
+  (λ > 0) она ВЫВЕДЕНА из `ceReg_coerce` с явным
+  радиусом `√(2·ceReg θ₀/λ)`; для общей целевой функции это посылка.
 
-## The rate theorem
+## Теорема о скорости
 
-`safe_step_margin_pl_rate` is `Hagi.Model.CEMarginPL.margin_pl_convergence`
-with its confinement premise h_conf DISCHARGED: the iterates of a
-smooth gradient step stay in the θ₀-sublevel (monotonicity), the
-sublevel lies in the ball `‖x‖ ≤ B` (coercivity premise `h_bounded`),
-so the ball-scoped PL applies at every iterate and the geometric rate
-follows.
+`safe_step_margin_pl_rate` — это `Hagi.Model.CEMarginPL.margin_pl_convergence`
+с разряженной посылкой ограниченности h_conf: итераты гладкого
+градиентного шага остаются в θ₀-подуровне (монотонность), подуровень
+лежит в шаре `‖x‖ ≤ B` (посылка коэртивности `h_bounded`),
+поэтому PL на шаре применим в каждой итерате, и геометрическая скорость
+следует.
 
-## Limits (what genuinely remains a premise)
+## Ограничения (что действительно остаётся посылкой)
 
-- UNREGULARIZED CE sublevel sets are UNBOUNDED (logit shift): for the
-  strictly decreasing `scalarCE a` the sublevel of `θ₀` is the ray
-  `[θ₀, ∞)`, and the plStep increments `(2/a)·ρ` are positive, so the
-  trajectory drifts to +∞ while the loss → 0. Ball confinement is
-  FALSE there, not merely unproven; the unregularized margin rate
-  keeps its ball premise (`ce_global_convergence_margin` stays SSOT).
-  A scalar instantiation of `h_bounded` for `scalarCE` would be
-  unsatisfiable (vacuous) — deliberately not stated.
-- The PL constant is ball-scoped (`muBall a B`, decreasing in `a·B`);
-  the margin condition is a data-dependent premise, not derived.
-- Strictly-decreasing safe steps need `A > 0` (majorizer);
-  confinement only uses the weak inequality (sublevels are `≤`-sets).
+- Подуровни нерегуляризованного CE НЕОГРАНИЧЕНЫ (сдвиг логитов): для
+   строго убывающей `scalarCE a` подуровень `θ₀` — это луч
+   `[θ₀, ∞)`, а приращения plStep `(2/a)·ρ` положительны, поэтому
+   траектория уходит в +∞, когда loss → 0.  Ограниченность шаром там
+  ЛОЖНА, а не просто недоказана; нерегуляризованная скорость с запасом
+  сохраняет свою посылку о шаре (`ce_global_convergence_margin` остаётся SSOT).
+   Скалярная конкретизация `h_bounded` для `scalarCE` была бы
+  неудовлетворяемой (пустой) — намеренно не сформулирована.
+- Константа PL привязана к шару (`muBall a B`, убывает по `a·B`);
+   условие запаса — зависящая от данных посылка, а не выводится.
+- Строго убывающие безопасные шаги требуют `A > 0` (мажоризатор);
+  ограниченность использует лишь слабое неравенство (подуровни — множества `≤`).
 -/
 
 set_option relaxedAutoImplicit false
@@ -916,10 +916,10 @@ namespace Hagi.Theory.Confinement
 
 /-! ## Monotone dynamics stay in the start sublevel -/
 
-/-- The confinement induction: if every step weakly decreases the
-loss, then every iterate stays in the sublevel set of the start
-point.  This is the whole mechanism — everything else is
-obtaining the monotonicity and bounding the sublevel. -/
+/-- Индукция ограниченности: если каждый шаг слабо уменьшает
+loss, то каждая итерата остаётся в множестве подуровня начальной
+точки.  Весь механизм — это; всё остальное —
+получение монотонности и ограничение подуровня. -/
 theorem sublevel_confinement {Θ : Type} (s : Θ → Θ) (f : Θ → ℝ)
     (hmono : ∀ θ, f (s θ) ≤ f θ) (θ₀ : Θ) (t : ℕ) :
     f (s^[t] θ₀) ≤ f θ₀ := by
@@ -929,9 +929,9 @@ theorem sublevel_confinement {Θ : Type} (s : Θ → Θ) (f : Θ → ℝ)
       rw [Function.iterate_succ_apply']
       exact le_trans (hmono _) ih
 
-/-- With the sublevel set `{x | f x ≤ f θ₀}` contained in a ball
-(the coercivity premise, with the center absorbed into `f`/the norm
-shift), the monotone trajectory is CONFINED to that ball. -/
+/-- При множестве подуровня `{x | f x ≤ f θ₀}`, содержащемся в шаре
+(посылка коэртивности, центр поглощён в `f`/сдвиг нормы),
+монотонная траектория ОГРАНИЧЕНА этим шаром. -/
 theorem ball_confinement_of_sublevel {E : Type} [NormedAddCommGroup E]
     (s : E → E) (f : E → ℝ) (hmono : ∀ θ, f (s θ) ≤ f θ)
     (θ₀ : E) (R' : ℝ) (t : ℕ)
@@ -941,14 +941,14 @@ theorem ball_confinement_of_sublevel {E : Type} [NormedAddCommGroup E]
 
 /-! ## The CE-chain universal safe step is monotone -/
 
-/-- The safe-step map of a `UniversalSafeStep`: each point moves to
-its safe-step update `U.step θ (universalStepSize U θ)`. -/
+/-- Отображение безопасного шага для `UniversalSafeStep`: каждая точка переходит в
+своё обновление безопасного шага `U.step θ (universalStepSize U θ)`. -/
 noncomputable def safeStepMap {Θ : Type} (U : Theory.CEChain.UniversalSafeStep Θ) :
     Θ → Θ :=
   fun θ => U.step θ (Theory.CEChain.universalStepSize U θ)
 
-/-- Monotonicity of the universal safe step at one point (the
-`universal_descent` inequality with `universalDrop ≥ 0`). -/
+/-- Монотонность универсального безопасного шага в одной точке (неравенство
+`universal_descent` с `universalDrop ≥ 0`). -/
 private theorem universal_safeStep_mono {Θ : Type}
     (U : Theory.CEChain.UniversalSafeStep Θ)
     (hC : ∀ θ : Θ, 0 < U.curvature θ) (θ : Θ) :
@@ -961,11 +961,11 @@ private theorem universal_safeStep_mono {Θ : Type}
   unfold safeStepMap
   linarith
 
-/-- At positive curvature the universal safe step weakly decreases
-the loss (`universal_descent` with `universalDrop ≥ 0`), so the CE
-chain (single-sample / batch / gated instances of
-`Theory.CEChain.UniversalSafeStep`) is a monotone dynamics and its
-trajectories stay in the start sublevel set. -/
+/-- При положительной кривизне универсальный безопасный шаг слабо уменьшает
+loss (`universal_descent` с `universalDrop ≥ 0`), поэтому цепочка
+CE (экземпляры с одной выборкой / батчем / гейтом из
+`Theory.CEChain.UniversalSafeStep`) — монотонная динамика, и её
+траектории остаются в начальном подуровне. -/
 theorem universal_safeStep_confinement {Θ : Type}
     (U : Theory.CEChain.UniversalSafeStep Θ)
     (hC : ∀ θ : Θ, 0 < U.curvature θ) (θ₀ : Θ) (t : ℕ) :
@@ -973,9 +973,9 @@ theorem universal_safeStep_confinement {Θ : Type}
   sublevel_confinement (safeStepMap U) U.loss
     (universal_safeStep_mono U hC) θ₀ t
 
-/-- Ball version: the CE-chain safe-step trajectory is confined once
-the start sublevel set is bounded (coercivity premise).  For the
-ridge CE this premise is DERIVED (`ceReg_safe_step_confinement`). -/
+/-- Версия с шаром: траектория безопасных шагов цепочки CE ограничена, как только
+начальный подуровень ограничен (посылка коэртивности).  Для
+ридж-CE эта посылка ВЫВЕДЕНА (`ceReg_safe_step_confinement`). -/
 theorem universal_safeStep_ball_confinement {Θ : Type} [NormedAddCommGroup Θ]
     (U : Theory.CEChain.UniversalSafeStep Θ)
     (hC : ∀ θ : Θ, 0 < U.curvature θ) (θ₀ : Θ) (R' : ℝ) (t : ℕ)
@@ -987,11 +987,11 @@ theorem universal_safeStep_ball_confinement {Θ : Type} [NormedAddCommGroup Θ]
 /-! ## The gradient step is monotone (smoothness alone) -/
 
 open scoped InnerProductSpace in
-/-- Descent lemma, no PL needed: for an `L`-smooth objective (in
-inner-product form) the gradient step `plStep` weakly decreases the
-loss.  This is the monotonicity key that discharges the confinement
-premise of `margin_pl_convergence` below; the proof core is the
-smoothness half of `Hagi.Model.CEMarginPL.pl_descent_step_at`. -/
+/-- Лемма спуска, PL не нужен: для `L`-гладкой целевой функции (во
+форме скалярного произведения) градиентный шаг `plStep` слабо уменьшает
+loss.  Это ключ монотонности, разряжающий посылку ограниченности
+в `margin_pl_convergence` ниже; ядро доказательства — половина
+гладкости из `Hagi.Model.CEMarginPL.pl_descent_step_at`. -/
 theorem plStep_nonincreasing {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (f : E → ℝ) (grad : E → E) (L : ℝ) (θ : E) (hL : 0 < L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :
@@ -1023,19 +1023,19 @@ theorem plStep_nonincreasing {E : Type} [NormedAddCommGroup E] [InnerProductSpac
 /-! ## The rate theorem: confinement discharges the ball premise -/
 
 open scoped InnerProductSpace in
-/-- THE RATE THEOREM.  `margin_pl_convergence` with its
-confinement premise h_conf REPLACED by a derivation: the gradient
-step is monotone by smoothness alone (`plStep_nonincreasing`), the
-monotone trajectory stays in the θ₀-sublevel (`sublevel_confinement`),
-and the coercivity premise `h_bounded` (the sublevel set of `θ₀` lies
-in the ball `‖x‖ ≤ B`, on which PL holds) confines every iterate to
-the ball — so the ball-scoped PL applies along the whole trajectory
-and the loss gap contracts geometrically at rate `1 − μ/L`.
+/-- ТЕОРЕМА О СКОРОСТИ.  `margin_pl_convergence` с посылкой
+ограниченности h_conf, ЗАМЕНЁННОЙ на вывод: градиентный
+шаг монотонен только из гладкости (`plStep_nonincreasing`), монотонная
+траектория остаётся в θ₀-подуровне (`sublevel_confinement`),
+а посылка коэртивности `h_bounded` (множество подуровня `θ₀` лежит
+в шаре `‖x‖ ≤ B`, на котором выполняется PL) ограничивает каждую итерату шаром —
+поэтому PL на шаре применим вдоль всей траектории,
+и невязка loss сжимается геометрически со скоростью `1 − μ/L`.
 
-Limits: `h_bounded` is DERIVED for coercive objectives (the ridge CE,
-`ceReg_safe_step_confinement` below, radius `√(2·ceReg θ₀/λ)`) and is
-a data-dependent premise for the unregularized CE, whose sublevel
-sets are unbounded (logit shift — see the module docstring). -/
+Ограничения: `h_bounded` ВЫВЕДЕНА для коэртивных целевых функций (ридж-CE,
+`ceReg_safe_step_confinement` ниже, радиус `√(2·ceReg θ₀/λ)`) и является
+зависящей от данных посылкой для нерегуляризованного CE, чьи множества
+подуровня неограничены (сдвиг логитов — см. докстринг модуля). -/
 theorem safe_step_margin_pl_rate {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (f : E → ℝ) (grad : E → E) (L μ fstar B : ℝ) (hL : 0 < L) (hμL : μ ≤ L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
@@ -1055,11 +1055,11 @@ theorem safe_step_margin_pl_rate {E : Type} [NormedAddCommGroup E] [InnerProduct
 
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 
-/-- The sublevel-boundedness theorem for the ridge objective, derived
-from coercivity (`ceReg_coerce`): `ceReg ≥ (λ/2)‖θ‖²`, so any
-sub-`c` point has `‖θ‖ ≤ √(2·c/λ)`.  The standalone extraction of the
-bound that `ceReg_attains` uses internally, here consumed for
-confinement instead of attainment. -/
+/-- Теорема об ограниченности подуровня для ридж-целевой функции, выведенная
+из коэртивности (`ceReg_coerce`): `ceReg ≥ (λ/2)‖θ‖²`, поэтому любая
+точка ниже `c` имеет `‖θ‖ ≤ √(2·c/λ)`.  Отдельное извлечение
+оценки, которую `ceReg_attains` использует внутри, здесь потребляемое для
+ограниченности, а не для достижимости. -/
 theorem ceReg_sublevel_bounded (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (hlam : 0 < lam) (θ : EuclideanSpace ℝ (Fin d)) {c : ℝ}
     (hle : Model.CEGlobalConvergence.ceReg X t lam θ ≤ c) :
@@ -1075,11 +1075,11 @@ theorem ceReg_sublevel_bounded (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
   have heq : lam * ‖θ‖ ^ 2 = 2 * (lam / 2 * ‖θ‖ ^ 2) := by ring
   linarith
 
-/-- DERIVED CONFINEMENT for the ridge case: any safe-step dynamics on
-the ridge CE (λ > 0) — in particular every `UniversalSafeStep`
-instance of `Theory.CEChain` whose loss is `ceReg` — is confined to
-the ball of radius `√(2·ceReg θ₀/λ)`, with no confinement premise.
-This is the nonvacuity witness for the `h_bounded` premise class of
+/-- ВЫВЕДЕННАЯ ОГРАНИЧЕННОСТЬ для случая риджа: любая динамика безопасных шагов на
+ридж-CE (λ > 0) — в частности каждый экземпляр `UniversalSafeStep`
+из `Theory.CEChain` с loss `ceReg` — ограничена шаром
+радиуса `√(2·ceReg θ₀/λ)` без посылки ограниченности.
+Это свидетель непустоты для класса посылок `h_bounded` в
 `safe_step_margin_pl_rate`. -/
 theorem ceReg_safe_step_confinement (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
     (hlam : 0 < lam) (s : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d))

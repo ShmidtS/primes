@@ -1,8 +1,11 @@
 # DERIVED-CONFIG v3.6 — выводимая конфигурация обучения
 
-> Обновлено: базовая теорема — `Hagi/Theory/MasterCertV36.lean` (v3.6) вместо
-> `hagi_master_v35`; малые σ закрыты `Table3Cert.table3_sigma` (см. §ниже), статус
-> `HONEST-GAP` для малых σ снят. Пункты, оставшиеся на v35-базе, помечены ниже.
+> Назначение: вывести каждый параметр обучения HAGI_v2 (формула + число) или честно пометить пробел (`HONEST-GAP`); каталог расхождений кода с выведенным.
+> Источник истины: первичны доказательства Lean (`Hagi/Theory/DerivedConfig.lean`, базовая теорема MasterCertV36) и детерминированный расчёт `python scripts/derive_config.py`; факты кода HAGI_v2 — только чтение `hagi/`; числа — бенчи.
+
+Обновлено: базовая теорема — `Hagi/Theory/MasterCertV36.lean` (v3.6) вместо
+`hagi_master_v35`; малые σ закрыты `Table3Cert.table3_sigma` (см. §ниже), статус
+`HONEST-GAP` для малых σ снят. Пункты, оставшиеся на v35-базе, помечены ниже.
 
 PROPOSAL-уровень: код HAGI_v2 не менялся (факты кода — `hagi/`,
 только чтение). Lean-сборка — `Hagi/Theory/DerivedConfig.lean`

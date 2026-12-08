@@ -1,60 +1,72 @@
-# PROPOSAL: certified warm-up of a grown block via `_certified_finite_step` (HOLD semantics) instead of plain Adam
+# PROPOSAL 7 — сертифицированный прогрев выросшего блока через `_certified_finite_step` (семантика HOLD) вместо простого Adam
 
-Module: `Hagi/Theory/FunctionPreservingGrowth.lean`
+> Назначение: чтобы каждый шаг прогрева был сертифицированным, что делает train-objective ≤ fOld доказанным при любом вердикте гейта.
+> Источник истины: код HAGI_v2 (hagi/unified.py, hagi/lm.py) и доказательства модуля `Hagi/Theory/FunctionPreservingGrowth.lean`.
 
-## (a) Context
+## Постановка
 
-Current (hagi/unified.py:423-436): after `m.grow()` the new block
-is warmed up by bare `torch.optim.Adam` (2 epochs, ≤ ~300
-steps/epoch, lr 3e-3, trunk frozen) and kept iff holdout CE did not
-get worse. Proved in primes: IF every warm-up step is certified
-(obj decreases by a nonnegative drop) THEN train-objective ≤ fOld
-for any gate verdict. That premise is a hypothesis today — nothing
-in the warm-up checks it. The codebase already has a certified step:
+### Контекст
+
+Сейчас (hagi/unified.py:423-436): после `m.grow()` новый блок
+прогревается голым `torch.optim.Adam` (2 эпохи, ≤ ~300
+шагов/эпоху, lr 3e-3, ствол заморожен) и сохраняется, если CE на holdout не
+ухудшился. Доказано в primes: ЕСЛИ каждый шаг прогрева сертифицирован
+(obj убывает на неотрицательную величину снижения), ТО train-objective ≤ fOld
+при любом вердикте гейта. Сегодня эта посылка — гипотеза: ничто в прогреве её
+не проверяет. В кодовой базе уже есть сертифицированный шаг:
 `ByteLM._certified_finite_step` (hagi/lm.py:826-879).
 
-## (b) The code contract and the Lean anchors
+## Формулы и якоря Lean
 
-Exact contract of `_certified_finite_step(self, ctx, nxt, lr_scale=1.0,
-max_backtracks=12) -> float` (hagi/lm.py:826; the def line):
+Контракт кода и якоря Lean
 
-- Operates on the LIVE trunk params `(emb, W1, b1, W2, b2)` only
-  (`q` excluded); takes a snapshot.
-- Direction: `−∇ CE(full_logits(ctx)[:, -1, :], nxt)` on that batch.
-- If `‖d‖² ≤ 1e-24` → return `0.0` (HOLD, params untouched).
-- Step size: `eta = lr_scale · 4·A/r2`, `A = ‖d‖²`, `r2` = mean over
-  the batch of `range(jvp tangent)²` from one `torch.autograd.functional.jvp`
-  (fallback `1.0` if the JVP throws or `r2 ≤ 1e-24`).
-- Loop `range(max_backtracks + 1)` = 13 trials: restore snapshot,
-  `θ ← θ + eta·d`, compute `logits1`; `upper = finite_displacement_ce_upper(logits0, logits1, nxt)`;
-  `drop = −upper`; if `drop > 1e-12` → return `drop` (COMMIT, params
-  stay at the trial point); else `eta *= 0.5`.
-- After the loop: restore snapshot, return `0.0` (HOLD, exact rollback).
-- Caller today: one place, `hagi/lm.py:999` (byte-LM refine loop,
-  8 rounds × batches of 32; the bounds do NOT telescope across
-  batches). NOT called from `unified.py` at all.
+Точный контракт `_certified_finite_step(self, ctx, nxt, lr_scale=1.0,
+max_backtracks=12) -> float` (hagi/lm.py:826; строка def):
 
-What the certification rests on (`finite_displacement_ce_upper`,
-hagi/lm.py:235-248): the log-sum-exp range lemma
-`CE(z+d) − CE(z) ≤ ⟨softmax(z) − onehot(y), d⟩ + range(d)²/8` applied to the ACTUAL finite logit displacement — no linearity in θ is assumed; the JVP only proposes `eta`.
+- Работает только с ЖИВЫМИ параметрами ствола `(emb, W1, b1, W2, b2)`
+  (`q` исключено); делает снимок.
+- Направление: `−∇ CE(full_logits(ctx)[:, -1, :], nxt)` на этом батче.
+- Если `‖d‖² ≤ 1e-24` → вернуть `0.0` (HOLD, параметры не тронуты).
+- Размер шага: `eta = lr_scale · 4·A/r2`, `A = ‖d‖²`, `r2` = среднее по
+  батчу `range(jvp tangent)²` из одного `torch.autograd.functional.jvp`
+  (fallback `1.0`, если JVP бросает исключение или `r2 ≤ 1e-24`).
+- Цикл `range(max_backtracks + 1)` = 13 проб: восстановить снимок,
+  `θ ← θ + eta·d`, вычислить `logits1`; `upper = finite_displacement_ce_upper(logits0, logits1, nxt)`;
+  `drop = −upper`; если `drop > 1e-12` → вернуть `drop` (COMMIT, параметры
+  остаются в пробной точке); иначе `eta *= 0.5`.
+- После цикла: восстановить снимок, вернуть `0.0` (HOLD, точный откат).
+- Вызывающий сегодня: одно место, `hagi/lm.py:999` (цикл дообучения
+  байтовой LM, 8 раундов × батчи по 32; оценки НЕ телескопируются через
+  батчи). Из `unified.py` не вызывается вовсе.
 
-Lean anchors (all with axioms `[propext, Classical.choice, Quot.sound]`):
+На чём стоит сертификация (`finite_displacement_ce_upper`,
+hagi/lm.py:235-248): лемма log-sum-exp о размахе
+`CE(z+d) − CE(z) ≤ ⟨softmax(z) − onehot(y), d⟩ + range(d)²/8`, применённая к
+РЕАЛЬНОМУ конечному смещению логитов — линейность по θ не предполагается; JVP
+лишь предлагает `eta`.
 
-- `stepEps` — admission threshold `1e-12`;
-- `CertifiedFiniteStep obj θ θ' drop` — the contract as an abstract predicate:
+Якоря Lean (все с аксиомами `[propext, Classical.choice, Quot.sound]`):
+
+- `stepEps` — порог приёмки `1e-12`;
+- `CertifiedFiniteStep obj θ θ' drop` — контракт как абстрактный предикат:
   COMMIT (`stepEps < drop ∧ obj θ' ≤ obj θ − drop`) ∨ HOLD (`θ' = θ ∧ drop = 0`);
-- `warmup_h1_of_certified_steps` — every step of the trajectory produced by a certified step ⇒ h1: `∀ t, obj (θ (t+1)) ≤ obj (θ t) − drop t ∧ 0 ≤ drop t`;
-- `warmup_safe_of_certified_steps` — with identity start `obj (θ 0) = fOld` ⇒ `obj (θ n) ≤ fOld` (`warmup_safe`);
-- `post_warmup_growth_safe_of_certified_steps` — same through the rollback gate `_maybe_grow`, for BOTH verdicts (`post_warmup_growth_safe_of_certified`);
-- `uncertified_step_not_certified` — NEGATIVE: a plain step that grows obj satisfies the contract for no `drop`;
-- `batch_drop_not_global` — NEGATIVE: a step certified on a batch objective `obj_b` (drop 1/2) can grow another objective `obj` by 1 — per-batch drops do not telescope onto a different functional.
+- `warmup_h1_of_certified_steps` — каждый шаг траектории порождён
+  сертифицированным шагом ⇒ h1: `∀ t, obj (θ (t+1)) ≤ obj (θ t) − drop t ∧ 0 ≤ drop t`;
+- `warmup_safe_of_certified_steps` — при тождественном старте `obj (θ 0) = fOld` ⇒ `obj (θ n) ≤ fOld` (`warmup_safe`);
+- `post_warmup_growth_safe_of_certified_steps` — то же через гейт отката `_maybe_grow`, для ОБОИХ вердиктов (`post_warmup_growth_safe_of_certified`);
+- `uncertified_step_not_certified` — ОТРИЦАТЕЛЬНАЯ: обычный шаг, растящий obj, не удовлетворяет контракту ни при каком `drop`;
+- `batch_drop_not_global` — ОТРИЦАТЕЛЬНАЯ: шаг, сертифицированный на батчной целевой функции `obj_b` (снижение 1/2), может растить другую целевую функцию `obj` на 1 — по-батчевые снижения не телескопируются на другую функциональную.
 
-Why the abstract form differs from the code text: the code returns a float and mutates params; the predicate names the same two exits. `obj θ' ≤ obj θ − drop` is exactly `CE_after ≤ CE_before − drop`, i.e. `drop = −upper` with `upper ≥ CE_after − CE_before`.
+Почему абстрактная форма отличается от текста кода: код возвращает float и
+мутирует параметры; предикат называет те же два выхода. `obj θ' ≤ obj θ − drop` —
+это в точности `CE_after ≤ CE_before − drop`, то есть `drop = −upper` при `upper ≥ CE_after − CE_before`.
 
-## (c) Minimal Python diff (in `hagi/unified.py::_maybe_grow`)
+## Ссылки на код
 
-Mechanism copied from `_certified_finite_step`; a complete drop-in
-for the Adam loop at unified.py:423-433 (not yet run — a proposal):
+Минимальный diff на Python (в `hagi/unified.py::_maybe_grow`)
+
+Механизм скопирован из `_certified_finite_step`; полная замена цикла Adam в
+unified.py:423-433 (ещё не запускался — предложение):
 
 ```python
 from hagi.lm import finite_displacement_ce_upper
@@ -91,7 +103,7 @@ def _certified_block_step(m, blk, Xo, yo, eta0, max_backtracks=12):
     return 0.0                                       # HOLD
 ```
 
-Caller, replacing `opt = ...; for _ in range(2): ...`:
+Вызывающий код вместо `opt = ...; for _ in range(2): ...`:
 
 ```python
     # Xo, yo = batch(_np.arange(m.k, min(cut, m.k + 2048)))   # FIXED objective
@@ -103,93 +115,99 @@ Caller, replacing `opt = ...; for _ in range(2): ...`:
     #     ledger["commits"] += d > 0.0; ledger["total_drop"] += d
 ```
 
-Required properties, each mapping to a theorem hypothesis:
+Требуемые свойства, каждое соответствует посылке теоремы:
 
-1. `z0 = m.logits(Xo).detach()` before the trial move; `z1` after.
-2. `upper = finite_displacement_ce_upper(z0, z1, yo)` (import from
+1. `z0 = m.logits(Xo).detach()` до пробного хода; `z1` после.
+2. `upper = finite_displacement_ce_upper(z0, z1, yo)` (импорт из
    `hagi.lm`); `drop = -upper`.
-3. `drop > 1e-12` → COMMIT (keep trial point, return `drop`); else
-   `eta *= 0.5`; after 13 trials restore `snap` and return `0.0`.
-4. `eta` proposal: the JVP variant needs a functional
-   `logits_from_block_params`, which does NOT exist today
-   (`_rope_logits_from_params` covers trunk params only, lm.py:806-824);
-   the diff starts from `eta0 = 3e-3` and relies on backtracking
-   (13 trials = factor down to 1/4096).
-5. **Objective**: `(Xo, yo)` must be ONE FIXED training batch-set for the
-   whole warm-up — e.g. the first 2048 windows of the 90 % train cut
-   (deterministic positions, not `rng.choice`). Batches drawn per step
-   from different minibatches give per-batch certificates that do NOT
-   telescope (`batch_drop_not_global`; the code itself says so at lm.py:1002-1005).
-   Batches resampled per step with `rng.choice` — the current loop —
-   do NOT satisfy this.
-6. **Loop**: replace the 2-epoch Adam loop by up to N certified steps
-   (suggest N = 600, the current bound); stop early when a step HOLDs
-   twice in a row (no progress possible along −∇). Return the ledger
+3. `drop > 1e-12` → COMMIT (оставить пробную точку, вернуть `drop`); иначе
+   `eta *= 0.5`; после 13 проб восстановить `snap` и вернуть `0.0`.
+4. Предложение `eta`: вариант с JVP требует функциональной
+   `logits_from_block_params`, которой сегодня НЕТ
+   (`_rope_logits_from_params` покрывает только параметры ствола, lm.py:806-824);
+   diff стартует с `eta0 = 3e-3` и полагается на backtracking
+   (13 проб = множитель вплоть до 1/4096).
+5. **Целевая функция**: `(Xo, yo)` должны быть ОДНИМ ФИКСИРОВАННЫМ обучающим
+   набором батчей на весь прогрев — например, первые 2048 окон из 90 %
+   обучающего разреза (детерминированные позиции, не `rng.choice`). Батчи,
+   выбираемые на каждом шаге из разных мини-батчей, дают по-батчевые
+   сертификаты, которые НЕ телескопируются (`batch_drop_not_global`; сам код
+   говорит об этом в lm.py:1002-1005).
+   Батчи, переразыгрываемые на каждом шаге через `rng.choice` — как в текущем
+   цикле, — этому НЕ удовлетворяют.
+6. **Цикл**: заменить цикл Adam на 2 эпохи до N сертифицированных шагов
+   (предлагается N = 600, текущая граница); останавливаться раньше, если шаг
+   HOLD дважды подряд (вдоль −∇ прогресс невозможен). Вернуть ledger
    `{"steps", "commits", "total_drop", "obj_start", "obj_end"}`.
-7. **Gate unchanged**: keep `after > before → m.blocks.pop()` (holdout).
-   The theorem is about train-objective; the holdout gate stays a
-   measured, unproven filter on top.
+7. **Гейт без изменений**: сохранить `after > before → m.blocks.pop()` (holdout).
+   Теорема — о train-objective; гейт holdout остаётся измеренным,
+   недоказанным фильтром сверху.
 
-With 1–7, the executed warm-up is literally a `CertifiedFiniteStep`
-trajectory with `obj = CE(Xo, yo)`, `θ` = block params, `n` = number
-of steps; `h0` holds because `Wo = 0` at step 0 makes the block an
-identity (anchors `function_preserving_growth`,
-`lmLogits_grow_identity`) so `obj (θ 0) = fOld` on ANY batch.
+При 1–7 выполненный прогрев — в буквальном смысле траектория
+`CertifiedFiniteStep` с `obj = CE(Xo, yo)`, `θ` = параметры блока, `n` = число
+шагов; `h0` выполняется, потому что `Wo = 0` на шаге 0 делает блок
+тождеством (якоря `function_preserving_growth`,
+`lmLogits_grow_identity`), так что `obj (θ 0) = fOld` на ЛЮБОМ батче.
 
-## (d) What this gives (and what it costs)
+### Что это даёт (и во что обходится)
 
-Gives:
+Даёт:
 
-- obj ≤ fOld is now CERTIFIED, not hypothetical: `warmup_safe`
-  + `warmup_h1_of_certified_steps` on the executed loop, for
-  every verdict of the holdout gate.
-- A real HOLD semantics: a step that cannot be certified leaves the
-  parameters exactly where they were (snapshot restore) — no silent
-  ascent as plain Adam can do.
-- Ledger drop: the warm-up reports certified drops (sum ≥ 0) that the
-  telescope consumes.
+- obj ≤ fOld теперь СЕРТИФИЦИРОВАНО, а не гипотетично: `warmup_safe`
+  + `warmup_h1_of_certified_steps` на выполненном цикле, для
+  каждого вердикта гейта holdout.
+- Настоящая семантика HOLD: шаг, который нельзя сертифицировать, оставляет
+  параметры ровно там, где они были (восстановление снимка) — никакого молчаливого
+  подъёма, какой возможен у простого Adam.
+- Снижение в ledger: прогрев отчитывается сертифицированными снижениями
+  (сумма ≥ 0), которые потребляет телескоп.
 
-Costs (structural, NOT measured — see limits):
+Стоимость (структурная, НЕ измерена — см. границы):
 
-- Per trial: one forward on `(Xo, yo)` for `z1`, one for `z0` per step
-  (reusable across trials), plus `finite_displacement_ce_upper` (one
-  softmax, elementwise). With a JVP `eta` proposal: one extra JVP
-  per step (`torch.autograd.functional.jvp`) — the JVP is only a
-  step-size heuristic; backtracking alone is sound, so the JVP can be
-  skipped at the price of more halving trials.
-- Objective must be the fixed `(Xo, yo)` each step; a larger fixed
-  set costs proportionally more forward compute per step.
+- На пробу: один forward по `(Xo, yo)` для `z1`, один для `z0` на шаг
+  (переиспользуется между пробами), плюс `finite_displacement_ce_upper` (один
+  softmax, поэлементно). При предложении `eta` через JVP: один лишний JVP
+  на шаг (`torch.autograd.functional.jvp`) — JVP лишь эвристика размера шага;
+  одного backtracking достаточно для корректности, так что JVP можно
+  пропустить ценой большего числа проб с делением.
+- Целевая функция должна быть фиксированной `(Xo, yo)` на каждом шаге;
+  больший фиксированный набор стоит пропорционально больше forward-вычислений
+  на шаг.
 
-## (e) Validation criterion
+### Критерий проверки
 
-On every warm-up step log `real_drop = obj_before − obj_after` (float64
-re-evaluated on `(Xo, yo)`) next to the returned `drop`. Accept the port iff:
+На каждом шаге прогрева логировать `real_drop = obj_before − obj_after`
+(перевычисленное в float64 на `(Xo, yo)`) рядом с возвращённым `drop`.
+Принимать перенос iff:
 
-- `real_drop ≥ drop − 1e-6` on EVERY step of a full run;
-- HOLD steps leave params bit-identical (`torch.equal` before/after);
-- `obj_end ≤ obj_start` for the whole warm-up on every `_maybe_grow`
-  call (train objective), independently of the holdout verdict;
-- holdout verdict distribution and grow rate reported (expected to
-  shift — report, no target).
+- `real_drop ≥ drop − 1e-6` на КАЖДОМ шаге полного прогона;
+- шаги HOLD оставляют параметры бит-в-бит теми же (`torch.equal` до/после);
+- `obj_end ≤ obj_start` для всего прогрева при каждом вызове `_maybe_grow`
+  (train objective), независимо от вердикта holdout;
+- распределение вердиктов holdout и частота роста сообщаются (ожидается сдвиг —
+  сообщить, без целевого значения).
 
-## (f) Limits
+## Границы
 
-- (1) Float soundness: the range lemma is exact-arithmetic; the code
-  evaluates it in float32. The validation loop (e) is the runtime
-  soundness check — exactly as for the existing `_certified_finite_step`.
-- (2) `eta` proposal: the JVP route needs a functional logits-over-
-  block-params; absent today, the diff falls back to backtracking from a
-  fixed initial `eta`. The theorem is indifferent (it only reads the
-  COMMIT/HOLD exits).
-- (3) Single objective: the certificate is on `CE(Xo, yo)` only. No
-  claim about the full train distribution, holdout, or other batches
-  (`batch_drop_not_global`). fOld itself is the same objective at step 0.
-- (4) Growth of the FUNCTION is not preserved after step 0 (verdict
-  unchanged): the theorem bounds train-objective, not function
-  distance.
-- (5) Holdout gate stays a measured branch — ACCEPT is not a theorem.
-- (6) Plain Adam often descends faster per wall-clock than a
-  certified step; the proposal trades speed for a proof obligation.
-  Whether growth still happens often enough under certified steps is an
-  EMPIRICAL question for the HAGI_v2 agent (validation (e)).
-- (7) Anchors are frozen in primes; re-verify before port.
+- (1) Корректность в float: лемма о размахе — точная арифметика; код
+  вычисляет её в float32. Проверка корректности во время выполнения — цикл
+  (e), ровно как для существующего `_certified_finite_step`.
+- (2) Предложение `eta`: путь через JVP требует функциональной логиты-по-параметрам-блока;
+  сегодня её нет, diff fallback-ит к backtracking от
+  фиксированного начального `eta`. Теореме это безразлично (она читает только
+  выходы COMMIT/HOLD).
+- (3) Одна целевая функция: сертификат — только на `CE(Xo, yo)`. Никаких
+  утверждений о полном обучающем распределении, holdout или других батчах
+  (`batch_drop_not_global`). Сам fOld — та же целевая функция на шаге 0.
+- (4) Рост ФУНКЦИИ после шага 0 не сохраняется (вердикт прежний):
+  теорема оценивает train-objective, а не расстояние между функциями.
+- (5) Гейт holdout остаётся измеренной веткой — ACCEPT не теорема.
+- (6) Простой Adam часто спускается быстрее по астрономическому времени, чем
+  сертифицированный шаг; предложение меняет скорость на обязательство
+  доказательства. Достаточно ли часто происходит рост при сертифицированных
+  шагах — ЭМПИРИЧЕСКИЙ вопрос для агента HAGI_v2 (проверка (e)).
+- (7) Якоря заморожены в primes; перепроверить перед переносом.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

@@ -1,25 +1,31 @@
-# PROPOSAL 28: importance-weighted token loss (q ∝ |ℓ_b|)
+# PROPOSAL 28 — token loss с весами важности (q ∝ |ℓ_b|)
 
-## Context
+> Назначение: заменить равномерное среднее по позициям несмещённой оценкой с выбором по важности, чтобы платить backward только за информативные позиции.
+> Источник истины: код HAGI_v2 (train_optimal, равномерный CE) и доказательства модуля ResidualMasking (MirrorHedgeMWU).
 
-Today (line 637) `loss = CE(forward_seq(bx).reshape(-1, V), by.reshape(-1))` —
-a uniform mean over all `B·T` positions. Every position costs the same backward
-FLOPs, yet `gradCE_zero_of_onehot` shows positions whose prediction is one-hot
-correct contribute exactly zero gradient. Chen 2020 (MAPNet, arXiv:2008.05333)
-decomposes the gradient variance into a data term and a selection term and shows
-the optimal proposal over positions is proportional to the gradient norm;
-`|ℓ_b|` is its cheap surrogate (loss magnitude ≈ ‖∂ℓ/∂logits‖ for CE).
+## Постановка
 
-## What is proved
+Сегодня (строка 637) `loss = CE(forward_seq(bx).reshape(-1, V), by.reshape(-1))` —
+равномерное среднее по всем позициям `B·T`. Каждая позиция стоит одинаковых
+FLOPs backward, но `gradCE_zero_of_onehot` показывает, что позиции с уже
+верным one-hot предсказанием дают ровно нулевой градиент. Chen 2020 (MAPNet,
+arXiv:2008.05333) раскладывает дисперсию градиента на член данных и член
+отбора и показывает, что оптимальное предложение по позициям пропорционально
+норме градиента; `|ℓ_b|` — его дешёвый суррогат (величина loss ≈ ‖∂ℓ/∂logits‖
+для CE).
 
-- `masked_importance_unbiased`: the estimator `Σ_b m_b·ℓ_b / q_b` with
-  `P(m_b = 1) = q_b > 0` is unbiased for `Σ_b ℓ_b`.
-- `covered_propensity_le`: positions already covered (`ℓ_b = 0`) can be given
-  the minimal propensity without biasing — they contribute nothing.
-- `covered_window_propensity_zero`: a fully covered window gets propensity 0
-  and costs no backward at all.
+## Формулы и якоря Lean
 
-## Minimal diff
+- `masked_importance_unbiased`: оценка `Σ_b m_b·ℓ_b / q_b` при
+  `P(m_b = 1) = q_b > 0` несмещена для `Σ_b ℓ_b`.
+- `covered_propensity_le`: уже покрытым позициям (`ℓ_b = 0`) можно дать
+  минимальную propensity без смещения — они ничего не вносят.
+- `covered_window_propensity_zero`: полностью покрытое окно получает
+  propensity 0 и не стоит никакого backward.
+
+## Ссылки на код
+
+Минимальный diff:
 
 ```python
 # before line 637 (state_carry branch); reuse previous-step per-position CE
@@ -31,15 +37,20 @@ m = (t.rand_like(q) < q).float()                                           # Ber
 loss = ((ce * m) / q).mean()                                               # unbiased, ≤ backward on ~B·T
 ```
 
-**The cap must be 1, not 4**: a Bernoulli mask cannot fire with probability > 1;
-with `q > 1` the effective propensity is `min q 1` and the estimator is biased by
-`1/q` (`ResidualMasking.bernoulli_prop_le_one`; a synthetic check gave mean
-ratio 0.38 with cap 4). With cap 1 and floor 0.05 the estimator is unbiased
-(`clipped_weight_unbiased`), the importance weight is bounded by `1/q_min`
-(`importance_cap_variance_bound`), and positions with
-`q ≈ 0` (covered) are almost never drawn — the masking saving of
-`masked_saving_frac` is recovered *for free* without a separate boost path.
-Regression test: on a batch where half the positions have `ℓ_b = 0`, the
-expected `‖∇‖` matches the full-mean gradient within 2 % over 32 seeds (std/mean ≈ 0.003),
-the backward cost drops by ≈ 70 % (drawn fraction ≈ 0.30 on a CE sample with
-40 % covered tokens; cos(∇̂, ∇) ≥ 0.997 over 32 seeds).
+**Ограничение должно быть 1, а не 4**: маска Бернулли не может срабатывать с
+вероятностью > 1; при `q > 1` эффективная propensity равна `min q 1`, и
+оценка смещена на `1/q` (`ResidualMasking.bernoulli_prop_le_one`;
+синтетическая проверка дала среднее отношение 0.38 при ограничении 4). При
+ограничении 1 и полу 0.05 оценка несмещена
+(`clipped_weight_unbiased`), вес важности ограничен величиной `1/q_min`
+(`importance_cap_variance_bound`), а позиции с
+`q ≈ 0` (покрытые) почти никогда не выбираются — экономия маскировки
+`masked_saving_frac` возвращается *бесплатно* без отдельного пути усиления.
+Регрессионный тест: на батче, где у половины позиций `ℓ_b = 0`, ожидаемое
+`‖∇‖` совпадает с градиентом полного среднего в пределах 2 % по 32 сидам
+(std/mean ≈ 0.003), стоимость backward падает на ≈ 70 % (доля выбранных ≈ 0.30
+на выборке CE с 40 % покрытых токенов; cos(∇̂, ∇) ≥ 0.997 по 32 сидам).
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE) как MixWeights: позиционный вес — это градиент смеси.

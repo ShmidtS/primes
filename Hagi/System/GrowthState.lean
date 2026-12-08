@@ -19,12 +19,12 @@ import Hagi.Learning.TrainingTransition
 set_option linter.style.header false
 
 /-!
-# The unified growth-loop structure
+# Единая структура цикла роста
 
-The growth-loop state, the potential `Φ = energy + protectedRisk`,
-the four stage transitions (grow, merge, joint, compress) and the
-per-stage and composed potential laws. The measured stage effects
-are `h_emp_` inputs: no training or verifier theorem backs them.
+Состояние цикла роста, потенциал `Φ = energy + protectedRisk`,
+четыре перехода стадий (рост, слияние, совместный шаг, сжатие) и
+законы потенциала по стадиям и в композиции. Измеренные эффекты стадий —
+входы `h_emp_`: за ними не стоит никакой теоремы обучения или верификатора.
 -/
 
 open Finset Real InnerProductSpace
@@ -33,15 +33,15 @@ namespace Hagi.System
 
 /-! ## The protected error budget across generations -/
 
-/-- If `reg (t+1) − reg t ≤ epsReg` and
-`spend (t+1) − spend t ≤ b` for all `t < T`, then
-`reg T − reg 0 ≤ T * epsReg` and `spend T − spend 0 ≤ T * b`. -/
+/-- Если `reg (t+1) − reg t ≤ epsReg` и
+`spend (t+1) − spend t ≤ b` для всех `t < T`, то
+`reg T − reg 0 ≤ T * epsReg` и `spend T − spend 0 ≤ T * b`. -/
 theorem protected_generation_budget (T : ℕ) (epsReg b : ℝ)
     (reg spend : ℕ → ℝ)
     (hreg : ∀ t, t < T → reg (t + 1) - reg t ≤ epsReg)
     (hspend : ∀ t, t < T → spend (t + 1) - spend t ≤ b) :
     reg T - reg 0 ≤ T * epsReg ∧ spend T - spend 0 ≤ T * b := by
-  -- standalone telescoping helper
+  -- -- автономная вспомогательная телескопическая лемма
   have hsum : ∀ (T : ℕ) (f : ℕ → ℝ) (c : ℝ),
       (∀ t, t < T → f (t + 1) - f t ≤ c) → f T - f 0 ≤ T * c := by
     intro T
@@ -61,20 +61,20 @@ theorem protected_generation_budget (T : ℕ) (epsReg b : ℝ)
   · exact hsum T reg epsReg hreg
   · exact hsum T spend b hspend
 
-/-! ## The growth-loop semantics
+/-! ## Семантика цикла роста
 
-The state record `GrowthState` with the potential
-`Φ = energy + protectedRisk` (energy = the token-weighted
-reverse-KL certificate; protectedRisk = the protected-domain
-regression budget) and the observation maps verify / measure /
+Запись состояния `GrowthState` с потенциалом
+`Φ = energy + protectedRisk` (energy = сертифицированная по весам токенов
+обратная KL; protectedRisk = бюджет регрессии на защищённом домене)
+и картами наблюдений verify / measure / discover.
 discover. -/
 
 noncomputable section GrowthLoop
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- The measured stage constants of one growth generation:
-η (SafeQP step), L (smoothness), κ (energy curvature), s (grid). -/
+/-- Измеренные константы стадий одного поколения роста:
+η (шаг SafeQP), L (гладкость), κ (кривизна энергии), s (сетка). -/
 structure StageParams where
   /-- SafeQP step size η (analytic: ≤ 1/L). -/
   eta : ℝ
@@ -86,15 +86,15 @@ structure StageParams where
   s : ℝ
 
 structure StageEffects where
-  /-- Grow stage: measured gain, budget cost, protected risk, post energy.
-    -- implementation gap: no concrete expert-synthesis operation. -/
+  /-- Стадия роста: измеренный выигрыш, стоимость бюджета, защищённый риск, энергия после.
+    -- -- пробел реализации: нет конкретной операции синтеза экспертов. -/
   growGain : ℝ
   growCost : ℝ
   growRisk : ℝ
   growEnergy : ℝ
-  /-- Merge stage: post energy and protected risk (F3 mixer; the
-    parameter part is the orthonormal RealF3 mixer path — `reBlock`,
-    orthogonality). -/
+  /-- Стадия слияния: энергия после и защищённый риск (миксер F3;
+       часть параметров — ортонормальный путь миксера RealF3 — `reBlock`,
+       ортогональность). -/
   mergeEnergy : ℝ
   mergeRisk : ℝ
   /-- Merge stage: compute cost. -/
@@ -103,21 +103,21 @@ structure StageEffects where
   jointEnergy : ℝ
   jointRisk : ℝ
   jointCost : ℝ
-  /-- Compress stage: relative quantization distortion (≤ 1/2),
-    post energy, protected risk.
-    -- implementation gap: no concrete Fin-lift of the ternary
-    rounding (`Hagi/Energy/Ternary` is entry-level only). -/
+  /-- Стадия сжатия: относительное искажение квантования (≤ 1/2),
+       энергия после, защищённый риск.
+    -- -- пробел реализации: нет конкретного поднятия до Fin троичного
+       округления (`Hagi/Energy/Ternary` — только входной уровень). -/
   quantErr : ℝ
   compressEnergy : ℝ
   compressRisk : ℝ
   /-- Compress stage: compute cost. -/
   compressCost : ℝ
 
-/-- The growth-loop state: weights, parameters, expert count,
-the measured energy (token-weighted reverse-KL certificate),
-protected risk, budget, the Jensen gap, and the measured
-per-stage energy/risk/cost effect fields (the h_emp_ inputs of
-the stage theorems). -/
+/-- Состояние цикла роста: веса, параметры, число экспертов,
+измеренная энергия (сертифицированная по весам токенов обратная KL),
+защищённый риск, бюджет, зазор Дженсена и измеренные
+поля эффекта энергия/риск/стоимость по стадиям (входы h_emp_
+теорем о стадиях). -/
 structure GrowthState (X : Type*) [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] where
   /-- Compressed weight count. -/
@@ -140,8 +140,8 @@ structure GrowthState (X : Type*) [NormedAddCommGroup X]
   dataField : ℝ
   /-- Capability certificate Γ (`capability_gain_transfer`). -/
   capability : ℝ
-  /-- Verifier trust.
-  -- implementation gap: no verifier/audit-trust theory yet. -/
+  /-- Доверие к верификатору.
+  -- -- пробел реализации: теории доверия верификатору/аудиту пока нет. -/
   verifier : ℝ
   /-- Runtime error bound (the ErrorProp telescope). -/
   runtimeError : ℝ
@@ -151,15 +151,15 @@ structure GrowthState (X : Type*) [NormedAddCommGroup X]
   grad : X
   /-- Measured stage constants. -/
   sp : StageParams
-  /-- The measured per-stage effect fields (h_emp_ inputs),
-  grouped as one record. -/
+  /-- Измеренные поля эффекта по стадиям (входы h_emp_),
+   сгруппированные в одну запись. -/
   effects : StageEffects
 
 /-- The potential `Φ := energy + protectedRisk`. -/
 def potential (S : GrowthState X) : ℝ := S.energy + S.protectedRisk
 
-/-- The certified grow-stage gain (measured field; no
-training theorem backs it). -/
+/-- Сертифицированный выигрыш стадии роста (измеренное поле; никакая
+теорема обучения за ним не стоит). -/
 def gainGrow (S : GrowthState X) : ℝ := S.effects.growGain
 
 /-- The grow-stage Φ-cost (protected risk; budget is outside Φ). -/
@@ -177,10 +177,10 @@ def gainJoint (S : GrowthState X) : ℝ := S.sp.eta * ‖S.stepDir‖ ^ 2 / 2
 /-- The joint-stage Φ-cost (protected risk). -/
 def riskJoint (S : GrowthState X) : ℝ := S.effects.jointRisk
 
-/-- The compress-stage gain: MEASURED energy saving of the
-compression stage (energy before − compressEnergy), not a
-declared zero. If compression does not lower energy, the gain
-is ≤ 0 and the potential bound degrades accordingly. -/
+/-- Выигрыш стадии сжатия: ИЗМЕРЕННАЯ экономия энергии
+стадии сжатия (энергия до − compressEnergy), а не
+объявленный ноль. Если сжатие не понижает энергию, выигрыш
+≤ 0, и оценка потенциала соответственно ухудшается. -/
 def gainCompress (S : GrowthState X) : ℝ :=
   S.energy - S.effects.compressEnergy
 
@@ -190,9 +190,9 @@ def costCompress (S : GrowthState X) : ℝ :=
 
 /-! ### The stage transitions -/
 
-/-- **Grow**: a new generation from frontier data — one expert and
-one budget spend added; the energy/risk effects are the measured
-fields (honest gap: no concrete expert synthesis). -/
+/-- **Рост**: новое поколение из данных фронтира — добавлены один эксперт и
+одна трата бюджета; эффекты энергия/риск — измеренные
+поля (честный пробел: нет конкретного синтеза экспертов). -/
 def grow (S : GrowthState X) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -211,9 +211,9 @@ def grow (S : GrowthState X) : GrowthState X where
   sp := S.sp
   effects := S.effects
 
-/-- **Merge**: the F3-merged pool (parameter path: the orthonormal
-RealF3 mixer); the energy effect is the Concat-adapter gap
-law on `mergeEnergy`. -/
+/-- **Слияние**: пул, слитый через F3 (путь параметров: ортонормальный
+миксер RealF3); эффект энергии — закон зазора адаптера Concat
+на `mergeEnergy`. -/
 def merge (S : GrowthState X) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -232,9 +232,9 @@ def merge (S : GrowthState X) : GrowthState X where
   sp := S.sp
   effects := S.effects
 
-/-- **Joint**: one SafeQP-certified refinement step — the parameter
-update θ ↦ θ − η·d* is CONCRETE (`safeQP_descent` supplies d*); the
-post-step energy is the measured `jointEnergy`. -/
+/-- **Совместный шаг**: один сертифицированный SafeQP шаг уточнения — обновление
+параметров θ ↦ θ − η·d* КОНКРЕТНО (`safeQP_descent` даёт d*); энергия
+после шага — измеренная `jointEnergy`. -/
 def joint (S : GrowthState X) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -253,10 +253,10 @@ def joint (S : GrowthState X) : GrowthState X where
   sp := S.sp
   effects := S.effects
 
-/-- **Compress**: ternary compression of the weights; the weight
-rounding itself is an implementation gap (entry-level theory in
-`Hagi/Energy/Ternary` only), the energy effect is the measured
-`compressEnergy` bounded by `compress_stage`. -/
+/-- **Сжатие**: троичное сжатие весов; само округление
+весов — пробел реализации (теория только входного уровня в
+`Hagi/Energy/Ternary`), эффект энергии — измеренная
+`compressEnergy`, ограниченная через `compress_stage`. -/
 def compress (S : GrowthState X) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -277,24 +277,24 @@ def compress (S : GrowthState X) : GrowthState X where
 
 /-! ### The observation maps -/
 
-/-- The termination certificate: the certified per-cycle Φ-decrease
-(stage sum), the protected-risk spend and the budget spend. -/
+/-- Сертификат завершения: сертифицированное убывание Φ за цикл
+(сумма стадий), трата защищённого риска и трата бюджета. -/
 structure Certificate where
   /-- Certified Φ-decrease per generation (the stage sum). -/
   decrease : ℝ
   /-- Protected-risk spent in the generation. -/
   riskSpend : ℝ
-  /-- Compute budget spent in the generation.
-  Accounting semantics (unified plan §5.4):
-  covers ONLY the growth and joint stages
-  (`growCost + jointCost`); the compression cost
-  `costCompress` is deliberately NOT a budget spend
-  — it enters the Φ-potential through `riskSpend`/
-  `potential_compress` (a penalty, not a resource). -/
+  /-- Вычислительный бюджет, потраченный в поколении.
+   Семантика учёта (единый план §5.4):
+   покрывает ТОЛЬКО стадии роста и совместного шага
+   (`growCost + jointCost`); стоимость сжатия
+  `costCompress` намеренно НЕ является тратой бюджета
+  — она входит в потенциал Φ через `riskSpend`/
+  `potential_compress` (штраф, а не ресурс). -/
   budgetSpend : ℝ
 
-/-- The measurement record: the observable energy/step/gap/risk/
-budget snapshot of the state. -/
+/-- Запись измерения: наблюдаемый снимок состояния по
+энергия/шаг/зазор/риск/бюджет. -/
 structure Metrics where
   energy : ℝ
   stepNorm : ℝ
@@ -302,18 +302,18 @@ structure Metrics where
   risk : ℝ
   budget : ℝ
 
-/-- A controller candidate action, ranked by its Gittins index
-gain/cost (`gittins_index_max`). -/
+/-- Действие-кандидат контроллера, ранжируемое по приросту индекса Гиттинса
+на единицу стоимости (`gittins_index_max`). -/
 structure Candidate where
   /-- Certified gain ΔI of the candidate. -/
   gain : ℝ
   /-- Wall-clock cost ΔT of the candidate. -/
   cost : ℝ
 
-/-- **verify**: the certificate emitted from the state's certified
-quantities — stage sum growGain + G + η‖d*‖²/2 − κs/2. Soundness is
-`certificate_sound`: whenever the stage hypotheses hold, the real
-Φ-decrease is at least the certificate's. -/
+/-- **verify**: сертификат, испускаемый из сертифицированных величин
+состояния — сумма стадий growGain + G + η‖d*‖²/2 − κs/2. Корректность —
+`certificate_sound`: когда гипотезы стадий выполнены, реальное
+убывание Φ не меньше сертификатного. -/
 def verify (S : GrowthState X) : Certificate where
   decrease := S.effects.growGain + S.gap + gainJoint S
       - S.sp.kappa * S.sp.s / 2
@@ -322,7 +322,7 @@ def verify (S : GrowthState X) : Certificate where
   budgetSpend := S.effects.growCost + S.effects.mergeCost
       + S.effects.jointCost + S.effects.compressCost
 
-/-- `verify` unfolds definitionally to the stage sum
+/-- `verify` дефинициально разворачивается в сумму стадий
 `growGain + gap + eta*||stepDir||^2/2 - kappa*s/2`). -/
 theorem verify_decrease (S : GrowthState X) :
     (verify S).decrease
@@ -338,18 +338,18 @@ def measure (S : GrowthState X) : Metrics where
   risk := S.protectedRisk
   budget := S.budget
 
-/-- **discover**: the frontier-growth candidate with its Gittins
-ratio. -- implementation gap: real candidate enumeration (the
-architecture compiler scan) is not formalized; the map returns the
-grow action's certified pair. -/
+/-- **discover**: кандидат роста фронтира с его отношением Гиттинса.
+ -- пробел реализации: реальное перечисление кандидатов (скан
+архитектурного компилятора) не формализовано; карта возвращает
+сертифицированную пару действия роста. -/
 def discover (S : GrowthState X) : Candidate where
   gain := S.effects.growGain
   cost := S.effects.growCost
 
 /-! ### The per-stage potential laws -/
 
-/-- If the measured grow-stage energy descends by the gain
-(h_emp_grow), then Φ decreases by at least
+/-- Если измеренная энергия стадии роста убывает на выигрыш
+(h_emp_grow), то Φ убывает не менее чем на
 `gainGrow − riskGrow`. -/
 theorem potential_grow (S : GrowthState X)
     (h_emp_grow : S.effects.growEnergy ≤ S.energy - gainGrow S) :
@@ -361,14 +361,14 @@ theorem potential_grow (S : GrowthState X)
   have hcg : riskGrow S = S.effects.growRisk := rfl
   linarith
 
-/-- If the measured merge-stage energy descends by the gap
-(h_emp_merge), then Φ decreases by at least
+/-- Если измеренная энергия стадии слияния убывает на зазор
+(h_emp_merge), то Φ убывает не менее чем на
 `gainMerge − riskMerge`. -/
 theorem potential_merge (S : GrowthState X)
     (h_emp_merge : S.effects.mergeEnergy ≤ S.energy - gainMerge S) :
     potential (merge S) - potential S ≤ -gainMerge S + riskMerge S := by
-  -- the content is `merge_stage` (Emerged ≤ Emean − G); the sign
-  -- G ≥ 0 is the Concat adapter's — no free parameter
+  -- -- содержание — `merge_stage` (Emerged ≤ Emean − G); знак
+  -- -- G ≥ 0 принадлежит адаптеру Concat — свободного параметра нет
   have hp : potential (merge S)
       = S.effects.mergeEnergy + (S.protectedRisk + S.effects.mergeRisk) := rfl
   have hps : potential S = S.energy + S.protectedRisk := rfl
@@ -376,9 +376,9 @@ theorem potential_merge (S : GrowthState X)
   have hcm : riskMerge S = S.effects.mergeRisk := rfl
   linarith
 
-/-- With `0 < L`, `0 ≤ eta ≤ 1/L`, the SafeQP descent
-hypothesis, and the smoothness premise (h_emp_), Φ decreases
-by at least `gainJoint − riskJoint`. -/
+/-- При `0 < L`, `0 ≤ eta ≤ 1/L`, гипотезе спуска SafeQP
+и посылке гладкости (h_emp_) Φ убывает
+не менее чем на `gainJoint − riskJoint`. -/
 theorem potential_joint (S : GrowthState X)
     (hL : 0 < S.sp.L) (heta : S.sp.eta ≤ 1 / S.sp.L) (heta0 : 0 ≤ S.sp.eta)
     (hdescent : ‖S.stepDir‖ ^ 2 ≤ ⟪S.grad, S.stepDir⟫_ℝ)
@@ -394,9 +394,9 @@ theorem potential_joint (S : GrowthState X)
   have hcj : riskJoint S = S.effects.jointRisk := rfl
   linarith
 
-/-- With the compress-stage premises (h_emp_ distortion and
-Lipschitz bounds), Φ increases by at most
-`costCompress` (gain side zero). -/
+/-- При посылках стадии сжатия (h_emp_ — искажение и
+оценки Липшица) Φ возрастает не более чем
+на `costCompress` (выигрышная сторона ноль). -/
 theorem potential_compress (S : GrowthState X)
     (hkappa : 0 ≤ S.sp.kappa) (hs : 0 ≤ S.sp.s) (hdn : 0 ≤ S.effects.quantErr)
     (h_emp_dist : S.effects.quantErr ≤ 1 / 2)
@@ -416,9 +416,9 @@ theorem potential_compress (S : GrowthState X)
 
 /-! ### The composed generation -/
 
-/-- Under the chained stage premises (h_emp_ per stage, measured
-against the previous stage's output), one full generation
-grow → merge → joint → compress satisfies
+/-- При сцепленных посылках стадий (h_emp_ для каждой стадии, измеренных
+относительно выхода предыдущей стадии) одно полное поколение
+grow → merge → joint → compress удовлетворяет
 `Φ' − Φ ≤ −(growGain + gap + eta·‖stepDir‖²/2) +
 (growRisk + mergeRisk + jointRisk + costCompress)`. -/
 theorem growth_cycle_potential (S : GrowthState X)
@@ -436,11 +436,11 @@ theorem growth_cycle_potential (S : GrowthState X)
     potential (compress (joint (merge (grow S)))) - potential S
       ≤ -(S.effects.growGain + gainMerge S + gainJoint S)
         + (S.effects.growRisk + S.effects.mergeRisk + S.effects.jointRisk + costCompress S) := by
-  -- numeric content: the underlying stage theorems on the chained
-  -- post energies (the composition point, as in macro_step_decrease)
+  -- -- числовое содержание: лежащие в основе теоремы о стадиях на сцепленных
+  -- -- энергиях после (точка композиции, как в macro_step_decrease)
   have hg : S.effects.growEnergy ≤ S.energy - S.effects.growGain := h_emp_grow
   have hm : S.effects.mergeEnergy ≤ S.effects.growEnergy - S.gap := h_emp_merge
-  -- the gap sign enters through merge_stage (Emerged ≤ Emean with G ≥ 0)
+  -- -- знак зазора входит через merge_stage (Emerged ≤ Emean при G ≥ 0)
   have hmw : S.effects.mergeEnergy ≤ S.effects.growEnergy :=
     Hagi.Foundations.merge_stage S.effects.growEnergy S.gap S.effects.mergeEnergy h_emp_merge hgap
   have hj : S.effects.jointEnergy
@@ -454,7 +454,7 @@ theorem growth_cycle_potential (S : GrowthState X)
     Hagi.Foundations.compress_stage S.sp.kappa S.sp.s S.effects.quantErr
       S.effects.compressEnergy S.effects.jointEnergy
       hkappa hs hdn h_emp_dist h_emp_lip
-  -- the transition algebra: the composed potential telescopes
+  -- -- алгебра переходов: составной потенциал телескопируется
   have hp : potential (compress (joint (merge (grow S))))
       = S.effects.compressEnergy + (S.protectedRisk + S.effects.growRisk + S.effects.mergeRisk
         + S.effects.jointRisk + S.effects.compressRisk) := rfl
@@ -464,9 +464,9 @@ theorem growth_cycle_potential (S : GrowthState X)
   have hgm : gainMerge S = S.gap := rfl
   linarith
 
-/-- Under the same stage premises as `growth_cycle_potential`,
-the real Φ-decrease dominates the `verify` certificate's
-`decrease` minus its declared `riskSpend`. -/
+/-- При тех же посылках стадий, что `growth_cycle_potential`,
+реальное убывание Φ доминирует `decrease` сертификата
+`verify` минус его объявленный `riskSpend`. -/
 theorem certificate_sound (S : GrowthState X)
     (hgap : 0 ≤ S.gap)
     (h_emp_grow : S.effects.growEnergy ≤ S.energy - S.effects.growGain)
@@ -494,7 +494,7 @@ theorem certificate_sound (S : GrowthState X)
   have hcc : costCompress S = S.sp.kappa * S.sp.s / 2 + S.effects.compressRisk := rfl
   linarith
 
-/-- The composed budget after one generation equals
+/-- Составной бюджет после одного поколения равен
 `S.budget − (verify S).budgetSpend`. -/
 theorem budget_account (S : GrowthState X) :
     (compress (joint (merge (grow S)))).budget
@@ -509,11 +509,11 @@ theorem budget_account (S : GrowthState X) :
 
 /-! ### StageCertificate -/
 
-/-- The one-generation stage certificate: the potentials before
-and after the composed generation plus the verifier certificate
-it emits. Contiguity of a trajectory of such certificates is a
-premise of `stage_certificate_telescope` (no hidden state
-identity). -/
+/-- Сертификат стадий одного поколения: потенциалы до
+и после составного поколения плюс сертификат верификатора,
+который он испускает. Смежность траектории таких сертификатов —
+посылка `stage_certificate_telescope` (без скрытого тождества
+состояний). -/
 structure StageCertificate where
   /-- Φ of the state before the generation. -/
   before : ℝ
@@ -522,17 +522,17 @@ structure StageCertificate where
   /-- The emitted verifier certificate (decrease/riskSpend/budgetSpend). -/
   cert : Certificate
 
-/-- `stageCertificate S`: the certificate of one composed
-generation on `S`. -/
+/-- `stageCertificate S`: сертификат одного составного
+поколения на `S`. -/
 def stageCertificate (S : GrowthState X) : StageCertificate where
   before := potential S
   after := potential (compress (joint (merge (grow S))))
   cert := verify S
 
-/-- **Soundness of the stage certificate**: under exactly the
-stage premises of `certificate_sound`, the recorded after-potential
-is at most the before-potential minus the certified decrease plus
-the certified risk spend. -/
+/-- **Корректность сертификата стадий**: ровно при
+посылках стадий `certificate_sound` записанный потенциал после
+не превосходят потенциала до минус сертифицированное убывание плюс
+сертифицированная трата риска. -/
 theorem stage_certificate_sound (S : GrowthState X)
     (hgap : 0 ≤ S.gap)
     (h_emp_grow : S.effects.growEnergy ≤ S.energy - S.effects.growGain)
@@ -552,11 +552,11 @@ theorem stage_certificate_sound (S : GrowthState X)
   certificate_sound S hgap h_emp_grow h_emp_merge hL heta heta0 hdescent
     h_emp_smooth hkappa hs hdn h_emp_dist h_emp_lip
 
-/-- **The telescope over a contiguous certificate trajectory**:
-if every generation's stage certificate is sound and the chain is
-contiguous (`before (t+1) = after t`), the final potential is at
-most the initial one minus the summed certified decreases plus the
-summed risk spends. -/
+/-- **Телескоп по смежной траектории сертификатов**:
+если сертификат стадий каждого поколения корректен и цепочка
+смежна (`before (t+1) = after t`), конечный потенциал не
+более начального минус сумма сертифицированных убываний плюс
+сумма трат риска. -/
 theorem stage_certificate_telescope {T : ℕ} (cs : ℕ → StageCertificate)
     (hT : 0 < T)
     (hcontig : ∀ t, t + 1 < T → (cs (t + 1)).before = (cs t).after)
@@ -566,8 +566,8 @@ theorem stage_certificate_telescope {T : ℕ} (cs : ℕ → StageCertificate)
     (cs (T - 1)).after ≤ (cs 0).before
       - ∑ t ∈ Finset.range T, ((cs t).cert).decrease
       + ∑ t ∈ Finset.range T, ((cs t).cert).riskSpend := by
-  -- the chain identity: the final after-potential is the initial
-  -- before-potential plus the summed per-certificate steps
+  -- -- тождество цепочки: конечный потенциал после — это начальный
+  -- -- потенциал до плюс сумма шагов по сертификатам
   have hsum : (cs (T - 1)).after = (cs 0).before
       + ∑ t ∈ Finset.range T, ((cs t).after - (cs t).before) := by
     revert hsound
@@ -598,7 +598,7 @@ theorem stage_certificate_telescope {T : ℕ} (cs : ℕ → StageCertificate)
             have hidx2 : T + 1 - 1 = T := by omega
             rw [hidx2, Finset.sum_range_succ]
             linarith
-  -- each step is bounded by its certificate
+  -- -- каждый шаг ограничен своим сертификатом
   have hsteps : ∀ t ∈ Finset.range T,
       (cs t).after - (cs t).before
         ≤ -((cs t).cert).decrease + ((cs t).cert).riskSpend :=
@@ -619,12 +619,12 @@ theorem stage_certificate_telescope {T : ℕ} (cs : ℕ → StageCertificate)
 end GrowthLoop
 
 /--
-`termination_from_telescope`: if every certified generation
-decreases the potential by at least `ε` while spending at most
-`r < ε` risk, then the number of generations is bounded by
-`(Φ₀ − φmin)/(ε − r)`: the loop cannot run forever. This is
-the composition of `stage_certificate_telescope` with a
-Lyapunov step bound (cf. `lyapunov_termination_fin`).
+`termination_from_telescope`: если каждое сертифицированное поколение
+уменьшает потенциал не менее чем на `ε`, тратя не более
+`r < ε` риска, то число поколений ограничено величиной
+`(Φ₀ − φmin)/(ε − r)`: цикл не может работать вечно. Это
+композиция `stage_certificate_telescope` с оценкой шагов
+по Ляпунову (ср. `lyapunov_termination_fin`).
 -/
 theorem termination_from_telescope {T : ℕ} (cs : ℕ → StageCertificate)
     (φmin ε r : ℝ)

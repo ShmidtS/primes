@@ -1,9 +1,14 @@
-# UPSTREAM-SVD — Flywheel SVD Mathlib-вклад подготовка
+# UPSTREAM-SVD — подготовка вклада Flywheel SVD в Mathlib
+
+> Назначение: паспорт подготовки пакета `Hagi/External/Flywheel/` к предложению в Mathlib: инвентарь, карта зависимостей, кандидаты, приоритеты, чек-лист.
+> Источник истины: сам каталог Hagi/External/Flywheel/ и локальный чекаут Mathlib rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842 (= scripts/mathlib-rev.txt); проверки отсутствия в Mathlib — rg по чекауту, перед подачей PR перепроверять на свежем master.
 
 Паспорт подготовки пакета `Hagi/External/Flywheel/` к предложению
 в Mathlib. Проверка отсутствия выполнена rg по локальному
 чекбауту Mathlib rev fc4f59e577feb1a4956671bc04ac18aaaf8cd842
 (= scripts/mathlib-rev.txt, 2026-11); перед подачей PR перепроверить
+на свежем master.
+
 на свежем master.
 
 Лицензия: файл LICENSE репо — Apache 2.0; заголовки Flywheel:

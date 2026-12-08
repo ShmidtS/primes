@@ -1,17 +1,24 @@
-# PROPOSAL 35: certified worst-domain gate (radius with α/n) instead of a point threshold
+# PROPOSAL 35 — сертифицированный гейт худшего домена (радиус с α/n) вместо точечного порога
 
-## Why the point threshold fails at scale
+> Назначение: сравнивать сертифицированный рост (рост минус радиус EB с Бонферрони по доменам) вместо точечного порога.
+> Источник истины: код HAGI_v2 (_worst_exceeds, paired_margin_eb) и доказательство worst_gate_false_rollback_le; числа — измерения код-агента.
 
-The per-domain mean over `w` windows has noise `σ/√w`; the code's measurement
-(0.16 nat at w = 16) gives σ ≈ 0.64. One-sided `P(mean > 0.25)` per domain is
-0.059 at w = 16 and ≈ 0 at w = 237; over 138 domains (`worst_gate_false_rollback_le`)
-the probability that *some* domain trips by noise is **≈ 1.0** at w = 16 —
-exactly the observed false rollbacks — and ≈ 0 at w = 237.
+## Постановка
 
-## Minimal, trajectory-neutral diff
+Почему точечный порог отказывает в масштабе
 
-Use the radius the code already has (`paired_margin_eb`) with Bonferroni over the
-measured domains, and compare the *certified* growth:
+Среднее по домену по `w` окнам имеет шум `σ/√w`; измерение кода
+(0.16 nat при w = 16) даёт σ ≈ 0.64. Одностороннее `P(mean > 0.25)` на домен
+равно 0.059 при w = 16 и ≈ 0 при w = 237; по 138 доменам (`worst_gate_false_rollback_le`)
+вероятность того, что *какой-то* домен сработает на шуме, — **≈ 1.0** при
+w = 16 — ровно наблюдаемые ложные откаты — и ≈ 0 при w = 237.
+
+## Ссылки на код
+
+Минимальный, нейтральный для траектории diff
+
+Использовать радиус, который уже есть в коде (`paired_margin_eb`), с
+Бонферрони по измеряемым доменам и сравнивать *сертифицированный* рост:
 
 ```python
 def _worst_exceeds(self, pre_layout, source):
@@ -21,11 +28,12 @@ def _worst_exceeds(self, pre_layout, source):
     return grow - r > self.WORST_TOL_ROLLBACK               # was: grow > tol
 ```
 
-Then `HAGI_OLD_GATE_WINDOWS` can go back to 2048 (or 4096): the radius at
-w = 16 is 0.16, so `grow − r > 0.25` requires a true growth > 0.41 — no false
-rollbacks at the old budget; at 32768 the gate sees true growths > 0.29.
+Тогда `HAGI_OLD_GATE_WINDOWS` можно вернуть к 2048 (или 4096): радиус при
+w = 16 равен 0.16, поэтому `grow − r > 0.25` требует истинного роста > 0.41 —
+без ложных откатов при старом бюджете; при 32768 гейт видит истинные росты
+> 0.29.
 
-## Regression test (numbers verified standalone)
+### Регрессионный тест (числа проверены отдельно)
 
 ```python
 def test_worst_gate_certified_no_false_rollback():
@@ -39,36 +47,46 @@ def test_worst_gate_certified_no_false_rollback():
     assert trips == 0          # point threshold: ~138 × 0.059 × 50 ≈ 400 false trips
 ```
 
-## Measured with the real `paired_margin_eb` (σ = 0.64, 138 domains, 40 trials)
+## Измерения
 
-- **w**: 16; **radius (α/138)**: **2.088**; **point-threshold false trips / 5520**: 319 (5.8 %); **certified trips**: 0
-- **w**: 64; **radius (α/138)**: 0.779; **point-threshold false trips / 5520**: 7; **certified trips**: 0
-- **w**: 128; **radius (α/138)**: 0.509; **point-threshold false trips / 5520**: 0; **certified trips**: 0
-- **w**: 237; **radius (α/138)**: 0.322; **point-threshold false trips / 5520**: 0; **certified trips**: 0
+Измерено с реальным `paired_margin_eb` (σ = 0.64, 138 доменов, 40 проб):
 
-The point threshold fails exactly as predicted, and the certified gate never
-trips on noise. **But** with Bonferroni over 138 domains and only 16 windows the
-bias term `2·b·L/n` dominates (L = ln(2·138/0.05) ≈ 8.6, b = max|x|): the radius
-is 2.09 nat, so a *true* growth would have to exceed 2.34 to roll back — the
-gate becomes blind in the other direction. The certified form is therefore only
-usable from w ≈ 64 (radius 0.78 → true growth > 1.0) and comfortable from
-w ≈ 128 (0.51 → 0.76).
+| w | радиус (α/138) | ложные срабатывания точечного порога / 5520 | сертифицированные срабатывания |
+| --- | --- | --- | --- |
+| 16 | **2.088** | 319 (5.8 %) | 0 |
+| 64 | 0.779 | 7 | 0 |
+| 128 | 0.509 | 0 | 0 |
+| 237 | 0.322 | 0 | 0 |
 
-**Revised recommendation:** keep `HAGI_OLD_GATE_WINDOWS` such that w ≥ 128
-(budget 32768 at n = 138 is right) *and* switch the comparison to
-`grow − paired_margin_eb(diff, n_states=min(n_dom, 16)) > tol`; capping the
-Bonferroni count at 16 trades a provable ≤ 16·α for a usable radius
-(`worst_gate_false_rollback_le` with m = 16). The point threshold at w = 237 is
-already noise-free in this simulation; the certified comparison is what keeps it
-so when the domain count grows.
+Точечный порог отказывает ровно как предсказано, а сертифицированный гейт
+никогда не срабатывает на шуме. **Но** при Бонферрони по 138 доменам и всего
+16 окнах доминирует член смещения `2·b·L/n` (L = ln(2·138/0.05) ≈ 8.6, b = max|x|):
+радиус равен 2.09 nat, поэтому *истинный* рост должен превысить 2.34, чтобы
+произошёл откат — гейт слепнет в другую сторону. Поэтому сертифицированная
+форма применима только от w ≈ 64 (радиус 0.78 → истинный рост > 1.0) и
+комфортна от w ≈ 128 (0.51 → 0.76).
 
-## Code-side (working tree, cycle 132): `HAGI_WORST_GATE_MARGIN` with `WORST_GATE_BONF = 16`
+**Уточнённая рекомендация:** держать `HAGI_OLD_GATE_WINDOWS` так, чтобы
+w ≥ 128 (бюджет 32768 при n = 138 правилен), *и* переключить сравнение на
+`grow − paired_margin_eb(diff, n_states=min(n_dom, 16)) > tol`; ограничение
+счёта Бонферрони числом 16 меняет доказуемое ≤ 16·α на приемлемый радиус
+(`worst_gate_false_rollback_le` при m = 16). Точечный порог при w = 237 в этой
+симуляции уже свободен от шума; сертифицированное сравнение сохраняет это и
+при росте числа доменов.
 
-Radii with the real `paired_margin_eb`, σ = 0.64: w = 128 → 0.344 (Bonferroni 16)
-vs 0.425 (138); w = 237 → 0.287 vs 0.355. At the 32768 budget (w = 237 at n = 138)
-the certified gate rolls back on a *certified* growth > 0.25 + 0.29 = 0.54 with a
-false-rollback bound of 16·α (`worst_gate_false_rollback_le`, m = 16), while the
-point threshold trips on noise at 5.8 % per domain at w = 16. The switch is
-currently off by default (`HAGI_WORST_GATE_MARGIN=0`); turning it on is
-trajectory-neutral (rollback-time only) and should pass the same persistence-style
-test as 26/3c19a8c: zero true growth ⇒ zero rollbacks over 40 trials.
+### На стороне кода (рабочее дерево, цикл 132): `HAGI_WORST_GATE_MARGIN` с `WORST_GATE_BONF = 16`
+
+Радиусы с реальным `paired_margin_eb`, σ = 0.64: w = 128 → 0.344 (Бонферрони
+16) против 0.425 (138); w = 237 → 0.287 против 0.355. При бюджете 32768
+(w = 237 при n = 138) сертифицированный гейт откатывает при *сертифицированном*
+росте > 0.25 + 0.29 = 0.54 с оценкой ложного отката 16·α
+(`worst_gate_false_rollback_le`, m = 16), тогда как точечный порог
+срабатывает на шуме в 5.8 % на домен при w = 16. Переключатель сейчас по
+умолчанию выключен (`HAGI_WORST_GATE_MARGIN=0`); его включение нейтрально для
+траектории (только время отката) и должно пройти тот же тест в стиле
+сохраняемости, что и 26/3c19a8c: нулевой истинный рост ⇒ ноль откатов за 40
+проб.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

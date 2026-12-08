@@ -1,24 +1,29 @@
-# PROPOSAL: scale the EB delta by the number of checks on the current holdout
+# PROPOSAL 21 — масштабирование дельты EB по числу проверок на текущем holdout
 
-Module: `Hagi/Probability/PairedGain.lean`
+> Назначение: разделить бюджет дельты EB между проверками, которые переиспользуют один хвост holdout.
+> Источник истины: код HAGI_v2 (unified.py) и доказательства модуля Hagi/Probability/PairedGain.lean.
 
-**Changed algorithm: YES — one argument at two call sites (unified.py:548, :916).**
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — один аргумент в двух местах вызова (unified.py:548, :916).**
 
-HAGI_v2 414ede5 (PROPOSAL 13) certifies adapters with
-`paired_margin_eb(d, n_states, delta = 0.01)`. The bound is per call on the
-holdout tail. The same tail is reused across ingests, so the probability that
-*some* check falsely admits over a run is `M·0.01` (`admit_false_union_le`):
-void after 100 checks.
+HAGI_v2 414ede5 (PROPOSAL 13) сертифицирует адаптеры через
+`paired_margin_eb(d, n_states, delta = 0.01)`. Оценка — на вызов, на хвосте
+holdout. Один и тот же хвост переиспользуется между инджестами, поэтому
+вероятность того, что *какая-то* проверка за прогон ложно примет, равна
+`M·0.01` (`admit_false_union_le`): пусто после 100 проверок.
 
-## What is proved
+## Формулы и якоря Lean
 
-- `prodPq_union_le_sum`: `P(∃ r, A r) ≤ ∑ α r` for checks with individual
-  levels `α r` on one sample.
-- `delta_budget_scaled`: with `α r = δ₀ / M` the total is `≤ δ₀` for every `M`.
+Модуль: `Hagi/Probability/PairedGain.lean`
 
-## Minimal diff (sketch)
+- `prodPq_union_le_sum`: `P(∃ r, A r) ≤ ∑ α r` для проверок с индивидуальными
+  уровнями `α r` на одной выборке.
+- `delta_budget_scaled`: при `α r = δ₀ / M` сумма `≤ δ₀` для всякого `M`.
+
+## Ссылки на код
+
+Минимальный diff (эскиз):
 
 ```python
 # unified.py: keep a per-holdout counter of EB checks
@@ -29,5 +34,9 @@ void after 100 checks.
 # (new domain appended): the new tail is a fresh sample, the budget restarts.
 ```
 
-Alternative without a counter: spend `delta = 0.01 / 2^k` on the k-th check
-(doubling budget — total still `≤ 0.01`, simpler bookkeeping).
+Альтернатива без счётчика: тратить `delta = 0.01 / 2^k` на k-ю проверку
+(удваивающийся бюджет — сумма всё равно `≤ 0.01`, учёт проще).
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING).

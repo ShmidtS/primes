@@ -8,74 +8,74 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic
 
 /-!
-# The variance-adaptive cross-entropy majorizer (tight Bennett bound)
+# Адаптивный по дисперсии мажоризатор перекрёстной энтропии (точная оценка Беннетта)
 
-The range
-majorizer `Hagi.Energy.lse_shift_upper` bounds the lse shift by
-`r ^ 2 / 8`, which uses only the RANGE of the logit displacement and
-ignores the variance under the target distribution.  Near the end of
-training the soft target concentrates (one-hot limit), the variance
-of the displacement under `smax x` collapses, but the range does not
-— certified steps stay unjustifiably small.
+Мажоризатор по размаху
+`Hagi.Energy.lse_shift_upper` ограничивает сдвиг lse величиной
+`r ^ 2 / 8`, что использует только РАЗМАХ смещения логитов и
+игнорирует дисперсию под целевым распределением.  Ближе к концу
+обучения мягкая цель концентрируется (предел one-hot), дисперсия
+смещения под `smax x` схлопывается, а размах нет —
+сертифицированные шаги остаются неоправданно малыми.
 
-CANON (tight): with the exact Bennett multiplier
+КАНОН (точный): с точным множителем Беннетта
 `kappa r = (Real.exp r - 1 - r) / r ^ 2`,
 
 `log (∑ v, exp (y v)) ≤ log (∑ v, exp (x v)) + ⟨smax x, y − x⟩
   + kappa r * varWeight (smax x) (y − x)`
 
-with `1/2 ≤ kappa r ≤ Real.exp r` on `r > 0` (`kappa_ge_half`,
-`kappa_le_expR`; monotone `kappa_mono`).  Every WEAK theorem of this
-module (the family with the multiplier `Real.exp r` and the
-weaker hypothesis `0 ≤ r` in place of `0 < r`) is a one-step
-CONSEQUENCE of its tight twin via `kappa_le_expR` plus the
-degenerate `r = 0` case (constant displacement, zero variance) —
-no parallel proofs are maintained.
+с `1/2 ≤ kappa r ≤ Real.exp r` на `r > 0` (`kappa_ge_half`,
+`kappa_le_expR`; монотонный `kappa_mono`).  Каждая СЛАБАЯ теорема этого
+модуля (семейство с множителем `Real.exp r` и более слабой
+гипотезой `0 ≤ r` вместо `0 < r`) — одношаговое
+СЛЕДСТВИЕ своего точного двойника через `kappa_le_expR` плюс
+вырожденный случай `r = 0` (постоянное смещение, нулевая дисперсия) —
+параллельные доказательства не поддерживаются.
 
-The mechanism is deliberately series-free:
+Механизм намеренно без рядов:
 
-- `kappa_mono` via `exp_aux_N_nonneg`: `N t = e ^ t * (t − 2) + t + 2`
-  has `N 0 = N' 0 = 0`, `N'' t = t * e ^ t ≥ 0` — Lagrange MVT twice;
-- positive side: Taylor–Lagrange of order two for `exp` via TWO
-  applications of Lagrange's MVT (`exp_split_mvt`);
-- negative side: the algebraic identity
-  `(1 − u + u ^ 2 / 2) * (1 + u + u ^ 2 / 2) = 1 + u ^ 4 / 4`
-  on top of `Real.quadratic_le_exp_of_nonneg`.
+- `kappa_mono` через `exp_aux_N_nonneg`: `N t = e ^ t * (t − 2) + t + 2`
+   имеет `N 0 = N' 0 = 0`, `N'' t = t * e ^ t ≥ 0` — теорема Лагранжа (MVT) дважды;
+- положительная сторона: Тейлор–Лагранж второго порядка для `exp` через ДВА
+   применения MVT Лагранжа (`exp_split_mvt`);
+- отрицательная сторона: алгебраическое тождество
+   `(1 − u + u ^ 2 / 2) * (1 + u + u ^ 2 / 2) = 1 + u ^ 4 / 4`
+   поверх `Real.quadratic_le_exp_of_nonneg`.
 
-## Main results (tight canon; weak twins follow)
+## Основные результаты (точный канон; слабые двойники — следствия)
 
-- `varMgf_le_tight` — the variance-sensitive CGF (Bennett) bound
-  `log (∑ q v * exp (g v)) ≤ μ + kappa R * varWeight q g` for
-  centered-at-μ weightings with range at most `R > 0`; weak
-  `varMgf_le` (`Real.exp R`, `0 ≤ R`) is its consequence.
-- `lse_shift_upper_var_tight` — the adaptive twin of
-  `Hagi.Energy.lse_shift_upper`; weak `lse_shift_upper_var` follows.
-- `ceOneHot_next_le_adaptive_tight` — the CE step majorizer with
-  curvature `ceAdaptiveCurvTight`, valid for step sizes `η ∈ [0, 1]`
-  (the cap is honest: the Bennett curvature `kappa (η * R)` is NOT
-  uniform in `η`, so the `UniversalSafeStep` all-η law cannot hold
-  with a Bennett-type constant; `kappa_mono` dominates `kappa (η * R)`
-  by `kappa R` for `η ≤ 1`); weak `ceOneHot_next_le_adaptive`
-  (`Real.exp R` multiplier) is its consequence.
-- `adaptive_descent` / `ce_adaptive_descent_tight` (and the weak
-  `ce_adaptive_descent`) — the safe step `η* = A / (2 * C)` with drop
-  `A ^ 2 / (4 * C)` whenever `A / (2 * C) ≤ 1` (quadratic
-  minimization, `universal_descent` algebra at bounded η).
-- `ce_adaptive_drop_dominates_tight` (and the weak twin) — under
-  `varWeight ≤ R ^ 2 / (8 * kappa R)` the adaptive drop dominates
-  the range drop `2 * A ^ 2 / R ^ 2` of `singleSampleStep`.
-- `ceOneHot_next_le_linear_of_zero_var_tight` (and the weak twin) —
-  at concentrated targets (zero variance) the curvature term
-  vanishes and the majorizer is exactly linear for every `η ≤ 1`.
+- `varMgf_le_tight` — чувствительная к дисперсии оценка CGF (Беннетт)
+   `log (∑ q v * exp (g v)) ≤ μ + kappa R * varWeight q g` для
+   весов с центром в μ и размахом не более `R > 0`; слабая
+   `varMgf_le` (`Real.exp R`, `0 ≤ R`) — её следствие.
+- `lse_shift_upper_var_tight` — адаптивный двойник
+   `Hagi.Energy.lse_shift_upper`; слабая `lse_shift_upper_var` — следствие.
+- `ceOneHot_next_le_adaptive_tight` — мажоризатор шага CE с
+   кривизной `ceAdaptiveCurvTight`, верный для размеров шага `η ∈ [0, 1]`
+   (ограничение честное: кривизна Беннетта `kappa (η * R)` НЕ
+   равномерна по `η`, поэтому закон `UniversalSafeStep` для всех η не может выполняться
+   с константой типа Беннетта; `kappa_mono` доминирует `kappa (η * R)`
+   через `kappa R` при `η ≤ 1`); слабая `ceOneHot_next_le_adaptive`
+   (множитель `Real.exp R`) — её следствие.
+- `adaptive_descent` / `ce_adaptive_descent_tight` (и слабый
+   `ce_adaptive_descent`) — безопасный шаг `η* = A / (2 * C)` с падением
+   `A ^ 2 / (4 * C)` всякий раз, когда `A / (2 * C) ≤ 1` (квадратичная
+   минимизация, алгебра `universal_descent` при ограниченном η).
+- `ce_adaptive_drop_dominates_tight` (и слабый двойник) — при
+   `varWeight ≤ R ^ 2 / (8 * kappa R)` адаптивное падение доминирует
+  над падением по размаху `2 * A ^ 2 / R ^ 2` из `singleSampleStep`.
+- `ceOneHot_next_le_linear_of_zero_var_tight` (и слабый двойник) —
+   при концентрированных целях (нулевая дисперсия) член кривизны
+   исчезает, и мажоризатор в точности линеен для каждого `η ≤ 1`.
 
-## Limit
+## Ограничение
 
-The adaptive bound is NOT uniformly better than the range bound:
-Popoviciu allows `varWeight ≤ R ^ 2 / 4` while the domination
-threshold (tight) is `R ^ 2 / (8 * kappa R)`, which shrinks as `R`
-grows.  For diffuse targets and large ranges the range majorizer
-wins; for concentrated targets (the training-end regime this module
-targets) the adaptive one wins.
+Адаптивная оценка НЕ равномерно лучше оценки по размаху:
+Поповичиу допускает `varWeight ≤ R ^ 2 / 4`, тогда как порог доминирования
+(точный) есть `R ^ 2 / (8 * kappa R)`, который сужается с ростом `R`.
+Для рассеянных целей и больших размахов побеждает мажоризатор по размаху;
+для концентрированных целей (режим конца обучения, на который нацелен этот модуль)
+побеждает адаптивный.
 -/
 
 set_option relaxedAutoImplicit false
@@ -86,8 +86,8 @@ open Finset Real
 
 /-! ## The weighted variance functional -/
 
-/-- Weighted variance of `f` under weights `q` (finite sums, no
-measure theory): `varWeight q f = ∑ v, q v * (f v − ∑ w, q w * f w) ^ 2`. -/
+/-- Взвешенная дисперсия `f` под весами `q` (конечные суммы, без
+теории меры): `varWeight q f = ∑ v, q v * (f v − ∑ w, q w * f w) ^ 2`. -/
 
 noncomputable def varWeight {V : Type} [Fintype V] (q f : V → ℝ) : ℝ :=
   ∑ v, q v * (f v - ∑ w, q w * f w) ^ 2
@@ -100,8 +100,8 @@ theorem varWeight_nonneg {V : Type} [Fintype V] {q : V → ℝ}
   unfold varWeight
   exact Finset.sum_nonneg (fun v _ => mul_nonneg (hq v) (sq_nonneg _))
 
-/-- Variance is quadratic: the variance of a rescaled function
-`η • f` under the same weights is `η ^ 2 *` the variance of `f`. -/
+/-- Дисперсия квадратична: дисперсия масштабированной функции
+`η • f` под теми же весами равна `η ^ 2 *` дисперсии `f`. -/
 
 theorem varWeight_scale {V : Type} [Fintype V] (q : V → ℝ)
     (f : V → ℝ) (η : ℝ) :
@@ -128,8 +128,8 @@ theorem varWeight_scale {V : Type} [Fintype V] (q : V → ℝ)
 
 /-! ## The pointwise quadratic majorant of `exp` (series-free) -/
 
-/-- Taylor–Lagrange of order two for `exp` via two applications of
-Lagrange's MVT: `exp y = 1 + y + y * ξ1 * exp ξ2` with
+/-- Тейлор–Лагранж второго порядка для `exp` через два применения
+MVT Лагранжа: `exp y = 1 + y + y * ξ1 * exp ξ2`, где
 `0 < ξ2 < ξ1 < y`. -/
 
 theorem exp_split_mvt {y : ℝ} (hy : 0 < y) :
@@ -151,10 +151,10 @@ theorem exp_split_mvt {y : ℝ} (hy : 0 < y) :
   rw [key1, key2]
   ring
 
-/-- Negative-side quadratic majorant
-`exp y ≤ 1 + y + y ^ 2 / 2` for `y ≤ 0`, via the algebraic identity
-`(1 - u + u ^ 2 / 2) * (1 + u + u ^ 2 / 2) = 1 + u ^ 4 / 4` on top
-of `Real.quadratic_le_exp_of_nonneg`. -/
+/-- Квадратичный мажорант отрицательной стороны
+`exp y ≤ 1 + y + y ^ 2 / 2` для `y ≤ 0`, через алгебраическое тождество
+`(1 - u + u ^ 2 / 2) * (1 + u + u ^ 2 / 2) = 1 + u ^ 4 / 4` поверх
+`Real.quadratic_le_exp_of_nonneg`. -/
 
 theorem exp_quad_neg {y : ℝ} (hy : y ≤ 0) :
     Real.exp y ≤ 1 + y + y ^ 2 / 2 := by
@@ -178,24 +178,24 @@ theorem exp_quad_neg {y : ℝ} (hy : y ≤ 0) :
     _ ≤ 1 - -y + (-y) ^ 2 / 2 := hinv
     _ = 1 + y + y ^ 2 / 2 := by ring
 
-/-! ## The tight Bennett multiplier `kappa`
+/-! ## Точный множитель Беннетта `kappa`
 
-The exact Bennett constant `kappa R = (Real.exp R - 1 - R) / R ^ 2`
-and its comparison laws — the CANON of the module; every weak
-`Real.exp R` statement below is a consequence of these.  Series-free
-mechanism: `kappa_mono` via `exp_aux_N_nonneg` (`N 0 = N' 0 = 0`,
-`N'' t = t * e ^ t ≥ 0`, two MVT applications), and the pointwise
-majorants via `exp_split_mvt` / `Real.quadratic_le_exp_of_nonneg`. -/
+Точная константа Беннетта `kappa R = (Real.exp R - 1 - R) / R ^ 2`
+и её законы сравнения — КАНОН модуля; каждое слабое
+утверждение с `Real.exp R` ниже — следствие этих.  Механизм без рядов:
+`kappa_mono` через `exp_aux_N_nonneg` (`N 0 = N' 0 = 0`,
+`N'' t = t * e ^ t ≥ 0`, два применения MVT) и поточечные
+мажоранты через `exp_split_mvt` / `Real.quadratic_le_exp_of_nonneg`. -/
 
-/-- The tight Bennett variance multiplier
-`kappa R = (Real.exp R - 1 - R) / R ^ 2` (note `kappa 0 = 0` by Lean's
-division; all theorems below assume `0 < R`). -/
+/-- Точный дисперсионный множитель Беннетта
+`kappa R = (Real.exp R - 1 - R) / R ^ 2` (заметьте, `kappa 0 = 0` из-за деления в Lean;
+все теоремы ниже предполагают `0 < R`). -/
 
 noncomputable def kappa (R : ℝ) : ℝ := (Real.exp R - 1 - R) / R ^ 2
 
-/-- The auxiliary polynomial-exponential `N x = e ^ x * (x - 2) + x + 2`
-is nonnegative on `[0, ∞)`: `N 0 = N' 0 = 0` and `N'' x = x * e ^ x ≥ 0`,
-via two Lagrange MVT applications (series-free). -/
+/-- Вспомогательная полиномиально-экспоненциальная функция `N x = e ^ x * (x - 2) + x + 2`
+неотрицательна на `[0, ∞)`: `N 0 = N' 0 = 0` и `N'' x = x * e ^ x ≥ 0`
+через два применения MVT Лагранжа (без рядов). -/
 
 theorem exp_aux_N_nonneg {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ Real.exp x * (x - 2) + x + 2 := by
@@ -243,7 +243,7 @@ theorem exp_aux_N_nonneg {x : ℝ} (hx : 0 ≤ x) :
     field_simp
   nlinarith
 
-/-- The derivative of `h t = (e ^ t - 1 - t) / t ^ 2` is
+/-- Производная `h t = (e ^ t - 1 - t) / t ^ 2` равна
 `t * N t / t ^ 4`. -/
 
 private theorem kappa_deriv_aux (x : ℝ) (hx : x ≠ 0) :
@@ -259,9 +259,9 @@ private theorem kappa_deriv_aux (x : ℝ) (hx : x ≠ 0) :
   field_simp
   ring
 
-/-- **Monotonicity of the Bennett multiplier**: `kappa` is monotone on
-`(0, ∞)` (third MVT on `h t = (e ^ t - 1 - t) / t ^ 2`, derivative
-sign from `exp_aux_N_nonneg`). -/
+/-- **Монотонность множителя Беннетта**: `kappa` монотонна на
+`(0, ∞)` (третье применение MVT к `h t = (e ^ t - 1 - t) / t ^ 2`, знак производной
+из `exp_aux_N_nonneg`). -/
 
 theorem kappa_mono {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     kappa a ≤ kappa b := by
@@ -302,9 +302,9 @@ theorem kappa_ge_half {R : ℝ} (hR : 0 < R) :
 theorem kappa_pos {R : ℝ} (hR : 0 < R) : 0 < kappa R :=
   lt_of_lt_of_le (by norm_num) (kappa_ge_half hR)
 
-/-- **The comparison theorem**: the tight Bennett multiplier always
-dominates-loses to the weakened multiplier `Real.exp R`, for
-every `R > 0` (via `1 - R ≤ e ^ (-R)`, i.e. `e ^ R - 1 ≤ R * e ^ R`). -/
+/-- **Теорема сравнения**: точный множитель Беннетта всегда
+проигрывает ослабленному множителю `Real.exp R` для каждого
+`R > 0` (через `1 - R ≤ e ^ (-R)`, т.е. `e ^ R - 1 ≤ R * e ^ R`). -/
 
 theorem kappa_le_expR {R : ℝ} (hR : 0 < R) :
     kappa R ≤ Real.exp R := by
@@ -318,9 +318,9 @@ theorem kappa_le_expR {R : ℝ} (hR : 0 < R) :
   rw [div_le_iff₀ (by positivity : (0:ℝ) < R ^ 2)]
   nlinarith
 
-/-- **The tight positive-side quadratic majorant**: for `y ∈ [0, R]`
-with `R > 0`, `e ^ y ≤ 1 + y + kappa R * y ^ 2` (monotonicity of
-`kappa` against `kappa y`). -/
+/-- **Точный квадратичный мажорант положительной стороны**: для `y ∈ [0, R]`
+при `R > 0` `e ^ y ≤ 1 + y + kappa R * y ^ 2` (монотонность
+`kappa` против `kappa y`). -/
 
 theorem exp_quad_pos_tight {y R : ℝ} (hR : 0 < R) (hy0 : 0 ≤ y)
     (hyR : y ≤ R) :
@@ -334,9 +334,9 @@ theorem exp_quad_pos_tight {y R : ℝ} (hR : 0 < R) (hy0 : 0 ≤ y)
   field_simp at hmul ⊢
   linarith
 
-/-- **The tight two-sided quadratic majorant**: on `|y| ≤ R` with
-`R > 0`, `e ^ y ≤ 1 + y + kappa R * y ^ 2` (negative side: the `y ^ 2 / 2`
-of `exp_quad_neg` dominated by `kappa R ≥ 1/2`). -/
+/-- **Точный двусторонний квадратичный мажорант**: на `|y| ≤ R` при
+`R > 0` `e ^ y ≤ 1 + y + kappa R * y ^ 2` (отрицательная сторона: `y ^ 2 / 2`
+из `exp_quad_neg` доминируется `kappa R ≥ 1/2`). -/
 
 theorem exp_quad_bound_tight {y R : ℝ} (hR : 0 < R) (hyR : |y| ≤ R) :
     Real.exp y ≤ 1 + y + kappa R * y ^ 2 := by
@@ -351,8 +351,8 @@ theorem exp_quad_bound_tight {y R : ℝ} (hR : 0 < R) (hyR : |y| ≤ R) :
     have hn := exp_quad_neg hyle
     nlinarith
 
-/-- Zero range kills the variance: if `g u - g v ≤ 0` for all `u, v`
-(then `g` is constant), `varWeight q g = 0`. -/
+/-- Нулевой размах убивает дисперсию: если `g u - g v ≤ 0` для всех `u, v`
+(тогда `g` постоянна), `varWeight q g = 0`. -/
 
 theorem varWeight_eq_zero_of_range_le_zero {V : Type} [Fintype V]
     [Nonempty V] (q : V → ℝ) (hq1 : ∑ v, q v = 1)
@@ -375,11 +375,11 @@ theorem varWeight_eq_zero_of_range_le_zero {V : Type} [Fintype V]
 
 /-! ## The variance-sensitive CGF bound (tight, weak follows) -/
 
-/-- The variance-sensitive CGF bound with the TIGHT Bennett
-multiplier `kappa R = (e ^ R - 1 - R) / R ^ 2`: for
-weights `q` of total mass one and a function `g` of range at most
-`R > 0`, the log-mgf is bounded by the mean plus `kappa R` times the
-`q`-variance. Dominates `varMgf_le` by `kappa_le_expR`. -/
+/-- Оценка CGF, чувствительная к дисперсии, с ТОЧНЫМ множителем
+Беннетта `kappa R = (e ^ R - 1 - R) / R ^ 2`: для весов `q` полной массой единица
+и функции `g` с размахом не более `R > 0` log-mgf ограничен средним плюс `kappa R`,
+умноженным на `q`-дисперсию.
+Доминирует `varMgf_le` через `kappa_le_expR`. -/
 
 theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
@@ -388,7 +388,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     Real.log (∑ v, q v * Real.exp (g v))
       ≤ (∑ v, q v * g v) + kappa R * varWeight q g := by
   set μ : ℝ := ∑ v, q v * g v with hμdef
-  -- the centered function has q-expectation zero
+  -- -- центрированная функция имеет q-математическое ожидание ноль
   have hcenter : ∑ v, q v * (g v - μ) = 0 := by
     have h1 : ∑ v, q v * (g v - μ)
         = ∑ v, (q v * g v - q v * μ) :=
@@ -404,7 +404,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
       rw [hs, hm]
     rw [h1, h2, hq1, mul_one, ← hμdef]
     ring
-  -- the centered function is confined to [-R, R]
+  -- -- центрированная функция заключена в [-R, R]
   have hconf : ∀ u, |g u - μ| ≤ R := by
     intro u
     have hup : g u - μ ≤ R := by
@@ -461,7 +461,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
       rw [hcenter] at hsum
       linarith
     exact abs_le.mpr ⟨hdown, hup⟩
-  -- pointwise tight majorant, summed with weights q
+  -- -- поточечный точный мажорант, просуммированный с весами q
   have hsum : ∑ v, q v * Real.exp (g v - μ)
       ≤ ∑ v, q v * (1 + (g v - μ) + kappa R * (g v - μ) ^ 2) :=
     Finset.sum_le_sum (fun v _ =>
@@ -499,7 +499,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     rw [hsplit, hq1, hcenter, hvw]
     ring
   rw [hopen] at hsum
-  -- the centered mgf is at least one
+  -- -- центрированная mgf не менее единицы
   have hvw0 : 0 ≤ varWeight q g := varWeight_nonneg hq0 g
   have hE : 0 ≤ kappa R := (kappa_pos hR).le
   have hlinsum : ∑ v, q v * (1 + (g v - μ))
@@ -524,7 +524,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     rw [hcenter, add_zero] at h1
     exact h1
   have hSpos : 0 < ∑ v, q v * Real.exp (g v - μ) := by linarith
-  -- log of the centered mgf is bounded by the variance term
+  -- -- логарифм центрированной mgf ограничен членом дисперсии
   have hlogS : Real.log (∑ v, q v * Real.exp (g v - μ))
       ≤ kappa R * varWeight q g := by
     refine le_trans (Real.log_le_log hSpos hsum) ?_
@@ -533,7 +533,7 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
       nlinarith
     have h2 := Real.log_le_sub_one_of_pos h1
     linarith
-  -- shift the mean out of the exponential
+  -- -- выносим среднее из экспоненты
   have hshift : ∑ v, q v * Real.exp (g v)
       = Real.exp μ * ∑ v, q v * Real.exp (g v - μ) := by
     have hterm : ∀ v, q v * Real.exp (g v)
@@ -548,12 +548,12 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     Real.log_exp]
   linarith
 
-/-- The variance-sensitive CGF bound (Bennett with the weakened
-multiplier `Real.exp R`): for weights `q` with total mass one and a
-function `g` of range at most `R ≥ 0`, the log-mgf at `g` is bounded
-by the mean plus `Real.exp R` times the `q`-variance of `g`.
-Corollary of the tight `varMgf_le_tight` via `kappa_le_expR`; the
-degenerate `R = 0` case is the constant-`g` equality. -/
+/-- Оценка CGF, чувствительная к дисперсии (Беннетт с ослабленным
+множителем `Real.exp R`): для весов `q` полной массой единица и
+функции `g` с размахом не более `R ≥ 0` log-mgf в `g` ограничен
+средним плюс `Real.exp R`, умноженным на `q`-дисперсию `g`.
+Следствие точной `varMgf_le_tight` через `kappa_le_expR`;
+вырожденный случай `R = 0` — равенство для постоянной `g`. -/
 
 theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
@@ -594,9 +594,9 @@ theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     nlinarith
 
 
-/-- **The variance-adaptive lse bound with the tight Bennett
-multiplier**: the tight twin of `lse_shift_upper_var` (and of
-`Hagi.Energy.lse_shift_upper`); dominates both by `kappa_le_expR`. -/
+/-- **Оценка lse, адаптивная по дисперсии, с точным множителем
+Беннетта**: точный двойник `lse_shift_upper_var` (и
+`Hagi.Energy.lse_shift_upper`); доминирует обе через `kappa_le_expR`. -/
 
 theorem lse_shift_upper_var_tight {V : Type} [Fintype V] [Nonempty V]
     (x y : V → ℝ) (r : ℝ) (hr0 : 0 < r)
@@ -625,12 +625,12 @@ theorem lse_shift_upper_var_tight {V : Type} [Fintype V] [Nonempty V]
 
 /-! ## The adaptive lse majorant -/
 
-/-- **The variance-adaptive lse bound**: the adaptive twin of
-`Hagi.Energy.lse_shift_upper`.  The deviation `lse(y) − lse(x)`
-exceeds the first-order term by at most
-`Real.exp r * varWeight (smax x) (y − x)` whenever the range of
-`y − x` is dominated by `r`.  At concentrated `smax x` (one-hot
-limit) the variance term collapses while `r ^ 2 / 8` does not. -/
+/-- **Оценка lse, адаптивная по дисперсии**: адаптивный двойник
+`Hagi.Energy.lse_shift_upper`.  Отклонение `lse(y) − lse(x)`
+превосходит член первого порядка не более чем на
+`Real.exp r * varWeight (smax x) (y − x)`, когда размах
+`y − x` доминируется `r`.  При концентрированном `smax x` (предел one-hot)
+член дисперсии схлопывается, а `r ^ 2 / 8` нет. -/
 
 theorem lse_shift_upper_var {V : Type} [Fintype V] [Nonempty V]
     (x y : V → ℝ) (r : ℝ) (hr0 : 0 ≤ r)
@@ -661,10 +661,10 @@ theorem lse_shift_upper_var {V : Type} [Fintype V] [Nonempty V]
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-- **The adaptive safe step (bounded-η form)**: a quadratic
-majorizer valid for all `η ∈ [0, 1]` yields the certified drop
-`A ^ 2 / (4 * C)` at `η* = A / (2 * C)` whenever `η* ≤ 1` — the
-`universal_descent` algebra at bounded step size. -/
+/-- **Адаптивный безопасный шаг (форма с ограниченным η)**: квадратичный
+мажоризатор, верный для всех `η ∈ [0, 1]`, даёт сертифицированное падение
+`A ^ 2 / (4 * C)` в `η* = A / (2 * C)` всякий раз, когда `η* ≤ 1` —
+алгебра `universal_descent` при ограниченном размере шага. -/
 
 theorem adaptive_descent {L : ℝ} (next : ℝ → ℝ) (A C : ℝ)
     (hA : 0 ≤ A) (hC : 0 < C)
@@ -680,13 +680,13 @@ theorem adaptive_descent {L : ℝ} (next : ℝ → ℝ) (A C : ℝ)
     ring
   linarith
 
-/-- The adaptive curvature of the single-sample CE step: the
-weakened Bennett multiplier `Real.exp R` at the one-unit logit
-range `R = ceStepRange`, times the variance of the directional
-logit displacement under the current soft target
-`smax (ceLogits X θ)`. Weakened form (`Real.exp R` for the
-multiplier); the tight Bennett canon is `ceAdaptiveCurvTight` with
-`κ R = (Real.exp R - 1 - R) / R ^ 2`, which dominates this one by
+/-- Адаптивная кривизна односемплового шага CE: ослабленный
+множитель Беннетта `Real.exp R` на единичном размахе логитов
+`R = ceStepRange`, умноженный на дисперсию направленного
+смещения логитов под текущей мягкой целью
+`smax (ceLogits X θ)`. Ослабленная форма (`Real.exp R` как
+множитель); точный канон Беннетта — `ceAdaptiveCurvTight` с
+`κ R = (Real.exp R - 1 - R) / R ^ 2`, который доминирует эту по коэффициентам через
 `kappa_le_expR`. -/
 
 noncomputable def ceAdaptiveCurv (X : Matrix V (Fin d) ℝ)
@@ -695,10 +695,10 @@ noncomputable def ceAdaptiveCurv (X : Matrix V (Fin d) ℝ)
     * varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
-/-- The tight adaptive curvature of the single-sample CE step: the
-Bennett multiplier `kappa` at the one-unit logit range, times the
-variance of the directional logit displacement under the soft
-target. Dominates `ceAdaptiveCurv` coefficient-wise by
+/-- Точная адаптивная кривизна односемплового шага CE: множитель
+Беннетта `kappa` на единичном размахе логитов, умноженный на
+дисперсию направленного смещения логитов под мягкой
+целью. Доминирует `ceAdaptiveCurv` по коэффициентам через
 `kappa_le_expR`. -/
 
 noncomputable def ceAdaptiveCurvTight (X : Matrix V (Fin d) ℝ)
@@ -707,14 +707,14 @@ noncomputable def ceAdaptiveCurvTight (X : Matrix V (Fin d) ℝ)
     * varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
-/-- **The tight adaptive CE step majorizer**: for every step size
-`η ∈ [0, 1]` the cross-entropy after the step is bounded with the
-Bennett curvature `ceAdaptiveCurvTight`. At `η = 0` or zero step
-range the curvature term vanishes (a constant displacement has zero
-variance, so the majorizer is exactly linear); at `η > 0` and positive range the proof uses
-`kappa_mono` in place of the `exp` monotonicity.  This theorem is
-the CANON; the weak `ceOneHot_next_le_adaptive` is its
-consequence. -/
+/-- **Точный адаптивный мажоризатор шага CE**: для каждого размера шага
+`η ∈ [0, 1]` перекрёстная энтропия после шага ограничена с
+кривизной Беннетта `ceAdaptiveCurvTight`. При `η = 0` или нулевом размахе
+шага член кривизны исчезает (постоянное смещение имеет нулевую
+дисперсию, так что мажоризатор в точности линеен); при `η > 0` и положительном размахе доказательство использует
+`kappa_mono` вместо монотонности `exp`.  Эта теорема —
+КАНОН; слабая `ceOneHot_next_le_adaptive` — её
+следствие. -/
 
 theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
@@ -767,8 +767,8 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
       rw [← hR0]
       simp
     rw [hcurv0, mul_zero, add_zero]
-    -- linear bound inline (no dependency on the weak family): the
-    -- weak lse twin at r = η * R = 0 with the variance collapsed
+    -- -- линейная оценка инлайн (без зависимости от слабого семейства): слабый
+    -- -- двойник lse при r = η * R = 0 с схлопнутой дисперсией
     rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)] at hvar
     have hlse0 := lse_shift_upper_var (Hagi.Model.ceLogits X θ)
       (Hagi.Model.ceNextLogits X θ t η) (η * Hagi.Model.ceStepRange X θ t)
@@ -840,7 +840,7 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
     rw [Hagi.Model.ceNextLogits_apply X θ t η v]
     ring
   rw [hsoft] at hlse
-  -- the variance of the eta-scaled displacement (softDef weights)
+  -- -- дисперсия смещения, масштабированного на eta (веса softDef)
   have hscale : varWeight
       (Hagi.Prelude.softDef (Hagi.Model.ceLogits X θ))
       (fun v => Hagi.Model.ceNextLogits X θ t η v
@@ -858,7 +858,7 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
     rw [← hfun]
     exact hvar'
   rw [hscale] at hlse
-  -- kappa (eta * R) ≤ kappa R by kappa_mono
+  -- -- kappa (eta * R) ≤ kappa R по kappa_mono
   have hkap : kappa (η * Hagi.Model.ceStepRange X θ t)
       ≤ kappa (Hagi.Model.ceStepRange X θ t) :=
     kappa_mono (mul_pos hη' hR')
@@ -870,7 +870,7 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
       (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
     rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)] at h
     exact h
-  -- reassociate and dominate kappa (eta * R) by kappa R
+  -- -- реассоциируем и доминируем kappa (eta * R) через kappa R
   have hswap : kappa (η * Hagi.Model.ceStepRange X θ t)
       * (η ^ 2 * varWeight (Hagi.Prelude.softDef (Hagi.Model.ceLogits X θ))
           (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v))
@@ -893,14 +893,14 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
   rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)]
   linarith [hlse, hmono2]
 
-/-- The adaptive CE step majorizer with the weakened multiplier
-`Real.exp R` (the statement): for every step size `η ∈ [0, 1]`,
-the cross-entropy after the step is bounded by the current one minus
-`η * A` plus `η ^ 2 *` the weakened adaptive curvature
-`ceAdaptiveCurv`.  Corollary of the tight
-`ceOneHot_next_le_adaptive_tight` via the coefficient bridge
-`kappa R ≤ Real.exp R` (`kappa_le_expR`); the unit cap on `η` is
-honest (see the tight twin). -/
+/-- Адаптивный мажоризатор шага CE с ослабленным множителем
+`Real.exp R` (формулировка): для каждого размера шага `η ∈ [0, 1]`
+перекрёстная энтропия после шага ограничена текущей минус
+`η * A` плюс `η ^ 2 *` ослабленная адаптивная кривизна
+`ceAdaptiveCurv`.  Следствие точной
+`ceOneHot_next_le_adaptive_tight` через мост по коэффициентам
+`kappa R ≤ Real.exp R` (`kappa_le_expR`); единичное ограничение на `η`
+честное (см. точный двойник). -/
 
 theorem ceOneHot_next_le_adaptive (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
@@ -929,9 +929,9 @@ theorem ceOneHot_next_le_adaptive (X : Matrix V (Fin d) ℝ)
   nlinarith [sq_nonneg η, hcurv]
 
 
-/-- The CE adaptive safe step: at positive adaptive curvature with
-the safe step size within the unit cap, the cross-entropy drops by
-at least `A ^ 2 / (4 * C)` with `C = ceAdaptiveCurv`. -/
+/-- Безопасный шаг адаптивного CE: при положительной адаптивной кривизне и
+размере безопасного шага в пределах единичного ограничения перекрёстная энтропия падает
+не менее чем на `A ^ 2 / (4 * C)` с `C = ceAdaptiveCurv`. -/
 
 theorem ce_adaptive_descent (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -950,9 +950,9 @@ theorem ce_adaptive_descent (X : Matrix V (Fin d) ℝ)
     (Hagi.Model.ceAlignment X θ t) (ceAdaptiveCurv X θ t)
     hA hC (fun _η h0 h1 => ceOneHot_next_le_adaptive X θ t h0 h1) hstar
 
-/-- The tight CE adaptive safe step: at positive tight curvature with
-the safe step size within the unit cap, the cross-entropy drops by at
-least `A ^ 2 / (4 * C)` with `C = ceAdaptiveCurvTight`. -/
+/-- Точный безопасный шаг адаптивного CE: при положительной точной кривизне и
+размере безопасного шага в пределах единичного ограничения перекрёстная энтропия падает
+не менее чем на `A ^ 2 / (4 * C)` с `C = ceAdaptiveCurvTight`. -/
 
 theorem ce_adaptive_descent_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -975,9 +975,9 @@ theorem ce_adaptive_descent_tight (X : Matrix V (Fin d) ℝ)
 
 omit [Nonempty V] in
 
-/-- Curvature dominance: if the directional variance under the soft
-target is at most `R ^ 2 / (8 * Real.exp R)`, the adaptive curvature
-is at most the Hoeffding curvature `R ^ 2 / 8` of `singleSampleStep`. -/
+/-- Доминирование кривизны: если направленная дисперсия под мягкой
+целью не более `R ^ 2 / (8 * Real.exp R)`, адаптивная кривизна
+не более кривизны Хёфдинга `R ^ 2 / 8` из `singleSampleStep`. -/
 
 theorem ce_adaptive_curv_le_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -1003,15 +1003,15 @@ theorem ce_adaptive_curv_le_range (X : Matrix V (Fin d) ℝ)
   unfold ceAdaptiveCurv
   linarith
 
-/-- **Drop dominance (the utility theorem)**: under the variance
-threshold of `ce_adaptive_curv_le_range`, at positive alignment and
-positive adaptive curvature, the adaptive certified drop
-`A ^ 2 / (4 * C)` dominates the range certified drop
-`universalDrop (singleSampleStep X t) θ = 2 * A ^ 2 / R ^ 2` of the
-`singleSampleStep` instance.  Honest caveat: the hypothesis is a
-REAL constraint — by Popoviciu the variance can reach `R ^ 2 / 4`,
-above the threshold `R ^ 2 / (8 * Real.exp R)`, so for diffuse
-targets and large ranges the range bound wins (see module Limits). -/
+/-- **Доминирование падения (теорема полезности)**: при пороге дисперсии
+из `ce_adaptive_curv_le_range`, положительной сонаправленности и
+положительной адаптивной кривизне адаптивное сертифицированное падение
+`A ^ 2 / (4 * C)` доминирует сертифицированное падение по размаху
+`universalDrop (singleSampleStep X t) θ = 2 * A ^ 2 / R ^ 2` экземпляра
+`singleSampleStep`.  Честная оговорка: гипотеза — РЕАЛЬНОЕ
+ограничение — по Поповичиу дисперсия может достигать `R ^ 2 / 4`,
+выше порога `R ^ 2 / (8 * Real.exp R)`, поэтому для рассеянных
+целей и больших размахов побеждает оценка по размаху (см. Ограничение модуля). -/
 
 theorem ce_adaptive_drop_dominates (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -1037,10 +1037,10 @@ theorem ce_adaptive_drop_dominates (X : Matrix V (Fin d) ℝ)
 
 omit [Nonempty V] in
 
-/-- Tight curvature dominance: if the directional variance under the
-soft target is at most `R ^ 2 / (8 * kappa R)`, the tight adaptive
-curvature is at most the Hoeffding curvature `R ^ 2 / 8` — a WEAKER
-variance threshold than `ce_adaptive_curv_le_range` (since
+/-- Доминирование точной кривизны: если направленная дисперсия под
+мягкой целью не более `R ^ 2 / (8 * kappa R)`, точная адаптивная
+кривизна не более кривизны Хёфдинга `R ^ 2 / 8` — БОЛЕЕ СЛАБЫЙ
+порог дисперсии, чем `ce_adaptive_curv_le_range` (так как
 `kappa R ≤ e ^ R`, `kappa_le_expR`). -/
 
 theorem ce_adaptive_curv_le_range_tight (X : Matrix V (Fin d) ℝ)
@@ -1073,10 +1073,10 @@ theorem ce_adaptive_curv_le_range_tight (X : Matrix V (Fin d) ℝ)
   unfold ceAdaptiveCurvTight
   linarith
 
-/-- **Tight drop dominance**: under the (weaker) variance threshold of
-`ce_adaptive_curv_le_range_tight`, the tight certified drop
-`A ^ 2 / (4 * C)` dominates the range certified drop
-`2 * A ^ 2 / R ^ 2` of `singleSampleStep`. -/
+/-- **Доминирование точного падения**: при (более слабом) пороге дисперсии из
+`ce_adaptive_curv_le_range_tight` точное сертифицированное падение
+`A ^ 2 / (4 * C)` доминирует сертифицированное падение по размаху
+`2 * A ^ 2 / R ^ 2` из `singleSampleStep`. -/
 
 theorem ce_adaptive_drop_dominates_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -1102,10 +1102,10 @@ theorem ce_adaptive_drop_dominates_tight (X : Matrix V (Fin d) ℝ)
 
 /-! ## The concentrated-target limit -/
 
-/-- **Zero variance kills the curvature**: if the directional logit
-displacement has zero variance under the soft target (the
-concentrated, one-hot-limit regime), the
-majorizer is exactly linear for every `η ≤ 1` — the certified
+/-- **Нулевая дисперсия убивает кривизну**: если направленное смещение
+логитов имеет нулевую дисперсию под мягкой целью (концентрированный
+режим, предел one-hot), мажоризатор в точности линеен для каждого `η ≤ 1` —
+сертифицированный спуск вообще не платит за кривизну.
 descent has no curvature penalty at all. -/
 
 theorem ceOneHot_next_le_linear_of_zero_var (X : Matrix V (Fin d) ℝ)
@@ -1122,7 +1122,7 @@ theorem ceOneHot_next_le_linear_of_zero_var (X : Matrix V (Fin d) ℝ)
   rw [hvar, mul_zero, mul_zero, add_zero] at h
   exact h
 
-/-- **Zero variance kills the tight curvature** (tight twin of
+/-- **Нулевая дисперсия убивает точную кривизну** (точный двойник
 `ceOneHot_next_le_linear_of_zero_var`). -/
 
 theorem ceOneHot_next_le_linear_of_zero_var_tight (X : Matrix V (Fin d) ℝ)
@@ -1139,15 +1139,15 @@ theorem ceOneHot_next_le_linear_of_zero_var_tight (X : Matrix V (Fin d) ℝ)
   rw [hvar, mul_zero, mul_zero, add_zero] at h
   exact h
 
-/-! ## Code bridge: the implementation's claim, at the exact range
+/-! ## Мост к коду: утверждение реализации на точном размахе
 
 HAGI_v2 `hagi/lm.py` (`CertifiedStepLM._adaptive_step`)
-returns the claim `A * η - C * η ^ 2` at the `η` it actually takes,
-with `C = kappa R * Var`, `R` the MAXIMAL range of the directional
-logit displacement. `Hagi.Model.ceStepRange = 2 * ∑ |g|` is only a
-computable bound on that range, so the canon is restated first at
-the exact range; the claim is then certified at every step in the
-majorizer's domain. -/
+возвращает утверждение `A * η - C * η ^ 2` на том `η`, которое фактически берёт,
+с `C = kappa R * Var`, где `R` — МАКСИМАЛЬНЫЙ размах направленного
+смещения логитов. `Hagi.Model.ceStepRange = 2 * ∑ |g|` — лишь
+вычислимая оценка этого размаха, поэтому канон сначала переформулируется на
+точном размахе; затем утверждение сертифицируется на каждом шаге в
+области мажоризатора. -/
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
@@ -1172,8 +1172,8 @@ theorem ceDispRange_nonneg (X : Matrix V (Fin d) ℝ)
   unfold ceDispRange
   linarith
 
-/-- The eta-scaled displacement has range at most `η` times the
-range of the direction. -/
+/-- Смещение, масштабированное на eta, имеет размах не более `η`, умноженного на
+размах направления. -/
 
 theorem ce_direction_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ} (hη : 0 ≤ η) (u v : V) :
@@ -1196,8 +1196,8 @@ theorem ce_direction_range (X : Matrix V (Fin d) ℝ)
   rw [hu, hv]
   nlinarith
 
-/-- The adaptive curvature at the exact range (the tight canon
-there). -/
+/-- Адаптивная кривизна на точном размахе (точный канон
+там). -/
 
 noncomputable def ceAdaptiveCurvRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
@@ -1205,11 +1205,11 @@ noncomputable def ceAdaptiveCurvRange (X : Matrix V (Fin d) ℝ)
     * varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
-/-- **The adaptive CE step majorizer at the EXACT range**: the tight
-canon `ceOneHot_next_le_adaptive_tight` with the Bennett multiplier
-evaluated at `ceDispRange` instead of the computable bound
-`Hagi.Model.ceStepRange`. Same proof; the displacement range
-hypothesis is supplied by `ce_direction_range`. -/
+/-- **Адаптивный мажоризатор шага CE на ТОЧНОМ размахе**: точный
+канон `ceOneHot_next_le_adaptive_tight` с множителем Беннетта,
+вычисленным в `ceDispRange` вместо вычислимой оценки
+`Hagi.Model.ceStepRange`. То же доказательство; гипотеза о размахе
+смещения поставляется `ce_direction_range`. -/
 
 theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
@@ -1262,8 +1262,8 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
       rw [← hR0]
       simp
     rw [hcurv0, mul_zero, add_zero]
-    -- linear bound inline (no dependency on the weak family): the
-    -- weak lse twin at r = η * R = 0 with the variance collapsed
+    -- -- линейная оценка инлайн (без зависимости от слабого семейства): слабый
+    -- -- двойник lse при r = η * R = 0 с схлопнутой дисперсией
     rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)] at hvar
     have hlse0 := lse_shift_upper_var (Hagi.Model.ceLogits X θ)
       (Hagi.Model.ceNextLogits X θ t η) (η * ceDispRange X θ t)
@@ -1335,7 +1335,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
     rw [Hagi.Model.ceNextLogits_apply X θ t η v]
     ring
   rw [hsoft] at hlse
-  -- the variance of the eta-scaled displacement (softDef weights)
+  -- -- дисперсия смещения, масштабированного на eta (веса softDef)
   have hscale : varWeight
       (Hagi.Prelude.softDef (Hagi.Model.ceLogits X θ))
       (fun v => Hagi.Model.ceNextLogits X θ t η v
@@ -1353,7 +1353,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
     rw [← hfun]
     exact hvar'
   rw [hscale] at hlse
-  -- kappa (eta * R) ≤ kappa R by kappa_mono
+  -- -- kappa (eta * R) ≤ kappa R по kappa_mono
   have hkap : kappa (η * ceDispRange X θ t)
       ≤ kappa (ceDispRange X θ t) :=
     kappa_mono (mul_pos hη' hR')
@@ -1365,7 +1365,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
       (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
     rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)] at h
     exact h
-  -- reassociate and dominate kappa (eta * R) by kappa R
+  -- -- реассоциируем и доминируем kappa (eta * R) через kappa R
   have hswap : kappa (η * ceDispRange X θ t)
       * (η ^ 2 * varWeight (Hagi.Prelude.softDef (Hagi.Model.ceLogits X θ))
           (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v))
@@ -1388,9 +1388,9 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
   rw [Hagi.Energy.smax_eq_softDef (Hagi.Model.ceLogits X θ)]
   linarith [hlse, hmono2]
 
-/-- The implementation's Bennett multiplier: the limit `1 / 2`
-below `10 ^ (-5 : ℤ)` (the closed form loses all precision there),
-else the value at the capped range `min R 50`. -/
+/-- Множитель Беннетта реализации: предел `1 / 2`
+ниже `10 ^ (-5 : ℤ)` (замкнутая форма теряет всю точность там),
+иначе значение на ограниченном размахе `min R 50`. -/
 
 noncomputable def kappaClamp (R : ℝ) : ℝ :=
   if R ≤ 10 ^ (-5 : ℤ) then 1 / 2 else kappa (min R 50)
@@ -1403,12 +1403,12 @@ noncomputable def ceAdaptiveCurvCode (X : Matrix V (Fin d) ℝ)
     * varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
-/-- On a range strictly above the clamp threshold and up to the cap
-the clamped multiplier IS the exact one. Outside that window it
-only bounds: below the threshold `1 / 2 ≤ kappa R`
-(`kappa_ge_half`), beyond the cap `kappa 50 ≤ kappa R`
-(`kappa_mono`); there the computed curvature understates the
-canon, so the claim is NOT certified by this bridge. -/
+/-- На размахе строго выше порога клампирования и вплоть до ограничения
+клампированный множитель ЯВЛЯЕТСЯ точным. Вне этого окна он
+только ограничивает: ниже порога `1 / 2 ≤ kappa R`
+(`kappa_ge_half`), за пределами ограничения `kappa 50 ≤ kappa R`
+(`kappa_mono`); там вычисленная кривизна занижает канон,
+поэтому утверждение этим мостом НЕ сертифицировано. -/
 
 theorem kappaClamp_eq_kappa {R : ℝ} (hlo : 10 ^ (-5 : ℤ) < R) (hcap : R ≤ 50) :
     kappaClamp R = kappa R := by
@@ -1417,14 +1417,14 @@ theorem kappaClamp_eq_kappa {R : ℝ} (hlo : 10 ^ (-5 : ℤ) < R) (hcap : R ≤ 
   · exact absurd h (not_le.mpr hlo)
   · rw [if_neg h, min_eq_left hcap]
 
-/-- **Bridge to the implementation, adaptive branch (majorizer at the
-step actually taken)**: for `η ∈ [0, 1]` the cross-entropy after
-the step is at most the current one minus `η * A - η ^ 2 * C` with
-the COMPUTED curvature `C = ceAdaptiveCurvCode`, PROVIDED the
-exact range lies strictly between the clamp threshold and the cap
-(the window where the computed multiplier is the exact one). No
-hypothesis ties `η` to `A / (2 * C)`: the claim is the majorizer
-itself, so it is certified at any scaled step. -/
+/-- **Мост к реализации, адаптивная ветвь (мажоризатор на
+фактически сделанном шаге)**: для `η ∈ [0, 1]` перекрёстная энтропия после
+шага не более текущей минус `η * A - η ^ 2 * C` с
+ВЫЧИСЛЕННОЙ кривизной `C = ceAdaptiveCurvCode`, ПРИ УСЛОВИИ, что
+точный размах лежит строго между порогом клампирования и ограничением
+(окно, где вычисленный множитель точен). Никакая
+гипотеза не связывает `η` с `A / (2 * C)`: утверждение — сам мажоризатор,
+поэтому оно сертифицировано на любом масштабированном шаге. -/
 
 theorem ce_adaptive_code_drop (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
@@ -1444,11 +1444,11 @@ theorem ce_adaptive_code_drop (X : Matrix V (Fin d) ℝ)
   rw [hC]
   linarith
 
-/-- **Bridge to the implementation, range branch**: for every
-`η ≥ 0` the claim `η * A - η ^ 2 * (R ^ 2 / 8)` with the range
-curvature of `Hagi.Theory.CEChain.singleSampleStep` is certified
-(no unit cap: the range majorizer holds on `[0, ∞)`). Restates
-`Hagi.Model.ceOneHot_next_le` in claim form. -/
+/-- **Мост к реализации, ветвь размаха**: для каждого
+`η ≥ 0` утверждение `η * A - η ^ 2 * (R ^ 2 / 8)` с кривизной
+по размаху `Hagi.Theory.CEChain.singleSampleStep` сертифицировано
+(без единичного ограничения: мажоризатор по размаху верен на `[0, ∞)`). Переформулирует
+`Hagi.Model.ceOneHot_next_le` в форме утверждения. -/
 
 theorem ce_range_code_drop (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ} (hη0 : 0 ≤ η) :
@@ -1462,9 +1462,9 @@ theorem ce_range_code_drop (X : Matrix V (Fin d) ℝ)
   rw [hsq] at h
   linarith
 
-/-- **The scaled claim (pure algebra)**: at the step
-`s * (A / (2 * C))` with `C > 0` the claim `A * η - C * η ^ 2`
-equals `(2 * s - s ^ 2)` times the optimal drop `A ^ 2 / (4 * C)`. -/
+/-- **Масштабированное утверждение (чистая алгебра)**: на шаге
+`s * (A / (2 * C))` при `C > 0` утверждение `A * η - C * η ^ 2`
+равно `(2 * s - s ^ 2)`, умноженному на оптимальное падение `A ^ 2 / (4 * C)`. -/
 
 theorem adaptive_claim_scaled (A C s : ℝ) (hC : 0 < C) :
     A * (s * (A / (2 * C))) - C * (s * (A / (2 * C))) ^ 2
@@ -1472,11 +1472,11 @@ theorem adaptive_claim_scaled (A C s : ℝ) (hC : 0 < C) :
   field_simp
   ring
 
-/-- **The scaled claim is honest and not the optimal drop**: for
-`s ∈ [0, 1]` and `C > 0` the claim at `s * (A / (2 * C))` lies
-between `s ^ 2` and one times `A ^ 2 / (4 * C)`. The upper side is
-the defect: claiming the full `A ^ 2 / (4 * C)` for a step scaled
-by `s < 1` overclaims (at `s = 0` the claim should be `0`). -/
+/-- **Масштабированное утверждение честно и не является оптимальным падением**: для
+`s ∈ [0, 1]` и `C > 0` утверждение на `s * (A / (2 * C))` лежит
+между `s ^ 2` и одним, умноженными на `A ^ 2 / (4 * C)`. Верхняя сторона —
+дефект: утверждение полного `A ^ 2 / (4 * C)` для шага, масштабированного
+на `s < 1`, завышает (при `s = 0` утверждение должно быть `0`). -/
 
 theorem adaptive_claim_scaled_bounds (A C s : ℝ) (hC : 0 < C)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :

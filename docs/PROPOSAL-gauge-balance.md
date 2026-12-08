@@ -1,28 +1,39 @@
-# PROPOSAL: exact gauge balance before PrimeQuant (arXiv:2611.27889v1)
+# PROPOSAL 25 — точная калибровка масштабов перед PrimeQuant (arXiv:2611.27889v1)
 
-Module: `Hagi/Step/GaugeBalance.lean`
+> Назначение: перед экспортом (и периодически при обучении) точно ребалансировать факторы ранга 1 и нейроны SwiGLU, чтобы сжать динамический диапазон.
+> Источник истины: код HAGI_v2 (gauge_balance в optimal_lm.py), доказательства модуля `Hagi/Step/GaugeBalance.lean`, измерения scripts/ab_export_quant.py.
 
-**Changed algorithm: YES — one pass over factors before export, and periodically
-during training.**
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — один проход по факторам перед экспортом и периодически во время обучения.**
 
-Noncompact scaling symmetries (LowRankAdapter `B·A`, BigramSkip `B_u·B_v`,
-MLA `W_kv_down·[W_uk, W_uv]`, per-neuron SwiGLU `(W_up,:,j, W_down,j,:)`) let
-the Langevin equilibrium drift to infinity along the orbit under small weight
-decay, inflating the dynamic range and hurting ternary quantization.
+Некомпактные симметрии масштабирования (LowRankAdapter `B·A`, BigramSkip `B_u·B_v`,
+MLA `W_kv_down·[W_uk, W_uv]`, по-нейронно SwiGLU `(W_up,:,j, W_down,j,:)`) позволяют
+ланжевеновскому равновесию уплывать вдоль орбиты на бесконечность при малом
+weight decay, раздувая динамический диапазон и мешая тернарному квантованию.
 
-## What is proved
+## Формулы и якоря Lean
 
-- `rank1_gauge`: `(c•B)·(c⁻¹•A) = B·A` — the rebalance is an exact identity.
-- `stock_balance_min` / `stock_balance_attained`: among `(c·a, b/c)` the sum
-  of squared norms is `≥ 2|ab|` with equality exactly at
-  `c = sqrt(|b|/|a|)` — the Sec. 5 formula.
-- `dead_block_out_zero`, `dead_loss_const`: a fresh growth block starts in the
-  dead set (`W_down = 0`) and its `W_up` receives zero gradient until `W_down`
-  leaves it — warm-up must be the deterministic certified step.
+- `rank1_gauge`: `(c•B)·(c⁻¹•A) = B·A` — ребаланс — точное тождество.
+- `stock_balance_min` / `stock_balance_attained`: среди `(c·a, b/c)` сумма
+  квадратов норм `≥ 2|ab|` с равенством ровно при
+  `c = sqrt(|b|/|a|)` — формула из разд. 5.
+- `dead_block_out_zero`, `dead_loss_const`: свежий блок роста стартует в
+  мёртвом множестве (`W_down = 0`), и его `W_up` получает нулевой градиент,
+  пока `W_down` не выйдет из него — прогрев должен быть детерминированным
+  сертифицированным шагом.
 
-## Minimal diff (sketch)
+## Ссылки на код
+
+### 25b. Подключить `gauge_balance` к экспорту (определена, но не вызывается)
+
+HAGI_v2 `0affafb` определяет `gauge_balance(model)` в `optimal_lm.py`, но никто
+его не вызывает (`rg "gauge_balance\(" hagi` → только def). Та же судьба, что у
+первого `ef21_qat`. Минимальный, нейтральный для траектории diff — калибровка
+выполняется на **копии** во время экспорта, обучающие веса не трогаются:
+
+
+Минимальный diff (эскиз):
 
 ```python
 def gauge_balance(B, A):            # rank-r factor B·A
@@ -35,20 +46,9 @@ def swiglu_balance(W_up, W_down):   # per neuron j
     W_up[:, j] *= c; W_down[j] /= c
 ```
 
-Run `gauge_balance` on every factor and `swiglu_balance` on every block right
-before `export_model_prime` and every N steps during training; logit change
-must be < 1e-12 (regression test).
-
-Reported (prototype, not reproducible here): weight quantization error −8.8%,
-quantization CE penalty halved with the NTK term; dead-network fraction 0.70
-at λ = 0 vs 0.33 at λ = 0.08.
-
-## 25b. Wire `gauge_balance` into the export (it is defined but never called)
-
-HAGI_v2 `0affafb` defines `gauge_balance(model)` in `optimal_lm.py`, but nothing
-calls it (`rg "gauge_balance\(" hagi` → only the def). The same fate as the
-first `ef21_qat`. Minimal, trajectory-neutral diff — the balance runs on a
-**copy** at export time, the training weights are untouched:
+Запускать `gauge_balance` на каждом факторе и `swiglu_balance` на каждом блоке
+непосредственно перед `export_model_prime` и каждые N шагов во время обучения;
+изменение логитов должно быть < 1e-12 (регрессионный тест).
 
 ```python
 def quantize_model(model, bits=4, use_had=True, balance=True):
@@ -57,7 +57,7 @@ def quantize_model(model, bits=4, use_had=True, balance=True):
     ...                                           # existing loop unchanged
 ```
 
-Regression test (numbers verified from the identity `rank1_gauge`):
+Регрессионный тест (числа проверены по тождеству `rank1_gauge`):
 
 ```python
 def test_gauge_balance_is_function_preserving():
@@ -70,17 +70,31 @@ def test_gauge_balance_is_function_preserving():
     # and the export is tighter: per-row |W| max after balance ≤ before, row-wise
 ```
 
-## Measured (scripts/ab_export_quant.py, HAGI_v2, structured stream)
+## Измерения
 
-- **run**: 60 steps, wd 0; **fp32**: 2.2485; **trits no-gauge**: 3.0326; **trits gauge**: 3.0337; **clip levels (bits=4) no-gauge / gauge**: —; **gauge max_log_shift**: —
-- **run**: 60 steps, bits=4; **fp32**: 2.2485; **trits no-gauge**: 2.2840; **trits gauge**: 2.2840; **clip levels (bits=4) no-gauge / gauge**: 976 / 978; **gauge max_log_shift**: —
-- **run**: 300 steps, wd 1e-3; **fp32**: 1.8097; **trits no-gauge**: 4.1109; **trits gauge**: 4.1236; **clip levels (bits=4) no-gauge / gauge**: —; **gauge max_log_shift**: swiglu 0.637, bigram 0.046
+Сообщено (прототип, здесь не воспроизводится): ошибка квантования весов −8.8%,
+штраф квантования по CE вдвое меньше со слагаемым NTK; доля мёртвой сети 0.70
+при λ = 0 против 0.33 при λ = 0.08.
 
-**No CE gain from the gauge in any run, and no reduction of clip-saturated levels.**
-The gauge does move weights (factor e^0.64 on SwiGLU), but `_best_mse_scale`
-(bits=2) and `m/7.5` (bits=4) are *adaptive per-row* scales, so the row range
-shrinks together with the weights and the clip fraction is invariant. The
-`gauge_kills_sat_tail` mechanism holds for a **fixed** scale only; with adaptive
-scales the benefit, if any, is in the dynamic range across rows (Hadamard
-mixing), not in saturation. Status: 25b stays a trajectory-neutral insurance
-(wiring + identity test), not a measured CE win; do not spend a long run on it.
+Измерено (scripts/ab_export_quant.py, HAGI_v2, структурированный поток):
+
+| прогон | fp32 | триты без калибровки | триты с калибровкой | уровни клипа (bits=4) без / с | max_log_shift калибровки |
+| --- | --- | --- | --- | --- | --- |
+| 60 шагов, wd 0 | 2.2485 | 3.0326 | 3.0337 | — | — |
+| 60 шагов, bits=4 | 2.2485 | 2.2840 | 2.2840 | 976 / 978 | — |
+| 300 шагов, wd 1e-3 | 1.8097 | 4.1109 | 4.1236 | — | swiglu 0.637, bigram 0.046 |
+
+**Ни в одном прогоне нет выигрыша по CE от калибровки и нет сокращения
+клип-насыщенных уровней.** Калибровка действительно двигает веса (фактор e^0.64
+на SwiGLU), но `_best_mse_scale` (bits=2) и `m/7.5` (bits=4) — *адаптивные
+построчные* масштабы, поэтому диапазон строк сжимается вместе с весами, и доля
+клипа инвариантна. Механизм `gauge_kills_sat_tail` верен только для
+**фиксированного** масштаба; с адаптивными масштабами выигрыш, если он есть,
+лежит в динамическом диапазоне между строками (смешивание Адамара), а не в
+насыщении.
+
+## Статус и условия повторного одобрения
+
+Принято, не вызывается (UNWIRED): 25b остаётся нейтральной для траектории
+страховкой (подключение + тест тождества), а не измеренным выигрышем по CE;
+не тратить на неё длинный прогон.

@@ -9,36 +9,36 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Softmax — the certified rational exp-interval canon
+# Softmax — сертифицированный канон рациональных экспоненциальных интервалов
 
-One canonical module for the certified softmax sandwich family
-(merged from RationalSoftmax.lean + SandwichMonotone.lean +
-BandTightening.lean; namespaces preserved). The concept is described ONCE here: `Real.exp x` is
-sandwiched between RATIONAL endpoints `(1 + x / n) ^ n ≤ e ^ x ≤
+Один канонический модуль для сертифицированного семейства softmax-сэндвичей
+(объединён из RationalSoftmax.lean + SandwichMonotone.lean +
+BandTightening.lean; пространства имён сохранены). Концепция описана ЗДЕСЬ ОДИН раз: `Real.exp x`
+зажата между РАЦИОНАЛЬНЫМИ концами `(1 + x / n) ^ n ≤ e ^ x ≤
 (1 - x / m) ^ (-m)` (valid for `0 < n`, `0 < m`, `0 ≤ x < m`;
-rational at rational `x`), so a rational-arithmetic softmax built
-from them is provably below and above the true softmax.
+рационально при рациональном `x`), поэтому построенный из них softmax в рациональной арифметике
+доказуемо ниже и выше истинного softmax.
 
-* The exponential interval and the certified softmax / CE bridge
-  (`Hagi.Theory.RationalSoftmax`): the two-sided
-  rational exponential bounds, `rationalSoftmaxCert`, and the
-  one-hot CE certificates `certCE_le` / `certCE_gap`.
-* Monotonicity in the LOGIT and certified prediction
-  (`Hagi.Theory.SandwichMonotone`): the rational walls are
-  monotone in `x`, disjoint sandwich intervals certify the argmax
-  (disjoint sandwich intervals certify the argmax).
-* Summed `p̂` anti-monotonicity, exactly characterized:
-  the TOTAL lower estimate is anti-monotone when only the
-  denominator walls of ONE band are refined
-  (`sum_phat_anti_mono_single_domain`); when the walls move
-  with the logits the total is NOT anti-monotone — a
-  formal counterexample inside the certified
-  band (`band_mix_counterex`, `phat_total_not_anti_mono`).
-* Monotonicity in the DENOMINATOR and band tightening
-  (`Hagi.Theory.BandTightening`): `(1 + x / n) ^ n` is
-  nondecreasing in `n` (Lagrange MVT), the
-  band width shrinks under wall refinement, and adaptive
-  calibration certifies the midpoint argmax.
+* Экспоненциальный интервал и сертифицированный мост softmax / CE
+   (`Hagi.Theory.RationalSoftmax`): двусторонние
+   рациональные экспоненциальные оценки, `rationalSoftmaxCert` и
+   сертификаты CE для one-hot `certCE_le` / `certCE_gap`.
+* Монотонность по ЛОГИТУ и сертифицированное предсказание
+   (`Hagi.Theory.SandwichMonotone`): рациональные стенки
+   монотонны по `x`, непересекающиеся интервалы сэндвича сертифицируют argmax
+   (непересекающиеся интервалы сэндвича сертифицируют argmax).
+* Антимонотонность суммарного `p̂`, точно охарактеризованная:
+   ПОЛНАЯ нижняя оценка антимонотонна, когда уточняются только
+  стенки знаменателя ОДНОЙ полосы
+   (`sum_phat_anti_mono_single_domain`); когда стенки движутся
+   вместе с логитами, полная величина НЕ антимонотонна — формальный
+   контрпример внутри сертифицированной
+   полосы (`band_mix_counterex`, `phat_total_not_anti_mono`).
+* Монотонность по ЗНАМЕНАТЕЛЮ и уточнение полосы
+   (`Hagi.Theory.BandTightening`): `(1 + x / n) ^ n`
+   не убывает по `n` (MVT Лагранжа), ширина
+   полосы сужается при уточнении стенок, а адаптивная
+   калибровка сертифицирует argmax по середине.
 -/
 
 /-! ## RationalSoftmax — the exp interval and the certified softmax/CE bridge -/
@@ -49,9 +49,9 @@ open Real Hagi.Prelude
 
 /-! ## Two-sided rational exponential bounds -/
 
-/-- Core lower bound: for `0 < n` and `-n ≤ x`,
-`(1 + x / n) ^ n ≤ Real.exp x`.  The premise `-n ≤ x` keeps the
-base nonnegative (for `x < -n` and even `n` the claim fails). -/
+/-- Основная нижняя оценка: для `0 < n` и `-n ≤ x`
+`(1 + x / n) ^ n ≤ Real.exp x`.  Посылка `-n ≤ x` сохраняет
+неотрицательность основания (при `x < -n` и чётном `n` утверждение неверно). -/
 theorem expLower_le_exp {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : -n ≤ x) :
     (1 + x / n) ^ n ≤ Real.exp x := by
   have hnR : (0 : ℝ) < n := by positivity
@@ -69,17 +69,17 @@ theorem expLower_le_exp {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : -n ≤ x) :
   have hnx : n * (x / n) = x := by field_simp
   rwa [hnx] at h2
 
-/-- Weaker-premise form of the lower bound: for `0 ≤ x`,
+/-- Форма нижней оценки с более слабой посылкой: для `0 ≤ x`
 `(1 + x / n) ^ n ≤ e ^ x`. -/
 theorem expLower_le_exp' {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : 0 ≤ x) :
     (1 + x / n) ^ n ≤ Real.exp x :=
   expLower_le_exp hn (by linarith)
 
-/-- Upper bound, product form (equivalent to
-`e ^ x ≤ (1 - x / m) ^ (-m)` for `0 < 1 - x / m`): for `0 < m`
-and `x < m`, `(1 - x / m) ^ m * e ^ x ≤ 1`.  Rational at
-rational `x`; combined with `expLower_le_exp` this is the
-certified exponential interval. -/
+/-- Верхняя оценка в форме произведения (эквивалентна
+`e ^ x ≤ (1 - x / m) ^ (-m)` при `0 < 1 - x / m`): для `0 < m`
+и `x < m` `(1 - x / m) ^ m * e ^ x ≤ 1`.  Рациональна при
+рациональном `x`; вместе с `expLower_le_exp` это
+сертифицированный экспоненциальный интервал. -/
 theorem exp_le_expUpper {m : ℕ} (hm : 0 < m) {x : ℝ} (hx : x < m) :
     (1 - x / m) ^ m * Real.exp x ≤ 1 := by
   have hmR : (0 : ℝ) < m := by positivity
@@ -99,9 +99,9 @@ theorem exp_le_expUpper {m : ℕ} (hm : 0 < m) {x : ℝ} (hx : x < m) :
     mul_le_mul_of_nonneg_right h2 (by positivity)
   rwa [inv_mul_cancel₀ (ne_of_gt (Real.exp_pos x))] at h3
 
-/-- Packaged certified exponential interval: for `0 < n`,
-`0 < m`, `0 ≤ x < m`, the rational endpoints sandwich `e ^ x`
-(lower bound below, reciprocal upper bound in product form). -/
+/-- Упакованный сертифицированный экспоненциальный интервал: для `0 < n`,
+`0 < m`, `0 ≤ x < m` рациональные концы зажимают `e ^ x`
+(нижняя оценка снизу, обратная верхняя в форме произведения). -/
 theorem expInterval_cert {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
     {x : ℝ} (hx0 : 0 ≤ x) (hxm : x < m) :
     (1 + x / n) ^ n ≤ Real.exp x ∧ (1 - x / m) ^ m * Real.exp x ≤ 1 :=
@@ -111,10 +111,10 @@ theorem expInterval_cert {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The two-sided certified softmax sandwich: if `lo ≤ e ^ (z ·)
-≤ hi` pointwise with `0 < lo`, then every true softmax
-probability `softDef z v` lies between the rational surrogate
-bounds `lo v / ∑ hi` and `hi v / ∑ lo`. -/
+/-- Двусторонний сертифицированный softmax-сэндвич: если `lo ≤ e ^ (z ·)
+≤ hi` pointwise with `0 < lo`, то каждая истинная вероятность
+softmax `softDef z v` лежит между рациональными суррогатными
+оценками `lo v / ∑ hi` и `hi v / ∑ lo`. -/
 theorem rationalSoftmaxCert {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v) (v : V) :
@@ -139,10 +139,10 @@ theorem rationalSoftmaxCert {z lo hi : V → ℝ}
 
 /-! ## The certified CE bridge -/
 
-/-- One-hot CE certificate: the true one-hot cross-entropy at `u`
-(`-log (softDef z u)`) is bounded above by the CE of the lower
-rational substitute `-log (lo u / ∑ hi)` — a certified upper
-certificate on the true CE from rational data alone. -/
+/-- Сертификат CE для one-hot: истинная перекрёстная энтропия one-hot в `u`
+(`-log (softDef z u)`) ограничена сверху CE нижней
+рациональной подстановки `-log (lo u / ∑ hi)` — сертифицированная верхняя
+оценка истинного CE только по рациональным данным. -/
 theorem certCE_le {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v) (u : V) :
@@ -155,14 +155,14 @@ theorem certCE_le {z lo hi : V → ℝ}
   have := Real.log_le_log h0 hlow
   linarith
 
-/-- Certified CE gap decomposition: the excess of the rational CE
-certificate over the true one-hot CE is bounded by the logarithm
-of the ratio of the pointwise-numerator and denominator interval
-widths `(hi u * ∑ hi) / (lo u * ∑ lo)` — the product of the
-pointwise interval width `hi u / lo u` and the normalizer
-interval width `∑ hi / ∑ lo`.  This is the certified
-`(n, m, R)`-width link for the `(1 + x / n) ^ n` family (see the
-module docstring). -/
+/-- Разложение сертифицированного зазора CE: избыток рационального сертификата
+CE над истинной перекрёстной энтропией one-hot ограничен логарифмом
+отношения ширин интервалов поточечного числителя и знаменателя
+`(hi u * ∑ hi) / (lo u * ∑ lo)` — произведение
+ширины поточечного интервала `hi u / lo u` и ширины интервала
+нормирующего знаменателя `∑ hi / ∑ lo`.  Это сертифицированная связь
+ширин `(n, m, R)` для семейства `(1 + x / n) ^ n` (см.
+докстринг модуля). -/
 theorem certCE_gap {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v) (u : V) :
@@ -208,9 +208,9 @@ open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
 
 /-! ## Monotonicity of the rational exponential bounds -/
 
-/-- The lower rational bound is monotone in the logit: for
-fixed `n`, `0 < n`, `-n ≤ x ≤ x'`, `(1 + x/n) ^ n` is
-nondecreasing in `x` (monotone nonnegative base raised by
+/-- Нижняя рациональная оценка монотонна по логиту: для
+фиксированного `n`, `0 < n`, `-n ≤ x ≤ x'` величина `(1 + x/n) ^ n`
+не убывает по `x` (монотонное неотрицательное основание, возведённое через
 `pow_le_pow_left₀`). -/
 theorem expLower_mono {n : ℕ} (hn : 0 < n) {x x' : ℝ}
     (hx : -n ≤ x) (hxx : x ≤ x') :
@@ -227,9 +227,9 @@ theorem expLower_mono {n : ℕ} (hn : 0 < n) {x x' : ℝ}
     linarith
   exact pow_le_pow_left₀ hbase0 hbase n
 
-/-- The upper rational bound is nondecreasing in the logit:
-for fixed `m`, `0 < m`, `x ≤ x' < m`, the reciprocal base
-shrinks, so `(1 - x'/m) ^ m ≤ (1 - x/m) ^ m`. -/
+/-- Верхняя рациональная оценка не убывает по логиту:
+для фиксированного `m`, `0 < m`, `x ≤ x' < m` обратное основание
+сужается, поэтому `(1 - x'/m) ^ m ≤ (1 - x/m) ^ m`. -/
 theorem expUpper_mono {m : ℕ} (hm : 0 < m) {x x' : ℝ}
     (hxx : x ≤ x') (hx' : x' < m) :
     (1 - x' / m) ^ m ≤ (1 - x / m) ^ m := by
@@ -243,10 +243,10 @@ theorem expUpper_mono {m : ℕ} (hm : 0 < m) {x x' : ℝ}
     linarith
   exact pow_le_pow_left₀ hbase0 hbase m
 
-/-- The product-form upper bound in relation form: for
-`0 < m` and `x < m`, `e ^ x ≤ 1 / (1 - x/m) ^ m` (the inverse
-of the shrinking base).  This is the `hi` shape used by the
-numeric example below. -/
+/-- Верхняя оценка в форме произведения как отношение: для
+`0 < m` и `x < m` `e ^ x ≤ 1 / (1 - x/m) ^ m` (обратная
+величина сужающегося основания).  Это форма `hi`, используемая
+числовым примером ниже. -/
 theorem exp_le_expUpper_inv {m : ℕ} (hm : 0 < m) {x : ℝ}
     (hx : x < m) : Real.exp x ≤ 1 / (1 - x / m) ^ m := by
   have hmR : (0 : ℝ) < m := by positivity
@@ -264,12 +264,12 @@ theorem exp_le_expUpper_inv {m : ℕ} (hm : 0 < m) {x : ℝ}
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- Anti-monotonicity in the competitors' logits: if one
-competitor upper bound grows (`hi j ≤ hi' j`) while the
-numerator is unchanged, the lower sandwich estimate of class
-`v` shrinks (the denominator only grows).  Monotonicity of the
-normalized estimate in its OWN logit is NOT claimed — numerator
-and denominator move together there (module docstring). -/
+/-- Антимонотонность по логитам конкурентов: если верхняя
+оценка одного конкурента растёт (`hi j ≤ hi' j`), а
+числитель не меняется, нижняя оценка сэндвича класса
+`v` сужается (растёт только знаменатель).  Монотонность
+нормированной оценки по ЕЁ СОБСТВЕННОМУ логиту НЕ утверждается — там
+числитель и знаменатель движутся вместе (докстринг модуля). -/
 theorem sandwich_lower_anti_mono {lo hi hi' : V → ℝ}
     (hlo0 : ∀ v, 0 < lo v) (hhi0 : ∀ v, 0 < hi v)
     (hhi'0 : ∀ v, 0 < hi' v)
@@ -284,15 +284,15 @@ theorem sandwich_lower_anti_mono {lo hi hi' : V → ℝ}
   rw [div_le_div_iff₀ hsum' hsum]
   exact mul_le_mul_of_nonneg_left hsumle (le_of_lt (hlo0 v))
 
-/-- single-domain total lift: summing the pointwise
-anti-monotonicity over ALL classes, the TOTAL lower sandwich
-estimate inherits it — as long as the refinement touches only
-the denominator walls (`hi ≤ hi'` pointwise from ONE band,
-numerator `lo` FIXED).  This is the domain condition under
-which summed `p̂`-monotonicity HOLDS; outside it the walls
-move with the argument and the total need not be
-anti-monotone (`band_mix_counterex` below).  Proof is the
-induction-from-pointwise lift: `Finset.sum_le_sum` over
+/-- подъём totals на одном домене: суммируя поточечную
+антимонотонность по ВСЕМ классам, ПОЛНАЯ нижняя оценка сэндвича
+наследует её — пока уточнение затрагивает только
+стенки знаменателя (`hi ≤ hi'` поточечно из ОДНОЙ полосы,
+числитель `lo` ФИКСИРОВАН).  Это условие на домен, при
+котором суммарная монотонность `p̂` ВЫПОЛНЯЕТСЯ; вне его стенки
+движутся вместе с аргументом, и полная величина может быть не
+антимонотонной (`band_mix_counterex` ниже).  Доказательство — подъём
+индукцией из поточечного: `Finset.sum_le_sum` по
 `sandwich_lower_anti_mono`. -/
 theorem sum_phat_anti_mono_single_domain {lo hi hi' : V → ℝ}
     (hlo0 : ∀ v, 0 < lo v) (hhi0 : ∀ v, 0 < hi v)
@@ -306,32 +306,32 @@ theorem sum_phat_anti_mono_single_domain {lo hi hi' : V → ℝ}
 /-- Bernoulli lower wall with `n = 1`: `loN1 x = 1 + x`. -/
 noncomputable def loN1 (x : ℝ) : ℝ := 1 + x
 
-/-- Bernoulli upper wall with `m = 3`: `hiM3 x = (1 - x/3)⁻³`,
-valid (as an upper exp wall) for `x < 3`. -/
+/-- Верхняя стенка Бернулли с `m = 3`: `hiM3 x = (1 - x/3)⁻³`,
+верна (как верхняя экспоненциальная стенка) при `x < 3`. -/
 noncomputable def hiM3 (x : ℝ) : ℝ := 1 / (1 - x / 3) ^ 3
 
-/-- The TOTAL lower sandwich estimate on `Fin 2` when the
-walls MOVE with the logits: `totalLo z = ∑ v, loN1 (z v) /
-∑ w, hiM3 (z w)`.  This is the mixed-domain object whose
-anti-monotonicity FAILS (`band_mix_counterex`). -/
+/-- ПОЛНАЯ нижняя оценка сэндвича на `Fin 2`, когда стенки
+ДВИЖУТСЯ вместе с логитами: `totalLo z = ∑ v, loN1 (z v) /
+∑ w, hiM3 (z w)`.  Это объект со смешанным доменом, для которого
+антимонотонность НЕ ВЫПОЛНЯЕТСЯ (`band_mix_counterex`). -/
 noncomputable def totalLo (z : Fin 2 → ℝ) : ℝ :=
   ∑ v, loN1 (z v) / ∑ w, hiM3 (z w)
 
-/-- The negative, formalized: inside a fully
-CERTIFIED band (`1 + x ≤ e ^ x ≤ (1 - x/3)⁻³` on every
-logit), with nested logits `z ≤ z'` in the valid domain
-`[0, 3)`, the total lower estimate can still GROW:
-`z = (0, 2)` gives `totalLo z = 1/7`, `z' = (1, 2)` gives
-`totalLo z' = 40/243`, and `1/7 < 40/243`.  The numerator
-wall `loN1 (z v)` and the denominator contribution `hiM3
-(z v)` rise together for the moving class, and the balance
-depends on the companion logit — so no summed
-anti-monotonicity theorem exists under these (weak,
-pointwise-nested) hypotheses.  Together with
-`sum_phat_anti_mono_single_domain` this CLOSES the
-open question with an exact characterization: summed `p̂`
-anti-monotonicity holds exactly when the refinement moves
-only the denominator walls of one band. -/
+/-- Отрицательный результат, формализованный: внутри полностью
+СЕРТИФИЦИРОВАННОЙ полосы (`1 + x ≤ e ^ x ≤ (1 - x/3)⁻³` на каждом
+логите), с вложенными логитами `z ≤ z'` в допустимой области
+`[0, 3)` полная нижняя оценка всё ещё может РАСТИ:
+`z = (0, 2)` даёт `totalLo z = 1/7`, `z' = (1, 2)` даёт
+`totalLo z' = 40/243`, и `1/7 < 40/243`.  Стенка числителя
+`loN1 (z v)` и вклад знаменателя `hiM3
+(z v)` растут вместе для движущегося класса, а баланс
+зависит от логита-компаньона — поэтому теоремы о суммарной
+антимонотонности при этих (слабых,
+поточечно вложенных) гипотезах не существует.  Вместе с
+`sum_phat_anti_mono_single_domain` это ЗАКРЫВАЕТ
+открытый вопрос точной характеризацией: суммарная
+антимонотонность `p̂` выполняется ровно тогда, когда уточнение двигает
+только стенки знаменателя одной полосы. -/
 theorem band_mix_counterex :
     ∃ z z' : Fin 2 → ℝ,
       (∀ v, 0 ≤ z v) ∧ (∀ j, z j ≤ z' j) ∧ (∀ j, z' j < 3) ∧
@@ -366,11 +366,11 @@ theorem band_mix_counterex :
       Matrix.cons_val_zero, Matrix.cons_val_one]
     norm_num
 
-/-- Direct negation of summed anti-monotonicity in the mixed
-domain: under the weak hypotheses that suffice pointwise
-(nonnegative nested logits inside the band `[0, 3)`), the
-conclusion `totalLo z' ≤ totalLo z` is NOT derivable —
-`band_mix_counterex` is a counterexample. -/
+/-- Прямое отрицание суммарной антимонотонности в смешанном
+домене: при слабых гипотезах, достаточных поточечно
+(неотрицательные вложенные логиты внутри полосы `[0, 3)`),
+заключение `totalLo z' ≤ totalLo z` НЕ ВЫВОДИТСЯ —
+`band_mix_counterex` является контрпримером. -/
 theorem phat_total_not_anti_mono :
     ¬ ∀ (z z' : Fin 2 → ℝ), (∀ v, 0 ≤ z v) → (∀ j, z j ≤ z' j) →
       (∀ j, z' j < 3) → totalLo z' ≤ totalLo z := by
@@ -381,10 +381,10 @@ theorem phat_total_not_anti_mono :
 
 /-! ## Certified prediction from disjoint sandwich intervals -/
 
-/-- Disjoint sandwich intervals certify the TRUE softmax
-ordering: `hi a / ∑ lo < lo b / ∑ hi` implies
-`softDef z a < softDef z b` (three sandwich links:
-upper bound of `a`, separation, lower bound of `b`). -/
+/-- Непересекающиеся интервалы сэндвича сертифицируют ИСТИННЫЙ порядок
+softmax: `hi a / ∑ lo < lo b / ∑ hi` влечёт
+`softDef z a < softDef z b` (три связи сэндвича:
+верхняя оценка `a`, разделение, нижняя оценка `b`). -/
 theorem sandwich_gap_cert {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v) (a b : V)
@@ -394,14 +394,14 @@ theorem sandwich_gap_cert {z lo hi : V → ℝ}
   have ⟨hlb, _⟩ := rationalSoftmaxCert hlo hlo0 hhi b
   exact lt_of_le_of_lt hha (lt_of_lt_of_le hsep hlb)
 
-/-- The rational midpoint of the certified sandwich interval
-of class `v`. -/
+/-- Рациональная середина сертифицированного интервала сэндвича
+класса `v`. -/
 noncomputable def sandwichMid (lo hi : V → ℝ) (v : V) : ℝ :=
   (lo v / ∑ w, hi w + hi v / ∑ w, lo w) / 2
 
-/-- The midpoint surrogate is accurate to half the certified
-interval width: `|sandwichMid lo hi v - softDef z v|` is
-bounded by `(hi v / ∑ lo - lo v / ∑ hi) / 2` (directly from
+/-- Суррогат по середине точен до половины сертифицированной
+ширины интервала: `|sandwichMid lo hi v - softDef z v|`
+ограничен `(hi v / ∑ lo - lo v / ∑ hi) / 2` (напрямую из
 `rationalSoftmaxCert`). -/
 theorem sandwich_mid_acc {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
@@ -414,11 +414,11 @@ theorem sandwich_mid_acc {z lo hi : V → ℝ}
   constructor <;> linarith
 
 omit [Nonempty V] in
-/-- Certified prediction via the canonical strict argmax: with
-a uniform accuracy `ε` of the midpoint estimates against the
-true softmax and a certified gap `2 * ε < softDef z b -
-softDef z a` for every competitor `a`, the midpoint argmax
-equals `b` (application of
+/-- Сертифицированное предсказание через канонический строгий argmax: при
+равномерной точности `ε` оценок по середине относительно
+истинного softmax и сертифицированном зазоре `2 * ε < softDef z b -
+softDef z a` for every competitor `a` argmax по середине
+равен `b` (применение
 `Hagi.Cert.CertifiedArgmax.certified_argmax_strict`). -/
 theorem certified_pred {z lo hi : V → ℝ} {ε : ℝ} {b : V}
     (hacc : ∀ a, |sandwichMid lo hi a - softDef z a| ≤ ε)
@@ -427,11 +427,11 @@ theorem certified_pred {z lo hi : V → ℝ} {ε : ℝ} {b : V}
   Hagi.Data.CertifiedArgmax.certified_argmax_strict
     (v := softDef z) (est := sandwichMid lo hi) hacc (imax := b) hgap
 
-/-- Certified prediction from pairwise disjointness, no `ε`:
-if every competitor's upper sandwich endpoint is below the
-predicted class's lower endpoint, then BOTH the true softmax
-ordering and the midpoint-surrogate ordering certify `b` as
-the argmax. -/
+/-- Сертифицированное предсказание из попарной непересекаемости, без `ε`:
+если верхний конец сэндвича каждого конкурента ниже
+нижнего конца предсказанного класса, то И истинный порядок softmax,
+и порядок суррогата по середине сертифицируют `b` как
+argmax. -/
 theorem certified_pred_sep {z lo hi : V → ℝ} {b : V}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v)
@@ -451,10 +451,10 @@ theorem certified_pred_sep {z lo hi : V → ℝ} {b : V}
 
 /-! ## Numeric example: the sanity case is certified -/
 
-/-- Powers of the sanity case `z = (0, 1, 2)`, `n = m = 10`,
-as exact rationals: the lower bounds `(11/10) ^ 10` and
-`(6/5) ^ 10` and the upper bounds `(10/9) ^ 10` and
-`(5/4) ^ 10` (inverse form of the shrinking bases). -/
+/-- Степени контрольного случая `z = (0, 1, 2)`, `n = m = 10`
+как точные рациональные числа: нижние оценки `(11/10) ^ 10` и
+`(6/5) ^ 10` и верхние оценки `(10/9) ^ 10` и
+`(5/4) ^ 10` (обратная форма сужающихся оснований). -/
 example : (11 / 10 : ℝ) ^ 10 = 25937424601 / 10000000000 := by norm_num
 
 example : (6 / 5 : ℝ) ^ 10 = 60466176 / 9765625 := by norm_num
@@ -465,10 +465,10 @@ example : ((9 / 10 : ℝ)⁻¹) ^ 10 = 10000000000 / 3486784401 := by
 example : ((8 / 10 : ℝ)⁻¹) ^ 10 = 9765625 / 1048576 := by
   norm_num
 
-/-- First separation (classes 0 and 1): the upper endpoint of
-class 0 (whose logit is 0, so both its bounds equal 1) is
-strictly below the lower endpoint of class 1 — exact rational
-certificates. -/
+/-- Первое разделение (классы 0 и 1): верхний конец
+класса 0 (логит которого равен 0, так что обе его оценки равны 1)
+строго ниже нижнего конца класса 1 — точные рациональные
+сертификаты. -/
 theorem sandwich_sep01 :
     (1 : ℝ) / (1 + 25937424601 / 10000000000
         + 60466176 / 9765625)
@@ -480,9 +480,9 @@ theorem sandwich_sep01 :
       + 9765625 / 1048576)]
   norm_num
 
-/-- Second separation (classes 1 and 2): the upper endpoint of
-class 1 is strictly below the lower endpoint of class 2 —
-exact rational certificates. -/
+/-- Второе разделение (классы 1 и 2): верхний конец
+класса 1 строго ниже нижнего конца класса 2 —
+точные рациональные сертификаты. -/
 theorem sandwich_sep12 :
     (10000000000 / 3486784401 : ℝ) / (1 + 25937424601 / 10000000000
         + 60466176 / 9765625)
@@ -505,15 +505,15 @@ open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
 
 /-! ## The scalar MVT sign fact -/
 
-/-- Helper: `log (1 + v) - v / (1 + v)`, whose sign governs
-the derivative of `t ↦ t * log (1 + x / t)`. -/
+/-- Вспомогательная функция: `log (1 + v) - v / (1 + v)`, чей знак управляет
+производной `t ↦ t * log (1 + x / t)`. -/
 noncomputable def auxG (v : ℝ) : ℝ := Real.log (1 + v) - v / (1 + v)
 
-/-- The scalar sign fact: for `-1 < u`, `u ≠ 0`,
-`log (1 + u) - u / (1 + u) > 0`.  Lagrange MVT on `[0, u]`
-(or `[u, 0]`) for `auxG` with `auxG 0 = 0` and
-`(auxG)′ v = v / (1 + v) ^ 2`: the interior point `c` lies
-strictly between `0` and `u`, so `u * c > 0` and
+/-- Скалярный факт о знаке: для `-1 < u`, `u ≠ 0`
+`log (1 + u) - u / (1 + u) > 0`.  MVT Лагранжа на `[0, u]`
+(или `[u, 0]`) для `auxG` с `auxG 0 = 0` и
+`(auxG)′ v = v / (1 + v) ^ 2`: внутренняя точка `c` лежит
+строго между `0` и `u`, поэтому `u * c > 0` и
 `auxG u = c * u / (1 + c) ^ 2 > 0`. -/
 theorem log_add_one_sub_div_pos {u : ℝ} (h1 : -1 < u)
     (h0 : u ≠ 0) : 0 < auxG u := by
@@ -590,13 +590,13 @@ theorem log_add_one_sub_div_pos {u : ℝ} (h1 : -1 < u)
 
 /-! ## Bernoulli monotonicity in n -/
 
-/-- The Bernoulli sequence is nondecreasing: for `0 < n ≤ m`
-and `-n ≤ x`, `(1 + x/n) ^ n ≤ (1 + x/m) ^ m`
-lower rational exponential bound grows with its denominator.
-Degenerate walls first (`x = -n`: left side `0`; `x = 0`:
-both sides `1`), then Lagrange MVT for
-`t ↦ t * log (1 + x * t⁻¹)` on `[n, m]`: the derivative at
-the interior point is `auxG (x / c) > 0` unless `x = 0`. -/
+/-- Последовательность Бернулли не убывает: для `0 < n ≤ m`
+и `-n ≤ x` `(1 + x/n) ^ n ≤ (1 + x/m) ^ m` —
+нижняя рациональная экспоненциальная оценка растёт со своим знаменателем.
+Сначала вырожденные стенки (`x = -n`: левая сторона `0`; `x = 0`:
+обе стороны `1`), затем MVT Лагранжа для
+`t ↦ t * log (1 + x * t⁻¹)` на `[n, m]`: производная во
+внутренней точке равна `auxG (x / c) > 0`, если только `x = 0` не выполняется. -/
 theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
     {x : ℝ} (hx : -(n : ℝ) ≤ x) :
     (1 + x / n) ^ n ≤ (1 + x / m) ^ m := by
@@ -625,7 +625,7 @@ theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
   · -- x = 0: both sides 1
     simp only [hx0, zero_div, add_zero, one_pow]
     exact le_rfl
-  -- strict case: -n < x, n < m, x ≠ 0
+  -- -- строгий случай: -n < x, n < m, x ≠ 0
   have hbn : (0 : ℝ) < 1 + x / n := by
     have h1 : -1 < x / n := by
       rw [lt_div_iff₀ hnR]
@@ -642,7 +642,7 @@ theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
       linarith
     linarith
   have hcx : x ≠ 0 := hx0
-  -- MVT for F t = t * log (1 + x * t⁻¹) on [n, m]
+  -- -- MVT для F t = t * log (1 + x * t⁻¹) на [n, m]
   set F : ℝ → ℝ := fun t => t * Real.log (1 + x * t⁻¹) with hF
   have hFd : ∀ t, (0 : ℝ) < t → -t < x →
       HasDerivAt F (Real.log (1 + x * t⁻¹)
@@ -734,7 +734,7 @@ theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
         * auxG (x * c⁻¹) :=
       mul_pos h1 hgd
     linarith
-  -- lift through log/exp
+  -- -- подъём через log/exp
   have hpn : (0 : ℝ) < (1 + x / n) ^ n := pow_pos hbn n
   have hpm : (0 : ℝ) < (1 + x / m) ^ m := pow_pos hbm m
   rw [← Real.exp_log hpn, ← Real.exp_log hpm,
@@ -744,12 +744,12 @@ theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
   rw [← div_eq_mul_inv, ← div_eq_mul_inv] at hFmono
   exact hFmono.le
 
-/-- The upper bound base INCREASES: for `0 < m ≤ k` and
-`x < m`, `(1 - x/m) ^ m ≤ (1 - x/k) ^ k` — so the upper
-rational wall `(1 - x/m) ^ (-m)` of the sandwich
-SHRINKS as `m` grows (its denominator grows)
-(`bernoulliLower_mono` at `-x`; the premise `-m ≤ -x` is
-`x ≤ m`, implied by `x < m`). -/
+/-- Основание верхней оценки РАСТЁТ: для `0 < m ≤ k` и
+`x < m` `(1 - x/m) ^ m ≤ (1 - x/k) ^ k` — поэтому верхняя
+рациональная стенка `(1 - x/m) ^ (-m)` сэндвича
+СУЖАЕТСЯ с ростом `m` (её знаменатель растёт)
+(`bernoulliLower_mono` при `-x`; посылка `-m ≤ -x` — это
+`x ≤ m`, что следует из `x < m`). -/
 theorem expUpper_base_mono {m k : ℕ} (hm : 0 < m)
     (hmk : m ≤ k) {x : ℝ} (hx : x < m) :
     (1 - x / m) ^ m ≤ (1 - x / k) ^ k := by
@@ -765,16 +765,16 @@ theorem expUpper_base_mono {m k : ℕ} (hm : 0 < m)
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The normalized certified band width of class `v`:
-the width of the sandwich interval
+/-- Нормированная сертифицированная ширина полосы класса `v`:
+ширина интервала сэндвича
 `[lo v / ∑ hi, hi v / ∑ lo]`. -/
 noncomputable def bandWidth (lo hi : V → ℝ) (v : V) : ℝ :=
   hi v / ∑ w, lo w - lo v / ∑ w, hi w
 
-/-- Tighter rational walls give narrower certified bands:
-with `lo ≤ lo'` and `hi' ≤ hi` pointwise (all positive), the
-refined band width `bandWidth lo' hi' v` never exceeds the
-coarse one `bandWidth lo hi v`. -/
+/-- Более узкие рациональные стенки дают более узкие сертифицированные полосы:
+при `lo ≤ lo'` и `hi' ≤ hi` поточечно (все положительны) уточнённая
+ширина полосы `bandWidth lo' hi' v` никогда не превосходит
+грубую `bandWidth lo hi v`. -/
 theorem bandWidth_mono {lo hi lo' hi' : V → ℝ}
     (hlo0 : ∀ v, 0 < lo v) (hlo'0 : ∀ v, 0 < lo' v)
     (hhi0 : ∀ v, 0 < hi v) (hhi'0 : ∀ v, 0 < hi' v)
@@ -802,11 +802,11 @@ theorem bandWidth_mono {lo hi lo' hi' : V → ℝ}
   unfold bandWidth
   linarith
 
-/-- Adaptive calibration theorem: if every class's certified
-band is at most `2 * ε` wide (`bandWidth / 2 ≤ ε`), then any
-true softmax gap strictly above `2 * ε` certifies the
-midpoint argmax — how much denominator precision `n, m` must
-buy for a certified prediction. -/
+/-- Теорема адаптивной калибровки: если сертифицированная
+полоса каждого класса имеет ширину не более `2 * ε` (`bandWidth / 2 ≤ ε`), то любой
+истинный зазор softmax строго выше `2 * ε` сертифицирует
+argmax по середине — сколько точности знаменателя `n, m` нужно
+купить для сертифицированного предсказания. -/
 theorem cert_pred_adaptive {z lo hi : V → ℝ} {ε : ℝ} {b : V}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v)
@@ -821,12 +821,12 @@ theorem cert_pred_adaptive {z lo hi : V → ℝ} {ε : ℝ} {b : V}
   obtain ⟨hl1, hl2⟩ := abs_le.mp hacc
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
-/-- Refinement preserves certification: if the calibration
-premise `cert_pred_adaptive` holds for the coarse walls
-`(lo, hi)` at level `ε`, and the refined walls `(lo', hi')`
-are only tighter in the `bandWidth_mono` sense while still
-sandwiching the truth, the same `ε` certifies at
-`(lo', hi')` — doubling `n, m` never un-certifies. -/
+/-- Уточнение сохраняет сертификацию: если посылка калибровки
+`cert_pred_adaptive` выполняется для грубых стенок
+`(lo, hi)` на уровне `ε`, а уточнённые стенки `(lo', hi')`
+лишь плотнее в смысле `bandWidth_mono`, продолжая
+зажимать истину, то то же `ε` сертифицирует на
+`(lo', hi')` — удвоение `n, m` никогда не отменяет сертификацию. -/
 theorem cert_pred_adaptive_mono {z lo hi lo' hi' : V → ℝ}
     {ε : ℝ} {b : V}
     (hlo' : ∀ v, lo' v ≤ Real.exp (z v))
@@ -850,15 +850,15 @@ theorem cert_pred_adaptive_mono {z lo hi lo' hi' : V → ℝ}
 
 /-! ## Numeric sanity -/
 
-/-- Bernoulli sanity from the bench shape: the max-shift
-lower bounds tighten from `n = 4` to `n = 8` at `x = -2`
-(`(1/2) ^ 4 ≤ (3/4) ^ 8`), an instance of `bernoulliLower_mono`. -/
+/-- Контроль Бернулли по форме бенчмарка: нижние оценки
+со сдвигом максимума сужаются от `n = 4` к `n = 8` при `x = -2`
+(`(1/2) ^ 4 ≤ (3/4) ^ 8`) — экземпляр `bernoulliLower_mono`. -/
 example : (1 + (-(2 : ℝ)) / 4) ^ 4 ≤ (1 + (-(2 : ℝ)) / 8) ^ 8 :=
   bernoulliLower_mono (by norm_num) (by norm_num) (by norm_num)
 
-/-- Upper wall sanity: `(1 - 2/4) ^ 4 ≤ (1 - 2/8) ^ 8` — the
-upper bound base grows as `m` goes from `4` to `8`, so the
-reciprocal wall shrinks. -/
+/-- Контроль верхней стенки: `(1 - 2/4) ^ 4 ≤ (1 - 2/8) ^ 8` —
+основание верхней оценки растёт, когда `m` идёт от `4` к `8`, поэтому
+обратная стенка сужается. -/
 example : (1 - (2 : ℝ) / 4) ^ 4 ≤ (1 - (2 : ℝ) / 8) ^ 8 :=
   expUpper_base_mono (m := 4) (by norm_num) (by norm_num)
     (by norm_num)

@@ -1,52 +1,58 @@
-# PROPOSAL: Smoothness telemetry for the first layer W1 (S_batch, gamma star)
+# PROPOSAL 11 — телеметрия гладкости первого слоя (S_batch, gamma star)
 
-Module: `Hagi/Theory/FirstLayerLip.lean`, `Hagi/Theory/FirstLayerLipBatch.lean`
+> Назначение: логировать рядом со скоростью обучения доказанную константу гладкости слоя блока роста и выводимые из неё числа.
+> Источник истины: код HAGI_v2 (hagi/lm.py) и доказательства модулей `Hagi/Theory/FirstLayerLip.lean` и `Hagi/Theory/FirstLayerLipBatch.lean`.
 
-**Changed algorithm: NO. Guards: NO.** The proposal adds two telemetry
-values and two derived numbers next to the learning rate. Nothing in
-the update changes; an optional warning is the only behaviour that can
-differ, and it only logs.
+## Постановка
 
-## (a) Context
+**Алгоритм меняется: НЕТ. Guard: НЕТ.** Предложение добавляет два значения
+телеметрии и два производных числа рядом со скоростью обучения. В обновлении
+ничего не меняется; единственное поведение, которое может отличаться, —
+опциональное предупреждение, и оно только пишет в лог.
 
-The growth-block layer applies the update to `W1 : dim × hidden`
-(hagi/lm.py:586, block `blk["Wo"]`), the loss is the batch mean
-cross-entropy `ce(reduction="mean")` (hagi/lm.py:299), and the Adam
-learning rate is a constant (`3e-3` guarded, `1e-3` otherwise) that is
-never compared with any curvature number.
+### Контекст
 
-## (b) What is proved (and what it assumes)
+Слой блока роста применяет обновление к `W1 : dim × hidden`
+(hagi/lm.py:586, блок `blk["Wo"]`), loss — перекрёстная энтропия по среднему
+по батчу `ce(reduction="mean")` (hagi/lm.py:299), а скорость обучения Adam —
+константа (`3e-3` под guard, иначе `1e-3`), которую никогда не сравнивают ни с
+каким числом кривизны.
 
-For the first layer `W1 : ι → δ → ℝ` with the read-out `wo`, the relu
-block `relu(W1ᵀx + b)ᵀ wo`, and the batch objective `Σ_t CE_{y t}` over
-inputs `x t`:
+## Формулы и якоря Lean
 
-- `w1CE_descent_lemma` ([FirstLayerLip.lean:258](Hagi/Theory/FirstLayerLip.lean)), one input:
+Что доказано (и что предполагается)
+
+Для первого слоя `W1 : ι → δ → ℝ` со считыванием `wo`, блоком
+`relu(W1ᵀx + b)ᵀ wo` и батчной целевой функцией `Σ_t CE_{y t}` по входам
+`x t`:
+
+- `w1CE_descent_lemma` ([FirstLayerLip.lean:258](Hagi/Theory/FirstLayerLip.lean)), один вход:
   `CE(V1) ≤ CE(W1) + ⟨∇CE, Δ⟩ + S/2·‖Δ‖_F²`, `S = ‖wo‖_F²·‖x‖₂²`.
 - `w1BatchCE_descent_lemma` ([FirstLayerLipBatch.lean:113](Hagi/Theory/FirstLayerLipBatch.lean)),
-  batch: the same for the batch sum with
-  `S_batch = ‖wo‖_F²·Σ_t ‖x t‖₂²` and the batch direction
-  `D_batch = Σ_t g_t ⊗ x_t` (`w1BatchDescentDir` = minus `w1BatchGradR`,
+  батч: то же для суммы по батчу с
+  `S_batch = ‖wo‖_F²·Σ_t ‖x t‖₂²` и батчным направлением
+  `D_batch = Σ_t g_t ⊗ x_t` (`w1BatchDescentDir` = минус `w1BatchGradR`,
   `w1BatchDescentDir_eq`, :70).
 - `S_batch_le_max` (:86): `S_batch ≤ B·‖wo‖_F²·max_t ‖x t‖₂²`, `B = |τ|`.
 - `w1BatchCE_drop_of_step` (:186), `w1BatchCE_optimal_step_drop` (:218):
-  step `W1 + γ•D_batch` ⇒ drop ≥ `nlDrop γ S_batch ‖D_batch‖_F`,
-  `γ*_batch = 1/S_batch`, drop `‖D_batch‖²/(2S_batch)`.
-- `w1MeanCE_optimal_step_drop` (:247), the form of the code (mean CE):
+  шаг `W1 + γ•D_batch` ⇒ снижение ≥ `nlDrop γ S_batch ‖D_batch‖_F`,
+  `γ*_batch = 1/S_batch`, снижение `‖D_batch‖²/(2S_batch)`.
+- `w1MeanCE_optimal_step_drop` (:247), форма кода (средний CE):
   `S_mean = S_batch/B`, `γ*_mean = B/S_batch`,
-  drop `‖D_batch/B‖²/(2·S_batch/B)`.
+  снижение `‖D_batch/B‖²/(2·S_batch/B)`.
 
-Axioms of every theorem: `propext`, `Classical.choice`, `Quot.sound`.
+Аксиомы каждой теоремы: `propext`, `Classical.choice`, `Quot.sound`.
 
-Premises the code does not check: the activation masks of every input
-are the same before and after the step (the theorems hold inside one
-activation region, there is no global smoothness across the relu
-kink); the direction is the plain batch gradient (the code applies
-Muon/Adam to the momentum `m1`).
+Посылки, которые код не проверяет: маски активации каждого входа одни и те же
+до и после шага (теоремы верны внутри одной области активации, глобальной
+гладкости через излом relu нет); направление — чистый батчный градиент (код
+применяет Muon/Adam к импульсу `m1`).
 
-## (c) Telemetry (minimal diff, `lm.py` around :299 and :586)
+## Ссылки на код
 
-Two numbers per step, both cheap reductions:
+Телеметрия (минимальный diff, `lm.py` около :299 и :586)
+
+Два числа на шаг, оба — дешёвые редукции:
 
 ```python
 # per block, lm.py:586 (`Wo` is the block read-out)
@@ -55,7 +61,7 @@ wo_frob_sq = float((blk["Wo"] ** 2).sum())
 x_l2_sq_max = float((a ** 2).sum(-1).max())
 ```
 
-and the derived values logged next to the actual learning rate `lr`:
+и производные значения, логируемые рядом с фактической скоростью обучения `lr`:
 
 ```python
 x_l2_sq_sum = float((a ** 2).sum(-1).sum())       # Σ_t ‖x t‖₂²
@@ -64,49 +70,49 @@ gamma_star = 1.0 / S_batch                        # sum loss, plain GD
 gamma_star_mean = B / S_batch                     # mean loss (lm.py:299)
 ```
 
-Theory: `S_batch` is the proved smoothness constant of the batch sum
-(`w1BatchCE_descent_lemma`); `x_l2_sq_max` gives the bound
-`B·wo_frob_sq·x_l2_sq_max` (`S_batch_le_max`). With these two values
-logged, `γ* = 1/S_batch` stops being a formula and becomes a DERIVED
-number (`docs/DERIVED-CONFIG.md`, row «Adam lr»).
+Теория: `S_batch` — доказанная константа гладкости суммы по батчу
+(`w1BatchCE_descent_lemma`); `x_l2_sq_max` даёт оценку
+`B·wo_frob_sq·x_l2_sq_max` (`S_batch_le_max`). С этими двумя значениями в
+логе `γ* = 1/S_batch` перестаёт быть формулой и становится ВЫВЕДЕННЫМ числом
+(`docs/DERIVED-CONFIG.md`, строка «Adam lr»).
 
-Optional warning (telemetry, not a gate): `warn` if `lr > 2 / S_mean`
-with `S_mean = S_batch / B`. Theory: `nl_coef_nonneg`
-([NegativeTransfer.lean:246](Hagi/Theory/NegativeTransfer.lean)) — for `0 < γ ≤ 2/L` the
-guaranteed drop `nlDrop γ L G = γG² − Lγ²G²/2` is non-negative, for
-`γ > 2/L` it is negative, so the step is outside the proved descent
-zone. The warning applies to a plain gradient step; the Adam step is
-normalised, so the comparison is a diagnostic, not a certificate (see
-(f) 2).
+Опциональное предупреждение (телеметрия, не гейт): `warn`, если `lr > 2 / S_mean`
+при `S_mean = S_batch / B`. Теория: `nl_coef_nonneg`
+([NegativeTransfer.lean:246](Hagi/Theory/NegativeTransfer.lean)) — при `0 < γ ≤ 2/L`
+гарантированное снижение `nlDrop γ L G = γG² − Lγ²G²/2` неотрицательно, при
+`γ > 2/L` оно отрицательно, то есть шаг вне доказанной зоны спуска.
+Предупреждение относится к чистому шагу градиента; шаг Adam нормирован,
+поэтому сравнение — диагностика, а не сертификат (см. (f) 2).
 
-## (d) What this gives (and what it costs)
+### Что это даёт (и во что обходится)
 
-Gives: the learning rate of the block is logged next to the only proved
-reference step size of that block; the gap `lr / gamma_star_mean` is a
-number per step instead of an unmeasured gap.
+Даёт: скорость обучения блока логируется рядом с единственным доказанным
+опорным размером шага этого блока; зазор `lr / gamma_star_mean` становится
+числом на шаг вместо неизмеренного зазора.
 
-Costs: two reductions and four scalars per step per block; no change to
-the update.
+Стоимость: две редукции и четыре скаляра на шаг на блок; обновление не меняется.
 
-## (e) Validation criterion
+### Критерий проверки
 
-Log per step `wo_frob_sq`, `x_l2_sq_sum`, `x_l2_sq_max`, `S_batch`,
-`gamma_star`, `gamma_star_mean`, `lr`. Accept the port iff on a full run:
-every logged `S_batch` satisfies `wo_frob_sq·x_l2_sq_sum ≤ B·wo_frob_sq·x_l2_sq_max`
-(`S_batch_le_max`); `gamma_star_mean = B / S_batch` to float precision; the
-numbers are finite and positive whenever the batch is non-empty and `wo ≠ 0`.
+Логировать на каждый шаг `wo_frob_sq`, `x_l2_sq_sum`, `x_l2_sq_max`, `S_batch`,
+`gamma_star`, `gamma_star_mean`, `lr`. Принимать перенос iff на полном прогоне:
+каждое залогированное `S_batch` удовлетворяет `wo_frob_sq·x_l2_sq_sum ≤ B·wo_frob_sq·x_l2_sq_max`
+(`S_batch_le_max`); `gamma_star_mean = B / S_batch` с точностью float; числа
+конечны и положительны, пока батч непуст и `wo ≠ 0`.
 
-## (f) Limits
+## Границы
 
-- (1) The descent theorems need equal activation masks along the step;
-  the code does not check it, and the constant is not valid across the
-  kink.
-- (2) The code's direction is the Muon/Adam step on `m1`, not the plain
-  batch gradient `D_batch`; `γ*` is the reference of a plain gradient
-  step.
-- (3) The Adam step is normalised (`m̂/√v̂`); the warning threshold `2/S_mean`
-  compares a step size of a different object.
-- (4) `wo` and `x` move every step: `S_batch` is a per-step number, not a
-  schedule; no theorem here says `lr` should equal `γ*`.
-- (5) Float soundness: the theory is exact arithmetic; the code is float32.
-- (6) Anchors are frozen in primes; re-verify before port.
+- (1) Теоремам спуска нужны одинаковые маски активации вдоль шага;
+  код этого не проверяет, и константа недействительна через излом.
+- (2) Направление в коде — шаг Muon/Adam по `m1`, а не чистый батчный градиент
+  `D_batch`; `γ*` — опора для чистого шага градиента.
+- (3) Шаг Adam нормирован (`m̂/√v̂`); порог предупреждения `2/S_mean`
+  сравнивает размер шага другого объекта.
+- (4) `wo` и `x` двигаются каждый шаг: `S_batch` — число на шаг, а не
+  расписание; ни одна теорема здесь не говорит, что `lr` должно равняться `γ*`.
+- (5) Корректность в float: теория — точная арифметика; код — float32.
+- (6) Якоря заморожены в primes; перепроверить перед переносом.
+
+## Статус и условия повторного одобрения
+
+Не проверено (UNVERIFIED); в коде — только телеметрия.

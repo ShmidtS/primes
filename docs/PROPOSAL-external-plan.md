@@ -1,15 +1,24 @@
-# PROPOSAL: external plan port — theory packages for HAGI_v2
+# PROPOSAL 6 — перенос внешнего плана: пакеты теории для HAGI_v2
 
-## (a) Overview table
+> Назначение: перенести четыре пакета теории (weight decay, эмпирический Бернштейн, полнота OE, точный обход) в код HAGI_v2.
+> Источник истины: доказательства primes (модули Hagi.Theory.* и Hagi.Probability.*) с замороженными якорями; числа плана и бенча — калибровочные измерения.
 
-- **Plan item**: P4 weight-decay leak (GPM); **HAGI_v2 target**: hagi/gpu.py — GPM continual step; **primes theorem (FQN)**: `Hagi.Theory.WeightDecayLeak.wd_proj_preserves`, `Hagi.Theory.WeightDecayLeak.naive_decay_leak`, `Hagi.Theory.WeightDecayLeak.wd_gpm_step_sound`; **Code fix (meaning)**: Apply decay PROJECTED into the complement of the protected span: `W ← W − ηλ·(W − W·P)` (i.e. `W·P⊥`), never naive `(1−ηλ)·W`; **Expected effect (plan numbers, confirmed)**: Projected SubspaceLeak 5.68e-15 (machine zero = exact zero) vs naive 1.945; naive leak factor exactly (1−ηλ)
-- **Plan item**: P1 Empirical-Bernstein validation; **HAGI_v2 target**: hagi/core.py — AuditLedger sample sizing; **primes theorem (FQN)**: `Hagi.Probability.empirical_bernstein_bound`, `Hagi.Probability.empirical_bernstein_mean_bound`; **Code fix (meaning)**: Replace Hoeffding radius R-based n with EB radius ε_EB = √(2σ̂²L/n) + 2bL/n, L = ln(2/α); σ̂² = measured empirical variance of increments; **Expected effect (plan numbers, confirmed)**: 27.49× validation-sample saving vs Hoeffding at the plan point (ΔCE=0.04, R≈11.09, σ̂=0.25, α=0.01); our constants give 41.5×
-- **Plan item**: P6 OE completeness (synthesize); **HAGI_v2 target**: hagi/loop.py — synthesize, OE hash-consing prune; **primes theorem (FQN)**: `Hagi.Theory.OEComplete.oe_classes_partition`, `Hagi.Theory.OEComplete.oe_search_complete`, `Hagi.Theory.OEComplete.oe_search_terminates`; **Code fix (meaning)**: Keep the OE prune keyed on the vector of values on the FIXED probe set (first representative per OE-class); dedup budget ≤ naive enumeration; **Expected effect (plan numbers, confirmed)**: Witness bench: 343 → 4 visited nodes (~86×); HAGI_v2 analog 6478 → 896 nodes
-- **Plan item**: P8 exact bypass PROVEN_EXACT; **HAGI_v2 target**: hagi/unified.py — Exact-First Residual Coupling; **primes theorem (FQN)**: `Hagi.Theory.ExactBypass.ce_pointwise_of_prob_one`, `Hagi.Theory.ExactBypass.ce_split`, `Hagi.Theory.ExactBypass.exact_gate_sound`, `Hagi.Theory.ExactBypass.exact_gate_rejects_zero`; **Code fix (meaning)**: Certify coverage ONLY under the gate `p = 1` on the true byte at every covered position; reject the certificate at p = 0; accumulate CE additively over the covered/residual split; **Expected effect (plan numbers, confirmed)**: CE contribution of the covered share exactly 0; CE_total = CE_residual; the −33% FLOP on covered positions is correctness, not approximation
+## Постановка
 
-## (b) P4 — Weight-decay leak (module Hagi/Theory/WeightDecayLeak.lean)
+### (a) Обзорная таблица
 
-Exact statements (verbatim signatures, namespace
+| Пункт плана | Цель в HAGI_v2 | Теорема primes (FQN) | Исправление кода (смысл) | Ожидаемый эффект (числа плана, подтверждены) |
+| --- | --- | --- | --- | --- |
+| P4 утечка weight decay (GPM) | hagi/gpu.py — шаг GPM continual | `Hagi.Theory.WeightDecayLeak.wd_proj_preserves`, `Hagi.Theory.WeightDecayLeak.naive_decay_leak`, `Hagi.Theory.WeightDecayLeak.wd_gpm_step_sound` | Применять затухание ПРОЕЦИРОВАННЫМ в дополнение к защищённому подпространству: `W ← W − ηλ·(W − W·P)` (то есть `W·P⊥`), никогда наивно `(1−ηλ)·W` | Проецированный SubspaceLeak 5.68e-15 (машинный ноль = точный ноль) против наивного 1.945; фактор наивной утечки в точности (1−ηλ) |
+| P1 проверка эмпирического Бернштейна | hagi/core.py — размер выборки AuditLedger | `Hagi.Probability.empirical_bernstein_bound`, `Hagi.Probability.empirical_bernstein_mean_bound` | Заменить n по радиусу Хёфдинга с R на радиус EB ε_EB = √(2σ̂²L/n) + 2bL/n, L = ln(2/α); σ̂² = измеренная эмпирическая дисперсия приращений | Экономия проверочной выборки 27.49× против Хёфдинга в точке плана (ΔCE=0.04, R≈11.09, σ̂=0.25, α=0.01); наши константы дают 41.5× |
+| P6 полнота OE (synthesize) | hagi/loop.py — synthesize, прун OE hash-consing | `Hagi.Theory.OEComplete.oe_classes_partition`, `Hagi.Theory.OEComplete.oe_search_complete`, `Hagi.Theory.OEComplete.oe_search_terminates` | Держать ключ пруна OE на векторе значений на ФИКСИРОВАННОМ наборе проб (первый представитель на OE-класс); бюджет дедупликации ≤ наивного перебора | Бенч-свидетель: 343 → 4 посещённых узла (~86×); аналог в HAGI_v2 6478 → 896 узлов |
+| P8 точный обход PROVEN_EXACT | hagi/unified.py — Exact-First Residual Coupling | `Hagi.Theory.ExactBypass.ce_pointwise_of_prob_one`, `Hagi.Theory.ExactBypass.ce_split`, `Hagi.Theory.ExactBypass.exact_gate_sound`, `Hagi.Theory.ExactBypass.exact_gate_rejects_zero` | Сертифицировать покрытие ТОЛЬКО при гейте `p = 1` на истинном байте в каждой покрытой позиции; отклонять сертификат при p = 0; накапливать CE аддитивно по разбиению покрытое/остаток | Вклад покрытой доли в CE ровно 0; CE_total = CE_residual; −33% FLOP на покрытых позициях — это точность, а не приближение |
+
+## Формулы и якоря Lean
+
+### (b) P4 — утечка weight decay (модуль Hagi/Theory/WeightDecayLeak.lean)
+
+Точные формулировки (дословные сигнатуры, пространство имён
 `Hagi.Theory.WeightDecayLeak`):
 
 ```
@@ -29,28 +38,28 @@ theorem wd_gpm_step_sound (W ΔC : Matrix (Fin m) (Fin n) ℝ)
     (W - ΔC - c • (W - W * P)) * P = W * P
 ```
 
-Hypotheses the code must satisfy:
+Посылки, которые должен выполнять код:
 
-- Projector: only IDEMPOTENCE `P * P = P` (orthogonality/symmetry
-  of P is NOT needed — rows are projected from the right);
-- Decay: apply as `W − c • (W − W * P)` with `c = ηλ` — decay
-  only in the complement `W − W * P = W·P⊥`;
-- Complement update ΔC (momentum projection / polar-NS operator /
-  projected EF21): black box, only `ΔC * P = 0` (its rows lie in
-  the complement);
-- For the leak to bite: `0 < c < 1` and a non-trivial protected
-  row (`nrm ((W * P) i) ≠ 0`).
+- Проектор: только ИДЕМПОТЕНТНОСТЬ `P * P = P` (ортогональность/симметричность
+  P НЕ нужна — строки проецируются справа);
+- Затухание: применять как `W − c • (W − W * P)` с `c = ηλ` — затухание
+  только в дополнении `W − W * P = W·P⊥`;
+- Обновление в дополнении ΔC (проекция импульса / оператор polar-NS /
+  проецированный EF21): чёрный ящик, только `ΔC * P = 0` (его строки лежат в
+  дополнении);
+- Чтобы утечка сработала: `0 < c < 1` и нетривиальная защищённая
+  строка (`nrm ((W * P) i) ≠ 0`).
 
-Exact intermediate law: `naive_decay_norm` gives the leak factor
-EXACTLY (1 − c) per row norm — the plan's (1−ηλ), not a bound.
-Witness bench: projected SubspaceLeak 5.68e-15 — numerical zero
-standing for the exact zero above; naive SubspaceLeak 1.945 — the
-strict inequality live.
+Точный промежуточный закон: `naive_decay_norm` даёт фактор утечки
+РОВНО (1 − c) на норму строки — (1−ηλ) из плана, а не оценку.
+Бенч-свидетель: проецированный SubspaceLeak 5.68e-15 — численный ноль,
+изображающий точный ноль выше; наивный SubspaceLeak 1.945 — строгое
+неравенство в действии.
 
-## (c) P1 — Empirical-Bernstein validation radius (module Hagi/Probability/EmpiricalBernstein.lean)
+### (c) P1 — радиус проверки эмпирического Бернштейна (модуль Hagi/Probability/EmpiricalBernstein.lean)
 
-Exact statement (main, verbatim conclusion; full signature in the
-module):
+Точная формулировка (основная, дословное заключение; полная сигнатура в
+модуле):
 
 ```
 theorem empirical_bernstein_bound (q : V → ℝ)
@@ -77,24 +86,24 @@ theorem empirical_bernstein_mean_bound … :
           + 2 * b * Real.log (2 / alpha) / (n : ℝ))
 ```
 
-Hypotheses the code must satisfy (AuditLedger):
+Посылки, которые должен выполнять код (AuditLedger):
 
-- Increments conditionally centered (`hmean`: per-prefix mean 0)
-  and bounded `|X| ≤ b` (constructor range);
-- `sig` is the MEASURED empirical variance (runtime premise,
-  h_emp-style: a running bound Σq·X² ≤ σ̂² must actually be
-  tracked at each prefix — the price of EB vs Hoeffding);
-- `0 < σ̂` (a zero-variance tracker needs an ε-floor or the
-  Hoeffding fallback).
+- Приращения условно центрированы (`hmean`: среднее 0 на каждый префикс)
+  и ограничены `|X| ≤ b` (диапазон конструктора);
+- `sig` — ИЗМЕРЕННАЯ эмпирическая дисперсия (посылка времени выполнения,
+  в стиле h_emp: текущая оценка Σq·X² ≤ σ̂² должна реально отслеживаться на
+  каждом префиксе — цена EB против Хёфдинга);
+- `0 < σ̂` (для трекера с нулевой дисперсией нужен ε-пол или fallback на
+  Хёфдинга).
 
-Validation numbers (plan point ΔCE = 0.04, R = 2·ln 256 ≈ 11.09,
-σ̂ = 0.25, α = 0.01): Hoeffding n ≈ 177k; plan (Maurer–Pontil
-3R·ln(3/α)/(n−1) form) n = 6439 → 27.49×; our constants
+Числа проверки (точка плана ΔCE = 0.04, R = 2·ln 256 ≈ 11.09,
+σ̂ = 0.25, α = 0.01): Хёфдинг n ≈ 177k; план (форма
+Маурера–Понтила 3R·ln(3/α)/(n−1)) n = 6439 → 27.49×; наши константы
 (√(2σ̂²L/n) + 2bL/n, L = ln(2/α)) n = 4267 → 41.5×.
 
-## (d) P6 — OE search completeness (module Hagi/Theory/OEComplete.lean)
+### (d) P6 — полнота поиска OE (модуль Hagi/Theory/OEComplete.lean)
 
-Exact statements:
+Точные формулировки:
 
 ```
 theorem oe_classes_partition : Equivalence (fun p q : Prog => obsV p = obsV q)
@@ -106,23 +115,22 @@ theorem oe_search_terminates (space : List Prog) :
     (oeFirsts obsV space).length ≤ space.length
 ```
 
-Hypotheses the code must satisfy (synthesize):
+Посылки, которые должен выполнять код (synthesize):
 
-- The OE key is the vector of program values on the FIXED probe
-  set (`obsV`); the dedup keeps the FIRST representative per
-  OE-class (any other policy voids `oe_search_complete`);
-- Search space is depth-bounded (finite enumeration `space`).
+- Ключ OE — вектор значений программы на ФИКСИРОВАННОМ наборе проб
+  (`obsV`); дедупликация хранит ПЕРВОГО представителя на OE-класс (любая
+  иная политика делает `oe_search_complete` пустым);
+- Пространство поиска ограничено по глубине (конечный перебор `space`).
 
-Effect: the prune is CORRECTNESS-CERTIFIED — no solution visible
-on the probes is lost, and the dedup visit budget never exceeds
-the naive enumeration budget. Witness bench: 343 → 4 visited
-programs (~86×) on the witness instance; HAGI_v2 analog plan
-number: naive 6478 nodes without a solution vs Levin+OE+MITM 896
-nodes to a solution.
+Эффект: прун СЕРТИФИЦИРОВАН ПО КОРРЕКТНОСТИ — ни одно решение, видимое на
+пробах, не теряется, и бюджет посещений после дедупликации никогда не
+превышает бюджета наивного перебора. Бенч-свидетель: 343 → 4 посещённых
+программы (~86×) на экземпляре-свидетеле; число плана для аналога в HAGI_v2:
+наивно 6478 узлов без решения против Levin+OE+MITM 896 узлов до решения.
 
-## (e) P8 — Exact bypass, zero CE (module Hagi/Theory/ExactBypass.lean)
+### (e) P8 — точный обход, нулевой CE (модуль Hagi/Theory/ExactBypass.lean)
 
-Exact statements:
+Точные формулировки:
 
 ```
 theorem ce_pointwise_of_prob_one (p : ℝ) (h : p = 1) :
@@ -139,43 +147,43 @@ theorem exact_gate_rejects_zero (p : ι → ℝ) (xs : List ι) (x₀ : ι)
 ```
 
 (`ExactGate p xs := ∀ x ∈ xs, p x = 1`; `cePoint p = -Real.log p`;
-bridge to the canonical logit CE SSOT:
+мост к каноническому SSOT логит-CE:
 `ceOneHot_eq_zero_of_softmaxP_eq_one`.)
 
-Hypotheses the code must satisfy (unified.py):
+Посылки, которые должен выполнять код (unified.py):
 
-- The symbolic certificate must place probability EXACTLY 1 on
-  the true byte at every covered position (that is the
-  PROVEN_EXACT gate — nothing weaker has a zero-CE guarantee);
-- The gate must REJECT on p = 0: an erroneous coverage is a
-  rejected certificate, never a computed `−ln 0`;
-- CE accumulates additively over the covered/residual split
-  (positions independent), so CE_total = CE_residual exactly.
+- Символический сертификат должен ставить вероятность РОВНО 1 на
+  истинный байт в каждой покрытой позиции (это и есть гейт
+  PROVEN_EXACT — ничего более слабого не имеет гарантии нулевого CE);
+- Гейт должен ОТКЛОНЯТЬ при p = 0: ошибочное покрытие — это отклонённый
+  сертификат, никогда не вычисленный `−ln 0`;
+- CE накапливается аддитивно по разбиению покрытое/остаток (позиции
+  независимы), поэтому CE_total = CE_residual точно.
 
-Effect: covered positions contribute exactly CE = 0 — the −33%
-FLOP saving on the covered share is exactness, not approximation.
+Эффект: покрытые позиции дают ровно CE = 0 — экономия −33% FLOP на
+покрытой доле — это точность, а не приближение.
 
-## (f) Scope limits (all four packages)
+## Статус и условия повторного одобрения
 
-- P6 completeness is RELATIVE TO THE PROBES: the theorem equates
-  observation vectors on the fixed probe set (`obsV q = obsV p`),
-  NOT semantic equivalence of programs. Probe-set quality is an
-  external, unproved premise.
-- P1 EB: σ̂ is a runtime premise (measured conditional variance
-  per prefix). The theorem does NOT assert stochastic validity
-  of substituting a random σ̂ (the Maurer–Pontil λ-trick is an
-  open form, not claimed). b is the constructor's increment
-  range.
-- P8: the gate is exact and REJECTS p = 0 (and everything
-  ≠ 1); no calibration claim, no execution-speed claim, no
-  aggregation-within-position claim (that is the canonical
-  ceOneHot SSOT's job, reached via the bridge theorem).
-- P4: projector hypothesis is idempotence only; the leak factor
-  (1−ηλ) is exact per row norm, and `wd_gpm_step_sound` treats
-  the complement update ΔC as a black box (`ΔC * P = 0`) — the
-  internals of momentum/NS/EF21 mechanisms are NOT re-verified
-  here, only their complement property.
-- The bench numbers (27.49×, 41.5×, 343→4, 6478→896,
-  5.68e-15 vs 1.945, −33% FLOP) are witness/plan measurements
-  calibrating the theorems, not their conclusions.
-- Anchors are frozen in primes; re-verify before port.
+### (f) Границы применимости (все четыре пакета)
+
+- Полнота P6 ОТНОСИТЕЛЬНА ПРОБАМ: теорема приравнивает векторы
+  наблюдений на фиксированном наборе проб (`obsV q = obsV p`), а НЕ
+  семантическую эквивалентность программ. Качество набора проб — внешняя,
+  недоказанная посылка.
+- P1 EB: σ̂ — посылка времени выполнения (измеренная условная дисперсия
+  на префикс). Теорема НЕ утверждает стохастическую корректность
+  подстановки случайной σ̂ (лямбда-трюк Маурера–Понтила — открытая форма,
+  не утверждается). b — диапазон приращений конструктора.
+- P8: гейт точный и ОТКЛОНЯЕТ p = 0 (и всё, что ≠ 1); нет утверждения о
+  калибровке, о скорости исполнения, об агрегировании внутри позиции (это
+  работа канонического SSOT ceOneHot, доступного через теорему-мост).
+- P4: посылка к проектору — только идемпотентность; фактор утечки
+  (1−ηλ) точен на норму строки, и `wd_gpm_step_sound` рассматривает
+  обновление дополнения ΔC как чёрный ящик (`ΔC * P = 0`) — внутренности
+  механизмов импульса/NS/EF21 здесь НЕ перепроверяются, только их свойство
+  принадлежности дополнению.
+- Числа бенча (27.49×, 41.5×, 343→4, 6478→896,
+  5.68e-15 против 1.945, −33% FLOP) — измерения свидетеля/плана,
+  калибрующие теоремы, а не их выводы.
+- Якоря заморожены в primes; перепроверить перед переносом.

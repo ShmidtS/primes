@@ -1,56 +1,60 @@
-# PROPOSAL: simultaneous trunk+head certified step (replace per-cycle alternation)
+# PROPOSAL 4 — одновременный сертифицированный шаг ствол+head
 
-Module: `Hagi/Training/JointTrunkHead.lean`
+> Назначение: дать сертификат одновременному шагу (ствол, head) вместо чередования по циклам.
+> Источник истины: доказательства Hagi.Training.JointTrunkHead (модуль `Hagi/Training/JointTrunkHead.lean`), якоря заморожены Freeze.
 
-## (a) Context
+## Постановка
 
-HAGI_v2 alternates extractor-freeze phases with head-only phases
-(primes twin: `Hagi.Training.AlternatingJoint`,
-`alternating_trajectory_bound_derived`): the trunk moves only on
-admission boundaries. A SIMULTANEOUS (trunk, head) step had no
-certificate (pin `crmsm_joint_separation`).
+### Контекст
 
-## (b) Formulas and Lean anchors
+HAGI_v2 чередует фазы с замороженным экстрактором и фазы только head
+(двойник в primes: `Hagi.Training.AlternatingJoint`,
+`alternating_trajectory_bound_derived`): ствол двигается только на границах
+приёма. У ОДНОВРЕМЕННОГО шага (ствол, head) сертификата не было (метка
+`crmsm_joint_separation`).
 
-Main theorem (`Hagi.Training.JointTrunkHead`):
+## Формулы и якоря Lean
 
-- `joint_head_trunk_step_le` — for a joint move
-  `m' = jointUpdate m bs' x t tgt` (new trunk blocks bs' AND new
-  head θ' in ONE transition):
+Главная теорема (`Hagi.Training.JointTrunkHead`):
+
+- `joint_head_trunk_step_le` — для совместного хода
+  `m' = jointUpdate m bs' x t tgt` (новые блоки ствола bs' И новый
+  head θ' за ОДИН переход):
 
   `CE(t, lm m') ≤ CE(t, lm m) − 2A²/R² + 2·HL·dd`
 
-  where −2A²/R² is the certified head drop on the OLD features
-  (`Hagi.Model.ceOneHot_safeStep_le_residual` with
-  A = `Hagi.Model.ceAlignment`, R = `Hagi.Model.ceStepRange`), and
-  2·HL·dd is the trunk damage channel: CE-lip 2 in logits
-  (`ce_head_lipschitz_in_logits`) × logit shift ≤ `headLip`·dd
-  (`trunk_disp_logit_le`, `Hagi.Model.LMCompose.headLip`), with dd
-  a MEASURED trunk displacement
-  (`∀ v, |lmTrunk bs' − lmTrunk m.blocks| ≤ dd` — binder, not
-  derived).
-- `joint_step_commit_strict` — if `2·HL·dd < 2A²/R²` the joint step
-  STRICTLY decreases CE: the drop>0 acceptance criterion for
-  `commit_drop_checked` (interface unchanged).
-- Parametric trunk-displacement constants (derivable for the
-  atoms below; no formula for arbitrary trunks):
-  - `rms_gain_param_disp` / `provenTrunk_gain_param_disp` —
-    RMSNorm-gain move: displacement ≤ √n·Σ|Δg| (saturation
-    `rmsN_coord_le`: normalized output ≤ √n per coordinate);
+  где −2A²/R² — сертифицированное снижение head на СТАРЫХ признаках
+  (`Hagi.Model.ceOneHot_safeStep_le_residual`, где
+  A = `Hagi.Model.ceAlignment`, R = `Hagi.Model.ceStepRange`), а
+  2·HL·dd — канал повреждения от ствола: липшицевость CE по логитам 2
+  (`ce_head_lipschitz_in_logits`) × сдвиг логитов ≤ `headLip`·dd
+  (`trunk_disp_logit_le`, `Hagi.Model.LMCompose.headLip`), где dd —
+  ИЗМЕРЕННОЕ смещение ствола
+  (`∀ v, |lmTrunk bs' − lmTrunk m.blocks| ≤ dd` — связанная переменная, не
+  выводимая величина).
+- `joint_step_commit_strict` — если `2·HL·dd < 2A²/R²`, совместный шаг
+  СТРОГО уменьшает CE: критерий приёмки drop>0 для
+  `commit_drop_checked` (интерфейс не меняется).
+- Параметрические константы смещения ствола (выводимы для приведённых ниже
+  атомов; формулы для произвольных стволов нет):
+  - `rms_gain_param_disp` / `provenTrunk_gain_param_disp` — ход усиления
+    RMSNorm: смещение ≤ √n·Σ|Δg| (насыщение
+    `rmsN_coord_le`: нормированный выход ≤ √n на координату);
   - `mlp_param_lip` / `certifiedMLP_param_dPre` /
-    `provenTrunk_mlp_param_disp` — MLP weight move:
-    ≤ n·Z·(F₁‖ΔW₂‖ + F₂‖ΔW₁‖) per position (Z = input norm,
-    F₁,F₂ = Frobenius norms of the OLD/NEW weight matrices).
-- Trade-off — `joint_bound_beats_alternating_bound`: over k steps,
-  joint guarantee `L0 − k(2A²/R²) + k·2·HL·dd` beats the alternating
-  guarantee `L0 − k·Δh + damageB` exactly when
-  `k·(2A²/R² − 2·HL·dd) > k·Δh − damageB` (Δh = per-step head drop
-  in the frozen-extractor regime, damageB = the alternating
-  boundary damage, cf. `alternating_trajectory_bound_derived`).
-  Both compared quantities are UPPER bounds on guarantees, not
-  trajectories.
+    `provenTrunk_mlp_param_disp` — ход весов MLP:
+    ≤ n·Z·(F₁‖ΔW₂‖ + F₂‖ΔW₁‖) на позицию (Z = норма входа,
+    F₁,F₂ = нормы Фробениуса СТАРОЙ/НОВОЙ матриц весов).
+- Компромисс — `joint_bound_beats_alternating_bound`: за k шагов
+  совместная гарантия `L0 − k(2A²/R²) + k·2·HL·dd` бьёт гарантию
+  чередования `L0 − k·Δh + damageB` ровно когда
+  `k·(2A²/R² − 2·HL·dd) > k·Δh − damageB` (Δh = снижение head за шаг
+  в режиме замороженного экстрактора, damageB = повреждение на границе
+  при чередовании, ср. `alternating_trajectory_bound_derived`).
+  Обе сравниваемые величины — ВЕРХНИЕ оценки гарантий, а не траектории.
 
-## (c) Minimal Python diff
+## Ссылки на код
+
+Минимальный diff на Python
 
 ```python
 def joint_certified_step(self, batch, trunk_upd, head_upd):
@@ -71,47 +75,52 @@ def joint_certified_step(self, batch, trunk_upd, head_upd):
     return 0.0                                   # HOLD: keep alternating this cycle
 ```
 
-## (d) Sanity numbers
+## Измерения
 
-Toy LM, 4-vocab head over 2 features, measured trunk displacement
-(shifts feature 2 by 1/20):
+Контрольные числа
+
+Игрушечная LM, head по словарю из 4 токенов над 2 признаками, измеренное
+смещение ствола (сдвигает признак 2 на 1/20):
 
 - R = 0.9261, A = 0.5932 ⇒ cert_head = 0.820609 (η = 2.767);
-- measured logit shift ⇒ damage = 2·HL·dd = 0.100000;
-- joint bound: CE_joint = −2.210826 ≤ bound = −0.124713 (holds);
-- strict commit fires: damage 0.100 < cert 0.8206 ⇒ certified
-  joint drop 0.7206 > 0;
-- joint-vs-alternating over k = 8 cycles (alternating: Δh =
-  0.7·cert_head frozen-extractor head drops, boundary damage
-  damageB = 8·damage): joint net 5.765 > alt net 3.795 — the
-  exact `joint_bound_beats_alternating_bound` arithmetic.
+- измеренный сдвиг логитов ⇒ damage = 2·HL·dd = 0.100000;
+- совместная оценка: CE_joint = −2.210826 ≤ bound = −0.124713 (верно);
+- строгая фиксация срабатывает: damage 0.100 < cert 0.8206 ⇒
+  сертифицированное совместное снижение 0.7206 > 0;
+- «совместно против чередования» за k = 8 циклов (чередование: Δh =
+  0.7·cert_head — снижения head при замороженном экстракторе, повреждение на
+  границе damageB = 8·damage): совместный итог 5.765 > итог чередования
+  3.795 — в точности арифметика `joint_bound_beats_alternating_bound`.
 
-## (e) Validation criterion
+### Критерий проверки
 
-Per joint-step attempt, measure the REAL CE change and require
-`real_drop ≥ cert_head − damage` on EVERY committed step of a full
-run. Additionally log the HOLD branch: whenever `damage ≥ cert_head`
-the step must be skipped (HOLD) and the alternating path used —
-count HOLDs; if HOLDs dominate (>50% of cycles), the joint mode is
-not paying for this workload (see limits).
+На каждую попытку совместного шага измерять РЕАЛЬНОЕ изменение CE и
+требовать `real_drop ≥ cert_head − damage` на КАЖДОМ зафиксированном шаге
+полного прогона. Дополнительно логировать ветку HOLD: как только
+`damage ≥ cert_head`, шаг нужно пропустить (HOLD) и использовать путь
+чередования — считать HOLD; если HOLD доминируют (>50% циклов), совместный
+режим на этой нагрузке себя не окупает (см. границы).
 
-## (f) Limits
+## Границы
 
-- dd is a MEASURED binder, not a derived quantity: no parametric
-  trunk-displacement formula exists for arbitrary trunks (pin
-  `crmsm_joint_separation` stays); only the RMSNorm-gain and MLP
-  weight atoms have derived constants — and those are
-  derivable-but-not-tight.
-- The cross-term (head step × trunk move interaction) is ABSORBED
-  into 2·HL·dd by the triangle inequality, not cancelled: the
-  damage is paid on EVERY joint step, whereas alternating pays its
-  boundary damage once per k-cycle — joint wins only inside the
-  `joint_bound_beats_alternating_bound` window (large A/R², small
-  dd).
-- The comparison theorem compares GUARANTEES (upper bounds), not
-  trajectories: a dominated alternating run can still be better in
-  reality; the (e) loop is the arbiter.
-- The trunk-displacement measurement needs one extra forward per
-  step (old-trunk vs new-trunk logits) — 2× trunk forward cost on
-  joint-step batches.
-- Anchors are frozen in primes; re-verify before port.
+- dd — ИЗМЕРЕННАЯ связанная переменная, а не выводимая величина:
+  параметрической формулы смещения ствола для произвольных стволов нет (метка
+  `crmsm_joint_separation` остаётся); выведенные константы есть только для
+  атомов усиления RMSNorm и весов MLP — и они выводимы, но не точны.
+- Перекрёстный член (взаимодействие шага head и хода ствола) ПОГЛОЩАЕТСЯ
+  в 2·HL·dd через неравенство треугольника, а не сокращается: повреждение
+  платится на КАЖДОМ совместном шаге, тогда как чередование платит своё
+  пограничное повреждение один раз за k-цикл — совместный режим выигрывает
+  только внутри окна `joint_bound_beats_alternating_bound` (большое A/R²,
+  малое dd).
+- Теорема сравнения сравнивает ГАРАНТИИ (верхние оценки), а не траектории:
+  проигрывающий прогон с чередованием в реальности может быть лучше; арбитр —
+  цикл (e).
+- Измерение смещения ствола требует одного лишнего forward на шаг (логиты
+  старого и нового ствола) — двойная стоимость forward ствола на батчах
+  совместного шага.
+- Якоря заморожены в primes; перепроверить перед переносом.
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING).

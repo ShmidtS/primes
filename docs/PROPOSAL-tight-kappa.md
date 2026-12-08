@@ -1,48 +1,51 @@
-# PROPOSAL: tight Bennett-κ update of the adaptive CE majorizer in `CertifiedStepLM`
+# PROPOSAL 2 — точное обновление Bennett-κ адаптивного мажоризатора CE в `CertifiedStepLM`
 
-Module: `Hagi/Theory/AdaptiveMajorizer.lean`
+> Назначение: заменить слабую кривизну `e^R · Var_p(δz)` точной кривизной Bennett κ(R).
+> Источник истины: доказательства Hagi.Theory.AdaptiveMajorizer (модуль `Hagi/Theory/AdaptiveMajorizer.lean`); код — hagi/lm.py, CertifiedStepLM.
 
-It replaces coefficient-for-coefficient the weaker curvature
-`e^R · Var_p(δz)` (multiplier `e^R`) by the tight one; the weaker
-version overestimates curvature by `e^R / κ(R)` — 2.77× at R=0.5,
-3.79× at R=1, 6.73× at R=2. The η≤1 cap, fallback branches,
-zero-variance branch and validation loop are unchanged.
+Она заменяет коэффициент-в-коэффициент более слабую кривизну
+`e^R · Var_p(δz)` (множитель `e^R`) точной; слабая версия завышает кривизну
+в `e^R / κ(R)` раз — 2.77× при R=0.5,
+3.79× при R=1, 6.73× при R=2. Ограничение η≤1, ветки fallback,
+ветка нулевой дисперсии и цикл проверки не меняются.
 
-## (a) Formulas and Lean anchors
+Модуль: `Hagi/Theory/AdaptiveMajorizer.lean`
 
-Tight Bennett constant and its laws (all in
+## Формулы и якоря Lean
+
+Точная константа Bennett и её законы (всё в
 `Hagi.Theory.AdaptiveMajorizer`):
 
-- `kappa R = (Real.exp R - 1 - R) / R ^ 2` — the definition;
-- `kappa_mono` — κ is nondecreasing on (0, ∞);
-- `kappa_ge_half` — `1/2 ≤ κ R` for `R > 0`;
-- `kappa_le_expR` — `κ R ≤ e^R` (the tight multiplier never exceeds
-  the weak one).
+- `kappa R = (Real.exp R - 1 - R) / R ^ 2` — определение;
+- `kappa_mono` — κ не убывает на (0, ∞);
+- `kappa_ge_half` — `1/2 ≤ κ R` при `R > 0`;
+- `kappa_le_expR` — `κ R ≤ e^R` (точный множитель никогда не превышает
+  слабый).
 
-Tight majorizer family:
+Семейство точных мажоризаторов:
 
-- `varMgf_le_tight` — tight CGF bound
-  `log Σ q·exp g ≤ E_q[g] + κ(R)·Var_q(g)` (range ≤ R);
-- `lse_shift_upper_var_tight` — tight twin of `lse_shift_upper_var`;
-- `ceAdaptiveCurvTight` — curvature `C_tight = κ(R) · Var_p(δz)`
-  with `R = ceStepRange`, `p = softmax(logits)`;
-- `ceOneHot_next_le_adaptive_tight` — step majorizer
-  `CE_next ≤ CE − η·A + η²·C_tight` for `0 ≤ η ≤ 1` (the cap is
-  still mandatory — `kappa_mono` replaces exp-monotonicity, the
-  all-η law still does NOT hold);
-- `ce_adaptive_descent_tight` — safe step `η* = A/(2·C_tight)`,
-  certified drop `A²/(4·C_tight)` under `C_tight > 0, A ≥ 0,
+- `varMgf_le_tight` — точная оценка CGF
+  `log Σ q·exp g ≤ E_q[g] + κ(R)·Var_q(g)` (размах ≤ R);
+- `lse_shift_upper_var_tight` — точный двойник `lse_shift_upper_var`;
+- `ceAdaptiveCurvTight` — кривизна `C_tight = κ(R) · Var_p(δz)`
+  при `R = ceStepRange`, `p = softmax(logits)`;
+- `ceOneHot_next_le_adaptive_tight` — мажоризатор шага
+  `CE_next ≤ CE − η·A + η²·C_tight` при `0 ≤ η ≤ 1` (ограничение по-прежнему
+  обязательно — `kappa_mono` заменяет монотонность экспоненты, закон для всех η
+  по-прежнему НЕ верен);
+- `ce_adaptive_descent_tight` — безопасный шаг `η* = A/(2·C_tight)`,
+  сертифицированное снижение `A²/(4·C_tight)` при `C_tight > 0, A ≥ 0,
   A/(2·C_tight) ≤ 1`;
-- `ce_adaptive_curv_le_range_tight` — dominance premise
-  `Var ≤ R²/(8·κ R)`: WEAKER than the weak premise `R²/(8·e^R)`
-  (since `kappa_le_expR`), so the tight version dominates on a
-  STRICTLY LARGER regime;
-- `ce_adaptive_drop_dominates_tight` — the tight adaptive drop
-  dominates the range drop `2A²/R²`;
-- `ceOneHot_next_le_linear_of_zero_var_tight` — zero-variance
-  linear law (unchanged semantics).
+- `ce_adaptive_curv_le_range_tight` — посылка доминирования
+  `Var ≤ R²/(8·κ R)`: СЛАБЕЕ слабой посылки `R²/(8·e^R)`
+  (так как `kappa_le_expR`), поэтому точная версия доминирует на
+  СТРОГО БОЛЬШЕМ режиме;
+- `ce_adaptive_drop_dominates_tight` — точное адаптивное снижение
+  доминирует над снижением по размаху `2A²/R²`;
+- `ceOneHot_next_le_linear_of_zero_var_tight` — линейный закон нулевой
+  дисперсии (семантика не меняется).
 
-Replacement rule (drop-in):
+Правило замены (drop-in):
 
 ```
 C_weak  = exp(R) · Var_p(δz)        # obsolete
@@ -50,18 +53,40 @@ C_tight = kappa(R) · Var_p(δz)      # this proposal
 kappa(R) = (exp(R) - 1 - R) / R**2  # math.exp, R > 0
 ```
 
-Win factors (curvature deflation = certified-drop inflation, exactly
-`e^R/κ(R)` on the η*≤1 branch):
+## Измерения
 
-- **R**: 0.5; **e^R**: 1.6487; **κ(R)**: 0.5949; **e^R/κ(R)**: 2.77×
-- **R**: 1.0; **e^R**: 2.7183; **κ(R)**: 0.7183; **e^R/κ(R)**: 3.79×
-- **R**: 2.0; **e^R**: 7.3891; **κ(R)**: 1.0973; **e^R/κ(R)**: 6.73×
+Факторы выигрыша (сдувание кривизны = раздувание сертифицированного снижения,
+в точности `e^R/κ(R)` на ветке η*≤1):
 
-## (b) Minimal Python diff (in `hagi/lm.py::_certified_step`)
+| R | e^R | κ(R) | e^R/κ(R) |
+| --- | --- | --- | --- |
+| 0.5 | 1.6487 | 0.5949 | 2.77× |
+| 1.0 | 2.7183 | 0.7183 | 3.79× |
+| 2.0 | 7.3891 | 1.0973 | 6.73× |
 
-Replace only the curvature line of the patch (everything else — η≤1
-cap, `A ≤ 0` / `C ≤ 0` branches, fallback to the range step when
-`η* > 1` — stays):
+### Контрольные числа
+
+Таблица выше (проверка перепроверяет `1/2 ≤ κ ≤ e^R` и
+монотонность на (0,4]). Игрушечный шаг на одном образце, 5 плоских логитов,
+смещение `d = [1.4, −0.6, 0.4, −0.6, −0.6]` (R = 2.0), цель =
+argmax — R выбрано так, чтобы ТОЧНЫЙ безопасный шаг соблюдал обязательное
+ограничение η ≤ 1:
+
+| версия | C | η* | сертифицированное снижение | реальное снижение | корректно (real ≥ cert) |
+| --- | --- | --- | --- | --- | --- |
+| слабая e^R | 4.7290 | 0.1480 | 0.1036 | 0.4072 | да |
+| точная κ | 0.7023 | 0.9968 | 0.6978 | 2.4297 | да |
+
+Выигрыш по сертифицированному снижению = 6.73× = в точности `e^R/κ(R)`; выигрыш
+по размеру шага — тот же фактор. Обе ветки сертифицированы по отдельности.
+
+## Ссылки на код
+
+Минимальный diff на Python (в `hagi/lm.py::_certified_step`)
+
+Заменить только строку кривизны в патче (всё остальное — ограничение η≤1,
+ветки `A ≤ 0` / `C ≤ 0`, fallback на шаг по размаху при
+`η* > 1` — остаётся):
 
 ```python
 per_sample_range = disp.max(dim=1).values - disp.min(dim=1).values  # R_i
@@ -78,49 +103,39 @@ C = float((kappa(per_sample_range.clamp(min=1e-12)) * var).mean())  # was: exp(R
 # else fallback to the old range step eta = 4A/Rp_sq (valid for all eta).
 ```
 
-(`math.exp` per the task spec; `r → 0` limit of κ is 1/2 — guard
-against division by zero as shown.)
+(`math.exp` по спецификации задачи; предел κ при `r → 0` равен 1/2 — защита
+от деления на ноль показана.)
 
-## (c) Sanity numbers
+### Критерий проверки
 
-Header table above (the check re-verifies `1/2 ≤ κ ≤ e^R` and
-monotonicity on (0,4]). Toy single-sample step, 5 flat logits,
-displacement `d = [1.4, −0.6, 0.4, −0.6, −0.6]` (R = 2.0), target =
-argmax — R chosen so the TIGHT safe step respects the mandatory
-η ≤ 1 cap:
+На каждый вызов `_certified_step` записывать РЕАЛЬНОЕ снижение CE
+`CE(θ) − CE(θ + ηD)` рядом с сертифицированным снижением. Принять:
+`real_drop ≥ certified_drop` на КАЖДОМ шаге полного прогона. Логировать
+выбранную ветку (точная / fallback-размах / нулевая дисперсия); точный прогон
+должен быть не хуже слабого адаптивного всюду и строго лучше всякий раз,
+когда точная ветка срабатывает при η* ≤ 1 (гарантированный фактор
+`e^R/κ(R) ≥ 1` по `kappa_le_expR`).
 
-- **version**: weak e^R; **C**: 4.7290; **η***: 0.1480; **certified drop**: 0.1036; **real drop**: 0.4072; **sound (real ≥ cert)**: yes
-- **version**: tight κ; **C**: 0.7023; **η***: 0.9968; **certified drop**: 0.6978; **real drop**: 2.4297; **sound (real ≥ cert)**: yes
+## Границы
 
-Certified-drop gain = 6.73× = exactly `e^R/κ(R)`; step-size gain the
-same factor. Both branches are individually certified.
+- Ограничение η ≤ 1 по-прежнему ОБЯЗАТЕЛЬНО (посылки
+  `ceOneHot_next_le_adaptive_tight` `0 ≤ η ≤ 1`); ветка fallback-размах
+  остаётся.
+- Для `kappa` нужно R > 0; при R → 0 использовать предел 1/2 (κ
+  непрерывна, κ(0)=1/2 по `kappa_ge_half` + монотонный предел);
+  guard в коде это обрабатывает.
+- κ на образец против R худшего случая по батчу: теория Lean —
+  однообразцовая; псевдокод использует по-образцовое `κ(R_i)` (соответствует
+  существующей конвенции среднего по батчу из ALGORITHMS §3.9 — более сильного
+  утверждения нет).
+- Доминирование по-прежнему УСЛОВНО, но при более слабой посылке
+  `Var ≤ R²/(8 κ R)` (`ce_adaptive_curv_le_range_tight`); рассеянные цели
+  по-прежнему уходят в шаг по размаху.
+- `kappa` в Lean — `noncomputable def`, объект вещественного анализа;
+  реализация на Python через `math.exp` — воплощение во время выполнения
+  (Float, не точно — проверка корректности — цикл (d)).
+- Якоря заморожены в primes; перепроверить перед переносом.
 
-## (d) Validation criterion
+## Статус и условия повторного одобрения
 
-On every `_certified_step` call record the REAL CE drop
-`CE(θ) − CE(θ + ηD)` next to the certified drop. Accept:
-`real_drop ≥ certified_drop` on EVERY step of a full run. Log the
-branch taken (tight / fallback-range / zero-var); the tight run must
-be no worse than the weak-adaptive run everywhere and strictly
-better whenever the tight branch fires with η* ≤ 1 (guaranteed factor
-`e^R/κ(R) ≥ 1` by `kappa_le_expR`).
-
-## (e) Limits
-
-- The η ≤ 1 cap is STILL REQUIRED (`ceOneHot_next_le_adaptive_tight`
-  hypotheses `0 ≤ η ≤ 1`); the fallback-range branch stays.
-- R must be > 0 for `kappa`; at R → 0 use the limit 1/2 (κ is
-  continuous with κ(0)=1/2 by `kappa_ge_half` + monotone limit);
-  the code guard handles it.
-- Per-sample κ vs batch worst-case R: the Lean theory is
-  single-sample; the pseudocode uses per-sample `κ(R_i)` (matches
-  the existing batch-mean convention of ALGORITHMS §3.9 — no
-  stronger claim).
-- Domination is still CONDITIONAL, but on the weaker premise
-  `Var ≤ R²/(8 κ R)` (`ce_adaptive_curv_le_range_tight`); diffuse
-  targets still fall back to the range step.
-- `kappa` is `noncomputable def` in Lean — a real-analysis object;
-  the Python `math.exp` implementation is the runtime instantiation
-  (Float, not exact — the validation loop (d) is the soundness
-  check).
-- Anchors are frozen in primes; re-verify before port.
+В коде (LIVE: κ в коде).

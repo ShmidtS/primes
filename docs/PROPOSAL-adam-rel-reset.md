@@ -1,47 +1,54 @@
-# PROPOSAL: reset the Adam timestep and moments per domain (Adam-Rel)
+# PROPOSAL 16 — сброс счётчика шагов и моментов Adam по доменам (Adam-Rel)
 
-Module: `Hagi/Step/AdamRel.lean`
+> Назначение: сброс счётчика шагов и моментов Adam в начале обучения нового домена и сертификат того, что это корректно.
+> Источник истины: код (optimal_lm.py) и доказательства модуля `Hagi/Step/AdamRel.lean`.
 
-**Changed algorithm: YES — two lines.** At the start of training a new
-domain reset `self.step_count = 0` and zero `v_m`, `v_v`.
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — две строки.** В начале обучения нового домена
+сбрасывается `self.step_count = 0` и обнуляются `v_m`, `v_v`.
 
-`HybridMuonAdamW.__init__` (optimal_lm.py:151–159) initialises `step_count`,
-`v_m`, `v_v`, `ema`; `train_optimal` constructs it anew per call
-(optimal_lm.py:573) and no caller passes `opt_override`. Every domain
-therefore starts with `ts = 0` and zero moments — the Adam-Rel reset by
-construction. What was missing is only the certificate that this is the
-right thing (and a guard against a future `opt_override` across domains).
+`HybridMuonAdamW.__init__` (optimal_lm.py:151–159) инициализирует `step_count`,
+`v_m`, `v_v`, `ema`; `train_optimal` создаёт оптимизатор заново при каждом
+вызове (optimal_lm.py:573), и ни один вызывающий не передаёт `opt_override`. 
+Следовательно, каждый домен начинается с `ts = 0` и нулевыми моментами — сброс
+Adam-Rel возникает по построению. Не хватало только сертификата, что это
+правильно (и guard против будущего `opt_override`, разделяемого между доменами).
 
-## What is proved
+## Формулы и якоря Lean
 
-- `rel_reset_exact` (Hagi/Step/AdamRel.lean): after the reset the first
-  step has bias-corrected second moment exactly `s²`.
-- `rel_vhat_ge_global` (AdamRel.lean): whenever the scale grew (`v₀ ≤ s²`)
-  the reset moment is at least the stale one — the global-timestep step is
-  the larger.
-- `adamFactor_scale_inv` (Hagi/Step/AdamSNR.lean): Adam is scale-invariant
-  once `v` has caught up; the reset is what makes it catch up in one step.
+- `rel_reset_exact` (Hagi/Step/AdamRel.lean): после сброса первый шаг имеет
+  скорректированный на смещение второй момент, в точности равный `s²`.
+- `rel_vhat_ge_global` (AdamRel.lean): когда масштаб вырос (`v₀ ≤ s²`),
+  момент после сброса не меньше устаревшего — шаг с глобальным счётчиком
+  времени больше.
+- `adamFactor_scale_inv` (Hagi/Step/AdamSNR.lean): Adam инвариантен к
+  масштабу, когда `v` догнал масштаб; сброс и заставляет его догнать за один
+  шаг.
 
-Literature: Adam-Rel (Ellis et al., NeurIPS 2024) — nonstationary gradient
-magnitude with a global timestep produces oversized updates; resetting the
-timestep removes them. AdaShift (Zhou et al. 2018) — the same mechanism via
-`g_t`/`v_t` correlation.
+Литература: Adam-Rel (Ellis et al., NeurIPS 2024) — нестационарная величина
+градиента при глобальном счётчике времени даёт чрезмерные обновления; сброс
+счётчика их убирает. AdaShift (Zhou et al. 2018) — тот же механизм через
+корреляцию `g_t`/`v_t`.
 
-## Interaction with the EMA schedule
+### Взаимодействие с расписанием EMA
 
-`step_count` also drives the EMA rate `d_t = min(0.99, (1+t)/(10+t))`
-(optimal_lm.py:216). Resetting `step_count` restarts that schedule at
-`d ≈ 0.1`, so the EMA of the new domain would mix the previous domain's
-weights with a share of up to 90% for its first ~100 steps
-(`ema_stale_decay`, Hagi/Step/AdamDirection.lean). At the capped `d = 0.99`
-the stale share is `< 1%` after ~460 steps instead. **Reset a separate Adam
-timestep, not `step_count`** — irrelevant today because the whole optimizer
-(including `ema`) is rebuilt, but binding if `opt_override` is ever shared
-across domains.
+`step_count` управляет и скоростью EMA `d_t = min(0.99, (1+t)/(10+t))`
+(optimal_lm.py:216). Сброс `step_count` перезапускает это расписание с
+`d ≈ 0.1`, поэтому EMA нового домена подмешивала бы веса предыдущего домена
+долей до 90% на первых ~100 шагах
+(`ema_stale_decay`, Hagi/Step/AdamDirection.lean). При ограничении `d = 0.99`
+устаревшая доля `< 1%` уже через ~460 шагов. **Сбрасывать отдельный счётчик
+шагов Adam, а не `step_count`** — сегодня несущественно, потому что весь
+оптимизатор (включая `ema`) пересоздаётся, но становится обязательным, если
+`opt_override` когда-нибудь станут разделять между доменами.
 
-## Regression guard (suggested test)
+## Статус и условия повторного одобрения
+
+Принято, не вызывается (UNWIRED): сброс уже выполняется по построению. Guard
+нужен, только если оптимизатор станет разделяться между доменами.
+
+### Предлагаемый регрессионный тест
 
 ```python
 def test_optimizer_is_per_domain():
@@ -50,4 +57,3 @@ def test_optimizer_is_per_domain():
     r2 = m.train_optimal(d2, epochs=1); opt2 = m._last_opt
     assert opt2 is not opt1 and opt2.step_count >= 1
 ```
-

@@ -1,34 +1,49 @@
-# PROPOSAL 29c — Fisher-weighted row selection for the emb stage two
+# PROPOSAL 29c — отбор строк emb для второй ступени по Фишеру
 
-Change: in `quantize_model` (hagi/models/optimal_lm.py, commit 1b55ac4) rank the
-emb rows for the second stage by `p_i·‖res_i‖²` instead of `‖res_i‖²`, where `p_i`
-is the token frequency in the training data. Same bytes, same code path, same
-stage-two quantizer — only the score changes.
+> Назначение: ранжировать строки emb для второй ступени квантования по частоте токена, умноженной на квадрат нормы остатка.
+> Источник истины: код (quantize_model, commit 1b55ac4) и доказательства модуля ResidualVQ.
 
-## Why (proved in primes, `Hagi/Budget/ResidualVQ.lean`)
+## Постановка
 
-- `topk_residual_is_optimal`: for any non-negative per-row score `c`, taking
-  the top-k by `c` maximises the removed score among all sets of ≤ k rows. So
-  the question is only *which* score is the loss.
-- `ceShift`, `hasDerivAt_ceShift_zero`: the CE shift from perturbing one logit
-  is `log(p·e^d + 1 − p) − q·d`, slope `p − q`; averaged over labels the
-  first order vanishes and what remains is the Fisher term `½·p·(1 − p)·d²`.
-  A row the model rarely predicts cannot buy CE at any residual norm.
-- Measured (`scripts/ab_rows2_kstar.py`, 60 steps, toy domain, real
-  EMB_ROWS2 code path): corr(ΔCE per block, Σ‖res‖²) = 0.008 — the norm score
-  is MSE-optimal but CE-blind.
+Изменение: в `quantize_model` (hagi/models/optimal_lm.py, commit 1b55ac4) ранжировать
+строки emb для второй ступени по `p_i·‖res_i‖²` вместо `‖res_i‖²`, где `p_i` —
+частота токена в обучающих данных. Те же байты, тот же путь кода, тот же
+квантователь второй ступени — меняется только скор.
 
-## A/B at equal bytes (measured, same script)
+## Формулы и якоря Lean
 
-- **k**: 32; **CE, score ‖res‖² (code)**: 2.9123; **CE, score p·‖res‖²**: 2.6509; **gain**: −0.2614 nat; **overlap**: 9/32
-- **k**: 64; **CE, score ‖res‖² (code)**: 2.7319; **CE, score p·‖res‖²**: 2.6559; **gain**: −0.0760; **overlap**: 32/64
-- **k**: 128; **CE, score ‖res‖² (code)**: 2.6809; **CE, score p·‖res‖²**: 2.6560; **gain**: −0.0249; **overlap**: 70/128
+Почему (доказано в primes, `Hagi/Budget/ResidualVQ.lean`)
 
-Reference points: k = 0 → 3.0326; k = 256 (all rows, norm score) → 2.6472.
-**32 Fisher-scored rows (320 B) reach what 256 norm-scored rows (2560 B)
-reach: 8× fewer stage-two bytes for the same export CE.**
+- `topk_residual_is_optimal`: для любой неотрицательной построчной оценки `c`
+  выбор top-k по `c` максимизирует удалённый скор среди всех множеств из ≤ k
+  строк. Значит, вопрос только в том, *какой* скор является loss.
+- `ceShift`, `hasDerivAt_ceShift_zero`: сдвиг CE от возмущения одного логита
+  равен `log(p·e^d + 1 − p) − q·d`, наклон `p − q`; при усреднении по меткам
+  первый порядок исчезает, и остаётся слагаемое Фишера `½·p·(1 − p)·d²`.
+  Строка, которую модель редко предсказывает, не может купить CE при любой
+  норме остатка.
+- Измерено (`scripts/ab_rows2_kstar.py`, 60 шагов, игрушечный домен, реальный
+  путь кода EMB_ROWS2): corr(ΔCE на блок, Σ‖res‖²) = 0.008 — скор по норме
+  оптимален по MSE, но слеп к CE.
 
-## Patch
+## Измерения
+
+A/B при равных байтах (измерено, тот же скрипт):
+
+| k | CE, скор ‖res‖² (код) | CE, скор p·‖res‖² | выигрыш | пересечение |
+| --- | --- | --- | --- | --- |
+| 32 | 2.9123 | 2.6509 | −0.2614 nat | 9/32 |
+| 64 | 2.7319 | 2.6559 | −0.0760 | 32/64 |
+| 128 | 2.6809 | 2.6560 | −0.0249 | 70/128 |
+
+Опорные точки: k = 0 → 3.0326; k = 256 (все строки, скор по норме) → 2.6472.
+**32 строки со скором Фишера (320 B) достигают того же, что 256 строк со
+скором по норме (2560 B): в 8× меньше байт второй ступени при том же CE
+экспорта.**
+
+## Ссылки на код
+
+Патч:
 
 ```python
 # hagi/models/optimal_lm.py
@@ -45,10 +60,10 @@ def quantize_model(model, bits=4, use_had=True, token_freq=None):
 # caller: token_freq = np.bincount(np.frombuffer(data, np.uint8), minlength=256) / len(data)
 ```
 
-Trajectory-neutral (export-time only); default off until the code agent measures
-on its domain.
+Нейтрально для траектории (только время экспорта); по умолчанию выключено,
+пока код-агент не измерит на своём домене.
 
-## Test
+### Тест
 
 ```python
 def test_emb_rows2_fisher_beats_norm_at_equal_bytes():
@@ -62,5 +77,9 @@ def test_emb_rows2_fisher_beats_norm_at_equal_bytes():
     OM.dequantize_into(m, qB); cB = ce(m, x, y); m.emb.data.copy_(emb)
     assert cB < cA, f"Fisher score did not lower CE: {cB:.4f} vs {cA:.4f}"  # measured −0.26 nat
 ```
-Note the MSE of the dequantised emb may be *worse* with the Fisher score — the
-objective is CE, not weight MSE; the test must therefore assert on CE.
+Заметьте: MSE деквантованного emb со скором Фишера может быть *хуже* —
+целевая функция CE, а не MSE весов; поэтому тест должен утверждать именно CE.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

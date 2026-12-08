@@ -1,83 +1,45 @@
-# PROPOSAL 29: mixed-precision rows by 4× water-filling
+# PROPOSAL 29 — строки смешанной точности методом 4× заполнения водой
 
-## Context
+> Назначение: давать вторую ступень квантования строкам с наибольшим вкладом Фишера, а не всем подряд.
+> Источник истины: код HAGI_v2 (quant_per_row, quantize_model), доказательства ResidualVQ (fisher_optimal_scale, bit_swap_improves_iff), измерения scripts/ab_export_quant.py.
 
-`quant_per_row` spends the same `bits` on every row. Rows differ in what the
-quantization error costs: the Fisher-weighted residual of a row (`fisherErr`
-with the importance matrix already used by `fisher_opt`) is its contribution.
-HAWQ-V2 (arXiv:1911.03852) shows the right sensitivity is the *trace*, i.e.
-exactly this summed contribution, and mixed precision by contribution
-equalisation is the common core of CET 2026, CLADO 2025 and Houache 2026.
+## Постановка
 
-## What is proved
+`quant_per_row` тратит одни и те же `bits` на каждую строку. Строки различаются
+тем, во что им обходится ошибка квантования: взвешенный по Фишеру остаток
+строки (`fisherErr` с матрицей важности, уже используемой `fisher_opt`) — это её
+вклад. HAWQ-V2 (arXiv:1911.03852) показывает, что верная чувствительность — это
+*след*, то есть ровно эта суммированная величина, а смешанная точность через
+выравнивание вкладов — общий стержень CET 2026, CLADO 2025 и Houache 2026.
 
-- `fisher_optimal_scale`: for fixed levels the weighted error is a parabola in
-  the scale, minimised at `s* = Σ I w q / Σ I q²` — so the per-row contribution
-  `c_i = fisherErr_i(s*)` is the right number to allocate on.
-- `bit_swap_improves_iff`: with `c_i(b) = c_i·4^{-b}`, moving one bit from
-  row `j` to row `i` lowers the total iff `4·c_j < c_i`; the allocation is
-  stationary once all contributions are within 4× of each other.
+## Формулы и якоря Lean
 
-## Synthetic check (rule of LESSONS: simulate before submitting)
+- `fisher_optimal_scale`: при фиксированных уровнях взвешенная ошибка —
+  парабола по масштабу с минимумом в `s* = Σ I w q / Σ I q²` — поэтому вклад
+  строки `c_i = fisherErr_i(s*)` и есть величина, по которой нужно
+  распределять.
+- `bit_swap_improves_iff`: при `c_i(b) = c_i·4^{-b}` перенос одного бита из
+  строки `j` в строку `i` уменьшает сумму iff `4·c_j < c_i`; распределение
+  стационарно, когда все вклады отличаются не более чем в 4×.
 
-Lognormal contributions (σ = 1.5), 512 rows, budget fixed at 2 bits/row
-(seed 1): the full 4× water-filling loop (run to stationarity) gives **total
-error 0.189× uniform-2** at the same model size, bits 1–4. An earlier figure of
-0.757 came from a loop that stopped at the first non-improving (argmax, argmin)
-pair — it was a lower bound on the gain, not the stationary allocation.
+### Синтетическая проверка (правило LESSONS: сначала смоделировать, потом предлагать)
 
-## Ready-made regression test (numbers verified, run standalone first)
+Логнормальные вклады (σ = 1.5), 512 строк, бюджет фиксирован на 2 бита/строку
+(сид 1): полный цикл 4× заполнения водой (до стационарности) даёт **суммарную
+ошибку 0.189× от равномерных 2 бит** при том же размере модели, биты 1–4. Более
+ранняя цифра 0.757 получена циклом, останавливавшимся на первой неулучшающей
+паре (argmax, argmin) — это была нижняя оценка выигрыша, а не стационарное
+распределение.
 
-```python
-import numpy as np
-def alloc_bits(contrib, budget):
-    b = np.full(len(contrib), budget // len(contrib)); rem = budget - b.sum()
-    for _ in range(rem): b[np.argmax(contrib * 4.0 ** -b)] += 1
-    while True:
-        c = contrib * 4.0 ** -b; i, j = int(np.argmax(c)), int(np.argmin(c))
-        if b[j] <= 1 or not (4 * c[j] < c[i]): return b
-        b[i] += 1; b[j] -= 1
-def test_alloc_bits_equal_budget_lower_error():
-    rng = np.random.default_rng(1); E = rng.lognormal(0.0, 1.5, 512)
-    b = alloc_bits(E, 1024)
-    assert b.sum() == 1024 and b.min() >= 1 and b.max() <= 6
-    assert (E * 4.0 ** -b).sum() < 0.80 * (E * 0.25).sum()   # 0.189 measured (stationary loop)
-```
+## Ссылки на код
 
-## Measured on HAGI_v2 (scripts/ab_export_quant.py, 60 steps, structured stream, holdout CE)
+Минимальный diff (встраивается в существующий `quant_per_row(stages=…)` — счёт ступеней на строку)
 
-- **variant**: fp32; **CE**: 2.2485; **bytes**: —; **Δ**: —
-- **variant**: trits, uniform (today); **CE**: 3.0326; **bytes**: 10174; **Δ**: +0.78 nat
-- **variant**: + gauge balance (25b); **CE**: 3.0337; **bytes**: 10174; **Δ**: no effect (weights already balanced at this scale)
-- **variant**: + per-row 2nd stage on `emb`; **CE**: **2.6769**; **bytes**: 11964 (+18 %); **Δ**: **−0.36 nat of the 0.78**
-
-**Scope correction (found by the measurement):** the row-block Hadamard in
-`quant_per_row` mixes rows, so a per-row stage count is only consistent where
-`rotate_rows=False` — the `emb` table (and any other lookup table). For the
-2-D matrices with row rotation, use the global `stages` on the *whole* matrix
-or rotate by columns only. The 4× rule on `contrib` is unchanged.
-
-## Budget curve (300 steps, wd 1e-3, `--sweep`): emb rows given a 2nd trit stage
-
-- **rows @2 stages**: 0 (today); **CE**: 4.1109; **bytes**: 10174; **Δ bytes**: —
-- **rows @2 stages**: 32; **CE**: 3.3955; **bytes**: 10494; **Δ bytes**: +3 %
-- **rows @2 stages**: 64; **CE**: 3.2758; **bytes**: 10814; **Δ bytes**: +6 %
-- **rows @2 stages**: **128**; **CE**: **3.1006**; **bytes**: 11454; **Δ bytes**: **+13 %**
-- **rows @2 stages**: 256; **CE**: 3.1149; **bytes**: 12734; **Δ bytes**: +25 % (saturates: next gain needs a 3rd stage)
-
-Half of the `emb` rows carry almost all of the recoverable loss (−1.0 of the
-2.3 nat quantisation cost for +13 % bytes). The 4× rule picks 81 rows
-(CE 3.153) — conservative; the budgeted form `rows2 = min(len, 256)` by
-descending contribution is the practical knob. Pick the point on the curve by
-the byte budget, not by the rule.
-
-## Minimal diff (fits the existing `quant_per_row(stages=…)` — a per-row stage count)
-
-`quant_per_row` already implements residual stages; mixed precision is a
-**per-row** stage count instead of a global one: rows whose contribution
-(Fisher-weighted residual at the stage-1 scale) exceeds 4× the smallest get a
-second trit stage, the rest stay at one stage. Volume = `(r + k)·c` trits,
-`k` = number of two-stage rows.
+`quant_per_row` уже реализует ступени по остатку; смешанная точность — это
+счёт ступеней **на строку** вместо глобального: строки, вклад которых
+(взвешенный по Фишеру остаток при масштабе первой ступени) превышает 4×
+наименьший, получают вторую тернарную ступень, остальные остаются на одной.
+Объём = `(r + k)·c` тритов, `k` = число двухступенчатых строк.
 
 ```python
 def quant_per_row_mixed(W, contrib, use_had=True, rotate_rows=True):
@@ -91,10 +53,11 @@ def quant_per_row_mixed(W, contrib, use_had=True, rotate_rows=True):
     return par1, np.concatenate([Q1, Q2])
 ```
 
-`dequant_per_row`: add `R[idx] += Q2 * par2["scales"][:, None]` before the
-inverse Hadamard. Export-only: training is untouched (trajectory-neutral).
+`dequant_per_row`: добавить `R[idx] += Q2 * par2["scales"][:, None]` перед
+обратным Адамаром. Только экспорт: обучение не трогается (нейтрально для
+траектории).
 
-## Ready-made regression test (numbers verified, run standalone first)
+### Готовый регрессионный тест (числа проверены, сначала запускать отдельно)
 
 ```python
 import numpy as np
@@ -112,7 +75,25 @@ def test_alloc_bits_equal_budget_lower_error():
     assert (E * 4.0 ** -b).sum() < 0.80 * (E * 0.25).sum()   # 0.189 measured (stationary loop)
 ```
 
-## Minimal diff
+### Готовый регрессионный тест (числа проверены, сначала запускать отдельно)
+
+```python
+import numpy as np
+def alloc_bits(contrib, budget):
+    b = np.full(len(contrib), budget // len(contrib)); rem = budget - b.sum()
+    for _ in range(rem): b[np.argmax(contrib * 4.0 ** -b)] += 1
+    while True:
+        c = contrib * 4.0 ** -b; i, j = int(np.argmax(c)), int(np.argmin(c))
+        if b[j] <= 1 or not (4 * c[j] < c[i]): return b
+        b[i] += 1; b[j] -= 1
+def test_alloc_bits_equal_budget_lower_error():
+    rng = np.random.default_rng(1); E = rng.lognormal(0.0, 1.5, 512)
+    b = alloc_bits(E, 1024)
+    assert b.sum() == 1024 and b.min() >= 1 and b.max() <= 6
+    assert (E * 4.0 ** -b).sum() < 0.80 * (E * 0.25).sum()   # 0.189 measured (stationary loop)
+```
+
+### Минимальный diff (распределение бит)
 
 ```python
 def alloc_bits(contrib: np.ndarray, budget: int) -> np.ndarray:   # contrib = fisherErr per row at s*
@@ -124,23 +105,11 @@ def alloc_bits(contrib: np.ndarray, budget: int) -> np.ndarray:   # contrib = fi
         b[i] += 1; b[j] -= 1
 ```
 
-Store `bits` per row in the quant params (`dequant_per_row` already reads
-`par`); regression test: CE of the exported model ≤ uniform-2-bit CE at equal
-`sum(bits)·rows`, and `bytes(export)` unchanged.
+Хранить `bits` на строку в параметрах квантования (`dequant_per_row` уже читает
+`par`); регрессионный тест: CE экспортированной модели ≤ CE при равномерных
+2 битах при равном `sum(bits)·rows`, и `bytes(export)` не меняется.
 
-## Extending beyond `emb`: drop the row rotation (`--cols-only`, 300 steps, wd 1e-3)
-
-- **variant**: uniform trits; **CE**: 4.1109; **bytes**: 10174; **Δ bytes**: —; **Δ CE per +kB**: —
-- **variant**: emb only, 128 rows @2; **CE**: 3.1006; **bytes**: 11454; **Δ bytes**: +1280; **Δ CE per +kB**: −0.79 /kB
-- **variant**: all tables, no row rotation, 579 rows @2; **CE**: **2.9475**; **bytes**: 14040; **Δ bytes**: +3866; **Δ CE per +kB**: −0.30 /kB
-
-Removing the row-block Hadamard makes per-row stages valid on the 2-D matrices
-too and recovers a further −0.15 nat, but at ~2.6× worse CE-per-byte than the
-`emb`-only step. Order of adoption: (1) `emb`-only, +13 % bytes; (2) if bytes
-allow, `--cols-only` on the remaining tables; keep the row rotation for
-everything that stays at one stage.
-
-## Exact patch against the current `quantize_model` / `dequant_per_row` (emb-only step 1)
+### Точный патч для текущих `quantize_model` / `dequant_per_row` (шаг 1 — только emb)
 
 ```python
 # quantize_model — after `par, Q = quant_per_row(W, ...)`, before `par["Q"] = Q`:
@@ -155,7 +124,59 @@ if "rows2" in par:
     R[par["rows2"]] += dequant_per_row(par["par2"], Q[par["shape"][0] * par["stages"]:])
 ```
 
-`HAGI_EMB_ROWS2 = 128` (half of the 256 rows: the knee of the measured curve,
-−1.0 of 2.3 nat for +13 % bytes). `HAGI_EMB_ROWS2 = 0` disables; export-only,
-training untouched. Regression test = `scripts/ab_export_quant.py --steps 60`
-row "mixed-precision rows" ≤ "trits no-gauge" − 0.3 nat.
+`HAGI_EMB_ROWS2 = 128` (половина из 256 строк: колено измеренной кривой,
+−1.0 из 2.3 nat за +13 % байт). `HAGI_EMB_ROWS2 = 0` выключает; только экспорт,
+обучение не трогается. Регрессионный тест = `scripts/ab_export_quant.py --steps 60`
+строка «строки смешанной точности» ≤ «триты без калибровки» − 0.3 nat.
+
+## Измерения
+
+### Измерено на HAGI_v2 (scripts/ab_export_quant.py, 60 шагов, структурированный поток, CE на holdout)
+
+| вариант | CE | байты | Δ |
+| --- | --- | --- | --- |
+| fp32 | 2.2485 | — | — |
+| триты, равномерно (сегодня) | 3.0326 | 10174 | +0.78 nat |
+| + калибровка масштабов (25b) | 3.0337 | 10174 | нет эффекта (веса на этом масштабе уже сбалансированы) |
+| + вторая ступень на строку для `emb` | **2.6769** | 11964 (+18 %) | **−0.36 nat из 0.78** |
+
+**Уточнение области действия (найдено измерением):** блочный по строкам
+Адамар в `quant_per_row` перемешивает строки, поэтому счёт ступеней на строку
+согласован только там, где `rotate_rows=False` — таблица `emb` (и любая другая
+таблица поиска). Для двумерных матриц с ротацией строк используйте глобальный
+`stages` на *всей* матрице или ротацию только по столбцам. Правило 4× по
+`contrib` не меняется.
+
+### Кривая бюджета (300 шагов, wd 1e-3, `--sweep`): строки emb получили вторую тернарную ступень
+
+| строк на 2 ступенях | CE | байты | Δ байт |
+| --- | --- | --- | --- |
+| 0 (сегодня) | 4.1109 | 10174 | — |
+| 32 | 3.3955 | 10494 | +3 % |
+| 64 | 3.2758 | 10814 | +6 % |
+| **128** | **3.1006** | 11454 | **+13 %** |
+| 256 | 3.1149 | 12734 | +25 % (насыщается: следующий выигрыш требует третьей ступени) |
+
+Половина строк `emb` несёт почти всю восстановимую потерю (−1.0 из
+2.3 nat цены квантования за +13 % байт). Правило 4× выбирает 81 строку
+(CE 3.153) — консервативно; практическая ручка — бюджетная форма
+`rows2 = min(len, 256)` по убыванию вклада. Точку на кривой выбирайте по
+байтовому бюджету, а не по правилу.
+
+### Расширение за пределы `emb`: убрать ротацию строк (`--cols-only`, 300 шагов, wd 1e-3)
+
+| вариант | CE | байты | Δ байт | Δ CE на +kB |
+| --- | --- | --- | --- | --- |
+| равномерные триты | 4.1109 | 10174 | — | — |
+| только emb, 128 строк на 2 ступенях | 3.1006 | 11454 | +1280 | −0.79 /kB |
+| все таблицы, без ротации строк, 579 строк на 2 ступенях | **2.9475** | 14040 | +3866 | −0.30 /kB |
+
+Убирание блочного по строкам Адамара делает ступени на строку корректными и на
+двумерных матрицах и даёт ещё −0.15 nat, но при ~2.6× худшем CE-на-байт, чем
+шаг «только `emb`». Порядок внедрения: (1) только `emb`, +13 % байт; (2) если
+байты позволяют, `--cols-only` на остальных таблицах; ротацию строк сохранить
+для всего, что остаётся на одной ступени.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

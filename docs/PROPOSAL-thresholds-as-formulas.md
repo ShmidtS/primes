@@ -1,14 +1,23 @@
-# PROPOSAL 38 — Thresholds as formulas: replace three constants that sit below the radius
+# PROPOSAL 38 — пороги как формулы: заменить три константы, лежащие ниже радиуса
 
-One rule (`Hagi/Unified/DecisionRule.lean`): act iff `ĝ − radius(n, α) > λ·ΔB`.
-Three current constants contradict it; each has an exact replacement
-(`docs/DERIVED-CONFIG.md` §3). σ² = 1.6 is the code's own window-CE variance.
+> Назначение: заменить три константы, противоречащие правилу решения, их точными формулами.
+> Источник истины: правило — доказательства Hagi/Unified/DecisionRule.lean; вывод — DERIVED-CONFIG.md §3; σ² = 1.6 — собственная дисперсия оконного CE кода.
 
-- **constant**: `ANCHOR_SE_MULT` / `ANCHOR_MIN_WINDOWS`; **code**: 4.0 / 32; **problem**: 4·SE is not a finite-sample guarantee; radius at 32 windows is 1.5–3.0 nat vs tol 0.25; **replacement**: gate on `radius(σ², b, n, α)`; `ANCHOR_MIN_WINDOWS = n*(0.25) = ⌈1/rootT²⌉` = 463 (Bonf 1) … 978 (Bonf 16)
-- **constant**: `ADAPTER_MIN_GAIN` with `ADAPTER_VAL_WINDOWS = 4096`; **code**: 0.005; **problem**: radius(4096) = 0.073 ≫ 0.005: gains indistinguishable from noise pass; **replacement**: either `n = n*(0.005) = 764 311` windows, or `MIN_GAIN = radius(n)` (0.073 at 4096) — the gate already uses `paired_margin_eb`, so only the floor must move
-- **constant**: `choose_emb_rows2(lam)`; **code**: 5e-4; **problem**: λ is the MDL byte price `8·ln 2 / N`; 5e-4 corresponds to N ≈ 11 kB, the live book is ≈ 400 kB → λ overestimated ≈ 36×, too few rows chosen; **replacement**: `lam = 8 * math.log(2) / len(data)`
+## Постановка
 
-## Patch
+Одно правило (`Hagi/Unified/DecisionRule.lean`): действовать iff `ĝ − radius(n, α) > λ·ΔB`.
+Три текущие константы ему противоречат; у каждой есть точная замена
+(`docs/DERIVED-CONFIG.md` §3).
+
+| константа | код | проблема | замена |
+| --- | --- | --- | --- |
+| `ANCHOR_SE_MULT` / `ANCHOR_MIN_WINDOWS` | 4.0 / 32 | 4·SE — не гарантия на конечной выборке; радиус при 32 окнах — 1.5–3.0 nat против допуска 0.25 | гейт по `radius(σ², b, n, α)`; `ANCHOR_MIN_WINDOWS = n*(0.25) = ⌈1/rootT²⌉` = 463 (Bonf 1) … 978 (Bonf 16) |
+| `ADAPTER_MIN_GAIN` с `ADAPTER_VAL_WINDOWS = 4096` | 0.005 | radius(4096) = 0.073 ≫ 0.005: выигрыши, неотличимые от шума, проходят | либо `n = n*(0.005) = 764 311` окон, либо `MIN_GAIN = radius(n)` (0.073 при 4096) — гейт уже использует `paired_margin_eb`, нужно сдвинуть только пол |
+| `choose_emb_rows2(lam)` | 5e-4 | λ — байтовая цена MDL `8·ln 2 / N`; 5e-4 соответствует N ≈ 11 kB, живая книга ≈ 400 kB → λ завышена ≈ в 36×, выбрано слишком мало строк | `lam = 8 * math.log(2) / len(data)` |
+
+## Ссылки на код
+
+Патч:
 
 ```python
 # unified.py
@@ -21,10 +30,11 @@ ADAPTER_MIN_GAIN = "radius"     # floor = paired_margin_eb(d, n_states, delta) a
 lam = 8 * math.log(2) / max(1, sum(len(self._domain_bytes(n, d)) for n, d in self.domains.items()))
 ```
 
-Trajectory-neutral until enabled; each change *tightens* a gate or moves the
-sweep toward more stage-two rows at the same certificate.
+Нейтрально для траектории, пока не включено; каждое изменение *ужесточает*
+гейт или сдвигает развёртку к большему числу строк второй ступени при том же
+сертификате.
 
-## Test
+### Тест
 
 ```python
 def test_anchor_windows_match_rootT():
@@ -32,3 +42,7 @@ def test_anchor_windows_match_rootT():
 def test_mdl_lambda_inverse_data():
     assert abs(U.lam_mdl(400_000) - 1.386e-5) < 1e-8
 ```
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE).

@@ -1,38 +1,42 @@
-# PROPOSAL: adaptive scale for the ternary EF21 step
+# PROPOSAL 12 — адаптивный масштаб тернарного шага EF21
 
-Module: `Hagi/Optimization/EF21Scale.lean`
+> Назначение: пересчитывать тернарный масштаб шага на каждом шаге вместо заморозки на первом.
+> Источник истины: код (lm.py, _ef21_step) и доказательства модуля `Hagi/Optimization/EF21Scale.lean`.
 
-**Changed algorithm: YES — one line.** The ternary scale of `_ef21_step`
-is recomputed per step instead of being frozen at step 1.
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — одна строка.** Тернарный масштаб `_ef21_step`
+пересчитывается на каждом шаге, а не замораживается на шаге 1.
 
-`hagi/models/lm.py::_ef21_step` (lm.py:1623–1632) freezes
-`s* = 0.2·max|m|` at the first call and reuses it for the whole
-trajectory. `qTern` keeps only coordinates with `|m i| > s/2`.
+`hagi/models/lm.py::_ef21_step` (lm.py:1623–1632) замораживает
+`s* = 0.2·max|m|` при первом вызове и переиспользует его всю
+траекторию. `qTern` оставляет только координаты с `|m i| > s/2`.
 
-## What is proved
+## Формулы и якоря Lean
 
-- `qTernVec_inner` ([EF21Scale.lean:59](Hagi/Optimization/EF21Scale.lean)): the alignment
-  `A = Σ m i · d i` that drives `η = 4A/R'²` equals
-  `s · Σ_{|m i| > s/2} |m i|` exactly.
-- `qTernVec_freeze` ([EF21Scale.lean:90](Hagi/Optimization/EF21Scale.lean)): with `‖m‖_∞ < s/2` the direction is
-  zero and `A = 0` — the step is rejected (`A <= 0` branch, lm.py:1642) after
-  paying forward + JVP. A frozen `s*` reaches this state whenever the
-  gradient norm falls below `s*/2` — i.e. near convergence.
-- `qTernVec_inner_ge_adaptive` ([EF21Scale.lean:96](Hagi/Optimization/EF21Scale.lean)): with
-  `s = ‖m‖_∞/2` the alignment is at least
-  `‖m‖_∞/2 · ‖m‖₁ − n·‖m‖_∞²/8` at any gradient level; the kept mass is
-  never below `1 − n‖u‖_∞/(4‖u‖₁)` of `‖u‖₁`.
-- `qTernVec_certifiedDrop_ge` ([EF21Scale.lean:114](Hagi/Optimization/EF21Scale.lean)): the certified drop
-  `2A²/R'²` is bounded below by `2·A_min²/R'²` with that `A_min`.
+- `qTernVec_inner` ([EF21Scale.lean:59](Hagi/Optimization/EF21Scale.lean)): согласование
+  `A = Σ m i · d i`, которое управляет `η = 4A/R'²`, в точности равно
+  `s · Σ_{|m i| > s/2} |m i|`.
+- `qTernVec_freeze` ([EF21Scale.lean:90](Hagi/Optimization/EF21Scale.lean)): при `‖m‖_∞ < s/2` направление
+  нулевое и `A = 0` — шаг отклоняется (ветка `A <= 0`, lm.py:1642) после
+  того, как уже оплачены forward и JVP. Замороженный `s*` приходит в это
+  состояние, как только норма градиента падает ниже `s*/2` — то есть у
+  сходимости.
+- `qTernVec_inner_ge_adaptive` ([EF21Scale.lean:96](Hagi/Optimization/EF21Scale.lean)): при
+  `s = ‖m‖_∞/2` согласование не меньше
+  `‖m‖_∞/2 · ‖m‖₁ − n·‖m‖_∞²/8` при любом уровне градиента; сохранённая масса
+  никогда не ниже `1 − n‖u‖_∞/(4‖u‖₁)` от `‖u‖₁`.
+- `qTernVec_certifiedDrop_ge` ([EF21Scale.lean:114](Hagi/Optimization/EF21Scale.lean)): сертифицированное
+  снижение `2A²/R'²` ограничено снизу величиной `2·A_min²/R'²` с этим `A_min`.
 
-Literature (ask.sciencemadereadable): an optimum-scaled uniform quantizer is
-within 0.013 dB of the Lloyd–Max quantizer for Gaussian errors
-(Douglas–Meng 1991); steady-state error of quantized LMS is linear in the
-scale (Eweda 1992) — the scale must track the signal.
+Литература (ask.sciencemadereadable): равномерный квантователь с оптимальным
+масштабом отстаёт от квантователя Ллойда–Макса не более чем на 0.013 дБ для
+гауссовых ошибок (Douglas–Meng 1991); установившаяся ошибка квантованного LMS
+линейна по масштабу (Eweda 1992) — масштаб должен следить за сигналом.
 
-## Minimal diff
+## Ссылки на код
+
+Минимальный diff:
 
 ```python
 # lm.py:1626-1628
@@ -44,18 +48,22 @@ scale (Eweda 1992) — the scale must track the signal.
 +        self._ef21_s = max(s_max / 2.0, 1e-12)   # adaptive: s = ‖m‖_∞/2
 ```
 
-Telemetry (log every step): `zero_frac = mean(d == 0)`, `s_max`, `A`.
+Телеметрия (писать в лог на каждом шаге): `zero_frac = mean(d == 0)`, `s_max`, `A`.
 
-## Validation
+## Проверка (план измерений)
 
-- `zero_frac` at the end of training: frozen scale → grows toward 1;
-  adaptive → stays `≤ n·s_max/(4‖m‖₁)` (typically 0.1–0.3).
-- Accepted-step count strictly increases; `real ≥ certified` drop on every
-  accepted step (existing check).
-- `holdout` CE unchanged or better; no change in `.hqz` size.
+- `zero_frac` в конце обучения: замороженный масштаб → растёт к 1;
+  адаптивный → держится `≤ n·s_max/(4‖m‖₁)` (обычно 0.1–0.3).
+- Число принятых шагов строго растёт; снижение `real ≥ certified` на каждом
+  принятом шаге (существующая проверка).
+- CE на `holdout` не хуже; размер `.hqz` не меняется.
 
-## Limits
+## Границы
 
-The certificate is about the alignment term only: the step is still accepted
-only by the measured JVP range (`R'²`) and the exact backtracking. Nothing is
-claimed about convergence speed or generalization.
+Сертификат касается только слагаемого согласования: шаг по-прежнему
+принимается только по измеренному диапазону JVP (`R'²`) и точному
+backtracking. О скорости сходимости или обобщении ничего не утверждается.
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING); для кода нужны измерения из раздела «Проверка».

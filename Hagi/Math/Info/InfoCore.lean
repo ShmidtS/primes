@@ -7,21 +7,21 @@ set_option linter.style.header false
 
 
 /-!
-# Prelude.Info — the single information-theory prelude
+# Prelude.Info — единая прелюдия теории информации
 
-The canonical information-theoretic definitions:
+Канонические теоретико-информационные определения:
 
-* `klDef q p := ∑ v, q v * log (q v / p v)` — KL divergence
-  (`q` is the sampling distribution);
-* `ceDef q p := −∑ v, q v * log (p v)` — cross-entropy
-  (CE_q(p), the standard minus sign); canonical for all
-  downstream CE names (Data.crossEntropy, Data.CE);
-* `entDef p := −∑ v, p v * log (p v)` — Shannon entropy;
-* `tvDef p q := (∑ v, |p v − q v|)/2` — total variation;
+* `klDef q p := ∑ v, q v * log (q v / p v)` — расхождение KL
+  (`q` — распределение выборки);
+* `ceDef q p := −∑ v, q v * log (p v)` — перекрёстная энтропия
+  (CE_q(p), стандартный знак минус); канонично для всех
+  нижестоящих имён CE (Data.crossEntropy, Data.CE);
+* `entDef p := −∑ v, p v * log (p v)` — энтропия Шеннона;
+* `tvDef p q := (∑ v, |p v − q v|)/2` — полная вариация;
 * `softDef z := exp(z)/Σexp` — softmax.
 
-Consumers state their bridge identities to these definitions
-as one-line `rfl`.
+Потребители формулируют свои мостовые тождества к этим определениям
+как однострочные `rfl`.
 -/
 namespace Hagi.Prelude
 
@@ -29,8 +29,8 @@ open Finset
 
 variable {V : Type*} [Fintype V]
 
-/-- KL divergence: `∑ v, q v * log (q v / p v)` (`q` is the
-sampling distribution). -/
+/-- Расхождение KL: `∑ v, q v * log (q v / p v)` (`q` —
+распределение выборки). -/
 noncomputable def klDef (q p : V → ℝ) : ℝ :=
   ∑ v, q v * Real.log (q v / p v)
 
@@ -56,8 +56,8 @@ theorem klDef_terms_finite (q p : V → ℝ) (h : KLSupported q p)
     (v : V) (hq : 0 < q v) : 0 < q v / p v :=
   div_pos hq (h.2.2.1 v)
 
-/-- Cross-entropy of p against q: `ceDef q p = −∑ v, q v * log (p v)`
-(the standard minus sign; q is the sampling distribution). -/
+/-- Перекрёстная энтропия p относительно q: `ceDef q p = −∑ v, q v * log (p v)`
+(стандартный знак минус; q — распределение выборки). -/
 noncomputable def ceDef (q p : V → ℝ) : ℝ :=
   -∑ v, q v * Real.log (p v)
 
@@ -65,8 +65,8 @@ noncomputable def ceDef (q p : V → ℝ) : ℝ :=
 noncomputable def entDef (p : V → ℝ) : ℝ :=
   -∑ v, p v * Real.log (p v)
 
-/-- On a nonempty finite carrier, a nonnegative probability vector has
-Shannon entropy at most the logarithm of the carrier's cardinality. -/
+/-- На непустом конечном носителе неотрицательный вероятностный вектор имеет
+энтропию Шеннона не более логарифма мощности носителя. -/
 theorem sum_negMulLog_le_log_card {V : Type*} [Fintype V] [Nonempty V]
     (p : V → ℝ) (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i = 1) :
     (∑ i, Real.negMulLog (p i)) ≤ Real.log (Fintype.card V : ℝ) := by
@@ -97,8 +97,8 @@ noncomputable def tvDef (p q : V → ℝ) : ℝ :=
 noncomputable def softDef {k : Type*} [Fintype k] (z : k → ℝ) : k → ℝ :=
   fun a => Real.exp (z a) / ∑ b, Real.exp (z b)
 
-/-- Softmax is strictly positive (exp positive over a positive
-normalizer). -/
+/-- Softmax строго положителен (экспонента положительна над положительным
+нормирующим знаменателем). -/
 theorem softDef_pos {k : Type*} [Fintype k] [Nonempty k] (z : k → ℝ) (a : k) :
     0 < softDef z a := by
   unfold softDef
@@ -156,11 +156,11 @@ theorem kl_nonneg_of_nonneg (q p : V → ℝ)
   norm_num at hsum
   exact hsum
 
-/-- KL is the excess cross-entropy over the entropy baseline:
-`klDef q p = ceDef q p − ceDef q q`. Requires only that the
-second argument p be everywhere nonzero (total Real.log/div
-semantics: q = 0 contributes 0 on both sides; under extended
-mathematical KL the identity needs the support condition on q
+/-- KL — избыток перекрёстной энтропии над базовой линией энтропии:
+`klDef q p = ceDef q p − ceDef q q`. Требуется лишь, чтобы
+второй аргумент p был всюду ненулевым (семантика тотальных Real.log/div:
+q = 0 даёт 0 с обеих сторон; в расширенной математической KL тождеству
+нужно также условие носителя на q).
 as well). -/
 theorem klDef_eq_ceDef_sub (q p : V → ℝ) (hp : ∀ v, p v ≠ 0) :
     klDef q p = ceDef q p - ceDef q q := by
@@ -184,13 +184,13 @@ theorem kl_nonneg (q p : V → ℝ)
 end Hagi.Prelude
 
 /-!
-# SpectralEntropy — entropy from the spectral theorem
+# SpectralEntropy — энтропия из спектральной теоремы
 
-Entropy as the eigenvalue sum
-(entropy_eq_sum), unitary invariance, the diagonal majorization
-(entropy_le_diagonal), unitarity of eigenvector columns,
-concavity-on-states (concaveOn_entropy) — the spectral core on
-which the coupling bound is built.
+Энтропия как сумма собственных значений
+(entropy_eq_sum), инвариантность относительно унитарных преобразований, мажоризация диагональю
+(entropy_le_diagonal), унитарность столбцов собственных векторов,
+вогнутость на состояниях (concaveOn_entropy) — спектральное ядро, на
+котором строится оценка связи.
 -/
 
 namespace Hagi.Information
@@ -317,8 +317,8 @@ theorem entropy_unitary_conj (U : Matrix.unitaryGroup ι ℂ)
     _ = _ := congrArg Complex.re (trace_unitary_conj U _)
 
 set_option maxHeartbeats 1000000 in
-/-- The full matrix entropy, not just normalized-state entropy, is concave on
-positive semidefinite matrices. -/
+/-- Полная матричная энтропия, а не только энтропия нормированного состояния, вогнута на
+положительно полуопределённых матрицах. -/
 theorem concaveOn_entropy :
     ConcaveOn ℝ {A : Matrix ι ι ℂ | A.PosSemidef} entropy := by
   refine ⟨?_, ?_⟩
@@ -364,13 +364,13 @@ end
 end Hagi.Information
 
 /-!
-# LogDetEntropy — entropy via log-determinant shifts
+# LogDetEntropy — энтропия через сдвиги логарифма определителя
 
-The logDetShift comparison calculus —
-entropy pinned between log-det shifts (entropy_le_of_
-logDetShift_le), equality from matching shifts, and the Gram
-duality entropy (A·Aᴴ) = entropy (Aᴴ·A) — the machinery
-behind entropy_mul_conjTranspose.
+Исчисление сравнения logDetShift —
+энтропия, зажатая между сдвигами log-det (entropy_le_of_
+logDetShift_le), равенство из совпадающих сдвигов и двойственность Грама
+entropy (A·Aᴴ) = entropy (Aᴴ·A) — аппарат,
+стоящий за entropy_mul_conjTranspose.
 -/
 
 namespace Hagi.Information
@@ -566,11 +566,11 @@ end
 
 end Hagi.Information
 /-!
-# GramBasic — the Gram/mass kernel
+# GramBasic — ядро Грама/массы
 
-The Gram matrix (A·Aᴴ) and the mass (its real trace) with
-nonnegativity — the rectangular factor bookkeeping used by the
-coupling bound.
+Матрица Грама (A·Aᴴ) и масса (её вещественный след) с
+неотрицательностью — прямоугольная факторная бухгалтерия, используемая
+оценкой связи.
 -/
 
 namespace Hagi.Information
@@ -601,11 +601,11 @@ end
 end Hagi.Information
 
 /-!
-# StateEntropy — mixture and spectral-factor entropy bounds
+# StateEntropy — оценки энтропии смеси и спектрального фактора
 
-Pure states and their mass, `entropy_smul`, mixtures,
-`spectralFactor` and `spectral_weights_sum`: the mixing calculus
-the coupling bound needs.
+Чистые состояния и их масса, `entropy_smul`, смеси,
+`spectralFactor` и `spectral_weights_sum`: исчисление смешивания,
+нужное оценке связи.
 -/
 
 namespace Hagi.Information
@@ -741,21 +741,21 @@ end
 end Hagi.Information
 
 /-!
-# EntropyContinuity — the refined Fannes bound with the
-singular h2 part
+# EntropyContinuity — уточнённая оценка Фаннеса с
+сингулярной частью h2
 
 
-* `entropy_coupling_bound` — the refined Zhang/Shirokov-type
-  continuity: PSD-coupled states A+U = B+V with trace U =
-  trace V = t give
-  S(A) − S(B) ≤ t·log d + (1+t)·h₂(t/(1+t)) —
-  zero-eigenvalue-safe (the h₂ term absorbs the singular
-  part; cfc Real.negMulLog handles 0·log 0 = 0);
-* the Frobenius-vector and projection mass lemmas on the
-  path (frobVector, mass calculus).
+* `entropy_coupling_bound` — уточнённая непрерывность типа Чжана/Широкова:
+   PSD-связанные состояния A+U = B+V со следом U =
+  след V = t дают
+   S(A) − S(B) ≤ t·log d + (1+t)·h₂(t/(1+t)) —
+   безопасно для нулевых собственных значений (член h₂ поглощает сингулярную
+   часть; cfc Real.negMulLog обрабатывает 0·log 0 = 0);
+* леммы о фробениусовом векторе и массе проекций на
+  пути (frobVector, исчисление массы).
 
-Stated in quantum-state form; the discrete PMF version is the
-diagonal (commuting) case, see `discrete_fannes_coupling` below.
+Сформулировано в форме квантовых состояний; дискретная версия PMF — это
+диагональный (коммутирующий) случай, см. `discrete_fannes_coupling` ниже.
 -/
 
 namespace Hagi.Information
@@ -1082,31 +1082,31 @@ end
 end Hagi.Information
 
 /-!
-# DiscreteFannes — PMF specialization of the coupling entropy
+# DiscreteFannes — специализация PMF оценки энтропии связи
 bound
 
-The quantum coupling bound `entropy_coupling_bound`
-(S(A) − S(B) ≤ t log d + (1+t) h₂(t/(1+t)) for PSD
-A + U = B + V, tr U = tr V = t) is transported to probability
-vectors through the diagonal embedding p ↦ diagonal p.
+Квантовая оценка связи `entropy_coupling_bound`
+(S(A) − S(B) ≤ t log d + (1+t) h₂(t/(1+t)) для PSD
+A + U = B + V, tr U = tr V = t) переносится на вероятностные
+векторы через диагональное вложение p ↦ diagonal p.
 
-The transport needs one bridge, stated as an explicit
-hypothesis of the main theorem: the spectral entropy of a
-nonnegative diagonal matrix equals the Shannon entropy of
-the vector. This standard fact is the only unproven link;
-the pointwise coupling u = (p−q)⁺, v = (q−p)⁺, the
-state/PSD/trace side conditions and the final inequality are
-proven outright.
+Переносу нужен один мост, сформулированный как явная
+гипотеза основной теоремы: спектральная энтропия
+неотрицательной диагональной матрицы равна энтропии Шеннона
+вектора. Этот стандартный факт — единственная недоказанная связь;
+поточечная связь u = (p−q)⁺, v = (q−p)⁺, побочные условия
+состояние/PSD/след и итоговое неравенство
+доказаны полностью.
 
-Main results:
-* `posPart_negPart_pointwise` — the pointwise coupling:
-  p + v = q + u;
-* `pos_neg_sums` — for probability vectors the two parts
-  carry EQUAL total mass, together the L1 distance;
-* `discrete_fannes_coupling` — for probability vectors p, q
-  on a nonempty finite type: Shannon(p) − Shannon(q) ≤
-  t log d + (1+t) h₂(t/(1+t)), t = ‖p−q‖₁/2, GIVEN the
-  diagonal-entropy bridge.
+Основные результаты:
+* `posPart_negPart_pointwise` — поточечная связь:
+   p + v = q + u;
+* `pos_neg_sums` — для вероятностных векторов две части
+   несут РАВНУЮ полную массу, вместе — расстояние L1;
+* `discrete_fannes_coupling` — для вероятностных векторов p, q
+   на непустом конечном типе: Shannon(p) − Shannon(q) ≤
+   t log d + (1+t) h₂(t/(1+t)), t = ‖p−q‖₁/2, ПРИ ДАННОМ
+   мосте диагональной энтропии.
 -/
 
 open scoped BigOperators ComplexOrder MatrixOrder
@@ -1165,8 +1165,8 @@ lemma abs_eq_pos_add_neg (p q : ι → ℝ) (i : ι) :
       show max (q i - p i) 0 = 0 from max_eq_right (by linarith)]
     ring
 
-/-- For probability vectors the coupling parts carry EQUAL
-total mass, and together they carry the L1 distance. -/
+/-- Для вероятностных векторов части связи несут РАВНУЮ
+полную массу, а вместе они несут расстояние L1. -/
 theorem pos_neg_sums (p q : ι → ℝ)
     (hps : ∑ i, p i = 1) (hqs : ∑ i, q i = 1) :
     ∑ i, posPart p q i = ∑ i, negPart p q i
@@ -1186,9 +1186,9 @@ theorem pos_neg_sums (p q : ι → ℝ)
 section DiagPSD
 open Matrix GAD
 
-/-- The diagonal embedding of a nonnegative real vector is
-positive semidefinite: diagonal r = D * D with D = diagonal sqrt r
-(spectral factors), via `posSemidef_self_mul_conjTranspose`. -/
+/-- Диагональное вложение неотрицательного вещественного вектора
+положительно полуопределено: diagonal r = D * D с D = diagonal sqrt r
+(спектральные факторы), через `posSemidef_self_mul_conjTranspose`. -/
 theorem diagonal_posSemidef (r : ι → ℝ) (hr : ∀ i, 0 ≤ r i) :
     (Matrix.diagonal fun i => ((r i : ℝ) : ℂ)).PosSemidef := by
   have h := Matrix.posSemidef_self_mul_conjTranspose
@@ -1208,16 +1208,16 @@ theorem diagonal_posSemidef (r : ι → ℝ) (hr : ∀ i, 0 ≤ r i) :
   exact h
 
 
-/-- **Discrete coupling Fannes**: for probability vectors
-p, q on a nonempty finite type, with t = ‖p−q‖₁/2 the TV
-half-distance, the refined continuity bound transports
-through the diagonal embedding:
+/-- **Дискретная связь Фаннеса**: для вероятностных векторов
+p, q на непустом конечном типе, с t = ‖p−q‖₁/2 — полу расстояния TV,
+уточнённая оценка непрерывности переносится
+через диагональное вложение:
 Shannon(p) − Shannon(q) ≤ t log d + (1+t) h₂(t/(1+t)).
-The diagonal-entropy bridge (spectral entropy of diagonal =
-explicit hypothesis — the single unproven link: it reduces via
-`entropy_eq_sum` to ∑ negMulLog (eigenvalues (diagonal r)) =
-∑ negMulLog (r i), a sorted-roots multiset identity absent from
-Mathlib; everything else is proven outright. -/
+Мост диагональной энтропии (спектральная энтропия диагонали =
+явная гипотеза — единственная недоказанная связь: он сводится через
+`entropy_eq_sum` к ∑ negMulLog (eigenvalues (diagonal r)) =
+∑ negMulLog (r i), тождеству мультимножества отсортированных корней, отсутствующему в
+Mathlib; всё остальное доказано полностью. -/
 theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
     (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
     (hps : ∑ i, p i = 1) (hqs : ∑ i, q i = 1)
@@ -1227,8 +1227,8 @@ theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
       (tvHalf p q) * Real.log (Fintype.card ι : ℝ)
       + (1 + tvHalf p q)
         * Real.binEntropy (tvHalf p q / (1 + tvHalf p q)) := by
-  -- the canonical coupling matrices (no `set`: simp needs to
-  -- see the diagonal structure)
+  -- -- канонические матрицы связи (без `set`: simp нужно
+  -- -- видеть диагональную структуру)
   have hcoupling : (Matrix.diagonal (fun i => ((p i : ℝ) : ℂ))
       + Matrix.diagonal (fun i => ((negPart p q i : ℝ) : ℂ))
       = (Matrix.diagonal (fun i => ((q i : ℝ) : ℂ))
@@ -1241,7 +1241,7 @@ theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
         exact_mod_cast hc
       simpa using hc'
     · simp [hij]
-  -- degenerate case p = q: both sides collapse to 0 ≤ h₂(0) = 0
+  -- -- вырожденный случай p = q: обе стороны схлопываются в 0 ≤ h₂(0) = 0
   rcases eq_or_ne (∑ i, |p i - q i|) 0 with hzero | hpos
   · have hall : ∀ i, p i = q i := by
       intro i
@@ -1271,7 +1271,7 @@ theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
     have htpos : 0 < tvHalf p q := by
       simp only [tvHalf]
       positivity
-    -- the states A = diagonal p, B = diagonal q
+    -- -- состояния A = diagonal p, B = diagonal q
     have hpsdA : (Matrix.diagonal (fun i => ((p i : ℝ) : ℂ))).PosSemidef :=
       diagonal_posSemidef p hp
     have hpsdB : (Matrix.diagonal (fun i => ((q i : ℝ) : ℂ))).PosSemidef :=
@@ -1286,7 +1286,7 @@ theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
     have htrB : (Matrix.diagonal (fun i => ((q i : ℝ) : ℂ))).trace = 1 := by
       simp
       exact_mod_cast hqs
-    -- the common mass t = ∑ posPart = ∑ negPart = ‖p−q‖₁/2
+    -- -- общая масса t = ∑ posPart = ∑ negPart = ‖p−q‖₁/2
     have hmass : ∑ i, posPart p q i = (∑ i, |p i - q i|) / 2 := by
       have heq2 : (∑ i, posPart p q i) * 2 = ∑ i, |p i - q i| := by
         nlinarith [heqmass, hsumabs]
@@ -1316,27 +1316,27 @@ end DiagPSD
 end Hagi.Information
 
 /-!
-# FannesSmooth: entropy continuity in the non-singular regime
+# FannesSmooth: непрерывность энтропии в невырожденном режиме
 
-The full Fannes bound `|H(p) − H(q)| ≤ τ·log(V−1) + h₂(τ)` is
-`Hagi.Unified.fanes_unconditional`; this module proves the smooth
-part: on the interior of the simplex (both distributions
-δ-separated from the boundary), entropy is Lipschitz in total
-variation with an explicit constant, via the mean-value bound for log.
+Полная оценка Фаннеса `|H(p) − H(q)| ≤ τ·log(V−1) + h₂(τ)` —
+`Hagi.Unified.fanes_unconditional`; этот модуль доказывает гладкую
+часть: во внутренности симплекса (оба распределения
+отделены на δ от границы) энтропия липшицева по полной
+вариации с явной константой, через оценку среднего значения для log.
 
-**Results.**
+**Результаты.**
 
-* `abs_log_sub_le` — the log increment bound:
-  `|log a − log b| ≤ |a − b| / min a b` for positive `a, b`.
+* `abs_log_sub_le` — оценка приращения логарифма:
+   `|log a − log b| ≤ |a − b| / min a b` для положительных `a, b`.
 
-* `entropy_lipschitz_smooth` — under the hypothesis that
-  probability vectors `p, q` on `V` have all masses in
-  `[δ, 1]` (δ > 0),
+* `entropy_lipschitz_smooth` — при гипотезе, что
+   вероятностные векторы `p, q` на `V` имеют все массы в
+   `[δ, 1]` (δ > 0),
 
-  `|H(p) − H(q)| ≤ (2/δ + 2·log(1/δ)) · TV(p, q)`.
+   `|H(p) − H(q)| ≤ (2/δ + 2·log(1/δ)) · TV(p, q)`.
 
-  The full Fannes bound with the singular `h₂(τ)` term is
-  not proven here.
+   Полная оценка Фаннеса с сингулярным членом `h₂(τ)`
+   здесь не доказывается.
 -/
 
 namespace Hagi.Data
@@ -1347,9 +1347,9 @@ variable {V : Type} [Fintype V] [Nonempty V]
 
 
 
-/-- **The log increment bound**: for positive `a ≤ b`,
-`log b − log a ≤ (b − a)/a` (the mean-value bound for log);
-symmetrically, `|log a − log b| ≤ |a − b| / min a b`. -/
+/-- **Оценка приращения логарифма**: для положительных `a ≤ b`
+`log b − log a ≤ (b − a)/a` (оценка среднего значения для log);
+симметрично, `|log a − log b| ≤ |a − b| / min a b`. -/
 theorem log_sub_le_div (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (hle : a ≤ b) :
     Real.log b - Real.log a ≤ (b - a) / a := by
   rw [← Real.log_div (ne_of_gt hb) (ne_of_gt ha),
@@ -1380,17 +1380,17 @@ theorem abs_log_sub_le (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
     calc Real.log a - Real.log b ≤ (a - b) / b := log_sub_le_div b a hb ha hba
       _ = |a - b| / b := by rw [habs]
 
-/-- **Smooth Fannes**: on the δ-interior of the simplex the
-entropy is Lipschitz in total variation with the explicit
-constant `2/δ + 2·log(1/δ)` — the non-singular half of the
-Fannes program. The singular h₂ term (zero-mass boundary) is
+/-- **Гладкий Фаннес**: на δ-внутренности симплекса
+энтропия липшицева по полной вариации с явной
+константой `2/δ + 2·log(1/δ)` — невырожденная половина
+программы Фаннеса. Сингулярный член h₂ (граница с нулевой массой) —
 `Hagi.Unified.fanes_unconditional`. -/
 theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < delta)
     (hdelta1 : delta ≤ 1)
     (hp : ∀ v, delta ≤ p v) (hq : ∀ v, delta ≤ q v)
     (hp1 : ∀ v, p v ≤ 1) (hq1 : ∀ v, q v ≤ 1) :
     |Hagi.Prelude.entDef p - Hagi.Prelude.entDef q| ≤ (2 / delta + 2 * Real.log (1 / delta)) * Hagi.Prelude.tvDef p q := by
-  -- the log magnitude bound on the interior
+  -- -- оценка модуля логарифма на внутренности
   have hlogb : ∀ v, |Real.log (q v)| ≤ Real.log (1 / delta) := by
     intro v
     have hqpos : 0 < q v := lt_of_lt_of_le hdelta (hq v)
@@ -1405,7 +1405,7 @@ theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < d
       exact Real.log_inv delta
     rw [abs_of_nonpos hle1, hinv]
     linarith
-  -- the decomposition: Hagi.Prelude.entDef p - Hagi.Prelude.entDef q = sum (q-p) log q + sum p (log q - log p)
+  -- -- разложение: Hagi.Prelude.entDef p - Hagi.Prelude.entDef q = sum (q-p) log q + sum p (log q - log p)
   have hdecomp : Hagi.Prelude.entDef p - Hagi.Prelude.entDef q
       = (∑ v, (q v - p v) * Real.log (q v))
         + (∑ v, p v * (Real.log (q v) - Real.log (p v))) := by
@@ -1414,7 +1414,7 @@ theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < d
       ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun v _ => by ring
   rw [hdecomp]
-  -- the two components
+  -- -- две компоненты
   set L := ∑ v, |q v - p v| with hL
   have hA : |∑ v, (q v - p v) * Real.log (q v)| ≤ Real.log (1 / delta) * L := by
     calc |∑ v, (q v - p v) * Real.log (q v)|
@@ -1459,7 +1459,7 @@ theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < d
             rw [Finset.mul_sum]
             exact Finset.sum_congr rfl fun v _ => by ring
           exact le_trans hsum (by rw [hL]; exact le_of_eq hsimp)
-  -- combine
+  -- -- объединить
   have hsplit : (2 / delta + 2 * Real.log (1 / delta)) * Hagi.Prelude.tvDef p q
       = Real.log (1 / delta) * L + (1 / delta) * L := by
     rw [Hagi.Prelude.tvDef, hL]
@@ -1484,10 +1484,10 @@ theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < d
 end Hagi.Data
 
 /-!
-## The log-sum-exp convexity and the ensemble theorem
+## Выпуклость log-sum-exp и теорема ансамбля
 
-Log-sum-exp `lse`, the one-hot cross-entropy `ceOneHot`, the
-softmax probability `softmaxP`, and the Jensen (ensemble) bounds.
+Log-sum-exp `lse`, перекрёстная энтропия one-hot `ceOneHot`,
+вероятность softmax `softmaxP` и оценки Дженсена (ансамбля).
 -/
 
 namespace Hagi.Core
@@ -1502,7 +1502,7 @@ noncomputable def lse (z : k → ℝ) : ℝ := Real.log (∑ v, Real.exp (z v))
 theorem exp_sum_pos (z : k → ℝ) : 0 < ∑ v, Real.exp (z v) :=
   Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
 
-/-- The softmax is the exponentiated gap to `lse`:
+/-- Softmax — это экспоненцированный зазор до `lse`:
 `softDef z a = exp (z a − lse z)`. -/
 theorem softDef_eq_exp_sub_lse (z : k → ℝ) (a : k) :
     Hagi.Prelude.softDef z a = Real.exp (z a - lse z) := by
@@ -1510,10 +1510,10 @@ theorem softDef_eq_exp_sub_lse (z : k → ℝ) (a : k) :
   rw [Hagi.Prelude.softDef, lse, eq_comm, Real.exp_sub,
     Real.exp_log hpos]
 
-/-- Midpoint convexity of `lse`:
-`lse ((z₁ + z₂)/2) ≤ (lse z₁ + lse z₂)/2`, by Cauchy-Schwarz on
-`exp((z₁+z₂)/2) = exp(z₁/2)·exp(z₂/2)`. The general weighted form
-is not formalized here. -/
+/-- Выпуклость `lse` в середине отрезка:
+`lse ((z₁ + z₂)/2) ≤ (lse z₁ + lse z₂)/2`, по Коши–Буняковскому на
+`exp((z₁+z₂)/2) = exp(z₁/2)·exp(z₂/2)`. Общая взвешенная форма
+здесь не формализована. -/
 theorem lse_midpoint_le (z₁ z₂ : k → ℝ) :
     lse ((z₁ + z₂) / 2) ≤ (lse z₁ + lse z₂) / 2 := by
   have hfg : ∀ v : k,
@@ -1542,7 +1542,7 @@ theorem lse_midpoint_le (z₁ z₂ : k → ℝ) :
       = ∑ v, Real.exp ((z₁ v + z₂ v) / 2) :=
     Finset.sum_congr rfl fun v _ => hfg v
   rw [hlhs] at hcauchy
-  -- hcauchy : (∑ exp mid) ^ 2 ≤ (∑ exp z₁) * (∑ exp z₂)
+  -- -- hcauchy : (∑ exp mid) ^ 2 ≤ (∑ exp z₁) * (∑ exp z₂)
   set P := ∑ v, Real.exp (z₁ v) with hP
   set Q := ∑ v, Real.exp (z₂ v) with hQ
   set A := ∑ v, Real.exp ((z₁ v + z₂ v) / 2) with hA
@@ -1561,13 +1561,13 @@ theorem lse_midpoint_le (z₁ z₂ : k → ℝ) :
   unfold lse at hlog ⊢
   exact hlog
 
-/-- The cross-entropy of a logit vector `z` against a one-hot target
+/-- Перекрёстная энтропия вектора логитов `z` относительно one-hot цели
 `t`: `CE t z = lse z − z t`. -/
 noncomputable def ceOneHot (t : k) (z : k → ℝ) : ℝ := lse z - z t
 
-/-- The ensemble bound for two children:
+/-- Оценка ансамбля для двух потомков:
 `ceOneHot t ((z₁ + z₂)/2) ≤ (ceOneHot t z₁ + ceOneHot t z₂)/2`.
-Jensen for `lse`; the linear target term cancels. -/
+Дженсен для `lse`; линейный член цели сокращается. -/
 theorem ensemble_ce_le_mean (t : k) (z₁ z₂ : k → ℝ) :
     ceOneHot t ((z₁ + z₂) / 2) ≤ (ceOneHot t z₁ + ceOneHot t z₂) / 2 := by
   unfold ceOneHot
@@ -1585,18 +1585,18 @@ section GeneralN
 
 variable {k : Type*} [Fintype k] [Nonempty k] {N : ℕ} [NeZero N]
 
-/-- General-N ensemble bound for `lse`:
-`lse (fun v => (∑ a, z a v) / N) ≤ (∑ a, lse (z a)) / N`, by the
-pointwise weighted AM-GM applied to `t a v = exp (z a v) / S a`.
-The two-leaf case is `ensemble_ce_le_mean`. -/
+/-- Оценка ансамбля для общего N и `lse`:
+`lse (fun v => (∑ a, z a v) / N) ≤ (∑ a, lse (z a)) / N`, через
+поточечное взвешенное AM-GM, применённое к `t a v = exp (z a v) / S a`.
+Случай двух листьев — `ensemble_ce_le_mean`. -/
 theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
     lse (fun v => (∑ a, z a v) / N)
       ≤ (∑ a, lse (z a)) / N := by
-  -- normalization: S a = ∑_v exp (z a v) > 0, t a v = exp (z a v)/S a
+  -- -- нормировка: S a = ∑_v exp (z a v) > 0, t a v = exp (z a v)/S a
   set S : Fin N → ℝ := fun a => ∑ v, Real.exp (z a v) with hS
   have hSpos : ∀ a, 0 < S a := fun a => exp_sum_pos (z a)
   set t : Fin N → k → ℝ := fun a v => Real.exp (z a v) / S a with ht
-  -- pointwise AM-GM: ∏_a (t a v)^(1/N) ≤ (1/N)∑_a t a v
+  -- -- поточечное AM-GM: ∏_a (t a v)^(1/N) ≤ (1/N)∑_a t a v
   have htpos : ∀ a v, 0 < t a v := by
     intro a v
     unfold t
@@ -1608,12 +1608,12 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
       (fun a _ => by positivity)
       (by simp)
       (fun a _ => le_of_lt (htpos a v))
-  -- the per-child mass is 1
+  -- -- масса на потомка равна 1
   have hmass : ∀ a, ∑ v, t a v = 1 := by
     intro a
     simp only [ht, ← Finset.sum_div]
     exact div_self (ne_of_gt (hSpos a))
-  -- the Hoelder split of the merged summand
+  -- -- разбиение Хёльдера объединённого слагаемого
   have hsplit : ∀ v : k,
       Real.exp ((∑ a, z a v) / N)
         = (∏ a, (S a) ^ ((1:ℝ)/N)) * ∏ a, (t a v) ^ ((1:ℝ)/N) := by
@@ -1623,7 +1623,7 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
     rw [e1, Real.exp_sum]
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun a _ => ?_
-    -- exp (z a v / N) = (S a)^(1/N) * (t a v)^(1/N)
+    -- -- exp (z a v / N) = (S a)^(1/N) * (t a v)^(1/N)
     have hst : S a * t a v = Real.exp (z a v) := by
       simp only [ht]
       exact mul_div_cancel₀ _ (ne_of_gt (hSpos a))
@@ -1631,7 +1631,7 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
       hst, Real.rpow_def_of_pos (Real.exp_pos (z a v)), Real.log_exp]
     congr 1
     field_simp
-  -- E ≤ ∏ (S a)^(1/N)
+  -- -- E ≤ ∏ (S a)^(1/N)
   have hE : ∑ v, Real.exp ((∑ a, z a v) / N)
       ≤ ∏ a, (S a) ^ ((1:ℝ)/N) := by
     have h1 : ∑ v, Real.exp ((∑ a, z a v) / N)
@@ -1657,15 +1657,15 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
         ≤ (∏ a, (S a) ^ ((1:ℝ)/N)) * 1 :=
           mul_le_mul_of_nonneg_left h2 (le_of_lt hpos)
       _ = ∏ a, (S a) ^ ((1:ℝ)/N) := by ring
-  -- log both sides
+  -- -- логарифмируем обе части
   unfold lse
   have hlog := Real.log_le_log (exp_sum_pos _) hE
   rw [Real.log_prod (fun a _ =>
     ne_of_gt (Real.rpow_pos_of_pos (hSpos a) _)),
     Finset.sum_congr rfl fun a _ => Real.log_rpow (hSpos a) _] at hlog
-  -- hlog : log (∑ exp zMean) ≤ ∑ (1/N) * log (S a)
-  -- goal : log (∑ exp zMean) ≤ (∑ lse (z a)) / N
-  -- (1/N) * log (S a) = lse (z a) / N, since log (S a) = lse (z a)
+  -- -- hlog : log (∑ exp zMean) ≤ ∑ (1/N) * log (S a)
+  -- -- goal : log (∑ exp zMean) ≤ (∑ lse (z a)) / N
+  -- -- (1/N) * log (S a) = lse (z a) / N, так как log (S a) = lse (z a)
   have hconv : ∑ a, (1/(N:ℝ)) * Real.log (S a)
       = (∑ a, lse (z a)) / N := by
     have h1 : ∀ a : Fin N, (1/(N:ℝ)) * Real.log (S a) = lse (z a) / N := by
@@ -1679,24 +1679,24 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
   exact hlog
 
 omit [NeZero N] in
-/-- Weighted Jensen bound for `lse`: for strictly positive
-mixing weights `w` with `∑ a, w a = 1`, the `lse` of the
-convex-combination mixture is at most the weighted mean of the
-children's `lse` — by the pointwise weighted AM-GM applied to
-`t a v = exp (z a v) / S a` (the same route as
-`lse_mean_le_mean_lse`, which is the uniform-weights case).
-Does NOT need `NeZero N` (positivity of the weights carries the
-mass normalization). -/
+/-- Взвешенная оценка Дженсена для `lse`: для строго положительных
+весов смешивания `w` с `∑ a, w a = 1` `lse` выпуклой
+комбинации смеси не превосходит взвешенного среднего
+`lse` потомков — через поточечное взвешенное AM-GM, применённое к
+`t a v = exp (z a v) / S a` (тот же маршрут, что
+`lse_mean_le_mean_lse`, который есть случай равномерных весов).
+НЕ требует `NeZero N` (положительность весов обеспечивает
+нормировку массы). -/
 theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     (hw : ∀ a, 0 < w a) (hw' : ∑ a, w a = 1) :
     lse (∑ a, w a • z a) ≤ ∑ a, w a * lse (z a) := by
-  -- normalization: S a = ∑_v exp (z a v) > 0, t a v = exp (z a v)/S a
+  -- -- нормировка: S a = ∑_v exp (z a v) > 0, t a v = exp (z a v)/S a
   set S : Fin N → ℝ := fun a => ∑ v, Real.exp (z a v) with hS
   have hSpos : ∀ a, 0 < S a := fun a => exp_sum_pos (z a)
   set t : Fin N → k → ℝ := fun a v => Real.exp (z a v) / S a with ht
   have htpos : ∀ a v, 0 < t a v := fun a v =>
     div_pos (Real.exp_pos _) (hSpos a)
-  -- pointwise weighted AM-GM: ∏_a (t a v)^(w a) ≤ ∑_a w a * t a v
+  -- -- поточечное взвешенное AM-GM: ∏_a (t a v)^(w a) ≤ ∑_a w a * t a v
   have hamgm : ∀ v : k,
       ∏ a, (t a v) ^ (w a) ≤ ∑ a, w a * t a v := fun v =>
     Real.geom_mean_le_arith_mean_weighted
@@ -1704,12 +1704,12 @@ theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
       (fun a _ => le_of_lt (hw a))
       (by rw [hw'])
       (fun a _ => le_of_lt (htpos a v))
-  -- the per-child mass is 1
+  -- -- масса на потомка равна 1
   have hmass : ∀ a, ∑ v, t a v = 1 := by
     intro a
     simp only [ht, ← Finset.sum_div]
     exact div_self (ne_of_gt (hSpos a))
-  -- the Hoelder split of the merged summand
+  -- -- разбиение Хёльдера объединённого слагаемого
   have hsplit : ∀ v : k,
       Real.exp ((∑ a, w a • z a) v)
         = (∏ a, (S a) ^ (w a)) * ∏ a, (t a v) ^ (w a) := by
@@ -1727,7 +1727,7 @@ theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     rw [hwz, ← Real.mul_rpow (le_of_lt (hSpos a))
       (by positivity : (0:ℝ) ≤ t a v), hst,
       Real.rpow_def_of_pos (Real.exp_pos (z a v)), Real.log_exp]
-  -- E ≤ ∏ (S a)^(w a)
+  -- -- E ≤ ∏ (S a)^(w a)
   have hE : ∑ v, Real.exp ((∑ a, w a • z a) v)
       ≤ ∏ a, (S a) ^ (w a) := by
     have h1 : ∑ v, Real.exp ((∑ a, w a • z a) v)
@@ -1754,7 +1754,7 @@ theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
         ≤ (∏ a, (S a) ^ (w a)) * 1 :=
           mul_le_mul_of_nonneg_left h2 (le_of_lt hpos)
       _ = ∏ a, (S a) ^ (w a) := by ring
-  -- log both sides
+  -- -- логарифмируем обе части
   unfold lse
   have hlog := Real.log_le_log (exp_sum_pos _) hE
   rw [Real.log_prod (fun a _ =>
@@ -1764,11 +1764,11 @@ theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
   exact hlog
 
 omit [NeZero N] in
-/-- Weighted ensemble bound for the cross-entropy:
+/-- Взвешенная оценка ансамбля для перекрёстной энтропии:
 `ceOneHot t (weighted mixture of the z a) ≤ ∑ a, w a * ceOneHot t (z a)`,
-the weighted generalization of `ensemble_ce_le_mean_general`.
-Jensen for `lse` (`lse_weighted_le`); the linear target term
-cancels. Does NOT need `NeZero N`. -/
+взвешенное обобщение `ensemble_ce_le_mean_general`.
+Дженсен для `lse` (`lse_weighted_le`); линейный член цели
+сокращается. НЕ требует `NeZero N`. -/
 theorem ensemble_ce_le_weighted (t : k) (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     (hw : ∀ a, 0 < w a) (hw' : ∑ a, w a = 1) :
     ceOneHot t (∑ a, w a • z a)
@@ -1785,7 +1785,7 @@ theorem ensemble_ce_le_weighted (t : k) (w : Fin N → ℝ) (z : Fin N → k →
   rw [ht, hlin]
   linarith
 
-/-- General-N ensemble bound for the cross-entropy:
+/-- Оценка ансамбля для общего N для перекрёстной энтропии:
 `ceOneHot t (mean of the z a) ≤ (∑ a, ceOneHot t (z a)) / N`. -/
 theorem ensemble_ce_le_mean_general (t : k) (z : Fin N → k → ℝ) :
     ceOneHot t (fun v => (∑ a, z a v) / N)
@@ -1818,7 +1818,7 @@ variable {k : Type*} [Fintype k] [Nonempty k]
 noncomputable def softmaxP (z : k → ℝ) (a : k) : ℝ :=
   Hagi.Prelude.softDef z a
 
-/-- If `z b + g ≤ z a`, then the softmax masses satisfy
+/-- Если `z b + g ≤ z a`, то массы softmax удовлетворяют
 `softmaxP z a ≥ Real.exp g * softmaxP z b`. -/
 theorem softmax_gap_mass_ratio (z : k → ℝ) (a b : k) (g : ℝ)
     (hz : z b + g ≤ z a) :
@@ -1829,7 +1829,7 @@ theorem softmax_gap_mass_ratio (z : k → ℝ) (a b : k) (g : ℝ)
   have hA : Real.exp (z b + g) ≤ Real.exp (z a) :=
     Real.exp_le_exp.mpr hz
   rw [Real.exp_add] at hA
-  -- goal: exp(za)/S ≥ exp g * exp(zb)/S
+  -- -- goal: exp(za)/S ≥ exp g * exp(zb)/S
   field_simp
   linarith
 
@@ -1847,8 +1847,8 @@ section InfoBridge
 
 variable {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
 
-/-- `ceOneHot` at a one-hot target equals `Hagi.Prelude.ceDef`
-against `Hagi.Prelude.softDef`. -/
+/-- `ceOneHot` на one-hot цели равна `Hagi.Prelude.ceDef`
+относительно `Hagi.Prelude.softDef`. -/
 theorem ceOneHot_eq_ceDef_pi_single (t : V) (z : V → ℝ) :
     ceOneHot t z = Hagi.Prelude.ceDef (Pi.single t 1) (Hagi.Prelude.softDef z) := by
   unfold Hagi.Prelude.ceDef
@@ -1859,8 +1859,8 @@ theorem ceOneHot_eq_ceDef_pi_single (t : V) (z : V → ℝ) :
     simp [hbt]
   · simp
 
-/-- `ceOneHot` at a one-hot target also equals `Hagi.Prelude.klDef`
-against `Hagi.Prelude.softDef`. -/
+/-- `ceOneHot` на one-hot цели также равна `Hagi.Prelude.klDef`
+относительно `Hagi.Prelude.softDef`. -/
 theorem ceOneHot_eq_klDef_pi_single (t : V) (z : V → ℝ) :
     ceOneHot t z = Hagi.Prelude.klDef (Pi.single t 1) (Hagi.Prelude.softDef z) := by
   have hp : ∀ v, Hagi.Prelude.softDef z v ≠ 0 :=
@@ -1875,7 +1875,7 @@ theorem ceOneHot_eq_klDef_pi_single (t : V) (z : V → ℝ) :
   rw [Hagi.Prelude.klDef_eq_ceDef_sub _ _ hp, hself, sub_zero]
   exact ceOneHot_eq_ceDef_pi_single t z
 
-/-- A one-hot target and `Hagi.Prelude.softDef` satisfy
+/-- One-hot цель и `Hagi.Prelude.softDef` удовлетворяют
 `Hagi.Prelude.KLSupported`. -/
 theorem KLSupported_pi_single_softDef (t : V) (z : V → ℝ) :
     Hagi.Prelude.KLSupported (Pi.single t 1) (Hagi.Prelude.softDef z) := by

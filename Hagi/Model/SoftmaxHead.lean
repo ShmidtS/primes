@@ -9,24 +9,24 @@ import Hagi.Model.BatchCEDescent
 import Hagi.Model.BatchCEDescentHalfEta
 
 /-!
-# Parametric softmax head core
+# Ядро параметрического softmax head
 
-The cross-entropy family (gated, tanh, packed, grouped/joint scale,
-padding, held-out confidence, batch descent) consists of variants of one theory whose
-definitional axes are the pointwise logit transform and the batch
-aggregation.  Here those axes become an
-inductive configuration, the CE functional is defined by recursion on
-it, and the common theorem classes (floor, Lipschitz estimate) are
-proved once, parametric in the configuration.
+Семейство перекрёстной энтропии (гейтированное, tanh, упакованное, сгруппированное/совместный масштаб,
+паддинг, доверие на holdout, батчевый спуск) состоит из вариантов одной теории, чьи
+дефинициальные оси — поточечное преобразование логитов и батчевая
+агрегация.  Здесь эти оси становятся
+индуктивной конфигурацией, CE-функционал определяется рекурсией по
+ней, а общие классы теорем (пол, оценка Липшица) доказываются
+один раз, параметрически по конфигурации.
 
-The single source of truth for the CE functional stays
-`Hagi.ceOneHot`; the configuration only reparametrizes its argument.
-Existing statements about `Hagi.ceOneHot` are instances at
+Единственный источник истины для CE-функционала остаётся
+`Hagi.ceOneHot`; конфигурация лишь репараметризует его аргумент.
+Существующие утверждения о `Hagi.ceOneHot` — экземпляры при
 `LogitMap.ident`.
 
-The scale/quantizer axis is deliberately not a constructor here: it
-alters penalty constants, not the CE functional, and an inductive
-there would force re-proving the penalty bounds per constructor.
+Ось масштаб/квантователь намеренно не является конструктором здесь: она
+меняет константы штрафа, а не CE-функционал, а индуктивный
+тип там вынудил бы перепроверять оценки штрафа для каждого конструктора.
 -/
 
 set_option relaxedAutoImplicit false
@@ -35,30 +35,30 @@ namespace Hagi.Model.SoftmaxHead
 
 /-! ## Axis (a): the pointwise logit transform -/
 
-/-- The pointwise transform applied to raw logits before the softmax.
-`ident` is the classical linear head; `tanh` is the saturating head of
-the gated family. -/
+/-- Поточечное преобразование, применяемое к сырым логитам перед softmax.
+`ident` — классический линейный head; `tanh` — насыщающий head
+гейтированного семейства. -/
 inductive LogitMap where
   | ident
   | tanh
   deriving Repr
 
-/-- `LogitMap.apply` is the recursion defining the transform; it is
-the only recursion point of the configuration. -/
+/-- `LogitMap.apply` — рекурсия, определяющая преобразование; это
+единственная точка рекурсии конфигурации. -/
 noncomputable def LogitMap.apply : LogitMap → ℝ → ℝ
   | .ident, x => x
   | .tanh, x => Real.tanh x
 
 /-! ## Axis (b): the batch aggregation -/
 
-/-- The per-example aggregation of the batch reduction: uniform
-weights or an explicit weight vector. -/
+/-- Агрегация по примерам батчевого редуцирования: равномерные
+веса или явный вектор весов. -/
 inductive Reduction (ι : Type) where
   | uniform : Reduction ι
   | weighted (w : ι → ℝ) : Reduction ι
 
-/-- `Reduction.weight` is the weight of one example, by recursion on
-the reduction; the aggregation is the weighted sum. -/
+/-- `Reduction.weight` — вес одного примера по рекурсии по
+редуцированию; агрегация — взвешенная сумма. -/
 def Reduction.weight : Reduction ι → ι → ℝ
   | .uniform => fun _ => 1
   | .weighted w => w
@@ -74,40 +74,40 @@ structure HeadConfig (ι : Type) where
 
 variable {V : Type} [Fintype V] [Nonempty V] {ι : Type} [Fintype ι]
 
-/-- One-hot cross-entropy of the mapped logits; `Hagi.ceOneHot` is
-applied to `LogitMap.apply` composed with the raw logit vector. -/
+/-- Перекрёстная энтропия one-hot отображённых логитов; `Hagi.ceOneHot`
+применяется к `LogitMap.apply` в композиции с сырым вектором логитов. -/
 noncomputable def headCE (m : LogitMap) (t : V) (z : V → ℝ) : ℝ :=
   Hagi.ceOneHot t (fun v => m.apply (z v))
 
-/-- Batch CE functional: the `Reduction.weight`-weighted sum of the
-per-example `headCE`. -/
+/-- Батчевый CE-функционал: взвешенная по `Reduction.weight` сумма
+посемпловых `headCE`. -/
 noncomputable def headLoss (cfg : HeadConfig ι) (t : ι → V)
     (z : ι → V → ℝ) : ℝ :=
   ∑ i, cfg.reduction.weight i * headCE cfg.logitMap (t i) (z i)
 
 /-! ## The definitional bridge to the existing machinery -/
 
-/-- At the identity logit map, `headCE` is literally `Hagi.ceOneHot`:
-every existing CE statement is the `LogitMap.ident` instance. -/
+/-- При тождественном отображении логитов `headCE` — буквально `Hagi.ceOneHot`:
+каждое существующее утверждение о CE — экземпляр `LogitMap.ident`. -/
 theorem headCE_ident (t : V) (z : V → ℝ) :
     headCE .ident t z = Hagi.ceOneHot t z := rfl
 
 /-! ## P-FLOOR: the parametric floor -/
 
-/-- Nonnegativity of the parametric CE, for every logit map.  This is
-the config-generic form of the floor statements of the held-out and
-penalty families. -/
+/-- Неотрицательность параметрического CE для каждого отображения логитов.  Это
+конфигурационно-общая форма утверждений о поле семейств holdout
+и штрафа. -/
 theorem headCE_nonneg (m : LogitMap) (t : V) (z : V → ℝ) :
     0 ≤ headCE m t z :=
   Hagi.Model.CEHeldout.ceOneHot_nonneg t _
 
 /-! ## P-LIPSCHITZ: the parametric two-Lipschitz estimate -/
 
-/-- A uniform bound on the change of the mapped logits bounds the
-parametric CE by twice that bound, for every logit map.  The
-`LogitMap.ident` instance is
-`Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`, which is used,
-not restated. -/
+/-- Равномерная оценка изменения отображённых логитов ограничивает
+параметрический CE удвоенной этой оценкой для каждого отображения логитов.  Экземпляр
+`LogitMap.ident` — это
+`Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`, который используется,
+а не переформулируется. -/
 theorem headCE_le_of_abs_sub_le (m : LogitMap) (t : V) (y z : V → ℝ)
     (r : ℝ) (h : ∀ v, |m.apply (y v) - m.apply (z v)| ≤ r) :
     headCE m t y ≤ headCE m t z + 2 * r :=
@@ -115,15 +115,15 @@ theorem headCE_le_of_abs_sub_le (m : LogitMap) (t : V) (y z : V → ℝ)
 
 /-! ## Bridge demo: a variant as a one-line instantiation -/
 
-/-- The tanh variant of the two-Lipschitz estimate, in one line from
-the parametric form. -/
+/-- Вариант tanh оценки 2-Липшица в одну строку из
+параметрической формы. -/
 theorem headCE_tanh_le_of_abs_tanh_sub_le (t : V) (y z : V → ℝ)
     (r : ℝ) (h : ∀ v, |Real.tanh (y v) - Real.tanh (z v)| ≤ r) :
     headCE .tanh t y ≤ headCE .tanh t z + 2 * r :=
   headCE_le_of_abs_sub_le _ t y z r h
 
-/-- For the tanh map the hypothesis of the Lipschitz estimate always
-holds with `r = 2`, because `|tanh| < 1`. -/
+/-- Для отображения tanh гипотеза оценки Липшица всегда
+выполнена при `r = 2`, так как `|tanh| < 1`. -/
 theorem headCE_tanh_le_add_four (t : V) (y z : V → ℝ) :
     headCE .tanh t y ≤ headCE .tanh t z + 4 := by
   have h2 : headCE .tanh t y ≤ headCE .tanh t z + 2 * 2 := by
@@ -139,8 +139,8 @@ theorem headCE_tanh_le_add_four (t : V) (y z : V → ℝ) :
 
 /-! ## The reduction-agnostic floor -/
 
-/-- The batch floor: nonnegative weights give a nonnegative
-`headLoss`, for every logit map and every reduction. -/
+/-- Пол батча: неотрицательные веса дают неотрицательный
+`headLoss` для каждого отображения логитов и каждого редуцирования. -/
 theorem headLoss_nonneg_of_nonneg_weight
     (cfg : HeadConfig ι) (t : ι → V) (z : ι → V → ℝ)
     (hw : ∀ i, 0 ≤ cfg.reduction.weight i) :
@@ -149,8 +149,8 @@ theorem headLoss_nonneg_of_nonneg_weight
   intro i _hi
   exact mul_nonneg (hw i) (headCE_nonneg _ _ _)
 
-/-- The uniform reduction carries nonnegative weights, so the batch
-floor holds for it unconditionally. -/
+/-- Равномерное редуцирование несёт неотрицательные веса, поэтому батчевый
+пол выполняется для него безусловно. -/
 theorem headLoss_nonneg_uniform (m : LogitMap) (t : ι → V)
     (z : ι → V → ℝ) :
     0 ≤ headLoss ⟨m, .uniform⟩ t z := by
@@ -159,26 +159,26 @@ theorem headLoss_nonneg_uniform (m : LogitMap) (t : ι → V)
   simp [Reduction.weight]
 
 /-!
-## The parametric range bound and ident bridges
+## Параметрическая оценка размаха и мосты ident
 
-The range-bound class and the `LogitMap.ident` bridges for the floor,
-Lipschitz and padding statements of `CEHeldout`, `CEQuantized` and
-`CEPadding`, each derived from the parametric core above.  The bridges
-carry the same conclusion constants, with `headCE .ident` in place of
-`Hagi.ceOneHot` (definitionally equal by `headCE_ident`).
+Класс оценок размаха и мосты `LogitMap.ident` для утверждений о поле,
+Липшице и паддинге из `CEHeldout`, `CEQuantized` и
+`CEPadding`, каждое выведено из параметрического ядра выше.  Мосты
+несут те же константы заключения с `headCE .ident` вместо
+`Hagi.ceOneHot` (дефинициально равны по `headCE_ident`).
 -/
 
-/-- P-RANGE-BOUND, parametric in the logit map: a uniform bound on the
-mapped logits bounds the parametric CE by twice that bound plus the
-log-cardinality, for every `LogitMap`.  Proved by one application of
-the `CEHeldout` statement to the mapped logit vector. -/
+/-- P-RANGE-BOUND, параметрически по отображению логитов: равномерная оценка
+отображённых логитов ограничивает параметрический CE удвоенной этой оценкой плюс
+логарифм мощности для каждого `LogitMap`.  Доказано одним применением
+утверждения `CEHeldout` к отображённому вектору логитов. -/
 theorem headCE_le_two_add_log_card (m : LogitMap) (t : V) (z : V → ℝ)
     (r : ℝ) (h : ∀ v, |m.apply (z v)| ≤ r) :
     headCE m t z ≤ 2 * r + Real.log (Fintype.card V : ℝ) :=
   Hagi.Model.CEHeldout.ceOneHot_le_two_add_log_card t _ r h
 
-/-- Parametric instance (core): the saturating `tanh` head always
-satisfies the range-bound hypothesis at `r = 1`, because
+/-- Параметрический экземпляр (ядро): насыщающий `tanh` head всегда
+удовлетворяет гипотезе оценки размаха при `r = 1`, так как
 `|tanh| < 1`. -/
 theorem headCE_tanh_le_two_add_log_card (t : V) (z : V → ℝ) :
     headCE .tanh t z ≤ 2 * 1 + Real.log (Fintype.card V : ℝ) := by
@@ -186,38 +186,38 @@ theorem headCE_tanh_le_two_add_log_card (t : V) (z : V → ℝ) :
   intro v
   exact le_of_lt (Real.abs_tanh_lt_one _)
 
-/-- Parametric instance (core) of P-FLOOR at `LogitMap.ident`:
-the bridge form of `CEHeldout.ceOneHot_nonneg`, with the identical
-conclusion constant `0`, derived from `headCE_nonneg`. -/
+/-- Параметрический экземпляр (ядро) P-FLOOR при `LogitMap.ident`:
+мостовая форма `CEHeldout.ceOneHot_nonneg` с той же
+константой заключения `0`, выведенная из `headCE_nonneg`. -/
 theorem ceOneHot_nonneg_param (t : V) (z : V → ℝ) :
     0 ≤ headCE .ident t z :=
   headCE_nonneg .ident t z
 
-/-- Parametric instance (core) of P-LIPSCHITZ at
-`LogitMap.ident`: the bridge form of
-`CEQuantized.ceOneHot_le_of_abs_sub_le`, with the identical conclusion
-constant `2 * r` and the identical hypothesis pattern, derived from
+/-- Параметрический экземпляр (ядро) P-LIPSCHITZ при
+`LogitMap.ident`: мостовая форма
+`CEQuantized.ceOneHot_le_of_abs_sub_le` с той же константой
+заключения `2 * r` и тем же шаблоном гипотезы, выведенная из
 `headCE_le_of_abs_sub_le`. -/
 theorem ceOneHot_le_of_abs_sub_le_param (t : V) (z y : V → ℝ) (r : ℝ)
     (h : ∀ v, |z v - y v| ≤ r) :
     headCE .ident t z ≤ headCE .ident t y + 2 * r :=
   headCE_le_of_abs_sub_le .ident t z y r h
 
-/-- Parametric instance (core) of P-RANGE-BOUND at
-`LogitMap.ident`: the bridge form of
-`CEHeldout.ceOneHot_le_two_add_log_card`, with the identical conclusion
-constant `2 * r + log card`, derived from `headCE_le_two_add_log_card`.
+/-- Параметрический экземпляр (ядро) P-RANGE-BOUND при
+`LogitMap.ident`: мостовая форма
+`CEHeldout.ceOneHot_le_two_add_log_card` с той же константой
+заключения `2 * r + log card`, выведенная из `headCE_le_two_add_log_card`.
 -/
 theorem ceOneHot_le_two_add_log_card_param (t : V) (z : V → ℝ) (r : ℝ)
     (hz : ∀ v, |z v| ≤ r) :
     headCE .ident t z ≤ 2 * r + Real.log (Fintype.card V : ℝ) :=
   headCE_le_two_add_log_card .ident t z r hz
 
-/-- Parametric instance (core) of P-LIPSCHITZ at radius zero:
-the bridge form of `CEPadding.ceOneHot_padVector`, the equality of the
-cross-entropy before and after zero padding, derived from two
-applications of `headCE_le_of_abs_sub_le` at `r = 0` (the pad-specific
-content `CEPadding.ceLogits_padVector_fun` supplies the hypothesis).
+/-- Параметрический экземпляр (ядро) P-LIPSCHITZ при радиусе ноль:
+мостовая форма `CEPadding.ceOneHot_padVector`, равенство
+перекрёстной энтропии до и после нулевого паддинга, выведенная из двух
+применений `headCE_le_of_abs_sub_le` при `r = 0` (специфичное для паддинга
+содержание поставляет `CEPadding.ceLogits_padVector_fun`).
 -/
 theorem ceOneHot_padVector_param {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (w : EuclideanSpace ℝ (Fin d)) (t : V) :
@@ -247,21 +247,21 @@ theorem ceOneHot_padVector_param {d : ℕ}
   exact le_antisymm h1 h2
 
 /-!
-## The batch aggregation core theorem and the ident bridges
+## Ядро теоремы батчевой агрегации и мосты ident
 
-One batch parametric core theorem (the `Finset.sum` composition the
-batch descent family repeats inline), the definitional bridge from
-`BatchCEDescent.batchLoss` to `headLoss` at the inverse-card weighted
-reduction, a P-FLOOR batch corollary, the bridge of the batch margin
-sum theorem, and the decoded-codebook range-bound bridges.  The bridges
-carry the same conclusion constants as the originals.
+Одна параметрическая ядровая теорема о батче (композиция `Finset.sum`, которую
+семейство батчевого спуска повторяет инлайн), дефинициальный мост от
+`BatchCEDescent.batchLoss` к `headLoss` при редуцировании с обратной мощностью,
+следствие P-FLOOR для батча, мост теоремы о сумме запасов батча
+и мосты оценки размаха для декодированного кодбука.  Мосты
+несут те же константы заключения, что оригиналы.
 -/
 
-/-- P-AGGREGATE (batch parametric core): nonnegative
-weights lift a per-example CE bound to the batch loss.  This is the
-`Finset.sum_le_sum` composition the batch descent family repeats
-inline in every file; the parametric form states it once, for every
-logit map and every reduction. -/
+/-- P-AGGREGATE (параметрическое ядро батча): неотрицательные
+веса поднимают посемпловую оценку CE до loss батча.  Это композиция
+`Finset.sum_le_sum`, которую семейство батчевого спуска повторяет
+инлайн в каждом файле; параметрическая форма формулирует её один раз для каждого
+отображения логитов и каждого редуцирования. -/
 theorem headLoss_le_of_forall_headCE_le
     (cfg : HeadConfig ι) (t : ι → V) (z z' : ι → V → ℝ) (F : ι → ℝ)
     (hw : ∀ i, 0 ≤ cfg.reduction.weight i)
@@ -281,10 +281,10 @@ theorem headLoss_le_of_forall_headCE_le
   rw [Finset.sum_add_distrib] at hsum
   exact hsum
 
-/-- Definitional bridge: the batch family's `batchLoss` IS the
-parametric `headLoss` at `LogitMap.ident` with the inverse-card
-weighted reduction.  Unconditional, including the empty batch (both
-sides are `0` there). -/
+/-- Дефинициальный мост: `batchLoss` семейства батча ЕСТЬ
+параметрический `headLoss` при `LogitMap.ident` с редуцированием,
+взвешенным обратной мощностью.  Безусловно, включая пустой батч (обе
+стороны там равны `0`). -/
 theorem batchLoss_param {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) :
@@ -297,9 +297,9 @@ theorem batchLoss_param {B d : ℕ}
   rw [div_eq_inv_mul, ← Finset.mul_sum]
   rfl
 
-/-- P-FLOOR at batch level (new-constant corollary, no original
-restated): the batch family's loss is nonnegative
-parametric batch floor.
+/-- P-FLOOR на уровне батча (следствие с новой константой, оригинал
+не переформулируется): loss семейства батча неотрицателен —
+параметрический батчевый пол.
 -/
 theorem batchLoss_nonneg_param {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -311,10 +311,10 @@ theorem batchLoss_nonneg_param {B d : ℕ}
   intro i
   exact inv_nonneg.mpr (Nat.cast_nonneg B)
 
-/-- P-AGGREGATE descent template, once: any next parameter
-point whose per-example CE is bounded by `ceOneHot (y b) θ - m b`
-has batch loss bounded by `batchLoss θ - (∑ m)/B`.  The three
-`*_le_*_sum_param` bridges below are one-line instances. -/
+/-- Шаблон спуска P-AGGREGATE, один раз: любая следующая точка
+параметров, чей посемпловый CE ограничен `ceOneHot (y b) θ - m b`,
+имеет loss батча, ограниченный `batchLoss θ - (∑ m)/B`.  Три
+моста `*_le_*_sum_param` ниже — однострочные экземпляры. -/
 theorem batchLoss_next_le_of_forall_ceOneHot_le {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
     (θ θ' : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -343,11 +343,11 @@ theorem batchLoss_next_le_of_forall_ceOneHot_le {B d : ℕ}
   rw [sub_eq_add_neg]
   exact hcore
 
-/-- Parametric instance of P-AGGREGATE at the batch family's
-margin bound: the bridge form of
-`BatchCEDescent.batchLoss_batchDirectionNextParameters_le_margin_sum`,
-with the identical conclusion constants (`- (∑ margin) / ↑B`); the
-per-example hypothesis is the margin theorem of `BatchCEDescent`. -/
+/-- Параметрический экземпляр P-AGGREGATE на оценке запаса
+семейства батча: мостовая форма
+`BatchCEDescent.batchLoss_batchDirectionNextParameters_le_margin_sum`
+с теми же константами заключения (`- (∑ margin) / ↑B`);
+посемпловая гипотеза — теорема о запасе из `BatchCEDescent`. -/
 theorem batchLoss_batchDirectionNextParameters_le_margin_sum_param
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -362,12 +362,12 @@ theorem batchLoss_batchDirectionNextParameters_le_margin_sum_param
     (fun b =>
       Hagi.Model.BatchCEDescent.ceOneHot_batchDirectionNextParameters_le_margin X θ y D b)
 
-/-- Parametric instance of P-RANGE-BOUND over decoded codebook
-logits: the bridge form of
-`CEHeldout.ceOneHot_decodeJoint_le_log_card_add`, with the identical
-conclusion constants (`log card + 4 * featureAbsSum`); the
-range-bound hypothesis is the frozen `abs_ceLogits_decodeJoint_le`
-at radius `2 * featureAbsSum`.
+/-- Параметрический экземпляр P-RANGE-BOUND по логитам
+декодированного кодбука: мостовая форма
+`CEHeldout.ceOneHot_decodeJoint_le_log_card_add` с теми же
+константами заключения (`log card + 4 * featureAbsSum`);
+гипотеза оценки размаха — замороженная `abs_ceLogits_decodeJoint_le`
+на радиусе `2 * featureAbsSum`.
 -/
 theorem ceOneHot_decodeJoint_le_log_card_add_param {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -384,10 +384,10 @@ theorem ceOneHot_decodeJoint_le_log_card_add_param {G : ℕ}
   refine le_trans h ?_
   linarith
 
-/-- Parametric instance: the ceBound corollary, bridge form of
-`CEHeldout.ceOneHot_decodeJoint_le_ceBound`, with the identical
-conclusion constant `ceBound X`, derived from the range-bound bridge
-above plus nonnegativity of the feature mass. -/
+/-- Параметрический экземпляр: следствие ceBound, мостовая форма
+`CEHeldout.ceOneHot_decodeJoint_le_ceBound` с той же
+константой заключения `ceBound X`, выведенная из моста оценки размаха
+выше плюс неотрицательность массы признаков. -/
 theorem ceOneHot_decodeJoint_le_ceBound_param {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -401,19 +401,19 @@ theorem ceOneHot_decodeJoint_le_ceBound_param {G : ℕ}
   linarith
 
 /-!
-## The single-example descent bridge
+## Мост одношемплового спуска
 
-The one-step descent certificate `CEDescent.ceOneHot_next_le` lives entirely on the
-pointwise CE functional, so it bridges to `headCE` at `LogitMap.ident`
-definitionally (constants verbatim), and the batch axis composes
-trivially through the P-AGGREGATE core at `Reduction.uniform`
-over the singleton batch.  `ce_first_order_eq` is proof-level
-machinery consumed inside that proof.
+Одношаговый сертификат спуска `CEDescent.ceOneHot_next_le` целиком живёт на
+поточечном CE-функционале, поэтому он дефинициально мостится к `headCE` при `LogitMap.ident`
+(константы дословно), а ось батча тривиально компонуется
+через ядро P-AGGREGATE при `Reduction.uniform`
+по одноэлементному батчу.  `ce_first_order_eq` — машинерия
+уровня доказательства, потребляемая внутри него.
 -/
 
-/-- Parametric instance of P-DESCENT at the single-example
-certificate: the bridge form of `CEDescent.ceOneHot_next_le`, with the
-identical conclusion constants (`- eta * ceAlignment +
+/-- Параметрический экземпляр P-DESCENT на одношемпловом
+сертификате: мостовая форма `CEDescent.ceOneHot_next_le` с теми же
+константами заключения (`- eta * ceAlignment +
 (eta * ceStepRange) ^ 2 / 8`). -/
 theorem ceOneHot_next_le_param {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -424,10 +424,10 @@ theorem ceOneHot_next_le_param {V : Type} [Fintype V] [Nonempty V]
         + (eta * Hagi.Model.ceStepRange X θ t) ^ 2 / 8 :=
   Hagi.Model.ceOneHot_next_le X θ t heta
 
-/-- Parametric instance: the single-example descent composed
-through the batch aggregation core at `Reduction.uniform` +
-`LogitMap.ident` over the singleton batch, conclusion in collapsed
-constant form. -/
+/-- Параметрический экземпляр: одношемпловый спуск, скомпонованный
+через ядро батчевой агрегации при `Reduction.uniform` +
+`LogitMap.ident` по одноэлементному батчу, заключение в свёрнутой
+форме констант. -/
 theorem headLoss_uniform_next_le_param {V : Type} [Fintype V]
     [Nonempty V] {d : ℕ} (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {eta : ℝ} (heta : 0 ≤ eta) :
@@ -455,25 +455,25 @@ theorem headLoss_uniform_next_le_param {V : Type} [Fintype V]
   linarith
 
 /-!
-## The remaining P-DESCENT margin-sum pair and the contracts
-wrapper bridges
+## Оставшаяся пара P-DESCENT с суммой запасов и мосты-обёртки
+contracts
 
-The eta-adaptive half-window margin-sum theorems of
-`BatchCEDescentHalfEta`, bridged through the P-AGGREGATE core
-(the parametric descent template IS the aggregation theorem). The
-contracts wrapper bridges (P-FLOOR wrappers of
-`Hagi.Contracts.BatchCEBudgetGuard`) live in that Contracts file. The
-majorizer-aggregate descent statements
-(`batchLoss_alongNext_le_batchMajorizer` etc.) are not parametric:
-their RHS is a Jensen-gap aggregate, not a `∑ w * F` composition.
+Эта-адаптивные теоремы о сумме запасов полуокна из
+`BatchCEDescentHalfEta`, переброшенные через ядро P-AGGREGATE
+(параметрический шаблон спуска ЕСТЬ теорема агрегации).  Мосты-обёртки
+contracts (обёртки P-FLOOR из
+`Hagi.Contracts.BatchCEBudgetGuard`) живут в том файле Contracts.  Утверждения
+спуска с агрегацией мажоризатора
+(`batchLoss_alongNext_le_batchMajorizer` и т.п.) не параметрические:
+их правая часть — агрегат зазора Дженсена, а не композиция `∑ w * F`.
 -/
 
-/-- Parametric instance of P-DESCENT at the eta-adaptive half
-window: the bridge form of `BatchCEDescentHalfEta.
-batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum`, with
-the identical conclusion constants (`- (∑ quadraticMargin (halfEta)) /
-↑B`, eta application verbatim); the per-example hypothesis is the
-quadratic-margin theorem of `BatchCEDescentHalfEta`. -/
+/-- Параметрический экземпляр P-DESCENT на эта-адаптивном
+полуокне: мостовая форма `BatchCEDescentHalfEta.
+batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum` с
+теми же константами заключения (`- (∑ quadraticMargin (halfEta)) /
+↑B`, применение eta дословно); посемпловая гипотеза —
+теорема о квадратичном запасе из `BatchCEDescentHalfEta`. -/
 theorem batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum_param
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -491,12 +491,12 @@ theorem batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum_param
       Hagi.Model.BatchCEDescent.ceOneHot_batchDirectionHalfNextParameters_le_quadraticMargin
           X θ y D b)
 
-/-- Parametric instance of P-DESCENT at the eta-adaptive half
-window: the bridge form of `BatchCEDescentHalfEta.
-batchLoss_batchDirectionHalfNextParameters_le_margin_sum`, with the
-identical conclusion constants (`- (∑ batchDirectionMargin) / ↑B`);
-the per-example hypothesis is the frozen per-example margin theorem,
-used, not restated. -/
+/-- Параметрический экземпляр P-DESCENT на эта-адаптивном
+полуокне: мостовая форма `BatchCEDescentHalfEta.
+batchLoss_batchDirectionHalfNextParameters_le_margin_sum` с
+теми же константами заключения (`- (∑ batchDirectionMargin) / ↑B`);
+посемпловая гипотеза — замороженная посемпловая теорема о запасе,
+используемая, а не переформулируемая. -/
 theorem batchLoss_batchDirectionHalfNextParameters_le_margin_sum_param
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)

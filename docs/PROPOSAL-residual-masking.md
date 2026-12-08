@@ -1,28 +1,31 @@
-# PROPOSAL: residual masking + importance batch sampling in train_optimal
+# PROPOSAL 22 — маскировка остатка + выборка батча по важности в train_optimal
 
-Module: `Hagi/Theory/ResidualMasking.lean`, `Hagi/Probability/MirrorHedgeMWU.lean`
+> Назначение: не тратить backward на позиции, покрытые ExactBypass, и выбирать окна с оптимальной propensity.
+> Источник истины: код (train_optimal в optimal_lm.py) и доказательства модулей `Hagi/Theory/ResidualMasking.lean` и `Hagi/Probability/MirrorHedgeMWU.lean`.
 
-**Changed algorithm: YES — two local edits in `train_optimal` (optimal_lm.py).**
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — два локальных изменения в `train_optimal` (optimal_lm.py).**
 
-`HagiOptimalLM.train_optimal` trains every position with a uniform window
-draw; the ExactBypass-covered positions (p = 1) already contribute CE = 0 and
-zero logit gradient (`gradCE_zero_of_onehot`), but their features are still
-pushed through the backward pass. The batch is drawn uniformly, although the
-variance-minimising propensity is `q_b ∝ |ℓ_b|` (`selectedLoss_optimalPropensity_mse`).
+`HagiOptimalLM.train_optimal` обучает каждую позицию с равномерным выбором окон;
+позиции, покрытые ExactBypass (p = 1), уже дают CE = 0 и нулевой градиент
+логитов (`gradCE_zero_of_onehot`), но их признаки всё ещё прогоняются через
+backward. Батч выбирается равномерно, хотя минимизирующая дисперсию
+propensity — это `q_b ∝ |ℓ_b|` (`selectedLoss_optimalPropensity_mse`).
 
-## What is proved
+## Формулы и якоря Lean
 
-- `gradCE p y c = p c − 1[c = y]`; at one-hot probabilities every gradient is
-  0 ⇒ zeroing gradients on covered positions is an identity, not an
-  approximation (`ResidualMasking.lean`).
-- `masked_saving_frac`: the fraction of gradient work saved is `(N − cov)/N`.
-- `selectedLoss_optimalPropensity_mse`/`_le`/`_eq_of_mse_eq`: the unbiased
-  estimator `g_b / q_b` has minimal variance exactly at `q ∝ |ℓ_b|`;
+- `gradCE p y c = p c − 1[c = y]`; при one-hot вероятностях каждый градиент
+  равен 0 ⇒ обнуление градиентов на покрытых позициях — тождество, а не
+  приближение (`ResidualMasking.lean`).
+- `masked_saving_frac`: доля сэкономленной работы над градиентом равна `(N − cov)/N`.
+- `selectedLoss_optimalPropensity_mse`/`_le`/`_eq_of_mse_eq`: несмещённая
+  оценка `g_b / q_b` имеет минимальную дисперсию ровно при `q ∝ |ℓ_b|`;
   `MSE* = B⁻²((Σ‖g_b‖)² − ‖Σ g_b‖²)`.
 
-## Minimal diff (sketch)
+## Ссылки на код
+
+Минимальный diff (эскиз):
 
 ```python
 # train_optimal, before the backward pass:
@@ -34,15 +37,21 @@ variance-minimising propensity is `q_b ∝ |ℓ_b|` (`selectedLoss_optimalPropen
 #   idx = rng.choice(n_windows, size=B, p=q); loss = (loss_b / q[idx]).mean()
 ```
 
-Honest boundary: the propensity is optimal for the loss magnitudes of the
-*previous* pass (stale by one step); the variance bound holds for the current
-`ℓ_b` only through the MWU guarantee (`MirrorHedgeMWU`), not pointwise.
+Честная граница: propensity оптимальна для величин loss *предыдущего*
+прохода (устаревает на один шаг); оценка дисперсии верна для текущих
+`ℓ_b` только через гарантию MWU (`MirrorHedgeMWU`), а не поточечно.
 
-## Update (after the code landed in the working tree)
+### Обновление (после того как код вошёл в рабочее дерево)
 
-`bypass_mask` is implemented in `optimal_lm.py` (positions with a live,
-never-failed bypass entry and count ≥ `BYPASS_T5_MIN`). Honest boundary: the
-bypass adds a finite `boost` (default 8) to the logit, so `p < 1` and the
-masked gradient is not exactly zero — `masking_residual_boost8`: the residual
-is `σ(−(z+8)) ≤ e⁻⁸ ≈ 3.4e−4` whenever the model's own logit `z ≥ 0`. The
-identity of `gradCE_zero_of_onehot` is the `boost → ∞` limit.
+`bypass_mask` реализован в `optimal_lm.py` (позиции с живой, ни разу не
+ошибавшейся записью обхода и числом ≥ `BYPASS_T5_MIN`). Честная граница:
+обход добавляет к логиту конечный `boost` (по умолчанию 8), поэтому `p < 1`, и
+замаскированный градиент не точно ноль — `masking_residual_boost8`: остаток
+равен `σ(−(z+8)) ≤ e⁻⁸ ≈ 3.4e−4`, когда собственный логит модели `z ≥ 0`.
+Тождество `gradCE_zero_of_onehot` — это предел `boost → ∞`.
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING) в части выборки по важности: маскировка остатка
+(bypass_mask) реализована в рабочем дереве (не закоммичена); выбор по
+важности q ∝ | ℓ_b | всё ещё ожидается.

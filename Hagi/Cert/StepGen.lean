@@ -7,27 +7,27 @@ import Hagi.Cert.Telescope
 import Hagi.Math.Foundations.Telescope
 
 /-!
-# General certification kernel
+# Ядро общей сертификации
 
-ONE certified-step structure with the remaining step-carriers as
-views/adapters.  `CertStepGen` generalizes the `CertStep` carrier in two
-directions:
+ОДНА структура сертифицированного шага, а остальные носители шага —
+представления/адаптеры.  `CertStepGen` обобщает носитель `CertStep` в двух
+направлениях:
 
-* general index type: `TaskId` stays an arbitrary type parameter —
-  the hard `Fin 5` floor index of the loop carriers (StepCert,
-  NCStepCert) is a CONSUMER instantiation, not a kernel constraint;
-* risk-remainder as a FIELD: `riskRem` is explicit data with the split
-  law `M.risk s = riskSpend + riskRem`, so a step may leave risk
-  unspent instead of pinning the remainder to zero;
-* folded delta budget: the fourth resource of `CertStepDelta`
-  (false-commit probability budget) is a kernel field, with the
-  same exact telescoping law.
+* общий тип индекса: `TaskId` остаётся произвольным параметром типа —
+           жёсткий индекс пола `Fin 5` носителей цикла (StepCert,
+           NCStepCert) — это КОНКРЕТИЗАЦИЯ потребителя, а не ограничение ядра;
+* остаток риска как ПОЛЕ: `riskRem` — явные данные с законом
+           разбиения `M.risk s = riskSpend + riskRem`, так что шаг может оставить риск
+  нетраченым вместо закрепления остатка за нулём;
+* свёрнутый бюджет дельты: четвёртый ресурс `CertStepDelta`
+           (бюджет вероятности ложного коммита) — поле ядра с тем же
+           точным телескопическим законом.
 
-Bridges: `certStep_to_gen` embeds every `CertStep` (at the zero
-delta level); `CertStepGen.toCertStep` projects back (dropping the
-delta channel); `certStepDelta_to_gen` folds the add-on in.
-Composition `CertStepGen.trans` and the drop/delta telescopes mirror
-the kernel laws.
+Мосты: `certStep_to_gen` вкладывает каждый `CertStep` (на нулевом
+уровне дельты); `CertStepGen.toCertStep` проецирует обратно (отбрасывая
+канал дельты); `certStepDelta_to_gen` сворачивает надстройку.  Композиция
+`CertStepGen.trans` и телескопы падений/дельт отражают
+законы ядра.
 -/
 
 set_option relaxedAutoImplicit false
@@ -43,11 +43,11 @@ namespace Hagi.Cert
 variable {S TaskId : Type*}
 variable (M : SystemMetrics S TaskId) (obl : StepObligations TaskId)
 
-/-- General certified progress step: positive
-drop, real descent, exact budget law, risk law SPLIT into an explicit
-spend and an explicit nonzero-allowed REMAINDER field (not pinned to
-zero), the folded delta (false-commit probability) budget against an
-explicit carrier `deltaLevel`, and floors kept at the post-state. -/
+/-- Общий сертифицированный шаг прогресса: положительное
+падение, реальный спуск, точный закон бюджета, закон риска, РАЗБИТЫЙ на явную
+трату и явное ОСТАТОЧНОЕ поле с допустимым ненулём (не закреплено за
+нулём), свёрнутый бюджет дельты (вероятность ложного коммита) против
+явного носителя `deltaLevel`, а полы сохраняются в состоянии после. -/
 structure CertStepGen (deltaLevel : S → ℝ) (s s' : S) where
   /-- Certified lower bound on the objective drop. -/
   drop : ℝ
@@ -59,8 +59,8 @@ structure CertStepGen (deltaLevel : S → ℝ) (s s' : S) where
   budget_nonneg : 0 ≤ M.budget s'
   /-- Risk budget spent by the step. -/
   riskSpend : ℝ
-  /-- The risk REMAINDER as explicit data: adapters may keep a nonzero
-  remainder. -/
+  /-- Остаток риска как явные данные: адаптеры могут сохранять ненулевой
+           остаток. -/
   riskRem : ℝ
   /-- The post-risk level IS the remainder. -/
   risk_next : M.risk s' = riskRem
@@ -74,9 +74,9 @@ structure CertStepGen (deltaLevel : S → ℝ) (s s' : S) where
   delta_nonneg : 0 ≤ deltaLevel s'
   floorsKept : FloorsKept M obl s'
 
-/-- Derived pointwise bound: the risk spend is bounded by the
-available risk level (from the split law and the nonnegative
-remainder). -/
+/-- Выведенная поточечная оценка: трата риска ограничена
+доступным уровнем риска (из закона разбиения и неотрицательного
+остатка). -/
 theorem CertStepGen.riskBound {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGen M obl deltaLevel s s') :
     h.riskSpend ≤ M.risk s := by
@@ -84,8 +84,8 @@ theorem CertStepGen.riskBound {deltaLevel : S → ℝ} {s s' : S}
   have e2 := h.risk_nonneg
   linarith
 
-/-- Derived pointwise bound: the budget spend is bounded by the
-available budget. -/
+/-- Выведенная поточечная оценка: трата бюджета ограничена
+доступным бюджетом. -/
 theorem CertStepGen.budgetBound {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGen M obl deltaLevel s s') :
     h.budgetSpend ≤ M.budget s :=
@@ -93,9 +93,9 @@ theorem CertStepGen.budgetBound {deltaLevel : S → ℝ} {s s' : S}
 
 /-! ## Bridges to the kernel -/
 
-/-- Embedding: every `CertStep` is a `CertStepGen` at the zero
-delta level, with the risk remainder read off the post-state (the
-kernel's implicit remainder made explicit). -/
+/-- Вложение: каждый `CertStep` — это `CertStepGen` на нулевом
+уровне дельты с остатком риска, считанным из состояния после
+(неявный остаток ядра сделан явным). -/
 def certStep_to_gen {s s' : S} (h : CertStep M obl s s') :
     CertStepGen M obl (fun _ => 0) s s' where
   drop := h.drop
@@ -116,9 +116,9 @@ def certStep_to_gen {s s' : S} (h : CertStep M obl s s') :
   delta_nonneg := by norm_num
   floorsKept := h.floorsKept
 
-/-- Projection: a `CertStepGen` is a `CertStep` — the risk law
-collapses to the one-equation form by the split law, and the delta
-channel is dropped. -/
+/-- Проекция: `CertStepGen` — это `CertStep`; закон риска
+схлопывается в одноуравнительную форму по закону разбиения, а канал
+дельты отбрасывается. -/
 def CertStepGen.toCertStep {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGen M obl deltaLevel s s') :
     CertStep M obl s s' where
@@ -136,9 +136,9 @@ def CertStepGen.toCertStep {deltaLevel : S → ℝ} {s s' : S}
   risk_nonneg := by rw [h.risk_next]; exact h.risk_nonneg
   floorsKept := h.floorsKept
 
-/-- Fold-in of the fourth-resource add-on: every `CertStepDelta`
-is a `CertStepGen` at the same delta level (risk remainder read off
-the post-state). -/
+/-- Свёртка надстройки четвёртого ресурса: каждый `CertStepDelta`
+— это `CertStepGen` на том же уровне дельты (остаток риска считан
+из состояния после). -/
 def certStepDelta_to_gen {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepDelta M obl deltaLevel s s') :
     CertStepGen M obl deltaLevel s s' where
@@ -162,10 +162,10 @@ def certStepDelta_to_gen {deltaLevel : S → ℝ} {s s' : S}
 
 /-! ## Composition -/
 
-/-- Composition of two general steps against the same metrics,
-obligations and delta level: drops, spends and deltas add; the risk
-split of the composite has the SECOND step's remainder (the first
-step's remainder is exactly the second step's pre-risk level). -/
+/-- Композиция двух общих шагов против тех же метрик,
+обязательств и уровня дельты: падения, траты и дельты складываются; разбиение
+риска композиции имеет ОСТАТОК ВТОРОГО шага (остаток первого
+шага — в точности уровень риска до второго шага). -/
 def CertStepGen.trans {deltaLevel : S → ℝ} {s₁ s₂ s₃ : S}
     (h₁ : CertStepGen M obl deltaLevel s₁ s₂)
     (h₂ : CertStepGen M obl deltaLevel s₂ s₃) :
@@ -226,8 +226,8 @@ instance certStepGen_risk {deltaLevel : S → ℝ} :
   spend c := c.riskSpend
   step_exact c := by rw [c.risk_next, c.risk_split]; ring
 
-/-- Drop telescope for the general kernel: the terminal objective is
-bounded by the initial objective minus the sum of certified drops. -/
+/-- Телескоп падений для общего ядра: конечная цель
+ограничена начальной целью минус сумма сертифицированных падений. -/
 theorem trajectory_telescope_gen (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, CertStepGen M obl deltaLevel (t j) (t (j + 1))) :
@@ -235,9 +235,9 @@ theorem trajectory_telescope_gen (deltaLevel : S → ℝ)
       - ∑ j ∈ Finset.range n, (steps j).drop :=
   Hagi.Cert.additive_ledger_telescope (level := M.objective) n t steps
 
-/-- Delta telescope for the general kernel
-sum of per-step false-commit budgets is bounded by the initial delta
-level, provided the initial level is nonnegative). -/
+/-- Телескоп дельты для общего ядра (
+сумма побюджетных бюджетов ложного коммита ограничена начальным уровнем дельты
+при условии неотрицательности начального уровня). -/
 theorem delta_telescope_gen (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (h0 : 0 ≤ deltaLevel (t 0))
@@ -250,10 +250,10 @@ theorem delta_telescope_gen (deltaLevel : S → ℝ)
   exact Hagi.Cert.additive_ledger_telescope_floor
     (level := deltaLevel) n t hnn steps
 
-/-- Risk telescope for the general kernel: the sum of per-step risk
-spends is bounded by the initial risk level (remainder field makes
-the accounting explicit).  The initial level's nonnegativity is an
-explicit premise (per-step spends are unconstrained in sign). -/
+/-- Телескоп риска для общего ядра: сумма трат риска
+по шагам ограничена начальным уровнем риска (поле остатка делает
+учёт явным).  Неотрицательность начального уровня —
+явная посылка (траты по шагам не ограничены по знаку). -/
 theorem risk_telescope_gen (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (h0 : 0 ≤ M.risk (t 0))
@@ -269,19 +269,19 @@ theorem risk_telescope_gen (deltaLevel : S → ℝ)
   exact Hagi.Cert.additive_ledger_telescope_floor
     (level := M.risk) n t hnn steps
 
-/-! ## Bounded variant: ≤-law constructor
+/-! ## Ограниченный вариант: конструктор с законом ≤
 
-The exact kernel demands EQUALITY consumption laws; loop
-carriers (e.g. `StepCert`) only certify the ≤ law (hdec).  The
-bounded variant mirrors the carrier fields with ≤ laws, and the
-bridge `CertStepGenBounded.toExact` upgrades it to the exact
-kernel PREMISE-FREE: the exact spends are DEFINED as the actual
-state differences, so the equality holds by construction. -/
+ Точное ядро требует законов потребления РАВЕНСТВА; носители
+цикла (например, `StepCert`) сертифицируют только закон ≤ (hdec).  Ограниченный
+вариант отражает поля носителя законами ≤, а мост
+`CertStepGenBounded.toExact` повышает его до точного
+ядра БЕЗ ПОСЫЛОК: точные траты ОПРЕДЕЛЕНЫ как фактические
+разности состояний, поэтому равенство выполняется по построению. -/
 
-/-- Bounded certified progress step (≤-law lens on the gen
-kernel): positive drop, ≤ descent, ≤ budget/risk/delta
-consumption laws with nonnegative post-levels, floors kept.  The
-remainders are the post-state readouts themselves (no separate
+/-- Ограниченный сертифицированный шаг прогресса (линза закона ≤ на ядре
+gen): положительное падение, спуск ≤, законы потребления
+бюджет/риск/дельта ≤ с неотрицательными уровнями после, полы сохранены.  Остатки —
+сами считывания состояния после (отдельных полей нет).
 fields). -/
 structure CertStepGenBounded (deltaLevel : S → ℝ) (s s' : S) where
   /-- Certified lower bound on the objective drop. -/
@@ -302,9 +302,9 @@ structure CertStepGenBounded (deltaLevel : S → ℝ) (s s' : S) where
   delta_nonneg : 0 ≤ deltaLevel s'
   floorsKept : FloorsKept M obl s'
 
-/-- The declared budget spend is bounded by the DEFINITIONAL spend
-(the actual state difference): upgrading to the exact kernel may
-spend more than the declared lower commitment. -/
+/-- Объявленная трата бюджета ограничена ДЕФИНИЦИАЛЬНОЙ тратой
+(фактической разностью состояний): при повышении до точного ядра может
+быть потрачено больше объявленного нижнего обязательства. -/
 theorem CertStepGenBounded.budgetSpend_le_actual
     {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGenBounded M obl deltaLevel s s') :
@@ -331,11 +331,11 @@ theorem CertStepGenBounded.delta_le_actual
   have e' := h.delta_nonneg
   linarith
 
-/-- Premise-free bounded→exact bridge: from a bounded certificate one
-gets an exact `CertStepGen` with no extra witnesses — the exact
-spends are defined as the actual state differences
-(`budgetSpend := M.budget s - M.budget s'` etc.), so the equalities
-hold by construction. -/
+/-- Мост ограниченное→точное без посылок: из ограниченного сертификата
+получается точный `CertStepGen` без дополнительных свидетелей — точные
+траты определены как фактические разности состояний
+(`budgetSpend := M.budget s - M.budget s'` и т.п.), поэтому равенства
+выполняются по построению. -/
 def CertStepGenBounded.toExact {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGenBounded M obl deltaLevel s s') :
     CertStepGen M obl deltaLevel s s' where
@@ -364,8 +364,8 @@ def CertStepGenBounded.toExact {deltaLevel : S → ℝ} {s s' : S}
 
 /-! ### Bounded telescopes (≤, level form) -/
 
-/-- Drop telescope, bounded form: the terminal objective is ≤ the
-initial objective minus the sum of declared drops. -/
+/-- Телескоп падений, ограниченная форма: конечная цель ≤
+начальная цель минус сумма объявленных падений. -/
 theorem trajectory_telescope_gen_bounded (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, CertStepGenBounded M obl deltaLevel (t j) (t (j + 1))) :
@@ -376,8 +376,8 @@ theorem trajectory_telescope_gen_bounded (deltaLevel : S → ℝ)
     (c := fun j => (steps j).drop)
     (fun j _ => (steps j).descent)
 
-/-- Budget telescope, bounded form: the terminal budget level is ≤
-the initial level minus the sum of declared spends. -/
+/-- Телескоп бюджета, ограниченная форма: конечный уровень бюджета ≤
+начальный уровень минус сумма объявленных трат. -/
 theorem budget_telescope_gen_bounded (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, CertStepGenBounded M obl deltaLevel (t j) (t (j + 1))) :
@@ -388,8 +388,8 @@ theorem budget_telescope_gen_bounded (deltaLevel : S → ℝ)
     (c := fun j => (steps j).budgetSpend)
     (fun j _ => (steps j).budget_next_le)
 
-/-- Risk telescope, bounded form: the terminal risk level is ≤ the
-initial level minus the sum of declared risk spends. -/
+/-- Телескоп риска, ограниченная форма: конечный уровень риска ≤
+начальный уровень минус сумма объявленных трат риска. -/
 theorem risk_telescope_gen_bounded (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, CertStepGenBounded M obl deltaLevel (t j) (t (j + 1))) :
@@ -400,8 +400,8 @@ theorem risk_telescope_gen_bounded (deltaLevel : S → ℝ)
     (c := fun j => (steps j).riskSpend)
     (fun j _ => (steps j).risk_next_le)
 
-/-- Delta telescope, bounded form: the terminal delta level is ≤
-the initial level minus the sum of declared deltas. -/
+/-- Телескоп дельты, ограниченная форма: конечный уровень дельты ≤
+начальный уровень минус сумма объявленных дельт. -/
 theorem delta_telescope_gen_bounded (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, CertStepGenBounded M obl deltaLevel (t j) (t (j + 1))) :
@@ -412,19 +412,19 @@ theorem delta_telescope_gen_bounded (deltaLevel : S → ℝ)
     (c := fun j => (steps j).delta)
     (fun j _ => (steps j).delta_next_le)
 
-/-! ## TransitionStep lift
+/-! ## Поднятие TransitionStep
 
-`TransitionStep` (progress | hold) is lifted to the gen kernel
-through the embedding `certStep_to_gen`.  A hold is `none`: the
-kernel demands a POSITIVE certified drop and a hold makes no
-progress claim, so the bridge is Option-valued (Option = "no
-certified step from here").  The trajectory composition lemma links
-progress trajectories to the gen telescope `trajectory_telescope_gen`.
+`TransitionStep` (progress | hold) поднимается до ядра gen
+через вложение `certStep_to_gen`.  Hold — это `none`: ядро
+требует ПОЛОЖИТЕЛЬНОГО сертифицированного падения, а hold не делает
+утверждения о прогрессе, поэтому мост принимает значения в Option (Option = «нет
+сертифицированного шага отсюда»).  Лемма композиции траекторий связывает
+траектории прогресса с телескопом gen `trajectory_telescope_gen`.
 -/
 
-/-- Bridge embedding a `TransitionStep` into the gen
-kernel at the zero delta level: progress lands on
-`certStep_to_gen` embedding, hold yields `none`. -/
+/-- Мост, вкладывающий `TransitionStep` в ядро gen
+на нулевом уровне дельты: progress попадает во вложение
+`certStep_to_gen`, hold даёт `none`. -/
 def transitionStep_to_gen {s s' : S}
     (h : TransitionStep M obl s s') :
     Option (CertStepGen M obl (fun _ => 0) s s') :=
@@ -438,8 +438,8 @@ theorem transitionStep_to_gen_progress {s s' : S}
     transitionStep_to_gen M obl (TransitionStep.progress c)
       = some (certStep_to_gen M obl c) := rfl
 
-/-- Extract form for consumers: a `TransitionStep` witnessed as progress carries the gen
-certificate obtained through the existing embedding. -/
+/-- Форма извлечения для потребителей: `TransitionStep`, засвидетельствованный как progress, несёт
+сертификат gen, полученный через существующее вложение. -/
 theorem transitionStep_progress_to_gen {s s' : S}
     (h : TransitionStep M obl s s') (c : CertStep M obl s s')
     (hc : h = TransitionStep.progress c) :
@@ -447,11 +447,11 @@ theorem transitionStep_progress_to_gen {s s' : S}
   rw [hc]
   exact transitionStep_to_gen_progress M obl c
 
-/-- Composition lemma linking progress trajectories through the bridge
-to the gen-kernel telescope (`trajectory_telescope_gen`):
-a trajectory of `TransitionStep`s in which every step is witnessed
-progress satisfies the gen telescope bound.  The all-progress premise
-is needed: a hold makes no drop claim. -/
+/-- Лемма композиции, связывающая траектории прогресса через мост
+с телескопом ядра gen (`trajectory_telescope_gen`):
+траектория из `TransitionStep`, в которой каждый шаг засвидетельствован
+как progress, удовлетворяет оценке телескопа gen.  Посылка «весь прогресс»
+нужна: hold не делает утверждения о падении. -/
 theorem trajectory_telescope_progress_bridge
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, TransitionStep M obl (t j) (t (j + 1)))

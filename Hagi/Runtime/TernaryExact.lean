@@ -7,23 +7,23 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# The ternary saturation bridge — the actual quantizer's global error
+# Мост тернарной сатурации — глобальная ошибка фактического квантователя
 
-The actual ternary quantizer `qTern` (nearest-grid rounding on
-`{-1, 0, +1}·s`, saturating: `|x| > 3s/2` clips to `±s`) splits
-the error budget:
+Фактический тернарный квантователь `qTern` (округление к ближайшему узлу на
+`{-1, 0, +1}·s`, с насыщением: `|x| > 3s/2` обрезается до `±s`) расщепляет
+бюджет ошибки:
 
-* in-range coordinates (`|x| ≤ 3s/2`): error `≤ s/2`
-  (`qTern_error_in`);
-* out-of-range coordinates: error exactly `|x| − s`
-  (`qTern_error_out`), collected in the saturation tail
-  `satTail`.
+* координаты в диапазоне (`|x| ≤ 3s/2`): ошибка `≤ s/2`
+ (`qTern_error_in`);
+* координаты вне диапазона: ошибка в точности `|x| − s`
+ (`qTern_error_out`), собираются в хвост насыщения
+ `satTail`.
 
-`ternary_split_bound` decomposes the total squared error
-exactly; `quant_energy_bridge_saturation` gives the global
-bound `ΔE ≤ κ·(√n·s/2 + √satTail)` with no in-range assumption;
-`no_saturation_recover` derives the half-step hypothesis when
-nothing saturates.
+`ternary_split_bound` расщепляет полную квадратичную ошибку
+точно; `quant_energy_bridge_saturation` даёт глобальную
+оценку `ΔE ≤ κ·(√n·s/2 + √satTail)` без предположения о диапазоне;
+`no_saturation_recover` выводит гипотезу полушага, когда
+ничего не насыщается.
 -/
 
 namespace Hagi.Runtime
@@ -31,37 +31,37 @@ namespace Hagi.Runtime
 open Finset Real
 open scoped Classical
 
-/-! ## The actual (saturating) quantizer and the range split -/
+/-! ## Фактический (насыщающий) квантователь и расщепление диапазона -/
 
-/-- The ACTUAL ternary quantizer of the format: nearest-grid
-rounding on `{-1, 0, +1}` with per-group scale `s`, saturated —
-`qTern s x = s · roundTern (x / s)`, so any `x` with
-`|x| > 3s/2` clips to `±s`. -/
+/-- ФАКТИЧЕСКИЙ тернарный квантователь формата: округление к ближайшему узлу
+на `{-1, 0, +1}` с масштабом группы `s`, с насыщением —
+`qTern s x = s · roundTern (x / s)`, так что любое `x` с
+`|x| > 3s/2` обрезается до `±s`. -/
 noncomputable def qTern (s x : ℝ) : ℝ := s * ((roundTern (x / s) : ℝ))
 
-/-- A coordinate is **in range** for the ternary grid at scale
-`s` when nearest-grid rounding covers it: `|x| ≤ 3s/2` (within
-half a step of the endpoint level `s`). -/
+/-- Координата **в диапазоне** для тернарной сетки при масштабе
+`s`, когда округление к ближайшему узлу её покрывает: `|x| ≤ 3s/2` (в пределах
+полушага от уровня конца `s`). -/
 def ternInRange (s x : ℝ) : Prop := |x| ≤ 3 * s / 2
 
-/-- **The saturation tail** — the measured saturation mass of a
-weight vector: the sum of squared overshoots
-`Σ_{|w i| > 3s/2} (|w i| − s)²` over the out-of-range
-coordinates, computable from a checkpoint. -/
+/-- **Хвост насыщения** — измеренная масса насыщения вектора
+весов: сумма квадратов перелётов
+`Σ_{|w i| > 3s/2} (|w i| − s)²` по координатам вне диапазона,
+вычислимая из чекпоинта. -/
 noncomputable def satTail (s : ℝ) {n : ℕ} (w : Fin n → ℝ) : ℝ :=
   ∑ i ∈ Finset.univ.filter (fun i => ¬ ternInRange s (w i)), (|w i| - s) ^ 2
 
-/-! ## Pointwise error: in-range vs saturated -/
+/-! ## Поточечная ошибка: в диапазоне против насыщенных -/
 
-/-- **In-range coordinates** keep the half-step guarantee: for
-`|x| ≤ 3s/2` the saturating quantizer's error is at most `s/2`
-(this is `roundTern_error_scaled` restated for `qTern`). -/
+/-- **Координаты в диапазоне** сохраняют гарантию полушага: при
+`|x| ≤ 3s/2` ошибка насыщающего квантователя не больше `s/2`
+(это `roundTern_error_scaled`, переформулированное для `qTern`). -/
 theorem qTern_error_in (s x : ℝ) (hs : 0 < s) (hx : ternInRange s x) :
     |x - qTern s x| ≤ s / 2 :=
   roundTern_error_scaled s x hs hx
 
-/-- For `|x| > 3s/2` the quantizer clips to the endpoint `±s`,
-so the error is exactly `|x| - s`. -/
+/-- При `|x| > 3s/2` квантователь обрезает до конца `±s`,
+поэтому ошибка в точности `|x| - s`. -/
 theorem qTern_error_out (s x : ℝ) (hs : 0 < s) (hx : ¬ ternInRange s x) :
     |x - qTern s x| = |x| - s := by
   have hout : 3 * s / 2 < |x| := not_le.mp hx
@@ -90,10 +90,10 @@ theorem qTern_error_out (s x : ℝ) (hs : 0 < s) (hx : ¬ ternInRange s x) :
       show |x| = x from abs_of_pos hxpos,
       abs_of_nonneg (by linarith : 0 ≤ x - s)]
 
-/-! ## The exact split of the total squared error -/
+/-! ## Точное расщепление полной квадратичной ошибки -/
 
-/-- The exact decomposition of the total squared error into
-the in-range part and the saturation tail:
+/-- Точное разложение полной квадратичной ошибки на
+часть в диапазоне и хвост насыщения:
 `∑ i, (w i - qTern s (w i)) ^ 2 = Σ_in … + satTail s w`. -/
 theorem ternary_split_bound (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ) :
     ∑ i, (w i - qTern s (w i)) ^ 2
@@ -113,7 +113,7 @@ theorem ternary_split_bound (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ)
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => (h1 i).symm
   rw [h2, ← Finset.sum_filter, ← Finset.sum_filter]
-  -- the saturated terms are exactly the overshoots (qTern_error_out)
+  -- насыщенные члены — в точности перелёты (qTern_error_out)
   have hout : ∀ i ∈ Finset.univ.filter (fun i => ¬ ternInRange s (w i)),
       (w i - qTern s (w i)) ^ 2 = (|w i| - s) ^ 2 := by
     intro i hi
@@ -123,8 +123,8 @@ theorem ternary_split_bound (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ)
   unfold satTail
   rfl
 
-/-- The in-range part is at most `n_in · (s/2)²`: each
-in-range coordinate contributes a half-step rounding square. -/
+/-- Часть в диапазоне не превосходит `n_in · (s/2)²`: каждая
+координата в диапазоне даёт квадрат округления на полшага. -/
 theorem ternary_inrange_bound (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ) :
     ∑ i ∈ Finset.univ.filter (fun i => ternInRange s (w i)),
           (w i - qTern s (w i)) ^ 2
@@ -143,7 +143,7 @@ theorem ternary_inrange_bound (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → �
     _ = (Finset.univ.filter (fun i => ternInRange s (w i))).card * (s / 2) ^ 2 := by
         rw [Finset.sum_const, Finset.card_filter, nsmul_eq_mul]
 
-/-- The total squared error is at most
+/-- Полная квадратичная ошибка не превосходит
 `(n : ℝ) * (s / 2) ^ 2 + satTail s w`. -/
 theorem ternary_split_le (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ) :
     ∑ i, (w i - qTern s (w i)) ^ 2 ≤ (n : ℝ) * (s / 2) ^ 2 + satTail s w := by
@@ -163,14 +163,14 @@ theorem ternary_split_le (s : ℝ) {n : ℕ} (hs : 0 < s) (w : Fin n → ℝ) :
     le_trans hin hmul
   linarith
 
-/-- The saturation tail is nonnegative (a sum of squares). -/
+/-- Хвост насыщения неотрицателен (сумма квадратов). -/
 theorem satTail_nonneg (s : ℝ) {n : ℕ} (w : Fin n → ℝ) :
     0 ≤ satTail s w := by
   unfold satTail
   exact Finset.sum_nonneg fun i _ => sq_nonneg _
 
-/-- Helper: `√` is subadditive on `ℝ≥0` (Mathlib's current
-`Real.sqrt_add` family lacks the plain two-term form). -/
+/-- Вспомогательное: `√` субаддитивна на `ℝ≥0` (у актуального семейства
+`Real.sqrt_add` из Mathlib нет простой двухчленной формы). -/
 private theorem sqrt_add_le (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Real.sqrt (a + b) ≤ Real.sqrt a + Real.sqrt b := by
   have h1 : 0 ≤ Real.sqrt a * Real.sqrt b :=
@@ -185,12 +185,12 @@ private theorem sqrt_add_le (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
     _ = Real.sqrt a + Real.sqrt b :=
         abs_of_nonneg (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
 
-/-! ## The global energy bridge -/
+/-! ## Глобальный мост энергии -/
 
-/-- If `dE ≤ kappa * √(Σ quantization squares)`, then
-`dE ≤ kappa * (√n * s / 2 + √(satTail s w))`: the energy cost
-is bounded by the rounding term plus the saturation tail, with
-no in-range assumption. -/
+/-- Если `dE ≤ kappa * √(Σ quantization squares)`, то
+`dE ≤ kappa * (√n * s / 2 + √(satTail s w))`: стоимость энергии
+ограничена членом округления плюс хвост насыщения, без
+предположения о диапазоне. -/
 theorem quant_energy_bridge_saturation {n : ℕ} (w : Fin n → ℝ) (s kappa dE : ℝ)
     (hs : 0 < s) (hkappa : 0 ≤ kappa)
     (h_emp_lip : dE ≤ kappa * Real.sqrt (∑ i, (w i - qTern s (w i)) ^ 2)) :
@@ -212,11 +212,11 @@ theorem quant_energy_bridge_saturation {n : ℕ} (w : Fin n → ℝ) (s kappa dE
     le_trans h_emp_lip (mul_le_mul_of_nonneg_left (le_trans h1 h2) hkappa)
   linarith
 
-/-! ## The bound when nothing saturates -/
+/-! ## Оценка, когда ничего не насыщается -/
 
-/-- If all coordinates are in range, the saturation tail
-vanishes: the half-step bound `|w i - qTern s (w i)| ≤ s / 2`
-holds for every `i`, and `dE ≤ kappa * √n * s / 2`. -/
+/-- Если все координаты в диапазоне, хвост насыщения
+исчезает: оценка полушага `|w i - qTern s (w i)| ≤ s / 2`
+выполняется для каждого `i`, и `dE ≤ kappa * √n * s / 2`. -/
 theorem no_saturation_recover {n : ℕ} (w : Fin n → ℝ) (s kappa dE : ℝ)
     (hs : 0 < s) (hkappa : 0 ≤ kappa)
     (hall : ∀ i, ternInRange s (w i))
@@ -224,7 +224,7 @@ theorem no_saturation_recover {n : ℕ} (w : Fin n → ℝ) (s kappa dE : ℝ)
     dE ≤ kappa * Real.sqrt (n : ℝ) * s / 2
       ∧ ∀ i, |w i - qTern s (w i)| ≤ s / 2 := by
   refine ⟨?_, fun i => qTern_error_in s (w i) hs (hall i)⟩
-  -- the tail is empty: no coordinate is out of range
+  -- хвост пуст: ни одна координата вне диапазона
   have hempty : satTail s w = 0 := by
     unfold satTail
     rw [Finset.sum_eq_zero]
@@ -238,12 +238,12 @@ theorem no_saturation_recover {n : ℕ} (w : Fin n → ℝ) (s kappa dE : ℝ)
   rw [heq]
   exact hmain
 
-/-- Coordinatewise ternary rounding
-(qTern, in-range) + an L-Lipschitz objective (in the sum of
-coordinate deviations) bounds the objective error by
-`L·(m·s/2)` — the concrete rounding feed for the State-layer
-trajectory theorem's binder (`Hagi.State.coord_err_bound`; the
-concrete form lives beside `qTern`). -/
+/-- Покоординатное тернарное округление
+(qTern, в диапазоне) + L-липшицева цель (по сумме
+координатных отклонений) оценивает ошибку цели через
+`L·(m·s/2)` — конкретный вход округления для связки теоремы о траектории
+слоя State (`Hagi.State.coord_err_bound`; конкретная
+форма живёт рядом с `qTern`). -/
 theorem ternary_coord_err {m : ℕ} (w w' : Fin m → ℝ) (s L : ℝ)
     (F : (Fin m → ℝ) → ℝ)
     (hs : 0 < s) (hin : ∀ i, ternInRange s (w i))
@@ -273,36 +273,36 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# Exact semantic codec for five ternary samples
+# Точный семантический кодек для пяти тернарных образцов
 
-A five-place group in this codec has one common real scale `level`.
-The group scale is metadata shared by the whole group, not an extra symbol
-in the 8-bit alphabet payload. The five symbols themselves are encoded by
-the existing injective `Hagi.Energy.tritEncode`; this module does not define
-another base-3 packing polynomial.
+Пятиместная группа в этом кодеке имеет один общий вещественный масштаб `level`.
+Масштаб группы — метаданные, общие для всей группы, а не лишний символ
+в 8-битной полезной нагрузке алфавита. Сами пять символов кодируются
+существующей инъективной `Hagi.Energy.tritEncode`; этот модуль не определяет
+ещё один упаковочный полином по основанию 3.
 
-The results concern this fixed block representation alone: no heap/ABI/
-layout, latency or model-size optimality claims. Decoding recovers each
-quantized `qTern level value`, never the raw real input, and assigns no
-meaning to the unused payloads 243 through 255.
+Результаты касаются только этого фиксированного блочного представления: никаких утверждений
+об оптимальности кучи/ABI/раскладки, задержки или размера модели. Декодирование восстанавливает каждое
+квантованное `qTern level value`, а не сырой вещественный вход, и не приписывает
+смысла неиспользуемым нагрузкам с 243 по 255.
 -/
 
 namespace Hagi.Runtime
 
 open scoped Classical
 
-/-- Encode the exact branch of `Hagi.Energy.roundTern (value / level)` as a
-three-valued symbol: negative, middle, and positive map to `0`, `1`, `2`. -/
+/-- Закодировать точную ветку `Hagi.Energy.roundTern (value / level)` как
+трёхзначный символ: отрицательное, среднее и положительное отображаются в `0`, `1`, `2`. -/
 noncomputable def ternaryValueEncode (level value : ℝ) : Fin 3 :=
   if 1 / 2 < value / level then 2
   else if value / level < -1 / 2 then 0 else 1
 
-/-- Decode a symbol as an offset from the common group level. -/
+/-- Декодировать символ как смещение от общего уровня группы. -/
 noncomputable def ternaryValueDecode (level : ℝ) (code : Fin 3) : ℝ :=
   level * ((code.val : ℝ) - 1)
 
-/-- Value decoding exactly reconstructs the saturating quantizer, including
-its branches at a zero or negative level; no positivity premise is needed. -/
+/-- Декодирование значения точно восстанавливает насыщающий квантователь, включая
+его ветки при нулевом или отрицательном уровне; посылка положительности не нужна. -/
 theorem ternaryValueDecode_encode (level value : ℝ) :
     ternaryValueDecode level (ternaryValueEncode level value) = qTern level value := by
   unfold ternaryValueDecode ternaryValueEncode qTern Hagi.Energy.roundTern
@@ -316,48 +316,48 @@ theorem ternaryValueDecode_encode (level value : ℝ) :
     · rw [ite_eq_right hneg, ite_eq_right hneg]
       norm_num
 
-/-- One bit cannot separately encode all three ternary symbols. This is a
-statement about that alphabet, not a general model-compression claim. -/
+/-- Один бит не может отдельно закодировать все три тернарных символа. Это
+утверждение об этом алфавите, а не общее утверждение о сжатии моделей. -/
 theorem ternaryOneBit_impossible : ¬ ∃ f : Fin 3 → Fin 2, Function.Injective f := by
   rintro ⟨f, hf⟩
   have hcard := Fintype.card_le_of_injective f hf
   norm_num at hcard
 
-/-- The existing base-3 encoding of a five-symbol word as an eight-bit word. -/
+/-- Существующее кодирование по основанию 3 пятисимвольного слова как восьмибитного слова. -/
 def ternaryByteBlock (t : Fin 5 → Fin 3) : BitVec 8 :=
   BitVec.ofFin ⟨Hagi.Energy.tritEncode t, Hagi.Energy.tritEncode_lt t⟩
 
-/-- The typed byte block inherits injectivity from `tritEncode_injective`. -/
+/-- Типизированный байтовый блок наследует инъективность от `tritEncode_injective`. -/
 theorem ternaryByteBlock_injective : Function.Injective ternaryByteBlock := by
   intro t s h
   apply Hagi.Energy.tritEncode_injective
   exact congrArg (fun b : BitVec 8 => b.toFin.val) h
 
-/-- Read a little-endian base-3 digit from a numeric payload. The modulus
-bound supplies the `Fin 3` witness directly. -/
+/-- Прочитать цифру по основанию 3 little-endian из числовой нагрузки. Оценка модуля
+напрямую поставляет свидетель `Fin 3`. -/
 def ternaryBlockDecode (payload : ℕ) : Fin 5 → Fin 3 :=
   fun i => ⟨payload / 3 ^ (i : ℕ) % 3, Nat.mod_lt _ (by decide)⟩
 
 set_option maxRecDepth 8192 in
-/-- Little-endian digit lookup inverts the existing five-trit encoder. -/
+/-- Поиск цифры little-endian обращает существующий пяти тритный кодировщик. -/
 theorem ternaryBlockDecode_encode (t : Fin 5 → Fin 3) (i : Fin 5) :
     ternaryBlockDecode (Hagi.Energy.tritEncode t) i = t i := by
   decide +revert
 
-/-- Seven-bit uniform block payloads cannot distinguish all 243 five-trit
-words. This says nothing about arbitrary entropy or compression schemes. -/
+/-- Семибитные равномерные блоковые нагрузки не могут различить все 243 пятитритных
+слов. Это ничего не говорит о произвольных схемах энтропии или сжатия. -/
 theorem ternaryBlock_seven_bit_impossible :
     ¬ ∃ f : (Fin 5 → Fin 3) → Fin (2 ^ 7), Function.Injective f := by
   rintro ⟨f, hf⟩
   have hcard := Fintype.card_le_of_injective f hf
   norm_num [Fintype.card_fun] at hcard
 
-/-- Encode five real samples with their common level into one byte block.
-The level itself is shared metadata and is not part of the byte alphabet. -/
+/-- Закодировать пять вещественных образцов с их общим уровнем в один байтовый блок.
+Сам уровень — общие метаданные и не входит в байтовый алфавит. -/
 noncomputable def packedTernarySamples (level : ℝ) (values : Fin 5 → ℝ) : BitVec 8 :=
   ternaryByteBlock (fun i => ternaryValueEncode level (values i))
 
-/-- Pointwise block reconstruction gives the quantized sample, not raw input. -/
+/-- Поточечное блочное восстановление даёт квантованный образец, а не сырой вход. -/
 theorem packedTernarySamples_decode_point (level : ℝ) (values : Fin 5 → ℝ)
     (i : Fin 5) :
     ternaryValueDecode level
@@ -371,24 +371,24 @@ theorem packedTernarySamples_decode_point (level : ℝ) (values : Fin 5 → ℝ)
 end Hagi.Runtime
 
 /-!
-# Byte-aligned packed ternary blocks with a finite dyadic scale
+# Выровненные по байту упакованные тернарные блоки с конечным диадическим масштабом
 
-A block carries one of 255 finite scale codes and the existing five-trit
-payload; scale code `k` denotes exactly `(k.val + 1) / 128`; in
-particular, code zero denotes `1 / 128`, not zero.  Nonpositive levels
-and arbitrary real-valued scales are outside this finite family.
+Блок несёт один из 255 конечных кодов масштаба и существующую пятитритную
+нагрузку; код масштаба `k` обозначает в точности `(k.val + 1) / 128`; в
+частности, код ноль обозначает `1 / 128`, а не ноль.  Неположительные уровни
+и произвольные вещественные масштабы вне этого конечного семейства.
 
-The logical payload is byte-aligned: the low byte is the existing
-little-endian base-3 ordinal `Hagi.Energy.tritEncode`, and the high byte
-is `k.val + 1`.  The decoder rejects a missing (zero) high byte and
-reserved ternary bytes 243 through 255 rather than assigning them an
-invented meaning.
+Логическая нагрузка выровнена по байту: младший байт — существующий
+little-endian ординал по основанию 3 `Hagi.Energy.tritEncode`, а старший байт
+— `k.val + 1`.  Декодер отклоняет отсутствующий (нулевой) старший байт и
+зарезервированные тернарные байты с 243 по 255, а не приписывает им
+выдуманный смысл.
 
-The injectivity and width results are only about uniform fixed-width
-codes for this named finite family — not statements about entropy,
-universal compression, ABI/RAM layout, speed or latency.  Likewise,
-`reference64BitCounter` is a named 64-bit-per-weight reference resource
-model, not evidence about physical storage.
+Инъективность и результаты о ширине касаются только равномерных кодов фиксированной
+ширины для этого именованного конечного семейства — а не утверждений об энтропии,
+универсальном сжатии, раскладке ABI/RAM, скорости или задержке.  Аналогично,
+`reference64BitCounter` — именованная эталонная модель ресурсов с 64 битами на вес,
+а не свидетельство о физическом хранении.
 -/
 
 set_option relaxedAutoImplicit false
@@ -397,28 +397,28 @@ set_option linter.style.openClassical false
 
 namespace Hagi.Runtime
 
-/-- The finite metadata alphabet for positive common levels. -/
+/-- Конечный алфавит метаданных для положительных общих уровней. -/
 abbrev DyadicScaleCode := Fin 255
 
-/-- The exact real common level represented by a finite scale code. -/
+/-- Точный вещественный общий уровень, представленный конечным кодом масштаба. -/
 noncomputable def dyadicLevel (k : DyadicScaleCode) : ℝ :=
   ((k.val : ℝ) + 1) / 128
 
-/-- Every level in this finite family is strictly positive. -/
+/-- Каждый уровень в этом конечном семействе строго положителен. -/
 theorem dyadicLevel_pos (k : DyadicScaleCode) : 0 < dyadicLevel k := by
   unfold dyadicLevel
   positivity
 
-/-- Scale code zero denotes `1 / 128`, never zero. -/
+/-- Код масштаба ноль обозначает `1 / 128`, но не ноль. -/
 theorem dyadicLevel_zero : dyadicLevel (0 : DyadicScaleCode) = 1 / 128 := by
   norm_num [dyadicLevel]
 
-/-- The logical two-byte payload: existing ternary low byte and nonzero
-scale high byte. -/
+/-- Логическая двухбайтовая нагрузка: существующий тернарный младший байт и ненулевой
+старший байт масштаба. -/
 def dyadicPayload (k : DyadicScaleCode) (word : Fin 5 → Fin 3) : ℕ :=
   Hagi.Energy.tritEncode word + 256 * (k.val + 1)
 
-/-- The logical payload fits exactly in sixteen bits. -/
+/-- Логическая нагрузка помещается ровно в шестнадцать бит. -/
 theorem dyadicPayload_lt_two_pow_sixteen
     (k : DyadicScaleCode) (word : Fin 5 → Fin 3) :
     dyadicPayload k word < 2 ^ 16 := by
@@ -427,18 +427,18 @@ theorem dyadicPayload_lt_two_pow_sixteen
   unfold dyadicPayload
   omega
 
-/-- Pack the scale metadata and exact five-trit payload into sixteen bits. -/
+/-- Упаковать метаданные масштаба и точную пятитритную нагрузку в шестнадцать бит. -/
 def dyadicBlock (k : DyadicScaleCode) (word : Fin 5 → Fin 3) : BitVec 16 :=
   BitVec.ofFin ⟨dyadicPayload k word, dyadicPayload_lt_two_pow_sixteen k word⟩
 
 set_option maxRecDepth 8192 in
-/-- The five-trit ordinal occupies the valid base-3 range. -/
+/-- Пятитритный ординал занимает допустимый диапазон по основанию 3. -/
 theorem tritEncode_lt_243 (word : Fin 5 → Fin 3) :
     Hagi.Energy.tritEncode word < 243 := by
   decide +revert
 
-/-- Decode a byte-aligned block only when both metadata and ternary payload
-are valid. -/
+/-- Декодировать выровненный по байту блок только когда и метаданные, и тернарная нагрузка
+валидны. -/
 def dyadicBlockDecode (block : BitVec 16) :
     Option (DyadicScaleCode × (Fin 5 → Fin 3)) :=
   if hzero : block.toFin.val / 256 = 0 then
@@ -451,28 +451,28 @@ def dyadicBlockDecode (block : BitVec 16) :
         simpa using block.toFin.isLt
       omega⟩, ternaryBlockDecode (block.toFin.val % 256))
 
-/-- An absent high byte is rejected; this includes every payload below 256. -/
+/-- Отсутствующий старший байт отклоняется; это включает каждую нагрузку ниже 256. -/
 theorem dyadicBlockDecode_none_of_high_byte_zero (block : BitVec 16)
     (hzero : block.toFin.val / 256 = 0) : dyadicBlockDecode block = none := by
   rw [dyadicBlockDecode, dite_eq_left hzero]
 
-/-- Reserved low-byte values 243 through 255 are rejected. -/
+/-- Зарезервированные значения младшего байта с 243 по 255 отклоняются. -/
 theorem dyadicBlockDecode_none_of_reserved_ternary (block : BitVec 16)
     (hreserved : 243 ≤ block.toFin.val % 256) : dyadicBlockDecode block = none := by
   by_cases hzero : block.toFin.val / 256 = 0
   · exact dyadicBlockDecode_none_of_high_byte_zero block hzero
   · rw [dyadicBlockDecode, dite_eq_right hzero, dite_eq_left hreserved]
 
-/-- Truncating a block to an eight-bit-only payload removes its scale and is
-therefore rejected by this decoder. -/
+/-- Усечение блока до нагрузки только из восьми бит удаляет его масштаб и
+поэтому отклоняется этим декодером. -/
 theorem dyadicBlockDecode_none_of_lt_256 (block : BitVec 16)
     (h : block.toFin.val < 256) : dyadicBlockDecode block = none := by
   apply dyadicBlockDecode_none_of_high_byte_zero
   omega
 
 set_option maxRecDepth 8192 in
-/-- Encoding followed by decoding recovers both the finite common scale and
-all five ternary symbols. -/
+/-- Кодирование с последующим декодированием восстанавливает и конечный общий масштаб, и
+все пять тернарных символов. -/
 theorem dyadicBlockDecode_encode (k : DyadicScaleCode) (word : Fin 5 → Fin 3) :
     dyadicBlockDecode (dyadicBlock k word) = some (k, word) := by
   have ht256 := Hagi.Energy.tritEncode_lt word
@@ -498,7 +498,7 @@ theorem dyadicBlockDecode_encode (k : DyadicScaleCode) (word : Fin 5 → Fin 3) 
     rfl
   · exact hword
 
-/-- Equality of logical blocks separates their high- and low-byte data. -/
+/-- Равенство логических блоков разделяет их данные старшего и младшего байта. -/
 theorem dyadicPayload_injective :
     Function.Injective (fun p : DyadicScaleCode × (Fin 5 → Fin 3) =>
       dyadicPayload p.1 p.2) := by
@@ -516,8 +516,8 @@ theorem dyadicPayload_injective :
   · exact Fin.ext hscale
   · exact Hagi.Energy.tritEncode_injective htrit
 
-/-- The sixteen-bit embedding is injective on the entire named
-finite family. -/
+/-- Шестнадцатибитное вложение инъективно на всём именованном
+конечном семействе. -/
 theorem dyadicBlock_injective :
     Function.Injective (fun p : DyadicScaleCode × (Fin 5 → Fin 3) =>
       dyadicBlock p.1 p.2) := by
@@ -525,8 +525,8 @@ theorem dyadicBlock_injective :
   apply dyadicPayload_injective
   exact congrArg (fun b : BitVec 16 => b.toFin.val) h
 
-/-- No uniform fifteen-bit code can distinguish all `255 * 3^5 = 61965`
-scale/word pairs.  This is fixed-width optimality for this family only. -/
+/-- Ни один равномерный пятнадцатибитный код не может различить все `255 * 3^5 = 61965`
+пар масштаб/слово.  Это оптимальность фиксированной ширины только для этого семейства. -/
 theorem dyadicBlock_fifteen_bit_impossible :
     ¬ ∃ f : DyadicScaleCode × (Fin 5 → Fin 3) → Fin (2 ^ 15),
       Function.Injective f := by
@@ -534,8 +534,8 @@ theorem dyadicBlock_fifteen_bit_impossible :
   have hcard := Fintype.card_le_of_injective f hf
   norm_num [DyadicScaleCode, Fintype.card_fun] at hcard
 
-/-- In particular, dropping or truncating the metadata to an eight-bit-only
-uniform code cannot represent this finite family. -/
+/-- В частности, отбрасывание или усечение метаданных до нагрузки только из восьми бит
+означает, что равномерный код не может представить это конечное семейство. -/
 theorem dyadicBlock_eight_bit_impossible :
     ¬ ∃ f : DyadicScaleCode × (Fin 5 → Fin 3) → Fin (2 ^ 8),
       Function.Injective f := by
@@ -543,27 +543,27 @@ theorem dyadicBlock_eight_bit_impossible :
   have hcard := Fintype.card_le_of_injective f hf
   norm_num [DyadicScaleCode, Fintype.card_fun] at hcard
 
-/-- A nondegenerate sample containing positive, negative, middle, and two
-padding-zero branches. -/
+/-- Невырожденный образец, содержащий положительную, отрицательную, среднюю и две
+ветки нулей-заполнителей. -/
 def knownSampleWord : Fin 5 → Fin 3 := ![2, 0, 1, 1, 1]
 
-/-- The scale code whose exact common level is one quarter. -/
+/-- Код масштаба, точный общий уровень которого равен одной четверти. -/
 def knownSampleScale : DyadicScaleCode := ⟨31, by decide⟩
 
-/-- The known scale decodes to exactly `1 / 4`. -/
+/-- Известный масштаб декодируется в точности в `1 / 4`. -/
 theorem knownSampleScale_level : dyadicLevel knownSampleScale = 1 / 4 := by
   norm_num [dyadicLevel, knownSampleScale]
 
-/-- The existing five-place little-endian ordinal of the known word. -/
+/-- Существующий пятиместный little-endian ординал известного слова. -/
 theorem knownSample_trit_payload : Hagi.Energy.tritEncode knownSampleWord = 119 := by
   decide
 
-/-- The combined logical payload is `119 + 32 * 256 = 8311`. -/
+/-- Комбинированная логическая нагрузка равна `119 + 32 * 256 = 8311`. -/
 theorem knownSample_payload : dyadicPayload knownSampleScale knownSampleWord = 8311 := by
   norm_num [dyadicPayload, knownSampleScale, knownSample_trit_payload]
 
-/-- Pointwise use of the existing value decoder gives the exact real vector,
-including the explicit middle and padding-zero branches. -/
+/-- Поточечное использование существующего декодера значений даёт точный вещественный вектор,
+включая явные ветки среднего и нулей-заполнителей. -/
 theorem knownSample_reconstruction :
     (fun i => ternaryValueDecode (dyadicLevel knownSampleScale) (knownSampleWord i)) =
       ![1 / 4, -1 / 4, 0, 0, 0] := by
@@ -571,8 +571,8 @@ theorem knownSample_reconstruction :
   fin_cases i <;>
     norm_num [ternaryValueDecode, dyadicLevel, knownSampleScale, knownSampleWord]
 
-/-- Decoding the packed known sample recovers its exact common-level values;
-the `Option` result remains visible and no fallback sample is invented. -/
+/-- Декодирование упакованного известного образца восстанавливает его точные значения общего уровня;
+результат `Option` остаётся видимым, и никакой образец fallback не выдумывается. -/
 theorem knownSample_decode_reconstruction :
     (dyadicBlockDecode (dyadicBlock knownSampleScale knownSampleWord)).map
       (fun p => fun i => ternaryValueDecode (dyadicLevel p.1) (p.2 i)) =
@@ -580,15 +580,15 @@ theorem knownSample_decode_reconstruction :
   rw [dyadicBlockDecode_encode]
   exact congrArg some knownSample_reconstruction
 
-/-- A reference counter charging sixty-four bits for each of five weights. -/
+/-- Эталонный счётчик, начисляющий 64 бита за каждый из пяти весов. -/
 def reference64BitCounter : ℕ := 5 * 64
 
-/-- The named reference counter is 320 bits. -/
+/-- Именованный эталонный счётчик равен 320 бит. -/
 theorem reference64BitCounter_eq : reference64BitCounter = 320 := by
   norm_num [reference64BitCounter]
 
-/-- The sixteen-bit block is smaller than the named reference counter; this
-is only a comparison within the documented reference resource model. -/
+/-- Шестнадцатибитный блок меньше именованного эталонного счётчика; это
+только сравнение внутри документированной эталонной модели ресурсов. -/
 theorem sixteen_lt_reference64BitCounter : 16 < reference64BitCounter := by
   norm_num [reference64BitCounter]
 

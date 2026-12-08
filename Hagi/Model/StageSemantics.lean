@@ -9,38 +9,38 @@ import Hagi.Optimization.DREAM
 set_option linter.style.header false
 
 /-!
-# StageSemantics — per-cycle stage inputs
+# StageSemantics — входы стадий на каждый цикл
 
-Repair of the two structural defects proven by the
-regressions (`corePremises_two_step_decrease_nonpos`,
+Исправление двух структурных дефектов, доказанных
+регрессиями (`corePremises_two_step_decrease_nonpos`,
 `full_cycle_two_step_growth_inconsistent`):
 
-* the measured stage effects are an INPUT of each cycle
-  (`StageInput`), not a stored fixed record; successive cycles
-  may carry DIFFERENT measurements;
-* spends are nonnegative and the SafeQP step is active
-  (`0 < eta`) by construction — part of the input's type;
-* the growth law is stated as a WINDOW
-  `(1+α_min)·C_t ≤ C_{t+1} ≤ (1+α_cap)·C_t` with
-  `α_min ≤ α_cap` — no squeezing into exact saturation
-  (contrast `FrontierScaling.cone_edge_geometric_growth`).
+* измеренные эффекты стадий — ВХОД каждого цикла
+ (`StageInput`), а не хранимая фиксированная запись; последовательные циклы
+ могут нести РАЗНЫЕ измерения;
+* траты неотрицательны, а шаг SafeQP активен
+ (`0 < eta`) по построению — часть типа входа;
+* закон роста сформулирован как ОКНО
+ `(1+α_min)·C_t ≤ C_{t+1} ≤ (1+α_cap)·C_t` с
+ `α_min ≤ α_cap` — без выдавливания в точную сатурацию
+ (контраст: `FrontierScaling.cone_edge_geometric_growth`).
 
-Main items:
+Основные пункты:
 
-* `advance` — one composed cycle over fresh measurements;
-* `Trajectory` — states linked by `advance` with per-cycle inputs;
-* `advance_energy_drop` — one-cycle energy certificate;
-* `cone_growth_window` — the un-squeezed growth law;
+* `advance` — один составной цикл по свежим измерениям;
+* `Trajectory` — состояния, связанные `advance` с входами на цикл;
+* `advance_energy_drop` — однокцикловый сертификат энергии;
+* `cone_growth_window` — закон роста без выдавливания;
 * ЕДИНАЯ СЕМАНТИКА ПЕРЕХОДА : `advance` —
 канон; compose grow/merge/joint/compress эквивалентен ему
 по всем полям (`advance_decompose`, rfl); CycleCertificate —
 сертификатный контракт (не переход); UnifiedStep —
 специализированная реализация (Quantized Mirror Descent),
 не дубликат канона.
-* `two_cycle_varying_gain_nonvacuous` — a concrete two-cycle
-  witness with strictly positive, DISTINCT gains and strictly
-  decreasing energy (impossible under the fixed-effects model
-  by `full_cycle_two_step_growth_inconsistent`).
+* `two_cycle_varying_gain_nonvacuous` — конкретный двухцикловый
+ свидетель со строго положительными, РАЗЛИЧНЫми усилениями и строго
+ убывающей энергией (невозможно в модели фиксированных эффектов
+ по `full_cycle_two_step_growth_inconsistent`).
 -/
 
 namespace Hagi.Model
@@ -49,36 +49,36 @@ open Hagi.System InnerProductSpace
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- The measured evidence of ONE growth cycle (time-indexed).
-Nonnegativity of spends and activity of the SafeQP step are
-PROOF FIELDS of the type (spends cannot be negative credits;
-a non-null direction must act). -/
+/-- Измеренное свидетельство ОДНОГО цикла роста (с временным индексом).
+Неотрицательность трат и активность шага SafeQP —
+ПОЛЯ ДОКАЗАТЕЛЬСТВА типа (траты не могут быть отрицательными кредитами;
+ненулевое направление должно действовать). -/
 structure StageInput (X : Type*) [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] where
-  /-- Measured stage constants of this cycle. -/
+  /-- Измеренные константы стадий этого цикла. -/
   sp : StageParams
-  /-- Measured stage effects of this cycle. -/
+  /-- Измеренные эффекты стадий этого цикла. -/
   eff : StageEffects
-  /-- Measured merge gap of this cycle. -/
+  /-- Измеренный зазор слияния этого цикла. -/
   gap : ℝ
-  /-- The SafeQP descent direction of this cycle. -/
+  /-- Направление спуска SafeQP этого цикла. -/
   stepDir : X
-  /-- The energy gradient of this cycle. -/
+  /-- Градиент энергии этого цикла. -/
   grad : X
-  /-- Compute spends are honest (nonnegative) — ALL four
-  stages (merge and compression are not free). -/
+  /-- Траты вычислений честные (неотрицательные) — ВСЕ четыре
+ стадии (слияние и сжатие не бесплатны). -/
   h_costs_nn : 0 ≤ eff.growCost ∧ 0 ≤ eff.mergeCost
     ∧ 0 ≤ eff.jointCost ∧ 0 ≤ eff.compressCost
-  /-- Protected-risk spends are honest (nonnegative). -/
+  /-- Траты защищённого риска честные (неотрицательные). -/
   h_risks_nn : 0 ≤ eff.growRisk ∧ 0 ≤ eff.mergeRisk
     ∧ 0 ≤ eff.jointRisk ∧ 0 ≤ eff.compressRisk
-  /-- The step is ACTIVE: a non-null direction really moves. -/
+  /-- Шаг АКТИВЕН: ненулевое направление действительно двигается. -/
   h_eta_pos : 0 < sp.eta
 
-/-- One composed growth cycle over FRESH per-cycle measurements:
-the successor state of `S` under input `u`. Energy and the
-ledger are taken from `u` (not stored), capability gains the
-measured gain of THIS cycle. -/
+/-- Один составной цикл роста по СВЕЖИМ измерениям на цикл:
+состояние-преемник `S` под входом `u`. Энергия и
+ledger берутся из `u` (не хранятся), усиление возможности —
+измеренное усиление ЭТОГО цикла. -/
 def advance (S : GrowthState X) (u : StageInput X) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -99,35 +99,35 @@ def advance (S : GrowthState X) (u : StageInput X) : GrowthState X where
   sp := u.sp
   effects := u.eff
 
-/-- A run of `T` cycles: states linked by `advance` with the
-per-cycle inputs of the run. -/
+/-- Прогон из `T` циклов: состояния, связанные `advance` с
+входами на цикл этого прогона. -/
 structure Trajectory (X : Type*) [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] where
-  /-- Horizon (number of cycles). -/
+  /-- Горизонт (число циклов). -/
   T : ℕ
-  /-- States `0 .. T`. -/
+  /-- Состояния `0 .. T`. -/
   state : ℕ → GrowthState X
-  /-- Per-cycle inputs `0 .. T-1`. -/
+  /-- Входы на цикл `0 .. T-1`. -/
   input : ℕ → StageInput X
-  /-- Every step is an advance over that cycle's input. -/
+  /-- Каждый шаг — это advance над входом этого цикла. -/
   h_step : ∀ t < T, state (t + 1) = advance (state t) (input t)
 
-/-! ### State-dependent effects (paid growth)
+/-! ### Зависящие от состояния эффекты (оплачиваемый рост)
 
-The two-step inconsistency
+Двухшаговая несогласованность
 (`Examples/Nonvacuity.full_cycle_two_step_growth_inconsistent`)
-showed that a FIXED per-trajectory effect cannot sustain a
-geometric growth law: the gain must be recomputed FROM THE
-CURRENT STATE at every cycle. This layer makes that explicit —
-and PAID: the budget cost is proportional to capability
-(growth is not free), with the cost honesty carried
-constructively along the sequence. -/
+показала, что ФИКСИРОВАННЫЙ эффект на траекторию не может поддерживать
+геометрический закон роста: усиление должно перевычисляться ИЗ
+ТЕКУЩЕГО СОСТОЯНИЯ на каждом цикле. Этот слой делает это явным —
+и ОПЛАЧИВАЕМЫМ: стоимость бюджета пропорциональна возможности
+(рост не бесплатен), а честность стоимости переносится
+конструктивно вдоль последовательности. -/
 
-/-- **State-dependent cycle effects**: measured effects
-computed FROM the current state, not carried over. Gain
-`alpha * C_t` (geometric law), budget cost `mu * C_t` (growth
-is paid for); remaining entries are neutral placeholders, so
-the productive dynamic is studied in isolation. -/
+/-- **Зависящие от состояния эффекты цикла**: измеренные эффекты,
+вычисленные ИЗ текущего состояния, а не переносимые. Усиление
+`alpha * C_t` (геометрический закон), стоимость бюджета `mu * C_t` (рост
+оплачен); остальные элементы — нейтральные заполнители, поэтому
+продуктивная динамика изучается изолированно. -/
 def stateGrowthEffects (alpha mu : ℝ) (S : GrowthState X) : StageEffects where
   growGain := alpha * S.capability
   growCost := mu * S.capability
@@ -144,9 +144,9 @@ def stateGrowthEffects (alpha mu : ℝ) (S : GrowthState X) : StageEffects where
   compressRisk := 0
   compressCost := 0
 
-/-- The per-cycle input for the paid productive-growth cycle:
-effects recomputed from the CURRENT state `S`; the honesty of
-the proportional budget spend is exactly `hcost`. -/
+/-- Вход на цикл для оплачиваемого цикла продуктивного роста:
+эффекты перевычисляются из ТЕКУЩЕГО состояния `S`; честность
+пропорциональной траты бюджета — в точности `hcost`. -/
 noncomputable def growInput (alpha mu : ℝ) (S : GrowthState X)
     (hcost : 0 ≤ mu * S.capability) : StageInput X where
   sp.eta := 1
@@ -161,27 +161,27 @@ noncomputable def growInput (alpha mu : ℝ) (S : GrowthState X)
   h_risks_nn := ⟨le_refl _, ⟨le_refl _, ⟨le_refl _, le_refl _⟩⟩⟩
   h_eta_pos := by norm_num
 
-/-- One productive growth cycle through the state-dependent
-semantics: capability gains exactly `alpha * C_t` — the gain is
-recomputed from the CURRENT state at every cycle. -/
+/-- Один продуктивный цикл роста через зависящую от состояния
+семантику: возможность получает в точности `alpha * C_t` — усиление
+перевычисляется из ТЕКУЩЕГО состояния на каждом цикле. -/
 theorem growAdvance_capability (alpha mu : ℝ) (S : GrowthState X)
     (hcost : 0 ≤ mu * S.capability) :
     (advance S (growInput alpha mu S hcost)).capability
       = S.capability + alpha * S.capability := by
   simp [advance, growInput, stateGrowthEffects]
 
-/-- One paid cycle consumes exactly `mu * C_t` of budget. -/
+/-- Один оплаченный цикл тратит в точности `mu * C_t` бюджета. -/
 theorem growAdvance_budget (alpha mu : ℝ) (S : GrowthState X)
     (hcost : 0 ≤ mu * S.capability) :
     (advance S (growInput alpha mu S hcost)).budget
       = S.budget - mu * S.capability := by
   simp [advance, growInput, stateGrowthEffects]
 
-/-- **Two-step consistency (the mirror of the two-step
-inconsistency)**: under paid state-dependent effects the
-geometric growth law is SATISFIABLE on two consecutive cycles
-— the second cycle recomputes BOTH its gain and its cost from
-the ALREADY GROWN state. -/
+/-- **Двухшаговая согласованность (зеркало двухшаговой
+несогласованности)**: при оплачиваемых зависящих от состояния эффектах
+геометрический закон роста ВЫПОЛНИМ на двух последовательных циклах
+— второй цикл перевычисляет И своё усиление, И свою стоимость из
+УЖЕ ВЫРОСШЕГО состояния. -/
 theorem grow_two_step_consistent (alpha mu : ℝ) (S : GrowthState X)
     (hcost : 0 ≤ mu * S.capability) (hα1 : 0 ≤ 1 + alpha) :
     (advance (advance S (growInput alpha mu S hcost))
@@ -209,9 +209,9 @@ theorem grow_two_step_consistent (alpha mu : ℝ) (S : GrowthState X)
   rw [h2]
   ring
 
-/-- Across the horizon the paid state-dependent cycle is
-strictly productive (capability strictly increases whenever
-`alpha > 0` and the start is positive). -/
+/-- На горизонте оплачиваемый зависящий от состояния цикл
+строго продуктивен (возможность строго растёт, когда
+`alpha > 0` и старт положителен). -/
 theorem grow_strict_productive (alpha mu : ℝ) (S : GrowthState X)
     (hcost : 0 ≤ mu * S.capability) (hα : 0 < alpha)
     (hC : 0 < S.capability) :
@@ -219,20 +219,20 @@ theorem grow_strict_productive (alpha mu : ℝ) (S : GrowthState X)
   rw [growAdvance_capability]
   linarith [mul_pos hα hC]
 
-/-! ### Sustained takeoff on the honest paid trajectory
+/-! ### Устойчивый взлёт на честной оплачиваемой траектории
 
-Capability growth
-sustained over the WHOLE horizon by genuine `advance`
-transitions with paid state-dependent effects, on ONE
-trajectory that carries capability, energy AND the budget
-ledger (all metrics from one dynamics). The
-cost honesty `0 <= mu * C_t` is carried CONSTRUCTIVELY at
-every step, so the recursion needs no external invariant. -/
+Рост возможности,
+поддерживаемый по ВСЕМУ горизонту настоящими переходами `advance`
+с оплачиваемыми зависящими от состояния эффектами, на ОДНОЙ
+траектории, несущей возможность, энергию И ledger
+бюджета (все метрики из одной динамики). Честность
+стоимости `0 <= mu * C_t` переносится КОНСТРУКТИВНО на
+каждом шаге, поэтому рекурсии не нужен внешний инвариант. -/
 
-/-- The honest paid productive sequence: each state carries the
-invariant `0 <= mu * capability`, making every cycle's cost
-honest by construction (no external invariant needed in the
-recursion). -/
+/-- Честная оплачиваемая продуктивная последовательность: каждое состояние несёт
+инвариант `0 <= mu * capability`, делая стоимость каждого цикла
+честной по построению (в рекурсии внешний инвариант не нужен).
+рекурсии). -/
 noncomputable def growSeq (alpha mu : ℝ) (hmu : 0 ≤ mu)
     (hα1 : 0 ≤ 1 + alpha)
     (S0 : {s : GrowthState X // 0 ≤ mu * s.capability}) :
@@ -248,11 +248,11 @@ noncomputable def growSeq (alpha mu : ℝ) (hmu : 0 ≤ mu)
         rw [hcap, hrid]
         exact mul_nonneg hα1 S.property⟩
 
-/-- **Sustained takeoff (the honest-trajectory growth law)**:
-after `t` genuine paid cycles
-`capability = (1 + alpha)^t * C0` — every factor contributed by
-a real transition whose gain AND cost were recomputed from the
-current state. -/
+/-- **Устойчивый взлёт (закон роста честной траектории)**:
+после `t` настоящих оплаченных циклов
+`capability = (1 + alpha)^t * C0` — каждый множитель вложен настоящим
+переходом, чьё усиление И стоимость перевычислены из
+текущего состояния. -/
 theorem growSeq_capability (alpha mu : ℝ) (hmu : 0 ≤ mu)
     (hα1 : 0 ≤ 1 + alpha)
     (S0 : {s : GrowthState X // 0 ≤ mu * s.capability}) (t : ℕ) :
@@ -267,15 +267,15 @@ theorem growSeq_capability (alpha mu : ℝ) (hmu : 0 ≤ mu)
       rw [hcap, ih, pow_succ]
       ring
 
-/-- **The unified budget ledger on the same trajectory**
-(capability and budget from ONE dynamics):
-after `t` paid cycles the remaining budget plus the total spend
-recorded cycle-by-cycle equals the initial budget exactly
+/-- **Единый ledger бюджета на той же траектории**
+(возможность и бюджет из ОДНОЙ динамики):
+после `t` оплаченных циклов оставшийся бюджет плюс полная трата,
+записанная цикл за циклом, равны начальному бюджету в точности:
 
   `budget(t) + mu * SUM_{i<t} C_i = budget(0)`,
 
-with `C_i = (1 + alpha)^i * C0` the SAME capability sequence as
-in `growSeq_capability`. -/
+где `C_i = (1 + alpha)^i * C0` — ТА ЖЕ последовательность возможности, что
+в `growSeq_capability`. -/
 theorem growSeq_budget_ledger (alpha mu : ℝ) (hmu : 0 ≤ mu)
     (hα1 : 0 ≤ 1 + alpha)
     (S0 : {s : GrowthState X // 0 ≤ mu * s.capability}) (t : ℕ) :
@@ -305,8 +305,8 @@ theorem growSeq_budget_ledger (alpha mu : ℝ) (hmu : 0 ≤ mu)
       rw [hsplit]
       linarith [ih]
 
-/-- The paid honest trajectory on horizon `T` assembled from
-the invariant-carrying sequence. -/
+/-- Оплачиваемая честная траектория на горизонте `T`, собранная из
+последовательности, несущей инвариант. -/
 noncomputable def growTraj (alpha mu : ℝ) (hmu : 0 ≤ mu)
     (hα1 : 0 ≤ 1 + alpha)
     (S0 : {s : GrowthState X // 0 ≤ mu * s.capability}) (T : ℕ) :
@@ -317,16 +317,16 @@ noncomputable def growTraj (alpha mu : ℝ) (hmu : 0 ≤ mu)
     (growSeq alpha mu hmu hα1 S0 t).property
   h_step := fun t _ => rfl
 
-/-! ### The one-cycle energy certificate -/
+/-! ### Одноцикловый сертификат энергии -/
 
-/-- **One-cycle energy drop over fresh measurements**: under the
-per-cycle stage laws (grow / merge / joint-smoothness / honest
-compression ledger), the post-cycle energy is bounded by the
-pre-cycle energy minus the cycle's certified drop
+/-- **Падение энергии за один цикл по свежим измерениям**: при
+законах стадий на цикл (рост / слияние / совместная гладкость / честный
+ledger сжатия) энергия после цикла ограничена энергией до цикла минус
+сертифицированное падение цикла
 `gain + gap + (⟨grad, d⟩ − L·η²‖d‖²/2) − κ·s·quantErr`.
-Pure bookkeeping: no window saturation needed, and the drop may
-be STRICTLY positive for many consecutive cycles because every
-cycle re-measures. -/
+Чистая бухгалтерия: насыщение окна не нужно, и падение может
+быть СТРОГО положительным много циклов подряд, потому что каждый
+цикл перевымеряет. -/
 theorem advance_energy_drop (S : GrowthState X) (u : StageInput X)
     (hgain : u.eff.growEnergy ≤ S.energy - u.eff.growGain)
     (hgap0 : 0 ≤ u.gap)
@@ -346,16 +346,16 @@ theorem advance_energy_drop (S : GrowthState X) (u : StageInput X)
       - u.sp.kappa * u.sp.s * u.eff.quantErr) := by
   linarith [hgain, hmerge, hjoint, hledger]
 
-/-! ### The un-squeezed growth window -/
+/-! ### Окно роста без выдавливания -/
 
-/-- **Growth window (no saturation squeeze)**:
-under the cone with minimal rate `α_min` (via production
-`γ·D ≤ G`) and an UPPER CAP at a DISTINCT rate `α_cap ≥ α_min`,
-the capability stays in the window
-`(1+α_min)·C_t ≤ C_{t+1} ≤ (1+α_cap)·C_t` — both bounds are
-simultaneously satisfiable BECAUSE they differ (contrast the
-exact saturation `C_{t+1} = (1+α)·C_t` forced when the same α
-plays both roles, `FrontierScaling.cone_edge_geometric_growth`). -/
+/-- **Окно роста (без выдавливания в сатурацию)**:
+при конусе с минимальной скоростью `α_min` (через продукцию
+`γ·D ≤ G`) и ВЕРХНЕМ ОГРАНИЧЕНИИ на РАЗЛИЧНОЙ скорости `α_cap ≥ α_min`
+возможность остаётся в окне
+`(1+α_min)·C_t ≤ C_{t+1} ≤ (1+α_cap)·C_t` — обе оценки
+одновременно выполнимы ПОТОМУ ЧТО они различны (контраст:
+точная сатурация `C_{t+1} = (1+α)·C_t`, навязанная, когда одна α
+играет обе роли, `FrontierScaling.cone_edge_geometric_growth`). -/
 theorem cone_growth_window (C G D : ℕ → ℝ) (α_min α_cap γ : ℝ)
     (hγ : 0 < γ) (hmin : 0 ≤ α_min) (hsep : α_min ≤ α_cap)
     (h_step : ∀ t, C (t + 1) = C t + G t)
@@ -385,10 +385,10 @@ theorem cone_growth_window (C G D : ℕ → ℝ) (α_min α_cap γ : ℝ)
     linarith
   exact ⟨hlow, hhi⟩
 
-/-! ### The repaired semantics is nonvacuous: two active cycles -/
+/-! ### Исправленная семантика непуста: два активных цикла -/
 
-/-- Cycle-2 measurement: gain `4`, gap `1`, chain `19 >= 18 >= 17`
-- yet another, strictly larger gain. -/
+/-- Измерение цикла 2: усиление `4`, зазор `1`, цепочка `19 >= 18 >= 17`
+— ещё одно, строго большее усиление. -/
 noncomputable def wU2 : StageInput ℝ where
   sp := { eta := 1, L := 1, kappa := 0, s := 0 }
   eff :=
@@ -404,9 +404,9 @@ noncomputable def wU2 : StageInput ℝ where
   h_eta_pos := by norm_num
 
 
-/-- Witness state (carrier `X = ℝ`): pre-cycle energy `10`,
-capability `1`; direction and gradient `1` (so the SafeQP window
-holds exactly at `η = 1, L = 1`). -/
+/-- Состояние-свидетель (носитель `X = ℝ`): энергия до цикла `10`,
+возможность `1`; направление и градиент `1` (так что окно SafeQP
+выполняется точно при `η = 1, L = 1`). -/
 noncomputable def wS0 : GrowthState ℝ where
   weightDim := 0
   weights := fun _ => 0
@@ -429,7 +429,7 @@ noncomputable def wS0 : GrowthState ℝ where
       jointEnergy := 0, jointRisk := 0, jointCost := 0
       quantErr := 0, compressEnergy := 0, compressRisk := 0, compressCost := 0 }
 
-/-- Cycle-0 measurement: gain `1`, gap `1`, chain `29 >= 8 >= 7`. -/
+/-- Измерение цикла 0: усиление `1`, зазор `1`, цепочка `29 >= 8 >= 7`. -/
 noncomputable def wU0 : StageInput ℝ where
   sp := { eta := 1, L := 1, kappa := 0, s := 0 }
   eff :=
@@ -444,8 +444,8 @@ noncomputable def wU0 : StageInput ℝ where
   h_risks_nn := by norm_num
   h_eta_pos := by norm_num
 
-/-- Cycle-1 measurement: gain `2`, gap `1`, chain `26 >= 4 >= 3`
-- a DIFFERENT, strictly larger gain. -/
+/-- Измерение цикла 1: усиление `2`, зазор `1`, цепочка `26 >= 4 >= 3`
+— ДРУГОЕ, строго большее усиление. -/
 noncomputable def wU1 : StageInput ℝ where
   sp := { eta := 1, L := 1, kappa := 0, s := 0 }
   eff :=
@@ -460,23 +460,23 @@ noncomputable def wU1 : StageInput ℝ where
   h_risks_nn := by norm_num
   h_eta_pos := by norm_num
 
-/-- The input's activity premise survives one advance: the
-successor's step direction/energy ledger are the SAME cycle's
-input, but the NEXT cycle re-measures; here we record the trivial
-lemma that `advance` copies `sp` from the input. -/
+/-- Посылка активности входа переживает один advance: направление
+шага/ledger энергии преемника — вход ТОГО ЖЕ цикла,
+но СЛЕДУЮЩИЙ цикл перевымеряет; здесь записываем тривиальную
+лемму, что `advance` копирует `sp` из входа. -/
 theorem advance_sp (S : GrowthState X) (u : StageInput X) :
     (advance S u).sp = u.sp := rfl
 
 theorem eta_pos_of_advance (S : GrowthState X) (u : StageInput X) :
     0 < (advance S u).sp.eta := u.h_eta_pos
 
-/-- **Three-cycle witness (the repaired semantics is nonvacuous
-on three cycles)**: three consecutive `advance` cycles
-over fresh inputs with strictly positive DISTINCT measured gains
-(`1`, `2`, `4`), strictly decreasing energy (`30 - 27 - 23 - 17`),
-geometrically growing capability (`1 - 2 - 4 - 8`, the cone window
-at `alpha = 1`), active steps and honest nonnegative spends. Under
-the old fixed-effects model this is IMPOSSIBLE
+/-- **Трёхцикловый свидетель (исправленная семантика непуста
+на трёх циклах)**: три последовательных цикла `advance`
+по свежим входам со строго положительными РАЗЛИЧНЫМИ измеренными усилениями
+(`1`, `2`, `4`), строго убывающей энергией (`30 - 27 - 23 - 17`),
+геометрически растущей возможностью (`1 - 2 - 4 - 8`, окно конуса
+при `alpha = 1`), активными шагами и честными неотрицательными тратами. В
+старой модели фиксированных эффектов это НЕВОЗМОЖНО
 (`Hagi.Examples.full_cycle_two_step_growth_inconsistent`). -/
 theorem three_cycle_varying_gain_nonvacuous :
     (advance wS0 wU0).energy = 27
@@ -509,8 +509,8 @@ theorem three_cycle_varying_gain_nonvacuous :
   · exact eta_pos_of_advance (advance wS0 wU0) wU1
   · exact eta_pos_of_advance (advance (advance wS0 wU0) wU1) wU2
 
-/-- Both witness cycles satisfy the one-cycle stage laws, so
-`advance_energy_drop` certifies strictly positive drops. -/
+/-- Оба цикла-свидетеля удовлетворяют законам стадий на цикл, поэтому
+`advance_energy_drop` сертифицирует строго положительные падения. -/
 theorem two_cycle_certified_descent :
     (advance wS0 wU0).energy
       <= wS0.energy - (wU0.eff.growGain + wU0.gap
@@ -544,27 +544,27 @@ theorem two_cycle_certified_descent :
       ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     all_goals (simp [advance, wS0, wU0, wU1, wU2]; all_goals norm_num)
 
-/-! ### Strengthening: fields, telescope, state-linked takeoff -/
+/-! ### Усиление: поля, телескоп, привязанный к состоянию взлёт -/
 
-/-- The successor's energy ledger comes verbatim from the cycle
-input. -/
+/-- Ledger энергии преемника дословно берётся из входа
+цикла. -/
 theorem advance_energy (S : GrowthState X) (u : StageInput X) :
     (advance S u).energy = u.eff.compressEnergy := rfl
 
-/-- The successor's capability adds THIS cycle's measured gain. -/
+/-- Возможность преемника прибавляет измеренное усиление ЭТОГО цикла. -/
 theorem advance_capability (S : GrowthState X) (u : StageInput X) :
     (advance S u).capability = S.capability + u.eff.growGain := rfl
 
-/-- **State-linked geometric amplification** (the repaired takeoff):
-if every cycle of a trajectory measures a gain of at least
-`alpha * C_t` (the cone+production collapse of
-`cone_edge_geometric_growth`, now with per-cycle gains FREE to vary), the
-capability grows geometrically:
+/-- **Привязанная к состоянию геометрическая амплификация** (исправленный взлёт):
+если каждый цикл траектории измеряет усиление не менее
+`alpha * C_t` (коллапс конус+продукция из
+`cone_edge_geometric_growth`, теперь с усилениями на цикл, СВОБОДНО меняющимися), то
+возможность растёт геометрически:
 `(state T).capability >= (1+alpha)^T * (state 0).capability`.
-Unlike `state_capability_takeoff`-style hypotheses (unsatisfiable
-at `T >= 2` under the fixed-effects model,
-`full_cycle_two_step_growth_inconsistent`), these hypotheses are
-REALIZED by the witness below. -/
+В отличие от гипотез вида `state_capability_takeoff` (невыполнимых
+при `T >= 2` в модели фиксированных эффектов,
+`full_cycle_two_step_growth_inconsistent`), эти гипотезы
+РЕАЛИЗУЮТСЯ свидетелем ниже. -/
 theorem capability_growth_amplified (tr : Trajectory X) (alpha : ℝ)
     (hα : 0 ≤ alpha)
     (hgain : ∀ t < tr.T,
@@ -603,12 +603,12 @@ theorem capability_growth_amplified (tr : Trajectory X) (alpha : ℝ)
           rw [hr2]; linarith [hg]
       _ = (tr.state (n + 1)).capability := by rw [hcap]
 
-/-- **Telescope of certified per-cycle drops**: if every cycle of a
-trajectory certifies an energy drop of at least `d0 >= 0` over the
-FRESH measurement (`advance_energy_drop` saturated by `d0`), then
-`(state t).energy <= (state 0).energy - t * d0` — a multi-cycle
-progress certificate (impossible under the fixed-effects model,
-where two cycles already force the certificate nonpositive,
+/-- **Телескоп сертифицированных падений на цикл**: если каждый цикл
+траектории сертифицирует падение энергии не менее `d0 >= 0` по
+СВЕЖЕМУ измерению (`advance_energy_drop`, насыщенный до `d0`), то
+`(state t).energy <= (state 0).energy - t * d0` — многоцикловый
+сертификат прогресса (невозможен в модели фиксированных эффектов,
+где два цикла уже делают сертификат неположительным,
 `corePremises_two_step_decrease_nonpos`). -/
 theorem trajectory_energy_telescope (tr : Trajectory X) (d0 : ℝ)
     (hd0 : 0 ≤ d0)
@@ -636,18 +636,18 @@ theorem trajectory_energy_telescope (tr : Trajectory X) (d0 : ℝ)
       _ = (tr.state 0).energy - ((n + 1 : ℕ) : ℝ) * d0 := by
           rw [hcast]; linarith [hd0]
 
-/-! ### Unification: the old certificate is dominated by the cycle drop -/
+/-! ### Унификация: старый сертификат доминируется падением цикла -/
 
-/-- **Certificate domination (old → new bridge)**: one full
-per-cycle drop (the `advance_energy_drop` bracket) dominates the
-old `System.verify` certificate `growGain + gap + eta*||d||^2/2 -
+/-- **Доминирование сертификатов (мост старый → новый)**: одно полное
+падение на цикл (скобка `advance_energy_drop`) доминирует над
+старым сертификатом `System.verify` `growGain + gap + eta*||d||^2/2 -
 kappa*s/2` whenever the SafeQP window holds (`eta <= 1/L`,
-`||d||^2 <= <grad,d>`): the window saturates
-`L*eta^2*||d||^2 <= eta*||d||^2` and the cone gives
-`eta*||d||^2 <= eta*<grad,d>` — the same squeeze that forced the
-two-cycle obstruction, now used constructively: the LEDGER of the
-old model is a LOWER BOUND on the real per-cycle progress of the
-repaired one. -/
+`||d||^2 <= <grad,d>`): окно насыщает
+`L*eta^2*||d||^2 <= eta*||d||^2`, а конус даёт
+`eta*||d||^2 <= eta*<grad,d>` — то же выдавливание, что вызывало
+двухцикловое препятствие, теперь использованное конструктивно: LEDGER
+старой модели — НИЖНЯЯ ОЦЕНКА реального прогресса на цикл
+исправленной. -/
 theorem cycle_drop_ge_certificate (u : StageInput X)
     (hdesc : ‖u.stepDir‖ ^ 2 ≤ ⟪u.grad, u.stepDir⟫_ℝ)
     (heta : u.sp.eta ≤ 1 / u.sp.L)
@@ -669,10 +669,10 @@ theorem cycle_drop_ge_certificate (u : StageInput X)
   have h1b : L * eta ^ 2 * N ≤ eta * N := by nlinarith [hetaL, hGN]
   linarith
 
-/-! ### Unification: the witness realizes the amplification -/
+/-! ### Унификация: свидетель реализует амплификацию -/
 
-/-- The three-cycle witness trajectory: states linked by
-`advance` over the fresh inputs `wU0, wU1, wU2`. -/
+/-- Трёхцикловая траектория-свидетель: состояния, связанные
+`advance` по свежим входам `wU0, wU1, wU2`. -/
 noncomputable def wTraj : Trajectory ℝ where
   T := 3
   state := fun t =>
@@ -688,8 +688,8 @@ noncomputable def wTraj : Trajectory ℝ where
     interval_cases t
     all_goals simp [advance]
 
-/-- TWO-CYCLE witness trajectory:
-first two steps of wTraj, horizon T = 2. -/
+/-- Двухцикловая траектория-свидетель:
+первые два шага wTraj, горизонт T = 2. -/
 noncomputable def wTraj2 : Trajectory ℝ where
   T := 2
   state := fun t =>
@@ -732,11 +732,11 @@ theorem witness_geometric_growth_realized_T2 :
   rw [hcap0]
   norm_num
 
-/-- The amplification theorem instantiated on the witness: the
-state-linked geometric takeoff `(1+1)^3 * 1 = 8` IS REALIZED —
-the repaired semantics proves the capstone growth the OLD model
-could only state vacuously (linked-форма была inconsistent
-at `T >= 2`). -/
+/-- Теорема об амплификации на свидетеле: привязанный
+к состоянию геометрический взлёт `(1+1)^3 * 1 = 8` РЕАЛИЗУЕТСЯ —
+исправленная семантика доказывает ключевой рост, который СТАРАЯ модель
+могла лишь пусто сформулировать (linked-форма была несогласованна
+при `T >= 2`). -/
 theorem witness_geometric_growth_realized :
     (1 + (1:ℝ)) ^ 3 * (wTraj.state 0).capability
       ≤ (wTraj.state 3).capability := by
@@ -763,20 +763,20 @@ theorem witness_geometric_growth_realized :
   rw [hcap0]
   norm_num
 
-/-! ### Termination: the repaired model terminates on schedule -/
+/-! ### Завершение: исправленная модель завершается по расписанию -/
 
-/-- **Termination bound for repaired trajectories** (unification
-with the canonical Lyapunov machine): if every cycle certifies a
-drop of at least `d0 > 0` and the energy never sinks below the
-floor `Emin`, the whole horizon is budget-bounded:
-`T <= (E_0 - Emin)/d0`. This is the multi-cycle generalization of
-the one-cycle certificate arithmetic — under the OLD fixed-effects
-model two consecutive cycles already forced the certified drop
-nonpositive (`corePremises_two_step_decrease_nonpos`), so a
-POSITIVE `d0` horizon was unsatisfiable; in the repaired semantics
-it is realized (see `two_cycle_certified_descent`). Delegation
-chain: `trajectory_energy_telescope` + energy floor +
-`Hagi.Foundations.lyapunov_divides`-style arithmetic. -/
+/-- **Оценка завершения для исправленных траекторий** (унификация
+с канонической машиной Ляпунова): если каждый цикл сертифицирует
+падение не менее `d0 > 0` и энергия никогда не опускается ниже
+пола `Emin`, весь горизонт ограничен бюджетом:
+`T <= (E_0 - Emin)/d0`. Это многоцикловое обобщение
+арифметики одноциклового сертификата — в СТАРОЙ модели фиксированных эффектов
+два последовательных цикла уже делали сертифицированное падение
+неположительным (`corePremises_two_step_decrease_nonpos`), так что
+горизонт с ПОЛОЖИТЕЛЬНЫМ `d0` был невыполним; в исправленной семантике
+он реализуется (см. `two_cycle_certified_descent`). Цепочка
+делегирования: `trajectory_energy_telescope` + пол энергии +
+арифметика в стиле `Hagi.Foundations.lyapunov_divides`. -/
 theorem trajectory_termination (tr : Trajectory X) (Emin d0 : ℝ)
     (hd0 : 0 < d0)
     (hdrop : ∀ t < tr.T,
@@ -794,12 +794,12 @@ theorem trajectory_termination (tr : Trajectory X) (Emin d0 : ℝ)
       _ ≥ (tr.T : ℝ) * d0 := by linarith [htel]
   exact (le_div_iff₀ hd0).mpr hkey
 
-/-! ### Honest ledgers: typed nonnegativity drives bookkeeping -/
+/-! ### Честные ledger'ы: типизированная неотрицательность двигает бухгалтерию -/
 
-/-- **Budget never increases** (typed honesty): the compute spends
-are nonnegative by the input's PROOF FIELDS
-(`StageInput.h_costs_nn`), so the budget ledger strictly follows
-the spends — an advance can only burn, never mint, budget. -/
+/-- **Бюджет никогда не растёт** (типизированная честность): траты
+вычислений неотрицательны по ПОЛЯМ ДОКАЗАТЕЛЬСТВА
+входа (`StageInput.h_costs_nn`), поэтому ledger бюджета строго следует
+тратам — advance может только сжигать, а не чеканить бюджет. -/
 theorem advance_budget_le (S : GrowthState X) (u : StageInput X) :
     (advance S u).budget ≤ S.budget := by
   have h1 : (0:ℝ) ≤ u.eff.growCost + u.eff.mergeCost
@@ -812,9 +812,9 @@ theorem advance_budget_le (S : GrowthState X) (u : StageInput X) :
     simp only [advance]; ring
   linarith
 
-/-- **Protected risk never decreases** (typed honesty): the risk
-spends are nonnegative by `StageInput.h_risks_nn`, so the
-protected-domain ledger only accrues. -/
+/-- **Защищённый риск никогда не убывает** (типизированная честность): траты
+риска неотрицательны по `StageInput.h_risks_nn`, поэтому
+ledger защищённой области только накапливается. -/
 theorem advance_risk_ge (S : GrowthState X) (u : StageInput X) :
     S.protectedRisk ≤ (advance S u).protectedRisk := by
   have h1 : (0:ℝ) ≤ u.eff.growRisk + u.eff.mergeRisk
@@ -827,9 +827,9 @@ theorem advance_risk_ge (S : GrowthState X) (u : StageInput X) :
     simp [advance]; ring
   linarith
 
-/-- **Ledger monotonicity along a trajectory** (unification of the
-typed nonnegativity with multi-cycle bookkeeping): over any run,
-the budget never grows and the protected risk never shrinks. -/
+/-- **Монотонность ledger вдоль траектории** (унификация
+типизированной неотрицательности с многоцикловой бухгалтерией): на любом прогоне
+бюджет не растёт, а защищённый риск не сокращается. -/
 theorem trajectory_ledgers_monotone (tr : Trajectory X) (t : ℕ)
     (ht : t ≤ tr.T) :
     (tr.state t).budget ≤ (tr.state 0).budget

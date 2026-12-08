@@ -8,20 +8,20 @@ import Hagi.Model.CEQuantized
 import Hagi.Runtime.TernaryExact
 
 /-!
-# CEGroupedScale — the grouped dyadic-scale canon
+# CEGroupedScale — канон группированных диадических масштабов
 
-Includes the `featureAbsSum` leaf and the packed-step payload
-section.  Namespaces unchanged.
+Включает лист `featureAbsSum` и секцию полезной нагрузки
+упакованного шага.  Пространства имён не изменены.
 -/
 
 /-!
-# The quantized safe step as an actual packed parameter payload
+# Квантованный безопасный шаг как фактическая полезная нагрузка параметров
 
-This module joins the quality-certified successor to the finite common-scale
-codec: the 16-bit object encodes the same parameters whose CE strictly
-decreases after quantization. Invalid blocks remain `None`. The witness is
-one explicit post-training payload, not a whole-training-memory result or
-an optimality claim for architecture, hardware, or held-out data.
+Этот модуль соединяет сертифицированного по качеству преемника с конечным кодеком
+общего масштаба: 16-битный объект кодирует те же параметры, чей CE строго
+убывает после квантования. Недопустимые блоки остаются `None`. Свидетель —
+одна явная полезная нагрузка после обучения, а не результат обо всей памяти обучения и
+не утверждение оптимальности архитектуры, оборудования или отложенных данных.
 -/
 
 set_option relaxedAutoImplicit false
@@ -35,8 +35,8 @@ noncomputable def rawSuccessor : EuclideanSpace ℝ (Fin 5) :=
   ceNextParameters CEQuantized.ceQuantWitnessFeatures 0 0
     (safeStepSize CEQuantized.ceQuantWitnessFeatures 0 0)
 
-/-- Real-to-trit conversion of the actual successor at the represented
-common level. -/
+/-- Преобразование фактического преемника из вещественного в трит на
+представленном общем уровне. -/
 noncomputable def encodedWord : Fin 5 → Fin 3 := fun j =>
   Hagi.Runtime.ternaryValueEncode
     (Hagi.Runtime.dyadicLevel Hagi.Runtime.knownSampleScale) (rawSuccessor.ofLp j)
@@ -52,8 +52,8 @@ noncomputable def decodeStep (block : BitVec 16) :
     WithLp.toLp 2 (fun j =>
       Hagi.Runtime.ternaryValueDecode (Hagi.Runtime.dyadicLevel p.1) (p.2 j))
 
-/-- The actual update encodes the same positive/negative/zero word as the
-codec witness, not an unrelated exemplar. -/
+/-- Фактическое обновление кодирует то же слово положительный/отрицательный/ноль, что и
+свидетель кодека, а не несвязанный образец. -/
 theorem encodedWord_eq_known : encodedWord = Hagi.Runtime.knownSampleWord := by
   change (fun j => Hagi.Runtime.ternaryValueEncode
     (Hagi.Runtime.dyadicLevel Hagi.Runtime.knownSampleScale)
@@ -74,8 +74,8 @@ theorem packedStep_payload : packedStep.toFin.val = 8311 := by
   rw [encodedWord_eq_known]
   exact Hagi.Runtime.knownSample_payload
 
-/-- The packed bytes decode to the actual ternary successor, not to a
-freshly chosen parameter vector. -/
+/-- Упакованные байты декодируются в фактический троичный преемник, а не во
+вновь выбранный вектор параметров. -/
 theorem decodeStep_packedStep : decodeStep packedStep =
     some (CEQuantized.ternaryCEParameters (1 / 4) rawSuccessor) := by
   unfold decodeStep packedStep
@@ -92,9 +92,9 @@ theorem decodeStep_packedStep : decodeStep packedStep =
   rw [Hagi.Runtime.ternaryValueDecode_encode,
     Hagi.Runtime.knownSampleScale_level]
 
-/-- The valid packed payload has a decoded parameter witness with actual
-strict CE descent. This is one explicit post-training result, not a claim
-about full training memory or universal model architecture optimality. -/
+/-- Допустимая упакованная полезная нагрузка имеет свидетеля декодированных параметров с фактическим
+строгим спуском CE. Это один явный результат после обучения, а не утверждение
+обо всей памяти обучения или оптимальности универсальной архитектуры модели. -/
 theorem decoded_packedStep_strict_descent :
     ∃ w : EuclideanSpace ℝ (Fin 5), decodeStep packedStep = some w ∧
       Hagi.ceOneHot 0 (ceLogits CEQuantized.ceQuantWitnessFeatures w) <
@@ -106,13 +106,13 @@ theorem decoded_packedStep_strict_descent :
 end Hagi.Model.CEPackedStep
 
 /-!
-# Exact finite selection among the 255 certified dyadic scales
+# Точный конечный выбор среди 255 сертифицированных диадических масштабов
 
-The selector minimizes the proved CE increase bound, not the true CE.
-Its 255 candidate score evaluations are not a FLOP count, and its 16-bit
-logical payload is not a physical memory measurement.  The implementation
-follows Mathlib's `Finset.exists_min_image` and the local `Classical.choose`
-pattern from `Hagi/Unified/ParetoExecution.lean`, without importing the
+Селектор минимизирует доказанную оценку роста CE, а не истинный CE.
+Его 255 вычислений счета кандидатов — не подсчёт флопов, а его 16-битная
+логическая полезная нагрузка — не измерение физической памяти.  Реализация
+следует `Finset.exists_min_image` из Mathlib и локальному шаблону `Classical.choose`
+из `Hagi/Unified/ParetoExecution.lean` без импорта слоя Unified.
 Unified layer.
 -/
 
@@ -128,8 +128,8 @@ noncomputable def scalePenalty {V : Type} [Fintype V] {d : ℕ}
     (k : Hagi.Runtime.DyadicScaleCode) : ℝ :=
   CEQuantized.ceQuantPenalty X w (Hagi.Runtime.dyadicLevel k)
 
-/-- Both actual observed and saturation-aware structural penalties are
-nonnegative, including for arbitrary feature data and saturated inputs. -/
+/-- И фактически наблюдаемый, и учитывающий насыщение структурный штрафы
+неотрицательны, в том числе для произвольных данных признаков и насыщенных входов. -/
 theorem scalePenalty_nonneg {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (w : EuclideanSpace ℝ (Fin d))
     (k : Hagi.Runtime.DyadicScaleCode) : 0 ≤ scalePenalty X w k := by
@@ -142,8 +142,8 @@ theorem scalePenalty_nonneg {V : Type} [Fintype V] {d : ℕ}
 /-- Number of candidate scores compared by finite scale selection. -/
 def scaleEvaluationCount : ℕ := Fintype.card Hagi.Runtime.DyadicScaleCode
 
-/-- The complete finite candidate class has 255 entries; this theorem does
-not count arithmetic instructions inside each score evaluation. -/
+/-- Полный конечный класс кандидатов содержит 255 элементов; эта теорема
+не считает арифметические инструкции внутри каждого вычисления счета. -/
 theorem scaleEvaluationCount_eq : scaleEvaluationCount = 255 := by
   norm_num [scaleEvaluationCount, Hagi.Runtime.DyadicScaleCode]
 
@@ -156,8 +156,8 @@ noncomputable def selectedScale {V : Type} [Fintype V] {d : ℕ}
       (scalePenalty X w)
       ⟨Hagi.Runtime.knownSampleScale, Finset.mem_univ _⟩)
 
-/-- The chosen code belongs to the complete finite set and attains its
-minimum penalty. -/
+/-- Выбранный код принадлежит полному конечному множеству и достигает его
+минимального штрафа. -/
 theorem selectedScale_spec {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (w : EuclideanSpace ℝ (Fin d)) :
     selectedScale X w ∈ (Finset.univ : Finset Hagi.Runtime.DyadicScaleCode) ∧
@@ -181,8 +181,8 @@ theorem selectedScale_level_pos {V : Type} [Fintype V] {d : ℕ}
     0 < Hagi.Runtime.dyadicLevel (selectedScale X w) :=
   Hagi.Runtime.dyadicLevel_pos _
 
-/-- The selected actual quantized successor satisfies the minimized
-certified CE-increase bound; this is not a minimum-CE assertion. -/
+/-- Выбранный фактический квантованный преемник удовлетворяет минимизированной
+сертифицированной оценке роста CE; это не утверждение о минимальном CE. -/
 theorem selectedScale_ce_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (t : V) (w : EuclideanSpace ℝ (Fin d)) :
     Hagi.ceOneHot t (ceLogits X (CEQuantized.ternaryCEParameters
@@ -205,8 +205,8 @@ theorem selectedScale_strict_margin_of_exists {V : Type} [Fintype V]
   exact lt_of_le_of_lt
     (selectedScale_score_le X (ceNextParameters X θ t (safeStepSize X θ t)) k) hk
 
-/-- Conditional actual strict CE descent for the general safe successor.
-Without the displayed candidate existence premise no descent is claimed. -/
+/-- Условный фактический строгий спуск CE для общего безопасного преемника.
+Без отображённой посылки существования кандидата спуск не утверждается. -/
 theorem selectedScale_strict_descent_of_exists {V : Type} [Fintype V]
     [Nonempty V] {d : ℕ} (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -226,16 +226,16 @@ theorem selectedScale_strict_descent_of_exists {V : Type} [Fintype V]
   · exact hr
   · exact selectedScale_strict_margin_of_exists X θ t h
 
-/-- The known code 31 has zero certified penalty for the actual witness
-successor, by the observed-penalty calculation above. -/
+/-- Известный код 31 имеет нулевой сертифицированный штраф для фактического преемника-свидетеля
+по вычислению наблюдаемого штрафа выше. -/
 theorem ceQuantWitness_knownSampleScale_score :
     scalePenalty CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor
       Hagi.Runtime.knownSampleScale = 0 := by
   rw [scalePenalty, Hagi.Runtime.knownSampleScale_level]
   exact CEQuantized.ceQuantWitness_ceQuantPenalty
 
-/-- The chosen witness score is exactly zero: minimal above the zero score
-of code 31 and nonnegative below.  The selected code itself is not fixed. -/
+/-- Счёт выбранного свидетеля в точности ноль: минимален над нулевым счётом
+кода 31 и неотрицателен под ним.  Сам выбранный код не фиксирован. -/
 theorem ceQuantWitness_selectedScale_score :
     scalePenalty CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor
       (selectedScale CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor) = 0 := by
@@ -273,8 +273,8 @@ theorem ceQuantWitness_selectedScale_strict_descent :
     norm_num
   · exact ceQuantWitness_selectedScale_strict_margin
 
-/-- The real 16-bit payload containing the selected scale and the actual
-raw successor's exact ternary word at that same scale. -/
+/-- Вещественная 16-битная полезная нагрузка, содержащая выбранный масштаб и точное
+троичное слово фактического сырого преемника на том же масштабе. -/
 noncomputable def packedSelected : BitVec 16 :=
   Hagi.Runtime.dyadicBlock
     (selectedScale CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor)
@@ -283,8 +283,8 @@ noncomputable def packedSelected : BitVec 16 :=
         (selectedScale CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor))
       (CEPackedStep.rawSuccessor.ofLp j))
 
-/-- Decoding the selected payload returns precisely the selected quantized
-parameters, retaining the common scale across encoding and decoding. -/
+/-- Декодирование выбранной полезной нагрузки возвращает именно выбранные квантованные
+параметры, сохраняя общий масштаб между кодированием и декодированием. -/
 theorem decodeStep_packedSelected : CEPackedStep.decodeStep packedSelected =
     some (CEQuantized.ternaryCEParameters
       (Hagi.Runtime.dyadicLevel
@@ -312,10 +312,10 @@ theorem decoded_packedSelected_strict_descent :
 end Hagi.Model.CEScaleSelection
 
 /-!
-# Feature absolute mass leaf
+# Лист абсолютной массы признаков
 
-The single Mathlib-only definition `featureAbsSum` that the batch
-descent common part consumes.
+Единственное определение только на Mathlib `featureAbsSum`, которое потребляет
+общая часть батчевого спуска.
 -/
 
 set_option relaxedAutoImplicit false
@@ -324,8 +324,8 @@ open scoped Matrix
 
 namespace Hagi.Model.CEGroupedScale
 
-/-- Full absolute feature mass.  No within-block factor is substituted
-for the full sum over all feature columns and all logits. -/
+/-- Полная абсолютная масса признаков.  Никакой внутриблочный множитель не подставляется
+вместо полной суммы по всем столбцам признаков и всем логитам. -/
 noncomputable def featureAbsSum {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) : ℝ :=
   ∑ v, ∑ j, |X v j|
@@ -333,20 +333,20 @@ noncomputable def featureAbsSum {V : Type} [Fintype V] {d : ℕ}
 end Hagi.Model.CEGroupedScale
 
 /-!
-# Independent finite scales for disjoint five-weight blocks
+# Независимые конечные масштабы для непересекающихся блоков из пяти весов
 
-For an explicit equivalence between `Fin G × Fin 5` and `Fin (5 * G)`,
-each block gets one of the 255 existing positive dyadic levels.  Every
-local score uses the same raw baseline.  Their sum is a certified upper
-bound for one actual joint update, not an exact global observed error and
-not the minimum of true cross-entropy.
+Для явной эквивалентности между `Fin G × Fin 5` и `Fin (5 * G)`
+каждый блок получает один из 255 существующих положительных диадических уровней.  Каждый
+локальный счёт использует одну и ту же сырую базу.  Их сумма — сертифицированная верхняя
+оценка одного фактического совместного обновления, а не точная глобальная наблюдаемая ошибка и
+не минимум истинной перекрёстной энтропии.
 
-The two error views adapt `Model/CEQuantized.lean` to disjoint blocks.  Reindexing uses
-Mathlib's verified `finProdFinEquiv` (`Logic/Equiv/Fin/Basic.lean`) and
-`Equiv.sum_comp`.  `localEvaluationCount` counts mathematical score
-calls, not FLOPs or time; `groupPayloadBits` counts the logical fixed-width
-codec payload, not physical memory or an entropy-optimal aggregate code.
-The carrier consists only of complete multiples of five.
+Два представления ошибки адаптируют `Model/CEQuantized.lean` к непересекающимся блокам.  Переиндексация использует
+проверенную `finProdFinEquiv` из Mathlib (`Logic/Equiv/Fin/Basic.lean`) и
+`Equiv.sum_comp`.  `localEvaluationCount` считает вызовы математического счёта,
+а не флопы или время; `groupPayloadBits` считает логическую полезную нагрузку кодека
+фиксированной ширины, а не физическую память или энтропийно-оптимальный агрегированный код.
+Носитель состоит только из полных кратных пяти.
 -/
 
 set_option relaxedAutoImplicit false
@@ -358,8 +358,8 @@ namespace Hagi.Model.CEGroupedScale
 
 open Hagi.Model
 
-/-- The explicit indexing convention: product coordinates are group first
-and within-block coordinate second.  No identity-index assumption is made. -/
+/-- Явное соглашение об индексации: сначала координата группы,
+затем внутриблочная координата.  Никакого предположения об индексе тождественности не делается. -/
 noncomputable def blockParameters {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G)
@@ -396,8 +396,8 @@ noncomputable def jointParameters {G : ℕ}
     (blockParameters e w g k).ofLp (e (h, i)) = w.ofLp (e (h, i)) := by
   simp [blockParameters, hgh]
 
-/-- A joint update uses exactly the scale assigned to the coordinate's
-block, including when other blocks have different scales. -/
+/-- Совместное обновление использует в точности масштаб, назначенный блоку
+координаты, в том числе когда другие блоки имеют иные масштабы. -/
 @[simp] theorem jointParameters_own {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -408,8 +408,8 @@ block, including when other blocks have different scales. -/
         (w.ofLp (e (g, i))) := by
   simp [jointParameters]
 
-/-- Exact noninterference at each raw coordinate: all local displacements,
-computed from the same `w`, add to the joint displacement. -/
+/-- Точная невмешательство на каждой сырой координате: все локальные смещения,
+вычисленные из одного и того же `w`, складываются в совместное смещение. -/
 theorem joint_sub_eq_sum_blocks {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -436,8 +436,8 @@ theorem ceLogits_sub_eq_sum {V : Type} [Fintype V] {d : ℕ}
   intro j _hj
   ring
 
-/-- The complete joint logit displacement is exactly the sum of the block
-logit displacements; this identity precedes and does not use CE estimates. -/
+/-- Полное совместное смещение логитов — в точности сумма смещений логитов
+блоков; это тождество предшествует оценкам CE и не использует их. -/
 theorem ceLogits_joint_sub_eq_sum_blocks {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -467,8 +467,8 @@ noncomputable def blockWeights {G : ℕ}
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) : Fin 5 → ℝ :=
   fun i => w.ofLp (e (g, i))
 
-/- `featureAbsSum` is defined in the leaf section above (same
-namespace). -/
+/- `featureAbsSum` определена в секции листа выше (то же
+пространство имён). -/
 
 /-- Twice the actual sum of absolute logit changes of one block. -/
 noncomputable def groupObservedPenalty {G : ℕ} {V : Type} [Fintype V]
@@ -486,8 +486,8 @@ noncomputable def groupStructuralPenalty {G : ℕ} {V : Type} [Fintype V]
     Real.sqrt (5 * (Hagi.Runtime.dyadicLevel k / 2) ^ 2 +
       Hagi.Runtime.satTail (Hagi.Runtime.dyadicLevel k) (blockWeights e w g))
 
-/-- The certified local objective: the minimum of two independently
-proved upper bounds, not an exact local CE change. -/
+/-- Сертифицированная локальная целевая функция: минимум двух независимо
+доказанных верхних оценок, а не точное локальное изменение CE. -/
 noncomputable def blockPenalty {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G)
@@ -529,8 +529,8 @@ theorem ceLogits_block_sub_eq_five {G : ℕ} {V : Type} [Fintype V]
       rw [blockParameters_own]
       rfl
 
-/-- One actual coordinate error is bounded by the five-dimensional
-squared-error budget; saturation has not yet been idealized away. -/
+/-- Одна фактическая ошибка координаты ограничена пятимерным
+бюджетом квадратичной ошибки; насыщение ещё не идеализировано. -/
 theorem abs_qTern_block_le_sqrt {G : ℕ}
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) (s : ℝ) (i : Fin 5) :
@@ -595,8 +595,8 @@ theorem abs_blockLogit_le_sqrt {G : ℕ} {V : Type} [Fintype V]
         Hagi.Runtime.qTern (Hagi.Runtime.dyadicLevel k) (blockWeights e w g j)) ^ 2) :=
       mul_le_mul_of_nonneg_right (blockFeatureAbs_le e X g v) (Real.sqrt_nonneg _)
 
-/-- Both actual error views yield the same certified structural score with
-the five-cell factor, using the proved saturating-quantizer split. -/
+/-- Оба фактических представления ошибки дают один и тот же сертифицированный структурный счёт с
+множителем из пяти ячеек, используя доказанное разбиение насыщающего квантователя. -/
 theorem abs_blockLogit_le_structural_half {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G)
@@ -652,8 +652,8 @@ theorem groupStructuralPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
   unfold groupStructuralPenalty featureAbsSum
   positivity
 
-/-- Taking the minimum preserves nonnegativity because both branches are
-nonnegative; this is not a signed exact-error calculation. -/
+/-- Взятие минимума сохраняет неотрицательность, так как обе ветви
+неотрицательны; это не знаковое вычисление точной ошибки. -/
 theorem blockPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G)
@@ -675,9 +675,9 @@ theorem abs_blockLogit_le_blockPenalty_half {G : ℕ} {V : Type} [Fintype V]
   · rw [blockPenalty, min_eq_right h]
     exact abs_blockLogit_le_structural_half e X w g k v
 
-/-- Full one-hot CE bound for the actual joint update.  The proof is the
-exact global logit identity, the triangle inequality and the existing
-`ceOneHot_le_of_abs_sub_le`; local CE values are never added. -/
+/-- Полная оценка CE для one-hot фактического совместного обновления.  Доказательство — это
+точное глобальное тождество логитов, неравенство треугольника и существующая
+`ceOneHot_le_of_abs_sub_le`; локальные значения CE никогда не складываются. -/
 theorem ceOneHot_joint_le_blockPenalties {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -711,8 +711,8 @@ theorem ceOneHot_joint_le_blockPenalties {G : ℕ} {V : Type} [Fintype V]
   rw [htwice] at hce
   exact hce
 
-/-- Independently choose one exact finite minimizer per block.  The
-universal finite set is all 255 codes; the sample is nonemptiness only. -/
+/-- Независимый выбор одного точного конечного минимизатора на блок.  Универсальное
+конечное множество — все 255 кодов; образец — лишь непустота. -/
 noncomputable def selectedGroupScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) :
@@ -722,8 +722,8 @@ noncomputable def selectedGroupScales {G : ℕ} {V : Type} [Fintype V]
       (blockPenalty e X w g)
       ⟨Hagi.Runtime.knownSampleScale, Finset.mem_univ _⟩)
 
-/-- Every selected code belongs to the full 255-element code family and
-attains that block's minimum declared certified objective. -/
+/-- Каждый выбранный код принадлежит полному семейству из 255 кодов и
+достигает минимума объявленной сертифицированной целевой функции этого блока. -/
 theorem selectedGroupScales_spec {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -746,9 +746,9 @@ theorem selectedGroupScales_score_le {G : ℕ} {V : Type} [Fintype V]
       blockPenalty e X w g k :=
   (selectedGroupScales_spec e X w g).2 k (Finset.mem_univ k)
 
-/-- Exact minimization of the separable certificate over every assignment.
-This is not a claim that true CE or the best joint structural bound is
-minimized, and no enumeration of the joint family is performed. -/
+/-- Точная минимизация сепарабельного сертификата по всем назначениям.
+Это не утверждение, что истинный CE или наилучшая совместная структурная оценка
+минимизированы, и перечисление совместного семейства не выполняется. -/
 theorem selectedGroupScales_total_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -775,8 +775,8 @@ theorem selectedGroupScales_total_nonneg {G : ℕ} {V : Type} [Fintype V]
   intro g _hg
   exact blockPenalty_nonneg e X w g _
 
-/-- Number of mathematical joint scale assignments in the complete finite
-family.  The selection algorithm does not enumerate this many objects. -/
+/-- Число математических совместных назначений масштабов в полном конечном
+семействе.  Алгоритм выбора не перечисляет столько объектов. -/
 def jointCandidateCount (G : ℕ) : ℕ := 255 ^ G
 
 /-- The joint count is the cardinality of all code assignments. -/
@@ -785,8 +785,8 @@ theorem jointCandidateCount_eq_card (G : ℕ) :
       Fintype.card (Fin G → Hagi.Runtime.DyadicScaleCode) := by
   simp [jointCandidateCount]
 
-/-- Number of local score evaluations in the explicit independent search
-model: one per group and code, not a FLOP, instruction or timing claim. -/
+/-- Число вычислений локального счёта в явной модели независимого поиска:
+одно на группу и код, а не утверждение о флопах, инструкциях или времени. -/
 def localEvaluationCount (G : ℕ) : ℕ := G * 255
 
 /-- The evaluation count is the cardinality of all group/code pairs. -/
@@ -820,8 +820,8 @@ private lemma le_twoFiftyFive_pow {G : ℕ} (hG : 0 < G) : G ≤ 255 ^ (G - 1) :
       simp only [Nat.add_sub_cancel]
       omega
 
-/-- Independent local searches use no more mathematical score evaluations
-than there are assignments in the complete joint candidate family. -/
+/-- Независимые локальные поиски используют не больше вычислений математического счёта,
+чем назначений в полном совместном семействе кандидатов. -/
 theorem localEvaluationCount_le_jointCandidateCount {G : ℕ} (hG : 0 < G) :
     localEvaluationCount G ≤ jointCandidateCount G := by
   unfold localEvaluationCount jointCandidateCount
@@ -841,8 +841,8 @@ private lemma succ_add_three_le_twoFiftyFive_pow (n : ℕ) : n + 3 ≤ 255 ^ (n 
       Nat.pow_le_pow_right (by norm_num) (by omega)
     omega
 
-/-- With at least two groups, independent local searches use strictly fewer
-mathematical score evaluations than the complete joint candidate count. -/
+/-- При не менее чем двух группах независимые локальные поиски используют строго меньше
+вычислений математического счёта, чем полное число совместных кандидатов. -/
 theorem localEvaluationCount_lt_jointCandidateCount {G : ℕ} (hG : 2 ≤ G) :
     localEvaluationCount G < jointCandidateCount G := by
   unfold localEvaluationCount jointCandidateCount
@@ -854,15 +854,15 @@ theorem localEvaluationCount_lt_jointCandidateCount {G : ℕ} (hG : 2 ≤ G) :
     _ ≤ 255 ^ (n + 1) * 255 := Nat.mul_le_mul_right 255 hs
     _ = 255 ^ (n + 2) := (Nat.pow_succ _ _).symm
 
-/-- A named bit counter for `5 * G` reference weights, each charged 64
-bits.  It is not a model of native storage or total training memory. -/
+/-- Именованный счётчик бит для `5 * G` опорных весов, по 64
+бит на каждый.  Это не модель нативного хранения или всей памяти обучения. -/
 def groupReference64BitCounter (G : ℕ) : ℕ := (5 * G) * 64
 
 /-- One actual 16-bit word per group in the fixed-width block codec. -/
 def groupPayloadBits (G : ℕ) : ℕ := 16 * G
 
-/-- The logical block payload is smaller than the separately named
-64-bit-per-weight reference counter for every nonempty block family. -/
+/-- Логическая полезная нагрузка блока меньше отдельно именованного
+опорного счётчика 64 бита на вес для любого непустого семейства блоков. -/
 theorem groupPayloadBits_lt_groupReference64BitCounter {G : ℕ} (hG : 0 < G) :
     groupPayloadBits G < groupReference64BitCounter G := by
   unfold groupPayloadBits groupReference64BitCounter
@@ -872,8 +872,8 @@ theorem groupPayloadBits_lt_groupReference64BitCounter {G : ℕ} (hG : 0 < G) :
 theorem groupPayloadBits_zero : groupPayloadBits 0 = 0 := by
   norm_num [groupPayloadBits]
 
-/-- Any eligible full assignment makes the independently selected total
-certified penalty eligible by the proved total minimum. -/
+/-- Любое допустимое полное назначение делает независимо выбранный суммарный
+сертифицированный штраф допустимым благодаря доказанному общему минимуму. -/
 theorem selectedGroupScales_strict_margin_of_exists {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (θ : EuclideanSpace ℝ (Fin (5 * G)))
@@ -892,9 +892,9 @@ theorem selectedGroupScales_strict_margin_of_exists {G : ℕ} {V : Type}
     (selectedGroupScales_total_le e X
       (ceNextParameters X θ t (safeStepSize X θ t)) scales) hscales
 
-/-- Conditional strict CE descent of the actual selected joint successor.
-Without the existence premise there is no strict descent claim, and no
-converse or raw-CE minimization is asserted. -/
+/-- Условный строгий спуск CE фактического выбранного совместного преемника.
+Без посылки существования нет утверждения строгого спуска, и
+не утверждается ни обратное, ни минимизация сырого CE. -/
 theorem selectedGroupScales_strict_descent_of_exists {G : ℕ} {V : Type}
     [Fintype V] [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (θ : EuclideanSpace ℝ (Fin (5 * G)))
@@ -926,8 +926,8 @@ noncomputable def quantizedBlock {G : ℕ}
   WithLp.toLp 2 (fun i =>
     Hagi.Runtime.qTern (Hagi.Runtime.dyadicLevel k) (blockWeights e w g i))
 
-/-- Each selected scale is packed together with the word obtained from
-the same raw block and the same selected level, via the existing codec. -/
+/-- Каждый выбранный масштаб упакован вместе со словом, полученным из
+того же сырого блока и того же выбранного уровня, через существующий кодек. -/
 noncomputable def packedBlocks {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) : Fin G → BitVec 16 := fun g =>
@@ -936,9 +936,9 @@ noncomputable def packedBlocks {G : ℕ} {V : Type} [Fintype V]
       (Hagi.Runtime.dyadicLevel (selectedGroupScales e X w g))
       (blockWeights e w g i))
 
-/-- Every packed group decodes through `CEPackedStep.decodeStep` to
-exactly the actual selected quantized five-cell parameters, or to `none`
-only for invalid external inputs not produced by this encoder. -/
+/-- Каждая упакованная группа декодируется через `CEPackedStep.decodeStep` в
+точности фактические выбранные квантованные параметры из пяти ячеек или в `none`
+только для недопустимых внешних входов, не порождаемых этим кодировщиком. -/
 theorem decodeStep_packedBlocks {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -951,9 +951,9 @@ theorem decodeStep_packedBlocks {G : ℕ} {V : Type} [Fintype V]
   ext i
   exact Hagi.Runtime.ternaryValueDecode_encode _ _
 
-/-- Equivalence-coordinate compatibility: decoded/real block value `i`
-is exactly the joint update at `e (g, i)`, with no scale or payload
-reassociation between different groups. -/
+/-- Совместимость по координатам эквивалентности: декодированное/вещественное значение блока `i`
+— в точности совместное обновление в `e (g, i)`, без переассоциации масштабов
+или полезной нагрузки между разными группами. -/
 theorem jointParameters_selected_eq_quantizedBlock {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ)
@@ -963,9 +963,9 @@ theorem jointParameters_selected_eq_quantizedBlock {G : ℕ} {V : Type}
   rw [jointParameters_own]
   rfl
 
-/-- The canonical group-first equivalence.  Mathlib's product equivalence
-lands in `Fin (G * 5)` and maps `(g,i)` to `i + 5*g`; `finCongr` performs
-only the required commutativity cast to the primary `Fin (5 * G)` carrier. -/
+/-- Каноническая эквивалентность «группа первой».  Произведение эквивалентностей Mathlib
+приземляется в `Fin (G * 5)` и отображает `(g,i)` в `i + 5*g`; `finCongr` выполняет
+лишь необходимое коммутативное приведение к основному носителю `Fin (5 * G)`. -/
 def canonicalBlockEquiv (G : ℕ) : (Fin G × Fin 5) ≃ Fin (5 * G) :=
   finProdFinEquiv.trans (finCongr (Nat.mul_comm G 5))
 
@@ -974,8 +974,8 @@ theorem canonicalBlockEquiv_one_apply (i : Fin 5) :
     canonicalBlockEquiv 1 (0, i) = i := by
   rfl
 
-/-- For one block the local update is exactly the existing common-scale
-quantizer, under the canonical equivalence. -/
+/-- Для одного блока локальное обновление — в точности существующий квантователь
+общего масштаба при канонической эквивалентности. -/
 theorem blockParameters_one_eq_ternaryCEParameters
     (w : EuclideanSpace ℝ (Fin (5 * 1))) (g : Fin 1)
     (k : Hagi.Runtime.DyadicScaleCode) :
@@ -990,8 +990,8 @@ theorem blockParameters_one_eq_ternaryCEParameters
   rw [blockParameters_own, canonicalBlockEquiv_one_apply]
   rfl
 
-/-- The known code fixes the actual raw successor on the
-one-block witness. -/
+/-- Известный код фиксирует фактического сырого преемника на
+свидетеле одного блока. -/
 theorem ceQuantWitness_blockParameters_knownSample (g : Fin 1) :
     blockParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor g
       Hagi.Runtime.knownSampleScale = CEPackedStep.rawSuccessor := by
@@ -999,8 +999,8 @@ theorem ceQuantWitness_blockParameters_knownSample (g : Fin 1) :
     Hagi.Runtime.knownSampleScale_level]
   exact CEQuantized.ceQuantWitness_ternaryCEParameters
 
-/-- Code 31 has zero declared local certificate through its actual
-observed branch.  The selected code is deliberately not identified. -/
+/-- Код 31 имеет нулевой объявленный локальный сертификат через свою фактическую
+наблюдаемую ветвь.  Выбранный код намеренно не идентифицируется. -/
 theorem ceQuantWitness_knownSample_blockPenalty (g : Fin 1) :
     blockPenalty (canonicalBlockEquiv 1) CEQuantized.ceQuantWitnessFeatures
       CEPackedStep.rawSuccessor g Hagi.Runtime.knownSampleScale = 0 := by
@@ -1015,8 +1015,8 @@ theorem ceQuantWitness_knownSample_blockPenalty (g : Fin 1) :
       CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor g
       Hagi.Runtime.knownSampleScale)]
 
-/-- Whichever code the exact finite selector chooses, its local witness
-penalty is zero by the minimum bound and nonnegativity. -/
+/-- Какой бы код ни выбрал точный конечный селектор, штраф его локального свидетеля
+равен нулю благодаря оценке минимума и неотрицательности. -/
 theorem ceQuantWitness_selectedGroupScale_score (g : Fin 1) :
     blockPenalty (canonicalBlockEquiv 1) CEQuantized.ceQuantWitnessFeatures
       CEPackedStep.rawSuccessor g
@@ -1029,9 +1029,9 @@ theorem ceQuantWitness_selectedGroupScale_score (g : Fin 1) :
       (ceQuantWitness_knownSample_blockPenalty g)
   · exact blockPenalty_nonneg _ _ _ _ _
 
-/-- The actual one-block joint selected successor strictly decreases CE.
-The eligible assignment is the constant known-sample assignment; no claim
-is made that the minimizer returns that assignment. -/
+/-- Фактический совместный выбранный преемник одного блока строго уменьшает CE.
+Допустимое назначение — постоянное назначение известного образца; не утверждается,
+что минимизатор возвращает именно это назначение. -/
 theorem ceQuantWitness_selectedGroupScales_strict_descent :
     Hagi.ceOneHot 0 (ceLogits CEQuantized.ceQuantWitnessFeatures
         (jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
@@ -1051,8 +1051,8 @@ theorem ceQuantWitness_selectedGroupScales_strict_descent :
       CEQuantized.ceQuantWitness_alignment, CEQuantized.ceQuantWitness_range]
     norm_num
 
-/-- On one block the full selected joint parameter vector is exactly the
-quantized block represented by its packed payload. -/
+/-- На одном блоке полный выбранный совместный вектор параметров — в точности
+квантованный блок, представленный его упакованной полезной нагрузкой. -/
 theorem ceQuantWitness_joint_selected_eq_quantizedBlock (g : Fin 1) :
     jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
         (selectedGroupScales (canonicalBlockEquiv 1)
@@ -1068,8 +1068,8 @@ theorem ceQuantWitness_joint_selected_eq_quantizedBlock (g : Fin 1) :
   subst h
   rw [jointParameters_selected_eq_quantizedBlock, canonicalBlockEquiv_one_apply]
 
-/-- A real packed block itself supplies a decoded one-block parameter
-vector with the strict CE descent proved above. -/
+/-- Сам вещественный упакованный блок даёт декодированный вектор параметров одного
+блока со строгим спуском CE, доказанным выше. -/
 theorem ceQuantWitness_decoded_packedBlock_strict_descent :
     ∃ decoded_w : EuclideanSpace ℝ (Fin 5),
       CEPackedStep.decodeStep
@@ -1086,20 +1086,20 @@ theorem ceQuantWitness_decoded_packedBlock_strict_descent :
   · exact ceQuantWitness_selectedGroupScales_strict_descent
 
 
-/-! ## Computable per-block scale selector
+/-! ## Вычислимый селектор масштабов на блок
 
-The executable counterpart of `selectedGroupScales`: an explicit
-`List.foldl` argmin over all 255 dyadic codes, seeded at
-`knownSampleScale` (the same nonemptiness witness as the choose-based
-canon).  Honesty: the comparison on ℝ is classical, so the definition
-stays `noncomputable`, but the selection ALGORITHM is an explicit
-finite fold over concrete data — not a choice operator.  The bridge to
-the canon is COST EQUALITY (penalties equal, minimizing codes possibly
-different on ties — the `finiteSelection` cost-bridge pattern). -/
+Исполняемый аналог `selectedGroupScales`: явный argmin через
+`List.foldl` по всем 255 диадическим кодам с затравкой в
+`knownSampleScale` (тот же свидетель непустоты, что у канона на choose).
+Честность: сравнение на ℝ классическое, поэтому определение
+остаётся `noncomputable`, но АЛГОРИТМ выбора — явный конечный
+сворот по конкретным данным, а не оператор выбора.  Мост к канону —
+РАВЕНСТВО СТОИМОСТИ (штрафы равны, минимизирующие коды могут отличаться
+при ничьих — шаблон моста по стоимости `finiteSelection`). -/
 
 open Classical in
-/-- Fold invariant of the explicit argmin: the folded seed attains the
-minimum of `f` over the seed and the whole traversed list. -/
+/-- Инвариант сворта явного argmin: свёрнутая затравка достигает
+минимума `f` по затравке и всему пройденному списку. -/
 theorem foldl_argmin_inv (f : Hagi.Runtime.DyadicScaleCode → ℝ)
     (l : List Hagi.Runtime.DyadicScaleCode) :
     ∀ seed : Hagi.Runtime.DyadicScaleCode,
@@ -1127,8 +1127,8 @@ theorem foldl_argmin_inv (f : Hagi.Runtime.DyadicScaleCode → ℝ)
     · exact h2 k hk'
 
 open Classical in
-/-- The executable per-block scale selector: an explicit foldl argmin
-over all 255 dyadic codes, seeded at `knownSampleScale`. -/
+/-- Исполняемый селектор масштабов на блок: явный argmin через foldl
+по всем 255 диадическим кодам с затравкой в `knownSampleScale`. -/
 noncomputable def selectedGroupScalesExec {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -1138,8 +1138,8 @@ noncomputable def selectedGroupScalesExec {G : ℕ} {V : Type} [Fintype V]
       if blockPenalty e X w g k < blockPenalty e X w g acc then k else acc)
     Hagi.Runtime.knownSampleScale
 
-/-- The exec selector's block score is no larger than any candidate's
-— same shape as `selectedGroupScales_score_le`. -/
+/-- Счёт блока у exec-селектора не больше, чем у любого кандидата
+— та же форма, что `selectedGroupScales_score_le`. -/
 theorem selectedGroupScalesExec_score_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G)
@@ -1150,9 +1150,9 @@ theorem selectedGroupScalesExec_score_le {G : ℕ} {V : Type} [Fintype V]
     Hagi.Runtime.knownSampleScale).2 k (List.mem_finRange (n := 255) k)
   exact this
 
-/-- COST EQUALITY with the choose-based canon (the honest tie-tolerant
-form: identical penalties, possibly different minimizing codes — the
-`finiteSelection` cost-bridge pattern). -/
+/-- РАВЕНСТВО СТОИМОСТИ с каноном на choose (честная форма,
+толерантная к ничьим: одинаковые штрафы, возможно разные минимизирующие коды —
+шаблон моста по стоимости `finiteSelection`). -/
 theorem selectedGroupScalesExec_cost_eq {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -1162,8 +1162,8 @@ theorem selectedGroupScalesExec_cost_eq {G : ℕ} {V : Type} [Fintype V]
     (selectedGroupScalesExec_score_le e X w g (selectedGroupScales e X w g))
     (selectedGroupScales_score_le e X w g (selectedGroupScalesExec e X w g))
 
-/-- Executable total: the separable certificate bound holds verbatim
-for the exec selector. -/
+/-- Исполняемый итог: оценка сепарабельного сертификата дословно
+выполняется для exec-селектора. -/
 theorem selectedGroupScalesExec_total_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))

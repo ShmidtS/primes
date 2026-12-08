@@ -7,77 +7,77 @@ import Hagi.Theory.MasterTheorem
 import Hagi.State.TrainTrajectory
 
 /-!
-# Alternating joint update — piecewise-certified trajectory with phase guards
+# Чередующееся совместное обновление — кусочно-сертифицированная траектория с фазовыми гейтами
 
-This LOOSENS the limit `crmsm_joint_separation`
-through an ALTERNATING schedule. The extractor updates RARELY
-(at phase boundaries, every `K` steps, period) and is
-admitted only through a re-certification gate; between boundaries
-the extractor is FROZEN, so the head-descent theorems (via
-the wiring, master steps) apply VERBATIM — the
-separation lemma's precondition holds by FREEZING, not by equality
-of a joint update. Each round's guarantee is
-conditional on the frozen other side.
+Это ОСЛАБЛЯЕТ предел `crmsm_joint_separation`
+через ЧЕРЕДУЮЩЕЕСЯ расписание. Экстрактор обновляется РЕДКО
+(на границах фаз, каждые `K` шагов, период) и
+допускается только через гейт повторной сертификации; между границами
+экстрактор ЗАМОРОЖЕН, поэтому теоремы спуска head (через
+связку, мастер-шаги) применимы ДОСЛОВНО — предусловие
+леммы о разделении выполняется благодаря ЗАМОРОЗКЕ, а не равенству
+совместного обновления. Гарантия каждого раунда
+условна по замороженной другой стороне.
 
-## What this module proves
+## Что доказывает этот модуль
 
-- WITHIN a phase (`HeadPhase`, `head_phase_certified`,
-  `head_phase_bound`): at a frozen extractor every head step
-  carries `HeadControl` (the bridge applies unchanged) and
-  the phase telescopes the universal drops.
-- AT a boundary (`ExtractorBoundary`, `extractor_phase_admitted`,
-  `boundary_refusal_freezes`): the extractor may move ONLY through
-  the admission rule (no free-floating decision; non-positive
-  margin ⇒ refuse), ONLY at multiples of the schedule period `K`,
-  and the loss change across the boundary is bounded by an
-  explicit premise `delta ≥ 0`. Refusal freezes the extractor —
-  the next phase proceeds at the SAME extractor, so the head
-  theorems apply again (safe degradation, NOT a deadlock).
-- OVER the whole trajectory (`AlternatingTrajectory`,
-  `alternating_trajectory_bound`): the full objective is bounded
-  by start − Σ certified drops + Σ penalties + Σ boundary damages
-  (telescope over the kind discipline).
+- ВНУТРИ фазы (`HeadPhase`, `head_phase_certified`,
+  `head_phase_bound`): при замороженном экстракторе каждый шаг head
+  несёт `HeadControl` (мост применяется без изменений), и
+  фаза телескопически суммирует универсальные падения.
+- НА границе (`ExtractorBoundary`, `extractor_phase_admitted`,
+  `boundary_refusal_freezes`): экстрактор может сдвигаться ТОЛЬКО через
+  правило допуска (никаких свободно плавающих решений; неположительная
+  маржа ⇒ отказ), ТОЛЬКО в кратных периода расписания `K`,
+  а изменение loss через границу ограничено явной
+  посылкой `delta ≥ 0`. Отказ замораживает экстрактор —
+  следующая фаза идёт при ТОМ ЖЕ экстракторе, так что теоремы
+  для head применимы снова (безопасная деградация, а НЕ тупик).
+- ПО всей траектории (`AlternatingTrajectory`,
+  `alternating_trajectory_bound`): полная цель ограничена
+  старт − Σ сертифицированных падений + Σ штрафов + Σ повреждений на границах
+  (телескоп по дисциплине видов шагов).
 
-## What this module does NOT prove
+## Чего этот модуль НЕ доказывает
 
-`crmsm_joint_separation` is INTENTIONALLY untouched: a
-SIMULTANEOUS single-step joint extractor+head update remains
-uncovered. What alternating achieves is the PIECEWISE-CERTIFIED
-trajectory above; it is a partial result, not a
-replacement of it.
+`crmsm_joint_separation` НАМЕРЕННО не затронут: одновременное
+одношаговое совместное обновление экстрактора+head остаётся
+непокрытым. Чередование даёт кусочно-сертифицированную
+траекторию выше; это частичный результат, а не её замена.
+замена этой теоремы.
 
-## Honesty pins
+## Штырьки честности
 
-- **Damage bound is a PREMISE, with a DERIVED counterpart.**
-  `delta` is a per-boundary binder `fullObjective s' ≤
-  fullObjective s + delta`, `delta ≥ 0`. The derived counterpart bounds the
-  CE-channel damage: the CE head is 2-Lipschitz in the logits
-  (sup norm, `ce_head_lipschitz_in_logits`), the head logit map
-  is `headLip`-Lipschitz in the FEATURES (premise), and the
-  MEASURED extractor displacement `D` is a fresh non-circular
-  binder (`ExtractorSpec.lip` bounds ONE extractor on TWO
-  inputs — it cannot bound two extractors). Composed:
-  `boundary_damage_bound` / `derived_boundary_damage` give
-  `|ΔCE| ≤ 2 * headLip * D`, and the variant trajectory
-  `alternating_trajectory_bound_derived` replaces every `delta`
-  by the derived `2 * headLip * D`. The feature → fullObjective
-  bridge remains OPEN: in the derived variant the fullObjective
-  channel keeps premise-form with the DERIVED constant.
-- **Re-certification is an EXISTENCE premise.** On admission, a
-  fresh certified head carrier `U'` (fresh alignment/curvature
-  constants A', C' from `UniversalSafeStep` fields) must EXIST at
-  the new extractor. It is the consumer's channel for starting the
-  next `HeadPhase`; the trajectory bound does not depend on it,
-  and its values are not constructed here.
-- The bound's content is the DECOMPOSITION (drops, penalties,
-  boundary damages separated) plus the discipline theorems (only
-  admitted boundaries move the extractor, only at multiples of
-  `K`); a consumer instantiating huge `delta`s gets a weak bound —
-  that is the honest price of premise-form.
+- **Оценка повреждения — ПОСЫЛКА, с ВЫВЕДЕННЫМ аналогом.**
+  `delta` — связывающий параметр на границу: `fullObjective s' ≤
+  fullObjective s + delta`, `delta ≥ 0`. Выведенный аналог оценивает
+  повреждение CE-канала: head CE 2-липшицева по логитам
+  (sup-норма, `ce_head_lipschitz_in_logits`), отображение логитов head
+  `headLip`-липшицево по ПРИЗНАКАМ (посылка), а ИЗМЕРЕННОЕ
+  смещение экстрактора `D` — свежий незацикленный
+  параметр (`ExtractorSpec.lip` оценивает ОДИН экстрактор на ДВУХ
+  входах — он не может оценить два экстрактора). Композиция:
+  `boundary_damage_bound` / `derived_boundary_damage` дают
+  `|ΔCE| ≤ 2 * headLip * D`, а вариант траектории
+  `alternating_trajectory_bound_derived` заменяет каждое `delta`
+  на выведенное `2 * headLip * D`. Мост признак → fullObjective
+  остаётся ОТКРЫТЫМ: в выведенном варианте канал fullObjective
+  остаётся в форме посылки с ВЫВЕДЕННОЙ константой.
+- **Повторная сертификация — посылка СУЩЕСТВОВАНИЯ.** При допуске
+ свежий сертифицированный носитель head `U'` (свежие константы
+ согласования/кривизны A', C' из полей `UniversalSafeStep`) должен СУЩЕСТВОВАТЬ
+ при новом экстракторе. Это канал потребителя для запуска
+ следующей `HeadPhase`; оценка траектории от него не зависит,
+ и его значения здесь не строятся.
+- Содержание оценки — РАЗЛОЖЕНИЕ (падения, штрафы,
+ повреждения на границах разделены) плюс теоремы дисциплины (экстрактор
+ сдвигают только допущенные границы и только в кратных
+ `K`); потребитель, подставляющий огромные `delta`, получает слабую оценку —
+ это честная цена формы посылки.
 
-Layer decision: Training, same as CRMSM — the module
-the only layer that sees the CR-MSM skeleton, the master theorem and
-the carrier.
+Решение по слою: Training, как и CRMSM — модуль
+единственный слой, который видит скелет CR-MSM, мастер-теорему и
+носитель.
 -/
 
 set_option relaxedAutoImplicit false
@@ -87,51 +87,51 @@ open Hagi.Training.CRMSM
 
 namespace Hagi.Training.AlternatingJoint
 
-/-! ## The alternating schedule -/
+/-! ## Чередующееся расписание -/
 
-/-- The alternating schedule: the extractor may update only every
-`K` steps (rare-update period). The period discipline
-itself is carried by `AlternatingTrajectory.periodic`; this record
-pins the period and its positivity. -/
+/-- Чередующееся расписание: экстрактор может обновляться только каждые
+`K` шагов (период редких обновлений). Сама дисциплина периода
+переносится `AlternatingTrajectory.periodic`; эта запись
+закрепляет период и его положительность. -/
 structure AlternatingSchedule where
-  /-- The rarity period: extractor steps only at multiples of K. -/
+  /-- Период редкости: шаги экстрактора только в кратных K. -/
   K : ℕ
-  /-- The period is positive (a degenerate K = 0 schedule would
-  make every step a boundary and is excluded). -/
+  /-- Период положителен (вырожденное расписание K = 0 сделало бы
+ каждый шаг границей и исключено). -/
   K_pos : 0 < K
 
-/-! ## Head phases: the extractor is frozen -/
+/-! ## Фазы head: экстрактор заморожен -/
 
 variable {Θ X V F : Type} [NormedAddCommGroup X] [NormedAddCommGroup F]
 variable {mE rE dE : ℕ}
 
-/-- A head phase of length `K` at a FROZEN extractor: a sequence
-of CR-MSM blocks whose extractors are all equal to the phase-start
-extractor, and a head-parameter trajectory following
-universal steps. The freezing premise is exactly what makes the
- head wiring apply — the separation lemma's precondition holds
-by freezing, not by a joint-update argument. -/
+/-- Фаза head длины `K` при ЗАМОРОЖЕННОМ экстракторе: последовательность
+блоков CR-MSM, экстракторы которых все равны экстрактору начала фазы,
+и траектория параметров head, следующая
+универсальным шагам. Посылка заморозки — это именно то, что позволяет
+ применить связку head — предусловие леммы о разделении выполняется
+благодаря заморозке, а не аргументу о совместном обновлении. -/
 structure HeadPhase (K : ℕ) (U : Hagi.Theory.CEChain.UniversalSafeStep Θ)
     where
-  /-- The CR-MSM blocks across the phase. -/
+  /-- Блоки CR-MSM на протяжении фазы. -/
   blocks : ℕ → CRMSMBlock Θ X V F mE rE dE
-  /-- The head parameters after each step. -/
+  /-- Параметры head после каждого шага. -/
   θs : ℕ → Θ
-  /-- The extractor is FROZEN within the phase: every block's
-  extractor equals the phase-start one. -/
+  /-- Экстрактор ЗАМОРОЖЕН внутри фазы: экстрактор каждого блока
+ равен экстрактору начала фазы. -/
   frozen : ∀ j ≤ K, (blocks j).extractor = (blocks 0).extractor
-  /-- The head follows the universal step at the universal
-  step size. -/
+  /-- Head следует универсальному шагу с универсальным
+ размером шага. -/
   headSteps : ∀ j < K, θs (j + 1) =
     U.step (θs j) (Hagi.Theory.CEChain.universalStepSize U (θs j))
-  /-- The curvature premise holds at every visited head point. -/
+  /-- Посылка кривизны выполняется в каждой посещённой точке head. -/
   curvaturePos : ∀ j ≤ K, 0 < U.curvature (θs j)
 
-/-- Phase certification: within a head phase EVERY step carries
-`HeadControl` — the fixed-extractor bridge applies verbatim,
-the extractor-equality channel supplied by freezing. This is the
-phase-level restatement of `crmsm_head_step_safe` over a frozen
-sequence; no new mathematics. -/
+/-- Сертификация фазы: внутри фазы head КАЖДЫЙ шаг несёт
+`HeadControl` — мост при фиксированном экстракторе применяется дословно,
+канал равенства экстракторов поставляется заморозкой. Это
+фазовый пересказ `crmsm_head_step_safe` для замороженной
+последовательности; никакой новой математики. -/
 theorem head_phase_certified (K : ℕ)
     (U : Hagi.Theory.CEChain.UniversalSafeStep Θ)
     (hp : HeadPhase (Θ := Θ) (X := X) (V := V) (F := F)
@@ -141,9 +141,9 @@ theorem head_phase_certified (K : ℕ)
     ((hp.frozen j (by omega)).trans (hp.frozen (j + 1) (by omega)).symm)
     U _ (hp.curvaturePos j (by omega))
 
-/-- Phase bound: at a frozen extractor the head loss telescopes
-the universal drops over the whole phase — the phase-level
-counterpart of the per-step `universal_descent`. -/
+/-- Оценка фазы: при замороженном экстракторе loss head телескопически
+складывает универсальные падения по всей фазе — фазовый
+аналог пошагового `universal_descent`. -/
 theorem head_phase_bound (K : ℕ)
     (U : Hagi.Theory.CEChain.UniversalSafeStep Θ)
     (hp : HeadPhase (Θ := Θ) (X := X) (V := V) (F := F)
@@ -162,55 +162,55 @@ theorem head_phase_bound (K : ℕ)
     (fun _ => (0 : ℝ)) (fun j hj => by linarith [key j hj])
   simpa using h
 
-/-! ## Extractor boundaries: gated by admission + damage premise -/
+/-! ## Границы экстрактора: гейтируются допуском + посылкой повреждения -/
 
 variable {n a e q r c k : ℕ}
 
-/-- A phase boundary: the extractor update event between two
-canonical states, GATED by the admission rule (no
-free-floating decision — the recorded decision is EXACTLY
-`admitRule proposal`), with the honest damage bookkeeping:
-- the extractor moves ONLY on an admitted decision (iff);
-- the full-objective change across the boundary is bounded by the
-  PREMISE `delta ≥ 0` (see module limits: no descent guarantee for a
-  nonconvex extractor update, and no cheap `ExtractorSpec.lip` →
-  `fullObjective` bridge exists);
-- on admission, a fresh certified head carrier must EXIST at the
-  new extractor (re-certification, existence premise). -/
+/-- Граница фаз: событие обновления экстрактора между двумя
+каноническими состояниями, ГЕЙТИРУЕМОЕ правилом допуска (никаких
+свободно плавающих решений — записанное решение — В ТОЧНОСТИ
+`admitRule proposal`), с честным учётом повреждений:
+- экстрактор сдвигается ТОЛЬКО при допущенном решении (iff);
+- изменение полной цели через границу ограничено
+ ПОСЫЛКОЙ `delta ≥ 0` (см. границы модуля: гарантии спуска для
+невыпуклого обновления экстрактора нет, и дешёвого моста `ExtractorSpec.lip` →
+ `fullObjective` не существует);
+- при допуске свежий сертифицированный носитель head должен СУЩЕСТВОВАТЬ при
+ новом экстракторе (повторная сертификация, посылка существования). -/
 structure ExtractorBoundary (s s' : Hagi.State.CanonicalTrainState n a e q r c k)
     where
-  /-- The block before the boundary. -/
+  /-- Блок до границы. -/
   block : CRMSMBlock Θ X V F mE rE dE
-  /-- The block after the boundary. -/
+  /-- Блок после границы. -/
   block' : CRMSMBlock Θ X V F mE rE dE
-  /-- The admission proposal of the extractor update. -/
+  /-- Предложение допуска обновления экстрактора. -/
   proposal : AdmissionProposal
-  /-- The recorded decision. -/
+  /-- Записанное решение. -/
   decision : Bool
-  /-- No drift: the decision is exactly the rule output. -/
+  /-- Нет дрейфа: решение — в точности выход правила. -/
   admit_ok : decision = admitRule proposal
-  /-- The extractor moves IFF the boundary was admitted. -/
+  /-- Экстрактор сдвигается ТОГДА И ТОЛЬКО ТОГДА, когда граница допущена. -/
   extractor_moves_iff :
     decision = true ↔ block'.extractor ≠ block.extractor
-  /-- The damage bound of the boundary (PREMISE-form). -/
+  /-- Оценка повреждения границы (форма посылки). -/
   delta : ℝ
-  /-- The damage bound is nonnegative. -/
+  /-- Оценка повреждения неотрицательна. -/
   delta_nonneg : 0 ≤ delta
-  /-- The full objective changes by at most `delta` across the
-  boundary (PREMISE: the only bound on extractor-update damage). -/
+  /-- Полная цель меняется не более чем на `delta` через
+ границу (ПОСЫЛКА: единственная оценка повреждения от обновления экстрактора). -/
   damage : Hagi.State.fullObjective s' ≤ Hagi.State.fullObjective s + delta
-  /-- Re-certification (existence premise): on admission, a fresh
-  certified head carrier exists at the new extractor — the
-  fresh alignment/curvature constants A', C' of the next phase. -/
+  /-- Повторная сертификация (посылка существования): при допуске свежий
+ сертифицированный носитель head существует при новом экстракторе —
+ свежие константы согласования/кривизны A', C' следующей фазы. -/
   recertified : decision = true →
     ∃ U' : Hagi.Theory.CEChain.UniversalSafeStep Θ,
       ∀ θ : Θ, 0 < U'.curvature θ
 
-/-- The boundary gate, admission direction: an admitted extractor
-update forces a strictly positive admission margin AND the
-re-certification premise to hold. The extractor cannot move
-against the gate (refusal direction:
-`boundary_refusal_freezes` below). -/
+/-- Гейт границы, направление допуска: допущенное обновление экстрактора
+влечёт строго положительную маржу допуска И выполнение
+посылки повторной сертификации. Экстрактор не может сдвинуться
+против гейта (направление отказа:
+`boundary_refusal_freezes` ниже). -/
 theorem extractor_phase_admitted
     {s s' : Hagi.State.CanonicalTrainState n a e q r c k}
     (hb : ExtractorBoundary (Θ := Θ) (X := X) (V := V) (F := F)
@@ -224,11 +224,11 @@ theorem extractor_phase_admitted
     rw [← hb.admit_ok]; exact hd
   exact admitRule_iff hb.proposal |>.mp hrule
 
-/-- The boundary gate, refusal direction (safe degradation): a
-refused boundary leaves the extractor UNCHANGED — the next phase
-proceeds at the SAME extractor, so `head_phase_certified` applies
-verbatim to the continuation (not a deadlock) — and the damage
-bound still holds. -/
+/-- Гейт границы, направление отказа (безопасная деградация):
+отказанная граница оставляет экстрактор НЕИЗМЕННЫМ — следующая фаза
+идёт при ТОМ ЖЕ экстракторе, так что `head_phase_certified` применяется
+дословно к продолжению (не тупик) — и оценка
+повреждения по-прежнему выполняется. -/
 theorem boundary_refusal_freezes
     {s s' : Hagi.State.CanonicalTrainState n a e q r c k}
     (hb : ExtractorBoundary (Θ := Θ) (X := X) (V := V) (F := F)
@@ -241,51 +241,51 @@ theorem boundary_refusal_freezes
   have := hb.extractor_moves_iff.mpr hne
   exact absurd this (by rw [hd]; simp)
 
-/-! ## The alternating trajectory -/
+/-! ## Чередующаяся траектория -/
 
-/-- The kind of an alternating-trajectory step: a certified head
-step (extractor frozen), an extractor boundary step (admission-
-gated, damage-bounded), or a hold (identity, semantics). -/
+/-- Вид шага чередующейся траектории: сертифицированный шаг head
+(экстрактор заморожен), шаг границы экстрактора (гейтируется
+допуском, ограничен по повреждению) или удержание (тождество, семантика). -/
 inductive AltStepKind where
-  /-- A head step at a frozen extractor (carries a CRMSMStep). -/
+  /-- Шаг head при замороженном экстракторе (несёт CRMSMStep). -/
   | headStep : AltStepKind
-  /-- An extractor boundary (carries an ExtractorBoundary). -/
+  /-- Граница экстрактора (несёт ExtractorBoundary). -/
   | extractorStep : AltStepKind
-  /-- A hold: the state does not move. -/
+  /-- Удержание: состояние не двигается. -/
   | holdStep : AltStepKind
 deriving DecidableEq
 
-/-- The alternating trajectory: `T` canonical-state steps, each a
-certified head step (`CRMSMStep` — hence
-`MasterStepCert`), an admission-gated extractor boundary, or a
-hold. The rare-update discipline is explicit: extractor
-boundaries occur ONLY at indices `j` with `(j + 1) % K = 0`. -/
+/-- Чередующаяся траектория: `T` шагов канонического состояния, каждый —
+сертифицированный шаг head (`CRMSMStep` — а значит
+`MasterStepCert`), гейтируемая допуском граница экстрактора или
+удержание. Дисциплина редких обновлений явная: границы экстрактора
+встречаются ТОЛЬКО в индексах `j` с `(j + 1) % K = 0`. -/
 structure AlternatingTrajectory (T : ℕ) where
-  /-- The alternating schedule (the rarity period K). -/
+  /-- Чередующееся расписание (период редкости K). -/
   sch : AlternatingSchedule
-  /-- The states: `states j` after j steps. -/
+  /-- Состояния: `states j` после j шагов. -/
   states : ℕ → Hagi.State.CanonicalTrainState n a e q r c k
-  /-- The kind of each step. -/
+  /-- Вид каждого шага. -/
   kinds : ℕ → AltStepKind
-  /-- Head steps carry the CR-MSM step certificate (at a
-  frozen extractor, with the master certificate inside). -/
+  /-- Шаги head несут сертификат шага CR-MSM (при
+ замороженном экстракторе, с мастер-сертификатом внутри). -/
   headCerts : ∀ j < T, kinds j = AltStepKind.headStep →
     CRMSMStep (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (states j) (states (j + 1))
-  /-- Extractor steps carry the gated boundary record. -/
+  /-- Шаги экстрактора несут запись гейтируемой границы. -/
   boundaries : ∀ j < T, kinds j = AltStepKind.extractorStep →
     ExtractorBoundary (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (states j) (states (j + 1))
-  /-- Holds are identities (safe refusal). -/
+  /-- Удержания — тождества (безопасный отказ). -/
   holdIds : ∀ j < T, kinds j = AltStepKind.holdStep →
     states (j + 1) = states j
-  /-- Rare-update discipline: extractor boundaries only at
-  multiples of the schedule period (pattern). -/
+  /-- Дисциплина редких обновлений: границы экстрактора только в
+ кратных периода расписания (паттерн). -/
   periodic : ∀ j < T, kinds j = AltStepKind.extractorStep →
     (j + 1) % sch.K = 0
 
-/-- The certified drop of step `j` as a total function: the
-master-certificate drop on head steps, 0 otherwise. -/
+/-- Сертифицированное падение шага `j` как тотальная функция: падение
+мастер-сертификата на шагах head, иначе 0. -/
 noncomputable def AlternatingTrajectory.stepDrop (T : ℕ)
     (tr : AlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -293,8 +293,8 @@ noncomputable def AlternatingTrajectory.stepDrop (T : ℕ)
   if h : j < T ∧ tr.kinds j = AltStepKind.headStep then
     (tr.headCerts j h.1 h.2).master.drop else 0
 
-/-- The compression penalty of step `j` as a total function: the
-master-certificate penalty on head steps, 0 otherwise. -/
+/-- Штраф сжатия шага `j` как тотальная функция: штраф
+мастер-сертификата на шагах head, иначе 0. -/
 noncomputable def AlternatingTrajectory.stepPenalty (T : ℕ)
     (tr : AlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -302,8 +302,8 @@ noncomputable def AlternatingTrajectory.stepPenalty (T : ℕ)
   if h : j < T ∧ tr.kinds j = AltStepKind.headStep then
     (tr.headCerts j h.1 h.2).master.penalty else 0
 
-/-- The boundary damage of step `j` as a total function: the
-premise `delta` on extractor boundaries, 0 otherwise. -/
+/-- Повреждение границы на шаге `j` как тотальная функция: посылка
+`delta` на границах экстрактора, иначе 0. -/
 noncomputable def AlternatingTrajectory.stepDamage (T : ℕ)
     (tr : AlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -311,15 +311,15 @@ noncomputable def AlternatingTrajectory.stepDamage (T : ℕ)
   if h : j < T ∧ tr.kinds j = AltStepKind.extractorStep then
     (tr.boundaries j h.1 h.2).delta else 0
 
-/-- The alternating trajectory bound: over `T` steps the full
-objective is bounded by its start MINUS the sum of certified head
-drops PLUS the sum of compression penalties PLUS the sum of
-boundary damages. Head phases descend (via extractor
-frozen); extractor boundaries pay their premise damage; holds are
-free. The decomposition IS the result — the simultaneous joint
-update remains uncovered (`crmsm_joint_separation`, untouched).
-Proof: per-step key by kind discipline, then the generic
-telescope `obj_telescope_err`. -/
+/-- Оценка чередующейся траектории: за `T` шагов полная
+цель ограничена своим стартом МИНУС сумма сертифицированных падений head
+ПЛЮС сумма штрафов сжатия ПЛЮС сумма
+повреждений на границах. Фазы head спускаются (экстрактор
+заморожен); границы экстрактора платят своё повреждение-посылку; удержания
+бесплатны. Разложение и есть результат — одновременное совместное
+обновление остаётся непокрытым (`crmsm_joint_separation`, не затронут).
+Доказательство: пошаговый ключ по дисциплине видов, затем родовой
+телескоп `obj_telescope_err`. -/
 theorem alternating_trajectory_bound (T : ℕ)
     (tr : AlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -372,19 +372,19 @@ theorem alternating_trajectory_bound (T : ℕ)
   rw [Finset.sum_add_distrib] at h
   linarith
 
-/-! ## the extractor-damage bridge (derived boundary damage)
+/-! ## мост повреждения экстрактора (выведенное повреждение границы)
 
-The boundary damage was PREMISE-form (`delta`). This section
-DERIVES the damage on the CE-head channel from two honest inputs:
-the CE head is 2-Lipschitz in the logits (sup norm), and the head
-logit map is Lipschitz in the FEATURES with the consumer's binder
-`headLip`; composing with the MEASURED extractor displacement
-binder `D` at the boundary gives the derived damage `2 * headLip * D`.
-The declarations above are FROZEN and untouched. -/
+Повреждение границы было в форме посылки (`delta`). Этот раздел
+ВЫВОДИТ повреждение CE-канала head из двух честных входов:
+head CE 2-липшицева по логитам (sup-норма), а отображение логитов
+head липшицево по ПРИЗНАКАМ с параметром потребителя
+`headLip`; композиция с ИЗМЕРЕННЫМ параметром смещения
+экстрактора `D` на границе даёт выведенное повреждение `2 * headLip * D`.
+Объявления выше ЗАМОРОЖЕНЫ и не затронуты. -/
 
-/-- One-sided shift bound for `lse`: if every coordinate of `a`
-is at most `b + d`, then `lse a ≤ lse b + d`. Elementary:
-exp-monotonicity, sum bound, then log of the product. -/
+/-- Односторонняя оценка сдвига для `lse`: если каждая координата `a`
+не превосходит `b + d`, то `lse a ≤ lse b + d`. Элементарно:
+монотонность exp, оценка суммы, затем логарифм произведения. -/
 theorem lse_shift_le {κ : Type} [Fintype κ] [Nonempty κ] (d : ℝ)
     (a b : κ → ℝ) (h : ∀ v, a v ≤ b v + d) :
     Hagi.Core.lse a ≤ Hagi.Core.lse b + d := by
@@ -402,7 +402,7 @@ theorem lse_shift_le {κ : Type} [Fintype κ] [Nonempty κ] (d : ℝ)
   simp only [Hagi.Core.lse]
   linarith
 
-/-- `lse` is 1-Lipschitz in the pi sup norm of the logit space. -/
+/-- `lse` 1-липшицева в pi sup-норме пространства логитов. -/
 theorem lse_lipschitz {κ : Type} [Fintype κ] [Nonempty κ] (a b : κ → ℝ) :
     |Hagi.Core.lse a - Hagi.Core.lse b| ≤ ‖a - b‖ := by
   have hpt : ∀ i : κ, |(a - b) i| ≤ ‖a - b‖ := by
@@ -424,11 +424,11 @@ theorem lse_lipschitz {κ : Type} [Fintype κ] [Nonempty κ] (a b : κ → ℝ) 
           linarith)
     linarith
 
-/-- The CE head is 2-Lipschitz in the logits (pi sup norm on the
-logit space): both summands of `ceOneHot t z = lse z − z t` are
-individually 1-Lipschitz in the SAME norm, so L_x = 2 with no
-norm smuggling. This is the head-side constant of the derived
-damage bound below. -/
+/-- Head CE 2-липшицева по логитам (pi sup-норма на
+пространстве логитов): оба слагаемых `ceOneHot t z = lse z − z t`
+индивидуально 1-липшицевы в ТОЙ ЖЕ норме, так что L_x = 2 без
+контрабанды норм. Это константа со стороны head в выведенной
+оценке повреждения ниже. -/
 theorem ce_head_lipschitz_in_logits {κ : Type} [Fintype κ] [Nonempty κ]
     (t : κ) (z z' : κ → ℝ) :
     |Hagi.Core.ceOneHot t z - Hagi.Core.ceOneHot t z'| ≤ 2 * ‖z - z'‖ := by
@@ -455,29 +455,29 @@ theorem ce_head_lipschitz_in_logits {κ : Type} [Fintype κ] [Nonempty κ]
         exact add_le_add (le_refl _) habs
     _ = 2 * ‖z - z'‖ := by ring
 
-/-! ### The composed damage bound at a boundary
+/-! ### Составная оценка повреждения на границе
 
-The DERIVED damage: the CE-head objective change across an
-extractor boundary, evaluated at any head parameters, input and
-target, is bounded by `2 * headLip * D` where
-- `headLip` is the head logit map's Lipschitz constant in its
-  FEATURE argument (consumer's premise; for a linear head this
-  is the operator-norm bound), and
-- `D` is the MEASURED extractor displacement at the boundary —
-  the binder `‖spec'.extract x − spec.extract x‖ ≤ D`.
+ВЫВЕДЕННОЕ повреждение: изменение цели CE-head через границу
+экстрактора, вычисленное при любых параметрах head, входе и
+цели, ограничено `2 * headLip * D`, где
+- `headLip` — константа Липшица отображения логитов head по его
+ аргументу-ПРИЗНАКУ (посылка потребителя; для линейной head это
+ оценка операторной нормы), и
+- `D` — ИЗМЕРЕННОЕ смещение экстрактора на границе —
+ параметр `‖spec'.extract x − spec.extract x‖ ≤ D`.
 
-Honesty: `D` is NOT derivable from `ExtractorSpec.lip` — that
-field bounds ONE extractor on TWO inputs, while a boundary
-changes the extractor itself; deriving D from lip would be
-circular (the update magnitude is the unknown being measured).
-`D` is a fresh, non-circular binder over the measured change. -/
+Честность: `D` НЕ выводится из `ExtractorSpec.lip` — это
+поле оценивает ОДИН экстрактор на ДВУХ входах, тогда как граница
+меняет сам экстрактор; вывод D из lip был бы
+зацикленным (величина обновления — неизвестная, которую измеряют).
+`D` — свежий, незацикленный параметр измеренного изменения. -/
 
-/-- The composed boundary damage bound: at a phase boundary the
-extractor moves from `spec` to `spec'`; if the head logit map is
-`headLip`-Lipschitz in the feature argument and the measured
-extractor displacement at `x` is at most `D`, then the CE-head
-objective changes by at most `2 * headLip * D` (CE head is
-2-Lipschitz in the logits, sup norm — `ce_head_lipschitz_in_logits`). -/
+/-- Составная оценка повреждения границы: на границе фаз
+экстрактор переходит из `spec` в `spec'`; если отображение логитов head
+`headLip`-липшицево по аргументу-признаку и измеренное
+смещение экстрактора в `x` не превосходит `D`, то цель CE-head
+меняется не более чем на `2 * headLip * D` (head CE
+2-липшицева по логитам, sup-норма — `ce_head_lipschitz_in_logits`). -/
 theorem boundary_damage_bound {V : Type} [Fintype V] [Nonempty V]
     (head : Θ → F → (V → ℝ)) (headLip : ℝ) (headLip_nonneg : 0 ≤ headLip)
     (hlip : ∀ θ : Θ, ∀ f f' : F, ‖head θ f - head θ f'‖ ≤ headLip * ‖f - f'‖)
@@ -499,60 +499,60 @@ theorem boundary_damage_bound {V : Type} [Fintype V] [Nonempty V]
       _ = 2 * headLip * D := by ring)
   exact h2
 
-/-! ### The derived boundary variant and trajectory corollary -/
+/-! ### Выведенный вариант границы и следствие для траектории -/
 
-/-- The DERIVED variant of `ExtractorBoundary`: the same
-admission-gated boundary record WITHOUT the opaque `delta`
-damage premise. Instead the boundary carries the head logit map,
-its Lipschitz-in-features constant `headLip`, and the MEASURED
-extractor displacement binder `D`; the CE-channel damage is then
-a THEOREM (`derived_boundary_damage`), and the fullObjective
-channel keeps a premise whose CONSTANT is the derived value
-`2 * headLip * D` (the feature → fullObjective bridge remains
-open). -/
+/-- ВЫВЕДЕННЫЙ вариант `ExtractorBoundary`: та же
+гейтируемая допуском запись границы БЕЗ непрозрачной посылки
+повреждения `delta`. Вместо этого граница несёт отображение логитов head,
+его константу `headLip` липшицевости по признакам и ИЗМЕРЕННЫЙ
+параметр смещения экстрактора `D`; тогда повреждение CE-канала —
+ТЕОРЕМА (`derived_boundary_damage`), а канал fullObjective
+сохраняет посылку, КОНСТАНТА которой — выведенное значение
+`2 * headLip * D` (мост признак → fullObjective остаётся
+открытым). -/
 structure DerivedExtractorBoundary [Fintype V] [Nonempty V]
     (s s' : Hagi.State.CanonicalTrainState n a e q r c k) where
-  /-- The block before the boundary. -/
+  /-- Блок до границы. -/
   block : CRMSMBlock Θ X V F mE rE dE
-  /-- The block after the boundary. -/
+  /-- Блок после границы. -/
   block' : CRMSMBlock Θ X V F mE rE dE
-  /-- The admission proposal of the extractor update. -/
+  /-- Предложение допуска обновления экстрактора. -/
   proposal : AdmissionProposal
-  /-- The recorded decision. -/
+  /-- Записанное решение. -/
   decision : Bool
-  /-- No drift: the decision is exactly the rule output. -/
+  /-- Нет дрейфа: решение — в точности выход правила. -/
   admit_ok : decision = admitRule proposal
-  /-- The extractor moves IFF the boundary was admitted. -/
+  /-- Экстрактор сдвигается ТОГДА И ТОЛЬКО ТОГДА, когда граница допущена. -/
   extractor_moves_iff :
     decision = true ↔ block'.extractor ≠ block.extractor
-  /-- The head logit map: head parameters and FEATURES to logits
-  (the `ModelSpec.head` shape with the feature space as input). -/
+  /-- Отображение логитов head: параметры head и ПРИЗНАКИ в логиты
+ (форма `ModelSpec.head` с пространством признаков на входе). -/
   head : Θ → F → (V → ℝ)
-  /-- The head's Lipschitz constant in the FEATURE argument. -/
+  /-- Константа Липшица head по аргументу-ПРИЗНАКУ. -/
   headLip : ℝ
-  /-- The head's Lipschitz constant is nonnegative. -/
+  /-- Константа Липшица head неотрицательна. -/
   headLip_nonneg : 0 ≤ headLip
-  /-- The head Lipschitz law in the feature argument (premise;
-  for a linear head this is the operator-norm bound). -/
+  /-- Закон Липшица head по аргументу-признаку (посылка;
+ для линейной head это оценка операторной нормы). -/
   head_lip : ∀ θ : Θ, ∀ f f' : F,
     ‖head θ f - head θ f'‖ ≤ headLip * ‖f - f'‖
-  /-- The MEASURED extractor displacement at the boundary
-  (non-circular binder: NOT derivable from `ExtractorSpec.lip`). -/
+  /-- ИЗМЕРЕННОЕ смещение экстрактора на границе
+ (незацикленный параметр: НЕ выводится из `ExtractorSpec.lip`). -/
   D : ℝ
-  /-- The displacement is nonnegative. -/
+  /-- Смещение неотрицательно. -/
   D_nonneg : 0 ≤ D
-  /-- Every input's feature displacement is at most `D`. -/
+  /-- Смещение признаков каждого входа не превосходит `D`. -/
   disp : ∀ x : X, ‖block'.extractor.extract x - block.extractor.extract x‖ ≤ D
-  /-- The fullObjective channel (premise-form) with the
-  DERIVED constant `2 * headLip * D`. -/
+  /-- Канал fullObjective (форма посылки) с
+ ВЫВЕДЕННОЙ константой `2 * headLip * D`. -/
   damage_derived : Hagi.State.fullObjective s'
     ≤ Hagi.State.fullObjective s + 2 * headLip * D
 
-/-- The derived boundary damage (CE channel, fully DERIVED): at a
-derived boundary the CE-head objective change across the boundary
-is at most `2 * headLip * D` — for every head parameter point,
-input and target. This is the bridge that replaces the opaque
-`delta` premise on the CE-head channel. -/
+/-- Выведенное повреждение границы (CE-канал, полностью ВЫВЕДЕНО): на
+выведенной границе изменение цели CE-head через границу
+не превосходит `2 * headLip * D` — для каждой точки параметров head,
+входа и цели. Это мост, заменяющий непрозрачную
+посылку `delta` на CE-канале head. -/
 theorem derived_boundary_damage [Fintype V] [Nonempty V]
     {s s' : Hagi.State.CanonicalTrainState n a e q r c k}
     (hb : DerivedExtractorBoundary (Θ := Θ) (X := X) (V := V) (F := F)
@@ -564,35 +564,35 @@ theorem derived_boundary_damage [Fintype V] [Nonempty V]
   boundary_damage_bound hb.head hb.headLip hb.headLip_nonneg hb.head_lip
     hb.block.extractor hb.block'.extractor x hb.D (hb.disp x) θ t
 
-/-- The derived alternating trajectory: same discipline as
-`AlternatingTrajectory`, but the extractor boundaries carry the
-DERIVED damage structure (`DerivedExtractorBoundary`) instead of
-the opaque `delta` premise. -/
+/-- Выведенная чередующаяся траектория: та же дисциплина, что
+`AlternatingTrajectory`, но границы экстрактора несут
+ВЫВЕДЕННУЮ структуру повреждения (`DerivedExtractorBoundary`) вместо
+непрозрачной посылки `delta`. -/
 structure DerivedAlternatingTrajectory [Fintype V] [Nonempty V] (T : ℕ) where
-  /-- The alternating schedule (the rarity period K). -/
+  /-- Чередующееся расписание (период редкости K). -/
   sch : AlternatingSchedule
-  /-- The states: `states j` after j steps. -/
+  /-- Состояния: `states j` после j шагов. -/
   states : ℕ → Hagi.State.CanonicalTrainState n a e q r c k
-  /-- The kind of each step. -/
+  /-- Вид каждого шага. -/
   kinds : ℕ → AltStepKind
-  /-- Head steps carry the CR-MSM step certificate. -/
+  /-- Шаги head несут сертификат шага CR-MSM. -/
   headCerts : ∀ j < T, kinds j = AltStepKind.headStep →
     CRMSMStep (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (states j) (states (j + 1))
-  /-- Extractor steps carry the DERIVED boundary record. -/
+  /-- Шаги экстрактора несут ВЫВЕДЕННУЮ запись границы. -/
   boundaries : ∀ j < T, kinds j = AltStepKind.extractorStep →
     DerivedExtractorBoundary (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (states j) (states (j + 1))
-  /-- Holds are identities (safe refusal). -/
+  /-- Удержания — тождества (безопасный отказ). -/
   holdIds : ∀ j < T, kinds j = AltStepKind.holdStep →
     states (j + 1) = states j
-  /-- Rare-update discipline: extractor boundaries only at
-  multiples of the schedule period (pattern). -/
+  /-- Дисциплина редких обновлений: границы экстрактора только в
+ кратных периода расписания (паттерн). -/
   periodic : ∀ j < T, kinds j = AltStepKind.extractorStep →
     (j + 1) % sch.K = 0
 
-/-- The certified drop of step `j` of a derived trajectory: the
-master-certificate drop on head steps, 0 otherwise. -/
+/-- Сертифицированное падение шага `j` выведенной траектории: падение
+мастер-сертификата на шагах head, иначе 0. -/
 noncomputable def DerivedAlternatingTrajectory.stepDrop' [Fintype V] [Nonempty V] (T : ℕ)
     (tr : DerivedAlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -600,8 +600,8 @@ noncomputable def DerivedAlternatingTrajectory.stepDrop' [Fintype V] [Nonempty V
   if h : j < T ∧ tr.kinds j = AltStepKind.headStep then
     (tr.headCerts j h.1 h.2).master.drop else 0
 
-/-- The compression penalty of step `j` of a derived trajectory:
-the master-certificate penalty on head steps, 0 otherwise. -/
+/-- Штраф сжатия шага `j` выведенной траектории: штраф
+мастер-сертификата на шагах head, иначе 0. -/
 noncomputable def DerivedAlternatingTrajectory.stepPenalty' [Fintype V] [Nonempty V] (T : ℕ)
     (tr : DerivedAlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -609,8 +609,8 @@ noncomputable def DerivedAlternatingTrajectory.stepPenalty' [Fintype V] [Nonempt
   if h : j < T ∧ tr.kinds j = AltStepKind.headStep then
     (tr.headCerts j h.1 h.2).master.penalty else 0
 
-/-- The derived boundary damage of step `j`: the DERIVED constant
-`2 * headLip * D` on extractor steps, 0 otherwise. -/
+/-- Выведенное повреждение границы шага `j`: ВЫВЕДЕННАЯ константа
+`2 * headLip * D` на шагах экстрактора, иначе 0. -/
 noncomputable def DerivedAlternatingTrajectory.derivedStepDamage [Fintype V] [Nonempty V] (T : ℕ)
     (tr : DerivedAlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)
@@ -619,16 +619,16 @@ noncomputable def DerivedAlternatingTrajectory.derivedStepDamage [Fintype V] [No
     2 * (tr.boundaries j h.1 h.2).headLip * (tr.boundaries j h.1 h.2).D
   else 0
 
-/-- The DERIVED alternating trajectory bound: over `T`
-steps the full objective is bounded by its start MINUS the sum of
-certified head drops PLUS the sum of compression penalties PLUS
-the sum of DERIVED boundary damages `2 * headLip * D` — no opaque
-`delta` binder anywhere. The CE-channel component of each
-boundary's damage is fully derived
-(`derived_boundary_damage`); the fullObjective channel keeps the
- premise with the derived constant. Proof mirrors
-`alternating_trajectory_bound` (per-step key by kind discipline,
-then the generic telescope). -/
+/-- ВЫВЕДЕННАЯ оценка чередующейся траектории: за `T`
+шагов полная цель ограничена своим стартом МИНУС сумма
+сертифицированных падений head ПЛЮС сумма штрафов сжатия ПЛЮС
+сумма ВЫВЕДЕННЫХ повреждений границ `2 * headLip * D` — нигде нет непрозрачного
+параметра `delta`. Компонента повреждения каждой
+границы по CE-каналу полностью выведена
+(`derived_boundary_damage`); канал fullObjective сохраняет
+ посылку с выведенной константой. Доказательство повторяет
+`alternating_trajectory_bound` (пошаговый ключ по дисциплине видов,
+затем родовой телескоп). -/
 theorem alternating_trajectory_bound_derived [Fintype V] [Nonempty V] (T : ℕ)
     (tr : DerivedAlternatingTrajectory (n := n) (a := a) (e := e) (q := q)
       (r := r) (c := c) (k := k) (Θ := Θ) (X := X) (V := V) (F := F)

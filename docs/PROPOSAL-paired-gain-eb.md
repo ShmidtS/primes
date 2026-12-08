@@ -1,65 +1,73 @@
-# PROPOSAL: empirical-Bernstein radius for the paired-gain gate
+# PROPOSAL 13 — радиус эмпирического Бернштейна для гейта парного выигрыша
 
-Module: `Hagi/Probability/PairedGain.lean`
+> Назначение: заменить нормальную эвристику в гейте парного выигрыша сертифицированным радиусом EB.
+> Источник истины: код HAGI_v2 (trunk_ops.py, unified.py) и доказательства модуля `Hagi/Probability/PairedGain.lean`.
 
-**Changed algorithm: YES — one function (`paired_gain`).** The lower bound
-`mean(d) − 2.4·SE` is replaced by `mean(d) − radius(σ̂², b, n, α)` with a
-clipped range `b`.
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — одна функция (`paired_gain`).** Нижняя оценка
+`mean(d) − 2.4·SE` заменяется на `mean(d) − radius(σ̂², b, n, α)` с
+клипированным размахом `b`.
 
-`paired_gain` (trunk_ops.py:209–217) is documented as "an empirical filter,
-not a formal certificate": `z·SE` with a fixed `z = 2.4` is the normal
-approximation; no finite-sample guarantee, `SE = 0` for `n = 1`.
-`paired_margin_eb` (trunk_ops.py:220–) is the certified replacement already
-used by the repair loop (unified.py:663, 847, 868) — its formula is exactly
-`radius` and its `n_states` is exactly the union bound of
-`admit_false_union_le`. Remaining `paired_gain` call sites:
+`paired_gain` (trunk_ops.py:209–217) описан как «эмпирический фильтр, а не
+формальный сертификат»: `z·SE` с фиксированным `z = 2.4` — это нормальное
+приближение; без гарантии на конечной выборке, `SE = 0` при `n = 1`.
+`paired_margin_eb` (trunk_ops.py:220–) — сертифицированная замена, уже
+используемая циклом ремонта (unified.py:663, 847, 868) — её формула — это в
+точности `radius`, а её `n_states` — в точности оценка объединения из
+`admit_false_union_le`. Оставшиеся места вызова `paired_gain`:
 
-- unified.py:548 — adapter admission (`ADAPTER_MIN_GAIN = 0.005`,
-  `ADAPTER_VAL_WINDOWS = 4096`); candidates `cands` are scored on the same
-  windows, so `n_states = len(cands)`;
-- unified.py:916 — adapter check (`paired_gain(base, after)[1] > 0.005`),
-  single candidate, `n_states = 1`.
+- unified.py:548 — приёмка адаптера (`ADAPTER_MIN_GAIN = 0.005`,
+  `ADAPTER_VAL_WINDOWS = 4096`); кандидаты `cands` оцениваются на тех же
+  окнах, поэтому `n_states = len(cands)`;
+- unified.py:916 — проверка адаптера (`paired_gain(base, after)[1] > 0.005`),
+  один кандидат, `n_states = 1`.
 
-## What is proved
+## Формулы и якоря Lean
 
 - `radius` ([PairedGain.lean:36](Hagi/Probability/PairedGain.lean)):
   `r = √(2σ̂²·ln(2/α)/n) + 2b·ln(2/α)/n`.
-- `diffX_sum` ([PairedGain.lean:44](Hagi/Probability/PairedGain.lean)), `centX_sum` ([PairedGain.lean:84](Hagi/Probability/PairedGain.lean)): the sample
-  mean of the paired differences is exactly the EB statistics.
-- `admit_false_le` ([PairedGain.lean:54](Hagi/Probability/PairedGain.lean)): under the null of zero true gain,
-  `P[mean − r > g₀] ≤ α` for any `n`.
-- `admit_false_le_shifted` ([PairedGain.lean:95](Hagi/Probability/PairedGain.lean)): the same when the true gain
-  is merely `≤ g₀` — covers every gate threshold, not only zero.
+- `diffX_sum` ([PairedGain.lean:44](Hagi/Probability/PairedGain.lean)), `centX_sum` ([PairedGain.lean:84](Hagi/Probability/PairedGain.lean)): выборочное
+  среднее парных разностей — в точности статистики EB.
+- `admit_false_le` ([PairedGain.lean:54](Hagi/Probability/PairedGain.lean)): при нулевой гипотезе нулевого истинного выигрыша
+  `P[mean − r > g₀] ≤ α` для любого `n`.
+- `admit_false_le_shifted` ([PairedGain.lean:95](Hagi/Probability/PairedGain.lean)): то же, когда истинный выигрыш
+  просто `≤ g₀` — покрывает любой порог гейта, а не только ноль.
 
-## Numbers (n = 4096, α = 0.01, L = ln 200 ≈ 5.3)
+## Измерения
 
-- **σ̂ (nat)**: 1.0; **b (nat)**: 4.0; **EB radius**: 0.061; **`2.4·SE` (code)**: 0.038
-- **σ̂ (nat)**: 1.0; **b (nat)**: 2.0; **EB radius**: 0.056; **`2.4·SE` (code)**: 0.038
-- **σ̂ (nat)**: 0.3; **b (nat)**: 2.0; **EB radius**: 0.033; **`2.4·SE` (code)**: 0.011
+Числа (n = 4096, α = 0.01, L = ln 200 ≈ 5.3)
 
-The EB radius is ≈1.5–3× wider than the normal heuristic — the price of a
-guarantee. It shrinks with `n` (`radius_anti`): at `n → 4n` the additive term
-drops 4×, the square-root term 2× (`radius_quarter_add`, `_sqrt`). With the
-EB gate `ADAPTER_VAL_WINDOWS = 1024` keeps the radius at 0.11 nat (σ̂ = 1,
-b = 4) — still far below a typical gain of 0.1–0.5 nat — and cuts the
-validation phase 4× (57 s → 3 s at 4096 → 1024). Clipping the differences to `b = 2` nat (CE of a byte model rarely
-differs by more) costs almost nothing; a heavy-tailed sample makes the
-heuristic under-estimate while EB uses the measured variance.
+| σ̂ (nat) | b (nat) | радиус EB | `2.4·SE` (код) |
+| --- | --- | --- | --- |
+| 1.0 | 4.0 | 0.061 | 0.038 |
+| 1.0 | 2.0 | 0.056 | 0.038 |
+| 0.3 | 2.0 | 0.033 | 0.011 |
 
-## Clipping the range (optional, certified)
+Радиус EB примерно в 1.5–3× шире нормальной эвристики — цена гарантии. Он
+убывает по `n` (`radius_anti`): при `n → 4n` аддитивный член падает в 4×,
+корневой — в 2× (`radius_quarter_add`, `_sqrt`). С EB-гейтом
+`ADAPTER_VAL_WINDOWS = 1024` держит радиус на 0.11 nat (σ̂ = 1,
+b = 4) — всё ещё далеко ниже типичного выигрыша 0.1–0.5 nat — и сокращает фазу
+проверки в 4× (57 s → 3 s при 4096 → 1024). Клипирование разностей до `b = 2` nat
+(CE байтовой модели редко отличается больше) стоит почти ничего; на
+тяжелохвостой выборке эвристика недооценивает, а EB использует измеренную
+дисперсию.
 
-`paired_margin_eb` uses `b = max|d|` — the full sample range, so one large
-CE difference inflates the additive term `2bL/n`. Clipping `d` to `[-c, c]`
-is safe: `clip_abs_le` (`|clip| ≤ c`), `clip_sub_abs_le_tail`
+### Клипирование размаха (опционально, сертифицировано)
+
+`paired_margin_eb` использует `b = max|d|` — полный размах выборки, поэтому
+одно большое различие CE раздувает аддитивный член `2bL/n`. Клипирование `d`
+в `[-c, c]` безопасно: `clip_abs_le` (`|clip| ≤ c`), `clip_sub_abs_le_tail`
 (`|clip c x − x| ≤ (|x| − c)₊`), `mean_clip_bias_le`
 (`|mean d − mean clip c d| ≤ mean (|d| − c)₊`, Hagi/Probability/PairedGain.lean).
-At `n = 4096`, `α = 0.01`, `σ̂ = 1`: `b = 4 → r = 0.061`, `c = 2 → r = 0.056`
-(−8%), with a bias equal to the mean exceedance of `|d|` over 2 nat — zero
-unless the paired CE differences have a tail beyond 2 nat.
+При `n = 4096`, `α = 0.01`, `σ̂ = 1`: `b = 4 → r = 0.061`, `c = 2 → r = 0.056`
+(−8%), со смещением, равным среднему превышению `|d|` над 2 nat — ноль, если
+у парных разностей CE нет хвоста за 2 nat.
 
-## Minimal diff
+## Ссылки на код
+
+Минимальный diff:
 
 ```python
 # unified.py:548 (adapter admission, K = len(cands) candidates)
@@ -69,23 +77,27 @@ if gain > paired_margin_eb(before - after, n_states=len(cands), delta=0.01): ...
 return ad if (base - after).mean() > paired_margin_eb(base - after, n_states=1, delta=0.01) else None
 ```
 
-`paired_gain` stays for logging only. Thresholds `0.005` are kept as the
-`gain > eps` comparison, so the change is one call per site.
+`paired_gain` остаётся только для логирования. Пороги `0.005` сохраняются как
+сравнение `gain > eps`, так что изменение — один вызов на место.
 
-> CE numbers quoted from HAGI_v2 commits before `d90720a` were measured
-> with the certified path training `epochs // 10` (see
-> `Hagi/Unified/TrainBudget.lean`); the bounds above do not depend on the
-> training budget, the empirical margins may change at full length.
+> Числа CE, цитируемые из коммитов HAGI_v2 до `d90720a`, измерены при том,
+> что сертифицированный путь обучался `epochs // 10` (см.
+> `Hagi/Unified/TrainBudget.lean`); приведённые оценки не зависят от бюджета
+> обучения, эмпирические поля могут измениться на полной длине.
 
-## Follow-up (after acceptance): the delta budget over a trajectory
+### Продолжение (после принятия): бюджет дельты по траектории
 
-`admit_false_union_le` bounds `P(∃ false accept among m checks on ONE holdout)
-≤ m·alpha`. With `delta = 0.01` per call and the same holdout tail reused
-across ingests, the budget over `M` adapter checks on that holdout is
-`M·0.01`: it exceeds 1 after 100 checks, i.e. the certificate is void for
-long runs unless either (a) `delta` is divided by the number of checks
-planned on the current holdout, or (b) the holdout is refreshed (new tail ⇒
-independent sample ⇒ per-call bound again). Suggested: pass
-`delta = 0.01 / max(1, planned_checks)` at unified.py:548 / :916, or reset
-`n_states`-style accounting whenever the holdout changes. Not yet in code;
-tracked as the next certificate (`admit_false_trajectory`).
+`admit_false_union_le` оценивает `P(∃ false accept among m checks on ONE holdout)
+≤ m·alpha`. With `delta = 0.01` на вызов и одном хвосте holdout, переиспользуемом
+между инджестами, бюджет по `M` проверкам адаптера на этом holdout равен
+`M·0.01`: он превышает 1 после 100 проверок, то есть сертификат пуст для
+длинных прогонов, если только (a) `delta` не делится на число проверок,
+запланированных на текущем holdout, или (b) holdout не обновляется (новый
+хвост ⇒ независимая выборка ⇒ снова оценка на вызов). Предложение: передавать
+`delta = 0.01 / max(1, planned_checks)` в unified.py:548 / :916 или сбрасывать
+учёт в стиле `n_states` при каждой смене holdout. Пока не в коде;
+отслеживается как следующий сертификат (`admit_false_trajectory`).
+
+## Статус и условия повторного одобрения
+
+Принято; в коде.

@@ -6,18 +6,18 @@ import Hagi.Energy.PoEBound
 import Hagi.Model.CEGradient
 
 /-!
-# A finite categorical cross-entropy descent step
+# Конечный шаг спуска категориальной перекрёстной энтропии
 
-For fixed features `X : Matrix V (Fin d) ℝ`, the direction below is the
-literal transpose of the exact softmax residual, not an arbitrary descent
-vector.  The one-step certificate is obtained from
-`Hagi.Energy.lse_shift_upper`; no derivative and no global smoothness or
-Lipschitz hypothesis is used.
+Для фиксированных признаков `X : Matrix V (Fin d) ℝ` направление ниже — это
+буквальная транспонция точного остатка softmax, а не произвольный вектор
+спуска.  Одношаговый сертификат получается из
+`Hagi.Energy.lse_shift_upper`; производная, глобальная гладкость и
+гипотеза Липшица не используются.
 
-The computed range is a range bound for the actual logit displacement.
-The selected step size minimizes only the resulting quadratic majorizer.
-It is not asserted to minimize cross-entropy globally, and no iterative
-convergence claim is made.
+Вычисленный размах — оценка размаха фактического смещения логитов.
+Выбранный размер шага минимизирует только результирующий квадратичный мажоризатор.
+Не утверждается, что он глобально минимизирует перекрёстную энтропию, и никакого
+утверждения о итеративной сходимости не делается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -90,8 +90,8 @@ noncomputable def safeStepSize {V : Type} [Fintype V] {d : ℕ}
 
 /-! ## Exact algebra of the displacement -/
 
-/-- Matrix multiplication makes the parameter displacement a weighted
-logit displacement. -/
+/-- Умножение матриц делает смещение параметров взвешенным
+смещением логитов. -/
 theorem ceNextLogits_apply {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) (v : V) :
@@ -105,8 +105,8 @@ theorem ceNextLogits_apply {V : Type} [Fintype V] {d : ℕ}
   intro j _hj
   ring
 
-/-- The first-order term is exactly the negative scaled alignment.
-This is a sum exchange from the displayed definitions. -/
+/-- Член первого порядка — в точности отрицательная масштабированная сонаправленность.
+Это обмен суммами из выписанных определений. -/
 theorem ce_first_order_eq {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) :
@@ -216,8 +216,8 @@ theorem ceAlignment_pos_of_range_pos {V : Type} [Fintype V] {d : ℕ}
     simp [ceStepRange, ceLogits, hdir, Matrix.mulVec, dotProduct]
   exact (ne_of_gt hr) hr0
 
-/-- The converse relevant to the total step rule: at zero range the
-alignment is zero, by the exact first-order identity. -/
+/-- Обратное, относящееся к правилу полного шага: при нулевом размахе
+сонаправленность равна нулю, по точному тождеству первого порядка. -/
 theorem ceAlignment_eq_zero_of_range_eq_zero {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : ceStepRange X θ t = 0) : ceAlignment X θ t = 0 := by
@@ -247,8 +247,8 @@ theorem ceNextLogits_eq_of_range_eq_zero {V : Type} [Fintype V] {d : ℕ}
 
 /-! ## One-step majorization -/
 
-/-- The computed second-order majorizer bounds the actual cross-entropy
-after every nonnegative step. -/
+/-- Вычисленный мажоризатор второго порядка ограничивает фактическую перекрёстную энтропию
+после каждого неотрицательного шага. -/
 theorem ceOneHot_next_le_majorizer {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     {eta : ℝ} (heta : 0 ≤ eta) :
@@ -277,8 +277,8 @@ theorem ceOneHot_next_le_majorizer {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
   dsimp [Hagi.Core.ceOneHot, Hagi.Core.lse]
   linarith
 
-/-- Expanded form of the one-step certificate: the linear coefficient is
-the exact sum of squared residual-transpose coordinates. -/
+/-- Развёрнутая форма одношагового сертификата: линейный коэффициент — это
+точная сумма квадратов координат транспонированного остатка. -/
 theorem ceOneHot_next_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     {eta : ℝ} (heta : 0 ≤ eta) :
@@ -316,9 +316,9 @@ theorem safeStepSize_nonneg {V : Type} [Fintype V] {d : ℕ}
   · exact (safeStepSize_pos_of_range_pos X θ t
       (lt_of_le_of_ne (ceStepRange_nonneg X θ t) (Ne.symm hr))).le
 
-/-- The total safe step minimizes the computed quadratic majorizer.
-Indeed, at positive range it is its nonnegative stationary point, and at
-zero range the first-order identity makes the majorizer constant. -/
+/-- Полный безопасный шаг минимизирует вычисленный квадратичный мажоризатор.
+Действительно, при положительном размахе это его неотрицательная стационарная точка, а при
+нулевом размахе тождество первого порядка делает мажоризатор постоянным. -/
 theorem ceMajorizer_safeStep_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) : ceMajorizer X θ t (safeStepSize X θ t)
@@ -340,7 +340,7 @@ theorem ceMajorizer_safeStep_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
       positivity
     linarith
 
-/-- Safe-step evaluation of the majorizer gives the exact residual
+/-- Вычисление мажоризатора в безопасном шаге даёт точный остаток
 `2 * alignment² / range²`. -/
 theorem ceMajorizer_safeStep_eq {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -352,8 +352,8 @@ theorem ceMajorizer_safeStep_eq {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
   field_simp
   ring
 
-/-- The safe step loses at least the computed positive residual in the
-certified upper bound. -/
+/-- Безопасный шаг теряет не менее вычисленного положительного остатка в
+сертифицированной верхней оценке. -/
 theorem ceOneHot_safeStep_le_residual {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepRange X θ t) :
@@ -363,8 +363,8 @@ theorem ceOneHot_safeStep_le_residual {V : Type} [Fintype V] [Nonempty V] {d : �
   rw [← ceMajorizer_safeStep_eq X θ t hr]
   exact ceOneHot_next_le_majorizer X θ t (safeStepSize_nonneg X θ t)
 
-/-- Positive range gives strict actual CE descent.  This is a one-step
-certificate, not a statement about a global CE optimum. -/
+/-- Положительный размах даёт строгий фактический спуск CE.  Это одношаговый
+сертификат, а не утверждение о глобальном оптимуме CE. -/
 theorem ceOneHot_safeStep_lt {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepRange X θ t) :
@@ -378,8 +378,8 @@ theorem ceOneHot_safeStep_lt {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
 /-! ## Elementary checks -/
 
-/-- The mathematical derivative in the chosen parameter direction equals
-the negative quadratic alignment used by the range-majorizer step. -/
+/-- Математическая производная в выбранном направлении параметров равна
+отрицательной квадратичной сонаправленности, используемой шагом с мажоризатором по размаху. -/
 theorem fderiv_ceDirection {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V)
     (θ : EuclideanSpace ℝ (Fin d)) :
@@ -404,8 +404,8 @@ theorem zeroMatrix_safeStepSize_test :
   apply safeStepSize_of_range_eq_zero
   simp [ceStepRange, ceLogits, Matrix.mulVec, dotProduct]
 
-/-- Identity features over two classes at zero parameters have nonzero
-alignment `1/2`. -/
+/-- Тождественные признаки над двумя классами при нулевых параметрах имеют ненулевую
+сонаправленность `1/2`. -/
 theorem identityTwoClass_alignment_test :
     ceAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 2 := by
   norm_num [ceAlignment, residualTranspose, ceResidual, ceLogits,
@@ -438,8 +438,8 @@ variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
 /-! ## The range-based quantity -/
 
-/-- The logit RANGE of the one-unit directional displacement `d`:
-`sup d − inf d`, written as `sup' d + sup' (-d)` over the vocabulary. -/
+/-- Размах (RANGE) логитов единичного направленного смещения `d`:
+`sup d − inf d`, записанный как `sup' d + sup' (-d)` по словарю. -/
 noncomputable def ceStepLogitRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty
@@ -480,7 +480,7 @@ theorem ceDirectionLogit_sub_le (X : Matrix V (Fin d) ℝ)
   unfold ceStepLogitRange
   linarith
 
-/-- The actual eta-scaled displacement has pairwise difference at most
+/-- Фактическое смещение, масштабированное на eta, имеет разность пар не более
 `eta * range`. -/
 theorem ce_logitDisplacement_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -494,8 +494,8 @@ theorem ce_logitDisplacement_range (X : Matrix V (Fin d) ℝ)
   ring_nf
   linarith
 
-/-- The new range quantity never exceeds the engine's vocabulary-sum
-range: `range ≤ 2·Σ_v |d v| = ceStepRange`. -/
+/-- Новая величина размаха никогда не превосходит размах по словарю движка:
+`range ≤ 2·Σ_v |d v| = ceStepRange`. -/
 theorem ceStepLogitRange_le_ceStepRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     ceStepLogitRange X θ t ≤ ceStepRange X θ t := by
@@ -550,8 +550,8 @@ theorem ceAlignment_pos_of_logitRange_pos (X : Matrix V (Fin d) ℝ)
 
 /-! ## The range-based majorizer and safe step -/
 
-/-- The range-based quadratic majorizer: identical to `ceMajorizer`
-but with `ceStepLogitRange` in place of `ceStepRange`. -/
+/-- Квадратичный мажоризатор по размаху: идентичен `ceMajorizer`,
+но с `ceStepLogitRange` вместо `ceStepRange`. -/
 noncomputable def ceRangeMajorizer (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) : ℝ :=
   Hagi.ceOneHot t (ceLogits X θ) - eta * ceAlignment X θ t
@@ -563,9 +563,9 @@ noncomputable def ceRangeSafeStep (X : Matrix V (Fin d) ℝ)
   if ceStepLogitRange X θ t = 0 then 0
   else 4 * ceAlignment X θ t / (ceStepLogitRange X θ t) ^ 2
 
-/-- The range-based majorizer bounds the actual CE after every
-nonnegative step. Same assembly as `ceOneHot_next_le_majorizer`,
-with the pairwise range supplied by `ce_logitDisplacement_range`. -/
+/-- Мажоризатор по размаху ограничивает фактический CE после каждого
+неотрицательного шага. Та же сборка, что `ceOneHot_next_le_majorizer`,
+с размахом пар, поставляемым `ce_logitDisplacement_range`. -/
 theorem ceOneHot_next_le_rangeMajorizer (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     {eta : ℝ} (heta : 0 ≤ eta) :
@@ -625,9 +625,9 @@ theorem ceRangeMajorizer_safeStep_eq (X : Matrix V (Fin d) ℝ)
   field_simp
   ring
 
-/-- MAIN THEOREM: the range-based safe step loses at least
-`2·A²/R'²` with `R' = sup d − inf d`, and `R' ≤ ceStepRange`, so the
-certified descent is never smaller than the engine's. -/
+/-- ГЛАВНАЯ ТЕОРЕМА: безопасный шаг по размаху теряет не менее
+`2·A²/R'²`, где `R' = sup d − inf d`, и `R' ≤ ceStepRange`, поэтому
+сертифицированный спуск никогда не меньше, чем у движка. -/
 theorem ceOneHot_rangeSafeStep_le_residual (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepLogitRange X θ t) :
@@ -651,9 +651,9 @@ theorem ceOneHot_rangeSafeStep_lt (X : Matrix V (Fin d) ℝ)
 
 /-! ## Comparison with the existing engine -/
 
-/-- The new step is never smaller than the engine's step (at positive
-new range; note `0 < ceStepLogitRange ↔ 0 < ceStepRange` is NOT needed
-for this direction — whenever the new range is positive so is the old). -/
+/-- Новый шаг никогда не меньше шага движка (при положительном
+новом размахе; заметьте, `0 < ceStepLogitRange ↔ 0 < ceStepRange` для этого
+направления НЕ нужно — когда новый размах положителен, старый тоже). -/
 theorem ceRangeSafeStep_ge_safeStepSize (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepLogitRange X θ t) :

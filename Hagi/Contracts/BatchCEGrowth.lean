@@ -13,17 +13,17 @@ import Hagi.Contracts.BatchCEBudgetHalf
 set_option linter.style.header false
 
 /-!
-# Function-preserving batch CE growth with exact capacity counters
+# Сохраняющий функцию рост батчевого CE с точными счётчиками ёмкости
 
-Also hosts growth candidate selection, admission-yield, finite open-loop,
-and an interop check of the pinned Natural tactics with growth proofs.
+Здесь же находятся выбор кандидатов роста, выход по допуску, конечный разомкнутый цикл
+и проверка совместимости закреплённых тактик Natural с доказательствами роста.
 -/
 /-
-Function-preserving growth with explicit capacity and exact narrow rejection.
-The dependent batch carrier retains data at its actual current width. Its
-logical scalar-cell counters include the retained new feature block, while the
-operation counter is the exact Nat-cast guard cost. These counters do
-not claim physical bytes, CUDA memory, latency or a globally optimal architecture.
+Сохраняющий функцию рост с явной ёмкостью и точным узким отказом.
+Зависимый батч-носитель хранит данные с их фактической текущей шириной. Его
+логические счётчики скалярных ячеек включают сохранённый новый блок признаков, а
+счётчик операций — это точная стоимость защиты с приведением Nat. Эти счётчики
+не утверждают физические байты, память CUDA, задержку или глобально оптимальную архитектуру.
 -/
 
 namespace Hagi.Contracts.BatchCEGrowth
@@ -53,8 +53,8 @@ def growthMemoryIncrement (B : ℕ) (V : Type) [Fintype V] : ℕ :=
 def growthOperations (B : ℕ) (V : Type) [Fintype V] (trainingCost : ℕ) : ℕ :=
   expandedFeatureEvaluationCount B V + trainingCost
 
-/-- Complete admission before any wider state is constructed.
-Nat/Real cost agreement is explicit in the fourth premise. -/
+/-- Полное допущение до построения какого-либо более широкого состояния.
+Согласование стоимости Nat/Real явно выражено в четвёртой посылке. -/
 def GrowthLegal (V : Type) [Fintype V] {B a r c k capacity : ℕ}
     (S : BoundedBatchState V B a r c k capacity)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (S.width + 1)))
@@ -569,8 +569,8 @@ theorem growthPath_width_eventually_constant :
     (growthPath_width_mono S0 Zs Ds costs memoryCaps operationCaps risks writes)
     (growthPath_width_le_capacity S0 Zs Ds costs memoryCaps operationCaps risks writes)
 
-/-- Once width is constant, every later complete record is literally unchanged.
-The terminal width need not equal capacity. -/
+/-- Как только ширина постоянна, каждая последующая полная запись буквально неизменна.
+Конечная ширина не обязана равняться ёмкости. -/
 theorem growthPath_eventually_constant :
     ∃ N, ∀ t ≥ N, growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes t =
       growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes N := by
@@ -642,8 +642,8 @@ theorem growthPath_objective_eventually_constant :
     S0 Zs Ds costs memoryCaps operationCaps risks writes
   exact ⟨N, fun t ht => by rw [hN t ht]⟩
 
-/-- A late attained state realizes exactly the infimum of this trajectory's CE.
-This is not a minimum over other architectures, inputs or held-out distributions. -/
+/-- Поздно достигнутое состояние реализует точно инфимум CE этой траектории.
+Это не минимум по другим архитектурам, входам или отложенным распределениям. -/
 theorem growthPath_objective_ciInf_attainment : ∃ N,
     growthObjective (growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes N) =
       ⨅ t, growthObjective (growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes t) := by
@@ -662,8 +662,8 @@ theorem growthPath_objective_ciInf_attainment : ∃ N,
       exact growthObjective_nonneg
         (growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes t)⟩
 
-/-- The number of one-width increments plus initial width is the actual width.
-By `boundedGrowStep_legal_iff_width_succ`, these increments are exactly accepted calls. -/
+/-- Число приращений ширины на единицу плюс начальная ширина — это фактическая ширина.
+По `boundedGrowStep_legal_iff_width_succ` эти приращения — в точности принятые вызовы. -/
 theorem growthPath_widthIncrementCount_add_initial (T : ℕ) :
     widthIncrementCount (fun t =>
       (growthPath S0 Zs Ds costs memoryCaps operationCaps risks writes t).width) T + S0.width =
@@ -782,8 +782,8 @@ end GrowthTrajectory
 
 section ResidualTrajectory
 
-/-- The residual policy evaluated from the completed current state, rather
-than from an externally fixed feature sequence. -/
+/-- Остаточная политика, вычисленная из завершённого текущего состояния, а
+не из внешне фиксированной последовательности признаков. -/
 noncomputable def residualPath {V : Type} [Fintype V]
     {B a r c k capacity : ℕ}
     (S0 : BoundedBatchState V B a r c k capacity)
@@ -796,8 +796,8 @@ noncomputable def residualPath {V : Type} [Fintype V]
     boundedGrowStep S (residualFeatures S) (residualDirection S)
       (costs t) (memoryCaps t) (operationCaps t) (risks t) (writes t)
 
-/-- The state-derived residual policy is an exact specialization of the
-existing generic bounded growth trajectory. -/
+/-- Выведенная из состояния остаточная политика — точная специализация
+существующей общей ограниченной траектории роста. -/
 theorem residualPath_eq_growthPath {V : Type} [Fintype V]
     {B a r c k capacity : ℕ}
     (S0 : BoundedBatchState V B a r c k capacity)
@@ -1289,10 +1289,10 @@ end IteratedQuarantine
 end Hagi.Contracts.BatchCEGrowth
 
 /-!
-Exact finite selection on actual bounded-growth successors.
-Resource fields close over the current state and count only its conditional
-width-dependent cells and guarded-training operation units. Candidate production,
-selector evaluation and physical memory/runtime are outside this accounting.
+Точный конечный выбор на фактических преемниках ограниченного роста.
+Поля ресурсов замыкаются на текущем состоянии и считают только его условные
+зависящие от ширины ячейки и единицы операций защищённого обучения. Производство кандидатов,
+вычисление селектора и физическая память/время вне этого учёта.
 -/
 
 set_option relaxedAutoImplicit false
@@ -1340,9 +1340,9 @@ noncomputable def growthCandidateOperationIncrement
     growthOperations B V (costs idx)
   else 0
 
-/-- A finite controller problem specialized at the reference state `S`.
-Resources are conditional on that same state; the candidate steps use each
-input state they are given. -/
+/-- Конечная задача контроллера, специализированная в опорном состоянии `S`.
+Ресурсы условны относительно того же состояния; шаги кандидата используют каждое
+входное состояние, которое им дано. -/
 noncomputable def growthProblemAt (S : BoundedBatchState V B a r c k capacity) :
     ControllerProblem A (BoundedBatchState V B a r c k capacity) := by
   classical
@@ -1468,8 +1468,8 @@ theorem growthCandidate_objective_le (S : BoundedBatchState V B a r c k capacity
   exact batchCEObjective_boundedGrowStep_le S (Zs idx S) (Ds idx S) (costs idx)
     (memoryCaps idx) (operationCaps idx) (risks idx) (writes idx)
 
-/-- The universal model-safety predicate is decidable from each candidate's
-proved CE nonincrease, without executing architecture search. -/
+/-- Универсальный предикат безопасности модели разрешим из доказанного
+неубывания CE каждого кандидата без выполнения поиска архитектуры. -/
 noncomputable instance growthProblemAt_decidable_safe
     (S : BoundedBatchState V B a r c k capacity) :
     DecidablePred (growthProblemAt Zs Ds costs memoryCaps operationCaps risks writes S).safe := by
@@ -1552,8 +1552,8 @@ theorem growthSelection_objective_le_candidate (S : BoundedBatchState V B a r c 
   simpa only [selectedNext, growthProblemAt, growthSelectionNext, growthSelection,
     neg_neg] using neg_le_neg h
 
-/-- A positive residual admission margin at a supplied comparator gives the
-actual canonical selected successor strict descent and its exact resources. -/
+/-- Положительный запас остаточного допуска на данном компараторе даёт
+строгий спуск фактического канонического выбранного преемника и его точные ресурсы. -/
 theorem growthSelection_legal_width_succ_flops_of_residualAdmissionMargin_pos
     (S : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 idx : A)
@@ -1599,8 +1599,8 @@ theorem growthSelection_legal_width_succ_flops_of_residualAdmissionMargin_pos
       operationBudget hop a0) hselected'
   simpa only [growthSelectionNext] using h
 
-/-- Uniform supplied-batch CE error bounds the estimate-selected actual successor;
-this supplies neither an estimator nor a held-out accuracy guarantee. -/
+/-- Равномерная ошибка CE данного батча ограничивает фактического преемника, выбранного оценкой;
+это не даёт ни оценщика, ни гарантии точности на отложенных данных. -/
 theorem growthDominatingSelection_objective_le_candidate_of_uniform_error
     (S : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 idx : A)
@@ -1650,8 +1650,8 @@ theorem growthDominatingSelection_objective_le_candidate_of_uniform_error
       risks writes S (selectionIn pE S E a0 hStayE)) at h
   linarith
 
-/-- Strict supplied-batch CE progress when the actual candidate margin exceeds
-the uniform supplied-batch CE error; no estimator or oracle is supplied. -/
+/-- Строгий прогресс CE на данном батче, когда фактический запас кандидата превосходит
+равномерную ошибку CE данного батча; оценщик или оракул не предоставляются. -/
 theorem growthDominatingSelection_objective_lt_current_of_margin
     (S : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 idx : A)
@@ -1680,8 +1680,8 @@ theorem growthDominatingSelection_objective_lt_current_of_margin
   dsimp only at h ⊢
   exact lt_of_le_of_lt h hmargin
 
-/-- Strict supplied-batch CE progress when twice the uniform error is below
-the actual residual admission margin of a supplied candidate. -/
+/-- Строгий прогресс CE на данном батче, когда удвоенная равномерная ошибка меньше
+фактического запаса остаточного допуска данного кандидата. -/
 theorem growthDominatingSelection_objective_lt_current_of_residualAdmissionMargin
     (S : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 idx : A)
@@ -1798,8 +1798,8 @@ theorem growthSelection_pareto (S : BoundedBatchState V B a r c k capacity)
   simpa only [selectedNext, growthProblemAt, growthSelectionNext, growthSelection, neg_inj] using
     hpareto
 
-/-- Exact conditional resource minimum among candidates satisfying the CE floor.
-This is a separate resource-first result, not quality-first or three-coordinate optimality. -/
+/-- Точный условный минимум ресурса среди кандидатов, удовлетворяющих полу CE.
+Это отдельный результат «ресурс прежде всего», а не «качество прежде всего» и не оптимальность по трём координатам. -/
 theorem growthMinResource_cost_min (S : BoundedBatchState V B a r c k capacity)
     (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 : A) :
@@ -2067,8 +2067,8 @@ noncomputable def growthAdmissionSelectionPath
   (fun T => growthAdmissionSelectionNext Zs Ds costs memoryCaps operationCaps risks writes
     admissions T operationBudget hop a0)^[n] S0
 
-/-- Only the selected constructor contributes declared operations;
-  bank evaluation is not charged. -/
+/-- Объявленные операции вносит только выбранный конструктор;
+  	  оценка банка не оплачивается. -/
 theorem growthAdmissionSelectionNext_flops
     (S : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 : A) :
@@ -2205,8 +2205,8 @@ theorem iteratedGrowthAdmissionSelection_budget_nonneg
       | budgetViolation _ => exact ih
       | unknown => exact ih
 
-/-- Compare a fixed candidate at each selected state, not
-  fixed-candidate trajectories or global-horizon optimality. -/
+/-- Сравнение фиксированного кандидата в каждом выбранном состоянии, а не
+   траекторий с фиксированным кандидатом и не оптимальность по глобальному горизонту. -/
 theorem growthAdmissionSelection_sum_smoothedGrowthYield_ge_candidate
     (S0 : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)
     (hop : ∀ i, growthOperations B V (costs i) ≤ operationBudget) (a0 idx : A) (T : ℕ) :
@@ -2842,8 +2842,8 @@ theorem growthAdmissionPlanRollout_flops {H : ℕ}
   simpa only [growthAdmissionPlanRollout, Nat.cast_zero, add_zero] using h
 
 
-/-- At equal terminal CE and declared memory, exact plan selection also uses no
-more terminal real declared flops than any feasible alternative plan. -/
+/-- При равных конечном CE и объявленной памяти точный выбор плана также использует не
+больше конечных реальных объявленных флопов, чем любой допустимый альтернативный план. -/
 theorem growthAdmissionPlanSelection_flops_le_of_objective_eq_and_memory_eq
     [Fintype A] (H : ℕ)
     (S0 : BoundedBatchState V B a r c k capacity) (operationBudget : ℕ)

@@ -1,32 +1,45 @@
-# PROPOSAL 29d — Fisher-scored stage-two rows for every matrix (not only emb)
+# PROPOSAL 29d — строки второй ступени по счёту Фишера для каждой матрицы (не только emb)
 
-Generalises 29c (emb only, LIVE a1a3c53/1984f43) to all 2-D weights. The code
-already has what it needs: `forward_seq(…, capture)` records the input of every
-matrix (`capture[id(W)]`).
+> Назначение: распространить отбор строк второй ступени по Фишеру с emb на все двумерные веса.
+> Источник истины: код (forward_seq с capture) и доказательства модуля Hagi/Probability/FisherRowScore.lean.
 
-## Theory (`Hagi/Probability/FisherRowScore.lean`)
+## Постановка
 
-- `rowFisherScore X e = (1/B)·Σ_b (e·x_b)²` — the CE price of an error row is
-  the mean square of the output error it causes, not `‖e‖²`.
-- `rowFisherScore_eq_zero`: an error along a direction the batch never excites
-  is free.
-- `rowFisherScore_diag`: for uncorrelated inputs it is `Σ_j G_jj·e_j²`.
-- With `c i := rowFisherScore X e_i`, `ResidualVQ.topk_residual_is_optimal`
-  applies verbatim: top-k by `c` is the exact optimum for that score.
-- emb is the diagonal special case (`G_jj = p_j(1 − p_j)`, `ceShift`).
+Обобщает 29c (только emb, в коде a1a3c53/1984f43) на все двумерные веса. В коде
+уже есть нужное: `forward_seq(…, capture)` записывает вход каждой
+матрицы (`capture[id(W)]`).
 
-## Measured (`scripts/ab_fisher_rows.py`, 60 steps, toy domain, equal bytes)
+## Формулы и якоря Lean
 
-- **scope**: internal matrices (24×24 each), k = 8; **k**: 8; **CE by ‖res‖²**: 2.4801; **CE by Fisher**: 2.4451; **gain**: **−0.035 nat**
-- **scope**: internal matrices, k = 4; **k**: 4; **CE by ‖res‖²**: 2.5020; **CE by Fisher**: 2.4819; **gain**: **−0.020 nat**
-- **scope**: internal matrices, k = 32 (= all rows); **k**: 32; **CE by ‖res‖²**: 2.3194; **CE by Fisher**: 2.3194; **gain**: 0 (selection is moot)
-- **scope**: emb (29c, live book); **k**: 32; **CE by ‖res‖²**: —; **CE by Fisher**: —; **gain**: −0.55 nat
+Теория (`Hagi/Probability/FisherRowScore.lean`)
 
-Smaller than emb because the internal matrices are 24 rows wide and their
-inputs are RMS-normalised (G ≈ I); the gain grows with width and with
-input anisotropy.
+- `rowFisherScore X e = (1/B)·Σ_b (e·x_b)²` — цена CE строки ошибки — это
+  средний квадрат вызванной ею ошибки выхода, а не `‖e‖²`.
+- `rowFisherScore_eq_zero`: ошибка вдоль направления, которое батч никогда не
+  возбуждает, бесплатна.
+- `rowFisherScore_diag`: для некоррелированных входов это `Σ_j G_jj·e_j²`.
+- При `c i := rowFisherScore X e_i` утверждение `ResidualVQ.topk_residual_is_optimal`
+  применимо дословно: top-k по `c` — точный оптимум для этого скора.
+- emb — диагональный частный случай (`G_jj = p_j(1 − p_j)`, `ceShift`).
 
-## Patch (export-time, trajectory-neutral)
+## Измерения
+
+Измерено (`scripts/ab_fisher_rows.py`, 60 шагов, игрушечный домен, равные байты):
+
+| область | k | CE по ‖res‖² | CE по Фишеру | выигрыш |
+| --- | --- | --- | --- | --- |
+| внутренние матрицы (24×24 каждая) | 8 | 2.4801 | 2.4451 | **−0.035 nat** |
+| внутренние матрицы | 4 | 2.5020 | 2.4819 | **−0.020 nat** |
+| внутренние матрицы (= все строки) | 32 | 2.3194 | 2.3194 | 0 (выбор не имеет значения) |
+| emb (29c, живая книга) | 32 | — | — | −0.55 nat |
+
+Выигрыш меньше, чем для emb, потому что внутренние матрицы имеют ширину 24
+строки, а их входы RMS-нормализованы (G ≈ I); выигрыш растёт с шириной и с
+анизотропией входа.
+
+## Ссылки на код
+
+Патч (время экспорта, нейтрально для траектории):
 
 ```python
 def quantize_model(model, bits=4, use_had=True, row_score=None, inputs=None):
@@ -39,13 +52,17 @@ def quantize_model(model, bits=4, use_had=True, row_score=None, inputs=None):
 # caller: cap = {}; model.forward_seq(x_batch, capture=cap); inputs = {n: cap[id(p)] for n, p in named params}
 ```
 
-Default off until the code agent measures on its domains; the number of rows
-per matrix comes from `choose_emb_rows2`-style sweep (`sweep_ge_argmin`).
+По умолчанию выключено, пока код-агент не измерит на своих доменах; число
+строк на матрицу приходит из развёртки в стиле `choose_emb_rows2` (`sweep_ge_argmin`).
 
-## Test
+### Тест
 
 ```python
 def test_fisher_rows_beat_norm_at_equal_bytes_internal():
     assert bytes_fisher == bytes_norm
     assert ce_fisher < ce_norm            # measured −0.035 nat at k = 8
 ```
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE, флаг HAGI_STAGE2_ROWS).

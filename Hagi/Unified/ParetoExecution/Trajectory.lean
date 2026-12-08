@@ -14,20 +14,20 @@ import Mathlib.Data.List.MinMax
 set_option linter.style.header false
 
 /-!
-# Guarded robust trajectories with fresh estimates
+# Защищённые робастные траектории со свежими оценками
 
-At every time step, the recursive path applies the existing guarded robust
-selector to the actual current state, using that step's estimate and error
-radius. If the stay action fixes every state and every feasible successor
-satisfies the supplied pointwise error bound, actual model quality is monotone.
-An upper bound on actual quality then gives convergence to its conditional
-supremum.
+На каждом временном шаге рекурсивный путь применяет существующий защищённый робастный
+селектор к фактическому текущему состоянию, используя оценку и радиус
+ошибки этого шага. Если действие «остаться» фиксирует каждое состояние и каждый допустимый преемник
+удовлетворяет данной поточечной оценке ошибки, фактическое качество модели монотонно.
+Тогда верхняя оценка фактического качества даёт сходимость к его условному
+супремуму.
 
-The actual successive quality gains are nonnegative, telescope exactly, and
-are summable with total at most the supplied quality bound minus initial
-quality. These are deterministic statements about model quality only. They do
-not assert convergence of states or parameters, estimator calibration,
-optimality, stochastic performance, or physical safety.
+Фактические последовательные выигрыши качества неотрицательны, телескопируются точно
+и суммируемы с итогом не более данной оценки качества минус начальное
+качество. Это детерминированные утверждения только о качестве модели. Они не
+утверждают сходимость состояний или параметров, калибровку оценщика,
+оптимальность, стохастическую эффективность или физическую безопасность.
 -/
 
 namespace Hagi.Unified.GuardedRobustTrajectory
@@ -38,8 +38,8 @@ open Filter Topology
 
 variable {A : Type} {S : Type*} [Fintype A]
 
-/-- The guarded recursive path from `s0`, with fresh `estimate t` and `eps t`
-used for the successor selected at time `t`. -/
+/-- Защищённый рекурсивный путь из `s0` со свежими `estimate t` и `eps t`,
+используемыми для преемника, выбранного в момент `t`. -/
 noncomputable def guardedRobustPath (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S) : ℕ → S
@@ -59,8 +59,8 @@ noncomputable def guardedRobustPath (p : ControllerProblem A S)
       guardedRobustNext p (estimate t) (eps t)
         (guardedRobustPath p estimate eps M C stay h0 s0 t) M C stay h0 := rfl
 
-/-- Every recursive successor is the actual successor of an original feasible
-action at the actual current path state. -/
+/-- Каждый рекурсивный преемник — фактический преемник исходного допустимого
+действия в фактическом текущем состоянии пути. -/
 theorem guardedRobustPath_succ_exists (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S) (t : ℕ) :
@@ -71,8 +71,8 @@ theorem guardedRobustPath_succ_exists (p : ControllerProblem A S)
   exact guardedRobustNext_exists p (estimate t) (eps t)
     (guardedRobustPath p estimate eps M C stay h0 s0 t) M C stay h0
 
-/-- Fresh feasible-successor error bounds and an identity stay action imply
-that actual model quality does not decrease at any recursive step. -/
+/-- Свежие оценки ошибки допустимого преемника и тождественное действие «остаться» влекут,
+что фактическое качество модели не убывает ни на одном рекурсивном шаге. -/
 theorem guardedRobustPath_quality_step (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -105,8 +105,8 @@ theorem guardedRobustPath_quality_monotone (p : ControllerProblem A S)
   monotone_nat_of_le_succ
     (guardedRobustPath_quality_step p estimate eps M C stay h0 s0 hid h_bounds)
 
-/-- Bounded monotone actual quality converges to its conditional supremum;
-the supremum is not asserted to equal the supplied bound or a global optimum. -/
+/-- Ограниченное монотонное фактическое качество сходится к своему условному супремуму;
+не утверждается, что супремум равен данной оценке или глобальному оптимуму. -/
 theorem guardedRobustPath_quality_tendsto_ciSup (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -196,8 +196,8 @@ theorem guardedRobustGain_summable (p : ControllerProblem A S)
     (guardedRobustGain_nonneg p estimate eps M C stay h0 s0 hid h_bounds)
     (guardedRobustGain_sum_range_le p estimate eps M C stay h0 s0 B hB)
 
-/-- Infinite-time summability forces actual one-step quality gains to zero;
-this does not imply stationary states or parameters. -/
+/-- Суммируемость на бесконечном времени заставляет фактические одношаговые выигрыши качества стремиться к нулю;
+это не влечёт стационарности состояний или параметров. -/
 theorem guardedRobustGain_tendsto_zero (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -214,8 +214,8 @@ theorem guardedRobustGain_tendsto_zero (p : ControllerProblem A S)
   (guardedRobustGain_summable p estimate eps M C stay h0 s0 hid h_bounds
     B hB).tendsto_atTop_zero
 
-/-- Total actual quality gain is at most the supplied bound minus initial
-quality; no convergence of the underlying state or parameters is claimed. -/
+/-- Полный фактический выигрыш качества не более данной оценки минус начальное
+качество; сходимость лежащего в основе состояния или параметров не утверждается. -/
 theorem guardedRobustGain_tsum_le (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -239,19 +239,19 @@ end Hagi.Unified.GuardedRobustTrajectory
 set_option relaxedAutoImplicit false
 
 /-!
-# Discrete progress for fixed-bias two-action guarded paths
+# Дискретный прогресс для защищённых путей с двумя действиями и фиксированным смещением
 
-For a two-action controller whose stay action is the identity, the estimate
-`value - 1 / 2` and guard radius `1 / 2` give a deterministic discrete
-alternative: every actual one-step value gain is zero or at least one. The
-number of positive gains is therefore bounded by any supplied upper value
-bound minus the initial value. A gap below one freezes the path; in general,
-gains tending to zero imply eventual constancy and convergence to the eventual
-state.
+Для контроллера с двумя действиями, у которого действие «остаться» тождественно, оценка
+`value - 1 / 2` и радиус защиты `1 / 2` дают детерминированную дискретную
+альтернативу: каждый фактический одношаговый выигрыш значения равен нулю или не менее единицы. Поэтому
+число положительных выигрышей ограничено любой данной верхней оценкой
+значения минус начальное значение. Зазор ниже единицы замораживает путь; в общем
+случае выигрыши, стремящиеся к нулю, влекут окончательную постоянность и сходимость к окончательному
+состоянию.
 
-These are finite-model quality statements only. They do not assert a global
-optimum, estimator calibration, physical resource bounds, or convergence for
-an arbitrary finite action family.
+Это утверждения только о качестве конечной модели. Они не утверждают глобальный
+оптимум, калибровку оценщика, оценки физических ресурсов или сходимость для
+произвольного конечного семейства действий.
 -/
 
 namespace Hagi.Unified.FixedBiasBinaryProgress
@@ -275,8 +275,8 @@ theorem fixedBiasBinaryValueEstimate_error (p : ControllerProblem (Fin 2) S)
   unfold fixedBiasBinaryValueEstimate
   norm_num
 
-/-- The parent guarded robust path with the same fixed-bias estimate and
-constant radius at every step. No new path recursion is introduced. -/
+/-- Родительский защищённый робастный путь с той же оценкой с фиксированным смещением и
+постоянным радиусом на каждом шаге. Новая рекурсия пути не вводится. -/
 noncomputable def fixedBiasBinaryPath (p : ControllerProblem (Fin 2) S)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
     (s0 : S) : ℕ → S :=
@@ -361,8 +361,8 @@ private theorem twoActionUpgrade_spec
   subst a
   exact ⟨ha, hmargin⟩
 
-/-- In two actions, an active fixed-bias upgrade is precisely an action-one
-witness with actual value gain at least one over the identity stay state. -/
+/-- При двух действиях активное улучшение с фиксированным смещением — в точности свидетель
+действия-единицы с фактическим выигрышем значения не менее единицы над состоянием «остаться» тождественно. -/
 private theorem fixedBiasBinaryUpgrade_spec
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (s : S) (hid : ∀ s, p.step (0 : Fin 2) s = s)
@@ -475,16 +475,16 @@ private theorem fixedBiasBinaryNext_eq_current_of_gain_lt_one
   · rw [guardedRobustNext_of_no_upgrade p (fixedBiasBinaryValueEstimate p)
       (1 / 2) _ M C (0 : Fin 2) h0 hup, hid]
 
-/-- Number of outer steps with strictly positive actual value gain. This is
-not a count of estimator evaluations, operations, or wall-clock work. -/
+/-- Число внешних шагов со строго положительным фактическим выигрышем значения. Это
+не счёт вычислений оценщика, операций или работы wall-clock. -/
 noncomputable def fixedBiasBinaryProgressCount
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) (T : ℕ) : ℕ := by
   classical
   exact {t ∈ Finset.range T | 0 < fixedBiasBinaryGain p M C h0 s0 t}.card
 
-/-- The real-valued positive-gain count is at most the supplied upper value
-bound minus the actual initial path value. -/
+/-- Вещественнозначный счёт положительных выигрышей не более данной верхней оценки
+значения минус фактическое начальное значение пути. -/
 theorem fixedBiasBinaryProgressCount_le
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -523,8 +523,8 @@ theorem fixedBiasBinaryProgressCount_le
     _ ≤ B - p.value (fixedBiasBinaryPath p M C h0 s0 0) :=
       sub_le_sub_right (hB T) _
 
-/-- If the supplied value gap is below one, every step stays at the initial
-state. This uses monotonicity and the discrete gain floor, not resource caps. -/
+/-- Если данный зазор значений меньше единицы, каждый шаг остаётся в начальном
+состоянии. Это использует монотонность и дискретный пол выигрыша, а не ограничения ресурсов. -/
 theorem fixedBiasBinaryPath_forall_eq_of_gap_lt_one
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -547,8 +547,8 @@ theorem fixedBiasBinaryPath_forall_eq_of_gap_lt_one
         fixedBiasBinaryNext_eq_current_of_gain_lt_one p M C h0 s0 hid t hgain]
       exact ih
 
-/-- Actual gains tending to zero force every sufficiently late successor to
-stay at its current state. -/
+/-- Выигрыши, стремящиеся к нулю, заставляют каждый достаточно поздний преемник
+оставаться в своём текущем состоянии. -/
 theorem fixedBiasBinaryPath_eventually_succ_eq
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -591,8 +591,8 @@ theorem fixedBiasBinaryPath_eventually_eq
       rw [hN n hmn]
       exact ih
 
-/-- With any topology on the state space, the path converges to its eventual
-state. No identification with a global optimum is made. -/
+/-- При любой топологии на пространстве состояний путь сходится к своему окончательному
+состоянию. Отождествления с глобальным оптимумом не делается. -/
 theorem fixedBiasBinaryPath_tendsto_eventual_value [TopologicalSpace S]
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -1067,9 +1067,9 @@ theorem fixedBiasBinaryProgressCount_eq_scaled_one
   rw [fixedBiasBinaryGain_eq_sub, scaledBiasBinaryGain_eq_sub]
   simp only [fixedBiasBinaryPath_eq_scaled_one]
 
-/-- A shared finite positive-gain telescope for the declared `TrainState`
-FLOP field. The caller must prove the actual action-one increment; nothing
-about estimator evaluations, wall-clock time or physical work is inferred. -/
+/-- Общий конечный телескоп положительных выигрышей для объявленного поля FLOP
+`TrainState`. Вызывающий должен доказать фактический прирост действия-единицы; ничего
+о вычислениях оценщика, времени wall-clock или физической работе не выводится. -/
 theorem scaledBiasBinaryTrainPath_flops_eq
     {n a r c k : ℕ} (p : ControllerProblem (Fin 2) (Hagi.State.TrainState n a r c k))
     (δ : ℝ) (hδ : 0 < δ) [DecidablePred p.safe]
@@ -1110,9 +1110,9 @@ theorem scaledBiasBinaryTrainPath_flops_eq
           Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero,
           ite_eq_right hpos, add_zero]
 
-/-- If actual values are nonpositive and the supplied cost is nonnegative,
-the shared positive-gain telescope is bounded by `(opCost / δ) * -value(s0)`.
-This is an accounting bound for accepted transitions only. -/
+/-- Если фактические значения неположительны, а данная стоимость неотрицательна,
+общий телескоп положительных выигрышей ограничен `(opCost / δ) * -value(s0)`.
+Это оценка учёта только для принятых переходов. -/
 theorem scaledBiasBinaryTrainPath_flops_le_of_value_nonpos
     {n a r c k : ℕ} (p : ControllerProblem (Fin 2) (Hagi.State.TrainState n a r c k))
     (δ : ℝ) (hδ : 0 < δ) [DecidablePred p.safe]

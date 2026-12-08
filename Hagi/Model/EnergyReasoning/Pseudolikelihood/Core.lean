@@ -18,43 +18,43 @@ import Hagi.Probability.FiniteFamilyConfidence
 set_option linter.style.header false
 
 /-!
-# Pseudolikelihood as local conditional cross-entropy
+# Псевдоправдоподобие как локальная условная перекрёстная энтропия
 
-CRAM (arXiv:2611.17309): the pseudolikelihood
-objective of a categorical pairwise energy is EXACTLY the mean local
-cross-entropy over the CRAM-sign conditional logits — reducing it to
-the existing `Hagi.Prelude.ceDef` / `Hagi.Prelude.softDef` machinery
-(the Prelude spine), so the CEDescent toolchain applies to
-pseudolikelihood training by construction, with no new CE theory.
+CRAM (arXiv:2611.17309): целевая функция псевдоправдоподобия
+категориальной попарной энергии — это В ТОЧНОСТИ средняя локальная
+перекрёстная энтропия по условным логитам со знаком CRAM — что сводит её к
+существующему аппарату `Hagi.Prelude.ceDef` / `Hagi.Prelude.softDef`
+(хребет Prelude), так что инструментарий CEDescent применим к
+обучению псевдоправдоподобию по построению, без новой теории CE.
 
-* `conditionalLogit` — the local logits `z_ia = −H(y^{i←a})` (CRAM
-  sign: LOW energy = HIGH logit).
-* `conditionalDist` — the local Gibbs conditional
-  `q_i(a) = softDef z_i ∝ exp(−H(y^{i←a}))`.
+* `conditionalLogit` — локальные логиты `z_ia = −H(y^{i←a})` (знак CRAM:
+   низкая энергия = ВЫСОКИЙ логит).
+* `conditionalDist` — локальное условное Гиббса
+   `q_i(a) = softDef z_i ∝ exp(−H(y^{i←a}))`.
 * `pseudolikelihoodObjective` — `J = (1/|ι|) Σ_i −log q_i(y_i)`,
-  written with `Hagi.Core.ceOneHot` (the `-log q_i(y_i)` term IS
-  `ceOneHot (y i) z_i`, since `-log q_i(y_i) = lse z_i − z_i(y i)`).
-* `pseudolikelihood_eq_conditional_ce` — `J` equals the mean
-  of `Hagi.Prelude.ceDef (Pi.single (y i) 1) (Hagi.Prelude.softDef z_i)`
-  over `i`: pseudolikelihood is local conditional cross-entropy on the
-  Prelude CE spine (`Hagi.Core.ceOneHot_eq_ceDef_pi_single`, termwise).
-* `pseudolikelihood_nonneg` — `0 ≤ J` (every local CE term is
-  nonnegative; division by the positive variable count).
+   записанное через `Hagi.Core.ceOneHot` (слагаемое `-log q_i(y_i)` — ЭТО
+   `ceOneHot (y i) z_i`, так как `-log q_i(y_i) = lse z_i − z_i(y i)`).
+* `pseudolikelihood_eq_conditional_ce` — `J` равно среднему
+   по `i` величин `Hagi.Prelude.ceDef (Pi.single (y i) 1) (Hagi.Prelude.softDef z_i)`:
+   псевдоправдоподобие — локальная условная перекрёстная энтропия на
+   хребте CE Prelude (`Hagi.Core.ceOneHot_eq_ceDef_pi_single`, почленно).
+* `pseudolikelihood_nonneg` — `0 ≤ J` (каждое локальное слагаемое CE
+   неотрицательно; деление на положительное число переменных).
 
-## Sign-adapter warning (CRAM vs classic Hopfield)
+## Предупреждение о знаковом адаптере (CRAM против классического Хопфилда)
 
-The logits follow the CRAM convention `z = −H`, conditionals
-`q ∝ exp(−H)` (low energy = high probability). The classic Hopfield
-file `Hagi/StatMech/Hopfield/Model.lean` uses `Z = Σ exp(β·E)` with
-`H = −E` — the OPPOSITE sign. Any bridge to classic Hopfield MUST be
-an explicit sign adapter; none is claimed here.
+Логиты следуют соглашению CRAM `z = −H`, условные распределения
+`q ∝ exp(−H)` (низкая энергия = высокая вероятность). Классический файл
+Хопфилда `Hagi/StatMech/Hopfield/Model.lean` использует `Z = Σ exp(β·E)` с
+`H = −E` — ПРОТИВОПОЛОЖНЫЙ знак. Любой мост к классическому Хопфилду ОБЯЗАН быть
+явным знаковым адаптером; здесь такой мост не утверждается.
 
-## Honest boundaries
+## Честные границы
 
-Pseudolikelihood is NOT the full likelihood: it is the exact local
-conditional objective only. Nothing here asserts descent in `θ`
-(CertTrain) or free-energy descent in `p` (CertReason) — those are
-separate certificates.
+Псевдоправдоподобие — НЕ полное правдоподобие: это лишь точная локальная
+условная целевая функция. Здесь ничего не утверждается о спуске в `θ`
+(CertTrain) или спуске свободной энергии в `p` (CertReason) — это отдельные
+сертификаты.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -68,24 +68,24 @@ section Conditional
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- Local conditional logits `z_ia = −H(y^{i←a})` where `y^{i←a}`
-replaces coordinate `i` of the observed configuration by value `a`
-(CRAM sign convention: low energy = high logit; see the module
-docstring's sign-adapter warning). -/
+/-- Локальные условные логиты `z_ia = −H(y^{i←a})`, где `y^{i←a}`
+заменяет координату `i` наблюдаемой конфигурации значением `a`
+(соглашение о знаке CRAM: низкая энергия = высокий логит; см. предупреждение
+о знаковом адаптере в докстринге модуля). -/
 noncomputable def conditionalLogit (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (y : ι → α) (i : ι) : α → ℝ :=
   fun a => -pairwiseEnergy B K (Function.update y i a)
 
-/-- Local Gibbs conditional `q_i(a) = softDef z_i(a) ∝ exp(−H(y^{i←a}))`
-on the canonical Prelude softmax spine. -/
+/-- Локальное условное Гиббса `q_i(a) = softDef z_i(a) ∝ exp(−H(y^{i←a}))`
+на каноническом хребте softmax Prelude. -/
 noncomputable def conditionalDist (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (y : ι → α) (i : ι) : α → ℝ :=
   softDef (conditionalLogit B K y i)
 
-/-- Pseudolikelihood objective
+/-- Целевая функция псевдоправдоподобия
 `J = (1/|ι|) Σ_i −log q_i(y_i) = (1/|ι|) Σ_i ceOneHot (y i) z_i`
-(each `-log q_i(y_i)` term is `ceOneHot (y i) z_i` because
-`-log q_i(y_i) = lse z_i − z_i (y i)` on the `softDef`/`lse` spine). -/
+(каждое слагаемое `-log q_i(y_i)` — это `ceOneHot (y i) z_i`, так как
+`-log q_i(y_i) = lse z_i − z_i (y i)` на хребте `softDef`/`lse`). -/
 noncomputable def pseudolikelihoodObjective (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (y : ι → α) : ℝ :=
   (∑ i, ceOneHot (y i) (conditionalLogit B K y i)) / (Fintype.card ι : ℝ)
@@ -97,13 +97,13 @@ section Identities
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The pseudolikelihood objective equals the MEAN of local
-conditional cross-entropies on the canonical Prelude CE spine:
-`J = (1/|ι|) Σ_i ceDef (δ_{y i}) (softDef z_i)` with one-hot targets
-`δ_{y i} = Pi.single (y i) 1` and logits `z_i = conditionalLogit`.
-Consequence: pseudolikelihood training is cross-entropy training
-against the local Gibbs conditionals — the existing CEDescent /
-CEGradient machinery applies by construction, no new CE theory. -/
+/-- Целевая функция псевдоправдоподобия равна СРЕДНЕМУ локальных
+условных перекрёстных энтропий на каноническом хребте CE Prelude:
+`J = (1/|ι|) Σ_i ceDef (δ_{y i}) (softDef z_i)` с one-hot целями
+`δ_{y i} = Pi.single (y i) 1` и логитами `z_i = conditionalLogit`.
+Следствие: обучение псевдоправдоподобию — это обучение перекрёстной энтропии
+против локальных условных распределений Гиббса — существующий аппарат
+CEDescent / CEGradient применим по построению, без новой теории CE. -/
 theorem pseudolikelihood_eq_conditional_ce [Nonempty α]
     (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ) (y : ι → α) :
     pseudolikelihoodObjective B K y
@@ -116,10 +116,10 @@ theorem pseudolikelihood_eq_conditional_ce [Nonempty α]
         (conditionalLogit B K y i))
 
 omit [DecidableEq α] in
-/-- Pseudolikelihood is nonnegative: every local term
-`ceOneHot (y i) z_i = lse z_i − z_i (y i) ≥ 0` (the target exponential
-is one term of the log-sum-exp normalizer), the variable count is
-positive for nonempty `ι`. -/
+/-- Псевдоправдоподобие неотрицательно: каждый локальный член
+`ceOneHot (y i) z_i = lse z_i − z_i (y i) ≥ 0` (экспонента цели —
+одно слагаемое нормировки log-sum-exp), число переменных
+положительно при непустом `ι`. -/
 theorem pseudolikelihood_nonneg [Nonempty ι] [Nonempty α] (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (y : ι → α) :
     0 ≤ pseudolikelihoodObjective B K y := by
@@ -146,70 +146,70 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Latent energy field: strict convexity, ℓ∞ contraction, two-phase protocol
+# Латентное энергетическое поле: строгая выпуклость, ℓ∞-сжатие, двухфазный протокол
 
-CRAM / Maze-Hard: the LATENT
-quadratic energy on a finite graph carrier,
+CRAM / Maze-Hard: ЛАТЕНТНАЯ
+квадратичная энергия на конечном графовом носителе,
 
-  `latentEnergy N m G z = (m/2)·Σ z i^2 − (1/2)·Σ i, z i * Σ j ∈ N i, z j − z G`,
+   `latentEnergy N m G z = (m/2)·Σ z i^2 − (1/2)·Σ i, z i * Σ j ∈ N i, z j − z G`,
 
-with symmetric adjacency `j ∈ N i ↔ i ∈ N j` and degree bound
-`(N i).card ≤ Δ`, `m > Δ`. CONVENTION (fixed, numerically anchored on the
-path-graph fixture below): NEIGHBOR-SUM cross term with the `1/2` outside —
-under symmetric adjacency this equals the edge form `(m/2)·Σz^2 −
-Σ_{each edge once} z_i·z_j − z_G`, since each edge appears twice in the
-double neighbor sum and the `1/2` collapses the duplicate.
+с симметричной смежностью `j ∈ N i ↔ i ∈ N j` и оценкой степени
+`(N i).card ≤ Δ`, `m > Δ`. СОГЛАШЕНИЕ (фиксированное, числово заякорено на
+фикстуре пути-графа ниже): перекрёстный член СУММЫ ПО СОСЕДЯМ с `1/2` снаружи —
+при симметричной смежности это равно рёберной форме `(m/2)·Σz^2 −
+Σ_{каждое ребро один раз} z_i·z_j − z_G`, так как каждое ребро входит дважды в
+двойную сумму по соседям и `1/2` схлопывает дубликат.
 
-Main results:
+Основные результаты:
 
-* `latent_hessian_diag_dominant` — the symmetrized quadratic form obeys
-  `((m−Δ)/2)·Σ w^2 ≤ Q(w)`: diagonal `m` strictly dominates the
-  off-diagonal row-sum `Δ` (honest derivation via `|w_i|·|w_j| ≤
-  (w_i^2 + w_j^2)/2`, with the COLUMN part of the double sum bounded by
-  `Δ` only through the symmetry premise — the graph symmetry is
-  load-bearing, not decorous).
+* `latent_hessian_diag_dominant` — симметризованная квадратичная форма подчиняется
+   `((m−Δ)/2)·Σ w^2 ≤ Q(w)`: диагональ `m` строго доминирует
+   над строчной суммой недиагонального `Δ` (честный вывод через `|w_i|·|w_j| ≤
+   (w_i^2 + w_j^2)/2`, причём СТОЛБЦОВАЯ часть двойной суммы ограничена
+   `Δ` только через посылку симметрии — симметрия графа здесь
+   несущая, а не декоративная).
 * `latent_quad_pos`, `latent_strict_convex`, `latent_unique_min` —
-  positive-definiteness for `w ≠ 0`, strict convexity along chords, and
-  uniqueness of the global minimizer (midpoint chord argument).
-* `latent_fixed_iff_grad` — the fixed-point equation
-  `z* i = (Σ_{j ∈ N i} z* j + 1[i = G])/m` ⟺ zero gradient.
-* `latent_update_contraction` — the discrete update IS the fixed-point
-  map and is a `Δ/m`-contraction in the ℓ∞ (Pi sup) norm, `Δ/m < 1`.
-* `latent_update_fixed_exists` — Banach fixed point (existence of the
-  minimizer, chained to `latent_min_of_grad_zero`).
-* `latent_iterate_err_bound` — geometric iterate bound
-  `‖z^k − z*‖ ≤ (Δ/m)^k·‖z^0 − z*‖`, REUSING
-  `Hagi.Optimization.inexact_contraction_bound` at `ε = 0` (no geometric
-  induction duplicated here); tolerance form `latent_settle_tolerance`.
-* `visible_descent_frozen_z` — the TWO-PHASE protocol composition: after
-  settling `z` and FREEZING it into the constant bias
-  `visibleBiasWithZ B zc`, the visible greedy single-cell descent
-  (`Hagi.Energy.greedy_single_cell_nonincreasing`) applies verbatim.
+   положительная определённость при `w ≠ 0`, строгая выпуклость вдоль хорд и
+   единственность глобального минимизатора (аргумент хорды середины).
+* `latent_fixed_iff_grad` — уравнение неподвижной точки
+   `z* i = (Σ_{j ∈ N i} z* j + 1[i = G])/m` ⟺ нулевой градиент.
+* `latent_update_contraction` — дискретное обновление ЯВЛЯЕТСЯ отображением
+   неподвижной точки и есть `Δ/m`-сжатие в норме ℓ∞ (Pi sup), `Δ/m < 1`.
+* `latent_update_fixed_exists` — неподвижная точка Банаха (существование
+   минимизатора, сцеплено с `latent_min_of_grad_zero`).
+* `latent_iterate_err_bound` — геометрическая оценка итерат
+   `‖z^k − z*‖ ≤ (Δ/m)^k·‖z^0 − z*‖`, ПОВТОРНО использует
+   `Hagi.Optimization.inexact_contraction_bound` при `ε = 0` (геометрическое
+   убывание здесь не дублируется); форма с допуском `latent_settle_tolerance`.
+* `visible_descent_frozen_z` — композиция ДВУХФАЗНОГО протокола: после
+  успокоения `z` и ЗАМОРАЖИВАНИЯ его в константное смещение
+  `visibleBiasWithZ B zc` видимый жадный спуск по одной ячейке
+  (`Hagi.Energy.greedy_single_cell_nonincreasing`) применим дословно.
 
-## Two-phase protocol
+## Двухфазный протокол
 
-Phase 1: iterate `latentUpdate` until `‖z^k − z*‖ < ε_z`
-(`latent_settle_tolerance` gives the horizon). Phase 2: FREEZE the
-latent contribution `zc` (constant in the visible state `y`) and run the
-visible CRAM descent with bias `visibleBiasWithZ B zc`. JOINT `(z, p)`
-updates are FORBIDDEN by this theory: a z-move changes the bias
-`B' i a = B i a + zc i` mid-descent, so the single-cell delta
-identity no longer bounds the total energy change and the Lyapunov
-argument breaks. The frozen-z premise is structural: `zc : ι → ℝ` is not
-a function of `y`. No joint-update descent theorem exists here.
+Фаза 1: итерировать `latentUpdate`, пока `‖z^k − z*‖ < ε_z`
+(`latent_settle_tolerance` даёт горизонт). Фаза 2: ЗАМОРОЗИТЬ латентный
+вклад `zc` (константный по видимому состоянию `y`) и запустить видимый
+спуск CRAM со смещением `visibleBiasWithZ B zc`. СОВМЕСТНЫЕ обновления `(z, p)`
+ЗАПРЕЩЕНЫ этой теорией: z-шаг меняет смещение
+`B' i a = B i a + zc i` посреди спуска, так что тождество дельты одной ячейки
+больше не ограничивает полное изменение энергии и аргумент Ляпунова
+рушится. Посылка замороженного z структурна: `zc : ι → ℝ` — не
+функция от `y`. Теоремы спуска для совместного обновления здесь нет.
 
-## Honest boundaries
+## Честные границы
 
-* `Δ = 0` degenerate case: `latent_iterate_err_bound` and
-  `latent_settle_tolerance` carry the premise `0 < Δ` because the reused
-  `inexact_contraction_bound` requires a contraction factor in `(0,1)`
-  (at `Δ = 0` the update is constant and the iterate is exact after one
-  step; that case is outside this corollary's scope, not hidden).
-* `m ≤ Δ` witnesses below show the degree gap is NECESSARY: at `m = Δ`
-  the form is merely semidefinite on the double-loop graph, at `m < Δ`
-  it takes negative values — no convexity, no contraction factor < 1.
-* Energy descent (visible or latent) is NOT a validity certificate; the
-  validity certificates remain separate (`EnergyStop`, `ValidityCertificate`).
+* Вырожденный случай `Δ = 0`: `latent_iterate_err_bound` и
+   `latent_settle_tolerance` несут посылку `0 < Δ`, так как повторно используемый
+   `inexact_contraction_bound` требует коэффициент сжатия из `(0,1)`
+   (при `Δ = 0` обновление постоянно и итерата точна после одного
+   шага; этот случай вне области действия следствия, а не скрыт).
+* Свидетели ниже при `m ≤ Δ` показывают, что зазор степени НЕОБХОДИМ: при `m = Δ`
+   форма лишь полуопределена на графе с двойным циклом, при `m < Δ`
+   она принимает отрицательные значения — ни выпуклости, ни коэффициента сжатия < 1.
+* Спуск энергии (видимый или латентный) — НЕ сертификат корректности;
+   сертификаты корректности остаются отдельными (`EnergyStop`, `ValidityCertificate`).
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -221,30 +221,30 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-! ## Carrier -/
 section Defs
 
-/-- **`latentQuadraticForm`** — the quadratic part of the latent energy:
-`(m/2)·Σ w i^2 − (1/2)·Σ i, w i * Σ j ∈ N i, w j` (neighbor-sum
-convention; equals the edge form under symmetric adjacency). -/
+/-- **`latentQuadraticForm`** — квадратичная часть латентной энергии:
+`(m/2)·Σ w i^2 − (1/2)·Σ i, w i * Σ j ∈ N i, w j` (соглашение о сумме
+по соседям; равно рёберной форме при симметричной смежности). -/
 noncomputable def latentQuadraticForm (N : ι → Finset ι) (m : ℝ) (w : ι → ℝ) : ℝ :=
   ∑ i, (m / 2 * w i ^ 2 - (1 / 2) * w i * ∑ j ∈ N i, w j)
 
-/-- **`latentEnergy`** — the Maze-Hard latent energy: quadratic form minus
-the goal indicator `- z G`. -/
+/-- **`latentEnergy`** — латентная энергия Maze-Hard: квадратичная форма минус
+индикатор цели `- z G`. -/
 noncomputable def latentEnergy (N : ι → Finset ι) (m : ℝ) (G : ι) (z : ι → ℝ) : ℝ :=
   latentQuadraticForm N m z - z G
 
-/-- **`latentGradient`** — coordinate gradient of `latentEnergy`:
+/-- **`latentGradient`** — координатный градиент `latentEnergy`:
 `m * z i - Σ j ∈ N i, z j - 1[i = G]`. -/
 noncomputable def latentGradient (N : ι → Finset ι) (m : ℝ) (G : ι) (z : ι → ℝ) (i : ι) : ℝ :=
   m * z i - ∑ j ∈ N i, z j - (if i = G then (1 : ℝ) else 0)
 
-/-- **`latentUpdate`** — the discrete latent update (the fixed-point map):
+/-- **`latentUpdate`** — дискретное латентное обновление (отображение неподвижной точки):
 `(Σ j ∈ N i, z j + 1[i = G]) / m`. -/
 noncomputable def latentUpdate (N : ι → Finset ι) (m : ℝ) (G : ι) (z : ι → ℝ) (i : ι) : ℝ :=
   (∑ j ∈ N i, z j + (if i = G then (1 : ℝ) else 0)) / m
 
-/-- **`visibleBiasWithZ`** — the visible CRAM bias `B` shifted by the
-FROZEN latent contribution `zc` (constant in the visible state by
-construction — the two-phase premise). -/
+/-- **`visibleBiasWithZ`** — видимое смещение CRAM `B`, сдвинутое на
+ЗАМОРОЖЕННЫЙ латентный вклад `zc` (константный по видимому состоянию по
+построению — двухфазная посылка). -/
 noncomputable def visibleBiasWithZ {α : Type*} (B : ι → α → ℝ) (zc : ι → ℝ) :
     ι → α → ℝ := fun i a => B i a + zc i
 
@@ -253,8 +253,8 @@ end Defs
 /-! ## Exchange lemma (symmetric adjacency) -/
 section Exchange
 
-/-- **`sum_exchange`** — under symmetric adjacency the bilinear cross sum
-is symmetric: `Σ i, a i * Σ j ∈ N i, b j = Σ i, b i * Σ j ∈ N i, a j`. -/
+/-- **`sum_exchange`** — при симметричной смежности билинейная перекрёстная сумма
+симметрична: `Σ i, a i * Σ j ∈ N i, b j = Σ i, b i * Σ j ∈ N i, a j`. -/
 theorem sum_exchange (N : ι → Finset ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j) (a b : ι → ℝ) :
     ∑ i, a i * ∑ j ∈ N i, b j = ∑ i, b i * ∑ j ∈ N i, a j := by
@@ -287,7 +287,7 @@ end Exchange
 /-! ## Diagonal dominance -/
 section Dominance
 
-/-- **`abs_le_half_sq`** — the two-squares bound `|x| * |y| ≤
+/-- **`abs_le_half_sq`** — оценка двух квадратов `|x| * |y| ≤
 ((1/2)) * (x^2 + y^2)`. -/
 theorem abs_le_half_sq (x y : ℝ) : |x| * |y| ≤ ((1:ℝ)/2) * (x ^ 2 + y ^ 2) := by
   have h := sq_nonneg (|x| - |y|)
@@ -295,10 +295,10 @@ theorem abs_le_half_sq (x y : ℝ) : |x| * |y| ≤ ((1:ℝ)/2) * (x ^ 2 + y ^ 2)
   have hy : |y| ^ 2 = y ^ 2 := sq_abs y
   nlinarith
 
-/-- **`latent_cross_le`** — the cross term obeys
-`Σ i, w i * Σ j ∈ N i, w j ≤ Δ * Σ w i ^2`: the row part uses
-`(N i).card ≤ Δ`, the column part uses the SAME bound only through the
-symmetry premise (`{i | j ∈ N i} = N j`). -/
+/-- **`latent_cross_le`** — перекрёстный член подчиняется
+`Σ i, w i * Σ j ∈ N i, w j ≤ Δ * Σ w i ^2`: строчная часть использует
+`(N i).card ≤ Δ`, столбцовая часть использует ТУ ЖЕ оценку только через
+посылку симметрии (`{i | j ∈ N i} = N j`). -/
 theorem latent_cross_le (N : ι → Finset ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (w : ι → ℝ) :
@@ -381,8 +381,8 @@ theorem latent_cross_le (N : ι → Finset ι)
         exact mul_le_mul_of_nonneg_left (add_le_add h1 hcol) (by norm_num)
     _ = (Δ:ℝ) * ∑ i, w i ^ 2 := by rw [Finset.mul_sum]; ring
 
-/-- **`latent_hessian_diag_dominant`** — the symmetrized quadratic
-form is diagonally dominant with gap `m − Δ`:
+/-- **`latent_hessian_diag_dominant`** — симметризованная квадратичная форма
+диагонально доминирует с зазором `m − Δ`:
 `((m − Δ)/2) * Σ w i ^ 2 ≤ latentQuadraticForm N m w`. -/
 theorem latent_hessian_diag_dominant (N : ι → Finset ι) (m : ℝ)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
@@ -414,8 +414,8 @@ end Dominance
 section Positivity
 
 omit [DecidableEq ι] in
-/-- **`latent_quad_sum_pos`** — a nonzero function has positive squared
-`1`-sum. -/
+/-- **`latent_quad_sum_pos`** — ненулевая функция имеет положительную
+квадратичную `1`-сумму. -/
 theorem latent_quad_sum_pos (w : ι → ℝ) (hw : w ≠ 0) : 0 < ∑ i, w i ^ 2 := by
   by_contra hcon
   have hz : ∑ i, w i ^ 2 = 0 :=
@@ -427,8 +427,8 @@ theorem latent_quad_sum_pos (w : ι → ℝ) (hw : w ≠ 0) : 0 < ∑ i, w i ^ 2
   have h2 := h0 i (Finset.mem_univ i)
   exact (pow_eq_zero_iff two_ne_zero).mp h2
 
-/-- **`latent_quad_pos`** — for `m > Δ` and `w ≠ 0` the quadratic form is
-strictly positive (positive definiteness of the symmetrized Hessian). -/
+/-- **`latent_quad_pos`** — при `m > Δ` и `w ≠ 0` квадратичная форма строго
+положительна (положительная определённость симметризованного гессиана). -/
 theorem latent_quad_pos (N : ι → Finset ι) (m : ℝ)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
@@ -447,8 +447,8 @@ end Positivity
 section Chord
 
 omit [DecidableEq ι] in
-/-- **`cross_expand`** — the cross double-sum of a linear combination
-expands bilinearly: `Cross(c·u + d·v) = c²·Cross(u) +
+/-- **`cross_expand`** — перекрёстная двойная сумма линейной комбинации
+раскрывается билинейно: `Cross(c·u + d·v) = c²·Cross(u) +
 c·d·(X(u,v) + X(v,u)) + d²·Cross(v)`. -/
 theorem cross_expand (N : ι → Finset ι)
     (u v : ι → ℝ) (c d : ℝ) :
@@ -473,7 +473,7 @@ theorem cross_expand (N : ι → Finset ι)
   rw [Finset.sum_add_distrib]
 
 omit [DecidableEq ι] in
-/-- **`cross_sub`** — the cross double-sum of a difference:
+/-- **`cross_sub`** — перекрёстная двойная сумма разности:
 `Cross(a − b) = Cross(a) − (X(a,b) + X(b,a)) + Cross(b)`. -/
 theorem cross_sub (N : ι → Finset ι) (a b : ι → ℝ) :
     ∑ i, (a i - b i) * ∑ j ∈ N i, (a j - b j)
@@ -491,7 +491,7 @@ theorem cross_sub (N : ι → Finset ι) (a b : ι → ℝ) :
   ring
 
 omit [DecidableEq ι] in
-/-- **`latent_quad_split`** — split-form helper: the quadratic form as
+/-- **`latent_quad_split`** — вспомогательная форма разбиения: квадратичная форма как
 `(m/2)·Σ w^2 − (1/2)·Cross(w)`. -/
 theorem latent_quad_split (N : ι → Finset ι) (m : ℝ) (w : ι → ℝ) :
     latentQuadraticForm N m w
@@ -510,9 +510,9 @@ theorem latent_quad_split (N : ι → Finset ι) (m : ℝ) (w : ι → ℝ) :
   rw [Finset.sum_sub_distrib]
   linarith
 
-/-- **`latent_quad_chord`** — Bregman chord identity for the quadratic
-form (NO graph premises): the form at a convex combination equals the
-combination minus `t·(1−t)` times the form of the difference. -/
+/-- **`latent_quad_chord`** — тождество хорды Брегмана для квадратичной
+формы (БЕЗ посылок о графе): форма в выпуклой комбинации равна комбинации
+минус `t·(1−t)`, умноженному на форму разности. -/
 theorem latent_quad_chord (N : ι → Finset ι) (m : ℝ)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j) (a b : ι → ℝ) (t : ℝ) :
     latentQuadraticForm N m (fun i => t * a i + (1 - t) * b i)
@@ -538,7 +538,7 @@ theorem latent_quad_chord (N : ι → Finset ι) (m : ℝ)
   ring
 
 omit [DecidableEq ι] in
-/-- **`latent_quad_smul`** — homogeneity of degree `2`:
+/-- **`latent_quad_smul`** — однородность степени `2`:
 `Q(c • w) = c^2 * Q(w)`. -/
 theorem latent_quad_smul (N : ι → Finset ι) (m : ℝ) (c : ℝ) (w : ι → ℝ) :
     latentQuadraticForm N m (fun i => c * w i)
@@ -561,9 +561,9 @@ end Chord
 /-! ## Strict convexity and the energy add-remainder identity -/
 section Convex
 
-/-- **`latent_energy_add`** — add-with-remainder identity:
-`E(z + w) = E(z) + ⟨grad E(z), w⟩ + Q(w)` (the second-order remainder is
-exactly the quadratic form). -/
+/-- **`latent_energy_add`** — тождество сложения с остатком:
+`E(z + w) = E(z) + ⟨grad E(z), w⟩ + Q(w)` (остаток второго порядка —
+в точности квадратичная форма). -/
 theorem latent_energy_add (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j) (z w : ι → ℝ) :
     latentEnergy N m G (fun i => z i + w i)
@@ -579,7 +579,7 @@ theorem latent_energy_add (N : ι → Finset ι) (m : ℝ) (G : ι)
       Finset.sum_add_distrib, mulc 2 _]
   have hex : ∑ i, z i * ∑ j ∈ N i, w j = ∑ i, w i * ∑ j ∈ N i, z j :=
     sum_exchange N hNsymm z w
-  -- cross_add inline (same-layer helper below is avoided: direct expand)
+  -- -- cross_add инлайн (вспомогательная функция того же слоя ниже не используется: прямое раскрытие)
   have hcross : ∑ i, (z i + w i) * ∑ j ∈ N i, (z j + w j)
       = ∑ i, z i * ∑ j ∈ N i, z j
         + (∑ i, z i * ∑ j ∈ N i, w j + ∑ i, w i * ∑ j ∈ N i, z j)
@@ -604,8 +604,8 @@ theorem latent_energy_add (N : ι → Finset ι) (m : ℝ) (G : ι)
   rw [hex]
   ring
 
-/-- **`latent_strict_convex`** — for `m > Δ`, distinct points and
-`0 < t < 1` the energy is strictly below the chord. -/
+/-- **`latent_strict_convex`** — при `m > Δ` для различных точек и
+`0 < t < 1` энергия строго ниже хорды. -/
 theorem latent_strict_convex (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
@@ -635,8 +635,8 @@ end Convex
 /-! ## Fixed points, minimizers, contraction -/
 section Fix
 
-/-- **`latent_quad_nonneg`** — for `Δ ≤ m` the quadratic form is
-nonnegative (semidefinite regime). -/
+/-- **`latent_quad_nonneg`** — при `Δ ≤ m` квадратичная форма
+неотрицательна (полуопределённый режим). -/
 theorem latent_quad_nonneg (N : ι → Finset ι) (m : ℝ)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) ≤ m) (w : ι → ℝ) :
@@ -650,8 +650,8 @@ theorem latent_quad_nonneg (N : ι → Finset ι) (m : ℝ)
   linarith
 
 omit [Fintype ι] in
-/-- **`latent_fixed_iff_grad`** — the fixed-point equation of
-`latentUpdate` ⟺ zero `latentGradient` (needs `m ≠ 0`). -/
+/-- **`latent_fixed_iff_grad`** — уравнение неподвижной точки
+`latentUpdate` ⟺ нулевой `latentGradient` (нужно `m ≠ 0`). -/
 theorem latent_fixed_iff_grad (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hm : m ≠ 0) (z : ι → ℝ) :
     latentUpdate N m G z = z ↔ ∀ i, latentGradient N m G z i = 0 := by
@@ -671,8 +671,8 @@ theorem latent_fixed_iff_grad (N : ι → Finset ι) (m : ℝ) (G : ι)
     rw [div_eq_iff hm]
     linarith [hi]
 
-/-- **`latent_min_of_grad_zero`** — zero gradient ⟹ global minimizer
-(the add-remainder identity with a nonnegative remainder). -/
+/-- **`latent_min_of_grad_zero`** — нулевой градиент ⟹ глобальный минимизатор
+(тождество сложения с остатком при неотрицательном остатке). -/
 theorem latent_min_of_grad_zero (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) ≤ m)
@@ -691,9 +691,9 @@ theorem latent_min_of_grad_zero (N : ι → Finset ι) (m : ℝ) (G : ι)
   rw [h1, hgrad]
   linarith
 
-/-- **`latent_grad_zero_of_min`** — a global minimizer has zero gradient
-(converse direction; single-coordinate test with the curvature of the
-diagonal entry). -/
+/-- **`latent_grad_zero_of_min`** — глобальный минимизатор имеет нулевой градиент
+(обратное направление; проверка по одной координате с кривизной
+диагонального элемента). -/
 theorem latent_grad_zero_of_min (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
@@ -744,8 +744,8 @@ theorem latent_grad_zero_of_min (N : ι → Finset ι) (m : ℝ) (G : ι)
   rw [h1] at hmin'
   nlinarith [hneg]
 
-/-- **`latent_unique_min`** — uniqueness of the global minimizer
-(midpoint chord argument; `m > Δ`). -/
+/-- **`latent_unique_min`** — единственность глобального минимизатора
+(аргумент хорды середины; `m > Δ`). -/
 theorem latent_unique_min (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
@@ -773,8 +773,8 @@ end Fix
 /-! ## ℓ∞ contraction of the update map -/
 section Contr
 
-/-- **`latent_update_contraction`** — the discrete update map is
-a `Δ/m`-contraction in the ℓ∞ (Pi sup) norm, `Δ/m < 1`. -/
+/-- **`latent_update_contraction`** — отображение дискретного обновления есть
+`Δ/m`-сжатие в норме ℓ∞ (Pi sup), `Δ/m < 1`. -/
 theorem latent_update_contraction (N : ι → Finset ι) (m : ℝ) (G : ι)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m)
     (z z' : ι → ℝ) :
@@ -819,10 +819,10 @@ end Contr
 /-! ## Existence via Banach and the iterate error bound -/
 section Banach
 
-/-- **`latent_update_fixed_exists`** — existence of the latent minimizer:
-Banach fixed point of the contraction, chained to
-`latent_min_of_grad_zero` (the fixed point is the unique global minimizer
-by `latent_unique_min`). -/
+/-- **`latent_update_fixed_exists`** — существование латентного минимизатора:
+неподвижная точка Банаха для сжатия, сцепленная с
+`latent_min_of_grad_zero` (неподвижная точка — единственный глобальный минимизатор
+по `latent_unique_min`). -/
 theorem latent_update_fixed_exists [Nonempty ι] (N : ι → Finset ι) (m : ℝ) (G : ι)
     (hNsymm : ∀ i j, j ∈ N i ↔ i ∈ N j)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hm : (Δ : ℝ) < m) :
@@ -863,11 +863,11 @@ theorem latent_update_fixed_exists [Nonempty ι] (N : ι → Finset ι) (m : ℝ
     exact (latent_fixed_iff_grad N m G (ne_of_gt hm0) zstar).mp hfix i
   exact latent_min_of_grad_zero N m G hNsymm hΔ (by linarith) zstar hgrad
 
-/-- **`latent_iterate_err_bound`** — geometric iterate error
-bound `‖z^k − z*‖ ≤ (Δ/m)^k * ‖z^0 − z*‖` for any fixed point `z*` of the
-update, REUSING `Hagi.Optimization.inexact_contraction_bound` at `ε = 0`
-(premise `0 < Δ`: the reused lemma needs a factor in `(0,1)`; the `Δ = 0`
-degenerate case is out of scope, see the module docstring). -/
+/-- **`latent_iterate_err_bound`** — геометрическая оценка ошибки итерат
+`‖z^k − z*‖ ≤ (Δ/m)^k * ‖z^0 − z*‖` для любой неподвижной точки `z*`
+обновления, ПОВТОРНО использует `Hagi.Optimization.inexact_contraction_bound` при `ε = 0`
+(посылка `0 < Δ`: повторно используемая лемма требует коэффициент из `(0,1)`; вырожденный
+случай `Δ = 0` вне области действия, см. докстринг модуля). -/
 theorem latent_iterate_err_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hΔ0 : 0 < Δ) (hm : (Δ : ℝ) < m)
     (zstar : ι → ℝ) (hz : latentUpdate N m G zstar = zstar)
@@ -895,9 +895,9 @@ theorem latent_iterate_err_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
   rw [hz0, add_zero] at hmain
   exact hmain
 
-/-- **`latent_settle_tolerance`** — tolerance form: if the geometric decay
-of the initial error is below the latent tolerance `ε_z`, iterate `k` has
-settled to tolerance. -/
+/-- **`latent_settle_tolerance`** — форма с допуском: если геометрическое затухание
+начальной ошибки ниже латентного допуска `ε_z`, итерата `k`
+успокоилась до допуска. -/
 theorem latent_settle_tolerance (N : ι → Finset ι) (m : ℝ) (G : ι)
     {Δ : ℕ} (hΔ : ∀ i, (N i).card ≤ Δ) (hΔ0 : 0 < Δ) (hm : (Δ : ℝ) < m)
     (zstar : ι → ℝ) (hz : latentUpdate N m G zstar = zstar)
@@ -913,17 +913,17 @@ end Banach
 /-! ## Two-phase protocol: frozen-z visible descent -/
 section TwoPhase
 
-/-- **`visible_descent_frozen_z`** — (thin by design) the
-two-phase composition: after settling `z` and FREEZING it into the
-constant bias `visibleBiasWithZ B zc` (constant in the visible state `y`
-BY CONSTRUCTION — `zc` is not a function of `y`), the greedy
-single-cell visible descent applies verbatim: the energy
-`pairwiseEnergy (visibleBiasWithZ B zc) K` does not increase under a move
-to a local-field minimizer.
+/-- **`visible_descent_frozen_z`** — (тонкая по замыслу)
+композиция двух фаз: после успокоения `z` и ЗАМОРАЖИВАНИЯ его в
+константное смещение `visibleBiasWithZ B zc` (константное по видимому состоянию `y`
+ПО ПОСТРОЕНИЮ — `zc` не является функцией от `y`), жадный видимый спуск
+по одной ячейке применим дословно: энергия
+`pairwiseEnergy (visibleBiasWithZ B zc) K` не возрастает при переходе
+к минимизатору локального поля.
 
-JOINT `(z, p)` updates break the Lyapunov argument: a z-move changes the
-bias mid-descent, the single-cell delta identity no longer bounds the
-total energy change, and NO joint-update descent theorem is claimed. -/
+СОВМЕСТНЫЕ обновления `(z, p)` ломают аргумент Ляпунова: z-шаг меняет
+смещение посреди спуска, тождество дельты одной ячейки больше не ограничивает
+полное изменение энергии, и теорема спуска для совместного обновления НЕ утверждается. -/
 theorem visible_descent_frozen_z {α : Type*} (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (hK : ∀ i j a b, K i j a b = K j i b a)
     (zc : ι → ℝ) (y : ι → α) (i : ι) (a : α)
@@ -951,28 +951,28 @@ example : ∀ i, (pathN i).card ≤ 2 := by
   intro i
   fin_cases i <;> simp [pathN]
 
-/-- **`zstar4`** — the unique fixed point of the path-graph update with
+/-- **`zstar4`** — единственная неподвижная точка обновления на графе-пути при
 `m = 3`, `G = 0`: `z* = ![21/55, 8/55, 3/55, 1/55]`. -/
 noncomputable def zstar4 : Fin 4 → ℝ := ![21/55, 8/55, 3/55, 1/55]
 
-/-- Numeric anchor: `zstar4` solves the fixed-point equation
-`z* i = (Σ_{j ∈ N i} z* j + 1[i = 0]) / 3` exactly. -/
+/-- Числовой якорь: `zstar4` точно решает уравнение неподвижной точки
+`z* i = (Σ_{j ∈ N i} z* j + 1[i = 0]) / 3`. -/
 example : latentUpdate pathN 3 0 zstar4 = zstar4 := by
   funext i
   fin_cases i <;> simp [latentUpdate, pathN, zstar4] <;> norm_num
 
-/-- **`loopN2`** — double-loop graph on `Fin 2` (degree `Δ = 2` fixture
-for the `m ≤ Δ` witnesses). -/
+/-- **`loopN2`** — граф с двойным циклом на `Fin 2` (фикстура степени `Δ = 2`
+для свидетелей `m ≤ Δ`). -/
 def loopN2 : Fin 2 → Finset (Fin 2) := fun _ => Finset.univ
 
-/-- Witness: at `m = Δ` the degree gap is gone and the quadratic form is
-merely semidefinite (`Q 1 = 0` on `loopN2`), so strict dominance fails. -/
+/-- Свидетель: при `m = Δ` зазор степени исчезает и квадратичная форма
+лишь полуопределена (`Q 1 = 0` на `loopN2`), так что строгое доминирование не выполняется. -/
 example : ¬ (0 < latentQuadraticForm loopN2 2 (fun _ => (1:ℝ))) := by
   unfold latentQuadraticForm loopN2
   simp
 
-/-- Witness: at `m < Δ` the form is not even positive semidefinite
-(`Q 1 < 0` on `loopN2`) — no convexity, no contraction factor below `1`. -/
+/-- Свидетель: при `m < Δ` форма даже не положительно полуопределена
+(`Q 1 < 0` на `loopN2`) — ни выпуклости, ни коэффициента сжатия ниже `1`. -/
 example : latentQuadraticForm loopN2 1 (fun _ => (1:ℝ)) < 0 := by
   unfold latentQuadraticForm loopN2
   simp
@@ -984,55 +984,55 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Heat-bath kernel, focused mixture stationarity
+# Ядро heat-bath, стационарность сфокусированной смеси
 
-CRAM (arXiv:2611.17309): the
-Gibbs-search transition kernel as an EXPLICIT policy — the single-cell
-heat-bath kernel, its detailed balance and stationarity w.r.t. the Boltzmann
-density, and the focused (state-dependent) mixture.
+CRAM (arXiv:2611.17309): переходное ядро гиббсовского
+поиска как ЯВНАЯ политика — одноячеечное ядро heat-bath,
+его детальный баланс и стационарность относительно больцмановской
+плотности, а также сфокусированная (зависящая от состояния) смесь.
 
-* `heatbathWeight` — the heat-bath weight of value `a` at cell `i`:
-  `softDef (fun c => −L_i(c)/T) a`, the softmax of the NEGATIVE local field
-  over temperature (REUSE of `Hagi.Prelude.softDef`; no new softmax).
-* `heatbathKernel` — the single-cell kernel `Q_i(y, z)`: `heatbathWeight` at
-  `z i` when `z` agrees with `y` off cell `i` (a single-cell move), `0`
-  otherwise. The kernel is UNCLAMPED; clamp preservation is a theorem with a
-  free-cells premise, not a construction.
-* `heatbath_detailed_balance` — under symmetric `K` and `T ≠ 0`
-  the kernel is reversible w.r.t. the unnormalized Boltzmann density
-  `π(y) = exp(−E(y)/T)`. The proof reduces EXACTLY to the identity
-  `single_cell_move_energy_delta_symm` plus the off-cell localField
-  invariance; the softmax normalizer cancels (both weights are evaluated at
-  the same state's fields).
-* `heatbath_stationary` — reversible + row-stochastic ⇒ stationary
-  (`reversible_stationary`), via `heatbathKernel_rowsum` (the map
-  `a ↦ y^{i←a}` reindexes the supported row: `Finset.sum_bij`).
-* `mixture_reversible` / `focused_mixture_stationary` — the focused
-  selection `Q = Σ_i w(y)_i · Q_i` is reversible/stationary under TWO
-  explicit load-bearing premises: SUPPORT (each `Q_i` only moves cell `i`)
-  and INVARIANCE (`w(y^{i←a})_i = w(y)_i` — the selection weight of cell `i`
-  is invariant under moves of cell `i`; state-dependence through OTHER cells,
-  frozen latents, givens or a fixed schedule is fine).
-* `focused_heatbath_mixture_stationary` — the focused-Gibbs corollary: the
-  heat-bath family satisfies SUPPORT structurally, so only `hK`, `T ≠ 0`,
-  INVARIANCE and `Σ_i w(y)_i = 1` remain.
-* `focused_mixture_preserves_givens` — clamps preserved (premise-form): if
-  the selection weights vanish on given cells (`∀ y, w y i = 0` for given
-  `i`), the mixture output preserves every given value EXACTLY.
+* `heatbathWeight` — вес heat-bath значения `a` в ячейке `i`:
+   `softDef (fun c => −L_i(c)/T) a`, softmax ОТРИЦАТЕЛЬНОГО локального поля
+   по температуре (ПОВТОРНОЕ использование `Hagi.Prelude.softDef`; нового softmax нет).
+* `heatbathKernel` — одноячеечное ядро `Q_i(y, z)`: `heatbathWeight` в
+   `z i`, когда `z` совпадает с `y` вне ячейки `i` (одноячеечный ход), `0`
+   иначе. Ядро НЕ ОГРАНИЧЕНО клампами; сохранение клампов — теорема с
+   посылкой о свободных ячейках, а не конструкция.
+* `heatbath_detailed_balance` — при симметричном `K` и `T ≠ 0`
+   ядро обратимо относительно ненормированной больцмановской плотности
+   `π(y) = exp(−E(y)/T)`. Доказательство ТОЧНО сводится к тождеству
+   `single_cell_move_energy_delta_symm` плюс инвариантности localField вне ячейки;
+   нормировка softmax сокращается (оба веса вычисляются в
+   полях одного и того же состояния).
+* `heatbath_stationary` — обратимо + строко-стохастично ⇒ стационарно
+   (`reversible_stationary`), через `heatbathKernel_rowsum` (отображение
+   `a ↦ y^{i←a}` переиндексирует строку-носитель: `Finset.sum_bij`).
+* `mixture_reversible` / `focused_mixture_stationary` — сфокусированный
+   выбор `Q = Σ_i w(y)_i · Q_i` обратим/стационарен при ДВУХ
+   явных несущих посылках: НОСИТЕЛЬ (каждое `Q_i` двигает только ячейку `i`)
+   и ИНВАРИАНТНОСТЬ (`w(y^{i←a})_i = w(y)_i` — вес выбора ячейки `i`
+   инвариантен относительно ходов ячейки `i`; зависимость от состояния через ДРУГИЕ ячейки,
+   замороженные латенты, данные или фиксированное расписание допустима).
+* `focused_heatbath_mixture_stationary` — следствие сфокусированного Гиббса: семейство
+   heat-bath структурно удовлетворяет НОСИТЕЛЮ, так что остаются только `hK`, `T ≠ 0`,
+   ИНВАРИАНТНОСТЬ и `Σ_i w(y)_i = 1`.
+* `focused_mixture_preserves_givens` — клампы сохраняются (в форме посылки): если
+   веса выбора обращаются в ноль на заданных ячейках (`∀ y, w y i = 0` для данных
+   `i`), результат смеси ТОЧНО сохраняет каждое заданное значение.
 
-## Honest boundaries
+## Честные границы
 
-* STATIONARITY ≠ MONOTONICITY: `T > 0` can RAISE energy — the heat-bath
-  weight of a HIGHER-energy value is strictly positive (fixture witness
-  below: weight `exp(−3)/(1 + exp(−3)) > 0` for the worse value). No descent
-  claim is made about the kernel or the mixture.
-* The phrase "state-dependent mixture preserves stationarity"
-  is FALSE as an unconditional statement (two-state flip-vs-stay
-  counterexample); the INVARIANCE premise here is exactly what the counterexample
-  violates, and it is documented as load-bearing.
-* The stationarity statements are about the unnormalized density on a
-  FINITE configuration space; no measure-theoretic packaging, no mixing-time
-  or convergence-rate claim.
+* СТАЦИОНАРНОСТЬ ≠ МОНОТОННОСТЬ: при `T > 0` энергия может ВОЗРАСТАТЬ — вес
+   heat-bath значения с БОЛЬШЕЙ энергией строго положителен (свидетель-фикстура
+   ниже: вес `exp(−3)/(1 + exp(−3)) > 0` для худшего значения). Утверждения о
+   спуске для ядра или смеси не делается.
+* Фраза «зависящая от состояния смесь сохраняет стационарность»
+   ЛОЖНА как безусловное утверждение (контрпример на двух состояниях:
+   «переключить-или-остаться»); посылка ИНВАРИАНТНОСТИ здесь — в точности то, что нарушает контрпример,
+   и она задокументирована как несущая.
+* Утверждения стационарности относятся к ненормированной плотности на
+   КОНЕЧНОМ пространстве конфигураций; никакой теоретико-мерной упаковки, никакого утверждения
+  о времени смешивания или скорости сходимости.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -1044,44 +1044,44 @@ section Definitions
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
-/-- Kernel row condition (private): `z` agrees with `y` off cell `i`,
-i.e. `z` is the single-cell move `y^{i←(z i)}`. -/
+/-- Условие на строки ядра (приватное): `z` совпадает с `y` вне ячейки `i`,
+т.е. `z` — одноячеечный ход `y^{i←(z i)}`. -/
 private def heatbathOffCellCond (y : ι → α) (i : ι) (z : ι → α) : Prop :=
   ∀ j, j ≠ i → z j = y j
 
-/-- The heat-bath weight of value `a` at cell `i` from state `y`: the
-softmax (`softDef` reuse) of the NEGATIVE local field over temperature,
-`exp(−L_i(a)/T) / Σ_c exp(−L_i(c)/T)` with `L_i` `localField`. -/
+/-- Вес heat-bath значения `a` в ячейке `i` из состояния `y`:
+softmax (повторное использование `softDef`) ОТРИЦАТЕЛЬНОГО локального поля по температуре,
+`exp(−L_i(a)/T) / Σ_c exp(−L_i(c)/T)` с `L_i` = `localField`. -/
 noncomputable def heatbathWeight (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (y : ι → α) (i : ι) (a : α) : ℝ :=
   softDef (fun c => -(localField B K y i c) / T) a
 
 open Classical in
-/-- The single-cell heat-bath kernel `Q_i(y, z)`: `heatbathWeight` at `z i`
-when `z` is a single-cell move of `y` at cell `i`, `0` otherwise
-(the supported row is exactly `{y^{i←a} : a ∈ α}`). -/
+/-- Одноячеечное ядро heat-bath `Q_i(y, z)`: `heatbathWeight` в `z i`,
+когда `z` — одноячеечный ход `y` в ячейке `i`, иначе `0`
+(носительная строка — в точности `{y^{i←a} : a ∈ α}`). -/
 noncomputable def heatbathKernel (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (i : ι) (y z : ι → α) : ℝ :=
   if heatbathOffCellCond y i z then heatbathWeight B K T y i (z i) else 0
 
-/-- Reversibility (detailed balance) of a kernel `Q` w.r.t. a density `π`
-on the finite configuration space. -/
+/-- Обратимость (детальный баланс) ядра `Q` относительно плотности `π`
+на конечном пространстве конфигураций. -/
 def kernelReversible (π : (ι → α) → ℝ) (Q : (ι → α) → (ι → α) → ℝ) : Prop :=
   ∀ y z, π y * Q y z = π z * Q z y
 
-/-- Stationarity of a kernel `Q` w.r.t. a density `π`:
-`Σ_y π y * Q y z = π z` for every `z`. -/
+/-- Стационарность ядра `Q` относительно плотности `π`:
+`Σ_y π y * Q y z = π z` для каждого `z`. -/
 def kernelStationary (π : (ι → α) → ℝ) (Q : (ι → α) → (ι → α) → ℝ) : Prop :=
   ∀ z, ∑ y, π y * Q y z = π z
 
-/-- The unnormalized Boltzmann density `π(y) = exp(−E(y)/T)` of the
+/-- Ненормированная больцмановская плотность `π(y) = exp(−E(y)/T)` от
  `pairwiseEnergy`. -/
 noncomputable def boltzmannDensity (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (y : ι → α) : ℝ :=
   Real.exp (-(pairwiseEnergy B K y) / T)
 
-/-- The focused (state-dependent) mixture kernel
-`Q(y, z) = Σ_i w(y)_i * Q_i(y, z)` — the focused search selection policy. -/
+/-- Ядро сфокусированной (зависящей от состояния) смеси
+`Q(y, z) = Σ_i w(y)_i * Q_i(y, z)` — политика сфокусированного поиска. -/
 noncomputable def focusedMixture (w : (ι → α) → ι → ℝ)
     (Q : ι → (ι → α) → (ι → α) → ℝ) (y z : ι → α) : ℝ :=
   ∑ i, w y i * Q i y z
@@ -1094,9 +1094,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
 omit [Fintype α] [DecidableEq α] [Nonempty α] in
-/-- The local field only depends on the state off the moved cell: if `z`
-agrees with `y` everywhere except (possibly) at `i`, then `L^z_i = L^y_i`
-(the off-cell couplings `K i j · (y j)` are untouched by an `i`-move). -/
+/-- Локальное поле зависит только от состояния вне двигаемой ячейки: если `z`
+совпадает с `y` всюду, кроме (возможно) `i`, то `L^z_i = L^y_i`
+(связи вне ячейки `K i j · (y j)` не затрагиваются ходом по `i`). -/
 theorem localField_kcond (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (y z : ι → α) (i : ι) (a : α)
     (h : ∀ j, j ≠ i → z j = y j) :
@@ -1128,8 +1128,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
 omit [DecidableEq α] in
-/-- The kernel is nonnegative: `0 ≤ Q_i(y, z)` (a probability weight or
-zero). -/
+/-- Ядро неотрицательно: `0 ≤ Q_i(y, z)` (вероятностный вес или
+ноль). -/
 theorem heatbathKernel_nonneg (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (i : ι) (y z : ι → α) : 0 ≤ heatbathKernel B K T i y z := by
   classical
@@ -1140,9 +1140,9 @@ theorem heatbathKernel_nonneg (B : ι → α → ℝ) (K : ι → ι → α → 
 
 omit [DecidableEq α] in
 omit [DecidableEq α] [Nonempty α] in
-/-- Kernel support (clamp premise-form): a nonzero transition `Q_i(y, z) ≠ 0`
-forces `z` to be the single-cell move `y^{i←(z i)}` — every OTHER cell `j ≠ i`
-is preserved EXACTLY. This is the structural SUPPORT premise consumed by
+/-- Носитель ядра (в форме посылки о клампах): ненулевой переход `Q_i(y, z) ≠ 0`
+заставляет `z` быть одноячеечным ходом `y^{i←(z i)}` — каждая ДРУГАЯ ячейка `j ≠ i`
+сохраняется ТОЧНО. Это структурная посылка НОСИТЕЛЯ, потребляемая
 `mixture_reversible`. -/
 theorem heatbathKernel_supported (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (i : ι) (y z : ι → α) (h : heatbathKernel B K T i y z ≠ 0) :
@@ -1160,9 +1160,9 @@ theorem heatbathKernel_supported (B : ι → α → ℝ) (K : ι → ι → α �
     exact absurd rfl h
 
 omit [DecidableEq α] in
-/-- Every kernel row sums to ONE, with NO premises: the map
-`a ↦ y^{i←a}` is a bijection from `α` onto the supported row, and the
-weights normalize (`heatbathWeight_sum_one`). -/
+/-- Каждая строка ядра суммируется в ЕДИНИЦУ БЕЗ посылок: отображение
+`a ↦ y^{i←a}` — биекция из `α` на строку-носитель, а
+веса нормируются (`heatbathWeight_sum_one`). -/
 theorem heatbathKernel_rowsum (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (i : ι) (y : ι → α) :
     ∑ z, heatbathKernel B K T i y z = 1 := by
@@ -1195,14 +1195,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
 omit [DecidableEq α] [Nonempty α] in
-/-- Heat-bath detailed balance: under symmetric `K`
-(`K_ij(a,b) = K_ji(b,a)`, the CRAM `W = sym(K)`) and `T ≠ 0`, the
-single-cell kernel is REVERSIBLE w.r.t. the unnormalized Boltzmann density
-`π(y) = exp(−E(y)/T)`. The proof is exactly the delta identity
-`E(y^{i←a}) − E(y) = L_i(a) − L_i(y_i)` (all non-`i` partition terms cancel)
-plus the off-cell localField invariance; the softmax normalizer cancels
-because both weights are evaluated at the SAME state's fields. `T ≠ 0` is
-the only temperature premise. -/
+/-- Детальный баланс heat-bath: при симметричном `K`
+(`K_ij(a,b) = K_ji(b,a)`, CRAM `W = sym(K)`) и `T ≠ 0` одноячеечное
+ядро ОБРАТИМО относительно ненормированной больцмановской плотности
+`π(y) = exp(−E(y)/T)`. Доказательство — в точности тождество дельты
+`E(y^{i←a}) − E(y) = L_i(a) − L_i(y_i)` (все не-`i` члены разбиения сокращаются)
+плюс инвариантность localField вне ячейки; нормировка softmax сокращается,
+потому что оба веса вычисляются в полях ТОГО ЖЕ состояния. `T ≠ 0` —
+единственная посылка о температуре. -/
 theorem heatbath_detailed_balance (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (hK : ∀ i j a b, K i j a b = K j i b a) (hT : T ≠ 0)
     (i : ι) (y z : ι → α) :
@@ -1249,7 +1249,7 @@ theorem heatbath_detailed_balance (B : ι → α → ℝ) (K : ι → ι → α 
     ring
 
 omit [DecidableEq α] [Nonempty α] in
-/-- Reversible + row-stochastic ⇒ stationary: `Σ_y π y * Q y z`
+/-- Обратимо + строко-стохастично ⇒ стационарно: `Σ_y π y * Q y z`
 `= Σ_y π z * Q z y = π z · 1`. -/
 theorem reversible_stationary (π : (ι → α) → ℝ)
     (Q : (ι → α) → (ι → α) → ℝ) (hQ : kernelReversible π Q)
@@ -1263,12 +1263,12 @@ theorem reversible_stationary (π : (ι → α) → ℝ)
     _ = π z := by ring
 
 omit [DecidableEq α] in
-/-- Heat-bath stationarity: the single-cell heat-bath kernel
-preserves the Boltzmann density — detailed balance (`heatbath_detailed_balance`)
-plus row-stochasticity (`heatbathKernel_rowsum`) via
-`reversible_stationary`. STATIONARITY ≠ MONOTONICITY: at `T > 0` the kernel
-assigns strictly positive weight to HIGHER-energy values (fixture witness
-below); no descent claim is made. -/
+/-- Стационарность heat-bath: одноячеечное ядро heat-bath
+сохраняет больцмановскую плотность — детальный баланс (`heatbath_detailed_balance`)
+плюс строко-стохастичность (`heatbathKernel_rowsum`) через
+`reversible_stationary`. СТАЦИОНАРНОСТЬ ≠ МОНОТОННОСТЬ: при `T > 0` ядро
+приписывает строго положительный вес значениям с БОЛЬШЕЙ энергией (свидетель-фикстура
+ниже); утверждения о спуске не делается. -/
 theorem heatbath_stationary (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (hK : ∀ i j a b, K i j a b = K j i b a) (hT : T ≠ 0) (i : ι) :
     kernelStationary (boltzmannDensity B K T) (heatbathKernel B K T i) :=
@@ -1284,14 +1284,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
 
 omit [Fintype α] [DecidableEq α] [Nonempty α] in
-/-- (part a) The focused mixture of reversible SINGLE-CELL kernels
-is reversible under the SUPPORT premise (`Q_i(y,z) ≠ 0 ⇒ z = y^{i←(z i)}`:
-each kernel only moves its own cell) and the INVARIANCE premise
-(`w(y^{i←a})_i = w(y)_i`: the selection weight of cell `i` is invariant under
-moves of cell `i`). Both premises are LOAD-BEARING: without INVARIANCE the
-supplement's "state-dependent mixture preserves stationarity" is FALSE
-(two-state flip-vs-stay counterexample), and without SUPPORT the invariance
-premise would have to range over arbitrary moves. -/
+/-- (часть a) Сфокусированная смесь обратимых ОДНОЯЧЕЕЧНЫХ ядер
+обратима при посылке НОСИТЕЛЯ (`Q_i(y,z) ≠ 0 ⇒ z = y^{i←(z i)}`:
+каждое ядро двигает только свою ячейку) и посылке ИНВАРИАНТНОСТИ
+(`w(y^{i←a})_i = w(y)_i`: вес выбора ячейки `i` инвариантен относительно
+ходов ячейки `i`). Обе посылки НЕСУЩИЕ: без ИНВАРИАНТНОСТИ утверждение
+дополнения «зависящая от состояния смесь сохраняет стационарность» ЛОЖНО
+(контрпример на двух состояниях: «переключить-или-остаться»), а без НОСИТЕЛЯ посылке
+инвариантности пришлось бы пробегать произвольные ходы. -/
 theorem mixture_reversible (w : (ι → α) → ι → ℝ)
     (Q : ι → (ι → α) → (ι → α) → ℝ) (π : (ι → α) → ℝ)
     (hQsupp : ∀ (i : ι) (y z : ι → α), Q i y z ≠ 0 →
@@ -1314,8 +1314,8 @@ theorem mixture_reversible (w : (ι → α) → ι → ℝ)
     ring
 
 omit [DecidableEq α] [Nonempty α] in
-/-- Mixture rows sum to one: `Σ_i w(y)_i = 1` plus per-kernel
-row-stochasticity. -/
+/-- Строки смеси суммируются в единицу: `Σ_i w(y)_i = 1` плюс
+строко-стохастичность каждого ядра. -/
 theorem mixture_rowsum (w : (ι → α) → ι → ℝ)
     (Q : ι → (ι → α) → (ι → α) → ℝ) (y : ι → α)
     (hw : ∀ y', ∑ i, w y' i = 1) (hrow : ∀ i y', ∑ z, Q i y' z = 1) :
@@ -1332,11 +1332,11 @@ theorem mixture_rowsum (w : (ι → α) → ι → ℝ)
     _ = 1 := hw y
 
 omit [DecidableEq α] [Nonempty α] in
-/-- Focused mixture stationarity: `Q = Σ_i w(y)_i · Q_i` with
-`w ≥ 0`-free normalization `Σ_i w(y)_i = 1` preserves `π` under the SUPPORT,
-INVARIANCE, reversibility and row-sum premises (see `mixture_reversible`
-for why the premises are load-bearing). STATIONARITY ≠ MONOTONICITY:
-the mixture can RAISE energy at `T > 0` — no descent claim is made. -/
+/-- Стационарность сфокусированной смеси: `Q = Σ_i w(y)_i · Q_i` с
+нормировкой без условия `w ≥ 0` `Σ_i w(y)_i = 1` сохраняет `π` при посылках НОСИТЕЛЯ,
+ИНВАРИАНТНОСТИ, обратимости и сумм строк (см. `mixture_reversible`
+о том, почему посылки несущие). СТАЦИОНАРНОСТЬ ≠ МОНОТОННОСТЬ:
+смесь может ПОВЫСИТЬ энергию при `T > 0` — утверждения о спуске не делается. -/
 theorem focused_mixture_stationary (w : (ι → α) → ι → ℝ)
     (Q : ι → (ι → α) → (ι → α) → ℝ) (π : (ι → α) → ℝ)
     (hQsupp : ∀ (i : ι) (y z : ι → α), Q i y z ≠ 0 →
@@ -1352,11 +1352,11 @@ theorem focused_mixture_stationary (w : (ι → α) → ι → ℝ)
     (fun y => mixture_rowsum w Q y hw hrow)
 
 omit [DecidableEq α] in
-/-- (corollary) The FOCUSED-GIBBS-SEARCH policy — a state-dependent
-mixture of single-cell heat-bath kernels — preserves the Boltzmann density.
-The heat-bath family satisfies SUPPORT structurally
-(`heatbathKernel_supported`), so only `hK`, `T ≠ 0`, INVARIANCE of the
-selection weights and `Σ_i w(y)_i = 1` remain as premises. -/
+/-- (следствие) Политика СФОКУСИРОВАННОГО ПОИСКА ГИББСА — зависящая от состояния
+смесь одноячеечных ядер heat-bath — сохраняет больцмановскую плотность.
+Семейство heat-bath структурно удовлетворяет НОСИТЕЛЮ
+(`heatbathKernel_supported`), так что остаются только посылки `hK`, `T ≠ 0`, ИНВАРИАНТНОСТЬ
+весов выбора и `Σ_i w(y)_i = 1`. -/
 theorem focused_heatbath_mixture_stationary (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (hK : ∀ i j a b, K i j a b = K j i b a)
     (hT : T ≠ 0) (w : (ι → α) → ι → ℝ)
@@ -1373,12 +1373,12 @@ theorem focused_heatbath_mixture_stationary (B : ι → α → ℝ)
     hw
 
 omit [Fintype α] [DecidableEq α] [Nonempty α] in
-/-- Clamps preserved (premise-form): if the selection weights VANISH on
-given cells (`hFree` — the free-cells-only premise) and the kernels are
-single-cell kernels, then a NONZERO mixture transition `z` from `y`
-preserves every given cell value EXACTLY (`z i = y i` for `givens i = some
-a`). The premise is the honest form of "the sampler never touches clues";
-it is not baked into the kernel. -/
+/-- Клампы сохраняются (в форме посылки): если веса выбора ОБРАЩАЮТСЯ В НОЛЬ на
+заданных ячейках (`hFree` — посылка «только свободные ячейки») и ядра —
+одноячеечные ядра, то НЕНУЛЕВОЙ переход смеси `z` из `y`
+ТОЧНО сохраняет каждое заданное значение ячейки (`z i = y i` для `givens i = some
+a`). Посылка — честная форма утверждения «сэмплер никогда не трогает подсказки»;
+она не встроена в ядро. -/
 theorem focused_mixture_preserves_givens (w : (ι → α) → ι → ℝ)
     (Q : ι → (ι → α) → (ι → α) → ℝ) (givens : ι → Option α)
     (hQsupp : ∀ (i : ι) (y z : ι → α), Q i y z ≠ 0 →
@@ -1419,10 +1419,10 @@ private theorem Kex_symm :
   simp only [Kex, Bool.and_comm]
   split_ifs <;> ring
 
-/-- Numeric anchor: `L_0(f) = 0`, `L_0(t) = 3` at `xtt = (t,t)` (
-anchors `E(t,t) = 5`, `E(f,t) = 2`, so the delta identity gives
-`2 − 5 = 0 − 3`), hence the heat-bath weight of moving cell `0` to `f` at
-`T = 1` is `1/(1 + exp(−3))`. -/
+/-- Числовой якорь: `L_0(f) = 0`, `L_0(t) = 3` при `xtt = (t,t)` (
+якоря `E(t,t) = 5`, `E(f,t) = 2`, так что тождество дельты даёт
+`2 − 5 = 0 − 3`), поэтому вес heat-bath хода ячейки `0` в `f` при
+`T = 1` равен `1/(1 + exp(−3))`. -/
 example : heatbathKernel Bex Kex 1 0 xtt (Function.update xtt 0 false)
       = 1 / (1 + Real.exp (-(3 : ℝ))) := by
   classical
@@ -1443,21 +1443,21 @@ example : heatbathKernel Bex Kex 1 0 xtt (Function.update xtt 0 false)
   norm_num
   linarith [Real.exp_pos (-(3 : ℝ))]
 
-/-- STATIONARITY ≠ MONOTONICITY witness: at `T = 1` the heat-bath weight of
-the HIGHER-energy value `t` (local field `3` vs `0`) is strictly positive —
-the kernel can RAISE energy, and no descent claim is made. -/
+/-- Свидетель СТАЦИОНАРНОСТЬ ≠ МОНОТОННОСТЬ: при `T = 1` вес heat-bath
+значения с БОЛЬШЕЙ энергией `t` (локальное поле `3` против `0`) строго положителен —
+ядро может ПОВЫСИТЬ энергию, и утверждения о спуске не делается. -/
 example : 0 < heatbathWeight Bex Kex 1 xtt 0 true := by
   exact heatbathWeight_pos Bex Kex 1 xtt 0 true
 
-/-- Detailed balance on the fixture, by the general theorem (Fin 2 × Bool,
-`T = 1`, every pair of configurations). -/
+/-- Детальный баланс на фикстуре по общей теореме (Fin 2 × Bool,
+`T = 1`, каждая пара конфигураций). -/
 example (y z : Fin 2 → Bool) :
     boltzmannDensity Bex Kex 1 y * heatbathKernel Bex Kex 1 0 y z
       = boltzmannDensity Bex Kex 1 z * heatbathKernel Bex Kex 1 0 z y :=
   heatbath_detailed_balance Bex Kex Kex_symm one_ne_zero 0 y z
 
-/-- Row sums on the fixture: the kernel from `(t,t)` at cell `0`, `T = 1`,
-is a probability row. -/
+/-- Суммы строк на фикстуре: ядро из `(t,t)` в ячейке `0`, `T = 1`,
+— вероятностная строка. -/
 example : ∑ z, heatbathKernel Bex Kex 1 0 xtt z = 1 :=
   heatbathKernel_rowsum Bex Kex 1 0 xtt
 
@@ -1468,36 +1468,36 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Certified stopping: energy threshold vs validity certificate
+# Сертифицированная остановка: порог энергии против сертификата корректности
 
-The STOPPING side of
-Gibbs search — two DISTINCT certificates, never conflated:
+Сторона ОСТАНОВКИ гиббсовского
+поиска — два РАЗНЫХ сертификата, которые никогда не смешиваются:
 
-* `EnergyStop` — the EFFICIENCY event: a configuration `y` with
-  `pairwiseEnergy B K y ≤ τ`. An energy threshold is a search-efficiency
-  heuristic, NEVER a correctness claim.
-* `ValidityCertificate` — the PRODUCTION certificate: a configuration `y`
-  that preserves every given value (`preserves_givens`) and satisfies every
-  per-cell constraint (`satisfies_constraints`) — the AcceptedSolution shape
-  (preserves_givens + satisfies_constraints).
-* `stopping_sound_of_separation` — the SEPARATION transfer: under
-  the separation premise "every configuration with `E ≤ τ` is valid"
-  (∀ y', E(y') ≤ τ → givens preserved ∧ constraints satisfied), an
-  `EnergyStop` produces a `ValidityCertificate`. The separation premise is
-  doing ALL the work — the same certified-gate shape as the certified-argmax
-  2ε gap theorems (`Hagi.Cert.certified_selection_slack`): without the
-  premise the transfer is vacuous, and the fixture witness below ships the
-  failure (a ZERO-energy INVALID board).
+* `EnergyStop` — событие ЭФФЕКТИВНОСТИ: конфигурация `y` с
+   `pairwiseEnergy B K y ≤ τ`. Порог энергии — эвристика
+   эффективности поиска, НИКОГДА не утверждение корректности.
+* `ValidityCertificate` — сертификат ПРОДУКЦИИ: конфигурация `y`,
+   которая сохраняет каждое заданное значение (`preserves_givens`) и удовлетворяет каждому
+   ограничению на ячейку (`satisfies_constraints`) — форма AcceptedSolution
+   (preserves_givens + satisfies_constraints).
+* `stopping_sound_of_separation` — перенос РАЗДЕЛЕНИЯ: при
+   посылке разделения «каждая конфигурация с `E ≤ τ` корректна»
+  (∀ y', E(y') ≤ τ → givens preserved ∧ constraints satisfied) `EnergyStop`
+   порождает `ValidityCertificate`. Посылка разделения делает
+  ВСЮ работу — та же форма сертифицированного гейта, что у теорем о зазоре
+  сертифицированного argmax (`Hagi.Cert.certified_selection_slack`): без
+   посылки перенос пуст, а свидетель-фикстура ниже поставляет
+  неудачу (НЕКОРРЕКТНАЯ доска с НУЛЕВОЙ энергией).
 
-## Honest boundaries
+## Честные границы
 
-* No implication between the two certificates exists without the separation
-  premise: energy says nothing about constraints (witness: zero-energy
-  invalid board) and validity says nothing about energy (witness: a valid
-  board with an arbitrarily large field).
-* Both structures are Type-valued (the carrier `y` is data), so the transfer
-  is a `def` (certificate producer); the Prop content is the separation
-  premise itself, checked per-instance by the external verifier.
+* Без посылки разделения между двумя сертификатами нет никакой импликации:
+   энергия ничего не говорит об ограничениях (свидетель: некорректная доска
+  с нулевой энергией), а корректность ничего не говорит об энергии (свидетель: корректная
+   доска со сколь угодно большим полем).
+* Обе структуры имеют тип Type (носитель `y` — данные), поэтому перенос —
+   это `def` (производитель сертификатов); содержание Prop — сама посылка
+  разделения, проверяемая внешним верификатором для каждого экземпляра.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -1509,22 +1509,22 @@ section Stopping
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The energy-stop certificate: a configuration `y` whose
-`pairwiseEnergy B K y` is at or below the threshold `τ`. This is the
-EFFICIENCY event of the search — an energy threshold is a heuristic, never
-a correctness claim (see `ValidityCertificate` for the production
-certificate). -/
+/-- Сертификат энергетической остановки: конфигурация `y`, у которой
+`pairwiseEnergy B K y` не выше порога `τ`. Это событие
+ЭФФЕКТИВНОСТИ поиска — порог энергии есть эвристика, а не
+утверждение корректности (см. `ValidityCertificate` насчёт сертификата
+продукции). -/
 structure EnergyStop (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ) (τ : ℝ) where
   /-- The stopped configuration. -/
   y : ι → α
   /-- The energy bound that triggered the stop. -/
   energy_bound : pairwiseEnergy B K y ≤ τ
 
-/-- The validity certificate: a configuration `y` that (1) preserves every
-given value (`givens i = some a → y i = a` — clamps intact) and (2)
-satisfies every per-cell constraint `C i (y i)`. This is the PRODUCTION
-certificate (`CRAMAcceptedSolution` in `CRAM.lean`); it says
-NOTHING about energy. -/
+/-- Сертификат корректности: конфигурация `y`, которая (1) сохраняет каждое
+заданное значение (`givens i = some a → y i = a` — клампы целы) и (2)
+удовлетворяет каждому ограничению на ячейку `C i (y i)`. Это сертификат
+ПРОДУКЦИИ (`CRAMAcceptedSolution` в `CRAM.lean`); он ничего
+не говорит об энергии. -/
 structure ValidityCertificate (givens : ι → Option α)
     (C : ι → α → Prop) where
   /-- The certified configuration. -/
@@ -1534,12 +1534,12 @@ structure ValidityCertificate (givens : ι → Option α)
   /-- Constraints satisfied at every cell. -/
   satisfies_constraints : ∀ i, C i (y i)
 
-/-- Certified stopping, soundness of the separation condition:
-if every configuration with energy `≤ τ` is valid (the SEPARATION premise —
-this is what an external verifier must certify about the instance), then an
-`EnergyStop` at threshold `τ` PRODUCES a `ValidityCertificate`. The premise
-carries all the content; without it the transfer is vacuous (witness below:
-a zero-energy invalid board). -/
+/-- Сертифицированная остановка, корректность условия разделения:
+если каждая конфигурация с энергией `≤ τ` корректна (посылка РАЗДЕЛЕНИЯ —
+именно её внешний верификатор должен сертифицировать для экземпляра), то
+`EnergyStop` с порогом `τ` ПОРОЖДАЕТ `ValidityCertificate`. Посылка
+несёт всё содержание; без неё перенос пуст (свидетель ниже:
+некорректная доска с нулевой энергией). -/
 def stopping_sound_of_separation (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (τ : ℝ) (givens : ι → Option α)
     (C : ι → α → Prop)
@@ -1553,8 +1553,8 @@ def stopping_sound_of_separation (B : ι → α → ℝ)
 end Stopping
 
 section Fixture
-/-! ## Fin 2 × Bool fixture: the two failure directions of conflating the
-certificates (energy ↛ validity, validity ↛ energy). -/
+/-! ## Фикстура Fin 2 × Bool: два направления неудачи при смешении
+сертификатов (энергия ↛ корректность, корректность ↛ энергия). -/
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
@@ -1564,11 +1564,11 @@ private theorem zero_energy_zero_field (y : Fin 2 → Bool) :
     pairwiseEnergy (fun _ _ => (0 : ℝ)) (fun _ _ _ _ => (0 : ℝ)) y = 0 := by
   simp [pairwiseEnergy, pairwiseInteractionSum]
 
-/-- Energy ↛ validity witness: with zero fields `B = K = 0` every board has
-energy `0 ≤ τ = 0`, so `y = const true` is an `EnergyStop` — but with the
-constraint `C i a = (a = false)` it is INVALID: an energy threshold alone
-certifies NOTHING (the separation premise is what a real verifier must
-supply; without it `stopping_sound_of_separation` is vacuous). -/
+/-- Свидетель энергия ↛ корректность: при нулевых полях `B = K = 0` каждая доска имеет
+энергию `0 ≤ τ = 0`, так что `y = const true` — это `EnergyStop`, но при
+ограничении `C i a = (a = false)` она НЕКОРРЕКТНА: один порог энергии
+не сертифицирует НИЧЕГО (посылку разделения должен поставить настоящий верификатор;
+без неё `stopping_sound_of_separation` пуст). -/
 example : ∃ (s : EnergyStop (fun (_ : Fin 2) (_ : Bool) => (0 : ℝ))
       (fun (_ : Fin 2) (_ : Fin 2) (_ : Bool) (_ : Bool) => (0 : ℝ)) (0 : ℝ)),
     ¬ (∀ i : Fin 2, s.y i = false) := by

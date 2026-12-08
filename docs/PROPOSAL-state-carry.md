@@ -1,26 +1,29 @@
-# PROPOSAL: state-carry BPTT in train_optimal — forward exact, backward truncated
+# PROPOSAL 24 — BPTT с переносом состояния в train_optimal: forward точный, backward усечён
 
-Module: `Hagi/Model/GDNBridge.lean`
+> Назначение: зафиксить перенос состояния GDN через границы чанков с обязательным обнулением на границе потока.
+> Источник истины: код HAGI_v2 (state_carry, wrap в optimal_lm.py) и доказательства модуля `Hagi/Model/GDNBridge.lean`.
 
-## What is proved
+## Постановка
 
-- `gdnScan_append`: scanning `l₁ ++ l₂` with the GDN state carried across the
-  chunk boundary equals the one-pass scan — chunking changes nothing in the
-  forward pass (measured: `stream_step` vs `forward_seq` within `4.44e-16`).
-- `carry_without_wrap_leaks`: a step with `g = 1, β = 0` passes the state
-  through untouched ⇒ a stream boundary must zero the state; the code does
-  (`carry["S1"][bi] = 0` on `wrap`, optimal_lm.py:682).
+`state_carry` переносит состояние GDN через границы чанков; измерено: `stream_step` против `forward_seq` в пределах `4.44e-16`. Просьба: закоммитить `state_carry`, сохранив сброс на `wrap` как есть; добавить регрессионный тест, утверждающий `carry["S1"][bi] == 0` после wrap (иначе теорема об утечке нарушена).
 
-## Honest boundary
+## Формулы и якоря Lean
 
-The carried state is `detach()`ed: forward exact, backward truncated (TBPTT) —
-no gradient from chunk 2 reaches the parameters of chunk 1 through `S`. This is
-the standard price of a constant-memory BPTT window; it is not a bug, but
-loss curves comparing `state_carry` on/off mix two effects (longer forward
-context, shorter effective backward horizon).
+- `gdnScan_append`: сканирование `l₁ ++ l₂` с перенесённым через границу
+  чанка состоянием GDN равно сканированию за один проход — чанкование ничего
+  не меняет в прямом проходе.
+- `carry_without_wrap_leaks`: шаг с `g = 1, β = 0` пропускает состояние
+  без изменений ⇒ граница потока обязана обнулять состояние; код это делает
+  (`carry["S1"][bi] = 0` на `wrap`, optimal_lm.py:682).
 
-## Ask
+## Статус и условия повторного одобрения
 
-Commit `state_carry` with the `wrap` reset kept as is; add a regression test
-asserting `carry["S1"][bi] == 0` after a wrap (the leak theorem is violated
-otherwise).
+Честная граница
+
+Переносимое состояние проходит через `detach()`: forward точный, backward
+усечён (TBPTT) — никакой градиент из чанка 2 не доходит до параметров чанка 1
+через `S`. Это стандартная цена окна BPTT с постоянной памятью; это не баг, но
+кривые loss, сравнивающие `state_carry` вкл/выкл, смешивают два эффекта
+(более длинный forward-контекст, более короткий эффективный горизонт backward).
+
+В коде (LIVE).

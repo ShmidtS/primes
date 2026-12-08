@@ -1,16 +1,22 @@
-# PROPOSAL 33: sparse level-2 matmul on the training path of Adaptive HNet-2
+# PROPOSAL 33 — разреженное умножение второго уровня на пути обучения Adaptive HNet-2
 
-## Context
+> Назначение: на пути обучения умножать на матрицу второго уровня только на граничных позициях, как уже делает ветка инференса.
+> Источник истины: код HAGI_v2 (ветка обучения Adaptive HNet-2) и модель стоимости в primes (AdaptiveChunking).
 
-The inference branch already multiplies by `W_l2` only on boundary positions
-(`fire = p_bnd > 0.5`, ≈ 20 % of tokens). The training branch computes `u2_all`
-for every position, so the measured 2.5× (vs r = 2) / 5× (vs a full layer) is
-inference-only; during training the level costs a full `T·d²` matmul plus its
-backward. The recurrence for `s2` is sequential over `t` anyway, so gathering
-`u2` on the fired positions only changes nothing for the gradient path through
-`p_t` (verified: `‖∂L/∂w_bnd‖ = 0.67` with the sparse gather, seed 0).
+## Постановка
 
-## Minimal diff (training branch)
+Ветка инференса уже умножает на `W_l2` только на граничных позициях
+(`fire = p_bnd > 0.5`, ≈ 20 % токенов). Ветка обучения вычисляет `u2_all`
+для каждой позиции, поэтому измеренные 2.5× (против r = 2) / 5× (против
+полного слоя) относятся только к инференсу; во время обучения уровень стоит
+полного умножения матриц `T·d²` плюс его backward. Рекуррентность для `s2` и
+так последовательна по `t`, поэтому сбор `u2` только на сработавших позициях
+ничего не меняет для пути градиента через `p_t` (проверено:
+`‖∂L/∂w_bnd‖ = 0.67` при разреженном сборе, сид 0).
+
+## Ссылки на код
+
+Минимальный diff (ветка обучения):
 
 ```python
 fire = p_bnd > 0.5                                  # (B, T)
@@ -26,11 +32,11 @@ for ti in range(T):
 return h1 + t.stack(S2_list, dim=1)
 ```
 
-Hard gate `fire` has no gradient; `p_t` still receives gradient through the
-`(1 − p_t)·s2 + p_t·(…)` mixing (straight-through semantics: the gate is used as
-a mask on `u2` and as a weight in the update — same as the eval branch).
+Жёсткий гейт `fire` не имеет градиента; `p_t` по-прежнему получает градиент
+через смешивание `(1 − p_t)·s2 + p_t·(…)` (семантика straight-through: гейт
+используется как маска на `u2` и как вес в обновлении — как в ветке eval).
 
-## Regression test (numbers verified standalone)
+### Регрессионный тест (числа проверены отдельно)
 
 ```python
 def test_hnet2_sparse_train_matches_dense_and_saves():
@@ -40,3 +46,8 @@ def test_hnet2_sparse_train_matches_dense_and_saves():
     # Cost: rows multiplied = fire.float().sum() ≈ 0.10–0.20·B·T (beta(0.5,2) sample: 0.105).
     # Gradient: ‖∂L/∂w_bnd‖ > 0 (0.673 at seed 0).
 ```
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING): меняет траекторию (жёсткий гейт во время обучения),
+нужно измерение код-агента.

@@ -1,29 +1,35 @@
-# PROPOSAL: adaptive ingest epochs — stop by the marginal-forgetting rule
+# PROPOSAL 19 — адаптивные эпохи инджеста: остановка по правилу предельного забывания
 
-Module: `Hagi/Learning/EpochTradeoff.lean`
+> Назначение: заменить фиксированное число эпох на правило остановки для каждого инджеста.
+> Источник истины: код (neuro_symbolic_cycle.py) и доказательства модуля `Hagi/Learning/EpochTradeoff.lean`.
 
-**Changed algorithm: YES — `CYCLE_EPOCHS` becomes a per-ingest stop rule.**
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — `CYCLE_EPOCHS` становится правилом остановки для каждого инджеста.**
 
-`neuro_symbolic_cycle.py` (ec80163) fixes `CYCLE_EPOCHS = 4` from a 3-domain
-measurement (2 → 4 epochs: same new gain, half the old loss, +68% time).
-The optimum depends on the domain: a domain that barely disturbs the old ones
-should take fewer epochs; a disruptive one — more.
+`neuro_symbolic_cycle.py` (ec80163) фиксирует `CYCLE_EPOCHS = 4` по измерению
+на 3 доменах (2 → 4 эпохи: тот же прирост на новом, вдвое меньший loss на
+старых, +68% времени). Оптимум зависит от домена: домен, почти не тревожащий
+старые, должен брать меньше эпох; разрушительный — больше.
 
-## What is proved
+## Формулы и якоря Lean
 
 - `objective E = cost E + lam·oldReg E`, `cost E = c₀ + E·c₁`,
   `oldReg E = R₀(1 − ρ)^E`.
-- `objective_delta`: the gain of epoch `E + 1` is
+- `objective_delta`: выигрыш эпохи `E + 1` равен
   `lam·R₀·ρ·(1 − ρ)^E − c₁`.
-- `objective_delta_mono`: the gain is non-increasing (convex objective).
-- `stop_condition`: the first `E` with `lam·R₀·ρ·(1 −ρ)^E ≤ c₁` is globally
-  optimal.
-- Measurement: `c₁ = 137 s`, `c₀ = 129 s`; forgetting 0.183 → 0.097 over
-  2 epochs ⇒ `R₀(1 − ρ)² / R₀ = 0.53`, `(1 − ρ)² ≈ 0.53`, `ρ ≈ 0.27`.
+- `objective_delta_mono`: выигрыш не возрастает (выпуклая целевая функция).
+- `stop_condition`: первое `E`, при котором `lam·R₀·ρ·(1 −ρ)^E ≤ c₁`, глобально
+  оптимально.
 
-## Minimal diff (sketch)
+## Измерения
+
+- Измерено: `c₁ = 137 s`, `c₀ = 129 s`; забывание 0.183 → 0.097 за
+  2 эпохи ⇒ `R₀(1 − ρ)² / R₀ = 0.53`, `(1 − ρ)² ≈ 0.53`, `ρ ≈ 0.27`.
+
+## Ссылки на код
+
+Минимальный diff (эскиз):
 
 ```python
 # in the ingest loop, per epoch e:
@@ -35,5 +41,9 @@ should take fewer epochs; a disruptive one — more.
 # 1 nat ≈ 3 epochs), RHO = 0.27, C1 = 137 s measured on the box.
 ```
 
-Every quantity except `LAM` is measured on the box; `LAM` is the one
-policy constant (trade-off between time and forgetting).
+Все величины, кроме `LAM`, измерены на стенде; `LAM` — единственная
+политическая константа (компромисс между временем и забыванием).
+
+## Статус и условия повторного одобрения
+
+Только теория (PENDING); для перехода к коду нужна оценка весового коэффициента на домене код-агента.

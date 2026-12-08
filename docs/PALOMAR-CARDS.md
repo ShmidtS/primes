@@ -1,4 +1,8 @@
-# Palomar-cards — кандидаты в реестр Lean-результатов
+# Palomar-cards — карточки-кандидаты в реестр Lean-результатов Palomar
+
+> Назначение: подготовительные карточки (draft entries) machine-checked результатов Hagi для отправки в реестр Palomar — самодостаточные формулировки, FQN-якоря, статус, требования к отправке и проверка ниши.
+> Источник истины: Lean-доказательства в Hagi (якоря вида File.lean:N, аксиомы — гейт `scripts/AllAxiomCheck.lean`); реестр Palomar — внешний, отправка остаётся шагом пользователя.
+
 
 [Palomar](https://palomar-registry.org/) — публичный реестр
 Lean-верифицированной математики (Lean FRO + ICARM). Запись реестра
@@ -9,7 +13,7 @@ formalization.yaml, результат механической проверки
 независимый `nanoda`) и редакционный вердикт. Реестр не ранжирует и не
 одобряет результаты.
 
-этот файл — подготовительные карточки (draft entries) девятнадцати
+Этот файл — подготовительные карточки (draft entries) девятнадцати
 machine-checked результатов: самодостаточные математические
 формулировки без контекстной терминологии, точные FQN-якоря и статус.
 Все доказательства проверены Lean 4.36 (pinned Mathlib, см.
@@ -21,9 +25,9 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
 
 ---
 
-## Card 1 — Empirical-Bernstein bound for martingale sums
+## Card 1 — Оценка эмпирического Бернштейна для мартингальных сумм
 
-- **Statement.** Пусть `X_t` — адаптированные к прошлому
+- **Формулировка.** Пусть `X_t` — адаптированные к прошлому
   приращения с условным средним 0, диапазоном `|X_t| ≤ b`, и
   измеренной эмпирической дисперсией `σ̂²` (runtime-посылка).
   Тогда при `0 < α < 1`, `L = ln(2/α)`:
@@ -33,19 +37,19 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   Двухсторонняя инвертированная граница типа Freedman с
   подстановкой эмпирической дисперсии: √-член несёт `σ̂` вместо
   диапазона `R` (экономия vs Hoeffding при `σ̂² ≪ R²`).
-- **Anchor.** `Hagi.Probability.EmpiricalBernstein.empirical_bernstein_bound`
+- **Якорь.** `Hagi.Probability.EmpiricalBernstein.empirical_bernstein_bound`
   ([EmpiricalBernstein.lean:208](Hagi/Probability/EmpiricalBernstein.lean)).
-- **Dependencies.** Mathlib (MeasureTheory/Martingale basics);
+- **Зависимости.** Mathlib (MeasureTheory/Martingale basics);
   внутренний модуль `Hagi.Probability.FreedmanInversion`.
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Заметка:statement использует измеренную `σ̂²` как
   посылку (runtime-канон h_emp), а не выведенную из данных.
-- **Category.** Probability (arXiv math.PR); MSC2020 60G42
+- **Категория.** Probability (arXiv math.PR); MSC2020 60G42
   (martingales), 62E17 (bounds).
 
-## Card 2 — Naive multiplicative decay leaks out of a protected subspace
+## Card 2 — Наивное мультипликативное затухание утекает из защищённого подпространства
 
-- **Statement.** Для матриц `W : m×n`, проектора `P : n×n` и
+- **Формулировка.** Для матриц `W : m×n`, проектора `P : n×n` и
   коэффициента `0 < c < 1`: покомпонентное затухание
   `(1−c)·W` строго уменьшает норму защищённой компоненты
   `‖(((1−c)·W)·P)_i‖ < ‖(W·P)_i‖` (для строк с ненулевой
@@ -54,18 +58,18 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   «протекает» в защищаемое подпространство; дополнение
   `ΔC·P = 0` оставляет её точно инвариантной
   (`compl_step_preserves`).
-- **Anchor.** `Hagi.Theory.WeightDecayLeak.naive_decay_leak`
+- **Якорь.** `Hagi.Theory.WeightDecayLeak.naive_decay_leak`
   ([WeightDecayLeak.lean:126](Hagi/Theory/WeightDecayLeak.lean)); сопутствующая
   `wd_gpm_step_sound` (:159).
-- **Dependencies.** Mathlib (Matrix, Real.sqrt); локальные
+- **Зависимости.** Mathlib (Matrix, Real.sqrt); локальные
   леммы модуля.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
-- **Category.** Optimization / matrix analysis (arXiv math.OC /
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
+- **Категория.** Optimization / matrix analysis (arXiv math.OC /
   15Axx); MSC2020 15A16, 68Q32.
 
-## Card 3 — ε-completeness of a bounded candidate generator
+## Card 3 — ε-полнота ограниченного генератора кандидатов
 
-- **Statement.** Пусть предикат `CandidateComplete gen G safe ε`
+- **Формулировка.** Пусть предикат `CandidateComplete gen G safe ε`
   означает: для любого порога `g` и safe-элемента `a₀` с
   `G a₀ ≥ g` генератор выдаёт safe-кандидата `a` с
   `G a ≥ g − ε`. Тогда при `0 ≤ ε`, существовании safe `a₀` с
@@ -73,34 +77,34 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   `G a₀ − ε ≤ G a'`. Формализация «поиск по эвристикам не
   теряет больше ε качества»: любой argmax-over-generated
   ε-аппроксимирует глобальный optimum.
-- **Anchor.** `Hagi.Growth.StateBinding.candidate_completeness_find`
+- **Якорь.** `Hagi.Growth.StateBinding.candidate_completeness_find`
   ([StateBinding.lean:86](Hagi/Growth/StateBinding.lean)).
-- **Dependencies.** Mathlib (Finset, DecidablePred); без
+- **Зависимости.** Mathlib (Finset, DecidablePred); без
   внешних теорий.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
-- **Category.** Combinatorial optimization / search (arXiv
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
+- **Категория.** Combinatorial optimization / search (arXiv
   cs.DM); MSC2020 68W25, 90C31.
 
-## Card 4 — Zero cross-entropy on exactly-predicted coverage
+## Card 4 — Нулевая перекрёстная энтропия на точно предсказанном покрытии
 
-- **Statement.** Для распределения `p : ι → ℝ` (неотрицательные,
+- **Формулировка.** Для распределения `p : ι → ℝ` (неотрицательные,
   сумма 1) и конечного списка `xs`: если `p x = 1` для всех
   `x ∈ xs`, то сумма покомпонентных log-loss
   `Σ_{v ∈ xs} −ln(p v) = 0`. Базовый факт теории log-loss:
   классификатор с вероятностью 1 на покрытии даёт нулевую
   ошибку кросс-энтропии.
-- **Anchor.** `Hagi.Theory.ExactBypass.ce_covered_zero`
+- **Якорь.** `Hagi.Theory.ExactBypass.ce_covered_zero`
   ([ExactBypass.lean:72](Hagi/Theory/ExactBypass.lean)); строится на
   `ce_pointwise_of_prob_one` (:64).
-- **Dependencies.** Mathlib (Real.log, List.sum); без внешних
+- **Зависимости.** Mathlib (Real.log, List.sum); без внешних
   теорий.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
-- **Category.** Information theory (arXiv cs.IT / math.IT);
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
+- **Категория.** Information theory (arXiv cs.IT / math.IT);
   MSC2020 94A17, 68T05.
 
-## Card 5 — Shared-core + mean-residual merge error bound
+## Card 5 — Оценка ошибки слияния через общее ядро и средний остаток
 
-- **Statement.** Для конечного индексированного семейства
+- **Формулировка.** Для конечного индексированного семейства
   моделей `W i` (нормированное пространство) с общим ядром `C` и
   остатками `R i`, удовлетворяющими декомпозиции с зазорами
   `‖R i − (W i − C)‖ ≤ δ i`:
@@ -111,19 +115,19 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   зазоров декомпозиции — формальная база low-rank/Matrёshka
   слияния: shared-часть переносится без ошибки, платится
   только средний residual.
-- **Anchor.** `Hagi.Architecture.FactorizedMerge.factorized_error_bound`
+- **Якорь.** `Hagi.Architecture.FactorizedMerge.factorized_error_bound`
   ([FactorizedMerge.lean:141](Hagi/Architecture/FactorizedMerge.lean)); опирается на
   `merge_core_residual_identity` (:76),
   `factorized_merge_exact` (:101).
-- **Dependencies.** Mathlib (NormedSpace, Finset.sum);
+- **Зависимости.** Mathlib (NormedSpace, Finset.sum);
   внутренние определения модуля (`fullMerge`, `meanResidual`).
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
-- **Category.** Approximation / numerical analysis (arXiv
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
+- **Категория.** Approximation / numerical analysis (arXiv
   math.NA); MSC2020 41A25, 65D99.
 
-## Card 6 — Denominator of a dyadic rational stays bounded
+## Card 6 — Знаменатель диадического рационального числа остаётся ограниченным
 
-- **Statement.** Для целого `q` и натурального `k`:
+- **Формулировка.** Для целого `q` и натурального `k`:
 
   `(q / 2^k : ℚ).den ≤ 2^k`.
 
@@ -132,17 +136,17 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   (lcm-комбинаторика степеней двойки) снова лежат в сетке.
   Элементарный, но конструктивно полезный факт для certified
   вычислений на фиксированной сетке.
-- **Anchor.** `Hagi.Theory.GrowSnap.snap_denominator_reset`
+- **Якорь.** `Hagi.Theory.GrowSnap.snap_denominator_reset`
   ([GrowSnap.lean:120](Hagi/Theory/GrowSnap.lean)).
-- **Dependencies.** Mathlib (Rat, Int.divisibility); без
+- **Зависимости.** Mathlib (Rat, Int.divisibility); без
   внешних теорий.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
-- **Category.** Number theory / exact arithmetic (arXiv
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
+- **Категория.** Number theory / exact arithmetic (arXiv
   math.NT); MSC2020 11A99, 68W30.
 
-## Card 7 — Explicit interval certificate for a spline cycle map
+## Card 7 — Явный интервальный сертификат для сплайнового циклического отображения
 
-- **Statement.** Для явной композиции трёх кубических сплайнов
+- **Формулировка.** Для явной композиции трёх кубических сплайнов
   `p5` с рациональными коэффициентами
   `(10151/2500, −17483/2500, 9623/2500)`,
   `(5429/2000, −25159/10000, 1963/2500)`,
@@ -152,20 +156,20 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   коэффициенты `(3, −5, 1)` того же знакового профиля
   опровергаются контрпримером `p(9/10) = −35451/100000 < 0`
   (`polar_express_bad_coeff_counterex`).
-- **Anchor.** `Hagi.Optimization.PolarExpressCert.polar_express_cycle_cert`
+- **Якорь.** `Hagi.Optimization.PolarExpressCert.polar_express_cycle_cert`
   ([PolarExpressCert.lean:402](Hagi/Optimization/PolarExpressCert.lean));
   ступенчатые леммы `polar_express_step{1,2,3}_bound`.
-- **Dependencies.** Mathlib (Real.arith, nlinarith); без
+- **Зависимости.** Mathlib (Real.arith, nlinarith); без
   внешних теорий.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
   Численно-явный результат (конкретные константы), математическая
   ценность — методика certified interval-анализа композиций.
-- **Category.** Real analysis / interval methods (arXiv
+- **Категория.** Real analysis / interval methods (arXiv
   math.CA); MSC2020 26C99, 65G40.
 
-## Card 8 — Rank-r adapter parameter dominance: 2rd ≤ d²
+## Card 8 — Доминирование адаптера ранга r по числу параметров: 2rd ≤ d²
 
-- **Statement.** Для конечных типов `r`, `d` с
+- **Формулировка.** Для конечных типов `r`, `d` с
   `2·|r| ≤ |d|`: низкоранговый адаптер (down `A : r×d` + up
   `B : d×r`) имеет строго меньшее число параметров, чем полный
   `d×d`-блок того же слоя:
@@ -174,21 +178,21 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   строго при `2|r| < |d|` — `adapter_param_count_lt_block`).
 
   Явный счёт: `card(A) + card(B) = 2·|r|·|d|`.
-- **Anchor.** `Hagi.Theory.AdapterGrowth.adapter_param_count_le_block`
+- **Якорь.** `Hagi.Theory.AdapterGrowth.adapter_param_count_le_block`
   ([AdapterGrowth.lean:158](Hagi/Theory/AdapterGrowth.lean)); `adapter_param_count`
   (:140), `block_param_count` (:152),
   `adapter_param_count_lt_block` (:167).
-- **Dependencies.** Mathlib (Fintype, Finset.card); без внешних
+- **Зависимости.** Mathlib (Fintype, Finset.card); без внешних
   теорий.
-- **Status.** Machine-checked; аксиомы: стандартные три Lean.
+- **Статус.** Проверено машиной; аксиомы: стандартные три Lean.
   Элементарная комбинаторика; ценность — формальная опора
   low-rank-эффективности (LoRA-доминирование).
-- **Category.** Combinatorics / machine learning theory (arXiv
+- **Категория.** Combinatorics / machine learning theory (arXiv
   cs.LG); MSC2020 05A99, 68T07.
 
-## Card 9 — Optimal gradient step γ* = 1/L: perfect-square gap
+## Card 9 — Оптимальный шаг градиента γ* = 1/L: зазор полного квадрата
 
-- **Statement.** Пусть `φ(γ) = γG − (L/2)γ²G²` — guaranteed
+- **Формулировка.** Пусть `φ(γ) = γG − (L/2)γ²G²` — guaranteed
   per-step drop градиентного шага для L-smooth функции с
   градиентной нормой G > 0 (посылка smoothness: `f(y) ≤ f(x) +
   ⟪∇f(x), y−x⟫ + (L/2)‖y−x‖²`). Тогда для любого γ:
@@ -198,26 +202,25 @@ lake-manifest.json); гейт `scripts/AllAxiomCheck.lean` (`ALLAXIOMS: PASS`
   т.е. γ* = 1/L — глобальный максимум параболы (не только на
   descent-зоне [0, 2/L]), а максимальный drop равен
   `φ(1/L) = G²/(2L)` (одношаговый sufficient decrease).
-- **Anchor.** `Hagi.Theory.NegativeTransfer.nlDrop_le_optimal`
+- **Якорь.** `Hagi.Theory.NegativeTransfer.nlDrop_le_optimal`
   ([NegativeTransfer.lean:467](Hagi/Theory/NegativeTransfer.lean)); `nl_drop_optimal`
   (:481); premise-форма `nl_drop_bound` (:443); определения
   `nlDrop` (:434), `nlStep` (:231).
-- **Dependencies.** Mathlib (NormedSpace, inner product);
+- **Зависимости.** Mathlib (NormedSpace, inner product);
   внутренние определения модуля. Bench-числа:
   auto-LR γ_auto = 1/(2·trace(H̄)) ∈ {5000000/10470759 ≈
   0.477, 13500000/25944901 ≈ 0.520, 156250/234227 ≈ 0.667} —
   измеренный диапазон 0.48–0.67 против прежней константы 1/10.
-- **Status.** Machine-checked (Lean 4.36); аксиомы:
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы:
   стандартные три Lean. Классический факт (η = 1/L), ценность —
   certified-мост от измеренной L к шагу (бенчмарк-телеметрия
   per-step drop vs bound G²/(2L)).
-- **Category.** Optimization (arXiv math.OC); MSC2020 90C25,
+- **Категория.** Optimization (arXiv math.OC); MSC2020 90C25,
   68T07.
 
-## Card 10 — Hierarchical window coverage for every n with
-bounded peak
+## Card 10 — Иерархическое покрытие окнами для любого n с ограниченным пиком
 
-- **Statement.** Разобьём [0, n) на блоки длины ≤ B
+- **Формулировка.** Разобьём [0, n) на блоки длины ≤ B
   (`ℓ_j = min B (n − jB)`), в каждом блоке возьмём старты окон
   длины w с шагом s. Тогда при `0 < B`, `0 < s ≤ w`:
 
@@ -227,27 +230,26 @@ bounded peak
   а при `w ≤ B`, `(B−w)/s + 2 ≤ m` в каждом блоке ≤ m окон,
   т.е. streaming peak-память ≤ m окон (total растёт с числом
   блоков ⌈n/B⌉ — честное peak ≠ total).
-- **Anchor.** `Hagi.Theory.CoverageReading.hier_covers_any_n`
+- **Якорь.** `Hagi.Theory.CoverageReading.hier_covers_any_n`
   ([CoverageReading.lean:282](Hagi/Theory/CoverageReading.lean));
   `hier_peak_window_budget` (:315); определения `hierBlockLen`
   (:268), `hierStarts` (:273).
-- **Dependencies.** Та же Mathlib-база; сведение поблочно к
+- **Зависимости.** Та же Mathlib-база; сведение поблочно к
   `covStartsStep_covers` (Card 11). Числа-инстансы
   (w = m = 64, B = 4032, s = 64): n = 100000 → 25 блоков
   (per-block 24×63 + 51 окон), total 1563, peak 63 ≤ 64;
   Lean-свидетель n = 8128 → блоки [63, 63, 1], peak 63
   (machine-checked #eval).
-- **Status.** Machine-checked (Lean 4.36); аксиомы:
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы:
   стандартные три Lean. Ценность — сертифицированное снятие
   одноуровневой границы покрытия (n ≤ 4032 при w = m = 64)
   иерархией без роста peak-памяти.
-- **Category.** Discrete mathematics / streaming algorithms
+- **Категория.** Discrete mathematics / streaming algorithms
   (arXiv cs.DM); MSC2020 68W40, 68P05.
 
-## Card 11 — Single-level window coverage iff step fits window
-and budget
+## Card 11 — Одноуровневое покрытие окнами iff шаг укладывается в окно и бюджет
 
-- **Statement.** Для стартов окон [t, t+w) с шагом s на [0, n)
+- **Формулировка.** Для стартов окон [t, t+w) с шагом s на [0, n)
   одноуровневое покрытие
 
   `∀ i < n, ∃ t ∈ starts: t ≤ i ∧ i < t + w`
@@ -263,27 +265,26 @@ and budget
   s(m−2) ≤ w(m−1) — при w = m = 64 это n ≤ 4032; при
   n > 4032 одноуровнево INFEASIBLE (снимается иерархией
   Card 10).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.CoverageReading.covStartsStep_covers`
   ([CoverageReading.lean:184](Hagi/Theory/CoverageReading.lean));
   `covStartsStep_len_le` (:220);
   `covStartsStep_adaptive_covers` (:233).
-- **Dependencies.** Mathlib (List, Nat.div); без внешних
+- **Зависимости.** Mathlib (List, Nat.div); без внешних
   теорий. Bench-числа: n = 540 → s = 8, 61 окно,
   covered; n = 4032 → s = 64 (граница), covered; n = 8128 →
   127 окон > 64 — INFEASIBLE.
-- **Status.** Machine-checked (Lean 4.36); аксиомы:
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы:
   стандартные три Lean. Sufficiency (0 < s ≤ w ⇒ покрытие;
   + бюджет ⇒ ≤ m окон) — Lean-теоремы; необходимость условия
   s ≤ w и потеря байта 0 при усечении — Lean-witness
   (machine-checked контрпримеры).
-- **Category.** Discrete mathematics (arXiv cs.DM); MSC2020
+- **Категория.** Discrete mathematics (arXiv cs.DM); MSC2020
   68W40, 05B40.
 
-## Card 12 — Information-theoretic floor for reading n bytes
-with width-w windows
+## Card 12 — Информационный нижний предел чтения n байт окнами ширины w
 
-- **Statement.** Информационный floor: любой список стартов L,
+- **Формулировка.** Информационный floor: любой список стартов L,
   покрывающий каждый байт i < n окном [t, t+w), имеет длину не
   меньше ⌈n/w⌉ — Lean дословно:
 
@@ -307,29 +308,28 @@ with width-w windows
   структуры иерархии — только от ширины окна w; выбор B
   свободен (любое B, кратное w, даёт один и тот же total,
   гипотеза B* = √(nw) опровергнута телескоп-суммой).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.CoverageReading.hier_total_floor`
   ([CoverageReading.lean:494](Hagi/Theory/CoverageReading.lean));
   `hier_total_min` (:462); `hier_optimal` (:533);
   `hier_total_formula` (:440); `hier_blocks_sum_tiling` (:389);
   `covStartsStep_len_tiling` (:354); определения `hierBlockLen`
   (:268), `hierStarts` (:273).
-- **Dependencies.** Mathlib (Finset.card_le_card_of_injOn,
+- **Зависимости.** Mathlib (Finset.card_le_card_of_injOn,
   List, Nat.div); без внешних теорий. Числа-инстансы:
   n = 100000, w = m = 64 → total 1563 = ⌈100000/64⌉ для
   всех B ∈ {64, 2048, 4032, 4096} (константен по B); s = 32 < w
   → 3033 > 1563 (строго хуже floor); n = 8128 → 127.
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Ценность — сертифицированная НЕУЛУЧШАЕМОСТЬ
   иерархии Card 10 по total: достигнут информационный минимум,
   дальше сокращать нечего без уменьшения w.
-- **Category.** Discrete mathematics / streaming algorithms
+- **Категория.** Discrete mathematics / streaming algorithms
   (arXiv cs.DM); MSC2020 68W40, 68P05, 05B40.
 
-## Card 13 — Linear window cost makes total budget nearly
-width-independent
+## Card 13 — Линейная стоимость окна делает общий бюджет почти независимым от ширины
 
-- **Statement.** Модель totalCost(w) = ⌈n/w⌉·c(w). При
+- **Формулировка.** Модель totalCost(w) = ⌈n/w⌉·c(w). При
   линейной стоимости чтения окна c(w) = c·w total-cost почти
   НЕ зависит от ширины окна — Lean дословно
   (`windowCost_linear_near_const`, для любых 0 < w1, w2):
@@ -354,31 +354,31 @@ width-independent
   окна максимальной ширины, тогда как число чтений ⌈n/w⌉
   меняется на порядки. Смена режима стоимости c(w) = c →
   c·w меняет вывод на противоположный (w_max → свободно).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.WindowTradeoff.windowCost_linear_near_const`
   ([CoverageReading.lean:592](Hagi/Theory/CoverageReading.lean));
   `windowCost_linear_bounds` (:586);
   `windowCost_fixed_mono` (:577); `ceil_div_anti` (:555);
   `windowCost_hier` (:613).
-- **Dependencies.** Без Mathlib-теорий (Nat.div_add_mod,
+- **Зависимости.** Без Mathlib-теорий (Nat.div_add_mod,
   Nat.mod_lt, omega); числа-инстансы: n =
   100000, w ∈ {16, 64, 256} → чтения {6250, 1563, 391}, а
   линейный total-cost {100000, 100032, 100096} — все в
   коридоре [100000, 100000+w); мост hierStarts 100000 4032
   64 64 = 1563 (= Card 12).
-- **Status.** Machine-checked (Lean 4.36); аксиомы:
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы:
   стандартные три Lean. Режим (c) — суперлинейное окно
   c(w) = a + c·w^α, α > 1, с формулой w* = (a/(c·(α−1)))^(1/α)
   — honest-набросок в STATUS.md (Real-арифметика, вне
   Nat-модели файла), не Lean-клоз.
-- **Category.** Discrete mathematics / streaming algorithms
+- **Категория.** Discrete mathematics / streaming algorithms
   (arXiv cs.DM); MSC2020 68W40, 68P05.
 
 ---
 
-## Card 14 — Certified capacity gate: when growth cannot pay back
+## Card 14 — Сертифицированный гейт ёмкости: когда рост не может окупиться
 
-- **Statement.** Решение «расти/нет» по формульной границе — Lean
+- **Формулировка.** Решение «расти/нет» по формульной границе — Lean
   дословно (`growthGate`, для любых ℚ):
 
   `def growthGate (potentialBound cAdd : ℚ) : Bool :=`
@@ -410,31 +410,30 @@ width-independent
   certified_stay_threshold λ* = min(pb/params) ≈ 10⁴¹ — PIN-λ
   на ~45 порядков ниже: stay-ветка реальна при λ ≥ λ*
   (GROW ⟺ λ < pb/params, монотонность по λ).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.GrowthGate.growthGate`
   ([NegativeTransfer.lean:570](Hagi/Theory/NegativeTransfer.lean), namespace внутри модуля);
   `growth_gate_stay_char` (:580); `nl_drop_step_eq` (:608);
   `nl_drop_total` (:620); `growth_gate_sound` (:677).
   Потребитель: bench `--mode grow-snap` / `adapter-grow`.
-- **Dependencies.** Без Mathlib-теорий (field_simp, ring,
+- **Зависимости.** Без Mathlib-теорий (field_simp, ring,
   nlinarith, induction-телескоп); NegativeTransfer-прологи
   (`nl_drop_optimal`).
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Honest pins: потенциал-модель — квадратичный класс
   (`hmodel`, равенство в descent-лемме); для
   общего L-smooth certified-потолок шире — `nlBudget`
   `γG² + Lγ²G²/2`, гейт пересчитывается. Граница G — градиентная
   граница ТЕКУЩЕЙ модели на residual; grow-ветка ничего не
   обещает (bound — верхняя граница возможного, не факт).
-- **Category.** Learning theory / optimization (arXiv cs.LG);
+- **Категория.** Learning theory / optimization (arXiv cs.LG);
   MSC2020 68T05, 90C25.
 
 ---
 
-## Card 15 — Adam's first step is a descent step; later steps
-need not be
+## Card 15 — Первый шаг Adam — шаг спуска; последующие — не обязательно
 
-- **Statement.** Для конечного индексного множества `ι`, градиента
+- **Формулировка.** Для конечного индексного множества `ι`, градиента
   `g : ι → ℝ` и `eps > 0` на первом шаге Adam (`m̂ = g`, `v̂ = g²`)
   скалярное произведение с градиентом строго положительно, если
   градиент ненулевой — Lean дословно:
@@ -459,27 +458,27 @@ need not be
   направление — знак момента, а не градиента, и при смене знака
   градиента шаг может быть подъёмом; нужен явный приём шага
   (descent-проверка/backtracking), а не доверие оптимизатору.
-- **Anchor.**
+- **Якорь.**
   `Hagi.Step.adam_first_step_dot_pos`
   ([AdamDirection.lean:85](Hagi/Step/AdamDirection.lean));
   `adam_first_step_dot_nonneg` (:74);
   `ema_sign_flip_negative` (:125);
   `adam_step_not_always_descent` (:116); определения `ema` (:44),
   `adamCoord` (:49), `adamDir` (:53), `adamDot` (:57).
-- **Dependencies.** Mathlib (Fintype, Real.sqrt, Finset.sum);
+- **Зависимости.** Mathlib (Fintype, Real.sqrt, Finset.sum);
   внутренние определения модуля. Все константы конкретны
   (rationals, `norm_num`), без неконструктивных посылок.
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Honest pins: β₁ = 0.9, β₂ = 0.999 — torch defaults,
   контрпример на скалярной координате (Fin 1); теорема о первом
   шаге — без коррекции смещения (m̂ = g, v̂ = g²), statement не
   утверждает ничего о шагах ≥ 2.
-- **Category.** Optimization / machine learning (arXiv cs.LG,
+- **Категория.** Optimization / machine learning (arXiv cs.LG,
   math.OC); MSC2020 90C25, 68T07.
 
-## Card 16 — Codelength ↔ cross-entropy via Kraft
+## Card 16 — Длина кода ↔ перекрёстная энтропия через Крафта
 
-- **Statement.** Для конечного `X`, распределения `p` и
+- **Формулировка.** Для конечного `X`, распределения `p` и
   однозначно декодируемого кода `enc : X → List Bool`:
 
   `theorem codelength_ge_entropy_of_uniquelyDecodable`
@@ -510,28 +509,27 @@ need not be
   cross-entropy на данных (в битах/символ), плюс-минус один бит на
   символ из округления длин кодовых слов вверх; разница с идеалом —
   KL-расхождение модели от данных. Хорошая модель = хороший архиватор.
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.ArchiverCodeLength.codelength_ge_entropy_of_uniquelyDecodable`
   ([ArchiverCodeLength.lean:106](Hagi/Theory/ArchiverCodeLength.lean));
   `idealLen_le_ce_add_one` (:164); `ceBits_eq_entBits_add_kl` (:194);
   `idealLen_self_bounds` (:208); определения `expLen` (:35),
   `entBits` (:38), `ceBits` (:41), `log2` (:126), `idealLen` (:129).
-- **Dependencies.** Mathlib (`InformationTheory.IsUniquelyDecodable`,
+- **Зависимости.** Mathlib (`InformationTheory.IsUniquelyDecodable`,
   Kraft–McMillan); внутренние `ceDef`/`entDef`/`klDef` (KL =
   CE − H, `klDef_eq_ceDef_sub_of_support`).
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Honest pins: классическая теория (Shannon/McMillan),
   ценность — формальный мост к архиватору; round-trip к реальному
   архиватору (L1: mixed/bitmask-код как UD-код) — только оценка
   (≥400 строк Lean), не формализован; `+1` — худший случай
   округления, не измеренное сжатие.
-- **Category.** Information theory (arXiv cs.IT / math.IT);
+- **Категория.** Information theory (arXiv cs.IT / math.IT);
   MSC2020 94A17, 94A24, 68P30.
 
-## Card 17 — Useful first warm-up step: a new block pays from step
-one iff there is residual signal
+## Card 17 — Полезный первый шаг прогрева: новый блок окупается с первого шага iff есть остаточный сигнал
 
-- **Statement.** Пусть `a < 0` — linear descent-сигнал нового
+- **Формулировка.** Пусть `a < 0` — linear descent-сигнал нового
   блока, `R > 0` — range-константа направления, и drop
   `linDrop a R η = −(η·a + η²·R²/8)` (`stepEps = 1e-12`). Тогда:
 
@@ -558,28 +556,28 @@ one iff there is residual signal
   `η > 0` с сертифицированным строгим уменьшением CE — COMMIT
   первого шага тёплого блока (function-preserving старт: блок =
   identity, `CE = fOld`).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.FunctionPreservingGrowth.useful_eta_le`
   ([FunctionPreservingGrowth.lean:596](Hagi/Theory/FunctionPreservingGrowth.lean));
   `exists_useful_eta` (:616); `first_step_strict_improves` (:672);
   `first_step_useful_certified` (:637); `useful_first_step_pos` (:586);
   `no_signal_no_drop` (:625); определения `linDrop` (:575), `stepEps` (:391).
-- **Dependencies.** Mathlib (softmax через `Hagi.Energy.smax`,
+- **Зависимости.** Mathlib (softmax через `Hagi.Energy.smax`,
   CE `Hagi.ceOneHot`); контракт `CertifiedFiniteStep` и
   `block_step_commit_of_range_bound` модуля.
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Witness: `a = −1`, `R = 2` → `η* = 1`,
   `drop_max = 1/2`; `a = 0` → COMMIT нет. Honest pin: U2
   (глобальная достижимость в невыпуклом случае) — OPEN, не
   доказано; statement — локальный первый шаг.
-- **Category.** Learning theory / optimization (arXiv cs.LG,
+- **Категория.** Learning theory / optimization (arXiv cs.LG,
   math.OC); MSC2020 68T05, 90C25.
 
 ---
 
-## Card 18 — Muon step optimality without von Neumann
+## Card 18 — Оптимальность шага Muon без фон Неймана
 
-- **Statement.** Пусть `G ≠ 0` — действительная квадратная матрица,
+- **Формулировка.** Пусть `G ≠ 0` — действительная квадратная матрица,
   `normed G = (1/‖G‖_F)·G`, `ns_iter k` — `k` итераций схемы
   `X ↦ ½·X(3I − XᵀX)`. Тогда:
 
@@ -640,7 +638,7 @@ one iff there is residual signal
   сохраняют сингулярные векторы градиента, и три итерации дают не
   менее 39/40 оптимума на спектре `σ ≥ 1/2` — уже для той матрицы,
   которую код подаёт в итерацию (фробениусова нормировка).
-- **Anchor.**
+- **Якорь.**
   `Hagi.Theory.MuonIsometry.muon_step_optimal_in_isometry_group`
   ([MuonIsometry.lean:175](Hagi/Theory/MuonIsometry.lean));
   `Hagi.Theory.MuonAlignment.muon_alignment_exact`
@@ -658,22 +656,22 @@ one iff there is residual signal
   (:348), `muon_step_useful_w1_rect_batch'` (:369);
   определения `ns_iter` ([MuonAlignment.lean:86](Hagi/Theory/MuonAlignment.lean)), `ns_p`
   ([NewtonSchulzSigma.lean:42](Hagi/Theory/NewtonSchulzSigma.lean)), `ns_seq` (:45).
-- **Dependencies.** Mathlib; собственный `smax_svd`
+- **Зависимости.** Mathlib; собственный `smax_svd`
   (Hagi/Theory/MuonSpectral.lean) и SVD-файлы Flywheel
   (`Hagi.External.Flywheel.Matrix.SVD.Real`).
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Honest: максимум по всему спектральному шару `‖Δ‖₂ ≤ 1`
   не доказан (нужен фон Неймана); слой `W1` любой формы покрыт prime-версиями
 (версии без штриха — при `card ι ≤ card δ`); `σ i < 1/2` после трёх итераций без
   нижней границы; `η` только существует; momentum (`m1`) и mean-лосс вне теории.
   Проверка ниши: в реестре нет backprop / trace-inequality /
   Muon формализаций (см. «Niche check» ниже).
-- **Category.** Optimization / matrix analysis (arXiv math.OC,
+- **Категория.** Optimization / matrix analysis (arXiv math.OC,
   cs.LG); MSC2020 15A18 (singular values), 90C25, 68T05.
 
-## Card 19 — Newton–Schulz quadratic defect 39/40
+## Card 19 — Квадратичный дефект Ньютона–Шульца 39/40
 
-- **Statement.** Скалярная динамика итерации `X ↦ ½·X(3I − XᵀX)`:
+- **Формулировка.** Скалярная динамика итерации `X ↦ ½·X(3I − XᵀX)`:
   `ns_p t = t(3 − t²)/2`, `ns_seq 0 t = t`,
   `ns_seq (k+1) t = ns_p (ns_seq k t)`.
 
@@ -689,19 +687,19 @@ one iff there is residual signal
 - **Наглядность.** Явная константа близости трёх итераций
   Ньютона–Шульца к полярному фактору: `1/2 → 11/16 → 1 − 1075/8192
   → ≈ 0.975300` (точная траектория от `1/2`).
-- **Anchor.** `Hagi.Theory.NewtonSchulzSigma.ns_defect_bound`
+- **Якорь.** `Hagi.Theory.NewtonSchulzSigma.ns_defect_bound`
   ([NewtonSchulzSigma.lean:83](Hagi/Theory/NewtonSchulzSigma.lean)); `ns_sigma_min_three` (:126);
   `ns_quadratic_invariant` (:51); `ns_step_eigenvalue_sigma` (:200);
   определения `ns_p` (:42), `ns_seq` (:45).
-- **Dependencies.** Mathlib; statement — только `ℝ`.
-- **Status.** Machine-checked (Lean 4.36); аксиомы: стандартные
+- **Зависимости.** Mathlib; statement — только `ℝ`.
+- **Статус.** Проверено машиной (Lean 4.36); аксиомы: стандартные
   три Lean. Honest: `σ₀ ≥ 1/2` — посылка; малые `σ` не поднимаются.
-- **Category.** Numerical analysis / optimization (arXiv math.NA,
+- **Категория.** Numerical analysis / optimization (arXiv math.NA,
   cs.LG); MSC2020 65F25 (orthogonalization), 65H05.
 
 ---
 
-## Submission requirements (что нужно для реальной отправки)
+## Требования к отправке (что нужно для реальной отправки)
 
 По /how-to-submit реестра, для каждой карточки требуется выделенный
 comparator-проект:
@@ -718,7 +716,7 @@ comparator-проект:
 4. Форма на submit.palomar-registry.org (GitHub sign-in,
    доказательство write-доступа).
 
-Honest limitations (для formalization.yaml):
+Честные ограничения (для formalization.yaml):
 
 - statements живут внутри большого исследовательского репозитория; для
   отправки нужен thin comparator-wrapper с выделенным Challenge/Solution;
@@ -728,7 +726,7 @@ Honest limitations (для formalization.yaml):
 - Palomar не подтверждает новизну: EB-граница имеет классические аналоги
   (Maurer–Pontil); наша версия — two-sided inverted с runtime-σ̂².
 
-## Niche check
+## Проверка ниши
 
 Внешняя проверка ниши выполнялась трижды против API
 `data.palomar-registry.org/api/v1/results`; каждый раз — 0 тематических

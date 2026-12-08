@@ -5,17 +5,17 @@ import Hagi.Model.BatchCEDescent
 import Hagi.Model.CEGradient
 
 /-!
-# A trainable nonlinear gated categorical head and its actual derivative
+# Обучаемая нелинейная гейтированная категориальная head и её фактическая производная
 
-The forward computation is `X v j * tanh(θ.ofLp j)`.  It uses supplied
-readout features and the actual trainable control parameters together.  It is
-not the linear head, arbitrary resource table, or a general transformer.
+Прямое вычисление: `X v j * tanh(θ.ofLp j)`.  Оно использует заданные
+признаки считывания и фактические обучаемые параметры управления вместе.  Это
+не линейная head, не произвольная таблица ресурсов и не общий трансформер.
 
-The exact Fréchet derivative reuses `CEGradient`'s categorical composition
-theorem.  One-Lipschitz `tanh` is proved from its derivative and the mean
-value theorem; it is not assumed.  The nonlinear safe-step theorem below
-accounts for the nonlinear Taylor remainder: the linear CE update cannot
-simply be transplanted here.
+Точная производная Фреше переиспользует теорему композиции из `CEGradient`
+для категориального случая.  1-липшицевость `tanh` доказана из её производной и теоремы
+о среднем значении; она не предполагается.  Нелинейная теорема о безопасном шаге ниже
+учитывает нелинейный остаток Тейлора: линейное обновление CE нельзя
+просто перенести сюда.
 -/
 
 set_option relaxedAutoImplicit false
@@ -27,7 +27,7 @@ open Hagi.Model Real
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- Tanh derivative constructed from the pinned real hyperbolic primitives. -/
+/-- Производная tanh, построенная из закреплённых вещественных гиперболических примитивов. -/
 theorem hasDerivAt_tanh_coshInvSq (x : ℝ) :
     HasDerivAt Real.tanh (1 / (Real.cosh x) ^ 2) x := by
   have hq := (hasDerivAt_sinh x).div (hasDerivAt_cosh x)
@@ -42,7 +42,7 @@ theorem hasDerivAt_tanh_coshInvSq (x : ℝ) :
   rw [← heq]
   simpa only [Real.tanh_eq_sinh_div_cosh, hden] using hq
 
-/-- Tanh is globally 1-Lipschitz, from a computed derivative bound. -/
+/-- Tanh глобально 1-липшицева, из вычисленной оценки производной. -/
 theorem abs_tanh_sub_le (x y : ℝ) :
     |Real.tanh x - Real.tanh y| ≤ |x - y| := by
   have hdiff : Differentiable ℝ Real.tanh := fun z =>
@@ -57,17 +57,17 @@ theorem abs_tanh_sub_le (x y : ℝ) :
     (Set.mem_univ x) (Set.mem_univ y)
   simpa [Real.norm_eq_abs, one_mul, abs_sub_comm] using h
 
-/-- The actual forward logits of the gated control family. -/
+/-- Фактические прямые логиты семейства гейтированного управления. -/
 noncomputable def gatedForward (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) : V → ℝ := fun v =>
   ∑ j, X v j * Real.tanh (θ.ofLp j)
 
-/-- Actual action of the gated Jacobian on a supplied direction. -/
+/-- Фактическое действие гейтированного якобиана на заданном направлении. -/
 noncomputable def gatedAction (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (v : V) : ℝ :=
   ∑ j, X v j * (1 / (Real.cosh (θ.ofLp j)) ^ 2 * D.ofLp j)
 
-/-- Coordinate projection already supplied by the pinned Euclidean API. -/
+/-- Проекция на координату, уже предоставленная закреплённым евклидовым API. -/
 private noncomputable def gatedProjection (j : Fin d) :
     EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ :=
   LinearMap.toContinuousLinearMap
@@ -78,7 +78,7 @@ private noncomputable def gatedProjection (j : Fin d) :
 private theorem gatedProjection_apply (D : EuclideanSpace ℝ (Fin d)) (j : Fin d) :
     gatedProjection j D = D.ofLp j := rfl
 
-/-- Full continuous-linear Jacobian, expressed as finite projections. -/
+/-- Полный непрерывно-линейный якобиан, выраженный через конечные проекции. -/
 private noncomputable def gatedJacobian (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     EuclideanSpace ℝ (Fin d) →L[ℝ] (V → ℝ) :=
@@ -90,7 +90,7 @@ private theorem gatedJacobian_apply (X : Matrix V (Fin d) ℝ)
     gatedJacobian X θ D v = gatedAction X θ D v := by
   simp [gatedJacobian, gatedAction, gatedProjection_apply]
 
-/-- The forward map has the exact native parameter Jacobian above. -/
+/-- Прямое отображение имеет в точности указанный собственный якобиан по параметрам. -/
 private theorem hasFDerivAt_gatedForward (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     HasFDerivAt (gatedForward X) (gatedJacobian X θ) θ := by
@@ -116,7 +116,7 @@ private theorem hasFDerivAt_gatedForward (X : Matrix V (Fin d) ℝ)
     convert hsum using 1 <;> (ext w; simp)
   exact hasFDerivAt_pi.2 hrow
 
-/-- Exact categorical-CE action with respect to actual hidden controls. -/
+/-- Точное действие категориального CE по фактическим скрытым управлениям. -/
 theorem fderiv_ceOneHot_gatedForward [Nonempty V] [DecidableEq V]
     (X : Matrix V (Fin d) ℝ) (θ D : EuclideanSpace ℝ (Fin d)) (t : V) :
     fderiv ℝ (fun w => Hagi.ceOneHot t (gatedForward X w)) θ D =
@@ -127,7 +127,7 @@ theorem fderiv_ceOneHot_gatedForward [Nonempty V] [DecidableEq V]
     (hasFDerivAt_gatedForward X θ)]
   exact Finset.sum_congr rfl fun v _hv => by rw [gatedJacobian_apply]
 
-/-- The nonlinear forward map is differentiable in its controls everywhere. -/
+/-- Нелинейное прямое отображение везде дифференцируемо по своим управлениям. -/
 theorem differentiable_gatedForward (X : Matrix V (Fin d) ℝ) :
     Differentiable ℝ (gatedForward X) := fun θ =>
   (hasFDerivAt_gatedForward X θ).differentiableAt
@@ -135,13 +135,13 @@ theorem differentiable_gatedForward (X : Matrix V (Fin d) ℝ) :
 end Hagi.Model.GatedCEGradient
 
 /-!
-# Global second-order control for the scalar hyperbolic tangent
+# Глобальный контроль второго порядка для скалярного гиперболического тангенса
 
-This module defines `sechSq x = 1 - tanh(x)^2`, identifies it with the
-reciprocal squared hyperbolic cosine, and bounds its derivative globally.
-Two mean-value arguments then give a conservative second-order Taylor
-remainder bound for `tanh`.  These are scalar analytic estimates only; no
-optimizer safe-step or convergence claim is made.
+Этот модуль определяет `sechSq x = 1 - tanh(x)^2`, отождествляет его с обратным
+квадратом гиперболического косинуса и оценивает его производную глобально.
+Два рассуждения через теорему о среднем значении затем дают консервативную оценку
+остатка Тейлора второго порядка для `tanh`.  Это только скалярные аналитические оценки; никаких
+утверждений о безопасном шаге оптимизатора или сходимости не делается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -150,11 +150,11 @@ namespace Hagi.Model.TanhTaylor
 
 open Hagi.Model.GatedCEGradient
 
-/-- The derivative of `Real.tanh`, written without a denominator. -/
+/-- Производная `Real.tanh`, записанная без знаменателя. -/
 noncomputable def sechSq (x : ℝ) : ℝ :=
   1 - Real.tanh x ^ 2
 
-/-- `sechSq` agrees with the reciprocal squared hyperbolic cosine. -/
+/-- `sechSq` совпадает с обратным квадратом гиперболического косинуса. -/
 theorem sechSq_eq_coshInvSq (x : ℝ) :
     sechSq x = 1 / (Real.cosh x) ^ 2 := by
   unfold sechSq
@@ -163,7 +163,7 @@ theorem sechSq_eq_coshInvSq (x : ℝ) :
   field_simp
   nlinarith [Real.cosh_sq_sub_sinh_sq x]
 
-/-- The exact derivative of `sechSq`. -/
+/-- Точная производная `sechSq`. -/
 theorem hasDerivAt_sechSq (x : ℝ) :
     HasDerivAt sechSq (-2 * Real.tanh x * sechSq x) x := by
   change HasDerivAt (fun z => 1 - Real.tanh z ^ 2)
@@ -172,7 +172,7 @@ theorem hasDerivAt_sechSq (x : ℝ) :
   convert (hasDerivAt_tanh_coshInvSq x).pow 2 |>.const_sub 1 using 1
   ring
 
-/-- The derivative of `sechSq` has global norm bound `2`. -/
+/-- Производная `sechSq` имеет глобальную оценку нормы `2`. -/
 theorem norm_deriv_sechSq_le (x : ℝ) : ‖deriv sechSq x‖ ≤ (2 : ℝ) := by
   rw [(hasDerivAt_sechSq x).deriv, Real.norm_eq_abs, sechSq_eq_coshInvSq]
   have ht := Real.abs_tanh_lt_one x
@@ -192,7 +192,7 @@ theorem norm_deriv_sechSq_le (x : ℝ) : ‖deriv sechSq x‖ ≤ (2 : ℝ) := b
       mul_le_mul_of_nonneg_left (by simpa [one_div] using hs1) (by positivity)
     _ = 2 := by norm_num
 
-/-- `sechSq` is globally `2`-Lipschitz. -/
+/-- `sechSq` глобально `2`-липшицева. -/
 theorem abs_sechSq_sub_le (x y : ℝ) :
     |sechSq x - sechSq y| ≤ 2 * |x - y| := by
   have hdiff (z : ℝ) : DifferentiableAt ℝ sechSq z :=
@@ -202,7 +202,7 @@ theorem abs_sechSq_sub_le (x y : ℝ) :
     convex_univ (Set.mem_univ x) (Set.mem_univ y)
   simpa [Real.norm_eq_abs, abs_sub_comm, mul_comm] using h
 
-/-- Second-order Taylor remainder for `tanh`, with global constant `2`. -/
+/-- Остаток Тейлора второго порядка для `tanh` с глобальной константой `2`. -/
 theorem abs_tanh_taylor_sub_le (x y : ℝ) :
     |Real.tanh y - Real.tanh x - sechSq x * (y - x)| ≤ 2 * (y - x) ^ 2 := by
   rcases lt_trichotomy x y with hxy | hxy | hxy
@@ -275,18 +275,18 @@ theorem abs_tanh_taylor_sub_le (x y : ℝ) :
 end Hagi.Model.TanhTaylor
 
 /-!
-# Local CE descent for the trainable gated tanh controls
+# Локальный спуск CE для обучаемых гейтированных управлений tanh
 
-The direction is the negative transpose of the actual softmax residual through
-the current sech-squared Jacobian of `gatedForward`.  The line derivative is
-obtained by composing the categorical CE derivative with the parameter line;
-finite sum exchange identifies it as minus the squared residual transpose.
+Направление — отрицательное транспонирование фактического softmax-остатка через
+текущий якобиан `gatedForward` с sech в квадрате.  Производная вдоль прямой
+получается композицией производной категориального CE с параметрической прямой;
+обмен конечными суммами отождествляет её с минус квадратом транспонирования остатка.
 
-Native little-o differentiation (`HasDerivAt.isLittleO` and
-`Asymptotics.isLittleO_iff` in pinned Mathlib) then gives a strictly positive
-step with strictly smaller actual CE.  This is local existence only: it neither
-computes an explicit step nor asserts descent for every step or convergence of
-an iteration.  The analytic composition APIs are documented at
+Собственное little-o дифференцирование (`HasDerivAt.isLittleO` и
+`Asymptotics.isLittleO_iff` в закреплённом Mathlib) затем даёт строго положительный
+шаг со строго меньшим фактическим CE.  Это только локальное существование: оно не
+вычисляет явный шаг и не утверждает спуск для каждого шага или сходимость
+итерации.  API аналитической композиции задокументирован на
 https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/Calculus/Deriv/Basic.html .
 -/
 
@@ -301,8 +301,8 @@ open Hagi.Model.GatedCEGradient
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- Transpose of the actual residual through the current sech-squared gated
-Jacobian. -/
+/-- Транспонирование фактического остатка через текущий гейтированный якобиан
+с sech в квадрате. -/
 noncomputable def gatedResidualTranspose (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : Fin d → ℝ := by
   classical
@@ -310,23 +310,23 @@ noncomputable def gatedResidualTranspose (X : Matrix V (Fin d) ℝ)
     (Hagi.Prelude.softDef (gatedForward X θ) v - if v = t then 1 else 0) *
       (X v j * (1 / (Real.cosh (θ.ofLp j)) ^ 2))
 
-/-- Negative residual transpose on the Euclidean parameter carrier. -/
+/-- Отрицательное транспонирование остатка на евклидовом носителе параметров. -/
 noncomputable def gatedDirection (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (fun j => -gatedResidualTranspose X θ t j)
 
-/-- Squared Euclidean alignment of the residual-transpose direction. -/
+/-- Квадрат евклидова согласования направления транспонирования остатка. -/
 noncomputable def gatedAlignment (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   ∑ j, gatedResidualTranspose X θ t j ^ 2
 
-/-- Actual gated controls after a scalar step in the chosen direction. -/
+/-- Фактические гейтированные управления после скалярного шага в выбранном направлении. -/
 noncomputable def gatedNextParameters (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) :
     EuclideanSpace ℝ (Fin d) :=
   θ + eta • gatedDirection X θ t
 
-/-- Actual categorical CE along the parameter line. -/
+/-- Фактический категориальный CE вдоль параметрической прямой. -/
 noncomputable def gatedLineObjective (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) : ℝ :=
   Hagi.ceOneHot t (gatedForward X (gatedNextParameters X θ t eta))
@@ -335,15 +335,15 @@ noncomputable def gatedLineObjective (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (j : Fin d) :
     (gatedDirection X θ t).ofLp j = -gatedResidualTranspose X θ t j := rfl
 
-/-- The squared residual-transpose alignment is nonnegative. -/
+/-- Квадрат согласования транспонирования остатка неотрицателен. -/
 theorem gatedAlignment_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     0 ≤ gatedAlignment X θ t := by
   unfold gatedAlignment
   positivity
 
-/-- Exact first-order identity for the negative residual-transpose direction.
-Only expansion of `gatedAction` and finite sum exchange are used. -/
+/-- Точное тождество первого порядка для направления отрицательного транспонирования остатка.
+Используются только раскрытие `gatedAction` и обмен конечными суммами. -/
 theorem gated_first_order_eq [DecidableEq V] (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     ∑ v, (Hagi.Prelude.softDef (gatedForward X θ) v -
@@ -392,8 +392,8 @@ theorem gated_first_order_eq [DecidableEq V] (X : Matrix V (Fin d) ℝ)
     _ = -gatedAlignment X θ t := by
       simp only [Finset.sum_neg_distrib, gatedAlignment, R]
 
-/-- Derivative of the actual CE line at zero, by composition of differentiable
-CE with the affine parameter line and the gated derivative above. -/
+/-- Производная фактической прямой CE в нуле через композицию дифференцируемого
+CE с аффинной параметрической прямой и указанной выше гейтированной производной. -/
 theorem hasDerivAt_gatedLineObjective [Nonempty V] [DecidableEq V]
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     HasDerivAt
@@ -419,8 +419,8 @@ theorem hasDerivAt_gatedLineObjective [Nonempty V] [DecidableEq V]
   rw [hfirst] at hcomp
   simpa only [gatedLineObjective, gatedNextParameters, D] using hcomp
 
-/-- A negative scalar derivative at zero yields an actually positive point
-with a strictly smaller value. -/
+/-- Отрицательная скалярная производная в нуле даёт действительно положительную точку
+со строго меньшим значением. -/
 theorem exists_pos_lt_of_hasDerivAt_neg {f : ℝ → ℝ} {a : ℝ}
     (hf : HasDerivAt f a 0) (ha : a < 0) :
     ∃ eta > 0, f eta < f 0 := by
@@ -441,8 +441,8 @@ theorem exists_pos_lt_of_hasDerivAt_neg {f : ℝ → ℝ} {a : ℝ}
     linarith
   exact hevent.exists
 
-/-- Positive actual residual-transpose alignment gives a strictly positive
-step to strictly smaller CE of the trainable gated forward map. -/
+/-- Положительное фактическое согласование транспонирования остатка даёт строго положительный
+шаг к строго меньшему CE обучаемого гейтированного прямого отображения. -/
 theorem exists_gated_ceOneHot_descent [Nonempty V] [DecidableEq V]
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) :
@@ -457,19 +457,19 @@ theorem exists_gated_ceOneHot_descent [Nonempty V] [DecidableEq V]
 end Hagi.Model.GatedCEDescent
 
 /-!
-# An explicit second-order safe step for gated categorical cross-entropy
+# Явный безопасный шаг второго порядка для гейтированной категориальной перекрёстной энтропии
 
-The parameter line uses the actual negative residual-transpose direction of
-`Hagi.Model.GatedCEDescent`.  Its logit displacement is decomposed into the
-exact Jacobian action and a nonlinear `tanh` Taylor remainder.  A global
-second-order bound for that remainder and the existing LSE range majorizer
-give a conservative one-step upper bound for the actual cross-entropy.
+Параметрическая прямая использует фактическое направление отрицательного транспонирования остатка
+из `Hagi.Model.GatedCEDescent`.  Его смещение логитов раскладывается на точное
+действие якобиана и нелинейный остаток Тейлора `tanh`.  Глобальная оценка второго
+порядка для этого остатка и существующий мажоризатор диапазона LSE дают
+консервативную одношаговую верхнюю оценку фактической перекрёстной энтропии.
 
-For positive curvature the selected step is the stationary global minimizer
-of this named quadratic majorizer.  At zero curvature the unit step is merely
-a positive safe fallback certified by the positive-alignment theorem.  This
-file makes no trajectory-convergence, hardware, global-CE-minimization, or
-optimal-rate claim.
+При положительной кривизне выбранный шаг — стационарный глобальный минимизатор
+этого именованного квадратичного мажоризатора.  При нулевой кривизне единичный шаг — лишь
+положительный безопасный fallback, сертифицированный теоремой о положительном согласовании.  Этот
+файл не делает утверждений о сходимости траектории, оборудовании, глобальной минимизации CE или
+оптимальной скорости.
 -/
 
 set_option relaxedAutoImplicit false
@@ -482,22 +482,22 @@ open Hagi.Model.GatedCEDescent
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- Absolute one-unit logit mass of a supplied gated direction. -/
+/-- Абсолютная единичная масса логитов заданного гейтированного направления. -/
 noncomputable def gatedUnitAbsLogit (X : Matrix V (Fin d) ℝ)
     (D : EuclideanSpace ℝ (Fin d)) (v : V) : ℝ :=
   ∑ j, |X v j * D.ofLp j|
 
-/-- Twice the total one-unit absolute logit mass. -/
+/-- Удвоенная суммарная единичная абсолютная масса логитов. -/
 noncomputable def gatedStepRange (X : Matrix V (Fin d) ℝ)
     (D : EuclideanSpace ℝ (Fin d)) : ℝ :=
   2 * ∑ v, gatedUnitAbsLogit X D v
 
-/-- Actual nonlinear logit displacement on an affine parameter line. -/
+/-- Фактическое нелинейное смещение логитов на аффинной параметрической прямой. -/
 noncomputable def gatedDisplacement (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (eta : ℝ) : V → ℝ := fun v =>
   gatedForward X (θ + eta • D) v - gatedForward X θ v
 
-/-- The range coefficient is nonnegative. -/
+/-- Коэффициент диапазона неотрицателен. -/
 theorem gatedStepRange_nonneg (X : Matrix V (Fin d) ℝ)
     (D : EuclideanSpace ℝ (Fin d)) :
     0 ≤ gatedStepRange X D := by
@@ -505,7 +505,7 @@ theorem gatedStepRange_nonneg (X : Matrix V (Fin d) ℝ)
   positivity
 
 omit [Fintype V] in
-/-- Global 1-Lipschitz `tanh` bounds each actual logit displacement. -/
+/-- Глобально 1-липшицева `tanh` оценивает каждое фактическое смещение логитов. -/
 theorem abs_gatedDisplacement_le (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (eta : ℝ) (v : V) :
     |gatedDisplacement X θ D eta v| ≤ |eta| * gatedUnitAbsLogit X D v := by
@@ -538,7 +538,7 @@ theorem abs_gatedDisplacement_le (X : Matrix V (Fin d) ℝ)
       rw [abs_mul, abs_mul]
       ring
 
-/-- For a nonnegative step, the actual displacement has the computed range. -/
+/-- Для неотрицательного шага фактическое смещение имеет вычисленный диапазон. -/
 theorem gated_displacement_range (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) {eta : ℝ}
     (heta : 0 ≤ eta) (u v : V) :
@@ -563,17 +563,17 @@ theorem gated_displacement_range (X : Matrix V (Fin d) ℝ)
   dsimp only [gatedStepRange]
   nlinarith [hpoint u, hpoint v]
 
-/-- One-unit second-order logit mass of a supplied direction. -/
+/-- Единичная масса логитов второго порядка заданного направления. -/
 noncomputable def gatedUnitSecondOrderMass (X : Matrix V (Fin d) ℝ)
     (D : EuclideanSpace ℝ (Fin d)) (v : V) : ℝ :=
   ∑ j, |X v j| * (D.ofLp j) ^ 2
 
-/-- Difference between actual logit displacement and its Jacobian action. -/
+/-- Разность между фактическим смещением логитов и действием его якобиана. -/
 noncomputable def gatedLogitRemainder (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (eta : ℝ) (v : V) : ℝ :=
   gatedDisplacement X θ D eta v - eta * gatedAction X θ D v
 
-/-- The softmax-minus-one-hot residual at the current gated logits. -/
+/-- Остаток softmax-минус-one-hot при текущих гейтированных логитах. -/
 noncomputable def gatedResidual (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : V → ℝ := by
   classical
@@ -581,8 +581,8 @@ noncomputable def gatedResidual (X : Matrix V (Fin d) ℝ)
     if v = t then 1 else 0
 
 omit [Fintype V] in
-/-- The decomposition into Jacobian displacement and nonlinear remainder is
-an exact identity, not an approximation premise. -/
+/-- Разложение на смещение якобиана и нелинейный остаток —
+точное тождество, а не посылка приближения. -/
 theorem gatedDisplacement_eq_linear_add_remainder
     (X : Matrix V (Fin d) ℝ) (θ D : EuclideanSpace ℝ (Fin d))
     (eta : ℝ) (v : V) :
@@ -592,8 +592,8 @@ theorem gatedDisplacement_eq_linear_add_remainder
   ring
 
 omit [Fintype V] in
-/-- Pointwise global second-order control of the actual nonlinear logit
-remainder, using the proved scalar `tanh` Taylor estimate. -/
+/-- Поточечный глобальный контроль второго порядка фактического нелинейного остатка
+логитов с использованием доказанной скалярной оценки Тейлора для `tanh`. -/
 theorem abs_gatedLogitRemainder_le (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (eta : ℝ) (v : V) :
     |gatedLogitRemainder X θ D eta v| ≤
@@ -643,12 +643,12 @@ theorem abs_gatedLogitRemainder_le (X : Matrix V (Fin d) ℝ)
       intro j _hj
       ring
 
-/-- Residual-weighted second-order logit mass for a supplied direction. -/
+/-- Масса логитов второго порядка, взвешенная остатком, для заданного направления. -/
 noncomputable def gatedResidualSecondOrderMass (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   ∑ v, |gatedResidual X θ t v| * gatedUnitSecondOrderMass X D v
 
-/-- Exact residual contraction of the nonlinear displacement. -/
+/-- Точное сжатие нелинейного смещения остатком. -/
 theorem gated_residual_displacement_eq (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) :
     ∑ v, gatedResidual X θ t v *
@@ -693,7 +693,7 @@ theorem gated_residual_displacement_eq (X : Matrix V (Fin d) ℝ)
           rw [hfirst]
           ring
 
-/-- The residual-weighted Taylor error is at most `2 * eta^2 * M`. -/
+/-- Взвешенная остатком ошибка Тейлора не превосходит `2 * eta^2 * M`. -/
 theorem abs_gated_residualRemainder_le (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) :
     |∑ v, gatedResidual X θ t v * gatedLogitRemainder X θ D eta v| ≤
@@ -718,15 +718,15 @@ theorem abs_gated_residualRemainder_le (X : Matrix V (Fin d) ℝ)
       intro v _hv
       ring
 
-/-- The Taylor residual mass is nonnegative. -/
+/-- Масса тейлоровского остатка неотрицательна. -/
 theorem gatedResidualSecondOrderMass_nonneg (X : Matrix V (Fin d) ℝ)
     (θ D : EuclideanSpace ℝ (Fin d)) (t : V) :
     0 ≤ gatedResidualSecondOrderMass X θ D t := by
   unfold gatedResidualSecondOrderMass gatedUnitSecondOrderMass
   positivity
 
-/-- Generic actual-logit LSE assembly, including exact one-hot target
-subtraction. -/
+/-- Сборка LSE для фактических логитов общего вида, включая точное вычитание
+one-hot цели. -/
 theorem ceOneHot_add_le_of_range [Nonempty V] [DecidableEq V]
     (z delta : V → ℝ) (M : ℝ) (t : V)
     (hM : ∀ u v, delta u - delta v ≤ M) :
@@ -747,19 +747,19 @@ theorem ceOneHot_add_le_of_range [Nonempty V] [DecidableEq V]
   simp only [add_sub_cancel_left] at hlse
   linarith
 
-/-- Curvature `2 * M + range^2 / 8` of the gated quadratic majorizer. -/
+/-- Кривизна `2 * M + range^2 / 8` гейтированного квадратичного мажоризатора. -/
 noncomputable def gatedCurvature (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   2 * gatedResidualSecondOrderMass X θ (gatedDirection X θ t) t +
     (gatedStepRange X (gatedDirection X θ t)) ^ 2 / 8
 
-/-- The conservative second-order upper bound for actual gated CE. -/
+/-- Консервативная верхняя оценка второго порядка для фактического гейтированного CE. -/
 noncomputable def gatedMajorizer (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (eta : ℝ) : ℝ :=
   Hagi.ceOneHot t (gatedForward X θ) - eta * gatedAlignment X θ t +
     eta ^ 2 * gatedCurvature X θ t
 
-/-- Actual LSE majorization on the gated nonlinear parameter line. -/
+/-- Мажоризация LSE на гейтированной нелинейной параметрической прямой. -/
 theorem gated_ceOneHot_lse_upper [Nonempty V] (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {eta : ℝ} (heta : 0 ≤ eta) :
     Hagi.ceOneHot t (gatedForward X (gatedNextParameters X θ t eta)) ≤
@@ -782,7 +782,7 @@ theorem gated_ceOneHot_lse_upper [Nonempty V] (X : Matrix V (Fin d) ℝ)
   rw [hnew] at h
   simpa only [gatedResidual, gatedDisplacement, gatedNextParameters] using h
 
-/-- The actual nonlinear gated CE is bounded by `old - eta*A + eta^2*C`. -/
+/-- Фактический нелинейный гейтированный CE не превосходит `old - eta*A + eta^2*C`. -/
 theorem gated_ceOneHot_le_majorizer [Nonempty V] (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {eta : ℝ} (heta : 0 ≤ eta) :
     Hagi.ceOneHot t (gatedForward X (gatedNextParameters X θ t eta)) ≤
@@ -811,7 +811,7 @@ theorem gated_ceOneHot_le_majorizer [Nonempty V] (X : Matrix V (Fin d) ℝ)
       unfold gatedMajorizer gatedCurvature
       ring
 
-/-- The full curvature is nonnegative; in particular it need not be positive. -/
+/-- Полная кривизна неотрицательна; в частности, она не обязана быть положительной. -/
 theorem gatedCurvature_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     0 ≤ gatedCurvature X θ t := by
@@ -820,14 +820,14 @@ theorem gatedCurvature_nonneg (X : Matrix V (Fin d) ℝ)
   unfold gatedCurvature
   linarith
 
-/-- Explicit safe step: unit fallback at zero curvature, otherwise the
-positive-curvature quadratic stationary point. -/
+/-- Явный безопасный шаг: единичный fallback при нулевой кривизне, иначе
+стационарная точка квадратичного мажоризатора при положительной кривизне. -/
 noncomputable def gatedSafeStepSize (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   if gatedCurvature X θ t = 0 then 1
   else gatedAlignment X θ t / (2 * gatedCurvature X θ t)
 
-/-- Exact certified drop of the quadratic upper bound at the safe step. -/
+/-- Точное сертифицированное падение квадратичной верхней оценки на безопасном шаге. -/
 noncomputable def gatedSafeDrop (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   if gatedCurvature X θ t = 0 then gatedAlignment X θ t
@@ -844,7 +844,7 @@ noncomputable def gatedSafeDrop (X : Matrix V (Fin d) ℝ)
     gatedSafeDrop X θ t = gatedAlignment X θ t := by
   simp [gatedSafeDrop, hC]
 
-/-- The computed safe step is nonnegative. -/
+/-- Вычисленный безопасный шаг неотрицателен. -/
 theorem gatedSafeStepSize_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     0 ≤ gatedSafeStepSize X θ t := by
@@ -856,7 +856,7 @@ theorem gatedSafeStepSize_nonneg (X : Matrix V (Fin d) ℝ)
     simp only [gatedSafeStepSize, hzero, ↓reduceIte]
     exact div_nonneg hA (by positivity)
 
-/-- Positive alignment makes both branches of the step rule strictly positive. -/
+/-- Положительное согласование делает обе ветки правила шага строго положительными. -/
 theorem gatedSafeStepSize_pos_of_alignment_pos (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) : 0 < gatedSafeStepSize X θ t := by
@@ -867,7 +867,7 @@ theorem gatedSafeStepSize_pos_of_alignment_pos (X : Matrix V (Fin d) ℝ)
     simp only [gatedSafeStepSize, hzero, ↓reduceIte]
     exact div_pos hA (by positivity)
 
-/-- The certified drop is nonnegative. -/
+/-- Сертифицированное падение неотрицательно. -/
 theorem gatedSafeDrop_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : 0 ≤ gatedSafeDrop X θ t := by
   have hA := gatedAlignment_nonneg X θ t
@@ -878,7 +878,7 @@ theorem gatedSafeDrop_nonneg (X : Matrix V (Fin d) ℝ)
     simp only [gatedSafeDrop, hzero, ↓reduceIte]
     exact div_nonneg (sq_nonneg _) (by positivity)
 
-/-- Positive alignment gives a strictly positive certified drop. -/
+/-- Положительное согласование даёт строго положительное сертифицированное падение. -/
 theorem gatedSafeDrop_pos_of_alignment_pos (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) : 0 < gatedSafeDrop X θ t := by
@@ -889,8 +889,8 @@ theorem gatedSafeDrop_pos_of_alignment_pos (X : Matrix V (Fin d) ℝ)
     simp only [gatedSafeDrop, hzero, ↓reduceIte]
     exact div_pos (sq_pos_of_pos hA) (by positivity)
 
-/-- Exact safe-step algebra.  At zero curvature this uses only the unit
-fallback; it is not a minimization assertion for the linear majorizer. -/
+/-- Точная алгебра безопасного шага.  При нулевой кривизне используется только единичный
+fallback; это не утверждение о минимизации линейного мажоризатора. -/
 theorem gated_safe_quadratic_identity (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     -gatedSafeStepSize X θ t * gatedAlignment X θ t +
@@ -902,8 +902,8 @@ theorem gated_safe_quadratic_identity (X : Matrix V (Fin d) ℝ)
     field_simp
     ring
 
-/-- At positive curvature the safe step globally minimizes this named
-quadratic majorizer.  The zero-curvature unit fallback is outside this claim. -/
+/-- При положительной кривизне безопасный шаг глобально минимизирует этот именованный
+квадратичный мажоризатор.  Единичный fallback при нулевой кривизне вне этого утверждения. -/
 theorem gatedMajorizer_safeStep_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hC : 0 < gatedCurvature X θ t) (eta : ℝ) :
@@ -919,7 +919,7 @@ theorem gatedMajorizer_safeStep_le (X : Matrix V (Fin d) ℝ)
       (eta - gatedSafeStepSize X θ t) ^ 2 := by positivity
   linarith
 
-/-- The safe step evaluates the certified majorizer to `old - drop`. -/
+/-- Безопасный шаг вычисляет сертифицированный мажоризатор в `old - drop`. -/
 theorem gatedMajorizer_safeStep_eq (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     gatedMajorizer X θ t (gatedSafeStepSize X θ t) =
@@ -928,7 +928,7 @@ theorem gatedMajorizer_safeStep_eq (X : Matrix V (Fin d) ℝ)
   unfold gatedMajorizer
   linarith
 
-/-- Actual CE after the explicit step is at most `old - drop`. -/
+/-- Фактический CE после явного шага не превосходит `old - drop`. -/
 theorem gated_ceOneHot_safeStep_le_drop [Nonempty V]
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     Hagi.ceOneHot t (gatedForward X
@@ -937,8 +937,8 @@ theorem gated_ceOneHot_safeStep_le_drop [Nonempty V]
   rw [← gatedMajorizer_safeStep_eq X θ t]
   exact gated_ceOneHot_le_majorizer X θ t (gatedSafeStepSize_nonneg X θ t)
 
-/-- Positive alignment gives strict descent of actual gated categorical CE
-at the explicit computed step. -/
+/-- Положительное согласование даёт строгий спуск фактического гейтированного категориального CE
+на явном вычисленном шаге. -/
 theorem gated_ceOneHot_safeStep_lt [Nonempty V]
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) :
@@ -949,34 +949,34 @@ theorem gated_ceOneHot_safeStep_lt [Nonempty V]
   have hdrop := gatedSafeDrop_pos_of_alignment_pos X θ t hA
   linarith
 
-/-- Binary identity features at zero parameters have nonzero alignment. -/
+/-- Бинарные identity-признаки при нулевых параметрах имеют ненулевое согласование. -/
 theorem identityTwoClass_gatedAlignment_test :
     gatedAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 2 := by
   norm_num [gatedAlignment, gatedResidualTranspose, gatedForward,
     Hagi.Prelude.softDef, Fin.sum_univ_two]
 
-/-- The same binary example has residual mass `1/4`, range `2`, curvature `1`. -/
+/-- Тот же бинарный пример имеет массу остатка `1/4`, диапазон `2`, кривизну `1`. -/
 theorem identityTwoClass_gatedCurvature_test :
     gatedCurvature (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 := by
   norm_num [gatedCurvature, gatedResidualSecondOrderMass, gatedStepRange,
     gatedUnitAbsLogit, gatedUnitSecondOrderMass, gatedResidual, gatedDirection,
     gatedResidualTranspose, gatedForward, Hagi.Prelude.softDef, Fin.sum_univ_two]
 
-/-- Consequently the binary safe step is positive and equals `1/4`. -/
+/-- Следовательно, бинарный безопасный шаг положителен и равен `1/4`. -/
 theorem identityTwoClass_gatedSafeStepSize_test :
     gatedSafeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 4 := by
   rw [gatedSafeStepSize, identityTwoClass_gatedCurvature_test,
     identityTwoClass_gatedAlignment_test]
   norm_num
 
-/-- Its exact majorizer drop is `1/16`, so the example is nondegenerate. -/
+/-- Его точное падение мажоризатора равно `1/16`, так что пример невырожден. -/
 theorem identityTwoClass_gatedSafeDrop_test :
     gatedSafeDrop (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 16 := by
   rw [gatedSafeDrop, identityTwoClass_gatedCurvature_test,
     identityTwoClass_gatedAlignment_test]
   norm_num
 
-/-- The explicit binary arithmetic example descends in actual gated CE. -/
+/-- Явный бинарный арифметический пример даёт спуск фактического гейтированного CE. -/
 theorem identityTwoClass_gated_ceOneHot_safeStep_lt_test :
     Hagi.ceOneHot (0 : Fin 2) (gatedForward
       (1 : Matrix (Fin 2) (Fin 2) ℝ)
@@ -991,17 +991,17 @@ theorem identityTwoClass_gated_ceOneHot_safeStep_lt_test :
 end Hagi.Model.GatedCESafeStep
 
 /-!
-# Positive curvature from positive gated alignment
+# Положительная кривизна из положительного гейтированного согласования
 
-Positive alignment supplies a nonzero residual-transpose coordinate.  Expanding
-that coordinate gives a residual-mediated feature, hence a strictly positive
-term in the residual second-order mass.  The remaining finite-sum terms are
-nonnegative, so the full curvature is positive and the safe step is exactly
-its stationary quadratic-minimizer branch.
+Положительное согласование даёт ненулевую координату транспонирования остатка.  Раскрытие
+этой координаты даёт опосредованный остатком признак, а значит строго положительное
+слагаемое в остаточной массе второго порядка.  Остальные слагаемые конечной суммы
+неотрицательны, поэтому полная кривизна положительна, и безопасный шаг — в точности
+его стационарная ветка квадратичного минимизатора.
 
-The finite-sum positivity route uses Mathlib's `Finset.sum_pos'` from
-`Mathlib/Algebra/Order/BigOperators/Group/Finset.lean`.  No saturation,
-nonzero-feature, uniform-curvature, or convergence premise is used.
+Путь положительности конечной суммы использует `Finset.sum_pos'` из Mathlib
+(`Mathlib/Algebra/Order/BigOperators/Group/Finset.lean`).  Никаких посылок о насыщении,
+ненулевых признаках, равномерной кривизне или сходимости не используется.
 -/
 
 set_option relaxedAutoImplicit false
@@ -1015,7 +1015,7 @@ open Hagi.Model.GatedCESafeStep
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- Positive alignment makes the residual second-order mass strictly positive. -/
+/-- Положительное согласование делает остаточную массу второго порядка строго положительной. -/
 theorem gatedResidualSecondOrderMass_pos_of_alignment_pos
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) :
@@ -1068,7 +1068,7 @@ theorem gatedResidualSecondOrderMass_pos_of_alignment_pos
   · refine ⟨v, Finset.mem_univ v, ?_⟩
     exact mul_pos (abs_pos.mpr (mul_ne_zero_iff.mp hv).1) hunit
 
-/-- Positive alignment makes the full quadratic-majorizer curvature positive. -/
+/-- Положительное согласование делает полную кривизну квадратичного мажоризатора положительной. -/
 theorem gatedCurvature_pos_of_alignment_pos
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) : 0 < gatedCurvature X θ t := by
@@ -1077,7 +1077,7 @@ theorem gatedCurvature_pos_of_alignment_pos
   unfold gatedCurvature
   nlinarith
 
-/-- Under positive alignment the safe step is exactly `A / (2 * C)`. -/
+/-- При положительном согласовании безопасный шаг равен в точности `A / (2 * C)`. -/
 theorem gatedSafeStepSize_eq_div_of_alignment_pos
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hA : 0 < gatedAlignment X θ t) :
@@ -1091,13 +1091,13 @@ end Hagi.Model.GatedCEPositiveCurvature
 set_option linter.style.header false
 
 /-!
-# A feature-only uniform bound for gated curvature
+# Равномерная оценка только по признакам для гейтированной кривизны
 
-The softmax residual has absolute value at most one.  Together with the local
-`TanhTaylor` bounds on `1 / cosh(x)^2`, this controls the residual-transpose
-direction by column-wise absolute feature sums.  Finite-sum comparison then
-bounds the range and residual second-order mass in the safe-step majorizer.
-The resulting positive curvature bound depends only on the feature matrix.
+Softmax-остаток по модулю не превосходит единицы.  Вместе с локальными оценками
+`TanhTaylor` на `1 / cosh(x)^2` это контролирует направление транспонирования остатка
+построчными суммами модулей признаков.  Сравнение конечных сумм затем
+оценивает диапазон и остаточную массу второго порядка в мажоризаторе безопасного шага.
+Полученная положительная оценка кривизны зависит только от матрицы признаков.
 -/
 
 set_option relaxedAutoImplicit false
@@ -1111,24 +1111,24 @@ open Hagi.Model.GatedCESafeStep
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- Total absolute feature mass in one column. -/
+/-- Суммарная абсолютная масса признаков в одном столбце. -/
 noncomputable def gatedColumnAbsSum (X : Matrix V (Fin d) ℝ) (j : Fin d) : ℝ :=
   ∑ v, |X v j|
 
-/-- First-order feature mass, abbreviated as `U` in the curvature bound. -/
+/-- Масса признаков первого порядка, сокращённо `U` в оценке кривизны. -/
 noncomputable def gatedFirstOrderFeatureMass (X : Matrix V (Fin d) ℝ) : ℝ :=
   ∑ v, ∑ j, |X v j| * gatedColumnAbsSum X j
 
-/-- Second-order feature mass, abbreviated as `Q` in the curvature bound. -/
+/-- Масса признаков второго порядка, сокращённо `Q` в оценке кривизны. -/
 noncomputable def gatedSecondOrderFeatureMass (X : Matrix V (Fin d) ℝ) : ℝ :=
   ∑ v, ∑ j, |X v j| * (gatedColumnAbsSum X j) ^ 2
 
-/-- A deliberately loose positive feature-only bound on every curvature. -/
+/-- Намеренно свободная положительная оценка только по признакам для каждой кривизны. -/
 noncomputable def gatedCurvatureUniformBound (X : Matrix V (Fin d) ℝ) : ℝ :=
   1 + 2 * gatedSecondOrderFeatureMass X +
     (2 * gatedFirstOrderFeatureMass X) ^ 2 / 8
 
-/-- Every softmax coordinate is at most one. -/
+/-- Каждая координата softmax не превосходит единицы. -/
 theorem softDef_le_one [Nonempty V] (z : V → ℝ) (v : V) :
     Hagi.Prelude.softDef z v ≤ 1 := by
   calc
@@ -1137,7 +1137,7 @@ theorem softDef_le_one [Nonempty V] (z : V → ℝ) (v : V) :
         (fun w _hw => (Hagi.Prelude.softDef_pos z w).le) (Finset.mem_univ v)
     _ = 1 := Hagi.Prelude.softDef_sum_one z
 
-/-- The actual softmax-minus-one-hot residual has absolute value at most one. -/
+/-- Фактический остаток softmax-минус-one-hot по модулю не превосходит единицы. -/
 theorem abs_gatedResidual_le_one (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t v : V) :
     |gatedResidual X θ t v| ≤ 1 := by
@@ -1153,35 +1153,35 @@ theorem abs_gatedResidual_le_one (X : Matrix V (Fin d) ℝ)
       abs_of_nonneg hpos.le]
     exact hle
 
-/-- The squared reciprocal hyperbolic cosine is strictly positive. -/
+/-- Квадрат обратного гиперболического косинуса строго положителен. -/
 theorem coshInvSq_pos (x : ℝ) : 0 < 1 / (Real.cosh x) ^ 2 := by
   positivity
 
-/-- The squared reciprocal hyperbolic cosine is at most one. -/
+/-- Квадрат обратного гиперболического косинуса не превосходит единицы. -/
 theorem coshInvSq_le_one (x : ℝ) : 1 / (Real.cosh x) ^ 2 ≤ 1 := by
   apply (div_le_one (by positivity : (0 : ℝ) < (Real.cosh x) ^ 2)).2
   nlinarith [Real.cosh_sq_sub_sinh_sq x, sq_nonneg (Real.sinh x)]
 
-/-- Column feature mass is nonnegative. -/
+/-- Масса признаков столбца неотрицательна. -/
 theorem gatedColumnAbsSum_nonneg (X : Matrix V (Fin d) ℝ) (j : Fin d) :
     0 ≤ gatedColumnAbsSum X j := by
   unfold gatedColumnAbsSum
   positivity
 
-/-- First-order feature mass is nonnegative. -/
+/-- Масса признаков первого порядка неотрицательна. -/
 theorem gatedFirstOrderFeatureMass_nonneg (X : Matrix V (Fin d) ℝ) :
     0 ≤ gatedFirstOrderFeatureMass X := by
   unfold gatedFirstOrderFeatureMass
   exact Finset.sum_nonneg fun v _hv => Finset.sum_nonneg fun j _hj =>
     mul_nonneg (abs_nonneg _) (gatedColumnAbsSum_nonneg X j)
 
-/-- Second-order feature mass is nonnegative. -/
+/-- Масса признаков второго порядка неотрицательна. -/
 theorem gatedSecondOrderFeatureMass_nonneg (X : Matrix V (Fin d) ℝ) :
     0 ≤ gatedSecondOrderFeatureMass X := by
   unfold gatedSecondOrderFeatureMass
   positivity
 
-/-- The residual transpose is controlled column-wise by absolute features. -/
+/-- Транспонирование остатка контролируется по столбцам модулями признаков. -/
 theorem abs_gatedResidualTranspose_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (j : Fin d) :
     |gatedResidualTranspose X θ t j| ≤ gatedColumnAbsSum X j := by
@@ -1214,14 +1214,14 @@ theorem abs_gatedResidualTranspose_le (X : Matrix V (Fin d) ℝ)
         _ = |X v j| := by ring
     _ = gatedColumnAbsSum X j := rfl
 
-/-- Every coordinate of the negative residual transpose has the same bound. -/
+/-- Каждая координата отрицательного транспонирования остатка имеет ту же оценку. -/
 theorem abs_gatedDirection_ofLp_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (j : Fin d) :
     |(gatedDirection X θ t).ofLp j| ≤ gatedColumnAbsSum X j := by
   rw [gatedDirection_ofLp, abs_neg]
   exact abs_gatedResidualTranspose_le X θ t j
 
-/-- One-unit absolute logit mass is bounded by first-order row features. -/
+/-- Единичная абсолютная масса логитов ограничена признаками строки первого порядка. -/
 theorem gatedUnitAbsLogit_direction_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (v : V) :
     gatedUnitAbsLogit X (gatedDirection X θ t) v ≤
@@ -1239,7 +1239,7 @@ theorem gatedUnitAbsLogit_direction_le (X : Matrix V (Fin d) ℝ)
       exact mul_le_mul_of_nonneg_left
         (abs_gatedDirection_ofLp_le X θ t j) (abs_nonneg _)
 
-/-- The safe-step range is at most twice the first-order feature mass. -/
+/-- Диапазон безопасного шага не превосходит удвоенной массы признаков первого порядка. -/
 theorem gatedStepRange_direction_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     gatedStepRange X (gatedDirection X θ t) ≤
@@ -1254,7 +1254,7 @@ theorem gatedStepRange_direction_le (X : Matrix V (Fin d) ℝ)
       exact gatedUnitAbsLogit_direction_le X θ t v
     _ = gatedFirstOrderFeatureMass X := rfl
 
-/-- One-unit second-order logit mass is bounded by second-order row features. -/
+/-- Единичная масса логитов второго порядка ограничена признаками строки второго порядка. -/
 theorem gatedUnitSecondOrderMass_direction_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (v : V) :
     gatedUnitSecondOrderMass X (gatedDirection X θ t) v ≤
@@ -1270,7 +1270,7 @@ theorem gatedUnitSecondOrderMass_direction_le (X : Matrix V (Fin d) ℝ)
       gatedColumnAbsSum_nonneg X j]
   exact mul_le_mul_of_nonneg_left hsquare (abs_nonneg _)
 
-/-- Residual weighting does not increase the second-order feature bound. -/
+/-- Взвешивание остатком не увеличивает оценку второго порядка по признакам. -/
 theorem gatedResidualSecondOrderMass_direction_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     gatedResidualSecondOrderMass X θ (gatedDirection X θ t) t ≤
@@ -1293,7 +1293,7 @@ theorem gatedResidualSecondOrderMass_direction_le (X : Matrix V (Fin d) ℝ)
       exact gatedUnitSecondOrderMass_direction_le X θ t v
     _ = gatedSecondOrderFeatureMass X := rfl
 
-/-- Every current gated curvature is bounded by the feature-only constant. -/
+/-- Каждая текущая гейтированная кривизна ограничена константой только по признакам. -/
 theorem gatedCurvature_le_uniformBound (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     gatedCurvature X θ t ≤ gatedCurvatureUniformBound X := by
@@ -1306,8 +1306,8 @@ theorem gatedCurvature_le_uniformBound (X : Matrix V (Fin d) ℝ)
   unfold gatedCurvature gatedCurvatureUniformBound
   nlinarith
 
-/-- The feature-only curvature bound is strictly positive, including at zero
-features and in dimension zero. -/
+/-- Оценка кривизны только по признакам строго положительна, включая нулевые
+признаки и нулевую размерность. -/
 theorem gatedCurvatureUniformBound_pos (X : Matrix V (Fin d) ℝ) :
     0 < gatedCurvatureUniformBound X := by
   have hQ := gatedSecondOrderFeatureMass_nonneg X

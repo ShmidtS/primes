@@ -1,62 +1,71 @@
-# PROPOSAL: lazy second moment `v_v` for inactive rows (LazyAdam completion)
+# PROPOSAL 14 — ленивый второй момент `v_v` для неактивных строк (завершение LazyAdam)
 
-Module: `Hagi/Step/LazyAdam.lean`
+> Назначение: затухать второй момент только у строк, которых коснулся батч.
+> Источник истины: код HAGI_v2 (optimal_lm.py, ветка Adam для таблиц) и доказательства модуля `Hagi/Step/LazyAdam.lean`.
 
-**Changed algorithm: YES — one line.** `self.v_v[idx].mul_(b2)` decays every
-row; the lazy rule decays only the rows touched by the batch.
+## Постановка
 
-## Context
+**Алгоритм меняется: ДА — одна строка.** `self.v_v[idx].mul_(b2)` затухает каждую
+строку; ленивое правило затухает только по строкам, которых коснулся батч.
 
-`optimal_lm.py:204–212` already applies the lazy rule to weight decay
-(`act = (p.grad != 0).any(dim=-1)`, commit 8f9e2ba, CE 1.334 → 1.183) but
-still runs `self.v_v[idx].mul_(b2)` and `self.v_m[idx].mul_(b1)` densely on
-all rows. A rare byte row (one touch per ~10⁴ steps) therefore has
-`v → 0` between touches.
+`optimal_lm.py:204–212` уже применяет ленивое правило к weight decay
+(`act = (p.grad != 0).any(dim=-1)`, коммит 8f9e2ba, CE 1.334 → 1.183), но всё
+ещё выполняет `self.v_v[idx].mul_(b2)` и `self.v_m[idx].mul_(b1)` плотно по
+всем строкам. Поэтому у редкой строки байта (одно касание на ~10⁴ шагов)
+между касаниями `v → 0`.
 
-## What is proved
+## Формулы и якоря Lean
 
 - `touch_den_dense_anti` / `touchStep_dense_mono` (Hagi/Step/LazyAdam.lean):
-  with `v_d = β₂^d·v₀` the touch step `lr·g/(√v + ε)` is non-decreasing in
-  the staleness `d`; with the lazy rule `v_d = v₀` it is constant.
-- `vh_lazy_ge_dense` (LazyAdam.lean): the inequality survives bias
-  correction — `β₂^d·v₀/(1 − β₂^t) ≤ v₀/(1 − β₂^t)`.
-- `touchStep_le_eps` (LazyAdam.lean): the dense touch step is bounded only
-  by `lr/ε`; with `lr ≈ 1e-3`, `ε = 1e-8` that is `1e5·lr`.
-- `rowStep_inert_iterate` (LazyAdam.lean): an inactive row with zero Adam
-  step is exactly preserved — the lazy weights are consistent with a lazy `v`.
+  при `v_d = β₂^d·v₀` шаг касания `lr·g/(√v + ε)` не убывает по
+  устареванию `d`; при ленивом правиле `v_d = v₀` он постоянен.
+- `vh_lazy_ge_dense` (LazyAdam.lean): неравенство переживает коррекцию
+  смещения — `β₂^d·v₀/(1 − β₂^t) ≤ v₀/(1 − β₂^t)`.
+- `touchStep_le_eps` (LazyAdam.lean): плотный шаг касания ограничен только
+  величиной `lr/ε`; при `lr ≈ 1e-3`, `ε = 1e-8` это `1e5·lr`.
+- `rowStep_inert_iterate` (LazyAdam.lean): неактивная строка с нулевым шагом
+  Adam сохраняется в точности — ленивые веса согласованы с ленивым `v`.
 
-## Numbers
+## Измерения
 
-`β₂ = 0.95`, `d = 10⁴` skipped steps: `β₂^{d/2} ≈ 20^{5000}` — the dense
-touch step is clipped only by `ε`. Lazy: the step is `lr·g/√v₀`, the same as
-for a frequently seen row. The excess per touch is strictly positive
-(`touchStep_dense_excess_pos`) and the total excess `T·p·c` grows with the
-training budget (`denseExcess_mono`) — at the full `epochs` (after the
-`epochs // 10` fix) the lazy second moment matters more than in the short
-runs that measured CE 1.334 → 1.183. The first moment is already lazy in effect
-(`m` decays but `mh/√vh` stays bounded only through `v`).
+Числа
 
-## Literature (ask.sciencemadereadable)
+`β₂ = 0.95`, `d = 10⁴` пропущенных шагов: `β₂^{d/2} ≈ 20^{5000}` — плотный
+шаг касания ограничен клипом только величиной `ε`. Лениво: шаг равен
+`lr·g/√v₀`, как для часто встречной строки. Избыток на касание строго
+положителен (`touchStep_dense_excess_pos`), а суммарный избыток `T·p·c` растёт
+с бюджетом обучения (`denseExcess_mono`) — при полных `epochs` (после
+исправления `epochs // 10`) ленивый второй момент важнее, чем в коротких
+прогонах, измеривших CE 1.334 → 1.183. Первый момент уже ленив по факту
+(`m` затухает, но `mh/√vh` остаётся ограниченным только благодаря `v`).
 
-STEP (Lu et al. 2023, arXiv 2302.01172): the accuracy drop of SR-STE with Adam
-"originates from poorly estimated second moment (variance) in Adam states
-given by the masked weights"; the fix is a reliable variance estimate first,
-then a fixed variance as precondition. The same failure mode as
-`touchStep_dense_mono` for rare rows: `v → 0` between touches, step capped only
-by `eps` (`touchStep_le_eps`).
+### Литература (ask.sciencemadereadable)
 
-## Minimal diff
+STEP (Lu et al. 2023, arXiv 2302.01172): падение точности SR-STE с Adam
+«происходит из плохо оценённого второго момента (дисперсии) в состояниях
+Adam, заданных маскированными весами»; исправление — сначала надёжная оценка
+дисперсии, затем фиксированная дисперсия как предобуславливатель. Тот же
+режим отказа, что `touchStep_dense_mono` для редких строк: `v → 0` между
+касаниями, шаг ограничен только `eps` (`touchStep_le_eps`).
+
+## Ссылки на код
+
+Минимальный diff:
 
 ```python
 self.v_m[idx].mul_(t.where(act, b1, 1.0)).add_((1.0 - b1) * g)
 self.v_v[idx].mul_(t.where(act, b2, 1.0)).add_((1.0 - b2) * g * g)
 ```
 
-with `act` broadcast to the shape of `v_m[idx]` (rows × 1). The bias
-correction `1 − β^ts` is unchanged (it is a global counter; `vh_lazy_ge_dense`
-shows the lazy value dominates for any `d ≤ ts`).
+где `act` вещается на форму `v_m[idx]` (строки × 1). Коррекция смещения
+`1 − β^ts` не меняется (это глобальный счётчик; `vh_lazy_ge_dense`
+показывает, что ленивое значение доминирует при любом `d ≤ ts`).
 
-> CE numbers quoted from HAGI_v2 commits before `d90720a` were measured
-> with the certified path training `epochs // 10` (see
-> `Hagi/Unified/TrainBudget.lean`); the bounds above do not depend on the
-> training budget, the empirical margins may change at full length.
+> Числа CE, цитируемые из коммитов HAGI_v2 до `d90720a`, измерены при том,
+> что сертифицированный путь обучался `epochs // 10` (см.
+> `Hagi/Unified/TrainBudget.lean`); приведённые оценки не зависят от бюджета
+> обучения, эмпирические поля могут измениться на полной длине.
+
+## Статус и условия повторного одобрения
+
+В коде (LIVE, ленивый Adam).

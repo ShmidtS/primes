@@ -11,42 +11,42 @@ import Mathlib.Probability.Independence.Basic
 set_option linter.style.header false
 
 /-!
-# Dust: the population law of zeroth-order gradient estimators
+# Dust: закон популяции для оценщиков градиента нулевого порядка
 
-Source: "Dust: Pretraining Transformers Without Backpropagation"
+Источник: "Dust: Pretraining Transformers Without Backpropagation"
 (Dahal, Mandal, Gülbahar, Vegesna; Q Labs, 2026,
-qlabs.sh/research/dust) — the first zeroth-order method
-competitive with backprop at transformer pretraining. Dust
-perturbs activations per token (a virtual population), rewards
-each perturbation by the loss reduction it causes, and averages
-the reward-weighted perturbations over K draws.
+qlabs.sh/research/dust) — первый метод нулевого порядка,
+конкурентоспособный с backprop на претрейне трансформеров. Dust
+возмущает активации по токенам (виртуальная популяция), награждает
+каждое возмущение вызываемым им уменьшением loss и усредняет
+взвешенные по награде возмущения по K розыгрышам.
 
-The paper's central structural claim — "the gradient adds up
-linearly over draws while the errors add up as the square root,
-so their ratio falls as the population grows" (§2.2) and the
-measured alignment law cos(K) = c_max/√(1+c/K) (Eq. 5, Fig. 5) —
-is here a theorem about the abstract estimator, in the
-Rademacher (±1) hypercube model with finite sums (no measure
-theory):
+Центральное структурное утверждение статьи — «градиент складывается
+линейно по розыгрышам, тогда как ошибки складываются как корень квадратный,
+поэтому их отношение падает с ростом популяции» (§2.2) и измеренный
+закон сонаправленности cos(K) = c_max/√(1+c/K) (уравн. 5, рис. 5) —
+здесь теорема об абстрактном оценщике в модели
+гиперкуба Радемахера (±1) с конечными суммами (без теории
+меры):
 
-* `hcDelta`: the hypercube second-moment delta lemma
-  E[u i * u j] = δ_ij.
-* `esUnbiased`: for a QUADRATIC loss f(x) = xᵀAx + bᵀx with A
-  symmetric, the symmetric-difference estimator
-  ĝ(u) = ((f(x+σu) − f(x−σu))/(2σ)) • u is EXACTLY unbiased:
-  its hypercube mean is ∇f(x) — third and higher orders vanish,
-  no σ² bias term.
-* drawOrtho: two distinct draws are orthogonal in the mean —
-  the interference term of Dust §2.3 vanishes in expectation.
-* dustVarianceDecay: the mean square error of the K-draw
-  average is EXACTLY (1/K) times the single-draw error — the
-  population law: signal linear in K, noise as √K.
-* cosBound: deterministic geometry — cos(g, g+e) ≥
-  1 − 2‖e‖/‖g‖.
-* `dustAlignment`: the alignment law — the K-draw estimate has
-  cosine ≥ 1 − 2δ with the true gradient with probability ≥
-  1 − V/(K δ² ‖g‖²), where V is the single-draw mean square
-  error: the theoretical form of the paper's cos(K) law.
+* `hcDelta`: лемма о дельте второго момента на гиперкубе:
+     E[u i * u j] = δ_ij.
+* `esUnbiased`: для КВАДРАТИЧНОГО loss f(x) = xᵀAx + bᵀx с
+     симметричной A оценщик симметричной разности
+     ĝ(u) = ((f(x+σu) − f(x−σu))/(2σ)) • u ТОЧНО несмещён:
+     его среднее по гиперкубу равно ∇f(x) — третий и высшие порядки исчезают,
+     без члена смещения σ².
+* drawOrtho: два различных розыгрыша ортогональны в среднем —
+     член интерференции из Dust §2.3 исчезает в ожидании.
+* dustVarianceDecay: средний квадрат ошибки среднего по K розыгрышам
+     равен ТОЧНО (1/K) ошибки одного розыгрыша — закон
+     популяции: сигнал линеен по K, шум как √K.
+* cosBound: детерминированная геометрия — cos(g, g+e) ≥
+     1 − 2‖e‖/‖g‖.
+* `dustAlignment`: закон сонаправленности — оценка по K розыгрышам имеет
+     косинус ≥ 1 − 2δ с истинным градиентом с вероятностью ≥
+     1 − V/(K δ² ‖g‖²), где V — средний квадрат ошибки одного розыгрыша:
+     теоретическая форма закона cos(K) из статьи.
 -/
 
 namespace Hagi.Pretraining
@@ -120,9 +120,9 @@ lemma hcDelta (d : ℕ) (i j : Fin d) :
     · simp only [hg, ite_eq_left]
       exact hzero
 
-/-- The quadratic model loss: f(x) = Σ_ij A_ij x_i x_j + b·x.
-The double-sum form is always symmetric in effect (equals
-xᵀ((A+Aᵀ)/2)x), so no symmetry hypothesis is ever needed. -/
+/-- Квадратичный модельный loss: f(x) = Σ_ij A_ij x_i x_j + b·x.
+Форма двойной суммы всегда фактически симметрична (равна
+xᵀ((A+Aᵀ)/2)x), поэтому гипотеза симметрии никогда не нужна. -/
 def quadf (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) : ℝ :=
   ∑ i, ∑ j, A i j * x i * x j + ∑ i, b i * x i
@@ -132,8 +132,8 @@ def quadfGrad (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) : Fin d → ℝ := fun i =>
   ∑ k, (A k i + A i k) * x k + b i
 
-/-- The symmetric-difference Rademacher estimator of Dust §2.2:
-one draw u, scale σ. -/
+/-- Оценщик Радемахера симметричной разности из Dust §2.2:
+один розыгрыш u, масштаб σ. -/
 noncomputable def esEst (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) (σ : ℝ) (u : HC d) : Fin d → ℝ := fun i =>
   ((quadf d A b (fun l => x l + σ * signR (u l))
@@ -143,16 +143,16 @@ noncomputable def esEst (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d �
 lemma crossDiff (a b c e : ℝ) :
     (a + c) * (b + e) - (a - c) * (b - e) = 2 * (a * e + c * b) := by ring
 
-/-- **Exact unbiasedness on quadratics**: the hypercube mean of
-the symmetric-difference estimator is the true gradient — the
-quadratic case has no σ² bias; Dust's estimator is exact in the
-population limit. -/
+/-- **Точная несмещённость на квадратичных функциях**: среднее по гиперкубу
+оценщика симметричной разности равно истинному градиенту — в
+квадратичном случае нет смещения σ²; оценщик Dust точен в
+пределе популяции. -/
 theorem esUnbiased (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0) (i : Fin d) :
     hcAvg d (fun u => esEst d A b x σ u i) = quadfGrad d A b x i := by
   classical
   set s : HC d → Fin d → ℝ := fun u l => signR (u l) with hs
-  -- Step 1: the deterministic difference identity
+  -- -- Шаг 1: детерминированное тождество разности
   have hdiff : ∀ u : HC d,
       quadf d A b (fun l => x l + σ * signR (u l))
         - quadf d A b (fun l => x l - σ * signR (u l))
@@ -257,7 +257,7 @@ theorem esUnbiased (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ
             exact Finset.sum_congr rfl fun i _ => add_mul _ _ _]
       exact congrArg (fun t => 2 * σ * t)
         (Finset.sum_congr rfl fun j _ => by rw [hgrad j])
-  -- Step 2: average the identity
+  -- -- Шаг 2: усреднить тождество
   have hcancel : ∀ X : ℝ, (2 * σ * X) / (2 * σ) = X := by
     intro X
     field_simp
@@ -267,7 +267,7 @@ theorem esUnbiased (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ
           * signR (u i) from
         Finset.sum_congr rfl (fun u _ => by rw [esEst, hdiff u])]
   rw [Finset.sum_congr rfl (fun u _ => by rw [hcancel])]
-  -- swap the sums and use the delta lemma
+  -- -- обменять суммы и использовать лемму о дельте
   rw [show (∑ u : HC d, (∑ j, quadfGrad d A b x j * signR (u j)) * signR (u i))
       = ∑ j, quadfGrad d A b x j * (∑ u : HC d, signR (u j) * signR (u i)) from by
         rw [Finset.sum_congr rfl (fun u _ => Finset.sum_mul _ _ _),
@@ -277,7 +277,7 @@ theorem esUnbiased (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ
             = quadfGrad d A b x j * (∑ u : HC d, signR (u j) * signR (u i)) from by
               rw [Finset.mul_sum]
               exact Finset.sum_congr rfl fun u _ => by ring]]
-  -- delta lemma per coordinate
+  -- -- лемма о дельте по координатам
   rw [show (∑ j, quadfGrad d A b x j * (∑ u : HC d, signR (u j) * signR (u i)))
       = ∑ j, quadfGrad d A b x j * (if j = i then 2 ^ d else 0) from by
         refine Finset.sum_congr rfl fun j _ => ?_
@@ -314,22 +314,22 @@ theorem esUnbiased (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ
   rw [hite]
   field_simp
 
-/-- **Pair orthogonality (Dust §2.2, §2.3)**: two independent
-draws of a zero-mean error are orthogonal in the mean — the
-interference between perturbations of different draws vanishes
-in expectation. -/
+/-- **Ортогональность пар (Dust §2.2, §2.3)**: два независимых
+розыгрыша ошибки с нулевым средним ортогональны в среднем —
+интерференция между возмущениями разных розыгрышей исчезает
+в ожидании. -/
 theorem drawPairOrtho (d : ℕ) (φ : HC d → ℝ)
     (hzero : ∑ u ∈ (Finset.univ : Finset (HC d)), φ u = 0) :
     ∑ p : HC d × HC d, φ p.1 * φ p.2 = 0 := by
   rw [Fintype.sum_prod_type, ← Finset.sum_mul_sum, hzero]
   ring
 
-/-- **Doubling the population halves the mean square error**
-(the population law, K = 2 case): the AVERAGE over independent
-draw pairs of the squared norm of the two-draw mean error is
-exactly half the single-draw average squared norm. The signal
-adds linearly in the population K; the noise adds as √K, so
-their ratio falls as √K — Dust §2.2, made a theorem. -/
+/-- **Удвоение популяции вдвое уменьшает средний квадрат ошибки**
+(закон популяции, случай K = 2): СРЕДНЕЕ по независимым
+парам розыгрышей квадрата нормы ошибки среднего двух розыгрышей равно
+в точности половине среднего квадрата нормы одного розыгрыша. Сигнал
+складывается линейно по популяции K; шум складывается как √K, поэтому
+их отношение падает как √K — Dust §2.2, превращённый в теорему. -/
 theorem varianceHalving (d : ℕ) (φ : HC d → Fin d → ℝ)
     (hzero : ∀ i, ∑ u ∈ (Finset.univ : Finset (HC d)), φ u i = 0) :
     (∑ p : HC d × HC d, ∑ i, (φ p.1 i + φ p.2 i) ^ 2) / (4 * 2 ^ d * 2 ^ d)
@@ -377,7 +377,7 @@ theorem varianceHalving (d : ℕ) (φ : HC d → Fin d → ℝ)
               Finset.sum_congr rfl fun i _ => Finset.sum_comm
     rw [hperm, Finset.sum_congr rfl (fun i _ => hswap i)]
     simp
-  -- assemble: explicit splits at every level
+  -- -- сборка: явные разбиения на каждом уровне
   have e1 : ∀ u v : HC d, (∑ i, (φ u i ^ 2 + 2 * φ u i * φ v i + φ v i ^ 2))
       = (∑ i, φ u i ^ 2) + (∑ i, (2 * φ u i * φ v i + φ v i ^ 2)) := by
     intro u v
@@ -432,7 +432,7 @@ theorem varianceHalving (d : ℕ) (φ : HC d → Fin d → ℝ)
     rw [hstep1, hstep2, hstep3, hstep4,
       Finset.sum_add_distrib (f := fun u => (∑ v : HC d, ∑ i, 2 * φ u i * φ v i))
         (g := fun u => (∑ v : HC d, ∑ i, φ v i ^ 2))]
-  -- final assembly
+  -- -- финальная сборка
   rw [show (∑ x : HC d × HC d, ∑ i, (φ x.1 i + φ x.2 i) ^ 2)
       = ∑ u : HC d, ∑ v : HC d, ∑ i, (φ u i ^ 2 + 2 * φ u i * φ v i + φ v i ^ 2) from by
         rw [Fintype.sum_prod_type]
@@ -442,16 +442,16 @@ theorem varianceHalving (d : ℕ) (φ : HC d → Fin d → ℝ)
   field_simp
   ring
 
-/-- **The zeroth-order noise-halving law**: averaging TWO
-independent Rademacher draws of the symmetric-difference
-estimator halves the mean square error of the gradient
-estimate. The two-draw average error is (φ₁+φ₂)/2 with
-φ = the centered coordinate error esEst − ∇f (centered by
-`esUnbiased`); the statement carries the (φ₁+φ₂)² form with
-the /4 absorbed into the outer denominator — exactly the
-`varianceHalving` instance for φ: the K = 2 case of the Dust
-population law for the ESTIMATOR ERROR itself (the bridge to
-the batch-noise chain: σ²_{ĝ} = σ²_g/K). -/
+/-- **Закон уменьшения шума нулевого порядка вдвое**: усреднение ДВУХ
+независимых розыгрышей Радемахера оценщика симметричной
+разности уменьшает вдвое средний квадрат ошибки оценки
+градиента. Ошибка среднего двух розыгрышей равна (φ₁+φ₂)/2, где
+φ = центрированная ошибка координаты esEst − ∇f (центрирована через
+`esUnbiased`); утверждение несёт форму (φ₁+φ₂)² с
+поглощённым во внешний знаменатель /4 — в точности экземпляр
+`varianceHalving` для φ: случай K = 2 закона
+популяции Dust для САМОЙ ОШИБКИ ОЦЕНЩИКА (мост к
+цепочке батчевого шума: σ²_{ĝ} = σ²_g/K). -/
 theorem dustNoiseHalving (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0) :
     (∑ p : HC d × HC d, ∑ i, ((esEst d A b x σ p.1 i
@@ -459,8 +459,8 @@ theorem dustNoiseHalving (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d �
         + (esEst d A b x σ p.2 i - quadfGrad d A b x i)) ^ 2) / (4 * 2 ^ d * 2 ^ d)
       = (1 / 2) * (∑ u, ∑ i, (esEst d A b x σ u i
           - quadfGrad d A b x i) ^ 2) / 2 ^ d := by
-  -- the centered coordinate error is exactly the phi of varianceHalving,
-  -- with zero mean by exact unbiasedness
+  -- -- центрированная ошибка координаты — это в точности phi из varianceHalving,
+  -- -- с нулевым средним из точной несмещённости
   have hzero : ∀ i : Fin d,
       ∑ u ∈ (Finset.univ : Finset (HC d)),
         (esEst d A b x σ u i - quadfGrad d A b x i) = 0 := by
@@ -479,25 +479,25 @@ theorem dustNoiseHalving (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d �
 
 end Hagi.Pretraining
 /-!
-# DustVarK — the general-K dispersion law (Dust §2.2)
+# DustVarK — закон рассеяния для общего K (Dust §2.2)
 
-The K = 2 case (`varianceHalving`) says: averaging two draws
-halves the mean square error. This module proves the law for
-every batch size K:
+Случай K = 2 (`varianceHalving`) говорит: усреднение двух розыгрышей
+уменьшает вдвое средний квадрат ошибки. Этот модуль доказывает закон для
+каждого размера батча K:
 
-* `hcVarK`: for a centered field (Σ φ = 0) on the hypercube,
-  the uniform mean over K independent draws of the squared
-  batch average is the single-draw mean square divided by K —
-  the 1/K law, the exact form of the paper's σ²/K curve.
-* `dustVarK`: the vector corollary — the K-draw averaged
-  symmetric-difference gradient estimate has expected squared
-  error exactly (1/K) times the single-draw expected squared
-  error (both computed as uniform sums over the product
-  hypercube `(Fin K → HC d)`), for every K ≥ 1.
+* `hcVarK`: для центрированного поля (Σ φ = 0) на гиперкубе
+     равномерное среднее квадрата среднего по батчу
+  по K независимым розыгрышам равно среднему квадрату одного розыгрыша, делённому на K —
+  закон 1/K, точная форма кривой σ²/K из статьи.
+* `dustVarK`: векторное следствие — оценка градиента симметричной разности,
+     усреднённая по K розыгрышам, имеет ожидаемый квадрат
+  ошибки ровно (1/K) ожидаемого квадрата ошибки одного розыгрыша
+  (оба вычислены как равномерные суммы по произведению
+  гиперкубов `(Fin K → HC d)`), для каждого K ≥ 1.
 
-The proof is an induction on K via the `Fin.cons`-split of the
-product space: each new coordinate contributes its own diagonal
-energy (Q) and, by centeredness, ZERO cross terms with the tail.
+Доказательство — индукция по K через разбиение `Fin.cons`
+пространства произведений: каждая новая координата вносит свою диагональную
+энергию (Q) и, благодаря центрированности, НОЛЕВЫЕ перекрёстные члены с хвостом.
 -/
 
 namespace Hagi.Pretraining
@@ -506,8 +506,8 @@ open Finset Fin
 
 /-! ### The scalar 1/K law -/
 
-/-- The total (unnormalized) second moment of the batch sum of a
-centered field over the K-fold product hypercube:
+/-- Полный (ненормированный) второй момент суммы по батчу
+центрированного поля по K-кратному произведению гиперкубов:
 Σ_τ (Σ_k φ(τ k))² = K · (2^d)^(K−1) · Σ_u φ(u)². -/
 theorem hcVarKTotal (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) :
     ∀ K : ℕ, (∑ τ : Fin K → HC d, (∑ k, φ (τ k)) ^ 2)
@@ -519,10 +519,10 @@ theorem hcVarKTotal (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) :
     classical
     set Q : ℝ := ∑ u, φ u ^ 2 with hQ
     set N : ℝ := ((2:ℝ) ^ d) ^ K with hN
-    -- card of the K-fold product hypercube
+    -- -- мощность K-кратного произведения гиперкубов
     have hcard : (Finset.univ : Finset (Fin K → HC d)).card = ((2:ℕ) ^ d) ^ K := by
       simp [Fintype.card_pi, hcCard, Finset.prod_const]
-    -- split the (K+1)-fold product space by the head coordinate
+    -- -- разбить (K+1)-кратное пространство произведений по головной координате
     have hsplit : (∑ τ : Fin (K + 1) → HC d, (∑ k, φ (τ k)) ^ 2)
         = ∑ u : HC d, ∑ τ' : Fin K → HC d,
             (∑ k, φ (Fin.cons (α := fun _ => HC d) u τ' k)) ^ 2 := by
@@ -532,14 +532,14 @@ theorem hcVarKTotal (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) :
       rw [← h]
 
     rw [hsplit]
-    -- expand the head-tail batch sum
+    -- -- раскрыть сумму по батчу голова-хвост
     have hsum : ∀ (u : HC d) (τ' : Fin K → HC d),
         (∑ k, φ (Fin.cons (α := fun _ => HC d) u τ' k)) = φ u + ∑ k, φ (τ' k) := by
       intro u τ'
       rw [Fin.sum_univ_succ]
       exact congrArg (φ u + ·) (Finset.sum_congr rfl fun k _ => by
         rw [Fin.cons_succ])
-    -- three pieces of the square
+    -- -- три куска квадрата
     have hdiag : (∑ u : HC d, ∑ τ' : Fin K → HC d, (φ u) ^ 2)
         = ((2:ℝ) ^ d) ^ K * Q := by
       rw [Finset.sum_comm]
@@ -581,7 +581,7 @@ theorem hcVarKTotal (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) :
       rw [← Finset.mul_sum]
       rw [ih]
 
-    -- final assembly of the successor step
+    -- -- финальная сборка шага преемника
     have hexp : ∀ (u : HC d) (τ' : Fin K → HC d),
         (φ u + ∑ k, φ (τ' k)) ^ 2
           = (φ u) ^ 2 + 2 * φ u * (∑ k, φ (τ' k))
@@ -614,10 +614,10 @@ theorem hcVarKTotal (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) :
       rw [h2, h1]
       push_cast
       ring
-/-- **The general-K 1/K dispersion law (scalar form).** For a centered
-field on the hypercube, the uniform mean over the K-fold product
-hypercube of the squared batch average equals the single-draw mean
-square divided by K — for every K ≥ 1, not just K = 2. -/
+/-- **Закон рассеяния 1/K для общего K (скалярная форма).** Для центрированного
+поля на гиперкубе равномерное среднее по K-кратному произведению
+гиперкубов квадрата среднего по батчу равно среднему квадрату
+одного розыгрыша, делённому на K — для каждого K ≥ 1, а не только K = 2. -/
 theorem hcVarK (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) (K : ℕ)
     (hK : 0 < K) :
     (∑ τ : Fin K → HC d, ((∑ k, φ (τ k)) / K) ^ 2) / ((2:ℝ) ^ d) ^ K
@@ -635,8 +635,8 @@ theorem hcVarK (d : ℕ) (φ : HC d → ℝ) (hC : ∑ u, φ u = 0) (K : ℕ)
   rw [show M + 1 - 1 = M from by omega, pow_succ]
   ring
 
-/-- Centeredness of the per-coordinate error field of the
-symmetric-difference estimator (from exact unbiasedness). -/
+/-- Центрированность поля ошибки по координатам оценщика
+симметричной разности (из точной несмещённости). -/
 theorem esErrCentered (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     (b : Fin d → ℝ) (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0) (i : Fin d) :
     ∑ u, (esEst d A b x σ u i - quadfGrad d A b x i) = 0 := by
@@ -646,13 +646,13 @@ theorem esErrCentered (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
   simp only [Finset.sum_sub_distrib, h]
   simp
 
-/-- **The general-K dispersion law (vector form): the K-draw
-averaged symmetric-difference gradient estimate has expected
-squared error exactly (1/K) times the single-draw one** —
-computed as uniform sums over the product hypercube
-(Fin K → HC d). Every draw contributes its own diagonal energy
-and, by exact unbiasedness, zero cross terms: the 1/K law of
-Dust §2.2 for every batch size K ≥ 1. -/
+/-- **Закон рассеяния для общего K (векторная форма): оценка градиента
+симметричной разности, усреднённая по K розыгрышам, имеет ожидаемый квадрат
+ошибки ровно (1/K) квадрата ошибки одного розыгрыша** —
+вычисленный как равномерные суммы по произведению гиперкубов
+(Fin K → HC d). Каждый розыгрыш вносит свою диагональную энергию
+и, благодаря точной несмещённости, нулевые перекрёстные члены: закон 1/K из
+Dust §2.2 для каждого размера батча K ≥ 1. -/
 theorem dustVarK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     (b : Fin d → ℝ) (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0)
     (K : ℕ) (hK : 0 < K) :
@@ -662,7 +662,7 @@ theorem dustVarK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
       = ((∑ u : HC d, ∑ i,
           (esEst d A b x σ u i - quadfGrad d A b x i) ^ 2)
           / ((2:ℝ) ^ d)) / K := by
-  -- per-coordinate scalar law applied to the error field
+  -- -- поточечный скалярный закон, применённый к полю ошибки
   have hcoord : ∀ i : Fin d,
       (∑ τ : Fin K → HC d,
         ((∑ k, esEst d A b x σ (τ k) i) / K
@@ -706,7 +706,7 @@ theorem dustVarK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     rw [hlaw]
     field_simp
     ring
-  -- swap the coordinate sums and finish
+  -- -- обменять суммы по координатам и завершить
   rw [Finset.sum_comm]
   simp only [hcoord]
   obtain ⟨M, rfl⟩ : ∃ M, K = M + 1 := ⟨K - 1, by omega⟩
@@ -749,8 +749,8 @@ theorem prodQ_isProb (d K : ℕ) :
   rw [hsum]
   field_simp
 
-/-- The expected squared error energy of the K-draw averaged
-estimate under the uniform product weight, in expQ form. -/
+/-- Ожидаемая энергия квадрата ошибки оценки, усреднённой по K розыгрышам,
+под равномерным весом произведения, в форме expQ. -/
 theorem dustVarK_expQ (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     (b : Fin d → ℝ) (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0)
     (K : ℕ) (hK : 0 < K) :
@@ -775,30 +775,30 @@ theorem dustVarK_expQ (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
 
 end Hagi.Pretraining
 /-!
-# DustCert: the batch-noise chain closes on the zeroth-order
+# DustCert: цепочка батчевого шума замыкается на оценщике нулевого порядка
 estimator
 
-The KLS batch-noise theorem (`klsBatchNoise`) takes two
-statistical hypotheses: centeredness and pairwise
-uncorrelatedness of the per-sample gradient fields. For the
-Dust zeroth-order estimator on the quadratic model the
+Теорема батчевого шума KLS (`klsBatchNoise`) принимает две
+статистические гипотезы: центрированность и попарную
+некоррелированность полей градиента по семплам. Для оценщика нулевого порядка
+Dust на квадратичной модели соответствующие части — ТЕОРЕМЫ:
 relevant pieces are THEOREMS:
 
-* `pairQ_isProb`/`pairQ_nonneg`: the uniform pair measure is
-  a probability.
-* `pairExpFirst`: finite Fubini — a first-component function
-  has the pair expectation equal to its hypercube average.
-* `pairExpProd`: the pair expectation of a product of
-  one-component factors factorizes into the product of the
-  hypercube averages.
-* `dustUncorrPair`: any CENTERED error fields are
-  uncorrelated under the pair measure — the huncorr
-  hypothesis of `klsBatchNoise` promoted to a theorem (the
-  centeredness of the estimator error is `esUnbiased`).
+* `pairQ_isProb`/`pairQ_nonneg`: равномерная парная мера —
+     вероятность.
+* `pairExpFirst`: конечная Фубини — функция первой компоненты
+     имеет парное ожидание, равное её среднему по гиперкубу.
+* `pairExpProd`: парное ожидание произведения
+     однокомпонентных множителей факторизуется в произведение
+  средних по гиперкубу.
+* `dustUncorrPair`: любые ЦЕНТРИРОВАННЫЕ поля ошибки
+     некоррелированы под парной мерой — гипотеза huncorr
+  `klsBatchNoise` повышена до теоремы (центрированность
+  ошибки оценщика — это `esUnbiased`).
 
-Honest boundary: the Poincaré premise and the sensitivity
-bound of the KLS interface remain hypotheses; the
-quadratic-model restriction is inherited from `esUnbiased`.
+Честная граница: посылка Пуанкаре и оценка чувствительности
+интерфейса KLS остаются гипотезами; ограничение
+квадратичной моделью наследуется из `esUnbiased`.
 -/
 
 namespace Hagi.Pretraining
@@ -822,9 +822,9 @@ theorem pairQ_nonneg (d : ℕ) : ∀ p, 0 ≤ pairQ d p := by
   unfold pairQ
   positivity
 
-/-- **Finite Fubini (first component)**: a function depending
-only on the first component has the pair expectation equal to
-its hypercube average. -/
+/-- **Конечная Фубини (первая компонента)**: функция, зависящая
+только от первой компоненты, имеет парное ожидание, равное
+её среднему по гиперкубу. -/
 theorem pairExpFirst (d : ℕ) (F : HC d → ℝ) :
     Probability.expQ (pairQ d) (fun p => F p.1)
       = (∑ u ∈ (Finset.univ : Finset (HC d)), F u) / 2 ^ d := by
@@ -840,23 +840,23 @@ theorem pairExpFirst (d : ℕ) (F : HC d → ℝ) :
   norm_num
   field_simp
 
-/-- **Pair factorization**: the pair expectation of a product
-of one-component factors equals the product of the hypercube
-averages (finite Fubini on the product space). -/
+/-- **Факторизация пар**: парное ожидание произведения
+однокомпонентных множителей равно произведению средних по
+гиперкубу (конечная Фубини на пространстве произведений). -/
 theorem pairExpProd (d : ℕ) (φ ψ : HC d → ℝ) :
     Probability.expQ (pairQ d) (fun p => φ p.1 * ψ p.2)
       = ((∑ u ∈ (Finset.univ : Finset (HC d)), φ u) / 2 ^ d)
         * ((∑ v ∈ (Finset.univ : Finset (HC d)), ψ v) / 2 ^ d) := by
   unfold Probability.expQ pairQ
   rw [Fintype.sum_prod_type]
-  -- regroup and factor over y
+  -- -- перегруппировать и факторизовать по y
   rw [Finset.sum_congr rfl (fun x (_ : x ∈ Finset.univ) =>
     ((Finset.sum_congr rfl (fun y (_ : y ∈ Finset.univ) =>
         (by ring : (1 / (2 ^ d * 2 ^ d)) * (φ x * ψ y)
           = ((1 / (2 ^ d * 2 ^ d)) * φ x) * ψ y))).trans
       (Finset.mul_sum (Finset.univ : Finset (HC d)) (fun y => ψ y)
         ((1 / (2 ^ d * 2 ^ d)) * φ x)).symm))]
-  -- factor over x
+  -- -- факторизовать по x
   rw [Finset.sum_congr rfl (fun x (_ : x ∈ Finset.univ) =>
       (by ring : ((1 / (2 ^ d * 2 ^ d)) * φ x) * (∑ y : HC d, ψ y)
         = ((1 / (2 ^ d * 2 ^ d)) * (∑ y : HC d, ψ y)) * φ x)),
@@ -866,12 +866,12 @@ theorem pairExpProd (d : ℕ) (φ ψ : HC d → ℝ) :
       = ((∑ x : HC d, φ x) / 2 ^ d) * ((∑ y : HC d, ψ y) / 2 ^ d) from by
     field_simp]
 
-/-- **Draws are uncorrelated in the pair expectation**: any
-centered error field is uncorrelated with ANY second field
-under the pair measure — E[φ(u)·ψ(v)] = 0 whenever Σφ = 0.
-For the zeroth-order estimator the centeredness of the
-coordinate error is `esUnbiased`; this is the huncorr
-hypothesis of `klsBatchNoise` promoted to a theorem. -/
+/-- **Розыгрыши некоррелированы в парном ожидании**: любое
+центрированное поле ошибки некоррелировано с ЛЮБЫМ вторым полем
+под парной мерой — E[φ(u)·ψ(v)] = 0 всякий раз, когда Σφ = 0.
+Для оценщика нулевого порядка центрированность
+ошибки координаты — это `esUnbiased`; это гипотеза huncorr
+`klsBatchNoise`, повышенная до теоремы. -/
 theorem dustUncorrPair (d : ℕ) (φ ψ : HC d → ℝ)
     (hφ : ∑ u ∈ (Finset.univ : Finset (HC d)), φ u = 0) :
     Probability.expQ (pairQ d) (fun p => φ p.1 * ψ p.2) = 0 := by
@@ -883,30 +883,30 @@ end Hagi.Pretraining
 set_option linter.style.header false
 
 /-!
-# DustAlign: the alignment law
+# DustAlign: закон сонаправленности
 
-The theoretical form of Dust's measured cosine law
-cos(K) = c_max/√(1+c/K) (Fig. 5): the two-draw averaged
-zeroth-order estimate aligns with the true gradient with
-explicitly bounded failure probability.
+Теоретическая форма измеренного закона косинуса из Dust
+cos(K) = c_max/√(1+c/K) (рис. 5): усреднённая по двум розыгрышам
+оценка нулевого порядка сонаправлена с истинным градиентом с
+явно ограниченной вероятностью неудачи.
 
-Geometry (dotProduct norms, no matrix machinery):
+Геометрия (нормы dotProduct, без матричного аппарата):
 
-* `absDot_le`: |⟨a,b⟩| ≤ ‖a‖·‖b‖ (Cauchy–Schwarz in
-  square-root form — from the squared CS of).
+* `absDot_le`: |⟨a,b⟩| ≤ ‖a‖·‖b‖ (Коши–Буняковский в
+     форме с корнем — из квадратичного CS).
 * `nrmTriangle`: ‖a+b‖ ≤ ‖a‖+‖b‖.
-* `alignLower`: if the error is relatively small
-  (‖e‖ ≤ δ·‖g‖, δ ≤ 1), the alignment dominates its floor:
-  ⟨g, g+e⟩ ≥ (1−2δ)·‖g‖·‖g+e‖ — the multiplicative
-  cosine bound without ever dividing by norms.
+* `alignLower`: если ошибка относительно мала
+     (‖e‖ ≤ δ·‖g‖, δ ≤ 1), сонаправленность доминирует свой пол:
+     ⟨g, g+e⟩ ≥ (1−2δ)·‖g‖·‖g+e‖ — мультипликативная
+     оценка косинуса без деления на нормы.
 
-Probability (Markov on the pair space, welded by):
+Вероятность (Марков на пространстве пар, приварено):
 
-* `dustAlignment`: on the two-draw pair space, the averaged
-  estimate ĝ satisfies ⟨g, ĝ⟩ ≥ (1−2δ)‖g‖‖ĝ‖ except on a
-  pair set of q-mass ≤ V/(δ²·‖g‖²), where V = E‖ĝ−g‖² is
-  the (halved) estimator error energy. Failure decays
-  as 1/K in the population — the proved shape of Fig. 5.
+* `dustAlignment`: на пространстве пар двух розыгрышей усреднённая
+     оценка ĝ удовлетворяет ⟨g, ĝ⟩ ≥ (1−2δ)‖g‖‖ĝ‖ вне
+     множества пар q-массы ≤ V/(δ²·‖g‖²), где V = E‖ĝ−g‖² —
+  (уменьшенная вдвое) энергия ошибки оценщика. Неудача убывает
+  как 1/K по популяции — доказанная форма рис. 5.
 -/
 
 namespace Hagi.Pretraining
@@ -959,10 +959,10 @@ theorem nrmTriangle {n : ℕ} (a b : Fin n → ℝ) :
     linarith
   rw [Real.sqrt_mul_self hnn]
 
-/-- **The alignment floor**: with a relatively small error
-(‖e‖ ≤ δ·‖g‖, 0 ≤ δ ≤ 1), the inner product dominates its
-cosine floor: ⟨g, g+e⟩ ≥ (1−2δ)·‖g‖·‖g+e‖ — the multiplicative
-form of cos(g, ĝ) ≥ 1−2δ without norm division. -/
+/-- **Пол сонаправленности**: при относительно малой ошибке
+(‖e‖ ≤ δ·‖g‖, 0 ≤ δ ≤ 1) скалярное произведение доминирует свой
+пол косинуса: ⟨g, g+e⟩ ≥ (1−2δ)·‖g‖·‖g+e‖ — мультипликативная
+форма cos(g, ĝ) ≥ 1−2δ без деления на нормы. -/
 theorem alignLower {n : ℕ} (g e : Fin n → ℝ) (δ : ℝ)
     (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (he : Nrm e ≤ δ * Nrm g) :
@@ -970,21 +970,21 @@ theorem alignLower {n : ℕ} (g e : Fin n → ℝ) (δ : ℝ)
   have hgg : 0 ≤ g ⬝ᵥ g := Finset.sum_nonneg fun i _ => mul_self_nonneg _
   have hNrg : 0 ≤ Nrm g := Real.sqrt_nonneg _
   have hNre : 0 ≤ Nrm e := Real.sqrt_nonneg _
-  -- the inner product expansion
+  -- -- раскрытие скалярного произведения
   have hexp : g ⬝ᵥ (g + e) = (g ⬝ᵥ g) + (g ⬝ᵥ e) := by
     rw [dotProduct_add]
-  -- Cauchy–Schwarz lower bound on the cross term
+  -- -- нижняя оценка Коши–Буняковского для перекрёстного члена
   have hcs : -(Nrm g * Nrm e) ≤ g ⬝ᵥ e := by
     have h := absDot_le g e
     linarith [(abs_le.mp h).1]
-  -- ‖g‖² = Nrm g squared
+  -- -- ‖g‖² = Nrm g squared
   have hsq : Nrm g * Nrm g = g ⬝ᵥ g := by
     unfold Nrm
     rw [← sq]
     exact Real.sq_sqrt hgg
-  -- the error inside the triangle
+  -- -- ошибка внутри треугольника
   have htri := nrmTriangle g e
-  -- assemble
+  -- -- собрать
   rw [hexp]
   by_cases hd2 : δ ≤ 1 / 2
   · have hpos : 0 ≤ 1 - 2 * δ := by linarith
@@ -1007,13 +1007,13 @@ theorem alignLower {n : ℕ} (g e : Fin n → ℝ) (δ : ℝ)
       nlinarith [hgg, hcs]
     linarith
 
-/-- **The alignment law (bridge E)**: on the two-draw pair
-space, the averaged zeroth-order estimate ĝ satisfies the
-alignment floor ⟨g, ĝ⟩ ≥ (1−2δ)·‖g‖·‖ĝ‖ except on a pair set
-of q-mass ≤ V/(δ²·‖g‖²), where V = E‖ĝ−g‖² — by the
-(halved) single-draw error energy. Failure probability decays
-as 1/K in the population: the proved shape of Dust's
-cos(K) = c_max/√(1+c/K) law. -/
+/-- **Закон сонаправленности (мост E)**: на пространстве пар двух
+розыгрышей усреднённая оценка нулевого порядка ĝ удовлетворяет
+полу сонаправленности ⟨g, ĝ⟩ ≥ (1−2δ)·‖g‖·‖ĝ‖ вне множества пар
+q-массы ≤ V/(δ²·‖g‖²), где V = E‖ĝ−g‖² —
+(уменьшенная вдвое) энергия ошибки одного розыгрыша. Вероятность неудачи убывает
+как 1/K по популяции: доказанная форма закона Dust
+cos(K) = c_max/√(1+c/K). -/
 theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0)
     (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -1028,8 +1028,8 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
           - quadfGrad d A b x i) + (esEst d A b x σ q.2 i
             - quadfGrad d A b x i)) ^ 2) / (4 * 2 ^ d * 2 ^ d))
         / (δ * Nrm (quadfGrad d A b x)) ^ 2 := by
-  -- the error field and its energy
-  -- E‖err‖² equals the V of the statement
+  -- -- поле ошибки и его энергия
+  -- -- E‖err‖² равно V из утверждения
   have hVform : Probability.expQ (pairQ d)
         (fun p => (Nrm (fun i => (esEst d A b x σ p.1 i
           + esEst d A b x σ p.2 i) / 2 - quadfGrad d A b x i)) ^ 2)
@@ -1063,7 +1063,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
     intro i _
     ring
 
-  -- Markov: the bad set has mass <= V/(delta^2 ||g||^2)
+  -- -- Марков: плохое множество имеет массу <= V/(delta^2 ||g||^2)
   set E := fun p : HC d × HC d => Nrm (fun i =>
     (esEst d A b x σ p.1 i + esEst d A b x σ p.2 i) / 2 - quadfGrad d A b x i) with hE
   set V := (∑ q : HC d × HC d, ∑ i, ((esEst d A b x σ q.1 i
@@ -1072,7 +1072,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
   have hMarkov := Probability.klsChebyshev (pairQ d) (pairQ_nonneg d) V
     (δ * Nrm (quadfGrad d A b x))
     (by positivity) E (le_of_eq hVform)
-  -- the bad set is contained in the complement of the aligned set
+  -- -- плохое множество содержится в дополнении сонаправленного множества
   have hmono : (Finset.univ.filter (fun p =>
         ¬(δ * Nrm (quadfGrad d A b x) ≤ |E p|)))
       ⊆ Finset.univ.filter (fun p =>
@@ -1083,16 +1083,16 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
     intro p hp
     rw [Finset.mem_filter] at hp ⊢
     refine ⟨Finset.mem_univ p, ?_⟩
-    -- ||e|| ≤ δ ||g||
+    -- -- ||e|| ≤ δ ||g||
     have hNrmE : E p ≤ δ * Nrm (quadfGrad d A b x) := by
       have hnot : ¬(δ * Nrm (quadfGrad d A b x) ≤ |E p|) := hp.2
       push_neg at hnot
       exact le_of_lt (lt_of_le_of_lt (le_abs_self _) hnot)
-    -- the alignment floor on the good set
+    -- -- пол сонаправленности на хорошем множестве
     have halign := alignLower (quadfGrad d A b x)
       (fun i => (esEst d A b x σ p.1 i + esEst d A b x σ p.2 i) / 2
         - quadfGrad d A b x i) δ (by linarith [hδ]) hδ1 hNrmE
-    -- pointwise function identity: avg = g + err
+    -- -- поточечное тождество функций: avg = g + err
     have hfun : (fun i : Fin d => (esEst d A b x σ p.1 i
         + esEst d A b x σ p.2 i) / 2)
         = quadfGrad d A b x
@@ -1108,7 +1108,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
       simp
     rw [hconv, hfun]
     exact halign
-  -- assemble the mass bound
+  -- -- собрать оценку массы
   have hpart : (∑ w ∈ (Finset.univ : Finset (HC d × HC d)).filter (fun w =>
         δ * Nrm (quadfGrad d A b x) ≤ |E w|), pairQ d w)
       + (∑ w ∈ (Finset.univ : Finset (HC d × HC d)).filter (fun w =>
@@ -1116,7 +1116,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
       = ∑ p : HC d × HC d, pairQ d p := by
     rw [Finset.sum_filter_add_sum_filter_not]
 
-  -- the complement mass dominates into the aligned mass
+  -- -- масса дополнения доминирует в сонаправленную массу
   have hdom : (∑ w ∈ (Finset.univ : Finset (HC d × HC d)).filter (fun w =>
         ¬(δ * Nrm (quadfGrad d A b x) ≤ |E w|)), pairQ d w)
       ≤ (∑ w ∈ Finset.univ.filter (fun w =>
@@ -1142,7 +1142,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
       have hgood := hmono hmem
       rw [Finset.mem_filter] at hgood
       rw [if_pos hgood.2, if_pos h1]
-  -- final assembly
+  -- -- финальная сборка
   have hprob : ∑ p : HC d × HC d, pairQ d p = 1 := pairQ_isProb d
   calc (∑ p ∈ Finset.univ.filter (fun p =>
         (1 - 2 * δ) * Nrm (quadfGrad d A b x)
@@ -1159,15 +1159,15 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
         have := hMarkov
         nlinarith [hMarkov, hpart, hprob, pairQ_nonneg d]
 
-/-- **The general-K alignment law**: on the K-fold product
-hypercube with the uniform weight prodQ d K, the mass of batch
-draws whose averaged estimate satisfies the alignment floor
-(1−2δ)·‖g‖·‖ĝ‖ ≤ g ⬝ ĝ is at least 1 − V/(K·(δ·‖g‖)²), where V
-is the single-draw mean square error. The K = 2 form is
-`dustAlignment`; the general case combines the general-K
-dispersion law (dustVarK_expQ: the averaged error energy is
-V/K) with the alignment floor geometry (alignLower) via
-Chebyshev on the product space. -/
+/-- **Закон сонаправленности для общего K**: на K-кратном произведении
+гиперкубов с равномерным весом prodQ d K масса розыгрышей батча,
+для которых усреднённая оценка удовлетворяет полу сонаправленности
+(1−2δ)·‖g‖·‖ĝ‖ ≤ g ⬝ ĝ, не менее 1 − V/(K·(δ·‖g‖)²), где V
+— средний квадрат ошибки одного розыгрыша. Форма K = 2 — это
+`dustAlignment`; общий случай сочетает закон рассеяния для общего K
+(dustVarK_expQ: энергия усреднённой ошибки равна
+V/K) с геометрией пола сонаправленности (alignLower) через
+Чебышёва на пространстве произведений. -/
 theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     (b : Fin d → ℝ) (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0)
     (K : ℕ) (hK : 0 < K) (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -1181,13 +1181,13 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
       ≥ 1 - (((∑ u : HC d, ∑ i,
           (esEst d A b x σ u i - quadfGrad d A b x i) ^ 2)
         / ((2:ℝ) ^ d)) / K) / (δ * Nrm (quadfGrad d A b x)) ^ 2 := by
-  -- the error field and its energy
+  -- -- поле ошибки и его энергия
   set E : (Fin K → HC d) → ℝ := fun τ => Nrm (fun i : Fin d =>
     (∑ k, esEst d A b x σ (τ k) i) / K - quadfGrad d A b x i) with hE
   set V : ℝ := (∑ u : HC d, ∑ i,
     (esEst d A b x σ u i - quadfGrad d A b x i) ^ 2)
     / ((2:ℝ) ^ d) with hV
-  -- the energy identity: expQ prodQ (fun τ => (E τ)^2) = V / K
+  -- -- тождество энергии: expQ prodQ (fun τ => (E τ)^2) = V / K
   have hVform : Probability.expQ (prodQ d K) (fun τ => (E τ) ^ 2) = V / K := by
     have hsq : ∀ τ : Fin K → HC d,
         (E τ) ^ 2 = ∑ i : Fin d,
@@ -1214,11 +1214,11 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     unfold Probability.expQ at hbase ⊢
     simp only [hsq]
     exact hbase
-  -- Markov/Chebyshev
+  -- -- Марков/Чебышёв
   have hMarkov := Probability.klsChebyshev (prodQ d K) (prodQ_nonneg d K)
     (V / K) (δ * Nrm (quadfGrad d A b x))
     (mul_pos hδ hgN) E (le_of_eq hVform)
-  -- the bad set is contained in the complement of the aligned set
+  -- -- плохое множество содержится в дополнении сонаправленного множества
   have hmono : (Finset.univ.filter (fun τ : Fin K → HC d =>
         ¬(δ * Nrm (quadfGrad d A b x) ≤ |E τ|)))
       ⊆ Finset.univ.filter (fun τ : Fin K → HC d =>
@@ -1237,7 +1237,7 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
       (fun i : Fin d =>
         (∑ k, esEst d A b x σ (τ k) i) / K - quadfGrad d A b x i)
       δ (by linarith [hδ]) hδ1 hNrmE
-    -- pointwise identity: avg = g + err
+    -- -- поточечное тождество: avg = g + err
     have hfun : (fun i : Fin d => (∑ k, esEst d A b x σ (τ k) i) / K)
         = quadfGrad d A b x
           + (fun i : Fin d =>
@@ -1248,7 +1248,7 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
       ring
     rw [hfun]
     exact halign
-  -- assemble the mass bound
+  -- -- собрать оценку массы
   have hpart : (∑ w ∈ Finset.univ.filter (fun w : Fin K → HC d =>
         δ * Nrm (quadfGrad d A b x) ≤ |E w|), prodQ d K w)
       + (∑ w ∈ Finset.univ.filter (fun w : Fin K → HC d =>
@@ -1282,7 +1282,7 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
       have hgood := hmono hmem
       rw [Finset.mem_filter] at hgood
       rw [if_pos hgood.2, if_pos h1]
-  -- final chain
+  -- -- финальная цепочка
   have hprob : ∑ τ : Fin K → HC d, prodQ d K τ = 1 := prodQ_isProb d K
   calc (∑ w ∈ Finset.univ.filter (fun w : Fin K → HC d =>
         (1 - 2 * δ) * Nrm (quadfGrad d A b x)
@@ -1304,13 +1304,13 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
 end Hagi.Pretraining
 
 /-!
-# An exact finite Rademacher noise carrier
+# Точный конечный носитель шума Радемахера
 
-`Dust` supplies the sign and finite Boolean cube. This module gives the
-cube the actual fair Bernoulli product measure from Mathlib, then proves
-the fixed-minibatch SafeQP noise premises for `signR (ω j) • u_i`.
-The independence is only across `j`, for each fixed expert and direction;
-it is not asserted across experts or time. Unit vectors give `σ = 1`.
+`Dust` поставляет знак и конечный булев куб. Этот модуль наделяет
+куб фактической справедливой мерой произведения Бернулли из Mathlib, затем доказывает
+посылки шума SafeQP для фиксированного минибатча `signR (ω j) • u_i`.
+Независимость есть только по `j` для каждого фиксированного эксперта и направления;
+она не утверждается по экспертам или времени. Единичные векторы дают `σ = 1`.
 -/
 
 namespace Hagi.Pretraining
@@ -1347,9 +1347,9 @@ private lemma signR_measurable : Measurable signR := by
   unfold signR
   fun_prop
 
-/-- The projection is measurable for every fixed direction. This uses
-only real-valued scalar multiplication, so no measurable-space structure
-on the otherwise arbitrary inner-product carrier is needed. -/
+/-- Проекция измерима для каждого фиксированного направления. Это использует
+только вещественное скалярное умножение, поэтому структура измеримого
+пространства на иначе произвольном носителе со скалярным произведением не нужна. -/
 theorem rademacher_projection_measurable {K X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (u : K → X) (d : X) (i : K) (j : Fin m) :
@@ -1379,8 +1379,8 @@ theorem rademacher_projection_mean {K X : Type*} [NormedAddCommGroup X]
   simp only [rademacherNoise, real_inner_smul_left]
   rw [integral_mul_const, rademacher_expect_sign j, zero_mul]
 
-/-- The coordinate projections are independent across `j`; this uses
-exactly the fixed-`i`, fixed-direction form of the SafeQP premises. -/
+/-- Проекции координат независимы по `j`; это использует
+в точности форму посылок SafeQP с фиксированным `i` и фиксированным направлением. -/
 theorem rademacher_projection_independent {K X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (u : K → X) (d : X) (i : K) :

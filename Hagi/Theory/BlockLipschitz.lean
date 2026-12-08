@@ -5,68 +5,68 @@ import Hagi.Model.LMCompose
 import Hagi.Model.SoftmaxHead
 
 /-!
-# BlockLipschitz — derived lip/causal for REAL atoms (RMSNorm, MLP,
-bounded-weight attention)
+# BlockLipschitz — выведенные lip/causal для ВЕЩЕСТВЕННЫХ атомов (RMSNorm, MLP,
+внимание с ограниченными весами)
 
-The per-block premises
+Посылки по блокам
 `CertifiedBlock.hLip` / `hCausal` (`Hagi.Model.LMCompose`, разрядка
-заявлена в разделе Limits того модуля) are DISCHARGED here for concrete
-real-world atoms with derived constants (derivability, not tightness):
+заявлена в разделе Limits того модуля) РАЗРЯЖАЮТСЯ здесь для конкретных
+атомов реального мира с выведенными константами (выводимость, а не точность):
 
-* (a) RMSNorm atom `x ↦ g·x/(‖x‖₂/√n + ε)` (HAGI_v2 ε-floor semantics,
-  `C:/HAGI_v2/hagi/lm.py`): GLOBAL ℓ1-Lipschitz constant
-  `G·(n+1)/ε` (`rmsN_l1_lip`) — unconditional, via the saturation
-  bound `|y_v| ≤ √n·dy` (the normalized output never exceeds √n, so
-  NO boundedness premise on the inputs is needed). CertifiedBlock:
-  `certifiedRMSNorm`, lip = `1 + G·(n+1)/ε` (residual + norm).
-* (b) MLP atom `x ↦ W₂·relu(W₁·x)`: ℓ1-constant
-  `√n·‖W₂‖_F·‖W₁‖_F` (`mlp_l1_lip`)
-  `linear_lipschitz_frobenius` (cited) on the first layer + row
-  Cauchy–Schwarz + relu 1-Lip (`relu_lip_abs`; no ReLU lemma in the
-  corpus — NormAct has swish only). CertifiedBlock: `certifiedMLP`,
-  lip = `1 + √n·F₂·F₁`.
-* (c) Bounded-weight causal attention `attAgg` with geometric decay
-  weights `w k = 2^-(k+1)` (row sum ≤ 1 — convex combination; column
-  sum ≤ 1 — `geom_tail_le_one`): value-side ℓ1-contraction
-  (`convAtt_l1`), CertifiedBlock `certifiedConvAtt` with lip = 2,
-  unconditional. Softmax bounded-logit context: `Hagi.Model.QKNorm.attP`
-  / `qk_no_saturation` (cited).
+* (a) Атом RMSNorm `x ↦ g·x/(‖x‖₂/√n + ε)` (семантика ε-пола HAGI_v2,
+   `C:/HAGI_v2/hagi/lm.py`): ГЛОБАЛЬНАЯ ℓ1-константа Липшица
+   `G·(n+1)/ε` (`rmsN_l1_lip`) — безусловная, через оценку
+   насыщения `|y_v| ≤ √n·dy` (нормированный выход никогда не превосходит √n, поэтому
+   НИКАКОЙ посылки ограниченности входов не нужно).  CertifiedBlock:
+   `certifiedRMSNorm`, lip = `1 + G·(n+1)/ε` (residual + norm).
+* (b) Атом MLP `x ↦ W₂·relu(W₁·x)`: ℓ1-константа
+   `√n·‖W₂‖_F·‖W₁‖_F` (`mlp_l1_lip`)
+   через `linear_lipschitz_frobenius` (цитируется) на первом слое + построчный
+   Коши–Буняковский + relu 1-Липшиц (`relu_lip_abs`; леммы о ReLU в
+   корпусе нет — NormAct имеет только swish).  CertifiedBlock: `certifiedMLP`,
+   lip = `1 + √n·F₂·F₁`.
+* (c) Причинное внимание `attAgg` с ограниченными весами и геометрическим затуханием
+   весов `w k = 2^-(k+1)` (сумма строк ≤ 1 — выпуклая комбинация; сумма
+   столбцов ≤ 1 — `geom_tail_le_one`): ℓ1-сжатие по стороне значений
+   (`convAtt_l1`), CertifiedBlock `certifiedConvAtt` с lip = 2,
+   безусловно.  Контекст softmax с ограниченными логитами: `Hagi.Model.QKNorm.attP`
+   / `qk_no_saturation` (цитируется).
 * (d) Attention with x-DEPENDENT scoring (softmax weights `w x` of
   the scores) under a CERTIFIED value bound: `attn_xdep_lipschitz`
   derives the block Lipschitz constant `B_V·(1 + L_w·R_x)` from the
-  classical two-leg decomposition (weight-shift leg
-  `≤ (Σ|Δw|)·B_V·R_x` via the operator bound + input radius;
-  value-shift leg `≤ B_V·d` via convexity `Σ w = 1`). Closes the
-  limit: the value-bounded carrier exists as a
-  DOMAIN-BOUNDED theorem (explicit radius/value premises), not as an
-  unconditional `CertifiedBlock`.
+   `≤ (Σ|Δw|)·B_V·R_x` через оценку оператора + радиус входа;
+   звено сдвига значений `≤ B_V·d` через выпуклость `Σ w = 1`).  Закрывает
+   ограничение: носитель с ограниченными значениями существует как
+   теорема на ограниченном домене (явные посылки радиуса/значений), а не как
+   безусловный
+   `CertifiedBlock`.
 
-## Limits (negatives and limits)
+## Ограничения (негативные результаты и пределы)
 
-- Attention with x-DEPENDENT scores and NO value bound is NOT globally
-  Lipschitz even under `|logits| ≤ B`: the weight-shift leg is bounded
-  by `M·‖w(x)−w(y)‖₁` with `M = sup_i ‖x i‖∞` — the obstruction is the
-  UNBOUNDED VALUES, not the softmax (softmax itself is globally
-  ≤ 1/2-Lipschitz in ℓ2, Pauli et al. 2023 — cited, not reproved).
-  With a certified value bound the positive side is
-  derivable — `attn_xdep_lipschitz` gives `B_V·(1 + L_w·R_x)` under
-  (i) the operator bound `‖A u − A z‖₁ ≤ B_V·‖u − z‖₁`, (ii) the input
-  radius `‖x i‖₁ ≤ R_x`, (iii) weight stability
-  `‖w(x)−w(y)‖₁ ≤ L_w·‖x−y‖₁` (classically `L_w = 2·L_s` via the
-  softmax TV-bound `‖sm a − sm b‖₁ ≤ 2‖a−b‖∞` — cited, not
-  reproved). `CertifiedBlock.hLip` remains unconditional, so the
-  value-bounded version is a domain-bounded theorem, not a
-  `CertifiedBlock` instance — the honest asymmetry stands.
-- RMSNorm WITHOUT the ε-floor (`x ↦ x/‖x‖`) is not defined at 0 and
-  not Lipschitz across sign changes (x vs −x collapse to opposite
-  unit vectors); the ε-floor is exactly what makes the unconditional
-  constant derivable. The derived `G(n+1)/ε` is honest but NOT tight
-  (true near-zero slope is `1/ε` per coordinate plus saturation).
-- MLP constant uses the Frobenius bound (`‖W‖₂ ≤ ‖W‖_F`);
-  the op-norm lemma is absent from the pinned-version Mathlib.
-- Constants are per-position ℓ1 (the `dPre` metric of LMCompose);
-  ℓ2→ℓ1 conversions cost the √n factors. Derivability is the goal,
-  not optimality.
+- Внимание со скорами, ЗАВИСЯЩИМИ ОТ x, БЕЗ оценки значений НЕ глобально
+   Липшиц даже при `|logits| ≤ B`: звено сдвига весов ограничено
+   величиной `M·‖w(x)−w(y)‖₁` с `M = sup_i ‖x i‖∞` — препятствие в
+   НЕОГРАНИЧЕННЫХ ЗНАЧЕНИЯХ, а не в softmax (сам softmax глобально
+   ≤ 1/2-Липшиц в ℓ2, Pauli et al. 2023 — цитируется, не перепроверяется).
+   При сертифицированной оценке значений положительная сторона
+   выводима — `attn_xdep_lipschitz` даёт `B_V·(1 + L_w·R_x)` при
+   (i) оценке оператора `‖A u − A z‖₁ ≤ B_V·‖u − z‖₁`, (ii) радиусе
+   входа `‖x i‖₁ ≤ R_x`, (iii) устойчивости весов
+   `‖w(x)−w(y)‖₁ ≤ L_w·‖x−y‖₁` (классически `L_w = 2·L_s` через
+   оценку TV для softmax `‖sm a − sm b‖₁ ≤ 2‖a−b‖∞` — цитируется, не
+   перепроверяется).  `CertifiedBlock.hLip` остаётся безусловным, поэтому
+  версия с ограниченными значениями — теорема на ограниченном домене, а не
+   экземпляр `CertifiedBlock` — честная асимметрия сохраняется.
+- RMSNorm БЕЗ ε-пола (`x ↦ x/‖x‖`) не определена в 0 и
+   не Липшиц при сменах знака (x и −x схлопываются в противоположные
+   единичные векторы); ε-пол — это именно то, что делает безусловную
+   константу выводимой.  Выведенная `G(n+1)/ε` честна, но НЕ точна
+   (истинный наклон вблизи нуля — `1/ε` на координату плюс насыщение).
+- Константа MLP использует оценку Фробениуса (`‖W‖₂ ≤ ‖W‖_F`);
+   лемма об оп-норме отсутствует в Mathlib закреплённой версии.
+- Константы — позиционные ℓ1 (метрика `dPre` из LMCompose);
+  переходы ℓ2→ℓ1 стоят множителей √n.  Цель — выводимость,
+  а не оптимальность.
 -/
 
 set_option relaxedAutoImplicit false
@@ -79,8 +79,8 @@ variable {V : Type} [Fintype V]
 
 /-! ## Norm helpers (ℓ2/ℓ1 bridge, reverse triangle) -/
 
-/-- ℓ2 ≤ ℓ1: the sqrt-sum norm is dominated by the sum of absolute
-values (diagonal dominance of the square of the ℓ1 sum). -/
+/-- ℓ2 ≤ ℓ1: норма суммы корней доминируется суммой абсолютных
+значений (диагональное доминирование квадрата суммы ℓ1). -/
 theorem sqrt_sum_sq_le_sum_abs (r : V → ℝ) :
     Real.sqrt (∑ v, r v ^ 2) ≤ ∑ v, |r v| := by
   have hkey : (∑ v, r v ^ 2) ≤ (∑ v, |r v|) * ∑ v, |r v| := by
@@ -103,8 +103,8 @@ theorem sqrt_sum_sq_le_sum_abs (r : V → ℝ) :
           rw [h]
     _ = ∑ v, |r v| := Real.sqrt_sq habs
 
-/-- One-sided reverse triangle for the sqrt-sum norm (Cauchy–Schwarz
-on the cross term of the expansion `a = b + (a − b)`). -/
+/-- Односторонний обратный треугольник для нормы суммы корней (Коши–Буняковский
+на перекрёстном члене разложения `a = b + (a − b)`). -/
 theorem sqrt_le_sqrt_add (a b : V → ℝ) :
     Real.sqrt (∑ v, a v ^ 2)
       ≤ Real.sqrt (∑ v, b v ^ 2) + Real.sqrt (∑ v, (a v - b v) ^ 2) := by
@@ -159,8 +159,8 @@ theorem abs_sqrt_sub_sqrt_le (a b : V → ℝ) :
   rw [abs_le]
   constructor <;> linarith
 
-/-- Single coordinate is dominated by the ℓ2 norm (plain form, not
-the difference form of `BlockSmooth.coord_le_l2`). -/
+/-- Одна координата доминируется нормой ℓ2 (простая форма, а не
+форма разности из `BlockSmooth.coord_le_l2`). -/
 theorem coord_abs_le_l2 (r : V → ℝ) (v : V) :
     |r v| ≤ Real.sqrt (∑ w, r w ^ 2) := by
   have h1 : r v ^ 2 ≤ ∑ w, r w ^ 2 :=
@@ -171,10 +171,10 @@ theorem coord_abs_le_l2 (r : V → ℝ) (v : V) :
 
 /-! ## (a) RMSNorm atom: unconditional G·(n+1)/ε -/
 
-/-- Generic coordinate bound for ε-floored normalization:
-`|a/dx − b/dy| ≤ |a−b|/ε + S/ε`, given the coordinate-split identity,
-saturation `|b| ≤ n·dy`, denominator shift `|dy−dx| ≤ S/n` (n > 0),
-and the ε-floor `ε ≤ dx`. -/
+/-- Общая оценка координаты для нормализации с ε-полом:
+`|a/dx − b/dy| ≤ |a−b|/ε + S/ε` при данном тождестве разбиения координат,
+насыщении `|b| ≤ n·dy`, сдвиге знаменателя `|dy−dx| ≤ S/n` (n > 0)
+и ε-поле `ε ≤ dx`. -/
 theorem coord_norm_bound {a b dx dy S n : ℝ} (hdx : 0 < dx)
     (hdy : 0 < dy) (hex : ε ≤ dx) (hε : 0 < ε)
     (hsplit : a / dx - b / dy = (a - b) / dx + b * (dy - dx) / (dx * dy))
@@ -209,8 +209,8 @@ section RMS
 
 variable [Nonempty V]
 
-/-- RMSNorm denominator: `‖x‖₂/√n + ε` (HAGI_v2 ε-floor semantics,
-`hagi/lm.py` — rms-scale normalization with an ε floor). -/
+/-- Знаменатель RMSNorm: `‖x‖₂/√n + ε` (семантика ε-пола HAGI_v2,
+`hagi/lm.py` — нормализация на rms-шкалу с ε-полом). -/
 noncomputable def rmsDen (ε : ℝ) (x : V → ℝ) : ℝ :=
   Real.sqrt (∑ v, x v ^ 2) / Real.sqrt (Fintype.card V) + ε
 
@@ -218,9 +218,9 @@ noncomputable def rmsDen (ε : ℝ) (x : V → ℝ) : ℝ :=
 noncomputable def rmsN (ε : ℝ) (x : V → ℝ) (v : V) : ℝ :=
   x v / rmsDen ε x
 
-/-- The RMSNorm atom is GLOBAL ℓ1-Lipschitz with the unconditional
-constant `(n+1)/ε` — no boundedness premise on the inputs: the
-saturation bound `|y_v| ≤ √n·dy` caps the weight-shift leg. -/
+/-- Атом RMSNorm ГЛОБАЛЬНО ℓ1-Липшиц с безусловной
+константой `(n+1)/ε` — без посылки ограниченности входов: оценка
+насыщения `|y_v| ≤ √n·dy` ограничивает звено сдвига весов. -/
 theorem rmsN_l1_lip (ε : ℝ) (hε : 0 < ε) (x y : V → ℝ) :
     (∑ v, |rmsN ε x v - rmsN ε y v|)
       ≤ ((Fintype.card V : ℝ) + 1) / ε * (∑ v, |x v - y v|) := by
@@ -303,10 +303,10 @@ theorem rmsN_l1_lip (ε : ℝ) (hε : 0 < ε) (x y : V → ℝ) :
           ring
         nlinarith [hmono]
 
-/-- CertifiedBlock for the RMSNorm atom (attn = id, norm = g·rmsN ε):
-`hLip` DERIVED with lip = `1 + G·(n+1)/ε` (residual + derived norm
-constant), `hCausal` DERIVED (positional dependence only).
-Gain bounded by G coordinatewise. -/
+/-- CertifiedBlock для атома RMSNorm (attn = id, norm = g·rmsN ε):
+`hLip` ВЫВЕДЕН с lip = `1 + G·(n+1)/ε` (residual + выведенная константа
+нормы), `hCausal` ВЫВЕДЕН (только позиционная зависимость).
+Выигрыш ограничен G покоординатно. -/
 noncomputable def certifiedRMSNorm (g : V → ℝ) (G : ℝ≥0) (ε : ℝ)
     (hε : 0 < ε) (hg : ∀ v, |g v| ≤ (G : ℝ)) :
     Hagi.Model.LMCompose.CertifiedBlock V where
@@ -391,8 +391,8 @@ end RMS
 /-- ReLU activation (explicit branch). -/
 noncomputable def relu (z : ℝ) : ℝ := if 0 ≤ z then z else 0
 
-/-- ReLU is 1-Lipschitz coordinatewise (4-case split; no ReLU lemma
-in the corpus — NormAct has swish only). -/
+/-- ReLU 1-Липшиц покоординатно (разбор 4 случаев; леммы о ReLU
+в корпусе нет — NormAct имеет только swish). -/
 theorem relu_lip_abs (a b : ℝ) :
     |relu a - relu b| ≤ |a - b| := by
   unfold relu
@@ -409,17 +409,17 @@ theorem relu_lip_abs (a b : ℝ) :
     · rw [if_neg ha, if_neg hb, sub_self, abs_zero]
       exact abs_nonneg _
 
-/-- MLP atom: `x ↦ W₂ · relu (W₁ · x)` with matrices as plain
-`V → V → ℝ` functions (KISS: no Matrix type needed for the ℓ1
+/-- Атом MLP: `x ↦ W₂ · relu (W₁ · x)` с матрицами как обычные
+функции `V → V → ℝ` (KISS: тип Matrix для оценки ℓ1 не нужен).
 estimate). -/
 noncomputable def mlpApply (W₁ W₂ : V → V → ℝ) (x : V → ℝ) (v : V) : ℝ :=
   ∑ j, W₂ v j * relu (∑ k, W₁ j k * x k)
 
-/-- The MLP atom is ℓ1-Lipschitz with constant
-`√n·‖W₂‖_F·‖W₁‖_F`: per-layer chain of row Cauchy–Schwarz
-(`Finset.sum_mul_sq_le_sq_mul_sq`, mechanic — first-layer
-Frobenius leg CITED from `BlockSmooth.linear_lipschitz_frobenius`
-style), relu 1-Lip, and ℓ2→ℓ1 bridges. -/
+/-- Атом MLP ℓ1-Липшиц с константой
+`√n·‖W₂‖_F·‖W₁‖_F`: цепочка по слоям из построчного Коши–Буняковского
+(`Finset.sum_mul_sq_le_sq_mul_sq`, механика — звено Фробениуса первого слоя
+ЦИТИРУЕТСЯ в стиле `BlockSmooth.linear_lipschitz_frobenius`),
+relu 1-Липшиц и мостов ℓ2→ℓ1. -/
 theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
     (∑ v, |mlpApply W₁ W₂ x v - mlpApply W₁ W₂ y v|)
       ≤ Real.sqrt (Fintype.card V)
@@ -632,9 +632,9 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun k _ => mul_comm _ _
 
-/-- CertifiedBlock for the MLP atom (attn = id, norm = mlpApply):
-`hLip` DERIVED with lip = `1 + √n·‖W₂‖_F·‖W₁‖_F` (residual +
-derived MLP constant), `hCausal` DERIVED (positional). -/
+/-- CertifiedBlock для атома MLP (attn = id, norm = mlpApply):
+`hLip` ВЫВЕДЕН с lip = `1 + √n·‖W₂‖_F·‖W₁‖_F` (residual +
+выведенная константа MLP), `hCausal` ВЫВЕДЕН (позиционный). -/
 noncomputable def certifiedMLP (W₁ W₂ : V → V → ℝ) :
     Hagi.Model.LMCompose.CertifiedBlock V where
   attn := fun x t => x t
@@ -715,8 +715,8 @@ noncomputable def certifiedMLP (W₁ W₂ : V → V → ℝ) :
 
 /-! ## (c) Bounded-weight causal attention atom: lip = 2 -/
 
-/-- Geometric-decay attention weight `w k = (1/2)^(k+1)` (row sum
-≤ 1 — convex combination; column sum ≤ 1 — geometric tail). -/
+/-- Вес внимания с геометрическим затуханием `w k = (1/2)^(k+1)` (сумма строк
+≤ 1 — выпуклая комбинация; сумма столбцов ≤ 1 — геометрический хвост). -/
 noncomputable def attW (k : ℕ) : ℝ := (2:ℝ)⁻¹ ^ (k + 1)
 
 /-- Exact geometric partial sum for the decay weights. -/
@@ -732,13 +732,13 @@ theorem attW_sum_eq (m : ℕ) :
       unfold attW
       linarith
 
-/-- Causal aggregator with geometric-decay weights: position `t`
-reads positions `i ≤ t` only. -/
+/-- Агрегатор с причинами и весами геометрического затухания: позиция `t`
+читает только позиции `i ≤ t`. -/
 noncomputable def attAgg (x : ℕ → V → ℝ) (t : ℕ) (v : V) : ℝ :=
   ∑ i ∈ Finset.range (t + 1), attW (t - i) * x i v
 
-/-- Triangular interchange + geometric tail: the weighted prefix sum
-with column sums ≤ 1 is dominated by the unweighted prefix sum. -/
+/-- Треугольный обмен + геометрический хвост: взвешенная префиксная сумма
+с суммами столбцов ≤ 1 доминируется невзвешенной префиксной суммой. -/
 theorem attAgg_tri (D : ℕ → ℝ) (hD : ∀ i, 0 ≤ D i) (t : ℕ) :
     (∑ s ∈ Finset.range (t + 1),
         ∑ i ∈ Finset.range (s + 1), attW (s - i) * D i)
@@ -800,10 +800,10 @@ theorem attAgg_tri (D : ℕ → ℝ) (hD : ∀ i, 0 ≤ D i) (t : ℕ) :
         zero_le_one
   nlinarith [h1, hD i]
 
-/-- CertifiedBlock for the bounded-weight causal attention atom
-(attn = attAgg, norm = id): `hLip` DERIVED with lip = 2
-(residual + column-sum ≤ 1 contraction), `hCausal` DERIVED
-(support `i ≤ t` only). -/
+/-- CertifiedBlock для атома причинного внимания с ограниченными весами
+(attn = attAgg, norm = id): `hLip` ВЫВЕДЕН с lip = 2
+(residual + сжатие с суммой столбцов ≤ 1), `hCausal` ВЫВЕДЕН
+(носитель только `i ≤ t`). -/
 noncomputable def certifiedConvAtt : Hagi.Model.LMCompose.CertifiedBlock V where
   attn := attAgg
   norm := fun z v => z v
@@ -897,36 +897,36 @@ noncomputable def certifiedConvAtt : Hagi.Model.LMCompose.CertifiedBlock V where
       exact Finset.sum_congr rfl fun i hi => by rw [hfun i hi]
     rw [hxA, hfun t (Finset.mem_range.mpr (Nat.lt_succ_self t))]
 
-/-! ## (d) x-Dependent attention scoring under a certified value
-bound -/
+/-! ## (d) Скоринг внимания, зависящий от x, при сертифицированной оценке
+значений -/
 
 variable {n : ℕ}
 
-/-- Value projection `valProj A u = A • u` applied to one context
-vector (row `A v`, inner product with `u`). -/
+/-- Проекция значений `valProj A u = A • u`, применённая к одному вектору
+контекста (строка `A v`, скалярное произведение с `u`). -/
 def attnXDepVal (A : V → V → ℝ) (u : V → ℝ) (v : V) : ℝ :=
   ∑ q, A v q * u q
 
-/-- x-Dependent attention output: at the query position, convex
-weights `w x` (e.g. the softmax of x-dependent scores) over the
-context `Fin n`, values `A • x i`. -/
+/-- Выход внимания, зависящего от x: на позиции запроса выпуклые
+веса `w x` (например, softmax от зависящих от x скоров) по
+контексту `Fin n`, значения `A • x i`. -/
 def attnXDepOut (A : V → V → ℝ) (w : (Fin n → V → ℝ) → Fin n → ℝ)
     (x : Fin n → V → ℝ) (v : V) : ℝ :=
   ∑ i, w x i * attnXDepVal A (x i) v
 
-/-- **x-Dependent attention is Lipschitz under a certified value
-bound**: with convex x-dependent
-weights `w x` (nonneg, sum 1), value operator bound
-`‖A u − A z‖₁ ≤ B_V·‖u − z‖₁`, input radius `‖x i‖₁ ≤ R_x`, and
-weight stability `‖w(x) − w(y)‖₁ ≤ L_w·‖x − y‖₁`, the attention
-output is Lipschitz with the DERIVED constant
-`B_V·(1 + L_w·R_x)` — the classical two-leg decomposition:
-weight-shift `≤ (Σ|Δw|)·B_V·R_x`, value-shift `≤ B_V·d` (convexity
-`Σ w = 1`). Without the value bound the map is NOT globally
-Lipschitz (see the module Limits); the radius is exactly the
-domain-bounded carrier required. Weight stability with
-`L_w = 2·L_s` follows from score Lipschitzness via the softmax
-TV-bound `‖sm a − sm b‖₁ ≤ 2‖a − b‖∞` (cited, not reproved). -/
+/-- **Внимание, зависящее от x, Липшиц при сертифицированной оценке
+значений**: при выпуклых зависящих от x весах
+`w x` (неотрицательны, сумма 1), оценке оператора значений
+`‖A u − A z‖₁ ≤ B_V·‖u − z‖₁`, радиусе входа `‖x i‖₁ ≤ R_x` и
+устойчивости весов `‖w(x) − w(y)‖₁ ≤ L_w·‖x − y‖₁` выход внимания
+Липшиц с ВЫВЕДЕННОЙ константой
+`B_V·(1 + L_w·R_x)` — классическое разложение на два звена:
+сдвиг весов `≤ (Σ|Δw|)·B_V·R_x`, сдвиг значений `≤ B_V·d` (выпуклость
+`Σ w = 1`).  Без оценки значений отображение НЕ глобально
+Липшиц (см. Ограничения модуля); радиус — в точности
+требуемый носитель на ограниченном домене.  Устойчивость весов с
+`L_w = 2·L_s` следует из липшицевости скоров через оценку
+TV для softmax `‖sm a − sm b‖₁ ≤ 2‖a − b‖∞` (цитируется, не перепроверяется). -/
 theorem attn_xdep_lipschitz
     (A : V → V → ℝ) (w : (Fin n → V → ℝ) → Fin n → ℝ)
     (x y : Fin n → V → ℝ)
@@ -1033,43 +1033,43 @@ end Hagi.Theory.BlockLipschitz
 /-! ## BlockSmooth — coordinate/L2 geometry aux (ns Hagi.Theory.BlockSmooth preserved) -/
 
 /-!
-# BlockSmooth — derived Lipschitz constants for the linear-block
-softmax-CE head
+# BlockSmooth — выведенные константы Липшица для head softmax-CE
+на линейном блоке
 
-The empirical premises `h_emp_smooth` / `h_emp_lip` (Lipschitz
-constant of the loss taken as MEASURED) hide that for the canonical
-model class — a linear block `W` followed by the CE head
-(`Hagi.Model.SoftmaxHead.headCE` at `LogitMap.ident`, i.e.
-`Hagi.ceOneHot`) — the constant is DERIVABLE from first principles:
+Эмпирические посылки `h_emp_smooth` / `h_emp_lip` (константа Липшица
+loss, взятая как ИЗМЕРЕННАЯ) скрывают то, что для канонического
+класса моделей — линейный блок `W` с последующим head CE
+(`Hagi.Model.SoftmaxHead.headCE` при `LogitMap.ident`, т.е.
+`Hagi.ceOneHot`) — константа ВЫВОДИМА из первых принципов:
 
-* linear block: `‖W.mulVec x − W.mulVec y‖₂ ≤ ‖W‖_F · ‖x − y‖₂`
-  (`linear_lipschitz_frobenius`), with `‖·‖_F` the Frobenius norm
-  (per-row Cauchy–Schwarz);
-* softmax-CE head: `L_soft = 2`, the frozen sup-norm contraction
-  estimate `Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`
+* линейный блок: `‖W.mulVec x − W.mulVec y‖₂ ≤ ‖W‖_F · ‖x − y‖₂`
+   (`linear_lipschitz_frobenius`), где `‖·‖_F` — норма Фробениуса
+   (построчный Коши–Буняковский);
+* head softmax-CE: `L_soft = 2`, замороженная оценка сжатия в sup-норме
+  `Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`
   (`headCE_abs_sub_le_of_l2`);
-* composition (chain rule in constant form): `blockCE_lipschitz`
-  gives `L = L_soft · ‖W‖_F = 2·‖W‖_F`.
+* композиция (правило цепочки в форме констант): `blockCE_lipschitz`
+  даёт `L = L_soft · ‖W‖_F = 2·‖W‖_F`.
 
-The consumption theorem `quant_loss_bridge_derived` is the
-premise-free derived variant of `Hagi.Research.Legacy.TopLevel.quant_loss_bridge`
-(whose `hlip`/kappa premise is its own documented "h_emp_lip-style
-premise"): quantizing a linear block with componentwise error `D`
-changes the CE of its output by at most `2·D·√(m·n)·‖x‖₂`, with the
-explicit weight-space constant `kappa = 2·‖x‖₂`
+Теорема потребления `quant_loss_bridge_derived` — выведенный вариант
+без посылок `Hagi.Research.Legacy.TopLevel.quant_loss_bridge`
+(чья посылка `hlip`/kappa — её собственная документированная «посылка в стиле
+h_emp_lip»): квантование линейного блока с покомпонентной ошибкой `D`
+меняет CE его выхода не более чем на `2·D·√(m·n)·‖x‖₂` с явной
+константой в пространстве весов `kappa = 2·‖x‖₂`
 (`blockCE_weight_lipschitz`).
 
-## Limits (what this derivation does NOT cover)
+## Ограничения (чего этот вывод НЕ покрывает)
 
-- Only the linear-block + ident-CE class. Arbitrary trunks (attention,
-  RoPE, nonlinear stacks) keep their abstract `h_emp_smooth` /
-  `h_emp_lip` premises — for those, `Hagi.Unified.lip_energy_from_gradient`
-  (DerivAlong bridge) still needs a measured `κ = sup‖∇E‖`.
-- Frobenius is an upper bound of the ℓ2 operator norm
-  (`‖W‖₂ ≤ ‖W‖_F`); the exact op-norm `mulVec` lemma is absent from the
-  pinned-version Mathlib, so the derivation uses the elementary Frobenius bound.
-- `L_soft = 2` is the frozen in-repo estimate (sup-norm contraction),
-  not the tight Euclidean constant.
+- Только класс линейный блок + ident-CE.  Произвольные стволы (внимание,
+   RoPE, нелинейные стеки) сохраняют абстрактные посылки `h_emp_smooth` /
+   `h_emp_lip` — для них `Hagi.Unified.lip_energy_from_gradient`
+   (мост DerivAlong) по-прежнему требует измеренного `κ = sup‖∇E‖`.
+- Фробениус — верхняя оценка ℓ2-операторной нормы
+   (`‖W‖₂ ≤ ‖W‖_F`); точная лемма об оп-норме `mulVec` отсутствует в
+   Mathlib закреплённой версии, поэтому вывод использует элементарную оценку Фробениуса.
+- `L_soft = 2` — замороженная внутрирепозиторная оценка (сжатие в sup-норме),
+   а не точная евклидова константа.
 -/
 
 set_option relaxedAutoImplicit false
@@ -1080,8 +1080,8 @@ open scoped BigOperators
 
 variable {V : Type} [Fintype V]
 
-/-- A single coordinate is dominated by the ℓ2 norm of the vector
-(sqrt-sum style). -/
+/-- Одна координата доминируется нормой ℓ2 вектора
+(в стиле суммы корней). -/
 theorem coord_le_l2 (z y : V → ℝ) (v : V) :
     |z v - y v| ≤ Real.sqrt (∑ w, (z w - y w) ^ 2) := by
   have h1 : (z v - y v) ^ 2 ≤ ∑ w, (z w - y w) ^ 2 :=
@@ -1093,11 +1093,11 @@ theorem coord_le_l2 (z y : V → ℝ) (v : V) :
 
 /-! ## (a) The linear block: Lipschitz = (Frobenius) matrix norm -/
 
-/-- The linear block `W.mulVec ·` is Lipschitz with the Frobenius
-constant: `‖W.mulVec x − W.mulVec y‖₂ ≤ ‖W‖_F · ‖x − y‖₂` in the
-explicit sqrt-sum norm style of the quantization bridges. Frobenius
-dominates the ℓ2 operator norm, so this is an honest (not tight)
-`L`-formula. -/
+/-- Линейный блок `W.mulVec ·` Липшиц с константой
+Фробениуса: `‖W.mulVec x − W.mulVec y‖₂ ≤ ‖W‖_F · ‖x − y‖₂` в явном
+стиле нормы суммы корней из мостов квантования.  Фробениус
+доминирует ℓ2-операторную норму, поэтому это честная (не точная)
+формула для `L`. -/
 theorem linear_lipschitz_frobenius
     (W : Matrix V (Fin n) ℝ) (x y : Fin n → ℝ) :
     Real.sqrt (∑ i : V, (W.mulVec x i - W.mulVec y i) ^ 2)
@@ -1140,11 +1140,11 @@ variable [Nonempty V] {n : ℕ}
 
 /-! ## (b) The softmax-CE head: L_soft = 2 -/
 
-/-- The softmax-CE head is 2-Lipschitz in the ℓ2 norm of the logits:
-`|headCE .ident t z − headCE .ident t y| ≤ 2·‖z − y‖₂`. This is the
-Euclidean form of the frozen sup-norm contraction estimate
-(`headCE_le_of_abs_sub_le`), applied symmetrically. The constant
-`L_soft = 2` is the derived softmax-head Lipschitz constant. -/
+/-- Head softmax-CE 2-Липшиц в норме ℓ2 логитов:
+`|headCE .ident t z − headCE .ident t y| ≤ 2·‖z − y‖₂`.  Это
+евклидова форма замороженной оценки сжатия в sup-норме
+(`headCE_le_of_abs_sub_le`), применённая симметрично.  Константа
+`L_soft = 2` — выведенная константа Липшица softmax-head. -/
 theorem headCE_abs_sub_le_of_l2 (t : V) (z y : V → ℝ) :
     |Hagi.Model.SoftmaxHead.headCE .ident t z
       - Hagi.Model.SoftmaxHead.headCE .ident t y|
@@ -1162,11 +1162,11 @@ theorem headCE_abs_sub_le_of_l2 (t : V) (z y : V → ℝ) :
 
 /-! ## (c) The composition bound: L = L_soft · ‖W‖_F -/
 
-/-- The composition bound (chain rule in constant form): the CE of a
-linear block's output is `2·‖W‖_F`-Lipschitz in the block input —
-`L_soft · L_lin` with `L_soft = 2` and `L_lin = ‖W‖_F`. This is the
-block-level smoothness constant derived from first principles for the
-linear + softmax-CE class. -/
+/-- Оценка композиции (правило цепочки в форме констант): CE выхода
+линейного блока `2·‖W‖_F`-Липшиц по входу блока —
+`L_soft · L_lin` с `L_soft = 2` и `L_lin = ‖W‖_F`.  Это константа
+гладкости на уровне блока, выведенная из первых принципов для класса
+линейный + softmax-CE. -/
 theorem blockCE_lipschitz (t : V) (W : Matrix V (Fin n) ℝ)
     (x y : Fin n → ℝ) :
     |Hagi.Model.SoftmaxHead.headCE .ident t (W.mulVec x)
@@ -1187,11 +1187,11 @@ theorem blockCE_lipschitz (t : V) (W : Matrix V (Fin n) ℝ)
 
 /-! ## (d) The weight-space constant: kappa = 2·‖x‖₂ -/
 
-/-- The CE of a linear block's output is Lipschitz in the WEIGHTS with
-the explicit constant `kappa = 2·‖x‖₂`:
-`|CE t (W.mulVec x) − CE t (V.mulVec x)| ≤ 2·‖x‖₂·‖W − V‖_F`. This
-discharges the `h_emp_lip`-style premise (measured `κ` of the loss)
-for the linear + softmax-CE class with a derived formula. -/
+/-- CE выхода линейного блока Липшиц по ВЕСАМ с
+явной константой `kappa = 2·‖x‖₂`:
+`|CE t (W.mulVec x) − CE t (V.mulVec x)| ≤ 2·‖x‖₂·‖W − V‖_F`.  Это
+разряжает посылку в стиле `h_emp_lip` (измеренный `κ` loss)
+для класса линейный + softmax-CE выведенной формулой. -/
 theorem blockCE_weight_lipschitz (t : V) (W V' : Matrix V (Fin n) ℝ)
     (x : Fin n → ℝ) :
     |Hagi.Model.SoftmaxHead.headCE .ident t (W.mulVec x)
@@ -1239,17 +1239,17 @@ theorem blockCE_weight_lipschitz (t : V) (W V' : Matrix V (Fin n) ℝ)
 
 /-! ## (e) Consumption: the derived quantization-loss bridge -/
 
-/-- **The derived quantization→loss bridge**: if
-every weight of an `m×n` linear block feeding the CE head is rounded
-with componentwise error at most `D`, then the CE of the block output
-changes by at most
+/-- **Выведенный мост квантование→loss**: если
+каждый вес `m×n` линейного блока, питающего head CE, округлён
+с покомпонентной ошибкой не более `D`, то CE выхода блока
+меняется не более чем на
 
   `|CE t (Wq.mulVec x) − CE t (W.mulVec x)| ≤ 2 · D · √(m·n) · ‖x‖₂`,
 
-with NO Lipschitz premise: the `hlip`/`kappa` hypothesis of
-`Hagi.Research.Legacy.TopLevel.quant_loss_bridge` (its documented h_emp_lip-style
-premise) is DERIVED here with `kappa = 2` for the linear-block +
-softmax-CE head. Limits: linear/ident-CE class only; Frobenius bound. -/
+БЕЗ посылки Липшица: гипотеза `hlip`/`kappa`
+`Hagi.Research.Legacy.TopLevel.quant_loss_bridge` (её документированная посылка в стиле h_emp_lip)
+ВЫВЕДЕНА здесь с `kappa = 2` для линейного блока +
+head softmax-CE.  Ограничения: только класс линейный/ident-CE; оценка Фробениуса. -/
 theorem quant_loss_bridge_derived (t : V) (W Wq : Matrix V (Fin n) ℝ)
     (x : Fin n → ℝ) (D : ℝ) (hD : 0 ≤ D)
     (hres : ∀ i j, |Wq i j - W i j| ≤ D) :

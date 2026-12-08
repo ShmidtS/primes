@@ -1,10 +1,9 @@
-# PREMISES-STATUS — открытые посылки
+# PREMISES-STATUS — открытые посылки и маршруты их разрядки
 
-Источники: `scripts/assumptions.lock` (проверка AssumptionScan
-против кода), `scripts/premise_registry.toml` (типизированный
-реестр, PremiseRegistry). Элементы списка ниже — премисы, которые ЕЩЁ
-ОТКРЫТЫ (не доказаны в Hagi). Полный бюджет: 106 h_emp-binders по
-36 файлам + 11 operational + 11 unprefixed.
+> Назначение: перечень посылок Hagi, которые ещё открыты (не доказаны в Lean), с классом, блокируемыми файлами и условием разрядки.
+> Источник истины: `scripts/assumptions.lock` (проверка AssumptionScan против кода) и `scripts/premise_registry.toml` (типизированный реестр, PremiseRegistry); регенерируется/сверяется скриптами, вручную не правится.
+
+Полный бюджет: 106 h_emp-binders по 36 файлам + 11 operational + 11 unprefixed.
 
 ## Классификация
 

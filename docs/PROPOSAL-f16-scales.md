@@ -1,38 +1,52 @@
-# PROPOSAL 41 — f16 per-row scales: −24 % export bytes for +0.0001 nat
+# PROPOSAL 41 — f16-масштабы на строку: −24 % байт экспорта за +0.0001 nat
 
-Measured on the real `quantize_model` path (`scripts/ab_entropy_weights.py`, 60
-steps, bits = 2, 21 480 weights):
+> Назначение: перевести построчные масштабы на половинную точность.
+> Источник истины: измерения scripts/ab_entropy_weights.py на реальном пути quantize_model и доказательство ResidualVQ.fisher_optimal_scale.
 
-- **item**: levels `Q.size·2/8`; **bytes**: 5 370; **share**: 53 %; **bit/weight**: 2.00
-- **item**: scales, float32 per row (24 weights); **bytes**: 4 804; **share**: **47 %**; **bit/weight**: 1.79
-- **item**: export; **bytes**: 10 174; **share**: 100 %; **bit/weight**: 3.79
+## Измерения
 
-Scales, not levels, dominate a narrow model. Casting the scales to float16:
+Измерено на реальном пути `quantize_model` (`scripts/ab_entropy_weights.py`, 60
+шагов, bits = 2, 21 480 весов):
 
-- **scales**: float32; **export**: 10 174 B; **OOS CE**: 3.0326
-- **scales**: **float16**; **export**: **7 772 B (−24 %)**; **OOS CE**: **3.0327 (+0.0001)**
+| позиция | байты | доля | бит/вес |
+| --- | --- | --- | --- |
+| уровни `Q.size·2/8` | 5 370 | 53 % | 2.00 |
+| масштабы, float32 на строку (24 веса) | 4 804 | **47 %** | 1.79 |
+| экспорт | 10 174 | 100 % | 3.79 |
 
-Level entropy coding would give only −3 % (level histogram 0.447/0.288/0.265,
-H = 1.538 vs 1.585 bit/weight) — which is why PROPOSAL 37 was reverted: it
-optimised the 53 % that cannot shrink, while paying CE.
+В узкой модели доминируют масштабы, а не уровни. Приведение масштабов к float16:
 
-## Why the scale stays Fisher-optimal
+| масштабы | экспорт | CE вне выборки |
+| --- | --- | --- |
+| float32 | 10 174 B | 3.0326 |
+| **float16** | **7 772 B (−24 %)** | **3.0327 (+0.0001)** |
 
-`ResidualVQ.fisher_optimal_scale`: the optimal scale for fixed levels is
-`s* = Σ I w q / Σ I q²`; f16 has 10 mantissa bits, so the relative error of
-`s*` is ≤ 2⁻¹¹ ≈ 5e-4 — far below the quantisation error of the levels
-(≈ Δ/√12 with Δ = 2s/3). Measured: +0.0001 nat.
+Энтропийное кодирование уровней дало бы только −3 % (гистограмма уровней
+0.447/0.288/0.265, H = 1.538 против 1.585 бит/вес) — поэтому PROPOSAL 37 был
+откат: он оптимизировал те 53 %, которые не сжимаются, платя CE.
 
-## Patch
+## Формулы и якоря Lean
+
+Почему масштаб остаётся оптимальным по Фишеру
+
+`ResidualVQ.fisher_optimal_scale`: оптимальный масштаб при фиксированных
+уровнях — `s* = Σ I w q / Σ I q²`; в f16 10 бит мантиссы, поэтому
+относительная ошибка `s*` ≤ 2⁻¹¹ ≈ 5e-4 — далеко ниже ошибки квантования
+уровней (≈ Δ/√12 при Δ = 2s/3). Измерено: +0.0001 nat.
+
+## Ссылки на код
+
+Патч:
 
 ```python
 # optimal_lm.quant_per_row, where scs is produced:
 scs = scs.astype(np.float16)                 # was float32
 # dequant_per_row already casts: par["scales"][:, None].astype(np.float64)
 ```
-`nbytes` follows automatically (`par["scales"].nbytes`). Trajectory-neutral.
+`nbytes` следует автоматически (`par["scales"].nbytes`). Нейтрально для
+траектории.
 
-## Test
+### Тест
 
 ```python
 def test_f16_scales_save_bytes_and_ce():
@@ -41,3 +55,7 @@ def test_f16_scales_save_bytes_and_ce():
     assert b16 < 0.8 * b32                      # measured −24 %
     assert abs(ce(q16) - ce(q32)) < 0.005       # measured +0.0001
 ```
+
+## Статус и условия повторного одобрения
+
+В коде, только в бенчмарке (LIVE bench-only).

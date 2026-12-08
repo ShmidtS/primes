@@ -5,42 +5,42 @@ import Hagi.Probability.FreedmanMarkov
 import Hagi.Probability.StochasticSafeStep
 
 /-!
-# Unified concentration radius/confidence API
+# Единый API радиуса/доверия концентрации
 
-One parameterized `radius`/`confidence` pair for the Hoeffding mean-tail
-family, with the canonical theorem chain routed through it and comparison
-lemmas fixing the strongest–weakest spine of the tree's concentration
-statements:
+Одна параметризованная пара `radius`/`confidence` для семейства хвостов среднего
+по Хёфдингу, с канонической цепочкой теорем, проведённой через неё, и леммами
+сравнения, фиксирующими сильнейший–слабейший хребет утверждений о концентрации
+дерева:
 
-* `concConfidence ε n = exp(−2nε²)` — the CANONICAL one-sided [0,1]
-  mean-tail confidence (`hoeffding_mean_tail`, the exponent backing the Python gate);
-* `concConfidenceTwoSided ε n = 2·exp(−2nε²)` — canonical two-sided;
-* `concRadius δ n = sqrt(log(1/δ)/(2n))` — the matching radius, with the
-  duality `concRadius_valid`;
-* `concConfidence_pm1_rescale` — the gate's [−1,1] form
-  `exp(−nη²/2)` IS `concConfidence (η/2) n` (radius doubles on the
-  [−1,1] scale);
-* `hoeffdingBridge_weaker` — the deleted (b9fba226) weaker leaf
-  `exp(−t²/(2n²))` followed from the canonical `exp(−2t²/n)`; kept
-  as comparison evidence.
+* `concConfidence ε n = exp(−2nε²)` — КАНОНИЧЕСКОЕ одностороннее доверие [0,1]
+  для хвоста среднего (`hoeffding_mean_tail`, экспонента, стоящая за гейтом Python);
+* `concConfidenceTwoSided ε n = 2·exp(−2nε²)` — каноническое двустороннее;
+* `concRadius δ n = sqrt(log(1/δ)/(2n))` — соответствующий радиус с
+  двойственностью `concRadius_valid`;
+* `concConfidence_pm1_rescale` — форма гейта [−1,1]:
+  `exp(−nη²/2)` ЕСТЬ `concConfidence (η/2) n` (радиус удваивается на
+  шкале [−1,1]);
+* `hoeffdingBridge_weaker` — удалённый (b9fba226) более слабый лист
+  `exp(−t²/(2n²))` следовал из канонического `exp(−2t²/n)`; сохранён
+  как свидетельство сравнения.
 -/
 
 namespace Hagi.Probability
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- One-sided [0,1] Hoeffding mean-tail confidence: `concConfidence ε n
+/-- Одностороннее доверие Хёфдинга [0,1] для хвоста среднего: `concConfidence ε n
 = exp(−2nε²)`, the canonical exponent of `hoeffding_mean_tail`. -/
 noncomputable def concConfidence (eps : ℝ) (n : ℕ) : ℝ :=
   Real.exp (-2 * (n : ℝ) * eps ^ 2)
 
-/-- Two-sided [0,1] Hoeffding confidence: `2·exp(−2nε²)` (union of both
-tails, `hoeffding_two_sided`). -/
+/-- Двустороннее доверие Хёфдинга [0,1]: `2·exp(−2nε²)` (объединение обоих
+хвостов, `hoeffding_two_sided`). -/
 noncomputable def concConfidenceTwoSided (eps : ℝ) (n : ℕ) : ℝ :=
   2 * concConfidence eps n
 
-/-- Radius of the canonical one-sided confidence: the smallest ε at
-which `concConfidence ε n ≤ δ`, `concRadius δ n =
+/-- Радиус канонического одностороннего доверия: наименьшее ε, при
+котором `concConfidence ε n ≤ δ`; `concRadius δ n =
 sqrt(log(1/δ)/(2n))`. -/
 noncomputable def concRadius (delta : ℝ) (n : ℕ) : ℝ :=
   Real.sqrt (Real.log (1 / delta) / (2 * (n : ℝ)))
@@ -57,8 +57,8 @@ theorem concRadius_nonneg (delta : ℝ) (n : ℕ) : 0 ≤ concRadius delta n := 
   unfold concRadius
   exact Real.sqrt_nonneg _
 
-/-- Duality: at the radius, the canonical confidence fits the budget
-(`concConfidence (concRadius δ n) n ≤ δ` for `0 < δ < 1`, `n > 0`). -/
+/-- Двойственность: на радиусе каноническое доверие помещается в бюджет
+(`concConfidence (concRadius δ n) n ≤ δ` при `0 < δ < 1`, `n > 0`). -/
 theorem concRadius_valid {delta : ℝ} {n : ℕ} (hdelta : 0 < delta)
     (hdelta1 : delta < 1) (hn : 0 < n) :
     concConfidence (concRadius delta n) n ≤ delta := by
@@ -78,8 +78,8 @@ theorem concRadius_valid {delta : ℝ} {n : ℕ} (hdelta : 0 < delta)
     field_simp
   rw [hed]
 
-/-- Canonical confidence is a confidence: strictly below 1 for any
-positive radius and sample size. -/
+/-- Каноническое доверие есть доверие: строго ниже 1 для любого
+положительного радиуса и размера выборки. -/
 theorem concConfidence_lt_one {eps : ℝ} {n : ℕ} (heps : 0 < eps)
     (hn : 0 < n) : concConfidence eps n < 1 := by
   unfold concConfidence
@@ -89,7 +89,7 @@ theorem concConfidence_lt_one {eps : ℝ} {n : ℕ} (heps : 0 < eps)
 
 /-! ## Canonical theorem chain via the API -/
 
-/-- `hoeffding_mean_tail` via the unified API: the canonical mean tail
+/-- `hoeffding_mean_tail` через единый API: канонический хвост среднего
 `P(μ̂ − μ ≥ ε) ≤ concConfidence ε n`. -/
 theorem hoeffding_mean_tail_api {n : ℕ} (p : Fin n → V → ℝ)
     (hp : IsProbSys p) (X : Fin n → V → ℝ)
@@ -99,7 +99,7 @@ theorem hoeffding_mean_tail_api {n : ℕ} (p : Fin n → V → ℝ)
       ≤ concConfidence eps n :=
   hoeffding_mean_tail p hp X hX hn eps heps
 
-/-- `hoeffding_two_sided` via the unified API:
+/-- `hoeffding_two_sided` через единый API:
 `P(|μ̂ − μ| ≥ ε) ≤ concConfidenceTwoSided ε n`. -/
 theorem hoeffding_two_sided_api {n : ℕ} (p : Fin n → V → ℝ)
     (hp : IsProbSys p) (X : Fin n → V → ℝ)
@@ -111,7 +111,7 @@ theorem hoeffding_two_sided_api {n : ℕ} (p : Fin n → V → ℝ)
   unfold concConfidenceTwoSided
   exact hoeffding_two_sided p hp X hX hn eps heps
 
-/-- `cert_upper` via the unified API: the certified upper confidence
+/-- `cert_upper` через единый API: сертифицированная верхняя граница доверия
 `1 − concConfidence ε n ≤ P(ΣX − Σμ ≤ nε)`. -/
 theorem cert_upper_api {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : Fin n → V → ℝ) (hX : ∀ i v, 0 ≤ X i v ∧ X i v ≤ 1)
@@ -122,9 +122,9 @@ theorem cert_upper_api {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
 
 /-! ## Consumer-form identity lemmas -/
 
-/-- gate [−1,1] rescale form: `exp(−nη²/2) = concConfidence (η/2)
-n` — the [−1,1] radius η corresponds to [0,1] radius η/2 (radius
-doubles on the doubled scale). Backs
+/-- форма гейта с рескейлом [−1,1]: `exp(−nη²/2) = concConfidence (η/2)
+n` — радиус η на [−1,1] соответствует радиусу η/2 на [0,1] (радиус
+удваивается на удвоенной шкале).  Стоит за
 `Contracts.GatePipeline.hoeffding_pm1_two_sided`. -/
 theorem concConfidence_pm1_rescale {n : ℕ} (hn : 0 < n) (eta : ℝ) :
     Real.exp (- (n : ℝ) * eta ^ 2 / 2) = concConfidence (eta / 2) n := by
@@ -137,10 +137,10 @@ theorem concConfidence_pm1_rescale {n : ℕ} (hn : 0 < n) (eta : ℝ) :
 
 /-! ## Weaker-bridge comparison -/
 
-/-- Canonical `hoeffding_tail`/`hoeffding_mean_tail` bound `exp(−2t²/n)`
-is SMALLER for every `n ≥ 1` than the deleted weaker leaf's
-`exp(−t²/(2n²))` (exponent gap factor n/4): the canonical bound IMPLIES
-the leaf bound — the comparison evidence behind its removal. -/
+/-- Каноническая оценка `hoeffding_tail`/`hoeffding_mean_tail` `exp(−2t²/n)`
+МЕНЬШЕ для каждого `n ≥ 1`, чем `exp(−t²/(2n²))` удалённого более слабого листа
+(зазор экспонент в n/4 раз): каноническая оценка ВЛЕЧЁТ
+оценку листа — свидетельство сравнения, стоящее за его удалением. -/
 theorem hoeffdingBridge_weaker {n : ℕ} (hn : 0 < n) {t : ℝ} (_ht : 0 ≤ t) :
     Real.exp (-2 * t ^ 2 / (n : ℝ))
       ≤ Real.exp (-t ^ 2 / (2 * ((n : ℝ)) ^ 2)) := by
@@ -155,26 +155,26 @@ theorem hoeffdingBridge_weaker {n : ℕ} (hn : 0 < n) {t : ℝ} (_ht : 0 ≤ t) 
     mul_nonneg (mul_nonneg (sq_nonneg t) hnn.le) (by nlinarith)
   nlinarith [h5]
 
-/-! ## Unified premise API for the Freedman family
+/-! ## Единый API посылок для семейства Фридмана
 
-ONE premise shape for the concentration family so
-consumers take the radius from ONE place. The record below
-packages the premise tuple; the radius corollaries are
-BRIDGES (direct citations of the frozen carriers in
-the Freedman canon (`Hagi.Probability.Freedman`)), not reproofs. The regime
-split is kept honest: the variance-regime bound
-(`concRadiusVar`, `exp(−r²/(4V))` under `c·r ≤ 2·V`) and the
-all-regime mixed bound (`concRadiusMixed`, `exp(−r²/(4(V+c·r)))`)
-are SEPARATE theorems with the regime premise explicit; the
-constant-σ specialization is a lemma (`concPremise_comp_const`),
-not a merged premise field. -/
+ОДНА форма посылки для семейства концентрации, чтобы
+потребители брали радиус из ОДНОГО места.  Запись ниже
+упаковывает кортеж посылки; следствия о радиусе —
+МОСТЫ (прямые ссылки на замороженные носители в
+каноне Фридмана (`Hagi.Probability.Freedman`)), а не перепроверки. Разбиение
+режимов остаётся честным: оценка в дисперсионном режиме
+(`concRadiusVar`, `exp(−r²/(4V))` при `c·r ≤ 2·V`) и оценка
+для всех режимов (`concRadiusMixed`, `exp(−r²/(4(V+c·r)))`)
+— ОТДЕЛЬНЫЕ теоремы с явной посылкой режима; специализация
+к постоянной σ — лемма (`concPremise_comp_const`),
+а не слитое поле посылки. -/
 
-/-- The unified concentration premise: the Markov-noise
-premise tuple of the Freedman family — initial law, state kernel,
-noise increments `g`, compensator rate `v` (per-state conditional
-variance bound), horizon `T`, magnitude bound `c`, and the three
-premise laws (bounded / centered / variance-dominated). ONE shape
-covering (const `v = σ`) (actual compensator). -/
+/-- Единая посылка концентрации: кортеж посылки шума Маркова
+семейства Фридмана — начальный закон, ядро состояния,
+приращения шума `g`, скорость компенсатора `v` (условная по состоянию
+оценка дисперсии), горизонт `T`, оценка величины `c` и три
+закона посылки (ограниченность / центрированность / доминирование дисперсии).  ОДНА форма,
+покрывающая (const `v = σ`) (фактический компенсатор). -/
 structure ConcPremise (α : Type*) [Fintype α] where
   /-- initial law of the state chain -/
   initial : PMF α
@@ -200,10 +200,10 @@ structure ConcPremise (α : Type*) [Fintype α] where
   hvar : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
     pmfMean (K k a) (fun b => (g k a b) ^ 2) ≤ v k a
 
-/-- The master fixed-λ tail on the record: for λ ∈ [0, 1/c]
-and a deterministic compensator cap `V`, the Freedman tail
-`P[S_k ≥ r ∧ C_k ≤ V] ≤ exp(−λr + λ²V)`. Direct citation of the
- `history_variance_freedman_lam` on the record fields. -/
+/-- Главный хвост с фиксированным λ на записи: для λ ∈ [0, 1/c]
+и детерминированного ограничения компенсатора `V` хвост Фридмана
+`P[S_k ≥ r ∧ C_k ≤ V] ≤ exp(−λr + λ²V)`.  Прямая ссылка на
+ `history_variance_freedman_lam` на полях записи. -/
 theorem concPremise_tail_lam {α : Type*} [Fintype α] (P : ConcPremise α)
     (lam : ℝ) (hlam : 0 ≤ lam) (hclam : lam * P.c ≤ 1)
     (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 ≤ V) :
@@ -214,11 +214,11 @@ theorem concPremise_tail_lam {α : Type*} [Fintype α] (P : ConcPremise α)
   history_variance_freedman_lam P.initial P.K P.g P.v P.T P.c lam
     hlam hclam P.hbounded P.hmean P.hvar k r V hr hV
 
-/-- The variance-regime radius: in the regime `c·r ≤ 2·V`
-the λ = r/(2V) optimization gives `exp(−r²/(4V))` — NO linear
-term, strictly stronger than the mixed radius in this regime.
-Direct citation `freedman_variance_radius`. The regime
-premise is explicit: this bound is NOT available outside it. -/
+/-- Радиус в дисперсионном режиме: в режиме `c·r ≤ 2·V`
+оптимизация λ = r/(2V) даёт `exp(−r²/(4V))` — БЕЗ линейного
+члена, строго сильнее смешанного радиуса в этом режиме.
+Прямая ссылка `freedman_variance_radius`.  Посылка режима
+явна: эта оценка НЕ доступна вне его. -/
 theorem concRadiusVar {α : Type*} [Fintype α] (P : ConcPremise α)
     (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 < V) (hrc : P.c * r ≤ 2 * V) :
     pmfMean (historyLaw P.initial P.K P.T k)
@@ -228,8 +228,8 @@ theorem concRadiusVar {α : Type*} [Fintype α] (P : ConcPremise α)
   freedman_variance_radius P.initial P.K P.g P.v P.T P.c P.hc
     P.hbounded P.hmean P.hvar k r V hr hV hrc
 
-/-- The all-regime mixed radius: with NO regime premise,
-`exp(−r²/(4·(V + c·r)))`. Direct citation
+/-- Смешанный радиус для всех режимов: БЕЗ посылки режима,
+`exp(−r²/(4·(V + c·r)))`.  Прямая ссылка
 `history_additive_freedman`. -/
 theorem concRadiusMixed {α : Type*} [Fintype α] (P : ConcPremise α)
     (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 ≤ V) :
@@ -240,12 +240,12 @@ theorem concRadiusMixed {α : Type*} [Fintype α] (P : ConcPremise α)
   history_additive_freedman P.initial P.K P.g P.v P.T P.c P.hc
     P.hbounded P.hmean P.hvar k r V hr hV
 
-/-- The constant-σ regime identification (regime honesty):
-if the compensator rate is the constant `σ`, the actual
-compensator `historyCounter` at any `k` is at most `T·σ` (the
- deterministic cap). This lemma is the ONLY bridge between
-the constant-σ and compensator forms — the premise record itself
-never blurs them. -/
+/-- Отождествление режима постоянной σ (честность режимов):
+если скорость компенсатора — константа `σ`, фактический
+компенсатор `historyCounter` в любом `k` не более `T·σ` (детерминированное
+ ограничение).  Эта лемма — ЕДИНСТВЕННЫЙ мост между
+формами постоянной σ и компенсатора — сама запись посылки
+никогда их не смешивает. -/
 theorem concPremise_comp_const {α : Type*} [Fintype α] (P : ConcPremise α)
     {σ : ℝ} (hσ : 0 ≤ σ) (hv : ∀ k a, P.v k a = σ) (k : ℕ)
     (ω : History α P.T) :
@@ -254,12 +254,12 @@ theorem concPremise_comp_const {α : Type*} [Fintype α] (P : ConcPremise α)
   rw [heq, historyCounter_const]
   exact mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.min_le_right k P.T)) hσ
 
-/-- The exponent recovered through the unified API:
-at `V := T·σ` the mixed radius is exactly
-`stochastic_safe_step_whp` failure bound
-`exp(−r²/(4·(T·σ + c·r)))`. The consumers of the form take
-the radius from HERE; the Freedman canon's (`Hagi.Probability.Freedman`) own bridges stay frozen
-(pin: they carry drift semantics, not radius derivation). -/
+/-- Экспонента, восстановленная через единый API:
+при `V := T·σ` смешанный радиус — в точности оценка неудачи
+`stochastic_safe_step_whp`
+`exp(−r²/(4·(T·σ + c·r)))`.  Потребители формы берут
+радиус ОТСЮДА; собственные мосты канона Фридмана (`Hagi.Probability.Freedman`) остаются замороженными
+(закрепление: они несут семантику дрейфа, а не вывод радиуса). -/
 theorem concRadiusMixed_const {α : Type*} [Fintype α] (P : ConcPremise α)
     {σ : ℝ} (hσ : 0 ≤ σ) (k : ℕ) (r : ℝ)
     (hr : 0 < r) :
@@ -270,20 +270,20 @@ theorem concRadiusMixed_const {α : Type*} [Fintype α] (P : ConcPremise α)
   concRadiusMixed P k r ((P.T : ℝ) * σ) hr
     (mul_nonneg (Nat.cast_nonneg _) hσ)
 
-/-- The one-draw variance-form confidence: the radius of a
-single bounded centered measurement with variance at most `σ` —
-`exp(−r²/(4σ))` in the regime `c·r ≤ 2σ`. Exposed as a def so
-consumers (`noise_tail_le` and successors) take the
-single-draw radius from the unified layer. -/
+/-- Одновыборочное доверие в дисперсионной форме: радиус
+одного ограниченного центрированного измерения с дисперсией не более `σ` —
+`exp(−r²/(4σ))` в режиме `c·r ≤ 2σ`.  Выставлено как def, чтобы
+потребители (`noise_tail_le` и преемники) брали
+одновыборочный радиус из единого слоя. -/
 noncomputable def concOneDrawConfidence (σ r : ℝ) : ℝ :=
   Real.exp (-r ^ 2 / (4 * σ))
 
-/-- The one-draw variance-form tail: for a bounded centered
-`g` with variance at most `σ`, in the regime `c·r ≤ 2σ`, the
-one-sided tail obeys `P[r ≤ g] ≤ concOneDrawConfidence σ r`.
-This is the one-measurement instance of the variance-regime
-radius (`freedman_variance_radius` at `V := σ`); the λ = r/(2σ)
-optimization runs on the same carrier pair
+/-- Одновыборочный хвост в дисперсионной форме: для ограниченного центрированного
+`g` с дисперсией не более `σ` в режиме `c·r ≤ 2σ` односторонний
+хвост подчиняется `P[r ≤ g] ≤ concOneDrawConfidence σ r`.
+Это экземпляр с одним измерением радиуса в дисперсионном режиме
+(`freedman_variance_radius` при `V := σ`); оптимизация λ = r/(2σ)
+идёт на той же паре носителей
 (`pmfMean_exp_le` + `pmfMean_compensated_tail`). -/
 theorem concOneDrawRadius {Ω : Type} [Fintype Ω] (law : PMF Ω)
     (g : Ω → ℝ) (c σ r : ℝ)
@@ -331,16 +331,16 @@ theorem concOneDrawRadius {Ω : Type} [Fintype Ω] (law : PMF Ω)
   intro ω _
   simp
 
-/-- The full Freedman radius: the Bennett-chord form
-`exp(−r²/(2(V + c·r/3)))` through the unified premise record,
-with NO regime premise (the λ = r/(V+cr/3) optimization is
-admissible whenever V > 0). Direct citation
-`freedman_full`. Strictly dominates `concRadiusMixed` (constants
-4 → 2, c·r → c·r/3; equality only at c·r = 0) and is
-incomparable with the variance-regime `concRadiusVar`: the
-regime split is explicit in the comparison lemmas
-(`freedman_full_exp_le_variance_exp` at c·r/3 ≤ V,
-`freedman_variance_exp_le_full_exp` at V ≤ c·r/3). -/
+/-- Полный радиус Фридмана: форма хорды Беннетта
+`exp(−r²/(2(V + c·r/3)))` через единую запись посылки
+БЕЗ посылки режима (оптимизация λ = r/(V+cr/3)
+допустима всякий раз, когда V > 0).  Прямая ссылка
+`freedman_full`.  Строго доминирует `concRadiusMixed` (константы
+4 → 2, c·r → c·r/3; равенство только при c·r = 0) и
+несравним с `concRadiusVar` в дисперсионном режиме: разбиение
+режимов явно в леммах сравнения
+(`freedman_full_exp_le_variance_exp` при c·r/3 ≤ V,
+`freedman_variance_exp_le_full_exp` при V ≤ c·r/3). -/
 theorem concRadiusFull {α : Type*} [Fintype α] (P : ConcPremise α)
     (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 < V) :
     pmfMean (historyLaw P.initial P.K P.T k)
@@ -350,10 +350,10 @@ theorem concRadiusFull {α : Type*} [Fintype α] (P : ConcPremise α)
   freedman_full P.initial P.K P.g P.v P.T P.c P.hc.le
     P.hbounded P.hmean P.hvar k r V hr hV
 
-/-- The full radius dominates the mixed radius: through
-the record, exp(−r²/(2(V+cr/3))) ≤ exp(−r²/(4(V+cr))) with NO
-regime premise — the unified API now serves the strongest
-all-regime bound. -/
+/-- Полный радиус доминирует смешанный: через
+запись exp(−r²/(2(V+cr/3))) ≤ exp(−r²/(4(V+cr))) БЕЗ
+посылки режима — единый API теперь обслуживает сильнейшую
+оценку для всех режимов. -/
 theorem concRadiusFull_le_mixed {α : Type*} [Fintype α]
     (P : ConcPremise α) (r V : ℝ) (hr : 0 < r) (hV : 0 ≤ V) :
     Real.exp (-r ^ 2 / (2 * (V + P.c * r / 3)))
@@ -364,16 +364,16 @@ section VilleChannel
 
 open MeasureTheory ProbabilityTheory
 
-/-- The Ville-channel premise record: the anytime-valid side
-of the unified API. A significance `level` (α), a filtration, an
-e-process `L` with the supermartingale / nonnegativity /
-unit-budget premises — the premise shape of `Hagi.Contracts.VilleMonitor.EProcMonitor`.
-DATA only: the engine (`ville_anytime_false_alarm`, `Hagi.Unified.AnytimeMartingale`)
-lives above layer 2; the
-master theorem `Hagi.Contracts.VilleMonitor.concVilleAnytime`
-cites it once against this record. DATA only: the premises are
-premise-form — nothing here claims validity on adaptively reused
-data. -/
+/-- Запись посылки канала Вилля: сторона
+anytime-valid единого API.  Уровень значимости `level` (α), фильтрация,
+e-процесс `L` с посылками супермартингал / неотрицательность /
+единичный бюджет — форма посылки `Hagi.Contracts.VilleMonitor.EProcMonitor`.
+ТОЛЬКО ДАННЫЕ: движок (`ville_anytime_false_alarm`, `Hagi.Unified.AnytimeMartingale`)
+живёт выше слоя 2;
+главная теорема `Hagi.Contracts.VilleMonitor.concVilleAnytime`
+ссылается на него один раз против этой записи.  ТОЛЬКО ДАННЫЕ: посылки —
+в форме посылок — здесь ничего не утверждает корректность на адаптивно
+переиспользуемых данных. -/
 structure ConcVilleChannel {Ω : Type*} {m0 : MeasurableSpace Ω}
     (μ : Measure Ω) [IsProbabilityMeasure μ] where
   /-- significance level -/

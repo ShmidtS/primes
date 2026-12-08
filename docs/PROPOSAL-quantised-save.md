@@ -1,43 +1,60 @@
-# PROPOSAL 42 — Quantised save as the working path (the bytes axis is not wired)
+# PROPOSAL 42 — квантованное сохранение как рабочий путь (ось байт не подключена)
 
-Fact from the code agent (19ce2fe): `quantize_model` is called only from
-`choose_emb_rows2`, the dead `ef21_qat` and `arch_bench` — **not from `save()` or
-the archiver**; the live model is float32. Everything of 29/29c/29d/41 therefore
-improves a bench, not the shipped bytes. `IdealModel.ideal_is_bytes_minimization`
-says bytes are the one improvable axis; today that axis is not on the path.
+> Назначение: сохранять книгу в квантованном виде и деквантовывать при загрузке, чтобы уменьшить архив и чекпоинт.
+> Источник истины: факт от код-агента (quantize_model не вызывается из save и архиватора), доказательства модуля `Hagi/Budget/ResidualVQ.lean` и DecisionRule.quant_pays_iff, измерения scripts/ab_quant_cycles.py.
 
-## What
+## Постановка
 
-Save the book as `(Q, scales)` (bits = 4 default, 2 optional) and on load
-`dequantize_into` an fp32 model for training. Trajectory-neutral for training;
-the archive and the checkpoint shrink.
+Факт от код-агента (19ce2fe): `quantize_model` вызывается только из
+`choose_emb_rows2`, мёртвого `ef21_qat` и `arch_bench` — **не из `save()` или
+архиватора**; живая модель — float32. Значит, всё из 29/29c/29d/41 улучшает
+бенчмарк, а не отгружаемые байты. `IdealModel.ideal_is_bytes_minimization`
+говорит, что байты — единственная улучшаемая ось; сегодня этой оси на пути
+нет.
 
-## Why it is safe (`Hagi/Budget/ResidualVQ.lean`)
+### Что
 
-- `ternCap_idempotent` / `ternCap_fixed_on_levels`: quantised levels are fixed
-  points of the quantiser, so re-quantising dequantised weights gives the same
-  `Q`; the error of a cycle is the error of one quantisation, not a sum.
-- `fisher_optimal_scale`: the scale is the weighted least-squares optimum; f16
-  keeps it (41).
+Сохранять книгу как `(Q, scales)` (bits = 4 по умолчанию, 2 опционально) и при
+загрузке `dequantize_into` модель fp32 для обучения. Нейтрально для
+траектории обучения; архив и чекпоинт уменьшаются.
 
-## Measured (`scripts/ab_quant_cycles.py`, 60 steps, cycles of quantise → 10 steps)
+## Формулы и якоря Lean
 
-- **bits**: 2; **CE fp32 continuous**: 2.2485; **after one quantise**: 3.0327 (+0.784); **after 3 quantise→train cycles**: **2.9501 (+0.702)**; **archive**: 7 772 B
-- **bits**: 4; **CE fp32 continuous**: 2.2485; **after one quantise**: 2.2860 (+0.0375); **after 3 quantise→train cycles**: **2.2846 (+0.0362)**; **archive**: 13 142 B
+Почему это безопасно (`Hagi/Budget/ResidualVQ.lean`)
 
-Cycles do not accumulate — the model adapts to its own quantiser (QAT for free).
-At 4 bits the book costs 13 142 B instead of 87 464 B fp32 (−85 %) for +0.036 nat.
+- `ternCap_idempotent` / `ternCap_fixed_on_levels`: квантованные уровни —
+  неподвижные точки квантователя, поэтому повторное квантование
+  деквантованных весов даёт тот же `Q`; ошибка цикла — это ошибка одного
+  квантования, а не сумма.
+- `fisher_optimal_scale`: масштаб — взвешенный оптимум наименьших квадратов;
+  f16 его сохраняет (41).
 
-## Honest boundary (`DecisionRule.quant_pays_iff`)
+## Измерения
 
-By MDL the quantised save pays off only when `N < N* = 8·ln 2·ΔB/ΔCE`. At 4 bits
-on the toy model `N* ≈ 11.4 MB`; the live book is 78 MB, so **MDL alone does not
-pay for it** (5e-3 nat saved vs 0.036 lost; `quant_not_pays_of_large_book`). The
-proposal is justified by the *volume constraint* of `IdealModel` (minimum bytes
-at equal quality — the memory/inference budget), not by MDL; state that budget
-explicitly (`MAX_MODEL_BYTES`) and the rule `N*` tells when both agree.
+Измерено (`scripts/ab_quant_cycles.py`, 60 шагов, циклы квантование → 10 шагов):
 
-## Patch
+| bits | CE fp32 непрерывно | после одного квантования | после 3 циклов квантование→обучение | архив |
+| --- | --- | --- | --- | --- |
+| 2 | 2.2485 | 3.0327 (+0.784) | **2.9501 (+0.702)** | 7 772 B |
+| 4 | 2.2485 | 2.2860 (+0.0375) | **2.2846 (+0.0362)** | 13 142 B |
+
+Циклы не накапливаются — модель адаптируется к собственному квантователю
+(QAT бесплатно). При 4 битах книга стоит 13 142 B вместо 87 464 B fp32 (−85 %)
+за +0.036 nat.
+
+### Честная граница (`DecisionRule.quant_pays_iff`)
+
+По MDL квантованное сохранение окупается, только когда `N < N* = 8·ln 2·ΔB/ΔCE`.
+При 4 битах на игрушечной модели `N* ≈ 11.4 MB`; живая книга — 78 MB, поэтому
+**один MDL за это не платит** (5e-3 nat сэкономлено против 0.036 потеряно;
+`quant_not_pays_of_large_book`). Предложение оправдано *ограничением объёма*
+из `IdealModel` (минимум байт при том же качестве — бюджет памяти/инференса),
+а не MDL; задайте этот бюджет явно (`MAX_MODEL_BYTES`), и правило `N*`
+покажет, когда оба согласны.
+
+## Ссылки на код
+
+Патч:
 
 ```python
 # unified.save(): after the float32 checkpoint (kept as the fallback for one cycle)
@@ -48,7 +65,7 @@ if QUANTISED_SAVE:
 # load(): if .q.npz exists -> rebuild par dicts -> dequantize_into(self.model, q)
 ```
 
-## Test
+### Тест
 
 ```python
 def test_quantised_save_roundtrips_and_does_not_accumulate():
@@ -57,3 +74,7 @@ def test_quantised_save_roundtrips_and_does_not_accumulate():
     assert ce(m) <= c1 + 0.01           # measured: 2.2846 <= 2.2860
     assert nb < 0.2 * fp32_bytes        # measured 13 142 vs 87 464
 ```
+
+## Статус и условия повторного одобрения
+
+Готово к коду (READY): MDL платит только ниже явного бюджета объёма.

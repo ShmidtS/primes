@@ -68,11 +68,11 @@ lake-библиотеки (`lakefile.toml`): `Hagi`, `Hagi.Benchmarks`,
 `Hagi.Research`; цели по умолчанию — `Hagi` и `Hagi.Benchmarks`.
 
 Слои заданы в `scripts/LayerLint.py` (импортить можно только нижележащие слои):
-`Math`(0) → `Information`, `Core`(1) → `Cert`, `Architecture`, `Data`, `Energy`,
-`Probability`, `External`(2) → `Ensemble`, `Step`, `Optimization`, `Runtime`, `System`,
-`State`(3) → `Model`, `Growth`, `Budget`(4) → `Dynamics`, `Pretraining`, `Autonomy`,
-`Semantics`(5) → `Unified`(6) → `Contracts`, `Challenge`, `Theory`(7) → `Training`(8).
-Каталоги `Cert`/`State`/`Unified`/`Contracts`/`Training` образуют ядро сертификации:
+Math(0) → Information, Core(1) → Cert, Architecture, Data, Energy,
+Probability, External(2) → Ensemble, Step, Optimization, Runtime, System,
+State(3) → Model, Growth, Budget(4) → Dynamics, Pretraining, Autonomy,
+Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
+Каталоги Cert / State / Unified / Contracts / Training образуют ядро сертификации:
 ядро → состояние → цикл → контракты → макро-цикл.
 
 | Домен | Каталоги | Содержание |

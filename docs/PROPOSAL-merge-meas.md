@@ -1,52 +1,57 @@
-# PROPOSAL: measured (δ-gated) expert merge for the MDL-prune loop
+# PROPOSAL 5 — измеренное (δ-гейт) слияние экспертов для цикла MDL-пруна
 
-Module: `Hagi/Theory/MergeQuant.lean`
+> Назначение: заменить свободный от δ квадратичный гейт слияния экспертов на гейт с измеренным остатком линеаризации.
+> Источник истины: доказательства Hagi.Theory.NonlinearMerge (модуль `Hagi/Theory/MergeQuant.lean`); остаток δ измеряется процедурой linResidualGrid во время выполнения.
 
-## (a) Context
+## Постановка
 
-HAGI_v2 MDL-prune merges experts through a purely quadratic gate
-(primes twin: `Hagi.Ensemble.MergePrice`,
-`MergeApproved` / `merge_gate_certified` with `sigmaPrice`) which
-has NO residual term — sound only for the quadratic loss model. The
-measured (δ-gated) version holds for ARBITRARY nonlinear merge
-losses; a NEGATIVE theorem shows the unmeasured gate is unsafe.
+### Контекст
 
-## (b) Formulas and Lean anchors
+MDL-прун в HAGI_v2 сливает экспертов через чисто квадратичный гейт (двойник
+в primes: `Hagi.Ensemble.MergePrice`,
+`MergeApproved` / `merge_gate_certified` с `sigmaPrice`), в котором НЕТ
+слагаемого остатка — он корректен только для квадратичной модели loss.
+Измеренная (δ-гейт) версия верна для ПРОИЗВОЛЬНЫХ нелинейных loss слияния;
+ОТРИЦАТЕЛЬНАЯ теорема показывает, что неизмеренный гейт небезопасен.
 
-Measured-residual machinery (`Hagi.Theory.NonlinearMerge`):
+## Формулы и якоря Lean
+
+Механизм измеренного остатка (`Hagi.Theory.NonlinearMerge`):
 
 - `interp w1 w2 t = w1 + t·(w2 − w1)`, `mid = (w1+w2)/2`, `linAt` —
-  first-order linearization of L at w₁ along the path;
-- `linResidualGrid L g w1 w2 ts` — the MEASURED linearization
-  residual on a finite grid of t-points:
-  `∑_t |L(w_t) − L_lin(w_t)|` (procedure: pick rational t-points,
-  evaluate L and the linearization, sum the abs deviations);
-  `linResidualGrid_nonneg`, `linResidualGrid_point_le` (each grid
-  point's deviation ≤ the sum);
-- `nonlinear_merge_bound` — MAIN: two measured residuals
-  (δ at t=1/2, δ₂ at t=1) give, for ANY L (no convexity, no
-  linearity): `L(mid) ≤ ½(L(w1) + L(w2)) + δ + δ₂/2`;
-- quadratic twin (when the loss IS the quadratic model):
+  линеаризация L первого порядка в w₁ вдоль пути;
+- `linResidualGrid L g w1 w2 ts` — ИЗМЕРЕННЫЙ остаток линеаризации на
+  конечной сетке t-точек:
+  `∑_t |L(w_t) − L_lin(w_t)|` (процедура: взять рациональные t-точки,
+  вычислить L и линеаризацию, просуммировать модули отклонений);
+  `linResidualGrid_nonneg`, `linResidualGrid_point_le` (отклонение каждой
+  точки сетки ≤ суммы);
+- `nonlinear_merge_bound` — ГЛАВНАЯ: два измеренных остатка
+  (δ при t=1/2, δ₂ при t=1) дают для ЛЮБОЙ L (без выпуклости, без
+  линейности): `L(mid) ≤ ½(L(w1) + L(w2)) + δ + δ₂/2`;
+- квадратичный двойник (когда loss ЕСТЬ квадратичная модель):
   `quadLossDiag / quadGradDiag / curvRemainder`,
-  `quad_merge_exact` (exact identity), `quad_merge_le_mean`,
+  `quad_merge_exact` (точное тождество), `quad_merge_le_mean`,
   `quad_residual_mid`, `curvRemainder_le_path`;
-- measured gate — `MergeApprovedMeas twoGap prices w δ_bound κ s n'`:
+- измеренный гейт — `MergeApprovedMeas twoGap prices w δ_bound κ s n'`:
   `(∑_i w_i·prices_i) + δ_bound + κ·(n'·s)/2 < twoGap`;
-  certificate `merge_gate_meas` (defeq unwrap);
-- NEGATIVE: `merge_unsafe_without_measurement` — for every B > 0
-  there is a 1D loss with `L(w1) = L(w2) = 0` but
-  `L(mid) ≥ B` (concave parabola `B − 4B(x−½)²`): any merge bound
-  MUST carry a residual δ ≥ B; the δ-free
-  `Hagi.Ensemble.MergePrice.merge_gate_certified` is exactly the
-  quadratic-model case (its `MergeApproved` has no δ-term — the
-  forms are distinct).
+  сертификат `merge_gate_meas` (defeq-развёртка);
+- ОТРИЦАТЕЛЬНАЯ: `merge_unsafe_without_measurement` — для всякого B > 0
+  существует одномерный loss с `L(w1) = L(w2) = 0`, но
+  `L(mid) ≥ B` (вогнутая парабола `B − 4B(x−½)²`): любая оценка слияния
+  ОБЯЗАНА нести остаток δ ≥ B; свободный от δ
+  `Hagi.Ensemble.MergePrice.merge_gate_certified` — это в точности
+  случай квадратичной модели (в его `MergeApproved` нет δ-члена — формы
+  различны).
 
-Replacement: in the MDL-prune merge decision, substitute
-`MergeApprovedMeas` for the δ-free gate: keep the price sum
-(σ-metric per domain) and the ternary compression term κ·n'·s/2,
-ADD the measured δ_bound from the `linResidualGrid` procedure.
+Замена: в решении о слиянии в MDL-пруне подставить `MergeApprovedMeas` вместо
+свободного от δ гейта: сохранить сумму цен (σ-метрика на домен) и тернарный
+член сжатия κ·n'·s/2, ДОБАВИТЬ измеренный δ_bound из процедуры
+`linResidualGrid`.
 
-## (c) Minimal Python diff
+## Ссылки на код
+
+Минимальный diff на Python:
 
 ```python
 def merge_gate_measured(self, w1, w2, prices, w, two_gap, kappa, s, n_prime):
@@ -66,51 +71,57 @@ def merge_gate_measured(self, w1, w2, prices, w, two_gap, kappa, s, n_prime):
     return lhs < two_gap, lhs                    # True => merge certified BY MEASUREMENT
 ```
 
-## (d) Sanity numbers
+## Измерения
 
-Exact-rational (Fraction) 1D losses, experts w1 = 0, w2 = 1:
+Контрольные числа
 
-- Convex `L(w) = (3/2)(w−1)²`: grid t ∈ {1/4, 1/2, 3/4, 1} gives
-  `linResidualGrid = 45/16 = 2.8125`; point domination
-  (|resid(1/2)|, |resid(1)| ≤ grid) holds;
+Одномерные loss в точных рациональных числах (Fraction), эксперты w1 = 0, w2 = 1:
+
+- Выпуклый `L(w) = (3/2)(w−1)²`: сетка t ∈ {1/4, 1/2, 3/4, 1} даёт
+  `linResidualGrid = 45/16 = 2.8125`; доминирование точки
+  (|resid(1/2)|, |resid(1)| ≤ grid) выполняется;
   `nonlinear_merge_bound`: L(mid) = 0.375 ≤ (L1+L2)/2 + δ + δ₂/2
   = 1.875 (True);
-  δ-gate PASS: prices 1/8 + 1/8 + δ_bound(=|resid(1/2)| = 3/8) =
-  0.625 < twoGap = 1 (merge certified);
-- NEGATIVE (concave `B − 4B(x−½)²`, B = 1): ends are BOTH zero,
-  mid = barrier 1 — the unmeasured gate would approve (prices 0)
-  and lose 1.0; the measured residual |resid(1/2)| = 1 ≥ B fires
-  exactly as `merge_unsafe_without_measurement` demands.
+  δ-гейт ПРОХОДИТ: цены 1/8 + 1/8 + δ_bound(=|resid(1/2)| = 3/8) =
+  0.625 < twoGap = 1 (слияние сертифицировано);
+- ОТРИЦАТЕЛЬНЫЙ (вогнутый `B − 4B(x−½)²`, B = 1): оба конца НУЛЕВЫЕ,
+  mid = барьер 1 — неизмеренный гейт одобрит (цены 0) и потеряет 1.0;
+  измеренный остаток |resid(1/2)| = 1 ≥ B срабатывает ровно так, как
+  требует `merge_unsafe_without_measurement`.
 
-## (e) Validation criterion
+### Критерий проверки
 
-Per merge candidate in the MDL-prune loop: run the grid
-measurement (4 loss evaluations at rational t-points — cheap, no
-gradients beyond g1), then require BOTH (i) the δ-gate
-`Σprice + δ_bound + κ·n'·s/2 < twoGap` and (ii) the realized merge
-loss change `L(mid) − min(L(w1),L(w2))` measured post-hoc ≤
-`½|L(w1) − L(w2)| + δ + δ₂/2` on every executed merge of a full
-prune cycle. Log rejected-by-δ candidates separately from
-rejected-by-price: δ-rejections are the nonlinear-loss rescue that
-the old gate silently ignored.
+На каждого кандидата на слияние в цикле MDL-пруна: выполнить измерение по
+сетке (4 вычисления loss в рациональных t-точках — дёшево, без градиентов,
+кроме g1), затем требовать ОБОИ условия: (i) δ-гейт
+`Σprice + δ_bound + κ·n'·s/2 < twoGap` и (ii) реализованное изменение loss
+от слияния `L(mid) − min(L(w1),L(w2))`, измеренное постфактум, ≤
+`½|L(w1) − L(w2)| + δ + δ₂/2` на каждом выполненном слиянии полного цикла
+пруна. Логировать отклонённых по δ отдельно от отклонённых по цене:
+отклонения по δ — это спасение от нелинейного loss, которое старый гейт молча
+игнорировал.
 
-## (f) Limits
+## Границы
 
-- The grid is FINITE: `linResidualGrid` bounds deviations only AT
-  the sampled t-points; between grid points the residual can exceed
-  δ_bound (the Lean object is the grid sum, no interpolation claim
-  — `linResidualGrid_point_le` is pointwise on the grid only).
-  Dense-enough grids are the runtime's responsibility; the (e)
-  post-hoc check is the backstop.
-- Extra cost: |ts| extra loss evaluations + one gradient per merge
-  candidate (vs 0 for the δ-free gate) — fine for MDL-prune
-  cadence, not for per-step use.
-- The quadratic twin (`quad_merge_exact` etc.) is the degenerate
-  case: when the loss IS the quadratic model, δ collapses to the
-  computable `curvRemainder` (`quad_residual_mid`) and the gate
-  degrades gracefully toward `merge_gate_certified` — no
-  double-pay, but no rescue either.
-- twoGap, prices are measured quantities (ensemble gap law,
-  σ-metric) — the gate is only as good as those measurements; the
-  Lean certificate composes them, it does not re-derive them.
-- Anchors are frozen in primes; re-verify before port.
+- Сетка КОНЕЧНАЯ: `linResidualGrid` оценивает отклонения только В
+  выбранных t-точках; между точками сетки остаток может превысить
+  δ_bound (объект Lean — сумма по сетке, утверждения об интерполяции нет —
+  `linResidualGrid_point_le` поточечно только на сетке).
+  Достаточная плотность сетки — ответственность среды выполнения; страховка —
+  постфактум-проверка (e).
+- Дополнительная цена: |ts| лишних вычислений loss + один градиент на
+  кандидата на слияние (против 0 у свободного от δ гейта) — нормально для
+  ритма MDL-пруна, не для пошагового использования.
+- Квадратичный двойник (`quad_merge_exact` и др.) — вырожденный
+  случай: когда loss ЕСТЬ квадратичная модель, δ схлопывается в вычислимый
+  `curvRemainder` (`quad_residual_mid`), и гейт плавно вырождается в
+  `merge_gate_certified` — без двойной платы, но и без спасения.
+- twoGap, prices — измеренные величины (закон разрыва ансамбля,
+  σ-метрика) — гейт хорош ровно настолько, насколько хороши эти измерения;
+  сертификат Lean их композиционирует, а не выводит заново.
+- Якоря заморожены в primes; перепроверить перед переносом.
+
+## Статус и условия повторного одобрения
+
+Не проверено (UNVERIFIED): ключи слияния в текущем коде не найдены, статус
+нужно восстановить.
