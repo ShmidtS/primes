@@ -320,4 +320,46 @@ theorem mixsum_deriv {ι : Type} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset
   have h := HasDerivAt.sum (u := s) (fun i hi => mixloss_deriv W (P i) (Q i) (hP i hi) (hQ i hi) hW hW1)
   convert h using 1
   · funext w; simp [Finset.sum_apply]
+
+section ArgminSide
+
+/-! **С какой стороны от половины лежит оптимальный вес нейрона.**
+Слагаемое производной суммы смеси `(Q − P)/mixm W P Q` не убывает по `W` (равенство
+при `P = Q`): смесь строго выпукла. Поэтому знак производной в `1/2` определяет
+сторону минимума: если в `1/2` производная `≤ 0`, то на всём `[0, 1/2]` она `≤ 0` —
+минимум лежит в `[1/2, 1]`; если `≥ 0` — в `[0, 1/2]`. Критерий по одному замеру. -/
+
+/-- Слагаемое производной не убывает по `W`; при `P ≠ Q` строго. -/
+theorem mixterm_deriv_mono (P Q u v : ℝ) (hp : 0 < P) (hq : 0 < Q) (hu : 0 < u) (hu1 : u < 1)
+    (hv : 0 < v) (hv1 : v < 1) (huv : u ≤ v) :
+    (Q - P) / mixm u P Q ≤ (Q - P) / mixm v P Q := by
+  have hmu : 0 < mixm u P Q := mixm_pos u P Q (by linarith) (by linarith) hp hq
+  have hmv : 0 < mixm v P Q := mixm_pos v P Q (by linarith) (by linarith) hp hq
+  rw [div_le_div_iff₀ hmu hmv]
+  have hmix : mixm v P Q - mixm u P Q = (v - u) * (P - Q) := by unfold mixm; ring
+  nlinarith [mul_nonneg (sq_nonneg (P - Q)) (sub_nonneg.2 huv), mul_pos hmu hmv]
+
+/-- **Знак производной в `1/2` ⇔ сторона минимума:** если производная в `1/2` не
+положительна, то она не положительна на всём `(0, 1/2]`. -/
+theorem mixsum_deriv_nonpos_of_half {ι : Type} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) (w : ℝ) (hw : 0 < w) (hw2 : w ≤ 1 / 2)
+    (h : ∑ i ∈ s, (Q i - P i) / mixm (1 / 2) (P i) (Q i) ≤ 0) :
+    ∑ i ∈ s, (Q i - P i) / mixm w (P i) (Q i) ≤ 0 := by
+  have hle := Finset.sum_le_sum (s := s) fun i _ =>
+    mixterm_deriv_mono (P i) (Q i) w (1 / 2) (hP i ‹_›) (hQ i ‹_›) hw (by linarith)
+      (by norm_num) (by norm_num) (by linarith)
+  exact hle.trans h
+
+/-- Симметрично: производная в `1/2` неотрицательна ⇒ неотрицательна на `[1/2, 1)`. -/
+theorem mixsum_deriv_nonneg_of_half {ι : Type} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) (w : ℝ) (hw : 1 / 2 ≤ w) (hw2 : w < 1)
+    (h : 0 ≤ ∑ i ∈ s, (Q i - P i) / mixm (1 / 2) (P i) (Q i)) :
+    0 ≤ ∑ i ∈ s, (Q i - P i) / mixm w (P i) (Q i) := by
+  have hle := Finset.sum_le_sum (s := s) fun i _ =>
+    mixterm_deriv_mono (P i) (Q i) (1 / 2) w (hP i ‹_›) (hQ i ‹_›) (by norm_num) (by norm_num)
+      (by linarith) (by linarith) (by linarith)
+  exact h.trans hle
+
+end ArgminSide
+
 end Hagi.Information.MixWeights
