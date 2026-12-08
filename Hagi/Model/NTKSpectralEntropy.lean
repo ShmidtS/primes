@@ -68,4 +68,23 @@ theorem uniform_spec_entropy (lam : r → ℝ) (T : ℝ) (hTpos : 0 < T)
   field_simp
   ring
 
+
+
+
+/-- **Эффективный ранг из моментов спектра — нижняя граница ранга:** `r_eff := (∑λ)²/∑λ² ≤ r`
+(Коши–Шварц); Gram-моменты `tr K`, `tr K²` дают `r_eff` без SVD. -/
+theorem rank_eff_le_card (lam : r → ℝ) (hnn : ∀ i, 0 ≤ lam i) (hz : 0 < ∑ i, lam i ^ 2) :
+    (∑ i, lam i) ^ 2 / (∑ i, lam i ^ 2) ≤ (Fintype.card r : ℝ) := by
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => lam i) (fun _ => (1:ℝ))
+  simp only [one_pow, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_one] at hcs
+  exact (div_le_iff₀ hz).2 (by simpa [mul_comm] using hcs)
+
+/-- **Равномерство ⇔ равенство:** если все `λ` равны, `(∑λ)² = r·∑λ²`. -/
+theorem rank_eff_eq_card_of_uniform (lam : r → ℝ) (c : ℝ) (huni : ∀ i, lam i = c) :
+    (∑ i, lam i) ^ 2 = (∑ i, lam i ^ 2) * (Fintype.card r : ℝ) := by
+  rw [Finset.sum_congr rfl (fun i _ => huni i), Finset.sum_const, nsmul_eq_mul,
+    Finset.sum_congr rfl (fun i _ => by rw [huni i]), Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
+    mul_pow]
+  ring
+
 end Hagi.Model.NTKSpectralEntropy

@@ -426,6 +426,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [ModernHopfield.lean](Hagi/Model/ModernHopfield.lean) — при Δ ≥ 0 и разделении s_{i*} ≥ s_i + Δ для всех i ≠ i*: softmax-вес лучшего паттерна не менее 1/(1 + (K−1)·e^(−Δ)). — `hopfield_concentration`
 - [MuPScaling.lean](Hagi/Model/MuPScaling.lean) — при η ≥ 0, c ≥ 0 и строчных нормах ≤ c абсолютное обновление каждого выхода не превышает η·c·√(Σ_j x_j²) без множителя ширины. — `muP_width_invariant`
 - [NTKSpectralEntropy.lean](Hagi/Model/NTKSpectralEntropy.lean) — **Равномерный спектр:** при `λ i = T/r` (и `T > 0`) энтропия максимальна и равна `log r`; тогда `∑ log λ = r·(log T − log r)`, т.е. `log det₊ = r·(log T − H)`. — `uniform_spec_entropy`
+  | `rank_eff_le_card`, `rank_eff_eq_card_of_uniform` | **Эффективный ранг из Gram-моментов:** r_eff = (Σλ)²/Σλ² ≤ r (CS), равенство при равномерном спектре — r_eff без SVD (tr K, tr K²) — переключатель thin/dense Muon (17c) | proved |
 - [NeuralComputer.lean](Hagi/Model/NeuralComputer.lean) — для состояния S типа NCState и входа u типа NCInput сохраняются (не меняются шагом) соответственно параметры CPU и тритарная база. — `nc_cpu_frozen`, `nc_base_frozen`
 - [NonlinearCE.lean](Hagi/Model/NonlinearCE.lean) — Strict actual CE decrease for the tanh head at the general nonlinear safe step; no claim that the true drop is optimal. — `ceOneHot_tanhHead_safeStep_lt`
 - [NormAct.lean](Hagi/Model/NormAct.lean) — PreNorm: шаг ограничен суммой норм; при ‖fs(t)‖ ≤ B: ‖x_L‖ ≤ ‖x₀‖ + L·B. — `preNorm_step_bound`, `preNorm_depth_bound`
