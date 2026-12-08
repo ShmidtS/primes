@@ -9,6 +9,7 @@ import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Unified.ParetoExecution
 import Hagi.Unified.AnytimeMartingale
 import Mathlib.Tactic
+import Hagi.Probability.FreedmanAdaptive
 
 /-!
 # Statistics — the holdout / anytime canon

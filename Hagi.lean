@@ -187,6 +187,11 @@ import Hagi.Probability.MarkovPathSupport
 import Hagi.Probability.RankedStopRouting
 import Hagi.Probability.Azuma
 import Hagi.Probability.Freedman
+import Hagi.Probability.FreedmanMarkov
+import Hagi.Probability.FreedmanHistory
+import Hagi.Probability.StochasticSafeStep
+import Hagi.Probability.FreedmanAdaptive
+import Hagi.Probability.FreedmanFamilyConfidence
 import Hagi.Probability.EmpiricalBernstein
 import Hagi.Probability.PairedGain
 import Hagi.Probability.ValCost

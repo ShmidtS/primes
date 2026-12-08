@@ -11,6 +11,7 @@ import Hagi.Probability.ChernoffCGF
 import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
+import Hagi.Probability.FreedmanMarkov
 
 set_option linter.style.header false
 

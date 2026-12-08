@@ -6,6 +6,8 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.LinkedFlip
 import Hagi.Probability.PMFBridge
 import Hagi.Probability.Freedman
+import Hagi.Probability.FreedmanMarkov
+import Hagi.Probability.FreedmanHistory
 
 /-!
 Finite categorical Bayesian conditioning and sequence-zero-one decisions.

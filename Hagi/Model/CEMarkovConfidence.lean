@@ -5,6 +5,9 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Model.CEHeldout
 import Hagi.Probability.Freedman
+import Hagi.Probability.FreedmanFamilyConfidence
+import Hagi.Probability.FreedmanHistory
+import Hagi.Probability.FreedmanMarkov
 
 /-!
 # Markov confidence for a finite bank of normalized coded CE losses

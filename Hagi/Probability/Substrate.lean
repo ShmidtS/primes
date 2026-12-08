@@ -5,6 +5,8 @@ import Mathlib.Tactic
 import Hagi.Probability.Freedman
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.PMFBridge
+import Hagi.Probability.FreedmanAdaptive
+import Hagi.Probability.FreedmanMarkov
 
 set_option linter.style.header false
 
