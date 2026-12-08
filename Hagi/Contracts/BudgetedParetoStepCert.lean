@@ -95,6 +95,45 @@ theorem fractional_step_optimum (g1 g2 c1 c2 B x1 x2 : ℝ)
     rw [h2] at h1'
     nlinarith [hsplit, h1, h1']
 
+
+/-- **Неделимый случай (2 шага): жадный выбор ≥ ½ оптимума.** Оба шага индивидуально
+допустимы (`c₁, c₂ ≤ B`), но не вместе (`B < c₁ + c₂`): целочисленный оптимум `max g₁ g₂`
+(ровно один шаг). Дробный оптимум `g₁ + g₂(B − c₁)/c₂` (при `g₁/c₁ ≥ g₂/c₂`) не меньше
+целочисленного (план `x₂ = 1` допустим) и не превосходит `g₁ + g₂ ≤ 2·max g₁ g₂`.
+Итого `OPT_int ≤ OPT_frac ≤ 2·OPT_int`. -/
+theorem int_le_frac_le_two_int (g1 g2 c1 c2 B : ℝ)
+    (hg1 : 0 < g1) (hg2 : 0 < g2) (hc1 : 0 < c1) (hc2 : 0 < c2)
+    (hB1 : c1 ≤ B) (hB2 : B < c1 + c2) (hc2B : c2 ≤ B)
+    (hratio : g2 / c2 ≤ g1 / c1) :
+    max g1 g2 ≤ g1 + g2 * ((B - c1) / c2) ∧ g1 + g2 * ((B - c1) / c2) ≤ 2 * max g1 g2 := by
+  have hB : 0 ≤ (B - c1) / c2 := div_nonneg (by linarith) hc2.le
+  have hB1' : (B - c1) / c2 < 1 := (div_lt_one hc2).2 (by linarith)
+  constructor
+  · have h1 : g1 ≤ g1 + g2 * ((B - c1) / c2) := by
+      exact le_add_of_nonneg_right (mul_nonneg hg2.le hB)
+    have h2 : g2 ≤ g1 + g2 * ((B - c1) / c2) := by
+      have hslack : c1 + c2 - B ≤ c1 := by linarith
+      have hkey : g2 / c2 * (c1 + c2 - B) ≤ g1 := by
+        calc g2 / c2 * (c1 + c2 - B) ≤ g2 / c2 * c1 :=
+              mul_le_mul_of_nonneg_left hslack (div_nonneg hg2.le hc2.le)
+          _ ≤ (g1 / c1) * c1 := mul_le_mul_of_nonneg_right hratio hc1.le
+          _ = g1 := by field_simp
+      have hid : g2 * ((B - c1) / c2) = g2 - g2 / c2 * (c1 + c2 - B) := by
+        field_simp
+        ring
+      rw [hid]
+      linarith
+    exact max_le h1 h2
+  · have h2 : g2 * ((B - c1) / c2) ≤ g2 := by
+      have hle := mul_le_mul_of_nonneg_left hB1'.le hg2.le
+      norm_num at hle
+      exact hle
+    rcases le_total g1 g2 with h | h
+    · rw [max_eq_right h]
+      nlinarith
+    · rw [max_eq_left h]
+      nlinarith
+
 end FractionalBudget
 
 end Hagi.Contracts.BudgetedParetoStepCert
