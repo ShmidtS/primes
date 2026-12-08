@@ -3428,3 +3428,21 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   (3) range coder (`range_coder_overhead_bound`, CodedSizeQAT) — по фактической гистограмме
   кодов, overhead ≤ ε на символ; (4) тест: после экспорта `‖W − D⁻¹·Q(D W)‖_F² ≤ f·n·2^{-2B/n}`
   на каждом слое (если нет — эквализация не выполнена либо биты не равномерны).
+
+17t. **KKT-вес переноса бюджета = интерференция, а не собственное забывание (доказано в
+  `Hagi.Budget.MarginalValueKKT`: `interfSum`, `trueObjective`, `true_obj_transfer_delta`,
+  `naive_kkt_suboptimal_of_interf`).** Истинная цель несепарабельна:
+  `E(x) = Σ e_i(x_i) − Σ_j (Σ_i I_ij)·x_j`, где `I_ij` — насколько бюджет механизма `j`
+  ухудшает домен `i`. Перенос `k → j` (на `ε/c_j`) меняет её ровно на
+  `ΔE_sep − ε·(interf_j/c_j − interf_k/c_k)`. Если сепарабельная KKT-модель считает перенос
+  нейтральным (`d_j/c_j = d_k/c_k` ⇒ `ΔE_sep = 0`), но `interf_j > 0`, `interf_k = 0` —
+  истинная цель **строго падает**. Правила для `HAGI_v2` (`unified.py: REPAIR_SHARE="wf"`,
+  `REPAIR_TOP_SHARE=0`, KKT-перенос бюджета ремонта по `tests/test_worst_gate_margin.py`):
+  (1) вес `w_j` в KKT-реплее (`Σ w_i d_i ≤ 0.10·D`, 17n) должен быть **интерференцией**
+  `interf_j = Σ_{i≠j} ΔCE_i` при ремонте `j` (измеряется на worst-доменах до/после), а не
+  собственным забыванием `d_j`; (2) KKT-перенос допустим только между парами с
+  `interf_j/c_j ≤ interf_k/c_k` (истинное условие `marginal_value_le_of_active` на
+  `trueObjective`); (3) логировать `interf_j` на каждом repair-цикле; при `interf_j > d_j`
+  ремонт `j` **запрещён** (вред доминирует). Тест: синтетический `I` с `interf_j > 0`,
+  `interf_k = 0`, `ΔE_sep = 0` ⇒ `trueObjective` после переноса строго меньше; в коде —
+  `w_j := interf_j` воспроизводит это, `w_j := d_j` — нет.

@@ -251,4 +251,67 @@ theorem shadow_price_law_of_interior
   Hagi.Budget.marginalValue_law d c (d k / c k)
     (shadow_price_exists_interior e c B x d k hc hx hcost hmax hpos hd hdl)
 
+
+section Interference
+
+/-- **Интерференция механизма `j`** с остальными доменами: суммарный вес `I i j` того, как
+бюджет `x j` ухудшает ценность домена `i ≠ j`. -/
+noncomputable def interfSum (I : ι → ι → ℝ) (j : ι) : ℝ := ∑ i, I i j
+
+/-- **Истинная (несепарабельная) цель:** `Σ e_i(x_i) − Σ_j (Σ_i I i j) x_j`. -/
+noncomputable def trueObjective (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (x : ι → ℝ) : ℝ :=
+  ∑ i, e i (x i) - ∑ j, interfSum I j * x j
+
+/-- **Перенос `j → k` (бюджет из `k` в `j`) меняет истинную цель ровно на сепарабельную
+разность минус `ε·(interfSum j / c j − interfSum k / c k)`.** -/
+theorem true_obj_transfer_delta (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (c : ι → ℝ) (x : ι → ℝ)
+    (j k : ι) (ε : ℝ) (hjk : j ≠ k) (hcj : c j ≠ 0) (hck : c k ≠ 0) :
+    trueObjective e I (transfer c x j k ε) - trueObjective e I x
+      = ((∑ i, e i (transfer c x j k ε i)) - ∑ i, e i (x i))
+        - ε * (interfSum I j / c j - interfSum I k / c k) := by
+  have hsplitj (F : ι → ℝ) : ∑ i, F i = F j + ∑ i ∈ Finset.univ.erase j, F i :=
+    (Finset.sum_erase_add _ F (Finset.mem_univ j)).symm.trans (add_comm _ _)
+  have hsplitk (F : ι → ℝ) : ∑ i ∈ Finset.univ.erase j, F i
+      = F k + ∑ i ∈ (Finset.univ.erase j).erase k, F i :=
+    (Finset.sum_erase_add _ F (Finset.mem_erase.2 ⟨Ne.symm hjk, Finset.mem_univ k⟩)).symm.trans (add_comm _ _)
+  have ht := transfer_apply c x j k ε hjk
+  have hlin : ∑ j', interfSum I j' * transfer c x j k ε j'
+      = ∑ j', interfSum I j' * x j' + ε * (interfSum I j / c j - interfSum I k / c k) := by
+    have hrest : ∀ i ∈ (Finset.univ.erase j).erase k,
+        interfSum I i * transfer c x j k ε i = interfSum I i * x i := by
+      intro i hi
+      simp only [Finset.mem_erase, Finset.mem_univ, Ne] at hi
+      simp [transfer, hi.2, hi.1]
+    rw [hsplitj (fun i => interfSum I i * transfer c x j k ε i),
+      hsplitj (fun i => interfSum I i * x i), ht.1,
+      hsplitk (fun i => interfSum I i * transfer c x j k ε i),
+      hsplitk (fun i => interfSum I i * x i), ht.2]
+    rw [Finset.sum_congr rfl hrest]
+    field_simp
+    ring
+  simp only [trueObjective, hlin]
+  ring
+
+/-- **Наивный KKT с собственным забыванием вместо интерференции субоптимален.** Пусть
+сепарабельная модель считает перенос `k → j` (увеличение `x j` на `ε/c j`) **точно
+нейтральным**: `Σ e_i(y_i) = Σ e_i(x_i)` (KKT-равенство `dj / c j = dk / c k` в линейной
+модели). Если механизм `j` интерферирует (`interfSum I j > 0`), а `k` — нет
+(`interfSum I k = 0`), то истинная цель **строго падает**: `trueObjective y < trueObjective x`.
+Собственное забывание `d_j` как вес переноса — систематически завышает ценность
+интерферирующих механизмов. -/
+theorem naive_kkt_suboptimal_of_interf (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (c : ι → ℝ)
+    (x : ι → ℝ) (j k : ι) (ε : ℝ) (hjk : j ≠ k) (hcj : 0 < c j) (hck : 0 < c k)
+    (hε : 0 < ε)
+    (hnaive : (∑ i, e i (transfer c x j k ε i)) - ∑ i, e i (x i) = 0)
+    (hIj : 0 < interfSum I j) (hIk : interfSum I k = 0) :
+    trueObjective e I (transfer c x j k ε) < trueObjective e I x := by
+  have h := true_obj_transfer_delta e I c x j k ε hjk hcj.ne' hck.ne'
+  rw [hIk] at h
+  have hz : interfSum I j / c j - 0 / c k = interfSum I j / c j := by ring
+  rw [hz] at h
+  have hneg : ε * (interfSum I j / c j) > 0 := by positivity
+  linarith
+
+end Interference
+
 end Hagi.Budget.MarginalValueKKT
