@@ -3513,3 +3513,18 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   матрицам **одновременно**, затем усреднять; (3) логировать `perm_cost` до/после — если
   `‖f^A − f^merged‖ > ‖f^A − f^B‖`, мердж отклонить (QuantEvent не строится);
   (4) тест: `A` и `B = π(A)` ⇒ `f^merged = f^A` (с выравниванием) и `≠ f^A` (без).
+
+17x. **Moonlight-скейлинг Muon (доказано `Hagi.Optimization.MuonRmsMatch`: `frobSq_wide_orthogonal`,
+  `frobSq_tall_orthogonal`, `rms_he_weight`, `rms_match_wide`, `rms_match_tall_scaled`,
+  `rms_match_tall_unscaled`).** Для `A = NewtonSchulz(G)` с сингулярными числами ≈ 1:
+  wide (`r ≤ c`, `A Aᵀ = 1`): `‖A‖_F² = r`, `RMS(A)² = 1/c = RMS(W)²` при He-инициализации ⇒
+  `ΔW = η·A` даёт `RMS(ΔW)² = η²·RMS(W)²` — множитель не нужен; tall (`r > c`, `Aᵀ A = 1`):
+  `RMS(A)² = 1/r`, без множителя RMS² обновления занижен в `r/c` раз, с `η·√(r/c)` —
+  совпадает. Правило для `HAGI_v2` (`neural.py:593 W1 -= (cos_lr·0.7)·orth(m1)`,
+  `neural.py:191 step_dir = orth(ef_v)`): (1) добавить `scale = max(1, rows/cols)**0.5`
+  (Moonlight; формально — `√(r/c)` при `r > c`), где `rows = W.shape[0]`, `cols = W.shape[1]`;
+  для `W1 (din, hidden)` при `hidden > din` обновление сейчас занижено в `hidden/din` раз
+  (при `hidden = 4·din` — в 4 раза по RMS², т.е. эффективный LR в 2 раза ниже); (2) для
+  `step_dir` (EF-вектор `ef_v`, форма как у `W`) — тот же множитель; (3) тест: после шага
+  `RMS(ΔW)/RMS(W) ≈ η` для всех форм (сейчас для `hidden > din` — `η·√(din/hidden)`).
+  Если `hidden ≤ din` везде — правило (1) ничего не меняет (wide ⇒ scale = 1).

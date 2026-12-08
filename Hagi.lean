@@ -488,6 +488,7 @@ import Hagi.Optimization.Table3MatrixCert
 import Hagi.Optimization.NakatsukasaHighamPolar
 import Hagi.Optimization.PolarRT3Cert
 import Hagi.Optimization.MuonEpsGain
+import Hagi.Optimization.MuonRmsMatch
 import Hagi.Optimization.AdaptiveNS
 import Hagi.Optimization.FrobeniusResidual
 import Hagi.Optimization.SpectralGainLength
