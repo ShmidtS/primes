@@ -463,6 +463,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SpecDecoding.lean](Hagi/Model/SpecDecoding.lean) — anchorSeq(α, x, n) = ema(1−α, x, n); при 0 ≤ α ≤ 1 и всех x(t) ∈ [lo, hi] вся якорная траектория лежит в [lo, hi]. — `anchor_eq_ema`, `anchor_stable`
 - [SpecDecodingCost.lean](Hagi/Model/SpecDecodingCost.lean) — **аудит §5.A.5**: speculative_win игнорировал цену драфта. Честный критерий (Leviathan 2023): цикл стоит ρk + 1 (ρ = c_draft/c_target); spec_cost_win_iff (ρk < Σ_{i=1..k} α^i), spec_gain_eq (Σ(α^i − ρ)), spec_no_win_of_rho_ge_alpha (ρ ≥ α — выигрыша нет ни при каком k), spec_gain_step/_mono (вогнутость по k), spec_optimal_k_exists (k* = min{k : α^{k+1} ≤ ρ}).
 - [StageSemantics.lean](Hagi/Model/StageSemantics.lean) — ЗНАКОВЫЙ МОСТ DREAM → advance (источник №15, уровень 1): при stepDir := (α/η)·g_{k−τ} − (β/η)·(x_k − x_{k−1}) (η > 0) обновление advance params⁺ = params − η·stepDir В ТОЧНОСТИ реализует DREAM-шаг x⁺ = x − α·g_{k−τ} + β·(x − x⁻): задержанный градиент и неза… — `dream_bridge`
+- [SubspaceConsolidation.lean](Hagi/Model/SubspaceConsolidation.lean) — Контракты consolidate_subspace: хвост энергии ≤ (1−θ)Σσ², остаток теряет ‖Uy‖² (Бессель), идемпотентность без новых направлений.
+  | `cum_energy_tail` | cum_m ≥ θ·Σσ² ⇒ Σ_{i≥m} σ_i² ≤ (1−θ)·Σσ² (Eckart–Young) | proved |
+  | `residual_energy_drop` | ‖(I − UᵀU)y‖² = ‖y‖² − ‖Uy‖² | proved |
+  | `consolidation_idempotent` | U y = 0 ⇒ норма остатка = ‖y‖² (базис не растёт) | proved |
 - [TanhCEStep.lean](Hagi/Model/TanhCEStep.lean) — The quantitative bound yields strict CE decrease; no second majorizer application and no claim that the actual decrease equals `1 / 66`. — `ceOneHot_tanh_step_lt`
 - [UniversalScaling.lean](Hagi/Model/UniversalScaling.lean) — universal scaling law (3.1): срез L(x) = (1−Φ(x))·L_off + Φ(x)·(L* + α·C^β) переписывается как [(1−Φ)L_off + Φ·L*] + (α·Φ(x))·C^β — показатель β один для всех срезов x; при Φ(1) = 1 срез x = 1 — концевой закон L* + α·C^β. — `universal_slice_same_exponent`, `universal_end_point`
 
