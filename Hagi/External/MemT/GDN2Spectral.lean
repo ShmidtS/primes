@@ -383,4 +383,42 @@ theorem gdn2_forget_rank_k_nonexpansive (U : Matrix k d ℝ) (hU : U * Uᵀ = 1)
 
 end ForgetRankK
 
+
+/-- **Безцикловое ядро GDN-2:** для `U Uᵀ = I_k` и `β ∈ ℝ` оператор забывания
+`I − βUᵀU` на `m` шагов равен `P + (1−β)^m Q`, где `P = I − UᵀU`, `Q = UᵀU` — проекторы с
+`P Q = 0`, `Q P = 0`. Рекурсия длины `T` заменяется двумя матричными произведениями
+(`h − β(h Uᵀ)U` — `O(T·d·k)`), что даёт переключение ядра по T. -/
+theorem gdn2_forget_pow {k d : Type} [Fintype k] [Fintype d] [DecidableEq k] [DecidableEq d]
+    (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (β : ℝ) (m : ℕ) :
+    ((1 : Matrix d d ℝ) - β • (Uᵀ * U)) ^ m
+      = ((1 : Matrix d d ℝ) - Uᵀ * U) + (1 - β) ^ m • (Uᵀ * U) := by
+  have hQ : (Uᵀ * U) * (Uᵀ * U) = Uᵀ * U := by
+    have h : Uᵀ * U * (Uᵀ * U) = Uᵀ * (U * Uᵀ) * U := by
+      rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc U Uᵀ U]
+    rw [h, hU, Matrix.mul_one]
+  have hPQ : ((1 : Matrix d d ℝ) - Uᵀ * U) * (Uᵀ * U) = 0 := proj_mul_UTU U hU
+  have hQP : (Uᵀ * U) * ((1 : Matrix d d ℝ) - Uᵀ * U) = 0 := by
+    rw [Matrix.mul_sub, Matrix.mul_one, hQ, sub_self]
+  have hmul : ∀ c β' : ℝ, ((1 : Matrix d d ℝ) - c • (Uᵀ * U)) * ((1 : Matrix d d ℝ) - β' • (Uᵀ * U))
+      = (1 : Matrix d d ℝ) - (c + β' - c * β') • (Uᵀ * U) := by
+    intro c β'
+    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one,
+      Matrix.mul_smul, Matrix.smul_mul, smul_smul, hQ, smul_eq_mul]
+    module
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have hsplit : ((1 : Matrix d d ℝ) - Uᵀ * U) + (1 - β) ^ m • (Uᵀ * U)
+        = (1 : Matrix d d ℝ) - (1 - (1 - β) ^ m) • (Uᵀ * U) := by
+      module
+    rw [pow_succ, ih]
+    have hl : ((1 : Matrix d d ℝ) - Uᵀ * U) + (1 - β) ^ m • (Uᵀ * U)
+        = (1 : Matrix d d ℝ) - (1 - (1 - β) ^ m) • (Uᵀ * U) := hsplit
+    conv_lhs => rw [hl]
+    rw [hmul,
+      show (1 - β) ^ (m + 1) = (1 - β) * (1 - β) ^ m from by ring]
+    have hc : ((1 - (1 - β) ^ m) + β - (1 - (1 - β) ^ m) * β) = 1 - (1 - β) * (1 - β) ^ m := by ring
+    rw [hc]
+    module
+
 end Hagi.External.MemT

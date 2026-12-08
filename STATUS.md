@@ -259,6 +259,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `shrink`/`widen_shrink_roundtrip`/`shrink_forget_commute` | **Net2Shrink обратим**: shrink(snoc k 0) = k точно; forget-обновление коммутирует с shrink при нулевой новой компоненте ключа — rollback widen'а (widen_paid.ok=False, 14p) бесплатен по функции | proved |
   | `lyapunov_error_growth`/`lyapunov_horizon` | **Горизонт Ляпунова**: при ‖δx_{t+1}‖ ≤ e^λ‖δx_t‖ ошибка ≤ ε₀·e^{λt}; точечный прогноз возможен лишь до t ≤ ln(Δ/ε₀)/λ — удвоение бит даёт +ln 2/λ шагов; за горизонтом — только макро-прогноз | proved |
   | `gdn2_forget_rank_k_sq`, `gdn2_forget_rank_k_nonexpansive` | **Ранг-k сжатие GDN-2 при β∈[0,2]** (объединяет β=1 ранг-k и ранг-1 β∈[0,2]): ‖(I−βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖² | proved |
+  | `gdn2_forget_pow` | **Безцикловое ядро GDN-2:** (I − βUᵀU)^m = P + (1−β)^m Q (P, Q — ортогональные проекторы) ⇒ рекурсия T шагов = 2 matmul (h − β(hUᵀ)U), O(T·d·k) | proved |
 
 ## Hagi/Generalization/
 
