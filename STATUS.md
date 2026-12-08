@@ -84,6 +84,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [CausalCortexFiber.lean](Hagi/Causality/CausalCortexFiber.lean) — **MDL-правило добавления ребра:** ребро `e` с вкладом в CE `ΔCE = CE(k) − CE(k+1) > 0` добавляется ⇔ `ΔCE ≥ λ·ln d` (стоимость кодирования родителя). Эквивалентно: MDL-цель `CE(k) + λ·C(d,k)` не возрастает. — `mdl_edge_rule`
 - [DoExploration.lean](Hagi/Causality/DoExploration.lean) — **Do-exploration доминирует:** наблюдение даёт `0`, вмешательство даёт `ln 2 > 0`. Правило для `GainRenewal`: действие исследования `a` оправдано, когда `I(G; Y | do(a)) − I(G; Y | obs) ≥ cost(a)`; для XOR-конфаундеров разность равна `ln 2`. — `do_beats_obs`
+  | `mmBias`, `miMM`, `mmBias_nonneg`, `mmBias_antitone`, `miMM_le_plug`, `mmBias_tendsto_zero`, `mm_order_invariant`, `mm_flip_implies_K_diff` | **Поправка Миллера–Мэдоу** (Kx−1)(Ky−1)/(2N): неотрицательна, убывает по N, → 0; MM ≤ plug-in; при равном K порядок лагов не меняется — смена решения (12 vs 8) возможна только через разное K ненулевых ячеек | proved |
 - [HorizonGate.lean](Hagi/Causality/HorizonGate.lean) — **Удвоение бит состояния:** `ε → ε/2` отодвигает горизонт ровно на `ln 2 / λ`. — `horizon_bits_gain`
 
 ## Hagi/Cert/

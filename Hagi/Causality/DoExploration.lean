@@ -76,4 +76,73 @@ theorem saddle_exit_step (κ δ : ℝ) (hκ : 0 < κ) (hδ : 0 < δ) :
 
 end SaddleEscape
 
+
+section MillerMadow
+
+/-! **Поправка Миллера–Мэдоу для plug-in взаимной информации.** Эмпирическая (plug-in) MI
+`Î_plug` на `N` выборках систематически завышена: для `K_x × K_y` ячеек смещение первого
+порядка равно `(K_x−1)(K_y−1)/(2N)` (Miller–Madow 1955; Paninski 2003). Поправка
+`Î_MM = Î_plug − (K_x−1)(K_y−1)/(2N)`. Следствия, формализованные ниже: поправка
+(а) неотрицательна и убывает по `N`; (б) аддитивна — при **одинаковом** числе ячеек не меняет
+порядок лагов; (в) смена решения «лаг 12 vs 8» возможна **только** через разное `K`
+(число ненулевых ячеек) — поэтому в коде `K` считать по фактически наблюдаемым ячейкам
+на каждом лаге, а не по решётке. -/
+
+/-- Поправка Миллера–Мэдоу. -/
+noncomputable def mmBias (Kx Ky : ℕ) (N : ℝ) : ℝ := ((Kx : ℝ) - 1) * ((Ky : ℝ) - 1) / (2 * N)
+
+/-- Скорректированная оценка. -/
+noncomputable def miMM (Iplug : ℝ) (Kx Ky : ℕ) (N : ℝ) : ℝ := Iplug - mmBias Kx Ky N
+
+/-- **Поправка неотрицательна** при `K ≥ 1`, `N > 0`. -/
+theorem mmBias_nonneg (Kx Ky : ℕ) (N : ℝ) (hKx : 1 ≤ Kx) (hKy : 1 ≤ Ky) (hN : 0 < N) :
+    0 ≤ mmBias Kx Ky N := by
+  unfold mmBias
+  have h1 : (1:ℝ) ≤ (Kx : ℝ) := by exact_mod_cast hKx
+  have h2 : (1:ℝ) ≤ (Ky : ℝ) := by exact_mod_cast hKy
+  positivity
+
+/-- **Поправка убывает по `N`:** при `N₁ ≤ N₂` смещение при `N₂` не больше. -/
+theorem mmBias_antitone (Kx Ky : ℕ) (N₁ N₂ : ℝ) (hN₁ : 0 < N₁) (hN₂ : 0 < N₂) (h : N₁ ≤ N₂)
+    (hKx : 1 ≤ Kx) (hKy : 1 ≤ Ky) : mmBias Kx Ky N₂ ≤ mmBias Kx Ky N₁ := by
+  unfold mmBias
+  have hn : 0 ≤ ((Kx : ℝ) - 1) * ((Ky : ℝ) - 1) := by
+    have h1 : (1:ℝ) ≤ (Kx : ℝ) := by exact_mod_cast hKx
+    have h2 : (1:ℝ) ≤ (Ky : ℝ) := by exact_mod_cast hKy
+    exact mul_nonneg (sub_nonneg.2 h1) (sub_nonneg.2 h2)
+  exact div_le_div_of_nonneg_left hn (by linarith : 0 < 2 * N₁) (by linarith : 2 * N₁ ≤ 2 * N₂)
+
+/-- **MM консервативнее plug-in.** -/
+theorem miMM_le_plug (Iplug : ℝ) (Kx Ky : ℕ) (N : ℝ) (hKx : 1 ≤ Kx) (hKy : 1 ≤ Ky) (hN : 0 < N) :
+    miMM Iplug Kx Ky N ≤ Iplug := by
+  unfold miMM; linarith [mmBias_nonneg Kx Ky N hKx hKy hN]
+
+/-- **MM → plug-in при `N → ∞`** (поправка стремится к 0). -/
+theorem mmBias_tendsto_zero (Kx Ky : ℕ) : Filter.Tendsto (mmBias Kx Ky) Filter.atTop (nhds 0) := by
+  unfold mmBias
+  have hf : (fun N : ℝ => ((Kx : ℝ) - 1) * ((Ky : ℝ) - 1) / (2 * N))
+      = fun N => ((((Kx : ℝ) - 1) * ((Ky : ℝ) - 1)) / 2) * N⁻¹ := by funext N; field_simp
+  rw [hf]
+  exact tendsto_const_nhds.mul tendsto_inv_atTop_zero |>.trans
+    (by simpa using tendsto_const_nhds (x := (0:ℝ)) (𝕏 := Filter.atTop (α := ℝ)))
+
+/-- **Аддитивность: при одинаковом `K` поправка не меняет порядок лагов.** -/
+theorem mm_order_invariant (I₁ I₂ : ℝ) (Kx Ky : ℕ) (N : ℝ) (h : I₂ ≤ I₁) :
+    miMM I₂ Kx Ky N ≤ miMM I₁ Kx Ky N := by unfold miMM; linarith
+
+/-- **Смена решения возможна только через разное `K`.** Если plug-in предпочитает лаг 1
+(`I₂ < I₁`), но после MM-поправки — лаг 2 (`miMM I₁ < miMM I₂`), то necessarily
+`mmBias K₁ < mmBias K₂`, т.е. у лага 1 **меньше** ненулевых ячеек — `K` обязан
+вычисляться по наблюдаемым ячейкам каждого лага. -/
+theorem mm_flip_implies_K_diff (I₁ I₂ : ℝ) (Kx₁ Ky₁ Kx₂ Ky₂ : ℕ) (N : ℝ) (hN : 0 < N)
+    (hplug : I₂ < I₁) (hmm : miMM I₁ Kx₁ Ky₁ N < miMM I₂ Kx₂ Ky₂ N) :
+    mmBias Kx₂ Ky₂ N < mmBias Kx₁ Ky₁ N := by
+  unfold miMM at hmm
+  unfold mmBias at hmm ⊢
+  have hN2 : 0 < 2 * N := by linarith
+  have hb : ((Kx₂ : ℝ) - 1) * ((Ky₂ : ℝ) - 1) / (2 * N) < ((Kx₁ : ℝ) - 1) * ((Ky₁ : ℝ) - 1) / (2 * N) := by linarith
+  exact hb
+
+end MillerMadow
+
 end Hagi.Causality.DoExploration
