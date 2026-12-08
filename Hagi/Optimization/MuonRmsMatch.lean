@@ -174,6 +174,56 @@ theorem nqm_bcrit_precond_uniform (x σ : ℝ) :
 
 end NQM
 
+
+section AdamWTimescale
+
+/-! **AdamW timescale (Power Lines, Bergsma et al., NeurIPS 2025).** `τ = B/(η·λ·D)` —
+число шагов, за которое weight decay уменьшает вес в `e` раз при данном бюджета токенов
+`D` на параметр. Оптимум требует `τ = const` ⇒ `λ_opt ∝ B/(η·D)`; с 17y (`‖W‖ → b/λ`) —
+стационарная норма `‖W‖ ∝ b·η·D/B`: **больше batch — меньше норма** при том же decay. -/
+
+noncomputable def adamwTimescale (B eta lam D : ℝ) : ℝ := B / (eta * lam * D)
+
+/-- **Правило: `λ_opt ∝ B` при фиксированных `η, D`.** -/
+theorem adamw_lambda_scales_with_batch (B B' eta lam lam' D : ℝ)
+    (heta : 0 < eta) (hlam : 0 < lam) (hD : 0 < D) (hB : 0 < B) (hB' : 0 < B') (hlam' : 0 < lam')
+    (hτ : adamwTimescale B eta lam D = adamwTimescale B' eta lam' D) :
+    lam' = lam * B' / B := by
+  unfold adamwTimescale at hτ
+  have hden : eta * lam * D ≠ 0 := by positivity
+  have hden' : eta * lam' * D ≠ 0 := by positivity
+  rw [div_eq_div_iff hden hden'] at hτ
+  have hne : eta * D ≠ 0 := by positivity
+  apply (mul_left_cancel₀ hne)
+  calc eta * D * lam' = eta * lam' * D := by ring
+    _ = B' * (eta * lam * D) / B := by
+      rw [eq_div_iff hB.ne']
+      linarith
+    _ = eta * D * (lam * B' / B) := by field_simp
+
+/-- **Стационарная норма при данном `τ`:** `‖W‖_∞ = b/λ = b·η·D/(B/τ) = b·η·τ·D/B` —
+растёт с `D`, падает с `B`. -/
+theorem adamw_norm_scales (b B eta lam D tau : ℝ)
+    (hB : 0 < B) (heta : 0 < eta) (hlam : 0 < lam) (hD : 0 < D)
+    (htau : adamwTimescale B eta lam D = tau) :
+    b / lam = b * eta * tau * D / B := by
+  unfold adamwTimescale at htau
+  have hden : eta * lam * D ≠ 0 := by positivity
+  rw [div_eq_iff (by positivity : eta * lam * D ≠ 0)] at htau
+  have hlam' : lam = B / (eta * tau * D) := by
+    have ht : 0 < tau := by
+      have : 0 < eta * lam * D := by positivity
+      nlinarith
+    field_simp
+    nlinarith
+  rw [hlam']
+  have hne : eta * tau * D ≠ 0 := by
+    have : eta * lam * D ≠ 0 := by positivity
+    nlinarith
+  field_simp
+
+end AdamWTimescale
+
 end Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay
