@@ -96,3 +96,58 @@ theorem rms_match_tall_unscaled (A W : Matrix r c ℝ) (hA : Aᵀ * A = 1)
   field_simp
 
 end Hagi.Optimization.MuonRmsMatch
+
+section WeightDecay
+
+/-- **Weight decay ограничивает норму без предположения ограниченности градиента.**
+Рекуррентная норма `w_{t+1} ≤ (1 − λη)·w_t + η·b` (Muon: `W ← (1 − λη)W − η·O_t`,
+`‖O_t‖ ≤ b` — норма ортогонализованного обновления ограничена конструкцией) даёт
+`w_t ≤ b/λ + (w₀ − b/λ)⁺·(1 − λη)^t` — экспоненциальное притяжение к `b/λ`. -/
+theorem weight_decay_bounds_norm (w : ℕ → ℝ) (lam eta b : ℝ) (hlam : 0 < lam) (heta : 0 < eta)
+    (hle : lam * eta ≤ 1) (hb : 0 ≤ b)
+    (hrec : ∀ t, w (t + 1) ≤ (1 - lam * eta) * w t + eta * b) (hw0 : 0 ≤ w 0) (t : ℕ) :
+    w t ≤ b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ t := by
+  have hnonneg : 0 ≤ 1 - lam * eta := by linarith
+  have hid : (1 - lam * eta) * (b / lam) + eta * b = b / lam := by
+    field_simp
+    ring
+  induction t with
+  | zero =>
+    simp only [pow_zero, mul_one]
+    by_cases h : w 0 ≤ b / lam
+    · rw [max_eq_left (by linarith)]; simpa using h
+    · rw [max_eq_right (by linarith)]; linarith
+  | succ t ih =>
+    calc w (t + 1) ≤ (1 - lam * eta) * w t + eta * b := hrec t
+      _ ≤ (1 - lam * eta) * (b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ t) + eta * b :=
+        add_le_add (mul_le_mul_of_nonneg_left ih hnonneg) (le_refl _)
+      _ = b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ (t + 1) := by
+        rw [mul_add, pow_succ]
+        nlinarith [hid]
+
+/-- **Стационарная граница:** для любого `ε > 0` в пределе `w_t ≤ b/λ + ε`. -/
+theorem weight_decay_stationary_bound (w : ℕ → ℝ) (lam eta b : ℝ) (hlam : 0 < lam) (heta : 0 < eta)
+    (hle : lam * eta ≤ 1) (hb : 0 ≤ b)
+    (hrec : ∀ t, w (t + 1) ≤ (1 - lam * eta) * w t + eta * b) (hw0 : 0 ≤ w 0) (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ t in Filter.atTop, w (t : ℕ) ≤ b / lam + ε := by
+  have hpos : 0 < lam * eta := mul_pos hlam heta
+  have hnonneg : 0 ≤ 1 - lam * eta := by linarith
+  have h1 : 1 - lam * eta < 1 := by linarith
+  have h : Filter.Tendsto (fun t : ℕ => (1 - lam * eta) ^ t) Filter.atTop (nhds 0) := by
+    exact tendsto_pow_atTop_nhds_zero_of_lt_one hnonneg h1
+  have hmul := (tendsto_const_nhds (x := max 0 (w 0 - b / lam)) (α := ℕ)).mul h
+  have hadd : Filter.Tendsto (fun t : ℕ => max 0 (w 0 - b / lam) * (1 - lam * eta) ^ t + b / lam)
+      Filter.atTop (nhds (0 + b / lam)) := by
+    simpa using hmul.add (tendsto_const_nhds (x := b / lam))
+  have hlim : Filter.Tendsto (fun t : ℕ => b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ t)
+      Filter.atTop (nhds (b / lam)) := by
+    convert hadd using 1 <;> simp [add_comm]
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hlim (ε / 2) (by linarith)
+  refine Filter.eventually_atTop.2 ⟨N, fun t ht => ?_⟩
+  have hb' := weight_decay_bounds_norm w lam eta b hlam heta hle hb hrec hw0 t
+  have hclose := hN t ht
+  rw [Real.dist_eq, abs_lt] at hclose
+  have : b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ (t : ℕ) < b / lam + ε / 2 := by linarith
+  linarith
+
+end WeightDecay
