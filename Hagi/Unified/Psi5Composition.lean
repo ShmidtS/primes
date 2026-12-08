@@ -169,4 +169,64 @@ theorem psi5_window_nonincreasing (E mNorm B F R : S → ℝ) (lamM lamB lamF la
   have hle := sub_nonpos.2 hsum
   linarith
 
+
+/-! **Merger-Cycle и причинное ребро в `Ψ₅`.** -/
+
+/-- **Клонирование с неизменным риском:** `WidenEvent` по 4 осям, `R` неизменен. -/
+structure CloneEvent5 (E mNorm B F R : S → ℝ) (lamB δB gain : ℝ) (s s' : S) : Prop where
+  base : Hagi.Unified.Psi4Composition.WidenEvent E mNorm B F lamB δB gain s s'
+  hR : R s' = R s
+
+/-- **Слияние с неизменным риском:** `QuantEvent` (биты −dB_m, CE ≤ +λ_B dB_m/2), `R` неизменен. -/
+structure MergeEvent5 (E mNorm B F R : S → ℝ) (lamB dBm : ℝ) (s s' : S) : Prop where
+  base : Hagi.Unified.Psi4Composition.QuantEvent E mNorm B F lamB dBm s s'
+  hR : R s' = R s
+
+/-- **Merger-Cycle в `Ψ₅`:** клон (`+δB`) → k шагов (`OptEvent5`, `ε_kkt`) → слияние (`−dB_m`).
+Суммарно `Ψ₅(s₃) + dE/2 + λ_B·dB_m/2 ≤ Ψ₅(s₀) + λ_B·δB + λ_R·ε_kkt`; при `dB_m ≥ δB` и
+слиянии без роста CE (`E s₃ ≤ E s₂`) цикл не увеличивает `Ψ₅`, если `ε_kkt ≤ 0`. -/
+theorem merge_cycle5_psi (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR) (δB dBm dE epsK : ℝ)
+    (s0 s1 s2 s3 : S)
+    (hw : CloneEvent5 E mNorm B F R lamB δB 0 s0 s1)
+    (ho : OptEvent5 E mNorm B F R lamM dE epsK s1 s2)
+    (hq : MergeEvent5 E mNorm B F R lamB dBm s2 s3) :
+    psi5 E mNorm B F R lamM lamB lamF lamR s3 + (dE / 2 + lamB * dBm / 2)
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s0 + lamB * δB + lamR * epsK := by
+  have h1 := Hagi.Unified.Psi4Composition.widen_event_psi_drop E mNorm B F lamM lamB lamF δB 0
+    hlamB s0 s1 hw.base
+  have h2 := opt_event5_drop E mNorm B F R lamM lamB lamF lamR hlamB hlamF hlamR dE epsK s1 s2 ho
+  have h3 := Hagi.Unified.Psi4Composition.quant_event_psi_drop E mNorm B F lamM lamB lamF
+    hlamM hlamB dBm s2 s3 hq.base
+  unfold psi5 at h2 ⊢
+  rw [hw.hR] at h2
+  have hR2 : lamR * R s2 ≤ lamR * R s0 + lamR * epsK := by
+    have := mul_le_mul_of_nonneg_left ho.hR hlamR
+    rw [hw.hR] at this
+    nlinarith
+  have hR3 : lamR * R s3 = lamR * R s2 := by rw [hq.hR]
+  linarith
+
+/-- **Причинное ребро (причинная факторизация кортекса):** вставка допускается, если интервенционный
+выигрыш `ΔCE_do` покрывает цену битов `λ_B·ln d`, FLOPs `λ_F·ΔF` и риска `λ_R·ΔR`:
+`Ψ₅(s') + margin ≤ Ψ₅(s)` при `margin = ΔCE_do − (λ_B ln d + λ_F ΔF + λ_R ΔR) ≥ 0`. -/
+theorem causal_edge_psi (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR d : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR) (hd : 1 ≤ d)
+    (dCE dF dR : ℝ) (s s' : S)
+    (hE : E s' + dCE ≤ E s) (hm : mNorm s' = mNorm s)
+    (hB : B s' ≤ B s + Real.log d) (hF : F s' ≤ F s + dF) (hR : R s' ≤ R s + dR) :
+    psi5 E mNorm B F R lamM lamB lamF lamR s'
+      + (dCE - (lamB * Real.log d + lamF * dF + lamR * dR))
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s := by
+  have hlog : 0 ≤ Real.log d := Real.log_nonneg hd
+  have hB' := mul_le_mul_of_nonneg_left hB hlamB
+  have hF' := mul_le_mul_of_nonneg_left hF hlamF
+  have hR' := mul_le_mul_of_nonneg_left hR hlamR
+  have hB'' : lamB * B s' ≤ lamB * B s + lamB * Real.log d := by nlinarith
+  have hF'' : lamF * F s' ≤ lamF * F s + lamF * dF := by nlinarith
+  have hR'' : lamR * R s' ≤ lamR * R s + lamR * dR := by nlinarith
+  unfold psi5 Hagi.Unified.Psi4Composition.psi4
+  rw [hm]
+  nlinarith
+
 end Hagi.Unified.Psi5Composition

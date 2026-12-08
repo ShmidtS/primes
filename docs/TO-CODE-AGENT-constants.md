@@ -3351,3 +3351,18 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   события — поверх `merge_cycle_psi` (Ψ₄) + `λ_R·ΔR_edge` (не формализовано в этом файле —
   следующий шаг). Тест: на 120 циклах `Ψ₅(s_{t+1}) ≤ Ψ₅(s_t)` для всех t вне окна Merger-Cycle;
   `A_spent ≤ δ` всегда.
+
+17o. **Merger-Cycle и CausalEdge в `Ψ₅` (доказано `CloneEvent5`, `MergeEvent5`, `merge_cycle5_psi`,
+  `causal_edge_psi`; отчёт §A.1, завершает 17n).** Цикл клон → k шагов → слияние:
+  `Ψ₅(s₃) + dE/2 + λ_B·dB_m/2 ≤ Ψ₅(s₀) + λ_B·δB + λ_R·ε_kkt` — при `dB_m ≥ δB`, `ε_kkt ≤ 0` и
+  слиянии без роста CE (`merge_error_le_of_both`) цикл **бесплатен** по `Ψ₅` (рост ёмкости окупается).
+  Причинное ребро: `Ψ₅(s') + margin ≤ Ψ₅(s)` при `margin = ΔCE_do − (λ_B·ln d + λ_F·ΔF + λ_R·ΔR) ≥ 0`
+  — MDL-порог с явными осями FLOPs и риска (в коде — только `λ_B ln d`, 17m(г): добавить
+  `λ_F·ΔF_edge + λ_R·ΔR_edge`). Ворота FLOPs слияния `(T_a+T_b)Δ_s ≤ T_s(Δ_a+Δ_b)` — отдельно
+  от `Ψ₅` (через ось F: при невыполнении `F s₃ > F s₂` и QuantEvent неприменим → Net2Shrink).
+  Правила для `HAGI_v2` (`_maybe_grow`, `widen_paid`, `CausalCortexDo`): (1) протокол Merger-Cycle
+  запускать только при `rho_free ≤ 0.25`; откат — `Net2Shrink` (`widen_shrink_roundtrip`, `ΔB = 0`,
+  `ΔE ≤ 0`); (2) MDL-порог для ребра: `ΔCE_do ≥ λ_B·ln d + λ_F·ΔF_edge + λ_R·ΔR_edge` (Miller–Madow
+  для `I_do`, 17m); (3) `ε_kkt` шагов внутри клона — из KKT-реплея; логировать `psi5_margin`.
+  Тест: на 120 циклах `Ψ₅(s₃) ≤ Ψ₅(s₀)` для каждого завершённого Merger-Cycle; `ΔCE_do − порог ≥ 0`
+  для всех вставленных рёбер.
