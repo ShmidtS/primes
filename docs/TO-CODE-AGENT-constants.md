@@ -3184,3 +3184,21 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   radius_t)`; (3) логировать `rho`, `tol_t`, `radius_t`. Тест: при `T_warm = 20`, `radius_min = 0.044`
   `rho ≥ 0.95`; `tol_{T_half} = radius_min` (floor достигнут); суммарный бюджет за 100 шагов без
   сброса ≤ 5.4 нат.
+
+17c. **Thin/dense переключатель Muon по бесплатной спектральной оценке (исследование; внешние
+  результаты + теория 16n/16u).** (i) He, Deng, Lu 2025 «Low-rank Orthogonalization» (arXiv
+  2509.11983): low-rank Muon ≥ vanilla на GPT-2/LLaMA pretraining, clears for larger models —
+  соответствует `frobSq_chain_isometry` (16n): полярный шаг rank-r градиента точно равен
+  `U·p5(C)·Vᵀ` на ядре `r×r`. (ii) Topollai, Choromanska 2026 (arXiv 2609.33047): спектральная
+  оценка из Gram-моментов внутри Newton–Schulz **без дополнительных matmul** — делает выбор схемы
+  адаптивным по слою/времени. (iii) Shulgin et al. 2026 (arXiv 2610.30280): orthogonalization
+  полезна, когда градиент далёк от low-rank; при low-rank точность polar не критична ⇒ thin путь
+  оправдан вдвойне (дешевле и без потери качества). (iv) Shen et al. 2025 (2505.23737): Muon
+  выигрывает от low-rank Hessian — согласуется с 16z (NTK rank-eff). Правила для `HAGI_v2`
+  (`optimal_lm.muon_orth`, `gpu._newton_schulz_torch`, `ns_iters = 5`): (1) на первом NS-шаге
+  вычислить `tr(GᵀG)`, `tr((GᵀG)²)` (два скалярных редукции Gram — matmul уже есть) ⇒ оценка
+  эффективного ранга `r_eff = tr(K)²/tr(K²)` (плоский спектр: `r_eff ≈ r`); (2) если
+  `r_eff ≤ 0.1·min(m,n)` — thin путь (QR+SVD на ядре, 16u: FLOPs ≤ ½ плотного), иначе — Polar Express;
+  (3) при `r_eff` малом также уменьшать `ns_iters` (3 вместо 5: точность polar не критична при
+  low-rank) — экономия 40% matmul; (4) логировать `r_eff`, путь, `ns_iters`. Тест: на momentum-матрицах
+ attention HAGI `r_eff` < 0.1·min(m,n) в ≥ 25% шагов; thin vs dense CE одинаково (±1e-3), FLOPs ≤ ½.
