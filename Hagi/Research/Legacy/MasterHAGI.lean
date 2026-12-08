@@ -3,7 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: HAGI_v2 formalization team
 -/
-import Hagi.Generalization.ModeState
+import Hagi.System.ModeState
 import Hagi.Growth.LinearCone
 import Hagi.Dynamics.GrowthBridge
 import Hagi.Step.SafeQPStep

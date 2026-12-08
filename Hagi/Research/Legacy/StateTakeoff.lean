@@ -165,7 +165,7 @@ theorem corePremises_of_full_refinement_normalized
     intro i
     have h := (abs_le.mp (hfull.2 i)).1
     linarith
-  have hgap := Hagi.Generalization.Qgen_drop_bound
+  have hgap := Hagi.System.Qgen_drop_bound
     (ε := fun _ => epsQ) hw hcomponent
   rw [← Finset.sum_mul, hwsum, one_mul] at hgap
   exact corePremises_of_full_refinement S S' epsQ w hfull

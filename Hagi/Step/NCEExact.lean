@@ -357,7 +357,7 @@ theorem relative_second_moment_floor (z q : V → ℝ) (K : ℕ) (hK : 0 < K)
     mul_le_mul_of_nonneg_left hdiv (by positivity)
   linarith [hmul]
 
--- Конечногоризонтная версия — `Hagi.Audit.anchor_recurrence`:
+-- Конечногоризонтная версия — `Hagi.Budget.anchor_recurrence`:
 -- `D t ≤ (1−γ)^t·D₀ + ρs/γ`.
 
 /-- При `0 < gamma`, `0 < rho`, `0 < eps` и `s ≤ gamma·eps/rho`:

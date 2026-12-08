@@ -1,7 +1,7 @@
 import Hagi.Math.Info.InfoCore
 open Finset Real
 
-namespace Hagi.Geometry
+namespace Hagi.Math
 
 /-!
 Формализация ядра arXiv 2610.31592v1: углы сферического n-симплекса.
@@ -84,4 +84,4 @@ theorem euclid_sum_bounds (n : ℕ) (hn : 2 ≤ n) :
             (dihedral_angle_lt_pi_div_two hn') hK)
       _ = π / 2 * (n * (n + 1) / 2 : ℝ) := by ring
 
-end Hagi.Geometry
+end Hagi.Math

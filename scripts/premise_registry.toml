@@ -286,12 +286,12 @@ type = "empirical"
 note = "unprefixed easing parameter (legacy master)"
 measured = "schedule parameter estimate, see STATUS.md Hagi/Research/Legacy/MasterHAGI"
 
-[premises."Hagi/Generalization/ModeState.lean::h_C_cap"]
+[premises."Hagi/System/ModeState.lean::h_C_cap"]
 type = "empirical"
 note = "unprefixed capability cap (ModeState)"
 measured = "capability ceiling estimate, see STATUS.md Hagi/Generalization/ModeState"
 
-[premises."Hagi/Generalization/ModeState.lean::hβ_eased"]
+[premises."Hagi/System/ModeState.lean::hβ_eased"]
 type = "empirical"
 note = "unprefixed eased parameter (ModeState)"
 measured = "schedule parameter estimate, see STATUS.md Hagi/Generalization/ModeState"

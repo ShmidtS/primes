@@ -15,7 +15,6 @@ Hagi/Dynamics/GrowthBridge.lean: h_emp_01 h_emp_indep h_emp_meas h_emp_p
 Hagi/Energy/Landauer.lean: h_emp_cooling h_emp_credit h_emp_finite_time h_emp_landauer h_emp_memwrite
 Hagi/Energy/STEStep.lean: h_emp_res
 Hagi/Ensemble/PolicyCompatibility.lean: h_emp_scaling
-Hagi/Generalization/ModeState.lean: h_emp_G h_emp_dyn h_emp_fit
 Hagi/Growth/GainRenewal.lean: h_emp_frontier_scaling
 Hagi/Growth/Grow.lean: h_emp_pl
 Hagi/Growth/LinearCone.lean: h_emp_dyn h_emp_dyn_explicit h_emp_dyn_linear_growth h_emp_gain_geometric h_emp_takeoff_exponential
@@ -45,6 +44,7 @@ Hagi/Step/ProjectionDescent.lean: h_emp_smooth
 Hagi/Step/SafeQP.lean: h_emp_noise_bound h_emp_noise_indep h_emp_noise_meas h_emp_noise_zero
 Hagi/Step/SafeQPStep.lean: h_emp_smooth
 Hagi/System/GrowthState.lean: h_emp_dist h_emp_grow h_emp_lip h_emp_merge h_emp_smooth
+Hagi/System/ModeState.lean: h_emp_G h_emp_dyn h_emp_fit
 Hagi/Unified/AnytimeMartingale.lean: h_emp_noise_bound h_emp_noise_indep h_emp_noise_meas h_emp_noise_zero
 
 [derived h_emp-named theorems (PROVEN, not premises)]
@@ -89,5 +89,5 @@ hybrid_stack_transfer_descent
 hybrid_stack_transfer_descent_strict
 
 [unprefixed empirical premises (per-file counts, shrink-only, not a name-registry)]
-Hagi/Generalization/ModeState.lean: h_C_cap=2 hβ_eased=2
 Hagi/Research/Legacy/MasterHAGI.lean: h_step=2 h_gain_prod=2 h_dyn=1 h_C_cap=1 hβ=1
+Hagi/System/ModeState.lean: h_C_cap=2 hβ_eased=2

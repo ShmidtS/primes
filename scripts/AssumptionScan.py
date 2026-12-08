@@ -35,7 +35,7 @@ UNPREFIXED_EMPIRICAL = {
     'Hagi/Research/Legacy/MasterHAGI.lean':
         {'h_step': 2, 'h_gain_prod': 2, 'h_dyn': 1, 'h_C_cap': 1,
          'hβ': 1},
-    'Hagi/Generalization/ModeState.lean':
+    'Hagi/System/ModeState.lean':
         {'h_C_cap': 2, 'hβ_eased': 2},
 }
 

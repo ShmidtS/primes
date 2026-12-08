@@ -62,7 +62,7 @@ works, the theorems are generic in the ramp.
 
 set_option relaxedAutoImplicit false
 
-namespace Hagi.Deployment
+namespace Hagi.System
 
 open Finset
 open scoped Matrix Matrix.Norms.Operator
@@ -381,4 +381,4 @@ theorem canary_ramp_anchor_3step :
   norm_num at h
   exact h
 
-end Hagi.Deployment
+end Hagi.System

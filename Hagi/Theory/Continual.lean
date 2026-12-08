@@ -2,7 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Step.GPM
-import Hagi.Spectral.RankGrowth
+import Hagi.Optimization.RankGrowth
 import Mathlib.Tactic
 
 set_option relaxedAutoImplicit false
@@ -22,7 +22,7 @@ namespaces so every fully-qualified name is stable.
 * Multi-task accumulation (3+ tasks): chaining the exact
   invariance phase by phase gives zero forgetting on EVERY
   past task; the rank track cites
-  `Hagi.Spectral.rank_orthogonal_growth`.
+  `Hagi.Optimization.rank_orthogonal_growth`.
 * Relaxed projection (the honest trade-off): on an ABSTRACT
   projection `P` (no spectral construction enters any proof),
   rank-truncated GPM bounds forgetting by the tail energy
@@ -42,7 +42,7 @@ rationals — exact Fraction arithmetic); the truncation-rank
 rule is minimal `k` with `max_old sigmaTail² ≤ ε²`.
 
 Layer decision: Theory (7) — consumes `Hagi.Step.GPM` (layer 5)
-and cites `Hagi.Spectral.RankGrowth`; the bench modes
+and cites `Hagi.Optimization.RankGrowth`; the bench modes
 `continual` / `gpm2` / `hybrid-continual` of
 `scripts/bench_bridge.py` consume this module.
 -/
@@ -105,7 +105,7 @@ end Hagi.Theory.ContinualBench
 /-! ## Multi-task accumulation — `Hagi.Theory.ContinualMulti`
 
 Zero forgetting across the whole task sequence, chained from the
- bridge; rank track via `Hagi.Spectral.rank_orthogonal_growth`. -/
+ bridge; rank track via `Hagi.Optimization.rank_orthogonal_growth`. -/
 
 open scoped Matrix
 
@@ -140,7 +140,7 @@ zero forgetting across the whole multi-task sequence, chained
 from `gpm_zero_forgetting` step by step (induction on `t`).
 Rank track: the accumulated Gram-Schmidt basis grows per task by
 its number of linearly independent new directions —
-`Hagi.Spectral.rank_orthogonal_growth` (k new orthogonal
+`Hagi.Optimization.rank_orthogonal_growth` (k new orthogonal
 independent rows ⇒ rank grows by exactly k). -/
 theorem gpm_multi_zero_forgetting
     (dW : ℕ → Matrix (Fin 1) (Fin n) ℝ)

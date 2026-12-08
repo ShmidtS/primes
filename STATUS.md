@@ -45,12 +45,9 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [ResidualSplit.lean](Hagi/Architecture/ResidualSplit.lean) — по определению ResidualGateOn(η, E, C, P) ↔ η·E − C − P > 0. — `residual_gate_two_sided`, `ResidualGateOn`
 - [SpaceDecoupling.lean](Hagi/Architecture/SpaceDecoupling.lean) — **Nonzero capacity on R**: a nonzero complement direction v is fixed by P_R, so the R-coordinates genuinely move under such an update. — `spaceDecoupling_capacity`
 
-## Hagi/Audit/
-
-- [Audit.lean](Hagi/Audit/Audit.lean) — **The batch throughput minimum**: T(B) = (1 + B_n/B)(t₀ + cB) ≥ t₀ + c·B_n + 2√(c·B_n·t₀) uniformly over B > 0, with equality exactly at B = B* = √(B_n·t₀/c). — `batch_T_min`
-
 ## Hagi/Autonomy/
 
+- [Imagination.lean](Hagi/Autonomy/Imagination.lean) — GRPO-знак: следствие из группы G ≥ 1 наград: если награда следствия строго выше групповой средней, его центрированное преимущество строго положительно — GRPO поощряет его (односторонняя версия без деления на std). — `grpo_advantage_pos`
 - [Insight.lean](Hagi/Autonomy/Insight.lean) — если B·x = 0, то (A·B)·x = 0; если дополнительно kl ≤ ⟨dW, F·dW⟩/2 и ⟨dW, F·dW⟩ ≤ 2·eps, то kl ≤ eps. — `tldr_two_tier_safety`
 - [ParetoController.lean](Hagi/Autonomy/ParetoController.lean) — при ω_i > 0 для всех координат из dirTau(u, ω, a) > 0 следует u_{a,i} > 0. — `pareto_validity`
 - [SupervisorSafety.lean](Hagi/Autonomy/SupervisorSafety.lean) — при положительных A, N, α, b1, b2 и b1 < b2 член capMember(A, b, N, α) строго убывает по b. — `capacity_member_mono`
@@ -61,6 +58,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 ## Hagi/Budget/
 
 - [AnytimeCondensation.lean](Hagi/Budget/AnytimeCondensation.lean) — при T > 0, если ни для одного v не существует t < T с μ + u ≤ g(v), то g(v) < μ + u. — `pointwise_upper_band`
+- [AuditBudget.lean](Hagi/Budget/AuditBudget.lean) — **The batch throughput minimum**: T(B) = (1 + B_n/B)(t₀ + cB) ≥ t₀ + c·B_n + 2√(c·B_n·t₀) uniformly over B > 0, with equality exactly at B = B* = √(B_n·t₀/c). — `batch_T_min`
 - [BatchCap.lean](Hagi/Budget/BatchCap.lean) — при X ≥ 0, c > 0, Y ≥ 0 и Y/c < s точка criticalS(c, Y) минимизирует sfoCost(X, c, Y) по таким s. — `sfo_global_min`
 - [BitAlloc.lean](Hagi/Budget/BitAlloc.lean) — из S_k ≤ E_k + δ_k для k ≤ n и E_{k+1} ≤ S_k для k < n следует S_n ≤ E_0 + Σ_{k=0}^{n} δ_k. — `distill_chain_telescoping`
 - [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) — если ошибка строго убывает на каждом соседнем шаге, то она строго убывает между любыми временами m < k. — `error_chain_descends`
@@ -197,10 +195,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [ValCoverage.lean](Hagi/Data/ValCoverage.lean) — Существование независимой сетки: для любых n, `k ≥ 1` найдётся `m ≤ 256` с шагом `step ≥ k` и `m·step ≤ n` (окна не перекрываются по `adjacent_disjoint_iff`); непокрытый кусок за последним началом не больше `step + 255` (`step = n/256`, остаток `< 256`). — `windows_exist`
 - [ValWindows.lean](Hagi/Data/ValWindows.lean) — Порог независимости для сетки _old_domains_ce_vec: `step = max 1 (n // 256)`, окна независимы ⇔ `256·k ≤ n` (при `k = 64`: `n ≥ 16384` байт). — `indep_threshold`
 
-## Hagi/Deployment/
-
-- [CanaryRamp.lean](Hagi/Deployment/CanaryRamp.lean) — The 3-step numeric anchor: at `T = 2` the standard ramp `w = 0, 1/2, 1` with unit leak constants `L = dR = px = 1` has total exposure `0 + 1/2 + 1 = 3/2` — exactly the `(T+1)/2` law of `canary_ramp_linear_sum` at `T = 2`. — `canary_ramp_anchor_3step`
-
 ## Hagi/Dynamics/
 
 - [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — `endpoint_bivariate_bound`, `endpoint_geometric_tail`, `endpoint_depth_budget`, `learning_time_lower_bound` (обёртки `geom_sum_le_inv`/`contraction_limit` над Foundations удалены — используются `Hagi.Foundations.*` напрямую)
@@ -226,6 +220,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 ## Hagi/Ensemble/
 
+- [CenteredGap.lean](Hagi/Ensemble/CenteredGap.lean) — **The N-expert ensemble gap is nonnegative**: with logits z_a = z̄ + δ_a and centered deviations (Σ_a δ_a v = 0), Gap_N = (1/N)Σ_a log Σ_v p_v e^{δ_av} ≥ 0: per-expert Jensen, then the centering makes Σ_a Σ_v p_v δ_av = 0. The general-N backbone of `Hagi.En… — `gap_N_nonneg`
 - [GapLaw.lean](Hagi/Ensemble/GapLaw.lean) — для строго положительного p с суммой 1 зазор twoGap(p, d) неотрицателен; он равен нулю тогда и только тогда, когда d(u) = c для некоторой константы c. — `twoGap_nonneg`, `twoGap_zero_iff`
 - [Hoeffding.lean](Hagi/Ensemble/Hoeffding.lean) — для вероятностного p, M > 0 и условия |d(u) − d(v)| ≤ M доказано twoGap(p, d) ≤ M²/4. — `twoGap_bounded`
 - [MergePrice.lean](Hagi/Ensemble/MergePrice.lean) — при M − W(i) = −dev(i) квадратичная модель QuadModel(xs, W, M) точно равна sigmaPrice(xs, dev). — `merge_price_quad`
@@ -264,14 +259,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `gdn2_forget_rank_k_sq`, `gdn2_forget_rank_k_nonexpansive` | **Ранг-k сжатие GDN-2 при β∈[0,2]** (объединяет β=1 ранг-k и ранг-1 β∈[0,2]): ‖(I−βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖² | proved |
   | `gdn2_forget_pow` | **Безцикловое ядро GDN-2:** (I − βUᵀU)^m = P + (1−β)^m Q (P, Q — ортогональные проекторы) ⇒ рекурсия T шагов = 2 matmul (h − β(hUᵀ)U), O(T·d·k) | proved |
 
-## Hagi/Generalization/
-
-- [ModeState.lean](Hagi/Generalization/ModeState.lean) — If the cone holds at `t = 0` and the hypotheses of `qgen_frontier_bridge` hold at every `t`, then `α/γ * C t ≤ D t` for every `t`. — `qgen_frontier_bridge_invariant`
-
-## Hagi/Geometry/
-
-- [SphericalSimplex.lean](Hagi/Geometry/SphericalSimplex.lean) — ГРАНИЦЫ евклидовой суммы двугранных углов правильного n-симплекса при n ≥ 2: (π/3)·K(n) ≤ S_euc(n) < (π/2)·K(n). — `euclid_sum_bounds`
-
 ## Hagi/Growth/
 
 - [CapabilityLocal.lean](Hagi/Growth/CapabilityLocal.lean) — СТРОГОСТЬ: при положительной начальной capability и ненулевом gain на первом шаге рост СТРОГО геометрический (нетривиальный witness привязки). — `capability_strict_first`
@@ -293,6 +280,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [CodedSizeQAT.lean](Hagi/Information/CodedSizeQAT.lean) — Зазор между объёмом фиксированного кода и энтропией — то, что member coded-size минимизирует, но чего экспорт не собирает: `E_fixed − H > 0`, если `H < ℓ`. — `fixed_length_gap`
   | `range_coder_symbol_overhead`/`range_coder_overhead_bound` | **Замыкание fixed_length_gap для энтропийного кодера**: при квантовании |p−q| ≤ ε и q ≥ 1/K избыток длины ≤ εK nat/символ (b=32, K=256: 2.4e-7 nat; 10⁶ символов < 0.4 бита) — зазор собирается, в отличие от фиксированного кода | proved |
 - [DAGCompression.lean](Hagi/Information/DAGCompression.lean) — **Макрос окупается ⇔ `T₀ ≥ 1`**: обходной макрос с n позициями и экономией g окупает свою запись в словаре w бит (`w ≤ n·g`) и развёрнутая экономия не меньше единицы (`1 ≤ n·g`) — иначе деление на `max w 1` не даёт `≥ 1`. — `bypassT0_ge_one_iff`
+- [ImportanceAlloc.lean](Hagi/Information/ImportanceAlloc.lean) — **Water-filling optimality** (KKT): for min Σ_i c_i·e^{−κ_i·b_i} subject to Σ b_i = B, if the marginals equalize at a feasible b* (c_i·κ_i·e^{−κ_i·b_i*} = λ), then every feasible b' satisfies Σ c_i e^{−κ_i b'_i} ≥ Σ c_i e^{−κ_i·b_i*}. hmarg and hfeas ar… — `waterfilling_optimal`
 - [LogitBoost.lean](Hagi/Information/LogitBoost.lean) — **Единственность**: любое `β` с массой `1 − ε` равно формуле. — `boost_eq_of_dictMass`
 - [LzpExpert.lean](Hagi/Information/LzpExpert.lean) — С верным кандидатом b вероятность смеси не меньше `λ·cf` — выигрыш `−log(λ·cf)` относительно любой контекстной вероятности `p b < λ·cf`. — `lzp_true_ce_lower`
 - [MixWeights.lean](Hagi/Information/MixWeights.lean) — Производная суммы по W: `d/dW mixsum(W) = Σ (q_i − p_i)/m_i(W)`. — `mixsum_deriv`
@@ -319,6 +307,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [TernaryPert.lean](Hagi/Learning/TernaryPert.lean) — для конечной вещественной матрицы E выходная норма ограничена √(frobSq(E))·eunorm(x); основа — скалярное произведение. — `frob_submul`, `cs_dotProduct`
 - [ToyTrajectory.lean](Hagi/Learning/ToyTrajectory.lean) — при 0 < η < 2, cost ≤ budget и loss(S, a) > 0 существуют положительный drop и соответствующий сертификат шага. — `honest_step_cert`
 - [TrainingTransition.lean](Hagi/Learning/TrainingTransition.lean) — энергия после шага равна taskEnergy(S) − (2η − T·η²)/2·Σ_j taskGrad(S, j)². — `taskStep_identity`
+
+## Hagi/Math/
+
+- [SphericalSimplex.lean](Hagi/Math/SphericalSimplex.lean) — ГРАНИЦЫ евклидовой суммы двугранных углов правильного n-симплекса при n ≥ 2: (π/3)·K(n) ≤ S_euc(n) < (π/2)·K(n). — `euclid_sum_bounds`
 
 ## Hagi/Math/Foundations/
 
@@ -456,6 +448,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Routing.lean](Hagi/Model/Routing.lean) — точное обновление шансов softmax при произвольном сдвиге скоров: a⁺_j/a⁺_k = (a_j/a_k)·e^(Δs_j − Δs_k) — без приближений первого порядка. — `softDef_odds`
 - [ShiftedTarget.lean](Hagi/Model/ShiftedTarget.lean) — Сдвиг цели на нечётное число позиций превращает точный предиктор в неточный: гейт по сдвинутой цели видит случайную модель. — `shifted_target_breaks`
 - [Sidon.lean](Hagi/Model/Sidon.lean) — для Sidon-множества S, t(i) ∈ S, строго монотонного t, i < j, k < l: равенство t(j) − t(i) = t(l) − t(k) влечёт i = k и j = l. — `sidon_pair_diff_injective`
+- [SoftmaxCEMargin.lean](Hagi/Model/SoftmaxCEMargin.lean) — Квантованное безопасное окно: если ИДЕАЛЬНЫЙ шаг направления d укладывается в окно ε (линейная оценка), а реальный шаг — возмущённый d+δ с ‖δ‖ ≤ q, то возмущённая оценка потерь ≤ ε + цена квантования η·‖g i‖·q + L i·η²·(‖d‖·q + q²/2) по каждому домену. — `quantized_safe_window`
 - [SoftmaxHead.lean](Hagi/Model/SoftmaxHead.lean) — Parametric instance of P-DESCENT at the eta-adaptive half window: the bridge form of `BatchCEDescentHalfEta. batchLoss_batchDirectionHalfNextParameters_le_margin_sum`, with the identical conclusion constants (`- (∑ batchDirectionMargin) / ↑B`); the per-exam… — `batchLoss_batchDirectionHalfNextParameters_le_margin_sum_param`
 - [SoftmaxPerturb.lean](Hagi/Model/SoftmaxPerturb.lean) — При нулевом возмущении разность равна нулю (константа оценки `e^{2b} − 1` точна в нуле). — `softmax_sub_eq_zero`
   | `softmax_sub_le` | `‖h‖_∞ ≤ b ⇒ |softmax(z+h) i − softmax z i| ≤ e^{2b} − 1` (не зависит от z, `T`, словаря) | proved |
@@ -484,10 +477,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 ## Hagi/Model/Logic/
 
 - [VennHead.lean](Hagi/Model/Logic/VennHead.lean) — Real-valued composition: `2 * carry + sum = x + y` on the nose (no modulus needed — the two-bit sum is at most two). — `venn2_adder_real`
-
-## Hagi/Numerics/
-
-- [Numerics.lean](Hagi/Numerics/Numerics.lean) — Квантованное безопасное окно: если ИДЕАЛЬНЫЙ шаг направления d укладывается в окно ε (линейная оценка), а реальный шаг — возмущённый d+δ с ‖δ‖ ≤ q, то возмущённая оценка потерь ≤ ε + цена квантования η·‖g i‖·q + L i·η²·(‖d‖·q + q²/2) по каждому домену. — `quantized_safe_window`
 
 ## Hagi/Optimization/
 
@@ -594,6 +583,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `adamwTimescale`, `adamw_lambda_scales_with_batch`, `adamw_norm_scales` | **AdamW timescale τ = B/(ηλD) = const ⇒ λ_opt ∝ B/(ηD);** стационарная норма ‖W‖ = b/λ = b·η·τ·D/B (растёт с D, падает с B) | proved |
   | `batchEff`, `batchEff_strict_mono`, `batchEff_lt_crit`, `batchEff_doubling_sublinear`, `batchEff_linear_regime`, `bcrit_scales_with_D` | **Gradient noise scale (McCandlish):** B_eff = B·B_crit/(B+B_crit); строго возрастает, < B_crit; при B ≥ B_crit удвоение batch даёт < ½ прироста; при B ≤ B_crit — линейно (≥ B/2); B_crit = cD^α ⇒ ∝ D^α | proved |
   | `beta2Min`, `beta2Min_sound`, `beta2Min_increases_with_noise`, `cv_scales_inverse_sqrt` | **Adam β₂ при малом batch (Porian):** ошибка нормировки ε = ρ√((1−β₂)/(1+β₂)); β₂ ≥ β₂_min = (1−ε₀²/ρ²)/(1+ε₀²/ρ²); β₂_min растёт по ρ, ρ ∝ 1/√B ⇒ при малом batch допуск недостижим — β₂ снижают | proved |
+- [NSIteration.lean](Hagi/Optimization/NSIteration.lean) — **The NS polynomial bound**: p(σ) = aσ + bσ³ + cσ⁵ with the coefficient signs (b ≤ 0, b + c ≤ 0) satisfies p(σ) ≤ aσ on [0,1]. With a = 3.4445 > 1 this is a growth-factor bound, not a contraction; the Newton–Schulz contraction on an invariant interval is no… — `ns_poly_bound`
 - [NakatsukasaHighamPolar.lean](Hagi/Optimization/NakatsukasaHighamPolar.lean) — Константа Table 3 численно: `99687/100000 / (501/500) = 0.99490…` (только для справки; доказательство — `nh_table3_constant`). — `table3_ratio_value`
 - [NeuronAlloc.lean](Hagi/Optimization/NeuronAlloc.lean) — для положительных c_i, n_i, N с Σ n_i = N: (Σ √c_i)² / N ≤ Σ c_i/n_i. — `neuron_alloc_lower_bound`
 - [NewtonSchulzCompose.lean](Hagi/Optimization/NewtonSchulzCompose.lean) — Composition of the matrix step over a list of coefficients. — `p5MatChain`
@@ -606,6 +596,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [PolarExpressCert.lean](Hagi/Optimization/PolarExpressCert.lean) — Предикат приёма для `Option ℝ`: none ⇒ отказ; порог сравнивается только с конечным. — `admitOption`
 - [PolarRT3Cert.lean](Hagi/Optimization/PolarRT3Cert.lean) — **Gain при `ε = 0` ограничен снизу** на сертифицированном диапазоне: для NS без смещения `g_i/σ_i = p(σ_i/‖G‖_F)/σ_i`; при `‖G‖_F = 1` это `p(σ)/σ ≥ c_p` — length `g_i ≥ c_p·σ` не исчезает относительно `σ`, т.е. update не является vanishing-length в смысле … — `rt3_gain_zero_eps_lower`
 - [PolyOpSpectral.lean](Hagi/Optimization/PolyOpSpectral.lean) — След многочлена от симметричного оператора = сумма значений на спектре. — `trace_polyOp_eq_sum`
+- [RankGrowth.lean](Hagi/Optimization/RankGrowth.lean) — If the k growth directions u are each orthogonal to every protected gradient `g i`, then every update d in their span satisfies all hard SafeQP constraints (`ε = 0`): zero interference with the old domains. — `span_growth_zero_interference`
 - [RobbinsMonro.lean](Hagi/Optimization/RobbinsMonro.lean) — при x₀ ≥ 0, 0 ≤ η_k ≤ 1, рекурсии x_{k+1} ≤ (1−η_k)·x_k и Σ_{k<n} η_k → ∞: для любого ε > 0 найдётся T, начиная с которого x убывает до ε. — `robbins_monro_decay`
 - [SigmaBatchEstimator.lean](Hagi/Optimization/SigmaBatchEstimator.lean) — **Занижение на 29 %:** `σ/√2 < σ` при `σ > 0`. — `half_underestimates_lt`
 - [SpectralGainLength.lean](Hagi/Optimization/SpectralGainLength.lean) — Gain рантайм-набора (3 шага PolarExpress) даёт length `≤ (5109/5000)·‖G‖_F` на сертифицированном диапазоне — после применения `PolarRT3Cert.rt3_gain_bound`. — `length_le_runtime`
@@ -622,10 +613,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `polyMat_inner_exact_gen`/`p5MatChain_inner_exact`/`p5MatChain_gain_lower` | **точный полярный gain**: `⟨P·X, X⟩_F = Σ p(λ_i)·λ_i`; для цепочки `⟨p5MatChain s X, X⟩ = Σ p5Chain(σ_i)·σ_i ≥ B_lo·‖X‖_*` при `‖Δ‖² ≤ B_hi²·m` ⇒ константа спуска `≥ B_lo·‖X‖_*/(B_hi²·m)` | proved |
   | `gram_eig_nonneg`/`p5MatChain_norm_le`/`p5MatChain_steps_norm_le`/`p5MatChain_steps_frob_le`/`p5MatChain_gain_ratio` | **верхняя граница Table 3 на всём домене**: σ(X) ≤ 1 (без σ ≥ 1e-5, включая нулевые) ⇒ `‖p5MatChain steps X‖_F ≤ 1.002·√m`; c_eff ≥ B_lo·‖X‖_*/(B_hi²·m) (априорная константа спуска); λ_i = ‖Xᵀe_i‖² ≥ 0 (PSD без StarOrderedRing) | proved |
   | `p3_hs_no_overshoot`/`qhc_overshoot_counterexample`/`qhc_no_overshoot_low` | **Precision-Aware P3**: шаг σ↦σ·p(σ²) без overshoot ⇔ s·p(s)² ≤ 1; HS(1/2) точен на [0,1] (s(3−s)²/4−1 = (s−1)²(s−4)/4 ≤ 0); QHC даёт overshoot (s=4/5: 3481/3125 > 1), безопасен лишь при s ≤ 1/4 ⇒ QHC на нижнем крае, HS(1/2) на верхнем | proved |
-
-## Hagi/Planning/
-
-- [Imagination.lean](Hagi/Planning/Imagination.lean) — GRPO-знак: следствие из группы G ≥ 1 наград: если награда следствия строго выше групповой средней, его центрированное преимущество строго положительно — GRPO поощряет его (односторонняя версия без деления на std). — `grpo_advantage_pos`
 
 ## Hagi/Pretraining/
 
@@ -723,14 +710,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [StateUnification.lean](Hagi/Semantics/StateUnification.lean) — Канонический шаг проецируется в ТОЧНЫЙ рисковый закон ledger'а GrowthState (начисление opRisk, как у `trainStep_risk`). — `toGrowthState_canonicalTrainStep_risk`
 - [XorConjugate.lean](Hagi/Semantics/XorConjugate.lean) — семейство T_{k,c}(x) = ((x ⊕ k) + c mod 256) ⊕ k: T_{0,0} = id; заявленная в аудите HAGI-Prime формула (((x ⊕ 37) + 253) mod 256) ⊕ 37 закону i ↦ (3·i mod 256) ⊕ 0x5A не равна (i = 0: 7 ≠ 90). Переборные факты (семейство не замкнуто по композиции; закон не представим) — native_decide, вне ALLAXIOMS-гейта, в NOTES. — `T_id`, `T_37_253_ne_xor_shifted`
 
-## Hagi/Sparsity/
-
-- [SparseStep0.lean](Hagi/Sparsity/SparseStep0.lean) — If `∑ i ∈ sᶜ, c i ^ 2 < tol ^ 2`, then the sparse merge is within tol of the dense merge: `‖(∑ i, c i • v i) - ∑ i ∈ s, c i • v i‖ < tol`. — `sparse_step0`
-
-## Hagi/Spectral/
-
-- [RankGrowth.lean](Hagi/Spectral/RankGrowth.lean) — If the k growth directions u are each orthogonal to every protected gradient `g i`, then every update d in their span satisfies all hard SafeQP constraints (`ε = 0`): zero interference with the old domains. — `span_growth_zero_interference`
-
 ## Hagi/StatMech/Hopfield/
 
 - [CharPatterns.lean](Hagi/StatMech/Hopfield/CharPatterns.lean) — charEnergy(v) = ⟨v, v⟩/2 через полный набор характеров. — `charEnergy_eq`
@@ -802,16 +781,19 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SafeQP.lean](Hagi/Step/SafeQP.lean) — При статистических посылках KLS (Poincaré, чувствительность, некоррелированность батча), точной девиации `estInner − trueInner` (hdev), `0 < t` и запасе `ε + |gd|·t ≤ gd·trueInner x` для всех x — множество `{x | ε ≤ gd·estInner x}` имеет q-массу ≥ 1 − (C·L²… — `klsSafeQP_certified`
 - [SafeQPStep.lean](Hagi/Step/SafeQPStep.lean) — при L_i > 0, ε_i ≥ 0, η ≥ 0, d ≠ 0, ⟨g_i, d⟩ ≥ 0 и линейной оценке ΔL_i ≤ −η⟨g_i, d⟩ + L_i·η²‖d‖²/2 условие
 - [SignSGD.lean](Hagi/Step/SignSGD.lean) — для каждого конечного вектора g Σ_i sign(g_i)·g_i = Σ_i |g_i| ≥ 0. — `sign_inner_nonneg`
+- [SparseStep0.lean](Hagi/Step/SparseStep0.lean) — If `∑ i ∈ sᶜ, c i ^ 2 < tol ^ 2`, then the sparse merge is within tol of the dense merge: `‖(∑ i, c i • v i) - ∑ i ∈ s, c i • v i‖ < tol`. — `sparse_step0`
 - [Upgrades.lean](Hagi/Step/Upgrades.lean) — если p — распределение softmax и масса δ пропущенного множества меньше 1, после удаления этого множества и перенормировки сумма абсолютных изменений весов не
 - [WarmupSchedule.lean](Hagi/Step/WarmupSchedule.lean) — при c ≥ 0, ρ, K_ρ > 0 и 0 < Δ' ≤ Δ выполняется warmupEta(Δ) ≤ warmupEta(Δ'). — `warmup_eta_monotone`
 - [WeightDecay.lean](Hagi/Step/WeightDecay.lean) — при λ > 0, 0 ≤ ηλ ≤ 1, ‖g(t)‖ ≤ G и рекуррентности w(t+1) = (1−ηλ)·w(t) − η·g(t) для всех t выполняется ‖w(t)‖ ≤ max(‖w(0)‖, G/λ). — `wd_norm_bound`
 
 ## Hagi/System/
 
+- [CanaryRamp.lean](Hagi/System/CanaryRamp.lean) — The 3-step numeric anchor: at `T = 2` the standard ramp `w = 0, 1/2, 1` with unit leak constants `L = dR = px = 1` has total exposure `0 + 1/2 + 1 = 3/2` — exactly the `(T+1)/2` law of `canary_ramp_linear_sum` at `T = 2`. — `canary_ramp_anchor_3step`
 - [Certificates.lean](Hagi/System/Certificates.lean) — The penalty term grows by at most the probe drop (delegates to `Hagi.Foundations.hagiPotential_penalty_drop`). -/ alias penalty_drop_bound := _root_.Hagi.Foundations.hagiPotential_penalty_drop /-- For a chained `StageCycleCertChain` with `lam, nu ≥ 0` and p… — `cycle_certificate_sound`
 - [DerivedState.lean](Hagi/System/DerivedState.lean) — **The flagship**: NO empirical premise survives. For the derived state with `η ≤ 1/L` (and any fixed dataset with `L > 0`), the potential `Φ = energy + protectedRisk` decreases by at least `η · ‖∇‖² / 2` under the joint step — every premise of `potential_jo… — `derived_potential_joint`
 - [GrowthAdapter.lean](Hagi/System/GrowthAdapter.lean) — `grow` — сертифицированный шаг, если измеренный выигрыш положителен и бюджет не уходит в минус. — `grow_cert`
 - [GrowthState.lean](Hagi/System/GrowthState.lean) — МОСТ-ТЕОРЕМА: в каноническом инстансе (измеренные поля = вычисляемая энергия) h_emp_grow-посылка стадии grow ВЫВОДИТСЯ: growEnergy(после шага) ≤ S.energy − gain при gain = (1 − (1−η)²)·E(w) > 0. Эмпирическая посылка становится теоремой для квадратичного кан… — `growEnergy_derived`
+- [ModeState.lean](Hagi/System/ModeState.lean) — If the cone holds at `t = 0` and the hypotheses of `qgen_frontier_bridge` hold at every `t`, then `α/γ * C t ≤ D t` for every `t`. — `qgen_frontier_bridge_invariant`
 - [StepCertificate.lean](Hagi/System/StepCertificate.lean) — базовая часть сертификата, построенного по состоянию и ε_G ≥ 0, совпадает с verify(S). — `stepCertificate_base`
 - [UnifiedStep.lean](Hagi/System/UnifiedStep.lean) — при Δ > 0 и Tt > 0 гиббсовы веса дают ожидаемую потерю не выше m + Tt·log|ι| для некоторой нижней границы m всех потерь, а ошибка gridQ композитного обновления не — `unified_step_budget`
 

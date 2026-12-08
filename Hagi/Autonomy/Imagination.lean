@@ -13,7 +13,7 @@ import Hagi.Math.Info.InfoCore
 воображения без потери качества — RL-поведение Agima).
 -/
 
-namespace Hagi.Planning
+namespace Hagi.Autonomy
 
 open Finset
 
@@ -147,4 +147,4 @@ theorem grpo_advantage_pos (G : ℕ) (r : ℕ → ℝ)
     0 < r i₀ - μ := by
   linarith
 
-end Hagi.Planning
+end Hagi.Autonomy

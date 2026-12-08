@@ -44,7 +44,7 @@ probe dynamics are not derived.
 
 open Real Finset
 
-namespace Hagi.Generalization
+namespace Hagi.System
 
 section ModeState
 
@@ -472,8 +472,8 @@ theorem qgen_frontier_bridge_invariant (C D ξ ΔQ : ℕ → ℝ)
 
 end QgenFrontier
 
-end Hagi.Generalization
+end Hagi.System
 
 namespace Hagi
-export Hagi.Generalization (GenMetrics Qvec Qgen GenState hagiPotential generalization_safe_step safeqp_risk_bound_compose)
+export Hagi.System (GenMetrics Qvec Qgen GenState hagiPotential generalization_safe_step safeqp_risk_bound_compose)
 end Hagi

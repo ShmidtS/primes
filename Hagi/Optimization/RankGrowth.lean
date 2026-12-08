@@ -34,7 +34,7 @@ open Matrix
 
 open Finset
 
-namespace Hagi.Spectral
+namespace Hagi.Optimization
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
@@ -185,5 +185,5 @@ theorem span_growth_zero_interference {α κ : Type*}
       rw [ihx]
       ring
 
-end Hagi.Spectral
+end Hagi.Optimization
 

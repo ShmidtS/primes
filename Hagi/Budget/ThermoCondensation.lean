@@ -143,7 +143,7 @@ section HeadStart
 
 -- The equal-rate head start is constant in time (`head_start_persists`);
 -- under geometric decay it is a time shift
--- (`Hagi.Audit.head_start_timeshift`).
+-- (`Hagi.Budget.head_start_timeshift`).
 
 end HeadStart
 

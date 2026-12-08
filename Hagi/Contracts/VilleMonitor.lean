@@ -6,7 +6,7 @@ Authors: HAGI_v2 formalization team
 import Mathlib.Tactic
 import Hagi.Unified.StitchingEProcess
 import Hagi.Unified.CountableStitching
-import Hagi.Deployment.CanaryRamp
+import Hagi.System.CanaryRamp
 import Hagi.Probability.Concentration
 set_option linter.style.header false
 
@@ -15,7 +15,7 @@ set_option linter.style.header false
 
 The reusable MONITOR interface connecting the existing Ville /
 e-process machinery into the runtime harm/gain watcher that the
-canary ramp (`Hagi.Deployment.canaryVilleMonitorHold`) and the
+canary ramp (`Hagi.System.canaryVilleMonitorHold`) and the
 audit ledger (harm events via the embedding premise)
 cite premise-form. THIN, composition only: the sole new content is
 the adapter layer — the identification of the monitor threshold
@@ -44,7 +44,7 @@ carrier theorem.
   (exact citation of `Hagi.Unified.stitching_countable_ville`).
 * `canary_monitor_fires` — the adapter (one line): at
   `thresh = α⁻¹` the premise-form canary contract
-  `Hagi.Deployment.canaryVilleMonitorHold` IS the monitor-firing ⇒
+  `Hagi.System.canaryVilleMonitorHold` IS the monitor-firing ⇒
   certified-HOLD implication (definitional unfolding). The hold
   witness supply stays premise-form.
 * `audit_monitor_fires` — the adapter: if every harm
@@ -164,7 +164,7 @@ theorem monitor_ville_valid_countable (mon : EProcMonitor)
 
 /-- **The canary adapter**: at threshold `thresh = α⁻¹` the
 premise-form canary monitor contract
-`Hagi.Deployment.canaryVilleMonitorHold` is EXACTLY the
+`Hagi.System.canaryVilleMonitorHold` is EXACTLY the
 monitor-firing ⇒ certified-HOLD implication — a definitional
 unfolding, nothing new. What the bridge discharges is the threshold
 IDENTIFICATION; the hold-witness supply `steps` stays premise-form. -/
@@ -173,7 +173,7 @@ theorem canary_monitor_fires {S TaskId : Type*}
     (obl : Hagi.Cert.StepObligations TaskId)
     (t : ℕ → S) (eProc : ℕ → ℝ) (mon : EProcMonitor)
     (steps : ∀ j, Hagi.Cert.TransitionStep M obl (t j) (t (j + 1))) :
-    Hagi.Deployment.canaryVilleMonitorHold M obl t eProc mon.α⁻¹ steps ↔
+    Hagi.System.canaryVilleMonitorHold M obl t eProc mon.α⁻¹ steps ↔
       ∀ j, mon.α⁻¹ ≤ eProc j →
         ∃ h : Hagi.Cert.HoldStep M obl (t j) (t (j + 1)),
           steps j = Hagi.Cert.TransitionStep.hold h :=

@@ -3,7 +3,7 @@ import Hagi.Optimization.MirrorHedge
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Hagi.Step.LiveDeltaSafe
 
-namespace Hagi.Numerics
+namespace Hagi.Model
 
 open Hagi.Prelude Finset
 
@@ -419,7 +419,7 @@ theorem expTilt_uniform_is_softDef {V : Type*} [Fintype V]
   rw [hZsum, div_mul_eq_mul_div, one_mul]
   field_simp [hcardne, hS.ne']
 
-end Hagi.Numerics
+end Hagi.Model
 
 set_option linter.style.header false
 

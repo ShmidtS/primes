@@ -1,5 +1,4 @@
 Hagi/Architecture/FactorizedMerge.lean:141	factorized_error_bound|decl
-Hagi/Audit/Audit.lean:647	amgm_equality|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:122	batch_drop_generalizes|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:178	certified_batch_drop_global|decl
 Hagi/Contracts/BatchGlobalTelescope.lean:300	rounds_union|decl

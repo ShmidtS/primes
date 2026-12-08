@@ -214,7 +214,7 @@ for T, name in ((CODE["steps_hybrid"], "hybrid"), (CODE["steps_mini"], "minibatc
 add("Adam β₁/β₂/eps", f"{CODE['adam_b1']}/{CODE['adam_b2']}/{CODE['adam_eps']}", "—", "теоремы нет", "HONEST-GAP", "—")
 add("weight decay λ", CODE["wd"], "B²=Bn·t0/c → значение λ не выводится", "WeightDecayLeak.lean:126 (механизм, не значение)", "HONEST-GAP", "—")
 add("batch B", CODE["batch"], "B*=√(Bn·t0/c); Bn,t0,c не измерены",
-    "amgm_equality Audit.lean:651", "HONEST-GAP", "—")
+    "amgm_equality Budget/AuditBudget.lean", "HONEST-GAP", "—")
 add("steps / epochs", f"{CODE['steps_mini']}/{CODE['epochs_guarded']}", "—", "теоремы нет", "HONEST-GAP", "—")
 add("k_ctx, dim, hidden, seed", f"{CODE['k_ctx']}/{CODE['dim']}/{CODE['hidden']}/{CODE['seed']}", "—", "теоремы нет", "HONEST-GAP", "—")
 add("init scale", CODE["init_scale"], "—", "теоремы нет", "HONEST-GAP", "—")

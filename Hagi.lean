@@ -24,6 +24,7 @@ import Hagi.Ensemble.GapLaw
 import Hagi.Ensemble.Hoeffding
 import Hagi.Core.RealF3Ortho
 import Hagi.Core.Element
+import Hagi.Step.SparseStep0
 import Hagi.Step.Joint
 import Hagi.Step.ErrorFeedback
 import Hagi.Step.Muon
@@ -40,6 +41,7 @@ import Hagi.Data.HoldoutPurity
 import Hagi.Data.ValCoverage
 import Hagi.Step.NCEExact
 import Hagi.Step.LazyAdam
+import Hagi.Budget.AuditBudget
 import Hagi.Budget.BatchCap
 import Hagi.Data.DBridge
 import Hagi.Data.Distill
@@ -52,18 +54,19 @@ import Hagi.Energy.PairwiseCategorical
 import Hagi.Energy.SingleCellDescent
 import Hagi.Energy.EnergyCoordinateStep
 import Hagi.Energy.EnergyFlow
-import Hagi.Deployment.CanaryRamp
 import Hagi.Growth.GainRenewal
 import Hagi.Causality.DoExploration
 import Hagi.Causality.CausalCortexFiber
 import Hagi.Causality.HorizonGate
 import Hagi.Energy.EntropyProduction
+import Hagi.Autonomy.Imagination
 import Hagi.Autonomy.SupervisorViability
 import Hagi.Runtime.ControllerGates
 import Hagi.Runtime.ContextDictionary
 import Hagi.Budget.BitAlloc
 import Hagi.Budget.BitAllocTermination
 import Hagi.Probability.StationaryFlatness
+import Hagi.Math.SphericalSimplex
 import Hagi.Math.Info.InfoCore
 import Hagi.Budget.WaterFilling
 import Hagi.Budget.WaterFillingClamped
@@ -79,6 +82,8 @@ import Hagi.StatMech.Hopfield.Concentration
 import Hagi.StatMech.Hopfield.LowerBound
 import Hagi.StatMech.Hopfield.CharPatterns
 import Hagi.StatMech.Hopfield.SubMemory
+import Hagi.Optimization.RankGrowth
+import Hagi.Optimization.NSIteration
 import Hagi.Optimization.EF21Quantizer
 import Hagi.Optimization.EF21Scale
 import Hagi.Optimization.SigmaBatchEstimator
@@ -99,6 +104,7 @@ import Hagi.Learning.AdapterBank
 import Hagi.Learning.TrainingTransition
 import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
+import Hagi.Information.ImportanceAlloc
 import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
 import Hagi.Information.Capacity
@@ -186,6 +192,7 @@ import Hagi.Probability.PairedGain
 import Hagi.Probability.ValCost
 import Hagi.Probability.NoiseTemperature
 import Hagi.Growth.PlasticityLedger
+import Hagi.Model.SoftmaxCEMargin
 import Hagi.Model.SoftmaxStep
 import Hagi.Model.UniversalScaling
 import Hagi.Model.SoftmaxHead
@@ -240,7 +247,8 @@ import Hagi.Step.HybridState
 import Hagi.Step.SNRWeights
 import Hagi.Autonomy.SupervisorSafety
 import Hagi.Pretraining.SyntheticPretrain
-import Hagi.Sparsity.SparseStep0
+import Hagi.System.CanaryRamp
+import Hagi.System.ModeState
 import Hagi.System.GrowthState
 import Hagi.System.GrowthAdapter
 import Hagi.System.DerivedState
@@ -262,9 +270,7 @@ import Hagi.Budget.ElementQuant
 import Hagi.Budget.ResidualVQ
 import Hagi.Budget.RDAlloc
 import Hagi.Budget.JointCost
-import Hagi.Spectral.RankGrowth
 import Hagi.Architecture.FactorizedMerge
-import Hagi.Generalization.ModeState
 import Hagi.Challenge.MasterChallengeV3
 import Hagi.Challenge.MasterChallengeV4Kernel
 import Hagi.System.Certificates
@@ -459,9 +465,6 @@ import Hagi.Optimization.InexactContraction
 import Hagi.Optimization.RobbinsMonro
 import Hagi.Probability.MirrorHedgeMWU
 import Hagi.Optimization.MirrorHedge
-import Hagi.Numerics.Numerics
-import Hagi.Planning.Imagination
-import Hagi.Geometry.SphericalSimplex
 import Hagi.Ensemble.UniformCert
 import Hagi.Model.ConsolidationMirror
 import Hagi.Optimization.Momentum
@@ -499,7 +502,7 @@ import Hagi.Optimization.Checkpoint
 import Hagi.Probability.GibbsCore
 import Hagi.Step.BatchBudget
 import Hagi.Step.RobustDescent
-import Hagi.Audit.Audit
+import Hagi.Ensemble.CenteredGap
 import Hagi.Step.NoisyPL
 import Hagi.Semantics.MemorySemantics
 import Hagi.Unified.ParetoExecution

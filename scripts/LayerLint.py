@@ -28,13 +28,8 @@ LAYERS = {
     "Cert": 2,        # canonical certification kernel
     "Information": 1,   # information-theoretic capacity layer
     "Foundations": 0,
-    "Audit": 0,          # de-facto foundations (to be split)
     "Core": 1,           # component algebra (Spec-to-be)
-    "Spectral": 1,
-    "Sparsity": 1,
     "Depth": 1,
-    "Geometry": 1,
-    "Planning": 1,
     "Percolation": 1,
     "Architecture": 2,
     "Data": 2,
@@ -50,12 +45,9 @@ LAYERS = {
     "Contracts": 7,  # certificate contracts above Unified/State
     "Challenge": 7,  # capstone consumers above Unified
     "Model": 4,
-    "Numerics": 4,
     "Growth": 4,
-    "Generalization": 4,
     "Budget": 4,
     "Dynamics": 5,
-    "Deployment": 5,
     "Pretraining": 5,
     "Discovery": 5,
     "Autonomy": 5,
