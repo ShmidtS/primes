@@ -87,4 +87,72 @@ theorem rank_eff_eq_card_of_uniform (lam : r → ℝ) (c : ℝ) (huni : ∀ i, l
     mul_pow]
   ring
 
+
+section ChiSpec
+
+/-! **Спектральная концентрация шума градиента** `χ(Σ) = m·‖Σ‖_F²/‖Σ‖_*² ∈ [1, m]`
+(arXiv:2611.41906): SGD замедляется в `Θ(m·χ)` раз относительно Muon в стохастическом
+члене. В терминах сингулярных чисел `λ_i` (ядерная `‖Σ‖_* = Σλ`, Фробениус `‖Σ‖_F² = Σλ²`)
+`χ = m / r_eff`, где `r_eff = (Σλ)²/Σλ²` — эффективный ранг (моменты Gram). -/
+
+/-- Спектральная концентрация `χ = m·Σλ²/(Σλ)²`. -/
+noncomputable def chiSpec (lam : r → ℝ) : ℝ :=
+  (Fintype.card r : ℝ) * (∑ i, lam i ^ 2) / (∑ i, lam i) ^ 2
+
+/-- **χ = m / r_eff.** -/
+theorem chiSpec_eq_card_div_rankEff (lam : r → ℝ) (hz : (∑ i, lam i) ^ 2 ≠ 0) :
+    chiSpec lam = (Fintype.card r : ℝ) / ((∑ i, lam i) ^ 2 / ∑ i, lam i ^ 2) := by
+  unfold chiSpec
+  field_simp
+
+/-- **χ ≥ 1** (Коши–Шварц: `(Σλ)² ≤ m·Σλ²`). -/
+theorem chiSpec_ge_one (lam : r → ℝ) (hsum : 0 < ∑ i, lam i) : 1 ≤ chiSpec lam := by
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => lam i) (fun _ => (1:ℝ))
+  simp only [one_pow, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_one] at hcs
+  unfold chiSpec
+  rw [le_div_iff₀ (sq_pos_of_pos hsum)]
+  nlinarith
+
+/-- **χ ≤ m** при `λ ≥ 0` (`Σλ² ≤ (Σλ)²`). -/
+theorem chiSpec_le_card (lam : r → ℝ) (hnn : ∀ i, 0 ≤ lam i) (hz : 0 < ∑ i, lam i) :
+    chiSpec lam ≤ (Fintype.card r : ℝ) := by
+  have hsq : (∑ i, lam i ^ 2) ≤ (∑ i, lam i) ^ 2 := by
+    have h1 : (∑ i, lam i ^ 2) ≤ ∑ i, lam i * (∑ k, lam k) := by
+      refine Finset.sum_le_sum fun i _ => ?_
+      have := mul_le_mul_of_nonneg_left (Finset.single_le_sum (f := lam) (fun _ _ => hnn _) (Finset.mem_univ i)) (hnn i)
+      simpa [sq] using this
+    rw [← Finset.sum_mul] at h1
+    simpa [sq] using h1
+  unfold chiSpec
+  have hz2 : 0 < (∑ i, lam i) ^ 2 := sq_pos_of_pos hz
+  exact (div_le_iff₀ hz2).2 (by nlinarith)
+
+/-- **Изотропный шум (все λ равны): χ = 1 — замедление SGD `Θ(m)`.** -/
+theorem chiSpec_of_uniform (lam : r → ℝ) (c : ℝ) (hc : 0 < c) (huni : ∀ i, lam i = c) :
+    chiSpec lam = 1 := by
+  unfold chiSpec
+  rw [Finset.sum_congr rfl (fun i _ => huni i), Finset.sum_congr rfl (fun i _ => by rw [huni i])]
+  simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+  field_simp
+
+/-- **Концентрированный шум (одна компонента): χ = m — замедление SGD `Θ(m²)`.** -/
+theorem chiSpec_of_rank_one [Nonempty r] (lam : r → ℝ) (j : r)
+    (c : ℝ) (hc : 0 < c) (hj : lam j = c) (hothers : ∀ i, i ≠ j → lam i = 0) :
+    chiSpec lam = (Fintype.card r : ℝ) := by
+  unfold chiSpec
+  have h1 : ∑ i, lam i = c := by
+    rw [Finset.sum_eq_single j]
+    · exact hj
+    · intro i _ hi; rw [hothers i hi]
+    · intro h; exact absurd (Finset.mem_univ j) h
+  have h2 : ∑ i, lam i ^ 2 = c ^ 2 := by
+    rw [Finset.sum_eq_single j]
+    · rw [hj]
+    · intro i _ hi; rw [hothers i hi]; ring
+    · intro h; exact absurd (Finset.mem_univ j) h
+  rw [h1, h2]
+  field_simp
+
+end ChiSpec
+
 end Hagi.Model.NTKSpectralEntropy
