@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Foundations.ConeTakeoff
 import Hagi.Math.Foundations.Potential
 import Hagi.System.GrowthState
+import Hagi.System.GrowthComputed
 
 set_option linter.style.header false
 set_option linter.unusedFintypeInType false

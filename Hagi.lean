@@ -45,6 +45,8 @@ import Hagi.Budget.AuditBudget
 import Hagi.Budget.BatchCap
 import Hagi.Data.DBridge
 import Hagi.Data.Distill
+import Hagi.Data.DistillRecursion
+import Hagi.Data.InfoNCE
 import Hagi.Step.SafeQP
 import Hagi.Step.ProjectionDescent
 import Hagi.Step.SafeQPStep
@@ -255,6 +257,9 @@ import Hagi.Pretraining.SyntheticPretrain
 import Hagi.System.CanaryRamp
 import Hagi.System.ModeState
 import Hagi.System.GrowthState
+import Hagi.System.GrowthStateRecompute
+import Hagi.System.GrowthStateViews
+import Hagi.System.GrowthComputed
 import Hagi.System.GrowthAdapter
 import Hagi.System.DerivedState
 import Hagi.Training.GrowthComputedCert
