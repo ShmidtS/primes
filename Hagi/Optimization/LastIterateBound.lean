@@ -176,4 +176,97 @@ theorem linDecay_noise_ratio_le (T : ℕ) (hT : 0 < T) :
 
 end NoiseRatio
 
+
+section WSDDiscrete
+
+/-! **WSD (warmup–stable–decay) в дискретных шагах и scaling law с annealing (Tissue et al.,
+NeurIPS 2025: `L = L₀ + A·S₁^{−α} − C·S₂`).** Stable `η₀` до шага `T − D`, затем linear к 0:
+`η_t = η₀·(T − t)/D`. Площадь `S₁ = η₀·(T − D/2 + 1/2)` — теряется лишь половина decay-фазы;
+«убранная» площадь `S₂ = η₀·(D − 1)/2` — annealing-бонус растёт квадратично по доле `d = D/T`
+в законе (`C·S₂`), а цена данных — линейно (`A·S₁^{−α}`). -/
+
+/-- WSD-расписание (дискретное): `η₀` до `T − D`, затем `η₀(T − t)/D`. -/
+noncomputable def wsdSched (η0 : ℝ) (T D t : ℕ) : ℝ :=
+  if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D : ℝ)
+
+theorem sum_succ_range (D : ℕ) : (∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ)) = ((D:ℝ) * ((D:ℝ) + 1)) / 2 := by
+  have h := Hagi.Optimization.LastIterateConvex.sum_cast_sub D
+  have hrefl : (∑ x ∈ Finset.range D, ((D - x : ℕ) : ℝ)) = ∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ) := by
+    refine Finset.sum_nbij' (M := ℝ) (fun x => D - 1 - x) (fun k => D - 1 - k) ?_ ?_ ?_ ?_ (fun x hx => by have := Finset.mem_range.mp hx; congr 1; omega)
+    · intro x hx; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hx; omega)
+    · intro k hk; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hk; omega)
+    · intro x hx; have := Finset.mem_range.mp hx; congr 1; omega
+    · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+  rw [hrefl] at h
+  exact h
+
+/-- **Сумма шагов WSD:** `Σ_{t<T} η_t = η₀·(T − D/2 + 1/2)` при `1 ≤ D ≤ T`. -/
+theorem wsdSched_sum (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤ T) :
+    ∑ t ∈ Finset.range T, wsdSched η0 T D t = η0 * ((T:ℝ) - (D:ℝ) / 2 + 1 / 2) := by
+  classical
+  unfold wsdSched
+  have hsplit : Finset.range T = Finset.range (T - D) ∪ Finset.Ico (T - D) T := by
+    ext t; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
+  have hdisj : Disjoint (Finset.range (T - D)) (Finset.Ico (T - D) T) := by
+    refine Finset.disjoint_left.mpr fun a ha hb => ?_
+    simp only [Finset.mem_range, Finset.mem_Ico] at ha hb
+    omega
+  rw [hsplit, Finset.sum_union hdisj]
+  have hstable : (∑ t ∈ Finset.range (T - D), η0) = η0 * ((T - D : ℕ) : ℝ) := by
+    simp [Finset.sum_const, nsmul_eq_mul]; rw [mul_comm]
+  have hdec : (∑ t ∈ Finset.Ico (T - D) T, if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D:ℝ))
+      = η0 * (((D:ℝ) + 1) / 2) := by
+    have hif : ∀ t ∈ Finset.Ico (T - D) T, (if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D:ℝ))
+        = η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) := by
+      intro t ht; rw [if_neg (not_lt.2 (Finset.mem_Ico.mp ht).1)]
+    rw [Finset.sum_congr rfl hif, ← Finset.sum_div, ← Finset.mul_sum]
+    have hshift : (∑ t ∈ Finset.Ico (T - D) T, ((T - t : ℕ) : ℝ)) = ∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ) := by
+      refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_
+      · intro t ht; exact Finset.mem_range.mpr (by have := Finset.mem_Ico.mp ht; omega)
+      · intro k hk; exact Finset.mem_Ico.mpr (by have := Finset.mem_range.mp hk; omega)
+      · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
+      · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+      · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
+    rw [hshift, sum_succ_range D]
+    have hDpos : (0:ℝ) < D := by exact_mod_cast hD
+    field_simp
+  have hstable' : (∑ t ∈ Finset.range (T - D), if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D:ℝ))
+      = η0 * ((T - D : ℕ) : ℝ) := by
+    rw [Finset.sum_congr rfl (fun t ht => if_pos (Finset.mem_range.mp ht))]
+    simp [Finset.sum_const, nsmul_eq_mul]; rw [mul_comm]
+  rw [hstable', hdec]
+  have hDpos : (0:ℝ) < D := by exact_mod_cast hD
+  rw [Nat.cast_sub hDT]
+  push_cast
+  field_simp
+  ring
+
+/-- **Annealing-площадь WSD:** разность между постоянным `η₀` и WSD в decay-фазе
+`S₂ = η₀·D − η₀(D+1)/2 = η₀(D−1)/2`. -/
+theorem wsdSched_anneal_area (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤ T) :
+    (∑ t ∈ Finset.Ico (T - D) T, (η0 - wsdSched η0 T D t)) = η0 * ((D:ℝ) - 1) / 2 := by
+  classical
+  have hif : ∀ t ∈ Finset.Ico (T - D) T, wsdSched η0 T D t = η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) := by
+    intro t ht; unfold wsdSched; rw [if_neg (not_lt.2 (Finset.mem_Ico.mp ht).1)]
+  rw [Finset.sum_congr rfl (fun t ht => by rw [hif t ht])]
+  have hshift : (∑ t ∈ Finset.Ico (T - D) T, ((T - t : ℕ) : ℝ)) = ∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ) := by
+    refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_
+    · intro t ht; exact Finset.mem_range.mpr (by have := Finset.mem_Ico.mp ht; omega)
+    · intro k hk; exact Finset.mem_Ico.mpr (by have := Finset.mem_range.mp hk; omega)
+    · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
+    · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+    · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
+  rw [Finset.sum_sub_distrib, Finset.sum_const]
+  have hmul : ∀ t : ℕ, η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) = (η0 / D) * ((T - t : ℕ) : ℝ) := by
+    intro t; ring
+  rw [Finset.sum_congr rfl (fun t _ => hmul t), ← Finset.mul_sum, hshift, sum_succ_range D]
+  have hDpos : (0:ℝ) < D := by exact_mod_cast hD
+  have hcard : ((Finset.Ico (T - D) T).card : ℕ) = D := by rw [Nat.card_Ico]; omega
+  rw [hcard]
+  push_cast
+  field_simp
+  ring
+
+end WSDDiscrete
+
 end Hagi.Optimization.LastIterateBound
