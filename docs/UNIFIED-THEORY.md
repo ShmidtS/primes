@@ -332,7 +332,8 @@ mechanism).
 * That the class has no better program — only that the shipped one attains the
   class bound. The class parameters are now partly derived: `riskLim* = √(B/(n·D))`
   from damage-vs-certification trade-off (`risklim_optimum`), the δ curve `tol_t` from
-  16p/16t/17b; the quality floor remains a premise.
+  16p/16t/17b, and the quality floor as a schedule `floor_t = q_t − max(δ₀·ρ^t, radius_t)`
+  (`floor_relax_budget`); what remains a premise is only that a quality vector exists.
 * NTK spectral entropy for a general kernel is formalised in the finite-spectrum form
   (`spectral_entropy_eq`, `uniform_spec_entropy`: `H = log T − (1/T)∑λ log λ`, `H = log r`
   for a uniform spectrum, `log det₊ = r·(log T − H)`); the infinite-width limit `K̄` is not.

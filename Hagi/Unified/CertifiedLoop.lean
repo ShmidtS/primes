@@ -889,6 +889,31 @@ theorem risklim_optimum (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr : 0 < r) :
   rw [hid]
   exact sq_nonneg _
 
+
+/-- **Бюджет ослабления quality floor (вывод floor как расписание).** Если шаг t допускает
+спад качества не более `δ t` (`q (t+1) ≥ q t − δ t`), то за `T` шагов `q T ≥ q 0 − ∑_{t<T} δ t`:
+фиксированное `δ` даёт `T·δ` (линейно), расписание `δ t = δ₀·ρ^t` — не более `δ₀/(1−ρ)`
+(та же арифметика, что `tol_floor_sum_bound`); с floor radius_t условие `ρ ≥ (radius/δ₀)^{1/T}`.
+Поэтому quality floor класса — не внешняя константа, а выводимое расписание. -/
+theorem floor_relax_budget (q : ℕ → ℝ) (δ : ℕ → ℝ) (T : ℕ)
+    (hstep : ∀ t < T, q (t + 1) ≥ q t - δ t) :
+    q 0 - ∑ t ∈ Finset.range T, δ t ≤ q T := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    have h1 : q 0 - ∑ t ∈ Finset.range T, δ t ≤ q T := ih (fun t ht => hstep t (Nat.lt_succ_of_lt ht))
+    have h2 := hstep T (Nat.lt_succ_self T)
+    rw [Finset.sum_range_succ]
+    linarith
+
+/-- Фиксированное ослабление `δ` даёт деградацию до `T·δ` за `T` шагов. -/
+theorem floor_relax_fixed (q : ℕ → ℝ) (δ : ℝ) (T : ℕ)
+    (hstep : ∀ t < T, q (t + 1) ≥ q t - δ) :
+    q 0 - (T:ℝ) * δ ≤ q T := by
+  have h := floor_relax_budget q (fun _ => δ) T (fun t ht => hstep t ht)
+  rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range] at h
+  exact h
+
 end RiskLimOptimum
 
 end Hagi.Unified.CertifiedLoopKernel
