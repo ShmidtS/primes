@@ -448,3 +448,35 @@ theorem momentum_weight_sum_limit (μ : ℝ) (hμ0 : 0 ≤ μ) (hμ1 : μ < 1) :
   simpa [one_div] using this
 
 end MomentumVariance
+
+section HalfBatchNoise
+
+/-! **Оценка B_crit по половинам батча: смещение и поправка (TO-CODE 18k).**
+Скалярная модель: энергия батч-градиента `q = ‖g̃‖²` имеет вид `q = G + s / B`,
+где `G = ∇²` — энергия истинного градиента, `s = tr Σ` — след ковариации по
+примеру (шум с нулевым средним и дисперсией `s / B`). Наивная оценка
+`B_crit = s / q` занижена (делитель завышен на `s / B`); несмещённая —
+`s / (q − s / B) = s / G`. -/
+
+/-- **Наивная оценка B_crit занижена:** `s / q < s / G`, равенство только при `G = 0`. -/
+theorem bcrit_naive_underestimates (G s B : ℝ) (hG : 0 < G) (hs : 0 < s) (hB : 0 < B) :
+    s / (G + s / B) < s / G := by
+  have hq : 0 < G + s / B := add_pos hG (div_pos hs hB)
+  have hsB : 0 < s / B := div_pos hs hB
+  rw [div_lt_div_iff₀ hq hG]
+  nlinarith [mul_pos hs hq, mul_pos hs hG]
+
+/-- **Поправленная оценка точна:** `s / (q − s / B) = s / G` при `q = G + s / B`. -/
+theorem bcrit_corrected_exact (G s B q : ℝ) (_hG : 0 < G) (_hs : 0 < s) (_hB : 0 < B)
+    (hq : q = G + s / B) : s / (q - s / B) = s / G := by
+  rw [hq]
+  ring_nf
+
+/-- **B_eff занижена вдвое при G = s / B:** наивная `s/q` вдвое меньше истинной. -/
+theorem bcrit_naive_halves_at_noise_floor (G s B : ℝ) (hG : 0 < G) (hs : 0 < s)
+    (hB : 0 < B) (h : G = s / B) : s / (G + s / B) = (s / G) / 2 := by
+  rw [h]
+  field_simp
+  ring
+
+end HalfBatchNoise
