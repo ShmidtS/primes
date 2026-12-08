@@ -362,4 +362,36 @@ theorem mixsum_deriv_nonneg_of_half {ι : Type} [DecidableEq ι] (P Q : ι → �
 
 end ArgminSide
 
+
+section PositionalWeight
+
+/-! **Пер-позиционный вес смеси не хуже глобального.**
+На каждой позиции лучший из концов (`W = 0` или `W = 1`) не хуже любого `W`; поэтому
+выбор конца **по позиции** (`W_i = 1`, если `p_i ≤ q_i`, иначе `0`) не хуже любого
+глобального `W`. Истинный пер-позиционный оптимум может быть внутренним (середина
+бывает лучше обоих концов — в этом смысл смеси), поэтому пер-позиционный вес
+`W_i ∈ [0, 1]` строго не хуже концевого. Глобальный `mix_w` в коде — ограничение
+этого оптимума одной точкой для всех позиций. -/
+
+/-- Локальный минимум смеси: лучший из концов. -/
+noncomputable def mixlossBest (p q : ℝ) : ℝ := min (mixloss 0 p q) (mixloss 1 p q)
+
+/-- **Пер-позиционный выбор не хуже любого глобального веса.** -/
+theorem mixsum_ge_positional {ι : Type*} (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) (W : ℝ) (hW : 0 ≤ W) (hW1 : W ≤ 1) :
+    ∑ i ∈ s, mixlossBest (P i) (Q i) ≤ mixsum W P Q s := by
+  refine Finset.sum_le_sum fun i _ => ?_
+  rcases le_total (P i) (Q i) with h | h
+  · exact min_le_left _ _ |>.trans (mixloss_le_of_p_le_q W (P i) (Q i) (hP i ‹_›) (hQ i ‹_›) h hW hW1)
+  · have hq : Q i ≤ P i := h
+    have hsym : ∀ w : ℝ, mixloss w (Q i) (P i) = mixloss (1 - w) (P i) (Q i) := by
+      intro w; unfold mixloss mixm; congr 1; ring
+    have hswap := mixloss_le_of_p_le_q (1 - W) (Q i) (P i) (hQ i ‹_›) (hP i ‹_›) hq (by linarith) (by linarith)
+    have h2 := hsym (1 - W)
+    rw [show 1 - (1 - W) = W by ring] at h2
+    rw [h2, hsym 0, sub_zero] at hswap
+    exact min_le_right _ _ |>.trans hswap
+
+end PositionalWeight
+
 end Hagi.Information.MixWeights
