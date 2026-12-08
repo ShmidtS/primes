@@ -296,22 +296,6 @@ theorem gdn_beta_two_no_contraction (S : Matrix (Fin m) (Fin n) ℝ) (k : Fin n 
 
 section TBPTTBias
 
-/-- **Хвост геометрического ряда (частичная форма):** `∑_{k < N} B·γ^k ≤ B/(1−γ)` для
-всех `N` при `0 ≤ γ < 1` — полная чувствительность рекурсии с затуханием `γ` ограничена. -/
-theorem tbptt_geom_total_le (B γ : ℝ) (hB : 0 ≤ B) (hγ0 : 0 ≤ γ) (hγ1 : γ < 1) (N : ℕ) :
-    ∑ k ∈ Finset.range N, B * γ ^ k ≤ B / (1 - γ) := by
-  have h1 : 0 < 1 - γ := by linarith
-  rw [le_div_iff₀ h1, mul_comm]
-  have h2 : (1 - γ) * ∑ k ∈ Finset.range N, B * γ ^ k = B * (1 - γ ^ N) := by
-    have hA : (1 - γ) * ∑ k ∈ Finset.range N, B * γ ^ k = B * ((1 - γ) * ∑ k ∈ Finset.range N, γ ^ k) := by
-      simp only [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun k _ => by ring
-    rw [hA, Hagi.Foundations.geom_telescope]
-  have hp1 : γ ^ N ≤ 1 := pow_le_one₀ hγ0 (by linarith)
-  rw [h2]
-  have hle : 1 - γ ^ N ≤ 1 := sub_le_self _ (pow_nonneg hγ0 _)
-  simpa using mul_le_mul_of_nonneg_left hle hB
-
 /-- **Смещение усечённого BPTT:** вклад шагов с `L` и далее не превышает
 `B·γ^L/(1−γ)`; для любого `ε > 0` найдётся длина `L` с остатком `≤ ε`
 (`γ^L → 0`). Это единственный источник смещения при затухающей рекурсии;
@@ -342,7 +326,13 @@ theorem tbptt_tail_partial_le (B γ : ℝ) (hB : 0 ≤ B) (hγ0 : 0 ≤ γ) (hγ
     ring
   rw [hsum]
   have h1 : (∑ j ∈ Finset.range (N + 1 - L), γ ^ j) ≤ 1 / (1 - γ) := by
-    simpa using tbptt_geom_total_le 1 γ (by norm_num) hγ0 hγ1 (N + 1 - L)
+    have hγ : 0 < 1 - γ := by linarith
+    rw [le_div_iff₀ hγ, mul_comm]
+    have hg := Hagi.Foundations.geom_telescope γ (N + 1 - L)
+    rw [hg]
+    have hp : γ ^ (N + 1 - L) ≤ 1 := pow_le_one₀ hγ0 (by linarith)
+    have : 1 - γ ^ (N + 1 - L) ≤ 1 := sub_le_self _ (pow_nonneg hγ0 _)
+    linarith
   have h2 : B * γ ^ L * (1 / (1 - γ)) = B * γ ^ L / (1 - γ) := by ring
   calc B * γ ^ L * ∑ j ∈ Finset.range (N + 1 - L), γ ^ j
       ≤ B * γ ^ L * (1 / (1 - γ)) :=

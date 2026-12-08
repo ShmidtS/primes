@@ -3171,3 +3171,16 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   как выводимая константа (не гиперпараметр); (4) логировать `tbptt_L`, `gamma_eff`, `bias_bound`.
   Тест: при `γ = 0.9`, `B = 1`, `ε = 0.01` ⇒ `L = 66`; при `γ = 0.5` ⇒ `L = 8`; при `β = 1` (γ = 0)
   ⇒ `L = 1`.
+
+17b. **Скорость затухания worst-допуска из floor-условия (доказано `rho_lower_bound_for_floor`;
+  замыкает 16p/16t).** Чтобы расписание `tol_t = max(tol₀·ρ^t, radius_t)` действительно опускалось
+  до floor на горизонте `T_half` (иначе floor не активен, бюджет `tol₀/(1−ρ)` не достигается), нужно
+  `ρ^{T_half} ≥ radius_min/tol₀`, т.е. **`ρ ≥ (radius_min/tol₀)^{1/T_half}`** — выводимая константа
+  вместо гиперпараметра. При `tol₀ = 0.25`, `radius_min = 0.044` (32768 окон), `T_half = 2·T_warm`:
+  `ρ = (0.176)^{1/T_half}`; для `T_warm = 20` шагов `ρ ≈ 0.953`, бюджет `tol₀/(1−ρ) ≈ 5.3 нат` —
+  против фиксированного `0.25·T`. Правила для `HAGI_v2` (`WORST_TOL`, `_worst_exceeds`, anchor veto
+  `7430eb0`/`d10cf22`): (1) `rho = max(0.5, (radius_min/WORST_TOL)**(1/(2*T_warm)))`, где
+  `radius_min = paired_margin_eb(…, n = OLD_GATE_WINDOWS/8)`; (2) `tol_t = max(WORST_TOL·rho**(t−t_r),
+  radius_t)`; (3) логировать `rho`, `tol_t`, `radius_t`. Тест: при `T_warm = 20`, `radius_min = 0.044`
+  `rho ≥ 0.95`; `tol_{T_half} = radius_min` (floor достигнут); суммарный бюджет за 100 шагов без
+  сброса ≤ 5.4 нат.

@@ -889,6 +889,36 @@ theorem tol_floor_sum_bound (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ �
     geom_sum_le_bound tol0 ρ htol0 hρ0 hρ1 T
   linarith
 
+
+/-- **Нижняя граница скорости затухания допуска.** Чтобы floor-условие `tol_t ≥ radius`
+  (гейт остаётся мощным, `worst_gate_blind_below_radius`) выполнялось на горизонте
+  `t ≤ T`, достаточно `ρ^T ≥ radius/tol₀`, т.е. `ρ ≥ (radius/tol₀)^{1/T}`; бюджет
+  забывания при этом `tol₀/(1−ρ)` (`tol_floor_sum_bound`). -/
+theorem rho_lower_bound_for_floor (tol0 radius ρ : ℝ) (T : ℕ) (htol0 : 0 < tol0)
+    (hr : 0 < radius) (hrho : 0 < ρ) (hρ1 : ρ < 1)
+    (hfloor : (radius / tol0) ^ ((1 : ℝ) / T) ≤ ρ) :
+    radius ≤ tol0 * ρ ^ T := by
+  have hT : (0:ℝ) < T := by
+    have : T ≠ 0 := by
+      intro h0; rw [h0] at hfloor; norm_num at hfloor; linarith
+    exact_mod_cast Nat.pos_of_ne_zero this
+  have h1 : Real.log ((radius / tol0) ^ ((1 : ℝ) / T)) ≤ Real.log ρ :=
+    Real.log_le_log (Real.rpow_pos_of_pos (div_pos hr htol0) _) hfloor
+  rw [Real.log_rpow (div_pos hr htol0)] at h1
+  have hlog : Real.log (radius / tol0) ≤ T * Real.log ρ := by
+    have h2 := mul_le_mul_of_nonneg_right h1 hT.le
+    have hid : ((1:ℝ) / T) * Real.log (radius / tol0) * T = Real.log (radius / tol0) := by
+      field_simp
+    rw [hid] at h2
+    simpa [mul_comm] using h2
+  have hexp : Real.exp (Real.log (radius / tol0)) ≤ Real.exp (T * Real.log ρ) :=
+    Real.exp_le_exp.2 hlog
+  have hpow : Real.exp ((T:ℝ) * Real.log ρ) = ρ ^ T := by
+    rw [← Real.rpow_natCast ρ T, Real.rpow_def_of_pos hrho, mul_comm]
+  rw [Real.exp_log (div_pos hr htol0), hpow] at hexp
+  calc radius = tol0 * (radius / tol0) := by field_simp
+    _ ≤ tol0 * ρ ^ T := mul_le_mul_of_nonneg_left hexp htol0.le
+
 end DecayTol
 
 end Hagi.Probability.PairedGain
