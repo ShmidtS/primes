@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # StepLaw — правила пересчёта гиперпараметров (Step Law, arXiv:2503.04715; recalibration 2609.27581)
@@ -93,5 +94,75 @@ theorem stepLaw_transfer_overestimates (ha : 0 < a) (hab : α_b < α_s) (hN : 1 
       mul_comm (N ^ (-α_b)) (D ^ β), mul_comm (N ^ (-α_s)) (D ^ β), mul_div_mul_left _ _ hD1, h1]
   have hgt' : 1 < stepLawEta a α_b β N D / stepLawEta a α_s β N D := hratio ▸ hgt
   simpa using (lt_div_iff₀ hpos).mp hgt'
+
+
+section MultilingualSampling
+
+/-! **Закон сэмплирования для мультиязычной модели (He et al., ACL 2025).** Loss семьи `i`
+зависит только от своей доли `r_i`: `L_i = E + A_i·N^{−α}·(r_i D)^{−β}`. Минимизация
+`Σ_i w_i·L_i(r_i)` при `Σ r_i = 1` даёт (Лагранж: `w_i·∂L_i/∂r_i = λ`)
+**`r_i ∝ (w_i·A_i)^{1/(1+β)}`** — доля растёт с весом и сложностью семьи, падает с
+переносом (`β` ↑ ⇒ более равномерно). При `N → ∞` все `L_i → E` — доли можно выравнивать. -/
+
+/-- Loss семьи: `E + A·r^{−β}` (нормируем `N^{−α}D^{−β}` в `A`). -/
+noncomputable def famLoss (E A β r : ℝ) : ℝ := E + A * r ^ (-β)
+
+variable {E β : ℝ} {n : ℕ}
+
+/-- **Оптимальные доли пропорциональны `(w_i A_i)^{1/(1+β)}`.** Для `n = 2` с весами `w₁, w₂`
+и коэффициентами `A₁, A₂`: критическая точка `r₁ = s₁/(s₁ + s₂)`, `s_i = (w_i A_i)^{1/(1+β)}`. -/
+theorem optimal_sampling_two (E A₁ A₂ w₁ w₂ β : ℝ) (hA₁ : 0 < A₁) (hA₂ : 0 < A₂)
+    (hw₁ : 0 < w₁) (hw₂ : 0 < w₂) (hβ : 0 < β) :
+    (w₁ * A₁) ^ (1 / (1 + β)) / ((w₁ * A₁) ^ (1 / (1 + β)) + (w₂ * A₂) ^ (1 / (1 + β)))
+      + (w₂ * A₂) ^ (1 / (1 + β)) / ((w₁ * A₁) ^ (1 / (1 + β)) + (w₂ * A₂) ^ (1 / (1 + β))) = 1 ∧
+    w₁ * (deriv (famLoss E A₁ β) ((w₁ * A₁) ^ (1 / (1 + β)) / ((w₁ * A₁) ^ (1 / (1 + β)) + (w₂ * A₂) ^ (1 / (1 + β)))))
+      = w₂ * (deriv (famLoss E A₂ β) ((w₂ * A₂) ^ (1 / (1 + β)) / ((w₁ * A₁) ^ (1 / (1 + β)) + (w₂ * A₂) ^ (1 / (1 + β))))) := by
+  set s₁ := (w₁ * A₁) ^ (1 / (1 + β)) with hs₁def
+  set s₂ := (w₂ * A₂) ^ (1 / (1 + β)) with hs₂def
+  set r₁ := s₁ / (s₁ + s₂) with hr₁def
+  set r₂ := s₂ / (s₁ + s₂) with hr₂def
+  have hs₁ : 0 < s₁ := Real.rpow_pos_of_pos (mul_pos hw₁ hA₁) _
+  have hs₂ : 0 < s₂ := Real.rpow_pos_of_pos (mul_pos hw₂ hA₂) _
+  have hsum : 0 < s₁ + s₂ := by positivity
+  constructor
+  · show r₁ + r₂ = 1
+    rw [← add_div, div_self (ne_of_gt hsum)]
+  · have hder : ∀ A r : ℝ, 0 < A → 0 < r →
+        deriv (famLoss E A β) r = -β * A * r ^ (-β - 1) := by
+      intro A r hA hr
+      have h1 : HasDerivAt (fun r => E + A * r ^ (-β)) (-β * A * r ^ (-β - 1)) r := by
+        have h2 : HasDerivAt (fun r : ℝ => r ^ (-β)) ((-β) * r ^ (-β - 1)) r := by
+          have := Real.hasDerivAt_rpow_const (p := -β) (Or.inl (ne_of_gt hr))
+          convert this using 1 <;> ring
+        have := (h2.const_mul A).const_add E
+        convert this using 1 <;> ring
+      exact h1.deriv
+    rw [hder A₁ r₁ hA₁ (div_pos hs₁ hsum), hder A₂ r₂ hA₂ (div_pos hs₂ hsum)]
+    have h1 : r₁ ^ (-β - 1) = s₁ ^ (-β - 1) * (s₁ + s₂) ^ (β + 1) := by
+      rw [hr₁def, Real.div_rpow hs₁.le hsum.le, div_eq_mul_inv,
+        ← Real.rpow_neg hsum.le, show -(-β - 1) = β + 1 by ring]
+    have h2 : r₂ ^ (-β - 1) = s₂ ^ (-β - 1) * (s₁ + s₂) ^ (β + 1) := by
+      rw [hr₂def, Real.div_rpow hs₂.le hsum.le, div_eq_mul_inv,
+        ← Real.rpow_neg hsum.le, show -(-β - 1) = β + 1 by ring]
+    have hL : (w₁ * A₁) * s₁ ^ (-β - 1) = 1 := by
+      rw [hs₁def, ← Real.rpow_mul (le_of_lt (mul_pos hw₁ hA₁)),
+        show (1 / (1 + β)) * (-β - 1) = -1 by field_simp; ring, Real.rpow_neg (mul_pos hw₁ hA₁).le,
+        Real.rpow_one]
+      field_simp
+    have hR : (w₂ * A₂) * s₂ ^ (-β - 1) = 1 := by
+      rw [hs₂def, ← Real.rpow_mul (le_of_lt (mul_pos hw₂ hA₂)),
+        show (1 / (1 + β)) * (-β - 1) = -1 by field_simp; ring, Real.rpow_neg (mul_pos hw₂ hA₂).le,
+        Real.rpow_one]
+      field_simp
+    have key : w₁ * A₁ * s₁ ^ (-β - 1) * (β * (s₁ + s₂) ^ (β + 1))
+        = w₂ * A₂ * s₂ ^ (-β - 1) * (β * (s₁ + s₂) ^ (β + 1)) := by
+      rw [hL, hR]
+    rw [h1, h2]
+    calc w₁ * (-β * A₁ * (s₁ ^ (-β - 1) * (s₁ + s₂) ^ (β + 1)))
+        = -(w₁ * A₁ * s₁ ^ (-β - 1) * (β * (s₁ + s₂) ^ (β + 1))) := by ring
+      _ = -(w₂ * A₂ * s₂ ^ (-β - 1) * (β * (s₁ + s₂) ^ (β + 1))) := by rw [key]
+      _ = w₂ * (-β * A₂ * (s₂ ^ (-β - 1) * (s₁ + s₂) ^ (β + 1))) := by ring
+
+end MultilingualSampling
 
 end Hagi.Optimization.StepLaw
