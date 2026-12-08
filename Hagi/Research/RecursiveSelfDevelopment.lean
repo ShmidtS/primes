@@ -204,17 +204,6 @@ theorem runtime_certs_imply_success_floor {n : ℕ} (p : Fin n → V → ℝ) (h
       exact mul_le_mul_of_nonneg_left hnn ((hp i).1 v)
   exact le_trans (hrate i) hmono
 
-/-- **Следствие: сертифицированный цикл растёт.** При мосте выше и законе роста
-`C (t+1) ≥ C t·exp(α·S_t − ε_t)` рост замкнутого цикла `closed_loop_conditional_growth`
-применим с `Y = pass`: `C n ≥ C 0·exp(α(n p₀ − √(n log(1/δ)/2)) − Σ ε_t)` с вероятностью ≥ 1−δ. -/
-theorem runtime_certs_imply_growth {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
-    (acc pass : Fin n → V → Prop) [∀ i v, Decidable (acc i v)] [∀ i v, Decidable (pass i v)]
-    (p0 : ℝ)
-    (hsound : ∀ i v, acc i v → pass i v)
-    (hrate : ∀ i, p0 ≤ ∑ v, p i v * (if acc i v then 1 else 0)) :
-    SuccessFloor p (fun i v => if pass i v then 1 else 0) p0 :=
-  runtime_certs_imply_success_floor p hp acc pass p0 hsound hrate
-
 end RuntimeBridge
 
 end Hagi.Growth

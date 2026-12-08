@@ -113,4 +113,63 @@ theorem kl_ge_weighted_row_tv (p q : X × Y → ℝ)
     have h1 := hstep x
     nlinarith
 
+
+set_option maxHeartbeats 1000000 in
+/-- **Тяжёлые ряды хорошо приближены:** если `p(x) ≥ w > 0`, то `TV_x ≤ √(2·KL/w)`. -/
+theorem heavy_row_tv_le (p q : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hq : ∀ z, 0 < q z)
+    (hp1 : ∑ z, p z = 1) (hq1 : ∑ z, q z = 1)
+    (hmarg : ∀ x, ∑ y, p (x, y) = ∑ y, q (x, y))
+    (x : X) (w : ℝ) (hw0 : 0 < w) (hw : w ≤ ∑ y, p (x, y)) (hK : klJoint p q ≤ K) :
+    rowTV p q x ≤ Real.sqrt (2 * K / w) := by
+  have hpin := kl_ge_weighted_row_tv p q hp hq hp1 hq1 hmarg
+  rw [Finset.mul_sum] at hpin
+  have htv0 : 0 ≤ rowTV p q x :=
+    mul_nonneg (by norm_num) (Finset.sum_nonneg fun y _ => abs_nonneg _)
+  have h : (1 / 2) * ((∑ y, p (x, y)) * (rowTV p q x) ^ 2)
+      ≤ ∑ x', (1 / 2) * ((∑ y, p (x', y)) * (rowTV p q x') ^ 2) :=
+    Finset.single_le_sum (fun x' _ => mul_nonneg (by norm_num)
+      (mul_nonneg (Finset.sum_nonneg fun y _ => (hp (x', y)).le) (sq_nonneg _)))
+      (Finset.mem_univ x)
+  have hterm : (1 / 2) * ((∑ y, p (x, y)) * (rowTV p q x) ^ 2) ≤ K := le_trans (h.trans hpin) hK
+  have h3 : (rowTV p q x) ^ 2 ≤ 2 * K / w := by
+    rw [le_div_iff₀ hw0]
+    nlinarith
+  calc rowTV p q x ≤ Real.sqrt ((rowTV p q x) ^ 2) := le_of_eq (Real.sqrt_sq htv0).symm
+    _ ≤ Real.sqrt (2 * K / w) := Real.sqrt_le_sqrt h3
+
+/-- **Масса «плохих» рядов мала:** если `TV_x ≥ τ > 0` для всех `x ∈ S`, то `p(S) ≤ 2K/τ²`. -/
+theorem bad_rows_mass_le (p q : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hq : ∀ z, 0 < q z)
+    (hp1 : ∑ z, p z = 1) (hq1 : ∑ z, q z = 1)
+    (hmarg : ∀ x, ∑ y, p (x, y) = ∑ y, q (x, y))
+    (S : Finset X) (tau : ℝ) (htau : 0 < tau)
+    (hbad : ∀ x ∈ S, tau ≤ rowTV p q x) (hK : klJoint p q ≤ K) :
+    ∑ x ∈ S, ∑ y, p (x, y) ≤ 2 * K / tau ^ 2 := by
+  classical
+  have hpin := kl_ge_weighted_row_tv p q hp hq hp1 hq1 hmarg
+  have hsub : ∑ x ∈ S, (∑ y, p (x, y)) * (rowTV p q x) ^ 2
+      ≤ ∑ x, (∑ y, p (x, y)) * (rowTV p q x) ^ 2 := by
+    have hsd := Finset.sum_sdiff (Finset.subset_univ S)
+      (f := fun x => (∑ y, p (x, y)) * (rowTV p q x) ^ 2)
+    have hnn : 0 ≤ ∑ x ∈ univ \ S, (∑ y, p (x, y)) * (rowTV p q x) ^ 2 :=
+      Finset.sum_nonneg fun x _ =>
+        mul_nonneg (Finset.sum_nonneg fun y _ => (hp (x, y)).le) (sq_nonneg _)
+    linarith
+  have hsum : (1 / 2) * ((∑ x ∈ S, ∑ y, p (x, y)) * tau ^ 2) ≤ K := by
+    calc (1 / 2) * ((∑ x ∈ S, ∑ y, p (x, y)) * tau ^ 2)
+        = (1 / 2) * ∑ x ∈ S, (∑ y, p (x, y)) * tau ^ 2 := by
+          rw [Finset.sum_mul]
+      _ ≤ (1 / 2) * ∑ x ∈ S, (∑ y, p (x, y)) * (rowTV p q x) ^ 2 := by
+        refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun x hx => ?_) (by norm_num)
+        have htvx : 0 ≤ rowTV p q x :=
+          mul_nonneg (by norm_num) (Finset.sum_nonneg fun y _ => abs_nonneg _)
+        exact mul_le_mul_of_nonneg_left ((sq_le_sq₀ htau.le htvx).2 (hbad x hx))
+          (Finset.sum_nonneg fun y _ => (hp (x, y)).le)
+      _ ≤ (1 / 2) * ∑ x, (∑ y, p (x, y)) * (rowTV p q x) ^ 2 :=
+        mul_le_mul_of_nonneg_left hsub (by norm_num)
+      _ ≤ klJoint p q := hpin
+      _ ≤ K := hK
+  exact (le_div_iff₀ (sq_pos_of_pos htau)).2 (by nlinarith)
+
 end Hagi.Probability.PmiPinskerLower

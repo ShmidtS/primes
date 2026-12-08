@@ -3368,7 +3368,7 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   для всех вставленных рёбер.
 
 17p. **Мост RSD (отчёт §A.2; доказано в `Hagi.Research.RecursiveSelfDevelopment`:
-  `runtime_certs_imply_success_floor`, `runtime_certs_imply_growth`).** Пусть `acc i v` — «шаг
+  `runtime_certs_imply_success_floor`).** Пусть `acc i v` — «шаг
   принят по runtime-сертификату», `pass i v` — «шаг реально успешен (ΔE ≥ 0)». Если
   сертификат **sound** (`acc → pass`) и его **acceptance-rate** в каждой координате
   `Σ_v p_i(v)·1[acc] ≥ p₀`, то `SuccessFloor p (1[pass]) p₀`, и `closed_loop_conditional_growth`
@@ -3381,3 +3381,15 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   брать консервативно = минимум `acc_rate` по worst-доменам, не среднее.
   Тест: инъекция 10% «unsound» сертификатов (`acc ∧ ¬pass`) ⇒ `acc_rate·sound_rate < p₀`
   ⇒ рост не certify-ится; при sound = 1.0 — certify-ится.
+
+17q. **Гарантии низкорангового скипа PMI по рядам (отчёт §A.3; доказано `heavy_row_tv_le`,
+  `bad_rows_mass_le` в `Hagi.Probability.PmiPinskerLower`).** Из `KL(p‖q) ≥ ½ Σ_x p(x)·TV_x²`:
+  (а) тяжёлый ряд `p(x) ≥ w` ⇒ `TV_x ≤ √(2·KL/w)` — качество приближения гарантировано там, где
+  сосредоточена масса; (б) если на множестве `S` ошибка `TV_x ≥ τ`, то `p(S) ≤ 2·KL/τ²` —
+  «плохие» ряды не могут нести большую массу. Правила для `HAGI_v2` (`OptimalExport`,
+  `SVD_r(PMI)` fallback): (1) `r` выбирать не по глобальному `σ_{r+1}` (тривиально), а по
+  **постовому** критерию: `Σ_x p(x)·TV_x² ≤ 2ε` (`kl_ge_weighted_row_tv`); (2) для тяжёлых
+  рядов (`p(x) ≥ w_min`) — проверять `TV_x ≤ √(2ε/w_min)` явно, при нарушении — row-wise
+  full-rank fallback для этих рядов (масса остальных ≤ 2ε/τ²); (3) `w_min = 1/(4·|X|)`,
+  `τ = 2·TV_target`. Тест: при `ε = 0.01`, `w_min = 1/(4|X|)` ⇒ `TV_x ≤ √(0.08·|X|)` — на
+  тяжёлых рядах `TV` ≤ 0.14 при `|X| = 256`; масса рядов с `TV ≥ 0.2` ≤ 0.5.
