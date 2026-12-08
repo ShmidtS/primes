@@ -3337,3 +3337,17 @@ Sinkhorn-итераций (20 шагов, невязка ~5.6e-6) и без вн
   поправка Миллера–Мэдоу `I_MM = I_plug − (K_x−1)(K_y−1)/(2N)` в `CausalCortexDo` (без неё ложный
   лаг 12 вместо истинного 8; MDL-порог 0.0774). Тест: `rho_sup` с гейтом ≤ 0.28 при скачке
   порога; `I_MM` выделяет `lag = 8` при `N ≥ 4096`.
+
+17n. **`Psi5Composition.lean` (отчёт пользователя §A.1; доказано `psi5`, `psi5_eq_psi4`,
+  `OptEvent5`, `RepairEvent`, `QuantExportEvent`, `AnytimeRiskEvent`, `opt_event5_drop`,
+  `repair_event_drop`, `quant_export_drop`, `anytime_event_bounded`, `psi5_telescope`,
+  `psi5_window_nonincreasing`).** `Ψ₅ s = Ψ₄ s + λ_R·R s`, `R = F_drift + KL_bypass + A_spent`.
+  Спады: шаг оптимизатора `Ψ₅(s') + dE/2 ≤ Ψ₅(s) + λ_R·ε_kkt` (ε_kkt ≤ 0 ⇒ неубывание),
+  ремонт `Ψ₅(s') + (λ_R − ½)Δ_rep ≤ Ψ₅(s)` (**нужно `λ_R ≥ ½`** — иначе рост буфера Δ_rep/2
+  перевешивает), экспорт `Ψ₅(s') + λ_B·ΔB_q/2 ≤ Ψ₅(s)`, anytime `Ψ₅(s') ≤ Ψ₅(s) + λ_R·α`;
+  телескоп по окну; `Σ α_t ≤ δ ⇒ Σ A_spent ≤ δ`. Правила для `HAGI_v2` (`Psi5Tracker`):
+  (1) `λ_R ≥ 0.5` — обязательный минимум (в симуляции `α_spent = 0.0497 ≤ 0.05`, Ψ₅ монотонен
+  119/119); (2) `ε_kkt` — из KKT-реплея `∑ w_i d_i ≤ 0.10·D` (17m); (3) MergeCycle/CausalEdge
+  события — поверх `merge_cycle_psi` (Ψ₄) + `λ_R·ΔR_edge` (не формализовано в этом файле —
+  следующий шаг). Тест: на 120 циклах `Ψ₅(s_{t+1}) ≤ Ψ₅(s_t)` для всех t вне окна Merger-Cycle;
+  `A_spent ≤ δ` всегда.

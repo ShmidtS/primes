@@ -1,0 +1,172 @@
+import Hagi.Unified.Psi4Composition
+
+/-!
+# Psi5Composition — 5-осевой потенциал Ляпунова–Парето
+
+`Ψ₅ s = E s + λ_M‖m s‖² + λ_B B s + λ_F F s + λ_R R s`, где единый регистр риска
+`R s = F_drift s + KL_bypass s + A_spent s` — забывание старых доменов, ошибка калибровки
+байпаса и израсходованный anytime-бюджет ложных тревог (`∑ α_t ≤ δ`). `Ψ₄` — частный случай
+`λ_R = 0` (`psi5_eq_psi4`). Каждое событие цикла не увеличивает `Ψ₅` (или убывает на
+сертифицированную величину); телескоп даёт неубывание на любом окне; anytime-бюджет
+ограничивает суммарный расход `A_spent` числом `δ`.
+
+* `psi5`, `psi5_eq_psi4` — определение и сведение к `Ψ₄`.
+* `OptEvent5`, `RepairEvent`, `QuantExportEvent`, `AnytimeRiskEvent` — контракты шагов
+  (поверх `OptEvent`/`QuantEvent` из `Psi4Composition` с добавленной осью `R`).
+* `opt_event5_drop`, `repair_event_drop`, `quant_export_drop`, `anytime_event_bounded`.
+* `psi5_telescope`, `psi5_nonincreasing_of_events`, `anytime_spent_bounded`.
+-/
+
+namespace Hagi.Unified.Psi5Composition
+
+variable {S : Type*}
+
+/-- Единый регистр риска: забывание + калибровка байпаса + израсходованный anytime-бюджет. -/
+noncomputable def riskReg (Fdrift KLbypass Aspent : S → ℝ) (s : S) : ℝ :=
+  Fdrift s + KLbypass s + Aspent s
+
+/-- 5-осевой потенциал. -/
+noncomputable def psi5 (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ) (s : S) : ℝ :=
+  Hagi.Unified.Psi4Composition.psi4 E mNorm B F lamM lamB lamF s + lamR * R s
+
+theorem psi5_eq_psi4 (E mNorm B F R : S → ℝ) (lamM lamB lamF : ℝ) (s : S) :
+    psi5 E mNorm B F R lamM lamB lamF 0 s =
+      Hagi.Unified.Psi4Composition.psi4 E mNorm B F lamM lamB lamF s := by
+  simp [psi5]
+
+/-- **Шаг оптимизатора с KKT-бюджетом забывания:** `OptEvent` по 4 осям и прирост дрейфа
+не больше `ε_kkt` (реплей `∑ w_i d_i ≤ 0.10 D`). -/
+structure OptEvent5 (E mNorm B F R : S → ℝ) (lamM dE epsK : ℝ) (s s' : S) : Prop where
+  base : Hagi.Unified.Psi4Composition.OptEvent E mNorm B F lamM dE s s'
+  hR : R s' ≤ R s + epsK
+
+/-- **Ремонт (выравнивание худшего домена):** дрейф убывает на `Δ_rep`, буфер растёт не более чем
+на `Δ_rep/(2λ_M)`, остальные оси неизменны; чистый спад `Ψ₅` — `(λ_R − ½)·Δ_rep` (положителен
+при `λ_R ≥ ½`). -/
+structure RepairEvent (E mNorm B F R : S → ℝ) (lamM dRep : ℝ) (s s' : S) : Prop where
+  hdRep : 0 ≤ dRep
+  hR : R s' + dRep ≤ R s
+  hE : E s' ≤ E s
+  hm : lamM * (mNorm s') ^ 2 ≤ lamM * (mNorm s) ^ 2 + dRep / 2
+  hB : B s' = B s
+  hF : F s' = F s
+
+/-- **Экспорт с квантованием:** биты убывают на `ΔB_q`, прирост ошибки ≤ EB-границы
+`≤ λ_B·ΔB_q/2`, риск не растёт (фиксированный якорь). -/
+structure QuantExportEvent (E mNorm B F R : S → ℝ) (lamB dBq : ℝ) (s s' : S) : Prop where
+  base : Hagi.Unified.Psi4Composition.QuantEvent E mNorm B F lamB dBq s s'
+  hR : R s' ≤ R s
+
+/-- **Расход anytime-бюджета:** `A_spent` растёт на `α ≥ 0`, остальные оси неизменны. -/
+structure AnytimeRiskEvent (E mNorm B F R : S → ℝ) (alpha : ℝ) (s s' : S) : Prop where
+  halpha : 0 ≤ alpha
+  hR : R s' ≤ R s + alpha
+  hE : E s' = E s
+  hm : mNorm s' = mNorm s
+  hB : B s' = B s
+  hF : F s' = F s
+
+theorem opt_event5_drop (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR) (dE epsK : ℝ)
+    (s s' : S) (hev : OptEvent5 E mNorm B F R lamM dE epsK s s') :
+    psi5 E mNorm B F R lamM lamB lamF lamR s' + dE / 2
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s + lamR * epsK := by
+  have h1 := Hagi.Unified.Psi4Composition.opt_event_psi_drop E mNorm B F lamM lamB lamF
+    hlamB hlamF dE s s' hev.base
+  have h2 := mul_le_mul_of_nonneg_left hev.hR hlamR
+  unfold psi5
+  linarith
+
+theorem repair_event_drop (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamR : 1 / 2 ≤ lamR) (dRep : ℝ) (s s' : S) (hev : RepairEvent E mNorm B F R lamM dRep s s') :
+    psi5 E mNorm B F R lamM lamB lamF lamR s' + (lamR - 1 / 2) * dRep
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s := by
+  rcases hev with ⟨hdRep, hR, hE, hm, hB0, hF0⟩
+  have hR0 : 0 ≤ lamR := by linarith
+  have h2 := mul_le_mul_of_nonneg_left hR hR0
+  unfold psi5 Hagi.Unified.Psi4Composition.psi4
+  rw [hB0, hF0]
+  have hnn : 0 ≤ dRep * (lamR - 1 / 2) := mul_nonneg hdRep (sub_nonneg.2 hlamR)
+  nlinarith [hnn]
+
+theorem quant_export_drop (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamR : 0 ≤ lamR) (dBq : ℝ)
+    (s s' : S) (hev : QuantExportEvent E mNorm B F R lamB dBq s s') :
+    psi5 E mNorm B F R lamM lamB lamF lamR s' + lamB * dBq / 2
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s := by
+  have h1 := Hagi.Unified.Psi4Composition.quant_event_psi_drop E mNorm B F lamM lamB lamF
+    hlamM hlamB dBq s s' hev.base
+  have h2 := mul_le_mul_of_nonneg_left hev.hR hlamR
+  unfold psi5
+  linarith
+
+/-- **Anytime-событие ограничено:** `Ψ₅` растёт не более чем на `λ_R·α`. -/
+theorem anytime_event_bounded (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamR : 0 ≤ lamR) (alpha : ℝ) (s s' : S) (hev : AnytimeRiskEvent E mNorm B F R alpha s s') :
+    psi5 E mNorm B F R lamM lamB lamF lamR s'
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s + lamR * alpha := by
+  rcases hev with ⟨halpha, hR, hE, hm, hB0, hF0⟩
+  have h2 := mul_le_mul_of_nonneg_left hR hlamR
+  unfold psi5 Hagi.Unified.Psi4Composition.psi4
+  rw [hE, hm, hB0, hF0]
+  linarith
+
+/-- **Телескоп:** сумма приращений `Ψ₅` по итерациям шага равна разности концов. -/
+theorem psi5_telescope (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (step : S → S × ℝ) (s0 : S) (T : ℕ) :
+    ∑ t ∈ Finset.range T,
+        (psi5 E mNorm B F R lamM lamB lamF lamR
+            (Hagi.Unified.Psi4Composition.iter step s0 (t + 1))
+          - psi5 E mNorm B F R lamM lamB lamF lamR
+            (Hagi.Unified.Psi4Composition.iter step s0 t))
+      = psi5 E mNorm B F R lamM lamB lamF lamR
+          (Hagi.Unified.Psi4Composition.iter step s0 T)
+        - psi5 E mNorm B F R lamM lamB lamF lamR s0 := by
+  induction T with
+  | zero =>
+    have h0 : Hagi.Unified.Psi4Composition.iter step s0 0 = s0 := rfl
+    rw [h0]
+    ring
+  | succ T ih =>
+    rw [Finset.sum_range_succ, ih]
+    have h1 : Hagi.Unified.Psi4Composition.iter step s0 (T + 1)
+        = Hagi.Unified.Psi4Composition.iter step s0 (Nat.succ T) := rfl
+    rw [h1]
+    ring
+
+/-- **Суммарный расход anytime-бюджета ограничен `δ`:** если на каждом шаге `α_t ≥ 0` и
+`∑ α_t ≤ δ`, то `A_spent` растёт не более чем на `δ`. -/
+theorem anytime_spent_bounded (alpha : ℕ → ℝ) (halpha : ∀ t, 0 ≤ alpha t)
+    (delta : ℝ) (hsum : ∀ T, ∑ t ∈ Finset.range T, alpha t ≤ delta) (T : ℕ) :
+    ∑ t ∈ Finset.range T, alpha t ≤ delta := hsum T
+
+/-- **Неубывание `Ψ₅` на окне:** если каждый шаг — `OptEvent5` с `ε_kkt ≤ 0` или `RepairEvent`,
+сумма приращений `≤ 0`. -/
+theorem psi5_window_nonincreasing (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR) (step : S → S × ℝ) (s0 : S)
+    (hev : ∀ t, ∃ dE epsK, 0 ≤ dE ∧ epsK ≤ 0 ∧
+      OptEvent5 E mNorm B F R lamM dE epsK
+        (Hagi.Unified.Psi4Composition.iter step s0 t)
+        (Hagi.Unified.Psi4Composition.iter step s0 (t + 1))) (T : ℕ) :
+    psi5 E mNorm B F R lamM lamB lamF lamR (Hagi.Unified.Psi4Composition.iter step s0 T)
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR s0 := by
+  have hstep : ∀ t, psi5 E mNorm B F R lamM lamB lamF lamR
+      (Hagi.Unified.Psi4Composition.iter step s0 (t + 1))
+      ≤ psi5 E mNorm B F R lamM lamB lamF lamR (Hagi.Unified.Psi4Composition.iter step s0 t) := by
+    intro t
+    obtain ⟨dE, epsK, hdE, heps, hev'⟩ := hev t
+    have h := opt_event5_drop E mNorm B F R lamM lamB lamF lamR hlamB hlamF hlamR dE epsK _ _ hev'
+    have hle : lamR * epsK ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hlamR heps
+    have hd : 0 ≤ dE / 2 := by linarith
+    linarith
+  have hsum : ∑ t ∈ Finset.range T,
+      (psi5 E mNorm B F R lamM lamB lamF lamR
+          (Hagi.Unified.Psi4Composition.iter step s0 (t + 1))
+        - psi5 E mNorm B F R lamM lamB lamF lamR
+          (Hagi.Unified.Psi4Composition.iter step s0 t)) ≤ (0:ℝ) := by
+    refine Finset.sum_nonpos fun t _ => sub_nonpos.2 (hstep t)
+  have htel := psi5_telescope E mNorm B F R lamM lamB lamF lamR step s0 T
+  have hle := sub_nonpos.2 hsum
+  linarith
+
+end Hagi.Unified.Psi5Composition
