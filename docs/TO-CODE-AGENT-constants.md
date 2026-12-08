@@ -10,6 +10,14 @@
 
 ### Приоритет блока 17–18 (2026-12-09, САМОЕ ВЕРХНЕЕ; детали — пункты 17m–18b, поиск `^17u.` и т.п.)
 
+- **19b (2026-12-10, P1 — «родительский буфер» при отклонённом росте; доказано `Hagi.Training.Net2Widen`
+  секция ParentalBuffer):** в `evolve_arch_step` / `grow_width` после HOLD достаточно обнулить только
+  новые координаты (`partial_rollback_restores_output`: выход равен исходной модели — растёт из
+  `matmul_widen`), но размерность `d_model` остаётся `d0 + delta` (`partial_rollback_keeps_dimension`):
+  нулевые координаты ничего не считают, но занимают память и FLOPs. Правило: HOLD роста → обнулить
+  новые координаты и **сузить** модель до `d0` (восстановить `d_model`, буферы `m, v`, GPM-базис `U`
+  из `snapshot()` — то же, что `restore` прототипа); иначе за серию отклонённых ростов объём растёт
+  без выигрыша CE (нарушает MDL-гейт `gain ≥ 2λ_B·dB + λ_F·dF`).
 - **19a (2026-12-10, P0 — контур энергетического гомеостаза, EHP; доказано `Hagi.Energy.MetabolicHomeostasis`):**
   в `train_optimal` / `evolve_arch_step` завести скалярный запас `atp ∈ [0, atp_max]`
   (`atp_clamp_bounds`: `atp = min(atp_max, max(0, atp + food − spend))`; `food` — приток с чанком,

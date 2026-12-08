@@ -85,4 +85,37 @@ theorem matmul_widen (m d0 d1 : ℕ) (h : d0 ≤ d1) (W : Fin m → Fin d0 → �
   refine Finset.sum_congr rfl fun k hk => ?_
   have hk0 : k < d0 := Finset.mem_range.mp hk
   simp only [embed0, dif_pos hk0, dif_pos hk0]
+
+section ParentalBuffer
+
+/-! **Родительский буфер: рост, шаг в новых координатах и откат.**
+Расширение `embed0` (нули в новых координатах) сохраняет выход (`matmul_widen`).
+После шага оптимизатора новые координаты получают веса `δ`; если гейт шага
+отклоняет изменение, достаточно обнулить **только новые координаты** — выход
+совпадает с исходной моделью. Размерность при этом не возвращается: память
+возвращает только полный откат к снимку (нулевые координаты дают нулевой вклад
+в выход, но занимают место). -/
+
+/-- Шаг оптимизатора после роста: старые координаты сохраняются, новые получают `δ`. -/
+noncomputable def steppedEmbed0 {m d0 k : ℕ} (W : Fin m → Fin d0 → ℝ) (δ : Fin m → Fin k → ℝ)
+    (i : Fin m) : Fin (d0 + k) → ℝ := fun j =>
+  if h : j.val < d0 then W i ⟨j.val, h⟩ else δ i ⟨j.val - d0, by omega⟩
+
+/-- **Частичный откат** (обнуление только новых координат) возвращает исходный выход. -/
+theorem partial_rollback_restores_output {m d0 k : ℕ} (W : Fin m → Fin d0 → ℝ)
+    (δ : Fin m → Fin k → ℝ) (x : Fin d0 → ℝ) (i : Fin m) :
+    ∑ j, (if j.val < d0 then steppedEmbed0 W δ i j else 0) * embed0 x j.val
+      = ∑ j, W i j * x j := by
+  rw [Fin.sum_univ_add]
+  have h2 : ∀ l : Fin k, (if (Fin.natAdd d0 l).val < d0 then steppedEmbed0 W δ i (Fin.natAdd d0 l) else 0)
+      * embed0 x (Fin.natAdd d0 l).val = 0 := by
+    intro l; simp
+  rw [Finset.sum_eq_zero (fun l _ => h2 l), add_zero]
+  simp [steppedEmbed0, embed0]
+
+/-- **Размерность не возвращается частичным откатом**: новая размерность строго больше. -/
+theorem partial_rollback_keeps_dimension (d0 k : ℕ) (hk : 0 < k) : d0 < d0 + k := lt_add_of_pos_right d0 hk
+
+end ParentalBuffer
+
 end Hagi.Training.Net2Widen
