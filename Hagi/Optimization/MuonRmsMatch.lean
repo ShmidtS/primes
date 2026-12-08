@@ -151,3 +151,49 @@ theorem weight_decay_stationary_bound (w : ℕ → ℝ) (lam eta b : ℝ) (hlam 
   linarith
 
 end WeightDecay
+
+section MomentumVariance
+
+/-- **Дисперсия EMA-момента (стационар):** `m_t = μ m_{t−1} + (1−μ) g_t` при i.i.d. `g_t` с
+дисперсией `σ²` даёт `Var(m) = (1−μ)² σ² Σ_k μ^{2k} = σ²·(1−μ)/(1+μ)` — фактор подавления
+шума `(1−μ)/(1+μ)` (μ = 0.9 → 1/19; μ = 0.85 → 0.075). -/
+theorem momentum_variance_ratio (μ : ℝ) (hμ0 : 0 ≤ μ) (hμ1 : μ < 1) :
+    (1 - μ) ^ 2 * (1 / (1 - μ ^ 2)) = (1 - μ) / (1 + μ) := by
+  have h : (1:ℝ) - μ ^ 2 = (1 - μ) * (1 + μ) := by ring
+  have hne : 1 - μ ^ 2 ≠ 0 := by nlinarith
+  have hne2 : 1 + μ ≠ 0 := by linarith
+  field_simp
+  nlinarith
+
+/-- **Частичная сумма весов момента:** `Σ_{k<N} μ^{2k} = (1 − μ^{2N})/(1 − μ²)`. -/
+theorem momentum_weight_sum (μ : ℝ) (hμ0 : 0 ≤ μ) (hμ1 : μ < 1) (N : ℕ) :
+    ∑ k ∈ Finset.range N, μ ^ (2 * k) = (1 - μ ^ (2 * N)) / (1 - μ ^ 2) := by
+  have hx : μ ^ 2 ≠ 1 := by nlinarith [sq μ]
+  simp only [pow_mul]
+  rw [geom_sum_eq hx N]
+  have hne : 1 - μ ^ 2 ≠ 0 := by nlinarith [sq μ]
+  field_simp
+  ring
+
+/-- **Предел весов:** `Σ_{k<N} μ^{2k} → 1/(1 − μ²)` при `|μ| < 1`. -/
+theorem momentum_weight_sum_limit (μ : ℝ) (hμ0 : 0 ≤ μ) (hμ1 : μ < 1) :
+    Filter.Tendsto (fun N : ℕ => ∑ k ∈ Finset.range N, μ ^ (2 * k)) Filter.atTop
+      (nhds (1 / (1 - μ ^ 2))) := by
+  have hsq : μ ^ 2 < 1 := by nlinarith
+  have hnonneg : (0:ℝ) ≤ μ ^ 2 := sq_nonneg μ
+  have h := tendsto_pow_atTop_nhds_zero_of_lt_one hnonneg hsq
+  have h2 : Filter.Tendsto (fun N : ℕ => μ ^ (2 * N)) Filter.atTop (nhds 0) := by
+    have heq : (fun N : ℕ => μ ^ (2 * N)) = fun N => (μ ^ 2) ^ N := by
+      funext N; rw [pow_mul]
+    rw [heq]; exact h
+  have hnum : Filter.Tendsto (fun N : ℕ => 1 - μ ^ (2 * N)) Filter.atTop (nhds 1) := by
+    simpa using tendsto_const_nhds.sub h2
+  have hden : (0:ℝ) < 1 - μ ^ 2 := by linarith
+  have := hnum.div_const (1 - μ ^ 2)
+  have hsum := momentum_weight_sum μ hμ0 hμ1
+  have hfn : (fun N : ℕ => ∑ k ∈ Finset.range N, μ ^ (2 * k)) = fun N => (1 - μ ^ (2 * N)) / (1 - μ ^ 2) :=
+    funext fun N => hsum N
+  rw [hfn]
+  simpa [one_div] using this
+
+end MomentumVariance
