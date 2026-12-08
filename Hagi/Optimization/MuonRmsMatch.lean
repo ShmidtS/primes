@@ -282,6 +282,70 @@ theorem bcrit_scales_with_D (c α D k : ℝ) (hc : c ≠ 0) (hk : 0 < k) (hD : 0
 
 end GradientNoiseScale
 
+
+section AdamBeta2
+
+/-! **Выбор `β₂` Адама при малом batch (Porian et al. 2024).** Оценка второго момента
+`v_t = β₂v_{t−1} + (1−β₂)g_t²` — EMA с фактором подавления шума `(1−β₂)/(1+β₂)` (18a).
+Относительная ошибка нормировки `ε(β₂) = ρ·√((1−β₂)/(1+β₂))`, где `ρ = CV(g²)` —
+коэффициент вариации квадрата градиента (`∝ 1/√B`). Чтобы `ε ≤ ε₀`, нужно
+`β₂ ≥ β₂_min = (1 − ε₀²/ρ²)/(1 + ε₀²/ρ²)`. При малом batch `ρ ↑` ⇒ `β₂_min ↓`, но и
+эффективный горизонт `1/(1−β₂)` сокращается: оптимальный `β₂` (баланс смещения и шума)
+уменьшается с batch — вывод Porian: tuning `β₂` обязательно при малых batch. -/
+
+/-- Нижняя граница `β₂` по допуску `ε₀` и `ρ = CV(g²)`. -/
+noncomputable def beta2Min (ε₀ ρ : ℝ) : ℝ := (1 - ε₀ ^ 2 / ρ ^ 2) / (1 + ε₀ ^ 2 / ρ ^ 2)
+
+/-- **Достаточное условие:** при `β₂ ≥ beta2Min ε₀ ρ` относительная ошибка `≤ ε₀`. -/
+theorem beta2Min_sound (ε₀ ρ β₂ : ℝ) (hε : 0 < ε₀) (hρ : ε₀ < ρ) (hβ : 0 ≤ β₂)
+    (hge : beta2Min ε₀ ρ ≤ β₂) :
+    ρ * Real.sqrt ((1 - β₂) / (1 + β₂)) ≤ ε₀ := by
+  have hρ2 : 0 < ρ ^ 2 := sq_pos_of_pos (lt_trans hε hρ)
+  have hx : 0 < ε₀ ^ 2 / ρ ^ 2 := by positivity
+  have hlt : ε₀ ^ 2 / ρ ^ 2 < 1 := (div_lt_one hρ2).2 (by nlinarith [sq_pos_of_pos hε])
+  have hmin : 0 < beta2Min ε₀ ρ := by
+    unfold beta2Min
+    apply div_pos (sub_pos.2 (by linarith)) (by linarith)
+  have hden : 0 < 1 + β₂ := by linarith
+  have hdens : 0 < 1 + beta2Min ε₀ ρ := by linarith
+  have hfrac : (1 - β₂) / (1 + β₂) ≤ (1 - beta2Min ε₀ ρ) / (1 + beta2Min ε₀ ρ) := by
+    rw [div_le_div_iff₀ hden hdens]
+    nlinarith
+  have hsq : (1 - beta2Min ε₀ ρ) / (1 + beta2Min ε₀ ρ) = ε₀ ^ 2 / ρ ^ 2 := by
+    unfold beta2Min
+    field_simp
+    ring
+  have hsqrt : Real.sqrt ((1 - β₂) / (1 + β₂)) ≤ Real.sqrt (ε₀ ^ 2 / ρ ^ 2) := by
+    rw [← hsq]; exact Real.sqrt_le_sqrt hfrac
+  calc ρ * Real.sqrt ((1 - β₂) / (1 + β₂))
+      ≤ ρ * Real.sqrt (ε₀ ^ 2 / ρ ^ 2) := mul_le_mul_of_nonneg_left hsqrt (by linarith)
+    _ = ε₀ := by
+      rw [Real.sqrt_div (sq_nonneg ε₀) (ρ ^ 2), Real.sqrt_sq hε.le, Real.sqrt_sq (by linarith : (0:ℝ) ≤ ρ),
+        mul_comm, div_mul_cancel₀ _ (ne_of_gt (lt_trans hε hρ))]
+
+/-- **Больший шум ⇒ выше нижняя граница `β₂`:** `beta2Min` строго возрастает по `ρ`.
+При малом batch (`ρ ∝ 1/√B`) допуск `ε₀` становится недостижимым (`beta2Min → 1`) —
+поэтому на практике `β₂` **снижают** и принимают большую ошибку нормировки
+(Porian 2024: tuning `β₂` обязателен при малых batch). -/
+theorem beta2Min_increases_with_noise (ε₀ ρ₁ ρ₂ : ℝ) (hε : 0 < ε₀) (h1 : ε₀ < ρ₁) (h2 : ρ₁ < ρ₂) :
+    beta2Min ε₀ ρ₁ < beta2Min ε₀ ρ₂ := by
+  have hρ1 : 0 < ρ₁ := lt_trans hε h1
+  have hρ2 : 0 < ρ₂ := lt_trans hρ1 h2
+  have hs : ρ₁ ^ 2 < ρ₂ ^ 2 := by nlinarith [mul_pos (sub_pos.2 h2) (by linarith : 0 < ρ₂ + ρ₁)]
+  have hlt : ε₀ ^ 2 / ρ₂ ^ 2 < ε₀ ^ 2 / ρ₁ ^ 2 :=
+    (div_lt_div_iff₀ (sq_pos_of_pos hρ2) (sq_pos_of_pos hρ1)).2 (mul_lt_mul_of_pos_left hs (sq_pos_of_pos hε))
+  unfold beta2Min
+  apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
+  nlinarith
+
+/-- **Шум `ρ` растёт при малом batch:** для i.i.d. градиентов `ρ² ∝ 1/B`:
+`ρ(B) = ρ₁/√B`. -/
+theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (hρ : 0 < ρ₁) (hB : 0 < B) :
+    (ρ₁ / Real.sqrt B) ^ 2 * B = ρ₁ ^ 2 := by
+  rw [div_pow, Real.sq_sqrt hB.le, div_mul_cancel₀ _ hB.ne']
+
+end AdamBeta2
+
 end Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay
