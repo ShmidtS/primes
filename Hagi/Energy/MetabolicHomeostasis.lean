@@ -108,4 +108,63 @@ theorem atp_clamp_bounds (atp food spend M : ℝ) (h0 : 0 ≤ atp) (hM : atp ≤
     0 ≤ min M (max 0 (atp + food - spend)) ∧ min M (max 0 (atp + food - spend)) ≤ M :=
   ⟨by positivity, min_le_left _ _⟩
 
+
+section Starvation
+
+/-! **Голодание без притока.** При нулевом `food` и положительном расходе `spend` запас
+за `t` тактов не превышает `max 0 (atp₀ − t·spend)`: за `⌈atp₀/spend⌉` тактов запас
+равен нулю, и ни рост (`growth_admissible_iff`), ни исследовательская интервенция
+с положительной ценой (`F > 0`) невозможны — «скука» неминуема без внешнего притока. -/
+
+/-- Рекуррента запаса без притока. -/
+noncomputable def atpNoFood (atp spend : ℝ) : ℕ → ℝ
+  | 0 => atp
+  | t + 1 => max 0 (atpNoFood atp spend t - spend)
+
+theorem atpNoFood_bound (atp spend : ℝ) (ha : 0 ≤ atp) (hs : 0 ≤ spend) (t : ℕ) :
+    atpNoFood atp spend t ≤ max 0 (atp - t * spend) := by
+  induction t with
+  | zero => simp [atpNoFood]
+  | succ n ih =>
+    have hs0 : 0 ≤ n * spend := by positivity
+    have h1 : max 0 (atpNoFood atp spend n - spend) ≤ max 0 (max 0 (atp - n * spend) - spend) :=
+      max_le_max (le_refl _) (sub_le_sub_right ih spend)
+    have h2 : max 0 (max 0 (atp - n * spend) - spend) ≤ max 0 (atp - (n + 1) * spend) := by
+      have he : atp - n * spend - spend = atp - (n + 1) * spend := by ring
+      calc max 0 (max 0 (atp - n * spend) - spend)
+          = max 0 (max (0 - spend) (atp - n * spend - spend)) := by
+            rw [← max_sub_sub_right 0 (atp - n * spend) spend]
+        _ ≤ max 0 (atp - (n + 1) * spend) := by
+            rw [he]
+            have e : max 0 (atp - (n + 1) * spend)
+                = max 0 (max 0 (atp - (n + 1) * spend)) := by simp [max_assoc]
+            rw [e]
+            exact max_le_max (le_refl 0) (max_le_max (sub_nonpos.mpr hs : 0 - spend ≤ 0) (le_refl _))
+    simpa [atpNoFood] using h1.trans h2
+
+theorem atpNoFood_nonneg (atp spend : ℝ) (ha : 0 ≤ atp) (t : ℕ) : 0 ≤ atpNoFood atp spend t := by
+  induction t with
+  | zero => exact ha
+  | succ n _ => simp [atpNoFood]
+
+/-- За `t ≥ atp₀/spend` тактов запас равен нулю. -/
+theorem atpNoFood_zero (atp spend : ℝ) (ha : 0 ≤ atp) (hs : 0 < spend) (t : ℕ)
+    (ht : atp / spend ≤ t) : atpNoFood atp spend t = 0 := by
+  have h := atpNoFood_bound atp spend ha hs.le t
+  have hn : atp ≤ (t : ℝ) * spend := (div_le_iff₀ hs).1 ht
+  have hz : max 0 (atp - (t : ℝ) * spend) = 0 := by
+    rw [max_eq_left]
+    linarith
+  have h0 := atpNoFood_nonneg atp spend ha t
+  rw [hz] at h
+  exact le_antisymm h h0
+
+/-- При нулевом запасе ни рост, ни интервенция с положительной ценой недопустимы. -/
+theorem starved_blocks_actions (c ρ F : ℝ) (hρ : 0 < ρ) (hF : 0 < F) :
+    ¬ F ≤ writeBudget 0 c ρ := by
+  unfold writeBudget
+  simp only [mul_zero, zero_div]
+  linarith
+
+end Starvation
 end Hagi.Energy

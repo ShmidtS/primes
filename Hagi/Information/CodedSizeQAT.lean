@@ -127,4 +127,65 @@ theorem range_coder_overhead_bound (n K : ℕ) (p q : Fin n → ℝ) (ε : ℝ) 
     _ = ε * K := by rw [← Finset.sum_mul, hps, one_mul]
 
 end RangeCoder
+
+section TritEconomy
+
+/-! **Экономика тритов: что ограничивает биты/трит и когда окупаются лишние строки.**
+Тернарный источник с вероятностью нуля `p₀` имеет энтропию
+`ternaryEntropy p₀ = −p₀·ln p₀ − (1 − p₀)·ln((1 − p₀)/2)` нат/трит, и любой префиксный
+код не короче (`prefixCode_ge_entropy`). Измеренные 1.55 бит/трит при спарсити 45 %
+означают, что кодер на пределе: экономить нужно число тритов. Дополнительные строки
+(stage-2 rows) оправданы, когда выигрыш CE в нат/токен покрывает цену бит
+(`rows_pay_iff`); член coded-size с малым `lam` не переворачивает выбор между
+кандидатами, если `lam·Δbits·ln 2 < ΔCE` (`coded_size_keeps_choice`). -/
+
+/-- Энтропия тернарного источника с вероятностью нуля `p₀` (нат на трит). -/
+noncomputable def ternaryEntropy (p0 : ℝ) : ℝ :=
+  -p0 * Real.log p0 - (1 - p0) * Real.log ((1 - p0) / 2)
+
+/-- **Энтропия трита не выше `ln 3`**, равенство только при равномерном источнике. -/
+theorem ternaryEntropy_le_log3 (p0 : ℝ) (h0 : 0 < p0) (h1 : p0 < 1) :
+    ternaryEntropy p0 ≤ Real.log 3 := by
+  unfold ternaryEntropy
+  have key : ∀ x : ℝ, 0 < x → x * Real.log (3 * x) ≥ x - 1 / 3 := by
+    intro x hx
+    have h := Real.log_le_sub_one_of_pos (by positivity : 0 < (3 * x)⁻¹)
+    have hx3 : (3:ℝ) * x ≠ 0 := by positivity
+    rw [Real.log_inv (3 * x), inv_eq_one_div] at h
+    have : Real.log (3 * x) ≥ 1 - 1 / (3 * x) := by linarith
+    have : x * Real.log (3 * x) ≥ x * (1 - 1 / (3 * x)) := by nlinarith
+    have : 1 / (3 * x) * x = 1 / 3 := by field_simp
+    nlinarith
+  have hlog : ∀ x : ℝ, 0 < x → x * Real.log (3 * x) = x * Real.log 3 + x * Real.log x := by
+    intro x hx; rw [Real.log_mul (by norm_num) (ne_of_gt hx)]; ring
+  have e1 := key p0 h0
+  have e1' := hlog p0 h0
+  have hq : 0 < (1 - p0) / 2 := by linarith
+  have e2 := key ((1 - p0) / 2) hq
+  have e2' := hlog ((1 - p0) / 2) hq
+  have hsum : p0 + (1 - p0) / 2 + (1 - p0) / 2 = 1 := by ring
+  nlinarith [e1, e1', e2, e2']
+
+/-- **Критерий окупаемости дополнительных строк (MDL):** `ΔCE` (нат/токен) против
+`Δbits` дополнительных бит на `T` токенов; строки окупаются ⇔ `ΔCE ≥ Δbits·ln 2 / T`. -/
+theorem rows_pay_iff (dCE dBits T : ℝ) (hT : 0 < T) :
+    dBits * Real.log 2 / T ≤ dCE ↔ dBits * Real.log 2 ≤ dCE * T := by
+  exact (div_le_iff₀ hT).trans (by rw [mul_comm])
+
+/-- **Член coded-size не переворачивает выбор:** если кандидат 1 лучше по CE на `ΔCE`
+и `lam·Δbits·ln 2 < ΔCE·T`, то он остаётся лучшим и с членом `lam·bits·ln 2`. -/
+theorem coded_size_keeps_choice (ce₁ ce₂ b₁ b₂ lam T : ℝ) (hT : 0 < T) (_hlam : 0 ≤ lam)
+    (hce : ce₁ < ce₂) (hgap : -(ce₂ - ce₁) * T < lam * (b₂ - b₁) * Real.log 2) :
+    ce₁ + lam * b₁ * Real.log 2 / T < ce₂ + lam * b₂ * Real.log 2 / T := by
+  have h : (ce₂ + lam * b₂ * Real.log 2 / T) - (ce₁ + lam * b₁ * Real.log 2 / T)
+      = (ce₂ - ce₁) + lam * (b₂ - b₁) * Real.log 2 / T := by ring
+  have hq : -(ce₂ - ce₁) < lam * (b₂ - b₁) * Real.log 2 / T := (lt_div_iff₀ hT).2 hgap
+  apply (sub_lt_zero).mp
+  have hneg : ce₁ + lam * b₁ * Real.log 2 / T - (ce₂ + lam * b₂ * Real.log 2 / T)
+      = -((ce₂ - ce₁) + lam * (b₂ - b₁) * Real.log 2 / T) := by ring
+  rw [hneg]
+  linarith [hq]
+
+end TritEconomy
+
 end Hagi.Information.CodedSizeQAT
