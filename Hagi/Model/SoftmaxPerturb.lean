@@ -414,4 +414,35 @@ theorem ce_lipschitz_inf_two (y : V) (z h : V → ℝ) (b : ℝ) (hb : ∀ i, |h
 
 end CELipschitz
 
+
+section ScalarResidual
+
+/-! ### Скалярный остаток не мажорирует остаток Якобиана
+
+Внешний отчёт («цикл 2», закон `ScalarTR-BH`): кривизна шага оценивается по скалярному
+остатку CE одного шага `Δ_nl = (ce_post − ce_pre) − линейная часть`, `ρ_scalar = Δ_nl/(2η²‖u‖²)`.
+Скалярный остаток — это проекция векторного остатка на направление `softmax − δ`;
+сдвиг всех логитов на константу даёт нулевую проекцию при сколь угодно большой
+суп-норме остатка (`lse_residual_shift_zero`). Поэтому `ρ_scalar` не является
+мажорантой `ρ_sup` из `BennettNonlinear` и сам по себе шаг не сертифицирует.
+-/
+
+/-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
+остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
+`lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
+Следовательно скалярный остаток по одному шагу (`ρ_scalar` внешнего отчёта) НЕ
+мажорирует суп-норму остатка Якобиана: он может быть нулевым при непустом
+нелинейном сдвиге. -/
+theorem lse_residual_shift_zero [Fintype V] [DecidableEq V] [Nonempty V] (z : V → ℝ) (c : ℝ) :
+    lse (fun i => z i + c) - lse z - ∑ i, softmax z i * c = 0 := by
+  rw [lse_add_const]
+  have hs : ∑ i, softmax z i = 1 := by
+    unfold softmax
+    rw [← Finset.sum_div]
+    exact div_self (sum_exp_pos z).ne'
+  rw [← Finset.sum_mul, hs, one_mul]
+  ring
+
+end ScalarResidual
+
 end Hagi.Model.SoftmaxPerturb
