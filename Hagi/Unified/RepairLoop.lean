@@ -666,6 +666,54 @@ theorem tol_from_logit_gain {n : ℕ} (g ε : ℝ) (hg : 0 < g) (hε : 0 ≤ ε)
     ∑ j, u j * d j ≤ ε :=
   tol_uniform_suffices (2 * g) ε (by linarith) hε u δ d hu hsum hd hstep htol
 
+section DomainSchedule
+
+/-! **Расписание чередования доменов.** Забывание домена `j` за его период `T_j` растёт
+с `T_j`, а ущерб — квадратично (`L_j·T_j²`, модель RepairShare); сумма периодов
+фиксирована (`Σ T_j = T`). Тогда минимум `Σ L_j·T_j²` равен `T²/Σ (1/L_j)` и достигается
+на `T_j ∝ 1/L_j`: чувствительные домены (большая `L`) повторяются чаще. -/
+
+/-- **Нижняя граница цены расписания (Коши–Буняковский):** `(Σ T_j)² ≤ (Σ L_j T_j²)·(Σ 1/L_j)`. -/
+theorem schedule_cost_lower {m : ℕ} [Nonempty (Fin m)] (L T : Fin m → ℝ) (hL : ∀ j, 0 < L j) :
+    (∑ j, T j) ^ 2 ≤ (∑ j, L j * T j ^ 2) * ∑ j, 1 / L j := by
+  have hs : 0 < ∑ j, 1 / L j := Finset.sum_pos (fun j _ => one_div_pos.mpr (hL j)) Finset.univ_nonempty
+  have hsqrt : ∀ j, 0 < Real.sqrt (L j) := fun j => Real.sqrt_pos.2 (hL j)
+  -- Коши–Буняковский: (Σ a_j b_j)² ≤ (Σ a_j²)(Σ b_j²), a_j = √L_j·T_j, b_j = 1/√L_j
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin m))
+    (fun j => Real.sqrt (L j) * T j) (fun j => 1 / Real.sqrt (L j))
+  have ha : ∀ j, (Real.sqrt (L j) * T j) ^ 2 = L j * T j ^ 2 := by
+    intro j; rw [mul_pow, Real.sq_sqrt (hL j).le]
+  have hb : ∀ j, (1 / Real.sqrt (L j)) ^ 2 = 1 / L j := by
+    intro j
+    rw [one_div_pow, Real.sq_sqrt (hL j).le]
+  have hab : ∀ j, Real.sqrt (L j) * T j * (1 / Real.sqrt (L j)) = T j := by
+    intro j
+    have : Real.sqrt (L j) ≠ 0 := ne_of_gt (hsqrt j)
+    field_simp
+  simp only [ha, hb, hab] at hcs
+  exact hcs
+
+/-- **Оптимум расписания:** `T_j = T·(1/L_j)/Σ(1/L_i)` даёт сумму `T` и цену `T²/Σ(1/L_j)`. -/
+theorem schedule_opt_exists {m : ℕ} [Nonempty (Fin m)] (T : ℝ) (L : Fin m → ℝ) (hL : ∀ j, 0 < L j) :
+    ∃ Tj : Fin m → ℝ, (∑ j, Tj j = T) ∧
+      (∑ j, L j * Tj j ^ 2) * (∑ j, 1 / L j) = T ^ 2 := by
+  have hS : 0 < ∑ i, 1 / L i := Finset.sum_pos (fun j _ => one_div_pos.mpr (hL j)) Finset.univ_nonempty
+  refine ⟨fun j => T * (1 / L j) / (∑ i, 1 / L i), ?_, ?_⟩
+  · -- Σ T·(1/L_j)/S = T·S/S = T
+    rw [← Finset.sum_div, ← Finset.mul_sum]
+    exact mul_div_cancel_right₀ T (ne_of_gt hS)
+  · -- Σ L_j·(T/(L_j·S))² = T²/S²·Σ 1/L_j = T²/S
+    have e : ∀ j, L j * (T * (1 / L j) / (∑ i, 1 / L i)) ^ 2 =
+        T ^ 2 / (∑ i, 1 / L i) ^ 2 * (1 / L j) := by
+      intro j
+      have hLj : L j ≠ 0 := ne_of_gt (hL j)
+      field_simp
+    rw [Finset.sum_congr rfl (fun j _ => e j), ← Finset.mul_sum]
+    have hS2 : (∑ i, 1 / L i) ≠ 0 := ne_of_gt hS
+    field_simp
+
+end DomainSchedule
+
 end ForgettingTol
 
 end ReplayPeriod
