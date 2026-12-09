@@ -519,6 +519,7 @@ import Hagi.Semantics.MemorySemantics
 import Hagi.Unified.ParetoExecution
 import Hagi.Dynamics.ProductiveTransition
 import Hagi.Dynamics.DEQContraction
+import Hagi.Dynamics.ConformalDualInertial
 import Hagi.Unified.TransitionCert
 import Hagi.Unified.NegativeTests
 import Hagi.Math.Foundations.QuadEta
