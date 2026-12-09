@@ -86,4 +86,53 @@ theorem no_tol_guarantee (max : ℕ) (f : ℝ) (hf : 0 < f) (tol : ℝ) (htol : 
     rw [if_pos hr, hstep]
     exact ⟨rfl, htol⟩
 
+section ReplayPeriod
+
+/-! **Период реплея против затухания памяти.**
+Между повторениями домена проходит `t` тактов; запись в защищённом подпространстве
+затухает как `(1 − β)ᵗ` (`Hagi.External.MemT.GDN2Spectral.gdn2_forget_pow`), поэтому
+забывание ≤ `δ` достигается за `t ≥ log δ / log (1 − β)` тактов — период реплея
+обратно пропорционален `−log (1 − β)`: чем быстрее память, тем чаще повтор. -/
+
+/-- Остаточная доля записи `(1 − β)ᵗ` не выше допуска `δ` ⇔ прошло достаточно тактов. -/
+theorem replay_period_iff (β δ : ℝ) (hβ : 0 < β) (hβ1 : β < 1) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (t : ℕ) : (1 - β) ^ t ≤ δ ↔ Real.log δ / Real.log (1 - β) ≤ t := by
+  have h1p : 0 < 1 - β := by linarith
+  have hl1 : Real.log (1 - β) < 0 := by
+    have h := Real.log_le_sub_one_of_pos h1p
+    linarith
+  have hld : Real.log δ < 0 := by
+    have h := Real.log_le_sub_one_of_pos hδ
+    linarith
+  have hpos : 0 < (1 - β) ^ t := pow_pos h1p t
+  rw [(Real.log_le_log_iff hpos hδ).symm, Real.log_pow]
+  constructor <;> intro h
+  · exact (div_le_iff_of_neg hl1).2 h
+  · exact (div_le_iff_of_neg hl1).1 h
+
+/-- Период реплея сокращается с ростом `β` (быстрое забывание требует частого повтора). -/
+theorem replay_period_antitone_beta (β₁ β₂ δ : ℝ) (hβ1 : 0 < β₁) (hβ12 : β₁ ≤ β₂)
+    (hβ2 : β₂ < 1) (hδ : 0 < δ) (hδ1 : δ < 1) :
+    Real.log δ / Real.log (1 - β₂) ≤ Real.log δ / Real.log (1 - β₁) := by
+  have h1 : 0 < 1 - β₂ := by linarith
+  have h2 : 0 < 1 - β₁ := by linarith
+  have hlog : Real.log (1 - β₂) ≤ Real.log (1 - β₁) := Real.log_le_log h1 (by linarith)
+  have hneg1 : Real.log (1 - β₁) < 0 := by
+    have h := Real.log_le_sub_one_of_pos h2
+    have : 1 - β₁ < 1 := by linarith
+    linarith
+  have hneg2 : Real.log (1 - β₂) < 0 := by
+    have h := Real.log_le_sub_one_of_pos h1
+    have : 1 - β₂ < 1 := by linarith
+    linarith
+  have hld : Real.log δ < 0 := by
+    have h := Real.log_le_sub_one_of_pos hδ
+    linarith
+  have e1 : Real.log δ / Real.log (1 - β₂) = (-Real.log δ) / (-Real.log (1 - β₂)) := by ring
+  have e2 : Real.log δ / Real.log (1 - β₁) = (-Real.log δ) / (-Real.log (1 - β₁)) := by ring
+  rw [e1, e2]
+  exact div_le_div_of_nonneg_left (neg_nonneg.mpr hld.le) (neg_pos.mpr hneg1) (neg_le_neg hlog)
+
+end ReplayPeriod
+
 end Hagi.Unified.RepairLoop
