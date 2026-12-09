@@ -502,6 +502,30 @@ theorem replay_widen_recipe_clamped (cw cr C kmem m n : ℝ) (hcw : 0 < cw) (hcr
   unfold widenCost
   linarith [hdiv]
 
+/-- **Инвариантность оптимума к единицам измерения цен:** при общем масштабе `λ > 0`
+(`c_w, c_r → λ·c_w, λ·c_r`) оптимальное число направлений `k*` и период `T*` не меняются,
+цена масштабируется в `λ`. Цены можно измерять в любых единицах (такты, секунды, flops). -/
+theorem replay_widen_scale_invariant (cw cr C lam : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (hlam : 0 < lam) :
+    Real.sqrt ((lam * cr) * C / (lam * cw)) = Real.sqrt (cr * C / cw) ∧
+      Real.sqrt ((lam * cw) * C / (lam * cr)) = Real.sqrt (cw * C / cr) ∧
+      2 * Real.sqrt ((lam * cw) * (lam * cr) * C) = lam * (2 * Real.sqrt (cw * cr * C)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · have e : (lam * cr) * C / (lam * cw) = cr * C / cw := by field_simp
+    rw [e]
+  · have e : (lam * cw) * C / (lam * cr) = cw * C / cr := by field_simp
+    rw [e]
+  · have hnn : 0 ≤ cw * cr * C := by positivity
+    have e : (lam * cw) * (lam * cr) * C = lam ^ 2 * (cw * cr * C) := by ring
+    rw [e, Real.sqrt_mul (sq_nonneg lam), Real.sqrt_sq hlam.le]
+    ring
+
+/-- **Цена направления измерима как `t_p(k)/k`:** если время проекции на `k` направлений
+линейно `t_p(k) = α·d·k` (flops ∝ k·d), то `c_w = α·d = t_p(k)/k` при любом `k > 0`. -/
+theorem cw_measurable_linear (ad k tp : ℝ) (had : 0 < ad) (hk : 0 < k)
+    (hlin : tp = ad * k) : tp / k = ad := by
+  rw [hlin, mul_div_cancel_right₀ ad (ne_of_gt hk)]
+
 end MemoryBudget
 
 end ReplayWidenBudget
