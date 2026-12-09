@@ -161,4 +161,78 @@ theorem importance_rank_flip_example :
 
 end PreLayerFisher
 
+section CauchySchwarzGauge
+
+/-! **Коши–Шварцев оптимум диагонального калибра.** Ошибка квантования после вращения
+`(X D⁻¹)(W D)ᵀ = X Wᵀ` мажорируется произведением `J(D) = (Σ_j x_j/d_j²)·(Σ_j w_j·d_j²)`,
+где `x_j = ‖X_{:,j}‖²`, `w_j = Σ_i c_i W_{ij}²`. Минимум по `D` равен `(Σ_j √(x_j·w_j))²`
+и достигается при `d_j² = √(x_j/w_j)`. Чистый Фишер `d_j² = x_j/B` — частный случай
+`w_j ≡ const`; при выбросах в `W` он проигрывает (численно в 4–5× по `J`). -/
+
+theorem gauge_term {x w dd : ℝ} (hx : 0 ≤ x) (hw : 0 ≤ w) (hd : dd ≠ 0) :
+    Real.sqrt x / dd * (Real.sqrt w * dd) = Real.sqrt (x * w) := by
+  rw [show Real.sqrt x / dd * (Real.sqrt w * dd) =
+    (Real.sqrt x * Real.sqrt w) * (dd / dd) by field_simp]
+  rw [div_self hd, mul_one, Real.sqrt_mul hx w]
+
+theorem gauge_term_A {x w : ℝ} (hx : 0 < x) (hw : 0 < w) :
+    x / (Real.sqrt x / Real.sqrt w) = Real.sqrt x * Real.sqrt w := by
+  have hsw : Real.sqrt w ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hw)
+  have hsx : Real.sqrt x ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hx)
+  have e1 : (Real.sqrt x) ^ 2 = x := Real.sq_sqrt hx.le
+  have e2 : (Real.sqrt w) ^ 2 = w := Real.sq_sqrt hw.le
+  field_simp
+  nlinarith
+
+theorem gauge_term_B {x w : ℝ} (hx : 0 < x) (hw : 0 < w) :
+    w * (Real.sqrt x / Real.sqrt w) = Real.sqrt x * Real.sqrt w := by
+  have hsw : Real.sqrt w ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hw)
+  have e2 : (Real.sqrt w) ^ 2 = w := Real.sq_sqrt hw.le
+  field_simp
+  nlinarith
+
+/-- Нижняя граница: `(Σ √(x_j·w_j))² ≤ (Σ x_j/d_j²)·(Σ w_j·d_j²)` для любых `d_j > 0`. -/
+theorem gauge_cost_lower {n : Type*} [Fintype n] (x w d : n → ℝ)
+    (hx : ∀ j, 0 ≤ x j) (hw : ∀ j, 0 ≤ w j) (hd : ∀ j, 0 < d j) :
+    (∑ j, Real.sqrt (x j * w j)) ^ 2 ≤ (∑ j, x j / d j ^ 2) * (∑ j, w j * d j ^ 2) := by
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset n)
+    (fun j => Real.sqrt (x j) / d j) (fun j => Real.sqrt (w j) * d j)
+  have ha : ∀ j, (Real.sqrt (x j) / d j) ^ 2 = x j / d j ^ 2 := fun j => by
+    rw [div_pow, Real.sq_sqrt (hx j)]
+  have hb : ∀ j, (Real.sqrt (w j) * d j) ^ 2 = w j * d j ^ 2 := fun j => by
+    rw [mul_pow, Real.sq_sqrt (hw j)]
+  have hab : ∀ j, Real.sqrt (x j) / d j * (Real.sqrt (w j) * d j) = Real.sqrt (x j * w j) :=
+    fun j => gauge_term (hx j) (hw j) (ne_of_gt (hd j))
+  simp only [ha, hb, hab] at hcs
+  exact hcs
+
+/-- **Оптимум калибра:** `d_j = (x_j / w_j)^(1/4)` (т.е. `d_j² = √(x_j/w_j)`) даёт
+`J = (Σ √(x_j·w_j))²`. -/
+theorem gauge_opt_exists {n : Type*} [Fintype n] (x w : n → ℝ)
+    (hx : ∀ j, 0 < x j) (hw : ∀ j, 0 < w j) :
+    ∃ d : n → ℝ, (∀ j, 0 < d j) ∧
+      (∑ j, x j / d j ^ 2) * (∑ j, w j * d j ^ 2) = (∑ j, Real.sqrt (x j * w j)) ^ 2 := by
+  have hsx : ∀ j, 0 < Real.sqrt (x j) := fun j => Real.sqrt_pos.2 (hx j)
+  have hsw : ∀ j, 0 < Real.sqrt (w j) := fun j => Real.sqrt_pos.2 (hw j)
+  refine ⟨fun j => Real.sqrt (Real.sqrt (x j) / Real.sqrt (w j)),
+    fun j => Real.sqrt_pos.2 (div_pos (hsx j) (hsw j)), ?_⟩
+  have hd2 : ∀ j, (Real.sqrt (Real.sqrt (x j) / Real.sqrt (w j))) ^ 2 =
+      Real.sqrt (x j) / Real.sqrt (w j) := fun j =>
+    Real.sq_sqrt (div_nonneg (hsx j).le (hsw j).le)
+  have hA : (∑ j, x j / (Real.sqrt (Real.sqrt (x j) / Real.sqrt (w j))) ^ 2) =
+      ∑ j, Real.sqrt (x j) * Real.sqrt (w j) := by
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hd2 j]
+    exact gauge_term_A (hx j) (hw j)
+  have hB : (∑ j, w j * (Real.sqrt (Real.sqrt (x j) / Real.sqrt (w j))) ^ 2) =
+      ∑ j, Real.sqrt (x j) * Real.sqrt (w j) := by
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [hd2 j]
+    exact gauge_term_B (hx j) (hw j)
+  have hprod : (∑ j, Real.sqrt (x j) * Real.sqrt (w j)) = ∑ j, Real.sqrt (x j * w j) :=
+    Finset.sum_congr rfl fun j _ => (Real.sqrt_mul (hx j).le (w j)).symm
+  rw [hA, hB, hprod, sq]
+
+end CauchySchwarzGauge
+
 end Hagi.Probability.FisherRowScore
