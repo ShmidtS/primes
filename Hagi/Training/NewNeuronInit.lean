@@ -38,12 +38,14 @@ noncomputable def mlpOld (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (
     (φ : ℝ → ℝ) (x : ι → ℝ) : o → ℝ :=
   fun v => ∑ j : Fin d0, Wout v (Fin.castAdd k j) * φ (∑ i, Win (Fin.castAdd k j) i * x i)
 
+omit [Fintype o] in
 theorem mlp_split (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (d0 + k) → ℝ)
     (φ : ℝ → ℝ) (x : ι → ℝ) (v : o) :
     mlpOut Win Wout φ x v = mlpOld Win Wout φ x v +
       ∑ j : Fin k, Wout v (Fin.natAdd d0 j) * φ (∑ i, Win (Fin.natAdd d0 j) i * x i) := by
   rw [mlpOut, mlpOld, Fin.sum_univ_add]
 
+omit [Fintype o] in
 /-- **Нулевые ВЫХОДНЫЕ столбцы новых нейронов сохраняют функцию точно — при любых
 входных строках** (даже случайных). -/
 theorem newOut_zero_identity (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (d0 + k) → ℝ)
@@ -53,6 +55,7 @@ theorem newOut_zero_identity (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → F
   rw [mlp_split]
   simp [hout]
 
+omit [Fintype o] in
 /-- **Нулевые только ВХОДНЫЕ строки не сохраняют функцию**: при ненулевых выходных
 столбцах добавляется смещение `Σ_j Wout_vj · φ(0)` — сдвиг, не зависящий от `x`. -/
 theorem newIn_zero_adds_bias (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (d0 + k) → ℝ)
@@ -63,6 +66,7 @@ theorem newIn_zero_adds_bias (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → F
   rw [mlp_split]
   simp [hin]
 
+omit [Fintype o] in
 /-- **Если `φ 0 = 0` (ReLU, GELU, unbiased SiLU-произведение), нулевые входные
 строки новых нейронов тоже сохраняют функцию точно.** -/
 theorem newIn_zero_identity_of_phi0 (Win : Fin (d0 + k) → ι → ℝ)
@@ -72,6 +76,7 @@ theorem newIn_zero_identity_of_phi0 (Win : Fin (d0 + k) → ι → ℝ)
   rw [newIn_zero_adds_bias Win Wout φ x hin]
   simp [hφ]
 
+omit [Fintype o] in
 /-- **Ненулевое смещение видно**: если `c = Σ_j Wout_vj ≠ 0` и `φ 0 ≠ 0`, логит `v`
 сдвигается на `c·φ 0` — рост ширины со случайными выходными столбцами меняет
 функцию даже при нулевых входных строках. -/
@@ -88,3 +93,26 @@ theorem newIn_zero_bias_visible (Win : Fin (d0 + k) → ι → ℝ)
   exact hc (mul_eq_zero.mp hs |>.resolve_right hφ)
 
 end Hagi.Training.NewNeuronInit
+
+/-! ### Запрос внимания: ε-старт новых строк НЕ сохраняет функцию
+
+Правило `newOut_zero_identity` относится к FFN-нейронам (строка входных весов +
+столбец выходных). У **query-проекции внимания** «выходного столбца» нет: новая
+строка `q` напрямую меняет все оценки `qᵀk` и, через softmax, вероятности
+внимания. Даже скалярный случай показывает: функция меняется. -/
+
+/-- Скалярный softmax по двум оценкам `(0, x)`: вторая вероятность отлична от `1/2`
+при любом `x ≠ 0`. -/
+theorem softmax2_second_ne_half (x : ℝ) (hx : x ≠ 0) :
+    Real.exp x / (1 + Real.exp x) ≠ 1 / 2 := by
+  intro h
+  have hpos : 0 < Real.exp x := Real.exp_pos x
+  have e : Real.exp x = 1 := by
+    have hd : Real.exp x / (1 + Real.exp x) * (1 + Real.exp x) = Real.exp x :=
+      div_mul_cancel₀ _ (by linarith : (1 : ℝ) + Real.exp x ≠ 0)
+    rw [h] at hd
+    field_simp at hd
+    linarith
+  apply hx
+  rw [← Real.log_exp x, e]
+  norm_num
