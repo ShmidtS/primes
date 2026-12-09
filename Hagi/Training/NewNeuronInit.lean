@@ -2,6 +2,9 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Hagi.Model.SoftmaxPerturb
 /-!
 # Инициализация новых нейронов при росте ширины: асимметрия вход/выход
@@ -126,7 +129,58 @@ theorem attn_query_eps_shift {n : ℕ} [Ne : Nonempty (Fin n)] (z h v : Fin n �
         rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
         ring
 
-end Hagi.Training.NewNeuronInit
+/-- **Условие пробуждения нового нейрона.** Производная потери `ℓ(f x v)` по весу
+`Wout v j` (выходной столбец нейрона `j`) равна `c · φ(∑ i Win j i · x i)`, где `c` —
+производная `ℓ` в текущем выходе. Нейрон «мёртв» на примере `x` ⇔ его активация
+`φ(∑ Win j i x i)` равна нулю или `c = 0`. -/
+theorem newOut_grad_eq (ι o : Type) [Fintype ι] [DecidableEq o] {d0 k : ℕ}
+    (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (d0 + k) → ℝ) (φ : ℝ → ℝ) (x : ι → ℝ)
+    (ℓ : ℝ → ℝ) (v : o) (j : Fin (d0 + k)) (c : ℝ)
+    (hℓ : HasDerivAt ℓ c (mlpOut Win Wout φ x v)) :
+    HasDerivAt (fun t => ℓ (mlpOut Win (fun w u => if w = v ∧ u = j then Wout w u + t else Wout w u) φ x v))
+      (c * φ (∑ i, Win j i * x i)) 0 := by
+  have hout : ∀ t : ℝ, mlpOut Win (fun w u => if w = v ∧ u = j then Wout w u + t else Wout w u) φ x v =
+      mlpOut Win Wout φ x v + t * φ (∑ i, Win j i * x i) := by
+    intro t
+    unfold mlpOut
+    simp only [eq_self_iff_true, true_and]
+    have e : ∀ u : Fin (d0 + k), (if u = j then Wout v u + t else Wout v u) * φ (∑ i, Win u i * x i) =
+        Wout v u * φ (∑ i, Win u i * x i) + (if u = j then t else 0) * φ (∑ i, Win u i * x i) := by
+      intro u; by_cases h : u = j <;> simp [h, add_mul]
+    rw [Finset.sum_congr rfl (fun u _ => e u), Finset.sum_add_distrib,
+      Finset.sum_eq_single j (f := fun u => (if u = j then t else 0) * φ (∑ i, Win u i * x i))]
+    · simp
+    · intro b _ hb; simp [hb]
+    · intro h; exact absurd (Finset.mem_univ j) h
+  have h1 := (hasDerivAt_const (0 : ℝ) (mlpOut Win Wout φ x v)).add
+    ((hasDerivAt_id 0).const_mul (φ (∑ i, Win j i * x i)))
+  have h1' : HasDerivAt (fun t : ℝ => mlpOut Win Wout φ x v + t * φ (∑ i, Win j i * x i))
+      (φ (∑ i, Win j i * x i)) 0 := by
+    refine h1.congr_of_eventuallyEq ?_ |>.congr_deriv ?_
+    · exact Filter.Eventually.of_forall (fun t => by simp only [Pi.add_apply, id_eq]; ring)
+    · simp
+  have hc := (HasDerivAt.comp_hasFDerivAt_of_eq 0 hℓ h1'.hasFDerivAt (by ring)).hasDerivAt
+  have step1 : HasDerivAt (fun t => ℓ (mlpOut Win Wout φ x v + t * φ (∑ i, Win j i * x i)))
+      (c * φ (∑ i, Win j i * x i)) 0 := by
+    simpa only [smul_apply, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
+      Function.comp_def, one_mul] using hc
+  convert step1 using 1 <;> ext t <;> rw [hout t]
+
+/-- **Мёртвый нейрон.** Если активация нового нейрона на примере `x` нулевая, градиент
+по его выходному столбцу нулевой — при любой потере. -/
+theorem newOut_grad_zero_of_inactive (ι o : Type) [Fintype ι] [DecidableEq o] {d0 k : ℕ}
+    (Win : Fin (d0 + k) → ι → ℝ) (Wout : o → Fin (d0 + k) → ℝ) (φ : ℝ → ℝ) (x : ι → ℝ)
+    (ℓ : ℝ → ℝ) (v : o) (j : Fin (d0 + k)) (c : ℝ)
+    (hℓ : HasDerivAt ℓ c (mlpOut Win Wout φ x v))
+    (hin : ∀ i, Win j i = 0) (hφ : φ 0 = 0) :
+    HasDerivAt (fun t => ℓ (mlpOut Win (fun w u => if w = v ∧ u = j then Wout w u + t else Wout w u) φ x v))
+      0 0 := by
+  have ha : φ (∑ i, Win j i * x i) = 0 := by
+    have hz : ∑ i, Win j i * x i = 0 := Finset.sum_eq_zero (fun i _ => by rw [hin i]; ring)
+    rw [hz]
+    exact hφ
+  simpa [ha, mul_zero] using newOut_grad_eq ι o Win Wout φ x ℓ v j c hℓ
+
 
 /-! ### Запрос внимания: ε-старт новых строк НЕ сохраняет функцию
 
@@ -150,3 +204,5 @@ theorem softmax2_second_ne_half (x : ℝ) (hx : x ≠ 0) :
   apply hx
   rw [← Real.log_exp x, e]
   norm_num
+
+end Hagi.Training.NewNeuronInit
