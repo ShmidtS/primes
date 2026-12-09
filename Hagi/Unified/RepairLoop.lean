@@ -769,6 +769,45 @@ theorem admission_threshold (D : ℕ) (hD : 0 < D) (B m : ℝ) (hm : 0 < m)
   apply (le_div_iff₀ (by exact_mod_cast hD)).2
   nlinarith [mul_comm (m : ℝ) (D : ℝ)]
 
+/-- **Сколько доменов можно защитить полностью.** При бюджете `B`, неотрицательных
+квотах и потребности `m > 0` число доменов с квотой `≥ m` не превосходит `B/m`
+(какое бы подмножество ни выбиралось). -/
+theorem protected_count_le (D : ℕ) (alloc : Fin D → ℝ) (B m : ℝ)
+    (hnn : ∀ j, 0 ≤ alloc j) (hsum : ∑ j, alloc j = B) (hm : 0 < m) :
+    (Finset.univ.filter (fun j => m ≤ alloc j)).card ≤ B / m := by
+  have hle : m * ((Finset.univ.filter (fun j => m ≤ alloc j)).card : ℝ) ≤ B := by
+    calc (m : ℝ) * ((Finset.univ.filter (fun j => m ≤ alloc j)).card : ℝ)
+        = ∑ j ∈ Finset.univ.filter (fun j => m ≤ alloc j), m := by
+          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ j ∈ Finset.univ.filter (fun j => m ≤ alloc j), alloc j :=
+          Finset.sum_le_sum (fun j hj => (Finset.mem_filter.mp hj).2)
+      _ ≤ ∑ j, alloc j :=
+          Finset.sum_le_sum_of_subset_of_nonneg
+            (Finset.filter_subset (fun j => m ≤ alloc j) Finset.univ) (fun j _ _ => hnn j)
+      _ = B := hsum
+  have h2 : ((Finset.univ.filter (fun j => m ≤ alloc j)).card : ℝ) * m ≤ B := by
+    rw [mul_comm] at hle
+    exact hle
+  have h3 : ((Finset.univ.filter (fun j => m ≤ alloc j)).card : ℝ) ≤ B / m :=
+    (le_div_iff₀ hm).2 h2
+  exact_mod_cast h3
+
+/-- **Незащищённые остаются всегда при большом `D`.** Если `B/m + 1 ≤ D`, то в любой
+раскладке найдётся домен с квотой `< m` — worst-гейт обязан проверить его и,
+при вреде выше допуска, откатить. -/
+theorem unprotected_exists_of_large_book (D : ℕ) (alloc : Fin D → ℝ) (B m : ℝ)
+    (hnn : ∀ j, 0 ≤ alloc j) (hsum : ∑ j, alloc j = B) (hm : 0 < m) (hD : B / m + 1 ≤ D) :
+    ∃ j : Fin D, alloc j < m := by
+  by_contra hcon
+  simp only [not_exists, not_lt] at hcon
+  have hcard : (Finset.univ.filter (fun j => m ≤ alloc j)).card = D := by
+    rw [Finset.filter_eq_self.2 (fun j _ => hcon j), Finset.card_univ, Fintype.card_fin]
+  have hle := protected_count_le D alloc B m hnn hsum hm
+  rw [hcard] at hle
+  have hcast : (D : ℝ) ≤ B / m := by exact_mod_cast hle
+  have hlt : B / m + 1 ≤ (D : ℝ) := by exact_mod_cast hD
+  linarith
+
 end ReplayPigeonhole
 
 end ReplayPeriod
