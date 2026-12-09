@@ -28,6 +28,15 @@
   округление периода вверх `n = ⌈T*⌉` НЕ бесплатно: надбавка `c_r·(n − T*) < c_r`; допуск
   `k·n ≥ C` сохраняется. Округлять T вниз нельзя (ломает допуск). Правило:
   `T_rep = ceil(C / k_new)`.
+- **19q (2026-12-09, P1 — бюджет памяти на базис; доказано
+  `Hagi.Unified.RepairLoop`: `widenCost_antitone_below_kstar`, `widenCost_min_at_clamp`):**
+  цена такта `c_w·k + c_r·C/k` не возрастает по `k` на `(0, k*]`; при потолке памяти
+  `k ≤ k_mem` минимум в `k = min(k*, k_mem)`. Для кода: (1) `k_mem = MAX_BASIS_MEM /
+  (байт на направление = d·4 для fp32 вектора)`, `MAX_BASIS_MEM` — бюджет GPM-памяти
+  (у вас его нет как константы — добавить `GPM_MEM_BUDGET`, иначе базис растёт без
+  потолка и `consolidate_subspace` на CPU становится узким местом, 17r);
+  (2) `k_new = min(ceil(√(c_r·C/c_w)), k_mem)`; если `k_new = k_mem < k*` — логировать
+  «memory-bound»: расширение упёрлось в память, остальное закрывает реплей/ремонт.
 - **19p (2026-12-09, P1 — цена ремонта привязана к `RepairLoop.loop`; доказано
   `Hagi.Unified.RepairLoop`: `loop_growth_le_fuel`, `repair_cost_le_fuel`,
   `repair_cost_le_capacity`, `repair_cost_le_min`):** `loop` за `T` раундов добавляет

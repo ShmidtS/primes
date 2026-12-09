@@ -416,6 +416,64 @@ theorem repair_cost_le_min (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k 
   · rw [min_eq_right h]; exact h2
   · rw [min_eq_left h]; exact h1
 
+section MemoryBudget
+
+/-- Цена такта как функция числа направлений: `c_w·k + c_r·C/k` (реплей при `T = C/k`). -/
+noncomputable def widenCost (cw cr C k : ℝ) : ℝ := cw * k + cr * C / k
+
+/-- `widenCost` не возрастает по `k` на `(0, k* = √(c_r·C/c_w)]`. -/
+theorem widenCost_antitone_below_kstar (cw cr C k₁ k₂ : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (h1 : 0 < k₁) (hle : k₁ ≤ k₂) (hks : k₂ ≤ Real.sqrt (cr * C / cw)) :
+    widenCost cw cr C k₂ ≤ widenCost cw cr C k₁ := by
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have h2 : 0 < k₂ := lt_of_lt_of_le h1 hle
+  have hsq : Real.sqrt (cr * C / cw) ^ 2 = cr * C / cw :=
+    Real.sq_sqrt (div_nonneg (mul_nonneg hcr.le hC.le) hcw.le)
+  -- разность цен: cw·(k₂ − k₁) + c_r·C·(1/k₂ − 1/k₁) = (k₂ − k₁)·(c_w − c_r·C/(k₁·k₂))
+  have hprod : k₁ * k₂ ≤ cr * C / cw := by
+    nlinarith [mul_le_mul hle hks h2.le h2.le]
+  have hfrac : cr * C / (k₁ * k₂) ≥ cw := by
+    apply (le_div_iff₀ (mul_pos h1 h2)).2
+    have := mul_le_mul_of_nonneg_left hprod hcw.le
+    have ecw : cw * (cr * C / cw) = cr * C := by field_simp
+    nlinarith
+  have hdiff : cw * (k₂ - k₁) + cr * C * (1 / k₂ - 1 / k₁) ≤ 0 := by
+    have e : 1 / k₂ - 1 / k₁ = (k₁ - k₂) / (k₁ * k₂) := by
+      field_simp
+    rw [e]
+    have hnum : 0 ≤ k₂ - k₁ := sub_nonneg.mpr hle
+    have hprod' : 0 < k₁ * k₂ := mul_pos h1 h2
+    have : cr * C * ((k₁ - k₂) / (k₁ * k₂)) = -(cr * C / (k₁ * k₂)) * (k₂ - k₁) := by
+      field_simp
+      ring
+    rw [this]
+    have hm := mul_le_mul_of_nonneg_left hfrac hnum
+    nlinarith
+  unfold widenCost
+  have e2 : cr * C / k₂ - cr * C / k₁ = cr * C * (1 / k₂ - 1 / k₁) := by
+    field_simp
+  linarith
+
+/-- **Бюджет памяти `k ≤ k_mem`:** минимум цены на `(0, min(k*, k_mem)]` достигается в
+`k = min(k*, k_mem)` — если памяти хватает, берём оптимум; иначе упираемся в потолок. -/
+theorem widenCost_min_at_clamp (cw cr C kmem : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (hkmem : 0 < kmem) (k : ℝ) (hk : 0 < k) (hle : k ≤ kmem) :
+    widenCost cw cr C (min kmem (Real.sqrt (cr * C / cw))) ≤ widenCost cw cr C k := by
+  rcases le_total kmem (Real.sqrt (cr * C / cw)) with h | h
+  · rw [min_eq_left h]
+    exact widenCost_antitone_below_kstar cw cr C k kmem hcw hcr hC hk hle h
+  · rw [min_eq_right h]
+    have hT : k * (C / k) = C := by field_simp
+    have hlo := replay_widen_cost_lower cw cr C k (C / k) hcw hcr hC hk (div_pos hC hk) hT
+    have heq := replay_widen_cost_at_kstar cw cr C hcw hcr hC
+    have e2 : cr * (C / Real.sqrt (cr * C / cw)) = cr * C / Real.sqrt (cr * C / cw) := by field_simp
+    unfold widenCost
+    rw [e2] at heq
+    rw [show cr * C / k = cr * (C / k) by field_simp]
+    linarith
+
+end MemoryBudget
+
 end ReplayWidenBudget
 
 end ReplayPeriod
