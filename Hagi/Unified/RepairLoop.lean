@@ -808,6 +808,35 @@ theorem unprotected_exists_of_large_book (D : ℕ) (alloc : Fin D → ℝ) (B m 
   have hlt : B / m + 1 ≤ (D : ℝ) := by exact_mod_cast hD
   linarith
 
+/-- **Храповик скользящего якоря.** Если на каждом приёме прирост CE домена не больше
+допуска `τ` worst-гейта (якорь прироста — модель перед приёмом, он сдвигается каждый
+раз), то после `T` приёмов дрейф от исходного уровня не превосходит `τ·T` — растёт
+линейно, а не сходится. -/
+theorem ratchet_drift_le (c : ℕ → ℝ) (τ : ℝ) (hτ : 0 ≤ τ)
+    (h : ∀ t, c (t + 1) ≤ c t + τ) (T : ℕ) :
+    c T ≤ c 0 + τ * T := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    have h1 : c (T + 1) ≤ c T + τ := h T
+    have h3 : ((T + 1 : ℕ) : ℝ) = (T : ℝ) + 1 := by norm_cast
+    rw [h3]
+    nlinarith [hτ, ih, h1]
+
+/-- **Якорный гейт не может сработать раньше `A/τ` приёмов**: если якорный допуск `A`
+и на каждом шаге прирост ≤ `τ > 0`, то до шага `T < A/τ` дрейф строго меньше `A`
+(худший случай — каждый шаг прирастает ровно на `τ`). -/
+theorem anchor_gate_not_before (c : ℕ → ℝ) (τ A : ℝ) (hτ : 0 < τ) (hA : 0 < A)
+    (h : ∀ t, c (t + 1) ≤ c t + τ) (h0 : c 0 = 0) (T : ℕ) (hT : (T : ℝ) < A / τ) :
+    c T < A := by
+  have hd : c T ≤ τ * T := by
+    have hle := ratchet_drift_le c τ (le_of_lt hτ) h T
+    rw [h0, zero_add] at hle
+    exact hle
+  have hm : τ * (T : ℝ) < τ * (A / τ) := mul_lt_mul_of_pos_left hT hτ
+  rw [mul_div_cancel₀ _ (ne_of_gt hτ)] at hm
+  exact lt_of_le_of_lt hd hm
+
 end ReplayPigeonhole
 
 end ReplayPeriod
