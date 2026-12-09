@@ -1142,6 +1142,18 @@ theorem mul_mono (M : ℝ → ℝ) (s₀ : ℝ)
   calc a * M a ≤ b * M a := mul_le_mul_of_nonneg_right hab hpa.le
     _ ≤ b * M b := mul_le_mul_of_nonneg_left (hM a b ha hab hpa) (by linarith : (0:ℝ) ≤ b)
 
+/-- Коэффициенты DE-P2 (внешний «цикл 3», рациональные приближения). -/
+noncomputable def deP2_step0 (s : ℝ) : ℝ := 1715517 / 1000000 - 2285467 / 1000000 * s + 1198924 / 1000000 * s ^ 2
+noncomputable def deP2_step1 (s : ℝ) : ℝ := 3787157 / 1000000 - 9301512 / 1000000 * s + 10 * s ^ 2
+
+/-- **DE-P2 как повторяемый оператор расходится.** Для `s = 1.21` (`σ = 1.1`) один блок
+даёт `F s ≥ 1.9`: верх спектра усиливается более чем в `1.3^2` раза за блок. -/
+theorem deP2_block_grows_at_121 :
+    19 / 10 ≤ (121 / 100 : ℝ) * deP2_step0 (121 / 100) ^ 2 *
+      deP2_step1 ((121 / 100 : ℝ) * deP2_step0 (121 / 100) ^ 2) ^ 2 := by
+  unfold deP2_step0 deP2_step1
+  norm_num
+
 end RepeatedApplication
 
 end Table3MatrixCert
