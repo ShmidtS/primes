@@ -169,6 +169,21 @@ theorem forgetting_unbounded_of_interference (β u κ : ℝ) (hβ0 : 0 ≤ β) (
   push_cast
   nlinarith
 
+/-- **Цена интерференции ограничена потерянной долей градиента:** если шаг по чужому
+подпространству меняет выход не более чем в `L·ρ_lost·G2²` (липшицева связь, `G2` (средняя энергия градиента) — средняя
+энергия градиента, `ρ_lost` — доля, спроецированная на защищённый базис), то цена такта
+`κ·u ≤ L·u·ρ_lost·G2²`. -/
+theorem interference_kappa_via_projection (L u ρ G2 κ : ℝ) (hu : 0 ≤ u)
+    (h : κ ≤ L * ρ * G2 ^ 2) : κ * u ≤ L * u * ρ * G2 ^ 2 := by
+  nlinarith [mul_le_mul_of_nonneg_left h hu]
+
+/-- **Полная защита убивает интерференцию:** при `ρ_lost = 0` цена такта равна нулю,
+и потолок периода исчезает — реплей нужен только против затухания. -/
+theorem interference_zero_of_full_protection (L u G2 κ : ℝ) (hκ : 0 ≤ κ)
+    (h : κ ≤ L * 0 * G2 ^ 2) : κ * u = 0 := by
+  have : κ = 0 := by nlinarith
+  rw [this, zero_mul]
+
 end ReplayPeriod
 
 end Hagi.Unified.RepairLoop

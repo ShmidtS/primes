@@ -23,6 +23,15 @@
   старой оценки, то `s = B_crit·q` и `q = ‖ḡ‖²` — не `batch/_bn0`. Тест: на toy с известным
   шумом `σ²` проверить `s ≈ σ²·B`? Нет: `s = trΣ` — сравнить с `(B/4)·‖g₁−g₂‖²` без делений;
   после исправления `beta2_theory` должен стать **меньше** (B_eff меньше), а не +∞.
+- **19j (2026-12-11, P1 — цена интерференции из GPM-проекции; доказано
+  `Hagi.Unified.RepairLoop`: `interference_kappa_via_projection`,
+  `interference_zero_of_full_protection`):** `κ ≤ L·ρ_lost·ḡ²` ⇒ `κ·u ≤ L·u·ρ_lost·ḡ²`;
+  при `ρ_lost = 0` (полная защита базисом GPM) цена такта равна нулю, и потолок периода
+  `δI/(κ·u)` из 19i исчезает. Для кода: (1) логировать `ρ_lost = 1 − ρ_free` (у вас уже
+  есть `rho_free` в `consolidate_subspace`, `gpu.py:177`) вместе с `forg(t)` — по
+  `κ·u ≈ L·u·ρ_lost·ḡ²` фитится `L`; (2) правило роста: если фит даёт `c·T_rep > δI` и
+  `ρ_lost > WIDEN_MIN_RHO` — расширять базис (это дешевле, чем учащать реплей: реплей
+  не лечит интерференцию по `forgetting_unbounded_of_interference`).
 - **19i (2026-12-11, P1 — декомпозиция забывания; доказано `Hagi.Unified.RepairLoop`:
   `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference`):**
   `F(t) = (1 − (1−β)ᵗ) + κ·u·t` — затухание GDN плюс линейная интерференция от обновлений
