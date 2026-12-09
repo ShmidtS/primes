@@ -33,6 +33,20 @@
   (`repair_plan.replay_widen_plan`, `widen_cost`, `tol_uniform`, тесты): k*, T*,
   m = ⌈kc⌉, n = ⌈C/m⌉, потолок k_mem, `memory_bound` — соответствует
   `replay_widen_recipe_clamped` (19r) и 19n-исправлению (надбавка c_r·(n − C/m)).
+- **ПРИНЯТО (аудит 2026-12-09):** `41584a8` (19g), `d55d2f3` (19e/19f generate_stream),
+  `a04f551` (символьно-нейронная смесь), `35a0cc7` (19x расписание), `3a95ebc` (17r-fix).
+- **19y (2026-12-09, P0 — строгое превосходство пер-позиционного веса; доказано
+  `Hagi.Information.MixWeights`: `mixloss_gt_best_of_lt`, `mixloss_lt_of_lt_right`,
+  `mixlossBest_le`, `mixsum_strict_of_split_signs`):** если есть позиции обоих знаков
+  (`Q < P` где-то и `P < Q` где-то), то ЛЮБОЙ глобальный `sym_mix` ∈ [0,1] строго
+  проигрывает пер-позиционному выбору `w_i = 1_{Q_i < P_i}` (mixlossBest); на «чужой»
+  позиции глобальный вес строго вредит. Для кода (`generate_stream`, `a04f551`): заменить
+  скаляр `sym_mix` на per-position решающее правило — `w_i = 1 if q_i > p_i else 0`
+  (символ лучше нейрона на этой позиции), с Certified-порогом: использовать `w_i = 1`
+  только при `log q_i − log p_i > τ_с` (τ_с из радиуса якоря, 19-гейты), иначе 0 —
+  чтобы шум калибровки не переворачивал знак; `gain_per_pos` из `mix_gap_audit.py`
+  (уже логируется) — нижняя оценка выигрыша: ожидаемо ≥ разности CE(best global) и
+  Σ min(mixloss 0, mixloss 1)/N.
 - **19x (2026-12-09, P1 — расписание чередования доменов; доказано `schedule_cost_lower`,
   `schedule_opt_exists`):** при ущербе от забывания `L_j·T_j²` (квадратичная модель
   RepairShare) и фиксированной сумме периодов `Σ T_j = T` минимум цены равен

@@ -392,6 +392,64 @@ theorem mixsum_ge_positional {ι : Type*} (P Q : ι → ℝ) (s : Finset ι)
     rw [h2, hsym 0, sub_zero] at hswap
     exact min_le_right _ _ |>.trans hswap
 
+/-- **Строгий проигрыш глобального веса на «чужой» позиции (символ лучше):** если
+`p < q`, а глобальный вес `W > 0`, то `mixloss 0 < mixloss W`. -/
+theorem mixloss_gt_best_of_lt (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : p < q)
+    (hW : 0 < W) (hW1 : W ≤ 1) : mixloss 0 p q < mixloss W p q := by
+  have hm : 0 < mixm W p q := mixm_pos W p q hW.le hW1 hp hq
+  have hlt : mixm W p q < mixm 0 p q := by
+    have : W * p < W * q := mul_lt_mul_of_pos_left hpq hW
+    unfold mixm
+    nlinarith
+  have h0 : 0 < mixm 0 p q := mixm_pos 0 p q (by norm_num) (by norm_num) hp hq
+  have hl := Real.log_lt_log hm hlt
+  unfold mixloss; linarith
+
+/-- **Строгий проигрыш на «чужой» позиции (нейрон лучше):** `q < p`, `W < 1` ⇒
+`mixloss 1 < mixloss W`. -/
+theorem mixloss_lt_of_lt_right (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hqp : q < p)
+    (hW : 0 ≤ W) (hW1 : W < 1) : mixloss 1 p q < mixloss W p q := by
+  have h := mixloss_gt_best_of_lt (1 - W) q p hq hp hqp (by linarith) (by linarith)
+  have hsym : ∀ w : ℝ, mixloss w q p = mixloss (1 - w) p q := by
+    intro w; unfold mixloss mixm; congr 1; ring
+  rw [hsym 0, sub_zero, hsym (1 - W), sub_sub_cancel] at h
+  exact h
+
+/-- По-членная версия: лучший пер-позиционный вес не хуже любого глобального на позиции. -/
+theorem mixlossBest_le (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hW : 0 ≤ W) (hW1 : W ≤ 1) :
+    mixlossBest p q ≤ mixloss W p q := by
+  unfold mixlossBest
+  rcases le_total p q with h | h
+  · exact (min_le_left _ _).trans (mixloss_le_of_p_le_q W p q hp hq h hW hW1)
+  · have hsym : ∀ w : ℝ, mixloss w q p = mixloss (1 - w) p q := by
+      intro w; unfold mixloss mixm; congr 1; ring
+    have hswap := mixloss_le_of_p_le_q (1 - W) q p hq hp h (by linarith) (by linarith)
+    rw [hsym (1 - W), sub_sub_cancel, hsym 0, sub_zero] at hswap
+    exact (min_le_right _ _).trans hswap
+
+/-- **Условие строгого выигрыша пер-позиционного веса:** если есть позиция `j₀`, где
+нейрон строго лучше (`Q j₀ < P j₀`), и позиция `i₀`, где строго лучше символ
+(`P i₀ < Q i₀`), то любой глобальный `W ∈ [0, 1]` строго проигрывает пер-позиционному
+выбору. -/
+theorem mixsum_strict_of_split_signs {ι : Type*} (P Q : ι → ℝ) (s : Finset ι)
+    (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s)
+    (hj : Q j₀ < P j₀) (hi : P i₀ < Q i₀) (W : ℝ) (hW : 0 ≤ W) (hW1 : W ≤ 1) :
+    ∑ i ∈ s, mixlossBest (P i) (Q i) < mixsum W P Q s := by
+  have hle : ∀ i ∈ s, mixlossBest (P i) (Q i) ≤ mixloss W (P i) (Q i) :=
+    fun i hi' => mixlossBest_le W (P i) (Q i) (hP i hi') (hQ i hi') hW hW1
+  unfold mixsum
+  rcases eq_or_lt_of_le hW with hW0 | hWpos
+  · -- W = 0 (чистый символ): строго на j₀, где нейрон лучше
+    have hlt : mixloss 1 (P j₀) (Q j₀) < mixloss 0 (P j₀) (Q j₀) :=
+      mixloss_lt_of_lt_right 0 (P j₀) (Q j₀) (hP j₀ hj₀) (hQ j₀ hj₀) hj (by norm_num) (by norm_num)
+    rw [hW0] at hlt
+    exact Finset.sum_lt_sum hle ⟨j₀, hj₀, lt_of_le_of_lt (min_le_right _ _) hlt⟩
+  · -- W > 0: строго на i₀, где символ лучше
+    have hlt : mixloss 0 (P i₀) (Q i₀) < mixloss W (P i₀) (Q i₀) :=
+      mixloss_gt_best_of_lt W (P i₀) (Q i₀) (hP i₀ hi₀) (hQ i₀ hi₀) hi hWpos hW1
+    exact Finset.sum_lt_sum hle ⟨i₀, hi₀, lt_of_le_of_lt (min_le_left _ _) hlt⟩
+
 end PositionalWeight
 
 end Hagi.Information.MixWeights
