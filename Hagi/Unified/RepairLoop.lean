@@ -879,6 +879,33 @@ theorem radius_clip_le (sig2 sig2' b c n L : ℝ) (hn : 0 < n) (hs : 0 ≤ sig2'
   have h3 : (2 * c) * L / n ≤ b * L / n := by gcongr <;> exact hn.le
   linarith
 
+/-- **Тождество пар.** Сумма квадратов попарных разностей равна `2n·Σ(zᵢ − avg)²` —
+выборочная дисперсия (в радиусе Бернстайна) есть средний квадрат разности двух
+независимых копий. -/
+theorem sum_pair_sq (n : ℕ) (hn : n ≠ 0) (z : Fin n → ℝ) :
+    ∑ i, ∑ j, (z i - z j) ^ 2 = 2 * n * ∑ i, (z i - (∑ k, z k) / n) ^ 2 := by
+  have key : ∀ i, (z i - (∑ k, z k) / n) ^ 2 =
+      (z i) ^ 2 - 2 * z i * ((∑ k, z k) / n) + ((∑ k, z k) / n) ^ 2 := by
+    intro i; ring
+  simp only [key, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  have hpair : ∀ i, ∑ j, (z i - z j) ^ 2 =
+      (n : ℝ) * (z i) ^ 2 - 2 * z i * (∑ j, z j) + ∑ j, (z j) ^ 2 := by
+    intro i
+    have e : ∀ j, (z i - z j) ^ 2 = (z i) ^ 2 - 2 * z i * z j + (z j) ^ 2 := fun j => by ring
+    simp only [e, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [hpair, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    Finset.sum_const, Finset.card_univ, Fintype.card_fin, Finset.mul_sum]
+  have hSS : (∑ x, ∑ x_1, z x * z x_1) = (∑ x, z x) * (∑ x_1, z x_1) := by
+    simp only [← Finset.mul_sum, ← Finset.sum_mul]
+  rw [sq]
+  have hSS' : (∑ x, z x) * (∑ x, z x) = (∑ x, z x) ^ 2 := by rw [sq]
+  simp only [nsmul_eq_mul, mul_assoc, ← Finset.mul_sum, hSS, hSS', Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+  have hnR : ((n : ℕ) : ℝ) ≠ 0 := by exact_mod_cast hn
+  field_simp
+  ring
+
 end ReplayPigeonhole
 
 end ReplayPeriod
