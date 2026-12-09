@@ -1098,4 +1098,50 @@ theorem mulpolar_iter_fixed_iff (p : ℝ → ℝ) (hT : ContinuousAt (fun s => s
 
 end FixedPointRequirement
 
+
+section RepeatedApplication
+
+/-! ### Повторное применение: монотонный побег и DE-P2
+
+Внешний «цикл 3» (кандидат DE-P2: `(1.715517, −2.285467, 1.198924)`,
+`(3.787157, −9.301512, 10)`; заявлено `max|P − 1| = 0.05193`, «−29%»). В схеме
+исходника `s ← s·p(s)²` по `s = σ²` (нормировка `1/(1.01‖X‖₂)`): в полосе
+`σ ∈ [0.2, 1]` ошибка действительно `0.052`; но `p₀(1) = 0.629`, `p₁(1) = 4.49`,
+`σ_out(1) = 1.048`, и повторение блока расходится: `1.04 → 1.10 → 1.37 → 494 → ∞`
+(численно). Причина — второй шаг: `p₁(s) = 3.79 − 9.30s + 10s²` растёт при
+`s > 0.47` и превышает `5.8` при `s ≥ 1.1`. Признак побега — `iter_mono_escape`
+(неубывающий `F` с `F s ≥ s + δ` на луче) и численный экземпляр `deP2_block_grows_at_121`.
+-/
+
+/-- **Монотонный побег.** Если `F` не убывает на `[s₀, ∞)` и `F s ≥ s + δ` для всех
+`s ≥ s₀` (`δ > 0`), то `F^[n] s₀ ≥ s₀ + n·δ`: итерации неограниченно растут. -/
+theorem iter_mono_escape (F : ℝ → ℝ) (s₀ δ : ℝ) (hδ : 0 < δ)
+    (hmono : ∀ a b, s₀ ≤ a → a ≤ b → F a ≤ F b)
+    (hgrow : ∀ s, s₀ ≤ s → s + δ ≤ F s) (n : ℕ) :
+    s₀ + n * δ ≤ F^[n] s₀ := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+      have h1 : s₀ + k * δ ≤ F^[k] s₀ := ih
+      have hs₀ : s₀ ≤ F^[k] s₀ := by
+        have : (0 : ℝ) ≤ k * δ := by positivity
+        linarith
+      have h2 := hgrow _ hs₀
+      have e : F^[k + 1] s₀ = F (F^[k] s₀) := Function.iterate_succ_apply' F k s₀
+      rw [e]
+      have hk : ((k + 1 : ℕ) : ℝ) * δ = k * δ + δ := by push_cast; ring
+      rw [hk]
+      linarith
+
+/-- **Мультипликативный оператор с положительным неубывающим множителем не убывает.** -/
+theorem mul_mono (M : ℝ → ℝ) (s₀ : ℝ)
+    (hM : ∀ a b, s₀ ≤ a → a ≤ b → 0 < M a → M a ≤ M b) (hs0 : 0 < s₀) :
+    ∀ a b, s₀ ≤ a → a ≤ b → 0 < M a → a * M a ≤ b * M b := by
+  intro a b ha hab hpa
+  have hMb : 0 < M b := lt_of_lt_of_le hpa (hM a b ha hab hpa)
+  calc a * M a ≤ b * M a := mul_le_mul_of_nonneg_right hab hpa.le
+    _ ≤ b * M b := mul_le_mul_of_nonneg_left (hM a b ha hab hpa) (by linarith : (0:ℝ) ≤ b)
+
+end RepeatedApplication
+
 end Table3MatrixCert
