@@ -505,6 +505,59 @@ end MemoryBudget
 
 end ReplayWidenBudget
 
+section ForgettingTol
+
+/-- **Допуск забывания из бюджета качества.** Забывание домена `j` на долю `δ_j` поднимает
+его CE не более чем на `L·δ_j` (липшицева связь); вклад домена в среднюю потерю —
+`u_j·L·δ_j` (`u` — доля токенов домена). Тогда средняя потеря ≤ `L·Σ u_j δ_j`, и
+равномерный допуск `δ_j ≤ ε/L` достаточен для бюджета качества `ε`.
+
+Средняя потеря качества ≤ `L·Σ u_j δ_j`. -/
+theorem mean_damage_le {n : ℕ} (L : ℝ) (hL : 0 ≤ L) (u δ d : Fin n → ℝ)
+    (hu : ∀ j, 0 ≤ u j)
+    (hstep : ∀ j, d j ≤ L * δ j) :
+    ∑ j, u j * d j ≤ L * ∑ j, u j * δ j := by
+  calc ∑ j, u j * d j ≤ ∑ j, u j * (L * δ j) :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (hstep j) (hu j)
+    _ = L * ∑ j, u j * δ j := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by ring
+
+/-- **Равномерный допуск достаточен:** если каждый `δ_j ≤ ε/L` и доли суммируются в 1,
+то средняя потеря ≤ `ε`. -/
+theorem tol_uniform_suffices {n : ℕ} (L ε : ℝ) (hL : 0 < L) (hε : 0 ≤ ε)
+    (u δ d : Fin n → ℝ) (hu : ∀ j, 0 ≤ u j) (hsum : ∑ j, u j = 1)
+    (hd : ∀ j, 0 ≤ δ j) (hstep : ∀ j, d j ≤ L * δ j)
+    (htol : ∀ j, δ j ≤ ε / L) :
+    ∑ j, u j * d j ≤ ε := by
+  have h := mean_damage_le L hL.le u δ d hu hstep
+  have h2 : ∑ j, u j * δ j ≤ ∑ j, u j * (ε / L) :=
+    Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_left (htol j) (hu j)
+  have h3 : ∑ j, u j * (ε / L) = ε / L := by
+    rw [← Finset.sum_mul, hsum, one_mul]
+  rw [h3] at h2
+  have h4 : L * (ε / L) = ε := by field_simp
+  nlinarith
+
+/-- **Допуск растёт с бюджетом качества и падает с чувствительностью:** `ε₁ ≤ ε₂ ⇒
+ε₁/L ≤ ε₂/L`; при фиксированном `ε` чем больше `L`, тем меньше допустимое забывание. -/
+theorem tol_antitone {L ε₁ ε₂ : ℝ} (hL : 0 < L) (h : ε₁ ≤ ε₂) : ε₁ / L ≤ ε₂ / L :=
+  div_le_div_of_nonneg_right h hL.le
+
+/-- **Экономия от неравномерного допуска:** при штрафе за допуск `Σ c_j δ_j` минимум штрафа
+при `Σ u_j δ_j ≥ D` (требуемое «забывание не меньше D» — ремонт должен поглотить D)
+равномерным не является; достаточное условие оптимальности — пропорциональность `c_j ∝ u_j`
+(тогда любой допуск с `Σ u_j δ_j = D` даёт штраф `c·D`). -/
+theorem tol_cost_proportional {n : ℕ} (c D : ℝ) (u δ : Fin n → ℝ)
+    (hD : ∑ j, u j * δ j = D) :
+    ∑ j, (c * u j) * δ j = c * D := by
+  calc ∑ j, (c * u j) * δ j = ∑ j, c * (u j * δ j) :=
+          Finset.sum_congr rfl fun j _ => by ring
+    _ = c * ∑ j, u j * δ j := by rw [Finset.mul_sum]
+    _ = c * D := by rw [hD]
+
+end ForgettingTol
+
 end ReplayPeriod
 
 end Hagi.Unified.RepairLoop
