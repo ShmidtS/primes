@@ -629,6 +629,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `polyMat_inner_exact_gen`/`p5MatChain_inner_exact`/`p5MatChain_gain_lower` | **точный полярный gain**: `⟨P·X, X⟩_F = Σ p(λ_i)·λ_i`; для цепочки `⟨p5MatChain s X, X⟩ = Σ p5Chain(σ_i)·σ_i ≥ B_lo·‖X‖_*` при `‖Δ‖² ≤ B_hi²·m` ⇒ константа спуска `≥ B_lo·‖X‖_*/(B_hi²·m)` | proved |
   | `gram_eig_nonneg`/`p5MatChain_norm_le`/`p5MatChain_steps_norm_le`/`p5MatChain_steps_frob_le`/`p5MatChain_gain_ratio` | **верхняя граница Table 3 на всём домене**: σ(X) ≤ 1 (без σ ≥ 1e-5, включая нулевые) ⇒ `‖p5MatChain steps X‖_F ≤ 1.002·√m`; c_eff ≥ B_lo·‖X‖_*/(B_hi²·m) (априорная константа спуска); λ_i = ‖Xᵀe_i‖² ≥ 0 (PSD без StarOrderedRing) | proved |
   | `p3_hs_no_overshoot`/`qhc_overshoot_counterexample`/`qhc_no_overshoot_low` | **Precision-Aware P3**: шаг σ↦σ·p(σ²) без overshoot ⇔ s·p(s)² ≤ 1; HS(1/2) точен на [0,1] (s(3−s)²/4−1 = (s−1)²(s−4)/4 ≤ 0); QHC даёт overshoot (s=4/5: 3481/3125 > 1), безопасен лишь при s ≤ 1/4 ⇒ QHC на нижнем крае, HS(1/2) на верхнем | proved |
+  | `sos_p5_identity`, `sos_zero_overshoot_p5`, `sos_p5_strict_inside`, `sos_p5_bf16_margin` | **SOS-полином без перелёта (20a):** s·(7/2−15s/2+5s²)² − 1 = (s−1)/4·[(10s²−10s+7/4)²+30(s−1/6)²+5/48] ⇒ ≤ 1 на (0,1], строго < 1 внутри; запас BF16 (1−ε)¹⁰ ≥ 1−10ε | proved |
 
 ## Hagi/Pretraining/
 
