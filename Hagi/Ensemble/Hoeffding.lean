@@ -897,6 +897,91 @@ theorem hoeffding_union_tail (w : V → ℝ) (d : K → V → ℝ)
 end HoeffdingFin
 
 
+section EProcessStep
+
+/-! **Один шаг anytime-валидного e-процесса с предсказуемой ставкой.** Наблюдение за окно —
+ограниченная центрированная разность `d v ∈ [−M, M]` с `E_p d = 0` (нуль-гипотеза: приёмка
+не хуже отката). Множитель `exp(λ·d − λ²M²/2)` с любой предсказуемой ставкой `λ`
+(в т.ч. Келли `λ_t = Δ̂₊/(Δ̂₊ + v̂)`) имеет ожидание ≤ 1: хорда экспоненты даёт `cosh(λM)`,
+а `cosh(λM) ≤ exp(λ²M²/2)`. Сшивка таких экспертов и правило Вилля — `CountableStitching`.
+(Заявленная вовне WSR-константа ψ = −ln(1−λ) − λ сильнее, но её одноточечное неравенство
+в libre-форме не формализовано; Hoeffding-форма suficiente для гейта.) -/
+
+/-- **Шаг e-процесса:** `E_p[exp(λ·d)] ≤ cosh(λM) ≤ exp(λ²M²/2)` при `|d| ≤ M`, `E d = 0`. -/
+theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : ℝ)
+    (hM : 0 < M) (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1)
+    (hd : ∀ v, |d v| ≤ M) (hmean : ∑ v, p v * d v = 0) :
+    ∑ v, p v * Real.exp (lam * d v - lam ^ 2 * M ^ 2 / 2) ≤ 1 := by
+  by_cases hlam : lam = 0
+  · subst lam
+    simp only [zero_mul, Real.exp_zero, mul_one, sub_zero, pow_zero, zero_mul, div_zero]
+    simp [hsum]
+  have hlam' : lam ≠ 0 := hlam
+  have hposm : 0 < |lam| * M := mul_pos (abs_pos.mpr hlam) hM
+  have hchord : ∀ v, Real.exp (lam * d v) ≤
+      (|lam| * M - lam * d v) / (2 * |lam| * M) * Real.exp (-|lam| * M) +
+      (lam * d v + |lam| * M) / (2 * |lam| * M) * Real.exp (|lam| * M) := by
+    intro v
+    have habs' : |lam * d v| ≤ |lam| * M := by
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (hd v) (abs_nonneg lam)
+    have hlt2 := abs_le.mp habs'
+    simpa [mul_assoc] using exp_chord (lam * d v) (|lam| * M) hposm hlt2.1 hlt2.2
+  -- E[w] = 1/2, где w v = (lam·d v + |lam|M)/(2|lam|M)
+  have halam : |lam| ≠ 0 := abs_ne_zero.mpr hlam
+  have hEw : ∑ v, p v * ((lam * d v + |lam| * M) / (2 * |lam| * M)) = 1 / 2 := by
+    have h : (0 : ℝ) < 2 * |lam| * M := by positivity
+    have e : ∀ v, p v * ((lam * d v + |lam| * M) / (2 * |lam| * M)) =
+        (lam / (2 * |lam| * M)) * (p v * d v) + p v / 2 := by
+      intro v
+      field_simp
+    rw [Finset.sum_congr rfl (fun v _ => e v), Finset.sum_add_distrib, ← Finset.mul_sum,
+      hmean, mul_zero, zero_add, ← Finset.sum_div, hsum]
+  have hcos : ∑ v, p v * Real.exp (lam * d v) ≤ Real.cosh (lam * M) := by
+    have hsum' : ∑ v, p v * Real.exp (lam * d v) ≤ ∑ v, p v *
+        ((|lam| * M - lam * d v) / (2 * |lam| * M) * Real.exp (-|lam| * M) +
+          (lam * d v + |lam| * M) / (2 * |lam| * M) * Real.exp (|lam| * M)) :=
+      Finset.sum_le_sum fun v _ => mul_le_mul_of_nonneg_left (hchord v) (hp v)
+    have e : ∀ v, p v * ((|lam| * M - lam * d v) / (2 * |lam| * M) * Real.exp (-|lam| * M) +
+        (lam * d v + |lam| * M) / (2 * |lam| * M) * Real.exp (|lam| * M)) =
+        (Real.exp (|lam| * M) - Real.exp (-|lam| * M)) *
+          (p v * ((lam * d v + |lam| * M) / (2 * |lam| * M))) +
+        Real.exp (-|lam| * M) * p v := by
+      intro v
+      have h : (0:ℝ) < 2 * |lam| * M := by positivity
+      field_simp
+      ring
+    rw [Finset.sum_congr rfl (fun v _ => e v), Finset.sum_add_distrib, ← Finset.mul_sum,
+      ← Finset.mul_sum, hEw, hsum] at hsum'
+    rw [Real.cosh_eq]
+    rcases lt_or_ge lam 0 with hneg | hpos
+    · rw [abs_of_neg hneg] at hsum'
+      simp only [one_mul, neg_neg] at hsum'
+      ring_nf at hsum' ⊢
+      linarith
+    · rw [abs_of_nonneg hpos] at hsum'
+      ring_nf at hsum' ⊢
+      linarith
+  have hfin : ∑ v, p v * Real.exp (lam * d v - lam ^ 2 * M ^ 2 / 2) =
+      Real.exp (-lam ^ 2 * M ^ 2 / 2) * ∑ v, p v * Real.exp (lam * d v) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [Real.exp_sub, div_eq_mul_inv, ← Real.exp_neg]
+    ring
+  have hquad : Real.cosh (lam * M) ≤ Real.exp ((lam * M) ^ 2 / 2) := cosh_le_exp_half_sq _
+  have hsq : (lam * M) ^ 2 = lam ^ 2 * M ^ 2 := by ring
+  rw [hsq] at hquad
+  have hexp_pos : 0 ≤ Real.exp (-lam ^ 2 * M ^ 2 / 2) := (Real.exp_pos _).le
+  rw [hfin]
+  calc Real.exp (-lam ^ 2 * M ^ 2 / 2) * ∑ v, p v * Real.exp (lam * d v)
+      ≤ Real.exp (-lam ^ 2 * M ^ 2 / 2) * Real.cosh (lam * M) :=
+        mul_le_mul_of_nonneg_left hcos hexp_pos
+    _ ≤ Real.exp (-lam ^ 2 * M ^ 2 / 2) * Real.exp (lam ^ 2 * M ^ 2 / 2) :=
+        mul_le_mul_of_nonneg_left hquad hexp_pos
+    _ = 1 := by rw [← Real.exp_add]; ring_nf; rw [Real.exp_zero]
+
+end EProcessStep
+
 end Hagi.Ensemble
 
 namespace Hagi
