@@ -458,11 +458,11 @@ theorem widenCost_antitone_below_kstar (cw cr C k₁ k₂ : ℝ) (hcw : 0 < cw) 
 `k = min(k*, k_mem)` — если памяти хватает, берём оптимум; иначе упираемся в потолок. -/
 theorem widenCost_min_at_clamp (cw cr C kmem : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
     (hC : 0 < C) (hkmem : 0 < kmem) (k : ℝ) (hk : 0 < k) (hle : k ≤ kmem) :
-    widenCost cw cr C (min kmem (Real.sqrt (cr * C / cw))) ≤ widenCost cw cr C k := by
+    widenCost cw cr C (min (Real.sqrt (cr * C / cw)) kmem) ≤ widenCost cw cr C k := by
   rcases le_total kmem (Real.sqrt (cr * C / cw)) with h | h
-  · rw [min_eq_left h]
-    exact widenCost_antitone_below_kstar cw cr C k kmem hcw hcr hC hk hle h
   · rw [min_eq_right h]
+    exact widenCost_antitone_below_kstar cw cr C k kmem hcw hcr hC hk hle h
+  · rw [min_eq_left h]
     have hT : k * (C / k) = C := by field_simp
     have hlo := replay_widen_cost_lower cw cr C k (C / k) hcw hcr hC hk (div_pos hC hk) hT
     have heq := replay_widen_cost_at_kstar cw cr C hcw hcr hC
@@ -471,6 +471,35 @@ theorem widenCost_min_at_clamp (cw cr C kmem : ℝ) (hcw : 0 < cw) (hcr : 0 < cr
     rw [e2] at heq
     rw [show cr * C / k = cr * (C / k) by field_simp]
     linarith
+
+/-- **Полный дискретный рецепт с потолком памяти:** пусть `kc = min(k*, k_mem)`; целые
+`m ∈ [kc, k_mem]`, `n ≥ C/m`. Тогда допуск `m·n ≥ C` выполнен, `m` допустим по памяти,
+цена такта `c_w·m + c_r·n` не превышает `f(kc) + c_r·(n − C/m)`: в пределах потолка
+`f` не возрастает, поэтому округление `k` вверх бесплатно, платим только за округление
+периода (`< c_r` при `n < C/m + 1`). -/
+theorem replay_widen_recipe_clamped (cw cr C kmem m n : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (hkmem : 0 < kmem) (hm : 0 < m) (hn : 0 < n)
+    (hlo : min (Real.sqrt (cr * C / cw)) kmem ≤ m) (hhi : m ≤ kmem) (hle : C / m ≤ n) :
+    m * n ≥ C ∧ cw * m + cr * n ≤ widenCost cw cr C (min (Real.sqrt (cr * C / cw)) kmem) +
+      cw * (m - min (Real.sqrt (cr * C / cw)) kmem) + cr * (n - C / m) := by
+  have htol : m * n ≥ C := by
+    have h := (div_le_iff₀ hm).1 hle
+    nlinarith
+  refine ⟨htol, ?_⟩
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have hkc : 0 < min (Real.sqrt (cr * C / cw)) kmem := lt_min hk hkmem
+  have e1 : cr * C / m = cr * C * (1 / m) := by simp [div_eq_mul_inv]
+  have e2 : cr * C / min (Real.sqrt (cr * C / cw)) kmem = cr * C * (1 / min (Real.sqrt (cr * C / cw)) kmem) := by simp [div_eq_mul_inv]
+  have hdiv : cr * C / m ≤ cr * C / min (Real.sqrt (cr * C / cw)) kmem := by
+    have hm' : 1 / m ≤ 1 / min (Real.sqrt (cr * C / cw)) kmem := (one_div_le_one_div_of_le hkc hlo)
+    have := mul_le_mul_of_nonneg_left hm' (mul_nonneg hcr.le hC.le)
+    rw [e1, e2]
+    exact this
+  have e3 : cr * (n - C / m) = cr * n - cr * C / m := by ring
+  have e4 : cw * (m - min (Real.sqrt (cr * C / cw)) kmem) = cw * m - cw * min (Real.sqrt (cr * C / cw)) kmem := by ring
+  rw [e3, e4]
+  unfold widenCost
+  linarith [hdiv]
 
 end MemoryBudget
 

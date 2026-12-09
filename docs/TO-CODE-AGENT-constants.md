@@ -28,6 +28,14 @@
   округление периода вверх `n = ⌈T*⌉` НЕ бесплатно: надбавка `c_r·(n − T*) < c_r`; допуск
   `k·n ≥ C` сохраняется. Округлять T вниз нельзя (ломает допуск). Правило:
   `T_rep = ceil(C / k_new)`.
+- **19r (2026-12-09, P1 — полный дискретный рецепт с потолком памяти; доказано
+  `Hagi.Unified.RepairLoop.replay_widen_recipe_clamped`):** `kc = min(√(c_r·C/c_w),
+  k_mem)`, целые `m ∈ [⌈kc⌉, ⌊k_mem⌋]`, `n ≥ C/m`: допуск `m·n ≥ C`, `m` в бюджете,
+  цена `c_w·m + c_r·n ≤ f(kc) + c_w·(m − kc) + c_r·(n − C/m)` (f(kc) = c_w·kc +
+  c_r·C/kc). Для кода — итоговая формула самонастройки в `maybe_evolve_arch`:
+  `k_new = min(ceil(sqrt(c_r*C/c_w)), k_mem)`, `T_rep = ceil(C / k_new)`, где
+  `C = L·ρ₀·ḡ²·u/δ`, `c_r = c_block·min(T, max − k)/T` (19p), `c_w` = стоимость
+  проекции GPM, `k_mem = GPM_MEM_BUDGET/(4·d)`. Надбавка за дискретность < c_w + c_r.
 - **19q (2026-12-09, P1 — бюджет памяти на базис; доказано
   `Hagi.Unified.RepairLoop`: `widenCost_antitone_below_kstar`, `widenCost_min_at_clamp`):**
   цена такта `c_w·k + c_r·C/k` не возрастает по `k` на `(0, k*]`; при потолке памяти
