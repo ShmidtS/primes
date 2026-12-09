@@ -1007,6 +1007,54 @@ theorem eprocess_mixture_step_bounded {V K : Type} [Fintype V] [Fintype K]
           (eprocess_step_bounded p d (M k) (lam k) (hM k) hp hsum (hd k) hmean) (hw k)
     _ = 1 := by simpa using hwsum
 
+/-- **Ключевое неравенство для числа окон:** `D·exp(−δ²n/(2c²)) ≤ δ`, если
+`n ≥ 2c²·ln(D/δ)/δ²` (D ≥ 1, δ ∈ (0,1), c > 0). -/
+theorem drift_tail_le (D δ c n : ℝ) (hD : 1 ≤ D) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (hc : 0 < c) (hn : 2 * c ^ 2 * Real.log (D / δ) / δ ^ 2 ≤ n) :
+    D * Real.exp (-(δ ^ 2 * n) / (2 * c ^ 2)) ≤ δ := by
+  have hDδ : 0 < D / δ := div_pos (lt_of_lt_of_le zero_lt_one hD) hδ
+  have hlt1 : 1 < D / δ := (lt_div_iff₀ hδ).2 (by linarith)
+  have hlog : 0 ≤ Real.log (D / δ) := (Real.log_pos hlt1).le
+  have hc2 : 0 < 2 * c ^ 2 := by positivity
+  have hδ2 : 0 < δ ^ 2 := sq_pos_of_pos hδ
+  -- δ²n/(2c²) ≥ ln(D/δ)
+  have hkey : Real.log (D / δ) ≤ δ ^ 2 * n / (2 * c ^ 2) := by
+    have h1 : δ ^ 2 * (2 * c ^ 2 * Real.log (D / δ) / δ ^ 2) ≤ δ ^ 2 * n :=
+      mul_le_mul_of_nonneg_left hn (sq_nonneg δ)
+    have e : δ ^ 2 * (2 * c ^ 2 * Real.log (D / δ) / δ ^ 2) = 2 * c ^ 2 * Real.log (D / δ) := by
+      field_simp
+    rw [e] at h1
+    exact (le_div_iff₀ hc2).2 (by rw [mul_comm]; exact h1)
+  have hexp : Real.exp (-(δ ^ 2 * n) / (2 * c ^ 2)) ≤ Real.exp (-(Real.log (D / δ))) := by
+    have := neg_le_neg hkey
+    simpa [div_neg, neg_div] using this
+  have e2 : -(Real.log (D / δ)) = Real.log (δ / D) := by
+    rw [← Real.log_inv]
+    congr 1
+    field_simp
+  calc D * Real.exp (-(δ ^ 2 * n) / (2 * c ^ 2))
+      ≤ D * Real.exp (-(Real.log (D / δ))) := mul_le_mul_of_nonneg_left hexp (by linarith)
+    _ = D * Real.exp (Real.log (δ / D)) := by rw [e2]
+    _ = δ := by
+        rw [Real.exp_log (div_pos hδ (lt_of_lt_of_le zero_lt_one hD))]
+        exact mul_div_cancel₀ δ (ne_of_gt (lt_of_lt_of_le zero_lt_one hD))
+
+/-- **Достаточное число окон для drift-теста.** Если `d k` — средние по `n` окнам парных
+разностей CE домена `k` (каждая разность в `[−c, c]`; при отсутствии вреда среднее равно
+нулю), то по Hoeffding для среднего `P(∃ k, δ ≤ d k) ≤ D·exp(−δ²n/(2c²))`; при
+`n ≥ 2c²·ln(D/δ)/δ²` это не превосходит `δ`. Здесь хвост для среднего — посылка
+`htail` (стандартный Hoeffding: среднее n ограниченных величин); константа — из
+`drift_tail_le`. -/
+theorem drift_windows_sufficient {V K : Type} [Fintype V] [Fintype K] [Nonempty K]
+    (w : V → ℝ) (d : K → V → ℝ) (c δ n : ℝ)
+    (hc : 0 < c) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (hn : 2 * c ^ 2 * Real.log ((Fintype.card K : ℝ) / δ) / δ ^ 2 ≤ n)
+    (htail : ∑ v ∈ Finset.univ.filter (fun v => ∃ k, δ ≤ d k v), w v ≤
+      (Fintype.card K : ℝ) * Real.exp (-(δ ^ 2 * n) / (2 * c ^ 2))) :
+    ∑ v ∈ Finset.univ.filter (fun v => ∃ k, δ ≤ d k v), w v ≤ δ := by
+  have hD : 1 ≤ (Fintype.card K : ℝ) := by exact_mod_cast Fintype.card_pos_iff.mpr inferInstance
+  exact htail.trans (drift_tail_le (Fintype.card K : ℝ) δ c n hD hδ hδ1 hc hn)
+
 end EProcessStep
 
 end Hagi.Ensemble
