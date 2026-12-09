@@ -1045,6 +1045,15 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `radius_mono_bonferroni` | **Радиус растёт по числу сравнений (20ac):** √(2σ²L/n) + b·L/n монотонно по L; поправка на 16 при 1546 сравнениях занижает радиус в 1.51–1.66 раза | proved |
   | `radius_homogeneous`, `radius_clip_le` | **Однородность радиуса и клип (20ae):** радиус √(2σ²L/n) + b·L/n однороден степени 1 по (σ, b); клип с σ'² ≤ σ² и 2c ≤ b не увеличивает радиус | proved |
   | `sum_pair_sq` | **Тождество пар (20af):** ΣᵢΣⱼ (zᵢ − zⱼ)² = 2n·Σᵢ (zᵢ − avg)² — выборочная дисперсия как средний квадрат разности копий | proved |
+  | `clipc` | **Клип в [-c, c] (20af):** clipc c x = min c (max (-c) x) — определение для радиуса с клипом | def |
+  | `clipc_mono` | **Клип монотонен (20af)** | proved |
+  | `le_clipc_of_le` | **x ≤ c ⇒ x ≤ clip x (20af)** | proved |
+  | `clipc_le_of_neg_le` | **-c ≤ x ⇒ clip x ≤ x (20af)** (при x < -c неверно: clip x = -c > x) | proved |
+  | `clipc_eq_c_of_c_le` | **c ≤ x ⇒ clip x = c (20af)** | proved |
+  | `clipc_eq_neg_of_le_neg` | **x ≤ -c ⇒ clip x = -c (20af, c ≥ 0)** | proved |
+  | `clipc_sub_le` | **Ширина после клипа не растёт (20af):** a ≤ b ⇒ clip b − clip a ≤ b − a | proved |
+  | `clipc_lipschitz` | **Клип 1-Липшицев (20af):** |clip a − clip b| ≤ |a − b| (c ≥ 0) | proved |
+  | `clipc_var_le` | **Клип не увеличивает выборочную дисперсию (20af):** Σ(clip zᵢ − avg)² ≤ Σ(zᵢ − avg)² — посылка radius_clip_le закрыта | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |

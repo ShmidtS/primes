@@ -906,6 +906,73 @@ theorem sum_pair_sq (n : ℕ) (hn : n ≠ 0) (z : Fin n → ℝ) :
   field_simp
   ring
 
+/-- Клип в `[-c, c]`. -/
+def clipc (c x : ℝ) : ℝ := min c (max (-c) x)
+
+theorem clipc_mono (c : ℝ) : Monotone (clipc c) := by
+  intro a b h
+  unfold clipc
+  exact min_le_min le_rfl (max_le_max le_rfl h)
+
+theorem le_clipc_of_le (c x : ℝ) (hx : x ≤ c) : x ≤ clipc c x := by
+  unfold clipc
+  exact le_min hx (le_max_right (-c) x)
+
+theorem clipc_le_of_neg_le (c x : ℝ) (hx : -c ≤ x) : clipc c x ≤ x := by
+  unfold clipc
+  exact min_le_right c (max (-c) x) |>.trans_eq (max_eq_right hx)
+
+theorem clipc_eq_c_of_c_le (c x : ℝ) (hx : c ≤ x) : clipc c x = c := by
+  unfold clipc
+  exact min_eq_left (le_trans hx (le_max_right (-c) x))
+
+theorem clipc_eq_neg_of_le_neg (c x : ℝ) (hc : 0 ≤ c) (hx : x ≤ -c) : clipc c x = -c := by
+  unfold clipc
+  rw [max_eq_left hx]
+  have hcc : -c ≤ c := by linarith [hc]
+  exact min_eq_right hcc
+
+/-- При `a ≤ b`: `clip b − clip a ≤ b − a` (ширина после клипа не растёт). -/
+theorem clipc_sub_le (c a b : ℝ) (hc : 0 ≤ c) (h : a ≤ b) : clipc c b - clipc c a ≤ b - a := by
+  by_cases hb : b ≤ -c
+  · have ha : a ≤ -c := h.trans hb
+    rw [clipc_eq_neg_of_le_neg c b hc hb, clipc_eq_neg_of_le_neg c a hc ha]
+    simp [h]
+  · by_cases hx : a ≤ c
+    · have h1 := clipc_le_of_neg_le c b (le_of_lt (not_le.mp hb))
+      have h2 := le_clipc_of_le c a hx
+      linarith
+    · have ha : clipc c a = c := clipc_eq_c_of_c_le c a (le_of_lt (not_le.mp hx))
+      have hb' : clipc c b = c := clipc_eq_c_of_c_le c b (le_trans (le_of_lt (not_le.mp hx)) h)
+      rw [ha, hb']
+      simp [h]
+
+/-- **Клип 1-Липшицев.** -/
+theorem clipc_lipschitz (c a b : ℝ) (hc : 0 ≤ c) : |clipc c a - clipc c b| ≤ |a - b| := by
+  rcases lt_or_ge a b with h | h
+  · rw [abs_of_nonpos (sub_nonpos.2 (clipc_mono c h.le)), abs_of_nonpos (sub_nonpos.2 h.le)]
+    have := clipc_sub_le c a b hc h.le
+    linarith
+  · rw [abs_of_nonneg (sub_nonneg.2 (clipc_mono c h)), abs_of_nonneg (sub_nonneg.2 h)]
+    exact clipc_sub_le c b a hc h
+
+/-- **Клип не увеличивает выборочную дисперсию.** `Σᵢ (clip zᵢ − avg(clip z))² ≤
+Σᵢ (zᵢ − avg z)²` — посылка `radius_clip_le` (20ae) закрыта. -/
+theorem clipc_var_le (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (hn : n ≠ 0) (z : Fin n → ℝ) :
+    ∑ i, (clipc c (z i) - (∑ k, clipc c (z k)) / n) ^ 2 ≤
+      ∑ i, (z i - (∑ k, z k) / n) ^ 2 := by
+  have hpair_le : ∑ i, ∑ j, (clipc c (z i) - clipc c (z j)) ^ 2 ≤ ∑ i, ∑ j, (z i - z j) ^ 2 := by
+    apply Finset.sum_le_sum
+    intro i _
+    apply Finset.sum_le_sum
+    intro j _
+    exact sq_le_sq.mpr (clipc_lipschitz c (z i) (z j) hc)
+  have hL := sum_pair_sq n hn (fun i => clipc c (z i))
+  have hR := sum_pair_sq n hn z
+  have hpos : (0 : ℝ) < 2 * n := by positivity
+  rw [hL, hR] at hpair_le
+  exact le_of_mul_le_mul_left hpair_le hpos
+
 end ReplayPigeonhole
 
 end ReplayPeriod
