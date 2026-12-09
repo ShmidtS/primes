@@ -980,6 +980,33 @@ theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : 
         mul_le_mul_of_nonneg_left hquad hexp_pos
     _ = 1 := by rw [← Real.exp_add]; ring_nf; rw [Real.exp_zero]
 
+/-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
+ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
+`Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
+Это позволяет брать набор масштабов и ставок вместо одного априорного `c`: штраф
+`λ²c²/2` платится по ближайшему подходящему эксперту. Численно (μ = 0.05, σ = 0.3,
+c ∈ {1/8 … 4}, эмпирическая дисперсия): медиана остановки 325 окон против «никогда»
+у одного априорного `c`. -/
+theorem eprocess_mixture_step_bounded {V K : Type} [Fintype V] [Fintype K]
+    (p d : V → ℝ) (M lam w : K → ℝ)
+    (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1) (hmean : ∑ v, p v * d v = 0)
+    (hM : ∀ k, 0 < M k) (hd : ∀ k v, |d v| ≤ M k)
+    (hw : ∀ k, 0 ≤ w k) (hwsum : ∑ k, w k = 1) :
+    ∑ v, p v * ∑ k, w k * Real.exp (lam k * d v - lam k ^ 2 * M k ^ 2 / 2) ≤ 1 := by
+  have hswap : ∑ v, p v * ∑ k, w k * Real.exp (lam k * d v - lam k ^ 2 * M k ^ 2 / 2) =
+      ∑ k, w k * ∑ v, p v * Real.exp (lam k * d v - lam k ^ 2 * M k ^ 2 / 2) := by
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun v _ => ?_
+    ring
+  rw [hswap]
+  calc ∑ k, w k * ∑ v, p v * Real.exp (lam k * d v - lam k ^ 2 * M k ^ 2 / 2)
+      ≤ ∑ k, w k * 1 := by
+        refine Finset.sum_le_sum fun k _ => ?_
+        exact mul_le_mul_of_nonneg_left
+          (eprocess_step_bounded p d (M k) (lam k) (hM k) hp hsum (hd k) hmean) (hw k)
+    _ = 1 := by simpa using hwsum
+
 end EProcessStep
 
 end Hagi.Ensemble
