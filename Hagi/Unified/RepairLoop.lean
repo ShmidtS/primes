@@ -240,8 +240,38 @@ noncomputable def rhoLost (σ : ℕ → ℝ) (n k : ℕ) : ℝ :=
   (∑ i ∈ Finset.range n, σ i ^ 2 - ∑ i ∈ Finset.range k, σ i ^ 2) /
     ∑ i ∈ Finset.range n, σ i ^ 2
 
+/-- **Явный вид `ρ_lost(k)`:** это доля энергии хвоста `Σ_{i≥k} σ_i²` (при `k ≤ n`). -/
+theorem rhoLost_eq_tail (σ : ℕ → ℝ) (n k : ℕ) (hk : k ≤ n)
+    (htot : 0 < ∑ i ∈ Finset.range n, σ i ^ 2) :
+    rhoLost σ n k = (∑ i ∈ Finset.range (n - k), σ (k + i) ^ 2) / ∑ i ∈ Finset.range n, σ i ^ 2 := by
+  obtain ⟨m, hm⟩ : ∃ m, n = k + m := ⟨n - k, by omega⟩
+  unfold rhoLost
+  rw [hm, Finset.sum_range_add, add_sub_cancel_left]
+  simp [Nat.add_sub_cancel]
+
+/-- **Шаг убывания:** `ρ_lost(k) − ρ_lost(k+1) = σ_k² / E` — каждое добавленное направление
+срезает ровно долю своей энергии; `ρ₀ = ρ_lost(1) = 1 − σ_0²/E`. -/
+theorem rhoLost_succ (σ : ℕ → ℝ) (n k : ℕ) :
+    rhoLost σ n k - rhoLost σ n (k + 1) = σ k ^ 2 / ∑ i ∈ Finset.range n, σ i ^ 2 := by
+  unfold rhoLost
+  have h1 : ∑ i ∈ Finset.range (k + 1), σ i ^ 2 = ∑ i ∈ Finset.range k, σ i ^ 2 + σ k ^ 2 := by
+    rw [Finset.sum_range_succ]
+  rw [h1, div_sub_div_same]
+  congr 1
+  ring
+
+/-- `ρ₀ = ρ_lost(1) = 1 − σ_0² / E`: первый сингулярный вектор — главная часть защиты. -/
+theorem rhoLost_one (σ : ℕ → ℝ) (n : ℕ) (htot : 0 < ∑ i ∈ Finset.range n, σ i ^ 2) :
+    rhoLost σ n 1 = 1 - σ 0 ^ 2 / ∑ i ∈ Finset.range n, σ i ^ 2 := by
+  have h := rhoLost_succ σ n 0
+  have h0 : rhoLost σ n 0 = 1 := by
+    unfold rhoLost
+    simp [htot.ne']
+  rw [h0] at h
+  linarith
+
 /-- `ρ_lost` монотонно убывает по числу защищённых направлений `k` (спектр произвольный). -/
-theorem rhoLost_mono (σ : ℕ → ℝ) (n k : ℕ) (hk : k ≤ n)
+theorem rhoLost_mono (σ : ℕ → ℝ) (n k : ℕ)
     (htot : 0 < ∑ i ∈ Finset.range n, σ i ^ 2) :
     rhoLost σ n (k + 1) ≤ rhoLost σ n k := by
   unfold rhoLost

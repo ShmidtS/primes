@@ -33,6 +33,15 @@
   (`repair_plan.replay_widen_plan`, `widen_cost`, `tol_uniform`, тесты): k*, T*,
   m = ⌈kc⌉, n = ⌈C/m⌉, потолок k_mem, `memory_bound` — соответствует
   `replay_widen_recipe_clamped` (19r) и 19n-исправлению (надбавка c_r·(n − C/m)).
+- **19v (2026-12-09, P1 — спектральные параметры из одного SVD; доказано
+  `Hagi.Unified.RepairLoop`: `rhoLost_eq_tail`, `rhoLost_succ`, `rhoLost_one`):**
+  `ρ_lost(k) = Σ_{i≥k} σ_i² / E` — доля энергии хвоста; каждый добавленный вектор срезает
+  ровно `σ_k²/E`; `ρ₀ = ρ_lost(1) = 1 − σ_0²/E`. Для кода: в `consolidate_subspace`
+  (`gpu.py:177`) SVD уже считается — логировать `ev` (собственные значения ковариации,
+  `optimal_lm.py:165` уже выбирает `ev > 0.5`) и сохранять в `_protect_rank`:
+  `rho_lost_k = 1 − cumsum(ev[:k])/sum(ev)`, `rho0 = 1 − ev[0]/sum(ev)`,
+  `alpha_fit` — наклон `log ρ_lost` по `log k` (19l). Тогда `C` (19u) вычислим без
+  отдельных прогонов; α ≤ 1 — расширение почти бесполезно, α ≥ 2 — рецепт 19o применим.
 - **19u (2026-12-09, P1 — измеримость цен; доказано `replay_widen_scale_invariant`,
   `cw_measurable_linear`):** (1) оптимум `k*`, `T*` инвариантен к общему масштабу цен —
   `c_w`, `c_r` можно мерить в любых единицах (секунды `perf_counter`, flops), важны
