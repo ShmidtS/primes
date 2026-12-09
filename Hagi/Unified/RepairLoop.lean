@@ -322,25 +322,36 @@ theorem replay_widen_rounding_up (cw cr C m : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
   have heq := replay_widen_cost_at_kstar cw cr C hcw hcr hC
   nlinarith
 
-/-- **Округление периода вверх сохраняет допуск и теряет не больше `c_r/T*`:** если
-`T* = C/k` (допуск `k·T* = C`) и целое `n ≥ T*`, то `k·n ≥ C` (допуск выполнен с запасом)
-и цена `c_w·k + c_r/n` не превышает цены при `T*` (переплата реплея только уменьшается). -/
-theorem replay_period_rounding_up (cw cr C k n : ℝ) (hcr : 0 < cr) (hC : 0 < C)
-    (hk : 0 < k) (hn : 0 < n) (hle : C / k ≤ n) :
-    k * n ≥ C ∧ cw * k + cr / n ≤ cw * k + cr * k / C := by
-  have hkC : 0 < C / k := div_pos hC hk
-  constructor
-  · have h := (div_le_iff₀ hk).1 hle
+/-- **Округление периода вверх сохраняет допуск и стоит меньше `c_r`:** если
+`T* = C/k` (допуск `k·T* = C`) и `T* ≤ n < T* + 1` (ближайшее целое сверху), то
+`k·n ≥ C` (допуск выполнен) и цена такта `c_w·k + c_r·n` (ремонт растёт с периодом,
+модель 19k) меньше цены при `T*` плюс `c_r`. -/
+theorem replay_period_rounding_up (cw cr C k n : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (hC : 0 < C)
+    (hk : 0 < k) (hle : C / k ≤ n) (hlt : n < C / k + 1) :
+    k * n ≥ C ∧ cw * k + cr * n < cw * k + cr * (C / k) + cr := by
+  have htol : k * n ≥ C := by
+    have h := (div_le_iff₀ hk).1 hle
     nlinarith
-  · have h3 : cr / (C / k) = cr * k / C := by
-      field_simp
-    have h2 : cr / n ≤ cr * k / C := by
-      rw [div_le_iff₀ hn]
-      have e : cr * k / C * n = cr * (k * n) / C := by field_simp
-      rw [e, le_div_iff₀ hC]
-      have hkn : C ≤ k * n := by nlinarith [(div_le_iff₀ hk).1 hle]
-      nlinarith [mul_le_mul_of_nonneg_left hkn hcr.le]
-    linarith
+  refine ⟨htol, ?_⟩
+  have hmul := mul_lt_mul_of_pos_right hlt hcr
+  nlinarith
+
+/-- **Дискретный рецепт «реплей или расширение»** (модель 19k: цена такта `c_w·k + c_r·T`,
+ремонт растёт с периодом): `k = m ≥ k*`, `T = n ≥ T* = C/m` ⇒ допуск `m·n ≥ C`
+выполнен, а цена не выше оптимума `2·√(c_w·c_r·C)` плюс надбавка за округление
+`c_w·(m − k*) + c_r·(n − C/m)` — каждое слагаемое < своей цены (дробные части < 1). -/
+theorem replay_widen_recipe (cw cr C m n : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (hC : 0 < C)
+    (hm : 0 < m) (hn : 0 < n) (hks : Real.sqrt (cr * C / cw) ≤ m) (hle : C / m ≤ n) :
+    m * n ≥ C ∧ cw * m + cr * n ≤ 2 * Real.sqrt (cw * cr * C) +
+      cw * (m - Real.sqrt (cr * C / cw)) + cr * (n - C / m) := by
+  have ht := replay_widen_rounding_up cw cr C m hcw hcr hC hm hks
+  have htol : m * n ≥ C := by
+    have h := (div_le_iff₀ hm).1 hle
+    nlinarith
+  refine ⟨htol, ?_⟩
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have hCm : 0 ≤ C / m := div_nonneg hC.le hm.le
+  nlinarith
 
 end ReplayWidenBudget
 
