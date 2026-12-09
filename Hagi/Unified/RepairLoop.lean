@@ -353,6 +353,69 @@ theorem replay_widen_recipe (cw cr C m n : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (h
   have hCm : 0 ≤ C / m := div_nonneg hC.le hm.le
   nlinarith
 
+theorem step_k_le_succ (max k : ℕ) (f f' : ℝ) : (step max k f f').1 ≤ k + 1 := by
+  unfold step
+  split
+  · rename_i hcond; omega
+  · omega
+
+/-- `loop` с топливом `T` добавляет не более `T` блоков. -/
+theorem loop_growth_le_fuel (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k ≤ max) :
+    (loop T max k f f').1 ≤ k + T := by
+  induction T generalizing k f with
+  | zero => exact le_refl k
+  | succ T ih =>
+    rw [loop]
+    have hb := step_k_bounds max k f (f' T) hk
+    have h1 := step_k_le_succ max k f (f' T)
+    split
+    · rename_i hstop
+      have h : (step max k f (f' T)).1 = k := by
+        unfold step at hstop
+        split at hstop
+        · rename_i hc; simp at hstop
+        · rename_i hc
+          unfold step
+          rw [if_neg hc]
+      omega
+    · have := ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2
+      omega
+
+/-- **Стоимость ремонта за период ≤ `c_block·T`:** `loop` с топливом `T` добавляет не более
+`T` блоков (`loop_growth_le_fuel`), значит при цене блока `c_block` ≥ 0 стоимость ремонта
+`c_block·(blocks_after − blocks_before)` не превышает `c_block·T` — это слагаемое `c_r·T`
+модели 19k с `c_r = c_block`. -/
+theorem repair_cost_le_fuel (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k ≤ max)
+    (cb : ℝ) (hcb : 0 ≤ cb) :
+    cb * (((loop T max k f f').1 : ℝ) - k) ≤ cb * T := by
+  have hb := (loop_blocks_bounds T max k f f' hk).1
+  have hg := loop_growth_le_fuel T max k f f' hk
+  have hr : (((loop T max k f f').1 : ℝ) - k) ≤ T := by
+    have h' : (loop T max k f f').1 - k ≤ T := by omega
+    exact_mod_cast h'
+  exact mul_le_mul_of_nonneg_left hr hcb
+
+/-- **Стоимость ремонта ≤ `c_block·(max − k)`:** блоков не больше ёмкости. -/
+theorem repair_cost_le_capacity (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k ≤ max)
+    (cb : ℝ) (hcb : 0 ≤ cb) :
+    cb * (((loop T max k f f').1 : ℝ) - k) ≤ cb * ((max : ℝ) - k) := by
+  have hb := (loop_blocks_bounds T max k f f' hk).2
+  have hr : ((loop T max k f f').1 : ℝ) - k ≤ (max : ℝ) - k :=
+    sub_le_sub_right (mod_cast hb : ((loop T max k f f').1 : ℝ) ≤ max) k
+  exact mul_le_mul_of_nonneg_left hr hcb
+
+/-- **Эффективная цена ремонта:** стоимость за период ограничена и топливом, и ёмкостью:
+`≤ c_block·min(T, max − k)`; поэтому слагаемое модели 19k `c_r·T` выполняется с
+`c_r_eff = c_block·min(T, max − k)/T ≤ c_block`. -/
+theorem repair_cost_le_min (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k ≤ max)
+    (cb : ℝ) (hcb : 0 ≤ cb) :
+    cb * (((loop T max k f f').1 : ℝ) - k) ≤ cb * min (T : ℝ) ((max : ℝ) - k) := by
+  have h1 := repair_cost_le_fuel T max k f f' hk cb hcb
+  have h2 := repair_cost_le_capacity T max k f f' hk cb hcb
+  rcases le_total ((max : ℝ) - k) (T : ℝ) with h | h
+  · rw [min_eq_right h]; exact h2
+  · rw [min_eq_left h]; exact h1
+
 end ReplayWidenBudget
 
 end ReplayPeriod
