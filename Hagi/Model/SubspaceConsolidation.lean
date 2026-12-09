@@ -81,4 +81,46 @@ theorem top_k_energy_max {n : ℕ} (σ : Fin n → ℝ) (hσ : Antitone σ) (k :
   rw [Fin.mk_le_mk]
   simpa using strictMono_nat_ge_self _ e.strictMono t
 
+/-- **Бюджет `k` не режет ничего нового ⇔ хвостовая энергия нулевая.** Для
+неотрицательных сингулярных чисел с точным числом ненулевых `r`: при `r ≤ k` вся энергия
+в топ-`k`; при `k < r` хвост строго положителен — усечение до `k` теряет новое направление. -/
+theorem tail_energy_zero_iff_rank_le {n : ℕ} (σ : ℕ → ℝ) (r k : ℕ) (hr : r ≤ n) (hk : k ≤ n)
+    (hrank : ∀ i < n, (i < r ↔ σ i ≠ 0)) :
+    (∑ i ∈ Finset.range n, σ i ^ 2 - ∑ i ∈ Finset.range k, σ i ^ 2 = 0 ↔ r ≤ k) := by
+  obtain ⟨m, hm⟩ : ∃ m, n = k + m := ⟨n - k, by omega⟩
+  rw [hm, Finset.sum_range_add]
+  constructor
+  · intro h
+    by_contra hc
+    push_neg at hc
+    have hk' : k < n := lt_of_lt_of_le hc hr
+    have hmpos : 0 < m := by
+      rcases Nat.eq_zero_or_pos m with h0 | h1
+      · rw [h0, add_zero] at hm
+        exact absurd (hm ▸ hr) (not_le.2 hc)
+      · exact h1
+    have hne : σ k ≠ 0 := (hrank k hk').1 (by omega)
+    have hkpos : 0 < σ k ^ 2 := sq_pos_of_ne_zero hne
+    have hnonneg : 0 ≤ ∑ i ∈ Finset.range m, σ (k + i) ^ 2 :=
+      Finset.sum_nonneg fun i _ => sq_nonneg _
+    have hnonneg2 : 0 ≤ ∑ i ∈ Finset.range k, σ i ^ 2 :=
+      Finset.sum_nonneg fun i _ => sq_nonneg _
+    have h1 : σ (k + 0) ^ 2 ≤ ∑ i ∈ Finset.range m, σ (k + i) ^ 2 :=
+      Finset.single_le_sum (f := fun i => σ (k + i) ^ 2) (fun i _ => sq_nonneg _)
+        (Finset.mem_range.mpr hmpos)
+    simp only [add_zero] at h1
+    linarith
+  · intro h
+    have hz : ∀ i ∈ Finset.range m, σ (k + i) ^ 2 = 0 := by
+      intro i hi
+      have him : i < m := Finset.mem_range.mp hi
+      have hkn : k + i < n := by omega
+      have : σ (k + i) = 0 := by
+        by_contra hc
+        have := (hrank (k + i) hkn).2 hc
+        omega
+      rw [this]; ring
+    rw [Finset.sum_eq_zero hz]
+    ring
+
 end EckartYoung

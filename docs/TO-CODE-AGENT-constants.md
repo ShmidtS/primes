@@ -18,6 +18,8 @@
   т.е. режется новое направление. Правка: логировать `tail_energy = Σ S[max_basis:]²` и
   `rank_eff`; при `tail_energy / Σ S² > 1e-3` поднимать `max_basis` (или слить лишние
   направления со старыми через `_merge_keep_old`), иначе — как сейчас.
+  Доказано (`tail_energy_zero_iff_rank_le`): `tail_energy = 0 ⇔ rank_eff ≤ max_basis` —
+  критерий точный, без порога; порог 1e-3 нужен только против численного шума `S > 1e-10`.
 - **19f (2026-12-10, P0 — пер-позиционный вес смеси; доказано `Hagi.Information.MixWeights`
   секция PositionalWeight, `mixsum_ge_positional`):** для любого глобального `mix_w`
   `Σ_i min(CE_нейрон,i, CE_символ,i) ≤ mixsum(mix_w)` — даже концевой выбор по позиции
