@@ -234,6 +234,44 @@ theorem replay_widen_opt_exists (cw cr C : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (h
         _ = Real.sqrt (cw * cr * C) := by rw [e]
     rw [he1, he2]; ring
 
+/-- Доля потерянной энергии: хвост спектра за вычетом первых `k` направлений. -/
+noncomputable def rhoLost (σ : ℕ → ℝ) (n k : ℕ) : ℝ :=
+  (∑ i ∈ Finset.range n, σ i ^ 2 - ∑ i ∈ Finset.range k, σ i ^ 2) /
+    ∑ i ∈ Finset.range n, σ i ^ 2
+
+/-- `ρ_lost` монотонно убывает по числу защищённых направлений `k` (спектр произвольный). -/
+theorem rhoLost_mono (σ : ℕ → ℝ) (n k : ℕ) (hk : k ≤ n)
+    (htot : 0 < ∑ i ∈ Finset.range n, σ i ^ 2) :
+    rhoLost σ n (k + 1) ≤ rhoLost σ n k := by
+  unfold rhoLost
+  rw [div_le_div_iff₀ htot htot]
+  have h1 : ∑ i ∈ Finset.range (k + 1), σ i ^ 2 = ∑ i ∈ Finset.range k, σ i ^ 2 + σ k ^ 2 := by
+    rw [Finset.sum_range_succ]
+  rw [h1]
+  have : ∑ i ∈ Finset.range n, σ i ^ 2 - (∑ i ∈ Finset.range k, σ i ^ 2 + σ k ^ 2) ≤
+      ∑ i ∈ Finset.range n, σ i ^ 2 - ∑ i ∈ Finset.range k, σ i ^ 2 := by linarith [sq_nonneg (σ k)]
+  exact mul_le_mul_of_nonneg_right this htot.le
+
+/-- **Неустранимая интерференция ставит пол цены:** если хвост спектра ограничен снизу
+`ρ_lost(k) ≥ ρ_min > 0` (интерференция не исчезает ни при каком `k`), то при допуске
+`k·T ≥ K·ρ_lost(k)` цена такта не ниже `2·√(c_w·c_r·K·ρ_min)` — учащение реплея и
+расширение базиса не могут опустить цену ниже этого пола. -/
+theorem replay_widen_floor_of_residual (cw cr K rmin k T Ck : ℝ)
+    (hcw : 0 < cw) (hcr : 0 < cr) (hK : 0 < K) (hrmin : 0 < rmin)
+    (hk : 0 < k) (hT : 0 < T) (hCk : K * rmin ≤ Ck) (h : k * T = Ck) :
+    2 * Real.sqrt (cw * cr * K * rmin) ≤ cw * k + cr * T := by
+  have hamgm : 2 * Real.sqrt (cw * k * (cr * T)) ≤ cw * k + cr * T := by
+    have ha : 0 ≤ cw * k := mul_nonneg hcw.le hk.le
+    have hb : 0 ≤ cr * T := mul_nonneg hcr.le hT.le
+    nlinarith [Real.sq_sqrt (mul_nonneg ha hb), sq_nonneg (cw * k - cr * T), mul_nonneg ha hb]
+  rw [show cw * k * (cr * T) = cw * cr * (k * T) by ring, h] at hamgm
+  have hmon : cw * cr * K * rmin ≤ cw * cr * Ck := by
+    have := mul_le_mul_of_nonneg_left hCk (mul_nonneg hcw.le hcr.le)
+    nlinarith
+  have hsqrt : Real.sqrt (cw * cr * K * rmin) ≤ Real.sqrt (cw * cr * Ck) :=
+    Real.sqrt_le_sqrt hmon
+  exact le_trans (mul_le_mul_of_nonneg_left hsqrt (by norm_num)) hamgm
+
 end ReplayWidenBudget
 
 end ReplayPeriod
