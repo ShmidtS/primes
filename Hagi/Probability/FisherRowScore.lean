@@ -233,6 +233,43 @@ theorem gauge_opt_exists {n : Type*} [Fintype n] (x w : n → ℝ)
     Finset.sum_congr rfl fun j _ => (Real.sqrt_mul (hx j).le (w j)).symm
   rw [hA, hB, hprod, sq]
 
+/-- Разложение ошибки строки по масштабу (бином). -/
+theorem row_err_expand {n : Type*} [Fintype n] (W u : n → ℝ) (t : ℝ) :
+    ∑ j, (W j - t * u j) ^ 2 = ∑ j, W j ^ 2 - 2 * t * (∑ j, W j * u j) + t ^ 2 * (∑ j, u j ^ 2) := by
+  rw [Finset.sum_congr rfl (fun j _ => show (W j - t * u j) ^ 2 =
+    W j ^ 2 - 2 * t * (W j * u j) + t ^ 2 * u j ^ 2 by ring)]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+
+/-- **Построчный масштаб подстраивается под калибр** (почему диагональный калибр нейтрален
+при построчном квантовании): ошибка `‖W − s·u‖²` минимальна по `s` ровно в
+`s* = ⟨W,u⟩/‖u‖²`, где равна `‖W‖² − ⟨W,u⟩²/‖u‖²` (проекция `W` на кодовое слово `u`).
+Калибр меняет только направление `u = q/D`; оптимальный масштаб компенсирует его длину.
+Численно (HAGI_v2 §24.20) разница ≤ 0.02 ната. -/
+theorem row_scale_optimal {n : Type*} [Fintype n] (W u : n → ℝ) (hpos : 0 < ∑ j, u j ^ 2)
+    (s : ℝ) :
+    ∑ j, (W j - ((∑ k, W k * u k) / (∑ k, u k ^ 2)) * u j) ^ 2 ≤ ∑ j, (W j - s * u j) ^ 2 := by
+  rw [row_err_expand, row_err_expand]
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset n) W u
+  have hne : (∑ k, u k ^ 2) ≠ 0 := ne_of_gt hpos
+  have hid : (∑ j, u j ^ 2) * ((∑ j, W j ^ 2) - 2 * ((∑ k, W k * u k) / (∑ k, u k ^ 2)) * (∑ j, W j * u j) +
+      ((∑ k, W k * u k) / (∑ k, u k ^ 2)) ^ 2 * (∑ j, u j ^ 2)) =
+      (∑ j, u j ^ 2) * (∑ j, W j ^ 2) - (∑ j, W j * u j) ^ 2 := by
+    field_simp
+    ring
+  -- цель ×‖u‖²: Q·‖W − s*u‖² − Q·‖W − s*u*‖² = (sQ − P)² ≥ 0
+  have hid2 : (∑ j, u j ^ 2) * ((∑ j, W j ^ 2) - 2 * s * (∑ j, W j * u j) + s ^ 2 * (∑ j, u j ^ 2)) -
+      ((∑ j, u j ^ 2) * (∑ j, W j ^ 2) - (∑ j, W j * u j) ^ 2) =
+      (s * (∑ j, u j ^ 2) - ∑ j, W j * u j) ^ 2 := by ring
+  have hs := sq_nonneg (s * (∑ j, u j ^ 2) - ∑ j, W j * u j)
+  nlinarith [hid, hid2, hs]
+
+theorem row_scale_opt_eq {n : Type*} [Fintype n] (W u : n → ℝ) (hpos : 0 < ∑ j, u j ^ 2) :
+    ∑ j, (W j - ((∑ k, W k * u k) / (∑ k, u k ^ 2)) * u j) ^ 2 =
+      (∑ j, W j ^ 2) - (∑ j, W j * u j) ^ 2 / (∑ j, u j ^ 2) := by
+  rw [row_err_expand]
+  field_simp
+  ring
+
 end CauchySchwarzGauge
 
 end Hagi.Probability.FisherRowScore
