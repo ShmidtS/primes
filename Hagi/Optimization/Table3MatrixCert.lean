@@ -978,6 +978,77 @@ theorem p5_step_away_from_one (s : ℝ) (hh : 1 / 2 < s) (h1 : s < 1) :
   calc s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 < s * 1 := mul_lt_mul_of_pos_left hsq hs
     _ = s := mul_one s
 
+section TaylorTwo
+
+/-! **Taylor-2 — корректный нуль-перелётный ортогонализующий полином.** В отличие от `p5`,
+`p₂(s) = (15 − 10s + 3s²)/8` удовлетворяет `p₂(1) = 1`, `p₂'(1) = 0`, `p₂(s) > 1` при
+`s < 1` (шаг поднимает малые сингулярные значения к 1) и `s·p₂(s)² ≤ 1` на `(0, 1]`
+(SOS-тождество `s·p₂² − 1 = (s−1)³(9s²−33s+64)/64`). Численно: 4 шага из `s = 0.1`
+до `> 0.999`. -/
+
+/-- **SOS-тождество Taylor-2.** -/
+theorem t2_identity (s : ℝ) :
+    s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2 - 1 = (s - 1) ^ 3 * (9 * s ^ 2 - 33 * s + 64) / 64 := by
+  ring
+
+/-- **Нуль-перелёт:** `s·p₂(s)² ≤ 1` на `(0, 1]`. -/
+theorem t2_zero_overshoot (s : ℝ) (h0 : 0 < s) (h1 : s ≤ 1) :
+    s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2 ≤ 1 := by
+  have e := t2_identity s
+  have hq : 0 ≤ 9 * s ^ 2 - 33 * s + 64 := by nlinarith [sq_nonneg (s - 11 / 6)]
+  have h3 : (s - 1) ^ 3 ≤ 0 := by
+    nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (s - 1)) (by linarith : s - 1 ≤ 0)]
+  have := mul_nonpos_of_nonneg_of_nonpos hq h3
+  nlinarith
+
+/-- **Подъём:** `p₂(s) > 1` при `s < 1` — шаг строго увеличивает малые значения. -/
+theorem t2_above_one_of_lt (s : ℝ) (h1 : s < 1) : 1 < (15 - 10 * s + 3 * s ^ 2) / 8 := by
+  have hf : (15 - 10 * s + 3 * s ^ 2) / 8 - 1 = (7 - 10 * s + 3 * s ^ 2) / 8 := by ring
+  have hp : 0 < 7 - 10 * s + 3 * s ^ 2 := by nlinarith [sq_nonneg (s - 5 / 3), mul_pos (sub_pos.mpr h1) (show 0 < 7 / 3 - s by linarith)]
+  nlinarith [hf]
+
+/-- **Строгое сжатие внутри:** `0 < s < 1` ⇒ `s·p₂(s)² < 1` (равенство только при `s = 1`). -/
+theorem t2_strict_inside (s : ℝ) (h0 : 0 < s) (h1 : s < 1) :
+    s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2 < 1 := by
+  have e := t2_identity s
+  have hq : 0 < 9 * s ^ 2 - 33 * s + 64 := by nlinarith [sq_nonneg (s - 11 / 6)]
+  have h3 : (s - 1) ^ 3 < 0 := by
+    have h1' : 0 < 1 - s := by linarith
+    have hp : 0 < (1 - s) ^ 3 := pow_pos h1' 3
+    have e4 : (s - 1) ^ 3 = -(1 - s) ^ 3 := by ring
+    rw [e4]
+    linarith
+  have := mul_neg_of_neg_of_pos h3 hq
+  nlinarith
+
+/-- **Производная карты в `s = 1` равна `0`:** сверх-сжимающая фиксированная точка (сходимость
+квадратичная по дефекту — быстрее Muon, где производная `= 1`), без отталкивания — в отличие
+от `p5`, где производная `= 6`. -/
+theorem t2_map_deriv_at_one :
+    deriv (fun s : ℝ => s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2) 1 = 0 := by
+  have h : (fun s : ℝ => s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2) =
+      fun s => (9 / 64) * s ^ 5 - (15 / 16) * s ^ 4 + (95 / 32) * s ^ 3 - (75 / 16) * s ^ 2 +
+        (225 / 64) * s := by funext s; ring
+  rw [h]
+  have h1 : HasDerivAt (fun s : ℝ => (9 / 64) * s ^ 5) ((45 / 64 : ℝ)) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul ((9 : ℝ) / 64) using 1 <;> norm_num
+  have h2 : HasDerivAt (fun s : ℝ => -(15 / 16) * s ^ 4) (-(15 / 4 : ℝ)) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 4).const_mul (-(15 : ℝ) / 16) using 1 <;> norm_num
+  have h3 : HasDerivAt (fun s : ℝ => (95 / 32) * s ^ 3) ((285 / 32 : ℝ)) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((95 : ℝ) / 32) using 1 <;> norm_num
+  have h4 : HasDerivAt (fun s : ℝ => -(75 / 16) * s ^ 2) (-(75 / 8 : ℝ)) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 2).const_mul (-(75 : ℝ) / 16) using 1 <;> norm_num
+  have h5 : HasDerivAt (fun s : ℝ => (225 / 64) * s) ((225 / 64 : ℝ)) 1 := by
+    convert (hasDerivAt_id (1 : ℝ)).const_mul ((225 : ℝ) / 64) using 1 <;> norm_num
+  have hd : HasDerivAt (fun s : ℝ => (9 / 64) * s ^ 5 - (15 / 16) * s ^ 4 + (95 / 32) * s ^ 3 -
+      (75 / 16) * s ^ 2 + (225 / 64) * s) 0 1 := by
+    convert h1.add (h2.add (h3.add (h4.add h5))) using 1
+    · funext s; simp only [Pi.add_apply]; ring_nf
+    · norm_num
+  exact hd.deriv
+
+end TaylorTwo
+
 end ZeroOvershootP5
 
 end Table3MatrixCert
