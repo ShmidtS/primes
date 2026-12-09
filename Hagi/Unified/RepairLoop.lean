@@ -272,6 +272,56 @@ theorem replay_widen_floor_of_residual (cw cr K rmin k T Ck : ℝ)
     Real.sqrt_le_sqrt hmon
   exact le_trans (mul_le_mul_of_nonneg_left hsqrt (by norm_num)) hamgm
 
+/-- Цена в вещественном оптимуме `k* = √(c_r·C/c_w)` равна `2·√(c_w·c_r·C)`. -/
+theorem replay_widen_cost_at_kstar (cw cr C : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (hC : 0 < C) :
+    cw * Real.sqrt (cr * C / cw) + cr * (C / Real.sqrt (cr * C / cw)) =
+      2 * Real.sqrt (cw * cr * C) := by
+  have hcrC : 0 ≤ cr * C := mul_nonneg hcr.le hC.le
+  have hcwC : 0 ≤ cw * C := mul_nonneg hcw.le hC.le
+  have hcw2 : 0 ≤ cw ^ 2 := sq_nonneg cw
+  have hcr2 : 0 ≤ cr ^ 2 := sq_nonneg cr
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have he1 : cw * Real.sqrt (cr * C / cw) = Real.sqrt (cw * cr * C) := by
+    have e : cw ^ 2 * (cr * C / cw) = cw * cr * C := by field_simp
+    calc cw * Real.sqrt (cr * C / cw)
+        = Real.sqrt (cw ^ 2) * Real.sqrt (cr * C / cw) := by rw [Real.sqrt_sq hcw.le]
+      _ = Real.sqrt (cw ^ 2 * (cr * C / cw)) := (Real.sqrt_mul hcw2 _).symm
+      _ = Real.sqrt (cw * cr * C) := by rw [e]
+  have hCk : C / Real.sqrt (cr * C / cw) = Real.sqrt (cw * C / cr) := by
+    apply (div_eq_iff (ne_of_gt hk)).2
+    rw [← Real.sqrt_mul (div_nonneg hcwC hcr.le)]
+    congr 1
+    field_simp
+    exact (Real.sqrt_sq hC.le).symm
+  rw [hCk]
+  have he2 : cr * Real.sqrt (cw * C / cr) = Real.sqrt (cw * cr * C) := by
+    have e : cr ^ 2 * (cw * C / cr) = cw * cr * C := by field_simp
+    calc cr * Real.sqrt (cw * C / cr)
+        = Real.sqrt (cr ^ 2) * Real.sqrt (cw * C / cr) := by rw [Real.sqrt_sq hcr.le]
+      _ = Real.sqrt (cr ^ 2 * (cw * C / cr)) := (Real.sqrt_mul hcr2 _).symm
+      _ = Real.sqrt (cw * cr * C) := by rw [e]
+  rw [he1, he2]; ring
+
+/-- **Округление числа направлений вверх до целого теряет не больше `c_w`:** если
+вещественный оптимум `k* = √(c_r·C/c_w)` не превышает целого `m`, то цена `f(m)` превышает
+оптимум не более чем на `c_w·(m − k*) ≤ c_w`. -/
+theorem replay_widen_rounding_up (cw cr C m : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (hm : 0 < m) (hle : Real.sqrt (cr * C / cw) ≤ m) :
+    cw * m + cr * (C / m) ≤ 2 * Real.sqrt (cw * cr * C) + cw * (m - Real.sqrt (cr * C / cw)) := by
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have hdiv : cr * (C / m) ≤ cr * (C / Real.sqrt (cr * C / cw)) := by
+    have : 1 / m ≤ 1 / Real.sqrt (cr * C / cw) := by
+      exact (one_div_le_one_div_of_le hk hle)
+    have hC' : C / m ≤ C / Real.sqrt (cr * C / cw) := by
+      rw [div_le_iff₀ hm]
+      have h1 : Real.sqrt (cr * C / cw) * (C / Real.sqrt (cr * C / cw)) = C := by
+        field_simp
+      have h2 := mul_le_mul_of_nonneg_right hle (div_nonneg hC.le hk.le)
+      nlinarith
+    exact mul_le_mul_of_nonneg_left hC' hcr.le
+  have heq := replay_widen_cost_at_kstar cw cr C hcw hcr hC
+  nlinarith
+
 end ReplayWidenBudget
 
 end ReplayPeriod
