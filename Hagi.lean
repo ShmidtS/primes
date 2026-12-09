@@ -601,6 +601,7 @@ import Hagi.Training.AlternatingJoint
 import Hagi.Training.JointTrunkHead
 import Hagi.Training.AdaptiveAnytime
 import Hagi.Training.Net2Widen
+import Hagi.Training.NewNeuronInit
 import Hagi.Training.SpikeQuant
 import Hagi.Training.TTCAT
 import Hagi.Semantics.Split
