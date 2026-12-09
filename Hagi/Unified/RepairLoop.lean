@@ -184,6 +184,58 @@ theorem interference_zero_of_full_protection (L u G2 κ : ℝ) (hκ : 0 ≤ κ)
   have : κ = 0 := by nlinarith
   rw [this, zero_mul]
 
+section ReplayWidenBudget
+
+/-! **Бюджет «реплей или расширение».** Интерференция за период `T` равна `L·ρ₀·G2·u·T / k`
+(`k` — число защищённых направлений, потерянная доля убывает как `ρ₀/k`); допуск `δ`
+требует `k·T ≥ C := L·ρ₀·G2·u/δ`. Цена такта: `c_w·k` (проекция) + `c_r/T` (реплей).
+Оптимум — баланс: `k = √(c_r·C/c_w)`, `T = √(c_w·C/c_r)`, цена `2·√(c_w·c_r·C)`. -/
+
+/-- Цена такта `c_w·k + c_r·T` при ограничении `k·T = C` не ниже `2·√(c_w·c_r·C)` (AM-GM). -/
+theorem replay_widen_cost_lower (cw cr C k T : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hC : 0 < C) (hk : 0 < k) (hT : 0 < T) (h : k * T = C) :
+    2 * Real.sqrt (cw * cr * C) ≤ cw * k + cr * T := by
+  have hamgm : 2 * Real.sqrt (cw * k * (cr * T)) ≤ cw * k + cr * T := by
+    have ha : 0 ≤ cw * k := mul_nonneg hcw.le hk.le
+    have hb : 0 ≤ cr * T := mul_nonneg hcr.le hT.le
+    nlinarith [Real.sq_sqrt (mul_nonneg ha hb), sq_nonneg (cw * k - cr * T), mul_nonneg ha hb]
+  rw [show cw * k * (cr * T) = cw * cr * (k * T) by ring, h] at hamgm
+  exact hamgm
+
+/-- Оптимум достигается: `k = √(c_r·C/c_w)`, `T = √(c_w·C/c_r)`. -/
+theorem replay_widen_opt_exists (cw cr C : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (hC : 0 < C) :
+    ∃ k T : ℝ, 0 < k ∧ 0 < T ∧ k * T = C ∧
+      cw * k + cr * T = 2 * Real.sqrt (cw * cr * C) := by
+  have hcrC : 0 ≤ cr * C := mul_nonneg hcr.le hC.le
+  have hcwC : 0 ≤ cw * C := mul_nonneg hcw.le hC.le
+  have hcw2 : 0 ≤ cw ^ 2 := sq_nonneg cw
+  have hcr2 : 0 ≤ cr ^ 2 := sq_nonneg cr
+  have hk : 0 < Real.sqrt (cr * C / cw) := Real.sqrt_pos.2 (div_pos (mul_pos hcr hC) hcw)
+  have hT : 0 < Real.sqrt (cw * C / cr) := Real.sqrt_pos.2 (div_pos (mul_pos hcw hC) hcr)
+  refine ⟨Real.sqrt (cr * C / cw), Real.sqrt (cw * C / cr), hk, hT, ?_, ?_⟩
+  · -- k * T = C
+    have hs1 : Real.sqrt (cr * C / cw) ^ 2 = cr * C / cw := Real.sq_sqrt (div_nonneg hcrC hcw.le)
+    have hs2 : Real.sqrt (cw * C / cr) ^ 2 = cw * C / cr := Real.sq_sqrt (div_nonneg hcwC hcr.le)
+    have hprod : (Real.sqrt (cr * C / cw) * Real.sqrt (cw * C / cr)) ^ 2 = C ^ 2 := by
+      rw [mul_pow, hs1, hs2]; field_simp
+    exact (sq_eq_sq₀ (mul_nonneg hk.le hT.le) hC.le).1 hprod
+  · -- cw * k = √(cw·cr·C)
+    have he1 : cw * Real.sqrt (cr * C / cw) = Real.sqrt (cw * cr * C) := by
+      have e : cw ^ 2 * (cr * C / cw) = cw * cr * C := by field_simp
+      calc cw * Real.sqrt (cr * C / cw)
+          = Real.sqrt (cw ^ 2) * Real.sqrt (cr * C / cw) := by rw [Real.sqrt_sq hcw.le]
+        _ = Real.sqrt (cw ^ 2 * (cr * C / cw)) := (Real.sqrt_mul hcw2 _).symm
+        _ = Real.sqrt (cw * cr * C) := by rw [e]
+    have he2 : cr * Real.sqrt (cw * C / cr) = Real.sqrt (cw * cr * C) := by
+      have e : cr ^ 2 * (cw * C / cr) = cw * cr * C := by field_simp
+      calc cr * Real.sqrt (cw * C / cr)
+          = Real.sqrt (cr ^ 2) * Real.sqrt (cw * C / cr) := by rw [Real.sqrt_sq hcr.le]
+        _ = Real.sqrt (cr ^ 2 * (cw * C / cr)) := (Real.sqrt_mul hcr2 _).symm
+        _ = Real.sqrt (cw * cr * C) := by rw [e]
+    rw [he1, he2]; ring
+
+end ReplayWidenBudget
+
 end ReplayPeriod
 
 end Hagi.Unified.RepairLoop
