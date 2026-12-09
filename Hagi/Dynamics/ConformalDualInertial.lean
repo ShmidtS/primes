@@ -282,4 +282,73 @@ theorem safe_g_0_107 : ((107 : ℚ) / 4000 : ℝ) + ((22 / 25 : ℚ) ^ 2 / (893 
 theorem unsafe_g_0_11 : 1 ≤ ((11 : ℚ) / 400 : ℝ) + ((22 / 25 : ℚ) ^ 2 / (89 / 100 : ℚ) ^ 2 : ℝ) := by
   norm_num
 
+
+/-! ### Обращение знака инерции: производная по `g` в нуле
+
+Внешний отчёт («цикл 3», закон 1): для `a = r e^{iθ}` скорость изменения `ln|z₁|`
+по инерции в нуле равна `(r cos θ − cos 2θ)/r²`; положительный импульс ускоряет
+сходимость только при `cos 2θ > r cos θ` (узкие конусы у вещественной оси), а в
+колебательном секторе оптимальна антиинерция `g < 0` (границы, проверено численно:
+`r = 0.85` → `(18.04°, 121.72°)`). Доказано без теоремы о неявной функции: точное
+тождество первого порядка (`root_first_order`) и вещественная часть его
+коэффициента (`sign_reversal`).
+-/
+
+/-- **Первый порядок по инерции.** Ненулевой корень `z² − (a+g)z + g = 0` при малом `g`
+есть `a + (1 − 1/a)·g + O(g²)`: подстановка даёт точный остаток `(c² − c)·g²`. -/
+theorem root_first_order (a g c : ℂ) (ha : a ≠ 0) (hc : c = 1 - 1 / a) :
+    (a + c * g) ^ 2 - (a + g) * (a + c * g) + g = (c ^ 2 - c) * g ^ 2 := by
+  rw [hc]
+  field_simp
+  ring
+
+/-- **Теорема обращения знака инерции.** Для `a = r(cos θ + i sin θ)`:
+`Re((1 − a⁻¹)·a⁻¹) = (r cos θ − cos 2θ)/r²` — скорость изменения `ln|z|` по `g` в нуле
+положительна (импульс ускоряет) только при `cos 2θ > r cos θ`. -/
+theorem sign_reversal (r θ : ℝ) (hr : 0 < r) (a : ℂ)
+    (ha : a = ⟨r * Real.cos θ, r * Real.sin θ⟩) :
+    Complex.re ((1 - a ⁻¹) * a ⁻¹) = (r * Real.cos θ - Real.cos (2 * θ)) / r ^ 2 := by
+  have hcos : Real.sin θ ^ 2 + Real.cos θ ^ 2 = 1 := Real.sin_sq_add_cos_sq θ
+  have hr2 : r ^ 2 ≠ 0 := by positivity
+  have e0 : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 := by
+    have e2 : (r * Real.cos θ) ^ 2 + (r * Real.sin θ) ^ 2 = r ^ 2 * (Real.cos θ ^ 2 + Real.sin θ ^ 2) := by
+      ring
+    rw [e2, add_comm, hcos, mul_one]
+  have hn : Complex.normSq a = r ^ 2 := by
+    rw [ha]
+    simp only [Complex.normSq_apply]
+    nlinarith [e0, sq_nonneg (r * Real.cos θ), sq_nonneg (r * Real.sin θ)]
+  have hane : a ≠ 0 := by
+    intro h
+    have hz : (⟨r * Real.cos θ, r * Real.sin θ⟩ : ℂ) = 0 := ha ▸ h
+    have hx : r * Real.cos θ = 0 := (Complex.ext_iff.mp hz).1
+    have hy : r * Real.sin θ = 0 := (Complex.ext_iff.mp hz).2
+    rw [hx, hy] at e0
+    norm_num at e0
+    exact absurd e0.symm (by positivity)
+  have hinv : a ⁻¹ = ⟨r * Real.cos θ / r ^ 2, -(r * Real.sin θ) / r ^ 2⟩ := by
+    rw [ha]
+    simp only [Complex.inv_def, Complex.normSq_apply]
+    have e0' : (r * Real.cos θ) * (r * Real.cos θ) + (r * Real.sin θ) * (r * Real.sin θ) = r ^ 2 := by
+      nlinarith [e0]
+    rw [e0']
+    simp only [Complex.ext_iff, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+      Complex.ofReal_re, Complex.ofReal_im]
+    constructor <;> field_simp <;> ring
+  have hinv2 : a ⁻¹ * a ⁻¹ = ⟨r * Real.cos θ / r ^ 2, -(r * Real.sin θ) / r ^ 2⟩ *
+      ⟨r * Real.cos θ / r ^ 2, -(r * Real.sin θ) / r ^ 2⟩ := by rw [hinv]
+  have hre : Complex.re (a ⁻¹) = r * Real.cos θ / r ^ 2 := by rw [hinv]
+  have hre2 : Complex.re (a ⁻¹ * a ⁻¹) =
+      ((r * Real.cos θ) ^ 2 - (r * Real.sin θ) ^ 2) / r ^ 4 := by
+    rw [hinv2, Complex.mul_re]
+    have hr4 : r ^ 4 ≠ 0 := by positivity
+    field_simp
+  have e : (r * Real.cos θ) ^ 2 - (r * Real.sin θ) ^ 2 = r ^ 2 * Real.cos (2 * θ) := by
+    rw [Real.cos_two_mul]; nlinarith [hcos]
+  simp only [sub_mul, one_mul, Complex.sub_re, hre, hre2]
+  have hr4 : (0 : ℝ) < r ^ 4 := by positivity
+  have hc2 := Real.cos_two_mul θ
+  field_simp
+  nlinarith [hc2, sq_nonneg (r * Real.cos θ), sq_nonneg (r * Real.sin θ), sq_nonneg r]
+
 end Hagi.Dynamics.ConformalDualInertial
