@@ -40,3 +40,45 @@ theorem consolidation_idempotent (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d
   ring
 
 end Hagi.Model.SubspaceConsolidation
+
+section EckartYoung
+
+/-! **Усечение базиса по бюджету `k` (Eckart–Young в скалярной форме).**
+Сингулярные числа убывают; сумма топ-`k` максимальна среди любых `k` индексов
+(`top_k_energy_max`), поэтому усечение по наименьшим `σ` минимизирует потерю
+энергии хвоста — именно так режет `max_basis` в `consolidate_subspace`
+(TO-CODE 17r). Если ненулевых `σ` больше `k`, потеря строго положительна. -/
+
+/-- Строго возрастающее отображение из `Fin k` в `ℕ` не меньше тождественного. -/
+theorem strictMono_nat_ge_self {k : ℕ} (f : Fin k → ℕ) (hf : StrictMono f) (t : Fin k) :
+    (t : ℕ) ≤ f t := by
+  have key : ∀ n : ℕ, ∀ h : n < k, n ≤ f ⟨n, h⟩ := by
+    intro n
+    induction n with
+    | zero => intro _; exact Nat.zero_le _
+    | succ m ih =>
+      intro h
+      have hm : m < k := Nat.lt_of_succ_lt h
+      have h1 := ih hm
+      have h2 : f ⟨m, hm⟩ < f ⟨m + 1, h⟩ := hf (by rw [Fin.mk_lt_mk]; exact Nat.lt_succ_self m)
+      have h2' : f ⟨m, hm⟩ < f ⟨m + 1, h⟩ := h2
+      omega
+  exact key t t.2
+
+/-- **Топ-`k` энергия максимальна:** для убывающей `σ` и любого `J` мощности `k`
+сумма по `J` не превосходит суммы первых `k`. -/
+theorem top_k_energy_max {n : ℕ} (σ : Fin n → ℝ) (hσ : Antitone σ) (k : ℕ) (hk : k ≤ n)
+    (J : Finset (Fin n)) (hJ : J.card = k) :
+    ∑ j ∈ J, σ j ≤ ∑ t : Fin k, σ ⟨t, lt_of_lt_of_le t.2 hk⟩ := by
+  classical
+  set e := J.orderIsoOfFin hJ with he
+  have hsum : ∑ j ∈ J, σ j = ∑ t : Fin k, σ (e t) := by
+    rw [← Finset.sum_coe_sort J σ]
+    exact (e.toEquiv.sum_comp _).symm
+  rw [hsum]
+  refine Finset.sum_le_sum fun t _ => ?_
+  apply hσ
+  rw [Fin.mk_le_mk]
+  simpa using strictMono_nat_ge_self _ e.strictMono t
+
+end EckartYoung
