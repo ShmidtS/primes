@@ -558,6 +558,42 @@ theorem cw_measurable_linear (ad k tp : ℝ) (had : 0 < ad) (hk : 0 < k)
 
 end MemoryBudget
 
+/-- **Энергетический потолок (ATP):** план «реплей или расширение» с допуском `k·n ≥ C`
+осуществим при бюджете такта `A` (цена `c_w·k + c_r·n ≤ A`) ⇔ минимум цены
+`2·√(c_w·c_r·C) ≤ A`. Если энергия не покрывает даже оптимум — учащение реплея или
+рост базиса бесполезны; выход только в снижении `C` (меньше интерференции: GPM-защита,
+меньше `u`) или в росте бюджета. -/
+theorem atp_feasible_iff (cw cr C A : ℝ) (hcw : 0 < cw) (hcr : 0 < cr) (hC : 0 < C)
+    (hA : 0 < A) :
+    (∃ k n : ℝ, 0 < k ∧ 0 < n ∧ k * n ≥ C ∧ cw * k + cr * n ≤ A) ↔
+      2 * Real.sqrt (cw * cr * C) ≤ A := by
+  constructor
+  · rintro ⟨k, n, hk, hn, hkn, hcost⟩
+    -- цена убывает по допуску: при k·n > C можно уменьшить n до C/k
+    have hCk : 0 < C / k := div_pos hC hk
+    have hle : C / k ≤ n := (div_le_iff₀ hk).2 (by nlinarith)
+    have hcost' : cw * k + cr * (C / k) ≤ cw * k + cr * n := by
+      have : cr * (C / k) ≤ cr * n := mul_le_mul_of_nonneg_left hle hcr.le
+      have e : cr * (C / k) = cr * C / k := by field_simp
+      linarith
+    have hT : k * (C / k) = C := by field_simp
+    have hlo := replay_widen_cost_lower cw cr C k (C / k) hcw hcr hC hk hCk hT
+    linarith
+  · intro hA'
+    obtain ⟨k, n, hk, hn, hkn, heq⟩ := replay_widen_opt_exists cw cr C hcw hcr hC
+    exact ⟨k, n, hk, hn, le_of_eq hkn.symm, heq ▸ hA'⟩
+
+/-- **Потолки по осям:** при бюджете `A` число направлений ≤ `A/c_w`, период ≤ `A/c_r`. -/
+theorem atp_axis_caps (cw cr A k n : ℝ) (hcw : 0 < cw) (hcr : 0 < cr)
+    (hk : 0 ≤ k) (hn : 0 ≤ n) (hcost : cw * k + cr * n ≤ A) : k ≤ A / cw ∧ n ≤ A / cr := by
+  constructor
+  · apply (le_div_iff₀ hcw).2
+    have : 0 ≤ cr * n := mul_nonneg hcr.le hn
+    linarith
+  · apply (le_div_iff₀ hcr).2
+    have : 0 ≤ cw * k := mul_nonneg hcw.le hk
+    linarith
+
 end ReplayWidenBudget
 
 section ForgettingTol

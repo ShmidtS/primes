@@ -33,6 +33,20 @@
   (`repair_plan.replay_widen_plan`, `widen_cost`, `tol_uniform`, тесты): k*, T*,
   m = ⌈kc⌉, n = ⌈C/m⌉, потолок k_mem, `memory_bound` — соответствует
   `replay_widen_recipe_clamped` (19r) и 19n-исправлению (надбавка c_r·(n − C/m)).
+- **19w (2026-12-09, P1 — энергетический потолок ATP; доказано `atp_feasible_iff`,
+  `atp_axis_caps`; связывает 19a с моделью 19):** план «реплей или расширение» с допуском
+  `k·n ≥ C` осуществим при бюджете такта `A` ⇔ `2·√(c_w·c_r·C) ≤ A`; иначе (энергии не
+  хватает даже на оптимум) реплей и рост базиса бесполезны — нужно снижать `C`
+  (интерференцию: `ρ₀` через GPM-защиту, `u` через порядок доменов) или поднимать `A`.
+  Потолки по осям: `k ≤ A/c_w`, `n ≤ A/c_r`. Для кода (19a в коде отсутствует —
+  `evolve.py`/`unified.py` не содержат ATP/давления масштабирования): (1) ввести
+  `ATP_STEP` — бюджет вычислений на такт (секунды или flops); (2) в `replay_widen_plan`
+  добавить `atp: float | None`: если `2√(c_w·c_r·C) > atp` — возвращать
+  `{"feasible": False, "need_C_max": atp²/(4·c_w·c_r)}`, т.е. максимально допустимую
+  интерференцию; (3) правило `downscale`: если `feasible=False` — урезать `max_basis`
+  и `replay_period` до потолков осей (`k = min(k, A/c_w)`, `n = min(n, A/c_r)`) и
+  логировать `atp_pressure = 2√(c_w·c_r·C)/A` (давление > 1 — «голодание», блокирует
+  рост, как `starved_blocks_actions` в MetabolicHomeostasis).
 - **19v (2026-12-09, P1 — спектральные параметры из одного SVD; доказано
   `Hagi.Unified.RepairLoop`: `rhoLost_eq_tail`, `rhoLost_succ`, `rhoLost_one`):**
   `ρ_lost(k) = Σ_{i≥k} σ_i² / E` — доля энергии хвоста; каждый добавленный вектор срезает
