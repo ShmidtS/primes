@@ -855,6 +855,30 @@ theorem radius_mono_bonferroni (sig2 b n L1 L2 : ℝ) (hs : 0 ≤ sig2) (hb : 0 
   have h2' : b * L1 / n ≤ b * L2 / n := by gcongr
   linarith
 
+/-- **Однородность радиуса Бернстайна.** При сжатии шума в `k` раз (дисперсия `σ² → k²σ²`,
+диапазон `b → k·b`) односторонний радиус `√(2σ²L/n) + b·L/n` сжимается во столько же раз.
+Поэтому выигрыш от парной опоры и клипа пропорционален уменьшению σ разности. -/
+theorem radius_homogeneous (sig2 b n L k : ℝ) (hk : 0 ≤ k) :
+    Real.sqrt (2 * (k ^ 2 * sig2) * L / n) + (k * b) * L / n =
+      k * (Real.sqrt (2 * sig2 * L / n) + b * L / n) := by
+  have h1 : Real.sqrt (2 * (k ^ 2 * sig2) * L / n) = k * Real.sqrt (2 * sig2 * L / n) := by
+    have e : 2 * (k ^ 2 * sig2) * L / n = k ^ 2 * (2 * sig2 * L / n) := by field_simp
+    rw [e, Real.sqrt_mul (sq_nonneg k), Real.sqrt_sq hk]
+  rw [h1]
+  ring
+
+/-- **Клип не увеличивает радиус.** Если после клипа дисперсия не выросла (`σ'² ≤ σ²`)
+и диапазон ограничен (`2c ≤ b`), то радиус' ≤ радиуса; вместе с однородностью это
+означает: радиус' ≤ k·радиус при σ' = k·σ. -/
+theorem radius_clip_le (sig2 sig2' b c n L : ℝ) (hn : 0 < n) (hs : 0 ≤ sig2') (hs2 : sig2' ≤ sig2)
+    (hc : 0 ≤ 2 * c) (hcb : 2 * c ≤ b) (hL : 0 ≤ L) :
+    Real.sqrt (2 * sig2' * L / n) + (2 * c) * L / n ≤
+      Real.sqrt (2 * sig2 * L / n) + b * L / n := by
+  have h1 : 2 * sig2' * L / n ≤ 2 * sig2 * L / n := by gcongr
+  have h2 : Real.sqrt (2 * sig2' * L / n) ≤ Real.sqrt (2 * sig2 * L / n) := Real.sqrt_le_sqrt h1
+  have h3 : (2 * c) * L / n ≤ b * L / n := by gcongr <;> exact hn.le
+  linarith
+
 end ReplayPigeonhole
 
 end ReplayPeriod
