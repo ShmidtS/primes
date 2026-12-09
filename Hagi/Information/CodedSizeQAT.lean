@@ -188,4 +188,58 @@ theorem coded_size_keeps_choice (ce₁ ce₂ b₁ b₂ lam T : ℝ) (hT : 0 < T)
 
 end TritEconomy
 
+section TwoBitRows
+
+/-! **Какие строки переводить в 2 бита.** Выгрузка — тернарная (`export_ternary_payload`;
+`quant_per_row` на 2 бита по всем весам даёт `+23` ната — HAGI_v2 §24.20), но отдельные
+строки с большой локальной ошибкой `e i` (нат/токен при тернарном округлении) выгодно
+кодировать 2 битами за `b i` бит. Чистый выигрыш строки: `g i = e i − b i·ln 2 / T`
+(`rows_pay_iff`); при аддитивности без бюджета оптимум — все строки с `g i > 0`. -/
+
+/-- **Порог окупаемости строки.** -/
+theorem two_bit_row_pay_iff (e b T : ℝ) :
+    b * Real.log 2 / T ≤ e ↔ 0 ≤ e - b * Real.log 2 / T := by
+  constructor <;> intro h <;> linarith
+
+/-- **Оптимальность «всех окупающихся строк»:** для любого `S'` суммарный выигрыш не выше,
+чем у множества `S` всех строк с положительным чистым выигрышем. -/
+theorem two_bit_rows_optimal {n : Type*} [Fintype n] [DecidableEq n] (g : n → ℝ) (S S' : Finset n)
+    (hS : ∀ i ∈ S, 0 < g i) (hS' : ∀ i ∉ S, g i ≤ 0) :
+    ∑ i ∈ S', g i ≤ ∑ i ∈ S, g i := by
+  have h1 : ∑ i ∈ S' \ S, g i ≤ 0 := by
+    have h := Finset.sum_le_sum (s := S' \ S) (f := g) (g := fun _ => (0 : ℝ))
+      (fun i hi => hS' i (Finset.mem_sdiff.mp hi).2)
+    simpa using h
+  have h2 : ∑ i ∈ S' ∩ S, g i ≤ ∑ i ∈ S, g i := by
+    have hsub : S' ∩ S ⊆ S := Finset.inter_subset_right
+    have hsd : ∑ i ∈ S \ (S' ∩ S), g i + ∑ i ∈ S' ∩ S, g i = ∑ i ∈ S, g i :=
+      Finset.sum_sdiff hsub
+    have hnn : (0 : ℝ) ≤ ∑ i ∈ S \ (S' ∩ S), g i := by
+      refine Finset.sum_nonneg (fun i hi => ?_)
+      exact (hS i (Finset.mem_sdiff.mp hi).1).le
+    linarith
+  have esd : S' \ (S' ∩ S) = S' \ S := Finset.sdiff_inter_self_left S' S
+  have e : (∑ i ∈ S' \ S, g i) + ∑ i ∈ S' ∩ S, g i = ∑ i ∈ S', g i := by
+    rw [← esd]
+    exact Finset.sum_sdiff (Finset.inter_subset_left : S' ∩ S ⊆ S')
+  rw [← e]
+  linarith
+
+/-- **Горизонт:** при `e, b, T > 0` строка окупается ⇔ `T ≥ b·ln 2 / e` — чем длиннее
+горизонт, тем больше строк оправдывают 2 бита. -/
+theorem two_bit_rows_horizon (e b T : ℝ) (he : 0 < e) (hT : 0 < T) :
+    b * Real.log 2 / T ≤ e ↔ b * Real.log 2 / e ≤ T := by
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  constructor
+  · intro h
+    rw [div_le_iff₀ he]
+    have := (div_le_iff₀ hT).1 h
+    nlinarith
+  · intro h
+    rw [div_le_iff₀ hT]
+    have := (div_le_iff₀ he).1 h
+    linarith
+
+end TwoBitRows
+
 end Hagi.Information.CodedSizeQAT
