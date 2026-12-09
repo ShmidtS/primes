@@ -716,6 +716,61 @@ end DomainSchedule
 
 end ForgettingTol
 
+section ReplayPigeonhole
+
+/-! ### Голубиный гнездо повторов: почему приём ломается с ростом книги
+
+Измерение HAGI_v2 §24.22: 62 % доменов откатаны по `regression`, доля откатов растёт
+9 % → 93 % с номером домена; повтор старых на шаг приёма ≈ 175 байт на домен.
+Причина — арифметика бюджета: `B = REPLAY_FRAC·L` не растёт с числом доменов `D`.
+
+-/
+
+/-- **Голубиный гнездо повторов.** При бюджете `B` повторов на шаг и `D` старых доменах
+существует домен с числом повторов не выше `B/D`. -/
+theorem replay_exists_starved (D : ℕ) (hD : 0 < D) (alloc : Fin D → ℝ) (B : ℝ)
+    (hsum : ∑ j, alloc j = B) : ∃ j : Fin D, alloc j ≤ B / D := by
+  by_contra hcon
+  simp only [not_exists, not_le] at hcon
+  have hlt : (D : ℝ) * (B / D) < ∑ j, alloc j := by
+    calc (D : ℝ) * (B / D) = ∑ _j : Fin D, B / D := by
+          rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+      _ < ∑ j, alloc j := Finset.sum_lt_sum (fun j _ => (hcon j).le)
+          ⟨⟨0, hD⟩, Finset.mem_univ _, hcon ⟨0, hD⟩⟩
+  have h2 : (D : ℝ) * (B / D) = B := by field_simp
+  rw [h2, hsum] at hlt
+  exact lt_irrefl _ hlt
+
+/-- **Ломается ли приём.** Если каждому домену для удержания забывания в допуске нужно
+не менее `m` повторов за шаг, а бюджет даёт в среднем `B/D < m`, то какой бы ни была
+раскладка `alloc`, найдётся домен с недостатком повторов — приём будет откатан. -/
+theorem admission_breakdown (D : ℕ) (hD : 0 < D) (alloc : Fin D → ℝ) (B m : ℝ)
+    (hsum : ∑ j, alloc j = B) (havg : B / D < m) :
+    ∃ j : Fin D, alloc j < m := by
+  rcases replay_exists_starved D hD alloc B hsum with ⟨j, hj⟩
+  exact ⟨j, by linarith [hj, havg]⟩
+
+/-- **Необходимый бюджет повторов.** Если раскладка даёт каждому домену не менее `m`
+повторов, то бюджет не меньше `m·D`: он обязан расти линейно по числу доменов. -/
+theorem replay_budget_linear (D : ℕ) (alloc : Fin D → ℝ) (B m : ℝ)
+    (hsum : ∑ j, alloc j = B) (halloc : ∀ j : Fin D, m ≤ alloc j) : m * D ≤ B := by
+  have e : (m : ℝ) * D = ∑ _j : Fin D, m := by
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]; ring
+  rw [e]
+  calc ∑ _j : Fin D, m ≤ ∑ j, alloc j := Finset.sum_le_sum (fun j _ => halloc j)
+    _ = B := hsum
+
+/-- **Порог числа доменов.** При фиксированном бюджете `B` и потребности `m` при
+`D ≤ B/m` равная раскладка `alloc j = B/D` даёт каждому домену не менее `m` повторов. -/
+theorem admission_threshold (D : ℕ) (hD : 0 < D) (B m : ℝ) (hm : 0 < m)
+    (hle : (D : ℝ) ≤ B / m) : ∀ _j : Fin D, m ≤ B / D := by
+  intro _j
+  have h : (D * m : ℝ) ≤ B := (le_div_iff₀ hm).mp hle
+  apply (le_div_iff₀ (by exact_mod_cast hD)).2
+  nlinarith [mul_comm (m : ℝ) (D : ℝ)]
+
+end ReplayPigeonhole
+
 end ReplayPeriod
 
 end Hagi.Unified.RepairLoop
