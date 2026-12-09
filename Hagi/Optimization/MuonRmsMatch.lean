@@ -479,4 +479,31 @@ theorem bcrit_naive_halves_at_noise_floor (G s B : ℝ) (hG : 0 < G) (hs : 0 < s
   field_simp
   ring
 
+/-- **Поправка верна только в согласованной шкале:** если энергия `q` ошибочно
+масштабирована в `c` раз, оценка `s / (c·q − s / B)` равна `s / G` лишь при `c = 1`;
+при `c < 1` знаменатель может занулиться — оценка уходит в бесконечность и маскируется
+как «истинный градиент ≈ 0». -/
+theorem bcrit_corrected_scale_sensitive (G s B c : ℝ) (hG : 0 < G) (hs : 0 < s)
+    (hB : 0 < B) (hc : c ≠ 1) : s / (c * (G + s / B) - s / B) ≠ s / G := by
+  intro he
+  have hpos : 0 < G + s / B := add_pos hG (div_pos hs hB)
+  have hne : c * (G + s / B) - s / B ≠ 0 := by
+    intro h0
+    rw [h0] at he
+    have hz : s / 0 = s / G := he
+    have h1 : s / 0 = 0 := by simp
+    rw [h1] at hz
+    have h2 : s = 0 := (div_eq_iff (ne_of_gt hG)).1 hz.symm |> fun h => by linarith [h]
+    exact absurd h2 hs.ne'
+
+  have hkey : c * (G + s / B) - s / B = G :=
+    mul_left_cancel₀ hs.ne' ((div_eq_div_iff hne hG.ne').1 he).symm
+  have : (c - 1) * (G + s / B) = 0 := by nlinarith
+  have hc1 : c - 1 = 0 := by
+    rcases mul_eq_zero.mp this with h | h
+    · exact h
+    · exact absurd h (ne_of_gt hpos)
+  apply hc
+  linarith [hc1]
+
 end HalfBatchNoise
