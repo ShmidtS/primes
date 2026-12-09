@@ -584,4 +584,96 @@ theorem qTernVec_error_inrange (s : ℝ) (hs : 0 < s) (u : n → ℝ)
 end Instances
 
 
+section MeanScaleTopK
+
+/-! **Mean-scale top-k: разложение ошибки и оптимальность среднего масштаба.**
+Оператор `msTop S s a` с масштабом `s` и носителем `S`; ошибка раскладывается точно в
+хвост плюс отклонение топа от масштаба; средний масштаб минимизирует второе слагаемое.
+Численная проверка (d ≤ 64): worst-case ошибки стремится к 1 при малом `|S|/d` — оператор
+передаёт лишь `|S|·s²` энергии, поэтому адаптивный выбор носителя надо вести по
+переданной энергии `(Σ_S |a|)²/|S|`, а не по константе контрактивности. -/
+
+/-- Знак: `1`, `−1` или `0`. -/
+noncomputable def sgnR (x : ℝ) : ℝ := if 0 < x then 1 else if x < 0 then -1 else 0
+
+theorem sgnR_sq (s x : ℝ) (hx : x ≠ 0) : (s * sgnR x - x) ^ 2 = (|x| - s) ^ 2 := by
+  unfold sgnR
+  by_cases hp : 0 < x
+  · rw [if_pos hp, abs_of_pos hp]
+    nlinarith
+  · rw [if_neg hp, if_pos (lt_of_le_of_ne (not_lt.mp hp) hx), abs_of_neg (lt_of_le_of_ne (not_lt.mp hp) hx)]
+    nlinarith
+
+/-- Mean-scale top-k оператор: `s·sgn(a_i)` на `S`, ноль вне. -/
+noncomputable def msTop {n : Type*} [Fintype n] [DecidableEq n]
+    (S : Finset n) (s : ℝ) (a : n → ℝ) : n → ℝ :=
+  fun i => if i ∈ S then s * sgnR (a i) else 0
+
+/-- Точное разложение ошибки: хвост плюс отклонение топа от масштаба. -/
+theorem msTop_error_decomp {n : Type*} [Fintype n] [DecidableEq n]
+    (a : n → ℝ) (S : Finset n) (s : ℝ) (ha : ∀ i ∈ S, a i ≠ 0) :
+    ∑ i, (msTop S s a i - a i) ^ 2 =
+      ((∑ i, a i ^ 2) - ∑ i ∈ S, a i ^ 2) + ∑ i ∈ S, (|a i| - s) ^ 2 := by
+  classical
+  have hsplit : ∑ i, (msTop S s a i - a i) ^ 2 =
+      (∑ i ∈ S, (s * sgnR (a i) - a i) ^ 2) + ∑ i ∈ Sᶜ, a i ^ 2 := by
+    have h1 : ∑ i, (if i ∈ S then (s * sgnR (a i) - a i) ^ 2 else 0) =
+        ∑ i ∈ S, (s * sgnR (a i) - a i) ^ 2 := by
+      simpa using Finset.sum_ite_mem Finset.univ S (fun i => (s * sgnR (a i) - a i) ^ 2)
+    have h2 : ∑ i, (if i ∈ S then 0 else a i ^ 2) = ∑ i ∈ Sᶜ, a i ^ 2 := by
+      have : ∀ i, (if i ∈ S then 0 else a i ^ 2) = (if i ∈ Sᶜ then a i ^ 2 else 0) := by
+        intro i; by_cases hi : i ∈ S <;> simp [hi]
+      rw [Finset.sum_congr rfl (fun i _ => this i)]
+      simpa using Finset.sum_ite_mem Finset.univ Sᶜ (fun i => a i ^ 2)
+    unfold msTop
+    rw [← h1, ← h2, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases hi : i ∈ S
+    · simp [hi]
+    · simp [hi]
+  rw [hsplit, Finset.sum_congr rfl (fun i hi => sgnR_sq s (a i) (ha i hi))]
+  have htail : ∑ i ∈ Sᶜ, a i ^ 2 = (∑ i, a i ^ 2) - ∑ i ∈ S, a i ^ 2 := by
+    linarith [Finset.sum_add_sum_compl S (fun i => a i ^ 2)]
+  rw [htail]
+  ring
+
+/-- **Средний масштаб оптимален для фиксированного носителя.** -/
+theorem msTop_optimal_scale {n : Type*} [Fintype n] [DecidableEq n]
+    (a : n → ℝ) (S : Finset n) (s : ℝ) :
+    let m : ℝ := (∑ i ∈ S, |a i|) / (S.card : ℝ)
+    ∑ i ∈ S, (|a i| - m) ^ 2 ≤ ∑ i ∈ S, (|a i| - s) ^ 2 := by
+  intro m
+  classical
+  by_cases hS : S.Nonempty
+  · have hk : (S.card : ℝ) ≠ 0 := by exact_mod_cast Finset.card_ne_zero.mpr hS
+    have hsum : ∑ i ∈ S, (|a i| - m) = 0 := by
+      have hcard : ∑ i ∈ S, (m : ℝ) = (S.card : ℝ) * m := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      have hmdef : (S.card : ℝ) * m = ∑ i ∈ S, |a i| := by
+        rw [show m = (∑ i ∈ S, |a i|) / (S.card : ℝ) from rfl]
+        field_simp
+      rw [Finset.sum_sub_distrib, hcard, hmdef, sub_self]
+    have hid : ∀ t : ℝ, ∑ i ∈ S, (|a i| - t) ^ 2 =
+        ∑ i ∈ S, (|a i| - m) ^ 2 + (S.card : ℝ) * (t - m) ^ 2 := by
+      intro t
+      have e : ∀ i ∈ S, (|a i| - t) ^ 2 =
+          (|a i| - m) ^ 2 + 2 * (|a i| - m) * (m - t) + (m - t) ^ 2 := by
+        intro i _; ring
+      rw [Finset.sum_congr rfl (fun i hi => e i hi)]
+      have h2 : ∑ i ∈ S, 2 * (|a i| - m) * (m - t) = 2 * (∑ i ∈ S, (|a i| - m)) * (m - t) := by
+        rw [← Finset.sum_mul, ← Finset.mul_sum]
+      have h3 : ∑ i ∈ S, (m - t) ^ 2 = (S.card : ℝ) * (m - t) ^ 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, h2, h3]
+      rw [hsum]
+      ring
+    rw [hid s]
+    have hc : 0 ≤ (S.card : ℝ) := by exact_mod_cast Nat.zero_le S.card
+    nlinarith [sq_nonneg (s - m)]
+  · have e : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
+    subst e
+    simp [m]
+
+end MeanScaleTopK
+
 end Hagi.Optimization.EF21Quantizer
