@@ -215,4 +215,71 @@ theorem stable_beyond_banach (r1 r2 : ℝ) (hne : r1 ≠ r2)
     rw [hs, hp]; norm_num
   exact ⟨(jury_two r1 r2).2 e |>.1, (jury_two r1 r2).2 e |>.2, by norm_num⟩
 
+
+/-! ### Эллипс устойчивости: наихудшая фаза и замкнутая граница безопасности
+
+Внешнее утверждение («Открытие 1»): для комплексного спектра `a` область Шура — эллипс
+с полуосями `(1+g)` и `(1−g)`; при `|a| ≤ κ` максимум по фазам берётся при
+`cos θ* = (1−g)²/(4κ)` и равен `g/4 + κ²/(1−g)²`. Сам критерий (⇔ корни в круге)
+проверен авторами численно (100 000 троек) и здесь НЕ формализован; ниже — точная
+алгебра эллипса, из которой этот максимум следует. Числа: `κ = 0.88`, `g = 0.107`
+безопасно (`safe_g_0_107`), `g = 0.11` — нет (`unsafe_g_0_11`), что согласуется с
+заявленным порогом `g_max ≈ 0.1079`.
+-/
+
+/-- Значение на эллипсе устойчивости для `a = κ(cos c, sin c)` (вещественная инерция `g`). -/
+noncomputable def ellipseVal (g κ c : ℝ) : ℝ :=
+  ((κ * c + g) / (1 + g)) ^ 2 + (κ ^ 2 * (1 - c ^ 2)) / (1 - g) ^ 2
+
+/-- **Тождество в наихудшей фазе.** При `c* = (1−g)²/(4κ)` значение эллипса равно
+`g/4 + κ²/(1−g)²`. -/
+theorem ellipseVal_worst (g κ : ℝ) (hg : g ≠ 0) (hκ : κ ≠ 0)
+    (h1 : 1 + g ≠ 0) (h2 : 1 - g ≠ 0) :
+    ellipseVal g κ ((1 - g) ^ 2 / (4 * κ)) = g / 4 + κ ^ 2 / (1 - g) ^ 2 := by
+  unfold ellipseVal
+  field_simp
+  ring
+
+/-- **Эллипс — вогнутая парабола по `cos θ`.** Разность значений — квадрат отклонения
+от наихудшей фазы с коэффициентом `A = κ²/(1+g)² − κ²/(1−g)²`. -/
+theorem ellipseVal_quadratic (g κ c : ℝ) (hg : g ≠ 0) (hκ : κ ≠ 0)
+    (h1 : 1 + g ≠ 0) (h2 : 1 - g ≠ 0) :
+    ellipseVal g κ c - ellipseVal g κ ((1 - g) ^ 2 / (4 * κ)) =
+      (κ ^ 2 / (1 + g) ^ 2 - κ ^ 2 / (1 - g) ^ 2) * (c - (1 - g) ^ 2 / (4 * κ)) ^ 2 := by
+  rw [ellipseVal_worst g κ hg hκ h1 h2]
+  unfold ellipseVal
+  field_simp
+  ring
+
+/-- **Замкнутая граница безопасности по всем фазам.** При положительной инерции
+`0 < g < 1` и `κ ≤ 1`: если `g/4 + κ²/(1−g)² < 1`, то вся окружность радиуса `κ`
+лежит внутри эллипса (для любого `c = cos θ`). -/
+theorem complex_safe_radius (g κ c : ℝ) (hg : 0 < g) (hg1 : g < 1) (hκ : 0 < κ)
+    (hsafe : g / 4 + κ ^ 2 / (1 - g) ^ 2 < 1) :
+    ellipseVal g κ c < 1 := by
+  have h1 : 1 + g ≠ 0 := by linarith
+  have h2 : 1 - g ≠ 0 := by linarith
+  have hA : κ ^ 2 / (1 + g) ^ 2 - κ ^ 2 / (1 - g) ^ 2 =
+      -(4 * g * κ ^ 2) / ((1 + g) ^ 2 * (1 - g) ^ 2) := by
+    field_simp
+    ring
+  have hneg : κ ^ 2 / (1 + g) ^ 2 - κ ^ 2 / (1 - g) ^ 2 < 0 := by
+    rw [hA, neg_div, neg_lt_zero]
+    positivity
+  have hq := ellipseVal_quadratic g κ c hg.ne' hκ.ne' h1 h2
+  have hw := ellipseVal_worst g κ hg.ne' hκ.ne' h1 h2
+  have hle : ellipseVal g κ c ≤ g / 4 + κ ^ 2 / (1 - g) ^ 2 := by
+    rw [ellipseVal_worst g κ hg.ne' hκ.ne' h1 h2] at hq
+    have hs : (κ ^ 2 / (1 + g) ^ 2 - κ ^ 2 / (1 - g) ^ 2) * (c - (1 - g) ^ 2 / (4 * κ)) ^ 2 ≤ 0 :=
+      mul_nonpos_of_nonpos_of_nonneg hneg.le (sq_nonneg _)
+    linarith
+  linarith
+
+/-- **Численный порог из отчёта: `κ = 0.88`, `g = 0.107` безопасно, `g = 0.11` нет.** -/
+theorem safe_g_0_107 : ((107 : ℚ) / 4000 : ℝ) + ((22 / 25 : ℚ) ^ 2 / (893 / 1000 : ℚ) ^ 2 : ℝ) < 1 := by
+  norm_num
+
+theorem unsafe_g_0_11 : 1 ≤ ((11 : ℚ) / 400 : ℝ) + ((22 / 25 : ℚ) ^ 2 / (89 / 100 : ℚ) ^ 2 : ℝ) := by
+  norm_num
+
 end Hagi.Dynamics.ConformalDualInertial
