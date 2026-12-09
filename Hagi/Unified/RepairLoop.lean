@@ -133,6 +133,42 @@ theorem replay_period_antitone_beta (β₁ β₂ δ : ℝ) (hβ1 : 0 < β₁) (h
   rw [e1, e2]
   exact div_le_div_of_nonneg_left (neg_nonneg.mpr hld.le) (neg_pos.mpr hneg1) (neg_le_neg hlog)
 
+/-- Забывание домена за `t` тактов: затухание памяти плюс линейная интерференция от
+обновлений остальных доменов (`u` — интенсивность обновлений, `κ` — цена шага). -/
+noncomputable def forgetting (β u κ : ℝ) (t : ℕ) : ℝ :=
+  (1 - (1 - β) ^ t) + κ * u * t
+
+/-- **Раздельный допуск:** если затухание ≤ `δD` и интерференция ≤ `δI`, то забывание
+не превосходит суммы; реплей уменьшает только первое слагаемое. -/
+theorem forgetting_split (β u κ : ℝ) (t : ℕ) (δD δI : ℝ)
+    (h1 : 1 - (1 - β) ^ t ≤ δD) (h2 : κ * u * t ≤ δI) :
+    forgetting β u κ t ≤ δD + δI := by
+  unfold forgetting; linarith
+
+/-- **Интерференция задаёт жёсткий потолок периода:** при интенсивности `u > 0` и
+цене `κ > 0` допустимый период не выше `δI / (κ·u)`, как бы ни было медленным затухание. -/
+theorem replay_period_interference_cap (u κ : ℝ) (hu : 0 < u) (hκ : 0 < κ)
+    (t : ℕ) (δI : ℝ) (h : κ * u * t ≤ δI) : (t : ℝ) ≤ δI / (κ * u) := by
+  have hpos : 0 < κ * u := mul_pos hκ hu
+  exact (le_div_iff₀ hpos).2 (by nlinarith [h])
+
+/-- **Реплей не лечит интерференцию:** при `u > 0`, `κ > 0` и `β ∈ [0, 1]` забывание
+не ограничено (интерференция линейна), хотя затухание ограничено единицей. -/
+theorem forgetting_unbounded_of_interference (β u κ : ℝ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1)
+    (hu : 0 < u) (hκ : 0 < κ) (M : ℝ) : ∃ t : ℕ, M < forgetting β u κ t := by
+  have hpos : 0 < κ * u := mul_pos hκ hu
+  obtain ⟨t, ht⟩ := exists_nat_gt ((M + 1) / (κ * u))
+  refine ⟨t, ?_⟩
+  have hb : 0 ≤ 1 - β := by linarith
+  have hpow : (1 - β) ^ t ≤ 1 := by
+    exact pow_le_one₀ hb (by linarith)
+  have hk : M + 1 < κ * u * t := by
+    have := (div_lt_iff₀ hpos).1 ht
+    nlinarith
+  unfold forgetting
+  push_cast
+  nlinarith
+
 end ReplayPeriod
 
 end Hagi.Unified.RepairLoop
