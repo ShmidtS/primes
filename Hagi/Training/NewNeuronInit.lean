@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Hagi.Model.SoftmaxPerturb
 /-!
 # Инициализация новых нейронов при росте ширины: асимметрия вход/выход
 
@@ -24,6 +25,7 @@ import Mathlib.Tactic
 namespace Hagi.Training.NewNeuronInit
 
 open scoped BigOperators
+open Hagi.Model.SoftmaxPerturb (softmax)
 
 
 variable {ι o : Type} [Fintype ι] [Fintype o] {d0 k : ℕ}
@@ -91,6 +93,38 @@ theorem newIn_zero_bias_visible (Win : Fin (d0 + k) → ι → ℝ)
   have hz : ∑ j : Fin k, Wout v (Fin.natAdd d0 j) * φ 0 = 0 := by linarith
   have hs : (∑ j : Fin k, Wout v (Fin.natAdd d0 j)) * φ 0 = 0 := by rw [Finset.sum_mul]; exact hz
   exact hc (mul_eq_zero.mp hs |>.resolve_right hφ)
+
+/-- **Сдвиг выхода внимания при возмущении только query.** Оценки `z j` сдвигаются на
+`h j = Δq · k j` (`|h j| ≤ b`); значения ограничены `|v j| ≤ B`. Тогда
+`|Σ p'_j v_j − Σ p_j v_j| ≤ n · B · (e^{2b} − 1)`. -/
+theorem attn_query_eps_shift {n : ℕ} [Ne : Nonempty (Fin n)] (z h v : Fin n → ℝ) (b B : ℝ)
+    (hb0 : 0 ≤ b) (hb : ∀ j, |h j| ≤ b) (hv : ∀ j, |v j| ≤ B) :
+    |∑ j, softmax (fun k => z k + h k) j * v j - ∑ j, softmax z j * v j| ≤
+      n * B * (Real.exp (2 * b) - 1) := by
+  have hterm : ∀ j : Fin n,
+      |softmax (fun k => z k + h k) j * v j - softmax z j * v j| ≤
+        B * (Real.exp (2 * b) - 1) := by
+    intro j
+    have hs := Hagi.Model.SoftmaxPerturb.softmax_sub_le z h b hb0 hb j
+    rw [← sub_mul]
+    calc |(softmax (fun k => z k + h k) j - softmax z j) * v j|
+        = |softmax (fun k => z k + h k) j - softmax z j| * |v j| := abs_mul _ _
+      _ ≤ (Real.exp (2 * b) - 1) * B := by
+          have hnn : (0 : ℝ) ≤ Real.exp (2 * b) - 1 := by
+            have h1 : (1 : ℝ) ≤ Real.exp (2 * b) := by
+              calc (1 : ℝ) = Real.exp 0 := by rw [Real.exp_zero]
+                _ ≤ Real.exp (2 * b) := Real.exp_monotone (by linarith)
+            linarith
+          exact mul_le_mul hs (hv j) (abs_nonneg _) hnn
+      _ = B * (Real.exp (2 * b) - 1) := mul_comm _ _
+  rw [← Finset.sum_sub_distrib]
+  calc |∑ j, (softmax (fun k => z k + h k) j * v j - softmax z j * v j)|
+      ≤ ∑ j, |softmax (fun k => z k + h k) j * v j - softmax z j * v j| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ j, B * (Real.exp (2 * b) - 1) := Finset.sum_le_sum (fun j _ => hterm j)
+    _ = n * B * (Real.exp (2 * b) - 1) := by
+        rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+        ring
 
 end Hagi.Training.NewNeuronInit
 
