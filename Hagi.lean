@@ -518,6 +518,7 @@ import Hagi.Step.NoisyPL
 import Hagi.Semantics.MemorySemantics
 import Hagi.Unified.ParetoExecution
 import Hagi.Dynamics.ProductiveTransition
+import Hagi.Dynamics.DEQContraction
 import Hagi.Unified.TransitionCert
 import Hagi.Unified.NegativeTests
 import Hagi.Math.Foundations.QuadEta

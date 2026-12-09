@@ -167,6 +167,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [BlockDiag.lean](Hagi/Core/BlockDiag.lean) — блок k действия блочно-диагональной матрицы M на стекованный вектор равен M_k, умноженной на соответствующий срез вектора. — `blockDiagonal'_mulVec_apply`
 - [Concat.lean](Hagi/Core/Concat.lean) — для непустого k, N ≠ 0 и N семейств логитов lse их поэлементного среднего не превосходит среднего отдельных lse. — `lse_mean_le_mean_lse`
 - [DyadTree.lean](Hagi/Core/DyadTree.lean) — `path (rebuild f)` возвращает лист по пути длины ровно k. — `path_rebuild`
+  | `rec_bound`, `deq_noise_bound`, `deq_noise_bound_uniform`, `deq_within_eps`, `iter_seesOnlyA` | **Равновесная петля с шумом (20l):** dist(s_t,p) ≤ κ^t·d0 + σ(1−κ^t)/(1−κ); шум не накапливется; итерации a-only оператора остаются a-only (DEQ не расширяет рецептивное поле) | proved |
 - [Element.lean](Hagi/Core/Element.lean) — ранг A·B с внутренним индексным типом r не превосходит мощности r. — `delta_rank_le`
 - [ErrorProp.lean](Hagi/Core/ErrorProp.lean) — при α ≥ 0, ‖J_l‖ ≤ α и ‖r_l‖ ≤ ρ норма ошибки после L шагов не превосходит α^L·‖δ₀‖ + (Σ_{i<L} α^i)·ρ. — `propagate_bound`
 - [F3Root.lean](Hagi/Core/F3Root.lean) — (vi + u)² − (vj + u)² = (vi² − vj²) + 2·u·(vi − vj). — `root_invariance`
@@ -204,6 +205,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 ## Hagi/Dynamics/
 
+- [DEQContraction.lean](Hagi/Dynamics/DEQContraction.lean) — Итерации a-только оператора остаются a-только: равновесная петля не расширяет рецептивное поле. — `iter_seesOnlyA`
+  | `rec_bound`, `deq_noise_bound`, `deq_noise_bound_uniform`, `deq_within_eps` | **Равновесная петля с шумом (20l):** dist(s_t,p) ≤ κ^t·d0 + σ(1−κ^t)/(1−κ); шум не накапливается по итерациям; ε-окрестность при σ ≤ ε(1−κ)/2 | proved |
 - [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — `endpoint_bivariate_bound`, `endpoint_geometric_tail`, `endpoint_depth_budget`, `learning_time_lower_bound` (обёртки `geom_sum_le_inv`/`contraction_limit` над Foundations удалены — используются `Hagi.Foundations.*` напрямую)
 - [ProductiveTransition.lean](Hagi/Dynamics/ProductiveTransition.lean) — **Зазор оплачен бюджетом**: суммарный self-shift любого подмножества шагов горизонта не превосходит полного бюджета: сертифицированный порог переносится на сдвинутое распределение только за счёт eps (слагаемое зазора нельзя «спрятать» в статистическую часть… — `shift_paid_from_budget`
 
