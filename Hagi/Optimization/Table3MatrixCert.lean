@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Mathlib.Analysis.Matrix.Hermitian
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
 import Hagi.Optimization.NewtonSchulzCompose
@@ -1050,5 +1051,54 @@ theorem t2_map_deriv_at_one :
 end TaylorTwo
 
 end ZeroOvershootP5
+
+
+section FixedPointRequirement
+
+/-! ### Сходимость к единице требует неподвижной точки
+
+Внешний отчёт («LawLedger», «Remez-3Step/4Step»): композиции `p_k(s) = a_k + b_k s² + c_k s⁴`
+заявлены как замена Taylor-2. Пересчёт по приведённым коэффициентам (ошибка по
+сингулярным значениям `max|√s − 1|`, сетка 400001 точка):
+
+| схема | полоса [0.05, 1] | полоса [0.02, 1] |
+|---|---|---|
+| Taylor-2 ×3 | 0.0629 | 0.2415 |
+| Taylor-2 ×4 | 0.0006 | 0.0291 |
+| Remez-3 | 0.0556 | — |
+| Remez-4 | — | 0.0214 |
+
+При равном числе шагов выигрыш Remez — 1.13× и 1.36× (не 12× и 40×); заявленные
+«0.68/0.76» для Taylor соответствуют одному шагу. Главное качественное различие:
+у Taylor `p(1) = 1` и `max s = 1` (нет перелёта); у Remez `p₀(1) = 1.274` (шаг 0),
+поэтому `T 1 ≠ 1` — как итератор с критерием «s близко к 1» он не сходится
+(`iter_conv_one_requires_fixed`); пригоден только при фиксированном числе шагов.
+-/
+
+/-- **Сходимость к единице требует неподвижной точки.** Если итерации `s ← T s`
+непрерывного `T` сходятся к `1`, то `T 1 = 1`. Следствие: схема с `T 1 ≠ 1`
+(например, `T s = s·p(s)²` с `p 1 ≠ ±1`) может быть хороша лишь при фиксированном
+числе шагов — как итератор с критерием останова «`s` близко к `1`» она не сходится. -/
+theorem iter_conv_one_requires_fixed (T : ℝ → ℝ) (hT : ContinuousAt T 1)
+    (s : ℕ → ℝ) (hs : ∀ n, s (n + 1) = T (s n)) (hconv : Filter.Tendsto s Filter.atTop (nhds 1)) :
+    T 1 = 1 := by
+  have h1 : Filter.Tendsto (fun n => T (s n)) Filter.atTop (nhds (T 1)) :=
+    hT.tendsto.comp hconv
+  have h2 : Filter.Tendsto (fun n => s (n + 1)) Filter.atTop (nhds 1) :=
+    hconv.comp (Filter.tendsto_add_atTop_nat 1)
+  have h3 : (fun n => s (n + 1)) = (fun n => T (s n)) := funext hs
+  rw [h3] at h2
+  exact _root_.tendsto_nhds_unique h1 h2
+
+theorem mulpolar_at_one (p : ℝ → ℝ) : (fun s => s * p s ^ 2) 1 = p 1 ^ 2 := by
+  simp
+
+theorem mulpolar_iter_fixed_iff (p : ℝ → ℝ) (hT : ContinuousAt (fun s => s * p s ^ 2) 1)
+    (s : ℕ → ℝ) (hs : ∀ n, s (n + 1) = s n * p (s n) ^ 2)
+    (hconv : Filter.Tendsto s Filter.atTop (nhds 1)) : p 1 = 1 ∨ p 1 = -1 :=
+  sq_eq_one_iff.mp
+    (mulpolar_at_one p ▸ iter_conv_one_requires_fixed (fun s => s * p s ^ 2) hT s hs hconv)
+
+end FixedPointRequirement
 
 end Table3MatrixCert

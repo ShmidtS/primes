@@ -642,6 +642,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `sos_p5_identity`, `sos_zero_overshoot_p5`, `sos_p5_strict_inside`, `sos_p5_bf16_margin` | **SOS-полином без перелёта (20a):** s·(7/2−15s/2+5s²)² − 1 = (s−1)/4·[(10s²−10s+7/4)²+30(s−1/6)²+5/48] ⇒ ≤ 1 на (0,1], строго < 1 внутри; запас BF16 (1−ε)¹⁰ ≥ 1−10ε | proved |
   | `p5_below_one_of_half_lt`, `p5_map_deriv_at_one`, `p5_step_away_from_one` | **ОПРОВЕРЖЕНИЕ 20a:** полином 7/2−15s/2+5s² не ортогонализует: p(s)<1 на (½,1), шаг отталкивает от 1, производная карты в s=1 равна 6>1 (неустойчиво); «нет перелёта» ≠ «ортогонализация» | proved |
   | `t2_identity`, `t2_zero_overshoot`, `t2_above_one_of_lt`, `t2_strict_inside`, `t2_map_deriv_at_one` | **Taylor-2 — корректный нуль-перелётный ортогонализующий полином (20f):** p=(15−10s+3s²)/8: s·p²−1 = (s−1)³(9s²−33s+64)/64 ⇒ ≤1 на (0,1]; p>1 при s<1 (подъём); map'(1)=0 (квадратичная сходимость); 4 шага из 0.1 | proved |
+  | `iter_conv_one_requires_fixed`, `mulpolar_at_one`, `mulpolar_iter_fixed_iff` | **Сходимость к 1 требует p(1)=±1 (20t):** итерации непрерывного T сходятся к 1 ⇒ T 1 = 1; для s ← s·p(s)² это ⇔ p 1 = ±1; Remez-схемы с p₀(1)=1.274 как итератор не сходятся | proved |
 
 ## Hagi/Pretraining/
 
