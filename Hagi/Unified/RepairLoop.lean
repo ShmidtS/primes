@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Hagi.Model.SoftmaxPerturb
 
 /-!
 # RepairLoop — цикл ремонта забывания: блоки растут, наихудшая CE не растёт
@@ -555,6 +556,25 @@ theorem tol_cost_proportional {n : ℕ} (c D : ℝ) (u δ : Fin n → ℝ)
           Finset.sum_congr rfl fun j _ => by ring
     _ = c * ∑ j, u j * δ j := by rw [Finset.mul_sum]
     _ = c * D := by rw [hD]
+
+/-- **Чувствительность CE к забыванию — константа `L_ce = 2·g`:** если сдвиг логитов
+от забывания на долю `δ` ограничен `|h_i| ≤ g·δ` (`g` — передача памяти в логит:
+норма выходной проекции на состояние), то по `ce_lipschitz_inf_two` `|ΔCE| ≤ (2·g)·δ`;
+подставляя в `tol_uniform_suffices` с `L = 2·g`: допуск `δ = ε/(2·g)` достаточен, и он
+обратно пропорционален передаче — более влиятельная память требует более частого реплея. -/
+theorem forget_to_ce {V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
+    (y : V) (z h : V → ℝ) (g δ : ℝ) (hb : ∀ i, |h i| ≤ g * δ) :
+    |Hagi.Model.SoftmaxPerturb.ceOneHot y (fun i => z i + h i) -
+      Hagi.Model.SoftmaxPerturb.ceOneHot y z| ≤ (2 * g) * δ := by
+  have := Hagi.Model.SoftmaxPerturb.ce_lipschitz_inf_two y z h (g * δ) hb
+  nlinarith
+
+/-- Итог: бюджет качества `ε` при передаче `g` обеспечивается допуском `ε/(2·g)`. -/
+theorem tol_from_logit_gain {n : ℕ} (g ε : ℝ) (hg : 0 < g) (hε : 0 ≤ ε)
+    (u δ d : Fin n → ℝ) (hu : ∀ j, 0 ≤ u j) (hsum : ∑ j, u j = 1) (hd : ∀ j, 0 ≤ δ j)
+    (hstep : ∀ j, d j ≤ (2 * g) * δ j) (htol : ∀ j, δ j ≤ ε / (2 * g)) :
+    ∑ j, u j * d j ≤ ε :=
+  tol_uniform_suffices (2 * g) ε (by linarith) hε u δ d hu hsum hd hstep htol
 
 end ForgettingTol
 
