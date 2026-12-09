@@ -931,6 +931,53 @@ theorem sos_p5_bf16_margin (ε : ℝ) (hε : 0 < ε) (hε1 : ε < 1) :
     norm_num at this ⊢
     linarith
 
+/-- **Полином `p5` НЕ ортогонализует:** `p(s) < 1` на `(½, 1)`, поэтому итерация
+`s ↦ s·p(s)²` отталкивается от `1`, а не притягивается: «нет перелёта» выполнено, но
+сходимости к `1` нет. Численно (HAGI_v2 §24.18): после 5 шагов спектр в `[0.35, 0.79]`. -/
+theorem p5_below_one_of_half_lt (s : ℝ) (hh : 1 / 2 < s) (h1 : s < 1) :
+    (7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2 < 1 := by
+  have e : (7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2 - 1 = 5 * (s - 1) * (s - 1 / 2) := by ring
+  have h1' : s - 1 < 0 := by linarith
+  have h2' : 0 < s - 1 / 2 := by linarith
+  have hlt : (s - 1) * (s - 1 / 2) < 0 := mul_neg_of_neg_of_pos h1' h2'
+  nlinarith [hlt]
+
+/-- Производная карты `s ↦ s·p5(s)²` в фиксированной точке `s = 1` равна `6 > 1`. -/
+theorem p5_map_deriv_at_one :
+    deriv (fun s : ℝ => s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2) 1 = 6 := by
+  have h : (fun s : ℝ => s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2) =
+      fun s => 25 * s ^ 5 - 75 * s ^ 4 + (365 / 4) * s ^ 3 - (105 / 2) * s ^ 2 + (49 / 4) * s := by
+    funext s; ring
+
+  have h1 : HasDerivAt (fun s : ℝ => 25 * s ^ 5) (125 : ℝ) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul (25 : ℝ) using 1 <;> norm_num
+  have h2 : HasDerivAt (fun s : ℝ => -75 * s ^ 4) (-300 : ℝ) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 4).const_mul (-75 : ℝ) using 1 <;> norm_num
+  have h3 : HasDerivAt (fun s : ℝ => (365 / 4) * s ^ 3) ((1095 / 4 : ℝ)) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((365 : ℝ) / 4) using 1 <;> norm_num
+  have h4 : HasDerivAt (fun s : ℝ => -(105 / 2) * s ^ 2) (-105 : ℝ) 1 := by
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 2).const_mul (-(105 : ℝ) / 2) using 1 <;> norm_num
+  have h5 : HasDerivAt (fun s : ℝ => (49 / 4) * s) ((49 / 4 : ℝ)) 1 := by
+    convert (hasDerivAt_id (1 : ℝ)).const_mul ((49 : ℝ) / 4) using 1 <;> norm_num
+  have hd : HasDerivAt (fun s : ℝ => s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2) 6 1 := by
+    convert h1.add (h2.add (h3.add (h4.add h5))) using 1
+    · funext s; simp only [Pi.add_apply]; ring_nf
+    · norm_num
+  exact hd.deriv
+
+/-- **Неустойчивость:** `s₀ ∈ (½, 1)` ⇒ после одного шага `s₁ = s₀·p(s₀)² < s₀`. -/
+theorem p5_step_away_from_one (s : ℝ) (hh : 1 / 2 < s) (h1 : s < 1) :
+    s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 < s := by
+  have hp : (7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2 < 1 := p5_below_one_of_half_lt s hh h1
+  have hp0 : 0 < (7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2 := by
+    have e : (7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2 = 5 * (s - 3 / 4) ^ 2 + 11 / 16 := by ring
+    rw [e]; positivity
+  have hsq : ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 < 1 :=
+    by have := (sq_lt_sq₀ hp0.le (by norm_num : (0:ℝ) ≤ 1)).mpr hp; simpa using this
+  have hs : 0 < s := by linarith
+  calc s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 < s * 1 := mul_lt_mul_of_pos_left hsq hs
+    _ = s := mul_one s
+
 end ZeroOvershootP5
 
 end Table3MatrixCert
