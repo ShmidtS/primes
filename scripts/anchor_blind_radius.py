@@ -51,5 +51,27 @@ def main() -> None:
               f"invisible admissions at tau=0.25: {invisible_admissions(r, 0.25)}")
 
 
+def bonferroni_factor(sig2: float, b: float, n: int, m_fixed: int = M_BONF, m_real: int = 1546,
+                      delta: float = DELTA) -> tuple[float, float, float]:
+    """Радиус при зафиксированной поправке (m_fixed) против требуемой (m_real).
+
+    Возвращает (r_fixed, r_real, ratio = r_real / r_fixed); по
+    RepairLoop.radius_mono_bonferroni радиус монотонен по L, значит ratio >= 1.
+    """
+    L_fixed = math.log(m_fixed / delta)
+    L_real = math.log(m_real / delta)
+    r_fixed = math.sqrt(2 * sig2 * L_fixed / n) + b * L_fixed / n
+    r_real = math.sqrt(2 * sig2 * L_real / n) + b * L_real / n
+    return r_fixed, r_real, r_real / r_fixed
+
+
+def _bonferroni_report(n: int = N_WINDOWS) -> None:
+    print(f"Bonferroni fixed at m={M_BONF} vs real m=1546, n={n}:")
+    for name, (sig2, b) in CASES.items():
+        rf, rr, k = bonferroni_factor(sig2, b, n)
+        print(f"  {name}: radius fixed={rf:.3f} required={rr:.3f} ratio={k:.2f}")
+
+
 if __name__ == "__main__":
     main()
+    _bonferroni_report()

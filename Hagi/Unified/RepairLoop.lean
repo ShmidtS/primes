@@ -837,6 +837,24 @@ theorem anchor_gate_not_before (c : ℕ → ℝ) (τ A : ℝ) (hτ : 0 < τ) (hA
   rw [mul_div_cancel₀ _ (ne_of_gt hτ)] at hm
   exact lt_of_le_of_lt hd hm
 
+/-- **Радиус запаса на шум растёт по числу сравнений.** Односторонний радиус
+`r(L) = √(2σ²L/n) + b·L/n` (`L = ln(m/δ)` — логарифм числа сравнений `m` в поправке
+Бонферрони) монотонно не убывает по `L ≥ 0`: чем больше доменов сравнивается, тем
+больше должен быть радиус. Если в коде `L` зафиксирована на `m₀ = 16`, а сравнивается
+`m = 1546` доменов, то реальный радиус занижен — гейт видит меньше, чем заявлено. -/
+theorem radius_mono_bonferroni (sig2 b n L1 L2 : ℝ) (hs : 0 ≤ sig2) (hb : 0 ≤ b)
+    (hn : 0 < n) (h1 : 0 ≤ L1) (hL : L1 ≤ L2) :
+    Real.sqrt (2 * sig2 * L1 / n) + b * L1 / n ≤ Real.sqrt (2 * sig2 * L2 / n) + b * L2 / n := by
+  have hs1 : 0 ≤ 2 * sig2 * L1 / n := div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hs) h1) (le_of_lt hn)
+  have h2n : 0 ≤ L2 := le_trans h1 hL
+  have hs2 : 0 ≤ 2 * sig2 * L2 / n := div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hs) h2n) (le_of_lt hn)
+  have hsq : 2 * sig2 * L1 / n ≤ 2 * sig2 * L2 / n := by
+    gcongr
+  have h1' : Real.sqrt (2 * sig2 * L1 / n) ≤ Real.sqrt (2 * sig2 * L2 / n) :=
+    Real.sqrt_le_sqrt hsq
+  have h2' : b * L1 / n ≤ b * L2 / n := by gcongr
+  linarith
+
 end ReplayPigeonhole
 
 end ReplayPeriod
