@@ -61,4 +61,59 @@ theorem sum_sgnc_four (a b c₁ d : Fin k) :
     rw [← Int.cast_zero, ← Int.cast_sum]
     exact_mod_cast h0
 
+
+/-- Локальная форма: поточечная сумма значений двух одинаковых индикаторов нулевая. -/
+theorem evec_add_self (a : Fin k) : evec a + evec a = 0 := by
+  apply funext
+  intro m
+  have h0 : (2 : ZMod 2) = 0 := by decide
+  simp only [Pi.add_apply, evec, ← two_mul]
+  split <;> simp [h0]
+
+/-- Сумма двух индикаторов в `ZMod 2` нулевая тогда и только тогда, когда индексы
+совпадают. -/
+theorem evec_two_eq_zero_iff (a b : Fin k) : evec a + evec b = 0 ↔ a = b := by
+  constructor
+  · intro h
+    by_contra hab
+    have hm := congrFun h a
+    simp only [Pi.zero_apply, Pi.add_apply, evec, ite_eq_left, ite_eq_right hab] at hm
+    exact absurd hm (by simpa)
+  · rintro rfl
+    exact evec_add_self a
+
+/-- Четыре индикатора в сумме дают нуль тогда и только тогда, когда индексы
+образуют две пары. -/
+theorem evec_four_eq_zero_iff (a b c₁ d : Fin k) :
+    evec a + evec b + evec c₁ + evec d = 0 ↔ (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁) := by
+  have step : ∀ x y z w : Fin k, x = y → evec x + evec y + evec z + evec w = evec z + evec w := by
+    intro x y z w hxy
+    subst hxy
+    rw [add_assoc, evec_add_self, zero_add]
+  constructor
+  · intro h
+    by_cases hab : a = b
+    · rw [step a b c₁ d hab] at h
+      exact Or.inl ⟨hab, (evec_two_eq_zero_iff c₁ d).mp h⟩
+    · by_cases hac : a = c₁
+      · have hp : evec a + evec b + evec c₁ + evec d = evec a + evec c₁ + evec b + evec d := by ring
+        rw [hp, step a c₁ b d hac] at h
+        exact Or.inr (Or.inl ⟨hac, (evec_two_eq_zero_iff b d).mp h⟩)
+      · by_cases had : a = d
+        · have hp : evec a + evec b + evec c₁ + evec d = evec a + evec d + evec b + evec c₁ := by ring
+          rw [hp, step a d b c₁ had] at h
+          exact Or.inr (Or.inr ⟨had, (evec_two_eq_zero_iff b c₁).mp h⟩)
+        · exfalso
+          have hm : (1 : ZMod 2) = 0 := by
+            have hc := congrFun h a
+            simpa only [Pi.zero_apply, Pi.add_apply, evec, ite_eq_left, ite_eq_right hab, ite_eq_right hac,
+              ite_eq_right had, add_zero, add_zero] using hc
+          exact absurd hm (by simp)
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · rw [step a a c₁ c₁ rfl]; exact evec_add_self c₁
+    · have hp : evec a + evec b + evec a + evec b = evec a + evec a + evec b + evec b := by ring
+      rw [hp, step a a b b rfl]; exact evec_add_self b
+    · have hp : evec a + evec b + evec b + evec a = evec a + evec a + evec b + evec b := by ring
+      rw [hp, step a a b b rfl]; exact evec_add_self b
+
 end Hagi.Probability
