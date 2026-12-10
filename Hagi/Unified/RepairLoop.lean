@@ -1208,6 +1208,19 @@ theorem clip_misses_concentrated (k : ℕ) (hk : 0 < k) (r : ℝ) (hr : 0.25 ≤
     linarith
   · field_simp
 
+/-- **«Принять с локальной защитой» доминирует «откатеть всё», когда вред
+сосредоточен.** Полная цель — сумма CE по старым доменам плюс вес `lam` на CE
+нового. Откат: цель равна `base`. Приём с локальной защитой жертв: на доменах вне
+`H` выигрыш `g i ≥ 0` (CE падает), на жертвах `H` остаточный вред `h i ≥ 0` после
+защиты, новый домен даёт выигрыш `lam·gnew ≥ 0`, защита стоит `c ≥ 0`. Если
+`∑_{i∉H} g i + lam·gnew > c + ∑_{i∈H} h i`, принять с защитой строго лучше отката. -/
+theorem accept_with_protection_dominates {D : Type*} [DecidableEq D] [Fintype D]
+    (H : Finset D) (g h : D → ℝ) (lam gnew c base : ℝ)
+    (hg : ∀ i, 0 ≤ g i) (hh : ∀ i, 0 ≤ h i) (hlam : 0 ≤ lam) (hgnew : 0 ≤ gnew) (hc : 0 ≤ c)
+    (hcond : ∑ i ∈ Hᶜ, g i + lam * gnew > c + ∑ i ∈ H, h i) :
+    base - (∑ i ∈ Hᶜ, g i + lam * gnew) + c + ∑ i ∈ H, h i < base := by
+  linarith [hcond]
+
 end ReplayPigeonhole
 
 end ReplayPeriod

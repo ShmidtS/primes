@@ -1072,6 +1072,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `concentratedHarm` | **Профиль сосредоточенного вреда (20aw):** половина окон +10 нат, половина 0 | def |
   | `concentratedHarm_eq` | **Профиль равен 10 на первой половине, 0 на второй (20aw)** | proved |
   | `clip_misses_concentrated` | **Клип-проверка пропускает сосредоточенный вред (20aw):** harm = 1/2 − r ≤ 0.25 при r ≥ 0.25, хотя доля окон с вредом > 2 нат равна 1/2 | proved |
+  | `accept_with_protection_dominates` | **Принять с локальной защитой доминирует откат (20ax):** если ∑_{i∉H} g i + lam·gnew > c + ∑_{i∈H} h i, то принять с защитой жертвы строго лучше отката всего приёма | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |
