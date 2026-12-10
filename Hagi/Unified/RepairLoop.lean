@@ -1122,6 +1122,29 @@ theorem alternation_fixed_point (c w x η : ℝ) (hη0 : η ≠ 0) (hη : η ≠
   · field_simp
     ring
 
+/-- **Неподвижная точка смешанного потока.** Если доля `p` шагов идёт по «холодной»
+функции (к `c`), а `1 − p` — по «тёплой» (к `w`), средний поток
+`x ↦ x − η·(p·(x − c) + (1 − p)·(x − w))` при `η ≠ 0` имеет единственную неподвижную
+точку `x* = p·c + (1 − p)·w`. -/
+theorem mixed_flow_fixed_point (c w x η p : ℝ) (hp : p + (1 - p) = 1) (hη : η ≠ 0)
+    (h : x - η * (p * (x - c) + (1 - p) * (x - w)) = x) :
+    x = p * c + (1 - p) * w := by
+  have hz : η * (p * (x - c) + (1 - p) * (x - w)) = 0 := by linarith [h]
+  have hinner : p * (x - c) + (1 - p) * (x - w) = 0 := by
+    exact (mul_eq_zero.1 hz).resolve_left hη
+  have hexpand : (p + (1 - p)) * x = p * c + (1 - p) * w := by linarith [hinner]
+  rw [hp] at hexpand
+  linarith [hexpand]
+
+/-- **Вред по «тёплой» функции квадратичен по доле холодных шагов.** В неподвижной
+точке смешанного потока `L_w(x*) − L_w(w) = (p²/2)·(c − w)²`: доля `p = 1/K` холодных
+шагов даёт вред `1/(2K²)` от квадрата расстояния между оптимумами. -/
+theorem mixed_flow_harm (c w p : ℝ) :
+    (1 / 2 : ℝ) * ((p * c + (1 - p) * w) - w) ^ 2 = (p ^ 2 / 2) * (c - w) ^ 2 := by
+  have h : (p * c + (1 - p) * w) - w = p * (c - w) := by ring
+  rw [h]
+  ring
+
 end ReplayPigeonhole
 
 end ReplayPeriod
