@@ -973,6 +973,50 @@ theorem clipc_var_le (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (hn : n ≠ 0) (z : Fin 
   rw [hL, hR] at hpair_le
   exact le_of_mul_le_mul_left hpair_le hpos
 
+/-- Односторонний клип сверху: `minc c x = min c x` (в коде — `clip(d, None, c)`). -/
+def minc (c x : ℝ) : ℝ := min c x
+
+theorem minc_mono (c : ℝ) : Monotone (minc c) := fun a b h => min_le_min le_rfl h
+
+/-- **Односторонний клип 1-Липшицев** (без условия на знак `c`). -/
+theorem minc_lipschitz (c a b : ℝ) : |minc c a - minc c b| ≤ |a - b| := by
+  have key : ∀ a b : ℝ, a ≤ b → minc c b - minc c a ≤ b - a := by
+    intro a b h
+    by_cases hb : b ≤ c
+    · unfold minc
+      simp only [min_eq_right hb, min_eq_right (h.trans hb)]
+      linarith [h]
+    · by_cases ha : a ≤ c
+      · unfold minc
+        simp only [min_eq_left (le_of_lt (not_le.mp hb)), min_eq_right ha]
+        linarith
+      · unfold minc
+        simp only [min_eq_left (le_trans (le_of_lt (not_le.mp ha)) h),
+          min_eq_left (le_of_lt (not_le.mp ha))]
+        linarith [h]
+  rcases lt_or_ge a b with h | h
+  · rw [abs_of_nonpos (sub_nonpos.2 (minc_mono c h.le)), abs_of_nonpos (sub_nonpos.2 h.le)]
+    have := key a b h.le
+    linarith
+  · rw [abs_of_nonneg (sub_nonneg.2 (minc_mono c h)), abs_of_nonneg (sub_nonneg.2 h)]
+    exact key b a h
+
+/-- **Односторонний клип не увеличивает выборочную дисперсию.** -/
+theorem minc_var_le (c : ℝ) (n : ℕ) (hn : n ≠ 0) (z : Fin n → ℝ) :
+    ∑ i, (minc c (z i) - (∑ k, minc c (z k)) / n) ^ 2 ≤
+      ∑ i, (z i - (∑ k, z k) / n) ^ 2 := by
+  have hpair_le : ∑ i, ∑ j, (minc c (z i) - minc c (z j)) ^ 2 ≤ ∑ i, ∑ j, (z i - z j) ^ 2 := by
+    apply Finset.sum_le_sum
+    intro i _
+    apply Finset.sum_le_sum
+    intro j _
+    exact sq_le_sq.mpr (minc_lipschitz c (z i) (z j))
+  have hL := sum_pair_sq n hn (fun i => minc c (z i))
+  have hR := sum_pair_sq n hn z
+  have hpos : (0 : ℝ) < 2 * n := by positivity
+  rw [hL, hR] at hpair_le
+  exact le_of_mul_le_mul_left hpair_le hpos
+
 end ReplayPigeonhole
 
 end ReplayPeriod

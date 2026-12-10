@@ -1054,6 +1054,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `clipc_sub_le` | **Ширина после клипа не растёт (20af):** a ≤ b ⇒ clip b − clip a ≤ b − a | proved |
   | `clipc_lipschitz` | **Клип 1-Липшицев (20af):** |clip a − clip b| ≤ |a − b| (c ≥ 0) | proved |
   | `clipc_var_le` | **Клип не увеличивает выборочную дисперсию (20af):** Σ(clip zᵢ − avg)² ≤ Σ(zᵢ − avg)² — посылка radius_clip_le закрыта | proved |
+  | `minc` | **Односторонний клип сверху (20af):** minc c x = min c x — clip(d, None, c) в коде | def |
+  | `minc_mono` | **Односторонний клип монотонен (20af)** | proved |
+  | `minc_lipschitz` | **Односторонний клип 1-Липшицев (20af):** |min c a − min c b| ≤ |a − b|, без условия на c | proved |
+  | `minc_var_le` | **Односторонний клип не увеличивает выборочную дисперсию (20af):** Σ(min c zᵢ − avg)² ≤ Σ(zᵢ − avg)² | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |
