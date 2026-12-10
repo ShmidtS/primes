@@ -1032,6 +1032,32 @@ theorem unprotected_grows {D : Type*} [DecidableEq D] [Fintype D]
   rw [hset, Finset.card_union_of_disjoint]
   exact Finset.disjoint_right.2 fun x hx hxc => absurd (hR hx) (Finset.mem_compl.1 hxc)
 
+/-- `2·Σ_{t<T} t = T·(T−1)` — без деления, поэтому не нужна чётность. -/
+theorem two_mul_sum_fin (T : ℕ) : 2 * (∑ t : Fin T, (t : ℝ)) = (T : ℝ) * ((T : ℝ) - 1) := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [Fin.sum_univ_eq_sum_range, Finset.sum_range_succ]
+    rw [Fin.sum_univ_eq_sum_range] at ih
+    push_cast
+    linarith
+
+/-- **Квадратичная цена роста модели на домен.** Если размер после `t` приёмов
+`s₀ + t·δ` (каждый домен добавляет `δ`), а стоимость приёма пропорциональна размеру
+(`κ·s`), то совокупная стоимость первых `T` приёмов равна
+`κ·T·s₀ + κ·δ·T(T−1)/2` — квадратична по `T`, тогда как при постоянном размере
+линейна (`κ·T·s₀`). -/
+theorem cumulative_cost_quadratic (s0 δ κ : ℝ) (T : ℕ) :
+    ∑ t : Fin T, κ * (s0 + t * δ) =
+      κ * T * s0 + κ * δ * ((T : ℝ) * ((T : ℝ) - 1)) / 2 := by
+  have hn := two_mul_sum_fin T
+  simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
+    nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+  rw [← Finset.sum_mul]
+  have hcast : ((T : ℕ) : ℝ) = (T : ℝ) := by norm_cast
+  rw [hcast, ← hn]
+  field_simp
+
 end ReplayPigeonhole
 
 end ReplayPeriod

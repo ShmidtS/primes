@@ -1059,6 +1059,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `minc_lipschitz` | **Односторонний клип 1-Липшицев (20af):** |min c a − min c b| ≤ |a − b|, без условия на c | proved |
   | `minc_var_le` | **Односторонний клип не увеличивает выборочную дисперсию (20af):** Σ(min c zᵢ − avg)² ≤ Σ(zᵢ − avg)² | proved |
   | `unprotected_grows` | **Откатанные выпадают из защиты (20ag):** (P \ R)ᶜ = Pᶜ ∪ R, |(P \ R)ᶜ| = |Pᶜ| + |R| — незащищённых не убывает, растёт на каждый откат | proved |
+  | `two_mul_sum_fin` | **2·Σ_{t<T} t = T·(T−1) (20ah)** | proved |
+  | `cumulative_cost_quadratic` | **Квадратичная цена роста модели на домен (20ah):** размер s₀ + t·δ, стоимость κ·s ⇒ Σ = κ·T·s₀ + κ·δ·T(T−1)/2; в цикле интервал приёма 3 → 12 мин по октителям книги | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |
