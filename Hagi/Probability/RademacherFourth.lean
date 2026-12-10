@@ -116,4 +116,19 @@ theorem evec_four_eq_zero_iff (a b c₁ d : Fin k) :
     · have hp : evec a + evec b + evec b + evec a = evec a + evec a + evec b + evec b := by ring
       rw [hp, step a a b b rfl]; exact evec_add_self b
 
+
+/-- **Четвёртый момент в форме пар.** Усреднённое по знакам произведение четырёх
+координатных знаков равно единице ровно когда индексы разбиваются на две пары
+равных, и нулю иначе. -/
+theorem avg_sgnc_four (a b c₁ d : Fin k) (hk : k ≠ 0) :
+    (∑ c : Fin k → ZMod 2, sgnc c a * sgnc c b * sgnc c c₁ * sgnc c d) / (2 : ℝ) ^ k =
+      if (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁) then 1 else 0 := by
+  rw [sum_sgnc_four]
+  by_cases h : evec a + evec b + evec c₁ + evec d = 0
+  · have hp : (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁) :=
+      (evec_four_eq_zero_iff a b c₁ d).mp h
+    rw [if_pos h, if_pos hp, div_self (show (2 : ℝ) ^ k ≠ 0 by positivity)]
+  · have hp : ¬ ((a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁)) := fun hp => h ((evec_four_eq_zero_iff a b c₁ d).mpr hp)
+    rw [if_neg h, if_neg hp, zero_div]
+
 end Hagi.Probability
