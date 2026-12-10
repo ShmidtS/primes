@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Model.SoftmaxPerturb
+import Hagi.Architecture.GpmBasisMerge
 
 /-!
 # RepairLoop — цикл ремонта забывания: блоки растут, наихудшая CE не растёт
@@ -1220,6 +1221,23 @@ theorem accept_with_protection_dominates {D : Type*} [DecidableEq D] [Fintype D]
     (hcond : ∑ i ∈ Hᶜ, g i + lam * gnew > c + ∑ i ∈ H, h i) :
     base - (∑ i ∈ Hᶜ, g i + lam * gnew) + c + ∑ i ∈ H, h i < base := by
   linarith [hcond]
+
+/-- **Следствие: принять с GPM-защитой жертвы.** Если вред сосредоточен на `H` и
+защита жертвы — GPM-проекция шага (по
+`Hagi.Architecture.GpmBasisMerge.gpm_step_invariant_on_span` выход на защищённом
+span не меняется, то есть остаточный вред `h i = 0` на `H`), условие доминирования
+упрощается: выигрыш на остальных и на новом домене больше цены защиты `c` (по
+`gpm_step_cost_rank_k` — `O(k·d)` на строку). Тогда «принять с защитой» строго лучше
+отката всего приёма. -/
+theorem accept_with_gpm_protection {D : Type*} [DecidableEq D] [Fintype D]
+    (H : Finset D) (g : D → ℝ) (lam gnew c base : ℝ)
+    (hg : ∀ i, 0 ≤ g i) (hlam : 0 ≤ lam) (hgnew : 0 ≤ gnew) (hc : 0 ≤ c)
+    (hcond : ∑ i ∈ Hᶜ, g i + lam * gnew > c) :
+    base - (∑ i ∈ Hᶜ, g i + lam * gnew) + c < base := by
+  have hzero : ∑ i ∈ H, (0 : ℝ) = 0 := Finset.sum_const_zero
+  have h := accept_with_protection_dominates H g (fun _ => (0 : ℝ)) lam gnew c base
+    hg (fun _ => le_rfl) hlam hgnew hc (by simp [hcond])
+  simpa [hzero] using h
 
 end ReplayPigeonhole
 
