@@ -1262,6 +1262,30 @@ theorem lone_harm_unbounded (s : ℕ) (hs : 2 ≤ s) (h : ℝ) (hh : 0 < h) (T :
   push_cast
   ring
 
+/-- **Восстановление ограничивает накопление одиночного вреда.** Если каждый приём
+добавляет вред ≤ `h`, а после приёма доля `r ∈ (0, 1]` накопленного вреда
+восстанавливается, то остаточный вред после `T` приёмов удовлетворяет рекуррентности
+`H_{t+1} ≤ (1 − r)·H_t + h` и потому `H_T ≤ h / r` — **ограничен**, в отличие от
+`lone_harm_accumulates` (без восстановления `r = 0`). -/
+theorem lone_harm_bounded_of_recovery (h r : ℝ) (hh : 0 ≤ h) (hr0 : 0 < r) (hr1 : r ≤ 1) (T : ℕ)
+    (H : ℕ → ℝ) (h0 : H 0 = 0)
+    (hrec : ∀ t, H (t + 1) ≤ (1 - r) * H t + h) :
+    H T ≤ h / r := by
+  have key : ∀ t : ℕ, H t ≤ h / r := by
+    intro t
+    induction t with
+    | zero => simp [h0, div_nonneg hh hr0.le]
+    | succ t ih =>
+      have h2 : (1 - r) * (h / r) + h = h / r := by field_simp; ring
+      have hstep : (1 - r) * H t + h ≤ (1 - r) * (h / r) + h := by
+        gcongr <;> linarith [hr1]
+      have h1 : H (t + 1) ≤ h / r := by
+        have := le_trans (hrec t) hstep
+        rw [h2] at this
+        exact this
+      exact h1
+  exact key T
+
 end ReplayPigeonhole
 
 end ReplayPeriod
