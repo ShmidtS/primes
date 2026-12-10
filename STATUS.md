@@ -1077,6 +1077,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `lone_harm_accumulates` | **Одиночный вред накапливается без защиты (20ay):** ≤ (s−1) жертв с вредом h на приём ⇒ суммарный вред ≤ (s−1)·h·T, линейно по T | proved |
   | `lone_harm_unbounded` | **Линейность не ограничена (20ay):** Σ (s−1)·h = T·(s−1)·h | proved |
   | `lone_harm_bounded_of_recovery` | **Восстановление ограничивает накопление (20az):** H_{t+1} ≤ (1−r)·H_t + h, H_0 = 0 ⇒ H_T ≤ h/r | proved |
+  | `genomeFitness` | **Фитнес генома (20bd):** -CE_new - w·CE_old - λ·cost | def |
+  | `fitness_blind_to_retention` | **Фитнес без удержания слеп к забыванию (20bd):** при w = 0 не зависит от CE_old | proved |
+  | `fitness_retention_pareto` | **Парето по забыванию (20bd):** при w > 0 и равных CE_new/цене геном с меньшим CE_old строго лучше | proved |
+  | `fitness_retention_tradeoff` | **Граница обмена (20bd):** выигрыш δ на новом не окупает вред Δ старым, если w·Δ > δ | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |

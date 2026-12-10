@@ -1286,6 +1286,34 @@ theorem lone_harm_bounded_of_recovery (h r : ℝ) (hh : 0 ≤ h) (hr0 : 0 < r) (
       exact h1
   exact key T
 
+/-- Фитнес генома: `-CE_new - w·CE_old - λ·cost` (меньше CE — лучше). -/
+def genomeFitness (w lam ceNew ceOld cost : ℝ) : ℝ := -ceNew - w * ceOld - lam * cost
+
+/-- **Фитнес без слагаемого удержания слеп к забыванию.** При `w = 0` значение фитнеса
+не зависит от `CE_old` — геном с любым, сколь угодно большим вредом старым доменам
+оценивается так же, как с нулевым вредом. -/
+theorem fitness_blind_to_retention (lam ceNew cost o1 o2 : ℝ) :
+    genomeFitness 0 lam ceNew o1 cost = genomeFitness 0 lam ceNew o2 cost := by
+  unfold genomeFitness
+  ring
+
+/-- **С удержанием — Парето по забыванию.** При `w > 0`, равных `CE_new` и цене геном
+с строго меньшим `CE_old` строго лучше. -/
+theorem fitness_retention_pareto (w lam ceNew c o1 o2 : ℝ) (hw : 0 < w)
+    (h : o1 < o2) :
+    genomeFitness w lam ceNew o2 c < genomeFitness w lam ceNew o1 c := by
+  unfold genomeFitness
+  nlinarith [mul_lt_mul_of_pos_left h hw]
+
+/-- **Граница компромисса.** Геном `A` выучивает новый чанк лучше на `δ`, но вредит
+старым на `Δ`; геном `B` — без вреда и без выигрыша. При `w·Δ > δ` геном `A` хуже:
+вес удержания задаёт обмен «нат на новом» на «нат на старом». -/
+theorem fitness_retention_tradeoff (w lam cB δ Δ : ℝ) (hw : 0 < w)
+    (hδ : 0 < δ) (hΔ : δ < w * Δ) :
+    genomeFitness w lam (cB - δ) (cB + Δ) cB < genomeFitness w lam cB cB cB := by
+  unfold genomeFitness
+  nlinarith [hΔ]
+
 end ReplayPigeonhole
 
 end ReplayPeriod
