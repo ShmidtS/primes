@@ -1145,6 +1145,26 @@ theorem mixed_flow_harm (c w p : ℝ) :
   rw [h]
   ring
 
+/-- **Слепота гейта к незащищённым.** Если гейт проверяет только домены из `P`, а
+приём вредит в точности доменам из `H`, то вред не обнаружен ровно тогда, когда
+`H ⊆ Pᶜ` (ни один повреждённый домен не проверяется). -/
+theorem blind_to_unprotected {D : Type*} [DecidableEq D] [Fintype D] (P H : Finset D) :
+    H ⊆ Pᶜ ↔ ∀ x ∈ H, x ∉ P := by
+  constructor
+  · intro h x hx; exact Finset.mem_compl.1 (h hx)
+  · intro h x hx; exact Finset.mem_compl.2 (h x hx)
+
+/-- Если вред нанесён только откатанным (`H ⊆ R ⊆ P`), то после приёма он весь
+лежит в незащищённом множестве `(P \ R)ᶜ`: гейт, проверяющий только `P \ R`,
+этот вред не видит. -/
+theorem harm_on_rolled_back_blind {D : Type*} [DecidableEq D] [Fintype D]
+    (P R H : Finset D) (hRP : R ⊆ P) (hHR : H ⊆ R) :
+    H ⊆ (P \ R)ᶜ := by
+  intro x hx
+  rw [Finset.mem_compl, Finset.mem_sdiff]
+  rintro ⟨_hxP, hxR⟩
+  exact hxR (hHR hx)
+
 end ReplayPigeonhole
 
 end ReplayPeriod

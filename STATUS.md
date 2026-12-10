@@ -1067,6 +1067,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `alternation_fixed_point` | **Неподвижная точка чередования двух целевых функций (20ao):** x ↦ (1−η)²x + η(1−η)(c+w) + η²w ⇒ x* = ((1−η)c + w)/(2−η) — выпуклая комбинация c и w; при η → 0 — середина | proved |
   | `mixed_flow_fixed_point` | **Неподвижная точка смешанного потока (20as):** доля p холодных шагов ⇒ x* = p·c + (1−p)·w | proved |
   | `mixed_flow_harm` | **Вред квадратичен по доле холодных шагов (20as):** L_w(x*) − L_w(w) = (p²/2)(c − w)²; при p = 1/K — 1/(2K²) | proved |
+  | `blind_to_unprotected` | **Слепота гейта к незащищённым (20at):** вред H не обнаружен ⇔ H ⊆ Pᶜ | proved |
+  | `harm_on_rolled_back_blind` | **Вред на откатанных невидим (20at):** H ⊆ R ⊆ P ⇒ H ⊆ (P \ R)ᶜ | proved |
   | `replay_period_iff`, `replay_period_antitone_beta` | **Период реплея (19h):** остаточная доля записи (1 − β)ᵗ ≤ δ ⇔ t ≥ log δ / log(1 − β); период сокращается с ростом β — быстрое забывание требует частого повтора (по `gdn2_forget_pow`) | proved |
   | `forgetting`, `forgetting_split`, `replay_period_interference_cap`, `forgetting_unbounded_of_interference` | **Забывание = затухание + интерференция (19i):** F(t) = (1 − (1−β)ᵗ) + κ·u·t; раздельный допуск F ≤ δD + δI; интерференция задаёт жёсткий потолок периода t ≤ δI/(κ·u); при u > 0 забывание не ограничено, как бы ни был част реплей | proved |
   | `interference_kappa_via_projection`, `interference_zero_of_full_protection` | **Цена интерференции из GPM-проекции (19j):** κ·u ≤ L·u·ρ_lost·G2 при κ ≤ L·ρ_lost·G2 (u ≥ 0); при ρ_lost = 0 цена такта равна нулю — потолок периода исчезает, реплей нужен только против затухания | proved |
