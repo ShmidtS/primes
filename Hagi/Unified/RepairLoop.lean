@@ -1098,6 +1098,30 @@ theorem cross_objective_harm_of_nonpos (n : ℕ) (x w g : EuclideanSpace ℝ (Fi
   have hmul : η * (⟪x - w, g⟫_ℝ) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hη h
   nlinarith [e, hmul, hsq]
 
+/-- **Неподвижная точка чередования двух целевых функций.** Чередование градиентных
+шагов с шагом `η` по `L_c(x) = ½‖x − c‖²` («холодная») и `L_w(x) = ½‖x − w‖²`
+(«тёплая») за два шага даёт `x ↦ (1−η)²·x + η(1−η)(c + w) + η²·w`. При `η ≠ 0, 2`
+единственная неподвижная точка — `x* = ((1−η)·c + w)/(2 − η) = α·c + β·w`, где
+`α = (1−η)/(2−η)`, `β = 1/(2−η)` — выпуклая комбинация `c` и `w` с **положительными**
+весами при `η < 1`. Чередование с «чужой» функцией сходится к компромиссу между
+ними (при `η → 0` — к середине `(c + w)/2`), а не к оптимуму `w` «тёплой» функции,
+по которой судит гейт. -/
+theorem alternation_fixed_point (c w x η : ℝ) (hη0 : η ≠ 0) (hη : η ≠ 2)
+    (h : (1 - η) ^ 2 * x + η * (1 - η) * (c + w) + η ^ 2 * w = x) :
+    x = ((1 - η) * c + w) / (2 - η) ∧
+      (1 - η) / (2 - η) + 1 / (2 - η) = 1 := by
+  have hden : (2 - η : ℝ) ≠ 0 := sub_ne_zero.mpr (Ne.symm hη)
+  have hkey : η * (2 - η) * x = η * ((1 - η) * c + w) := by
+    linear_combination -(h)
+  have hx : (2 - η) * x = (1 - η) * c + w := by
+    have h' : η * ((2 - η) * x) = η * ((1 - η) * c + w) := by simpa only [mul_assoc] using hkey
+    exact mul_left_cancel₀ hη0 h'
+  refine ⟨?_, ?_⟩
+  · field_simp
+    linarith [hx]
+  · field_simp
+    ring
+
 end ReplayPigeonhole
 
 end ReplayPeriod
