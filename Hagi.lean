@@ -487,6 +487,7 @@ import Hagi.Optimization.PLConvergence
 import Hagi.Optimization.NeuronAlloc
 import Hagi.Optimization.LRSchedule
 import Hagi.Optimization.LastIterateConvex
+import Hagi.Optimization.IndivisibleSmooth
 import Hagi.Optimization.LastIterateBound
 import Hagi.Optimization.DREAM
 import Hagi.Optimization.SubspaceGrowth

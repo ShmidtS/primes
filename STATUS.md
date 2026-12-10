@@ -529,6 +529,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `diag_max_residual_bounds` | `max_i |(XXᵀ−I) ii| ≤ ε ⇒ σ_i² ≥ 1 − ε` (диагональный случай) | proved |
   | `opnorm_residual_lower` | **общий случай**: `‖XXᵀ−I‖₂ ≤ ε ⇒ (1−ε)‖v‖² ≤ ‖Xᵀv‖²` для всех v (через `specNorm`) | proved |
 - [GraphDistanceRouting.lean](Hagi/Optimization/GraphDistanceRouting.lean) — в конечном графе G, где каждая вершина достигает целевой, носитель строки ядра кратчайших путей — нецелевые вершины, имеющие соседа ближе к цели. — `shorterNeighborFinset`, `dist_add_one_eq_of_mem_support`
+- [IndivisibleSmooth.lean](Hagi/Optimization/IndivisibleSmooth.lean) — **Производная по ценности — вероятность выбора.** Смещение ценности v i на малую величину меняет Φ со скоростью ∑ x, P(x) · x i, и это число лежит в [0, 1], если все планы имеют координаты в [0, 1]. — `marginal_mem`
 - [InexactContraction.lean](Hagi/Optimization/InexactContraction.lean) — при 0 < q < 1, ε ≥ 0, x_{k+1} ≤ q·x_k + ε, B > 0, x₀ ≤ B и q^K < (τ − ε/(1−q))/B: x_K < τ. — `inexact_contraction_halt`
 - [LRSchedule.lean](Hagi/Optimization/LRSchedule.lean) — для непустого конечного множества C и ε: polyWeights C eps неотрицательны и в сумме дают 1; при ε > 0 и C u < C w веса строго монотонны: вес u больше веса w. — `polyWeights_strict_mono`
 - [LastIterateBound.lean](Hagi/Optimization/LastIterateBound.lean) — шаг субградиентного спуска: для g ∈ ∂f(w), η ≥ 0: 2η(f w − f z) ≤ ‖w − z‖² − ‖(w − η•g) − z‖² + η²‖g‖² (нетривиальный ингредиент Eq. 1.5). — `one_step_descent`
