@@ -1165,6 +1165,49 @@ theorem harm_on_rolled_back_blind {D : Type*} [DecidableEq D] [Fintype D]
   rintro ⟨_hxP, hxR⟩
   exact hxR (hHR hx)
 
+/-- Профиль сосредоточенного вреда: половина окон +10 нат, половина без изменений. -/
+def concentratedHarm (n : ℕ) (i : ℕ) : ℝ := if (2 * i < n) then 10 else 0
+
+/-- `concentratedHarm` равен 10 ровно на первой половине и 0 на второй. -/
+theorem concentratedHarm_eq (k i : ℕ) :
+    concentratedHarm (2 * k) i = if i < k then 10 else 0 := by
+  unfold concentratedHarm
+  by_cases h : i < k
+  · simp [h, Nat.mul_lt_mul_left (by decide : (0:ℕ) < 2), h]
+  · simp [h]
+
+/-- **Клип-проверка пропускает сосредоточенный вред.** Для профиля «половина окон
++10, половина 0» (`n = 2k` окон) средний клипнутый в `[-1, 1]` вред равен `1/2`,
+отрицательный хвост равен `0`, поэтому клип-гейт даёт `harm = 1/2 − r ≤ 0.25` при
+любом `r ≥ 0.25`: вред не обнаружен, хотя доля окон с вредом больше 2 нат равна `1/2`. -/
+theorem clip_misses_concentrated (k : ℕ) (hk : 0 < k) (r : ℝ) (hr : 0.25 ≤ r) :
+    (∑ i ∈ Finset.range (2 * k), min 1 (max (-1) (concentratedHarm (2 * k) i))) / (2 * k) - r ≤
+        0.25 ∧
+      (∑ i ∈ Finset.range (2 * k), if 2 < concentratedHarm (2 * k) i then (1 : ℝ) else 0) /
+        (2 * k) = 1 / 2 := by
+  have hclip : ∀ i, min 1 (max (-1) (concentratedHarm (2 * k) i)) = if i < k then 1 else 0 := by
+    intro i
+    rw [concentratedHarm_eq]
+    split <;> norm_num
+  have hind : ∀ i, (if 2 < concentratedHarm (2 * k) i then (1 : ℝ) else 0) = if i < k then 1 else 0 := by
+    intro i
+    rw [concentratedHarm_eq]
+    split <;> norm_num
+  simp only [hclip, hind]
+  have hset : {i ∈ Finset.range (2 * k) | i < k} = Finset.range k := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range]
+    constructor
+    · rintro ⟨_, h2⟩; exact h2
+    · intro h; exact ⟨by omega, h⟩
+  have hsum : (∑ i ∈ Finset.range (2 * k), (if i < k then (1 : ℝ) else 0)) = k := by
+    rw [Finset.sum_boole, hset, Finset.card_range]
+  rw [hsum]
+  constructor
+  · field_simp
+    linarith
+  · field_simp
+
 end ReplayPigeonhole
 
 end ReplayPeriod
