@@ -1345,6 +1345,25 @@ theorem raw_gate_any_lower (D : ℕ) {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
   rw [div_le_iff₀ hpos]
   nlinarith [mul_nonneg hnn hpos.le]
 
+/-- **Возврат при повторных попытках.** Если гейт отклоняет хороший домен с вероятностью
+`β` независимо при каждой попытке, то вероятность быть принятым хотя бы раз за `k` попыток
+равна `1 − β^k`: монотонна по `k` и не превосходит единицы. -/
+theorem retry_eventually_accepted (β : ℝ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (k : ℕ) :
+    1 - β ^ (k + 1) = (1 - β ^ k) + β ^ k * (1 - β) ∧ 1 - β ^ k ≤ 1 := by
+  constructor
+  · ring
+  · have : (0:ℝ) ≤ β ^ k := pow_nonneg hβ0 k
+    linarith
+
+/-- Предельная выгода `(k+1)`-й попытки `β^k · (1 − β)` не убывает быстрее геометрической:
+при `β = 0.45` попытки дают 0.55, 0.25, 0.11 — после двух попыток выгода меньше 12%
+на попытку, поэтому больше двух попыток на текст не оправдано. -/
+theorem retry_marginal_geometric (β : ℝ) (k : ℕ) (hk : 1 ≤ k) :
+    β ^ k * (1 - β) = β ^ (k - 1) * (β * (1 - β)) := by
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le hk
+  subst hm
+  simp [pow_add, mul_comm, mul_left_comm, mul_assoc]
+
 end RawGate
 
 end ReplayPigeonhole
