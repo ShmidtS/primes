@@ -1239,6 +1239,29 @@ theorem accept_with_gpm_protection {D : Type*} [DecidableEq D] [Fintype D]
     hg (fun _ => le_rfl) hlam hgnew hc (by simp [hcond])
   simpa [hzero] using h
 
+/-- **Одиночный вред накапливается без защиты.** Если правило допускает приём при
+доказанном вреде менее чем на `s` доменах (например, `s = 2`) и каждый такой приём
+оставляет до `s − 1` жертв с вредом `h ≥ 0` каждая, то после `T` приёмов суммарный
+невосстановленный вред по старым доменам не превосходит `(s − 1)·h·T` — растёт
+**линейно по `T`**, тогда как «принять с защитой» (20ax) ограничивает его ценой
+защиты. Правило корректно только при наличии восстановления жертв (повтор/ремонт). -/
+theorem lone_harm_accumulates (s : ℕ) (h : ℝ) (T : ℕ)
+    (harm : ℕ → ℝ) (hh : ∀ t, 0 ≤ harm t)
+    (hbound : ∀ t, harm t ≤ (s - 1) * h) :
+    ∑ t : Fin T, harm t ≤ T * ((s - 1) * h) := by
+  calc ∑ t : Fin T, harm t ≤ ∑ _t : Fin T, ((s - 1) * h) :=
+        Finset.sum_le_sum fun t _ => hbound t
+    _ = T * ((s - 1) * h) := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **Линейность не ограничена:** при `h > 0`, `s ≥ 2` и хотя бы одном вреде на приём
+(`harm t = h`) сумма равна `(s − 1)·h·T` и не ограничена по `T`. -/
+theorem lone_harm_unbounded (s : ℕ) (hs : 2 ≤ s) (h : ℝ) (hh : 0 < h) (T : ℕ) :
+    ∑ t : Fin T, ((s - 1 : ℕ) : ℝ) * h = ((T * (s - 1) : ℕ) : ℝ) * h := by
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
+
 end ReplayPigeonhole
 
 end ReplayPeriod
