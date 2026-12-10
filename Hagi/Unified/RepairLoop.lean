@@ -1314,6 +1314,39 @@ theorem fitness_retention_tradeoff (w lam cB δ Δ : ℝ) (hw : 0 < w)
   unfold genomeFitness
   nlinarith [hΔ]
 
+section RawGate
+
+/-- **Оценка для сырого порога по максимуму.** Вероятность того, что ни в одном из `D`
+независимых доменов индикатор не сработал, равна `(1 − p)^D`, и она не больше `1 / (1 + pD)`.
+Поэтому вероятность хотя бы одного срабатывания не меньше `pD / (1 + pD)`: сырой порог
+«хотя бы в одном домене» по книге из сотен доменов срабатывает почти всегда. -/
+theorem one_sub_pow_le (D : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+    (1 - p) ^ D * (1 + (D : ℝ) * p) ≤ 1 := by
+  induction D with
+  | zero => simp
+  | succ D ih =>
+    have hD : (0:ℝ) ≤ D := Nat.cast_nonneg D
+    have hnn : (0:ℝ) ≤ (1 - p) ^ D := pow_nonneg (by linarith) D
+    have hstep : (1 - p) ^ (D + 1) * (1 + ((D:ℝ) + 1) * p) =
+        (1 - p) ^ D * (1 + (D:ℝ) * p) - (1 - p) ^ D * (p ^ 2 * ((D:ℝ) + 1)) := by
+      rw [pow_succ]; push_cast; ring
+    rw [Nat.cast_add, Nat.cast_one] at *
+    rw [hstep]
+    have hneg : (0:ℝ) ≤ (1 - p) ^ D * (p ^ 2 * ((D:ℝ) + 1)) :=
+      mul_nonneg hnn (mul_nonneg (sq_nonneg p) (by linarith))
+    linarith
+
+/-- Вероятность хотя бы одного срабатывания не меньше `pD / (1 + pD)`. -/
+theorem raw_gate_any_lower (D : ℕ) {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
+    (D : ℝ) * p / (1 + (D : ℝ) * p) ≤ 1 - (1 - p) ^ D := by
+  have h := one_sub_pow_le D hp0.le hp1
+  have hpos : (0:ℝ) < 1 + (D:ℝ) * p := by positivity
+  have hnn : (0:ℝ) ≤ (1 - p) ^ D := pow_nonneg (by linarith) D
+  rw [div_le_iff₀ hpos]
+  nlinarith [mul_nonneg hnn hpos.le]
+
+end RawGate
+
 end ReplayPigeonhole
 
 end ReplayPeriod
