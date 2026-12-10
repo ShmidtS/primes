@@ -331,6 +331,7 @@ import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.TotalCorrelationGap
 import Hagi.Probability.AnchorRelay
 import Hagi.Probability.RademacherSecond
+import Hagi.Probability.RademacherFourth
 import Hagi.Probability.ZeroFailureCert
 import Hagi.Probability.RelativeDivergenceGate
 import Hagi.Probability.Optimality
