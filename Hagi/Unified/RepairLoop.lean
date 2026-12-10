@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Model.SoftmaxPerturb
 
 /-!
@@ -1057,6 +1058,45 @@ theorem cumulative_cost_quadratic (s0 δ κ : ℝ) (T : ℕ) :
   have hcast : ((T : ℕ) : ℝ) = (T : ℝ) := by norm_cast
   rw [hcast, ← hn]
   field_simp
+
+open InnerProductSpace in
+/-- **Вред шага по чужой целевой функции.** Шаг `x' = x − η·g` (здесь `g` — любое
+направление спуска, например градиент L_c (холодная) на «холодных» состояниях) изменяет
+квадратичную `L_w(x) = ½‖x − w‖²` («тёплая» функция, по которой судит гейт) на
+`−η⟨x − w, g⟩ + (η²/2)‖g‖²`. Вред (L_w растёт) возникает, когда
+`⟨x − w, g⟩ < (η/2)‖g‖²` — в частности при противоположных градиентах. -/
+theorem cross_objective_step (n : ℕ) (x w g : EuclideanSpace ℝ (Fin n)) (η : ℝ) :
+    (1 / 2 : ℝ) * ‖(x - η • g) - w‖ ^ 2 - (1 / 2 : ℝ) * ‖x - w‖ ^ 2 =
+      -η * (⟪x - w, g⟫_ℝ) + (η ^ 2 / 2) * ‖g‖ ^ 2 := by
+  have hsub : (x - η • g) - w = (x - w) - η • g := by abel
+  rw [hsub]
+  simp only [← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right,
+    real_inner_smul_left, real_inner_smul_right, real_inner_comm w x,
+    real_inner_comm w g, real_inner_comm g x, smul_eq_mul]
+  ring
+
+open InnerProductSpace in
+/-- **Условие вреда.** Если направление шага почти ортогонально или противоположно
+градиенту «тёплой» функции — `⟨x − w, g⟩ < (η/2)‖g‖²` — то шаг по нему строго
+увеличивает `L_w`: гейт, меряющий `L_w`, увидит вред, даже если шаг был верным
+спуском для `L_c`. -/
+theorem cross_objective_harm (n : ℕ) (x w g : EuclideanSpace ℝ (Fin n)) (η : ℝ)
+    (hη : 0 < η) (h : (⟪x - w, g⟫_ℝ) < (η / 2) * ‖g‖ ^ 2) :
+    (1 / 2 : ℝ) * ‖x - w‖ ^ 2 < (1 / 2 : ℝ) * ‖(x - η • g) - w‖ ^ 2 := by
+  have e := cross_objective_step n x w g η
+  have hmul := mul_lt_mul_of_pos_left h hη
+  nlinarith [e, hmul]
+
+open InnerProductSpace in
+/-- **Противоположные градиенты — достаточное условие вреда при малом шаге.** Если
+`⟨x − w, g⟩ ≤ 0`, то при любом `η > 0` шаг по `g` не уменьшает `L_w`. -/
+theorem cross_objective_harm_of_nonpos (n : ℕ) (x w g : EuclideanSpace ℝ (Fin n)) (η : ℝ)
+    (hη : 0 ≤ η) (h : (⟪x - w, g⟫_ℝ) ≤ 0) :
+    (1 / 2 : ℝ) * ‖x - w‖ ^ 2 ≤ (1 / 2 : ℝ) * ‖(x - η • g) - w‖ ^ 2 := by
+  have e := cross_objective_step n x w g η
+  have hsq : (0 : ℝ) ≤ ‖g‖ ^ 2 := sq_nonneg _
+  have hmul : η * (⟪x - w, g⟫_ℝ) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hη h
+  nlinarith [e, hmul, hsq]
 
 end ReplayPigeonhole
 
