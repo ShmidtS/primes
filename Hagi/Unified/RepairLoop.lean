@@ -1017,6 +1017,21 @@ theorem minc_var_le (c : ℝ) (n : ℕ) (hn : n ≠ 0) (z : Fin n → ℝ) :
   rw [hL, hR] at hpair_le
   exact le_of_mul_le_mul_left hpair_le hpos
 
+/-- **Откатанные выпадают из защиты.** Защищённое множество после приёма —
+`P \ R` (откатанные `R ⊆ P` удаляются, никто не добавляется); тогда незащищённое
+множество (дополнение) есть `Pᶜ ∪ R`: незащищённых не убывает, а при каждом откате
+прибавляется ровно `|R|`. -/
+theorem unprotected_grows {D : Type*} [DecidableEq D] [Fintype D]
+    (P R : Finset D) (hR : R ⊆ P) :
+    (P \ R)ᶜ = Pᶜ ∪ R ∧ ((P \ R)ᶜ : Finset D).card = Pᶜ.card + R.card := by
+  have hset : (P \ R)ᶜ = Pᶜ ∪ R := by
+    ext x
+    simp only [Finset.mem_compl, Finset.mem_sdiff, Finset.mem_union]
+    tauto
+  refine ⟨hset, ?_⟩
+  rw [hset, Finset.card_union_of_disjoint]
+  exact Finset.disjoint_right.2 fun x hx hxc => absurd (hR hx) (Finset.mem_compl.1 hxc)
+
 end ReplayPigeonhole
 
 end ReplayPeriod
