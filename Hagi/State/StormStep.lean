@@ -9,6 +9,9 @@ import Hagi.State.DotP
 `‖g‖²`, разрыв `∑(m − g)²` и сдвиг градиента. Итог — `storm_step`: за шаг
 `w' = w − γ·m'` потенциал убывает не меньше чем на `γ·σ`, где
 `σ = ‖g‖² − ‖g‖·((1−β)·√D + β·L·γ·‖m'‖) − (L/2)·γ·‖m'‖²`, `D = ∑(m − g)²`.
+* `storm_step_dir` — шаг вдоль произвольного направления `d` (например,
+  ортогонализованного момента Muon `d = O(m′)`): буфер момента обновляется
+  как прежде, посылки о направлении `hM` и `hd` — через `d`.
 -/
 
 open Hagi.State.StormPhi
@@ -165,4 +168,46 @@ theorem storm_step_gen {n a e q r c k : ℕ}
     mul_le_mul_of_nonneg_left hgap' hlam
   nlinarith
 
+/-- **Шаг STORM вдоль произвольного направления `d` (например, ортогонализованного
+момента Muon: `d = O(m′)`).** Буфер момента обновляется как прежде
+(`m′ = (1−β)·m + β·g′`, сжатие разрыва — по сырому буферу), а шаг идёт вдоль
+`d`; посылки о направлении (`hM`, `hd`) — через `d`.
+`hd` — нижняя оценка спуска `⟨g, d⟩` (для `d = m′` это `dotP_g_momentum_lower`;
+для Muon её даёт полярная лемма `⟨g, O(m′)⟩ ≥ ⟨g, m′⟩/σ_max(m′)`). -/
+theorem storm_step_dir {n a e q r c k : ℕ}
+    (E : TrainState n a r c k → ℝ) (s s' : CanonicalTrainState n a e q r c k) (g g' d : Fin n → ℝ)
+    (β κ γ L lam : ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hκ0 : 0 ≤ κ)
+    (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = (1 - β) • s.core.opt.m + β • g')
+    (hκ : diffSq g g' ≤ κ ^ 2 * diffSq s.core.opt.m g)
+    (hρ1 : (1 - β) * (1 + κ) ≤ 1)
+    (hM : E s'.core ≤ E s.core - γ * dotP g d
+      + (L / 2) * γ ^ 2 * dotP d d)
+    (hd : dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + β * L * γ * √(dotP d d)) ≤ dotP g d) :
+    E s'.core + lam * diffSq s'.core.opt.m g' + γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + β * L * γ * √(dotP d d))
+        - (L / 2) * γ * dotP d d)
+      ≤ E s.core + lam * diffSq s.core.opt.m g := by
+  have hβL : 0 ≤ β * L * γ := by positivity
+  have hlow' : dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + β * L * γ * √(dotP d d)) ≤ dotP g d := hd
+  have hlow'' : γ * (dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + β * L * γ * √(dotP d d)))
+      ≤ γ * dotP g d := mul_le_mul_of_nonneg_left hlow' hγ
+  have hgap := momentum_gap_contract s.core.opt.m g g' β κ hβ1 hκ0 hκ
+  rw [← hm'] at hgap
+  have hρ : 0 ≤ (1 - β) * (1 + κ) := by positivity
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by
+    calc diffSq s'.core.opt.m g' ≤ ((1 - β) * (1 + κ)) ^ 2 * diffSq s.core.opt.m g := hgap
+      _ ≤ diffSq s.core.opt.m g := by
+          have := pow_le_one₀ (n := 2) hρ hρ1
+          nlinarith [diffSq_nonneg s.core.opt.m g]
+  have hlam' : lam * diffSq s'.core.opt.m g' ≤ lam * diffSq s.core.opt.m g :=
+    mul_le_mul_of_nonneg_left hgap' hlam
+  nlinarith
+
+ 
 end Hagi.State.StormStep
