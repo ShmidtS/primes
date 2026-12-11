@@ -4,10 +4,6 @@ import Hagi.State.TrainTrajectory
 /-!
 # STORM-траектория: телескоп по истинному потенциалу
 
-**Ослабленная форма (дефект формулировки, обнаружен в `LogitCEAccept`).** Норма момента
-здесь записана как `diffSq m' m' = 0` вместо `‖m'‖²`; теоремы верны, но посылка `hM` — линейная
-мажоранта. Исправленная версия шага — `Hagi.State.StormStep.storm_step_gen_norm`. Сохранено по Freeze.
-
 `TrainTrajectory.trajectory_descent` телескопирует `fullObjective` — цель, которая
 с моментом не убывает (`LyapunovBuffer.fullObjective_not_descent_target`). Здесь
 тот же телескоп применён к потенциалу `stormPhi`: T шагов с сертификатом
@@ -18,6 +14,7 @@ import Hagi.State.TrainTrajectory
 
 open Hagi.State.StormPhi
 open Hagi.State.StormStep
+open Hagi.State.DotP
 
 namespace Hagi.State.StormTraj
 
@@ -40,16 +37,16 @@ structure StormStepCert {n a e q r c k : ℕ}
   hκ0 : 0 ≤ κ
   hlam : 0 ≤ lam
   hm' : s'.core.opt.m = (1 - β) • s.core.opt.m + β • g'
-  hshift : diffSq g g' ≤ (L * γ) ^ 2 * diffSq s'.core.opt.m s'.core.opt.m
+  hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m
   hκ : diffSq g g' ≤ κ ^ 2 * diffSq s.core.opt.m g
   hρ1 : (1 - β) * (1 + κ) ≤ 1
   hM : energy s'.core ≤ energy s.core - γ * dotP g s'.core.opt.m
-    + (L / 2) * γ ^ 2 * diffSq s'.core.opt.m s'.core.opt.m
+    + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m
   /-- Спуск за шаг неотрицателен (условие допуска шага). -/
   hdrop : 0 ≤ γ * (dotP g g
       - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
-          + β * L * γ * √(diffSq s'.core.opt.m s'.core.opt.m))
-      - (L / 2) * γ * diffSq s'.core.opt.m s'.core.opt.m)
+          + β * L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+      - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)
 
 /-- Спуск, заявленный сертификатом. -/
 noncomputable def StormStepCert.drop {n a e q r c k : ℕ}
@@ -57,8 +54,8 @@ noncomputable def StormStepCert.drop {n a e q r c k : ℕ}
     (c : StormStepCert s s' g g' lam) : ℝ :=
   c.γ * (dotP g g
     - √(dotP g g) * ((1 - c.β) * √(diffSq s.core.opt.m g)
-        + c.β * c.L * c.γ * √(diffSq s'.core.opt.m s'.core.opt.m))
-    - (c.L / 2) * c.γ * diffSq s'.core.opt.m s'.core.opt.m)
+        + c.β * c.L * c.γ * √(dotP s'.core.opt.m s'.core.opt.m))
+    - (c.L / 2) * c.γ * dotP s'.core.opt.m s'.core.opt.m)
 
 theorem StormStepCert.drop_nonneg {n a e q r c k : ℕ}
     {s s' : CanonicalTrainState n a e q r c k} {g g' : Fin n → ℝ} {lam : ℝ}

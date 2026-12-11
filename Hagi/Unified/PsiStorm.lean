@@ -4,10 +4,6 @@ import Hagi.State.StormTrajectory
 /-!
 # Ψ_S: потенциал Ляпунова–Парето с осью разрыва момента (STORM-композиция)
 
-**Ослабленная форма (дефект формулировки, обнаружен в `LogitCEAccept`).** Норма момента
-здесь записана как `diffSq m' m' = 0` вместо `‖m'‖²`; теоремы верны, но посылка `hM` — линейная
-мажоранта. Исправленная версия шага — `Hagi.State.StormStep.storm_step_gen_norm`. Сохранено по Freeze.
-
 `Psi4Composition.psi4` берёт ось момента `λ_m·‖m‖²`, а `OptEvent.hm` разрешает буферу
 расти на `ΔE/2` — половина энергетического спуска уходит в буфер, и в коде это
 требует гашения буферов (DualTrust), которое по `StormStep.momentum_gap_contract`
@@ -25,6 +21,7 @@ open Hagi.State
 
 open Hagi.State.StormPhi
 open Hagi.State.StormStep
+open Hagi.State.DotP
 
 /-- 5-осевой потенциал с осью разрыва: `psiS` = `E + λ·gap + λ_B·B + λ_F·F + λ_R·R`. -/
 noncomputable def psiS (E gap B F R : S → ℝ) (lam lamB lamF lamR : ℝ) (s : S) : ℝ :=
@@ -113,19 +110,7 @@ theorem psiS_telescope (E gap B F R : S → ℝ) (lam lamB lamF lamR : ℝ)
         (psiS E gap B F R lam lamB lamF lamR (Hagi.Unified.Psi4Composition.iter step s0 (t + 1))
           - psiS E gap B F R lam lamB lamF lamR (Hagi.Unified.Psi4Composition.iter step s0 t))
       = psiS E gap B F R lam lamB lamF lamR (Hagi.Unified.Psi4Composition.iter step s0 T)
-        - psiS E gap B F R lam lamB lamF lamR s0 := by
-  induction T with
-  | zero =>
-    have h0 : Hagi.Unified.Psi4Composition.iter step s0 0 = s0 := rfl
-    rw [h0]
-    ring
-  | succ T ih =>
-    rw [Finset.sum_range_succ, ih]
-    have h1 : Hagi.Unified.Psi4Composition.iter step s0 (T + 1)
-        = Hagi.Unified.Psi4Composition.iter step s0 (Nat.succ T) := rfl
-    rw [h1]
-    ring
-
+        - psiS E gap B F R lam lamB lamF lamR s0 := Hagi.Unified.Psi4Composition.iter_telescope (psiS E gap B F R lam lamB lamF lamR) step s0 T
 /-- **Неубывание `psiS` на окне:** если каждый шаг — `StormOptEvent`, сумма приращений
 `≤ −∑ ΔE_t`, то есть `Ψ_S,T + ∑_t ΔE_t ≤ Ψ_S,0`. -/
 theorem psiS_window_nonincreasing (E gap B F R : S → ℝ) (lam lamB lamF lamR : ℝ)
@@ -164,22 +149,22 @@ theorem storm_step_event {n a e q r c k : ℕ}
     (E gap B F R : CanonicalTrainState n a e q r c k → ℝ)
     (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hκ0 : 0 ≤ κ) (hlam : 0 ≤ lam)
     (hm' : s'.core.opt.m = (1 - β) • s.core.opt.m + β • g')
-    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * diffSq s'.core.opt.m s'.core.opt.m)
+    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
     (hκ : diffSq g g' ≤ κ ^ 2 * diffSq s.core.opt.m g)
     (hρ1 : (1 - β) * (1 + κ) ≤ 1)
     (hM : energy s'.core ≤ energy s.core - γ * dotP g s'.core.opt.m
-      + (L / 2) * γ ^ 2 * diffSq s'.core.opt.m s'.core.opt.m)
+      + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
     (hdE : 0 ≤ γ * (dotP g g
         - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
-            + β * L * γ * √(diffSq s'.core.opt.m s'.core.opt.m))
-        - (L / 2) * γ * diffSq s'.core.opt.m s'.core.opt.m))
+            + β * L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m))
     (hE : ∀ x, E x = energy x.core)
     (hgs : gap s = diffSq s.core.opt.m g) (hgs' : gap s' = diffSq s'.core.opt.m g')
     (hB : B s' ≤ B s) (hF : F s' ≤ F s) (hR : R s' ≤ R s) :
     StormOptEvent E gap B F R lam (γ * (dotP g g
         - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
-            + β * L * γ * √(diffSq s'.core.opt.m s'.core.opt.m))
-        - (L / 2) * γ * diffSq s'.core.opt.m s'.core.opt.m)) s s' := by
+            + β * L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)) s s' := by
   have hstep := storm_step s s' g g' β κ γ L lam hβ0 hβ1 hL hγ hκ0 hlam hm' hshift hκ hρ1 hM
   have hgap := momentum_gap_contract s.core.opt.m g g' β κ hβ1 hκ0 hκ
   rw [← hm'] at hgap
