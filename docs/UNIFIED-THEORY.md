@@ -13,16 +13,16 @@
 ## Единственная диаграмма
 
 ```
-data → windows ──► paired EB gate ──► certified step ──► composed loop ──► export ──► bytes
+данные → окна ──► парный EB-гейт ──► сертифиц. шаг ──► композиция цикла ──► экспорт ──► байты
        ValWindows    PairedGain        CertifiedLoop      CertifiedStepCompose  ResidualVQ  IdealModel
-       (step ≥ k)    radius, α/n      StepCert           composed_never_increases  fisher_optimal_scale  Pareto in class
-       no overlap    worst gate ≤ m·α risk ≤ n·riskLim   gate ⇒ obj ↓            bit_swap 4×, stages     bytes = last axis
+       (шаг ≥ k)     радиус, α/n      StepCert           composed_never_increases  fisher_optimal_scale  Парето в классе
+       окна не перекрываются   худший гейт ≤ m·α   риск ≤ n·riskLim   гейт ⇒ цель ↓   bit_swap 4×, стадии   байты = последняя ось
 
-step size (55→58):  logits d = f'u  ── Bennett η* ── root g(η)=0 ── θ ← θ + η·u
-                    JVPStep (1 fwd)    M₊ ≤ R        eta_star_stat.   hasDerivAt_ce_along (A = −dirAction)
-growth (TO-CODE 57):  rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 in fresh coords
-              signal_share_le    exact (eps)                 frozen_trunk        rhoFree_eq_one_of_orth
-mix (TO-CODE 54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron learns only the residual ──► 2-condition admit
+размер шага (55→58):  логиты d = f'u ── η* по Беннетту ── корень g(η)=0 ── θ ← θ + η·u
+                    JVPStep (1 прямой проход)   M₊ ≤ R      eta_star_stat.   hasDerivAt_ce_along (A = −dirAction)
+рост (TO-CODE 57):   rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 в новых координатах
+              signal_share_le    точно (eps)                  frozen_trunk        rhoFree_eq_one_of_orth
+смешивание (TO-CODE 54): W* = argmin mixsum (эталон) ──► w = W·p/m ──► нейрон учит только остаток ──► приём по 2 условиям
               mixsum_min_unique                    mixloss_grad_eq_weighted    mix_gate_blind               admit_two_conditions (shifted)
 ```
 
