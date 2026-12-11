@@ -280,6 +280,27 @@ theorem paired_lcb_false_grow_bound {k : ℕ} (hk : 0 < k) {B : ℝ} (hB : 0 < B
   have hmono := prodPq_mono (fun _ : Fin k => popDens (Ω := Ω)) popIsProb _ _ himp
   exact hmono.trans (paired_mean_dev_bound hk hB d hd r hr)
 
+/-- **Радиус по бюджету α.** Парная LCB с `r = 2B·concRadius (α/2) k`:
+ложный GROW ≤ α. -/
+theorem paired_lcb_false_grow_le_alpha {k : ℕ} (hk : 0 < k) {B : ℝ} (hB : 0 < B)
+    (d : Ω → ℝ) (hd : ∀ ω, -B ≤ d ω ∧ d ω ≤ B) {a : ℝ} (ha : 0 < a) (ha2 : a / 2 < 1)
+    (hμ : popMean d ≤ 0) :
+    prodPq (fun _ : Fin k => popDens (Ω := Ω))
+        (fun ωs => 0 < holdoutMean d ωs - 2 * B * concRadius (a / 2) k ∧ popMean d ≤ 0)
+      ≤ a := by
+  have hlog : 0 < Real.log (1 / (a / 2)) :=
+    Real.log_pos ((one_lt_div (by linarith)).2 (by linarith))
+  have hrad : 0 < concRadius (a / 2) k := by
+    unfold concRadius
+    exact Real.sqrt_pos.2 (div_pos hlog (by positivity))
+  have hr : 0 < 2 * B * concRadius (a / 2) k := by positivity
+  have hv := concRadius_valid (delta := a / 2) (n := k) (by linarith) (by linarith) hk
+  have hsplit : (2 * B * concRadius (a / 2) k) / (2 * B) = concRadius (a / 2) k := by
+    field_simp
+  refine le_trans (paired_lcb_false_grow_bound hk hB d hd _ hr hμ) ?_
+  rw [hsplit]
+  unfold concConfidenceTwoSided
+  linarith
 end LCB
 
 /-! ## §Bypass — символьный закон = предел сжатия -/
