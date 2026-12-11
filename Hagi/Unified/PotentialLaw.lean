@@ -26,6 +26,8 @@ import Mathlib
 * `rollback_restores` — точный откат `T(S, a); rollback = id` возвращает Φ.
 * `potentialVec_descent` — векторный потенциал `Φ = Σⱼ (Lⱼ + λⱼ·Cⱼ)`: если
   `Σⱼ (εⱼ + λⱼ·ΔCⱼ) < Σⱼ γⱼ`, потенциал строго убывает.
+* `potentialVec_dup_axis` — две оси, считающие один ресурс, равны одной оси
+  с ценой `λ₀ + λ₁` (двойной учёт памяти = удвоенная цена, не «запас»).
 -/
 
 namespace Hagi.Unified
@@ -200,4 +202,18 @@ theorem potentialVec_descent (lam lt l1 ct c1 ge ep dc : Fin n → ℝ)
       < ∑ j, potential (lam j) (lt j) (ct j) := by
     linarith
   exact lt_of_le_of_lt h1 h5
+/-- **Дублирующая ось ресурсов = удвоенная цена.** Если в векторном потенциале
+две оси считают один и тот же ресурс (`C₁ = C₀`) и вторая не несёт своей оси
+потерь (`L₁ = 0`), результат равен скалярному потенциалу с ценой `λ₀ + λ₁`.
+В коде: `λ_B·δB/0.10` (трекер Ψ₅) и цена блока mem_cost — одна память;
+учёт обеих — это удвоение `λ` для блоков роста, а не «запас». -/
+theorem potentialVec_dup_axis (l0 l1 L C : ℝ) :
+    potentialVec (n := 2) (fun j => if j = 0 then l0 else l1) (fun j => if j = 0 then L else (0:ℝ))
+        (fun _ => C) = potential (l0 + l1) L C := by
+  unfold potentialVec
+  rw [Fin.sum_univ_two]
+  unfold potential
+  simp
+  ring
+
 end Hagi.Unified
