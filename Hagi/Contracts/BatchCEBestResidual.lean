@@ -21,7 +21,7 @@ variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
 /-- В непустом конечном префиксе есть фактическая итерация, где квадрат общего
-среднего остатка не превосходит точного среднего Чезаро траектории. -/
+средней невязки не превосходит точного среднего Чезаро траектории. -/
 theorem exists_alignment_le_fixedAlignmentCesaro
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

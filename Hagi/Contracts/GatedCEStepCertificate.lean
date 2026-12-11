@@ -510,8 +510,8 @@ theorem gatedCEProblem_value_le_zero (X : Matrix V (Fin n) ℝ) (t : V)
     (gatedCEProblem X t opCost opRisk write).value S ≤ 0 := by
   exact neg_nonpos.mpr (gatedCEObjective_nonneg X t S)
 
-/-- В отличие от хранимой телеметрии качества, фактическая гейтированная CE с одной целью монотонно
-невозрастает вдоль пути под контролем. -/
+/-- В отличие от хранимой телеметрии качества, фактическая CE с одной целью монотонно
+невозрастает вдоль пути под guard. -/
 theorem gatedCEPath_antitone
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)

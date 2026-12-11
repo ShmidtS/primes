@@ -28,7 +28,7 @@ Compressor) живёт рядом с HagiCert: `StepProvider` — тонкая
 механизмов — через НОВЫЙ адаптер `StepContract.toCertStepGen`
 (quadContractProvider), через существующую цепочку
 `HonestTransition.toCertStepGen` (honestQuadProvider) и через CRAM
-спуск (`cramDescentProvider`, premise-form оракул).
+спуск (`cramDescentProvider`, оракул в форме посылки).
 -/
 
 set_option relaxedAutoImplicit false
@@ -237,7 +237,7 @@ theorem honest_quad_provider_alive :
   · rename_i h
     exact absurd (by norm_num : (0 : ℝ) < 2) h
 
-/-! ### Инстанс 3: CRAM descent (premise-form оракул)
+/-! ### Инстанс 3: CRAM descent (оракул в форме посылки)
 
 Носитель `CRAMState`; оракул возвращает пару (s', шаг
 `CRAMEnergyDescentStep`) или `none`. Метрики-считывания и полы —

@@ -310,7 +310,7 @@ theorem batchCertifiedDrop_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
       (batchRangeSquare_nonneg X θ y)
 
 /-- Точное уменьшение loss канонического перехода доминирует над неотрицательным
-остатком-мажорантой при тех же старых весах. -/
+невязкой мажоранты при тех же старых весах. -/
 theorem batchCertifiedDrop_le_actualDrop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

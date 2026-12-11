@@ -523,7 +523,7 @@ structure CompressedParams (Θ : Type) where
   eps_nonneg : 0 ≤ eps_q
   /-- Оператор сжатия. -/
   compress : Θ → Θ
-  /-- Липшицева транспортировка: loss сдвигается не более чем на `lip * dist`. -/
+  /-- Липшицев перенос: loss меняется не более чем на `lip * dist`. -/
   transport : ∀ a b : Θ,
     carrier.loss a ≤ carrier.loss b + lip * dist a b
   /-- Сжатое состояние отстоит от точного не более чем на `eps_q`. -/

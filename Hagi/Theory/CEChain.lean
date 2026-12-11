@@ -9,12 +9,12 @@ import Hagi.Unified.StochasticCELearning
 
 /-! # Единая теоретическая цепочка перекрёстной энтропии
 
-Семейство CE — ОДНА математическая цепочка, где каждый этап есть специализация предыдущего через
-явный мост, а не конкурирующий вариант:
+Семейство CE — ОДНА математическая цепочка, где каждый этап есть
+специализация предыдущего через явный мост,
+а не конкурирующий вариант:
 
 ```
 CrossEntropy ──▶ Gradient ──▶ Curvature ──▶ SafeStep ──▶ Batch ──▶ Stochastic ──▶ Convergence
-```
 CrossEntropy ──▶ Gradient ──▶ Curvature ──▶ SafeStep ──▶ Batch ──▶ Stochastic ──▶ Convergence
   `Hagi.ceOneHot`  majorizer   `η = A / 2C`   universal   batch     accept-form     `ce_global_convergence_reg_closed`
   (Core.Concat)    L ≤ L−ηA+η²C  drop A²/4C    form once   mean      Â−r / Ĉ+u       `_margin` / whp loop

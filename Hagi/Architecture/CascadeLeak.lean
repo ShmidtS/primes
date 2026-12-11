@@ -14,11 +14,11 @@ import Hagi.Architecture.SpaceDecoupling
 чем на вес роутера, умноженный на коэффициент стека,
 операторную норму адаптера и достижимую компоненту входа:
 
-* `cascade_leak_bound` — родовая форма входящего вектора:
+* `cascade_leak_bound` — общая форма входящего вектора:
   `‖propagate S (x + w • ε) − propagate S x‖ ≤ |w| · cascadeGain S · ‖ε‖`.
 * `cascade_leak_bound_op` — форма адаптера
   `ε = ΔR *ᵥ (projR U *ᵥ x)`:
-  `≤ |w| · cascadeGain S · ‖ΔR‖ · ‖projR U *ᵥ x‖`, i.e.
+  `≤ |w| · cascadeGain S · ‖ΔR‖ · ‖projR U *ᵥ x‖`, т.е.
   `‖net(W + w·Δ_R, x) − net(W, x)‖ ≤ |w| · L_stack · ‖Δ_R‖_op · ‖P_R x‖`
   с `L_stack = ∏ L_m` (`cascadeGain`) и `P_R = projR U`
   (`Hagi.Architecture.SpaceDecoupling`).

@@ -98,15 +98,15 @@ def score (p : ControllerProblem A S) (s : S) (a : A) : ℝ ×ₗ (ℤ ×ₗ ℤ
   toLex (p.value (p.step a s), toLex (-(p.memory a : ℤ), -(p.operations a : ℤ)))
 
 omit [Fintype A] in
-/--  Действие с максимальным `score` в явном непустом конечном множестве `kept`.
-В отличие от `selection`, этот сырой выбор не требует ни `Fintype A`, ни безопасности. -/
+/-- Действие с максимальным `score` в явном непустом конечном множестве `kept`.
+В отличие от `selection`, этот сырой выбор не требует ни `Fintype A`, ни экземпляра safety. -/
 noncomputable def selectionIn
     (p : ControllerProblem A S) (s : S)
     (kept : Finset A) (stay : A) (h_stay : stay ∈ kept) : A :=
   Classical.choose
     (Finset.exists_max_image kept (score p s) ⟨stay, h_stay⟩)
 
-/--  Выбранное действие: свидетель `Classical.choose` максимального
+/-- Выбранное действие: свидетель `Classical.choose` максимального
 `score` по непустому допустимому множеству (точный конечный выбор
 через `Finset.exists_max_image`; невычислимо, потому что счёт в `ℝ`
 в общем случае неразрешим). -/
@@ -354,10 +354,10 @@ section Robust
 
 variable {A : Type} {S : Type*} [Fintype A]
 
-/--  Обновление записи, заменяющее ТОЛЬКО модельную цель `value` на
+/-- Обновление записи, заменяющее ТОЛЬКО модельную цель `value` на
 `estimate : S → ℝ`. `step`, `memory`, `operations` и `safe`
-сохраняются определимо. Помечено reducible, чтобы поиск экземпляров и
-`rfl` видели неизменённые поля. -/
+сохраняются по определению. Помечено reducible, чтобы поиск экземпляров и
+`rfl` видят неизменённые поля. -/
 @[reducible] def withEstimatedValue (p : ControllerProblem A S)
     (estimate : S → ℝ) : ControllerProblem A S := { p with value := estimate }
 
@@ -366,9 +366,9 @@ omit [Fintype A] in
     (estimate : S → ℝ) (a : A) (s : S) :
     (withEstimatedValue p estimate).step a s = p.step a s := rfl
 
-/--  Допустимость не затронута заменой оценки: допустимое множество
+/-- Допустимость не затронута обновлением оценки: допустимое множество
 зависит только от `safe`/`memory`/`operations`, поэтому потолки
-бюджета остаются точными при качестве с ограниченной оценкой. -/
+бюджета остаются точными при ограниченной оценке качества. -/
 theorem mem_feasible_withEstimatedValue (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) {M C : ℕ} {a : A} :
     a ∈ feasible (withEstimatedValue p estimate) M C ↔ a ∈ feasible p M C := by

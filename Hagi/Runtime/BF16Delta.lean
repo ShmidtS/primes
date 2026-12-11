@@ -363,13 +363,13 @@ theorem exists_sameBinade_difference {anchor new : Code}
     rw [decode_negate, hdelta, hdecodeAnchor, hdecodeNew, Nat.cast_sub hf]
     ring
 
-/-- Используем заданное чтение обратно под гейтом точной разности, иначе
-заякориваем напрямую на уже конечном новом коде. -/
+/-- Используем заданное чтение обратно под guard точной разности, иначе
+заякориваем напрямую на новом коде, который уже конечен. -/
 def guardedRead (anchor new readback : Code) : ℚ :=
   if SamePositiveNormalBinade anchor new then decode readback else decode new
 
 /-- Два поточечных ближайших сертификата возвращают новое значение под
-гейтом; запасной вариант по определению равен прямому перезаякориванию. -/
+guard-ом; запасной вариант по определению равен прямому перезаякориванию. -/
 theorem guardedRead_nearest_returns_new (anchor new delta recovered : Code)
     (hdelta : IsNearest (decode new - decode anchor) delta)
     (hrecovered : IsNearest (decode delta + decode anchor) recovered) :

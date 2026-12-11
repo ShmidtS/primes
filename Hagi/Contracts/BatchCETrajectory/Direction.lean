@@ -13,7 +13,7 @@ import Hagi.Contracts.BatchCETrajectory.Core
 /-!
 # BatchCETrajectoryGuardedInput
 
-Абстракция пути по входам под гейтом `guardedBatchInputPath*`: антитонность по выборке
+Абстракция пути по входам под guard `guardedBatchInputPath*`: антитонность по выборке
 и по цели, сходимость и учёт бюджета. -/
 
 set_option relaxedAutoImplicit false
@@ -28,8 +28,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Все прямые входы текущего состояния под гейтом имеют один и тот же фактический
-рекурсивный путь. Выбор входа остаётся отдельным от существующего гейта. -/
+/-- Все прямые входы текущего состояния под guard имеют один и тот же фактический
+рекурсивный путь. Выбор входа остаётся отдельным от существующего guard-а. -/
 noncomputable def guardedBatchInputPath (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (inputFor : TrainState n a r c k → TrainingInput n c)
     (S : TrainState n a r c k) : ℕ → TrainState n a r c k
@@ -117,7 +117,7 @@ theorem guardedBatchInputPath_budget_nonneg
   | succ t ih => exact guardedBatchTrainStep_budget_nonneg X y inputFor _ ih
 
 /-- Один локальный закон фактического отступа порождает все бюджеты отступа CE
-для конечной и бесконечной выборки при любой прямой политике входов под гейтом. -/
+для конечной и бесконечной выборки при любой прямой политике входов под guard. -/
 theorem guardedBatchInputPath_margin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -602,7 +602,7 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Более сильная политика половинного окна — это тот же общий фактический путь под гейтом. -/
+/-- Более сильная политика половинного окна — это тот же общий фактический путь под guard. -/
 noncomputable def directionBatchHalfState (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -714,7 +714,7 @@ theorem directionBatchHalfBindingMargin_nonneg
 /-- Некоторая координата связывает начальное общее половинное окно.  Если
 сертификаты отрицательной производной сохраняются во всех фактических текущих
 состояниях и поданные цены переходов легальны, её замаскированные отступы связывания
-наследуют весь конечный и бесконечный бюджет пути под гейтом.  Другие координаты
+наследуют весь конечный и бесконечный бюджет пути под guard.  Другие координаты
 замаскированы в ноль в каждом текущем состоянии, а не утверждают тождество связывания. -/
 theorem exists_directionBatchHalfBindingMargin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -954,7 +954,7 @@ theorem directionBatchMinNormSquaredBudget_budget
   exact ObjectiveTrajectory.budget4_of_sum_le _ _
     (fun t => directionBatchMinNormSquaredBudget_nonneg X y _) hfinit
 
-/-- Вдоль обучения под гейтом с половинным окном минимальной нормы квадрат текущей
+/-- Вдоль обучения под guard с половинным окном минимальной нормы квадрат текущей
 точки минимальной нормы стремится к нулю на фактическом пути. Это не глобальная
 минимизация CE и не сходимость произвольных градиентов или параметров. -/
 theorem directionBatchMinNormSq_tendsto_zero

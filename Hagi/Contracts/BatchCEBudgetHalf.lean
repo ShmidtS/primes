@@ -23,7 +23,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetHalf
 
-Батчевый CE с бюджетом: шаги половинного окна и минимальной нормы под гейтом.
+Батчевый CE с бюджетом: шаги половинного окна и минимальной нормы под guard.
 -/
 
 set_option relaxedAutoImplicit false
@@ -70,7 +70,7 @@ theorem coreParameters_trainStep_batchDirectionHalfTrainInput
       (D S).ofLp j
   ring
 
-/-- Исполняет кандидата с окном половинного запаса через существующий общий гейт,
+/-- Исполняет кандидата половинного окна через существующий общий guard,
 а не через новый предикат приёма или альтернативное обновление состояния. -/
 noncomputable def batchDirectionHalfTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -81,7 +81,7 @@ noncomputable def batchDirectionHalfTrainStep
     (fun S => batchDirectionHalfTrainInput X y D S opCost opRisk write) S
 
 /-- Неотрицательная допустимая текущая стоимость и полный сертификат производной
-заставляют общий гейт принять более сильного кандидата с окном половинного запаса. -/
+заставляют общий guard принять более сильного кандидата с окном половинного окна. -/
 theorem batchDirectionHalfTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -199,8 +199,8 @@ theorem batchCEObjective_batchDirectionHalfTrainStep_le_quadraticMargin_sum
     exact batchCEObjective_batchDirectionHalfTrainStep_le
       X y D S opCost opRisk write
 
-/-- Принятый переход с окном половинного запаса имеет тот же объявленный абстрактный
-прирост стоимости, что и канонический переход. Проверки селекции и гейта в этот
+/-- Принятый переход половинного окна имеет тот же объявленный абстрактный
+прирост стоимости, что и канонический переход. Проверки селекции и guard-а в этот
 прирост не входят. -/
 theorem batchDirectionHalfTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -216,9 +216,9 @@ theorem batchDirectionHalfTrainStep_flops_of_active
     trainStep_flops]
   rfl
 
-/-- Без сертификата производной окно половинного запаса всё равно оставляет
-параметры остова неизменными в обеих ветвях гейта. Оптимизатор, память и
-объявленный реестр не обязаны быть неизменными, если принят кандидат с нулевой eta. -/
+/-- Без сертификата производной кандидат половинного окна всё равно оставляет
+параметры остова неизменными в обеих ветвях guard-а. Оптимизатор, память и
+объявленный ledger не обязаны быть неизменными, если принят кандидат с нулевой eta. -/
 theorem coreParameters_batchDirectionHalfTrainStep_eq_of_not_certificate
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -240,7 +240,7 @@ theorem coreParameters_batchDirectionHalfTrainStep_eq_of_not_certificate
   · rw [batchDirectionHalfTrainStep, guardedBatchTrainStep_of_inactive X y
       (fun S => batchDirectionHalfTrainInput X y D S opCost opRisk write) S h]
 
-/-- Кандидат минимальной нормы использует существующий гейт текущего состояния;
+/-- Кандидат минимальной нормы использует существующий guard текущего состояния;
 второй предикат приёма или альтернативный переход состояния не вводится. -/
 noncomputable def batchMinimumNormTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -302,7 +302,7 @@ theorem batchCEObjective_batchMinimumNormTrainStep_le
   batchCEObjective_guardedBatchTrainStep_le X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- Канонический учёт под существующим гейтом сохраняет неотрицательный
+/-- Канонический учёт под существующим guard-ом сохраняет неотрицательный
 начальный объявленный бюджет. -/
 theorem batchMinimumNormTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)

@@ -17,12 +17,12 @@ set_option linter.style.header false
 `truncated_svd_error_eq_tail` — РАВЕНСТВО по Фробениусу с прямоугольным
 хвостом), тернарный квантователь (`Hagi.Runtime.TernaryExact`,
 `qTern_error_in` — скалярный) и слияние экспертов (`Hagi.Architecture.FactorizedMerge`,
-`unified_error_budget` — the
-five-term weight-space triangle `‖W − S‖ ≤ e_shared + e_spectral +
-e_rank + e_quant + e_routing` — пятичленный треугольник в
-пространстве весов). Механизм переноса на выходную сторону
-(`Hagi.Model.BackboneTransfer`, `resStack_lipschitz` — the ∏(1+μᵢ)
-composite) компонует только эндо-отображения `X → X`.
+`unified_error_budget` — пятичленный
+треугольник в пространстве весов `‖W − S‖ ≤ e_shared + e_spectral +
+e_rank + e_quant + e_routing`).
+Механизм переноса на выходную сторону
+(`Hagi.Model.BackboneTransfer`, `resStack_lipschitz` — ∏(1+μᵢ)
+как композиция) компонует только эндо-отображения `X → X`.
 
 Этот модуль поставляет недостающий мост — ошибки стадий, перенесённые
 в пространство ВЫХОДА/ЛОГИТОВ через ограниченный вход и сцепленные через

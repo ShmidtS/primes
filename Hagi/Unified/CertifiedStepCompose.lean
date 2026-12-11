@@ -11,7 +11,7 @@ import Hagi.Optimization.MuonDual
 
 Шаг `train_optimal`: кандидат `s'` строится из несмещённой importance-оценки
 градиента с маскированием (`ResidualMasking.masked_importance_unbiased`,
-`covered_window_propensity_zero`), полярного шага Muon под guard'ами
+`covered_window_propensity_zero`), полярного шага Muon под guard
 (`MuonDual.guards_sound`) и сертифицированного `η`; затем EB-gate на holdout
 окнах решает: принять `s'` или держать `s` (откат).
 
@@ -41,7 +41,7 @@ omit [Fintype V] [Nonempty V] in
 /-- End-to-end (детерминированная часть): если сертификат шага связывает gate
 с истинным улучшением, объект после составного шага не растёт ни при каком `ω`
 — независимо от того, как построен `s'` (importance-оценка, маскирование,
-полярный шаг с guard'ами). -/
+полярный шаг с guard). -/
 theorem composed_never_increases (obj : S → ℝ) (D : V → ℝ) (sig b α : ℝ) (n : ℕ)
     (g₀ : ℝ) (s s' : S) (ω : Fin n → V)
     (hcert : gate D sig b α n g₀ ω → obj s' ≤ obj s) :

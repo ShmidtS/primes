@@ -229,8 +229,8 @@ theorem avgRadius_shrinks (e : ℝ) (he : 0 ≤ e) (K L : ℕ)
 
 /-- Сертифицированный выбор с усреднением: если каждая оценка
 `Ghat a` отклоняется от `g a` не более чем на `avgRadius e K` и
-для safe-кандидата `a₀` выполнено `3 * avgRadius e K < g a₀`, то
-найдется safe-кандидат `a'` с `0 < g a'` и
+для допустимого кандидата `a₀` выполнено `3 * avgRadius e K < g a₀`, то
+найдется допустимый кандидат `a'` с `0 < g a'` и
 `g a₀ - 2 * avgRadius e K ≤ g a'`. -/
 theorem certified_gain_select_avg {A : Type} [Fintype A] [Nonempty A]
     (g Ghat : A → ℝ) (safe : A → Prop) [DecidablePred safe]

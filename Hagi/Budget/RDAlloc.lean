@@ -155,7 +155,7 @@ theorem rd_step_anchor (W R1 R2 : Matrix m n ℝ)
 
 /-- **Шаг сжатия ЯВЛЯЕТСЯ сертифицированным переходом**: шаг
 RD-сжатия, упакованный как `Hagi.Cert.CertStepGen`
-(паттерн premise-form `StepCertificate.toCertStepGen`): учёт
+(в форме посылки (premise-form), паттерн `StepCertificate.toCertStepGen`): учёт
 байтового бюджета `budget' = budget − bytes(alloc)` с неотрицательным
 остатком в виде посылок, стоимость качества `rdAllocError alloc`
 в канале РИСКА (бюджет ошибки) со СВОБОДНЫМ остатком (урок о

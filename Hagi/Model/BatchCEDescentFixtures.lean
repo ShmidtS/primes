@@ -5,7 +5,7 @@ import Hagi.Model.BatchCEDescent
 /-!
 # Фиксаторы BatchCEDescentFixtures
 
-Пробы `mixedFeatures`/`sameZeroLabels`: сокращение, нулевое выравнивание, сохранение loss, спуск.
+Пробы `mixedFeatures`/`sameZeroLabels`: сокращение, нулевое выравнивание, loss батча, спуск.
 -/
 
 set_option relaxedAutoImplicit false
@@ -21,7 +21,7 @@ abbrev mixedFeatures : Fin 2 → Matrix (Fin 2) (Fin 2) ℝ := fun _ => 1
 /-- Подлинно смешанная по меткам выборка `[0, 1]`, а не свидетель с общими метками. -/
 def mixedLabels : Fin 2 → Fin 2 := fun i => if i = 0 then 0 else 1
 
-/-- У пустых батчей raw loss и все коэффициенты равны нулю по соглашению Lean о
+/-- У пустых батчей сырой loss и все коэффициенты равны нулю по соглашению Lean о
 делении; они не входят в утверждение о спуске при положительном диапазоне. -/
 theorem empty_batch_convention {V : Type} [Fintype V] {d : ℕ}
     (X : Fin 0 → Matrix V (Fin d) ℝ)
@@ -122,7 +122,7 @@ theorem old_target_zero_next :
       ceLogits, Hagi.Prelude.softDef, Matrix.mulVec,
       dotProduct, Fin.sum_univ_two]
 
-/-- Прежнее обновление с одной целью увеличивает среднее арифметическое raw loss по
+/-- Прежнее обновление с одной целью увеличивает среднее арифметическое сырого loss по
 смешанным меткам — ровно тот сбой, которого избегает обнуление общего направления. -/
 theorem old_singleTarget_mixed_increases :
     batchLoss mixedFeatures 0 mixedLabels <

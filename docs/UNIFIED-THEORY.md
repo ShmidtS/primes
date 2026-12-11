@@ -18,10 +18,10 @@
        (шаг ≥ k)     радиус, α/n      StepCert           composed_never_increases  fisher_optimal_scale  Парето в классе
        окна не перекрываются   худший гейт ≤ m·α   риск ≤ n·riskLim   гейт ⇒ цель ↓   bit_swap 4×, стадии   байты = последняя ось
 
-размер шага (55→58):  логиты d = f'u ── η* по Беннетту ── корень g(η)=0 ── θ ← θ + η·u
+размер шага (55→58):  логиты d = f'u ── η* = argmin g ── клип по η_root ── θ ← θ + η·u
                     JVPStep (1 прямой проход)   M₊ ≤ R      eta_star_stat.   hasDerivAt_ce_along (A = −dirAction)
 рост (TO-CODE 57):   rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 в новых координатах
-              signal_share_le    точно (eps)                  frozen_trunk        rhoFree_eq_one_of_orth
+              signal_share_le    точно (eps)                  замороженный ствол        rhoFree_eq_one_of_orth
 смешивание (TO-CODE 54): W* = argmin mixsum (эталон) ──► w = W·p/m ──► нейрон учит только остаток ──► приём по 2 условиям
               mixsum_min_unique                    mixloss_grad_eq_weighted    mix_gate_blind               admit_two_conditions (shifted)
 ```
@@ -33,7 +33,7 @@
 | Слой | Модуль | Сертификаты | Код HAGI_v2 |
 | --- | --- | --- | --- |
 | Измерение | [PairedGain](../Hagi/Probability/PairedGain.lean) | `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
-| Окна | [ValWindows](../Hagi/Data/ValWindows.lean), [ValCoverage](../Hagi/Data/ValCoverage.lean), [ValCost](../Hagi/Probability/ValCost.lean) | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
+| Окна | [ValWindows](../Hagi/Data/ValWindows.lean), [ValCoverage](../Hagi/Data/ValCoverage.lean), [ValCost](../Hagi/Probability/ValCost.lean) | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(1, n//256)` (`ValWindows.lean`, комментарий к `_old_domains_ce_vec`) |
 | Шаг | [CertifiedLoop](../Hagi/Unified/CertifiedLoop.lean) | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
 | Композиция | [CertifiedStepCompose](../Hagi/Unified/CertifiedStepCompose.lean) | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
 | Защита | [GPMProjection](../Hagi/Step/GPMProjection.lean), [GPMFreeRatio](../Hagi/Step/GPMFreeRatio.lean) | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ проекция отбрасывает ≥ (1−τ)‖g‖²) | базы GPM сохраняются (test_gpm_persist); триггер насыщения не подключён (TO-CODE 57) |
@@ -46,7 +46,7 @@
 | Размер шага | [BennettOneSided](../Hagi/Theory/BennettOneSided.lean), [JVPStep](../Hagi/Theory/JVPStep.lean) | `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` | правило размаха в `ce_adaptive_curv_le_range_tight` (55, 58 не подключены) |
 | Смесь | [MixWeights](../Hagi/Information/MixWeights.lean) | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` в коде (91c2eff, 1614fa1) |
 | Ремонт | [RepairShare](../Hagi/Unified/RepairShare.lean), [RepairLoop](../Hagi/Unified/RepairLoop.lean) | `sqrt_share_not_minimax`, `water_filling_exists`, `lone_harm_accumulates`, `lone_harm_bounded_of_recovery`, `one_sub_pow_le` | `HAGI_REPAIR_SHARE = wf` (в коде по умолчанию); A/B раскладок на живом коде неинформативен — приёмы проходят без ремонта |
-| Сжатая память | [HadamardRotateInvariant](../Hagi/Contracts/HadamardRotateInvariant.lean) | `rotate_mul_transpose`, `frob_sq_inv` | не подключено (TO-CODE 56) |
+| Сжатая память | [HadamardRotateInvariant](../Hagi/Contracts/HadamardRotateInvariant.lean) | `rotate_mul_transpose`, `frob_sq_inv` | в коде только для `emb`; для живого пути отозвано (A/B был на нереалистичном режиме) |
 | Цель | [IdealModel](../Hagi/Unified/IdealModel.lean) | `Pareto`, `ideal_is_bytes_minimization` | — |
 
 ## Что из этого следует (и чего нет)
@@ -236,7 +236,7 @@ n ветвей свёрткой держит ошибку ≤ максимума
   Table3MatrixCert переносится на `r×r`-ядро; препятствия нулевого собственного значения нет,
   оценка нормы шага сужается в `m/r` раз.
 - **Забывание GDN-2 ранга k (16o).** `‖(I − βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖²`
-  для любого `k` и `β ∈ [0,2]` (`gdn2_forget_rank_k_sq`, `…_nonexpansive`).
+  для любого `k` и `β ∈ [0,2]` (`gdn2_forget_rank_k_sq`, `gdn2_forget_rank_k_nonexpansive`).
 - **Бюджет забывания (16p).** Фиксированный допуск худшего гейта допускает `T·tol`
   забывания; геометрическое расписание `tol₀·ρ^t` допускает `tol₀/(1−ρ)` и стремится к 0
   (`tol_fixed_cumulative_unbounded`, `tol_decaying_sum_bounded`,
@@ -246,7 +246,7 @@ n ветвей свёрткой держит ошибку ≤ максимума
   вместе с `ce_grad_l2_sq_le_two` и `ce_hessian_rayleigh_le_one` посылка
   `hloss : LipschitzWith Lc loss` из AttentionTransfer — это `Lc = 2` (√2 в L2).
 
-## Слабые места (верно, но уже, чем нужно коду)
+## Слабые места и их закрытие (верно, но уже, чем нужно коду)
 
 - **`hmean = 0` против `μ ≤ g₀` — закрыто.** У каждого гейта теперь есть *сдвинутая*
   форма EB: `admit_false_le_shifted`, `certified_decision`, `admit_two_conditions_false_le`
@@ -299,8 +299,9 @@ n ветвей свёрткой держит ошибку ≤ максимума
 - **Порог τ для `rhoFree` теперь имеет смысл.** `dot_projOut_self` (сигнал
   спроецированного шага — это ‖Pg‖², так как отброшенная часть ортогональна P g) и
   `signal_share_le`: ρ ≤ τ ⇔ снижение CE спроецированного шага в первом порядке —
-  не более доли τ от полного шага. То есть τ *и есть* допускаемая потеря сигнала на шаг
-  (τ = 0.25 = «четверть градиента — всё, что нам можно использовать»). Радиус Catoni
+  не более доли τ от полного шага. То есть τ — порог *оставшейся* свободной доли сигнала;
+  отбрасывается не менее 1 − τ квадрата нормы градиента (`rhoFree_le_iff_lost`).
+  (τ = 0.25 = «свободна четверть градиента».) Радиус Catoni
   по `Var(‖g‖²)` больше не требует измерения (16h, `var_gradnorm_sq_le`): для
   клипированного градиента `Var(‖g‖²) ≤ G²·E‖g‖²`, поэтому `n* = 2G²s·ln(1/α)/tol²` вычислим из радиуса
   клипа и EMA второго момента (`catoni_n_star_gradnorm`).
@@ -382,7 +383,7 @@ n ветвей свёрткой держит ошибку ≤ максимума
   антагонистической паре он разрешает тёплый старт там, где точное условие
   сертифицирует холодный; посылка G измерена по реализованной траектории.
 - **Мосты в код закреплены за коммитом, а код меняется.** Якоря вида `файл:строка`
-  действительны на дату сверки; строки сдвигаются, константы меняются. Мосты
+  в код HAGI_v2 действительны на дату сверки; строки сдвигаются, константы меняются. Мосты
   читаются как снимок, а не как постоянный факт.
 - **Посылки посчитаны, а не спрятаны** (см. «Открытые посылки»).
 
@@ -440,13 +441,13 @@ Solution-модуль, компаратор, аксиомы только `propex
 
 | № | Результат | Якорь |
 | --- | --- | --- |
-| 1 | Оценка эмпирического Бернштейна для мартингальных сумм | `Hagi.Probability.EmpiricalBernstein.empirical_bernstein_bound` |
+| 1 | Оценка эмпирического Бернштейна для мартингальных сумм | `Hagi.Probability.empirical_bernstein_bound` |
 | 2 | Наивное мультипликативное затухание утекает из защищённого подпространства | `Hagi.Theory.WeightDecayLeak.naive_decay_leak` |
-| 3 | ε-полнота ограниченного генератора кандидатов | `Hagi.Growth.StateBinding.candidate_completeness_find` |
+| 3 | ε-полнота ограниченного генератора кандидатов | `Hagi.Growth.candidate_completeness_find` |
 | 4 | Нулевая перекрёстная энтропия на точно предсказанном покрытии | `Hagi.Theory.ExactBypass.ce_covered_zero` |
 | 5 | Оценка ошибки слияния через общее ядро и средний остаток | `Hagi.Architecture.FactorizedMerge.factorized_error_bound` |
 | 6 | Знаменатель диадического рационального числа остаётся ограниченным | `Hagi.Theory.GrowSnap.snap_denominator_reset` |
-| 7 | Явный интервальный сертификат для сплайнового циклического отображения | `Hagi.Optimization.PolarExpressCert.polar_express_cycle_cert` |
+| 7 | Явный интервальный сертификат для сплайнового циклического отображения | `Hagi.Optimization.polar_express_cycle_cert` |
 | 8 | Доминирование адаптера ранга r по числу параметров: 2rd ≤ d² | `Hagi.Theory.AdapterGrowth.adapter_param_count_le_block` |
 | 9 | Оптимальный шаг градиента γ* = 1/L: зазор полного квадрата | `Hagi.Theory.NegativeTransfer.nlDrop_le_optimal` |
 | 10 | Иерархическое покрытие окнами для любого n с ограниченным пиком | `Hagi.Theory.CoverageReading.hier_covers_any_n` |
@@ -464,8 +465,8 @@ Solution-модуль, компаратор, аксиомы только `propex
 
 ## Открытые посылки
 
-Полный бюджет посылок: 106 эмпирических связок `h_emp_*` по 36 файлам, 11
-операционных и 11 без префикса. Источник истины — `scripts/assumptions.lock` и
+Полный бюджет посылок: 112 идентификаторов `h_emp_*` по 36 файлам
+(6 доказаны как теоремы, 18 примитивных определений), 11 операционных. Источник истины — `scripts/assumptions.lock` и
 `scripts/premise_registry.toml` (проверка `scripts/AssumptionScan.py`,
 `scripts/PremiseRegistry.py`); этот раздел — только сводка.
 
@@ -473,7 +474,7 @@ Solution-модуль, компаратор, аксиомы только `propex
   ≤ 1/4 (Поповициу); более сильная безпосылочная форма —
   `Hagi.Probability.adaptive_success_freedman_adaptive`.
 - **Частично (2)**: `h_emp_fiber`, `h_emp_dist` — доказаны на каноническом
-  identity-сэмплере (`Hagi.Discovery.discovery_prob_stationary_identity`); для
+  identity-сэмплере (`discovery_prob_stationary_identity`, карантин `Hagi.Research`, вне сборки по умолчанию); для
   runtime-цепей остаются внешними.
 - **Остальные — внешние**: эмпирика (замеры), модельные регуляризации, физика
   (Ландауэр), аппроксимации.

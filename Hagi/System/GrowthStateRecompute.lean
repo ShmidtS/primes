@@ -14,7 +14,7 @@ import Hagi.System.GrowthState
 /-!
 # GrowthState: пересчёт effects и привязка capability
 
-Два предела операций `grow`/`merge`/`joint`/`compress`, сформулированных
+Два ограничения операций `grow`/`merge`/`joint`/`compress`, сформулированных
 как теоремы:
 
 * **Устаревшие effects.** Операции пишут каналы уровня состояния по

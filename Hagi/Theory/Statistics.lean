@@ -12,7 +12,7 @@ import Mathlib.Tactic
 import Hagi.Probability.FreedmanAdaptive
 
 /-!
-# Statistics — канон holdout / anytime
+# Statistics — свод holdout / anytime
 
 Одна линия разработки, один канонический модуль. Каждое статистическое
 понятие описано здесь РОВНО один раз; пять разделов сохраняют
@@ -442,7 +442,7 @@ open Hagi.Unified.ParetoExecution
 open Hagi.Unified.GuardedRobustSelection
 
 open scoped Classical in
-/-- Общий допуск на union bound переносит старую защищённую нерегрессию и
+/-- Общий допуск на union bound переносит старую нерегрессию под guard и
 наблюдённый запас целевого семейства в строгий зазор популяционного loss. -/
 theorem finite_family_two_domain_guarded_improvement
     {V A : Type} {S : Type*} [Fintype V] [Nonempty V] [Fintype A]
@@ -518,7 +518,7 @@ theorem finite_family_two_domain_guarded_improvement
 
 end Hagi.Unified.TwoDomainConfidence
 
-/-! ## Holdout без возвращения: концентрация Serfling — `Hagi.Theory.HoldoutWithoutReplacement` -/
+/-! ## Holdout без возвращения: оценки в духе Serfling — `Hagi.Theory.HoldoutWithoutReplacement` -/
 
 namespace Hagi.Theory.HoldoutWithoutReplacement
 

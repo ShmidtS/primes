@@ -66,7 +66,7 @@ namespace Hagi.Contracts.KVCacheCert
 
 open scoped BigOperators
 
-/-!  ## Носитель: score, состояние кэша, полный пересчёт -/
+/-! ## Носитель: score, состояние кэша, полный пересчёт -/
 
 /--  Скор ключа `k` против запроса `q` (одна голова, скаляр). -/
 def score (q k : ℝ) : ℝ := q * k

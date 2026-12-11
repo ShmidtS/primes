@@ -24,7 +24,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetPareto
 
-Бюджетный батчевый шаг CE по явной паре и гейт Парето по поточечному бюджету..
+Бюджетный батчевый шаг CE по явной паре и guard Парето по поточечному бюджету..
 -/
 
 set_option relaxedAutoImplicit false
@@ -36,8 +36,8 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Явный вход по двум образцам, исполняемый через существующий общий гейт
-текущего состояния.  Второй гейт или замещающее состояние не вводятся. -/
+/-- Явный вход по двум образцам, исполняемый через существующий общий guard
+текущего состояния.  Второй guard или замещающее состояние не вводятся. -/
 noncomputable def batchPairMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -46,7 +46,7 @@ noncomputable def batchPairMinimumNormTrainStep
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) S
 
 /-- Явная парная политика и прежняя политика минимальной нормы дают одно и то
-же полное состояние под гейтом, включая и принятие, и отказ. -/
+же полное состояние под guard, включая и принятие, и отказ. -/
 theorem batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -78,7 +78,7 @@ theorem batchPairMinimumNormTrainStep_of_active
     _ = trainStep S (batchPairMinimumNormTrainInput X y S opCost opRisk write) := by
       rw [batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput]
 
-/-- Неудача стоимостной стороны общего гейта отклоняет всего парного
+/-- Неудача стоимостной стороны общего guard-а отклоняет всего парного
 кандидата — в точности как исходного кандидата с минимальной нормой. -/
 theorem batchPairMinimumNormTrainStep_of_inactive
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
@@ -89,7 +89,7 @@ theorem batchPairMinimumNormTrainStep_of_inactive
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact batchMinimumNormTrainStep_of_inactive X y S opCost opRisk write hcost
 
-/-- CE каждого образца пары не возрастает под полным переходом под гейтом. -/
+/-- CE каждого образца пары не возрастает под полным переходом под guard. -/
 theorem batchSampleCE_batchPairMinimumNormTrainStep_le
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -212,7 +212,7 @@ theorem budgetedParetoBatchTrainStep_of_inactive
     budgetedParetoBatchTrainStep X y S opCost opRisk write = S := by
   exact ite_eq_right h
 
-/-- Переход под гейтом сохраняет каждую компоненту CE поданного батча;
+/-- Переход под guard сохраняет каждую компоненту CE поданного батча;
 это отсутствие регрессии, а не строгий спуск и не гарантия для holdout. -/
 theorem batchSampleCE_budgetedParetoBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -227,7 +227,7 @@ theorem batchSampleCE_budgetedParetoBatchTrainStep_le
     exact h.2 b
   · rw [budgetedParetoBatchTrainStep_of_inactive X y S opCost opRisk write h]
 
-/-- Фактический средний CE батча не может возрасти под гейтом поточечного бюджета. -/
+/-- Фактический средний CE батча не может возрасти под guard поточечного бюджета. -/
 theorem batchCEObjective_budgetedParetoBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -258,7 +258,7 @@ theorem budgetedParetoBatchTrainStep_budget_nonneg
   · rw [budgetedParetoBatchTrainStep_of_inactive X y S opCost opRisk write h]
     exact hbudget
 
-/-- Канонический шаг под гейтом сохраняет хранимую телеметрию, не смешивая её
+/-- Канонический шаг под guard сохраняет хранимую телеметрию, не смешивая её
 с фактическим средним CE или с какой-либо из компонент CE образцов. -/
 theorem qual_budgetedParetoBatchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)

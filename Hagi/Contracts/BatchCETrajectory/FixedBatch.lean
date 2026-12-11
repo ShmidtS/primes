@@ -131,18 +131,18 @@ theorem directionBatchHalfObjective_tendsto_ciInf
   guardedBatchInputPath_objective_tendsto_ciInf X y
     (fun T => batchDirectionHalfTrainInput X y D T opCost opRisk write) S
 
-/-! ## Evaluated finite MGDA trajectories
+/-! ## Вычисляемые конечные траектории MGDA
 
-В этом разделе используется существующий сертификат пути под гейтом: каждый вход
+В этом разделе используется существующий сертификат пути под guard: каждый вход
 вычисляется из текущего преемника, а качество вычислено как -CE, а не
 взято из хранимой телеметрии.  Нулевой opCost в повторяющемся свидетелье — лишь
-логический выбор реестра, а не утверждение, что MGDA вычислительно бесплатен.
+логический выбор ledgerа, а не утверждение, что MGDA вычислительно бесплатен.
 -/
 open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
   Hagi.Unified.LinkedQVec
 
-/-- Каждое посещённое состояние пути шагов минимальной нормы под гейтом текущего
-состояния сохраняет вычисленные нижние границы CE по пяти задачам.  Осуществимость и
+/-- Каждое посещённое состояние пути шагов минимальной нормы под guard текущего
+состояния сохраняет вычисленные нижние оценки CE по пяти задачам.  Осуществимость и
 ненулевой минимизатор в первых `T` состояниях дают и строгий спуск среднего CE при `T ≥ 1`. -/
 theorem evaluatedBatchMinimumNormPath_floor_kept_and_objective_lt
     (X : Fin 5 → Matrix V (Fin n) ℝ) (y : Fin 5 → V)
@@ -349,7 +349,7 @@ theorem fixedBatchObjective_succ_le [Nonempty V]
   linarith
 
 /-- Точные разности реальной цели телескопируются без гипотез положительного диапазона
-or nonzero-batch hypothesis. -/
+или ненулевого батча. -/
 theorem fixedBatchObjective_actual_telescope
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -448,7 +448,7 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Реальное начальное убывание среднего CE принятого шага под гейтом с той же меткой. -/
+/-- Реальное начальное убывание среднего CE принятого шага под guard с той же меткой. -/
 noncomputable def sameZeroInitialMeanDrop : ℝ :=
   batchCEObjective mixedFeatures sameZeroLabels identityInitialState -
     batchCEObjective mixedFeatures sameZeroLabels identityParetoBatchStep
@@ -467,7 +467,7 @@ noncomputable def sameZeroScaledThreshold : ℝ := sameZeroInitialMeanDrop / 2
 theorem sameZeroScaledThreshold_pos : 0 < sameZeroScaledThreshold :=
   div_pos sameZeroInitialMeanDrop_pos (by norm_num)
 
-/-- Масштабированный путь под гейтом с той же меткой, с единичным лимитом памяти и двумя
+/-- Масштабированный путь под guard с той же меткой, с единичным лимитом памяти и двумя
 логическими единицами лимита батчных операций. -/
 noncomputable def identityScaledBatchCEPath : ℕ → TrainState 2 0 0 0 0 :=
   scaledBiasBinaryPath
@@ -478,7 +478,7 @@ noncomputable def identityScaledBatchCEPath : ℕ → TrainState 2 0 0 0 0 :=
       (1 / 2) (1 / 4) none 1 2) identityInitialState
 
 /-- Первое реальное повышение порога выполняет `identityParetoBatchStep`, а значит
-канонический переход батчного обучения под гейтом, а не тождественный шаг. -/
+канонический переход батчного обучения под guard, а не тождественный шаг. -/
 theorem identityScaledBatchCEPath_one :
     identityScaledBatchCEPath 1 = identityParetoBatchStep := by
   let p : ControllerProblem (Fin 2) (TrainState 2 0 0 0 0) :=

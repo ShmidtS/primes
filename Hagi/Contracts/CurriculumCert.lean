@@ -292,7 +292,7 @@ theorem curriculum_forget_dual_bound (n : ℕ) (Δ d w : Fin n → ℝ) (D W lam
   exact add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hforget hmu)
 
 /-- **Проверка забывания: шум измерения скорости забывания.** Для домена i CE до/после D чужих
-шагов измеряется с ошибкой ≤ ε (probe-batch, Clopper–Pearson 14n). Истинная скорость
+шагов измеряется с ошибкой ≤ ε (пробный батч, Clopper–Pearson 14n). Истинная скорость
 `w = (CE_after − CE_before)/D`, измеренная `ŵ = (ĈE_after − ĈE_before)/D`; тогда
 `|ŵ − w| ≤ 2ε/D` — при D ≥ 2ε/δ_w шум ≤ δ_w. Для 14m (Σ w d ≤ W) это даёт робастность:
 при W ≥ Σ d·ŵ + 2ε/D·Σd ограничение забывания выполнено и для истинных w. -/

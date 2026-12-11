@@ -27,7 +27,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetAsym
 
-Фикстуры для сравнения двухвыборочного асимметричного CE-гейта..
+Фикстуры для сравнения двухвыборочного асимметричного CE-guard..
 -/
 
 set_option relaxedAutoImplicit false
@@ -39,7 +39,7 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-! ## Сравнение двухвыборочного асимметричного CE-гейта -/
+/-! ## Сравнение двухвыборочного асимметричного CE-guard -/
 
 open InnerProductSpace
 
@@ -181,7 +181,7 @@ noncomputable def asymmetricMeanBatchStep : TrainState 2 0 0 0 0 :=
   batchTrainStep asymmetricFeatures asymmetricLabels identityInitialState
     (1 / 2) (1 / 4) none
 
-/-- Канонический кандидат для гейта, а не сфабрикованное заменяющее состояние,
+/-- Канонический guard-кандидат, а не сфабрикованное заменяющее состояние,
 имеет параметры `(0,-1/10)`. -/
 theorem coreParameters_asymmetricMeanBatchStep :
     coreParameters asymmetricMeanBatchStep =
@@ -233,7 +233,7 @@ theorem batchSampleCE_asymmetricMeanBatchStep_one :
   rw [add_comm]
 
 /-- Тот же кандидат по среднему строго уменьшает CE второго образца; это
-не отменяет строгого роста CE первого образца в поточечном гейте. -/
+не отменяет строгого роста CE первого образца в поточечном guard. -/
 theorem batchSampleCE_asymmetricMeanBatchStep_one_lt :
     batchSampleCE asymmetricFeatures asymmetricLabels 1 asymmetricMeanBatchStep <
       batchSampleCE asymmetricFeatures asymmetricLabels 1 identityInitialState := by
@@ -255,7 +255,7 @@ theorem asymmetricRangeSquare_pos :
   rw [asymmetric_rangeSquare]
   norm_num
 
-/-- Хотя гейт отклоняет кандидата по среднему, его реальный CE по среднему
+/-- Хотя guard отклоняет кандидата по среднему, его реальный CE по среднему
 по батчу строго убывает. Спуск в среднем не влечёт спуска по каждой компоненте. -/
 theorem batchCEObjective_asymmetricMeanBatchStep_lt :
     batchCEObjective asymmetricFeatures asymmetricLabels asymmetricMeanBatchStep <
@@ -266,7 +266,7 @@ theorem batchCEObjective_asymmetricMeanBatchStep_lt :
 /-- Общая заданная стоимость неотрицательна и укладывается в начальный бюджет, равный двум. -/
 alias asymmetric_cost_feasible := identityMinimumNormBatchStep_cost_feasible
 
-/-- Существующий комбинированный гейт бюджет/поточечный отклоняет кандидата по среднему
+/-- Существующий комбинированный guard бюджет/поточечный отклоняет кандидата по среднему
 и возвращает полное старое состояние исключительно из-за роста CE образца с номером ноль. -/
 theorem budgetedParetoBatchTrainStep_asymmetric_eq_fallback :
     budgetedParetoBatchTrainStep asymmetricFeatures asymmetricLabels
@@ -372,13 +372,13 @@ theorem batchGradientMinimizer_asymmetric_ne_zero :
   have hcoord := congrArg (fun z : EuclideanSpace ℝ (Fin 2) => z.ofLp 0) h
   norm_num at hcoord
 
-/-- Явный кандидат-минимум для пары, пропущенный через существующий полный гейт
+/-- Явный кандидат-минимум для пары, пропущенный через существующий полный guard
 с той же неотрицательной допустимой стоимостью, что и кандидат по среднему. -/
 noncomputable def asymmetricPairMinimumNormBatchStep : TrainState 2 0 0 0 0 :=
   batchPairMinimumNormTrainStep asymmetricFeatures asymmetricLabels
     identityInitialState (1 / 2) (1 / 4) none
 
-/-- Существующий гейт для пары действительно принимает и исполняет `trainStep`. -/
+/-- Существующий guard для пары действительно принимает и исполняет `trainStep`. -/
 theorem asymmetricPairMinimumNormBatchStep_eq_trainStep :
     asymmetricPairMinimumNormBatchStep =
       trainStep identityInitialState (batchPairMinimumNormTrainInput

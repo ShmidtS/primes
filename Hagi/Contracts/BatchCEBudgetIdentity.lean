@@ -39,7 +39,7 @@ variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
 /-- Те же два образца с одинаковыми признаками и метками образуют конкретный
-непустой пробный тест принятия для гейта Парето с бюджетом. -/
+непустой пробный тест принятия для guard-а Парето с бюджетом. -/
 noncomputable def identityParetoBatchStep : TrainState 2 0 0 0 0 :=
   budgetedParetoBatchTrainStep mixedFeatures sameZeroLabels
     identityInitialState (1 / 2) (1 / 4) none
@@ -52,7 +52,7 @@ theorem batchSampleCE_sameZero_initial (b : Fin 2) :
   simpa [batchSampleCE, mixedFeatures, sameZeroLabels, hzero] using
     (identity_CE_zero_parameters (0 : Fin 2))
 
-/-- Поточечный гейт принимает этот конкретный переход; он действительно вызывает
+/-- Поточечный guard принимает этот конкретный переход; он действительно вызывает
 существующее каноническое обновление батча, а не просто назначает бюджеты. -/
 theorem identityParetoBatchStep_eq_batchTrainStep :
     identityParetoBatchStep = batchTrainStep mixedFeatures sameZeroLabels
@@ -87,8 +87,8 @@ noncomputable def guardedBatchParetoStepFun
     (action : Fin 2) (S : TrainState n a r c k) : TrainState n a r c k :=
   if action = 1 then guardedBatchTrainStep X y inputFor S else S
 
-/-- Оба родовых действия контроллера не увеличивают фактический средний CE
-заданного батча: для обновления — доказанный гейт, для тождества — равенство. -/
+/-- Оба общих действия контроллера не увеличивают фактический средний CE
+заданного батча: для обновления — доказанный guard, для тождества — равенство. -/
 theorem batchCEObjective_guardedBatchParetoStepFun_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -341,8 +341,8 @@ theorem pairMinimumNormBatchPareto_one_feasible_iff
   guardedBatchPareto_one_feasible_iff X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) M C
 
-/-- Два последователя управления: тождество и переход батча под гейтом бюджета и
-поточечным гейтом с теми же входами оптимизатора, ресурсов и опциональной записи. -/
+/-- Два последователя управления: тождество и переход батча под guard-ом бюджета и
+поточечным guard-ом с теми же входами оптимизатора, ресурсов и опциональной записи. -/
 noncomputable def batchParetoStepFun
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -366,7 +366,7 @@ noncomputable def batchParetoProblem
       (fun S => batchTrainInput X y S opCost opRisk write) action S) ≤
       batchCEObjective X y S
 
-/-- Оба конечных действия решаются доказанными гейтами батчевого CE, а не
+/-- Оба конечных действия решаются доказанными guard-ами батчевого CE, а не
 необоснованным исполнимым сертификатом безопасности. -/
 noncomputable instance batchParetoProblemSafeDecidable
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -492,8 +492,8 @@ theorem batchGradientMinimizer_minimumNormIdentity_ne_zero :
   rw [batchGradientMinimizer_minimumNormIdentity]
   exact minimumNormIdentity_residualGradient_ne_zero
 
-/-- Конкретный кандидат минимальной нормы под гейтом, с гипотетическими
-абстрактными входами реестра, а не измерениями железа. -/
+/-- Конкретный кандидат минимальной нормы под guard, с гипотетическими
+абстрактными входами ledgerа, а не измерениями железа. -/
 noncomputable def identityMinimumNormBatchStep : TrainState 2 0 0 0 0 :=
   batchMinimumNormTrainStep minimumNormIdentityFeatures minimumNormIdentityLabels
     identityInitialState (1 / 2) (1 / 4) none

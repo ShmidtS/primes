@@ -55,7 +55,7 @@ CE, ḡ — средний градиент батча, B — бюджет ст�
    Формализация: §3.6, §9.
 
 ### Шаг 6. Сертификат принятого шага
-1. Падение ≥ 2A²/R'² (Bennett: −g(η) > 0); BF16-гард 4·eps < 2A²/R'² → при гейте
+1. Падение ≥ 2A²/R'² (Bennett: −g(η) > 0); BF16-guard 4·eps < 2A²/R'² → при гейте
    открытом → строгий StepCert (пол, риск ≤ κ_max, бюджет B_S − c) → контроль:
    c = B_S ⇒ остаток 0 → не следует: убывание на каждом примере.
    Формализация: §3.7, §3.7a, §3.11, §12.
@@ -208,7 +208,7 @@ range(u) = Σ_v |z_u(v)| — размах сдвига логитов по на�
 3. Итог для потенциала Φ: Φ(joint S) − Φ(S) ≤ −gainJoint + riskJoint, где
    gainJoint = η·‖stepDir‖²/2. Деления на направление нет, D ≠ 0 не требуется.
 4. Контроль: X = I₂, t = 0, θ = 0, η = 1/4, A = 2, L = 4: D = (1/2, −1/2),
-   R = 2, gainJoint = 1/16; фактическое падение CE = softplus(0) − softplus(−1/4) ≥ 1/16.
+   R = 2, gainJoint = 1/16; фактическое падение CE = softplus(0) − softplus(+1/4) ≈ 0.118 ≥ 1/16.
    (Сертификат §3.1 дал бы 1/2, но требует η = 4A/R² > 1/L.) При повторяющихся строках
    возможен D = 0 — только невозрастание потенциала.
 Это не утверждение об оптимальной smoothness, сходимости или PL-условии.
@@ -362,13 +362,12 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
    даёт exp(−λt + nσ²λ²/2) (Gaussian-точность), при M < 3 всегда теснее Hoeffding.
    Не следует: выборочная σ² (нужен budget, а не оценка) — иначе гарантия теряется.
 
-8. Anytime-версия (дискретный Ville, доказано `anytime_stop_iid`): X = λ·(d − g₀)
+9. Anytime-версия (дискретный Ville, доказано `anytime_stop_iid`): X = λ·(d − g₀)
    с E_q e^X ≤ 1 (п.7 даёт λ); L_t = ∏_{i<t} e^{X(ω_i)} = exp(Σ_{i<t} X). Остановленный
    при первом пересечении L_{t+1} ≥ a процесс с явным флагом — супермартингал
    E[S_{t+1}] ≤ E[S_t] → P[∃ t ≤ n: Σ_{i<t} X(ω_i) ≥ ln(1/δ)] ≤ δ. Применение:
    проверять holdout после каждого t; стоп при Σ X ≥ ln(1/δ) — anytime без log n
    (union bound давал бы log n). Контроль: δ = 0.05 ⇒ порог ln 20 ≈ 3.0.
-   Выбор λ по конечной сетке Λ (например |Λ| = 4): порог ln(|Λ|/δ) — `ville_finset_union`,
    ВАЖНО (anytime_stop_shifted): порог должен быть t·κ + ln(1/δ), где κ — лог-мажоранта
    E_q e^{λ(d−g₀)} ≤ e^{κ} (Bennett: κ = σ²/M²·(e^M−1−M); ψ-Бернстайн: κ = σ²/(2(1−M/3))).
    Порог ln(1/δ) без t·κ анти-консервативен: ложный стоп чаще δ.
@@ -395,7 +394,7 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 
 ### 3.12a Сертификат шага для нелинейного ствола (остаток на луче)
 
-Формализация: [CEJacobianMajorizer.lean](Hagi/Model/CEJacobianMajorizer.lean).
+Формализация: [CEJacobianMajorizer.lean](Hagi/Model/CEJacobianMajorizer.lean); `certified_drop_le_A2_4C`, `certified_drop_tight`, `certified_drop_decomposition` — [BatchCEStepLogit.lean](Hagi/Contracts/BatchCEStepLogit.lean).
 
 Это мост от §3.1–3.9 (линейные логиты) к живой сети: ствол f нелинейный, но всё, что
 нужно, — линейный член A, размах линейного сдвига логитов R и остаток ρ в ОДНОЙ точке.
@@ -419,7 +418,8 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 6a. Пакетный вид (в точности certified_step из optimal_lm.py HAGI_v2): для батча B примеров с общим
    остатком sup-нормы ρ = max_{b,v} |f_b(θ+ηu) − f_b(θ) − η(Ju)_b|/(η‖u‖)² и общим
    размахом R ≥ max_b range(Ju)_b: Σ_b CE_b(θ+ηu) ≤ Σ_b CE_b(θ) − ηA +
-   η²·(B·R²/8 + 2B·ρ‖u‖²), A = −Σ_b dCE_b[u]. Тогда C = ΣR_b²/8 + 2ρ‖u‖² и
+   η²·(B·R²/8 + 2B·ρ‖u‖²), A = −Σ_b dCE_b[u] (грубая форма с B·R² ≥ ΣR_b²).
+   Точная форма: C = ΣR_b²/8 + 2ρ‖u‖² и
    η = A/(2C), gain = A²/(4C) — A-priori сертификат вместо backtest. В коде HAGI_v2 (750f0c2)
    ρ берётся как Σ e²/(η₀²‖u‖²) ≥ max|e|/(η₀²‖u‖²) — консервативнее теоремы (безопасно).
 7. Контроль: ρ = 0 (линейный ствол, C = R²/8) даёт η = A/(2C) = 4A/R² и drop A²/(4C) = 2A²/R²
@@ -464,7 +464,8 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 1. Потери ℓ_v ∈ [0, L], веса ∝ exp(−η·Σℓ). Условие теоремы: η·ℓ_v ≤ 1/2 для всех v.
 2. Достаточно: η ≤ 1/(2L) → при L = 10 η_max = 0.05 → контроль: η = 0.25 при L = 10
    нарушает посылку (η·ℓ ≤ 2.5), regret-гарантия не действует.
-3. Гарантия при посылке: log-потенциал ≤ 2√(η·ℓ̄·ln K), regret ≤ √(2T·ln K).
+3. Гарантия при посылке: log-потенциал ≤ 2√(η·ℓ̄·ln K) (`mwu_sqrt_bound`);
+   regret ≤ √(2T·ln K) — внешний результат (arXiv-ссылка в шапке модуля), теоремой в primes не оформлен.
 Не следует: оптимальность η при произвольных клипах; выбор K.
 
 ### 3.13 Триггер роста: доля градиента в свободном подпространстве
@@ -817,7 +818,7 @@ objective = energy, risk = riskOf, budget = budgetOf; спецификации �
 носителе — [Ctv2Telescope.lean](Hagi/Training/Ctv2Telescope.lean): шаг с StepCert ⇒ шаг с TC-посылками,
 семейство шагов ⇒ телескоп (строгие TC-посылки шага переносятся на всю цепочку).
 
-## 12. Острый range-шаг в потребителях и BF16-гард
+## 12. Острый range-шаг в потребителях и BF16-guard
 
 Формализация: [BatchCEBudgetGuard.lean](Hagi/Contracts/BatchCEBudgetGuard.lean), [BatchCEAlignmentBudget.lean](Hagi/Contracts/BatchCEAlignmentBudget.lean),
 [DerivAlong.lean](Hagi/Unified/DerivAlong.lean), [BatchRangeBF16Cert.lean](Hagi/Contracts/BatchRangeBF16Cert.lean),
@@ -835,7 +836,7 @@ objective = energy, risk = riskOf, budget = budgetOf; спецификации �
    batchSafeStep; переключение = новая пара train-step + репликация guard-веток). Моста
    drop ≤ drop' между разными исполненными шагами нет. 0 < R'² ⇒ 0 < A без посылок.
 
-### 12.2 BF16-гард
+### 12.2 BF16-guard
 
 1. Перптурбация логитов: если |logits_bf16(v) − logits'(v)| ≤ eps для всех v, то потеря
    сдвигается ≤ 2·eps (2-липшиевость one-hot CE).
@@ -1153,8 +1154,8 @@ Joint-спуск запрещён (§20); чередуем z-фазу → y-фа
 4. Телескоп: E(y_N) ≤ E(y_0) − Σ_{t<N} d_t ≤ E(y_0) − E_min (пол — гипотеза).
 5. На конечном пространстве строго убывающие раунды терминистируют (длина ≤ |образа E|).
 Всё premise-form; аналитическая сходимость и безусловная совместная теорема открыты.
-Оценка L_sm из §26.1: если разброс скоров по координатам ограничен, |s_i(a) − s_i(b)| ≤ M,
-то ‖softmax(a) − softmax(b)‖₁ ≤ 2·(e^{2M} − 1); при M ≤ ½ это ≤ 2(e − 1)·2M ≈ 3.44·M.
+Оценка L_sm (п.4 раздела «Софтмакс», `SoftmaxLipschitz.lean`): если разброс скоров по координатам ограничен, |s_i(a) − s_i(b)| ≤ M,
+то ‖softmax(a) − softmax(b)‖₁ ≤ 2·(e^{2M} − 1); при M ≤ ½ это ≤ 2(e − 1)·2M ≈ 6.87·M.
 Не следует: евклидова (ℓ₂) константа 1 (открыта; путь — Baillon–Haddad, NOTES).
 
 Формализация: [SoftmaxLipschitz.lean](Hagi/Information/SoftmaxLipschitz.lean)
@@ -1236,7 +1237,7 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 решение — в журнале TO-CODE. Статусы: «в коде» — подключено; «принято, не
 вызывается» — код есть, но не в основном пути; «готово к коду» — теория, тест и
 измерение есть, ждёт реализации; «только теория»; «не проверено»; «откат»;
-«отклонено (измерено)». Обоснование предложений с номерами 1–42 — история git
+«отклонено (измерено)». Обоснования предложений 1–60 реестра §28 — история git
 (документы `docs/PROPOSAL-*.md` до коммита сжатия), формальная часть — разделы
 выше и STATUS.md.
 
@@ -1257,8 +1258,8 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 14 | `PROPOSAL-lazy-second-moment.md`; модуль LazyAdam | в коде (ленивый Adam) | Ленивый второй момент для двумерных таблиц: плотное затухание гонит редкие строки байтов к нулю |
 | 15 | `PROPOSAL-snr-table-lr.md`; модуль AdamSNR | не проверено | Стационарный фактор Adam для табличного оптимизатора (μ/σ)/√(1+(μ/σ)²) |
 | 16 | `PROPOSAL-adam-rel-reset.md`; модуль AdamRel | принято, не вызывается | Сброс step_count и моментов Adam в начале каждого нового домена |
-| 17 | `PROPOSAL-val-windows-step.md`; модуль ValWindows | принято, не вызывается | Шаг окна max(k, n//256), чтобы соседние окна никогда не делили байты |
-| 18 | `PROPOSAL-repair-share-minimax.md` | готово к коду (повторное одобрение на HAGI-Prime v4: −45 % худшего остаточного забывания) | Доля байт ремонта ∝ √Δ не минимаксна; минимаксно заполнение водой; независимо подтверждено отчётом hagi_opt: x_i ∝ (1 − r*/Δ_i)₊² снижает худшее остаточное забывание 0.2517 → 0.1900 (−24.5 %) |
+| 17 | `PROPOSAL-val-windows-step.md`; модуль ValWindows | принято, не вызывается | Шаг окна max(1, n//256) (`ValWindows.lean`, комментарий к `_old_domains_ce_vec`), чтобы соседние окна никогда не делили байты |
+| 18 | `PROPOSAL-repair-share-minimax.md` | в коде по умолчанию (`HAGI_REPAIR_SHARE = "wf"`, `unified.py:1025`); повторное одобрение на HAGI-Prime v4: −45 % худшего остаточного забывания) | Доля байт ремонта ∝ √Δ не минимаксна; минимаксно заполнение водой; независимо подтверждено отчётом hagi_opt: x_i ∝ (1 − r*/Δ_i)₊² снижает худшее остаточное забывание 0.2517 → 0.1900 (−24.5 %) |
 | 18a | — | примечание | Отбор реплея по интерференции (MIR 2019 / GCR 2022) с переиспользованием существующего row_score |
 | 19 | `PROPOSAL-adaptive-ingest-epochs.md` | только теория | Остановка по инджесту при lam·R₀·ρ·(1−ρ)^E ≤ c₁ вместо фиксированных эпох |
 | 20 | `PROPOSAL-gate-precheck-windows.md` | только теория | Пропускать построение EB-гейта, когда n_windows < N(ε) |
@@ -1296,9 +1297,9 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 52 | —; модуль Optimizer | отозвано | EMA оптимизатора читается в train_optimal (снимок |
 | 53 | —; модуль DecisionRule | готово к коду (малый патч) | Выбор снимок-или-ema без радиуса: использовать paired_margin_eb на CE по окнам |
 | 54 | [Hagi/Information/MixWeights.lean](Hagi/Information/MixWeights.lean); модуль MixWeights | в коде (HAGI_MIX_W b0730e8 выкл; HAGI_MIX_VAL 91c2eff вкл) | Вес нейрона в смеси с символьной частью: обучающая позиция весит W·p/m ≤ 1 (→ 0, где символьная часть уверена, 1 на остатке q = 0) — обучение смеси — это CE с подавленными известными позициями; для инференса Σ−log m выпукло, минимум существует и единственен (граница 0 или 1,если только поток не смешивает p < q и p > q, строго, когда одна сторона строга хотя бы где-то; смесь как доменный контроль слепа к нейрону: loss ≤ −log q − log(1−W) для любого нейрона, деградация видна не более W·Δp/((1−W)·q) — приёмка по смеси И нейрону (91c2eff); вес нейрона — точный argmin поиском золотого сечения на выпуклой F (инвариант + 40 итераций = 1e-8) — лучше Hedge (точно против оценки на regret); измерено на их коде: выпукло, argmin W = 0.20 (CE 0.105 против 0.107 при W = 0, 0.249 при W = 1; символьная часть лучше на 93 % позиций), позиционный вес 0.58 при W = 0.6 (`scripts/ab_mix_w.py`) ; `mixloss_grad_eq_weighted` (−W/m = (W·p/m)·(−1/p): обучение нейрона с позиционным весом w = W·p/m *и есть* градиент смеси) ; `mixloss_deriv` (d/dW = (q−p)/m), `mixsum_deriv` — стационарность EM/M-шага: средняя ответственность `W·p/m` равна W ; 7d2c6d1: mix_gate_blind измерен — смесь видит 0.0001–0.0006 nat там, где нейрон сдвигается на 0.0023–0.0847 |
-| 55 | [Hagi/Theory/BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean); модуль BennettOneSided | готово к коду для HAGI_v2 (в коде в отчёте hagi_opt) | Односторонний точный Bennett для шага CE: M₊ = max d − ⟨p,d⟩ ≤ R, η* = ln(1 + A·M₊/V)/M₊; ядро `bennett_exp_le` (x ≤ M ⇒ e^x − 1 − x ≤ (x/M)²(e^M − 1 − M)), `mgf_bennett_one_sided`; измеренный выигрыш над правилом размаха: медиана 2.6–4.6× (p90 5–12×), над симметричным Bennett ≈ 1.0× медиана (`scripts/ab_asym_bennett.py`) ; `eta_star_stationary` (g'(η*) = 0, Δ* может быть > 0), `neg_near_zero`, `exists_root` (сертифицированный шаг: ∃ η_root > 0 с g = 0 — Ньютон от η* внутрь, клип) ; `ce_eta_eq_log_mgf`, `ce_eta_plus_eq_log_mgf` (точный ΔCE под сдвигом логитов), `ce_eta_le_bennett` (ΔCE ≤ η(μ−d_y) + Var/M₊²·κ(ηM₊) — мост mgf→CE закрыт) ; Ньютон для η*: медиана 4 итерации, максимум 6 (`scripts/ab_bennett_newton.py`) |
+| 55 | [Hagi/Theory/BennettOneSided.lean](Hagi/Theory/BennettOneSided.lean); модуль BennettOneSided | готово к коду для HAGI_v2 (в коде в отчёте hagi_opt) | Односторонний точный Bennett для шага CE: M₊ = max d − ⟨p,d⟩ ≤ R, η* = ln(1 + A·M₊/V)/M₊; ядро `bennett_exp_le` (x ≤ M ⇒ e^x − 1 − x ≤ (x/M)²(e^M − 1 − M)), `mgf_bennett_one_sided`; измеренный выигрыш над правилом размаха: медиана 2.6–4.6× (p90 5–12×), над симметричным Bennett ≈ 1.0× медиана (`scripts/ab_asym_bennett.py`) ; `eta_star_stationary` (g'(η*) = 0), `majorant_at_eta_star_neg` (g(η*) < 0 — гарантированное снижение; η* — глобальный минимум мажоранты), `neg_near_zero`, `exists_root` (∃ η_root > 0 с g = 0; корень нужен только для отсечения η > η_root) ; `ce_eta_eq_log_mgf`, `ce_eta_plus_eq_log_mgf` (точный ΔCE под сдвигом логитов), `ce_eta_le_bennett` (ΔCE ≤ η(μ−d_y) + Var/M₊²·κ(ηM₊) — мост mgf→CE закрыт) ; Ньютон для η*: медиана 4 итерации, максимум 6 (`scripts/ab_bennett_newton.py`) |
 | 56 | [Hagi/Contracts/HadamardRotateInvariant.lean](Hagi/Contracts/HadamardRotateInvariant.lean); модуль HadamardRotateInvariant | в коде только для `emb` (55edeff): рецепт `two_stage_rot_both` — обе ступени во вращённых координатах, ступень 2 квантует повёрнутый остаток `WᵀH − Q₁`; гейт cohSq `rotate_if_measured_better`; CE emb 5.835 → 5.305 (−9 %). Глобальное вращение остаётся ОТЗВАННЫМ (61b3b89/497d20e: прочие матрицы +0.36 nat). История: +3.553 → +4.152 nat до рецепта; −11.8 % нереалистичный A/B. | Вращать строки `Wᵀ` вдоль оси входа ортогональным `H` и вход тем же `H`: `rotate_mul_transpose` `(X·H)·(Wᵀ·H)ᵀ = X·W` — обратного вращения квантованных весов нет; `frob_sq_inv` инвариант Фробениуса; `rotate_mul_transpose_gen` (любой конечный тип индексов) + `hadamard_rotate_mul_transpose` (Сильвестр, точно только на ширинах `2^k`) (hagi_opt: 5.36× RAM, +0.0317 nat/B) ; `two_stage_error_split` — при вращении только на ступени 1 ошибка = ошибка без вращения + рассогласование X·Q₁ − (XH)·Q₁(WᵀH)ᵀ (квантование не коммутирует с вращением; ступень 2 в исходных координатах не может это компенсировать) ; `two_stage_rot_both` — вращение ОБЕИХ ступеней согласовано: (XH)·Ãᵀ = X·(H·Ãᵀ), W − H·Ãᵀ = H·(WᵀH − Ã)ᵀ, поэтому ошибка весов равна ошибке во вращённых координатах (исправление для ступени 2: квантовать остаток во вращённой системе тоже) |
-| 57 | [Hagi/Step/GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean); модуль GPMFreeRatio | в коде (f6b6c34, HAGI_WIDEN по умолчанию выкл) | Триггер насыщения: `rhoFree U g = ‖projOut U g‖²/‖g‖²`; `rhoFree_le_iff_lost` — ρ ≤ τ ↔ проекция GPM отбрасывает ≥ (1−τ)·‖g‖² (Пифагор), поэтому обучение в защищённом базисе бессмысленно → расти (`Net2Widen`) или открыть волокно (`CortexFiber`); заменяет порог по подсчёту ранга `0.7·d` измеренной величиной; `dot_projOut_self`, `signal_share_le` (τ = допускаемая доля сигнала градиента, теряемая на шаг); `rhoFree_eq_one_of_orth` (после точного роста свежий градиент имеет ρ = 1) ; `rhoFree_matrix_eq` (матричный вес: фробениусово ρ = среднее столбцовых ρ с весами ‖G_j‖² — совпадает с rho_free кода на матрицу) |
+| 57 | [Hagi/Step/GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean); модуль GPMFreeRatio | в коде (f6b6c34, HAGI_WIDEN по умолчанию 1 — включён, `unified.py:1011`) | Триггер насыщения: `rhoFree U g = ‖projOut U g‖²/‖g‖²`; `rhoFree_le_iff_lost` — ρ ≤ τ ↔ проекция GPM отбрасывает ≥ (1−τ)·‖g‖² (Пифагор), поэтому обучение в защищённом базисе бессмысленно → расти (`Net2Widen`) или открыть волокно (`CortexFiber`); заменяет порог по подсчёту ранга `0.7·d` измеренной величиной; `dot_projOut_self`, `signal_share_le` (τ = допускаемая доля сигнала градиента, теряемая на шаг); `rhoFree_eq_one_of_orth` (после точного роста свежий градиент имеет ρ = 1) ; `rhoFree_matrix_eq` (матричный вес: фробениусово ρ = среднее столбцовых ρ с весами ‖G_j‖² — совпадает с rho_free кода на матрицу) |
 | 58 | [Hagi/Theory/JVPStep.lean](Hagi/Theory/JVPStep.lean); модуль JVPStep | готово к коду для HAGI_v2 | Закрыто для линейных логитов: `BatchCEDescent.hasDerivAt_ce_along` (A = −dirAction — производная loss вдоль u); мост от шага Bennett по логитам (55) к весам ствола: `direction_deriv` — логиты вдоль `θ + ε•u` имеют производную `f' u` в 0; `direction_tendsto` — `(f(θ+εu) − f θ)/ε → f' u` при `ε → 0⁺`, поэтому один лишний прямой проход даёт `d = J u`, и `θ ← θ + clip(γ·η*(A,V,M₊ on d))·u` переносит гарантию Bennett с точностью `o(ε)`; `direction_fd_error` — `‖f(θ+εu) − fθ − ε•f'u‖ ≤ L·ε²·‖u‖²`, если `f'` L-липшицево вдоль луча (hagi_opt: γ ∈ [0.08, 0.20] на мини-батчах) |
 | 59 | [Hagi/Unified/DecisionRule.lean](Hagi/Unified/DecisionRule.lean); модуль DecisionRule | готово к коду для HAGI_v2 | COMMIT по `J₃` — это `certified_decision` с `lam * dB := 0` на парных `D = J₃(old) − J₃(new)` по окнам (μ ≤ 0 ⇒ ложный COMMIT ≤ α, `admit_false_le_shifted`); то же правило, что приёмка домена, откат по худшему домену, вторая ступень строк, MDL — одно пороговое правило, без отдельного гейта на 3 валюты |
 | 60 | [TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) | в коде 6c90bda (переопределение HAGI_MOMENTUM, по умолчанию выкл) + теория: сброс импульса при смене домена | Импульс Muon переносит старый домен через чередующийся реплей (cos 0.08–0.43): `momentum_cross_domain`, `momentum_anticoh_of_strong`, `momentum_reset_full_signal` |

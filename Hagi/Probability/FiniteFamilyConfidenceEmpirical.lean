@@ -21,7 +21,7 @@ namespace Hagi.Probability.FiniteFamilyConfidence
 
 variable {V : Type} [Fintype V]
 
-/-- Эмпирический loss — среднее по координатам — на одном произведении выборок. -/
+/-- Эмпирический loss координатного среднего на одной выборке из произведения. -/
 noncomputable def empiricalMean {n : ℕ} (X : Fin n → V → ℝ)
     (ω : Fin n → V) : ℝ :=
   (∑ i, X i (ω i)) / (n : ℝ)

@@ -21,7 +21,7 @@ open scoped BigOperators
 
 namespace Hagi.Growth
 
-/-- If `s.G_cap = η_p * η_o * η_s * E_dev`, `E_dev = s.E_aligned`,
+/-- Если `s.G_cap = η_p * η_o * η_s * E_dev`, `E_dev = s.E_aligned`,
 `s.E_aligned ≠ 0` и `s.α_align ≠ 0`, то
 `η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap`. -/
 theorem training_core_is_measurement_tail (s : DisagreementStages)
