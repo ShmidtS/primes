@@ -99,4 +99,65 @@ theorem potential_mono_of_no_loss_drop (lam lt l1 ct c1 : ℝ)
 theorem rollback_restores (Φ : σ → ℝ) (f r : σ → σ) (hr : ∀ s, r (f s) = s) (s : σ) :
     Φ (r (f s)) = Φ s := by rw [hr]
 
+
+/-! ### Приём по нижней доверительной границе (аудит §4.2)
+
+Абстрактно: `G ω` — истинный выигрыш, `lcb ω` — его нижняя граница,
+`dc ω` — цена ресурсов. Правило приёма: `lcb > λ·dc`. -/
+
+open scoped ENNReal
+section LCB
+open MeasureTheory
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (G lcb : Ω → ℝ)
+
+/-- **Корректность приёма.** Если граница валидна (`lcb ≤ G` п.в.), то каждый
+принятый шаг (`λ·dc < lcb`) имеет истинный выигрыш больше цены. -/
+theorem accept_sound (lam : ℝ) (dc : Ω → ℝ) (hvalid : ∀ᵐ ω ∂μ, lcb ω ≤ G ω) :
+    ∀ᵐ ω ∂μ, lam * dc ω < lcb ω → lam * dc ω < G ω := by
+  filter_upwards [hvalid] with ω h
+  exact fun hacc => hacc.trans_le h
+
+/-- **Бюджет ошибок (union bound).** Если на шаге `t` неверная граница
+(`lcb > G`) имеет вероятность ≤ `α t`, то среди первых `n` шагов неверная
+граница встретится с вероятностью ≤ `Σ_{t<n} α t`. -/
+theorem false_accept_bound (α : ℕ → ℝ≥0∞) (n : ℕ)
+    (hα : ∀ t, μ {ω | lcb ω > G ω} ≤ α t) :
+    μ {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} ≤ ∑ t ∈ Finset.range n, α t := by
+  have h : {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
+      = ⋃ t ∈ Finset.range n, {ω | lcb ω > G ω} := by
+    ext ω; simp
+  rw [h]
+  exact measure_biUnion_finset_le (Finset.range n) _ |>.trans
+    (Finset.sum_le_sum fun t _ => hα t)
+
+/-- **Anytime-верность (α-spending).** Если `Σ α t ≤ δ`, то вероятность
+«хоть раз граница неверна» не больше `δ`; на дополнении все принятые шаги
+(по `accept_sound`) истинны. Измеримость множеств-нарушений — предпосылка. -/
+theorem anytime_valid (α : ℕ → ℝ≥0∞) (δ : ℝ≥0∞)
+    (hmeas : MeasurableSet {ω | lcb ω > G ω})
+    (hα : ∀ t, μ {ω | lcb ω > G ω} ≤ α t)
+    (hsum : ∑' t, α t ≤ δ) :
+    μ {ω | ∃ _t : ℕ, lcb ω > G ω} ≤ δ := by
+  have hset (n : ℕ) : MeasurableSet {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} := by
+    have h : {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
+        = ⋃ t ∈ Finset.range n, {ω | lcb ω > G ω} := by ext ω; simp
+    rw [h]; exact MeasurableSet.biUnion ((Finset.range n).finite_toSet.countable : {b | b ∈ Finset.range n}.Countable) fun t _ => hmeas
+  have hmono : Monotone (fun n => {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}) :=
+    fun a b hab ω hω => by
+      obtain ⟨t, ht, hlt⟩ := hω
+      exact ⟨t, Finset.mem_range.2 (lt_of_lt_of_le (Finset.mem_range.1 ht) hab), hlt⟩
+  have hbound : ∀ n, μ {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
+      ≤ ∑ t ∈ Finset.range n, α t :=
+    fun n => false_accept_bound μ G lcb α n hα
+  have hU : {ω | ∃ t : ℕ, lcb ω > G ω}
+      = ⋃ n, {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} := by
+    ext ω
+    simp only [Set.mem_iUnion]
+    constructor
+    · rintro ⟨t, ht⟩; exact ⟨t + 1, ⟨t, Finset.mem_range.2 (Nat.lt_succ_self t), ht⟩⟩
+    · rintro ⟨n, t, _, ht⟩; exact ⟨t, ht⟩
+  rw [hU, Monotone.measure_iUnion hmono]
+  refine le_trans (iSup_le fun n => le_trans (hbound n) (sum_le_tsum (Finset.range n))) hsum
+end LCB
+
 end Hagi.Unified
