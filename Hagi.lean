@@ -342,6 +342,7 @@ import Hagi.Probability.RademacherSecond
 import Hagi.Probability.RademacherFourth
 import Hagi.Probability.RademacherKhinchin
 import Hagi.Probability.RademacherQuadratic
+import Hagi.Probability.TraceEstimateCert
 import Hagi.Probability.ZeroFailureCert
 import Hagi.Probability.RelativeDivergenceGate
 import Hagi.Probability.Optimality

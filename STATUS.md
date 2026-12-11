@@ -746,6 +746,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Substrate.lean](Hagi/Probability/Substrate.lean) — Следствие для ожиданий: `expD` на постоянных условных весах — сумма вида `prodE`. — `expD_const`
 - [ThermoBridge.lean](Hagi/Probability/ThermoBridge.lean) — реализованный SNR записывается как квадрат среднего, делённый на дисперсию batchMean; snr(g, B) = B·snr(g, 1) точно. — `snr_realized`, `snr_linear`
 - [TotalCorrelationGap.lean](Hagi/Probability/TotalCorrelationGap.lean) — закон сохранения сложности блоковой дистилляции: для строго положительного p на X×Y и независимого предиктора indepProd p (x,y) = p_X(x)·p_Y(y) зазор CE(p, p_X⊗p_Y) − CE(p, p) = Σ_x p_X(x)·KL(p(·|x) ‖ p_Y) — взаимная информация I(X;Y). — `indep_gap_eq_mutual`
+- [TraceEstimateCert.lean](Hagi/Probability/TraceEstimateCert.lean) — **Концентрация оценки следа (Чебышёв).** Для b независимых проб Ĥ_b = batchMean: P(|Ĥ_b − tr H| ≥ t) ≤ 2‖H‖²_F/(b·t²). — `trace_est_chebyshev`
 - [ValCost.lean](Hagi/Probability/ValCost.lean) — Стоимость валидации: `c₁·n + c₂·r(n)`. — `cost`
 - [VilleGridDelay.lean](Hagi/Probability/VilleGridDelay.lean) — Для `τ j = j²`: задержка `2j + 1`. — `delay_pow_two`
 - [ZeroFailureCert.lean](Hagi/Probability/ZeroFailureCert.lean) — **Дизъюнктный контекст**: `p_{X|a,b} = p_{X|a}` ⇒ `I(b;X|a) = 0`, `Ifull = IA`. — `disjoint_cache_Ifull_eq_IA`
