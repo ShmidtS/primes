@@ -56,6 +56,7 @@ import Hagi.Math.Foundations.Recurrence
 * `radius_delta_cost_le` — цена масштабирования: уровень `α/M` вместо `α`
   увеличивает радиус не более чем на `√(2σ·log M/n) + 2b·log M/n`
   (логарифмическая цена union bound по траектории).
+* `radius_mono` — EB-радиус монотонен по `sig` и `b`: выборочные `max|d|`, `var(d)` занижают радиус относительно априорных.
 -/
 
 namespace Hagi.Probability.PairedGain
@@ -970,4 +971,22 @@ theorem best_of_K_false_select_le {n K : ℕ} (hK : 0 < K) (q : V → ℝ)
       (fun ω => ∃ s : Fin K, (∑ i, clip c (D s (ω i))) / n
         - radius sig (2 * c) n (δ / K) > g₀)
   linarith
+/-- **EB-радиус монотонен по дисперсии и диапазону.** Подстановка в радиус
+меньших `sig`, `b` даёт меньший (менее консервативный) радиус. Поэтому
+выборочные `b = max|d|`, `sig = var(d)` занижают радиус относительно
+корректного, берущего априорные `sig`, `b`: теорема о ложном приёме к
+такому радиусу неприменима. -/
+theorem radius_mono (sig b sig' b' n α : ℝ) (hα : 0 < α) (hα2 : α < 1)
+    (hs : 0 ≤ sig) (hs' : sig' ≤ sig) (hb : 0 ≤ b) (hb' : b' ≤ b) (hn : 0 < n) :
+    radius sig' b' n α ≤ radius sig b n α := by
+  unfold radius
+  have hL : 0 ≤ Real.log (2 / α) := Real.log_nonneg (by
+    rw [le_div_iff₀ hα]; linarith)
+  have h1 : 2 * sig' * Real.log (2 / α) / n ≤ 2 * sig * Real.log (2 / α) / n := by
+    gcongr
+  have h2 : 2 * b' * Real.log (2 / α) / n ≤ 2 * b * Real.log (2 / α) / n := by
+    gcongr
+  have hns : 0 ≤ 2 * sig * Real.log (2 / α) / n := by positivity
+  have hnb : 0 ≤ 2 * b * Real.log (2 / α) / n := by positivity
+  exact add_le_add (Real.sqrt_le_sqrt (by nlinarith)) h2
 end Hagi.Probability.PairedGain
