@@ -59,6 +59,7 @@ import Hagi.Energy.EnergyCoordinateStep
 import Hagi.Energy.EnergyFlow
 import Hagi.Growth.GainRenewal
 import Hagi.Causality.DoExploration
+import Hagi.Causality.DoExplorationKary
 import Hagi.Causality.CausalCortexFiber
 import Hagi.Causality.HorizonGate
 import Hagi.Energy.EntropyProduction
