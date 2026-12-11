@@ -32,6 +32,9 @@ import Hagi.Model.FastArch3Transfer
 * `transfer_step_bound`/`transfer_descent` — перенос стека с Lipschitz-константами
   `Ls` (стек FastArch3) и `Lh` (голова): `ε = Lh·Ls·dist x x'`; приём, если
   `γ > ε + λ·ΔC`.
+* `loop_potential_mono` — инвариант цикла «приём | точный откат»: `Φ` не возрастает;
+* `loop_accepts_terminate` — на конечном пространстве бесконечная цепочка приёмов
+  невозможна.
 -/
 
 namespace Hagi.Unified
@@ -264,5 +267,54 @@ theorem transfer_descent {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace 
   have hstep' : (Lh:ℝ) * (Ls:ℝ) * dist x x' + lam * dc < ge := by
     nlinarith
   linarith
+
+/-! ### Замкнутый цикл (C.4): приём или точный откат -/
+
+/-- Шаг замкнутого цикла: кандидат либо принят по закону (потенциал строго
+убывает), либо отклонён с ТОЧНЫМ откатом (состояние не меняется). -/
+def LoopStep (Φ : σ → ℝ) (S : ℕ → σ) (i : ℕ) : Prop :=
+  Φ (S (i + 1)) < Φ (S i) ∨ S (i + 1) = S i
+
+/-- **Инвариант цикла:** если каждый шаг — приём или точный откат, потенциал
+не возрастает вдоль всей траектории. -/
+theorem loop_potential_mono (Φ : σ → ℝ) (S : ℕ → σ) (h : ∀ i, LoopStep Φ S i)
+    (n : ℕ) : Φ (S n) ≤ Φ (S 0) := by
+  induction n with
+  | zero => exact le_rfl
+  | succ n ih =>
+    rcases h n with hacc | hrb
+    · exact le_trans hacc.le ih
+    · rw [hrb]; exact ih
+
+/-- Цепочка убываний анти-монотонна: `a < b ⇒ Φ (S b) < Φ (S a)`. -/
+theorem loop_chain_antiMono {Φ : σ → ℝ} {S : ℕ → σ} (h : ∀ i, Φ (S (i + 1)) < Φ (S i)) :
+    ∀ a b : ℕ, a < b → Φ (S b) < Φ (S a) := by
+  intro a b hab
+  induction b with
+  | zero => omega
+  | succ b ih =>
+    rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hab) with hab' | hab'
+    · exact (h b).trans (ih hab')
+    · rw [← hab']; exact h a
+
+/-- **Терминация приёмов на конечном пространстве:** бесконечная цепочка
+принятых шагов невозможна — потенциал строго убывает, а состояний конечное
+число. (Аналог `adopt_chain_terminates` для гейта `SelfEdit`.) -/
+theorem loop_accepts_terminate [Fintype σ] (Φ : σ → ℝ) (S : ℕ → σ)
+    (h : ∀ i, Φ (S (i + 1)) < Φ (S i)) : False := by
+  have hinj : Function.Injective S := by
+    intro a b hab
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hlt2 : Φ (S b) < Φ (S a) := loop_chain_antiMono h a b hlt
+      rw [hab] at hlt2; exact lt_irrefl _ hlt2
+    · have hgt2 : Φ (S a) < Φ (S b) := loop_chain_antiMono h b a hgt
+      rw [hab] at hgt2; exact lt_irrefl _ hgt2
+  have hcard : ∀ n : ℕ, n ≤ Fintype.card σ := fun n => by
+    simpa using Fintype.card_le_of_injective (fun (i : Fin n) => S i)
+      (fun a b hab2 => Fin.ext (hinj hab2))
+  have := hcard (Fintype.card σ + 1)
+  omega
+
 
 end Hagi.Unified
