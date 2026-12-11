@@ -13,8 +13,9 @@ import Hagi.Probability.RademacherKhinchin
 * `quadForm_second` — точный второй момент `E[Q²] = Σ b_ij b_lm·[пары]`;
 * `quad_sum_A/B/C/D` — слагаемые разбиения на пары (внутренние);
 * `quadForm_var_le` — **`Var(Q) ≤ 2·ΣᵢΣⱼ b_ij²`** (= `2·tr(BᵀB) = 2‖B‖²_F`);
-  внутри доказательства: `Var = Σ b_ij² + Σ b_ij b_ji − 2Σ b_ii²`, для
-  симметричной `B` это `2Σ_{i≠j} b_ij²`.
+  внутри доказательства: `Var = Σ b_ij² + Σ b_ij b_ji − 2Σ b_ii²`;
+* `quadForm_var_exact` — точная формула: `Var = Σ b_ij² + Σ b_ij·b_ji − 2Σ b_ii²`
+  (для симметричной `B` — `2Σ_{i≠j} b_ij²`).
 
 Следствие для оценки кривизны `v ↦ vᵀAv` по Радемахеру: шумовая дисперсия
 ограничена следом `A²`, а не размерностью.
@@ -182,6 +183,68 @@ theorem quad_sum_D (i : Fin k) :
     intro j; ring
   rw [Finset.sum_congr rfl (fun j _ => e4 j), sum_ite_mul_left i]
   ring
+
+/-- **Точная дисперсия квадратичной формы Радемахера.**
+`Var(Q) = ΣᵢΣⱼ b_ij² + ΣᵢΣⱼ b_ij·b_ji − 2Σᵢ b_ii²`. Для симметричной `B`
+(в частности, для `v ↦ vᵀAv`): `Var = 2·Σ_{i≠j} b_ij²`. -/
+theorem quadForm_var_exact {k : ℕ} (hk : k ≠ 0) (b : Fin k → Fin k → ℝ) :
+    (∑ c : Fin k → ZMod 2, quadForm b c * quadForm b c) / (2 : ℝ) ^ k
+        - (∑ i, b i i) * (∑ i, b i i)
+      = (∑ i, ∑ j, b i j * b i j) + (∑ i, ∑ j, b i j * b j i) - 2 * ∑ i, b i i * b i i := by
+  have hsecond := quadForm_second hk b
+  rw [hsecond]
+  have hsplit : ∀ i j l m : Fin k, (b i j * b l m) *
+        (if (i = j ∧ l = m) ∨ (i = l ∧ j = m) ∨ (i = m ∧ j = l) then (1:ℝ) else 0)
+      = (b i j * b l m) * (if i = j ∧ l = m then (1:ℝ) else 0)
+        + (b i j * b l m) * (if i = l ∧ j = m then (1:ℝ) else 0)
+        + (b i j * b l m) * (if i = m ∧ j = l then (1:ℝ) else 0)
+        - 2 * ((b i j * b l m) * (if i = j ∧ j = l ∧ l = m then (1:ℝ) else 0)) := by
+    intro i j l m
+    have h := pair_indicator i j l m
+    rw [show (if (i = j ∧ l = m) ∨ (i = l ∧ j = m) ∨ (i = m ∧ j = l) then (1:ℝ) else 0)
+        = (if i = j ∧ l = m then (1:ℝ) else 0)
+          + (if i = l ∧ j = m then (1:ℝ) else 0)
+          + (if i = m ∧ j = l then (1:ℝ) else 0)
+          - 2 * (if i = j ∧ j = l ∧ l = m then (1:ℝ) else 0) from by linarith]
+    ring_nf
+  rw [Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ =>
+      Finset.sum_congr rfl (fun l _ => Finset.sum_congr rfl (fun m _ => hsplit i j l m))))]
+  simp only [sub_eq_add_neg, Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum]
+  have hA : (∑ i, ∑ j, ∑ l, ∑ m, (b i j * b l m) *
+        (if i = j ∧ l = m then (1:ℝ) else 0)) = ∑ i, b i i * ∑ l, b l l := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.sum_comm]
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun l _ => quad_sum_A b i l
+  have hB : (∑ i, ∑ j, ∑ l, ∑ m, (b i j * b l m) *
+        (if i = l ∧ j = m then (1:ℝ) else 0)) = ∑ i, ∑ j, b i j * b i j := by
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => quad_sum_B b i j
+  have hC : (∑ i, ∑ j, ∑ l, ∑ m, (b i j * b l m) *
+        (if i = m ∧ j = l then (1:ℝ) else 0)) = ∑ i, ∑ j, b i j * b j i := by
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => quad_sum_C b i j
+  have hD : (∑ i, ∑ j, ∑ l, ∑ m, (b i j * b l m) *
+        (if i = j ∧ j = l ∧ l = m then (1:ℝ) else 0)) = ∑ i, b i i * b i i := by
+    exact Finset.sum_congr rfl fun i _ => quad_sum_D b i
+  rw [hA, hB, hC, hD]
+  have hDnn : 0 ≤ ∑ i, b i i * b i i :=
+    Finset.sum_nonneg fun i _ => mul_self_nonneg (b i i)
+  have hsymm : (∑ i, ∑ j, b j i * b j i) = ∑ i, ∑ j, b i j * b i j := by
+    rw [Finset.sum_comm]
+  have hCle : (∑ i, ∑ j, b i j * b j i) ≤ (∑ i, ∑ j, b i j * b i j) := by
+    have h1 : ∀ i j : Fin k, b i j * b j i + b i j * b j i ≤ b i j * b i j + b j i * b j i := by
+      intro i j; nlinarith [sq_nonneg (b i j - b j i)]
+    have h2 := Finset.sum_le_sum (s := Finset.univ) (fun i (_ : i ∈ Finset.univ) =>
+      Finset.sum_le_sum (fun j (_ : j ∈ Finset.univ) => h1 i j))
+    have hsplit2 : (∑ i, ∑ j, (b i j * b j i + b i j * b j i))
+        = (∑ i, ∑ j, b i j * b j i) + (∑ i, ∑ j, b i j * b j i) := by
+      simp only [Finset.sum_add_distrib]
+    have hsplit3 : (∑ i, ∑ j, (b i j * b i j + b j i * b j i))
+        = (∑ i, ∑ j, b i j * b i j) + (∑ i, ∑ j, b j i * b j i) := by
+      simp only [Finset.sum_add_distrib]
+    rw [hsplit2, hsplit3] at h2
+    linarith
+  rw [← Finset.sum_mul]
+  linarith
 
 /-- **Дисперсия квадратичной формы Радемахера.** Для любой матрицы `b`:
 `E[Q²] − E[Q]² ≤ 2·ΣᵢΣⱼ b_ij²` (то есть `≤ 2·tr(BᵀB) = 2‖B‖²_F`).
