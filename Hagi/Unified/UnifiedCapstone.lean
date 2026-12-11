@@ -81,6 +81,9 @@ CE-гейт *сам по себе* не имплицирует спуск `fullO
 `β·‖m_raw‖₁ ≤ ‖m‖₁ + ΔE/2` дают `fullObjective s' + ΔE/2 ≤ fullObjective (с E + ΔE)`. -/
 
 open Hagi.State in
+/- **Предупреждение (P0).** `EnergySemantics.dualTrustRel_forces_zero_drop`: `dualTrustRel`
+допускает только `ΔE = 0` — этот слот не может сертифицировать убывание
+энергии; для цели спуска используйте STORM (`StormStep.storm_step_gen`). -/
 /-- Отношение CE-гейта с бухгалтерией: «переход сертифицирован по энергии и демпфирован
 по буферу ⇒ полная цель убывает минимум на `ΔE/2`». -/
 def dualTrustRel {n a e q r c k : ℕ}

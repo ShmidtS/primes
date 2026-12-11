@@ -25,6 +25,11 @@ variable {S : Type*}
 noncomputable def psi4 (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (s : S) : ℝ :=
   E s + lamM * (mNorm s) ^ 2 + lamB * B s + lamF * F s
 
+/- **Предупреждение (P0, `PsiBridge`).** Ось момента `mNorm` в форме `‖m‖²`
+(DualTrust) не является целью спуска: рост буфера оплачивается энергией
+(`PsiBridge.opt_event_growth_costs_energy`); ось момента должна быть невязкой
+`‖m − g‖²` (STORM, `PsiStorm`, `storm_step_gen`). Ниже — исходная DualTrust-
+формулировка, сохранённая для потребителей. -/
 /-- **Шаг оптимизатора** (DualTrust, `dual_trust_beta_bound`): энергия убывает на `ΔE`,
 буфер растёт не более чем на `ΔE/(2λ_m)`, coded-size и стоимость шага не растут.
 **Исправлено:** прежний знак `− dE/2` в `hm` делал предикат противоречивым при `mNorm s = 0`,

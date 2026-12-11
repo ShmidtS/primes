@@ -36,6 +36,9 @@ theorem psi5_eq_psi4 (E mNorm B F R : S → ℝ) (lamM lamB lamF : ℝ) (s : S) 
 
 /-- **Шаг оптимизатора с KKT-бюджетом забывания:** `OptEvent` по 4 осям и прирост дрейфа
 не больше `ε_kkt` (реплей `∑ w_i d_i ≤ 0.10 D`). -/
+/- **Предупреждение (P0).** Ось момента `mNorm` здесь абстрактна; теоремы
+модуля применимы к STORM-невязке `mNorm s = √(‖m(s) − g(s)‖²)`
+(`PsiBridge.psi5_eq_psiS`), а не к `‖m‖²`. -/
 structure OptEvent5 (E mNorm B F R : S → ℝ) (lamM dE epsK : ℝ) (s s' : S) : Prop where
   base : Hagi.Unified.Psi4Composition.OptEvent E mNorm B F lamM dE s s'
   hR : R s' ≤ R s + epsK
