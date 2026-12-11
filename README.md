@@ -1,4 +1,4 @@
-# HAGI_v2
+# primes — формализация HAGI на Lean
 
 Формализация на Lean 4 / Mathlib математической основы HAGI_v2 —
 предполагаемой архитектуры тернарной RD-канальной причинной
@@ -36,7 +36,7 @@
 посылках). Частный мост: конечная log-linear one-hot CE, residual-направление и явно измеренные
 old/new CE дают одношаговую оценку joint potential; обе CE-идентификации остаются предпосылками,
 нулевое направление допускается. Условия и формула — [ALGORITHMS
-§3.4](ALGORITHMS.md#34-конечная-log-linear-ce-и-joint-potential), главный результат — [карточка
+§3.4](ALGORITHMS.md#34-joint-potential-что-получает-сертификат-шага), главный результат — [карточка
 DerivAlong](STATUS.md#hagiunified).
 
 Не доказывается: достижение AGI, оптимальность архитектуры, качество обучения, глобальная
@@ -49,17 +49,17 @@ held-out данных относятся к отдельным моделям и
 Порядок и граница результата — [ALGORITHMS §10](ALGORITHMS.md#10-сборка-рецепта-и-граница-результата).
 
 1. Задать experts/core/residual, проверить parameter и routing budgets — [§1](ALGORITHMS.md#1-архитектура-общее-ядро-и-маршрутизируемые-остатки).
-2. Выбрать initial HNet ratio и разрядность только в их declared models — [§6](ALGORITHMS.md#6-квантование-и-распределение-памятибитов), [§7](ALGORITHMS.md#7-hnet-стартовый-ratio-из-continuous-cost-модели).
+2. Выбрать initial HNet ratio и разрядность только в их declared models — [§6](ALGORITHMS.md#6-квантование-и-распределение-памятибитов), [§7](ALGORITHMS.md#7-hnet-стартовый-ratio-и-lossless-чанки).
 3. Вычислить residual-градиенты и supported propensity — [§3](ALGORITHMS.md#3-направление-и-сертифицированный-размер-шага), [§4](ALGORITHMS.md#4-выбор-примеров-supported-inverse-propensity-mse).
-4. Взять общий `D̄`, вычислить `Ā,Q̄,eta_b`; иначе certified `D` или явный min-norm — [§3.2](ALGORITHMS.md#32-общее-направление-для-arithmetic-mean-batch), [§3.3](ALGORITHMS.md#33-min-normmgda-и-safeqp).
-5. Выбрать оптимизатор по доказанному контракту — [§5](ALGORITHMS.md#5-оптимизатор-выбирать-по-доказанному-контракту), [§13](ALGORITHMS.md#13-средне-скоростной-optimizer-стек-ef21-muon).
-6. Сформировать proposed successor, измерить каждую sample CE, риск и цену; guards, router и охлаждение — [§9](ALGORITHMS.md#9-исполнение-guards-router-и-охлаждение).
-7. Принять только guarded/resource-certified successor, иначе hold; ядро — [§11](ALGORITHMS.md#11-каноническое-ядро-сертификации-hagicertcorelean).
-8. Упаковать принятое представление, сложить все error terms — [§6](ALGORITHMS.md#6-квантование-и-распределение-памятибитов).
-9. Оценивать выбор на новых данных fixed codebook, не на том же CE-чеке — [§8](ALGORITHMS.md#8-конечный-выбор-архитектуры-и-качества-оценки).
+4. Взять общий `D̄`, вычислить `Ā,Q̄,eta_b`; иначе certified `D` или явный min-norm — [§3.2](ALGORITHMS.md#32-батч-одно-общее-направление), [§3.3](ALGORITHMS.md#33-per-sample-guard-min-norm-и-safeqp).
+5. Выбрать оптимизатор по доказанному контракту — [§5](ALGORITHMS.md#5-оптимизатор-выбирать-по-доказанному-контракту), [§13](ALGORITHMS.md#13-оптимизатор-с-компрессией-обратной-связи-ef21-muon).
+6. Сформировать proposed successor, измерить каждую sample CE, риск и цену; guards, router и охлаждение — [§9](ALGORITHMS.md#9-исполнение-guards-router-перенос-спуска-через-стек).
+7. Принять только guarded/resource-certified successor, иначе hold; ядро — [§11](ALGORITHMS.md#11-каноническое-ядро-сертификации).
+8. Упаковать принятое представление, сложить все слагаемые ошибки — [§6](ALGORITHMS.md#6-квантование-и-распределение-памятибитов).
+9. Оценивать выбор на новых данных при фиксированной кодовой книге, а не на той же проверке CE — [§8](ALGORITHMS.md#8-выбор-архитектуры-и-оценка-качества).
 
-Минимизируются отдельно: supplied-batch CE, selected-estimator MSE,
-quantization/certification error, declared resources, HNet cost.
+Отдельно минимизируются: CE на поданном батче, MSE выбранной оценки, ошибка
+квантования и сертификации, заявленные ресурсы, стоимость HNet.
 
 ## Структура репозитория
 
@@ -100,28 +100,154 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 - Один модуль — одна тема: сборки несвязанных тем в один файл не допускаются
   (см. историю `git log --grep="split"`).
 
+
 ## Документация
 
+Вся документация — пять файлов; каждый отвечает за свой вопрос и не повторяет
+другие. Полные версии удалённых при сжатии материалов (детальные обоснования
+предложений, черновик статьи, хронология проверок) лежат в истории git:
+`git show febaee89:<путь>` (например, `docs/PROPOSAL-index.md`,
+`docs/paper-draft.md`, `docs/NOTES-verification.md`).
 
-- [ALGORITHMS.md](ALGORITHMS.md) — архитектура и алгоритмы обучения: рецепт цикла,
-  связь с формальными результатами и их посылками.
-- [STATUS.md](STATUS.md) — доказанные результаты по каждому модулю корневого
-  замыкания (генерируется `scripts/gen_status.py`, вручную не править).
-- [docs/UNIFIED-THEORY.md](docs/UNIFIED-THEORY.md) — вся теория одной картой:
-  цепочки сертификатов, слабые места, карта пробелов.
-- [docs/PREMISES-STATUS.md](docs/PREMISES-STATUS.md) — открытые посылки;
-  [docs/DERIVED-CONFIG.md](docs/DERIVED-CONFIG.md) — какие параметры обучения выводимы.
-- [docs/PROPOSAL-index.md](docs/PROPOSAL-index.md) — индекс предложений
-  «теория → реализация» со статусами; сами предложения — `docs/PROPOSAL-*.md`.
-- [docs/TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) — действующий
-  список задач реализатору (сделать / не менять / свободные константы).
-- [docs/NOTES-verification.md](docs/NOTES-verification.md) — история: что
-  сертифицировано, измерено и отозвано, с причинами.
-- [docs/PALOMAR-CARDS.md](docs/PALOMAR-CARDS.md) — карточки для реестра Palomar;
-  [docs/UPSTREAM-SVD.md](docs/UPSTREAM-SVD.md) — вклад в Mathlib (SVD);
-  [docs/paper-draft.md](docs/paper-draft.md) — черновик статьи.
-- [RELATED.md](RELATED.md) — соответствие внешним Lean-проектам.
-- [Hagi.lean](Hagi.lean) — карта импортов; `scripts/` — средства сопровождения.
+| Файл | Отвечает на вопрос |
+| --- | --- |
+| [README.md](README.md) | Что это, как устроено, как читать остальное, как работать с репозиторием |
+| [ALGORITHMS.md](ALGORITHMS.md) | КАК устроен цикл обучения: рецепт по шагам и формальные результаты за каждым шагом; реестр предложений «теория → реализация» |
+| [docs/UNIFIED-THEORY.md](docs/UNIFIED-THEORY.md) | ПОЧЕМУ это работает: карта сертификатов, что из них следует и чего нет, открытые посылки и слабые места |
+| [STATUS.md](STATUS.md) | ЧТО доказано: реестр результатов по каждому модулю (генерируется `scripts/gen_status.py`, вручную не править) |
+| [docs/TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) | ЧТО делать реализатору: открытые задачи, постоянные запреты, свободные константы, журнал обоснований и вердиктов |
+
+Правила чтения: имена в обратных кавычках (`Hagi.Unified.CertifiedLoop`,
+`WORST_LONE`) — это имена деклараций Lean или объектов кода HAGI_v2, они не
+переводятся. Статус «в коде» означает «подключено в основном пути», «принято,
+не вызывается» — код есть, но не в основном пути. Числа с пометкой «измерено» —
+результаты прогонов на HAGI_v2, а не теоремы.
+
+## Работа с репозиторем
+
+- `C:\primes` — формализация (Lean 4.36 / Mathlib). Сборка:
+  `lake build` (цели по умолчанию `Hagi`, `Hagi.Benchmarks`); карантинная
+  библиотека — `lake build Hagi.Research`.
+- Перед любой командой `lake` в этой машине:
+  `export PATH="/c/Users/shmid/lean-toolchains/lean-4.36.0-windows/bin:$PATH"`.
+  Без этого берётся другая версия toolchain и портятся артефакты сборки
+  (ложный BUILD FAIL, «incompatible header»).
+- Коммит только после `CI: PASS` полной батареи `bash scripts/ci.sh`.
+  Черновики — в `.tmp/` (в `.gitignore`).
+- `C:\HAGI_v2` — эталонная реализация, только чтение (там работает другой агент).
+- После переименования или переноса модулей по очереди:
+  `python scripts/Freeze.py` (переименования должны давать «aliased»; потеря
+  листовых имён недопустима), `python scripts/DocAnchorCheck.py --update`,
+  `python scripts/gen_status.py`, `python scripts/AssumptionScan.py --update`.
+- `declarations.lock` не хранится в git: на свежем клоне Freeze пишет новый lock
+  и проходит без сравнения — гарантия есть только на этой машине.
+- Реестры palomar-registry и lefttosolve.com содержат комбинаторику и теорию
+  чисел; теории машинного обучения там нет (проверено 2026-11-29) — не искать.
+
+### Инструменты в `scripts/`
+
+| Скрипт | Назначение |
+| --- | --- |
+| `ci.sh` | полная батарея: сборка, линтеры, заморозка формулировок, аксиомы |
+| `gen_status.py` | единственный писатель `STATUS.md` |
+| `Freeze.py` | заморозка формулировок: ничего не потеряно и не изменено |
+| `DocAnchorCheck.py` | привязка якорей `File.lean:N` в документах к объявлениям |
+| `StatusLint.py`, `DocLint.py` | имена в документах и docstring существуют; числа обоснованы |
+| `DocLang.py`, `DocTranslateCheck.py` | доля русских docstring; инварианты перевода файла |
+| `DupLint.py`, `StatementDupCheck.py`, `triviality_lint.py` | дубли и тривиальность теорем |
+| `AssumptionScan.py`, `PremiseRegistry.py` | реестр посылок `h_emp_*` |
+| `audit_constants.py` | пересчёт констант кода по формулам теории |
+| `ab_*.py` (общий модуль `toy_common.py`) | измерения «теория против кода» на одинаковом стенде: один seed, данные, цикл |
+| `selfloop_bridge.py` | телеметрия цикла саморазвития → проверщик сертификатов `Hagi.Runtime.CertChecker` |
+
+### Правила, за которыми стоят ошибки
+
+- Числовая константа в предложении — это утверждение: измерить на реальной
+  функции до подачи; провалившуюся рекомендацию отзывать явно.
+- «Принято» ≠ «вызвано», и поиск по имени — не доказательство: `getattr(opt,
+  "ema")` не находится по `\.ema\b`. Читать место вызова, прежде чем называть
+  код мёртвым.
+- Слагаемое loss за кодовый размер платит CE, если экспортер — не энтропийный
+  кодер (`Hagi.Information.CodedSizeQAT.fixed_length_gap`).
+- Перед записью в новый путь `.lean`: `git ls-tree HEAD <path>`.
+- После отката: записать условие повторного одобрения; не подавать вслепую.
+- DocLint: в docstring недопустимы бэктики вокруг имён, не являющихся
+  объявлениями Lean (например, посылки `h_emp_*` чужого файла), и каждое число —
+  либо литерал файла, либо помечено «измерено». В docstring недопустимо `-/`.
+- Скрытые объявления проходят CI: docstring без `-/` поглощает следующую
+  теорему; вложенный `namespace X` внутри `namespace X` переименовывает всё
+  после себя в `X.X.*`. После добавления теорем — проба `#check` из
+  импортирующего файла (`.tmp/chk.lean`): сборка другого модуля не обновляет
+  olean.
+- Если реализатор оспаривает гипотезу числом — исправить протокол измерения, а
+  не усреднять.
+- Никогда `git stash -u` и `git clean` при работающих фоновых агентах — они
+  забирают и удаляют чужие файлы. Для проверки HEAD — `git stash push -- <свои
+  пути>`.
+- Типовые конструкции Lean 4.36 из этого проекта: `∑ i ∈ S`; field_simp закрывает
+  молча; mul_le_mul_of_nonneg_right; Real.sqrt_le_iff (iff без аргументов);
+  Finset.sum_range_add; div_lt_div_iff_of_pos_left.
+
+## Глоссарий
+
+Имена деклараций, пути, команды и формулы — в обратных кавычках и без перевода.
+Английский термин в скобках указывается один раз при первом упоминании в
+разделе, если он встречается в коде HAGI_v2.
+
+| Термин | Русский | Комментарий |
+| --- | --- | --- |
+| anchor | якорь | `File.lean:N` — привязка утверждения к строке кода |
+| batch | батч | |
+| bound | оценка, граница | верхняя/нижняя оценка |
+| budget | бюджет | |
+| canonical | канонический | |
+| certificate, certified | сертификат, сертифицированный | |
+| checkpoint | чекпоинт | |
+| claim | утверждение | |
+| declaration, statement | объявление, формулировка | formulation — то, что заморожено Freeze |
+| decay, shrink | затухание | |
+| embedding | эмбеддинг | |
+| expert | эксперт | |
+| gate | гейт | |
+| growth, grow | рост | |
+| guard | guard | условия-стражи шага; «защита» — только в прозе |
+| head, trunk | head, ствол | |
+| holdout | holdout | |
+| honest | честный | «честная граница» |
+| ledger | ledger | журнал бюджета |
+| loss | loss | |
+| loop | цикл | |
+| merge | слияние | |
+| premise | посылка | `h_emp_*` — эмпирические посылки |
+| quantization | квантование | |
+| rate | скорость, норма | зависит от контекста |
+| router, routing | роутер, маршрутизация | |
+| schedule | расписание | |
+| step | шаг | |
+| tail | хвост | |
+| tight | точный | об оценке |
+| vacuous | пустой | о теореме |
+| witness | свидетель | |
+
+## Соответствие внешним Lean-проектам
+
+Связь — только на уровне теорем и локальных адаптеров
+(`Hagi/Unified/LinkedProjects.lean`); пакетная интеграция не добавлена, так как
+у внешних проектов другие toolchain и закрепления (обзор 2026-10).
+
+| Проект | Фокус | Соответствие в primes |
+| --- | --- | --- |
+| FormalSLT | теория обучения на конечных выборках, e-процессы | `Unified/AnytimeMartingale`, `Unified/StitchingEProcess` |
+| TorchLean | «спецификация → исполнение → проверка» | `Model/CertifiedTransition`, `Energy/Quantizer` |
+| LeanAgent | непрерывное обучение, забывание | `State/MemoryCycle` |
+| ArtificialTheorems | сходимость SGD, Роббинс–Сигмунд | `Optimization/RobbinsMonro`, `Benchmarks/QuadraticEndToEnd` |
+| Qwenputer | точные вычисления в весах, состояние GDN как память | `Model/RVCore`, `Model/GDNBridge`, `Step/CPUFreeze` |
+| Cartesia (From Tokens to Bytes) | байтовые H-Net, многостадийная сегментация | `Model/HNet`, `Model/HNet2`, `Data/BytePatch` |
+| LeanForControl | Ляпунов, устойчивость | `Growth/LinearCone`, `Unified/StepContract` |
+| lean4-mlir | Lean-спецификация → MLIR/StableHLO | `Model/ReferenceMachine`, `Model/MachineBridge` |
+
+Вклад в Mathlib: 22 модуля SVD в `Hagi/External/Flywheel/` подготовлены к
+вынесению; паспорта кандидатов и порядок шагов — в `upstream/svd/README.md`.
 
 ## Сборка и CI
 

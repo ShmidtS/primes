@@ -2,7 +2,7 @@
 
 Standalone-патч: существование SVD квадратной комплексной матрицы
 `A = U * Σ * Vᴴ` (`Matrix.SVD.svd_decomposition`) для предложения
-в mathlib4 (см. `docs/UPSTREAM-SVD.md`, топ-3 паспорт C503).
+в mathlib4 (топ-3 паспорт C503; бывший обзор `docs/UPSTREAM-SVD.md` — в истории git).
 
 ## Компиляция (вне lake-таргетов)
 

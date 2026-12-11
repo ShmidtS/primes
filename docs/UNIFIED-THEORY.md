@@ -1,7 +1,7 @@
 # Единая теория HAGI — карта доказанного и связей
 
 > Назначение: карта сертификатов HAGI — что доказано и как компоненты связаны.
-> Источник истины: доказательства Lean в primes (якоря вида File.lean:N заморожены Freeze) и код HAGI_v2; статус «в коде / не вызывается» сверяется с репозиторием кода.
+> Источник истины: доказательства Lean в primes (имена деклараций заморожены `scripts/Freeze.py`) и код HAGI_v2; статус «в коде / не вызывается» сверен с репозиторием кода 2026-12-10.
 
 Формулировка цели (Hagi/Unified/IdealModel.lean): «идеальная модель под
 бюджетом» — это точка Парето **внутри класса гарантий**, а не абсолют. Класс
@@ -20,9 +20,9 @@ data → windows ──► paired EB gate ──► certified step ──► com
 
 step size (55→58):  logits d = f'u  ── Bennett η* ── root g(η)=0 ── θ ← θ + η·u
                     JVPStep (1 fwd)    M₊ ≤ R        eta_star_stat.   hasDerivAt_ce_along (A = −dirAction)
-growth (57):  rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 in fresh coords
+growth (TO-CODE 57):  rhoFree ≤ τ ──► grow_width (Net2Widen) / CortexFiber ──► rho = 1 in fresh coords
               signal_share_le    exact (eps)                 frozen_trunk        rhoFree_eq_one_of_orth
-mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron learns only the residual ──► 2-condition admit
+mix (TO-CODE 54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron learns only the residual ──► 2-condition admit
               mixsum_min_unique                    mixloss_grad_eq_weighted    mix_gate_blind               admit_two_conditions (shifted)
 ```
 
@@ -32,29 +32,29 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 
 | Слой | Модуль | Сертификаты | Код HAGI_v2 |
 | --- | --- | --- | --- |
-| Измерение | [PairedGain](Hagi/Probability/PairedGain.lean) | `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
-| Окна | [ValWindows](Hagi/Data/ValWindows.lean), [ValCoverage](Hagi/Data/ValCoverage.lean), [ValCost](Hagi/Probability/ValCost.lean) | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
-| Шаг | [CertifiedLoop](Hagi/Unified/CertifiedLoop.lean) | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
-| Композиция | [CertifiedStepCompose](Hagi/Unified/CertifiedStepCompose.lean) | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
-| Защита | [GPMProjection](Hagi/Step/GPMProjection.lean), [GPMFreeRatio](Hagi/Step/GPMFreeRatio.lean) | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ проекция отбрасывает ≥ (1−τ)‖g‖²) | базы GPM сохраняются (test_gpm_persist); триггер насыщения не подключён (57) |
-| Рост | [GaugeBalance](Hagi/Step/GaugeBalance.lean) | `dead_loss_const`, `pairGrad_u_at_eps`, `rank1_gauge`, `stock_balance_attained`, `rank1_ntk_gauge_invariant` | `grow_depth` (нулевой блок), `grow_width` |
-| Оптимизатор | [LazyAdam](Hagi/Step/LazyAdam.lean), [AdamSNR](Hagi/Step/AdamSNR.lean), [EF21Scale](Hagi/Optimization/EF21Scale.lean), [RareDecay](Hagi/Step/RareDecay.lean), [PathNorm](Hagi/Step/PathNorm.lean) | `lazy_moment_drift`, `return_step_underestimates`, `coupled_decay_fixed_point`, `penalty_eq_path_norm` | затухание под гейтом `act` (ветка Muon) |
-| Экспорт | ResidualVQ, [GaugeBalance](Hagi/Step/GaugeBalance.lean) | `fisher_optimal_scale`, `bit_swap_improves_iff`, `stage2_swap_stationary`, `residualTwoStage_error_le` | `quant_per_row(stages)`, `gauge_balance` (не вызывается) |
-| Маршрутизация | [MirrorHedge](Hagi/Optimization/MirrorHedge.lean), [MixtureCoding](Hagi/Information/MixtureCoding.lean), [LzpExpert](Hagi/Information/LzpExpert.lean), [SoftRouterMix](Hagi/Learning/SoftRouterMix.lean) | `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` | архиватор MirrorHedge |
-| Состояние / TBPTT | [GDNBridge](Hagi/Model/GDNBridge.lean) | `carry_influence_abs_le` (хвост g^T) | `state_carry` |
-| Обход | [BypassMinK](Hagi/Theory/BypassMinK.lean), [ResidualMasking](Hagi/Theory/ResidualMasking.lean) | `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` | `ExactBypass` |
-| Размер шага | [BennettOneSided](Hagi/Theory/BennettOneSided.lean), [JVPStep](Hagi/Theory/JVPStep.lean) | `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` | правило размаха в `ce_adaptive_curv_le_range_tight` (55, 58 не подключены) |
-| Смесь | [MixWeights](Hagi/Information/MixWeights.lean) | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` в коде (91c2eff, 1614fa1) |
-| Ремонт | [RepairShare](Hagi/Unified/RepairShare.lean) | `sqrt_share_not_minimax`, `water_filling_exists` | не подключено (18) |
-| Сжатая память | [HadamardRotateInvariant](Hagi/Contracts/HadamardRotateInvariant.lean) | `rotate_mul_transpose`, `frob_sq_inv` | не подключено (56) |
-| Цель | [IdealModel](Hagi/Unified/IdealModel.lean) | `Pareto`, `ideal_is_bytes_minimization` | — |
+| Измерение | [PairedGain](../Hagi/Probability/PairedGain.lean) | `radius` (EB), `admit_false_le`, `admit_false_le_shifted` (μ ≤ g₀), `radius_anti`, `budget_split_radius_bounds`, `clamped_budget_radius_le`, `worst_gate_certified_false_rollback` (≤ m·α), `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol, ≤ m·α), `admit_two_conditions_false_le` (shifted, ≤ α₁+α₂) | `paired_margin_eb`, `WORST_GATE_MARGIN` (4f5dc81, default on, Bonferroni 16) |
+| Окна | [ValWindows](../Hagi/Data/ValWindows.lean), [ValCoverage](../Hagi/Data/ValCoverage.lean), [ValCost](../Hagi/Probability/ValCost.lean) | `adjacent_disjoint_iff`, `windows_exist`, `inv_sqrt_convex` | `step = max(k, n//w)` (fd040a7) |
+| Шаг | [CertifiedLoop](../Hagi/Unified/CertifiedLoop.lean) | `StepCert`, `certified_loop`, `certified_loop_risk` (Σ risk ≤ n·riskLim) | HybridMuonAdamW, GPM (3c19a8c default on) |
+| Композиция | [CertifiedStepCompose](../Hagi/Unified/CertifiedStepCompose.lean) | `composed_never_increases`, `composed_gate_false_le` | rollback loop |
+| Защита | [GPMProjection](../Hagi/Step/GPMProjection.lean), [GPMFreeRatio](../Hagi/Step/GPMFreeRatio.lean) | `pythagoras_k`, `decay_keeps_protected`, `truncation_loses_old`, `rhoFree_le_iff_lost` (ρ ≤ τ ⇔ проекция отбрасывает ≥ (1−τ)‖g‖²) | базы GPM сохраняются (test_gpm_persist); триггер насыщения не подключён (TO-CODE 57) |
+| Рост | [GaugeBalance](../Hagi/Step/GaugeBalance.lean) | `dead_loss_const`, `pairGrad_u_at_eps`, `rank1_gauge`, `stock_balance_attained`, `rank1_ntk_gauge_invariant` | `grow_depth` (нулевой блок), `grow_width` |
+| Оптимизатор | [LazyAdam](../Hagi/Step/LazyAdam.lean), [AdamSNR](../Hagi/Step/AdamSNR.lean), [EF21Scale](../Hagi/Optimization/EF21Scale.lean), [RareDecay](../Hagi/Step/RareDecay.lean), [PathNorm](../Hagi/Step/PathNorm.lean) | `lazy_moment_drift`, `return_step_underestimates`, `coupled_decay_fixed_point`, `penalty_eq_path_norm` | затухание под гейтом `act` (ветка Muon) |
+| Экспорт | ResidualVQ, [GaugeBalance](../Hagi/Step/GaugeBalance.lean) | `fisher_optimal_scale`, `bit_swap_improves_iff`, `stage2_swap_stationary`, `residualTwoStage_error_le` | `quant_per_row(stages)`, `gauge_balance` (не вызывается) |
+| Маршрутизация | [MirrorHedge](../Hagi/Optimization/MirrorHedge.lean), [MixtureCoding](../Hagi/Information/MixtureCoding.lean), [LzpExpert](../Hagi/Information/LzpExpert.lean), [SoftRouterMix](../Hagi/Learning/SoftRouterMix.lean) | `hedge_eta_sqrt` (√(2T ln K)), `mixCE_le_best_regret`, `lzp_false_ce` | архиватор MirrorHedge |
+| Состояние / TBPTT | [GDNBridge](../Hagi/Model/GDNBridge.lean) | `carry_influence_abs_le` (хвост g^T) | `state_carry` |
+| Обход | [BypassMinK](../Hagi/Theory/BypassMinK.lean), [ResidualMasking](../Hagi/Theory/ResidualMasking.lean) | `min3/min6_coincidence`, `masked_importance_unbiased`, `bernoulli_prop_le_one` | `ExactBypass` |
+| Размер шага | [BennettOneSided](../Hagi/Theory/BennettOneSided.lean), [JVPStep](../Hagi/Theory/JVPStep.lean) | `mgf_bennett_one_sided`, `ce_eta_le_bennett` (mgf→CE), `exists_root`, `bennett_honest_step` (HonestTransition), `direction_deriv`, `direction_tendsto`, `direction_fd_error` | правило размаха в `ce_adaptive_curv_le_range_tight` (55, 58 не подключены) |
+| Смесь | [MixWeights](../Hagi/Information/MixWeights.lean) | `mixsum_min_unique`, `mix_weight_residual`, `mix_gate_blind`, `golden_40_error` | `HAGI_MIX_W`/`HAGI_MIX_VAL` в коде (91c2eff, 1614fa1) |
+| Ремонт | [RepairShare](../Hagi/Unified/RepairShare.lean), [RepairLoop](../Hagi/Unified/RepairLoop.lean) | `sqrt_share_not_minimax`, `water_filling_exists`, `lone_harm_accumulates`, `lone_harm_bounded_of_recovery`, `one_sub_pow_le` | `HAGI_REPAIR_SHARE = wf` (в коде по умолчанию); A/B раскладок на живом коде неинформативен — приёмы проходят без ремонта |
+| Сжатая память | [HadamardRotateInvariant](../Hagi/Contracts/HadamardRotateInvariant.lean) | `rotate_mul_transpose`, `frob_sq_inv` | не подключено (TO-CODE 56) |
+| Цель | [IdealModel](../Hagi/Unified/IdealModel.lean) | `Pareto`, `ideal_is_bytes_minimization` | — |
 
 ## Что из этого следует (и чего нет)
 
 1. **Внутри класса единственная улучшаемая ось — байты.** Риск ограничен одним
    и тем же `n·riskLim` для каждой программы класса; obj никогда не растёт на
    сертифицированном шаге; экспорт добавляет δ. Две программы с равными obj и
-   риском различаются только байтами → PROPOSAL 29 (та же ошибка за меньше
+   риском различаются только байтами → предложение 29 реестра (ALGORITHMS § 28; та же ошибка за меньше
    байт) — *единственный* оставшийся рычаг. Измерено: −1.0 из 2.3 nat за +13 %
    байт (только emb, колено на 128 строках).
 2. **Каждый гейт — утверждение об измерении, а не эвристика.** Гейт худшего
@@ -65,9 +65,9 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
    где угодно в `[0, tol − pre]` — допуск зависит от начальной точки, а не от
    дрейфа; все 397 доменов сидели на 0.25. Только *парное* правило
    (`D̄ − radius > tol` на разностях одних и тех же окон,
-   `worst_gate_certified_false_rollback_shifted`) измеряет дрейф; в коде оно за
-   флагом `HAGI_PAIRED_ANCHOR` (по умолчанию выключен) — оно должно быть
-   умолчанием.
+   `worst_gate_certified_false_rollback_shifted`) измеряет дрейф; в коде оно теперь основное правило: worst-гейт (`WORST_GATE_MARGIN`) и
+   якорный гейт (`ANCHOR_STEP`, `ANCHOR_RADIUS`, `ANCHOR_CLIPPED`) решают по
+   приросту за приём на одних и тех же окнах.
 3. **Законы бюджета измерены, а не предположены.** radius(W/m): шум ×√n,
    смещение ×n — подтверждено код-агентом (0.16 → 0.044 nat, предсказано 0.042).
 4. **Некоторые «улучшения» доказуемо ничего не меняют в этом масштабе.**
@@ -79,7 +79,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
    кодовый размер двигает единственную улучшаемую ось *во время обучения* — но
    только с энтропийным кодером: при фиксированных битах/вес экспорт ничего из
    этого не собирает (`fixed_length_gap`; измерено на книге: +0.32 nat за −31 %
-   H, байты без изменений — PROPOSAL 37 откат). Теорема и откат согласны.
+   H, байты без изменений — предложение 37 реестра, откат). Теорема и откат согласны.
    Счета Фишера (29c/d, `FisherRowScore`) выбирают, *где* тратить байты;
    QAT по кодовому размеру сжимает, *сколько* их нужно; `BitsBackPerm`
    возвращает log₂(n!) из них бесплатно на каждом блоке роста.
@@ -93,7 +93,7 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
    контролем смесью — два экземпляра через И: `admit_two_conditions_false_le`
    (сдвинутая, ложная приёмка ≤ α₁ + α₂) — одно условие слепо (`mix_gate_blind`,
    измерено 2.49 против 2.19 код-агентом).
-   Следствие для кода (DERIVED-CONFIG §3): `ADAPTER_MIN_GAIN = 0.005` и
+   Следствие для кода: `ADAPTER_MIN_GAIN = 0.005` и
    `FIBER_MIN_GAIN = 0.01` лежат *ниже* радиуса при 4096 окнах (0.073), а
    `ANCHOR_MIN_WINDOWS = 32` даёт радиус 1.5–3.0 nat против допуска
    0.25 — они проходят эмпирически, а не с гарантией на конечной выборке;
@@ -116,8 +116,8 @@ mix (54):     W* = argmin mixsum (golden) ──► w = W·p/m ──► neuron 
 8. **Рост запускается измеренным насыщением, а не подсчётом ранга.**
    `GPMFreeRatio.rhoFree_le_iff_lost`: когда свободная доля градиента
    ≤ τ, проекция GPM отбрасывает ≥ 1−τ от ‖g‖² — обучение в защищённом базисе
-   бессмысленно, поэтому расти (`Net2Widen.rms_widen`, нужно исправление eps —
-   BUG 49) или открыть волокно (`CortexFiber.fiberPythagoras`).
+   бессмысленно, поэтому расти (`Net2Widen.rms_widen`; в коде `grow_width` масштабирует вес нормировки
+   на `sqrt(d0/d1)` — прежняя ошибка 49 устранена) или открыть волокно (`CortexFiber.fiberPythagoras`).
 
 ## Сертификаты роста и времени выполнения Ψ₄ (TO-CODE 14l–15k)
 
@@ -332,7 +332,7 @@ n ветвей свёрткой держит ошибку ≤ максимума
   `M₊ < R` (обычный случай: медиана `M₊/R` 0.6 в `ab_asym_bennett.py`).
 - **После роста свежий градиент полностью свободен** (`rhoFree_eq_one_of_orth`):
   градиент в новых координатах `d₁ − d₀` имеет ρ = 1, поэтому GPM его не трогает —
-  рост *достаточен*, чтобы разблокировать насыщенный домен; триггер (57) —
+  рост *достаточен*, чтобы разблокировать насыщенный домен; триггер (TO-CODE 57) —
   необходимая часть.
 
 ## Что не доказано (и не может быть доказано отсюда)
@@ -352,22 +352,149 @@ n ветвей свёрткой держит ошибку ≤ максимума
   `tbptt_len_sufficient`: остаток `≤ B·γ^L/(1−γ)`, `L ≈ log(ε(1−γ)/B)/log γ`); измеренное
   затухание `γ` отгруженного GDN теории недоступно.
 
-  Там, где неделимость мешает гладкой оптимизации, её можно вынести из действия в выбор:
-  `Φ_τ(v) = τ·log ∑_{x∈s} exp(⟪v,x⟫/τ)` берёт сумму только по целым допустимым планам.
-  Доказано (`Hagi/Optimization/IndivisibleSmooth.lean`): лучший план не теряется
-  (`le_smoothVal`), зазор сглаживания не больше `τ·log |s|` (`smoothVal_le`), при
-  `τ → 0+` значение сходится к лучшему плану (`smoothVal_tendsto_best`), производная по
-  ценности действия равна вероятности его выбора по Гиббсу (`hasDerivAt_smoothVal`) и
-  лежит в `[0, 1]` (`marginal_mem`). Значение 0.5 — вероятность выбрать целое действие, а
-  не выполнение половины действия. Несколько ограничений (память, риск) не меняют
-  математику: они лишь сужают множество `s`. Не доказано: выпуклость по `v` и вид
-  гессиана как ковариации планов (численно сверено). Стоимость растёт псевдополиномиально
-  по произведению размеров ресурсов.
+## Граница результата (что здесь не утверждается)
+
+Каждое ограничение сказано один раз.
+
+- **Посылка измерения.** Сертифицированное предсказание условно над посылкой
+  `BandDescribes z lo hi` (`Hagi/Theory/TrainerBenchmark.lean`) — это измерение, а не
+  вывод из модели.
+- **Допуски измерены, не подобраны.** ε = 1/10 в mini-HAGI — закрепление: ε = 1/100
+  недостижимо ни при каком k < rank (бюджет хвоста не сходится).
+- **Масштаб.** mini-HAGI — 3 задачи, малая размерность; сравнение с обучающим
+  устройством — 31 точка. Крупномасштабных утверждений нет.
+- **Телеметрия — проверка времени выполнения, а не Lean-вывод.** «Проверено
+  машиной» относится к доказательствам Lean; телеметрия живого цикла проверяется
+  по-шаговыми утверждениями в Python против теоремических границ — более слабая
+  гарантия, и она предполагает честность слоя измерений.
+- **Контраст эмпирического Бернштейна зависит от данных.** На живом корпусе
+  преимущество EB над Хефдингом лишь 1.12× против калибровочной точки 27.49× —
+  свойство данных, а не формы оценки.
+- **Синтетические законы не переносятся.** Слоистые законы покрывают 0 из 113
+  позиций целей реального корпуса; композиционная цепочка показывает механизм,
+  а не утверждение о живом корпусе. Остановка по EB может сработать до того, как
+  найдена какая-либо нестационарная структура, — правило остановки ограничено
+  данными, а не бюджетом.
+- **Полное покрытие адаптивным окном невозможно в принципе** при
+  `n > w + (m−2)·w` (≈ 4032 при w = m = 64; посылка `covStartsStep_adaptive_covers`);
+  для более длинных входов нужна иерархическая схема.
+- **Гладкий гейт переноса достаточен, но не необходим**: на измеренной
+  антагонистической паре он разрешает тёплый старт там, где точное условие
+  сертифицирует холодный; посылка G измерена по реализованной траектории.
+- **Мосты в код закреплены за коммитом, а код меняется.** Якоря вида `файл:строка`
+  действительны на дату сверки; строки сдвигаются, константы меняются. Мосты
+  читаются как снимок, а не как постоянный факт.
+- **Посылки посчитаны, а не спрятаны** (см. «Открытые посылки»).
+
+## Неделимость действий: сглаживание выбора, а не действия
+
+Там, где неделимость мешает гладкой оптимизации, её можно вынести из действия в
+выбор: `Φ_τ(v) = τ·log ∑_{x∈s} exp(⟪v,x⟫/τ)` берёт сумму только по целым
+допустимым планам. Доказано (`Hagi/Optimization/IndivisibleSmooth.lean`): лучший
+план не теряется (`le_smoothVal`), зазор сглаживания не больше `τ·log |s|`
+(`smoothVal_le`), при `τ → 0+` значение сходится к лучшему плану
+(`smoothVal_tendsto_best`), производная по ценности действия равна вероятности его
+выбора по Гиббсу (`hasDerivAt_smoothVal`) и лежит в `[0, 1]` (`marginal_mem`).
+Значение 0.5 — вероятность выбрать целое действие, а не выполнение половины
+действия. Несколько ограничений (память, риск) не меняют математику: они лишь
+сужают множество `s`. Не доказано: выпуклость по `v` и вид гессиана как
+ковариации планов (численно сверено). Стоимость растёт псевдополиномиально по
+произведению размеров ресурсов.
+
+## Гейты приёма домена: что доказано о решении по максимуму
+
+Решение «отклонить, если хотя бы один домен пострадал» — это максимум по книге,
+и у максимума есть доказанные стороны.
+
+- **Один доказанный вред не блокирует приём** (`lone_harm_accumulates`,
+  `lone_harm_bounded_of_recovery`, `Hagi/Unified/RepairLoop.lean`): без защиты
+  жертвы вред накапливается линейно по приёмам, с восстановлением со скоростью
+  `r` он ограничен величиной `h/r`; поэтому приём с единичным вредом допустим
+  только вместе с защитой жертвы в тот же приём. В коде: `WORST_LONE`, защита
+  входов жертвы через GPM.
+- **Сырой порог по максимуму не контролирует ложные срабатывания**
+  (`one_sub_pow_le`, `raw_gate_any_lower`): если в каждом из `D` доменов индикатор
+  срабатывает с вероятностью `p`, вероятность хотя бы одного срабатывания не
+  меньше `pD/(1+pD)`. Поэтому порог катастрофы должен опираться на доказанную долю
+  окон (с поправкой на число доменов), а не на сырую долю.
+- **Возврат при повторных попытках** (`retry_eventually_accepted`,
+  `retry_marginal_geometric`): при доле ложных отклонений `β` вероятность быть
+  принятым хотя бы раз за `k` попыток равна `1 − β^k`, а выгода очередной попытки
+  убывает как `β^(k−1)` — больше двух попыток на текст не оправдано.
+- **Моменты Радемахера** (`sum_sgnc_mul_sgnc`, `avg_sgnc_four`,
+  `Hagi/Probability/RademacherSecond.lean`, `RademacherFourth.lean`): сумма
+  произведений координатных знаков равна числу знаковых векторов на парных
+  конфигурациях индексов и нулю иначе — основа оценки `tr(D²)` для матрично-свободного
+  спектрального мониторинга. Точная формула дисперсии квадратичной формы ещё не
+  формализована.
+
+## Карточки для внешнего реестра (Palomar)
+
+Девятнадцать результатов подготовлены как самодостаточные математические
+формулировки для публичного реестра Lean-верифицированной математики
+[Palomar](https://palomar-registry.org/) (репозиторий + commit SHA, Challenge-модуль,
+Solution-модуль, компаратор, аксиомы только `propext`, `Classical.choice`,
+`Quot.sound`; гейт `scripts/AllAxiomCheck.lean`). Отправка в реестр — внешний шаг.
+Полные тексты карточек с формулировками — история git
+(`git show febaee89:docs/PALOMAR-CARDS.md`).
+
+| № | Результат | Якорь |
+| --- | --- | --- |
+| 1 | Оценка эмпирического Бернштейна для мартингальных сумм | `Hagi.Probability.EmpiricalBernstein.empirical_bernstein_bound` |
+| 2 | Наивное мультипликативное затухание утекает из защищённого подпространства | `Hagi.Theory.WeightDecayLeak.naive_decay_leak` |
+| 3 | ε-полнота ограниченного генератора кандидатов | `Hagi.Growth.StateBinding.candidate_completeness_find` |
+| 4 | Нулевая перекрёстная энтропия на точно предсказанном покрытии | `Hagi.Theory.ExactBypass.ce_covered_zero` |
+| 5 | Оценка ошибки слияния через общее ядро и средний остаток | `Hagi.Architecture.FactorizedMerge.factorized_error_bound` |
+| 6 | Знаменатель диадического рационального числа остаётся ограниченным | `Hagi.Theory.GrowSnap.snap_denominator_reset` |
+| 7 | Явный интервальный сертификат для сплайнового циклического отображения | `Hagi.Optimization.PolarExpressCert.polar_express_cycle_cert` |
+| 8 | Доминирование адаптера ранга r по числу параметров: 2rd ≤ d² | `Hagi.Theory.AdapterGrowth.adapter_param_count_le_block` |
+| 9 | Оптимальный шаг градиента γ* = 1/L: зазор полного квадрата | `Hagi.Theory.NegativeTransfer.nlDrop_le_optimal` |
+| 10 | Иерархическое покрытие окнами для любого n с ограниченным пиком | `Hagi.Theory.CoverageReading.hier_covers_any_n` |
+| 11 | Одноуровневое покрытие окнами iff шаг укладывается в окно и бюджет | `Hagi.Theory.CoverageReading.covStartsStep_covers` |
+| 12 | Информационный нижний предел чтения n байт окнами ширины w | `Hagi.Theory.CoverageReading.hier_total_floor` |
+| 13 | Линейная стоимость окна делает общий бюджет почти независимым от ширины | `Hagi.Theory.WindowTradeoff.windowCost_linear_near_const` |
+| 14 | Сертифицированный гейт ёмкости: когда рост не может окупиться | `Hagi.Theory.GrowthGate.growthGate` |
+| 15 | Первый шаг Adam — шаг спуска; последующие — не обязательно | `Hagi.Step.adam_first_step_dot_pos` |
+| 16 | Длина кода ↔ перекрёстная энтропия через Крафта | `Hagi.Theory.ArchiverCodeLength.codelength_ge_entropy_of_uniquelyDecodable` |
+| 17 | Полезный первый шаг прогрева: новый блок окупается с первого шага iff есть остаточный сигнал | `Hagi.Theory.FunctionPreservingGrowth.useful_eta_le` |
+| 18 | Оптимальность шага Muon без фон Неймана | `Hagi.Theory.MuonIsometry.muon_step_optimal_in_isometry_group` |
+| 19 | Квадратичный дефект Ньютона–Шульца 39/40 | `Hagi.Theory.NewtonSchulzSigma.ns_defect_bound` |
+| Требования к отправке (что нужно для реальной отправки) | Требования к отправке (что нужно для реальной отправки) | `?` |
+| Проверка ниши | Проверка ниши | `?` |
+
+## Открытые посылки
+
+Полный бюджет посылок: 106 эмпирических связок `h_emp_*` по 36 файлам, 11
+операционных и 11 без префикса. Источник истины — `scripts/assumptions.lock` и
+`scripts/premise_registry.toml` (проверка `scripts/AssumptionScan.py`,
+`scripts/PremiseRegistry.py`); этот раздел — только сводка.
+
+- **Доказаны (1)**: `h_emp_var` — для `S ∈ [0,1]` второй момент ≤ 1, дисперсия
+  ≤ 1/4 (Поповициу); более сильная безпосылочная форма —
+  `Hagi.Probability.adaptive_success_freedman_adaptive`.
+- **Частично (2)**: `h_emp_fiber`, `h_emp_dist` — доказаны на каноническом
+  identity-сэмплере (`Hagi.Discovery.discovery_prob_stationary_identity`); для
+  runtime-цепей остаются внешними.
+- **Остальные — внешние**: эмпирика (замеры), модельные регуляризации, физика
+  (Ландауэр), аппроксимации.
+
+## Проверка внешних источников
+
+Внешний документ — источник утверждений, а не истина. Пример сверки (2026-12-09,
+синтез «AOC × HAGI» по статье Kalinin et al., Nature 645, 354–361): все 50
+цитированных имён теорем в базе существуют, арифметика `FactorizedBPW` для
+d = 1024, r = 64 согласуется; но утверждение «`POLAR_ZOS_P5` — нуль-перелётный»
+ложно (`p5_map_deriv_at_one`: `|p'(1)| = 6`; рабочая замена — Taylor-2,
+`t2_map_deriv_at_one = 0`), а мост «DEQ преодолевает границу `SeesOnlyA`» ложен
+(`iter_seesOnlyA`). Переносимый результат один — контракт равновесного блока:
+итерация обязана быть сжатием с константой < 1, тогда ошибка аналогового шума не
+накапливается (`deq_noise_bound`, `deq_within_eps`).
 
 ## Карта пробелов: memory-consolidation (HAGI_v2)
 
-Источник-код: `C:\HAGI_v2` (READ-ONLY). Наш мост —
-`Hagi/Theory/KnowledgeConsolidation.lean` (hagi/unified.py:285-358:
+Якоря сверены с кодом 2026-12-10 (файл `hagi/selfdev/unified.py`; прежний
+`hagi/unified.py` удалён). Наш мост —
+`Hagi/Theory/KnowledgeConsolidation.lean` (hagi/selfdev/unified.py:2543-2580:
 `memory`/`remember`/`consolidate`/`learn_from_dialog` поверх
 SQLite/FTS5-архива) — 3 инварианта
 (`consolidate_prompt_empty`, `remember_preserves_pages`,
@@ -382,15 +509,15 @@ SQLite/FTS5-архива) — 3 инварианта
 
 | Механизм | Код-якорь (HAGI_v2) | Формализовано? | Сложность |
 | --- | --- | --- | --- |
-| memory/remember/consolidate/learn_from_dialog (prompt-сборка, append-only, архивация-до-ingest) | hagi/unified.py:330-358 | Да — `Hagi/Theory/KnowledgeConsolidation.lean` (3 теоремы, membership-уровень) | (done) |
+| memory/remember/consolidate/learn_from_dialog (prompt-сборка, append-only, архивация-до-ingest) | hagi/selfdev/unified.py:2543-2580 | Да — `Hagi/Theory/KnowledgeConsolidation.lean` (3 теоремы, membership-уровень) | (done) |
 | Hybrid retrieval: FTS5-bm25 candidate set → gemma-cosine rerank (+ fallback полный cosine-sweep на rare-token) | hagi/memory_store/__init__.py:55-80 | Нет; pin: top-k ранжирование НЕ монотонно — теорема про top-k опущена | med |
 | Incremental embedding-индекс (страницы после первого запроса эмбеддятся лениво; fix про «stale semantic index») | hagi/memory_store/__init__.py:24-54 | Нет | low |
-| Replay budget-split: fresh + cumulative replay всех доменов, replay_cap = total budget, per_domain = budget/n_past, floor 8000 байт | hagi/unified.py:93-113 | Нет | med |
-| Forgetting-метрика: per-domain CE на собственном holdout после cumulative-тренировки (evolve_step) | hagi/unified.py:565-595 | Нет (CE над NN-выходами) | high |
-| Anti-forgetting gate (P0 fix): incumbent CE измеряется ДО weight-обновлений; деплой-лог = CE последнего repeat, не min | hagi/unified.py:142-146, 155-158 | Нет (порядок измерение→обновление формализуем как state-monotonicity, но сам CE — high) | med |
-| Semantic distill ALWAYS ON: gemma-учитель → cosine-align hidden LM на фрагментах (SemanticDistillHead.align_step) | hagi/lm.py:68-140; scripts/restore_domains.py:42-43; scripts/neuro_symbolic_cycle.py:152-190 | Частично смежное: topk-бюджет/хвосты (Hagi/Data/Distill.lean), quant-сертификат + consolidation_bound (Hagi/Model/DistillCert.lean); сам align-цикл — нет | high |
-| Warm-start адаптера best-домена (ce ≤ 0.5, identity в B=0) | hagi/unified.py:174-186 | Да — `warm_transfer_sound` (sufficient-transfer gate) | (done) |
-| Полный хронологический контекст отдельно от retrieval | hagi/pipeline.py:140 | Нет (тривиально-составной) | low |
+| Replay budget-split: fresh + cumulative replay всех доменов, replay_cap = total budget, per_domain = budget/n_past, floor 8000 байт | hagi/selfdev/unified.py:303-351 | Нет | med |
+| Forgetting-метрика: per-domain CE на собственном holdout после cumulative-тренировки (evolve_step) | hagi/selfdev/unified.py (evolve_step) | Нет (CE над NN-выходами) | high |
+| Anti-forgetting gate (P0 fix): incumbent CE измеряется ДО weight-обновлений; деплой-лог = CE последнего repeat, не min | hagi/selfdev/unified.py (ingest: замер до обновления весов) | Нет (порядок измерение→обновление формализуем как state-monotonicity, но сам CE — high) | med |
+| Semantic distill ALWAYS ON: gemma-учитель → cosine-align hidden LM на фрагментах (SemanticDistillHead.align_step) | hagi/models/lm.py:127-167 | Частично смежное: topk-бюджет/хвосты (Hagi/Data/Distill.lean), quant-сертификат + consolidation_bound (Hagi/Model/DistillCert.lean); сам align-цикл — нет | high |
+| Warm-start адаптера best-домена (ce ≤ 0.5, identity в B=0) | hagi/selfdev/unified.py | Да — `warm_transfer_sound` (sufficient-transfer gate) | (done) |
+| Полный хронологический контекст отдельно от retrieval | hagi/pipeline.py | Нет (тривиально-составной) | low |
 
 Итого гэпов: 7 — low 2, med 3, high 2.
 
