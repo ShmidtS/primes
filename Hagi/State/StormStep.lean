@@ -210,4 +210,32 @@ theorem storm_step_dir {n a e q r c k : ℕ}
   nlinarith
 
  
+/-- **Перенормировка направления.** Шаг `γ` вдоль `c•d` — это шаг `γ·c` вдоль `d`
+(`c > 0`): посылки `storm_step_dir` для пары `(c•d, γ)` алгебраически равносильны
+посылкам для пары `(d, γ·c)`. Нужно коду для согласования масштаба Muon
+(`d = O(m′)` имеет `‖d‖² = rank`, а не `‖m′‖²`); выигрыш `γ·σ` при этом
+масштабируется вместе с шагом. -/
+theorem storm_step_dir_smul {n : ℕ} (g d : Fin n → ℝ) (β L γ c : ℝ)
+    (hd : dotP g g - √(dotP g g) * (β * L * (γ * c) * √(dotP d d)) ≤ dotP g d) (hc : 1 ≤ c)
+    (hgd : 0 ≤ dotP g d) :
+    dotP g g - √(dotP g g) * (β * L * γ * √(dotP (c • d) (c • d))) ≤ dotP g (c • d) := by
+  have hdd : dotP (c • d) (c • d) = c ^ 2 * dotP d d := by
+    simp only [dotP, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+  have hsqr : √(dotP (c • d) (c • d)) = c * √(dotP d d) := by
+    rw [hdd, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq (zero_le_one.trans hc)]
+  have hgd : dotP g (c • d) = c * dotP g d := by
+    simp only [dotP, Pi.smul_apply, smul_eq_mul]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+  rw [hsqr, hgd]
+  have hd0 : dotP g g - √(dotP g g) * (β * L * (γ * c) * √(dotP d d)) ≤ dotP g d := by
+    simpa using hd
+  have hs : 0 ≤ √(dotP g g) := Real.sqrt_nonneg _
+  have hmul := mul_le_mul_of_nonneg_right hd0 (zero_le_one.trans hc)
+  nlinarith
+
 end Hagi.State.StormStep
