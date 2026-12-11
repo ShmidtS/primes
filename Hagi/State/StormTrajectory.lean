@@ -4,6 +4,10 @@ import Hagi.State.TrainTrajectory
 /-!
 # STORM-траектория: телескоп по истинному потенциалу
 
+**Ослабленная форма (дефект формулировки, обнаружен в `LogitCEAccept`).** Норма момента
+здесь записана как `diffSq m' m' = 0` вместо `‖m'‖²`; теоремы верны, но посылка `hM` — линейная
+мажоранта. Исправленная версия шага — `Hagi.State.StormStep.storm_step_gen_norm`. Сохранено по Freeze.
+
 `TrainTrajectory.trajectory_descent` телескопирует `fullObjective` — цель, которая
 с моментом не убывает (`LyapunovBuffer.fullObjective_not_descent_target`). Здесь
 тот же телескоп применён к потенциалу `stormPhi`: T шагов с сертификатом
