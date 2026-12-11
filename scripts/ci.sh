@@ -12,7 +12,7 @@ step "lake build (default targets: Hagi, Hagi.Benchmarks)"
 LAKE_JOBS=32 lake build > .tmp/ci_build.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build.txt \
   || { echo "BUILD: FAIL"; tail -5 .tmp/ci_build.txt; fail=1; }
 
-step "lake build Hagi.Research (quarantine: outside default targets)"
+step "lake build Hagi.Research (quarantine: outside default targets, inventory imports it)"
 LAKE_JOBS=32 lake build Hagi.Research > .tmp/ci_build_research.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build_research.txt \
   || { echo "BUILD RESEARCH: FAIL"; tail -5 .tmp/ci_build_research.txt; fail=1; }
 
@@ -50,6 +50,10 @@ else
   echo "MATHLIBPIN: FAIL (pinned=${pinned:-unset}, actual=${actual:-unset})"
   fail=1
 fi
+
+step "Inventory (regenerate declarations.lock data; never blocks)"
+out=$(python scripts/Inventory.py 2>&1 | tail -1)
+echo "$out"; case "$out" in INVENTORY:\ wrote*) ;; *) echo "INVENTORY: FAIL"; fail=1;; esac
 
 step "DupLint (exact-duplicate statements, shrinking delta-gate)"
 out=$(python scripts/DupLint.py 2>&1 | tail -1)

@@ -47,7 +47,7 @@ def strip_comments(text):
 
     Adapted from https://github.com/jayeshmepani/comment-remover
     (C-style string preservation), with Lean's nested comment depth.
-    Freeze re-exports it for `from Freeze import strip_comments` consumers.
+    Inventory re-exports it for `from Inventory import strip_comments` consumers.
     """
     out = []
     i = 0

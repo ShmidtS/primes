@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DupLint: groups declarations by their Freeze `stmt` hash; a hash carried by
+"""DupLint: groups declarations by their Inventory `stmt` hash; a hash carried by
 more than one declaration is a duplicated statement. Delta-gate against
 scripts/duplint_baseline.txt (group_count <TAB> dup_decls): the group count must
 not exceed the baseline. Run `python scripts/DupLint.py` -> DUPLINT: PASS/FAIL;
@@ -15,7 +15,7 @@ BASELINE = os.path.join(os.path.dirname(__file__), "duplint_baseline.txt")
 
 
 def collect():
-    """(name, file, stmt_hash) for every declaration, Freeze-style."""
+    """(name, file, stmt_hash) for every declaration, Inventory-style."""
     rows = []
     for root, _, fs in os.walk('Hagi'):
         for f in sorted(fs):
