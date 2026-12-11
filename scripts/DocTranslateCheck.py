@@ -9,6 +9,17 @@ import subprocess
 import sys
 
 TICK = re.compile(r"`[^`\n]+`")
+# «Токен» из одних слов и лёгкой пунктуации с пробелом — не формула, а текст
+# между бэктиками разорванной переносом формулы; при переводе связки не сравнивается.
+LINK = re.compile(r"^`[A-Za-zА-Яа-яЁё ,;:'-]*`$")
+
+
+def is_link(tok):
+    return " " in tok and bool(LINK.match(tok))
+
+
+def ticks(t):
+    return sorted(x for x in TICK.findall(t) if not is_link(x))
 NUM = re.compile(r"\d+(?:\.\d+)?")
 DECL = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*"
@@ -30,7 +41,7 @@ def strip_comments(t):
 def main():
     a, b = load(sys.argv[1]), load(sys.argv[2])
     errs = []
-    if sorted(TICK.findall(a)) != sorted(TICK.findall(b)):
+    if ticks(a) != ticks(b):
         errs.append("бэктик-токены изменились")
     ca, cb = strip_comments(a), strip_comments(b)
     if NUM.findall(ca) != NUM.findall(cb):

@@ -20,7 +20,7 @@ def nstar(eps, sig2, b, alpha):
 R("ANCHOR_MIN_WINDOWS", "32", "n*(tol=0.25)", f"{nstar(0.25, SIG2, 3, 0.05/16)} (Bonf16) / {nstar(0.25, SIG2, 3, 0.05)} (Bonf1)", "MISMATCH: domains with <n* windows are skipped, not protected")
 R("ADAPTER_MIN_GAIN", "0.005 @4096", "ε must be ≥ radius(4096)", f"radius(4096)={radius(4096, SIG2, 3, 0.05/16):.3f}", "MISMATCH (floor below noise; harmless only because paired_margin_eb governs)")
 for n, bf in ((975, 201), (1405, 201), (4096, 16)):
-    a = 0.05 / bf; R(f"Catoni radius@{n}/Bonf{bf}", "—", "Catoni: σ√(2 ln(1/α)/n), no max|d| term (Wang–Ramdas 2023; external)", f"{1.6*math.sqrt(2*math.log(1/a)/n):.3f} nat", "READY (PROPOSAL 44)")
+    a = 0.05 / bf; R(f"Catoni radius@{n}/Bonf{bf}", "—", "Catoni: σ√(2 ln(1/α)/n), no max|d| term (Wang–Ramdas 2023; external)", f"{1.6*math.sqrt(2*math.log(1/a)/n):.3f} nat", "READY (реестр 44)")
 R("ANCHOR_ALPHA / WORST_GATE_BONF", "0.05 / 16", "worst_gate_false_rollback_le: α per domain, Bonferroni = n_domains", "α_book = 0.05·(201/16) = 0.63 false rollbacks/book (their own 426c206)", "DOCUMENTED COMPROMISE — set BONF = n_domains for the full certificate")
 # --- MDL byte price ---
 R("choose_emb_rows2 λ", "8·ln2/N", "AnchorGate.mdl_lambda", f"{8*ln2/400_000:.2e} at 400 kB", "EXACT (fixed in b39c910)")
@@ -43,7 +43,7 @@ R("β range", "sigmoid ∈ (0,1); BETA2: 2σ ∈ (0,2)", "gdn_beta_readout / gdn
 # --- Adam / decay ---
 R("Adam eps", "1e-8", "—", "relative to √v ~ ‖g‖ ~ 1e-3: negligible", "OK")
 R("beta2", "0.999", "—", "—", "FREE (evolved)")
-R("wd", "1e-4 (η=3e-3, T=60)", "decay_lambda_ge: shrink ρ needs λ ≥ ρ/(ηT)", f"T·ηλ = {60*3e-3*1e-4:.1e} → shrink ≤ 0.02 %; measured ‖W‖ 16.17 ∀λ", "NO-OP in this horizon (DERIVED-CONFIG)")
+R("wd", "1e-4 (η=3e-3, T=60)", "decay_lambda_ge: shrink ρ needs λ ≥ ρ/(ηT)", f"T·ηλ = {60*3e-3*1e-4:.1e} → shrink ≤ 0.02 %; measured ‖W‖ 16.17 ∀λ", "NO-OP in this horizon")
 R("EMA d", "min(0.99,(1+t)/(10+t))", "—", "—", "FREE")
 # --- schedule ---
 R("warmup / cosine floor", "0.2+0.8·s/w ; → min_scale", "cosine_sched_bounds: 3/20 ≤ sched ≤ 1", "floor 0.15 = 3/20 ✓ (min_scale evolved)", "EXACT (bound) / FREE (evolved)")

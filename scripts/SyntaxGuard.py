@@ -2,7 +2,7 @@
 """SyntaxGuard: lexical hazards that silently swallow declarations.
 
 SG1  Unclosed block comment `/-` (no matching `-/`) — a real incident let a
-     batch of theorems be absorbed into a docstring (docs/WORKFLOW.md).
+     batch of theorems be absorbed into a docstring (правило в README.md, раздел «Работа с репозиторем»).
 SG2  Nested duplicate `namespace X` inside `namespace X` — the same FQN is
      declared twice; later `end` pairing becomes ambiguous.
 SG3  `sorry` / `sorryAx` in code (not in comments/docstrings) of a live

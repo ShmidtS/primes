@@ -16,7 +16,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCK = ROOT / "scripts" / "docanchors.lock"
-FIXED_DOCS = ["STATUS.md", "ALGORITHMS.md", "README.md", "RELATED.md"]
+FIXED_DOCS = ["STATUS.md", "ALGORITHMS.md", "README.md", "docs/TO-CODE-AGENT-constants.md"]
 
 MOD = (r"(?:private |protected |noncomputable |unsafe |meta |partial |@\[[^\]]*\]\s*|"
        r"extern\s+\S+\s+)*")

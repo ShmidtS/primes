@@ -89,7 +89,7 @@ def main():
         'TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Research/`, `Hagi/Benchmarks/`.',
         'Генерация: `python scripts/gen_status.py` (единственный писатель STATUS.md).', '',
         'Три уровня: 1. математическая база; 2. условные сертификаты; 3. мосты к HAGI_v2.',
-        'Передача в код: `docs/TO-CODE-AGENT-constants.md` (пункты 1–85, применены 71–85).', '',
+        'Передача в код: `docs/TO-CODE-AGENT-constants.md`; реестр предложений 1–51 — `ALGORITHMS.md` § 28.', '',
     ]
     bydir = {}
     for f in files:

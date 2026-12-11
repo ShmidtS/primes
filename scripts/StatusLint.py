@@ -37,6 +37,7 @@ RUNTIME_NAMES = {
     "certified_transfer_gate", "nl_budget",  # bench_bridge.py
     "steps_drop_vs_bound",
     "adaptive_span", "_cov_step_starts",
+    "WORST_LONE", "WORST_GATE_MARGIN", "rotate_if_measured_better", "act", "emb",  # HAGI_v2 (TO-CODE 20ax, registry §28)
     "hier_span",
     "certified_warmup_sim_run", "finite_displacement_ce_upper",
     "tangent_range_sq",
