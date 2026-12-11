@@ -121,4 +121,50 @@ theorem compressed_head_logit_error {n : Type*} [Fintype n] [DecidableEq n]
     x B e_svd (ε * Real.sqrt (Fintype.card n * Fintype.card n)) e_dec hB
     (svd_stage_opNorm A Aq e_svd hF) (quant_stage_opNorm Aq Aqq ε hε h) hL h3
 
+/-! ## Хвост усечённого SVD → операторная норма головы -/
+
+section Tail
+attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
+open Hagi.Contracts.GradientBottleneckIdentification (rectangularTail)
+
+/-- Норма Фробениуса как корень из двойной суммы квадратов модулей. -/
+theorem frobenius_norm_eq_sqrt_sum {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
+    ‖A‖ = Real.sqrt (∑ i, ∑ j, ‖A i j‖ ^ 2) := by
+  rw [Matrix.frobenius_norm_def, Real.sqrt_eq_rpow]
+  norm_num
+
+/-- **Хвост усечённого SVD в операторной норме.** Если `truncated_svd_error_eq_tail`
+даёт `‖A − Aₖ‖² = ∑ σ_tail²` и эта сумма ≤ e², `e ≥ 0`, то стадия усечённого SVD
+удовлетворяет посылке `logit_head_total_error`: `‖A − Aₖ‖op ≤ e`. -/
+theorem svd_tail_stage_opNorm (n : Type) [Fintype n] [DecidableEq n]
+    (A Aq : Matrix n n ℂ) (k : ℕ) (e : ℝ) (he : 0 ≤ e)
+    (hsum : ∑ i, (Hagi.Contracts.GradientBottleneckIdentification.rectangularTail A k i) ^ 2 ≤ e ^ 2)
+    (h : ‖A - Aq‖ ^ 2
+      = ∑ i, (Hagi.Contracts.GradientBottleneckIdentification.rectangularTail A k i) ^ 2) :
+    ‖toRealCLM A - toRealCLM Aq‖ ≤ e := by
+  refine svd_stage_opNorm A Aq e ?_
+  rw [← Real.sqrt_sq he]
+  apply Real.sqrt_le_sqrt
+  rw [frobenius_norm_eq_sqrt_sum, Real.sq_sqrt (by positivity)] at h
+  linarith
+/-- **ε_total логитов: усечение по сингулярным числам + квантование.** Обе посылки
+стадий выведены из сертификатов в пространстве весов: SVD — из
+`truncated_svd_error_eq_tail` (сумма квадратов хвоста ≤ e_svd²), квантование — из
+поточечной ошибки `≤ ε`. -/
+theorem compressed_head_svd_quant_error (n : Type) [Fintype n] [DecidableEq n]
+    (A Aq Aqq : Matrix n n ℂ) (D D' : EuclideanSpace ℂ n → EuclideanSpace ℂ n) (L : NNReal)
+    (x : EuclideanSpace ℂ n) (k : ℕ) (B e_svd ε e_dec : ℝ) (he : 0 ≤ e_svd) (hε : 0 ≤ ε)
+    (hB : ‖x‖ ≤ B)
+    (hsum : ∑ i, (rectangularTail A k i) ^ 2 ≤ e_svd ^ 2)
+    (h : ‖A - Aq‖ ^ 2 = ∑ i, (rectangularTail A k i) ^ 2)
+    (hq : ∀ i j, ‖Aq i j - Aqq i j‖ ≤ ε)
+    (hL : LipschitzWith L D) (h3 : ∀ y, ‖D y - D' y‖ ≤ e_dec) :
+    ‖D (toRealCLM A x) - D' (toRealCLM Aqq x)‖
+      ≤ (L : ℝ) * ((e_svd + ε * Real.sqrt (Fintype.card n * Fintype.card n)) * B) + e_dec :=
+  Hagi.Contracts.TotalError.logit_head_total_error (toRealCLM A) (toRealCLM Aq) (toRealCLM Aqq) D D' L
+    x B e_svd (ε * Real.sqrt (Fintype.card n * Fintype.card n)) e_dec hB
+    (svd_tail_stage_opNorm n A Aq k e_svd he hsum h) (quant_stage_opNorm Aq Aqq ε hε hq) hL h3
+
+end Tail
+
 end Hagi.Contracts.TotalErrorMatrix
