@@ -126,6 +126,7 @@ import Hagi.Unified.Psi4Composition
 import Hagi.Unified.Psi5Composition
 import Hagi.Unified.PsiStorm
 import Hagi.Unified.PsiBridge
+import Hagi.Unified.PotentialLaw
 import Hagi.Unified.EnergySemantics
 import Hagi.Probability.KLSBridge
 import Hagi.Probability.ThermoBridge
