@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib
+import Hagi.Model.FastArch3Transfer
 
 /-!
 # PotentialLaw — единый закон принятия изменений (синтез аудита, §4.3)
@@ -28,6 +29,9 @@ import Mathlib
   `Σⱼ (εⱼ + λⱼ·ΔCⱼ) < Σⱼ γⱼ`, потенциал строго убывает.
 * `potentialVec_dup_axis` — две оси, считающие один ресурс, равны одной оси
   с ценой `λ₀ + λ₁` (двойной учёт памяти = удвоенная цена, не «запас»).
+* `transfer_step_bound`/`transfer_descent` — перенос стека с Lipschitz-константами
+  `Ls` (стек FastArch3) и `Lh` (голова): `ε = Lh·Ls·dist x x'`; приём, если
+  `γ > ε + λ·ΔC`.
 -/
 
 namespace Hagi.Unified
@@ -112,7 +116,7 @@ theorem rollback_restores (Φ : σ → ℝ) (f r : σ → σ) (hr : ∀ s, r (f 
 Абстрактно: `G ω` — истинный выигрыш, `lcb ω` — его нижняя граница,
 `dc ω` — цена ресурсов. Правило приёма: `lcb > λ·dc`. -/
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 section LCB
 open MeasureTheory
 variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (G lcb : Ω → ℝ)
@@ -215,5 +219,50 @@ theorem potentialVec_dup_axis (l0 l1 L C : ℝ) :
   unfold potential
   simp
   ring
+
+/-! ### Перенос стека (C.3 ↔ C.1): ошибка `ε = Lh·Ls·d` -/
+
+/-- **Ошибка переноса стека в законе потенциала.** Перенос (новый блок,
+инициализированный тождественно; квантование; замена ядра) меняет вход головы
+на `d = dist x x'`; `H (S x) ≤ lt − ge` — шаг без переноса снижает потери
+на `ge` (потери `lt` → `lt − ge`). Стек `S` — `Ls`-липшицев, голова `H` — `Lh`-липшицева;
+тогда ошибка трансформации `ε = Lh·Ls·d` и сертификат шага для потенциала
+выполнен автоматически. -/
+theorem transfer_step_bound {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    (S : X → Y) (Ls : ℝ≥0) (hS : LipschitzWith Ls S)
+    (H : Y → ℝ) (Lh : ℝ≥0) (hH : LipschitzWith Lh H)
+    (lam lt l1 ct c1 ge dc : ℝ) (x x' : X) (hl : 0 ≤ lam)
+    (hl1 : l1 ≤ H (S x')) (hlt : H (S x) ≤ lt - ge) (hC : c1 ≤ ct + dc) :
+    potential lam l1 c1 ≤ potential lam lt ct - (ge - Lh * Ls * dist x x' - lam * dc) := by
+  have hcomp : dist (H (S x')) (H (S x)) ≤ Lh * Ls * dist x x' := by
+    have h1 := hS.dist_le_mul x x'
+    have h2 := hH.dist_le_mul (S x) (S x')
+    calc dist (H (S x')) (H (S x)) = dist (H (S x)) (H (S x')) := dist_comm _ _
+      _ ≤ Lh * dist (S x) (S x') := h2
+      _ ≤ Lh * (Ls * dist x x') := mul_le_mul_of_nonneg_left h1 Lh.coe_nonneg
+      _ = Lh * Ls * dist x x' := by ring
+  have hc2 : H (S x') - H (S x) ≤ (Lh:ℝ) * (Ls:ℝ) * dist x x' := by
+    rw [Real.dist_eq, abs_le] at hcomp
+    have h2 := hcomp.2
+    nlinarith
+  have hL : l1 ≤ lt - ge + (Lh:ℝ) * (Ls:ℝ) * dist x x' := by
+    calc l1 ≤ H (S x') := hl1
+      _ = H (S x) + (H (S x') - H (S x)) := by ring
+      _ ≤ (lt - ge) + (Lh:ℝ) * (Ls:ℝ) * dist x x' := add_le_add hlt hc2
+  exact potential_step_bound lam lt l1 ct c1 ge ((Lh:ℝ) * (Ls:ℝ) * dist x x') dc hL hC hl
+
+/-- **Спад потенциала при переносе.** Выигрыш `γ` перекрывает ошибку
+переноса `Lh·Ls·d` и цену ресурсов — потенциал строго убывает. -/
+theorem transfer_descent {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
+    (S : X → Y) (Ls : ℝ≥0) (hS : LipschitzWith Ls S)
+    (H : Y → ℝ) (Lh : ℝ≥0) (hH : LipschitzWith Lh H)
+    (lam lt l1 ct c1 ge dc : ℝ) (x x' : X) (hl : 0 ≤ lam)
+    (hl1 : l1 ≤ H (S x')) (hlt : H (S x) ≤ lt - ge) (hC : c1 ≤ ct + dc)
+    (hstep : (Lh:ℝ) * (Ls:ℝ) * dist x x' + lam * dc < ge) :
+    potential lam l1 c1 < potential lam lt ct := by
+  have h := transfer_step_bound S Ls hS H Lh hH lam lt l1 ct c1 ge dc x x' hl hl1 hlt hC
+  have hstep' : (Lh:ℝ) * (Ls:ℝ) * dist x x' + lam * dc < ge := by
+    nlinarith
+  linarith
 
 end Hagi.Unified
