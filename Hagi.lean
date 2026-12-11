@@ -519,6 +519,7 @@ import Hagi.Optimization.MuonEpsGain
 import Hagi.Optimization.MuonRmsMatch
 import Hagi.Optimization.StepLaw
 import Hagi.Optimization.AdaptiveNS
+import Hagi.Optimization.AdaptiveNSQuad
 import Hagi.Optimization.FrobeniusResidual
 import Hagi.Optimization.SpectralGainLength
 import Hagi.Optimization.PercolationPath
