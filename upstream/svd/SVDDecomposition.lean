@@ -26,7 +26,7 @@ import Mathlib.LinearAlgebra.UnitaryGroup
   complex matrix) for a potential mathlib4 contribution.
 * **Origin**: verbatim port of `Hagi/External/Flywheel/SVDCore.lean`
   (Flywheel SVD corpus, Apache 2.0, author A. Markovski; see
-  `docs/UPSTREAM-SVD.md`).
+  `upstream/svd/README.md`).
 * **Status**: compiles standalone against Mathlib only (zero Hagi
   imports); build with `lake env lean upstream/svd/SVDDecomposition.lean`
   (see `upstream/svd/README.md`). This file is NOT compiled by
