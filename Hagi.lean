@@ -147,6 +147,7 @@ import Hagi.Energy.PreNorm
 import Hagi.Budget.DesignOpt
 import Hagi.Budget.MarginalValueKKT
 import Hagi.Budget.InterferenceKKT
+import Hagi.Budget.ExpKKT
 import Hagi.Energy.PoEBound
 import Hagi.Step.Upgrades
 import Hagi.External.Diversity
