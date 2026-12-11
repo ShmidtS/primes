@@ -535,6 +535,7 @@ import Hagi.State.CanonicalTrainState
 import Hagi.State.LyapunovBuffer
 import Hagi.State.StormPhi
 import Hagi.State.StormStep
+import Hagi.Model.LogitCEStep
 import Hagi.State.StormTrajectory
 import Hagi.State.StateRoles
 import Hagi.State.Transition
