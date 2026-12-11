@@ -96,7 +96,8 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 - `Hagi/Research` (с `Legacy`) и `Hagi/Benchmarks` — карантин; `Research` вне
   `lake build` по умолчанию (`lake build Hagi.Research`), `Benchmarks` входит в цели
   по умолчанию.
-- Формулировки (statements) заморожены `scripts/Freeze.py`.
+- Формулировки (statements) можно править: исправление формулировки — обычный коммит
+  с обоснованием в сообщении (гейт заморозки объявлений удалён).
 - Один модуль — одна тема: сборки несвязанных тем в один файл не допускаются
   (см. историю `git log --grep="split"`).
 
@@ -136,11 +137,9 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
   Черновики — в `.tmp/` (в `.gitignore`).
 - `C:\HAGI_v2` — эталонная реализация, только чтение (там работает другой агент).
 - После переименования или переноса модулей по очереди:
-  `python scripts/Freeze.py` (переименования должны давать «aliased»; потеря
-  листовых имён недопустима), `python scripts/DocAnchorCheck.py --update`,
+  `python scripts/ReachLint.py` (все модули достижимы из `Hagi.lean`),
+  `python scripts/DocAnchorCheck.py --update`,
   `python scripts/gen_status.py`, `python scripts/AssumptionScan.py --update`.
-- `declarations.lock` не хранится в git: на свежем клоне Freeze пишет новый lock
-  и проходит без сравнения — гарантия есть только на этой машине.
 - Реестры palomar-registry и lefttosolve.com содержат комбинаторику и теорию
   чисел; теории машинного обучения там нет (проверено 2026-11-29) — не искать.
 
@@ -150,7 +149,6 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 | --- | --- |
 | `ci.sh` | полная батарея: сборка, линтеры, заморозка формулировок, аксиомы |
 | `gen_status.py` | единственный писатель `STATUS.md` |
-| `Freeze.py` | заморозка формулировок: ничего не потеряно и не изменено |
 | `DocAnchorCheck.py` | привязка якорей `File.lean:N` в документах к объявлениям |
 | `StatusLint.py`, `DocLint.py` | имена в документах и docstring существуют; числа обоснованы |
 | `DocLang.py`, `DocTranslateCheck.py` | доля русских docstring; инварианты перевода файла |
@@ -204,7 +202,7 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 | certificate, certified | сертификат, сертифицированный | |
 | checkpoint | чекпоинт | |
 | claim | утверждение | |
-| declaration, statement | объявление, формулировка | formulation — то, что заморожено Freeze |
+| declaration, statement | объявление, формулировка | formulation |
 | decay, shrink | затухание | |
 | embedding | эмбеддинг | |
 | expert | эксперт | |

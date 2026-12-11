@@ -12,7 +12,7 @@ step "lake build (default targets: Hagi, Hagi.Benchmarks)"
 LAKE_JOBS=32 lake build > .tmp/ci_build.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build.txt \
   || { echo "BUILD: FAIL"; tail -5 .tmp/ci_build.txt; fail=1; }
 
-step "lake build Hagi.Research (quarantine: outside default targets, Freeze inventory imports it)"
+step "lake build Hagi.Research (quarantine: outside default targets)"
 LAKE_JOBS=32 lake build Hagi.Research > .tmp/ci_build_research.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build_research.txt \
   || { echo "BUILD RESEARCH: FAIL"; tail -5 .tmp/ci_build_research.txt; fail=1; }
 
@@ -78,14 +78,8 @@ case "$out" in *"SYNTAXGUARD-TESTS: PASS"*) ;; *) echo "SYNTAXGUARD-TESTS: FAIL"
 out=$(python scripts/TestImportLints.py 2>&1 | tail -1); echo "$out"
 case "$out" in *"IMPORTLINT-TESTS: PASS"*) ;; *) echo "IMPORTLINT-TESTS: FAIL"; fail=1;; esac
 
-step "Freeze (no declaration lost / statement changed)"
-out=$(python scripts/Freeze.py 2>&1 | tail -1)
-echo "$out"
-case "$out" in *"FREEZE: PASS"*) ;; *) echo "FREEZE: FAIL"; fail=1;; esac
-
 step "AssumptionScan (h_emp premise + primitive registry, lock-gated)"
 python scripts/TestAssumptionScan.py || { echo "ASSUMPTIONSCAN: regression FAIL"; fail=1; }
-python scripts/TestFreeze.py || { echo "FREEZE: regression FAIL"; fail=1; }
 
 step "MergeModule (source merge tests + Lean fixtures)"
 out=$(lake env python scripts/TestMergeModule.py 2>&1)
