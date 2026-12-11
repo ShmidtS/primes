@@ -23,6 +23,21 @@ import Hagi.Model.LogitBennett
 Это глобальный минимум верхней оценки, а не корень уравнения
 «выигрыш = 0» (аудит §C о Беннетте). Для батча: `g = ḡ`, `c = c̄`.
 
+## Bennett-mix: когда `min(F, H)` выпукла
+
+В коде (`certified_step`) мажоранта — `Σ_b min(f_b, h_b) + 2η²ρD²`, где
+`f_b` — ветвь Беннетта, `h_b` — квадратичная (якобиан); корень её производной
+ищется бисекцией. Без общих членов: `F = c·(e^{ηM} − 1 − ηM)`, `H = d·η²`.
+
+* `exp_lower_half_sq` — `1 + x + x²/2 ≤ e^x` при `x ≥ 0`;
+* `mixDiff_nonneg_of_curv` — **если `2d ≤ c·M²`** (в единицах кода
+  `Var_b ≥ R²/(4B)`), то `F ≥ H` на `[0, ∞)`: `min = H`, ветвь выпукла,
+  бисекка по производной корректна.
+
+Если `2d > c·M²` — ветви склеиваются, и в точке склейки производная `min`
+падает (бумажный анализ, не доказано): `min(F, H)` невыпукла, и корень
+производной без проверки монотонности глобальным минимумом не гарантирован.
+
 -/
 
 open Hagi.Model.LogitSelfConcord Hagi.Model.LogitBennett
@@ -185,5 +200,61 @@ theorem bennettB_min_neg (g c : ℝ) (hg : 0 < g) (hc : 0 < c) :
   rw [h2] at h1
   linarith
 
+
+/-- Нижняя оценка экспоненты: `1 + x + x²/2 ≤ e^x` при `x ≥ 0`
+(через монотонность `e^x − 1 − x − x²/2`: производная `e^x − 1 − x ≥ 0`). -/
+theorem exp_lower_half_sq (x : ℝ) (hx : 0 ≤ x) : 1 + x + x ^ 2 / 2 ≤ Real.exp x := by
+  rcases eq_or_lt_of_le hx with h0 | hpos
+  · subst h0; norm_num
+  · let f : ℝ → ℝ := fun y => Real.exp y - 1 - y - y ^ 2 / 2
+    have hf : ∀ y, HasDerivAt f (Real.exp y - 1 - y) y := by
+      intro y
+      have heq : f = (fun _ : ℝ => (1:ℝ)) * (Real.exp : ℝ → ℝ) - (fun _ : ℝ => (1:ℝ)) * (fun _ : ℝ => (1:ℝ))
+          - (fun _ : ℝ => (1:ℝ)) * (id : ℝ → ℝ) - (fun _ : ℝ => (1 / 2 : ℝ)) * (fun z : ℝ => z ^ 2) := by
+        funext z; dsimp [f]; simp only [one_div, mul_comm, mul_one]; ring
+      rw [heq]
+      have e1 := (hasDerivAt_const y (1:ℝ)).mul (Real.hasDerivAt_exp y)
+      have e2 := (hasDerivAt_const y (1:ℝ)).mul (hasDerivAt_const y (1:ℝ))
+      have e3 := (hasDerivAt_const y (1:ℝ)).mul (hasDerivAt_id y)
+      have e4 := (hasDerivAt_const y (1 / 2 : ℝ)).mul ((hasDerivAt_id y).pow 2)
+      exact (((e1.sub e2).sub e3).sub e4).congr_deriv (by norm_num [pow_succ]; ring)
+    have hdiff : DifferentiableOn ℝ f (interior (Set.Icc 0 x)) :=
+      fun y hy => (hf y).differentiableAt.differentiableWithinAt
+    have hcont : ContinuousOn f (Set.Icc 0 x) :=
+      (((Real.continuous_exp.sub continuous_const).sub continuous_id).sub
+        ((continuous_id.pow 2).mul continuous_const)).continuousOn
+    have hmono : MonotoneOn f (Set.Icc 0 x) := by
+      refine monotoneOn_of_deriv_nonneg (convex_Icc 0 x) hcont hdiff ?_
+      intro y hy
+      rw [(hf y).deriv]
+      have := Real.add_one_le_exp y
+      linarith
+    have h0v : f 0 = 0 := by { simp [f] }
+    have hle := hmono (left_mem_Icc.mpr hpos.le) (right_mem_Icc.mpr hpos.le) hpos.le
+    rw [h0v] at hle
+    dsimp [f] at hle
+    linarith
+
+/-- Разность ветвей Bennett-mix (без общего члена `−ηA_b`):
+`ψ(η) = c·(e^{ηM} − 1 − ηM) − d·η²`, то есть `F − H`. -/
+noncomputable def mixDiff (c d M η : ℝ) : ℝ := c * (Real.exp (η * M) - 1 - η * M) - d * η ^ 2
+
+/-- **Случай A — Беннеттова ветвь не выше якобиановой.** Если `c ≥ 0`, `M ≥ 0` и
+`2d ≤ c·M²` (в единицах кода `Var_b ≥ R²/(4B)`), то `ψ ≥ 0` на `[0, ∞)`:
+`min(F, H) = H` — `min` совпадает с квадратичной ветвью и потому выпукла,
+и бисекция по производной мажоранты корректна. -/
+theorem mixDiff_nonneg_of_curv (c d M η : ℝ) (hc : 0 ≤ c) (hM : 0 ≤ M)
+    (hcurv : 2 * d ≤ c * M ^ 2) (hη : 0 ≤ η) : 0 ≤ mixDiff c d M η := by
+  unfold mixDiff
+  have hx : 0 ≤ η * M := mul_nonneg hη hM
+  have hexp := exp_lower_half_sq (η * M) hx
+  have hsq : (η * M) ^ 2 = η ^ 2 * M ^ 2 := by ring
+  have h1 : c * ((η * M) ^ 2 / 2) ≤ c * (Real.exp (η * M) - 1 - η * M) := by
+    have : (η * M) ^ 2 / 2 ≤ Real.exp (η * M) - 1 - η * M := by linarith
+    exact mul_le_mul_of_nonneg_left this hc
+  have h2 : c * ((η * M) ^ 2 / 2) - d * η ^ 2 = η ^ 2 * (c * M ^ 2 / 2 - d) := by
+    rw [hsq]; ring
+  have h3 : 0 ≤ η ^ 2 * (c * M ^ 2 / 2 - d) := mul_nonneg (sq_nonneg η) (by linarith)
+  linarith
 
 end Hagi.Model
