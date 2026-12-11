@@ -21,6 +21,7 @@ open Hagi.Model
 namespace Hagi.Model.LogitCEStep
 
 open Hagi.State.StormPhi
+open Hagi.State.DotP
 open Hagi.State.StormStep
 
 variable {n : ℕ} {β : Type} [Fintype β]
@@ -39,47 +40,6 @@ noncomputable def ceRef (B : RefBatch n β) (w : Fin n → ℝ) : ℝ :=
 /-- Градиент `ceRef`. -/
 noncomputable def ceRefGrad (B : RefBatch n β) (w : Fin n → ℝ) : Fin n → ℝ :=
   ∑ b, (logitGrad (B.y b * dotP w (B.x b)) * B.y b) • B.x b
-
-theorem dotP_comm (u v : Fin n → ℝ) : dotP u v = dotP v u := by
-  unfold dotP; exact Finset.sum_congr rfl (fun i _ => mul_comm _ _)
-
-theorem dotP_sub_right (u a b : Fin n → ℝ) : dotP u (a - b) = dotP u a - dotP u b := by
-  unfold dotP
-  have e : ∀ i, u i * (a - b) i = u i * a i - u i * b i := fun i => by
-    simp only [Pi.sub_apply, mul_sub]
-  rw [Finset.sum_congr rfl (fun i _ => e i), Finset.sum_sub_distrib]
-
-theorem dotP_sub_left (a b u : Fin n → ℝ) : dotP (a - b) u = dotP a u - dotP b u := by
-  rw [dotP_comm, dotP_sub_right, dotP_comm a u, dotP_comm b u]
-
-theorem dotP_smul_left (c : ℝ) (a u : Fin n → ℝ) : dotP (c • a) u = c * dotP a u := by
-  unfold dotP
-  have e : ∀ i, (c • a) i * u i = c * (a i * u i) := fun i => by
-    simp only [Pi.smul_apply, smul_eq_mul]; ring
-  rw [Finset.sum_congr rfl (fun i _ => e i), ← Finset.mul_sum]
-
-theorem dotP_sum_left {ι : Type} [Fintype ι] (a : ι → Fin n → ℝ) (u : Fin n → ℝ) :
-    dotP (∑ b, a b) u = ∑ b, dotP (a b) u := by
-  unfold dotP
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [Finset.sum_apply (ι := ι) (s := Finset.univ) (g := fun b => a b), ← Finset.sum_mul]
-
-/-- Коши–Буняковский, верхняя оценка: `|⟨x, y⟩| ≤ ‖x‖·‖y‖`. -/
-theorem dotP_abs_le (x y : Fin n → ℝ) :
-    |dotP x y| ≤ Real.sqrt (dotP x x) * Real.sqrt (dotP y y) := by
-  have hX : 0 ≤ dotP x x := dotP_nonneg x
-  have hY : 0 ≤ dotP y y := dotP_nonneg y
-  have hcs : dotP x y ^ 2 ≤ dotP x x * dotP y y := by
-    have hsx : (∑ i, x i ^ 2) = dotP x x := by unfold dotP; simp only [sq]
-    have hsy : (∑ i, y i ^ 2) = dotP y y := by unfold dotP; simp only [sq]
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => x i) (fun i => y i)
-    rw [hsx, hsy] at h
-    change dotP x y ^ 2 ≤ _
-    exact h
-  have hle : |dotP x y| ≤ Real.sqrt (dotP x x * dotP y y) :=
-    (Real.le_sqrt (abs_nonneg _) (mul_nonneg hX hY)).2 (by rw [sq_abs]; exact hcs)
-  rwa [Real.sqrt_mul hX] at hle
 
 theorem ceRef_nonneg (B : RefBatch n β) (w : Fin n → ℝ) : 0 ≤ ceRef B w :=
   Finset.sum_nonneg (fun b _ => logitCE_nonneg _)

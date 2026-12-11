@@ -12,7 +12,7 @@ import Hagi.State.StormStep
   `logitGrad` и Коши–Буняковского);
 * `ce_storm_accept` — **допуск шага**: если `w' = w − γ·m'`, `m' = (1−β)·m + β·g'`,
   относительный сдвиг градиента `‖g − g'‖² ≤ κ²·‖m − g‖²` и `σ ≥ 0`, то
-  `ceRef w' + λ·‖m' − g'‖² + γ·σ ≤ ceRef w + λ·‖m − g‖²` — `storm_step_gen_norm` с посылкой
+  `ceRef w' + λ·‖m' − g'‖² + γ·σ ≤ ceRef w + λ·‖m − g‖²` — `storm_step_gen` с посылкой
   десцента, разряженной `ceRef_descent_majorant`, и посылкой `hshift`, разряженной
   `ceRef_grad_lipschitz`.
 -/
@@ -22,40 +22,11 @@ open Hagi.Model
 namespace Hagi.Model.LogitCEAccept
 
 open Hagi.State.StormPhi
+open Hagi.State.DotP
 open Hagi.State.StormStep
 open Hagi.Model.LogitCEStep
 
 variable {n : ℕ} {β : Type} [Fintype β]
-
-theorem dotP_sum_right {ι : Type} [Fintype ι] (u : Fin n → ℝ) (a : ι → Fin n → ℝ) :
-    dotP u (∑ b, a b) = ∑ b, dotP u (a b) := by
-  rw [dotP_comm, dotP_sum_left]
-  exact Finset.sum_congr rfl (fun b _ => dotP_comm _ _)
-
-theorem dotP_smul_right (u v : Fin n → ℝ) (c : ℝ) : dotP u (c • v) = c * dotP u v := by
-  rw [dotP_comm, dotP_smul_left, dotP_comm]
-
-/-- `‖∑_b v_b‖² ≤ |Ι|·∑_b ‖v_b‖²` (Коши–Буняковский по координатам). -/
-theorem sum_norm_sq_le_card (ι : Type) [Fintype ι] (v : ι → Fin n → ℝ) :
-    dotP (∑ b, v b) (∑ b, v b) ≤ (Fintype.card ι) * ∑ b, dotP (v b) (v b) := by
-  have hcs : ∀ i, (∑ b, v b i) ^ 2 ≤ (Fintype.card ι) * ∑ b, (v b i) ^ 2 := by
-    intro i
-    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun b => (1:ℝ)) (fun b => v b i)
-    simpa [Finset.sum_const, nsmul_eq_mul] using h
-  have key : (∑ i, (∑ b, v b i) ^ 2) ≤ (Fintype.card ι) * ∑ b, dotP (v b) (v b) := by
-    calc (∑ i, (∑ b, v b i) ^ 2)
-        ≤ ∑ i, ((Fintype.card ι : ℝ) * ∑ b, (v b i) ^ 2) := Finset.sum_le_sum (fun i _ => hcs i)
-      _ = (Fintype.card ι) * ∑ i, ∑ b, (v b i) ^ 2 := by rw [Finset.mul_sum]
-      _ = (Fintype.card ι) * ∑ b, ∑ i, (v b i) ^ 2 := by rw [Finset.sum_comm]
-      _ = (Fintype.card ι) * ∑ b, dotP (v b) (v b) := by
-          congr 1
-          exact Finset.sum_congr rfl (fun b _ => by
-            show (∑ i, v b i ^ 2) = dotP (v b) (v b)
-            rw [show dotP (v b) (v b) = ∑ i, v b i * v b i from rfl, Finset.sum_congr rfl (fun i _ => sq (v b i))])
-  have e : ∀ i, (∑ b, v b) i * (∑ b, v b) i = (∑ b, v b i) ^ 2 := by
-    intro i; rw [Finset.sum_apply]; ring
-  unfold dotP
-  exact le_trans (Finset.sum_le_sum (fun i _ => le_of_eq (e i))) key
 
 theorem ceRef_grad_sub (B : RefBatch n β) (w d : Fin n → ℝ) :
     ceRefGrad B (w + d) - ceRefGrad B w
@@ -156,13 +127,6 @@ theorem ceRef_grad_lipschitz (B : RefBatch n β) (w d : Fin n → ℝ) (X : ℝ)
     ring
   exact le_trans h1' (le_trans (mul_le_mul_of_nonneg_left h2 hcard) (le_of_eq h4))
 
-theorem hswap (u v : Fin n → ℝ) : dotP (u - v) (u - v) = dotP (v - u) (v - u) := by
-  rw [dotP_diff, diffSq_symm, ← dotP_diff]
-
-theorem hsqm0 (m : Fin n → ℝ) (γ : ℝ) :
-    dotP (-γ • m) (-γ • m) = γ ^ 2 * dotP m m := by
-  rw [dotP_smul_left, dotP_smul_right]; ring
-
 open Hagi.State in
 /-- Целевая функция состояния: CE логистической головы на опорном батче. -/
 noncomputable def ceRefE (B : RefBatch n β) {a r c k : ℕ} (S : TrainState n a r c k) : ℝ :=
@@ -218,7 +182,7 @@ theorem ce_step_shift {a r c k : ℕ} (B : RefBatch n β) (βm κ γ lam X : ℝ
     rw [h.hw, sub_eq_add_neg, ← neg_smul]
   have hde : s'.core.model.weights - s.core.model.weights = -γ • s'.core.opt.m := by
     rw [hde2]; abel
-  rw [hde, hswap, hsqm0, ← hde2] at hlip0
+  rw [hde, dotP_sub_swap, dotP_neg_smul_sq, ← hde2] at hlip0
   rw [← dotP_diff]
   have h1 : (Fintype.card β * X / 2) ^ 2 = Fintype.card β ^ 2 * X ^ 2 / 4 := by ring
   have hle : Fintype.card β ^ 2 * X ^ 2 / 16 ≤ (Fintype.card β ^ 2 * X ^ 2) / 4 := by
@@ -237,7 +201,7 @@ open Hagi.State in
 /-- **Допуск шага обучения логистической головы по настоящей ошибке.**
 Шаг `w' = w − γ·m'`, `m' = (1−β)·m + β·g'`, `g = ∇ceRef w`, `g' = ∇ceRef w'`;
 относительный сдвиг градиента `‖g − g'‖² ≤ κ²·‖m − g‖²`. Тогда
-`ceRef w' + λ·‖m' − g'‖² + γ·σ ≤ ceRef w + λ·‖m − g‖²`: `storm_step_gen_norm` с обеими
+`ceRef w' + λ·‖m' − g'‖² + γ·σ ≤ ceRef w + λ·‖m − g‖²`: `storm_step_gen` с обеими
 посылками, выведенными с одной константой `L = |Β|·X/2`. -/
 theorem ce_storm_accept {a r c k : ℕ} (B : RefBatch n β) (βm κ γ lam X : ℝ)
     (s s' : Hagi.State.CanonicalTrainState n a a r c c k) (h : CeStep B βm κ γ lam X s s') :
@@ -252,7 +216,7 @@ theorem ce_storm_accept {a r c k : ℕ} (B : RefBatch n β) (βm κ γ lam X : �
         + lam * diffSq s.core.opt.m (ceRefGrad B s.core.model.weights) := by
   have hL0 : (0:ℝ) ≤ Fintype.card β * X / 2 :=
     div_nonneg (mul_nonneg (Nat.cast_nonneg _) h.hX0) (by norm_num)
-  refine storm_step_gen_norm (ceRefE B) s s' (ceRefGrad B s.core.model.weights)
+  refine storm_step_gen (ceRefE B) s s' (ceRefGrad B s.core.model.weights)
     (ceRefGrad B s'.core.model.weights) βm κ γ (Fintype.card β * X / 2) lam
     h.hβ0 h.hβ1 hL0 h.hγ h.hκ0 h.hlam h.hm' ?_ h.hκ h.hρ1 ?_
   · exact ce_step_shift B βm κ γ lam X s s' h

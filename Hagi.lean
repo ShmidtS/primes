@@ -534,6 +534,7 @@ import Hagi.Cert.EvalBinding
 import Hagi.State.CanonicalTrainState
 import Hagi.State.LyapunovBuffer
 import Hagi.State.StormPhi
+import Hagi.State.DotP
 import Hagi.State.StormStep
 import Hagi.Model.LogitCEStep
 import Hagi.Model.LogitCEAccept
