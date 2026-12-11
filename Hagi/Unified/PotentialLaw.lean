@@ -24,6 +24,8 @@ import Mathlib
   (`potential_step_bound` при `γ = 0`); без обучения новых параметров
   выигрыша `γ` нет.
 * `rollback_restores` — точный откат `T(S, a); rollback = id` возвращает Φ.
+* `potentialVec_descent` — векторный потенциал `Φ = Σⱼ (Lⱼ + λⱼ·Cⱼ)`: если
+  `Σⱼ (εⱼ + λⱼ·ΔCⱼ) < Σⱼ γⱼ`, потенциал строго убывает.
 -/
 
 namespace Hagi.Unified
@@ -163,4 +165,39 @@ theorem anytime_valid (α : ℕ → ℝ≥0∞) (δ : ℝ≥0∞)
   refine le_trans (iSup_le fun n => le_trans (hbound n) (sum_le_tsum (Finset.range n))) hsum
 end LCB
 
+/-! ### Векторный потенциал (несколько осей потерь и ресурсов) -/
+
+/-- Векторный потенциал `Φ = Σⱼ (Lⱼ + λⱼ·Cⱼ)` по осям `j`. -/
+noncomputable def potentialVec (lam L C : Fin n → ℝ) : ℝ := ∑ j, potential (lam j) (L j) (C j)
+
+/-- **Векторный закон принятия.** По каждой оси — сертификат скалярного шага;
+если сумма гарантированных улучшений больше суммы ошибок и цен ресурсов,
+векторный потенциал строго убывает. -/
+theorem potentialVec_descent (lam lt l1 ct c1 ge ep dc : Fin n → ℝ)
+    (hl : ∀ j, 0 ≤ lam j)
+    (hL : ∀ j, l1 j ≤ lt j - ge j + ep j) (hC : ∀ j, c1 j ≤ ct j + dc j)
+    (hsum : (∑ j, (ep j + lam j * dc j)) < ∑ j, ge j) :
+    potentialVec lam l1 c1 < potentialVec lam lt ct := by
+  have hstep : ∀ j, potential (lam j) (l1 j) (c1 j)
+      ≤ potential (lam j) (lt j) (ct j) - (ge j - ep j - lam j * dc j) :=
+    fun j => potential_step_bound (lam j) (lt j) (l1 j) (ct j) (c1 j) (ge j) (ep j) (dc j)
+      (hL j) (hC j) (hl j)
+  unfold potentialVec
+  have h1 : ∑ j, potential (lam j) (l1 j) (c1 j)
+      ≤ ∑ j, (potential (lam j) (lt j) (ct j) - (ge j - ep j - lam j * dc j)) :=
+    Finset.sum_le_sum fun j _ => hstep j
+  have h2 : ∑ j, (potential (lam j) (lt j) (ct j) - (ge j - ep j - lam j * dc j))
+      = ∑ j, potential (lam j) (lt j) (ct j) - ∑ j, (ge j - ep j - lam j * dc j) := by
+    rw [Finset.sum_sub_distrib]
+  rw [h2] at h1
+  have h4 : ∑ j, (ep j + lam j * dc j) = (∑ j, ep j) + ∑ j, lam j * dc j :=
+    Finset.sum_add_distrib
+  have h3 : ∑ j, (ge j - ep j - lam j * dc j) = ∑ j, ge j - ∑ j, (ep j + lam j * dc j) := by
+    rw [h4, Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+    ring
+  rw [h3] at h1
+  have h5 : (∑ j, potential (lam j) (lt j) (ct j) - (∑ j, ge j - ∑ j, (ep j + lam j * dc j)))
+      < ∑ j, potential (lam j) (lt j) (ct j) := by
+    linarith
+  exact lt_of_le_of_lt h1 h5
 end Hagi.Unified
