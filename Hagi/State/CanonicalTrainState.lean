@@ -97,7 +97,10 @@ structure FullStepCert (s s' : CanonicalTrainState n a e q r c k) where
   drop : ℝ
   /-- Спуск положителен. -/
   drop_pos : 0 < drop
-  /-- Спуск НА ПОЛНОМ состоянии: веса И буферы включены. -/
+  /-- Спуск НА ПОЛНОМ состоянии: веса И буферы включены.
+  НЕ ЯВЛЯЕТСЯ ЦЕЛЬЮ СПУСКА ПРИ ОБУЧЕНИИ С МОМЕНТОМ:
+  `LyapunovBuffer.fullObjective_not_descent_target`; корректный потенциал —
+  `StormPhi.stormPhi`. Спуск по `fullObjective` здесь — допущение (форма посылки). -/
   descent : fullObjective s' ≤ fullObjective s - drop
   /-- Бюджетная трата (вычислительный канал). -/
   budgetSpend : ℝ
