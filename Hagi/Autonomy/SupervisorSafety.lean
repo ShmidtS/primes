@@ -5,30 +5,30 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 /-!
-# ternary Chinchilla - capacity-scaled scaling law
+# троичное сжатие по Чинчилле — закон масштабирования по ёмкости
 
-Sources: Chinchilla law L = E + A/N^alpha + B/D^beta;
-Sources: Chinchilla law L = E + A/N^alpha + B/D^beta;
-2609.36437 (bit-sensitivity split: weights tolerate fewer
-bits, activations need 12-14 bits - the b-member is
-separate), 2607.14630 (1.125 bits/weight binarization),
-2610.00983 (10^4x reconstruction-loss spread).
+Источники: закон Чинчиллы L = E + A/N^alpha + B/D^beta;
+Источники: закон Чинчиллы L = E + A/N^alpha + B/D^beta;
+2609.36437 (разделение по битовой чувствительности: веса выдерживают меньше
+битов, активациям нужно 12-14 бит — член при b
+отдельный), 2607.14630 (1.125 бита на вес при бинаризации),
+2610.00983 (разброс потери реконструкции 10^4x).
 
-Model: the parameter member of the loss is scaled by the
-per-weight information capacity b: A/(b*N)^alpha.
+Модель: параметрический член потери масштабируется на
+информационную ёмкость на вес b: A/(b*N)^alpha.
 
-Theorems:
+Теоремы:
 
-* `capacity_member_mono` - for a FIXED parameter count the
-capacity member strictly decreases as b grows.
-* `ternary_beats_binary` - instantiated: ternary capacity
-b = log2(3) beats binary b = 1 in the parameter term.
+* `capacity_member_mono` — при ФИКСИРОВАННОМ числе параметров
+член ёмкости строго убывает с ростом b.
+* `ternary_beats_binary` — в конкретном виде: троичная ёмкость
+b = log2(3) превосходит бинарную b = 1 в параметрическом члене.
 
-Honest boundary: the full compute-optimal shift (the N*/D*
-rebalance at a fixed budget) requires joint first-order
-conditions with the empirical constants A, B, alpha, beta
-(h_emp data, out of Lean scope); here the exact statement
-is the capacity-member comparison.
+Честная граница: полный сдвиг к оптимуму по вычислениям
+(перебалансировка N*/D* при фиксированном бюджете) требует совместных
+условий первого порядка с эмпирическими константами A, B, alpha, beta
+(данные h_emp, вне области Lean); здесь точное утверждение —
+сравнение членов ёмкости.
 -/
 
 namespace Hagi.Data
@@ -38,9 +38,9 @@ law: A / (b * N)^alpha. -/
 noncomputable def capMember (A b N alpha : ℝ) : ℝ :=
   A / (b * N)^alpha
 
-/-- Monotonicity in the capacity: for a fixed parameter
-count the parameter member strictly decreases as the
-per-weight capacity b grows. -/
+/-- Монотонность по ёмкости: при фиксированном числе
+параметров параметрический член строго убывает с ростом
+ёмкости на вес b. -/
 theorem capacity_member_mono (A N alpha b1 b2 : ℝ)
     (hA : 0 < A) (hN : 0 < N) (halpha : 0 < alpha)
     (hb1 : 0 < b1) (hb2 : 0 < b2) (h12 : b1 < b2) :
@@ -71,38 +71,38 @@ end Hagi.Data
 set_option linter.style.header false
 
 /-!
-# Supervisor safety — the decision model
+# Безопасность супервизора — модель решений
 
-A run has an identity (`RunId`); the supervisor emits events
-(`SupEv`). A history is valid (`ValidHist`) iff every restore
-matches an earlier checkpoint of the same identity with
-monotone time, and every kill follows a checkpoint.
+У запуска есть идентичность (`RunId`); супервизор испускает события
+(`SupEv`). История корректна (`ValidHist`) тогда и только тогда, когда каждое
+восстановление соответствует более ранней контрольной точке той же
+идентичности с монотонным временем, и каждое прекращение следует за контрольной точкой.
 
-`no_restore_without_checkpoint`: in a valid history every
-restore has a matching earlier checkpoint of the same
-identity with `t' <= t`.
+`no_restore_without_checkpoint`: в корректной истории каждое
+восстановление имеет парную более раннюю контрольную точку той же
+идентичности с `t' <= t`.
 -/
 
 namespace Hagi.Autonomy
 
-/-- Run identity: method, seed, config, data must all
-agree for a safe restore. -/
+/-- Идентичность запуска: метод, seed, конфигурация и данные должны
+совпадать для безопасного восстановления. -/
 structure RunId where
   method : String
   seed : Nat
   config : String
   data : String
 
-/-- Supervisor events. -/
+/-- События супервизора. -/
 inductive SupEv
   | checkpoint (t : Nat) (id : RunId)
   | restore (t : Nat) (id : RunId)
   | kill (t : Nat)
   | crash (t : Nat)
 
-/-- A single admissible step: a restore (or kill) matches
-an earlier checkpoint of the same identity with monotone
-time. -/
+/-- Один допустимый шаг: восстановление (или прекращение) соответствует
+более ранней контрольной точке той же идентичности с монотонным
+временем. -/
 def admissibleIn (e : SupEv) (past : List SupEv) : Prop :=
   match e with
   | SupEv.restore t id =>
@@ -111,16 +111,16 @@ def admissibleIn (e : SupEv) (past : List SupEv) : Prop :=
       ∃ t', ∃ id', (SupEv.checkpoint t' id' ∈ past) ∧ t' ≤ t
   | _ => True
 
-/-- Valid histories, built by appending admissible events
-(an inductive predicate). -/
+/-- Корректные истории, построенные добавлением допустимых событий
+(индуктивный предикат). -/
 inductive ValidHist : List SupEv → Prop
   | nil : ValidHist []
   | snoc (h : List SupEv) (e : SupEv)
       (hv : ValidHist h) (ha : admissibleIn e h) :
       ValidHist (h ++ [e])
 
-/-- In a valid history, every restore event `restore t id`
-has a matching earlier `checkpoint t' id` with `t' <= t`. -/
+/-- В корректной истории каждое событие восстановления `restore t id`
+имеет парный более ранний `checkpoint t' id` с `t' <= t`. -/
 theorem no_restore_without_checkpoint (h : List SupEv)
     (hv : ValidHist h) (t : Nat) (id : RunId)
     (hmem : SupEv.restore t id ∈ h) :

@@ -6,35 +6,35 @@ import Hagi.Contracts.GatedCETrajectory
 set_option relaxedAutoImplicit false
 
 /-!
-# Gradient-norm identification for the gated trajectory
+# Идентификация нормы градиента для гейтированной траектории
 
-This file identifies the abstract gradient of the gated one-target
-cross-entropy with the residual transpose of `GatedCEDescent` and
-restates the feature-only trajectory budget of
-`GatedCEUniformAlignmentBudget` in gradient-norm form.
+Этот файл отождествляет абстрактный градиент гейтированной
+перекрёстной энтропии с одной целью с транспонированной невязкой из
+`GatedCEDescent` и переформулирует бюджет траектории, зависящий только от
+признаков, из `GatedCEUniformAlignmentBudget` в форме нормы градиента.
 
-Main results:
+Основные результаты:
 
-* `gatedGrad` is the gradient vector: `-gatedDirection`, i.e. the
-  residual transpose `gatedResidualTranspose` on the Euclidean
-  parameter carrier (`gatedGrad_ofLp`).
-* `fderiv_gatedCE_apply` and `fderiv_gatedCE_apply_inner` express the
-  Fréchet derivative as the action resp. real inner product against
-  `gatedGrad`.
-* `norm_gatedGrad_sq`: `‖gatedGrad‖² = gatedAlignment` — the
-  alignment of the gated safe-step theory IS the squared gradient
-  norm, definitionally (no assumptions beyond `Fintype`).
-* `gated_grad_sum_fourth_le_uniform`: every finite sum of FOURTH
-  powers of gradient norms along the canonical executed gated
-  trajectory is at most `4 * gatedCurvatureUniformBound X * L₀`.
+* `gatedGrad` — это вектор градиента: `-gatedDirection`, то есть
+  транспонированная невязка `gatedResidualTranspose` на евклидовом
+  носителе параметров (`gatedGrad_ofLp`).
+* `fderiv_gatedCE_apply` и `fderiv_gatedCE_apply_inner` выражают
+  производную Фреше как действие соответственно вещественное скалярное
+  произведение с `gatedGrad`.
+* `norm_gatedGrad_sq`: `‖gatedGrad‖² = gatedAlignment` — согласованность
+  из теории безопасного гейтированного шага ЕСТЬ квадрат нормы градиента,
+  дефиниционально (без предположений, кроме `Fintype`).
+* `gated_grad_sum_fourth_le_uniform`: любая конечная сумма ЧЕТВЁРТЫХ
+  степеней норм градиента вдоль канонической исполняемой гейтированной
+  траектории не превосходит `4 * gatedCurvatureUniformBound X * L₀`.
 
-Honesty note: the executed safe step `η = A / (2C)` has exact drop
-`A² / (4C)`, so the budget controls `∑ ‖∇L‖⁴`, not `∑ ‖∇L‖²`; the
-squared-norm form would additionally need a feature-only bound
-`gatedCurvature ≤ κ(X) * gatedAlignment`, which is not proved here.
-No empirical (`h_emp`) premise appears anywhere; the only hypotheses
-are `[Fintype V]`, `[Nonempty V]` / `[DecidableEq V]` where stated,
-a fixed one-hot target `t`, and unconstrained reals.
+Замечание о честности: исполняемый безопасный шаг `η = A / (2C)` имеет точное
+падение `A² / (4C)`, поэтому бюджет контролирует `∑ ‖∇L‖⁴`, а не `∑ ‖∇L‖²`;
+для формы с квадратом нормы дополнительно потребовалась бы оценка, зависящая
+только от признаков: `gatedCurvature ≤ κ(X) * gatedAlignment`, которая здесь
+не доказана. Нигде не появляется эмпирическая (`h_emp`) посылка; единственные
+гипотезы — это `[Fintype V]`, `[Nonempty V]` / `[DecidableEq V]` там, где
+указано, фиксированная цель one-hot `t` и неограниченные вещественные числа.
 -/
 
 open Hagi.State Hagi.Model
@@ -50,8 +50,8 @@ namespace Hagi.Contracts.GatedCEGradientNorm
 variable {V : Type} [Fintype V]
 variable {d : ℕ}
 
-/-- The gradient vector of the gated one-target CE: the residual transpose
-on the Euclidean parameter carrier. -/
+/-- Вектор градиента гейтированной CE с одной целью: транспонированная невязка
+на евклидовом носителе параметров. -/
 noncomputable def gatedGrad (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : EuclideanSpace ℝ (Fin d) :=
   -gatedDirection X θ t
@@ -126,11 +126,11 @@ theorem norm_gatedGrad_sq (X : Matrix V (Fin d) ℝ)
 
 variable {n a r c k : ℕ}
 
-/-- End-to-end gated trajectory gradient budget with the feature-only
-constant: every finite sum of FOURTH powers of gradient norms along the
-canonical executed trajectory is at most
+/-- Сквозной бюджет градиента гейтированной траектории с константой,
+зависящей только от признаков: любая конечная сумма ЧЕТВЁРТЫХ степеней
+норм градиента вдоль канонической исполняемой траектории не превосходит
 `4 * gatedCurvatureUniformBound X * gatedCEObjective X t S`.
-`fixedGatedAlignment_sum_sq_le_uniform`, squared. -/
+`fixedGatedAlignment_sum_sq_le_uniform`, возведённое в квадрат. -/
 theorem gated_grad_sum_fourth_le_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (T : ℕ) :

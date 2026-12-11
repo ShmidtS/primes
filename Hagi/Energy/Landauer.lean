@@ -7,42 +7,42 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-# Landauer — the thermodynamic price of discarded information
+# Ландауэр — термодинамическая цена отброшенной информации
 
-Physical background (research round, ask.sciencemadereadable.com):
-* Landauer / Sagawa–Ueda (PRL 2009, arXiv:0809.4098): erasing
-  information carries a fundamental lower bound on dissipated
-  work — `k_B T ln 2` per bit for a symmetric memory;
-* Janzing et al. (quant-ph/0002048): the reliability of erasure
-  is priced by the KL-divergence of the resource state — KL is
-  THE thermodynamic currency of a bit erasure;
-* Tkachenko (arXiv:2503.09980, 2025): for neural networks the
-  thermodynamic price is set by MEMORY (writing/rounding the
-  parameters), not arithmetic — exactly the compress stage of a
-  HAGI cycle (ternary rounding of weights = bit erasure).
+Физическая предыстория (исследовательский раунд, ask.sciencemadereadable.com):
+* Ландауэр / Сагава–Уэда (PRL 2009, arXiv:0809.4098): стирание
+  информации несёт фундаментальную нижнюю оценку рассеянной работы —
+  `k_B T ln 2` на бит для симметричной памяти;
+* Janzing et al. (quant-ph/0002048): надёжность стирания
+  оплачивается KL-расхождением состояния ресурса — KL и есть
+  ТЕРМОДИНАМИЧЕСКАЯ валюта стирания бита;
+* Ткаченко (arXiv:2503.09980, 2025): для нейронных сетей
+  термодинамическую цену задаёт ПАМЯТЬ (запись/округление параметров),
+  а не арифметика — в точности стадия сжатия цикла HAGI (тернарное
+  округление весов = стирание битов).
 
-**What is proven here (pure math over the canonical `klDef`)**:
-with the empirical premise `h_emp_landauer` (the dissipation of a
-weight-erasure step is at least `c_unit` times the discarded KL
-— the conditional physics bridge, same status as every `h_emp_`),
-the discarded information of one compression step is bounded by
-the energy ledger budget over the thermodynamic price of a bit:
+**Что здесь доказано (чистая математика над каноническим `klDef`)**:
+при эмпирической посылке `h_emp_landauer` (рассеивание шага стирания
+веса не меньше `c_unit` раз отброшенного KL — условный
+физический мост, тот же статус, что у каждого `h_emp_`) отброшенная
+информация одного шага сжатия ограничена бюджетом энергетического ledger,
+делённым на термодинамическую цену бита:
 
 ```
 KL(w_pre ‖ w_post) <= (compressEnergy - jointEnergy) / c_unit
                     <= kappa * s * quantErr / c_unit   (honest ledger)
 ```
 
-i.e. THE QUANTIZATION BUDGET CAPS THE DISCARDED INFORMATION — a
-thermodynamic reading of the compress stage: less energy budget ⇒
-less information may be destroyed per cycle. Boundary honesty: the
-thermodynamic interpretation of `c_unit` is not proven here; the
-module proves the conditional implication chain only.
+то есть БЮДЖЕТ КВАНТОВАНИЯ ОГРАНИЧИВАЕТ ОТБРОШЕННУЮ ИНФОРМАЦИЮ —
+термодинамическое прочтение стадии сжатия: меньше энергетический
+бюджет ⇒ меньше информации можно уничтожить за цикл. Честность
+границы: термодинамическая интерпретация `c_unit` здесь не доказана;
+модуль доказывает только цепочку условных импликаций.
 
-Combined with `Energy.EntropyProduction.second_law`
-(`E_p[Σ] = KL ≥ 0`, the IFT layer) this sandwiches the compress
-stage: entropy production is nonnegative AND its information
-content is budget-capped.
+Вместе с `Energy.EntropyProduction.second_law`
+(`E_p[Σ] = KL ≥ 0`, слой IFT) это зажимает стадию сжатия: производство
+энтропии неотрицательно И её информационное содержание ограничено
+бюджетом.
 -/
 
 namespace Hagi.Energy
@@ -51,25 +51,25 @@ open Hagi.Prelude
 
 variable {V : Type*} [Fintype V]
 
-/-- The thermodynamic price of one erased bit: `c_unit` stands for
-`k_B * T * ln 2` of the runtime (an `h_emp_`-calibrated constant:
-the runtime bridge measures T and the physical unit). -/
+/--  Термодинамическая цена одного стёртого бита: `c_unit` обозначает
+`k_B * T * ln 2` времени исполнения (константа, калиброванная `h_emp_`:
+мост к среде исполнения измеряет T и физическую единицу). -/
 noncomputable def landauerUnit (cUnit : ℝ) : ℝ := cUnit
 
-/-- **Landauer sandwich (conditional)**: with the physics bridge
-`h_emp_landauer` — the dissipation of one weight-erasure
-(compress) step is at least `cUnit` times the discarded KL — and
-the honest compression ledger (`Dissipation <= kappa*s*quantErr`),
-the information destroyed by one ternary-rounding step is
-budget-capped:
+/--  **Сэндвич Ландауэра (условный)**: при физическом мосте
+`h_emp_landauer` — рассеивание одного шага стирания веса (сжатия) не
+меньше `cUnit` раз отброшенного KL — и честном ledger сжатия
+(`Dissipation <= kappa*s*quantErr`) информация, уничтоженная одним
+шагом тернарного округления, ограничена бюджетом:
 
 `KL(w_pre ‖ w_post) <= kappa * s * quantErr / cUnit`.
 
-Reading: the SMALLER the energy budget of a compress step, the
-LESS information the step may destroy — thermodynamic pressure
-toward minimal-volume architectures at fixed fidelity, the
-"maximum quality at minimum volume" constraint of the HAGI goal,
-made formal. -/
+Прочтение: чем МЕНЬШЕ энергетический бюджет шага сжатия,
+тем МЕНЬШЕ
+информации шаг может уничтожить — термодинамическое давление
+в сторону архитектур минимального объёма при фиксированной точности,
+ограничение HAGI «максимум качества при минимуме объёма», сделанное
+формальным. -/
 theorem landauer_sandwich {wPre wPost : V → ℝ}
     (hp : ∀ v, 0 < wPre v) (hq : ∀ v, 0 < wPost v)
     (hsumPre : ∑ v, wPre v = 1) (hsumPost : ∑ v, wPost v = 1)
@@ -83,11 +83,11 @@ theorem landauer_sandwich {wPre wPost : V → ℝ}
       rw [mul_comm]; exact h_emp_landauer
     exact (le_div_iff₀ hcUnit).mpr (le_trans h2 hledger)
 
-/-- **Budget-capped erasure at the certified quantization level**:
-with the certified window `quantErr <= 1/2` and `0 <= kappa`,
-`s`, the discarded information per compress step is at most
-`kappa*s/(2*cUnit)` — the thermodynamic cap on per-cycle capacity
-loss, purely from the certified ledger. -/
+/--  **Стирание, ограниченное бюджетом, на сертифицированном уровне
+квантования**: при сертифицированном окне `quantErr <= 1/2` и
+`0 <= kappa`, `s` отброшенная информация на шаг сжатия не превосходит
+`kappa*s/(2*cUnit)` — термодинамический потолок потери ёмкости за
+цикл, чисто из сертифицированного ledger. -/
 theorem landauer_cap_certified {wPre wPost : V → ℝ}
     (hp : ∀ v, 0 < wPre v) (hq : ∀ v, 0 < wPost v)
     (hsumPre : ∑ v, wPre v = 1) (hsumPost : ∑ v, wPost v = 1)
@@ -114,30 +114,30 @@ theorem landauer_cap_certified {wPre wPost : V → ℝ}
       _ = kappa * s / (2 * cUnit) := hrw
   linarith [h1, hdiv]
 
-/-! ### Memory, not arithmetic — the capacity cap -/
+/-!  ### Память, а не арифметика — потолок ёмкости -/
 
-/-- **Written-bits cap (Tkachenko arXiv:2503.09980: "the
-thermodynamic price of a neural network is set by its memory")**:
-writing `F` bits of parameters costs at least `F * cUnit` of work
-(physical bridge `h_emp_memwrite`, same status as every
-`h_emp_`); with a per-cycle energy budget `B` for the growth stage,
-the number of parameter bits WRITTEN this cycle is at most
-`B / cUnit` — the thermodynamic cap on architectural growth per
-cycle. -/
+/--  **Потолок записанных битов** (Ткаченко arXiv:2503.09980: «цена
+нейронной сети задаётся её памятью»): запись `F` бит параметров
+стоит не менее `F * cUnit` работы (физический мост `h_emp_memwrite`,
+тот же статус, что у каждого `h_emp_`); при энергетическом
+бюджете `B` на цикл стадии роста число бит параметров,
+ЗАПИСАННЫХ за цикл,
+не более `B / cUnit` — термодинамический
+потолок архитектурного роста на цикл. -/
 theorem written_bits_cap (B cUnit F : ℝ) (hcUnit : 0 < cUnit)
     (h_emp_memwrite : cUnit * F ≤ B) :
     F ≤ B / cUnit := by
   have h2 : F * cUnit ≤ B := by rw [mul_comm]; exact h_emp_memwrite
   exact (le_div_iff₀ hcUnit).mpr h2
 
-/-- **Capacity cap on the growth stage**: ternary weights carry
-`log 3` bits each (three states); writing `n` new ternary weights
-costs at least `n * (log 3) * cUnit`; with budget `B` the growth
-of the weight count per cycle is bounded:
-`n <= B / (cUnit * log 3)`. Combined with the cone takeoff
-(`capability_growth_amplified`): the thermodynamic budget is the
-physical ceiling on `alpha` — architecture growth is not free, it
-is LR-priced by memory. -/
+/--  **Потолок ёмкости для стадии роста**: тернарные веса несут `log 3`
+бит каждый (три состояния); запись `n` новых тернарных весов
+стоит не менее `n * (log 3) * cUnit`; при бюджете `B` рост
+числа весов на цикл ограничен:
+`n <= B / (cUnit * log 3)`. Вместе со взлётом конуса
+(`capability_growth_amplified`): термодинамический бюджет —
+физический потолок `alpha` — рост архитектуры не бесплатен, его
+цена в LR определяется памятью. -/
 theorem ternary_weight_growth_cap (B cUnit n : ℝ) (hcUnit : 0 < cUnit)
     (_hn : 0 ≤ n) (hlog : (0:ℝ) < Real.log 3)
     (h_emp_memwrite : cUnit * (Real.log 3 * n) ≤ B) :
@@ -149,16 +149,16 @@ theorem ternary_weight_growth_cap (B cUnit n : ℝ) (hcUnit : 0 < cUnit)
     exact h_emp_memwrite
   exact (le_div_iff₀ (mul_pos hcUnit hlog)).mpr hkey
 
-/-- **Serial divergence (Konopik–Korten–Lutz, Nat Commun 2023):
-finite-time serial computing diverges with problem size** — with a
-per-operation dissipation floor `cOp > 0` (the finite-time
-correction OVER the Landauer limit; parallel execution with
-`P >= 1` lanes splits the problem), a serial run over `n`
-operations dissipates at least `n * cOp`, so a fixed energy
-budget `B` bounds the serial problem size: `n <= B / cOp`.
-The HAGI reading: expert-parallel growth lanes are the
-thermodynamically sound scaling axis — the growth frontier must
-stay parallelizable, else the energy budget caps the run size. -/
+/--  **Серийная расходимость (Konopik–Korten–Lutz, Nat Commun 2023):
+серийные вычисления за конечное время расходятся с размером задачи** —
+при полу рассеивания на операцию `cOp > 0` (поправка на конечное
+время СВЕРХ предела Ландауэра; параллельное исполнение с `P >= 1`
+дорожками делит задачу) серийный прогон по `n` операциям рассеивает не
+менее `n * cOp`, так что фиксированный энергетический бюджет `B`
+ограничивает размер серийной задачи: `n <= B / cOp`.
+Прочтение HAGI: растущие дорожки параллельных экспертов —
+термодинамически обоснованная ось масштабирования — фронтир роста должен
+оставаться параллелизуемым, иначе энергетический бюджет ограничивает размер прогона. -/
 theorem serial_divergence_cap (B cOp n : ℝ) (hcOp : 0 < cOp)
     (hn : 0 ≤ n)
     (h_emp_finite_time : cOp * n ≤ B) :
@@ -167,19 +167,19 @@ theorem serial_divergence_cap (B cOp n : ℝ) (hcOp : 0 < cOp)
   exact (le_div_iff₀ hcOp).mpr h2
 
 
-/-! ### Cycle budget capstone (measure + write) -/
+/-!  ### Венец бюджета цикла (измерение + запись) -/
 
-/-- **Cycle budget split (capstone of the thermodynamic line)**:
-one training cycle = full readout-credit measurement (exactly `k`
-forward evaluations, the ceiling achieved by the Hadamard batch)
-PLUS a parameter write of `F` bits. Both are priced by the same
-unit work `cUnit` (bridges `h_emp_credit` and `h_emp_memwrite`,
-same `h_emp_` status); with a per-cycle budget `B`, the reachable
-pair (credit dimension, written bits) lies on the line
-`k + F = B / cUnit` — measuring more and remembering more compete
-for the SAME energy budget. This is the general optimality
-pressure of the thermodynamic laws: quality (larger measured
-credit) and volume (larger written model) trade off linearly. -/
+/--  **Разбиение бюджета цикла (венец термодинамической линии)**:
+один цикл обучения = полное измерение кредита считывания (ровно `k`
+прямых вычислений, потолок достигается батчем Адамара) ПЛЮС запись
+параметров в `F` бит. Оба оплачиваются одной и той же единицей работы
+`cUnit` (мосты `h_emp_credit` и `h_emp_memwrite`, тот же статус
+`h_emp_`); при бюджете `B` на цикл достижимая пара (размерность
+кредита, записанные биты) лежит на прямой `k + F = B / cUnit` —
+измерить больше и запомнить больше конкурируют за ОДИН и тот же
+энергетический бюджет. Это общее давление оптимальности
+термодинамических законов: качество (больший измеренный кредит) и
+объём (большая записанная модель) обмениваются линейно. -/
 theorem cycle_budget_split (B cUnit k F : ℝ) (hcUnit : 0 < cUnit)
     (hk : 0 ≤ k) (hF : 0 ≤ F)
     (h_emp_credit : cUnit * k ≤ M)
@@ -191,17 +191,17 @@ theorem cycle_budget_split (B cUnit k F : ℝ) (hcUnit : 0 < cUnit)
   linarith
 
 
-/-! ### Telescoped budget over the trajectory -/
+/-!  ### Телескопированный бюджет по траектории -/
 
-/-- **Trajectory budget telescope**: if every cycle `t` of a
-run of `T` cycles satisfies its budget split
-`cUnit * (k t + F t) ≤ B t` (the cycle capstone per cycle) and
-the per-cycle budgets telescope under the total energy `Etot`
-(`∑ B t ≤ Etot`), then the WHOLE run satisfies the same line:
-`cUnit * (∑ k t + ∑ F t) ≤ Etot`. The measure/write competition
-compounds: over a trajectory, total measured credit plus total
-written bits cannot exceed `Etot / cUnit` — the thermodynamic
-ceiling on the ENTIRE self-development run, not just one cycle. -/
+/--  **Телескоп бюджета траектории**: если каждый цикл `t` прогона из
+`T` циклов удовлетворяет своему разбиению бюджета
+`cUnit * (k t + F t) ≤ B t` (венец цикла на каждый цикл) и бюджеты на
+цикл телескопируются под полной энергией `Etot` (`∑ B t ≤ Etot`), то
+ВЕСЬ прогон удовлетворяет той же прямой:
+`cUnit * (∑ k t + ∑ F t) ≤ Etot`. Конкуренция измерение/запись
+накапливается: по траектории суммарный измеренный кредит плюс
+суммарные записанные биты не могут превысить `Etot / cUnit` —
+термодинамический потолок ВСЕГО прогона саморазвития, а не одного цикла. -/
 theorem trajectory_budget_telescope (cUnit : ℝ) (hcUnit : 0 < cUnit)
     (T : ℕ) (k F B : Fin T → ℝ) (Etot : ℝ)
     (hper : ∀ t, cUnit * (k t + F t) ≤ B t)
@@ -218,19 +218,19 @@ theorem trajectory_budget_telescope (cUnit : ℝ) (hcUnit : 0 < cUnit)
     _ ≤ Etot := htel
 
 
-/-! ### Lifetime compose (termination x budget) -/
+/-!  ### Композиция времени жизни (завершение × бюджет) -/
 
-/-- **Lifetime compose**: a run whose every cycle dissipates at
-most `d0` (the per-cycle budget) and whose trajectory terminates
-by the standard dissipation lifetime `T ≤ (E0 − Emin)/d0`
-(`Hagi.System.GrowthState.trajectory_termination` shape), for the
-same energy interval `Etot = E0 − Emin`, satisfies the WHOLE-RUN
-thermodynamic line with an explicit numeric ceiling:
-`cUnit * (∑ k t + ∑ F t) ≤ E0 − Emin` — over its whole lifetime,
-the run can measure at most `(E0−Emin)/cUnit` worth of credit
-plus write at most that much model memory. The self-development
-ceiling is thus DERIVED from the termination lifetime, not
-assumed. -/
+/--  **Композиция времени жизни**: прогон, каждый цикл которого
+рассеивает не более `d0` (бюджет на цикл) и чья траектория завершается
+по стандартному времени жизни по рассеиванию `T ≤ (E0 − Emin)/d0`
+(форма `Hagi.System.GrowthState.trajectory_termination`),
+для того же энергетического интервала `Etot = E0 − Emin` удовлетворяет
+термодинамической прямой ВСЕГО прогона с явным числовым
+потолком:
+`cUnit * (∑ k t + ∑ F t) ≤ E0 − Emin` — за всё время жизни
+прогон может измерить не более `(E0−Emin)/cUnit` кредита и записать не более
+столько же памяти модели. Потолок саморазвития, таким
+образом, ВЫВЕДЕН из времени жизни до завершения, а не предположен. -/
 theorem lifetime_thermodynamic_ceiling (cUnit E0 Emin : ℝ)
     (hcUnit : 0 < cUnit) (hE : Emin ≤ E0)
     (T : ℕ) (k F B d : Fin T → ℝ)
@@ -248,18 +248,18 @@ theorem lifetime_thermodynamic_ceiling (cUnit E0 Emin : ℝ)
   exact htel
 
 
-/-! ### Witness — the ceiling line is ATTAINABLE -/
+/-!  ### Свидетель — прямая потолка ДОСТИЖИМА -/
 
-/-- **Witness: the ceiling is attainable** (non-vacuity of the
-budget line). A pure-measurement cycle spending its ENTIRE budget
-on reading `k` bits of credit (`B = cUnit * k`) and writing
-nothing (`F = 0`) sits exactly on the ceiling edge
-`cUnit * (k + 0) = B`: the thermodynamic ceiling does not forbid
-a cycle — it is TIGHT. Combined with the lifetime compose, `E0 − Emin`
-over `cUnit` is the exact reachable total, and the learning
-problem reduces to choosing the split `(k, F)` on the line
-`k + F = B / cUnit` to maximize realized capability — the formal
-core of "maximum quality at minimal volume". -/
+/--  **Свидетель: потолок достижим** (непустота бюджетной прямой).
+Чисто измерительный цикл, тратящий ВЕСЬ бюджет на чтение `k` бит
+кредита (`B = cUnit * k`) и ничего не пишущий (`F = 0`), лежит точно на
+границе потолка `cUnit * (k + 0) = B`: термодинамический потолок не запрещает
+цикл — он ТОЧНЫЙ. Вместе с композицией времени жизни `E0 − Emin` над
+`cUnit` — точная достижимая сумма, и задача обучения сводится
+к выбору разбиения `(k, F)` на прямой
+`k + F = B / cUnit`,
+максимизирующего реализованную способность — формальное ядро
+«максимум качества при минимальном объёме». -/
 theorem witness_ceiling_attainable (cUnit B k : ℝ) (hcUnit : 0 < cUnit)
     (hk : 0 < k) (hB : B = cUnit * k) :
     cUnit * (k + 0) ≤ B ∧ 0 < B / cUnit := by
@@ -269,20 +269,20 @@ theorem witness_ceiling_attainable (cUnit B k : ℝ) (hcUnit : 0 < cUnit)
     exact div_pos (mul_pos hcUnit hk) hcUnit
 
 
-/-! ### Optimal split (quality model) -/
+/-!  ### Оптимальное разбиение (модель качества) -/
 
-/-- **Optimal split** ("maximum quality at minimal volume" as a
-theorem): let capability after the cycle be a function θ(k) of the
-measured credit ONLY (a quality model in the sense of the
-information-theoretic scaling laws, Jeon–Van Roy
-arXiv:2407.01456: quality is a functional of absorbed information),
-strictly increasing in `k`. Among all budget-line splits
-(`k + F = B/cUnit`) with a volume cap `F ≤ Fmax`,
-the split `k* = B/cUnit − Fmax` PARETO-DOMINATES: any other split
-has strictly less measured credit, hence strictly less capability,
-and never less volume. The formal core: under thermodynamic laws,
-minimal volume forces measurement to its budget share, and
-anything not spent on measurement is pure waste. -/
+/--  **Оптимальное разбиение** («максимум качества при минимальном объёме»
+как теорема): пусть способность после цикла — функция θ(k) только от
+измеренного кредита (модель качества в смысле информационно-теоретических
+степенных законов, Jeon–Van Roy arXiv:2407.01456: качество —
+функционал поглощённой информации), строго возрастающая по `k`. Среди
+всех разбиений бюджетной прямой (`k + F = B/cUnit`) с потолком объёма
+`F ≤ Fmax` разбиение `k* = B/cUnit − Fmax` ПАРЕТО-ДОМИНИРУЕТ: любое
+другое разбиение имеет строго меньше измеренного кредита, а значит
+строго меньше способности, и никогда не меньше объёма. Формальное
+ядро: при термодинамических законах минимальный объём вынуждает
+измерение занять свою долю бюджета, а всё, не потраченное на
+измерение, — чистый расход. -/
 theorem optimal_split_pareto (B cUnit Fmax : ℝ) (hcUnit : 0 < cUnit)
     (hFmax : 0 ≤ Fmax) (θ : ℝ → ℝ)
     (hθ : StrictMono θ) (k F : ℝ)
@@ -292,20 +292,20 @@ theorem optimal_split_pareto (B cUnit Fmax : ℝ) (hcUnit : 0 < cUnit)
   hθ (by linarith)
 
 
-/-! ### Growth witness — capability growth is thermodynamically realizable -/
+/-!  ### Свидетель роста — рост способности термодинамически осуществим -/
 
-/-- **Growth witness** (the self-development core, non-vacuous):
-for any lifetime `T ≥ 1`, minimal per-cycle credit `kmin > 0` and
-total energy `Etot` covering the pure-measurement line
-(`cUnit * T * kmin ≤ Etot`), there EXISTS a legal trajectory —
-every cycle a pure-measurement cycle on the budget edge
-(`k t = kmin`, `F t = 0`, `B t = cUnit * kmin`, total `T * kmin`
-credit absorbed) — and since capability θ is strictly increasing
-in absorbed credit (the quality model above), the final
-capability STRICTLY EXCEEDS the initial one: the model has GROWN
-while obeying every thermodynamic law. Growth + thermodynamic
-compatibility in one statement: the ceiling does not forbid
-self-development, it only bounds its total. -/
+/-- **Свидетель роста** (ядро саморазвития, непустой): для любого времени
+жизни `T ≥ 1`, минимального кредита на цикл `kmin > 0` и полной
+энергии `Etot`, покрывающей чисто измерительную прямую
+(`cUnit * T * kmin ≤ Etot`), СУЩЕСТВУЕТ законная траектория — каждый
+цикл чисто измерительный на границе бюджета
+(`k t = kmin`, `F t = 0`,
+`B t = cUnit * kmin`, всего поглощено `T * kmin` кредита) — и так как
+способность θ строго возрастает по поглощённому кредиту (модель
+качества выше), итоговая способность СТРОГО ПРЕВОСХОДИТ начальную:
+модель ВЫРОСЛА, соблюдая все термодинамические законы. Рост +
+термодинамическая совместимость в одном утверждении: потолок не
+запрещает саморазвитие, он ограничивает лишь его итог. -/
 theorem thermodynamic_growth_witness (cUnit kmin Etot : ℝ)
     (hcUnit : 0 < cUnit) (hkmin : 0 < kmin) (θ : ℝ → ℝ)
     (hθ : StrictMono θ) (T : ℕ) (hT : 0 < T)
@@ -324,16 +324,16 @@ theorem thermodynamic_growth_witness (cUnit kmin Etot : ℝ)
     exact hθ (by linarith)
 
 
-/-! ### Every-cycle growth (prefix monotonicity) -/
+/-!  ### Рост на каждом цикле (монотонность префиксов) -/
 
-/-- **Strict prefix growth**: in the growth witness trajectory,
-capability does not merely improve from start to finish — it
-strictly increases at EVERY cycle boundary: for all `i < j ≤ T`,
-the measured-credit prefix after `j` cycles exceeds the prefix
-after `i`, hence (strict mono θ) the capability at stage `j`
-strictly exceeds the capability at stage `i`. A self-developing
-model in the strong sense: no plateau, every cycle pays for
-itself. -/
+/-- **Строгий рост по префиксам**: в траектории-свидетеле роста
+способность не просто улучшается от начала к концу — она строго растёт
+на КАЖДОЙ границе циклов: для всех `i < j ≤ T` префикс
+измеренного кредита после `j` циклов превосходит префикс после `i`,
+а значит (строгая монотонность θ) способность на стадии `j` строго
+превосходит способность на стадии `i`. Саморазвивающаяся модель
+в сильном смысле:
+без плато, каждый цикл окупает себя. -/
 theorem strict_prefix_growth (kmin : ℝ)
     (hkmin : 0 < kmin) (θ : ℝ → ℝ)
     (hθ : StrictMono θ) (i j : ℕ) (hij : i < j) :
@@ -356,16 +356,16 @@ theorem strict_prefix_growth (kmin : ℝ)
   nlinarith [hkmin]
 
 
-/-! ### First crossing — minimal cycles to target -/
+/-!  ### Первое пересечение — минимум циклов до цели -/
 
-/-- **First crossing** (target reachability): if the witness
-trajectory of `T` cycles strictly exceeds a capability target
-(θ(T·kmin) > θtarget), then there is a MINIMAL number of cycles
-`n ≤ T` at which the target is first crossed (θ(n·kmin) >
-θtarget, and every earlier prefix does not cross). The
-thermodynamically legal run TELLS you how long self-development
-takes: the target time is the first crossing along the
-credit-prefix schedule, bounded by the lifetime. -/
+/-- **Первое пересечение** (достижимость цели): если траектория-свидетель
+из `T` циклов строго превосходит целевую способность
+(θ(T·kmin) > θtarget), то существует МИНИМАЛЬНОЕ число циклов
+`n ≤ T`, на котором цель пересекается впервые (θ(n·kmin) >
+θtarget, и каждый более ранний префикс не пересекает).
+Термодинамически законный прогон ГОВОРИТ, как долго идёт
+саморазвитие: время цели — первое пересечение вдоль расписания
+кредитных префиксов, ограниченное временем жизни. -/
 theorem first_crossing_le_lifetime (kmin : ℝ) (θ : ℝ → ℝ)
     (θtarget : ℝ) (T : ℕ) (hcross : θ (T * kmin) > θtarget) :
     ∃ n : ℕ, n ≤ T ∧ θ (n * kmin) > θtarget ∧

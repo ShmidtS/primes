@@ -10,25 +10,25 @@ import Hagi.Growth.GainRenewal
 set_option linter.style.header false
 
 /-!
-# LinearCone — the cone-family core
+# LinearCone — ядро семейства конусов
 
-Perron core, corridor, growth and cone dynamics, nonlinear cone and
-frontier scaling.
+Ядро Перрона, коридор, рост и конусная динамика, нелинейный конус и
+масштабирование фронта.
 -/
 
 section perron
 /-!
-# Perron core for the cone family
+# Ядро Перрона для семейства конусов
 
-The algebraic observation, formalized: the
-cone condition `γ·k² + (1−ρ)·k ≤ β` is the EIGENVECTOR equation
-of the 2×2 dynamics matrix `M = [[1, γ], [β, ρ]]`: the cone
-boundary vector `(1, k)` is an eigenvector with eigenvalue
-`1 + γ·k` exactly at equality, i.e. `1 + γ·k` is the Perron
-root of the cone dynamics. All takeoff variants of the family
-(`cone_step`, `cone_ratio_step`, `frontier_cone`) are one-step
-preservations of this invariant; the growth rate they report
-is this eigenvalue; `elasticity_chain` accumulates it.
+Алгебраическое наблюдение, формализованное: конусное
+условие `γ·k² + (1−ρ)·k ≤ β` — это УРАВНЕНИЕ СОБСТВЕННОГО ВЕКТОРА
+матрицы динамики 2×2 `M = [[1, γ], [β, ρ]]`: вектор
+границы `(1, k)` — собственный вектор с собственным значением
+`1 + γ·k` ровно при равенстве, т.е. `1 + γ·k` — корень Перрона
+конусной динамики. Все варианты взлёта семейства
+(`cone_step`, `cone_ratio_step`, `frontier_cone`) — одношаговые
+сохранения этого инварианта; сообщаемая ими скорость роста —
+это собственное значение; `elasticity_chain` его накапливает.
 -/
 
 set_option linter.style.header false
@@ -39,7 +39,7 @@ namespace Hagi.Foundations
 
 open Finset
 
-/-- The cone dynamics matrix `M = [[1, γ], [β, ρ]]`. -/
+/-- Матрица конусной динамики `M = [[1, γ], [β, ρ]]`. -/
 def coneMatrix (γ β ρ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j =>
     if i = 0 ∧ j = 0 then 1
@@ -47,16 +47,16 @@ def coneMatrix (γ β ρ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     else if i = 1 ∧ j = 0 then β
     else ρ
 
-/-- The cone-boundary direction `(1, k)`. -/
+/-- Направление границы конуса `(1, k)`. -/
 def coneVec (k : ℝ) : Fin 2 → ℝ := fun i => if i = 0 then 1 else k
 
-/-- **The Perron/eigenvector characterization of the cone
-condition**: `(1, k)` is an eigenvector of the cone dynamics
-matrix `M = [[1, γ], [β, ρ]]` with eigenvalue `1 + γ·k`
-EXACTLY at the equality `β = γ·k² + (1−ρ)·k`. The takeoff rate
-`1 + γ·k` every cone theorem reports IS this eigenvalue; the
-familiar inequality form `γ·k² + (1−ρ)·k ≤ β` is the same
-equation with the invariance margin on the β side. -/
+/-- **Характеризация Перрона/собственного вектора для конусного
+условия**: `(1, k)` — собственный вектор конусной динамики
+с матрицей `M = [[1, γ], [β, ρ]]` и собственным значением `1 + γ·k`
+РОВНО при равенстве `β = γ·k² + (1−ρ)·k`. Скорость взлёта
+`1 + γ·k` из каждой теоремы о конусе ЕСТЬ это собственное значение;
+привычная форма неравенства `γ·k² + (1−ρ)·k ≤ β` — то же
+уравнение с запасом инвариантности на стороне β. -/
 theorem cone_eigenvector_iff (γ β ρ k : ℝ) :
     coneMatrix γ β ρ *ᵥ coneVec k = (1 + γ * k) • coneVec k
       ↔ β = γ * k ^ 2 + (1 - ρ) * k := by
@@ -84,18 +84,18 @@ theorem cone_eigenvector_iff (γ β ρ k : ℝ) :
       rw [h1, r1, h]
       nlinarith [sq k]
 
-/-- **Exact Perron growth on the cone boundary**: under the
-EQUALITY dynamics `C(t+1) = C t + γ·D t`, `D(t+1) = ρ·D t +
-β·C t`, the eigenvector condition `β = γk²+(1−ρ)k` and the
-initial boundary position `D 0 = k·C 0`, the trajectory stays
-ON the cone boundary forever and capability grows EXACTLY
-geometrically with the Perron rate:
+/-- **Точный рост Перрона на границе конуса**: при динамике
+РАВЕНСТВА `C(t+1) = C t + γ·D t`, `D(t+1) = ρ·D t +
+β·C t`, условии собственного вектора `β = γk²+(1−ρ)k` и
+начальном положении на границе `D 0 = k·C 0` траектория навсегда
+остаётся НА границе конуса, а capability растёт ТОЧНО
+геометрически со скоростью Перрона:
 
-  `C T = (1 + γ·k)^T · C 0` and `D T = k · C T` for all `T`.
+  `C T = (1 + γ·k)^T · C 0` и `D T = k · C T` для всех `T`.
 
-This is the single statement all six takeoff variants of the
-cone family approximate; combined with `elasticity_chain` it
-yields their inequality forms with the same rate. -/
+Это единственное утверждение, которое приближают все шесть вариантов взлёта
+семейства конусов; вместе с `elasticity_chain` оно даёт их формы
+неравенств с той же скоростью. -/
 theorem cone_perron_growth (C D : ℕ → ℝ) (γ β ρ k : ℝ)
     (hstepC : ∀ t, C (t + 1) = C t + γ * D t)
     (hstepD : ∀ t, D (t + 1) = ρ * D t + β * C t)
@@ -512,49 +512,49 @@ end Hagi.Foundations
 end corridor
 section growthdyn
 /-!
-# GrowthDynamics — the single bundle of growth-premises
+# GrowthDynamics — единый пакет посылок роста
 
-One structure collecting the 8-premise bundle consumed by the
-cone/takeoff family. The empirical nature of each field is
-visible in its name (`emp*`): conditional results carry their
-conditionality in the signature.
+Одна структура, собирающая пакет из 8 посылок, который потребляет
+семейство конуса/взлёта. Эмпирическая природа каждого поля видна
+в его имени (`emp*`): условные результаты несут свою
+условность в сигнатуре.
 
-* `hα hγ hρ` — sign hypotheses on the rates;
-* `hC0` — the seed capability is positive;
-* `empCone0` — the initial cone condition `(α/γ)·C₀ ≤ D₀`;
-* `empStep` — the capability update law `C_{t+1} = C_t + G_t`;
-* `empGainProd` — production `γ·D_t ≤ G_t`;
-* `empDyn` — the D-dynamics with loss ξ: `ρ·D + β·C − ξ ≤ D′`;
-* `empCCap` — the multiplicative capability cap;
-* `empBeta` — the cone-sustaining β bound.
+* `hα hγ hρ` — гипотезы знака на скоростях;
+* `hC0` — начальная capability положительна;
+* `empCone0` — начальное конусное условие `(α/γ)·C₀ ≤ D₀`;
+* `empStep` — закон обновления capability `C_{t+1} = C_t + G_t`;
+* `empGainProd` — производство `γ·D_t ≤ G_t`;
+* `empDyn` — динамика D с loss ξ: `ρ·D + β·C − ξ ≤ D′`;
+* `empCCap` — мультипликативный потолок capability;
+* `empBeta` — оценка β, поддерживающая конус.
 -/
 
 namespace Hagi.Foundations
 
-/-- The growth-dynamics premise bundle: one object instead of
-eight positional hypotheses. All `emp*` fields are empirical
-laws, not derived facts. -/
+/-- Пакет посылок динамики роста: один объект вместо восьми
+позиционных гипотез. Все поля `emp*` — эмпирические законы,
+а не выведенные факты. -/
 structure GrowthDynamics (C G D : ℕ → ℝ) (xi : ℕ → ℝ)
     (alpha gamma rho beta : ℝ) (T : ℕ) : Prop where
-  /-- the growth rate is positive -/
+  /-- скорость роста положительна -/
   hα : 0 < alpha
-  /-- production efficiency is positive -/
+  /-- эффективность производства положительна -/
   hγ : 0 < gamma
-  /-- the retention coefficient is nonnegative -/
+  /-- коэффициент удержания неотрицателен -/
   hρ : 0 ≤ rho
-  /-- the seed capability is positive -/
+  /-- начальная capability положительна -/
   hC0 : 0 < C 0
-  /-- EMPIRICAL: the initial cone condition -/
+  /-- ЭМПИРИЧЕСКИ: начальное конусное условие -/
   empCone0 : alpha / gamma * C 0 ≤ D 0
-  /-- EMPIRICAL: the capability update law -/
+  /-- ЭМПИРИЧЕСКИ: закон обновления capability -/
   empStep : ∀ t < T, C (t + 1) = C t + G t
-  /-- EMPIRICAL: gain production from disagreement -/
+  /-- ЭМПИРИЧЕСКИ: производство выигрыша из рассогласования -/
   empGainProd : ∀ t < T, gamma * D t ≤ G t
-  /-- EMPIRICAL: disagreement dynamics with loss xi -/
+  /-- ЭМПИРИЧЕСКИ: динамика рассогласования с loss ξ -/
   empDyn : ∀ t < T, rho * D t + beta * C t - xi t ≤ D (t + 1)
-  /-- EMPIRICAL: multiplicative capability cap -/
+  /-- ЭМПИРИЧЕСКИ: мультипликативный потолок capability -/
   empCCap : ∀ t < T, C (t + 1) ≤ (1 + alpha) * C t
-  /-- EMPIRICAL: the cone-sustaining beta bound -/
+  /-- ЭМПИРИЧЕСКИ: оценка β, поддерживающая конус -/
   empBeta : ∀ t < T,
     alpha / gamma * ((1 + alpha) - rho) + xi t / C t ≤ beta
 
@@ -807,20 +807,20 @@ end Hagi.Foundations
 end growthdyn
 section conedyn
 /-!
-# ConeDynamics — abstract cone laws
+# ConeDynamics — абстрактные законы конуса
 
-* `ConeData`: carrier with capability `C`, frontier `D`, forcing `ξ`,
-  and law constants `γ`, `ρ`, `β`.
-* `cone_data_invariant` (cap form): one-step cone preservation
-  under a capability cap `C (t+1) ≤ (1 + γk) * C t`.
-* `frontier_cone_inductive_is_cone_data`: the FrontierScaling
-  theorem `frontier_cone_inductive` as an instance of
-  `cone_data_invariant` at `k = α / γ`.
-* `cone_reinvest_invariant` (reinvest form): one-step cone
-  preservation under a reinvest cap `C (t+1) ≤ C t + γ * D t`, with
-  retention `γ * k ≤ ρ`.
-* `cone_ratio_step_is_reinvest`: the RatioTakeoff theorem
-  `cone_ratio_step` (exact step) as the equality case of
+* `ConeData`: носитель с capability `C`, фронтом `D`, форсингом `ξ`,
+  и константами закона `γ`, `ρ`, `β`.
+* `cone_data_invariant` (форма потолка): сохранение конуса на одном шаге
+  при потолке capability `C (t+1) ≤ (1 + γk) * C t`.
+* `frontier_cone_inductive_is_cone_data`: теорема FrontierScaling
+  `frontier_cone_inductive` как экземпляр
+  `cone_data_invariant` при `k = α / γ`.
+* `cone_reinvest_invariant` (форма реинвестирования): сохранение конуса
+  на одном шаге при потолке реинвестирования `C (t+1) ≤ C t + γ * D t` и
+  удержании `γ * k ≤ ρ`.
+* `cone_ratio_step_is_reinvest`: теорема RatioTakeoff
+  `cone_ratio_step` (точный шаг) как случай равенства для
   `cone_reinvest_invariant`.
 -/
 
@@ -828,26 +828,26 @@ open scoped BigOperators
 
 namespace Hagi.Growth
 
-/-- The abstract cone-dynamics carrier: capability,
-frontier, forcing, and the law constants. -/
+/-- Абстрактный носитель конусной динамики: capability,
+фронт, форсинг и константы закона. -/
 structure ConeData where
-  /-- capability channel. -/
+  /-- канал capability. -/
   C : ℕ → ℝ
-  /-- frontier channel. -/
+  /-- канал фронта. -/
   D : ℕ → ℝ
-  /-- the forcing/friction term (losses that drain the
-  frontier; ξ ≡ 0 recovers the zero-error cone). -/
+  /-- член форсинга/трения (loss, осушающие
+  фронт; ξ ≡ 0 возвращает конус без ошибки). -/
   ξ : ℕ → ℝ
   γ : ℝ
   ρ : ℝ
   β : ℝ
 
-/-- Cone step law with forcing and capability cap: given
-`0 ≤ k`, `0 ≤ γ`, `0 ≤ ρ`, `0 < C t`, the cone
-`k * C t ≤ D t`, the frontier dynamics
-`ρ * D t + β * C t - ξ t ≤ D (t + 1)`, the cap
-`C (t + 1) ≤ (1 + γ * k) * C t`, and the threshold
-`k * ((1 + γ * k) - ρ) + ξ t / C t ≤ β`, the cone is preserved:
+/-- Закон шага конуса с форсингом и потолком capability: при
+`0 ≤ k`, `0 ≤ γ`, `0 ≤ ρ`, `0 < C t`, конус
+`k * C t ≤ D t`, динамика фронта
+`ρ * D t + β * C t - ξ t ≤ D (t + 1)`, потолок
+`C (t + 1) ≤ (1 + γ * k) * C t`, и порог
+`k * ((1 + γ * k) - ρ) + ξ t / C t ≤ β`, конус сохраняется:
 `k * C (t + 1) ≤ D (t + 1)`. -/
 theorem cone_data_invariant (cd : ConeData) (k : ℝ) (t : ℕ)
     (hk : 0 ≤ k) (hγ : 0 ≤ cd.γ) (hρ : 0 ≤ cd.ρ)
@@ -878,19 +878,19 @@ theorem cone_data_invariant (cd : ConeData) (k : ℝ) (t : ℕ)
         + cd.ρ * (k * cd.C t) := by ring
   linarith
 
-/-- `frontier_cone_inductive` from `Hagi.Growth.FrontierScaling`
-as an instance of `cone_data_invariant` with `k = α / γ`:
-under the same hypotheses, `α / γ * C (t + 1) ≤ D (t + 1)`. -/
+/-- `frontier_cone_inductive` из `Hagi.Growth.FrontierScaling`
+как экземпляр `cone_data_invariant` с `k = α / γ`:
+при тех же гипотезах `α / γ * C (t + 1) ≤ D (t + 1)`. -/
 alias frontier_cone_inductive_is_cone_data := _root_.Hagi.Foundations.frontier_cone_inductive
 
 
-/-! ## The reinvest-form cone law -/
+/-! ## Закон конуса в форме реинвестирования -/
 
-/-- Cone step law in reinvest form: given `0 < C t`, `0 ≤ k`,
-retention `γ * k ≤ ρ`, the cone `k * C t ≤ D t`, the frontier
-dynamics `ρ * D t + β * C t ≤ D (t + 1)`, the reinvest cap
-`C (t + 1) ≤ C t + γ * D t`, and the threshold
-`γ * k ^ 2 + (1 - ρ) * k ≤ β`, the cone is preserved:
+/-- Закон шага конуса в форме реинвестирования: при `0 < C t`, `0 ≤ k`,
+удержании `γ * k ≤ ρ`, конусе `k * C t ≤ D t`, динамике фронта
+`ρ * D t + β * C t ≤ D (t + 1)`, потолок реинвестирования
+`C (t + 1) ≤ C t + γ * D t`, и порог
+`γ * k ^ 2 + (1 - ρ) * k ≤ β`, конус сохраняется:
 `k * C (t + 1) ≤ D (t + 1)`. -/
 theorem cone_reinvest_invariant (C D : ℕ → ℝ) (γ ρ β k : ℝ)
     (t : ℕ) (hCpos : 0 < C t) (hk : 0 ≤ k)
@@ -918,9 +918,9 @@ theorem cone_reinvest_invariant (C D : ℕ → ℝ) (γ ρ β k : ℝ)
     linarith [h_dyn, hkey, hkC]
   linarith
 
-/-- `cone_ratio_step` (exact step `C (t + 1) = C t + γ * D t`,
-zero forcing) as the equality case of `cone_reinvest_invariant`:
-under the same hypotheses, `k * C (t + 1) ≤ D (t + 1)`. -/
+/-- `cone_ratio_step` (точный шаг `C (t + 1) = C t + γ * D t`,
+с нулевым форсингом) как случай равенства для `cone_reinvest_invariant`:
+при тех же гипотезах `k * C (t + 1) ≤ D (t + 1)`. -/
 theorem cone_ratio_step_is_reinvest (C D : ℕ → ℝ)
     (γ ρ β k : ℝ) {t : ℕ} (hk : 0 ≤ k)
     (hstep : C (t + 1) = C t + γ * D t)
@@ -1258,7 +1258,7 @@ open Real Finset
 
 namespace Hagi.Growth
 
-/-! ## The cone step -/
+/-! ## Шаг конуса -/
 
 /-- При `0 < γ`, точном шаге `C (t+1) = C t + G t`,
 gain-законе `γ·D t ≤ G t`, конусе `α/γ·C t ≤ D t` и капе
@@ -1372,7 +1372,7 @@ theorem sustained_geometric_growth_from_production (C G D ξ : ℕ → ℝ)
     linarith
   exact renewal_feeds_geometric_growth C G D α γ hα h_step h_gain_prod hgate T
 
-/-! ## The asymptotic (constant-threshold) corollary -/
+/-! ## Асимптотическое следствие (постоянный порог) -/
 
 /-- Версия `sustained_geometric_growth_from_production` с постоянным
 порогом: если дополнительно `ξ t ≤ ξ̄·C t` при всех t и

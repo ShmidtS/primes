@@ -6,27 +6,27 @@ import Mathlib.Tactic
 
 
 /-!
-# Weight decay as an implicit norm constraint
+# Затухание весов как неявное ограничение нормы
 
-Formal core of the weight-decay-as-regularizer view
-(arXiv:2507.01598 family): the update
-`w(t+1) = (1 − ηλ)·w(t) − η·g(t)` with `ηλ ∈ [0,1]` and
-gradients bounded by `G` keeps the weights inside the FIXED
-ball `max(‖w(0)‖, G/λ)` forever — no external bounded-weight
-axiom: the decay term ITSELF enforces the norm constraint
-(the implicit spectral-norm-constraint equivalence). The
-invariant is self-repairing: the contraction (1 − ηλ) pulls
-the norm back toward the budget `G/λ`.
+Формальное ядро взгляда на затухание весов как регуляризатор
+(семейство arXiv:2507.01598): обновление
+`w(t+1) = (1 − ηλ)·w(t) − η·g(t)` с `ηλ ∈ [0,1]` и
+градиентами, ограниченными `G`, держит веса внутри ФИКСИРОВАННОГО
+шара `max(‖w(0)‖, G/λ)` вечно — без внешней аксиомы
+ограниченности весов: член затухания САМ обеспечивает ограничение нормы
+(эквивалентность неявного ограничения спектральной нормы).
+Инвариант самовосстанавливается: сжатие (1 − ηλ) тянет
+норму обратно к бюджету `G/λ`.
 -/
 
 namespace Hagi.Step
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- **Weight-decay norm invariant**: under the decaying SGD
-update with `0 ≤ ηλ ≤ 1`, `λ > 0` and gradients uniformly
-bounded by `G`, the whole trajectory stays in the ball
-`max(‖w 0‖, G/λ)` — weight decay IS the norm constraint. -/
+/-- **Инвариант нормы при затухании весов**: при SGD с затуханием,
+обновлении с `0 ≤ ηλ ≤ 1`, `λ > 0` и градиентами, равномерно
+ограниченными `G`, вся траектория остаётся в шаре
+`max(‖w 0‖, G/λ)` — затухание весов и есть ограничение нормы. -/
 theorem wd_norm_bound (w g : ℕ → X) (eta lam G : ℝ)
     (hlam : 0 < lam) (hetal : 0 ≤ eta * lam) (hetau : eta * lam ≤ 1)
     (hG : ∀ t, ‖g t‖ ≤ G)

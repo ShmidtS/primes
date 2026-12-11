@@ -6,13 +6,13 @@ import Hagi.Model.CEJacobianMajorizer
 import Hagi.Model.GatedCEDescent
 
 /-!
-# One-coordinate latent/readout expansion of a finite categorical head
+# Однокоординатное расширение конечной категориальной головы: латент и считывание
 
-The appended latent feature can be arbitrary.  A zero appended readout
-coefficient preserves every logit and every categorical cross-entropy loss.
-The new coefficient remains available to an ordinary parameter update.
-These equations concern the supplied finite model, not a Transformer,
-held-out performance, native computation or universal architecture optimality.
+Добавляемый латентный признак может быть произвольным. Нулевой добавленный
+коэффициент считывания сохраняет все логиты и все категориальные потери
+кросс-энтропии. Новый коэффициент остаётся доступным обычному обновлению
+параметров. Эти равенства касаются данной конечной модели, а не Transformer,
+качества на holdout, нативных вычислений или универсальной оптимальности архитектуры.
 -/
 
 set_option relaxedAutoImplicit false
@@ -23,20 +23,20 @@ namespace Hagi.Model.CEExpansion
 
 open Hagi.Model
 
-/-- Append one supplied latent feature to every finite categorical row. -/
+/-- Добавить один заданный латентный признак к каждой конечной категориальной строке. -/
 def expandedFeatures {V : Type} {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (Z : V → ℝ) :
     Matrix V (Fin (d + 1)) ℝ :=
   fun v => Fin.snoc (X v) (Z v)
 
-/-- Append one readout coefficient to the existing finite parameters. -/
+/-- Добавить один коэффициент считывания к существующим конечным параметрам. -/
 noncomputable def expandedParameters {d : ℕ}
     (θ : EuclideanSpace ℝ (Fin d)) (gamma : ℝ) :
     EuclideanSpace ℝ (Fin (d + 1)) :=
   WithLp.toLp 2 (Fin.snoc θ.ofLp gamma)
 
-/-- The exact enlarged logit is the old logit plus the new feature times
-its readout coefficient. -/
+/-- Точный увеличенный логит — старый логит плюс новый признак,
+умноженный на свой коэффициент считывания. -/
 theorem ceLogits_expandedParameters {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (Z : V → ℝ) (gamma : ℝ) (v : V) :
@@ -45,8 +45,8 @@ theorem ceLogits_expandedParameters {V : Type} [Fintype V] {d : ℕ}
   simp [ceLogits, Matrix.mulVec, dotProduct, expandedFeatures,
     expandedParameters, Fin.sum_univ_castSucc]
 
-/-- A zero new readout coefficient preserves categorical cross-entropy.
-The new latent feature need not vanish. -/
+/-- Нулевой новый коэффициент считывания сохраняет категориальную
+кросс-энтропию. Новый латентный признак не обязан исчезать. -/
 theorem ceOneHot_expandedParameters_zero {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (Z : V → ℝ) (t : V) :
@@ -56,18 +56,18 @@ theorem ceOneHot_expandedParameters_zero {V : Type} [Fintype V] {d : ℕ}
   funext v
   simpa using ceLogits_expandedParameters X θ Z 0 v
 
-/-- The exact Jacobian of appending and varying the scalar readout. -/
+/-- Точный якобиан добавления и изменения скалярного считывания. -/
 noncomputable def expandedReadoutJacobian {V : Type} [Fintype V]
     (Z : V → ℝ) : ℝ →L[ℝ] (V → ℝ) :=
   ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℝ ℝ) Z
 
-/-- Evaluation is the ordinary pointwise scalar action. -/
+/-- Вычисление — обычное поточечное скалярное действие. -/
 theorem expandedReadoutJacobian_apply {V : Type} [Fintype V]
     (Z : V → ℝ) (gamma : ℝ) :
     expandedReadoutJacobian Z gamma = gamma • Z := rfl
 
-/-- The assembled enlarged logits are affine, with the exact readout
-Jacobian.  No additional smoothness hypothesis is needed. -/
+/-- Собранные увеличенные логиты аффинны, с точным якобианом
+считывания. Дополнительная гипотеза гладкости не нужна. -/
 theorem hasFDerivAt_ceLogits_expandedParameters
     {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -88,9 +88,9 @@ theorem hasFDerivAt_ceLogits_expandedParameters
   rw [← hfun]
   exact (expandedReadoutJacobian Z).hasFDerivAt.const_add (ceLogits X θ)
 
-/-- A supervised residual feature gives a certified one-step enlarged
-readout.  The residual is the target prediction minus the current softmax;
-its finite second moment supplies the step, not an additional premise. -/
+/-- Признак остатка с учителем даёт сертифицированное одношаговое
+увеличенное считывание. Остаток — предсказание цели минус текущий softmax;
+его конечный второй момент задаёт шаг, а не дополнительная посылка. -/
 theorem ceOneHot_expandedParameters_residual_step_le
     {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -177,9 +177,9 @@ theorem ceOneHot_expandedParameters_residual_step_le
       rw [hbase]
       ring
 
-/-- Declared operation-cell count for preparing the new finite batch /
-vocabulary block, in the same abstract operation unit as supplied training
-costs.  This is not physical FLOPs, RAM, bytes or execution time. -/
+/-- Заявленное число ячеек операций на подготовку нового конечного блока
+батч / словарь, в той же абстрактной единице операций, что и заданные
+стоимости обучения. Это не физические FLOPs, RAM, байты и не время работы. -/
 def expandedFeatureEvaluationCount (B : ℕ) (V : Type) [Fintype V] : ℕ :=
   B * Fintype.card V
 

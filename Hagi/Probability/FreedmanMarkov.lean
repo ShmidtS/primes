@@ -9,14 +9,14 @@ import Mathlib
 import Hagi.Probability.Freedman
 
 /-!
-# PmfMean — finite PMF expectations
+# PmfMean — конечные ожидания PMF
 
-Ported verbatim (proofs unchanged) from openai/math,
-OAI.Combinatorics.TriangleRemoval.Probability.FiniteMean into Hagi vocabulary. The
-finite-expectation kernel for the Markov-chain Freedman
-inequality (MarkovFreedman): pmfMean and its algebra
-(add/sub/mono/sq/Markov/bind/map/uniform), 0 sorry in the
-source, 0 here.
+Перенесено дословно (доказательства не изменены) из openai/math,
+OAI.Combinatorics.TriangleRemoval.Probability.FiniteMean в словарь Hagi. Ядро
+конечного ожидания для неравенства Фридмана для цепей Маркова
+(MarkovFreedman): pmfMean и его алгебра
+(add/sub/mono/sq/Markov/bind/map/uniform), 0 sorry в
+источнике, 0 здесь.
 -/
 
 namespace Hagi.Probability
@@ -131,11 +131,11 @@ theorem pmfMean_bind {α β : Type*} [Fintype α] [Fintype β]
 
 namespace PMF
 open scoped ENNReal Classical in
-/-- PMF-valued uniform distribution on a nonempty finset.
+/-- Равномерное распределение со значениями PMF на непустом Finset.
 
-Restored locally: Mathlib 4.35 turned `PMF.uniformOfFinset` into a
-`Measure`-valued definition, but the PMF kernel below (and its apply
-lemma) is still referenced by `pmfMean_uniformOfFinset`. -/
+Восстановлено локально: в Mathlib 4.35 `PMF.uniformOfFinset` стало
+определением со значениями в `Measure`, но ядро PMF ниже (и лемма
+о его применении) всё ещё используется в `pmfMean_uniformOfFinset`. -/
 noncomputable def uniformOfFinset {α : Type*} [Fintype α] (s : Finset α) (_hs : s.Nonempty) :
     PMF α :=
   ⟨fun a => if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0, by
@@ -175,29 +175,29 @@ theorem pmfMean_uniformOfFinset {α : Type*} [Fintype α]
 end Hagi.Probability
 
 /-!
-# MarkovFreedman — the full discrete time-inhomogeneous
-Freedman inequality
+# MarkovFreedman — полное дискретное неоднородное по времени
+неравенство Фридмана
 
-Ported verbatim (proofs unchanged) from openai/math,
-OAI.Combinatorics.TriangleRemoval.Probability.MarkovLaw. On a finite-state
-time-inhomogeneous Markov chain (initial: PMF α, kernels
-K: ℕ → α → PMF α) with a process X, a predictable variance
-counter V and uniform step bound c:
+Перенесено дословно (доказательства не изменены) из openai/math,
+OAI.Combinatorics.TriangleRemoval.Probability.MarkovLaw. На конечной
+неоднородной по времени цепи Маркова (начальное: PMF α, ядра
+K: ℕ → α → PMF α) с процессом X, предсказуемым счётчиком
+дисперсии V и равномерной границей шага c:
 
-* `pmfMean_exp_le` — the compensated MGF bound (the
-  one-step core: negative-mean, variance-bounded steps);
-* `markovMean_potential_le` — supermartingale propagation
-  along the chain law;
-* `markovMean_exp_compensated_le` — the exp potential is a
-  supermartingale under the compensated conditions;
-* `pmfMean_compensated_tail` — the single-time tail;
-* `finite_freedman` — THE ANYTIME FORM:
+* `pmfMean_exp_le` — компенсированная граница производящей функции моментов
+  (ядро одного шага: шаги с отрицательным средним и ограниченной дисперсией);
+* `markovMean_potential_le` — распространение супермартингала
+  вдоль закона цепи;
+* `markovMean_exp_compensated_le` — экспоненциальный потенциал является
+  супермартингалом при компенсированных условиях;
+* `pmfMean_compensated_tail` — хвост для одного момента времени;
+* `finite_freedman` — ФОРМА ДЛЯ ЛЮБОГО МОМЕНТА ВРЕМЕНИ:
   P[∃j≤k: X_j ≥ r ∧ V_j ≤ v] ≤ exp(−r²/(4(v + c·r))) —
-  measured at the terminal law of the chain; the bound is
-  time-uniform in the usual sense (any stopping time ≤ k
-  by the same argument at that time).
+  измерено относительно конечного закона цепи; граница
+  равномерна по времени в обычном смысле (для любого момента остановки ≤ k
+  тем же рассуждением в этот момент).
 
-0 sorry in the source, 0 here; axioms standard.
+0 sorry в источнике, 0 здесь; аксиомы стандартные.
 -/
 
 namespace Hagi.Probability

@@ -5,13 +5,13 @@ import Mathlib.Tactic
 
 set_option linter.style.header false
 
-/-! Objective-height helpers over real sequences. -/
+/-! Вспомогательные утверждения о высоте целевой функции на вещественных последовательностях. -/
 
 namespace Hagi.Contracts.ObjectiveTrajectory
 
 open Filter Topology
 
-/-- Dominating drops telescope against the actual objective differences. -/
+/-- Доминирующие падения складываются в телескоп с фактическими разностями целевой функции. -/
 theorem sum_drop_le_initial_sub
     (E δ : ℕ → ℝ) (T : ℕ)
     (hδ : ∀ t, δ t ≤ E t - E (t + 1)) :
@@ -23,7 +23,7 @@ theorem sum_drop_le_initial_sub
     _ = E 0 - E T := by
       simpa using Finset.sum_range_sub' E T
 
-/-- A nonnegative antitone sequence converges to its real infimum. -/
+/-- Неотрицательная антитонная последовательность сходится к своему вещественному инфимуму. -/
 theorem tendsto_ciInf_of_antitone_nonneg
     (E : ℕ → ℝ) (hanti : Antitone E) (hnn : ∀ t, 0 ≤ E t) :
     Tendsto E atTop (𝓝 (⨅ t, E t)) := by
@@ -31,18 +31,18 @@ theorem tendsto_ciInf_of_antitone_nonneg
   refine ⟨0, ?_⟩
   exact fun x hx => by rcases hx with ⟨t, rfl⟩; exact hnn t
 
-/-- Nonnegative infimum follows from nonnegative sequence values. -/
+/-- Неотрицательный инфимум следует из неотрицательности значений последовательности. -/
 theorem ciInf_nonneg (E : ℕ → ℝ) (hnn : ∀ t, 0 ≤ E t) :
     0 ≤ ⨅ t, E t := le_ciInf hnn
 
-/-- Exact finite telescope of consecutive objective differences,
-including at horizon zero. -/
+/-- Точный конечный телескоп последовательных разностей целевой функции,
+включая нулевой горизонт. -/
 theorem sum_range_drop_eq (E : ℕ → ℝ) (T : ℕ) :
     ∑ t ∈ Finset.range T, (E t - E (t + 1)) = E 0 - E T := by
   simpa using Finset.sum_range_sub' E T
 
-/-- Scaling removes the common positive denominator in a weighted
-finite budget without any infinite-sum or convergence premise. -/
+/-- Масштабирование устраняет общий положительный знаменатель во взвешенном конечном
+бюджете без посылок о бесконечных суммах или сходимости. -/
 theorem sum_le_of_sum_two_mul_div_le {κ A : ℝ} {f : ℕ → ℝ}
     (hκ : 0 < κ)
     (hbudget : ∀ T, ∑ t ∈ Finset.range T, 2 * f t / κ ≤ A)
@@ -59,8 +59,8 @@ theorem sum_le_of_sum_two_mul_div_le {κ A : ℝ} {f : ℕ → ℝ}
       mul_le_mul_of_nonneg_left (hbudget T) (by positivity)
     _ = κ * A / 2 := by ring
 
-/-- Bounded nonnegative finite sums give summability and a sharper,
-positive-scale total budget. -/
+/-- Ограниченные неотрицательные конечные суммы дают суммируемость и более сильный
+полный бюджет при положительном масштабе. -/
 theorem summable_and_tsum_le_of_sum_two_mul_div_le
     {κ A : ℝ} {f : ℕ → ℝ} (hκ : 0 < κ)
     (hf : ∀ t, 0 ≤ f t)
@@ -71,8 +71,8 @@ theorem summable_and_tsum_le_of_sum_two_mul_div_le
   have hs : Summable f := summable_of_sum_range_le hf hscaled
   exact ⟨hs, hs.tsum_le_of_sum_range_le hscaled⟩
 
-/-- A bounded finite average implies a best-index bound in every
-nonempty finite range.  Nothing asserts that the last value is least. -/
+/-- Ограниченное конечное среднее даёт оценку через наилучший индекс в каждом
+непустом конечном диапазоне. Не утверждается, что последнее значение наименьшее. -/
 theorem exists_le_of_sum_two_mul_div_le
     {κ A : ℝ} {f : ℕ → ℝ} (hκ : 0 < κ)
     (hbudget : ∀ T, ∑ t ∈ Finset.range T, 2 * f t / κ ≤ A)
@@ -93,9 +93,9 @@ theorem exists_le_of_sum_two_mul_div_le
   rw [hconst] at hstrict
   exact (not_lt_of_ge hscaled) hstrict
 
-/-- One-step drops dominated by a nonnegative objective's actual
-differences yield the full flat budget package: bounded prefixes,
-summability, vanishing terms, and a total at most the initial value. -/
+/-- Одношаговые падения, доминируемые фактическими разностями неотрицательной целевой
+функции, дают полный пакет плоского бюджета: ограниченные префиксы, суммируемость,
+исчезающие члены и итог не выше начального значения. -/
 theorem budget4_of_drop_le (E δ : ℕ → ℝ) (hnn : ∀ t, 0 ≤ E t)
     (hδ : ∀ t, 0 ≤ δ t) (hdrop : ∀ t, δ t ≤ E t - E (t + 1)) :
     (∀ T, ∑ t ∈ Finset.range T, δ t ≤ E 0) ∧ Summable δ ∧
@@ -107,9 +107,9 @@ theorem budget4_of_drop_le (E δ : ℕ → ℝ) (hnn : ∀ t, 0 ≤ E t)
   exact ⟨hfinite, hs, hs.tendsto_atTop_zero,
     hs.tsum_le_of_sum_range_le hfinite⟩
 
-/-- A uniform finite-prefix bound on a nonnegative sequence yields the
-grouped budget package: the bound itself, summability, vanishing terms,
-and the total at most the same bound. -/
+/-- Равномерная оценка конечных префиксов неотрицательной последовательности даёт пакет
+сгруппированного бюджета: саму оценку, суммируемость, исчезающие члены и итог
+не выше той же оценки. -/
 theorem budget4_of_sum_le (F : ℕ → ℝ) (R : ℝ)
     (hF : ∀ t, 0 ≤ F t) (hbound : ∀ T, ∑ t ∈ Finset.range T, F t ≤ R) :
     (∀ T, ∑ t ∈ Finset.range T, F t ≤ R) ∧

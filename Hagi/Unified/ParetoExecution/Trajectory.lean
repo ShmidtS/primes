@@ -90,7 +90,7 @@ theorem guardedRobustPath_quality_step (p : ControllerProblem A S)
     (h_bounds t)
   rwa [hid] at hstay
 
-/-- Actual quality along the guarded recursive path is monotone. -/
+/-- Фактическое качество вдоль защищённого рекурсивного пути монотонно. -/
 theorem guardedRobustPath_quality_monotone (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -129,14 +129,14 @@ theorem guardedRobustPath_quality_tendsto_ciSup (p : ControllerProblem A S)
   rintro x ⟨t, rfl⟩
   exact hB t
 
-/-- The actual one-step gain along the guarded recursive path. -/
+/-- Фактический выигрыш за один шаг вдоль защищённого рекурсивного пути. -/
 noncomputable def guardedRobustGain (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S) (t : ℕ) : ℝ :=
   p.value (guardedRobustPath p estimate eps M C stay h0 s0 (t + 1)) -
     p.value (guardedRobustPath p estimate eps M C stay h0 s0 t)
 
-/-- Every actual one-step quality gain is nonnegative. -/
+/-- Каждый фактический выигрыш качества за один шаг неотрицателен. -/
 theorem guardedRobustGain_nonneg (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -150,7 +150,7 @@ theorem guardedRobustGain_nonneg (p : ControllerProblem A S)
   sub_nonneg.mpr
     (guardedRobustPath_quality_step p estimate eps M C stay h0 s0 hid h_bounds t)
 
-/-- Finite actual gains telescope exactly to final minus initial quality. -/
+/-- Конечные фактические выигрыши телескопируются точно в конечное качество минус начальное. -/
 theorem guardedRobustGain_sum_range (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S) (T : ℕ) :
@@ -161,7 +161,7 @@ theorem guardedRobustGain_sum_range (p : ControllerProblem A S)
     Finset.sum_range_sub
       (fun t => p.value (guardedRobustPath p estimate eps M C stay h0 s0 t)) T
 
-/-- The supplied upper quality bound bounds every finite actual gain sum. -/
+/-- Данная верхняя оценка качества ограничивает каждую конечную сумму фактических выигрышей. -/
 theorem guardedRobustGain_sum_range_le (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -178,7 +178,7 @@ theorem guardedRobustGain_sum_range_le (p : ControllerProblem A S)
     _ ≤ B - p.value (guardedRobustPath p estimate eps M C stay h0 s0 0) :=
       sub_le_sub_right (hB T) _
 
-/-- Nonnegative actual gains with uniformly bounded partial sums are summable. -/
+/-- Неотрицательные фактические выигрыши, частичные суммы которых ограничены, суммируемы. -/
 theorem guardedRobustGain_summable (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : ℕ → S → ℝ) (eps : ℕ → ℝ)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C) (s0 : S)
@@ -263,12 +263,12 @@ open Filter Topology
 
 variable {S : Type*}
 
-/-- The true controller value with the constant pessimistic bias `-1 / 2`. -/
+/-- Истинное значение контроллера с постоянным пессимистическим смещением `-1 / 2`. -/
 noncomputable def fixedBiasBinaryValueEstimate (p : ControllerProblem (Fin 2) S)
     (s : S) : ℝ :=
   p.value s - 1 / 2
 
-/-- The absolute pointwise error of the fixed-bias estimate is exactly `1/2`. -/
+/-- Абсолютная поточечная ошибка оценки с фиксированным смещением равна в точности `1/2`. -/
 theorem fixedBiasBinaryValueEstimate_error (p : ControllerProblem (Fin 2) S)
     (s : S) :
     |p.value s - fixedBiasBinaryValueEstimate p s| = 1 / 2 := by
@@ -297,14 +297,14 @@ noncomputable def fixedBiasBinaryPath (p : ControllerProblem (Fin 2) S)
         (fixedBiasBinaryPath p M C h0 s0 t) M C (0 : Fin 2) h0 := by
   simp only [fixedBiasBinaryPath, guardedRobustPath_succ]
 
-/-- The parent actual value gain for the fixed-bias path. -/
+/-- Фактический выигрыш значения родителя для пути с фиксированным смещением. -/
 noncomputable def fixedBiasBinaryGain (p : ControllerProblem (Fin 2) S)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
     (s0 : S) (t : ℕ) : ℝ :=
   guardedRobustGain p (fun _ => fixedBiasBinaryValueEstimate p)
     (fun _ => 1 / 2) M C (0 : Fin 2) h0 s0 t
 
-/-- The fixed-bias gain is the actual successor value minus current value. -/
+/-- Выигрыш с фиксированным смещением — фактическое значение преемника минус текущее значение. -/
 theorem fixedBiasBinaryGain_eq_sub (p : ControllerProblem (Fin 2) S)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
     (s0 : S) (t : ℕ) :
@@ -436,7 +436,7 @@ private theorem fixedBiasBinaryPath_succ_eq_current_of_no_upgrade
     guardedRobustNext_of_no_upgrade p (fixedBiasBinaryValueEstimate p)
       (1 / 2) _ M C (0 : Fin 2) h0 hup, hid]
 
-/-- Every actual fixed-bias path gain is either zero or at least one. -/
+/-- Каждый фактический выигрыш пути с фиксированным смещением либо нуль, либо не меньше единицы. -/
 theorem fixedBiasBinaryGain_eq_zero_or_one_le
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -574,7 +574,7 @@ theorem fixedBiasBinaryPath_eventually_succ_eq
   exact fixedBiasBinaryNext_eq_current_of_gain_lt_one p M C h0 s0 hid t
     (hgain t ht)
 
-/-- A fixed-bias guarded path is eventually equal to one of its own states. -/
+/-- Защищённый путь с фиксированным смещением в конце концов равен одному из своих состояний. -/
 theorem fixedBiasBinaryPath_eventually_eq
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S)
@@ -606,7 +606,7 @@ theorem fixedBiasBinaryPath_tendsto_eventual_value [TopologicalSpace S]
   filter_upwards [eventually_ge_atTop N] with t ht
   exact (hN t ht).symm
 
-/-- A positive objective scaling changes only the model value. -/
+/-- Положительное масштабирование целевой функции меняет только значение модели. -/
 @[reducible] noncomputable def inverseScaledController (p : ControllerProblem (Fin 2) S)
     (δ : ℝ) : ControllerProblem (Fin 2) S where
   value := fun s => δ⁻¹ * p.value s
@@ -621,12 +621,12 @@ private theorem feasible_inverseScaledController_iff
     a ∈ feasible p M C ↔ a ∈ feasible (inverseScaledController p δ) M C := by
   simp only [mem_feasible]
 
-/-- The estimate whose absolute error is exactly `δ/2` for positive `δ`. -/
+/-- Оценка, абсолютная ошибка которой равна в точности `δ/2` при положительном `δ`. -/
 noncomputable def scaledBiasBinaryValueEstimate
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (s : S) : ℝ :=
   p.value s - δ / 2
 
-/-- The estimate has the claimed deterministic error for positive `δ`. -/
+/-- Оценка имеет заявленную детерминированную ошибку при положительном `δ`. -/
 theorem scaledBiasBinaryValueEstimate_error
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ) (s : S) :
     |p.value s - scaledBiasBinaryValueEstimate p δ s| = δ / 2 := by
@@ -635,7 +635,7 @@ theorem scaledBiasBinaryValueEstimate_error
     ring
   rw [hrhs, abs_of_pos (by positivity)]
 
-/-- The original guarded path with scaled threshold `δ`. -/
+/-- Исходный защищённый путь с масштабированным порогом `δ`. -/
 noncomputable def scaledBiasBinaryPath (p : ControllerProblem (Fin 2) S)
     (δ : ℝ) [DecidablePred p.safe] (M C : ℕ)
     (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) : ℕ → S :=
@@ -654,7 +654,7 @@ noncomputable def scaledBiasBinaryPath (p : ControllerProblem (Fin 2) S)
       guardedRobustNext p (scaledBiasBinaryValueEstimate p δ) (δ / 2)
         (scaledBiasBinaryPath p δ M C h0 s0 t) M C (0 : Fin 2) h0 := rfl
 
-/-- The scaled guarded path is monotone in actual model quality. -/
+/-- Масштабированный защищённый путь монотонен по фактическому качеству модели. -/
 theorem scaledBiasBinaryPath_quality_step
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -666,7 +666,7 @@ theorem scaledBiasBinaryPath_quality_step
     M C (0 : Fin 2) h0 s0 hid
     (fun i a _ha => le_of_eq (scaledBiasBinaryValueEstimate_error p δ hδ _)) t
 
-/-- Exact gain of the original objective on the scaled-threshold path. -/
+/-- Точный выигрыш исходной целевой функции на пути с масштабированным порогом. -/
 noncomputable def scaledBiasBinaryGain (p : ControllerProblem (Fin 2) S)
     (δ : ℝ) [DecidablePred p.safe] (M C : ℕ)
     (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) (t : ℕ) : ℝ :=
@@ -779,7 +779,7 @@ private lemma fixedScaledBiasGain_eq_scaledBiasGain
     fixedScaledBiasPath_eq_scaledBiasPath p δ hδ M C h0 s0 hid t]
   ring
 
-/-- A unit gain after normalization is exactly a gain `δ` before it. -/
+/-- Единичный выигрыш после нормализации — это в точности выигрыш `δ` до неё. -/
 theorem scaledBiasBinaryGain_eq_zero_or_delta_le
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -804,7 +804,7 @@ theorem scaledBiasBinaryGain_eq_zero_or_delta_le
       _ ≤ δ * (δ⁻¹ * scaledBiasBinaryGain p δ M C h0 s0 t) := hmul
       _ = scaledBiasBinaryGain p δ M C h0 s0 t := by field_simp
 
-/-- Strictly positive original gains of the scaled-threshold path. -/
+/-- Строго положительные исходные выигрыши пути с масштабированным порогом. -/
 noncomputable def scaledBiasBinaryProgressCount
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) (T : ℕ) : ℕ := by
@@ -858,7 +858,7 @@ private theorem fixedScaledBiasPath_upper
   rw [fixedScaledBiasPath_eq_scaledBiasPath p δ hδ M C h0 s0 hid t]
   exact mul_le_mul_of_nonneg_left (hB t) (inv_nonneg.mpr hδ.le)
 
-/-- The unit-floor count bound normalized to a positive threshold `δ`. -/
+/-- Оценка числа единичных выигрышей, нормированная на положительный порог `δ`. -/
 theorem scaledBiasBinaryProgressCount_mul_le
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -884,7 +884,7 @@ theorem scaledBiasBinaryProgressCount_mul_le
         inverseScaledController]
       field_simp
 
-/-- The corresponding division form of the finite count bound. -/
+/-- Соответствующая форма оценки конечного числа через деление. -/
 theorem scaledBiasBinaryProgressCount_le_div
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -896,7 +896,7 @@ theorem scaledBiasBinaryProgressCount_le_div
   rw [mul_comm]
   exact scaledBiasBinaryProgressCount_mul_le p δ hδ M C h0 s0 hid B hB T
 
-/-- A quality gap below `δ` freezes every guarded successor. -/
+/-- Разрыв качества ниже `δ` замораживает каждого защищённого преемника. -/
 theorem scaledBiasBinaryPath_forall_eq_of_gap_lt_delta
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -920,7 +920,7 @@ theorem scaledBiasBinaryPath_forall_eq_of_gap_lt_delta
     _ < δ⁻¹ * δ := mul_lt_mul_of_pos_left (by simpa using hsmall) (inv_pos.mpr hδ)
     _ = 1 := by field_simp
 
-/-- Eventually each scaled-threshold successor keeps the full state. -/
+/-- В конце концов каждый преемник по масштабированному порогу сохраняет состояние целиком. -/
 theorem scaledBiasBinaryPath_eventually_succ_eq
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -937,7 +937,7 @@ theorem scaledBiasBinaryPath_eventually_succ_eq
     ← fixedScaledBiasPath_eq_scaledBiasPath p δ hδ M C h0 s0 hid t]
   exact hN t ht
 
-/-- The scaled-threshold path is eventually equal to a finite own state. -/
+/-- Путь с масштабированным порогом в итоге равен одному из своих состояний в конечный момент. -/
 theorem scaledBiasBinaryPath_eventually_eq
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -954,7 +954,7 @@ theorem scaledBiasBinaryPath_eventually_eq
     ← fixedScaledBiasPath_eq_scaledBiasPath p δ hδ M C h0 s0 hid N]
   exact hN t ht
 
-/-- Under any supplied state topology, convergence follows from constancy. -/
+/-- При любой заданной топологии состояний сходимость следует из постоянства. -/
 theorem scaledBiasBinaryPath_tendsto_eventual_value [TopologicalSpace S]
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -975,7 +975,7 @@ theorem scaledBiasBinaryPath_tendsto_eventual_value [TopologicalSpace S]
   rw [hfun] at hN
   exact hN
 
-/-- An upgrade under the positive threshold selects action one. -/
+/-- Улучшение при положительном пороге выбирает действие один. -/
 theorem scaledBiasBinaryPath_succ_eq_step_one_of_upgrade
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -989,7 +989,7 @@ theorem scaledBiasBinaryPath_succ_eq_step_one_of_upgrade
     (scaledBiasBinaryValueEstimate p δ) (δ / 2) M C h0 _ hid
     (by positivity) hup
 
-/-- A threshold upgrade also makes the actual path gain strictly positive. -/
+/-- Пороговое улучшение также делает фактический выигрыш пути строго положительным. -/
 theorem scaledBiasBinaryGain_pos_of_upgrade
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -1006,7 +1006,7 @@ theorem scaledBiasBinaryGain_pos_of_upgrade
   rw [hid] at hmargin
   linarith only [hmargin, hδ]
 
-/-- A strictly positive gain forces the action-one step. -/
+/-- Строго положительный выигрыш влечёт шаг действием один. -/
 theorem scaledBiasBinaryPath_succ_eq_step_one_of_gain_pos
     (p : ControllerProblem (Fin 2) S) (δ : ℝ) (hδ : 0 < δ)
     [DecidablePred p.safe] (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C)
@@ -1026,7 +1026,7 @@ theorem scaledBiasBinaryPath_succ_eq_step_one_of_gain_pos
         (δ / 2) _ M C (0 : Fin 2) h0 hup, hid, sub_self] at hpos
     exact lt_irrefl 0 hpos
 
-/-- Threshold one recovers exactly the old fixed-bias path. -/
+/-- Порог, равный единице, в точности восстанавливает старый путь с фиксированным смещением. -/
 theorem fixedBiasBinaryPath_eq_scaled_one
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) :
@@ -1044,7 +1044,7 @@ theorem fixedBiasBinaryPath_eq_scaled_one
         norm_num
       rw [hval]
 
-/-- Threshold one recovers the old gain without altering its definition. -/
+/-- Порог, равный единице, восстанавливает старый выигрыш, не меняя его определения. -/
 theorem fixedBiasBinaryGain_eq_scaled_one
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) (t : ℕ) :
@@ -1053,7 +1053,7 @@ theorem fixedBiasBinaryGain_eq_scaled_one
   rw [fixedBiasBinaryGain_eq_sub, scaledBiasBinaryGain_eq_sub]
   simp only [fixedBiasBinaryPath_eq_scaled_one]
 
-/-- Threshold one preserves the exact strict-positive filter and count. -/
+/-- Порог, равный единице, сохраняет точный фильтр строгой положительности и число. -/
 theorem fixedBiasBinaryProgressCount_eq_scaled_one
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
     (M C : ℕ) (h0 : (0 : Fin 2) ∈ feasible p M C) (s0 : S) (T : ℕ) :

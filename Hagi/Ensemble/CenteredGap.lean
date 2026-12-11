@@ -15,8 +15,8 @@ open Finset Real InnerProductSpace
 
 namespace Hagi.Ensemble
 
-/-- Jensen for exp over a finitely-supported probability:
-exp(Σ p δ) ≤ Σ p·exp(δ) for p ≥ 0 with Σ p = 1. -/
+/-- Неравенство Йенсена для exp над вероятностью с конечным носителем:
+exp(Σ p δ) ≤ Σ p·exp(δ) при p ≥ 0 и Σ p = 1. -/
 theorem exp_jensen {V : Type} [Fintype V] (p : V → ℝ) (hp : ∀ v, 0 ≤ p v)
     (hsum : ∑ v, p v = 1) (δ : V → ℝ) :
     Real.exp (∑ v, p v * δ v) ≤ ∑ v, p v * Real.exp (δ v) := by
@@ -25,12 +25,12 @@ theorem exp_jensen {V : Type} [Fintype V] (p : V → ℝ) (hp : ∀ v, 0 ≤ p v
     (fun v _ => hp v) (by simpa using hsum) (fun v _ => Set.mem_univ _)
   simpa [smul_eq_mul, Finset.mul_sum, ← Finset.sum_mul] using h
 
-/-- **The N-expert ensemble gap is nonnegative**: with logits
-z_a = z̄ + δ_a and centered deviations (Σ_a δ_a v = 0),
-Gap_N = (1/N)Σ_a log Σ_v p_v e^{δ_av} ≥ 0: per-expert Jensen, then
-the centering makes Σ_a Σ_v p_v δ_av = 0. The general-N backbone of
-`Hagi.Ensemble.GapLaw` (the N=2 case is `twoGap_nonneg`); the
-empirical input is only the centering. -/
+/-- **Зазор ансамбля из N экспертов неотрицателен**: при логитах
+z_a = z̄ + δ_a и центрированных отклонениях (Σ_a δ_a v = 0)
+Gap_N = (1/N)Σ_a log Σ_v p_v e^{δ_av} ≥ 0: неравенство Йенсена для каждого эксперта,
+затем центрирование даёт Σ_a Σ_v p_v δ_av = 0. Основа общего случая N для
+`Hagi.Ensemble.GapLaw` (случай N=2 — это `twoGap_nonneg`);
+эмпирический вход — только центрирование. -/
 theorem gap_N_nonneg {A V : Type} [Fintype A] [Fintype V] [Nonempty A] [Nonempty V]
     (p : V → ℝ) (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1)
     (δ : A → V → ℝ) (hcenter : ∀ v, ∑ a, δ a v = 0) :

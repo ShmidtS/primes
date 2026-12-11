@@ -16,13 +16,13 @@ set_option relaxedAutoImplicit false
 
 @[expose] public section
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
-# Local compatibility on a finite simple graph
+Карантин (происхождение): архивный исследовательский код, вне основной сборки; не живой код.
+# Локальная совместимость на конечном простом графе
 
-Only actual graph neighbors are inspected. Satisfaction requires at least
-`min k degree` neighbors whose supplied real compatibility is at least `k`.
-This is local graph semantics only: no dynamics, convergence, or model-quality
-claim is made.
+Рассматриваются только соседи по графу. Удовлетворённость требует не менее
+`min k degree` соседей, чья заданная вещественная совместимость не меньше `k`.
+Это лишь локальная семантика графа: никаких утверждений о динамике,
+сходимости или качестве модели не делается.
 -/
 
 namespace Hagi.Optimization.Schelling
@@ -34,20 +34,20 @@ universe u
 variable {V : Type u}
 
 open Classical in
-/-- The number of actual neighbors whose real compatibility reaches the threshold. -/
+/-- Число фактических соседей, чья вещественная совместимость достигает порога. -/
 noncomputable def localCompatibleDegree (G : SimpleGraph V)
     (compatibility : V → V → ℝ) (k : ℕ) (v : V)
     [Fintype (G.neighborSet v)] : ENNReal :=
   (((G.neighborFinset v).filter fun w => (k : ℝ) ≤ compatibility v w).card : ENNReal)
 
 open Classical in
-/-- At least `min k degree` actual neighbors reach the real compatibility threshold `k`. -/
+/-- Не менее `min k degree` фактических соседей достигают порога совместимости `k`. -/
 noncomputable def locallySatisfied (G : SimpleGraph V) (compatibility : V → V → ℝ)
     (k : ℕ) (v : V) [Fintype (G.neighborSet v)] : Prop :=
   ((min k (G.degree v) : ℕ) : ENNReal) ≤ localCompatibleDegree G compatibility k v
 
 open Classical in
-/-- Filtering actual neighbors cannot increase their finite cardinal. -/
+/-- Фильтрация фактических соседей не может увеличить их конечную мощность. -/
 theorem localCompatibleDegree_le_degree (G : SimpleGraph V) (compatibility : V → V → ℝ)
     (k : ℕ) (v : V) [Fintype (G.neighborSet v)] :
     localCompatibleDegree G compatibility k v ≤ (G.degree v : ENNReal) := by
@@ -56,7 +56,7 @@ theorem localCompatibleDegree_le_degree (G : SimpleGraph V) (compatibility : V �
   exact Nat.cast_le.mpr (card_filter_le _ _)
 
 open Classical in
-/-- When the degree is below the requested count, every actual neighbor must qualify. -/
+/-- Если степень меньше запрошенного количества, подходящим должен быть каждый сосед. -/
 theorem locallySatisfied_iff_forall_of_degree_le (G : SimpleGraph V)
     (compatibility : V → V → ℝ) (k : ℕ) (v : V) [Fintype (G.neighborSet v)]
     (hkv : G.degree v ≤ k) :
@@ -75,13 +75,13 @@ theorem locallySatisfied_iff_forall_of_degree_le (G : SimpleGraph V)
     rw [card_filter_eq_iff.mpr hall]
 
 open Classical in
-/-- A zero requested compatible-neighbor count imposes no local requirement. -/
+/-- Нулевое запрошенное число совместимых соседей не налагает локальных требований. -/
 theorem locallySatisfied_zero (G : SimpleGraph V) (compatibility : V → V → ℝ)
     (v : V) [Fintype (G.neighborSet v)] : locallySatisfied G compatibility 0 v := by
   simp [locallySatisfied]
 
 open Classical in
-/-- An isolated vertex is satisfied for every compatibility and threshold. -/
+/-- Изолированная вершина удовлетворена при любой совместимости и пороге. -/
 theorem locallySatisfied_isolated (G : SimpleGraph V) (compatibility : V → V → ℝ)
     (k : ℕ) (v : V) [Fintype (G.neighborSet v)] (hv : G.IsIsolated v) :
     locallySatisfied G compatibility k v := by
@@ -89,13 +89,13 @@ theorem locallySatisfied_isolated (G : SimpleGraph V) (compatibility : V → V �
   simp [locallySatisfied, hd]
 
 open Classical in
-/-- Nonvacuous empty-neighborhood fixture: compatibility is everywhere negative. -/
+/-- Непустой фиксатор с пустой окрестностью: совместимость всюду отрицательна. -/
 example : locallySatisfied (⊥ : SimpleGraph (Fin 1)) (fun _ _ => (-1 : ℝ)) 3 0 := by
   apply locallySatisfied_isolated
   simp [SimpleGraph.IsIsolated]
 
 open Classical in
-/-- One of two neighbors may miss the cutoff when only one compatible neighbor is required. -/
+/-- Один из двух соседей может не пройти порог, если нужен лишь один совместимый сосед. -/
 example :
     locallySatisfied (SimpleGraph.edge (0 : Fin 3) 1 ⊔ SimpleGraph.edge 0 2)
       (fun _ w => if w = 1 then 2 else 0) 1 0 := by
@@ -108,7 +108,7 @@ example :
     Finset.filter_insert, Finset.filter_singleton]
 
 open Classical in
-/-- Requiring two qualifying neighbors fails when exactly one of two qualifies. -/
+/-- Требование двух подходящих соседей не выполнено, когда подходит ровно один из двух. -/
 example :
     ¬ locallySatisfied (SimpleGraph.edge (0 : Fin 3) 1 ⊔ SimpleGraph.edge 0 2)
       (fun _ w => if w = 1 then 2 else 0) 2 0 := by
@@ -121,12 +121,12 @@ example :
     Finset.filter_insert, Finset.filter_singleton]
 
 open Classical in
-/-- The two disjoint edges used only by the negative semantic witness. -/
+/-- Два непересекающихся ребра только для отрицательного семантического свидетеля. -/
 def disconnectedGraph : SimpleGraph (Fin 4) :=
   SimpleGraph.edge 0 1 ⊔ SimpleGraph.edge 2 3
 
 open Classical in
-/-- Local satisfaction everywhere does not imply reachability or preconnectedness. -/
+/-- Локальная удовлетворённость всюду не влечёт достижимости и предсвязности. -/
 theorem locallySatisfied_disconnected :
     let compatibility : Fin 4 → Fin 4 → ℝ := fun v w =>
       if v.val % 2 = w.val % 2 then 0 else 1

@@ -5,63 +5,63 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 /-!
-# Ternary: the b1.58 rate constraint — the model's core, formalized
+# Тернарность: ограничение скорости b1.58 — ядро модели, формализованное
 
-The ternary channel (BitNet b1.58) is the architecture's
-foundation — 1.585 bits/weight against bf16's 16 — yet no
-theorem covered it. This module fixes the three formal
-cores of `src/hagi/model/ternary.py`:
+Тернарный канал (BitNet b1.58) — это основа
+архитектуры — 1.585 бит/вес против 16 у bf16 — однако
+ни одна теорема его не охватывала. Этот модуль фиксирует три формальных
+ядра `src/hagi/model/ternary.py`:
 
-**The quantizer (theorem).** Per output channel:
+**Квантователь (теорема).** На каждый выходной канал:
 `s = mean(|W|, dim=1)`, `Q = round(clamp(W/s, −1, +1))`,
-`W~ = Q·s`. The zero bin is implicit: round sends
-|w/s| < 1/2 to 0.
+`W~ = Q·s`. Нулевой бин неявный: round отправляет
+|w/s| < 1/2 в 0.
 
-* ternary_distortion_bound — the rate-distortion core:
-the per-weight error |W~ − W| is at most s (the clamp
-residues) and at most s/2 on the non-saturated mass (the
-round residues): the quantizer is the nearest-ternary
-minimizer under the per-channel scale — the distortion is
-the channel's intrinsic noise, no artificial injection
-(the docstring's claim made a theorem).
+* ternary_distortion_bound — ядро «скорость-искажение»:
+ошибка на вес |W~ − W| не превосходит s (остатки clamp)
+и не превосходит s/2 на ненасыщенной массе (остатки round):
+квантователь — ближайший тернарный минимизатор при масштабе на канал —
+искажение есть собственный шум канала, без искусственной инъекции
+(утверждение docstring стало теоремой).
 
-* ternary_scale_invariance — THE SELF-STABILIZATION
-INVARIANT (the docstring's "verified by simulation over 20k
-Muon steps" — now proved): because s is the per-row absmean
-of the master, any uniform outward drift of ‖W‖ cancels in
-W/s: the quantized map Q is INVARIANT under W → c·W (c > 0).
-The effective weight RMS is self-stabilizing — the ternary
-body needs no spectral cap (why Muon's 24× weight growth on
-the V31 run did not blow up the ternary body).
+* ternary_scale_invariance — ИНВАРИАНТ САМОСТАБИЛИЗАЦИИ
+(«проверено симуляцией на 20k шагах Muon» из docstring — теперь доказано):
+так как s — это absmean по строке мастера, любой равномерный
+внешний дрейф ‖W‖ сокращается в W/s: квантованная карта Q
+ИНВАРИАНТНА при W → c·W (c > 0). Эффективный RMS веса
+самостабилизируется — тернарному телу не нужен спектральный колпак
+(поэтому рост весов Muon в 24× на прогоне V31
+не взорвал тернарное тело).
 
-* `tern` — the storage rate: each weight carries
-log₂(3) ≈ 1.585 bits (three levels) — the rate side of the
-rate-distortion pair (against bf16's 16: the 10.09×
-compression of the channel weights).
+* `tern` — скорость хранения: каждый вес несёт
+log₂(3) ≈ 1.585 бит (три уровня) — сторона скорости
+пары «скорость-искажение» (против 16 у bf16: сжатие
+весов канала в 10.09×).
 
-**The STE (documented, the identity).** The straight-through
-estimator is the identity on the master — saturated entries
-are not zeroed: zeroing would erase the gradient of the
-largest-magnitude weights, exactly where a matrix-sign
-optimizer gets its signal. The cached form (one quantization
-per optimizer step, the OFDM coherence interval) preserves
-the STE exactly: the microbatch forwards see the frozen Q,
-the gradient flows to the master as the identity.
+**STE (задокументирован, тождество).** Сквозной оценщик —
+тождество на мастере — насыщенные элементы не обнуляются:
+обнуление стёрло бы градиент весов с наибольшей
+величиной — именно там, где оптимизатор
+матричного знака получает свой сигнал. Кэшированная
+форма (одна квантизация на шаг оптимизатора,
+интервал когерентности OFDM) сохраняет STE в точности:
+прямые проходы микробатча видят замороженный Q,
+градиент течёт к мастеру как тождество.
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The quantizer is the nearest-ternary minimizer under the
-   per-channel absmean scale — no tuning of s (the
-   published b1.58 scheme is optimal per-row at the
-   3-level grid).
-2. The self-stabilization invariant licenses the NO-SPECTRAL-
-   CAP policy: weight-growth under Muon is absorbed by s;
-   a spectral cap on top would fight the invariant (the
-   measured 24× down-projection growth stayed benign in the
-   ternary body while destroying the FP32/BF16 seam paths).
-3. The eps-floor (clamp_min(eps)) guards all-zero rows; the
-   invariant holds for any c > 0 — the eps is the degenerate
-   row's escape, not a stability knob.
+1. Квантователь — ближайший тернарный минимизатор при
+   масштабе absmean на канал — без настройки s (опубликованная
+   схема b1.58 оптимальна построчно на сетке из 3 уровней).
+2. Инвариант самостабилизации санкционирует политику БЕЗ-СПЕКТРАЛЬНОГО-
+   КОЛПАКА: рост весов под Muon поглощается s;
+   спектральный колпак сверху боролся бы с инвариантом (измеренный
+   рост нижней проекции в 24× оставался безопасным
+   в тернарном теле, разрушая пути стыка FP32/BF16).
+3. Пол eps (clamp_min(eps)) защищает полностью нулевые строки;
+   инвариант выполняется при любом c > 0 — eps — это
+   выход для вырожденной строки, а не
+   ручка стабильности.
 -/
 
 open Finset
@@ -70,15 +70,15 @@ namespace Hagi.Energy
 
 section Ternary
 
-/-- The per-weight ternary map at the clamped grid: the
-nearest of {−1, 0, +1} under the half-open round semantics. -/
+/-- Поточечная тернарная карта на зажатой сетке: ближайшая из {−1, 0, +1}
+при полузамкнутой семантике round. -/
 noncomputable def tern (x : ℝ) : ℝ :=
   if x < -(1/2) then -1 else if x < 1/2 then 0 else 1
 
-/-- **The quantizer is the nearest-ternary minimizer**: for
-|x| ≤ 1 (the non-saturated mass), the ternary map sends x to
-the nearest grid point and the residue is at most 1/2 —
-the distortion bound on the round residues. -/
+/-- **Квантователь — ближайший тернарный минимизатор**: для
+|x| ≤ 1 (ненасыщенная масса) тернарная карта отправляет x в
+ближайшую точку сетки, а остаток не превосходит 1/2 —
+оценка искажения на остатках round. -/
 theorem tern_distortion_round (x : ℝ) (hx : -(1:ℝ) ≤ x) (hx2 : x ≤ 1) :
     |x - tern x| ≤ 1/2 := by
   unfold tern
@@ -121,33 +121,33 @@ theorem tern_scale_invariance (w c s : ℝ) (hc : 0 < c) (hs : 0 < s) :
 end Ternary
 
 /-!
-# The STE step model (the optimizer that actually runs)
+# Модель STE-шага (оптимизатор, который реально исполняется)
 
-The descent theorems describe
-gradient steps, while training runs Muon / LazyAdam /
-ternary master weights with straight-through estimation.
-This module models the STE step honestly: the effective
-weight change is the gradient step plus the ternary
-rounding residue (bounded by s/2 per coordinate via
-`tern_distortion_round` scaled to the grid step). The
-consequence: STE
-descent guarantees hold OUTSIDE the O(s) quantization
-neighborhood — STE converges to the s-ball, never to the
-point.
+Теоремы спуска описывают
+градиентные шаги, тогда как обучение исполняет веса мастера
+Muon / LazyAdam / тернарные со сквозной оценкой.
+Этот модуль честно моделирует STE-шаг:
+эффективное изменение веса — это градиентный шаг
+плюс остаток тернарного округления
+(не превосходит s/2 на координату через
+`tern_distortion_round`, масштабированный к шагу сетки).
+Следствие: гарантии спуска
+STE выполняются ВНЕ окрестности квантования O(s) —
+STE сходится к s-шару, никогда не к точке.
 -/
 
 
 set_option linter.style.header false
 open Real
 
-/-- **STE descent residual** (model the
-optimizer that runs): the straight-through update's
-effective weight change is the gradient step plus the
-ternary rounding residue (≤ s/2 per coordinate by
-`tern_distortion_round` scaled to the grid step s). One STE
-step moves the effective weight by at most gradStep + s/2 —
-descent guarantees hold outside the O(s) quantization
-neighborhood; STE converges to the s-ball, not the point. -/
+/-- **Остаток спуска STE** (моделирует оптимизатор,
+который реально исполняется): эффективное изменение веса при сквозном обновлении —
+это градиентный шаг плюс остаток тернарного округления
+(≤ s/2 на координату через `tern_distortion_round`, масштабированный
+к шагу сетки s). Один STE-шаг сдвигает эффективный вес
+не более чем на gradStep + s/2 — гарантии спуска выполняются вне
+окрестности квантования O(s); STE сходится к s-шару,
+а не к точке. -/
 theorem ste_step_residual (gradStep s wdelta : ℝ)
     (hgrad : 0 ≤ gradStep)
     (h_emp_res : abs (wdelta - gradStep) ≤ s / 2) :

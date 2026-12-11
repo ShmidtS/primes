@@ -1434,10 +1434,10 @@ end Hagi.Optimization
 set_option linter.style.header false
 
 /-!
-# Exponential-weights routing (Hedge)
+# Маршрутизация экспоненциальными весами (Hedge)
 
 `exp_neg_le_quad`, `hedge_step`, `hedge_telescope`, `router_regret_bound`:
-per-step potential bound, product telescope, router regret bound.
+поэтапная оценка потенциала, телескопическое произведение, оценка regret роутера.
 -/
 
 open Real Finset Set
@@ -1494,8 +1494,8 @@ theorem exp_neg_le_quad (y : ℝ) (hy : 0 ≤ y) :
 
 open Finset
 
-/-- For losses `l i ∈ [0, 1]`, weights `p` with `p i ≥ 0` and
-`Σ p = 1`, and `η ∈ [0, 1]`:
+/-- Для потерь `l i ∈ [0, 1]`, весов `p` с `p i ≥ 0` и
+`Σ p = 1` и `η ∈ [0, 1]`:
 `Σ p i * exp (-η * l i) ≤ 1 - η * Σ p i * l i + η ^ 2 / 2`. -/
 theorem hedge_step {ι : Type} [Fintype ι] (p l : ι → ℝ) (eta : ℝ)
     (hp : ∀ i, 0 ≤ p i) (hsum : ∑ i, p i = 1)
@@ -1570,10 +1570,10 @@ theorem hedge_telescope (u : ℕ → ℝ) (hnn : ∀ t, (0:ℝ) ≤ 1 + u t) (T 
       _ = Real.exp (∑ t ∈ Finset.range (T+1), u t) := by
           rw [Finset.sum_range_succ]
 
-/-- Assuming the survivor bound `(1/K) * exp (-η * Lstar) ≤
-exp (-η * A + T * η ^ 2 / 2)` with `η > 0` and `K > 0`, the
-cumulative-loss gap satisfies `A - Lstar ≤ log K / η + η * T / 2`.
-At `η = √(ln K / T)` this is `2√(T * ln K)`. -/
+/-- Если верна оценка выживания `(1/K) * exp (-η * Lstar) ≤
+exp (-η * A + T * η ^ 2 / 2)` при `η > 0` и `K > 0`, то разрыв
+разрыв кумулятивных потерь: `A - Lstar ≤ log K / η + η * T / 2`.
+При `η = √(ln K / T)` это `2√(T * ln K)`. -/
 theorem router_regret_bound (K T : ℕ) (eta A Lstar : ℝ)
     (hK : 0 < K) (heta : 0 < eta)
     (hsurv : (1:ℝ) / K * Real.exp (-eta * Lstar)

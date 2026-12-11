@@ -7,33 +7,33 @@ import Hagi.Math.Foundations.Ortho
 import Hagi.Step.ProjectionDescent
 import Hagi.Math.Foundations.Telescope
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# The per-stage Lyapunov decomposition of the macro cycle
+# Постадийная декомпозиция Ляпунова макро-цикла
 
-Each stage of Grow → Merge → Joint → Compress is bounded
-separately: `merge_stage` (merged energy ≤ mean expert
-energy, via the nonnegative Jensen gap), `joint_stage` (an
-L-smooth SafeQP step with `eta ≤ 1/L` decreases energy by at
-least `eta * ‖d*‖² / 2`), `compress_stage` (ternary rounding
-costs at most `kappa * s / 2`). `macro_step_decrease`
-composes them into one decrease of at least
+Каждая стадия Grow → Merge → Joint → Compress оценивается
+отдельно: `merge_stage` (энергия слитого ≤ средняя энергия
+экспертов, через неотрицательный зазор Дженсена), `joint_stage` (
+L-гладкий шаг SafeQP с `eta ≤ 1/L` уменьшает энергию не
+менее чем на `eta * ‖d*‖² / 2`), `compress_stage` (тернарное округление
+стоит не более `kappa * s / 2`). `macro_step_decrease`
+композирует их в одно уменьшение не менее чем на
 `G + eta * ‖d*‖² / 2 − kappa * s / 2`; `macro_termination`
-turns a per-step decrease ≥ ε into the horizon bound.
+превращает уменьшение на шаг ≥ ε в оценку горизонта.
 
-The per-stage hypotheses (smoothness, Lipschitz curvature,
-merge tracking) are h_emp_ premises; what is proved is the
-decomposition.
+Постадийные гипотезы (гладкость, Липшицева кривизна,
+отслеживание слияния) — посылки h_emp_; доказывается именно
+декомпозиция.
 -/
 
 open Finset Real
 
 namespace Hagi.Unified
 
-/-! ## The macro-cycle contraction -/
+/-! ## Сжатие макро-цикла -/
 
-/-- Composing the three stage bounds (each h_emp_): the macro
-step satisfies
+/-- Композиция трёх оценок стадий (каждая h_emp_): макро-шаг
+удовлетворяет
 `E4 ≤ Emean − (G + eta * dnorm² / 2 − kappa * s / 2)`. -/
 theorem macro_step_decrease (_E1 E2 E3 E4 Emean G L eta dnorm inner kappa s dnormq : ℝ)
     (h_emp_merge : E2 ≤ Emean - G) (hgap : 0 ≤ G)
@@ -60,42 +60,42 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# Recursive growth: sparse gating, Fisher null space, isometry
-perturbation, analytic steps, SafeQP descent budget
+# Рекурсивный рост: разреженный гейтинг, нуль-пространство Фишера,
+возмущение изометрии, аналитические шаги, бюджет спуска SafeQP
 
 * `topk_routing_optimal` (ortho_norm_sq/gating_tail_bound — Foundations/Ortho):
-  Parseval identity for orthonormal coefficients; the routing
-  error equals the tail energy `Σ_{i∉s} c i ^ 2`; a top-k set
-  minimizes the tail among k-element subsets.
-* `fisher_nullspace`: a step in the Fisher kernel with the
-  h_emp_ quadratic bound has `dL ≤ 0`.
-* `unitary_perturb_bound` / `unitary_perturb_metric`: a
-  δ-perturbed isometry satisfies `‖Q̃x‖ ≤ (1+δ)‖x‖` and
+  тождество Парсеваля для ортонормальных коэффициентов; ошибка
+маршрутизации равна энергии хвоста `Σ_{i∉s} c i ^ 2`; top-k
+множество минимизирует хвост среди k-элементных подмножеств.
+* `fisher_nullspace`: шаг в ядре Фишера с
+квадратичной оценкой h_emp_ имеет `dL ≤ 0`.
+* `unitary_perturb_bound` / `unitary_perturb_metric`:
+δ-возмущённая изометрия удовлетворяет `‖Q̃x‖ ≤ (1+δ)‖x‖` и
   `|‖Q̃x‖ − ‖x‖| ≤ δ‖x‖`.
-* `optimal_step_*`: the guaranteed-descent quadratic
-  `g(η) = η·inner − L·dn2·η²/2` is maximized at
-  `η* = inner/(L·dn2)` with value `inner²/(2·L·dn2)`.
+* `optimal_step_*`: гарантированно убывающая квадратичная
+функция `g(η) = η·inner − L·dn2·η²/2` максимизируется в
+`η* = inner/(L·dn2)` со значением `inner²/(2·L·dn2)`.
 * `safeqp_cumulative` / `safeqp_total_descent` /
-  `safeqp_eps_critical`: per-step decrease ≥ `η_t·dn_t²/2`
-  gives `Σ η_t·dn_t² ≤ 2(E 0 − Emin)` and an ε-criticality
-  step bound.
-* `gram_cone_inner` / `safeqp_pareto_orthogonality`: a
-  nonnegative gradient mixture is nonnegative on the safe
-  cone; a zero SafeQP step forces exact orthogonality of the
-  mixture gradient to every safe direction.
+  `safeqp_eps_critical`: уменьшение на шаг ≥ `η_t·dn_t²/2`
+  даёт `Σ η_t·dn_t² ≤ 2(E 0 − Emin)` и оценку числа шагов
+  до ε-критичности.
+* `gram_cone_inner` / `safeqp_pareto_orthogonality`:
+  неотрицательная смесь градиентов неотрицательна на безопасном
+  конусе; нулевой шаг SafeQP влечёт точную ортогональность градиента
+  смеси каждому безопасному направлению.
 
-Not claimed: the Farkas equivalence, the O(ε)
-Pareto-stationarity rate, and float-error specializations.
+Не утверждается: эквивалентность Фаркаша, скорость
+Парето-стационарности O(ε) и специализации для ошибок округления.
 -/
 
 open Finset Real InnerProductSpace
 
 namespace Hagi.Unified
 
-/-- If `s` has `k` elements and every kept coefficient
-dominates every discarded one in square
-(`∀ i ∈ s, ∀ j ∉ s, c j ^ 2 ≤ c i ^ 2`), then the tail
-`∑ i ∈ sᶜ, c i ^ 2` is minimal among all k-element subsets. -/
+/-- Если `s` имеет `k` элементов и каждый сохранённый коэффициент
+доминирует по квадрату над каждым отброшенным
+(`∀ i ∈ s, ∀ j ∉ s, c j ^ 2 ≤ c i ^ 2`), то хвост
+`∑ i ∈ sᶜ, c i ^ 2` минимален среди всех k-элементных подмножеств. -/
 theorem topk_routing_optimal {ι : Type*} [Fintype ι] [DecidableEq ι]
     (c : ι → ℝ) (k : ℕ) (s s' : Finset ι)
     (hcard : s.card = k) (hcard' : s'.card = k)
@@ -145,9 +145,9 @@ theorem topk_routing_optimal {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hu2 := Finset.sum_sdiff (f := fun i => c i ^ 2) (Finset.subset_univ s')
   linarith
 
-/-! ## Fisher null-space — no forgetting -/
+/-! ## Нуль-пространство Фишера — без забывания -/
 
-/-- If `dL ≤ ⟪dW, F dW⟫` (h_emp_quad) and `F dW = 0`, then
+/-- Если `dL ≤ ⟪dW, F dW⟫` (h_emp_quad) и `F dW = 0`, то
 `dL ≤ 0`. -/
 theorem fisher_nullspace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (F : E →L[ℝ] E) (dW : E) (dL : ℝ)
@@ -158,10 +158,10 @@ theorem fisher_nullspace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace �
   rw [show inner ℝ dW 0 = 0 from by simp] at h_emp_quad
   linarith
 
-/-! ## Unitarity perturbation — Wilkinson bound -/
+/-! ## Возмущение унитарности — оценка Уилкинсона -/
 
-/-- If `Q` is an isometry, `Qt x = Q x + Err x`, and
-`‖Err x‖ ≤ d * ‖x‖` for all `x`, then `‖Qt x‖ ≤ (1 + d) * ‖x‖`. -/
+/-- Если `Q` — изометрия, `Qt x = Q x + Err x` и
+`‖Err x‖ ≤ d * ‖x‖` для всех `x`, то `‖Qt x‖ ≤ (1 + d) * ‖x‖`. -/
 theorem unitary_perturb_bound {E : Type*} [NormedAddCommGroup E]
     (Q Qt Err : E → E) (d : ℝ) (hQ : ∀ x, ‖Q x‖ = ‖x‖)
     (hsum : ∀ x, Qt x = Q x + Err x)
@@ -175,7 +175,7 @@ theorem unitary_perturb_bound {E : Type*} [NormedAddCommGroup E]
       linarith
     _ = (1 + d) * ‖x‖ := by ring
 
-/-- Under the hypotheses of `unitary_perturb_bound`:
+/-- При гипотезах `unitary_perturb_bound`:
 `|‖Qt x‖ − ‖x‖| ≤ d * ‖x‖`. -/
 theorem unitary_perturb_metric {E : Type*} [NormedAddCommGroup E]
     (Q Qt Err : E → E) (d : ℝ) (hQ : ∀ x, ‖Q x‖ = ‖x‖)
@@ -208,16 +208,16 @@ theorem unitary_perturb_metric {E : Type*} [NormedAddCommGroup E]
   · linarith
   · linarith
 
-/-! ## The curvature-aware analytic step
+/-! ## Аналитический шаг с учётом кривизны
 
-The guaranteed decrease `g(η) = η·inner − L·dn2·η²/2` is a
-concave quadratic maximized at `η* = inner/(L·dn2)`.
+Гарантированное уменьшение `g(η) = η·inner − L·dn2·η²/2` —
+вогнутая квадратичная функция, максимум в `η* = inner/(L·dn2)`.
 -/
 
-/-- For `0 < L` and `0 < dn2`, every `η'` satisfies
+/-- Для `0 < L` и `0 < dn2` каждый `η'` удовлетворяет
 `η' * inner − L * dn2 * η' ^ 2 / 2 ≤ inner ^ 2 / (2 * L * dn2)`;
-the maximum is attained at `η* = inner / (L * dn2)`
-(`optimal_step_value`), and `1 / L ≤ η*` when `dn2 ≤ inner`
+максимум достигается в `η* = inner / (L * dn2)`
+(`optimal_step_value`), и `1 / L ≤ η*` при `dn2 ≤ inner`
 (`optimal_step_ge_recip`). -/
 theorem optimal_step_unconstrained (L dn2 inner : ℝ)
     (hL : 0 < L) (hdn : 0 < dn2) :
@@ -247,16 +247,16 @@ theorem optimal_step_ge_recip (L dn2 inner : ℝ)
   have hkey : 1 / L * (L * dn2) = dn2 := by field_simp
   nlinarith [hin]
 
-/-! ## SafeQP iterations — the descent budget
+/-! ## Итерации SafeQP — бюджет спуска
 
-With per-step decrease `E (t+1) ≤ E t − eta t * dn t ^ 2 / 2`
-and `E ≥ Emin`: `safeqp_cumulative` telescopes,
-`safeqp_total_descent` gives
-`Σ eta t * dn t ^ 2 ≤ 2 (E 0 − Emin)`, and
-`safeqp_eps_critical` bounds the number of steps with
-`eta t ≥ etamin` and `dn t ^ 2 ≥ eps ^ 2` by
-`2 (E 0 − Emin) / (etamin * eps ^ 2)`. The Pareto
-ε-stationarity link is not claimed.
+При уменьшении на шаг `E (t+1) ≤ E t − eta t * dn t ^ 2 / 2`
+и `E ≥ Emin`: `safeqp_cumulative` телескопируется,
+`safeqp_total_descent` даёт
+`Σ eta t * dn t ^ 2 ≤ 2 (E 0 − Emin)`, а
+`safeqp_eps_critical` ограничивает число шагов с
+  `eta t ≥ etamin` и `dn t ^ 2 ≥ eps ^ 2` величиной
+`2 (E 0 − Emin) / (etamin * eps ^ 2)`. Связь с
+ε-стационарностью Парето не утверждается.
 -/
 
 theorem safeqp_cumulative (E eta dn : ℕ → ℝ) (Emin : ℝ)
@@ -304,18 +304,18 @@ theorem safeqp_eps_critical (E eta dn : ℕ → ℝ) (Emin etamin eps : ℝ)
   rw [le_div_iff₀ hpos]
   linarith
 
-/-! ## The Pareto link (Gram duality)
+/-! ## Связь с Парето (двойственность Грама)
 
-`gram_cone_inner`: a nonnegative mixture of gradients is
-nonnegative on the safe cone. `safeqp_pareto_orthogonality`:
-a zero SafeQP step forces the mixture gradient to be exactly
-orthogonal to every safe direction. The Farkas equivalence
-and the O(ε) Pareto-stationarity rate are not claimed.
+`gram_cone_inner`: неотрицательная смесь градиентов
+неотрицательна на безопасном конусе. `safeqp_pareto_orthogonality`:
+нулевой шаг SafeQP влечёт точную ортогональность градиента смеси
+каждому безопасному направлению. Эквивалентность Фаркаша
+и скорость Парето-стационарности O(ε) не утверждаются.
 -/
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- If `lam i ≥ 0` and `0 ≤ ⟪g i, d⟫_ℝ` for all `i`, then
+/-- Если `lam i ≥ 0` и `0 ≤ ⟪g i, d⟫_ℝ` для всех `i`, то
 `0 ≤ ⟪∑ i, lam i • g i, d⟫_ℝ`. -/
 theorem gram_cone_inner {K : Type} [Fintype K] (g : K → X) (lam : K → ℝ) (d : X)
     (hlam : ∀ i, 0 ≤ lam i) (hsafe : ∀ i, 0 ≤ ⟪g i, d⟫_ℝ) :
@@ -325,9 +325,9 @@ theorem gram_cone_inner {K : Type} [Fintype K] (g : K → X) (lam : K → ℝ) (
   rw [real_inner_smul_right, real_inner_comm]
   exact mul_nonneg (hlam i) (hsafe i)
 
-/-- If 0 minimizes the distance to `g0` over a convex safe
-cone on which every gradient `g i` is nonnegative, `g0` is
-the nonnegative mixture `∑ w i • g i`, and `d` is safe, then
+/-- Если 0 минимизирует расстояние до `g0` по выпуклому
+безопасному конусу, на котором каждый градиент `g i` неотрицателен,
+`g0` — неотрицательная смесь `∑ w i • g i`, а `d` безопасен, то
 `⟪g0, d⟫_ℝ = 0`. -/
 theorem safeqp_pareto_orthogonality {K : Type} [Fintype K]
     (C : Set X) (hconv : Convex ℝ C) (g : K → X) (w : K → ℝ) (g0 : X)

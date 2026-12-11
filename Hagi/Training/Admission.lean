@@ -6,59 +6,59 @@ import Hagi.Training.MacroStatCert
 import Hagi.Training.TransitionCert
 
 /-!
-# Admission — confidence-gated admission of memory blocks and experts)
+# Admission — приём блоков памяти и экспертов за гейтом по уверенности
 
-The admission rule: a new block of memory (or a new expert)
-is added ONLY when
+Правило приёма: новый блок памяти (или новый эксперт)
+добавляется ТОЛЬКО когда
 
   `estimatedGain − r_conf − λ_M · memoryCost − λ_R · risk > 0`,
 
-i.e. a new block is NOT added just because a heuristic predicted
-benefit — the confidence-penalized, cost- and risk-weighted margin
-must be strictly positive. `admitRule` is THE gate: the admission
-certificate pins its recorded decision to the exact output of the
-rule (no free-floating decision), and `noAdmitWithoutPositiveMargin`
-proves the gate refuses every non-positive margin.
+т. е. новый блок НЕ добавляется лишь потому, что эвристика предсказала
+выгоду — штрафующая за уверенность, взвешенная по стоимости и риску
+маржа должна быть строго положительной. `admitRule` — ЭТО гейт:
+сертификат приёма привязывает записанное решение к точному выходу
+правила (никаких свободно плавающих решений), а `noAdmitWithoutPositiveMargin`
+доказывает, что гейт отказывает каждой неположительной марже.
 
-Composition, no new probability :
+Композиция, без новой вероятности:
 
-* the anytime-validity premise is carried by `Hagi.Contracts.VilleMonitor.EProcMonitor`
- — `admit_sound` consumes the monitor's α and firing
-  predicate;
-* `admit_sound` is a direct descent from
+* посылка anytime-валидности переносится `Hagi.Contracts.VilleMonitor.EProcMonitor`
+ — `admit_sound` потребляет α монитора и предикат
+  срабатывания;
+* `admit_sound` — прямой потомок
   `Hagi.Contracts.VilleMonitor.monitor_ville_valid`
-  `commit_sound` premise shape (`gate_anytime_valid`
-  embedding): the false-admission event embeds in the e-process
-  crossing, so `P[admitted ∧ ¬goodGain] ≤ α` — real Ville-engine
-  statistics, not a vacuous bound;
-* `refuse_safe` runs on `applyStep` / `hold_rollback_total`
-  total-state machinery: a refused block changes NOTHING;
-* the tie to the four-cert composition:
-  `growthCert_of_admission` shows an ADMITTED transition makes the
-  `GrowthCert` (hence `fourCert_of_parts`) constructible — admission
-  pins the DECISION, the growth book pins the CHANNELS.
+  по форме посылки `commit_sound` (вложение `gate_anytime_valid`):
+  событие ложного приёма вкладывается в пересечение e-процесса,
+  так что `P[admitted ∧ ¬goodGain] ≤ α` — настоящая статистика
+  двигателя Вилля, а не пустая оценка;
+* `refuse_safe` работает на механизме полного состояния
+  `applyStep` / `hold_rollback_total`: отклонённый блок НИЧЕГО не меняет;
+* связь с композицией четырёх сертификатов:
+  `growthCert_of_admission` показывает, что ПРИНЯТЫЙ переход делает
+  `GrowthCert` (а значит, `fourCert_of_parts`) конструируемым — приём
+  закрепляет РЕШЕНИЕ, книга роста закрепляет КАНАЛЫ.
 
-Honest limits:
+Честные ограничения:
 
-1. **estimatedGain is a MEASURED quantity (premise), never a proven
-   lower bound**: the estimate is produced through
-   `measuredQuality` semantic chain (the same measurement route as
-   the macro `ΔQ̂_K`). Only the radius-penalized LCB enters the
-   rule; `admitRule_lcb_meaning` pins that `r_conf` is subtracted
-   in full.
-2. **E-process validity binder (premise-form)**: the
-   supermartingale premises of `admit_sound` are the consumer's to
-   discharge, exactly. NO bound is claimed on
-   adaptively reused data — the honest instantiation is the
-   pre-split fresh-sample route (`freshBatchMonitor`).
-3. **λ_M, λ_R are explicit parameters**, not hidden constants: the
-   memory/risk exchange rates are recorded in the proposal,
-   nonnegative-pinned.
-4. **memoryCost** is the memory-side cost
-   `data_compute_budget` account (ledgered by the resource book,
- `ResourceCert`); **risk** is a proposal-level estimate to be
- `RiskExposure`-typed at state instantiation (a proposal is
-   abstract over the live state; a radius is never a risk level).
+1. **estimatedGain — ИЗМЕРЕННАЯ величина (посылка), а не доказанная
+   нижняя оценка**: оценка производится через семантическую цепочку
+   `measuredQuality` (тот же маршрут измерения, что у макро `ΔQ̂_K`).
+   В правило входит только LCB со штрафом за радиус;
+   `admitRule_lcb_meaning` закрепляет, что `r_conf` вычитается
+   полностью.
+2. **Связка валидности e-процесса (форма посылки)**: супермартингальные
+   посылки `admit_sound` должен выполнить потребитель, в точности.
+   НИКАКАЯ оценка не заявляется для адаптивно повторно используемых
+   данных — честное конкретизирование идёт маршрутом заранее
+   выделенной свежей выборки (`freshBatchMonitor`).
+3. **λ_M, λ_R — явные параметры**, а не скрытые константы: курсы
+   обмена память/риск записаны в предложении с закреплённой
+   неотрицательностью.
+4. **memoryCost** — стоимость со стороны памяти в счёте
+   `data_compute_budget` (ведётся ресурсной книгой `ResourceCert`);
+   **risk** — оценка уровня предложения, типизируемая `RiskExposure`
+   при конкретизации состояния (предложение абстрактно относительно
+   живого состояния; радиус никогда не является уровнем риска).
 -/
 
 set_option relaxedAutoImplicit false
@@ -68,64 +68,64 @@ open Hagi.Contracts.VilleMonitor Hagi.Cert Hagi.State
 
 namespace Hagi.Training
 
-/-! ## The proposal and the rule -/
+/-! ## Предложение и правило -/
 
-/-- The admission proposal of a candidate block/expert:
-the MEASURED quality estimate `estimatedGain` (ΔQ̂ — premise, through
- `measuredQuality` semantic chain; never a proven lower
-bound), the typed confidence radius `r_conf`, the memory cost
-`memoryCost` with its nonnegativity (the memory side of the
- `data_compute_budget` account), the risk estimate `risk`
-with its nonnegativity (`RiskExposure`-typed at state
-instantiation), and the explicit exchange weights `lamM`, `lamR`. -/
+/-- Предложение о приёме блока-кандидата/эксперта: ИЗМЕРЕННАЯ оценка
+качества `estimatedGain` (ΔQ̂ — посылка, через семантическую цепочку
+`measuredQuality`; никогда не доказанная нижняя оценка),
+типизированный радиус уверенности `r_conf`, стоимость памяти
+`memoryCost` с её неотрицательностью (сторона памяти счёта
+`data_compute_budget`), оценка риска `risk` с её неотрицательностью
+(`RiskExposure` при конкретизации состояния) и явные веса обмена
+`lamM`, `lamR`. -/
 structure AdmissionProposal where
-  /-- Measured quality estimate ΔQ̂ (premise, chain). -/
+  /-- Измеренная оценка качества ΔQ̂ (посылка, цепочка). -/
   estimatedGain : ℝ
-  /-- Typed confidence radius of the estimate. -/
+  /-- Типизированный радиус уверенности оценки. -/
   r_conf : ConfidenceRadius
-  /-- Memory cost of the candidate block (account side). -/
+  /-- Стоимость памяти блока-кандидата (сторона счёта). -/
   memoryCost : ℝ
-  /-- Memory costs are nonnegative. -/
+  /-- Стоимости памяти неотрицательны. -/
   memoryCost_nonneg : 0 ≤ memoryCost
-  /-- Risk estimate of the candidate (RiskExposure at
-  instantiation). -/
+  /-- Оценка риска кандидата (RiskExposure при
+  конкретизации). -/
   risk : ℝ
-  /-- Risk estimates are nonnegative. -/
+  /-- Оценки риска неотрицательны. -/
   risk_nonneg : 0 ≤ risk
-  /-- Memory exchange weight λ_M (explicit parameter). -/
+  /-- Вес обмена памяти λ_M (явный параметр). -/
   lamM : ℝ
-  /-- λ_M is nonnegative. -/
+  /-- λ_M неотрицателен. -/
   lamM_nonneg : 0 ≤ lamM
-  /-- Risk exchange weight λ_R (explicit parameter). -/
+  /-- Вес обмена риска λ_R (явный параметр). -/
   lamR : ℝ
-  /-- λ_R is nonnegative. -/
+  /-- λ_R неотрицателен. -/
   lamR_nonneg : 0 ≤ lamR
 
-/-- The confidence-penalized, cost- and risk-weighted admission
-margin: `estimatedGain − r_conf − λ_M·memoryCost − λ_R·risk`. The
-admission decision is exactly strict positivity of this margin. -/
+/-- Штрафующая за уверенность, взвешенная по стоимости и риску маржа
+приёма: `estimatedGain − r_conf − λ_M·memoryCost − λ_R·risk`.
+Решение о приёме — в точности строгая положительность этой маржи. -/
 noncomputable def admissionMargin (p : AdmissionProposal) : ℝ :=
   p.estimatedGain - p.r_conf.val - p.lamM * p.memoryCost
     - p.lamR * p.risk
 
-/-- **THE admission rule**: admit a candidate block/expert
-iff the margin `estimatedGain − r_conf − λ_M·memoryCost − λ_R·risk`
-is strictly positive. A new block is NOT added just because a
-heuristic predicted benefit — this predicate is the only gate.
-Decidability is `Real.decidableGT` (a specification, not a
-computable runtime — hence `noncomputable`). -/
+/-- **Правило приёма**: принять блок-кандидата/эксперта тогда и
+только тогда, когда маржа `estimatedGain − r_conf − λ_M·memoryCost − λ_R·risk`
+строго положительна. Новый блок НЕ добавляется лишь потому, что
+эвристика предсказала выгоду — этот предикат единственный гейт.
+Разрешимость — `Real.decidableGT` (спецификация, а не вычислимый
+рантайм — отсюда `noncomputable`). -/
 noncomputable def admitRule (p : AdmissionProposal) : Bool :=
   0 < admissionMargin p
 
-/-- The decision is admission EXACTLY when the margin is strictly
-positive — no drift between the rule and its unfolding. -/
+/-- Решение — приём РОВНО тогда, когда маржа строго положительна —
+никакого расхождения между правилом и его развёрткой. -/
 @[simp] theorem admitRule_iff (p : AdmissionProposal) :
     admitRule p = true ↔ 0 < admissionMargin p := by
   simp only [admitRule, decide_eq_true_iff]
 
-/-- **LCB meaning**: an admitted proposal has a strictly positive
-confidence-penalized margin — the radius `r_conf` is subtracted in
-full (the estimated gain is never consumed raw). -/
+/-- **Смысл LCB**: у принятого предложения маржа со штрафом за
+уверенность строго положительна — радиус `r_conf` вычитается
+полностью (оценка выигрыша никогда не потребляется сырой). -/
 theorem admitRule_lcb_meaning (p : AdmissionProposal)
     (h : admitRule p = true) :
     0 < p.estimatedGain - p.r_conf.val - p.lamM * p.memoryCost
@@ -133,9 +133,9 @@ theorem admitRule_lcb_meaning (p : AdmissionProposal)
   rw [admitRule, decide_eq_true_iff] at h
   simpa only [admissionMargin] using h
 
-/-- **No heuristic bypass (gate closure)**: a non-positive margin
-forces REFUSAL — whatever heuristic produced `estimatedGain`, the
-rule admits nothing on a non-positive confidence-penalized margin. -/
+/-- **Нет обхода через эвристику (замкнутость гейта)**: неположительная
+маржа вынуждает ОТКАЗ — какова бы ни была эвристика, давшая
+`estimatedGain`, при неположительной марже правило ничего не принимает. -/
 theorem noAdmitWithoutPositiveMargin (p : AdmissionProposal)
     (h : admissionMargin p ≤ 0) : admitRule p = false := by
   unfold admitRule admissionMargin at *
@@ -145,42 +145,42 @@ theorem noAdmitWithoutPositiveMargin (p : AdmissionProposal)
   · exact absurd hn (by linarith)
   · exact hn
 
-/-! ## The admission certificate -/
+/-! ## Сертификат приёма -/
 
-/-- The admission certificate: a proposal `p`, the base state
-`sBase` the candidate would be installed into, the candidate state
-`sCand`, the anytime-validity premise carrier `mon` (`EProcMonitor`,
-`EProcMonitor`), and the `decision` — pinned by `admit_ok` to be exactly the
-output of `admitRule p` (no free-floating decision). -/
+/-- Сертификат приёма: предложение `p`, базовое состояние
+`sBase`, куда был бы установлен кандидат, состояние кандидата
+`sCand`, носитель посылки anytime-валидности `mon` (`EProcMonitor`,
+`EProcMonitor`) и `decision` — привязано `admit_ok` к точному выходу
+`admitRule p` (никакого свободно плавающего решения). -/
 structure AdmissionCert (S : Type*) (objective : S → ℝ) where
-  /-- The candidate proposal. -/
+  /-- Предложение кандидата. -/
   proposal : AdmissionProposal
-  /-- The base state. -/
+  /-- Базовое состояние. -/
   sBase : S
-  /-- The candidate state (block/expert installed). -/
+  /-- Состояние кандидата (блок/эксперт установлен). -/
   sCand : S
-  /-- The anytime-validity premise carrier (monitor). -/
+  /-- Носитель посылки anytime-валидности (монитор). -/
   mon : EProcMonitor
-  /-- The decision actually taken. -/
+  /-- Фактически принятое решение. -/
   decision : Bool
-  /-- The decision is exactly `admitRule`'s output — no drift. -/
+  /-- Решение — в точности выход `admitRule`, без расхождения. -/
   admit_ok : decision = admitRule proposal
 
-/-- Execute the certificate's decision on the base state, through
-the total-state step semantics: admission installs `sCand`,
-refusal HOLDS (no state change at all). -/
+/-- Исполнить решение сертификата на базовом состоянии через
+семантику шага полного состояния: приём устанавливает `sCand`,
+отказ УДЕРЖИВАЕТ (вообще без изменения состояния). -/
 def applyAdmission {S : Type*} {objective : S → ℝ}
     (cert : AdmissionCert S objective) : S :=
   match cert.decision with
   | true => applyStep cert.sBase (Outcome.progress cert.sCand)
   | false => applyStep cert.sBase Outcome.hold
 
-/-! ## Soundness -/
+/-! ## Корректность -/
 
-/-- **refuse_safe**: a REFUSED block changes NOTHING —
-`applyAdmission` returns the base state exactly
-total-rollback invariant `hold_rollback_total` (partial state change
-not expressible; no block, no budget, no risk is spent). -/
+/-- **refuse_safe**: ОТКЛОНЁННЫЙ блок НИЧЕГО не меняет —
+`applyAdmission` возвращает в точности базовое состояние по
+инварианту полного отката `hold_rollback_total` (частичное изменение
+состояния невыразимо; ни блок, ни бюджет, ни риск не тратятся). -/
 theorem refuse_safe {S : Type*} {objective : S → ℝ}
     (cert : AdmissionCert S objective)
     (h : cert.decision = false) :
@@ -188,22 +188,22 @@ theorem refuse_safe {S : Type*} {objective : S → ℝ}
   simp only [applyAdmission, h]
   exact hold_rollback_total cert.sBase
 
-/-- **admit_sound (anytime-valid, commit_sound shape)**: under
-the e-process premises — the trajectory `L` fed to the monitor is a
-nonnegative supermartingale with `μ[L 0] ≤ 1` (premise-form e-process
-validity; on ADAPTIVELY reused data this premise is NOT derivable —
-see the module limits) — and the two policy premises:
-`hembed` (`gate_anytime_valid` embedding shape): if the
-admitted gain is FALSE (`¬goodGain`), the e-process has crossed the
-threshold `mon.α⁻¹` by horizon `n` — the e-process DETECTS the false
-admission;
-`hguard`: a monitor that has fired by horizon `n` never issued an
-admission —
-then the probability of a FALSE ADMISSION is at most `α`, i.e.
-`μ.real {ω | admitted ∧ ¬goodGain ω} ≤ mon.α`. Proof: direct descent
-from `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (the
-Ville engine) by measure monotonicity (`commit_sound` proof
-shape); no new concentration. -/
+/-- **admit_sound (anytime-валидный, в форме commit_sound)**: при
+посылках e-процесса — траектория `L`, подаваемая в монитор,
+неотрицательный супермартингал с `μ[L 0] ≤ 1` (валидность
+e-процесса в форме посылки; на адаптивно повторно используемых данных
+эта посылка НЕ выводится — см. ограничения модуля) — и двух
+посылках политики: `hembed` (форма вложения `gate_anytime_valid`):
+если принятый выигрыш ЛОЖЬ (`¬goodGain`), e-процесс к горизонту `n`
+пересёк порог `mon.α⁻¹` — e-процесс ОБНАРУЖИВАЕТ ложный приём;
+`hguard`: сработавший к горизонту `n` монитор никогда не выдавал
+приёма —
+тогда вероятность ЛОЖНОГО ПРИЁМА не превосходит `α`, т. е.
+`μ.real {ω | admitted ∧ ¬goodGain ω} ≤ mon.α`.
+Доказательство: прямой
+спуск от `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (двигатель
+Вилля) по монотонности меры (форма доказательства
+`commit_sound`); без новой концентрации. -/
 theorem admit_sound {S : Type*} {objective : S → ℝ}
     {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
     [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
@@ -222,19 +222,19 @@ theorem admit_sound {S : Type*} {objective : S → ℝ}
   rintro ω ⟨hcom, hbad⟩
   exact absurd (hembed ω hbad) (hguard ω hcom)
 
-/-! ## Tie to the four-cert composition -/
+/-! ## Связь с композицией четырёх сертификатов -/
 
 variable {n a e q r c k : ℕ}
 
-/-- **GrowthCert tie**: an ADMITTED proposal whose executed decision
-installs the candidate state `s'` (through `applyAdmission` and the
-step semantics) together with the growth telemetry premises of
-`Hagi.Training.TransitionCert` (the `qual_tie` channel deltas and the
-`protected_ok` interlock — premise-form) yields the
-`GrowthCert s s'` of the transition — so the four-cert composition
-`fourCert_of_parts` (given the micro certificate and the macro
-certificate on the same pair) is completable. Division of labor:
-ADMISSION pins the DECISION, the growth book pins the CHANNELS. -/
+/-- **Связь с GrowthCert**: ПРИНЯТОЕ предложение, исполненное решение
+которого устанавливает состояние кандидата `s'` (через
+`applyAdmission` и семантику шага) вместе с посылками телеметрии роста
+из `Hagi.Training.TransitionCert` (дельты канала `qual_tie` и
+блокировка `protected_ok` — в форме посылок) даёт `GrowthCert s s'`
+перехода — так что композиция четырёх сертификатов
+`fourCert_of_parts` (при наличии микро-сертификата и макро-сертификата
+на той же паре) завершаема. Разделение труда:
+ПРИЁМ закрепляет РЕШЕНИЕ, книга роста закрепляет КАНАЛЫ. -/
 def growthCert_of_admission (s s' : CanonicalTrainState n a e q r c k)
     (cert : AdmissionCert (CanonicalTrainState n a e q r c k) fullObjective)
     (_h : cert.decision = true) (_hexec : applyAdmission cert = s')
@@ -246,9 +246,9 @@ def growthCert_of_admission (s s' : CanonicalTrainState n a e q r c k)
   qual_tie := ht
   protected_ok := hp
 
-/-- Refused admissions produce NO growth book: the executed state IS
-the base state (by `refuse_safe`), so no transition — and hence no
-growth certificate — exists for a refused candidate. -/
+/-- Отклонённые приёмы не создают книги роста: исполненное состояние ЕСТЬ
+базовое состояние (по `refuse_safe`), так что перехода — а значит и
+сертификата роста — для отклонённого кандидата не существует. -/
 theorem refused_no_transition (s s' : CanonicalTrainState n a e q r c k)
     (cert : AdmissionCert (CanonicalTrainState n a e q r c k) fullObjective)
     (h : cert.decision = false) (hexec : applyAdmission cert = s')
@@ -256,35 +256,35 @@ theorem refused_no_transition (s s' : CanonicalTrainState n a e q r c k)
   rw [refuse_safe cert h, hs] at hexec
   exact hne (hexec.symm ▸ rfl)
 
-/-! ## Anchor demos -/
+/-! ## Якорные демонстрации -/
 
-/-- The anchor ADMIT certificate: measured gain `1`, radius `1/4`,
-zero costs and risks — margin `3/4 > 0`: the rule admits. -/
+/-- Якорный сертификат ПРИЁМА: измеренный выигрыш `1`, радиус `1/4`,
+нулевые стоимости и риски — маржа `3/4 > 0`: правило принимает. -/
 theorem admitRule_anchor_admit :
     admitRule ⟨1, ⟨1 / 4, by norm_num⟩, 0, by norm_num, 0, by norm_num,
       0, by norm_num, 0, by norm_num⟩ = true := by
   simp only [admitRule, admissionMargin]
   norm_num
 
-/-- The anchor REFUSE-by-costs: measured gain `1`, radius `1/4`, but
-memory cost `1` at `λ_M = 1` — margin `−1/4 ≤ 0`: COSTS CAN VETO a
-heuristically promising block. -/
+/-- Якорный ОТКАЗ из-за стоимостей: измеренный выигрыш `1`, радиус
+`1/4`, но стоимость памяти `1` при `λ_M = 1` — маржа `−1/4 ≤ 0`:
+СТОИМОСТИ МОГУТ НАЛОЖИТЬ ВЕТО на эвристически обещающий блок. -/
 theorem admitRule_anchor_refuse_costs :
     admitRule ⟨1, ⟨1 / 4, by norm_num⟩, 1, by norm_num, 0, by norm_num,
       1, by norm_num, 0, by norm_num⟩ = false := by
   simp only [admitRule, admissionMargin]
   norm_num
 
-/-- The anchor REFUSE-by-uncertainty: measured gain `1` but radius
-`2` — LCB `−1 ≤ 0`: UNCERTAINTY CAN VETO a heuristically promising
-block (the estimate is never consumed raw). -/
+/-- Якорный ОТКАЗ из-за неопределённости: измеренный выигрыш `1`, но
+радиус `2` — LCB `−1 ≤ 0`: НЕОПРЕДЕЛЁННОСТЬ МОЖЕТ НАЛОЖИТЬ ВЕТО на
+эвристически обещающий блок (оценка никогда не потребляется сырой). -/
 theorem admitRule_anchor_refuse_uncertainty :
     admitRule ⟨1, ⟨2, by norm_num⟩, 0, by norm_num, 0, by norm_num,
       0, by norm_num, 0, by norm_num⟩ = false := by
   simp only [admitRule, admissionMargin]
   norm_num
 
-/-! ### Slot price versus byte price (HAGI_v2 e045206: ADMIT_MEM_COST = 1.0) -/
+/-! ### Цена слота против цены байта (HAGI_v2 e045206: ADMIT_MEM_COST = 1.0) -/
 
 /-- Две цены одного блока роста: MDL-цена его байт `λ_b·4·m` (`AnchorGate.mdl_lambda`,
 `λ_b = 8·ln 2 / N`) и цена слота `λ_M·m/M` (`memoryCost = m/M`). Отношение

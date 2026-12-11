@@ -10,88 +10,88 @@ set_option linter.unusedDecidableInType false
 set_option linter.unusedFintypeInType false
 
 /-!
-# SelfEdit — the adopt-gate / knob canon
+# SelfEdit — канон гейта принятия и ручек
 
-One canonical module for the self-edit loop family; each concept
-is described ONCE here. The two sections keep their historical
-namespaces, so every fully-qualified name is stable.
+Один канонический модуль для семейства циклов саморедактирования;
+каждое понятие описано здесь РОВНО один раз. Два раздела сохраняют
+исторические пространства имён, поэтому каждое полное имя стабильно.
 
-* The adopt gate (`Hagi.Theory.SelfEditGate`): a self-edit patch is
-  adopted only if its score strictly improves — a strict-monotone
-  functional on a FINITE configuration space. Termination
-  (`adopt_chain_terminates`) is pure finiteness: no strictly
-  monotone chain revisits a score, so its length is bounded by the
-  number of configurations; a weak (non-strict) gate can cycle
-  (`weak_gate_cycles`), and bounded reject series are trimmable.
-* The momentum knob (`Hagi.Theory.KnobMomentum`): the heavy-ball
-  knob `(β, η) = (betaOf ρ, etaOf ρ)` over the SAME gate; momentum
-  follows monotone steps, overshoot is certified negative, and the
-  quantized trajectory stays clipped — adoption stays gated by the
-  SelfEditGate canon (`momentum_adopt_gated`).
--/
+* Гейт принятия (`Hagi.Theory.SelfEditGate`): патч саморедактирования
+  принимается, только если его балл строго улучшается — строго
+  монотонный функционал на КОНЕЧНОМ пространстве конфигураций.
+  Терминация (`adopt_chain_terminates`) — чистая конечность: строгая
+  монотонная цепочка не повторяет балл, поэтому её длина ограничена
+  числом конфигураций; слабый (нестрогий) гейт может зациклиться
+  (`weak_gate_cycles`), а ограниченные серии отказов обрезаемы.
+* Ручка инерции (`Hagi.Theory.KnobMomentum`): ручка heavy-ball
+  `(β, η) = (betaOf ρ, etaOf ρ)` над ТЕМ ЖЕ гейтом; инерция следует
+  монотонным шагам, перелёт сертифицированно отрицателен, а
+  квантованная траектория остаётся клиппированной — принятие остаётся
+  под гейтом канона SelfEditGate (`momentum_adopt_gated`).
+ -/
 
-/-! ## SelfEditGate — the adopt gate (canonical owner) -/
+/-! ## SelfEditGate — гейт принятия (канонический владелец) -/
 
 namespace Hagi.Theory.SelfEditGate
 
 variable {κ : Type*} [DecidableEq κ] {V : Type*} [DecidableEq V]
 
-/-- Knob configuration: a value for every declared knob name.
-source: hagi/selfedit.py:78-101 "current_settings" — snapshot of the
-current knob values (loop defaults overridden by gate-adopted ones). -/
+/-- Конфигурация ручек: значение для каждого объявленного имени ручки.
+source: hagi/selfedit.py:78-101 "current_settings" — снимок текущих
+значений ручек (уставки цикла, переопределённые принятыми гейтом). -/
 abbrev Config (κ V) := κ → V
 
-/-- A patch overwrites exactly ONE knob with a new value.
-source: hagi/selfedit.py:157-159 "apply_patch" —
-`out[patch["knob"]] = patch["value"]` on a settings overlay (the
-source code is never edited). -/
+/-- Патч перезаписывает ровно ОДНУ ручку новым значением.
+источник: hagi/selfedit.py:157-159 "apply_patch" —
+`out[patch["knob"]] = patch["value"]` на оверлее настроек (исходный
+код никогда не правится). -/
 def applyPatch (cfg : Config κ V) (k : κ) (v : V) : Config κ V :=
   Function.update cfg k v
 
 omit [DecidableEq V] in
-/-- Structural lemma: a patch leaves every other knob untouched.
-source: hagi/selfedit.py:157-159 (overlay semantics). -/
+/-- Структурная лемма: патч не трогает все прочие ручки.
+source: hagi/selfedit.py:157-159 (семантика оверлея). -/
 theorem applyPatch_ne (cfg : Config κ V) {k k' : κ} (v : V)
     (h : k' ≠ k) : applyPatch cfg k v k' = cfg k' := by
   simp [applyPatch, Function.update, h]
 
 omit [DecidableEq V] in
-/-- Structural lemma: a patch sets its own knob to the new value.
-source: hagi/selfedit.py:157-159. -/
+/-- Структурная лемма: патч ставит свою ручку в новое значение.
+источник: hagi/selfedit.py:157-159. -/
 theorem applyPatch_self (cfg : Config κ V) (k : κ) (v : V) :
     applyPatch cfg k v k = v := by
   simp [applyPatch, Function.update]
 
 variable (score : Config κ V → ℝ)
 
-/-- Deterministic benchmark score of a configuration (fixed-seed
-mini-suite: adopted rounds / final experts).
-source: hagi/selfedit.py:56-68 "run_benchmark" — deterministic
-fixture; honest limit: fixed-seed test, not a statistical bound
-(hagi/selfedit.py:217-220: 2 rounds give no eta guarantee). -/
+/-- Детерминированный benchmark-балл конфигурации (мини-набор на
+фиксированном seed: принятые раунды / финальные эксперты).
+source: hagi/selfedit.py:56-68 "run_benchmark" — детерминированный
+фикстур; честная оговорка: тест на фиксированном seed, не
+статистическая оценка (hagi/selfedit.py:217-220: 2 раунда не дают гарантии eta). -/
 abbrev Score (κ V) := Config κ V → ℝ
 
-/-- The adopt gate: a patch is adopted ONLY on strict positive
-evidence — the candidate benchmark STRICTLY exceeds the incumbent's.
-source: hagi/selfedit.py:221-223 `no_regress = cand.adopted >
-baseline.adopted ∨ cand.experts > baseline.experts` (strict `>` on
-each disjunct; one-score model, see module docstring). -/
+/-- Гейт принятия: патч принимается ТОЛЬКО при строгом положительном
+свидетельстве — балл кандидата СТРОГО превосходит балл действующего.
+источник: hagi/selfedit.py:221-223 `no_regress = cand.adopted >
+baseline.adopted ∨ cand.experts > baseline.experts` (strict `>` в
+каждом дизъюнкте; модель одного балла, см. docstring модуля). -/
 def adoptGate (cfg : Config κ V) (k : κ) (v : V) : Prop :=
   score (applyPatch cfg k v) > score cfg
 
-/-- A no-op patch: the proposed value equals the incumbent setting
-on its knob (so the patched config equals the incumbent config).
-source: hagi/selfedit.py:124-130 "is_noop". -/
+/-- Пустой (no-op) патч: предложенное значение совпадает с действующей
+уставкой его ручки (патченная конфигурация равна действующей).
+источник: hagi/selfedit.py:124-130 "is_noop". -/
 def isNoop (cfg : Config κ V) (k : κ) (v : V) : Prop :=
   applyPatch cfg k v = cfg
 
 omit [DecidableEq V] in
-/-- No-op patches can NEVER pass the strict adopt gate: the score is
-deterministic in the configuration, so a no-op candidate scores
-exactly the incumbent's value. This formally justifies the code's
-"noop-skipped" fast path — skipping a no-op without spending gate
-runs loses nothing, because it could never be adopted.
-source: hagi/selfedit.py:190 (skip), 221 (strict `>`). -/
+/-- Пустые патчи НИКОГДА не проходят строгий гейт принятия: балл
+детерминирован по конфигурации, поэтому кандидат no-op получает ровно
+балл действующего. Это формально обосновывает быстрый путь
+"noop-skipped" в коде — пропуск no-op без траты запусков гейта ничего
+не теряет: такой патч всё равно никогда бы не был принят.
+source: hagi/selfedit.py:190 (skip), 221 (строгий `>`). -/
 theorem noop_not_adopted (cfg : Config κ V) (k : κ) (v : V)
     (h : isNoop cfg k v) : ¬ adoptGate score cfg k v := by
   intro hg
@@ -99,11 +99,11 @@ theorem noop_not_adopted (cfg : Config κ V) (k : κ) (v : V)
   rw [h] at hg
   exact lt_irrefl _ hg
 
-/-! ### Termination of the adopt chain in a finite knob-space -/
+/-! ### Терминация цепочки принятия в конечном пространстве ручек -/
 
-/-- A pointwise strict gain along a chain makes the score chain
-strictly monotone. Auxiliary for `adopt_chain_terminates`;
-the gain hypothesis is exactly one adoption per step
+/-- Строгий поточечный выигрыш вдоль цепочки делает цепочку баллов
+строго монотонной. Вспомогательная для `adopt_chain_terminates`;
+гипотеза выигрыша — ровно одно принятие на шаг
 (`adoptGate`, hagi/selfedit.py:221). -/
 theorem chain_strictMono {g : ℕ → ℝ} (h : ∀ i, g (i + 1) > g i) :
     StrictMono g := by
@@ -119,17 +119,17 @@ theorem chain_strictMono {g : ℕ → ℝ} (h : ∀ i, g (i + 1) > g i) :
       subst heq; exact h2
 
 set_option linter.unusedFintypeInType false in
-/-- MAIN THEOREM: in a finite knob-space the certified self-edit
-search TERMINATES — an infinite chain of adoptions is impossible:
-each adoption strictly increases a deterministic score over a finite
-set of configurations, and an infinite strictly ascending chain
-would inject ℕ into a finite type (cardinality contradiction).
-source: knob-space finiteness — hagi/selfedit.py:42-46 (three knobs,
-enumerated candidate values); strict gain per adoption —
-hagi/selfedit.py:221. Honest limits: termination of ADOPTIONS is
-claimed, not optimality of the final configuration, and not
-termination of proposal attempts (those can continue, being
-rejected/no-op-skipped). -/
+/-- ГЛАВНАЯ ТЕОРЕМА: в конечном пространстве ручек сертифицированный
+поиск с саморедактированием ТЕРМИНИРУЕТ — бесконечная цепочка принятий
+невозможна: каждое принятие строго увеличивает детерминированный балл на
+конечном множестве конфигураций, а бесконечная строго возрастающая цепочка
+вложила бы ℕ в конечный тип (противоречие с мощностью).
+source: конечность пространства ручек — hagi/selfedit.py:42-46 (три ручки,
+перечисленные значения кандидатов); строгий выигрыш на принятие —
+hagi/selfedit.py:221. Честные ограничения: утверждается терминация
+ПРИНЯТИЙ, а не оптимальность финальной конфигурации и не терминация
+попыток предложения (они могут продолжаться, получая отказ или пропуск
+как no-op). -/
 theorem adopt_chain_terminates [Fintype κ] [Fintype V]
     (f : ℕ → Config κ V)
     (h : ∀ i, score (f (i + 1)) > score (f i)) : False := by
@@ -149,16 +149,16 @@ theorem adopt_chain_terminates [Fintype κ] [Fintype V]
   have := hcard (Fintype.card (Config κ V) + 1)
   omega
 
-/-! ### Negative result: the strictness of `>` is necessary -/
+/-! ### Негативный результат: строгость `>` необходима -/
 
-/-- NEGATIVE THEOREM: a WEAK gate (non-strict `≥`) admits an
-infinite adoption chain of non-no-op patches: with a constant score
-and a single boolean knob, the value can be flipped forever — every
-step "does not regress" (score equal) and every patch changes the
-incumbent (not a no-op), so the gate budget is consumed eternally
-and no progress accumulates. This is the formal justification for
-the STRICT `>` in hagi/selfedit.py:221 (adopt only on strict
-positive evidence, comment at selfedit.py:217-222). -/
+/-- НЕГАТИВНАЯ ТЕОРЕМА: СЛАБЫЙ гейт (нестрогий `≥`) допускает
+бесконечную цепочку принятий не-no-op патчей: при постоянном балле и
+одной булевой ручке значение можно переключать вечно — каждый шаг
+"не регрессирует" (балл равен) и каждый патч меняет действующую
+конфигурацию (не no-op), поэтому бюджет гейта расходуется вечно, а
+прогресс не накапливается. Это формальное обоснование СТРОГОГО `>`
+в hagi/selfedit.py:221 (принимать только при строгом положительном
+свидетельстве, комментарий в selfedit.py:217-222). -/
 theorem weak_gate_cycles : ∃ (weak : Config Bool Bool → ℝ)
     (f : ℕ → Config Bool Bool),
     (∀ i, weak (f (i + 1)) ≥ weak (f i)) ∧
@@ -190,25 +190,25 @@ theorem weak_gate_cycles : ∃ (weak : Config Bool Bool → ℝ)
     rw [key] at h0
     by_cases hq : i % 2 = 1 <;> simp_all
 
-/-! ### Rejection-series budget invariant -/
+/-! ### Инвариант бюджета серии отказов -/
 
-/-- "MAX_GATE_RUNS" — maximum rejections kept per series before the
-reset. source: hagi/selfedit.py:167 `MAX_GATE_RUNS = 6` (tied to the
-GatePipeline delta-schedule bound Σ_{k≤6} 6/(π²k²) ≤ 1). -/
+/-- "MAX_GATE_RUNS" — максимум отказов, хранимых в серии до сброса.
+source: hagi/selfedit.py:167 `MAX_GATE_RUNS = 6` (привязано к оценке
+дельта-расписания GatePipeline Σ_{k≤6} 6/(π²k²) ≤ 1). -/
 def maxGateRuns : ℕ := 6
 
-/-- Rejection-series trim: at `≥ maxGateRuns` accumulated rejections
-the log is truncated to the LAST `maxGateRuns` entries (a fresh
-series re-enters the budget-covered range).
-source: hagi/selfedit.py:180-182 `if len(rejected) >= MAX_GATE_RUNS:
+/-- Обрезка серии отказов: при `≥ maxGateRuns` накопленных отказах лог
+обрезается до ПОСЛЕДНИХ `maxGateRuns` записей (свежая серия снова
+входит в покрытый бюджетом диапазон).
+источник: hagi/selfedit.py:180-182 `if len(rejected) >= MAX_GATE_RUNS:
 log["rejected"] = log["rejected"][-MAX_GATE_RUNS:]`. -/
 def rejectSeriesTrim (L : List α) : List α :=
   if L.length ≥ maxGateRuns then L.drop (L.length - maxGateRuns) else L
 
-/-- INVARIANT: after the trim performed at the top of each
-self-edit cycle, the rejection series is bounded by `maxGateRuns`
-(the certified-regime range of the delta schedule).
-source: hagi/selfedit.py:180-182. -/
+/-- ИНВАРИАНТ: после обрезки, выполняемой в начале каждого цикла
+саморедактирования, серия отказов ограничена величиной `maxGateRuns`
+(сертифицированный диапазон дельта-расписания).
+источник: hagi/selfedit.py:180-182. -/
 theorem reject_series_bounded (L : List α) :
     (rejectSeriesTrim L).length ≤ maxGateRuns := by
   unfold rejectSeriesTrim
@@ -218,7 +218,7 @@ theorem reject_series_bounded (L : List α) :
 
 end Hagi.Theory.SelfEditGate
 
-/-! ## KnobMomentum — the momentum knob over the gate -/
+/-! ## KnobMomentum — ручка инерции поверх гейта -/
 
 namespace Hagi.Theory.KnobMomentum
 
@@ -232,7 +232,7 @@ open Hagi.Theory.SelfEditGate
 abbrev Rho := ℝ
 
 /-- Heavy-ball коэффициент инерции из ρ: β = ρ².
-source: cfg_stability/cfg_descent: (β,η) = (ρ²,(1−ρ)²);
+источник: cfg_stability/cfg_descent: (β,η) = (ρ²,(1−ρ)²);
 β = ρ² держит характеристику на границе стабильности. -/
 def betaOf (ρ : Rho) : ℝ := ρ ^ 2
 

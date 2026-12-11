@@ -5,76 +5,76 @@ import Hagi.Math.Info.InfoCore
 import Hagi.Data.DField
 import Hagi.Data.Distill
 
-/-!
-# Recursive self-distillation: the entropy floor of model collapse
+/-! # Рекурсивная самодистилляция: энтропийный пол коллапса модели
 
-The conditional core of the model-collapse /
-entropy-preservation theorem.
+Условное ядро теоремы о коллапсе модели / сохранении энтропии.
 
-**The setting.** Recursive self-distillation across generations:
-generation k+1 trains toward the target mixture
+**Постановка.** Рекурсивная самодистилляция по поколениям: поколение k+1 обучается на целевую смесь
+`m_k = (1−ν)·p_k + ν·p_data` — распределение предыдущей модели, смешанное с ФИКСИРОВАННОЙ массой
+свежих данных ν > 0. Масса свежих данных — ГЛАВНЫЙ рычаг против коллапса: каждое поколение заново
+добавляет ν реальных данных, поэтому обучающая цель никогда не вырождается в собственный выход
+модели (предел ν = 0 — в точности протокол коллапса по Shumailov et al.: модель → модель → модель
+без якоря).
 
-`m_k = (1−ν)·p_k + ν·p_data` —
+**Честный механизм (что доказано, что предполагается).**
 
-the previous model's distribution blended with a FIXED
-fresh-data mass ν > 0. The fresh-data mass is THE anti-collapse
-knob: every generation re-injects ν of the real data, so the
-training target never degenerates to the model's own output
-(the ν = 0 limit is exactly the collapse protocol of Shumailov
-et al.: model → model → model with no anchor).
+  * УТВЕРЖДЕНИЕ 1 (теорема, `entropy_mix_ge`): вогнутость энтропии —
+  `H(m_k) ≥ (1−ν)·H(p_k) + ν·H(p_data)`. Доказано через `kl_nonneg` репозитория (`Hagi.Data/DField`)
+  и тождество Дженсена–Шеннона `H(m) − (1−ν)H(p) − νH(q) = (1−ν)·KL(p‖m) + ν·KL(q‖m)` (то же
+  тождество со спаном 1, что и `dfield_entropy_identity`).
 
-**The honest engine (what is proved, what is assumed).**
+  * УТВЕРЖДЕНИЕ 2 (честный ПРОБЕЛ — компромисс энтропия–KL в такой формулировке ЛОЖЕН):
+  `KL(m‖q) ≤ δ ⟹ H(q) ≥ H(m) − δ` не верно в общем случае. Явный контрпример (двоичный алфавит): m =
+  (0.9, 0.1), q = (0.99, 0.01): KL(m‖q) = 0.1445 ≤ δ, однако H(m) − δ = 0.1806 > H(q) = 0.0560.
+  Малая дивергенция ограничивает отношения правдоподобий там, где m имеет массу, но ученик всё же
+  может заострить хвост и потерять куда больше энтропии, чем δ: энтропия не липшицева по KL с
+  линейной скоростью (истинный модуль — Пинскер, сублинейный, а форма со сжатием Вассерштейна строго
+  сильнее). Что верно (доказано здесь как `entropy_kl_ce_identity`, мастер-тождество
+  `Hagi.Data/Distill` в H-форме): `CE_m(q) = H(m) + KL(m‖q)` — KL-сертификация в точности
+  ограничивает перекрёстную энтропию ученика относительно цели. Поэтому сохранение энтропии на шаг
+  входит как явная гипотеза hcert (усиление гарантии обучения h_emp_: не только KL ≤ δ, но и
+  энтропия в пределах δ) — результаты этого файла условны относительно неё, и это честная форма.
 
-* CLAIM 1 (theorem, `entropy_mix_ge`): entropy concavity —
-  `H(m_k) ≥ (1−ν)·H(p_k) + ν·H(p_data)`. Proved from the repo's
-  `kl_nonneg` (`Hagi.Data/DField`) via the Jensen–Shannon
-  identity `H(m) − (1−ν)H(p) − νH(q) = (1−ν)·KL(p‖m) + ν·KL(q‖m)`
-  (the same span-1 identity as `dfield_entropy_identity`).
+  * УТВЕРЖДЕНИЕ 3 (теорема, `distill_entropy_recurrence`, `entropy_floor`): при сертифицированных
+  шагах `H(p_T) ≥ (1−ν)^T·H(p_0) + (1−(1−ν)^T)·(H(p_data) − δ/ν)` — точная замкнутая форма
+  (геометрическая интерполяция между начальной энтропией и фиксированной точкой h − δ/ν отображения
+  x ↦ (1−ν)x + νh − δ; алгебра фиксированной точки: x* = (νh−δ)/ν = h − δ/ν ✓). С ростом T оценка
+  приближается к H(p_data) − δ/ν: ЭНТРОПИЙНЫЙ пол. При малом δ и фиксированном ν коллапс ниже пола
+  невозможен.
 
-* CLAIM 2 (honest GAP — the entropy–KL tradeoff is FALSE as
-  stated): `KL(m‖q) ≤ δ ⟹ H(q) ≥ H(m) − δ` does not hold in
-  general. Explicit counterexample (binary alphabet):
-  m = (0.9, 0.1), q = (0.99, 0.01): KL(m‖q) = 0.1445 ≤ δ, yet
-  H(m) − δ = 0.1806 > H(q) = 0.0560. A small divergence bounds
-  likelihood ratios where m has mass, but the student can still
-  sharpen the tail and lose far more entropy than δ — entropy
-  is not Lipschitz in KL at linear rate (the true modulus is
-  Pinsker/sub-linear, and the Wasserstein-contraction
-  form is strictly stronger). What IS true (proved here as
-  `entropy_kl_ce_identity`, the `Hagi.Data/Distill` master
-  identity in H-form): `CE_m(q) = H(m) + KL(m‖q)` — the KL
-  certification bounds the student's CROSS-entropy against the
-  target, exactly. Hence the per-step entropy preservation
-  enters as the explicit hypothesis hcert (a strengthening of
-  the h_emp_ training guarantee: not only KL ≤ δ but entropy
-  within δ) — this file's results are conditional on it, and
-  that is the honest form.
+  * УТВЕРЖДЕНИЕ 4 (теорема, `fresh_data_prevents_collapse`): инвариантная форма — если
+  `H(p_0) ≥ H(p_data) − δ/ν`, то энтропия остаётся выше `H(p_data) − δ/ν` на каждом поколении.
+  Равномерная ε-форма (`fresh_data_prevents_collapse_uniform`): при `δ ≤ ν·ε` и
+  `H(p_0) ≥ H(p_data) − ε` энтропия никогда не падает ниже `H(p_data) − ε`. Именно масса свежих
+  данных ν > 0 делает пол существующим: при ν = 0 константа пола δ/ν расходится и теорема пуста:
+  коллапс — это в точности протокол ν = 0.
 
-* CLAIM 3 (theorem, `distill_entropy_recurrence`,
-  `entropy_floor`): under the certified steps,
-  `H(p_T) ≥ (1−ν)^T·H(p_0) + (1−(1−ν)^T)·(H(p_data) − δ/ν)`
-  — the exact closed form (geometric interpolation between the
-  initial entropy and the fixed point h − δ/ν of
-  x ↦ (1−ν)x + νh − δ; fixed-point algebra:
-  x* = (νh−δ)/ν = h − δ/ν ✓). As T grows the bound approaches
-  H(p_data) − δ/ν: THE ENTROPY floor. With δ small and ν fixed,
-  collapse below the floor is impossible.
+**Открыто (отмечено, не доказано):** сжатие Вассерштейна отображения поколений с фиксированной
+точкой p*, удовлетворяющей H(p*) ≥ H(data) − ε, остаётся открытым; энтропийный пол только по
+KL-сертификации (замена hcert сублинейной поправкой типа Пинскера) остаётся открытым.
 
-* CLAIM 4 (theorem, `fresh_data_prevents_collapse`): the
-  invariant form — if `H(p_0) ≥ H(p_data) − δ/ν` then the
-  entropy stays above `H(p_data) − δ/ν` at every generation.
-  Uniform ε form (`fresh_data_prevents_collapse_uniform`):
-  with `δ ≤ ν·ε` and `H(p_0) ≥ H(p_data) − ε`, entropy never
-  falls below `H(p_data) − ε`. The fresh-data mass ν > 0 is
-  what makes the floor exist: at ν = 0 the floor constant
-  δ/ν diverges and the theorem is vacuous — collapse is exactly
-  the ν = 0 protocol.
 
-**Open (flagged, not proved):** Wasserstein contraction of the
-Wasserstein contraction of the generation map with fixed point
-p* satisfying H(p*) ≥ H(data) − ε — stays open; the
-KL-certification-only entropy floor (replacing hcert by a
-Pinsker-type sub-linear correction) stays open.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 -/
 
 open Finset
@@ -84,7 +84,7 @@ namespace Hagi.Data
 section DistillRecursion
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-/-- Bridge: entDef = Information.shannon. -/
+/-- Мост: entDef = Information.shannon. -/
 theorem entDef_eq_shannon (p : V → ℝ) :
     Hagi.Prelude.entDef p = Hagi.Information.shannon p := by
   simp [Hagi.Prelude.entDef, Hagi.Information.shannon, Real.negMulLog]
@@ -92,13 +92,13 @@ theorem entDef_eq_shannon (p : V → ℝ) :
 
 
 
-/-- The recursive-distillation training target: the previous
-model's distribution blended with the fresh-data mass ν:
-`m = (1−ν)·p + ν·d`. The anti-collapse anchor. -/
+/-- Обучающая цель рекурсивной дистилляции: распределение предыдущей модели, смешанное с массой
+свежих данных ν: `m = (1−ν)·p + ν·d`. Якорь против коллапса.
+ -/
 def freshMix (ν : ℝ) (p d : V → ℝ) : V → ℝ :=
   fun v => (1 - ν) * p v + ν * d v
 
-/-! ### The mixture: positivity and normalization -/
+/-! ### Смесь: положительность и нормировка -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
@@ -123,18 +123,18 @@ theorem freshMix_sum_one (ν : ℝ) (p d : V → ℝ)
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hsp, hsd]
   ring
 
-/-! ### CLAIM 1: entropy concavity of the mixture -/
+/-! ### УТВЕРЖДЕНИЕ 1: вогнутость энтропии смеси -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Entropy concavity (CLAIM 1, theorem).** The training
-target's entropy is at least the weighted entropies:
-`H((1−ν)p + νd) ≥ (1−ν)·H(p) + ν·H(d)`. Entropy is gained by
-mixing — the fresh-data blend RAISES the target entropy above
-the model's, which is the whole anti-collapse mechanism.
-Engine: the Jensen–Shannon identity (the mixture entropy minus
-the weighted parts equals the weighted KLs to the mixture,
-each nonneg by `kl_nonneg`). -/
+/-- **Вогнутость энтропии (УТВЕРЖДЕНИЕ 1, теорема).** Энтропия обучающей цели не меньше взвешенных
+энтропий: `H((1−ν)p + νd) ≥ (1−ν)·H(p) + ν·H(d)`. Энтропия выигрывается смешиванием: примесь свежих
+данных ПОДНИМАЕТ энтропию цели выше энтропии модели — в этом весь механизм против коллапса.
+Механизм: тождество Дженсена–Шеннона (энтропия смеси минус взвешенные части равна взвешенным KL до
+смеси, каждое неотрицательно по `kl_nonneg`).
+
+
+ -/
 theorem entropy_mix_ge (ν : ℝ) (p d : V → ℝ)
     (hν : 0 ≤ ν) (hν1 : ν ≤ 1)
     (hp : ∀ v, 0 < p v) (hd : ∀ v, 0 < d v)
@@ -197,21 +197,21 @@ theorem entropy_mix_ge (ν : ℝ) (p d : V → ℝ)
   rw [hcomb] at hwnn
   linarith
 
-/-! ### CLAIM 2 (the honest form): the true entropy–KL identity -/
+/-! ### УТВЕРЖДЕНИЕ 2 (честная форма): истинное тождество энтропия–KL -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The true entropy–KL identity (CLAIM 2, honest form).**
-The student's cross-entropy against the target is EXACTLY the
-target entropy plus the divergence:
-`CE_m(q) = H(m) + KL(m‖q)` — the `Hagi.Data/Distill` master
-identity `teacher_generated_identity` restated with the canonical
-`Hagi.Prelude.entDef` definition of entropy. This is what the h_emp_ KL certification
-`KL(m‖q) ≤ δ` really buys: `CE_m(q) ≤ H(m) + δ`. It does not
-buy `H(q) ≥ H(m) − δ` (that direction is FALSE — see the module
-docstring for the explicit counterexample), so the per-step
-entropy preservation is carried below as the explicit
-hypothesis hcert. -/
+/-- **Истинное тождество энтропия–KL (УТВЕРЖДЕНИЕ 2, честная форма).** Перекрёстная энтропия ученика
+относительно цели — В ТОЧНОСТИ энтропия цели плюс дивергенция: `CE_m(q) = H(m) + KL(m‖q)` —
+мастер-тождество `Hagi.Data/Distill` `teacher_generated_identity`, переформулированное с
+каноническим определением энтропии `Hagi.Prelude.entDef`. Вот что на самом деле даёт KL-сертификация
+h_emp_ `KL(m‖q) ≤ δ`: `CE_m(q) ≤ H(m) + δ`. Она не даёт `H(q) ≥ H(m) − δ` (это направление ЛОЖНО —
+явный контрпример см. в docstring модуля), поэтому сохранение энтропии на шаг ниже несётся как явная
+гипотеза hcert.
+
+
+
+ -/
 theorem entropy_kl_ce_identity (m q : V → ℝ)
     (hm : ∀ v, 0 < m v) (hq : ∀ v, 0 < q v) :
     crossEntropy m q = Hagi.Prelude.entDef m + Hagi.Prelude.klDef m q := by
@@ -221,21 +221,21 @@ theorem entropy_kl_ce_identity (m q : V → ℝ)
   simp only [Hagi.Prelude.entDef] at h ⊢
   linarith
 
-/-! ### The certified step -/
+/-! ### Сертифицированный шаг -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The per-generation entropy inequality (CLAIM 1 + the
-certified step).** If generation k+1's entropy is certified
-within δ of its training target's (the hcert hypothesis — the
-honest strengthening of the h_emp_ KL guarantee; see
-`entropy_kl_ce_identity` for why KL alone does not suffice),
-then
+/-- **Неравенство энтропии на поколение (УТВЕРЖДЕНИЕ 1 + сертифицированный шаг).** Если энтропия
+поколения k+1 сертифицирована в пределах δ от энтропии его обучающей цели (гипотеза hcert — честное
+усиление KL-гарантии h_emp_; почему одного KL недостаточно, см. `entropy_kl_ce_identity`), то
 
 `H(p_{k+1}) ≥ (1−ν)·H(p_k) + ν·H(p_data) − δ` —
 
-fresh data pulls the entropy floor up by ν·(H(data) − H(p_k)),
-the distillation error pulls it down by at most δ. -/
+свежие данные тянут энтропийный пол вверх на ν·(H(data) − H(p_k)), а ошибка дистилляции тянет его
+вниз не более чем на δ.
+
+
+ -/
 theorem distill_step_entropy (pNext pK d : V → ℝ) (ν δ : ℝ)
     (hν : 0 ≤ ν) (hν1 : ν ≤ 1)
     (hp : ∀ v, 0 < pK v) (hd : ∀ v, 0 < d v)
@@ -247,24 +247,24 @@ theorem distill_step_entropy (pNext pK d : V → ℝ) (ν δ : ℝ)
   have hmix := entropy_mix_ge ν pK d hν hν1 hp hd hsp hsd
   linarith
 
-/-! ### CLAIM 3: the closed-form recursive floor -/
+/-! ### УТВЕРЖДЕНИЕ 3: замкнутая форма рекурсивного пола -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The recursive entropy floor (CLAIM 3, main theorem).**
-For a generation sequence p_k where every step is certified
-(each generation's entropy within δ of its fresh-mix target),
-the exact closed form holds for every horizon T:
+/-- **Рекурсивный энтропийный пол (УТВЕРЖДЕНИЕ 3, основная теорема).** Для последовательности
+поколений p_k, где каждый шаг сертифицирован (энтропия каждого поколения в пределах δ от его цели со
+свежей смесью), для любого горизонта T верна точная замкнутая форма:
 
 `H(p_T) ≥ (1−ν)^T · H(p_0) + (1 − (1−ν)^T) · (H(p_data) − δ/ν)`.
 
-Solving x_{k+1} = (1−ν)x_k + νh − δ (h = H(p_data)): the fixed
-point is h − δ/ν and the solution is the geometric
-interpolation between H(p_0) and the fixed point. As T → ∞ the
-weight (1−ν)^T → 0 and the floor approaches H(p_data) − δ/ν:
-with δ small and ν fixed, the entropy CANNOT collapse below the
-floor — model collapse is impossible under certified recursive
-self-distillation with fresh data. -/
+Решение x_{k+1} = (1−ν)x_k + νh − δ (h = H(p_data)): фиксированная точка равна h − δ/ν, а решение —
+геометрическая интерполяция между H(p_0) и фиксированной точкой. При T → ∞ вес (1−ν)^T → 0, и пол
+приближается к H(p_data) − δ/ν: при малом δ и фиксированном ν энтропия НЕ МОЖЕТ коллапсировать ниже
+пола — коллапс модели невозможен при сертифицированной рекурсивной самодистилляции со свежими
+данными.
+
+
+ -/
 theorem distill_entropy_recurrence (p : ℕ → V → ℝ) (d : V → ℝ) (ν δ : ℝ)
     (hν : 0 < ν) (hν1 : ν ≤ 1) (_hδ : 0 ≤ δ)
     (hp : ∀ k v, 0 < p k v) (hd : ∀ v, 0 < d v)
@@ -302,16 +302,16 @@ theorem distill_entropy_recurrence (p : ℕ → V → ℝ) (d : V → ℝ) (ν �
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The entropy floor, asymptotic form (CLAIM 3).** The same
-closed form rewritten as "floor minus an exponentially
-vanishing correction":
+/-- **Энтропийный пол, асимптотическая форма (УТВЕРЖДЕНИЕ 3).** Та же замкнутая форма, переписанная
+как «пол минус экспоненциально исчезающая поправка»:
 
 `H(p_T) ≥ (H(p_data) − δ/ν) − (1−ν)^T · ((H(p_data) − δ/ν) − H(p_0))`.
 
-The distance from the floor H(p_data) − δ/ν contracts by the
-factor (1−ν) < 1 per generation: the floor is approached
-exponentially fast, and the correction's sign depends only on
-whether the initial entropy starts above or below the floor. -/
+Расстояние до пола H(p_data) − δ/ν сжимается в (1−ν) < 1 раз за поколение: пол достигается
+экспоненциально быстро, а знак поправки зависит лишь от того, выше или ниже пола стартует начальная
+энтропия.
+
+ -/
 theorem entropy_floor (p : ℕ → V → ℝ) (d : V → ℝ) (ν δ : ℝ)
     (hν : 0 < ν) (hν1 : ν ≤ 1) (hδ : 0 ≤ δ)
     (hp : ∀ k v, 0 < p k v) (hd : ∀ v, 0 < d v)
@@ -329,20 +329,20 @@ theorem entropy_floor (p : ℕ → V → ℝ) (d : V → ℝ) (ν δ : ℝ)
     ring
   linarith [hr, hring]
 
-/-! ### CLAIM 4: fresh data prevents collapse -/
+/-! ### УТВЕРЖДЕНИЕ 4: свежие данные предотвращают коллапс -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Fresh data prevents collapse (CLAIM 4, the invariant
-form).** If the initial entropy is at or above the floor
-`H(p_0) ≥ H(p_data) − δ/ν`, then the entropy stays above the
-floor at every generation — forever, uniformly in T. The
-correction term in `entropy_floor` is then non-positive and
-drops out. With δ small and ν fixed, collapse below
-H(p_data) − δ/ν is impossible: the fresh-data mass ν is the
-anti-collapse knob (at ν = 0 the floor constant δ/ν diverges
-and the statement is vacuous — collapse IS the ν = 0
-protocol). -/
+/-- **Свежие данные предотвращают коллапс (УТВЕРЖДЕНИЕ 4, инвариантная форма).** Если начальная
+энтропия не ниже пола `H(p_0) ≥ H(p_data) − δ/ν`, то энтропия остаётся выше пола на каждом поколении
+— навсегда, равномерно по T. Поправка в `entropy_floor` тогда неположительна и выпадает. При малом δ
+и фиксированном ν коллапс ниже H(p_data) − δ/ν невозможен: масса свежих данных ν — рычаг против
+коллапса (при ν = 0 константа пола δ/ν расходится, и утверждение пусто: коллапс — это и есть
+протокол ν = 0).
+
+
+
+ -/
 theorem fresh_data_prevents_collapse (p : ℕ → V → ℝ) (d : V → ℝ) (ν δ : ℝ)
     (hν : 0 < ν) (hν1 : ν ≤ 1) (hδ : 0 ≤ δ)
     (hp : ∀ k v, 0 < p k v) (hd : ∀ v, 0 < d v)
@@ -362,13 +362,13 @@ theorem fresh_data_prevents_collapse (p : ℕ → V → ℝ) (d : V → ℝ) (ν
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Fresh data prevents collapse, uniform ε form (CLAIM 4).**
-With the certified error δ at most ν·ε and the initial entropy
-at least H(p_data) − ε, the entropy never falls below
-H(p_data) − ε — a UNIFORM floor for all generations. Since
-δ/ν ≤ ε, the floor H(p_data) − δ/ν dominates H(p_data) − ε:
-any ε-prevention budget ε is met by certified training with
-error δ ≤ ν·ε. -/
+/-- **Свежие данные предотвращают коллапс, равномерная ε-форма (УТВЕРЖДЕНИЕ 4).** При
+сертифицированной ошибке δ не более ν·ε и начальной энтропии не меньше H(p_data) − ε энтропия
+никогда не падает ниже H(p_data) − ε — РАВНОМЕРНЫЙ пол для всех поколений. Так как δ/ν ≤ ε, пол
+H(p_data) − δ/ν доминирует над H(p_data) − ε: любой бюджет предотвращения ε достигается
+сертифицированным обучением с ошибкой δ ≤ ν·ε.
+
+ -/
 theorem fresh_data_prevents_collapse_uniform (p : ℕ → V → ℝ) (d : V → ℝ)
     (ν δ ε : ℝ)
     (hν : 0 < ν) (hν1 : ν ≤ 1) (hδ : 0 ≤ δ) (_hε : 0 ≤ ε)

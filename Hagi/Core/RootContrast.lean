@@ -8,22 +8,22 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# RootContrast: the lossless hierarchical channel root ⊕ contrast
+# RootContrast: иерархический канал root ⊕ contrast без потерь
 
-The root/contrast split: `rootPart x` is the constant mean
-family, `contrastPart x = x - rootPart x` the centered part.
+Разбиение на root и contrast: `rootPart x` — постоянное семейство
+средних, `contrastPart x = x - rootPart x` — центрированная часть.
 
 * T1 (`root_idem`, `contrast_zero_sum`, `contrast_of_root`,
   `root_contrast_orth_total`, `root_contrast_pythagoras`) —
-  the split is a lossless pair of complementary projections:
-  root idempotent, contrast zero-sum, parts orthogonal, energy
-  splits exactly (Pythagoras).
-* T2 (`filter_partition_sum`, `highway_gain_identity`) — the
-  highway's advantage over root-only at the same rank budget
-  is exactly the captured contrast energy
+  разбиение — пара дополнительных проекций без потерь:
+  root идемпотентен, contrast с нулевой суммой, части ортогональны, энергия
+  делится точно (Пифагор).
+* T2 (`filter_partition_sum`, `highway_gain_identity`) —
+  преимущество highway над только-root при том же бюджете ранга
+  равно в точности захваченной энергии contrast
   `∑_{j < r_c} s j ^ 2`.
-* `rhoCaptured` / `rhoTail` / `rho_partition` — the captured
-  and tail fractions of the contrast spectral energy sum to 1.
+* `rhoCaptured` / `rhoTail` / `rho_partition` — захваченная
+  и хвостовая доли спектральной энергии contrast в сумме дают 1.
 -/
 
 open Finset InnerProductSpace Real
@@ -34,17 +34,17 @@ section T1
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The root component: the constant mean family (the
-block (1/n)·J⊗I acting on x). -/
+/-- Компонента root: постоянное семейство средних (блок
+(1/n)·J⊗I, действующий на x). -/
 noncomputable def rootPart {n : ℕ} (x : Fin n → V) : Fin n → V :=
   fun _ => (1/(n:ℝ)) • ∑ i, x i
 
-/-- The contrast component: x minus its root (the centered
-family — sum zero). -/
+/-- Компонента contrast: x минус его root (центрированное
+семейство — сумма нуль). -/
 noncomputable def contrastPart {n : ℕ} (x : Fin n → V) : Fin n → V :=
   fun i => x i - rootPart x i
 
-/-- The root's defining sum property: Σ rootPart = Σ x. -/
+/-- Определяющее свойство суммы для root: Σ rootPart = Σ x. -/
 theorem root_sum_eq {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     ∑ i, rootPart x i = ∑ i, x i := by
   have hne : ((n:ℝ)) ≠ 0 := by positivity
@@ -57,8 +57,8 @@ theorem root_sum_eq {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
   field_simp
   simp
 
-/-- **T1a — root idempotence**: root(root x) = root x — the
-root projection. -/
+/-- **T1a — идемпотентность root**: root(root x) = root x —
+проекция на root. -/
 theorem root_idem {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     rootPart (rootPart x) = rootPart x := by
   have hne : ((n:ℝ)) ≠ 0 := by positivity
@@ -71,12 +71,12 @@ theorem root_idem {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
   congr 1
   field_simp
 
-/-- **T1b — the contrast centers**: Σ contrastPart = 0. -/
+/-- **T1b — contrast центрирует**: Σ contrastPart = 0. -/
 theorem contrast_zero_sum {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     ∑ i, contrastPart x i = 0 := by
   simp only [contrastPart, Finset.sum_sub_distrib, root_sum_eq hn, sub_self]
 
-/-- **T1c — contrast kills root**: contrast(root x) = 0. -/
+/-- **T1c — contrast убивает root**: contrast(root x) = 0. -/
 theorem contrast_of_root {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     contrastPart (rootPart x) = 0 := by
   have h := root_idem hn x
@@ -84,8 +84,8 @@ theorem contrast_of_root {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
   simp only [contrastPart, h, sub_self]
   rfl
 
-/-- **T1d — total orthogonality**: Σᵢ⟨root_i, contrast_i⟩ = 0
-(the root constant μ paired against the zero-sum contrast). -/
+/-- **T1d — полная ортогональность**: Σᵢ⟨root_i, contrast_i⟩ = 0
+(константа root μ в паре с contrast нулевой суммы). -/
 theorem root_contrast_orth_total {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     ∑ i, ⟪rootPart x i, contrastPart x i⟫_ℝ = 0 := by
   have hconst : ∀ i, rootPart x i = rootPart x (⟨0, hn⟩ : Fin n) := fun i => rfl
@@ -95,9 +95,9 @@ theorem root_contrast_orth_total {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
       (rootPart x (⟨0, hn⟩ : Fin n))]
   rw [contrast_zero_sum hn x, inner_zero_left]
 
-/-- **T1e — the energy split (Pythagoras)**: Σ‖xᵢ‖² =
-Σ‖root‖² + Σ‖contrast‖² — the (z_root, z_contrast) pair is
-LOSSLESS: no information destroyed by the split. -/
+/-- **T1e — разложение энергии (Пифагор)**: Σ‖xᵢ‖² =
+Σ‖root‖² + Σ‖contrast‖² — пара (z_root, z_contrast)
+БЕЗ ПОТЕРЬ: разбиение не разрушает информацию. -/
 theorem root_contrast_pythagoras {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     (∑ i, ‖x i‖^2) = (∑ i, ‖rootPart x i‖^2) + (∑ i, ‖contrastPart x i‖^2) := by
   have hsum : ∑ i, ⟪rootPart x i, contrastPart x i⟫_ℝ = 0 :=
@@ -131,8 +131,8 @@ end T1
 
 section T2
 
-/-- The finite-spectrum partition: the captured (j < r) and
-the tail (r ≤ j) parts sum to the total. -/
+/-- Разбиение конечного спектра: захваченная (j < r) и
+хвостовая (r ≤ j) части в сумме дают целое. -/
 theorem filter_partition_sum (m : ℕ) (s : ℕ → ℝ) (r : ℕ) :
     (∑ j ∈ (Finset.range m).filter (fun j => j < r), s j^2)
       + (∑ j ∈ (Finset.range m).filter (fun j => r ≤ j), s j^2)
@@ -148,10 +148,10 @@ theorem filter_partition_sum (m : ℕ) (s : ℕ → ℝ) (r : ℕ) :
     rw [heq] at ha
     omega
 
-/-- The highway gain identity: the root-only error
-`E_root r_root + ∑ s j ^ 2` minus the highway error
-`E_root r_root + tail(r_c)` equals exactly the captured
-contrast energy `∑_{j < r_c} s j ^ 2`. -/
+/-- Тождество выигрыша highway: ошибка только-root
+`E_root r_root + ∑ s j ^ 2` минус ошибка highway
+`E_root r_root + tail(r_c)` равна в точности захваченной
+энергии contrast `∑_{j < r_c} s j ^ 2`. -/
 theorem highway_gain_identity (m : ℕ) (s : ℕ → ℝ) (E_root : ℕ → ℝ)
     (r_root r_c : ℕ)
     -- E_root: the root block's own best-approx error (measured input)
@@ -167,19 +167,19 @@ end T2
 
 section RhoDefs
 
-/-- The contrast spectral energy captured by rank r
-(normalized). -/
+/-- Спектральная энергия contrast, захваченная рангом r
+(нормированная). -/
 noncomputable def rhoCaptured (m : ℕ) (s : ℕ → ℝ) (r : ℕ) : ℝ :=
   (∑ j ∈ (Finset.range m).filter (fun j => j < r), s j^2)
     / (∑ j ∈ Finset.range m, s j^2)
 
-/-- The contrast spectral TAIL fraction at rank r (the
-uncaptured remainder). -/
+/-- Доля ХВОСТА спектра contrast на ранге r
+(незахваченный остаток). -/
 noncomputable def rhoTail (m : ℕ) (s : ℕ → ℝ) (r : ℕ) : ℝ :=
   (∑ j ∈ (Finset.range m).filter (fun j => r ≤ j), s j^2)
     / (∑ j ∈ Finset.range m, s j^2)
 
-/-- The two normalized fractions sum to one:
+/-- Две нормированные доли в сумме дают единицу:
 `rhoCaptured m s r + rhoTail m s r = 1`. -/
 theorem rho_partition (m : ℕ) (s : ℕ → ℝ) (r : ℕ)
     (hpos : (0:ℝ) < ∑ j ∈ Finset.range m, s j^2) :

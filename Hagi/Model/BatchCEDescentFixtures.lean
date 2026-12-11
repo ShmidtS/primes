@@ -3,9 +3,9 @@ import Hagi.Probability.FiniteFamilyConfidenceEmpirical
 import Hagi.Model.BatchCEDescent
 
 /-!
-# BatchCEDescentFixtures
+# Фиксаторы BatchCEDescentFixtures
 
-Concrete `mixedFeatures`/`sameZeroLabels` algebraic probes: cancellation, zero alignment, preserved batch loss, and positive sameZero descent.
+Пробы `mixedFeatures`/`sameZeroLabels`: сокращение, нулевое выравнивание, сохранение loss, спуск.
 -/
 
 set_option relaxedAutoImplicit false
@@ -15,14 +15,14 @@ open InnerProductSpace
 
 namespace Hagi.Model.BatchCEDescent
 
-/-- Two copies of identity features, used only as a finite algebraic probe. -/
+/-- Две копии единичных признаков, только как конечная алгебраическая проба. -/
 abbrev mixedFeatures : Fin 2 → Matrix (Fin 2) (Fin 2) ℝ := fun _ => 1
 
-/-- The genuinely mixed-label sample `[0, 1]`, not a same-label witness. -/
+/-- Подлинно смешанная по меткам выборка `[0, 1]`, а не свидетель с общими метками. -/
 def mixedLabels : Fin 2 → Fin 2 := fun i => if i = 0 then 0 else 1
 
-/-- Empty batches have raw loss and all coefficients zero by Lean's division
-convention; they are not included in the positive-range descent statement. -/
+/-- У пустых батчей raw loss и все коэффициенты равны нулю по соглашению Lean о
+делении; они не входят в утверждение о спуске при положительном диапазоне. -/
 theorem empty_batch_convention {V : Type} [Fintype V] {d : ℕ}
     (X : Fin 0 → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin 0 → V) :
@@ -40,7 +40,7 @@ theorem empty_batch_convention {V : Type} [Fintype V] {d : ℕ}
   · exact batchSafeStep_of_rangeSquare_eq_zero X θ y hR
   · exact batchNextParameters_eq_of_rangeSquare_eq_zero X θ y hR
 
-/-- At zero parameters the two own directions cancel exactly. -/
+/-- При нулевых параметрах два собственных направления в точности сокращаются. -/
 theorem mixed_own_directions_cancel :
     ceDirection (mixedFeatures 0) 0 (mixedLabels 0) +
       ceDirection (mixedFeatures 1) 0 (mixedLabels 1) = 0 := by
@@ -51,7 +51,7 @@ theorem mixed_own_directions_cancel :
       ceResidual, ceLogits, Hagi.Prelude.softDef,
       Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- The common mean direction, rather than the own directions, is zero. -/
+/-- Нулём является общее среднее направление, а не собственные направления. -/
 theorem mixed_meanDirection_eq_zero :
     batchMeanDirection mixedFeatures 0 mixedLabels = 0 := by
   apply PiLp.ext
@@ -67,8 +67,8 @@ theorem mixed_alignment_eq_zero :
     residualTranspose, ceResidual, ceLogits, Hagi.Prelude.softDef,
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- The arithmetic mean of squared ranges is zero because the common direction
-is zero, not because each own residual gradient was zero. -/
+/-- Среднее арифметическое квадратов диапазонов равно нулю потому, что общее
+направление равно нулю, а не потому, что каждый остаточный градиент был нулём. -/
 theorem mixed_rangeSquare_eq_zero :
     batchRangeSquare mixedFeatures 0 mixedLabels = 0 := by
   simp [batchRangeSquare, dirRange, ceLogits, mixed_meanDirection_eq_zero,
@@ -82,7 +82,7 @@ theorem mixed_nextParameters_eq_zero :
     batchNextParameters mixedFeatures 0 mixedLabels = 0 :=
   batchNextParameters_eq_of_rangeSquare_eq_zero _ _ _ mixed_rangeSquare_eq_zero
 
-/-- Every initial two-class CE is exactly `log 2`. -/
+/-- Каждый начальный двухклассовый CE в точности равен `log 2`. -/
 theorem identity_CE_zero_parameters (t : Fin 2) :
     Hagi.ceOneHot t (ceLogits (1 : Matrix (Fin 2) (Fin 2) ℝ) 0) =
       Real.log 2 := by
@@ -90,7 +90,7 @@ theorem identity_CE_zero_parameters (t : Fin 2) :
     norm_num [ceLogits, Hagi.ceOneHot, Hagi.Core.lse, Matrix.mulVec,
       dotProduct, Fin.sum_univ_two]
 
-/-- The mixed-label mean stays exactly `log 2` after the common safe update. -/
+/-- Среднее по смешанным меткам остаётся в точности `log 2` после общего безопасного шага. -/
 theorem mixed_batchLoss_before_eq_log_two :
     batchLoss mixedFeatures 0 mixedLabels = Real.log 2 := by
   norm_num [batchLoss, Hagi.Probability.FiniteFamilyConfidence.empiricalMean,
@@ -109,7 +109,7 @@ theorem mixed_batchLoss_preserved :
       mixedLabels = batchLoss mixedFeatures 0 mixedLabels :=
   batchLoss_batchNext_eq_of_rangeSquare_eq_zero _ _ _ mixed_rangeSquare_eq_zero
 
-/-- The previous target-zero safe step is still a nonzero parameter update. -/
+/-- Прежний безопасный шаг с нулевой целью — по-прежнему ненулевое обновление параметров. -/
 theorem old_target_zero_next :
     ceNextParameters (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0
         (safeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0) =
@@ -122,8 +122,8 @@ theorem old_target_zero_next :
       ceLogits, Hagi.Prelude.softDef, Matrix.mulVec,
       dotProduct, Fin.sum_univ_two]
 
-/-- The old one-target update raises the mixed-label raw arithmetic mean,
-exactly the failure avoided by zeroing the common-direction step. -/
+/-- Прежнее обновление с одной целью увеличивает среднее арифметическое raw loss по
+смешанным меткам — ровно тот сбой, которого избегает обнуление общего направления. -/
 theorem old_singleTarget_mixed_increases :
     batchLoss mixedFeatures 0 mixedLabels <
       batchLoss mixedFeatures
@@ -142,9 +142,9 @@ theorem old_singleTarget_mixed_increases :
   have hlog := Real.log_lt_log (by norm_num : (0 : ℝ) < 2) hsum
   linarith
 
-/-- A second same-label two-sample probe makes the strict-batch theorem
-explicitly nonvacuous; it is additional to, not a replacement for, the mixed
-zero-direction counterexample above. -/
+/-- Вторая проба на двух образцах с общими метками делает теорему о строгом батче
+явно непустой; она дополняет, а не заменяет приведённый выше контрпример со
+смешанным нулевым направлением. -/
 def sameZeroLabels : Fin 2 → Fin 2 := fun _ => 0
 
 theorem sameZero_alignment :
@@ -190,7 +190,7 @@ theorem sameZero_batchLoss_after_lt_log_two :
   rw [← sameZero_batchLoss_before]
   exact sameZero_batchLoss_descent
 
-/-! The common half-margin window is computed before any optional cap. -/
+/-! Общее окно полуотступа вычисляется до любого необязательного ограничения. -/
 
 
 end Hagi.Model.BatchCEDescent

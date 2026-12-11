@@ -27,7 +27,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetAsym
 
-Two-sample asymmetric CE guard comparison fixtures..
+Фикстуры для сравнения двухвыборочного асимметричного CE-гейта..
 -/
 
 set_option relaxedAutoImplicit false
@@ -39,20 +39,20 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-! ## A two-sample asymmetric CE guard comparison -/
+/-! ## Сравнение двухвыборочного асимметричного CE-гейта -/
 
 open InnerProductSpace
 
-/-- Two samples whose target-zero feature rows are respectively `(1,1)` and
-`(1,3)`; both target-one rows are zero. -/
+/-- Два образца, строки признаков при нулевой цели которых равны `(1,1)` и
+`(1,3)` соответственно; обе строки при единичной цели нулевые. -/
 abbrev asymmetricFeatures : Fin 2 → Matrix (Fin 2) (Fin 2) ℝ :=
   fun b v j => if v = 0 then
     (if j = 0 then 1 else if b = 0 then 1 else 3) else 0
 
-/-- The two supplied labels are zero and one respectively. -/
+/-- Две заданные метки равны нулю и единице соответственно. -/
 def asymmetricLabels : Fin 2 → Fin 2 := fun b => if b = 0 then 0 else 1
 
-/-- First coordinate of the first raw residual gradient at zero weights. -/
+/-- Первая координата первого сырого градиента остатка при нулевых весах. -/
 theorem asymmetric_residualGradient_zero_zero :
     (batchResidualGradient (asymmetricFeatures 0)
       (coreParameters identityInitialState) (asymmetricLabels 0)).ofLp 0 = -1 / 2 := by
@@ -62,7 +62,7 @@ theorem asymmetric_residualGradient_zero_zero :
     ceLogits, Hagi.Prelude.softDef, Matrix.mulVec, dotProduct,
     Fin.sum_univ_two, smul_eq_mul]
 
-/-- Second coordinate of the first raw residual gradient at zero weights. -/
+/-- Вторая координата первого сырого градиента остатка при нулевых весах. -/
 theorem asymmetric_residualGradient_zero_one :
     (batchResidualGradient (asymmetricFeatures 0)
       (coreParameters identityInitialState) (asymmetricLabels 0)).ofLp 1 = -1 / 2 := by
@@ -72,7 +72,7 @@ theorem asymmetric_residualGradient_zero_one :
     ceLogits, Hagi.Prelude.softDef, Matrix.mulVec, dotProduct,
     Fin.sum_univ_two, smul_eq_mul]
 
-/-- First coordinate of the second raw residual gradient at zero weights. -/
+/-- Первая координата второго сырого градиента остатка при нулевых весах. -/
 theorem asymmetric_residualGradient_one_zero :
     (batchResidualGradient (asymmetricFeatures 1)
       (coreParameters identityInitialState) (asymmetricLabels 1)).ofLp 0 = 1 / 2 := by
@@ -82,7 +82,7 @@ theorem asymmetric_residualGradient_one_zero :
     ceLogits, Hagi.Prelude.softDef, Matrix.mulVec, dotProduct,
     Fin.sum_univ_two, smul_eq_mul]
 
-/-- Second coordinate of the second raw residual gradient at zero weights. -/
+/-- Вторая координата второго сырого градиента остатка при нулевых весах. -/
 theorem asymmetric_residualGradient_one_one :
     (batchResidualGradient (asymmetricFeatures 1)
       (coreParameters identityInitialState) (asymmetricLabels 1)).ofLp 1 = 3 / 2 := by
@@ -92,7 +92,7 @@ theorem asymmetric_residualGradient_one_one :
     ceLogits, Hagi.Prelude.softDef, Matrix.mulVec, dotProduct,
     Fin.sum_univ_two, smul_eq_mul]
 
-/-- The common mean descent direction has zero first coordinate. -/
+/-- Общее среднее направление спуска имеет нулевую первую координату. -/
 theorem asymmetric_meanDirection_zero :
     (batchMeanDirection asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels).ofLp 0 = 0 := by
@@ -102,7 +102,7 @@ theorem asymmetric_meanDirection_zero :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     smul_eq_mul]
 
-/-- The common mean descent direction has second coordinate `-1/2`. -/
+/-- Общее среднее направление спуска имеет вторую координату `-1/2`. -/
 theorem asymmetric_meanDirection_one :
     (batchMeanDirection asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels).ofLp 1 = -1 / 2 := by
@@ -112,7 +112,7 @@ theorem asymmetric_meanDirection_one :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     smul_eq_mul]
 
-/-- The exact mean-residual alignment of the asymmetric fixture. -/
+/-- Точное выравнивание среднего остатка асимметричной фикстуры. -/
 theorem asymmetric_alignment : batchAlignment asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels = 1 / 4 := by
   change batchAlignment asymmetricFeatures 0 asymmetricLabels = 1 / 4
@@ -121,7 +121,7 @@ theorem asymmetric_alignment : batchAlignment asymmetricFeatures
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     smul_eq_mul]
 
-/-- The mean squared range along the actual common direction is five. -/
+/-- Средний квадратичный разброс вдоль реального общего направления равен пяти. -/
 theorem asymmetric_rangeSquare : batchRangeSquare asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels = 5 := by
   change batchRangeSquare asymmetricFeatures 0 asymmetricLabels = 5
@@ -130,7 +130,7 @@ theorem asymmetric_rangeSquare : batchRangeSquare asymmetricFeatures
     ceResidual, ceLogits, Hagi.Prelude.softDef,
     Matrix.mulVec, dotProduct, Fin.sum_univ_two, smul_eq_mul]
 
-/-- The mean raw residual has zero first coordinate. -/
+/-- Средний сырой остаток имеет нулевую первую координату. -/
 theorem asymmetric_meanResidualTranspose_zero :
     meanResidualTranspose asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels 0 = 0 := by
@@ -140,7 +140,7 @@ theorem asymmetric_meanResidualTranspose_zero :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     smul_eq_mul]
 
-/-- The mean raw residual has second coordinate `1/2`. -/
+/-- Средний сырой остаток имеет вторую координату `1/2`. -/
 theorem asymmetric_meanResidualTranspose_one :
     meanResidualTranspose asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels 1 = 1 / 2 := by
@@ -150,13 +150,13 @@ theorem asymmetric_meanResidualTranspose_one :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     smul_eq_mul]
 
-/-- The exact safe mean step computed from alignment and range is `1/5`. -/
+/-- Точный безопасный средний шаг, вычисленный из выравнивания и разброса, равен `1/5`. -/
 theorem asymmetric_safeStep : batchSafeStep asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels = 1 / 5 := by
   rw [batchSafeStep, asymmetric_rangeSquare, asymmetric_alignment]
   norm_num
 
-/-- The model-level mean successor has parameters `(0,-1/10)`. -/
+/-- Преемник на уровне модели по среднему имеет параметры `(0,-1/10)`. -/
 theorem asymmetric_nextParameters :
     batchNextParameters asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels =
@@ -176,20 +176,20 @@ theorem asymmetric_nextParameters :
     rw [asymmetric_meanDirection_one]
     norm_num
 
-/-- The actual canonical mean-gradient candidate for the asymmetric batch. -/
+/-- Реальный канонический кандидат по среднему градиенту для асимметричного батча. -/
 noncomputable def asymmetricMeanBatchStep : TrainState 2 0 0 0 0 :=
   batchTrainStep asymmetricFeatures asymmetricLabels identityInitialState
     (1 / 2) (1 / 4) none
 
-/-- The canonical guard candidate, rather than a replacement fabricated state,
-has parameters `(0,-1/10)`. -/
+/-- Канонический кандидат для гейта, а не сфабрикованное заменяющее состояние,
+имеет параметры `(0,-1/10)`. -/
 theorem coreParameters_asymmetricMeanBatchStep :
     coreParameters asymmetricMeanBatchStep =
       WithLp.toLp 2 (fun i : Fin 2 => if i = 0 then 0 else -1 / 10) := by
   rw [asymmetricMeanBatchStep, coreParameters_batchTrainStep]
   exact asymmetric_nextParameters
 
-/-- Initially the first sample has the exact two-class loss `log 2`. -/
+/-- Изначально первый образец имеет точный loss для двух классов `log 2`. -/
 theorem batchSampleCE_asymmetric_initial_zero :
     batchSampleCE asymmetricFeatures asymmetricLabels 0 identityInitialState =
       Real.log 2 := by
@@ -197,8 +197,8 @@ theorem batchSampleCE_asymmetric_initial_zero :
     identityInitialState, coreParameters, ceLogits, Hagi.ceOneHot, Hagi.Core.lse,
     Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- After the actual mean step, the first sample's real natural-log CE is
-`log (1 + exp (1/10))`. -/
+/-- После реального среднего шага CE первого образца по натуральному логарифму
+равен `log (1 + exp (1/10))`. -/
 theorem batchSampleCE_asymmetricMeanBatchStep_zero :
     batchSampleCE asymmetricFeatures asymmetricLabels 0 asymmetricMeanBatchStep =
       Real.log (1 + Real.exp (1 / 10 : ℝ)) := by
@@ -212,7 +212,7 @@ theorem batchSampleCE_asymmetricMeanBatchStep_zero :
   rw [hexp, Real.log_mul (ne_of_gt (Real.exp_pos _)) (by positivity), Real.log_exp]
   ring_nf
 
-/-- The actual mean-gradient candidate strictly increases the first sample CE. -/
+/-- Реальный кандидат по среднему градиенту строго увеличивает CE первого образца. -/
 theorem batchSampleCE_asymmetricMeanBatchStep_zero_gt :
     batchSampleCE asymmetricFeatures asymmetricLabels 0 identityInitialState <
       batchSampleCE asymmetricFeatures asymmetricLabels 0 asymmetricMeanBatchStep := by
@@ -223,7 +223,7 @@ theorem batchSampleCE_asymmetricMeanBatchStep_zero_gt :
     Real.add_one_lt_exp (by norm_num)
   linarith
 
-/-- The second sample CE after the mean step has its exact logarithmic form. -/
+/-- CE второго образца после среднего шага имеет точную логарифмическую форму. -/
 theorem batchSampleCE_asymmetricMeanBatchStep_one :
     batchSampleCE asymmetricFeatures asymmetricLabels 1 asymmetricMeanBatchStep =
       Real.log (1 + Real.exp (-3 / 10 : ℝ)) := by
@@ -232,8 +232,8 @@ theorem batchSampleCE_asymmetricMeanBatchStep_one :
     Hagi.Core.lse, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   rw [add_comm]
 
-/-- The same mean candidate strictly decreases the second sample CE; this does
-not cancel the first sample's strict increase in the pointwise guard. -/
+/-- Тот же кандидат по среднему строго уменьшает CE второго образца; это
+не отменяет строгого роста CE первого образца в поточечном гейте. -/
 theorem batchSampleCE_asymmetricMeanBatchStep_one_lt :
     batchSampleCE asymmetricFeatures asymmetricLabels 1 asymmetricMeanBatchStep <
       batchSampleCE asymmetricFeatures asymmetricLabels 1 identityInitialState := by
@@ -248,26 +248,26 @@ theorem batchSampleCE_asymmetricMeanBatchStep_one_lt :
   have hexp : Real.exp (-3 / 10 : ℝ) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
   linarith
 
-/-- The exact common range is positive. -/
+/-- Точный общий разброс положителен. -/
 theorem asymmetricRangeSquare_pos :
     0 < batchRangeSquare asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels := by
   rw [asymmetric_rangeSquare]
   norm_num
 
-/-- Although the guard rejects the mean candidate, its actual batch-mean CE
-strictly decreases.  Mean descent does not imply componentwise descent. -/
+/-- Хотя гейт отклоняет кандидата по среднему, его реальный CE по среднему
+по батчу строго убывает. Спуск в среднем не влечёт спуска по каждой компоненте. -/
 theorem batchCEObjective_asymmetricMeanBatchStep_lt :
     batchCEObjective asymmetricFeatures asymmetricLabels asymmetricMeanBatchStep <
       batchCEObjective asymmetricFeatures asymmetricLabels identityInitialState :=
   batchCEObjective_batchTrainStep_lt asymmetricFeatures asymmetricLabels
     identityInitialState (1 / 2) (1 / 4) none asymmetricRangeSquare_pos
 
-/-- The common supplied cost is nonnegative and fits the initial budget two. -/
+/-- Общая заданная стоимость неотрицательна и укладывается в начальный бюджет, равный двум. -/
 alias asymmetric_cost_feasible := identityMinimumNormBatchStep_cost_feasible
 
-/-- The existing combined budget/pointwise guard vetoes the mean candidate and
-returns the complete old state, solely because sample zero's CE increases. -/
+/-- Существующий комбинированный гейт бюджет/поточечный отклоняет кандидата по среднему
+и возвращает полное старое состояние исключительно из-за роста CE образца с номером ноль. -/
 theorem budgetedParetoBatchTrainStep_asymmetric_eq_fallback :
     budgetedParetoBatchTrainStep asymmetricFeatures asymmetricLabels
       identityInitialState (1 / 2) (1 / 4) none = identityInitialState := by
@@ -277,7 +277,7 @@ theorem budgetedParetoBatchTrainStep_asymmetric_eq_fallback :
   have hgt := batchSampleCE_asymmetricMeanBatchStep_zero_gt
   exact (not_le_of_gt hgt) hle
 
-/-- The first raw residual gradient as an exact Euclidean vector. -/
+/-- Первый сырой градиент остатка как точный евклидов вектор. -/
 theorem asymmetric_rawGradient_zero :
     batchResidualGradient (asymmetricFeatures 0)
       (coreParameters identityInitialState) (asymmetricLabels 0) =
@@ -288,7 +288,7 @@ theorem asymmetric_rawGradient_zero :
   · exact asymmetric_residualGradient_zero_zero
   · exact asymmetric_residualGradient_zero_one
 
-/-- The second raw residual gradient as an exact Euclidean vector. -/
+/-- Второй сырой градиент остатка как точный евклидов вектор. -/
 theorem asymmetric_rawGradient_one :
     batchResidualGradient (asymmetricFeatures 1)
       (coreParameters identityInitialState) (asymmetricLabels 1) =
@@ -299,9 +299,9 @@ theorem asymmetric_rawGradient_one :
   · exact asymmetric_residualGradient_one_zero
   · exact asymmetric_residualGradient_one_one
 
-/-- Exact evaluation of the segment minimizer coefficient from the two real
-raw gradients: the difference is nonzero, its squared norm is five, and the
-required real inner product is `-3/2`. -/
+/-- Точное вычисление коэффициента минимизатора на отрезке по двум реальным
+сырым градиентам: разность ненулевая, квадрат её нормы равен пяти, а требуемое
+вещественное скалярное произведение равно `-3/2`. -/
 theorem asymmetric_segmentMinNormCoefficient :
     Hagi.Step.segmentMinNormCoefficient
       (batchResidualGradient (asymmetricFeatures 0)
@@ -340,7 +340,7 @@ theorem asymmetric_segmentMinNormCoefficient :
   rw [Hagi.Step.segmentMinNormCoefficient, ite_eq_right hd, hnorm, hinner]
   norm_num
 
-/-- The explicit segment minimum is the actual vector `(-1/5,1/10)`. -/
+/-- Явный минимум на отрезке — это реальный вектор `(-1/5,1/10)`. -/
 theorem asymmetric_segmentMinNorm :
     Hagi.Step.segmentMinNorm
       (batchResidualGradient (asymmetricFeatures 0)
@@ -354,8 +354,8 @@ theorem asymmetric_segmentMinNorm :
   intro j
   fin_cases j <;> norm_num
 
-/-- The selected two-sample convex-hull minimizer agrees with that explicit
-segment point by the existing pair theorem. -/
+/-- Выбранный минимизатор на выпуклой оболочке двух образцов совпадает
+с той явной точкой отрезка в силу существующей теоремы для пары. -/
 theorem batchGradientMinimizer_asymmetric :
     batchGradientMinimizer asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels =
@@ -363,7 +363,7 @@ theorem batchGradientMinimizer_asymmetric :
   rw [batchGradientMinimizer_pair]
   exact asymmetric_segmentMinNorm
 
-/-- The actual segment minimizer is nonzero by its first coordinate. -/
+/-- Реальный минимизатор на отрезке ненулевой в силу своей первой координаты. -/
 theorem batchGradientMinimizer_asymmetric_ne_zero :
     batchGradientMinimizer asymmetricFeatures
       (coreParameters identityInitialState) asymmetricLabels ≠ 0 := by
@@ -372,13 +372,13 @@ theorem batchGradientMinimizer_asymmetric_ne_zero :
   have hcoord := congrArg (fun z : EuclideanSpace ℝ (Fin 2) => z.ofLp 0) h
   norm_num at hcoord
 
-/-- The explicit pair-minimum candidate passed through the existing complete
-guard, with the same nonnegative affordable cost as the mean candidate. -/
+/-- Явный кандидат-минимум для пары, пропущенный через существующий полный гейт
+с той же неотрицательной допустимой стоимостью, что и кандидат по среднему. -/
 noncomputable def asymmetricPairMinimumNormBatchStep : TrainState 2 0 0 0 0 :=
   batchPairMinimumNormTrainStep asymmetricFeatures asymmetricLabels
     identityInitialState (1 / 2) (1 / 4) none
 
-/-- The existing pair guard genuinely accepts and executes `trainStep`. -/
+/-- Существующий гейт для пары действительно принимает и исполняет `trainStep`. -/
 theorem asymmetricPairMinimumNormBatchStep_eq_trainStep :
     asymmetricPairMinimumNormBatchStep =
       trainStep identityInitialState (batchPairMinimumNormTrainInput
@@ -387,8 +387,8 @@ theorem asymmetricPairMinimumNormBatchStep_eq_trainStep :
   batchPairMinimumNormTrainStep_of_active asymmetricFeatures asymmetricLabels
     identityInitialState (1 / 2) (1 / 4) none asymmetric_cost_feasible
 
-/-- Every supplied sample has strict real CE descent after the accepted pair
-step, inherited from the proved nonzero-minimizer safety theorem. -/
+/-- После принятого шага для пары каждый заданный образец имеет строгий спуск
+реального CE, унаследованный от доказанной теоремы безопасности при ненулевом минимизаторе. -/
 theorem batchSampleCE_asymmetricPairMinimumNormBatchStep_lt (b : Fin 2) :
     batchSampleCE asymmetricFeatures asymmetricLabels b
       asymmetricPairMinimumNormBatchStep <
@@ -397,7 +397,7 @@ theorem batchSampleCE_asymmetricPairMinimumNormBatchStep_lt (b : Fin 2) :
     asymmetricLabels identityInitialState (1 / 2) (1 / 4) none
     asymmetric_cost_feasible batchGradientMinimizer_asymmetric_ne_zero b
 
-/-- The accepted pair step also strictly decreases actual batch-mean CE. -/
+/-- Принятый шаг для пары также строго уменьшает реальный CE по среднему по батчу. -/
 theorem batchCEObjective_asymmetricPairMinimumNormBatchStep_lt :
     batchCEObjective asymmetricFeatures asymmetricLabels
       asymmetricPairMinimumNormBatchStep <
@@ -406,8 +406,8 @@ theorem batchCEObjective_asymmetricPairMinimumNormBatchStep_lt :
     asymmetricLabels identityInitialState (1 / 2) (1 / 4) none
     asymmetric_cost_feasible batchGradientMinimizer_asymmetric_ne_zero
 
-/-- Accepted pair execution records exactly its abstract supplied `opCost`;
-this is not a hardware or optimizer-work measurement. -/
+/-- Принятое исполнение для пары записывает в точности свою абстрактную заданную `opCost`;
+это не измерение работы оборудования или оптимизатора. -/
 theorem asymmetricPairMinimumNormBatchStep_flops :
     asymmetricPairMinimumNormBatchStep.res.flops =
       identityInitialState.res.flops + (1 / 2 : ℝ) :=
@@ -418,17 +418,17 @@ theorem asymmetricPairMinimumNormBatchStep_flops :
 
 
 /-!
-# Executed arithmetic-batch CE descent through the canonical trainStep
+# Исполненный спуск CE арифметического батча через канонический trainStep
 
-This module computes a common batch direction and safe step from actual current
-backbone weights and supplied feature/label maps, then executes the existing
-`State.trainStep`.  It proves that this executed update is the same
-`batchNextParameters` from `Model.BatchCEDescent`.
+Этот модуль вычисляет общее направление по батчу и безопасный шаг из реальных текущих
+весов магистрали и заданных отображений признаков/меток, затем исполняет `State.trainStep`.
+Он доказывает, что это обновление — то же `batchNextParameters` из `Model.BatchCEDescent`.
 
-Certificates concern the actual arithmetic-mean categorical cross-entropy on
-the supplied batch, not independent per-example descent, fresh held-out data,
-global convergence, or external quality telemetry.  Cost, risk and optional
-memory writes remain supplied logical inputs, not physical measurements.
+Сертификаты относятся к реальной категориальной кросс-энтропии по среднему
+арифметическому на заданном батче, а не к независимому спуску по каждому примеру,
+свежим отложенным данным, глобальной сходимости или внешней телеметрии качества.
+Стоимость, риск и необязательные записи в память остаются заданными логическими
+входами, а не физическими измерениями.
 -/
 
 namespace Hagi.Contracts.BatchCEStepCertificate

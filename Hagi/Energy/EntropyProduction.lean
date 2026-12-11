@@ -8,78 +8,78 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# EntropyProduction: the integral fluctuation theorem and the second law
+# EntropyProduction: интегральная теорема о флуктуациях и второй закон
 
-The first module of the thermodynamic layer (§8.8 of
-FORMALIZATION_PLAN.md). Port of the stochastic-
-thermodynamics core — Seifert's integral fluctuation theorem,
-arXiv:2607.13391 Thm 12.9 — as PURE MATH: no `h_emp_`
-premises, no runtime.
+Первый модуль термодинамического слоя (§8.8 из
+FORMALIZATION_PLAN.md). Порт ядра стохастической
+термодинамики — интегральная теорема о флуктуациях Сейферта,
+arXiv:2607.13391 Thm 12.9 — как ЧИСТАЯ МАТЕМАТИКА: без посылок
+`h_emp_`, без рантайма.
 
-**The physical dictionary (finite version).** A trajectory
-ensemble is a finite type `α`; the "process" and its time-
-reversed "reference" are strictly positive probability mass
-functions `p p†: α → ℝ`. The entropy production of trajectory
-`x` is
+**Физический словарь (конечная версия).** Ансамбль траекторий —
+конечный тип `α`; «процесс» и его обращённый по времени «эталон» —
+строго положительные функции вероятностной массы
+`p p†: α → ℝ`. Производство энтропии траектории
+`x` равно
 
 `Σ x = log (p x / p† x) = log (dP/dP†)(x)` (Def 12.8).
 
-**The two theorems.**
+**Две теоремы.**
 
-* `ift_normalization` — THE INTEGRAL FLUCTUATION theorem
-  (Thm 12.9, first half): `E_p[exp(−Σ)] = 1`. The exponential
-  moment of minus the entropy production is EXACTLY one —
-  the trajectory weights of the reversed process re-normalize
-  the forward measure. An identity, not an inequality.
+* `ift_normalization` — ИНТЕГРАЛЬНАЯ ТЕОРЕМА о флуктуациях
+  (Thm 12.9, первая половина): `E_p[exp(−Σ)] = 1`. Экспоненциальный
+  момент производства энтропии с минусом РАВЕН РОВНО единице —
+  веса траекторий обращённого процесса перенормируют
+  прямую меру. Тождество, а не неравенство.
 
-* `second_law` — THE SECOND LAW (Thm 12.9, second half):
-  `E_p[Σ] ≥ 0`. Average entropy production is nonnegative,
-  derived from `ift_normalization` by the tangent-line bound
-  `log u ≤ u − 1` (Jensen for the concave log). The
-  non-equilibrium free-energy reading — `KL = E[W] − ΔF`,
-  the second law as Jensen — is the Jarzynski/Crooks bridge
-  of arXiv:2607.15682 (path-space there; endpoint form here).
+* `second_law` — ВТОРОЙ ЗАКОН (Thm 12.9, вторая половина):
+  `E_p[Σ] ≥ 0`. Среднее производство энтропии неотрицательно
+  и выводится из `ift_normalization` через оценку касательной
+  `log u ≤ u − 1` (неравенство Йенсена для вогнутого log). Интерпретация
+  через неравновесную свободную энергию — `KL = E[W] − ΔF`,
+  второй закон как Йенсен — это мост Джарзинского/Крукса
+  из arXiv:2607.15682 (там — пространство путей; здесь — оконечная форма).
 
-**Honest boundary.** On a finite ensemble with a strictly
-positive reference this is the classical `KL(p ‖ p†) ≥ 0`
-repackaged in fluctuation-theorem clothes:
-`E_p[Σ] = KL(p ‖ p†)` (see `entropyProduction`).
-The theorems prove the exponential identity, not the
-thermodynamic interpretation; the mapping SGD-noise ↔
-reservoir temperature is not part of this module
-and carries no Lean claim.
+**Честная граница.** На конечном ансамбле со строго
+положительным эталоном это классическое `KL(p ‖ p†) ≥ 0`,
+переодетое в одежду теоремы о флуктуациях:
+`E_p[Σ] = KL(p ‖ p†)` (см. `entropyProduction`).
+Теоремы доказывают экспоненциальное тождество, а не
+термодинамическую интерпретацию; соответствие шум SGD ↔
+температура резервуара не входит в этот модуль
+и не несёт никакого утверждения в Lean.
 
-Sources: arXiv:2607.13391 (Def 12.8, Thm 12.9);
-arXiv:2607.15682 (Jarzynski/Crooks endpoint bridge);
-arXiv:2607.14527 (dissipation ⟹ convergence — the Lyapunov
-use is future work).
+Источники: arXiv:2607.13391 (Def 12.8, Thm 12.9);
+arXiv:2607.15682 (оконечный мост Джарзинского/Крукса);
+arXiv:2607.14527 (диссипация ⟹ сходимость — применение
+через Ляпунова — дело будущего).
 -/
 
 namespace Hagi.Energy
 
 variable {α : Type*} [Fintype α] {p q : α → ℝ}
 
-/-- **Def 12.8 (finite form): the entropy production of a
-trajectory.** `Σ x = log (p x / q x)` — the log ratio of the
-process measure `p` to its time-reversed reference `q`, i.e.
-the finite Radon–Nikodym log-derivative `log (dP/dP†)`.
-Read only where both densities are positive (the
-`FluctuationSetup` hypotheses keep `entropyProduction`
-total). -/
+/-- **Def 12.8 (конечная форма): производство энтропии
+траектории.** `Σ x = log (p x / q x)` — логарифм отношения меры
+процесса `p` к её обращённому во времени эталону `q`, т.е.
+конечная логарифмическая производная Радона–Никодима `log (dP/dP†)`.
+Читается только там, где обе плотности положительны (гипотезы
+`FluctuationSetup` держат `entropyProduction`
+тотальной). -/
 noncomputable def entropyProduction (p q : α → ℝ) : α → ℝ :=
     fun x => Real.log (p x / q x)
 
-/-- Hypotheses of the finite fluctuation theorem: `p` (the
-forward process) and `q` (the reversed reference) are strictly
-positive probability vectors on the trajectory ensemble. -/
+/-- Гипотезы конечной теоремы о флуктуациях: `p` (прямой
+процесс) и `q` (обращённый эталон) — строго положительные
+векторы вероятностей на ансамбле траекторий. -/
 structure FluctuationSetup (p q : α → ℝ) : Prop where
-  /-- forward process sums to one -/
+  /-- прямой процесс суммируется в единицу -/
   hp_sum : ∑ x, p x = 1
-  /-- every forward trajectory has mass -/
+  /-- каждая прямая траектория имеет массу -/
   hp_pos : ∀ x, 0 < p x
-  /-- reversed reference sums to one -/
+  /-- обращённый эталон суммируется в единицу -/
   hq_sum : ∑ x, q x = 1
-  /-- every reversed trajectory has mass -/
+  /-- каждая обращённая траектория имеет массу -/
   hq_pos : ∀ x, 0 < q x
 
 omit [Fintype α] in
@@ -89,12 +89,12 @@ theorem exp_neg_entropyProduction (hp : 0 < p x) (hq : 0 < q x) :
   rw [Real.exp_log (by positivity)]
   field_simp
 
-/-- **Thm 12.9, first half — the integral fluctuation
-theorem.** The exponential moment of MINUS the entropy
-production equals EXACTLY one: `E_p[exp(−Σ)] = 1`. Each
-trajectory's reversed weight `q x / p x` cancels the forward
-weight and the reversed process re-normalizes the measure.
-An identity: no inequality, no approximation. -/
+/-- **Thm 12.9, первая половина — интегральная теорема о
+флуктуациях.** Экспоненциальный момент производства энтропии
+с МИНУСОМ равен РОВНО единице: `E_p[exp(−Σ)] = 1`. Обращённый вес
+каждой траектории `q x / p x` сокращает прямой вес, и обращённый
+процесс перенормирует меру.
+Тождество, а не неравенство: без аппроксимации. -/
 theorem ift_normalization (p q : α → ℝ) (S : FluctuationSetup p q) :
     ∑ x, p x * Real.exp (-entropyProduction p q x) = 1 := by
   have hterm : ∀ x ∈ Finset.univ,
@@ -104,17 +104,17 @@ theorem ift_normalization (p q : α → ℝ) (S : FluctuationSetup p q) :
   rw [Finset.sum_congr rfl hterm]
   exact S.hq_sum
 
-/-- **Thm 12.9, second half — the second law.** The average
-entropy production is nonnegative: `E_p[Σ] ≥ 0`.
+/-- **Thm 12.9, вторая половина — второй закон.** Среднее
+производство энтропии неотрицательно: `E_p[Σ] ≥ 0`.
 
-Proof: the tangent line of the concave `log` at `1` bounds it
-above, `log u ≤ u − 1`; applied to the reversed weight
-`u = q x / p x = exp(−Σ x)` this gives
-`−Σ x ≤ exp(−Σ x) − 1` per trajectory, and summing with the
-IFT normalization `E_p[exp(−Σ)] = 1` yields
-`E_p[−Σ] ≤ 0`. (This is Jensen's inequality for the concave
-log; the non-equilibrium free-energy bridge
-`KL = E[W] − ΔF` of arXiv:2607.15682 is exactly this shape.) -/
+Доказательство: касательная к вогнутому `log` в точке `1` оценивает
+его сверху, `log u ≤ u − 1`; применённая к обращённому весу
+`u = q x / p x = exp(−Σ x)`, она даёт
+`−Σ x ≤ exp(−Σ x) − 1` для каждой траектории, а суммирование с
+нормировкой IFT `E_p[exp(−Σ)] = 1` даёт
+`E_p[−Σ] ≤ 0`. (Это неравенство Йенсена для вогнутого
+log; мост к неравновесной свободной энергии
+`KL = E[W] − ΔF` из arXiv:2607.15682 — ровно такая форма.) -/
 theorem second_law (p q : α → ℝ) (S : FluctuationSetup p q) :
     0 ≤ ∑ x, p x * entropyProduction p q x := by
   set W : α → ℝ := fun x => Real.exp (-entropyProduction p q x)

@@ -9,11 +9,11 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood.CRAM
 set_option linter.style.header false
 
 /-!
-# Pseudolikelihood (umbrella)
+# Псевдовероятность (umbrella-модуль)
 
- Split into four files under `Hagi.Model.EnergyReasoning.Pseudolikelihood.*`
-(Core, LocalField, Mixing, CRAM); this module is the import point for
-consumers (Hagi.lean, Training.StepProvider, Contracts.DataToQuality).
+Разбит на четыре файла в `Hagi.Model.EnergyReasoning.Pseudolikelihood.*`
+(Core, LocalField, Mixing, CRAM); этот модуль — точка импорта для
+потребителей (Hagi.lean, Training.StepProvider, Contracts.DataToQuality).
 -/
 
 namespace Hagi.Model.EnergyReasoning

@@ -19,31 +19,31 @@ Hagi.Omni и имена деклараций сохранены.
 -/
 
 /-!
-# TemporalState — the world-state drift tube
+# TemporalState — дрейфовая труба состояния мира
 
-The drift tube `driftTube ρ e d0 t = ρ^t·d0 + e·Σ_{i<t} ρ^i`
-for a contractive world model with contraction factor `ρ` and
-per-step observation error `e`. Results: the closed form
-(`driftTube_closed`), the uniform bound
-`driftTube ≤ d0 + e/(1−ρ)` for `0 ≤ ρ < 1` (`drift_limit`), and
-geometric decay to zero at `e = 0` (`drift_zero`).
+Дрейфовая труба `driftTube ρ e d0 t = ρ^t·d0 + e·Σ_{i<t} ρ^i`
+для сжимающей модели мира с коэффициентом сжатия `ρ` и
+ошибкой наблюдения `e` на шаг. Результаты: замкнутая форма
+(`driftTube_closed`), равномерная оценка
+`driftTube ≤ d0 + e/(1−ρ)` при `0 ≤ ρ < 1` (`drift_limit`) и
+геометрическое затухание до нуля при `e = 0` (`drift_zero`).
 -/
 
 namespace Hagi.Omni
 
 open Finset
 
-/-! ### The drift tube of a contractive world model -/
+/-! ### Дрейфовая труба сжимающей модели мира -/
 
-/-- The tube value `ρ^t * d0 + e * Σ_{i<t} ρ^i`. -/
+/-- Значение трубы `ρ^t * d0 + e * Σ_{i<t} ρ^i`. -/
 def driftTube (ρ e d0 : ℝ) (t : ℕ) : ℝ :=
   ρ ^ t * d0 + e * ∑ i ∈ Finset.range t, ρ ^ i
 
-/-- The finite geometric sum: Σ_{i<t} ρ^i = (1−ρ^t)/(1−ρ) for
+/-- Конечная геометрическая сумма: Σ_{i<t} ρ^i = (1−ρ^t)/(1−ρ) при
 ρ ≠ 1. -/
 alias geom_sum_fin := _root_.Hagi.Optimization.geo_sum_eq
 
-/-- **The closed-form drift tube**: the tube of driftTube is
+/-- **Замкнутая форма дрейфовой трубы**: труба driftTube равна
 ρ^t·d0 + e·(1−ρ^t)/(1−ρ). -/
 theorem driftTube_closed (ρ e d0 : ℝ) (hρ1 : ρ ≠ 1) (t : ℕ) :
     driftTube ρ e d0 t = ρ ^ t * d0 + e * (1 - ρ ^ t) / (1 - ρ) := by
@@ -51,7 +51,7 @@ theorem driftTube_closed (ρ e d0 : ℝ) (hρ1 : ρ ≠ 1) (t : ℕ) :
   rw [geom_sum_fin ρ hρ1 t]
   ring
 
-/-- For `0 ≤ ρ < 1`, `e ≥ 0`, `d0 ≥ 0` and any `t`:
+/-- При `0 ≤ ρ < 1`, `e ≥ 0`, `d0 ≥ 0` и любом `t`:
 `driftTube ρ e d0 t ≤ d0 + e / (1 - ρ)`. -/
 theorem drift_limit (ρ e d0 : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
     (he : 0 ≤ e) (hd0 : 0 ≤ d0) (t : ℕ) :
@@ -75,13 +75,13 @@ theorem drift_zero (ρ d0 : ℝ) (t : ℕ) :
 end Hagi.Omni
 
 /-!
-# CapabilityMatrix — group aggregation of the omni state
+# CapabilityMatrix — групповая агрегация омни-состояния
 
-The pair-level cross-modal gap lifted to modality groups.
-Results: `groupGap_nonneg` (the gap is nonnegative),
-`groupGap_zero_iff_indep` (the gap is zero exactly at block
-independence), and `admissionChain` (a chain of admissions each
-gaining at least `deltaNet > 0` satisfies
+Межмодальный зазор пары, поднятый до групп модальностей.
+Результаты: `groupGap_nonneg` (зазор неотрицателен),
+`groupGap_zero_iff_indep` (зазор равен нулю ровно при блочной
+независимости) и `admissionChain` (цепочка допусков, каждый из
+которых даёт не менее `deltaNet > 0`, удовлетворяет
 `C 0 + t * deltaNet ≤ C t`).
 -/
 
@@ -89,18 +89,18 @@ namespace Hagi.Omni
 
 open Finset
 
-/-! ### Group-level aggregation -/
+/-! ### Агрегация на уровне групп -/
 
-/-- `0 ≤ crossModalGap p` for a positive joint law `p`
-(delegation to `crossModalGap_nonneg`). -/
+/-- `0 ≤ crossModalGap p` для положительного совместного закона `p`
+(делегирование к `crossModalGap_nonneg`). -/
 theorem groupGap_nonneg {X Y : Type} [Fintype X] [DecidableEq X]
     [Nonempty X] [Fintype Y] [DecidableEq Y] [Nonempty Y]
     (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1) :
     0 ≤ crossModalGap p :=
   crossModalGap_nonneg p hp hsum
 
-/-- `crossModalGap p = 0` iff `p` is the product of its
-marginals. -/
+/-- `crossModalGap p = 0` тогда и только тогда, когда `p` есть
+произведение своих маргиналов. -/
 theorem groupGap_zero_iff_indep {X Y : Type} [Fintype X]
     [DecidableEq X] [Nonempty X] [Fintype Y] [DecidableEq Y]
     [Nonempty Y] (p : X × Y → ℝ) (hp : ∀ z, 0 < p z)
@@ -109,10 +109,10 @@ theorem groupGap_zero_iff_indep {X Y : Type} [Fintype X]
       ↔ ∀ x y, p (x, y) = margX p x * margY p y :=
   crossModalGap_zero_iff_indep p hp hsum
 
-/-! ### The admission chain -/
+/-! ### Цепочка допусков -/
 
-/-- If `0 < deltaNet` and `C s + deltaNet ≤ C (s+1)` for all
-`s < t`, then `C 0 + t * deltaNet ≤ C t`. -/
+/-- Если `0 < deltaNet` и `C s + deltaNet ≤ C (s+1)` для всех
+`s < t`, то `C 0 + t * deltaNet ≤ C t`. -/
 theorem admissionChain (t : ℕ) (C : ℕ → ℝ) (deltaNet : ℝ)
     (h0 : 0 < deltaNet)
     (hstep : ∀ s : ℕ, s < t → C s + deltaNet ≤ C (s + 1)) :
@@ -134,24 +134,24 @@ theorem admissionChain (t : ℕ) (C : ℕ → ℝ) (deltaNet : ℝ)
 end Hagi.Omni
 
 /-!
-# SharedStateComposition — energy and parameter cost of omni fusion
+# SharedStateComposition — энергия и стоимость параметров омни-слияния
 
-* `sharedStateEnergy`: for orthonormal leaves with `Uᵀ * V = 0`
-  the composed-state energy is the exact sum of the leaf
-  energies.
-* `omniParamCost` / `sharedStateCostBound`: k rank-r leaves
-  over a d-dim cortex cost `k·r·d` entries, below `d·d` when
+* `sharedStateEnergy`: для ортонормальных листьев с `Uᵀ * V = 0`
+  энергия составного состояния равна точной сумме энергий
+  листьев.
+* `omniParamCost` / `sharedStateCostBound`: k листьев ранга r
+  над d-мерной корой стоят `k·r·d` элементов — меньше `d·d`, если
   `k·r < d`.
-* `sharedStatePerturbed`: the composed energy exceeds the
-  Pythagorean sum by at most a term linear in the residual
-  misalignment `frobSq (Vᵀ * W)`.
+* `sharedStatePerturbed`: составная энергия превышает
+  пифагорову сумму не более чем на член, линейный по остаточному
+  рассогласованию `frobSq (Vᵀ * W)`.
 -/
 
 namespace Hagi.Omni
 
 open Matrix
 
-/-! ### Exact composition at full alignment -/
+/-! ### Точная композиция при полном выравнивании -/
 
 /-- For orthonormal `U`, `V` with `Uᵀ * V = 0`:
 `(U *ᵥ z + V *ᵥ w) ⬝ᵥ (U *ᵥ z + V *ᵥ w) = z ⬝ᵥ z + w ⬝ᵥ w`. -/
@@ -159,11 +159,11 @@ alias sharedStateEnergy := _root_.Hagi.Architecture.fiberPythagoras
 
 /-! ### The parameter arithmetic of the omni state -/
 
-/-- The entry count of a matrix. -/
+/-- Число элементов матрицы. -/
 def entryCount {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) : ℕ := m * n
 
-/-- **The leaf cost**: one rank-r modality leaf over a d-dim
-cortex costs r·d entries. -/
+/-- **Стоимость листа**: один лист модальности ранга r над d-мерной
+корой стоит r·d элементов. -/
 theorem omniLeafCost {d r : ℕ} (V : Matrix (Fin d) (Fin r) ℝ) :
     entryCount V = r * d := by
   unfold entryCount
@@ -175,17 +175,17 @@ theorem omniParamCost (k r d : ℕ) :
   rw [Finset.sum_const]
   simp
 
-/-- If `0 < d` and `k * r < d` then the k-leaf parameter
-count `k * (r * d)` is strictly below `d * d`. -/
+/-- Если `0 < d` и `k * r < d`, то число параметров k листьев
+`k * (r * d)` строго меньше `d * d`. -/
 theorem sharedStateCostBound (k r d : ℕ) (hd : 0 < d)
     (hkr : k * r < d) :
     ∑ i : Fin k, r * d < d * d := by
   rw [omniParamCost k r d]
   nlinarith [hkr, hd, Nat.succ_le_of_lt hd]
 
-/-- For orthonormal `V`, `W`: the composed energy is at most
-`r ⬝ᵥ r + s ⬝ᵥ s + 2 * √(frobSq (Vᵀ * W)) * ‖r‖ * ‖s‖`; at
-`Vᵀ * W = 0` this is the equality of `sharedStateEnergy`. -/
+/-- Для ортонормальных `V`, `W`: составная энергия не превосходит
+`r ⬝ᵥ r + s ⬝ᵥ s + 2 * √(frobSq (Vᵀ * W)) * ‖r‖ * ‖s‖`; при
+`Vᵀ * W = 0` это равенство из `sharedStateEnergy`. -/
 alias sharedStatePerturbed := _root_.Hagi.Architecture.mergeEnergyPerturbed
 
 end Hagi.Omni

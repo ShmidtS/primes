@@ -8,103 +8,103 @@ import Hagi.Theory.MasterTheorem
 import Hagi.Theory.MasterEF
 
 /-!
-The joint controller theorem for two-level training.
+Объединённая теорема контроллера для двухуровневого обучения.
 
-The composition of the TT-CAT controller: the alternating
-micro level (phases + gate-protected boundaries
-derived damages), the admission events, and the macro
-Commit/Hold/Rollback checkpoints (adaptivity route) in
-ONE record, and ONE joint theorem `ttcat_complete`: with high
-probability — the union over ALL failure events (micro δ's +
-admission α's + macro α's, one explicit Σ) — EITHER every level ran
-correctly and the trajectory satisfies the master bound with the
-DERIVED damages plus the budget plus the EF
-endpoint, OR a rollback occurred and the last committed
-checkpoint of the SAME trajectory is restored. This is
-the project's ultimate certified-or-safe statement.
+Состав контроллера TT-CAT: чередующийся
+микроуровень (фазы + защищённые гейтом границы
+с выведенными повреждениями), события допуска и макро-
+контрольные точки Commit/Hold/Rollback (маршрут адаптивности) — в
+ОДНОЙ записи, и ОДНА объединённая теорема `ttcat_complete`: с высокой
+вероятностью — объединение по ВСЕМ событиям сбоя (микро δ +
+δ допуска + δ макро, одна явная Σ) — ЛИБО каждый уровень отработал
+корректно и траектория удовлетворяет мастер-оценке с
+ВЫВЕДЕННЫМИ повреждениями, бюджетом и конечной точкой EF,
+ЛИБО произошёл откат и восстановлена последняя зафиксированная
+контрольная точка ТОЙ ЖЕ траектории. Это итоговое утверждение проекта
+«сертифицировано или безопасно».
 
-## The spec sequence, line by line
+## Спецификация, строка за строкой
 
-Micro loop (runs T steps, extractor frozen within phases):
-1. forward pass on the frozen CR-MSM block — `alt.headCerts`
+Микроцикл (работает T шагов, экстрактор заморожен внутри фаз):
+1. прямой проход по замороженному блоку CR-MSM — `alt.headCerts`
    (`CRMSMStep`);
-2. certified head step at the frozen extractor — the universal
-   step inside `HeadPhase` (`head_phase_certified`);
-3. error-feedback quantized update with residual carry — the EF
-   channel, whose endpoint bound is `master_trajectory_bound_ef_closed`
-carried as the EF conjunct of `ttcat_complete`;
-4. compression penalty accounting (form `2·L_lip·ε_q`) —
-   `alt.stepPenalty'` (master certificates);
-5. resource ledger spend of each step — `master.stepCost`,
-   summed against B by the budget conjunct (route:
-   `MasterBudgetCert` premise, `masterBudgetCert_of_resource_ledger`
-   construction);
-6. rare extractor boundary every K steps through the admission
-   gate with the DERIVED damage `2·headLip·D` — `alt.boundaries`
+2. сертифицированный шаг головы при замороженном экстракторе —
+   универсальный шаг внутри `HeadPhase` (`head_phase_certified`);
+3. квантованное обновление с обратной связью по ошибке и переносом остатка —
+   канал EF, чья оценка конечной точки `master_trajectory_bound_ef_closed`
+   переносится как конъюнкт EF в `ttcat_complete`;
+4. учёт штрафа за сжатие (форма `2·L_lip·ε_q`) —
+   `alt.stepPenalty'` (мастер-сертификаты);
+5. расход ресурсного реестра на каждом шаге — `master.stepCost`,
+   суммируемый против B бюджетным конъюнктом (маршрут:
+   посылка `MasterBudgetCert`, конструкция
+   `masterBudgetCert_of_resource_ledger`);
+6. редкая граница экстрактора каждые K шагов через гейт допуска
+   с ВЫВЕДЕННЫМ повреждением `2·headLip·D` — `alt.boundaries`
    (`DerivedExtractorBoundary`).
 
-Macro loop (every K steps, checkpoint windows `cp m → cp m + 1`):
-1. the window closes at a scheduled checkpoint index — `cp`/`cp_lt`;
-2. quality estimate ΔQ̂_K with the TYPED confidence radius —
+Макроцикл (каждые K шагов, окна контрольных точек `cp m → cp m + 1`):
+1. окно закрывается в плановом индексе контрольной точки — `cp`/`cp_lt`;
+2. оценка качества ΔQ̂_K с ТИПИЗИРОВАННЫМ радиусом доверия —
    `macros m`.deltaQ / r_conf;
-3. the LCB/UCB three-way decision commit/hold/rollback —
-   `macros m`.decision pinned `decide_ok`;
-4. checkpoint bookkeeping: the rollback target is a PREVIOUSLY
-   EXECUTED window boundary of the same trajectory (or the initial
-   state) — `checkpoint_ok`;
-5. budget accounting against B — the budget conjunct;
-6. anytime-valid α accounting, adaptive route included — the macro
-   α family of the union bound (discharge route `commit_sound` /
- `adaptive_commit_bridge`).
+3. трёхстороннее решение LCB/UCB commit/hold/rollback —
+   `macros m`.decision, закреплённое через `decide_ok`;
+4. учёт контрольных точек: цель отката — РАНЕЕ
+   ИСПОЛНЕННАЯ граница окна той же траектории (или начальное
+   состояние) — `checkpoint_ok`;
+5. бюджетный учёт против B — бюджетный конъюнкт;
+6. anytime-валидный учёт α, включая адаптивный маршрут — семейство
+   макро α в оценке объединения (маршрут разряда `commit_sound` /
+   `adaptive_commit_bridge`).
 
-## What the joint theorem adds beyond the conjunction of parts
+## Что объединённая теорема добавляет к конъюнкции частей
 
-The conjunction ∧ ∧ permits cross-level
-inconsistency: a macro COMMIT recorded on states the micro
-trajectory never visited, or a ROLLBACK to a "checkpoint" outside
-the executed trajectory. The controller's hversion equations
-(`macro_before`/`macro_after`) pin every macro
-certificate onto the SAME states the alternating trajectory
-certified, and `checkpoint_ok` pins the rollback target to the same
-trajectory — mixing is not expressible in the type.
-`ttcat_commit_installs` and `ttcat_rollback_preserves` extract this
-as theorems: a macro commit installs EXACTLY the micro trajectory's
-window-end state; a rollback restores EXACTLY a previously executed
-window boundary (total-state restore).
+Конъюнкция ∧ ∧ допускает межуровневую
+несогласованность: макро-COMMIT, записанный на состояниях, которые микро-
+траектория не посещала, или ROLLBACK к «контрольной точке» вне
+исполненной траектории. Уравнения версий контроллера
+(`macro_before`/`macro_after`) закрепляют каждый макро-
+сертификат на ТЕХ ЖЕ состояниях, которые сертифицировала чередующаяся
+траектория, а `checkpoint_ok` закрепляет цель отката на той же
+траектории — смешение невыразимо в типе.
+`ttcat_commit_installs` и `ttcat_rollback_preserves` извлекают это
+в виде теорем: макро-commit устанавливает РОВНО состояние конца окна
+микротраектории; откат восстанавливает РОВНО ранее исполненную
+границу окна (восстановление полного состояния).
 
-## Honesty pins
+## Закрепления честности
 
-- **Measure premises are PREMISE-form** (the repo convention): the per-event
-  level bounds `hMicro`/`hAdm`/`hMacro`
-  are the consumer's to discharge. Discharge routes, CITED not
-  restated (statement-duplication discipline): macro α's
-  `commit_sound` (single window) `adaptive_commit_bridge`
-  (adaptive family, Σ α, covers any selection schedule); admission
-  α's `admit_sound`. The e-process premises of those
-  routes are conditional (fresh-draw) — full reuse is NOT covered
-  (the negative pin inherits).
-- **The decision fields are ω-INDEPENDENT** (the convention):
-  the controller records ONE decision sequence; only the
-  goodGain/micro-realization predicates are ω-dependent.
-- **`master` is the BUDGET-carrying view** of the same states
-  (`masterStates`); drop-channel coherence between the master view
-  and the alternating view is NOT claimed (the two views share
-  states and cost channel only).
-- **The EF conjunct is a PACKAGED endpoint bound** over an
-  explicit `EFTrajectory` binder on an arbitrary normed space W;
-  the carrier bridge (head iterate ↔ canonical states) remains the
- pin — no fabricated link premise.
-- **microBad is the whp channel, premise-form**: microBad j ω
-  is the consumer's "the realized descent of micro step j failed
-  its certificate" predicate (the `master_union_bound` δ_t
-  convention).
-- **Derived damages keep the pin**: the fullObjective channel
-  of a boundary remains premise-form with the DERIVED constant
+- **Посылки мер имеют форму посылок** (соглашение репозитория): уровневые
+  оценки `hMicro`/`hAdm`/`hMacro` для каждого события
+  разряжает потребитель. Маршруты разряда ЦИТИРУЮТСЯ, а не
+  пересказываются (дисциплина запрета дублирования утверждений): макро α —
+  `commit_sound` (одно окно) и `adaptive_commit_bridge`
+  (адаптивное семейство, Σ α, покрывает любой график выбора); α допуска —
+  `admit_sound`. Посылки e-процессов этих
+  маршрутов условны (свежая выборка) — полное переиспользование НЕ покрывается
+  (наследуется отрицательное закрепление).
+- **Поля решения не зависят от ω** (соглашение):
+  контроллер записывает ОДНУ последовательность решений; только
+  предикаты goodGain/micro-realization зависят от ω.
+- **`master` — БЮДЖЕТОНОСЯЩИЙ взгляд** на те же состояния
+  (`masterStates`); связность канала выброса между мастер-взглядом
+  и чередующимся взглядом НЕ утверждается (два взгляда разделяют
+  только состояния и канал стоимости).
+- **Конъюнкт EF — УПАКОВАННАЯ оценка конечной точки** по явному
+  параметру `EFTrajectory` на произвольном нормированном пространстве W;
+  мост носителя (итерация головы ↔ канонические состояния) остаётся
+  закреплением — никакой сфабрикованной посылки-связки.
+- **microBad — канал whp в форме посылки**: microBad j ω —
+  предикат потребителя «реализованный спуск микрошага j не прошёл
+  свой сертификат» (соглашение δ_t из `master_union_bound`).
+  соглашение потребителя).
+- **Выведенные повреждения сохраняют закрепление**: канал fullObjective
+  границы остаётся в форме посылки с ВЫВЕДЕННОЙ константой
   `2·headLip·D`.
 
-Layer decision: Training, same as AlternatingJoint/MacroStatCert
-— the only layer that sees the alternating trajectory, the macro
-certificates and the theory.
+Решение по слою: Training, как AlternatingJoint/MacroStatCert
+— единственный слой, который видит чередующуюся траекторию, макро-
+сертификаты и теорию.
 -/
 
 set_option relaxedAutoImplicit false
@@ -114,68 +114,68 @@ open Hagi.State Hagi.Theory Hagi.Training Hagi.Step.ErrorFeedback
 
 namespace Hagi.Training.TTCAT
 
-/-! ## The controller record -/
+/-! ## Запись контроллера -/
 
 variable {Θ X V F : Type} [NormedAddCommGroup X] [NormedAddCommGroup F]
 variable [Fintype V] [Nonempty V] {mE rE dE n a e q r c k : ℕ}
 
-/-- THE TT-CAT controller (two-level loop, one record): the
-alternating micro trajectory (`alt`, derived variant — head
-phases at a frozen extractor, admission-gated boundaries with
-derived damages, holds), the budget-carrying master view of the
-SAME states (`master` + `masterStates`), the budget premise B
-(`MasterBudgetCert`; construction route), the macro
-checkpoint windows (`cp`), and the macro certificates —
-pinned by hversion equations onto the alternating trajectory's
-states (the mechanism), with the rollback target pinned to a
-previously executed window boundary of the SAME trajectory. -/
+/-- Контроллер TT-CAT (двухуровневый цикл, одна запись):
+чередующаяся микротраектория (`alt`, выведенный вариант — фазы
+головы при замороженном экстракторе, границы через гейт допуска с
+выведенными повреждениями, удержания), бюджетоносящий мастер-взгляд на
+ТЕ ЖЕ состояния (`master` + `masterStates`), бюджетная посылка B
+(`MasterBudgetCert`; маршрут конструкции), окна макро-
+контрольных точек (`cp`) и макро-сертификаты —
+закреплённые уравнениями версий на состояниях чередующейся
+траектории (механизм), причём цель отката закреплена на ранее
+исполненной границе окна ТОЙ ЖЕ траектории. -/
 structure TTCATController (T M : ℕ) where
-  /-- The alternating micro trajectory (derived). -/
+  /-- Чередующаяся микротраектория (выведенный вариант). -/
   alt : Hagi.Training.AlternatingJoint.DerivedAlternatingTrajectory
     (n := n) (a := a) (e := e) (q := q) (r := r) (c := c) (k := k)
     (Θ := Θ) (X := X) (V := V) (F := F) (mE := mE) (rE := rE) (dE := dE) T
-  /-- The budget-carrying master view. -/
+  /-- Бюджетоносящий мастер-взгляд. -/
   master : MasterTrajectory (n := n) (a := a) (e := e) (q := q)
     (r := r) (c := c) (k := k) T
-  /-- The master view runs on the SAME states as the alternating
-  trajectory (version coherence of the budget channel). -/
+  /-- Мастер-взгляд работает на ТЕХ ЖЕ состояниях, что чередующаяся
+  траектория (согласованность версий канала бюджета). -/
   masterStates : master.states = alt.states
-  /-- The budget level B. -/
+  /-- Бюджетный уровень B. -/
   B : ℝ
-  /-- The budget premise certificate (construction route
+  /-- Сертификат бюджетной посылки (маршрут конструкции
   `masterBudgetCert_of_resource_ledger`). -/
   budget : MasterBudgetCert T master B
-  /-- The macro checkpoint window starts. -/
+  /-- Начало окна макроконтрольной точки. -/
   cp : Fin M → ℕ
-  /-- Every window is inside the trajectory. -/
+  /-- Каждое окно лежит внутри траектории. -/
   cp_lt : ∀ m : Fin M, cp m + 1 ≤ T
-  /-- The macro certificates, one per checkpoint window. -/
+  /-- Макро-сертификаты, по одному на окно контрольных точек. -/
   macros : Fin M → MacroStatCert (CanonicalTrainState n a e q r c k)
     fullObjective
-  /-- hversion: macro window m starts at the alternating
-  trajectory's `cp m` state (the mechanism — no cross-level
-  state mixing). -/
+  /-- hversion: окно макро m начинается в состоянии
+  чередующейся траектории `cp m` (механизм — без межуровневого
+  смешения состояний). -/
   macro_before : ∀ m : Fin M, (macros m).sBefore = alt.states (cp m)
-  /-- hversion: macro window m ends at the alternating
-  trajectory's `cp m + 1` state. -/
+  /-- hversion: окно макро m заканчивается в состоянии
+  чередующейся траектории `cp m + 1`. -/
   macro_after : ∀ m : Fin M, (macros m).sAfter = alt.states (cp m + 1)
-  /-- The rollback target coherence: on a rollback the restored
-  checkpoint is either a PREVIOUSLY EXECUTED macro-window boundary
-  of the SAME trajectory, or the initial state — the last committed
-  checkpoint is always a state the micro level actually visited. -/
+  /-- Согласованность цели отката: при откате восстановленная
+  контрольная точка — либо РАНЕЕ ИСПОЛНЕННАЯ граница макро-окна
+  ТОЙ ЖЕ траектории, либо начальное состояние — последняя
+  зафиксированная точка всегда есть состояние, реально посещённое микроуровнем. -/
   checkpoint_ok : ∀ m : Fin M,
     (macros m).decision = MacroDecision.rollback →
     (∃ m' : Fin M, (m' : ℕ) < (m : ℕ) ∧
       (macros m).sCheckpoint = alt.states (cp m'))
     ∨ (macros m).sCheckpoint = alt.states 0
 
-/-! ## Cross-level coherence (what the composition adds) -/
+/-! ## Межуровневая согласованность (что добавляет композиция) -/
 
-/-- A macro COMMIT installs EXACTLY the micro trajectory's
-window-end state — through the hversion equation `macro_after`, the
-macro decision and the micro trajectory provably act on the SAME
-states, not on two separately-versioned copies (
-mechanism, extracted as a theorem). -/
+/-- Макро-COMMIT устанавливает РОВНО состояние конца окна
+микротраектории — через уравнение версий `macro_after` макро-
+решение и микротраектория доказуемо действуют на ОДНИХ И ТЕХ ЖЕ
+состояниях, а не на двух раздельно версионируемых копиях (
+механизм, извлечённый как теорема). -/
 theorem ttcat_commit_installs (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)
@@ -187,12 +187,12 @@ theorem ttcat_commit_installs (T M : ℕ)
   rw [ctl.macro_after m]
   rfl
 
-/-- A macro ROLLBACK restores the last committed checkpoint
-(total-state restore `rollback_sound` /) AND the restored
-state is a previously executed window boundary of the SAME
-trajectory (or the initial state) — the cross-level rollback
-coherence: the controller can never land on a state the micro level
-never certified. -/
+/-- Макро-ROLLBACK восстанавливает последнюю зафиксированную контрольную
+точку (восстановление полного состояния `rollback_sound` /) И
+восстановленное состояние — ранее исполненная граница окна ТОЙ ЖЕ
+траектории (или начальное состояние) — согласованность отката
+между уровнями: контроллер никогда не может оказаться в состоянии,
+которое микроуровень не сертифицировал. -/
 theorem ttcat_rollback_preserves (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)
@@ -205,38 +205,38 @@ theorem ttcat_rollback_preserves (T M : ℕ)
       ∨ (ctl.macros m).sCheckpoint = ctl.alt.states 0) :=
   ⟨rollback_sound _ h, ctl.checkpoint_ok m h⟩
 
-/-! ## The failure events and the good outcome -/
+/-! ## События сбоя и хороший исход -/
 
-/-- The TT-CAT failure events on ONE probability space Ω
-(heterogeneous levels normalized to Ω-predicates; decisions are
-ω-independent record fields, the convention): the micro
-realization failures (`microBad` — the whp channel,
-premise-form), the false admissions (`admBad`), the false
-commits (`macroBad`), with their explicit levels δ,
+/-- События сбоя TT-CAT на ОДНОМ вероятностном пространстве Ω
+(неоднородные уровни нормализованы к Ω-предикатам; решения —
+не зависящие от ω поля записи, соглашение): сбои микро-
+реализации (`microBad` — канал whp,
+в форме посылки), ложные допуски (`admBad`), ложные
+коммиты (`macroBad`) с явными уровнями δ,
 α_adm, α_macro. -/
 structure TTCATEvents (T M : ℕ) (Ω : Type*) where
-  /-- Micro step j's realized descent failed its certificate (the
- whp δ-channel, premise-form consumer predicate). -/
+  /-- Реализованный спуск микрошага j не прошёл свой сертификат (канал
+  whp δ, потребительский предикат в форме посылки). -/
   microBad : ℕ → Ω → Prop
-  /-- Boundary i was a false admission (route: `admit_sound`). -/
+  /-- Граница i была ложным допуском (маршрут: `admit_sound`). -/
   admBad : ℕ → Ω → Prop
-  /-- Macro window m was a false commit (route:
+  /-- Макро-окно m было ложным коммитом (маршрут:
   `commit_sound` / `adaptive_commit_bridge`). -/
   macroBad : ℕ → Ω → Prop
-  /-- The micro failure levels δ_j. -/
+  /-- Уровни микро-сбоев δ_j. -/
   δ : ℕ → ℝ
-  /-- The admission failure levels α_adm,i. -/
+  /-- Уровни сбоев допуска α_adm,i. -/
   α_adm : ℕ → ℝ
-  /-- The macro failure levels α_macro,m. -/
+  /-- Уровни макро-сбоев α_macro,m. -/
   α_macro : ℕ → ℝ
 
-/-- The good outcome of the TT-CAT controller at ω: EITHER no
-rollback was ever decided and every level ran correctly (no false
-commit, no false admission, no micro realization failure), OR a
-rollback occurred and the last committed checkpoint is preserved
-(the deterministic + `checkpoint_ok` coherence). The
-trajectory/budget/EF payload is deterministic and carried by
-`ttcat_complete` as separate conjuncts. -/
+/-- Хороший исход контроллера TT-CAT при ω: ЛИБО откат
+никогда не решался и каждый уровень отработал корректно (без ложного
+коммита, без ложного допуска, без сбоя микро-реализации), ЛИБО
+произошёл откат и последняя зафиксированная контрольная точка сохранена
+(детерминированная + `checkpoint_ok` согласованность). Носитель
+траектория/бюджет/EF детерминирован и переносится
+`ttcat_complete` отдельными конъюнктами. -/
 def TTCATGood (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)
@@ -251,19 +251,19 @@ def TTCATGood (T M : ℕ)
         (ctl.macros m).sCheckpoint = ctl.alt.states (ctl.cp m'))
       ∨ (ctl.macros m).sCheckpoint = ctl.alt.states 0)
 
-/-- The heterogeneous failure-event family over ONE index type
-`Fin T ⊕ (Fin T ⊕ Fin M)` — the union-bound normalization of the
-micro/admission/macro levels to one probability-space statement. -/
+/-- Неоднородное семейство событий сбоя на ОДНОМ типе индексов
+`Fin T ⊕ (Fin T ⊕ Fin M)` — нормализация уровней
+микро/допуск/макро к одному утверждению о вероятностном пространстве. -/
 def ttcatFailSet {T M : ℕ} {Ω : Type*} (ev : TTCATEvents T M Ω)
     (i : Fin T ⊕ (Fin T ⊕ Fin M)) : Set Ω :=
   {ω | Sum.elim (fun j : Fin T => ev.microBad j)
     (Sum.elim (fun i : Fin T => ev.admBad i)
       (fun m : Fin M => ev.macroBad m)) i ω}
 
-/-- The bad outcome is covered by the heterogeneous union: if the
-good outcome fails, either a rollback occurred (then the good
-rollback disjunct would hold — contradiction), or some micro /
-admission / macro failure event fired. -/
+/-- Плохой исход покрывается неоднородным объединением: если
+хороший исход не наступил, то либо произошёл откат (тогда выполнялась бы
+дизъюнкта хорошего отката — противоречие), либо сработало некоторое
+событие сбоя микро / допуска / макро. -/
 theorem ttcat_bad_subset_fail (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)
@@ -283,28 +283,28 @@ theorem ttcat_bad_subset_fail (T M : ℕ)
       fun j h => hno (Set.mem_iUnion.2 ⟨Sum.inl j, h⟩)
     refine hng (Or.inl ⟨fun m => ⟨fun hdec => hr ⟨m, hdec⟩, hma m⟩, had, hmi⟩)
 
-/-! ## THE JOINT THEOREM -/
+/-! ## ОБЪЕДИНЁННАЯ ТЕОРЕМА -/
 
-/-- **ttcat_complete (the project's ultimate
-certified-or-safe statement)**: for any execution of the TT-CAT
-controller, under the per-family measure premises (premise-form,
-repo convention; discharge routes CITED: macro α's
-`commit_sound` / `adaptive_commit_bridge`, admission α's via
- `admit_sound`, micro δ's via the whp channel):
-1. the trajectory satisfies the master bound with the DERIVED
-   boundary damages (`2·headLip·D`, no opaque δ);
-2. the total master-view cost stays within the budget B (
-   premise channel, construction route);
-3. the EF endpoint satisfies the closed bound (packaged over
-   an explicit `EFTrajectory` binder; the carrier bridge stays the
- pin);
-4. with high probability the outcome is GOOD: EITHER every level
-   ran correctly (no false commit, no false admission, no micro
-   realization failure, and no rollback was needed), OR a rollback
-   occurred and the last committed checkpoint of the SAME
-   trajectory is restored — the failure probability is bounded by
-   the ONE explicit union sum Σδ + Σα_adm + Σα_macro over the
-   heterogeneous three-level event family. -/
+/-- **ttcat_complete (итоговое утверждение проекта
+«сертифицировано или безопасно»)**: для любого исполнения контроллера TT-CAT,
+при посылках мер по семействам (форма посылки,
+соглашение репозитория; маршруты разряда ЦИТИРУЮТСЯ: макро α —
+`commit_sound` / `adaptive_commit_bridge`, α допуска — через
+ `admit_sound`, микро δ — через канал whp):
+1. траектория удовлетворяет мастер-оценке с ВЫВЕДЕННЫМИ
+   повреждениями границ (`2·headLip·D`, без непрозрачного δ);
+2. полная стоимость мастер-взгляда остаётся в пределах бюджета B (
+   канал посылки, маршрут конструкции);
+3. конечная точка EF удовлетворяет замкнутой оценке (упакована над
+   явным параметром `EFTrajectory`; мост носителя остаётся
+ закреплением);
+4. с высокой вероятностью исход ХОРОШИЙ: ЛИБО каждый уровень
+   отработал корректно (без ложного коммита, без ложного допуска, без сбоя
+   микро-реализации, и откат не понадобился), ЛИБО произошёл откат
+   и восстановлена последняя зафиксированная контрольная точка ТОЙ ЖЕ
+   траектории — вероятность сбоя ограничена ОДНОЙ явной суммой
+   объединения Σδ + Σα_adm + Σα_macro по неоднородному семейству
+   событий трёх уровней. -/
 theorem ttcat_complete (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)
@@ -355,14 +355,14 @@ theorem ttcat_complete (T M : ℕ)
       _ = ((∑ j : Fin T, ev.δ j) + ∑ i : Fin T, ev.α_adm i)
         + ∑ m : Fin M, ev.α_macro m := by ring
 
-/-! ## Corollary: quality-optimality accounting -/
+/-! ## Следствие: учёт оптимальности по качеству -/
 
-/-- **Quality-optimality form (corollary)**: the accepted
-trajectory's total quality change — the full-objective decrease —
-is at least the sum of certified drops MINUS the compression
-penalties MINUS the derived boundary damages: the optimality gap is
-EXACTLY the accounted penalties and damages, nothing unaccounted
-(direct accounting from the derived bound). -/
+/-- **Форма оптимальности по качеству (следствие)**: полное изменение
+качества принятой траектории — убывание полной целевой функции —
+не меньше суммы сертифицированных падений МИНУС штрафы за сжатие
+МИНУС выведенные повреждения границ: разрыв оптимальности —
+РОВНО учтённые штрафы и повреждения, ничего неучтённого
+(прямой учёт из выведенной оценки). -/
 theorem ttcat_quality_optimality (T M : ℕ)
     (ctl : TTCATController (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) (n := n) (a := a) (e := e) (q := q)

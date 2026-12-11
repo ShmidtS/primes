@@ -6,7 +6,7 @@ import Hagi.Research.Legacy.MasterHAGITrunc
 set_option linter.style.header false
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
 # Takeoff ПОЛЯ состояния (аудит R265, проблема №1)
 
@@ -123,12 +123,12 @@ theorem corePremises_of_full_refinement (S S' : Hagi.GenState X)
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12,
     h13, hfull1, hband, h15⟩
 
-/-- Normalized nonnegative weights make the separately supplied
-weighted lower gap redundant for a full componentwise refinement.
-The pointwise absolute error supplies both componentwise directions;
-`Qgen_drop_bound` then gives the weighted bound because the weights
-sum to one. This specialization retains the other stage premises and
-does not alter the more general constructor above. -/
+/-- Нормированные неотрицательные веса делают отдельно задаваемую
+взвешенную нижнюю оценку зазора избыточной для полного покомпонентного уточнения.
+Поточечная абсолютная ошибка даёт оба покомпонентных направления;
+затем `Qgen_drop_bound` даёт взвешенную оценку, так как веса
+суммируются в единицу. Эта специализация сохраняет прочие посылки стадий и
+не меняет более общий конструктор выше. -/
 theorem corePremises_of_full_refinement_normalized
     (S S' : Hagi.GenState X) (epsQ : ℝ) (w : Fin 5 → ℝ)
     (hfull : FullCycleRefinement S S' epsQ)

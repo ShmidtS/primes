@@ -6,25 +6,25 @@ import Hagi.Cert.Telescope
 import Hagi.Cert.StepRecord
 
 /-!
-# Canonical certification kernel
+# Каноническое ядро сертификации
 
-Thin, dependency-free interface for certified trajectory steps.
+Тонкий интерфейс без зависимостей для сертифицированных шагов траектории.
 
-`SystemMetrics` bundles the system readouts (objective, risk, budget,
-task tag) as functions of an abstract state.  `StepObligations` is a
-separate structure carrying the certified lower obligations for the
-objective.  A `CertStep` is a certified progress step: a positive
-certified drop, real descent from execution, exact budget/risk
-consumption laws with nonnegative remainders, and floors kept at the
-post-state.  A `HoldStep` makes no progress claim and is always
-available at a floor-keeping state (`HoldStep.id`).  A
-`TransitionStep` is either certified progress or a hold.
+`SystemMetrics` объединяет показания системы (целевая функция, риск,
+бюджет, тег задачи) как функции абстрактного состояния; отдельно
+введённая structure `StepObligations` несёт сертифицированные нижние
+обязательства для целевой функции.  `CertStep` — сертифицированный
+шаг прогресса: положительное сертифицированное снижение, реальный
+спуск из исполнения, точные законы списания бюджета/риска с
+неотрицательными остатками и пороги, выполненные в пост-состоянии.
+`HoldStep` не заявляет прогресс, всегда доступен при выполненных порогах
+(`HoldStep.id`).  `TransitionStep` — либо сертифицированный прогресс, либо удержание.
 
-Composition: `CertStep.trans` composes two steps against the SAME
-obligations; `CertStep.trans'` is the two-obligation strengthening
-where the second step is certified against pointwise stronger
-floors.  The telescope laws bound the terminal objective by the
-initial objective minus the sum of certified drops.
+Композиция: `CertStep.trans` компонует два шага против ОДИНАКОВЫХ
+обязательств; `CertStep.trans'` — усиление с двумя обязательствами:
+второй шаг сертифицирован против поточечно более сильных порогов.
+Законы телескопа ограничивают целевую функцию в конечном состоянии
+начальной целевой функцией минус сумму сертифицированных снижений.
 -/
 
 set_option relaxedAutoImplicit false
@@ -38,37 +38,37 @@ namespace Hagi.Cert
 того же ядра.
 -/
 
-/-! ## Metrics and obligations -/
+/-! ## Метрики и обязательства -/
 
 variable (S : Type*) (TaskId : Type*)
 
-/-- Canonical system readouts: objective, risk and budget levels as
-functions of the state, plus the task tag. -/
+/-- Канонические показания системы: уровни целевой функции, риска и бюджета
+как функции состояния, плюс тег задачи. -/
 structure SystemMetrics where
   objective : S → ℝ
   risk : S → ℝ
   budget : S → ℝ
   task : S → TaskId
 
-/-- Per-step obligations: a separate structure.  `floor t` is the
-certified lower obligation for the objective at task tag `t`. -/
+/-- Обязательства на шаг: отдельная structure.  `floor t` —
+сертифицированное нижнее обязательство для целевой функции при теге задачи `t`. -/
 structure StepObligations (T : Type*) where
   floor : T → ℝ
 
 variable {S TaskId}
 
-/-- Floor contract: the objective at `s` meets every obligation. -/
+/-- Контракт порогов: целевая функция в `s` выполняет каждое обязательство. -/
 def FloorsKept (M : SystemMetrics S TaskId) (obl : StepObligations TaskId)
     (s : S) : Prop :=
   ∀ t, obl.floor t ≤ M.objective s
 
-/-! ## Cert kernel -/
+/-! ## Ядро сертификации -/
 
 variable (M : SystemMetrics S TaskId) (obl : StepObligations TaskId)
 
-/-- Certified progress step: positive drop, real descent from
-execution, budget/risk spend deducted from the running levels with
-nonnegative remainders, floors kept at the post-state. -/
+/-- Сертифицированный шаг прогресса: положительное снижение, реальный
+спуск из исполнения, трата бюджета/риска списывается из текущих уровней
+с неотрицательными остатками, пороги выполнены в пост-состоянии. -/
 structure CertStep (s s' : S) where
   drop : ℝ
   drop_pos : 0 < drop
@@ -81,39 +81,39 @@ structure CertStep (s s' : S) where
   risk_nonneg : 0 ≤ M.risk s'
   floorsKept : FloorsKept M obl s'
 
-/-- Derived pointwise bound: budget spend is bounded by the
-available budget. -/
+/-- Производная поточечная оценка: трата бюджета ограничена
+доступным бюджетом. -/
 theorem CertStep.budgetBound {s s' : S} (h : CertStep M obl s s') :
     h.budgetSpend ≤ M.budget s :=
   sub_nonneg.mp (by rw [← h.budget_next]; exact h.budget_nonneg)
 
-/-- Derived pointwise bound: risk spend is bounded by the available
-risk level. -/
+/-- Производная поточечная оценка: трата риска ограничена доступным
+уровнем риска. -/
 theorem CertStep.riskBound {s s' : S} (h : CertStep M obl s s') :
     h.riskSpend ≤ M.risk s :=
   sub_nonneg.mp (by rw [← h.risk_next]; exact h.risk_nonneg)
 
-/-- Hold step: no progress claim, state unchanged, floors kept. -/
+/-- Шаг удержания: не заявляет прогресс, состояние прежнее, пороги выполнены. -/
 structure HoldStep (s s' : S) where
   hold : s' = s
   floorsKept : FloorsKept M obl s'
 
-/-- A hold step is always available at a floor-keeping state. -/
+/-- Шаг удержания всегда доступен в состоянии, где пороги выполнены. -/
 theorem HoldStep.id (s : S) (h : FloorsKept M obl s) : HoldStep M obl s s where
   hold := rfl
   floorsKept := h
 
-/-- One trajectory step: certified progress or a hold (a hold makes
-no progress claim and spends nothing). -/
+/-- Один шаг траектории: сертифицированный прогресс или удержание (удержание
+не заявляет прогресс и ничего не тратит). -/
 inductive TransitionStep (M : SystemMetrics S TaskId) (obl : StepObligations TaskId)
     (s s' : S) where
   | progress : CertStep M obl s s' → TransitionStep M obl s s'
   | hold : HoldStep M obl s s' → TransitionStep M obl s s'
 
-/-! ## Composition -/
+/-! ## Композиция -/
 
-/-- Composition of two certified steps against the same obligations:
-drops add, spends add, floors are carried by the second step. -/
+/-- Композиция двух сертифицированных шагов против одних и тех же обязательств:
+снижения складываются, траты складываются, пороги несёт второй шаг. -/
 def CertStep.trans {S : Type*} {TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     {s₁ s₂ s₃ : S}
@@ -138,9 +138,9 @@ def CertStep.trans {S : Type*} {TaskId : Type*}
   risk_nonneg := h₂.risk_nonneg
   floorsKept := h₂.floorsKept
 
-/-- Two-obligation strengthening of `CertStep.trans`: the second
-step may be certified against pointwise stronger obligations `obl₂`
-while the composite is certified against `obl₁`. -/
+/-- Усиление `CertStep.trans` с двумя обязательствами: второй шаг
+может быть сертифицирован против поточечно более сильных обязательств `obl₂`,
+пока композиция сертифицирована против `obl₁`. -/
 def CertStep.trans' {S : Type*} {TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl₁ obl₂ : StepObligations TaskId}
     {s₁ s₂ s₃ : S}
@@ -166,9 +166,9 @@ def CertStep.trans' {S : Type*} {TaskId : Type*}
   risk_nonneg := h₂.risk_nonneg
   floorsKept := fun t => le_trans (h_floor t) (h₂.floorsKept t)
 
-/-! ## Telescope -/
+/-! ## Телескоп -/
 
-/-! ### AdditiveLedger инстансы: certified drop / δ-канал -/
+/-! ### Инстансы AdditiveLedger: certified drop / δ-канал -/
 
 /-- `CertStep` списывает certified drop из objective (≤-закон:
 declared drop — нижняя граница, не точное списание). -/
@@ -177,9 +177,9 @@ instance certStep_objective :
   spend c := c.drop
   step_descend c := c.descent
 
-/-- Trajectory telescope over `n` certified steps: the objective at
-the terminal state is bounded by the initial objective minus the
-sum of all certified drops. -/
+/-- Телескоп по траектории из `n` сертифицированных шагов: целевая функция в
+конечном состоянии не превосходит целевой функции в начальном состоянии минус
+сумму всех сертифицированных снижений. -/
 theorem trajectory_telescope {S : Type*} {TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     (n : ℕ) (t : ℕ → S)
@@ -188,8 +188,8 @@ theorem trajectory_telescope {S : Type*} {TaskId : Type*}
       - ∑ j ∈ Finset.range n, (steps j).drop :=
   Hagi.Cert.additive_ledger_telescope (level := M.objective) n t steps
 
-/-- `Fin n`-indexed corollary of `trajectory_telescope`: the same
-bound for a step supply indexed by `Fin n`. -/
+/-- Следствие `trajectory_telescope` с индексацией по `Fin n`: та же
+оценка для набора шагов, индексированного `Fin n`. -/
 theorem trajectory_telescope_fin {S : Type*} {TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     {n : ℕ} (t : ℕ → S)
@@ -267,7 +267,7 @@ theorem delta_telescope {S : Type*} {TaskId : Type*}
     (level := deltaLevel) n t hnn steps
 
 
-/-! ### Journal bridges: kernel steps → StepRecord -/
+/-! ### Мосты в журнал: шаги ядра → StepRecord -/
 
 /-- Журнальная запись шага: drop-ядро + точные траты
 бюджета/риска как телеметрия (δ-канала в ядре нет — 0). Законы
@@ -293,23 +293,23 @@ def CertStepDelta.toRecord {deltaLevel : S → ℝ} {s s' : S}
   riskSpend := c.step.riskSpend
   delta := c.delta
 
-/-! ## Optimizer-state carrier: HoldStep covers (m, v, t)
+/-! ## Носитель состояния оптимизатора: HoldStep покрывает (m, v, t)
 
-A hold step that restores the weight state but NOT the optimizer
-buffers keeps stale momentum.  The carrier pairs the certified core
-state with the optimizer buffers so that `HoldStep.hold : s' = s`
-covers the buffers exactly.  The bare `CertStep`/`HoldStep` kernel is
-untouched. -/
+Шаг удержания, который восстанавливает состояние весов, но НЕ буферы
+оптимизатора, сохраняет устаревший момент.  Носитель сочетает
+сертифицированное состояние ядра с буферами оптимизатора так, что
+`HoldStep.hold : s' = s` покрывает буферы в точности.  Ядро из голых
+`CertStep`/`HoldStep` не затронуто. -/
 
-/-- Carrier pairing a certified core state with optimizer
-buffers (momentum `m`, second moment `v`, step count `t`).  A
-`HoldStep` on this carrier is a hold of the WHOLE optimizer state. -/
+/-- Носитель, сочетающий сертифицированное состояние ядра с буферами
+оптимизатора (момент `m`, второй момент `v`, счётчик шагов `t`).
+`HoldStep` на этом носителе — удержание ВСЕГО состояния оптимизатора. -/
 structure StateWithOptimizer (S : Type*) (O : Type*) where
   core : S
   opt : O
 
-/-- Equality of the paired state is exactly equality of BOTH
-components (constructor injectivity as the hold contract). -/
+/-- Равенство парного состояния — это в точности равенство ОБЕИХ
+компонент (инъективность конструктора как контракт удержания). -/
 theorem StateWithOptimizer.ext_iff {S O : Type*}
     {p q : StateWithOptimizer S O} :
     p = q ↔ p.core = q.core ∧ p.opt = q.opt := by
@@ -321,8 +321,8 @@ theorem StateWithOptimizer.ext_iff {S O : Type*}
     cases q
     simp_all
 
-/-- A hold step on the optimizer-paired state leaves the optimizer
-buffers exactly unchanged (stale momentum is NOT a hold). -/
+/-- Шаг удержания на состоянии, спаренном с оптимизатором, оставляет буферы
+оптимизатора в точности неизменными (устаревший момент — НЕ удержание). -/
 theorem HoldStep.optimizer_state_fixed {S O : Type*}
     {M : SystemMetrics (StateWithOptimizer S O) TaskId}
     {obl : StepObligations TaskId}
@@ -330,8 +330,8 @@ theorem HoldStep.optimizer_state_fixed {S O : Type*}
     q.opt = p.opt := by
   rw [← h.hold]
 
-/-- Core-state readout of paired metrics at a reference optimizer
-value. -/
+
+/-- Считывание метрик ядра состояния при опорном значении оптимизатора. -/
 def SystemMetrics.onCore {S O : Type*}
     (M : SystemMetrics (StateWithOptimizer S O) TaskId) (o₀ : O) :
     SystemMetrics S TaskId where
@@ -340,10 +340,10 @@ def SystemMetrics.onCore {S O : Type*}
   budget s := M.budget ⟨s, o₀⟩
   task s := M.task ⟨s, o₀⟩
 
-/-- Lift: a hold on the paired carrier projects to a hold on the core
-metrics, PROVIDED the objective readout is optimizer-independent
-(explicit premise — an objective may legitimately depend on optimizer
-state; no smuggling). -/
+/-- Поднятие: удержание на спаренном носителе проецируется в удержание на
+метриках ядра, ПРИ УСЛОВИИ, что считывание целевой функции не зависит
+от оптимизатора (явная посылка — целевая функция может правомерно
+зависеть от состояния оптимизатора; никакой контрабанды). -/
 theorem HoldStep.project_core {S O : Type*} (o₀ : O)
     {M : SystemMetrics (StateWithOptimizer S O) TaskId}
     {obl : StepObligations TaskId}

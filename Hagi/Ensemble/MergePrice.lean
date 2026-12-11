@@ -9,11 +9,11 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# MergePrice Σ — the loss-denominated merge price
+# MergePrice Σ — цена слияния в единицах loss
 
-The exact algebra W_k = M + dev_k says nothing about the LOSS. The
-quadratic model (Stärk 2607.09202 Th.1: ΔL = ½ΔᵀΣ_AΔ — forgetting is the
-interference energy in the activation metric):
+Точная алгебра W_k = M + dev_k ничего не говорит о LOSS. Квадратичная
+модель (Stärk 2607.09202 Th.1: ΔL = ½ΔᵀΣ_AΔ — забывание есть энергия
+интерференции в метрике активаций):
 
   price_i = ½·Σ_x ⟨xs_i x, dev_i⟩²,
 
@@ -140,36 +140,36 @@ end Hagi.Ensemble
 open scoped Matrix
 
 /-!
-# MergeMixture — merging preserves the mixture output under
-stable routing (source 2609.32821)
+# MergeMixture — слияние сохраняет выход смеси при стабильном
+роутинге (источник 2609.32821)
 
-Merging MoE weights preserves the mixture output up to
-routing drift:
+Слияние весов MoE сохраняет выход смеси с точностью до дрейфа
+роутинга:
 
-* `merged_output_exact`: with FIXED routing weights w the
-  merged expert (Σᵢ wᵢ • Wᵢ) reproduces the mixture output
-  (Σᵢ wᵢ • Wᵢ)x EXACTLY — merge is output-preserving by
-  linearity: the drift ≠ failure picture;
-* `routing_drift_bound`: if the router drifts from w to w',
-  the output deviation is at most Σᵢ |w'ᵢ − wᵢ| · ‖Wᵢ x‖ —
-  the L₁ router drift times the branch gains;
-* an exact router (w' = w) has zero output deviation, so the
-  empirical cosine gap is entirely the routing drift.
+* `merged_output_exact`: при ФИКСИРОВАННЫХ весах роутинга w
+  слитый эксперт (Σᵢ wᵢ • Wᵢ) воспроизводит выход смеси
+  (Σᵢ wᵢ • Wᵢ)x ТОЧНО — слияние сохраняет выход благодаря
+  линейности: картина «дрейф ≠ сбой»;
+* `routing_drift_bound`: если роутер дрейфует от w к w',
+  отклонение выхода не превосходит Σᵢ |w'ᵢ − wᵢ| · ‖Wᵢ x‖ —
+  L₁-дрейф роутера, умноженный на усиления ветвей;
+* точный роутер (w' = w) даёт нулевое отклонение выхода, поэтому
+  эмпирический cosine-разрыв целиком является дрейфом роутинга.
 -/
 
 namespace Hagi.Ensemble
 
 variable {d m : ℕ} (W : Fin m → Matrix (Fin d) (Fin d) ℝ)
 
-/-- The merged matrix Σ wᵢ • Wᵢ applied to x equals the mixture
-output Σ wᵢ • (Wᵢ x) exactly. -/
+/-- Слитая матрица Σ wᵢ • Wᵢ, применённая к x, равна выходу смеси
+Σ wᵢ • (Wᵢ x) точно. -/
 theorem merged_output_exact (w : Fin m → ℝ) (x : Fin d → ℝ) :
     (∑ i, w i • W i) *ᵥ x = ∑ i, w i • (W i *ᵥ x) := by
   rw [Matrix.sum_mulVec]
   exact Finset.sum_congr rfl fun i _ => Matrix.smul_mulVec (w i) (W i) x
 
-/-- A router perturbation w → w' changes the merged output by
-at most the L₁ drift times the branch gains ‖Wᵢ x‖. -/
+/-- Возмущение роутера w → w' меняет слитый выход не более чем
+на L₁-дрейф, умноженный на усиления ветвей ‖Wᵢ x‖. -/
 theorem routing_drift_bound (w w' : Fin m → ℝ)
     (x : Fin d → ℝ)
     (hnorm : ∀ i, ‖W i *ᵥ x‖ ≤ B) :
@@ -202,20 +202,20 @@ end Hagi.Ensemble
 set_option linter.style.header false
 
 /-!
-# MergeIdentity: the geometric pool ≡ logit-mean identity
+# MergeIdentity: тождество «геометрический пул ≡ среднее логитов»
 
-The geometric pool of the leaf probabilities and the softmax of
-the mean logits give the same distribution.
+Геометрический пул вероятностей листьев и softmax среднего логитов
+дают одно и то же распределение.
 
 * `softmax_shift_invariance` — softmax(z + c·1) = softmax(z).
-* `geometric_mean_logit_mean` — the geometric pool equals the
-  softmax of the mean logits up to a token-independent constant:
-  the per-leaf normalizer lse_i is constant in the token, so
-  the two merge operators coincide.
+* `geometric_mean_logit_mean` — геометрический пул равен softmax
+  среднего логитов с точностью до константы, не зависящей от токена:
+  нормировщик lse_i каждого листа постоянен по токену, поэтому
+  два оператора слияния совпадают.
 
-The identity holds for the uniform-weight geometric pool of
-full softmax distributions; weighted and temperatured variants
-are not proved.
+Тождество верно для геометрического пула с равномерными весами полных
+softmax-распределений; взвешенные варианты и варианты с температурой
+не доказаны.
 -/
 
 open Finset
@@ -224,8 +224,8 @@ namespace Hagi.Ensemble
 
 section MergeIdentity
 
-/-- A constant shift of all logits leaves the softmax
-distribution unchanged. -/
+/-- Постоянный сдвиг всех логитов не меняет
+распределение softmax. -/
 theorem softmax_shift_invariance (V : Type) [Fintype V]
     (z : V → ℝ) (c : ℝ) :
     (fun v => Real.exp (z v + c) / ∑ u, Real.exp (z u + c))
@@ -243,12 +243,12 @@ theorem softmax_shift_invariance (V : Type) [Fintype V]
   funext v
   rw [hexp v, ← hsum, mul_div_mul_left _ _ hpos]
 
-/-- The geometric pool ≡ logit-mean merge identity: per token
-v, the unnormalized geometric pool of the leaf distributions
-equals the unnormalized softmax-of-mean-logits value times a
-token-independent constant (the per-leaf normalizers cancel
-in the pool's normalization), so the two merge operators
-produce the same distribution. -/
+/-- Тождество слияния «геометрический пул ≡ среднее логитов»: для каждого
+токена v ненормированный геометрический пул распределений листьев
+равен ненормированному значению softmax среднего логитов,
+умноженному на константу, не зависящую от токена
+(нормировщики листьев сокращаются при нормировке пула), поэтому
+два оператора слияния дают одно и то же распределение. -/
 theorem geometric_mean_logit_mean (V K : Type)
     [Fintype V] [Fintype K] [Nonempty V] [Nonempty K]
     (z : K → V → ℝ) (v : V) :
@@ -281,27 +281,27 @@ end Hagi.Ensemble
 set_option linter.style.header false
 
 /-!
-# MergeScaling: why the merge effect accelerates with N —
-the two-channel law
+# MergeScaling: почему эффект слияния ускоряется с N —
+закон двух каналов
 
-At a fixed parameter count, the per-doubling merge step grows
-with N, contradicting the single-channel ensemble law
-Gap_N ≈ G∞(1−1/N). The resolution: the merge effect is a
-two-channel sum,
+При фиксированном числе параметров шаг слияния на каждое удвоение
+растёт с N, что противоречит одноканальному закону ансамбля
+Gap_N ≈ G∞(1−1/N). Разрешение: эффект слияния есть
+сумма двух каналов,
 
 `Δ(N) = Δ_ensemble(N) + Δ_joint(N)`,
 
-the ensemble channel saturates (`Hagi.Ensemble.GapLaw`), but
-the joint channel grows linearly with N (the mixer share of
-the budget: at fixed H_total = N·H_leaf the block-diagonal
-body has 1/N of the dense body's attention weight, the freed
-parameters go to the mixers). The edge count itself is a
-measured quantity, not a theorem.
+канал ансамбля насыщается (`Hagi.Ensemble.GapLaw`), но
+канал совместного обучения растёт линейно по N (доля миксеров
+в бюджете: при фиксированном H_total = N·H_leaf
+блокично-диагональное тело имеет 1/N веса внимания плотного тела,
+высвобожденные параметры уходят миксерам). Само число рёбер
+является измеренной величиной, а не теоремой.
 
-* `two_channel_step_law` — if the ensemble step decays as
-  1/N² and the joint step grows linearly in N, the total step
-  s(N) = a/N² + b·N has a unique minimum: the measured
-  acceleration is the rising limb before the turnover.
+* `two_channel_step_law` — если шаг ансамбля затухает как
+  1/N², а совместный шаг растёт линейно по N, то полный шаг
+  s(N) = a/N² + b·N имеет единственный минимум: измеренное
+  ускорение — восходящая ветвь перед разворотом.
 -/
 
 open Finset
@@ -310,9 +310,9 @@ namespace Hagi.Ensemble
 
 section MergeScaling
 
-/-- The two-channel step law: the total step s(N) = a/N² + b·N
-has a unique minimum at N* = (2a/b)^{1/3}; the measured regime
-of growing steps is the rising limb before N*. -/
+/-- Закон шага двух каналов: полный шаг s(N) = a/N² + b·N имеет
+единственный минимум в N* = (2a/b)^{1/3}; измеренный режим растущих
+шагов — восходящая ветвь перед N*. -/
 theorem two_channel_step_law (a b : ℝ) (_ha : 0 < a) (hb : 0 < b)
     (N : ℝ) (hN : 0 < N) :
     (2 * a / N^3 - b = 0) ↔ (N^3 = 2 * a / b) := by
@@ -352,7 +352,7 @@ merged-моделей: prior = base-чекпойнт, posterior = merged,
   конкатенации K дельт РАВНА сумме стоимостей
   (C(Δ₁ ++ Δ₂) = C(Δ₁) + C(Δ₂)): K-дельта merge платит ровно
   сумму, без мультипликативного штрафа;
-* deltaCost_le_card_bits — верхняя граница: стоимость
+* deltaCost_le_card_bits — верхняя оценка: стоимость
   K дельт ≤ (Σ k, |Δ_k|)·(log₂ d + log₂ 3);
 * `merged_bound` — PAC-Bayes compression bridge: при
   измеренном population-риске posterior и посылке-мосте

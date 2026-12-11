@@ -11,36 +11,36 @@ set_option linter.unusedFintypeInType false
 set_option linter.unusedSectionVars false
 
 /-!
-# Generalization mode state
+# Состояние режима обобщения
 
-Definitions: `GenMetrics`/`Qvec`/`Qgen` (a five-probe
-generalization telemetry vector, all values measured, and
-its nonnegative-weight scalarization), `GenState`
-(`GrowthState` plus the probe vector), the Lyapunov object
+Определения: `GenMetrics`/`Qvec`/`Qgen` (вектор телеметрии обобщения
+по пяти пробам, все значения измерены, и
+его скаляризация с неотрицательными весами), `GenState`
+(`GrowthState` плюс вектор проб), объект Ляпунова
 `hagiPotential` = energy + lam * protectedRisk +
-nu * max(0, Qtarget - Qgen), and the predicate `ModeDrop`.
+nu * max(0, Qtarget - Qgen), и предикат `ModeDrop`.
 
-Results:
-* `Qgen_le`, `Qgen_drop_bound` — componentwise monotonicity
-  and per-probe drop bookkeeping of the scalarization.
+Результаты:
+* `Qgen_le`, `Qgen_drop_bound` — покомпонентная монотонность
+  и учёт падения по отдельным пробам для скаляризации.
 * `generalization_safe_step`,
-  `generalization_safe_step_at_target` — Φ_HAGI decreases by
-  the fit amount minus `lam * budget` minus (general case)
-  `nu * ε_Q`, under measured fit/probe premises and a bounded
-  protected-risk regression.
-* `modeDrop_rejected` — a certified probe tolerance strictly
-  below the mode-drop threshold contradicts `ModeDrop`.
-* Pareto checkpoint selection (`scalarized_argmin_pareto`,
+  `generalization_safe_step_at_target` — Φ_HAGI убывает на
+  величину подгонки минус `lam * budget` минус (общий случай)
+  `nu * ε_Q`, при посылках об измерённой подгонке/пробах и ограниченной
+  регрессии защищённого риска.
+* `modeDrop_rejected` — сертифицированный допуск пробы, строго
+  ниже порога падения режима, противоречит `ModeDrop`.
+* Выбор контрольной точки Парето (`scalarized_argmin_pareto`,
   `pareto_frontier_nonempty`, `selector_skips_dominated`) —
-  strictly-positive weighted scalarized argmins are
-  Pareto-optimal and never return a strictly dominated
+  аргмины взвешенной скаляризации со строго положительными весами
+  оптимальны по Парето и никогда не возвращают строго доминируемую
   checkpoint;
-* `qgen_frontier_bridge`(_invariant) — the cone step/invariant
-  under ΔQ-boosted injection dynamics with the eased
+* `qgen_frontier_bridge`(_invariant) — шаг конуса/инвариант
+  при динамиках инъекции с ΔQ-бустом и смягчённым
   β-threshold.
 
-Open: Pareto ⟹ ∃ weights (needs a convex objective space);
-probe dynamics are not derived.
+Открыто: Парето ⟹ ∃ веса (нужно выпуклое пространство целей);
+динамика проб не выведена.
 -/
 
 open Real Finset
@@ -51,42 +51,42 @@ section ModeState
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-! ## The probe vector and its scalarization -/
+/-! ## Вектор проб и его скаляризация -/
 
-/-- Five measured generalization probes: `transfer`,
+/-- Пять измеренных проб обобщения: `transfer`,
 `shallowCue`, `truthSeeking`, `reflective`, `multiHop`. -/
 structure GenMetrics where
-  /-- Transfer-probe score (measured). -/
+  /-- Счёт пробы переноса (измерен). -/
   transfer : ℝ
-  /-- Shallow-cue reliance (measured; higher = more shortcut). -/
+  /-- Опора на поверхностные сигналы (измерено; больше = больше сокращений). -/
   shallowCue : ℝ
-  /-- Truth-seeking probe score (measured). -/
+  /-- Счёт пробы поиска истины (измерен). -/
   truthSeeking : ℝ
-  /-- Reflective-reasoning probe score (measured). -/
+  /-- Счёт пробы рефлексивного рассуждения (измерен). -/
   reflective : ℝ
-  /-- Multi-hop probe score (measured). -/
+  /-- Счёт пробы с многими переходами (измерен). -/
   multiHop : ℝ
 
-/-- The probe vector of `m`; per-probe bookkeeping (see
-`Qgen_drop_bound`, `ModeDrop`) uses this, since the
-scalarization `Qgen` can hide a single probe's drop. -/
+/-- Вектор проб `m`; учёт по отдельным пробам (см.
+`Qgen_drop_bound`, `ModeDrop`) использует его, поскольку
+скаляризация `Qgen` может скрыть падение одной пробы. -/
 def Qvec (m : GenMetrics) : Fin 5 → ℝ :=
   ![m.transfer, m.shallowCue, m.truthSeeking, m.reflective, m.multiHop]
 
-/-- The weighted scalarization ∑ w i * Qvec m i with
-nonnegative weights; a weighted sum can hide a single probe's
-drop (see `Qvec`). -/
+/-- Взвешенная скаляризация ∑ w i * Qvec m i с
+неотрицательными весами; взвешенная сумма может скрыть падение
+одной пробы (см. `Qvec`). -/
 def Qgen (m : GenMetrics) (w : Fin 5 → ℝ) : ℝ :=
   ∑ i, w i * Qvec m i
 
-/-- Componentwise monotonicity of the scalarization. -/
+/-- Покомпонентная монотонность скаляризации. -/
 theorem Qgen_le {m m' : GenMetrics} {w : Fin 5 → ℝ}
     (hw : ∀ i, 0 ≤ w i) (h : ∀ i, Qvec m i ≤ Qvec m' i) :
     Qgen m w ≤ Qgen m' w :=
   Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i) (hw i)
 
-/-- If `Qvec m i - ε i ≤ Qvec m' i` for every probe `i` and
-weights are nonnegative, then
+/-- Если `Qvec m i - ε i ≤ Qvec m' i` для каждой пробы `i` и
+веса неотрицательны, то
 `Qgen m w - ∑ w i * ε i ≤ Qgen m' w`. -/
 theorem Qgen_drop_bound {m m' : GenMetrics} {w : Fin 5 → ℝ}
     {ε : Fin 5 → ℝ} (hw : ∀ i, 0 ≤ w i)
@@ -102,13 +102,13 @@ theorem Qgen_drop_bound {m m' : GenMetrics} {w : Fin 5 → ℝ}
   have hsr : ∑ i, w i * (Qvec m' i - Qvec m i) = Qgen m' w - Qgen m w := hsplit.symm
   linarith
 
-/-! ## The state and Φ_HAGI -/
+/-! ## Состояние и Φ_HAGI -/
 
-/-- `GrowthState` extended with the measured generalization
-probe vector `gen`. -/
+/-- `GrowthState`, расширенный измеренным вектором проб
+обобщения `gen`. -/
 structure GenState (X : Type*) [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] extends GrowthState X where
-  /-- The measured generalization-probe vector. -/
+  /-- Измеренный вектор проб обобщения. -/
   gen : GenMetrics
 
 /-- The Lyapunov potential `energy + lam * protectedRisk +
@@ -119,21 +119,21 @@ noncomputable def hagiPotential (S : GenState X) (lam nu Qtarget : ℝ) (w : Fin
   Hagi.Foundations.hagiPotential S.toGrowthState.energy
     S.toGrowthState.protectedRisk nu Qtarget (Qgen S.gen w) lam
 
-/-! ## ModeDrop: the named failure mode -/
+/-! ## ModeDrop: именованный режим отказа -/
 
-/-- Predicate: the energy improves by at least `ε_E` while the
-scalarized probe drops by at least `ε_Q`. A named failure mode,
-not a theorem; a controller certifying `ΔQ ≥ −ε_Q` with
-`ε_Q < ε_Q^mode` rules it out (`modeDrop_rejected`).
+/-- Предикат: энергия улучшается минимум на `ε_E`, а
+скаляризованная проба падает минимум на `ε_Q`. Именованный режим отказа,
+а не теорема; контроллер, сертифицирующий `ΔQ ≥ −ε_Q` при
+`ε_Q < ε_Q^mode`, его исключает (`modeDrop_rejected`).
 (source: arXiv:2609.33150) -/
 def ModeDrop (S S' : GenState X) (ε_E ε_Q : ℝ) (w : Fin 5 → ℝ) : Prop :=
   S'.toGrowthState.energy ≤ S.toGrowthState.energy - ε_E
     ∧ Qgen S'.gen w ≤ Qgen S.gen w - ε_Q
 
-/-! ## The gen-safe step -/
+/-! ## Gen-безопасный шаг -/
 
-/-- The hinge-shift lemma: if a' ≥ a − ε (with ε ≥ 0) then the
-hinge at a' exceeds the hinge at a by at most ε. -/
+/-- Лемма о сдвиге шарнира: если a' ≥ a − ε (при ε ≥ 0), то шарнир
+в точке a' превышает шарнир в точке a не более чем на ε. -/
 private theorem relu_shift_le (t a a' ε : ℝ) (hε : 0 ≤ ε) (h : a - ε ≤ a') :
     max 0 (t - a') ≤ max 0 (t - a) + ε := by
   have hle : t - a' ≤ (t - a) + ε := by linarith
@@ -148,10 +148,10 @@ private theorem relu_shift_le (t a a' ε : ℝ) (hε : 0 ≤ ε) (h : a - ε ≤
       · rw [max_eq_left hy, max_eq_left hx]; linarith
   linarith
 
-/-- If the measured fit improves by `ε_E`, the protected-risk
-regression is at most `budget`, and the probe is certified
+/-- Если измеренная подгонка улучшается на `ε_E`, регрессия
+защищённого риска не больше `budget`, а для пробы сертифицировано
 `Qgen S.gen w - ε_Q ≤ Qgen S'.gen w` (with `ε_Q ≥ 0`), then
-Φ_HAGI decreases by at least `ε_E - lam * budget - nu * ε_Q`. -/
+Φ_HAGI убывает минимум на `ε_E - lam * budget - nu * ε_Q`. -/
 theorem generalization_safe_step (S S' : GenState X)
     (lam nu Qtarget : ℝ) (w : Fin 5 → ℝ)
     (hlam : 0 ≤ lam) (hnu : 0 ≤ nu)
@@ -179,9 +179,9 @@ theorem generalization_safe_step (S S' : GenState X)
   unfold hagiPotential Hagi.Foundations.hagiPotential
   linarith
 
-/-- As `generalization_safe_step`, but assuming additionally
-`Qtarget ≤ Qgen S'.gen w`: the penalty is zero at `S'`, so the
-bound drops the `nu * ε_Q` term. -/
+/-- Как `generalization_safe_step`, но с дополнительным предположением
+`Qtarget ≤ Qgen S'.gen w`: штраф в `S'` равен нулю, поэтому
+оценка теряет член `nu * ε_Q`. -/
 theorem generalization_safe_step_at_target (S S' : GenState X)
     (lam nu Qtarget : ℝ) (w : Fin 5 → ℝ)
     (hlam : 0 ≤ lam) (hnu : 0 ≤ nu)
@@ -208,11 +208,11 @@ theorem generalization_safe_step_at_target (S S' : GenState X)
     mul_le_mul_of_nonneg_left hrisks hlam
   linarith
 
-/-- The quadratic-growth step on a generalization state: weights and
-energy `growthQuad weights` are computed by the same transition;
-`protectedRisk`, the other runtime fields and the probes are held
-by the definition. Not a theorem about arbitrary training
-dynamics or probe telemetry. -/
+/-- Шаг квадратичного роста на состоянии обобщения: веса и
+энергия `growthQuad weights` вычисляются тем же переходом;
+`protectedRisk`, прочие поля времени выполнения и пробы
+удерживаются определением. Не теорема о произвольной
+динамике обучения или телеметрии проб. -/
 noncomputable def computedGenStep (S : GenState X) (eta : ℝ) : GenState X where
   toGrowthState :=
     -- Structure update: FP in Lean, "Structures" (field-preserving update).
@@ -222,15 +222,15 @@ noncomputable def computedGenStep (S : GenState X) (eta : ℝ) : GenState X wher
         (Hagi.System.GrowthComputed.growthStep S.weights eta) }
   gen := S.gen
 
-/-- Exact energy reduction for `computedGenStep`, via `growthQuad_step`. -/
+/-- Точное убывание энергии для `computedGenStep`, через `growthQuad_step`. -/
 theorem computedGenStep_energy (S : GenState X) (eta : ℝ) :
     (computedGenStep S eta).toGrowthState.energy =
       (1 - eta) ^ 2 * Hagi.System.GrowthComputed.growthQuad S.weights := by
   simpa only [computedGenStep] using
     (Hagi.System.GrowthComputed.growthQuad_step S.weights eta)
 
-/-- On the quadratic carrier, the computed hold-model gives a
-strictly positive potential drop for nonzero weights and
+/-- На квадратичном носителе вычисленная hold-модель даёт
+строго положительное падение потенциала при ненулевых весах и
 `0 < eta < 2`. -/
 theorem generalization_safe_step_computed (S : GenState X)
     (lam nu Qtarget eta : ℝ) (w : Fin 5 → ℝ)
@@ -267,9 +267,9 @@ theorem generalization_safe_step_computed (S : GenState X)
     simpa using hstep
   · exact hdrop
 
-/-- If the accumulated risk is `S'.protectedRisk =
+/-- Если накопленный риск есть `S'.protectedRisk =
 S.protectedRisk + ∑ dL i` with `dL i ≤ eps i` for every `i`,
-then the risk regression is at most `∑ eps i`. -/
+то регрессия риска не больше `∑ eps i`. -/
 theorem safeqp_risk_bound_compose {K : Type*} [Fintype K]
     (S S' : GenState X) (dL eps : K → ℝ)
     (hacc : S'.toGrowthState.protectedRisk
@@ -283,8 +283,8 @@ theorem safeqp_risk_bound_compose {K : Type*} [Fintype K]
   simp only [add_sub_cancel_left]
   exact hle
 
-/-- A `ModeDrop` with threshold `ε_Qmode` contradicts a
-certificate `Qgen S.gen w - ε_Q ≤ Qgen S'.gen w` whenever
+/-- `ModeDrop` с порогом `ε_Qmode` противоречит сертификату
+`Qgen S.gen w - ε_Q ≤ Qgen S'.gen w`, как только
 `ε_Q < ε_Qmode`. -/
 theorem modeDrop_rejected (S S' : GenState X) (ε_E ε_Q ε_Qmode : ℝ)
     (w : Fin 5 → ℝ)
@@ -296,32 +296,32 @@ theorem modeDrop_rejected (S S' : GenState X) (ε_E ε_Q ε_Qmode : ℝ)
 
 end ModeState
 
-/-! ## Pareto checkpoint selection -/
+/-! ## Выбор контрольной точки Парето -/
 
 section CheckpointPareto
 
 variable {Ck : Type*} [Fintype Ck] [Nonempty Ck]
 
-/-- Weak dominance on the three checkpoint objectives:
-E ↓ (fit), Q ↑ (generalization probe), cost ↓. `dominates x y`
-reads "x is at least as good as y on ALL three". -/
+/-- Слабое доминирование по трём целям контрольной точки:
+E ↓ (подгонка), Q ↑ (проба обобщения), cost ↓. `dominates x y`
+читается «x не хуже y на ВСЕХ трёх». -/
 def dominates (E Q cost : Ck → ℝ) (x y : Ck) : Prop :=
   E x ≤ E y ∧ Q y ≤ Q x ∧ cost x ≤ cost y
 
-/-- Pareto frontier membership: x is a frontier point when
-nothing weakly dominates it without being dominated back — i.e.
-no checkpoint is strictly better on all fronts. -/
+/-- Принадлежность фронту Парето: x — точка фронта, когда
+ничто не доминирует его слабо, не будучи доминируемым в ответ, т.е.
+ни одна контрольная точка не строго лучше по всем фронтам. -/
 def IsPareto (E Q cost : Ck → ℝ) (x : Ck) : Prop :=
   ∀ y, dominates E Q cost y x → dominates E Q cost x y
 
-/-- The strictly-positive weighted scalarization (minimized):
+/-- Взвешенная скаляризация со строго положительными весами (минимизируется):
 w_E·E − w_Q·Q + w_C·cost with w_E, w_Q, w_C > 0. -/
 private def scalarScore (E Q cost : Ck → ℝ) (wE wQ wC : ℝ) (x : Ck) : ℝ :=
   wE * E x - wQ * Q x + wC * cost x
 
-/-- Any minimizer of the strictly-positive weighted score
-`scalarScore` is Pareto-optimal. The converse needs convexity
-and is not claimed. -/
+/-- Любой минимизатор взвешенного счёта со строго положительными
+весами `scalarScore` оптимален по Парето. Обратное требует выпуклости
+и не утверждается. -/
 theorem scalarized_argmin_pareto (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
     (hwE : 0 < wE) (hwQ : 0 < wQ) (hwC : 0 < wC) (x : Ck)
     (hmin : ∀ y, scalarScore E Q cost wE wQ wC x
@@ -368,8 +368,8 @@ theorem scalarized_argmin_pareto (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
     exact hext _ _ hwC hz
   exact ⟨by linarith, by linarith, by linarith⟩
 
-/-- The frontier is nonempty over any finite nonempty
-checkpoint set: the unit-weight scalarized argmin exists
+/-- Фронт непуст на любом конечном непустом
+множестве контрольных точек: аргмин скаляризации с единичными весами существует
 (finiteness) and is Pareto by
 `scalarized_argmin_pareto`. -/
 theorem pareto_frontier_nonempty (E Q cost : Ck → ℝ) :
@@ -380,9 +380,9 @@ theorem pareto_frontier_nonempty (E Q cost : Ck → ℝ) :
     (by norm_num) (by norm_num) (by norm_num) x
     (fun y => hmin y (Finset.mem_univ y))⟩
 
-/-- If `last` is strictly dominated by `y` (weakly on all
-three objectives, strictly on one), no minimizer `x` of a
-strictly-positive weighted score equals `last`. -/
+/-- Если `last` строго доминируется `y` (слабо по всем
+трём целям, строго по одной), ни один минимизатор `x` счёта
+со строго положительными весами не равен `last`. -/
 theorem selector_skips_dominated (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
     (hwE : 0 < wE) (hwQ : 0 < wQ) (hwC : 0 < wC)
     (last y : Ck)
@@ -407,18 +407,18 @@ theorem selector_skips_dominated (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
 
 end CheckpointPareto
 
-/-! ## The Qgen → frontier bridge -/
+/-! ## Мост Qgen → фронт -/
 
 section QgenFrontier
 
-/-! The ΔQ-boosted injection dynamics ease the cone
-condition's β-threshold: with injection
+/-! Динамики инъекции с ΔQ-бустом смягчают β-порог
+условия конуса: при инъекции
 `ρ·D_t + β·C_t + η_Q·max(0, ΔQ_t) − ξ_t ≤ D_{t+1}`, the
 threshold `α/γ·((1+α) − ρ) + ξ_t/C_t ≤ β` becomes
 `α/γ·((1+α) − ρ) + (ξ_t − η_Q·max(0, ΔQ_t))/C_t ≤ β`. -/
 
-/-- One cone step under the ΔQ-boosted dynamics: given
-`h_emp_dyn`, `h_C_cap`, `0 < C t`, and the eased threshold
+/-- Один шаг конуса при динамике с ΔQ-бустом: при
+`h_emp_dyn`, `h_C_cap`, `0 < C t` и смягчённом пороге
 `hβ_eased`, the cone `α/γ * C (t+1) ≤ D (t+1)` holds. -/
 theorem qgen_frontier_bridge (C D ξ ΔQ : ℕ → ℝ) (α γ ρ β ηQ : ℝ)
     (hα : 0 < α) (hγ : 0 < γ) (hρ : 0 ≤ ρ) (hηQ : 0 ≤ ηQ)
@@ -450,8 +450,8 @@ theorem qgen_frontier_bridge (C D ξ ΔQ : ℕ → ℝ) (α γ ρ β ηQ : ℝ)
     (β + ηQ * max 0 (ΔQ t) / C t)
     hα hγ hρ t hCpos hcone h_dyn_eff h_C_cap hβ_eff
 
-/-- If the cone holds at `t = 0` and the hypotheses of
-`qgen_frontier_bridge` hold at every `t`, then
+/-- Если конус выполнен при `t = 0` и гипотезы
+`qgen_frontier_bridge` выполнены при каждом `t`, то
 `α/γ * C t ≤ D t` for every `t`. -/
 theorem qgen_frontier_bridge_invariant (C D ξ ΔQ : ℕ → ℝ)
     (α γ ρ β ηQ : ℝ)

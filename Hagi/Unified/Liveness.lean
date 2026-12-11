@@ -8,24 +8,24 @@ import Hagi.Step.JointPreserve
 set_option linter.style.header false
 
 /-!
-# Liveness — existence of a useful action
+# Liveness — существование полезного действия
 
-* `liveness_merge`: non-consensus implies `0 < twoGap p d`
-  (contrapositive of `twoGap_zero_iff`).
-* `liveness_data_axis`: with injection dominance
-  `xi < inj` and `D (t+1) ≥ rho * D t + inj − xi`, one has
-  `0 < D T` for every `T ≠ 0`.
-* `liveness_two_axis`: both conclusions together; freezing
-  requires consensus and `inj ≤ xi`.
+* `liveness_merge`: отсутствие консенсуса влечёт `0 < twoGap p d`
+  (контрапозиция `twoGap_zero_iff`).
+* `liveness_data_axis`: при доминировании инъекции
+  `xi < inj` и `D (t+1) ≥ rho * D t + inj − xi` имеем
+  `0 < D T` для каждого `T ≠ 0`.
+* `liveness_two_axis`: оба вывода вместе; заморозка
+  требует консенсуса и `inj ≤ xi`.
 -/
 
 open Real Finset
 
 namespace Hagi.Unified
 
-/-- If the deviations `d` are not all equal to a common
-constant (non-consensus), then `0 < twoGap p d`, by the
-contrapositive of `twoGap_zero_iff`. -/
+/-- Если отклонения `d` не все равны общей
+константе (нет консенсуса), то `0 < twoGap p d` по
+контрапозиции `twoGap_zero_iff`. -/
 theorem liveness_merge {k : Type} [Fintype k] [Nonempty k]
     (p d : k → ℝ) (hp : ∀ u, 0 < p u) (hsum : ∑ u, p u = 1)
     (hdis : ¬ ∃ c : ℝ, ∀ u, d u = c) :
@@ -36,9 +36,9 @@ theorem liveness_merge {k : Type} [Fintype k] [Nonempty k]
   obtain ⟨c, hc⟩ := (twoGap_zero_iff hp hsum).mp hz
   exact hdis ⟨c, hc⟩
 
-/-- If `0 < rho`, `0 ≤ inj`, `0 ≤ xi`, `xi < inj`, `0 ≤ D 0`,
-and `D (t+1) ≥ rho * D t + inj − xi` for all `t`, then
-`0 < D T` for every `T ≠ 0`. -/
+/-- Если `0 < rho`, `0 ≤ inj`, `0 ≤ xi`, `xi < inj`, `0 ≤ D 0`,
+и `D (t+1) ≥ rho * D t + inj − xi` для всех `t`, то
+`0 < D T` для каждого `T ≠ 0`. -/
 theorem liveness_data_axis (D : ℕ → ℝ) (rho inj xi : ℝ)
     (hrho : 0 < rho) (hinj : 0 ≤ inj) (hxi : 0 ≤ xi)
     (hinjgt : xi < inj) (hD0 : 0 ≤ D 0)
@@ -49,9 +49,9 @@ theorem liveness_data_axis (D : ℕ → ℝ) (rho inj xi : ℝ)
     hstep T hT
   linarith
 
-/-- Combines `liveness_merge` and `liveness_data_axis`: under
-non-consensus and injection dominance, both `0 < twoGap p d`
-and `0 < D T` (for `T ≠ 0`). -/
+/-- Объединяет `liveness_merge` и `liveness_data_axis`: при
+отсутствии консенсуса и доминировании инъекции верны `0 < twoGap p d`
+и `0 < D T` (для `T ≠ 0`). -/
 theorem liveness_two_axis {k : Type} [Fintype k] [Nonempty k]
     (p d : k → ℝ) (hp : ∀ u, 0 < p u) (hsum : ∑ u, p u = 1)
     (hcons : ¬ ∃ c : ℝ, ∀ u, d u = c)

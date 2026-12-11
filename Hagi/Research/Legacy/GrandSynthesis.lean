@@ -7,21 +7,21 @@ import Hagi.Unified.LinkedQVec
 import Hagi.Growth.LinearCone
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# GrandSynthesis — the composed capstone
+# GrandSynthesis — составной завершающий результат
 
-`grand_synthesis` composes the measurement chain
-(`DisagreementChain`/`ChainUnification`), the cone bridge
-(`ChainToCone`), and the coupled capstone
-(`MasterHAGICoupled`) into one statement about a single
-trajectory: under certified stage conversions, frontier
-dynamics, a physical risk/spend ledger, and probe-vector
-floors, the trajectory simultaneously satisfies (1)
-takeoff `C 0 * (1 + γ·k) ^ T ≤ C T` with `γ = beta^4 * kappa`,
-(2) the telescoped risk bound, (3) the exact nonincreasing
-budget account, and (4) every probe component above its
-floor.
+`grand_synthesis` компонует цепочку измерений
+(`DisagreementChain`/`ChainUnification`), мост к конусу
+(`ChainToCone`) и связанный завершающий результат
+(`MasterHAGICoupled`) в одно утверждение об одной
+траектории: при сертифицированных превращениях стадий, динамики
+фронтира, физическом реестре риск/трата и нижних гранях вектора проб
+траектория одновременно удовлетворяет (1) взлёту
+`C 0 * (1 + γ·k) ^ T ≤ C T` с `γ = beta^4 * kappa`,
+(2) телескопической оценке риска, (3) точному невозрастающему
+бюджетному счёту и (4) превышению каждой компонентой пробы своей
+нижней грани.
 -/
 
 open scoped BigOperators
@@ -44,23 +44,23 @@ theorem budget_nonincreasing_of_nonneg_spend (budget spend : ℕ → ℝ)
   rw [hexact]
   linarith
 
-/-- Under the stated measured premises (certified stage
-conversions, frontier dynamics, cone initialization, risk
-and spend ledgers, probe floors), one trajectory
-simultaneously yields: takeoff `C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T`,
-the telescoped risk bound, the exact nonincreasing budget
-`budget T = budget 0 − ∑ spend t` (the budget is its OWN
-sequence — the R265 audit fix separates it from the
-capability channel), and `qfloor i ≤ qvec T i` for every
-probe `i`.
-AUDIT v4 §3.1 — premise transparency: the conjunctions are NOT EQUAL:
-* DERIVED from cone dynamics: exponential takeoff;
-* PASSED verbatim (hrisk_bound): risk constraint;
-* PASSED (hbudget): exact budget (only the
-  non-increasing property budget T ≤ budget 0 is derived — arithmetic);
-* PASSED (hqvec): componentwise quality floor.
-The passed conjunctions are MEASURABLE premises, not consequences
-of the learning mechanism; their source is the certification stage. -/
+/-- При указанных измеренных посылках (сертифицированные превращения
+стадий, динамика фронтира, инициализация конуса, реестры риска
+и траты, нижние грани проб) одна траектория
+одновременно даёт: взлёт `C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T`,
+телескопическую оценку риска, точный невозрастающий бюджет
+`budget T = budget 0 − ∑ spend t` (бюджет — СОБСТВЕННАЯ
+последовательность: правка аудита R265 отделяет её от
+канала способности) и `qfloor i ≤ qvec T i` для каждой
+пробы `i`.
+AUDIT v4 §3.1 — прозрачность посылок: конъюнкты НЕ РАВНОЦЕННЫ:
+* ВЫВЕДЕН из динамики конуса: экспоненциальный взлёт;
+* ПЕРЕДАН дословно (hrisk_bound): ограничение риска;
+* ПЕРЕДАН (hbudget): точный бюджет (выводится только
+    свойство невозрастания budget T ≤ budget 0 — арифметика);
+* ПЕРЕДАН (hqvec): поточечная нижняя грань качества.
+Переданные конъюнкты — ИЗМЕРЯЕМЫЕ посылки, а не следствия
+механизма обучения; их источник — стадия сертификации. -/
 -- flat-premise form; prefer `grand_synthesis_weak`
 theorem grand_synthesis
     (C D G : ℕ → ℝ) (stages : ℕ → DisagreementStages)

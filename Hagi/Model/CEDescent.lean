@@ -26,58 +26,58 @@ open scoped Matrix
 
 namespace Hagi.Model
 
-/-- Logits of a fixed finite categorical linear head. -/
+/-- Логиты фиксированной конечной категориальной линейной головы. -/
 noncomputable def ceLogits {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) : V → ℝ :=
   X *ᵥ θ.ofLp
 
-/-- The exact residual `softmax (Xθ) - oneHot t`. -/
+/-- Точный остаток `softmax (Xθ) - oneHot t`. -/
 noncomputable def ceResidual {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) : V → ℝ := by
   classical
   exact fun v => Hagi.Prelude.softDef (ceLogits X θ) v - if v = t then 1 else 0
 
-/-- The transpose of the actual residual through the current features. -/
+/-- Транспонированный фактический остаток через текущие признаки. -/
 noncomputable def residualTranspose {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) : Fin d → ℝ :=
   fun j => ∑ v, ceResidual X θ t v * X v j
 
-/-- Negative residual-transpose, represented on the Euclidean carrier. -/
+/-- Взятая с минусом транспозиция остатка, представленная на евклидовом носителе. -/
 noncomputable def ceDirection {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (fun j => -residualTranspose X θ t j)
 
-/-- Nonnegative alignment of the residual-transpose direction. -/
+/-- Неотрицательная сонаправленность направления транспозиции остатка. -/
 noncomputable def ceAlignment {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   ∑ j, residualTranspose X θ t j ^ 2
 
-/-- Parameters after moving by `eta` in the residual-transpose direction. -/
+/-- Параметры после сдвига на `eta` в направлении транспозиции остатка. -/
 noncomputable def ceNextParameters {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) : EuclideanSpace ℝ (Fin d) :=
   θ + eta • ceDirection X θ t
 
-/-- Logits after the parameter step. -/
+/-- Логиты после шага параметров. -/
 noncomputable def ceNextLogits {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) : V → ℝ :=
   ceLogits X (ceNextParameters X θ t eta)
 
-/-- A computable range bound for the actual one-eta logit displacement. -/
+/-- Вычислимая оценка размаха фактического смещения логитов на один eta. -/
 noncomputable def ceStepRange {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   2 * ∑ v, |ceLogits X (ceDirection X θ t) v|
 
-/-- The full quadratic majorizer, including the current loss. -/
+/-- Полный квадратичный мажоризатор, включая текущий loss. -/
 noncomputable def ceMajorizer {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (eta : ℝ) : ℝ :=
   Hagi.ceOneHot t (ceLogits X θ) - eta * ceAlignment X θ t
     + (eta * ceStepRange X θ t) ^ 2 / 8
 
-/-- Total minimizer of the computed majorizer; it is zero at zero range. -/
+/-- Полный минимизатор вычисленного мажоризатора; при нулевом размахе он равен нулю. -/
 noncomputable def safeStepSize {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   if ceStepRange X θ t = 0 then 0
@@ -88,7 +88,7 @@ noncomputable def safeStepSize {V : Type} [Fintype V] {d : ℕ}
     (j : Fin d) :
     (ceDirection X θ t).ofLp j = -residualTranspose X θ t j := rfl
 
-/-! ## Exact algebra of the displacement -/
+/-! ## Точная алгебра смещения -/
 
 /-- Умножение матриц делает смещение параметров взвешенным
 смещением логитов. -/
@@ -141,7 +141,7 @@ theorem ce_first_order_eq {V : Type} [Fintype V] {d : ℕ}
           congr 1
           exact Finset.sum_congr rfl (fun j _hj => by rw [pow_two])
 
-/-! ## Computed range and nondegeneracy -/
+/-! ## Вычисленный размах и невырожденность -/
 
 theorem ceStepRange_nonneg {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
@@ -155,7 +155,7 @@ theorem ceAlignment_nonneg {V : Type} [Fintype V] {d : ℕ}
   unfold ceAlignment
   positivity
 
-/-- The actual eta-scaled displacement has range at most `eta * range`. -/
+/-- Фактическое смещение, масштабированное на eta, имеет размах не более `eta * range`. -/
 theorem ce_displacement_range {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     {eta : ℝ} (heta : 0 ≤ eta) (u v : V) :
@@ -181,7 +181,7 @@ theorem ce_displacement_range {V : Type} [Fintype V] {d : ℕ}
   dsimp [ceStepRange]
   linarith
 
-/-- Zero range means that every one-unit directional logit vanishes. -/
+/-- Нулевой размах означает, что каждый логит единичного направления обращается в нуль. -/
 theorem ceStepRange_eq_zero_iff {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
     ceStepRange X θ t = 0 ↔ ∀ v, ceLogits X (ceDirection X θ t) v = 0 := by
@@ -197,7 +197,7 @@ theorem ceStepRange_eq_zero_iff {V : Type} [Fintype V] {d : ℕ}
   · intro hv
     simp [ceStepRange, hv]
 
-/-- Positive actual range forces strictly positive alignment. -/
+/-- Положительный фактический размах влечёт строго положительную сонаправленность. -/
 theorem ceAlignment_pos_of_range_pos {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepRange X θ t) : 0 < ceAlignment X θ t := by
@@ -236,7 +236,7 @@ theorem ceAlignment_eq_zero_of_range_eq_zero {V : Type} [Fintype V] {d : ℕ}
   rw [hsum] at hlin
   linarith
 
-/-- At zero range the actual logits do not move, for any real eta. -/
+/-- При нулевом размахе фактические логиты не меняются при любом вещественном eta. -/
 theorem ceNextLogits_eq_of_range_eq_zero {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : ceStepRange X θ t = 0) (eta : ℝ) :
@@ -245,7 +245,7 @@ theorem ceNextLogits_eq_of_range_eq_zero {V : Type} [Fintype V] {d : ℕ}
   rw [ceNextLogits_apply, (ceStepRange_eq_zero_iff X θ t).mp hr v]
   ring
 
-/-! ## One-step majorization -/
+/-! ## Одношаговая мажоризация -/
 
 /-- Вычисленный мажоризатор второго порядка ограничивает фактическую перекрёстную энтропию
 после каждого неотрицательного шага. -/
@@ -292,14 +292,14 @@ theorem ceOneHot_next_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (hr : ceStepRange X θ t = 0) : safeStepSize X θ t = 0 := by
   simp [safeStepSize, hr]
 
-/-- In the zero-range case the safe step is zero and the CE is unchanged. -/
+/-- В случае нулевого размаха безопасный шаг равен нулю и CE не меняется. -/
 theorem ceOneHot_eq_of_range_eq_zero {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : ceStepRange X θ t = 0) (eta : ℝ) :
     Hagi.ceOneHot t (ceNextLogits X θ t eta) = Hagi.ceOneHot t (ceLogits X θ) := by
   rw [ceNextLogits_eq_of_range_eq_zero X θ t hr eta]
 
-/-! ## The safe majorizer step -/
+/-! ## Безопасный шаг мажоризатора -/
 
 theorem safeStepSize_pos_of_range_pos {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -376,7 +376,7 @@ theorem ceOneHot_safeStep_lt {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     positivity
   linarith
 
-/-! ## Elementary checks -/
+/-! ## Элементарные проверки -/
 
 /-- Математическая производная в выбранном направлении параметров равна
 отрицательной квадратичной сонаправленности, используемой шагом с мажоризатором по размаху. -/
@@ -398,7 +398,7 @@ theorem fderiv_ceDirection {V : Type} [Fintype V] [Nonempty V]
   by_cases hv : v = t <;>
     simp [ceResidual, ceLogits, Hagi.Prelude.softDef, hv]
 
-/-- Zero features give zero range and the zero safe step. -/
+/-- Нулевые признаки дают нулевой размах и нулевой безопасный шаг. -/
 theorem zeroMatrix_safeStepSize_test :
     safeStepSize (0 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 0 := by
   apply safeStepSize_of_range_eq_zero
@@ -412,14 +412,14 @@ theorem identityTwoClass_alignment_test :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct,
     Fin.sum_univ_two]
 
-/-- The same nondegenerate two-class example has computed range `2`. -/
+/-- Тот же невырожденный двухклассовый пример имеет вычисленный размах `2`. -/
 theorem identityTwoClass_range_test :
     ceStepRange (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 2 := by
   norm_num [ceStepRange, ceAlignment, residualTranspose, ceResidual,
     ceDirection, ceLogits, Hagi.Prelude.softDef,
     Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- Consequently its total safe step is positive and equals `1/2`. -/
+/-- Следовательно, его полный безопасный шаг положителен и равен `1/2`. -/
 theorem identityTwoClass_safeStepSize_test :
     safeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 2 := by
   have hr : ceStepRange (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 2 := by
@@ -436,7 +436,7 @@ theorem identityTwoClass_safeStepSize_test :
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-! ## The range-based quantity -/
+/-! ## Величина, основанная на размахе -/
 
 /-- Размах (RANGE) логитов единичного направленного смещения `d`:
 `sup d − inf d`, записанный как `sup' d + sup' (-d)` по словарю. -/
@@ -463,7 +463,7 @@ theorem ceStepLogitRange_nonneg (X : Matrix V (Fin d) ℝ)
   unfold ceStepLogitRange
   linarith
 
-/-- The range bounds every pairwise difference of directional logits. -/
+/-- Размах ограничивает каждую разность пар направленных логитов. -/
 theorem ceDirectionLogit_sub_le (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) (u v : V) :
     ceLogits X (ceDirection X θ t) u - ceLogits X (ceDirection X θ t) v
@@ -516,7 +516,7 @@ theorem ceStepLogitRange_le_ceStepRange (X : Matrix V (Fin d) ℝ)
   dsimp [ceStepLogitRange, ceStepRange]
   linarith
 
-/-- Vanishing directional logits force vanishing range. -/
+/-- Обращающиеся в нуль направленные логиты влекут нулевой размах. -/
 theorem ceStepLogitRange_eq_zero_of_eq_zero (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (h : ∀ v, ceLogits X (ceDirection X θ t) v = 0) :
@@ -528,7 +528,7 @@ theorem ceStepLogitRange_eq_zero_of_eq_zero (X : Matrix V (Fin d) ℝ)
     Finset.sup'_congr Finset.univ_nonempty rfl (fun v _hv => hneg v)]
   simp
 
-/-- Positive range forces strictly positive alignment. -/
+/-- Положительный размах влечёт строго положительную сонаправленность. -/
 theorem ceAlignment_pos_of_logitRange_pos (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepLogitRange X θ t) : 0 < ceAlignment X θ t := by
@@ -548,7 +548,7 @@ theorem ceAlignment_pos_of_logitRange_pos (X : Matrix V (Fin d) ℝ)
       (fun v => by simp [ceLogits, hdir, Matrix.mulVec, dotProduct])
   exact (ne_of_gt hr) hr0
 
-/-! ## The range-based majorizer and safe step -/
+/-! ## Мажоризатор и безопасный шаг по размаху -/
 
 /-- Квадратичный мажоризатор по размаху: идентичен `ceMajorizer`,
 но с `ceStepLogitRange` вместо `ceStepRange`. -/
@@ -557,7 +557,7 @@ noncomputable def ceRangeMajorizer (X : Matrix V (Fin d) ℝ)
   Hagi.ceOneHot t (ceLogits X θ) - eta * ceAlignment X θ t
     + (eta * ceStepLogitRange X θ t) ^ 2 / 8
 
-/-- The total minimizer of the range-based majorizer. -/
+/-- Полный минимизатор мажоризатора по размаху. -/
 noncomputable def ceRangeSafeStep (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   if ceStepLogitRange X θ t = 0 then 0
@@ -613,7 +613,7 @@ theorem ceRangeSafeStep_pos_of_logitRange_pos (X : Matrix V (Fin d) ℝ)
   rw [ceRangeSafeStep, ite_eq_right (ne_of_gt hr)]
   exact div_pos (by positivity) (pow_pos hr 2)
 
-/-- The range-based safe step minimizes the range-based majorizer. -/
+/-- Безопасный шаг по размаху минимизирует мажоризатор по размаху. -/
 theorem ceRangeMajorizer_safeStep_eq (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepLogitRange X θ t) :
@@ -649,7 +649,7 @@ theorem ceOneHot_rangeSafeStep_lt (X : Matrix V (Fin d) ℝ)
     positivity
   linarith
 
-/-! ## Comparison with the existing engine -/
+/-! ## Сравнение с существующим движком -/
 
 /-- Новый шаг никогда не меньше шага движка (при положительном
 новом размахе; заметьте, `0 < ceStepLogitRange ↔ 0 < ceStepRange` для этого
@@ -672,7 +672,7 @@ theorem ceRangeSafeStep_ge_safeStepSize (X : Matrix V (Fin d) ℝ)
   exact div_le_div_of_nonneg_left (by positivity : (0:ℝ)
       ≤ 4 * ceAlignment X θ t) (pow_pos hr 2) hs
 
-/-- The new certified residual is never smaller than the engine's. -/
+/-- Новый сертифицированный остаток никогда не меньше остатка движка. -/
 theorem ceRange_residual_ge (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hr : 0 < ceStepLogitRange X θ t) :
@@ -687,9 +687,9 @@ theorem ceRange_residual_ge (X : Matrix V (Fin d) ℝ)
   exact div_le_div_of_nonneg_left (by positivity : (0:ℝ)
       ≤ 2 * (ceAlignment X θ t) ^ 2) (pow_pos hr 2) hs
 
-/-! ## Numeric controls: the two-class identity example -/
+/-! ## Числовые контроли: двухклассовый тождественный пример -/
 
-/-- On two indices the supremum is the pointwise maximum. -/
+/-- На двух индексах супремум равен поточечному максимуму. -/
 private theorem c216_sup_univ_two (f : Fin 2 → ℝ) :
     Finset.sup' Finset.univ
       (Finset.univ_nonempty_iff.mpr ⟨0⟩) f = max (f 0) (f 1) := by
@@ -699,7 +699,7 @@ private theorem c216_sup_univ_two (f : Fin 2 → ℝ) :
   · exact max_le (Finset.le_sup' f (by simp))
       (Finset.le_sup' f (by simp))
 
-/-- The identity two-class example has new range `1` (vs old `2`). -/
+/-- У тождественного двухклассового примера новый размах `1` (против старого `2`). -/
 theorem identityTwoClass_logitRange_test :
     ceStepLogitRange (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 := by
   unfold ceStepLogitRange
@@ -714,7 +714,7 @@ theorem identityTwoClass_logitRange_test :
     residualTranspose, Hagi.Prelude.softDef,
     Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-/-- Its range-based safe step is `2`, vs the engine's `1/2`. -/
+/-- Его безопасный шаг по размаху равен `2` против `1/2` у движка. -/
 theorem identityTwoClass_rangeSafeStep_test :
     ceRangeSafeStep (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 2 := by
   have hr : ceStepLogitRange (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 :=
@@ -724,7 +724,7 @@ theorem identityTwoClass_rangeSafeStep_test :
   simp [ceRangeSafeStep, hr, hA]
   norm_num
 
-/-- Explicit ordering control: new step `2` exceeds old step `1/2`. -/
+/-- Явный контроль упорядоченности: новый шаг `2` превосходит старый шаг `1/2`. -/
 theorem identityTwoClass_step_comparison_test :
     safeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0
       < ceRangeSafeStep (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 := by
@@ -732,7 +732,7 @@ theorem identityTwoClass_step_comparison_test :
     identityTwoClass_rangeSafeStep_test]
   norm_num
 
-/-- Explicit ordering control: new residual `1/2` exceeds old `1/8`. -/
+/-- Явный контроль упорядоченности: новый остаток `1/2` превосходит старый `1/8`. -/
 theorem identityTwoClass_residual_comparison_test :
     2 * (ceAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0) ^ 2
         / (ceStepRange (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0) ^ 2

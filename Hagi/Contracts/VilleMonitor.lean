@@ -11,91 +11,91 @@ import Hagi.Probability.Concentration
 set_option linter.style.header false
 
 /-!
-# Ville monitor bridge
+# Мост монитора Ville
 
-The reusable MONITOR interface connecting the existing Ville /
-e-process machinery into the runtime harm/gain watcher that the
-canary ramp (`Hagi.System.canaryVilleMonitorHold`) and the
-audit ledger (harm events via the embedding premise)
-cite premise-form. THIN, composition only: the sole new content is
-the adapter layer — the identification of the monitor threshold
-`1/α` with the Ville threshold `δ⁻¹` at `δ := α` — every
-probability statement below is a DIRECT instantiation of a cited
-carrier theorem.
+Переиспользуемый интерфейс МОНИТОРА, соединяющий существующие механизмы
+Ville / e-процесса с runtime-наблюдателем вреда/выигрыша, на который
+в форме посылок ссылаются канареечный запуск (`Hagi.System.canaryVilleMonitorHold`)
+и журнал аудита (события вреда через посылку вложения).
+ТОНКИЙ, только композиция: единственное новое — слой адаптера,
+отождествляющий порог монитора `1/α` с порогом Ville `δ⁻¹`
+при `δ := α`; каждое утверждение о вероятности ниже — ПРЯМАЯ
+конкретизация цитируемой
+теоремы-носителя.
 
-* `EProcMonitor` — the monitor state: significance level `α`
-  (`α_pos`), current e-value `M`, update record `updates`, and the
-  invariant `hM : M = updates.foldr (· * ·) 1` (the e-value is
-  exactly the product of the applied factors).
-* `monitorUpdate` — multiply the e-value by an increment factor and
-  push it on the record (invariant preserved; one `mul_comm`).
-* `monitorFires` — the firing predicate `α⁻¹ ≤ M` (the Ville form
+* `EProcMonitor` — состояние монитора: уровень значимости `α`
+  (`α_pos`), текущее e-значение `M`, журнал обновлений `updates` и
+  инвариант `hM : M = updates.foldr (· * ·) 1` (e-значение — ровно
+  произведение применённых факторов).
+* `monitorUpdate` — умножить e-значение на фактор приращения и
+  поместить его в журнал (инвариант сохраняется; один `mul_comm`).
+* `monitorFires` — предикат срабатывания `α⁻¹ ≤ M` (форма Ville
   `M_t ≥ 1/α`).
-* `monitor_ville_valid` — the firing bound under the null: for a
-  nonnegative supermartingale trajectory with `μ[L 0] ≤ 1`,
-  `μ.real {∃ t ≤ n, α⁻¹ ≤ L t} ≤ α` for every horizon `n` at once.
-  Direct instantiation of
-  `Hagi.Unified.ville_anytime_false_alarm` at `δ := α`.
-* `monitor_ville_valid_stitched` — the same bound for the finite
-  stitched master `Hagi.Unified.stitchedMaster` (exact
-  citation of `Hagi.Unified.stitching_eprocess_anytime`).
-* `monitor_ville_valid_countable` — the same bound for the
-  countable tsum master `Hagi.Unified.stitchedMasterCountable`
-  (exact citation of `Hagi.Unified.stitching_countable_ville`).
-* `canary_monitor_fires` — the adapter (one line): at
-  `thresh = α⁻¹` the premise-form canary contract
-  `Hagi.System.canaryVilleMonitorHold` IS the monitor-firing ⇒
-  certified-HOLD implication (definitional unfolding). The hold
-  witness supply stays premise-form.
-* `audit_monitor_fires` — the adapter: if every harm
-  event `F t` embeds in the monitor crossing (`F t ω → α⁻¹ ≤ L t ω`,
-  the exact `Hagi.Contracts.GatePipeline.gate_anytime_valid`
-  embedding premise shape), then `μ.real {∃ t ≤ n, F t} ≤ α`.
+* `monitor_ville_valid` — оценка срабатывания при нулевой гипотезе:
+  для неотрицательной супермартингальной траектории с `μ[L 0] ≤ 1`
+  `μ.real {∃ t ≤ n, α⁻¹ ≤ L t} ≤ α` сразу для каждого горизонта `n`.
+  Прямая конкретизация
+  `Hagi.Unified.ville_anytime_false_alarm` при `δ := α`.
+* `monitor_ville_valid_stitched` — та же оценка для конечного
+  сшитого мастера `Hagi.Unified.stitchedMaster` (точная
+  ссылка на `Hagi.Unified.stitching_eprocess_anytime`).
+* `monitor_ville_valid_countable` — та же оценка для счётного
+  tsum-мастера `Hagi.Unified.stitchedMasterCountable`
+  (точная ссылка на `Hagi.Unified.stitching_countable_ville`).
+* `canary_monitor_fires` — адаптер (одна строка): при
+  `thresh = α⁻¹` канареечный контракт в форме посылки
+  `Hagi.System.canaryVilleMonitorHold` — ЭТО импликация
+  «срабатывание монитора ⇒ сертифицированный HOLD» (дефинициональное
+  развёртывание). Поставка свидетелей удержания — форма посылки.
+* `audit_monitor_fires` — адаптер: если каждое событие вреда
+  `F t` вложено в пересечение порога монитором (`F t ω → α⁻¹ ≤ L t ω`,
+  точная форма посылки вложения из
+  `Hagi.Contracts.GatePipeline.gate_anytime_valid`), то `μ.real {∃ t ≤ n, F t} ≤ α`.
 * `monitorAnchor` / `monitorAnchorQuiet` / `monitor_anchor_fires` /
-  `monitor_anchor_quiet` / `monitor_anchor_traj` — numeric anchors:
-  factors `2, 2` at `α = 1/4` fire exactly at the crossing
-  (`4 ≥ 4`); the single factor `2` stays quiet (`2 < 4`); the
-  trajectory `2^t` crosses `(1/4)⁻¹` first at `t = 2`.
+  `monitor_anchor_quiet` / `monitor_anchor_traj` — числовые якоря:
+  факторы `2, 2` при `α = 1/4` срабатывают ровно на пересечении
+  (`4 ≥ 4`); одиночный фактор `2` остаётся тихим (`2 < 4`);
+  траектория `2^t` впервые пересекает `(1/4)⁻¹` при `t = 2`.
 
-Honest scope: anytime validity comes ENTIRELY from the cited
-carriers (stitching, the Ville engine beneath them, the
- embedding form) — no new concentration, no new supermartingale
-closure, no construction of per-expert e-processes. The increment
-being a VALID e-process factor is premise-form, carried by the
-supermartingale premise of the validity theorems. The runtime interface is deterministic
-bookkeeping; the probability statements live on the Ω-indexed
-trajectory the monitor is fed.
+Честная область действия: anytime-обоснованность приходит ЦЕЛИКОМ из
+цитируемых носителей (сшивание, двигатель Ville под ними, форма
+ вложения) — ни новой концентрации, ни нового замыкания супермартингалов,
+ни построения e-процессов по экспертам. То, что приращение — ВАЛИДНЫЙ
+фактор e-процесса, имеет форму посылки и несётся посылкой
+супермартингала теорем обоснованности. Runtime-интерфейс —
+детерминированная бухгалтерия; утверждения о вероятности живут на
+индексированной по Ω траектории, которую подают в монитор.
 -/
 
 open Finset MeasureTheory ProbabilityTheory
 
 namespace Hagi.Contracts.VilleMonitor
 
-/-! ## The monitor state -/
+/-! ## Состояние монитора -/
 
-/-- The runtime e-process monitor state: significance level `α`
-(threshold `α⁻¹ = 1/α`), current e-value `M` (nonnegative in use;
-the null-premise carries the bound), and the update record — the
-multiplicative e-process factors applied so far, with `M` exactly
-their product (`hM`). -/
+/-- Состояние runtime-монитора e-процесса: уровень значимости `α`
+(порог `α⁻¹ = 1/α`), текущее e-значение `M` (в использовании
+неотрицательно; оценку несёт посылка нулевой гипотезы) и журнал
+обновлений — применённые мультипликативные факторы e-процесса,
+причём `M` — ровно их произведение (`hM`). -/
 structure EProcMonitor where
-  /-- Significance level α — the false-alarm budget (Ville δ). -/
+  /-- Уровень значимости α — бюджет ложной тревоги (Ville δ). -/
   α : ℝ
-  /-- The level is positive (Ville `0 < δ`). -/
+  /-- Уровень положителен (Ville `0 < δ`). -/
   α_pos : 0 < α
-  /-- The current e-value M (product of the applied factors). -/
+  /-- Текущее e-значение M (произведение применённых факторов). -/
   M : ℝ
-  /-- The update record: multiplicative increment factors, most
-  recent first. -/
+  /-- Журнал обновлений: мультипликативные факторы приращения, самые
+  недавние первыми. -/
   updates : List ℝ
-  /-- The e-value is exactly the product of the update record. -/
+  /-- E-значение — ровно произведение журнала обновлений. -/
   hM : M = updates.foldr (· * ·) 1
 
-/-- One monitor update: multiply the e-value by the increment
-factor `fac` and push it on the update record. PREMISE-form: `fac`
-being a valid e-process factor (nonnegative, conditional mean ≤ 1
-under the null) is NOT checked here — it is exactly what the
-supermartingale premise of `monitor_ville_valid` carries. -/
+/-- Одно обновление монитора: умножить e-значение на фактор
+приращения `fac` и поместить его в журнал обновлений. Форма ПОСЫЛКИ:
+то, что `fac` — валидный фактор e-процесса (неотрицателен, условное
+среднее ≤ 1 при нулевой гипотезе), здесь НЕ проверяется — это ровно
+то, что несёт посылка супермартингала теоремы `monitor_ville_valid`. -/
 def monitorUpdate (mon : EProcMonitor) (fac : ℝ) : EProcMonitor where
   α := mon.α
   α_pos := mon.α_pos
@@ -105,33 +105,33 @@ def monitorUpdate (mon : EProcMonitor) (fac : ℝ) : EProcMonitor where
     rw [List.foldr_cons, ← mon.hM]
     exact mul_comm mon.M fac
 
-/-- The monitor fires: the e-value has reached the Ville threshold
-`1/α` (the form `M_t ≥ 1/α`). -/
+/-- Монитор срабатывает: e-значение достигло порога Ville
+`1/α` (форма `M_t ≥ 1/α`). -/
 def monitorFires (mon : EProcMonitor) : Prop := mon.α⁻¹ ≤ mon.M
 
-/-! ## The Ville firing bound (direct carrier instantiations) -/
+/-! ## Оценка срабатывания Ville (прямые конкретизации носителей) -/
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
   [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
 
-/-- **The monitor firing bound (Ville, singleton carrier)**: under
-the null — the fed trajectory `L` is a nonnegative supermartingale
-with `μ[L 0] ≤ 1` (premise-form e-process) — the monitor fires by
-horizon `n` with probability at most `α`, for EVERY horizon `n` at
-once. Direct instantiation of
-`Hagi.Unified.ville_anytime_false_alarm` at `δ := α`; the adapter
-content is exactly that identification. -/
+/-- **Оценка срабатывания монитора (Ville, одиночный носитель)**: при
+нулевой гипотезе — подаваемая траектория `L` есть неотрицательный
+супермартингал с `μ[L 0] ≤ 1` (e-процесс в форме посылки) — монитор
+срабатывает к горизонту `n` с вероятностью не более `α`, сразу
+для КАЖДОГО горизонта `n`. Прямая конкретизация
+`Hagi.Unified.ville_anytime_false_alarm` при `δ := α`;
+содержимое адаптера — ровно это отождествление. -/
 theorem monitor_ville_valid (mon : EProcMonitor)
     {L : ℕ → Ω → ℝ} (hL : Supermartingale L 𝒢 μ) (hLnn : 0 ≤ L)
     (hL0 : μ[L 0] ≤ 1) (n : ℕ) :
     μ.real {ω | ∃ t ∈ Finset.range (n + 1), mon.α⁻¹ ≤ L t ω} ≤ mon.α :=
   Hagi.Unified.ville_anytime_false_alarm hL hLnn hL0 n mon.α_pos
 
-/-- The instantiation: the monitor over the finite stitched
-master `Hagi.Unified.stitchedMaster w E` (nonnegative weights
-summing to ≤ 1 over nonnegative unit-budget supermartingale
-experts) fires with probability ≤ α, every horizon at once. Direct
-application of `Hagi.Unified.stitching_eprocess_anytime` at
+/-- Конкретизация: монитор над конечным сшитым мастером
+`Hagi.Unified.stitchedMaster w E` (неотрицательные веса с суммой ≤ 1
+по неотрицательным супермартингальным экспертам с единичным бюджетом)
+срабатывает с вероятностью ≤ α сразу для каждого горизонта. Прямое
+применение `Hagi.Unified.stitching_eprocess_anytime` при
 `δ := α`. -/
 theorem monitor_ville_valid_stitched (mon : EProcMonitor)
     {k : Type} [Fintype k] [DecidableEq k] [Nonempty k]
@@ -143,11 +143,11 @@ theorem monitor_ville_valid_stitched (mon : EProcMonitor)
   Hagi.Unified.stitching_eprocess_anytime w hw hwsum E hE hEnn hE0
     mon.α_pos n
 
-/-- The instantiation: the monitor over the countable tsum
-master `Hagi.Unified.stitchedMasterCountable w E` (summable
-nonnegative weights with tsum ≤ 1) fires with probability ≤ α,
-every horizon at once. Direct application of
-`Hagi.Unified.stitching_countable_ville` at `δ := α`. -/
+/-- Конкретизация: монитор над счётным tsum-мастером
+`Hagi.Unified.stitchedMasterCountable w E` (суммируемые
+неотрицательные веса с tsum ≤ 1) срабатывает с вероятностью ≤ α,
+сразу для каждого горизонта. Прямое применение
+`Hagi.Unified.stitching_countable_ville` при `δ := α`. -/
 theorem monitor_ville_valid_countable (mon : EProcMonitor)
     (w : ℕ → ℝ) (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w)
     (hwsum : ∑' k, w k ≤ 1)
@@ -160,14 +160,14 @@ theorem monitor_ville_valid_countable (mon : EProcMonitor)
   Hagi.Unified.stitching_countable_ville w E hw hwsumm hwsum hE hEnn hE0
     hsum mon.α_pos n
 
-/-! ## Consumer bridges (one line each) -/
+/-! ## Мосты к потребителям (по одной строке) -/
 
-/-- **The canary adapter**: at threshold `thresh = α⁻¹` the
-premise-form canary monitor contract
-`Hagi.System.canaryVilleMonitorHold` is EXACTLY the
-monitor-firing ⇒ certified-HOLD implication — a definitional
-unfolding, nothing new. What the bridge discharges is the threshold
-IDENTIFICATION; the hold-witness supply `steps` stays premise-form. -/
+/-- **Канареечный адаптер**: при пороге `thresh = α⁻¹` канареечный
+контракт монитора в форме посылки `Hagi.System.canaryVilleMonitorHold` —
+РОВНО импликация «срабатывание монитора ⇒ сертифицированный HOLD» —
+дефинициональное развёртывание, ничего нового. Мост снимает
+отождествление порога; поставка свидетелей
+удержания `steps` — форма посылки. -/
 theorem canary_monitor_fires {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -179,15 +179,15 @@ theorem canary_monitor_fires {S TaskId : Type*}
           steps j = Hagi.Cert.TransitionStep.hold h :=
   Iff.rfl
 
-/-- **The audit adapter**: if every harm event `F t` (the
-runtime harm watcher's alarm) embeds in the
-monitor crossing at `t` — the exact `hF` embedding premise shape of
-`Hagi.Contracts.GatePipeline.gate_anytime_valid` — then the
-probability that ANY harm event fires by horizon `n` is ≤ α.
-Proof: `monitor_ville_valid` + monotonicity, the same proof shape
-`gate_anytime_valid` uses. Premise-form where the originals are
-premise-form: the embedding `hF` and the e-process premises are the
-consumer's to discharge. -/
+/-- **Аудиторский адаптер**: если каждое событие вреда `F t` (тревога
+runtime-наблюдателя вреда) вложено в пересечение порога монитором
+в момент `t` — точная форма посылки вложения `hF` из
+`Hagi.Contracts.GatePipeline.gate_anytime_valid`, — то вероятность того,
+что ХОТЯ БЫ ОДНО событие вреда сработает к горизонту `n`, не превосходит α.
+Доказательство: `monitor_ville_valid` + монотонность, та же схема
+доказательства, что у `gate_anytime_valid`. Форма посылок там, где
+оригиналы — посылки: вложение `hF` и посылки e-процесса снимает
+потребитель. -/
 theorem audit_monitor_fires (mon : EProcMonitor)
     {L : ℕ → Ω → ℝ} (hL : Supermartingale L 𝒢 μ) (hLnn : 0 ≤ L)
     (hL0 : μ[L 0] ≤ 1) (n : ℕ) (F : ℕ → Ω → Prop)
@@ -199,11 +199,11 @@ theorem audit_monitor_fires (mon : EProcMonitor)
   rintro ω ⟨t, ht, hFt⟩
   exact ⟨t, ht, hF t ht ω hFt⟩
 
-/-! ## Numeric anchors -/
+/-! ## Числовые якоря -/
 
-/-- The anchor monitor: level `α = 1/4` (threshold `1/α = 4`),
-e-value 4 with update record `[2, 2]` (two doubling factors) —
-fired exactly at the crossing. -/
+/-- Якорный монитор: уровень `α = 1/4` (порог `1/α = 4`),
+e-значение 4 с журналом обновлений `[2, 2]` (два удваивающих фактора) —
+сработал ровно на пересечении. -/
 noncomputable def monitorAnchor : EProcMonitor where
   α := 1 / 4
   α_pos := by norm_num
@@ -211,8 +211,8 @@ noncomputable def monitorAnchor : EProcMonitor where
   updates := [2, 2]
   hM := by norm_num
 
-/-- The quiet anchor: level `α = 1/4`, e-value 2 with update record
-`[2]` (a single doubling factor) — NOT fired. -/
+/-- Тихий якорь: уровень `α = 1/4`, e-значение 2 с журналом обновлений
+`[2]` (один удваивающий фактор) — НЕ сработал. -/
 noncomputable def monitorAnchorQuiet : EProcMonitor where
   α := 1 / 4
   α_pos := by norm_num
@@ -220,39 +220,39 @@ noncomputable def monitorAnchorQuiet : EProcMonitor where
   updates := [2]
   hM := by norm_num
 
-/-- Anchor (firing at the crossing): two factors `2, 2` at
-`α = 1/4` bring the e-value to `4 = 1/α` — the monitor fires
-EXACTLY at the crossing step. -/
+/-- Якорь (срабатывание на пересечении): два фактора `2, 2` при
+`α = 1/4` доводят e-значение до `4 = 1/α` — монитор срабатывает
+РОВНО на шаге пересечения. -/
 theorem monitor_anchor_fires : monitorFires monitorAnchor := by
   simp only [monitorFires, monitorAnchor]
   norm_num
 
-/-- Anchor (quiet): a single factor `2` at `α = 1/4` leaves the
-e-value at `2 < 4 = 1/α` — the monitor does NOT fire. -/
+/-- Якорь (тихий): одиночный фактор `2` при `α = 1/4` оставляет
+e-значение на `2 < 4 = 1/α` — монитор НЕ срабатывает. -/
 theorem monitor_anchor_quiet : ¬ monitorFires monitorAnchorQuiet := by
   simp only [monitorFires, monitorAnchorQuiet]
   norm_num
 
-/-- Anchor (trajectory crossing): the e-process trajectory
-`t ↦ 2 ^ t` (factors 2 each step) crosses the anchor threshold
-`(1/4)⁻¹ = 4` within the first three steps — first at `t = 2`. -/
+/-- Якорь (пересечение траектории): траектория e-процесса
+`t ↦ 2 ^ t` (факторы 2 на каждом шаге) пересекает якорный порог
+`(1/4)⁻¹ = 4` в первые три шага — впервые при `t = 2`. -/
 theorem monitor_anchor_traj :
     ∃ t ∈ Finset.range 3, monitorAnchor.α⁻¹ ≤ (2 : ℝ) ^ t := by
   rw [show monitorAnchor.α = 1 / 4 from rfl]
   exact ⟨2, by norm_num, by norm_num⟩
 
-/-! ## The unified Ville channel -/
+/-! ## Единый канал Ville -/
 
-/-- **The anytime-valid master on the unified premise record**
-for a `ConcVilleChannel` — level α, filtration, e-process
-with the supermartingale / nonnegativity / unit-budget premises —
-the crossing probability is at most α for EVERY horizon n at
-once. One citation of the Ville engine
-(`ville_anytime_false_alarm`) against the layer-2 record
-`Hagi.Probability.ConcVilleChannel`; `monitor_ville_valid` above
-is the EProcMonitor-shaped view of the SAME statement. Adaptive-
-data caveat inherited unchanged: the e-process premises are
-premise-form. -/
+/-- **Anytime-обоснованный мастер на единой записи посылок**
+для `ConcVilleChannel` — уровень α, фильтрация, e-процесс с посылками
+супермартингала / неотрицательности / единичного бюджета — вероятность
+пересечения не превосходит α сразу для КАЖДОГО горизонта n.
+Одна ссылка на двигатель Ville
+(`ville_anytime_false_alarm`) против записи слоя 2
+`Hagi.Probability.ConcVilleChannel`; `monitor_ville_valid` выше —
+представление ТОГО ЖЕ утверждения в форме EProcMonitor. Оговорка
+об адаптивных данных наследуется без изменений: посылки e-процесса —
+форма посылок. -/
 theorem concVilleAnytime {Ω : Type*} {m0 : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ]
     (C : Hagi.Probability.ConcVilleChannel μ) (n : ℕ) :

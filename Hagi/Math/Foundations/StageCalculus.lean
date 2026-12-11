@@ -8,16 +8,16 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# StageCalculus — pure stage-arithmetic of the macro cycle
+# StageCalculus — чистая арифметика стадий макро-цикла
 
-Arithmetic lemmas with no Hagi dependencies:
+Арифметические леммы без зависимостей от Hagi:
 `compress_stage`, `adaptive_ns_exists`, `compound_budget`.
 -/
 
 namespace Hagi.Foundations
 
-/-- If `dnorm ≤ 1/2` and `E3 - E2pre ≤ kappa * s * dnorm`,
-then `E3 - E2pre ≤ kappa * s / 2`. -/
+/-- Если `dnorm ≤ 1/2` и `E3 - E2pre ≤ kappa * s * dnorm`,
+то `E3 - E2pre ≤ kappa * s / 2`. -/
 theorem compress_stage (kappa s dnorm E3 E2pre : ℝ)
     (hkappa : 0 ≤ kappa) (hs : 0 ≤ s) (_hdn : 0 ≤ dnorm)
     (h_emp_dist : dnorm ≤ 1 / 2)
@@ -29,7 +29,7 @@ theorem compress_stage (kappa s dnorm E3 E2pre : ℝ)
   rw [h3] at h1
   linarith
 
-/-- If `e 100 = 0` and `0 ≤ eps`, then `∃ s, e s ≤ eps`. -/
+/-- Если `e 100 = 0` и `0 ≤ eps`, то `∃ s, e s ≤ eps`. -/
 theorem adaptive_ns_exists (e : ℕ → ℝ) (eps : ℝ)
     (heps : 0 ≤ eps) (he0 : e 100 = 0) :
     ∃ s : ℕ, e s ≤ eps := by
@@ -37,7 +37,7 @@ theorem adaptive_ns_exists (e : ℕ → ℝ) (eps : ℝ)
   rw [he0]
   exact heps
 
-/-- If `α * D + J ≤ ε_c` and `G_next ≤ D`, then
+/-- Если `α * D + J ≤ ε_c` и `G_next ≤ D`, то
 `α * G_next + J ≤ ε_c`. -/
 theorem compound_budget (α D J ε_c : ℝ)
     (hα : 0 ≤ α) (hpos : α * D + J ≤ ε_c) :
@@ -48,26 +48,26 @@ theorem compound_budget (α D J ε_c : ℝ)
         exact mul_le_mul_of_nonneg_left hG hα
     _ ≤ ε_c := hpos
 
-/-! ## Stage 1: Merge — the Jensen gap buys energy -/
+/-! ## Стадия 1: Merge — зазор Дженсена покупает энергию -/
 
-/-- If `Em ≤ Emean − G` (h_emp_merge) and `0 ≤ G`, then
+/-- Если `Em ≤ Emean − G` (h_emp_merge) и `0 ≤ G`, то
 `Em ≤ Emean`. -/
 theorem merge_stage (Emean G Em : ℝ)
     (h_emp_merge : Em ≤ Emean - G) (hgap : 0 ≤ G) :
     Em ≤ Emean := by linarith
 
-/-- If `Em ≤ Emean − G` (h_emp_merge) and `0 < G`, then
+/-- Если `Em ≤ Emean − G` (h_emp_merge) и `0 < G`, то
 `Em < Emean`. -/
 theorem merge_stage_decrease (Emean G Em : ℝ)
     (h_emp_merge : Em ≤ Emean - G) (hgap : 0 < G) :
     Em < Emean := by linarith
 
-/-! ## Stage 2: Joint — the SafeQP step is certified descent -/
+/-! ## Стадия 2: Joint — шаг SafeQP есть сертифицированный спуск -/
 
-/-- With `0 < L`, `0 ≤ eta ≤ 1/L`, certified descent
-`dnorm² ≤ inner`, and the smoothness premise
-`E2 ≤ E1 − eta * inner + L * eta² * dnorm² / 2` (h_emp_),
-one gets `E2 ≤ E1 − eta * dnorm² / 2`. -/
+/-- При `0 < L`, `0 ≤ eta ≤ 1/L`, сертифицированном спуске
+`dnorm² ≤ inner` и посылке гладкости
+`E2 ≤ E1 − eta * inner + L * eta² * dnorm² / 2` (h_emp_)
+получаем `E2 ≤ E1 − eta * dnorm² / 2`. -/
 theorem joint_stage (L eta dnorm inner E2 E1 : ℝ)
     (hL : 0 < L) (heta : eta ≤ 1 / L) (heta0 : 0 ≤ eta)
     (hdescent : dnorm ^ 2 ≤ inner)
@@ -90,21 +90,21 @@ theorem joint_stage (L eta dnorm inner E2 E1 : ℝ)
   have hterm : eta * dnorm ^ 2 ≤ eta * inner := mul_le_mul_of_nonneg_left hdescent heta0
   linarith
 
-/-! ## Optimal step size analysis
+/-! ## Анализ оптимального размера шага
 
-Under the smoothness bound `E2 ≤ E1 − η·inner + Lη²·dnorm²/2`
-the guaranteed decrease `η·dnorm²/2` (via `joint_stage`) is
-maximized at the cap `η = 1/L`, giving `dnorm²/(2L)`. The
-unconstrained optimum of the bound, `η* = inner/(L·dnorm²)`,
-violates the cap exactly when the certified-descent premise
-`dnorm² ≤ inner` holds — the cap is binding and costs a
-factor `inner/dnorm² ≥ 1` of potential decrease
+При оценке гладкости `E2 ≤ E1 − η·inner + Lη²·dnorm²/2`
+гарантированное убывание `η·dnorm²/2` (через `joint_stage`)
+максимально на потолке `η = 1/L` и равно `dnorm²/(2L)`.
+Безусловный максимум оценки, `η* = inner/(L·dnorm²)`,
+нарушает потолок ровно тогда, когда выполнена посылка
+сертифицированного спуска `dnorm² ≤ inner` — потолок активен
+и стоит множителя `inner/dnorm² ≥ 1` потенциального убывания
 (`inner²/(2L·dnorm²)`). -/
 
-/-- Unconstrained maximum of the smoothness-bound decrease:
-for `L > 0`, `dnorm > 0` and ANY `η`, the model decrease
-`η·inner − Lη²·dnorm²/2` never exceeds `inner²/(2L·dnorm²)`
-(completion of the square). -/
+/-- Безусловный максимум убывания из оценки гладкости:
+для `L > 0`, `dnorm > 0` и ЛЮБОГО `η` модельное убывание
+`η·inner − Lη²·dnorm²/2` не превосходит `inner²/(2L·dnorm²)`
+(выделение полного квадрата). -/
 theorem quadratic_bound_max (L dnorm inner eta : ℝ)
     (hL : 0 < L) (hd : 0 < dnorm) :
     eta * inner - L * eta ^ 2 * dnorm ^ 2 / 2
@@ -122,9 +122,9 @@ theorem quadratic_bound_max (L dnorm inner eta : ℝ)
     nlinarith
   nlinarith [hsq, this]
 
-/-- The unconstrained optimum `η* = inner/(L·dnorm²)` exceeds
-the stability cap `1/L` exactly when `dnorm² < inner`
-(strict certified descent makes the cap binding). -/
+/-- Безусловный максимум `η* = inner/(L·dnorm²)` превосходит
+потолок устойчивости `1/L` ровно тогда, когда `dnorm² < inner`
+(строгий сертифицированный спуск делает потолок активным). -/
 theorem eta_star_exceeds_cap (L dnorm inner : ℝ)
     (hL : 0 < L) (hd : 0 < dnorm) (hlt : dnorm ^ 2 < inner) :
     1 / L < inner / (L * dnorm ^ 2) := by
@@ -132,8 +132,8 @@ theorem eta_star_exceeds_cap (L dnorm inner : ℝ)
   have hc : 1 * (L * dnorm ^ 2) < inner * L := by nlinarith
   exact (div_lt_div_iff₀ hL h0).2 hc
 
-/-- At the cap `η = 1/L` the joint stage yields the best
-guaranteed decrease on the admissible interval `η ≤ 1/L`:
+/-- На потолке `η = 1/L` совместная стадия даёт наилучшее
+гарантированное убывание на допустимом интервале `η ≤ 1/L`:
 `E2 ≤ E1 − dnorm²/(2L)`. -/
 theorem joint_stage_cap_optimal (L dnorm inner E2 E1 : ℝ)
     (hL : 0 < L) (hdescent : dnorm ^ 2 ≤ inner)
@@ -146,10 +146,10 @@ theorem joint_stage_cap_optimal (L dnorm inner E2 E1 : ℝ)
   field_simp at h2 ⊢
   linarith
 
-/-- The cap cost: with strict certified descent
-`dnorm² < inner`, the unconstrained potential
-`inner²/(2L·dnorm²)` strictly exceeds the achievable
-`dnorm²/(2L)` by the factor `inner/dnorm² > 1`. -/
+/-- Цена потолка: при строгом сертифицированном спуске
+`dnorm² < inner` безусловный потенциал `inner²/(2L·dnorm²)`
+строго превосходит достижимое `dnorm²/(2L)`
+в `inner/dnorm² > 1` раз. -/
 theorem cap_cost_factor (L dnorm inner : ℝ)
     (hL : 0 < L) (hd : 0 < dnorm) (hlt : dnorm ^ 2 < inner) :
     dnorm ^ 2 / (2 * L) < inner ^ 2 / (2 * L * dnorm ^ 2) := by

@@ -3,38 +3,38 @@ import Hagi.State.EvalBindingCert
 import Hagi.Training.MacroStatCert
 
 /-!
-# FourCertTransition — four-certificate composition on one versioned
-transition)
+# FourCertTransition — композиция четырёх сертификатов на одном
+версионированном переходе)
 
-FOUR certificates — micro-optimization
-(`FullStepCert`), resource ledger, quality growth, macro-statistics
-(`MacroStatCert`) — all referencing the SAME versioned state
-transition `S_t → S_{t+1}` on the canonical carrier
-`Hagi.State.CanonicalTrainState`. Version coherence is by construction:
-the record carries `macro_before`/`macro_after` hversion proofs that the
-macro certificate's states ARE the states the micro/resource/growth
-certificates are indexed by — no cross-transition mixing.
+ЧЕТЫРЕ сертификата — микро-оптимизация
+(`FullStepCert`), ресурсная книга, рост качества, макро-статистика
+(`MacroStatCert`) — все ссылаются на ОДНО версионированное изменение
+состояния `S_t → S_{t+1}` на каноническом носителе
+`Hagi.State.CanonicalTrainState`. Согласованность версий — по построению:
+запись несёт доказательства hversion `macro_before`/`macro_after`, что
+состояния макро-сертификата ЕСТЬ состояния, по которым индексируются
+сертификаты микро/ресурс/рост — смешения переходов нет.
 
-* `ResourceCert` — the thin resource book: the exact budget/risk ledger
-  laws of the transition (the per-step form of the budget
-  account `data_compute_budget`; adapter `fullStepCert_resource`
-  extracts it from any certificate);
-* `GrowthCert` — the missing fourth certificate (premise-form): the
-  quality channels of the canonical state change EXACTLY by the recorded
-  per-channel deltas `growth` (a Transition-level certificate is the
-  only place quality change is bound to a transition), and no protected channel degrades;
-* `FourCertTransition` — the versioned composition record;
-* `fourCert_commit_descent` — composition soundness (positive
-  consistency): a COMMIT decision executes the micro-certified post-state
-  `s'` AND the full objective descends by the micro drop — the macro
-  decision and the micro descent provably act on the SAME transition;
-* `fourCert_hold_sound` — a HOLD decision keeps the pre-state exactly.
+* `ResourceCert` — тонкая ресурсная книга: точные законы книги
+  бюджета/риска перехода (пошаговая форма счёта бюджета
+  `data_compute_budget`; адаптер `fullStepCert_resource`
+  извлекает её из любого сертификата);
+* `GrowthCert` — недостающий четвёртый сертификат (форма посылок):
+  каналы качества канонического состояния меняются ТОЧНО на записанные
+  по-канальные дельты `growth` (сертификат уровня Transition — единственное
+  место привязки изменения качества к переходу), и ни один канал не деградирует;
+* `FourCertTransition` — запись версионированной композиции;
+* `fourCert_commit_descent` — корректность композиции (положительная
+  согласованность): решение COMMIT исполняет сертифицированное микро
+  постсостояние `s'` И полная целевая функция убывает на микро-падение —
+  решение макро и спуск микро доказуемо действуют на ОДНОМ переходе;
+* `fourCert_hold_sound` — решение HOLD точно сохраняет предсостояние.
 
-Honest exposure (rollback): a ROLLBACK decision restores
-`macro.sCheckpoint`, which is OUTSIDE the certified pair `s, s'` by
-construction — NO micro/growth coherence is claimed for the rollback
-target (`rollback_sound` applies unchanged).
--/
+Честная оговорка (откат): решение ROLLBACK восстанавливает
+`macro.sCheckpoint`, которое по построению ВНЕ сертифицированной пары
+`s, s'` — НИКАКОЙ когерентности микро/рост для цели отката не
+утверждается (`rollback_sound` применим без изменений).
+ -/
 
 set_option relaxedAutoImplicit false
 
@@ -44,31 +44,31 @@ open Hagi.State Hagi.Training
 
 variable {n a e q r c k : ℕ}
 
-/-! ## ResourceCert — the per-transition resource ledger -/
+/-! ## ResourceCert — ресурсная книга одного перехода -/
 
-/-- The resource certificate of ONE transition: the exact budget and
-risk ledger laws (`FullStepCert` fields, in the per-step form of
- `data_compute_budget` account). -/
+/-- Ресурсный сертификат ОДНОГО перехода: точные законы книги бюджета и
+книги риска (поля `FullStepCert`, в пошаговой форме счёта
+ `data_compute_budget`). -/
 structure ResourceCert (s s' : CanonicalTrainState n a e q r c k) where
-  /-- Budget spent by the transition (compute channel). -/
+  /-- Бюджет, потраченный переходом (канал вычислений). -/
   budgetSpend : ℝ
-  /-- Exact budget ledger law. -/
+  /-- Точный закон книги бюджета. -/
   budget_next : s'.core.res.budget = s.core.res.budget - budgetSpend
-  /-- Residual budget is nonnegative. -/
+  /-- Остаток бюджета неотрицателен. -/
   budget_nonneg : 0 ≤ s'.core.res.budget
-  /-- Risk spent by the transition (independent channel). -/
+  /-- Риск, потраченный переходом (независимый канал). -/
   riskSpend : ℝ
-  /-- Residual risk (free remainder, not 0-pinned). -/
+  /-- Остаток риска (свободный остаток, не прибит к 0). -/
   riskRem : ℝ
-  /-- Risk ledger law of the next state. -/
+  /-- Закон книги риска следующего состояния. -/
   risk_next : s'.core.saf.risk = riskRem
-  /-- Exact risk split in the ledger. -/
+  /-- Точное разбиение риска в книге. -/
   risk_split : s.core.saf.risk = riskSpend + riskRem
-  /-- Residual risk is nonnegative. -/
+  /-- Остаток риска неотрицателен. -/
   risk_nonneg : 0 ≤ riskRem
 
-/-- Adapter: every `FullStepCert` already carries the resource
-ledger laws — extract the resource book of the SAME transition. -/
+/-- Адаптер: каждый `FullStepCert` уже несёт законы ресурсной книги —
+извлечь ресурсную книгу ТОГО ЖЕ перехода. -/
 def fullStepCert_resource (h : FullStepCert s s') : ResourceCert s s' where
   budgetSpend := h.budgetSpend
   budget_next := h.budget_next
@@ -79,52 +79,52 @@ def fullStepCert_resource (h : FullStepCert s s') : ResourceCert s s' where
   risk_split := h.risk_split
   risk_nonneg := h.risk_nonneg
 
-/-! ## GrowthCert — the quality growth certificate (premise-form) -/
+/-! ## GrowthCert — сертификат роста качества (форма посылок) -/
 
-/-- The growth certificate of ONE transition (premise-form): the quality channels of the canonical state change
-EXACTLY by the recorded per-channel deltas (`qual_tie`: a transition cannot set quality arbitrarily), and no
-protected channel degrades (`protected_ok` — the safety interlock on
-`SafetyState.protectedChannels`). No claim is made that quality grows:
-the deltas are recorded telemetry, their signs are the consumer's to
-discharge outside protected channels. -/
+/-- Сертификат роста ОДНОГО перехода (форма посылок): каналы качества канонического состояния
+меняются ТОЧНО на записанные по-канальные дельты (`qual_tie`: переход не может задать качество
+произвольно), и ни один защищённый канал не деградирует (`protected_ok` — блокировка
+безопасности на `SafetyState.protectedChannels`). Утверждения о росте качества нет:
+дельты — записанная телеметрия, их знаки дисконтирует потребитель вне
+защищённых каналов. -/
 structure GrowthCert (s s' : CanonicalTrainState n a e q r c k) where
-  /-- Per-channel quality deltas (recorded telemetry). -/
+  /-- По-канальные дельты качества (записанная телеметрия). -/
   growth : Fin 5 → ℝ
-  /-- Telemetry tie: quality changes exactly by the recorded deltas. -/
+  /-- Привязка телеметрии: качество меняется ровно на записанные дельты. -/
   qual_tie : ∀ i, s'.core.qual i = s.core.qual i + growth i
-  /-- Safety interlock: no protected channel degrades. -/
+  /-- Блокировка безопасности: ни один защищённый канал не деградирует. -/
   protected_ok : ∀ i ∈ s.core.saf.protectedChannels, 0 ≤ growth i
 
-/-! ## The versioned composition record -/
+/-! ## Версионированная запись композиции -/
 
-/-- The four-certificate composition on ONE versioned transition
-`S_t → S_{t+1}` (states `s`, `s'` of the canonical carrier): micro
-resource, growth, macro. Version coherence is by
-construction: `macro_before`/`macro_after` are the hversion proofs that
-the macro certificate's recorded states ARE `s` and `s'` — all four
-certificates bind the identical pair, cross-transition mixing is not
-expressible in this type. -/
+/-- Композиция четырёх сертификатов на ОДНОМ версионированном переходе
+`S_t → S_{t+1}` (состояния `s`, `s'` канонического носителя): микро,
+ресурс, рост, макро. Согласованность версий — по построению:
+`macro_before`/`macro_after` — доказательства hversion, что записанные
+состояния макро-сертификата ЕСТЬ `s` и `s'` — все четыре сертификата
+связаны с одной и той же парой, смешение переходов в этом типе
+невыразимо. -/
 structure FourCertTransition (s s' : CanonicalTrainState n a e q r c k) where
-  /-- Micro-optimization certificate (full step). -/
+  /-- Сертификат микро-оптимизации (полный шаг). -/
   micro : FullStepCert s s'
-  /-- Resource ledger book of the same transition. -/
+  /-- Ресурсная книга того же перехода. -/
   resource : ResourceCert s s'
-  /-- Quality growth book of the same transition. -/
+  /-- Книга роста качества того же перехода. -/
   growth : GrowthCert s s'
-  /-- Macro statistical certificate, on the full objective. -/
+  /-- Макро-статистический сертификат по полной целевой функции. -/
   macroStat : MacroStatCert (CanonicalTrainState n a e q r c k) fullObjective
-  /-- hversion: the macro pre-state IS the micro/resource/growth
-  pre-state `s`. -/
+  /-- hversion: предсостояние макро ЕСТЬ предсостояние микро/ресурс/рост
+  `s`. -/
   macro_before : macroStat.sBefore = s
-  /-- hversion: the macro post-state IS the micro/resource/growth
-  post-state `s'`. -/
+  /-- hversion: постсостояние макро ЕСТЬ постсостояние микро/ресурс/рост
+  `s'`. -/
   macro_after : macroStat.sAfter = s'
 
-/-- Assembly lemma (the canonical-carrier demo): the existing pieces —
-a micro certificate, a growth book, and a macro certificate
-whose recorded states are `s`/`s'` — compose into the versioned
-transition record, with the resource book extracted from the micro
-certificate by `fullStepCert_resource`. -/
+/-- Лемма сборки (демо на каноническом носителе): имеющиеся части —
+микро-сертификат, книга роста и макро-сертификат с записанными
+состояниями `s`/`s'` — собираются в версионированную запись перехода, а
+ресурсная книга извлекается из микро-сертификата через
+`fullStepCert_resource`. -/
 def fourCert_of_parts (micro : FullStepCert s s') (growth : GrowthCert s s')
     (mcert : MacroStatCert (CanonicalTrainState n a e q r c k) fullObjective)
     (hb : mcert.sBefore = s) (ha : mcert.sAfter = s') :
@@ -136,14 +136,14 @@ def fourCert_of_parts (micro : FullStepCert s s') (growth : GrowthCert s s')
   macro_before := hb
   macro_after := ha
 
-/-! ## Composition soundness (no cross-transition mixing) -/
+/-! ## Корректность композиции (нет смешения переходов) -/
 
-/-- COMPOSITION SOUNDNESS, commit case: if the macro decision is
-`commit`, the executed state IS the micro-certified post-state `s'`
-(through the hversion proof `FourCertTransition.macro_after`), and the
-full objective descends by the micro drop — the macro-level decision
-and the micro-level descent provably act on the SAME transition, not on
-two separately-versioned copies of the states. -/
+/-- КОРРЕКТНОСТЬ КОМПОЗИЦИИ, случай commit: если решение макро — `commit`,
+исполненное состояние ЕСТЬ сертифицированное микро постсостояние `s'`
+(через доказательство hversion `FourCertTransition.macro_after`), и
+полная целевая функция убывает на микро-падение — решение на уровне
+макро и спуск на уровне микро доказуемо действуют на ОДНОМ переходе, а
+не на двух раздельно версионируемых копиях состояний. -/
 theorem fourCert_commit_descent (s s' : CanonicalTrainState n a e q r c k)
     (tc : FourCertTransition s s')
     (h : tc.macroStat.decision = MacroDecision.commit) :
@@ -156,10 +156,10 @@ theorem fourCert_commit_descent (s s' : CanonicalTrainState n a e q r c k)
   simp only [applyStep] at hexe
   exact ⟨hexe, tc.micro.descent⟩
 
-/-- COMPOSITION SOUNDNESS, hold case: if the macro decision is `hold`,
-the executed state IS the pre-state `s` (through `macro_before` and the
- total-rollback invariant behind `hold_safe`) — a hold executes
-no transition at all, so no book of the record is bypassed. -/
+/-- КОРРЕКТНОСТЬ КОМПОЗИЦИИ, случай hold: если решение макро — `hold`,
+исполненное состояние ЕСТЬ предсостояние `s` (через `macro_before` и
+инвариант полного отката за `hold_safe`) — hold вообще не исполняет
+переход, поэтому ни одна книга записи не обходится. -/
 theorem fourCert_hold_sound (s s' : CanonicalTrainState n a e q r c k)
     (tc : FourCertTransition s s')
     (h : tc.macroStat.decision = MacroDecision.hold) :

@@ -7,9 +7,9 @@ import Hagi.Research.SchellingCandidateSelection
 import Hagi.Research.MarkovPercolation
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
- Structural admission to exact Markov history support, with independent walk
-horizons and no endpoint-marginal, common-hitting-time, or quality claim. -/
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
+ Структурное допущение к точной поддержке марковской истории с независимыми
+горизонтами блужданий, без утверждений о краевых маргиналах, общем времени попадания и качестве. -/
 
 set_option relaxedAutoImplicit false
 
@@ -19,8 +19,8 @@ open Hagi.Contracts.SchellingCandidateSelection Hagi.Optimization.MarkovPercolat
 open Hagi.Probability Hagi.Unified.ParetoExecution
 
 open Classical in
-/-- A selected decorated-feasible candidate needs only one-way support for
-its kernel; structural admission and reachability remain unchanged. -/
+/-- Для выбранного декорированно-допустимого кандидата достаточно односторонней
+поддержки его ядра; структурное допущение и достижимость не меняются. -/
 theorem walkHistory_support_of_mem_feasible_withStructuralConstraint_of_adjSupported
     {A : Type} {Γ V : Type*} [Fintype A] [Fintype V]
     (p : ControllerProblem A Γ)
@@ -41,7 +41,7 @@ theorem walkHistory_support_of_mem_feasible_withStructuralConstraint_of_adjSuppo
     historyLaw_walk_support_of_adjSupported (graphOf a) K hK w (by simp)⟩
 
 open Classical in
-/-- Decorated-feasible diagonal routing gives an exact supported bottom-walk history. -/
+/-- Декорированно-допустимый диагональный роутинг даёт точную поддержанную историю блуждания вниз. -/
 theorem walkHistory_support_of_mem_feasible_withStructuralConstraint
     {A : Type} {Γ V : Type*} [Fintype A] [Fintype V]
     (p : ControllerProblem A Γ)

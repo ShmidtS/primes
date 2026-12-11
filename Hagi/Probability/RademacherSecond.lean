@@ -8,12 +8,12 @@ import Hagi.Core.Hadamard
 set_option linter.style.header false
 
 /-!
-# Rademacher second moment
+# Второй момент Радемахера
 
-Sign vectors `Fin k → ZMod 2` read as `±1` via `chi2`. The second moment is
-orthogonal: the sum of the product of two coordinate signs is the Kronecker
-delta times the number of sign vectors. This is the identity behind the
-Rademacher estimator of `tr(D²)` used by the spectral guard.
+Векторы знаков `Fin k → ZMod 2` читаются как `±1` через `chi2`. Второй момент
+ортогонален: сумма произведения двух знаков координат — это дельта Кронекера,
+умноженная на число векторов знаков. Это тождество стоит за оценкой Радемахера
+для `tr(D²)`, которую использует спектральный гейт.
 -/
 
 open scoped BigOperators
@@ -21,21 +21,21 @@ open Hagi.Core
 
 namespace Hagi.Probability
 
-/-- Coordinate sign, read as a real number. -/
+/-- Знак координаты, читаемый как вещественное число. -/
 def sgnc (c : Fin k → ZMod 2) (i : Fin k) : ℝ := (chi2 (c i) : ℝ)
 
 theorem sgnc_sq (c : Fin k → ZMod 2) (i : Fin k) : sgnc c i * sgnc c i = 1 := by
   simp only [sgnc]
   exact_mod_cast chi2_sq (c i)
 
-/-- Product of two coordinate signs is the sign character of the sum. -/
+/-- Произведение двух знаков координат — характер знака суммы. -/
 theorem sgnc_mul_sgnc (c : Fin k → ZMod 2) (i j : Fin k) :
     sgnc c i * sgnc c j = (chi2 (c i + c j) : ℝ) := by
   simp only [sgnc]
   exact_mod_cast chi2_mul (c i) (c j)
 
-/-- **Rademacher second moment.** The sign sum is the Kronecker delta
-times the number of sign vectors. -/
+/-- **Второй момент Радемахера.** Сумма знаков — дельта Кронекера,
+умноженная на число векторов знаков. -/
 theorem sum_sgnc_mul_sgnc (i j : Fin k) :
     ∑ c : Fin k → ZMod 2, sgnc c i * sgnc c j = if i = j then (2 : ℝ) ^ k else 0 := by
   by_cases h : i = j

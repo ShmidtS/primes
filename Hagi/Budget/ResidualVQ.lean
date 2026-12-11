@@ -9,30 +9,30 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 set_option linter.style.header false
 
 /-!
-# ResidualVQ: product-of-quantized-factors error
+# ResidualVQ: ошибка произведения квантованных сомножителей
 
-The empirical verdict: one-stage quantization of a factorized
-adapter q(A)·q(B) at ~3.2-bit per factor collapses nonlinear
-adapters, while two-stage ResidualVQ (6.4-bit body + BF16 head)
-restores them. The Lean slice of that verdict:
+Эмпирический вердикт: одноэтапное квантование факторизованного
+адаптера q(A)·q(B) при ~3.2 бита на сомножитель обваливает нелинейные
+адаптеры, тогда как двухэтапный ResidualVQ (тело 6.4 бита + голова BF16)
+их восстанавливает. Lean-срез этого вердикта:
 
-* `quantProd_decompose`: the EXACT identity
+* `quantProd_decompose`: ТОЖДЕСТВО
   (A+EA)·(B+EB) − A·B = EA·B + A·EB + EA·EB.
-* `frobSq_mul_le`: rectangular Frobenius submultiplicativity
-  `frobSq (A*B) ≤ frobSq A * frobSq B` — the rectangular bridge needed by
-  `Hagi.Budget.ElementQuant` (`ternary_pair_qerr_sum`): per-entry
-  (`ternary_pair_qerr_sum` note): per-entry Cauchy–Schwarz
-  (`Finset.sum_mul_sq_le_sq_mul_sq`) over `Hagi.Core.frobSq`.
-* `quantProd_frob_bound` / `quantProd_relError(_sq)`: the product
-  error bound and its relative form — at per-factor relative
-  errors e, f the product error obeys the (e + f + e·f)² law;
-  `quantProd_crossTerm_amplifies`: at equal e the exponent is
-  ≥ 2e — the formal reason one-stage low-bit products amplify.
+* `frobSq_mul_le`: прямоугольная субмультипликативность Фробениуса
+  `frobSq (A*B) ≤ frobSq A * frobSq B` — прямоугольный мост, нужный
+  `Hagi.Budget.ElementQuant` (`ternary_pair_qerr_sum`): по-элементный
+  (заметка `ternary_pair_qerr_sum`): по-элементный Коши–Буняковский
+  (`Finset.sum_mul_sq_le_sq_mul_sq`) над `Hagi.Core.frobSq`.
+* `quantProd_frob_bound` / `quantProd_relError(_sq)`: оценка ошибки
+  произведения и её относительная форма — при относительных ошибках
+  сомножителей e, f ошибка произведения подчиняется закону (e + f + e·f)²;
+  `quantProd_crossTerm_amplifies`: при равных e показатель
+  ≥ 2e — формальная причина, по которой одноэтапные малобитные произведения усиливают ошибку.
 * `residualTwoStage_exact` / `residualTwoStage_error_le(_add)`:
-  two-stage residual quantization composes ADDITIVELY —
-  error ≤ ε1 + ε2, in fact ≤ ε2 alone (the sharp form);
-  `residualHeadBudget`: the BF16-head bridge at the 2⁻⁸ grid
-  scale (premise-form composition with the Q→R bridge).
+  двухэтапное остаточное квантование складывается АДДИТИВНО —
+  ошибка ≤ ε1 + ε2, на деле ≤ ε2 отдельно (острая форма);
+  `residualHeadBudget`: мост головы BF16 на сеточном масштабе 2⁻⁸
+  (композиция в форме посылок с мостом Q→R).
 
 Empirical bit-widths and accuracy numbers are motivation only
 (ALGORITHMS.md); no probability, no new quantizer.
@@ -47,9 +47,9 @@ namespace Hagi.Budget
 
 variable {m r n : Type} [Fintype m] [Fintype r] [Fintype n]
 
-/-! ## Frobenius machinery (rectangular, Fintype-indexed) -/
+/-! ## Механизм Фробениуса (прямоугольный, индексированный Fintype) -/
 
-/-- Entrywise inner product of two equally-shaped matrices. -/
+/-- Поэлементное скалярное произведение двух матриц одинаковой формы. -/
 def frobInner (X Y : Matrix m n ℝ) : ℝ := ∑ i, ∑ j, X i j * Y i j
 
 theorem frobSq_add_eq (X Y : Matrix m n ℝ) :
@@ -99,7 +99,7 @@ theorem frobSq_add_sqrt_le (X Y : Matrix m n ℝ) :
   refine le_trans (Real.sqrt_le_sqrt hkey) ?_
   exact (Real.sqrt_sq (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))).le
 
-/-- Rectangular Frobenius submultiplicativity. -/
+/-- Прямоугольная субмультипликативность Фробениуса. -/
 theorem frobSq_mul_le (A : Matrix m r ℝ) (B : Matrix r n ℝ) :
     frobSq (A * B) ≤ frobSq A * frobSq B := by
   have key : ∀ i j, (∑ k, A i k * B k j) ^ 2
@@ -128,7 +128,7 @@ theorem frobSq_mul_le (A : Matrix m r ℝ) (B : Matrix r n ℝ) :
     _ = (∑ i, ∑ k, (A i k) ^ 2) * (∑ k, ∑ j, (B k j) ^ 2) := step2
     _ = frobSq A * frobSq B := by unfold frobSq; rfl
 
-/-! ## One-stage: product of quantized factors -/
+/-! ## Один этап: произведение квантованных сомножителей -/
 
 omit [Fintype m] [Fintype n] in
 theorem quantProd_decompose (A : Matrix m r ℝ) (B : Matrix r n ℝ)
@@ -234,14 +234,14 @@ theorem quantProd_relError_sq (A : Matrix m r ℝ) (B : Matrix r n ℝ)
     rw [Real.sqrt_mul (sq_nonneg f) (frobSq B), Real.sqrt_sq hf]
   exact quantProd_relError A B EA EB e f he hf s1 s2
 
-/-- The formal "2x single-factor" amplification: at equal
-per-factor relative error e, the product bound exponent
-e + e + e * e is at least 2 * e — the cross term is strictly
-positive for e > 0. -/
+/-- Формальное усиление «2x по одному сомножителю»: при равной
+относительной ошибке e на сомножитель показатель оценки произведения
+e + e + e * e не меньше 2 * e — перекрёстный член строго
+положителен при e > 0. -/
 theorem quantProd_crossTerm_amplifies (e : ℝ) (_h : 0 ≤ e) :
     2 * e ≤ e + e + e * e := by nlinarith
 
-/-! ## Two-stage: residual quantization -/
+/-! ## Два этапа: остаточное квантование -/
 
 omit [Fintype m] [Fintype n] in
 theorem residualTwoStage_exact (W R1 R2 : Matrix m n ℝ) :
@@ -318,7 +318,7 @@ theorem stage2_swap_stationary (x y : ℝ) (h : x ≤ 4 * y) :
     ¬ (x / 4 + y * 4 < x + y) := by
   rw [bit_swap_improves_iff]; linarith
 
-/-! ## Stage-two row selection: top-k by residual is exactly optimal -/
+/-! ## Выбор строк для второго этапа: top-k по остатку в точности оптимален -/
 
 /-- Если мощности двух наборов строк упорядочены (`#S ≤ #T`), а вклад каждой
 строки из `T` не меньше вклада любой строки вне `T`, то суммарный вклад `T`
@@ -377,7 +377,7 @@ theorem topk_residual_is_optimal {ι : Type} [Fintype ι] [DecidableEq ι]
     linarith
   simpa [mul_comm] using mul_le_mul_of_nonneg_left h hn
 
-/-! ## Optimal number of stage-two rows: marginal rule -/
+/-! ## Оптимальное число строк второго этапа: маржинальное правило -/
 /-- Кумулятивный вклад top-k: `C k = ∑ i < k, c i` для невозрастающей `c`. -/
 noncomputable def C (c : ℕ → ℝ) (k : ℕ) : ℝ := ∑ i ∈ Finset.range k, c i
 theorem C_succ (c : ℕ → ℝ) (k : ℕ) : C c (k+1) = C c k + c k := by
@@ -496,7 +496,7 @@ theorem marginal_rule_boundary :
     (J 3 ≥ J 2) ∧ J 1 < J 2 := by
   intro J; norm_num [J]
 
-/-! ### Idempotence of the quantiser: a quantised save does not accumulate error -/
+/-! ### Идемпотентность квантователя: квантованное сохранение не накапливает ошибку -/
 /-- Тернаризация с шагом `s > 0`: уровень — ближайший из `{−1, 0, 1}` к `x / s`. -/
 noncomputable def ternCap (s x : ℝ) : ℝ :=
   s * (if 1 / 2 ≤ x / s then 1 else if x / s ≤ -1 / 2 then -1 else 0)
@@ -519,7 +519,7 @@ theorem ternCap_fixed_on_levels (s : ℝ) (hs : 0 < s) (k : Fin 3) :
     ternCap s ((![-1, 0, 1] : Fin 3 → ℝ) k * s) = (![-1, 0, 1] : Fin 3 → ℝ) k * s := by
   fin_cases k <;> exact ternCap_idempotent s hs _ (by norm_num)
 
-/-! ### CE weight of an embedding row: why the residual norm is not the right score -/
+/-! ### CE-вес строки эмбеддинга: почему норма остатка — не тот балл -/
 
 /-- Измерено на HAGI_v2 (scripts/ab_rows2_kstar.py, словарь из 256 строк):
 корреляция прироста CE от второй стадии блока строк с суммой `‖res‖²` по блоку

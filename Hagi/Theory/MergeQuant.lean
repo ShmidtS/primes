@@ -7,25 +7,25 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# MergeQuant — the Fisher quantization / measured merge canon
+# MergeQuant — канон Фишеровской квантизации / измеряемого слияния
 
-One canonical module for the merge-quantization family (merged
-from FisherQuant.lean + NonlinearMerge.lean; namespaces preserved).
-Each concept is described ONCE here.
+Один канонический модуль для семейства merge-квантизации (слит из
+FisherQuant.lean + NonlinearMerge.lean; пространства имён сохранены).
+Каждое понятие описано здесь РАЗ.
 
-* Fisher quantization (`Hagi.Theory.FisherQuant`): second-order
-  per-coordinate quantization bounds — the exact quadratic carrier
-  `quadLoss` with curvature `crossCurv`, the loss bound
-  `fisher_quant_loss_bound`, and the water-filling allocation
+* Фишеровская квантизация (`Hagi.Theory.FisherQuant`): оценки квантизации
+  второго порядка по каждой координате — точный квадратичный носитель `quadLoss`
+  с кривизной `crossCurv`, оценка loss `fisher_quant_loss_bound` и монотонности
+  распределения с заполнением водой (толерантность, распределение, изотропный случай).
   monotonies (tolerance, allocation, isotropic uniform).
-* Measured merge (`Hagi.Theory.NonlinearMerge`): the linearization
-  residual of a model merge is a MEASURED premise, not an
-  assumption — `linResidualGrid` bounds it on a grid,
-  `nonlinear_merge_bound` turns the measurement into a certified
-  merge, `merge_unsafe_without_measurement` is the honest negative.
+* Измеряемое слияние (`Hagi.Theory.NonlinearMerge`): остаток линеаризации при
+  слиянии моделей — ИЗМЕРЕННАЯ посылка, а не предположение:
+  `linResidualGrid` ограничивает его на сетке,
+  `nonlinear_merge_bound` даёт сертифицированное слияние,
+  а `merge_unsafe_without_measurement` — честный негатив.
 -/
 
-/-! ## FisherQuant — second-order per-coordinate quantization -/
+/-! ## FisherQuant — квантизация второго порядка по каждой координате -/
 
 namespace Hagi.Theory.FisherQuant
 
@@ -36,39 +36,39 @@ variable {d : ℕ} {I : Type} [Fintype I]
 
 variable {d : ℕ} {I : Type} [Fintype I]
 
-/-! ## Quadratic carrier: exact second-order identity -/
+/-! ## Квадратичный носитель: точное тождество второго порядка -/
 
-/-- Least-squares loss on a fixed dataset, coordinate form:
+/-- Loss метода наименьших квадратов на фиксированном датасете, координатная форма:
 `quadLoss a y θ = Σᵢ (⟪a i, θ⟫ − y i)²/2`. -/
 noncomputable def quadLoss (a : I → Fin d → ℝ) (y : I → ℝ) (θ : Fin d → ℝ) : ℝ :=
   ∑ i, (∑ j, a i j * θ j - y i) ^ 2 / 2
 
-/-- Gradient of `quadLoss` at `θ`, coordinate `j`. -/
+/-- Градиент `quadLoss` в точке `θ`, координата `j`. -/
 def quadGrad (a : I → Fin d → ℝ) (y : I → ℝ) (θ : Fin d → ℝ) (j : Fin d) : ℝ :=
   ∑ i, (∑ l, a i l * θ l - y i) * a i j
 
-/-- Cross curvature: the Hessian entry `(AᵀA)_{jk} = ⟨col j, col k⟩`
-of the quadratic carrier. -/
+/-- Перекрёстная кривизна: элемент гессиана `(AᵀA)_{jk} = ⟨col j, col k⟩`
+квадратичного носителя. -/
 def crossCurv (a : I → Fin d → ℝ) (j k : Fin d) : ℝ := ∑ i, a i j * a i k
 
-/-- Gershgorin diagonal curvature `c_j = Σ_k |H_{jk}| ≥ 0`: the
-honest per-coordinate curvature bound (the naive diagonal `H_{jj}`
-does NOT dominate the quadratic form — off-diagonal mass is priced
-in here). -/
+/-- Диагональная кривизна Гершгорина `c_j = Σ_k |H_{jk}| ≥ 0`: честная
+оценка кривизны по каждой координате (наивная диагональ `H_{jj}` НЕ
+мажорирует квадратичную форму — вклад недиагональной массы учтён
+здесь). -/
 def colCurv (a : I → Fin d → ℝ) (j : Fin d) : ℝ := ∑ _k, |crossCurv a j _k|
 
-/-- Symmetry of the cross curvature (Hessian of the quadratic). -/
+/-- Симметричность перекрёстной кривизны (гессиан квадратичной функции). -/
 theorem crossCurv_symm (a : I → Fin d → ℝ) (j k : Fin d) :
     crossCurv a j k = crossCurv a k j := by
   unfold crossCurv
   exact Finset.sum_congr rfl fun i _ => mul_comm _ _
 
-/-- The Gershgorin curvature is nonnegative. -/
+/-- Кривизна Гершгорина неотрицательна. -/
 theorem colCurv_nonneg (a : I → Fin d → ℝ) (j : Fin d) : 0 ≤ colCurv a j :=
   Finset.sum_nonneg fun k _ => abs_nonneg (crossCurv a j k)
 
-/-- The EXACT second-order expansion of the quadratic loss: no
-inequality, no measurement — coordinate twin of
+/-- ТОЧНОЕ разложение второго порядка квадратичного loss: без неравенства,
+без измерения — координатный двойник
 `Hagi.System.DerivedState.energyOf_quad_ident`. -/
 theorem quadLoss_second_order (a : I → Fin d → ℝ) (y : I → ℝ)
     (θ δ : Fin d → ℝ) :
@@ -132,11 +132,11 @@ theorem quadLoss_second_order (a : I → Fin d → ℝ) (y : I → ℝ)
   linarith
 
 
-/-! ## Diagonal curvature domination (Gershgorin form) -/
+/-! ## Доминирование диагональной кривизной (форма Гершгорина) -/
 
-/-- The Hessian quadratic form is dominated by the Gershgorin diagonal:
-δᵀ(AᵀA)δ ≤ Σ_j c_j δ_j² with c_j = Σ_k |⟨col j, col k⟩|, via
-2|x·y| ≤ x²+y² and symmetry of the Hessian. -/
+/-- Квадратичная форма гессиана мажорируется диагональю Гершгорина:
+δᵀ(AᵀA)δ ≤ Σ_j c_j δ_j², где c_j = Σ_k |⟨col j, col k⟩|, через
+2|x·y| ≤ x²+y² и симметричность гессиана. -/
 theorem hess_le_colCurv (a : I → Fin d → ℝ) (δ : Fin d → ℝ) :
     ∑ j, ∑ k, crossCurv a j k * δ j * δ k
       ≤ ∑ j, colCurv a j * δ j ^ 2 := by
@@ -193,14 +193,14 @@ theorem hess_le_colCurv (a : I → Fin d → ℝ) (δ : Fin d → ℝ) :
     _ = ∑ j, colCurv a j * δ j ^ 2 :=
         Finset.sum_congr rfl fun j _ => by ring
 
-/-! ## The abstract Fisher quantization bound (general loss) -/
+/-! ## Абстрактная оценка Фишеровской квантизации (общий loss) -/
 
-/-- MAIN (general loss): if the loss has coordinatewise-bounded second
-order curvature (premise `hcurv`, the honest generalization of the
-Fisher/empirical premise class) and quantization is per-coordinate
-(|δ_j| ≤ ε_j), then the loss increment is bounded by the FIRST-order
-transport plus the CURVATURE penalty ½Σ c_j ε_j² — quadratic, not
-linear, in the quantization error. -/
+/-- ГЛАВНОЕ (общий loss): если loss имеет ограниченную по каждой координате
+кривизну второго порядка (посылка `hcurv`, честное обобщение класса
+Фишеровских/эмпирических посылок) и квантизация ведётся по каждой координате
+(|δ_j| ≤ ε_j), то прирост loss ограничен переносом ПЕРВОГО порядка
+плюс штраф за КРИВИЗНУ ½Σ c_j ε_j² — квадратичным, а не линейным по ошибке
+квантизации. -/
 theorem fisher_quant_loss_bound (L : (Fin d → ℝ) → ℝ) (θ0 δ0 : Fin d → ℝ)
     (g c ε : Fin d → ℝ) (hc : ∀ j, 0 ≤ c j)
     (hcurv : ∀ e : Fin d → ℝ,
@@ -221,8 +221,8 @@ theorem fisher_quant_loss_bound (L : (Fin d → ℝ) → ℝ) (θ0 δ0 : Fin d �
     nlinarith [hc j, hsq]
   linarith
 
-/-- The pure curvature form: at a stationary point (g = 0) the
-quantization price is ONLY the second-order term. -/
+/-- Чистая форма кривизны: в стационарной точке (g = 0) цена
+квантизации — ТОЛЬКО член второго порядка. -/
 theorem fisher_quant_loss_bound_opt (L : (Fin d → ℝ) → ℝ) (θ0 δ0 : Fin d → ℝ)
     (g c ε : Fin d → ℝ) (hc : ∀ j, 0 ≤ c j)
     (hcurv : ∀ e : Fin d → ℝ,
@@ -235,10 +235,10 @@ theorem fisher_quant_loss_bound_opt (L : (Fin d → ℝ) → ℝ) (θ0 δ0 : Fin
     rw [hg j, abs_zero, zero_mul]
   linarith
 
-/-! ## Quadratic instantiation: premise DISCHARGED -/
+/-! ## Квадратичная конкретизация: посылка РАЗРЯЖЕНА -/
 
-/-- The curvature premise is DERIVED (not assumed) for the quadratic
-loss: exact identity + Gershgorin domination. -/
+/-- Посылка о кривизне для квадратичного loss ВЫВЕДЕНА (а не предполагается):
+точное тождество + доминирование Гершгорина. -/
 theorem quadLoss_curv_le (a : I → Fin d → ℝ) (y : I → ℝ)
     (θ e : Fin d → ℝ) :
     quadLoss a y (θ + e) ≤ quadLoss a y θ
@@ -258,9 +258,9 @@ theorem quadLoss_curv_le (a : I → Fin d → ℝ) (y : I → ℝ)
     exact div_le_div_of_nonneg_right hdom (by norm_num)
   linarith
 
-/-- The quadratic Fisher quantization bridge: quantizing the weights of
-the least-squares loss with per-coordinate error ε costs at most the
-first-order transport plus ½Σ c_j ε_j². -/
+/-- Квадратичный мост Фишеровской квантизации: квантование весов loss
+наименьших квадратов с ошибкой ε по каждой координате стоит не больше
+переноса первого порядка плюс ½Σ c_j ε_j². -/
 theorem quad_fisher_quant_bound (a : I → Fin d → ℝ) (y : I → ℝ)
     (θ θq ε : Fin d → ℝ) (hε : ∀ j, |θq j - θ j| ≤ ε j) :
     quadLoss a y θq - quadLoss a y θ
@@ -282,8 +282,8 @@ theorem quad_fisher_quant_bound (a : I → Fin d → ℝ) (y : I → ℝ)
   rw [hkey] at h
   linarith
 
-/-- At a stationary point of the quadratic loss the price is purely
-curvature: ½Σ c_j ε_j² — the headline. -/
+/-- В стационарной точке квадратичного loss цена чисто кривизнная:
+½Σ c_j ε_j² — главный результат. -/
 theorem quad_fisher_quant_bound_opt (a : I → Fin d → ℝ) (y : I → ℝ)
     (θ θq ε : Fin d → ℝ)
     (hgrad : ∀ j, quadGrad a y θ j = 0) (hε : ∀ j, |θq j - θ j| ≤ ε j) :
@@ -304,15 +304,15 @@ theorem quad_fisher_quant_bound_opt (a : I → Fin d → ℝ) (y : I → ℝ)
   rw [hkey] at h
   linarith
 
-/-! ## Fisher beats Lipschitz (anisotropy comparison) -/
+/-! ## Фишер побеждает Липшица (сравнение анизотропии) -/
 
-/-- Pointwise comparison: under the per-coordinate tolerance premise
-ε_j ≤ 2L/c_j (the c_min-flavored hypothesis: a UNIFORM ε must satisfy
-ε ≤ 2L/c_max everywhere, while the Fisher form allows coordinate-wise
-ε_j = 2L/c_j), the curvature penalty ½Σ c_j ε_j² is bounded by the
-Lipschitz transport L·Σ ε_j. Isotropic c gives NO gain (both sides
-collapse to the same form); the gain is strictly anisotropic — flat
-coordinates (small c) tolerate a c_max/c_min factor more error. -/
+/-- Поточечное сравнение: при посылке толерантности по каждой координате
+ε_j ≤ 2L/c_j (гипотеза со вкусом c_min: РАВНОМЕРНОЕ ε должно всюду
+удовлетворять ε ≤ 2L/c_max, тогда как форма Фишера допускает
+координатные ε_j = 2L/c_j) штраф за кривизну ½Σ c_j ε_j² ограничен
+липшицевым переносом L·Σ ε_j. Изотропная c НЕ даёт выигрыша (обе части
+сводятся к одной форме); выигрыш строго анизотропный — плоские
+координаты (малое c) терпят в c_max/c_min раз большую ошибку. -/
 theorem fisher_beats_lipschitz (c ε : Fin d → ℝ) (L : ℝ)
     (hc : ∀ j, 0 < c j) (hε0 : ∀ j, 0 ≤ ε j)
     (hε : ∀ j, ε j ≤ 2 * L / c j) :
@@ -330,23 +330,23 @@ theorem fisher_beats_lipschitz (c ε : Fin d → ℝ) (L : ℝ)
         Finset.sum_le_sum fun j _ => hterm j
     _ = L * ∑ j, ε j := (Finset.mul_sum _ _ _).symm
 
-/-- Monotone tolerance: the Fisher admissible per-coordinate budget
-2L/c_j is LARGER on flatter coordinates (smaller curvature). -/
+/-- Монотонная толерантность: допустимый по Фишеру бюджет на координату
+2L/c_j БОЛЬШЕ на более плоских координатах (меньшая кривизна). -/
 theorem fisher_tolerance_mono (L : ℝ) (c : Fin d → ℝ) (hL : 0 ≤ L)
     (i j : Fin d) (hi : 0 < c i) (hj : 0 < c j) (hij : c i ≤ c j) :
     2 * L / c j ≤ 2 * L / c i := by
   exact (div_le_div_iff₀ hj hi).mpr
     (mul_le_mul_of_nonneg_left hij (mul_nonneg zero_le_two hL))
 
-/-! ## Bridge to weightedExpAllocation: Fisher-weighted bit allocation -/
+/-! ## Мост к weightedExpAllocation: битовое распределение с весами Фишера -/
 
 open Hagi.Budget in
-/-- BRIDGE: the closed-form optimal allocation of
-`weightedExpAllocation` (with uniform decay κ and weights w) is
-MONOTONE in the cost coefficient c: coordinates with larger Fisher
-curvature c receive MORE budget r*. Reading r as bits and c as the
-per-coordinate curvature weight, the optimal exponential-budget
-allocation spends more bits exactly where quantization hurts most. -/
+/-- МОСТ: оптимальное распределение в замкнутой форме из
+`weightedExpAllocation` (с равномерным затуханием κ и весами w)
+МОНОТОННО по коэффициенту стоимости c: координаты с большей кривизной
+Фишера c получают БОЛЬШЕ бюджета r*. Читая r как биты, а c как вес
+кривизны координаты, оптимальное распределение экспоненциального бюджета
+тратит больше бит ровно там, где квантизация вредит сильнее всего. -/
 theorem fisher_alloc_mono (c κ w : Fin d → ℝ) (B : ℝ)
     (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i) (hc : ∀ i, 0 < c i)
     (i j : Fin d) (hκij : κ i = κ j) (hwij : w i = w j)
@@ -364,9 +364,9 @@ theorem fisher_alloc_mono (c κ w : Fin d → ℝ) (B : ℝ)
   exact Real.log_le_log (div_pos (mul_pos (hc i) (hκ j)) (hw i)) hle
 
 open Hagi.Budget in
-/-- Isotropic case: when the curvature is the same everywhere (uniform
-κ, w), the optimal allocation is UNIFORM — no Fisher gain in the
-isotropic case, exactly as the lip-form predicts. -/
+/-- Изотропный случай: когда кривизна везде одинакова (равномерные
+κ, w), оптимальное распределение РАВНОМЕРНО — Фишеровского выигрыша в
+изотропном случае нет, в точности как предсказывает lip-форма. -/
 theorem fisher_alloc_isotropic_uniform (c κ w : Fin d → ℝ) (B : ℝ)
     (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i) (hc : ∀ i, 0 < c i)
     (i j : Fin d) (hci : c i = c j) (hκij : κ i = κ j)
@@ -380,7 +380,7 @@ theorem fisher_alloc_isotropic_uniform (c κ w : Fin d → ℝ) (B : ℝ)
 
 end Hagi.Theory.FisherQuant
 
-/-! ## NonlinearMerge — the measured merge residual -/
+/-! ## NonlinearMerge — измеряемый остаток слияния -/
 
 namespace Hagi.Theory.NonlinearMerge
 

@@ -6,90 +6,90 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-# The D-field: how the corpus mixture replenishes the disagreement
+# D-поле: как смесь корпусов восполняет разногласие
 
-The joint channel is exhausted (gen-3 joint improves the prior
-at no LR; the slimpajama conflict is geometry, `Hagi.Step/Joint`). The
-growth law is now `c = α • D + 0` — the single lever is the
-D-field of the data: how much new disagreement the children,
-trained on the mixture w with a shared prior, generate per
-generation. This module is the theory of D as a function of the
-mixture.
+Совместный канал исчерпан (совместный gen-3 улучшает априорную
+модель без изменения LR; конфликт slimpajama — геометрия, `Hagi.Step/Joint`).
+Закон роста теперь `c = α • D + 0` — единственный рычаг — это
+D-поле данных: сколько нового разногласия порождают за
+D-поле данных: сколько нового разногласия порождают за одно
+поколение потомки, обученные на смеси w с общим априорным
+распределением. Модуль — теория D как функции смеси.
 
-**The model.** Each corpus i has an empirical token distribution
-p_i (already measurable — the corpora are tokenized); the mixture
-defines p_w = Σ w_i • p_i. The D-replenishment is modeled as
-the *cross-corpus divergence field*:
+**Модель.** Каждый корпус i имеет эмпирическое распределение токенов
+p_i (уже измеримо — корпуса токенизированы); смесь
+задаёт p_w = Σ w_i • p_i. Восполнение D моделируется как
+*поле межкорпусной расходимости*:
 
 `D(w) = Σ_i w_i • KL(p_i ‖ p_w)` —
 
-the weighted disagreement of each corpus from the mixture: the
-children specialize exactly against the mixture, and a corpus
-far from the mixture pulls the children apart — replenishing
-the disagreement. All the ingredients are measurable
-(one-time token statistics per corpus).
+взвешенное разногласие каждого корпуса со смесью: потомки
+специализируются ровно против смеси, и корпус,
+далёкий от смеси, растаскивает потомков — восполняя
+разногласие. Все ингредиенты измеримы
+(разовая токенная статистика по каждому корпусу).
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `divField_zero_iff` — D(w) = 0 iff all corpora in the mixture
-  are *identical* (the degenerate data regime): the D-field is
-  a genuine divergence — a mixture of clones generates zero
-  replenishment (the death of the recursion by data uniformity,
-  the formal restatement of "same corpus in, same corpus out").
-* divField_le_logK — D(w) ≤ log K for any mixture over K
-  corpora: the replenishment budget is bounded by the entropy
-  of the mixture — more distinct corpora, more headroom
-  (the "effective number of sources" hypothesis: the bound is
-  exactly log K, and it is achieved when the corpora are
-  pairwise disjoint and the mixture is uniform).
-* conflictCorpus_dfield_bound — the slimpajama verdict: a
-  corpus whose gradient *conflicts* with the mixture direction
-  (⟨g_c, g⟩ < 0, the `Hagi.Step/Joint` hypothesis) is a D-*sink*, not
-  a D-source: its children learn to *avoid* it, and its
-  contribution to the replenishment is bounded by its weight
-  times its own KL — but the *realized* harvest of its
-  specialization is negative (the children's improvement comes
-  at its expense; per `selection_hurts` the standalone-vs-
-  ensemble ranking inverts). The formal statement: the
-  conflict corpus contributes `w_c • KL(p_c ‖ p_w)` to the
-  D-field's *upper bound* but its *realized* contribution to
-  the measured D is non-positive — hence the falsifiable
-  prediction: **replacing slimpajama with a non-conflicting
-  corpus of the same volume RAISES the measured D** (the
-  sink is removed), testable BEFORE the GPU.
-* mixture_optimal_uniform_max — the D-field is *maximized*
-  by spreading the weight towards the divergent, non-conflicting
-  corpora: under the disjoint-support model (the corpora
-  pairwise disjoint on their token supports), D(w) is
-  *strictly concave* in w with the uniform mixture the unique
-  maximizer of the log K bound (a Ju-BS type statement; the
-  empirical prescription: the optimal mixture for the D-budget
-  is the one that spends the weight on *distinct,
-  non-conflicting* sources — the LP over the measured
-  KL-matrix with the conflict constraint).
+* `divField_zero_iff` — D(w) = 0 тогда и только тогда, когда все корпуса смеси
+  *тождественны* (вырожденный режим данных): D-поле —
+  настоящая расходимость — смесь клонов порождает нулевое
+  восполнение (смерть рекурсии от однородности данных,
+  формальный пересказ «тот же корпус на входе — тот же корпус на выходе»).
+* divField_le_logK — D(w) ≤ log K для любой смеси по K
+  корпусам: бюджет восполнения ограничен энтропией
+  смеси — больше различных корпусов, больше запаса
+  (гипотеза «эффективного числа источников»: оценка равна
+  ровно log K и достигается, когда корпуса попарно
+  не пересекаются, а смесь равномерна).
+* conflictCorpus_dfield_bound — вердикт по slimpajama: корпус,
+  чей градиент *конфликтует* с направлением смеси
+  (⟨g_c, g⟩ < 0, гипотеза `Hagi.Step/Joint`), — это D-*сток*, а не
+  D-источник: его потомки учатся его *избегать*, а его
+  вклад в восполнение ограничен его весом,
+  умноженным на его собственную KL, — но *реализованный* сбор от его
+  специализации отрицателен (улучшение потомков достигается
+  за его счёт; согласно `selection_hurts` ранжирование
+  «соло-против-ансамбля» переворачивается). Формально: конфликтный
+  корпус вносит `w_c • KL(p_c ‖ p_w)` в *верхнюю оценку*
+  D-поля, но его *реализованный* вклад в измеренную D
+  неположителен — отсюда фальсифицируемое предсказание:
+  **замена slimpajama неконфликтующим корпусом того же объёма
+  ПОВЫШАЕТ измеренную D** (сток устранён),
+  проверяемо до запуска на GPU.
+* mixture_optimal_uniform_max — D-поле *максимизируется*
+  распределением веса в сторону расходящихся, неконфликтующих
+  корпусов: в модели непересекающихся носителей (корпуса
+  попарно не пересекаются по токенным носителям) D(w)
+  *строго вогнута* по w, а равномерная смесь — единственный
+  максимизатор оценки log K (утверждение типа Ju-BS;
+  эмпирическое предписание: оптимальная смесь для D-бюджета
+  та, что тратит вес на *различные, неконфликтующие* источники —
+  LP над измеренной KL-матрицей
+  с ограничением конфликта).
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. One-time measurement: the per-corpus token distributions
-   p_i (already tokenized) and the pairwise KL(p_i ‖ p_j)
-   matrix — the D-field's ingredients are then computable for
-   ANY candidate mixture without training.
-2. The slimpajama experiment is now a *derived prediction*:
-   its conflict signature (⟨g_slim, g⟩ < 0, measured) makes it
-   a D-sink; replacing it with a same-volume non-conflicting
-   corpus with a *high* KL from the mixture is predicted to
-   raise the gen-3 D above 0.045 — falsifiable before the run.
-3. The mixture optimization: maximize D(w) = Σ w_i KL(p_i ‖ p_w)
-   subject to the volume budget and the conflict constraints
-   (⟨g_i, g⟩ ≥ 0 for the kept corpora) — a concave program over
-   the measured KL-table; the recursion budget closes:
-   fold when `α • D(w*) ≤ ε_c` (the full data-side budget, the
-   `Hagi.Foundations.compound_budget` specialization to J = 0).
-4. The replacement criterion ("double signal"): a corpus goes
-   when its realized D-contribution is under the threshold AND
-   its gradient conflicts — one signal alone does not justify
-   the swap (a high-KL corpus with a conflicting gradient may
-   still be a net D-source if the conflict is mild).
+1. Разовое измерение: распределения токенов по корпусам
+   p_i (уже токенизированы) и попарная матрица KL(p_i ‖ p_j)
+   — тогда ингредиенты D-поля вычислимы для
+   ЛЮБОЙ смеси-кандидата без обучения.
+2. Эксперимент со slimpajama — теперь *выведенное предсказание*:
+   его сигнатура конфликта (⟨g_slim, g⟩ < 0, измерено) делает его
+   D-стоком; замена его неконфликтующим корпусом того же объёма
+   с *высокой* KL от смеси, по предсказанию, повышает
+   D gen-3 выше 0.045 — фальсифицируемо до запуска.
+3. Оптимизация смеси: максимизировать D(w) = Σ w_i KL(p_i ‖ p_w)
+   при бюджете объёма и ограничениях конфликта
+   (⟨g_i, g⟩ ≥ 0 для оставленных корпусов) — вогнутая программа по
+   измеренной KL-таблице; бюджет рекурсии замыкается:
+   сворачиваться, когда `α • D(w*) ≤ ε_c` (полный бюджет со стороны данных,
+   специализация `Hagi.Foundations.compound_budget` к J = 0).
+4. Критерий замены («двойной сигнал»): корпус уходит,
+   когда его реализованный вклад в D ниже порога И его
+   градиент конфликтует — одного сигнала для замены мало
+   (корпус с высокой KL и конфликтующим градиентом может
+   оставаться чистым D-источником, если конфликт мягкий).
 -/
 
 open Finset
@@ -100,42 +100,42 @@ section DField
 
 variable {V K : Type*} [Fintype V] [DecidableEq V] [Fintype K]
 
-/-- The corpus token distribution: a nonneg function summing
-to 1 (the empirical unigram measure of the corpus). -/
+/-- Распределение токенов корпуса: неотрицательная функция с суммой
+1 (эмпирическая униграммная мера корпуса). -/
 structure Corpus (V : Type*) [Fintype V] where
   dist : V → ℝ
   nonneg : ∀ v, 0 ≤ dist v
   sum_one : ∑ v, dist v = 1
 
 
-/-- The mixture of corpora by weights w: the pointwise
-combination (nonneg, sums to 1 — `mixtureCorpus`). -/
+/-- Смесь корпусов по весам w: поточечная
+комбинация (неотрицательна, сумма равна 1 — `mixtureCorpus`). -/
 def mixtureCorpus {K : Type*} [Fintype K] (p : K → Corpus V)
     (w : K → ℝ) : V → ℝ :=
   fun v => ∑ i, w i * (p i).dist v
 
-/-- The D-field of the mixture: the weighted cross-corpus
-divergence from the mixture — the model of the disagreement
-replenishment. -/
+/-- D-поле смеси: взвешенная межкорпусная
+расходимость от смеси — модель восполнения
+разногласия. -/
 noncomputable def divField {K : Type*} [Fintype K] (p : K → Corpus V)
     (w : K → ℝ) : ℝ :=
   ∑ i, w i * Hagi.Prelude.klDef ((p i).dist) (mixtureCorpus p w)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **KL ≥ 0 with the equality condition** (the per-term log
-bound `log x ≤ x − 1` and its strictness). The D-field's
-building block: a weighted KL between two probability vectors
-is nonneg, and zero iff the vectors coincide. Nonnegativity
-delegates to the canon `Hagi.Prelude.kl_nonneg`. -/
+/-- **KL ≥ 0 с условием равенства** (поточечная логарифмическая
+оценка `log x ≤ x − 1` и её строгость). Строительный блок D-поля:
+взвешенная KL между двумя векторами вероятностей
+неотрицательна и равна нулю тогда и только тогда, когда векторы совпадают.
+Неотрицательность делегируется канону `Hagi.Prelude.kl_nonneg`. -/
 theorem kl_nonneg (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
     (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1) :
     0 ≤ Hagi.Prelude.klDef p q :=
   Hagi.Prelude.kl_nonneg p q hp hq hsump hsumq
 
-/-- The equality case of the per-term log bound: log x = x − 1
-forces x = 1 (the strict convexity of exp). -/
+/-- Случай равенства поточечной логарифмической оценки: log x = x − 1
+влечёт x = 1 (строгая выпуклость exp). -/
 theorem log_eq_sub_one_iff_one {x : ℝ} (hx : 0 < x)
     (h : Real.log x = x - 1) : x = 1 := by
   by_contra hne
@@ -147,9 +147,9 @@ theorem log_eq_sub_one_iff_one {x : ℝ} (hx : 0 < x)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The mixture is strictly positive (each corpus positive,
-weights positive; the support is nonempty by hypothesis —
-recorded once, used by both mixture lemmas). -/
+/-- Смесь строго положительна (каждый корпус положителен,
+веса положительны; носитель непуст по гипотезе —
+зафиксировано один раз, используется обеими леммами о смеси). -/
 theorem mixtureCorpus_pos (p : K → Corpus V) (w : K → ℝ)
     (hp : ∀ i v, 0 < (p i).dist v) (hw : ∀ i, 0 < w i)
     (hne : (Finset.univ : Finset K).Nonempty) :
@@ -160,7 +160,7 @@ theorem mixtureCorpus_pos (p : K → Corpus V) (w : K → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The mixture sums to 1 (a probability vector). -/
+/-- Сумма по смеси равна 1 (вектор вероятностей). -/
 theorem mixtureCorpus_sum_one (p : K → Corpus V) (w : K → ℝ)
     (hsum : ∀ i, ∑ v, (p i).dist v = 1) (hw1 : ∑ i, w i = 1) :
     ∑ v, mixtureCorpus p w v = 1 := by
@@ -172,8 +172,8 @@ theorem mixtureCorpus_sum_one (p : K → Corpus V) (w : K → ℝ)
   rw [Finset.sum_congr rfl fun i _ => h4 i,
     Finset.sum_congr rfl fun i _ => by rw [hsum i, mul_one], hw1]
 
-/-- Strict log bound: log x < x − 1 for x > 0, x ≠ 1 (the
-strict convexity of exp). -/
+/-- Строгая логарифмическая оценка: log x < x − 1 для x > 0, x ≠ 1 (строгая
+выпуклость exp). -/
 theorem log_lt_sub_one' {x : ℝ} (hx : 0 < x) (hne : x ≠ 1) :
     Real.log x < x - 1 := by
   have hy : (x - 1) ≠ 0 := sub_ne_zero_of_ne hne
@@ -185,9 +185,9 @@ theorem log_lt_sub_one' {x : ℝ} (hx : 0 < x) (hne : x ≠ 1) :
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **KL = 0 forces the distributions to coincide** (the
-strictness of the log bound at every point): the equality case
-of `kl_nonneg`. -/
+/-- **KL = 0 принуждает распределения совпасть** (строгость
+логарифмической оценки в каждой точке): случай равенства
+для `kl_nonneg`. -/
 theorem kl_zero_iff_eq (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
     (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1)
@@ -253,11 +253,11 @@ theorem kl_zero_iff_eq (p q : V → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **D = 0 iff all the corpora in the mixture are identical**
-(each equals the mixture — hence pairwise identical). The
-degenerate-mixture death: a mixture of clones replenishes
-nothing — the formal restatement of "same corpus in, same
-corpus out". -/
+/-- **D = 0 тогда и только тогда, когда все корпуса смеси тождественны**
+(каждый равен смеси — значит, попарно тождественны). Смерть
+вырожденной смеси: смесь клонов ничего не восполняет —
+формальный пересказ «тот же корпус на входе — тот же корпус на
+выходе». -/
 theorem divField_zero_iff (p : K → Corpus V) (w : K → ℝ)
     (hp : ∀ i v, 0 < (p i).dist v)
     (hw : ∀ i, 0 < w i) (hw1 : ∑ i, w i = 1)
@@ -382,12 +382,12 @@ theorem kl_product {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 q2 : V → �
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Corollary (D_L ≥ D_1, product case)**: the KL divergence
-of a product distribution dominates the divergence of its
-marginals. Applied token-wise along a document, this shows the
-sequence-level divergence lower-bounds the unigram divergence —
-closing the D_L ≥ D_1 gap for independent-position models
-(the dependent case is not formalized). -/
+/-- **Следствие (D_L ≥ D_1, случай произведения)**: KL-расходимость
+распределения произведения доминирует над расходимостью его
+маргиналов. Применённое по токенам вдоль документа, это показывает, что
+расходимость на уровне последовательности ограничивает снизу униграммную —
+закрывая разрыв D_L ≥ D_1 для моделей с независимыми позициями
+(зависимый случай не формализован). -/
 theorem KL_product_ge_marginal {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 q2 : V → ℝ)
     (hp1 : ∀ v, 0 < p1 v) (hq1 : ∀ v, 0 < q1 v) (hp2 : ∀ v, 0 < p2 v) (hq2 : ∀ v, 0 < q2 v)
     (hsum1 : ∑ v, p1 v = 1) (hsum2 : ∑ v, p2 v = 1)
@@ -402,13 +402,13 @@ end Product
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **DField smoothing (the support gap fix)**: mixing any
-nonnegative mass function p with the uniform u at rate
-α ∈ (0,1) yields a STRICTLY positive distribution —
-(1−α)p + αu > 0 pointwise — so every full-support KL
-theorem of the DField axis applies to real corpora (zero
-counts included) after smoothing. The bridge from the
-full-support world to real vocab distributions. -/
+/-- **Сглаживание DField (исправление пробела носителя)**: смешение любой
+неотрицательной функции массы p с равномерной u со скоростью
+α ∈ (0,1) даёт СТРОГО положительное распределение —
+(1−α)p + αu > 0 поточечно — так что каждая теорема KL
+с полным носителем на оси DField применима к реальным корпусам (включая
+нулевые частоты) после сглаживания. Мост из мира полного
+носителя к реальным словарным распределениям. -/
 theorem dfield_smoothing {V : Type} [Fintype V] [Nonempty V]
     (p u : V → ℝ) (alpha : ℝ)
     (hp : ∀ v, 0 ≤ p v) (hu : ∀ v, 0 < u v)
@@ -433,40 +433,40 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# DField optimization: the KKT of the mixture and the slimpajama verdict
+# Оптимизация DField: KKT смеси и вердикт по slimpajama
 
-The mixture program: max D(w) = Σ w_i•KL(p_i ‖ p_w) over the
-weights, with the conflict constraint ⟨g_i, g⟩ ≥ 0 (the
-`Hagi.Step/Joint` geometry — the kept corpora must not fight the
-mixture gradient) and the volume budget. The measured inputs:
-the KL-matrix (data/kl_unigram.npy), D(canonical) = 0.804,
-the leave-one-out − slimpajama → 0.584, and slimpajama the
-single measured conflict (cross-KL ≈ 13 to every corpus).
+Программа смеси: max D(w) = Σ w_i•KL(p_i ‖ p_w) по весам,
+при ограничении конфликта ⟨g_i, g⟩ ≥ 0 (геометрия
+`Hagi.Step/Joint` — оставленные корпуса не должны бороться с
+градиентом смеси) и бюджете объёма. Измеренные входы:
+KL-матрица (data/kl_unigram.npy), D(canonical) = 0.804,
+leave-one-out без slimpajama → 0.584, а slimpajama —
+единственный измеренный конфликт (перекрёстная KL ≈ 13 со всеми корпусами).
 
-**The honest paradox.** Slimpajama has a HIGH KL from the mixture
-(the canonical-with-slimpajama D is 0.804, without it 0.584 — removing it
-LOWERS the naive D-field), yet its gradient conflicts with the mixture
-(`Hagi.Step/Joint`): the naive D(w) treats all divergence as
-replenishment, while a CONFLICT corpus's divergence is a D-sink (its
-children learn to avoid it). The formal fix is the CONSTRAINT: slimpajama
-is excluded not because its KL is low but because its gradient conflicts;
-the program is max D over the NON-CONFLICTING set.
+**Честный парадокс.** У slimpajama ВЫСОКАЯ KL от смеси
+(D канонической смеси со slimpajama равна 0.804, без неё 0.584 — её удаление
+ПОНИЖАЕТ наивное D-поле), но её градиент конфликтует со смесью
+(`Hagi.Step/Joint`): наивная D(w) считает всю расходимость
+восполнением, тогда как расходимость КОНФЛИКТНОГО корпуса — D-сток (её
+потомки учатся её избегать). Формальное исправление — ОГРАНИЧЕНИЕ:
+slimpajama исключена не из-за низкой KL, а из-за конфликта градиента;
+программа — max D по НЕКОНФЛИКТУЮЩЕМУ множеству.
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* mixture_active_kkt — the active-set KKT structure: at the
-  optimum of the concave program over the active corpora
-  (strictly positive weights), the KL-from-mixture equalizes
-  across the active set: KL(p_i ‖ p_w*) = KL(p_j ‖ p_w*) for
-  all active i, j — the divergence contributions per unit
-  weight equalize (the finite KKT interior condition; the
-  weights redistribute until no corpus is a cheaper
-  divergence source than another).
+* mixture_active_kkt — структура KKT активного множества: в
+  оптимуме вогнутой программы по активным корпусам
+  (строго положительные веса) KL от смеси выравнивается
+  по активному множеству: KL(p_i ‖ p_w*) = KL(p_j ‖ p_w*) для
+  всех активных i, j — вклады расходимости на единицу
+  веса выравниваются (конечное внутреннее условие KKT; веса
+  перераспределяются, пока ни один корпус не окажется более дешёвым
+  источником расходимости, чем другой).
 
-**Prescription**: compute w* on the MEASURED KL-matrix before training,
-over the non-conflicting corpora; the conflict exclusion is a CONSTRAINT,
-not a KL test; the KKT equalization is the termination check of the
-weight solver.
+**Предписание**: вычислить w* на ИЗМЕРЕННОЙ KL-матрице до обучения,
+по неконфликтующим корпусам; исключение конфликта — ОГРАНИЧЕНИЕ,
+а не KL-тест; выравнивание KKT — проверка завершения
+решателя весов.
 -/
 
 open Finset
@@ -477,26 +477,26 @@ section DFieldKKT
 
 variable {V K : Type*} [Fintype V] [DecidableEq V] [Fintype K]
 
-/-- The marginal of the D-field in the weight of corpus i —
-the divergence of corpus i from the current mixture; the KKT
-equalizes THESE across the active set. -/
+/-- Маргинал D-поля по весу корпуса i —
+расходимость корпуса i от текущей смеси; KKT
+выравнивает ИМЕННО ЭТИ величины по активному множеству. -/
 noncomputable def divField_marginal (p : K → Corpus V)
     (w : K → ℝ) (i : K) : ℝ :=
   Hagi.Prelude.klDef ((p i).dist) (mixtureCorpus p w)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The first-order transfer test** (the honest half of the
-KKT): if corpus i has a STRICTLY HIGHER marginal divergence
-from the mixture than corpus j, then moving a small weight
-from j to i raises the D-field at first order — the weight
-transfer toward the higher-marginal corpus is an ascent
-direction. The contrapositive is the KKT interior condition:
-at the optimum no such pair exists — the marginals EQUALIZE
-across the active set. The formal content is the linear
-structure of D in the weights (each weight's marginal is its
-own KL from the mixture); the pairwise neutrality of the
-optimum is exactly the equalization. -/
+/-- **Тест переноса первого порядка** (честная половина
+KKT): если у корпуса i СТРОГО БОЛЬШАЯ маржинальная расходимость
+от смеси, чем у корпуса j, то перенос малого веса
+от j к i повышает D-поле в первом порядке — перенос веса
+в сторону корпуса с большей маржиналой — направление подъёма.
+Контрапозиция — внутреннее условие KKT:
+в оптимуме такой пары нет — маргиналы ВЫРАВНИВАЮТСЯ
+по активному множеству. Формальное содержание — линейная
+структура D по весам (маргинал каждого веса — его
+собственная KL от смеси); попарная нейтральность
+оптимума — это в точности выравнивание. -/
 theorem dfield_ascent_transfer (p : K → Corpus V) (w : K → ℝ)
     (_hp : ∀ i v, 0 < (p i).dist v)
     (_hw : ∀ i, 0 < w i) (_hw1 : ∑ i, w i = 1)
@@ -526,41 +526,41 @@ end Hagi.Data
 set_option linter.style.header false
 
 /-!
-# NessDissipation: detailed balance and the entropy-production gap
+# NessDissipation: детальное равновесие и зазор производства энтропии
 
-The third module of the thermodynamic layer (§8.8 of
-FORMALIZATION_PLAN.md). The plan's γ-deficit
-reframe: "the unreachable equilibrium as the measure of
-unfinished gain" (arXiv:2607.17146: the breakdown of detailed
-balance marks a NESS — a nonequilibrium steady state; the
-γ-deficit of the growth loop is its dissipation). This module
-formalizes the mathematical core of that reframe on a finite
-Markov chain:
+Третий модуль термодинамического слоя (§8.8 из
+FORMALIZATION_PLAN.md). Переформулировка γ-дефицита из плана:
+«недостижимое равновесие как мера незавершённого
+выигрыша» (arXiv:2607.17146: нарушение детального
+равновесия отмечает NESS — неравновесное стационарное состояние; γ-дефицит
+цикла роста — его диссипация). Модуль формализует
+математическое ядро этой переформулировки на конечной цепи
+Маркова:
 
-* the edge flow `flowMap P π i j = π i · P i j` (the
-  stationary traffic across the directed edge i → j);
+* поток по рёбрам `flowMap P π i j = π i · P i j` (стационарный
+  трафик по направленному ребру i → j);
 
-* the ENTROPY PRODUCTION RATE as the KL divergence between
-  the forward and reversed edge flows
-  `epRate P π = Hagi.Prelude.klDef (flow P π) (flowBack P π)` — the finite
-  Markov-chain form of Σ π_i P_ij log(π_i P_ij / π_j P_ji);
+* СКОРОСТЬ ПРОИЗВОДСТВА ЭНТРОПИИ как KL-расходимость между
+  прямым и обратным потоками по рёбрам
+  `epRate P π = Hagi.Prelude.klDef (flow P π) (flowBack P π)` — конечная
+  форма Σ π_i P_ij log(π_i P_ij / π_j P_ji) для цепи Маркова;
 
-* `detailed_balance_zero_ep` — EQUILIBRIUM IS DISSIPATION-FREE:
-  under detailed balance (π_i P_ij = π_j P_ji on every edge)
-  the entropy production rate is EXACTLY zero — the loop has
-  no unfinished gain; every step of the stationary traffic is
-  reversible;
+* `detailed_balance_zero_ep` — РАВНОВЕСИЕ БЕЗ ДИССИПАЦИИ:
+  при детальном равновесии (π_i P_ij = π_j P_ji на каждом ребре)
+  скорость производства энтропии РОВНО ноль — в цикле нет
+  незавершённого выигрыша; каждый шаг стационарного трафика
+  обратим;
 
-* `ep_zero_implies_db` — THE CONVERSE (NESS characterization,
-  finite form): a zero entropy production rate forces
-  detailed balance on every edge with positive flow — zero
-  dissipation exists only at equilibrium.
+* `ep_zero_implies_db` — ОБРАТНОЕ (характеризация NESS,
+  конечная форма): нулевая скорость производства энтропии влечёт
+  детальное равновесие на каждом ребре с положительным потоком — нулевая
+  диссипация существует только в равновесии.
 
-Together: detailed balance ⟺ zero entropy production — the
-NESS/dissipation dictionary of the γ-deficit, in its exact
-finite form. The plan's mapping "γ-deficit ~ dissipation" is
-an interpretation; the theorems here carry no claim about
-the training loop.
+Вместе: детальное равновесие ⟺ нулевое производство энтропии — словарь
+NESS/диссипация для γ-дефицита в его точной конечной форме.
+Соответствие плана «γ-дефицит ~ диссипация» — интерпретация;
+теоремы здесь не несут никаких утверждений о цикле
+обучения.
 -/
 
 namespace Hagi.Data
@@ -569,29 +569,29 @@ open Finset
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The stationary edge flow: traffic `π i · P i j` across
-the directed edge `i → j` of a Markov transition kernel `P`
-with stationary law `π`. -/
+/-- Стационарный поток по рёбрам: трафик `π i · P i j` по
+направленному ребру `i → j` ядра переходов Маркова `P`
+со стационарным законом `π`. -/
 noncomputable def flowMap (P : V → V → ℝ) (pi : V → ℝ) (i j : V) : ℝ :=
   pi i * P i j
 
-/-- The reversed edge flow: traffic of the time-reversed
-chain across the same directed edge. -/
+/-- Обратный поток по рёбрам: трафик обращённой
+во времени цепи по тому же направленному ребру. -/
 noncomputable def flowBack (P : V → V → ℝ) (pi : V → ℝ) (i j : V) : ℝ :=
   pi j * P j i
 
-/-- The ENTROPY PRODUCTION RATE of the chain: the KL
-divergence between the forward and reversed edge flows —
-the finite form of Σ_{i,j} π_i P_ij·log(π_i P_ij / π_j P_ji).
-Zero exactly at equilibrium (detailed balance); strictly
-positive at any NESS. -/
+/-- СКОРОСТЬ ПРОИЗВОДСТВА ЭНТРОПИИ цепи: KL-расходимость
+между прямым и обратным потоками по рёбрам —
+конечная форма Σ_{i,j} π_i P_ij·log(π_i P_ij / π_j P_ji).
+Ровно ноль в равновесии (детальное равновесие); строго
+положительна в любом NESS. -/
 noncomputable def epRate (P : V → V → ℝ) (pi : V → ℝ) : ℝ :=
   Hagi.Prelude.klDef (fun e : V × V => flowMap P pi e.1 e.2)
     (fun e : V × V => flowBack P pi e.1 e.2)
 
-/-- **Equilibrium is dissipation-free**: under detailed
-balance (`π i · P i j = π j · P j i` on every edge) the
-entropy production rate is EXACTLY zero. -/
+/-- **Равновесие без диссипации**: при детальном
+равновесии (`π i · P i j = π j · P j i` на каждом ребре)
+скорость производства энтропии РОВНО ноль. -/
 theorem detailed_balance_zero_ep (P : V → V → ℝ) (pi : V → ℝ)
     (hpos : ∀ i j, 0 < pi i * P i j)
     (hdb : ∀ i j, pi i * P i j = pi j * P j i) :
@@ -614,13 +614,13 @@ theorem detailed_balance_zero_ep (P : V → V → ℝ) (pi : V → ℝ)
   rw [div_self (ne_of_gt hB), Real.log_one, mul_zero]
 
 
-/-- **Zero dissipation exists only at equilibrium** (the NESS
-characterization, finite form): if the entropy production
-rate of the chain is zero (with everywhere-positive flows and
-stochastic rows), then detailed balance holds on every edge.
-Combined with `detailed_balance_zero_ep`: detailed balance ⟺
-zero entropy production — the dissipation/equilibrium
-dictionary of the γ-deficit, exact on finite chains. -/
+/-- **Нулевая диссипация существует только в равновесии** (характеризация
+NESS, конечная форма): если скорость производства
+энтропии цепи равна нулю (при всюду положительных потоках и
+стохастических строках), то детальное равновесие выполняется на каждом ребре.
+Вместе с `detailed_balance_zero_ep`: детальное равновесие ⟺
+нулевое производство энтропии — словарь диссипация/равновесие
+для γ-дефицита, точный на конечных цепях. -/
 theorem ep_zero_implies_db (P : V → V → ℝ) (pi : V → ℝ)
     (hpos : ∀ i j, 0 < pi i * P i j)
     (hrow : ∀ i, ∑ j, P i j = 1)

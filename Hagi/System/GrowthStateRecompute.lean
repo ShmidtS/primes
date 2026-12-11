@@ -12,27 +12,27 @@ import Hagi.Learning.TrainingTransition
 import Hagi.System.GrowthState
 
 /-!
-# GrowthState effects recompute + capability tie-in
+# GrowthState: пересчёт effects и привязка capability
 
-Two limits of the ops `grow`/`merge`/`joint`/`compress`, stated as
-theorems:
+Два предела операций `grow`/`merge`/`joint`/`compress`, сформулированных
+как теоремы:
 
-* **Stale effects.** The ops write the state-level channels from the
-  measured record `S.effects` but carry the record itself unchanged.
-  Across generations nothing forces the post-cycle state's effects to
-  be a re-measurement (`stale_effects_gap_witness`).
-* **Capability tie.** The master invariant's `cap` channel is an
-  abstract `ℕ → ℝ` sequence; without `cap t = (St t).capability` the
-  growth theorem does not certify state capability growth. The
-  premise is `CapabilityTie`; it holds for the fresh ops
+* **Устаревшие effects.** Операции пишут каналы уровня состояния по
+  измеренной записи `S.effects`, но саму запись переносят неизменной.
+  Между поколениями ничто не заставляет effects состояния после цикла
+  быть новым измерением (`stale_effects_gap_witness`).
+* **Привязка capability.** Канал `cap` главного инварианта — это
+  абстрактная последовательность `ℕ → ℝ`; без `cap t = (St t).capability`
+  теорема роста не сертифицирует рост capability состояния. Эта посылка —
+  `CapabilityTie`; она выполняется для свежих операций
   (`capability_telescope_fresh`).
 
-The fresh ops `growR`, `mergeR`, `jointR`, `compressR` perform the same
-certified channel updates as `grow`/`merge`/`joint`/`compress` but
-install the caller-supplied re-measured record `e'` as the
-post-state's `effects` field. The re-evaluation is abstract (the
-caller supplies it); when it returns the same record, the fresh ops
-coincide with the old ones (`growR_eq_grow`, `cycleR_eq_cycle`).
+Свежие операции `growR`, `mergeR`, `jointR`, `compressR` выполняют те же
+сертифицированные обновления каналов, что `grow`/`merge`/`joint`/`compress`,
+но устанавливают переданную вызывающим заново измеренную запись `e'`
+в поле `effects` состояния после операции. Переоценка абстрактна (её
+поставляет вызывающий); если она возвращает ту же запись, свежие операции
+совпадают со старыми (`growR_eq_grow`, `cycleR_eq_cycle`).
 
 -/
 
@@ -44,30 +44,30 @@ noncomputable section Recompute
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-! ### The limits, as theorems -/
+/-! ### Пределы как теоремы -/
 
-/-- The ops `grow`/`merge`/`joint`/`compress` carry the effects record
-through a full generation unchanged: after `compress (joint (merge (grow S)))`
-the state's `effects` is still the pre-cycle measurement record. -/
+/-- Операции `grow`/`merge`/`joint`/`compress` переносят запись effects
+через полное поколение неизменной: после `compress (joint (merge (grow S)))`
+`effects` состояния — по-прежнему запись измерений до цикла. -/
 theorem effects_carry_stale_cycle (S : GrowthState X) :
     (compress (joint (merge (grow S)))).effects = S.effects := by rfl
 
-/-- Capability accounting of one composed generation: capability
-grows by exactly the measured `growGain`. -/
+/-- Учёт capability одного составного поколения: capability растёт
+ровно на измеренный `growGain`. -/
 theorem capability_cycle_exact (S : GrowthState X) :
     (compress (joint (merge (grow S)))).capability
       = S.capability + S.effects.growGain := by rfl
 
-/-- The witness carrier's stage constants: the degenerate zero-cost
-window (η = 0, κ = 0, s = 0). -/
+/-- Стадийные константы носителя свидетеля: вырожденное окно нулевой
+стоимости (η = 0, κ = 0, s = 0). -/
 noncomputable def witParams : StageParams where
   eta := 0
   L := 1
   kappa := 0
   s := 0
 
-/-- The witness effects: energy 10 → 9 at grow, constant through
-merge/joint/compress, with growGain = 1. -/
+/-- Effects свидетеля: энергия 10 → 9 на grow, постоянна на
+merge/joint/compress, при growGain = 1. -/
 noncomputable def witEffects : StageEffects where
   growGain := 1
   growCost := 0
@@ -84,9 +84,9 @@ noncomputable def witEffects : StageEffects where
   compressRisk := 0
   compressCost := 0
 
-/-- The witness state: all stage chains hold at generation 1
-(10 → 9 → 9 → 9 → 9 with gain 1), but the carried record makes the
-generation-2 premise `9 ≤ 9 − 1` fail. -/
+/-- Состояние свидетеля: все стадийные цепочки выполняются в поколении 1
+(10 → 9 → 9 → 9 → 9 с приростом 1), но перенесённая запись ломает
+посылку поколения 2 `9 ≤ 9 − 1`. -/
 noncomputable def witState : GrowthState (EuclideanSpace ℝ (Fin 1)) where
   weightDim := 1
   weights := fun _ => 0
@@ -105,12 +105,12 @@ noncomputable def witState : GrowthState (EuclideanSpace ℝ (Fin 1)) where
   sp := witParams
   effects := witEffects
 
-/-- **The stale-effects gap**: there is a state whose generation-1
-certification premises all hold (gap sign plus the four h_emp_ stage
-chains, in the degenerate zero-cost window), yet at the post-cycle
-state the generation-2 h_emp_grow premise fails. Effects freshness
-across generations is not derivable from these ops; it must be
-re-measured (the `*R` ops below). -/
+/-- **Разрыв устаревших effects**: существует состояние, у которого все
+посылки сертификации поколения 1 выполняются (знак разрыва плюс четыре
+стадийные цепочки h_emp_ в вырожденном окне нулевой стоимости), но в
+состоянии после цикла посылка h_emp_grow поколения 2 не выполняется.
+Свежесть effects между поколениями из этих операций не выводится; её
+нужно перемерять (операции `*R` ниже). -/
 theorem stale_effects_gap_witness :
     ∃ S : GrowthState (EuclideanSpace ℝ (Fin 1)),
       (0 ≤ S.gap
@@ -126,12 +126,12 @@ theorem stale_effects_gap_witness :
     simp only [grow, merge, joint, compress, witState, witEffects, witParams] at h
     linarith
 
-/-! ### The fresh ops (recomputed effects) -/
+/-! ### Свежие операции (пересчитанные effects) -/
 
-/-- **growR**: the certified grow transition with a re-measured
-effects record. The channel updates are exactly `grow`'s (measured at
-the pre-state `S`); the post-state's `effects` field is the
-caller-supplied re-evaluation `e'`. -/
+/-- **growR**: сертифицированный переход grow с заново измеренной
+записью effects. Обновления каналов в точности как у `grow` (измеренные
+в состоянии до операции `S`); поле `effects` состояния после операции —
+переданная вызывающим переоценка `e'`. -/
 def growR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -150,9 +150,9 @@ def growR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   sp := S.sp
   effects := e'
 
-/-- **mergeR**: the merge transition consuming the RE-MEASURED record
-`e` at the post-grow state (`energy := e.mergeEnergy`), installing the
-next re-evaluation `e'`. -/
+/-- **mergeR**: переход merge, потребляющий ПЕРЕИЗМЕРЕННУЮ запись
+`e` в состоянии после grow (`energy := e.mergeEnergy`) и устанавливающий
+следующую переоценку `e'`. -/
 def mergeR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -171,8 +171,8 @@ def mergeR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   sp := S.sp
   effects := e'
 
-/-- **jointR**: the SafeQP refinement step consuming the re-measured
-record, installing the next re-evaluation `e'`. -/
+/-- **jointR**: шаг уточнения SafeQP, потребляющий переизмеренную запись
+и устанавливающий следующую переоценку `e'`. -/
 def jointR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -191,8 +191,8 @@ def jointR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   sp := S.sp
   effects := e'
 
-/-- **compressR**: the compress transition consuming the re-measured
-record, installing the generation's final re-evaluation `e'`. -/
+/-- **compressR**: переход compress, потребляющий переизмеренную запись
+и устанавливающий итоговую переоценку поколения `e'`. -/
 def compressR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   weightDim := S.weightDim
   weights := S.weights
@@ -211,15 +211,15 @@ def compressR (S : GrowthState X) (e' : StageEffects) : GrowthState X where
   sp := S.sp
   effects := e'
 
-/-- The composed fresh generation: each stage consumes the record
-re-measured at the previous stage's output. -/
+/-- Составное свежее поколение: каждая стадия потребляет запись,
+переизмеренную на выходе предыдущей стадии. -/
 def cycleR (S : GrowthState X) (e₁ e₂ e₃ e₄ : StageEffects) : GrowthState X :=
   compressR (jointR (mergeR (growR S e₁) e₂) e₃) e₄
 
-/-! ### Freshness and carry-safety lemmas -/
+/-! ### Леммы о свежести и безопасности переноса -/
 
-/-- Freshness by construction: the post-state's effects ARE the
-re-measured record. -/
+/-- Свежесть по построению: effects состояния после операции — это и
+есть переизмеренная запись. -/
 theorem growR_effects (S : GrowthState X) (e' : StageEffects) :
     (growR S e').effects = e' := by rfl
 
@@ -232,42 +232,42 @@ theorem jointR_effects (S : GrowthState X) (e' : StageEffects) :
 theorem compressR_effects (S : GrowthState X) (e' : StageEffects) :
     (compressR S e').effects = e' := by rfl
 
-/-- The composed fresh generation ends with the generation's final
-re-evaluation as its effects record. -/
+/-- Составное свежее поколение заканчивается итоговой переоценкой
+поколения в качестве записи effects. -/
 theorem cycleR_effects (S : GrowthState X) (e₁ e₂ e₃ e₄ : StageEffects) :
     (cycleR S e₁ e₂ e₃ e₄).effects = e₄ := by rfl
 
-/-- Exact capability accounting of one fresh grow step. -/
+/-- Точный учёт capability одного свежего шага grow. -/
 theorem growR_capability (S : GrowthState X) (e' : StageEffects) :
     (growR S e').capability = S.capability + S.effects.growGain := by rfl
 
-/-- Exact capability accounting of a full fresh generation (only the
-grow stage moves the capability channel). -/
+/-- Точный учёт capability полного свежего поколения (канал capability
+сдвигает только стадия grow). -/
 theorem cycleR_capability (S : GrowthState X) (e₁ e₂ e₃ e₄ : StageEffects) :
     (cycleR S e₁ e₂ e₃ e₄).capability
       = S.capability + S.effects.growGain := by rfl
 
-/-- Carry-safety: when the re-evaluation returns the same record,
-the fresh op coincides with `grow`. -/
+/-- Безопасность переноса: если переоценка возвращает ту же запись,
+свежая операция совпадает с `grow`. -/
 theorem growR_eq_grow (S : GrowthState X) : growR S S.effects = grow S := by rfl
 
-/-- Carry-safety for the composed generation: identity re-evaluation
-at every stage reproduces the composed cycle. -/
+/-- Безопасность переноса для составного поколения: тождественная
+переоценка на каждой стадии воспроизводит составной цикл. -/
 theorem cycleR_eq_cycle (S : GrowthState X) :
     cycleR S S.effects S.effects S.effects S.effects
       = compress (joint (merge (grow S))) := by rfl
 
-/-! ### The capability tie-in: channel vs state -/
+/-! ### Привязка capability: канал против состояния -/
 
-/-- The abstract capability channel `cap` of `CertifiedHAGIInvariant`
-equals the `GrowthState.capability` projection of the trajectory.
-Without this premise the capability_growth conjunct certifies an
-abstract channel, not state-capability growth. -/
+/-- Абстрактный канал capability `cap` в `CertifiedHAGIInvariant`
+равен проекции `GrowthState.capability` траектории. Без этой посылки
+конъюнкт capability_growth сертифицирует абстрактный канал, а не рост
+capability состояния. -/
 def CapabilityTie (St : ℕ → GrowthState X) (cap : ℕ → ℝ) : Prop :=
   ∀ t, cap t = (St t).capability
 
-/-- The tie holds for the fresh ops: along a `growR` trajectory the
-capability channel evolves by exact additive `growGain` accounting. -/
+/-- Привязка выполняется для свежих операций: вдоль траектории `growR`
+канал capability эволюционирует по точному аддитивному учёту `growGain`. -/
 theorem capability_telescope_fresh {T : ℕ} (St : ℕ → GrowthState X)
     (e : ℕ → StageEffects)
     (hstep : ∀ t, t < T → St (t + 1) = growR (St t) (e t)) :
@@ -284,8 +284,8 @@ theorem capability_telescope_fresh {T : ℕ} (St : ℕ → GrowthState X)
       rw [Finset.sum_range_succ]
       ring
 
-/-- Under the tie premise, the abstract channel's endpoint IS the
-state accounting: `capability_telescope_fresh` restated on `cap`. -/
+/-- При посылке привязки конечная точка абстрактного канала — это и
+есть учёт состояния: `capability_telescope_fresh` на `cap`. -/
 theorem capability_channel_of_tie {T : ℕ} (St : ℕ → GrowthState X)
     (cap : ℕ → ℝ) (e : ℕ → StageEffects)
     (htie : CapabilityTie St cap)

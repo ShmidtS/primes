@@ -8,42 +8,42 @@ import Hagi.Energy.PairwiseCategorical
 set_option linter.style.header false
 
 /-!
-# Coordinate minimization as an exact KL certificate
+# Координатная минимизация как точный KL-сертификат
 
-The single-variable (CRAM / arXiv:2611.17309) free energy and the EXACT monotone certificate for soft
-coordinate updates — the discrete alternative to Euler steps
-of the continuous flow (which carry no monotonicity guarantee; the paper's
-own caveat).
+Свободная энергия одной переменной (CRAM / arXiv:2611.17309) и ТОЧНЫЙ монотонный
+сертификат мягких координатных обновлений — дискретная альтернатива шагам
+Эйлера непрерывного потока (они не несут гарантии монотонности;
+собственная оговорка статьи).
 
-* `log_softDef` — `log (softDef z a) = z a − log (Σ exp z)` (softmax log
-  repack; shared helper, reused by `Hagi.Energy.EnergyFlow`).
-* `singleCellFreeEnergy` — `F_i(p) = (1/β)·Σ p log p + Σ hz p + c`, the
-  CRAM single-variable free energy at local field `hz = h_i` with the
-  `y_{-i}`-dependent constant `c` (which cancels in every difference).
-* `coordinate_kl_identity` — (E2b MAIN) `F_i(p) − F_i(q_i) =
-  (1/β)·klDef p q_i` with `q_i = softDef (−β·hz)` the local Gibbs
-  minimizer: EXACT for every probability vector `p`, no approximation.
-* `coordinate_kl_nonneg` — with `β > 0`: `0 ≤ F_i(p) − F_i(q_i)` — soft
-  coordinate updates never increase the single-cell free energy.
+* `log_softDef` — `log (softDef z a) = z a − log (Σ exp z)` (логарифм
+  softmax; общий вспомогательный факт, переиспользуется в `Hagi.Energy.EnergyFlow`).
+* `singleCellFreeEnergy` — `F_i(p) = (1/β)·Σ p log p + Σ hz p + c`,
+  свободная энергия одной переменной CRAM при локальном поле `hz = h_i` и
+  зависящей от `y_{-i}` константе `c` (сокращается в каждой разности).
+* `coordinate_kl_identity` — (E2b ГЛАВНОЕ) `F_i(p) − F_i(q_i) =
+  (1/β)·klDef p q_i` with `q_i = softDef (−β·hz)` — локальный гиббсовский
+  минимизатор: ТОЧНО для каждого вектора вероятностей `p`, без приближений.
+* `coordinate_kl_nonneg` — при `β > 0`: `0 ≤ F_i(p) − F_i(q_i)` — мягкие
+  координатные обновления никогда не увеличивают свободную энергию ячейки.
 
-## Honest boundaries
+## Честные границы
 
-The identity is per-cell with the rest of the state FROZEN (`hz` and `c`
-are constants of the step); it certifies single-coordinate descent only,
-not joint convergence, and `q_i > 0` is automatic (softmax), so no
-support ceremony is needed for `klDef p q_i`. The constant `c` cancels
-exactly — it is kept in the statement only to match the CRAM form
-`F_i(p_i) + C(y_{-i})`.
+Тождество относится к одной ячейке, остальная часть состояния ЗАМОРОЖЕНА (`hz` и `c` —
+константы шага); оно сертифицирует только спуск по одной координате,
+а не совместную сходимость, а `q_i > 0` автоматически (softmax), поэтому
+для `klDef p q_i` не нужны формальности с носителем. Константа `c`
+сокращается в точности — она оставлена в формулировке лишь для
+соответствия форме CRAM `F_i(p_i) + C(y_{-i})`.
 
-Full bridge (the FullBridge section below): the single-cell
-certificate is connected to the FULL mean-field free energy
-`meanFieldFreeEnergy` of `Hagi.Energy.PairwiseCategorical`:
-`meanField_coordinate_update_eq_singleCell` (updating one coordinate
-changes the FULL energy by exactly the single-cell delta at the local
-mean-field field `meanFieldField`), then the corollaries
-`meanField_coordinate_gibbs_nonincreasing` and
-`meanField_coordinate_strict_drop_of_ne` (strict when p i != q_i, via
-the strict positivity lemma `kl_pos_of_ne`).
+Полный мост (раздел FullBridge ниже): сертификат одной ячейки
+связывается с ПОЛНОЙ свободной энергией среднего поля
+`meanFieldFreeEnergy` из `Hagi.Energy.PairwiseCategorical`:
+`meanField_coordinate_update_eq_singleCell` (обновление одной координаты
+меняет ПОЛНУЮ энергию ровно на дельту ячейки при локальном поле
+`meanFieldField`), затем следствия
+`meanField_coordinate_gibbs_nonincreasing` и
+`meanField_coordinate_strict_drop_of_ne` (строго при p i != q_i, через
+лемму строгой положительности `kl_pos_of_ne`).
 -/
 
 namespace Hagi.Energy
@@ -56,8 +56,8 @@ section SingleCell
 variable {α : Type*} [Fintype α] [Nonempty α] [DecidableEq α]
 
 omit [DecidableEq α] in
-/-- Softmax log repack: `log (softDef z a) = z a − log (Σ exp z)`
-(the normalizer is positive on a nonempty carrier). -/
+/-- Перепаковка логарифма softmax: `log (softDef z a) = z a − log (Σ exp z)`
+(нормализатор положителен на непустом носителе). -/
 theorem log_softDef (z : α → ℝ) (a : α) :
     Real.log (softDef z a) = z a - Real.log (∑ b, Real.exp (z b)) := by
   have hZ : 0 < ∑ b, Real.exp (z b) :=
@@ -70,16 +70,16 @@ theorem sum_mul_right_eq (f : α → ℝ) (r : ℝ) :
     (∑ a, f a * r) = (∑ a, f a) * r :=
   (Finset.sum_mul Finset.univ f r).symm
 
-/-- Single-variable CRAM free energy at local field `hz` with
-`y_{-i}`-constant `c`: `F_i(p) = (1/β)·Σ p log p + Σ hz p + c`. -/
+/-- Свободная энергия одной переменной CRAM при локальном поле `hz` и
+константе `c` по `y_{-i}`: `F_i(p) = (1/β)·Σ p log p + Σ hz p + c`. -/
 noncomputable def singleCellFreeEnergy (β : ℝ) (hz : α → ℝ) (c : ℝ)
     (p : α → ℝ) : ℝ :=
   (1 / β) * (∑ a, p a * Real.log (p a)) + (∑ a, hz a * p a) + c
 
 omit [DecidableEq α] in
-/-- (E2b MAIN) Exact coordinate-KL identity: for every probability vector
-`p` and `β ≠ 0`, the single-cell free energy gap to the local Gibbs
-minimizer `q_i = softDef (−β·hz)` is EXACTLY `(1/β)·KL(p ‖ q_i)`. -/
+/-- (E2b ГЛАВНОЕ) Точное координатное KL-тождество: для каждого вектора
+вероятностей `p` и `β ≠ 0` разность свободных энергий ячейки до локального
+гиббсовского минимизатора `q_i = softDef (−β·hz)` — РОВНО `(1/β)·KL(p ‖ q_i)`. -/
 theorem coordinate_kl_identity (β : ℝ) (hβ : β ≠ 0) (hz : α → ℝ) (c : ℝ)
     (p : α → ℝ) (hp : ∀ a, 0 ≤ p a) (hsum : ∑ a, p a = 1) :
     singleCellFreeEnergy β hz c p
@@ -154,9 +154,9 @@ theorem coordinate_kl_identity (β : ℝ) (hβ : β ≠ 0) (hz : α → ℝ) (c 
         rw [klDef, Finset.sum_congr rfl (fun a _ => hterm a), step, hfin _ _ _ hβ]
 
 omit [DecidableEq α] in
-/-- Soft coordinate updates never increase the single-cell free energy:
-with `β > 0` the KL gap is nonnegative (`q_i > 0` automatically, so
-`kl_nonneg_of_nonneg` applies with no support ceremony). -/
+/-- Мягкие координатные обновления никогда не увеличивают свободную энергию ячейки:
+при `β > 0` зазор KL неотрицателен (`q_i > 0` автоматически, поэтому
+`kl_nonneg_of_nonneg` применим без формальностей с носителем). -/
 theorem coordinate_kl_nonneg (β : ℝ) (hβ : 0 < β) (hz : α → ℝ) (c : ℝ)
     (p : α → ℝ) (hp : ∀ a, 0 ≤ p a) (hsum : ∑ a, p a = 1) :
     0 ≤ singleCellFreeEnergy β hz c p
@@ -175,10 +175,10 @@ section FullBridge
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-! ### Helpers: sum splitting under a coordinate update -/
+/-! ### Вспомогательные факты: разбиение сумм при координатном обновлении -/
 
 omit [Fintype ι] [Fintype α] [DecidableEq α] in
-/-- Sum split at a member: `∑ x ∈ s, f x = f a + ∑ x ∈ s \ {a}, f x`. -/
+/-- Разбиение суммы по элементу: `∑ x ∈ s, f x = f a + ∑ x ∈ s \ {a}, f x`. -/
 private theorem sum_split_at (s : Finset ι) (a : ι) (h : a ∈ s) (f : ι → ℝ) :
     (∑ x ∈ s, f x) = f a + ∑ x ∈ s \ {a}, f x := by
   have he : s = insert a (s \ {a}) := by ext x; simp [h]
@@ -186,8 +186,8 @@ private theorem sum_split_at (s : Finset ι) (a : ι) (h : a ∈ s) (f : ι → 
   exact Finset.sum_insert (by simp)
 
 omit [Fintype α] [DecidableEq α] in
-/-- Split an outer cell-sum under `r` that agrees with the background
-`p` off cell `i`: the `i`-term carries `r i`, the rest sees `p`. -/
+/-- Разбиение внешней суммы по ячейкам для `r`, совпадающего с фоном
+`p` вне ячейки `i`: член с `i` несёт `r i`, остальные видят `p`. -/
 private theorem sum_split (f : ι → (α → ℝ) → ℝ) (p : ι → (α → ℝ)) (i : ι)
     (r : ι → (α → ℝ)) (hr : ∀ k ≠ i, r k = p k) :
     (∑ k, f k (r k)) = f i (r i) + ∑ k ∈ Finset.univ \ {i}, f k (p k) := by
@@ -198,10 +198,10 @@ private theorem sum_split (f : ι → (α → ℝ) → ℝ) (p : ι → (α → 
     rw [hr k hk.2]
 
 omit [DecidableEq α] in
-/-- Ordered-pair interaction sum split at the moved cell `i`: the
-row (`k = i`), the column (`j = i`, `k ≠ i`), and the invariant rest
-(both indices off `i`). This is the load-bearing invariance step of
-the bridge: the rest is literally the same sum for `r` and `p`. -/
+/-- Разбиение суммы упорядоченных парных взаимодействий в сдвигаемой ячейке
+`i`: строка (`k = i`), столбец (`j = i`, `k ≠ i`) и инвариантный остаток
+(оба индекса вне `i`). Это несущий шаг инвариантности моста: остаток —
+буквально одна и та же сумма для `r` и `p`. -/
 private theorem interact_split (K : ι → ι → α → α → ℝ) (p : ι → (α → ℝ))
     (i : ι) (r : ι → (α → ℝ)) (hr : ∀ k ≠ i, r k = p k) :
     (∑ k, ∑ j ∈ Finset.univ \ {k}, ∑ a, ∑ b, K k j a b * (r k a * r j b))
@@ -242,7 +242,7 @@ private theorem interact_split (K : ι → ι → α → α → ℝ) (p : ι →
   ring
 
 omit [Fintype ι] [DecidableEq ι] [DecidableEq α] in
-/-- Pull an `a`-indexed factor out of a triple sum (row form). -/
+/-- Вынести множитель по индексу `a` из тройной суммы (строчная форма). -/
 private theorem pull1 (s : Finset ι) (d : α → ℝ) (F : ι → α → α → ℝ) :
     (∑ j ∈ s, ∑ a, ∑ b, d a * F j a b)
       = ∑ a, d a * (∑ j ∈ s, ∑ b, F j a b) := by
@@ -253,7 +253,7 @@ private theorem pull1 (s : Finset ι) (d : α → ℝ) (F : ι → α → α →
     exact Finset.sum_congr rfl fun j _ => (Finset.mul_sum _ _ _).symm
 
 omit [Fintype ι] [DecidableEq ι] [DecidableEq α] in
-/-- Pull a `b`-indexed factor out of a triple sum (column form). -/
+/-- Вынести множитель по индексу `b` из тройной суммы (столбцовая форма). -/
 private theorem pull2 (s : Finset ι) (d : α → ℝ) (F : ι → α → α → ℝ) :
     (∑ j ∈ s, ∑ a, ∑ b, d b * F j a b)
       = ∑ b, d b * (∑ j ∈ s, ∑ a, F j a b) := by
@@ -268,25 +268,25 @@ private theorem pull2 (s : Finset ι) (d : α → ℝ) (F : ι → α → α →
       Finset.sum_comm]
   exact Finset.sum_congr rfl fun b _ => by rw [Finset.mul_sum]
 
-/-! ### The mean-field local field -/
+/-! ### Локальное поле среднего поля -/
 
-/-- Local mean-field field at cell `i` over marginal background `p`:
+/-- Локальное поле среднего поля в ячейке `i` по маргинальному фону `p`:
 `hz(a) = B i a + (1/2)·Σ_{j≠i} Σ_b (K i j a b + K j i b a)·p j b`.
-The `1/2` sits OUTSIDE the ordered double count (convention), so
-BOTH ordered directions enter with weight `1/2` each; under symmetric
-`K` this collapses to the classic `L_i(a) = B_i(a) + Σ_{j≠i} Σ_b
+Множитель `1/2` стоит ВНЕ упорядоченного двойного счёта (соглашение),
+поэтому ОБА упорядоченных направления входят с весом `1/2` каждое; при
+симметричном `K` это сворачивается к классическому `L_i(a) = B_i(a) + Σ_{j≠i} Σ_b
 K i j a b·p j b` (the marginal analogue of the discrete `localField` /
-`transposeLocalField` pair of `Hagi.Energy.SingleCellDescent`). -/
+`transposeLocalField` из `Hagi.Energy.SingleCellDescent`). -/
 noncomputable def meanFieldField (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (p : ι → (α → ℝ)) (i : ι) : α → ℝ :=
   fun a => B i a + (1 / 2) * (∑ j ∈ Finset.univ \ {i}, ∑ b,
     (K i j a b * p j b + K j i b a * p j b))
 
-/-! ### Strict KL positivity (no support ceremony: q > 0) -/
+/-! ### Строгая положительность KL (без формальностей с носителем: q > 0) -/
 
 omit [Fintype ι] in
-/-- Gibbs gap strictness: `t > 0`, `t ≠ 1 ⟹ 0 < t·log t − t + 1`
-(via `log (1/t) < 1/t − 1`; probe P4). -/
+/-- Строгость зазора Гиббса: `t > 0`, `t ≠ 1 ⟹ 0 < t·log t − t + 1`
+(через `log (1/t) < 1/t − 1`; проба P4). -/
 private theorem strict_log_term (t : ℝ) (ht0 : 0 < t) (ht1 : t ≠ 1) :
     0 < t * Real.log t - t + 1 := by
   have hinv : 0 < 1 / t := by positivity
@@ -304,13 +304,13 @@ private theorem strict_log_term (t : ℝ) (ht0 : 0 < t) (ht1 : t ≠ 1) :
   linarith
 
 omit [Fintype ι] [DecidableEq α] in
-/-- STRICT KL positivity: for probability vectors `q ≥ 0` (sums one)
-and `p > 0` with `q ≠ p`, the divergence `klDef q p` is strictly
-positive. Companion of the Prelude's `kl_nonneg` (which gives only
-`0 ≤`): proved by the termwise Gibbs gap
-`g a = q a·log (q a / p a) − (q a − p a) ≥ 0` with `g a = 0 ↔ q a = p a`
-(the `q a = 0` case is exactly strict: total `Real.log` semantics make
-the term vanish, leaving the gap `p a > 0`). -/
+/-- СТРОГАЯ положительность KL: для векторов вероятностей `q ≥ 0`
+(сумма равна единице) и `p > 0` при `q ≠ p` дивергенция `klDef q p`
+строго положительна. Спутник леммы `kl_nonneg` из прелюдии (дающей лишь
+`0 ≤`): доказывается через зазор Гиббса почленно:
+`g a = q a·log (q a / p a) − (q a − p a) ≥ 0` с `g a = 0 ↔ q a = p a`
+(случай `q a = 0` в точности строгий: полная семантика `Real.log`
+обнуляет член, оставляя зазор `p a > 0`). -/
 theorem kl_pos_of_ne (q p : α → ℝ) (hq : ∀ a, 0 ≤ q a) (hqsum : ∑ a, q a = 1)
     (hp : ∀ a, 0 < p a) (hpsum : ∑ a, p a = 1) (hne : q ≠ p) :
     0 < klDef q p := by
@@ -390,20 +390,20 @@ theorem kl_pos_of_ne (q p : α → ℝ) (hq : ∀ a, 0 ≤ q a) (hqsum : ∑ a, 
     exact this
   exact hne (funext fun a => hgeq a (hall a))
 
-/-! ### The bridge identity -/
+/-! ### Тождество моста -/
 
 omit [DecidableEq α] in
-/-- (B1 MAIN) Updating exactly one coordinate `i` of the global
-product-belief `p` changes the FULL mean-field free energy by EXACTLY
-the single-cell free-energy difference at the local mean-field field
-`meanFieldField B K p i` (with the background FROZEN — the field is
-computed at the pre-update `p`). Pure linearity: no probability
-premises, exact for every `q`, `p`, `B`, `K`, `β`. All terms of the
-energy not involving cell `i` — entropy cells `j ≠ i`, unary fields
-`j ≠ i`, and the both-indices-off-`i` interaction pairs — are invariant
-under the update; the cross terms are linear in `p i`, which is where
-the ordered-pair `1/2`-outside convention is load-bearing
-(numeric anchor: asymmetric `K` on `Fin 2 × Bool`, probe). -/
+/-- (B1 ГЛАВНОЕ) Обновление ровно одной координаты `i` глобального
+произведения убеждений `p` меняет ПОЛНУЮ свободную энергию среднего поля
+РОВНО на разность свободных энергий ячейки при локальном поле среднего поля
+`meanFieldField B K p i` (фон ЗАМОРОЖЕН — поле вычисляется на `p` до
+обновления). Чистая линейность: без вероятностных посылок, точно для
+любых `q`, `p`, `B`, `K`, `β`. Все слагаемые энергии без ячейки `i` —
+энтропийные ячейки `j ≠ i`, унарные поля `j ≠ i` и пары взаимодействия
+с обоими индексами вне `i` — инвариантны при обновлении; перекрёстные
+члены линейны по `p i`, и именно здесь несущим оказывается соглашение «`1/2` снаружи»
+для упорядоченных пар (числовой якорь: несимметричный `K` на `Fin 2 × Bool`,
+проба). -/
 theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (p : ι → (α → ℝ)) (i : ι) (q : α → ℝ) :
     meanFieldFreeEnergy β B K (Function.update p i q)
@@ -537,12 +537,12 @@ theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → 
   linear_combination hcross - hSCd
 
 omit [DecidableEq α] in
-/-- (B1 corollary 1) Soft coordinate Gibbs updates never increase the
-FULL mean-field free energy: with `β > 0` and a probability vector
-`p i`, updating coordinate `i` to the local Gibbs minimizer
-`q_i = softDef (−β·hz)` changes `F` by the single-cell delta, which
- proved equals `(1/β)·KL ≥ 0` (reused verbatim via
-`coordinate_kl_nonneg`; positivity is NOT reproved here). -/
+/-- (B1 следствие 1) Мягкие координатные обновления Гиббса никогда не
+увеличивают ПОЛНУЮ свободную энергию среднего поля: при `β > 0` и векторе
+вероятностей `p i` обновление координаты `i` до локального гиббсовского
+минимизатора `q_i = softDef (−β·hz)` меняет `F` на дельту ячейки, которая
+ доказанно равна `(1/β)·KL ≥ 0` (переиспользуется дословно через
+`coordinate_kl_nonneg`; положительность здесь НЕ перепроверяется). -/
 theorem meanField_coordinate_gibbs_nonincreasing [Nonempty α] (β : ℝ)
     (hβ : 0 < β) (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (p : ι → (α → ℝ)) (i : ι) (hp : ∀ a, 0 ≤ p i a) (hsum : ∑ a, p i a = 1) :
@@ -570,11 +570,11 @@ theorem meanField_coordinate_gibbs_nonincreasing [Nonempty α] (β : ℝ)
     _ ≤ meanFieldFreeEnergy β B K p := sub_le_self _ h
 
 omit [DecidableEq α] in
-/-- (B1 corollary 2) STRICT drop: if the updated coordinate is not
-already at its Gibbs minimizer (`p i ≠ q_i`), the FULL mean-field free
-energy strictly decreases — by the bridge identity and
-`coordinate_kl_identity`, the drop is exactly `(1/β)·KL(p i ‖ q_i)`,
-strictly positive by `kl_pos_of_ne`. -/
+/-- (B1 следствие 2) СТРОГИЙ спуск: если обновляемая координата ещё не
+находится в своём гиббсовском минимизаторе (`p i ≠ q_i`), ПОЛНАЯ свободная
+энергия среднего поля строго убывает — по тождеству моста и
+`coordinate_kl_identity` спуск равен ровно `(1/β)·KL(p i ‖ q_i)`,
+строго положительный по `kl_pos_of_ne`. -/
 theorem meanField_coordinate_strict_drop_of_ne [Nonempty α] (β : ℝ)
     (hβ : 0 < β) (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (p : ι → (α → ℝ)) (i : ι) (hp : ∀ a, 0 ≤ p i a) (hsum : ∑ a, p i a = 1)

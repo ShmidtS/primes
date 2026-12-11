@@ -7,36 +7,36 @@ import Mathlib.Tactic
 set_option relaxedAutoImplicit false
 
 /-!
-# Weight-decay leak — the GPM memory invariant under decay
+# Утечка weight decay — инвариант памяти GPM при затухании
 
-The projection face of weight decay: unlike
-`Hagi.Step.WeightDecay` (decay as an implicit NORM ball), here
-the question is WHERE the decay step lives relative to the
-protected subspace of continual learning.
+Грань проекции weight decay: в отличие от
+`Hagi.Step.WeightDecay` (затухание как неявный шар НОРМЫ), здесь
+вопрос в том, ГДЕ живёт шаг затухания относительно
+защищённого подпространства непрерывного обучения.
 
-* `wd_proj_preserves`: PROJECTED weight decay — the update
-  `W ← W − ηλ·(W − W·P)` (decay only in the complement of the
-  GPM-protected span, `W − W·P = W·P⊥`) leaves the protected
-  (parallel) component `W·P` EXACTLY invariant. This is the
-  machine-checked form of the HAGI_v2 experiment's measured projected
-  SubspaceLeak 5.68e-15 (measured) — a numerical zero for an exact one.
-* `naive_decay_leak`: NAIVE weight decay `W ← (1 − ηλ)·W`
-  shrinks the protected component by the EXACT factor
-  (1 − ηλ) < 1 — strict memory leak (the experiment's naive
-  SubspaceLeak 1.945). The decay pulls the old-task memory
-  toward zero INCLUDING the protected directions.
-* `wd_gpm_step_sound`: a full GPM step — an arbitrary
-  complement update `ΔC` (momentum projection / polar-NS
-  operator / projected EF21: any black box with `ΔC·P = 0`)
-  plus projected weight decay — preserves the protected
-  component exactly.
+* `wd_proj_preserves`: ПРОЕЦИРУЕМЫЙ weight decay — обновление
+  `W ← W − ηλ·(W − W·P)` (затухание только в дополнении к
+  GPM-защищённой оболочке, `W − W·P = W·P⊥`) оставляет защищённую
+  (параллельную) компоненту `W·P` инвариантной ТОЧНО. Это
+  машинно-проверенная форма измеренного в эксперименте HAGI_v2
+  проецированного SubspaceLeak 5.68e-15 (измерено) — численный нуль вместо точного.
+* `naive_decay_leak`: НАИВНЫЙ weight decay `W ← (1 − ηλ)·W`
+  сжимает защищённую компоненту на ТОЧНЫЙ множитель
+  (1 − ηλ) < 1 — строгая утечка памяти (наивный SubspaceLeak
+  1.945 эксперимента). Затухание тянет память старой задачи
+  к нулю, ВКЛЮЧАЯ защищённые направления.
+* `wd_gpm_step_sound`: полный шаг GPM — произвольное
+  обновление в дополнении `ΔC` (проекция момента / полярный NS-
+  оператор / проецированный EF21: любой чёрный ящик с `ΔC·P = 0`)
+  плюс проецированный weight decay — сохраняет защищённую
+  компоненту точно.
 
-The projector hypothesis is only idempotence `P * P = P`
-(weaker than the `Pᵀ = P` of `proj_compl_orth`; symmetry is
-never used — rows of `W` are projected from the right).
+Гипотеза на проектор — только идемпотентность `P * P = P`
+(слабее, чем `Pᵀ = P` из `proj_compl_orth`; симметрия
+никогда не используется — строки `W` проецируются справа).
 
-Consumes `Hagi.Theory.Continual` (`nrm`); same-layer import within
-`Hagi/Theory` is the sanctioned folder DAG.
+Потребляет `Hagi.Theory.Continual` (`nrm`); импорт внутри того же слоя
+в `Hagi/Theory` — разрешённый DAG папок.
 -/
 
 open scoped Matrix
@@ -46,8 +46,8 @@ namespace Hagi.Theory.WeightDecayLeak
 
 variable {m n : ℕ}
 
-/-- **nrm_smul**: the row norm of `Hagi.Theory.GPMRelaxed.nrm`
-is absolutely homogeneous — scalar scaling scales the norm. -/
+/-- **nrm_smul**: норма строки `Hagi.Theory.GPMRelaxed.nrm`
+абсолютно однородна — масштабирование скаляром масштабирует норму. -/
 theorem nrm_smul (a : ℝ) (v : Fin n → ℝ) :
     nrm (a • v) = |a| * nrm v := by
   have hn : (0:ℝ) ≤ ∑ i, v i * v i :=
@@ -63,9 +63,9 @@ theorem nrm_smul (a : ℝ) (v : Fin n → ℝ) :
   rw [hsum, Real.sqrt_mul (mul_self_nonneg a),
     Real.sqrt_mul_self_eq_abs a]
 
-/-- **proj_compl_mul_cancel**: for an idempotent projector
-the complement annihilates the protected span from the right:
-`(1 − P) * P = 0`. Pure algebra, no symmetry needed. -/
+/-- **proj_compl_mul_cancel**: для идемпотентного проектора
+дополнение обнуляет защищённую оболочку справа:
+`(1 − P) * P = 0`. Чистая алгебра, симметрия не нужна. -/
 theorem proj_compl_mul_cancel (P : Matrix (Fin n) (Fin n) ℝ)
     (hP : P * P = P) :
     ((1 : Matrix (Fin n) (Fin n) ℝ) - P) * P = 0 := by
@@ -73,9 +73,9 @@ theorem proj_compl_mul_cancel (P : Matrix (Fin n) (Fin n) ℝ)
       = (1 : Matrix (Fin n) (Fin n) ℝ) * P - P * P := Matrix.sub_mul _ _ _
   rw [h1, Matrix.one_mul, hP, sub_self]
 
-/-- **wd_compl_annihilates**: the complement component
-`W − W * P = W·P⊥` has zero parallel projection — decay applied
-to it cannot touch the protected span. -/
+/-- **wd_compl_annihilates**: компонента в дополнении
+`W − W * P = W·P⊥` имеет нулевую параллельную проекцию — применённое
+к ней затухание не может затронуть защищённую оболочку. -/
 theorem wd_compl_annihilates (W : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ) (hP : P * P = P) :
     (W - W * P) * P = 0 := by
@@ -84,31 +84,31 @@ theorem wd_compl_annihilates (W : Matrix (Fin m) (Fin n) ℝ)
     exact (Matrix.mul_sub W (1 : Matrix (Fin n) (Fin n) ℝ) P).symm
   rw [e1, Matrix.mul_assoc, proj_compl_mul_cancel P hP, Matrix.mul_zero]
 
-/-- **wd_proj_preserves (invariant)**: PROJECTED weight
-decay — `W' = W − ηλ • (W − W * P)`, i.e. decay applied only in
-the complement `W − W * P = W·P⊥` of the protected span —
-leaves the protected (parallel) component `W * P` EXACTLY
-invariant. The projected-decay experiment line
-(SubspaceLeak 5.68e-15, measured) is this exact zero up to floating point. -/
+/-- **wd_proj_preserves (invariant)**: ПРОЕЦИРУЕМЫЙ weight
+  decay — `W' = W − ηλ • (W − W * P)`, т.е. затухание только в
+дополнении `W − W * P = W·P⊥` защищённой оболочки —
+оставляет защищённую (параллельную) компоненту `W * P` ТОЧНО
+инвариантной. Строка эксперимента с проецированным затуханием
+(SubspaceLeak 5.68e-15, измерено) — этот точный нуль с точностью до плавающей точки. -/
 theorem wd_proj_preserves (W : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ) (hP : P * P = P) (c : ℝ) :
     (W - c • (W - W * P)) * P = W * P := by
   rw [Matrix.sub_mul, Matrix.smul_mul, wd_compl_annihilates W P hP,
     smul_zero, sub_zero]
 
-/-- **naive_decay_parallel**: NAIVE weight decay
-`W ← (1 − c) • W` acts on the protected component as scalar
-multiplication by the SAME factor `(1 − c)` — the decay pulls
-the memory toward zero including the protected directions. -/
+/-- **naive_decay_parallel**: НАИВНЫЙ weight decay
+`W ← (1 − c) • W` действует на защищённую компоненту как умножение
+на скаляр с ТЕМ ЖЕ множителем `(1 − c)` — затухание тянет
+память к нулю, включая защищённые направления. -/
 theorem naive_decay_parallel (W : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ) :
     ((1 - c) • W) * P = (1 - c) • (W * P) := by
   exact Matrix.smul_mul _ _ _
 
-/-- **naive_decay_norm (exact leak identity)**: for
-`0 ≤ c ≤ 1` the naive-decayed protected component of every row
-has norm EXACTLY `(1 − c) * ‖row of W * P‖` — the memory shrinks
-by the exact decay factor, not a bound. -/
+/-- **naive_decay_norm (exact leak identity)**: при
+`0 ≤ c ≤ 1` наивно затухающая защищённая компонента каждой строки
+имеет норму РОВНО `(1 − c) * ‖row of W * P‖` — память сжимается
+на точный множитель затухания, а не по оценке. -/
 theorem naive_decay_norm (W : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ)
     (hc1 : c ≤ 1) (i : Fin m) :
@@ -117,12 +117,12 @@ theorem naive_decay_norm (W : Matrix (Fin m) (Fin n) ℝ)
   show nrm ((1 - c) • (W * P) i) = (1 - c) * nrm ((W * P) i)
   rw [nrm_smul, abs_of_nonneg (by linarith)]
 
-/-- **naive_decay_leak (strict)**: if the protected
-component of row `i` is non-trivial and `0 < c < 1`, one naive
-weight-decay step STRICTLY shrinks it — strict memory leak. This
-is the theorem behind the experiment's naive SubspaceLeak 1.945:
-without projecting the decay into the complement, the GPM
-protection does not protect. -/
+/-- **naive_decay_leak (strict)**: если защищённая
+компонента строки `i` нетривиальна и `0 < c < 1`, один наивный
+шаг weight decay СТРОГО сжимает её — строгая утечка памяти. Это
+теорема за наивным SubspaceLeak 1.945 эксперимента:
+без проектирования затухания в дополнение защита GPM
+не защищает. -/
 theorem naive_decay_leak (W : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ) (c : ℝ)
     (hc0 : 0 < c) (hc1 : c < 1) (i : Fin m)
@@ -136,24 +136,24 @@ theorem naive_decay_leak (W : Matrix (Fin m) (Fin n) ℝ)
     mul_lt_mul_of_pos_right (by linarith) hpos
   linarith
 
-/-- **compl_step_preserves**: any update living entirely
-in the complement of the protected span (`ΔC * P = 0`) leaves
-the protected component exactly invariant — the black-box
-interface for momentum projection, polar/NS operators, and
-projected EF21 compressors: one hypothesis, no internals. -/
+/-- **compl_step_preserves**: любое обновление, целиком живущее
+в дополнении к защищённой оболочке (`ΔC * P = 0`), оставляет
+защищённую компоненту точно инвариантной — интерфейс чёрного ящика
+для проекции момента, полярных/NS-операторов и
+проецированных компрессоров EF21: одна гипотеза, без внутренностей. -/
 theorem compl_step_preserves (W ΔC : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ)
     (hC : ΔC * P = 0) :
     (W + ΔC) * P = W * P := by
   rw [Matrix.add_mul, hC, add_zero]
 
-/-- **wd_gpm_step_sound (main)**: the FULL GPM continual
-step — a complement update `ΔC` (any of the mechanisms
-in their projected form, kept as the black box `ΔC * P = 0`)
-followed by PROJECTED weight decay — preserves the protected
-component exactly. Composition of `compl_step_preserves` with
-`wd_proj_preserves`: with projected decay, weight decay never
-destroys the old-task memory the GPM projection protects. -/
+/-- **wd_gpm_step_sound (main)**: ПОЛНЫЙ шаг непрерывного
+обучения GPM — обновление в дополнении `ΔC` (любой из механизмов
+в проецированной форме, хранится как чёрный ящик `ΔC * P = 0`)
+с последующим ПРОЕЦИРУЕМЫМ weight decay — сохраняет защищённую
+компоненту точно. Композиция `compl_step_preserves` с
+`wd_proj_preserves`: при проецированном затухании weight decay никогда
+не разрушает память старой задачи, которую защищает проекция GPM. -/
 theorem wd_gpm_step_sound (W ΔC : Matrix (Fin m) (Fin n) ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ)
     (hP : P * P = P) (hC : ΔC * P = 0) (c : ℝ) :

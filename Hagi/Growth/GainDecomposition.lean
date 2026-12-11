@@ -519,16 +519,16 @@ theorem any_stage_kills_gain (E_dev G_policy G_update G_cap
 end Hagi.Growth
 
 /-!
-# DisagreementChain — the conversion pipeline as a product law
+# DisagreementChain — конвейер конверсии как мультипликативный закон
 
-The pipeline `E_raw → E_aligned → E_kept → G_safe → G_cap` is
-formalized as a multiplicative composition of conversion factors:
+Конвейер `E_raw → E_aligned → E_kept → G_safe → G_cap`
+формализован как произведение коэффициентов конверсии:
 
-* `disagreement_chain`: `G_cap` equals the product of the four
-  stage factors times `E_raw`;
-* `deficit_localizes`: if the product of the four factors is below
-  `ρ = β^4` (with `0 ≤ β`), then at least one factor is below `β`;
-* `alignment_factor_le_one`: if `α_align ≤ 1` and `0 ≤ E_raw`, then
+* `disagreement_chain`: `G_cap` равно произведению четырёх
+  стадийных коэффициентов на `E_raw`;
+* `deficit_localizes`: если произведение четырёх коэффициентов меньше
+  `ρ = β^4` (при `0 ≤ β`), то хотя бы один коэффициент меньше `β`;
+* `alignment_factor_le_one`: если `α_align ≤ 1` и `0 ≤ E_raw`, то
   `E_aligned ≤ E_raw`.
 -/
 
@@ -536,8 +536,8 @@ open scoped BigOperators
 
 namespace Hagi.Growth
 
-/-- The five observable stages of the disagreement pipeline,
-each with its own conversion factor. -/
+/-- Пять наблюдаемых стадий конвейера несогласия,
+каждая со своим коэффициентом конверсии. -/
 structure DisagreementStages where
   E_raw : ℝ
   E_aligned : ℝ
@@ -553,7 +553,7 @@ structure DisagreementStages where
   h3 : G_safe = α_safe * E_kept
   h4 : G_cap = α_cap * G_safe
 
-/-- For any `s : DisagreementStages`,
+/-- Для любого `s : DisagreementStages`
 `s.G_cap = s.α_align * s.α_trunc * s.α_safe * s.α_cap * s.E_raw`. -/
 theorem disagreement_chain (s : DisagreementStages) :
     s.G_cap = s.α_align * s.α_trunc * s.α_safe * s.α_cap * s.E_raw := by
@@ -565,9 +565,9 @@ theorem disagreement_chain (s : DisagreementStages) :
   rw [s.h4, hC]
   ring
 
-/-- If `0 ≤ ρ`, `0 ≤ β`, `β^4 = ρ`, and the product of the
-four stage factors is `< ρ`, then at least one factor is
-strictly below `β`. -/
+/-- Если `0 ≤ ρ`, `0 ≤ β`, `β^4 = ρ` и произведение
+четырёх стадийных коэффициентов `< ρ`, то хотя бы один
+строго меньше `β`. -/
 theorem deficit_localizes (s : DisagreementStages)
     {ρ β : ℝ} (hρ : 0 ≤ ρ) (hβ : 0 ≤ β) (hβ4 : β^4 = ρ)
     (hdef : s.α_align * s.α_trunc * s.α_safe * s.α_cap < ρ) :
@@ -592,7 +592,7 @@ theorem deficit_localizes (s : DisagreementStages)
   rw [hβ4] at hprod
   exact absurd hdef (not_lt.mpr hprod)
 
-/-- If `s.α_align ≤ 1` and `0 ≤ s.E_raw`, then
+/-- Если `s.α_align ≤ 1` и `0 ≤ s.E_raw`, то
 `s.E_aligned ≤ s.E_raw`. -/
 theorem alignment_factor_le_one (s : DisagreementStages)
     (hα : s.α_align ≤ 1) (hE : 0 ≤ s.E_raw) :

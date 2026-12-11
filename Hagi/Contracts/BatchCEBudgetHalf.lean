@@ -23,7 +23,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetHalf
 
-Budgeted batch CE half-window and minimum-norm guarded steps..
+Батчевый CE с бюджетом: шаги половинного окна и минимальной нормы под гейтом.
 -/
 
 set_option relaxedAutoImplicit false
@@ -35,8 +35,8 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Current-state arbitrary direction with the common half-window computed
-before any cap, as an input to the same existing guarded canonical transition. -/
+/-- Произвольное направление в текущем состоянии с общим окном половинного запаса,
+вычисленным до любого кэпа, как вход того же существующего охраняемого канонического перехода. -/
 noncomputable def batchDirectionHalfTrainInput
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -48,8 +48,8 @@ noncomputable def batchDirectionHalfTrainInput
   opRisk := opRisk
   write := write
 
-/-- Canonical execution of the half-window input gives exactly its model-
-level direction update at the same current state. -/
+/-- Каноническое исполнение входа с окном половинного запаса даёт в точности его
+обновление направления на уровне модели в том же текущем состоянии. -/
 theorem coreParameters_trainStep_batchDirectionHalfTrainInput
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -70,8 +70,8 @@ theorem coreParameters_trainStep_batchDirectionHalfTrainInput
       (D S).ofLp j
   ring
 
-/-- Execute the half-window candidate through the existing generic guard,
-not through a new acceptance predicate or alternate state update. -/
+/-- Исполняет кандидата с окном половинного запаса через существующий общий гейт,
+а не через новый предикат приёма или альтернативное обновление состояния. -/
 noncomputable def batchDirectionHalfTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -80,8 +80,8 @@ noncomputable def batchDirectionHalfTrainStep
   guardedBatchTrainStep X y
     (fun S => batchDirectionHalfTrainInput X y D S opCost opRisk write) S
 
-/-- Nonnegative affordable current cost and the complete derivative
-certificate make the generic guard admit the stronger half-window candidate. -/
+/-- Неотрицательная допустимая текущая стоимость и полный сертификат производной
+заставляют общий гейт принять более сильного кандидата с окном половинного запаса. -/
 theorem batchDirectionHalfTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -104,8 +104,8 @@ theorem batchDirectionHalfTrainStep_of_active
   exact (ceOneHot_batchDirectionHalfNextParameters_lt
     X (coreParameters S) y (D S) hcert.2 b).le
 
-/-- Every actual guarded half-window successor is samplewise nonincreasing,
-including totalized empty-batch and rejected-candidate cases. -/
+/-- Каждый реальный охраняемый преемник с окном половинного запаса не увеличивает CE
+по образцам, включая тотализированные случаи пустого батча и отклонённого кандидата. -/
 theorem batchSampleCE_batchDirectionHalfTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -135,9 +135,9 @@ theorem batchDirectionHalfTrainStep_budget_nonneg
   guardedBatchTrainStep_budget_nonneg X y
     (fun S => batchDirectionHalfTrainInput X y D S opCost opRisk write) S hbudget
 
-/-- With legal current cost, actual execution lowers each sample's CE by at
-least the full new quadratic margin.  A failed derivative certificate zeroes
-the margin but does not by itself assert a whole-TrainState hold. -/
+/-- При законной текущей стоимости фактическое исполнение понижает CE каждого образца
+минимум на полный новый квадратичный запас. Неудачный сертификат производной
+обнуляет запас, но сам по себе не утверждает удержание всего TrainState. -/
 theorem batchSampleCE_batchDirectionHalfTrainStep_le_quadraticMargin
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -199,9 +199,9 @@ theorem batchCEObjective_batchDirectionHalfTrainStep_le_quadraticMargin_sum
     exact batchCEObjective_batchDirectionHalfTrainStep_le
       X y D S opCost opRisk write
 
-/-- An accepted half-window transition has the same declared abstract cost
-increment as the canonical transition. Selection and guard checks are not
-part of this increment. -/
+/-- Принятый переход с окном половинного запаса имеет тот же объявленный абстрактный
+прирост стоимости, что и канонический переход. Проверки селекции и гейта в этот
+прирост не входят. -/
 theorem batchDirectionHalfTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -216,9 +216,9 @@ theorem batchDirectionHalfTrainStep_flops_of_active
     trainStep_flops]
   rfl
 
-/-- Without the derivative certificate the half-window still leaves the
-backbone parameters unchanged on either guard branch.  The optimizer, memory
-and declared ledger need not be unchanged if a zero-eta candidate is accepted. -/
+/-- Без сертификата производной окно половинного запаса всё равно оставляет
+параметры остова неизменными в обеих ветвях гейта. Оптимизатор, память и
+объявленный реестр не обязаны быть неизменными, если принят кандидат с нулевой eta. -/
 theorem coreParameters_batchDirectionHalfTrainStep_eq_of_not_certificate
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -240,8 +240,8 @@ theorem coreParameters_batchDirectionHalfTrainStep_eq_of_not_certificate
   · rw [batchDirectionHalfTrainStep, guardedBatchTrainStep_of_inactive X y
       (fun S => batchDirectionHalfTrainInput X y D S opCost opRisk write) S h]
 
-/-- The minimum-norm candidate uses the existing current-state guard; no
-second acceptance predicate or alternate state transition is introduced. -/
+/-- Кандидат минимальной нормы использует существующий гейт текущего состояния;
+второй предикат приёма или альтернативный переход состояния не вводится. -/
 noncomputable def batchMinimumNormTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -249,8 +249,8 @@ noncomputable def batchMinimumNormTrainStep
   guardedBatchTrainStep X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- Nonnegative affordable cost admits the minimum-norm canonical candidate:
-the minimum-norm comparison already supplies every component CE. -/
+/-- Неотрицательная допустимая стоимость допускает канонического кандидата
+минимальной нормы: сравнение минимальной нормы уже даёт CE каждой компоненты. -/
 theorem batchMinimumNormTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -268,8 +268,8 @@ theorem batchMinimumNormTrainStep_of_active
   rw [coreParameters_trainStep_batchMinimumNormTrainInput]
   exact ceOneHot_batchCommonNextParameters_le X (coreParameters S) y b
 
-/-- Failure of the nonnegative/affordable cost conjunction rejects the whole
-candidate and returns the complete old state. -/
+/-- Неудача конъюнкции неотрицательной/допустимой стоимости отклоняет кандидата целиком
+и возвращает полное старое состояние. -/
 theorem batchMinimumNormTrainStep_of_inactive
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -280,8 +280,8 @@ theorem batchMinimumNormTrainStep_of_inactive
   intro h
   exact hcost h.1
 
-/-- The guarded minimum-norm transition non-increases every supplied-sample
-CE, whether it is admitted or rejected. -/
+/-- Охраняемый переход минимальной нормы не увеличивает CE каждого заданного образца,
+независимо от того, принят он или отклонён. -/
 theorem batchSampleCE_batchMinimumNormTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -291,8 +291,8 @@ theorem batchSampleCE_batchMinimumNormTrainStep_le
   batchSampleCE_guardedBatchTrainStep_le X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S b
 
-/-- The guarded minimum-norm transition non-increases actual supplied-batch
-mean CE, including the totalized empty-batch convention. -/
+/-- Охраняемый переход минимальной нормы не увеличивает фактический средний CE
+заданного батча, включая тотализированное соглашение для пустого батча. -/
 theorem batchCEObjective_batchMinimumNormTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -302,8 +302,8 @@ theorem batchCEObjective_batchMinimumNormTrainStep_le
   batchCEObjective_guardedBatchTrainStep_le X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- Canonical accounting under the existing guard preserves a nonnegative
-initial declared budget. -/
+/-- Канонический учёт под существующим гейтом сохраняет неотрицательный
+начальный объявленный бюджет. -/
 theorem batchMinimumNormTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -312,7 +312,7 @@ theorem batchMinimumNormTrainStep_budget_nonneg
   guardedBatchTrainStep_budget_nonneg X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S hbudget
 
-/-- The minimum-norm specialization preserves external quality telemetry. -/
+/-- Специализация минимальной нормы сохраняет внешнюю телеметрию качества. -/
 theorem qual_batchMinimumNormTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -321,8 +321,8 @@ theorem qual_batchMinimumNormTrainStep
   qual_guardedBatchTrainStep X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- After an admitted guarded step, the actual current backbone parameters
-are exactly the common minimum-norm update. -/
+/-- После принятого охраняемого шага фактические текущие параметры остова
+равны в точности общему обновлению минимальной нормы. -/
 theorem coreParameters_batchMinimumNormTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -334,8 +334,8 @@ theorem coreParameters_batchMinimumNormTrainStep
   exact coreParameters_trainStep_batchMinimumNormTrainInput
     X y S opCost opRisk write
 
-/-- At a nonzero minimum-norm point, an admitted guarded step strictly
-decreases every supplied-sample CE by the actual minimum-norm comparison. -/
+/-- В точке ненулевой минимальной нормы принятый охраняемый шаг строго
+понижает CE каждого заданного образца по фактическому сравнению минимальной нормы. -/
 theorem batchSampleCE_batchMinimumNormTrainStep_lt
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -352,8 +352,8 @@ theorem batchSampleCE_batchMinimumNormTrainStep_lt
   rw [coreParameters_trainStep_batchMinimumNormTrainInput]
   exact ceOneHot_batchCommonNextParameters_lt X (coreParameters S) y hω b
 
-/-- Strict component descent and a positive finite denominator give strict
-actual mean CE descent; no strict assertion is made at zero direction. -/
+/-- Строгое поточечное убывание и положительный конечный знаменатель дают строгое
+убывание фактического среднего CE; при нулевом направлении строгое утверждение не делается. -/
 theorem batchCEObjective_batchMinimumNormTrainStep_lt
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -382,8 +382,8 @@ theorem batchCEObjective_batchMinimumNormTrainStep_lt
       batchSampleCE_batchMinimumNormTrainStep_lt
         X y S opCost opRisk write hcost hω b0⟩
 
-/-- An admitted guarded minimum-norm step adds exactly the abstract supplied
-operation cost to the canonical declared-flops ledger. -/
+/-- Принятый охраняемый шаг минимальной нормы добавляет в канонический объявленный реестр
+flops в точности абстрактную стоимость заданной операции. -/
 theorem batchMinimumNormTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

@@ -7,47 +7,47 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Curriculum certificates: phase accounting and dependency chains
+# Сертификаты учебной программы: фазовый учёт и цепочки зависимостей
 
-The training-curriculum beat: does data ORDERING
-provably matter?  The honest answer has two halves, both landed as
-theorems:
+Такт учебной программы: доказуемо ли важен ПОРЯДОК данных? Честный ответ
+имеет две половины, обе приземлились как теоремы:
 
-* ORDER-FREE (the negative result, stated precisely): within
-  phase-rate accounting — a fixed two-phase schedule where each phase
-  is an interval of certified steps with its OWN uniform drop
-  (per-phase descent-rate premise on the carrier's interface,
-  composed exactly `steps_to_quality` does per phase) — the
-  total bound is the SYMMETRIC sum `n₁·d₁ + n₂·d₂` and the idealized
-  total `curriculumTotal Δ₁ Δ₂ d₁ d₂ = Δ₁/d₁ + Δ₂/d₂` commutes
-  (`curriculumTotal_comm`).  The certificate cannot distinguish the
-  phase orders (`curriculum_phase_accounting_swap`): ordering per se
-  is NOT certified to matter in the sum decomposition.
+* БЕЗ ЗАВИСИМОСТИ ОТ ПОРЯДКА (отрицательный результат, сформулированный
+  точно): в рамках фазового учёта скоростей — фиксированное двухфазное
+  расписание, где каждая фаза есть интервал сертифицированных шагов со СВОИМ
+  равномерным спуском (посылка о скорости спуска на фазу на интерфейсе
+  носителя, скомпонованная в точности как `steps_to_quality` на фазу), —
+  полная оценка есть СИММЕТРИЧНАЯ сумма `n₁·d₁ + n₂·d₂`, а идеализированный
+  итог `curriculumTotal Δ₁ Δ₂ d₁ d₂ = Δ₁/d₁ + Δ₂/d₂` коммутирует
+  (`curriculumTotal_comm`). Сертификат не может различить порядки фаз
+  (`curriculum_phase_accounting_swap`):
+  порядок сам по себе НЕ сертифицирован
+  как значимый в разложении на сумму.
 
-* DEPENDENCY-ORDERED (where order IS constitutive): the one honest
-  mechanism is the warm-up premise — a later phase's rate may be
-  certified only GIVEN an earlier phase's endpoint (e.g. margin
-   conditions unlocked at quality `q₁`).  `curriculum_
-  dependency_chain` carries phase 2's drop premise as a CONDITIONAL
-  (`objective (t n₁) ≤ q₁ → d₂ ≤ drop`), the phase-1 certificate
-  discharges it, and phase 2 telescopes from its OWN endpoint (gap
-  premise at `t n₁`, not `t 0`).  The REVERSED order is not slower —
-  it is UNCERTIFIED: the conditional premise has no discharged
-  antecedent.  The certification, not optimality, is the content.
+* С ЗАВИСИМОСТЬЮ ОТ ПОРЯДКА (где порядок КОНСТИТУТИВЕН): единственный честный
+  механизм — посылка разогрева: скорость более поздней фазы может быть
+  сертифицирована только ПРИ УСЛОВИИ конечной точки более ранней фазы
+  (например, условия зазора, разблокированные при качестве `q₁`).
+  `curriculum_
+  dependency_chain` несёт посылку спуска второй фазы как УСЛОВНУЮ,
+  (`objective (t n₁) ≤ q₁ → d₂ ≤ drop`), сертификат фазы 1 её разряжает, а
+  фаза 2 телескопируется от СВОЕЙ конечной точки (посылка зазора в `t n₁`, а
+  не в `t 0`). ОБРАТНЫЙ порядок не медленнее — он НЕ СЕРТИФИЦИРОВАН: у
+  условной посылки нет разряженного антецедента. Содержание — сертификация, а
+  не оптимальность.
 
-Carriers (all landed, CITED not re-proved)
-`Hagi.Model.CEDescent` (the descent rate: at the safe step the
-certified drop is exactly `2·A²/R²` per `ceOneHot_safeStep_le_
+Носители (все приземлились, ЦИТИРУЮТСЯ, не доказываются заново)
+`Hagi.Model.CEDescent` (скорость спуска: на безопасном шаге сертифицированный
+спуск в точности `2·A²/R²` по `ceOneHot_safeStep_le_
 residual` — no constant is baked in here) `Hagi.Cert.CertStepGen`
-(the drop field + `trajectory_telescope_gen`)
-`Hagi.Contracts.ComputeToQuality` (`steps_to_quality`,
-`budget_telescope_gen`).
+(поле спуска + `trajectory_telescope_gen`) `Hagi.Contracts.ComputeToQuality`
+(`steps_to_quality`, `budget_telescope_gen`).
 
-Honest scope: fixed two-phase schedule (no adaptive curriculum
-selection: the 2-phase form carries the whole content);
-deterministic descent premises only (the interface); no claim
-that certified ⇒ empirically better; numbers live in the numeric
-`Anchor` lemmas only.
+Честный охват: фиксированное двухфазное расписание (нет адаптивного выбора
+учебной программы: двухфазная форма несёт всё содержание); только
+детерминированные посылки спуска (интерфейс); нет утверждения, что
+сертифицировано ⇒ эмпирически лучше; числа живут только в числовых леммах
+`Anchor`.
 -/
 
 set_option linter.style.header false
@@ -57,33 +57,33 @@ namespace Hagi.Contracts.CurriculumCert
 variable {S TaskId : Type*}
 variable (M : Hagi.Cert.SystemMetrics S TaskId) (obl : Hagi.Cert.StepObligations TaskId)
 
-/-! ## The idealized two-phase total (order-free bookkeeping) -/
+/-! ## Идеализированный двухфазный итог (учёт, свободный от порядка) -/
 
-/-- **Curriculum total** — the idealized per-phase minimal-witness
-bookkeeping functional: phase i contributes `Δᵢ/dᵢ` (its gap over its
-uniform certified drop `totalComputeProduct` shape per
-phase). -/
+/-- **Учебный итог** — идеализированный
+учётный функционал с минимальным свидетелем по
+фазам: фаза i вносит `Δᵢ/dᵢ` (её зазор над её равномерным сертифицированным спуском;
+форма `totalComputeProduct` на фазу). -/
 noncomputable def curriculumTotal (Δ₁ Δ₂ d₁ d₂ : ℝ) : ℝ := Δ₁ / d₁ + Δ₂ / d₂
 
-/-- **The order-free negative result, exact form**: the idealized
-two-phase total COMMUTES — `curriculumTotal Δ₁ Δ₂ d₁ d₂ =
-curriculumTotal Δ₂ Δ₁ d₂ d₁`. Within the sum decomposition, nothing
-distinguishes the phase order: the certificate value of a curriculum
-schedule is symmetric (the honest limit of phase-rate accounting). -/
+/-- **Отрицательный результат без зависимости от порядка, точная форма**:
+идеализированный двухфазный итог КОММУТИРУЕТ — `curriculumTotal Δ₁ Δ₂ d₁ d₂ =
+curriculumTotal Δ₂ Δ₁ d₂ d₁`.
+В разложении на сумму ничто не различает порядок фаз: значение сертификата расписания
+учебной программы симметрично (честный предел фазового учёта скоростей). -/
 theorem curriculumTotal_comm (Δ₁ Δ₂ d₁ d₂ : ℝ) :
     curriculumTotal Δ₁ Δ₂ d₁ d₂ = curriculumTotal Δ₂ Δ₁ d₂ d₁ := by
   unfold curriculumTotal; ring
 
-/-! ## MAIN 1: phase-rate accounting (order-free) -/
+/-! ## ГЛАВНАЯ 1: фазовый учёт скоростей (без зависимости от порядка) -/
 
-/-- **MAIN 1 — curriculum phase accounting**: a mixed two-phase
-curriculum on ONE trajectory (phase 1 = certified steps [0, n₁) with
-uniform drop `d₁`; phase 2 = steps [n₁, n₁+n₂) with uniform drop `d₂`)
-closes the total gap in the SUM of the per-phase drops: with
-`Δ₀ = objective (t 0) − ε ≤ n₁·d₁ + n₂·d₂`, the quality floor is met
-after `n₁+n₂` steps. The bound is the symmetric sum — see
-`curriculum_phase_accounting_swap` for what that does and does NOT
-say about ordering. -/
+/-- **ГЛАВНАЯ 1 — фазовый учёт учебной программы**: смешанная двухфазная учебная
+программа на ОДНОЙ траектории (фаза 1 =
+сертифицированные шаги [0, n₁) с равномерным
+спуском `d₁`; фаза 2 = шаги [n₁, n₁+n₂) с равномерным спуском `d₂`) закрывает полный
+зазор СУММОЙ спусков по фазам: при `Δ₀ = objective (t 0) − ε ≤ n₁·d₁ + n₂·d₂` пол
+качества достигается после `n₁+n₂` шагов. Оценка есть симметричная сумма — см.
+`curriculum_phase_accounting_swap` о том, что это утверждает и НЕ утверждает о
+порядке. -/
 theorem curriculum_phase_accounting (deltaLevel : S → ℝ)
     (ε d₁ d₂ : ℝ) (n₁ n₂ : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -103,13 +103,13 @@ theorem curriculum_phase_accounting (deltaLevel : S → ℝ)
       _ ≤ ∑ j ∈ Finset.range n₂, (steps (n₁ + j)).drop := Finset.sum_le_sum hd2
   linarith
 
-/-- **MAIN 1, swap corollary — the honest order-free statement**: the
-SAME conclusion holds for the phase-swapped schedule (the `d₂`-steps
-first, `n₂` of them, then `n₁` steps of `d₁`) under the swapped
-interval premises. The certificate cannot distinguish the two orders:
-phase-rate accounting is provably SYMMETRIC — ordering per se is NOT
-certified to matter within the sum decomposition (the negative result
-of this beat, stated as a theorem rather than hidden). -/
+/-- **ГЛАВНАЯ 1, следствие о перестановке — честное утверждение без зависимости от
+порядка**: ТО ЖЕ заключение верно для расписания с переставленными фазами (сначала
+шаги с `d₂`, их `n₂`, затем `n₁` шагов с `d₁`) при переставленных посылках на
+интервалах. Сертификат не может различить два порядка: фазовый учёт скоростей
+доказуемо СИММЕТРИЧЕН — порядок сам по себе НЕ сертифицирован как значимый в
+разложении на сумму (отрицательный результат этого такта, сформулированный как
+теорема, а не спрятанный). -/
 theorem curriculum_phase_accounting_swap (deltaLevel : S → ℝ)
     (ε d₁ d₂ : ℝ) (n₁ n₂ : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -119,28 +119,28 @@ theorem curriculum_phase_accounting_swap (deltaLevel : S → ℝ)
     M.objective (t (n₂ + n₁)) ≤ ε :=
   curriculum_phase_accounting M obl deltaLevel ε d₂ d₁ n₂ n₁ t steps hd2' hd1' hgap
 
-/-! ## MAIN 2: the dependency chain (where order IS constitutive) -/
+/-! ## ГЛАВНАЯ 2: цепочка зависимостей (где порядок КОНСТИТУТИВЕН) -/
 
-/-- **MAIN 2 — curriculum dependency chain**: the dependency-ordered
-two-phase certificate. Phase 1 has the UNCONDITIONAL rate `d₁` and
-closes to the intermediate gate `q₁` (`objective (t 0) − q₁ ≤ n₁·d₁`
-⟹ `objective (t n₁) ≤ q₁` `steps_to_quality`). Phase 2's
-rate `d₂` is the phase-conditional value `d₂(q₁)` — its drop premise
-is certified ONLY UNDER the phase-1 endpoint (`hd2` is a CONDITIONAL
-premise: `objective (t n₁) ≤ q₁ → d₂ ≤ drop_j`; the warm-up reading:
-e.g. margin conditions unlocked at quality q₁). The chain
-closes by construction: the phase-1 certificate DISCHARGES the
-condition, and phase 2 telescopes from its OWN endpoint (the gap
-premise is `objective (t n₁) − ε ≤ n₂·d₂`, measured at the phase-1
-output, not at `t 0` — the chain bookkeeping).
+/-- **ГЛАВНАЯ 2 — цепочка зависимостей учебной программы**: двухфазный
+сертификат, упорядоченный по зависимостям. Фаза 1 имеет БЕЗУСЛОВНУЮ скорость
+`d₁` и закрывается до промежуточного гейта `q₁`
+(`objective (t 0) − q₁ ≤ n₁·d₁` ⟹ `objective (t n₁) ≤ q₁`
+`steps_to_quality`). Скорость `d₂` фазы 2 — фазово-условная величина
+`d₂(q₁)`: её посылка спуска сертифицирована ТОЛЬКО ПРИ конечной точке фазы 1
+(`hd2` — УСЛОВНАЯ посылка: `objective (t n₁) ≤ q₁ → d₂ ≤ drop_j`; прочтение
+как разогрева: например, условия зазора, разблокированные при качестве q₁).
+Цепочка замыкается по построению:
+сертификат фазы 1 РАЗРЯЖАЕТ условие, а фаза
+2 телескопируется от СВОЕЙ конечной точки (посылка зазора есть
+`objective (t n₁) − ε ≤ n₂·d₂`, измеренная на выходе фазы 1, а не в `t 0` —
+учёт цепочки).
 
-Honest scope: the REVERSED order is not slower — it is UNCERTIFIED:
-with phases reversed the conditional premise has no discharged
-antecedent (nothing certifies `objective ≤ q₁` at the new phase
-boundary). The certification, not optimality, is the content; the
-idealized dependency total `Δ₁/d₁ + Δ₂/d₂(q₁)` is NOT symmetric
-against `curriculumTotal_comm`'s — the second term is evaluated at
-the achieved quality. -/
+Честный охват: ОБРАТНЫЙ порядок не медленнее — он НЕ СЕРТИФИЦИРОВАН: при
+обратном порядке фаз у условной посылки нет разряженного антецедента (ничто
+не сертифицирует `objective ≤ q₁` на новой границе фаз). Содержание —
+сертификация, а не оптимальность; идеализированный итог с зависимостью
+`Δ₁/d₁ + Δ₂/d₂(q₁)` НЕ симметричен относительно итога `curriculumTotal_comm`
+— второе слагаемое вычисляется в достигнутом качестве. -/
 theorem curriculum_dependency_chain (deltaLevel : S → ℝ)
     (ε q₁ d₁ d₂ : ℝ) (n₁ n₂ : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -158,15 +158,15 @@ theorem curriculum_dependency_chain (deltaLevel : S → ℝ)
       (Hagi.Contracts.ComputeToQuality.steps_to_quality M obl deltaLevel
         q₁ d₁ n₁ t steps hd1 hgap1)) hgap2
 
-/-! ## The packaging certificate -/
+/-! ## Сертификат упаковки -/
 
-/-- **MAIN 3 — the curriculum certificate** (three books
-`compute_budget_certificate` shape): the dependency-ordered schedule
-simultaneously closes the INTERMEDIATE gate (`objective (t n₁) ≤ q₁`),
-the FINAL floor (`objective (t (n₁+n₂)) ≤ ε`, the chain), and the
-compute ledger exactly (`budget (t (n₁+n₂)) = budget (t 0) −
-(n₁+n₂)·W` `budget_telescope_gen` over the concatenated
-schedule). One certificate, three books. -/
+/-- **ГЛАВНАЯ 3 — сертификат учебной программы** (три книги в форме
+`compute_budget_certificate`): расписание, упорядоченное по зависимостям, одновременно
+закрывает ПРОМЕЖУТОЧНЫЙ гейт (`objective (t n₁) ≤ q₁`), ОКОНЧАТЕЛЬНЫЙ пол
+(`objective (t (n₁+n₂)) ≤ ε`, цепочка) и вычислительную книгу в точности
+(`budget (t (n₁+n₂)) = budget (t 0) −
+(n₁+n₂)·W` `budget_telescope_gen`
+по конкатенированному расписанию). Один сертификат, три книги. -/
 theorem curriculum_certificate (deltaLevel : S → ℝ)
     (ε q₁ d₁ d₂ W : ℝ) (n₁ n₂ : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -189,22 +189,22 @@ theorem curriculum_certificate (deltaLevel : S → ℝ)
       Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add] at hbt
     exact hbt
 
-/-! ## Numeric anchors: Δ₁ = Δ₂ = 1, d₁ = 0.1, d₂ = 0.05 after q₁ -/
+/-! ## Числовые якоря: Δ₁ = Δ₂ = 1, d₁ = 0.1, d₂ = 0.05 после q₁ -/
 
 namespace Anchor
 
-/-- The anchor curriculum total: with phase-1 gap 1 at rate 1/10 and
-phase-2 gap 1 at the warm-up rate 1/20 (= 0.05, certified only after
-q₁), the idealized total is 10 + 20 = 30 certified steps (norm_num). -/
+/-- Учебный итог якоря: при зазоре фазы 1 равном 1 и скорости 1/10 и зазоре фазы 2
+равном 1 при скорости разогрева 1/20 (= 0.05, сертифицированной только после q₁)
+идеализированный итог равен 10 + 20 = 30 сертифицированных шагов (norm_num). -/
 theorem anchor_total : curriculumTotal 1 1 ((1 : ℝ) / 10) ((1 : ℝ) / 20) = 30 := by
   unfold curriculumTotal; norm_num
 
-/-- The anchor, SWAPPED: the order-free accounting gives the SAME
-number 30 with the phases exchanged — the symmetry of
-`curriculumTotal_comm` at anchor values (norm_num). Note this is the
-ACCOUNTING reading only: it does NOT certify the swapped schedule
-under the dependency premise `d₂(q₁)` (that certificate does not
-transfer — MAIN 2's honesty point). -/
+/-- Якорь, ПЕРЕСТАВЛЕННЫЙ: учёт без зависимости от порядка даёт ТО ЖЕ число 30 при
+обмене фаз — симметрия `curriculumTotal_comm` на якорных значениях (norm_num).
+Заметьте, это только прочтение УЧЁТА: оно
+НЕ сертифицирует переставленное расписание
+при посылке зависимости `d₂(q₁)` (тот сертификат не переносится — пункт честности
+ГЛАВНОЙ 2). -/
 theorem anchor_total_swap :
     curriculumTotal 1 1 ((1 : ℝ) / 20) ((1 : ℝ) / 10) = 30 := by
   unfold curriculumTotal; norm_num
@@ -256,7 +256,7 @@ theorem curriculum_steps_kkt_attained (n : ℕ) (Δ : Fin n → ℝ) (D : ℝ)
     rw [Finset.sum_congr rfl fun i _ => h1 i, ← Finset.sum_div, ← Finset.sum_mul, div_eq_mul_inv]
     ring
 
-/-- **Forgetting-aware dual bound (ККТ с ограничением забывания).** Задача: min `Σ Δ_i/d_i`
+/-- **Двойственная оценка с учётом забывания (ККТ).** Задача: min `Σ Δ_i/d_i`
 при `Σ d_i = D`, `Σ w_i d_i ≤ W` (w_i = ρ_i — коэффициент забывания домена, W ≤ 0.10·D).
 Лагранжиан `L = ΣΔ/d + λ(Σd − D) + μ(Σw d − W)`; стационарность: `d_i = √(Δ_i/(λ+μw_i))`.
 Для любых λ ≥ 0, μ ≥ 0 с `λD + μW > 0` верна двойственная нижняя граница
@@ -291,7 +291,7 @@ theorem curriculum_forget_dual_bound (n : ℕ) (Δ d w : Fin n → ℝ) (D W lam
   refine hC.trans (mul_le_mul_of_nonneg_left ?_ hF)
   exact add_le_add (le_refl _) (mul_le_mul_of_nonneg_left hforget hmu)
 
-/-- **Forgetting probe: шум измерения скорости забывания.** Для домена i CE до/после D чужих
+/-- **Проверка забывания: шум измерения скорости забывания.** Для домена i CE до/после D чужих
 шагов измеряется с ошибкой ≤ ε (probe-batch, Clopper–Pearson 14n). Истинная скорость
 `w = (CE_after − CE_before)/D`, измеренная `ŵ = (ĈE_after − ĈE_before)/D`; тогда
 `|ŵ − w| ≤ 2ε/D` — при D ≥ 2ε/δ_w шум ≤ δ_w. Для 14m (Σ w d ≤ W) это даёт робастность:

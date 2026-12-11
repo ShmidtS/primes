@@ -10,52 +10,52 @@ import Hagi.Data.DField
 set_option linter.style.header false
 
 /-!
-# Distill: the exact CE/KL identities of the distillation axis
+# Distill: точные тождества CE/KL оси дистилляции
 
-`crossEntropy` carries the standard minus sign
-(CE_q(p) = −Σ q log p), `klDiv` is Σ q log(q/p); both
-identities are proved against these definitions.
+`crossEntropy` несёт стандартный знак минус
+(CE_q(p) = −Σ q log p), `klDiv` — это Σ q log(q/p); оба
+тождества доказаны относительно этих определений.
 
-**The exact identities (THEOREMS):**
+**Точные тождества (ТЕОРЕМЫ):**
 
-* `kl_eq_ce_gap` — KL(q‖p) = CE_q(p) − CE_q(q) for
-  positive distributions: the divergence is the excess
-  cross-entropy over the entropy baseline.
+* `kl_eq_ce_gap` — KL(q‖p) = CE_q(p) − CE_q(q) для
+  положительных распределений: расходимость — это избыток
+  кросс-энтропии над энтропийным базовым уровнем.
 
-* `ce_gap_kl_identity` — THE master identity: for any data
-  distribution q and models p_E, p_θ:
+* `ce_gap_kl_identity` — ГЛАВНОЕ тождество: для любого распределения
+  данных q и моделей p_E, p_θ:
 
 `CE_q(p_θ) − CE_q(p_E) = KL(q‖p_θ) − KL(q‖p_E)` —
 
-  the CE gap IS the KL gap against the DATA distribution;
-  the data q appears irreducibly (the naive bound
-  CE_θ ≤ CE_ens + KL(p_E‖p_θ) is FALSE in general — hard
-  labels do not transmit the teacher's calibration).
+  разрыв CE ЕСТЬ разрыв KL относительно РАСПРЕДЕЛЕНИЯ ДАННЫХ;
+  данные q входят неудалимо (наивная оценка
+  CE_θ ≤ CE_ens + KL(p_E‖p_θ) в общем случае ЛОЖНА — жёсткие
+  метки не передают калибровку учителя).
 
-* `teacher_generated_identity` — THE distillation theorem:
-  when the targets ARE the teacher's distribution (q = p_E,
-  the soft-target protocol):
+* `teacher_generated_identity` — ТЕОРЕМА дистилляции:
+  когда целевые значения ЕСТЬ распределение учителя (q = p_E,
+  протокол мягких целей):
 
 `CE_{p_E}(p_θ) = H(p_E) + KL(p_E‖p_θ)` —
 
-  the student's soft-target CE is the teacher's entropy plus
-  the teacher-student divergence; the distillable gap is
-  EXACTLY the divergence.
+  мягкоцелевая CE ученика — это энтропия учителя плюс
+  расходимость учитель-ученик; дистиллируемый разрыв
+  РОВНО равен расходимости.
 
-**The expressivity hypothesis (not a theorem).** Whether an
-H=384 student can drive E[KL(p_E‖p_θ)] ≤ δ is the open
-expressivity question, recorded as the
-explicit hypothesis DistillExpressivity(H, δ) with the
-practical go/no-go — the distill run's plateau behavior
-(KL plateau vs continued descent).
+**Гипотеза выразительности (не теорема).** Может ли ученик
+с H=384 добиться E[KL(p_E‖p_θ)] ≤ δ — открытый вопрос
+выразительности, зафиксированный как
+явная гипотеза DistillExpressivity(H, δ) с практическим критерием
+«go/no-go» — поведением плато при distill-запуске
+(KL-плато против продолжающегося спуска).
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The distillation objective is the soft-target CE
-   (q = p_E): minimize KL(p_E‖p_θ) — exactly the distillable gap.
-2. The verdict telemetry: E[KL(p_E‖p_θ)] per checkpoint +
-   exact held-out CE; a high KL plateau is the expressivity
-   wall — record REFUTED honestly.
+1. Цель дистилляции — мягкоцелевая CE
+   (q = p_E): минимизировать KL(p_E‖p_θ) — в точности дистиллируемый разрыв.
+2. Телеметрия вердикта: E[KL(p_E‖p_θ)] на каждый checkpoint +
+   точный CE на holdout; высокое KL-плато — это стена выразительности —
+   честно зафиксировать REFUTED.
 -/
 
 open Finset
@@ -66,34 +66,34 @@ section Distill
 
 variable {V : Type*} [Fintype V]
 
-/-- The cross-entropy of model p against distribution q:
-CE_q(p) = −Σ q log p — canonical delegation to `Hagi.Prelude.ceDef`. -/
+/-- Перекрёстная энтропия модели p относительно распределения q:
+CE_q(p) = −Σ q log p — канонический перенос в `Hagi.Prelude.ceDef`. -/
 noncomputable def crossEntropy (q p : V → ℝ) : ℝ :=
   Hagi.Prelude.ceDef q p
 
-/-- Bridge: `crossEntropy` IS the canonical `ceDef`. -/
+/-- Мост: `crossEntropy` и есть канонический `ceDef`. -/
 theorem crossEntropy_eq_ceDef (q p : V → ℝ) :
     crossEntropy q p = Hagi.Prelude.ceDef q p := rfl
 
 
 set_option linter.unusedVariables false in
-/-- **KL is the excess cross-entropy** over the entropy
-baseline: KL(q‖p) = CE_q(p) − CE_q(q) for strictly positive
-distributions (q a distribution, p positive). -/
+/-- **KL — избыток перекрёстной энтропии** над энтропийным
+базой: KL(q‖p) = CE_q(p) − CE_q(q) для строго положительных
+распределений (q — распределение, p положительно). -/
 theorem kl_eq_ce_gap (q p : V → ℝ) (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v) :
     Hagi.Prelude.klDef q p = crossEntropy q p - crossEntropy q q :=
   Hagi.Prelude.klDef_eq_ceDef_sub q p (fun v => (hp v).ne')
 
-/-- **The master identity.**
-For any data distribution q and models p_E, p_θ (all
-positive):
+/-- **Главное тождество.**
+Для любого распределения данных q и моделей p_E, p_θ (все
+положительны):
 
 `CE_q(p_θ) − CE_q(p_E) = KL(q‖p_θ) − KL(q‖p_E)` —
 
-the CE gap IS the KL gap against the data; q is
-irreducible. The naive hard-label bound is FALSE in general
-(hard labels do not carry the teacher's calibration) — this
-identity is the honest replacement. -/
+разрыв CE и есть разрыв KL относительно данных; q
+несократима. Наивная граница с жёсткими метками в общем случае ЛОЖНА
+(жёсткие метки не несут калибровки учителя) — это
+тождество есть честная замена. -/
 theorem ce_gap_kl_identity (q pE pTheta : V → ℝ)
     (hq : ∀ v, 0 < q v) (hpE : ∀ v, 0 < pE v) (hpT : ∀ v, 0 < pTheta v) :
     crossEntropy q pTheta - crossEntropy q pE
@@ -101,16 +101,16 @@ theorem ce_gap_kl_identity (q pE pTheta : V → ℝ)
   rw [kl_eq_ce_gap q pTheta hq hpT, kl_eq_ce_gap q pE hq hpE]
   ring
 
-/-- **The teacher-generated distillation identity.** When the
-teacher's own distribution (the soft-target protocol,
+/-- **Тождество дистилляции, порождённой учителем.** Когда
+собственное распределение учителя (протокол мягких целей,
 q = p_E):
 
 `CE_{p_E}(p_θ) = CE_{p_E}(p_E) + KL(p_E‖p_θ)` —
 
-CE_{p_E}(p_E) is the teacher's entropy H(p_E): the
-student's soft CE is the teacher's entropy plus the
-teacher-student divergence — the distillable gap is EXACTLY
-the divergence. -/
+CE_{p_E}(p_E) — энтропия учителя H(p_E):
+мягкий CE ученика — это энтропия учителя плюс
+расходимость учитель–ученик — дистиллируемый разрыв РОВНО
+равен этой расходимости. -/
 theorem teacher_generated_identity (pE pTheta : V → ℝ)
     (hpE : ∀ v, 0 < pE v) (hpT : ∀ v, 0 < pTheta v) :
     crossEntropy pE pTheta = crossEntropy pE pE + Hagi.Prelude.klDef pE pTheta := by

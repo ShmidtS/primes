@@ -8,68 +8,68 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Supervisor viability: halving monitors and majority persistence
+# Жизнеспособность супервизора: мониторы деления пополам и устойчивость большинства
 
-Definitions: `LittlestoneDim` (shattered binary instance
-trees; definition only, no property claimed), the version
-space, the halving verdict, and the mistake count.
+Определения: `LittlestoneDim` (разбитые двоичные деревья экземпляров;
+только определение, никаких свойств не утверждается), пространство версий,
+вердикт половинения и число ошибок.
 
-Results:
-* `halving_mistake_halves` — a wrong halving verdict at least
-  halves the version space.
-* `halving_mistake_bound` — for any sequence realizable by
-  `H`, `2 ^ mistakeCount H L <= H.card`.
-* `majority_wrong_verdict` — a strict wrong majority forces a
-  wrong majority verdict.
-* `majority_wrong_persists` — an injective class rebuild that
-  preserves verdicts on `x` transports a strict wrong
-  majority to the new class.
+Результаты:
+* `halving_mistake_halves` — ошибочный вердикт половинения как минимум
+  вдвое уменьшает пространство версий.
+* `halving_mistake_bound` — для любой последовательности, реализуемой `H`,
+  `2 ^ mistakeCount H L <= H.card`.
+* `majority_wrong_verdict` — строгое ошибочное большинство влечёт
+  ошибочный вердикт большинства.
+* `majority_wrong_persists` — инъективная перестройка класса,
+  сохраняющая вердикты на `x`, переносит строгое ошибочное большинство
+  в новый класс.
 
-Not proved: the converse (vanishing error ⟹ finite Littlestone
-dimension). Sources: arXiv:2609.36049, arXiv:2606.26294.
+Не доказано: обратное (убывающая ошибка ⟹ конечная размерность
+Littlestone). Источники: arXiv:2609.36049, arXiv:2606.26294.
 -/
 
 namespace Hagi.Autonomy
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-! ## Binary instance trees and the Littlestone dimension -/
+/-! ## Двоичные деревья экземпляров и размерность Литтлстоуна -/
 
-/-- `H` shatters a binary instance tree `t` of depth `d` (the
-instance at each internal node as a function of the binary
-answers given so far) when every
-root-to-leaf answer path of length `d` is realized by some
-hypothesis in `H` consistent with the tree along that path. -/
+/-- `H` разбивает двоичное дерево экземпляров `t` глубины `d`
+(экземпляр в каждом внутреннем узле как функция двоичных
+ответов, данных до сих пор),
+когда каждый путь ответов от корня к листу длины `d` реализуется некоторой
+гипотезой из `H`, согласующейся с деревом вдоль этого пути. -/
 def Shatters (H : Finset (X → Bool)) (d : ℕ) (t : List Bool → X) : Prop :=
   ∀ path : List Bool, ∀ hpath : path.length = d,
     ∃ h ∈ H, ∀ i : ℕ, ∀ hi : i < d,
       h (t (path.take i)) = path.get ⟨i, hpath ▸ hi⟩
 
-/-- The supremum of shattered tree depths (`0` when no
-positive-depth tree is shattered). Definition only. -/
+/-- Супремум глубин разбиваемённых деревьев (`0`, если ни одно дерево
+положительной глубины не разбито). Только определение. -/
 noncomputable def LittlestoneDim (H : Finset (X → Bool)) : ℕ :=
   sSup {d : ℕ | ∃ t : List Bool → X, Shatters H d t}
 
-/-! ## The version space and the halving monitor -/
+/-! ## Пространство версий и монитор половинения -/
 
-/-- Consistency of a hypothesis with a labeled sequence. -/
+/-- Согласованность гипотезы с размеченной последовательностью. -/
 def ConsistentWith (h : X → Bool) (L : List (X × Bool)) : Prop :=
   ∀ p ∈ L, h p.1 = p.2
 
-/-- The version space: hypotheses of `H` consistent with the
-labeled sequence `L`. -/
+/-- Пространство версий: гипотезы из `H`, согласующиеся с
+размеченной последовательностью `L`. -/
 def versionSpace (H : Finset (X → Bool)) (L : List (X × Bool)) :
     Finset (X → Bool) :=
   H.filter (fun h => L.all (fun p => h p.1 = p.2))
 
-/-- The halving (majority) verdict on `x`: `true` iff strictly
-more than half of the version space answers `true`. -/
+/-- Вердикт деления пополам (большинства) на `x`: `true` тогда и только тогда,
+когда строго больше половины пространства версий отвечает `true`. -/
 def halvingVerdict (H : Finset (X → Bool)) (L : List (X × Bool)) (x : X) : Bool :=
   decide (2 * ((versionSpace H L).filter (fun h => h x)).card
     > (versionSpace H L).card)
 
-/-- The halving monitor errs on example `(x, y)` when its
-verdict on `x` (from the history `L`) differs from `y`. -/
+/-- Монитор половинения ошибается на примере `(x, y)`, когда его
+вердикт на `x` (по истории `L`) отличается от `y`. -/
 def IsMistake (H : Finset (X → Bool)) (L : List (X × Bool)) (p : X × Bool) : Prop :=
   halvingVerdict H L p.1 ≠ p.2
 
@@ -98,8 +98,8 @@ theorem versionSpace_append_singleton (H : Finset (X → Bool))
     · exact hall p hp
     · simpa using hxy
 
-/-- A wrong halving verdict on `(x, y)` at least halves the
-version space: `2 * |VS (L ++ [(x, y)])| <= |VS L|`. -/
+/-- Ошибочный вердикт половинения на `(x, y)` как минимум вдвое
+уменьшает пространство версий: `2 * |VS (L ++ [(x, y)])| <= |VS L|`. -/
 theorem halving_mistake_halves (H : Finset (X → Bool))
     (L : List (X × Bool)) (x : X) (y : Bool)
     (hm : IsMistake H L (x, y)) :
@@ -132,9 +132,9 @@ theorem halving_mistake_halves (H : Finset (X → Bool))
       rw [hfilter]
       omega
 
-/-- The number of halving-monitor mistakes along a labeled
-sequence, processed left to right (accumulator = seen
-history). -/
+/-- Число ошибок монитора половинения вдоль размеченной
+последовательности, обрабатываемой слева направо (аккумулятор = увиденная
+история). -/
 def mistakesAux (H : Finset (X → Bool)) :
     List (X × Bool) → List (X × Bool) → ℕ
   | _, [] => 0
@@ -142,7 +142,7 @@ def mistakesAux (H : Finset (X → Bool)) :
       (if halvingVerdict H acc p.1 != p.2 then 1 else 0)
         + mistakesAux H (acc ++ [p]) rest
 
-/-- Total halving-monitor mistakes on a fresh sequence. -/
+/-- Полное число ошибок монитора половинения на свежей последовательности. -/
 def mistakeCount (H : Finset (X → Bool)) (L : List (X × Bool)) : ℕ :=
   mistakesAux H [] L
 
@@ -185,9 +185,9 @@ theorem mistakesAux_bound (H : Finset (X → Bool)) :
           Finset.card_le_card hmono2
         exact Nat.le_trans hih hcard2
 
-/-- For any labeled sequence `L` realizable by `H` (some
-`h ∈ H` is consistent with `L`), the halving-monitor mistake
-count satisfies `2 ^ mistakeCount H L <= H.card`. -/
+/-- Для любой размеченной последовательности `L`, реализуемой `H` (некоторая
+`h ∈ H` согласуется с `L`), число ошибок монитора половинения
+удовлетворяет `2 ^ mistakeCount H L <= H.card`. -/
 theorem halving_mistake_bound (H : Finset (X → Bool))
     (L : List (X × Bool))
     (hreal : ∃ h ∈ H, ConsistentWith h L) :
@@ -212,11 +212,11 @@ theorem halving_mistake_bound (H : Finset (X → Bool))
     simpa using h1
   exact Nat.le_trans h2 hkey
 
-/-! ## Persistence of wrong majorities -/
+/-! ## Устойчивость ошибочных большинства -/
 
 omit [Fintype X] [DecidableEq X] in
-/-- If a strict majority of `H` answers differently from `y`
-on `x`, the majority verdict on `x` is not `y`. -/
+/-- Если строгое большинство `H` отвечает иначе, чем `y`, на `x`,
+вердикт большинства на `x` не равен `y`. -/
 theorem majority_wrong_verdict (H : Finset (X → Bool)) (x : X) (y : Bool)
     (hmaj : 2 * (H.filter (fun h => h x ≠ y)).card > H.card) :
     halvingVerdict H [] x ≠ y := by
@@ -245,10 +245,10 @@ theorem majority_wrong_verdict (H : Finset (X → Bool)) (x : X) (y : Bool)
       omega
 
 omit [Fintype X] [DecidableEq X] in
-/-- If `φ` maps `H` injectively into `H'` preserving every
-member's verdict on `x`, `|H'| <= |H|`, and a strict majority
-of `H` answers differently from `y` on `x`, then a strict
-majority of `H'` also answers differently from `y` on `x`. -/
+/-- Если `φ` инъективно отображает `H` в `H'`, сохраняя вердикт каждого
+элемента на `x`, `|H'| <= |H|`, и строгое большинство `H` отвечает иначе,
+чем `y`, на `x`, то строгое большинство `H'` тоже отвечает иначе, чем `y`,
+на `x`. -/
 theorem majority_wrong_persists (H H' : Finset (X → Bool)) (x : X) (y : Bool)
     (φ : (X → Bool) → (X → Bool))
     (hmap : ∀ h ∈ H, φ h ∈ H')

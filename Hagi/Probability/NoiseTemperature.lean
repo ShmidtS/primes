@@ -7,55 +7,55 @@ import Hagi.Math.Foundations.Recurrence
 set_option linter.style.header false
 
 /-!
-# NoiseTemperature: the gradient noise is a reservoir at temperature 1/B
+# NoiseTemperature: шум градиента — это резервуар при температуре 1/B
 
-The second module of the thermodynamic layer. Port of the two pure-math
-cores behind the "SGD noise = reservoir temperature" reading:
+Второй модуль термодинамического слоя. Порт двух чисто математических
+ядер за интерпретацией «шум SGD = температура резервуара»:
 
-* **Unbiasedness + temperature (arXiv:2606.30789 Lemma 6,
-  finite form).** The mini-batch average `ĝ(ω) =
-  (1/B)·Σ_{i<B} g(ω i)` over independent uniform draws is
-  unbiased, and its variance is EXACTLY `Var(g)/B`: the
-  reservoir temperature is `1/B` — the batch axis and the
-  learning-rate axis act on different terms of the
-  fluctuation scale.
+* **Несмещённость + температура (arXiv:2606.30789, лемма 6,
+  конечная форма).** Среднее по мини-батчу `ĝ(ω) =
+  (1/B)·Σ_{i<B} g(ω i)` по независимым равномерным выборкам
+  несмещённо, и его дисперсия РАВНА в точности `Var(g)/B`: температура
+  резервуара равна `1/B` — ось батча и ось скорости
+  обучения действуют на разные члены масштаба   флуктуаций.
 
-* **Scale separation (arXiv:2606.28808, finite form).** For
-  a step size `0 < η ≤ 1` the one-step fluctuation standard
-  deviation `η·σ/√B` sits at or below the coarser `√η` scale
-  `√η·σ/√B`: the noise enters at order `√η` or finer — the
-  classical fluctuation–dissipation separation as an
-  elementary inequality, with NO stochastic-calculus claim.
+* **Разделение масштабов (arXiv:2606.28808, конечная форма).** Для
+  размера шага `0 < η ≤ 1` стандартное отклонение одношаговой
+  флуктуации `η·σ/√B` лежит на масштабе `√η` или ниже:
+  `√η·σ/√B`: шум входит в порядке `√η` или мельче —
+  классическое разделение флуктуаций и диссипации в виде
+  элементарного неравенства, БЕЗ утверждений
+  стохастического исчисления. 
+**Основные теоремы (чистая математика, без `h_emp_`).**
 
-**Main theorems (pure math, no `h_emp_`).**
+* `sum_coord` — факторизация координатной суммы: `Σ_ω f(ω i) =
+  |V|^(b−1)·Σ_v f v` (независимость в маске дополнения
+  единицами, через `sum_prod_factor`).
 
-* `sum_coord` — coordinate sum factorization: `Σ_ω f(ω i) =
-  |V|^(b−1)·Σ_v f v` (independence in the 1-padding
-  disguise, via `sum_prod_factor`).
+* `sum_pair` — факторизация недиагональных пар: `Σ_ω f(ω i)·
+  h(ω k) = |V|^(b−2)·(Σ f)·(Σ h)` для `i ≠ k` (разложение
+  произведения двух if).
 
-* `sum_pair` — off-diagonal pair factorization: `Σ_ω f(ω i)·
-  h(ω k) = |V|^(b−2)·(Σ f)·(Σ h)` for `i ≠ k` (the two-if
-  product decomposition).
+* `batchMean_unbiased` — `E[ĝ] = E[g]` по равномерной
+  мере-произведению.
 
-* `batchMean_unbiased` — `E[ĝ] = E[g]` over the uniform
-  product measure.
+* `batch_variance_eq` — ЗАКОН ТЕМПЕРАТУРЫ: `Var(ĝ) =
+  Var(g)/B`. Недиагональные перекрёстные члены исчезают по
+  независимости: каждый раскладывается через центрированную
+  популяционную сумму, которая равна нулю (`sum_centered`);
+  `B` диагональных членов дают `B·Var(g)`, а множитель
+  `1/B²` оставляет `1/B`.
 
-* `batch_variance_eq` — THE TEMPERATURE LAW: `Var(ĝ) =
-  Var(g)/B`. The off-diagonal cross terms vanish by
-  independence: each factors through the centered population
-  sum, which is zero (`sum_centered`); the `B` diagonal terms
-  give `B·Var(g)`, and the prefactor `1/B²` leaves `1/B`.
+* `noise_scale_separation` — `η·θ ≤ √η·θ` для `0 < η ≤ 1`,
+  `θ ≥ 0`: масштаб флуктуаций контролируется в порядке
+  `√η`.
 
-* `noise_scale_separation` — `η·θ ≤ √η·θ` for `0 < η ≤ 1`,
-  `θ ≥ 0`: the fluctuation scale is controlled at the `√η`
-  order.
-
-**Honest boundary.** The Itô-diffusion reading (drift O(η),
-Brownian noise O(√η) in the CLT limit), the equivalence
-LR-decay ≡ batch-increase (1711.00489), and the
-group-size ↔ temperature mapping for parallel-data training
-are not formalized and carry no Lean claim here. This module
-is the finite kernel those interpretations reference.
+**Честная граница.** Интерпретация через диффузию Ито (дрейф O(η),
+броуновский шум O(√η) в пределе ЦПТ), эквивалентность
+затухания Learning Rate ≡ роста батча (1711.00489) и соответствие
+размер группы ↔ температура для обучения на параллельных данных
+не формализованы и не несут здесь утверждения в Lean. Этот модуль
+— конечное ядро, на которое ссылаются эти интерпретации.
 -/
 
 namespace Hagi.Probability
@@ -64,18 +64,18 @@ open Finset
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-! ## Population level -/
+/-! ## Популяционный уровень -/
 
-/-- Population mean of a real function on the finite space
-`V` (uniform measure). -/
+/-- Популяционное среднее вещественной функции на конечном пространстве
+`V` (равномерная мера). -/
 noncomputable def popMean (g : V → ℝ) : ℝ := (∑ v, g v) / (Fintype.card V : ℝ)
 
-/-- Population variance of a real function on `V` (uniform
-measure): `σ² = E[(g − μ)²]`. -/
+/-- Популяционная дисперсия вещественной функции на `V` (равномерная
+мера): `σ² = E[(g − μ)²]`. -/
 noncomputable def popVar (g : V → ℝ) : ℝ :=
   (∑ v, (g v - popMean g) ^ 2) / (Fintype.card V : ℝ)
 
-/-- The centered part of `g`: `X v = g v − μ`. -/
+/-- Центрированная часть `g`: `X v = g v − μ`. -/
 noncomputable def centered (g : V → ℝ) : V → ℝ := fun v => g v - popMean g
 
 theorem popVar_eq (g : V → ℝ) :
@@ -89,16 +89,16 @@ theorem sum_centered (g : V → ℝ) : ∑ v, centered g v = 0 := by
     mul_div_cancel_left₀ _ hNpos.ne']
   ring
 
-/-! ## The batch level: independent uniform draws -/
+/-! ## Уровень батча: независимые равномерные выборки -/
 
 section Batch
 variable {b : ℕ} [Nonempty (Fin b)]
 
 theorem card_pos_of_nonempty : 0 < b := Fin.pos_iff_nonempty.mpr ‹_›
 
-/-- The two-selector product: a padding factor that is `A`
-on coordinate `i`, `h` on coordinate `k` (`i ≠ k`) and `1`
-elsewhere — a PRODUCT of two one-selector factors. -/
+/-- Произведение двух селекторов: дополняющий множитель, равный `A`
+на координате `i`, `h` на координате `k` (`i ≠ k`) и `1`
+иначе — ПРОИЗВЕДЕНИЕ двух множителей с одним селектором. -/
 theorem prod_two_sel (A h : ℝ) (i k : Fin b) (hik : i ≠ k) (ω : Fin b → V) :
     (∏ j, ((if j = i then A else 1) * (if j = k then h else 1))) = A * h := by
   classical
@@ -107,11 +107,11 @@ theorem prod_two_sel (A h : ℝ) (i k : Fin b) (hik : i ≠ k) (ω : Fin b → V
     Finset.prod_ite_eq' univ k _]
   simp [Finset.mem_univ, hik]
 
-/-- **Coordinate sum factorization**: a coordinate
-functional summed over all batches factorizes through the
-population sum: `Σ_ω f(ω i) = |V|^(b−1)·Σ_v f v`.
-Independence in the `1`-padding disguise: pad `f` along
-coordinate `i` with ones and apply `sum_prod_factor`. -/
+/-- **Факторизация координатной суммы**: координатный
+функционал, просуммированный по всем батчам, раскладывается через
+популяционную сумму: `Σ_ω f(ω i) = |V|^(b−1)·Σ_v f v`.
+Независимость в маске дополнения `1`: дополним `f` вдоль
+координаты `i` единицами и применим `sum_prod_factor`. -/
 theorem sum_coord (f : V → ℝ) (i : Fin b) :
     ∑ ω : Fin b → V, f (ω i)
       = ((Fintype.card V : ℝ) ^ (b - 1)) * ∑ v, f v := by
@@ -157,10 +157,10 @@ theorem sum_coord (f : V → ℝ) (i : Fin b) :
   rw [pow_succ, mul_div_assoc']
   field_simp
 
-/-- **Off-diagonal pair factorization**: a two-coordinate
-functional summed over all batches factorizes through the
-two population sums: `Σ_ω f(ω i)·h(ω k) = |V|^(b−2)·(Σ f)·
-(Σ h)` for `i ≠ k` (the two-if product decomposition). -/
+/-- **Факторизация недиагональных пар**: двухкоординатный
+функционал, просуммированный по всем батчам, раскладывается через
+две популяционные суммы: `Σ_ω f(ω i)·h(ω k) = |V|^(b−2)·(Σ f)·
+(Σ h)` для `i ≠ k` (разложение в произведение двух if). -/
 theorem sum_pair (f h : V → ℝ) (i k : Fin b) (hik : i ≠ k) :
     ∑ ω : Fin b → V, f (ω i) * h (ω k)
       = ((Fintype.card V : ℝ) ^ (b - 2)) * (∑ v, f v) * (∑ v, h v) := by
@@ -226,7 +226,7 @@ theorem sum_pair (f h : V → ℝ) (i k : Fin b) (hik : i ≠ k) :
   simp only [ite_true]
   field_simp
 
-/-- Uniform coordinate density: every draw uniform on `V`. -/
+/-- Плотность равномерной координаты: каждая выборка равномерна на `V`. -/
 noncomputable def uniP (b : ℕ) : Fin b → V → ℝ := fun _ _ => ((Fintype.card V : ℝ) ⁻¹)
 
 theorem uniP_isProb (b : ℕ) : IsProbSys (V := V) (uniP (V := V) b) := by
@@ -242,13 +242,13 @@ theorem uniP_dens (b : ℕ) (ω : Fin b → V) :
   simp only [prodDens, uniP, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [← inv_pow]
 
-/-- The mini-batch average: `ĝ(ω) = (1/B)·Σ_{i<B} g(ω i)`. -/
+/-- Среднее по мини-батчу: `ĝ(ω) = (1/B)·Σ_{i<B} g(ω i)`. -/
 noncomputable def batchMean (g : V → ℝ) (ω : Fin b → V) : ℝ :=
   (∑ i, g (ω i)) / b
 
-/-- **Unbiasedness of the batch mean**: over independent
-uniform draws, the expected mini-batch average equals the
-population mean. -/
+/-- **Несмещённость среднего по батчу**: по независимым
+равномерным выборкам ожидаемое среднее по мини-батчу равно
+популяционному среднему. -/
 theorem batchMean_unbiased (g : V → ℝ) :
     prodE (uniP b) (batchMean g) = popMean g := by
   have hb0 : 0 < b := Fin.pos_iff_nonempty.mpr ‹_›
@@ -277,13 +277,13 @@ theorem batchMean_unbiased (g : V → ℝ) :
   rw [hNsplit]
   field_simp
 
-/-- **THE TEMPERATURE LAW**: the variance of the mini-batch
-average is the population variance divided by the batch
-size: `Var(ĝ) = Var(g)/B`. The off-diagonal cross terms
-vanish by independence (each factors through the centered
-population sum, which is zero), the `B` diagonal terms give
-`B·Var(g)`, and the prefactor `1/B²` leaves `1/B`: the
-reservoir temperature of the gradient noise is `1/B`. -/
+/-- **ЗАКОН ТЕМПЕРАТУРЫ**: дисперсия среднего по мини-батчу
+равна популяционной дисперсии, делённой на размер
+батча: `Var(ĝ) = Var(g)/B`. Недиагональные перекрёстные члены
+исчезают по независимости (каждый раскладывается через центрированную
+популяционную сумму, которая равна нулю), `B` диагональных членов дают
+`B·Var(g)`, а множитель `1/B²` оставляет `1/B`: температура
+резервуара шума градиента равна `1/B`. -/
 theorem batch_variance_eq (g : V → ℝ) :
     prodE (uniP b) (fun ω => (batchMean g ω - popMean g) ^ 2) = popVar g / b := by
   classical
@@ -366,27 +366,27 @@ theorem batch_variance_eq (g : V → ℝ) :
   rw [popVar_eq, hX, ← hN]
   field_simp
 
-/-- **Scale separation** (2606.28808, finite form): for a
-step size `0 < η ≤ 1` and any fluctuation amplitude `θ ≥ 0`,
-the one-step contribution `η·θ` sits at or below the `√η`
-scale: the noise enters at order `√η` or finer. No
-stochastic-calculus claim. -/
+/-- **Разделение масштабов** (2606.28808, конечная форма): для
+размера шага `0 < η ≤ 1` и любой амплитуды флуктуаций `θ ≥ 0`
+вклад одного шага `η·θ` лежит на масштабе `√η`
+или ниже: шум входит в порядке `√η` или мельче. Утверждений
+стохастического исчисления нет. -/
 theorem noise_scale_separation (eta theta : ℝ)
     (heta : 0 < eta) (heta1 : eta ≤ 1) (htheta : 0 ≤ theta) :
     eta * theta ≤ Real.sqrt eta * theta :=
   mul_le_mul_of_nonneg_right (Real.le_sqrt_self_iff.mpr heta1) htheta
 
 
-/-- **Annealing by batch growth ( kernel, the
-1711.00489 axis choice)**: growing the batch geometrically
-(`B_{t+1} = c·B_t`, `c > 1`) cools the noise reservoir
-geometrically (temperature `1/B_t`, `batch_variance_eq`), and
-the TOTAL noise injected over any horizon is bounded by the
-geometric cooling budget `σ²·c/(B₀·(c−1))` — finite and
-horizon-independent. Decaying the LR at fixed batch is the
-SAME mathematics on the other axis (the equivalence of
-1711.00489); the batch axis buys the cooling without
-shrinking the step size. -/
+/-- **Отжиг ростом батча (ядро, выбор
+оси из 1711.00489)**: геометрический рост батча
+(`B_{t+1} = c·B_t`, `c > 1`) геометрически охлаждает резервуар шума
+(температура `1/B_t`, `batch_variance_eq`), и
+СУММАРНЫЙ шум, внесённый за любой горизонт, ограничен бюджетом
+геометрического охлаждения `σ²·c/(B₀·(c−1))` — конечным и
+не зависящим от горизонта. Затухание Learning Rate при фиксированном батче — та же
+математика на другой оси (эквивалентность из
+1711.00489); ось батча даёт охлаждение без
+уменьшения размера шага. -/
 theorem anneal_by_batch {sigma c : ℝ} (B : ℕ → ℝ) (n : ℕ)
     (hsigma : 0 ≤ sigma) (hc1 : 1 < c) (hB0 : 0 < B 0)
     (hgrow : ∀ t < n, B (t + 1) = c * B t) :

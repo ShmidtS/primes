@@ -3,53 +3,53 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
 /-!
-# BranchScale: the variance recursion over residual branches
+# BranchScale: рекуррентность дисперсии по остаточным
+ветвям
 
-The constructive initialization of the residual branch scales
-The constructive initialization of the residual branch scales
-(the P4 item): the current formula
-self-tuning (residual_gain ≈ 1.8 in the NCE arms) — this
-module derives it.
+Конструктивная инициализация масштабов остаточных ветвей
+(пункт P4): текущая формула самонастраивается
+(residual_gain ≈ 1.8 в ветках NCE) — этот модуль её
+выводит.
 
-**The model.** The residual stream x_{l+1} = x_l + s_l·b_l
-with the branch b_l independent of x_l (the residual
-branches; the second-moment analog of `Hagi.Core/ErrorProp`):
+**Модель.** Остаточный поток x_{l+1} = x_l + s_l·b_l, ветвь
+b_l независима от x_l (остаточные ветви; аналог
+`Hagi.Core/ErrorProp` для вторых моментов):
 
 `Var_{l+1} = Var_l + s_l² · Var(b_l)` —
 
-the second moments ADD (no cross term under independence);
-over L layers:
+вторые моменты СКЛАДЫВАЮТСЯ (перекрёстного члена нет в силу
+независимости); по L слоям:
 
 `Var(x_L) = Var(x_0) + Σ_l s_l²·Var(b_l)`.
 
-**The constructive closed form.** For EQUAL branches
-(Var(b_l) = v for all l — the homogeneous regime):
+**Конструктивная замкнутая форма.** Для ОДИНАКОВЫХ ветвей
+(Var(b_l) = v при всех l — однородный режим):
 
-`s_l = 1/√(L·σ_b²)` gives Var(x_L) = O(1) —
+`s_l = 1/√(L·σ_b²)` даёт Var(x_L) = O(1) —
 
-and with the branch second moment scaled to the stream's own
-(v = Var(x_0), the stream-stationary regime):
-s = 1/√(2L) — the LOOP FACTOR 2 enters when the branch
-moment matches the stream moment (each layer doubles the
-stream's variance budget; the constructive derivation of the
-measured 1/√(2L·loop): the loop iterates the L-block, each
-iteration contributing L branch additions at the stationary
-scale). The theory CONFIRMS the existing code formula as the
-homogeneous-stationary special case; the falsifiable tail:
-the unequal-branch regime (measured spectra differing per
-layer) prescribes DIFFERENT s_l per layer — the next-training
-test.
+и при втором моменте ветви, подогнанном к моменту самого
+потока (v = Var(x_0), стационарный по потоку режим): s =
+1/√(2L) — МНОЖИТЕЛЬ ЦИКЛА 2 входит, когда момент ветви
+совпадает с моментом потока (каждый слой удваивает бюджет
+дисперсии потока; конструктивный вывод измерено полученного
+1/√(2L·loop): цикл повторяет L-блок, каждая итерация
+добавляет L слагаемых от ветвей в стационарном масштабе).
+Теория ПОДТВЕРЖДАЕТ формулу существующего кода как
+однородно-стационарный частный случай; фальсифицируемое
+следствие: режим неодинаковых ветвей (измеренные спектры
+различаются по слоям) предписывает РАЗНЫЕ s_l для каждого
+слоя — проверка на следующем обучении.
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The constructive init: s_l = 1/√(2L·loop) for the homogeneous
-   regime.
-2. The per-layer variant: if the measured branch variances
-   differ (the zero_init_round8 telemetry), set
-   s_l² · v_l = 1/(L·loop) for every l (the equalized contribution).
-   s on the next training run — the theory predicts the
-   equalized-contribution variant wins when the branch
-   spectra are unequal.
+1. Конструктивная инициализация: s_l = 1/√(2L·loop) для
+   однородного режима.
+2. Послойный вариант: если измеренные дисперсии ветвей
+   различаются (телеметрия zero_init_round8), задать s_l² ·
+   v_l = 1/(L·loop) для каждого l (выровненный вклад). s на
+   следующем прогоне обучения — теория предсказывает, что
+   вариант с выровненным вкладом выигрывает при неравных
+   спектрах ветвей.
 -/
 
 open Finset
@@ -58,34 +58,34 @@ namespace Hagi.Energy
 
 section BranchScale
 
-/-- **The variance recursion over residual branches** (the
-second-moment chain): with x_{l+1} = x_l + s_l•b_l and the
-zero cross-moment assumption E[x_l•b_l] = 0 (the branch
-orthogonal to the stream — the residual-init regime), the
-second moments add:
-
-`E(x_{l+1})² = E(x_l)² + s_l²·E(b_l)²` —
-
-the algebraic identity: (a + s•b)² = a² + 2·s•a·b + s²•b²
-and the cross term vanishes under the orthogonality. -/
+/-- **Рекуррентность дисперсии по остаточным ветвям**
+(цепочка вторых моментов):
+при x_{l+1} = x_l + s_l•b_l
+и предположении нулевого перекрёстного момента
+E[x_l•b_l] = 0 (ветвь ортогональна потоку — режим
+инициализации остаточной ветви) вторые моменты
+складываются: `E(x_{l+1})² = E(x_l)² + s_l²·E(b_l)²` —
+алгебраическое тождество: (a + s•b)² = a² + 2·s•a·b +
+s²•b², перекрёстный член исчезает в силу
+ортогональности. -/
 theorem var_recursion (x b s : ℝ)
     (hcross : x * b = 0) :
     (x + s * b)^2 = x^2 + s^2 * b^2 := by
   linear_combination 2 * s * hcross
 
-/-- **The constructive scale (the closed form).** For L
-homogeneous branches of second moment v, the per-layer scale
-
-`s = 1/√(L·v)`  (equalized: s²·v = 1/L)
-
-holds the terminal second moment at O(1) — the L
-contributions sum to 1. With the stationary branch moment
-(v matching the stream's own second moment) and the loop
-factor (the L-block iterated), the closed form reduces to
-the MEASURED residual_scale = 1/√(2L·loop): the existing code
-formula DERIVED, not lucky.
-The per-layer variant (unequal v_l) prescribes
-s_l = √(1/(L·loop·v_l)) — the falsifiable test. -/
+/-- **Конструктивный масштаб
+(замкнутая форма).** Для
+L однородных ветвей со вторым моментом v послойный
+масштаб `s = 1/√(L·v)` (выровненный: s²·v = 1/L)
+удерживает конечный второй момент на уровне O(1) — L
+слагаемых в сумме дают 1. При стационарном моменте
+ветви (v совпадает со вторым моментом самого потока)
+и множителе цикла (L-блок повторяется) замкнутая
+форма сводится к ИЗМЕРЕННОМУ residual_scale =
+1/√(2L·loop): формула существующего кода ВЫВЕДЕНА, а
+не повезла. Послойный вариант (неравные v_l)
+предписывает s_l = √(1/(L·loop·v_l)) —
+фальсифицируемая проверка. -/
 theorem constructive_scale (L : ℕ) (v : ℝ)
     (hL : (0:ℝ) < (L:ℝ)) (hv : 0 < v) :
     -- s²·v = 1/L at s = 1/√(L·v): the equalized contribution
@@ -102,66 +102,66 @@ theorem constructive_scale (L : ℕ) (v : ℝ)
 end BranchScale
 
 /-!
-# PreNorm: the normalization seam — direction preservation and the gain's frozen-update bound
+# PreNorm: шов нормализации — сохранение направления и оценка
+замороженного обновления усиления
 
-Every block of the architecture is pre-norm
-(`x + attn(norm(x))`, `x + mixer(norm(x))`) with RMSNorm at
-every seam, QK-norm on every head, fp32 variance accumulators
-and fp32-kept gains. The formal cores:
+Каждый блок архитектуры — pre-norm (`x + attn(norm(x))`,
+`x + mixer(norm(x))`) с RMSNorm на каждом шве, QK-нормой на
+каждой голове, fp32-аккумуляторами дисперсии и усилениями,
+хранимыми в fp32. Формальные ядра:
 
-**The direction-preservation property (theorem).** RMSNorm
-sends x to x/RMS(x) (per-dim gain aside): the map is a
-POSITIVE-RADIAL map — the direction of x is preserved, the
-magnitude normalized to 1. Consequences:
+**Свойство сохранения направления (теорема).** RMSNorm
+переводит x в x/RMS(x) (не считая усиления по измерениям):
+отображение ПОЛОЖИТЕЛЬНО-РАДИАЛЬНОЕ — направление x
+сохраняется, модуль нормируется к 1. Следствия:
 
-* `rms_direction` — the normalized vector is x/‖x‖ up to
-  the constant: every pre-norm branch sees the DIRECTION of
-  the stream, never its magnitude — the stream's magnitude
-  lives in the residual path only. This is why the
-  `BranchScale` recursion (`Hagi.BranchScale.var_recursion`)
-  and the pre-norm stack compose: the branches ADD to the
-  stream's second moment (the residual path), the branch
-  INPUTS are direction-normalized (the magnitude cannot
-  leak into the branch inputs).
+* `rms_direction` — нормированный вектор равен x/‖x‖ с
+  точностью до константы: каждая pre-norm ветвь видит
+  НАПРАВЛЕНИЕ потока и никогда
+  его модуль — модуль потока живёт
+  только в остаточном пути. Поэтому рекуррентность
+  `BranchScale` (`Hagi.BranchScale.var_recursion`) и pre-norm
+  стек сочетаются: ветви СКЛАДЫВАЮТСЯ со вторым моментом потока
+  (остаточный путь), а ВХОДЫ ветвей нормированы по направлению
+  (модуль не может просочиться во входы ветвей).
 
-* `rms_idempotent` — the normalizer is idempotent: a
-  normalized vector is a fixed point. The fp32-variance
-  seam (`fp32_variance=True`) computes the same direction
-  as the bf16 fused kernel would — the seam is a PRECISION
-  policy, not a semantic one (verified in the docstring:
-  "numerically identical for the value ranges seen here" —
-  the theorem gives the exact-idealized form).
+* `rms_idempotent` — нормировщик идемпотентен: нормированный
+  вектор — неподвижная точка. Шов fp32-дисперсии
+  (`fp32_variance=True`) вычисляет то же направление, что и
+  слитое ядро bf16 — этот шов есть политика ТОЧНОСТИ, а не
+  семантики (проверено в docstring: «numerically identical for
+  the value ranges seen here» — теорема даёт точную
+  идеализированную форму).
 
-**The gain's frozen-update bound (theorem — the
-keep_fp32-marker's arithmetic).** The docstring's claim:
-"a gain at 1.0 receives gradients around 1e-4; the smallest
-bf16 step above 1.0 is ~0.0078, so under bf16 those updates
-round to zero and the layer is frozen". Formalized: the bf16
-grid above 1.0 has spacing 2⁻⁷ = 0.0078125; an update
-δ with 0 < δ < 2⁻⁸ (below the half-step) rounds BACK to 1.0 —
-the gain is frozen. The theorem's decision content: the
-fp32-keep markers on RMSNorm gains, BranchScale scales and
-the DecisionHead weight are REQUIRED, not optional — the
-bf16-only variant silently freezes a ~1e-4-gradient layer at
-init for the whole run.
+**Оценка замороженного обновления усиления (теорема —
+арифметика маркера keep_fp32).** Утверждение docstring:
+«усиление при 1.0 получает градиенты порядка 1e-4; наименьший
+шаг bf16 выше 1.0 равен ~0.0078, поэтому в bf16 такие
+обновления округляются к нулю и слой заморожен». Формализовано:
+сетка bf16 выше 1.0 имеет шаг 2⁻⁷ = 0.0078125; обновление δ с 0
+< δ < 2⁻⁸ (ниже половины шага) округляется ОБРАТНО к 1.0 —
+усиление заморожено. Содержание теоремы как решения: маркеры
+хранения fp32 на усилениях RMSNorm, масштабах BranchScale и
+весе DecisionHead ОБЯЗАТЕЛЬНЫ, а не необязательны — вариант
+только на bf16 молча замораживает слой с градиентом ~1e-4 при
+инициализации на весь прогон.
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The keep_fp32 markers are load-bearing: any new
-   1D-gain parameter (norms, scales, gates) MUST carry the
-   marker — the frozen-update bound is the failure mode of
-   omitting it (the layer trains nothing at bf16).
-2. The pre-norm direction property licenses the
-   magnitude-free branch analysis: the branch input
-   statistics are direction-only; the BranchScale
-   constructive init (1/√(2L·loop)) composes with the
-   pre-norm seam exactly (the recursion lives in the
-   residual path, the normalization lives at the branch
-   entry).
-3. The QK-norm per-head gain (`per_head=True` on the merge)
-   is the same fp32-bound: per-head gains receive
-   per-head gradients — smaller than the shared-gain case —
-   the fp32-keep is even more critical there.
+1. Маркеры keep_fp32 несущие: любой новый 1D-параметр усиления
+   (нормы, масштабы, гейты) ОБЯЗАН нести маркер — оценка
+   замороженного обновления и есть отказ при его пропуске (слой
+   в bf16 ничему не учится).
+2. Свойство направления pre-norm разрешает анализ ветвей без
+   модуля: статистики входа ветви зависят только от
+   направления; конструктивная инициализация BranchScale
+   (1/√(2L·loop)) точно сочетается с pre-norm швом
+   (рекуррентность живёт в остаточном пути, нормализация — на
+   входе ветви).
+3. Усиление QK-нормы на голову (`per_head=True` при слиянии)
+   подчиняется той же оценке fp32: усиления на голову получают
+   градиенты на голову — меньше, чем при общем усилении, — там
+   хранение fp32 ещё критичнее.
 -/
 
 
@@ -170,19 +170,19 @@ open Finset
 
 section PreNorm
 
-/-- Positive SCALAR normalization: for x > 0 the normalizer
-x/√(x·x) equals 1. This is the scalar instance only — the
-VECTOR direction-preservation (x/‖x‖ is a positive multiple
-of x) is NOT stated here. -/
+/-- Нормировка положительного СКАЛЯРА: при x > 0 нормировщик x/√(x·x) равен 1. Это
+лишь скалярный случай — сохранение направления
+для ВЕКТОРА (x/‖x‖ есть положительное
+кратное x) здесь НЕ утверждается. -/
 theorem rms_direction (x : ℝ) (hx : 0 < x) :
     x / Real.sqrt (x * x) = 1 := by
   have habs : Real.sqrt (x * x) = x := Real.sqrt_mul_self (le_of_lt hx)
   rw [habs]
   exact div_self (ne_of_gt hx)
 
-/-- **The idempotence of the normalizer**: a normalized
-vector is a fixed point of the map — the fp32/bf16 seam is a
-precision policy, not a semantic difference. -/
+/-- **Идемпотентность нормировщика**: нормированный вектор — неподвижная точка
+отображения — шов fp32/bf16 есть политика
+точности, а не семантическое различие. -/
 theorem rms_idempotent (x : ℝ) (hx : 0 < x) :
     (x / Real.sqrt (x * x)) / Real.sqrt ((x / Real.sqrt (x * x)) * (x / Real.sqrt (x * x)))
       = x / Real.sqrt (x * x) := by
@@ -191,12 +191,12 @@ theorem rms_idempotent (x : ℝ) (hx : 0 < x) :
   rw [h1]
   norm_num
 
-/-- Arithmetic core of the keep_fp32 marker: an update
-δ < 2⁻⁸ keeps 1 + δ strictly below 1 + 2⁻⁸ (the half-step of
-the bf16 grid above 1.0). The bf16 ROUNDING itself is NOT
-modeled here — reading "rounds back to 1.0" from this
-theorem requires the external fact that bf16 rounds to the
-nearest grid point. -/
+/-- Арифметическое ядро маркера
+keep_fp32: обновление δ < 2⁻⁸ держит 1 +
+δ строго ниже 1 + 2⁻⁸ (половины шага сетки bf16 выше 1.0). Само
+ОКРУГЛЕНИЕ bf16 здесь НЕ моделируется — прочтение «округляется обратно к
+1.0» из этой теоремы требует внешнего факта: bf16 округляет к ближайшему
+узлу сетки. -/
 theorem bf16_frozen_update (delta : ℝ)
     (_hdelta : 0 < delta) (hdelta2 : delta < 2^(-8 : ℝ)) :
     -- the bf16 round of 1 + delta lands back at 1: the

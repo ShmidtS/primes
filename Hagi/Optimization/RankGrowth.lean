@@ -6,24 +6,24 @@ import Mathlib.Tactic
 
 
 /-!
-# Rank increment under orthogonal growth
+# Прирост ранга при ортогональном росте
 
-Formal core of "What Does Model Growth Really Add?
+Формальное ядро работы "What Does Model Growth Really Add?
 Functional Capacity Beyond Parameters" (arXiv:2607.14571):
-zero-gated function-preserving growth adds exactly `K` new
-functionally independent directions — formalized here as
-the rank increment of the stacked functional Jacobian under
-ORTHOGONAL transversality (the new directions are dormant:
-orthogonal to the old row space).
+рост с нулевым гейтом, сохраняющий функцию, добавляет ровно `K` новых
+функционально независимых направлений — здесь формализовано как
+прирост ранга у сложенного функционального якобиана при
+ОРТОГОНАЛЬНОЙ поперечности (новые направления дормантны:
+ортогональны старому пространству строк).
 
-`rank_orthogonal_growth`: if the `k` new rows are linearly
-independent and each is orthogonal to every old row, then
-the stacked matrix has rank exactly `rank M + k`.
+`rank_orthogonal_growth`: если `k` новых строк линейно
+независимы и каждая ортогональна всем старым строкам, то
+сложенная матрица имеет ранг ровно `rank M + k`.
 
-Decoupling moral (the paper's point, mirrored by the theorem
-shape): capacity (rank) grows while the old function (row
-space of M) is untouched — the increment is exact, not an
-inequality.
+Мораль о декомпозиции (главный тезис работы, отражённый
+в форме теоремы): capacity (ранг) растёт, а старая функция
+(пространство строк M) не тронута — прирост точный,
+а не неравенство.
 
 ## References
 
@@ -38,23 +38,23 @@ namespace Hagi.Optimization
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- The vertical stack of `M : Matrix m n ℝ` and `R : Matrix k n ℝ`
-as a matrix over `m ⊕ k` — the grown functional Jacobian. -/
+/-- Вертикальная стопка из `M : Matrix m n ℝ` и `R : Matrix k n ℝ`
+как матрица над `m ⊕ k` — выросший функциональный якобиан. -/
 def stackRows {k : Type*} [Fintype k] [DecidableEq k]
     (M : Matrix m n ℝ) (R : Matrix k n ℝ) : Matrix (m ⊕ k) n ℝ :=
   Matrix.of fun i c => Sum.elim (fun x => M x c) (fun y => R y c) i
 
-/-- The new directions are dormant: every new row is
-orthogonal to every old row (explicit dot product). -/
+/-- Новые направления дормантны: каждая новая строка
+ортогональна каждой старой строке (явное скалярное произведение). -/
 def OrthRows {k : Type*} [Fintype k]
     (M : Matrix m n ℝ) (R : Matrix k n ℝ) : Prop :=
   ∀ i j, ∑ c, M i c * R j c = 0
 
-/-- **Rank increment under orthogonal growth**: with
-`k` linearly independent new rows orthogonal to all old
-rows, the stacked Jacobian has rank EXACTLY
-`M.rank + k` — the capacity grows by the full number of
-added directions while the old row space is untouched. -/
+/-- **Прирост ранга при ортогональном росте**: при
+`k` линейно независимых новых строках, ортогональных всем старым
+строкам, сложенный якобиан имеет ранг РОВНО
+`M.rank + k` — capacity растёт на полное число
+добавленных направлений, а старое пространство строк не тронуто. -/
 theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
     (M : Matrix m n ℝ) (R : Matrix k n ℝ)
     (hind : LinearIndependent ℝ R.row)
@@ -142,21 +142,21 @@ theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
   linarith
 
 /-!
-## Growth directions are automatically safe
+## Направления роста автоматически безопасны
 
-Bridge between `rank_orthogonal_growth` (new dormant
-rows grow the functional capacity) and the SafeQP old-domain
-constraints: ANY update direction lying in the span of
-the new (old-gradient-orthogonal) directions interferes with
-EVERY protected old gradient by exactly zero — new capacity
-and old-function preservation are compatible by construction.
-Growth does not have to pay a safety budget.
+Мост между `rank_orthogonal_growth` (новые дормантные
+строки растят функциональную capacity) и ограничениями SafeQP
+на старые домены: ЛЮБОЕ направление обновления, лежащее в линейной
+оболочке новых (ортогональных старым градиентам) направлений,
+мешает КАЖДОМУ защищённому старому градиенту ровно на нуль —
+новая capacity и сохранение старой функции совместимы по построению.
+Росту не нужно платить бюджет безопасности.
 -/
 
-/-- If the `k` growth directions `u` are each orthogonal to
-every protected gradient `g i`, then every update `d` in
-their span satisfies all hard SafeQP constraints
-(`ε = 0`): zero interference with the old domains. -/
+/-- Если каждое из `k` направлений роста `u` ортогонально
+всем защищённым градиентам `g i`, то каждое обновление `d` из
+их линейной оболочки удовлетворяет всем жёстким ограничениям SafeQP
+(`ε = 0`): нулевое мешание старым доменам. -/
 theorem span_growth_zero_interference {α κ : Type*}
     [Fintype α] [Fintype κ]
     (g : α → (n → ℝ)) (u : κ → (n → ℝ))

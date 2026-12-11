@@ -6,77 +6,77 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# KLSBridge: dimension-free gradient noise from a Poincaré interface
+# KLSBridge: градиентный шум без зависимости от размерности из интерфейса Пуанкаре
 
-Source context: the KLS conjecture program (Kannan–Lovász–
-Simonovits; the Oct 2026 preprint arXiv:2610.01447v2 claims an
-O(1) bound for isotropic log-concave measures — not yet
-independently verified, and its constant is not taken here).
+Исходный контекст: программа исследований гипотезы KLS (Каннан–Ловас–
+Симоновиц; препринт октября 2026 г. arXiv:2610.01447v2 заявляет оценку
+O(1) для изотропных лог-вогнутых мер — она ещё независимо не проверена,
+и её константа здесь не берётся).
 
-**Honest interface, not an imported constant.** We formalize
-the *shape* of the result: a Poincaré-type hypothesis on the
-data distribution (hpoincare: every direction's variance of
-the per-sample gradient projection is bounded by C times the
-expected squared sensitivity), an operator-style Jacobian
-bound (hop), and we derive, with NO dimension-dependent
-factors:
+**Честный интерфейс, а не импортированная константа.** Мы формализуем
+*форму* результата: гипотезу типа Пуанкаре о
+распределении данных (hpoincare: в каждом направлении дисперсия
+проекции по-выборочного градиента ограничена C, умноженным на
+математическое ожидание квадрата чувствительности), оценку якобиана в
+операторном стиле (hop), и выводим, БЕЗ множителей, зависящих от
+размерности:
 
-* `gradCovBound`: for every direction a,
-  Var[⟪a, g(X)⟫] ≤ C·L²·‖a‖² — i.e. Cov(g) ⪯ C·L²·I in
-  quadratic-form sense.
-* `uncorrMeanVar`: for B uncorrelated copies, the second
-  moment of the average is the average of second moments
-  (the cross terms vanish — the varianceHalving mechanism).
-* `expQ_varEq`: the second central moment equals the
-  expQ-variance.
-* `klsBatchNoise`: combining both, the centered batch
-  projection satisfies the dimension-free noise bound
-  E[(⟪a, ĝ_B⟫ − E⟪a, ĝ_B⟫)²] ≤ C·L²·‖a‖²/B — the batch
-  gradient noise: data geometry → gradient variance → batch
-  noise, σ² ≲ C·L²/B.
-* `klsChebyshev`: P[|F| ≥ t] ≤ V/t² — the σ-link into SafeQP
-  robustness.
+* `gradCovBound`: для каждого направления a,
+  Var[⟪a, g(X)⟫] ≤ C·L²·‖a‖² — т.е. Cov(g) ⪯ C·L²·I в
+  смысле квадратичных форм.
+* `uncorrMeanVar`: для B некоррелированных копий второй
+  момент среднего равен среднему вторых моментов
+  (перекрёстные члены исчезают — механизм varianceHalving).
+* `expQ_varEq`: второй центральный момент равен
+  expQ-дисперсии.
+* `klsBatchNoise`: объединяя оба результата, центрированная проекция
+  батча удовлетворяет оценке шума без зависимости от размерности:
+  E[(⟪a, ĝ_B⟫ − E⟪a, ĝ_B⟫)²] ≤ C·L²·‖a‖²/B — батчный градиентный
+  шум: геометрия данных → дисперсия градиента → шум батча,
+  σ² ≲ C·L²/B.
+* `klsChebyshev`: P[|F| ≥ t] ≤ V/t² — σ-звено,
+  ведущее в устойчивость SafeQP.
 
-The log-concavity of real HAGI data is not claimed: the
-Poincaré property enters as an explicit hypothesis, exactly
-like the empirical `h_emp_` premises elsewhere in HAGI.
+Лог-вогнутость реальных данных HAGI не утверждается: свойство
+Пуанкаре входит как явная гипотеза, в точности как эмпирические посылки
+`h_emp_` в других местах HAGI.
 -/
 
 namespace Hagi.Probability
 
 open Finset
 
-/-- Expectation under a finite probability vector. -/
+/-- Математическое ожидание по конечному вектору вероятностей. -/
 def expQ {Ω : Type*} [Fintype Ω] (q : Ω → ℝ) (f : Ω → ℝ) : ℝ :=
   ∑ x, q x * f x
 
-/-- Squared norm of a direction. -/
+/-- Квадрат нормы направления. -/
 def sqN {n : ℕ} (a : Fin n → ℝ) : ℝ := ∑ i, (a i) ^ 2
 
-/-- Projection onto a direction. -/
+/-- Проекция на направление. -/
 def proj {n : ℕ} (a : Fin n → ℝ) (x : Fin n → ℝ) : ℝ := ∑ i, a i * x i
 
-/-- Directional variance of a gradient field. -/
+/-- Дисперсия по направлению для градиентного поля. -/
 def gradVar {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω] (q : Ω → ℝ)
     (g : Ω → Fin n → ℝ) (a : Fin n → ℝ) : ℝ :=
   expQ q (fun x => (proj a (g x)) ^ 2) - (expQ q (fun x => proj a (g x))) ^ 2
 
-/-- Expectation is monotone. -/
+/-- Математическое ожидание монотонно. -/
 theorem expQ_mono {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
     (h0 : ∀ x, 0 ≤ q x) (f g : Ω → ℝ) (h : ∀ x, f x ≤ g x) :
     expQ q f ≤ expQ q g := by
   unfold expQ
   exact Finset.sum_le_sum fun x _ => mul_le_mul_of_nonneg_left (h x) (h0 x)
 
-/-- **The direction-form covariance bound** (Cov ⪯ C·L²·I in
-quadratic-form sense): given a Poincaré-type hypothesis on the
-data distribution (every direction's projected variance is
-bounded by C times the expected squared sensitivity along that
-direction) and an operator-style sensitivity bound
-((sens a x)² ≤ L²·‖a‖² pointwise), the gradient variance in
-every direction is dimension-free: Var[⟪a, g(X)⟫] ≤ C·L²·‖a‖².
-The constant C is the interface constant — whatever an
-independently verified KLS/Poincaré theorem supplies. -/
+/-- **Оценка ковариации в форме по направлениям** (Cov ⪯ C·L²·I в
+смысле квадратичных форм): при гипотезе типа Пуанкаре о
+распределении данных (проекция дисперсии в каждом направлении
+ограничена C, умноженной на математическое ожидание квадрата
+чувствительности вдоль этого направления) и оценке
+чувствительности в операторном стиле ((sens a x)² ≤ L²·‖a‖² поточечно)
+дисперсия градиента в каждом направлении не зависит от размерности:
+Var[⟪a, g(X)⟫] ≤ C·L²·‖a‖². Константа C — константа интерфейса, та, которую
+даёт независимо проверенная теорема KLS/Пуанкаре. -/
 theorem gradCovBound {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     (q : Ω → ℝ) (hq0 : ∀ x, 0 ≤ q x) (hq1 : ∑ x, q x = 1)
     (g : Ω → Fin n → ℝ) (C L : ℝ) (hC : 0 ≤ C)
@@ -94,11 +94,11 @@ theorem gradCovBound {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     rw [← Finset.sum_mul, hq1, one_mul]
   rw [hconst, mul_assoc]
 
-/-- **Uncorrelated averaging**: for B pairwise uncorrelated
-copies on the same space, the second moment of the average is
-the average of the second moments divided by B² (the cross
-terms vanish — the varianceHalving mechanism in the
-correlation-free setting). -/
+/-- **Усреднение некоррелированных величин**: для B попарно
+некоррелированных копий на одном пространстве второй момент среднего равен
+среднему вторых моментов, делённому на B² (перекрёстные члены
+исчезают — механизм varianceHalving в отсутствие
+корреляции). -/
 theorem uncorrMeanVar {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
     {B : ℕ} (h : Fin B → Ω → ℝ)
     (huncorr : ∀ i j, i ≠ j → expQ q (fun x => h i x * h j x) = 0) :
@@ -156,8 +156,8 @@ theorem uncorrMeanVar {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
     exact Finset.sum_congr rfl fun x _ => by ring
   rw [hstep1, hstep2, hexp, hdiag]
 
-/-- Variance identity in expectation form: the second central
-moment equals the expQ-variance. -/
+/-- Тождество дисперсии в форме математического ожидания: второй
+центральный момент равен expQ-дисперсии. -/
 theorem expQ_varEq {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
     (hq1 : ∑ x, q x = 1) (F : Ω → ℝ) :
     expQ q (fun x => (F x - expQ q F) ^ 2)
@@ -185,13 +185,13 @@ theorem expQ_varEq {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
   rw [hsplit, hq1, one_mul, hm, hSm]
   ring
 
-/-- **The batch gradient-noise bound** (KLS → gradient
-variance → batch noise): given the Poincaré interface and the
-operator-style sensitivity bound, and B uncorrelated
-per-sample gradient fields, the batch-averaged gradient
-projection satisfies the dimension-free noise bound
-E[(⟪a, ĝ_B⟫ − E⟪a, ĝ_B⟫)²] ≤ C·L²·‖a‖²/B. Data geometry flows
-all the way to the SafeQP noise parameter: σ² ≲ C·L²/B. -/
+/-- **Оценка шума батча градиентов** (KLS → дисперсия
+градиента → шум батча): при интерфейсе Пуанкаре и оценке
+чувствительности в операторном стиле, а также B некоррелированных
+по-выборочных градиентных полях, проекция усреднённого по батчу
+градиента удовлетворяет оценке шума без зависимости от размерности
+E[(⟪a, ĝ_B⟫ − E⟪a, ĝ_B⟫)²] ≤ C·L²·‖a‖²/B. Геометрия данных проходит
+весь путь до шумового параметра SafeQP: σ² ≲ C·L²/B. -/
 theorem klsBatchNoise {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     (q : Ω → ℝ) (hq0 : ∀ x, 0 ≤ q x) (hq1 : ∑ x, q x = 1)
     (C L : ℝ) (hC : 0 ≤ C)
@@ -249,11 +249,11 @@ theorem klsBatchNoise {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   nlinarith [hsum]
 
-/-- **The SafeQP σ-link** (Chebyshev direction bound): if the
-centered batch projection has second moment ≤ V, then the
-deviation exceeds t in probability at most V/t² — the noise
-parameter of a robust SafeQP layer inherits the KLS chain:
-σ² ≲ C·L²/B per direction. -/
+/-- **σ-звено SafeQP** (оценка по Чебышёву в направлении): если
+второй момент центрированной батчной проекции ≤ V, то вероятность
+отклонения, превосходящего t, не превышает V/t² — шумовой параметр
+устойчивого слоя SafeQP наследует цепочку KLS:
+σ² ≲ C·L²/B на каждое направление. -/
 theorem klsChebyshev {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
     (hq0 : ∀ x, 0 ≤ q x) (V t : ℝ) (ht : 0 < t)
     (F : Ω → ℝ) (hV : expQ q (fun x => F x ^ 2) ≤ V) :

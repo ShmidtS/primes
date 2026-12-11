@@ -8,67 +8,67 @@ import Mathlib.Tactic
 set_option relaxedAutoImplicit false
 
 /-!
-# Full pipeline — the unified six-phase cycle
+# Полный пайплайн — единый шестифазный цикл
 
-The bench modes exercised the phases
-SEPARATELY (cert-ce, ef21-step, hadamard-tern, grow, grow-stop);
-no single certified trajectory ran the WHOLE lifecycle on one
-objective chain. This module adds the unified composition: ONE task
-passes six phases back to back — TRAIN, EF21 (in-step quantized
-compression), HADAMARD-TERN (measured-coherence gated ternary
-jump), GROW (block admission), MERGE (measured-δ branch merge),
-STOP (Ville anytime holdout stop) — as ONE `CertStepData` trace.
+Режимы бенча прорабатывали фазы
+РАЗДЕЛЬНО (cert-ce, ef21-step, hadamard-tern, grow, grow-stop);
+ни одна сертифицированная траектория не проходила ВЕСЬ жизненный цикл
+по одной цепочке целей. Модуль добавляет единую композицию: ОДНА задача
+проходит шесть фаз подряд — TRAIN, EF21 (квантованное сжатие внутри шага),
+HADAMARD-TERN (тернарный прыжок через гейт по измеренной когерентности),
+GROW (допуск блока), MERGE (слияние ветвей по измеренному δ),
+STOP (anytime-остановка Ville по holdout) — как ОДИН след `CertStepData`.
 
-## Coordination only — the mathematics lives in the components
+## Только координация — математика живёт в компонентах
 
-This module is the composition GLUE; every substantive leg is an
-EXISTING theorem, cited as the construction route:
+Этот модуль — КЛЕЙ композиции; каждый содержательный участок —
+СУЩЕСТВУЮЩАЯ теорема, цитируемая как маршрут конструкции:
 
-- **TRAIN** → `headStep` route: the adaptive-majorizer drop
-  `Hagi.Theory.AdaptiveMajorizer.adaptive_descent` (the bench face:
-  certified GD steps with η = 1/L, BlockSmooth).
-- **EF21** → `compress` route: the in-step identities
-  `Hagi.Theory.EF21InStep` (telescope, energy split; reject-hold
-  semantics `ef21_reject_hold`) on the fixed-scale quantizer.
-- **HADAMARD-TERN** → `compress` route: the measured gate
+- **TRAIN** → маршрут `headStep`: спуск через адаптивный мажорант
+  `Hagi.Theory.AdaptiveMajorizer.adaptive_descent` (лицо бенча:
+  сертифицированные шаги GD с η = 1/L, BlockSmooth).
+- **EF21** → маршрут `compress`: тождества внутри шага из
+  `Hagi.Theory.EF21InStep` (телескоп, расщепление энергии; семантика
+  reject-hold `ef21_reject_hold`) на квантователе фиксированного масштаба.
+- **HADAMARD-TERN** → маршрут `compress`: измеренный гейт
   `Hagi.Theory.HadamardIncoherence.hadamardRotateBenefits`
-  (rotate-if-measured-better) with the ternary jump criterion
-  (`Hagi.Theory.CertTernaryJump.ternary_hold_rejected` for holds).
-- **GROW** → `growBlock` route: the admission margin
+  (поворот, если измеренно лучше) с критерием тернарного прыжка
+  (`Hagi.Theory.CertTernaryJump.ternary_hold_rejected` для удержаний).
+- **GROW** → маршрут `growBlock`: запас допуска
   `Hagi.Theory.BlockAdmission.block_admission_sound` /
   `noBlockAdmissionWithoutMargin`.
-- **MERGE** → `compress` route: the measured-δ gate
+- **MERGE** → маршрут `compress`: гейт по измеренному δ
   `Hagi.Theory.NonlinearMerge.nonlinear_merge_bound` /
-  `merge_gate_meas` (`merge_unsafe_without_measurement` shows why
-  the measured residual is required).
-- **STOP** → `growBlock` route: the Ville stop
+  `merge_gate_meas` (`merge_unsafe_without_measurement` показывает, зачем
+  нужен измеренный остаток).
+- **STOP** → маршрут `growBlock`: остановка Ville
   `Hagi.Theory.AnytimeHoldoutStop.grow_stop_sound` /
-  `stop_blocks_admission` — the stop lives INSIDE the growth gate.
+  `stop_blocks_admission` — остановка живёт ВНУТРИ гейта роста.
 
-The cycle theorem consumed below is `certify_then_commit_sound`:
-rounds owned by gate kinds, commits carry certified ledger
-steps, holds are no-ops, the stop blocks commits.
+Теорема цикла, потребляемая ниже, — `certify_then_commit_sound`:
+раунды принадлежат владельцам-гейтам, коммиты несут сертифицированные шаги
+реестра, удержания — пустые действия, остановка блокирует коммиты.
 
-## Limits
+## Ограничения
 
-- **NEW here is only the glue**: the six-phase tag type, the route
-  map into the four gate owners, the T = 6 specialization of
-  `certify_then_commit_sound`, and the witness bridge
-  (`full_traj_drop_pos`) from the executable list-level checker
-  (`checkTrajectory`) to per-step drop positivity. No
-  component mathematics is restated.
-- **The route map is a TAG**, not a claim of component
-  re-derivation: the bench pipeline (`scripts/bench_bridge.py`,
-  `--mode full-pipeline`) discharges each phase's gate through its
-  cited component; the theory here only checks that a six-phase
-  cycle IS a certify-then-commit cycle.
-- **The bridge is list-level**: `checkTrajectory` checks the
-  reported readouts (positive drop, real descent, chained
-  objectives); it does not re-derive the probability premises of
-the stop — those remain premise-form.
+- **НОВО здесь только клей**: тип-метка шести фаз, карта маршрутов
+  в четыре владельца-гейта, специализация T = 6 теоремы
+  `certify_then_commit_sound` и мост свидетеля
+  (`full_traj_drop_pos`) от исполняемого списочного чекера
+  (`checkTrajectory`) к позитивности drop на каждом шаге. Математика
+  компонентов не пересказывается.
+- **Карта маршрутов — это МЕТКА**, а не утверждение о повторном выводе
+  компонент: пайплайн бенча (`scripts/bench_bridge.py`,
+  `--mode full-pipeline`) разряжает гейт каждой фазы через
+  цитируемый компонент; теория здесь лишь проверяет, что шестифазный
+  цикл ЕСТЬ цикл certify-then-commit.
+- **Мост — списочный**: `checkTrajectory` проверяет заявленные
+  показания (положительный drop, реальный спуск, сцепленные
+  цели); он заново не выводит вероятностные посылки остановки —
+  те остаются в форме посылок.
 
-Layer: Theory (7), like CertifyThenCommit — the module must see
-the cycle (7) and the Runtime checker (3).
+Слой: Theory (7), как CertifyThenCommit — модуль должен видеть
+цикл (7) и Runtime-чекер (3).
 -/
 
 open MeasureTheory
@@ -78,32 +78,32 @@ open Hagi.Runtime
 
 namespace Hagi.Theory.FullPipeline
 
-/-! ## The six phases and their gate routes -/
+/-! ## Шесть фаз и их маршруты к гейтам -/
 
-/-- The six phases of the unified full pipeline (bench
-`--mode full-pipeline`): certified training, EF21 in-step
-quantized compression, the coherence-gated ternary jump, growth
-block admission, the measured-δ branch merge, and the Ville
-anytime stop. -/
+/-- Шесть фаз единого полного пайплайна (бенч
+`--mode full-pipeline`): сертифицированное обучение, квантованное сжатие
+EF21 внутри шага, прыжок через гейт когерентности, допуск
+блока роста, слияние ветвей по измеренному δ и anytime-остановка
+Ville. -/
 inductive FullPipelinePhase where
-  /-- Certified training steps (headStep route). -/
+  /-- Сертифицированные шаги обучения (маршрут headStep). -/
   | train
-  /-- EF21 in-step quantized steps with error feedback. -/
+  /-- Шаги EF21 с квантованием внутри шага и обратной связью по ошибке. -/
   | ef21Step
-  /-- Coherence-gated ternary quantization jump. -/
+  /-- Тернарный прыжок квантования через гейт когерентности. -/
   | hadamardTern
-  /-- Growth block admission by the LCB margin. -/
+  /-- Допуск блока роста по запасу LCB. -/
   | grow
-  /-- Branch merge under the measured-δ gate. -/
+  /-- Слияние ветвей под гейтом измеренного δ. -/
   | merge
-  /-- Ville anytime holdout stop. -/
+  /-- Anytime-остановка Ville по holdout. -/
   | stop
 deriving Inhabited
-/-- The construction-route map from the six pipeline phases to the
-four gate owners. Each route names the component theorem
-family that discharges the phase's gate (see the module docstring
-for the citations); the map is a TAG — the cycle theorem below
-consumes only the `CertStep` interface. -/
+/-- Карта маршрутов конструкции от шести фаз пайплайна к четырём
+владельцам-гейтам. Каждый маршрут называет семейство теорем компонента,
+которое разряжает гейт фазы (ссылки см. в docstring модуля);
+карта — МЕТКА: теорема цикла ниже потребляет
+только интерфейс `CertStep`. -/
 def fullPhaseRoute : FullPipelinePhase → CTCRound
   | .train => .headStep
   | .ef21Step => .compress
@@ -112,11 +112,11 @@ def fullPhaseRoute : FullPipelinePhase → CTCRound
   | .merge => .compress
   | .stop => .growBlock
 
-/-- The canonical phase order of the unified pipeline: train,
-ef21, hadamard-tern, grow, merge, stop — one round per phase over
-a T = 6 horizon (the bench trace realizes each phase with at
-least one committed step or an honest hold). Realized as list
-lookup so no equation-compiler match lemmas are generated. -/
+/-- Канонический порядок фаз единого пайплайна: train,
+ef21, hadamard-tern, grow, merge, stop — один раунд на фазу на
+горизонте T = 6 (след бенча реализует каждую фазу хотя бы одним
+зафиксированным шагом или честным удержанием). Реализовано как поиск
+по списку, чтобы компилятор уравнений не порождал леммы сопоставления. -/
 def fullPhaseList : List FullPipelinePhase :=
   [.train, .ef21Step, .hadamardTern, .grow, .merge, .stop]
 
@@ -130,23 +130,23 @@ theorem fullPipelinePhases_eq_stop {i : Fin 6}
     (h : fullPipelinePhases i = .stop) : i = ⟨5, by omega⟩ := by
   fin_cases i <;> simp [fullPipelinePhases, fullPhaseList] at h ⊢
 
-/-! ## The compositional soundness theorem -/
+/-! ## Теорема композиционной корректности -/
 
 variable {S TaskId : Type}
 
-/-- **full_pipeline_sound**: a six-round certify-then-commit
-cycle whose rounds follow the canonical full-pipeline phase order
-(each round owned by the routed gate) inherits the complete
- end-to-end guarantee at the pipeline horizon: the objective
-telescopes against the committed drops, with probability ≥ 1 −
-δtotal no commit is false, the holdout risk grows by at most ε,
-the budget ledger balances, the budget stays nonnegative, the
-floors are kept — AND the terminal (stop) round is owned by the
-growth gate, the route through which the stop blocks every
-later commit. The whole content is the cited
-`certify_then_commit_sound` specialization; NEW is only the
-six-phase glue (`hkind` routing and the terminal-round
-consequence). -/
+/-- **full_pipeline_sound**: шестираундовый цикл certify-then-commit,
+раунды которого следуют каноническому порядку фаз полного пайплайна
+(каждый раунд принадлежит маршрутизированному гейту), наследует полную
+  сквозную гарантию на горизонте пайплайна: цель телескопируется
+по зафиксированным drop, с вероятностью ≥ 1 −
+δtotal ни один коммит не ложен, риск holdout растёт не более чем на ε,
+бюджетный реестр сходится, бюджет остаётся неотрицательным, нижние
+границы соблюдены — И терминальный раунд (stop) принадлежит гейту
+роста, маршруту, которым остановка блокирует каждый
+последующий коммит. Всё содержание — цитируемая специализация
+`certify_then_commit_sound`; НОВО только
+клей шести фаз (маршрутизация `hkind` и следствие для
+терминального раунда). -/
 theorem full_pipeline_sound {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId}
     (cyc : CertifyThenCommitCycle M obl 6)
@@ -178,10 +178,10 @@ theorem full_pipeline_sound {M : SystemMetrics S TaskId}
   rw [hkind ⟨5, by omega⟩]
   rfl
 
-/-- **Stop rounds of the full pipeline never commit** (
-coordination law specialized to the six-phase order): when the
-pipeline's stop-phase round fires its anytime holdout stop, that
-round HOLDS — no growth block, no ledger entry, no drop claim
+/-- **Раунды остановки полного пайплайна никогда не коммитят** (
+закон координации в специализации к шестифазному порядку): когда
+раунд стоп-фазы пайплайна запускает anytime-остановку по holdout, этот
+раунд УДЕРЖИВАЕТ — ни блока роста, ни записи в реестре, ни claim drop
 (`stop_never_commits`). -/
 theorem full_pipeline_stop_never_commits {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId}
@@ -190,16 +190,16 @@ theorem full_pipeline_stop_never_commits {M : SystemMetrics S TaskId}
     (hstop : cyc.stop i = true) : cyc.commit i = false :=
   stop_never_commits cyc i hstop
 
-/-! ## The witness bridge (checkTrajectory → drop positivity) -/
+/-! ## Мост свидетеля (checkTrajectory → позитивность drop) -/
 
-/-- **full_traj_drop_pos**: if the executable list-level checker
-accepts a trajectory witness (the bench emits ONE
-`CertStepData` trace for the whole six-phase cycle), then EVERY
-step of the trace has a positive declared drop — the machine-
-checked reason a broken phase (an inflated or non-positive drop)
-can never ride the unified trajectory. This is the bridge from
-`checkTrajectory` to the per-round positivity
-ledger consumes. -/
+/-- **full_traj_drop_pos**: если исполняемый списочный чекер
+принимает свидетеля траектории (бенч выдаёт ОДИН след
+`CertStepData` на весь шестифазный цикл), то КАЖДЫЙ шаг следа
+имеет положительный заявленный drop — машинно-проверенная причина,
+почему сломанная фаза (раздутый или неположительный drop)
+никогда не может проехать по единой траектории. Это мост от
+`checkTrajectory` к позитивности на раунд, которую потребляет
+реестр. -/
 theorem full_traj_drop_pos (start : ℚ)
     (ds : List Hagi.Runtime.CertStepData)
     (h : Hagi.Runtime.checkTrajectory start ds = true)
@@ -210,59 +210,59 @@ theorem full_traj_drop_pos (start : ℚ)
 
 end Hagi.Theory.FullPipeline
 
-/-! ## TrunkTrain — trunk-loop certification glue (ns Hagi.Theory.TrunkTrain preserved) -/
+/-! ## TrunkTrain — клей сертификации цикла ствола (ns Hagi.Theory.TrunkTrain сохранён) -/
 
 set_option relaxedAutoImplicit false
 
 /-!
-# Trunk training — certified joint trunk+head steps
+# Обучение ствола — сертифицированные совместные шаги ствол+голова
 
-Every bench mode trained a LINEAR
-head on a frozen carrier; the joint theory
-(`Hagi.Training.JointTrunkHead`) had no executable Python face.
-This module adds the trunk-training bench (`scripts/bench_bridge.py`,
-`--mode trunk-train`): a NON-LINEAR trunk — an L1-denominator
-rational RMSNorm surrogate (true RMSNorm divides by an irrational
-√; the surrogate x/(|x|+ε) is Fraction-exact, stated in the docstring in
-the bench), a linear W1, ReLU, a linear W2 — trained JOINTLY with
-the linear head by certified steps.
+Каждый режим бенча обучал ЛИНЕЙНУЮ голову на
+замороженном носителе; совместная теория
+(`Hagi.Training.JointTrunkHead`) не имела исполняемого лица на Python.
+Модуль добавляет бенч обучения ствола (`scripts/bench_bridge.py`,
+`--mode trunk-train`): НЕЛИНЕЙНЫЙ ствол — рациональный суррогат RMSNorm
+со знаменателем L1 (истинный RMSNorm делит на иррациональное
+√; суррогат x/(|x|+ε) точен в Fraction, сказано в docstring
+бенча), линейный W1, ReLU, линейный W2 — обучаемый СОВМЕСТНО с
+линейной головой сертифицированными шагами.
 
-## Coordination only — the mathematics lives in the components
+## Только координация — математика живёт в компонентах
 
-This module is composition GLUE (the `FullPipeline` pattern);
-every substantive leg is an EXISTING theorem, cited as the
-construction route:
+Этот модуль — КЛЕЙ композиции (паттерн `FullPipeline`);
+каждый содержательный участок — СУЩЕСТВУЮЩАЯ теорема, цитируемая как
+маршрут конструкции:
 
-- **JOINT step** → `headStep` route: the joint majorizer
+- **СОВМЕСТНЫЙ шаг** → маршрут `headStep`: совместная мажоранта
   `Hagi.Training.JointTrunkHead.joint_head_trunk_step_le`
-  (CE ≤ CE − 2A²/R² + 2·HL·dd) with the parametric lip atoms
-  (`rms_gain_param_disp`, `mlp_param_lip`) and the strict-commit
-  criterion `joint_step_commit_strict` (2·HL·dd < 2A²/R²).
-- **HEAD finetune** → `headStep` route: the adaptive-majorizer
-  drop (`Hagi.Theory.AdaptiveMajorizer.adaptive_descent`), as in
- TRAIN.
+  (CE ≤ CE − 2A²/R² + 2·HL·dd) с параметрическими атомами липшица
+  (`rms_gain_param_disp`, `mlp_param_lip`) и критерием строгого коммита
+  `joint_step_commit_strict` (2·HL·dd < 2A²/R²).
+- **Дообучение ГОЛОВЫ** → маршрут `headStep`: спуск через
+  адаптивный мажорант (`Hagi.Theory.AdaptiveMajorizer.adaptive_descent`),
+  как в TRAIN.
 
-## Limits
+## Ограничения
 
-- The bench step is a finite-difference-direction grid-snapped
-  trial; NO 2A²/R² descent is claimed for it. The LIVE guarantee
-  is per-step MEASURED descent (drop = obj − obj' > 0 computed
-  exactly in `Fraction`s on the actual parameters) with guarded
-  rollback (drop ≤ 0 ⇒ HOLD, parameters restored)
-  hold semantics. A, R, dd are telemetry; the strict-commit
-  criterion is advisory. The commit criterion consumed by the
-  cycle is the realized drop > 0, exactly as in
+- Шаг бенча — проба по конечным разностям, прижатая к сетке;
+  спуск 2A²/R² для него НЕ утверждается. ЖИВАЯ гарантия —
+  ИЗМЕРЕННЫЙ спуск на шаг (drop = obj − obj' > 0, вычисленный точно
+  в `Fraction` на фактических параметрах) с охраняемым откатом
+  (drop ≤ 0 ⇒ HOLD, параметры восстановлены) — семантика
+  удержания. A, R, dd — телеметрия; критерий строгого коммита
+  рекомендателен. Критерий коммита, потребляемый циклом, —
+  реализованный drop > 0, ровно как в
   `Hagi.Theory.CertifyThenCommit.commit_drop_checked`.
-- `trunkPhaseRoute` is a TAG, not a claim of component
-  re-derivation; the route map only checks that a two-phase trunk
-  cycle IS a certify-then-commit cycle.
-- `trunk_traj_drop_pos` is the list-level bridge from the
-  executable checker (`checkTrajectory`) to per-step drop
-  positivity — the same pattern as `full_traj_drop_pos`;
-  it does not re-derive the probability premises of the stop.
+- `trunkPhaseRoute` — МЕТКА, а не утверждение о повторном выводе
+  компонент; карта маршрутов лишь проверяет, что двухфазный цикл
+  ствола ЕСТЬ цикл certify-then-commit.
+- `trunk_traj_drop_pos` — списочный мост от исполняемого чекера
+  (`checkTrajectory`) к позитивности drop на каждом шаге — тот же
+  паттерн, что `full_traj_drop_pos`; вероятностные посылки остановки
+  он заново не выводит.
 
-Layer: Theory (7), like FullPipeline — the module must see
-the cycle (7) and the Runtime checker (3).
+Слой: Theory (7), как FullPipeline — модуль должен видеть
+цикл (7) и Runtime-чекер (3).
 -/
 
 open MeasureTheory
@@ -272,56 +272,56 @@ open Hagi.Runtime
 
 namespace Hagi.Theory.TrunkTrain
 
-/-! ## The trunk phases and their gate routes -/
+/-! ## Фазы ствола и их маршруты к гейтам -/
 
-/-- The two phases of the trunk-training bench
-(`--mode trunk-train`): the certified JOINT trunk+head step and the
-certified head finetune on the frozen trunk. -/
+/-- Две фазы бенча обучения ствола
+(`--mode trunk-train`): сертифицированный СОВМЕСТНЫЙ шаг ствол+голова и
+сертифицированное дообучение головы на замороженном стволе. -/
 inductive TrunkTrainPhase where
-  /-- Joint trunk+head step (`joint_head_trunk_step_le`
-  route; the bench admits it by the measured drop with guarded
-  rollback). -/
+  /-- СОВМЕСТНЫЙ шаг ствол+голова (маршрут `joint_head_trunk_step_le`;
+  бенч допускает его по измеренному drop с охраняемым
+  откатом). -/
   | jointStep
-  /-- Head finetune step on the frozen trunk
-  (adaptive-majorizer headStep route, as TRAIN). -/
+  /-- Шаг дообучения головы на замороженном стволе
+  (маршрут headStep через адаптивный мажорант, как TRAIN). -/
   | headFinetune
 deriving Inhabited
 
-/-- The construction-route map from the trunk phases to the
-gate owners. Both routes are owned by the head gate: the joint
-step IS a certified head safe-step plus the measured trunk
-displacement damage (the additive majorizer), and the head
-finetune is the plain head step. The map is a TAG — the
-cycle theorem below consumes only the `CertStep` interface. -/
+/-- Карта маршрутов конструкции от фаз ствола к
+владельцам-гейтам. Оба маршрута принадлежат гейту головы: совместный
+шаг ЕСТЬ сертифицированный безопасный шаг головы плюс измеренное
+повреждение от смещения ствола (аддитивная мажоранта), а дообучение
+головы — обычный шаг головы. Карта — МЕТКА: теорема цикла ниже
+потребляет только интерфейс `CertStep`. -/
 def trunkPhaseRoute : TrunkTrainPhase → CTCRound
   | .jointStep => .headStep
   | .headFinetune => .headStep
 
-/-- The canonical phase order of the trunk-training cycle: a joint
-step followed by a head finetune over a T = 2 horizon (the bench
-trace realizes each phase with committed measured-descent steps;
-holds are honest no-ops). -/
+/-- Канонический порядок фаз цикла обучения ствола: совместный
+шаг, затем дообучение головы на горизонте T = 2 (след бенча
+реализует каждую фазу зафиксированными шагами измеренного спуска;
+удержания — честные пустые действия). -/
 def trunkPhaseList : List TrunkTrainPhase := [.jointStep, .headFinetune]
 
 def trunkPipelinePhases : Fin 2 → TrunkTrainPhase :=
   fun i => trunkPhaseList.getD i.val default
 
-/-! ## The compositional soundness theorem -/
+/-! ## Теорема композиционной корректности -/
 
 variable {S TaskId : Type}
 
-/-- **trunk_cycle_sound**: a two-round certify-then-commit
-cycle whose rounds follow the canonical trunk-training phase order
-(each round owned by the routed gate) inherits the complete
- end-to-end guarantee at the trunk-cycle horizon: the objective
-telescopes against the committed drops, with probability ≥ 1 −
-δtotal no commit is false, the holdout risk grows by at most ε,
-the budget ledger balances, the budget stays nonnegative, the
-floors are kept — AND both rounds are owned by the head gate, the
-route through which the joint step and the finetune
-discharge their certified drops. The whole content is the cited
-`certify_then_commit_sound` specialization; NEW is only the
-two-phase glue (`hkind` routing). -/
+/-- **trunk_cycle_sound**: двухраундовый цикл certify-then-commit,
+раунды которого следуют каноническому порядку фаз обучения ствола
+(каждый раунд принадлежит маршрутизированному гейту), наследует полную
+  сквозную гарантию на горизонте цикла ствола: цель телескопируется
+по зафиксированным drop, с вероятностью ≥ 1 −
+δtotal ни один коммит не ложен, риск holdout растёт не более чем на ε,
+бюджетный реестр сходится, бюджет остаётся неотрицательным, нижние
+границы соблюдены — И оба раунда принадлежат гейту головы, маршруту,
+которым совместный шаг и дообучение разряжают
+свои сертифицированные drop. Всё содержание — цитируемая специализация
+`certify_then_commit_sound`; НОВО только клей
+двух фаз (маршрутизация `hkind`). -/
 theorem trunk_cycle_sound {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId}
     (cyc : CertifyThenCommitCycle M obl 2)
@@ -354,16 +354,16 @@ theorem trunk_cycle_sound {M : SystemMetrics S TaskId}
   rw [hkind i]
   cases h : trunkPipelinePhases i <;> rfl
 
-/-! ## The witness bridge (checkTrajectory → drop positivity) -/
+/-! ## Мост свидетеля (checkTrajectory → позитивность drop) -/
 
-/-- **trunk_traj_drop_pos**: if the executable list-level checker
-accepts a trunk-training trajectory witness (the bench emits
-ONE `CertStepData` trace for the joint cycle), then EVERY step of
-the trace has a positive declared drop — the machine-checked
-reason a non-certified trunk step (an inflated or non-positive
-drop) can never ride the trunk trajectory. This is the bridge from
-`checkTrajectory` to the per-round positivity
-ledger consumes; the same pattern as `full_traj_drop_pos`. -/
+/-- **trunk_traj_drop_pos**: если исполняемый списочный чекер
+принимает свидетеля траектории обучения ствола (бенч выдаёт
+ОДИН след `CertStepData` на совместный цикл), то КАЖДЫЙ шаг
+следа имеет положительный заявленный drop — машинно-проверенная
+причина, почему несертифицированный шаг ствола (раздутый или
+неположительный drop) никогда не может проехать по траектории ствола.
+Это мост от `checkTrajectory` к позитивности на раунд, которую
+потребляет реестр; тот же паттерн, что `full_traj_drop_pos`. -/
 theorem trunk_traj_drop_pos (start : ℚ)
     (ds : List Hagi.Runtime.CertStepData)
     (h : Hagi.Runtime.checkTrajectory start ds = true)

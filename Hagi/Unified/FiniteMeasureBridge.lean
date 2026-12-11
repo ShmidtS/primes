@@ -5,44 +5,44 @@ import Hagi.Probability.Freedman
 import Hagi.Unified.AnytimeMartingale
 
 /-!
-# Finite-PMF ↔ MeasureTheory bridge
+# Мост между конечными PMF и MeasureTheory
 
-The library spoke in two unconnected probabilistic
-languages. Tower 1: finite sums — the `pmfMean` machine
-(`Hagi.Probability.FreedmanTwoSided`, Freedman/Azuma-style
-concentration over finite PMF laws). Tower 2: measure
-theory — `Mathlib.Supermartingale`, Ville inequalities and
-e-process budgets (`Hagi.Unified.AnytimeMartingale`,
-`Hagi.Contracts.VilleMonitor`). This module is the one-way
-glue between them.
+Библиотека говорила на двух несвязанных вероятностных
+языках. Башня 1: конечные суммы — механизм `pmfMean`
+(`Hagi.Probability.FreedmanTwoSided`, концентрация в стиле
+Фридмана/Азумы на конечных PMF-законах). Башня 2: теория меры —
+`Mathlib.Supermartingale`, неравенства Вилля и бюджеты
+e-процессов (`Hagi.Unified.AnytimeMartingale`,
+`Hagi.Contracts.VilleMonitor`). Этот модуль — односторонний клей
+между ними.
 
-Layer note: the module lives in `Hagi/Unified` (layer 6, the
-merge layer) because the bridge consumes the Ville engine of
-`Hagi.Unified.AnytimeMartingale`; `Hagi/Probability` (layer 2)
-may not import upward.
+Замечание о слоях: модуль лежит в `Hagi/Unified` (слой 6, слой
+слияния), потому что мост потребляет механизм Вилля из
+`Hagi.Unified.AnytimeMartingale`; `Hagi/Probability` (слой 2)
+не может импортировать вверх.
 
-Contents (in bridge order):
+Содержание (в порядке моста):
 
-* `Hagi.Probability.pmfMean_eq_integral` — the embedding glue:
-  a `pmfMean` (finite weighted sum) is exactly the Bochner
-  integral against the canonical measure `PMF.toMeasure`
-  (via `PMF.integral_eq_sum`).
-* `Hagi.Probability.integrable_toMeasure_of_fintype` — every
-  real function on a finite type is integrable against a PMF
-  measure (boundedness by a finite sum).
+* `Hagi.Probability.pmfMean_eq_integral` — клей вложения:
+  `pmfMean` (конечная взвешенная сумма) — это в точности интеграл
+  Бохнера по канонической мере `PMF.toMeasure`
+  (через `PMF.integral_eq_sum`).
+* `Hagi.Probability.integrable_toMeasure_of_fintype` — всякая
+  вещественная функция на конечном типе интегрируема по мере PMF
+  (ограниченность конечной суммой).
 * `Hagi.Unified.supermartingale_of_pmfMean_nonincreasing` —
-  a process with `pmfMean`-monotone conditional expectations
-  (stated as indicator sums over measurable sets, tower-1
-  vocabulary) is a `Mathlib.Supermartingale` after embedding.
-* `Hagi.Unified.pmfMean_anytime_false_alarm` — the consumed
-  bridge: Ville's anytime false-alarm bound of tower 2
-  (`ville_anytime_false_alarm`) applied to a pure tower-1
-  `pmfMean` process. Concentration facts proved with
-  `pmfMean` acquire an anytime-valid form through this gate.
+  процесс с `pmfMean`-монотонными условными математическими ожиданиями
+  (выраженными как суммы индикаторов по измеримым множествам, словарём
+  башни 1) после вложения является `Mathlib.Supermartingale`.
+* `Hagi.Unified.pmfMean_anytime_false_alarm` — потребляемый
+  мост: anytime-оценка Вилля ложной тревоги из башни 2
+  (`ville_anytime_false_alarm`), применённая к чистому `pmfMean`-процессу
+  башни 1. Факты концентрации, доказанные через `pmfMean`,
+  приобретают anytime-валидную форму через этот гейт.
 
-Pins: only finite measures (`PMF` over a `Fintype`);
-no densities, no continuous time, no `condExp`-level
-conditional-expectation API on the tower-1 side.
+Ограничения: только конечные меры (`PMF` над `Fintype`);
+нет плотностей, нет непрерывного времени, нет API условных ожиданий
+уровня `condExp` на стороне башни 1.
 -/
 
 open MeasureTheory PMF ProbabilityTheory Finset
@@ -55,17 +55,17 @@ section Glue
 variable {α : Type*} [Fintype α] [MeasurableSpace α]
   [MeasurableSingletonClass α]
 
-/-- Bridge glue: the finite-sum expectation `pmfMean` of tower 1
-is the integral against the canonical `PMF.toMeasure` of
-tower 2. Specialized transport of `PMF.integral_eq_sum`. -/
+/-- Связующий клей моста: ожидание `pmfMean` в виде конечной суммы из
+башни 1 — это интеграл по канонической мере `PMF.toMeasure` из
+башни 2. Специализированный перенос `PMF.integral_eq_sum`. -/
 theorem pmfMean_eq_integral (p : PMF α) (f : α → ℝ) :
     pmfMean p f = ∫ a, f a ∂(p.toMeasure) := by
   simp only [pmfMean, PMF.integral_eq_sum, smul_eq_mul]
 
 omit [MeasurableSingletonClass α] in
-/-- Every real function on a finite type is integrable against a
-PMF measure: `‖f‖₊` is dominated by the finite sum
-`∑ b, ‖f b‖₊ < ⊤`, and the measure is a probability. -/
+/-- Всякая вещественная функция на конечном типе интегрируема по
+мере PMF: `‖f‖₊` мажорируется конечной суммой
+`∑ b, ‖f b‖₊ < ⊤`, а мера является вероятностной. -/
 theorem integrable_toMeasure_of_fintype (p : PMF α) (f : α → ℝ)
     (hf : Measurable f) : Integrable f p.toMeasure := by
   refine ⟨hf.aestronglyMeasurable, ?_⟩
@@ -89,16 +89,16 @@ end Hagi.Probability
 
 namespace Hagi.Unified
 
-/-! ## Tower-1 processes as tower-2 supermartingales -/
+/-! ## Процессы башни 1 как супермартингалы башни 2 -/
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} [Fintype Ω]
   [MeasurableSingletonClass Ω] {𝒢 : Filtration ℕ m0} {f : ℕ → Ω → ℝ}
 
-/-- The bridge proper: a process whose *conditional expectations are
-pmfMean-monotone* — tower-1 style, expressed as indicator sums over
-measurable sets, no `condExp` — is a Mathlib `Supermartingale` after
-the embedding `p.toMeasure`. Adaptedness supplies integrability on
-the finite type. -/
+/-- Сам мост: процесс, чьи *условные ожидания монотонны по
+pmfMean* — в стиле башни 1, выраженные как суммы индикаторов по
+измеримым множествам, без `condExp`, — является `Supermartingale`
+по Mathlib после вложения `p.toMeasure`. Согласованность с
+фильтрацией даёт интегрируемость на конечном типе. -/
 theorem supermartingale_of_pmfMean_nonincreasing (p : PMF Ω)
     (hadp : StronglyAdapted 𝒢 f)
     (hmono : ∀ i (s : Set Ω), MeasurableSet[𝒢 i] s →
@@ -126,13 +126,13 @@ theorem supermartingale_of_pmfMean_nonincreasing (p : PMF Ω)
     rw [hA, hB, hC, hD]
     exact hmono i s hs
 
-/-- Consumed bridge: Ville's anytime false-alarm bound (tower 2,
-`ville_anytime_false_alarm`) instantiated for a tower-1 `pmfMean`
-process. Every hypothesis is a `pmfMean` statement: nonnegativity,
-indicator-conditional monotonicity, and the budget
-`pmfMean p (f 0) ≤ 1`; the conclusion bounds the crossing
-probability of the embedded measure. A `pmfMean`-proved e-process
-therefore gets an anytime-valid false-alarm guarantee. -/
+/-- Потребляемый мост: вневременная оценка ложной тревоги Вилля (башня 2,
+`ville_anytime_false_alarm`), инстанцированная для процесса `pmfMean`
+башни 1. Каждая посылка — утверждение о `pmfMean`: неотрицательность,
+монотонность по индикаторному условному ожиданию и бюджет
+`pmfMean p (f 0) ≤ 1`; заключение оценивает вероятность пересечения для
+вложенной меры. e-Процесс, доказанный через `pmfMean`, получает гарантию
+ложной тревоги, верную в любой момент времени. -/
 theorem pmfMean_anytime_false_alarm (p : PMF Ω) {δ : ℝ} (hδ : 0 < δ)
     (hadp : StronglyAdapted 𝒢 f) (hnn : ∀ i, 0 ≤ f i)
     (hmono : ∀ i (s : Set Ω), MeasurableSet[𝒢 i] s →

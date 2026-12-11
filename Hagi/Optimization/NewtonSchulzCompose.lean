@@ -41,7 +41,7 @@ theorem compose_cert {α : Type*} [LE α] (C : Chain α) : ∀ K x, C.lo 0 ≤ x
       obtain ⟨a, b⟩ := ih x h1 h2
       exact C.step K (iter C K x) a b
 
-/-- Purely monotone step (Q >= 0 on all of [lo, hi], left of the parabola vertex). -/
+/-- Чисто монотонный шаг (Q >= 0 на всём [lo, hi], левее вершины параболы). -/
 theorem polar_express_step_bound_up_left (a b c lo hi BL BH : ℝ)
     (hc : 0 ≤ c) (hlo : 0 ≤ lo) (hleh : lo ≤ hi)
     (hv : 3 * b + 10 * c * (hi * hi) ≤ 0) (hQ : 0 ≤ polarQ a b c (hi * hi))
@@ -55,7 +55,7 @@ theorem polar_express_step_bound_up_left (a b c lo hi BL BH : ℝ)
   exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
          le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
 
-/-- Purely monotone step (Q >= 0 on all of [lo, hi], right of the parabola vertex). -/
+/-- Чисто монотонный шаг (Q >= 0 на всём [lo, hi], правее вершины параболы). -/
 theorem polar_express_step_bound_up_right (a b c lo hi BL BH : ℝ)
     (hc : 0 ≤ c) (hlo : 0 ≤ lo) (hleh : lo ≤ hi)
     (hv : 0 ≤ 3 * b + 10 * c * (lo * lo)) (hQ : 0 ≤ polarQ a b c (lo * lo))
@@ -68,7 +68,7 @@ theorem polar_express_step_bound_up_right (a b c lo hi BL BH : ℝ)
   exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
          le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
 
-/-- Purely monotone step when `9b² ≤ 20ac` (Q >= 0 everywhere, no critical points). -/
+/-- Чисто монотонный шаг при `9b² ≤ 20ac` (Q >= 0 всюду, нет критических точек). -/
 theorem polar_express_step_bound_disc_nonpos (a b c lo hi BL BH : ℝ)
     (hc : 0 < c) (hdisc : 9 * b ^ 2 ≤ 20 * a * c) (hleh : lo ≤ hi)
     (hn : BL ≤ p5 a b c lo) (hx : p5 a b c hi ≤ BH)
@@ -86,7 +86,7 @@ theorem polar_express_step_bound_disc_nonpos (a b c lo hi BL BH : ℝ)
   exact ⟨le_trans hn (hmono ⟨le_refl lo, hleh⟩ ⟨hxlo, hxhi⟩ hxlo),
          le_trans (hmono ⟨hxlo, hxhi⟩ ⟨hleh, le_refl hi⟩ hxhi) hx⟩
 
-/-- Step `DOWN -> gap G2 -> UP` (when `lo` is already right of the first root). -/
+/-- Шаг `DOWN -> gap G2 -> UP` (когда `lo` уже правее первого корня). -/
 theorem polar_express_step_bound_down_up (a b c lo hi e2 d1 BL BH : ℝ)
     (ha : 0 ≤ a) (hb : b ≤ 0) (hc : 0 ≤ c) (hlo : 0 ≤ lo)
     (hg0 : lo ≤ e2) (hg1 : e2 ≤ d1) (hg2 : d1 ≤ hi)
@@ -116,7 +116,7 @@ theorem polar_express_step_bound_down_up (a b c lo hi e2 d1 BL BH : ℝ)
            le_trans (hmono ⟨le_of_lt hxG2, hxhi⟩ ⟨hg2, le_refl hi⟩ hxhi) hx2⟩
 
 
-/-- Sequential composition of `p5` polynomials over a list of `(a, b, c)`. -/
+/-- Последовательная композиция многочленов `p5` по списку `(a, b, c)`. -/
 def p5Chain : List (ℝ × ℝ × ℝ) → ℝ → ℝ
   | [], x => x
   | (a, b, c) :: rest, x => p5Chain rest (p5 a b c x)
@@ -135,11 +135,11 @@ theorem p5Chain_append (s₁ s₂ : List (ℝ × ℝ × ℝ)) (x : ℝ) :
       simp only [List.cons_append, p5Chain_cons]
       exact ih (p5 a b c x)
 
-/-- Per-step interval certificate for one polynomial `p5 a b c`. -/
+/-- Пошаговый интервальный сертификат для одного многочлена `p5 a b c`. -/
 def PolarStepCert (a b c lo hi BL BH : ℝ) : Prop :=
   ∀ {x : ℝ}, lo ≤ x → x ≤ hi → BL ≤ p5 a b c x ∧ p5 a b c x ≤ BH
 
-/-- Inductive certificate chain: maps `[lo, hi]` into `[BL, BH]`. -/
+/-- Индуктивная цепочка сертификатов: переводит `[lo, hi]` в `[BL, BH]`. -/
 inductive PolarChainCert : ℝ → ℝ → List (ℝ × ℝ × ℝ) → ℝ → ℝ → Prop where
   | nil {lo hi BL BH : ℝ} (hlo : BL ≤ lo) (hhi : hi ≤ BH) : PolarChainCert lo hi [] BL BH
   | cons {a b c lo hi midL midH BL BH : ℝ} {rest : List (ℝ × ℝ × ℝ)}
@@ -178,8 +178,8 @@ theorem polar_chain_union {lo mid hi BL BH : ℝ} {s : List (ℝ × ℝ × ℝ)}
   · exact h₁ hx1 hxm
   · exact h₂ (le_of_lt (lt_of_not_ge hxm)) hx2
 
-/-- **Main composition theorem**: any chain of certified `p5` steps maps `[lo, hi]`
-into `[BL, BH]`. -/
+/-- **Основная теорема композиции**: любая цепочка сертифицированных шагов `p5`
+переводит `[lo, hi]` в `[BL, BH]`. -/
 theorem polar_express_compose_cert {lo hi BL BH : ℝ} {steps : List (ℝ × ℝ × ℝ)}
     (hcert : PolarChainCert lo hi steps BL BH) {x : ℝ} (hx1 : lo ≤ x) (hx2 : x ≤ hi) :
     BL ≤ p5Chain steps x ∧ p5Chain steps x ≤ BH := by
@@ -189,7 +189,7 @@ theorem polar_express_compose_cert {lo hi BL BH : ℝ} {steps : List (ℝ × ℝ
       have hm := hstep hx1 hx2
       exact ih hm.1 hm.2
 
-/-- Concatenation of two certified chain segments. -/
+/-- Конкатенация двух сертифицированных сегментов цепочки. -/
 theorem PolarChainCert.append {lo hi mL mH BL BH : ℝ} {s₁ s₂ : List (ℝ × ℝ × ℝ)}
     (h₁ : PolarChainCert lo hi s₁ mL mH) (h₂ : PolarChainCert mL mH s₂ BL BH) :
     PolarChainCert lo hi (s₁ ++ s₂) BL BH := by
@@ -201,7 +201,7 @@ theorem PolarChainCert.append {lo hi mL mH BL BH : ℝ} {s₁ s₂ : List (ℝ �
           refine .cons (fun hx1 hx2 => hstep (le_trans hlo hx1) (le_trans hx2 hhi)) hrest
   | cons hstep _ ih => exact .cons hstep (ih h₂)
 
-/-- Repeating one step `k` times inside an invariant box `[lo, hi]`. -/
+/-- Повторение одного шага `k` раз внутри инвариантного бокса `[lo, hi]`. -/
 theorem polar_express_iterate_invariant {a b c lo hi : ℝ}
     (hstep : PolarStepCert a b c lo hi lo hi)
     (k : ℕ) {x : ℝ} (hx1 : lo ≤ x) (hx2 : x ≤ hi) :
@@ -228,26 +228,26 @@ theorem PolarChainCert.replicate_invariant {a b c lo hi : ℝ}
 
 open Matrix
 
-/-- Rectangular PolarExpress-3mm for a matrix of any shape `m × n`. -/
+/-- Прямоугольный PolarExpress-3mm для матрицы любой формы `m × n`. -/
 theorem polar_3mm_rect_eq {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
     X * Xᵀ * (X * Xᵀ * X) = X * (Xᵀ * X) * (Xᵀ * X) := by
   simp only [Matrix.mul_assoc]
 
-/-- Left Gram factorization without dimension restrictions. -/
+/-- Факторизация через левый грамм без ограничений на размерность. -/
 theorem polar_3mm_rect_gram_left {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
     (X * Xᵀ) * (X * Xᵀ) * X = X * (Xᵀ * X) * (Xᵀ * X) := by
   simp only [Matrix.mul_assoc]
 
-/-- Right Gram factorization. -/
+/-- Факторизация через правый грамм. -/
 theorem polar_3mm_rect_gram_right {m n : Type*} [Fintype m] [Fintype n] (X : Matrix m n ℝ) :
     (Xᵀ * X) * (Xᵀ * X) = Xᵀ * (X * Xᵀ) * X := by
   simp only [Matrix.mul_assoc]
 
-/-- Matrix step polynomial on `Matrix m n ℝ`. -/
+/-- Многочлен матричного шага на `Matrix m n ℝ`. -/
 def p5Mat {m n : Type*} [Fintype m] [Fintype n] (a b c : ℝ) (X : Matrix m n ℝ) : Matrix m n ℝ :=
   a • X + b • (X * (Xᵀ * X)) + c • (X * (Xᵀ * X) * (Xᵀ * X))
 
-/-- Left Gram form `P_L * X` with `P_L = aI + b(XXᵀ) + c(XXᵀ)²` (`m×m`, best for `m ≤ n`). -/
+/-- Левая грамм-форма `P_L * X`, где `P_L = aI + b(XXᵀ) + c(XXᵀ)²` (`m×m`, лучше при `m ≤ n`). -/
 theorem p5Mat_eq_left_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
     (a b c : ℝ) (X : Matrix m n ℝ) :
     p5Mat a b c X =
@@ -255,7 +255,7 @@ theorem p5Mat_eq_left_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
   unfold p5Mat
   simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_assoc]
 
-/-- Right Gram form `X * P_R` with `P_R = aI + b(XᵀX) + c(XᵀX)²` (`n×n`, best for `n ≤ m`). -/
+/-- Правая грамм-форма `X * P_R`, где `P_R = aI + b(XᵀX) + c(XᵀX)²` (`n×n`, лучше при `n ≤ m`). -/
 theorem p5Mat_eq_right_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
     (a b c : ℝ) (X : Matrix m n ℝ) :
     p5Mat a b c X =
@@ -263,14 +263,14 @@ theorem p5Mat_eq_right_gram {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n
   unfold p5Mat
   simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, Matrix.mul_assoc]
 
-/-- Compatibility with transpose (bridge to the tall branch of `MuonDescentW1Rect`). -/
+/-- Совместимость с транспонированием (мост к высокой ветке `MuonDescentW1Rect`). -/
 theorem p5Mat_transpose {m n : Type*} [Fintype m] [Fintype n] (a b c : ℝ) (X : Matrix m n ℝ) :
     (p5Mat a b c X)ᵀ = p5Mat a b c Xᵀ := by
   unfold p5Mat
   simp only [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_mul,
     Matrix.transpose_transpose, Matrix.mul_assoc]
 
-/-- Composition of the matrix step over a list of coefficients. -/
+/-- Композиция матричного шага по списку коэффициентов. -/
 def p5MatChain {m n : Type*} [Fintype m] [Fintype n] :
     List (ℝ × ℝ × ℝ) → Matrix m n ℝ → Matrix m n ℝ
   | [], X => X

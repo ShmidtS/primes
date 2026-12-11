@@ -5,58 +5,58 @@ import Mathlib.Probability.Moments.SubGaussian
 set_option linter.style.header false
 
 /-!
-# conditional success probability → concentration → exponential capability growth
+# условная вероятность успеха → концентрация → экспоненциальный рост способности
 
-The stochastic half of the fast-growth chain: `Hagi.Dynamics.FastGrowth`
-proved the deterministic core `capability_exp_growth_counted`
-(C_T ≥ C₀·(1+α)^{Σs_t}) — exponential in the SUCCESS COUNT —
-but the probability layer that turns the success count into
-p·T was open. This module closes that gap at the composition
+Стохастическая половина цепочки быстрого роста: `Hagi.Dynamics.FastGrowth`
+доказал детерминированное ядро `capability_exp_growth_counted`
+(C_T ≥ C₀·(1+α)^{Σs_t}) — экспонента по ЧИСЛУ УСПЕХОВ — но
+вероятностный слой, превращающий число успехов в p·T, был открыт.
+Этот модуль закрывает этот пробел на уровне композиции.
 level.
 
-**Route (independent-but-not-identical successes, the honest
-middle).** S: ℕ → Ω → ℝ are [0,1]-valued success indicators
-(Bernoulli included), MEASURABLE and INDEPENDENT (h_emp_*),
-with per-step success means μ[S t] ≥ p₀. Then:
+**Маршрут (независимые, но не одинаково распределённые успехи — честная
+середина).** S: ℕ → Ω → ℝ — индикаторы успеха со значениями в [0,1]
+(бернуллиевские включены), ИЗМЕРИМЫЕ и НЕЗАВИСИМЫЕ (h_emp_*),
+с пошаговыми средними успехов μ[S t] ≥ p₀. Тогда:
 
-* `success_count_lower` — Hoeffding concentration of the
-  success count (exact means version):
+* `success_count_lower` — концентрация Хёфдинга числа успехов
+  (версия с точными средними):
   Pr[ Σ_{t<T} S t ≥ (Σ_{t<T} μ[S t]) − Δ ] ≥ 1 − δ
-  with the explicit Δ(T,δ) = √(2·T·log(1/δ)) (sub-Gaussian
-  parameter 1 per step: Hoeffding's lemma +
-  measure_sum_range_ge_le_of_iIndepFun over the T
-  independent terms).
-* `success_count_lower_p0` — the per-step floor version:
-  μ[S t] ≥ p₀ for all t gives
+  с явным Δ(T,δ) = √(2·T·log(1/δ)) (субгауссовский
+  параметр 1 на шаг: лемма Хёфдинга +
+  measure_sum_range_ge_le_of_iIndepFun по T
+  независимым слагаемым).
+* `success_count_lower_p0` — версия с пошаговой оценкой снизу:
+  μ[S t] ≥ p₀ для всех t даёт
   Pr[ Σ_{t<T} S t ≥ p₀·T − Δ ] ≥ 1 − δ.
-* `log_growth` — the composition: if the log-form capability
-  law holds pointwise (log C_{t+1} − log C_t ≥ a·S t − ε_t,
-  the bridge the deterministic side provides, ε_t explicit
-  friction), then
+* `log_growth` — композиция: если логарифмическая форма закона
+  способности верна поточечно (log C_{t+1} − log C_t ≥ a·S t − ε_t,
+  мост, даваемый детерминированной стороной, ε_t — явное
+  трение), то
   Pr[ log C_T ≥ log C₀ + a·(p₀·T − Δ) − Σ_{t<T} ε_t ] ≥ 1 − δ.
-  NO independence between S_t and C_t is assumed BEYOND the
-  pointwise bridge hypothesis — the composition is a
-  per-sample-point telescope on the concentration good event.
-* `exp_growth_prob_form` — the exponential form:
+  Независимость между S_t и C_t НЕ предполагается СВЕРХ
+  поточечной гипотезы моста — композиция есть телескоп
+  по точкам выборки на хорошем событии концентрации.
+* `exp_growth_prob_form` — экспоненциальная форма:
   Pr[ C_T ≥ C₀·exp(a·(p₀·T − Δ) − Σ_{t<T} ε_t) ] ≥ 1 − δ.
-  With p₀ > 0, a > 0 and constant friction ε_t = ε̄ < a·p₀,
-  the growth exponent a·p₀·T − a·√(2T·log(1/δ)) − ε̄·T is
-  linear in T: exponential takeoff with the explicit
+  При p₀ > 0, a > 0 и постоянном трении ε_t = ε̄ < a·p₀ показатель
+  роста a·p₀·T − a·√(2T·log(1/δ)) − ε̄·T линеен по T:
+  экспоненциальный взлёт с явной ценой концентрации порядка √T.
   √T-horizon concentration cost.
 
-**Honest boundaries.** (1) The fully ADAPTED conditional
-formulation — μ({S t = 1} | 𝒩_t) ≥ p per step w.r.t. a
-filtration, via Azuma–Hoeffding — is not taken here: mathlib
-has measure_sum_ge_le_of_hasCondSubgaussianMGF but no
-conditional Hoeffding lemma (bounded + conditionally mean
-zero ⇒ conditionally sub-Gaussian) that would let us feed it
-without kernel-level MGF arguments. The adapted case is the
-open upgrade; independence here is the h_emp_ hypothesis.
-(2) Independence of the S_t themselves is assumed; identical
-distribution is not (per-step means μ[S t] may vary, only the
-uniform floor p₀ matters). (3) The bridge hypothesis of
-`log_growth` is pointwise in ω — no measurability of C is
-needed for the conclusion as stated.
+**Честные границы.** (1) Полностью АДАПТИРОВАННАЯ условная
+формулировка — μ({S t = 1} | 𝒩_t) ≥ p на шаг относительно
+фильтрации, через Адзуму–Хёфдинга — здесь не взята: в mathlib
+есть measure_sum_ge_le_of_hasCondSubgaussianMGF, но нет условной
+леммы Хёфдинга (ограниченность + условное нулевое среднее ⇒ условно
+субгауссовость), которая позволила бы её применить без аргументов
+с MGF на уровне ядер. Адаптированный случай — открытое улучшение;
+независимость здесь — гипотеза h_emp_.
+(2) Предполагается независимость самих S_t; одинаковая
+распределённость — нет (пошаговые средние μ[S t] могут меняться, важна
+лишь равномерная оценка снизу p₀). (3) Гипотеза моста в `log_growth`
+поточечна по ω — для вывода в заявленной форме измеримость C не нужна.
+
 -/
 
 open Finset Real MeasureTheory ProbabilityTheory
@@ -68,10 +68,10 @@ section ConditionalSuccess
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-/-- The explicit concentration price of T independent
-success indicators at confidence δ:
-Δ(T,δ) = √(2·T·log(1/δ)) — the Hoeffding scale for T bounded
-steps with sub-Gaussian parameter 1 each. -/
+/-- Явная цена концентрации для T независимых индикаторов
+успеха при доверительной вероятности δ:
+Δ(T,δ) = √(2·T·log(1/δ)) — масштаб Хёфдинга для T ограниченных
+шагов с субгауссовским параметром 1 у каждого. -/
 noncomputable def concDelta (T : ℕ) (delta : ℝ) : ℝ :=
   Real.sqrt (2 * (T : ℝ) * Real.log (1 / delta))
 
@@ -79,22 +79,22 @@ theorem concDelta_nonneg (T : ℕ) (delta : ℝ) :
     0 ≤ concDelta T delta :=
   Real.sqrt_nonneg _
 
-/-- **The success-count concentration (Hoeffding, exact
-means)**: T independent [0,1]-valued success indicators
-S t (measurable, independent — h_emp_) satisfy
+/-- **Концентрация числа успехов (Хёфдинг, точные
+средние)**: T независимых индикаторов успеха S t со значениями в [0,1]
+(измеримые, независимые — h_emp_) удовлетворяют
 
   Pr[ Σ_{t<T} S t ≥ (Σ_{t<T} μ[S t]) − Δ(T,δ) ] ≥ 1 − δ
 
-with the explicit Δ(T,δ) = √(2·T·log(1/δ)).
+с явным Δ(T,δ) = √(2·T·log(1/δ)).
 
-Proof: the centered process X_t = μ[S t] − S_t is measurable,
-independent (`iIndepFun.comp`), takes values in [−1,1] with
-mean 0, hence is sub-Gaussian with parameter
-((1−(−1))/2)² = 1 by Hoeffding's lemma
+Доказательство: центрированный процесс X_t = μ[S t] − S t измерим,
+независим (`iIndepFun.comp`), принимает значения в [−1,1] со
+средним 0, поэтому субгауссовский с параметром
+((1−(−1))/2)² = 1 по лемме Хёфдинга
 (`hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero`);
-measure_sum_range_ge_le_of_iIndepFun gives the upper tail
-Pr[Δ ≤ ΣX_t] ≤ exp(−Δ²/(2T)) = δ, and we pass to the
-complement. -/
+measure_sum_range_ge_le_of_iIndepFun даёт верхний хвост
+Pr[Δ ≤ ΣX_t] ≤ exp(−Δ²/(2T)) = δ, и мы переходим к
+дополнению. -/
 theorem success_count_lower {S : ℕ → Ω → ℝ} {T : ℕ} {delta : ℝ}
     (hdelta : 0 < delta) (hdelta1 : delta < 1)
     (h_emp_meas : ∀ t, Measurable (S t))
@@ -187,16 +187,16 @@ theorem success_count_lower {S : ℕ → Ω → ℝ} {T : ℕ} {delta : ℝ}
   simp only [Set.mem_ofPred_eq]
   linarith
 
-/-- **The success-count concentration (per-step floor form)**:
-independent [0,1]-valued indicators with per-step success
-means μ[S t] ≥ p₀ (h_emp_) satisfy
+/-- **Концентрация числа успехов (форма с пошаговой оценкой снизу)**:
+независимые индикаторы со значениями в [0,1] и пошаговыми средними
+успеха μ[S t] ≥ p₀ (h_emp_) удовлетворяют
 
   Pr[ Σ_{t<T} S t ≥ p₀·T − Δ(T,δ) ] ≥ 1 − δ,
 
-Δ(T,δ) = √(2·T·log(1/δ)) as in `success_count_lower`. This is
-the bridge form the growth composition needs: the success
-count is, with probability ≥ 1 − δ, at least the linear rate
-p₀·T minus the explicit √T·√log(1/δ) fluctuation. -/
+Δ(T,δ) = √(2·T·log(1/δ)) как в `success_count_lower`. Это
+форма моста, нужная композиции роста: число успехов
+с вероятностью ≥ 1 − δ не меньше линейной скорости p₀·T
+минус явное колебание √T·√log(1/δ). -/
 theorem success_count_lower_p0 {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 : ℝ}
     (hdelta : 0 < delta) (hdelta1 : delta < 1)
     (h_emp_meas : ∀ t, Measurable (S t))
@@ -233,23 +233,23 @@ theorem sum_range_succ_sub_eq (f : ℕ → ℝ) (T : ℕ) :
   rw [heq, h0]
   ring
 
-/-- **The composed stochastic growth law (log form)**: with
-independent [0,1]-valued success indicators bounded below in
-mean by p₀, and the POINTWISE log-form capability bridge
-
+/-- **Составной стохастический закон роста (логарифмическая форма)**: при
+независимых индикаторах успеха со значениями в [0,1], средние которых
+оценены снизу числом p₀, и ПОТОЧЕЧНОМ мосте способности в
+логарифмической форме
   log C_{t+1} − log C_t ≥ a·S_t − ε_t
 
-(the bridge the deterministic side of
-`Hagi.Dynamics.FastGrowth` provides; ε_t is the explicit
-friction sequence), then with probability ≥ 1 − δ:
+(мост, который даёт детерминированная сторона
+`Hagi.Dynamics.FastGrowth`; ε_t — явная последовательность
+трения), с вероятностью ≥ 1 − δ:
 
   log C_T ≥ log C₀ + a·(p₀·T − Δ(T,δ)) − Σ_{t<T} ε_t.
 
-No independence between S_t and C_t is assumed beyond the
-pointwise bridge — the composition telescopes per sample
-point on the concentration good event. a ≥ 0 is honest: for
-negative a the monotonicity step from ΣS_t ≥ p₀T − Δ to
-a·ΣS_t ≥ a·(p₀T − Δ) would flip. -/
+Независимость между S_t и C_t не предполагается сверх поточечного
+моста — композиция телескопируется по каждой точке выборки
+на хорошем событии концентрации. a ≥ 0 — честное условие: при
+отрицатель a шаг монотонности от ΣS_t ≥ p₀T − Δ к
+a·ΣS_t ≥ a·(p₀T − Δ) перевернулся бы. -/
 theorem log_growth {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : ℝ} {eps : ℕ → ℝ}
     (hdelta : 0 < delta) (hdelta1 : delta < 1)
     (ha : 0 ≤ a)
@@ -286,15 +286,15 @@ theorem log_growth {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : ℝ} {eps : 
     linarith
   exact le_trans hcount (measureReal_mono hsub (measure_ne_top μ _))
 
-/-- **The takeoff-time form (exponential growth)**: under the
-same hypotheses as `log_growth`,
+/-- **Форма времени взлёта (экспоненциальный рост)**: при тех же
+гипотезах, что `log_growth`,
 
   Pr[ C_T ≥ C₀·exp(a·(p₀·T − Δ(T,δ)) − Σ_{t<T} ε_t) ] ≥ 1 − δ.
 
-With p₀ > 0, a > 0 and constant friction ε̄ < a·p₀ the
-exponent a·p₀·T − a·√(2T·log(1/δ)) − ε̄·T is linear in T:
-exponential capability takeoff, with the explicit
-√T·√(log(1/δ))·a concentration price — the stochastic half of
+При p₀ > 0, a > 0 и постоянном трении ε̄ < a·p₀ показатель
+a·p₀·T − a·√(2T·log(1/δ)) − ε̄·T линеен по T: экспоненциальный
+взлёт способности с явной ценой концентрации
+√T·√(log(1/δ))·a — стохастическая половина
 `capability_exp_growth_counted`. -/
 theorem exp_growth_prob_form {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : ℝ} {eps : ℕ → ℝ}
     (hdelta : 0 < delta) (hdelta1 : delta < 1)

@@ -7,35 +7,35 @@ import Hagi.Runtime.TernaryExact
 import Hagi.Core.Concat
 import Hagi.Research.Legacy.StateTakeoff
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Quarantine (provenance): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# R263 (audit §7.1): the h_emp_merge bridge from the Core layer
+# R263 (аудит §7.1): мост h_emp_merge из слоя Core
 
-The audit's central gap: no `h_emp_*` premise of the capstone
-was ever derived from the Core-layer mathematics. This module
-derives the MERGE stage law for the two-expert concat model:
+Центральный пробел аудита: ни одна посылка `h_emp_*` капстоуна
+никогда не выводилась из математики слоя Core. Этот модуль
+выводит закон стадии MERGE для модели конкатенации двух экспертов:
 
-For two children `z₁, z₂` (a token `t`), the Core ensemble
-theorem (`ensemble_ce_le_mean`, Jensen for `lse`) gives
+Для двух детей `z₁, z₂` (токен `t`) теорема ансамбля Core
+(`ensemble_ce_le_mean`, неравенство Йенсена для `lse`) даёт
 
   CE(t, mid) ≤ (CE(t, z₁) + CE(t, z₂)) / 2,
 
-where `mid = (z₁+z₂)/2` is the flat-concat merged model. We
-define the measured Jensen gap
+где `mid = (z₁+z₂)/2` — модель после плоского слияния. Мы
+определяем измеренный зазор Йенсена
 
   `jensenGap z₁ z₂ := (lse z₁ + lse z₂)/2 − lse mid`
 
-(the normalizer-level disagreement the children average away)
-and prove the bridge as an EQUALITY:
+(разногласие на уровне нормировщика, усредняемое детьми)
+и доказываем мост как РАВЕНСТВО:
 
   `merge_energy_bridge`: CE(t, mid) = mean CE − jensenGap,
   `jensenGap_nonneg`:     0 ≤ jensenGap.
 
-Instantiating the stage ledger fields
+Подстановка полей журнала стадий
 `growEnergy := mean CE`, `mergeEnergy := CE(t, mid)`,
-`gap := jensenGap z₁ z₂` therefore satisfies h_emp_merge
-exactly (`h_emp_merge_of_bridge`), with `gap` independently
-grounded in the Core `lse` theory.
+`gap := jensenGap z₁ z₂` поэтому точно удовлетворяет h_emp_merge
+(`h_emp_merge_of_bridge`), причём `gap` независимо
+обоснован теорией `lse` слоя Core.
 -/
 
 open Real Finset Hagi
@@ -44,22 +44,22 @@ namespace Hagi.Examples
 
 variable {k : Type} [Fintype k] [Nonempty k]
 
-/-- The measured Jensen gap of a two-child merge: the
-normalizer-level disagreement `lse-mean − lse-mid` the flat
-concat averages away (Core `lse` theory). -/
+/-- Измеренный зазор Йенсена слияния двух детей:
+разногласие на уровне нормировщика `lse-mean − lse-mid`, которое
+плоская конкатенация усредняет (теория `lse` ядра Core). -/
 noncomputable def jensenGap (z₁ z₂ : k → ℝ) : ℝ :=
   (Hagi.lse z₁ + Hagi.lse z₂) / 2 - Hagi.lse ((z₁ + z₂) / 2)
 
-/-- The gap is nonnegative — Jensen for `lse` (Core). -/
+/-- Зазор неотрицателен — неравенство Йенсена для `lse` (Core). -/
 theorem jensenGap_nonneg (z₁ z₂ : k → ℝ) : 0 ≤ jensenGap z₁ z₂ := by
   have h := Hagi.lse_midpoint_le z₁ z₂
   unfold jensenGap
   linarith
 
-/-- **The merge-energy bridge**: for every token `t`, the merged
-model's cross-entropy is EXACTLY the children's mean minus the
-Jensen gap. Both the stage law `mergeEnergy ≤ growEnergy − gap`
-(read: an equality here) and the sign `gap ≥ 0` follow. -/
+/-- **Мост энергии слияния**: для каждого токена `t` перекрёстная
+энтропия слитой модели РОВНО равна среднему детей минус зазор
+Йенсена. Отсюда следуют и закон стадии `mergeEnergy ≤ growEnergy − gap`
+(здесь — равенство), и знак `gap ≥ 0`. -/
 theorem merge_energy_bridge (t : k) (z₁ z₂ : k → ℝ) :
     Hagi.ceOneHot t ((z₁ + z₂) / 2)
       = (Hagi.ceOneHot t z₁ + Hagi.ceOneHot t z₂) / 2 - jensenGap z₁ z₂ := by
@@ -69,11 +69,11 @@ theorem merge_energy_bridge (t : k) (z₁ z₂ : k → ℝ) :
   field_simp
   ring
 
-/-- **h_emp_merge instantiated by the Core ensemble theory**:
-with the stage ledger fields read off the two-expert concat
-model (`growEnergy` = the children's mean CE, `mergeEnergy` =
-the merged model's CE, `gap` = the measured Jensen gap), the
-capstone's merge premise holds — derived, not assumed. -/
+/-- **h_emp_merge, выведенный из теории ансамбля Core**: при
+полях журнала стадий, считанных с модели конкатенации двух
+экспертов (`growEnergy` = среднее CE детей, `mergeEnergy` =
+CE слитой модели, `gap` = измеренный зазор Йенсена), посылка
+слияния капстоуна выполнена — выведена, а не постулирована. -/
 theorem h_emp_merge_of_bridge (t : k) (z₁ z₂ : k → ℝ) :
     Hagi.ceOneHot t ((z₁ + z₂) / 2)
       ≤ (Hagi.ceOneHot t z₁ + Hagi.ceOneHot t z₂) / 2
@@ -82,21 +82,21 @@ theorem h_emp_merge_of_bridge (t : k) (z₁ z₂ : k → ℝ) :
   ⟨le_of_eq (merge_energy_bridge t z₁ z₂), jensenGap_nonneg z₁ z₂⟩
 
 /-!
-## Strict positivity witness (R356)
+## Свидетель строгой положительности (R356)
 
-The Jensen gap is not just nonnegative — it is STRICTLY
-positive for real disagreements. Concrete two-logit witness:
-children `z₁ = (0, 0)` and `z₂ = (a, −a)` (a ≠ 0) have
+Зазор Йенсена не просто неотрицателен — он СТРОГО
+положителен при реальных разногласиях. Свидетель на двух логитах:
+дети `z₁ = (0, 0)` и `z₂ = (a, −a)` (a ≠ 0) имеют
 
   jensenGap = ½·log(cosh a) − log(cosh (a/2)) > 0,
 
-because `cosh²(a/2) = (1 + cosh a)/2 < cosh a` for `a ≠ 0`
-(half-angle identity + `1 < cosh a`). This kills the
-"gap = 0 idle witness" degeneracy: merging two genuinely
-disagreeing experts STRICTLY beats their mean.
+так как `cosh²(a/2) = (1 + cosh a)/2 < cosh a` при `a ≠ 0`
+(тождество половинного угла + `1 < cosh a`). Это убивает вырожденность
+«gap = 0, пустой свидетель»: слияние двух по-настоящему
+несогласных экспертов СТРОГО лучше их среднего.
 -/
 
-/-- Half-angle identity via `cosh(2x) = 2cosh²x − 1`. -/
+/-- Тождество половинного угла через `cosh(2x) = 2cosh²x − 1`. -/
 private theorem cosh_half_sq (x : ℝ) :
     Real.cosh x ^ 2 = (Real.cosh (2 * x) + 1) / 2 := by
   have h1 := Real.cosh_two_mul x
@@ -104,10 +104,10 @@ private theorem cosh_half_sq (x : ℝ) :
   field_simp
   linarith
 
-/-- The strict Jensen-gap witness: for the two-logit family
-`z₁ = (0,0)`, `z₂ = (a,−a)` with `a ≠ 0`, the merge gap is
-strictly positive — merging two genuinely disagreeing
-experts STRICTLY beats their mean. -/
+/-- Свидетель строгого зазора Йенсена: для семейства из двух логитов
+`z₁ = (0,0)`, `z₂ = (a,−a)` при `a ≠ 0` зазор слияния строго
+положителен — слияние двух по-настоящему несогласных
+экспертов СТРОГО лучше их среднего. -/
 theorem jensenGap_pos_witness (a : ℝ) (ha : a ≠ 0) :
     0 < jensenGap
       (fun _ : Fin 2 => (0:ℝ))
@@ -224,32 +224,32 @@ noncomputable def mergeStrictCertStep (t : Fin 2) (a : ℝ) (ha : a ≠ 0) :
     (jensenGap_pos_witness a ha)
 
 /-!
-## the merge bridge for ARBITRARY convex-combination merges
+## мост слияния для ПРОИЗВОЛЬНЫХ слияний выпуклой комбинацией
 
-The R263 bridge above discharges `h_emp_merge` only for the
-two-expert flat-concat `(z₁+z₂)/2`. The weighted Jensen bound
-`Hagi.Core.lse_weighted_le` (InfoCore) closes the class of
-ALL finite convex-combination merge operators: for strictly
-positive weights `w` with `∑ a, w a = 1`, the mixture
-`z_w = ∑ a, w a • z a` (α-mixing of two experts, the N-expert
-uniform mean, and pruned mixtures alike) satisfies the merge
-law with the weighted Jensen gap. Merge operators OUTSIDE the
-convex-combination class (Hadamard / block-diagonal parametric
-merges) remain external — the premise stays honestly PARTIAL,
-now covering the whole convex class.
+Мост R263 выше разряжает `h_emp_merge` лишь для плоской
+конкатенации двух экспертов `(z₁+z₂)/2`. Взвешенная оценка Йенсена
+`Hagi.Core.lse_weighted_le` (InfoCore) закрывает класс ВСЕХ конечных
+операторов слияния выпуклой комбинацией: при строго положительных
+весах `w` с `∑ a, w a = 1` смесь `z_w = ∑ a, w a • z a` (α-смешение
+двух экспертов, равномерное среднее N экспертов и прореженные смеси)
+удовлетворяет закону слияния со взвешенным зазором Йенсена. Операторы
+ВНЕ класса выпуклых комбинаций (адамаровы / блочно-диагональные
+параметрические слияния) остаются внешними — посылка остаётся честно
+ЧАСТИЧНОЙ, но теперь покрывает весь выпуклый класс.
+
 -/
 
 section WeightedMerge
 
 variable {k : Type} [Fintype k] [Nonempty k] {N : ℕ}
 
-/-- The weighted Jensen gap of an N-child merge: the
-normalizer-level disagreement `∑ w·lse − lse(mixture)` the
-children average away (weighted Core `lse` theory). -/
+/-- Взвешенный зазор Йенсена слияния N детей:
+разногласие на уровне нормировщика `∑ w·lse − lse(mixture)`, которое
+дети усредняют (взвешенная теория `lse` ядра Core). -/
 noncomputable def jensenGapW (w : Fin N → ℝ) (z : Fin N → k → ℝ) : ℝ :=
   ∑ a, w a * Hagi.lse (z a) - Hagi.lse (∑ a, w a • z a)
 
-/-- The weighted gap is nonnegative — weighted Jensen for `lse`
+/-- Взвешенный зазор неотрицателен — взвешенный Йенсен для `lse`
 (`Hagi.Core.lse_weighted_le`). -/
 theorem jensenGapW_nonneg (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     (hw : ∀ a, 0 < w a) (hw' : ∑ a, w a = 1) :
@@ -258,12 +258,12 @@ theorem jensenGapW_nonneg (w : Fin N → ℝ) (z : Fin N → k → ℝ)
   unfold jensenGapW
   linarith
 
-/-- **The weighted merge-energy bridge**: for every token
-`t`, the convex-combination merged model's cross-entropy is
-EXACTLY the children's weighted mean minus the weighted Jensen
-gap. Both the stage law `mergeEnergy ≤ growEnergy − gap` (an
-equality here) and the sign `gap ≥ 0` follow. Generalizes
-`merge_energy_bridge` (the uniform two-expert case). -/
+/-- **Взвешенный мост энергии слияния**: для каждого токена
+`t` перекрёстная энтропия модели, слитой выпуклой комбинацией, РОВНО
+равна взвешенному среднему детей минус взвешенный зазор Йенсена.
+Отсюда следуют и закон стадии `mergeEnergy ≤ growEnergy − gap`
+(здесь равенство), и знак `gap ≥ 0`. Обобщает `merge_energy_bridge`
+(случай равных двух экспертов). -/
 theorem merge_energy_bridgeW (t : k) (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     (hw' : ∑ a, w a = 1) :
     Hagi.ceOneHot t (∑ a, w a • z a)
@@ -280,13 +280,13 @@ theorem merge_energy_bridgeW (t : k) (w : Fin N → ℝ) (z : Fin N → k → �
   rw [hsplit]
   ring
 
-/-- **h_emp_merge for the whole convex-combination class**:
-with the stage ledger fields read off an arbitrary finite
-convex mixture (`growEnergy` = the children's weighted-mean CE,
-`mergeEnergy` = the merged model's CE, `gap` = the weighted
-Jensen gap), the capstone's merge premise holds — derived, not
-assumed. `h_emp_merge_of_bridge` is the uniform two-expert
-case. -/
+/-- **h_emp_merge для всего класса выпуклых комбинаций**: при
+поля журнала стадий, считанных с произвольной конечной выпуклой
+смеси (`growEnergy` = взвешенное среднее CE детей, `mergeEnergy` =
+CE слитой модели, `gap` = взвешенный зазор Йенсена), посылка слияния
+капстоуна выполнена — выведена, а не
+постулирована. `h_emp_merge_of_bridge` —
+случай равных двух экспертов. -/
 theorem h_emp_merge_of_bridgeW (t : k) (w : Fin N → ℝ)
     (z : Fin N → k → ℝ) (hw : ∀ a, 0 < w a) (hw' : ∑ a, w a = 1) :
     Hagi.ceOneHot t (∑ a, w a • z a)
@@ -306,37 +306,37 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# R263 (audit §2.1): a NONVACUITY WITNESS for `CorePremises`
+# R263 (аудит §2.1): свидетель невырожденности для `CorePremises`
 
-The audit's central complaint: the capstone's premise set
-`CorePremises` is never shown satisfiable — no `example`, no
-`#guard`, nothing pins the 16 conjuncts to a real cycle.
+Центральная претензия аудита: выполнимость набора посылок капстоуна
+`CorePremises` нигде не показана — нет ни `example`, ни
+`#guard`, ничто не привязывает 16 конъюнктов к реальному циклу.
 
-This module exhibits ONE concrete cycle where every `h_emp_*`
-stage law holds with equality (the degenerate-but-consistent
-ledger instantiation), and — the substantive part — the
-quantization-distortion conjunct `quantErr ≤ 1/2` (h_emp_dist)
-is DERIVED from the entry-level ternary theory
-(`Runtime.TernaryExact.qTern_error_in`, itself delegating to
+Этот модуль предъявляет ОДИН конкретный цикл, где каждый закон стадии
+`h_emp_*` выполнен с равенством (вырожденный, но согласованный
+экземпляр журнала), и — содержательная часть — конъюнкт ошибки
+квантования `quantErr ≤ 1/2` (h_emp_dist) ВЫВЕДЕН из троичной теории
+на уровне элементов
+(`Runtime.TernaryExact.qTern_error_in`, которая, в свою очередь, делегирует
 `Energy.Ternary.roundTern_error_scaled` ← `roundTern_error`),
-not assumed:
+а не постулирован:
 
-  quantErr := |w₀ − qTern 1 w₀| with w₀ = 1/4 (a real
-  off-grid weight; the ternary quantizer rounds it to 0), and
-  the half-step bound is the ternary rounding theorem.
+  quantErr := |w₀ − qTern 1 w₀| с w₀ = 1/4 (реальный вес вне сетки;
+  троичный квантователь округляет его до 0), а оценка полушага —
+  теорема троичного округления.
 
-The remaining stage laws are chosen as equalities (a ledger
-instantiation); h_emp_merge is discharged for the concat class
-by the bridge above.
+Остальные законы стадий выбраны равенствами (экземпляр журнала);
+h_emp_merge разряжен для класса конкатенации мостом выше.
+
 -/
 
 open Real Finset InnerProductSpace Hagi Hagi.Foundations
 
 namespace Hagi.Examples
 
-/-- The ternary-grounded distortion of the witness weight:
-the compressed weight is `qTern 1 (1/4) = roundTern (1/4) = 0`,
-and the half-step bound is `qTern_error_in` (delegating to
+/-- Искажение веса свидетеля, обоснованное троичностью:
+сжатый вес равен `qTern 1 (1/4) = roundTern (1/4) = 0`,
+а оценка полушага — `qTern_error_in` (делегирует
 `roundTern_error_scaled` ← `roundTern_error`). -/
 theorem witness_quantErr_bounded :
     |(1/4 : ℝ) - qTern 1 (1/4)| ≤ 1 / 2 := by
@@ -349,10 +349,10 @@ section Witness
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- The witness cycle: one pre-state `S₀` at the origin with
-zero gaps/gains/costs/risks and energies pinned at a common
-`E`; the probe telemetry is the zero vector and the compressed
-weight is `1/4` with its ternary distortion carried by
+/-- Цикл-свидетель: одно исходное состояние `S₀` в начале координат с
+нулевыми зазорами/приращениями/затратами/рисками и энергиями, закреплёнными
+на общем `E`; телеметрия проб — нулевой вектор, а сжатый
+вес равен `1/4`, его троичное искажение несёт
 `witness_quantErr_bounded`. -/
 noncomputable def S₀ (E : ℝ) [NormedAddCommGroup X] [InnerProductSpace ℝ X] :
     Hagi.GenState X where
@@ -389,10 +389,10 @@ noncomputable def S₀ (E : ℝ) [NormedAddCommGroup X] [InnerProductSpace ℝ X
   }
   gen := ⟨0, 0, 0, 0, 0⟩
 
-/-- The post-cycle state: the composite
-`compress (joint (merge (grow S₀)))` on the three carriers the
-account and potential laws read, with the (unconstrained)
-remaining telemetry left at the pre-state values. -/
+/-- Состояние после цикла: композиция
+`compress (joint (merge (grow S₀)))` на трёх носителях, которые читают
+закон счёта и закон потенциала; остальная (несвязанная)
+телеметрия сохраняет значения исходного состояния. -/
 noncomputable def S₁ (E : ℝ) [NormedAddCommGroup X] [InnerProductSpace ℝ X] :
     Hagi.GenState X where
   weightDim := 1
@@ -429,20 +429,20 @@ noncomputable def S₁ (E : ℝ) [NormedAddCommGroup X] [InnerProductSpace ℝ X
   gen := ⟨0, 0, 0, 0, 0⟩
 
 /-!
-## Non-idle witness (R357): positive gap and gain
+## Невырожденный свидетель (R357): положительные зазор и приращение
 
-`corePremises_nonvacuous` pins the conjuncts at equality
-with zero gap/gain — satisfiable but degenerate. The NON-idle
-witness below feeds the merge conjunct with the STRICT Jensen
-gap of two genuinely disagreeing experts (`jensenGap_pos_witness`,
-R356): `gap := g > 0`, `growGain := g`, energies chained
-`E → E−g → E−2g`, so the cycle strictly decreases the energy
-ledger while every `h_emp_*` law holds. h_emp_merge is here
-INSTANTIATED by the Core lse theory (MergeBridge), not chosen
-freely.
+`corePremises_nonvacuous` закрепляет конъюнкты равенствами с нулевым
+зазором/приращением — выполнимо, но вырожденно. Приведённый ниже
+НЕвырожденный свидетель подаёт в конъюнкт слияния СТРОГИЙ зазор Йенсена
+двух по-настоящему несогласных экспертов (`jensenGap_pos_witness`,
+R356): `gap := g > 0`, `growGain := g`, энергии сцеплены
+`E → E−g → E−2g`, так что цикл строго уменьшает журнал энергии,
+а каждый закон `h_emp_*` выполнен. h_emp_merge здесь
+ИНСТАНЦИИРОВАН теорией lse слоя Core (MergeBridge), а не выбран
+произвольно.
 -/
 
-/-- The measured strict gap of the witness disagreement. -/
+/-- Измеренный строгий зазор разногласия свидетеля. -/
 noncomputable def witnessGap : ℝ :=
   jensenGap (fun _ : Fin 2 => (0:ℝ))
     (fun i : Fin 2 => if i = 0 then (1:ℝ) else -1)
@@ -450,9 +450,9 @@ noncomputable def witnessGap : ℝ :=
 theorem witnessGap_pos : 0 < witnessGap :=
   jensenGap_pos_witness 1 one_ne_zero
 
-/-- The non-idle pre-state: `gap := g > 0`, `growGain := g`,
-energies chained `E → E−g → E−2g` (grow, then merge at the
-strict gap); the joint and compress stages pass through at
+/-- Исходное состояние невырожденного свидетеля: `gap := g > 0`, `growGain := g`,
+энергии сцеплены `E → E−g → E−2g` (grow, затем merge при
+строгом зазоре); стадии joint и compress пропускают при
 `eta = 0`, `kappa = 0`. -/
 noncomputable def Spos (E : ℝ) : Hagi.GenState X where
   weightDim := 1
@@ -488,41 +488,41 @@ noncomputable def Spos (E : ℝ) : Hagi.GenState X where
   }
   gen := ⟨0, 0, 0, 0, 0⟩
 
-/-- The non-idle post-state: the composite successor's
-ledger fields (energy = the compress stage's output `E − 2g`)
-with the expert count advanced. -/
+/-- Состояние после невырожденного свидетеля: поля журнала
+составного преемника (energy = выход стадии compress `E − 2g`)
+с продвинутым счётчиком экспертов. -/
 noncomputable def Spos' (E : ℝ) : Hagi.GenState X :=
   { Spos E with
     experts := 1
     energy := E - 2 * witnessGap
     capability := witnessGap }
 
-/-! ## The single-step obstruction (audit v8, full contract)
+/-! ## Препятствие одного шага (аудит v8, полный контракт)
 
-With the FULL transition contract (audit v8 §2.3) the state's
-measured `effects` record is copied verbatim by every stage, so a
-step of the cycle keeps the measured stage effects INVARIANT.
-Consecutive productive steps are then impossible when the ledger
-is honest (`kappa = 0`): the stage laws at the NEXT step demand
-`growEnergy ≤ compressEnergy − growGain` (the grow law reads the
-cycle's OUTPUT energy), while the composition at the CURRENT step
-forces `compressEnergy ≤ mergeEnergy ≤ growEnergy − gap − c`
-with `c = η⟪g,d⟫ − Lη²‖d‖²/2 ≥ 0` (merge gap + SafeQP descent).
-The horizon witnesses therefore stop at ONE productive step; the
-multi-step capstone witness is the IDLE orbit
-(`Assumptions.trunc_idle_witness`). This is the formal shape of
-the obstruction: the measured-effects ledger must be
-reinterpreted per stage before multi-step productive
-trajectories can exist. -/
+При ПОЛНОМ контракте перехода (аудит v8 §2.3) измеренная запись `effects`
+состояния копируется каждой стадией дословно, поэтому шаг цикла
+сохраняет измеренные эффекты стадий ИНВАРИАНТНЫМИ.
+Последовательные продуктивные шаги тогда невозможны при честном
+журнале (`kappa = 0`): законы стадий на СЛЕДУЮЩЕМ шаге требуют
+`growEnergy ≤ compressEnergy − growGain` (закон grow читает
+ВЫХОДНУЮ энергию цикла), тогда как композиция на ТЕКУЩЕМ шаге
+вынуждает `compressEnergy ≤ mergeEnergy ≤ growEnergy − gap − c`
+с `c = η⟪g,d⟫ − Lη²‖d‖²/2 ≥ 0` (зазор слияния + спуск SafeQP).
+Свидетели горизонта поэтому останавливаются на ОДНОМ продуктивном шаге;
+многошаговый свидетель капстоуна — холостой орбит
+(`Assumptions.trunc_idle_witness`). Такова формальная форма
+препятствия: журнал измеренных эффектов нужно переинтерпретировать
+по стадиям, прежде чем смогут существовать многошаговые
+продуктивные траектории. -/
 
 set_option maxHeartbeats 800000 in
 -- the 16-conjunct full-contract record proof chokes whnf at default heartbeats
-/-- **The single-step obstruction**: under the full transition
-contract, two consecutive `CorePremises` steps force a strictly
-positive total ledger loss `gap + c + growGain` against a
-nonnegative cycle budget — impossible when the merge gap is
-strictly positive, the measured grow gain is nonnegative and the
-compression ledger is honest (`kappa = 0`). -/
+/-- **Препятствие одного шага**: при полном контракте перехода два
+последовательных шага `CorePremises` вынуждают строго
+положительную суммарную потерю журнала `gap + c + growGain` при
+неотрицательном бюджете цикла — невозможно, если зазор слияния строго
+положителен, измеренное приращение grow неотрицательно, а журнал
+сжатия честен (`kappa = 0`). -/
 theorem corePremises_single_step_obstruction {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (S S' S'' : Hagi.GenState X) (epsQ epsQ' : ℝ)
     (w : Fin 5 → ℝ)
@@ -569,29 +569,29 @@ theorem corePremises_single_step_obstruction {X : Type*} [NormedAddCommGroup X]
   linarith
 
 /-!
-## Audit regressions: the two-cycle defects as theorems (P1)
+## Регрессии аудита: дефекты двух циклов как теоремы (P1)
 
-Two structural facts surfaced by the independent audits,
-formalized so the model defect is PROVEN, not prose:
+Два структурных факта, выявленных независимыми аудитами,
+формализованы так, что дефект модели ДОКАЗАН, а не изложен словами:
 
-1. two consecutive `CorePremises` force the run's own progress
-   certificate to be nonpositive:
+1. два последовательных `CorePremises` вынуждают собственный сертификат
+   прогресса прогона быть неположительным:
    `decrease <= kappa*s*(quantErr - 1/2) <= 0` — the fixed
-   `effects` record cannot certify positive progress twice;
-2. additive state capability growth (each full-cycle step adds
-   the same measured `growGain`) together with the cone-forced
-   saturation factor `(1+alpha)` is inconsistent on TWO steps
-   when `alpha > 0`, `C0 > 0`.
+   запись `effects` не может дважды сертифицировать положительный прогресс;
+2. аддитивный рост способности состояния (каждый шаг полного цикла
+   добавляет одно и то же измеренное `growGain`) вместе с фактором
+   насыщения `(1+alpha)`, навязанным конусом, несовместен на ДВУХ шагах
+   при `alpha > 0`, `C0 > 0`.
 -/
 
-/-- **Two-cycle regression (general kappa)**: two consecutive
-`CorePremises` steps under the fixed-effects transition imply
-`(verify S).decrease <= 0` — sharpening
-`corePremises_single_step_obstruction` from the `kappa = 0`
-case to the general compression ledger: the certified decrease
-is at most `kappa*s*(quantErr - 1/2) <= 0` (since
-`quantErr <= 1/2`). A strictly positive progress certificate
-cannot survive a second cycle. -/
+/-- **Регрессия двух циклов (общая kappa)**: два последовательных шага
+шага `CorePremises` при переходе с фиксированными эффектами
+влекут `(verify S).decrease <= 0` — усиление
+`corePremises_single_step_obstruction` со случая `kappa = 0`
+до общего журнала сжатия: сертифицированное убывание
+не превосходит `kappa*s*(quantErr - 1/2) <= 0`
+(так как `quantErr <= 1/2`). Строго положительный сертификат
+прогресса не переживает второй цикл. -/
 theorem corePremises_two_step_decrease_nonpos {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (S S' S'' : Hagi.GenState X) (epsQ epsQ' : ℝ)
     (w : Fin 5 → ℝ)
@@ -645,18 +645,18 @@ theorem corePremises_two_step_decrease_nonpos {X : Type*} [NormedAddCommGroup X]
   rw [hdiv]
   linarith [hchain0, h1a, h1b, hKQ]
 
-/-- **Two-step growth regression**: full-cycle transitions make
-capability grow additively by the SAME measured `growGain` every
-step (the effects record is copied verbatim), while the cone +
-production + matching cap force the multiplicative saturation
-`C(t+1) = (1+alpha) * C(t)` (`cone_edge_geometric_growth`). On the
-horizon `T = 2` this demands
-`alpha * C0 = growGain = alpha * C1` with
-`C1 = (1+alpha) * C0` — impossible for `alpha > 0`, `C0 > 0`.
-Hence `state_capability_takeoff`-style hypotheses (with constant
-measured gain) is UNSATISFIABLE on two steps: under this
-fixed-effects transition the linked capstone's growth premise is
-vacuous. -/
+/-- **Регрессия роста на двух шагах**: переходы полного цикла растят
+растят способность аддитивно на одно и то же измеренное `growGain`
+каждый шаг (запись эффектов копируется дословно), тогда как конус,
+продукция и подгонка потолка вынуждают мультипликативное насыщение
+`C(t+1) = (1+alpha) * C(t)` (`cone_edge_geometric_growth`). На
+горизонте `T = 2` это требует
+`alpha * C0 = growGain = alpha * C1` при `C1 = (1+alpha) * C0` —
+невозможно при `alpha > 0`, `C0 > 0`. Следовательно,
+гипотезы типа `state_capability_takeoff` (с постоянным
+измеренным приращением) НЕВЫПОЛНИМЫ на двух шагах: при этом
+переходе с фиксированными эффектами посылка роста связанного
+капстоуна пуста. -/
 theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (S : ℕ → Hagi.GenState X) (alpha : ℝ)
     (hα : 0 < alpha)
@@ -706,34 +706,34 @@ theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup 
   linarith
 
 /-!
-## The FULL productive MasterHAGI witness (R370, one-step form)
+## Полный продуктивный свидетель MasterHAGI (R370, одношаговая форма)
 
-On the concrete carrier `X = ℝ` with one protected domain
-(`K = Fin 1`): a FULL-cycle trajectory — the recursive orbit
-`Mw`, whose every step IS the composed transition
-`compress ∘ joint ∘ merge ∘ grow` — on which every premise of
-the capstone holds with live quantities: nonzero safe step,
-one-step strictly decreasing energy, capability growth by the
-measured grow gain, risk honestly accrued within budgets.
+На конкретном носителе `X = ℝ` с одной защищённой областью
+(`K = Fin 1`): траектория ПОЛНОГО цикла — рекурсивный орбит
+`Mw`, каждый шаг которой ЕСТЬ составной переход
+`compress ∘ joint ∘ merge ∘ grow` — на которой выполнена каждая посылка
+капстоуна с живыми величинами: ненулевой безопасный шаг, строго
+убывающая за один шаг энергия, рост способности на измеренное
+приращение grow, честно накопленный в бюджетах риск.
 
-Honest scope (audit v8 §5.2 + `corePremises_single_step_obstruction`):
-under the full transition contract the measured effects record is
-invariant along the cycle, so a strictly productive run cannot
-extend beyond ONE step while the ledger stays honest
-(`kappa = 0`). The multi-step capstone witness is the IDLE orbit
-(`Assumptions.trunc_idle_witness`); productive multi-step
-trajectories require a per-stage reinterpretation of the effects
-record, where each stage's successor state carries the NEXT
+Честная область действия (аудит v8 §5.2 + `corePremises_single_step_obstruction`):
+при полном контракте перехода запись измеренных эффектов инвариантна
+вдоль цикла, поэтому строго продуктивный прогон не может длиться
+больше ОДНОГО шага, пока журнал честен (`kappa = 0`). Многошаговый
+свидетель капстоуна — холостой орбит (`Assumptions.trunc_idle_witness`);
+продуктивные многошаговые траектории требуют переинтерпретации записи
+эффектов по стадиям, где состояние-преемник каждой стадии несёт
+измерения СЛЕДУЮЩЕЙ стадии.
 stage's measurements.
 -/
 
 open Hagi.Step
 
-/-- The measured one-step effects of the productive witness:
-grow gain `3/2`, merge gap `witnessGap`, joint drop `1`,
-risk spend `1/4`, honest ternary quantization error
-`|1/4 - qTern 1 (1/4)|` — all INVARIANT under the cycle (the
-transitions copy the effects record verbatim). -/
+/-- Измеренные одношаговые эффекты продуктивного свидетеля:
+приращение grow `3/2`, зазор слияния `witnessGap`, спуск joint `1`,
+расход риска `1/4`, честная ошибка троичного квантования
+`|1/4 - qTern 1 (1/4)|` — все ИНВАРИАНТНЫ вдоль цикла (переходы
+копируют запись эффектов дословно). -/
 noncomputable def MwEffects (E : ℝ) : Hagi.System.StageEffects where
   growGain := 3/2
   growCost := 0
@@ -750,11 +750,11 @@ noncomputable def MwEffects (E : ℝ) : Hagi.System.StageEffects where
   compressRisk := 0
   compressCost := 0
 
-/-- The productive witness origin state at `t = 0` (X = ℝ):
-live energy `E`, zero risk, zero capability, one unit of budget,
-a strict Jensen merge gap, a nonzero safe step (`stepDir = 1`,
-`η = 1/2` inside the SafeQP window against the old-domain
-gradient), the measured effects above. -/
+/-- Исходное состояние продуктивного свидетеля при `t = 0` (X = ℝ):
+живая энергия `E`, нулевой риск, нулевая способность, одна единица бюджета,
+строгий зазор Йенсена слияния, ненулевой безопасный шаг (`stepDir = 1`,
+`η = 1/2` внутри окна SafeQP против градиента старой области),
+измеренные эффекты выше. -/
 noncomputable def Mw0 (E : ℝ) : Hagi.GenState ℝ where
   weightDim := 1
   weights := fun _ => 1/4
@@ -774,10 +774,10 @@ noncomputable def Mw0 (E : ℝ) : Hagi.GenState ℝ where
   effects := MwEffects E
   gen := ⟨0, 0, 0, 0, 0⟩
 
-/-- The witness ORBIT: `Mw E (t+1)` is DEFITIONALLY the composed
-cycle `compress (joint (merge (grow (Mw E t))))` with the probe
-carried over — the full transition contract holds by `rfl` on
-every step (audit v8 §2.3), no arithmetic bridging needed. -/
+/-- ОРБИТА свидетеля: `Mw E (t+1)` ОПРЕДЕЛЕНИЕМ равен составному циклу
+`compress (joint (merge (grow (Mw E t))))` с перенесённой пробой —
+полный контракт перехода выполняется по `rfl` на каждом шаге
+(аудит v8 §2.3), арифметический мост не нужен. -/
 noncomputable def Mw (E : ℝ) : ℕ → Hagi.GenState ℝ
   | 0 => Mw0 E
   | t + 1 =>
@@ -785,10 +785,10 @@ noncomputable def Mw (E : ℝ) : ℕ → Hagi.GenState ℝ
         Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (Mw E t).toGrowthState)))
       gen := (Mw E t).gen }
 
-/-- Projection lemmas for the witness orbit: every step's
-records project to closed forms by `rfl` (the orbit is
-definitionally the composed cycle, and the stage records copy
-the measured effects verbatim; no heavy simp is needed). -/
+/-- Леммы проекции для орбиты свидетеля: записи каждого шага
+проецируются в замкнутые формы по `rfl` (орбит определением является
+составным циклом, а записи стадий копируют измеренные эффекты
+дословно; тяжёлый simp не нужен). -/
 theorem Mw0_energy (E : ℝ) : (Mw E 0).toGrowthState.energy = E := rfl
 theorem Mw0_gap (E : ℝ) : (Mw E 0).toGrowthState.gap = witnessGap := rfl
 theorem Mw0_stepDir (E : ℝ) : (Mw E 0).toGrowthState.stepDir = 1 := rfl
@@ -831,8 +831,8 @@ theorem Mw0_jointRisk (E : ℝ) :
 theorem Mw0_compressRisk (E : ℝ) :
     (Mw E 0).toGrowthState.effects.compressRisk = 0 := rfl
 
-/-- The measured effects are INVARIANT along the orbit (the
-stage transitions copy the effects record verbatim). -/
+/-- Измеренные эффекты ИНВАРИАНТНЫ вдоль орбиты (переходы стадий
+копируют запись эффектов дословно). -/
 theorem Mw_effects (E : ℝ) (t : ℕ) :
     (Mw E t).toGrowthState.effects = MwEffects E := by
   induction t with
@@ -845,7 +845,7 @@ theorem Mw0_effects (E : ℝ) :
 theorem Mw0_cap (E : ℝ) :
     (Mw E 0).toGrowthState.capability = 0 := rfl
 
-/-- The orbit's step risk law: one `1/4` jointRisk per cycle. -/
+/-- Закон риска шага орбиты: один `1/4` jointRisk за цикл. -/
 theorem Mw_risk_succ (E : ℝ) (t : ℕ) :
     (Mw E (t + 1)).toGrowthState.protectedRisk
       = (Mw E t).toGrowthState.protectedRisk + (1/4 : ℝ) := by
@@ -877,9 +877,9 @@ theorem Mw1_risk (E : ℝ) :
   rw [Mw0_risk]
   norm_num
 
-/-- The one-step orbit satisfies the FULL `CorePremises`
-(audit v8: the transition contract is `rfl` since `Mw E 1` is
-definitionally the composed cycle). -/
+/-- Одношаговый орбит удовлетворяет ПОЛНЫМ `CorePremises`
+(аудит v8: контракт перехода — это `rfl`, так как `Mw E 1` определением
+является составным циклом). -/
 theorem mw_core_premises (E : ℝ) :
     CorePremises (Mw E 0) (Mw E 1) 0 (fun _ => 0) := by
   have hfull : FullCycleRefinement (Mw E 0) (Mw E 1) 0 :=
@@ -905,14 +905,14 @@ theorem mw_core_premises (E : ℝ) :
     (by intro i; simp [Mw, Hagi.Qvec]),
     by simp [Qgen, Hagi.Qvec]⟩
 
-/-- **The productive MasterHAGI witness** (R370, one-step):
-at horizon 1 EVERY premise of the capstone holds simultaneously
-with live quantities — nonzero safe step (`stepDir = 1`,
-`η = 1/2` within the SafeQP window), strictly decreasing energy,
-capability growth by the measured gain `3/2`, risk honestly
-accrued (`1/4`) — on a trajectory whose step is DEFITIONALLY the
-full cycle (`FullCycleRefinement` by `rfl`); the conclusion
-`CertifiedHAGIInvariant` follows by `MasterHAGI` itself. -/
+/-- **Продуктивный свидетель MasterHAGI** (R370, один шаг):
+на горизонте 1 КАЖДАЯ посылка капстоуна выполнена одновременно с
+живыми величинами — ненулевой безопасный шаг (`stepDir = 1`,
+`η = 1/2` внутри окна SafeQP), строго убывающая энергия, рост
+способности на измеренное приращение `3/2`, честно накопленный риск
+(`1/4`) — на траектории, чей шаг ОПРЕДЕЛЕНИЕМ является полный цикл
+(`FullCycleRefinement` по `rfl`); заключение `CertifiedHAGIInvariant`
+следует из самого `MasterHAGI`. -/
 theorem masterhagi_productive_witness (E : ℝ) :
     ∃ (S : ℕ → Hagi.GenState ℝ),
       (S 1).toGrowthState.energy < (S 0).toGrowthState.energy
@@ -1037,10 +1037,10 @@ theorem masterhagi_productive_witness (E : ℝ) :
         have hpos : (0:ℝ) < 2 * (3/2 : ℝ) ^ t := by positivity
         norm_num)
 
-/-- **The non-idle nonvacuity witness**: the FULL-contract
-`CorePremises` is satisfiable with a STRICTLY positive Jensen
-gap and measured gain — the one-step orbit `Mw` pays `3/2`
-grow-gain and an honest `witnessGap` merge gap. -/
+/-- **Невырожденный свидетель невырожденности**: `CorePremises` с
+полным контрактом выполнимы со СТРОГО положительным зазором Йенсена и
+измеренным приращением — одношаговый орбит `Mw` платит приращение grow
+`3/2` и честный зазор слияния `witnessGap`. -/
 theorem corePremises_nonvacuous_strict (E : ℝ) :
     ∃ S S' : Hagi.GenState ℝ, ∃ epsQ : ℝ, ∃ w : Fin 5 → ℝ,
       CorePremises S S' epsQ w ∧ 0 < S.toGrowthState.gap
@@ -1048,8 +1048,8 @@ theorem corePremises_nonvacuous_strict (E : ℝ) :
   ⟨Mw E 0, Mw E 1, 0, fun _ => 0, mw_core_premises E,
     witnessGap_pos, by show 0 < (3/2 : ℝ); norm_num⟩
 
-/-- **The nonvacuity witness**: the FULL-contract `CorePremises`
-is satisfiable (strictly, in fact — see
+/-- **Свидетель невырожденности**: `CorePremises` с полным контрактом
+выполнимы (на самом деле строго — см.
 `corePremises_nonvacuous_strict`). -/
 theorem corePremises_nonvacuous (E : ℝ) :
     ∃ S S' : Hagi.GenState ℝ, ∃ epsQ : ℝ, ∃ w : Fin 5 → ℝ,
@@ -1059,29 +1059,29 @@ theorem corePremises_nonvacuous (E : ℝ) :
 end Witness
 
 /-!
-## The T ≥ 2 bridge for `state_capability_takeoff`
+## Мост T ≥ 2 для `state_capability_takeoff`
 
-`full_cycle_two_step_growth_inconsistent` above needs the
-collapsed premise `alpha * C t <= growGain_t` (t < 2). This
-section derives it from the EXACT substantive premises of
-`Hagi.Unified.state_capability_takeoff` plus `2 <= T`: the cone
-at `t = 0` propagates to `t = 1` by ONE application of
-`frontier_cone_inductive` (only its `t = 0` instance), and the
-production premise `gamma * D t <= growGain_t` clears the
-factor `gamma > 0`. This is the precise missing negative
-specialization: the state-level takeoff hypotheses are already
-unsatisfiable on the two-step window. The five `h_emp_*`
-premises remain measured empirical inputs; nothing here closes
-them.
+`full_cycle_two_step_growth_inconsistent` выше нуждается в схлопнутой
+посылке `alpha * C t <= growGain_t` (t < 2). Этот раздел выводит её
+из ТОЧНЫХ содержательных посылок `Hagi.Unified.state_capability_takeoff`
+плюс `2 <= T`: конус при `t = 0` распространяется на `t = 1` ОДНИМ
+применением `frontier_cone_inductive` (только его экземпляр `t = 0`),
+а посылка продукции `gamma * D t <= growGain_t` убирает множитель `gamma > 0`.
+Это точная недостающая негативная специализация: гипотезы взлёта на
+уровне состояния уже невыполнимы на двухшаговом окне. Пять посылок
+`h_emp_*` остаются измеренными эмпирическими входами; здесь они
+не закрываются.
+
+
 -/
 
-/-- With the exact premises of
-`state_capability_takeoff` and horizon `2 <= T`, the two-step
-impossibility `full_cycle_two_step_growth_inconsistent` already
-fires: the cone base and one inductive step give
-`alpha * C t <= growGain_t` for `t < 2`, and the full-cycle
-transitions copy the effects record verbatim. Concludes
-`False`; asserts no learning or optimization consequence. -/
+/-- При точных посылках `state_capability_takeoff` и горизонте
+`2 <= T` двухшаговая невозможность
+`full_cycle_two_step_growth_inconsistent` уже срабатывает: база
+конуса и один индуктивный шаг дают `alpha * C t <= growGain_t`
+при `t < 2`, а переходы полного цикла копируют запись эффектов
+дословно. Заключает `False`; не утверждает следствий для обучения
+или оптимизации. -/
 theorem state_capability_two_step_inconsistent {X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (S : ℕ → Hagi.GenState X) (epsG : ℕ → ℝ)

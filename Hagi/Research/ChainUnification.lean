@@ -4,17 +4,17 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Growth.GainDecomposition
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
-# ChainUnification — relating the two gain-pipeline vocabularies
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию.
+# ChainUnification — связь двух словарей конвейера усиления
 
-* `training_core_is_measurement_tail`: if `s.G_cap` is expressed
-  both via the measurement chain `disagreement_chain` and via the
-  training factors `η_p * η_o * η_s * E_dev` with
-  `E_dev = s.E_aligned`, `s.E_aligned ≠ 0`, and `s.α_align ≠ 0`,
-  then `η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap`.
-* `deficit_factorizes`: if all seven measured factors are nonzero,
-  the ratio of the required product to the measured product equals
-  the product of the per-stage ratios.
+* `training_core_is_measurement_tail`: если `s.G_cap` выражено
+  и через измерительную цепочку `disagreement_chain`, и через
+  обучающие множители `η_p * η_o * η_s * E_dev`, где
+  `E_dev = s.E_aligned`, `s.E_aligned ≠ 0` и `s.α_align ≠ 0`,
+  то `η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap`.
+* `deficit_factorizes`: если все семь измеренных множителей ненулевые,
+  отношение требуемого произведения к измеренному равно
+  произведению отношений по стадиям.
 -/
 
 open scoped BigOperators
@@ -22,7 +22,7 @@ open scoped BigOperators
 namespace Hagi.Growth
 
 /-- If `s.G_cap = η_p * η_o * η_s * E_dev`, `E_dev = s.E_aligned`,
-`s.E_aligned ≠ 0`, and `s.α_align ≠ 0`, then
+`s.E_aligned ≠ 0` и `s.α_align ≠ 0`, то
 `η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap`. -/
 theorem training_core_is_measurement_tail (s : DisagreementStages)
     (η_p η_o η_s E_dev : ℝ)
@@ -47,9 +47,9 @@ theorem training_core_is_measurement_tail (s : DisagreementStages)
     rw [h1, hcon]
   exact mul_right_cancel₀ hnz hkey
 
-/-- If all seven `m_*` factors are nonzero, the ratio of the
-product of the `r_*` factors to the product of the `m_*`
-factors equals the product of the per-stage ratios `r_i / m_i`. -/
+/-- Если все семь множителей `m_*` ненулевые, отношение
+произведения множителей `r_*` к произведению множителей `m_*`
+равно произведению отношений по стадиям `r_i / m_i`. -/
 theorem deficit_factorizes
     (r_align r_trunc r_safe r_cap r_p r_o r_s : ℝ)
     (m_align m_trunc m_safe m_cap m_p m_o m_s : ℝ)

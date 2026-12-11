@@ -7,44 +7,44 @@ import Mathlib.Tactic
 import Hagi.Math.Foundations.Recurrence
 
 /-!
-# EF21 Markov feedback: contractive compressors and certified descent
+# EF21 Markov feedback: сжимающие компрессоры и сертифицированный спуск
 
-The mid-speed training loop of the target architecture compresses the
-gradient through an error-feedback (EF21-style Markov) channel before
-the Muon body consumes it. This file certifies the abstract layer of
-that loop:
 
-* `IsContractive` — the contractive-compressor contract
-  `‖C u − u‖₂ ≤ (1 − α) ‖u‖₂` on the plain carrier `n → ℝ`
-  (squared L2 written as explicit sums — no cast games).
-* Concrete instances: identity (`α = 1`), the zero compressor
-  (`α = 0`), and the scaling compressor `u ↦ c • u` (`α = c`,
-  `c ∈ [0, 1]` — the honest non-degenerate instance).
-* `ef21_update_norm_le` — the one-step contraction transfer of the
-  Markov update `v + C (g − v)`: the momentum vector stays within
-  compressor error `(1 − α)` of the fresh gradient.
-* `ef21_lyapunov_descent` — one-step function-value descent for an
-  L-smooth objective under gradient-alignment defect `δ` and norm
-  defect, with EXPLICIT constants
-  `(η/2)(1 − 2Lη)` and `(η/2)(1 + 2Lη)` in the regime `η ≤ 1/(2L)`.
-* `ef21_pl_linear_rate` — PL-condition linear rate with explicit
-  contraction `ρ = 1 − 2μc₁ + c₂cδ ∈ [0, 1)` under the dominance
-  gate `c₂cδ < 2μc₁` and cap `2μc₁ ≤ 1`, delegating the recursion
-  to the canon `Hagi.Foundations.recurrence_pure`.
+Среднескоростной цикл обучения целевой архитектуры сжимает градиент
+через канал с обратной связью по ошибке (марковский канал в стиле EF21),
+прежде чем его потребляет тело Muon. Этот файл сертифицирует абстрактный
+слой этого цикла:
 
-Honest boundary: the REAL quantizer instances are bridged below:
-fixed-
-support TopK and the ternary lift `qTernVec` are `α = 0`
-contractive, NOT `α > 0` contractive (both refuted with explicit
-witnesses), and the additive-error contract `IsInexactCompressor`
-carries them through `ef21_inexact_descent`. What remains
-documented-only: per-vector-scaled relative contractivity
-(`c < 1`, the EF21 literature route) and the saturation-tail
-inexact instantiation (proven in energy form in
-`Hagi/Runtime/TernaryExact.lean` (`ternary_split_le`). The
-toy-quadratic EF theory (`Hagi/Theory/Compression.lean`: exact
-telescoping, quality transfer on quadratics) is not wired to this
-abstract contract.
+* `IsContractive` — контракт сжимающего компрессора
+  `‖C u − u‖₂ ≤ (1 − α) ‖u‖₂` на простом носителе `n → ℝ`
+  (квадрат L2 записан явными суммами — без игр с приведениями).
+* Конкретные экземпляры: тождественный (`α = 1`), нулевой компрессор
+  (`α = 0`) и масштабирующий компрессор `u ↦ c • u` (`α = c`,
+  `c ∈ [0, 1]` — честный невырожденный экземпляр).
+* `ef21_update_norm_le` — перенос сжатия за один шаг для марковского
+  обновления `v + C (g − v)`: вектор момента остаётся в пределах
+  ошибки компрессора `(1 − α)` от свежего градиента.
+* `ef21_lyapunov_descent` — спуск значения функции за один шаг для
+  L-гладкой цели при дефекте выравнивания градиента `δ` и дефекте
+  нормы, с ЯВНЫМИ константами
+  `(η/2)(1 − 2Lη)` и `(η/2)(1 + 2Lη)` в режиме `η ≤ 1/(2L)`.
+* `ef21_pl_linear_rate` — линейная скорость при условии PL с явным
+  сжатием `ρ = 1 − 2μc₁ + c₂cδ ∈ [0, 1)` при гейте доминирования
+  `c₂cδ < 2μc₁` и ограничении `2μc₁ ≤ 1`; рекурсия делегируется
+  канону `Hagi.Foundations.recurrence_pure`.
+
+Честная граница: мост к РЕАЛЬНЫМ экземплярам квантователей построен
+ниже: TopK с фиксированным носителем и тернарный подъём `qTernVec`
+сжимающие с `α = 0`, а НЕ с `α > 0` (оба опровергнуты явными
+свидетелями), и контракт аддитивной ошибки `IsInexactCompressor`
+проводит их через `ef21_inexact_descent`. Что остаётся только
+задокументированным: относительная сжимаемость с масштабом на вектор
+(`c < 1`, маршрут литературы по EF21) и неточный экземпляр с
+насыщающимся хвостом (доказан в энергетической форме в
+`Hagi/Runtime/TernaryExact.lean` (`ternary_split_le`). Игрушечная
+теория EF на квадратичной функции (`Hagi/Theory/Compression.lean`:
+точное телескопирование, перенос качества на квадратичных функциях)
+не подключена к этому абстрактному контракту.
 -/
 
 set_option linter.style.header false
@@ -55,27 +55,27 @@ section Contract
 
 variable {n : Type*} [Fintype n]
 
-/-- The EF21 contractive-compressor contract on the plain carrier:
-`‖C u − u‖₂² ≤ (1 − α)² ‖u‖₂²` for every `u`. -/
+/--  Контракт сжимающего компрессора EF21 на простом носителе:
+`‖C u − u‖₂² ≤ (1 − α)² ‖u‖₂²` для каждого `u`. -/
 def IsContractive (C : (n → ℝ) → (n → ℝ)) (α : ℝ) : Prop :=
   ∀ u : n → ℝ, ∑ i, (C u i - u i) ^ 2 ≤ (1 - α) ^ 2 * ∑ i, u i ^ 2
 
-/-- The identity is the perfect compressor: `α = 1`. -/
+/--  Тождественный — идеальный компрессор: `α = 1`. -/
 theorem contractive_id : IsContractive (fun u : n → ℝ => u) (1 : ℝ) := by
   intro u
   simp only [sub_self]
   norm_num
 
-/-- The zero compressor is the degenerate one: `α = 0` (all error
-kept, nothing compressed away). -/
+/--  Нулевой компрессор — вырожденный: `α = 0` (вся ошибка
+сохранена, ничего не отброшено сжатием). -/
 theorem contractive_zero : IsContractive (fun _ => (0 : n → ℝ)) (0 : ℝ) := by
   intro u
   simp only [Pi.zero_apply, zero_sub]
   rw [Finset.sum_congr rfl (fun i _ => (neg_sq (u i)).symm), sub_zero, one_pow, one_mul]
 
-/-- The scaling compressor `u ↦ c • u` is `α = c` contractive for
-every `c ∈ [0, 1]` — the non-degenerate instance with intermediate
-contraction strictly between the identity and zero endpoints. -/
+/--  Масштабирующий компрессор `u ↦ c • u` сжимающий с `α = c` для
+каждого `c ∈ [0, 1]` — невырожденный экземпляр с промежуточным
+сжатием строго между тождественным и нулевым концами. -/
 theorem contractive_scale (c : ℝ) (_hc : 0 ≤ c) :
     IsContractive (fun u : n → ℝ => c • u) c := by
   intro u
@@ -90,10 +90,10 @@ section Step
 
 variable {n : Type*} [Fintype n]
 
-/-- One-step contraction transfer of the EF21 Markov update: after
-`v_{t+1} = v_t + C (g − v_t)` the momentum vector is within the
-contractor distance of the fresh gradient:
-`‖v_{t+1} − g‖₂² ≤ (1 − α)² ‖g − v_t‖₂²`. Exact — no slack. -/
+/--  Перенос сжатия за один шаг для марковского обновления EF21: после
+`v_{t+1} = v_t + C (g − v_t)` вектор момента отстоит от свежего
+градиента не дальше, чем на расстояние сжатия:
+`‖v_{t+1} − g‖₂² ≤ (1 − α)² ‖g − v_t‖₂²`. Точно — без запаса. -/
 theorem ef21_update_norm_le (C : (n → ℝ) → (n → ℝ)) (α : ℝ)
     (hC : IsContractive C α) (v g : n → ℝ) :
     ∑ i, (v i + C (g - v) i - g i) ^ 2
@@ -105,16 +105,16 @@ theorem ef21_update_norm_le (C : (n → ℝ) → (n → ℝ)) (α : ℝ)
   rw [Finset.sum_congr rfl (fun i _ => hexp i)]
   exact h
 
-/-- Lyapunov (function-value) descent, one step, premise-form: an
-L-smoothness step inequality `hsm` for the compressed direction `w`,
-gradient-alignment defect `δ` (`hal`: `⟪g, w⟫ ≥ s² − sδ` with
-`s² = ‖g‖₂²`) and norm defect `hnorm` give, for `η ≤ 1/(2L)`:
+/--  Спуск по Ляпунову (значения функции), один шаг, в форме посылок:
+неравенство шага L-гладкости `hsm` для сжатого направления `w`,
+дефект выравнивания градиента `δ` (`hal`: `⟪g, w⟫ ≥ s² − sδ`, где
+`s² = ‖g‖₂²`) и дефект нормы `hnorm` дают при `η ≤ 1/(2L)`:
 
 `f' ≤ f − (η/2)(1 − 2Lη)·‖g‖₂² + (η/2)(1 + 2Lη)·δ²`.
 
-The slack constant is exact: the difference between the two sides
-of the sharp bound is `η/2 · (1 + Lη) · (s − δ)² / 2 ≥ 0`
-(proof: ring identity + Cauchy's `2sδ ≤ s² + δ²`). -/
+Константа запаса точная: разность двух частей точной оценки равна
+`η/2 · (1 + Lη) · (s − δ)² / 2 ≥ 0`
+(доказательство: тождество ring + Коши `2sδ ≤ s² + δ²`). -/
 theorem ef21_lyapunov_descent {n : Type*} [Fintype n]
     (L η δ s : ℝ) (hL : 0 < L) (hη : 0 < η) (_hηL : η ≤ 1 / (2 * L))
     (f f' : ℝ) (g w : n → ℝ)
@@ -149,16 +149,16 @@ end Step
 
 section Rate
 
-/-- PL-condition linear rate for the EF21-Markov compressed loop,
-premise-form. With per-step descent `E(t+1) ≤ E t − c₁·G t + c₂·D t`
-(`G` squared gradient norm, `D` squared compressor error), PL
-dominance `2μ(E t − E*) ≤ G t`, error dominance `D t ≤ cδ·(E t − E*)`,
-the dominance gate `c₂·cδ < 2μ·c₁` and the cap `2μ·c₁ ≤ 1`:
+/--  Линейная скорость при условии PL для сжатого цикла EF21-Маркова,
+в форме посылок. При спуске на шаг `E(t+1) ≤ E t − c₁·G t + c₂·D t`
+(`G` — квадрат нормы градиента, `D` — квадрат ошибки компрессора),
+доминировании PL `2μ(E t − E*) ≤ G t`, доминировании ошибки
+`D t ≤ cδ·(E t − E*)`, гейте доминирования `c₂·cδ < 2μ·c₁` и ограничении `2μ·c₁ ≤ 1`:
 
-`E t − E* ≤ ρ^t · (E 0 − E*)` with the EXPLICIT rate
+`E t − E* ≤ ρ^t · (E 0 − E*)` с ЯВНОЙ скоростью
 `ρ = 1 − 2μ·c₁ + c₂·cδ ∈ [0, 1)`.
 
-Recursion delegated to the canon `Hagi.Foundations.recurrence_pure`. -/
+Рекурсия делегирована канону `Hagi.Foundations.recurrence_pure`. -/
 theorem ef21_pl_linear_rate (E G D : ℕ → ℝ) (Estar c1 c2 μ cδ : ℝ)
     (_hμ : 0 < μ) (hc1 : 0 < c1) (hc2 : 0 ≤ c2) (hcδ : 0 ≤ cδ)
     (hE : ∀ t, Estar ≤ E t)
@@ -194,42 +194,42 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# Quantizer compressor instances for EF21
+# Экземпляры компрессоров-квантователей для EF21
 
-The bridge from REAL quantizers (ternary rounding, TopK sparsifier)
-to the EF21 Markov contract `IsContractive`. Honest math:
 
-* `topK` (fixed-support mask) IS `alpha = 0` contractive
-  (`topK_contractive`): zeroing the tail never expands. It is NOT
-  contractive for any `alpha in (0, 1]` (`topK_not_contractive_pos`):
-  a vector supported entirely on the tail is fully lost.
-* `qTernVec` — the vector lift of the ternary quantizer
-  `s * roundTern (./s)`, the same formula as `Hagi.Runtime.qTern`
-  (re-stated: the layer DAG lets `Optimization` import `Energy`
-  but not `Runtime`) — IS `alpha = 0` contractive
-  (`qTernVec_contractive_zero`, per-coordinate
-  `|x - s*roundTern (x/s)| <= |x|`). It is NOT contractive for any
-  `alpha in (0, 1]` (`qTernVec_not_contractive`): the half-step
-  witness `u = s/2` rounds to `0`, keeping `|Q u - u| = |u|`.
-  Relative contractivity `|Q u - u| <= c|u|` with `c < 1` is
-  REFUTED for plain rounding — the EF21 literature resolves this
-  with per-vector scaling, which is NOT modelled here (documented
-  boundary).
-* `IsInexactCompressor` — the additive-error contract
-  `|C u - u|_2 <= (1-alpha)|u|_2 + eps` that quantizers actually
-  satisfy: `inexact_of_contractive` embeds exact contractors
-  (eps = 0), `ef21_update_norm_le_inexact` transfers it through the
-  Markov update, `ef21_inexact_descent` derives one-step Lyapunov
-  descent (alignment and norm defects derived from the inexact
-  bound via Cauchy-Schwarz, then fed to `ef21_lyapunov_descent`).
-* Instances: `topK_inexact`, `qTernVec_inexact` (alpha = 0,
-  eps = 0), and the in-range half-step budget
-  `qTernVec_error_inrange` (`|Q u - u|_2 <= sqrt(n)*s/2` under
-  `|u i| <= 3s/2`). The saturation-tail form (no in-range
-  assumption) is `ternary_split_le` in
-  `Hagi/Runtime/TernaryExact.lean` (energy form); wiring it into
-  this contract needs the Runtime layer and remains documented,
-  not proven, here.
+Мост от РЕАЛЬНЫХ квантователей (тернарное округление,
+разрежитель TopK) к марковскому контракту EF21 `IsContractive`.
+Честная математика:
+
+* `topK` (маска с фиксированным носителем) сжимающий при `alpha = 0`
+  (`topK_contractive`): обнуление хвоста никогда не увеличивает. Он НЕ сжимающий
+  ни при каком `alpha in (0, 1]` (`topK_not_contractive_pos`): вектор, целиком
+  лежащий на хвосте, теряется полностью.
+* `qTernVec` — векторный подъём тернарного квантователя
+  `s * roundTern (./s)`, та же формула, что `Hagi.Runtime.qTern`
+  (повторно сформулирован: DAG слоёв позволяет `Optimization`
+  импортировать `Energy`, но не `Runtime`) — сжимающий при `alpha = 0`
+  (`qTernVec_contractive_zero`, покоординатно
+  `|x - s*roundTern (x/s)| <= |x|`). Он НЕ сжимающий ни при каком
+  `alpha in (0, 1]` (`qTernVec_not_contractive`): свидетель полушага `u = s/2`
+  округляется в `0`, сохраняя `|Q u - u| = |u|`. Относительная
+  сжимаемость `|Q u - u| <= c|u|` с `c < 1` ОПРОВЕРГНУТА для простого
+  округления — в литературе по EF21 это решается масштабом на вектор, что
+  здесь НЕ моделируется (задокументированная граница).
+* `IsInexactCompressor` — контракт аддитивной ошибки
+  `|C u - u|_2 <= (1-alpha)|u|_2 + eps`, которому квантователи реально
+  удовлетворяют: `inexact_of_contractive` вкладывает точные
+  сжимающие операторы (eps = 0), `ef21_update_norm_le_inexact` переносит
+  его через марковское обновление, `ef21_inexact_descent` выводит спуск по Ляпунову за один шаг
+  (дефекты выравнивания и нормы выводятся из неточной оценки через
+  Коши–Буняковского, затем подаются в `ef21_lyapunov_descent`).
+* Экземпляры: `topK_inexact`, `qTernVec_inexact` (alpha = 0, eps = 0) и бюджет
+  полушага в диапазоне `qTernVec_error_inrange` (`|Q u - u|_2 <= sqrt(n)*s/2`
+  при `|u i| <= 3s/2`). Форма с насыщающимся хвостом (без предположения о
+  диапазоне) — `ternary_split_le` в `Hagi/Runtime/TernaryExact.lean`
+  (энергетическая форма); её подключение к этому контракту требует
+  слой Runtime и остаётся документированным, а не доказанным,
+  здесь.
 -/
 
 namespace Hagi.Optimization.EF21Quantizer
@@ -240,16 +240,16 @@ section TopK
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The fixed-support TopK compressor: keeps the coordinates in
-the support `S` and zeroes the tail. (The adaptive argmax-TopK of
-the literature selects `S` per vector; the alpha = 0 contractivity
-proof below is support-agnostic, so the fixed-support form carries
-it.) -/
+/--  Компрессор TopK с фиксированным носителем: сохраняет координаты в
+носителе `S` и обнуляет хвост. (Адаптивный argmax-TopK из литературы
+выбирает `S` для каждого вектора; доказательство сжимаемости при
+alpha = 0 ниже не зависит от носителя, поэтому форма с
+фиксированным носителем его переносит.) -/
 def topK (S : Finset n) (u : n → ℝ) : n → ℝ :=
   fun i => if i ∈ S then u i else 0
 
-/-- TopK is `alpha = 0` contractive: dropping tail coordinates
-never expands — `|topK S u - u|_2 <= |u|_2` for every `u`. -/
+/--  TopK сжимающий при `alpha = 0`: отбрасывание хвостовых координат
+никогда не увеличивает — `|topK S u - u|_2 <= |u|_2` для каждого `u`. -/
 theorem topK_contractive (S : Finset n) :
     EF21Markov.IsContractive (topK S) 0 := by
   intro u
@@ -263,9 +263,9 @@ theorem topK_contractive (S : Finset n) :
   rw [show (1 - (0:ℝ)) ^ 2 * ∑ i, u i ^ 2 = ∑ i, u i ^ 2 by norm_num]
   exact h'
 
-/-- TopK is NOT contractive for any `alpha in (0, 1]` when the
-support misses a coordinate: a vector supported on the tail is
-fully lost, so `|Q u - u| = |u|` exactly. -/
+/--  TopK НЕ сжимающий ни при каком `alpha in (0, 1]`, если носитель
+пропускает координату: вектор на хвосте теряется полностью, так что
+`|Q u - u| = |u|` точно. -/
 theorem topK_not_contractive_pos (S : Finset n) (hne : S ≠ Finset.univ)
     (α : ℝ) (hα : 0 < α) (hα1 : α ≤ 1) :
     ¬EF21Markov.IsContractive (topK S) α := by
@@ -305,18 +305,18 @@ section Ternary
 
 variable {n : Type*} [Fintype n]
 
-/-- The vector lift of the ternary quantizer: per coordinate the
-nearest-grid rounding `s * roundTern (u i / s)` on `{-1, 0, +1}*s` —
-the same formula as `Hagi.Runtime.qTern`, re-stated because the
-layer DAG allows `Optimization` to see `Energy` but not `Runtime`. -/
+/--  Векторный подъём тернарного квантователя: покоординатно
+округление до ближайшего узла `s * roundTern (u i / s)` на `{-1, 0, +1}*s` —
+та же формула, что `Hagi.Runtime.qTern`; повторена, потому что DAG
+слоёв позволяет `Optimization` видеть `Energy`, но не `Runtime`. -/
 noncomputable def qTernVec (s : ℝ) (u : n → ℝ) : n → ℝ :=
   fun i => s * ((roundTern (u i / s) : ℝ))
 
-/-- Per-coordinate non-expansion of ternary rounding on the grid
-`{-1, 0, +1}*s`: `|x - s*roundTern (x/s)| <= |x|` — the quantized
-error never exceeds the magnitude (exact rounding to 0 on the
-half-grid `|x| <= s/2`, and past `s/2` the grid point is nearer
-than the origin). -/
+/--  Покоординатное неувеличение тернарного округления на сетке
+`{-1, 0, +1}*s`: `|x - s*roundTern (x/s)| <= |x|` — ошибка
+квантования не превышает модуля (точное округление в 0 на
+полусетке `|x| <= s/2`, а за `s/2` узел сетки ближе, чем начало
+координат). -/
 theorem qTern_pointwise_le (s x : ℝ) (hs : 0 < s) :
     |x - s * ((roundTern (x / s) : ℝ))| ≤ |x| := by
   rw [← sq_le_sq]
@@ -340,10 +340,10 @@ theorem qTern_pointwise_le (s x : ℝ) (hs : 0 < s) :
       ring_nf
       exact le_refl _
 
-/-- The ternary quantizer is `alpha = 0` contractive: per
-coordinate the quantization error never exceeds the magnitude, so
-(the degenerate endpoint of
-the `IsContractive` contract, same convention as
+/--  Тернарный квантователь сжимающий при `alpha = 0`: покоординатно
+ошибка квантования не превышает модуля, поэтому
+(вырожденный конец контракта
+`IsContractive`, та же конвенция, что
 `contractive_zero`). -/
 theorem qTernVec_contractive_zero (s : ℝ) (hs : 0 < s) :
     EF21Markov.IsContractive (qTernVec s : (n → ℝ) → (n → ℝ)) 0 := by
@@ -362,19 +362,19 @@ end Ternary
 
 section Negative
 
-/-- The half-grid tie rounds to zero: `roundTern (1/2) = 0`
-(the tie is `1/2 < x`, strict). -/
+/--  Равенство на полусетке округляется в ноль: `roundTern (1/2) = 0`
+(равенство разрешается как `1/2 < x`, строгое). -/
 private theorem roundTern_half : roundTern (1 / 2) = 0 := by
   unfold roundTern
   norm_num
 
 variable {n : Type*} [Fintype n] [Nonempty n]
 
-/-- Plain ternary rounding is NOT contractive for any
-`alpha in (0, 1]` (nonempty carrier): the half-step witness
-`u = s/2` (every coordinate) rounds to `0`, keeping
-`|Q u - u| = |u|`. Relative contractivity `|Q u - u| <= c*|u|`
-with `c < 1` is refuted for plain rounding. -/
+/--  Простое тернарное округление НЕ сжимающее ни при каком
+`alpha in (0, 1]` (непустой носитель): свидетель полушага
+`u = s/2` (каждая координата) округляется в `0`, сохраняя
+`|Q u - u| = |u|`. Относительная сжимаемость `|Q u - u| <= c*|u|`
+с `c < 1` опровергнута для простого округления. -/
 theorem qTernVec_not_contractive (s : ℝ) (hs : 0 < s)
     (α : ℝ) (hα : 0 < α) (hα1 : α ≤ 1) :
     ¬EF21Markov.IsContractive (qTernVec s : (n → ℝ) → (n → ℝ)) α := by
@@ -404,14 +404,14 @@ section Inexact
 
 variable {n : Type*} [Fintype n]
 
-/-- The additive-error compressor contract, inexact EF21 form:
-`|C u - u|_2 <= (1-alpha)*|u|_2 + eps` for every `u` (squared,
-explicit sums — the carrier discipline of `IsContractive`). -/
+/--  Контракт компрессора с аддитивной ошибкой, неточная форма EF21:
+`|C u - u|_2 <= (1-alpha)*|u|_2 + eps` для каждого `u` (в квадрате,
+явные суммы — дисциплина носителя `IsContractive`). -/
 def IsInexactCompressor (C : (n → ℝ) → (n → ℝ)) (α ε : ℝ) : Prop :=
   ∀ u : n → ℝ, ∑ i, (C u i - u i) ^ 2
     ≤ ((1 - α) * Real.sqrt (∑ i, u i ^ 2) + ε) ^ 2
 
-/-- Every exact contractor is an inexact compressor with `eps = 0`. -/
+/--  Каждый точный сжимающий оператор — неточный компрессор с `eps = 0`. -/
 theorem inexact_of_contractive (C : (n → ℝ) → (n → ℝ)) (α : ℝ)
     (hC : EF21Markov.IsContractive C α) : IsInexactCompressor C α 0 := by
   intro u
@@ -423,9 +423,9 @@ theorem inexact_of_contractive (C : (n → ℝ) → (n → ℝ)) (α : ℝ)
   rw [add_zero, hrw]
   exact h
 
-/-- Inexact transfer through the Markov update: with the additive
-contract, `|v + C(g-v) - g|_2 <= (1-alpha)*|g-v|_2 + eps` — the
-inexact twin of `ef21_update_norm_le`. -/
+/--  Неточный перенос через марковское обновление: при аддитивном
+контракте `|v + C(g-v) - g|_2 <= (1-alpha)*|g-v|_2 + eps` —
+неточный двойник `ef21_update_norm_le`. -/
 theorem ef21_update_norm_le_inexact (C : (n → ℝ) → (n → ℝ)) (α ε : ℝ)
     (hC : IsInexactCompressor C α ε) (v g : n → ℝ) :
     ∑ i, (v i + C (g - v) i - g i) ^ 2
@@ -437,17 +437,17 @@ theorem ef21_update_norm_le_inexact (C : (n → ℝ) → (n → ℝ)) (α ε : �
   rw [Finset.sum_congr rfl (fun i _ => hexp i)]
   exact h
 
-/-- One-step Lyapunov descent for an inexact compressor: with the
-additive contract at the fresh gradient, an L-smoothness step
-inequality for the compressed direction `C g`, `alpha in [0,1]`,
+/--  Спуск по Ляпунову за один шаг для неточного компрессора: при
+аддитивном контракте на свежем градиенте, неравенстве шага
+L-гладкости для сжатого направления `C g`, `alpha in [0,1]`,
 `eps >= 0`, `eta <= 1/(2L)`:
 
 `f' <= f - (eta/2)(1-2*L*eta)*|g|_2^2
       + (eta/2)(1+2*L*eta)*((1-alpha)*|g|_2 + eps)^2`.
 
-Alignment and norm defects are DERIVED from the inexact bound via
-Cauchy-Schwarz (`Real.sum_mul_le_sqrt_mul_sqrt`) and fed to
-`ef21_lyapunov_descent` — the constants stay exact. -/
+Дефекты выравнивания и нормы ВЫВЕДЕНЫ из неточной оценки через
+Коши–Буняковского (`Real.sum_mul_le_sqrt_mul_sqrt`) и поданы в
+`ef21_lyapunov_descent` — константы остаются точными. -/
 theorem ef21_inexact_descent (C : (n → ℝ) → (n → ℝ)) (α ε L η f f' : ℝ)
     (g : n → ℝ)
     (hα : 0 ≤ α) (hα1 : α ≤ 1) (hε : 0 ≤ ε)
@@ -542,22 +542,22 @@ section Instances
 
 variable {n : Type*} [Fintype n]
 
-/-- TopK embeds into the inexact contract with `ε = 0`. -/
+/--  TopK вкладывается в неточный контракт с `ε = 0`. -/
 theorem topK_inexact (S : Finset n) [DecidableEq n] :
     IsInexactCompressor (topK S) 0 0 :=
   inexact_of_contractive _ _ (topK_contractive S)
 
-/-- The ternary quantizer embeds into the inexact contract with
-`α = 0`, `ε = 0`: quantization error never exceeds the input norm. -/
+/--  Тернарный квантователь вкладывается в неточный контракт с
+`α = 0`, `ε = 0`: ошибка квантования не превышает нормы входа. -/
 theorem qTernVec_inexact (s : ℝ) (hs : 0 < s) :
     IsInexactCompressor (qTernVec s : (n → ℝ) → (n → ℝ)) 0 0 :=
   inexact_of_contractive _ _ (qTernVec_contractive_zero s hs)
 
-/-- The in-range half-step budget, norm form: if every coordinate
-satisfies `|u i| ≤ 3s/2`, then `‖Q u − u‖₂ ≤ √n · s / 2`. The
-saturation-tail version (no in-range assumption) is
-`ternary_split_le` in `Hagi/Runtime/TernaryExact.lean` (energy
-form; wiring it here needs the Runtime layer). -/
+/--  Бюджет полушага в диапазоне, форма нормы: если каждая координата
+удовлетворяет `|u i| ≤ 3s/2`, то `‖Q u − u‖₂ ≤ √n · s / 2`. Версия
+с насыщающимся хвостом (без предположения о диапазоне) —
+`ternary_split_le` в `Hagi/Runtime/TernaryExact.lean` (энергетическая
+форма; подключение здесь требует слой Runtime). -/
 theorem qTernVec_error_inrange (s : ℝ) (hs : 0 < s) (u : n → ℝ)
     (hall : ∀ i, |u i| ≤ 3 * s / 2) :
     Real.sqrt (∑ i, (qTernVec s u i - u i) ^ 2)

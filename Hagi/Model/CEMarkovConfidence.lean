@@ -10,11 +10,11 @@ import Hagi.Probability.FreedmanHistory
 import Hagi.Probability.FreedmanMarkov
 
 /-!
-# Markov confidence for a finite bank of normalized coded CE losses
+# Марковская доверительная оценка для конечного банка нормированных CE loss
 
-The current bank supplies each model code and the next state supplies the
-categorical label.  This is one fixed-terminal specialization of the existing
-finite-family Freedman theorem, not a training or adaptivity statement.
+Текущий банк задаёт код каждой модели, а следующее состояние задаёт
+категориальную метку.  Это одна специализация при фиксированном терминале
+теоремы Фридмана для конечного семейства, а не об обучении и адаптивности.
 -/
 
 set_option relaxedAutoImplicit false
@@ -25,8 +25,8 @@ open Hagi.Model.CEHeldout
 open Hagi.Probability
 open Hagi.Probability.FreedmanFamilyConfidence
 
-/-- Fixed-terminal simultaneous confidence for every member of a finite coded
-model bank on the supplied bank-by-label Markov history law. -/
+/-- Одновременная доверительная оценка при фиксированном терминале для каждого
+элемента кодированного банка моделей на заданном марковском законе истории «банк–метка». -/
 theorem normalized_bank_freedman_confidence
     {G m : ℕ} {Label : Type} [Fintype Label] [Nonempty Label]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -94,8 +94,8 @@ theorem normalized_bank_freedman_confidence
   simpa only [Finset.card_univ, Fintype.card_fin, one_mul, v, g, μ, F,
     Finset.mem_univ, forall_const] using hconf
 
-/-- Fixed-terminal simultaneous confidence for the actual raw CE of every
-member of a finite coded model bank on the supplied bank-by-label history. -/
+/-- Одновременная доверительная оценка при фиксированном терминале для сырого CE
+каждого элемента кодированного банка моделей на заданной истории «банк–метка». -/
 theorem raw_bank_freedman_confidence
     {G m : ℕ} {Label : Type} [Fintype Label] [Nonempty Label]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -218,9 +218,9 @@ theorem raw_bank_freedman_confidence
   simpa only [v, g, μ, F, B] using hraw
 
 
-/-- On the guarded simultaneous Good event, a strict observed raw-CE
-baseline-minus-selected gap gives a strictly positive conditional raw-CE
-mean gap for the actual finite coded model bank. -/
+/-- На охраняемом одновременном событии Good строго наблюдаемый разрыв
+сырого CE «базовая минус выбранная» даёт строго положительный разрыв
+условных средних сырого CE для реального конечного кодированного банка моделей. -/
 theorem raw_bank_selected_conditional_ce_gap_pos_of_good
     {G m : ℕ} {Label : Type} [Fintype Label] [Nonempty Label]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -292,10 +292,10 @@ theorem raw_bank_selected_conditional_ce_gap_pos_of_good
 end Hagi.Model.CEMarkovConfidence
 
 /-!
-# Raw-bank finite-prefix Freedman confidence
+# Доверительная оценка Фридмана для сырого банка на конечных префиксах
 
-A finite union of exact conditional-moment CE increments on one bounded
-history law. This is statistical confidence, not training progress.
+Конечное объединение точных приращений CE с условными моментами на одном
+ограниченном законе истории. Это статистическая уверенность, а не прогресс обучения.
 -/
 
 set_option relaxedAutoImplicit false
@@ -306,8 +306,8 @@ open Hagi.Model.CEHeldout
 open Hagi.Probability
 open scoped BigOperators
 
-/-- Simultaneous finite-bank, finite-horizon prefix-maximal confidence for
-centered raw decoded cross-entropy increments on the supplied history law. -/
+/-- Одновременная по префиксам доверительная оценка: конечный банк, горизонт;
+центрированные приращения сырой декодированной перекрёстной энтропии на заданном законе истории. -/
 theorem raw_bank_freedman_maximal_confidence
     {G m : ℕ} {Label : Type} [Fintype Label] [Nonempty Label]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -466,7 +466,7 @@ theorem raw_bank_freedman_maximal_confidence
 
 end Hagi.Model.CEMarkovMaximalConfidence
 
-/-! Direct finite-prefix algebra for a bounded selected raw-CE gap. -/
+/-! Прямая алгебра конечных префиксов для ограниченного разрыва сырого CE. -/
 
 set_option relaxedAutoImplicit false
 
@@ -475,8 +475,8 @@ namespace Hagi.Model.CEMarkovSelectedPrefix
 open Hagi.Model.CEHeldout
 open Hagi.Probability
 
-/-- On the guarded prefix event, a strict observed raw gap gives a strict
-conditional-mean gap for the explicitly selected bounded prefix. -/
+/-- На охраняемом событии префикса строгий наблюдаемый сырой разрыв даёт
+строгий разрыв условных средних для явно выбранного ограниченного префикса. -/
 theorem raw_bank_selected_prefix_conditional_ce_gap_pos_of_good
     {G m : ℕ} {Label : Type} [Fintype Label] [Nonempty Label]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))

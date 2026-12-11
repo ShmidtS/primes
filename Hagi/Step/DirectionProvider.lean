@@ -7,77 +7,77 @@ import Hagi.Step.Muon
 import Hagi.Step.SafeQPStep
 import Hagi.Step.SignSGD
 /-!
-# The direction-provider contract
+# Контракт поставщика направления
 
-Optimizers in this layer certify different properties of the
-DIRECTION they propose.  Survey of this layer: the
-genuinely common shape is not a solver but three certificate
-predicates over a state→direction map — descent alignment, a norm
-bound, and feasibility — with each optimizer honestly claiming a
-subset.  `DirectionProvider` is the CEModel pattern applied to
-directions: ONE data field (`dir`), no fake-true proof fields; the
-proof obligations live in `DirectionCertificate.*` hypothesis-form
-definitions, and each bridge below is a theorem that an existing
-SSOT definition satisfies the certificates it can honestly claim.
+Оптимизаторы этого слоя сертифицируют разные свойства НАПРАВЛЕНИЯ,
+которое предлагают. Обзор слоя: по-настоящему общая форма — не решатель,
+а три предиката сертификата над отображением состояние→направление —
+согласованность со спуском, оценка нормы и допустимость, — и каждый
+оптимизатор честно утверждает своё подмножество. `DirectionProvider` —
+это паттерн CEModel, применённый к направлениям: ОДНО поле данных
+(`dir`), никаких фальшиво-истинных полей-доказательств; доказательные
+обязательства живут в определениях `DirectionCertificate.*` в форме
+гипотез, а каждый мост ниже — теорема о том, что существующее
+SSOT-определение удовлетворяет сертификатам, которые оно может честно
+утверждать.
 
-## SafeQP numerical specification (KKT residuals)
+## Числовая спецификация SafeQP (невязки ККТ)
 
-The frozen `safeqp_trust_region` takes the per-domain margin
-`−ε ≤ ⟪g, d⟫` as an ABSTRACT hypothesis.  This module replaces
-"assume the margin" with a CHECKABLE numerical certificate of the
-solver output: for the trust-region QP (minimize `½‖d‖² + ⟪g,d⟫`
-subject to `‖d‖² ≤ Δ`, multiplier `λ ≥ 0`) the three KKT residuals
+Замороженная `safeqp_trust_region` принимает зазор по доменам
+`−ε ≤ ⟪g, d⟫` как АБСТРАКТНУЮ гипотезу. Этот модуль заменяет «положим
+зазор» ПРОВЕРЯЕМЫМ числовым сертификатом выхода решателя: для QP с
+доверительной областью (минимизировать `½‖d‖² + ⟪g,d⟫` при `‖d‖² ≤ Δ`,
+множитель `λ ≥ 0`) три невязки ККТ
 
 * `kktStationarity g d λ = ‖g + λ • d‖`,
 * `kktComplementarity d λ Δ = |λ · (‖d‖² − Δ)|`,
 * `kktPrimalResidual d Δ = max 0 (‖d‖² − Δ)|
 
-are explicit ℝ-valued functions of the OUTPUT pair `(d, λ)`; any
-procedure producing small residuals passes the theorems below.
-At `ε = 0` the descent bound degenerates to the exact statement
-`⟪g, d⟫ ≤ −λΔ ≤ 0`, so the residual analysis is not vacuous.
+суть явные ℝ-значные функции пары ВЫХОДА `(d, λ)`; любая процедура,
+дающая малые невязки, проходит теоремы ниже. При `ε = 0` оценка спуска
+вырождается в точное утверждение `⟪g, d⟫ ≤ −λΔ ≤ 0`, так что анализ
+невязок не пуст.
 
-`Classical.choice` status: nothing here introduces or removes a
-choice operator.  The frozen SafeQP lemmas never used one; the
-`Classical.choice` occurrences elsewhere in the repo
-(`Cert.StepGen` per-index program choice,
-`Contracts.TruncatedSVDTail` witness index) remain where existence
-is genuinely needed — documented, untouched.
+Статус `Classical.choice`: здесь ничего не вводит и не удаляет оператор
+выбора. Замороженные леммы SafeQP его никогда не использовали; вхождения
+`Classical.choice` в других местах репозитория (выбор программы по
+индексу в `Cert.StepGen`, индекс свидетеля в
+`Contracts.TruncatedSVDTail`) остаются там, где существование
+действительно нужно, — документировано, не тронуто.
 
-## Honest ledger (bridged vs not)
+## Честный реестр (что соединено мостом, а что нет)
 
-Bridged (delegation theorems, existing SSOT lemmas named):
+Соединено мостом (теоремы делегирования, названы существующие леммы
+SSOT):
 
-1. negated gradient — `negGradient_isDescent` (exact descent);
-2. Muon (spectral bridge) — `muonProvider_hasNormBound`,
-   delegating to `muon_step_bound` under the contraction
-   hypothesis `∀ z, ‖P z‖ ≤ ‖z‖` (Muon certifies the norm bound,
-   NOT descent — honestly only that);
-3. SignSGD — `signProvider_isDescent`, delegating to
-   `sign_inner_nonneg` on the carrier `EuclideanSpace ℝ k`;
-4. SafeQP/KKT — `kkt_descent_bound` (⟹ `isEpsDescent`),
-   `kkt_margin_bound` and `kkt_radius_bound` feeding
-   `safeqp_kkt_trust_region`, which delegates to the frozen
-   `safeqp_trust_region` with the residual-derived margin
+1. антиградиент — `negGradient_isDescent` (точный спуск);
+2. Muon (спектральный мост) — `muonProvider_hasNormBound`, делегирует
+   `muon_step_bound` при гипотезе сжатия `∀ z, ‖P z‖ ≤ ‖z‖` (Muon
+   сертифицирует оценку нормы, а НЕ спуск — честно только это);
+3. SignSGD — `signProvider_isDescent`, делегирует `sign_inner_nonneg` на
+   носителе `EuclideanSpace ℝ k`;
+4. SafeQP/ККТ — `kkt_descent_bound` (⟹ `isEpsDescent`),
+   `kkt_margin_bound` и `kkt_radius_bound` питают
+   `safeqp_kkt_trust_region`, которая делегирует замороженной
+   `safeqp_trust_region` с зазором, выведенным из невязок:
    `ΛΔ + ε(1 + ‖d‖)`.
 
-Not bridged (tranches, with reasons):
+Не соединено мостом (транши, с причинами):
 
-- `Model.CEModel` / `Model.CEDescent` family: certifies the STEP
-  (`safeStep_descent` on the loss), not a direction map; its
-  alignment field `A(θ)` is a scalar norm square with no gradient
-  field exposed.  A bridge needs a new residual-gradient
-  definition — new math, not a delegation.
-- MinNorm/MGDA: no such module exists in the repo; the
-  multi-objective role is already carried by the per-domain
-  margins of the SafeQP family.  Nothing to bridge.
-- Newton–Schulz iterations: certify scalar spectral dynamics,
-  not a state→direction contract.
+- `Model.CEModel` / `Model.CEDescent` семейство: сертифицирует ШАГ
+  (`safeStep_descent` по loss), а не отображение направления; его поле
+  согласованности `A(θ)` — скалярный квадрат нормы без выставленного поля
+  градиента. Мосту нужно новое определение остаточного градиента — новая
+  математика, а не делегирование.
+- MinNorm/MGDA: такого модуля в репозитории нет; роль
+  многокритериальности уже несётся зазорами по доменам семейства SafeQP.
+  Соединять нечего.
+- Итерации Ньютона–Шульца: сертифицируют скалярную спектральную динамику,
+  а не контракт состояние→направление.
 
-Step sizes (`safeqpEtaMax` `CEModel` safe step) are the
-step-side SSOT; this contract deliberately covers only the
-direction side (KISS: unify the certificate shape, not the
-solvers).
+Размеры шага (`safeqpEtaMax` `CEModel` безопасный шаг) — SSOT стороны
+шага; этот контракт намеренно охватывает только сторону направления
+(KISS: унифицировать форму сертификата, а не решатели).
 -/
 
 set_option relaxedAutoImplicit false
@@ -88,13 +88,13 @@ open Real InnerProductSpace
 
 variable {S : Type} {D : Type} [NormedAddCommGroup D]
 
-/-! ## The contract -/
+/-! ## Контракт -/
 
-/-- The direction-provider contract: a state-indexed direction map.
-Data only — proof obligations live in `DirectionCertificate.*`
-predicates, so no optimizer is forced into fake-true fields. -/
+/-- Контракт поставщика направления: отображение направления, индексированное состоянием. Только
+данные — доказательные обязательства живут в предикатах `DirectionCertificate.*`, так что ни один
+оптимизатор не вынужден иметь фальшиво-истинные поля. -/
 structure DirectionProvider (S D : Type) [NormedAddCommGroup D] where
-  /-- The direction the optimizer proposes at a state. -/
+  /-- Направление, которое оптимизатор предлагает в состоянии. -/
   dir : S → D
 
 /- Certificate predicates for a direction provider: each optimizer
@@ -103,25 +103,25 @@ namespace DirectionCertificate
 
 variable [InnerProductSpace ℝ D]
 
-/-- Exact descent certificate: the direction never positively
-aligns with the gradient field. -/
+/-- Сертификат точного спуска: направление никогда не выравнивается положительно с
+полем градиента. -/
 def isDescent (grad : S → D) (p : DirectionProvider S D) : Prop :=
   ∀ s, ⟪grad s, p.dir s⟫_ℝ ≤ 0
 
-/-- Approximate descent certificate: the alignment is bounded by
-`tol s · (1 + ‖p.dir s‖)` — the KKT-residual form (exact descent is
-the `tol = 0` instance). -/
+/-- Сертификат приближённого спуска: согласованность ограничена величиной
+`tol s · (1 + ‖p.dir s‖)` — форма невязки
+ККТ (точный спуск — экземпляр `tol = 0`). -/
 def isEpsDescent (grad : S → D) (tol : S → ℝ)
     (p : DirectionProvider S D) : Prop :=
   ∀ s, ⟪grad s, p.dir s⟫_ℝ ≤ tol s * (1 + ‖p.dir s‖)
 
-/-- Norm-bound certificate: the direction norm is bounded by the
-state-indexed bound. -/
+/-- Сертификат оценки нормы: норма направления ограничена оценкой, индексированной
+состоянием. -/
 def hasNormBound (bound : S → ℝ) (p : DirectionProvider S D) : Prop :=
   ∀ s, ‖p.dir s‖ ≤ bound s
 
-/-- Feasibility certificate: the direction satisfies the
-state-indexed feasibility predicate. -/
+/-- Сертификат допустимости: направление удовлетворяет предикату допустимости,
+индексированному состоянием. -/
 def isFeasible (feas : S → D → Prop) (p : DirectionProvider S D) :
     Prop := ∀ s, feas s (p.dir s)
 
@@ -129,16 +129,16 @@ end DirectionCertificate
 
 open DirectionCertificate
 
-/-! ## Bridge 1: negated gradient -/
+/-! ## Мост 1: антиградиент -/
 
 variable [InnerProductSpace ℝ D]
 
-/-- The gradient-descent direction provider: `dir s = −grad s`. -/
+/-- Поставщик направления градиентного спуска: `dir s = −grad s`. -/
 def negGradientProvider (grad : S → D) : DirectionProvider S D where
   dir s := -grad s
 
-/-- The negated gradient is an exact descent direction:
-`⟪g, −g⟫ = −‖g‖² ≤ 0`. -/
+/-- Антиградиент — точное направление
+спуска: `⟪g, −g⟫ = −‖g‖² ≤ 0`. -/
 theorem negGradient_isDescent (grad : S → D) :
     isDescent grad (negGradientProvider (S := S) grad) := by
   intro s
@@ -146,38 +146,38 @@ theorem negGradient_isDescent (grad : S → D) :
     real_inner_self_eq_norm_sq]
   linarith [sq_nonneg (‖grad s‖)]
 
-/-! ## Bridge 2: Muon (spectral bridge) -/
+/-! ## Мост 2: Muon (спектральный мост) -/
 
 variable {W : Type} [NormedAddCommGroup W]
 
-/-- The Muon direction provider: `dir g = muonDir P g = P g`
-(preconditioned gradient; the state IS the gradient/parameter
-vector). -/
+/-- Поставщик направления Muon:
+`dir g = muonDir P g = P g` (предобусловленный
+градиент; состояние ЕСТЬ вектор градиента/параметров). -/
 def muonProvider (P : W → W) : DirectionProvider W W where
   dir g := muonDir P g
 
-/-- Muon certifies the NORM BOUND (not descent): under the
-contraction `∀ z, ‖P z‖ ≤ ‖z‖`, `‖muonDir P g‖ ≤ ‖g‖` —
-delegates to `muon_step_bound`. -/
+/-- Muon сертифицирует ОЦЕНКУ НОРМЫ (не
+спуск): при сжатии `∀ z, ‖P z‖ ≤ ‖z‖`
+выполнено `‖muonDir P g‖ ≤ ‖g‖` — делегирует `muon_step_bound`. -/
 theorem muonProvider_hasNormBound (P : W → W)
     (hP : ∀ z, ‖P z‖ ≤ ‖z‖) :
     hasNormBound (fun g => ‖g‖) (muonProvider P) := fun _ =>
   muon_step_bound P _ hP
 
-/-! ## Bridge 3: SignSGD -/
+/-! ## Мост 3: SignSGD -/
 
 variable {k : Type} [Fintype k]
 
-/-- The sign direction provider on `EuclideanSpace ℝ k`:
-`dir g = −sign g` (descent sign step; the compressed gradient is
-negated to point downhill). -/
+/-- Поставщик знакового направления на `EuclideanSpace ℝ k`: `dir g = −sign g`
+(знаковый шаг спуска; сжатый градиент берётся
+с минусом, чтобы указывать под гору). -/
 noncomputable def signProvider : DirectionProvider (EuclideanSpace ℝ k) (EuclideanSpace ℝ k) where
   dir g := -(WithLp.equiv 2 (k → ℝ)).symm
     (fun i => SignSGD.sgn1 ((WithLp.equiv 2 (k → ℝ)) g i))
 
-/-- The sign direction is an exact descent direction:
-`⟪g, −sign g⟫ = −Σ |gᵢ| ≤ 0` — delegates to `sign_inner_nonneg`
-(the sign compression never flips the descent side). -/
+/-- Знаковое направление — точное направление спуска: `⟪g, −sign g⟫ = −Σ |gᵢ| ≤ 0` —
+делегирует `sign_inner_nonneg` (сжатие по знаку никогда не переворачивает сторону
+спуска). -/
 theorem signProvider_isDescent (g : EuclideanSpace ℝ k) :
     ⟪g, (signProvider (k := k)).dir g⟫_ℝ ≤ 0 := by
   have hsplit : ⟪g, (signProvider (k := k)).dir g⟫_ℝ
@@ -190,28 +190,28 @@ theorem signProvider_isDescent (g : EuclideanSpace ℝ k) :
   rw [hsplit]
   linarith
 
-/-! ## Bridge 4: SafeQP — the KKT numerical specification -/
+/-! ## Мост 4: SafeQP — числовая спецификация ККТ -/
 
 section KKT
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- KKT stationarity residual of the solver output `(d, λ)` for the
-trust-region QP: `‖g + λ • d‖`. -/
+/-- Невязка стационарности ККТ для выхода решателя `(d, λ)` в QP с доверительной
+областью: `‖g + λ • d‖`. -/
 noncomputable def kktStationarity (g d : E) (lam : ℝ) : ℝ :=
   ‖g + lam • d‖
 
-/-- KKT complementarity residual: `|λ · (‖d‖² − Δ)|`. -/
+/-- Невязка дополнительности ККТ: `|λ · (‖d‖² − Δ)|`. -/
 noncomputable def kktComplementarity (d : E) (lam delta : ℝ) : ℝ :=
   |lam * (‖d‖ ^ 2 - delta)|
 
-/-- KKT primal-feasibility violation: `max 0 (‖d‖² − Δ)`. -/
+/-- Нарушение прямой допустимости ККТ: `max 0 (‖d‖² − Δ)`. -/
 noncomputable def kktPrimalResidual (d : E) (delta : ℝ) : ℝ :=
   max 0 (‖d‖ ^ 2 - delta)
 
-/-- Numerical descent bound: small stationarity and complementarity
-residuals certify the anti-alignment `⟪g, d⟫ ≤ ε (1 + ‖d‖)`.  At
-`ε = 0` this is the exact statement `⟪g, d⟫ ≤ −λΔ ≤ 0`. -/
+/-- Числовая оценка спуска: малые невязки стационарности и дополнительности
+сертифицируют антисогласованность `⟪g, d⟫ ≤ ε (1 + ‖d‖)`. При `ε = 0` это точное
+утверждение `⟪g, d⟫ ≤ −λΔ ≤ 0`. -/
 theorem kkt_descent_bound (g d : E) (lam delta eps : ℝ)
     (_hlam : 0 ≤ lam) (hdelta : 0 ≤ delta)
     (hstat : kktStationarity g d lam ≤ eps)
@@ -241,10 +241,10 @@ theorem kkt_descent_bound (g d : E) (lam delta eps : ℝ)
     _ ≤ eps * ‖d‖ + eps := by linarith
     _ = eps * (‖d‖ + 1) := by ring
 
-/-- Numerical margin bound: additionally bounding the multiplier
-`λ ≤ Λ`, small stationarity and complementarity residuals certify
-the lower margin `−(ε (1 + ‖d‖) + ΛΔ) ≤ ⟪g, d⟫` — exactly the
-`hfeas` shape of the frozen `safeqp_trust_region`. -/
+/-- Числовая оценка зазора: при дополнительном ограничении множителя `λ ≤ Λ` малые
+невязки стационарности и дополнительности сертифицируют нижний зазор
+`−(ε (1 + ‖d‖) + ΛΔ) ≤ ⟪g, d⟫` — в точности форма `hfeas` замороженной
+`safeqp_trust_region`. -/
 theorem kkt_margin_bound (g d : E) (lam Lam delta eps : ℝ)
     (_hlam : 0 ≤ lam) (hlamL : lam ≤ Lam) (hdelta : 0 ≤ delta)
     (hstat : kktStationarity g d lam ≤ eps)
@@ -274,9 +274,9 @@ theorem kkt_margin_bound (g d : E) (lam Lam delta eps : ℝ)
   linarith
 
 omit [InnerProductSpace ℝ E] in
-/-- Numerical radius bound: a small primal-feasibility violation
-certifies the trust radius `‖d‖² ≤ Δ + ε` — the `hrad` input of the
-frozen `safeqp_trust_region` up to the budget arithmetic. -/
+/-- Числовая оценка радиуса: малое нарушение прямой допустимости сертифицирует радиус
+доверия `‖d‖² ≤ Δ + ε` — вход `hrad` замороженной `safeqp_trust_region` с точностью до
+арифметики бюджета. -/
 theorem kkt_radius_bound (d : E) (delta eps : ℝ)
     (hprim : kktPrimalResidual d delta ≤ eps) :
     ‖d‖ ^ 2 ≤ delta + eps := by
@@ -284,13 +284,13 @@ theorem kkt_radius_bound (d : E) (delta eps : ℝ)
   obtain ⟨_, h⟩ := max_le_iff.mp hprim
   linarith
 
-/-- The SafeQP bridge: a solver output `(d, λ)` with KKT residuals
-at most `ε`, multiplier bounded by `Λ`, and trust radius `Δ` set so
-that the certified radius fits the margin budget, satisfies the
-frozen `safeqp_trust_region` certificate with the residual-derived
-margin `ΛΔ + ε (1 + ‖d‖)`.  This replaces the abstract margin
-hypothesis by a check on the numerical output — no choice operator
-involved. -/
+/-- Мост SafeQP: выход решателя `(d, λ)` с невязками ККТ не более `ε`, множителем,
+ограниченным `Λ`, и радиусом доверия `Δ`, выбранным так, чтобы сертифицированный
+радиус влезал в бюджет зазора, удовлетворяет сертификату замороженной
+`safeqp_trust_region` с зазором, выведенным из невязок: `ΛΔ + ε (1 + ‖d‖)`. Это
+заменяет абстрактную гипотезу о зазоре
+проверкой числового выхода — оператор выбора не
+участвует. -/
 theorem safeqp_kkt_trust_region (g d : E) (lam Lam delta eps L dL : ℝ)
     (hL : 0 < L)
     (hlam : 0 ≤ lam) (hlamL : lam ≤ Lam) (hdelta : 0 ≤ delta)

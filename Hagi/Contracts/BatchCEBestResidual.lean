@@ -1,12 +1,12 @@
 import Hagi.Contracts.BatchCEAlignmentBudget
 
 /-!
-# Best-prefix common residual bounds
+# Оценки наилучшего общего остатка по префиксу
 
-The minimum squared common batch residual over a nonempty prefix is at most
-its arithmetic average.  The finite feature-curvature budget therefore
-supplies an explicit best-prefix `O(1/T)` bound, with the exact constants of
-`BatchCEAlignmentBudget`.  This is not a last-iterate convergence theorem.
+Минимум квадрата общего батчевого остатка по непустому префиксу не превосходит
+его среднего арифметического. Поэтому конечный бюджет кривизны признаков даёт
+явную оценку `O(1/T)` для наилучшего префикса, с точными константами из
+`BatchCEAlignmentBudget`. Это не теорема сходимости последней итерации.
 -/
 
 set_option relaxedAutoImplicit false
@@ -20,8 +20,8 @@ open Hagi.Contracts.BatchCEAlignmentBudget
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Some actual iteration in a nonempty finite prefix has common squared
-mean residual at most the exact trajectory Cesaro average. -/
+/-- В непустом конечном префиксе есть фактическая итерация, где квадрат общего
+среднего остатка не превосходит точного среднего Чезаро траектории. -/
 theorem exists_alignment_le_fixedAlignmentCesaro
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -46,8 +46,8 @@ theorem exists_alignment_le_fixedAlignmentCesaro
     exact (le_div_iff₀ (Nat.cast_pos.mpr hT)).2 hmul
   simpa only [fixedAlignmentCesaro, f] using hle
 
-/-- An actual best-prefix common squared mean residual obeys the explicit
-feature-and-initial-loss numerator divided by the positive prefix length. -/
+/-- Фактический наилучший по префиксу квадрат общего среднего остатка ограничен
+величиной (признаки и начальный loss) / положительная длина префикса. -/
 theorem exists_alignment_le_initial_div_time [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -59,8 +59,8 @@ theorem exists_alignment_le_initial_div_time [Nonempty V]
     X y S opCost opRisk write T hT
   exact ⟨t, ht.trans (fixedAlignmentCesaro_le X y S opCost opRisk write T)⟩
 
-/-- The corresponding common residual norm has a square-root best-prefix
-bound.  This does not claim the norm at the final time is small. -/
+/-- Соответствующая норма общего остатка имеет оценку с квадратным корнем для
+наилучшего префикса. Не утверждается, что норма в конечный момент мала. -/
 theorem exists_sqrt_alignment_le_sqrt_initial_div_time [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

@@ -8,24 +8,24 @@ set_option linter.style.header false
 /-!
 # Grow — certified-gain criterion for the GROW trigger
 
-The pool's mean-CE bound (via `ensemble_ce_le_mean_general`)
-improves by exactly `certifiedGain N M c = (M − c)/(N + 1)` when a
-leaf with standalone CE `c` is added to a pool of `N` leaves
-with mean `M`.
+Граница среднего CE пула (через `ensemble_ce_le_mean_general`)
+улучшается ровно на `certifiedGain N M c = (M − c)/(N + 1)`, когда лист
+с отдельным CE `c` добавляется в пул из `N` листьев
+со средним `M`.
 
-* `newBound`: the new bound is `(N·M + c)/(N+1) = M − certifiedGain`;
-* `certifiedGain_monotone`: smaller `c` gives an at-least-as-large
-  certified gain;
-* `grow_epsilon_stop`: if the smallest candidate CE certifies gain
-  below `ε`, every candidate does;
-* `certifiedGain_positive`: `c < M` implies a strictly positive
-  gain and a strictly smaller bound;
-* `pl_stop_certificate`: from a PL premise `μ(Lw − L*) ≤ gnorm²/2`
-  conclude `Lw − L* ≤ gnorm²/(2μ)`.
+* `newBound`: новая граница равна `(N·M + c)/(N+1) = M − certifiedGain`;
+* `certifiedGain_monotone`: меньшее `c` даёт не меньший
+  сертифицированный выигрыш;
+* `grow_epsilon_stop`: если наименьший кандидат по CE сертифицирует
+  выигрыш ниже `ε`, то сертифицирует каждый кандидат;
+* `certifiedGain_positive`: из `c < M` следует строго положительный
+  выигрыш и строго меньшая граница;
+* `pl_stop_certificate`: из посылки PL `μ(Lw − L*) ≤ gnorm²/2`
+  следует `Lw − L* ≤ gnorm²/(2μ)`.
 
-Note: ranking by the bound is certified, but the actual merged CE
-is not the bound (`selection_hurts` shows the ensemble ranking can
-invert); nothing here claims convergence to an optimum.
+Примечание: ранжирование по границе сертифицировано, но фактический
+объединённый CE — не граница (`selection_hurts` показывает, что ранжирование
+ансамбля может перевернуться); сходимость к оптимуму не утверждается.
 -/
 
 namespace Hagi.Growth
@@ -34,9 +34,9 @@ section Grow
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- `certifiedGain N M c = (M − c)/(N + 1)`: the improvement of the
-mean-CE bound when a leaf with CE `c` joins a pool of `N` leaves
-with mean `M`; positive iff `c < M`. -/
+/-- `certifiedGain N M c = (M − c)/(N + 1)`: улучшение границы
+среднего CE, когда лист с CE `c` присоединяется к пулу из `N` листьев
+со средним `M`; положительно тогда и только тогда, когда `c < M`. -/
 noncomputable def certifiedGain (N : ℕ) (M c : ℝ) : ℝ :=
   (M - c) / (N + 1)
 
@@ -47,9 +47,9 @@ theorem newBound (N : ℕ) (M c : ℝ) :
   field_simp
   ring
 
-/-- If `c' ≤ c` then `certifiedGain N M c' ≥ certifiedGain N M c`.
-(Valid for the bound only; the actual merged CE ranking may
-invert — see `Hagi.selection_hurts`.) -/
+/-- Если `c' ≤ c`, то `certifiedGain N M c' ≥ certifiedGain N M c`.
+(Верно только для границы; ранжирование по фактическому
+объединённому CE может перевернуться — см. `Hagi.selection_hurts`.) -/
 theorem certifiedGain_monotone (N : ℕ) (M c c' : ℝ) (h : c' ≤ c) :
     certifiedGain N M c' ≥ certifiedGain N M c := by
   have hN : (0:ℝ) < (N:ℝ) + 1 := by
@@ -65,7 +65,7 @@ theorem certifiedGain_monotone (N : ℕ) (M c c' : ℝ) (h : c' ≤ c) :
   norm_num
   exact_mod_cast hkey
 
-/-- If `cstar ≤ c` and `certifiedGain N M cstar < ε`, then
+/-- Если `cstar ≤ c` и `certifiedGain N M cstar < ε`, то
 `certifiedGain N M c < ε`. -/
 theorem grow_epsilon_stop {N : ℕ} {M ε : ℝ}
     (cstar c : ℝ)
@@ -76,7 +76,7 @@ theorem grow_epsilon_stop {N : ℕ} {M ε : ℝ}
     certifiedGain_monotone N M c cstar hbest
   linarith
 
-/-- If `c < M` then `0 < certifiedGain N M c` and
+/-- Если `c < M`, то `0 < certifiedGain N M c` и
 `M - certifiedGain N M c < M`. -/
 theorem certifiedGain_positive (N : ℕ) (M c : ℝ) (h : c < M) :
     0 < certifiedGain N M c ∧
@@ -95,7 +95,7 @@ theorem certifiedGain_positive (N : ℕ) (M c : ℝ) (h : c < M) :
 
 end Grow
 
-/-- If `0 < μ` and `μ * (Lw − Lstar) ≤ gnorm ^ 2 / 2`, then
+/-- Если `0 < μ` и `μ * (Lw − Lstar) ≤ gnorm ^ 2 / 2`, то
 `Lw − Lstar ≤ gnorm ^ 2 / (2 * μ)`. -/
 theorem pl_stop_certificate (Lw Lstar mu gnorm : ℝ)
     (hmu : 0 < mu)

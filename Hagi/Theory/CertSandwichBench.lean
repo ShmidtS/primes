@@ -5,49 +5,49 @@ import Hagi.Theory.Softmax
 import Mathlib.Tactic
 
 /-!
-# Certified sandwich CE bench bridge
+# Мост сертифицированного сэндвич-бенча CE
 
-The consumption bit of `Hagi.Theory.
-RationalSoftmax`.  The certified-CE training loop of
-`scripts/bench_bridge.py` (`--mode cert-sandwich`) descends the
-RATIONAL sandwich certificate `-log (lo u / ∑ hi)` (built from
-the two-sided exponential bounds) instead
-`z ^ 2 / Σ z ^ 2` surrogate.  This module states the descent
-bridge that makes that loop meaningful: a measured drop of the
-rational certificate controls the drop of the TRUE one-hot
-cross-entropy up to the certificate's gap-width bound.
+Потребляющий бит `Hagi.Theory.
+RationalSoftmax`. Сертифицированный CE-цикл обучения из
+`scripts/bench_bridge.py` (`--mode cert-sandwich`) спускает
+РАЦИОНАЛЬНЫЙ сертификат сэндвича `-log (lo u / ∑ hi)` (построенный из
+двусторонних экспоненциальных оценок) вместо
+суррогата `z ^ 2 / Σ z ^ 2`. Этот модуль формулирует мост спуска,
+который делает этот цикл осмысленным: измеренное падение
+рационального сертификата управляет падением ИСТИННОЙ one-hot
+перекрёстной энтропии с точностью до оценки ширины зазора сертификата.
 
-## The bridge
+## Мост
 
-`sandwich_descent` (abstract): if the true values are below
-their certificates at both states and the initial excess is
-bounded by `g`, then every certificate drop `ce − ce' ≥ 0`
-forces the true drop `tc − tc'` to be at least the certificate
-drop minus `g`.
+`sandwich_descent` (абстрактный): если истинные значения ниже
+своих сертификатов в обоих состояниях и начальный избыток
+ограничен величиной `g`, то каждое падение сертификата `ce − ce' ≥ 0`
+влечёт, что истинное падение `tc − tc'` не меньше падения сертификата
+минус `g`.
 
-`certCE_descent` (instantiated): applying `certCE_le` at the
-two logit states and `certCE_gap` at the initial one, the
-descent of `-log (lo u / ∑ hi)` to `-log (lo' u / ∑ hi')`
-lower-bounds the descent of the true `-log (softDef · u)` by
-that drop minus `log ((hi u * ∑ hi) / (lo u * ∑ lo))` — the
-certified width link: descending the rational certificate
-descends the true CE down to the gap boundary.
+`certCE_descent` (конкретизированный): по `certCE_le` в
+двух состояниях логитов и `certCE_gap` в начальном,
+спуск `-log (lo u / ∑ hi)` до `-log (lo' u / ∑ hi')`
+оценивает снизу спуск истинного `-log (softDef · u)`
+величиной того падения минус `log ((hi u * ∑ hi) / (lo u * ∑ lo))` —
+сертифицированная связь ширины: спуск рационального сертификата
+означает спуск истинного CE вплоть до границы зазора.
 
-## Limits
+## Ограничения
 
-1. The bench objective is the exact rational product
-   `∏ (∑ hi) / lo_y`; log monotonicity makes its descent
-   EQUIVALENT to the descent of the mean certificate CE
-   `-(1/N) ∑ -log (lo y / ∑ hi)` — the certificate channel
-   never evaluates an irrational log.  Float true-CE in the
-   bench is TELEMETRY ONLY (outside the certificate).
-2. The bench learning rate is a guarded normalized analytic
-   gradient step (measured-drop admission); no smoothness
-   constant is certified for the sandwich objective; the
-   adaptive-majorizer η of `Hagi.Theory.AdaptiveMajorizer` is
-   not used by the bench.
-3. Feature/weight snap-to-grid limits (family) live in
-   the bench script, not here; this module is n,m-free.
+1. Целевая функция бенча — точное рациональное произведение
+   `∏ (∑ hi) / lo_y`; монотонность логарифма делает его спуск
+   ЭКВИВАЛЕНТНЫМ спуску среднего сертификатного CE
+   `-(1/N) ∑ -log (lo y / ∑ hi)` — сертификатный канал
+   никогда не вычисляет иррациональный логарифм. Вещественный истинный CE в
+   бенче — ТОЛЬКО ТЕЛЕМЕТРИЯ (вне сертификата).
+2. Скорость обучения бенча — охраняемый нормированный аналитический
+   шаг градиента (допуск по измеренному падению); константа гладкости
+   для целевой функции сэндвича не сертифицирована;
+   адаптивный мажоризатор η из `Hagi.Theory.AdaptiveMajorizer`
+   бенчем не используется.
+3. Ограничения привязки признаков/весов к сетке (семейство) живут в
+   скрипте бенча, а не здесь; этот модуль не зависит от n,m.
 -/
 
 set_option linter.style.header false
@@ -56,12 +56,12 @@ namespace Hagi.Theory.CertSandwichBench
 
 open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
 
-/-- Abstract descent bridge: with true values below their
-certificates at both states and the initial certificate excess
-`ce - tc` bounded by `g`, any certificate drop `ce - ce' ≥ 0`
-forces the true drop `tc - tc'` to be at least `ce - ce' - g`:
-descending the certificate descends the truth down to the gap
-boundary. -/
+/-- Абстрактный мост спуска: если истинные значения в обоих состояниях лежат
+ниже своих сертификатов, а избыток начального сертификата `ce - tc`
+ограничен величиной `g`, то любое падение сертификата `ce - ce' ≥ 0`
+влечёт, что истинное падение `tc - tc'` не меньше, чем `ce - ce' - g`:
+спуск по сертификату спускает истину вплоть до
+границы зазора. -/
 theorem sandwich_descent {ce ce' tc tc' g : ℝ}
     (_h1 : tc ≤ ce) (h2 : tc' ≤ ce') (hg : ce - tc ≤ g)
     (hd : 0 ≤ ce - ce') : ce - ce' - g ≤ tc - tc' := by
@@ -69,15 +69,15 @@ theorem sandwich_descent {ce ce' tc tc' g : ℝ}
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- Instantiated bridge: the descent of the rational sandwich
-certificate `-log (lo u / ∑ hi)` between two logit states
-lower-bounds the descent of the true one-hot cross-entropy
-`-log (softDef · u)` by the certificate drop minus the
-certified gap-width bound `log ((hi u * ∑ hi) / (lo u * ∑ lo))`
-of the INITIAL state (`certCE_gap`).  This is the theorem the
-`--mode cert-sandwich` bench loop of `scripts/bench_bridge.py`
-consumes: measured drops of the rational objective certify
-drops of the true CE up to the tracked gap width. -/
+/-- Инстанцированный мост: спуск сертификата рационального сэндвича
+`-log (lo u / ∑ hi)` между двумя состояниями логитов оценивает снизу
+спуск истинной one-hot перекрёстной энтропии `-log (softDef · u)` величиной
+«падение сертификата минус сертифицированная оценка ширины зазора
+`log ((hi u * ∑ hi) / (lo u * ∑ lo))`» НАЧАЛЬНОГО состояния
+(`certCE_gap`).  Это та теорема, которую потребляет цикл бенча
+`--mode cert-sandwich` скрипта `scripts/bench_bridge.py`: измеренные
+падения рациональной целевой функции сертифицируют падения истинной CE
+с точностью до отслеживаемой ширины зазора. -/
 theorem certCE_descent {z z' lo lo' hi hi' : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v)

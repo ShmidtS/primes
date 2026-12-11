@@ -4,26 +4,26 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Information.Capacity
 
 /-!
-# FiberNecessity — parameter floor of separability
+# FiberNecessity — нижняя граница параметров сепарабельности
 
-* `configs_injective_on_separated`: on a pairwise
-  2ε-separated family where every task is served ε-well by its
-  routed configuration, the config map is injective on the family
-  (two tasks sharing a configuration is contradictory);
-* `used_configs_lower_bound`: the number of used configurations is
-  at least the task count;
-* `fiber_params_floor`: if every used configuration has rank at
-  least `rmin` over a `d`-dim cortex, the total fiber parameter sum
-  is at least `tasks.card * rmin * d`.
+* `configs_injective_on_separated`: на попарно
+  2ε-разделённом семействе, где каждая задача обслуживается ε-хорошо своей
+  маршрутизируемой конфигурацией, отображение конфигураций инъективно
+  на семействе (две задачи с общей конфигурацией противоречивы);
+* `used_configs_lower_bound`: число использованных конфигураций
+  не меньше числа задач;
+* `fiber_params_floor`: если каждая использованная конфигурация имеет
+  ранг не меньше `rmin` над `d`-мерной корой, суммарное число параметров
+  слоя не меньше `tasks.card * rmin * d`.
 -/
 
 namespace Hagi.Growth
 
 open Finset
 
-/-- On a pairwise 2ε-separated family where every task is
-served ε-well by its routed configuration, two distinct
-tasks in the family cannot have equal `cfg` values. -/
+/-- На попарно 2ε-разделённом семействе, где каждая задача
+обслуживается ε-хорошо своей маршрутизируемой конфигурацией, две
+различные задачи семейства не могут иметь равные значения `cfg`. -/
 theorem configs_injective_on_separated {A Q : Type}
     (good : A → A → Prop) (tasks : Finset A)
     (hsep : Hagi.Information.SepSeparated good tasks)
@@ -37,7 +37,7 @@ theorem configs_injective_on_separated {A Q : Type}
   rw [hcfg] at hbad
   exact hbad (hcover y hy)
 
-/-- Under the hypotheses of `configs_injective_on_separated`,
+/-- При гипотезах `configs_injective_on_separated`
 `tasks.card ≤ (Finset.image cfg tasks).card`. -/
 theorem used_configs_lower_bound {A Q : Type} [DecidableEq Q]
     (good : A → A → Prop) (tasks : Finset A)
@@ -54,8 +54,8 @@ theorem used_configs_lower_bound {A Q : Type} [DecidableEq Q]
       serve hcover hx' hy' hne hxy
   exact (Finset.card_image_of_injOn hinj).ge
 
-/-- Under the hypotheses of `configs_injective_on_separated`,
-if every used configuration has `rmin ≤ rank q`, then
+/-- При гипотезах `configs_injective_on_separated`
+если каждая использованная конфигурация имеет `rmin ≤ rank q`, то
 `tasks.card * rmin * d ≤ ∑ q, rank q * d`. -/
 theorem fiber_params_floor {A Q : Type} [DecidableEq Q]
     (good : A → A → Prop) (tasks : Finset A)

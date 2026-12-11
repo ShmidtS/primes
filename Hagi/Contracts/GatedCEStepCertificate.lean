@@ -4,20 +4,20 @@ import Hagi.Model.GatedCEDescent
 import Hagi.Model.CEHeldout
 import Hagi.Unified.ParetoExecution
 
-/-!
-# Gated categorical-CE execution through the canonical training transition
+/-! # Гейтированное исполнение категориальной CE через канонический обучающий переход
 
-This additive adapter executes the existing `TrainState.trainStep` with the
-actual gated residual-transpose gradient and explicit nonlinear safe step.
-Its objective is the one-target categorical cross-entropy of the current
-backbone weights through `gatedForward`.  The strict descent theorem uses the
-proved safe-step majorizer, whose drop is only a lower bound on the actual
-objective decrease.
+Этот аддитивный адаптер исполняет существующий `TrainState.trainStep` с фактическим градиентом через
+транспонирование гейтированного остатка и явным нелинейным безопасным шагом. Его цель —
+категориальная перекрёстная энтропия с одной целью для текущих весов магистрали через
+`gatedForward`. Теорема строгого спуска использует доказанную мажоранту безопасного шага, снижение
+которой — лишь нижняя оценка фактического уменьшения цели.
 
-The supplied cost, risk, and optional write remain logical transition inputs.
-Stored `qual` and adapter coordinates are preserved; categorical CE is not the
-stored quality telemetry.  This module asserts no batch, generalization,
-physical-resource, or repeated-training/trajectory guarantee.
+Поданные извне стоимость, риск и необязательная запись остаются логическими входами перехода.
+Хранимые `qual` и координаты адаптера сохраняются; категориальная CE — не хранимая телеметрия
+качества. Модуль не утверждает ничего ни о батче, обобщении, физических ресурсах, ни о повторном
+обучении/траектории.
+
+
 -/
 
 set_option relaxedAutoImplicit false
@@ -33,14 +33,14 @@ open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- Actual gated categorical CE of the state's current backbone weights for
-one supplied target. -/
+/-- Фактическая гейтированная категориальная CE текущих весов магистрали состояния для одной
+поданной цели. -/
 noncomputable def gatedCEObjective (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) : ℝ :=
   Hagi.ceOneHot t (gatedForward X (coreParameters S))
 
-/-- The ordinary training input computed from the current gated CE parameters.
-`opCost`, `opRisk`, and `write` are supplied externally to the transition. -/
+/-- Обычный обучающий вход, вычисленный по текущим параметрам гейтированной CE. `opCost`, `opRisk` и
+`write` подаются переходу извне. -/
 noncomputable def gatedCETrainInput (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainingInput n c where
@@ -50,14 +50,14 @@ noncomputable def gatedCETrainInput (X : Matrix V (Fin n) ℝ) (t : V)
   opRisk := opRisk
   write := write
 
-/-- Execution of the unmodified canonical training transition. -/
+/-- Исполнение немодифицированного канонического обучающего перехода. -/
 noncomputable def gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainState n a r c k :=
   trainStep S (gatedCETrainInput X t S opCost opRisk write)
 
-/-- Canonical subtraction by the gated residual transpose is exactly addition
-of the explicit safe step in the negative gated direction. -/
+/-- Каноническое вычитание транспонированного гейтированного остатка — в точности прибавление явного
+безопасного шага в отрицательном гейтированном направлении. -/
 theorem coreParameters_gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -74,7 +74,7 @@ theorem coreParameters_gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
   rw [gatedDirection_ofLp]
   ring
 
-/-- The canonical parameter step preserves all adapter coordinates. -/
+/-- Канонический шаг по параметрам сохраняет все координаты адаптера. -/
 theorem adapters_gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -82,14 +82,14 @@ theorem adapters_gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
       S.model.adapters :=
   rfl
 
-/-- Stored external quality telemetry is unchanged, not equated with CE. -/
+/-- Хранимая внешняя телеметрия качества не меняется и не отождествляется с CE. -/
 theorem qual_gatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     (gatedCETrainStep X t S opCost opRisk write).qual = S.qual :=
   rfl
 
-/-- Positive alignment makes the canonical input's safe learning rate positive. -/
+/-- По положительному согласованию безопасная скорость обучения канонического входа положительна. -/
 theorem gatedCETrainInput_eta_pos (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -97,7 +97,7 @@ theorem gatedCETrainInput_eta_pos (X : Matrix V (Fin n) ℝ) (t : V)
     0 < (gatedCETrainInput X t S opCost opRisk write).eta :=
   gatedSafeStepSize_pos_of_alignment_pos X (coreParameters S) t hA
 
-/-- Strict actual gated one-target CE descent of the executed state. -/
+/-- Строгий фактический спуск гейтированной CE с одной целью для исполняемого состояния. -/
 theorem gatedCEObjective_gatedCETrainStep_lt [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -107,8 +107,8 @@ theorem gatedCEObjective_gatedCETrainStep_lt [Nonempty V]
   rw [gatedCEObjective, gatedCEObjective, coreParameters_gatedCETrainStep]
   exact gated_ceOneHot_safeStep_lt X (coreParameters S) t hA
 
-/-- The model majorizer drop lower-bounds the exact actual CE decrease; the
-certificate below does not identify these two generally different quantities. -/
+/-- Снижение по мажоранте модели оценивает снизу точное фактическое уменьшение CE; сертификат ниже
+не отождествляет эти две, вообще говоря, разные величины. -/
 theorem gatedSafeDrop_le_gatedCETrainStep_drop [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -119,8 +119,8 @@ theorem gatedSafeDrop_le_gatedCETrainStep_drop [Nonempty V]
   rw [gatedCEObjective, gatedCEObjective, coreParameters_gatedCETrainStep]
   linarith
 
-/-- Minimal canonical certificate whose drop is exactly old actual gated CE
-minus new actual gated CE. -/
+/-- Минимальный канонический сертификат, снижение которого — в точности старая фактическая
+гейтированная CE минус новая. -/
 noncomputable def gatedCETrainStepMinimalCert [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -138,10 +138,10 @@ noncomputable def gatedCETrainStepMinimalCert [Nonempty V]
   riskSpend := 0
   delta := 0
 
-/-- Full existing canonical certificate for actual gated one-target CE.  Its
-quality floor concerns only preserved stored telemetry.  Optimizer moments,
-resource counters, and optional memory writes can still change according to
-`trainStep`; the supplied ledger values are not physical measurements. -/
+/-- Полный существующий канонический сертификат фактической гейтированной CE с одной целью. Его
+нижняя оценка качества касается только сохраняемой телеметрии. Моменты оптимизатора, счётчики
+ресурсов и необязательные записи в память всё ещё могут меняться согласно `trainStep`; поданные
+значения книги учёта — не физические измерения. -/
 noncomputable def gatedCETrainStepCert [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -176,50 +176,50 @@ noncomputable def gatedCETrainStepCert [Nonempty V]
     rw [qual_gatedCETrainStep]
     exact hfloor i
 
-/-- The identity-features alignment at zero initial weights, computed from the
-actual state parameters. -/
+/-- Согласование по тождественным признакам при нулевых начальных весах, вычисленное по фактическим
+параметрам состояния. -/
 theorem identity_gatedAlignment :
     gatedAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 = 1 / 2 := by
   change gatedAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 2
   exact identityTwoClass_gatedAlignment_test
 
-/-- Positive identity alignment supplies the strict-descent hypothesis. -/
+/-- Положительное согласование тождественных признаков даёт гипотезу строгого спуска. -/
 theorem identity_gatedAlignment_pos :
     0 < gatedAlignment (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 := by
   rw [identity_gatedAlignment]
   norm_num
 
-/-- The identity-features safe-step curvature is `1`. -/
+/-- Кривизна безопасного шага для тождественных признаков равна `1`. -/
 theorem identity_gatedCurvature :
     gatedCurvature (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 = 1 := by
   change gatedCurvature (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1
   exact identityTwoClass_gatedCurvature_test
 
-/-- The actual canonical input uses safe step `1/4`. -/
+/-- Фактический канонический вход использует безопасный шаг `1/4`. -/
 theorem identity_gatedSafeStepSize :
     gatedSafeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 = 1 / 4 := by
   change gatedSafeStepSize (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 4
   exact identityTwoClass_gatedSafeStepSize_test
 
-/-- The model majorizer drop is `1/16`, not an assertion that the exact actual
-CE decrease equals this lower bound. -/
+/-- Снижение по мажоранте модели равно `1/16`; это не утверждение, что точное фактическое уменьшение
+CE равно этой нижней оценке. -/
 theorem identity_gatedSafeDrop :
     gatedSafeDrop (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 = 1 / 16 := by
   change gatedSafeDrop (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 0 = 1 / 16
   exact identityTwoClass_gatedSafeDrop_test
 
-/-- Concrete nondegenerate execution through `trainStep`, with supplied logical
-cost `1/2`, risk `1/4`, and no memory write. -/
+/-- Конкретное невырожденное исполнение через `trainStep` с поданной логической стоимостью `1/2`,
+риском `1/4` и без записи в память. -/
 noncomputable def identityGatedCEStep : TrainState 2 0 0 0 0 :=
   gatedCETrainStep (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityInitialState
     (1 / 2) (1 / 4) none
 
-/-- The actual canonical transition produces weights `(1/8,-1/8)`. -/
+/-- Фактический канонический переход даёт веса `(1/8,-1/8)`. -/
 theorem coreParameters_identityGatedCEStep :
     coreParameters identityGatedCEStep =
       WithLp.toLp 2 (fun i : Fin 2 => if i = 0 then (1 : ℝ) / 8 else -1 / 8) := by
@@ -232,14 +232,14 @@ theorem coreParameters_identityGatedCEStep :
     norm_num [gatedNextParameters, gatedDirection, gatedResidualTranspose,
       gatedForward, Hagi.Prelude.softDef, Fin.sum_univ_two]
 
-/-- Strict actual one-target CE descent for the concrete executed state. -/
+/-- Строгий фактический спуск CE с одной целью для конкретного исполняемого состояния. -/
 theorem gatedCEObjective_identityGatedCEStep_lt :
     gatedCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityGatedCEStep <
       gatedCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityInitialState :=
   gatedCEObjective_gatedCETrainStep_lt _ _ _ _ _ _ identity_gatedAlignment_pos
 
-/-- A complete concrete canonical certificate.  Nonzero cost/risk and budget
-are finite hypothetical inputs, not physical resource measurements. -/
+/-- Полный конкретный канонический сертификат. Ненулевые стоимость/риск и бюджет — конечные
+гипотетические входы, а не измерения физических ресурсов. -/
 noncomputable def identityGatedStepCert :
     StepCert (gatedCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0)
       trainMeasured (fun _ => 0) (1 / 2) identityInitialState identityGatedCEStep
@@ -252,28 +252,28 @@ noncomputable def identityGatedStepCert :
 
 end Hagi.Contracts.GatedCEStep
 
-/-!
-# Budget-gated two-action control of canonical gated CE
+/-! # Бюджетно-гейтированное управление канонической гейтированной CE двумя действиями
 
-The new transition executes the existing canonical `gatedCETrainStep` only
-when `0 ≤ opCost ∧ opCost ≤ S.res.budget`; otherwise it is the identity on the
-full `TrainState`. The old transition is unchanged. Actual one-target gated
-CE cannot increase in either branch, using the existing safe-step certificate
-without a positive-alignment premise. A nonnegative declared budget remains
-nonnegative, and stored quality telemetry is preserved.
+Новый переход исполняет существующий канонический `gatedCETrainStep` только при
+`0 ≤ opCost ∧ opCost ≤ S.res.budget`; иначе он тождественен на полном `TrainState`. Старый переход
+не меняется. Фактическая гейтированная CE с одной целью не может возрасти ни в одной ветви — с
+использованием существующего сертификата безопасного шага и без посылки положительного согласования.
+Неотрицательный объявленный бюджет остаётся неотрицательным, хранимая телеметрия качества
+сохраняется.
 
-The `Fin 2` controller has the identity stay action and the budget-gated
-update action. Its value is negative actual gated CE. `memory = a.val` and
-`operations = 2 * a.val` are logical action-index model units, not resource
-counters in `TrainState` or physical measurements. Safety is actual CE
-non-regression for every full training state.
+Контроллер на `Fin 2` имеет тождественное действие «остаться» и действие обновления, гейтируемое
+бюджетом. Его значение — отрицательная фактическая гейтированная CE. `memory = a.val` и
+`operations = 2 * a.val` — логические модельные единицы индекса действия, а не счётчики ресурсов в
+`TrainState` и не физические измерения. Безопасность — фактическая нерегрессия CE для каждого
+полного обучающего состояния.
 
-The value estimate is the true value with the constant pessimistic bias
-`-1 / 2`. Its pointwise absolute error is exactly `1 / 2`, hence it satisfies
-the feasible-successor error interface of
-`Hagi.Unified.GuardedRobustSelection.guardedRobustNext`. This is exact
-deterministic arithmetic, not an IID, probabilistic, or calibration guarantee.
-No trajectory, physical-resource, or generalization claim is made here.
+Оценка значения — истинное значение с постоянным пессимистическим смещением `-1 / 2`. Её поточечная
+абсолютная ошибка равна в точности `1 / 2`, поэтому она удовлетворяет интерфейсу ошибки допустимого
+преемника из `Hagi.Unified.GuardedRobustSelection.guardedRobustNext`. Это точная детерминированная
+арифметика, а не гарантия IID, вероятностная или калибровочная. Никаких утверждений о траектории,
+физических ресурсах или обобщении здесь не делается.
+
+
 -/
 
 namespace Hagi.Contracts.BudgetedGatedCE
@@ -286,8 +286,8 @@ open Hagi.Unified.ParetoExecution
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- Execute the existing canonical gated CE step exactly when its supplied
-nonnegative logical cost fits the current declared budget; otherwise stay. -/
+/-- Исполнять существующий канонический шаг гейтированной CE в точности тогда, когда его поданная
+неотрицательная логическая стоимость укладывается в текущий объявленный бюджет; иначе остаться. -/
 noncomputable def budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainState n a r c k :=
@@ -296,8 +296,8 @@ noncomputable def budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
   else
     S
 
-/-- In the active budget branch the new step is exactly the old canonical
-transition, including its full optimizer, memory, resource, and risk updates. -/
+/-- В активной бюджетной ветви новый шаг — в точности старый канонический переход, включая все его
+обновления оптимизатора, памяти, ресурсов и риска. -/
 theorem budgetedGatedCETrainStep_of_active (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -306,8 +306,8 @@ theorem budgetedGatedCETrainStep_of_active (X : Matrix V (Fin n) ℝ) (t : V)
       gatedCETrainStep X t S opCost opRisk write := by
   exact ite_eq_left h
 
-/-- A negative or over-budget cost makes the guarded transition the identity
-on the entire state. -/
+/-- Отрицательная или превышающая бюджет стоимость делает переход под контролем тождественным на
+всём состоянии. -/
 theorem budgetedGatedCETrainStep_of_inactive (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -315,8 +315,8 @@ theorem budgetedGatedCETrainStep_of_inactive (X : Matrix V (Fin n) ℝ) (t : V)
     budgetedGatedCETrainStep X t S opCost opRisk write = S := by
   exact ite_eq_right h
 
-/-- Actual gated one-target CE never increases, for every supplied cost,
-risk, and optional write. No positive-alignment hypothesis is needed. -/
+/-- Фактическая гейтированная CE с одной целью никогда не возрастает при любых поданных стоимости,
+риске и необязательной записи. Гипотеза положительного согласования не нужна. -/
 theorem gatedCEObjective_budgetedGatedCETrainStep_le
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -331,7 +331,7 @@ theorem gatedCEObjective_budgetedGatedCETrainStep_le
     linarith
   · rw [budgetedGatedCETrainStep_of_inactive X t S opCost opRisk write h]
 
-/-- The guarded transition preserves a nonnegative declared budget. -/
+/-- Переход под контролем сохраняет неотрицательный объявленный бюджет. -/
 theorem budgetedGatedCETrainStep_budget_nonneg
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -344,8 +344,8 @@ theorem budgetedGatedCETrainStep_budget_nonneg
   · rw [budgetedGatedCETrainStep_of_inactive X t S opCost opRisk write h]
     exact hbudget
 
-/-- The guarded transition preserves the stored quality telemetry; this is
-not an identification of that telemetry with the actual CE objective. -/
+/-- Переход под контролем сохраняет хранимую телеметрию качества; это не отождествление этой
+телеметрии с фактической целью CE. -/
 theorem qual_budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -355,8 +355,8 @@ theorem qual_budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     exact qual_gatedCETrainStep X t S opCost opRisk write
   · rw [budgetedGatedCETrainStep_of_inactive X t S opCost opRisk write h]
 
-/-- For nonnegative supplied cost, the declared FLOP ledger is nondecreasing.
-This concerns only `res.flops`, not physical hardware work. -/
+/-- При неотрицательной поданной стоимости объявленная книга учёта FLOP не убывает. Это касается
+только `res.flops`, а не работы физического оборудования. -/
 theorem flops_le_budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (hcost : 0 ≤ opCost) :
@@ -368,14 +368,14 @@ theorem flops_le_budgetedGatedCETrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     exact le_add_of_nonneg_right hcost
   · rw [budgetedGatedCETrainStep_of_inactive X t S opCost opRisk write h]
 
-/-- The two controller successors: action zero stays, action one executes the
-new budget-gated canonical transition. -/
+/-- Два преемника контроллера: действие ноль остаётся, действие один исполняет новый канонический
+переход, гейтируемый бюджетом. -/
 noncomputable def gatedCEStepFun (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (action : Fin 2) (S : TrainState n a r c k) : TrainState n a r c k :=
   if action = 1 then budgetedGatedCETrainStep X t S opCost opRisk write else S
 
-/-- Canonical full-state two-action gated CE controller. -/
+/-- Канонический контроллер гейтированной CE на полном состоянии с двумя действиями. -/
 noncomputable def gatedCEProblem (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     ControllerProblem (Fin 2) (TrainState n a r c k) where
@@ -387,7 +387,7 @@ noncomputable def gatedCEProblem (X : Matrix V (Fin n) ℝ) (t : V)
     gatedCEObjective X t (gatedCEStepFun X t opCost opRisk write action S) ≤
       gatedCEObjective X t S
 
-/-- The two finite actions are decided by their proved CE non-regression. -/
+/-- Два конечных действия решаются по своей доказанной нерегрессии CE. -/
 noncomputable instance gatedCEProblemSafeDecidable
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -425,7 +425,7 @@ noncomputable instance gatedCEProblemSafeDecidable
       budgetedGatedCETrainStep X t S opCost opRisk write := by
   simp [gatedCEProblem, gatedCEStepFun]
 
-/-- The identity stay action is feasible under every pair of logical caps. -/
+/-- Тождественное действие «остаться» допустимо при любой паре логических лимитов. -/
 theorem gatedCE_stay_feasible (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
     (0 : Fin 2) ∈ feasible (gatedCEProblem (n := n) (a := a) (r := r) (k := k)
@@ -438,8 +438,8 @@ theorem gatedCE_stay_feasible (X : Matrix V (Fin n) ℝ) (t : V)
   · simp [gatedCEProblem]
   · simp [gatedCEProblem]
 
-/-- Action one is feasible exactly when its declared memory and operation
-model-unit costs fit: `1 ≤ M` and `2 ≤ C`. -/
+/-- Действие один допустимо в точности когда его объявленные стоимости в модельных единицах памяти и
+операций укладываются: `1 ≤ M` и `2 ≤ C`. -/
 theorem gatedCE_one_feasible_iff (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
     (1 : Fin 2) ∈ feasible (gatedCEProblem (n := n) (a := a) (r := r) (k := k)
@@ -462,14 +462,14 @@ theorem gatedCE_one_feasible_iff (X : Matrix V (Fin n) ℝ) (t : V)
     · simpa [gatedCEProblem] using hM
     · simpa [gatedCEProblem] using hC
 
-/-- Deterministic pessimistic value estimate: true controller value minus the
-constant bias `1 / 2`. -/
+/-- Детерминированная пессимистическая оценка значения: истинное значение контроллера минус
+постоянное смещение `1 / 2`. -/
 noncomputable def gatedCEValueEstimate (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (S : TrainState n a r c k) : ℝ :=
   (gatedCEProblem X t opCost opRisk write).value S - 1 / 2
 
-/-- The absolute pointwise value-estimate error is exactly `1 / 2`. -/
+/-- Абсолютная поточечная ошибка оценки значения равна в точности `1 / 2`. -/
 theorem gatedCEValueEstimate_error (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (S : TrainState n a r c k) :
@@ -478,9 +478,9 @@ theorem gatedCEValueEstimate_error (X : Matrix V (Fin n) ℝ) (t : V)
   unfold gatedCEValueEstimate
   norm_num
 
-/-- Exact feasible-successor error bound in the interface consumed by
-`Hagi.Unified.GuardedRobustSelection.guardedRobustNext`; feasibility is explicit
-and no probability is involved. -/
+/-- Точная оценка ошибки допустимого преемника в интерфейсе, используемом
+`Hagi.Unified.GuardedRobustSelection.guardedRobustNext`; допустимость явна, вероятности нет.
+ -/
 theorem gatedCEValueEstimate_error_le (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (S : TrainState n a r c k) (M C : ℕ) (action : Fin 2)
@@ -497,21 +497,21 @@ open Hagi.Unified.GuardedRobustTrajectory
 open Hagi.Unified.GuardedRobustSelection
 open Filter Topology
 
-/-- The actual one-target gated CE is nonnegative on every ordinary state. -/
+/-- Фактическая гейтированная CE с одной целью неотрицательна на каждом обычном состоянии. -/
 theorem gatedCEObjective_nonneg (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) : 0 ≤ gatedCEObjective X t S := by
   let _ : Nonempty V := ⟨t⟩
   exact Hagi.Model.CEHeldout.ceOneHot_nonneg t _
 
-/-- Nonnegative CE gives the controller's value an intrinsic upper bound zero. -/
+/-- Неотрицательная CE даёт внутреннюю верхнюю оценку нуль для значения контроллера. -/
 theorem gatedCEProblem_value_le_zero (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (S : TrainState n a r c k) :
     (gatedCEProblem X t opCost opRisk write).value S ≤ 0 := by
   exact neg_nonpos.mpr (gatedCEObjective_nonneg X t S)
 
-/-- Unlike the stored quality telemetry, the actual one-target CE is monotone
-nonincreasing along the guarded path. -/
+/-- В отличие от хранимой телеметрии качества, фактическая гейтированная CE с одной целью монотонно
+невозрастает вдоль пути под контролем. -/
 theorem gatedCEPath_antitone
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -529,8 +529,8 @@ theorem gatedCEPath_antitone
     (fun S => gatedCEProblem_step_zero X t opCost opRisk write S) i
   simpa only [gatedCEProblem, neg_neg] using neg_le_neg hstep
 
-/-- Actual gated CE converges to its conditional infimum; that infimum need
-not be zero, and no full-state/parameter identification is asserted here. -/
+/-- Фактическая гейтированная CE сходится к своему условному инфимуму; этот инфимум не обязан быть
+нулём, и никакое отождествление полного состояния/параметров здесь не утверждается. -/
 theorem gatedCEPath_tendsto_ciInf
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -547,8 +547,8 @@ theorem gatedCEPath_tendsto_ciInf
     (gatedCEPath_antitone X t opCost opRisk write δ hδ M C h0 S0)
     (fun _ => gatedCEObjective_nonneg X t _)
 
-/-- The finite positive-gain count at the gated controller needs no separately
-supplied upper quality bound: its value gap is exactly the initial CE. -/
+/-- Конечный счёт положительных приростов на гейтированном контроллере не требует отдельно поданной
+верхней оценки качества: его разрыв значения — в точности начальная CE. -/
 theorem gatedCEProgressCount_le_div
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -567,8 +567,8 @@ theorem gatedCEProgressCount_le_div
   rw [scaledBiasBinaryPath_zero] at hcount
   simpa only [gatedCEProblem, zero_sub, neg_neg] using hcount
 
-/-- The gated positive-threshold trajectory eventually has stationary full
-successors; this is not a claim of global optimality or zero CE. -/
+/-- Траектория гейтированного контроллера с положительным порогом в конце концов имеет стационарных
+преемников полного состояния; это не утверждение глобальной оптимальности или нулевой CE. -/
 theorem gatedCEPath_eventually_succ_eq
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -586,7 +586,7 @@ theorem gatedCEPath_eventually_succ_eq
     (fun S => gatedCEProblem_step_zero X t opCost opRisk write S) 0
     (fun _ => gatedCEProblem_value_le_zero X t opCost opRisk write _)
 
-/-- The gated path is eventually equal to one of its own finite-time states. -/
+/-- Гейтированный путь в конце концов равен одному из своих конечных состояний пути. -/
 theorem gatedCEPath_eventually_eq
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -604,8 +604,8 @@ theorem gatedCEPath_eventually_eq
     (fun S => gatedCEProblem_step_zero X t opCost opRisk write S) 0
     (fun _ => gatedCEProblem_value_le_zero X t opCost opRisk write _)
 
-/-- Under any supplied full-state topology, the gated trajectory converges to
-an eventual path state. This does not identify that state as a minimizer. -/
+/-- При любой поданной топологии полного состояния гейтированная траектория сходится к конечному
+состоянию пути. Это не отождествляет данное состояние с минимизатором. -/
 theorem gatedCEPath_tendsto_eventual_state
     [TopologicalSpace (TrainState n a r c k)]
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
@@ -624,8 +624,8 @@ theorem gatedCEPath_tendsto_eventual_state
     (fun S => gatedCEProblem_step_zero X t opCost opRisk write S) 0
     (fun _ => gatedCEProblem_value_le_zero X t opCost opRisk write _)
 
-/-- A nonnegative initial declared budget stays nonnegative on every gated
-path state, including inactive steps and identity transitions. -/
+/-- Неотрицательный начальный объявленный бюджет остаётся неотрицательным на каждом состоянии
+гейтированного пути, включая неактивные шаги и тождественные переходы. -/
 theorem gatedCEPath_budget_nonneg
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -658,9 +658,9 @@ theorem gatedCEPath_budget_nonneg
         rw [gatedCEProblem_step_one]
         exact budgetedGatedCETrainStep_budget_nonneg X t _ opCost opRisk write ih
 
-/-- At a positive actual gated value gain, the budgeted canonical transition
-really executes; hence that step contributes `opCost` and every other step
-contributes zero to the declared `res.flops` counter. -/
+/-- При положительном фактическом приросте гейтированного значения канонический переход с бюджетом
+действительно исполняется; следовательно, этот шаг вносит `opCost`, а каждый другой шаг — нуль в
+объявленный счётчик `res.flops`. -/
 theorem gatedCEPath_flops_succ
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -718,7 +718,7 @@ theorem gatedCEPath_flops_succ
             X t opCost opRisk write) δ) (δ / 2) _ M C (0 : Fin 2) h0 hnoup]
     rw [gatedCEProblem_step_zero, ite_eq_right hpos, add_zero]
 
-/-- Exact finite telescope for the declared gated FLOP counter. -/
+/-- Точная конечная телескопия для объявленного счётчика гейтированных FLOP. -/
 theorem gatedCEPath_flops_eq
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -741,8 +741,8 @@ theorem gatedCEPath_flops_eq
     ite_eq_left hpos] at h
   exact h
 
-/-- With nonnegative supplied cost, the finite declared ledger increment is at
-most `(opCost / δ) * initialCE`. This still does not count estimator evaluations. -/
+/-- При неотрицательной поданной стоимости конечное приращение объявленной книги учёта не более
+`(opCost / δ) * initialCE`. Вычисления оценки это по-прежнему не считает. -/
 theorem gatedCEPath_flops_le
     (X : Matrix V (Fin n) ℝ) (t : V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -769,8 +769,8 @@ theorem gatedCEPath_flops_le
   rw [h_value, neg_neg] at hbound
   exact hbound
 
-/-- A concrete first path with threshold `1/16`, exact biased estimate and
-unit caps one and two. Its only control parameters remain the canonical input. -/
+/-- Конкретный первый путь с порогом `1/16`, точной смещённой оценкой и единичными лимитами один и
+два. Его единственные параметры управления остаются каноническим входом. -/
 noncomputable def identityScaledGatedCEPath : ℕ → TrainState 2 0 0 0 0 :=
   scaledBiasBinaryPath
     (gatedCEProblem (n := 2) (a := 0) (r := 0) (c := 0) (k := 0)
@@ -779,8 +779,8 @@ noncomputable def identityScaledGatedCEPath : ℕ → TrainState 2 0 0 0 0 :=
     (gatedCE_stay_feasible (1 : Matrix (Fin 2) (Fin 2) ℝ) 0
       (1 / 2) (1 / 4) none 1 2) identityInitialState
 
-/-- The first genuinely selected threshold upgrade executes the real canonical
-`identityGatedCEStep`, not an identity or a resource-field replacement. -/
+/-- Первое по-настоящему выбранное повышение порога исполняет настоящий канонический
+`identityGatedCEStep`, а не тождественный переход и не замену полей ресурсов. -/
 theorem identityScaledGatedCEPath_one :
     identityScaledGatedCEPath 1 = identityGatedCEStep := by
   let p : ControllerProblem (Fin 2) (TrainState 2 0 0 0 0) :=

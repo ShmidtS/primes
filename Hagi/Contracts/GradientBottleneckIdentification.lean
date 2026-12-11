@@ -4,48 +4,48 @@ import Hagi.External.Flywheel.SVDRectangularOrdering
 set_option relaxedAutoImplicit false
 
 /-!
-# Rectangular spectral identification bridge
+# Мост спектральной идентификации прямоугольных матриц
 
-`GradientBottleneck` embedded rectangular carriers into the square
-Flywheel SVD via
-the row-selector `selP inj` and proved the Eckart-Young lower bound
-for the EMBEDDED spectrum, deferring its identification with the
-rectangular `Matrix.SVD.Rectangular.singularValues` spectrum;
-this file proves the identification.
+`GradientBottleneck` вложил прямоугольные носители в квадратный SVD
+Flywheel с помощью строчного селектора `selP inj` и доказал нижнюю оценку
+Эккарта–Юнга для ВЛОЖЕННОГО спектра, отложив его отождествление со
+спектром прямоугольных `Matrix.SVD.Rectangular.singularValues`;
+этот файл доказывает отождествление.
 
-Key observation (`selP_conjTranspose_mul_selP`): for injective
-`inj`, the selector `selP inj` has orthonormal columns, so the
-embedded matrix `selP inj * A` has the SAME Gram matrix as `A`:
+
+Ключевое наблюдение (`selP_conjTranspose_mul_selP`): для инъективного
+`inj` селектор `selP inj` имеет ортонормальные столбцы, поэтому
+вложенная матрица `selP inj * A` имеет ТОТ ЖЕ грамовский оператор, что `A`:
 
   `(selP inj * A)ᴴ * (selP inj * A) = Aᴴ * A`
 
-Both spectra are square roots of `eigenvalues₀` of one and the same
-Hermitian Gram matrix, hence:
+Оба спектра — квадратные корни из `eigenvalues₀` одного и того же
+эрмитова грамовского оператора, следовательно:
 
-* `embedded_eigenvalues₀_eq` — the embedded Gram eigenvalues equal
-  the rectangular Gram eigenvalues pointwise;
-* `embedded_singularValues_eq_rect` — the embedded square
-  `Matrix.SVD.singularValues₀` agrees with
-  `Matrix.SVD.Rectangular.singularValues` on the `min`-index range;
-* `tail_sum_sq_truncatedSingularValues_tail_eq` — the tail
-  sum over the embedded spectrum equals the sum over the TRUE
-  rectangular tail `rectangularTail`;
-* `eckart_young_lower_bound_rect_true_tail` — the rectangular
-  Eckart-Young lower bound restated against the rectangular
-  spectrum itself (the identification);
-* `gradient_bottleneck_bound_rect_true_tail` — the consumer
-  instantiation for `logitGradRectM`.
+* `embedded_eigenvalues₀_eq` — собственные значения вложенного грамова оператора
+  поточечно равны прямоугольным собственным значениям грамова оператора;
+* `embedded_singularValues_eq_rect` — вложенные квадратные
+  `Matrix.SVD.singularValues₀` совпадают с
+  `Matrix.SVD.Rectangular.singularValues` на диапазоне индексов `min`;
+* `tail_sum_sq_truncatedSingularValues_tail_eq` — сумма хвоста
+  по вложенному спектру равна сумме по ИСТИННОМУ
+  прямоугольному хвосту `rectangularTail`;
+* `eckart_young_lower_bound_rect_true_tail` — прямоугольная нижняя оценка
+  Эккарта–Юнга, переформулированная относительно самого прямоугольного
+  спектра (отождествление);
+* `gradient_bottleneck_bound_rect_true_tail` — конкретизация
+  потребителя для `logitGradRectM`.
 
-The rank-head implication is a theorem:
+Следствие для головы ранга — это теорема:
 
-* `singularValues_pos_of_lt_rank_rect` — `k.val < A.rank` forces
-  the `k`-th rectangular singular value to be strictly positive
-  (antitone spectrum + `rank_eq_card_nonzero_singularValues_rect`).
+* `singularValues_pos_of_lt_rank_rect` — `k.val < A.rank` влечёт строгую
+  положительность `k`-го прямоугольного сингулярного значения
+  (антитонный спектр + `rank_eq_card_nonzero_singularValues_rect`).
 
-Mathlib note: `Mathlib.Analysis.InnerProductSpace.SingularValues`
-offers a `LinearMap.singularValues` API with the analogous facts,
-but no matrix ↔ `LinearMap` bridge is pinned in this repository;
-this file stays in the matrix/`eigenvalues₀` carrier.
+Замечание о Mathlib: `Mathlib.Analysis.InnerProductSpace.SingularValues`
+предлагает API `LinearMap.singularValues` с аналогичными фактами,
+но мост матрица ↔ `LinearMap` в этом репозитории не закреплён;
+этот файл остаётся на носителе матриц/`eigenvalues₀`.
 -/
 
 open Matrix Finset
@@ -61,12 +61,12 @@ variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
 open Hagi.Contracts.GradientBottleneck (selP)
 
-/-! ### Orthonormality of the row-selector and the Gram bridge -/
+/-! ### Ортонормальность строчного селектора и мост через грамов оператор -/
 
 set_option linter.unusedSectionVars false in
-/-- The row-selector `selP inj` has orthonormal columns whenever
-`inj` is injective: `(selP inj)ᴴ * selP inj = 1`. This is the
-observation the whole rectangular spectral bridge rests on. -/
+/-- Строчный селектор `selP inj` имеет ортонормальные столбцы, когда
+`inj` инъективно: `(selP inj)ᴴ * selP inj = 1`. Это наблюдение,
+на котором держится весь мост прямоугольных спектров. -/
 theorem selP_conjTranspose_mul_selP (inj : m → n) (hinj : Function.Injective inj) :
     (selP inj)ᴴ * selP inj = 1 := by
   ext i i'
@@ -89,8 +89,8 @@ theorem selP_conjTranspose_mul_selP (inj : m → n) (hinj : Function.Injective i
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- Gram bridge: the embedded square matrix `selP inj * A` has the
-same Gram matrix as the rectangular `A`:
+/-- Мост через грамов оператор: вложенная квадратная матрица `selP inj * A` имеет
+тот же грамов оператор, что прямоугольная `A`:
 `(selP inj * A)ᴴ * (selP inj * A) = Aᴴ * A`. -/
 theorem embedded_gram_eq (inj : m → n) (hinj : Function.Injective inj)
     (A : Matrix m n ℂ) :
@@ -101,11 +101,11 @@ theorem embedded_gram_eq (inj : m → n) (hinj : Function.Injective inj)
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- Embedded Gram eigenvalues: `eigenvalues₀` of the embedded Gram
-matrix `(selP inj * A)ᴴ * (selP inj * A)` agree pointwise with
-`eigenvalues₀` of `Aᴴ * A` (both index the same Hermitian matrix by
-`embedded_gram_eq`; `Matrix.IsHermitian` is a `Prop`, so the two
-proof terms are definitionally equal after rewriting). -/
+/-- Собственные значения вложенного грамова оператора: `eigenvalues₀`
+вложенного грамова оператора `(selP inj * A)ᴴ * (selP inj * A)` поточечно
+совпадают с `eigenvalues₀` оператора `Aᴴ * A` (оба индексируют одну и ту же
+эрмитову матрицу по `embedded_gram_eq`; `Matrix.IsHermitian` — это `Prop`, поэтому
+два терма доказательства определением равны после переписывания). -/
 theorem embedded_eigenvalues₀_eq (inj : m → n) (hinj : Function.Injective inj)
     (A : Matrix m n ℂ) (j : Fin (Fintype.card n)) :
     (posSemidef_conjTranspose_mul_self (selP inj * A)).isHermitian.eigenvalues₀ j =
@@ -124,15 +124,15 @@ theorem embedded_eigenvalues₀_eq (inj : m → n) (hinj : Function.Injective in
         ← Matrix.IsHermitian.sort_roots_charpoly_eq_eigenvalues₀ _, hcp]
   exact congrFun (List.ofFn_inj.mp hlist) j
 
-/-! ### Spectral identification -/
+/-! ### Спектральная идентификация -/
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- **Embedded spectrum = rectangular spectrum**: on the `min`
-index range, the square `Matrix.SVD.singularValues₀` of the
-embedded matrix `selP inj * A` agrees with the rectangular
-`Matrix.SVD.Rectangular.singularValues` of `A`. This is the
-identification `GradientBottleneck` defers. -/
+/-- **Вложенный спектр = прямоугольный спектр**: на диапазоне индексов `min`
+квадратные `Matrix.SVD.singularValues₀` вложенной матрицы
+`selP inj * A` совпадают с прямоугольными
+`Matrix.SVD.Rectangular.singularValues` матрицы `A`. Это то отождествление,
+которое `GradientBottleneck` откладывает. -/
 theorem embedded_singularValues_eq_rect (inj : m → n) (hinj : Function.Injective inj)
     (A : Matrix m n ℂ) (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     Matrix.SVD.singularValues₀ (selP inj * A)
@@ -142,16 +142,16 @@ theorem embedded_singularValues_eq_rect (inj : m → n) (hinj : Function.Injecti
   rw [embedded_eigenvalues₀_eq inj hinj A
     (Fin.castLE (Nat.min_le_right _ _) k)]
 
-/-! ### Rank-head implication -/
+/-! ### Следствие для головы ранга -/
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- **Rank-head positivity**: if `k.val < A.rank`, the `k`-th
-rectangular singular value of `A` is strictly positive. Upgrades
-the premise-form rank-head implication to a theorem: a rank head
-beyond `k` forces the spectrum head beyond `k` to be nonzero (the
-spectrum is antitone, so a zero at index `k` would zero the whole
-tail, bounding `rank = #{nonzero singular values}` by `k.val`). -/
+/-- **Положительность головы ранга**: если `k.val < A.rank`, `k`-е
+прямоугольное сингулярное значение матрицы `A` строго положительно.
+Повышает следствие о голове ранга из формы посылки до теоремы: голова ранга
+за `k` влечёт ненулевую голову спектра за `k` (спектр антитонен,
+поэтому ноль на индексе `k` обнулил бы весь хвост, ограничивая
+`rank = #{nonzero singular values}` числом `k.val`). -/
 theorem singularValues_pos_of_lt_rank_rect (A : Matrix m n ℂ)
     (k : Fin (min (Fintype.card m) (Fintype.card n))) (hk : k.val < A.rank) :
     0 < Matrix.SVD.Rectangular.singularValues A k := by
@@ -189,26 +189,26 @@ theorem singularValues_pos_of_lt_rank_rect (A : Matrix m n ℂ)
   have hrank := Matrix.SVD.Rectangular.rank_eq_card_nonzero_singularValues_rect A
   omega
 
-/-! ### Tail identification -/
+/-! ### Идентификация хвоста -/
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- The TRUE rectangular tail: singular values of the rectangular
-`A` at indices `≥ k`, zero below (`Fin (min #m #n)`-indexed). -/
+/-- ИСТИННЫЙ прямоугольный хвост: сингулярные значения прямоугольной
+`A` на индексах `≥ k`, ноль ниже (индексация `Fin (min #m #n)`). -/
 noncomputable def rectangularTail (A : Matrix m n ℂ) (k : ℕ) :
     Fin (min (Fintype.card m) (Fintype.card n)) → ℝ :=
   fun i => if k ≤ i.val then Matrix.SVD.Rectangular.singularValues A i else 0
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- **Tail-sum identification**: the tail sum — squares of
-`truncatedSingularValues_tail` of the EMBEDDED matrix `selP inj *
-A` — equals the sum of squares of the TRUE rectangular tail
-`rectangularTail`. Indices at or beyond `min #m #n` contribute
-nothing (the embedded Gram eigenvalues vanish there by
-`Matrix.SVD.Rectangular.eigenvalues₀_zero_beyond_min` plus the
-Gram bridge), and the remaining indices carry the rectangular
-spectrum by `embedded_singularValues_eq_rect`. -/
+/-- **Идентификация суммы хвоста**: сумма хвоста — квадраты
+`truncatedSingularValues_tail` ВЛОЖЕННОЙ матрицы `selP inj *
+A` — равна сумме квадратов ИСТИННОГО прямоугольного хвоста
+`rectangularTail`. Индексы от `min #m #n` и выше ничего не дают
+(собственные значения вложенного грамова оператора там исчезают по
+`Matrix.SVD.Rectangular.eigenvalues₀_zero_beyond_min` и мосту через
+грамов оператор), а остальные индексы несут прямоугольный спектр по
+`embedded_singularValues_eq_rect`. -/
 theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
     (hinj : Function.Injective inj) (A : Matrix m n ℂ) (k : ℕ) :
     ∑ j : n, (Hagi.External.Flywheel.Matrix.SVD.truncatedSingularValues_tail
@@ -283,15 +283,15 @@ theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
     simp only [hidcast k']
     congr 1
 
-/-! ### Eckart-Young with the true rectangular tail -/
+/-! ### Эккарт–Юнг с истинным прямоугольным хвостом -/
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- **Rectangular Eckart-Young lower bound, true-tail form**: any
-rectangular `B` with `B.rank ≤ k` leaves Frobenius error at least
-the squared tail of the RECTANGULAR spectrum of `A` itself — the
- `eckart_young_lower_bound_rect` bound with its tail identified
-via `tail_sum_sq_truncatedSingularValues_tail_eq`. -/
+/-- **Прямоугольная нижняя оценка Эккарта–Юнга, форма истинного хвоста**: любая
+прямоугольная `B` с `B.rank ≤ k` оставляет ошибку Фробениуса не меньше
+квадрата хвоста ПРЯМОУГОЛЬНОГО спектра самой `A` — оценка
+`eckart_young_lower_bound_rect`, у которой хвост отождествлён через
+`tail_sum_sq_truncatedSingularValues_tail_eq`. -/
 theorem eckart_young_lower_bound_rect_true_tail (inj : m → n)
     (hinj : Function.Injective inj) (A B : Matrix m n ℂ) (k : ℕ)
     (hB : B.rank ≤ k) :
@@ -301,12 +301,12 @@ theorem eckart_young_lower_bound_rect_true_tail (inj : m → n)
 
 set_option linter.unusedSectionVars false in
 set_option linter.unusedDecidableInType false in
-/-- **Rectangular gradient bottleneck, true-tail form**
-`gradient_bottleneck_bound_rect` with the tail identified as the
-TRUE rectangular spectrum tail of the (un-embedded) logit gradient
-matrix. Premise-form `hΔ` unchanged (the rank-`D` head derivation
-stays deferred); what changes is only the spectral
-identification of the tail. -/
+/-- **Прямоугольное узкое место градиента, форма истинного хвоста**:
+`gradient_bottleneck_bound_rect`, у которого хвост отождествлён с хвостом
+ИСТИННОГО прямоугольного спектра матрицы градиента логитов (без вложения).
+Посылка `hΔ` без изменений (вывод для головы ранга `D` остаётся
+отложенным); меняется только спектральное
+отождествление хвоста. -/
 theorem gradient_bottleneck_bound_rect_true_tail (ctxInj : m → n)
     (hinj : Function.Injective ctxInj) (z N : m → n → ℝ) (k : ℕ)
     (Δ : Matrix m n ℂ) (hΔ : Δ.rank ≤ k) :

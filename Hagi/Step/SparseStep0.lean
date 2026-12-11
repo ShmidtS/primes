@@ -7,12 +7,12 @@ import Hagi.Math.Foundations.Ortho
 set_option linter.style.header false
 
 /-!
-# Sparse step-0 preservation
+# Сохранение разреженного шага 0
 
-`sparse_step0`: if the tail energy of the routed-out
-coefficients is below `tol²`, the sparse merge approximates the
-dense merge within `tol`, for any number of dropped branches
-(the tail bound is `gating_tail_bound`).
+`sparse_step0`: если энергия хвоста отброшенных роутером
+коэффициентов меньше `tol²`, разреженное слияние приближает
+плотное слияние в пределах `tol` при любом числе отброшенных ветвей
+(оценка хвоста — `gating_tail_bound`).
 -/
 
 open Finset Real
@@ -22,8 +22,8 @@ namespace Hagi.Step
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- If `∑ i ∈ sᶜ, c i ^ 2 < tol ^ 2`, then the sparse merge
-is within `tol` of the dense merge:
+/-- Если `∑ i ∈ sᶜ, c i ^ 2 < tol ^ 2`, то разреженное слияние
+отличается от плотного слияния менее чем на `tol`:
 `‖(∑ i, c i • v i) - ∑ i ∈ s, c i • v i‖ < tol`. -/
 theorem sparse_step0 {v : ι → E} (hv : Orthonormal ℝ v)
     (c : ι → ℝ) (s : Finset ι) (tol : ℝ) (htol : 0 ≤ tol)

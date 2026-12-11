@@ -4,30 +4,30 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Ensemble.MergePrice
 
 /-!
-# PolicyCompatibility — the MOPD amendment to the merge gate
+# PolicyCompatibility — поправка MOPD к гейту слияния
 
-Empirical source (flagged, not proved): MOPD (multi-teacher
-on-policy distillation). When a much stronger teacher with a
-large policy-distribution gap was attached, the initial KL was
-~5x larger, policy-gradient variants degraded, and top-k
-variants diverged. Integration value is not capability alone:
+Эмпирический источник (помечено, не доказано): MOPD (multi-teacher
+on-policy distillation). Когда подключался значительно более сильный
+учитель с большим разрывом распределений политик, начальный KL был
+примерно в 5 раз больше, варианты с policy-gradient деградировали,
+а варианты с top-k расходились. Ценность интеграции — это
+не только capability:
 
-  capability gain × compatibility
+  прирост capability × совместимость
 
-must be positive. A strong-but-far expert can be WORSE than no
-integration.
+должна быть положительной. Сильный, но далёкий эксперт может быть ХУЖЕ,
+чем отсутствие интеграции.
 
-The compatibility clause added to the merge gate
-`merge_gate_certified` (an orthogonal, second gate):
+Пункт совместимости, добавленный к гейту слияния
+`merge_gate_certified` (ортогональный, второй гейт):
 
-* `integration_net_gain` — the signed integration value:
-  twoGap minus price;
-* `MOPDApproved` — the two-clause gate: positive net gain
-  AND policy divergence under the cap;
-* `integration_rejects_far_teacher` — the NEGATIVE result:
-  divergence above the cap keeps the gate closed however
-  large the raw capability gap is — the formal core of the
-  MOPD amendment;
+* `integration_net_gain` — знаковая ценность интеграции:
+  twoGap минус цена;
+* `MOPDApproved` — гейт из двух пунктов: положительный чистый выигрыш
+  И расхождение политик под потолком;
+* `integration_rejects_far_teacher` — ОТРИЦАТЕЛЬНЫЙ результат:
+  расхождение выше потолка держит гейт закрытым, каким бы большим
+  ни был разрыв сырого capability — формальное ядро поправки MOPD;
 * `mopd_kl_scaling_warning` — under the (flagged) empirical
   scaling law, a λ-fold divergence growth forces the tolerance
   budget down by the same factor.
@@ -35,15 +35,15 @@ The compatibility clause added to the merge gate
 
 namespace Hagi.Ensemble
 
-/-- The signed integration value: ensemble gap minus total
-price (the quantity the certified gate compares to zero). -/
+/-- Знаковая ценность интеграции: разрыв ансамбля минус общая
+цена (величина, которую сертифицированный гейт сравнивает с нулём). -/
 noncomputable def integration_net_gain (twoGap : ℝ)
     (price : ℝ) : ℝ := twoGap - price
 
-/-- The two-clause MOPD gate: integrate iff the net gain
-is positive AND the policy divergence is within the
-compatibility cap. The clauses are independent: raw capability
-does not substitute for compatibility. -/
+/-- Гейт MOPD из двух пунктов: интегрировать тогда и только тогда, когда чистый
+выигрыш положителен И расхождение политик укладывается
+в потолок совместимости. Пункты независимы: сырой capability
+не заменяет совместимость. -/
 def MOPDApproved (twoGap price Dpolicy Dmax : ℝ) : Prop :=
   0 < integration_net_gain twoGap price ∧ Dpolicy ≤ Dmax
 
@@ -51,21 +51,21 @@ theorem integration_net_gain_pos {twoGap price Dpolicy Dmax : ℝ}
     (h : MOPDApproved twoGap price Dpolicy Dmax) :
     0 < integration_net_gain twoGap price := h.1
 
-/-- The negative result of the MOPD amendment: divergence
-above the compatibility cap keeps the gate closed for ANY
-capability level — there is no twoGap large enough to buy
-compatibility. -/
+/-- Отрицательный результат поправки MOPD: расхождение
+выше потолка совместимости держит гейт закрытым при ЛЮБОМ
+уровне capability — не существует настолько большого twoGap,
+чтобы купить совместимость. -/
 theorem integration_rejects_far_teacher {twoGap price Dpolicy Dmax : ℝ}
     (hfar : Dmax < Dpolicy) :
     ¬ MOPDApproved twoGap price Dpolicy Dmax :=
   fun h => absurd h.2 (not_le.2 hfar)
 
-/-- Conditional instability scaling (flagged empirical
-premise): if the policy divergence scales as λ times the
-reference level (the MOPD far-teacher regime, measured λ ≈ 5), then
-any tolerance ε on the KL trajectory forces the divergence
-budget down by the same factor λ: the far teacher must be
-integrated λ times more gently, or not at all. -/
+/-- Условное масштабирование нестабильности (помеченная эмпирическая
+посылка): если расхождение политик масштабируется как λ раз
+опорный уровень (режим MOPD с далёким учителем, измерено λ ≈ 5),
+то любой допуск ε на траектории KL сжимает бюджет расхождения
+в то же число раз λ: далёкого учителя нужно интегрировать
+в λ раз мягче или не интегрировать вовсе. -/
 theorem mopd_kl_scaling_warning {Dbase Dpolicy : ℝ}
     (h_emp_scaling : Dpolicy = 5 * Dbase)
     (_hbase : 0 < Dbase)

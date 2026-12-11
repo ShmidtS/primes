@@ -189,8 +189,8 @@ theorem contraction_limit (x : ℕ → ℝ) (delta : ℝ) (T : ℕ)
       _ = delta / (1 - rho) := by field_simp
   linarith
 
-/-- **The linear compounding law.** If each cycle improves the
-mean by at least `c`, the mean after `k` cycles is at most
+/-- **Закон линейного накопления.** Если каждый цикл улучшает
+среднее минимум на `c`, то после `k` циклов среднее не превосходит
 `M₀ − k • c`. -/
 theorem genMean_compound (M₀ c : ℝ) (_hc : 0 < c)
     (step : ℕ → ℝ → ℝ)
@@ -215,9 +215,9 @@ theorem genMean_compound (M₀ c : ℝ) (_hc : 0 < c)
         linarith [ih]
       linarith [h2, hgoal]
 
-/-- If `G (t + 1) ≤ ρ * G t + D` for all `t` with
-`0 ≤ ρ < 1` and `G 0 ≤ G₀`, then
-`G t ≤ ρ ^ t * G₀ + D * (1 - ρ ^ t) / (1 - ρ)` for every `t`. -/
+/-- Если `G (t + 1) ≤ ρ * G t + D` для всех `t`, причём
+`0 ≤ ρ < 1` и `G 0 ≤ G₀`, то
+`G t ≤ ρ ^ t * G₀ + D * (1 - ρ ^ t) / (1 - ρ)` для каждого `t`. -/
 theorem genGap_decay (ρ D G₀ : ℝ) (hρ : 0 ≤ ρ) (hρ1 : ρ < 1)
     (_hD : 0 ≤ D) (G : ℕ → ℝ) (hG0 : G 0 ≤ G₀)
     (hstep : ∀ t, G (t + 1) ≤ ρ * G t + D) :
@@ -296,17 +296,17 @@ theorem disp_recurrence_general {D : ℕ → ℝ} {a s : ℝ}
             rw [hsum]; ring
 
 /-!
-## Grokking timescale
+## Шкала времени grokking
 
-Formal core of the spectral theory of grokking
-(arXiv:2609.26679): for homogeneous networks with squared
-loss and L2 weight decay the residual decays with rate
-`η·λ` (learning rate times weight decay), so the time to drive
-a residual from `r₀` below `ε` scales as `ln(r₀/ε)/(η·λ)`.
-The threshold time follows from `(1−ηλ)^T ≤ exp(−ηλT)`.
+Формальное ядро спектральной теории grokking
+(arXiv:2609.26679): для однородных сетей с квадратичным
+loss и L2-затуханием весов остаток затухает со скоростью
+`η·λ` (learning rate, умноженный на weight decay), поэтому время, за которое
+остаток `r₀` опускается ниже `ε`, масштабируется как `ln(r₀/ε)/(η·λ)`.
+Пороговое время следует из `(1−ηλ)^T ≤ exp(−ηλT)`.
 -/
 
-/-- The key one-sided exponential bound: for `0 ≤ x ≤ 1`,
+/-- Ключевая односторонняя экспоненциальная оценка: при `0 ≤ x ≤ 1`
 `(1−x)^T ≤ exp(−x·T)`. -/
 theorem one_sub_pow_le_exp (x : ℝ) (T : ℕ) (hx : 0 ≤ x) (hx1 : x ≤ 1) :
     (1 - x) ^ T ≤ Real.exp (-(x * T)) := by
@@ -339,10 +339,10 @@ theorem one_sub_pow_le_exp (x : ℝ) (T : ℕ) (hx : 0 ≤ x) (hx1 : x ≤ 1) :
       _ ≤ Real.exp (-x * (T:ℝ)) := Real.exp_le_exp.mpr hfinal
       _ = Real.exp (-(x * T)) := by congr 1; push_cast; ring
 
-/-- **Grokking threshold time**: under the exact
-residual dynamics `r(t+1) = r(t) − η·λ·r(t)` with `η·λ ∈
-(0,1]`, the residual at time `T ≥ ln(r₀/ε)/(η·λ)` is at most
-`ε`: the inverse-product scaling of the grokking timescale. -/
+/-- **Пороговое время grokking**: при точной
+динамике остатка `r(t+1) = r(t) − η·λ·r(t)` с `η·λ ∈
+(0,1]` остаток в момент `T ≥ ln(r₀/ε)/(η·λ)` не превосходит
+`ε`: масштабирование времени grokking как обратного произведения. -/
 theorem grokking_threshold_time (eta lam r0 eps : ℝ)
     (heta : 0 < eta) (hlam : 0 < lam) (hr0 : 0 < r0)
     (heps : 0 < eps) (hepsr : eps ≤ r0)
@@ -419,34 +419,34 @@ theorem certified_descent_with_grokking_tail
   linarith
 
 /-!
-## Growing-batch stabilization
+## Стабилизация растущим батчем
 
-Formal core of the growing-batch convergence results
+Формальное ядро результатов о сходимости при растущем батче
 (Improved Convergence Rates for Stochastic Multi-Gradient
-Descent, Corollary 3.1 family): under the standard
-quadratic-descent recursion
+Descent, семейство Corollary 3.1): при стандартной
+рекурсии квадратичного спуска
 
   E(t+1) ≤ ρ·E(t) + η²·σ²/b(t),  ρ = 1 − ηL < 1,
 
-a GEOMETRICALLY growing batch b(t) = b₀·δ^t (δ ≥ 1) makes
-the accumulated noise term CONSTANT in T:
+геометрически растущий батч b(t) = b₀·δ^t (δ ≥ 1) делает
+накопленный шумовой член ПОСТОЯННЫМ по T:
 
   E(T) ≤ ρ^T·E(0) + η²σ² / (b₀·(1 − ρδ⁻¹))     (ρ·δ⁻¹ < 1)
 
-— the noise floor does not accumulate.
+— шумовой пол не накапливается.
 -/
 
-/-- **Growing-batch stabilization**: under the recursion
-`E(t+1) ≤ ρ·E(t) + c·δ^(-t)` with `ρ = 1 − ηL ∈ (0,1)`,
-`δ ≥ 1` and `ρ·δ > 1` (batch grows faster than the
-contraction decays), for every horizon `T ≥ 1`
+/-- **Стабилизация растущим батчем**: при рекурсии
+`E(t+1) ≤ ρ·E(t) + c·δ^(-t)` с `ρ = 1 − ηL ∈ (0,1)`,
+`δ ≥ 1` и `ρ·δ > 1` (батч растёт быстрее, чем
+затухает сжатие), для каждого горизонта `T ≥ 1`
 
   E(T) ≤ ρ^T·E(0) + c·ρ^(T−1) / (1 − (ρδ)⁻¹),
 
-where `c = η²σ²/b₀`: the accumulated stochastic noise dies
-at the CONTRACTION rate — geometrically growing batches
-extinguish the noise tail completely (Improved Convergence Rates
-for Stochastic Multi-Gradient Descent, Corollary 3.1). -/
+где `c = η²σ²/b₀`: накопленный стохастический шум гаснет
+со скоростью СЖАТИЯ — геометрически растущие батчи
+полностью устраняют хвост шума (Improved Convergence Rates
+for Stochastic Multi-Gradient Descent, следствие 3.1). -/
 theorem growing_batch_stabilized (E : ℕ → ℝ)
     (rho eta L sigma2 b0 delta : ℝ)
     (hrho : 0 < rho) (hrho1 : rho < 1) (hrho_eq : rho = 1 - eta * L)

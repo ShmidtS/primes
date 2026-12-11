@@ -9,36 +9,36 @@ import Hagi.Runtime.BF16Delta
 import Hagi.Model.BatchCEDescentLogitRange
 
 /-!
-# BF16-guarded batch range-safe-step descent and cert transition
+# Спуск с гарантированно безопасным шагом под защитой BF16 и сертифицированный переход
 
-This file wires the batch range-safe step into the canonical
-`Hagi.Cert` transition kernel under a BF16 representation-error guard.
+Этот файл подключает безопасный по диапазону шаг для батча к каноническому
+ядру переходов `Hagi.Cert` при защите от ошибки представления BF16.
 
-The certified drop is the exact expression
-`2 * batchAlignment^2 / batchLogitRangeSquare` from
-`Hagi.Model.BatchCEDescent.batchLoss_logitSafeStep_le_residual`.  If
-the logit update passes through a BF16 representation with uniform
-per-logit error at most `eps` (a premise supplied by the caller — no
-universal bf16 rounding claim is made), and the strict gate
-`4 * eps < certified drop` holds, then the real bf16 next state
-strictly decreases the true arithmetic-mean batch cross-entropy by
-`Δ = drop - 2 * eps > 0` (the mean perturbation penalty is `2 * eps`
-per the 2-Lipschitz one-hot CE bound
-`Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`; the gate keeps a
-2x safety margin).  The eps = 0 regime corresponds to exact logit
-readback, the case certified at the code level by
-`Hagi.Runtime.BF16Delta.exists_sameBinade_difference` (same positive
-normal binade differences are exactly representable); the code carrier
-is rational `decode` while logits are real, so the eps = 0 theorem
-takes an exact logit-equality premise rather than a cast.
+Сертифицированный спуск — точное выражение
+`2 * batchAlignment^2 / batchLogitRangeSquare` из
+`Hagi.Model.BatchCEDescent.batchLoss_logitSafeStep_le_residual`. Если
+обновление логитов проходит через представление BF16 с равномерной
+ошибкой на логит не более `eps` (посылка, даваемая вызывающим — никакое
+универсальное утверждение об округлении bf16 не делается) и строгий гейт
+`4 * eps < certified drop` выполнен, то реальное следующее состояние bf16
+строго уменьшает истинную кросс-энтропию батча (среднее арифметическое) на
+`Δ = drop - 2 * eps > 0` (штраф за возмущение среднего — `2 * eps`
+по 2-липшицевой оценке CE с one-hot:
+`Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le`; гейт сохраняет
+двукратный запас безопасности). Режим eps = 0 отвечает точному
+считыванию логитов, сертифицированному на уровне кода модулем
+`Hagi.Runtime.BF16Delta.exists_sameBinade_difference` (разности
+одинаковых положительных нормальных бинад представимы точно); код-носитель
+рациональный `decode`, а логиты вещественные, поэтому теорема для eps = 0
+берёт посылку точного равенства логитов, а не приведение типа.
 
-The concrete instantiation `batchCEMetrics` puts the true batch loss on the
-Euclidean parameter carrier with constant remaining budget/risk
-levels (`riskRem = riskTotalLimit - protectedRisk` supplied by the
-caller, since the GrowthState carrier lives in quarantined
-`Hagi.Research.Legacy`), and the two `TransitionStep` constructors
-realize the two-stage acceptance gate slice: progress when the gate is
-active and `0 ≤ riskRem - opRisk`, hold via `HoldStep.id` otherwise.
+Конкретное инстанцирование `batchCEMetrics` помещает истинный loss батча на
+евклидов носитель параметров с постоянными остатками бюджета/риска
+(`riskRem = riskTotalLimit - protectedRisk` даётся вызывающим, так как
+носитель GrowthState живёт в карантине `Hagi.Research.Legacy`), а два
+конструктора `TransitionStep` реализуют срез двухстадийного гейта приёма:
+прогресс, когда гейт активен и `0 ≤ riskRem - opRisk`, удержание через
+`HoldStep.id` иначе. Это формальные одношаговые сертификаты, не код рантайма.
 These are formal one-step certificates, not runtime code.
 -/
 
@@ -51,12 +51,12 @@ namespace Hagi.Contracts.BatchRangeBF16Cert
 open Hagi.Model
 open Hagi.Model.BatchCEDescent
 
-/-! ## BF16-guarded descent -/
+/-! ## Спуск под защитой BF16 -/
 
-/-- Uniform per-logit perturbation bound: if every logit of `θ'` is
-within `eps` of the corresponding logit of `θ`, the true
-arithmetic-mean batch loss moves by at most `2 * eps` (per-sample
-2-Lipschitz one-hot cross-entropy). -/
+/-- Равномерная оценка возмущения логитов: если каждый логит `θ'`
+находится в `eps` от соответствующего логита `θ`, истинный loss батча
+(среднее арифметическое) меняется не более чем на `2 * eps` (2-липшицевая
+кросс-энтропия с one-hot на пример). -/
 theorem batchLoss_le_of_logitPerturbation {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ θ' : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) {eps : ℝ}
@@ -93,10 +93,10 @@ theorem batchLoss_le_of_logitPerturbation {V : Type} [Fintype V] [Nonempty V]
     rw [h2]
     exact hkey
 
-/-- Workhorse: the range-safe-step certified drop
-`2 * batchAlignment^2 / batchLogitRangeSquare` survives a uniform
-per-logit BF16 representation error `eps` whenever the strict gate
-`4 * eps < certified drop` holds; the retained margin is
+/-- Рабочая лошадка: сертифицированный спуск безопасного по диапазону шага
+`2 * batchAlignment^2 / batchLogitRangeSquare` переживает равномерную
+ошибку представления BF16 на логит `eps`, когда строгий гейт
+`4 * eps < certified drop` выполнен; сохранённый запас —
 `drop - 2 * eps`. -/
 theorem bf16_guarded_ceRange_descent_le {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
@@ -115,10 +115,10 @@ theorem bf16_guarded_ceRange_descent_le {V : Type} [Fintype V] [Nonempty V]
     (batchLogitNextParameters X θ y) θbf y heps hbf
   linarith
 
-/-- MAIN: under the BF16 per-logit error guard and the strict
-gate `4 * eps < 2 * batchAlignment^2 / batchLogitRangeSquare`, the
-real bf16 next state strictly decreases the true arithmetic-mean batch
-cross-entropy by some positive certified `Δ`. -/
+/-- ГЛАВНОЕ: при защите от ошибки BF16 на логит и строгом гейте
+`4 * eps < 2 * batchAlignment^2 / batchLogitRangeSquare` реальное
+следующее состояние bf16 строго уменьшает истинную кросс-энтропию батча
+(среднее арифметическое) на некоторый положительный сертифицированный `Δ`. -/
 theorem bf16_guarded_ceRange_descent {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ θbf : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) {eps : ℝ}
@@ -134,11 +134,11 @@ theorem bf16_guarded_ceRange_descent {V : Type} [Fintype V] [Nonempty V]
   · linarith
   · exact bf16_guarded_ceRange_descent_le X θ θbf y heps hbf hR hgate
 
-/-- The eps = 0 regime: when the bf16 readback reproduces the ideal
-range-safe-step logits exactly (the exact-difference case certified at
-the code level by
-`Hagi.Runtime.BF16Delta.exists_sameBinade_difference`), the whole
-certified drop is retained. -/
+/-- Режим eps = 0: когда считывание bf16 точно воспроизводит идеальные
+логиты безопасного по диапазону шага (случай точной разности,
+сертифицированный на уровне кода модулем
+`Hagi.Runtime.BF16Delta.exists_sameBinade_difference`), сохраняется весь
+сертифицированный спуск. -/
 theorem bf16_exact_binade_ceRange_descent {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ θbf : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -152,15 +152,15 @@ theorem bf16_exact_binade_ceRange_descent {V : Type} [Fintype V] [Nonempty V]
   norm_num
   exact div_pos (mul_pos (by norm_num) (sq_pos_of_pos hA)) hR
 
-/-! ## Cert/Core TransitionStep instantiation for the batch-CE setting -/
+/-! ## Инстанцирование Cert/Core TransitionStep для настройки batch-CE -/
 
 open Hagi.Cert.Adapters
 
-/-- Concrete system metrics for the batch-CE setting on the Euclidean
-parameter carrier: the objective is the true arithmetic-mean batch loss;
-risk and budget are the concrete remaining levels (the caller supplies
-`riskRem = riskTotalLimit - protectedRisk`, since the GrowthState carrier
-lives in quarantined `Hagi.Research.Legacy`); the task tag is `Unit`. -/
+/-- Конкретные метрики системы для настройки batch-CE на евклидовом
+носителе параметров: целевой функционал — истинный loss батча (среднее
+арифметическое); риск и бюджет — конкретные остатки (вызывающий даёт
+`riskRem = riskTotalLimit - protectedRisk`, так как носитель GrowthState
+живёт в карантине `Hagi.Research.Legacy`); тег задачи — `Unit`. -/
 noncomputable def batchCEMetrics {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) :
@@ -170,35 +170,35 @@ noncomputable def batchCEMetrics {V : Type} [Fintype V] {B d : ℕ}
   budget := fun _ => budgetRem
   task := fun _ => ()
 
-/-- Projection law: the concrete objective readout is the true batch
-loss. The two sides are not syntactically identical, so this
-reflexivity proof involves definitional unfolding (legitimate). -/
+/-- Закон проекции: отсчёт конкретного функционала — истинный loss
+батча. Две стороны не синтаксически идентичны, поэтому это
+доказательство рефлексивности включает определительное развёртывание (законно). -/
 theorem batchCEMetrics_objective {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (batchCEMetrics X y riskRem budgetRem).objective θ = batchLoss X θ y :=
   rfl
 
-/-- Projection law: the risk level is the constant remaining-risk
-parameter at every state. -/
+/-- Закон проекции: уровень риска — постоянный параметр остатка риска
+в каждом состоянии. -/
 theorem batchCEMetrics_risk {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (batchCEMetrics X y riskRem budgetRem).risk θ = riskRem := rfl
 
-/-- Projection law: the budget level is the constant remaining-budget
-parameter at every state. -/
+/-- Закон проекции: уровень бюджета — постоянный параметр остатка бюджета
+в каждом состоянии. -/
 theorem batchCEMetrics_budget {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (batchCEMetrics X y riskRem budgetRem).budget θ = budgetRem := rfl
 
-/-- Gate-active branch: the bf16-guarded range descent assembles into
-a canonical progress `TransitionStep` on the batch-CE metrics with
-zero floor obligations.  Budget/risk levels are preserved (zero spend)
-and must be nonnegative; the operational-risk gate
-`0 ≤ riskRem - opRisk` is an explicit premise (`opRisk` stays symbolic
-until a slow-loop consumer exists). -/
+/-- Ветка активного гейта: спуск по диапазону под защитой bf16 собирается
+в канонический прогресс `TransitionStep` на метриках batch-CE с
+нулевыми обязательствами пола. Уровни бюджета/риска сохраняются (нулевой
+расход) и должны быть неотрицательными; гейт операционного риска
+`0 ≤ riskRem - opRisk` — явная посылка (`opRisk` остаётся символическим,
+пока нет потребителя медленного цикла). -/
 noncomputable def batchCE_bf16_transitionStep_progress {V : Type} [Fintype V]
     [Nonempty V] {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ θbf : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) {eps : ℝ}
@@ -241,8 +241,8 @@ noncomputable def batchCE_bf16_transitionStep_progress {V : Type} [Fintype V]
   exact Hagi.Cert.TransitionStep.progress
     (descentCertStep _ hdrop hdesc hbudget hbudgetnn hrisk hrisknn hfloors)
 
-/-- Gate-inactive branch: at any floor-keeping parameter state the
-identity hold `TransitionStep` is available with no progress claim. -/
+/-- Ветка неактивного гейта: в любом состоянии параметров, сохраняющем пол,
+доступно тождественное удержание `TransitionStep` без утверждения о прогрессе. -/
 noncomputable def batchCE_transitionStep_hold {V : Type} [Fintype V]
     [Nonempty V] {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -253,24 +253,24 @@ noncomputable def batchCE_transitionStep_hold {V : Type} [Fintype V]
     (Hagi.Contracts.BatchCETrajectory.batchLoss_nonneg X θ y))
 
 
-/-! ## derived-eps bridge from the rational BF16 carrier
+/-! ## Мост для производного eps от рационального носителя BF16
 
-The eps premise of the guarded-descent gate is normally supplied by
-the caller. For rational-valued target logits inside the bf16 normal
-range read back through nearest codes, the per-logit perturbation is
-bounded by the DERIVED `eps = 2 ^ (-8) * M` (unit roundoff of the
-8-significant-bit carrier, `Hagi.Runtime.BF16Delta.abs_sub_le_of_isNearest_normal`),
-removing the manual eps premise. The FP32-master necessity is
-documented by the anchor round-trip counterexample
+Посылка eps для гейта защищённого спуска обычно даётся вызывающим.
+Для рациональных целевых логитов внутри нормального диапазона bf16,
+считанных обратно через ближайшие коды, возмущение на логит ограничено
+ВЫВЕДЕННЫМ `eps = 2 ^ (-8) * M` (округление единицы 8-битного по значащим
+битам носителя, `Hagi.Runtime.BF16Delta.abs_sub_le_of_isNearest_normal`),
+что убирает ручную посылку eps. Необходимость мастера FP32 документирована
+якорным контрпримером round-trip:
 `Hagi.Runtime.BF16Delta.bf16_nearestRoundTrip_relativeError_gt`. -/
 
-/-- `bf16_logitPerturbation_of_nearestNormalCodes`: if every target
-logit of `θtarget` is the cast of a rational in the bf16 normal range
-and the bf16 next state `θbf` reads each logit back through a nearest
-finite code, then the uniform per-logit perturbation is at most the
-derived `eps = 2 ^ (-8) * M` for any bound `M` on the target logits.
-The rational-logit premise is explicit — a rational carrier cannot
-round arbitrary real logits, and no universal rounding claim is made. -/
+/-- `bf16_logitPerturbation_of_nearestNormalCodes`: если каждый целевой
+логит `θtarget` — приведение рационального числа из нормального диапазона bf16,
+а следующее состояние bf16 `θbf` считывает каждый логит через ближайший
+конечный код, то равномерное возмущение на логит не превосходит
+выведенного `eps = 2 ^ (-8) * M` для любой оценки `M` целевых логитов.
+Посылка рациональности логитов явная — рациональный носитель не может
+округлять произвольные вещественные логиты, универсального утверждения об округлении нет. -/
 theorem bf16_logitPerturbation_of_nearestNormalCodes
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -308,13 +308,13 @@ theorem bf16_logitPerturbation_of_nearestNormalCodes
   exact h2.trans (mul_le_mul_of_nonneg_left (hlogit b v)
     (by positivity : (0 : ℝ) ≤ ((2 : ℚ) ^ (-8 : ℤ) : ℝ)))
 
-/-- `bf16_guarded_ceRange_descent_of_nearestNormalCodes`
-guarded-descent gate with the eps premise DERIVED from the rational
-BF16 carrier instead of supplied manually: whenever the nearest-code
-readback hypotheses of the bridge hold and the strict gate
+/-- `bf16_guarded_ceRange_descent_of_nearestNormalCodes`:
+гейт защищённого спуска с посылкой eps, ВЫВЕДЕННОЙ из рационального
+носителя BF16, а не заданной вручную: когда гипотезы считывания через
+ближайшие коды из моста выполнены и строгий гейт
 `4 * (2 ^ (-8) * M) < 2 * batchAlignment^2 / batchLogitRangeSquare`
-holds, the real bf16 next state strictly decreases the true batch
-cross-entropy by some positive certified margin. -/
+выполнен, реальное следующее состояние bf16 строго уменьшает истинную
+кросс-энтропию батча на некоторый положительный сертифицированный запас. -/
 theorem bf16_guarded_ceRange_descent_of_nearestNormalCodes
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)

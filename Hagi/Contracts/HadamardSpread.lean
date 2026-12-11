@@ -6,42 +6,42 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# The Hadamard spread ternary error bound (average-case, deterministic)
+# Оценка тернарной ошибки при размытии Адамаром (средний случай,
+детерминированная)
 
-«Теорема о контракции реального квантайзера.
-Худший случай даёт (α≈0.106, ε), а для блоков после Адамара нужна
-средняя версия: измерено ≈0.33». This module delivers the honest
-formalizable core of the "average version": a DETERMINISTIC
-coordinate/energy-spread story, no measure theory.
+«Теорема о контракции реального
+квантайзера. Худший случай даёт (α≈0.106,
+ε), а для блоков после Адамара нужна средняя версия: измерено ≈0.33».
+Этот модуль даёт честное формализуемое ядро «средней версии»:
+ДЕТЕРМИНИРОВАННЫЙ рассказ о координатах и размытии энергии, без теории
+меры.
 
-The mechanism (QuIP#-style, but pinned to THIS repo's carriers —
-`Hagi.Core.hadamardOrthonormal` and `Hagi.Runtime.qTern`):
+Механизм (в стиле QuIP#, но привязанный к носителям ЭТОГО репозитория —
+`Hagi.Core.hadamardOrthonormal` и `Hagi.Runtime.qTern`):
 
-* `hadamard_spread_bound` — Parseval: the orthonormal Hadamard
-  transform preserves energy EXACTLY, `∑ (Hx)² = ∑ x²`. Spread is
-  not energy loss; it is relocation.
-* `hadamard_large_coord_count_le` — Markov count on that energy:
-  #{j : |Hx j| > t} · t² ≤ ‖x‖². Few coordinates can be large.
-* `hadamard_ternary_error_bound` — the main decomposition: total
-  ternary quantization error on the Hadamard image is at most
+* `hadamard_spread_bound` — Парсеваль: ортонормальное преобразование
+  Адамара ТОЧНО сохраняет энергию, `∑ (Hx)² = ∑ x²`. Размытие — не потеря
+  энергии, а её перемещение.
+* `hadamard_large_coord_count_le` — подсчёт Маркова на этой энергии: #{j:
+  |Hx j| > t} · t² ≤ ‖x‖². Большими могут быть лишь немногие координаты.
+* `hadamard_ternary_error_bound` — главное разложение: полная тернарная
+  ошибка квантования на образе Адамара не больше
   `2^k·(s/2)² + (energy in out-of-range coordinates)` —
-  `n·ε_small² + energy-above-threshold` with ε_small = s/2 the
-  exact `qTern_error_in` half-step of the carrier.
-* `hadamard_ternary_error_bound_of_spread` — conditional ρ-form:
-  if the out-of-range energy is ≤ ρ·‖x‖², the error is
-  ≤ n(s/2)² + ρ‖x‖². `hadamard_ternary_error_worst_case` is the
-  unconditional ρ = 1 reference. ρ < 1 is a PREMISE (like the
-  bridge's μ-incoherence): Hadamard does NOT universally spread —
-  see the bridge's `hadamard_not_universally_incoherent`.
+  `n·ε_small² + energy-above-threshold`, где ε_small = s/2 есть точный
+  половинный шаг `qTern_error_in` носителя.
+* `hadamard_ternary_error_bound_of_spread` — условная ρ-форма: если
+  энергия вне диапазона ≤ ρ·‖x‖², ошибка ≤ n(s/2)² + ρ‖x‖².
+  `hadamard_ternary_error_worst_case` — безусловная ссылка при ρ = 1. ρ <
+  1 есть ПОСЫЛКА (как μ-некогерентность моста): Адамар НЕ размывает
+  универсально — см. `hadamard_not_universally_incoherent` моста.
 
-Honesty notes: "average case" here means the deterministic
-energy-fraction premise, NOT probabilistic sphere averaging
-(measure theory is out of scope). The empirical constants
-(worst-case α ≈ 0.106, measured post-Hadamard ≈ 0.33) stay in this
-docstring as motivation only — the theorems carry no empirical
-numbers. In-scale coordinates contribute ε_small = s/2 per
-coordinate, not 0 (the real ternary grid is not exact on ℝ); that
-is the honest instantiation of ε_small.
+Замечания о честности: «средний случай» здесь означает детерминированную
+посылку о доле энергии, а НЕ вероятностное усреднение по сфере (теория
+меры вне охвата). Эмпирические константы (худший случай α ≈ 0.106,
+измерено после Адамара ≈ 0.33) остаются в этом docstring только как
+мотивация — теоремы не несут эмпирических чисел. Координаты в масштабе
+вносят ε_small = s/2 на координату, а не 0 (вещественная тернарная сетка
+не точна на ℝ); это честная конкретизация ε_small.
 -/
 
 open scoped Matrix Classical
@@ -49,14 +49,14 @@ open Hagi.Core Hagi.Runtime Hagi.Contracts.HadamardTernaryBridge
 
 namespace Hagi.Contracts.HadamardSpread
 
-/-! ## 1. Parseval (exact energy) for the orthonormal Hadamard -/
+/-! ## 1. Парсеваль (точная энергия) для ортонормального Адамара -/
 
-/-- **`hadamard_spread_bound`** — Parseval for the orthonormal
-Sylvester transform: `∑ j, (Hx) j ^ 2 = ∑ j, x j * x j`. The
-normalized Hadamard (entries ±1/√(2^k), see
-`Hagi.Core.hadamardOrthonormal`) preserves energy exactly —
-orthogonality (`hadamardOrthonormal_mul_transpose`) plus symmetry
-(`hadamardOrthonormal_transpose`) via `dotProduct_mulVec`. -/
+/-- **`hadamard_spread_bound`** — Парсеваль
+для ортонормального преобразования
+Сильвестра: `∑ j, (Hx) j ^ 2 = ∑ j, x j * x j`. Нормированный Адамар (элементы
+±1/√(2^k), см. `Hagi.Core.hadamardOrthonormal`) точно сохраняет энергию —
+ортогональность (`hadamardOrthonormal_mul_transpose`) плюс симметрия
+(`hadamardOrthonormal_transpose`) через `dotProduct_mulVec`. -/
 theorem hadamard_spread_bound {k : ℕ} (x : (Fin k → ZMod 2) → ℝ) :
     ∑ j, ((hadamardOrthonormal k *ᵥ x) j) ^ 2 = ∑ j, x j * x j := by
   have hsymm := hadamardOrthonormal_transpose k
@@ -72,11 +72,11 @@ theorem hadamard_spread_bound {k : ℕ} (x : (Fin k → ZMod 2) → ℝ) :
     Matrix.mulVec_mulVec, hHT, Matrix.one_mulVec]
   rfl
 
-/-- **`hadamard_spread_bound_image`** — Parseval through the
-bridge's reindex `hadamardImage x : Fin (2^k) → ℝ`: the energy of
-the reindexed Hadamard image equals the source energy. Reindex
-invariance (`Fintype.sum_equiv`) — no dependence on the choice of
-bijection. -/
+/-- **`hadamard_spread_bound_image`** — Парсеваль через переиндексацию моста
+`hadamardImage x : Fin (2^k) → ℝ`: энергия переиндексированного образа Адамара равна
+энергии источника. Инвариантность относительно
+переиндексации (`Fintype.sum_equiv`) —
+нет зависимости от выбора биекции. -/
 theorem hadamard_spread_bound_image {k : ℕ} (x : (Fin k → ZMod 2) → ℝ) :
     ∑ i, (hadamardImage x i) ^ 2 = ∑ j, x j * x j := by
   have hcard : Fintype.card (Fin k → ZMod 2) = 2 ^ k := by simp
@@ -91,15 +91,15 @@ theorem hadamard_spread_bound_image {k : ℕ} (x : (Fin k → ZMod 2) → ℝ) :
           (fun i => by simp)
     _ = ∑ j, x j * x j := hadamard_spread_bound x
 
-/-! ## 2. Markov count lemma on the transform energy -/
+/-! ## 2. Лемма подсчёта Маркова на энергии преобразования -/
 
-/-- **`hadamard_large_coord_count_le`** — the Markov count lemma:
-for `t > 0`, the number of transform coordinates with `|Hx j| > t`
-satisfies `count · t² ≤ ∑ x²`. Each large coordinate carries more
-than `t²` of the (Parseval-preserved) energy, so large coordinates
-are proportionally rare — the deterministic core of the
-post-Hadamard spread story. Stated on the source index type; no
-reindex involved. -/
+/-- **`hadamard_large_coord_count_le`** —
+лемма подсчёта Маркова: для `t > 0` число
+координат преобразования с `|Hx j| > t` удовлетворяет `count · t² ≤ ∑ x²`. Каждая
+большая координата несёт больше `t²` (сохранённой по Парсевалю) энергии, поэтому
+большие координаты пропорционально редки — детерминированное ядро истории размытия
+после Адамара. Сформулирована на типе индексов источника; переиндексация не
+участвует. -/
 theorem hadamard_large_coord_count_le {k : ℕ} (t : ℝ) (ht : 0 < t)
     (x : (Fin k → ZMod 2) → ℝ) :
     ((Finset.univ.filter
@@ -140,15 +140,15 @@ theorem hadamard_large_coord_count_le {k : ℕ} (t : ℝ) (ht : 0 < t)
             ((hadamardOrthonormal k *ᵥ x) j) ^ 2 := Finset.sum_le_sum hle
   exact le_trans hcard hsub
 
-/-! ## 3. The spread ternary error bound -/
+/-! ## 3. Оценка тернарной ошибки при размытии -/
 
-/-- **`hadamard_ternary_error_bound`** (MAIN) — the deterministic
-average-case decomposition of the ternary quantizer error on the
-Hadamard image: total squared error ≤ `2^k · (s/2)²` (in-scale
-half-step rounding, `qTern_error_in`, ε_small = s/2) plus the
-energy sitting in out-of-range coordinates (`ternInRange s (·)`
-false). From `ternary_split_le` + the pointwise overshoot bound
-`(|w i| − s)² ≤ w i²` valid whenever `|w i| > 3s/2`. -/
+/-- **`hadamard_ternary_error_bound`** (ГЛАВНАЯ) — детерминированное разложение
+среднего случая для ошибки тернарного квантизатора на образе Адамара: полная
+квадратичная ошибка ≤ `2^k · (s/2)²` (округление в масштабе на половину шага,
+`qTern_error_in`, ε_small = s/2) плюс
+энергия, сидящая в координатах вне диапазона
+(`ternInRange s (·)` ложно). Из `ternary_split_le` + поточечной оценки перелёта
+`(|w i| − s)² ≤ w i²`, верной всякий раз, когда `|w i| > 3s/2`. -/
 theorem hadamard_ternary_error_bound {k : ℕ} (s : ℝ) (hs : 0 < s)
     (x : (Fin k → ZMod 2) → ℝ) :
     ∑ i, (hadamardImage x i - qTern s (hadamardImage x i)) ^ 2
@@ -176,14 +176,14 @@ theorem hadamard_ternary_error_bound {k : ℕ} (s : ℝ) (hs : 0 < s)
     exact h3
   linarith
 
-/-- **`hadamard_ternary_error_bound_of_spread`** — the conditional
-ρ-form: if the out-of-range energy of the Hadamard image is at most
-`ρ · ‖x‖²`, the total ternary error is at most
-`2^k·(s/2)² + ρ·‖x‖²`. For spread vectors (ρ small) this beats the
-worst case `hadamard_ternary_error_worst_case` (ρ = 1) — the
-conditional theorem telling the «после Адамара ≈0.33 vs
-худший случай α≈0.106» story. ρ is a PREMISE: Hadamard does not
-universally spread (bridge: `hadamard_not_universally_incoherent`). -/
+/-- **`hadamard_ternary_error_bound_of_spread`** — условная ρ-форма: если энергия
+вне диапазона у образа Адамара не превосходит
+`ρ · ‖x‖²`, полная тернарная ошибка не
+больше `2^k·(s/2)² + ρ·‖x‖²`. Для размытых векторов (ρ мало) это лучше худшего
+случая `hadamard_ternary_error_worst_case` (ρ = 1) — условная теорема,
+рассказывающая историю «после Адамара ≈0.33 vs худший случай α≈0.106». ρ есть
+ПОСЫЛКА: Адамар размывает не универсально (мост:
+`hadamard_not_universally_incoherent`). -/
 theorem hadamard_ternary_error_bound_of_spread {k : ℕ} (s ρ : ℝ) (hs : 0 < s)
     (x : (Fin k → ZMod 2) → ℝ)
     (hspread : ∑ i ∈ Finset.univ.filter
@@ -194,12 +194,12 @@ theorem hadamard_ternary_error_bound_of_spread {k : ℕ} (s ρ : ℝ) (hs : 0 < 
   have h := hadamard_ternary_error_bound s hs x
   linarith
 
-/-- **`hadamard_ternary_error_worst_case`** — the unconditional
-reference point (ρ = 1): without any spread premise the total
-ternary error on the Hadamard image is at most `2^k·(s/2)² + ‖x‖²`
-(the whole energy could, in the worst case, sit in saturating
-coordinates). This is the formal counterpart of the
-worst-case α-regime that the spread premise improves upon. -/
+/-- **`hadamard_ternary_error_worst_case`**
+— безусловная точка отсчёта (ρ = 1): без
+всякой посылки размытия полная тернарная ошибка на образе Адамара не больше
+`2^k·(s/2)² + ‖x‖²` (в худшем случае вся энергия может сидеть в насыщающихся
+координатах). Это формальный аналог худшего α-режима, который улучшает посылка
+размытия. -/
 theorem hadamard_ternary_error_worst_case {k : ℕ} (s : ℝ) (hs : 0 < s)
     (x : (Fin k → ZMod 2) → ℝ) :
     ∑ i, (hadamardImage x i - qTern s (hadamardImage x i)) ^ 2
@@ -214,21 +214,21 @@ theorem hadamard_ternary_error_worst_case {k : ℕ} (s : ℝ) (hs : 0 < s)
   rw [hadamard_spread_bound_image x] at hsub
   linarith
 
-/-! ## 4. Anchors (n = 2, k = 1): the spread vector `x0 = (2, 0)` -/
+/-! ## 4. Якоря (n = 2, k = 1): размытый вектор `x0 = (2, 0)` -/
 
-/-- **`x0`** — the anchor source: energy 4 concentrated in one
-coordinate (`x0 j = 2` on the zero index, 0 elsewhere), the
-pre-rotation spike that saturates any ternary grid at scale 1
-(`|2| > 3/2`). -/
+/-- **`x0`** — якорный источник: энергия 4, сосредоточенная в одной координате
+(`x0 j = 2` на нулевом индексе, 0 в
+остальных), — всплеск до поворота, насыщающий
+любую тернарную сетку при масштабе 1 (`|2| > 3/2`). -/
 def x0 : (Fin 1 → ZMod 2) → ℝ := fun j => if j 0 = 0 then 2 else 0
 
-/-- **`hsq_two`** — the numeric fact `√2 · √2 = 2` backing the
-anchor computations. -/
+/-- **`hsq_two`** — числовой факт `√2 · √2 = 2`, лежащий в основе якорных
+вычислений. -/
 theorem hsq_two : Real.sqrt 2 * Real.sqrt 2 = 2 := by
   rw [← sq, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-/-- **`hsqrt_big`** — `1 < √2` (both anchor coordinates exceed
-t = 1). -/
+/-- **`hsqrt_big`** — `1 < √2` (обе
+якорные координаты превосходят t = 1). -/
 theorem hsqrt_big : (1 : ℝ) < Real.sqrt 2 := by
   by_contra hc
   have hc' : Real.sqrt 2 ≤ 1 := le_of_not_gt hc
@@ -237,12 +237,12 @@ theorem hsqrt_big : (1 : ℝ) < Real.sqrt 2 := by
   rw [hsq_two] at h1
   norm_num at h1
 
-/-- **`hsqrt_32`** — `√2 ≤ 3/2` (both anchor coordinates are INSIDE
-the ternary range at scale s = 1). -/
+/-- **`hsqrt_32`** — `√2 ≤ 3/2` (обе якорные координаты ВНУТРИ тернарного диапазона
+при масштабе s = 1). -/
 theorem hsqrt_32 : Real.sqrt 2 ≤ 3 / 2 := by nlinarith [hsq_two]
 
-/-- **`x0_two_term_sum`** — enumeration helper for the 2-element
-index type `Fin 1 → ZMod 2`: any sum is the two explicit terms. -/
+/-- **`x0_two_term_sum`** — вспомогательное перечисление для двухэлементного типа
+индексов `Fin 1 → ZMod 2`: любая сумма есть два явных слагаемых. -/
 theorem x0_two_term_sum (F : (Fin 1 → ZMod 2) → ℝ) :
     ∑ l, F l = F (fun _ => 0) + F (fun _ => 1) := by
   have hne : (fun _ : Fin 1 => (0 : ZMod 2)) ≠ (fun _ : Fin 1 => (1 : ZMod 2)) := by
@@ -264,11 +264,11 @@ theorem x0_two_term_sum (F : (Fin 1 → ZMod 2) → ℝ) :
   rw [henum]
   simp [hne]
 
-/-- **`x0_Hx`** — the spread computation: the Hadamard image of the
-spike `x0 = (2, 0)` is `H x0 = (√2, √2)` — energy 4 spread over
-BOTH coordinates, ∞-norm drops from 2 to √2 ≈ 1.41, below the
-ternary ceiling 3s/2 = 1.5 at s = 1. This is the n = 2 instance of
-the post-Hadamard spreading mechanism. -/
+/-- **`x0_Hx`** — вычисление размытия: образ Адамара всплеска `x0 = (2, 0)` есть
+`H x0 = (√2, √2)` — энергия 4 размыта по
+ОБЕИМ координатам, ∞-норма падает с 2 до √2 ≈
+1.41, ниже тернарного потолка 3s/2 = 1.5 при s = 1. Это экземпляр n = 2 механизма
+размытия после Адамара. -/
 theorem x0_Hx (j : Fin 1 → ZMod 2) :
     (hadamardOrthonormal 1 *ᵥ x0) j = Real.sqrt 2 := by
   rcases zmod2_cases (j 0) with h | h
@@ -285,12 +285,12 @@ theorem x0_Hx (j : Fin 1 → ZMod 2) :
     field_simp
     nlinarith [hsq_two]
 
-/-- **`spread_anchor_large_coord_count`** — the count lemma
-numerically: at t = 1 BOTH transform coordinates exceed t
-(count = 2 = full dimension of `Fin 1 → ZMod 2`), and the lemma
-reads `2 · 1² ≤ 4` — energy 4 accommodates two coordinates above
-t = 1 but nothing more. Note t = 1 here is a free parameter of the
-count lemma, distinct from the ternary threshold 3s/2 = 1.5 used by
+/-- **`spread_anchor_large_coord_count`**
+— лемма подсчёта численно: при t = 1 ОБЕ
+координаты преобразования превосходят t (count = 2 = полная размерность
+`Fin 1 → ZMod 2`), и лемма даёт `2 · 1² ≤ 4` — энергия 4 вмещает две координаты
+выше t = 1 и ничего больше. Заметьте, t = 1 здесь — свободный параметр леммы
+подсчёта, отличный от тернарного порога 3s/2 = 1.5, используемого
 `spread_anchor_error`. -/
 theorem spread_anchor_large_coord_count :
     (Finset.univ.filter (fun j : Fin 1 → ZMod 2 =>
@@ -307,13 +307,13 @@ theorem spread_anchor_large_coord_count :
   rw [huniv, Finset.card_univ, Fintype.card_fun]
   norm_num
 
-/-- **`spread_anchor_error`** — the error bound numerically:
-`H x0 = (√2, √2)` is fully spread, both coordinates in ternary
-range at s = 1 (saturation energy 0), so `hadamard_ternary_error_bound`
-instantiates to total error ≤ `2 · (1/2)²` — pure half-step
-rounding. Before rotation the spike 2 saturated (error (2−1)² = 1 ≥
-the whole post-rotation budget); the rotation converts a saturation
-problem into a rounding problem. -/
+/-- **`spread_anchor_error`** — оценка ошибки численно: `H x0 = (√2, √2)` полностью
+размыт, обе координаты в тернарном диапазоне
+при s = 1 (энергия насыщения 0), так что
+`hadamard_ternary_error_bound` превращается в полную ошибку ≤ `2 · (1/2)²` — чистое
+округление на половину шага. До поворота всплеск 2 насыщался (ошибка (2−1)² = 1 ≥
+всего бюджета после поворота); поворот превращает проблему насыщения в проблему
+округления. -/
 theorem spread_anchor_error :
     ∑ i, (hadamardImage x0 i - qTern 1 (hadamardImage x0 i)) ^ 2
       ≤ (2 : ℝ) * (1 / 2) ^ 2 := by

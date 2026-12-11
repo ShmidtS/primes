@@ -277,23 +277,23 @@ theorem descent_example :
       ≤ logitCE 0 - (2/2) * (1 / (1 + Real.exp 0))^2 :=
   descent_step 0 2 (by norm_num) (by norm_num)
 
-/-! ## Bridge: explicit model -> certified joint stage
+/-! ## Мостик: явная модель -> сертифицированная совместная стадия
 
-The `h_emp_smooth` premise of `Foundations.joint_stage` is
-DERIVED (not assumed) for the explicit logit-CE model:
-`logitCE_descent_lemma` is exactly the L-smoothness form
-with `L = 1/2` (coefficient 1/4 = L/2). Instantiating
-`joint_stage` with this derived smoothness yields the
-certified descent stage for the real model. -/
+Посылка `h_emp_smooth` из `Foundations.joint_stage`
+ВЫВЕДЕНА (а не принята) для явной модели logit-CE:
+`logitCE_descent_lemma` — это в точности форма L-гладкости
+с `L = 1/2` (коэффициент 1/4 = L/2). Подстановка в
+`joint_stage` этой выведенной гладкости даёт
+сертифицированную стадию спуска для настоящей модели. -/
 
 set_option maxHeartbeats 400000 in
-/-- Certified joint stage for the explicit logit-CE model.
-Here `d` is a descent DIRECTION (along `-grad`), so
-the certified-descent premise reads `d^2 ≤ (-logitGrad w)*d`
-(automatic for `d = t·q` with `0 ≤ t ≤ 1`, `q = -grad ≥ 0`).
-The smoothness premise of `joint_stage` is DERIVED from
-`logitCE_descent_lemma` (which is exactly L-smoothness with
-`L = 1/2`), giving `logitCE (w + eta*d) ≤ logitCE w -
+/-- Сертифицированная совместная стадия для явной модели logit-CE.
+Здесь `d` — это НАПРАВЛЕНИЕ спуска (вдоль `-grad`), поэтому
+посылка сертифицированного спуска читается как `d^2 ≤ (-logitGrad w)*d`
+(автоматически для `d = t·q` при `0 ≤ t ≤ 1`, `q = -grad ≥ 0`).
+Посылка гладкости из `joint_stage` ВЫВЕДЕНА из
+`logitCE_descent_lemma` (которая — в точности L-гладкость с
+`L = 1/2`), что даёт `logitCE (w + eta*d) ≤ logitCE w -
 eta*d^2/2`. -/
 theorem joint_stage_logitCE (w eta d : ℝ)
     (heta : 0 < eta) (heta2 : eta ≤ 2)
@@ -319,28 +319,28 @@ theorem joint_stage_logitCE (w eta d : ℝ)
     (by norm_num) heta' heta.le hdescent hsmooth
 
 /-!
-## Trajectory bound for the explicit model
+## Оценка траектории для явной модели
 
-Iterating the derived certified stage (`joint_stage_logitCE`)
-telescopes over the whole training trajectory: after T
-certified steps the logit-CE is at most its initial value
-minus the summed per-step certified decreases. Every premise
-here is either a definition of the trajectory or the
-DERIVED-per-step stage condition — no `h_emp_*` premises.
+Итерирование выведенной сертифицированной стадии (`joint_stage_logitCE`)
+свёртывается по всей обучающей траектории: после T
+сертифицированных шагов logit-CE не превосходит своего начального
+значения минус сумма сертифицированных уменьшений по шагам. Каждая посылка
+здесь — это либо определение траектории, либо выведенное
+на каждый шаг условие стадии; посылок вида `h_emp_*` нет.
 -/
 
-/-- Telescoped certified-descent bound for the explicit
-logit-CE model: if each step `w t → w t + eta t * d t`
-satisfies `0 < eta t ≤ 2` and the certified-descent
-direction condition `d t ^ 2 ≤ (-logitGrad (w t)) * d t`,
-then
+/-- Свёрнутая оценка сертифицированного спуска для явной
+модели logit-CE: если каждый шаг `w t → w t + eta t * d t`
+удовлетворяет `0 < eta t ≤ 2` и условию
+сертифицированного спуска по направлению
+`d t ^ 2 ≤ (-logitGrad (w t)) * d t`,
+то
 
   logitCE (w T) ≤ logitCE (w 0) − ∑ t < T, eta t * d t ^ 2 / 2.
 
-This is the concrete-model instance of the loop-level
-telescope (`stage_certificate_telescope`) with the
-smoothness premise DERIVED (`joint_stage_logitCE`) instead
-of assumed. -/
+Это воплощение телескопа уровня цикла (`stage_certificate_telescope`)
+в конкретной модели, где посылка гладкости ВЫВЕДЕНА
+(`joint_stage_logitCE`), а не принята. -/
 theorem logitCE_trajectory_bound (T : ℕ) (w eta d : ℕ → ℝ)
     (hstep : ∀ t < T, w (t + 1) = w t + eta t * d t)
     (heta : ∀ t < T, 0 < eta t ∧ eta t ≤ 2)
@@ -368,8 +368,8 @@ theorem logitCE_trajectory_bound (T : ℕ) (w eta d : ℕ → ℝ)
       rw [hsum]
       linarith
 
-/-- The explicit-model CE is nonnegative: log(1+e^{-w}) ≥ 0
-(the argument is ≥ 1, so the log is ≥ log 1 = 0). -/
+/-- CE явной модели неотрицателен: log(1+e^{-w}) ≥ 0
+(аргумент ≥ 1, поэтому логарифм ≥ log 1 = 0). -/
 theorem logitCE_nonneg (w : ℝ) : 0 ≤ logitCE w := by
   have h1 : (1:ℝ) ≤ 1 + Real.exp (-w) := by
     have := Real.exp_nonneg (-w)
@@ -380,11 +380,11 @@ theorem logitCE_nonneg (w : ℝ) : 0 ≤ logitCE w := by
   simp only [logitCE]
   simpa using hlog
 
-/-- Bounded total certified descent: the summed
-per-step certified decreases along ANY certified trajectory
-never exceed the initial CE — since CE stays nonnegative,
-the model cannot descend forever. The explicit-model
-instance of the loop-level termination bound. -/
+/-- Ограниченный суммарный сертифицированный спуск: сумма
+сертифицированных уменьшений по шагам вдоль ЛЮБОЙ сертифицированной
+траектории никогда не превосходит начальный CE — поскольку CE остаётся
+неотрицательным, модель не может спускаться вечно. Это воплощение
+в явной модели оценки завершения уровня цикла. -/
 theorem logitCE_total_descent_bounded (T : ℕ) (w eta d : ℕ → ℝ)
     (hstep : ∀ t < T, w (t + 1) = w t + eta t * d t)
     (heta : ∀ t < T, 0 < eta t ∧ eta t ≤ 2)

@@ -7,89 +7,89 @@ import Hagi.Probability.Freedman
 import Hagi.Unified.StochasticLoop
 
 /-!
-# StochasticCELearning — end-to-end stochastic learning theorem
+# StochasticCELearning — сквозная теорема стохастического обучения
 
-Joint composition of the three landed pillars (the first end-to-end
-learning theorem of the repo):
+Совместная композиция трёх внедрённых столпов (первая сквозная теорема
+обучения в репозитории):
 
-* **(b) the REAL model** (`Hagi.Model.CEGlobalConvergence`): the
-  ℓ2-regularized log-linear CE objective `ceReg X t lam` on
-  `EuclideanSpace ℝ (Fin d)`, with smoothness `L = ceSmoothL X + lam`
-  DERIVED (`ceReg_smooth_ident`), PL `μ = lam` DERIVED
-  (`ceReg_strong_convex_ident` + `strong_convex_pl`) and attainment
-  DERIVED (`ceReg_attains`);
-* **(a) the stochastic bridge** (`Hagi.Probability.FreedmanStep`):
-  noise → whp drop (`stochastic_safe_step_whp`: bounded / zero-mean /
-  variance-bounded per-step noise + deterministic drift ⟹ realized
-  descent T·γ − r with probability ≥ 1 − exp(−r²/(4(Tσ+c·r))));
-* **(c) the certified-loop adapter**
-  (`Hagi.Unified.StochasticLoop`): per-step `CertStochasticStep`
-  certificates telescope through `stochastic_loop_certified`.
+* **(b) РЕАЛЬНАЯ модель** (`Hagi.Model.CEGlobalConvergence`):
+  ℓ2-регуляризованный лог-линейный CE-функционал `ceReg X t lam` на
+  `EuclideanSpace ℝ (Fin d)`, с гладкостью `L = ceSmoothL X + lam`,
+  ВЫВЕДЕННОЙ (`ceReg_smooth_ident`), PL `μ = lam` ВЫВЕДЕНО
+  (`ceReg_strong_convex_ident` + `strong_convex_pl`) и достижением,
+  ВЫВЕДЕННЫМ (`ceReg_attains`);
+* **(a) стохастический мост** (`Hagi.Probability.FreedmanStep`):
+  шум ⟹ спуск с высокой вероятностью (`stochastic_safe_step_whp`:
+  ограниченный / нулевого среднего / с ограниченной дисперсией шум на шаг
+  + дрейф ⟹ спуск T·γ − r с вероятностью ≥ 1 − exp(−r²/(4(Tσ+c·r))));
+* **(c) адаптер сертифицированного цикла**
+  (`Hagi.Unified.StochasticLoop`): пошаговые сертификаты `CertStochasticStep`
+  суммируются через `stochastic_loop_certified`.
 
-## The honest finite-noise route
+## Честный маршрут при конечном шуме
 
-The probability layer lives on `PMF` over `Fintype` carriers; the CE
-parameter space is continuous.  The resolution: in REAL SGD the only
-randomness is the SAMPLE/minibatch choice from a finite index set
-`ι`.  The chain state is the NOISE SEQUENCE `α := Fin T → ι`
-(finite); step `k` reveals coordinate `k` of the noise through the
-kernel `K k a = ν.map (update a ⟨k⟩ ·)`; the parameter trajectory
-`thetaIter` is a DETERMINISTIC function of the noise prefix, driven
-by the stochastic gradient `g θ i` (binder): `θ_{k+1} = θ_k −
-γ • (g θ_k i)`.  The per-step noise is the INDUCED difference
-`n = g(θ, i) − ∇ceReg θ`, and the descent premise of the bridge
-holds for ALL state pairs unconditionally via the derived smoothness
-of the real objective.
+Вероятностный слой живёт на `PMF` над носителями `Fintype`; пространство
+параметров CE непрерывно.  Разрешение: в РЕАЛЬНОМ SGD единственная
+случайность — выбор ВЫБОРКИ/минибатча из конечного множества индексов
+`ι`.  Состоянием цепи является ПОСЛЕДОВАТЕЛЬНОСТЬ ШУМА `α := Fin T → ι`
+(конечное); шаг `k` раскрывает координату `k` шума через
+ядро `K k a = ν.map (update a ⟨k⟩ ·)`; траектория параметров
+`thetaIter` — ДЕТЕРМИНИРОВАННАЯ функция префикса шума, управляемая
+стохастическим градиентом `g θ i` (связка): `θ_{k+1} = θ_k −
+γ • (g θ_k i)`.  Шум шага — ИНДУЦИРОВАННАЯ разность
+`n = g(θ, i) − ∇ceReg θ`, и посылка спуска моста
+выполнена для ВСЕХ пар состояний безусловно благодаря выведенной гладкости
+реального функционала.
 
-## What is proved
+## Что доказано
 
-* `gd_drift_lemma` — deterministic GD descent lemma (premise
-  smoothness, factor γ(1−Lγ/2)); the deterministic drift of the
-  real model.
-* `sgd_noise_descent` / `sgd_induced_noise_descent` — one-step
-  pointwise descent of SGD on the real objective with explicit
-  linear+quadratic noise terms (from `ceReg_smooth_ident`).
-* `historyAdditive_telescope` — the realized state decrements
-  telescope EXACTLY to the endpoint gap (pointwise identity, no
-  probability).
-* `pmfMean_inner_left` — interchange of finite expectation with the
-  inner product (EuclideanSpace components).
-* `stochastic_ce_loop_whp` — MAIN: training the REAL regularized
-  log-linear head by fresh-sample SGD (noise law `ν` on finite `ι`,
-  stochastic gradient `g` unbiased for `ceGradReg`, bounded noise,
-  bounded conditional variance, gradient cap/floor — all explicit
-  binders), the total loss drop over T steps is at least
-  `T·γfloor − r` with probability ≥ 1 − exp(−r²/(4(Tσ+c·r))): the
-  drift telescope minus the Freedman radius.
-* `stochastic_ce_loop_whp_pl` — the drift floor DISCHARGED from PL
-  (`μ = λ` via `strong_convex_pl` + `ceReg_attains`) plus a global
-  gap floor premise.
-* Not proved here: the componentwise formalization of the REAL
-  uniform-minibatch row estimator (`card V • (softmax−onehot)_v X_v +
+* `gd_drift_lemma` — детерминированная лемма спуска GD (посылка —
+  гладкость, множитель γ(1−Lγ/2)); детерминированный дрейф
+  реальной модели.
+* `sgd_noise_descent` / `sgd_induced_noise_descent` — пошаговый
+  поточечный спуск SGD на реальном функционале с явными
+  линейным+квадратичным шумовыми членами (из `ceReg_smooth_ident`).
+* `historyAdditive_telescope` — реализованные уменьшения состояния
+  сворачиваются ТОЧНО в зазор на концах (поточечное тождество, без
+  вероятности).
+* `pmfMean_inner_left` — перестановка конечного матожидания со
+  скалярным произведением (компоненты EuclideanSpace).
+* `stochastic_ce_loop_whp` — ГЛАВНАЯ: при обучении РЕАЛЬНОЙ
+  регуляризованной лог-линейной головы SGD на свежих выборках (закон шума `ν` на конечном `ι`,
+  стохастический градиент `g` несмещён для `ceGradReg`, шум ограничен,
+  условная дисперсия ограничена, потолок/порог градиента — все явные
+  связки), суммарное падение loss за T шагов не меньше
+  `T·γfloor − r` с вероятностью ≥ 1 − exp(−r²/(4(Tσ+c·r))): телескоп
+  дрейфа минус радиус Фридмана.
+* `stochastic_ce_loop_whp_pl` — нижняя граница дрейфа ВЫВЕДЕНА из PL
+  (`μ = λ` через `strong_convex_pl` + `ceReg_attains`) плюс посылка
+  глобальной нижней границы зазора.
+* Здесь не доказано: покомпонентная формализация РЕАЛЬНОЙ
+  построчной оценки однородного минибатча (`card V • (softmax−onehot)_v X_v +
   λθ`) and its unbiasedness for `ceGradReg` under `uniformOfFinset`
-  (the `hbias` binder stays abstract); routing the composition
-  through `stochastic_loop_certified` per-step `CertStochasticStep`
-  certificates over the product noise space (needs a marginalization
-  lemma for `historyLaw` prefixes not in the API).
+  (связка `hbias` остаётся абстрактной); проведение композиции
+  через `stochastic_loop_certified` с пошаговыми сертификатами `CertStochasticStep`
+  по пространству шума-произведения (нужна лемма о маргинализации
+  префиксов `historyLaw`, которой нет в API).
 
-## Honest limitations (pinned)
+## Честные ограничения (закреплены)
 
-* **whp vs expectation**: the composition yields the whp TELESCOPE.
-  The geometric PL RATE under stochastic noise (whp version of
+* **вероятность vs матожидание**: композиция даёт ТЕЛЕСКОП по вероятности.
+  Геометрическая СКОРОСТЬ PL при стохастическом шуме (версия по вероятности для
   `ce_global_convergence_reg_closed`: `ceReg θ_T − ceReg θstar ≤
-  (1−λ/L)^T (ceReg θ₀ − ceReg θstar) + noise`) requires
-  expected-descent machinery (a supermartingale for `E[f(θ_k)]`,
-  i.e. `E[f(θ_{k+1}) | θ_k] ≤ (1−μ/L) f(θ_k)` combined with whp
-  concentration) NOT present in the repo — `FreedmanStep` gives whp
-  tails only, no conditional-expectation descent lemma.
-* **Global θ-binders**: the noise/gradient premises quantify over
-  ALL θ (not only reachable iterates); a markovLaw-support
-  characterization would weaken them to reachable states — future
-  work.
-* **Non-adaptive sampling only**: the noise law `ν` is the same at
-  every step and independent of the past (fresh minibatch);
-  adaptive/without-replacement sampling is not covered.
-* `cG` (uniform gradient cap) is not derivable from PL (PL bounds
+  (1−λ/L)^T (ceReg θ₀ − ceReg θstar) + noise`) требует
+  аппарата матожидания спуска (супермартингал для `E[f(θ_k)]`,
+  т.е. `E[f(θ_{k+1}) | θ_k] ≤ (1−μ/L) f(θ_k)` вместе с концентрацией по вероятности),
+  которого нет в репозитории — `FreedmanStep` даёт только хвосты по вероятности,
+  без леммы спуска для условного матожидания.
+* **Глобальные связки θ**: посылки на шум/градиент квантифицируются по
+  ВСЕМ θ (не только достижимым итератам); характеризация через носитель markovLaw
+  ослабила бы их до достижимых состояний — работа на будущее.
+* **Только неадаптивная выборка**: закон шума `ν` одинаков на каждом
+  шаге и не зависит от прошлого (свежий минибатч);
+  адаптивная выборка и выборка без возвращения не покрыты.
+* `cG` (равномерный потолок градиента) не выводится из PL
+  (PL оценивает градиенты СНИЗУ); остаётся связкой.
   gradients from BELOW); it stays a binder.
 -/
 
@@ -101,17 +101,17 @@ open scoped Matrix InnerProductSpace BigOperators Classical
 open Hagi.Probability Hagi.Model.CEGlobalConvergence
   Hagi.Unified.StochasticLoop
 
-/-! ## Part 1: deterministic and one-step SGD descent -/
+/-! ## Часть 1: детерминированный и пошаговый спуск SGD -/
 
 section Descent
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Deterministic gradient-descent drift** (premise form): under
-the descent lemma with smoothness constant `L`, a GD step with step
-size `γ` decreases the objective by at least
-`γ (1 − Lγ/2) ‖grad θ‖²` — the deterministic drift of the training
-loop.  Pure inner-product arithmetic. -/
+/-- **Детерминированный дрейф градиентного спуска** (форма посылки): при
+лемме спуска с константой гладкости `L` шаг GD с размером шага
+`γ` уменьшает функционал минимум на
+`γ (1 − Lγ/2) ‖grad θ‖²` — детерминированный дрейф тренировочного
+цикла.  Чистая арифметика скалярного произведения. -/
 theorem gd_drift_lemma (f : E → ℝ) (grad : E → E) (L γ : ℝ)
     (hγpos : 0 < γ) (θ : E)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -132,13 +132,13 @@ theorem gd_drift_lemma (f : E → ℝ) (grad : E → E) (L γ : ℝ)
   rw [hcoef] at hstep
   linarith
 
-/-- **One-step SGD pointwise descent** (noise-binder form): if the
-next state is `b = a − γ (grad a + n)` — a gradient step polluted by
-noise `n` — then the realized objective decrement covers the
-deterministic drift plus the LINEAR noise pairing minus the
-QUADRATIC noise correction:
+/-- **Поточечный пошаговый спуск SGD** (форма со связкой шума): если
+следующее состояние `b = a − γ (grad a + n)` — градиентный шаг, испорченный
+шумом `n`, — то реализованное уменьшение функционала покрывает
+детерминированный дрейф плюс ЛИНЕЙНОЕ спаривание шума минус
+КВАДРАТИЧНАЯ поправка на шум:
 `γ(1−Lγ/2)‖grad a‖² + γ(1−Lγ)⟪grad a, n⟫ − Lγ²/2‖n‖² ≤ f a − f b`.
-Pure descent-lemma arithmetic; holds for EVERY noise realization. -/
+Чистая арифметика леммы спуска; верна для ЛЮБОЙ реализации шума. -/
 theorem sgd_noise_descent (f : E → ℝ) (grad : E → E) (L γ : ℝ)
     (hγpos : 0 < γ) (a b n : E)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -169,12 +169,12 @@ theorem sgd_noise_descent (f : E → ℝ) (grad : E → E) (L γ : ℝ)
   rw [hin, hnorm] at hstep
   nlinarith [hstep]
 
-/-- **One-step descent with the INDUCED noise** (γ ≠ 0): for an
-ARBITRARY next state `b`, the noise read off the pair,
-`n := (1/γ) • (a − b) − grad a`, satisfies the descent inequality of
-`sgd_noise_descent`.  This is the descent premise of the bridge
-for the real objective — it holds for ALL state pairs, with no
-support restriction, because the smoothness of `ceReg` is global. -/
+/-- **Пошаговый спуск с ИНДУЦИРОВАННЫМ шумом** (γ ≠ 0): для
+ПРОИЗВОЛЬНОГО следующего состояния `b` шум, считанный по паре,
+`n := (1/γ) • (a − b) − grad a`, удовлетворяет неравенству спуска из
+`sgd_noise_descent`.  Это посылка спуска моста
+для реального функционала — она верна для ВСЕХ пар состояний, без
+ограничения на носитель, поскольку гладкость `ceReg` глобальна. -/
 theorem sgd_induced_noise_descent (f : E → ℝ) (grad : E → E) (L γ : ℝ)
     (hγpos : 0 < γ) (a b : E)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
@@ -196,8 +196,8 @@ theorem sgd_induced_noise_descent (f : E → ℝ) (grad : E → E) (L γ : ℝ)
     _ = -(γ • (grad a + ((1 / γ) • (a - b) - grad a))) := by
         rw [hinner]
 
-/-- Local triangle inequality for the real absolute value (the
-pinned Mathlib revision does not re-export the abs_add lemma). -/
+/-- Локальное неравенство треугольника для вещественного модуля (фиксированная
+редакция Mathlib не реэкспортирует лемму abs_add). -/
 private theorem abs_triangle (a b : ℝ) : |a + b| ≤ |a| + |b| := by
   have h1 := (abs_le (a := a) (b := |a|)).mp (le_refl _)
   have h2 := (abs_le (a := a) (b := |a|)).mp (le_refl _)
@@ -207,18 +207,18 @@ private theorem abs_triangle (a b : ℝ) : |a + b| ≤ |a| + |b| := by
 
 end Descent
 
-/-! ## Part 2: the telescope identity -/
+/-! ## Часть 2: тождество телескопа -/
 
 section Telescope
 
 variable {α : Type*}
 
-/-- The realized state decrements telescope EXACTLY: for any
-`ω : History α T`, the additive functional of per-step decrements
-`f k a − f (k+1) b` sums to the endpoint difference
-`f 0 (ω₀) − f T (ω_T)`.  A pointwise algebraic identity (no
-probability): along the chain the subtrahend of step `k` is
-literally the minuend of step `k+1`. -/
+/-- Реализованные уменьшения состояния сворачиваются ТОЧНО: для любого
+`ω : History α T` аддитивный функционал пошаговых уменьшений
+`f k a − f (k+1) b` суммируется в разность на концах
+`f 0 (ω₀) − f T (ω_T)`.  Поточечное алгебраическое тождество (без
+вероятности): вдоль цепи вычитаемое шага `k`
+буквально является уменьшаемым шага `k+1`. -/
 theorem historyAdditive_telescope (f : ℕ → α → ℝ) (T : ℕ)
     (ω : History α T) :
     historyAdditive (fun k a b => f k a - f (k + 1) b) T T ω
@@ -233,17 +233,17 @@ theorem historyAdditive_telescope (f : ℕ → α → ℝ) (T : ℕ)
 
 end Telescope
 
-/-! ## Part 3: expectation × inner product -/
+/-! ## Часть 3: матожидание × скалярное произведение -/
 
 section InnerMean
 
 variable {ι : Type*} [Fintype ι] {d : ℕ}
 
-/-- Interchange of a finite `PMF`-expectation with the inner product
-on `EuclideanSpace`: the mean of `i ↦ ⟪u, x i⟫` is the componentwise
-pairing of `u` with the componentwise means.  Used to turn
-componentwise unbiasedness of a stochastic gradient into the
-directional (inner-product) form consumed by the bridge. -/
+/-- Перестановка конечного матожидания `PMF` со скалярным произведением
+на `EuclideanSpace`: среднее `i ↦ ⟪u, x i⟫` — это покомпонентное
+спаривание `u` с покомпонентными средними.  Используется, чтобы превратить
+покомпонентную несмещённость стохастического градиента в
+направленную (по скалярному произведению) форму, нужную мосту. -/
 theorem pmfMean_inner_left (ν : PMF ι) (u : EuclideanSpace ℝ (Fin d))
     (x : ι → EuclideanSpace ℝ (Fin d)) :
     pmfMean ν (fun i => ⟪u, x i⟫_ℝ)
@@ -258,39 +258,39 @@ theorem pmfMean_inner_left (ν : PMF ι) (u : EuclideanSpace ℝ (Fin d))
 
 end InnerMean
 
-/-! ## Part 4: the noise-sequence chain (composition) -/
+/-! ## Часть 4: цепь последовательности шума (композиция) -/
 
 section Chain
 
 variable {ι : Type*} [Fintype ι] {d : ℕ}
 
-/-- The state of the noise chain: a full noise sequence with an
-initial slot (coordinate `k` is revealed by step `k`, for `k < T`;
-the history carrier of the bridge is `History (NoiseState T ι) T`). -/
+/-- Состояние цепи шума: полная последовательность шума с
+начальным слотом (координата `k` раскрывается шагом `k` при `k < T`;
+носитель истории моста — `History (NoiseState T ι) T`). -/
 abbrev NoiseState (T : ℕ) (ι : Type*) := Fin (T + 1) → ι
 
 instance (T : ℕ) (ι : Type*) [Fintype ι] : Fintype (NoiseState T ι) := by
   infer_instance
 
-/-- The step kernel of the noise chain: step `k < T` resamples
-coordinate `k` of the noise from the noise law `ν` (a fresh
-minibatch); beyond the horizon the state freezes. -/
+/-- Ядро шага цепи шума: шаг `k < T` перевыбирает
+координату `k` шума из закона шума `ν` (свежий
+минибатч); за горизонтом состояние замораживается. -/
 noncomputable def noiseKernel (ν : PMF ι) (T : ℕ)
     (k : ℕ) (a : NoiseState T ι) : PMF (NoiseState T ι) :=
   if hk : k < T then
     ν.map (fun s => Function.update a ⟨min k T, by omega⟩ s)
   else PMF.pure a
 
-/-- Interchange of the kernel mean with the revealing map: the mean
-of `φ` under `noiseKernel ν T k a` is the `ν`-mean of `φ` after the
-coordinate-`k` update. -/
+/-- Перестановка среднего по ядру с раскрывающим отображением: среднее
+`φ` под `noiseKernel ν T k a` — это среднее `φ` по `ν` после
+обновления координаты `k`. -/
 theorem pmfMean_noiseKernel (ν : PMF ι) (T k : ℕ) (hk : k < T)
     (a : NoiseState T ι) (φ : NoiseState T ι → ℝ) :
     pmfMean (noiseKernel ν T k a) φ
       = pmfMean ν (fun s => φ (Function.update a ⟨min k T, by omega⟩ s)) := by
   rw [noiseKernel, dite_eq_left hk, pmfMean_map]
 
-/-- The kernel support consists of coordinate-`k` updates of `a`. -/
+/-- Носитель ядра состоит из обновлений координаты `k` в `a`. -/
 theorem support_noiseKernel (ν : PMF ι) (T k : ℕ) (hk : k < T)
     (a : NoiseState T ι) (b : NoiseState T ι)
     (hb : b ∈ (noiseKernel ν T k a).support) :
@@ -305,16 +305,16 @@ theorem support_noiseKernel (ν : PMF ι) (T k : ℕ) (hk : k < T)
 
 end Chain
 
-/-! ## Part 5: the main end-to-end theorem -/
+/-! ## Часть 5: основная сквозная теорема -/
 
 section Main
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι] {V : Type}
   [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 
-/-- The stochastic-gradient trajectory functional of the real
-regularized CE head: `θ₀` fixed, `θ_{k+1} = θ_k − γ • (g θ_k a_k)`
-with the noise sequence `a` read coordinate-by-coordinate. -/
+/-- Функционал траектории стохастического градиента реальной
+регуляризованной CE-головы: `θ₀` фиксировано, `θ_{k+1} = θ_k − γ • (g θ_k a_k)`
+с последовательностью шума `a`, считываемой покоординатно. -/
 noncomputable def thetaFun (g : EuclideanSpace ℝ (Fin d) → ι →
     EuclideanSpace ℝ (Fin d)) (γ : ℝ) (θ₀ : EuclideanSpace ℝ (Fin d))
     (T : ℕ) (a : NoiseState T ι) : ℕ → EuclideanSpace ℝ (Fin d)
@@ -325,8 +325,8 @@ noncomputable def thetaFun (g : EuclideanSpace ℝ (Fin d) → ι →
 variable {g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d)}
   {γr : ℝ} {θ₀ : EuclideanSpace ℝ (Fin d)}
 
-/-- Agreement of noise sequences on the first `k` coordinates
-propagates to the trajectories. -/
+/-- Совпадение последовательностей шума на первых `k` координатах
+переносится на траектории. -/
 theorem thetaFun_congr {T : ℕ} {a b : NoiseState T ι} (k : ℕ)
     (hkT : k ≤ T)
     (h : ∀ i : Fin (T + 1), (i : ℕ) < k → a i = b i) :
@@ -342,8 +342,8 @@ theorem thetaFun_congr {T : ℕ} {a b : NoiseState T ι} (k : ℕ)
       h ⟨min k T, hidx⟩ (by exact show (min k T : ℕ) < k + 1 from Nat.lt_succ_of_le (Nat.min_le_left k T))
     simp only [thetaFun, hrec, hcoord]
 
-/-- Revealing coordinate `k` of the noise is exactly one
-stochastic-gradient step from the OLD trajectory. -/
+/-- Раскрытие координаты `k` шума — это ровно один
+шаг стохастического градиента от СТАРОЙ траектории. -/
 theorem thetaFun_update (T k : ℕ) (hk : k < T)
     (a : NoiseState T ι) (s : ι) :
     thetaFun g γr θ₀ T
@@ -365,8 +365,8 @@ theorem thetaFun_update (T k : ℕ) (hk : k < T)
   congr 1
   rw [Function.update_self]
 
-/-- The INDUCED noise of a chain step: the stochastic-gradient error
-read off a state pair. -/
+/-- ИНДУЦИРОВАННЫЙ шум шага цепи: ошибка стохастического градиента,
+считанная по паре состояний. -/
 noncomputable def inducedNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T k : ℕ)
@@ -375,8 +375,8 @@ noncomputable def inducedNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ
     - thetaFun g γr θ₀ T b (k + 1))
   - ceGradReg X t lam (thetaFun g γr θ₀ T a k)
 
-/-- On the kernel support the induced noise IS the
-stochastic-gradient noise `g θ s − ∇ceReg θ`. -/
+/-- На носителе ядра индуцированный шум ЕСТЬ
+шум стохастического градиента `g θ s − ∇ceReg θ`. -/
 theorem inducedNoise_update (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (hγ : γr ≠ 0) (θ₀ : EuclideanSpace ℝ (Fin d)) (T k : ℕ) (hk : k < T)
     (a : NoiseState T ι) (s : ι) :
@@ -388,10 +388,10 @@ theorem inducedNoise_update (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
   rw [thetaFun_update T k hk a s, sub_sub_cancel, smul_smul,
     one_div_mul_cancel hγ, one_smul]
 
-/-- The expected quadratic noise of step `k` at state `a`: the
-`ν`-mean of the squared stochastic-gradient error at `θ_k a`.
-Defined directly through `ν` (not the kernel), so that the drift
-floor premise holds for ALL steps, including beyond the horizon. -/
+/-- Ожидаемый квадратичный шум шага `k` в состоянии `a`: среднее
+по `ν` квадрата ошибки стохастического градиента в `θ_k a`.
+Определён прямо через `ν` (не через ядро), чтобы посылка нижней
+границы дрейфа выполнялась для ВСЕХ шагов, включая шаги за горизонтом. -/
 noncomputable def quadNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T : ℕ) (ν : PMF ι) (k : ℕ)
@@ -400,10 +400,10 @@ noncomputable def quadNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     ‖g (thetaFun g γr θ₀ T a k) s
       - ceGradReg X t lam (thetaFun g γr θ₀ T a k)‖ ^ 2)
 
-/-- The per-step noise functional of the bridge: the linear noise
-pairing minus the σ₂-centered quadratic correction.  Its
-conditional mean over the kernel is ZERO by the unbiasedness of `g`
-plus the centering. -/
+/-- Пошаговый функционал шума моста: линейное спаривание шума
+минус квадратичная поправка с центром σ₂.  Его
+условное среднее по ядру НУЛЕВОЕ благодаря несмещённости `g`
+и центрированию. -/
 noncomputable def stepNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T : ℕ) (ν : PMF ι) (k : ℕ)
@@ -415,8 +415,8 @@ noncomputable def stepNoise (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     * (‖inducedNoise X t lam γr g θ₀ T k a b‖ ^ 2
       - quadNoise X t lam γr g θ₀ T ν k a)
 
-/-- The per-step drift of the bridge: the derived deterministic GD
-drift minus the expected quadratic noise. -/
+/-- Пошаговый дрейф моста: выведенный детерминированный дрейф GD
+минус ожидаемый квадратичный шум. -/
 noncomputable def stepDrift (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T : ℕ) (ν : PMF ι) (k : ℕ)
@@ -426,8 +426,8 @@ noncomputable def stepDrift (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
   - (ceSmoothL X + lam) * γr ^ 2 / 2
     * quadNoise X t lam γr g θ₀ T ν k a
 
-/-- The realized decrement of the real objective along a state
-pair: `ceReg θ_k(a) − ceReg θ_{k+1}(b)`. -/
+/-- Реализованное уменьшение реального функционала вдоль пары
+состояний: `ceReg θ_k(a) − ceReg θ_{k+1}(b)`. -/
 noncomputable def stepRealized (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (θ₀ : EuclideanSpace ℝ (Fin d)) (T : ℕ) (k : ℕ)
@@ -435,11 +435,11 @@ noncomputable def stepRealized (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ
   ceReg X t lam (thetaFun g γr θ₀ T a k)
     - ceReg X t lam (thetaFun g γr θ₀ T b (k + 1))
 
-/-! ### Bridge premise discharges -/
+/-! ### Разрядка посылок моста -/
 
-/-- The descent premise of the bridge (ALL state pairs): the realized
-decrement covers drift minus noise — unconditionally, via the
-derived global smoothness of the real objective. -/
+/-- Посылка спуска моста (ВСЕ пары состояний): реализованное
+уменьшение покрывает дрейф минус шум — безусловно, благодаря
+выведенной глобальной гладкости реального функционала. -/
 theorem stepDrift_sub_stepNoise_le (X : Matrix V (Fin d) ℝ) (t : V)
     (lam γr : ℝ) (hγpos : 0 < γr)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
@@ -459,12 +459,12 @@ theorem stepDrift_sub_stepNoise_le (X : Matrix V (Fin d) ℝ) (t : V)
   unfold stepDrift stepNoise stepRealized inducedNoise at *
   linarith
 
-/-- **Zero conditional mean of the step noise**: under the
-directional unbiasedness of the stochastic gradient (`hbias`: the
-`ν`-mean of every directional pairing equals the pairing with the
-true gradient), the σ₂-centered step noise has conditional mean zero
-over the kernel — the bridge premise, discharged for the real
-objective. -/
+/-- **Нулевое условное среднее шума шага**: при
+направленной несмещённости стохастического градиента (`hbias`:
+среднее по `ν` каждого направленного спаривания равно спариванию с
+истинным градиентом) шум шага с центром σ₂ имеет нулевое условное среднее
+по ядру — посылка моста, разряжена для реального
+функционала. -/
 theorem stepNoise_mean_zero (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (hγ : γr ≠ 0)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
@@ -527,9 +527,9 @@ theorem stepNoise_mean_zero (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
 
 
 
-/-- Pointwise noise facts on the kernel support: the induced noise
-of a revealed coordinate equals the stochastic-gradient error, hence
-is bounded by `cb`. -/
+/-- Поточечные факты о шуме на носителе ядра: индуцированный шум
+раскрытой координаты равен ошибке стохастического градиента, а потому
+ограничен величиной `cb`. -/
 theorem inducedNoise_abs_le (X : Matrix V (Fin d) ℝ) (t : V)
     (lam γr : ℝ) (hγ : γr ≠ 0)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
@@ -544,8 +544,8 @@ theorem inducedNoise_abs_le (X : Matrix V (Fin d) ℝ) (t : V)
   rw [hs, inducedNoise_update X t lam γr hγ θ₀ T k hk a s]
   exact hbnd _ s
 
-/-- The σ₂-centering constant is bounded: the quadratic noise is
-nonnegative (a mean of squares) and at most `σ₂max` (`hvar`). -/
+/-- Константа центрирования σ₂ ограничена: квадратичный шум
+неотрицателен (среднее квадратов) и не превосходит `σ₂max` (`hvar`). -/
 theorem quadNoise_bounds (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
     (νp : PMF ι) (σ₂max : ℝ)
@@ -558,11 +558,11 @@ theorem quadNoise_bounds (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
   refine ⟨pmfMean_nonneg νp (fun i _ => sq_nonneg _), hvar _⟩
 
 
-/-- **Bounded step noise** (bridge premise form): on the kernel
-support, `|stepNoise| ≤ γr * |1 − Lγr| * cG * cb
-+ L γr² / 2 * (cb² + σ₂max)` — Cauchy–Schwarz on the linear pairing;
-the σ₂-centering costs at most `cb² + σ₂max` (quadratic noise
-nonnegative, at most σ₂max by the variance premise). -/
+/-- **Ограниченный шум шага** (форма посылки моста): на носителе
+ядра, `|stepNoise| ≤ γr * |1 − Lγr| * cG * cb
++ L γr² / 2 * (cb² + σ₂max)` — Коши–Буняковский для линейного спаривания;
+центрирование по σ₂ стоит не более `cb² + σ₂max` (квадратичный шум
+неотрицателен и не превосходит σ₂max по посылке о дисперсии). -/
 theorem stepNoise_abs_le (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (hlam : 0 < lam) (hγpos : 0 < γr)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
@@ -654,13 +654,13 @@ theorem stepNoise_abs_le (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
 
 
 set_option maxHeartbeats 400000 in
-/-- **Bounded conditional variance of the step noise** (bridge
-premise form, `σ := c²` where `c` is the stepNoise bound): on the
-kernel, `E[stepNoise²] ≤ c²` with
-`c = γr |1−Lγr| cG cb + (L γr²/2)(cb²+σ₂max)` — a pointwise
-consequence of `stepNoise_abs_le` (the honest price of the simpler
-route: the constant is the SQUARE of the noise bound rather than
-the sharper `2γ²(1−Lγ)²cG²σ₂max + 2(Lγ²/2)²(cb²+σ₂max)²`). -/
+/-- **Ограниченная условная дисперсия шума шага** (форма
+посылки моста, `σ := c²`, где `c` — граница stepNoise): на
+ядре, `E[stepNoise²] ≤ c²`, где
+`c = γr |1−Lγr| cG cb + (L γr²/2)(cb²+σ₂max)` — поточечное
+следствие `stepNoise_abs_le` (честная цена более простого
+маршрута: константа есть КВАДРАТ границы шума, а не более
+острая `2γ²(1−Lγ)²cG²σ₂max + 2(Lγ²/2)²(cb²+σ₂max)²`). -/
 theorem stepNoise_var_le (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (hlam : 0 < lam) (hγpos : 0 < γr)
     (g : EuclideanSpace ℝ (Fin d) → ι → EuclideanSpace ℝ (Fin d))
@@ -719,12 +719,12 @@ theorem stepNoise_var_le (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
   nlinarith [hprod, hsq]
 
 
-/-- **Drift floor** (the drift-floor premise of the bridge, ALL steps and
-states): the per-step drift is at least
-`γfloor = γr (1−Lγr/2) cGsq − (L γr²/2) σ₂max` — the global
-gradient-square floor `cGsq` (PL-derived in the corollary below)
-and the global variance bound `σ₂max`.  Requires the step-size
-regime `γr < 2 / L` so that `1 − Lγr/2 ≥ 0`. -/
+/-- **Нижняя граница дрейфа** (посылка моста, ВСЕ шаги и
+состояния): пошаговый дрейф не меньше
+`γfloor = γr (1−Lγr/2) cGsq − (L γr²/2) σ₂max` — глобальная нижняя
+граница квадрата градиента `cGsq` (выведена из PL в следствии ниже)
+и глобальная граница дисперсии `σ₂max`.  Требуется режим
+размера шага `γr < 2 / L`, чтобы `1 − Lγr/2 ≥ 0`. -/
 theorem stepDrift_ge_floor (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
     (hlam : 0 < lam) (hγpos : 0 < γr)
     (hγL : γr < 2 / (ceSmoothL X + lam))
@@ -766,30 +766,30 @@ theorem stepDrift_ge_floor (X : Matrix V (Fin d) ℝ) (t : V) (lam γr : ℝ)
   linarith
 
 set_option maxHeartbeats 400000 in
-/-- **End-to-end stochastic learning theorem**.
+/-- **Сквозная теорема стохастического обучения**.
 
-Training the REAL ℓ2-regularized log-linear CE head `ceReg X t lam`
-by stochastic gradient descent with a FRESH noise sample per step
-(kernel `noiseKernel νp T`: step `k` resamples coordinate `k` of the
-noise sequence from `νp`; the update is `θ_{k+1} = θ_k − γr • g θ_k`),
-the total loss drop over `T` steps is at least `T·γfloor − r` with
-probability ≥ `1 − exp(−r²/(4(Tσ + c·r)))` — the deterministic
-drift telescope minus the Freedman noise radius.
+При обучении РЕАЛЬНОЙ ℓ2-регуляризованной лог-линейной CE-головы `ceReg X t lam`
+стохастическим градиентным спуском со СВЕЖЕЙ выборкой шума на шаг
+(ядро `noiseKernel νp T`: шаг `k` перевыбирает координату `k`
+последовательности шума из `νp`; обновление `θ_{k+1} = θ_k − γr • g θ_k`),
+суммарное падение loss за `T` шагов не меньше `T·γfloor − r` с
+вероятностью ≥ `1 − exp(−r²/(4(Tσ + c·r)))` — телескоп детерминированного
+дрейфа минус шумовой радиус Фридмана.
 
-Noise premises (all explicit binders, global over θ):
-* `hbias` — directional unbiasedness: the `νp`-mean of every
-  directional pairing with `g θ ·` equals the pairing with the true
-  gradient `ceGradReg θ` (the uniform-minibatch row estimator is the
-  intended instantiation; its componentwise formalization is not
-  done here, see module docs);
-* `hbnd` — per-sample noise bound `‖g θ i − ∇f θ‖ ≤ cb`;
-* `hvar` — variance bound `E‖g θ · − ∇f θ‖² ≤ σ₂max`;
-* `hG`/`hGsq` — global gradient cap/floor (the floor is PL-derived
-  in `stochastic_ce_loop_whp_pl`).
+Посылки на шум (все — явные связки, глобальные по θ):
+* `hbias` — направленная несмещённость: среднее по `νp` каждого
+  направленного спаривания с `g θ ·` равно спариванию с истинным
+  градиентом `ceGradReg θ` (предполагаемая конкретизация — построчная
+  оценка однородного минибатча; её покомпонентная формализация здесь
+  не сделана, см. документацию модуля);
+* `hbnd` — граница шума на выборку `‖g θ i − ∇f θ‖ ≤ cb`;
+* `hvar` — граница дисперсии `E‖g θ · − ∇f θ‖² ≤ σ₂max`;
+* `hG`/`hGsq` — глобальные потолок/нижняя граница градиента (нижняя граница выведена
+  из PL в `stochastic_ce_loop_whp_pl`).
 
-Constants: `c = γr |1−Lγr| cG cb + (L γr²/2)(cb²+σ₂max)`,
+Константы: `c = γr |1−Lγr| cG cb + (L γr²/2)(cb²+σ₂max)`,
 `σ = c²`, `γfloor = γr(1−Lγr/2) cGsq − (L γr²/2) σ₂max`,
-`L = ceSmoothL X + lam` (derived smoothness of the real model). -/
+`L = ceSmoothL X + lam` (выведенная гладкость реальной модели). -/
 theorem stochastic_ce_loop_whp
     (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (hlam : 0 < lam)
     (γr : ℝ) (hγpos : 0 < γr)
@@ -908,15 +908,15 @@ theorem stochastic_ce_loop_whp
   exact hcongr.trans_ge hmain
 
 
-/-- **PL-discharged endgame corollary**: the global gradient
-floor `cGsq` of the main theorem is DERIVED from the PL inequality
-of the regularized objective (`μ = lam`, `strong_convex_pl` with
-the first-order strong convexity `ceReg_strong_convex_ident` and
-attainment `ceReg_attains`), given a global gap floor premise
-`Δ ≤ ceReg θ − ceReg θstar` for every θ (honest: the whp telescope
-is meaningful only while the loss stays above the optimum by Δ;
-once the gap drops below Δ the floor premise fails and the theorem
-is vacuous). -/
+/-- **Следствие: эндшпиль с разрядкой через PL**: глобальная нижняя
+граница градиента `cGsq` основной теоремы ВЫВЕДЕНА из неравенства PL
+регуляризованного функционала (`μ = lam`, `strong_convex_pl` с
+сильной выпуклостью первого порядка `ceReg_strong_convex_ident` и
+достижением `ceReg_attains`) при посылке глобальной нижней границы зазора
+`Δ ≤ ceReg θ − ceReg θstar` для каждого θ (честно: телескоп по вероятности
+осмыслен, лишь пока loss превышает оптимум на Δ;
+как только зазор падает ниже Δ, посылка нарушается и теорема
+пуста). -/
 theorem stochastic_ce_loop_whp_pl
     (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (hlam : 0 < lam)
     (γr : ℝ) (hγpos : 0 < γr)

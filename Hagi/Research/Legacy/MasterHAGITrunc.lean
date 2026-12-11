@@ -9,7 +9,7 @@ import Hagi.Growth.LinearCone
 set_option linter.style.header false
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
 # R159: MasterHAGI-усечение — посылки роста только t < T
 
@@ -79,10 +79,10 @@ theorem frontier_cone_trunc (C G D : ℕ → ℝ)
 
 
 
-/-- R199 structured adapter: the same cone theorem taking the
-GrowthDynamics premise-bundle (ONE object instead of eleven
-positional hypotheses; the emp* fields make the conditionality
-visible in the signature). -/
+/-- R199 структурированный адаптер: та же теорема о конусе, но с
+связкой посылок GrowthDynamics (ОДИН объект вместо одиннадцати
+позиционных гипотез; поля emp* делают условность
+видимой в сигнатуре). -/
 theorem frontier_cone_struct (C G D : ℕ → ℝ)
     (alpha gamma rho beta : ℝ) (xi : ℕ → ℝ) (T : ℕ)
     (gd : Hagi.Foundations.GrowthDynamics C G D xi alpha gamma rho beta T) :
@@ -145,7 +145,7 @@ theorem sustained_takeoff_trunc (C G D : ℕ → ℝ)
   exact hmain T (le_refl T)
 
 
-/-- R199 structured adapter for the takeoff form. -/
+/-- R199 структурированный адаптер для формы взлёта. -/
 theorem sustained_takeoff_struct (C G D : ℕ → ℝ)
     (alpha gamma rho beta : ℝ) (xi : ℕ → ℝ) (T : ℕ)
     (gd : Hagi.Foundations.GrowthDynamics C G D xi alpha gamma rho beta T) :

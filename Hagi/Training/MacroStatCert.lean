@@ -5,44 +5,44 @@ import Hagi.Cert.EvalBinding
 import Hagi.Probability.Concentration
 
 /-!
-# MacroStatCert — statistically valid macro-cycle certificate (TT-CAT)
+# MacroStatCert — статистически обоснованный сертификат макроцикла (TT-CAT)
 
-The macro-loop certificate of the TT-CAT two-level training design:
-every `K` micro-steps the controller forms a quality estimate `ΔQ̂_K`
-with a typed confidence radius, and takes ONE of three decisions —
-`commit` (LCB `ΔQ̂_K − r_conf` above threshold), `hold` (statistical
-uncertainty zone — no state change), `rollback` (UCB confirms
-degradation OR a hard limit is breached — restore the last committed
-checkpoint).
+Сертификат макроцикла двухуровневой схемы обучения TT-CAT:
+каждые `K` микрошагов контроллер строит оценку качества `ΔQ̂_K`
+с типизированным радиусом доверия и принимает ОДНО из трёх решений:
+`commit` (LCB `ΔQ̂_K − r_conf` выше порога), `hold` (зона
+статистической неопределённости — состояние не меняется), `rollback`
+(UCB подтверждает деградацию ИЛИ нарушен жёсткий предел —
+восстановить последний зафиксированный чекпоинт).
 
-Composition, no new probability:
+Композиция, без новой вероятности:
 
-* the anytime-validity premise is carried by `Hagi.Contracts.VilleMonitor.EProcMonitor`
- — the decision consumes the monitor's α and firing predicate;
-* `commit_sound` is a direct descent from
-  `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (
-  Ville engine) `gate_anytime_valid` embedding premise
-  shape: the false-commit event embeds in the e-process crossing;
-* `rollback_sound` / `hold_safe` run on
-  `Hagi.State.applyStep` / `hold_rollback_total` machinery (total-state
-  rollback, partial rollback not expressible);
-* `r_conf` is `Hagi.Cert.ConfidenceRadius` type — a radius is
-  never silently mixed with a risk level.
+* посылку anytime-обоснованности несёт `Hagi.Contracts.VilleMonitor.EProcMonitor`
+ — решение использует α монитора и предикат срабатывания;
+* `commit_sound` — прямой спуск из
+  `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (двигатель
+  Ville) по форме посылки вложения `gate_anytime_valid`:
+  событие ложного commit вложено в пересечение e-процессом порога;
+* `rollback_sound` / `hold_safe` работают на механизмах
+  `Hagi.State.applyStep` / `hold_rollback_total` (откат полного
+  состояния, частичный откат невыразим);
+* `r_conf` имеет тип `Hagi.Cert.ConfidenceRadius` — радиус никогда
+  молча не смешивается с уровнем риска.
 
-Honest limits ("plain Freedman on reused data is insufficient"):
+Честные пределы («простого Фридмана на переиспользованных данных недостаточно»):
 
-1. **Data freshness / independence binder (premise-form)**: the
-   e-process factors must have conditional mean ≤ 1 on data the macro
-   loop did NOT adaptively choose (pre-split fresh samples). The
-   demo below instantiates exactly this pre-split route. NO bound is
-   claimed on adaptively reused data.
-2. **E-process validity binder (premise-form)**: the supermartingale
-   premises `hL`/`hLnn`/`hL0` of `commit_sound` — the consumer's to
-   discharge .
-3. **Adaptive-data route**: instantiated in `Hagi.Training.AdaptiveAnytime`
-   through the `EProcMonitor` stitched masters (`stitching_eprocess_anytime`,
-   `stitching_countable_ville`), under per-round conditional validity.
--/
+1. **Связыватель свежести/независимости данных (форма посылки)**:
+   факторы e-процесса должны иметь условное среднее ≤ 1 на данных,
+   которые макроцикл НЕ выбирал адаптивно (свежие выборки после
+   разделения). Демо ниже конкретизирует именно этот путь. НИКАКИХ
+   оценок для адаптивно переиспользованных данных не заявляется.
+2. **Связыватель обоснованности e-процесса (форма посылки)**: посылки
+   супермартингала `hL`/`hLnn`/`hL0` теоремы `commit_sound` — их
+   снимает потребитель.
+3. **Путь адаптивных данных**: конкретизирован в `Hagi.Training.AdaptiveAnytime`
+   через сшитые мастера (`stitching_eprocess_anytime`,
+   `stitching_countable_ville`) монитора `EProcMonitor` при условной
+   обоснованности по раундам. -/
 
 set_option relaxedAutoImplicit false
 
@@ -51,28 +51,28 @@ open Hagi.Contracts.VilleMonitor Hagi.Cert Hagi.State
 
 namespace Hagi.Training
 
-/-! ## The three-way decision -/
+/-! ## Решение с тремя исходами -/
 
-/-- The macro-cycle decision (TT-CAT): commit the new state, hold
-(no state change), or roll back to the last committed checkpoint. -/
+/-- Решение макроцикла (TT-CAT): зафиксировать новое состояние,
+удержать (состояние не меняется) или откатиться к последнему чекпоинту. -/
 inductive MacroDecision where
-  /-- LCB above threshold — commit the new state. -/
+  /-- LCB выше порога — зафиксировать новое состояние. -/
   | commit : MacroDecision
-  /-- Statistically uncertain — hold the current state. -/
+  /-- Статистически неопределённо — удержать текущее состояние. -/
   | hold : MacroDecision
-  /-- Degradation confirmed (UCB) or hard limit breached — roll back. -/
+  /-- Деградация подтверждена (UCB) или нарушен жёсткий предел — откат. -/
   | rollback : MacroDecision
 
-/-- The pure three-way decision function: from the quality estimate
-`dQ` (= `ΔQ̂_K`), the confidence radius `r`, the commit `threshold`,
-and the hard-limit breach flag `breach`:
-`breach` dominates (rollback); then `commit` iff the LCB
-`dQ − r.val` is strictly above `threshold`; then `rollback` iff the
-UCB `dQ + r.val` is strictly below `-threshold` (degradation
-confirmed); otherwise `hold` (uncertainty zone).
+/-- Чистая функция решения с тремя исходами: по оценке качества
+`dQ` (= `ΔQ̂_K`), радиусу доверия `r`, порогу commit `threshold`
+и флагу нарушения жёсткого предела `breach`:
+`breach` доминирует (rollback); затем `commit` ровно если LCB
+`dQ − r.val` строго выше `threshold`; затем `rollback` ровно если
+UCB `dQ + r.val` строго ниже `-threshold` (деградация подтверждена);
+иначе `hold` (зона неопределённости).
 
-Decidability is `Real.decidableLT` (the decision is a specification,
-not a computable runtime — hence `noncomputable`). -/
+Разрешимость — `Real.decidableLT` (решение — спецификация,
+а не вычислимый рантайм — поэтому `noncomputable`). -/
 noncomputable def macroDecide (dQ : ℝ) (r : ConfidenceRadius) (threshold : ℝ)
     (breach : Bool) : MacroDecision :=
   if breach then MacroDecision.rollback
@@ -80,9 +80,9 @@ noncomputable def macroDecide (dQ : ℝ) (r : ConfidenceRadius) (threshold : ℝ
   else if dQ + r.val < -threshold then MacroDecision.rollback
   else MacroDecision.hold
 
-/-- Exhaustive match, commit case: without a hard-limit breach the
-decision is `commit` EXACTLY when the LCB `dQ − r` is above the
-threshold. -/
+/-- Исчерпывающий разбор, случай commit: без нарушения жёсткого предела
+решение — `commit` ТОЧНО тогда, когда LCB `dQ − r` выше
+порога. -/
 @[simp] theorem macroDecide_eq_commit_iff (dQ : ℝ) (r : ConfidenceRadius)
     (threshold : ℝ) (breach : Bool) :
     macroDecide dQ r threshold breach = MacroDecision.commit ↔
@@ -99,9 +99,9 @@ threshold. -/
         · next h2 => simp [h1, h2]
   | true => simp [macroDecide]
 
-/-- Exhaustive match, hold case: the decision is `hold` EXACTLY in
-the statistical uncertainty zone — no breach, LCB not above
-threshold, UCB not below `-threshold`. -/
+/-- Исчерпывающий разбор, случай hold: решение — `hold` ТОЧНО в
+зоне статистической неопределённости — нет нарушения, LCB не выше
+порога, UCB не ниже `-threshold`. -/
 @[simp] theorem macroDecide_eq_hold_iff (dQ : ℝ) (r : ConfidenceRadius)
     (threshold : ℝ) (breach : Bool) :
     macroDecide dQ r threshold breach = MacroDecision.hold ↔
@@ -118,9 +118,9 @@ threshold, UCB not below `-threshold`. -/
         · next h2 => simp [h1, h2]
   | true => simp [macroDecide]
 
-/-- Exhaustive match, rollback case: the decision is `rollback`
-EXACTLY when the hard limit is breached OR the UCB confirms
-degradation. -/
+/-- Исчерпывающий разбор, случай rollback: решение — `rollback`
+ТОЧНО когда нарушен жёсткий предел ИЛИ UCB подтверждает
+деградацию. -/
 @[simp] theorem macroDecide_eq_rollback_iff (dQ : ℝ) (r : ConfidenceRadius)
     (threshold : ℝ) (breach : Bool) :
     macroDecide dQ r threshold breach = MacroDecision.rollback ↔
@@ -138,44 +138,44 @@ degradation. -/
         · next h2 => simp [h1, h2]
   | true => simp [macroDecide]
 
-/-! ## The macro-cycle certificate -/
+/-! ## Сертификат макроцикла -/
 
-/-- The macro statistical certificate (four-certificate rule):
-the versioned state transition `sBefore → sAfter` (the `S_t → S_{t+1}`
-binding shared by all four certificates), the last committed
-checkpoint `sCheckpoint` (the rollback target), the quality estimate
-`deltaQ` (`ΔQ̂_K`), the TYPED confidence radius `r_conf` (— a
-radius is not a risk level), the commit `threshold`, the hard-limit
-`breach` flag, the anytime-validity premise carrier `mon`
-(`EProcMonitor`), and the `decision` — pinned by `decide_ok` to
-be exactly the output of `macroDecide` (no free-floating decision). -/
+/-- Макростатистический сертификат (правило четырёх сертификатов):
+версионированный переход состояния `sBefore → sAfter` (связыватель
+`S_t → S_{t+1}`, общий для всех четырёх), последний
+зафиксированный чекпоинт `sCheckpoint` (цель отката), оценка
+качества `deltaQ` (`ΔQ̂_K`), ТИПИЗИРОВАННЫЙ радиус доверия `r_conf`
+(— радиус, а не уровень риска), порог commit `threshold`,
+флаг нарушения жёсткого предела `breach`, носитель посылки
+anytime-обоснованности `mon` (`EProcMonitor`) и `decision` —
+`decide_ok` закрепляет его как ровно вывод `macroDecide` (нет свободных решений). -/
 structure MacroStatCert (S : Type*) (objective : S → ℝ) where
-  /-- State BEFORE this macro-cycle (S_t). -/
+  /-- Состояние ДО этого макроцикла (S_t). -/
   sBefore : S
-  /-- State AFTER this macro-cycle (S_{t+1}). -/
+  /-- Состояние ПОСЛЕ этого макроцикла (S_{t+1}). -/
   sAfter : S
-  /-- Last committed checkpoint — the rollback target. -/
+  /-- Последний зафиксированный чекпоинт — цель отката. -/
   sCheckpoint : S
-  /-- The quality estimate ΔQ̂_K on the macro window. -/
+  /-- Оценка качества ΔQ̂_K на окне макроцикла. -/
   deltaQ : ℝ
-  /-- The typed confidence radius r_conf. -/
+  /-- Типизированный радиус доверия r_conf. -/
   r_conf : ConfidenceRadius
-  /-- The commit threshold. -/
+  /-- Порог commit. -/
   threshold : ℝ
-  /-- Hard limit violated flag. -/
+  /-- Флаг нарушения жёсткого предела. -/
   breach : Bool
-  /-- The anytime-validity premise carrier (monitor). -/
+  /-- Носитель посылки anytime-обоснованности (монитор). -/
   mon : EProcMonitor
-  /-- The decision actually taken. -/
+  /-- Фактически принятое решение. -/
   decision : MacroDecision
-  /-- The decision is exactly `macroDecide`'s output — no drift. -/
+  /-- Решение — ровно вывод `macroDecide`, без расхождения. -/
   decide_ok :
     decision = macroDecide deltaQ r_conf threshold breach
 
-/-- Execute the certificate's decision on the pre-state, through the
- total-state step semantics: `commit` installs `sAfter`,
-`hold` keeps `sBefore` (total rollback), `rollback` restores
-the last committed checkpoint `sCheckpoint`. -/
+/-- Исполнить решение сертификата над предсостоянием через семантику
+ шага полного состояния: `commit` устанавливает `sAfter`,
+`hold` сохраняет `sBefore` (полный откат), `rollback` восстанавливает
+последний зафиксированный чекпоинт `sCheckpoint`. -/
 def applyDecision {S : Type*} {objective : S → ℝ}
     (cert : MacroStatCert S objective) : S :=
   match cert.decision with
@@ -184,12 +184,12 @@ def applyDecision {S : Type*} {objective : S → ℝ}
   | MacroDecision.rollback =>
       applyStep cert.sBefore (Outcome.progress cert.sCheckpoint)
 
-/-! ## Decision soundness -/
+/-! ## Обоснованность решения -/
 
-/-- **hold_safe**: a Hold decision changes NOTHING — `applyDecision`
-returns the pre-state exactly, by the total-rollback invariant
-`Hagi.State.hold_rollback_total` (partial state change not
-expressible). -/
+/-- **hold_safe**: решение Hold НИЧЕГО не меняет — `applyDecision`
+возвращает предсостояние в точности, по инварианту полного отката
+`Hagi.State.hold_rollback_total` (частичное изменение состояния
+невыразимо). -/
 theorem hold_safe {S : Type*} {objective : S → ℝ}
     (cert : MacroStatCert S objective)
     (h : cert.decision = MacroDecision.hold) :
@@ -197,11 +197,11 @@ theorem hold_safe {S : Type*} {objective : S → ℝ}
   simp only [applyDecision, h]
   exact hold_rollback_total cert.sBefore
 
-/-- **rollback_sound**: a Rollback decision restores the LAST
-COMMITTED CHECKPOINT — total-state restore through
-`applyStep` semantics (the full carrier, weights and optimizer
-buffers alike, is replaced by the checkpoint state; a partial
-rollback is not expressible). -/
+/-- **rollback_sound**: решение Rollback восстанавливает ПОСЛЕДНИЙ
+ЗАФИКСИРОВАННЫЙ ЧЕКПОИНТ — восстановление полного состояния через
+семантику `applyStep` (весь носитель, включая веса и буферы
+оптимизатора, заменяется состоянием чекпоинта; частичный
+откат невыразим). -/
 theorem rollback_sound {S : Type*} {objective : S → ℝ}
     (cert : MacroStatCert S objective)
     (h : cert.decision = MacroDecision.rollback) :
@@ -209,21 +209,21 @@ theorem rollback_sound {S : Type*} {objective : S → ℝ}
   simp only [applyDecision, h]
   rfl
 
-/-- **commit_sound (anytime-valid, embedding shape)**: under the
-e-process premises — the trajectory `L` fed to the monitor is a
-nonnegative supermartingale with `μ[L 0] ≤ 1` (premise-form e-process
-validity; on ADAPTIVELY reused data this premise is NOT derivable —
-see the module limits) — and the two policy premises:
-`hembed` (`gate_anytime_valid` embedding shape): if the
-committed gain is FALSE (`¬goodGain`), the e-process has crossed the
-threshold `mon.α⁻¹` by horizon `n` — the e-process DETECTS the false
+/-- **commit_sound (anytime-обоснованный, форма вложения)**: при
+посылках e-процесса — траектория `L`, подаваемая в монитор, есть
+неотрицательный супермартингал с `μ[L 0] ≤ 1` (обоснованность
+e-процесса в форме посылки; на АДАПТИВНО переиспользованных данных эта
+посылка НЕ выводима — см. пределы модуля) — и двух посылках политики:
+`hembed` (форма вложения `gate_anytime_valid`): если
+зафиксированный выигрыш ЛОЖЕН (`¬goodGain`), e-процесс к горизонту `n`
+пересёк порог `mon.α⁻¹` — e-процесс ОБНАРУЖИВАЕТ ложный commit;
 commit;
-`hguard`: a monitor that has fired by horizon `n` never issued a
-`commit` decision —
-then the probability of a FALSE COMMIT is at most `α`, i.e.
-`μ.real {ω | committed ∧ ¬goodGain ω} ≤ mon.α`. Proof: direct descent
-from `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (
-Ville engine) by measure monotonicity . -/
+`hguard`: сработавший к горизонту `n` монитор никогда не выдавал
+решение `commit` —
+тогда вероятность ЛОЖНОГО COMMIT не превосходит `α`, то есть
+`μ.real {ω | committed ∧ ¬goodGain ω} ≤ mon.α`. Доказательство: прямой спуск
+из `Hagi.Contracts.VilleMonitor.monitor_ville_valid` (двигатель
+Ville) по монотонности меры. -/
 theorem commit_sound {S : Type*} {objective : S → ℝ}
     {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
     [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
@@ -246,13 +246,13 @@ theorem commit_sound {S : Type*} {objective : S → ℝ}
   rintro ω ⟨hcom, hbad⟩
   exact absurd (hembed ω hbad) (hguard ω hcom)
 
-/-! ## Demo: the pre-split fresh-sample instantiation -/
+/-! ## Демо: конкретизация на свежих выборках после разделения -/
 
-/-- The monitor over a PRE-SPLIT fresh factor batch (the first
-instantiation of the acceptance bar): level `α`, e-value exactly
-the product of the factor list. FACTOR VALIDITY (each factor has
-conditional mean ≤ 1 on the pre-split data) is PREMISE-FORM;
-nothing here claims a bound on adaptively reused data. -/
+/-- Монитор над СВЕЖИМ (после разделения) батчем факторов (первая
+конкретизация критерия приёмки): уровень `α`, e-значение — ровно
+произведение списка факторов. ВАЛИДНОСТЬ ФАКТОРОВ (у каждого
+условное среднее ≤ 1 на данных после разделения) — ФОРМА ПОСЫЛКИ;
+здесь не заявляется оценка для адаптивно переиспользованных данных. -/
 def freshBatchMonitor (α : ℝ) (hα : 0 < α) (facs : List ℝ) :
     EProcMonitor where
   α := α
@@ -261,43 +261,43 @@ def freshBatchMonitor (α : ℝ) (hα : 0 < α) (facs : List ℝ) :
   updates := facs
   hM := rfl
 
-/-- The anchor commit certificate (S := ℝ, objective := id): estimate
-`ΔQ̂_K = 1`, radius `1/4`, threshold `1/2`, no breach — LCB
-`1 − 1/4 = 3/4 > 1/2`: the pure decision function says COMMIT. -/
+/-- Якорный сертификат commit (S := ℝ, objective := id): оценка
+`ΔQ̂_K = 1`, радиус `1/4`, порог `1/2`, без нарушения — LCB
+`1 − 1/4 = 3/4 > 1/2`: чистая функция решения говорит COMMIT. -/
 theorem macroDecide_anchor_commit :
     macroDecide 1 ⟨1 / 4, by norm_num⟩ (1 / 2) false
       = MacroDecision.commit := by
   simp only [macroDecide, Bool.false_eq_true, if_false]
   norm_num
 
-/-- The anchor hold certificate: estimate `ΔQ̂_K = 0`, radius `1/2`,
-threshold `1` — LCB `−1/2 ≤ 1` and UCB `1/2 > −1`: the statistical
-uncertainty zone, the decision is HOLD. -/
+/-- Якорный сертификат hold: оценка `ΔQ̂_K = 0`, радиус `1/2`,
+порог `1` — LCB `−1/2 ≤ 1` и UCB `1/2 > −1`: зона статистической
+неопределённости, решение HOLD. -/
 theorem macroDecide_anchor_hold :
     macroDecide 0 ⟨1 / 2, by norm_num⟩ 1 false = MacroDecision.hold := by
   simp only [macroDecide, Bool.false_eq_true, if_false]
   norm_num
 
-/-- The anchor rollback certificate: estimate `ΔQ̂_K = −2`, radius
-`1/2`, threshold `1/2` — UCB `−3/2 < −1/2` confirms degradation (no
-breach needed; the breach flag alone also forces rollback). -/
+/-- Якорный сертификат rollback: оценка `ΔQ̂_K = −2`, радиус
+`1/2`, порог `1/2` — UCB `−3/2 < −1/2` подтверждает деградацию (нарушение
+не нужно; одного флага нарушения тоже достаточно для отката). -/
 theorem macroDecide_anchor_rollback :
     macroDecide (-2) ⟨1 / 2, by norm_num⟩ (1 / 2) false
       = MacroDecision.rollback := by
   simp only [macroDecide, Bool.false_eq_true, if_false]
   norm_num
 
-/-- The hard-limit anchor: a breached hard limit forces rollback
-regardless of the estimate. -/
+/-- Якорь жёсткого предела: нарушенный жёсткий предел влечёт откат
+независимо от оценки. -/
 theorem macroDecide_anchor_breach :
     macroDecide 1 ⟨1 / 4, by norm_num⟩ (1 / 2) true
       = MacroDecision.rollback := by
   simp only [macroDecide]
   rfl
 
-/-- The full anchor certificate (S := ℝ, objective := id) carrying a
-COMMIT decision over the fresh-batch monitor at `α = 1/4` with
-factors `[2, 2]` (the firing anchor batch). -/
+/-- Полный якорный сертификат (S := ℝ, objective := id) с решением
+COMMIT над монитором свежего батча при `α = 1/4` и
+факторах `[2, 2]` (якорный срабатывающий батч). -/
 noncomputable def macroCertAnchor : MacroStatCert ℝ id where
   sBefore := 0
   sAfter := 1
@@ -312,15 +312,15 @@ noncomputable def macroCertAnchor : MacroStatCert ℝ id where
     simp only [macroDecide]
     norm_num
 
-/-- The anchor certificate's executed decision installs the new state
-(`sAfter = 1`). -/
+/-- Исполненное решение якорного сертификата устанавливает новое
+состояние (`sAfter = 1`). -/
 theorem applyDecision_anchor_commit :
     applyDecision macroCertAnchor = 1 := rfl
 
-/-- The anchor certificate's monitor is exactly the firing
-anchor batch: factors `[2, 2]` at `α = 1/4` reach the e-value `4`
-and the monitor FIRES (a false commit under this monitor is caught
-by `commit_sound` at level `α = 1/4`). -/
+/-- Монитор якорного сертификата — ровно срабатывающий
+якорный батч: факторы `[2, 2]` при `α = 1/4` доводят e-значение до `4`,
+и монитор СРАБАТЫВАЕТ (ложный commit при этом мониторе ловится
+теоремой `commit_sound` на уровне `α = 1/4`). -/
 theorem freshBatchMonitor_anchor_fires :
     monitorFires (freshBatchMonitor (1 / 4) (by norm_num) [2, 2]) := by
   simp only [monitorFires, freshBatchMonitor]

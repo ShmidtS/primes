@@ -9,7 +9,7 @@ import Hagi.Model.BatchCEDescentLogitRange
 /-!
 # BatchCEStepCore
 
-Canonical batch CE step inputs, executed `trainStep` descent certificates, certified drop, and the heterogeneous mixed-feature witness.
+Входы батча CE, сертификаты спуска `trainStep`, сертифицированное падение, свидетель смеси
 -/
 
 set_option relaxedAutoImplicit false
@@ -22,13 +22,13 @@ open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- The actual arithmetic-mean batch CE of the state's backbone weights. -/
+/-- Фактический батчевый CE (среднее арифметическое) весов backbone состояния. -/
 noncomputable def batchCEObjective (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) : ℝ :=
   batchLoss X (coreParameters S) y
 
-/-- A canonical training input computed from the common batch residual
-transpose and the safe batch step; resource/write inputs stay external. -/
+/-- Канонический вход обучения из общего транспонирования остатка батча и
+безопасного шага батча; входы ресурсов и записей остаются внешними. -/
 noncomputable def batchTrainInput (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainingInput n c where
@@ -38,8 +38,8 @@ noncomputable def batchTrainInput (X : Fin B → Matrix V (Fin n) ℝ)
   opRisk := opRisk
   write := write
 
-/-- A canonical training input from the minimum-norm point of the raw
-single-sample residual-gradient convex hull at the current state. -/
+/-- Канонический вход обучения из точки минимальной нормы выпуклой оболочки
+градиентов остатка одного сырого образца в текущем состоянии. -/
 noncomputable def batchMinimumNormTrainInput (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainingInput n c where
@@ -49,9 +49,9 @@ noncomputable def batchMinimumNormTrainInput (X : Fin B → Matrix V (Fin n) ℝ
   opRisk := opRisk
   write := write
 
-/-- A current-state training input for an arbitrary supplied descent
-direction.  The canonical transition subtracts the supplied raw gradient,
-so the gradient field is exactly `-D`; cost, risk and writes stay external. -/
+/-- Вход обучения в текущем состоянии для заданного направления спуска.
+Канонический переход вычитает заданный сырой градиент, поэтому поле градиента
+в точности `-D`; стоимость, риск и записи остаются внешними. -/
 noncomputable def batchDirectionTrainInput
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -63,9 +63,9 @@ noncomputable def batchDirectionTrainInput
   opRisk := opRisk
   write := write
 
-/-- The explicit two-sample current-state input.  Its gradient is the exact
-minimum-norm point of the segment between the two current raw residual
-gradients; all other fields retain the existing minimum-norm policy. -/
+/-- Явный вход в текущем состоянии на двух образцах. Его градиент — точка
+минимальной нормы отрезка между двумя текущими сырыми градиентами остатка;
+остальные поля сохраняют политику минимальной нормы. -/
 noncomputable def batchPairMinimumNormTrainInput
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -78,9 +78,9 @@ noncomputable def batchPairMinimumNormTrainInput
   opRisk := opRisk
   write := write
 
-/-- On a two-sample batch, the explicit segment input is definitionally the
-same policy as the classically selected minimum-norm input, up to the proved
-pointwise gradient equality. -/
+/-- На батче из двух образцов явный вход-отрезок по определению та же политика,
+что классически выбранный вход минимальной нормы, с точностью до доказанного
+поточечного равенства градиентов. -/
 theorem batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -92,14 +92,14 @@ theorem batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput
   funext j
   rw [← batchGradientMinimizer_pair X (coreParameters S) y]
 
-/-- Actual execution of the unmodified canonical training transition. -/
+/-- Фактическое выполнение неизменённого канонического перехода обучения. -/
 noncomputable def batchTrainStep (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainState n a r c k :=
   trainStep S (batchTrainInput X y S opCost opRisk write)
 
-/-- The executed common mean-gradient subtraction is precisely the common
-batch negative-residual update, at the same old parameters and batch. -/
+/-- Выполненное общее вычитание среднего градиента — в точности общее
+обновление по отрицательному остатку батча, при тех же старых параметрах и батче. -/
 theorem coreParameters_batchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -120,8 +120,8 @@ theorem coreParameters_batchTrainStep
       -meanResidualTranspose X (coreParameters S) y i
   ring
 
-/-- The canonical weight subtraction with the current minimum-norm gradient
-is exactly addition along its negative at the common safe step. -/
+/-- Каноническое вычитание веса с текущим градиентом минимальной нормы —
+в точности прибавление вдоль его отрицания на общем безопасном шаге. -/
 theorem coreParameters_trainStep_batchMinimumNormTrainInput
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -137,8 +137,8 @@ theorem coreParameters_trainStep_batchMinimumNormTrainInput
       -(batchGradientMinimizer X (coreParameters S) y).ofLp j
   ring
 
-/-- Subtracting `-D` through the canonical transition is exactly addition
-along `D` at the arbitrary-direction certified step from BatchCEDescent. -/
+/-- Вычитание `-D` через канонический переход — в точности прибавление вдоль `D`
+на сертифицированном шаге произвольного направления из BatchCEDescent. -/
 theorem coreParameters_trainStep_batchDirectionTrainInput
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -159,7 +159,7 @@ theorem coreParameters_trainStep_batchDirectionTrainInput
       (D S).ofLp j
   ring
 
-/-- Adapters are unchanged by the existing backbone-weight transition. -/
+/-- Адаптеры не меняются существующим переходом весов backbone. -/
 theorem adapters_batchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -167,14 +167,14 @@ theorem adapters_batchTrainStep
     (batchTrainStep X y S opCost opRisk write).model.adapters =
       S.model.adapters := rfl
 
-/-- Stored external telemetry is unchanged, not claimed to improve. -/
+/-- Сохранённая внешняя телеметрия не меняется; её улучшение не утверждается. -/
 theorem qual_batchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     (batchTrainStep X y S opCost opRisk write).qual = S.qual := rfl
 
-/-- A positive common squared range produces a strictly positive safe step. -/
+/-- Положительный общий квадрат диапазона даёт строго положительный безопасный шаг. -/
 theorem batchTrainInput_eta_pos
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -183,7 +183,7 @@ theorem batchTrainInput_eta_pos
     0 < (batchTrainInput X y S opCost opRisk write).eta :=
   batchSafeStep_pos_of_rangeSquare_pos X (coreParameters S) y hR
 
-/-- Strict descent of actual supplied-batch mean CE at the executed state. -/
+/-- Строгий спуск фактического среднего CE заданного батча в выполненном состоянии. -/
 theorem batchCEObjective_batchTrainStep_lt [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -194,7 +194,7 @@ theorem batchCEObjective_batchTrainStep_lt [Nonempty V]
   rw [batchCEObjective, batchCEObjective, coreParameters_batchTrainStep]
   exact batchLoss_safeStep_lt X (coreParameters S) y hR
 
-/-- The minimal certificate uses the exact old mean CE minus new mean CE. -/
+/-- Минимальный сертификат использует точную разность: старый средний CE минус новый. -/
 noncomputable def batchTrainStepMinimalCert [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -213,9 +213,9 @@ noncomputable def batchTrainStepMinimalCert [Nonempty V]
   riskSpend := 0
   delta := 0
 
-/-- Complete canonical certificate for real executed mean-CE descent.  The
-stored external quality floor is preserved unchanged; this does not equate
-CE with quality.  Optimizer/resource and optional memory effects can change. -/
+/-- Полный канонический сертификат реального спуска среднего CE. Сохранённый
+внешний порог качества остаётся без изменений; CE не отождествляется с качеством.
+Эффекты оптимизатора, ресурсов и опциональной памяти могут меняться. -/
 noncomputable def batchTrainStepCert [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -250,7 +250,7 @@ noncomputable def batchTrainStepCert [Nonempty V]
     rw [qual_batchTrainStep]
     exact hfloor i
 
-/-- The zero-range selected update preserves the actual backbone parameters. -/
+/-- Выбранное обновление при нулевом диапазоне сохраняет фактические параметры backbone. -/
 theorem coreParameters_batchTrainStep_eq_of_rangeSquare_eq_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -261,8 +261,8 @@ theorem coreParameters_batchTrainStep_eq_of_rangeSquare_eq_zero
   rw [coreParameters_batchTrainStep]
   exact batchNextParameters_eq_of_rangeSquare_eq_zero X (coreParameters S) y hR
 
-/-- The zero-range selected update preserves the supplied batch mean CE only;
-it is not an optimizer hold or a positive certificate. -/
+/-- Выбранное обновление при нулевом диапазоне сохраняет лишь средний CE заданного
+батча; это не удержание оптимизатора и не положительный сертификат. -/
 theorem batchCEObjective_batchTrainStep_eq_of_rangeSquare_eq_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -284,8 +284,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- The raw finite arithmetic-mean loss is nonnegative when the target
-vocabulary is inhabited; the separate empty-batch convention is checked below. -/
+/-- Сырой loss конечного среднего арифметического неотрицателен, если целевой
+словарь непуст; отдельная конвенция пустого батча проверяется ниже. -/
 theorem batchLoss_nonneg [Nonempty V] (X : Fin B → Matrix V (Fin n) ℝ)
     (θ : EuclideanSpace ℝ (Fin n)) (y : Fin B → V) :
     0 ≤ batchLoss X θ y := by
@@ -293,13 +293,13 @@ theorem batchLoss_nonneg [Nonempty V] (X : Fin B → Matrix V (Fin n) ℝ)
   exact div_nonneg (Finset.sum_nonneg fun _ _ => CEHeldout.ceOneHot_nonneg _ _)
     (Nat.cast_nonneg B)
 
-/-- The existing nonnegative majorizer residual for the canonical batch step. -/
+/-- Существующий неотрицательный остаток-мажоранта канонического шага батча. -/
 noncomputable def batchCertifiedDrop (X : Fin B → Matrix V (Fin n) ℝ)
     (θ : EuclideanSpace ℝ (Fin n)) (y : Fin B → V) : ℝ :=
   if batchRangeSquare X θ y = 0 then 0
   else 2 * batchAlignment X θ y ^ 2 / batchRangeSquare X θ y
 
-/-- Both branches of the certified residual are nonnegative. -/
+/-- Обе ветки сертифицированного остатка неотрицательны. -/
 theorem batchCertifiedDrop_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
     (θ : EuclideanSpace ℝ (Fin n)) (y : Fin B → V) :
     0 ≤ batchCertifiedDrop X θ y := by
@@ -309,8 +309,8 @@ theorem batchCertifiedDrop_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
   · exact div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _))
       (batchRangeSquare_nonneg X θ y)
 
-/-- The canonical transition's exact loss decrease dominates the nonnegative
-majorizer residual at the same old weights. -/
+/-- Точное уменьшение loss канонического перехода доминирует над неотрицательным
+остатком-мажорантой при тех же старых весах. -/
 theorem batchCertifiedDrop_le_actualDrop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -330,19 +330,19 @@ theorem batchCertifiedDrop_le_actualDrop [Nonempty V]
     rw [batchCEObjective, batchCEObjective, coreParameters_batchTrainStep]
     linarith
 
-/-! ## Sharp-range certified drop -/
+/-! ## Сертифицированное падение при точном диапазоне -/
 
-/-- Sharp-range certified residual: the exact expression
-`2 * batchAlignment^2 / batchLogitRangeSquare` under the same zero-branch
-convention as `batchCertifiedDrop`, with the sharp mean logit range
-`batchLogitRangeSquare` in place of `batchRangeSquare`. -/
+/-- Остаток при точном диапазоне: точное выражение
+`2 * batchAlignment^2 / batchLogitRangeSquare` при той же конвенции нулевой ветки,
+что `batchCertifiedDrop`, с точным квадратом среднего диапазона логитов
+`batchLogitRangeSquare` вместо `batchRangeSquare`. -/
 noncomputable def batchLogitCertifiedDrop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) : ℝ :=
   if batchLogitRangeSquare X θ y = 0 then 0
   else 2 * batchAlignment X θ y ^ 2 / batchLogitRangeSquare X θ y
 
-/-- Both branches of the sharp-range residual are nonnegative. -/
+/-- Обе ветки остатка при точном диапазоне неотрицательны. -/
 theorem batchLogitCertifiedDrop_nonneg [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) :
@@ -353,12 +353,12 @@ theorem batchLogitCertifiedDrop_nonneg [Nonempty V]
   · exact div_nonneg (mul_nonneg (by norm_num) (sq_nonneg _))
       (batchLogitRangeSquare_nonneg X θ y)
 
-/-- Under a positive sharp mean range-square the engine's certified
-residual never exceeds the sharp-range one: `batchRangeSquare` dominates
-`batchLogitRangeSquare`, so the sharp divisor gives the larger drop.  The
-positivity premise is load-bearing: a zero sharp range with positive
-vocabulary-sum range (constant directional logits, nonzero alignment)
-makes the engine residual positive and the sharp one zero. -/
+/-- При положительном точном квадрате среднего диапазона сертифицированный остаток
+движка не превосходит остаток точного диапазона: `batchRangeSquare` доминирует
+над `batchLogitRangeSquare`, поэтому точный делитель даёт большее падение. Посылка
+положительности существенна: нулевой точный диапазон при положительном диапазоне
+суммы по словарю (постоянные направленные логиты, ненулевое выравнивание) делает
+остаток движка положительным, а точный — нулевым. -/
 theorem batchCertifiedDrop_le_batchLogitCertifiedDrop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) (hR : 0 < batchLogitRangeSquare X θ y) :
@@ -382,11 +382,11 @@ open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Distinct finite feature matrices I and 2I with genuinely mixed labels. -/
+/-- Различные конечные матрицы признаков I и 2I с по-настоящему смешанными метками. -/
 abbrev heterogeneousFeatures : Fin 2 → Matrix (Fin 2) (Fin 2) ℝ :=
   fun b v j => if v = j then (if b = 0 then 1 else 2) else 0
 
-/-- Exact first coordinate of the common mixed-feature direction. -/
+/-- Точная первая координата общего направления со смешанными признаками. -/
 theorem heterogeneous_meanDirection_zero :
     (batchMeanDirection heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels).ofLp 0 = -1 / 4 := by
@@ -396,7 +396,7 @@ theorem heterogeneous_meanDirection_zero :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
 
-/-- Exact second coordinate of the common mixed-feature direction. -/
+/-- Точная вторая координата общего направления со смешанными признаками. -/
 theorem heterogeneous_meanDirection_one :
     (batchMeanDirection heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels).ofLp 1 = 1 / 4 := by
@@ -406,7 +406,7 @@ theorem heterogeneous_meanDirection_one :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
 
-/-- Common mean-gradient alignment, not a mean of own alignments. -/
+/-- Выравнивание общего среднего градиента, а не среднее собственных выравниваний. -/
 theorem heterogeneous_alignment :
     batchAlignment heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels = 1 / 8 := by
@@ -416,7 +416,7 @@ theorem heterogeneous_alignment :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
 
-/-- Mean squared range is evaluated along the common direction. -/
+/-- Средний квадрат диапазона вычисляется вдоль общего направления. -/
 theorem heterogeneous_rangeSquare :
     batchRangeSquare heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels = 5 / 2 := by
@@ -427,21 +427,21 @@ theorem heterogeneous_rangeSquare :
     Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.one_apply,
     Matrix.smul_apply, smul_eq_mul]
 
-/-- The mixed-feature common range is strictly positive. -/
+/-- Общий диапазон смешанных признаков строго положителен. -/
 theorem heterogeneous_rangeSquare_pos :
     0 < batchRangeSquare heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels := by
   rw [heterogeneous_rangeSquare]
   norm_num
 
-/-- Computed safe batch step for the mixed-feature fixture. -/
+/-- Вычисленный безопасный шаг батча для стенда со смешанными признаками. -/
 theorem heterogeneous_safeStep :
     batchSafeStep heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels = 1 / 5 := by
   rw [batchSafeStep, heterogeneous_rangeSquare, heterogeneous_alignment]
   norm_num
 
-/-- The model-level common update has the expected actual nonzero parameters. -/
+/-- Общее обновление на уровне модели имеет ожидаемые фактические ненулевые параметры. -/
 theorem heterogeneous_nextParameters :
     batchNextParameters heterogeneousFeatures
       (coreParameters identityInitialState) mixedLabels =
@@ -462,12 +462,12 @@ theorem heterogeneous_nextParameters :
     rw [heterogeneous_meanDirection_one]
     norm_num
 
-/-- Executed heterogeneous batch transition with logical ledger inputs only. -/
+/-- Выполненный переход неоднородного батча только с логическими входами реестра. -/
 noncomputable def heterogeneousStep : TrainState 2 0 0 0 0 :=
   batchTrainStep heterogeneousFeatures mixedLabels identityInitialState
     (1 / 2) (1 / 4) none
 
-/-- Actual weights after executing the common batch safe step. -/
+/-- Фактические веса после выполнения общего безопасного шага батча. -/
 theorem coreParameters_heterogeneousStep :
     coreParameters heterogeneousStep =
       WithLp.toLp 2 (fun i : Fin 2 =>
@@ -475,15 +475,15 @@ theorem coreParameters_heterogeneousStep :
   rw [heterogeneousStep, coreParameters_batchTrainStep]
   exact heterogeneous_nextParameters
 
-/-- Actual supplied mixed-batch mean CE strictly descends under execution. -/
+/-- Фактический средний CE заданного смешанного батча строго убывает при выполнении. -/
 theorem batchCEObjective_heterogeneousStep_lt :
     batchCEObjective heterogeneousFeatures mixedLabels heterogeneousStep <
       batchCEObjective heterogeneousFeatures mixedLabels identityInitialState :=
   batchCEObjective_batchTrainStep_lt heterogeneousFeatures mixedLabels
     identityInitialState (1 / 2) (1 / 4) none heterogeneous_rangeSquare_pos
 
-/-- At the selected step the computed majorizer equals old mean CE minus 1/80.
-This residual lower bound is not the certificate's exact old-minus-new drop. -/
+/-- На выбранном шаге вычисленная мажоранта равна старому среднему CE минус 1/80.
+Эта нижняя оценка остатка — не точное падение сертификата: старое минус новое. -/
 theorem heterogeneous_majorizer_at_safeStep :
     batchMajorizer heterogeneousFeatures (coreParameters identityInitialState)
       mixedLabels (batchSafeStep heterogeneousFeatures
@@ -499,8 +499,8 @@ theorem heterogeneous_majorizer_at_safeStep :
     heterogeneous_alignment, heterogeneous_rangeSquare]
   norm_num
 
-/-- Full concrete canonical batch certificate.  These are hypothetical ledger
-values, not hardware or benchmark measurements. -/
+/-- Полный конкретный канонический сертификат батча. Это гипотетические значения
+реестра, а не измерения железа или бенчмарков. -/
 noncomputable def heterogeneousStepCert :
     StepCert (batchCEObjective heterogeneousFeatures mixedLabels)
       trainMeasured (fun _ => 0) (1 / 2) identityInitialState heterogeneousStep

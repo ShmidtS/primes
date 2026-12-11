@@ -9,8 +9,8 @@ import Hagi.Theory.CoverageReading
 Сборка доказанных оптимумов в одну структуру. Каждый компонент
 `optimalConfig` подставляется в существующую теорему напрямую.
 Числовые входы и
-сравнение с кодом hagi @ca52eb4 — `scripts/derive_config.py` и
-`docs/DERIVED-CONFIG.md`.
+сравнение с кодом hagi @ca52eb4 — `scripts/audit_constants.py`
+(таблица выведенных констант — ALGORITHMS.md § 28).
 
 * `TrainingConfig`, `optimalConfig`, `optimalConfig_spec`.
 -/

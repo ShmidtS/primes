@@ -9,88 +9,88 @@ import Hagi.Core.Hadamard
 set_option linter.style.header false
 
 /-!
-# synthetic pre-pretraining transfer (arXiv 2609.39827)
+# перенос при синтетическом пред-предобучении (arXiv 2609.39827)
 
-The formalization of the synthetic pre-pretraining theory, in
-the GrowthGate / ComputeBudget style: short synthetic
-pretraining on RETRIEVAL-style tasks (k-Shuffle Dyck, MP-Struct,
-NCA) reduces the TIME-TO-CAPABILITY of the subsequent main
-pretraining; the mechanism hypothesis is long-range retrieval,
-not a grammatical prior.
+Формализация теории синтетического пред-предобучения в стиле
+GrowthGate / ComputeBudget: короткое синтетическое
+предобучение на задачах типа RETRIEVAL (k-Shuffle Dyck, MP-Struct,
+NCA) сокращает ВРЕМЯ ДО СПОСОБНОСТИ последующего основного
+предобучения; гипотеза механизма — извлечение на дальних расстояниях,
+а не грамматический априор.
 
-**Honest boundaries (the paper's claims we do and do not carry):**
+**Честные границы (утверждения статьи, которые мы несём и не несём):**
 
-* h_emp_retrieval_transfer_ — the transfer itself (retrieval-style
-  synthetic pretraining accelerates the main run) is EMPIRICAL:
-  it enters every theorem below as a measured hypothesis on the
-  two trajectories, never as a derived fact. No claim that
-  retrieval ⇒ general capability is made or needed.
-* "Set task degraded" is an empirical WARNING, not a theorem:
-  the set-tracking control failing to transfer is an observed
-  row of the paper's table, not something this module proves.
-* The gate below is a COMPUTE gate only: it says when the
-  synthetic phase pays for itself in capability-per-compute;
-  it says nothing about asymptotic capability ceilings.
+* h_emp_retrieval_transfer_ — перенос как таковой (синтетическое
+  предобучение на задачах типа извлечения ускоряет основной
+  запуск) ЭМПИРИЧЕН: входит в каждую теорему ниже как измеренная
+  гипотеза о двух траекториях, а не выведенный факт. Утверждение,
+  что извлечение ⇒ общая способность, не делается и не нужно.
+* «Задача Set деградировала» — эмпирическое ПРЕДУПРЕЖДЕНИЕ, а не теорема:
+  отсутствие переноса у контроля с отслеживанием множеств — наблюдаемая
+  строка таблицы статьи, а не то, что доказывает этот модуль.
+* Гейт ниже — только гейт по ВЫЧИСЛЕНИЯМ: он говорит, когда
+  синтетическая фаза окупается по способности-на-единицу-вычислений;
+  и ничего не говорит об асимптотических потолках способности.
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `TimeToCapability` — the first index a capability trajectory
-  C reaches threshold τ (Nat.find under a reaching hypothesis).
-* `synthGain` — the measured step saving T_plain(τ) − T_synth(τ).
-* `time_to_capability_correct` — well-formedness: the found
-  index is a genuine first crossing (C ≥ τ there, C < τ strictly
-  before), and under monotonicity capability stays ≥ τ after it.
-* `synth_investment_dominates` — THE gate theorem: if the
-  measured saving, priced at the per-step compute cost, exceeds
-  the cost of the synthetic phase (ΔT·c_step > C_synth — the
-  only empirical gate), then the composite (synthetic-then-main)
-  schedule reaches τ with STRICTLY larger capability-per-compute
-  than starting the main phase directly. No free positive
-  hypotheses: everything except the h_emp_ gate and the sign
-  conventions is derived.
-* `task_selection_marginal` — the adaptive-task-choice corollary
-in the ComputeBudget style: among finitely many candidate
-synthetic tasks j with measured gains g_j and POSITIVE costs
-c_j > 0 (hc — with nonpositive costs the ratio g/c is
-meaningless, and Lean's x/0 = 0 would let the argmax exist
-vacuously), the argmax of g_j/c_j exists and its ratio
-dominates every alternative's — with positive costs the
-ratio is the true gain-per-cost (the finite argmax
-characterization feeding `marginalValue_law`'s active-set
-scan).
+* `TimeToCapability` — первый индекс, на котором траектория
+  способности C достигает порога τ (Nat.find при гипотезе достижения).
+* `synthGain` — измеренная экономия шагов T_plain(τ) − T_synth(τ).
+* `time_to_capability_correct` — корректность: найденный
+  индекс — настоящее первое пересечение (в нём C ≥ τ, а до него
+  строго C < τ), и при монотонности способность остаётся ≥ τ после.
+* `synth_investment_dominates` — ГЛАВНАЯ теорема гейта: если
+  измеренная экономия, оценённая по стоимости вычислений на шаг,
+  превышает стоимость синтетической фазы (ΔT·c_step > C_synth —
+  единственный эмпирический гейт), то составное расписание
+  (сначала синтетика, потом основное) достигает τ со СТРОГО
+  большей способностью-на-единицу-вычислений, чем прямой старт
+  основной фазы. Нет бесплатных положительных гипотез: всё,
+  кроме гейта h_emp_ и соглашений о знаках, выведено.
+* `task_selection_marginal` — следствие об адаптивном выборе задач
+в стиле ComputeBudget: среди конечного числа кандидатов —
+синтетических задач j с измеренными выигрышами g_j и ПОЛОЖИТЕЛЬНЫМИ
+стоимостями c_j > 0 (hc — при неположительных стоимостях отношение g/c
+бессмысленно, а x/0 = 0 в Lean позволил бы argmax существовать
+пустым образом), argmax g_j/c_j существует и его отношение
+доминирует над каждым альтернативным — при положительных стоимостях
+отношение есть истинный выигрыш-на-стоимость (характеризация через
+конечный argmax, питающая сканирование активного множества
+`marginalValue_law`).
 -/
 
 namespace Hagi.Pretraining
 
 section SyntheticPretrain
 
-/-! ### Definitions -/
+/-! ### Определения -/
 
-/-- **Time-to-capability**: the FIRST index at which the
-capability trajectory C reaches threshold τ (well-defined only
-under a reaching hypothesis; `Nat.find` on `fun n => τ ≤ C n`). -/
+/-- **Время до способности**: ПЕРВЫЙ индекс, на котором
+траектория способности C достигает порога τ (корректно определён лишь
+при гипотезе достижения; `Nat.find` на `fun n => τ ≤ C n`). -/
 noncomputable def TimeToCapability (τ : ℝ) (C : ℕ → ℝ)
     (hreach : ∃ n : ℕ, τ ≤ C n) : ℕ :=
   Nat.find hreach
 
-/-- **The measured synthetic gain**: the step saving
-T_plain(τ) − T_synth(τ) between the plain-main trajectory and
-the synthetic-then-main trajectory at the SAME threshold.
-Its sign is an EMPIRICAL quantity (h_emp_retrieval_transfer_):
-nothing here forces it positive except measurement. -/
+/-- **Измеренный синтетический выигрыш**: экономия шагов
+T_plain(τ) − T_synth(τ) между траекторией только-основной и
+траекторией синтетика-потом-основная при ТОМ ЖЕ пороге.
+Его знак — ЭМПИРИЧЕСКАЯ величина (h_emp_retrieval_transfer_):
+здесь ничто не делает его положительным, кроме измерения. -/
 noncomputable def synthGain (τ : ℝ) (Cp Cs : ℕ → ℝ)
     (hp : ∃ n : ℕ, τ ≤ Cp n) (hs : ∃ n : ℕ, τ ≤ Cs n) : ℝ :=
   (TimeToCapability τ Cp hp : ℝ) - (TimeToCapability τ Cs hs : ℝ)
 
-/-! ### Well-formedness of the first crossing -/
+/-! ### Корректность первого пересечения -/
 
-/-- **The first-crossing certificate**: the found index tcross
-satisfies τ ≤ C tcross, every earlier index is strictly below τ,
-and — under monotonicity of the trajectory — capability never
-drops back below τ after tcross (the crossing is permanent). The
-first two clauses are `Nat.find`'s spec/minimality; the third
-is the monotone induction. Non-vacuous: applies to any
-monotone reaching trajectory. -/
+/-- **Сертификат первого пересечения**: найденный индекс tcross
+удовлетворяет τ ≤ C tcross, каждый более ранний индекс строго ниже τ,
+и — при монотонности траектории — способность никогда
+не падает обратно ниже τ после tcross (пересечение необратимо).
+Первые два пункта — спецификация/минимальность `Nat.find`;
+третий — монотонная индукция. Не пустой: применимо к любой
+монотонной траектории с достижением. -/
 theorem time_to_capability_correct (τ : ℝ) (C : ℕ → ℝ)
     (hreach : ∃ n : ℕ, τ ≤ C n)
     (hmono : ∀ t, C t ≤ C (t + 1)) :
@@ -115,25 +115,25 @@ theorem time_to_capability_correct (τ : ℝ) (C : ℕ → ℝ)
   unfold TimeToCapability at hk
   exact not_le.mp (Nat.find_min hreach hk)
 
-/-! ### The gate theorem -/
+/-! ### Теорема гейта -/
 
-/-- **THE gate theorem (compute-aware GrowthGate comparison)**:
-two schedules reach the same threshold τ — the plain main run
-at step T_p, the composite (synthetic phase of cost C_synth,
-then main run) at main-step T_s. The only empirical gate is
-`h_emp_gate`: the measured saving synthGain = T_p − T_s, priced
-at the per-step compute cost c_step, strictly exceeds the cost
-of the synthetic phase (ΔT·c_step > C_synth — the
-h_emp_retrieval_transfer_ measurement of arXiv 2609.39827 in
-compute units). Then the composite schedule's
-capability-per-compute at the moment of reaching τ,
+/-- **ГЛАВНАЯ теорема гейта (сравнение GrowthGate с учётом вычислений)**:
+два расписания достигают одного порога τ — основной запуск без
+синтетики на шаге T_p, составное (синтетическая фаза стоимости C_synth,
+затем основной запуск) на шаге основного T_s. Единственный эмпирический гейт —
+`h_emp_gate`: измеренная экономия synthGain = T_p − T_s, оценённая
+по стоимости вычислений c_step на шаг, строго превышает стоимость
+синтетической фазы (ΔT·c_step > C_synth —
+измерение h_emp_retrieval_transfer_ из arXiv 2609.39827 в
+единицах вычислений). Тогда способность-на-единицу-вычислений
+составного расписания в момент достижения τ,
 
 `τ / (C_synth + T_s · c_step)`  vs  `τ / (T_p · c_step)`,
 
-is STRICTLY larger for the synthetic-pretrained run. All sign
-hypotheses are conventions (threshold, step cost, costs
-nonneg); no free positive constant hides in the conclusion:
-the inequality is exactly the gate re-denominated. -/
+СТРОГО больше у запуска с синтетическим предобучением. Все гипотезы
+о знаках — соглашения (порог, стоимость шага, стоимости
+неотрицательны); в заключении не спрятана ни одна свободная
+положительная константа: неравенство — это ровно гейт в других единицах. -/
 theorem synth_investment_dominates (τ cstep Csyt Tp Ts : ℝ)
     (Cp Cs : ℕ → ℝ) (hp : ∃ n : ℕ, τ ≤ Cp n) (hs : ∃ n : ℕ, τ ≤ Cs n)
     (hτ : 0 < τ) (hcstep : 0 < cstep)
@@ -171,17 +171,17 @@ theorem synth_investment_dominates (τ cstep Csyt Tp Ts : ℝ)
   have := mul_pos hτ hA
   linarith
 
-/-! ### The adaptive task-selection corollary -/
+/-! ### Следствие об адаптивном выборе задач -/
 
-/-- **The marginal task-selection corollary** (ComputeBudget
-style): among finitely many candidate synthetic tasks j with
-costs c_j > 0, the argmax of the measured ratio g_j / c_j
-EXISTS, and the selected index's ratio dominates every
-alternative's — the finite-argmax characterization that feeds
-`marginalValue_law`'s active-set scan (`h_emp_task_*`: the
-g_j are the measured per-task transfer gains; nothing here
-constrains their signs — a task with negative measured gain is
-dominated automatically). -/
+/-- **Следствие о предельном выборе задач** (в стиле
+ComputeBudget): среди конечного числа задач-кандидатов j со
+стоимостями c_j > 0 argmax измеренного отношения g_j / c_j
+СУЩЕСТВУЕТ, и отношение выбранного индекса доминирует над каждым
+альтернативным — характеризация через конечный argmax, питающая
+сканирование активного множества `marginalValue_law` (`h_emp_task_*`:
+g_j — измеренные выигрыши переноса по задачам; здесь ничто
+не ограничивает их знаки — задача с отрицательным измеренным выигрышем
+доминируется автоматически). -/
 theorem task_selection_marginal (J : Type) [Finite J] [Nonempty J]
     (g c : J → ℝ) (_hc : ∀ j, 0 < c j) :
     ∃ jmax : J, ∀ j : J, g j / c j ≤ g jmax / c jmax := by
@@ -440,34 +440,34 @@ open scoped Matrix
 set_option linter.style.header false
 
 /-!
-# Spectral trust region — orthogonalized optimizer steps (Muon/ANVIL)
+# Спектральная доверительная область — ортогонализованные шаги оптимизатора (Muon/ANVIL)
 
-The speedrun recipe trains its block matrices with an
-orthogonalized-momentum update (`anvil_lr` on block matrices). The
-theory anchor (ask.sciencemadereadable: "Muon Optimizes Under
-Spectral Norm Constraints", arXiv:2506.15054; "A Note on the
-Convergence of Muon", arXiv:2502.02900): the orthogonalized step
-lives under a SPECTRAL trust region — the update direction has
-unit operator norm, so the step radius IS the step size.
+Рецепт speedrun обучает свои блочные матрицы
+ортогонализованным обновлением импульса (`anvil_lr` на блочных матрицах).
+Теоретический якорь (ask.sciencemadereadable: «Muon Optimizes Under
+Spectral Norm Constraints», arXiv:2506.15054; «A Note on the
+Convergence of Muon», arXiv:2502.02900): ортогонализованный шаг
+живёт под СПЕКТРАЛЬНОЙ доверительной областью — направление обновления
+имеет единичную операторную норму, поэтому радиус шага И ЕСТЬ размер шага.
 
-Exact statements (elementary, no approximation):
+Точные утверждения (элементарные, без приближений):
 
-* `hadamardRows_sup_bound` — for row-orthonormal `Q`
-  (`Q * Qᵀ = 1`), every coordinate of the update direction
-  `Q *ᵥ δ` is bounded in absolute value by the L2 norm of `δ`
-  (rows have unit length; Cauchy–Schwarz via
-  `sum_mul_sq_le_sq_mul_sq`): the orthogonalized step moves each
-  weight coordinate by at most `η * ‖δ‖₂`;
-* `orthonormal_mulVec_isometry` — full Parseval: a row-orthonormal
-  square `Q` preserves the L2 norm of the credit vector
-  (`Qᵀ * Q = 1` by invertibility): orthogonalized momentum neither
-  amplifies nor damps any direction it moves.
+* `hadamardRows_sup_bound` — для `Q` с ортонормированными строками
+  (`Q * Qᵀ = 1`) каждая координата направления обновления
+  `Q *ᵥ δ` ограничена по модулю L2-нормой `δ`
+  (строки имеют единичную длину; Коши–Шварц через
+  `sum_mul_sq_le_sq_mul_sq`): ортогонализованный шаг сдвигает каждую
+  координату веса не более чем на `η * ‖δ‖₂`;
+* `orthonormal_mulVec_isometry` — полный Парсеваль: квадратная
+  `Q` с ортонормированными строками сохраняет L2-норму вектора кредита
+  (`Qᵀ * Q = 1` по обратимости): ортогонализованный импульс не
+  усиливает и не гасит ни одно направление, в котором движется.
 -/
 
 namespace Hagi.Pretraining
 
-/-- Auxiliary: a row-orthonormal square matrix satisfies
-`Qᵀ * Q = 1` (columns are orthonormal too — invertibility). -/
+/-- Вспомогательное: квадратная матрица с ортонормированными строками
+удовлетворяет `Qᵀ * Q = 1` (столбцы тоже ортонормированы — обратимость). -/
 theorem transpose_mul_self_of_mul_transpose {m : Type*} [Fintype m]
     [DecidableEq m] (Q : Matrix m m ℝ) (hQ : Q * Qᵀ = 1) :
     Qᵀ * Q = 1 := by
@@ -484,11 +484,11 @@ theorem transpose_mul_self_of_mul_transpose {m : Type*} [Fintype m]
       Matrix.nonsing_inv_mul Q hUd, Matrix.one_mul]
   rw [hinv, Matrix.nonsing_inv_mul Q hUd]
 
-/-- **Per-coordinate trust-region bound** (run.py/ANVIL: the
-orthogonalized update direction moves each weight coordinate by at
-most the L2 norm of the credit vector): for row-orthonormal `Q`,
-every coordinate of `Q *ᵥ δ` satisfies
-`|(Q *ᵥ δ) i| ≤ ‖δ‖₂`. -/
+/-- **Покоординатная оценка доверительной области** (run.py/ANVIL:
+ортогонализованное направление обновления сдвигает каждую координату
+веса не более чем на L2-норму вектора кредита): для `Q`
+с ортонормированными строками каждая координата `Q *ᵥ δ`
+удовлетворяет `|(Q *ᵥ δ) i| ≤ ‖δ‖₂`. -/
 theorem hadamardRows_sup_bound {m : Type*} [Fintype m] [DecidableEq m]
     (Q : Matrix m m ℝ) (δ : m → ℝ) (hQ : Q * Qᵀ = 1) (i : m) :
     |(Q *ᵥ δ) i| ≤ Real.sqrt (∑ j, δ j * δ j) := by
@@ -516,9 +516,9 @@ theorem hadamardRows_sup_bound {m : Type*} [Fintype m] [DecidableEq m]
   have h2 := sq_le_sq.mp hkey
   rwa [abs_of_nonneg (Real.sqrt_nonneg _)] at h2
 
-/-- **Orthogonalized momentum is an isometry** (Parseval): for a
-row-orthonormal square `Q`, the update direction `Q *ᵥ δ` has
-exactly the same L2 norm as the credit vector `δ`. -/
+/-- **Ортогонализованный импульс — изометрия** (Парсеваль): для
+квадратной `Q` с ортонормированными строками направление `Q *ᵥ δ`
+имеет в точности ту же L2-норму, что вектор кредита `δ`. -/
 theorem orthonormal_mulVec_isometry {m : Type*} [Fintype m]
     [DecidableEq m] (Q : Matrix m m ℝ) (δ : m → ℝ) (hQ : Q * Qᵀ = 1) :
     ∑ i, (Q *ᵥ δ) i * (Q *ᵥ δ) i = ∑ j, δ j * δ j := by

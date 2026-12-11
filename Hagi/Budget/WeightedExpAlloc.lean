@@ -19,19 +19,19 @@ namespace Hagi.Budget
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Sum of effective resource weights per residual decay coefficient. -/
+/-- Сумма эффективных весов ресурсов при данном коэффициенте затухания остатка. -/
 noncomputable def weightedExpBudget (κ w : ι → ℝ) : ℝ := ∑ i, w i / κ i
 
-/-- Log-affine pressure used by the continuous exponential budget solution. -/
+/-- Лог-аффинное давление, используемое непрерывным решением экспоненциального бюджета. -/
 noncomputable def weightedExpLogCoeff (c κ w : ι → ℝ) : ℝ :=
   ∑ i, (w i / κ i) * Real.log (c i * κ i / w i)
 
-/-- Positive Lagrange price of the continuous exponential budget solution. -/
+/-- Положительная цена Лагранжа непрерывного решения экспоненциального бюджета. -/
 noncomputable def weightedExpPrice (c κ w : ι → ℝ) (B : ℝ) : ℝ :=
   Real.exp ((weightedExpLogCoeff c κ w - B) / weightedExpBudget κ w)
 
-/-- Closed-form continuous allocation. Resource weights occur in the budget,
-not in the residual objective. -/
+/-- Непрерывное распределение в замкнутой форме. Веса ресурсов входят в бюджет,
+а не в целевую функцию остатка. -/
 noncomputable def weightedExpAllocation (c κ w : ι → ℝ) (B : ℝ) (i : ι) : ℝ :=
   (Real.log (c i * κ i / w i)
     - (weightedExpLogCoeff c κ w - B) / weightedExpBudget κ w) / κ i
@@ -43,7 +43,7 @@ theorem weightedExpBudget_pos (κ w : ι → ℝ)
   unfold weightedExpBudget
   exact Finset.sum_pos (fun i _ => div_pos (hw i) (hκ i)) Finset.univ_nonempty
 
-/-- Weighted equality budget of the closed-form exponential allocation. -/
+/-- Взвешенный бюджет-равенство распределения в замкнутой экспоненциальной форме. -/
 theorem weightedExpAllocation_budget (c κ w : ι → ℝ) (B : ℝ)
     (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i) :
     ∑ i, w i * weightedExpAllocation c κ w B i = B := by
@@ -67,7 +67,7 @@ theorem weightedExpAllocation_budget (c κ w : ι → ℝ) (B : ℝ)
     _ = B := by field_simp [hA]; abel
 
 omit [Nonempty ι] in
-/-- Marginals at the closed-form allocation are the price times cost weight. -/
+/-- Предельные величины в точке замкнутой формы равны цене, умноженной на вес стоимости. -/
 theorem weightedExpAllocation_marginal (c κ w : ι → ℝ) (B : ℝ)
     (hc : ∀ i, 0 < c i) (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i) (i : ι) :
     c i * κ i * Real.exp (-κ i * weightedExpAllocation c κ w B i)
@@ -85,10 +85,10 @@ theorem weightedExpAllocation_marginal (c κ w : ι → ℝ) (B : ℝ)
     weightedExpPrice]
   field_simp [(hw i).ne', (hc i).ne', (hκ i).ne']
 
-/-- The constructed allocation is optimal for the unweighted exponential
-residual among every real allocation satisfying the same weighted budget.
-This is the continuous surrogate result, not an integer-bit or hardware
-optimality claim. Its comparison is supplied by `rankResidual_equalized`. -/
+/-- Построенное распределение оптимально для невзвешенного экспоненциального
+остатка среди всех вещественных распределений с тем же взвешенным бюджетом.
+Это результат о непрерывном суррогате, а не утверждение о целых битах или
+оптимальности на оборудовании. Сравнение даётся в `rankResidual_equalized`. -/
 theorem weightedExpAllocation_optimal (c κ w : ι → ℝ) (B : ℝ) (r : ι → ℝ)
     (hc : ∀ i, 0 < c i) (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i)
     (hbudget : ∑ i, w i * r i = B) :

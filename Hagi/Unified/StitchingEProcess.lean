@@ -4,40 +4,40 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Unified.AnytimeMartingale
 
 /-!
-# Stitching of e-processes into a master e-process
+# Сшивка e-процессов в мастер e-процесс
 
-Finite-family stitching for the slow-loop 3b commit gate: given a
-finite family of nonnegative supermartingales `E i` (anytime
-e-processes) and nonnegative prior weights `w i`, the weighted master
-process `M := ∑ i, w i • E i` is again a nonnegative supermartingale,
-and when the prior mass `∑ i, w i ≤ 1` the master inherits the
-Ville time-uniform false-alarm control
-`μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ` for every horizon `n` at once.
+Сшивка конечного семейства для гейта коммита медленного контура 3b: для
+конечного семейства неотрицательных супермартингалов `E i` (произвольных
+e-процессов) и неотрицательных априорных весов `w i` взвешенный мастер-процесс
+`M := ∑ i, w i • E i` снова неотрицательный супермартингал,
+а при априорной массе `∑ i, w i ≤ 1` мастер наследует
+равномерный по времени контроль ложных срабатываний Вилля
+`μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ` сразу для каждого горизонта `n`.
 
-* `stitching_master_supermartingale` — closure of nonnegative
-  supermartingales under nonneg finite weighted sums (Mathlib canon
-  `Supermartingale.add` / `Supermartingale.smul_nonneg`, Finset
-  induction; empty-family case gated by `[Nonempty k]` since the
-  zero-process certificate needs a norm instance unavailable on the
-  bare `ℕ → Ω → ℝ` Pi type — the repo-wide convention).
-* `stitching_master_nonneg` — the master is nonnegative.
+* `stitching_master_supermartingale` — замкнутость неотрицательных
+  супермартингалов относительно конечных неотрицательных взвешенных сумм (канон
+  Mathlib: `Supermartingale.add` / `Supermartingale.smul_nonneg`, индукция по
+  Finset; случай пустого семейства ограждён `[Nonempty k]`, так как сертификату
+  нулевого процесса нужен экземпляр нормы, недоступный на простом Pi-типе
+  `ℕ → Ω → ℝ` — общее соглашение репозитория).
+* `stitching_master_nonneg` — мастер неотрицателен.
 * `stitching_master_initial_mass` — `μ[M 0] = ∑ i, w i * μ[E i 0]`.
-* `stitching_eprocess_anytime` — MAIN: with `∑ i, w i ≤ 1` and
-  `0 < δ`: `μ.real {ω | ∃ t ≤ n, δ⁻¹ ≤ M t ω} ≤ δ` uniformly in `n`,
-  by the existing `ville_anytime_false_alarm` (cited by exact name;
-  the Ville stopping-time argument is NOT duplicated here).
+* `stitching_eprocess_anytime` — ГЛАВНОЕ: при `∑ i, w i ≤ 1` и
+  `0 < δ`: `μ.real {ω | ∃ t ≤ n, δ⁻¹ ≤ M t ω} ≤ δ` равномерно по `n`,
+  по уже существующему `ville_anytime_false_alarm` (цитируется точным именем;
+  аргумент Вилля о времени остановки здесь НЕ дублируется).
 
-Honesty boundaries (documented deferrals):
+Границы честности (задокументированные отложения):
 
-* Countable-family stitching is in `Hagi.Unified.CountableStitching`
-  (finite-prefix reduction; no supermartingale closure of the tsum).
-* Each `E i` is a hypothesis (premise-form): this file proves the
-  stitching closure and the budget transfer, not the construction of
-  the per-expert e-processes (those come from the Freedman anytime
-  family results, e.g. `Hagi/Probability/Freedman*.lean`); the
-  initial-mass normalization `μ[E i 0] ≤ 1` of each expert is a
-  premise (`hE0`) — it is part of what makes each `E i` an
-  anytime-valid unit-budget e-process.
+* Сшивка счётного семейства находится в `Hagi.Unified.CountableStitching`
+  (сведение к конечному префиксу; замкнутости супермартингалов для tsum нет).
+* Каждый `E i` — гипотеза (форма посылки): этот файл доказывает
+  замкнутость сшивки и перенос бюджета, а не построение e-процессов по экспертам (они
+  идут из результатов о произвольном времени семейства Фридмана, напр.
+  `Hagi/Probability/Freedman*.lean`); нормировка начальной массы
+  `μ[E i 0] ≤ 1` каждого эксперта — посылка (`hE0`): именно она делает
+  каждый `E i` e-процессом с единичным бюджетом, корректным
+  в любое время.
 -/
 
 open Finset MeasureTheory ProbabilityTheory
@@ -48,14 +48,14 @@ variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
   [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
   {k : Type} [Fintype k] [DecidableEq k] [Nonempty k]
 
-/-- The stitched master process of a finite e-process family:
+/-- Сшитый мастер-процесс конечного семейства e-процессов:
 `M = ∑ i, w i • E i`. -/
 def stitchedMaster (w : k → ℝ) (E : k → ℕ → Ω → ℝ) : ℕ → Ω → ℝ :=
   ∑ i, w i • E i
 
-/-- **Stitching closure**: a finite nonneg-weighted sum of
-supermartingales is a supermartingale (Finset induction over the
-family; singleton steps are `Supermartingale.smul_nonneg`, joins are
+/-- **Замкнутость сшивки**: конечная сумма супермартингалов с неотрицательными
+весами — супермартингал (индукция по Finset по семейству; одиночные шаги —
+`Supermartingale.smul_nonneg`, объединения —
 `Supermartingale.add`). -/
 theorem stitching_master_supermartingale (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
     (E : k → ℕ → Ω → ℝ) (hE : ∀ i, Supermartingale (E i) 𝒢 μ) :
@@ -75,7 +75,7 @@ theorem stitching_master_supermartingale (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
         exact (hs hsne).add ((hE a).smul_nonneg (hw a))
   exact key Finset.univ Finset.univ_nonempty
 
-/-- The stitched master of nonnegative e-processes is nonnegative. -/
+/-- Сшитый мастер неотрицательных e-процессов неотрицателен. -/
 theorem stitching_master_nonneg (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
     (E : k → ℕ → Ω → ℝ) (hEnn : ∀ i, 0 ≤ E i) :
     0 ≤ stitchedMaster w E := by
@@ -84,8 +84,8 @@ theorem stitching_master_nonneg (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
   simp only [Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   exact Finset.sum_nonneg fun i _ => mul_nonneg (hw i) (hEnn i t ω)
 
-/-- Initial mass of the master: `μ[M 0] = ∑ i, w i * μ[E i 0]`
-(integrability from `Supermartingale.integrable`). -/
+/-- Начальная масса мастера: `μ[M 0] = ∑ i, w i * μ[E i 0]`
+(интегрируемость из `Supermartingale.integrable`). -/
 theorem stitching_master_initial_mass (w : k → ℝ) (E : k → ℕ → Ω → ℝ)
     (hE : ∀ i, Supermartingale (E i) 𝒢 μ) :
     μ[stitchedMaster w E 0] = ∑ i, w i * μ[E i 0] := by
@@ -102,12 +102,12 @@ theorem stitching_master_initial_mass (w : k → ℝ) (E : k → ℕ → Ω → 
     _ = ∑ i, w i * ∫ x, E i 0 x ∂μ :=
         Finset.sum_congr rfl fun i _ => integral_const_mul (w i) (fun ω => E i 0 ω)
 
-/-- **Stitched anytime validity (MAIN)**: a finite family of
-nonnegative supermartingales with prior weights summing to at most 1
-stitches into a master e-process with the Ville time-uniform bound
-`μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ`, for every horizon `n` at once.
-Direct corollary of `ville_anytime_false_alarm` — the Ville
-stopping-time argument itself is not repeated. -/
+/-- **Сшитая корректность в любое время (ГЛАВНОЕ)**: конечное семейство
+неотрицательных супермартингалов с априорными весами, сумма которых не больше 1,
+сшивается в мастер e-процесс с равномерной по времени оценкой Вилля
+`μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ` сразу для каждого горизонта `n`.
+Прямое следствие `ville_anytime_false_alarm` — сам аргумент Вилля о времени
+остановки не повторяется. -/
 theorem stitching_eprocess_anytime (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
     (hwsum : ∑ i, w i ≤ 1) (E : k → ℕ → Ω → ℝ)
     (hE : ∀ i, Supermartingale (E i) 𝒢 μ) (hEnn : ∀ i, 0 ≤ E i)
@@ -129,25 +129,25 @@ theorem stitching_eprocess_anytime (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
 
 /-! ## Freedman empirical predictable variance
 
-Extension of the stitching gate with the empirical-variance
-comparison: when the cumulative predictable variance satisfies the
-budget `V ≤ c²`, the empirical Freedman exponent
-`exp (-r² / (4 * (V + B * r)))` (the bound shape of
-`raw_bank_freedman_maximal_confidence`, with `V` the empirical
-predictable variance and `B` the increment range ceiling) is at most
-the fixed-`c²` exponent — smaller variance ⇒ tighter concentration ⇒
-larger confidence.  The stitched empirical master then fires every
-anytime alarm the fixed master fires at the same threshold
-(`stitching_alarm_superset`) — the drift-detection power statement
-(motivation: measured 6% → 63% detection at ≤ 5% FPR).  Denominator positivity is an explicit
-premise (at `c = 0`, `B = 0` both denominators vanish — degenerate
-case excluded honestly, not derived). -/
+Расширение гейта сшивки сравнением эмпирической дисперсии: когда
+накопленная предсказуемая дисперсия удовлетворяет бюджету `V ≤ c²`,
+эмпирическая экспонента Фридмана `exp (-r² / (4 * (V + B * r)))` (форма оценки
+из `raw_bank_freedman_maximal_confidence`, где `V` — эмпирическая предсказуемая
+дисперсия, `B` — потолок диапазона приращений) не превосходит экспоненту с
+фиксированным `c²` — меньшая дисперсия ⇒ более точная концентрация ⇒
+большая уверенность. Сшитый эмпирический мастер затем срабатывает на каждое
+срабатывание в любое время, на которое срабатывает фиксированный
+мастер, при том же пороге (`stitching_alarm_superset`) — утверждение о мощности
+детекции дрейфа (мотивация: измерено 6% → 63% детекции при ≤ 5% FPR).
+Положительность знаменателя — явная посылка (при `c = 0`, `B = 0` оба знаменателя
+исчезают — вырожденный случай честно исключён,
+а не выведен). -/
 
 section FreedmanEmpirical
 
-/-- Exponent comparison: under the predictable-variance budget
-`V ≤ c²` and nondegenerate denominators, the empirical Freedman
-exponent is at most the fixed-c² exponent. -/
+/-- Сравнение экспонент: при бюджете предсказуемой дисперсии `V ≤ c²`
+и невырожденных знаменателях эмпирическая экспонента Фридмана не превосходит
+экспоненту с фиксированным c². -/
 theorem freedman_exp_empirical_le_fixed {r V c B : ℝ} (hr : 0 < r)
     (hV : 0 ≤ V) (hB : 0 ≤ B) (hVc : V ≤ c ^ 2)
     (hd1 : 0 < V + B * r) (hd2 : 0 < c ^ 2 + B * r) :
@@ -160,9 +160,9 @@ theorem freedman_exp_empirical_le_fixed {r V c B : ℝ} (hr : 0 < r)
     apply mul_nonneg <;> nlinarith
   nlinarith [key]
 
-/-- Additive confidence form: the empirical-variance confidence is at
-least the fixed-c² confidence (same multiplicative frame `2 * m * (T+1)`
-as `raw_bank_freedman_maximal_confidence`). -/
+/-- Аддитивная форма уверенности: уверенность эмпирической дисперсии не меньше
+уверенности с фиксированным c² (та же мультипликативная рамка `2 * m * (T+1)`
+как в `raw_bank_freedman_maximal_confidence`). -/
 theorem freedman_empirical_confidence_ge_fixed {r V c B m T : ℝ}
     (hr : 0 < r) (hV : 0 ≤ V) (hB : 0 ≤ B) (hVc : V ≤ c ^ 2)
     (hd1 : 0 < V + B * r) (hd2 : 0 < c ^ 2 + B * r)
@@ -176,8 +176,8 @@ theorem freedman_empirical_confidence_ge_fixed {r V c B m T : ℝ}
     mul_le_mul_of_nonneg_left hexp (by nlinarith)
   linarith
 
-/-- Pointwise monotonicity of the stitched master (nonnegative
-weights, as everywhere in this file). -/
+/-- Поточечная монотонность сшитого мастера (неотрицательные веса,
+как и во всём этом файле). -/
 theorem stitching_master_mono (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
     (E F : k → ℕ → Ω → ℝ)
     (hEF : ∀ i t ω, E i t ω ≤ F i t ω) (t : ℕ) (ω : Ω) :
@@ -187,11 +187,11 @@ theorem stitching_master_mono (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
   exact Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
     (hEF i t ω) (hw i)
 
-/-- Power statement (alarm superset): if the fixed-c² master is
-pointwise dominated by the empirical-variance master, then every
-anytime alarm the fixed master fires is also fired by the empirical
-master at the SAME threshold — the empirical gate detects at least
-as much. -/
+/-- Утверждение о мощности (надмножество срабатываний): если мастер с
+фиксированным c² поточечно мажорируется мастером эмпирической дисперсии, то
+каждое срабатывание в любое время фиксированного мастера срабатывает и у
+эмпирического мастера при ТОМ ЖЕ пороге — эмпирический гейт детектирует
+не меньше. -/
 theorem stitching_alarm_superset (w : k → ℝ) (hw : ∀ i, 0 ≤ w i)
     (E F : k → ℕ → Ω → ℝ) (hEF : ∀ i t ω, F i t ω ≤ E i t ω)
     {delta : ℝ} (n : ℕ) :

@@ -6,77 +6,77 @@ import Hagi.Math.Foundations.StageCalculus
 set_option linter.style.header false
 
 /-!
-# DesignOpt: the compute-optimal construction — one objective, every knob derived
+# DesignOpt: вычислительно-оптимальная конструкция — одна цель, все ручки выведены
 
-The loop's knobs — N, r, W, S, K,
-are not hand constants but DERIVED
-quantities of ONE constrained program:
+Ручки цикла — N, r, W, S, K —
+не ручные константы, а ВЫВЕДЕННЫЕ
+величины ОДНОЙ задачи с ограничениями:
 
 `min C(a, u)  subject to  Q(a, u) ≤ Q*,  M ≤ M_max,
- ΔCE_i ≤ ε_i (domain safety)` —
+ ΔCE_i ≤ ε_i (безопасность домена)` —
 
-the marginal law (every mechanism equalizes
-Δquality/Δcompute at the optimum) becomes the architecture
-compiler's core.
+предельный закон (в оптимуме каждый механизм выравнивает
+Δquality/Δcompute) становится ядром компилятора
+архитектуры.
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `spectral_rank_exists` — THE SPECTRAL RANK (the
-exponential-tail hypothesis REPLACED): for the expert
-residual's singular spectrum σ_j, the tail-energy ratio
-ρ(r) = Σ_{j>r} σ_j²/Σ_j σ_j² is MONOTONE in r (the tail
-shrinks as the rank grows), so for every precision budget
-ε_r the minimal rank
+* `spectral_rank_exists` — СПЕКТРАЛЬНЫЙ РАНГ (гипотеза
+экспоненциального хвоста ЗАМЕНЕНА): для сингулярного спектра σ_j
+остатка эксперта отношение энергии хвоста
+ρ(r) = Σ_{j>r} σ_j²/Σ_j σ_j² МОНОТОННО по r (хвост убывает с ростом ранга),
+поэтому для любого бюджета точности
+ε_r минимальный ранг
 
 `r* = min{r: ρ(r) ≤ ε_r}`
 
-EXISTS — the rank is read directly off the measured
-spectrum, no tail-shape assumption (flat spectra are
-handled: r* is whatever the spectrum says).
+СУЩЕСТВУЕТ — ранг читается прямо с измеренного спектра, без предположения
+о форме хвоста (плоские спектры обработаны:
+r* таков, каков он по спектру).
 
-* `adaptive_ns_exists` — THE ADAPTIVE NEWTON–SCHULZ BUDGET:
-the orthogonality residual e(s) = ‖U_sᵀU_s − I‖_F/‖I‖_F is
-(under the NS contraction assumption, flagged) monotone
-decreasing in the iteration count s, so for every ε_NS the
-minimal iteration count
+* `adaptive_ns_exists` — АДАПТИВНЫЙ БЮДЖЕТ НЬЮТОНА–ШУЛЬЦА:
+остаток ортогональности e(s) = ‖U_sᵀU_s − I‖_F/‖I‖_F
+(при предположении сжатия NS, отмечено) монотонно
+убывает по числу итераций s, поэтому для любого ε_NS
+минимальное число итераций
 
 `s_j* = min{s: e_j(s) ≤ ε_NS}`
 
-EXISTS — the 3–5 fixed NS iterations become per-matrix
-derived budgets (small/well-conditioned matrices → 3,
-complex → 5; the optimizer cost enters the compute
-objective explicitly).
+СУЩЕСТВУЕТ — фиксированные 3–5 итераций NS становятся выведенными бюджетами
+по матрицам (малые/хорошо обусловленные → 3,
+сложные → 5; стоимость оптимизатора входит в вычислительную
+цель явно).
 
-* wall_clock_model — THE TWO-COST STRUCTURE: the
-wall-clock of a step is not FLOPs/rate — on the ROCm
-consumer hardware with many small kernels,
+* wall_clock_model — СТРУКТУРА ДВУХ СТОИМОСТЕЙ: время
+шага — не FLOPs/скорость — на потребительском железе ROCm
+со множеством мелких ядер,
 
 `T_step ≈ max(F/R_compute, B/R_BW) + T_launch + T_IO` —
 
-the design objective carries BOTH costs (the math cost and
-the hardware cost); a mathematically-cheaper butterfly can
-be wall-clock-slower than a small GEMM (the measured
-Hadamard-vs-matmul anomaly) — the optimizer must optimize
-the wall-clock surrogate, not the FLOP count.
+целевая функция проектирования несёт ОБЕ стоимости (математическую и
+аппаратную); математически более дешёвый баттерфляй может оказаться
+медленнее по часам, чем малый GEMM (измеренная аномалия
+Адамар-против-матмульта) — оптимизатор должен оптимизировать суррогат
+времени по часам, а не число FLOP.
 
-* `shadow_price_sum_identity` — the shadow-price sum law (an
-arithmetic identity, not a KKT-optimality theorem: the
-optimization problem itself is not formalized): at the
-interior optimality): at the compute-optimal design, every
-interior mechanism's marginal quality-gain-per-compute
-EQUALIZES at the shadow price λ (the KKT interior condition
-of the constrained program) — the single law from which
-N*, r*, W*, S*, K*, loop*, p* all derive. The active set is
-where the marginal exceeds λ at zero; the stopping rule is
-when NO mechanism's marginal exceeds λ (the unified
-stopping criterion — the CE-plateau replaced by
-−ΔG_F/ΔC < ε_stop).
+* `shadow_price_sum_identity` — закон сумм теневых цен (арифметическое
+тождество, а не теорема KKT-оптимальности: сама задача оптимизации
+не формализована): при внутренней оптимальности): при вычислительно-оптимальном
+проекте предельная прибавка качества на единицу вычислений каждого
+внутреннего механизма ВЫРАВНИВАЕТСЯ по теневой цене λ (внутреннее условие
+KKT задачи с ограничениями) — единый закон, из которого выводятся все
+N*, r*, W*, S*, K*, loop*, p*. Активное множество — там, где предельная
+величина превышает λ в нуле; правило остановки — когда НИ у одного
+механизма предельная величина не превышает λ (единый критерий остановки —
+механизма предельная величина не превышает λ (единый критерий остановки —
+плато CE заменено на −ΔG_F/ΔC < ε_stop).
 
 
-**Prescription for the code**: measure the marginals
-(Δquality/Δcompute per mechanism) from the spectrum, the
-orthogonality residual and the wall-clock telemetry
-(F, B, launches) — every knob derived, none tuned.
+
+**Предписание для кода**: измеряйте предельные величины
+(Δquality/Δcompute по механизмам) по спектру, остатку
+ортогональности и телеметрии времени по часам
+(F, B, запуски) — каждая ручка выведена, ни одна не настроена вручную.
 -/
 
 open Finset
@@ -85,11 +85,11 @@ namespace Hagi.Budget
 
 section DesignOpt
 
-/-- **The spectral tail-energy ratio is monotone in the
-rank**: ρ(r) = Σ_{j ≥ r} σ_j²/Σ_j σ_j² decreases as r grows —
-the tail over a smaller index set is a sub-sum of the tail
-over a larger one. The engine of the spectral-rank
-existence. -/
+/-- **Отношение энергии хвоста спектра монотонно по
+рангу**: ρ(r) = Σ_{j ≥ r} σ_j²/Σ_j σ_j² убывает с ростом r —
+хвост по меньшему множеству индексов есть часть суммы хвоста
+по большему. Двигатель существования
+спектрального ранга. -/
 theorem spectral_tail_mono (sigma : ℕ → ℝ) (m m' : ℕ)
     (hmm : m ≤ m') (s : Finset ℕ) :
     ∑ j ∈ s.filter (fun j => j ≥ m'), (sigma j)^2
@@ -102,17 +102,17 @@ theorem spectral_tail_mono (sigma : ℕ → ℝ) (m m' : ℕ)
   exact sum_le_sum_of_subset_of_nonneg hsub
     fun i _ _ => sq_nonneg (sigma i)
 
-/-- **The spectral rank exists** (an existence theorem, not
-minimality): for every precision
-budget ε_r > 0 a rank r with tail ratio ≤ ε_r exists — the
-proof takes r = max(support)+1 where the tail is EMPTY
-(= 0 ≤ ε_r). The tail-ratio monotonicity suggests the
-MINIMAL rank r* = min{r: ρ(r) ≤ ε_r} is well-defined, but
-that minimality theorem is not proved here (it needs the
-monotone-descent argument on ρ, an open item); the rank is
-DERIVED from the measured spectrum in the existence sense
-only — no tail-shape assumption (the flat-spectra regime
-handled: the existing r is whatever the spectrum says). -/
+/-- **Спектральный ранг существует** (теорема существования, а не
+минимальности): для любого бюджета
+точности ε_r > 0 существует ранг r с отношением хвоста ≤ ε_r — доказательство
+берёт r = max(support)+1, где хвост ПУСТ (= 0 ≤ ε_r).
+Монотонность отношения хвоста подсказывает, что МИНИМАЛЬНЫЙ ранг
+r* = min{r: ρ(r) ≤ ε_r} корректно определён, но эта теорема
+минимальности здесь не доказана (нужен аргумент монотонного убывания
+на ρ, открытый пункт); ранг ВЫВОДИТСЯ из измеренного спектра лишь в
+смысле существования — без предположения о форме хвоста (режим плоских
+спектров обработан: существующий r таков,
+каков он по спектру). -/
 theorem spectral_rank_exists (sigma : ℕ → ℝ) (eps : ℝ)
     (heps : 0 < eps) (s : Finset ℕ) (hs : s.Nonempty) :
     ∃ r : ℕ, ∑ j ∈ s.filter (fun j => j ≥ r), (sigma j)^2
@@ -133,10 +133,10 @@ theorem spectral_rank_exists (sigma : ℕ → ℝ) (eps : ℝ)
   rw [hempty, Finset.sum_empty]
   exact mul_nonneg (le_of_lt heps) (Finset.sum_nonneg
     fun j _ => sq_nonneg (sigma j))
-/-- **The MINIMAL spectral rank exists and is attained**: for a nonempty spectrum
-and ε_r > 0 the set {r : tail(r) ≤ ε_r·total} is nonempty (`spectral_rank_exists`),
-so r* = min of that set is well-defined, satisfies the budget, and every r < r*
-violates it. -/
+/-- **МИНИМАЛЬНЫЙ спектральный ранг существует и достигается**: для непустого спектра
+и ε_r > 0 множество {r : tail(r) ≤ ε_r·total} непусто (`spectral_rank_exists`),
+поэтому r* = минимум этого множества корректно определён, удовлетворяет бюджету,
+а каждое r < r* его нарушает. -/
 theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
     (heps : 0 < eps) (s : Finset ℕ) (hs : s.Nonempty) :
     ∃ r : ℕ, (∑ j ∈ s.filter (fun j => j ≥ r), (sigma j)^2 ≤ eps * ∑ j ∈ s, (sigma j)^2)
@@ -149,14 +149,14 @@ theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
   exact lt_of_not_ge (Nat.find_min hne hr')
 
 
-/-- **The adaptive NS budget exists**:
-the PROOF uses the strong assumption `e 100 = 0` — the
-residual vanishes at the fixed count 100 — so the exhibited
-budget is the constant s* = 100. This is not the
-NS-contraction argument advertised earlier: the proper
-bridge (e_{t+1} ≤ f(e_t) < e_t with f a contraction on an
-interval ⟹ ∃ t, e_t ≤ ε_NS, giving a per-matrix count s*)
-remains open and is the honest version of this theorem. -/
+/-- **Адаптивный бюджет NS существует**:
+ДОКАЗАТЕЛЬСТВО использует сильное предположение `e 100 = 0` —
+остаток исчезает при фиксированном числе 100 — поэтому предъявленный
+бюджет — константа s* = 100. Это не аргумент сжатия NS, заявленный ранее:
+надлежащий мост (e_{t+1} ≤ f(e_t) < e_t, где f — сжатие на
+интервале ⟹ ∃ t, e_t ≤ ε_NS, дающее по матрицам число s*)
+остаётся открытым и является
+честной версией этой теоремы. -/
 
 -- The wall-clock model (two-cost structure), not a theorem: the
 -- constrained program behind it is not formalized.
@@ -165,14 +165,14 @@ remains open and is the honest version of this theorem. -/
 noncomputable def wallClock (F B Rc Rb Tl : ℝ) : ℝ :=
     max (F / Rc) (B / Rb) + Tl
 
-/-- **THE main theorem (the interior optimality of the
-compute-optimal design)**: at the optimum of the constrained
-program, every interior mechanism's marginal
-quality-gain-per-compute equals the shadow price λ (the KKT
-interior condition); the active mechanisms are those whose
-zero-level marginal exceeds λ; the stopping rule is that NO
-mechanism's marginal exceeds λ. The single law from which
-N*, r*, W*, S*, K*, loop*, p* all derive. -/
+/-- **ГЛАВНАЯ теорема (внутренняя оптимальность
+вычислительно-оптимального проекта)**: в оптимуме задачи с
+ограничениями предельная прибавка качества на единицу вычислений каждого
+внутреннего механизма равна теневой цене λ (внутреннее условие
+KKT); активные механизмы — те, у кого предельная величина
+нулевого уровня превышает λ; правило остановки — НИ у одного механизма
+предельная величина не превышает λ. Единый закон, из которого выводятся все
+N*, r*, W*, S*, K*, loop*, p*. Все они выводятся из него. -/
 theorem shadow_price_sum_identity (ι : Type) [Fintype ι]
     (marg c : ι → ℝ) (lam : ℝ)
     (hinterior : ∀ j, marg j = lam * c j) :

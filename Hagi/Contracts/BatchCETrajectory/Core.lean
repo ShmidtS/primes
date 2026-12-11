@@ -98,7 +98,7 @@ theorem guardedBatchCEPath_succ_eq_or
     subst action
     rw [hstep, guardedBatchParetoProblem_step_one]
 
-/-- Generic guarded successors do not increase actual supplied-batch mean CE. -/
+/-- Родовые охраняемые преемники не увеличивают фактическое среднее CE поданного батча. -/
 theorem guardedBatchCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -117,7 +117,7 @@ theorem guardedBatchCEPath_succ_le
   · rw [hupdate]
     exact batchCEObjective_guardedBatchTrainStep_le X y inputFor _
 
-/-- Actual supplied-batch mean CE is antitone along every generic guarded path. -/
+/-- Фактическое среднее CE поданного батча антитонно вдоль каждого родового охраняемого пути. -/
 theorem guardedBatchCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -181,7 +181,7 @@ theorem guardedBatchSampleCEPath_succ_le
   · rw [hupdate]
     exact batchSampleCE_guardedBatchTrainStep_le X y inputFor _ b
 
-/-- Every real supplied-batch component is antitone along the generic path. -/
+/-- Каждый реальный компонент поданного батча антитонен вдоль родового пути. -/
 theorem guardedBatchSampleCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ)
@@ -212,7 +212,7 @@ theorem guardedBatchSampleCEPath_tendsto_ciInf
     (guardedBatchSampleCEPath_antitone X y inputFor δ M C h0 S0 b)
     (fun _ => batchSampleCE_nonneg X y b _)
 
-/-- Nonnegative actual mean CE gives the generic controller value bound zero. -/
+/-- Неотрицательное фактическое среднее CE даёт нулевую оценку значения родового контроллера. -/
 theorem guardedBatchCEProblem_value_le_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -398,7 +398,7 @@ theorem guardedBatchCEPath_eventually_succ_eq
     (fun S => guardedBatchParetoProblem_step_zero X y inputFor S) 0
     (fun _ => guardedBatchCEProblem_value_le_zero X y inputFor _)
 
-/-- The generic guarded path eventually equals one of its own full states. -/
+/-- Родовой охраняемый путь в конце концов равен одному из своих полных состояний. -/
 theorem guardedBatchCEPath_eventually_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (δ : ℝ) (hδ : 0 < δ)
@@ -496,7 +496,7 @@ theorem batchCEPath_succ_le
   guardedBatchCEPath_succ_le X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- The actual mean batch CE is antitone along the guarded path. -/
+/-- Фактическое среднее CE батча антитонно вдоль охраняемого пути. -/
 theorem batchCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -509,7 +509,7 @@ theorem batchCEPath_antitone
   guardedBatchCEPath_antitone X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0
 
-/-- Actual mean CE converges to its conditional infimum for every batch size. -/
+/-- Фактическое среднее CE сходится к своему условному инфимуму при любом размере батча. -/
 theorem batchCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -525,7 +525,7 @@ theorem batchCEPath_tendsto_ciInf
   guardedBatchCEPath_tendsto_ciInf X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0
 
-/-- The empty-batch path objective has the raw zero convention at all times. -/
+/-- Целевая функция пути пустого батча следует соглашению о сыром нуле во все моменты. -/
 theorem batchCEPath_empty
     (X : Fin 0 → Matrix V (Fin n) ℝ) (y : Fin 0 → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -538,7 +538,7 @@ theorem batchCEPath_empty
   guardedBatchCEPath_empty X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- Each actual sample CE does not increase at a scaled guarded successor. -/
+/-- CE каждой реальной выборки не возрастает на масштабированном охраняемом преемнике. -/
 theorem batchSampleCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -554,7 +554,7 @@ theorem batchSampleCEPath_succ_le
   guardedBatchSampleCEPath_succ_le X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 b i
 
-/-- Every real batch component is individually antitone along the path. -/
+/-- Каждый реальный компонент батча антитонен вдоль пути по отдельности. -/
 theorem batchSampleCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -567,7 +567,7 @@ theorem batchSampleCEPath_antitone
   guardedBatchSampleCEPath_antitone X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 b
 
-/-- Every real batch component converges to its own conditional infimum. -/
+/-- Каждый реальный компонент батча сходится к своему условному инфимуму. -/
 theorem batchSampleCEPath_tendsto_ciInf
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -583,7 +583,7 @@ theorem batchSampleCEPath_tendsto_ciInf
   guardedBatchSampleCEPath_tendsto_ciInf X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ M C h0 S0 b
 
-/-- Nonnegative mean CE gives the batch controller an intrinsic value bound. -/
+/-- Неотрицательное среднее CE даёт контроллеру батча внутреннюю оценку значения. -/
 theorem batchCEProblem_value_le_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (S : TrainState n a r c k) :
@@ -638,7 +638,7 @@ theorem batchCEPath_flops_succ
     (fun S => batchTrainInput X y S opCost opRisk write) opCost (fun _ => rfl)
     δ hδ M C h0 S0 i
 
-/-- Exact declared-ledger telescope for accepted positive-gain batch steps. -/
+/-- Точный телескоп объявленного ledger для принятых батчевых шагов с положительным выигрышем. -/
 theorem batchCEPath_flops_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -669,7 +669,7 @@ theorem batchCEPath_flops_le
     (fun S => batchTrainInput X y S opCost opRisk write) opCost (fun _ => rfl)
     δ hδ M C h0 S0 T hcost
 
-/-- Eventually every positive-threshold batch successor is stationary. -/
+/-- В конце концов каждый преемник батча с положительным порогом стационарен. -/
 theorem batchCEPath_eventually_succ_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -684,7 +684,7 @@ theorem batchCEPath_eventually_succ_eq
   guardedBatchCEPath_eventually_succ_eq X y
     (fun S => batchTrainInput X y S opCost opRisk write) δ hδ M C h0 S0
 
-/-- The positive-threshold batch path eventually equals one of its own states. -/
+/-- Путь батча с положительным порогом в конце концов равен одному из своих состояний. -/
 theorem batchCEPath_eventually_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -759,7 +759,7 @@ theorem minimumNormBatchCEPath_succ_eq_or
   guardedBatchCEPath_succ_eq_or X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- Actual mean CE does not increase at a minimum-norm guarded successor. -/
+/-- Фактическое среднее CE не возрастает на охраняемом преемнике минимальной нормы. -/
 theorem minimumNormBatchCEPath_succ_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -775,7 +775,7 @@ theorem minimumNormBatchCEPath_succ_le
   guardedBatchCEPath_succ_le X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 i
 
-/-- Actual mean batch CE is antitone along the minimum-norm guarded path. -/
+/-- Фактическое среднее CE батча антитонно вдоль охраняемого пути минимальной нормы. -/
 theorem minimumNormBatchCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -805,7 +805,7 @@ theorem minimumNormBatchCEPath_tendsto_ciInf
   guardedBatchCEPath_tendsto_ciInf X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0
 
-/-- The minimum-norm empty-batch path retains the raw zero-mean convention. -/
+/-- Путь пустого батча минимальной нормы сохраняет соглашение о сыром нулевом среднем. -/
 theorem minimumNormBatchCEPath_empty
     (X : Fin 0 → Matrix V (Fin n) ℝ) (y : Fin 0 → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -835,7 +835,7 @@ theorem minimumNormBatchSampleCEPath_succ_le
   guardedBatchSampleCEPath_succ_le X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 b i
 
-/-- Every real batch component is antitone along the minimum-norm path. -/
+/-- Каждый реальный компонент батча антитонен вдоль пути минимальной нормы. -/
 theorem minimumNormBatchSampleCEPath_antitone
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ)
@@ -865,7 +865,7 @@ theorem minimumNormBatchSampleCEPath_tendsto_ciInf
   guardedBatchSampleCEPath_tendsto_ciInf X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) δ M C h0 S0 b
 
-/-- Nonnegative mean CE bounds the minimum-norm controller value by zero. -/
+/-- Неотрицательное среднее CE ограничивает значение контроллера минимальной нормы нулём. -/
 alias minimumNormBatchCEProblem_value_le_zero :=
   Hagi.Contracts.BudgetedBatchCE.minimumNormBatchParetoProblem_value_nonpos
 
@@ -917,7 +917,7 @@ theorem minimumNormBatchCEPath_flops_succ
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
     opCost (fun _ => rfl) δ hδ M C h0 S0 i
 
-/-- Exact accepted-step-only declared-cost telescope for the minimum-norm path. -/
+/-- Точный телескоп объявленной стоимости для минимальной нормы по принятым шагам. -/
 theorem minimumNormBatchCEPath_flops_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)
@@ -948,7 +948,7 @@ theorem minimumNormBatchCEPath_flops_le
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
     opCost (fun _ => rfl) δ hδ M C h0 S0 T hcost
 
-/-- Eventually every positive-threshold minimum-norm successor is stationary. -/
+/-- В конце концов каждый преемник минимальной нормы с положительным порогом стационарен. -/
 theorem minimumNormBatchCEPath_eventually_succ_eq
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (δ : ℝ) (hδ : 0 < δ)

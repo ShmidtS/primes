@@ -53,26 +53,26 @@ namespace Hagi.Pretraining
 
 open Finset
 
-/-- Sign of a Bool: the Rademacher coordinate. -/
+/-- Знак Bool: координата Радемахера. -/
 def signR (b : Bool) : ℝ := if b then 1 else -1
 
-/-- The Rademacher hypercube over d coordinates. -/
+/-- Гиперкуб Радемахера над d координатами. -/
 abbrev HC (d : ℕ) := Fin d → Bool
 
 /-- Hypercube cardinality. -/
 lemma hcCard (d : ℕ) : (Finset.univ : Finset (HC d)).card = 2 ^ d := by
   simp [HC, Fintype.card_pi]
 
-/-- The hypercube average. -/
+/-- Среднее по гиперкубу. -/
 noncomputable def hcAvg (d : ℕ) (φ : HC d → ℝ) : ℝ :=
   (∑ u ∈ (Finset.univ : Finset (HC d)), φ u) / 2 ^ d
 
-/-- Factorized sums over the hypercube: the pi-Fubini lemma. -/
+/-- Факторизованные суммы по гиперкубу: лемма пи-Фубини. -/
 lemma hcFactorized (d : ℕ) (g : Fin d → Bool → ℝ) :
     ∑ u : HC d, ∏ l, g l (u l) = ∏ l, (∑ b : Bool, g l b) :=
   (Fintype.prod_sum g).symm
 
-/-- The delta lemma: E[u i * u j] = δ_ij on the hypercube. -/
+/-- Лемма дельты: E[u i * u j] = δ_ij на гиперкубе. -/
 lemma hcDelta (d : ℕ) (i j : Fin d) :
     hcAvg d (fun u => signR (u i) * signR (u j))
       = if i = j then 1 else 0 := by
@@ -127,7 +127,7 @@ def quadf (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) : ℝ :=
   ∑ i, ∑ j, A i j * x i * x j + ∑ i, b i * x i
 
-/-- The true gradient of the quadratic model. -/
+/-- Истинный градиент квадратичной модели. -/
 def quadfGrad (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
     (x : Fin d → ℝ) : Fin d → ℝ := fun i =>
   ∑ k, (A k i + A i k) * x k + b i
@@ -139,7 +139,7 @@ noncomputable def esEst (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d �
   ((quadf d A b (fun l => x l + σ * signR (u l))
     - quadf d A b (fun l => x l - σ * signR (u l))) / (2 * σ)) * signR (u i)
 
-/-- Per-pair expansion: (a+c)(b+d) − (a−c)(b−d) = 2(ad+bc). -/
+/-- Попарное разложение: (a+c)(b+d) − (a−c)(b−d) = 2(ad+bc). -/
 lemma crossDiff (a b c e : ℝ) :
     (a + c) * (b + e) - (a - c) * (b - e) = 2 * (a * e + c * b) := by ring
 
@@ -504,7 +504,7 @@ namespace Hagi.Pretraining
 
 open Finset Fin
 
-/-! ### The scalar 1/K law -/
+/-! ### Скалярный закон 1/K -/
 
 /-- Полный (ненормированный) второй момент суммы по батчу
 центрированного поля по K-кратному произведению гиперкубов:
@@ -723,9 +723,9 @@ theorem dustVarK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
   intro i _
   field_simp
 
-/-! ### The uniform product measure on the K-fold hypercube -/
+/-! ### Равномерная мера произведения на K-кратном гиперкубе -/
 
-/-- The uniform weight on the K-fold product hypercube. -/
+/-- Равномерный вес на K-кратном гиперкубе-произведении. -/
 noncomputable def prodQ (d K : ℕ) (τ : Fin K → HC d) : ℝ :=
   1 / ((2:ℝ) ^ d) ^ K
 
@@ -782,7 +782,7 @@ estimator
 статистические гипотезы: центрированность и попарную
 некоррелированность полей градиента по семплам. Для оценщика нулевого порядка
 Dust на квадратичной модели соответствующие части — ТЕОРЕМЫ:
-relevant pieces are THEOREMS:
+соответствующие части — ТЕОРЕМЫ:
 
 * `pairQ_isProb`/`pairQ_nonneg`: равномерная парная мера —
      вероятность.
@@ -805,10 +805,10 @@ namespace Hagi.Pretraining
 
 open Finset
 
-/-- The uniform measure on draw pairs. -/
+/-- Равномерная мера на парах розыгрышей. -/
 noncomputable def pairQ (d : ℕ) : HC d × HC d → ℝ := fun _ => 1 / (2 ^ d * 2 ^ d)
 
-/-- The pair measure sums to one. -/
+/-- Мера пар суммируется в единицу. -/
 theorem pairQ_isProb (d : ℕ) : ∑ p : HC d × HC d, pairQ d p = 1 := by
   simp only [pairQ, Finset.sum_const, smul_eq_mul]
   rw [show ((Finset.univ : Finset (HC d × HC d))).card = 2 ^ d * 2 ^ d from by
@@ -816,7 +816,7 @@ theorem pairQ_isProb (d : ℕ) : ∑ p : HC d × HC d, pairQ d p = 1 := by
   norm_num
   field_simp
 
-/-- PairQ is nonnegative. -/
+/-- PairQ неотрицательна. -/
 theorem pairQ_nonneg (d : ℕ) : ∀ p, 0 ≤ pairQ d p := by
   intro p
   unfold pairQ
@@ -913,10 +913,10 @@ namespace Hagi.Pretraining
 
 open Finset
 
-/-- The dotProduct norm. -/
+/-- Норма dotProduct. -/
 noncomputable def Nrm {n : ℕ} (v : Fin n → ℝ) : ℝ := Real.sqrt (v ⬝ᵥ v)
 
-/-- Cauchy–Schwarz in norm form. -/
+/-- Коши–Буняковский в форме норм. -/
 theorem absDot_le {n : ℕ} (a b : Fin n → ℝ) :
     |a ⬝ᵥ b| ≤ Nrm a * Nrm b := by
   have h : (a ⬝ᵥ b) ^ 2 ≤ (a ⬝ᵥ a) * (b ⬝ᵥ b) := Architecture.dotCS a b
@@ -929,7 +929,7 @@ theorem absDot_le {n : ℕ} (a b : Fin n → ℝ) :
   rw [Real.sqrt_mul haa]
   rfl
 
-/-- The triangle inequality for the dotProduct norm. -/
+/-- Неравенство треугольника для нормы dotProduct. -/
 theorem nrmTriangle {n : ℕ} (a b : Fin n → ℝ) :
     Nrm (a + b) ≤ Nrm a + Nrm b := by
   have haa : 0 ≤ a ⬝ᵥ a := Finset.sum_nonneg fun i _ => mul_self_nonneg _
@@ -1318,12 +1318,12 @@ namespace Hagi.Pretraining
 open MeasureTheory ProbabilityTheory InnerProductSpace
 open scoped ENNReal
 
-/-- The fair Bernoulli measure on the two Boolean outcomes. -/
+/-- Справедливая мера Бернулли на двух булевых исходах. -/
 noncomputable def fairBoolMeasure : Measure Bool :=
   ProbabilityTheory.bernoulliMeasure true false
     ⟨1 / 2, by norm_num [unitInterval]⟩
 
-/-- The independent fair Bernoulli product on `HC m`. -/
+/-- Независимое произведение справедливых Бернулли на `HC m`. -/
 noncomputable def rademacherLaw (m : ℕ) : Measure (HC m) :=
   Measure.pi (fun _ : Fin m => fairBoolMeasure)
 
@@ -1337,7 +1337,7 @@ instance rademacherLaw_isProbabilityMeasure (m : ℕ) :
   unfold rademacherLaw
   infer_instance
 
-/-- Coordinate noise for an expert with vector `u i`. -/
+/-- Координатный шум для эксперта с вектором `u i`. -/
 def rademacherNoise {K X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (u : K → X) (i : K)
     (j : Fin m) (ω : HC m) : X :=
@@ -1359,7 +1359,7 @@ theorem rademacher_projection_measurable {K X : Type*}
     (signR_measurable.comp (measurable_pi_apply j)).mul_const _
   simpa only [rademacherNoise, real_inner_smul_left] using h
 
-/-- Each fair sign has exact zero expectation. -/
+/-- Каждый справедливый знак имеет точное нулевое ожидание. -/
 theorem rademacher_expect_sign (j : Fin m) :
     ∫ ω : HC m, signR (ω j) ∂rademacherLaw m = 0 := by
   calc
@@ -1372,7 +1372,7 @@ theorem rademacher_expect_sign (j : Fin m) :
       rw [fairBoolMeasure, ProbabilityTheory.integral_bernoulliMeasure]
       norm_num [signR]
 
-/-- Projection has exact zero mean for every expert and direction. -/
+/-- Проекция имеет точный нулевой средний для каждого эксперта и направления. -/
 theorem rademacher_projection_mean {K X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (u : K → X) (d : X) (i : K) (j : Fin m) :
     ∫ ω, ⟪rademacherNoise u i j ω, d⟫_ℝ ∂rademacherLaw m = 0 := by
@@ -1399,7 +1399,7 @@ theorem rademacher_projection_independent {K X : Type*}
   simpa only [Function.comp_def, rademacherNoise, real_inner_smul_left]
     using hcomp
 
-/-- Unit directions give the exact noise bound `σ = 1`. -/
+/-- Единичные направления дают точную оценку шума `σ = 1`. -/
 theorem rademacherNoise_norm_le_one {K X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (u : K → X) (hu : ∀ i, ‖u i‖ = 1)
     (i : K) (j : Fin m) (ω : HC m) :

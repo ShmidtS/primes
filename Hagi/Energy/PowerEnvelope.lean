@@ -4,22 +4,22 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 
 /-!
-# PowerEnvelope — energy-optimal clock frequency under `P ∝ f²` throttling
+# PowerEnvelope — энергетически оптимальная тактовая частота при троттлинге `P ∝ f²`
 
-`Hagi.Energy.Landauer` prices a write in bits. At the die level a dynamic cost
-appears: dynamic power `α C f²` plus static power `P_s` paid for `1/f` per op:
-
+`Hagi.Energy.Landauer` оценивает запись в битах. На уровне кристалла возникает
+динамическая стоимость: динамическая мощность `α C f²` плюс статическая `P_s`,
+платимая как `1/f` на операцию:
   E(f) = α C f + P_s / f,   f > 0
 
-By AM-GM `E(f) ≥ 2 √ (α C P_s)`, with equality iff `f = √P_s / √(α C)`.
+По АМ-ГМ `E(f) ≥ 2 √ (α C P_s)`, равенство тогда и только тогда, когда `f = √P_s / √(α C)`.
 -/
 
 namespace Hagi.Energy.PowerEnvelope
 
-/-- Energy per op: dynamic `α C f` plus static `P_s / f`. -/
+/-- Энергия на операцию: динамическая `α C f` плюс статическая `P_s / f`. -/
 noncomputable def opEnergy (α C Ps f : ℝ) : ℝ := α * C * f + Ps / f
 
-/-- Key identity: `E(f) = 2 √(αC P_s) + (√(αC) f − √P_s)² / f`. -/
+/-- Ключевое тождество: `E(f) = 2 √(αC P_s) + (√(αC) f − √P_s)² / f`. -/
 theorem opEnergy_eq_add_sq_div (α C Ps f : ℝ) (hC : 0 < α * C) (hPs : 0 < Ps) (hf : 0 < f) :
     opEnergy α C Ps f =
       2 * Real.sqrt (α * C * Ps) + (Real.sqrt (α * C) * f - Real.sqrt Ps) ^ 2 / f := by
@@ -31,14 +31,14 @@ theorem opEnergy_eq_add_sq_div (α C Ps f : ℝ) (hC : 0 < α * C) (hPs : 0 < Ps
   field_simp
   nlinarith
 
-/-- **Lower envelope (AM-GM)**: `E(f) ≥ 2 √ (αC P_s)` for all `f > 0`. -/
+/-- **Нижняя огибающая (АМ-ГМ)**: `E(f) ≥ 2 √ (αC P_s)` для всех `f > 0`. -/
 theorem opEnergy_ge_two_sqrt (α C Ps f : ℝ) (hC : 0 < α * C) (hPs : 0 < Ps) (hf : 0 < f) :
     2 * Real.sqrt (α * C * Ps) ≤ opEnergy α C Ps f := by
   rw [opEnergy_eq_add_sq_div α C Ps f hC hPs hf]
   have : 0 ≤ (Real.sqrt (α * C) * f - Real.sqrt Ps) ^ 2 / f := div_nonneg (sq_nonneg _) (le_of_lt hf)
   linarith
 
-/-- **The optimum is attained** at `f* = √P_s / √(αC)`. -/
+/-- **Оптимум достигается** в точке `f* = √P_s / √(αC)`. -/
 theorem opEnergy_eq_two_sqrt_at_opt (α C Ps : ℝ) (hC : 0 < α * C) (hPs : 0 < Ps) :
     opEnergy α C Ps (Real.sqrt Ps / Real.sqrt (α * C)) = 2 * Real.sqrt (α * C * Ps) := by
   have hf : 0 < Real.sqrt Ps / Real.sqrt (α * C) := by positivity
@@ -48,7 +48,7 @@ theorem opEnergy_eq_two_sqrt_at_opt (α C Ps : ℝ) (hC : 0 < α * C) (hPs : 0 <
   rw [hcancel]
   simp
 
-/-- **Uniqueness of the optimum**: equality iff `f = √P_s / √(αC)`. -/
+/-- **Единственность оптимума**: равенство тогда и только тогда, когда `f = √P_s / √(αC)`. -/
 theorem opEnergy_eq_two_sqrt_iff (α C Ps f : ℝ) (hC : 0 < α * C) (hPs : 0 < Ps) (hf : 0 < f) :
     opEnergy α C Ps f = 2 * Real.sqrt (α * C * Ps) ↔ f = Real.sqrt Ps / Real.sqrt (α * C) := by
   rw [opEnergy_eq_add_sq_div α C Ps f hC hPs hf]

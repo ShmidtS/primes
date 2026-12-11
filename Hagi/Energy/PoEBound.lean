@@ -5,74 +5,74 @@ import Hagi.Math.Info.InfoCore
 import Hagi.Math.Foundations.Hoeffding
 
 set_option linter.style.header false
-/-!
-# PoE logZ second-order stability — the sharp per-expert (1/8)·ΣwR² law
+/-! # Устойчивость PoE logZ во втором порядке — точный закон (1/8)·ΣwR² на эксперта
 
-For the product-of-experts normalizer
+Для нормировщика произведения экспертов
 
 `Z_w = Σ_v exp(Σ_i w_i·z_{i,v})`
 
-(= the geometric-pool partition function of `geometric_pool_identity`,
-with per-expert normalizers `Z_i = Σ_v exp(z_{i,v})`), the
-"fast-inference" approximation is the LINEAR-pool normalizer
+(= статистическая сумма геометрического пула из `geometric_pool_identity`, с нормировщиками
+экспертов `Z_i = Σ_v exp(z_{i,v})`) приближение «быстрого вывода» — это нормировщик ЛИНЕЙНОГО пула
 
-`Z_approx = Π_i Z_i^{w_i}`  (log Z_approx = Σ_i w_i·log Z_i),
+`Z_approx = Π_i Z_i^{w_i}` (log Z_approx = Σ_i w_i·log Z_i),
 
-which needs only softmax-speed arithmetic. This module certifies the
-approximation by the sharp second-order law
+требующий лишь арифметики скорости softmax. Этот модуль сертифицирует приближение точным законом
+второго порядка
 
 `|log Z_w − log Z_approx| ≤ (1/8)·Σ_i w_i·(R_i)²`,
 
-where `R_i` dominates the range of expert i's centered deviation
-from the pooled mean `μ = Σ_l w_l·z_l`: `∀ u v, (z i u − μ u) − (z i v − μ v) ≤ R i`
-(`poe_logZ_second_order`).
+где `R_i` доминирует над размахом центрированного отклонения эксперта i от усреднённого среднего
+`μ = Σ_l w_l·z_l`: `∀ u v, (z i u − μ u) − (z i v − μ v) ≤ R i` (`poe_logZ_second_order`).
 
-**The route** (three pillars, no Hessian machinery):
+**Маршрут** (три столпа, без аппарата Гессе):
 
-1. **Hoeffding's lemma, finite form** (`mgf_hoeffding_ab`,
-   `mgf_hoeffding`): for a probability vector `q` and `h` with
-   range ≤ D, `log E_q[e^h] ≤ E_q[h] + D²/8`. Proof: the chord
-   bound of exp (convexity on [a,b] — the route) reduces to
-   the two-point Bernoulli MGF `1 − θ + θ·e^s ≤ e^{θs + s²/8}`
-   (`bern_mgf_bound`), proven by calculus: F(s) = θs + s²/8 −
-   log(1−θ+θeˢ) has F(0) = F'(0) = 0 and slope monotone by the
-    Bernoulli-variance bound ρ(1−ρ) ≤ ¼. This is the
-    transcendental (b−a)²/8 step absent from Mathlib, in the direction
-    needed here.
-2. **Log-sum-exp deviation bounds** (`lse_shift_lower`,
-   `lse_shift_upper`): the deviation of lse from `x` to y is
-   `log E_{σ(x)}[e^{y−x}]`; pillar 1 gives the upper second-order
-   bound, exp-Jensen the lower (supporting-hyperplane) bound.
-3. **The assembly** (`poe_logZ_second_order`): per-expert
-   `lse_shift_upper` at x:= μ (the POOLED MEAN), y:= z i, then
-   weight by w i and sum — the linear terms cancel EXACTLY
-   (after the sum swap each is σ(μ)_v · Σ_i w_i(z_i v − μ v) =
-   σ(μ)_v · 0, the centering identity `sum_w_center`). The gap's
-   sign is `lse_shift_lower` (Jensen at the center via
-   `weighted_center_le`).
+1. **Лемма Хёфдинга, конечная форма** (`mgf_hoeffding_ab`, `mgf_hoeffding`): для вероятностного
+вектора `q` и `h` с размахом ≤ D `log E_q[e^h] ≤ E_q[h] + D²/8`. Доказательство: оценка хордой для
+exp (выпуклость на [a,b] — маршрут) сводится к двухточечной MGF Бернулли
+`1 − θ + θ·e^s ≤ e^{θs + s²/8}` (`bern_mgf_bound`), доказанной анализом: F(s) = θs + s²/8 −
+log(1−θ+θeˢ) имеет F(0) = F'(0) = 0 и монотонный наклон по оценке бернуллиевской дисперсии ρ(1−ρ) ≤
+¼. Это трансцендентный шаг (b−a)²/8, отсутствующий в Mathlib, в нужном здесь направлении.
 
-**Why the PER-EXPERT range form, not a pairwise law.** A claimed
-pairwise law `|·| ≤ (1/8)·Σ_{i,j} w_i w_j D_{ij}²` with D the
-pairwise logit diameter. That form is FALSE — counterexample
-z₁ = (1,−1), z₂ = (0,0), w = (½,½): the true gap is
-½·log[cosh(1)/cosh²(½)] ≈ 0.0968 > ⅛·ΣΣ w w D² = 0.0625. The
-sharp law is the PER-EXPERT range form above (constant 1/8,
-asymptotically tight: z₁ = (A,−A), z₂ = (−A,A), equal weights,
-R = 2A gives gap = log cosh A ~ A²/2 = R²/8). Under a pairwise
-diameter hypothesis the provable constant is ½
-(`poe_logZ_pairwise`, via R i:= 2·Σ_j w_j D_ij and the weighted
-Cauchy–Schwarz `weighted_var_bound`). The M²/8 per-token
-form holds as `poe_softmax_speed` — when each expert's spread
-around μ is ≤ M (the K = 2 case has μ = the midpoint, recovering
-the pairwise statement).
+2. **Оценки отклонения log-sum-exp** (`lse_shift_lower`, `lse_shift_upper`): отклонение lse от `x` к
+y равно `log E_{σ(x)}[e^{y−x}]`; столп 1 даёт верхнюю оценку второго порядка, exp-Йенсен — нижнюю
+(оценку опорной гиперплоскости).
 
-**Runtime prescription** (`poe_softmax_speed`,
-`poe_sequence_speed`): with per-token centered range ≤ M_t, the
-per-token normalizer error of softmax-speed PoE pooling is ≤
-M_t²/8 — compute pooled mean logits plus the correction, no
-long-exponent products; the full-sequence product composes by
-summing per-token gaps: total error ≤ (1/8)·Σ_t M_t² (no
-cross-token cancellation claimed).
+3. **Сборка** (`poe_logZ_second_order`): `lse_shift_upper` для каждого эксперта при x:= μ
+(УСРЕДНЁННОЕ СРЕДНЕЕ), y:= z i, затем взвешивание на w i и суммирование — линейные члены сокращаются
+В ТОЧНОСТИ (после перестановки суммирования каждый равен σ(μ)_v · Σ_i w_i(z_i v − μ v) = σ(μ)_v · 0,
+тождество центрирования `sum_w_center`). Знак разрыва даёт `lse_shift_lower` (Йенсен в центре через
+`weighted_center_le`).
+
+**Почему форма с размахом на эксперта, а не попарный закон.** Утверждался попарный закон
+`|·| ≤ (1/8)·Σ_{i,j} w_i w_j D_{ij}²` с D — попарным диаметром логитов. Эта форма ЛОЖНА —
+контрпример z₁ = (1,−1), z₂ = (0,0), w = (½,½): истинный разрыв равен ½·log[cosh(1)/cosh²(½)] ≈
+0.0968 > ⅛·ΣΣ w w D² = 0.0625. Точный закон — форма с размахом на эксперта выше (константа 1/8,
+асимптотически точная: z₁ = (A,−A), z₂ = (−A,A), равные веса, R = 2A дают разрыв = log cosh A ~ A²/2
+= R²/8). При попарной гипотезе о диаметре доказуемая константа равна ½ (`poe_logZ_pairwise`, через R
+i:= 2·Σ_j w_j D_ij и взвешенный Коши–Буняковского `weighted_var_bound`). Форма M²/8 на токен верна
+как `poe_softmax_speed` — когда разброс каждого эксперта вокруг μ ≤ M (случай K = 2 имеет μ =
+середина, что восстанавливает попарное утверждение).
+
+**Предписание для исполнения** (`poe_softmax_speed`, `poe_sequence_speed`): при центрированном
+размахе на токен ≤ M_t ошибка нормировщика на токен у пула PoE со скоростью softmax ≤ M_t²/8 —
+вычислять логиты усреднённого среднего плюс поправку, без произведений длинных экспонент;
+произведение по всей последовательности компонуется сложением разрывов по токенам: полная ошибка ≤
+(1/8)·Σ_t M_t² (никакого сокращения между токенами не утверждается).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 -/
@@ -81,16 +81,16 @@ open Finset Real
 
 namespace Hagi.Energy
 
-/-! ## (Hoeffding pillars delegated to Foundations.Hoeffding) -/
+/-! ## (Столпы Хёфдинга делегированы в Foundations.Hoeffding) -/
 
-/-! ## Pillar 2: the log-sum-exp deviation bounds -/
+/-! ## Столп 2: оценки отклонения log-sum-exp -/
 
-/-- The softmax of the logits `x` over a finite vocabulary:
-a bridge alias of `Hagi.Prelude.softDef` (see `smax_eq_softDef`). -/
+/-- Softmax логитов `x` по конечному словарю: мост-псевдоним `Hagi.Prelude.softDef` (см.
+`smax_eq_softDef`). -/
 noncomputable def smax {V : Type} [Fintype V] (x : V → ℝ) : V → ℝ :=
   Hagi.Prelude.softDef x
 
-/-- Bridge: `smax` is definitionally `Hagi.Prelude.softDef`. -/
+/-- Мост: `smax` по определению есть `Hagi.Prelude.softDef`. -/
 theorem smax_eq_softDef {V : Type} [Fintype V] (x : V → ℝ) :
     smax x = Hagi.Prelude.softDef x := rfl
 
@@ -127,9 +127,9 @@ theorem sum_smax_exp {V : Type} [Fintype V] [Nonempty V] {x : V → ℝ}
     rw [← Real.exp_add]
   rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.sum_div]
 
-/-- **The supporting-hyperplane (first-order) bound for lse**:
-`lse(x) + ⟨σ(x), y − x⟩ ≤ lse(y)` — exp-Jensen in the softmax
-measure of `x`. -/
+/-- **Оценка опорной гиперплоскости (первого порядка) для lse**: `lse(x) + ⟨σ(x), y − x⟩ ≤ lse(y)` —
+exp-Йенсен в мере softmax `x`.
+ -/
 theorem lse_shift_lower {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ) :
     Real.log (∑ v, Real.exp (x v)) + ∑ v, smax x v * (y v - x v)
       ≤ Real.log (∑ v, Real.exp (y v)) := by
@@ -155,9 +155,9 @@ theorem lse_shift_lower {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ) :
   rw [hexplog] at hlog
   linarith
 
-/-- **The second-order (Hoeffding) bound for lse**: the deviation
-`lse(y) − lse(x)` exceeds the first-order term by at most
-`r²/8` whenever the range of `y − x` is dominated by r. -/
+/-- **Оценка второго порядка (Хёфдинга) для lse**: отклонение `lse(y) − lse(x)` превосходит член
+первого порядка не более чем на `r²/8`, коль скоро размах `y − x` доминируется величиной r.
+ -/
 theorem lse_shift_upper {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ)
     (r : ℝ) (hr : ∀ u v, (y u - x u) - (y v - x v) ≤ r) :
     Real.log (∑ v, Real.exp (y v)) ≤ Real.log (∑ v, Real.exp (x v))
@@ -178,11 +178,11 @@ theorem lse_shift_upper {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ)
   linarith
 
 
-/-! ## Pillar 3: the weighted-center assembly lemma -/
+/-! ## Столп 3: лемма сборки со взвешенным центром -/
 
-/-- If each `c + ⟨q, d x⟩ ≤ F x` and the `d` are centered under
-the weights ρ (`∑ ρ d = 0` pointwise), then `c ≤ ∑ ρ F` — the
-Jensen-at-the-center pattern used twice in the main theorem. -/
+/-- Если каждое `c + ⟨q, d x⟩ ≤ F x` и `d` центрированы по весам ρ (`∑ ρ d = 0` поточечно), то
+`c ≤ ∑ ρ F` — паттерн Йенсена в центре, дважды используемый в основной теореме.
+ -/
 theorem weighted_center_le {X V : Type} [Fintype X] [Fintype V] [Nonempty V]
     (F : X → ℝ) (c : ℝ) (ρ : X → ℝ)
     (hρ0 : ∀ x, 0 ≤ ρ x) (hρ1 : ∑ x, ρ x = 1)
@@ -221,7 +221,7 @@ theorem weighted_center_le {X V : Type} [Fintype X] [Fintype V] [Nonempty V]
   rw [hzero, add_zero] at hsum
   exact hsum
 
-/-! ## The weighted algebra identities -/
+/-! ## Тождества взвешенной алгебры -/
 
 theorem sum_w_center {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → ℝ)
     (hw1 : ∑ i, w i = 1) (v : V) :
@@ -231,43 +231,43 @@ theorem sum_w_center {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → �
   rw [Finset.sum_congr rfl (fun i _ => hsplit i), Finset.sum_sub_distrib,
     ← Finset.sum_mul, hw1, one_mul, sub_self]
 
-/-! ## The main theorem: the sharp per-expert (1/8)·ΣwR² law -/
+/-! ## Основная теорема: точный закон (1/8)·ΣwR² на эксперта -/
 
-/-- ** main theorem: PoE logZ second-order stability, sharp
-per-expert range form.** For logits `z i: V → ℝ` of experts i
-with pool weights `w` (nonnegative, summing to 1), let
+/-- ** Основная теорема: устойчивость PoE logZ во втором порядке, точная форма с размахом на
+эксперта.** Для логитов `z i: V → ℝ` экспертов i с весами пула `w` (неотрицательными, в сумме 1)
+пусть
 
-`Z_w = ∑ v exp(∑ i w i · z i v)` (the geometric-pool / PoE
-partition function of `geometric_pool_identity`) and
+`Z_w = ∑ v exp(∑ i w i · z i v)` (статистическая сумма геометрического пула / PoE из
+`geometric_pool_identity`) и
 
-`Z_approx = ∏ i Z_i^{w i}` with `Z_i = ∑ v exp(z i v)`
-(the linear-pool fast approximation, `log Z_approx =
+`Z_approx = ∏ i Z_i^{w i}` с `Z_i = ∑ v exp(z i v)` (быстрое приближение линейным пулом,
+`log Z_approx =
 ∑ i w i · log Z_i`).
 
-Then the softmax-speed approximation error is bounded by the
-sharp second-order law
+Тогда ошибка приближения со скоростью softmax ограничена точным законом второго порядка
 
 `|log Z_w − log Z_approx| ≤ (1/8)·∑_i w_i·(R i)²`,
 
-where each `R i` dominates the RANGE of the centered deviation
-`z i − μ` around the pooled mean `μ = ∑_l w_l·z_l`:
-`∀ u v, (z i u − μ u) − (z i v − μ v) ≤ R i`.
+где каждый `R i` доминирует над РАЗМАХОМ центрированного отклонения `z i − μ` вокруг усреднённого
+среднего `μ = ∑_l w_l·z_l`: `∀ u v, (z i u − μ u) − (z i v − μ v) ≤ R i`.
 
-Route (deliberately without midpoints — see the module header):
-the per-expert second-order bound `lse_shift_upper` at the POOLED
-MEAN `x:= μ, y:= z i` gives
-`lse(z i) ≤ lse(μ) + ⟨σ(μ), z i − μ⟩ + (R i)²/8`; weighting by
-`w i` and summing, the linear terms cancel EXACTLY — after the
-sum swap, each is `σ(μ)_v · ∑_i w_i (z i v − μ v) = σ(μ)_v · 0`
-by the centering identity (`sum_w_center`). The gap's sign is
-`lse_shift_lower` (Jensen at the center, `weighted_center_le`).
+Маршрут (намеренно без середин — см. заголовок модуля): оценка второго порядка на эксперта
+`lse_shift_upper` в УСРЕДНЁННОМ СРЕДНЕМ `x:= μ, y:= z i` даёт
+`lse(z i) ≤ lse(μ) + ⟨σ(μ), z i − μ⟩ + (R i)²/8`; после взвешивания на `w i` и суммирования линейные
+члены сокращаются В ТОЧНОСТИ — после перестановки суммирования каждый равен
+`σ(μ)_v · ∑_i w_i (z i v − μ v) = σ(μ)_v · 0` по тождеству центрирования (`sum_w_center`). Знак
+разрыва даёт `lse_shift_lower` (Йенсен в центре, `weighted_center_le`).
 
-Sharpness: two experts z₁ = (A,−A), z₂ = (−A,A), equal weights,
-R = 2A: the gap is `log cosh A ~ A²/2 = R²/8` — asymptotically
-tight. NOTE: the pairwise form
-`(1/8)·∑_{ij} w_i w_j D_ij²` is FALSE (see `poe_logZ_pairwise`
-and the module header); the per-expert range form above is the
-correct sharp law, and ½ is the provable pairwise constant. -/
+Точность: два эксперта z₁ = (A,−A), z₂ = (−A,A), равные веса, R = 2A: разрыв равен
+`log cosh A ~ A²/2 = R²/8` — асимптотически точная. ЗАМЕЧАНИЕ: попарная форма
+`(1/8)·∑_{ij} w_i w_j D_ij²` ЛОЖНА (см. `poe_logZ_pairwise` и заголовок модуля); корректный точный
+закон — форма с размахом на эксперта выше, а ½ — доказуемая попарная константа.
+
+
+
+
+
+ -/
 theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
     [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
@@ -354,15 +354,15 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
   rw [abs_of_nonpos (by linarith)]
   linarith
 
-/-! ## Corollaries -/
+/-! ## Следствия -/
 
-/-- **Uniform-range runtime form**: if every expert's centered
-deviation from the pooled mean has range ≤ M, the per-token
-normalizer error of softmax-speed PoE pooling is ≤ M²/8 — compute
-pooled mean logits plus the M²/8 correction, no long-exponent
-products. (Here
-each expert's spread around μ is ≤ M — the K = 2 case has
-μ = the midpoint, recovering the pairwise statement.) -/
+/-- **Форма для исполнения с равномерным размахом**: если центрированное отклонение каждого эксперта
+от усреднённого среднего имеет размах ≤ M, ошибка нормировщика на токен у пула PoE со скоростью
+softmax ≤ M²/8 — вычислять логиты усреднённого среднего плюс поправку M²/8, без произведений длинных
+экспонент. (Здесь разброс каждого эксперта вокруг μ ≤ M — случай K = 2 имеет μ = середина, что
+восстанавливает попарное утверждение.)
+
+ -/
 theorem poe_softmax_speed {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (M : ℝ)
@@ -379,8 +379,8 @@ theorem poe_softmax_speed {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
   have hconv : (1 / 8) * M ^ 2 = M ^ 2 / 8 := by ring
   linarith
 
-/-- The decomposition of the centered deviation into pairwise
-differences: `z i v − μ v = ∑_j w_j (z i v − z j v)`. -/
+/-- Разложение центрированного отклонения в попарные разности:
+`z i v − μ v = ∑_j w_j (z i v − z j v)`. -/
 theorem sum_w_decomp {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → ℝ)
     (hw1 : ∑ i, w i = 1) (i : K) (v : V) :
     ∑ j, w j * (z i v - z j v) = z i v - ∑ l, w l * z l v := by
@@ -389,10 +389,10 @@ theorem sum_w_decomp {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → �
   rw [Finset.sum_congr rfl (fun j _ => hsplit j), Finset.sum_sub_distrib,
     ← Finset.sum_mul, hw1, one_mul]
 
-/-- **Weighted Cauchy–Schwarz / variance bound**: for probability
-weights `w`, `(∑_j w_j d_j)² ≤ ∑_j w_j d_j²`. Route: double-sum
-expansion plus `(d_j − d_k)² ≥ 0` (i.e. 2ab ≤ a² + b²), then the
-weights sum to 1 on each side. -/
+/-- **Взвешенная оценка Коши–Буняковского / дисперсии**: для вероятностных весов `w`
+`(∑_j w_j d_j)² ≤ ∑_j w_j d_j²`. Маршрут: раскрытие двойной суммы плюс `(d_j − d_k)² ≥ 0` (то есть
+2ab ≤ a² + b²), затем веса в сумме дают 1 с каждой стороны.
+ -/
 theorem weighted_var_bound {K : Type} [Fintype K] (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (d : K → ℝ) :
     (∑ j, w j * d j) ^ 2 ≤ ∑ j, w j * (d j) ^ 2 := by
@@ -458,26 +458,26 @@ theorem weighted_var_bound {K : Type} [Fintype K] (w : K → ℝ)
     _ ≤ ∑ j, ∑ k, w j * w k * ((d j) ^ 2 + (d k) ^ 2) / 2 := hsumle
     _ = Q := hfinal
 
-/-- ** pairwise corollary — the honest constant ½.** With
-`D` dominating the pairwise logit diameters
-(`∀ v, |z i v − z j v| ≤ D i j`),
+/-- ** Попарное следствие — честная константа ½.** Если `D` доминирует над попарными диаметрами
+логитов (`∀ v, |z i v − z j v| ≤ D i j`),
 
 `|log Z_w − log Z_approx| ≤ (1/2)·∑_{i,j} w_i w_j·(D_ij)²`.
 
-Route: `R i:= 2·∑_j w_j D_ij` dominates the range of the
-centered deviation via the identity
-`(z i u − μ u) − (z i v − μ v) = ∑_j w_j[(z i u − z j u) − (z i v − z j v)]`
-(each bracket ≤ 2·D_ij by the triangle inequality), then the
-weighted variance bound `weighted_var_bound` absorbs the inner
-square: `(2∑_j w_j D_ij)² ≤ 4∑_j w_j D_ij²`.
+Маршрут: `R i:= 2·∑_j w_j D_ij` доминирует над размахом центрированного отклонения через тождество
+`(z i u − μ u) − (z i v − μ v) = ∑_j w_j[(z i u − z j u) − (z i v − z j v)]` (каждая скобка ≤ 2·D_ij
+по неравенству треугольника), затем взвешенная оценка дисперсии `weighted_var_bound` поглощает
+внутренний квадрат: `(2∑_j w_j D_ij)² ≤ 4∑_j w_j D_ij²`.
 
-**The pairwise 1/8 constant is FALSE**:
-for z₁ = (1,−1), z₂ = (0,0), w = (½,½), the true gap is
-`½·log[cosh(1)/cosh²(½)] ≈ 0.0968` while
-`⅛·∑_{ij} w_i w_j D_ij² = 0.0625` (with D = 1) — the 1/8
-bound FAILS. The sharp law is the per-expert range form
-(`poe_logZ_second_order`, constant 1/8); ½ is the provable
-pairwise constant. -/
+**Попарная константа 1/8 ЛОЖНА**: для z₁ = (1,−1), z₂ = (0,0), w = (½,½) истинный разрыв равен
+`½·log[cosh(1)/cosh²(½)] ≈ 0.0968`, тогда как `⅛·∑_{ij} w_i w_j D_ij² = 0.0625` (при D = 1) — оценка
+1/8 НЕ ВЫПОЛНЯЕТСЯ. Точный закон — форма с размахом на эксперта (`poe_logZ_second_order`, константа
+1/8); ½ — доказуемая попарная константа.
+
+
+
+
+
+ -/
 theorem poe_logZ_pairwise {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
@@ -543,10 +543,10 @@ theorem poe_logZ_pairwise {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
   rw [hsplit, hsplit2]
   exact Finset.sum_le_sum (fun i _ => hterm i)
 
-/-- ** sequence form**: the full-sequence product composes by
-summing per-token gaps — total normalizer error ≤ (1/8)·Σ_t M_t²
-when every token's experts have centered range ≤ M_t. No
-cross-token cancellation is claimed (honest per-token budget). -/
+/-- ** Форма для последовательности**: произведение по всей последовательности компонуется сложением
+разрывов по токенам — полная ошибка нормировщика ≤ (1/8)·Σ_t M_t², когда эксперты каждого токена
+имеют центрированный размах ≤ M_t. Никакого сокращения между токенами не утверждается (честный
+бюджет на токен). -/
 theorem poe_sequence_speed {T V K : Type} [Fintype T] [Fintype V]
     [Nonempty V] [Fintype K]
     (z : T → K → V → ℝ) (w : K → ℝ)

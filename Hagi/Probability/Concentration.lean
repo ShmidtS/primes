@@ -30,7 +30,7 @@ namespace Hagi.Probability
 variable {V : Type} [Fintype V] [Nonempty V]
 
 /-- Одностороннее доверие Хёфдинга [0,1] для хвоста среднего: `concConfidence ε n
-= exp(−2nε²)`, the canonical exponent of `hoeffding_mean_tail`. -/
+= exp(−2nε²)`, каноническая экспонента `hoeffding_mean_tail`. -/
 noncomputable def concConfidence (eps : ℝ) (n : ℕ) : ℝ :=
   Real.exp (-2 * (n : ℝ) * eps ^ 2)
 
@@ -52,7 +52,7 @@ theorem concConfidenceTwoSided_nonneg (eps : ℝ) (n : ℕ) :
     0 ≤ concConfidenceTwoSided eps n :=
   mul_nonneg (by norm_num) (concConfidence_nonneg eps n)
 
-/-- Radius nonnegativity (the square root is always nonnegative). -/
+/-- Неотрицательность радиуса (квадратный корень всегда неотрицателен). -/
 theorem concRadius_nonneg (delta : ℝ) (n : ℕ) : 0 ≤ concRadius delta n := by
   unfold concRadius
   exact Real.sqrt_nonneg _
@@ -87,7 +87,7 @@ theorem concConfidence_lt_one {eps : ℝ} {n : ℕ} (heps : 0 < eps)
   have hpos : (0:ℝ) < 2 * (n : ℝ) * eps ^ 2 := by positivity
   linarith
 
-/-! ## Canonical theorem chain via the API -/
+/-! ## Каноническая цепочка теорем через единый API -/
 
 /-- `hoeffding_mean_tail` через единый API: канонический хвост среднего
 `P(μ̂ − μ ≥ ε) ≤ concConfidence ε n`. -/
@@ -120,7 +120,7 @@ theorem cert_upper_api {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
       ≤ prodPq p (fun ω => centeredSum p X ω ≤ (n : ℝ) * eps) :=
   cert_upper p hp X hX hn eps heps
 
-/-! ## Consumer-form identity lemmas -/
+/-! ## Леммы-тождества в форме потребителя -/
 
 /-- форма гейта с рескейлом [−1,1]: `exp(−nη²/2) = concConfidence (η/2)
 n` — радиус η на [−1,1] соответствует радиусу η/2 на [0,1] (радиус
@@ -135,7 +135,7 @@ theorem concConfidence_pm1_rescale {n : ℕ} (hn : 0 < n) (eta : ℝ) :
   field_simp
   ring
 
-/-! ## Weaker-bridge comparison -/
+/-! ## Сравнение с более слабым мостом -/
 
 /-- Каноническая оценка `hoeffding_tail`/`hoeffding_mean_tail` `exp(−2t²/n)`
 МЕНЬШЕ для каждого `n ≥ 1`, чем `exp(−t²/(2n²))` удалённого более слабого листа
@@ -176,27 +176,27 @@ theorem hoeffdingBridge_weaker {n : ℕ} (hn : 0 < n) {t : ℝ} (_ht : 0 ≤ t) 
 закона посылки (ограниченность / центрированность / доминирование дисперсии).  ОДНА форма,
 покрывающая (const `v = σ`) (фактический компенсатор). -/
 structure ConcPremise (α : Type*) [Fintype α] where
-  /-- initial law of the state chain -/
+  /-- начальный закон цепи состояний -/
   initial : PMF α
-  /-- state kernel (adaptive: depends on step and state) -/
+  /-- ядро состояний (адаптивное: зависит от шага и состояния) -/
   K : ℕ → α → PMF α
-  /-- noise increments (the martingale differences) -/
+  /-- приращения шума (мартингальные разности) -/
   g : ℕ → α → α → ℝ
-  /-- compensator rate: per-state conditional variance bound -/
+  /-- скорость компенсатора: оценка условной дисперсии на состояние -/
   v : ℕ → α → ℝ
   /-- horizon -/
   T : ℕ
-  /-- noise magnitude bound -/
+  /-- оценка величины шума -/
   c : ℝ
-  /-- positivity of the magnitude bound -/
+  /-- положительность оценки величины -/
   hc : 0 < c
-  /-- conditional noise boundedness -/
+  /-- условная ограниченность шума -/
   hbounded : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
     ∀ b ∈ (K k a).support, |g k a b| ≤ c
-  /-- conditional noise centeredness -/
+  /-- условная центрированность шума -/
   hmean : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
     pmfMean (K k a) (g k a) = 0
-  /-- conditional variance domination -/
+  /-- доминирование условной дисперсии -/
   hvar : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
     pmfMean (K k a) (fun b => (g k a b) ^ 2) ≤ v k a
 
@@ -378,9 +378,9 @@ structure ConcVilleChannel {Ω : Type*} {m0 : MeasurableSpace Ω}
     (μ : Measure Ω) [IsProbabilityMeasure μ] where
   /-- significance level -/
   level : ℝ
-  /-- positivity of the level -/
+  /-- положительность уровня -/
   hlevel : 0 < level
-  /-- the filtration the e-process is adapted to -/
+  /-- фильтрация, к которой адаптирован e-процесс -/
   filt : Filtration ℕ m0
   /-- the e-process -/
   L : ℕ → Ω → ℝ
@@ -388,7 +388,7 @@ structure ConcVilleChannel {Ω : Type*} {m0 : MeasurableSpace Ω}
   hsuper : Supermartingale L filt μ
   /-- nonnegativity premise -/
   hnn : 0 ≤ L
-  /-- unit-budget premise -/
+  /-- посылка единичного бюджета -/
   hL0 : μ[L 0] ≤ 1
 
 end VilleChannel

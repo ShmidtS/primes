@@ -3,20 +3,20 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
 /-!
-# LatentAlign — latent misalignment between factorized experts
+# LatentAlign — латентное рассогласование факторизованных экспертов
 
-Two independently trained experts may carry functionally
-equivalent factorizations `W = U * Vᵀ` whose latent
-coordinates differ by an orthogonal transform. (source:
+Два независимо обученных эксперта могут нести функционально
+эквивалентные факторизации `W = U * Vᵀ`, латентные
+координаты которых отличаются ортогональным преобразованием. (источник:
 arXiv:2506.13771)
 
-* `rotated_factors_same_matrix` — the map `(U, V) ↦ (U * Q,
-  V * Q)` with orthogonal `Q` preserves the product exactly.
-* `sign_flip_functional_equiv` — per-column sign flips keep
-  `U * Vᵀ` identical while flipping the latents.
-* `naive_latent_merge_kills_flipped` — averaging the latents
-  of two functionally-equivalent experts zeroes exactly the
-  flipped columns.
+* `rotated_factors_same_matrix` — отображение `(U, V) ↦ (U * Q,
+    V * Q)` с ортогональным `Q` точно сохраняет произведение.
+* `sign_flip_functional_equiv` — покомпонентные смены знака в столбцах
+    оставляют `U * Vᵀ` тем же, переворачивая латенты.
+* `naive_latent_merge_kills_flipped` — усреднение латентов
+    двух функционально эквивалентных экспертов обнуляет ровно
+    перевёрнутые столбцы.
 -/
 
 open scoped BigOperators
@@ -26,13 +26,13 @@ namespace Hagi.Architecture
 
 variable {d r : ℕ}
 
-/-- Orthogonality hypothesis in the form the cancellation
-arguments need (square real Q with Q Qᵀ = 1). -/
+/-- Гипотеза ортогональности в форме, нужной аргументам сокращения
+(квадратная вещественная Q с Q Qᵀ = 1). -/
 def IsOrthogonal (Q : Matrix (Fin r) (Fin r) ℝ) : Prop :=
   Q * Qᵀ = 1
 
-/-- **Alignment is free**: rotating both factors by the same
-orthogonal Q preserves the product exactly. -/
+/-- **Выравнивание бесплатно**: поворот обоих факторов одной и той же
+ортогональной Q точно сохраняет произведение. -/
 theorem rotated_factors_same_matrix
     (U : Matrix (Fin d) (Fin r) ℝ) (V : Matrix (Fin d) (Fin r) ℝ)
     (Q : Matrix (Fin r) (Fin r) ℝ) (hQ : IsOrthogonal Q) :
@@ -40,7 +40,7 @@ theorem rotated_factors_same_matrix
   rw [Matrix.mul_assoc, Matrix.transpose_mul, ← Matrix.mul_assoc Q Qᵀ Vᵀ,
     hQ, Matrix.one_mul]
 
-/-- A per-column sign matrix: diagonal ±1. -/
+/-- Матрица знаков по столбцам: диагональная с ±1. -/
 def signMatrix (s : Fin r → ℝ) (hs : ∀ i, s i = 1 ∨ s i = -1) :
     Matrix (Fin r) (Fin r) ℝ := Matrix.diagonal s
 
@@ -55,7 +55,7 @@ theorem signMatrix_orthogonal (s : Fin r → ℝ)
     rcases this with h | h <;> simp [h]
   · simp [hij]
 
-/-- Sign squares to one: S * S = 1. -/
+/-- Знак в квадрате даёт единицу: S * S = 1. -/
 theorem signMatrix_mul_self (s : Fin r → ℝ)
     (hs : ∀ i, s i = 1 ∨ s i = -1) :
     signMatrix s hs * signMatrix s hs = 1 := by
@@ -67,17 +67,17 @@ theorem signMatrix_mul_self (s : Fin r → ℝ)
     rcases this with h | h <;> simp [h]
   · simp [hij]
 
-/-- Flipping the sign of latent columns in both factors
-leaves the product `U * Vᵀ` untouched. -/
+/-- Смена знака латентных столбцов в обоих факторах
+оставляет произведение `U * Vᵀ` нетронутым. -/
 theorem sign_flip_functional_equiv
     (U V : Matrix (Fin d) (Fin r) ℝ) (s : Fin r → ℝ)
     (hs : ∀ i, s i = 1 ∨ s i = -1) :
     (U * signMatrix s hs) * (V * signMatrix s hs)ᵀ = U * Vᵀ := by
   rw [rotated_factors_same_matrix _ _ _ (signMatrix_orthogonal s hs)]
 
-/-- Averaging `U` with its sign-flipped copy zeroes exactly
-the flipped columns: the mean maps `Pi.single j 1` to `0` for
-every `j` with `s j = -1`. -/
+/-- Усреднение `U` с копией с перевёрнутым знаком обнуляет ровно
+перевёрнутые столбцы: среднее переводит `Pi.single j 1` в `0`
+для каждого `j` с `s j = -1`. -/
 theorem naive_latent_merge_kills_flipped
     (U : Matrix (Fin d) (Fin r) ℝ) (s : Fin r → ℝ)
     (hs : ∀ i, s i = 1 ∨ s i = -1) (j : Fin r) (hj : s j = -1) :
@@ -103,23 +103,23 @@ theorem naive_latent_merge_kills_flipped
 
 
 /-!
-# ResidualSplit — expert disagreement and quantization error
-are different residuals
+# ResidualSplit — рассогласование экспертов и ошибка квантования —
+разные невязки
 
-The merge separates two corrections: the expert disagreement
-`R_expert = W i - W_shared` and the compression error
+Слияние разделяет две поправки: рассогласование экспертов
+`R_expert = W i - W_shared` и ошибку квантования
 `R_quant = W - Ŵ_primary`.
 
-* `ResidualSplit` — the exact three-way bookkeeping
+* `ResidualSplit` — точная трёхчастная бухгалтерия
   `Wshared + Re + Rq = W`.
-* `residual_gate_two_sided` — the decision rule for the
-  quantization-residual branch: enabled iff
+* `residual_gate_two_sided` — решающее правило для ветви
+  невязки квантования: включена тогда и только тогда, когда
   `η * E > C + P`.
-* `expert_residual_not_compressible` — if the expert residual
-  is zero in the merged model, no budget spent on the
-  quantization residual recovers it.
-* `fidelity_bound_with_fibers` — bookkeeping when the expert
-  residual is kept and the quantization residual driven down.
+* `expert_residual_not_compressible` — если невязка экспертов
+  в объединённой модели равна нулю, никакой бюджет,
+  потраченный на невязку квантования, её не вернёт.
+* `fidelity_bound_with_fibers` — бухгалтерия для случая, когда
+  невязка экспертов сохранена, а невязка квантования подавлена.
 -/
 
 
@@ -128,11 +128,11 @@ open Matrix
 
 variable {d : ℕ}
 
-/-- The exact three-way decomposition of a merged weight. -/
+/-- Точное трёхчастное разложение объединённого веса. -/
 structure ResidualSplit (W Wshared Re Rq : Matrix (Fin d) (Fin d) ℝ) : Prop where
   exact_split : Wshared + Re + Rq = W
 
-/-- The gate for the quantization-residual branch:
+/-- Гейт для ветви невязки квантования:
 `η * E > C + P`. -/
 def ResidualGateOn (η E C P : ℝ) : Prop := η * E > C + P
 
@@ -141,8 +141,8 @@ theorem residual_gate_two_sided (η E C P : ℝ) :
   unfold ResidualGateOn
   constructor <;> intro h <;> linarith
 
-/-- If the expert residual is zero in the merged model
-(`hdead`), then any split `Wshared + 0 + Rq' = W` forces
+/-- Если невязка экспертов в объединённой модели равна нулю
+(`hdead`), то любое разбиение `Wshared + 0 + Rq' = W` влечёт
 `Wshared + Rq' = W`. -/
 theorem expert_residual_not_compressible
     (W Wshared Re Rq : Matrix (Fin d) (Fin d) ℝ)
@@ -155,8 +155,8 @@ theorem expert_residual_not_compressible
   rw [add_zero] at h1
   exact h1
 
-/-- If the split holds and `Wshared + Re + Rq' = W`, then
-`W - (Wshared + Re) = Rq` and
+/-- Если разбиение выполнено и `Wshared + Re + Rq' = W`, то
+`W - (Wshared + Re) = Rq` и
 `W - (Wshared + Re + Rq') = 0`. -/
 theorem fidelity_bound_with_fibers
     (W Wshared Re Rq Rq' : Matrix (Fin d) (Fin d) ℝ)

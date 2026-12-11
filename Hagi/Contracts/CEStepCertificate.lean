@@ -3,15 +3,15 @@ import Hagi.Model.CEDescent
 import Hagi.Probability.FiniteFamilyConfidence
 
 /-!
-# Categorical-CE execution through the canonical training transition
+# Выполнение категориальной CE через канонический переход обучения
 
-This additive bridge executes the existing `State.trainStep` on the exact
-residual-transpose gradient and safe step from `Model.CEDescent`.  Its
-objective is the actual categorical cross-entropy of the state's backbone
-weights; its descent certificate is the existing strict safe-step theorem.
-The supplied cost, risk, and optional write retain their original semantics.
-They are logical inputs, not physical measurements made by this module.
-No claim is made that categorical CE equals the external quality telemetry.
+Этот аддитивный мост исполняет существующий `State.trainStep` на точном
+градиенте по транспонированному остатку и безопасном шаге из `Model.CEDescent`.
+Его целевая функция — фактическая категориальная cross-entropy весов backbone
+состояния; его сертификат убывания — существующая строгая теорема о безопасном шаге.
+Переданные стоимость, риск и необязательная запись сохраняют исходную семантику.
+Это логические входы, а не физические измерения, сделанные этим модулем.
+Не утверждается, что категориальная CE равна внешней телеметрии качества.
 -/
 
 set_option relaxedAutoImplicit false
@@ -24,18 +24,18 @@ open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- The state's actual backbone weights on the Euclidean CE carrier. -/
+/-- Фактические веса backbone состояния на евклидовом носителе CE. -/
 noncomputable def coreParameters (S : TrainState n a r c k) :
     EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 S.model.weights
 
-/-- Categorical CE of the actual backbone weights, with target before state. -/
+/-- Категориальная CE фактических весов backbone, цель перед состоянием. -/
 noncomputable def coreCEObjective (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) : ℝ :=
   Hagi.ceOneHot t (ceLogits X (coreParameters S))
 
-/-- The ordinary training input computed from the current CE parameters.
-`opCost`, `opRisk`, and `write` are supplied externally to the transition. -/
+/-- Обычный вход обучения, вычисленный из текущих параметров CE.
+`opCost`, `opRisk` и `write` передаются в переход извне. -/
 noncomputable def ceTrainInput (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainingInput n c where
@@ -45,14 +45,14 @@ noncomputable def ceTrainInput (X : Matrix V (Fin n) ℝ) (t : V)
   opRisk := opRisk
   write := write
 
-/-- Execution of the unmodified canonical training transition. -/
+/-- Исполнение немодифицированного канонического перехода обучения. -/
 noncomputable def ceTrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : TrainState n a r c k :=
   trainStep S (ceTrainInput X t S opCost opRisk write)
 
-/-- The executed subtraction by the residual transpose is exactly the CE
-addition in its negative direction. -/
+/-- Исполненное вычитание транспонированного остатка — это в точности
+прибавление CE в его отрицательном направлении. -/
 theorem coreParameters_ceTrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -68,21 +68,21 @@ theorem coreParameters_ceTrainStep (X : Matrix V (Fin n) ℝ) (t : V)
   rw [ceDirection_ofLp]
   ring
 
-/-- The generic parameter step does not alter adapter coordinates. -/
+/-- Обобщённый шаг параметров не меняет координаты адаптера. -/
 theorem adapters_ceTrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     (ceTrainStep X t S opCost opRisk write).model.adapters = S.model.adapters :=
   rfl
 
-/-- External quality telemetry is stored unchanged, not asserted to improve. -/
+/-- Внешняя телеметрия качества хранится без изменений, её улучшение не утверждается. -/
 theorem qual_ceTrainStep (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     (ceTrainStep X t S opCost opRisk write).qual = S.qual :=
   rfl
 
-/-- Positive computed range makes the executed learning rate positive. -/
+/-- Положительный вычисленный диапазон делает исполненную скорость обучения положительной. -/
 theorem ceTrainInput_eta_pos (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -90,7 +90,7 @@ theorem ceTrainInput_eta_pos (X : Matrix V (Fin n) ℝ) (t : V)
     0 < (ceTrainInput X t S opCost opRisk write).eta :=
   safeStepSize_pos_of_range_pos X (coreParameters S) t hr
 
-/-- Strict actual CE descent of the executed state, not a supplied decrease. -/
+/-- Строгое фактическое убывание CE исполненного состояния, а не переданное уменьшение. -/
 theorem coreCEObjective_ceTrainStep_lt [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -100,7 +100,7 @@ theorem coreCEObjective_ceTrainStep_lt [Nonempty V]
   rw [coreCEObjective, coreCEObjective, coreParameters_ceTrainStep]
   exact ceOneHot_safeStep_lt X (coreParameters S) t hr
 
-/-- Minimal certificate whose drop is exactly old CE minus new CE. -/
+/-- Минимальный сертификат, падение которого равно старой CE минус новая CE. -/
 noncomputable def ceTrainStepMinimalCert [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -116,10 +116,10 @@ noncomputable def ceTrainStepMinimalCert [Nonempty V]
   riskSpend := 0
   delta := 0
 
-/-- Full canonical certificate for the real CE objective.  Only the external
-stored `qual` is preserved for the floor: CE descent does not imply a quality
-change.  Optimizer moments, resource counters, and optional memory writes can
-still change according to `trainStep`. -/
+/-- Полный канонический сертификат для реальной целевой функции CE. Для нижней
+границы сохраняется только внешняя хранимая `qual`: убывание CE не влечёт
+изменения качества. Моменты оптимизатора, счётчики ресурсов и необязательные
+записи в память всё ещё могут меняться согласно `trainStep`. -/
 noncomputable def ceTrainStepCert [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -151,20 +151,20 @@ noncomputable def ceTrainStepCert [Nonempty V]
     rw [qual_ceTrainStep]
     exact hfloor i
 
-/-- Raw empirical mean of CE on the supplied labels and actual current weights.
-This is an observation bound to parameters and data, not a separate measured
-score or a statistical-confidence/generalization assertion.  At `m = 0`, Lean's
-algebra makes the empty expression zero; that says nothing about confidence or
-generalization. -/
+/-- Сырое эмпирическое среднее CE на переданных метках и фактических текущих весах.
+Это наблюдение, привязанное к параметрам и данным, а не отдельно измеренный
+оценочный балл и не утверждение о статистической уверенности или обобщении.
+При `m = 0` алгебра Lean делает пустое выражение нулём; это ничего не говорит
+об уверенности или обобщении. -/
 noncomputable def batchCEObservation {m : ℕ} (X : Matrix V (Fin n) ℝ)
     (S : TrainState n a r c k) (y : Fin m → V) : ℝ :=
   Hagi.Probability.FiniteFamilyConfidence.empiricalMean
     (fun _i t => Hagi.ceOneHot t (ceLogits X (coreParameters S))) y
 
-/-- Zero-weight two-class state for a concrete nondegenerate step.  The zero
-adapter rank and zero stored quality are honest witnesses, not architecture or
-benchmark claims.  Budget `2`, preexisting counters `11`, `7`, `5`, and the
-later cost/risk inputs are hypothetical ledger values, not hardware samples. -/
+/-- Состояние с нулевыми весами и двумя классами для конкретного невырожденного шага.
+Нулевой ранг адаптера и нулевое хранимое качество — честные свидетели, а не утверждения
+об архитектуре или бенчмарках. Бюджет `2`, имевшиеся ранее счётчики `11`, `7`, `5` и
+позднейшие входы стоимости/риска — гипотетические записи журнала, а не образцы с железа. -/
 noncomputable def identityInitialState : TrainState 2 0 0 0 0 where
   model := { weights := fun _ => 0, adapters := fun _ => 0, version := 0 }
   opt := { m := fun _ => 0, v := fun _ => 0, schedStep := 0 }
@@ -173,13 +173,13 @@ noncomputable def identityInitialState : TrainState 2 0 0 0 0 where
   saf := { risk := 0, riskLim := 1, protectedChannels := ∅ }
   qual := fun _ => 0
 
-/-- The executed identity-features step with supplied logical cost `1/2`,
-risk `1/4`, and no memory write. -/
+/-- Исполненный шаг с тождественными признаками при переданной логической
+стоимости `1/2`, риске `1/4` и без записи в память. -/
 noncomputable def identityCEStep : TrainState 2 0 0 0 0 :=
   ceTrainStep (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityInitialState
     (1 / 2) (1 / 4) none
 
-/-- The concrete initial range is the existing computed value `2`. -/
+/-- Конкретный начальный диапазон — существующее вычисленное значение `2`. -/
 theorem identity_range_pos :
     0 < ceStepRange (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 := by
@@ -187,8 +187,8 @@ theorem identity_range_pos :
   rw [identityTwoClass_range_test]
   norm_num
 
-/-- Actual executed parameters: safe eta is `1/2`, direction is `(1/2,-1/2)`,
-and no replacement state with preselected weights is constructed. -/
+/-- Фактически исполненные параметры: безопасная eta равна `1/2`, направление
+`(1/2,-1/2)`, и состояние-замена с заранее выбранными весами не строится. -/
 theorem coreParameters_identityCEStep :
     coreParameters identityCEStep =
       WithLp.toLp 2 (fun i : Fin 2 => if i = 0 then (1 : ℝ) / 4 else -1 / 4) := by
@@ -202,14 +202,14 @@ theorem coreParameters_identityCEStep :
       ceLogits, Hagi.Prelude.softDef, Matrix.mulVec,
       dotProduct, Fin.sum_univ_two]
 
-/-- Strict CE descent for the concrete executed state. -/
+/-- Строгое убывание CE для конкретного исполненного состояния. -/
 theorem coreCEObjective_identityCEStep_lt :
     coreCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityCEStep <
       coreCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0 identityInitialState :=
   coreCEObjective_ceTrainStep_lt _ _ _ _ _ _ identity_range_pos
 
-/-- A complete concrete canonical certificate.  Nonzero cost/risk and budget
-are finite hypothetical inputs, not physical resource measurements. -/
+/-- Полный конкретный канонический сертификат. Ненулевые стоимость/риск и бюджет
+— конечные гипотетические входы, а не физические измерения ресурсов. -/
 noncomputable def identityStepCert :
     StepCert (coreCEObjective (1 : Matrix (Fin 2) (Fin 2) ℝ) 0)
       trainMeasured (fun _ => 0) (1 / 2) identityInitialState identityCEStep
@@ -220,8 +220,8 @@ noncomputable def identityStepCert :
     (by intro i; change (0 : ℝ) ≤ 0; exact le_rfl)
     (by change (1 / 2 : ℝ) ≤ 2; norm_num)
 
-/-- At zero weights, two identical supplied labels give raw mean CE `log 2`.
-The labels are an explicit witness sample, not fresh or held-out data. -/
+/-- При нулевых весах две одинаковые переданные метки дают сырое среднее CE `log 2`.
+Метки — явный образец-свидетель, а не свежие данные или holdout. -/
 theorem batchCEObservation_identityInitial_eq :
     batchCEObservation (1 : Matrix (Fin 2) (Fin 2) ℝ) identityInitialState
       (fun _ : Fin 2 => (0 : Fin 2)) = Real.log 2 := by
@@ -230,8 +230,8 @@ theorem batchCEObservation_identityInitial_eq :
     identityInitialState, ceLogits, Hagi.ceOneHot, Hagi.Core.lse, Matrix.mulVec,
     dotProduct, Fin.sum_univ_two]
 
-/-- The same two-label raw observation strictly decreases after the executed
-parameter update, so the batch check uses the parametric bridge as well. -/
+/-- То же сырое наблюдение по двум меткам строго убывает после исполненного
+обновления параметров, так что проверка по батчу также использует параметрический мост. -/
 theorem batchCEObservation_identityCEStep_lt :
     batchCEObservation (1 : Matrix (Fin 2) (Fin 2) ℝ) identityCEStep
       (fun _ : Fin 2 => (0 : Fin 2)) <

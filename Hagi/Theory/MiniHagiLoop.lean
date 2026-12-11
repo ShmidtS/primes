@@ -8,37 +8,37 @@ import Hagi.Probability.EmpiricalBernstein
 import Mathlib.Tactic
 
 /-!
-# Mini-HAGI full self-improving loop (bench bridge)
+# Полный самоулучшающийся цикл Mini-HAGI (мост к бенчу)
 
-The FULL certified-era bench
-(`scripts/bench_bridge.py`, `--mode mini-hagi-loop`) — all
-components in ONE trace: P1 exact bypass (a symbolic law covers
-part of the corpus with EXACTLY zero CE-contribution), P2/P3
-certified adapter training and growth (measured drop > 0
-admission, neutral-init grow, snap determinism), P4 continual
-isolation (per-task adapters, frozen task A keeps its outputs
-IDENTICAL — forgetA = 0 bit-exact), P5 OE primitive search with
-an EB-gated accept (validation exact; n_EB vs n_Hoeffding as the
- cost contrast), P6 final metrics.
+ПОЛНЫЙ бенч сертифицированной эры
+(`scripts/bench_bridge.py`, `--mode mini-hagi-loop`) — все
+компоненты в ОДНОМ трассировочном прогоне: точный обход P1 (символический закон
+покрывает часть корпуса с РОВНО нулевым вкладом в CE), сертифицированное
+обучение и рост адаптера P2/P3 (приём по измеренному падению > 0, рост из
+нейтральной инициализации, детерминизм привязки), непрерывная
+изоляция P4 (адаптеры на задачу, замороженная задача A сохраняет свои выходы
+ИДЕНТИЧНО — forgetA = 0 бит в бит), поиск примитивов OE P5 с приёмом через
+EB-гейт (валидация точная; n_EB vs n_Hoeffding как
+ контраст стоимости), финальные метрики P6.
 
-`full_loop_sound` is a COMPOSITIONAL WRAPPER: under the phase
-hypotheses (each one exactly the hypothesis of an existing
-theorem) the composed run preserves every phase invariant —
-no new deep facts, no weakening (each conjunct is the component
-theorem's conclusion verbatim).
+`full_loop_sound` — это КОМПОЗИЦИОННАЯ ОБОЛОЧКА: при фазовых
+гипотезах (каждая — в точности гипотеза существующей теоремы)
+составной прогон сохраняет каждый фазовый инвариант —
+никаких новых глубоких фактов, никакого ослабления (каждый конъюнкт —
+вывод теоремы компонента дословно).
 
-## Limits
+## Ограничения
 
-1. P1 quantizes targets to the snap grid 1/2 (stated in the docstring in
-   the bridge); "CE-contribution 0" is the bench surrogate MSE
-   contribution, the exact-gate semantics (`p x = 1` on covered
-   positions) maps to it positionwise.
-2. The P5 EB numbers (n_EB vs n_Hoeffding) are float cost
-   TELEMETRY; the accept decision in the bench is exact
-   (all-or-nothing validation, error == 0 in Fractions).
-3. The adapter/continual phases are per-task adapter statements
-   (`AdapterGrowth.ContinualIsolation`); this module adds
-   only the composition, not new forgetting theory.
+1. P1 квантует цели по сетке привязки 1/2 (заявлено в docstring в
+   мосте); «вклад в CE 0» — это вклад суррогатного MSE бенча,
+   семантика точного гейта (`p x = 1` на покрытых позициях)
+   отображается в него позиционно.
+2. Числа EB для P5 (n_EB vs n_Hoeffding) — вещественная
+   ТЕЛЕМЕТРИЯ стоимости; решение о приёме в бенче точное
+   (валидация всё-или-ничего, error == 0 в Fractions).
+3. Фазы адаптера/непрерывности — утверждения об адаптере на задачу
+   (`AdapterGrowth.ContinualIsolation`); этот модуль добавляет
+   только композицию, а не новую теорию забывания.
 -/
 
 namespace Hagi.Theory.MiniHagiLoop
@@ -46,7 +46,7 @@ namespace Hagi.Theory.MiniHagiLoop
 open Hagi.Theory.ExactBypass Hagi.Theory.AdapterGrowth
 open Hagi.Theory.OEComplete
 
-/-! ## `full_loop_sound`: the composition -/
+/-! ## `full_loop_sound`: композиция -/
 
 section FullLoop
 
@@ -54,13 +54,13 @@ variable {ι V : Type} [Fintype V] [Nonempty V]
     {Prog Obs : Type}
     [DecidableEq Obs] (obsV : Prog → Obs)
 
-/-- **Full-loop soundness**: one certified full-loop run
-preserves ALL phase invariants simultaneously. Each conjunct of
-the conclusion is the VERBATIM conclusion of a component theorem
+/-- **Корректность полного цикла**: один сертифицированный прогон
+полного цикла сохраняет ВСЕ фазовые инварианты одновременно. Каждый конъюнкт
+вывода — ДОСЛОВНЫЙ вывод теоремы компонента
 (`exact_gate_sound`, `adapter_step_certified`,
 `adapter_isolation_zero_forgetting`, `oe_search_complete`,
-`empirical_bernstein_mean_bound`) — the composition adds no
-hypotheses and weakens nothing. -/
+`empirical_bernstein_mean_bound`) — композиция не добавляет
+гипотез и ничего не ослабляет. -/
 theorem full_loop_sound {p : ι → ℝ} {cov : List ι}
     (hGate : ExactGate p cov)
     -- P2/P3: a committed certified adapter step
@@ -108,29 +108,29 @@ theorem full_loop_sound {p : ι → ℝ} {cov : List ι}
 
 end FullLoop
 
-/-! ## `IterativeLoop`: the self-improvement CYCLE -/
+/-! ## `IterativeLoop`: ЦИКЛ самоулучшения -/
 
 section IterativeLoop
 
-/-- State of the iterative loop after k iterations: the list
-of accepted primitive programs (append-only across iterations).
+/-- Состояние итеративного цикла после k итераций: список
+принятых примитивных программ (пополняется, без удаления, между итерациями).
 -/ structure IterState (Prog ι : Type) where
   prims : List Prog
 
-/-- The loop's step: an iteration only APPENDS newly accepted
-primitives (nothing is ever removed or mutated). -/
+/-- Шаг цикла: итерация только ДОБАВЛЯЕТ новые принятые
+примитивы (ничего никогда не удаляется и не изменяется). -/
 def iterStep {Prog ι : Type} (st : IterState Prog ι)
     (new : List Prog) : IterState Prog ι where
   prims := st.prims ++ new
 
-/-- A position is covered by a state iff some accepted primitive
-(represented by the abstract predicate `CovP`) covers it. -/
+/-- Позиция покрыта состоянием тогда и только тогда, когда её
+покрывает некоторый принятый примитив (задан абстрактным предикатом `CovP`). -/
 def coversPrim {Prog ι : Type} (CovP : Prog → ι → Prop)
     (st : IterState Prog ι) (i : ι) : Prop :=
   ∃ p ∈ st.prims, CovP p i
 
-/-- **Coverage monotonicity of one iteration**: an
-append-only step preserves every previously covered position. -/
+/-- **Монотонность покрытия за одну итерацию**: шаг с
+добавлением сохраняет каждую ранее покрытую позицию. -/
 theorem coverage_append_monotone {Prog ι : Type}
     (CovP : Prog → ι → Prop) (st : IterState Prog ι)
     (new : List Prog) (i : ι)
@@ -139,18 +139,18 @@ theorem coverage_append_monotone {Prog ι : Type}
   obtain ⟨p, hp, hcov⟩ := h
   exact ⟨p, List.mem_append_left _ hp, hcov⟩
 
-/-- **Iterative loop soundness**: if EVERY iteration of
-an n-iteration run extends the primitive list additively (the
-exact-gate is conservative: a position covered by an accepted
-primitive stays covered — `coverage_append_monotone`), then the
-coverage of the final state contains the coverage of EVERY
-earlier state (in particular the initial one). Induction on n.
+/-- **Корректность итеративного цикла**: если КАЖДАЯ итерация
+прогона из n итераций расширяет список примитивов аддитивно
+(точный гейт консервативен: позиция, покрытая принятым
+примитивом, остаётся покрытой — `coverage_append_monotone`), то
+покрытие финального состояния содержит покрытие КАЖДОГО
+более раннего состояния (в частности начального). Индукция по n.
 
-LIMIT: the per-iteration full-loop invariants (gate, adapter
-step, isolation, OE, EB) are exactly `full_loop_sound`'s
-conclusions, applied per iteration under its own hypotheses;
-the NEW mathematical content here is only the monotone-coverage
-chain. -/
+ОГРАНИЧЕНИЕ: инварианты полного цикла на итерацию (гейт, шаг
+адаптера, изоляция, OE, EB) — это в точности выводы `full_loop_sound`,
+применённые на каждой итерации при её собственных гипотезах;
+НОВОЕ математическое содержание здесь — только цепочка монотонного
+покрытия. -/
 theorem iterative_loop_sound {Prog ι : Type}
     (CovP : Prog → ι → Prop)
     (n : ℕ) (st : ℕ → IterState Prog ι)
@@ -178,15 +178,15 @@ theorem iterative_loop_sound {Prog ι : Type}
 
 end IterativeLoop
 
-/-! ## `UniversalLoop`: the full live corpus -/
+/-! ## `UniversalLoop`: полный живой корпус -/
 
 section UniversalLoop
 
-/-- **Union-additivity of corpus coverage**: if a loop
-state covers every position of domain list `lA` AND every
-position of domain list `lB`, then it covers every position of
-the UNION corpus `lA ++ lB`. Extending the corpus by a union of
-domains never breaks coverage monotonicity. -/
+/-- **Аддитивность покрытия по объединению**: если состояние
+цикла покрывает каждую позицию списка домена `lA` И каждую
+позицию списка домена `lB`, то оно покрывает каждую позицию
+корпуса-ОБЪЕДИНЕНИЯ `lA ++ lB`. Расширение корпуса объединением
+доменов никогда не нарушает монотонность покрытия. -/
 theorem universal_loop_corpus_mono {Prog ι : Type}
     (CovP : Prog → ι → Prop) (st : IterState Prog ι)
     (lA lB : List ι)

@@ -49,27 +49,27 @@ variable (M : SystemMetrics S TaskId) (obl : StepObligations TaskId)
 нулём), свёрнутый бюджет дельты (вероятность ложного коммита) против
 явного носителя `deltaLevel`, а полы сохраняются в состоянии после. -/
 structure CertStepGen (deltaLevel : S → ℝ) (s s' : S) where
-  /-- Certified lower bound on the objective drop. -/
+  /-- Сертифицированная нижняя оценка падения целевой функции. -/
   drop : ℝ
   drop_pos : 0 < drop
   descent : M.objective s' ≤ M.objective s - drop
-  /-- Compute budget spent by the step. -/
+  /-- Бюджет вычислений, потраченный шагом. -/
   budgetSpend : ℝ
   budget_next : M.budget s' = M.budget s - budgetSpend
   budget_nonneg : 0 ≤ M.budget s'
-  /-- Risk budget spent by the step. -/
+  /-- Бюджет риска, потраченный шагом. -/
   riskSpend : ℝ
   /-- Остаток риска как явные данные: адаптеры могут сохранять ненулевой
            остаток. -/
   riskRem : ℝ
-  /-- The post-risk level IS the remainder. -/
+  /-- Уровень после риска ЕСТЬ остаток. -/
   risk_next : M.risk s' = riskRem
-  /-- The pre-risk level splits exactly into spend plus remainder. -/
+  /-- Уровень до риска в точности распадается на трату плюс остаток. -/
   risk_split : M.risk s = riskSpend + riskRem
   risk_nonneg : 0 ≤ riskRem
-  /-- Delta budget (false-commit probability) spent by the step. -/
+  /-- Бюджет дельты (вероятность ложного коммита), потраченный шагом. -/
   delta : ℝ
-  /-- Exact delta law against the explicit carrier (form). -/
+  /-- Точный закон дельты против явного носителя (форма). -/
   delta_next : deltaLevel s' = deltaLevel s - delta
   delta_nonneg : 0 ≤ deltaLevel s'
   floorsKept : FloorsKept M obl s'
@@ -91,7 +91,7 @@ theorem CertStepGen.budgetBound {deltaLevel : S → ℝ} {s s' : S}
     h.budgetSpend ≤ M.budget s :=
   sub_nonneg.mp (by rw [← h.budget_next]; exact h.budget_nonneg)
 
-/-! ## Bridges to the kernel -/
+/-! ## Мосты к ядру -/
 
 /-- Вложение: каждый `CertStep` — это `CertStepGen` на нулевом
 уровне дельты с остатком риска, считанным из состояния после
@@ -220,7 +220,7 @@ instance certStepGen_budget {deltaLevel : S → ℝ} :
   step_exact c := c.budget_next
 
 /-- `CertStepGen`: risk-канал (точный закон из split: post-risk =
-remainder, pre-risk = spend + remainder). -/
+остаток, риск до = трата + остаток). -/
 instance certStepGen_risk {deltaLevel : S → ℝ} :
     ExactAdditiveLedger S M.risk (CertStepGen M obl deltaLevel) where
   spend c := c.riskSpend
@@ -284,19 +284,19 @@ gen): положительное падение, спуск ≤, законы п
 сами считывания состояния после (отдельных полей нет).
 fields). -/
 structure CertStepGenBounded (deltaLevel : S → ℝ) (s s' : S) where
-  /-- Certified lower bound on the objective drop. -/
+  /-- Сертифицированная нижняя оценка падения целевой функции. -/
   drop : ℝ
   drop_pos : 0 < drop
   descent : M.objective s' ≤ M.objective s - drop
-  /-- Declared compute-budget spend (a lower commitment). -/
+  /-- Объявленная трата бюджета вычислений (нижнее обязательство). -/
   budgetSpend : ℝ
   budget_next_le : M.budget s' ≤ M.budget s - budgetSpend
   budget_nonneg : 0 ≤ M.budget s'
-  /-- Declared risk-budget spend. -/
+  /-- Объявленная трата бюджета риска. -/
   riskSpend : ℝ
   risk_next_le : M.risk s' ≤ M.risk s - riskSpend
   risk_nonneg : 0 ≤ M.risk s'
-  /-- Declared delta (false-commit probability) spend. -/
+  /-- Объявленная трата дельты (вероятность ложного коммита). -/
   delta : ℝ
   delta_next_le : deltaLevel s' ≤ deltaLevel s - delta
   delta_nonneg : 0 ≤ deltaLevel s'
@@ -313,7 +313,7 @@ theorem CertStepGenBounded.budgetSpend_le_actual
   have e' := h.budget_nonneg
   linarith
 
-/-- The declared risk spend is bounded by the definitional spend. -/
+/-- Объявленная трата риска ограничена дефинициональной тратой. -/
 theorem CertStepGenBounded.riskSpend_le_actual
     {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGenBounded M obl deltaLevel s s') :
@@ -322,7 +322,7 @@ theorem CertStepGenBounded.riskSpend_le_actual
   have e' := h.risk_nonneg
   linarith
 
-/-- The declared delta spend is bounded by the definitional spend. -/
+/-- Объявленная трата дельты ограничена дефинициональной тратой. -/
 theorem CertStepGenBounded.delta_le_actual
     {deltaLevel : S → ℝ} {s s' : S}
     (h : CertStepGenBounded M obl deltaLevel s s') :
@@ -362,7 +362,7 @@ def CertStepGenBounded.toExact {deltaLevel : S → ℝ} {s s' : S}
   delta_nonneg := h.delta_nonneg
   floorsKept := h.floorsKept
 
-/-! ### Bounded telescopes (≤, level form) -/
+/-! ### Ограниченные телескопы (≤, форма уровня) -/
 
 /-- Телескоп падений, ограниченная форма: конечная цель ≤
 начальная цель минус сумма объявленных падений. -/
@@ -432,7 +432,7 @@ def transitionStep_to_gen {s s' : S}
   | .progress c => some (certStep_to_gen M obl c)
   | .hold _ => none
 
-/-- The progress case of the bridge composes with `certStep_to_gen`. -/
+/-- Случай прогресса моста компонируется с `certStep_to_gen`. -/
 theorem transitionStep_to_gen_progress {s s' : S}
     (c : CertStep M obl s s') :
     transitionStep_to_gen M obl (TransitionStep.progress c)
@@ -463,7 +463,7 @@ theorem trajectory_telescope_progress_bridge
   exact trajectory_telescope_gen M obl (fun _ => 0) n t
     (fun j => certStep_to_gen M obl (Classical.choose (hprog j)))
 
-/-! ### Journal bridge: gen kernel → StepRecord -/
+/-! ### Мост журнала: gen-ядро → StepRecord -/
 
 /-- Журнальная запись gen-шага: drop-ядро + траты бюджет/риск
 и δ-канал как телеметрия. Законы потребления остаются в `CertStepGen`. -/

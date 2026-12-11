@@ -9,11 +9,11 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Smooth value over indivisible feasible plans
+# Сглаженная ценность над неделимыми допустимыми планами
 
-`Φ_τ(v) = τ · log ∑_{x ∈ s} exp(⟪v, x⟫ / τ)` over a finite set `s` of plans.
-The plans stay whole; only the choice is smoothed. `s` may be any finite set of
-integer plans satisfying several constraints at once.
+`Φ_τ(v) = τ · log ∑_{x ∈ s} exp(⟪v, x⟫ / τ)` на конечном множестве `s` планов.
+Планы остаются целыми; сглаживается только выбор. `s` — любое конечное
+множество целых планов, удовлетворяющих сразу нескольким ограничениям.
 -/
 
 open scoped Topology

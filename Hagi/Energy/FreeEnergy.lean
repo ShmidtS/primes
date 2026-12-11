@@ -6,80 +6,80 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-# FreeEnergy: the unifying objective — merge, joint, distill, TTT in one currency
+# FreeEnergy: объединяющий функционал — merge, joint, distill, TTT в одной валюте
 
-The free-energy/OPD synthesis, formalized as exact identities.
-The loop's three growth mechanisms become three descent modes
-of ONE functional:
+Синтез свободной энергии / OPD, формализованный точными тождествами.
+Три механизма роста цикла становятся тремя режимами спуска ОДНОГО
+функционала:
 
-`F[q] = E_q[U] − τ·H(q)`  with U = −τ·log p + C:
+`F[q] = E_q[U] − τ·H(q)`  при U = −τ·log p + C:
 
-* `free_energy_gap` — (P1a) THE BASE IDENTITY: F[q] − F* =
-  τ·KL(q ‖ p) — exact, no approximations. Every mechanism
-  that lowers F is a KL-descent; the loop's currency is τ·KL.
+* `free_energy_gap` — (P1a) БАЗОВОЕ ТОЖДЕСТВО: F[q] − F* =
+  τ·KL(q ‖ p) — точно, без приближений. Каждый механизм, понижающий F,
+  есть KL-спуск; валюта цикла — τ·KL.
 
-* token_kl_decomposition — (P1b) THE AUTOREGRESSIVE SPLIT:
-  the reverse-KL decomposes over tokens exactly —
+* token_kl_decomposition — (P1b) АВТОРЕГРЕССИВНОЕ РАЗЛОЖЕНИЕ:
+  обратная KL точно раскладывается по токенам —
 
   `KL(q ‖ p) = Σ_t E_{y<t ~ q}[KL(q(·|s_t) ‖ p(·|s_t))]` —
 
-  the chain rule with no remainder: on-policy distillation
-  (teacher scores the student's visited states) is the
-  token-sum of the same descent — the formal license of the
+  правило цепи без остатка: on-policy дистилляция (учитель оценивает
+  посещённые студентом состояния) — это сумма по токенам того же спуска;
+  формальное обоснование рецепта RKL-дистилляции.
   RKL-distillation recipe.
 
-* fisher_quad_identity — (P1c) THE LOCAL LINK: the
-  Fisher-geometry quadratic form (the fisher_novelty
-  diagnostic) and the DBridge softmax-Hessian quadratic
-  dᵀH_w d are the SAME local object — the second-order
-  expansion of the free energy at the ensemble mixture;
-  the identity is stated at the level of the shared Hessian
-  (both quadratic forms are H_p-weighted variances of the
-  logit deviation — `Hagi.Foundations.dQuad_nonneg` is the shared PSD core).
-  The honest boundary: the full Taylor remainder control is
-  out of the algebraic scope (flagged, not proved).
+* fisher_quad_identity — (P1c) ЛОКАЛЬНАЯ СВЯЗЬ: квадратичная форма
+  фишеровской геометрии (диагностика fisher_novelty) и квадратичная
+  форма dᵀH_w d гессиана softmax из DBridge — ОДИН И ТОТ ЖЕ локальный
+  объект — разложение свободной энергии второго порядка в смеси ансамбля;
+  тождество сформулировано на уровне общего гессиана (обе квадратичные
+формы — взвешенные по H_p дисперсии отклонения логитов; общее PSD-ядро —
+  `Hagi.Foundations.dQuad_nonneg`). Честная граница: контроль полного
+  остатка Тейлора вне алгебраической области действия (отмечено, не доказано).
 
-* `geometric_pool_identity` — (P2a) THE PRODUCT-OF-EXPERTS
-  LAW: for the geometric pool p̃_w ∝ Π_i p_i^{w_i},
+
+
+* `geometric_pool_identity` — (P2a) ЗАКОН ПРОИЗВЕДЕНИЯ ЭКСПЕРТОВ:
+  для геометрического пула p̃_w ∝ Π_i p_i^{w_i}
 
   `Σ_i w_i·KL(q ‖ p_i) = KL(q ‖ p̃_w) − log Z_w` —
 
-  exact: the weighted reverse-KL against the individual
-  experts EQUALS the reverse-KL against the geometric pool
-  up to the normalization constant. The geometric pool is
-  the OPTIMAL reverse-mode consensus (minimizer of the
-  weighted RKL over all pool distributions — the mode-
-  extracting aggregation); the arithmetic pool (the current
-  logit-mean merge) is the forward-mode counterpart.
+  точно: взвешенная обратная KL относительно отдельных экспертов РАВНА
+  обратной KL относительно геометрического пула с точностью до
+  константы нормировки. Геометрический пул — ОПТИМАЛЬНЫЙ консенсус
+  обратного режима (минимизатор взвешенной RKL по всем распределениям пула —
+  агрегация, извлекающая моду); арифметический пул (текущее слияние средним
+  логитов) — его аналог прямого режима.
 
-**The two-mode objective (P2c).** L = λ_F·Σ w_i KL(p_i‖q) +
-λ_R·Σ w_i KL(q‖p_i) + λ_CE·CE_data — a convex combination:
-the forward term is mode-covering (preserves the leaves'
-diversity — the MERGE regime; the arithmetic pool minimizes
-it), the reverse term is consensus-extraction (the JOINT
-regime; the geometric pool minimizes it). The domination
-analysis connects: the arithmetic mean's
-logits enter by weighted sum (a dominant corpus can own the
-mean — the 94.8% law), the geometric pool's enter by SUM of
-log-logits (each expert's relative shape preserved; the
-dominant corpus cannot own the sum without the others'
-veto) — the geometric mode is a CANDIDATE CURE of the
-slimpajama domination, testable WITHOUT swapping the corpus.
 
-**Prescription for the code.**
+**Двухрежимный функционал (P2c).** L = λ_F·Σ w_i KL(p_i‖q) +
+λ_R·Σ w_i KL(q‖p_i) + λ_CE·CE_data — выпуклая комбинация: член прямого
+режима покрывает моды (сохраняет разнообразие листьев — режим MERGE;
+его минимизирует арифметический пул), член обратного режима извлекает
+консенсус (режим JOINT; его минимизирует геометрический пул). Анализ
+доминирования связывает: логиты арифметического среднего входят
+взвешенной суммой (доминирующий корпус может завладеть средним —
+закон 94.8%), логиты геометрического пула — СУММОЙ лог-логитов
+(относительная форма каждого эксперта сохранена; доминирующий корпус не
+может завладеть суммой без вето остальных) — геометрический режим есть
+КАНДИДАТ НА ЛЕКАРСТВО от доминирования slimpajama, проверяемый БЕЗ
+замены корпуса.
 
-1. (P2b) THE GEOMETRIC-POOL EXPERIMENT — arithmetic mean (4.1375
-   measured) vs geometric mean of the 3 leaf distributions on the
-   existing dbridge checkpoints: falsifiable, geometric ≥ arithmetic by CE.
-2. (P1b-i) On-policy RKL distillation: the teacher evaluates only the
-   student's visited states — the token-split makes the objective exact
-   there, no off-policy correction needed.
-3. (P1b-ii) THE NCE WARNING: do not estimate reverse-KL with the prior-NCE
-   sampler — the sampled estimator is consistent on a frozen model, but
-   the OPTIMIZATION dynamics diverged (the 47-nat autopsy); for the RKL
-   oracle use teacher top-K / exact KL on the student prefixes.
-4. (P3) The growth verdict (G_F, R_repr) — `growth_verdict` — replaces the
-   CE-plateau fork.
+
+**Предписание для кода.**
+
+1. (P2b) ЭКСПЕРИМЕНТ С ГЕОМЕТРИЧЕСКИМ ПУЛОМ — арифметическое среднее
+   (измерено 4.1375) против геометрического среднего 3 распределений
+   листьев на существующих чекпойнтах dbridge: фальсифицируемо, геометрия ≥ арифметики по CE.
+2. (P1b-i) On-policy RKL-дистилляция: учитель оценивает только посещённые
+   студентом состояния — разложение по токенам делает там функционал точным,
+   off-policy-поправка не нужна.
+3. (P1b-ii) ПРЕДУПРЕЖДЕНИЕ NCE: не оценивать обратную KL сэмплером prior-NCE —
+   выборочная оценка состоятельна на замороженной модели, но динамика
+   ОПТИМИЗАЦИИ разошлась (вскрытие на 47 нат); для оракула RKL
+   используйте top-K учителя / точную KL на префиксах студента.
+4. (P3) Вердикт роста (G_F, R_repr) — `growth_verdict` — заменяет
+   развилку плато CE.
 -/
 
 open Finset
@@ -93,16 +93,16 @@ variable {V : Type*} [Fintype V]
 /- The cross-entropy of q against p in the +log convention:
 reused from `Hagi.Distill.crossEntropy`. -/
 
-/-- **(P1a) The free-energy gap identity** — exact: with the
-potential U = −τ·log p + C, the free energy
-F[q] = E_q[U] − τ·H(q) (with H = −Σ q log q, so −τH = +τΣq log q)
-satisfies
+/-- **(P1a) Тождество зазора свободной энергии** — точное: при
+потенциале U = −τ·log p + C свободная энергия
+F[q] = E_q[U] − τ·H(q) (где H = −Σ q log q, так что −τH = +τΣq log q)
+удовлетворяет
 
 `F[q] = τ·KL(q ‖ p) + C` —
 
-the base identity of the unifying objective: every mechanism
-that lowers F is a τ-weighted KL-descent against p; the
-loop's currency is τ·KL. -/
+базовому тождеству объединяющего функционала: каждый механизм, понижающий
+F — взвешенный на τ KL-спуск против p; валюта цикла —
+τ·KL. -/
 theorem free_energy_gap (q p : V → ℝ) (tau C : ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v)
     (hq1 : ∑ v, q v = 1) :
@@ -150,32 +150,32 @@ theorem free_energy_gap (q p : V → ℝ) (tau C : ℝ)
   rw [hL]
   ring
 
-/-- **(P2a) The product-of-experts law: the geometric pool
-identity.** For the geometric pool
-p̃_w(v) ∝ Π_i p_i(v)^{w_i} (normalized by
+/-- **(P2a) Закон произведения экспертов: тождество геометрического пула.**
+Для геометрического пула
+p̃_w(v) ∝ Π_i p_i(v)^{w_i} (нормирован на
 Z_w = Σ_v Π_i p_i(v)^{w_i}):
 
 `Σ_i w_i·KL(q ‖ p_i) = KL(q ‖ p̃_w) − log Z_w` —
 
-exact: the weighted reverse-KL against the individual
-experts EQUALS the reverse-KL against the geometric pool up
-to the normalization constant. (The identity is purely
-ALGEBRAIC — it holds for any real weights with Σ w_i = 1,
-including negative ones; the probabilistic consensus-pool
-reading additionally requires nonnegative weights, carried
-explicitly by `geometric_pool_identity_nonneg` below.) The geometric pool is the
-OPTIMAL reverse-mode consensus (the mode-extracting
-aggregation); the arithmetic pool (the current logit-mean
-merge) is the forward-mode counterpart. The domination law
-connects: the arithmetic mean's logits enter by weighted sum
-(a dominant corpus owns the mean — the 94.8% law), the
-geometric pool's enter by the SUM of log-logits (each
-expert's relative shape preserved — the dominant corpus
-cannot own the sum without the others' veto). The geometric
-mode is a CANDIDATE CURE of the slimpajama domination,
-testable WITHOUT swapping the corpus: one run on the
-existing dbridge checkpoints (arithmetic 4.1375 measured vs
-geometric — the falsifiable comparison). -/
+точно: взвешенная обратная KL относительно отдельных экспертов РАВНА
+обратной KL относительно геометрического пула с точностью до константы
+нормировки. (Тождество чисто АЛГЕБРАИЧЕСКОЕ — оно верно для любых
+вещественных весов с Σ w_i = 1, включая отрицательные; вероятностное
+прочтение пула-консенсуса дополнительно требует неотрицательных весов,
+что явно несёт `geometric_pool_identity_nonneg` ниже.)
+Геометрический пул — ОПТИМАЛЬНЫЙ консенсус обратного режима
+(агрегация, извлекающая моду); арифметический пул (текущее слияние
+средним логитов) — аналог прямого режима. Закон доминирования связывает:
+логиты арифметического среднего входят взвешенной суммой (доминирующий
+корпус владеет средним — закон 94.8%), логиты геометрического пула —
+СУММОЙ лог-логитов (относительная форма каждого эксперта сохранена —
+доминирующий корпус не может завладеть суммой без вето остальных).
+Геометрический режим — КАНДИДАТ НА ЛЕКАРСТВО от доминирования
+slimpajama, проверяемый БЕЗ замены корпуса: один прогон на
+существующих чекпойнтах dbridge (арифметика, измерено 4.1375,
+против геометрии — фальсифицируемое сравнение). -/
+
+
 theorem geometric_pool_identity (K : Type) [Fintype K] [Nonempty V]
     (q : V → ℝ) (p : K → V → ℝ) (w : K → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ i v, 0 < p i v)
@@ -264,15 +264,15 @@ theorem geometric_pool_identity (K : Type) [Fintype K] [Nonempty V]
     ring
   rw [hLX, hRX]
 
-/-- **Nonneg-weights pool corollary**: the
-same product-of-experts law, stated under the hypotheses the
-PROBABILISTIC consensus/weighted-geometric-pool reading
-actually needs: weights w_i NONNEGATIVE with Σ w_i = 1 (a
-convex combination — p̃_w is then a genuine mixture in the
-log-domain and log Z_w ≤ 0 by weighted AM–GM). The parent
-`geometric_pool_identity` is purely algebraic and holds for
-any real weights summing to 1, including negative ones; only
-THIS corollary carries the pool interpretation. -/
+/-- **Следствие о пуле с неотрицательными весами**: тот же закон
+произведения экспертов при гипотезах, которые реально нужны
+вероятностному прочтению консенсуса / взвешенного геометрического пула:
+веса w_i НЕОТРИЦАТЕЛЬНЫ с Σ w_i = 1 (выпуклая комбинация — тогда p̃_w
+настоящая смесь в лог-области и log Z_w ≤ 0 по взвешенному AM–GM).
+Родительское `geometric_pool_identity` чисто алгебраическое и верно для
+любых вещественных весов с суммой 1, включая отрицательные; лишь
+ЭТО следствие несёт интерпретацию пула. -/
+
 theorem geometric_pool_identity_nonneg (K : Type) [Fintype K] [Nonempty V]
     (q : V → ℝ) (p : K → V → ℝ) (w : K → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ i v, 0 < p i v)

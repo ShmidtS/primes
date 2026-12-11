@@ -8,22 +8,22 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Ridge re-solve: optimality of the guarded normal equations
+# Повторное решение ridge: оптимальность ограждённых нормальных уравнений
 
-The row-wise ridge problem is
+Построчная задача ridge такова:
 
 `min_w  ‖X w − y‖² + λ ‖w‖²`,
 
-with the normal equation `Xᵀ (X w₀ − y) + λ w₀ = 0`
+с нормальным уравнением `Xᵀ (X w₀ − y) + λ w₀ = 0`
 (`ridgeNormalEq`).
 
-* `ridge` — the objective: squared residual plus `λ` times the
-  squared weight.
-* `ridge_optimal` — the normal equations are sufficient for
-  global optimality: if `w₀` satisfies `ridgeNormalEq` and
-  `0 ≤ λ`, then `ridge X y lam w ≥ ridge X y lam w₀` for every
-  `w`. The proof is the complete-the-square decomposition with
-  `δ = w − w₀`; the cross term vanishes by the normal equation.
+* `ridge` — целевая функция: квадрат невязки плюс `λ`, умноженное
+    на квадрат веса.
+* `ridge_optimal` — нормальных уравнений достаточно для
+    глобальной оптимальности: если `w₀` удовлетворяет `ridgeNormalEq` и
+    `0 ≤ λ`, то `ridge X y lam w ≥ ridge X y lam w₀` для каждого
+    `w`. Доказательство — разложение выделением полного квадрата с
+    `δ = w − w₀`; перекрёстный член исчезает по нормальному уравнению.
 -/
 
 open scoped Matrix
@@ -32,25 +32,25 @@ namespace Hagi.Core
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- The ridge objective for one row: the squared residual of
-`X *ᵥ w` against the target `y`, plus `lam` times the squared
-weight. -/
+/-- Целевая функция ridge для одной строки: квадрат невязки
+`X *ᵥ w` относительно цели `y` плюс `lam`, умноженное на квадрат
+веса. -/
 noncomputable def ridge (X : Matrix m n ℝ) (y : m → ℝ) (lam : ℝ)
     (w : n → ℝ) : ℝ :=
   ∑ i, ((X *ᵥ w) i - y i) ^ 2 + lam * ∑ j, w j * w j
 
 variable {X : Matrix m n ℝ} {y : m → ℝ} {lam : ℝ}
 
-/-- The ridge normal equation `Xᵀ (X w − y) + λ • w = 0`. -/
+/-- Нормальное уравнение ridge `Xᵀ (X w − y) + λ • w = 0`. -/
 def ridgeNormalEq (X : Matrix m n ℝ) (y : m → ℝ) (lam : ℝ)
     (w : n → ℝ) : Prop :=
   Xᵀ *ᵥ ((X *ᵥ w) - y) + lam • w = 0
 
-/-- The normal equations are sufficient for global optimality:
-if `0 ≤ lam` and `w₀` satisfies `ridgeNormalEq X y lam w₀`, then
-`ridge X y lam w ≥ ridge X y lam w₀` for every `w`, by the
-complete-the-square decomposition (the cross term vanishes by the
-normal equation). -/
+/-- Нормальных уравнений достаточно для глобальной оптимальности:
+если `0 ≤ lam` и `w₀` удовлетворяет `ridgeNormalEq X y lam w₀`, то
+`ridge X y lam w ≥ ridge X y lam w₀` для каждого `w`, в силу
+разложения выделением полного квадрата (перекрёстный член исчезает
+по нормальному уравнению). -/
 theorem ridge_optimal (hlam : 0 ≤ lam) {w₀ : n → ℝ}
     (hne : ridgeNormalEq X y lam w₀) :
     ∀ w : n → ℝ, ridge X y lam w ≥ ridge X y lam w₀ := by

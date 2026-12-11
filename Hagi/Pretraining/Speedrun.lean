@@ -9,34 +9,34 @@ open scoped Matrix
 set_option linter.style.header false
 
 /-!
-# Speedrun — exact readout-credit identities of forward-only boosting
+# Speedrun — точные тождества кредита считывания в бустинге только вперёд (forward-only)
 
-Integration of the speedrun recipe (qlabs-eng/noise,
-`train/speedrun/run.py`, Track 2: stagewise forward-only training
-of the residual stream; every learning signal is a MEASURED change
-of a loss caused by a perturbation at the site it trains).
+Интеграция рецепта speedrun (qlabs-eng/noise,
+`train/speedrun/run.py`, Track 2: поэтапное обучение только вперёд
+residual-потока; каждый обучающий сигнал — ИЗМЕРЕННОЕ изменение
+loss, вызванное возмущением в том месте, которое оно обучает).
 
-What is formalized here (pure finite-sum identities, no
-approximation):
+Что здесь формализовано (чистые тождества конечных сумм, без
+аппроксимации):
 
-* `cePartition_move` — moving ONE logit `j` by `δ` changes the
-  softmax partition by exactly one term
+* `cePartition_move` — сдвиг ОДНОГО логита `j` на `δ` меняет
+  softmax-разбиение ровно на один член
   (`Z + exp(z_j + δ) − exp(z_j)`) — run.py:
-  "moving one logit changes the partition function by one term";
-* `ceLogit_move_change` — the RUN.PY CLOSED FORM: the CE-loss
-  change of a single-logit move equals the target shift (only if
-  `j` is the target) plus
-  `log (1 + w_j * (exp δ − 1))` with `w_j = exp(z_j)/Z` of the
-  CLEAN forward — "nothing is differentiated": the perturbed loss
-  is evaluated exactly from the clean probabilities;
-* `head_probe_linear` — the readout-probe identity: a linear head
-  at the probed stream is the clean logits plus a precomputed
-  direction, so each probe costs ONE head evaluation (the
-  "readout credit" exactness).
+  «сдвиг одного логита меняет функцию разбиения на один член»;
+* `ceLogit_move_change` — ЗАМКНУТАЯ ФОРМУЛА RUN.PY: изменение CE-loss
+  от сдвига одного логита равно сдвигу цели (только если
+  `j` — цель) плюс
+  `log (1 + w_j * (exp δ − 1))` с `w_j = exp(z_j)/Z` от
+  ЧИСТОГО прямого прохода — «ничего не дифференцируется»: возмущённый loss
+  вычисляется точно из чистых вероятностей;
+* `head_probe_linear` — тождество считывающего зонда: линейная голова
+  на зондируемом потоке — это чистые логиты плюс заранее вычисленное
+  направление, так что каждый зонд стоит ОДНО вычисление головы (точность
+  «кредита считывания»).
 
-Honest boundary: the runtime applies a soft cap `15 * tanh(z/15)`
-to the logits; these identities are stated for the uncapped logits
-(the cap is a bounded-range bridge hypothesis, `h_emp_` territory).
+Честная граница: рантайм применяет мягкое ограничение `15 * tanh(z/15)`
+к логитам; эти тождества сформулированы для неограниченных логитов
+(ограничение — гипотеза моста с ограниченным диапазоном, территория `h_emp_`).
 -/
 
 namespace Hagi.Pretraining
@@ -45,14 +45,14 @@ open Finset
 
 variable {k : Type*} [Fintype k] [DecidableEq k]
 
-/-- The cross-entropy readout loss of logits `z` at target `y`:
-`-z_y + log ∑ exp z_i` (uncapped). -/
+/-- Loss перекрёстной энтропии считывания для логитов `z` при цели `y`:
+`-z_y + log ∑ exp z_i` (без ограничения). -/
 noncomputable def ceLogit (z : k → ℝ) (y : k) : ℝ :=
   -z y + Real.log (∑ i, Real.exp (z i))
 
-/-- **Partition identity of a single-logit move** (run.py):
-bumping coordinate `j` by `δ` changes the softmax partition by
-exactly one term. -/
+/-- **Тождество разбиения для сдвига одного логита** (run.py):
+сдвиг координаты `j` на `δ` меняет softmax-разбиение ровно
+на один член. -/
 theorem cePartition_move (z : k → ℝ) (j : k) (δ : ℝ) :
     (∑ i, Real.exp (Function.update z j (z j + δ) i))
       = (∑ i, Real.exp (z i)) + Real.exp (z j + δ) - Real.exp (z j) := by
@@ -74,8 +74,8 @@ theorem cePartition_move (z : k → ℝ) (j : k) (δ : ℝ) :
   rw [hsplit, hsame, hbase]
   ring
 
-/-- **Factorization of the moved partition**: the moved partition
-is the clean partition times the closed-form factor
+/-- **Разложение сдвинутого разбиения**: сдвинутое разбиение —
+это чистое разбиение, умноженное на множитель из замкнутой формы
 `1 + w_j (exp δ − 1)`. -/
 theorem cePartition_factor (z : k → ℝ) (j : k) (δ : ℝ)
     (hW : 0 < ∑ i, Real.exp (z i)) :
@@ -99,12 +99,12 @@ theorem cePartition_factor (z : k → ℝ) (j : k) (δ : ℝ)
   rw [h]
   exact this
 
-/-- **The run.py closed form** (coordinate-difference readout
-credit): the CE-loss change of a single-logit move `z_j ↦ z_j + δ`
-is exactly the target shift (only if `j = y`) plus
-`log (1 + w_j (exp δ − 1))` — evaluated from the clean forward's
-probabilities alone. Two closed-form evaluations per coordinate;
-no backprop, no numerical differentiation. -/
+/-- **Замкнутая форма run.py** (кредит считывания через разности
+координат): изменение CE-loss от сдвига одного логита `z_j ↦ z_j + δ`
+— в точности сдвиг цели (только если `j = y`) плюс
+`log (1 + w_j (exp δ − 1))` — вычисленный только из вероятностей
+чистого прямого прохода. Два вычисления по замкнутой форме на координату;
+без обратного распространения, без численного дифференцирования. -/
 theorem ceLogit_move_change (z : k → ℝ) (y j : k) (δ : ℝ)
     (hW : 0 < ∑ i, Real.exp (z i)) :
     ceLogit (Function.update z j (z j + δ)) y - ceLogit z y
@@ -145,29 +145,29 @@ theorem ceLogit_move_change (z : k → ℝ) (y j : k) (δ : ℝ)
   rw [hty, hfac, hstep]
   ring
 
-/-- **Readout-probe linearity** (run.py: "the head is linear in
-the stream, so a probe's logits are the clean logits plus a
-precomputed direction"): a linear head at the probed stream
-`x + σ • d` equals `h x + σ • (h d)` — each probe costs ONE head
-evaluation with a precomputed direction. -/
+/-- **Линейность считывающего зонда** (run.py: «голова линейна по
+потоку, поэтому логиты зонда — это чистые логиты плюс заранее
+вычисленное направление»): линейная голова на зондируемом потоке
+`x + σ • d` равна `h x + σ • (h d)` — каждый зонд стоит ОДНО вычисление
+головы с заранее вычисленным направлением. -/
 theorem head_probe_linear {X : Type*} [AddCommGroup X] [Module ℝ X]
     (h : X →ₗ[ℝ] X) (x d : X) (σ : ℝ) :
     h (x + σ • d) = h x + σ • (h d) := by
   rw [map_add, map_smul]
 
 
-/-! ### Hadamard-probe inversion (run.py: forward differences along
-all rows of a sign matrix give each coordinate's credit in full) -/
+/-! ### Обращение зондов Адамара (run.py: прямые разности вдоль
+всех строк знаковой матрицы дают кредит каждой координаты полностью) -/
 
-/-- **Hadamard-probe inversion**: with row-orthogonal probes
-(`H * Hᵀ = c • 1`, `c ≠ 0`), full-batch sign-probe measurements
-`g r = ⟨H r, Δ⟩` (one forward evaluation per row) recover the
-coordinate-credit vector `Δ` EXACTLY: `Δ = c⁻¹ • (Hᵀ *ᵥ g)`.
+/-- **Обращение зондов Адамара**: с ортогональными по строкам зондами
+(`H * Hᵀ = c • 1`, `c ≠ 0`) измерения знаковыми зондами в полном батче
+`g r = ⟨H r, Δ⟩` (одно прямое вычисление на строку) восстанавливают
+вектор кредитов координат `Δ` ТОЧНО: `Δ = c⁻¹ • (Hᵀ *ᵥ g)`.
 
-The run.py economy: k forward evaluations (k Hadamard rows) give
-ALL k coordinates of the credit — versus 2k finite-difference
-evaluations coordinate by coordinate — and the recovery is an
-identity, not an estimator. -/
+Экономика run.py: k прямых вычислений (k строк Адамара) дают
+ВСЕ k координат кредита — против 2k вычислений конечных разностей
+по одной координате за раз — и восстановление — это тождество,
+а не метод оценивания. -/
 theorem hadamard_probe_inversion {m : Type*} [Fintype m]
     [DecidableEq m] (H : Matrix m m ℝ) (Δ g : m → ℝ) (c : ℝ)
     (hc : c ≠ 0) (hmul : H * Hᵀ = c • 1)
@@ -200,15 +200,15 @@ theorem hadamard_probe_inversion {m : Type*} [Fintype m]
   rw [key, smul_smul, inv_mul_cancel₀ hc, one_smul]
 
 
-/-! ### Probe lower bound (blind spots of too-few measurements) -/
+/-! ### Нижняя граница для зондов (слепые зоны слишком малого числа измерений) -/
 
-/-- **Probe lower bound** (the thermodynamic floor of full readout
-credit): with fewer than `k` linear probe rows, SOME nonzero credit
-vector produces all-zero measurements — exact recovery `Δ =
-c⁻¹ • Hᵀ g` is then impossible for every `Δ`. The k-measurement
-floor means the minimal energy price of FULL credit is
-`k` forward evaluations per iteration (each priced by the Landauer
-bridge of `Hagi.Energy.Landauer`). -/
+/-- **Нижняя граница для зондов** (термодинамический нижний предел
+полного кредита считывания): при числе линейных зондовых строк меньше
+`k` НЕКОТОРЫЙ ненулевой вектор кредита даёт полностью нулевые
+измерения — точное восстановление `Δ =
+c⁻¹ • Hᵀ g` тогда невозможно для любого `Δ`. Нижний предел в
+k измерений означает, что минимальная цена в энергии ПОЛНОГО кредита —
+`k` прямых вычислений на итерацию (каждое оценено мостом Ландауэра из `Hagi.Energy.Landauer`). -/
 theorem probe_lower_bound {k n : ℕ}
     (f : (Fin k → ℝ) →ₗ[ℝ] (Fin n → ℝ)) (hnk : n < k) :
     ∃ v : Fin k → ℝ, v ≠ 0 ∧ f v = 0 := by

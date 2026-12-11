@@ -5,7 +5,7 @@ import Hagi.Model.BatchCEDescent
 /-!
 # BatchCEDescentLogitRange
 
-Logit-range family incl. the MAIN theorems: `dirLogitRange`, `batchLogitRangeSquare`, `batchLogitSafeStep`/`Majorizer`/`NextParameters`, and comparison with the existing engine.
+Семейство logit-диапазона, включая ГЛАВНЫЕ теоремы: `dirLogitRange`, `batchLogitRangeSquare`, `batchLogitSafeStep`/`Majorizer`/`NextParameters`, и сравнение с существующим движком.
 -/
 
 set_option relaxedAutoImplicit false
@@ -21,10 +21,10 @@ open Hagi.Probability
 
 
 
-/-! ## Per-example logit range of an arbitrary direction -/
+/-! ## Logit-диапазон отдельного примера для произвольного направления -/
 
-/-- The logit RANGE of a one-unit directional displacement:
-`sup d − inf d`, written as `sup' d + sup' (-d)` (pattern). -/
+/-- ДИАПАЗОН логитов единичного направленного смещения:
+`sup d − inf d`, записанный как `sup' d + sup' (-d)` (шаблон). -/
 noncomputable def dirLogitRange {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (D : EuclideanSpace ℝ (Fin d)) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty
@@ -47,7 +47,7 @@ theorem dirLogitRange_nonneg {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
   unfold dirLogitRange
   linarith
 
-/-- The range bounds every pairwise difference of directional logits. -/
+/-- Диапазон оценивает сверху каждую попарную разность направленных логитов. -/
 theorem dirLogit_sub_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (D : EuclideanSpace ℝ (Fin d)) (u v : V) :
     ceLogits X D u - ceLogits X D v ≤ dirLogitRange X D := by
@@ -62,8 +62,8 @@ theorem dirLogit_sub_le {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
   unfold dirLogitRange
   linarith
 
-/-- The actual eta-scaled displacement has pairwise difference at most
-`eta * dirLogitRange`, feeding `lse_shift_upper` (batch mirror of
+/-- Фактическое смещение, масштабированное на eta, имеет попарную разность
+не более `eta * dirLogitRange`, что питает `lse_shift_upper` (батч-зеркало
  `ce_logitDisplacement_range`). -/
 theorem dir_logitDisplacement_logitRange {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (θ D : EuclideanSpace ℝ (Fin d))
@@ -77,7 +77,7 @@ theorem dir_logitDisplacement_logitRange {V : Type} [Fintype V] [Nonempty V]
   ring_nf
   linarith
 
-/-- The sharp range never exceeds the engine's vocabulary-abs-sum range. -/
+/-- Точный диапазон никогда не превосходит диапазон движка через сумму модулей по словарю. -/
 theorem dirLogitRange_le_dirRange {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (D : EuclideanSpace ℝ (Fin d)) :
     dirLogitRange X D ≤ dirRange X D := by
@@ -98,7 +98,7 @@ theorem dirLogitRange_le_dirRange {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
   unfold dirLogitRange dirRange
   linarith
 
-/-- Vanishing directional logits force vanishing range. -/
+/-- Нулевые направленные логиты влекут нулевой диапазон. -/
 theorem dirLogitRange_eq_zero_of_forall_eq_zero
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (D : EuclideanSpace ℝ (Fin d))
@@ -110,8 +110,8 @@ theorem dirLogitRange_eq_zero_of_forall_eq_zero
     Finset.sup'_congr Finset.univ_nonempty rfl (fun v _hv => hneg v)]
   simp
 
-/-- Range-based per-example Böhning bound: same assembly as
-`ceOneHot_alongNext_le`, with the sharp range. -/
+/-- Основанная на диапазоне поточечная оценка Бёнинга: та же сборка, что в
+`ceOneHot_alongNext_le`, но с точным диапазоном. -/
 theorem ceOneHot_alongNext_le_logitRange
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ D : EuclideanSpace ℝ (Fin d))
@@ -141,9 +141,9 @@ theorem ceOneHot_alongNext_le_logitRange
   rw [ht]
   linarith
 
-/-! ## Batch-level range-square quantities -/
+/-! ## Батчевые величины квадрата диапазона -/
 
-/-- Arithmetic mean of the squared sharp ranges of the common direction. -/
+/-- Среднее арифметическое квадратов точных диапазонов общего направления. -/
 noncomputable def batchLogitRangeSquare {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) : ℝ :=
@@ -156,7 +156,7 @@ theorem batchLogitRangeSquare_nonneg {V : Type} [Fintype V] [Nonempty V]
   unfold batchLogitRangeSquare
   positivity
 
-/-- Positive logit-range-square belongs to the genuinely nonempty batch. -/
+/-- Положительный квадрат logit-диапазона принадлежит действительно непустому батчу. -/
 theorem batch_pos_of_logitRangeSquare_pos
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -166,8 +166,8 @@ theorem batch_pos_of_logitRangeSquare_pos
   subst B
   simp [batchLogitRangeSquare] at hR
 
-/-- Positive mean sharp range-square forces positive alignment (mirror of
-`batchAlignment_pos_of_rangeSquare_pos`). -/
+/-- Положительный средний квадрат точного диапазона влечёт положительное
+выравнивание (зеркало `batchAlignment_pos_of_rangeSquare_pos`). -/
 theorem batchAlignment_pos_of_logitRangeSquare_pos
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -189,28 +189,28 @@ theorem batchAlignment_pos_of_logitRangeSquare_pos
     ring
   exact (ne_of_gt hR) hR0
 
-/-- Safe minimizer of the sharp-range averaged quadratic majorizer. -/
+/-- Безопасный минимизатор усреднённой квадратичной мажоранты с точным диапазоном. -/
 noncomputable def batchLogitSafeStep {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) : ℝ :=
   if batchLogitRangeSquare X θ y = 0 then 0
   else 4 * batchAlignment X θ y / batchLogitRangeSquare X θ y
 
-/-- Sharp-range averaged quadratic majorizer. -/
+/-- Усреднённая квадратичная мажоранта с точным диапазоном. -/
 noncomputable def batchLogitMajorizer {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) (eta : ℝ) : ℝ :=
   batchLoss X θ y - eta * batchAlignment X θ y
     + eta ^ 2 * batchLogitRangeSquare X θ y / 8
 
-/-- The range-based common update. -/
+/-- Общее обновление на основе диапазона. -/
 noncomputable def batchLogitNextParameters {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) :
     EuclideanSpace ℝ (Fin d) :=
   alongNext θ (batchMeanDirection X θ y) (batchLogitSafeStep X θ y)
 
-/-- Averaging the sharp per-example bounds (mirror of
+/-- Усреднение точных поточечных оценок (зеркало
 `batchLoss_alongNext_le_batchMajorizer`). -/
 theorem batchLoss_alongNext_le_batchLogitMajorizer
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
@@ -288,7 +288,7 @@ theorem batchLogitSafeStep_pos_of_logitRangeSquare_pos
   rw [batchLogitSafeStep, ite_eq_right (ne_of_gt hR)]
   exact div_pos (by positivity) hR
 
-/-- Exact minimizer residual for the sharp-range averaged majorizer. -/
+/-- Точный остаток в минимизаторе для усреднённой мажоранты с точным диапазоном. -/
 theorem batchLogitMajorizer_logitSafeStep_eq
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -301,9 +301,9 @@ theorem batchLogitMajorizer_logitSafeStep_eq
   field_simp
   ring
 
-/-- MAIN (batch mirror): the sharp-range batch safe step
-loses at least `2·A²/R'` on the arithmetic-mean batch loss, with
-`R' = mean of (sup d − inf d)²` never exceeding `batchRangeSquare`. -/
+/-- ГЛАВНАЯ (батч-зеркало): батчевый безопасный шаг с точным диапазоном
+уменьшает не менее чем на `2·A²/R'` средний арифметический батчевый loss,
+где `R' = mean of (sup d − inf d)²` никогда не превосходит `batchRangeSquare`. -/
 theorem batchLoss_logitSafeStep_le_residual
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -327,10 +327,10 @@ theorem batchLoss_logitSafeStep_lt
       batchLogitRangeSquare X θ y := by positivity
   linarith
 
-/-! ## Comparison with the existing engine -/
+/-! ## Сравнение с существующим движком -/
 
-/-- The sharp mean range-square never exceeds the engine's
-vocabulary-abs-sum mean range-square. -/
+/-- Точный средний квадрат диапазона никогда не превосходит средний квадрат
+диапазона движка через сумму модулей по словарю. -/
 theorem batchLogitRangeSquare_le_batchRangeSquare
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -347,8 +347,8 @@ theorem batchLogitRangeSquare_le_batchRangeSquare
         exact dirLogitRange_le_dirRange (X b) (batchMeanDirection X θ y)))
     (Nat.cast_nonneg B)
 
-/-- The sharp-range step is never smaller than the engine's step whenever
-the sharp mean range-square is positive. -/
+/-- Шаг с точным диапазоном никогда не меньше шага движка, когда
+точный средний квадрат диапазона положителен. -/
 theorem batchLogitSafeStep_ge_batchSafeStep
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))

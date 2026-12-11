@@ -6,10 +6,10 @@ import Hagi.Model.CEHeldout
 set_option linter.style.header false
 
 /-!
-# Logical codebook width together with the selected packed CE bound
+# Логическая ширина кодовой книги вместе с выбранной границей упакованного CE
 
-The cardinality proofs bound the logical fixed-width payload of the existing joint
-codec; they make no physical-storage or optimality assertion.
+Доказательства мощности ограничивают логическую полезную нагрузку фиксированной ширины
+существующего совместного кодека; утверждений о физическом хранении или оптимальности нет.
 -/
 
 set_option relaxedAutoImplicit false
@@ -21,7 +21,7 @@ namespace Hagi.Model.CEStorageBound
 
 open Hagi.Model
 
-/-- The actual packed group codes inject into sixteen-bit words. -/
+/-- Фактические упакованные групповые коды инъективно вкладываются в 16-битные слова. -/
 theorem jointCode_injective {G : ℕ} :
     Function.Injective (fun (c : CEHeldout.JointCode G) => fun g =>
       FinEnum.equiv (Hagi.Runtime.dyadicBlock (c g).1 (c g).2)) := by
@@ -30,7 +30,7 @@ theorem jointCode_injective {G : ℕ} :
   apply Hagi.Runtime.dyadicBlock_injective
   exact FinEnum.equiv.injective (congrFun h g)
 
-/-- The joint codebook fits within the existing logical payload width. -/
+/-- Совместная кодовая книга помещается в существующую логическую ширину полезной нагрузки. -/
 theorem card_jointCode_le_payload (G : ℕ) :
     Fintype.card (CEHeldout.JointCode G) ≤
       2 ^ CEGroupedScale.groupPayloadBits G := by
@@ -46,7 +46,7 @@ theorem card_jointCode_le_payload (G : ℕ) :
     _ = 2 ^ CEGroupedScale.groupPayloadBits G := by
       simp [CEGroupedScale.groupPayloadBits, pow_mul]
 
-/-- Base-two logarithmic codebook cardinality respects the same width. -/
+/-- Двоичный логарифм мощности кодовой книги укладывается в ту же ширину. -/
 theorem log_card_jointCode_le_payload (G : ℕ) :
     Real.log (Fintype.card (CEHeldout.JointCode G) : ℝ) / Real.log 2 ≤
       (CEGroupedScale.groupPayloadBits G : ℝ) := by
@@ -62,9 +62,9 @@ theorem log_card_jointCode_le_payload (G : ℕ) :
   apply (div_le_iff₀ hlog2).2
   simpa [mul_comm] using hlog
 
-/-- One selected scale assignment simultaneously supplies valid packed
-blocks, its decoded joint update, the CE increase bound, and the logical
-codebook-width bound. -/
+/-- Одно выбранное назначение масштабов одновременно даёт корректные упакованные
+блоки, декодированное совместное обновление, оценку роста CE и оценку
+логической ширины кодовой книги. -/
 theorem selectedPacked_ce_and_codebook_bits {G : ℕ} {V : Type}
     [Fintype V] [Nonempty V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))

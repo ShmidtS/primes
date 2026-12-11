@@ -6,58 +6,58 @@ import Hagi.Architecture.CascadeLeak
 import Hagi.Cert.StepGen
 
 /-!
-# Canary-weight ramp certificate
+# Сертификат рампы канареечного веса
 
-The canary-acceptance contract: the route weight `w` is made
-continuous and rolled out canary-style from 0 to 1 while the
-e-process watches for harm — the leak is LINEAR in `w`
-(`cascade_leak_router_linear`), so the per-step exposure is
+Контракт канареечного приёма: вес маршрута `w` делается
+непрерывным и разворачивается канареечно от 0 до 1, пока
+e-процесс следит за вредом — утечка ЛИНЕЙНА по `w`
+(`cascade_leak_router_linear`), поэтому экспозиция на шаг равна
 `wₜ · L_stack · ‖ΔR‖ · ‖projR U *ᵥ x‖` (the form
 `cascade_leak_bound_op` with `L_stack = cascadeGain S`).
 
-Pieces:
+Части:
 
-* `CanaryRamp` — a GENERIC ramp policy premise: any nondecreasing
-  weight sequence in `[0, 1]` (`mono`, `nonneg`, `le_one` fields).
-* `linearRamp` — the standard ramp `wₜ = t / T`, with
-  `linearRamp_canary` certifying it against the generic premise.
-* `canaryStepLeak` — the constant form `w * L * dR * px`:
-  linear in `w` by construction, matching
-  `cascade_leak_router_linear` (exact linearity) and
-  `cascade_leak_bound_op` (the bound).
-* `canary_step_leak_bound` — the per-step leak bound: the cascade
-  output perturbation at weight `w` is at most
+* `CanaryRamp` — ОБЩАЯ посылка о политике рампы: любая
+  неубывающая последовательность весов в `[0, 1]` (поля `mono`, `nonneg`, `le_one`).
+* `linearRamp` — стандартная рампа `wₜ = t / T`, а
+  `linearRamp_canary` сертифицирует её относительно общей посылки.
+* `canaryStepLeak` — константная форма `w * L * dR * px`:
+  линейна по `w` по построению и согласуется с
+  `cascade_leak_router_linear` (точная линейность) и
+  `cascade_leak_bound_op` (оценка).
+* `canary_step_leak_bound` — оценка утечки на шаг: возмущение
+  выхода каскада при весе `w` не более чем
   `canaryStepLeak (cascadeGain S) ‖ΔR‖ ‖projR U *ᵥ x‖ w`.
-* `canary_ramp_harm_bound` — the cumulative harm exposure of the
+* `canary_ramp_harm_bound` — суммарная экспозиция вреда рампы:
   ramp: `∑ leak(w j) = (∑ w j) · L · dR · px`.
-* `canary_ramp_linear_sum` + `canary_linear_ramp_harm` — for the
-  standard linear ramp `wₜ = t / T` over `t ∈ [0, T]` the exposure is
-  exactly `((T+1)/2) · L · dR · px` — finite and controlled.
-* `canary_step_certified` — the ramp step AS a
-  `Hagi.Cert.CertStepGen` (the kernel, `rd_step_certified`
-  pattern): the leak rides the RISK channel with a FREE remainder.
-* `canaryVilleMonitorHold` — the monitor contract (PREMISE-form):
-  whenever the e-process crosses the Ville threshold the ramp step
-  is a certified HOLD. Cites `gate_anytime_valid` (the Ville
-  time-uniform gate) and `stitching_eprocess_anytime` (the
-  stitched master e-process) — cited, not imported (Unified layer 6
-  sits above Deployment 5).
-* `canary_ramp_completion_bound` — an all-progress ramp with
-  per-step risk spend `leak(w j)` keeps the total exposure inside
-  the initial risk level (the telescope law `risk_telescope_gen`,
-  windowed to a finite ramp).
-* `canary_ramp_acceptance` — the canary contract: either some step
-  crossed the Ville threshold (the ramp halts at a certified hold)
-  or the full ramp completes with total harm `∑ leak(w j) ≤
+* `canary_ramp_linear_sum` + `canary_linear_ramp_harm` — для
+  стандартной линейной рампы `wₜ = t / T` на `t ∈ [0, T]` экспозиция
+  в точности `((T+1)/2) · L · dR · px` — конечна и контролируема.
+* `canary_step_certified` — шаг рампы КАК
+  `Hagi.Cert.CertStepGen` (ядро, паттерн `rd_step_certified`):
+  утечка едет по каналу РИСКА с БЕСПЛАТНЫМ остатком.
+* `canaryVilleMonitorHold` — контракт монитора (в форме ПОСЫЛКИ):
+  всякий раз, когда e-процесс пересекает порог Вилля, шаг рампы
+  есть сертифицированная ОСТАНОВКА. Ссылается на `gate_anytime_valid` (гейт
+  Вилля, равномерный по времени) и `stitching_eprocess_anytime` (сшитый
+  главный e-процесс) — по ссылке, без импорта (слой Unified 6
+  стоит выше Deployment 5).
+* `canary_ramp_completion_bound` — рампа со сплошным прогрессом с
+  тратой риска на шаг `leak(w j)` держит полную экспозицию внутри
+  начального уровня риска (закон телескопа `risk_telescope_gen`,
+  ограниченный на конечную рампу).
+* `canary_ramp_acceptance` — канареечный контракт: либо некий шаг
+  пересёк порог Вилля (рампа останавливается на сертифицированной остановке),
+  либо рампа проходит полностью с суммарным вредом `∑ leak(w j) ≤
   M.risk (t 0)`.
-* `canary_ramp_anchor_3step` — numeric anchor: the 3-step ramp
-  `w = 0, 1/2, 1` at `L = dR = px = 1` has total exposure `3/2`,
-  exactly the `(T+1)/2` law at `T = 2`.
+* `canary_ramp_anchor_3step` — числовой якорь: рампа из 3 шагов
+  `w = 0, 1/2, 1` при `L = dR = px = 1` имеет полную экспозицию `3/2`,
+  в точности закон `(T+1)/2` при `T = 2`.
 
-Honest scope: the e-process FIRING logic is premise-form (the /
- Ville statements are cited; no probability is imported), and the
-ramp policy SHAPE is a premise — any nondecreasing `[0, 1]` sequence
-works, the theorems are generic in the ramp.
+Честная область действия: логика СРАБАТЫВАНИЯ e-процесса в форме посылки ( /
+ утверждения Вилля приведены по ссылке; вероятности не импортируются), а
+ФОРМА политики рампы — посылка: любая неубывающая последовательность `[0, 1]`
+годится, теоремы общи по рампе.
 -/
 
 set_option relaxedAutoImplicit false
@@ -67,33 +67,33 @@ namespace Hagi.System
 open Finset
 open scoped Matrix Matrix.Norms.Operator
 
-/-! ## The ramp policy (generic premise) -/
+/-! ## Политика рампы (общая посылка) -/
 
-/-- A canary ramp policy: a weight sequence that is nondecreasing
-(`mono`), starts inside `[0, 1]` from below (`nonneg`) and never
-exceeds full rollout (`le_one`). The theorem layer is GENERIC in this
-premise — the standard instance is `linearRamp`
+/-- Канареечная политика рампы: последовательность весов, которая
+не убывает (`mono`), стартует в `[0, 1]` снизу (`nonneg`) и никогда
+не превосходит полное развёртывание (`le_one`). Слой теорем ОБЩИЙ по этой
+посылке — стандартный экземпляр — `linearRamp`
 (`linearRamp_canary`). -/
 structure CanaryRamp where
-  /-- The rollout weights, one per ramp step. -/
+  /-- Веса развёртывания, по одному на шаг рампы. -/
   w : ℕ → ℝ
   mono : ∀ j, w j ≤ w (j + 1)
   nonneg : ∀ j, 0 ≤ w j
   le_one : ∀ j, w j ≤ 1
 
-/-- The standard linear ramp `wₜ = t / T` over `t ∈ [0, T]`. -/
+/-- Стандартная линейная рампа `wₜ = t / T` на `t ∈ [0, T]`. -/
 noncomputable def linearRamp (T j : ℕ) : ℝ := (j : ℝ) / T
 
-/-- Cast-sum identity for the linear ramp: `∑_{j<T+1} (j:ℝ) =
-(T+1)·T/2` (by induction; `Finset.sum_range_id` is ℕ-only in this
-Mathlib revision). -/
+/-- Тождество суммы с приведением типа для линейной рампы: `∑_{j<T+1} (j:ℝ) =
+(T+1)·T/2` (by induction; `Finset.sum_range_id` в этой ревизии Mathlib
+работает только для ℕ). -/
 theorem canary_sum_cast_range (T : ℕ) :
     ∑ j ∈ Finset.range (T + 1), (j : ℝ) = (T + 1) * T / 2 := by
   induction T with
   | zero => norm_num
   | succ T ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
 
-/-- The linear ramp is nondecreasing. -/
+/-- Линейная рампа не убывает. -/
 theorem linearRamp_mono (T : ℕ) (hT : 0 < T) (j : ℕ) :
     linearRamp T j ≤ linearRamp T (j + 1) := by
   have h : ((j : ℝ) + 1) / (T : ℝ) = (j : ℝ) / (T : ℝ) + ((1 : ℝ) / (T : ℝ)) := by
@@ -103,7 +103,7 @@ theorem linearRamp_mono (T : ℕ) (hT : 0 < T) (j : ℕ) :
   rw [Nat.cast_add_one, h]
   exact le_add_of_nonneg_right (by positivity)
 
-/-- The linear ramp stays in `[0, 1]` on the ramp window `j ≤ T`. -/
+/-- Линейная рампа остаётся в `[0, 1]` на окне рампы `j ≤ T`. -/
 theorem linearRamp_bounded (T : ℕ) (hT : 0 < T) (j : ℕ) :
     0 ≤ linearRamp T j ∧ (j ≤ T → linearRamp T j ≤ 1) := by
   have hTpos : (0 : ℝ) < (T : ℝ) := by exact_mod_cast hT
@@ -115,9 +115,9 @@ theorem linearRamp_bounded (T : ℕ) (hT : 0 < T) (j : ℕ) :
     have hcast : ((j : ℕ) : ℝ) ≤ ((T : ℕ) : ℝ) := by exact_mod_cast hj
     exact (div_le_one hTpos).mpr hcast
 
-/-- The standard linear ramp satisfies the generic ramp premise on
-the window `j ≤ T` (the carrier weight is the `[0,1]`-clamp of
-`linearRamp T j`, which coincides with it on the window). -/
+/-- Стандартная линейная рампа удовлетворяет общей посылке рампы на
+окне `j ≤ T` (вес-носитель — это `[0,1]`-клэмп
+`linearRamp T j`, который совпадает с ним на окне). -/
 theorem linearRamp_canary (T : ℕ) (hT : 0 < T) :
     ∃ r : CanaryRamp, ∀ j ≤ T, r.w j = linearRamp T j := by
   refine ⟨{ w := fun j => min (linearRamp T j) 1
@@ -127,18 +127,18 @@ theorem linearRamp_canary (T : ℕ) (hT : 0 < T) :
     fun j hj => ?_⟩
   exact min_eq_left ((linearRamp_bounded T hT j).2 hj)
 
-/-! ## The per-step leak (constant form) -/
+/-! ## Утечка на шаг (константная форма) -/
 
-/-- The leak constant form: the canary step's harm exposure is
-`w · L_stack · ‖ΔR‖ · ‖projR U *ᵥ x‖` — LINEAR in the weight `w`,
-matching `cascade_leak_router_linear` (exact linearity of the leak
-in the router weight). -/
+/-- Константная форма утечки: экспозиция вреда канареечного шага
+`w · L_stack · ‖ΔR‖ · ‖projR U *ᵥ x‖` — ЛИНЕЙНА по весу `w`,
+что согласуется с `cascade_leak_router_linear` (точная линейность утечки
+по весу роутера). -/
 def canaryStepLeak (L dR px w : ℝ) : ℝ := w * L * dR * px
 
-/-- The per-step leak bound: at a nonnegative weight `w` the cascade
-output perturbation of the adapter step is at most
+/-- Оценка утечки на шаг: при неотрицательном весе `w` возмущение
+выхода каскада от шага адаптера не более чем
 `canaryStepLeak (cascadeGain S) ‖ΔR‖ ‖projR U *ᵥ x‖ w`
-`cascade_leak_bound_op` instantiated at `|w| = w`. -/
+`cascade_leak_bound_op` в точке `|w| = w`. -/
 theorem canary_step_leak_bound {d c : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (w : ℝ) (hw : 0 ≤ w) (ΔR : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) :
@@ -149,10 +149,10 @@ theorem canary_step_leak_bound {d c : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
   have h := Hagi.Architecture.cascade_leak_bound_op U S w ΔR x
   rwa [abs_of_nonneg hw] at h
 
-/-! ## The cumulative harm bound -/
+/-! ## Оценка суммарного вреда -/
 
-/-- The cumulative harm exposure of the ramp: the sum of per-step
-leaks factors as the weight sum times the constant triple —
+/-- Суммарная экспозиция вреда рампы: сумма утечек по шагам
+раскладывается в произведение суммы весов и константной тройки —
 `∑ w j · L · dR · px = (∑ w j) · L · dR · px`. -/
 theorem canary_ramp_harm_bound (T : ℕ) (r : CanaryRamp) (L dR px : ℝ) :
     ∑ j ∈ Finset.range T, canaryStepLeak L dR px (r.w j)
@@ -164,8 +164,8 @@ theorem canary_ramp_harm_bound (T : ℕ) (r : CanaryRamp) (L dR px : ℝ) :
         (Finset.sum_mul _ _ _).symm
     _ = (∑ j ∈ Finset.range T, r.w j) * L * dR * px := by ring
 
-/-- The linear ramp's weight sum: over the window `t ∈ [0, T]` the
-standard ramp sums to exactly `(T + 1) / 2`. -/
+/-- Сумма весов линейной рампы: на окне `t ∈ [0, T]`
+стандартная рампа суммируется ровно в `(T + 1) / 2`. -/
 theorem canary_ramp_linear_sum (T : ℕ) (hT : 0 < T) :
     ∑ j ∈ Finset.range (T + 1), linearRamp T j = (T + 1) / 2 := by
   have h1 : ∀ j : ℕ, (j : ℝ) / (T : ℝ) = (j : ℝ) * (1 / (T : ℝ)) := by
@@ -177,9 +177,9 @@ theorem canary_ramp_linear_sum (T : ℕ) (hT : 0 < T) :
   rw [Finset.sum_congr rfl (fun j _ => h1 j), h2, canary_sum_cast_range]
   field_simp
 
-/-- The total exposure bound of the whole standard linear ramp:
-`∑_{t≤T} leak(wₜ) = ((T+1)/2) · L · dR · px` — finite and controlled
-(half the window length times the constant triple). -/
+/-- Оценка полной экспозиции всей стандартной линейной рампы:
+`∑_{t≤T} leak(wₜ) = ((T+1)/2) · L · dR · px` — конечна и контролируема.
+(половина длины окна, умноженная на константную тройку). -/
 theorem canary_linear_ramp_harm (T : ℕ) (hT : 0 < T) (L dR px : ℝ) :
     ∑ j ∈ Finset.range (T + 1), canaryStepLeak L dR px (linearRamp T j)
       = ((T + 1) / 2) * L * dR * px := by
@@ -197,15 +197,15 @@ theorem canary_linear_ramp_harm (T : ℕ) (hT : 0 < T) (L dR px : ℝ) :
   rw [← he, canary_ramp_harm_bound (T + 1) r L dR px, hw,
     canary_ramp_linear_sum T hT]
 
-/-! ## The certified transition packaging (kernel) -/
+/-! ## Упаковка сертифицированного перехода (ядро) -/
 
-/-- **The ramp step IS a certified transition**: the canary step at
-weight `w` packaged as a `Hagi.Cert.CertStepGen` (
-`rd_step_certified` pattern): the leak `canaryStepLeak L dR px w`
-rides the RISK channel (the harm budget) with a FREE remainder (the
- no-zero-pinning lesson), the false-commit delta channel and the
-budget/descent/floors laws are premises — the certificate is about
-the ACCOUNTING, not about an executed rollout. -/
+/-- **Шаг рампы ЕСТЬ сертифицированный переход**: канареечный шаг при
+весе `w`, упакованный как `Hagi.Cert.CertStepGen` (
+паттерн `rd_step_certified`): утечка `canaryStepLeak L dR px w`
+едет по каналу РИСКА (бюджет вреда) с БЕСПЛАТНЫМ остатком (урок
+ о неприбивании к нулю), канал дельты ложной фиксации и
+законы бюджета/спуска/полов — посылки — сертификат касается
+УЧЁТА, а не исполненного развёртывания. -/
 noncomputable def canary_step_certified {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -241,8 +241,8 @@ noncomputable def canary_step_certified {S TaskId : Type*}
   delta_nonneg := hdeltaNN
   floorsKept := hfloors
 
-/-- The risk-channel spend of the certified ramp step is
-leak form at the step's weight. -/
+/-- Трата по каналу риска сертифицированного шага рампы — это
+форма утечки при весе шага. -/
 theorem canary_step_certified_riskSpend {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -266,15 +266,15 @@ theorem canary_step_certified_riskSpend {S TaskId : Type*}
       delta hdelta hdeltaNN hfloors).riskSpend
       = canaryStepLeak L dR px w := rfl
 
-/-! ## The monitor contract and the acceptance theorem -/
+/-! ## Контракт монитора и теорема приёма -/
 
-/-- The Ville monitor contract (PREMISE-form): the e-process
-`eProc : ℕ → ℝ` with threshold `thresh` guards the ramp trajectory
-`t`; whenever the process CROSSES the threshold at step `j`, that
-step is a certified HOLD (`TransitionStep.hold`). Cited backing (NOT
-imported — Unified layer 6 sits above Deployment 5)
-`gate_anytime_valid` (the Ville time-uniform gate)
-`stitching_eprocess_anytime` (the stitched master e-process). -/
+/-- Контракт монитора Вилля (в форме ПОСЫЛКИ): e-процесс
+`eProc : ℕ → ℝ` с порогом `thresh` охраняет траекторию рампы
+`t`; всякий раз, когда процесс ПЕРЕСЕКАЕТ порог на шаге `j`, этот
+шаг есть сертифицированная ОСТАНОВКА (`TransitionStep.hold`). Обоснование по ссылке (НЕ
+импортируется — слой Unified 6 стоит выше Deployment 5):
+`gate_anytime_valid` (гейт Вилля, равномерный по времени)
+`stitching_eprocess_anytime` (сшитый главный e-процесс). -/
 def canaryVilleMonitorHold {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -285,12 +285,12 @@ def canaryVilleMonitorHold {S TaskId : Type*}
     ∃ h : Hagi.Cert.HoldStep M obl (t j) (t (j + 1)),
       steps j = Hagi.Cert.TransitionStep.hold h
 
-/-- The all-progress completion bound: a ramp whose steps `j < T` are
-certified transitions spending exactly the leak at their weights
-keeps the TOTAL harm exposure inside the initial risk level — the
- telescope law (`risk_telescope_gen`), windowed to the ramp
-length (the kernel law is ℕ-indexed over all steps; the windowed
-form carries the same induction, restated here for a finite ramp). -/
+/-- Оценка завершения при сплошном прогрессе: рампа, шаги `j < T` которой —
+сертифицированные переходы, тратящие в точности утечку при своих весах,
+держит ПОЛНУЮ экспозицию вреда внутри начального уровня риска —
+ закон телескопа (`risk_telescope_gen`), ограниченный на длину
+рампы (закон ядра индексирован по ℕ по всем шагам; ограниченная
+форма несёт ту же индукцию, здесь переформулированную для конечной рампы). -/
 theorem canary_ramp_completion_bound {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -329,14 +329,14 @@ theorem canary_ramp_completion_bound {S TaskId : Type*}
   have hkey := key T (le_refl T)
   linarith
 
-/-- **The canary acceptance contract**: under the Ville monitor
-contract (`mon`) with a witness supply that every ALARM-FREE step is
-certified progress spending exactly its leak, the ramp EITHER
-halts — some step `j < T` crossed the Ville threshold, and by `mon`
-that step is a certified hold — OR completes with the total harm
-exposure `∑ leak(w j)` inside the initial risk level. Classical
-case split on a crossing inside the window; the progress branch is
-the windowed telescope (`canary_ramp_completion_bound`). -/
+/-- **Канареечный контракт приёма**: при контракте монитора Вилля
+(`mon`) и наличии свидетеля, что каждый шаг БЕЗ ТРЕВОГИ —
+сертифицированный прогресс, тратящий в точности свою утечку, рампа ЛИБО
+останавливается — некий шаг `j < T` пересёк порог Вилля, и по `mon`
+этот шаг — сертифицированная остановка — ЛИБО завершается с полной
+экспозицией вреда `∑ leak(w j)` внутри начального уровня риска. Классический
+разбор случаев по пересечению внутри окна; ветка прогресса —
+ограниченный телескоп (`canary_ramp_completion_bound`). -/
 theorem canary_ramp_acceptance {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -369,12 +369,12 @@ theorem canary_ramp_acceptance {S TaskId : Type*}
     intro j hj
     exact (Classical.choose_spec (hprog j hj (noalarm j hj))).2
 
-/-! ## Numeric anchor (3-step ramp) -/
+/-! ## Числовой якорь (рампа из 3 шагов) -/
 
-/-- The 3-step numeric anchor: at `T = 2` the standard ramp
-`w = 0, 1/2, 1` with unit leak constants `L = dR = px = 1` has total
-exposure `0 + 1/2 + 1 = 3/2` — exactly the `(T+1)/2` law of
-`canary_ramp_linear_sum` at `T = 2`. -/
+/-- Числовой якорь для 3 шагов: при `T = 2` стандартная рампа
+`w = 0, 1/2, 1` с единичными константами утечки `L = dR = px = 1` имеет
+полную экспозицию `0 + 1/2 + 1 = 3/2` — в точности закон `(T+1)/2` из
+`canary_ramp_linear_sum` при `T = 2`. -/
 theorem canary_ramp_anchor_3step :
     ∑ j ∈ Finset.range 3, canaryStepLeak 1 1 1 (linearRamp 2 j) = 3 / 2 := by
   have h := canary_linear_ramp_harm 2 (by norm_num : 0 < 2) 1 1 1

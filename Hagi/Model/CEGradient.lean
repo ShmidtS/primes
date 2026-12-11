@@ -5,18 +5,18 @@ import Mathlib
 import Hagi.Core.Concat
 
 /-!
-# Finite-dimensional cross-entropy gradient
+# Градиент перекрёстной энтропии в конечномерном случае
 
-The derivative of one-hot cross-entropy on the logits `X *ᵥ θ` is the
-transposed-feature residual `Xᵀ (softmax (Xθ) - oneHot t)`.  This file
-proves its directional Fréchet-derivative form for arbitrary finite
-vocabularies and finite feature dimensions.
+Производная перекрёстной энтропии с one-hot на логитах `X *ᵥ θ` — это
+невязка с транспонированными признаками `Xᵀ (softmax (Xθ) - oneHot t)`.
+Этот файл доказывает её форму направленной производной Фреше для
+произвольных конечных словарей и конечных размерностей признаков.
 
-Reference search found no existing one-hot CE derivative in the project
-or in this Mathlib snapshot.  The construction uses the combinator APIs
-in pinned Mathlib commit `56a005855ea17e0b0958f73ec801ae140b0a1679`:
+Поиск ссылок не нашёл существующей производной one-hot CE ни в проекте,
+ни в этом снимке Mathlib.  Конструкция использует комбинаторные API
+из зафиксированного коммита Mathlib `56a005855ea17e0b0958f73ec801ae140b0a1679`:
 `FDeriv/Add.lean`, `FDeriv/Prod.lean`, `FDeriv/Linear.lean`,
-`ExpDeriv.lean`, and `Log/Deriv.lean`.
+`ExpDeriv.lean` и `Log/Deriv.lean`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -25,10 +25,10 @@ open scoped Matrix
 
 namespace Hagi.Model.CEGradient
 
-/-- `HasFDerivAt` with the canonical normed-space instances made
-explicit.  The pin generalizes derivatives to topological vector spaces;
-using this private abbreviation keeps all the normed-space combinators
-on one definitional instance path. -/
+/-- `HasFDerivAt` с явными каноническими инстансами нормированных пространств.
+Фиксация обобщает производные на топологические векторные пространства;
+использование этой приватной аббревиатуры держит все комбинаторы нормированных
+пространств на одном дефинициональном пути к инстансу. -/
 private abbrev HasFDerivAtNormed
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -40,9 +40,9 @@ private abbrev HasFDerivAtNormed
     NormedAddCommGroup.toMetricSpace.toUniformSpace.toTopologicalSpace
     f f' x
 
-/-- The linear feature map `w ↦ X *ᵥ w.ofLp`, bundled as a continuous
-linear map.  Continuity follows from finite dimensionality of the
-parameter space, without assumptions on the entries of `X`. -/
+/-- Линейное отображение признаков `w ↦ X *ᵥ w.ofLp`, упакованное как
+непрерывное линейное отображение.  Непрерывность следует из конечномерности
+пространства параметров, без предположений об элементах `X`. -/
 private noncomputable def featureCLM {V : Type*} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) :
     EuclideanSpace ℝ (Fin d) →L[ℝ] (V → ℝ) :=
@@ -68,8 +68,8 @@ private theorem hasFDerivAt_feature {V : Type*} [Fintype V] {d : ℕ}
       (featureCLM X) θ := by
   exact (featureCLM X).hasFDerivAt
 
-/-- The derivative of log-sum-exp, as the inverse normalizer times the
-sum of the exp-weighted coordinate functionals. -/
+/-- Производная log-sum-exp: обратный нормировочный множитель, умноженный
+на сумму функционалов координат с экспоненциальными весами. -/
 private noncomputable def lseDeriv {V : Type*} [Fintype V] (z : V → ℝ) :
     (V → ℝ) →L[ℝ] ℝ :=
   (∑ v, Real.exp (z v))⁻¹ •
@@ -139,9 +139,9 @@ private theorem ceDeriv_apply {V : Type*} [Fintype V] [DecidableEq V]
   rw [hnormalized, hone, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl (fun v _ => by ring)
 
-/-- Directional Fréchet derivative of finite one-hot cross-entropy on
-linear features.  The right-hand side is the action of
-`Xᵀ (softmax (Xθ) - oneHot t)` on `h`. -/
+/-- Направленная производная Фреше конечной перекрёстной энтропии с one-hot
+на линейных признаках.  Правая часть — это действие
+`Xᵀ (softmax (Xθ) - oneHot t)` на `h`. -/
 theorem fderiv_ceOneHot_mulVec
     {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (t : V)
@@ -154,7 +154,7 @@ theorem fderiv_ceOneHot_mulVec
   simp only [ContinuousLinearMap.comp_apply, featureCLM_apply]
   exact ceDeriv_apply t (X *ᵥ θ.ofLp) (X *ᵥ h.ofLp)
 
-/-- Categorical CE remains differentiable after any differentiable logit map. -/
+/-- Категориальная CE остаётся дифференцируемой после любого дифференцируемого отображения логитов. -/
 theorem differentiableAt_ceOneHot_comp
     {V : Type} [Fintype V] [Nonempty V]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -163,10 +163,10 @@ theorem differentiableAt_ceOneHot_comp
     DifferentiableAt ℝ (fun w => Hagi.ceOneHot t (g w)) θ := by
   exact ((hasFDerivAt_ceOneHot t (g θ)).comp θ hg.hasFDerivAt).differentiableAt
 
-/-- Composition of categorical CE with an arbitrary differentiable logit map.
-The output is the existing one-hot residual paired with that map's actual
-Jacobian.  The linear-head theorem is the direct specialization, rather than
-a replacement derivative or a fresh empirical premise. -/
+/-- Композиция категориальной CE с произвольным дифференцируемым отображением логитов.
+Результат — существующая невязка one-hot в паре с фактическим якобианом
+этого отображения.  Теорема для линейной головы — прямая специализация,
+а не замещающая производная и не новая эмпирическая посылка. -/
 theorem fderiv_ceOneHot_comp_apply
     {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -182,7 +182,7 @@ theorem fderiv_ceOneHot_comp_apply
   simp only [ContinuousLinearMap.comp_apply]
   exact ceDeriv_apply t (g θ) (g' h)
 
-/-- Public form of the Fréchet derivative of categorical CE on linear logits. -/
+/-- Публичная форма производной Фреше категориальной CE на линейных логитах. -/
 theorem hasFDerivAt_ceOneHot_linear {V : Type*} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (t : V) (θ : EuclideanSpace ℝ (Fin d)) :
     HasFDerivAtNormed (fun w : EuclideanSpace ℝ (Fin d) => Hagi.ceOneHot t (X *ᵥ w.ofLp))

@@ -6,7 +6,7 @@ import Hagi.Model.BatchCEDescent
 /-!
 # BatchCEDescentResidualNorm
 
-Residual-gradient feature-norm bounds: `featureNormSum` majorization of `batchResidualGradient` and selected-loss propensity support.
+Оценки нормы остаточного градиента через норму признаков: мажорирование `batchResidualGradient` величиной `featureNormSum` и носитель пропенсити selected-loss.
 -/
 
 set_option relaxedAutoImplicit false
@@ -23,8 +23,8 @@ open Hagi.Probability
 open scoped Classical BigOperators Matrix
 open Hagi.Probability
 
-/-- The actual arithmetic-mean raw residual gradient, without a nonempty
-premise: both totalized sides also agree on the empty batch. -/
+/-- Фактический средний арифметический сырой остаточный градиент без посылки
+непустоты: обе тотализированные стороны совпадают и на пустом батче. -/
 theorem mean_batchResidualGradient {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V) :
@@ -37,8 +37,8 @@ theorem mean_batchResidualGradient {V : Type} [Fintype V] {B d : ℕ}
     meanResidualTranspose]
   rw [div_eq_inv_mul]
 
-/-- The arithmetic-mean selected-gradient objective about the public actual
-batch residual-mean transpose. Support is unnecessary for this scaling law. -/
+/-- Цель selected-gradient (среднее арифметическое) относительно публичной транспонированной
+остаточной средней реального батча. Для этого закона масштабирования носитель не нужен. -/
 theorem selectedMeanGradientMSE_batchResidual_eq_pmfMean
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -53,8 +53,8 @@ theorem selectedMeanGradientMSE_batchResidual_eq_pmfMean
     Hagi.Probability.selectedMeanGradientMSE_eq_sum q
       (fun b => batchResidualGradient (X b) θ (y b)) h_card
 
-/-- Coordinatewise unbiasedness of the supported actual CE-gradient draw for
-its arithmetic-mean target. Zero propensity forces a zero residual vector. -/
+/-- Покоординатная несмещённость поддерживаемой выборки фактического CE-градиента
+относительно целевого среднего арифметического. Нулевая пропенсити даёт нулевой остаток. -/
 theorem pmfMean_selectedMean_batchResidualGradient
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -92,13 +92,13 @@ theorem pmfMean_selectedMean_batchResidualGradient
       simp only [batchResidualGradient_ofLp, meanResidualTranspose,
         div_eq_inv_mul]
 
-/-- Feature-only mass computed from the actual input matrix `X`: the sum of
-its Euclidean row norms. -/
+/-- Масса только по признакам, вычисленная по фактической матрице входов `X`:
+сумма её евклидовых норм строк. -/
 noncomputable def featureNormSum {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) : ℝ :=
   ∑ v, ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖
 
-/-- Exact weighted-row representation of the raw CE residual gradient. -/
+/-- Точное представление сырого CE-остаточного градиента в виде взвешенной суммы строк. -/
 private theorem batchResidualGradient_eq_sum_ceResidual_smul
     {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
@@ -111,7 +111,7 @@ private theorem batchResidualGradient_eq_sum_ceResidual_smul
     WithLp.ofLp_sum, Finset.sum_apply, WithLp.ofLp_smul,
     Pi.smul_apply, smul_eq_mul]
 
-/-- The CE softmax residual has absolute value at most one. -/
+/-- Модуль CE-остатка softmax не превосходит единицы. -/
 private theorem abs_ceResidual_le_one {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t v : V) :
     |ceResidual X θ t v| ≤ 1 := by
@@ -134,9 +134,9 @@ private theorem abs_ceResidual_le_one {V : Type} [Fintype V] {d : ℕ}
       abs_of_nonneg hnonneg]
     exact hle
 
-/-- Feature-only norm bound for every raw CE residual gradient. In particular,
-zero feature mass forces the raw gradient to vanish; the converse is not
-asserted because residuals can cancel. -/
+/-- Оценка нормы только по признакам для каждого сырого CE-остаточного градиента.
+В частности, нулевая масса признаков влечёт обращение сырого градиента в нуль;
+обратное не утверждается, так как остатки могут сокращаться. -/
 theorem norm_batchResidualGradient_le_featureNormSum
     {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
@@ -165,10 +165,10 @@ theorem norm_batchResidualGradient_le_featureNormSum
         _ = ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ := one_mul _
     _ = featureNormSum X := rfl
 
-/-- Zero feature mass forces the raw CE gradient to vanish.
-The converse is false in general because rows with different residuals can
-cancel, so no `featureNormSum X = 0 ↔ batchResidualGradient X θ t = 0` claim
-is made. This proof deliberately does not use the residual bound. -/
+/-- Нулевая масса признаков влечёт обращение сырого CE-градиента в нуль.
+Обратное в общем неверно: строки с разными остатками могут сократиться,
+поэтому утверждение `featureNormSum X = 0 ↔ batchResidualGradient X θ t = 0`
+не делается. Это доказательство намеренно не использует оценку остатка. -/
 private theorem batchResidualGradient_eq_zero_of_featureNormSum_eq_zero
     {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -186,7 +186,7 @@ private theorem batchResidualGradient_eq_zero_of_featureNormSum_eq_zero
   intro v _hv
   rw [hrow v, smul_zero]
 
-/-- Positive total absolute feature mass makes the batch carrier nonempty. -/
+/-- Положительная суммарная абсолютная масса признаков делает носитель батча непустым. -/
 private theorem card_pos_of_sum_abs_featureNormSum_pos
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -196,7 +196,7 @@ private theorem card_pos_of_sum_abs_featureNormSum_pos
     (s := Finset.univ) (f := fun b => |featureNormSum (X b)|) hF.ne'
   exact Fintype.card_pos_iff.mpr ⟨b⟩
 
-/-- The feature-mass proposal supports every nonzero raw CE gradient. -/
+/-- Предложение по массе признаков поддерживает каждый ненулевой сырой CE-градиент. -/
 private theorem selectedLoss_optimalPropensity_featureNormSum_support
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -213,10 +213,10 @@ private theorem selectedLoss_optimalPropensity_featureNormSum_support
       (batchResidualGradient_eq_zero_of_featureNormSum_eq_zero
         (X b) θ (y b) hzero)
 
-/-- For the supported feature-mass propensity, every item has nonzero
-propensity or a zero raw-gradient target, and the `(n*q)⁻¹` draw is
-coordinatewise unbiased for the actual arithmetic-mean CE residual
-transpose. This is not an actual-gradient Neyman-oracle construction. -/
+/-- Для поддерживаемой пропенсити по массе признаков у каждого элемента ненулевая
+пропенсити или нулевая цель сырого градиента, а выборка `(n*q)⁻¹` покоординатно
+несмещена относительно фактической средней арифметической транспонированной
+остаточной CE. Это не конструкция оракула Неймана по фактическому градиенту. -/
 theorem pmfMean_featureNormSum_optimalPropensity
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ)
@@ -234,9 +234,9 @@ theorem pmfMean_featureNormSum_optimalPropensity
     (selectedLoss_optimalPropensity_featureNormSum_support X θ y hF)
     (card_pos_of_sum_abs_featureNormSum_pos X hF) j
 
-/-- The upper-envelope bound for arithmetic-mean MSE under the exact
-feature-mass proposal and its actual raw CE gradients. This is only an upper
-bound for the fixed full-sum vector target, not a local-optimality claim. -/
+/-- Оценка верхней огибающей для MSE среднего арифметического при точном
+предложении по массе признаков и его фактических сырых CE-градиентах: это лишь верхняя
+оценка фиксированной векторной цели полной суммы, а не утверждение о локальной оптимальности. -/
 theorem selectedMeanGradientMSE_featureNormSum_le
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))

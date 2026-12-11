@@ -7,78 +7,78 @@ import Hagi.Architecture.FactorizedMerge
 set_option linter.style.header false
 
 /-!
-# ε_total: the joint output-space compression error
+# ε_total: суммарная ошибка сжатия в выходном пространстве
 
-Audit 4.3: "суммарную ошибку сжатия и слияния экспертов считать
-совместно (ε_total) по выходу/логитам, а не только по весам".
+Аудит 4.3: «суммарную ошибку сжатия и слияния экспертов считать
+совместно (ε_total) по выходу/логитам, а не только по весам».
 
-The per-stage error certificates of the repo are mostly WEIGHT-space:
-the truncated-SVD tail (`Hagi.Contracts.TruncatedSVDTail`,
-`truncated_svd_error_eq_tail` — Frobenius EQUALITY to the rectangular
-tail), the ternary quantizer (`Hagi.Runtime.TernaryExact`,
-`qTern_error_in` — scalar), and the expert merge
-(`Hagi.Architecture.FactorizedMerge`, `unified_error_budget` — the
+Сертификаты ошибок отдельных стадий в репозитории в основном относятся к
+ПРОСТРАНСТВУ ВЕСОВ: хвост усечённого SVD (`Hagi.Contracts.TruncatedSVDTail`,
+`truncated_svd_error_eq_tail` — РАВЕНСТВО по Фробениусу с прямоугольным
+хвостом), тернарный квантователь (`Hagi.Runtime.TernaryExact`,
+`qTern_error_in` — скалярный) и слияние экспертов (`Hagi.Architecture.FactorizedMerge`,
+`unified_error_budget` — the
 five-term weight-space triangle `‖W − S‖ ≤ e_shared + e_spectral +
-e_rank + e_quant + e_routing`). The output-side transfer machinery
+e_rank + e_quant + e_routing` — пятичленный треугольник в
+пространстве весов). Механизм переноса на выходную сторону
 (`Hagi.Model.BackboneTransfer`, `resStack_lipschitz` — the ∏(1+μᵢ)
-composite) composes only endo-maps `X → X`.
+composite) компонует только эндо-отображения `X → X`.
 
-This module supplies the missing bridge — stage errors mapped to
-OUTPUT/LOGIT space through a bounded input and chained across a
-downstream Lipschitz head:
+Этот модуль поставляет недостающий мост — ошибки стадий, перенесённые
+в пространство ВЫХОДА/ЛОГИТОВ через ограниченный вход и сцепленные через
+липшицеву голову downstream:
 
-* `two_stage_output_error` — the abstract two-stage triangle: a
-  stage-1 pointwise output error `‖f x − g x‖ ≤ e₁` propagated
-  through a `L`-Lipschitz downstream map `F`, plus the downstream
-  map's own pointwise error `‖F y − G y‖ ≤ e₂`, gives
-  `‖F (f x) − G (g x)‖ ≤ L·e₁ + e₂` (triangle over Lipschitz
-  composition);
-* `linear_pair_output_error` — two WEIGHT-space stages on the linear
-  head (`‖W − Wq‖ ≤ e₁`, `‖Wq − Wqq‖ ≤ e₂`, operator norm) mapped to
-  output space by the input bound `‖x‖ ≤ B`:
+* `two_stage_output_error` — абстрактный двухстадийный треугольник:
+  поточечная ошибка выхода стадии 1 `‖f x − g x‖ ≤ e₁` распространяется
+  через `L`-липшицево отображение downstream `F`, и к ней добавляется
+  собственная поточечная ошибка отображения downstream `‖F y − G y‖ ≤ e₂`;
+  вместе получается `‖F (f x) − G (g x)‖ ≤ L·e₁ + e₂` (треугольник через
+  липшицеву композицию);
+* `linear_pair_output_error` — две стадии в пространстве ВЕСОВ на
+  линейной голове (`‖W − Wq‖ ≤ e₁`, `‖Wq − Wqq‖ ≤ e₂`, операторная норма),
+  перенесённые в пространство выхода оценкой входа `‖x‖ ≤ B`:
   `‖W x − Wqq x‖ ≤ (e₁ + e₂)·B`;
-* `logit_head_total_error` — **MAIN**: the concrete ε_total for a
-  compressed logit head — low-rank truncation (stage 1, `e_svd`:
-  the premise discharged theorem-form
-  `sparse_premise_discharged` on the Frobenius side) then
-  quantization (stage 2, `e_quant`), both through the bounded input
-  and the `L`-Lipschitz decoder with its own error `e_dec`:
+* `logit_head_total_error` — **ГЛАВНОЕ**: конкретный ε_total для сжатой
+  головы логитов — усечение низкого ранга (стадия 1, `e_svd`: на стороне
+  Фробениуса посылка разряжена теоремой вида
+  `sparse_premise_discharged`), затем квантование (стадия 2, `e_quant`),
+  оба — через ограниченный вход и `L`-липшиев декодер с собственной
+  ошибкой `e_dec`:
   `‖D (W x) − D' (Wqq x)‖ ≤ L·((e_svd + e_quant)·B) + e_dec`.
 
-Honest scope (pins — stage combinations NOT yet composable):
-
-* FROBENIUS → OPNORM: `truncated_svd_error_eq_tail` is Frobenius;
-  the stage premise `‖W − Wq‖op ≤ e_svd` needs `‖·‖op ≤ ‖·‖F`,
-  absent from the repo (the `External/Flywheel/MatrixNormRelations`
-  spectral identification wall is the same root-sorting
-  gap). The instantiation keeps this bridge premise-form.
-* SCALAR → VECTOR QUANT: `qTern_error_in` is scalar per-coordinate;
-  the lift to a `ContinuousLinearMap` stage bound (`‖Wq − Wqq‖op ≤
-  e_quant` from a `Fin n` coordinate sum) is not yet stated.
-* MERGE CARRIER: `factorized_error_bound` bounds the merge error in
-  EXPERT WEIGHT space `X`; composing it with the logit chain needs a
-  merge-to-head carrier map, not yet in the repo.
+Честная область действия (зафиксированные разрывы — комбинации стадий ПОКА
+не компонуются):
+* FROBENIUS → OPNORM: `truncated_svd_error_eq_tail` даёт оценку по
+  Фробениусу; посылка стадии `‖W − Wq‖op ≤ e_svd` требует
+  `‖·‖op ≤ ‖·‖F`, чего в репозитории нет (стена спектральной идентификации
+  `External/Flywheel/MatrixNormRelations` — тот же корневой пробел сортировки).
+  При инстанцировании этот мост остаётся в форме посылки.
+* SCALAR → VECTOR QUANT: `qTern_error_in` скалярный, по координатам;
+  подъём к оценке стадии типа `ContinuousLinearMap` (`‖Wq − Wqq‖op ≤
+  e_quant` from a `Fin n` coordinate sum) пока не сформулирован.
+* MERGE CARRIER: `factorized_error_bound` оценивает ошибку слияния в
+  пространстве ВЕСОВ ЭКСПЕРТОВ `X`; для компоновки её с цепочкой логитов
+  нужен переносчик от слияния к голове, которого в репозитории пока нет.
 * STACK CARRIER: `resStack_lipschitz` (∏(1+μᵢ)) is endo `X → X`;
-  cross-carrier heads use the general `LipschitzWith` form above;
-  instantiating `D` by a concrete stack needs an endo `Y → Y` head.
-
+  головы с переносом между носителями используют общую форму `LipschitzWith`
+  выше; для инстанцирования `D` конкретным стеком нужна эндо-голова `Y → Y`.
 -/
 
 open ContinuousLinearMap
 
 namespace Hagi.Contracts.TotalError
 
-/-! ## The abstract two-stage triangle -/
+/-! ## Абстрактный двухстадийный треугольник -/
 
 section Abstract
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
 
 omit [NormedAddCommGroup X] in
-/-- Two chained stages' output errors ADD: a stage-1 pointwise output
-error `e₁` propagates through an `L`-Lipschitz downstream map `F`, and
-the downstream approximation error `e₂` (pointwise, between `F` and
-its served replacement `G`) is added on top —
+/-- Ошибки выхода двух сцепленных стадий СКЛАДЫВАЮТСЯ: поточечная ошибка
+выхода `e₁` стадии 1 распространяется через `L`-липшицево отображение
+downstream `F`, и сверху добавляется ошибка аппроксимации downstream
+`e₂` (поточечная, между `F` и обслуживаемой заменой `G`) —
 `‖F (f x) − G (g x)‖ ≤ L·e₁ + e₂`. -/
 theorem two_stage_output_error
     (f g : X → Y) (F G : Y → Y) (L : NNReal) (e₁ e₂ : ℝ) (x : X)
@@ -100,16 +100,16 @@ theorem two_stage_output_error
 
 end Abstract
 
-/-! ## Two weight-space stages on a linear head, mapped to output -/
+/-! ## Две стадии в пространстве весов на линейной голове, перенесённые на выход -/
 
 section Linear
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
   [NormedSpace ℝ X] [NormedSpace ℝ Y]
 
-/-- Two operator-norm weight-space stages on the same linear head
-(e.g. low-rank truncation then quantization), mapped to output space
-by the input bound: `‖W x − Wqq x‖ ≤ (e₁ + e₂)·B` when `‖x‖ ≤ B`,
+/-- Две стадии в операторной норме в пространстве весов на одной линейной голове
+(например, усечение низкого ранга, затем квантование), перенесённые в пространство
+выхода оценкой входа: `‖W x − Wqq x‖ ≤ (e₁ + e₂)·B` при `‖x‖ ≤ B`,
 `‖W − Wq‖op ≤ e₁`, `‖Wq − Wqq‖op ≤ e₂`. -/
 theorem linear_pair_output_error
     (W Wq Wqq : X →L[ℝ] Y) (x : X) (B e₁ e₂ : ℝ)
@@ -137,11 +137,11 @@ theorem linear_pair_output_error
     _ ≤ e₁ * B + e₂ * B := add_le_add hleg1 hleg2
     _ = (e₁ + e₂) * B := by ring
 
-/-- **ε_total for a compressed logit head** (MAIN): stage 1 = low-rank
-truncation (`e_svd`; the Frobenius side is `sparse_premise_discharged`),
-stage 2 = quantization (`e_quant`), both mapped to output space
-by the input bound `B`, then chained through the `L`-Lipschitz decoder
-`D` whose own served error is `e_dec`:
+/-- **ε_total для сжатой головы логитов** (ГЛАВНОЕ): стадия 1 = усечение
+низкого ранга (`e_svd`; на стороне Фробениуса стоит `sparse_premise_discharged`),
+стадия 2 = квантование (`e_quant`), обе перенесены в пространство выхода оценкой
+входа `B`, затем сцеплены через `L`-липшиев декодер `D`, собственная
+обслуживаемая ошибка которого равна `e_dec`:
 `‖D (W x) − D' (Wqq x)‖ ≤ L·((e_svd + e_quant)·B) + e_dec`. -/
 theorem logit_head_total_error
     (W Wq Wqq : X →L[ℝ] Y) (D D' : Y → Y) (L : NNReal)

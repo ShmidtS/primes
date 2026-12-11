@@ -6,44 +6,44 @@ import Hagi.Model.CEDescent
 import Hagi.Model.BatchCEDescent
 
 /-!
-# The common cross-entropy model interface
+# Общий интерфейс моделей перекрёстной энтропии
 
-The CE family in `Hagi/Model` repeats one theory under three
-variance axes — carrier (single sample / batch / stochastic), head
-(identity / gated / nonlinear), numeric regime (exact / quantized).
-The single-sample (`Model.CEDescent`) and batch
-(`Model.BatchCEDescent`) tranches share, statement for statement, the
-*safe-step descent contract*: quantities
-`A(θ)` (alignment, the squared norm of the negative residual-gradient
-direction), `R²(θ)` (quadratic range coefficient, the Böhning
-curvature term), the update `next θ` taken at the safe step
-`η = 4A/R²`, the floor `0 ≤ L`, the nondegeneracy transfer
-`0 < R² → 0 < A`, and the guaranteed decrease
+Семейство CE в `Hagi/Model` повторяет одну теорию по трём осям
+изменчивости — носитель (один пример / батч / стохастика), голова
+(тождественная / гейтированная / нелинейная), численный режим (точный / квантованный).
+Транши с одним примером (`Model.CEDescent`) и батчевый
+(`Model.BatchCEDescent`) делят, утверждение в утверждение, *контракт
+спуска безопасным шагом*: величины
+`A(θ)` (согласование, квадрат нормы направления отрицательного градиента
+невязки), `R²(θ)` (коэффициент квадратичного диапазона, член кривизны
+Бёнинга), обновление `next θ`, делаемое на безопасном шаге
+`η = 4A/R²`, пол `0 ≤ L`, перенос невырожденности
+`0 < R² → 0 < A`, и гарантированное уменьшение
 `L(next θ) ≤ L(θ) − 2A²/R²`.
 
-This module is that contract, once: `CEModel Θ` is a structure of
-carrier data plus the contract proofs.  Two bridged specializations
-instantiate it from the existing SSOT theorems, and the consumer
-theorems (`strictDescent`, `safeStep_decrease_le_loss`) are proved
-once on the interface.
+Этот модуль — тот контракт, единожды: `CEModel Θ` — это структура
+данных носителя плюс доказательства контракта.  Две соединённые специализации
+инстанцируют её из существующих теорем SSOT, а теоремы-потребители
+(`strictDescent`, `safeStep_decrease_le_loss`) доказаны
+единожды на интерфейсе.
 
-## Honest ledger (outside the interface)
+## Честный реестр (вне интерфейса)
 
-- `StochasticCE`: the end-to-end stochastic learning theorem lives in
-  `Hagi.Unified.StochasticCELearning`, above this layer; it is
-  a consumer of the same `ceOneHot` SSOT and is a pointer target, not
-  a bridge here.
+- `StochasticCE`: сквозная теорема стохастического обучения живёт в
+  `Hagi.Unified.StochasticCELearning`, выше этого слоя; это
+  потребитель той же SSOT `ceOneHot` и цель указателя, а не
+  мост здесь.
 
-- `GatedCE`: `Model.GatedCEDescent` uses a curvature-selected
-  step (`nSize`), a different contract shape.
-- `NonlinearCE`: `Model.CEJacobianMajorizer` majorizes through a
-  Jacobian remainder ball; its `A`/`R`/remainder split is not bridged
-  to this interface.
-- `QuantizedCE`: `Model.CEQuantized` alters penalty constants, not
-  the functional; not bridged.
+- `GatedCE`: `Model.GatedCEDescent` использует шаг, выбранный по кривизне
+  (`nSize`), иную форму контракта.
+- `NonlinearCE`: `Model.CEJacobianMajorizer` мажорирует через шар
+  остатка якобиана; его разбиение `A`/`R`/остаток не соединено
+  с этим интерфейсом мостом.
+- `QuantizedCE`: `Model.CEQuantized` меняет константы штрафа, а не
+  функционал; моста нет.
 
-The CE functional stays `Hagi.ceOneHot` (`Core.Concat`); the
-parametric head stays `Model.SoftmaxHead` (`headCE`, `headLoss`).
+Функционал CE остаётся `Hagi.ceOneHot` (`Core.Concat`); параметрическая
+голова остаётся `Model.SoftmaxHead` (`headCE`, `headLoss`).
 -/
 
 set_option relaxedAutoImplicit false
@@ -52,39 +52,39 @@ namespace Hagi.Model
 
 variable {Θ : Type}
 
-/-- The common safe-step descent contract of the CE family: the loss,
-its safe update, the alignment `A` and range-square `R²` of the
-underlying quadratic majorizer, plus the laws: the floor, alignment nonnegativity, the
-nondegeneracy transfer, and the guaranteed decrease
-`L(next θ) ≤ L(θ) − 2A²/R²` of the step taken at `η = 4A/R²`. -/
+/-- Общий контракт спуска безопасным шагом семейства CE: loss,
+его безопасное обновление, согласование `A` и квадрат диапазона `R²`
+лежащей в основе квадратичной мажоранты, плюс законы: пол, неотрицательность согласования,
+перенос невырожденности и гарантированное уменьшение
+`L(next θ) ≤ L(θ) − 2A²/R²` шага, делаемого при `η = 4A/R²`. -/
 structure CEModel (Θ : Type) where
-  /-- The loss being descended. -/
+  /-- Loss, по которому идёт спуск. -/
   loss : Θ → ℝ
-  /-- The parameter update at the safe step. -/
+  /-- Обновление параметров на безопасном шаге. -/
   next : Θ → Θ
-  /-- First-order alignment: the squared norm of the negative
-  residual-gradient direction. -/
+  /-- Согласование первого порядка: квадрат нормы направления
+  отрицательного градиента невязки. -/
   alignment : Θ → ℝ
-  /-- Quadratic range coefficient of the majorizer (the Böhning
-  curvature term). -/
+  /-- Коэффициент квадратичного диапазона мажоранты (член кривизны
+  Бёнинга). -/
   rangeSquare : Θ → ℝ
-  /-- Floor: the loss is nonnegative. -/
+  /-- Пол: loss неотрицателен. -/
   loss_nonneg : ∀ θ : Θ, 0 ≤ loss θ
-  /-- The alignment is nonnegative. -/
+  /-- Согласование неотрицательно. -/
   alignment_nonneg : ∀ θ : Θ, 0 ≤ alignment θ
-  /-- Nondegeneracy transfer: a positive range gives positive
-  alignment. -/
+  /-- Перенос невырожденности: положительный диапазон даёт положительное
+согласование. -/
   alignment_pos_of_range_pos :
     ∀ θ : Θ, 0 < rangeSquare θ → 0 < alignment θ
-  /-- The safe-step descent contract: the update at `η = 4A/R²`
-  decreases the loss by at least `2A²/R²`. -/
+  /-- Контракт спуска безопасным шагом: обновление при `η = 4A/R²`
+  уменьшает loss минимум на `2A²/R²`. -/
   safeStep_descent :
     ∀ θ : Θ, 0 < rangeSquare θ →
       loss (next θ) ≤ loss θ - 2 * (alignment θ) ^ 2 / rangeSquare θ
 
-/-! ## Generic consumers: proved once on the interface -/
+/-! ## Родовые потребители: доказаны единожды на интерфейсе -/
 
-/-- Strict descent at a nondegenerate point, once for every CE model. -/
+/-- Строгий спуск в невырожденной точке, единожды для каждой модели CE. -/
 theorem strictDescent (M : CEModel Θ) (θ : Θ) (hR : 0 < M.rangeSquare θ) :
     M.loss (M.next θ) < M.loss θ := by
   have hA := M.alignment_pos_of_range_pos θ hR
@@ -93,8 +93,8 @@ theorem strictDescent (M : CEModel Θ) (θ : Θ) (hR : 0 < M.rangeSquare θ) :
     positivity
   linarith
 
-/-- The guaranteed decrease cannot exceed the current loss, because
-the next loss is still above the floor. -/
+/-- Гарантированное уменьшение не может превышать текущий loss, потому что
+следующий loss всё ещё выше пола. -/
 theorem safeStep_decrease_le_loss (M : CEModel Θ) (θ : Θ)
     (hR : 0 < M.rangeSquare θ) :
     2 * (M.alignment θ) ^ 2 / M.rangeSquare θ ≤ M.loss θ := by
@@ -102,14 +102,14 @@ theorem safeStep_decrease_le_loss (M : CEModel Θ) (θ : Θ)
   have hfloor := M.loss_nonneg (M.next θ)
   linarith
 
-/-! ## Bridge: the single-sample specialization (CEDescent) -/
+/-! ## Мост: специализация с одним примером (CEDescent) -/
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-- The single-sample CE model: the carrier data of `Model.CEDescent`
-at feature matrix `X` and target `t`.  Every proof field is an
-existing `Model.CEDescent` theorem; `rangeSquare` packages the step
-range as its square, matching the batch tranche's `batchRangeSquare`. -/
+/-- Модель CE с одним примером: данные носителя `Model.CEDescent`
+при матрице признаков `X` и цели `t`.  Каждое поле доказательства —
+существующая теорема `Model.CEDescent`; `rangeSquare` упаковывает диапазон
+шага как его квадрат, соответствуя `batchRangeSquare` батчевого транша. -/
 noncomputable def singleSampleCE (X : Matrix V (Fin d) ℝ) (t : V) :
     CEModel (EuclideanSpace ℝ (Fin d)) where
   loss θ := Hagi.ceOneHot t (ceLogits X θ)
@@ -125,14 +125,14 @@ noncomputable def singleSampleCE (X : Matrix V (Fin d) ℝ) (t : V) :
     ceOneHot_safeStep_le_residual X θ t
       (lt_of_le_of_ne (ceStepRange_nonneg X θ t) (Ne.symm (sq_pos_iff.mp hR)))
 
-/-! ## Bridge: the batch specialization (BatchCEDescentSafeStep) -/
+/-! ## Мост: батчевая специализация (BatchCEDescentSafeStep) -/
 
 variable [Nonempty V]
 
-/-- The arithmetic-mean batch CE model: the carrier data of
-`Model.BatchCEDescent` at feature batch `X` and labels `y`.
-Every proof field is an existing `BatchCEDescent` theorem; the floor
-is the empirical mean of nonnegative per-sample losses. -/
+/-- Модель батчевого CE со средним арифметическим: данные носителя
+`Model.BatchCEDescent` при батче признаков `X` и метках `y`.
+Каждое поле доказательства — существующая теорема `BatchCEDescent`; пол —
+эмпирическое среднее неотрицательных loss по примерам. -/
 noncomputable def batchCE {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (y : Fin B → V) : CEModel (EuclideanSpace ℝ (Fin d)) where
   loss θ := BatchCEDescent.batchLoss X θ y
@@ -152,10 +152,10 @@ noncomputable def batchCE {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
   safeStep_descent θ hR :=
     BatchCEDescent.batchLoss_safeStep_le_residual X θ y hR
 
-/-! ## Demonstration: one generic theorem, two instantiations -/
+/-! ## Демонстрация: одна родовая теорема, два инстанцирования -/
 
-/-- Interface corollary (proof: the generic `strictDescent`): strict
-single-sample CE descent of `Model.CEDescent` at the safe step. -/
+/-- Следствие интерфейса (доказательство: родовой `strictDescent`): строгий
+спуск CE с одним примером `Model.CEDescent` на безопасном шаге. -/
 theorem singleSampleCE_strictDescent (X : Matrix V (Fin d) ℝ) (t : V)
     (θ : EuclideanSpace ℝ (Fin d))
     (hR : 0 < (singleSampleCE X t).rangeSquare θ) :
@@ -163,9 +163,9 @@ theorem singleSampleCE_strictDescent (X : Matrix V (Fin d) ℝ) (t : V)
       < (singleSampleCE X t).loss θ :=
   strictDescent _ θ hR
 
-/-- Interface corollary (proof: the generic `strictDescent`): strict
-batch CE descent of `Model.BatchCEDescent` at the common safe
-step. -/
+/-- Следствие интерфейса (доказательство: родовой `strictDescent`): строгий
+спуск батчевого CE `Model.BatchCEDescent` на общем безопасном
+шаге. -/
 theorem batchCE_strictDescent {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (y : Fin B → V) (θ : EuclideanSpace ℝ (Fin d))
     (hR : 0 < (batchCE X y).rangeSquare θ) :

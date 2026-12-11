@@ -7,13 +7,13 @@ import Hagi.Model.CEJacobianMajorizer
 import Hagi.Model.GatedCEDescent
 
 /-!
-# Nonlinear two-logit CE step from the local Jacobian majorizer
+# Нелинейный шаг CE с двумя логитами из локального мажоризатора якобиана
 
-The model `x ↦ ![Real.tanh x, 0]` has an exact finite-Pi Fréchet derivative
-and the proved Taylor remainder. Its actual CE directional derivative supplies
-positive alignment, and a capped local majorizer gives a quantitative one-step
-bound and strict decrease. This does not state exact actual drop equality,
-a general optimizer, or global training/architecture optimality.
+Модель `x ↦ ![Real.tanh x, 0]` имеет точную производную Фреше в конечном Pi
+и доказанный остаток Тейлора. Её фактическая направленная производная CE даёт
+положительную согласованность, а ограниченный сверху локальный мажоризатор даёт
+количественную оценку одного шага и строгое убывание. Здесь не утверждается
+точное равенство фактического падения, общий оптимизатор или глобальная оптимальность обучения и архитектуры.
 -/
 
 set_option relaxedAutoImplicit false
@@ -24,9 +24,9 @@ namespace Hagi.Model.TanhCEStep
 
 open Hagi.Model.TanhTaylor
 
-/-- The affine embedding `x ↦ ![x, 0]`, bundled as a continuous linear map.
-The explicit finite-dimensional linear-map construction is bundled as a
-continuous linear map. -/
+/-- Аффинное вложение `x ↦ ![x, 0]`, упакованное как непрерывное линейное
+отображение. Явная конструкция конечномерного линейного отображения
+упакована как непрерывное линейное отображение. -/
 private noncomputable def tanhEmbedding : ℝ →L[ℝ] (Fin 2 → ℝ) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun x => ![x, 0]
@@ -39,12 +39,12 @@ private noncomputable def tanhEmbedding : ℝ →L[ℝ] (Fin 2 → ℝ) :=
         ext i
         fin_cases i <;> simp }
 
-/-- The concrete two-logit model using the ordinary finite-Pi sup norm. -/
+/-- Конкретная модель с двумя логитами, использующая обычную sup-норму конечного Pi. -/
 private noncomputable def tanhModel (x : ℝ) : Fin 2 → ℝ :=
   tanhEmbedding (Real.tanh x)
 
-/-- The scalar derivative at `θ`, viewed as the span of `sechSq θ`, followed
-by the two-logit embedding. -/
+/-- Скалярная производная в `θ`, рассматриваемая как линейная оболочка `sechSq θ`,
+за которой следует вложение в два логита. -/
 private noncomputable def tanhJacobian (θ : ℝ) : ℝ →L[ℝ] (Fin 2 → ℝ) :=
   tanhEmbedding.comp (ContinuousLinearMap.toSpanSingleton ℝ (sechSq θ))
 
@@ -54,7 +54,7 @@ private noncomputable def tanhJacobian (θ : ℝ) : ℝ →L[ℝ] (Fin 2 → ℝ
 @[simp] private theorem tanhEmbedding_apply_one (x : ℝ) :
     tanhEmbedding x 1 = 0 := rfl
 
-/-- Exact Fréchet derivative of the literal finite-Pi tanh model. -/
+/-- Точная производная Фреше буквальной модели tanh в конечном Pi. -/
 private theorem hasFDerivAt_tanhModel (θ : ℝ) :
     HasFDerivAt tanhModel (tanhJacobian θ) θ := by
   have hscalar : HasDerivAt Real.tanh (sechSq θ) θ :=
@@ -67,30 +67,30 @@ private theorem hasFDerivAt_tanhModel (θ : ℝ) :
 @[simp] private theorem sechSq_zero : sechSq 0 = 1 := by
   simp [sechSq]
 
-/-- At zero the Jacobian is exactly the affine embedding, not merely an
-extensionally equivalent scalar-coefficient formula. -/
+/-- В нуле якобиан в точности равен аффинному вложению, а не просто
+экстенсионально эквивалентной формуле со скалярным коэффициентом. -/
 private theorem tanhJacobian_zero : tanhJacobian 0 = tanhEmbedding := by
   apply ContinuousLinearMap.ext
   intro h
   change tanhEmbedding (h * sechSq 0) = tanhEmbedding h
   rw [sechSq_zero, mul_one]
 
-/-- Literal evaluation requested for the later positive-alignment check. -/
+/-- Буквальное вычисление для последующей проверки положительной согласованности. -/
 private theorem tanhJacobian_zero_apply (x : ℝ) :
     tanhJacobian 0 x = ![x, 0] := by
   rw [tanhJacobian_zero]
   rfl
 
-/-- In particular, the zero-point Jacobian sends direction `1` to `![1,0]`. -/
+/-- В частности, якобиан в нуле переводит направление `1` в `![1,0]`. -/
 private theorem tanhJacobian_zero_one : tanhJacobian 0 1 = ![1, 0] := by
   exact tanhJacobian_zero_apply 1
 
-/-- The model is literally `x ↦ ![tanh x, 0]`. -/
+/-- Модель буквально равна `x ↦ ![tanh x, 0]`. -/
 private theorem tanhModel_eq_literal (x : ℝ) :
     tanhModel x = ![Real.tanh x, 0] := rfl
 
-/-- The zero-point remainder is the embedding of the scalar tanh Taylor
-remainder. -/
+/-- Остаток в точке нуль — это вложение остатка Тейлора
+скалярного tanh. -/
 private theorem tanhModel_remainder_eq (w : ℝ) :
     tanhModel w - tanhModel 0 - tanhJacobian 0 (w - 0) =
       tanhEmbedding
@@ -101,9 +101,9 @@ private theorem tanhModel_remainder_eq (w : ℝ) :
       tanhEmbedding (Real.tanh w - Real.tanh 0 - sechSq 0 * (w - 0))
   rw [← map_sub, ← map_sub, sechSq_zero, one_mul]
 
-/-- Local premise for the application: `θ = 0`, radius `1`, and `ρ = 2`,
-on the ordinary finite-Pi sup-normed space.  The scalar source estimate is
-global, so closed-ball membership is intentionally unused. -/
+/-- Локальная посылка для применения: `θ = 0`, радиус `1` и `ρ = 2`
+в обычном пространстве с sup-нормой конечного Pi.  Скалярная исходная
+оценка глобальна, поэтому принадлежность замкнутому шару намеренно не используется. -/
 private theorem tanhModel_local_remainder :
     ∀ w ∈ Metric.closedBall (0 : ℝ) 1,
       ‖tanhModel w - tanhModel 0 - tanhJacobian 0 (w - 0)‖ ≤
@@ -125,8 +125,8 @@ private theorem tanhModel_local_remainder :
 
 
 
-/-- The exact two-logit tanh step has at least the rational decrease
-certified by the imported local Jacobian majorizer. -/
+/-- Точный шаг tanh с двумя логитами даёт не меньше рационального убывания,
+сертифицированного импортированным локальным мажоризатором якобиана. -/
 theorem ceOneHot_tanh_step_le :
     Hagi.ceOneHot (0 : Fin 2) ![Real.tanh ((2 : ℝ) / 33), 0] ≤
       Hagi.ceOneHot (0 : Fin 2) ![0, 0] - 1 / 66 := by
@@ -163,8 +163,8 @@ theorem ceOneHot_tanh_step_le :
       norm_num
       ring
 
-/-- The quantitative bound yields strict CE decrease; no second majorizer
-application and no claim that the actual decrease equals `1 / 66`. -/
+/-- Количественная оценка даёт строгое убывание CE; без второго применения
+мажоризатора и без утверждения, что фактическое убывание равно `1 / 66`. -/
 theorem ceOneHot_tanh_step_lt :
     Hagi.ceOneHot (0 : Fin 2) ![Real.tanh ((2 : ℝ) / 33), 0] <
       Hagi.ceOneHot (0 : Fin 2) ![0, 0] := by

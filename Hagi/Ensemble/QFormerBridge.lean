@@ -5,37 +5,37 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 /-!
-# punctured CE - unbiased Bernoulli masking
+# Проколотая CE — несмещённая бернуллиевская маска
 
-Sources: 2609.34475 (PAD discipline), 2607.18042 (bridge
-tokens).
+Источники: 2609.34475 (дисциплина PAD), 2607.18042 (токены
+моста).
 
-Model: each index i is kept with probability p by an
-independent Bernoulli b i; the punctured sum is
+Модель: каждый индекс i сохраняется с вероятностью p независимой
+бернуллиевской величиной b i; проколотая сумма есть
 S b = sum b i * x i.
 
-Theorems:
+Теоремы:
 
-Unbiasedness up to the factor: E[S b] = p * sum x i (linearity
-under the Bernoulli marginal).
+Несмещённость с точностью до множителя: E[S b] = p * sum x i (линейность
+по бернуллиевскому маргинальному распределению).
 
-Not formalized: concentration of the punctured sum; CE-level
-unbiasedness of the loss (requires reweighting by 1/p). -/
+Не формализовано: концентрация проколотой суммы; несмещённость loss
+на уровне CE (требует перевзвешивания на 1/p). -/
 
 namespace Hagi.Data
 open Finset
 
-/-- Punctured sum: keep index i iff the Bernoulli flip b i
-is true. -/
+/-- Проколотая сумма: индекс i сохраняется тогда и только тогда,
+когда бернуллиевский бросок b i истинен. -/
 def puncturedSum {n : ℕ} (x : Fin n → ℝ) (b : Fin n → Bool) : ℝ :=
   ∑ i, (if b i = true then (1:ℝ) else 0) * x i
 
-/-- Unbiasedness from marginality: if the mask weights W
-give each index the Bernoulli(p) marginal
-(sum of W over masks with b i = t is p resp. 1 - p), then
-the weighted punctured sum is exactly p times the full sum
-(linearity of expectation; the Bernoulli marginality is the
-hypothesis hmar). -/
+/-- Несмещённость из маргинальности: если веса масок W
+дают каждому индексу маргинальное распределение Bernoulli(p)
+(сумма W по маскам с b i = t равна p соответственно 1 - p), то
+взвешенная проколотая сумма равна ровно p, умноженному на полную сумму
+(линейность математического ожидания; бернуллиевская маргинальность — это
+гипотеза hmar). -/
 theorem punctured_unbiased {n : ℕ} (x : Fin n → ℝ)
     (W : (Fin n → Bool) → ℝ)
     (hnonneg : ∀ b, 0 ≤ W b)
@@ -98,42 +98,42 @@ end Hagi.Data
 set_option linter.style.header false
 
 /-!
-# QFormer bridge - zero-init identity (function-preserving)
+# Мост QFormer — тождество при нулевой инициализации (сохраняющее функцию)
 
-Sources: 2609.31448 (ViSTA:
-learned queries U, zero-init output projection => Z = V
-exactly - the bridge is INCLUDED without changing the
-behavior), 2609.34598 (fixed summary-token count as KV),
-2607.18042 (constant learnable bridge tokens).
+Источники: 2609.31448 (ViSTA:
+обучаемые запросы U, выходная проекция с нулевой инициализацией => Z = V
+точно — мост ВКЛЮЧЁН и не меняет поведение),
+2609.34598 (фиксированное число итоговых токенов как KV),
+2607.18042 (постоянные обучаемые токены моста).
 
-Theorems:
+Теоремы:
 
-* `vista_bridge_zero` - with a zero output projection the
-bridge output is exactly zero.
-* `vista_residual_identity` - inserting the bridge into
-the residual stream changes nothing: V + bridge = V.
+* `vista_bridge_zero` - при нулевой выходной проекции выход моста
+ровно нуль.
+* `vista_residual_identity` - вставка моста в
+резидуальный поток ничего не меняет: V + bridge = V.
 
-Not proven: that compressing to K summary tokens preserves
-downstream quality (empirical, 2609.31448). -/
+Не доказано: что сжатие до K итоговых токенов сохраняет
+качество downstream (эмпирически, 2609.31448). -/
 
 namespace Hagi.Ensemble
 
-/-- The bridge: K learned queries attend to the value V and
-project through Wout into the residual stream. -/
+/-- Мост: K обучаемых запросов участвуют во внимании к значению V и
+проецируются через Wout в резидуальный поток. -/
 def bridgeOut {d : ℕ} (U : Fin 1 → (Fin d → ℝ))
     (A : Fin d → ℝ) (Wout : ℝ) : ℝ :=
   ∑ k, Wout * (∑ i, U k i * A i)
 
-/-- With a zero output projection the bridge output is
-exactly zero (ViSTA zero-init). -/
+/-- При нулевой выходной проекции выход моста
+ровно нуль (нулевая инициализация ViSTA). -/
 theorem vista_bridge_zero {d : ℕ} (U : Fin 1 → (Fin d → ℝ))
     (A : Fin d → ℝ) :
     bridgeOut U A 0 = 0 := by
   unfold bridgeOut
   simp
 
-/-- Inserting the bridge into the residual stream changes
-nothing: the function is preserved. -/
+/-- Вставка моста в резидуальный поток ничего
+не меняет: функция сохраняется. -/
 theorem vista_residual_identity {d : ℕ} (U : Fin 1 → (Fin d → ℝ))
     (A : Fin d → ℝ) (Vres : ℝ) :
     Vres + bridgeOut U A 0 = Vres := by

@@ -4,19 +4,19 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Foundations.Potential
 
 /-!
-# Certificates — typed per-stage certificates
+# Сертификаты — типизированные сертификаты по стадиям
 
-Per-stage measured (h_emp_-contract) structures:
+Измеренные структуры по стадиям (h_emp_-contract):
 `StageDropCertificate` (grow/merge), `JointCertificate`
-(SafeQP alignment + quadratic slack), `CompressionCertificate`
-(energy increases by at most `kappa * qerr`),
-`GeneralizationCertificate` (probe drop `epsQ ≥ 0`), and the
-chained bundle `StageCycleCertChain` (each stage's pre-state is
-the previous stage's post-state).
+(согласованность SafeQP + квадратичный запас), `CompressionCertificate`
+(энергия растёт не более чем на `kappa * qerr`),
+`GeneralizationCertificate` (падение на probe `epsQ ≥ 0`) и сцепленный
+набор `StageCycleCertChain` (предсостояние каждой стадии есть
+послесостояние предыдущей стадии).
 
-`cycle_certificate_sound`: one certified cycle decreases the
-potential Φ = E + λR + ν·max(0, Q_target − Q) whenever
-`λ·(total risk) + ν·ε_Q ≤ dec` with
+`cycle_certificate_sound`: один сертифицированный цикл уменьшает
+потенциал Φ = E + λR + ν·max(0, Q_target − Q), когда
+`λ·(total risk) + ν·ε_Q ≤ dec`, где
 `dec = gap + η·⟪g,d⟫ − (L/2)η²‖d‖² − κ·qerr`.
 -/
 
@@ -24,15 +24,15 @@ open scoped BigOperators
 
 namespace Hagi.System
 
-/-! ## Per-stage certificates -/
+/-! ## Сертификаты по стадиям -/
 
-/-- The stage-drop certificate (one shape for the grow and merge stages; formerly
-two field-shape-duplicate certificates): a stage
-enters with `preEnergy` and exits with `energy`, dropping it BY the
-certified nonnegative amount `drop`.
-For the grow stage `drop` is the capability gain; for the merge
-stage `drop` is the nonnegative Jensen gap. Physical risk is
-nonnegative. -/
+/-- Сертификат падения на стадии (одна форма для стадий grow и merge; ранее
+два сертификата-дубликата по структуре полей): стадия
+входит с `preEnergy` и выходит с `energy`, уменьшая её НА
+сертифицированную неотрицательную величину `drop`.
+Для стадии grow `drop` — это прирост возможности; для стадии
+merge `drop` — неотрицательный зазор Дженсена. Физический риск
+неотрицателен. -/
 structure StageDropCertificate where
   preEnergy : ℝ
   energy : ℝ
@@ -42,8 +42,8 @@ structure StageDropCertificate where
   hdesc : energy ≤ preEnergy - drop
   hrisk : 0 ≤ risk
 
-/-- The safe joint-step certificate: the SafeQP descent
-alignment and the quadratic-model slack. -/
+/-- Сертификат безопасного совместного шага: согласованность
+спуска SafeQP и запас квадратичной модели. -/
 structure JointCertificate where
   preEnergy : ℝ
   energy : ℝ
@@ -61,8 +61,8 @@ structure JointCertificate where
   hrisk : 0 ≤ risk
   hspend : 0 ≤ spend
 
-/-- The compression-stage certificate: quantization error
-with the κ-slack (compression adds ≤ κ·qerr energy). -/
+/-- Сертификат стадии сжатия: ошибка квантования
+с κ-запасом (сжатие добавляет ≤ κ·qerr энергии). -/
 structure CompressionCertificate where
   preEnergy : ℝ
   energy : ℝ
@@ -71,7 +71,7 @@ structure CompressionCertificate where
   hkappa : 0 ≤ kappa
   hslack : energy ≤ preEnergy + kappa * qerr
 
-/-- The generalization certificate: probe drop ε_Q ≥ 0. -/
+/-- Сертификат обобщения: падение на probe ε_Q ≥ 0. -/
 structure GeneralizationCertificate where
   epsQ : ℝ
   q : ℝ
@@ -79,8 +79,8 @@ structure GeneralizationCertificate where
   heps : 0 ≤ epsQ
   hdrop : q - epsQ ≤ q'
 
-/-- The full cycle certificate: the bundle + the stage
-chaining (each pre-state IS the previous post-state). -/
+/-- Сертификат полного цикла: набор + сцепление стадий
+(каждое предсостояние ЕСТЬ предыдущее послесостояние). -/
 structure StageCycleCertChain where
   grow : StageDropCertificate
   merge : StageDropCertificate
@@ -91,18 +91,18 @@ structure StageCycleCertChain where
   chain_mj : joint.preEnergy = merge.energy
   chain_jc : compress.preEnergy = joint.energy
 
-/-! ## Soundness: one certified cycle decreases Φ -/
+/-! ## Корректность: один сертифицированный цикл уменьшает Φ -/
 
 
-/-- The penalty term grows by at most the probe drop
-(delegates to
+/-- Штрафной член растёт не более чем на падение на probe
+(делегируется в
 `Hagi.Foundations.hagiPotential_penalty_drop`). -/
 alias penalty_drop_bound := _root_.Hagi.Foundations.hagiPotential_penalty_drop
 
-/-- For a chained `StageCycleCertChain` with `lam, nu ≥ 0` and
-price coverage `lam·(grow.risk + merge.risk + joint.risk) +
-nu·epsQ ≤ dec` (dec as in the statement), the post-cycle
-potential satisfies Φ' ≤ Φ for
+/-- Для сцепленного `StageCycleCertChain` с `lam, nu ≥ 0` и
+покрытием цены `lam·(grow.risk + merge.risk + joint.risk) +
+nu·epsQ ≤ dec` (dec как в утверждении) потенциал после цикла
+удовлетворяет Φ' ≤ Φ для
 `hagiPotential E R nu qTarget q lam`. -/
 theorem cycle_certificate_sound
     (cert : StageCycleCertChain)

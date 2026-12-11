@@ -7,38 +7,38 @@ import Hagi.Model.CEJacobianMajorizer
 import Hagi.Model.GatedCEDescent
 
 /-!
-# Nonlinear cross-entropy safe step via the Jacobian residual
+# Безопасный шаг для нелинейной кросс-энтропии через остаток якобиана
 
-For a smooth NONLINEAR logit map `f : E → V → ℝ` this module turns the
-local Jacobian-remainder majorizer (`CEJacobianMajorizer`) into the
-nonlinear analogue of the linear-head safe step (`CEDescent`): a
-descent lemma with the explicit composite curvature constant and the
-majorizer-minimizing safe step with guaranteed decrease.
+Для гладкой НЕЛИНЕЙНОЙ карты логитов `f : E → V → ℝ` этот модуль превращает
+локальный мажоризатор остатка якобиана (`CEJacobianMajorizer`) в нелинейный
+аналог безопасного шага линейной головы (`CEDescent`): лемму спуска с явной
+составной константой кривизны и безопасный шаг, минимизирующий мажоризатор,
+с гарантированным убыванием.
 
-The composite gradient identity is the existing chain rule
-`CEGradient.fderiv_ceOneHot_comp_apply` (the alignment hypothesis
-`A = -D(CE∘f)[d]` is closed by it); no duplicate is stated.
+Тождество составного градиента — существующее правило цепочки
+`CEGradient.fderiv_ceOneHot_comp_apply` (гипотеза выравнивания `A = -D(CE∘f)[d]`
+закрывается им); дубликат не формулируется.
 
-## The composite curvature constant
+## Составная константа кривизны
 
-`nonlinearCurvature R ρ dn = R²/4 + 4ρ·dn` (with `dn = ‖d‖²`) is exactly the
-factor behind `η²` in the proved majorizer endpoint
-`η²·(R²/8 + 2ρ‖d‖²) = (L_total/2)·η²`; no cross terms are dropped.
+`nonlinearCurvature R ρ dn = R²/4 + 4ρ·dn` (где `dn = ‖d‖²`) — это в точности
+множитель при `η²` в доказанном конце мажоризатора
+`η²·(R²/8 + 2ρ‖d‖²) = (L_total/2)·η²`; перекрёстные члены не отбрасываются.
 
-## Premises (honest pins)
+## Посылки (честные закрепления)
 
-For a general head the following stay premise-form binders:
-the Jacobian-remainder curvature `ρ` (the Taylor-form content of an
-`M`-Lipschitz Jacobian bound `‖J θ − J θ'‖ ≤ M‖θ−θ'‖`), the local
-ball radius `r`, the Jacobian-direction range `R`, the positive
-alignment `0 < A`, and positivity of the curvature constant.  All are
-instantiated with proved values for the saturating tanh head below
-(`ρ = 2` global, `R = 1`, `A = 1/2`, `L_total = 33/4`, safe step
-`2/33`).
+Для общей головы следующие величины остаются связками вида посылок:
+кривизна остатка якобиана `ρ` (содержание формы Тейлора для
+оценки `M`-липшицева якобиана `‖J θ − J θ'‖ ≤ M‖θ−θ'‖`),
+радиус `r` локального шара, диапазон `R` направления якобиана,
+положительное выравнивание `0 < A` и положительность
+константы кривизны. Все они ниже получают доказанные значения
+для насыщающей головы tanh (`ρ = 2` глобально, `R = 1`,
+`A = 1/2`, `L_total = 33/4`, безопасный шаг `2/33`).
 
-No claim: the safe step is optimal for the true cross-entropy (it
-minimizes only the computed majorizer), and no iterative convergence
-statement is made.
+Утверждение не делается: что безопасный шаг оптимален для истинной
+кросс-энтропии (он минимизирует только вычисленный мажоризатор), и никакое
+утверждение о итеративной сходимости не делается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -48,7 +48,7 @@ namespace Hagi.Model.NonlinearCE
 open scoped Matrix
 open Hagi.Model.TanhTaylor (sechSq sechSq_eq_coshInvSq)
 
-/-- Composite curvature constant `L_total := R²/4 + 4ρ·dn` (with `dn = ‖d‖²`). -/
+/-- Составная константа кривизны `L_total := R²/4 + 4ρ·dn` (где `dn = ‖d‖²`). -/
 noncomputable def nonlinearCurvature (R ρ dn : ℝ) : ℝ := R ^ 2 / 4 + 4 * ρ * dn
 
 noncomputable def nonlinearSafeStep (A L : ℝ) : ℝ := A / L
@@ -130,7 +130,7 @@ theorem ceOneHot_nonlinear_safeStep_lt
     div_pos (sq_pos_of_pos hApos) (by positivity)
   linarith
 
-/-! ## Tanh head instantiation -/
+/-! ## Реализация для головы tanh -/
 
 noncomputable def tanhHead (x : ℝ) : Fin 2 → ℝ := ![Real.tanh x, 0]
 
@@ -252,8 +252,8 @@ theorem ceOneHot_tanhHead_safeStep_le :
     tanhHead_remainder_le (by norm_num) hLpos hcap
   rwa [tanhHead_norm_one_sq, zero_add, smul_eq_mul, mul_one] at hmain
 
-/-- Strict actual CE decrease for the tanh head at the general
-nonlinear safe step; no claim that the true drop is optimal. -/
+/-- Строгое фактическое убывание CE для головы tanh на общем нелинейном
+безопасном шаге; без утверждения, что истинный спад оптимален. -/
 theorem ceOneHot_tanhHead_safeStep_lt :
     Hagi.ceOneHot (0 : Fin 2)
         (tanhHead (nonlinearSafeStep (1 / 2) (nonlinearCurvature 1 2 1))) <

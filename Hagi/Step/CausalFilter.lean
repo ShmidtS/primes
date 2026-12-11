@@ -5,19 +5,19 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Core.RoPEMoments
 /-!
-# GQA geometry: exact KV-cache compression under shared keys
+# Геометрия GQA: точное сжатие KV-кэша при общих ключах
 
-Model: a surjective grouping map `kvOf : Q → KV` assigns each
-query head its shared KV head (`GQA`).
+Модель: сюръективное отображение группировки `kvOf : Q → KV` назначает каждому
+голове запроса её общую KV-голову (`GQA`).
 
-* `gqa_shared_score` — if the MHA key projections agree inside
-  each group, the GQA attention score of a head equals the MHA
-  score with the delegated key.
-* `gqa_cache_card` — a surjective grouping forces
-  `Fintype.card KV ≤ Fintype.card Q`: the per-position GQA cache
-  is never larger than the MHA cache.
+* `gqa_shared_score` — если проекции ключей MHA совпадают внутри
+  каждой группы, оценка внимания GQA для головы равна оценке MHA
+  с делегированным ключом.
+* `gqa_cache_card` — сюръективная группировка влечёт
+  `Fintype.card KV ≤ Fintype.card Q`: кэш GQA на позицию никогда
+  не больше кэша MHA.
 
-Any near-lossless claim is empirical and not proven here. -/
+Любое утверждение о почти безубыточности эмпирическое и здесь не доказано. -/
 
 open Finset
 
@@ -25,31 +25,31 @@ namespace Hagi.Core
 
 variable {Q KV : Type} [Fintype Q] [Fintype KV] [DecidableEq Q] [DecidableEq KV]
 
-/-- Grouping map: each query head uses the KV head `kvOf q`;
-  every KV head is used (surjective). -/
+/-- Отображение группировки: каждая голова запроса использует KV-голову `kvOf q`;
+  каждая KV-голова используется (сюръективность). -/
 structure GQA (Q KV : Type) where
   kvOf : Q → KV
   hsurj : Function.Surjective kvOf
 
-/-- Per-position cache: one K-vector per stored head. -/
+/-- Кэш на позицию: один K-вектор на каждую хранимую голову. -/
 def mhaCache {d : ℕ} (K : Q → (Fin d → ℝ)) : Q → (Fin d → ℝ) := K
 
 def gqaCache {d : ℕ} (K : KV → (Fin d → ℝ)) : KV → (Fin d → ℝ) := K
 
-/-- Attention score of query head q (query = Wq q applied to
-the input, key = K q). -/
+/-- Оценка внимания головы запроса q (запрос = Wq q, применённый к
+входу, ключ = K q). -/
 def scoreOf {d : ℕ} (Wq : Q → (Fin d → ℝ) → (Fin d → ℝ))
     (K : Q → (Fin d → ℝ)) (x : Fin d → ℝ) (q : Q) : ℝ :=
   ∑ i, Wq q x i * K q i
 
-/-- GQA attention: head q uses the SHARED key of kvOf q. -/
+/-- Внимание GQA: голова q использует ОБЩИЙ ключ kvOf q. -/
 def gqaScoreOf {d : ℕ} (Wq : Q → (Fin d → ℝ) → (Fin d → ℝ))
     (Kv : KV → (Fin d → ℝ)) (g : GQA Q KV) (x : Fin d → ℝ) (q : Q) : ℝ :=
   ∑ i, Wq q x i * Kv (g.kvOf q) i
 
-/-- Shared-key equivalence: if the MHA key projections agree
-inside each group (hshared), the GQA score of head q equals
-the MHA score with the delegated key assignment. -/
+/-- Эквивалентность общих ключей: если проекции ключей MHA совпадают
+внутри каждой группы (hshared), оценка GQA головы q равна
+оценке MHA с делегированным назначением ключей. -/
 theorem gqa_shared_score {d : ℕ} (Wq : Q → (Fin d → ℝ) → (Fin d → ℝ))
     (Km : Q → (Fin d → ℝ)) (Kv : KV → (Fin d → ℝ)) (g : GQA Q KV)
     (hshared : ∀ q, Km q = Kv (g.kvOf q)) (x : Fin d → ℝ) (q : Q) :
@@ -57,9 +57,9 @@ theorem gqa_shared_score {d : ℕ} (Wq : Q → (Fin d → ℝ) → (Fin d → �
   unfold gqaScoreOf scoreOf
   rw [hshared q]
 
-/-- Exact cache accounting: a surjective grouping forces
-card KV <= card Q - the GQA cache per position is never
-larger than the MHA cache. -/
+/-- Точный учёт кэша: сюръективная группировка влечёт
+card KV <= card Q - кэш GQA на позицию никогда
+не больше кэша MHA. -/
 theorem gqa_cache_card (g : GQA Q KV) :
     Fintype.card KV ≤ Fintype.card Q := by
   classical
@@ -71,50 +71,50 @@ end Hagi.Core
 
 
 /-!
-# Sliding window + relay: receptive-field recursion
+# Скользящее окно + реле: рекурсия рецептивного поля
 
-* `swa_reach_step`, `swa_reach_eq`, `swa_reach_mono` — the
-  recursion `reach W (L + 1) = reach W L + (W - 1)` (for `2 ≤ W`)
-  and its closed form `reach W L = L * (W - 1) + 1`.
-  (source: 2609.34049)
-* `swa_relay_full` — a single full-width layer covers the entire
-  context: `reach T 1 = T`.
-* `swa_cost_bound` — the causal sliding-window mask size is
-  between `(T - W) * W` and `T * W` for `W ≤ T`.
+* `swa_reach_step`, `swa_reach_eq`, `swa_reach_mono` — рекурсия
+  `reach W (L + 1) = reach W L + (W - 1)` (при `2 ≤ W`)
+  и её замкнутая форма `reach W L = L * (W - 1) + 1`.
+  (источник: 2609.34049)
+* `swa_relay_full` — один слой полной ширины покрывает весь
+  контекст: `reach T 1 = T`.
+* `swa_cost_bound` — размер каузальной маски скользящего окна лежит
+  между `(T - W) * W` и `T * W` при `W ≤ T`.
 
-Information preservation through the relay is an architectural
-assumption, not proven here. -/
+Сохранение информации при прохождении через реле — архитектурное
+предположение, здесь не доказано. -/
 
 namespace Hagi.Core
 
-/-- Receptive field after L sliding-window layers of width W. -/
+/-- Рецептивное поле после L слоёв скользящего окна ширины W. -/
 def reach (W L : ℕ) : ℕ := L * (W - 1) + 1
 
-/-- For `2 ≤ W`, each additional window layer adds exactly
-`W - 1` positions. -/
+/-- При `2 ≤ W` каждый дополнительный слой окна добавляет ровно
+`W - 1` позиций. -/
 theorem swa_reach_step (W L : ℕ) (hW : 2 ≤ W) :
     reach W (L + 1) = reach W L + (W - 1) := by
   unfold reach
   have h : (L + 1) * (W - 1) = L * (W - 1) + (W - 1) := by ring_nf
   rw [h]; omega
 
-/-- Closed form: `reach W L = L * (W - 1) + 1`. -/
+/-- Замкнутая форма: `reach W L = L * (W - 1) + 1`. -/
 theorem swa_reach_eq (W L : ℕ) : reach W L = L * (W - 1) + 1 := rfl
 
-/-- Monotonicity: more layers never shrink the reach. -/
+/-- Монотонность: больше слоёв никогда не уменьшают охват. -/
 theorem swa_reach_mono (W L : ℕ) (hW : 2 ≤ W) :
     reach W L ≤ reach W (L + 1) := by
   rw [swa_reach_step W L hW]; omega
 
-/-- A relay layer is a full-attention layer - a window of the
-whole length T: it alone covers the entire context. -/
+/-- Слой-реле — это слой полного внимания, то есть окно на всю
+длину T: он один покрывает весь контекст. -/
 theorem swa_relay_full (T : ℕ) (hT : 1 ≤ T) : reach T 1 = T := by
   unfold reach
   omega
 
-/-- For `1 ≤ W` and `W ≤ T`, the sliding-window mask size
-`∑ t < T, min (t + 1) W` lies between `(T - W) * W` and `T * W`:
-no position attends to more than `W` predecessors. -/
+/-- При `1 ≤ W` и `W ≤ T` размер маски скользящего окна
+`∑ t < T, min (t + 1) W` лежит между `(T - W) * W` и `T * W`:
+ни одна позиция не внимает более чем к `W` предшественникам. -/
 theorem swa_cost_bound (T W : ℕ) (hW : 1 ≤ W) (hTW : W ≤ T) :
     (T - W) * W ≤ ∑ t ∈ Finset.range T, min (t + 1) W
       ∧ ∑ t ∈ Finset.range T, min (t + 1) W ≤ T * W := by

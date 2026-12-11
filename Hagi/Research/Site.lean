@@ -11,61 +11,61 @@ open scoped Classical
 set_option linter.style.header false
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# Site percolation on a finite square grid (Layers 1–2)
+# Перколяция по узлам на конечной квадратной решётке (слои 1–2)
 
-A control system for the HAGI threshold question (audit §5): a
-CONCRETE random micro-dynamics from which the macro property
-(crossing) emerges. Everything here is finite and exact — no
-asymptotic claim is pretended.
+Контрольная система для вопроса о пороге HAGI (аудит §5): КОНКРЕТНАЯ
+случайная микродинамика, из которой возникает макросвойство (пересечение).
+Здесь всё конечно и точно — никакое асимптотическое утверждение не
+выдаётся за доказанное.
 
-* Layer 1 (geometry): the `L × L` grid `V = Fin L × Fin L`, the
-  cell adjacency `cellAdj`, and the open-cell subgraph
-  `openGraph S` (edges only between open cells).
-* Layer 2 (randomness): a shared random seed `ω : V → Fin M`
-  (one independent uniform level per cell), and the threshold
-  filtration `openAt qv ω c = (ω c).val < qv`. Larger thresholds
-  open MORE cells on the SAME seed — the standard coupling, so
-  nestedness is structural.
-* Crossing `crossing T B qv ω`: some cell of the top set `T` and
-  some cell of the bottom set `B` are connected through open
-  cells (T/B are parameters: left–right, top–bottom, or any
-  boundary coupling is covered).
+* Слой 1 (геометрия): решётка `L × L` `V = Fin L × Fin L`,
+  смежность ячеек `cellAdj` и подграф открытых ячеек
+  `openGraph S` (рёбра только между открытыми ячейками).
+* Слой 2 (случайность): общий случайный seed `ω : V → Fin M`
+  (один независимый равномерный уровень на ячейку) и пороговая
+  фильтрация `openAt qv ω c = (ω c).val < qv`. Большие пороги открывают
+  БОЛЬШЕ ячеек на ТОМ ЖЕ seed — стандартная связка, поэтому
+  вложенность структурна.
+* Пересечение `crossing T B qv ω`: некоторая ячейка верхнего множества `T` и
+  некоторая ячейка нижнего множества `B` соединены через открытые
+  ячейки (T/B — параметры: покрыта любая связка границ —
+  лево-право, верх-низ или иная).
 
-Theorems (audit statements 1–3, all exact):
+Теоремы (утверждения аудита 1–3, все точные):
 
-* `crossing_mono` — opening extra cells never destroys an
-  existing crossing path (statement 1): a larger threshold yields
-  a supergraph of the open graph on the same seed;
-* `R_monotone` — the crossing probability `R`, defined as the
-  EXACT finite sum of the crossing indicator over all seed
-  configurations under the uniform measure (statement 3: exact
-  enumeration is definitional), is nondecreasing in the threshold
-  on the same seed (statement 2) — by pointwise nestedness, no
-  measure theory;
-* `card_Ω` — the seed space has exactly `M ^ (L*L)` states, so
-  `R` is the uniform average of the crossing indicator.
+* `crossing_mono` — открытие дополнительных ячеек никогда не разрушает
+  существующий путь пересечения (утверждение 1): больший порог даёт
+  надграф графа открытых ячеек на том же seed;
+* `R_monotone` — вероятность пересечения `R`, определённая как ТОЧНАЯ
+  конечная сумма индикатора пересечения по всем конфигурациям seed при
+  равномерной мере (утверждение 3: точное перечисление — дефиниционально),
+  не убывает по порогу на том же seed (утверждение 2) — в силу поточечной
+  вложенности, без теории меры;
+  теории меры;
+* `card_Ω` — пространство seed имеет ровно `M ^ (L*L)` состояний, поэтому
+  `R` — равномерное среднее индикатора пересечения.
 
-Honest boundary (audit statement 4): the lattice threshold
-`p_c ≈ 0.5927` for the infinite square site percolation is NOT
-derived here — no asymptotics is pretended. The bridge to HAGI
-takeoff (a threshold law DERIVED from micro-dynamics rather than
-assumed by a certificate) is the Layer-4 gap from the audit; this
-module makes that gap concrete instead of analogical.
+Честная граница (утверждение аудита 4): решёточный порог
+`p_c ≈ 0.5927` бесконечной квадратной перколяции по узлам здесь НЕ
+выводится — никакая асимптотика не притворяется. Мост к взлёту HAGI
+(пороговый закон, ВЫВЕДЕННЫЙ из микродинамики, а не принятый по сертификату) —
+это пробел слоя 4 из аудита; модуль делает этот пробел конкретным, а не
+аналогичным.
 -/
 
 namespace Hagi.Percolation
 
 variable {L M : ℕ}
 
-/-- Grid vertices. -/
+/-- Вершины решётки. -/
 abbrev V (L : ℕ) := Fin L × Fin L
 
-/-- One adjacency step in a fixed direction (ranks). -/
+/-- Один шаг смежности в фиксированном направлении (ранги). -/
 def step (x y : ℕ) : Prop := x + 1 = y ∨ y + 1 = x
 
-/-- Cell adjacency: same row or same column, one step apart. -/
+/-- Смежность ячеек: одна строка или один столбец, на шаг друг от друга. -/
 def cellAdj (a b : V L) : Prop :=
   (a.1 = b.1 ∧ step a.2.val b.2.val) ∨
   (a.2 = b.2 ∧ step a.1.val b.1.val)
@@ -87,33 +87,33 @@ theorem cellAdj_loopless (a : V L) : ¬ cellAdj a a := by
   · rcases h with h | h <;> omega
   · rcases h with h | h <;> omega
 
-/-- The (unoriented) grid graph on all cells. -/
+/-- (Неориентированный) граф решётки на всех ячейках. -/
 def cellGraph : SimpleGraph (V L) where
   Adj := cellAdj
   symm := ⟨fun a b hab => cellAdj_symm a b hab⟩
   loopless := ⟨fun a hab => cellAdj_loopless a hab⟩
 
-/-- The open-cell subgraph: an edge exists only between two OPEN
-cells of the configuration `S`. -/
+/-- Подграф открытых ячеек: ребро есть только между двумя ОТКРЫТЫМИ
+ячейками конфигурации `S`. -/
 def openGraph (S : V L → Prop) : SimpleGraph (V L) where
   Adj a b := cellAdj a b ∧ S a ∧ S b
   symm := ⟨fun a b hab => ⟨cellAdj_symm a b hab.1, hab.2.2, hab.2.1⟩⟩
   loopless := ⟨fun a hab => cellAdj_loopless a hab.1⟩
 
-/-- The open cells at threshold `qv` on seed `ω`: cell `c` is open
-iff its independent uniform level is below the threshold. -/
+/-- Открытые ячейки при пороге `qv` на seed `ω`: ячейка `c` открыта
+тогда и только тогда, когда её независимый равномерный уровень ниже порога. -/
 def openAt (qv : ℕ) (ω : V L → Fin M) (c : V L) : Prop :=
   (ω c).val < qv
 
-/-- **Crossing event**: some cell of the top set `T` and some cell
-of the bottom set `B` are connected through open cells. -/
+/-- **Событие пересечения**: некоторая ячейка верхнего множества `T` и
+некоторая ячейка нижнего множества `B` соединены через открытые ячейки. -/
 def crossing (T B : V L → Prop) (qv : ℕ) (ω : V L → Fin M) : Prop :=
   ∃ a b, T a ∧ B b ∧ (openGraph (openAt qv ω)).Reachable a b
 
-/-- **Statement 1 (audit)**: opening additional cells never
-destroys an existing crossing path. Structurally: a larger
-threshold yields a SUPERGRAPH of the open graph on the same
-seed, and reachability is monotone under supergraphs. -/
+/-- **Утверждение 1 (аудит)**: открытие дополнительных ячеек никогда не
+разрушает существующий путь пересечения. Структурно: больший порог даёт
+НАДГРАФ графа открытых ячеек на том же seed, а достижимость монотонна по
+надграфам. -/
 theorem crossing_mono (T B : V L → Prop) (ω : V L → Fin M)
     {qv qv' : ℕ} (hqq : qv ≤ qv') (hc : crossing T B qv ω) :
     crossing T B qv' ω := by
@@ -126,31 +126,31 @@ theorem crossing_mono (T B : V L → Prop) (ω : V L → Fin M)
     exact ⟨hxy.1, hSsub _ hxy.2.1, hSsub _ hxy.2.2⟩
   exact ⟨a, b, hT', hB', SimpleGraph.Reachable.mono hgle hreach⟩
 
-/-- The seed space: one independent uniform level per cell. -/
+/-- Пространство seed: один независимый равномерный уровень на ячейку. -/
 abbrev Ω (L M : ℕ) := V L → Fin M
 
-/-- The `L × L` grid has exactly `L*L` cells, so the seed space
-has exactly `M ^ (L*L)` configurations (statement 3: exact
-enumeration is definitional). -/
+/-- Решётка `L × L` имеет ровно `L*L` ячеек, поэтому пространство seed
+имеет ровно `M ^ (L*L)` конфигураций (утверждение 3: точное
+перечисление — дефиниционально). -/
 theorem card_Ω : Fintype.card (Ω L M) = M ^ (L * L) := by
   rw [Fintype.card_fun, Fintype.card_prod, Fintype.card_fin,
     Fintype.card_fin, pow_mul]
 
-/-- **R_L**: the crossing probability at threshold `qv` — the
-EXACT finite sum of the crossing indicator over all seed
-configurations, under the uniform measure on `Ω` (statement 3).
-No sampling, no approximation. -/
+/-- **R_L**: вероятность пересечения при пороге `qv` — ТОЧНАЯ конечная
+сумма индикатора пересечения по всем
+конфигурациям seed при равномерной мере на `Ω` (утверждение 3).
+Без сэмплирования, без приближений. -/
 noncomputable def R (M : ℕ) (T B : V L → Prop) (qv : ℕ) : ℝ :=
   ((Fintype.card (Ω L M) : ℕ) : ℝ)⁻¹
     * ∑ ω ∈ (Finset.univ : Finset (Ω L M)),
       if crossing T B qv ω then (1 : ℝ) else 0
 
-/-- **Statement 2 (audit)**: the crossing probability does not
-decrease as more cells are opened. Pointwise on the SHARED seed:
-the crossing event at the smaller threshold is contained in the
-event at the larger one, so
-the indicator of every configuration only grows — the coupling
-argument, done exactly and without measure theory. -/
+/-- **Утверждение 2 (аудит)**: вероятность пересечения не убывает при
+открытии большего числа ячеек. Поточечно на ОБЩЕМ seed: событие пересечения
+при меньшем пороге содержится в событии при большем, поэтому
+событием при большем, поэтому
+индикатор каждой конфигурации лишь растёт — аргумент связки, сделанный
+точно и без теории меры. -/
 theorem R_monotone (M : ℕ) (T B : V L → Prop) {qv qv' : ℕ} (hqq : qv ≤ qv') :
     R M T B qv ≤ R M T B qv' := by
   classical
@@ -165,13 +165,13 @@ theorem R_monotone (M : ℕ) (T B : V L → Prop) {qv qv' : ℕ} (hqq : qv ≤ q
       · rw [if_neg h2']
 
 
-/-! ### Emergence jump: one cell flips the macro property -/
+/-! ### Скачок эмержентности: одна ячейка переворачивает макросвойство -/
 
-/-- The parity seed on the `2 × 2` grid: rank-sum mod 2. -/
+/-- Seed чётности на решётке `2 × 2`: сумма рангов по модулю 2. -/
 def seedParity (x y : ℕ) : Fin 2 :=
   ⟨(x + y) % 2, Nat.mod_lt _ (by omega)⟩
 
-/-- Edgeless graphs only connect a vertex to itself. -/
+/-- Графы без рёбер соединяют вершину только с ней самой. -/
 theorem edgeless_reachable_eq {V : Type*} {G : SimpleGraph V}
     (hno : ∀ x y : V, ¬ G.Adj x y) {u v : V} (h : G.Reachable u v) : u = v := by
   obtain ⟨w⟩ := h
@@ -179,17 +179,17 @@ theorem edgeless_reachable_eq {V : Type*} {G : SimpleGraph V}
   | nil => rfl
   | cons hz _ => exact absurd hz (hno _ _)
 
-/-- The parity seed on the `2 × 2` grid (rank-sum mod 2). -/
+/-- Seed чётности на решётке `2 × 2` (сумма рангов по модулю 2). -/
 def paritySeed : V 2 → Fin 2 := fun c => seedParity c.1.val c.2.val
 
-/-- Top-row boundary for the `2 × 2` emergence witness. -/
+/-- Граница верхней строки для свидетеля эмержентности `2 × 2`. -/
 def rowTop : V 2 → Prop := fun c => c.1.val = 0
 
-/-- Bottom-row boundary for the `2 × 2` emergence witness. -/
+/-- Граница нижней строки для свидетеля эмержентности `2 × 2`. -/
 def rowBot : V 2 → Prop := fun c => c.1.val = 1
 
-/-- In the parity seed, crossing never holds at threshold 1: the
-only open cells `(0,0)` and `(1,1)` are mutually non-adjacent. -/
+/-- На seed чётности пересечение никогда не выполняется при пороге 1:
+единственные открытые ячейки `(0,0)` и `(1,1)` взаимно несмежны. -/
 theorem parity_not_crossing1 :
     ¬ crossing rowTop rowBot 1 paritySeed := by
   classical
@@ -263,8 +263,8 @@ theorem parity_not_crossing1 :
   have h1 : a.1.val = 1 := hbB
   omega
 
-/-- In the parity seed, threshold 2 opens the full connecting
-path `(0,0) → (0,1) → (1,1)`. -/
+/-- На seed чётности порог 2 открывает полный соединяющий путь
+путь `(0,0) → (0,1) → (1,1)`. -/
 theorem parity_crossing2 : crossing rowTop rowBot 2 paritySeed := by
   classical
   refine ⟨(0, 0), (1, 1), rfl, rfl, ⟨?_⟩⟩
@@ -281,18 +281,18 @@ theorem parity_crossing2 : crossing rowTop rowBot 2 paritySeed := by
   exact SimpleGraph.Walk.cons h01
     (SimpleGraph.Walk.cons h11 SimpleGraph.Walk.nil)
 
-/-- **Emergence jump witness** (Layer-3 control result): raising
-the threshold from `1` to `2` FLIPS the macro property on the
-SAME seed — global capability out of ONE local event. -/
+/-- **Свидетель скачка эмержентности** (контрольный результат слоя 3):
+повышение порога с `1` до `2` ПЕРЕВОРАЧИВАЕТ макросвойство на ТОМ ЖЕ seed —
+глобальная capability из ОДНОГО локального события. -/
 theorem emergence_jump_witness :
     ∃ ω : V 2 → Fin 2,
       ¬ crossing rowTop rowBot 1 ω ∧ crossing rowTop rowBot 2 ω :=
   ⟨paritySeed, parity_not_crossing1, parity_crossing2⟩
-/-- **Strict jump in `R`** (Layer-3, quantitative): the emergence
-witness makes the crossing probability STRICTLY increase from
-threshold `1` to threshold `2` on the same `2 × 2` grid — the
-whole strict increase comes from the single seed `paritySeed`,
-all other seeds only move the indicator monotonically. -/
+/-- **Строгий скачок `R`** (слой 3, количественно): свидетель эмержентности
+заставляет вероятность пересечения СТРОГО возрасти от порога `1` до порога
+`2` на той же решётке `2 × 2` —
+весь строгий прирост идёт от единственного seed `paritySeed`,
+остальные seed лишь монотонно двигают индикатор. -/
 theorem R_strict_jump :
     R 2 rowTop rowBot 1 < R 2 rowTop rowBot 2 := by
   classical
@@ -349,26 +349,26 @@ theorem R_strict_jump :
   rw [div_lt_div_iff₀ hcpos hcpos]
   nlinarith [hsum, hcpos]
 
-/-! ### Threshold-system interface (unification with HAGI line) -/
+/-! ### Интерфейс пороговой системы (унификация с линией HAGI) -/
 
-/-- **Monotone threshold system** (the common shape behind
-percolation `R` and HAGI capability models `θ`): a family of
-"capability levels" indexed by an intensity, nondecreasing in the
-intensity. Both `R_monotone` (percolation: intensity = threshold)
-and the audit's growth-θ models (intensity = absorbed credit) are
-instances of this shape, so monotone-threshold arguments — e.g.
-the optimal-split Pareto dominance — transfer once, for every
-system realizing the interface. -/
+/-- **Монотонная пороговая система** (общая форма за перколяцией `R` и
+моделями capability HAGI `θ`): семейство «уровней capability»,
+индексированное интенсивностью, не убывающее по интенсивности. И `R_monotone`
+(перколяция: интенсивность = порог), и модели growth-θ из аудита
+(интенсивность = поглощённый кредит) — экземпляры этой формы, поэтому
+аргументы монотонного порога — например, доминирование Парето
+оптимального разбиения — переносятся один раз на каждую систему,
+реализующую интерфейс. -/
 class ThresholdSystem (Ints : Type) [Preorder Ints] where
-  /-- Capability as a function of intensity. -/
+  /-- Capability как функция интенсивности. -/
   cap : Ints → ℝ
-  /-- Nondecreasing in intensity. -/
+  /-- Не убывает по интенсивности. -/
   mono : ∀ i j : Ints, i ≤ j → cap i ≤ cap j
 
 export ThresholdSystem (cap mono)
 
-/-- **Percolation is a threshold system**: intensity = threshold;
-monotonicity is exactly `R_monotone`. -/
+/-- **Перколяция — пороговая система**: интенсивность = порог;
+монотонность — это в точности `R_monotone`. -/
 noncomputable def percolationSystem (L M : ℕ) (T B : V L → Prop) :
     ThresholdSystem ℕ where
   cap := R M T B

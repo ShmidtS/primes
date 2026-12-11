@@ -8,29 +8,29 @@ import Hagi.Architecture.LiveDelta
 set_option relaxedAutoImplicit false
 
 /-!
-# Gradient bottleneck bound via Eckart–Young
+# Оценка градиентного узкого места через Эккарта–Юнга
 
-`gradient_bottleneck_bound`: any achievable logit update `Δ` whose
-matrix has rank at most `k` leaves Frobenius residual at least the
-squared tail of the singular values of the logit-gradient matrix
-beyond `k`. In the paper's usage `k = 2D` for a rank-`D` head, so the
-residual retains the tail beyond `2D`.
+`gradient_bottleneck_bound`: любое достижимое обновление логитов `Δ`, матрица
+которого имеет ранг не выше `k`, оставляет фробениусов остаток не меньше
+квадрата хвоста сингулярных чисел матрицы градиента логитов за `k`.
+В использовании из статьи `k = 2D` для головы ранга `D`, так что остаток
+сохраняет хвост за `2D`.
 
-Honesty notes (premise-form statement):
+Замечания о честности (формулировка в форме посылок):
 
-* The achievable-update set is formalized as the premise `hΔ : Δ.rank
+* Множество достижимых обновлений формализовано посылкой `hΔ : Δ.rank
   ≤ k`. The head-derivation — a rank-`D` head forces achievable logit
-  updates to have rank at most `2D` — is DEFERRED; the rectangular
-  carrier is the `Rectangular` section below and
-  `Hagi.Contracts.GradientBottleneckIdentification`. Here `logitGradM` is
-  the square `n × n` complex matrix view (real entries coerced) required
-  by the Flywheel SVD API.
-* The bound can be vacuous when `k ≥ n` (empty tail); the statement
+  логитов иметь ранг не выше `2D` — ОТЛОЖЕН; прямоугольный носитель —
+  раздел `Rectangular` ниже и `Hagi.Contracts.GradientBottleneckIdentification`.
+  Здесь `logitGradM` — квадратный `n × n` комплексный вид матрицы
+  (вещественные элементы с приведением), требуемый API SVD из Flywheel.
+
+* Оценка может быть пустой при `k ≥ n` (пустой хвост); утверждение остаётся верным.
   remains true.
 
-The entire content is the definitions plus the rank premise: the
-theorem is a direct corollary of `eckart_young_lower_bound`
-applied to `logitGradM`. The row facts live in
+Всё содержание — это определения плюс посылка ранга: теорема есть прямое
+следствие `eckart_young_lower_bound`, применённого к `logitGradM`.
+Факты о строках живут в
 `Hagi.Contracts.LogitGrad`.
 -/
 
@@ -43,17 +43,17 @@ attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-/-- Matrix view of the logit gradient over contexts and vocabulary
-both indexed by `n` (square complex carrier required by the Flywheel
-SVD API; real entries coerced). -/
+/-- Матричный вид градиента логитов по контекстам и словарю,
+оба индексируются `n` (квадратный комплексный носитель, требуемый API
+SVD из Flywheel; вещественные элементы с приведением). -/
 noncomputable def logitGradM (z N : n → n → ℝ) : Matrix n n ℂ :=
   Matrix.of fun c v => (Hagi.Contracts.LogitGrad.logitGrad z N c v : ℂ)
 
-/-- Gradient bottleneck bound: any achievable logit update `Δ` with
-`Δ.rank ≤ k` leaves residual at least the squared singular-value tail
-of `logitGradM z N` beyond `k`. Direct corollary of
-`eckart_young_lower_bound`; see the module docstring for the
-premise-form honesty notes. -/
+/-- Оценка градиентного узкого места: любое достижимое обновление логитов `Δ`
+с `Δ.rank ≤ k` оставляет остаток не меньше квадрата хвоста сингулярных
+чисел `logitGradM z N` за `k`. Прямое следствие `eckart_young_lower_bound`;
+замечания о честности в форме посылок см. в модульном
+комментарии. -/
 theorem gradient_bottleneck_bound (z N : n → n → ℝ) (k : ℕ)
     (Δ : Matrix n n ℂ) (hΔ : Δ.rank ≤ k) :
     ∑ i, (Hagi.External.Flywheel.Matrix.SVD.truncatedSingularValues_tail
@@ -64,43 +64,43 @@ theorem gradient_bottleneck_bound (z N : n → n → ℝ) (k : ℕ)
 
 
 /-!
-## Rectangular extension
+## Прямоугольное расширение
 
-The Flywheel truncated-SVD / Eckart–Young machinery is SQUARE
-(`Matrix n n ℂ`; only `Matrix.SVD.singularValues` has a rectangular
-definition, with no truncated/EY layer on top). Rectangular
-contexts-×-vocabulary gradients are handled by a row-embedding
-reduction into the square carrier:
+Аппарат усечённого SVD / Эккарта–Юнга из Flywheel КВАДРАТНЫЙ
+(`Matrix n n ℂ`; лишь `Matrix.SVD.singularValues` имеет прямоугольное
+определение, без усечённого/EY-слоя сверху). Прямоугольные градиенты
+контексты-×-словарь обрабатываются редукцией вложения строк
+в квадратный носитель:
 
-* `selP inj` — the n×m row-selector (1 at `inj i`), `coSelQ` its
-  m×n co-selector with `coSelQ_mul_selP : Q * P = 1` (needs
+* `selP inj` — n×m селектор строк (1 в `inj i`), `coSelQ` — его m×n
+  коселектор с `coSelQ_mul_selP : Q * P = 1` (нужна инъективность).
   injectivity).
-* `emb_rank_eq` — embedding preserves rank exactly
-  (`Q * (P * A) = A` + `rank_mul_le_left/right`).
-* `frobenius_selP_eq` — embedding is a Frobenius isometry
-  (rows outside `Set.range inj` are zero rows; the row at `inj i` is
-  row `i` of `C`; `Finset.sum_image` redistributes).
-* `eckart_young_lower_bound_rect` — MAIN: the square
-  `eckart_young_lower_bound` transfers verbatim to the rectangular
-  carrier: any `B : Matrix m n ℂ` with `B.rank ≤ k` leaves
-  `‖A - B‖^2` at least the squared tail (beyond `k`) of the
+* `emb_rank_eq` — вложение точно сохраняет ранг (`Q * (P * A) = A` +
+  `rank_mul_le_left/right`).
+* `frobenius_selP_eq` — вложение есть изометрия Фробениуса
+  (строки вне `Set.range inj` нулевые; строка в `inj i` — это
+  строка `i` матрицы `C`; `Finset.sum_image` перераспределяет суммы).
+* `eckart_young_lower_bound_rect` — MAIN: квадратная оценка
+  `eckart_young_lower_bound` дословно переносится на прямоугольный носитель:
+  любая `B : Matrix m n ℂ` с `B.rank ≤ k` оставляет `‖A - B‖^2` не меньше
+  квадрата хвоста (за `k`) вложенных сингулярных чисел.
   embedded singular values.
-* `gradient_bottleneck_bound_rect` — the rectangular gradient
-  bottleneck (premise-form `hΔ : Δ.rank ≤ k`, same honesty pattern
-  as the square `gradient_bottleneck_bound`).
+* `gradient_bottleneck_bound_rect` — прямоугольное градиентное узкое место
+  (посылка `hΔ : Δ.rank ≤ k`, тот же шаблон честности,
+  что у квадратной `gradient_bottleneck_bound`).
 
-Honesty boundary (documented deferral): the tail is the tail of the
-EMBEDDED square matrix; its identification with the rectangular
-`Matrix.SVD.singularValues` spectrum (defined for `Matrix m n ℂ` in
-Flywheel `SVD.lean` but without truncated machinery) is deferred —
-it would require re-running the square SVD construction on the
-padded matrix. The bound is non-vacuous: at `k = 0` the tail sum
-equals `‖A‖^2` and the statement reduces to `‖A‖^2 ≤ ‖A - B‖^2` for
-rank-zero `B`.
+Граница честности (задокументированная отсрочка): хвост — это хвост
+ВЛОЖЕННОЙ квадратной матрицы; его отождествление с прямоугольным спектром
+`Matrix.SVD.singularValues` (определён для `Matrix m n ℂ` в `SVD.lean` из
+Flywheel, но без усечённого аппарата) отложено — потребовалось бы заново
+прогнать построение квадратного SVD на дополненной матрице. Оценка непустая:
+при `k = 0` сумма хвоста равна `‖A‖^2`, и утверждение превращается в
+`‖A‖^2 ≤ ‖A - B‖^2` для
+`B` ранга нуль.
 
-* `factor_update_rank_le` — `rank(A * Bᵀ) ≤ card r` for low-rank
-  factor updates `A : m×r`, `B : n×r`; `Hagi.Architecture.block_rank_le` covers the `Aᵀ * B`
-  orientation.
+* `factor_update_rank_le` — `rank(A * Bᵀ) ≤ card r` для низкоранговых
+  факторных обновлений `A : m×r`, `B : n×r`; `Hagi.Architecture.block_rank_le` покрывает
+  ориентацию `Aᵀ * B`.
 -/
 
 section Rectangular
@@ -112,15 +112,15 @@ attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
 variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- Row-selector matrix: `selP inj` has a 1 in position `(inj i, i)`. -/
+/-- Матрица-селектор строк: `selP inj` имеет 1 в позиции `(inj i, i)`. -/
 def selP (inj : m → n) : Matrix n m ℂ :=
   Matrix.of fun j i => if inj i = j then 1 else 0
 
-/-- Co-selector matrix: `coSelQ inj` has a 1 in position `(i, inj i)`. -/
+/-- Матрица-коселектор: `coSelQ inj` имеет 1 в позиции `(i, inj i)`. -/
 def coSelQ (inj : m → n) : Matrix m n ℂ :=
   Matrix.of fun i j => if inj i = j then 1 else 0
 
-/-- The co-selector is a left inverse of the row-selector. -/
+/-- Коселектор — левый обратный к селектору строк. -/
 theorem coSelQ_mul_selP (inj : m → n) (hinj : Function.Injective inj) :
     coSelQ inj * selP inj = 1 := by
   ext i i'
@@ -140,7 +140,7 @@ theorem coSelQ_mul_selP (inj : m → n) (hinj : Function.Injective inj) :
     rw [Finset.sum_congr rfl hz, Finset.sum_const_zero]
     simp [hne]
 
-/-- Row-embedding preserves rank exactly. -/
+/-- Вложение строк точно сохраняет ранг. -/
 theorem emb_rank_eq (inj : m → n) (hinj : Function.Injective inj)
     (A : Matrix m n ℂ) : (selP inj * A).rank = A.rank := by
   have hQA : coSelQ inj * (selP inj * A) = A := by
@@ -152,10 +152,10 @@ theorem emb_rank_eq (inj : m → n) (hinj : Function.Injective inj)
     exact hh
   exact le_antisymm h1 h2
 
-/-- Row-embedding is a Frobenius isometry: `‖selP inj * C‖ = ‖C‖`.
-Rows of `selP inj * C` outside the image of `inj` vanish; the row at
-`inj i` is row `i` of `C`; `Finset.sum_image` redistributes the row
-sums. -/
+/-- Вложение строк — изометрия Фробениуса: `‖selP inj * C‖ = ‖C‖`.
+Строки `selP inj * C` вне образа `inj` исчезают; строка в `inj i` —
+это строка `i` матрицы `C`; `Finset.sum_image` перераспределяет суммы по
+строкам. -/
 theorem frobenius_selP_eq (inj : m → n) (hinj : Function.Injective inj)
     (C : Matrix m n ℂ) : ‖selP inj * C‖ = ‖C‖ := by
   have hrowEq : ∀ (i : m) (j' : n),
@@ -193,11 +193,11 @@ theorem frobenius_selP_eq (inj : m → n) (hinj : Function.Injective inj)
   rw [Matrix.frobenius_norm_def, Matrix.frobenius_norm_def]
   exact congrArg (fun t : ℝ => t ^ ((1:ℝ)/2)) hkey
 
-/-- **Rectangular Eckart–Young lower bound**: any rectangular `B`
-with `B.rank ≤ k` leaves Frobenius error at least the squared tail of
-the embedded singular values of `A` beyond `k`. Direct transfer of
-the square `eckart_young_lower_bound` through the isometric
-row-embedding. -/
+/-- **Нижняя оценка Эккарта–Юнга, прямоугольная**: любая
+прямоугольная `B` с `B.rank ≤ k` оставляет ошибку Фробениуса не меньше
+квадрата хвоста вложенных сингулярных чисел `A` за `k`. Прямой перенос
+квадратной оценки `eckart_young_lower_bound` через изометрическое
+вложение строк. -/
 theorem eckart_young_lower_bound_rect (inj : m → n)
     (hinj : Function.Injective inj) (A B : Matrix m n ℂ) (k : ℕ)
     (hB : B.rank ≤ k) :
@@ -214,20 +214,20 @@ theorem eckart_young_lower_bound_rect (inj : m → n)
   rw [hEmb, frobenius_selP_eq inj hinj (A - B)] at h
   exact h
 
-/-- Rectangular matrix view of the logit gradient: contexts indexed
-by `m`, vocabulary by `n`, embedded into the square `n × n` carrier
-via an injection `ctxInj`. -/
+/-- Прямоугольный матричный вид градиента логитов: контексты индексируются
+`m`, словарь — `n`, с вложением в квадратный носитель `n × n`
+через инъекцию `ctxInj`. -/
 noncomputable def logitGradRectM (ctxInj : m → n) (z : m → n → ℝ)
     (N : m → n → ℝ) : Matrix n n ℂ :=
   selP ctxInj * (Matrix.of fun c v =>
     (Hagi.Contracts.LogitGrad.logitGrad (C := m) (V := n) z N c v : ℂ))
 
-/-- **Rectangular gradient bottleneck bound**: any achievable logit
-update `Δ` on the contexts-×-vocabulary carrier with `Δ.rank ≤ k`
-leaves residual at least the squared embedded singular-value tail of
-the logit gradient beyond `k`. Premise-form `hΔ`, mirroring the
-square `gradient_bottleneck_bound`; the head rank-`D` ⇒ `k = 2D`
-derivation remains deferred here as there. -/
+/-- **Оценка прямоугольного градиентного узкого места**: любое достижимое
+обновление логитов `Δ` на носителе контексты-×-словарь с `Δ.rank ≤ k`
+оставляет остаток не меньше квадрата вложенного хвоста сингулярных чисел
+градиента логитов за `k`. Посылка `hΔ`, зеркально квадратной оценке
+`gradient_bottleneck_bound`; вывод ранг головы `D` ⇒ `k = 2D`
+остаётся отложенным здесь, как и там. -/
 theorem gradient_bottleneck_bound_rect (ctxInj : m → n)
     (hinj : Function.Injective ctxInj) (z N : m → n → ℝ) (k : ℕ)
     (Δ : Matrix m n ℂ) (hΔ : Δ.rank ≤ k) :
@@ -243,10 +243,10 @@ section FactorRank
 
 open Matrix
 
-/-- Low-rank factor updates span at most `card r` directions:
-`rank(A * Bᵀ) ≤ card r` for `A : m×r`, `B : n×r`. Same bound as
-`Hagi.Architecture.block_rank_le` (LiveDelta blocks, `Aᵀ * B`
-orientation). -/
+/-- Низкоранговые факторные обновления натягивают не более `card r`
+направлений: `rank(A * Bᵀ) ≤ card r` для `A : m×r`, `B : n×r`. Та же
+оценка, что `Hagi.Architecture.block_rank_le` (блоки LiveDelta,
+ориентация `Aᵀ * B`). -/
 theorem factor_update_rank_le {r : Type*} [Fintype r]
     (A : Matrix m r ℝ) (B : Matrix n r ℝ) :
     (A * Bᵀ).rank ≤ Fintype.card r := by

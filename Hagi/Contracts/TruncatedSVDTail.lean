@@ -6,46 +6,46 @@ import Hagi.Contracts.SparseInferenceCert
 set_option linter.style.header false
 
 /-!
-# The truncated-SVD tail bridge: the approximant ACHIEVES the tail
+# Мост хвоста усечённого SVD: аппроксимант ДОСТИГАЕТ хвоста
 
-The missing UPPER side of the rectangular Eckart–Young pair.
-`GradientBottleneckIdentification` proved the LOWER bound — no rank-`k` approximant beats the rectangular
-spectral tail (`eckart_young_lower_bound_rect_true_tail`, cited by
- `sparse_inference_error` at its `hE` premise sites). This module
-proves the upper side for the EXPLICITLY CONSTRUCTED truncated-SVD
-approximant, under the SVD premise (`ns_contraction_svd`
-premise-form decomposition — `A = U·S·Vᴴ` with `S` the diagonal carrier
-of the rectangular singular spectrum):
+Недостающая ВЕРХНЯЯ сторона пары Эккарта–Юнга для прямоугольных матриц.
+`GradientBottleneckIdentification` доказал НИЖНЮЮ оценку — никакая ранга-`k` аппроксимация не
+обгоняет прямоугольный спектральный хвост (`eckart_young_lower_bound_rect_true_tail`,
+цитируется в `sparse_inference_error` в местах посылки `hE`). Этот модуль
+доказывает верхнюю сторону для ЯВНО ПОСТРОЕННОЙ аппроксимации усечённым SVD
+при посылке SVD (разложение в форме посылки `ns_contraction_svd` —
+`A = U·S·Vᴴ`, где `S` — диагональный носитель прямоугольного
+спектра сингулярных чисел):
 
-* `tailCarrier` — the m×n diagonal carrier on paired injections
-  (`σ_q` at `(eM q, eN q)` for `q ≥ k`, zero elsewhere);
-* `frob_sq_eq_trace` — `‖M‖_F² = (trace (Mᴴ M)).re` (no spectrum
-  needed — the entry/normSq bridge);
-* `rot_trace` — unitary invariance of the Gram trace (pure matrix
-  algebra + `trace_mul_comm`);
-* `tail_trace` — the double-sparsity collapse of the carrier Gram;
+* `tailCarrier` — диагональный носитель m×n на парных инъекциях
+  (`σ_q` в `(eM q, eN q)` при `q ≥ k`, нуль в остальных местах);
+* `frob_sq_eq_trace` — `‖M‖_F² = (trace (Mᴴ M)).re` (спектр не
+  нужен — мост записи/normSq);
+* `rot_trace` — унитарная инвариантность следа Грама (чистая матричная
+  алгебра + `trace_mul_comm`);
+* `tail_trace` — схлопывание следа Грама носителя по двойной разреженности;
 * `rot_tail_sq` — `‖U·S_k·Vᴴ‖_F² = ∑_{q≥k} σ_q²`;
-* `truncated_svd_error_eq_tail` — **MAIN**: under the SVD premise,
-  `‖A − A_k‖_F² = ∑ i, (rectangularTail A k i)²` — EQUALITY;
-* `sparse_premise_discharged` — the `hE` premise becomes a
-  theorem for SVD-decomposable `A`: `‖A − A_k‖ = (∑ tail²)^{1/2}`.
+* `truncated_svd_error_eq_tail` — **MAIN**: при посылке SVD
+  `‖A − A_k‖_F² = ∑ i, (rectangularTail A k i)²` — РАВЕНСТВО;
+* `sparse_premise_discharged` — посылка `hE` становится теоремой
+  для разложимого по SVD `A`: `‖A − A_k‖ = (∑ tail²)^{1/2}`.
 
-The proof route by-passes singular-value identification of the rotated
-difference entirely: Frobenius² = Gram trace (entry computation), Gram
-trace is unitary-invariant (trace cycling), and the carrier Gram trace
-collapses by double sparsity. No root sorting — which is exactly what
-the deferred legs need (see pins).
+Маршрут доказательства полностью обходит идентификацию сингулярных чисел
+повёрнутой разности: Фробениус² = след Грама (вычисление по элементам), след
+Грама унитарно инвариантен (циклический сдвиг следа), а след Грама носителя
+схлопывается по двойной разреженности. Без сортировки корней — именно то, что
+нужно отложенным ветвям (см. pins).
 
-Honest scope:
+Честная область действия:
 
-* SPECTRAL leg deferred: `‖A − A_k‖₂ = σ_{k+1}` needs the singular-value
-  IDENTIFICATION of `U·S_k·Vᴴ` (rotated Gram, same charpoly
-  root-sorting wall). Only the Frobenius form is proved.
-* NO new SVD existence: `A = U·S·Vᴴ` is premise-form (every real matrix
-  has an SVD mathematically; constructiveness stays behind the premise). The
-  spectrum identification `hσ` (the diagonal IS the rectangular singular
-  spectrum) is likewise premise-form — the honest general case.
-* Matrix ↔ `LinearMap` gap stays pinned (Mathlib note).
+* СПЕКТРАЛЬНАЯ ветвь отложена: `‖A − A_k‖₂ = σ_{k+1}` требует
+  ИДЕНТИФИКАЦИИ сингулярных чисел `U·S_k·Vᴴ` (повёрнутый Грам, та же стена
+  сортировки корней характеристического многочлена). Доказана только форма Фробениуса.
+* НЕТ нового существования SVD: `A = U·S·Vᴴ` — в форме посылки (у каждой
+  вещественной матрицы математически есть SVD; конструктивность остаётся за посылкой).
+  Идентификация спектра `hσ` (диагональ ЕСТЬ прямоугольный сингулярный
+  спектр) тоже в форме посылки — честный общий случай.
+* Разрыв Матрица ↔ `LinearMap` остаётся закреплён (замечание Mathlib).
 
 -/
 
@@ -60,12 +60,12 @@ namespace Hagi.Contracts.TruncatedSVDTail
 
 variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-! ## The tail carrier -/
+/-! ## Носитель хвоста -/
 
-/-- The tail carrier: the rectangular diagonal matrix with `σ_q` at the
-paired diagonal position `(eM q, eN q)` for indices `q ≥ k`, zero
-elsewhere. `tailCarrier eM eN σ 0` is the full singular-value carrier
-`S` of the SVD premise; `tailCarrier eM eN σ k` is its truncated tail
+/-- Носитель хвоста: прямоугольная диагональная матрица с `σ_q` на
+парной диагональной позиции `(eM q, eN q)` для индексов `q ≥ k`, нуль
+в остальных местах. `tailCarrier eM eN σ 0` — полный носитель сингулярных
+значений `S` посылки SVD; `tailCarrier eM eN σ k` — его усечённый хвост
 `S_k`. -/
 noncomputable def tailCarrier (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
@@ -75,9 +75,9 @@ noncomputable def tailCarrier (eM : Fin (min (Fintype.card m) (Fintype.card n)) 
       (if k ≤ (Classical.choose h).val then (σ (Classical.choose h) : ℂ) else 0)
     else 0
 
-/-- Entry form of the tail carrier as a single index sum — the sparsity
-workhorse: at most one diagonal index hits any entry (injectivity of
-`eM`). -/
+/-- Форма носителя хвоста по элементам как одна сумма по индексу — рабочая
+лошадка разреженности: в любой элемент попадает не более одного
+диагонального индекса (инъективность `eM`). -/
 theorem tailCarrier_eq_sum (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (hM : Function.Injective eM)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
@@ -107,13 +107,13 @@ theorem tailCarrier_eq_sum (eM : Fin (min (Fintype.card m) (Fintype.card n)) →
     intro hcon
     exact h ⟨r, hcon⟩
 
-/-! ## The Frobenius-trace bridge (no spectrum needed) -/
+/-! ## Мост Фробениус–след (спектр не нужен) -/
 
 set_option linter.unusedSectionVars false in
-/-- Frobenius norm squared is the real trace of the Gram matrix:
-`‖M‖_F² = (trace (Mᴴ M)).re`. Entry-level computation (the
-`frobenius_norm_def` rpow form + the per-entry `normSq` bridge); no
-singular values anywhere. -/
+/-- Квадрат нормы Фробениуса есть вещественный след матрицы Грама:
+`‖M‖_F² = (trace (Mᴴ M)).re`. Вычисление на уровне элементов
+(форма rpow из `frobenius_norm_def` + мост по элементам через `normSq`);
+сингулярных значений нигде нет. -/
 theorem frob_sq_eq_trace (M : Matrix m n ℂ) :
     ‖M‖ ^ 2 = ((Mᴴ * M).trace : ℂ).re := by
   rw [Matrix.frobenius_norm_def]
@@ -140,9 +140,9 @@ theorem frob_sq_eq_trace (M : Matrix m n ℂ) :
     exact hentry (M j i)
   rw [hre]
 
-/-- Unitary invariance of the Gram trace: for `Uᴴ U = Vᴴ V = 1` the
-rotated matrix has the same Gram trace — `trace((U T Vᴴ)ᴴ (U T Vᴴ))
-= trace(Tᴴ T)`. Pure matrix-ring algebra plus `trace_mul_comm`. -/
+/-- Унитарная инвариантность следа Грама: при `Uᴴ U = Vᴴ V = 1`
+повёрнутая матрица имеет тот же след Грама — `trace((U T Vᴴ)ᴴ (U T Vᴴ))
+:= trace(Tᴴ T)`. Pure matrix-ring algebra plus `trace_mul_comm`. -/
 theorem rot_trace (T : Matrix m n ℂ) (U : Matrix m m ℂ) (V : Matrix n n ℂ)
     (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1) :
     ((U * T * Vᴴ)ᴴ * (U * T * Vᴴ)).trace = (Tᴴ * T).trace := by
@@ -159,10 +159,10 @@ theorem rot_trace (T : Matrix m n ℂ) (U : Matrix m m ℂ) (V : Matrix n n ℂ)
   rw [h1, Matrix.trace_mul_comm]
   simp only [← Matrix.mul_assoc, hV, Matrix.one_mul]
 
-/-- The carrier Gram trace collapses by double sparsity:
-`trace(S_kᴴ S_k) = ∑_r tailval_r · tailval_r` — each diagonal Gram
-entry is a single-index product (at most one carrier index per entry on
-each side). -/
+/-- След Грама носителя схлопывается по двойной разреженности:
+`trace(S_kᴴ S_k) = ∑_r tailval_r · tailval_r` — каждый диагональный элемент
+Грама есть произведение с одним индексом (не более одного индекса носителя
+на элемент с каждой стороны). -/
 theorem tail_trace (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (hM : Function.Injective eM)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
@@ -234,12 +234,12 @@ theorem tail_trace (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     refine Finset.sum_eq_zero fun j _ => ?_
     rw [if_neg (show ¬(eM r = b ∧ eN r = j) from fun hcon => hb hcon.1.symm)]
 
-/-- **The rotated-tail Frobenius identity**: `‖U·S_k·Vᴴ‖_F²` equals the
-tail square sum `∑_r (if k ≤ r then σ_r else 0)²` for unitary `U, V`.
-Composition: Frobenius² = Gram trace (`frob_sq_eq_trace`), Gram trace is
-rotation-invariant (`rot_trace`), the carrier Gram trace collapses
-(`tail_trace`). NO singular-value identification of the rotated
-difference — the root-sorting wall is by-passed. -/
+/-- **Тождество Фробениуса для повёрнутого хвоста**: `‖U·S_k·Vᴴ‖_F²` равно
+сумме квадратов хвоста `∑_r (if k ≤ r then σ_r else 0)²` для унитарных `U, V`.
+Композиция: Фробениус² = след Грама (`frob_sq_eq_trace`), след Грама
+инвариантен при вращении (`rot_trace`), след Грама носителя
+схлопывается (`tail_trace`). БЕЗ идентификации сингулярных чисел
+повёрнутой разности — стена сортировки корней обойдена. -/
 theorem rot_tail_sq (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (hM : Function.Injective eM)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
@@ -259,20 +259,20 @@ theorem rot_tail_sq (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
   · rw [if_neg hk, if_neg hk]
     simp
 
-/-! ## The truncated approximant -/
+/-! ## Усечённая аппроксимация -/
 
-/-- The truncated-SVD approximant under the SVD premise:
-`A_k = U·(S − S_k)·Vᴴ` — the full singular-value carrier minus its
-tail (the head keeps the top `k` directions). -/
+/-- Аппроксимация усечённым SVD при посылке SVD:
+`A_k = U·(S − S_k)·Vᴴ` — полный носитель сингулярных значений минус его
+хвост (голова сохраняет верхние `k` направлений). -/
 noncomputable def approxK (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
     (σ : Fin (min (Fintype.card m) (Fintype.card n)) → ℝ) (k : ℕ)
     (U : Matrix m m ℂ) (V : Matrix n n ℂ) : Matrix m n ℂ :=
   U * (tailCarrier eM eN σ 0 - tailCarrier eM eN σ k) * Vᴴ
 
-/-- Difference identity: under the SVD premise `A = U·S·Vᴴ` the
-approximation error IS the rotated tail carrier — `A − A_k =
-U·S_k·Vᴴ` (pure ring algebra). -/
+/-- Тождество разности: при посылке SVD `A = U·S·Vᴴ` ошибка
+аппроксимации ЕСТЬ повёрнутый носитель хвоста — `A − A_k =
+U·S_k·Vᴴ` (чистая алгебра колец). -/
 theorem diff_eq_rot (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
     (eN : Fin (min (Fintype.card m) (Fintype.card n)) → n)
     (σ : Fin (min (Fintype.card m) (Fintype.card n)) → ℝ) (k : ℕ)
@@ -289,19 +289,19 @@ theorem diff_eq_rot (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
       ← Matrix.mul_assoc U (tailCarrier eM eN σ k) Vᴴ]
   rw [hsplit, sub_sub_cancel]
 
-/-! ## The main identity and the premise discharge -/
+/-! ## Главное тождество и разряжение посылки -/
 
-/-- **MAIN — the truncated-SVD tail error bridge**: under the SVD
-premise (`A = U·S·Vᴴ` with `UᴴU = VᴴV = 1`, the diagonal carrier on
-paired injections, and `hσ` identifying the diagonal with the carrier's
-rectangular singular spectrum — premise-form, the honest general case),
-the truncated approximant `A_k` ACHIEVES the rectangular spectral-tail
-error with EQUALITY in the Frobenius form — exactly the `hE` bound of
- `sparse_inference_error`, now with `:=` instead of hypothesis.
-Together `eckart_young_lower_bound_rect_true_tail` (no rank-`k`
-approximant does better) this closes the rectangular Eckart–Young pair
-for SVD-decomposable `A`. Frobenius only; the spectral leg is deferred
-with the root-sorting gap. -/
+/-- **MAIN — мост ошибки хвоста усечённого SVD**: при посылке SVD
+(`A = U·S·Vᴴ` с `UᴴU = VᴴV = 1`, диагональным носителем на парных
+инъекциях и `hσ`, отождествляющим диагональ с прямоугольным спектром
+сингулярных чисел носителя — форма посылки, честный общий случай)
+усечённая аппроксимация `A_k` ДОСТИГАЕТ ошибки прямоугольного
+спектрального хвоста с РАВЕНСТВОМ в форме Фробениуса — в точности оценка `hE`
+из `sparse_inference_error`, теперь с `:=` вместо гипотезы. Вместе с
+`eckart_young_lower_bound_rect_true_tail` (никакая ранга-`k` аппроксимация
+не лучше) это замыкает пару Эккарта–Юнга для разложимого по SVD `A`.
+Только Фробениус; спектральная ветвь отложена из-за
+пробела сортировки корней. -/
 theorem truncated_svd_error_eq_tail
     (A : Matrix m n ℂ) (k : ℕ)
     (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
@@ -321,12 +321,12 @@ theorem truncated_svd_error_eq_tail
   unfold rectangularTail
   rw [← hσ i]
 
-/-- **The premise discharged**: under the same SVD premise, the
-`hE` hypothesis of `sparse_inference_error` holds with EQUALITY for the
-constructed approximant — `‖A − A_k‖ = (∑ i, (rectangularTail A k i)²)
-^{1/2}`. The premise-form becomes theorem-form for explicit
-SVD-decomposable `A` (every real matrix has an SVD mathematically; the
-premise remains for constructiveness — the discipline). -/
+/-- **Посылка разряжена**: при той же посылке SVD гипотеза `hE`
+из `sparse_inference_error` выполнена с РАВЕНСТВОМ для построенной
+аппроксимации — `‖A − A_k‖ = (∑ i, (rectangularTail A k i)²)
+^{1/2}`. Форма посылки становится формой теоремы для явно
+разложимого по SVD `A` (у каждой вещественной матрицы математически есть SVD;
+посылка остаётся ради конструктивности — дисциплина). -/
 theorem sparse_premise_discharged
     (A : Matrix m n ℂ) (k : ℕ)
     (eM : Fin (min (Fintype.card m) (Fintype.card n)) → m)
@@ -343,13 +343,13 @@ theorem sparse_premise_discharged
   rw [← Real.sqrt_sq (norm_nonneg _),
     truncated_svd_error_eq_tail A k eM hM eN hN U V hU hV σ hσ hA]
 
-/-! ## Numeric anchor note
+/-! ## Замечание о числовом якоре
 
-The 2x2 diagonal(3,1), k=1 anchor (tail = 1) is deferred: the
-`Fin (min (Fintype.card (Fin 2)) ...)` carrier-index casts resist
-`decide` reduction (classical Decidable instances in card proofs).
-Recorded as an honest gap; the main theorems
-`truncated_svd_error_eq_tail` / `sparse_premise_discharged` carry
-the mathematical content.
+Якорь 2x2 diagonal(3,1), k=1 (хвост = 1) отложен: приведения индексов
+носителя `Fin (min (Fintype.card (Fin 2)) ...)` сопротивляются
+редукции `decide` (классические экземпляры Decidable в доказательствах card).
+Зафиксировано как честный пробел; математическое содержание несут
+основные теоремы `truncated_svd_error_eq_tail` / `sparse_premise_discharged`.
+
 -/
 end TruncatedSVDTail

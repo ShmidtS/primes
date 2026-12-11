@@ -9,16 +9,16 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# BIBO stability of test-time training
+# BIBO-устойчивость обучения во время теста
 
-If the adaptation operator is non-expansive (`abs W ≤ 1`),
-then `abs (W ^ T * x) ≤ abs x` for every `T`, and the same
-holds for any length-`T` composition of such operators.
+Если оператор адаптации нерасширяющий (`abs W ≤ 1`),
+то `abs (W ^ T * x) ≤ abs x` для каждого `T`, и то же
+верно для любой композиции таких операторов длины `T`.
 -/
 
 namespace Hagi.Autonomy
 
-/-- If `abs W ≤ 1` then `abs (W ^ T * x) ≤ abs x` for every
+/-- Если `abs W ≤ 1`, то `abs (W ^ T * x) ≤ abs x` для каждого
 `T`. -/
 theorem ttt_bibo (W : ℝ) (hW : abs W ≤ 1) (x : ℝ) (T : ℕ) :
     abs (W ^ T * x) ≤ abs x := by
@@ -37,9 +37,9 @@ theorem ttt_bibo (W : ℝ) (hW : abs W ≤ 1) (x : ℝ) (T : ℕ) :
         apply mul_le_mul_of_nonneg_right hpow (abs_nonneg _)
     _ = abs x := by ring
 
-/-- For a sequence of operators with `abs (W t) ≤ 1` for all
-`t`, the product of any first `T` of them applied to `x`
-satisfies `abs (… * x) ≤ abs x`. -/
+/-- Для последовательности операторов с `abs (W t) ≤ 1` при всех
+`t` произведение любых первых `T` из них, применённое к `x`,
+удовлетворяет `abs (… * x) ≤ abs x`. -/
 theorem ttt_chain_bounded (W : ℕ → ℝ) (hW : ∀ t, abs (W t) ≤ 1)
     (x : ℝ) (T : ℕ) :
     abs ((List.map W (List.range T)).foldr (· * ·) 1 * x) ≤ abs x := by

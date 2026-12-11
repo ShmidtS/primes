@@ -9,15 +9,15 @@ import Mathlib
 import Hagi.Probability.FreedmanMarkov
 
 /-!
-# HistoryPath — the path-space lift of a Markov chain
+# HistoryPath — подъём цепи Маркова на пространство путей
 
 
-Ported verbatim from openai/math,
-OAI.Combinatorics.TriangleRemoval.Process.History : History (path type), historyIndex,
-historyInitial/historyKernel/historyLaw (the lifted chain on
-paths), the marginal/invariant lemmas and the support
-transport — the infrastructure for path-level additive
-functionals (HistoryAdditive next).
+Перенесено дословно из openai/math,
+OAI.Combinatorics.TriangleRemoval.Process.History : History (тип путей), historyIndex,
+historyInitial/historyKernel/historyLaw (поднятая цепь на
+путях), леммы о маргинальном/инвариантном законе и перенос
+носителя — инфраструктура для аддитивных функционалов
+уровня путей (следующий — HistoryAdditive).
 -/
 
 namespace Hagi.Probability
@@ -242,17 +242,17 @@ end
 
 end Hagi.Probability
 /-!
-# HistoryPastMean — past-measurability and the union bound
+# HistoryPastMean — измеримость относительно прошлого и оценка объединения
 
 
-Ported verbatim from openai/math,
+Перенесено дословно из openai/math,
 OAI.Combinatorics.TriangleRemoval.Probability.
 HistoryLawPastMean:
-historyLaw_past_mean (past-measurable functions have
-time-consistent laws), pmfMean_event_union (the finite
-union bound for PMF expectations), pmfMean_finset_sum, and
-the history_noise_freedman_maximal corollaries — the
-prerequisites for the joint two-sided maximal Freedman.
+historyLaw_past_mean (у past-измеримых функций законы
+согласованы по времени), pmfMean_event_union (конечная
+оценка объединения для матожиданий PMF), pmfMean_finset_sum и
+следствия history_noise_freedman_maximal — предпосылки
+для совместного двустороннего максимального Фридмана.
 -/
 
 namespace Hagi.Probability
@@ -393,23 +393,23 @@ end
 end Hagi.Probability
 
 /-!
-# HistoryFreedman — the JOINT ANYTIME maximal Freedman on
-paths
+# HistoryFreedman — совместный ЛЮБОЙ-МОМЕНТНЫЙ максимальный Фридман
+на путях
 
-Ported verbatim from openai/math,
+Перенесено дословно из openai/math,
 OAI.Combinatorics.TriangleRemoval.Process.HistoryAdditive:
 
-* `historyAdditive` — additive path functionals
-  Σⱼ g(state_j, state_{j+1}) over the first k steps;
-* `history_additive_freedman` — the fixed-time tail on
-  paths: P[S_k ≥ r, V_k ≤ V] ≤ exp(−r²/(4(V + c·r)));
-* `history_additive_freedman_maximal` — THE JOINT ANYTIME
-  FORM: P[∃ j ≤ T: S_j ≥ r ∧ V_j ≤ V] ≤ (T+1)·
-  exp(−r²/(4(V + c·r))) — the union of the time-uniform
-  tails over the horizon (the two-sided |S| form follows
-  by applying to S and −S and doubling, 2(T+1)·exp(...)).
+* `historyAdditive` — аддитивные функционалы пути
+  Σⱼ g(state_j, state_{j+1}) по первым k шагам;
+* `history_additive_freedman` — хвост с фиксированным временем на
+  путях: P[S_k ≥ r, V_k ≤ V] ≤ exp(−r²/(4(V + c·r)));
+* `history_additive_freedman_maximal` — СОВМЕСТНАЯ ЛЮБОЙ-МОМЕНТНАЯ
+  ФОРМА: P[∃ j ≤ T: S_j ≥ r ∧ V_j ≤ V] ≤ (T+1)·
+  exp(−r²/(4(V + c·r))) — объединение равномерных по времени
+  хвостов по горизонту (двусторонняя форма |S| получается
+  применением к S и −S и удвоением, 2(T+1)·exp(...)).
 
-0 sorry in the source, 0 here; axioms standard.
+0 sorry в источнике, 0 здесь; аксиомы стандартные.
 -/
 
 namespace Hagi.Probability
@@ -618,26 +618,26 @@ end
 end Hagi.Probability
 
 /-!
-# FreedmanTwoSided — the |S| form of the joint maximal
-Freedman (the Hagi corollary closing the plan's
-"two-sided anytime joint" line)
+# FreedmanTwoSided — форма |S| совместного максимального
+Фридмана (следствие Hagi, закрывающее пункт плана
+«двусторонний любой-моментный совместный»)
 
-The plan (§1.2) asks for
+План (§1.2) требует
 P[∃j≤T: |S_j| ≥ r ∧ V_j ≤ v] ≤ 2(T+1)·exp(−r²/(4(v+cr))).
-The ported one-sided maximal form applies to S and to −S
-(negation preserves the bound and second-moment conditions;
-the mean condition holds with equality); the two-sided
-event is the union of the two one-sided events and the
-finite union bound (pmfMean_event_union) doubles the
-one-sided bound.
+Перенесённая односторонняя максимальная форма применяется к S и к −S
+(отрицание сохраняет оценку и условия на второй момент;
+условие на среднее выполнено с равенством); двустороннее
+событие — объединение двух односторонних событий, и конечная
+оценка объединения (pmfMean_event_union) удваивает
+одностороннюю оценку.
 -/
 
 namespace Hagi.Probability
 
 open scoped BigOperators
 
-/-- **The two-sided joint anytime Freedman**: for centered
-bounded increments with the variance counter,
+/-- **Двусторонний совместный любой-моментный Фридман**: для центрированных
+ограниченных приращений со счётчиком дисперсии,
 P[∃j≤T: |S_j| ≥ r ∧ V_j ≤ V] ≤ 2(T+1)·exp(−r²/(4(V+c·r))). -/
 theorem history_additive_freedman_two_sided
     {α : Type*} [Fintype α]

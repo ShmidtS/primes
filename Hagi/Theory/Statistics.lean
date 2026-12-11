@@ -12,47 +12,47 @@ import Mathlib.Tactic
 import Hagi.Probability.FreedmanAdaptive
 
 /-!
-# Statistics — the holdout / anytime canon
+# Statistics — канон holdout / anytime
 
-One line of development, one canonical module. Each statistical
-concept is described ONCE here; the five sections keep their
-historical namespaces so every fully-qualified name is stable.
+Одна линия разработки, один канонический модуль. Каждое статистическое
+понятие описано здесь РОВНО один раз; пять разделов сохраняют
+исторические пространства имён, поэтому каждое полное имя стабильно.
 
-* Honest finite-population holdout risk: a model
-  fixed BEFORE the draw is a loss table; the holdout law is the
-  uniform product law — unbiasedness, Hoeffding concentration,
-  the selection-bias counterexample, and the finite-codebook
-  uniform guarantee (`Hagi.Theory.HoldoutRisk`).
-* Anytime e-process layer (source #71, FormalSLT direction):
-  the Catoni × Ville composition gives time-uniform bounds —
-  the check time may be adaptive (`Hagi.Unified.AnytimePACBayes`).
-* Conditional two-domain confidence transport for guarded
-  selection (`Hagi.Unified.TwoDomainConfidence`).
-* Holdout WITHOUT replacement: the sequential
-  without-replacement kernel, the Doob martingale identity, and
-  the Freedman-adapted concentration with partial fpc credit —
-  strictly better than the with-replacement surrogate under an
-  explicit checkable variance condition
+* Честный риск holdout на конечной популяции: модель,
+  зафиксированная ДО розыгрыша, есть таблица loss; закон holdout —
+  равномерный закон произведения — несмещённость, концентрация Хёфдинга,
+  контрпример смещения отбора и равномерная гарантия на конечной
+  кодовой книге (`Hagi.Theory.HoldoutRisk`).
+* Слой anytime e-process (источник #71, направление FormalSLT):
+  композиция Catoni × Ville даёт равномерные по времени оценки —
+  момент проверки может быть адаптивным (`Hagi.Unified.AnytimePACBayes`).
+* Условный перенос доверия между двумя доменами для защищённого
+  отбора (`Hagi.Unified.TwoDomainConfidence`).
+* Holdout БЕЗ возвращения: последовательное ядро без возвращения,
+  тождество мартингала Дуба и концентрация, адаптированная к Freedman
+  с частичным зачётом fpc — строго лучше суррогата с возвращением при
+  строго лучше суррогата с возвращением при явном
+  проверяемом условии на дисперсию
   (`Hagi.Theory.HoldoutWithoutReplacement`).
-* The anytime holdout admission-stop (the statistics→growth
-  bridge) lives in `Hagi.Theory.AnytimeHoldoutStop`: it consumes
-  `Hagi.Theory.BlockAdmission`, which sits BELOW this canon
-  (`BlockAdmission → CertCEHoldout → Statistics`), so merging it
-  here would create an import cycle — kept separate, names stable.
+* Anytime-останов допуска holdout (мост «статистика → рост») живёт в
+`Hagi.Theory.AnytimeHoldoutStop`: он потребляет
+`Hagi.Theory.BlockAdmission`, который находится НИЖЕ этого канона
+(`BlockAdmission → CertCEHoldout → Statistics`), поэтому слияние его
+здесь создало бы цикл импортов — держим отдельно, имена стабильны.
 
-Limits are stated in each section.
-Layer: Theory — consumes the `Hagi.Probability` tower
+Ограничения указаны в каждом разделе.
+Слой: Theory — потребляет башню `Hagi.Probability`
 (CertifiedEstimator / Concentration / Azuma / FreedmanAdaptive),
-`Hagi.Unified.AnytimeMartingale` (Ville) and
-`Hagi.Unified.ParetoExecution`; the bench mode `wrbound` of
-`scripts/bench_bridge.py` consumes this module directly and
-`grow-stop` via `Hagi.Theory.AnytimeHoldoutStop`.
+`Hagi.Unified.AnytimeMartingale` (Ville) и
+`Hagi.Unified.ParetoExecution`; режим бенча `wrbound` скрипта
+`scripts/bench_bridge.py` потребляет этот модуль напрямую и
+`grow-stop` через `Hagi.Theory.AnytimeHoldoutStop`.
 -/
 
 set_option relaxedAutoImplicit false
 set_option linter.style.header false
 
-/-! ## Honest finite-population holdout — `Hagi.Theory.HoldoutRisk` -/
+/-! ## Честный holdout на конечной популяции — `Hagi.Theory.HoldoutRisk` -/
 
 namespace Hagi.Theory.HoldoutRisk
 
@@ -60,9 +60,9 @@ open Hagi.Probability
 
 variable {Ω : Type} [Fintype Ω] [Nonempty Ω]
 
-/-! ## The finite-population setup -/
+/-! ## Постановка на конечной популяции -/
 
-/-- Uniform density over the finite population. -/
+/-- Равномерная плотность на конечной популяции. -/
 noncomputable def popDens (_ω : Ω) : ℝ := (Fintype.card Ω : ℝ)⁻¹
 
 theorem popDens_sum : ∑ ω : Ω, popDens (Ω := Ω) ω = 1 := by
@@ -71,23 +71,23 @@ theorem popDens_sum : ∑ ω : Ω, popDens (Ω := Ω) ω = 1 := by
   simp only [popDens, Finset.sum_const, Finset.card_univ]
   simp [hn]
 
-/-- The `k`-fold holdout law (uniform product) is a probability
-system in the `CertifiedEstimator` sense. -/
+/-- `k`-кратный закон holdout (равномерное произведение) — вероятностная
+система в смысле `CertifiedEstimator`. -/
 theorem popIsProb {k : ℕ} :
     IsProbSys (fun _ : Fin k => popDens (Ω := Ω)) := by
   intro _
   exact ⟨fun _ => inv_nonneg.mpr (Nat.cast_nonneg _), popDens_sum⟩
 
-/-- Population (true) risk of a fixed model: the uniform mean. -/
+/-- Популяционный (истинный) риск фиксированной модели: равномерное среднее. -/
 noncomputable def popMean (f : Ω → ℝ) : ℝ := (∑ ω, f ω) / (Fintype.card Ω : ℝ)
 
-/-- Holdout estimate: the mean loss over the `k` sampled points. -/
+/-- Holdout-оценка: средний loss по `k` выбранным точкам. -/
 noncomputable def holdoutMean {k : ℕ} (f : Ω → ℝ) (ωs : Fin k → Ω) : ℝ :=
   (∑ i, f (ωs i)) / (k : ℝ)
 
 omit [Nonempty Ω] in
-/-- Every coordinate mean of the uniform product system is the
-population mean. -/
+/-- Каждое координатное среднее системы равномерного произведения равно
+среднему по популяции. -/
 theorem coordMean_eq_popMean {k : ℕ} (f : Ω → ℝ) (i : Fin k) :
     coordMean (fun _ : Fin k => popDens (Ω := Ω)) (fun _ => f) i
       = popMean f := by
@@ -102,10 +102,10 @@ theorem coordSum_eq_popMean {k : ℕ} (f : Ω → ℝ) :
     Finset.sum_const, Finset.card_univ, Fintype.card_fin]
   simp
 
-/-! ## (a) Unbiasedness for a fixed model -/
+/-! ## (a) Несмещённость для фиксированной модели -/
 
-/-- **Holdout unbiasedness** (fixed model): under the uniform holdout
-law, the expected holdout estimate equals the population risk. -/
+/-- **Несмещённость holdout** (фиксированная модель): при равномерном
+законе holdout ожидание holdout-оценки равно популяционному риску. -/
 theorem holdout_unbiased {k : ℕ} (hk : 0 < k) (f : Ω → ℝ) :
     prodE (fun _ : Fin k => popDens (Ω := Ω))
         (fun ωs => holdoutMean f ωs) = popMean f := by
@@ -139,12 +139,12 @@ theorem holdout_unbiased {k : ℕ} (hk : 0 < k) (f : Ω → ℝ) :
         rw [hmarg, coordSum_eq_popMean]
     _ = popMean f := by simp [hkr]
 
-/-! ## (b) Concentration for a fixed model -/
+/-! ## (b) Концентрация для фиксированной модели -/
 
 omit [Nonempty Ω] in
-/-- The deviation event implies the two-sided centered event of
-`hoeffding_two_sided`: `|holdout − pop| ≥ ε` forces the centered sum
-outside `[−kε, kε]` (only this direction is needed for the bound). -/
+/-- Событие отклонения влечёт двустороннее центрированное событие из
+`hoeffding_two_sided`: `|holdout − pop| ≥ ε` выталкивает центрированную сумму
+за `[−kε, kε]` (для оценки нужна только эта сторона). -/
 theorem holdout_dev_imp {k : ℕ} (hk : 0 < k) (f : Ω → ℝ) (eps : ℝ)
     (ωs : Fin k → Ω) (hdev : eps ≤ |holdoutMean f ωs - popMean f|) :
     ((k : ℝ) * eps ≤ centeredSum (fun _ : Fin k => popDens (Ω := Ω))
@@ -173,8 +173,8 @@ theorem holdout_dev_imp {k : ℕ} (hk : 0 < k) (f : Ω → ℝ) (eps : ℝ)
       rw [abs_of_neg hn] at habs
       linarith)
 
-/-- **Holdout concentration** (fixed model, [0,1] losses): the
-two-sided Hoeffding guarantee at the canonical exponent. -/
+/-- **Концентрация holdout** (фиксированная модель, loss в [0,1]):
+двусторонняя гарантия Хёфдинга с канонической экспонентой. -/
 theorem holdout_concentration {k : ℕ} (hk : 0 < k) {f : Ω → ℝ}
     (hf : ∀ ω, 0 ≤ f ω ∧ f ω ≤ 1) (eps : ℝ) (heps : 0 < eps) :
     prodPq (fun _ : Fin k => popDens (Ω := Ω))
@@ -210,14 +210,14 @@ theorem holdout_concentration {k : ℕ} (hk : 0 < k) {f : Ω → ℝ}
     (hoeffding_two_sided (fun _ : Fin k => popDens (Ω := Ω)) popIsProb
       (fun _ => f) (fun _ _ => hf _) hk eps heps))
 
-/-! ## (c) Selection bias: the honesty warning (negative theorem) -/
+/-! ## (c) Смещение отбора: предупреждение о честности (негативная теорема) -/
 
-/-- The two-point counterexample loss: model `j` (of `Fin 2`) has zero
-loss on point `j` and unit loss on the other point. -/
+/-- Loss двухточечного контрпримера: модель `j` (из `Fin 2`) имеет нулевой
+loss в точке `j` и единичный loss в другой точке. -/
 def twoPointLoss (j ω : Fin 2) : ℝ := if ω = j then 0 else 1
 
-/-- **Population risk of every counterexample model is 1/2** — no
-model in the two-point codebook beats chance on the population. -/
+/-- **Популяционный риск каждой модели контрпримера равен 1/2** — ни одна
+модель двухточечной кодовой книги не бьет случай на популяции. -/
 theorem selection_bias_pop_eq_half (j : Fin 2) :
     popMean (twoPointLoss j) = 1 / 2 := by
   unfold popMean twoPointLoss
@@ -226,23 +226,23 @@ theorem selection_bias_pop_eq_half (j : Fin 2) :
   fin_cases j
   all_goals simp [Fin.sum_univ_two]
 
-/-- **Selection bias breaks unbiasedness**: with `k = 1`, choosing the
-model AFTER viewing the holdout point (`sel ωs = ωs 0`, which
-minimizes the holdout loss — the selected model has zero loss on the
-observed point) makes the holdout risk of the selected model
-identically ZERO, while its population risk is 1/2
-(`selection_bias_pop_eq_half`).  The expectation of the data-dependent
-holdout estimate is `E[holdoutRisk θ*] = 0 ≠ 1/2 = E[popRisk θ*]` —
-maximal bias; the fixed-`f` premise of `holdout_unbiased` is
-essential. -/
+/-- **Смещение отбора ломает несмещённость**: при `k = 1` выбор
+модели ПОСЛЕ просмотра holdout-точки (`sel ωs = ωs 0`, что
+минимизирует holdout-loss — у выбранной модели нулевой loss в
+наблюдаемой точке) делает holdout-риск выбранной модели
+тождественным НУЛЮ, тогда как её популяционный риск равен 1/2
+(`selection_bias_pop_eq_half`).  Ожидание зависящей от данных
+holdout-оценки есть `E[holdoutRisk θ*] = 0 ≠ 1/2 = E[popRisk θ*]` —
+максимальное смещение; посылка фиксированного `f` в `holdout_unbiased`
+существенна. -/
 theorem selection_bias_holdout_eq_zero (ωs : Fin 1 → Fin 2) :
     holdoutMean (twoPointLoss (ωs 0)) ωs = 0 := by
   unfold holdoutMean twoPointLoss
   simp
 
-/-- The full negative statement: the expected holdout risk of the
-holdout-selected model is ZERO while every model's population risk is
-ONE HALF — unbiasedness fails by the maximal margin 1/2. -/
+/-- Полная негативная формулировка: ожидаемый holdout-риск выбранной
+по holdout модели равен НУЛЮ, тогда как популяционный риск каждой модели —
+ПОЛОВИНА — несмещённость нарушается с максимальным запасом 1/2. -/
 theorem selection_bias_expected_gap :
     prodE (fun _ : Fin 1 => popDens (Ω := Fin 2))
         (fun ωs => holdoutMean (twoPointLoss (ωs 0)) ωs) = 0
@@ -255,12 +255,12 @@ theorem selection_bias_expected_gap :
     rw [selection_bias_holdout_eq_zero, mul_zero],
   fun j => selection_bias_pop_eq_half j⟩
 
-/-! ## (d) Uniform guarantee over a finite codebook -/
+/-! ## (d) Равномерная гарантия на конечной кодовой книге -/
 
 omit [Nonempty Ω] in
-/-- Both the holdout and the population mean scale linearly, so the
-deviation event for `g` at radius `eps` IS the deviation event for
-`g / B` at radius `eps / B`. -/
+/-- И holdout, и среднее по популяции масштабируются линейно, поэтому
+событие отклонения для `g` радиуса `eps` ЕСТЬ событие отклонения для
+`g / B` радиуса `eps / B`. -/
 theorem holdout_dev_rescale {k : ℕ} {B : ℝ} (hB : 0 < B) (g : Ω → ℝ)
     (ωs : Fin k → Ω) (eps : ℝ) :
     (eps ≤ |holdoutMean g ωs - popMean g|
@@ -285,11 +285,11 @@ theorem holdout_dev_rescale {k : ℕ} {B : ℝ} (hB : 0 < B) (g : Ω → ℝ)
     have h' := (le_div_iff₀ hB).mp h
     rwa [mul_comm, mul_div_cancel₀ _ hB.ne'] at h'
 
-/-- **Uniform holdout guarantee for a finite codebook**: losses bounded
-by `B > 0`, codebook `Θ` fixed before sampling.  The CEHeldout
-finite-codebook pattern, now with the population-risk tie: every model
-in the codebook is simultaneously within `eps` of its population risk
-except with probability at most `|Θ| · 2·exp(−2k(eps/B)²)`. -/
+/-- **Равномерная гарантия holdout для конечной кодовой книги**: loss,
+ограниченный `B > 0`, кодовая книга `Θ` зафиксирована до сэмплирования.
+Паттерн CEHeldout для конечной кодовой книги, теперь со связкой
+популяционного риска: каждая модель кодовой книги одновременно в `eps` от
+своего популяционного риска, кроме вероятности не более `|Θ| · 2·exp(−2k(eps/B)²)`. -/
 theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
     (ℓ : Θ → Ω → ℝ) {B : ℝ} (hB : 0 < B)
     (hℓ : ∀ θ ω, 0 ≤ ℓ θ ω ∧ ℓ θ ω ≤ B) (eps : ℝ) (heps : 0 < eps) :
@@ -359,7 +359,7 @@ theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
 
 end Hagi.Theory.HoldoutRisk
 
-/-! ## Anytime PAC-Bayes / Ville e-process (source #71) — `Hagi.Unified.AnytimePACBayes` -/
+/-! ## Anytime PAC-Bayes / Ville e-process (источник #71) — `Hagi.Unified.AnytimePACBayes` -/
 
 namespace Hagi.Unified.AnytimePACBayes
 
@@ -432,7 +432,7 @@ theorem anytime_catoni {S : ℕ → Ω → ℝ} {lam ψ : ℝ}
 
 end Hagi.Unified.AnytimePACBayes
 
-/-! ## Two-domain confidence transport — `Hagi.Unified.TwoDomainConfidence` -/
+/-! ## Перенос доверия между двумя доменами — `Hagi.Unified.TwoDomainConfidence` -/
 
 namespace Hagi.Unified.TwoDomainConfidence
 
@@ -442,8 +442,8 @@ open Hagi.Unified.ParetoExecution
 open Hagi.Unified.GuardedRobustSelection
 
 open scoped Classical in
-/-- A common union-bound allowance transports old guarded non-regression and
-an observed fixed-family target margin to a strict population-loss gap. -/
+/-- Общий допуск на union bound переносит старую защищённую нерегрессию и
+наблюдённый запас целевого семейства в строгий зазор популяционного loss. -/
 theorem finite_family_two_domain_guarded_improvement
     {V A : Type} {S : Type*} [Fintype V] [Nonempty V] [Fintype A]
     {n : ℕ} (law : Fin n → V → ℝ) (hp : IsProbSys law)
@@ -518,7 +518,7 @@ theorem finite_family_two_domain_guarded_improvement
 
 end Hagi.Unified.TwoDomainConfidence
 
-/-! ## Holdout without replacement: Serfling-oriented concentration — `Hagi.Theory.HoldoutWithoutReplacement` -/
+/-! ## Holdout без возвращения: концентрация Serfling — `Hagi.Theory.HoldoutWithoutReplacement` -/
 
 namespace Hagi.Theory.HoldoutWithoutReplacement
 

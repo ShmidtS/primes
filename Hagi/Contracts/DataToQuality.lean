@@ -8,55 +8,55 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Data efficiency: samples to quality
+# Эффективность данных: от образцов к качеству
 
-The DATA-side complement of the compute-to-quality arc (
-`Hagi.Contracts.ComputeToQuality`): how many SAMPLES certify that the
-selected energy model is near-optimal in population PL-risk.
+Дополнение дуги «вычисления → качество» со стороны ДАННЫХ (
+`Hagi.Contracts.ComputeToQuality`): сколько ОБРАЗЦОВ сертифицируют, что
+выбранная энергетическая модель почти оптимальна в PL-риске по генеральной совокупности.
 
-All carriers are landed and CITED, not re-proved:
+Все носители привлечены и ЦИТИРОВАНЫ, а не доказаны заново:
 
-* the concentration carrier is
-  (`Hagi.Probability.Concentration`): the canonical one-sided [0,1]
-  confidence `concConfidence ε n = exp(−2nε²)` and the radius
+* носитель концентрации —
+  (`Hagi.Probability.Concentration`): каноническая односторонняя [0,1]
+  доверительная вероятность `concConfidence ε n = exp(−2nε²)` и радиус
   `concRadius δ n = sqrt(log(1/δ)/(2n))` (`concRadius_valid`);
-* the finite-class carrier is
-  (`finite_class_pl_margin_argmax`): empirical margin ≥ 2η over the
-  winner ⟹ population-best with confidence
+* носитель конечного класса —
+  (`finite_class_pl_margin_argmax`): эмпирический отрыв ≥ 2η у победителя
+  ⟹ лучший в совокупности с доверительной вероятностью
   `1 − 2|ι|·exp(−2nη²)`;
-* the compute-ledger pattern is
-  (`steps_to_quality`, `total_compute_to_quality`): the minimal-
-  witness honesty interface.
+* шаблон журнала вычислений —
+  (`steps_to_quality`, `total_compute_to_quality`): интерфейс честности
+  минимального свидетеля.
 
-The only NEW mathematics is the radius INVERSION — solving
-`concConfidence η n ≤ δ/m` for n (the radius run backwards):
+Единственная НОВАЯ математика — ОБРАЩЕНИЕ радиуса: решение
+`concConfidence η n ≤ δ/m` относительно n (радиус, прогнанный назад):
 
 * `sampleComplexity m δ η = log(m/δ)/(2η²)`;
 * `concConfidence_le_of_sample_bound`: `sampleComplexity m δ η ≤ n`
-  ⟹ `concConfidence η n ≤ δ/m` (exact algebra: `exp` monotone plus
-  `exp(−log(m/δ)) = δ/m`; no new concentration).
+  ⟹ `concConfidence η n ≤ δ/m` (точная алгебра: монотонность `exp` плюс
+  `exp(−log(m/δ)) = δ/m`; никакой новой концентрации).
 
-Compositions on top:
+Композиции сверху:
 
-* MAIN 1 `samples_to_quality`: finite class + margin premise +
-  `n ≥ sampleComplexity (2|ι|) δ η` ⟹ w.p. ≥ 1 − δ the empirical
-  winner is the POPULATION-best hypothesis; the union constant 2 of the
-  two-sided event is why m = 2|ι|).  `samples_to_quality_subopt` is the
-  γ-slack reading ("within γ of best"): η plays the role of the
-  empirical accuracy below the margin (the frontier's γ−ε).
-* MAIN 2 `data_compute_budget`: the JOINT resource certificate — the
-  data book (selection event, probabilistic) AND the compute book
-  (descent to quality, deterministic) AND the total ledger
-  `n·w + Σ spends ≤ (sampleComplexity+1)·w + (Δ₀+d)/d·W`.  The two
-  books are INDEPENDENT: no claim that the learned model improves
+* MAIN 1 `samples_to_quality`: конечный класс + посылка отрыва +
+  `n ≥ sampleComplexity (2|ι|) δ η` ⟹ с вероятностью ≥ 1 − δ эмпирический
+  победитель есть ЛУЧШАЯ В СОВОКУПНОСТИ гипотеза; константа объединения 2
+  двустороннего события объясняет m = 2|ι|). `samples_to_quality_subopt` — прочтение
+  с γ-зазором («в пределах γ от лучшей»): η играет роль эмпирической
+  точности ниже отрыва (γ−ε фронтира).
+* MAIN 2 `data_compute_budget`: СОСТАВНОЙ сертификат ресурсов — книга
+  данных (событие отбора, вероятностная) И книга вычислений
+  (спуск к качеству, детерминированная) И общий журнал
+  `n·w + Σ spends ≤ (sampleComplexity+1)·w + (Δ₀+d)/d·W`. Две книги
+  НЕЗАВИСИМЫ: не утверждается, что обученная модель улучшает спуск.
   descent.
 
-Honest scope: finite classes only (`Fintype ι`); the margin is a
-PREMISE on the sample (the interface, no margin-model claim);
-NO active learning, NO curriculum, NO adaptive sampling (separate
-frontier candidates, not claimed); sample minimality is a premise
-(the step-ceiling honesty shape); no asymptotics; numbers live
-in the numeric `Anchor` lemma only.
+Честная область действия: только конечные классы (`Fintype ι`); отрыв —
+ПОСЫЛКА на образце (интерфейс, без утверждений о модели отрыва);
+БЕЗ активного обучения, БЕЗ учебной программы, БЕЗ адаптивного сэмплинга
+(отдельные кандидаты фронтира, не утверждается); минимальность числа
+образцов — посылка (форма честности потолка шагов); без асимптотики;
+числа живут только в числовой лемме `Anchor`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -66,22 +66,22 @@ namespace Hagi.Contracts.DataToQuality
 open Hagi.Probability Hagi.Probability.FiniteFamilyConfidence
 open Hagi.Model.EnergyReasoning
 
-/-! ## The inversion of the radius -/
+/-! ## Обращение радиуса -/
 
-/-- **Sample complexity functional** — the radius run backwards:
-the minimal sample count at which the canonical one-sided confidence
-`concConfidence η n = exp(−2nη²)` fits a per-class budget `δ/m`
-(the inversion lemma below proves sufficiency; m is the union
-multiplicity, `2·|class|` in MAIN 1). -/
+/-- **Функционал сложности по образцам** — радиус, прогнанный назад:
+минимальное число образцов, при котором каноническая односторонняя
+доверительная вероятность `concConfidence η n = exp(−2nη²)` влезает в бюджет
+на класс `δ/m` (лемма обращения ниже доказывает достаточность; m — кратность
+объединения, `2·|class|` в MAIN 1). -/
 noncomputable def sampleComplexity (m delta eta : ℝ) : ℝ :=
   Real.log (m / delta) / (2 * eta ^ 2)
 
-/-- **The radius inversion** (the new glue): if the
-sample count `n` reaches `sampleComplexity m δ η = log(m/δ)/(2η²)`,
-then the canonical confidence fits the per-class budget:
-`concConfidence η n ≤ δ/m`.  Exact algebra — the canonical [0,1]
-exponent `exp(−2nε²)` of `hoeffding_mean_tail` inverted; no new
-concentration mathematics (`exp` monotone + `exp(−log x) = 1/x`). -/
+/-- **Обращение радиуса** (новый клей): если число образцов `n`
+достигает `sampleComplexity m δ η = log(m/δ)/(2η²)`,
+то каноническая доверительная вероятность влезает в бюджет на класс:
+`concConfidence η n ≤ δ/m`. Точная алгебра — канонический [0,1] показатель
+`exp(−2nε²)` из `hoeffding_mean_tail` обращён; никакой новой математики
+концентрации (монотонность `exp` + `exp(−log x) = 1/x`). -/
 theorem concConfidence_le_of_sample_bound {delta m : ℝ}
     (hdelta : 0 < delta) (hm : 0 < m) {eta : ℝ} (heta : 0 < eta)
     {n : ℕ} (hn : sampleComplexity m delta eta ≤ (n : ℝ)) :
@@ -105,20 +105,20 @@ theorem concConfidence_le_of_sample_bound {delta m : ℝ}
     _ = delta / m := by
         rw [Real.exp_neg, Real.exp_log hmd, inv_div]
 
-/-! ## MAIN 1: samples to quality -/
+/-! ## MAIN 1: от образцов к качеству -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- **MAIN 1 — samples to quality** (finite class, margin form): with
-the margin premise (the empirical winner `best` beats every `k`
-by ≥ 2η on the empirical PL-loss mean) and the EXPLICIT sample count
-`n ≥ sampleComplexity (2|ι|) δ η = log(2|ι|/δ)/(2η²)`, the selected
-hypothesis is the POPULATION-best with probability ≥ 1 − δ.
-Composition `finite_class_pl_margin_argmax` gives confidence
-`1 − 2|ι|·exp(−2nη²)`; the inversion at the union multiplicity
-m = 2|ι| (the two-sided constant
-`finite_family_abs_error_confidence`) fits the budget, closing the
-remaining mass at δ. -/
+/-- **MAIN 1 — от образцов к качеству** (конечный класс, форма отрыва): при
+посылке отрыва (эмпирический победитель `best` обгоняет каждый `k`
+на ≥ 2η по эмпирическому среднему PL-loss) и ЯВНОМ числе образцов
+`n ≥ sampleComplexity (2|ι|) δ η = log(2|ι|/δ)/(2η²)` выбранная
+гипотеза есть ЛУЧШАЯ В СОВОКУПНОСТИ с вероятностью ≥ 1 − δ.
+Композиция `finite_class_pl_margin_argmax` даёт доверительную вероятность
+`1 − 2|ι|·exp(−2nη²)`; обращение при кратности объединения
+m = 2|ι| (двусторонняя константа
+`finite_family_abs_error_confidence`) влезает в бюджет, закрывая
+оставшуюся массу на δ. -/
 theorem samples_to_quality {n : ℕ} {ι : Type} [Fintype ι]
     (hcard : 0 < Fintype.card ι)
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
@@ -144,13 +144,13 @@ theorem samples_to_quality {n : ℕ} {ι : Type} [Fintype ι]
   unfold concConfidence at hmul
   linarith
 
-/-- **MAIN 1, γ-slack form** — the frontier's "within γ of best"
-reading: under the same premises (η is the empirical accuracy below
-the margin — the γ−ε of the sample-complexity folklore), the selected
-hypothesis is γ-optimal in population PL-risk: its population loss is
-within γ of every hypothesis's, in particular the best one's.  A
-strict weakening of `samples_to_quality` (γ = 0 recovers
-identification); no new bookkeeping. -/
+/-- **MAIN 1, форма с γ-зазором** — прочтение фронтира «в пределах γ от
+лучшей»: при тех же посылках (η — эмпирическая точность ниже отрыва,
+γ−ε из фольклора о сложности по образцам) выбранная гипотеза γ-оптимальна
+в PL-риске по совокупности: её loss в совокупности отличается
+не более чем на γ от loss любой гипотезы, в частности лучшей. Строгое
+ослабление `samples_to_quality` (γ = 0 восстанавливает идентификацию);
+новой бухгалтерии нет. -/
 theorem samples_to_quality_subopt {n : ℕ} {ι : Type} [Fintype ι]
     (hcard : 0 < Fintype.card ι)
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
@@ -172,29 +172,29 @@ theorem samples_to_quality_subopt {n : ℕ} {ι : Type} [Fintype ι]
   have hk := hω k
   linarith
 
-/-! ## MAIN 2: the joint data-compute ledger -/
+/-! ## MAIN 2: совместный журнал данных и вычислений -/
 
 variable {S TaskId : Type*}
 variable (M : Hagi.Cert.SystemMetrics S TaskId) (obl : Hagi.Cert.StepObligations TaskId)
 
-/-- **MAIN 2 — the joint data-compute budget certificate** (the GOAL's
-unified resource account: quality at minimal compute AND data): a
-conjunction of three INDEPENDENT books — no premise links the learned
-model to the descent constants, and none is claimed:
+/-- **MAIN 2 — совместный сертификат бюджета данных и вычислений** (единый
+учёт ресурсов ЦЕЛИ: качество при минимальных вычислениях И данных):
+конъюнкция трёх НЕЗАВИСИМЫХ книг — ни одна посылка не связывает обученную
+модель с константами спуска, и это не утверждается:
 
-* the DATA book (probabilistic): with `n` samples where
-  `sampleComplexity (2|ι|) δ η ≤ n`, the selected energy model is the
-  population-best w.p. ≥ 1 − δ (`samples_to_quality`);
-* the COMPUTE book (deterministic): after `k` certified steps of
-  uniform drop `d` with gap `Δ₀ ≤ k·d`, quality ε is met
+* книга ДАННЫХ (вероятностная): при `n` образцах, где
+  `sampleComplexity (2|ι|) δ η ≤ n`, выбранная энергетическая модель есть
+  лучшая в совокупности с вероятностью ≥ 1 − δ (`samples_to_quality`);
+* книга ВЫЧИСЛЕНИЙ (детерминированная): после `k` сертифицированных шагов
+  равномерного спуска `d` с зазором `Δ₀ ≤ k·d` качество ε достигнуто
   (`steps_to_quality`);
-* the RESOURCE ledger: the total account
-  `n·w + Σ spends ≤ (sampleComplexity+1)·w + (Δ₀+d)/d·W`, where w is
-  the per-sample work (a premise-carried constant) and W the per-step
-  spend cap.  Minimality of BOTH witnesses is honest-premise-form
-  (`hnsamp_min`: n < sC+1; `hceil`: k·d ≤ Δ₀+d — the ceiling):
-  nothing forces a bigger lab or a longer trajectory not to spend
-  more; the bounds are SUFFICIENCY bounds for the minimal witnesses.
+* журнал РЕСУРСОВ: общий счёт
+  `n·w + Σ spends ≤ (sampleComplexity+1)·w + (Δ₀+d)/d·W`, где w — работа
+  на образец (константа, несомая посылкой), W — лимит расходов на шаг.
+  Минимальность ОБЕИХ свидетелей — в форме честных посылок
+  (`hnsamp_min`: n < sC+1; `hceil`: k·d ≤ Δ₀+d — потолок):
+  ничто не мешает большей лаборатории или более долгой траектории
+  потратить больше; оценки — оценки ДОСТАТОЧНОСТИ для минимальных свидетелей.
 -/
 theorem data_compute_budget (deltaLevel : S → ℝ)
     {n : ℕ} {ι : Type} [Fintype ι]
@@ -233,16 +233,16 @@ theorem data_compute_budget (deltaLevel : S → ℝ)
       M obl deltaLevel ε d W k t steps hceil hW hd0 hW0
     linarith
 
-/-! ## Numeric anchor -/
+/-! ## Числовой якорь -/
 
-/-- numeric anchor: at class size `|ι| = 10`, `δ = 0.05`,
-accuracy `η = 0.1` (the frontier's γ−ε), the sample-complexity
-functional is `sampleComplexity 20 0.05 0.1 = log 400 / 0.02 ≈ 299.6`
-(float, orientation only; log 400, not 200 — the union multiplicity
-is m = 2|ι| = 20) — 300 samples suffice.  The PROVED bound is
-the honest loose form `≤ 450` via `log 400 ≤ 9` (since `400 ≤ 2^9 ≤
-e^9`, using `2 = 1 + 1 ≤ exp 1`) in the
-`concRadius_anchor_315` style (slack 9 vs the true 5.99). -/
+/-- числовой якорь: при размере класса `|ι| = 10`, `δ = 0.05`,
+точности `η = 0.1` (γ−ε фронтира) функционал сложности по образцам равен
+`sampleComplexity 20 0.05 0.1 = log 400 / 0.02 ≈ 299.6`
+(вещественное число, только для ориентации; log 400, а не 200 — кратность
+объединения m = 2|ι| = 20) — достаточно 300 образцов. ДОКАЗАННАЯ оценка —
+честная свободная форма `≤ 450` через `log 400 ≤ 9` (так как `400 ≤ 2^9 ≤
+e^9`, используя `2 = 1 + 1 ≤ exp 1`) в стиле
+`concRadius_anchor_315` (запас 9 против истинных 5.99). -/
 theorem sample_complexity_anchor_334 :
     sampleComplexity (2 * 10) 0.05 0.1 ≤ 450 := by
   have h91 : (9:ℝ) / (2 * (0.1:ℝ) ^ 2) = 450 := by norm_num

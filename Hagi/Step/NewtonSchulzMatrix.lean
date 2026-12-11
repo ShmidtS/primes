@@ -7,20 +7,20 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
 import Hagi.Step.Muon
 
 
-/-!
-# Newton–polar iteration, scalar core
+/-! # Ньютон–полярная итерация, скалярное ядро
 
-The scalar engine of the Newton polar-factorization
-iteration (Higham 1986 quadratic convergence;
-Muon two-level structure — exact O_t = UVᵀ vs NS
-approximation with explicit error):
+Скалярный механизм итерации ньютоновской полярной факторизации (квадратичная сходимость по Higham
+1986; двухуровневая структура Muon — точное O_t = UVᵀ против приближения NS с явной ошибкой):
 
-  x ↦ (x + x⁻¹)/2,   x_{k+1} − 1 = (x_k − 1)² / (2 x_k).
+  x ↦ (x + x⁻¹)/2, x_{k+1} − 1 = (x_k − 1)² / (2 x_k).
 
-The error recursion is EXACTLY quadratic — the mechanism
-behind Higham's convergence analysis; the scaling step
-(Byers–Xu) only keeps x in the monotone branch x ≥ 1 where
-|newtonStep x − 1| ≤ |x − 1|²/2.
+Рекурсия ошибки В ТОЧНОСТИ квадратичная — механизм, стоящий за анализом сходимости Higham; шаг
+масштабирования (Byers–Xu) лишь удерживает x на монотонной ветви x ≥ 1, где |newtonStep x − 1| ≤ |x
+− 1|²/2.
+
+
+
+
 -/
 
 open Real
@@ -43,17 +43,17 @@ theorem newton_error_ratio (x : ℝ) (hx : 1 ≤ x) :
     (by norm_num : (0:ℝ) < 2)).mpr ?_
   nlinarith [sq_nonneg (x - 1)]
 
-/-!
-### T-step quadratic convergence
+/-! ### Квадратичная сходимость за T шагов
 
-Composing the scalar error recursion over `T` Newton steps:
-the error exponent DOUBLES each step —
+Композиция скалярной рекурсии ошибки по `T` шагам Ньютона: показатель ошибки УДВАИВАЕТСЯ на каждом
+шаге —
 
   |newtonIter x₀ T − 1| ≤ 2·((x₀ − 1)/2)^{2^T}
 
-— the formal quadratic-convergence rate of the Newton polar
-iteration (Higham 1986), with the branch invariant
-`newtonStep x ≥ 1` (AM–GM) kept by Byers–Xu scaling. -/
+— формальная скорость квадратичной сходимости ньютоновской полярной итерации (Higham 1986), с
+инвариантом ветви `newtonStep x ≥ 1` (AM–GM), поддерживаемым масштабированием Byers–Xu.
+
+ -/
 theorem newtonStep_ge_one (x : ℝ) (hx : 0 < x) :
     1 ≤ Hagi.Step.newtonStep x := by
   unfold Hagi.Step.newtonStep
@@ -111,17 +111,17 @@ theorem newton_polar_convergence (x₀ : ℝ) (hx₀ : 1 ≤ x₀) (T : ℕ) :
           ≤ 2 * ((newtonStep x₀ - 1) / 2) ^ (2 ^ T) := hnext
         _ ≤ 2 * ((x₀ - 1) / 2) ^ (2 ^ (T + 1)) := hcomb
 
-/-!
-### Convergence
+/-! ### Сходимость
 
-Turning the rate into an actual limit: for
-`1 ≤ x₀ < 3` the iterates converge to the polar factor 1.
+Превращение скорости в настоящий предел: при `1 ≤ x₀ < 3` итерации сходятся к полярному множителю 1.
 
-  newtonIter x₀ T ⟶ 1  (T → ∞)
+  newtonIter x₀ T ⟶ 1 (T → ∞)
 
-Proof: the majorant `2·r^{2^T}` with `r = (x₀−1)/2 < 1` is
-squeezed by `r^{2^T} ≤ r^T` (`T ≤ 2^T`, proved by induction)
-against `tendsto_pow_atTop_nhds_zero_of_lt_one`. -/
+Доказательство: мажоранта `2·r^{2^T}` с `r = (x₀−1)/2 < 1` зажата соотношением `r^{2^T} ≤ r^T`
+(`T ≤ 2^T`, доказано индукцией) и `tendsto_pow_atTop_nhds_zero_of_lt_one`.
+
+
+ -/
 open Filter in
 theorem newton_polar_tendsto_one (x₀ : ℝ) (hx₀ : 1 ≤ x₀)
     (hx₃ : x₀ < 3) :
@@ -206,41 +206,41 @@ theorem newton_iter_bracket (x₀ : ℝ) (hx₀ : 1 ≤ x₀) (T : ℕ) :
 
 end Hagi.Step
 
-/-!
-### Newton–Schulz polar iteration — scalar certificate
+/-! ### Итерация Ньютона–Шульца — скалярный сертификат
 
-The Muon mid-speed body orthogonalizes with the Newton–Schulz
-polynomial; on the singular spectrum in (0, √3) each singular value
-flows under the scalar map `φ(t) = t(3 − t²)/2`. This section
-certifies the SCALAR lemma rigorously; the matrix statement (ℓ∞/ℓ2
-operator-norm non-expansion of the matrix NS map) remains the
-documented hypothesis `hP : ‖P‖ ≤ 1` of `Hagi.Step.Muon` — the
-Muon/Newton-Schulz connection here is scalar-only, honestly.
+Тело Muon средней скорости ортогонализируется полиномом Ньютона–Шульца; на сингулярном спектре в (0,
+√3) каждое сингулярное число движется под скалярным отображением `φ(t) = t(3 − t²)/2`. Этот раздел
+строго сертифицирует СКАЛЯРНУЮ лемму; матричное утверждение (нерасширение матричного отображения NS
+по операторной норме ℓ∞/ℓ2) остаётся документированной гипотезой `hP : ‖P‖ ≤ 1` из `Hagi.Step.Muon`
+— связь Muon/Newton-Schulz здесь только скалярная, честно.
+
+
+
 -/
 
 namespace Hagi.Step
 
 section NewtonSchulzScalar
 
-/-- The Newton–Schulz scalar map `φ(t) = t (3 − t²) / 2`. -/
+/-- Скалярное отображение Ньютона–Шульца `φ(t) = t (3 − t²) / 2`. -/
 noncomputable def nsStep (t : ℝ) : ℝ := t * (3 - t ^ 2) / 2
 
-/-- EXACT identity: `1 − φ(t) = (1 − t)² (t + 2) / 2` — the whole
-scalar theory hangs off this polynomial identity (by `ring`). -/
+/-- ТОЧНОЕ тождество: `1 − φ(t) = (1 − t)² (t + 2) / 2` — на этом полиномиальном тождестве держится
+вся скалярная теория (через `ring`). -/
 theorem one_sub_nsStep (t : ℝ) :
     1 - nsStep t = (1 - t) ^ 2 * (t + 2) / 2 := by
   unfold nsStep
   ring
 
-/-- `φ` maps `[0, √3]` into the nonnegative reals. -/
+/-- `φ` переводит `[0, √3]` в неотрицательные вещественные числа. -/
 theorem nsStep_nonneg (t : ℝ) (ht0 : 0 ≤ t) (_ht3 : t ^ 2 ≤ 3) :
     0 ≤ nsStep t := by
   have h3 : 0 ≤ 3 - t ^ 2 := by linarith
   unfold nsStep
   positivity
 
-/-- `φ` maps `[0, √3]` into `[0, 1]`: the deficit is exactly
-`(1 − t)² (t + 2) / 2 ≥ 0`. -/
+/-- `φ` переводит `[0, √3]` в `[0, 1]`: дефицит — в точности `(1 − t)² (t + 2) / 2 ≥ 0`.
+ -/
 theorem nsStep_le_one (t : ℝ) (ht0 : 0 ≤ t) (_ht3 : t ^ 2 ≤ 3) :
     nsStep t ≤ 1 := by
   have h := one_sub_nsStep t
@@ -250,8 +250,8 @@ theorem nsStep_le_one (t : ℝ) (ht0 : 0 ≤ t) (_ht3 : t ^ 2 ≤ 3) :
   unfold nsStep at h ⊢
   linarith
 
-/-- On `[0, 1]` the map ascends: `t ≤ φ(t) ≤ 1` (ascent half; the
-upper half is `nsStep_le_one`). -/
+/-- На `[0, 1]` отображение возрастает: `t ≤ φ(t) ≤ 1` (половина с возрастанием; верхняя половина —
+`nsStep_le_one`). -/
 theorem le_nsStep_of_le_one (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     t ≤ nsStep t := by
   have h : nsStep t - t = t * (1 - t ^ 2) / 2 := by
@@ -261,8 +261,8 @@ theorem le_nsStep_of_le_one (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
   have h2 : 0 ≤ t * (1 - t ^ 2) / 2 := by positivity
   linarith
 
-/-- Quadratic distance contraction on `[0, 1]`:
-`1 − φ(t) ≤ (3/2) (1 − t)²` (constant sharp at `t = 1`). -/
+/-- Квадратичное сжатие расстояния на `[0, 1]`: `1 − φ(t) ≤ (3/2) (1 − t)²` (константа точна при
+`t = 1`). -/
 theorem nsStep_dist_sq (t : ℝ) (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     1 - nsStep t ≤ 3 / 2 * (1 - t) ^ 2 := by
   have h := one_sub_nsStep t
@@ -271,7 +271,7 @@ theorem nsStep_dist_sq (t : ℝ) (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
   have hm := mul_le_mul_of_nonneg_right h2 hp
   linarith
 
-/-- The NS scalar trajectory: `nsIter t₀ k = φ^(k)(t₀)`. -/
+/-- Скалярная траектория NS: `nsIter t₀ k = φ^(k)(t₀)`. -/
 noncomputable def nsIter (t₀ : ℝ) : ℕ → ℝ := fun k => Nat.iterate nsStep k t₀
 
 theorem nsIter_succ (t₀ : ℝ) (k : ℕ) :
@@ -279,7 +279,7 @@ theorem nsIter_succ (t₀ : ℝ) (k : ℕ) :
   unfold nsIter nsStep
   exact Function.iterate_succ_apply' _ _ _
 
-/-- Invariance: the trajectory from `[0, 1]` stays in `[0, 1]`. -/
+/-- Инвариантность: траектория из `[0, 1]` остаётся в `[0, 1]`. -/
 theorem nsIter_mem (t₀ : ℝ) (ht0 : 0 ≤ t₀) (ht1 : t₀ ≤ 1) :
     ∀ k, 0 ≤ nsIter t₀ k ∧ nsIter t₀ k ≤ 1 := by
   intro k
@@ -290,7 +290,7 @@ theorem nsIter_mem (t₀ : ℝ) (ht0 : 0 ≤ t₀) (ht1 : t₀ ≤ 1) :
       rw [nsIter_succ]
       exact ⟨nsStep_nonneg _ h0 (by nlinarith), nsStep_le_one _ h0 (by nlinarith)⟩
 
-/-- Monotone ascent along the trajectory. -/
+/-- Монотонное возрастание вдоль траектории. -/
 theorem nsIter_mono (t₀ : ℝ) (ht0 : 0 ≤ t₀) (ht1 : t₀ ≤ 1) :
     ∀ k, nsIter t₀ k ≤ nsIter t₀ (k + 1) := by
   intro k
@@ -299,9 +299,9 @@ theorem nsIter_mono (t₀ : ℝ) (ht0 : 0 ≤ t₀) (ht1 : t₀ ≤ 1) :
   rw [nsIter_succ]
   exact le_nsStep_of_le_one _ h0 h1
 
-/-- Iterated quadratic distance contraction: the deficit to 1
-SQUARES (up to the sharp constant 3/2) at every step — the
-quantitative content of Newton–Schulz scalar convergence. -/
+/-- Итерированное квадратичное сжатие расстояния: дефицит до 1 на каждом шаге ВОЗВОДИТСЯ В КВАДРАТ
+(с точностью до точной константы 3/2) — количественное содержание скалярной сходимости
+Ньютона–Шульца. -/
 theorem nsIter_dist_sq (t₀ : ℝ) (ht0 : 0 ≤ t₀) (ht1 : t₀ ≤ 1) (k : ℕ) :
     1 - nsIter t₀ (k + 1) ≤ 3 / 2 * (1 - nsIter t₀ k) ^ 2 := by
   have hmem := nsIter_mem t₀ ht0 ht1 k
@@ -313,50 +313,50 @@ end NewtonSchulzScalar
 
 end Hagi.Step
 
-/-!
-# Newton–Schulz matrix iterate — diagonal contraction
+/-! # Итерация Ньютона–Шульца для матриц — сжатие на диагонали
 
-The matrix Newton–Schulz polar iterate `X ← X(3I − XᵀX)/2`
-The scalar certificate is
-`Hagi.Step.nsStep`; this module lifts it to matrices on
-the DIAGONAL subspace and proves orthogonal equivariance of the
-iterate:
+Матричная полярная итерация Ньютона–Шульца `X ← X(3I − XᵀX)/2` Скалярный сертификат —
+`Hagi.Step.nsStep`; этот модуль поднимает его до матриц на ДИАГОНАЛЬНОМ подпространстве и доказывает
+ортогональную эквивариантность итерации:
 
-* `nsMatrixStep_diagonal` — on a diagonal input the iterate is
-  diagonal with entries the scalar NS map of the input entries
-  (honest matrix-multiplication computation, no functional
-  calculus);
-* `nsMatrixStep_diagonal_contraction` — for input entries in the
-  scalar bracket `[0, 1]` the iterate acts as a contraction on
-  `(n → ℝ)` with the sup norm: the hypothesis `hP` of the Muon
-  bounds is DISCHARGED in the diagonal case;
-* `nsMatrixStep_orth` — the iterate commutes with orthogonal
-  left/right factors (`UᵀU = VᵀV = 1`), the transport ingredient
-  for the general spectral route (see design note: the full
-  spectral-norm statement needs a spectral-norm Matrix API absent
-  from Mathlib here; NOT claimed);
-* `muon_step_bound_ns_diagonal` — the consumer corollary:
-  `muon_step_bound` with `P` the NS iterate of a bounded diagonal
-  input, `hP` discharged.
+  * `nsMatrixStep_diagonal` — на диагональном входе итерация диагональна с элементами, равными
+  скалярному отображению NS от элементов входа (честное вычисление матричного умножения, без
+  функционального исчисления);
 
-Honest boundary: the contraction is stated for the sup norm on
-`n → ℝ` (the operator norm of a diagonal matrix there is the max
-of its entries' absolute values). The spectral-norm statement used
-by the real Muon analyzer remains the documented follow-up.
+  * `nsMatrixStep_diagonal_contraction` — для элементов входа в скалярной скобке `[0, 1]` итерация
+  действует как сжатие на `(n → ℝ)` с sup-нормой: гипотеза `hP` оценок Muon снята в диагональном
+  случае;
+
+  * `nsMatrixStep_orth` — итерация перестановочна с ортогональными левыми/правыми множителями
+  (`UᵀU = VᵀV = 1`), транспортный ингредиент общего спектрального маршрута (см. заметку о дизайне:
+  полному утверждению о спектральной норме нужен API спектральной нормы Matrix, отсутствующий в
+  Mathlib здесь; НЕ утверждается);
+
+  * `muon_step_bound_ns_diagonal` — следствие для потребителя: `muon_step_bound` с `P` — итерацией
+  NS ограниченного диагонального входа, `hP` снята.
+
+Честная граница: сжатие сформулировано для sup-нормы на `n → ℝ` (операторная норма диагональной
+матрицы там равна максимуму модулей её элементов). Утверждение о спектральной норме, используемое
+настоящим анализатором Muon, остаётся документированным продолжением.
+
+
+
+
+
 -/
 
 open Matrix
 
 namespace Hagi.Step
 
-/-- The matrix Newton–Schulz polar iterate
-`X ← X(3I − XᵀX)/2`, entrywise-halved form
-(defeq to the scalar-multiple form, see `nsMatrixStep_eq_smul`). -/
+/-- Матричная полярная итерация Ньютона–Шульца `X ← X(3I − XᵀX)/2` в почленно сокращённой форме
+(defeq к форме со скалярным множителем, см. `nsMatrixStep_eq_smul`).
+ -/
 noncomputable def nsMatrixStep {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℝ) : Matrix n n ℝ :=
   Matrix.of fun i j => (A * ((3 : ℝ) • (1 : Matrix n n ℝ) - Aᵀ * A)) i j / 2
 
-/-- Bridge to the scalar-multiple form of the iterate. -/
+/-- Мост к форме итерации со скалярным множителем. -/
 theorem nsMatrixStep_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℝ) :
     nsMatrixStep A
@@ -365,10 +365,10 @@ theorem nsMatrixStep_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
   simp [nsMatrixStep, Matrix.smul_apply, div_eq_mul_inv]
   ring
 
-/-- DIAGONAL ACTION: on a diagonal input the NS iterate is diagonal
-with entries the scalar NS map `Hagi.Step.nsStep` of the diagonal
-entries — the scalar→matrix lift as a matrix-multiplication
-computation. -/
+/-- ДЕЙСТВИЕ НА ДИАГОНАЛИ: на диагональном входе итерация NS диагональна с элементами, равными
+скалярному отображению `Hagi.Step.nsStep` от диагональных элементов — подъём скаляр→матрица как
+вычисление матричного умножения.
+ -/
 theorem nsMatrixStep_diagonal {n : Type*} [Fintype n] [DecidableEq n]
     (d : n → ℝ) :
     nsMatrixStep (Matrix.diagonal d)
@@ -383,10 +383,10 @@ theorem nsMatrixStep_diagonal {n : Type*} [Fintype n] [DecidableEq n]
     simp [Hagi.Step.nsStep, pow_two]
   · simp [h, Ne.symm h]
 
-/-- DIAGONAL CONTRACTION: for a diagonal input with entries in the
-scalar bracket `[0, 1]` the NS iterate is a contraction on
-`(n → ℝ)` with the sup norm — the `hP` hypothesis of the Muon
-bounds, discharged for the diagonal NS case. -/
+/-- СЖАТИЕ НА ДИАГОНАЛИ: для диагонального входа с элементами в скалярной скобке `[0, 1]` итерация
+NS является сжатием на `(n → ℝ)` с sup-нормой — гипотеза `hP` оценок Muon, снятая для диагонального
+случая NS.
+ -/
 theorem nsMatrixStep_diagonal_contraction {n : Type*} [Fintype n]
     [DecidableEq n] (d : n → ℝ) (hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1)
     (z : n → ℝ) :
@@ -419,12 +419,12 @@ theorem nsMatrixStep_diagonal_contraction {n : Type*} [Fintype n]
       _ = |z i| := by rw [one_mul]
   exact habs.trans (norm_le_pi_norm z i)
 
-/-- ORTHOGONAL EQUIVARIANCE: the NS iterate commutes with
-orthogonal left/right factors — the iterate of `U A Vᵀ` is
-`U (iterate A) Vᵀ`. Pure ring bookkeeping (the transpose product
-folds to `V (AᵀA) Vᵀ`; the scalar identity matrix commutes past an
-orthogonal `V`). The transport ingredient for the general spectral
-route; no existence claims here. -/
+/-- ОРТОГОНАЛЬНАЯ ЭКВИВАРИАНТНОСТЬ: итерация NS перестановочна с ортогональными левыми/правыми
+множителями — итерация `U A Vᵀ` есть `U (iterate A) Vᵀ`. Чистая кольцевая бухгалтерия (произведение
+с транспонированием сворачивается к `V (AᵀA) Vᵀ`; скалярная единичная матрица проходит через
+ортогональную `V`). Транспортный ингредиент общего спектрального маршрута; никаких утверждений о
+существовании здесь нет.
+ -/
 theorem nsMatrixStep_orth {n : Type*} [Fintype n] [DecidableEq n]
     (A U V : Matrix n n ℝ) (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) :
     nsMatrixStep (U * A * Vᵀ) = U * nsMatrixStep A * Vᵀ := by
@@ -449,10 +449,10 @@ theorem nsMatrixStep_orth {n : Type*} [Fintype n] [DecidableEq n]
     hV, one_mul, Matrix.smul_mul, Matrix.mul_smul]
   simp only [Matrix.mul_assoc]
 
-/-- CONSUMER: the Muon step bound with `P` the NS iterate of a
-diagonal input with entries in the scalar bracket `[0, 1]` — the
-`hP` hypothesis is discharged by
-`nsMatrixStep_diagonal_contraction` (sup-norm statement). -/
+/-- ПОТРЕБИТЕЛЬ: оценка шага Muon с `P` — итерацией NS диагонального входа с элементами в скалярной
+скобке `[0, 1]` — гипотеза `hP` снята леммой `nsMatrixStep_diagonal_contraction` (утверждение в
+sup-норме).
+ -/
 theorem muon_step_bound_ns_diagonal {n : Type} [Fintype n]
     [DecidableEq n] (d : n → ℝ) (hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1)
     (g : n → ℝ) :
@@ -462,31 +462,31 @@ theorem muon_step_bound_ns_diagonal {n : Type} [Fintype n]
 
 end Hagi.Step
 
-/-!
-# Newton–Schulz spectral-norm SVD transport
+/-! # Транспорт SVD для спектральной нормы Ньютона–Шульца
 
-Route: the pinned Mathlib provides a spectral-norm Matrix API
-— the scoped `Matrix.Norms.L2Operator` norm transported from
-`EuclideanSpace` operator norms (`Mathlib/Analysis/CStarAlgebra/
+Маршрут: закреплённая Mathlib даёт API спектральной нормы Matrix — норма `Matrix.Norms.L2Operator` в
+области видимости, перенесённая из операторных норм `EuclideanSpace`
+(`Mathlib/Analysis/CStarAlgebra/
 Matrix.lean`, a `CStarRing`: `‖Aᴴ * A‖ = ‖A‖²`).
 
-* `nsOrthogonal_mul_star_self` — companion `V Vᵀ = 1` of an
-  orthogonal `VᵀV = 1` (det/unit route);
-* `nsSpectralNorm_orth_inv` — THE missing piece: the L2
-  operator (spectral) norm is invariant under orthogonal left/right
-  multiplication, `‖U A Vᵀ‖₂ = ‖A‖₂` for `UᵀU = VᵀV = 1`;
-* `ns_contraction_svd` — SVD-premise transport: for
-  `A = U Σ Vᵀ` with singular values in the scalar bracket `[0,1]`
-  the NS iterate has spectral norm ≤ 1 (equivariance +
-  invariance + the diagonal case);
-* `muon_step_bound_ns_svd` — CONSUMER: the Muon step bound on
-  `EuclideanSpace ℝ n` with `hP` discharged under the SVD premise.
+  * `nsOrthogonal_mul_star_self` — спутник `V Vᵀ = 1` для ортогональной `VᵀV = 1` (маршрут через
+  определитель/единицу);
 
-Honest boundary: the SVD is a PREMISE (no real-SVD existence
-formalized here); one NS step only (iterate-lifting is a
-mechanical induction on `nsMatrixStep_orth`, not claimed); the
-norm is the scoped `Matrix.Norms.L2Operator` instance (the
-ambient default matrix norm elsewhere in Hagi is untouched).
+  * `nsSpectralNorm_orth_inv` — НЕДОСТАЮЩИЙ кусок: операторная (спектральная) норма L2 инвариантна
+  относительно умножения на ортогональные слева/справа множители, `‖U A Vᵀ‖₂ = ‖A‖₂` при
+  `UᵀU = VᵀV = 1`;
+
+  * `ns_contraction_svd` — транспорт по посылке SVD: для `A = U Σ Vᵀ` с сингулярными числами в
+  скалярной скобке `[0,1]` итерация NS имеет спектральную норму ≤ 1 (эквивариантность +
+  инвариантность + диагональный случай);
+
+  * `muon_step_bound_ns_svd` — ПОТРЕБИТЕЛЬ: оценка шага Muon на `EuclideanSpace ℝ n` со снятой `hP`
+  при посылке SVD.
+
+Честная граница: SVD — ПОСЫЛКА (существование вещественного SVD здесь не формализовано); только один
+шаг NS (подъём до итераций — механическая индукция по `nsMatrixStep_orth`, не утверждается); норма —
+экземпляр `Matrix.Norms.L2Operator` в области видимости (обычная стандартная матричная норма в
+остальном Hagi не затронута).
 -/
 
 open Matrix
@@ -496,21 +496,21 @@ namespace Hagi.Step
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
-/-- ORTHOGONAL COMPANION: `Vᵀ V = 1` implies `V Vᵀ = 1`
-(determinant/unit bookkeeping `nsMatrixStep_orth`
-route). -/
+/-- ОРТОГОНАЛЬНЫЙ СПУТНИК: `Vᵀ V = 1` влечёт `V Vᵀ = 1` (учёт через определитель/единицу, маршрут
+`nsMatrixStep_orth`).
+ -/
 theorem nsOrthogonal_mul_star_self (V : Matrix n n ℝ) (hV : Vᵀ * V = 1) :
     V * Vᵀ = 1 := by
   have hdet : IsUnit V.det := Matrix.isUnit_det_of_left_inverse hV
   rw [← Matrix.inv_eq_left_inv hV]
   exact Matrix.mul_nonsing_inv V hdet
 
-/-- ORTHOGONAL INVARIANCE (the missing piece): the spectral
-(L2 operator) norm is invariant under orthogonal left and right
-factors — `‖U A Vᵀ‖₂ = ‖A‖₂` for `UᵀU = VᵀV = 1`. Route: C*
-identity `‖XᴴX‖ = ‖X‖²` (left factor peeling, square
-cancellation) + adjoint symmetry `‖Aᴴ‖ = ‖A‖` (right factor
-peeling). -/
+/-- ОРТОГОНАЛЬНАЯ ИНВАРИАНТНОСТЬ (недостающий кусок): спектральная (операторная L2) норма
+инвариантна относительно ортогональных левых и правых множителей — `‖U A Vᵀ‖₂ = ‖A‖₂` при
+`UᵀU = VᵀV = 1`. Маршрут: C*-тождество `‖XᴴX‖ = ‖X‖²` (снятие левого множителя, сокращение квадрата)
++ симметрия сопряжения `‖Aᴴ‖ = ‖A‖` (снятие правого множителя).
+
+ -/
 theorem nsSpectralNorm_orth_inv (A U V : Matrix n n ℝ)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) :
     ‖U * A * Vᵀ‖ = ‖A‖ := by
@@ -539,13 +539,13 @@ theorem nsSpectralNorm_orth_inv (A U V : Matrix n n ℝ)
     exact hV
   exact (hright (U * A) Vᵀ hW).trans (hleft U A hU')
 
-/-- SVD TRANSPORT CONTRACTION: for an input with a (premise-form)
-SVD `A = U Σ Vᵀ` (`UᵀU = VᵀV = 1`, Σ diagonal with entries in the
-scalar bracket `[0,1]`), the NS iterate has spectral norm ≤ 1.
-Composition: equivariance `nsMatrixStep_orth` first, then
-peel `Vᵀ` (right), then peel `U` (left), then collapse via
-`nsMatrixStep_diagonal` + `l2_opNorm_diagonal` (sup-norm RHS) +
-the scalar bracket. -/
+/-- ТРАНСПОРТ СЖАТИЯ ЧЕРЕЗ SVD: для входа с SVD `A = U Σ Vᵀ` в форме посылки (`UᵀU = VᵀV = 1`, Σ
+диагональна с элементами в скалярной скобке `[0,1]`) итерация NS имеет спектральную норму ≤ 1.
+Композиция: сначала эквивариантность `nsMatrixStep_orth`, затем снятие `Vᵀ` (справа), затем снятие
+`U` (слева), затем свёртка через `nsMatrixStep_diagonal` + `l2_opNorm_diagonal` (правая часть в
+sup-норме) + скалярная скобка.
+
+ -/
 theorem ns_contraction_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
     (hσ : ∀ i, 0 ≤ σ i ∧ σ i ≤ 1)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
@@ -562,12 +562,12 @@ theorem ns_contraction_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
   rw [Real.norm_eq_abs, abs_of_nonneg hnn]
   exact hle
 
-/-- CONSUMER: the Muon step bound on `EuclideanSpace ℝ n` with
-`hP` DISCHARGED under the SVD premise — the honest spectral Muon
-bound. `P` is the NS iterate acting as a continuous linear map;
-contraction follows from the operator-norm bound
-`ns_contraction_svd` (one step; general Muon statements with `hP`
-as an explicit hypothesis are untouched). -/
+/-- ПОТРЕБИТЕЛЬ: оценка шага Muon на `EuclideanSpace ℝ n` со СНЯТОЙ `hP` при посылке SVD — честная
+спектральная оценка Muon. `P` — итерация NS как непрерывное линейное отображение; сжатие следует из
+оценки операторной нормы `ns_contraction_svd` (один шаг; общие утверждения Muon с `hP` как явной
+гипотезой не затронуты).
+
+ -/
 theorem muon_step_bound_ns_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
     (hσ : ∀ i, 0 ≤ σ i ∧ σ i ≤ 1)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)

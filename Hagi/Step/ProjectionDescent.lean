@@ -61,21 +61,21 @@ theorem min_dist_to_vi (C : Set X) (hconv : Convex ℝ C) (g0 ds : X)
     le_antisymm hkey hkey2
   exact (norm_eq_iInf_iff_real_inner_le_zero hconv hs).mp hkeyE
 
-/-! ## Exact minimum-norm point on a finite segment -/
+/-! ## Точная точка минимальной нормы на конечном отрезке -/
 
-/-- The ray coefficient of the minimum-norm point on the segment from
-`g0` to `g1`.  When the endpoints coincide, their common point is the
-minimum and the coefficient is zero. -/
+/-- Коэффициент луча для точки минимальной нормы на отрезке от
+`g0` до `g1`. Когда концы совпадают, их общая точка и есть
+минимум, а коэффициент равен нулю. -/
 noncomputable def segmentMinNormCoefficient (g0 g1 : X) : ℝ := by
   classical
   exact if g1 - g0 = 0 then 0
     else min 1 (max 0 (-⟪g0, g1 - g0⟫_ℝ / ‖g1 - g0‖ ^ 2))
 
-/-- The exact minimum-norm point on the segment from `g0` to `g1`. -/
+/-- Точная точка минимальной нормы на отрезке от `g0` до `g1`. -/
 noncomputable def segmentMinNorm (g0 g1 : X) : X :=
   g0 + segmentMinNormCoefficient g0 g1 • (g1 - g0)
 
-/-- The clamped ray coefficient lies between zero and one. -/
+/-- Ограниченный коэффициент луча лежит между нулём и единицей. -/
 theorem segmentMinNormCoefficient_mem_Icc (g0 g1 : X) :
     segmentMinNormCoefficient g0 g1 ∈ Set.Icc (0 : ℝ) 1 := by
   unfold segmentMinNormCoefficient
@@ -83,7 +83,7 @@ theorem segmentMinNormCoefficient_mem_Icc (g0 g1 : X) :
   · exact ⟨le_rfl, zero_le_one⟩
   · exact ⟨le_min zero_le_one (le_max_left _ _), min_le_left _ _⟩
 
-/-- Parametrize a point of a segment as `g0 + τ • (g1 - g0)`. -/
+/-- Параметризация точки отрезка как `g0 + τ • (g1 - g0)`. -/
 theorem eq_add_smul_sub_of_mem_segment {g0 g1 p : X}
     (hp : p ∈ segment ℝ g0 g1) :
     ∃ τ ∈ Set.Icc (0 : ℝ) 1, p = g0 + τ • (g1 - g0) := by
@@ -91,14 +91,14 @@ theorem eq_add_smul_sub_of_mem_segment {g0 g1 p : X}
   obtain ⟨τ, hτ, rfl⟩ := hp
   exact ⟨τ, hτ, rfl⟩
 
-/-- The exact minimum-norm point belongs to its segment. -/
+/-- Точная точка минимальной нормы принадлежит своему отрезку. -/
 theorem segmentMinNorm_mem_segment (g0 g1 : X) :
     segmentMinNorm g0 g1 ∈ segment ℝ g0 g1 := by
   rw [segment_eq_image' ℝ]
   exact ⟨segmentMinNormCoefficient g0 g1,
     segmentMinNormCoefficient_mem_Icc g0 g1, rfl⟩
 
-/-- Subtracting two points on one ray factors through their coefficients. -/
+/-- Разность двух точек на одном луче раскладывается через их коэффициенты. -/
 theorem inner_segment_ray_sub (g0 d : X) (τ r : ℝ) :
     ⟪g0 + τ • d - (g0 + r • d), g0 + r • d⟫_ℝ =
       (τ - r) * ⟪d, g0 + r • d⟫_ℝ := by
@@ -107,8 +107,8 @@ theorem inner_segment_ray_sub (g0 d : X) (τ r : ℝ) :
     abel
   rw [hvec, real_inner_smul_left]
 
-/-- Projection variational inequality for the exact segment minimizer:
-the angle from the minimizer to every other segment point is non-obtuse. -/
+/-- Вариационное неравенство проекции для точного минимизатора на отрезке:
+угол от минимизатора к любой другой точке отрезка не тупой. -/
 theorem segmentMinNorm_inner_nonneg (g0 g1 p : X)
     (hp : p ∈ segment ℝ g0 g1) :
     0 ≤ ⟪p - segmentMinNorm g0 g1, segmentMinNorm g0 g1⟫_ℝ := by
@@ -171,7 +171,7 @@ theorem segmentMinNorm_inner_nonneg (g0 g1 p : X)
       simp only [zero_smul, add_zero, sub_zero]
       exact mul_nonneg hτ.1 hdg
 
-/-- The exact segment projection minimizes norm over the whole segment. -/
+/-- Точная проекция на отрезок минимизирует норму на всём отрезке. -/
 theorem segmentMinNorm_norm_le (g0 g1 p : X)
     (hp : p ∈ segment ℝ g0 g1) : ‖segmentMinNorm g0 g1‖ ≤ ‖p‖ := by
   have hkkt := segmentMinNorm_inner_nonneg g0 g1 p hp
@@ -184,7 +184,7 @@ theorem segmentMinNorm_norm_le (g0 g1 p : X)
     nlinarith [sq_nonneg ‖p - segmentMinNorm g0 g1‖]
   nlinarith [norm_nonneg (segmentMinNorm g0 g1), norm_nonneg p]
 
-/-- Two norm minimizers on a convex set coincide. -/
+/-- Два минимизатора нормы на выпуклом множестве совпадают. -/
 theorem eq_of_mem_of_forall_norm_le {C : Set X} (hC : Convex ℝ C)
     {x z : X} (hx : x ∈ C) (hz : z ∈ C)
     (hxmin : ∀ p ∈ C, ‖x‖ ≤ ‖p‖) (hzmin : ∀ p ∈ C, ‖z‖ ≤ ‖p‖) :
@@ -209,7 +209,7 @@ theorem eq_of_mem_of_forall_norm_le {C : Set X} (hC : Convex ℝ C)
     nlinarith [norm_nonneg (x - z)]
   exact sub_eq_zero.mp (norm_eq_zero.mp hnorm)
 
-/-- Any norm minimizer on a segment is its exact `segmentMinNorm` point. -/
+/-- Любой минимизатор нормы на отрезке — это его точная точка `segmentMinNorm`. -/
 theorem eq_segmentMinNorm_of_mem_of_forall_norm_le {g0 g1 x : X}
     (hx : x ∈ segment ℝ g0 g1)
     (hxmin : ∀ p ∈ segment ℝ g0 g1, ‖x‖ ≤ ‖p‖) :
@@ -235,10 +235,10 @@ theorem safeQP_descent (C : Set X) (hconv : Convex ℝ C)
     rw [h2, h3] at h
     exact h
 
-/-- With `ds` the minimizer of the distance to `g0` over a
-convex set (so `‖ds‖² ≤ ⟪g0, ds⟫` by `safeQP_descent`),
-`0 < L`, `0 ≤ eta ≤ 1/L`, and the smoothness premise
-(h_emp_), `E2 ≤ E1 − eta * ‖ds‖² / 2`. -/
+/-- При `ds` — минимизаторе расстояния до `g0` по выпуклому
+множеству (тогда `‖ds‖² ≤ ⟪g0, ds⟫` по `safeQP_descent`),
+`0 < L`, `0 ≤ eta ≤ 1/L` и посылке гладкости
+(h_emp_) `E2 ≤ E1 − eta * ‖ds‖² / 2`. -/
 theorem joint_stage_linked {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (C : Set X) (hconv : Convex ℝ C) (h0 : (0:X) ∈ C) (g0 ds : X)
     (hs : ds ∈ C) (hmin : ∀ d ∈ C, dist ds g0 ≤ dist d g0)
@@ -250,22 +250,22 @@ theorem joint_stage_linked {X : Type*} [NormedAddCommGroup X] [InnerProductSpace
   exact Hagi.Foundations.joint_stage L eta ‖ds‖ (⟪g0, ds⟫_ℝ)
     E2 E1 hL heta heta0 hdescent' h_emp_smooth
 
-/-! ## Orthogonal projection = zero interference
+/-! ## Ортогональная проекция = нулевое мешание
 
-The GPM/EoupCT family (Saha et al. 2021, arXiv:2103.09762;
-Wang et al. 2026, arXiv:2609.30935) constrains new-task
-updates to be orthogonal to stored past-task gradients.
-In the SafeQP frame this is the exact-interference-zero
-limit: an update direction orthogonal to every protected
-gradient satisfies every SafeQP constraint
-`⟪g i, d⟫ ≥ −ε i` with ANY `ε i ≥ 0` — including the hard
-budget `ε i = 0`. Orthogonal projection is thus the
-`ε = 0` special case of SafeQP with zero risk spend. -/
+Семейство GPM/EoupCT (Saha et al. 2021, arXiv:2103.09762;
+Wang et al. 2026, arXiv:2609.30935) ограничивает обновления для новой
+задачи ортогональностью к сохранённым градиентам прошлых задач.
+В рамках SafeQP это предел нулевого точного мешания:
+направление обновления, ортогональное каждому защищённому
+градиенту, удовлетворяет каждому ограничению SafeQP
+`⟪g i, d⟫ ≥ −ε i` при ЛЮБЫХ `ε i ≥ 0` — включая жёсткий
+бюджет `ε i = 0`. Ортогональная проекция — это, таким образом,
+частный случай SafeQP при `ε = 0` с нулевым расходом риска. -/
 
-/-- If `d` is orthogonal to every protected gradient `g i`,
-then `d` lies in the SafeQP feasible set
-`C = {w | ∀ i, ⟪g i, w⟫ ≥ −ε i}` for any `ε i ≥ 0`
-— including `ε i = 0` (zero tolerated interference). -/
+/-- Если `d` ортогонально каждому защищённому градиенту `g i`,
+то `d` лежит в допустимом множестве SafeQP
+`C = {w | ∀ i, ⟪g i, w⟫ ≥ −ε i}` при любых `ε i ≥ 0`
+— включая `ε i = 0` (нулевое допускаемое мешание). -/
 theorem orthogonal_zero_interference {K : Type*}
     (g : K → X) (eps : K → ℝ) (heps : ∀ i, 0 ≤ eps i)
     (d : X) (hortho : ∀ i, ⟪g i, d⟫_ℝ = 0) :
@@ -274,9 +274,9 @@ theorem orthogonal_zero_interference {K : Type*}
   rw [hortho i]
   exact neg_nonpos.2 (heps i)
 
-/-- Converse limit: orthogonality is exactly what the hard
-SafeQP budget `ε = 0` demands when interference must be
-non-positive on both sides — the `ε = 0` cap forces
+/-- Обратный предел: ортогональность — это ровно то, чего требует жёсткий
+бюджет SafeQP `ε = 0`, когда мешание должно быть
+неположительным с обеих сторон — потолок `ε = 0` вынуждает
 `⟪g i, d⟫ = 0`. -/
 theorem hard_budget_forces_orthogonal {K : Type*}
     (g : K → X) (d : X)

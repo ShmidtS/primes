@@ -8,19 +8,19 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# The Hadamard-incoherence ↔ ternary-quantization bridge
+# Мост «некогерентность Адамара ↔ тернарное квантование»
 
-Motivated by QuIP# (Theorem 4.1 incoherence quantization), this
-module formalizes the MATH, not the paper: how μ-incoherence of the
-Hadamard transform output kills the ternary saturation tail, and how
-orthogonality of `H` leaves logits exactly invariant
-pre-quantization.
+По мотивам QuIP# (Theorem 4.1, квантование через некогерентность) этот
+модуль формализует МАТЕМАТИКУ, а не статью: как μ-некогерентность
+выхода преобразования Адамара убивает хвост тернарного насыщения и как
+ортогональность `H` оставляет логиты в точности инвариантными
+до квантования.
 
-Honesty note (pinned by `hadamard_not_universally_incoherent`): the
-Hadamard matrix does NOT universally suppress the ∞-norm — there are
-vectors with `‖Hx‖∞ = ‖x‖₂` (effective μ = √d > 1). μ-incoherence is
-always a PREMISE here, never a conclusion of Hadamard structure
-alone.
+Замечание о честности (закреплено `hadamard_not_universally_incoherent`):
+матрица Адамара НЕ подавляет универсально ∞-норму — есть
+векторы с `‖Hx‖∞ = ‖x‖₂` (эффективное μ = √d > 1). μ-некогерентность
+здесь всегда ПОСЫЛКА, никогда не заключение из одной лишь
+структуры Адамара.
 -/
 
 open scoped Matrix Classical
@@ -32,24 +32,24 @@ private theorem card_finPi_zmod (k : ℕ) :
     Fintype.card (Fin k → ZMod 2) = 2 ^ k := by
   simp
 
-/-- The Hadamard image `H x` reindexed onto `Fin (2 ^ k)`, so the
-`Fin n`-indexed ternary carrier (`satTail`, the `qTern` error split)
-applies. The reindex is an arbitrary but fixed bijection; the
-`satTail = 0` statements below are reindex-independent (the filter
-is empty). -/
+/-- Образ Адамара `H x`, переиндексированный на `Fin (2 ^ k)`, чтобы
+был применим тернарный носитель с индексацией по `Fin n`
+(`satTail`, разложение ошибки `qTern`). Переиндексация —
+произвольная, но фиксированная биекция; утверждения `satTail = 0`
+ниже не зависят от переиндексации (фильтр пуст). -/
 noncomputable def hadamardImage {k : ℕ} (x : (Fin k → ZMod 2) → ℝ) :
     Fin (2 ^ k) → ℝ :=
   fun i => (hadamardOrthonormal k *ᵥ x)
     ((Fintype.equivFinOfCardEq (card_finPi_zmod k)).symm i)
 
-/-! ## Theorem 1: μ-incoherence kills the saturation tail -/
+/-! ## Теорема 1: μ-некогерентность убивает хвост насыщения -/
 
-/-- **Theorem 1 (premise form).** If `‖x‖₂ ≤ s·√d` (with `d = 2^k`,
-`s > 0`) and the transform output is μ-incoherent with `0 ≤ μ ≤ 1`,
-i.e. `‖Hx‖∞ ≤ μ·‖x‖₂/√d`, then every coordinate of `Hx` lies in the
-ternary range `|y| ≤ 3s/2`, so the saturation tail of the reindexed
-image vanishes. The μ-incoherence bound is a PREMISE: the Hadamard
-matrix does not universally suppress the ∞-norm (see
+/-- **Теорема 1 (форма посылки).** Если `‖x‖₂ ≤ s·√d` (где `d = 2^k`,
+`s > 0`) и выход преобразования μ-некогерентен с `0 ≤ μ ≤ 1`,
+т.е. `‖Hx‖∞ ≤ μ·‖x‖₂/√d`, то каждая координата `Hx` лежит в
+тернарном диапазоне `|y| ≤ 3s/2`, поэтому хвост насыщения
+переиндексированного образа исчезает. Оценка μ-некогерентности — ПОСЫЛКА:
+матрица Адамара не подавляет универсально ∞-норму (см.
 `hadamard_not_universally_incoherent`). -/
 theorem hadamard_satTail_zero_of_l2_bound {k : ℕ} (s μ : ℝ)
     (x : (Fin k → ZMod 2) → ℝ) (hs : 0 < s) (hμ0 : 0 ≤ μ) (hμ : μ ≤ 1)
@@ -85,10 +85,10 @@ theorem hadamard_satTail_zero_of_l2_bound {k : ℕ} (s μ : ℝ)
     hall ((Fintype.equivFinOfCardEq (card_finPi_zmod k)).symm i)
   exact absurd hin (Finset.mem_filter.mp hi).2
 
-/-- **Theorem 1, quantitative half.** Under the same premises, the
-total squared quantization error of the ternary quantizer on the
-Hadamard image is at most `d · (s/2)²` with `d = 2^k`: pure
-half-step rounding, no saturation term. -/
+/-- **Теорема 1, количественная половина.** При тех же посылках
+полная квадратичная ошибка квантования тернарного квантователя на
+образе Адамара не превосходит `d · (s/2)²` с `d = 2^k`: чистое
+округление на полшага, без члена насыщения. -/
 theorem hadamard_quant_error_le_of_l2_bound {k : ℕ} (s μ : ℝ)
     (x : (Fin k → ZMod 2) → ℝ) (hs : 0 < s) (hμ0 : 0 ≤ μ) (hμ : μ ≤ 1)
     (hl2 : Real.sqrt (∑ i, x i * x i) ≤ s * Real.sqrt ((2 : ℝ) ^ k))
@@ -101,10 +101,10 @@ theorem hadamard_quant_error_le_of_l2_bound {k : ℕ} (s μ : ℝ)
   rw [h1] at h2
   simpa using h2
 
-/-! ## The generic helper -/
+/-! ## Общий вспомогательный результат -/
 
-/-- If every coordinate is in ternary range, the saturation tail is
-zero (standalone extraction; used by the penalty reduction). -/
+/-- Если каждая координата лежит в тернарном диапазоне, хвост насыщения
+равен нулю (отдельно выделенное утверждение; используется редукцией штрафа). -/
 theorem satTail_eq_zero_of_forall_ternInRange {n : ℕ} (s : ℝ) (w : Fin n → ℝ)
     (hall : ∀ i, ternInRange s (w i)) : satTail s w = 0 := by
   unfold satTail
@@ -112,15 +112,15 @@ theorem satTail_eq_zero_of_forall_ternInRange {n : ℕ} (s : ℝ) (w : Fin n →
   intro i hi
   exact absurd (hall i) (Finset.mem_filter.mp hi).2
 
-/-! ## Negative example: no universal incoherence -/
+/-! ## Отрицательный пример: универсальной некогерентности нет -/
 
-/-- **Pinned counterexample (universality denial).** The Hadamard
-matrix does NOT universally suppress the ∞-norm: for `k = 1`, the
-constant vector `x = (2, 2)` has first transform coordinate
-`4/√2 = 2√2 ≈ 2.83` while `‖x‖₂ = 2√2`, i.e. `‖Hx‖∞ = ‖x‖₂`
-(effective μ = √d = √2 > 1). At ternary scale `s = 1` the coordinate
-`2√2 > 3/2` saturates: `¬ternInRange 1 (H x 0)`, so without the
-μ/l² premises the saturation tail is nonzero. -/
+/-- **Закреплённый контрпример (отрицание универсальности).** Матрица
+Адамара НЕ подавляет универсально ∞-норму: при `k = 1` у
+постоянного вектора `x = (2, 2)` первая координата преобразования
+`4/√2 = 2√2 ≈ 2.83`, тогда как `‖x‖₂ = 2√2`, т.е. `‖Hx‖∞ = ‖x‖₂`
+(эффективное μ = √d = √2 > 1). При тернарном масштабе `s = 1` координата
+`2√2 > 3/2` насыщается: `¬ternInRange 1 (H x 0)`, поэтому без посылок
+μ/l² хвост насыщения ненулевой. -/
 theorem hadamard_not_universally_incoherent : ¬ ternInRange 1
     ((hadamardOrthonormal 1 *ᵥ (fun _ : Fin 1 → ZMod 2 => (2 : ℝ)))
       (fun _ => (0 : ZMod 2))) := by
@@ -140,9 +140,9 @@ theorem hadamard_not_universally_incoherent : ¬ ternInRange 1
   rw [hval, habs]
   exact not_le.mpr hgt
 
-/-! ## Theorem 2: logits invariance and the penalty reduction -/
+/-! ## Теорема 2: инвариантность логитов и редукция штрафа -/
 
-/-- The orthonormal Sylvester matrix is symmetric: `Hᵀ = H`. -/
+/-- Ортонормальная матрица Сильвестра симметрична: `Hᵀ = H`. -/
 theorem hadamardOrthonormal_transpose (k : ℕ) :
     (hadamardOrthonormal k)ᵀ = hadamardOrthonormal k := by
   unfold hadamardOrthonormal hadamardReal
@@ -151,13 +151,13 @@ theorem hadamardOrthonormal_transpose (k : ℕ) :
     Matrix.map_apply, sylvester_apply]
   rw [congrArg chi2 (Finset.sum_congr rfl fun l _ => mul_comm (j l) (i l))]
 
-/-- **Theorem 2, part (a): logits are invariant pre-quantization.**
-For any weight matrix `W`, pre-multiplying the input by the
-orthonormal `H` and post-compensating the weights (`W·Hᵀ`) leaves
-every logit unchanged: `(W·Hᵀ) *ᵥ (H *ᵥ x) = W *ᵥ x`. This is pure
-matrix associativity plus `Hᵀ·H = 1` (symmetry + orthonormality);
-no quantization has happened yet — after quantization of `H x` the
-identity is approximate, governed by Theorem 1's error bound. -/
+/-- **Теорема 2, часть (a): логиты инвариантны до квантования.**
+Для любой матрицы весов `W` умножение входа слева на
+ортонормальную `H` и последующая компенсация весов (`W·Hᵀ`) оставляет
+каждый логит неизменным: `(W·Hᵀ) *ᵥ (H *ᵥ x) = W *ᵥ x`. Это чистая
+ассоциативность матриц плюс `Hᵀ·H = 1` (симметрия + ортонормальность);
+квантования ещё не было — после квантования `H x` тождество
+становится приближённым, с оценкой ошибки из теоремы 1. -/
 theorem hadamard_logits_invariance_mulVec {k : ℕ} {m : Type} [Fintype m]
     (W : Matrix m (Fin k → ZMod 2) ℝ)
     (x : (Fin k → ZMod 2) → ℝ) :
@@ -174,11 +174,11 @@ theorem hadamard_logits_invariance_mulVec {k : ℕ} {m : Type} [Fintype m]
     exact h2
   rw [hassoc, Matrix.mul_assoc W, hHT, Matrix.mul_one]
 
-/-- **Theorem 2, part (b): the penalty reduction.** If every raw block
-weight is in ternary range at the block's dyadic level, the saturation
-tail inside `groupStructuralPenalty` vanishes, and the certified local
-objective `blockPenalty` (the min of the observed and structural
-branches) is at most the pure in-range rounding term
+/-- **Теорема 2, часть (b): редукция штрафа.** Если каждый сырой вес
+блока лежит в тернарном диапазоне на диадическом уровне блока, хвост
+насыщения внутри `groupStructuralPenalty` исчезает, а сертифицированный
+локальный функционал `blockPenalty` (минимум наблюдаемой и структурной
+ветвей) не превосходит чистый член округления в диапазоне
 `2 · featureAbsSum X · √5 · lvl / 2`. -/
 theorem blockPenalty_le_of_all_ternInRange {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -206,13 +206,13 @@ theorem blockPenalty_le_of_all_ternInRange {G : ℕ} {V : Type} [Fintype V]
   rw [hred]
   exact min_le_right _ _
 
-/-- **Theorem 2 (combined bridge).** Under the Theorem-1 premises on a
-source `x` (dimension `2^kk`, scale `s = dyadicLevel k`), a block whose
-raw weights are the Hadamard image of `x` has every weight
-ternary-in-range (Theorem 1 pointwise), so the certified local
-objective collapses to the pure rounding bound — while logits computed
-with the compensated weights `W·Hᵀ` on `H x` equal the original `W *ᵥ x`
-exactly, pre-quantization. -/
+/-- **Теорема 2 (объединённый мост).** При посылках теоремы 1 для
+источника `x` (размерность `2^kk`, масштаб `s = dyadicLevel k`) блок, сырые
+веса которого являются образом Адамара `x`, имеет каждый вес
+в тернарном диапазоне (теорема 1 поточечно), поэтому сертифицированный
+локальный функционал сводится к чистой оценке округления, а логиты,
+вычисленные с компенсированными весами `W·Hᵀ` на `H x`, равны исходным `W *ᵥ x`
+точно, до квантования. -/
 theorem hadamard_ce_blockPenalty_reduction {kk G : ℕ} {V : Type} [Fintype V]
     (μ : ℝ) (x : (Fin kk → ZMod 2) → ℝ) (hμ0 : 0 ≤ μ) (hμ : μ ≤ 1)
     (k : DyadicScaleCode)

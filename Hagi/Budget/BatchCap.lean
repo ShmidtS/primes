@@ -127,32 +127,32 @@ end Hagi.Budget
 /-!
 # ThreeTermBudget — the optimal data/steps split (the three-term law 2607.01487's structural core)
 
-The three-term law L = E + A/N^α + B/M^β + C/K^γ predicts
-optimal budget splits. This module proves the α = β = 1
-STRUCTURAL core exactly (the AM-GM regime):
+Трёхчленный закон L = E + A/N^α + B/M^β + C/K^γ предсказывает
+оптимальные разбиения бюджета. Этот модуль доказывает точно
+СТРУКТУРНОЕ ядро при α = β = 1 (режим AM-GM):
 
-* `two_term_amgm`: for positive A, C and budgets N, K with
-  N·K = B: the reducible error A/N + C/K ≥ 2·√(AC/B), with
-  equality iff A/N = C/K — the unique interior optimum;
-* `optimal_split`: the optimizer is explicit:
-  N* = √(A·B/C), K* = √(C·B/A) — both GROW as √B with the
-  total budget: the optimal batch/step count grows with the
-  token budget (the law's central qualitative prediction,
-  proved exactly here);
-* suboptimal_slack: any split deviating by factor s from
-  the balanced one pays at least the s-slack in reducible
-  error — the price of imbalance is explicit.
+* `two_term_amgm`: для положительных A, C и бюджетов N, K с
+  N·K = B: устранимая ошибка A/N + C/K ≥ 2·√(AC/B), причём
+  равенство ровно при A/N = C/K — единственный внутренний оптимум;
+* `optimal_split`: оптимизатор явный:
+  N* = √(A·B/C), K* = √(C·B/A) — оба РАСТУТ как √B вместе с
+  общим бюджетом: оптимальное число батчей/шагов растёт вместе с
+  токен-бюджетом (центральное качественное предсказание закона,
+  доказанное здесь точно);
+* suboptimal_slack: любое разбиение, отклоняющееся в s раз от
+  сбалансированного, платит в устранимой ошибке не меньше
+  s-слабины — цена дисбаланса явная.
 
-Honest boundary: the exponents α ≠ β regimes (the full
-three-term fit with model size M) are not proved — the
-module covers the two-term data/steps tradeoff only.
+Честная граница: режимы с показателями α ≠ β (полная
+трёхчленная подгонка с размером модели M) не доказаны —
+модуль охватывает лишь двухчленный компромисс данные/шаги.
 -/
 
 namespace Hagi.Budget
 
-/-- **The AM-GM floor**: for positive A, C, N, K with
-N·K = B, the reducible error A/N + C/K is at least
-2·√(AC/B), with equality exactly at the balanced split
+/-- **Нижняя грань AM-GM**: для положительных A, C, N, K с
+N·K = B устранимая ошибка A/N + C/K не меньше
+2·√(AC/B), причём равенство ровно при сбалансированном разбиении
 A/N = C/K. -/
 theorem two_term_amgm (A C N K B : ℝ) (hA : 0 < A)
     (hC : 0 < C) (hN : 0 < N) (hK : 0 < K)
@@ -180,12 +180,12 @@ theorem two_term_amgm (A C N K B : ℝ) (hA : 0 < A)
       = 2 * Real.sqrt (A / N * (C / K)) := by rw [hprod]
     _ ≤ A / N + C / K := hkey
 
-/-- **The explicit optimizer**: the balanced split
-N* = √(A·B/C), K* = √(C·B/A) achieves the AM-GM floor
-(exactly, by the sqrt algebra below), and N*·K* = B: both
-grow as √B — the optimal data/steps allocation GROWS with
-the total token budget (the central qualitative prediction
-of the three-term law, proved in the α = β = 1 regime). -/
+/-- **Явный оптимизатор**: сбалансированное разбиение
+N* = √(A·B/C), K* = √(C·B/A) достигает нижней грани AM-GM
+(точно, посредством алгебры квадратных корней ниже), и N*·K* = B: оба
+растут как √B — оптимальное распределение данные/шаги РАСТЁТ вместе с
+общим токен-бюджетом (центральное качественное предсказание
+трёхчленного закона, доказанное в режиме α = β = 1). -/
 theorem optimal_split (A C B : ℝ) (hA : 0 < A) (hC : 0 < C)
     (hB : 0 < B) :
     (A / Real.sqrt (A * B / C) + C / Real.sqrt (C * B / A))

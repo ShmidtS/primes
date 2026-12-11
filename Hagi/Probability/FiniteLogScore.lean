@@ -9,22 +9,22 @@ import Hagi.Probability.FiniteBayes
 /-!
 # FiniteLogScore
 
-Canonical finite categorical log-score family.
-Sections merged here (namespaces and FQNs preserved, module files
-removed):
+Каноническое семейство конечных категориальных log-score.
+Секции слиты сюда (пространства имён и полные имена сохранены, файлы модулей
+удалены):
 
-- `Hagi.Probability.FiniteLogScore` — support-aware finite categorical
-  log score;
-- `Hagi.Probability.FiniteJointLogScore` — joint/left-marginal chain
-  decompositions.
+- `Hagi.Probability.FiniteLogScore` — конечный категориальный log score,
+  учитывающий носитель;
+- `Hagi.Probability.FiniteJointLogScore` — разложения цепочки
+  совместных/левых маргиналов.
 -/
 
 /-!
-Support-aware finite categorical log score.
+Конечный категориальный log score, учитывающий носитель.
 
-The coordinate argument adapts `Hagi.Prelude.kl_nonneg_of_nonneg` and the
-strict/nonstrict bounds from `Mathlib.Analysis.SpecialFunctions.Log.Basic`.
-No support-indexed loss definition is introduced.
+Координатный аргумент адаптирует `Hagi.Prelude.kl_nonneg_of_nonneg` и
+строгие/нестрогие оценки из `Mathlib.Analysis.SpecialFunctions.Log.Basic`.
+Определение loss, индексированное носителем, не вводится.
 -/
 
 set_option relaxedAutoImplicit false
@@ -93,7 +93,7 @@ private theorem support_subset_iff_toReal_pos {X : Type*} (p q : PMF X) :
     have hqx : 0 < (q x).toReal := h x hpx
     exact (q.apply_pos_iff x).mp (ENNReal.toReal_pos_iff.mp hqx).1
 
-/-- KL is excess cross-entropy over self-CE on the support-aware domain. -/
+/-- KL — избыток перекрёстной энтропии над self-CE на домене, учитывающем носитель. -/
 theorem klDef_eq_ceDef_sub_of_support
     (p q : X → ℝ)
     (hp : ∀ x, 0 ≤ p x)
@@ -110,7 +110,7 @@ theorem klDef_eq_ceDef_sub_of_support
     rw [Real.log_div (ne_of_gt hpx) (ne_of_gt (hpq x hpx))]
     ring
 
-/-- Support-aware Gibbs nonnegativity, including target-zero cells. -/
+/-- Неотрицательность Гиббса с учётом носителя, включая ячейки с нулевой целью. -/
 theorem klDef_nonneg_of_support
     (p q : X → ℝ)
     (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x)
@@ -131,7 +131,7 @@ theorem klDef_nonneg_of_support
   rw [hsum_id] at hsum_nonneg
   exact hsum_nonneg
 
-/-- On normalized support-aware vectors, zero KL forces full equality. -/
+/-- На нормированных векторах с учётом носителя нулевой KL влечёт полное равенство. -/
 theorem klDef_eq_zero_iff_of_support
     (p q : X → ℝ)
     (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x)
@@ -164,7 +164,7 @@ theorem klDef_eq_zero_iff_of_support
     · simp [hx]
     · rw [div_self hx, Real.log_one, mul_zero]
 
-/-- Self-CE minimizes CE over normalized candidates covering the target support. -/
+/-- Self-CE минимизирует CE по нормированным кандидатам, покрывающим носитель цели. -/
 theorem ceDef_self_le_of_support
     (p q : X → ℝ)
     (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x)
@@ -175,7 +175,7 @@ theorem ceDef_self_le_of_support
   have hnonneg := klDef_nonneg_of_support p q hp hq hsum_p hsum_q hpq
   linarith
 
-/-- The support-aware normalized CE minimizer is unique. -/
+/-- Нормированный минимизатор CE с учётом носителя единственен. -/
 theorem ceDef_eq_self_iff_of_support
     (p q : X → ℝ)
     (hp : ∀ x, 0 ≤ p x) (hq : ∀ x, 0 ≤ q x)
@@ -191,7 +191,7 @@ theorem ceDef_eq_self_iff_of_support
     subst q
     rfl
 
-/-- Arbitrary finite-PMF self-CE lower bound under support inclusion. -/
+/-- Нижняя оценка self-CE для произвольного конечного PMF при вложенности носителей. -/
 theorem fromPMF_ceDef_self_le
     {X : Type} [Fintype X] (p q : PMF X)
     (hpq : p.support ⊆ q.support) :
@@ -204,7 +204,7 @@ theorem fromPMF_ceDef_self_le
     (Hagi.Probability.fromPMF_sum p) (Hagi.Probability.fromPMF_sum q)
     ((support_subset_iff_toReal_pos p q).mp hpq)
 
-/-- Support inclusion makes the arbitrary finite-PMF CE minimizer unique. -/
+/-- Вложенность носителей делает минимизатор CE для произвольного конечного PMF единственным. -/
 theorem fromPMF_ceDef_eq_self_iff
     {X : Type} [Fintype X] (p q : PMF X)
     (hpq : p.support ⊆ q.support) :
@@ -230,7 +230,7 @@ theorem fromPMF_ceDef_eq_self_iff
     subst q
     rfl
 
-/-- The exact posterior minimizes CE among support-covering finite PMFs. -/
+/-- Точный апостериорный закон минимизирует CE среди конечных PMF, покрывающих носитель. -/
 theorem posterior_ceDef_self_le
     {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
@@ -243,7 +243,7 @@ theorem posterior_ceDef_self_le
       (Hagi.Probability.fromPMF q) := by
   exact fromPMF_ceDef_self_le (posterior p₀ K y hobs) q hpq
 
-/-- The exact posterior is the unique support-aware finite-PMF CE minimizer. -/
+/-- Точный апостериорный закон — единственный минимизатор CE конечного PMF с учётом носителя. -/
 theorem posterior_ceDef_eq_self_iff
     {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
@@ -260,12 +260,12 @@ theorem posterior_ceDef_eq_self_iff
 end Hagi.Probability.FiniteLogScore
 
 /-!
-Support-aware finite conditional cross-entropy and KL chain rules.
+Конечная условная перекрёстная энтропия и правила цепочки KL с учётом носителя.
 
-Zero-mass rows use the zero function as a totalization policy; they are not
-asserted to be conditional probability laws.  The guarded logarithm splitting
-and Fubini algebra adapt `Hagi.Probability.EntropyConvexity.entropy_chain`;
-the old positive-only theorem is not imported or applied.
+Строки с нулевой массой используют нулевую функцию как политику тотализации;
+не утверждается, что они являются условными законами распределения.  Разделение
+логарифма под гардом и алгебра Фубини адаптируют `Hagi.Probability.EntropyConvexity.entropy_chain`;
+старая теорема только для положительных не импортируется и не применяется.
 -/
 
 set_option relaxedAutoImplicit false
@@ -275,12 +275,12 @@ namespace Hagi.Probability.FiniteJointLogScore
 open Hagi.Prelude
 open scoped BigOperators
 
-/-- First-coordinate marginal of a finite real joint vector. -/
+/-- Маргинал по первой координате конечного действительного совместного вектора. -/
 def leftMarginal {X Y : Type*} [Fintype Y]
     (p : X × Y → ℝ) : X → ℝ :=
   fun x => ∑ y, p (x, y)
 
-/-- Conditional row on positive first-coordinate mass, zero otherwise. -/
+/-- Условная строка при положительной массе первой координенты, иначе нуль. -/
 noncomputable def conditionalRow {X Y : Type*} [Fintype Y]
     (p : X × Y → ℝ) (x : X) : Y → ℝ :=
   if 0 < leftMarginal p x then
@@ -395,7 +395,7 @@ private theorem klDef_self {X : Type*} [Fintype X] (p : X → ℝ) :
   · simp [hx]
   · rw [div_self hx, Real.log_one, mul_zero]
 
-/-- Conditional CE chain, without global normalization assumptions. -/
+/-- Цепочка условной CE без предположений глобальной нормировки. -/
 theorem ceDef_chain {X Y : Type*} [Fintype X] [Fintype Y]
     (p q : X × Y → ℝ)
     (hp : ∀ z, 0 ≤ p z)
@@ -442,7 +442,7 @@ theorem ceDef_chain {X Y : Type*} [Fintype X] [Fintype Y]
         ∑ x, leftMarginal p x *
           ceDef (conditionalRow p x) (conditionalRow q x) := rfl
 
-/-- Conditional KL chain, obtained from the joint, marginal, and row CE gaps. -/
+/-- Цепочка условной KL, полученная из разностей CE: совместной, маргинальной и строковой. -/
 theorem klDef_chain {X Y : Type*} [Fintype X] [Fintype Y]
     (p q : X × Y → ℝ)
     (hp : ∀ z, 0 ≤ p z)
@@ -467,8 +467,8 @@ theorem klDef_chain {X Y : Type*} [Fintype X] [Fintype Y]
   simp only [mul_sub, Finset.sum_sub_distrib]
   ring
 
-/-- With equal first marginals, exact CE agreement is precisely agreement of
-all conditionals on positive target rows. -/
+/-- При равных первых маргиналах точное совпадение CE — в точности совпадение
+всех условных распределений на положительных строках цели. -/
 theorem ceDef_eq_self_iff_conditionalRow_eq_of_leftMarginal_eq
     {X Y : Type*} [Fintype X] [Fintype Y]
     (p q : X × Y → ℝ)

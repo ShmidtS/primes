@@ -284,25 +284,25 @@ variable {d : ℕ}
 open scoped Matrix
 open Finset
 
-/-! ## Bilinear quadratic drift
+/-! ## Билинейный квадратичный дрейф
 
-For bilinear (`A @ B`-shaped) adapter steps the SafeQP linear
-acceptance `⟪g, d⟫ ≥ −tol` is insufficient: the Frobenius energy
-of a bilinear step expands EXACTLY with a genuine quadratic term
-(attained at `L = 2`), so the second-order-aware acceptance
-`(L/2)·η²·‖d‖² − eps ≤ η·⟪g, d⟫` of
-`safeqp_second_order_acceptance` is the honest form. The
-preconditioner metric `(I + γΣ_old)⁻¹` enters as premise-form:
-a PSD-factored direction `d = (QᵀQ) *ᵥ g` is conflict-free
+Для билинейных (вида `A @ B`) шагов адаптера линейное принятие SafeQP
+`⟪g, d⟫ ≥ −tol` недостаточно: фробениусова энергия
+билинейного шага расширяется ТОЧНО с настоящим квадратичным членом
+(достигается при `L = 2`), поэтому учитывающее второй порядок принятие
+`(L/2)·η²·‖d‖² − eps ≤ η·⟪g, d⟫` из
+`safeqp_second_order_acceptance` — честная форма. Метрика
+предобусловливателя `(I + γΣ_old)⁻¹` входит в форме посылки:
+направление с PSD-разложением `d = (QᵀQ) *ᵥ g` бесконфликтно
 (`safeqp_precond_conflict_free`). -/
 
 open Finset
 
-/-- Frobenius inner product (entrywise). -/
+/-- Скалярное произведение Фробениуса (покоординатно). -/
 def frobInner (M W : Matrix (Fin d) (Fin d) ℝ) : ℝ :=
   ∑ i, ∑ j, M i j * W i j
 
-/-- Sum-of-three split for double sums. -/
+/-- Разбиение суммы трёх слагаемых для двойных сумм. -/
 theorem sum_three_split (F G H : Fin d → Fin d → ℝ) :
     (∑ i, (∑ j, (F i j + G i j + H i j)))
       = (∑ i, (∑ j, F i j)) + (∑ i, (∑ j, G i j))
@@ -314,10 +314,10 @@ theorem sum_three_split (F G H : Fin d → Fin d → ℝ) :
   rw [Finset.sum_congr rfl (fun i _ => hin i), Finset.sum_add_distrib,
     Finset.sum_add_distrib]
 
-/-- EXACT bilinear drift: for a bilinear adapter step
-`M ↦ M + η • W` the Frobenius energy expands EXACTLY — the
-quadratic term `(L/2)·η²·‖d‖²` is attained with `L = 2`, not
-merely an upper bound. -/
+/-- ТОЧНЫЙ билинейный дрейф: для билинейного шага адаптера
+`M ↦ M + η • W` фробениусова энергия расширяется ТОЧНО —
+квадратичный член `(L/2)·η²·‖d‖²` достигается при `L = 2`, а не
+является лишь верхней оценкой. -/
 theorem frobSq_add_smul (M W : Matrix (Fin d) (Fin d) ℝ) (η : ℝ) :
     Hagi.Core.frobSq (M + η • W)
       = Hagi.Core.frobSq M + 2 * η * frobInner M W
@@ -346,11 +346,11 @@ theorem frobSq_smul (W : Matrix (Fin d) (Fin d) ℝ) (η : ℝ) :
     Hagi.Core.frobSq (η • W) = η ^ 2 * Hagi.Core.frobSq W :=
   Hagi.Core.frobSq_smul W η
 
-/-- Insufficiency witness for the linear-only test: for every `tol ≥ 0` and every
-nonzero bilinear direction `W` there is a step size `η` at which
-the EXACT quadratic drift exceeds `tol` even though the linear
-term is identically zero (so the linear-only acceptance test
-passes for every tolerance). -/
+/-- Свидетель недостаточности чисто линейного теста: для каждого `tol ≥ 0` и каждого
+ненулевого билинейного направления `W` есть размер шага `η`, при котором
+ТОЧНЫЙ квадратичный дрейф превышает `tol`, хотя линейный
+член тождественно равен нулю (поэтому чисто линейный тест принятия
+проходит при любой толерантности). -/
 theorem safeqp_linear_test_insufficient (tol : ℝ) (htol : 0 ≤ tol)
     (W : Matrix (Fin d) (Fin d) ℝ) (hW : 0 < Hagi.Core.frobSq W) :
     ∃ η : ℝ, tol < Hagi.Core.frobSq (η • W)
@@ -365,18 +365,18 @@ theorem safeqp_linear_test_insufficient (tol : ℝ) (htol : 0 ≤ tol)
     div_mul_cancel₀ _ (ne_of_gt hW)]
   linarith
 
-/-- The second-order-aware acceptance premise (the honest bilinear
-descent certificate): with the descent-lemma bound and the
-quadratic-aware acceptance `(L/2)·η²·‖d‖² − eps ≤ η·⟪g, d⟫`, the
-loss increase is at most `eps` — the form the bilinear case
-NEEDS (the linear-only test cannot supply the acceptance side). -/
+/-- Посылка принятия с учётом второго порядка (честный билинейный
+сертификат спуска): при оценке леммы спуска и учитывающем
+квадратичный член принятии `(L/2)·η²·‖d‖² − eps ≤ η·⟪g, d⟫`
+рост loss не более `eps` — форма, которая НУЖНА
+билинейному случаю (чисто линейный тест не может дать сторону принятия). -/
 theorem safeqp_second_order_acceptance (inner eps L dnorm eta dL : ℝ)
     (h_lipline : dL ≤ -eta * inner + L * eta * eta * dnorm / 2)
     (hacc : L * eta * eta * dnorm / 2 - eps ≤ eta * inner) :
     dL ≤ eps := by linarith
 
-/-- Preconditioner-metric premise-form (`(I + γΣ_old)⁻¹`):
-a PSD-preconditioned direction `d = (QᵀQ) *ᵥ g` is conflict-free
+/-- Форма посылки метрики предобусловливателя (`(I + γΣ_old)⁻¹`):
+направление с PSD-предобусловливанием `d = (QᵀQ) *ᵥ g` бесконфликтно
 — `⟪g, d⟫ = ‖Q *ᵥ g‖² ≥ 0`. -/
 theorem safeqp_precond_conflict_free {n : ℕ}
     (Q : Matrix (Fin n) (Fin n) ℝ) (g : Fin n → ℝ) :

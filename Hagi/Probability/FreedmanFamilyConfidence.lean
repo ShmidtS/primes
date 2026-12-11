@@ -10,11 +10,11 @@ import Hagi.Probability.FreedmanAdaptive
 
 
 /-!
-# Fixed-terminal Freedman confidence for a fixed finite family
+# Доверительная оценка Фридмана с фиксированным терминалом для фиксированного конечного семейства
 
-The probability input is the existing finite Markov history law.  The two-sided
-fixed-terminal tail is obtained from `history_additive_freedman` at `k = T` on
-`g` and `-g`; the family estimate is one union bound over a pre-fixed finset.
+Вероятностный вход — существующий конечный закон марковской истории. Двусторонний
+хвост с фиксированным терминалом получается из `history_additive_freedman` при `k = T`
+для `g` и `-g`; оценка семейства — одна оценка объединения по заранее фиксированному finset.
 -/
 
 set_option relaxedAutoImplicit false
@@ -145,8 +145,8 @@ private theorem pmfMean_compl_indicator_lower_bound
   rw [heq]
   linarith
 
-/-- Simultaneous fixed-terminal two-sided Freedman confidence for a pre-fixed
-finite family on the existing finite Markov history law. -/
+/-- Одновременная двусторонняя доверительная оценка Фридмана с фиксированным терминалом
+для заранее фиксированного конечного семейства и существующего конечного закона истории Маркова. -/
 theorem finite_family_freedman_confidence
     {α ι : Type*} [Fintype α]
     (initial : PMF α) (K : ℕ → α → PMF α) (T : ℕ)
@@ -220,8 +220,8 @@ theorem finite_family_freedman_confidence
   · have _hgood := (hcompl ω).mpr hbad
     rfl
 
-/-- On the simultaneous good event, the two selected counter guards transfer
-an observed gap to the corresponding conditional-risk gap with loss `2 * r`. -/
+/-- На одновременном хорошем событии два выбранных счётчика-гварда переносят
+наблюдаемый зазор в соответствующий зазор условного риска с потерей `2 * r`. -/
 theorem finite_family_selected_conditional_gap_of_good
     {α ι : Type*} [Fintype α]
     (K : ℕ → α → PMF α) (T : ℕ)
@@ -255,8 +255,8 @@ theorem finite_family_selected_conditional_gap_of_good
   rw [hcenter (σ ω)] at hσc
   linarith
 
-/-- A strict observed baseline-minus-selected gap gives a strictly positive
-conditional-risk gap on the existing simultaneous Good event. -/
+/-- Строго положительная наблюдаемая разность «база минус выбранное» даёт строго
+положительный зазор условного риска на существующем одновременном событии Good. -/
 theorem finite_family_selected_conditional_gap_pos_of_good
     {α ι : Type*} [Fintype α]
     (K : ℕ → α → PMF α) (T : ℕ)

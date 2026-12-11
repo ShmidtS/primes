@@ -26,7 +26,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetIdentity
 
-Budgeted batch CE feasibility problems, identity fixture, and the identity minimum-norm step.
+Задачи выполнимости батчевого CE с бюджетом, стенд тождества и шаг минимальной нормы.
 -/
 
 set_option relaxedAutoImplicit false
@@ -38,13 +38,13 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- The same two identical-feature, identical-label samples form a concrete
-nonvacuous acceptance probe for the budgeted Pareto guard. -/
+/-- Те же два образца с одинаковыми признаками и метками образуют конкретный
+непустой пробный тест принятия для гейта Парето с бюджетом. -/
 noncomputable def identityParetoBatchStep : TrainState 2 0 0 0 0 :=
   budgetedParetoBatchTrainStep mixedFeatures sameZeroLabels
     identityInitialState (1 / 2) (1 / 4) none
 
-/-- Every initial sample has CE `log 2` in the concrete same-label batch. -/
+/-- Каждый начальный образец имеет CE `log 2` в конкретном батче с одинаковыми метками. -/
 theorem batchSampleCE_sameZero_initial (b : Fin 2) :
     batchSampleCE mixedFeatures sameZeroLabels b identityInitialState =
       Real.log 2 := by
@@ -52,8 +52,8 @@ theorem batchSampleCE_sameZero_initial (b : Fin 2) :
   simpa [batchSampleCE, mixedFeatures, sameZeroLabels, hzero] using
     (identity_CE_zero_parameters (0 : Fin 2))
 
-/-- The pointwise guard accepts this concrete transition; it genuinely calls
-the existing canonical batch update rather than merely assigning budgets. -/
+/-- Поточечный гейт принимает этот конкретный переход; он действительно вызывает
+существующее каноническое обновление батча, а не просто назначает бюджеты. -/
 theorem identityParetoBatchStep_eq_batchTrainStep :
     identityParetoBatchStep = batchTrainStep mixedFeatures sameZeroLabels
       identityInitialState (1 / 2) (1 / 4) none := by
@@ -79,16 +79,16 @@ theorem identityParetoBatchStep_eq_batchTrainStep :
       dsimp [mixedFeatures, sameZeroLabels] at * <;>
       linarith only [hmean]
 
-/-- Two generic control successors: identity and the guarded transition
-for a training input computed from the current state. -/
+/-- Два родовых последователя управления: тождество и охраняемый переход
+для входа обучения, вычисленного из текущего состояния. -/
 noncomputable def guardedBatchParetoStepFun
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
     (action : Fin 2) (S : TrainState n a r c k) : TrainState n a r c k :=
   if action = 1 then guardedBatchTrainStep X y inputFor S else S
 
-/-- Both generic controller actions non-increase actual supplied-batch
-mean CE, using the proved guard for the update and equality for identity. -/
+/-- Оба родовых действия контроллера не увеличивают фактический средний CE
+заданного батча: для обновления — доказанный гейт, для тождества — равенство. -/
 theorem batchCEObjective_guardedBatchParetoStepFun_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -101,8 +101,8 @@ theorem batchCEObjective_guardedBatchParetoStepFun_le
       (batchCEObjective_guardedBatchTrainStep_le X y inputFor S)
   · simp [guardedBatchParetoStepFun, h]
 
-/-- The generic finite-batch Pareto controller. Operation indices remain
-logical model units, not physical execution measurements. -/
+/-- Родовой контроллер Парето конечного батча. Индексы операций остаются
+логическими модельными единицами, а не измерениями физического выполнения. -/
 noncomputable def guardedBatchParetoProblem
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) :
@@ -115,8 +115,8 @@ noncomputable def guardedBatchParetoProblem
     batchCEObjective X y (guardedBatchParetoStepFun X y inputFor action S) ≤
       batchCEObjective X y S
 
-/-- Every generic action is proved safe; no blanket proposition decision
-procedure or external safety assertion is introduced. -/
+/-- Каждое родовое действие доказанно безопасно; никакой общей процедуры решения
+высказываний или внешнего утверждения безопасности не вводится. -/
 noncomputable instance guardedBatchParetoProblemSafeDecidable
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) :
@@ -125,7 +125,7 @@ noncomputable instance guardedBatchParetoProblemSafeDecidable
   fun action => isTrue
     (batchCEObjective_guardedBatchParetoStepFun_le X y inputFor action)
 
-/-- The generic controller value is exactly negative actual mean CE. -/
+/-- Значение родового контроллера — в точности отрицательный фактический средний CE. -/
 @[simp] theorem guardedBatchParetoProblem_value
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -150,7 +150,7 @@ noncomputable instance guardedBatchParetoProblemSafeDecidable
 
 open Hagi.Unified.ParetoExecution
 
-/-- The generic stay action is feasible under every logical cap pair. -/
+/-- Действие пребывания родового контроллера допустимо при любой паре логических лимитов. -/
 theorem guardedBatchPareto_stay_feasible
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (M C : ℕ) :
@@ -162,8 +162,8 @@ theorem guardedBatchPareto_stay_feasible
   · simp [guardedBatchParetoProblem]
   · simp [guardedBatchParetoProblem]
 
-/-- Generic update feasibility is exactly one memory unit and at most `B`
-logical operation units. -/
+/-- Допустимость обновления — в точности одна единица памяти и не более `B`
+логических единиц операций. -/
 theorem guardedBatchPareto_one_feasible_iff
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c) (M C : ℕ) :
@@ -181,8 +181,8 @@ theorem guardedBatchPareto_one_feasible_iff
     · simpa [guardedBatchParetoProblem] using hM
     · simpa [guardedBatchParetoProblem] using hC
 
-/-- The thin minimum-norm specialization of the generic finite-batch Pareto
-problem.  The only change is the current-state training input generator. -/
+/-- Тонкая специализация минимальной нормы родовой задачи Парето конечного батча.
+Единственное изменение — генератор входа обучения в текущем состоянии. -/
 noncomputable def minimumNormBatchParetoProblem
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -190,8 +190,8 @@ noncomputable def minimumNormBatchParetoProblem
   guardedBatchParetoProblem X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
 
-/-- Safety of both minimum-norm controller actions is inherited from the
-generic proof, not from a duplicated proposition decision procedure. -/
+/-- Безопасность обоих действий контроллера минимальной нормы наследуется от
+родового доказательства, а не от дублированной процедуры решения высказываний. -/
 noncomputable instance minimumNormBatchParetoProblemSafeDecidable
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -200,8 +200,8 @@ noncomputable instance minimumNormBatchParetoProblemSafeDecidable
   guardedBatchParetoProblemSafeDecidable X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write)
 
-/-- Minimum-norm controller value is the negative of actual supplied-batch
-mean CE. -/
+/-- Значение контроллера минимальной нормы — отрицательный фактический средний CE
+заданного батча. -/
 @[simp] theorem minimumNormBatchParetoProblem_value
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -211,7 +211,7 @@ mean CE. -/
   guardedBatchParetoProblem_value X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The minimum-norm controller value is nonpositive. -/
+/-- Значение контроллера минимальной нормы неположительно. -/
 theorem minimumNormBatchParetoProblem_value_nonpos
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -220,7 +220,7 @@ theorem minimumNormBatchParetoProblem_value_nonpos
   rw [minimumNormBatchParetoProblem_value]
   exact neg_nonpos.mpr (batchCEObjective_nonneg X y S)
 
-/-- Action zero preserves the state. -/
+/-- Действие ноль сохраняет состояние. -/
 @[simp] theorem minimumNormBatchParetoProblem_step_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -229,7 +229,7 @@ theorem minimumNormBatchParetoProblem_value_nonpos
   guardedBatchParetoProblem_step_zero X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- Action one runs the guarded minimum-norm batch step. -/
+/-- Действие один выполняет охраняемый шаг батча минимальной нормы. -/
 @[simp] theorem minimumNormBatchParetoProblem_step_one
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -239,7 +239,7 @@ theorem minimumNormBatchParetoProblem_value_nonpos
   guardedBatchParetoProblem_step_one X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The stay action is feasible under every logical resource cap pair. -/
+/-- Действие пребывания допустимо при любой паре логических лимитов ресурсов. -/
 theorem minimumNormBatchPareto_stay_feasible
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -248,8 +248,8 @@ theorem minimumNormBatchPareto_stay_feasible
   guardedBatchPareto_stay_feasible X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) M C
 
-/-- Update feasibility is exactly one memory unit and at most `B` logical
-operation units for the minimum-norm controller as well. -/
+/-- Допустимость обновления — в точности одна единица памяти и не более `B`
+логических единиц операций также для контроллера минимальной нормы. -/
 theorem minimumNormBatchPareto_one_feasible_iff
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -258,8 +258,8 @@ theorem minimumNormBatchPareto_one_feasible_iff
   guardedBatchPareto_one_feasible_iff X y
     (fun S => batchMinimumNormTrainInput X y S opCost opRisk write) M C
 
-/-- The reusable two-sample specialization of the generic finite-batch
-Pareto problem, using the explicit current-state segment input. -/
+/-- Повторно используемая специализация на двух образцах родовой задачи Парето
+конечного батча с явным входом-отрезком в текущем состоянии. -/
 noncomputable def pairMinimumNormBatchParetoProblem
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -267,8 +267,8 @@ noncomputable def pairMinimumNormBatchParetoProblem
   guardedBatchParetoProblem X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write)
 
-/-- Both pair-controller actions inherit generic safety; no new safety
-decider, resource model or trajectory is constructed. -/
+/-- Оба действия контроллера пары наследуют родовую безопасность; новый решатель
+безопасности, модель ресурсов или траектория не строятся. -/
 noncomputable instance pairMinimumNormBatchParetoProblemSafeDecidable
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -277,8 +277,8 @@ noncomputable instance pairMinimumNormBatchParetoProblemSafeDecidable
   guardedBatchParetoProblemSafeDecidable X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write)
 
-/-- The explicit pair controller is exactly the prior minimum-norm
-controller, by function extensionality of its current-state input. -/
+/-- Явный контроллер пары — в точности прежний контроллер минимальной нормы
+по функциональной экстенсиональности его входа в текущем состоянии. -/
 theorem pairMinimumNormBatchParetoProblem_eq_minimumNormBatchParetoProblem
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -292,7 +292,7 @@ theorem pairMinimumNormBatchParetoProblem_eq_minimumNormBatchParetoProblem
   exact batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput
     X y S opCost opRisk write
 
-/-- The pair-controller value is negative actual supplied-batch mean CE. -/
+/-- Значение контроллера пары — отрицательный фактический средний CE заданного батча. -/
 @[simp] theorem pairMinimumNormBatchParetoProblem_value
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -302,7 +302,7 @@ theorem pairMinimumNormBatchParetoProblem_eq_minimumNormBatchParetoProblem
   guardedBatchParetoProblem_value X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The pair-controller stay action is inherited unchanged. -/
+/-- Действие пребывания контроллера пары наследуется без изменений. -/
 @[simp] theorem pairMinimumNormBatchParetoProblem_step_zero
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -311,7 +311,7 @@ theorem pairMinimumNormBatchParetoProblem_eq_minimumNormBatchParetoProblem
   guardedBatchParetoProblem_step_zero X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The pair-controller update action is the guarded explicit pair step. -/
+/-- Действие обновления контроллера пары — охраняемый явный шаг пары. -/
 @[simp] theorem pairMinimumNormBatchParetoProblem_step_one
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -321,7 +321,7 @@ theorem pairMinimumNormBatchParetoProblem_eq_minimumNormBatchParetoProblem
   guardedBatchParetoProblem_step_one X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The pair controller's stay action is feasible under every cap pair. -/
+/-- Действие пребывания контроллера пары допустимо при любой паре лимитов. -/
 theorem pairMinimumNormBatchPareto_stay_feasible
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -330,8 +330,8 @@ theorem pairMinimumNormBatchPareto_stay_feasible
   guardedBatchPareto_stay_feasible X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) M C
 
-/-- Pair update feasibility retains the generic logical resource condition:
-one memory unit and at most two operation-index units. -/
+/-- Допустимость обновления пары сохраняет родовое логическое условие ресурсов:
+одна единица памяти и не более двух единиц индекса операций. -/
 theorem pairMinimumNormBatchPareto_one_feasible_iff
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -341,8 +341,8 @@ theorem pairMinimumNormBatchPareto_one_feasible_iff
   guardedBatchPareto_one_feasible_iff X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) M C
 
-/-- Two control successors: identity and the budget/pointwise-guarded batch
-transition with the same supplied optimizer, resource and optional write inputs. -/
+/-- Два последователя управления: тождество и переход батча под гейтом бюджета и
+поточечным гейтом с теми же входами оптимизатора, ресурсов и опциональной записи. -/
 noncomputable def batchParetoStepFun
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -350,8 +350,8 @@ noncomputable def batchParetoStepFun
   guardedBatchParetoStepFun X y
     (fun S => batchTrainInput X y S opCost opRisk write) action S
 
-/-- The finite-batch Pareto controller. Its model operation index is `B` per
-update action, not a count of physical FLOPs or estimator evaluations. -/
+/-- Контроллер Парето конечного батча. Его модельный индекс операций — `B` на
+действие обновления, а не число физических FLOPs или вычислений оценки. -/
 noncomputable def batchParetoProblem
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -366,8 +366,8 @@ noncomputable def batchParetoProblem
       (fun S => batchTrainInput X y S opCost opRisk write) action S) ≤
       batchCEObjective X y S
 
-/-- Both finite actions are decided by the proved batch CE guards, not by an
-unsubstantiated executable safety certificate. -/
+/-- Оба конечных действия решаются доказанными гейтами батчевого CE, а не
+необоснованным исполнимым сертификатом безопасности. -/
 noncomputable instance batchParetoProblemSafeDecidable
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -395,7 +395,7 @@ noncomputable instance batchParetoProblemSafeDecidable
 
 open Hagi.Unified.ParetoExecution
 
-/-- The stay action is feasible under every logical resource cap pair. -/
+/-- Действие пребывания допустимо при любой паре логических лимитов ресурсов. -/
 theorem batchPareto_stay_feasible
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -408,8 +408,8 @@ theorem batchPareto_stay_feasible
   · simp [batchParetoProblem]
   · simp [batchParetoProblem]
 
-/-- Update feasibility is exactly one memory index unit and at most `B`
-logical operation-index units. It does not measure physical execution. -/
+/-- Допустимость обновления — в точности одна единица индекса памяти и не более `B`
+логических единиц индекса операций. Физическое выполнение не измеряется. -/
 theorem batchPareto_one_feasible_iff
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (M C : ℕ) :
@@ -428,14 +428,14 @@ theorem batchPareto_one_feasible_iff
     · simpa [batchParetoProblem] using hM
     · simpa [batchParetoProblem] using hC
 
-/-- A singleton finite batch with the two-class identity feature map. -/
+/-- Конечный батч из одного образца с двухклассной тождественной картой признаков. -/
 abbrev minimumNormIdentityFeatures : Fin 1 → Matrix (Fin 2) (Fin 2) ℝ :=
   fun _ => 1
 
-/-- Its sole supplied target is class zero. -/
+/-- Его единственный заданный целевой класс — ноль. -/
 abbrev minimumNormIdentityLabels : Fin 1 → Fin 2 := fun _ => 0
 
-/-- Exact first raw residual-gradient coordinate at zero initial weights. -/
+/-- Точная первая координата сырого градиента остатка при нулевых начальных весах. -/
 theorem minimumNormIdentity_residualGradient_zero :
     (batchResidualGradient (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0).ofLp 0 = -1 / 2 := by
@@ -445,7 +445,7 @@ theorem minimumNormIdentity_residualGradient_zero :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
 
-/-- Exact second raw residual-gradient coordinate at zero initial weights. -/
+/-- Точная вторая координата сырого градиента остатка при нулевых начальных весах. -/
 theorem minimumNormIdentity_residualGradient_one :
     (batchResidualGradient (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0).ofLp 1 = 1 / 2 := by
@@ -455,8 +455,8 @@ theorem minimumNormIdentity_residualGradient_one :
     Hagi.Prelude.softDef, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Matrix.one_apply, Matrix.smul_apply, smul_eq_mul]
 
-/-- In a singleton hull, minimum-norm membership itself identifies the
-minimizer with the sole raw residual gradient. -/
+/-- В оболочке одного образца само членство в множестве минимальной нормы
+отождествляет минимизатор с единственным сырым градиентом остатка. -/
 theorem batchGradientMinimizer_minimumNormIdentity :
     batchGradientMinimizer minimumNormIdentityFeatures
       (coreParameters identityInitialState) minimumNormIdentityLabels =
@@ -476,7 +476,7 @@ theorem batchGradientMinimizer_minimumNormIdentity :
   rw [hrange, convexHull_singleton] at hmem
   exact hmem
 
-/-- The singleton raw residual gradient is nonzero at zero initial weights. -/
+/-- Сырой градиент остатка одного образца ненулевой при нулевых начальных весах. -/
 theorem minimumNormIdentity_residualGradient_ne_zero :
     batchResidualGradient (1 : Matrix (Fin 2) (Fin 2) ℝ)
       (coreParameters identityInitialState) 0 ≠ 0 := by
@@ -485,27 +485,27 @@ theorem minimumNormIdentity_residualGradient_ne_zero :
   rw [minimumNormIdentity_residualGradient_zero] at hcoord
   norm_num at hcoord
 
-/-- Hence the singleton minimum-norm point is nonzero. -/
+/-- Следовательно, точка минимальной нормы одного образца ненулевая. -/
 theorem batchGradientMinimizer_minimumNormIdentity_ne_zero :
     batchGradientMinimizer minimumNormIdentityFeatures
       (coreParameters identityInitialState) minimumNormIdentityLabels ≠ 0 := by
   rw [batchGradientMinimizer_minimumNormIdentity]
   exact minimumNormIdentity_residualGradient_ne_zero
 
-/-- The concrete minimum-norm guarded candidate, with hypothetical abstract
-ledger inputs rather than hardware measurements. -/
+/-- Конкретный кандидат минимальной нормы под гейтом, с гипотетическими
+абстрактными входами реестра, а не измерениями железа. -/
 noncomputable def identityMinimumNormBatchStep : TrainState 2 0 0 0 0 :=
   batchMinimumNormTrainStep minimumNormIdentityFeatures minimumNormIdentityLabels
     identityInitialState (1 / 2) (1 / 4) none
 
-/-- The positive concrete cost is affordable at the initial declared budget. -/
+/-- Положительная конкретная стоимость по силам при начальном объявленном бюджете. -/
 theorem identityMinimumNormBatchStep_cost_feasible :
     0 ≤ (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ identityInitialState.res.budget := by
   change 0 ≤ (1 / 2 : ℝ) ∧ (1 / 2 : ℝ) ≤ 2
   norm_num
 
-/-- The singleton candidate is genuinely accepted and is the complete
-canonical transition on the new current-state input. -/
+/-- Кандидат из одного образца действительно принят и является полным
+каноническим переходом на новом входе в текущем состоянии. -/
 theorem identityMinimumNormBatchStep_eq_trainStep :
     identityMinimumNormBatchStep =
       trainStep identityInitialState (batchMinimumNormTrainInput
@@ -515,7 +515,7 @@ theorem identityMinimumNormBatchStep_eq_trainStep :
     minimumNormIdentityLabels identityInitialState (1 / 2) (1 / 4) none
       identityMinimumNormBatchStep_cost_feasible
 
-/-- The accepted concrete step has the actual common minimum-norm parameters. -/
+/-- Принятый конкретный шаг имеет фактические общие параметры минимальной нормы. -/
 theorem coreParameters_identityMinimumNormBatchStep :
     coreParameters identityMinimumNormBatchStep =
       batchCommonNextParameters minimumNormIdentityFeatures
@@ -524,7 +524,7 @@ theorem coreParameters_identityMinimumNormBatchStep :
     minimumNormIdentityLabels identityInitialState (1 / 2) (1 / 4) none
       identityMinimumNormBatchStep_cost_feasible
 
-/-- Every sample of the singleton batch has strict actual CE descent. -/
+/-- У каждого образца батча из одного образца строгий фактический спуск CE. -/
 theorem batchSampleCE_identityMinimumNormBatchStep_lt (b : Fin 1) :
     batchSampleCE minimumNormIdentityFeatures minimumNormIdentityLabels b
       identityMinimumNormBatchStep <
@@ -535,8 +535,8 @@ theorem batchSampleCE_identityMinimumNormBatchStep_lt (b : Fin 1) :
       identityMinimumNormBatchStep_cost_feasible
       batchGradientMinimizer_minimumNormIdentity_ne_zero b
 
-/-- The actual singleton mean CE strictly decreases, inherited from the
-general strict-sum argument rather than a numerical exponential estimate. -/
+/-- Фактический средний CE одного образца строго убывает, что наследуется от
+общего аргумента строгой суммы, а не от численной оценки экспоненты. -/
 theorem batchCEObjective_identityMinimumNormBatchStep_lt :
     batchCEObjective minimumNormIdentityFeatures minimumNormIdentityLabels
       identityMinimumNormBatchStep <
@@ -547,8 +547,8 @@ theorem batchCEObjective_identityMinimumNormBatchStep_lt :
       identityMinimumNormBatchStep_cost_feasible
       batchGradientMinimizer_minimumNormIdentity_ne_zero
 
-/-- The accepted singleton step adds only its declared abstract input cost to
-the existing canonical flops ledger; QP work is not silently included. -/
+/-- Принятый шаг одного образца добавляет только свою объявленную абстрактную
+стоимость входа к существующему каноническому реестру flops; работа QP молча не включена. -/
 theorem identityMinimumNormBatchStep_flops :
     identityMinimumNormBatchStep.res.flops =
       identityInitialState.res.flops + (1 / 2 : ℝ) :=

@@ -8,20 +8,20 @@ set_option linter.style.header false
 
 
 /-!
-# Softmax-weighted error damping
+# Гашение ошибки с softmax-весами
 
-For weights `p i ≥ 0`, the deviation of the weighted output
-`∑ i, p i • (v i + e i)` from the exact output `∑ i, p i • v i` is
-bounded by the weighted average `∑ i, p i * ‖e i‖` of the error
-norms (`attention_error_damped_sum`), by their maximum when `p` is
-a probability distribution (`attention_error_damped`).
+Для весов `p i ≥ 0` отклонение взвешенного выхода
+`∑ i, p i • (v i + e i)` от точного выхода `∑ i, p i • v i`
+ограничено взвешенным средним `∑ i, p i * ‖e i‖` норм
+ошибок (`attention_error_damped_sum`), а когда `p` —
+распределение вероятностей, их максимумом (`attention_error_damped`).
 -/
 
 namespace Hagi.Core
 
-/-- Error damping, weighted form: the deviation of the softmax-weighted
-output `∑ i, p i • (v i + e i)` from the exact output `∑ i, p i • v i` is
-bounded by the weighted average `∑ i, p i * ‖e i‖` of the error norms. -/
+/-- Гашение ошибки, взвешенная форма: отклонение выхода с softmax-весами
+`∑ i, p i • (v i + e i)` от точного выхода `∑ i, p i • v i`
+ограничено взвешенным средним `∑ i, p i * ‖e i‖` норм ошибок. -/
 theorem attention_error_damped_sum {ι : Type*} [Fintype ι] {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ι → ℝ) (v e : ι → E)
     (hp : ∀ i, 0 ≤ p i) :
@@ -35,9 +35,9 @@ theorem attention_error_damped_sum {ι : Type*} [Fintype ι] {E : Type*}
         Finset.sum_le_sum fun i _ =>
           le_of_eq (by rw [norm_smul, Real.norm_of_nonneg (hp i)])
 
-/-- Error damping, max form: if p is a probability distribution, the
-deviation of the softmax-weighted output from the exact output is at
-most the largest individual error norm `‖e i‖`. -/
+/-- Гашение ошибки, максимальная форма: если p — распределение
+вероятностей, отклонение выхода с softmax-весами от точного выхода
+не превосходит наибольшей индивидуальной нормы ошибки `‖e i‖`. -/
 theorem attention_error_damped {ι : Type*} [Fintype ι] {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] (p : ι → ℝ) (v e : ι → E)
     (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :

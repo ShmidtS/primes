@@ -13,7 +13,7 @@ import Hagi.Contracts.BatchCETrajectory.Direction
 /-!
 # BatchCETrajectoryEvaluated
 
-Evaluated finite MGDA trajectories: floor-kept two-step witness through the actual computed minimum-norm step.
+Конечные вычисленные траектории MGDA: двухшаговый свидетель, нижние границы, шаг минимальной нормы.
 -/
 
 set_option relaxedAutoImplicit false
@@ -29,9 +29,9 @@ variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
 
-/-- Every nonempty finite prefix of the actual path contains a point whose
-minimum-norm squared norm is bounded by the corresponding finite average.
-This is a best-index statement, not a claim about the last iterate. -/
+/-- Каждый непустой конечный префикс реального пути содержит точку, у которой
+квадратичная норма шага минимальной нормы ограничена соответствующим конечным средним.
+Это утверждение о наилучшем индексе, а не о последней итерате. -/
 theorem directionBatchMinNormSq_exists_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -133,17 +133,17 @@ theorem directionBatchHalfObjective_tendsto_ciInf
 
 /-! ## Evaluated finite MGDA trajectories
 
-This section uses the existing guarded path certificate: every input
-is computed from the current successor, and quality is computed -CE rather
-than stored telemetry.  A zero opCost in the recurring witness is only a
-logical ledger choice, not a claim that MGDA is computationally free.
+В этом разделе используется существующий сертификат пути под гейтом: каждый вход
+вычисляется из текущего преемника, а качество вычислено как -CE, а не
+взято из хранимой телеметрии.  Нулевой opCost в повторяющемся свидетелье — лишь
+логический выбор реестра, а не утверждение, что MGDA вычислительно бесплатен.
 -/
 open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
   Hagi.Unified.LinkedQVec
 
-/-- Every visited state on the current-state guarded minimum-norm path keeps
-its computed five-task CE floors.  Feasibility and a nonzero minimizer at each
-of the first `T` states also produce strict mean-CE descent when `T ≥ 1`. -/
+/-- Каждое посещённое состояние пути шагов минимальной нормы под гейтом текущего
+состояния сохраняет вычисленные нижние границы CE по пяти задачам.  Осуществимость и
+ненулевой минимизатор в первых `T` состояниях дают и строгий спуск среднего CE при `T ≥ 1`. -/
 theorem evaluatedBatchMinimumNormPath_floor_kept_and_objective_lt
     (X : Fin 5 → Matrix V (Fin n) ℝ) (y : Fin 5 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -193,8 +193,8 @@ theorem evaluatedBatchMinimumNormPath_floor_kept_and_objective_lt
     (fun t => batchCEObjective X y (f t) - batchCEObjective X y (f (t + 1)))
     T hfloor hbudget certs (fun _ => rfl) hT).1
 
-/-- Repeated identity features and zero targets have a nonzero minimizer at
-every parameter: its sole residual gradient has positive sigmoid coordinate. -/
+/-- Повторяющиеся тождественные признаки и нулевые цели имеют ненулевой минимизатор при
+любом параметре: у его единственного градиента невязки положительная сигмоидная координата. -/
 theorem batchGradientMinimizer_repeatedIdentity_ne_zero
     (θ : EuclideanSpace ℝ (Fin 2)) :
     batchGradientMinimizer
@@ -221,9 +221,9 @@ theorem batchGradientMinimizer_repeatedIdentity_ne_zero
     Fin.sum_univ_two, Matrix.one_apply] at hcoord
   linarith
 
-/-- A genuine two-update existential instance of the evaluated finite path.
-Logical zero opCost permits affordability from the existing ledger invariant;
-it does not measure or claim free physical computation. -/
+/-- Подлинный экземпляр двух обновлений вычисленного конечного пути.
+Логический нулевой opCost позволяет доступность из существующего инварианта реестра;
+он не измеряет и не утверждает бесплатность физических вычислений. -/
 theorem evaluatedBatchMinimumNorm_twoStep_witness :
     ∃ (X : Fin 5 → Matrix (Fin 2) (Fin 2) ℝ) (y : Fin 5 → Fin 2)
       (floor : QualityVector),
@@ -264,7 +264,7 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryFixedBatch
 
-Repeated common-direction batch CE transitions on one fixed finite batch, with telemetered loss, antitonicity, and convergence to the real infimum.
+Повторный батч CE в общем направлении на конечном батче: телеметрия loss, антитонность, сходимость.
 -/
 
 set_option relaxedAutoImplicit false
@@ -282,9 +282,9 @@ variable {B n a r c k : ℕ}
 
 
 
-/-- Execute repeatedly on the same finite batch, recomputing the mean residual
-and safe step from every actual successor.  Ledger/write arguments stay fixed
-logical inputs to the unmodified ordinary transition. -/
+/-- Выполняй многократно на одном и том же конечном батче, пересчитывая среднюю невязку
+и безопасный шаг из каждого реального преемника.  Аргументы реестра/записи остаются
+фиксированными логическими входами немодифицированного обычного перехода. -/
 noncomputable def fixedBatchState (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : ℕ → TrainState n a r c k
@@ -306,7 +306,7 @@ noncomputable def fixedBatchState (X : Fin B → Matrix V (Fin n) ℝ)
       batchTrainStep X y (fixedBatchState X y S opCost opRisk write t)
         opCost opRisk write := rfl
 
-/-- The actual mean batch CE along the recursive transition. -/
+/-- Реальный средний батчный CE вдоль рекурсивного перехода. -/
 noncomputable def fixedBatchObjective (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (t : ℕ) : ℝ :=
@@ -318,9 +318,9 @@ noncomputable def fixedBatchObjective (X : Fin B → Matrix V (Fin n) ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     fixedBatchObjective X y S opCost opRisk write 0 = batchCEObjective X y S := rfl
 
-/-- One recursive successor bounds the actual mean loss by minus the computed
-majorizer residual.  This is an inequality, not an assertion that the actual
-decrease equals that residual. -/
+/-- Один рекурсивный преемник ограничивает реальный средний loss минус вычисленной
+невязкой мажоранты.  Это неравенство, а не утверждение, что реальное
+убывание равно этой невязке. -/
 theorem fixedBatchObjective_succ_le_actual_sub_drop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -335,7 +335,7 @@ theorem fixedBatchObjective_succ_le_actual_sub_drop [Nonempty V]
   rw [fixedBatchState_succ]
   linarith
 
-/-- Repeated batch updates never increase their supplied-batch objective. -/
+/-- Повторные батчные обновления не увеличивают цель на поданном батче. -/
 theorem fixedBatchObjective_succ_le [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -348,7 +348,7 @@ theorem fixedBatchObjective_succ_le [Nonempty V]
     (coreParameters (fixedBatchState X y S opCost opRisk write t)) y
   linarith
 
-/-- The exact actual objective differences telescope without any positive-range
+/-- Точные разности реальной цели телескопируются без гипотез положительного диапазона
 or nonzero-batch hypothesis. -/
 theorem fixedBatchObjective_actual_telescope
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
@@ -362,9 +362,9 @@ theorem fixedBatchObjective_actual_telescope
       = batchCEObjective X y S := rfl
   rw [Hagi.Contracts.ObjectiveTrajectory.sum_range_drop_eq, h0]
 
-/-- Total actual loss decrease over a finite trajectory dominates the total
-computed certified residuals.  This does not equal the residuals to extra CE
-loss decrease. -/
+/-- Полное реальное убывание loss по конечной траектории доминирует над суммой
+вычисленных сертифицированных невязок.  Это не приравнивает невязки к дополнительному
+убыванию CE loss. -/
 theorem fixedBatchObjective_sum_certifiedDrop_le_telescope [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -379,7 +379,7 @@ theorem fixedBatchObjective_sum_certifiedDrop_le_telescope [Nonempty V]
     (fun t => batchCertifiedDrop_le_actualDrop X y
       (fixedBatchState X y S opCost opRisk write t) opCost opRisk write)
 
-/-- Antitonicity follows from per-successor actual loss nonincrease. -/
+/-- Антитонность следует из невозрастания реального loss по преемникам. -/
 theorem fixedBatchObjective_antitone [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -387,7 +387,7 @@ theorem fixedBatchObjective_antitone [Nonempty V]
     Antitone (fixedBatchObjective X y S opCost opRisk write) :=
   antitone_nat_of_succ_le (fixedBatchObjective_succ_le X y S opCost opRisk write)
 
-/-- Every trajectory loss is nonnegative, including the raw empty mean. -/
+/-- loss каждой траектории неотрицателен, включая сырое пустое среднее. -/
 theorem fixedBatchObjective_nonneg [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -395,8 +395,8 @@ theorem fixedBatchObjective_nonneg [Nonempty V]
     0 ≤ fixedBatchObjective X y S opCost opRisk write t :=
   batchLoss_nonneg X (coreParameters (fixedBatchState X y S opCost opRisk write t)) y
 
-/-- The actual fixed-batch mean CE converges to a real lower bound.  Neither
-zero infimum nor convergence of parameters/residuals follows from this fact. -/
+/-- Реальный средний CE фиксированного батча сходится к вещественной нижней границе.  Отсюда
+не следует ни нулевой инфимум, ни сходимость параметров/невязок. -/
 theorem fixedBatchObjective_tendsto_ciInf [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -408,7 +408,7 @@ theorem fixedBatchObjective_tendsto_ciInf [Nonempty V]
     (fixedBatchObjective_antitone X y S opCost opRisk write)
     (fixedBatchObjective_nonneg X y S opCost opRisk write)
 
-/-- The actual loss infimum is nonnegative, without being declared optimal. -/
+/-- Инфимум реального loss неотрицателен, без объявления его оптимальным. -/
 theorem fixedBatchObjective_ciInf_nonneg [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -417,7 +417,7 @@ theorem fixedBatchObjective_ciInf_nonneg [Nonempty V]
   ObjectiveTrajectory.ciInf_nonneg _
     (fixedBatchObjective_nonneg X y S opCost opRisk write)
 
-/-- The empty fixed batch has zero raw mean at every time. -/
+/-- Пустой фиксированный батч имеет нулевое сырое среднее в каждый момент. -/
 theorem fixedBatchObjective_empty [Nonempty V]
     (X : Fin 0 → Matrix V (Fin n) ℝ) (y : Fin 0 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -431,7 +431,7 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryFixtures
 
-Concrete identity and sameZero fixtures with computed positive initial drops.
+Конкретные фикстуры identity и sameZero с вычисленными положительными начальными падениями.
 -/
 
 set_option relaxedAutoImplicit false
@@ -448,27 +448,27 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Actual initial mean CE decrease of the committed same-label guarded step. -/
+/-- Реальное начальное убывание среднего CE принятого шага под гейтом с той же меткой. -/
 noncomputable def sameZeroInitialMeanDrop : ℝ :=
   batchCEObjective mixedFeatures sameZeroLabels identityInitialState -
     batchCEObjective mixedFeatures sameZeroLabels identityParetoBatchStep
 
-/-- The proved actual initial drop is strictly positive. -/
+/-- Доказанное реальное начальное падение строго положительно. -/
 theorem sameZeroInitialMeanDrop_pos : 0 < sameZeroInitialMeanDrop := by
   rw [sameZeroInitialMeanDrop, identityParetoBatchStep_eq_batchTrainStep]
   exact sub_pos.mpr (batchCEObjective_batchTrainStep_lt
     mixedFeatures sameZeroLabels identityInitialState (1 / 2) (1 / 4) none
     sameZero_rangeSquare_pos)
 
-/-- A concrete threshold defined from the proved actual drop, not guessed. -/
+/-- Конкретный порог, определённый из доказанного реального падения, а не угаданный. -/
 noncomputable def sameZeroScaledThreshold : ℝ := sameZeroInitialMeanDrop / 2
 
-/-- Half the proved positive actual initial drop is a positive threshold. -/
+/-- Половина доказанного положительного реального начального падения — положительный порог. -/
 theorem sameZeroScaledThreshold_pos : 0 < sameZeroScaledThreshold :=
   div_pos sameZeroInitialMeanDrop_pos (by norm_num)
 
-/-- The same-label scaled guarded path, with unit memory cap and two logical
-batch-operation cap units. -/
+/-- Масштабированный путь под гейтом с той же меткой, с единичным лимитом памяти и двумя
+логическими единицами лимита батчных операций. -/
 noncomputable def identityScaledBatchCEPath : ℕ → TrainState 2 0 0 0 0 :=
   scaledBiasBinaryPath
     (batchParetoProblem (n := 2) (a := 0) (r := 0) (c := 0) (k := 0)
@@ -477,8 +477,8 @@ noncomputable def identityScaledBatchCEPath : ℕ → TrainState 2 0 0 0 0 :=
     (batchPareto_stay_feasible mixedFeatures sameZeroLabels
       (1 / 2) (1 / 4) none 1 2) identityInitialState
 
-/-- The first real threshold upgrade executes `identityParetoBatchStep`, hence
-the canonical guarded batch training transition rather than an identity step. -/
+/-- Первое реальное повышение порога выполняет `identityParetoBatchStep`, а значит
+канонический переход батчного обучения под гейтом, а не тождественный шаг. -/
 theorem identityScaledBatchCEPath_one :
     identityScaledBatchCEPath 1 = identityParetoBatchStep := by
   let p : ControllerProblem (Fin 2) (TrainState 2 0 0 0 0) :=
@@ -527,32 +527,32 @@ theorem identityScaledBatchCEPath_one :
   unfold identityScaledBatchCEPath
   exact hnext.trans hstep
 
-/-- Actual initial mean-CE decrease of the accepted singleton minimum-norm
-step, measured from the old state to the complete new state. -/
+/-- Реальное начальное убывание среднего CE принятого одноэлементного шага
+минимальной нормы, измеренное от старого состояния к полному новому состоянию. -/
 noncomputable def minimumNormIdentityInitialMeanDrop : ℝ :=
   batchCEObjective minimumNormIdentityFeatures minimumNormIdentityLabels
       identityInitialState -
     batchCEObjective minimumNormIdentityFeatures minimumNormIdentityLabels
       identityMinimumNormBatchStep
 
-/-- The committed singleton minimum-norm step has strictly positive actual
+/-- Принятый одноэлементный шаг минимальной нормы имеет строго положительное
 initial mean-CE drop. -/
 theorem minimumNormIdentityInitialMeanDrop_pos :
     0 < minimumNormIdentityInitialMeanDrop := by
   rw [minimumNormIdentityInitialMeanDrop]
   exact sub_pos.mpr batchCEObjective_identityMinimumNormBatchStep_lt
 
-/-- A threshold defined as half the proved actual singleton initial drop. -/
+/-- Порог, определённый как половина доказанного реального одноэлементного начального падения. -/
 noncomputable def minimumNormIdentityScaledThreshold : ℝ :=
   minimumNormIdentityInitialMeanDrop / 2
 
-/-- Half the strict singleton initial mean-CE drop is positive. -/
+/-- Половина строгого одноэлементного начального падения среднего CE положительна. -/
 theorem minimumNormIdentityScaledThreshold_pos :
     0 < minimumNormIdentityScaledThreshold :=
   div_pos minimumNormIdentityInitialMeanDrop_pos (by norm_num)
 
-/-- The singleton minimum-norm scaled path. One update consumes one memory
-unit and one logical supplied-batch operation unit, matching `B = 1`. -/
+/-- Масштабированный путь одноэлементного шага минимальной нормы. Одно обновление расходует
+одну единицу памяти и одну логическую единицу операции с поданным батчем, что отвечает `B = 1`. -/
 noncomputable def identityMinimumNormScaledBatchCEPath :
     ℕ → TrainState 2 0 0 0 0 :=
   scaledBiasBinaryPath
@@ -562,9 +562,9 @@ noncomputable def identityMinimumNormScaledBatchCEPath :
     (minimumNormBatchPareto_stay_feasible minimumNormIdentityFeatures
       minimumNormIdentityLabels (1 / 2) (1 / 4) none 1 1) identityInitialState
 
-/-- The first threshold upgrade executes the actual accepted current-state
-minimum-norm update. It is neither the old mean candidate nor a field-only
-identity operation. -/
+/-- Первое повышение порога выполняет реальное принятое обновление минимальной нормы по
+текущему состоянию.  Это не старый кандидат по среднему и не тождественная операция
+только над полями. -/
 theorem identityMinimumNormScaledBatchCEPath_one :
     identityMinimumNormScaledBatchCEPath 1 = identityMinimumNormBatchStep := by
   let p : ControllerProblem (Fin 2) (TrainState 2 0 0 0 0) :=

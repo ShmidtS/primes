@@ -20,11 +20,11 @@ namespace Hagi.Optimization
 
 section NSSteps
 
-/-- **The NS polynomial bound**: p(σ) = aσ + bσ³ + cσ⁵ with the
-coefficient signs (b ≤ 0, b + c ≤ 0) satisfies p(σ) ≤ aσ on [0,1].
-With a = 3.4445 > 1 this is a growth-factor bound, not a
-contraction; the Newton–Schulz contraction on an
-invariant interval is not proven here. -/
+/-- **Оценка NS-полинома**: p(σ) = aσ + bσ³ + cσ⁵ при таких знаках
+коэффициентов (b ≤ 0, b + c ≤ 0) удовлетворяет p(σ) ≤ aσ на [0,1].
+При a = 3.4445 > 1 это оценка фактора роста, а не сжатия;
+сжатие Ньютона–Шульца на инвариантном интервале здесь не доказывается. -/
+
 theorem ns_poly_bound (a b c x : ℝ) (hb : b ≤ 0) (hbc : b + c ≤ 0)
     (hx : 0 ≤ x) (hx1 : x ≤ 1) :
     a * x + b * x^3 + c * x^5 ≤ a * x := by
@@ -51,11 +51,11 @@ end NSSteps
 
 section NSIter
 
-/-- **The NS iteration bound**: σ_{k+1} ≤ a·σ_k implies
-σ_k ≤ a^k·σ₀ for every k — the per-step factor a (3.4445 for the NS
-polynomial) compounds over the trajectory; a > 1 means growth, so
-the bound is useful only on an invariant range where `ns_poly_bound`
-gives the effective factor. -/
+/-- **Оценка NS-итерации**: σ_{k+1} ≤ a·σ_k влечёт
+σ_k ≤ a^k·σ₀ для каждого k — пошаговый фактор a (3.4445 для NS-
+полинома) накапливается по траектории; a > 1 означает рост, поэтому
+оценка полезна лишь на инвариантном интервале, где `ns_poly_bound`
+даёт эффективный фактор. -/
 theorem ns_iter_bound (a : ℝ) (sigma : ℕ → ℝ) (ha : 0 < a)
     (hstep : ∀ k, sigma (k+1) ≤ a * sigma k) :
     ∀ k, sigma k ≤ a^k * sigma 0 := by

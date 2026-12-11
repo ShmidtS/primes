@@ -41,13 +41,13 @@ BandTightening.lean; пространства имён сохранены). Ко
    калибровка сертифицирует argmax по середине.
 -/
 
-/-! ## RationalSoftmax — the exp interval and the certified softmax/CE bridge -/
+/-! ## RationalSoftmax — интервал exp и сертифицированный мост softmax/CE -/
 
 namespace Hagi.Theory.RationalSoftmax
 
 open Real Hagi.Prelude
 
-/-! ## Two-sided rational exponential bounds -/
+/-! ## Двусторонние рациональные оценки экспоненты -/
 
 /-- Основная нижняя оценка: для `0 < n` и `-n ≤ x`
 `(1 + x / n) ^ n ≤ Real.exp x`.  Посылка `-n ≤ x` сохраняет
@@ -107,7 +107,7 @@ theorem expInterval_cert {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
     (1 + x / n) ^ n ≤ Real.exp x ∧ (1 - x / m) ^ m * Real.exp x ≤ 1 :=
   ⟨expLower_le_exp' hn hx0, exp_le_expUpper hm hxm⟩
 
-/-! ## The certified softmax sandwich -/
+/-! ## Сертифицированный сэндвич softmax -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
@@ -137,7 +137,7 @@ theorem rationalSoftmaxCert {z lo hi : V → ℝ}
   · rw [hsd, div_le_div_iff₀ hsume hsumlo]
     exact mul_le_mul (hhi v) s1 hsumlo.le (le_of_lt (hhi0 v))
 
-/-! ## The certified CE bridge -/
+/-! ## Сертифицированный мост CE -/
 
 /-- Сертификат CE для one-hot: истинная перекрёстная энтропия one-hot в `u`
 (`-log (softDef z u)`) ограничена сверху CE нижней
@@ -200,13 +200,13 @@ theorem certCE_gap {z lo hi : V → ℝ}
 
 end Hagi.Theory.RationalSoftmax
 
-/-! ## SandwichMonotone — logit monotonicity and certified prediction -/
+/-! ## SandwichMonotone — монотонность по логитам и сертифицированное предсказание -/
 
 namespace Hagi.Theory.SandwichMonotone
 
 open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
 
-/-! ## Monotonicity of the rational exponential bounds -/
+/-! ## Монотонность рациональных оценок экспоненты -/
 
 /-- Нижняя рациональная оценка монотонна по логиту: для
 фиксированного `n`, `0 < n`, `-n ≤ x ≤ x'` величина `(1 + x/n) ^ n`
@@ -260,7 +260,7 @@ theorem exp_le_expUpper_inv {m : ℕ} (hm : 0 < m) {x : ℝ}
       = (1 - x / m) ^ m * Real.exp x := mul_comm _ _
     _ ≤ 1 := h
 
-/-! ## Sandwich bounds and anti-monotonicity -/
+/-! ## Оценки сэндвича и антимонотонность -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
@@ -301,9 +301,9 @@ theorem sum_phat_anti_mono_single_domain {lo hi hi' : V → ℝ}
   exact Finset.sum_le_sum (fun v _ =>
     sandwich_lower_anti_mono hlo0 hhi0 hhi'0 hle v)
 
-/-! ## The mixed-domain negative (counterexample, formalization) -/
+/-! ## Отрицательный результат для смешанного домена (контрпример, формализация) -/
 
-/-- Bernoulli lower wall with `n = 1`: `loN1 x = 1 + x`. -/
+/-- Нижняя стенка Бернулли при `n = 1`: `loN1 x = 1 + x`. -/
 noncomputable def loN1 (x : ℝ) : ℝ := 1 + x
 
 /-- Верхняя стенка Бернулли с `m = 3`: `hiM3 x = (1 - x/3)⁻³`,
@@ -379,7 +379,7 @@ theorem phat_total_not_anti_mono :
   have hanti := h z z' hz0 hle hlt3
   linarith
 
-/-! ## Certified prediction from disjoint sandwich intervals -/
+/-! ## Сертифицированное предсказание по непересекающимся интервалам сэндвича -/
 
 /-- Непересекающиеся интервалы сэндвича сертифицируют ИСТИННЫЙ порядок
 softmax: `hi a / ∑ lo < lo b / ∑ hi` влечёт
@@ -449,7 +449,7 @@ theorem certified_pred_sep {z lo hi : V → ℝ} {b : V}
   have h3 := hsep a ha
   linarith
 
-/-! ## Numeric example: the sanity case is certified -/
+/-! ## Числовой пример: контрольный случай сертифицирован -/
 
 /-- Степени контрольного случая `z = (0, 1, 2)`, `n = m = 10`
 как точные рациональные числа: нижние оценки `(11/10) ^ 10` и
@@ -496,14 +496,14 @@ theorem sandwich_sep12 :
 
 end Hagi.Theory.SandwichMonotone
 
-/-! ## BandTightening — Bernoulli monotonicity in n and band tightening -/
+/-! ## BandTightening — монотонность Бернулли по n и сужение полосы -/
 
 namespace Hagi.Theory.BandTightening
 
 open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
   Hagi.Theory.SandwichMonotone Set
 
-/-! ## The scalar MVT sign fact -/
+/-! ## Скалярный факт о знаке из MVT -/
 
 /-- Вспомогательная функция: `log (1 + v) - v / (1 + v)`, чей знак управляет
 производной `t ↦ t * log (1 + x / t)`. -/
@@ -588,7 +588,7 @@ theorem log_add_one_sub_div_pos {u : ℝ} (h1 : -1 < u)
       field_simp
     linarith
 
-/-! ## Bernoulli monotonicity in n -/
+/-! ## Монотонность Бернулли по n -/
 
 /-- Последовательность Бернулли не убывает: для `0 < n ≤ m`
 и `-n ≤ x` `(1 + x/n) ^ n ≤ (1 + x/m) ^ m` —
@@ -761,7 +761,7 @@ theorem expUpper_base_mono {m k : ℕ} (hm : 0 < m)
     linarith
   exact bernoulliLower_mono hm hmk hxk
 
-/-! ## Band width monotonicity and adaptive calibration -/
+/-! ## Монотонность ширины полосы и адаптивная калибровка -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 

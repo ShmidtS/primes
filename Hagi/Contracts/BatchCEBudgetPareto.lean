@@ -24,7 +24,7 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetPareto
 
-Budgeted batch CE explicit pair step and the pointwise-budget Pareto guard..
+Бюджетный батчевый шаг CE по явной паре и гейт Парето по поточечному бюджету..
 -/
 
 set_option relaxedAutoImplicit false
@@ -36,8 +36,8 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- The explicit two-sample input executed through the existing generic
-current-state guard.  No second guard or replacement state is introduced. -/
+/-- Явный вход по двум образцам, исполняемый через существующий общий гейт
+текущего состояния.  Второй гейт или замещающее состояние не вводятся. -/
 noncomputable def batchPairMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -45,8 +45,8 @@ noncomputable def batchPairMinimumNormTrainStep
   guardedBatchTrainStep X y
     (fun S => batchPairMinimumNormTrainInput X y S opCost opRisk write) S
 
-/-- The explicit pair policy and the prior minimum-norm policy produce the
-same complete guarded state, including both acceptance and rejection. -/
+/-- Явная парная политика и прежняя политика минимальной нормы дают одно и то
+же полное состояние под гейтом, включая и принятие, и отказ. -/
 theorem batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -59,8 +59,8 @@ theorem batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep
   exact batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput
     X y T opCost opRisk write
 
-/-- An affordable nonnegative cost admits the explicit pair candidate through
-the old minimum-norm acceptance theorem. -/
+/-- Неотрицательная допустимая стоимость допускает явного парного кандидата
+через старую теорему принятия для минимальной нормы. -/
 theorem batchPairMinimumNormTrainStep_of_active
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -78,8 +78,8 @@ theorem batchPairMinimumNormTrainStep_of_active
     _ = trainStep S (batchPairMinimumNormTrainInput X y S opCost opRisk write) := by
       rw [batchPairMinimumNormTrainInput_eq_batchMinimumNormTrainInput]
 
-/-- Failure of the cost side of the generic guard rejects the whole pair
-candidate, exactly as for the original minimum-norm candidate. -/
+/-- Неудача стоимостной стороны общего гейта отклоняет всего парного
+кандидата — в точности как исходного кандидата с минимальной нормой. -/
 theorem batchPairMinimumNormTrainStep_of_inactive
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -89,7 +89,7 @@ theorem batchPairMinimumNormTrainStep_of_inactive
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact batchMinimumNormTrainStep_of_inactive X y S opCost opRisk write hcost
 
-/-- Every pair sample is nonincreasing under the guarded full transition. -/
+/-- CE каждого образца пары не возрастает под полным переходом под гейтом. -/
 theorem batchSampleCE_batchPairMinimumNormTrainStep_le
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -99,7 +99,7 @@ theorem batchSampleCE_batchPairMinimumNormTrainStep_le
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact batchSampleCE_batchMinimumNormTrainStep_le X y S opCost opRisk write b
 
-/-- The explicit pair transition non-increases actual supplied-batch mean CE. -/
+/-- Явный парный переход не увеличивает фактический средний CE поданного батча. -/
 theorem batchCEObjective_batchPairMinimumNormTrainStep_le
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -109,7 +109,7 @@ theorem batchCEObjective_batchPairMinimumNormTrainStep_le
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact batchCEObjective_batchMinimumNormTrainStep_le X y S opCost opRisk write
 
-/-- The pair transition inherits canonical nonnegative-budget preservation. -/
+/-- Парный переход наследует каноническое сохранение неотрицательного бюджета. -/
 theorem batchPairMinimumNormTrainStep_budget_nonneg
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -119,7 +119,7 @@ theorem batchPairMinimumNormTrainStep_budget_nonneg
   exact batchMinimumNormTrainStep_budget_nonneg
     X y S opCost opRisk write hbudget
 
-/-- The pair transition preserves stored external quality telemetry. -/
+/-- Парный переход сохраняет сохранённую внешнюю телеметрию качества. -/
 theorem qual_batchPairMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -128,8 +128,8 @@ theorem qual_batchPairMinimumNormTrainStep
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact qual_batchMinimumNormTrainStep X y S opCost opRisk write
 
-/-- After acceptance, pair execution has the prior common minimum-norm
-parameters.  This is the same update, not an additional optimizer result. -/
+/-- После принятия исполнение пары имеет прежние общие параметры минимальной
+нормы.  Это то же обновление, а не дополнительный результат оптимизатора. -/
 theorem coreParameters_batchPairMinimumNormTrainStep
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -140,8 +140,8 @@ theorem coreParameters_batchPairMinimumNormTrainStep
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact coreParameters_batchMinimumNormTrainStep X y S opCost opRisk write hcost
 
-/-- At a nonzero prior minimizer, an accepted pair step strictly decreases
-every supplied sample's CE. -/
+/-- При ненулевом прежнем минимизаторе принятый парный шаг строго уменьшает
+CE каждого поданного образца. -/
 theorem batchSampleCE_batchPairMinimumNormTrainStep_lt
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -154,8 +154,8 @@ theorem batchSampleCE_batchPairMinimumNormTrainStep_lt
   exact batchSampleCE_batchMinimumNormTrainStep_lt
     X y S opCost opRisk write hcost hω b
 
-/-- The same nonzero-minimizer and acceptance hypotheses give strict actual
-mean CE descent for the explicit pair step. -/
+/-- Те же посылки ненулевого минимизатора и принятия дают строгий спуск
+фактического среднего CE для явного парного шага. -/
 theorem batchCEObjective_batchPairMinimumNormTrainStep_lt
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -168,8 +168,8 @@ theorem batchCEObjective_batchPairMinimumNormTrainStep_lt
   exact batchCEObjective_batchMinimumNormTrainStep_lt
     X y S opCost opRisk write hcost hω
 
-/-- Accepted pair execution adds exactly its supplied abstract `opCost`; the
-algebraic dual selection does not assert a physical FLOP reduction. -/
+/-- Принятое исполнение пары прибавляет ровно поданную абстрактную `opCost`;
+алгебраический двойственный выбор не утверждает физического сокращения флопов. -/
 theorem batchPairMinimumNormTrainStep_flops_of_active
     (X : Fin 2 → Matrix V (Fin n) ℝ) (y : Fin 2 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -180,8 +180,8 @@ theorem batchPairMinimumNormTrainStep_flops_of_active
   rw [batchPairMinimumNormTrainStep_eq_batchMinimumNormTrainStep]
   exact batchMinimumNormTrainStep_flops_of_active X y S opCost opRisk write hcost
 
-/-- Accept the canonical batch transition only if nonnegative supplied cost
-fits declared budget and every finite-batch component does not increase. -/
+/-- Принимать канонический батчевый переход, только если неотрицательная поданная стоимость
+укладывается в объявленный бюджет и каждая компонента конечного батча не возрастает. -/
 noncomputable def budgetedParetoBatchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -189,7 +189,7 @@ noncomputable def budgetedParetoBatchTrainStep
   guardedBatchTrainStep X y
     (fun S => batchTrainInput X y S opCost opRisk write) S
 
-/-- In the fully admitted branch, execute the complete canonical transition. -/
+/-- В полностью допущенной ветви исполняется полный канонический переход. -/
 theorem budgetedParetoBatchTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -201,7 +201,7 @@ theorem budgetedParetoBatchTrainStep_of_active
       batchTrainStep X y S opCost opRisk write := by
   exact ite_eq_left h
 
-/-- Any rejected budget or pointwise condition returns the whole input state. -/
+/-- Любое отклонённое бюджетное или поточечное условие возвращает всё входное состояние. -/
 theorem budgetedParetoBatchTrainStep_of_inactive
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -212,8 +212,8 @@ theorem budgetedParetoBatchTrainStep_of_inactive
     budgetedParetoBatchTrainStep X y S opCost opRisk write = S := by
   exact ite_eq_right h
 
-/-- The guarded transition preserves every component CE of the supplied batch;
-this is non-regression, not strict descent or a held-out guarantee. -/
+/-- Переход под гейтом сохраняет каждую компоненту CE поданного батча;
+это отсутствие регрессии, а не строгий спуск и не гарантия для holdout. -/
 theorem batchSampleCE_budgetedParetoBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -227,7 +227,7 @@ theorem batchSampleCE_budgetedParetoBatchTrainStep_le
     exact h.2 b
   · rw [budgetedParetoBatchTrainStep_of_inactive X y S opCost opRisk write h]
 
-/-- Actual batch-mean CE cannot increase under the pointwise-budget guard. -/
+/-- Фактический средний CE батча не может возрасти под гейтом поточечного бюджета. -/
 theorem batchCEObjective_budgetedParetoBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -241,8 +241,8 @@ theorem batchCEObjective_budgetedParetoBatchTrainStep_le
     exact batchCEObjective_batchTrainStep_le X y S opCost opRisk write
   · rw [budgetedParetoBatchTrainStep_of_inactive X y S opCost opRisk write h]
 
-/-- A nonnegative initial declared budget stays nonnegative; the per-sample
-veto supplies an extra reason to stay without compromising this invariant. -/
+/-- Неотрицательный начальный объявленный бюджет остаётся неотрицательным; вето по
+образцам даёт дополнительную причину остаться на месте, не нарушая инвариант. -/
 theorem budgetedParetoBatchTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -258,8 +258,8 @@ theorem budgetedParetoBatchTrainStep_budget_nonneg
   · rw [budgetedParetoBatchTrainStep_of_inactive X y S opCost opRisk write h]
     exact hbudget
 
-/-- The guarded canonical step preserves stored telemetry, not conflating it
-with actual mean CE or any of the sample CE components. -/
+/-- Канонический шаг под гейтом сохраняет хранимую телеметрию, не смешивая её
+с фактическим средним CE или с какой-либо из компонент CE образцов. -/
 theorem qual_budgetedParetoBatchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

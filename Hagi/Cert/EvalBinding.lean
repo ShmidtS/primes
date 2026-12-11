@@ -2,35 +2,35 @@ import Mathlib.Tactic
 import Hagi.Cert.StepGen
 
 /-!
-# EvalBinding — certificates bound to real evaluation
+# EvalBinding — сертификаты, привязанные к реальной оценке
 
-Every certificate must bind to the real evaluation `Eval(θ, A, B)` —
-the loss for parameters θ, architecture A, batch B — and the risk
-channel is split into THREE type-distinct concepts instead of one
-conflated `ℝ` risk.
+Каждый сертификат должен быть привязан к реальной оценке `Eval(θ, A, B)` —
+loss для параметров θ, архитектуры A, батча B — и канал риска
+разбит на ТРИ различных по типам понятия вместо одного
+смешанного в кучу риска типа `ℝ`.
 
-* `RiskExposure` / `RiskRemaining` / `ConfidenceRadius` — three
-  DISTINCT structures (single field + proof).  Different types mean
-  accidental conflation (passing a confidence radius where the
-  remaining-risk readout is expected) is a TYPE error, not a silent
-  `ℝ` coercion.  The adapter `CertStepGen.toRiskRemaining` maps the
-  kernel field `CertStepGen.riskRem` into the typed world.
-* `EvalFn` / `MachineEvalBridge` / `EvalBinding` — the evaluation
-  binding: certificate numbers `L_before`/`L_after` carry PROOFS
+* `RiskExposure` / `RiskRemaining` / `ConfidenceRadius` — три
+  РАЗНЫЕ структуры (одно поле + доказательство).  Разные типы означают:
+  случайное смешение (передача радиуса доверия там, где ожидается
+  считывание оставшегося риска) — это ОШИБКА ТИПА, а не тихое
+  приведение к `ℝ`.  Адаптер `CertStepGen.toRiskRemaining` отображает
+  поле ядра `CertStepGen.riskRem` в типизированный мир.
+* `EvalFn` / `MachineEvalBridge` / `EvalBinding` — привязка
+  оценки: числа сертификата `L_before`/`L_after` несут ДОКАЗАТЕЛЬСТВА
   `hbefore : L_before = evalFn θ_t A_t B`,
-  `hafter : L_after = evalFn θ_{t+1} A_{t+1} B`.  The numbers a
-  certificate reports are thus forced to be the evaluation of the
-  recorded parameters/architecture/batch, not detached counters.
-* The machine-vs-abstract gap is a premise: a `MachineEvalBridge` is
-  `|machineEval − evalFn| ≤ ε_eval`, instantiated by consumers from
-  the Runtime rounding lemmas (TernaryExact / BF16Delta); Runtime is
-  not imported here.
+  `hafter : L_after = evalFn θ_{t+1} A_{t+1} B`.  Значит, числа, которые
+  сообщает сертификат, обязаны быть оценкой записанных
+  параметров/архитектуры/батча, а не оторванными счётчиками.
+* Разрыв между машинным и абстрактным — посылка: `MachineEvalBridge` — это
+  `|machineEval − evalFn| ≤ ε_eval`, конкретизируемый потребителями из
+  лемм округления Runtime (TernaryExact / BF16Delta); Runtime здесь
+  не импортируется.
 
-`evalFn (θ, A, B) → ℝ` stays an abstract PARAMETER — real network
-evaluation is out of Lean scope.  The binding guarantees CONSISTENCY
-of the numbers used across certificates.  The demo theorem on the
-canonical carrier is in `Hagi/State/EvalBindingCert.lean` (State
-layer; Cert may not import State).
+`evalFn (θ, A, B) → ℝ` остаётся абстрактным ПАРАМЕТРОМ — реальная оценка
+сети вне области Lean.  Привязка гарантирует СОГЛАСОВАННОСТЬ
+чисел, используемых в разных сертификатах.  Демо-теорема на
+каноническом носителе — в `Hagi/State/EvalBindingCert.lean` (слой
+State; Cert не может импортировать State).
 -/
 
 set_option relaxedAutoImplicit false
@@ -43,46 +43,46 @@ namespace Hagi.Cert
 определения `CertStepGen` искать в `Hagi.Cert.StepGen`.
 -/
 
-/-! ## Three type-distinct risk concepts -/
+/-! ## Три различных по типам понятия риска -/
 
-/-- Risk EXPOSED at a state: the pre-step risk level, as a typed
-value pinned to the state readout. -/
+/-- Риск, которому ПОДВЕРЖЕНО состояние: уровень риска до шага, как
+типизированное значение, привязанное к считыванию состояния. -/
 structure RiskExposure (S : Type*) (risk : S → ℝ) (s : S) where
-  /-- The exposure value. -/
+  /-- Значение подверженного риска. -/
   val : ℝ
-  /-- It is exactly the state's risk level. -/
+  /-- Это в точности уровень риска состояния. -/
   hval : val = risk s
 
-/-- Risk REMAINING at a state: the post-step risk readout, a type
-DISTINCT from `RiskExposure` so the two cannot be silently mixed. -/
+/-- Риск, ОСТАЮЩИЙСЯ в состоянии: считывание риска после шага, тип
+ОТЛИЧАЕТСЯ от `RiskExposure`, чтобы их нельзя было тихо смешать. -/
 structure RiskRemaining (S : Type*) (risk : S → ℝ) (s : S) where
-  /-- The remaining-risk value. -/
+  /-- Значение оставшегося риска. -/
   val : ℝ
-  /-- It is exactly the state's risk level. -/
+  /-- Это в точности уровень риска состояния. -/
   hval : val = risk s
 
-/-- Confidence radius: a NONNEGATIVE statistical uncertainty of an
-estimate (e.g. an LCB slack).  Distinct type: a radius is not a risk
-level and must never be stored in one. -/
+/-- Радиус доверия: НЕОТРИЦАТЕЛЬНАЯ статистическая неопределённость
+оценки (например, запас LCB).  Отдельный тип: радиус — не уровень
+риска, и хранить его в уровне риска нельзя. -/
 structure ConfidenceRadius where
-  /-- The radius value. -/
+  /-- Значение радиуса. -/
   val : ℝ
-  /-- Radii are nonnegative. -/
+  /-- Радиусы неотрицательны. -/
   nonneg : 0 ≤ val
 
-/-- Exposure readout at a state (typed constructor from the level
-function). -/
+/-- Считывание подверженного риска в состоянии (типизированный конструктор из
+функции уровня). -/
 def riskExposure (S : Type*) (risk : S → ℝ) (s : S) : RiskExposure S risk s where
   val := risk s
   hval := rfl
 
-/-- Remaining readout at a state (typed constructor). -/
+/-- Считывание оставшегося риска в состоянии (типизированный конструктор). -/
 def riskRemaining (S : Type*) (risk : S → ℝ) (s : S) : RiskRemaining S risk s where
   val := risk s
   hval := rfl
 
-/-- ADAPTER: the kernel's ℝ field `CertStepGen.riskRem` maps
-explicitly into the typed `RiskRemaining` of the post-state. -/
+/-- АДАПТЕР: поле `CertStepGen.riskRem` ядра типа ℝ явно отображается
+в типизированный `RiskRemaining` состояния после шага. -/
 def CertStepGen.toRiskRemaining {S TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     {deltaLevel : S → ℝ} {s s' : S}
@@ -91,9 +91,9 @@ def CertStepGen.toRiskRemaining {S TaskId : Type*}
   val := h.riskRem
   hval := h.risk_next.symm
 
-/-- The kernel's spend, wrapped as the pre-state EXPOSURE minus the
-typed remainder (consistency of the typed readouts with the kernel's
-split law). -/
+/-- Трата ядра, обёрнутая как подверженность риску ДО шага минус
+типизированный остаток (согласованность типизированных считываний с законом
+расщепления ядра). -/
 theorem CertStepGen.riskExposure_split {S TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     {deltaLevel : S → ℝ} {s s' : S}
@@ -103,57 +103,57 @@ theorem CertStepGen.riskExposure_split {S TaskId : Type*}
   change e.val = h.riskSpend + h.riskRem
   rw [← h.risk_split, ← e.hval]
 
-/-! ## Evaluation binding -/
+/-! ## Привязка оценки -/
 
 variable {Θ A B : Type*}
 
-/-- Abstract evaluation function `Eval(θ, A, B)` — parameters,
-architecture, batch → loss.  A PARAMETER; real network evaluation is
-out of Lean scope. -/
+/-- Абстрактная функция оценки `Eval(θ, A, B)` — параметры,
+архитектура, батч → loss.  ПАРАМЕТР; реальная оценка сети
+вне области Lean. -/
 abbrev EvalFn (Θ A B : Type*) : Type _ := Θ → A → B → ℝ
 
-/-- Machine-vs-abstract rounding bridge (premise pattern): the
-machine evaluation is within `eps` of the abstract evaluation
-everywhere.  Consumers instantiate `bound` from Runtime rounding
-lemmas (TernaryExact / BF16Delta); no `machine = real` pretense. -/
+/-- Мост округления между машинным и абстрактным (схема посылки): машинная
+оценка всюду отличается от абстрактной не более чем на `eps`.  Потребители
+конкретизируют `bound` из лемм округления Runtime (TernaryExact / BF16Delta);
+никакого притворства `machine = real`. -/
 structure MachineEvalBridge (Θ A B : Type*) (evalFn : EvalFn Θ A B) where
-  /-- The machine (rounded-backend) evaluation. -/
+  /-- Машинная оценка (округляющий бэкенд). -/
   machineEval : Θ → A → B → ℝ
-  /-- The rounding-error bound. -/
+  /-- Оценка ошибки округления. -/
   eps : ℝ
-  /-- The bound is nonnegative. -/
+  /-- Оценка неотрицательна. -/
   eps_nonneg : 0 ≤ eps
-  /-- Proven rounding-error bound, uniform over θ, A, B. -/
+  /-- Доказанная оценка ошибки округления, равномерная по θ, A, B. -/
   bound : ∀ θ : Θ, ∀ a : A, ∀ b : B, |machineEval θ a b - evalFn θ a b| ≤ eps
 
-/-- The evaluation binding: certificate loss numbers bound to the real
-evaluation of the recorded parameters, architecture and batch:
-`L_before`/`L_after` are PROVEN equal to the evaluation of `θ_t`/`θ_{t+1}`
-on the SAME batch `B`, so they cannot be detached counters. -/
+/-- Привязка оценки: числа loss сертификата привязаны к реальной оценке
+записанных параметров, архитектуры и батча:
+`L_before`/`L_after` ДОКАЗАТЕЛЬНО равны оценке `θ_t`/`θ_{t+1}`
+на ТОМ ЖЕ батче `B`, поэтому они не могут быть оторванными счётчиками. -/
 structure EvalBinding (Θ A B : Type*) (evalFn : EvalFn Θ A B) where
-  /-- Parameters before the step. -/
+  /-- Параметры до шага. -/
   thetaBefore : Θ
-  /-- Parameters after the step. -/
+  /-- Параметры после шага. -/
   thetaAfter : Θ
-  /-- Architecture before the step. -/
+  /-- Архитектура до шага. -/
   archBefore : A
-  /-- Architecture after the step. -/
+  /-- Архитектура после шага. -/
   archAfter : A
-  /-- The evaluation batch (shared by before/after). -/
+  /-- Батч оценки (общий для до/после). -/
   batch : B
-  /-- Reported loss before the step. -/
+  /-- Сообщённый loss до шага. -/
   Lbefore : ℝ
-  /-- Reported loss after the step. -/
+  /-- Сообщённый loss после шага. -/
   Lafter : ℝ
-  /-- PROOF: the reported before-loss IS the evaluation of the
-  recorded before-parameters/architecture on the batch. -/
+  /-- ДОКАЗАТЕЛЬСТВО: сообщённый loss до шага — это оценка записанных
+  параметров/архитектуры до шага на батче. -/
   hbefore : Lbefore = evalFn thetaBefore archBefore batch
-  /-- PROOF: the reported after-loss IS the evaluation of the
-  recorded after-parameters/architecture on the same batch. -/
+  /-- ДОКАЗАТЕЛЬСТВО: сообщённый loss после шага — это оценка записанных
+  параметров/архитектуры после шага на том же батче. -/
   hafter : Lafter = evalFn thetaAfter archAfter batch
 
-/-- The certified drop of the binding: `L_before − L_after` is
-exactly the evaluation gap of the recorded transition. -/
+/-- Сертифицированное падение привязки: `L_before − L_after` —
+в точности разрыв оценки записанного перехода. -/
 theorem EvalBinding.drop_eq {evalFn : EvalFn Θ A B}
     (evb : EvalBinding Θ A B evalFn) :
     evb.Lbefore - evb.Lafter
@@ -161,9 +161,9 @@ theorem EvalBinding.drop_eq {evalFn : EvalFn Θ A B}
         - evalFn evb.thetaAfter evb.archAfter evb.batch := by
   rw [evb.hbefore, evb.hafter]
 
-/-- Machine readout of the before-loss sits within the PROVEN
-rounding bound `eps` of the certificate's `L_before` (numeric bridge:
-certificate numbers ↔ machine numbers). -/
+/-- Машинное считывание loss до шага лежит в пределах ДОКАЗАННОЙ
+оценки округления `eps` от `L_before` сертификата (числовой мост:
+числа сертификата ↔ машинные числа). -/
 theorem EvalBinding.machine_before {evalFn : EvalFn Θ A B}
     (br : MachineEvalBridge Θ A B evalFn)
     (evb : EvalBinding Θ A B evalFn) :
@@ -172,8 +172,8 @@ theorem EvalBinding.machine_before {evalFn : EvalFn Θ A B}
   rw [evb.hbefore]
   exact br.bound _ _ _
 
-/-- Machine readout of the after-loss sits within `eps` of the
-certificate's `L_after`. -/
+/-- Машинное считывание loss после шага лежит в пределах `eps` от
+`L_after` сертификата. -/
 theorem EvalBinding.machine_after {evalFn : EvalFn Θ A B}
     (br : MachineEvalBridge Θ A B evalFn)
     (evb : EvalBinding Θ A B evalFn) :
@@ -182,8 +182,8 @@ theorem EvalBinding.machine_after {evalFn : EvalFn Θ A B}
   rw [evb.hafter]
   exact br.bound _ _ _
 
-/-- The machine-side certified drop differs from the abstract one by
-at most `2·eps` (both readouts carry the rounding bound). -/
+/-- Сертифицированное падение на машинной стороне отличается от
+абстрактного не более чем на `2·eps` (оба считывания несут оценку округления). -/
 theorem EvalBinding.machine_drop_gap {evalFn : EvalFn Θ A B}
     (br : MachineEvalBridge Θ A B evalFn)
     (evb : EvalBinding Θ A B evalFn) :

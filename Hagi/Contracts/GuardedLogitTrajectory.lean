@@ -8,17 +8,17 @@ import Hagi.Contracts.ObjectiveTrajectory
 set_option linter.style.header false
 
 /-!
-# Guarded scalar logistic-CE trajectories
+# Охраняемые скалярные траектории logistic-CE
 
-The concrete guarded logistic successor determines a recursive scalar path.
-Its actual value `-logitCE` is monotone, so logistic cross-entropy is antitone
-and converges to its infimum. The actual one-step CE drops telescope exactly,
-are summable, tend to zero, and have total sum at most the initial CE.
+Конкретный охраняемый логистический последователь определяет рекурсивный скалярный путь.
+Его фактическое значение `-logitCE` монотонно, поэтому логистическая перекрёстная энтропия
+антитонна и сходится к инфимуму. Фактические падения CE за шаг точно телескопируются,
+суммируемы, стремятся к нулю, а их сумма не превосходит начального CE.
 
-These are unconditional statements for the fixed scalar guarded controller.
-They do not identify the limiting CE with a global optimum or `0`, and do not
-assert convergence of the raw states, estimator calibration, generalization,
-or cumulative physical resource bounds.
+Это безусловные утверждения для фиксированного скалярного охраняемого контроллера. Они не
+отождествляют предельное CE с глобальным оптимумом или `0` и не утверждают сходимость
+сырых состояний, калибровку оценки, обобщающую способность или границы на суммарный
+физический ресурс.
 -/
 
 namespace Hagi.Contracts.GuardedLogitTrajectory
@@ -31,8 +31,8 @@ open Hagi.Unified.ParetoLogit
 open Hagi.Unified.LogitCert
 open Filter Topology
 
-/-- The recursive path of the concrete guarded logistic controller, using the
-same fixed estimate and exact error radius `1 / 2` at every step. -/
+/-- Рекурсивный путь конкретного охраняемого логистического контроллера: на каждом шаге
+используются одна и та же фиксированная оценка и точный радиус ошибки `1 / 2`. -/
 noncomputable def guardedLogitPath (eta : ℝ) (M C : ℕ) (w : ℝ) : ℕ → ℝ :=
   guardedRobustPath (logitProblem eta) (fun _ => logitEstimate) (fun _ => 1 / 2)
     M C (0 : Fin 2) (logit_feasible_zero eta M C) w
@@ -41,8 +41,8 @@ noncomputable def guardedLogitPath (eta : ℝ) (M C : ℕ) (w : ℝ) : ℕ → �
     guardedLogitPath eta M C w 0 = w := by
   simp only [guardedLogitPath, guardedRobustPath_zero]
 
-/-- Every successor is definitionally the reviewed concrete guarded logistic
-successor applied to the actual current path state. -/
+/-- Каждый последователь по определению есть проверенный конкретный охраняемый логистический
+последователь, применённый к фактическому текущему состоянию пути. -/
 @[simp] theorem guardedLogitPath_succ (eta : ℝ) (M C : ℕ) (w : ℝ) (t : ℕ) :
     guardedLogitPath eta M C w (t + 1) =
       guardedLogitNext eta M C (guardedLogitPath eta M C w t) := by
@@ -52,8 +52,8 @@ private theorem logitProblem_stay_step (eta : ℝ) (w : ℝ) :
     (logitProblem eta).step (0 : Fin 2) w = w :=
   logitStepFun_zero eta w
 
-/-- The exact estimator error is available on every feasible successor at the
-actual current recursive state, without positivity or resource assumptions. -/
+/-- Точная ошибка оценки доступна на каждом допустимом последователе при фактическом
+текущем рекурсивном состоянии, без предположений положительности или ресурса. -/
 private theorem guardedLogitPath_error_bound (eta : ℝ) (M C : ℕ) (w : ℝ)
     (t : ℕ) (a : Fin 2) (_ha : a ∈ feasible (logitProblem eta) M C) :
     |(logitProblem eta).value
@@ -70,8 +70,8 @@ private theorem guardedLogitPath_quality_monotone (eta : ℝ) (M C : ℕ) (w : �
     (logit_feasible_zero eta M C) w (logitProblem_stay_step eta)
     (guardedLogitPath_error_bound eta M C w)
 
-/-- Actual logistic CE never increases along the guarded path, for every step
-size and all logical per-action resource limits. -/
+/-- Фактическая логистическая CE никогда не возрастает вдоль охраняемого пути при любом
+размере шага и всех логических лимитах ресурса на действие. -/
 theorem guardedLogitPath_logitCE_antitone (eta : ℝ) (M C : ℕ) (w : ℝ) :
     Antitone (fun t => logitCE (guardedLogitPath eta M C w t)) := by
   intro s t hst
@@ -80,8 +80,8 @@ theorem guardedLogitPath_logitCE_antitone (eta : ℝ) (M C : ℕ) (w : ℝ) :
     -logitCE (guardedLogitPath eta M C w t) at h
   exact neg_le_neg_iff.mp h
 
-/-- Nonnegative antitone logistic CE converges to its real infimum; no value
-for that infimum beyond the convergence statement is asserted. -/
+/-- Неотрицательная антитонная логистическая CE сходится к своему вещественному инфимуму;
+никакое значение этого инфимума сверх утверждения о сходимости не утверждается. -/
 theorem guardedLogitPath_logitCE_tendsto_ciInf (eta : ℝ) (M C : ℕ) (w : ℝ) :
     Tendsto (fun t => logitCE (guardedLogitPath eta M C w t)) atTop
       (𝓝 (⨅ t, logitCE (guardedLogitPath eta M C w t))) := by
@@ -95,19 +95,19 @@ private theorem guardedLogitPath_value_le_zero
   simp only [logitProblem_value, neg_nonpos]
   exact logitCE_nonneg _
 
-/-- The actual logistic-CE decrease at one guarded step. -/
+/-- Фактическое уменьшение логистической CE за один охраняемый шаг. -/
 noncomputable def guardedLogitDrop (eta : ℝ) (M C : ℕ) (w : ℝ) (t : ℕ) : ℝ :=
   logitCE (guardedLogitPath eta M C w t) -
     logitCE (guardedLogitPath eta M C w (t + 1))
 
-/-- Every actual one-step logistic-CE drop is nonnegative. -/
+/-- Каждое фактическое падение логистической CE за шаг неотрицательно. -/
 theorem guardedLogitDrop_nonneg (eta : ℝ) (M C : ℕ) (w : ℝ) (t : ℕ) :
     0 ≤ guardedLogitDrop eta M C w t := by
   exact sub_nonneg.mpr
     (guardedLogitPath_logitCE_antitone eta M C w (Nat.le_succ t))
 
-/-- Negating the model value reverses subtraction, so an actual CE drop is
-exactly the corresponding generic actual quality gain. -/
+/-- Смена знака значения модели обращает вычитание, поэтому фактическое падение CE
+в точности равно соответствующему общему фактическому приросту качества. -/
 private theorem guardedLogitDrop_eq_gain (eta : ℝ) (M C : ℕ) (w : ℝ) (t : ℕ) :
     guardedLogitDrop eta M C w t =
       guardedRobustGain (logitProblem eta) (fun _ => logitEstimate)
@@ -116,7 +116,7 @@ private theorem guardedLogitDrop_eq_gain (eta : ℝ) (M C : ℕ) (w : ℝ) (t : 
     logitProblem_value]
   ring
 
-/-- Finite actual CE drops telescope exactly, including at horizon zero. -/
+/-- Конечные фактические падения CE точно телескопируются, включая горизонт ноль. -/
 theorem guardedLogitDrop_sum_range (eta : ℝ) (M C : ℕ) (w : ℝ) (T : ℕ) :
     ∑ t ∈ Finset.range T, guardedLogitDrop eta M C w t =
       logitCE (guardedLogitPath eta M C w 0) -
@@ -143,8 +143,8 @@ theorem guardedLogitDrop_sum_range (eta : ℝ) (M C : ℕ) (w : ℝ) (T : ℕ) :
       simp only [logitProblem_value, guardedLogitPath]
       ring
 
-/-- Actual logistic-CE drops are summable by the generic gain theorem with
-upper quality bound `B = 0`. -/
+/-- Фактические падения логистической CE суммируемы по общей теореме о приросте с
+верхней оценкой качества `B = 0`. -/
 theorem guardedLogitDrop_summable (eta : ℝ) (M C : ℕ) (w : ℝ) :
     Summable (guardedLogitDrop eta M C w) := by
   have hfun : guardedLogitDrop eta M C w =
@@ -158,8 +158,8 @@ theorem guardedLogitDrop_summable (eta : ℝ) (M C : ℕ) (w : ℝ) :
     (logitProblem_stay_step eta) (guardedLogitPath_error_bound eta M C w)
     0 (guardedLogitPath_value_le_zero eta M C w)
 
-/-- Actual one-step logistic-CE drops tend to zero; this does not imply that
-raw scalar states converge or that the controller stops changing state. -/
+/-- Фактические падения логистической CE за шаг стремятся к нулю; это не влечёт ни
+сходимости сырых скалярных состояний, ни того, что контроллер перестаёт менять состояние. -/
 theorem guardedLogitDrop_tendsto_zero (eta : ℝ) (M C : ℕ) (w : ℝ) :
     Tendsto (guardedLogitDrop eta M C w) atTop (𝓝 0) := by
   have hfun : guardedLogitDrop eta M C w =
@@ -174,7 +174,7 @@ theorem guardedLogitDrop_tendsto_zero (eta : ℝ) (M C : ℕ) (w : ℝ) :
     (guardedLogitPath_error_bound eta M C w) 0
     (guardedLogitPath_value_le_zero eta M C w)
 
-/-- Total actual logistic-CE decrease is at most the initial CE. -/
+/-- Суммарное фактическое уменьшение логистической CE не превосходит начальной CE. -/
 theorem guardedLogitDrop_tsum_le (eta : ℝ) (M C : ℕ) (w : ℝ) :
     ∑' t, guardedLogitDrop eta M C w t ≤
       logitCE (guardedLogitPath eta M C w 0) := by
@@ -200,21 +200,21 @@ end Hagi.Contracts.GuardedLogitTrajectory
 set_option relaxedAutoImplicit false
 
 /-!
-# Discrete progress and finite stabilization of guarded logistic paths
+# Дискретный прогресс и конечная стабилизация охраняемых логистических путей
 
-For the concrete two-action logistic controller, an active estimate-margin
-upgrade has an action-`1` witness whose true logistic-CE decrease is at least
-`1`. Consequently, every actual one-step CE drop is either zero or at least
-one, without assuming positivity of the step size or resource limits in
-advance: those facts are derived from the active witness.
+Для конкретного логистического контроллера с двумя действиями активная модернизация
+с запасом оценки имеет свидетеля действия `1`, чьё истинное падение logistic-CE не меньше
+`1`. Следовательно, каждое фактическое падение CE за один шаг либо ноль, либо не меньше
+единицы, без заранее предполагаемых положительности размера шага или лимитов ресурса:
+эти факты выводятся из активного свидетеля.
 
-The number of strictly positive outer CE-improvement steps is bounded by the
-initial CE. If that initial CE is below one, every guarded successor stays at
-its initial scalar state. In all cases, convergence of drops to zero and the
-discrete floor imply that the raw path is eventually constant and converges
-to its finite eventual value. These statements do not assert a global optimum,
-zero limiting CE, physical compute bounds, or convergence of arbitrary model
-parameters.
+Число строго положительных внешних шагов улучшения CE ограничено начальным CE.
+Если это начальное CE меньше единицы, каждый охраняемый последователь остаётся в
+своём начальном скалярном состоянии. Во всех случаях сходимость падений к нулю и
+дискретный пол влекут, что сырой путь в конце концов постоянен и сходится к своему
+конечному предельному значению. Эти утверждения не утверждают глобальный оптимум,
+нулевое предельное CE, границы физического объёма вычислений или сходимость
+произвольных параметров модели.
 -/
 
 namespace Hagi.Contracts.GuardedLogitProgress
@@ -279,9 +279,9 @@ private theorem logitUpgrade_pos_eta (eta : ℝ) (M C : ℕ) (w : ℝ)
   have hdenominator : 0 < 1 + Real.exp w := by positivity
   exact (div_pos_iff_of_pos_right hdenominator).mp hstep
 
-/-- An active estimate-margin guard executes the actual scalar update for
-arbitrary parameters. Positivity and resource bounds are derived from the
-active action-`1` witness rather than added as hypotheses. -/
+/-- Активная защита по запасу оценки исполняет фактическое скалярное обновление для
+произвольных параметров. Положительность и оценки ресурса выводятся из активного свидетеля
+действия `1`, а не добавляются как гипотезы. -/
 theorem guardedLogitNext_eq_update_of_any_upgrade (eta : ℝ) (M C : ℕ) (w : ℝ)
     (hup : estimatedUpgrade (logitProblem eta) logitEstimate (1 / 2) w M C
       (0 : Fin 2)) :
@@ -291,8 +291,8 @@ theorem guardedLogitNext_eq_update_of_any_upgrade (eta : ℝ) (M C : ℕ) (w : �
   exact guardedLogitNext_eq_update_of_upgrade eta heta M C hresources.1
     hresources.2 w hup
 
-/-- The original logit path is definitionally the shared fixed-bias path;
-the only estimate change is the exact `value = -logitCE` simplification. -/
+/-- Исходный путь логитов по определению есть общий путь с фиксированным смещением;
+единственное изменение оценки — точное упрощение `value = -logitCE`. -/
 private theorem guardedLogitPath_eq_fixedBiasBinaryPath
     (eta : ℝ) (M C : ℕ) (w : ℝ) :
     guardedLogitPath eta M C w =
@@ -304,8 +304,8 @@ private theorem guardedLogitPath_eq_fixedBiasBinaryPath
     simp only [logitEstimate, fixedBiasBinaryValueEstimate, logitProblem_value]
   rw [hestimate]
 
-/-- The actual CE drop equals the common actual value gain, including both
-negative signs. -/
+/-- Фактическое падение CE равно общему фактическому приросту значения, включая оба
+знака минус. -/
 private theorem guardedLogitDrop_eq_fixedBiasBinaryGain
     (eta : ℝ) (M C : ℕ) (w : ℝ) (t : ℕ) :
     guardedLogitDrop eta M C w t =
@@ -323,7 +323,7 @@ private theorem fixedBiasLogitPath_value_le_zero
   simp only [logitProblem_value, neg_nonpos]
   exact logitCE_nonneg _
 
-/-- Every actual recursive logistic-CE drop is either zero or at least one. -/
+/-- Каждое фактическое рекурсивное падение логистической CE либо ноль, либо не меньше единицы. -/
 theorem guardedLogitDrop_eq_zero_or_one_le (eta : ℝ) (M C : ℕ) (w : ℝ)
     (t : ℕ) :
     guardedLogitDrop eta M C w t = 0 ∨
@@ -332,16 +332,16 @@ theorem guardedLogitDrop_eq_zero_or_one_le (eta : ℝ) (M C : ℕ) (w : ℝ)
   exact fixedBiasBinaryGain_eq_zero_or_one_le (logitProblem eta) M C
     (logit_feasible_zero eta M C) w (logitProblem_stay_step eta) t
 
-/-- Number of outer steps with strictly positive actual logistic-CE decrease.
-This counts no estimator evaluations, primitive operations, or wall-clock
-work. -/
+/-- Число внешних шагов со строго положительным фактическим уменьшением логистической CE.
+Здесь не считаются ни вычисления оценки, ни примитивные операции,
+ни работа по часам. -/
 noncomputable def guardedLogitProgressCount (eta : ℝ) (M C : ℕ) (w : ℝ)
     (T : ℕ) : ℕ := by
   classical
   exact {t ∈ Finset.range T | 0 < guardedLogitDrop eta M C w t}.card
 
-/-- The filters are equal by a pointwise proof at every member of the range,
-not by a merely asymptotic equivalence of positive drops and gains. -/
+/-- Фильтры равны благодаря поточечному доказательству в каждом элементе диапазона,
+а не лишь асимптотической эквивалентности положительных падений и приростов. -/
 private theorem guardedLogitProgressCount_eq_fixedBiasBinaryProgressCount
     (eta : ℝ) (M C : ℕ) (w : ℝ) (T : ℕ) :
     guardedLogitProgressCount eta M C w T =
@@ -354,8 +354,8 @@ private theorem guardedLogitProgressCount_eq_fixedBiasBinaryProgressCount
   intro t _ht
   rw [guardedLogitDrop_eq_fixedBiasBinaryGain]
 
-/-- The real-valued number of strictly positive CE-improvement steps is at
-most the initial logistic CE, by the discrete drop floor and exact telescope. -/
+/-- Вещественное число строго положительных шагов улучшения CE не превосходит
+начальной логистической CE — благодаря дискретному полу падения и точной телескопии. -/
 theorem guardedLogitProgressCount_le_logitCE (eta : ℝ) (M C : ℕ) (w : ℝ)
     (T : ℕ) :
     (guardedLogitProgressCount eta M C w T : ℝ) ≤
@@ -367,8 +367,8 @@ theorem guardedLogitProgressCount_le_logitCE (eta : ℝ) (M C : ℕ) (w : ℝ)
   rw [← guardedLogitPath_eq_fixedBiasBinaryPath] at hbound
   simpa only [logitProblem_value, zero_sub, neg_neg] using hbound
 
-/-- If the initial logistic CE is below one, the guarded raw path never moves.
-This is a conservative no-small-update guarantee, not an optimality claim. -/
+/-- Если начальная логистическая CE меньше единицы, охраняемый сырой путь никогда не движется.
+Это консервативная гарантия отсутствия малых обновлений, а не утверждение оптимальности. -/
 theorem guardedLogitPath_forall_eq_of_CE_lt_one (eta : ℝ) (M C : ℕ) (w : ℝ)
     (hsmall : logitCE (guardedLogitPath eta M C w 0) < 1) :
     ∀ t, guardedLogitPath eta M C w t = w := by
@@ -383,8 +383,8 @@ theorem guardedLogitPath_forall_eq_of_CE_lt_one (eta : ℝ) (M C : ℕ) (w : ℝ
   rw [guardedLogitPath_eq_fixedBiasBinaryPath]
   exact hconst t
 
-/-- Eventually every actual raw guarded-logit successor equals its current
-state; the proof uses convergence of nonnegative drops to zero at radius one. -/
+/-- В конце концов каждый фактический сырой последователь охраняемых логитов равен своему текущему
+состоянию; доказательство использует сходимость неотрицательных падений к нулю при радиусе 1. -/
 theorem guardedLogitPath_eventually_succ_eq (eta : ℝ) (M C : ℕ) (w : ℝ) :
     ∃ N, ∀ t ≥ N,
       guardedLogitPath eta M C w (t + 1) = guardedLogitPath eta M C w t := by
@@ -394,7 +394,7 @@ theorem guardedLogitPath_eventually_succ_eq (eta : ℝ) (M C : ℕ) (w : ℝ) :
   rw [← guardedLogitPath_eq_fixedBiasBinaryPath] at h
   exact h
 
-/-- The actual raw path is eventually equal to one finite path state. -/
+/-- Фактический сырой путь в конце концов равен одному конечному состоянию пути. -/
 theorem guardedLogitPath_eventually_eq (eta : ℝ) (M C : ℕ) (w : ℝ) :
     ∃ N, ∀ t ≥ N, guardedLogitPath eta M C w t =
       guardedLogitPath eta M C w N := by
@@ -404,7 +404,7 @@ theorem guardedLogitPath_eventually_eq (eta : ℝ) (M C : ℕ) (w : ℝ) :
   rw [← guardedLogitPath_eq_fixedBiasBinaryPath] at h
   exact h
 
-/-- The actual raw path converges to its finite eventual value. -/
+/-- Фактический сырой путь сходится к своему конечному предельному значению. -/
 theorem guardedLogitPath_tendsto_eventual_value (eta : ℝ) (M C : ℕ) (w : ℝ) :
     ∃ N, Tendsto (guardedLogitPath eta M C w) atTop
       (𝓝 (guardedLogitPath eta M C w N)) := by

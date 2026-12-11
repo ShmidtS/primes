@@ -81,7 +81,7 @@ import Hagi.Unified.StochasticCELearning
   НЕ переутверждается.
 - Сцепление T шагов цитируется, а не перепроверяется: `stochasticLoop`
   (цикл whp) и `trajectoryTelescope` (телескоп падений общего ядра).
-general kernel).
+общего ядра).
 - `universal_accept_form` доказывает падение на шаге с ИСТИННЫМ
   значением `A/(2C)`; настоящий модуль доказывает его для шага с консервативной
   оценкой `(Â−r)/(2(Ĉ+u))` — другой объект, тот, который
@@ -94,7 +94,7 @@ namespace Hagi.Theory.StochasticSafeStep
 
 open Hagi.Probability Hagi.Theory.CEChain
 
-/-! ## Stage 1 — the single-draw Freedman tail (the radius of Â) -/
+/-! ## Стадия 1 — хвост Фридмана для одного розыгрыша (радиус Â) -/
 
 variable {Ω : Type} [Fintype Ω]
 
@@ -114,7 +114,7 @@ theorem noise_tail_le (law : PMF Ω) (g : Ω → ℝ) (c σ r : ℝ)
       ≤ Real.exp (-r ^ 2 / (4 * σ)) := by
   exact Hagi.Probability.concOneDrawRadius law g c σ r hσ hr hrc hbounded hmean hvar
 
-/-! ## Stage 2 — the stochastic proposal record -/
+/-! ## Стадия 2 — запись стохастического предложения -/
 
 variable {Θ : Type}
 
@@ -133,31 +133,31 @@ structure StochasticProposal (Θ : Type) (Ω : Type) [Fintype Ω] where
   /-- Детерминированный носитель: loss, обновление с параметризацией η,
    истинная сонаправленность, истинная кривизна, квадратичный мажоризатор. -/
   carrier : UniversalSafeStep Θ
-  /-- The minibatch sampling kernel, conditioned on the state. -/
+  /-- Ядро выборки минибатча, обусловленное состоянием. -/
   noiseLaw : Θ → PMF Ω
-  /-- The alignment noise: `alignEst θ ω − carrier.alignment θ`. -/
+  /-- Шум сонаправленности: `alignEst θ ω − carrier.alignment θ`. -/
   noise : Θ → Ω → ℝ
-  /-- The measured alignment estimate (one minibatch draw). -/
+  /-- Измеренная оценка сонаправленности (один розыгрыш минибатча). -/
   alignEst : Θ → Ω → ℝ
-  /-- The identification: the estimate is the truth plus noise. -/
+  /-- Отождествление: оценка есть истина плюс шум. -/
   alignEst_ident : ∀ θ ω, alignEst θ ω = carrier.alignment θ + noise θ ω
-  /-- The estimated curvature. -/
+  /-- Оценка кривизны. -/
   curvEst : ℝ
-  /-- The curvature uncertainty binder `u` (premise-form). -/
+  /-- Связка неопределённости кривизны `u` (форма посылки). -/
   curvUnc : ℝ
-  /-- The noise bound `c`. -/
+  /-- Оценка шума `c`. -/
   noiseBound : ℝ
-  /-- The conditional variance bound `σ`. -/
+  /-- Оценка условной дисперсии `σ`. -/
   noiseVar : ℝ
-  /-- The confidence radius `r` (Freedman closed form, derived). -/
+  /-- Радиус доверия `r` (замкнутая формула Фридмана, выведен). -/
   radius : ℝ
-  /-- The noise is bounded by `c` at every state. -/
+  /-- Шум ограничен величиной `c` в каждом состоянии. -/
   noise_bounded : ∀ θ, ∀ ω ∈ (noiseLaw θ).support, |noise θ ω| ≤ noiseBound
-  /-- The noise is centered at every state. -/
+  /-- Шум центрирован в каждом состоянии. -/
   noise_mean : ∀ θ, pmfMean (noiseLaw θ) (noise θ) = 0
-  /-- The conditional variance is at most `σ` at every state. -/
+  /-- Условная дисперсия не превосходит `σ` в каждом состоянии. -/
   noise_var : ∀ θ, pmfMean (noiseLaw θ) (fun ω => noise θ ω ^ 2) ≤ noiseVar
-  /-- The curvature upper binder: `C ≤ Ĉ + u` (premise-form). -/
+  /-- Верхняя связка кривизны: `C ≤ Ĉ + u` (форма посылки). -/
   curvature_bound : ∀ θ, carrier.curvature θ ≤ curvEst + curvUnc
 
 namespace StochasticProposal
@@ -181,7 +181,7 @@ noncomputable def certifiedDrop (P : StochasticProposal Θ Ω)
     (θ : Θ) (ω : Ω) : ℝ :=
   (P.alignEst θ ω - P.radius) ^ 2 / (4 * (P.curvEst + P.curvUnc))
 
-/-- Decidability of the accept condition (the controller's branch). -/
+/-- Разрешимость условия приёма (ветвление контроллера). -/
 noncomputable instance (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω) :
     Decidable (P.acceptCondition θ ω) :=
   decidable_of_iff (0 < P.alignEst θ ω - P.radius ∧ 0 < P.curvEst + P.curvUnc)
@@ -189,7 +189,7 @@ noncomputable instance (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω) :
 
 end StochasticProposal
 
-/-! ## Stage 3 — the deterministic core (SafeStep arrow) -/
+/-! ## Стадия 3 — детерминированное ядро (стрелка SafeStep) -/
 
 /-- Детерминированное ядро центральной теоремы: при хорошей выборке
 (`noise ≤ r`) и условии приёма консервативный шаг
@@ -218,7 +218,7 @@ theorem certified_descent_of_noise_le (P : StochasticProposal Θ Ω)
   unfold StochasticProposal.certifiedStepSize StochasticProposal.certifiedDrop
   nlinarith
 
-/-! ## Stage 4 — the CENTRAL theorem -/
+/-! ## Стадия 4 — ЦЕНТРАЛЬНАЯ теорема -/
 
 /-- ЦЕНТРАЛЬНАЯ ТЕОРЕМА: при посылках о шуме
 `StochasticProposal` и в дисперсионном режиме
@@ -270,7 +270,7 @@ theorem hold_refusal_safe (P : StochasticProposal Θ Ω) (θ : Θ) (ω : Ω)
       = P.carrier.loss θ := by
   rw [Hagi.State.hold_rollback_total]
 
-/-! ## Stage 5 — the CertStochasticStep packaging -/
+/-! ## Стадия 5 — упаковка CertStochasticStep -/
 
 /-- Упакованный сертификат: если дополнительно
 оценённая консервативная сонаправленность равномерно не меньше `a₀` по
@@ -341,7 +341,7 @@ noncomputable def stochastic_safe_step_certificate
       rw [h0]
       split_ifs <;> norm_num
 
-/-! ## Stage 6 — the CertStepGen adapter (Certificate arrow) -/
+/-! ## Стадия 6 — адаптер CertStepGen (стрелка Certificate) -/
 
 variable {TaskId : Type*}
 
@@ -395,7 +395,7 @@ noncomputable def acceptStepCert (P : StochasticProposal Θ Ω)
   delta_nonneg := by simp
   floorsKept := fun t' => hfloor t'
 
-/-! ## Stage 7 — the T-step chaining pointers (cited, not reproved) -/
+/-! ## Стадия 7 — указатели сцепления T шагов (цитируется, не перепроверяется) -/
 
 /-- Указатель цепочки на телескоп падений общего ядра (`Hagi.Cert.trajectory_telescope_gen`): траектория
 шагов `acceptStepCert` телескопируется — конечная цель равна
@@ -411,7 +411,7 @@ alias stochasticLoop :=
 
 end Hagi.Theory.StochasticSafeStep
 
-/-! ## CompressedSafeStep — safe step with in-step EF compression (ns Hagi.Theory.CompressedSafeStep preserved) -/
+/-! ## CompressedSafeStep — безопасный шаг со сжатием EF внутри шага (ns Hagi.Theory.CompressedSafeStep сохранён) -/
 
 /-!
 # Учитывающий сжатие безопасный шаг с бюджетом ошибки
@@ -496,7 +496,7 @@ namespace Hagi.Theory.CompressedSafeStep
 open Hagi.Theory.CEChain Hagi.Theory.StochasticSafeStep Hagi.Runtime
 open Hagi.Unified.DescentCore
 
-/-! ## Stage 1 — the compressed-parameter carrier -/
+/-! ## Стадия 1 — носитель сжатых параметров -/
 
 /-- Данные сжатия безопасного шага: детерминированный носитель
 `UniversalSafeStep` плюс оператор сжатия с его бюджетом
@@ -505,28 +505,28 @@ open Hagi.Unified.DescentCore
 `eps_q` ограничивает смещение каждого сжатого состояния от его
 точного состояния. -/
 structure CompressedParams (Θ : Type) where
-  /-- The deterministic safe-step carrier (loss, update, A, C, majorizer). -/
+  /-- Детерминированный носитель безопасного шага (loss, обновление, A, C, мажоризатор). -/
   carrier : UniversalSafeStep Θ
-  /-- A symmetric pseudo-distance on parameter states. -/
+  /-- Симметричная псевдометрика на состояниях параметров. -/
   dist : Θ → Θ → ℝ
-  /-- The distance is symmetric. -/
+  /-- Расстояние симметрично. -/
   dist_symm : ∀ a b : Θ, dist a b = dist b a
-  /-- The distance is nonnegative. -/
+  /-- Расстояние неотрицательно. -/
   dist_nonneg : ∀ a b : Θ, 0 ≤ dist a b
-  /-- The per-model Lipschitz constant of the loss in `dist`. -/
+  /-- Константа Липшица loss по модели в `dist`. -/
   lip : ℝ
-  /-- The Lipschitz constant is nonnegative. -/
+  /-- Константа Липшица неотрицательна. -/
   lip_nonneg : 0 ≤ lip
-  /-- The per-step quantization error budget. -/
+  /-- Бюджет ошибки квантования на шаг. -/
   eps_q : ℝ
-  /-- The error budget is nonnegative. -/
+  /-- Бюджет ошибки неотрицателен. -/
   eps_nonneg : 0 ≤ eps_q
-  /-- The compression operator. -/
+  /-- Оператор сжатия. -/
   compress : Θ → Θ
-  /-- Lipschitz transport: the loss moves by at most `lip * dist`. -/
+  /-- Липшицева транспортировка: loss сдвигается не более чем на `lip * dist`. -/
   transport : ∀ a b : Θ,
     carrier.loss a ≤ carrier.loss b + lip * dist a b
-  /-- The compressed state is within `eps_q` of the exact state. -/
+  /-- Сжатое состояние отстоит от точного не более чем на `eps_q`. -/
   compress_err : ∀ θ : Θ, dist θ (compress θ) ≤ eps_q
 
 namespace CompressedParams
@@ -628,7 +628,7 @@ theorem compressedRefusal (P : CompressedParams Θ) (θ : Θ)
 
 end CompressedParams
 
-/-! ## Stage 2 — the ternary instantiation of `ε_q` -/
+/-! ## Стадия 2 — троичная конкретизация `ε_q` -/
 
 variable {k : Type} [Fintype k]
 
@@ -671,7 +671,7 @@ theorem ternaryCompress_l2_le (s : ℝ) (hs : 0 < s) (θ : k → ℝ)
   unfold dist2 ternaryCompress
   exact le_trans (Real.sqrt_le_sqrt hsq) (le_of_eq hsplit)
 
-/-! ## Stage 3 — the trajectory bounds: plain vs EF -/
+/-! ## Стадия 3 — оценки траектории: простое сжатие против EF -/
 
 /-- Телескоп полной (несжатой) траектории: каждый шаг подчиняется
 мажоризатору, поэтому после `n` шагов loss ниже стартового минус
@@ -859,7 +859,7 @@ theorem ef_crossover_ternary_thr (P : CompressedParams (k → ℝ))
 end Hagi.Theory.CompressedSafeStep
 
 
-/-! ## Confinement — PL confinement geometry (ns Hagi.Theory.Confinement preserved) -/
+/-! ## Confinement — геометрия PL-ограниченности (ns Hagi.Theory.Confinement сохранён) -/
 
 /-!
 # Ограниченность для динамики безопасного шага
@@ -914,7 +914,7 @@ set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.Confinement
 
-/-! ## Monotone dynamics stay in the start sublevel -/
+/-! ## Монотонная динамика остаётся в начальном подуровне -/
 
 /-- Индукция ограниченности: если каждый шаг слабо уменьшает
 loss, то каждая итерата остаётся в множестве подуровня начальной
@@ -939,7 +939,7 @@ theorem ball_confinement_of_sublevel {E : Type} [NormedAddCommGroup E]
     ‖s^[t] θ₀‖ ≤ R' :=
   h_bounded _ (sublevel_confinement s f hmono θ₀ t)
 
-/-! ## The CE-chain universal safe step is monotone -/
+/-! ## Универсальный безопасный шаг цепочки CE монотонен -/
 
 /-- Отображение безопасного шага для `UniversalSafeStep`: каждая точка переходит в
 своё обновление безопасного шага `U.step θ (universalStepSize U θ)`. -/
@@ -984,7 +984,7 @@ theorem universal_safeStep_ball_confinement {Θ : Type} [NormedAddCommGroup Θ]
   ball_confinement_of_sublevel (safeStepMap U) U.loss
     (universal_safeStep_mono U hC) θ₀ R' t h_bounded
 
-/-! ## The gradient step is monotone (smoothness alone) -/
+/-! ## Градиентный шаг монотонен (только гладкость) -/
 
 open scoped InnerProductSpace in
 /-- Лемма спуска, PL не нужен: для `L`-гладкой целевой функции (во
@@ -1020,7 +1020,7 @@ theorem plStep_nonincreasing {E : Type} [NormedAddCommGroup E] [InnerProductSpac
     div_nonneg (sq_nonneg _) (by positivity)
   linarith
 
-/-! ## The rate theorem: confinement discharges the ball premise -/
+/-! ## Теорема о скорости: ограниченность разряжает посылку о шаре -/
 
 open scoped InnerProductSpace in
 /-- ТЕОРЕМА О СКОРОСТИ.  `margin_pl_convergence` с посылкой
@@ -1051,7 +1051,7 @@ theorem safe_step_margin_pl_rate {E : Type} [NormedAddCommGroup E] [InnerProduct
     h_smooth h_floor h_pl_ball θ₀ T
     (fun t _ => ball_confinement_of_sublevel _ f hmono θ₀ B t h_bounded)
 
-/-! ## The ridge case: coercivity derived -/
+/-! ## Случай риджа: коэртивность выведена -/
 
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
 

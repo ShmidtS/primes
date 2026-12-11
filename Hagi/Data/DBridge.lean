@@ -4,11 +4,11 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Data.DField
 import Hagi.Math.Foundations.Recurrence
 /-!
-# WeightedVar — the weighted-variance core
+# WeightedVar — ядро взвешенной дисперсии
 
-`dQuad_nonneg`: for probability weights and any deviation
-field, the squared weighted mean never exceeds the weighted
-second moment (weighted Cauchy-Schwarz).
+`dQuad_nonneg`: для вероятностных весов и любого поля отклонения
+квадрат взвешенного среднего никогда не превосходит взвешенный второй
+момент (взвешенный Коши–Шварц).
 -/
 
 namespace Hagi.Foundations
@@ -17,8 +17,8 @@ open Finset
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- Weighted variance nonnegativity: for probability
-weights `pW`, `(∑ v, pW v * d v) ^ 2 ≤ ∑ v, pW v * d v ^ 2`. -/
+/-- Неотрицательность взвешенной дисперсии: для вероятностных весов
+`pW`, `(∑ v, pW v * d v) ^ 2 ≤ ∑ v, pW v * d v ^ 2`. -/
 theorem dQuad_nonneg (pW : V → ℝ) (d : V → ℝ)
     (hpW : ∀ v, 0 ≤ pW v) (hpW1 : ∑ v, pW v = 1) :
     (∑ v, pW v * d v)^2 ≤ ∑ v, pW v * d v^2 := by
@@ -51,63 +51,63 @@ end Hagi.Foundations
 set_option linter.style.header false
 
 /-!
-# DBridge: the quantitative data-divergence → equilibrium-gap bridge
+# DBridge: мост «количественное расхождение данных → зазор равновесия»
 
-The D-axis (the growth lever of `Hagi.Step/Compound` at J = 0) is
-closed into a computable recipe: from the corpus mixture w to
-the PREDICTED equilibrium sibling gap, before any GPU. The
-bridge has three spans:
+Ось D (рычаг роста `Hagi.Step/Compound` при J = 0) замкнута в
+вычислимый рецепт: от смеси корпусов w к ПРЕДСКАЗАННОМУ зазору равновесия
+между сиблингами, до всякого GPU. Мост имеет
+три пролёта:
 
-**Span 1 — the entropy identity (theorem).**
-`D_data(w) = Σ w_i KL(p_i ‖ p_w)` equals
-`H(p_w) − Σ w_i H(p_i)` — the weighted cross-corpus
-divergence IS the entropy the mixture gains over its parts
-(a generalized Jensen–Shannon divergence). Consequences:
-0 ≤ D_data(w) ≤ H(w) ≤ log K — the tight bracket.
+**Пролёт 1 — тождество энтропии (теорема).**
+`D_data(w) = Σ w_i KL(p_i ‖ p_w)` равняется
+`H(p_w) − Σ w_i H(p_i)` — взвешенное межкорпусное расхождение ЕСТЬ
+энтропия, которую смесь приобретает относительно своих частей
+(обобщённое расхождение Дженсена–Шеннона). Следствия:
+0 ≤ D_data(w) ≤ H(w) ≤ log K — точная скобка.
 
-**Span 2 — the logit Jensen field (theorem, the local
-gap geometry).** The sibling gap — the ensemble's average CE
-minus the mixture's CE — is the Jensen gap of the softmax at
-the mixture weights; to second order it is the weighted
-quadratic form of the logit deviations d_i = z_i − z_w under
-the softmax Hessian H_w = diag(p_w) − p_w p_wᵀ (PSD — the
-weighted-variance form, `dQuad_nonneg`):
+**Пролёт 2 — поле Дженсена логитов (теорема, локальная
+геометрия зазора).** Зазор между сиблингами — среднее CE ансамбля
+минус CE смеси — есть зазор Дженсена softmax при весах смеси;
+до второго порядка это взвешенная квадратичная форма отклонений логитов
+d_i = z_i − z_w под гессианом softmax H_w = diag(p_w) − p_w p_wᵀ (PSD —
+d_i = z_i − z_w под гессианом softmax H_w = diag(p_w) − p_w p_wᵀ (PSD —
+форма взвешенной дисперсии, `dQuad_nonneg`):
 
 `G(w) = (1/2) Σ w_i d_iᵀ H_w d_i + R_3`,
 
-with R_3 the exact third-derivative remainder (the honest
-form: the quadratic law is exact for the second-order term;
-the remainder is bounded under the explicit regularity
-ASSUMPTION on the third derivative — flagged, not proved).
+где R_3 — точный остаток третьей производной (честная форма:
+квадратичный закон точен для члена второго порядка; остаток ограничен
+при ЯВНОМ предположении регулярности на третью производную —
+обозначено, не доказано).
 
-**Span 3 — the empirical bridge (ASSUMPTION, the only
-empirical constant).** The gradient-field statistic
-D_grad(w) = Σ w_i d_iᵀ H_w d_i is proportional to the
-data-side field with the measured constant κ_D:
-D_grad ≈ κ_D • D_data — the SINGLE calibration constant of
-the model. The prediction:
+**Пролёт 3 — эмпирический мост (ПРЕДПОЛОЖЕНИЕ, единственная
+эмпирическая константа).** Статистика градиентного поля
+D_grad(w) = Σ w_i d_iᵀ H_w d_i пропорциональна полю со стороны данных
+с измеренной константой κ_D:
+D_grad ≈ κ_D • D_data — ЕДИНСТВЕННАЯ калибровочная константа
+модели. Предсказание:
 
 `Ĝ_eq(w) = c • D_data(w)/(1 − ρ)`  with c = κ_D/2.
 
-**The equilibrium law, upgraded to intervals (theorem).**
-The point recurrence G_{t+1} ≤ ρG_t + D only gives
-limsup ≤ D/(1−ρ); with the explicit noise model
-G_{t+1} = ρG_t + D + ξ_t, |ξ| ≤ δ, the equilibrium is
-BRACKETED: (D−δ)/(1−ρ) ≤ liminf ≤ limsup ≤ (D+δ)/(1−ρ) —
-the honest form for the GROW/SATURATED/EXHAUSTED gates.
+**Закон равновесия, усиленный до интервалов (теорема).**
+Точечная рекуррентность G_{t+1} ≤ ρG_t + D даёт лишь
+limsup ≤ D/(1−ρ); при явной модели шума
+G_{t+1} = ρG_t + D + ξ_t, |ξ| ≤ δ равновесие заключено В СКОБКИ:
+(D−δ)/(1−ρ) ≤ liminf ≤ limsup ≤ (D+δ)/(1−ρ) —
+честная форма для гейтов GROW/SATURATED/EXHAUSTED.
 
-**The falsification protocol (the scientific core).**
-ONE point calibrates (canonical: D_data = 0.804, ρ = 0.12,
-G_eq ≈ 0.05 ⟹ c ≈ 0.0547); the SECOND point is a BLIND test:
-predict Ĝ_eq(w₂) = c•D_data(w₂)/(1−ρ₂) BEFORE the run and
-compare. If the prediction fails, the bridge is REFUTED —
-no re-fitting on the second point.
+**Протокол фальсификации (научное ядро).**
+ОДНА точка калибрует (каноническая: D_data = 0.804, ρ = 0.12,
+G_eq ≈ 0.05 ⟹ c ≈ 0.0547); ВТОРАЯ точка — СЛЕПАЯ проверка:
+предсказать Ĝ_eq(w₂) = c•D_data(w₂)/(1−ρ₂) ДО запуска и сравнить.
+Если предсказание падает, мост ОПРОВЕРГНУТ — никакой подгонки
+по второй точке.
 
-**Prescription**: the mixture choice is a computable program — from the
-KL-matrix to `D_data(w)` and `Ĝ_eq(w)` (the KKT of `Hagi.Data/DField` picks
-w*); the generation gates read the UNDECIDED band of
-`Hagi.Step.compound_budget_interval` from the bracket, not a point; one
-point calibrates c, every further point is a blind test.
+**Предписание**: выбор смеси — вычислимая программа — от
+KL-матрицы к `D_data(w)` и `Ĝ_eq(w)` (KKT из `Hagi.Data/DField` выбирает
+w*); гейты генерации читают НЕРАЗРЕШЁННУЮ полосу
+`Hagi.Step.compound_budget_interval` из скобки, а не точку; одна
+точка калибрует c, каждая следующая — слепая проверка.
 -/
 
 open Finset
@@ -118,30 +118,30 @@ section DBridge
 
 variable {V K : Type*} [Fintype V] [DecidableEq V] [Fintype K]
 
-/-- The NEGATIVE Shannon entropy of a finite distribution:
-`negEntropy p = ∑ v, p v * log (p v) = −H(p)` with the
-standard H(p) = −Σ p log p. With this convention the
-data-divergence identity of `dfield_entropy_identity` reads
+/-- ОТРИЦАТЕЛЬНАЯ энтропия Шеннона конечного распределения:
+`negEntropy p = ∑ v, p v * log (p v) = −H(p)` при стандартном
+H(p) = −Σ p log p. С этим соглашением тождество расхождения данных
+из `dfield_entropy_identity` читается как
 D_data = Σ w_i · negEntropy(p_i) − negEntropy(p_w)
-     = H(p_w) − Σ w_i H(p_i) ≥ 0
-(the mixture entropy minus the weighted corpus entropies).
-The body defines the NEGATIVE of the standard entropy, stated
-explicitly. -/
+      = H(p_w) − Σ w_i H(p_i) ≥ 0
+(энтропия смеси минус взвешенные энтропии корпусов).
+Тело определяет ОТРИЦАНИЕ стандартной энтропии, что заявлено
+явно. -/
 noncomputable def negEntropy (p : V → ℝ) : ℝ :=
   --: = -Prelude.entDef (historical name kept)
   -Hagi.Prelude.entDef p
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The entropy identity (Span 1, theorem).** The
-data-divergence field equals the mixture entropy minus the
-weighted corpus entropies:
+/-- **Тождество энтропии (Span 1, теорема)**. Поле расхождения данных
+равно энтропии смеси минус
+взвешенные энтропии корпусов:
 
 `D_data(w) = H(p_w) − Σ w_i H(p_i)` —
 
-a generalized Jensen–Shannon form; every ingredient is a
-one-time table statistic (the KL-matrix or, equivalently, the
-per-corpus entropy tables). -/
+обобщённая форма Дженсена–Шеннона; каждый ингредиент — однократно
+вычисленная табличная статистика (KL-матрица или, эквивалентно,
+таблицы энтропий по корпусам). -/
 theorem dfield_entropy_identity (p : K → Corpus V) (w : K → ℝ)
     (hp : ∀ i v, 0 < (p i).dist v)
     (hw : ∀ i, 0 < w i) (_hw1 : ∑ i, w i = 1)
@@ -218,14 +218,14 @@ theorem dfield_entropy_identity (p : K → Corpus V) (w : K → ℝ)
   rw [hL, hR]
 
 
-/-- **The equilibrium upper bracket**: under
-the noise model G_{t+1} = ρG_t + D + ξ_t with ξ_t ≤ δ,
-`G_t ≤ ρ^t G_0 + (D+δ)/(1−ρ)` for every t
-— the closed-form upper bracket via contraction_limit. The
-liminf/limsup two-sided bracket and the noisy-sign lower
-bound (ξ_t ≥ −δ ⟹ G_t ≥ ρ^t G_0 + (D−δ)(1−ρ^t)/(1−ρ) for the
-mirrored recurrence) remain the docstring-level picture; the
-upper half is what the GROW/SATURATED gates consume. -/
+/-- **Верхняя скобка равновесия**: при модели шума
+G_{t+1} = ρG_t + D + ξ_t с ξ_t ≤ δ,
+`G_t ≤ ρ^t G_0 + (D+δ)/(1−ρ)` для каждого t
+— замкнутая форма верхней скобки через contraction_limit.
+Двусторонняя скобка liminf/limsup и нижняя оценка с шумовым знаком
+(ξ_t ≥ −δ ⟹ G_t ≥ ρ^t G_0 + (D−δ)(1−ρ^t)/(1−ρ) для зеркальной
+рекуррентности) остаются картиной уровня docstring; верхняя половина —
+то, что потребляют гейты GROW/SATURATED. -/
 theorem equilibrium_bracket (G : ℕ → ℝ) (rho D delta : ℝ)
     (hrho : 0 ≤ rho) (hrho1 : rho < 1) (hdelta : 0 ≤ D + delta)
     (hrec : ∀ t, G (t + 1) ≤ rho * G t + D + delta) (t : ℕ) :

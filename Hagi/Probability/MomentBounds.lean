@@ -20,10 +20,10 @@ namespace Hagi.Probability
 
 open Finset Real
 
-/-- Popoviciu: for bounded g : [a,b] with weights q summing to 1,
-the weighted variance is at most (b-a)^2/4.  Three-step argument:
-mu in [a,b] (barycenter), per-point squared deviation from midpoint
-bounded by ((b-a)/2)^2, and variance minimality of the mean. -/
+/-- Поповичи: для ограниченной g : [a,b] с весами q, дающими в сумме 1,
+взвешенная дисперсия не превосходит (b-a)^2/4. Аргумент из трёх шагов:
+mu в [a,b] (барицентр), поточечное квадратичное отклонение от середины
+ограничено величиной ((b-a)/2)^2, и дисперсия минимальна относительно среднего. -/
 theorem popoviciu_var {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (a b : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
@@ -127,9 +127,9 @@ theorem popoviciu_var {V : Type*} [Fintype V] [Nonempty V]
     exact h1
   exact le_trans hvarmin havg
 
-/-- Chebyshev-Popoviciu: for g in [a,b] under weights q, the two-sided
-deviation tail satisfies q{|g-mu| >= t} <= (b-a)^2/(4t^2).  Chain:
-Markov on the squared deviation + Popoviciu variance bound. -/
+/-- Чебышёв-Поповичи: для g в [a,b] с весами q двусторонний
+хвост отклонения удовлетворяет q{|g-mu| >= t} <= (b-a)^2/(4t^2). Цепочка:
+неравенство Маркова для квадратичного отклонения + оценка дисперсии Поповичи. -/
 theorem chebyshev_popoviciu {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (q g : V → ℝ) (a b t : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
@@ -173,12 +173,12 @@ theorem chebyshev_popoviciu {V : Type*} [Fintype V] [DecidableEq V]
   rw [le_div_iff₀ (by positivity : (0:ℝ) < 4 * t ^ 2)]
   nlinarith [hchain, ht2]
 
-/-- Cantelli (one-sided Chebyshev): for g in [a,b] under weights q,
-the one-sided deviation tail satisfies q{g - mu >= t} <= sigma^2 /
-(sigma^2 + t^2) with sigma^2 = (b-a)^2/4.  Proof: Markov on the
-shifted square (g - mu + c)^2 with c = sigma^2/t, cross term
-vanishes since sum q(g - mu) = 0, and (sigma^2 + c^2)(sigma^2 + t^2)
-= sigma^2(t + c)^2 closes the algebra. -/
+/-- Кантелли (односторонний Чебышёв): для g в [a,b] с весами q
+односторонний хвост отклонения удовлетворяет q{g - mu >= t} <= sigma^2 /
+(sigma^2 + t^2) при sigma^2 = (b-a)^2/4. Доказательство: неравенство Маркова для
+сдвинутого квадрата (g - mu + c)^2 с c = sigma^2/t; перекрёстный член
+исчезает, так как sum q(g - mu) = 0, а (sigma^2 + c^2)(sigma^2 + t^2)
+= sigma^2(t + c)^2 замыкает алгебру. -/
 theorem cantelli_one_side {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (q g : V → ℝ) (a b t : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
@@ -296,11 +296,11 @@ theorem cantelli_one_side {V : Type*} [Fintype V] [DecidableEq V]
     linarith
 
 
-/-- Mean absolute deviation Popoviciu: for g in [a,b] under weights q,
-the expected absolute deviation from the mean satisfies
-E|g - mu| <= (b - a)/2.  Cauchy-Schwarz on (sqrt q, sqrt q * |g - mu|)
-gives (E|g-mu|)^2 <= Var, then Popoviciu variance bound and sqrt
-monotonicity. -/
+/-- Поповичи для среднего абсолютного отклонения: для g в [a,b] с весами q
+ожидаемое абсолютное отклонение от среднего удовлетворяет
+E|g - mu| <= (b - a)/2. Неравенство Коши-Буняковского на (sqrt q, sqrt q * |g - mu|)
+даёт (E|g-mu|)^2 <= Var, затем оценка дисперсии Поповичи и
+монотонность sqrt. -/
 theorem popoviciu_abs_dev {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (a b : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
@@ -352,12 +352,12 @@ theorem popoviciu_abs_dev {V : Type*} [Fintype V] [Nonempty V]
   rwa [hhalf] at hs1
 
 
-/-- Bhatia-Davis: sharpened Popoviciu variance bound Var_q(g) <=
-(b - mu)(mu - a) for g in [a,b], mu the weighted mean.  Proof is pure
-algebra: per-vertex (b - g)(g - a) >= 0, summed with weights it gives
-E g^2 <= (a + b) mu - a b, combined with the variance identity
-Var = E g^2 - mu^2.  Note (b-mu)(mu-a) <= (b-a)^2/4 recovers
-popoviciu_var. -/
+/-- Бхатиа-Дэвис: усиленная оценка дисперсии Поповичи Var_q(g) <=
+(b - mu)(mu - a) для g в [a,b], где mu — взвешенное среднее. Доказательство — чистая
+алгебра: в каждой вершине (b - g)(g - a) >= 0; просуммировав с весами, получаем
+E g^2 <= (a + b) mu - a b, что в сочетании с тождеством дисперсии
+Var = E g^2 - mu^2 завершает доказательство. Заметим: (b-mu)(mu-a) <= (b-a)^2/4
+восстанавливает popoviciu_var. -/
 theorem bhatia_davis {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (a b : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
@@ -421,10 +421,10 @@ theorem bhatia_davis {V : Type*} [Fintype V] [Nonempty V]
   rw [hvar]
   linarith [hsum, hexp]
 
-/-- Excess-variance bridge: Var_q(g) <= (b-a) * (mu - a) —
-Bhatia-Davis `excess_ge_var_over_range` with b - mu <= b - a. For the Gibbs vertical
-this gives Var_{p_T}(E) <= Delta * (⟨E⟩ - E*) — fluctuations
-are controlled by the mean excess directly. -/
+/-- Мост избыточной дисперсии: Var_q(g) <= (b-a) * (mu - a) —
+Бхатиа-Дэвис `excess_ge_var_over_range` при b - mu <= b - a. Для вертикали Гиббса
+это даёт Var_{p_T}(E) <= Delta * (⟨E⟩ - E*) — флуктуации управляются
+непосредственно средним избытком. -/
 theorem var_le_delta_excess {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (a b : ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)

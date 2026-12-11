@@ -4,31 +4,31 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Model.CEGroupedScale
 
 /-!
-# CEJointScale — the joint/choice scale canon
+# CEJointScale — канон совместной шкалы/шкалы выбора
 
-Includes the common certified finite scale-choice interface
-(`ScaleChoice`).  Namespaces unchanged.
+Включает общий сертифицированный конечный интерфейс выбора шкалы
+(`ScaleChoice`).  Пространства имён без изменений.
 -/
 
 /-!
-# Coupled finite dyadic-scale certification
+# Связанная сертификация на конечных диадических шкалах
 
-For the complete-five-cell carrier of `CEGroupedScale`, this module minimizes
-`min (Σg blockPenalty_g, jointObservedPenalty)` over the complete finite
-function space `Fin G → DyadicScaleCode`.  The joint observed branch exposes
-possible cancellation between blocks; the separable branch retains the
-`CEGroupedScale` separable certificate.  Neither branch is an exact cross-entropy change, and the
-selected assignment is not claimed to minimize actual cross-entropy.
-
-The complete logical search has `CEGroupedScale.jointCandidateCount G = 255 ^ G`
-assignments.  This is neither a `255 * G` optimizer nor a native execution,
-storage, or timing claim.  The fixed-width codec result concerns only the
-existing finite family.  Nothing here asserts out-of-sample quality, arbitrary
-dimension padding, entropy-optimal storage, or a universal architecture optimum.
-
-The proof shapes adapt `CEQuantized.ceOneHot_le_of_abs_sub_le`, the exact joint
-decomposition and finite selector of `CEGroupedScale`, and the actual packed
-successor conventions of `CEPackedStep`.
+Для носителя из полных пяти ячеек `CEGroupedScale` этот модуль минимизирует
+`min (Σg blockPenalty_g, jointObservedPenalty)` по полному конечному
+пространству функций `Fin G → DyadicScaleCode`.  Ветка совместного наблюдаемого
+штрафа выявляет возможное сокращение между блоками; ветка раздельного штрафа
+сохраняет раздельный сертификат `CEGroupedScale`.  Ни одна ветка не является
+точным изменением кросс-энтропии, а для выбранного назначения не заявлена
+минимальность фактической кросс-энтропии.
+Полный логический перебор содержит `CEGroupedScale.jointCandidateCount G = 255 ^ G`
+назначений.  Это не оптимизатор `255 * G` и не утверждение о нативном исполнении,
+хранении или тайминге.  Результат о кодеке фиксированной ширины касается только
+существующего конечного семейства.  Здесь ничего не утверждается о качестве вне
+выборки, произвольном дополнении размерности, энтропийно-оптимальном хранении
+или универсальном оптимуме архитектуры.
+Формы доказательств адаптируют `CEQuantized.ceOneHot_le_of_abs_sub_le`, точное
+совместное разложение и конечный селектор `CEGroupedScale`, а также фактические
+упакованные соглашения о преемнике из `CEPackedStep`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -41,14 +41,14 @@ namespace Hagi.Model.CEJointScale
 open Hagi.Model
 open Hagi.Model.CEGroupedScale
 
-/-- Twice the actual total absolute logit displacement of one joint update. -/
+/-- Удвоенное фактическое суммарное абсолютное смещение логитов одного совместного обновления. -/
 noncomputable def jointObservedPenalty {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
     (scales : Fin G → Hagi.Runtime.DyadicScaleCode) : ℝ :=
   2 * ∑ v, |ceLogits X (jointParameters e w scales) v - ceLogits X w v|
 
-/-- The exact joint observed penalty is nonnegative for arbitrary real data. -/
+/-- Точный совместный наблюдаемый штраф неотрицателен для произвольных вещественных данных. -/
 theorem jointObservedPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -57,8 +57,8 @@ theorem jointObservedPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
   unfold jointObservedPenalty
   positivity
 
-/-- Each joint logit displacement is bounded by the observed penalty's
-singleton summand; no nonempty-vocabulary premise is needed. -/
+/-- Каждое смещение совместного логита ограничено одноэлементным слагаемым
+наблюдаемого штрафа; посылка о непустом словаре не нужна. -/
 theorem abs_ceLogits_joint_sub_le_jointObservedPenalty_half {G : ℕ}
     {V : Type} [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -72,7 +72,7 @@ theorem abs_ceLogits_joint_sub_le_jointObservedPenalty_half {G : ℕ}
   unfold jointObservedPenalty
   linarith
 
-/-- Actual one-hot CE increases by at most the exact joint observed score. -/
+/-- Фактическая one-hot CE возрастает не более чем на точное совместное наблюдаемое значение. -/
 theorem ceOneHot_joint_le_jointObservedPenalty {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -89,8 +89,8 @@ theorem ceOneHot_joint_le_jointObservedPenalty {G : ℕ} {V : Type} [Fintype V]
   rw [htwice] at hce
   exact hce
 
-/-- The coupled observed displacement is no larger than the sum of the local
-observed displacements.  Local CE values are never added. -/
+/-- Связанное наблюдаемое смещение не больше суммы локальных наблюдаемых
+смещений.  Значения локальной CE никогда не складываются. -/
 theorem jointObservedPenalty_le_sum_groupObservedPenalty {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -114,8 +114,8 @@ theorem jointObservedPenalty_le_sum_groupObservedPenalty {G : ℕ} {V : Type}
           |ceLogits X (blockParameters e w g (scales g)) v - ceLogits X w v| := by
       rw [Finset.mul_sum]
 
-/-- A reusable pointwise bound by the total separable certificate.  It follows
-from the `CEGroupedScale` exact decomposition and its independently certified local bound. -/
+/-- Переиспользуемая поточечная оценка через полный раздельный сертификат.  Она следует
+из точного разложения `CEGroupedScale` и его независимо сертифицированной локальной оценки. -/
 theorem abs_ceLogits_joint_sub_le_sum_blockPenalties_half {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -134,15 +134,15 @@ theorem abs_ceLogits_joint_sub_le_sum_blockPenalties_half {G : ℕ} {V : Type}
     _ = (∑ g, blockPenalty e X w g (scales g)) / 2 := by
       rw [Finset.sum_div]
 
-/-- The certified coupled objective, taking the better of two independently
-proved upper bounds.  It is not a signed exact CE change. -/
+/-- Сертифицированная связанная целевая функция: лучшее из двух независимо
+доказанных верхних оценок.  Это не знаковое точное изменение CE. -/
 noncomputable def coupledPenalty {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
     (scales : Fin G → Hagi.Runtime.DyadicScaleCode) : ℝ :=
   min (∑ g, blockPenalty e X w g (scales g)) (jointObservedPenalty e X w scales)
 
-/-- Both branches, and hence their minimum, are nonnegative. -/
+/-- Обе ветки, а значит и их минимум, неотрицательны. -/
 theorem coupledPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -154,7 +154,7 @@ theorem coupledPenalty_nonneg {G : ℕ} {V : Type} [Fintype V]
     exact blockPenalty_nonneg e X w g (scales g)
   · exact jointObservedPenalty_nonneg e X w scales
 
-/-- The coupled objective retains the complete separable upper-bound branch. -/
+/-- Связанная целевая функция сохраняет полную ветку верхней оценки с раздельным штрафом. -/
 theorem coupledPenalty_le_sum_blockPenalties {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -162,8 +162,8 @@ theorem coupledPenalty_le_sum_blockPenalties {G : ℕ} {V : Type} [Fintype V]
     coupledPenalty e X w scales ≤ ∑ g, blockPenalty e X w g (scales g) := by
   exact min_le_left _ _
 
-/-- Actual joint CE is bounded by raw CE plus the coupled certificate.  The
-separable and observed branches are selected only after their own proofs. -/
+/-- Фактическая совместная CE ограничена сырой CE плюс связанный сертификат.  Ветки
+раздельного и наблюдаемого штрафа выбираются только после их собственных доказательств. -/
 theorem ceOneHot_joint_le_coupledPenalty {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -180,9 +180,9 @@ theorem ceOneHot_joint_le_coupledPenalty {G : ℕ} {V : Type} [Fintype V]
     rw [coupledPenalty, min_eq_right h']
     exact ceOneHot_joint_le_jointObservedPenalty e X t w scales
 
-/-- Exact finite minimizer of the coupled certificate over every assignment.
-The constant known-code function witnesses nonemptiness only; it does not
-restrict the full `255 ^ G`-assignment search space. -/
+/-- Точный конечный минимизатор связанного сертификата по всем назначениям.
+Функция-константа с известным кодом свидетельствует лишь о непустоте; она не
+ограничивает полное пространство поиска из `255 ^ G` назначений. -/
 noncomputable def selectedCoupledScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) :
@@ -193,8 +193,8 @@ noncomputable def selectedCoupledScales {G : ℕ} {V : Type} [Fintype V]
       (coupledPenalty e X w)
       ⟨fun _ => Hagi.Runtime.knownSampleScale, Finset.mem_univ _⟩)
 
-/-- The selected complete assignment belongs to the full finite function space
-and minimizes the declared coupled objective there. -/
+/-- Выбранное полное назначение принадлежит полному конечному пространству функций
+и минимизирует там заявленную связанную целевую функцию. -/
 theorem selectedCoupledScales_spec {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) :
@@ -209,7 +209,7 @@ theorem selectedCoupledScales_spec {G : ℕ} {V : Type} [Fintype V]
       (coupledPenalty e X w)
       ⟨fun _ => Hagi.Runtime.knownSampleScale, Finset.mem_univ _⟩)
 
-/-- The selected coupled score is no larger than any complete alternative's. -/
+/-- Выбранное связанное значение не больше, чем у любой полной альтернативы. -/
 theorem selectedCoupledScales_score_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -218,16 +218,16 @@ theorem selectedCoupledScales_score_le {G : ℕ} {V : Type} [Fintype V]
       coupledPenalty e X w alternative :=
   (selectedCoupledScales_spec e X w).2 alternative (Finset.mem_univ alternative)
 
-/-- Every level of the selected complete assignment is positive. -/
+/-- Каждый уровень выбранного полного назначения положителен. -/
 theorem selectedCoupledScales_level_pos {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
     0 < Hagi.Runtime.dyadicLevel (selectedCoupledScales e X w g) :=
   Hagi.Runtime.dyadicLevel_pos _
 
-/-- The full coupled minimum is no larger than the `CEGroupedScale` selected separable
-score.  The latter is used as one complete candidate, not as a constant-only
-restriction, and this does not order the two actual CE values. -/
+/-- Полный связанный минимум не больше выбранного раздельного значения `CEGroupedScale`.
+Последнее используется как один полный кандидат, а не как ограничение только
+константами, и это не упорядочивает два фактических значения CE. -/
 theorem selectedCoupledScales_le_selectedGroupScales_total {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G))) :
@@ -240,8 +240,8 @@ theorem selectedCoupledScales_le_selectedGroupScales_total {G : ℕ} {V : Type}
     _ ≤ ∑ g, blockPenalty e X w g (selectedGroupScales e X w g) :=
       coupledPenalty_le_sum_blockPenalties e X w (selectedGroupScales e X w)
 
-/-- Any coupled-eligible complete assignment makes the complete selected
-minimum eligible for the exact `CEDescent` safe-step residual. -/
+/-- Любое полное назначение, допустимое в связанной ветке, делает выбранный
+полный минимум допустимым для остатка безопасного шага точного `CEDescent`. -/
 theorem selectedCoupledScales_strict_margin_of_exists {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (θ : EuclideanSpace ℝ (Fin (5 * G)))
@@ -258,9 +258,9 @@ theorem selectedCoupledScales_strict_margin_of_exists {G : ℕ} {V : Type}
     (selectedCoupledScales_score_le e X
       (ceNextParameters X θ t (safeStepSize X θ t)) scales) hscales
 
-/-- Conditional strict actual CE descent of the selected coupled successor at
-the actual safe step.  One safe residual and one certification increase are
-used; no empirical transition or unconditional descent is asserted. -/
+/-- Условный строгий спуск фактической CE выбранного связанного преемника на
+фактическом безопасном шаге.  Используются один безопасный остаток и одно
+возрастание сертификата; эмпирический переход или безусловный спуск не утверждаются. -/
 theorem selectedCoupledScales_strict_descent_of_exists {G : ℕ} {V : Type}
     [Fintype V] [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (θ : EuclideanSpace ℝ (Fin (5 * G)))
@@ -283,8 +283,8 @@ theorem selectedCoupledScales_strict_descent_of_exists {G : ℕ} {V : Type}
       (ceNextParameters X θ t (safeStepSize X θ t))) ≤ _ at hsafe
   linarith
 
-/-- Zero joint observed penalty implies exact pointwise equality of joint and
-raw logits.  This remains a statement about the supplied features and scores. -/
+/-- Нулевой совместный наблюдаемый штраф влечёт поточечное равенство совместных и
+сырых логитов.  Это остаётся утверждением о данных признаках и значениях. -/
 theorem ceLogits_joint_eq_of_jointObservedPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -304,9 +304,9 @@ theorem ceLogits_joint_eq_of_jointObservedPenalty_eq_zero {G : ℕ} {V : Type}
     hsum v (Finset.mem_univ v)
   exact sub_eq_zero.mp (abs_eq_zero.mp hv)
 
-/-- Zero coupled penalty forces zero joint observed penalty.  If the minimum is
-the separable branch, the pointwise structural bound is essential: zero of a
-minimum alone does not imply that its other branch is zero. -/
+/-- Нулевой связанный штраф вынуждает нулевой совместный наблюдаемый штраф.  Если минимум —
+раздельная ветка, поточечная структурная оценка существенна: нуль минимума
+сам по себе не влечёт нуль его другой ветки. -/
 theorem jointObservedPenalty_eq_zero_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -335,8 +335,8 @@ theorem jointObservedPenalty_eq_zero_of_coupledPenalty_eq_zero {G : ℕ} {V : Ty
     rw [coupledPenalty, min_eq_right h'] at h
     exact h
 
-/-- Zero coupled penalty gives exact selected-score logit equality, including
-when the zero came from the separable branch. -/
+/-- Нулевой связанный штраф даёт точное равенство логитов выбранного значения,
+в том числе когда нуль пришёл из раздельной ветки. -/
 theorem ceLogits_joint_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -346,7 +346,7 @@ theorem ceLogits_joint_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
   exact ceLogits_joint_eq_of_jointObservedPenalty_eq_zero e X w scales
     (jointObservedPenalty_eq_zero_of_coupledPenalty_eq_zero e X w scales h) v
 
-/-- Zero coupled penalty gives actual one-hot CE equality on nonempty vocabularies. -/
+/-- Нулевой связанный штраф даёт равенство фактической one-hot CE на непустых словарях. -/
 theorem ceOneHot_joint_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -360,8 +360,8 @@ theorem ceOneHot_joint_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type} [Fintyp
     exact ceLogits_joint_eq_of_coupledPenalty_eq_zero e X w scales h v
   rw [hlogits]
 
-/-- The actual packed payload for each group uses the selected coupled scale
-and the actual raw five-cell block at that same scale. -/
+/-- Фактическая упакованная полезная нагрузка каждой группы использует выбранную связанную
+шкалу и фактический сырой пятиячеечный блок на той же шкале. -/
 noncomputable def packedCoupledScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) : Fin G → BitVec 16 := fun g =>
@@ -370,8 +370,8 @@ noncomputable def packedCoupledScales {G : ℕ} {V : Type} [Fintype V]
       (Hagi.Runtime.dyadicLevel (selectedCoupledScales e X w g))
       (blockWeights e w g i))
 
-/-- Decoding the new selector's actual payload returns exactly its selected
-quantized block; no selector or scale is borrowed from the `CEGroupedScale` pack proof. -/
+/-- Декодирование фактической полезной нагрузки нового селектора возвращает точно
+его выбранный квантованный блок; селектор и шкала не взяты из упаковки `CEGroupedScale`. -/
 theorem decodeStep_packedCoupledScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -384,8 +384,8 @@ theorem decodeStep_packedCoupledScales {G : ℕ} {V : Type} [Fintype V]
   ext i
   exact Hagi.Runtime.ternaryValueDecode_encode _ _
 
-/-- The decoded selected block agrees coordinatewise with the complete selected
-joint vector through the supplied equivalence. -/
+/-- Декодированный выбранный блок совпадает покоординатно с полным выбранным
+совместным вектором через данную эквивалентность. -/
 theorem jointParameters_selectedCoupled_eq_quantizedBlock {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -395,8 +395,8 @@ theorem jointParameters_selectedCoupled_eq_quantizedBlock {G : ℕ} {V : Type}
   rw [jointParameters_own]
   rfl
 
-/-- On the canonical one-block carrier, any joint assignment is exactly the
-existing common-scale quantizer at its only selected level. -/
+/-- На каноническом носителе из одного блока любое совместное назначение — в точности
+существующий квантователь с общей шкалой на его единственном выбранном уровне. -/
 theorem jointParameters_one_eq_ternaryCEParameters
     (w : EuclideanSpace ℝ (Fin (5 * 1)))
     (scales : Fin 1 → Hagi.Runtime.DyadicScaleCode) :
@@ -410,8 +410,8 @@ theorem jointParameters_one_eq_ternaryCEParameters
   rw [jointParameters_own, canonicalBlockEquiv_one_apply]
   rfl
 
-/-- The constant known-code assignment fixes the actual raw safe successor on
-the nondegenerate one-block witness. -/
+/-- Назначение-константа с известным кодом фиксирует фактического сырого безопасного преемника
+на невырожденном свидетеле из одного блока. -/
 theorem ceQuantWitness_jointParameters_knownSample :
     jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
         (fun _ : Fin 1 => Hagi.Runtime.knownSampleScale) =
@@ -423,7 +423,7 @@ theorem ceQuantWitness_jointParameters_knownSample :
       (safeStepSize CEQuantized.ceQuantWitnessFeatures 0 0)) = _
   exact CEQuantized.ceQuantWitness_ternaryCEParameters
 
-/-- The joint observed branch is zero at the actual quarter-scale assignment. -/
+/-- Ветка совместного наблюдаемого штрафа нулевая на фактическом назначении в четвертной шкале. -/
 theorem ceQuantWitness_knownSample_jointObservedPenalty :
     jointObservedPenalty (canonicalBlockEquiv 1)
       CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor
@@ -432,7 +432,7 @@ theorem ceQuantWitness_knownSample_jointObservedPenalty :
   rw [ceQuantWitness_jointParameters_knownSample]
   simp
 
-/-- The separable score is also zero at that complete assignment. -/
+/-- Раздельное значение тоже равно нулю на этом полном назначении. -/
 
 theorem ceQuantWitness_knownSample_separablePenalty :
     (∑ g, blockPenalty (canonicalBlockEquiv 1)
@@ -441,7 +441,7 @@ theorem ceQuantWitness_knownSample_separablePenalty :
   rw [Fin.sum_univ_one]
   exact CEGroupedScale.ceQuantWitness_knownSample_blockPenalty 0
 
-/-- Both zero branches give the actual known-assignment coupled certificate zero. -/
+/-- Обе нулевые ветки дают нулевой фактический связанный сертификат для известного назначения. -/
 theorem ceQuantWitness_knownSample_coupledPenalty :
     coupledPenalty (canonicalBlockEquiv 1)
       CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor
@@ -449,8 +449,8 @@ theorem ceQuantWitness_knownSample_coupledPenalty :
   rw [coupledPenalty, ceQuantWitness_knownSample_separablePenalty,
     ceQuantWitness_knownSample_jointObservedPenalty, min_self]
 
-/-- Complete-function minimization and nonnegativity force the selected coupled
-certificate to zero; the selected assignment itself is deliberately unidentified. -/
+/-- Минимизация по полным функциям и неотрицательность вынуждают равенство выбранного
+связанного сертификата нулю; само выбранное назначение намеренно не идентифицируется. -/
 theorem ceQuantWitness_selectedCoupledScales_score :
     coupledPenalty (canonicalBlockEquiv 1)
       CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor
@@ -463,7 +463,7 @@ theorem ceQuantWitness_selectedCoupledScales_score :
       ceQuantWitness_knownSample_coupledPenalty
   · exact coupledPenalty_nonneg _ _ _ _
 
-/-- The selected one-block joint logits equal the actual raw-safe logits. -/
+/-- Выбранные совместные логиты одного блока равны фактическим логитам raw-safe. -/
 theorem ceQuantWitness_selectedCoupledScales_ceLogits :
     ceLogits CEQuantized.ceQuantWitnessFeatures
       (jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
@@ -475,7 +475,7 @@ theorem ceQuantWitness_selectedCoupledScales_ceLogits :
     CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor _
     ceQuantWitness_selectedCoupledScales_score v
 
-/-- The selected one-block joint scores equal the actual raw-safe scores. -/
+/-- Выбранные совместные значения одного блока равны фактическим значениям raw-safe. -/
 theorem ceQuantWitness_selectedCoupledScales_ce :
     Hagi.ceOneHot 0 (ceLogits CEQuantized.ceQuantWitnessFeatures
       (jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
@@ -485,8 +485,8 @@ theorem ceQuantWitness_selectedCoupledScales_ce :
         CEPackedStep.rawSuccessor) := by
   rw [ceQuantWitness_selectedCoupledScales_ceLogits]
 
-/-- Whichever complete assignment is selected, its actual joint CE strictly
-decreases below the zero-parameter CE on the nondegenerate witness. -/
+/-- Какое бы полное назначение ни было выбрано, его фактическая совместная CE строго
+убывает ниже CE с нулевым параметром на невырожденном свидетеле. -/
 theorem ceQuantWitness_selectedCoupledScales_strict_descent :
     Hagi.ceOneHot 0 (ceLogits CEQuantized.ceQuantWitnessFeatures
       (jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
@@ -500,8 +500,8 @@ theorem ceQuantWitness_selectedCoupledScales_strict_descent :
     CEPackedStep.rawSuccessor) < _ at hstrict
   exact hstrict
 
-/-- On one block the selected complete joint vector is exactly the vector
-represented by its actual packed coupled payload. -/
+/-- На одном блоке выбранный полный совместный вектор — в точности вектор,
+представленный его фактической упакованной связанной полезной нагрузкой. -/
 theorem ceQuantWitness_joint_selectedCoupled_eq_quantizedBlock (g : Fin 1) :
     jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
         (selectedCoupledScales (canonicalBlockEquiv 1)
@@ -518,8 +518,8 @@ theorem ceQuantWitness_joint_selectedCoupled_eq_quantizedBlock (g : Fin 1) :
   rw [jointParameters_selectedCoupled_eq_quantizedBlock,
     canonicalBlockEquiv_one_apply]
 
-/-- A real coupled packed block supplies a decoded vector with the actual strict
-CE descent of the selected joint successor. -/
+/-- Реальный связанный упакованный блок даёт декодированный вектор с фактическим строгим
+спуском CE выбранного совместного преемника. -/
 theorem ceQuantWitness_decoded_packedCoupledScales_strict_descent :
     ∃ decoded_w : EuclideanSpace ℝ (Fin 5),
       CEPackedStep.decodeStep
@@ -540,28 +540,28 @@ end Hagi.Model.CEJointScale
 set_option linter.style.header false
 
 /-!
-# The common certified finite scale-choice interface
+# Общий сертифицированный конечный интерфейс выбора шкалы
 
-Both scale-selection settings of the CE chain select an element of a
-finite codebook by minimizing a declared nonnegative penalty, using
-Mathlib's `Finset.exists_min_image`.  This module records that shared
-shape once: a `ScaleChoice` bundles the selected code with its
-codebook membership and its domination certificate, and one generalized
-separable theorem (`scaleChoiceSum_le`) proves the sum-form union bound
-for an arbitrary index type and codebook.
+Обе настройки выбора шкалы в цепочке CE выбирают элемент конечной кодовой
+книги, минимизируя заявленный неотрицательный штраф, через
+`Finset.exists_min_image` из Mathlib.  Этот модуль один раз фиксирует эту общую
+форму: `ScaleChoice` связывает выбранный код с его принадлежностью кодовой
+книге и его сертификатом доминирования, а одна обобщённая раздельная
+теорема (`scaleChoiceSum_le`) доказывает оценку объединения в форме суммы
+для произвольного типа индексов и кодовой книги.
 
-The bridges `grouped_scale_choice` and `joint_scale_choice` instantiate
-the record for the independent per-group selector of
-`CEGroupedScale.selectedGroupScales` and for the coupled selector of
-`CEJointScale.selectedCoupledScales`, whose codebook is the complete
-assignment space.  The corollaries below are derived through the general
-theorems without restating those selectors.
+Мосты `grouped_scale_choice` и `joint_scale_choice` конкретизируют запись
+для независимого селектора по группам из
+`CEGroupedScale.selectedGroupScales` и для связанного селектора из
+`CEJointScale.selectedCoupledScales`, чья кодовая книга — полное
+пространство назначений.  Следствия ниже выведены через общие теоремы
+без повторения этих селекторов.
 
-What deliberately stays out of the interface: the coupled-specific
-facts (comparison with the separable total, zero-penalty collapse, the
-possible cancellation inside the joint observed penalty) remain in
-their own modules, and no claim is made about true cross-entropy,
-out-of-sample quality, or physical storage.
+Что намеренно остаётся вне интерфейса: специфичные для связанной ветки факты
+(сравнение с раздельным итогом, коллапс при нулевом штрафе, возможное
+сокращение внутри совместного наблюдаемого штрафа) остаются в своих
+модулях, и никаких утверждений об истинной кросс-энтропии, качестве вне
+выборки или физическом хранении не делается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -572,29 +572,29 @@ namespace Hagi.Model.CEScaleChoice
 
 open Hagi.Model
 
-/-- A certified choice from a finite codebook: the selected element,
-its membership in the codebook, and the proof that its penalty is at
-most the penalty of every codebook element. -/
+/-- Сертифицированный выбор из конечной кодовой книги: выбранный элемент,
+его принадлежность кодовой книге и доказательство того, что его штраф
+не больше штрафа каждого элемента кодовой книги. -/
 structure ScaleChoice {κ : Type} (penalty : κ → ℝ) (s : Finset κ) where
-  /-- The selected codebook element. -/
+  /-- Выбранный элемент кодовой книги. -/
   chosen : κ
-  /-- The selection belongs to the declared finite codebook. -/
+  /-- Выбор принадлежит заявленной конечной кодовой книге. -/
   chosen_mem : chosen ∈ s
-  /-- The selection's penalty is minimal on the codebook. -/
+  /-- Штраф выбора минимален на кодовой книге. -/
   min_le : ∀ k ∈ s, penalty chosen ≤ penalty k
 
-/-- The selected penalty is at most the penalty of any codebook
-element; this is the interface's pointwise domination lemma. -/
+/-- Штраф выбора не больше штрафа любого элемента кодовой книги;
+это поточечная лемма доминирования интерфейса. -/
 theorem le_of_mem {κ : Type} (penalty : κ → ℝ) {s : Finset κ}
     (c : ScaleChoice penalty s) (k : κ) (hk : k ∈ s) :
     penalty c.chosen ≤ penalty k :=
   c.min_le k hk
 
-/-- Generalized separable union bound: if every index independently
-carries a certified codebook choice, then the sum of the selected
-penalties is at most the sum of the penalties of any codebook-valued
-alternative assignment.  The proof exists once here; concrete
-per-block selectors instantiate it instead of repeating it. -/
+/-- Обобщённая раздельная оценка объединения: если каждый индекс независимо
+несёт сертифицированный выбор из кодовой книги, то сумма выбранных
+штрафов не больше суммы штрафов любого альтернативного назначения со
+значениями в кодовой книге.  Доказательство существует здесь один раз;
+конкретные селекторы по блокам его конкретизируют, а не повторяют. -/
 theorem scaleChoiceSum_le {ι κ : Type} [Fintype ι] (s : Finset κ)
     (penalty : ι → κ → ℝ)
     (c : ∀ g : ι, ScaleChoice (penalty g) s)
@@ -604,9 +604,9 @@ theorem scaleChoiceSum_le {ι κ : Type} [Fintype ι] (s : Finset κ)
   intro g _hg
   exact (c g).min_le (alternative g) (halt g)
 
-/-- Bridge to the independent per-group selector: at every group the
-frozen `CEGroupedScale.selectedGroupScales` is a certified choice from
-the complete finite code family. -/
+/-- Мост к независимому селектору по группам: в каждой группе
+зафиксированный `CEGroupedScale.selectedGroupScales` — сертифицированный выбор
+из полного конечного семейства кодов. -/
 noncomputable def grouped_scale_choice {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) (g : Fin G) :
@@ -616,9 +616,9 @@ noncomputable def grouped_scale_choice {G : ℕ} {V : Type} [Fintype V]
   chosen_mem := (CEGroupedScale.selectedGroupScales_spec e X w g).1
   min_le := fun k _hk => CEGroupedScale.selectedGroupScales_score_le e X w g k
 
-/-- Bridge to the coupled selector: the frozen
-`CEJointScale.selectedCoupledScales` is a certified choice whose
-codebook is the complete finite assignment space. -/
+/-- Мост к связанному селектору: зафиксированный
+`CEJointScale.selectedCoupledScales` — сертифицированный выбор, чья
+кодовая книга — полное конечное пространство назначений. -/
 noncomputable def joint_scale_choice {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G))) :
@@ -629,9 +629,9 @@ noncomputable def joint_scale_choice {G : ℕ} {V : Type} [Fintype V]
   min_le := fun scales _hs =>
     CEJointScale.selectedCoupledScales_score_le e X w scales
 
-/-- The separable total of the frozen per-group selections is at most
-the separable total of any alternative assignment; derived through the
-generalized union bound, not by repeating its proof. -/
+/-- Раздельный итог зафиксированных выборов по группам не больше раздельного
+итога любого альтернативного назначения; выведен через обобщённую оценку
+объединения, а не повторением её доказательства. -/
 theorem grouped_scale_choice_sum_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -643,9 +643,9 @@ theorem grouped_scale_choice_sum_le {G : ℕ} {V : Type} [Fintype V]
     (CEGroupedScale.blockPenalty e X w) (grouped_scale_choice e X w)
     alternative (fun _g => Finset.mem_univ _)
 
-/-- The coupled score of the frozen coupled selection is at most the
-coupled score of any complete alternative; derived through the
-interface's domination lemma over the full assignment space. -/
+/-- Связанное значение зафиксированного связанного выбора не больше связанного
+значения любой полной альтернативы; выведен через лемму доминирования
+интерфейса на полном пространстве назначений. -/
 theorem joint_scale_choice_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))

@@ -13,8 +13,8 @@ import Hagi.Contracts.BatchCETrajectory.Core
 /-!
 # BatchCETrajectoryGuardedInput
 
-Guarded input-path abstraction `guardedBatchInputPath*`: per-sample and objective antitonicity, convergence, and budget accounting.
--/
+Абстракция пути по входам под гейтом `guardedBatchInputPath*`: антитонность по выборке
+и по цели, сходимость и учёт бюджета. -/
 
 set_option relaxedAutoImplicit false
 
@@ -28,8 +28,8 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- All direct current-state guarded inputs share the same actual recursive
-path. Selection of an input remains separate from the existing guard. -/
+/-- Все прямые входы текущего состояния под гейтом имеют один и тот же фактический
+рекурсивный путь. Выбор входа остаётся отдельным от существующего гейта. -/
 noncomputable def guardedBatchInputPath (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (inputFor : TrainState n a r c k → TrainingInput n c)
     (S : TrainState n a r c k) : ℕ → TrainState n a r c k
@@ -116,8 +116,8 @@ theorem guardedBatchInputPath_budget_nonneg
   | zero => exact hbudget
   | succ t ih => exact guardedBatchTrainStep_budget_nonneg X y inputFor _ ih
 
-/-- A single local actual-margin law produces all finite/infinite sample CE
-margin budgets for every direct guarded-input policy. -/
+/-- Один локальный закон фактического отступа порождает все бюджеты отступа CE
+для конечной и бесконечной выборки при любой прямой политике входов под гейтом. -/
 theorem guardedBatchInputPath_margin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -149,8 +149,8 @@ theorem guardedBatchInputPath_margin_budget
     (fun t => batchSampleCE_nonneg X y b (guardedBatchInputPath X y inputFor S t))
     (fun t => hmargin b _) (fun t => hle t)
 
-/-- The averaged counterpart of a generic local sample-margin law.  The
-only batch denominator is on the averaged current margin. -/
+/-- Усредненный аналог общего локального закона отступа выборки.
+Единственный знаменатель батча стоит у усредненного текущего отступа. -/
 theorem guardedBatchInputPath_meanMargin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -234,7 +234,7 @@ noncomputable def directionBatchState (X : Fin B → Matrix V (Fin n) ℝ)
       batchDirectionTrainStep X y D
         (directionBatchState X y D S opCost opRisk write t) opCost opRisk write := rfl
 
-/-- Actual sample CE and its current local guaranteed margin along the path. -/
+/-- Фактический CE выборки и его текущий локальный гарантированный отступ вдоль пути. -/
 noncomputable def directionBatchSampleCE (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -266,8 +266,8 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryDirection
 
-Arbitrary-direction batch family `directionBatch*`: margins, non-regression, and summability.
--/
+Семейство батчей с произвольным направлением `directionBatch*`: отступы, невозрастание
+и суммируемость. -/
 
 set_option relaxedAutoImplicit false
 
@@ -587,8 +587,8 @@ end Hagi.Contracts.BatchCETrajectory
 /-!
 # BatchCETrajectoryHalfMinNorm
 
-Half-window quadratic and binding margins, minimum-norm squared-budget bounds, tendsto-zero and best-index statements.
--/
+Квадратичные отступы и отступы связывания на полупериоде, оценки квадрата бюджета
+при минимальной норме, стремление к нулю и наилучший индекс. -/
 
 set_option relaxedAutoImplicit false
 
@@ -602,7 +602,7 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- The stronger half-window policy is the same generic actual guarded path. -/
+/-- Более сильная политика половинного окна — это тот же общий фактический путь под гейтом. -/
 noncomputable def directionBatchHalfState (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -627,8 +627,8 @@ noncomputable def directionBatchHalfState (X : Fin B → Matrix V (Fin n) ℝ)
         (directionBatchHalfState X y D S opCost opRisk write t)
           opCost opRisk write := rfl
 
-/-- Each full quadratic margin evaluated at the actual current half-path
-state, direction and backbone parameters. -/
+/-- Каждый полный квадратичный отступ, вычисленный на фактическом текущем состоянии
+пути половинного окна, направлении и параметрах ствола. -/
 noncomputable def directionBatchHalfQuadraticMargin
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -641,7 +641,7 @@ noncomputable def directionBatchHalfQuadraticMargin
       (coreParameters (directionBatchHalfState X y D S opCost opRisk write t))
       y (D (directionBatchHalfState X y D S opCost opRisk write t))) b
 
-/-- One arithmetic mean of those current quadratic margins. -/
+/-- Одно среднее арифметическое этих текущих квадратичных отступов. -/
 noncomputable def directionBatchHalfMeanQuadraticMargin
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -659,8 +659,8 @@ theorem directionBatchHalfQuadraticMargin_nonneg
   (batchDirectionHalfMargin_nonneg _ _ _ _ _).trans
     (batchDirectionHalfMargin_le_quadraticMargin _ _ _ _ _)
 
-/-- Actual legal half-window execution supplies exactly the local law expected
-by the generic sample-margin budget. No positivity/certified-budget is added. -/
+/-- Фактическое легальное исполнение половинного окна даёт в точности локальный закон, ожидаемый
+общим бюджетом отступа по выборке. Положительность и сертифицированный бюджет не добавляются. -/
 theorem directionBatchHalfQuadraticMargin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -700,8 +700,8 @@ noncomputable def directionBatchHalfBindingMargin
       (dirRange (X b) (D S)) ^ 2
   else 0
 
-/-- The binding mask is nonnegative on the empty batch and whenever the
-ordinary totalized half-window is zero, not only on the certified branch. -/
+/-- Маска связывания неотрицательна на пустом батче и всякий раз, когда
+обычное тотализированное половинное окно равно нулю, а не только на сертифицированной ветке. -/
 theorem directionBatchHalfBindingMargin_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -711,11 +711,11 @@ theorem directionBatchHalfBindingMargin_nonneg
   unfold directionBatchHalfBindingMargin
   split_ifs <;> positivity
 
-/-- Some coordinate binds the initial common half-window.  If negative
-derivative certificates persist at all actual current states and supplied
-transition costs are legal, its masked binding margins inherit the guarded
-path's entire finite and infinite budget.  Other coordinates are masked to
-zero at each current state rather than claiming the binding identity. -/
+/-- Некоторая координата связывает начальное общее половинное окно.  Если
+сертификаты отрицательной производной сохраняются во всех фактических текущих
+состояниях и поданные цены переходов легальны, её замаскированные отступы связывания
+наследуют весь конечный и бесконечный бюджет пути под гейтом.  Другие координаты
+замаскированы в ноль в каждом текущем состоянии, а не утверждают тождество связывания. -/
 theorem exists_directionBatchHalfBindingMargin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -761,7 +761,7 @@ theorem exists_directionBatchHalfBindingMargin_budget
     simpa only [guardedBatchInputPath, batchDirectionHalfTrainStep,
       directionBatchHalfBindingMargin, ite_eq_right heta, sub_zero] using hbase
 
-/-- Finite-prefix and infinite negative-mean full-margin budgets. -/
+/-- Бюджеты полного отступа с отрицательным средним: по конечным префиксам и бесконечный. -/
 theorem directionBatchHalfMeanQuadraticMargin_budget
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -802,9 +802,9 @@ theorem directionBatchMinNormSquaredBudget_nonneg
   exact div_nonneg (by positivity)
     (mul_nonneg (Nat.cast_nonneg B) (batchFeatureRangeCoefficient_nonneg X))
 
-/-- The combined minimum-norm KKT and finite feature-range bounds turn at
-least one current binding coordinate into a mean full-margin lower bound.
-The zero-minimizer branch needs no derivative certificate. -/
+/-- Объединённые условия KKT минимальной нормы и конечный диапазон признаков превращают
+хотя бы одну текущую связывающую координату в нижнюю оценку среднего полного отступа.
+Ветка с нулевым минимизатором не требует сертификата производной. -/
 theorem directionBatchMinNormSquaredBudget_le_mean
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -954,9 +954,9 @@ theorem directionBatchMinNormSquaredBudget_budget
   exact ObjectiveTrajectory.budget4_of_sum_le _ _
     (fun t => directionBatchMinNormSquaredBudget_nonneg X y _) hfinit
 
-/-- Along minimum-norm half-window guarded training, the current minimum-norm
-point's square tends to zero on the actual path. This is not global CE
-minimization or convergence of arbitrary gradients or parameters. -/
+/-- Вдоль обучения под гейтом с половинным окном минимальной нормы квадрат текущей
+точки минимальной нормы стремится к нулю на фактическом пути. Это не глобальная
+минимизация CE и не сходимость произвольных градиентов или параметров. -/
 theorem directionBatchMinNormSq_tendsto_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -1013,9 +1013,9 @@ theorem directionBatchMinNormSq_tendsto_zero
     field_simp [ne_of_gt hBpos, ne_of_gt hCpos]
   simpa only [heq, mul_zero] using hmul
 
-/-- Norm-square convergence of the minimum-norm gradient point lifts to
-convergence of that Euclidean point itself. It is not parameter convergence
-or convergence of an arbitrary gradient vector or a held-out loss gap. -/
+/-- Сходимость квадрата нормы точки минимальной нормы градиента поднимается до
+сходимости самой этой евклидовой точки. Это не сходимость параметров,
+и не сходимость произвольного вектора градиента, и не сходимость разрыва loss на holdout. -/
 theorem directionBatchMinNorm_tendsto_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -1037,9 +1037,9 @@ theorem directionBatchMinNorm_tendsto_zero
     simpa only [Real.sqrt_zero, Real.sqrt_sq (norm_nonneg _)] using hsquared.sqrt
   exact tendsto_zero_iff_norm_tendsto_zero.2 hnorm
 
-/-- The squared norm of the current minimum-norm point is summable along the
-actual minimum-norm half-window path, with total mass bounded by the initial
-supplied-batch CE. Empty batches and zero feature range remain zero cases. -/
+/-- Квадрат нормы текущей точки минимальной нормы суммируем вдоль
+фактического пути с половинным окном минимальной нормы, а суммарная масса ограничена
+начальным CE поданного батча. Пустые батчи и нулевой диапазон признаков остаются нулевыми случаями. -/
 theorem directionBatchMinNormSq_summable_and_tsum_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

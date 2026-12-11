@@ -2,18 +2,18 @@ import Mathlib.Tactic
 import Hagi.Contracts.BatchCETrajectory
 
 /-!
-# Feature curvature controls the sum of squared mean residuals
+# Кривизна признаков управляет суммой квадратов средних невязок
 
-For a fixed finite feature batch, finite triangle inequalities and square-root
-norm bounds control the actual common logit range by feature absolute mass and
-the common mean-residual norm.  This
-turns the trajectory's summed majorizer residuals into an explicit bound on
-summed squared mean residuals.  A nonempty vocabulary is used for CE
-nonnegativity; no IID, held-out, external-quality or hardware-cost premise is
-introduced.
+Для фиксированного конечного батча признаков конечные неравенства треугольника и оценки
+нормы через корень управляют фактическим общим диапазоном логитов через абсолютную массу
+признаков и норму общей средней невязки.  Это
+превращает суммируемые по траектории невязки мажоранты в явную оценку на
+сумму квадратов средних невязок.  Непустой словарь используется для
+неотрицательности CE; посылки IID, holdout, внешнего качества или стоимости на
+железе не вводится.
 
-The Cesaro mean of the squared residuals tends to zero.  This does not assert
-that every residual, the parameters, or the actual loss gap tends to zero.
+Среднее Чезаро квадратов невязок стремится к нулю.  Это не утверждает,
+что каждая невязка, параметры или фактический разрыв loss стремятся к нулю.
 -/
 
 set_option relaxedAutoImplicit false
@@ -27,18 +27,18 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Explicit full-feature mass curvature coefficient for a finite batch. -/
+/-- Явный коэффициент кривизны полной массы признаков для конечного батча. -/
 noncomputable def rangeCurvature (X : Fin B → Matrix V (Fin n) ℝ) : ℝ :=
   Hagi.Model.BatchCEDescent.batchFeatureRangeCoefficient X / (B : ℝ)
 
-/-- The feature curvature is nonnegative, including its empty-batch zero. -/
+/-- Кривизна признаков неотрицательна, включая её нуль для пустого батча. -/
 theorem rangeCurvature_nonneg (X : Fin B → Matrix V (Fin n) ℝ) :
     0 ≤ rangeCurvature X :=
   div_nonneg
     (Hagi.Model.BatchCEDescent.batchFeatureRangeCoefficient_nonneg X)
     (Nat.cast_nonneg B)
 
-/-- One coordinate is bounded by the supplied finite squared norm. -/
+/-- Одна координата ограничена заданной конечной нормой в квадрате. -/
 theorem abs_coordinate_le_sqrt_sum_sq (D : EuclideanSpace ℝ (Fin n))
     (j : Fin n) : |D.ofLp j| ≤ Real.sqrt (∑ i, D.ofLp i ^ 2) := by
   rw [← Real.sqrt_sq_eq_abs]
@@ -46,8 +46,8 @@ theorem abs_coordinate_le_sqrt_sum_sq (D : EuclideanSpace ℝ (Fin n))
   exact Finset.single_le_sum (fun i _hi => sq_nonneg (D.ofLp i))
     (Finset.mem_univ j)
 
-/-- A directional logit is bounded by its own feature-row absolute mass and
-the Euclidean norm of the direction. -/
+/-- Направленный логит ограничен абсолютной массой своей строки признаков и
+евклидовой нормой направления. -/
 theorem abs_ceLogits_le_rowMass_mul_sqrt (X : Matrix V (Fin n) ℝ)
     (D : EuclideanSpace ℝ (Fin n)) (v : V) :
     |ceLogits X D v| ≤ (∑ j, |X v j|) *
@@ -68,8 +68,8 @@ theorem abs_ceLogits_le_rowMass_mul_sqrt (X : Matrix V (Fin n) ℝ)
     _ = (∑ j, |X v j|) * Real.sqrt (∑ j, D.ofLp j ^ 2) := by
       rw [Finset.sum_mul]
 
-/-- Common-direction range at alignment `A` is bounded by feature mass and its
-literal norm square, with no averaging of own-example alignments. -/
+/-- Диапазон по общему направлению при согласовании `A` ограничен массой признаков и её
+буквальным квадратом нормы, без усреднения согласований по своему примеру. -/
 theorem dirRange_le_featureMass_mul_sqrt (X : Fin B → Matrix V (Fin n) ℝ)
     (θ : EuclideanSpace ℝ (Fin n)) (y : Fin B → V) (b : Fin B) :
     dirRange (X b) (batchMeanDirection X θ y) ≤
@@ -99,8 +99,8 @@ theorem dirRange_le_featureMass_mul_sqrt (X : Fin B → Matrix V (Fin n) ℝ)
       rw [← Finset.sum_mul, hDnorm, CEGroupedScale.featureAbsSum]
       ring
 
-/-- Feature curvature controls the actual mean squared common-direction range,
-including empty batches under Lean's natural `0 / 0 = 0` convention. -/
+/-- Кривизна признаков управляет фактическим средним квадратом диапазона по общему
+направлению, включая пустые батчи по естественному для Lean соглашению `0 / 0 = 0`. -/
 theorem batchRangeSquare_le_rangeCurvature_mul_alignment
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) :
@@ -140,10 +140,10 @@ theorem batchRangeSquare_le_rangeCurvature_mul_alignment
         Hagi.Model.BatchCEDescent.batchFeatureRangeCoefficient]
       ring
 
-/-- Zero mean common range forces zero common gradient alignment.  Zero
-directional logits make every samplewise action zero; averaging gives minus
-alignment, hence alignment itself is zero.  This is not inferred merely from
-an arbitrary vector being in a feature nullspace. -/
+/-- Нулевой средний диапазон по общему направлению влечёт нулевое согласование общего
+градиента.  Нулевые направленные логиты делают каждое поэлементное действие нулевым;
+усреднение даёт минус согласование, значит само согласование равно нулю.  Это не выводится
+лишь из того, что произвольный вектор лежит в нуль-пространстве признаков. -/
 theorem batchAlignment_eq_zero_of_rangeSquare_eq_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) (hR : batchRangeSquare X θ y = 0) :
@@ -168,8 +168,8 @@ theorem batchAlignment_eq_zero_of_rangeSquare_eq_zero
   have hcommon := batchMeanAction_common X θ y
   linarith
 
-/-- The explicitly positive feature-curvature divisor converts a certified
-safe-step residual into a lower bound on the common squared mean residual. -/
+/-- Явно положительный делитель кривизны признаков превращает сертифицированную
+невязку безопасного шага в нижнюю оценку общего квадрата средней невязки. -/
 theorem alignment_le_scaled_certifiedDrop
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
     (y : Fin B → V) :
@@ -202,8 +202,8 @@ theorem alignment_le_scaled_certifiedDrop
             ((rangeCurvature X + 1) * batchAlignment X θ y) := hmul
       _ = 2 * batchAlignment X θ y ^ 2 * (rangeCurvature X + 1) := by ring
 
-/-- Finite batch residual budget: mean CE loss dominates the explicitly
-curvature-weighted sum of common squared mean residuals. -/
+/-- Бюджет невязок конечного батча: средний loss CE доминирует над явно
+взвешенной по кривизне суммой общих квадратов средних невязок. -/
 theorem fixedBatch_weighted_sum_alignment_le_initial [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -236,8 +236,8 @@ theorem fixedBatch_weighted_sum_alignment_le_initial [Nonempty V]
         fixedBatchObjective X y S opCost opRisk write T := hmaj
     _ ≤ batchCEObjective X y S := by linarith
 
-/-- The unweighted finite sum has the explicit trajectory-independent upper
-bound `(curvature + 1) / 2` times initial mean CE. -/
+/-- Невзвешенная конечная сумма имеет явную не зависящую от траектории верхнюю
+оценку `(curvature + 1) / 2` от начального среднего CE. -/
 theorem fixedBatch_sum_alignment_le_initial [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -261,10 +261,10 @@ theorem fixedBatch_sum_alignment_le_initial [Nonempty V]
       field_simp [ne_of_gt hK]
     _ ≤ ((rangeCurvature X + 1) / 2) * batchCEObjective X y S := hmul
 
-/-- Along the actual fixed-batch path, the squared norm of the minimum-norm
-point in the current residual-gradient hull is summable, with the same
-curvature-weighted initial-CE bound as the alignment budget.  The minimizer
-is a geometric observer at each current state, not the direction of the step. -/
+/-- Вдоль фактического пути с фиксированным батчем квадрат нормы точки минимальной
+нормы в текущей оболочке градиентов невязки суммируем, с той же
+взвешенной по кривизне оценкой через начальный CE, что и бюджет согласования.  Минимизатор —
+геометрический наблюдатель в каждом текущем состоянии, а не направление шага. -/
 theorem fixedBatch_minNormSq_summable_and_tsum_le [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -289,9 +289,9 @@ theorem fixedBatch_minNormSq_summable_and_tsum_le [Nonempty V]
         (coreParameters (fixedBatchState X y S opCost opRisk write t)) y‖) hbudget
   exact ⟨hs, hs.tsum_le_of_sum_range_le hbudget⟩
 
-/-- Norm-square convergence lifts to convergence of the observed minimum-norm
-hull point along the actual fixed-batch path.  This is not convergence of the
-parameters or of the CE objective. -/
+/-- Сходимость квадрата нормы поднимается до сходимости наблюдаемой точки минимальной
+нормы в оболочке вдоль фактического пути с фиксированным батчем.  Это не сходимость
+параметров и не сходимость целевой функции CE. -/
 theorem fixedBatch_minNorm_tendsto_zero [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -307,7 +307,7 @@ theorem fixedBatch_minNorm_tendsto_zero [Nonempty V]
     simpa only [Real.sqrt_zero, Real.sqrt_sq (norm_nonneg _)] using hsquared.sqrt
   exact tendsto_zero_iff_norm_tendsto_zero.2 hnorm
 
-/-- Arithmetic mean of actual common squared residuals through time `T`. -/
+/-- Среднее арифметическое фактических общих квадратов невязок до момента `T`. -/
 noncomputable def fixedAlignmentCesaro
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -315,7 +315,7 @@ noncomputable def fixedAlignmentCesaro
   (∑ t ∈ Finset.range T, batchAlignment X
     (coreParameters (fixedBatchState X y S opCost opRisk write t)) y) / (T : ℝ)
 
-/-- Every finite Cesaro average is nonnegative. -/
+/-- Каждое конечное среднее Чезаро неотрицательно. -/
 theorem fixedAlignmentCesaro_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -325,8 +325,8 @@ theorem fixedAlignmentCesaro_nonneg
   exact div_nonneg (Finset.sum_nonneg fun t _ht => batchAlignment_nonneg _ _ _)
     (Nat.cast_nonneg T)
 
-/-- The average is at most a fixed numerator divided by the time index,
-including the empty prefix under the raw division convention. -/
+/-- Среднее не превосходит фиксированного числителя, делённого на индекс времени,
+включая пустой префикс по соглашению о голом делении. -/
 theorem fixedAlignmentCesaro_le [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -338,8 +338,8 @@ theorem fixedAlignmentCesaro_le [Nonempty V]
     (fixedBatch_sum_alignment_le_initial X y S opCost opRisk write T)
     (Nat.cast_nonneg T)
 
-/-- The common squared mean residual is zero on average in the Cesaro limit.
-This is weaker than asserting residuals or parameters converge pointwise. -/
+/-- Общий квадрат средней невязки в среднем равен нулю в пределе Чезаро.
+Это слабее утверждения о поточечной сходимости невязок или параметров. -/
 theorem fixedAlignmentCesaro_tendsto_zero [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -349,7 +349,7 @@ theorem fixedAlignmentCesaro_tendsto_zero [Nonempty V]
     (fixedAlignmentCesaro_le X y S opCost opRisk write)
   exact tendsto_const_div_atTop_nhds_zero_nat _
 
-/-- The existing fixed-batch finite alignment budget gives summability. -/
+/-- Существующий конечный бюджет согласования с фиксированным батчем даёт суммируемость. -/
 theorem fixedBatch_alignment_summable [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -359,7 +359,7 @@ theorem fixedBatch_alignment_summable [Nonempty V]
   exact summable_of_sum_range_le (fun t => batchAlignment_nonneg _ _ _)
     (fixedBatch_sum_alignment_le_initial X y S opCost opRisk write)
 
-/-- The total squared mean-residual budget is bounded by initial batch CE. -/
+/-- Суммарный бюджет квадратов средних невязок ограничен начальным CE батча. -/
 theorem fixedBatch_tsum_alignment_le_initial [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -370,7 +370,7 @@ theorem fixedBatch_tsum_alignment_le_initial [Nonempty V]
   exact (fixedBatch_alignment_summable X y S opCost opRisk write).tsum_le_of_sum_range_le
     (fixedBatch_sum_alignment_le_initial X y S opCost opRisk write)
 
-/-- Populated-vocabulary implementation of mean-gradient stationarity. -/
+/-- Реализация стационарности среднего градиента при непустом словаре. -/
 private theorem fixedBatch_meanGradient_tendsto_zero_of_nonempty [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -392,8 +392,8 @@ private theorem fixedBatch_meanGradient_tendsto_zero_of_nonempty [Nonempty V]
   exact tendsto_zero_iff_norm_tendsto_zero.2 (by
     simpa only [Real.sqrt_zero, Real.sqrt_sq (norm_nonneg _)] using hnorm)
 
-/-- The actual last-iterate mean residual transpose tends to zero in the
-Euclidean norm along the fixed-batch safe-step trajectory. -/
+/-- Фактическая транспонированная средняя невязка последней итераты стремится к нулю по
+евклидовой норме вдоль траектории безопасных шагов с фиксированным батчем. -/
 theorem fixedBatch_meanGradient_tendsto_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -416,8 +416,8 @@ theorem fixedBatch_meanGradient_tendsto_zero
       let _ : Nonempty V := ⟨y 0⟩
       exact fixedBatch_meanGradient_tendsto_zero_of_nonempty X y S opCost opRisk write
 
-/-- The actual common mean negative-residual direction tends to zero along
-the same fixed-batch safe-step trajectory. -/
+/-- Фактическое общее направление отрицательной средней невязки стремится к нулю вдоль
+той же траектории безопасных шагов с фиксированным батчем. -/
 theorem fixedBatch_meanDirection_tendsto_zero
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -438,11 +438,11 @@ theorem fixedBatch_meanDirection_tendsto_zero
   rw [hEq]
   simpa using h.neg
 
-/-! ## Sharp-range wiring -/
+/-! ## Сводка точного диапазона -/
 
-/-- The sharp mean logit-range square is controlled by the same explicit
-feature-curvature constant as the engine range square: transitivity of
-`batchLogitRangeSquare` ≤ `batchRangeSquare` through
+/-- Квадрат точного среднего диапазона логитов управляется тем же явным
+коэффициентом кривизны признаков, что и квадрат диапазона движка: транзитивность
+`batchLogitRangeSquare` ≤ `batchRangeSquare` через
 `batchRangeSquare_le_rangeCurvature_mul_alignment`. -/
 theorem batchLogitRangeSquare_le_rangeCurvature_mul_alignment [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))
@@ -451,10 +451,10 @@ theorem batchLogitRangeSquare_le_rangeCurvature_mul_alignment [Nonempty V]
   (Hagi.Model.BatchCEDescent.batchLogitRangeSquare_le_batchRangeSquare X θ y).trans
     (batchRangeSquare_le_rangeCurvature_mul_alignment X θ y)
 
-/-- Under a positive sharp mean range-square the budget constant
-`2 / (rangeCurvature + 1)` certifies the SHARP-range residual
-`batchLogitCertifiedDrop` (the exact gate expression), not only
-the engine residual: the old bound transports through
+/-- При положительном квадрате точного среднего диапазона константа бюджета
+`2 / (rangeCurvature + 1)` сертифицирует невязку ТОЧНОГО диапазона
+`batchLogitCertifiedDrop` (точное выражение гейта), а не только
+невязку движка: старая оценка переносится через
 `batchCertifiedDrop_le_batchLogitCertifiedDrop`. -/
 theorem alignment_le_scaled_logitCertifiedDrop [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n))

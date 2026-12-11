@@ -6,15 +6,15 @@ import Mathlib.Probability.Martingale.OptionalStopping
 import Hagi.Core.Concat
 import Hagi.Math.Foundations.Recurrence
 /-!
-# The merge stage and the anytime-validity budget
+# Стадия слияния и бюджет anytime-корректности
 
-* `merge_stage_linked`: the token-weighted CE of the merged
-  logits is bounded by the experts' mean CE (aggregation of
-  `ensemble_ce_le_mean_general` over tokens with nonnegative
-  weights `w` summing to 1).
-* `anytime_valid_budget`: a false-alarm schedule decaying
-  geometrically (`delta n = delta0 * rho ^ n`, `rho < 1`) has
-  total mass at most `delta0 / (1 - rho)` over any horizon
+* `merge_stage_linked`: взвешенный по токенам CE объединённых
+  логитов не превосходит среднего CE экспертов (агрегирование
+  `ensemble_ce_le_mean_general` по токенам с неотрицательными
+  весами `w`, суммирующимися в 1).
+* `anytime_valid_budget`: расписание ложных тревог, затухающее
+  геометрически (`delta n = delta0 * rho ^ n`, `rho < 1`), имеет
+  суммарную массу не более `delta0 / (1 - rho)` на любом горизонте
   `T`.
 -/
 
@@ -22,11 +22,11 @@ open Finset Real
 
 namespace Hagi.Unified
 
-/-! ## The merge stage linked to the Concat law -/
+/-! ## Стадия слияния, связанная с законом Concat -/
 
-/-- For nonnegative weights `w` summing to 1, the token-weighted
-CE of the averaged logits is at most the weighted mean of the
-experts' per-token CEs (aggregation of
+/-- Для неотрицательных весов `w`, суммирующихся в 1, взвешенный по токенам
+CE усреднённых логитов не превосходит взвешенного среднего
+CE экспертов по отдельным токенам (агрегирование
 `ensemble_ce_le_mean_general`). -/
 theorem merge_stage_linked {k : Type} [Fintype k] [Nonempty k] {N : ℕ} [NeZero N]
     (z : Fin N → k → ℝ) (w : k → ℝ)
@@ -36,10 +36,10 @@ theorem merge_stage_linked {k : Type} [Fintype k] [Nonempty k] {N : ℕ} [NeZero
   refine Finset.sum_le_sum (fun t _ => ?_)
   exact mul_le_mul_of_nonneg_left (ensemble_ce_le_mean_general t z) (hw t)
 
-/-- The aggregate merge gap is nonnegative:
+/-- Агрегированный разрыв слияния неотрицателен:
 `0 ≤ ∑ t, w t * (∑ a, ceOneHot t (z a)) / N - ∑ t, w t * ceOneHot t (fun v => (∑ a, z a v) / N)`.
-Strictness needs a token-level gap lower bound and is not
-claimed. -/
+Строгость требует нижней оценки разрыва на уровне токена и
+не утверждается. -/
 theorem merge_stage_linked_nonneg {k : Type} [Fintype k] [Nonempty k] {N : ℕ} [NeZero N]
     (z : Fin N → k → ℝ) (w : k → ℝ)
     (hw : ∀ t, 0 ≤ w t) (hwsum : ∑ t, w t = 1) :
@@ -48,10 +48,10 @@ theorem merge_stage_linked_nonneg {k : Type} [Fintype k] [Nonempty k] {N : ℕ} 
   have h := merge_stage_linked z w hw hwsum
   linarith
 
-/-! ## Anytime validity: the union-of-geometric skeleton -/
+/-! ## Anytime-корректность: скелет объединения геометрических -/
 
-/-- If `0 ≤ delta0`, `0 ≤ rho < 1`, and
-`delta n = delta0 * rho ^ n`, then for every horizon `T`:
+/-- Если `0 ≤ delta0`, `0 ≤ rho < 1` и
+`delta n = delta0 * rho ^ n`, то для всякого горизонта `T`:
 `∑ n < T, delta n ≤ delta0 / (1 - rho)`. -/
 theorem anytime_valid_budget (delta0 rho : ℝ) (T : ℕ)
     (hdelta0 : 0 ≤ delta0) (hrho : 0 ≤ rho) (hrho1 : rho < 1)
@@ -72,30 +72,30 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# Martingale anytime-valid control (Ville form)
+# Мартингальный anytime-контроль (форма Вилля)
 
-* `eprocess_stopped_budget`: a supermartingale `L` satisfies
-  E[L_τ] ≤ E[L_0] for every stopping time `τ` bounded by a
-  constant (optional stopping via mathlib).
-* `ville_supermartingale`: for a nonnegative supermartingale
-  and `c > 0`,
-  Pr[∃ t ≤ n, c ≤ L_t] ≤ E[L_0]/c — independent of `n`.
-* `ville_anytime_false_alarm`: with `E[L_0] ≤ 1` and
-  `c = 1/δ`: Pr[∃ t ≤ n, L_t ≥ 1/δ] ≤ δ, uniformly in `n`.
-* `anytime_failure_budget`: the union-of-geometric bound over
-  failure-event measures.
-* `anytime_safety`: failure masses on a geometric schedule
-  give Pr[all certificates valid up to T] ≥ 1 − δ,
-  uniformly in `T`.
-* `anytime_safety_stochastic`: composes the per-step
-  stochastic SafeQP feasibility with the geometric schedule;
-  all statistical conditions are h_emp_ hypotheses.
+* `eprocess_stopped_budget`: супермартингал `L` удовлетворяет
+  E[L_τ] ≤ E[L_0] для всякого момента остановки `τ`, ограниченного
+  константой (опциональная остановка через mathlib).
+* `ville_supermartingale`: для неотрицательного супермартингала
+  и `c > 0`,
+  Pr[∃ t ≤ n, c ≤ L_t] ≤ E[L_0]/c — независимо от `n`.
+* `ville_anytime_false_alarm`: при `E[L_0] ≤ 1` и
+  `c = 1/δ`: Pr[∃ t ≤ n, L_t ≥ 1/δ] ≤ δ, равномерно по `n`.
+* `anytime_failure_budget`: оценка объединения геометрических
+  по мерам событий отказа.
+* `anytime_safety`: массы отказов на геометрическом расписании
+  дают Pr[все сертификаты действительны до T] ≥ 1 − δ,
+  равномерно по `T`.
+* `anytime_safety_stochastic`: композирует пошаговую
+  стохастическую осуществимость SafeQP с геометрическим расписанием;
+  все статистические условия — гипотезы h_emp_.
 
-Boundaries: bounded stopping times only (unbounded-horizon
-Ville via monotone convergence is open); the safety
-composition uses per-step unconditional failure masses (the
-filtration-adapted per-step e-process form is open); `d t`
-is a fixed direction, not a data-dependent selection.
+Границы: только ограниченные моменты остановки (Вилль для неограниченного
+горизонта через монотонную сходимость открыт); композиция
+безопасности использует пошаговые безусловные массы отказа (форма
+с пошаговыми e-процессами, согласованными с фильтрацией, открыта); `d t` —
+фиксированное направление, а не зависящий от данных выбор.
 -/
 
 open Finset Real MeasureTheory ProbabilityTheory
@@ -108,8 +108,8 @@ section Ville
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
   {𝒢 : Filtration ℕ m0}
 
-/-- If `L` is a supermartingale and `τ` is a stopping time
-bounded by a constant, then `μ[stoppedValue L τ] ≤ μ[L 0]`. -/
+/-- Если `L` — супермартингал, а `τ` — момент остановки,
+ограниченный константой, то `μ[stoppedValue L τ] ≤ μ[L 0]`. -/
 theorem eprocess_stopped_budget {L : ℕ → Ω → ℝ} (hL : Supermartingale L 𝒢 μ)
     {τ : Ω → ℕ∞} (hτ : IsStoppingTime 𝒢 τ) {N : ℕ} (hτbdd : ∀ ω, τ ω ≤ N) :
     μ[stoppedValue L τ] ≤ μ[L 0] := by
@@ -126,21 +126,21 @@ theorem eprocess_stopped_budget {L : ℕ → Ω → ℝ} (hL : Supermartingale L
     exact h
   linarith
 
-/-- **Ville's maximal inequality for nonnegative supermartingales
-(finite horizon, constant independent of the horizon)**: for a
-nonnegative supermartingale L and any level c > 0,
+/-- **Максимальное неравенство Вилля для неотрицательных супермартингалов
+(конечный горизонт, константа не зависит от горизонта)**: для
+неотрицательного супермартингала L и любого уровня c > 0,
 
   Pr[ ∃ t ≤ n, c ≤ L_t ] ≤ E[L_0] / c.
 
-The bound does not depend on n — this is what makes it
-anytime-valid: it holds uniformly over every finite horizon.
+Оценка не зависит от n — именно это делает её
+anytime-корректной: она выполняется равномерно на каждом конечном горизонте.
 
-Proof: let τ be the first time L crosses level c, stopped at n
-(τ = the least t ≤ n with c ≤ L_t, or n if none). τ is a bounded
-stopping time (first-crossage sets are in the filtration since L
-is adapted); on the crossing event the stopped value is ≥ c, so
-Markov's inequality (`setIntegral_ge_of_const_le_real`) plus
-`eprocess_stopped_budget` gives c·Pr[cross] ≤ E[L_τ] ≤ E[L_0]. -/
+Доказательство: пусть τ — первый момент пересечения L уровня c,
+с остановкой на n (τ = наименьшее t ≤ n с c ≤ L_t, иначе n). τ —
+ограниченный момент остановки (множества первого пересечения лежат в
+фильтрации, так как L согласован); на событии пересечения остановленное
+значение ≥ c, поэтому неравенство Маркова (`setIntegral_ge_of_const_le_real`)
+плюс `eprocess_stopped_budget` даёт c·Pr[cross] ≤ E[L_τ] ≤ E[L_0]. -/
 theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L 𝒢 μ)
     (hLnn : 0 ≤ L) (n : ℕ) {c : ℝ} (hc : 0 < c) :
     μ.real {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω} ≤ μ[L 0] / c := by
@@ -260,10 +260,10 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
   nlinarith [hM, hMono, hbud]
 
 
-/-- For a nonnegative supermartingale `L` with `μ[L 0] ≤ 1` and
+/-- Для неотрицательного супермартингала `L` с `μ[L 0] ≤ 1` и
 `0 < delta`:
-`μ.real {ω | ∃ t ≤ n, delta⁻¹ ≤ L t ω} ≤ delta`, for every
-horizon `n` at once. -/
+`μ.real {ω | ∃ t ≤ n, delta⁻¹ ≤ L t ω} ≤ delta`, для всех
+горизонтов `n` сразу. -/
 theorem ville_anytime_false_alarm {L : ℕ → Ω → ℝ} (hL : Supermartingale L 𝒢 μ)
     (hLnn : 0 ≤ L) (hL0 : μ[L 0] ≤ 1) (n : ℕ) {delta : ℝ} (hdelta : 0 < delta) :
     μ.real {ω | ∃ t ∈ Finset.range (n + 1), delta⁻¹ ≤ L t ω} ≤ delta := by
@@ -279,10 +279,10 @@ section Composition
 
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 
-/-- If `μ.real (Bad t) ≤ delta0 * rho ^ t` for all `t`, with
-`0 ≤ rho < 1`, then
-`μ.real (⋃ t ≤ T, Bad t) ≤ delta0 / (1 - rho)` for every `T`
-(union bound, no measurability needed). -/
+/-- Если `μ.real (Bad t) ≤ delta0 * rho ^ t` для всех `t`, причём
+`0 ≤ rho < 1`, то
+`μ.real (⋃ t ≤ T, Bad t) ≤ delta0 / (1 - rho)` для всякого `T`
+(объединение, измеримость не нужна). -/
 theorem anytime_failure_budget (delta0 rho : ℝ) (hdelta0 : 0 ≤ delta0) (hrho : 0 ≤ rho)
     (hrho1 : rho < 1) (Bad : ℕ → Set Ω)
     (h_step : ∀ t, μ.real (Bad t) ≤ delta0 * rho ^ t) (T : ℕ) :
@@ -296,10 +296,10 @@ theorem anytime_failure_budget (delta0 rho : ℝ) (hdelta0 : 0 ≤ delta0) (hrho
         anytime_valid_budget delta0 rho (T + 1) hdelta0 hrho hrho1
           (fun n => delta0 * rho ^ n) (fun n => rfl)
 
-/-- If each `Good t` is measurable with
-`μ.real (Good t)ᶜ ≤ delta0 * rho ^ t` (`0 ≤ rho < 1`) and
-`delta0 / (1 - rho) ≤ delta`, then
-`μ.real {ω | ∀ t ≤ T, ω ∈ Good t} ≥ 1 - delta` for every `T`. -/
+/-- Если каждое `Good t` измеримо и
+`μ.real (Good t)ᶜ ≤ delta0 * rho ^ t` (`0 ≤ rho < 1`) и
+`delta0 / (1 - rho) ≤ delta`, то
+`μ.real {ω | ∀ t ≤ T, ω ∈ Good t} ≥ 1 - delta` для всякого `T`. -/
 theorem anytime_safety (delta0 rho : ℝ) (hdelta0 : 0 ≤ delta0) (hrho : 0 ≤ rho)
     (hrho1 : rho < 1) (Good : ℕ → Set Ω) (hGood : ∀ t, MeasurableSet (Good t))
     (h_step : ∀ t, μ.real (Good t)ᶜ ≤ delta0 * rho ^ t)
@@ -331,15 +331,15 @@ open InnerProductSpace
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 variable {K : Type*} [Fintype K] [Nonempty K]
 
-/-- With the h_emp_ noise hypotheses (measurable, zero-mean,
-independent, `‖xi t i j ω‖ ≤ sigma`), the geometric schedule
-`delta0 * rho ^ t` (`0 < rho < 1`) with budget
-`delta0 / (1 - rho) ≤ delta ∈ (0,1)`, the event that at every
-step `t ≤ T` the certified stochastic constraints imply the
-true-gradient margins inflated by
+/-- При гипотезах шума h_emp_ (измеримость, нулевое среднее,
+независимость, `‖xi t i j ω‖ ≤ sigma`) геометрическое расписание
+`delta0 * rho ^ t` (`0 < rho < 1`) с бюджетом
+`delta0 / (1 - rho) ≤ delta ∈ (0,1)` — событие, что на каждом
+шаге `t ≤ T` сертифицированные стохастические ограничения влекут
+запасы истинного градиента, увеличенные на
 `noiseEps K sigma (d t) (m t) (delta0 * rho ^ t)` has
-probability ≥ `1 - delta`. Per step this is
-`stochastic_safeQP_feasibility`; uniformity is `anytime_safety`. -/
+имеет вероятность ≥ `1 - delta`. По шагам это
+`stochastic_safeQP_feasibility`; равномерность — `anytime_safety`. -/
 theorem anytime_safety_stochastic (m : ℕ → ℕ) (hm : ∀ t, 0 < m t)
     (g : ℕ → K → X) (d : ℕ → X) (hd : ∀ t, d t ≠ 0)
     (sigma : ℝ) (hsigma : 0 < sigma)

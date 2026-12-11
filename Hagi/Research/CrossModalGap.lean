@@ -5,15 +5,15 @@ import Hagi.Data.DField
 import Hagi.Math.Info.InfoCore
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
-# CrossModalGap — the cross-modal information gain
+Карантин (происхождение): архивный исследовательский код, вне основной сборки; не живой код.
+# CrossModalGap — межмодальный информационный выигрыш
 
-For a positive normalized joint law `p` on `X × Y`, the gap
-`crossModalGap p = H(margX p) + H(margY p) − H(p)` is the
-mutual information. Results: the gap equals the KL divergence
-of `p` against the product of its marginals
-(`crossModalGap_eq_kl`), is nonnegative
-(`crossModalGap_nonneg`), and is zero exactly at independence
+Для положительного нормированного совместного закона `p` на `X × Y` разрыв
+`crossModalGap p = H(margX p) + H(margY p) − H(p)` — это взаимная
+информация. Результаты: разрыв равен KL-расхождению `p` относительно
+произведения его маргиналов
+(`crossModalGap_eq_kl`), неотрицателен (`crossModalGap_nonneg`),
+и равен нулю в точности при независимости
 (`crossModalGap_zero_iff_indep`).
 -/
 
@@ -24,20 +24,20 @@ open Finset
 variable {X : Type} [Fintype X] [DecidableEq X] [Nonempty X]
 variable {Y : Type} [Fintype Y] [DecidableEq Y] [Nonempty Y]
 
-/-- The marginal of a joint distribution on the first
-component. -/
+/-- Маргинал совместного распределения по первой компоненте. -/
+
 def margX (p : X × Y → ℝ) : X → ℝ := fun x => ∑ y, p (x, y)
 
-/-- The marginal on the second component. -/
+/-- Маргинал по второй компоненте. -/
 def margY (p : X × Y → ℝ) : Y → ℝ := fun y => ∑ x, p (x, y)
 
-/-- The cross-modal gap in entropy form: H(X) + H(Y) − H(X,Y). -/
+/-- Межмодальный разрыв в энтропийной форме: H(X) + H(Y) − H(X,Y). -/
 noncomputable def crossModalGap (p : X × Y → ℝ) : ℝ :=
   Hagi.Prelude.entDef (margX p) + Hagi.Prelude.entDef (margY p) - Hagi.Prelude.entDef p
 
-/-! ### The entropy form IS the KL form -/
+/-! ### Энтропийная форма — это и есть KL-форма -/
 
-/-- For a positive normalized `p`: `crossModalGap p =
+/-- Для положительного нормированного `p`: `crossModalGap p =
 Hagi.Prelude.klDef p (margX p · * margY p ·)`. -/
 theorem crossModalGap_eq_kl (p : X × Y → ℝ)
     (hp : ∀ z : X × Y, 0 < p z)
@@ -99,7 +99,7 @@ theorem crossModalGap_eq_kl (p : X × Y → ℝ)
   rw [hKL, hA, hB]
   ring
 
-/-- Marginals of a positive joint distribution sum to one. -/
+/-- Маргиналы положительного совместного распределения суммируются в единицу. -/
 theorem margX_sum_one (p : X × Y → ℝ)
     (hsum : ∑ z, p z = 1) : ∑ x, margX p x = 1 := by
   unfold margX
@@ -112,8 +112,8 @@ theorem margY_sum_one (p : X × Y → ℝ)
   rw [Finset.sum_comm, ← Fintype.sum_prod_type]
   exact hsum
 
-/-- Marginals of a strictly positive joint are strictly
-positive (needs both modalities nonempty). -/
+/-- Маргиналы строго положительного совместного распределения строго
+положительны (нужна непустота обеих модальностей). -/
 theorem margX_pos (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) :
     ∀ x, 0 < margX p x := by
   intro x
@@ -126,8 +126,8 @@ theorem margY_pos (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) :
   unfold margY
   exact Finset.sum_pos (fun x _ => hp (x, y)) Finset.univ_nonempty
 
-/-- The product of marginals sums to one and is strictly
-positive. -/
+/-- Произведение маргиналов суммируется в единицу и строго
+положительно. -/
 theorem prodMarg_sum_one (p : X × Y → ℝ) (hp : ∀ z, 0 < p z)
     (hsum : ∑ z, p z = 1) :
     ∑ z : X × Y, margX p z.1 * margY p z.2 = 1 := by
@@ -141,7 +141,7 @@ theorem prodMarg_sum_one (p : X × Y → ℝ) (hp : ∀ z, 0 < p z)
   rw [margX_sum_one p hsum, one_mul]
   exact margY_sum_one p hsum
 
-/-- For a positive normalized `p`: `0 ≤ crossModalGap p`. -/
+/-- Для положительного нормированного `p`: `0 ≤ crossModalGap p`. -/
 theorem crossModalGap_nonneg (p : X × Y → ℝ)
     (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1) :
     0 ≤ crossModalGap p := by
@@ -150,8 +150,8 @@ theorem crossModalGap_nonneg (p : X × Y → ℝ)
     hp (fun z => mul_pos (margX_pos p hp z.1) (margY_pos p hp z.2))
     hsum (prodMarg_sum_one p hp hsum)
 
-/-- For a positive normalized `p`: `crossModalGap p = 0` iff
-`p (x, y) = margX p x * margY p y` for all `x, y`. -/
+/-- Для положительного нормированного `p`: `crossModalGap p = 0` тогда и только
+тогда, когда `p (x, y) = margX p x * margY p y` для всех `x, y`. -/
 theorem crossModalGap_zero_iff_indep (p : X × Y → ℝ)
     (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1) :
     crossModalGap p = 0

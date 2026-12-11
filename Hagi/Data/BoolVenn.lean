@@ -2,108 +2,108 @@ import Mathlib.Tactic
 import Hagi.Core.Hadamard
 
 /-!
-# Boolean Venn lattice: the 16 two-variable boolean functions
+# Булева решётка Венна: 16 булевых функций двух переменных
 
-Every `Bool → Bool → Bool`
-function is a Venn mask: a lookup `Fin 4 → Bool` indexed by the atom
-(active conjunction) of its input (`.vennBool`, `.venn_universal`).
-All 16 functions carry the structure of the four-atom boolean lattice:
-rank histogram `1-4-6-4-1` by number of active atoms (`.rank_histogram`),
-complement-mask De Morgan involution on the SAME inputs
-(`.de_morgan`, `.de_morgan_involution` — the negated-inputs variant is
-FALSE: the atom index of negated inputs is `3 - k`, not `k`), and
-exactly 32 ORIENTED Hasse cover edges (Hamming distance 1 AND strictly
-increasing rank, `.hasse_edges`; the naive un-oriented count is 64).
+Любая функция `Bool → Bool → Bool` есть маска Венна: выборка из
+`Fin 4 → Bool`, индексированная атомом (активной конъюнкцией) её входа
+(`.vennBool`, `.venn_universal`). Все 16 функций несут структуру решётки
+четырёх атомов: гистограмма рангов `1-4-6-4-1` по числу активных атомов
+(`.rank_histogram`), инволюция Де Моргана с маской-дополнением на ТЕХ ЖЕ
+входах (`.de_morgan`, `.de_morgan_involution` — вариант с инвертированными
+входами ЛОЖЕН: индекс атома инвертированных
+входов равен `3 - k`, а не `k`)
+и ровно 32 ОРИЕНТИРОВАННЫХ ребра покрытия Хассе (расстояние Хэмминга 1 И
+строго возрастающий ранг, `.hasse_edges`; наивное неориентированное число
+равно 64).
 
-Everything here is `decide`-level on the Bool carrier. The ReLU-neuron
-realization of the same lattice and its certified-exact head live in
+Всё здесь — уровня `decide` на носителе Bool. Реализация той же решётки на
+ReLU-нейронах и её сертифицированно точная голова живут в
 `Hagi.Model.Logic.VennHead`.
 
- additions: the `H₄` role correction — the mask ↔
-truth-table identification on the four atoms is the IDENTITY
-(`mask_truth_table_identity`) while the Walsh–Hadamard matrix
-`vennWalsh` (the `Hagi.Core.sylvester` order-four matrix reindexed
-by atom) is the spectrum transform, its own inverse up to the factor
-four (`vennWalsh_sq`), with `(1/2) • vennWalshReal` orthonormal —
-and the single-atom choice-CE floor block: the softmax probability
-of any mask under the log-linear single-atom head is capped at one
-eighth (`qAtom_le`), so the mean CE is at least `log 8` for every
-parameterization and mask (`singleAtomCE_floor`), the infimum is
-exactly `log 8` (`singleAtomCE_tight`), the adversarial worst case
-is at least `log 16` (`singleAtomCE_minimax`), and `sign(θ > 0)`
-still recovers every mask (`sign_recover`).
+Дополнения: поправка роли `H₄` — отождествление маска ↔ таблица истинности
+на четырёх атомах есть ТОЖДЕСТВО (`mask_truth_table_identity`), а матрица
+Уолша–Адамара `vennWalsh` (матрица `Hagi.Core.sylvester` порядка четыре,
+переиндексированная по атомам) есть преобразование спектра, обратное самому
+себе с точностью до множителя четыре (`vennWalsh_sq`), причём
+`(1/2) • vennWalshReal` ортонормальна — и блок нижней оценки CE для выбора
+одного атома: softmax-вероятность любой маски под лог-линейной головой
+одного атома ограничена одной восьмой (`qAtom_le`), поэтому средний CE не
+меньше `log 8` для любой параметризации и маски (`singleAtomCE_floor`),
+инфимум равен в точности `log 8` (`singleAtomCE_tight`), адверсариальный
+худший случай не меньше `log 16` (`singleAtomCE_minimax`), а `sign(θ > 0)`
+по-прежнему восстанавливает любую маску (`sign_recover`).
 -/
 
 namespace Hagi.Data.BoolVenn
 
-/-- Atom index of a Bool input pair (order: `tt,tt`=0, `tt,ff`=1,
-`ff,tt`=2, `ff,ff`=3). -/
+/-- Индекс атома пары входов Bool (порядок: `tt,tt`=0, `tt,ff`=1, `ff,tt`=2,
+`ff,ff`=3). -/
 def atomIdx (a b : Bool) : Fin 4 :=
   if a then (if b then 0 else 1) else (if b then 2 else 3)
 
-/-- Venn evaluation: a mask is a truth table, evaluation is lookup at
-the atom index. -/
+/-- Вычисление по Венну: маска — таблица истинности, вычисление — выборка по индексу
+атома. -/
 def vennBool (m : Fin 4 → Bool) (a b : Bool) : Bool := m (atomIdx a b)
 
-/-- Universality: every two-variable Bool function IS a Venn mask
-(16 functions × 4 inputs = 64 cases, constructor-level). -/
+/-- Универсальность: любая булева функция двух переменных ЕСТЬ маска Венна (16 функций
+× 4 входа = 64 случая, на уровне конструкторов). -/
 theorem venn_universal (f : Bool → Bool → Bool) :
     ∃ m : Fin 4 → Bool, ∀ a b, vennBool m a b = f a b := by
   refine ⟨![f true true, f true false, f false true, f false false], ?_⟩
   intro a b
   cases a <;> cases b <;> rfl
 
-/-- Rank of a mask: number of active atoms. -/
+/-- Ранг маски: число активных атомов. -/
 def maskRank (m : Fin 4 → Bool) : ℕ :=
   (Finset.univ.filter (fun k => m k)).card
 
-/-- Rank histogram `1-4-6-4-1`: the binomial counts `C(4,r)` of the
-sixteen masks by rank (all 16 masks enumerated). -/
+/-- Гистограмма рангов `1-4-6-4-1`: биномиальные количества `C(4,r)` шестнадцати масок
+по рангу (перечислены все 16 масок). -/
 theorem rank_histogram (r : Fin 5) :
     (Finset.univ.filter (fun m : Fin 4 → Bool => maskRank m = (r : ℕ))).card
       = ![1, 4, 6, 4, 1] r := by
   fin_cases r <;> decide
 
-/-- Mask complement (flip every atom). -/
+/-- Дополнение маски (инвертировать каждый атом). -/
 def mcomp (m : Fin 4 → Bool) : Fin 4 → Bool := fun k => !m k
 
-/-- De Morgan: complementing the mask negates the function on the SAME
-inputs (the lattice involution; NOT the negated-inputs variant, which
-is false — the atom index of negated inputs is `3 - k`). -/
+/-- Де Морган: дополнение маски отрицает функцию на ТЕХ ЖЕ входах (инволюция решётки;
+НЕ вариант с инвертированными входами, он ложен — индекс атома инвертированных входов
+равен `3 - k`). -/
 theorem de_morgan :
     ∀ (m : Fin 4 → Bool) (a b : Bool),
       vennBool (mcomp m) a b = !(vennBool m a b) := by
   decide
 
-/-- De Morgan involution: double complement is identity. -/
+/-- Инволюция Де Моргана: двойное дополнение — тождество. -/
 theorem de_morgan_involution :
     ∀ m : Fin 4 → Bool, mcomp (mcomp m) = m := by
   decide
 
-/-- Hamming distance between masks. -/
+/-- Расстояние Хэмминга между масками. -/
 def hamming (m m' : Fin 4 → Bool) : ℕ :=
   (Finset.univ.filter (fun k => m k ≠ m' k)).card
 
-/-- Exactly 32 Hasse cover edges: ordered mask pairs at Hamming
-distance 1 with strictly increasing rank (orientation is essential —
-the un-oriented Hamming-1 count is 64). -/
+/-- Ровно 32 ребра покрытия Хассе: упорядоченные пары масок на расстоянии Хэмминга 1
+со строго возрастающим рангом (ориентация существенна — неориентированное число пар на
+расстоянии 1 равно 64). -/
 theorem hasse_edges :
     (Finset.univ.filter (fun p : (Fin 4 → Bool) × (Fin 4 → Bool) =>
       hamming p.1 p.2 = 1 ∧ maskRank p.1 < maskRank p.2)).card
       = 32 := by
   decide
 
-/-! ## the `H₄` role correction (identity vs spectrum transform) -/
+/-! ## поправка роли `H₄` (тождество против преобразования спектра) -/
 
 open Hagi.Core
 open scoped Matrix
 
-/-- Bit decomposition of an atom index (order matches `atomIdx`). -/
+/-- Разложение индекса атома по битам (порядок согласован с `atomIdx`). -/
 def atomBits (k : Fin 4) : Fin 2 → ZMod 2 :=
   fun i => if i = 0 then ((k.val % 2 : ℕ) : ZMod 2)
     else ((k.val / 2 : ℕ) : ZMod 2)
 
-/-- Input pair of an atom index (inverse of `atomIdx`). -/
+/-- Пара входов индекса атома (обратное к `atomIdx`). -/
 def atomBools : Fin 4 → Bool × Bool :=
   ![(true, true), (true, false), (false, true), (false, false)]
 
@@ -111,20 +111,20 @@ theorem atomIdx_atomBools (k : Fin 4) :
     atomIdx (atomBools k).1 (atomBools k).2 = k := by
   fin_cases k <;> decide
 
-/-- The mask ↔ truth-table identification on the four atoms is the
-IDENTITY: reading the mask as a truth table over its own atoms
-returns the mask (the `I₄` role — the Hadamard matrix is NOT this
-map, it is the spectrum transform `vennWalsh` below). -/
+/-- Отождествление маска ↔ таблица истинности на четырёх атомах есть ТОЖДЕСТВО: чтение
+маски как таблицы истинности по её собственным атомам возвращает маску (роль `I₄` —
+матрица Адамара НЕ есть это отображение, она есть преобразование спектра `vennWalsh`
+ниже). -/
 theorem mask_truth_table_identity (m : Fin 4 → Bool) :
     (fun k => vennBool m (atomBools k).1 (atomBools k).2) = m := by
   funext k
   simp only [vennBool, atomIdx_atomBools]
 
-/-- The Walsh–Hadamard matrix on the Venn atoms: `H₄` indexed by the
-atom index, i.e. the `Hagi.Core.sylvester` order-four matrix read
-through `atomBits` (character `chi2` of the atom-bit dot product).
-This is the truth-table ↔ character-spectrum transform, NOT the
-mask ↔ truth-table identification (that one is the identity above). -/
+/-- Матрица Уолша–Адамара на атомах Венна: `H₄`, индексированная индексом атома, то
+есть матрица `Hagi.Core.sylvester` порядка четыре, прочитанная через `atomBits`
+(характер `chi2` скалярного произведения битов атомов). Это преобразование таблица
+истинности ↔ характерный спектр, а НЕ отождествление маска ↔ таблица истинности (то —
+тождество выше). -/
 def vennWalsh : Matrix (Fin 4) (Fin 4) ℤ :=
   fun k l => chi2 (∑ i, atomBits k i * atomBits l i)
 
@@ -134,19 +134,19 @@ theorem vennWalsh_symm : vennWalshᵀ = vennWalsh := by
   exact congrArg chi2
     (Finset.sum_congr rfl fun i _ => mul_comm _ _)
 
-/-- Spectrum-transform inversion: `H₄ * H₄ = 4 • 1` — the Walsh
-transform on the four atoms is its own inverse up to the factor
-four (twice the orthonormal `(1/2) • vennWalshReal` matrix). -/
+/-- Обращение преобразования спектра: `H₄ * H₄ = 4 • 1` — преобразование Уолша на
+четырёх атомах обратно самому себе с точностью до множителя четыре (удвоенная
+ортонормальная матрица `(1/2) • vennWalshReal`). -/
 theorem vennWalsh_sq : vennWalsh * vennWalsh = 4 • 1 := by
   ext k l
   fin_cases k <;> fin_cases l <;> decide
 
-/-- `H₄ * H₄ᵀ = 4 • 1` — the `Hagi.Core.sylvester_mul_transpose`
-instance on the atom index. -/
+/-- `H₄ * H₄ᵀ = 4 • 1` — экземпляр `Hagi.Core.sylvester_mul_transpose` на индексе
+атома. -/
 theorem vennWalsh_mul_transpose : vennWalsh * vennWalshᵀ = 4 • 1 := by
   rw [vennWalsh_symm]; exact vennWalsh_sq
 
-/-- Real cast of the atom Hadamard matrix. -/
+/-- Вещественный вариант матрицы Адамара атомов. -/
 def vennWalshReal : Matrix (Fin 4) (Fin 4) ℝ :=
   vennWalsh.map (algebraMap ℤ ℝ)
 
@@ -160,26 +160,26 @@ theorem vennWalshReal_mul_transpose :
   simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply]
   split <;> simp
 
-/-- `H₄ / 2` is orthonormal (Core `smul_orthonormal` with `c = 1/2`,
-`c * c * 4 = 1`) — the `Hagi.Core.hadamardOrthonormal_mul_transpose`
-instance on the atom index. -/
+/-- `H₄ / 2` ортонормальна (Core `smul_orthonormal`
+при `c = 1/2`, `c * c * 4 = 1`) —
+экземпляр `Hagi.Core.hadamardOrthonormal_mul_transpose` на индексе атома. -/
 theorem vennWalshOrthonormal :
     ((1 / 2 : ℝ) • vennWalshReal) * ((1 / 2 : ℝ) • vennWalshReal)ᵀ = 1 := by
   exact smul_orthonormal vennWalshReal_mul_transpose (by norm_num)
 
-/-! ## 16-class CE floor on single-atom batches
+/-! ## Нижняя оценка CE 16 классов на батчах одного атома
 
-The log-linear choice head of `Hagi.Contracts.LogicChoiceCert` on a
-single-atom input `b` (only atom `b` hot) scores a candidate mask
-`m'` by the logit `θ b * m'(b)` — one parameter per atom. The
-statements below are scoped to exactly this head; unrestricted
-predictors are not covered. -/
+Лог-линейная голова выбора из
+`Hagi.Contracts.LogicChoiceCert` на входе с одним атомом
+`b` (горяч только атом `b`) оценивает маску-кандидат `m'` логитом `θ b * m'(b)` — по
+одному параметру на атом. Утверждения ниже относятся ровно к этой голове;
+неограниченные предикторы не покрываются. -/
 
-/-- `{0,1}` value of a mask entry. -/
+/-- Значение `{0,1}` элемента маски. -/
 def vennBit (m : Fin 4 → Bool) (j : Fin 4) : ℝ := if m j then 1 else 0
 
-/-- Denominator identity: the 16 mask logits `θ b * m'(b)` split
-into eight masks with a hot atom and eight with a cold one. -/
+/-- Тождество знаменателя: 16 логитов масок `θ b * m'(b)` распадаются на восемь масок
+с горячим атомом и восемь с холодным. -/
 theorem sum_exp_vennBit (θ : Fin 4 → ℝ) (b : Fin 4) :
     ∑ m' : Fin 4 → Bool, Real.exp (θ b * vennBit m' b)
       = 8 * Real.exp (θ b) + 8 := by
@@ -212,13 +212,13 @@ theorem sum_exp_vennBit (θ : Fin 4 → ℝ) (b : Fin 4) :
     Finset.sum_const, Finset.sum_const, hcardT, hcardF]
   norm_num
 
-/-- Softmax probability of mask `m` on the single-atom input `b`
-under the log-linear choice head with atom parameter `θ b`. -/
+/-- Softmax-вероятность маски `m` на входе с одним атомом `b` под лог-линейной головой
+выбора с параметром атома `θ b`. -/
 noncomputable def qAtom (θ : Fin 4 → ℝ) (b : Fin 4) (m : Fin 4 → Bool) : ℝ :=
   Real.exp (θ b * vennBit m b) / (8 * Real.exp (θ b) + 8)
 
-/-- Bridge: `qAtom` is exactly the softmax of the mask logits on the
-single-atom input (denominator identity `sum_exp_vennBit`). -/
+/-- Мост: `qAtom` в точности равна softmax логитов масок на входе с одним атомом
+(тождество знаменателя `sum_exp_vennBit`). -/
 theorem qAtom_smul_denom (θ : Fin 4 → ℝ) (b : Fin 4) (m : Fin 4 → Bool) :
     qAtom θ b m * ∑ m' : Fin 4 → Bool, Real.exp (θ b * vennBit m' b)
       = Real.exp (θ b * vennBit m b) := by
@@ -230,9 +230,9 @@ theorem qAtom_pos (θ : Fin 4 → ℝ) (b : Fin 4) (m : Fin 4 → Bool) :
   unfold qAtom
   positivity
 
-/-- The cap: the correct class never exceeds `1/8` — the eight masks
-sharing its atom side tie at the same logit, so at best the softmax
-splits that side's mass seven ways against it. -/
+/-- Потолок: правильный класс никогда не превышает `1/8` — восемь масок, разделяющих
+его сторону атома, имеют одинаковый логит, поэтому в лучшем случае softmax делит массу
+этой стороны на семь частей против него. -/
 theorem qAtom_le (θ : Fin 4 → ℝ) (b : Fin 4) (m : Fin 4 → Bool) :
     qAtom θ b m ≤ 1 / 8 := by
   have hden : (0 : ℝ) < 8 * Real.exp (θ b) + 8 := by positivity
@@ -245,13 +245,13 @@ theorem qAtom_le (θ : Fin 4 → ℝ) (b : Fin 4) (m : Fin 4 → Bool) :
   · rw [vennBit, ite_eq_right hm, mul_zero, Real.exp_zero]
     nlinarith [Real.exp_pos (θ b)]
 
-/-- Mean single-atom choice-CE of mask `m` under the log-linear head
-(the 16-class CE of a batch of four single-atom inputs, one per
-atom, all labeled with the mask `m`). -/
+/-- Средний choice-CE одного атома для маски `m` под лог-линейной головой (CE 16
+классов для батча из четырёх входов с одним атомом, по одному на атом, все размечены
+маской `m`). -/
 noncomputable def singleAtomCE (m : Fin 4 → Bool) (θ : Fin 4 → ℝ) : ℝ :=
   -(1 / 4) * ∑ b, Real.log (qAtom θ b m)
 
-/-- Per-example floor: every single-atom example alone already pays
+/-- Оценка снизу на пример: каждый пример с одним атомом уже сам по себе платит
 `log 8`. -/
 theorem singleAtomCE_example_floor (θ : Fin 4 → ℝ) (b : Fin 4)
     (m : Fin 4 → Bool) :
@@ -262,9 +262,9 @@ theorem singleAtomCE_example_floor (θ : Fin 4 → ℝ) (b : Fin 4)
     rw [one_div, Real.log_inv]
   linarith
 
-/-- The floor, verified pointwise (stronger than worst-case): for
-EVERY parameterization and EVERY mask the mean single-atom CE is at
-least `log 8` — the probability cap `qAtom_le` leaves no escape. -/
+/-- Оценка снизу, проверенная поточечно (сильнее худшего случая): для КАЖДОЙ
+параметризации и КАЖДОЙ маски средний CE одного атома не меньше `log 8` — потолок
+вероятности `qAtom_le` не оставляет лазейки. -/
 theorem singleAtomCE_floor (m : Fin 4 → Bool) (θ : Fin 4 → ℝ) :
     Real.log 8 ≤ singleAtomCE m θ := by
   have h : ∑ b, Real.log (qAtom θ b m) ≤ 4 * Real.log (1 / 8) := by
@@ -279,7 +279,7 @@ theorem singleAtomCE_floor (m : Fin 4 → Bool) (θ : Fin 4 → ℝ) :
   unfold singleAtomCE
   linarith
 
-/-- The adversarial mask: cold exactly where the parameter is hot. -/
+/-- Адверсариальная маска: холодна ровно там, где параметр горяч. -/
 noncomputable def worstMask (θ : Fin 4 → ℝ) : Fin 4 → Bool :=
   fun b => θ b ≤ 0
 
@@ -308,12 +308,12 @@ theorem qAtom_worst_le (θ : Fin 4 → ℝ) (b : Fin 4) :
       simpa using this
     linarith
 
-/-- Against an adversarial
-mask (the cold side of every parameter) the log-linear head pays at
-least `log 16`, for every parameterization — `log 8` is the
-per-mask (non-adversarial) irreducible floor `singleAtomCE_floor`,
-NOT the minimax value; the minimax is attained by the uniform
-parameterization and equals `log 16`. -/
+/-- Против адверсариальной маски (холодная
+сторона каждого параметра) лог-линейная
+голова платит не меньше `log 16` при любой параметризации — `log 8` есть
+неснижаемый пол для отдельной маски (без адверсария) `singleAtomCE_floor`, а НЕ
+значение минимакса; минимакс достигается на равномерной параметризации и равен
+`log 16`. -/
 theorem singleAtomCE_minimax (θ : Fin 4 → ℝ) :
     Real.log 16 ≤ singleAtomCE (worstMask θ) θ := by
   have h : ∑ b, Real.log (qAtom θ b (worstMask θ))
@@ -329,7 +329,7 @@ theorem singleAtomCE_minimax (θ : Fin 4 → ℝ) :
   unfold singleAtomCE
   linarith
 
-/-- Aligned parameters: hot exactly where the mask is true. -/
+/-- Согласованные параметры: горяч ровно там, где маска истинна. -/
 def thetaAlign (m : Fin 4 → Bool) (t : ℝ) : Fin 4 → ℝ :=
   fun b => if m b then t else -t
 
@@ -345,8 +345,8 @@ theorem qAtom_align (m : Fin 4 → Bool) {t : ℝ} (_ht : 0 < t) (b : Fin 4) :
     field_simp
     ring
 
-/-- Exact closed form at the aligned parameterization: the CE sits
-exactly `log(1 + e^{-t})` above the floor. -/
+/-- Точная замкнутая форма на согласованной параметризации: CE ровно на
+`log(1 + e^{-t})` выше пола. -/
 theorem singleAtomCE_align (m : Fin 4 → Bool) {t : ℝ} (ht : 0 < t) :
     singleAtomCE m (thetaAlign m t)
       = Real.log 8 + Real.log (1 + Real.exp (-t)) := by
@@ -361,9 +361,9 @@ theorem singleAtomCE_align (m : Fin 4 → Bool) {t : ℝ} (ht : 0 < t) :
     Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
   ring
 
-/-- Tightness: the per-mask floor `log 8` is an infimum — for every
-`ε > 0` some parameterization beats `log 8 + ε` (the aligned
-closed form `singleAtomCE_align` tends to the floor). -/
+/-- Точность: пол `log 8` для отдельной маски — инфимум — для любого `ε > 0` некоторая
+параметризация лучше `log 8 + ε` (согласованная замкнутая форма `singleAtomCE_align`
+стремится к полу). -/
 theorem singleAtomCE_tight (m : Fin 4 → Bool) (ε : ℝ) (hε : 0 < ε) :
     ∃ θ : Fin 4 → ℝ, singleAtomCE m θ < Real.log 8 + ε := by
   by_cases h1 : ε < 1
@@ -399,13 +399,13 @@ theorem singleAtomCE_tight (m : Fin 4 → Bool) (ε : ℝ) (hε : 0 < ε) :
       linarith
     linarith
 
-/-- Sign decode of a parameterization. -/
+/-- Знаковое декодирование параметризации. -/
 noncomputable def signDecode (θ : Fin 4 → ℝ) : Fin 4 → Bool :=
   fun b => 0 < θ b
 
-/-- Despite the CE floor `singleAtomCE_floor`, `sign(θ > 0)` recovers
-all sixteen masks at the aligned parameterization — 16/16 exact
-recovery with the CE stuck at or above `log 8`. -/
+/-- Несмотря на пол CE `singleAtomCE_floor`, `sign(θ > 0)` восстанавливает все
+шестнадцать масок на согласованной параметризации — точное восстановление 16/16 при
+CE, застрявшем на уровне не ниже `log 8`. -/
 theorem sign_recover (m : Fin 4 → Bool) {t : ℝ} (ht : 0 < t) :
     signDecode (thetaAlign m t) = m := by
   funext b

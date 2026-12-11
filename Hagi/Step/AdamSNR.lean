@@ -76,8 +76,8 @@ theorem adamFactor_eq_snr_scale (μ σ : ℝ) (hσ : 0 < σ) :
     rw [hsq, Real.sqrt_mul (sq_nonneg σ), Real.sqrt_sq hσ.le]
   rw [h, div_div]
 
-/-- Clipped g-SNR factor `min(s,1)` dominates the Adam factor for `s ≥ 0`:
-the clipped-SaI step is never smaller than Adam's. -/
+/-- Клиппированный g-SNR-фактор `min(s,1)` доминирует Adam-фактор при `s ≥ 0`:
+шаг клиппированного SaI никогда не меньше шага Adam. -/
 theorem adam_le_clipped (s : ℝ) (hs : 0 ≤ s) :
     s / Real.sqrt (1 + s ^ 2) ≤ min s 1 := by
   have hsq : 0 < Real.sqrt (1 + s ^ 2) := by positivity
@@ -88,7 +88,7 @@ theorem adam_le_clipped (s : ℝ) (hs : 0 ≤ s) :
   have hB : s / Real.sqrt (1 + s ^ 2) ≤ 1 := (div_le_one hsq).2 (by
     apply (Real.le_sqrt (by positivity) (by positivity)).2; nlinarith)
   exact le_min_iff.2 ⟨hA, hB⟩
-/-- Low SNR (`s ≤ 1`): Adam ≥ clipped/√2 — within `√2`. -/
+/-- Малый SNR (`s ≤ 1`): Adam ≥ клиппированный/√2 — в пределах `√2`. -/
 theorem clipped_le_sqrt2_adam (s : ℝ) (hs : 0 ≤ s) (h : s ≤ 1) :
     min s 1 ≤ Real.sqrt 2 * (s / Real.sqrt (1 + s ^ 2)) := by
   have hsq : 0 < Real.sqrt (1 + s ^ 2) := by positivity
@@ -97,7 +97,7 @@ theorem clipped_le_sqrt2_adam (s : ℝ) (hs : 0 ≤ s) (h : s ≤ 1) :
     apply Real.sqrt_le_sqrt (by nlinarith [sq_nonneg s])
   nlinarith [mul_le_mul_of_nonneg_left h2 hs, mul_nonneg (Real.sqrt_nonneg 2) hs]
 
-/-- High SNR (`s ≥ 1`): the clipped factor `1` is also within `√2` of Adam. -/
+/-- Большой SNR (`s ≥ 1`): клиппированный фактор `1` тоже в пределах `√2` от Adam. -/
 theorem clipped_le_sqrt2_adam_high (s : ℝ) (h : 1 ≤ s) :
     min s 1 ≤ Real.sqrt 2 * (s / Real.sqrt (1 + s ^ 2)) := by
   have hsq : 0 < Real.sqrt (1 + s ^ 2) := by positivity
@@ -126,8 +126,8 @@ theorem adam_not_invariant (v0 b2 : ℝ) (hv : 0 < v0) (hb0 : 0 < b2) (hb1 : b2 
   rw [one_mul] at hlt
   linarith
 
-/-- Adam scale-invariant: multiplying the gradient by `c > 0` (a new domain with
-a different loss scale) leaves the stationary factor unchanged. -/
+/-- Adam инвариантен к масштабу: умножение градиента на `c > 0` (новый домен
+с другим масштабом loss) не меняет стационарный фактор. -/
 theorem adamFactor_scale_inv (μ σ c : ℝ) (hc : 0 < c) :
     adamFactor (c * μ) (c * σ) = adamFactor μ σ := by
   unfold adamFactor
@@ -135,9 +135,9 @@ theorem adamFactor_scale_inv (μ σ c : ℝ) (hc : 0 < c) :
     have heq : (c * μ) ^ 2 + (c * σ) ^ 2 = c ^ 2 * (μ ^ 2 + σ ^ 2) := by ring
     rw [heq, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc.le]
   rw [h, mul_div_mul_left _ _ (ne_of_gt hc)]
-/-- A fixed per-row rate measured before a gradient rescale `g → c·g` makes the
-step grow linearly in `c` — the Adam-Rel / AdaShift failure mode of
-schedule-frozen second-moment surrogates. -/
+/-- Фиксированная построчная скорость до перемасштабирования градиента `g → c·g`
+заставляет шаг расти линейно по `c` — режим сбоя Adam-Rel / AdaShift у
+заместителей второго момента с замороженным расписанием. -/
 theorem fixed_rate_step_scales (lr g c : ℝ) : lr * (c * g) = c * (lr * g) := by ring
 
 end Hagi.Step.AdamSNR

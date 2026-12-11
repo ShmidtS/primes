@@ -9,63 +9,63 @@ import Hagi.Model.SoftmaxHead
 set_option linter.style.header false
 
 /-!
-# FastArch3 end-to-end transfer assembly
+# Сквозная сборка переноса FastArch3
 
-The end-to-end FastArch3-SHAPED certified-descent theorem — the
-parametric SoftmaxHead on top of the hybrid stack
-(attention + RoPE wrap + RMSNorm discharge + GDN), assembled as
-COMPOSITION ONLY of the existing carriers, with every remaining
-hypothesis exposed as an explicit PREMISE LEDGER entry.
+Теорема сквозного сертифицированного спуска для модели ВИДА FastArch3:
+параметрический SoftmaxHead поверх гибридного стека
+(внимание + RoPE-обёртка + разряд RMSNorm + GDN), собранная как
+ТОЛЬКО КОМПОЗИЦИЯ существующих носителей, причём каждая оставшаяся
+гипотеза вынесена явной строкой ЖУРНАЛА ПОСЫЛОК.
 
-Structure (a thin config over existing carriers — KISS):
+Структура (тонкая конфигурация над существующими носителями — KISS):
 
-* `FA3Block n ι` — one hybrid backbone block: `att a R`
-  `AttnBlock` on the Euclidean carrier, optionally wrapped in a
-  RoPE-style pre-rotation `R`; instantiates `R = rotEuc θ m`,
-  an `Isometry`, at UNCHANGED damping; `R = id` when unwrapped) or
-  `gdn g` (`GdnBlock`: μg-Lipschitz gate premise +
-  doubly-stochastic mixing).
-* `FastArch3Spec n ι β` — the full FastArch3 shape: the hybrid
-  blocks list plus `HeadConfig` (LogitMap / Reduction
-  axes) of the parametric head.
-* `fa3BlockList` / `fa3Stack` / `fa3Gain` — the residual
-  stack over the heterogeneous blocks list, per-block damping
-  `μᵢ` (attention `μn·μatt`, GDN `μg`), gain `∏ (1 + μᵢ)`.
-* `fa3BlockList_lipschitz` — each
-  block's block hypothesis from its carrier premises
-  (adapter composed with the isometry pattern for
-  attention; adapter for GDN).
-* `fa3HeadLoss` / `fastarch3_head_Lc` — the ident-logit headCE at a fixed label is `2`-Lipschitz
-  on the Euclidean carrier (`Lc = 2`, via `euclid_coord_abs_sub_le`
-  `‖·‖∞ ≤ ‖·‖₂` and the sup-norm estimate).
-* `fa3Objective` — the END-TO-END objective: the loss evaluated at
-  the stack output (the head loss composed through the backbone).
-* `fastarch3_transfer_descent` (+ `_strict`) — THE assembly
-  theorem: given each block's premise, the head's
-  certified drop `δ` (premise shape) and the head-loss
-  Lipschitz premise `Lc`, the composed guard
-  `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖ < δ` makes the end-to-end objective
-  STRICTLY decrease. Pure composition: the stack theorem
-  applied to the FastArch3 block list.
+* `FA3Block n ι` — один блок гибридного остова: `att a R`
+  (`AttnBlock` на евклидовом носителе, при необходимости обёрнут в
+  RoPE-подобную предротацию `R`; конкретизируется как `R = rotEuc θ m`,
+  `Isometry`, с НЕИЗМЕНЁННЫМ демпфированием; без обёртки `R = id`) или
+  `gdn g` (`GdnBlock`: посылка µg-липшицевости гейта +
+  дважды стохастическое смешивание).
+* `FastArch3Spec n ι β` — полный вид FastArch3: список гибридных
+  блоков плюс `HeadConfig` (оси LogitMap / Reduction)
+  параметрической головы.
+* `fa3BlockList` / `fa3Stack` / `fa3Gain` — остаточный стек
+  над неоднородным списком блоков, демпфирование на блок
+  `μᵢ` (внимание `μn·μatt`, GDN `μg`), усиление `∏ (1 + μᵢ)`.
+* `fa3BlockList_lipschitz` — гипотеза каждого
+  блока выводится из посылок его носителя
+  (адаптер в композиции с шаблоном изометрии для
+  внимания; адаптер для GDN).
+* `fa3HeadLoss` / `fastarch3_head_Lc` — headCE с ident-логитами на
+  фиксированной метке `2`-липшицева на евклидовом носителе (`Lc = 2`, через
+  `euclid_coord_abs_sub_le`, `‖·‖∞ ≤ ‖·‖₂` и оценку суп-нормы).
+* `fa3Objective` — СКВОЗНАЯ цель: loss, вычисленный на выходе
+  стека (loss головы в композиции через остов).
+* `fastarch3_transfer_descent` (+ `_strict`) — ТЕОРЕМА СБОРКИ:
+  при посылке каждого блока, сертифицированном спуске головы
+  `δ` (форма посылки) и посылке липшицевости loss головы
+  `Lc` составной гейт
+  `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖ < δ` даёт СТРОГОЕ убывание сквозной цели.
+  Чистая композиция: теорема о стеке,
+  применённая к списку блоков FastArch3.
 
-PREMISE LEDGER (every hypothesis of the final theorem):
+ЖУРНАЛ ПОСЫЛОК (все гипотезы итоговой теоремы):
 
-| id | premise | source | state |
+| id | посылка | источник | состояние |
 |----|---------|--------|-------|
-| P1 | softmax weight map `p` is a fixed simplex | | lived-with |
-| P2 | value maps `v i` are `μatt`-Lipschitz | | per-instance |
-| P3 | pre-norm `μn`-Lipschitz | premise | DISCHARGED (region `2√n/r`, ε-form `2/√ε`) |
-| P4 | rope wrap `R` is an `Isometry` | | DISCHARGED (`rotEuc`) |
-| P5 | GDN gate `μg`-Lipschitz | | DISCHARGED per-instance (`gdnGateTanh_lipschitz`, tanh family, μg = 1; other gate families remain per-instance) |
-| P6 | mixing matrix doubly stochastic | | lived-with |
-| P7 | head loss `Lc`-Lipschitz (Euclidean carrier) | assembly | DISCHARGED per-instance (`fastarch3_head_Lc`, ident-logit headCE at fixed label, Lc = 2) |
-| P8 | head certified drop `δ` | | per-instance via `ceOneHot_next_le_param` |
-| P9 | realized step `dx` on the identity path | form | structural |
+| P1 | карта весов softmax `p` — фиксированный симплекс | | принята |
+| P2 | карты значений `v i` `μatt`-липшицевы | | per-instance |
+| P3 | преднорма `μn`-липшицева | посылка | СНЯТА (область `2√n/r`, ε-форма `2/√ε`) |
+| P4 | RoPE-обёртка `R` — `Isometry` | | СНЯТА (`rotEuc`) |
+|P5|гейт GDN `μg`-липшицев||СНЯТА (`gdnGateTanh_lipschitz`, μg = 1; прочие гейты — per-instance)|
+| P6 | матрица смешивания дважды стохастична | | принята |
+| P7 | loss головы `Lc`-липшицев (евкл.) | сборка | СНЯТА (`fastarch3_head_Lc`, Lc = 2; |
+| P8 | headCE с ident-логитами); спуск головы `δ` | | per-instance: `ceOneHot_next_le_param` |
+| P9 | реализованный шаг `dx` по тождественному пути | форма | структурная |
 
-Honest scope: certified descent for the FastArch3-SHAPED model
-UNDER THE LEDGERED PREMISES — NOT a claim about trained weights or
-the Python runtime; no full forward/backward certificate; the
-softmax weight map is not discharged (P1).
+Честная область действия: сертифицированный спуск для модели ВИДА FastArch3
+ПРИ ПОСЫЛКАХ ИЗ ЖУРНАЛА — не утверждение об обученных весах или
+Python-рантайме; нет полного сертификата прямого/обратного прохода;
+карта весов softmax не снята (P1).
 -/
 
 namespace Hagi.Model.FastArch3Transfer
@@ -79,61 +79,61 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
   {ι : Type*} [Fintype ι] {β : Type} [Fintype β]
 
 /-!
-## The FastArch3 shape (thin config)
+## Вид FastArch3 (тонкая конфигурация)
 -/
 
-/-- One FastArch3 backbone block: an attention block with an
-optional RoPE-style pre-rotation `R` (an `Isometry` premise,
-instantiated by `rotEuc`; `id` when unwrapped), or a GDN block
-(gate + doubly-stochastic mixing). -/
+/-- Один блок остова FastArch3: блок внимания с необязательной
+RoPE-подобной предротацией `R` (посылка `Isometry`,
+конкретизируется `rotEuc`; без обёртки — `id`) либо блок GDN
+(гейт + дважды стохастическое смешивание). -/
 inductive FA3Block (n : Type*) [Fintype n] [DecidableEq n]
     (ι : Type*) [Fintype ι] where
-  /-- Attention block + rope wrap map (premise: `Isometry R`). -/
+  /-- Блок внимания + карта rope-обёртки (посылка: `Isometry R`). -/
   | att (a : AttnBlock (EuclideanSpace ℝ n) ι)
       (R : EuclideanSpace ℝ n → EuclideanSpace ℝ n)
-  /-- GDN block (gate premise + doubly-stochastic mixing premise). -/
+  /-- Блок GDN (посылка гейта + посылка дважды стохастического смешивания). -/
   | gdn (g : GdnBlock n)
 
-/-- The full FastArch3 shape: the hybrid backbone blocks plus the
-parametric head configuration (`HeadConfig`: the LogitMap and
-Reduction axes of the SoftmaxHead family). -/
+/-- Полный вид FastArch3: блоки гибридного остова плюс
+конфигурация параметрической головы (`HeadConfig`: оси LogitMap и
+Reduction семейства SoftmaxHead). -/
 structure FastArch3Spec (n : Type*) [Fintype n] [DecidableEq n]
     (ι : Type*) [Fintype ι] (β : Type) [Fintype β] where
-  /-- Hybrid backbone: attention and GDN blocks, bottom-up order. -/
+  /-- Гибридный остов: блоки внимания и GDN, снизу вверх. -/
   blocks : List (FA3Block n ι)
-  /-- Parametric SoftmaxHead configuration. -/
+  /-- Конфигурация параметрической SoftmaxHead. -/
   head : HeadConfig β
 
 /-!
-## The stack instantiation
+## Конкретизация стека
 -/
 
-/-- The block list of a FastArch3 backbone: attention blocks
-carry their composed damping `μn·μatt` (the rope wrap `R` changes
-no constant), GDN blocks their gate damping `μg`. -/
+/-- Список блоков остова FastArch3: блоки внимания несут
+составное демпфирование `μn·μatt` (rope-обёртка `R` не меняет
+ни одной константы), блоки GDN — демпфирование гейта `μg`. -/
 noncomputable def fa3BlockList (bs : List (FA3Block n ι)) :
     List ((EuclideanSpace ℝ n → EuclideanSpace ℝ n) × NNReal) :=
   bs.map fun b => match b with
     | .att a R => (fun x => attnBranch a.p a.v (a.n (R x)), a.μn * a.μatt)
     | .gdn g => (gdnBlockBranch g, g.μg)
 
-/-- The FastArch3 backbone stack: the residual stack over the
-hybrid blocks list. -/
+/-- Стек остова FastArch3: остаточный стек над
+списком гибридных блоков. -/
 noncomputable def fa3Stack (bs : List (FA3Block n ι)) :
     EuclideanSpace ℝ n → EuclideanSpace ℝ n :=
   resStack (fa3BlockList bs)
 
-/-- The FastArch3 stack gain: `∏ (1 + μᵢ)` over the per-block
-composed dampings (attention `μn·μatt` — unchanged by the rope
-wrap, — and GDN `μg`). -/
+/-- Усиление стека FastArch3: `∏ (1 + μᵢ)` по составным
+демпфированиям блоков (внимание `μn·μatt` — rope-обёртка его не меняет,
+— и GDN `μg`). -/
 noncomputable def fa3Gain (bs : List (FA3Block n ι)) : NNReal :=
   stackGain (fa3BlockList bs)
 
-/-- Every block of a well-premised FastArch3 backbone satisfies the
- block hypothesis — the PREMISE-LEDGER dispatch: attention
-blocks through the adapter composed with the isometry
-pattern (`Isometry R` premise, constant unchanged), GDN blocks
-through the adapter. Each hypothesis below is one premise (P1–P6). -/
+/-- Каждый блок остова FastArch3 с выполненными посылками
+ удовлетворяет гипотезе блока — диспетчеризация по ЖУРНАЛУ ПОСЫЛОК:
+блоки внимания — через адаптер в композиции с шаблоном изометрии
+(посылка `Isometry R`, константа не меняется), блоки GDN —
+через адаптер. Каждая гипотеза ниже — одна посылка (P1–P6). -/
 theorem fa3BlockList_lipschitz (bs : List (FA3Block n ι))
     (hatt : ∀ (a : AttnBlock (EuclideanSpace ℝ n) ι)
         (R : EuclideanSpace ℝ n → EuclideanSpace ℝ n),
@@ -160,23 +160,23 @@ theorem fa3BlockList_lipschitz (bs : List (FA3Block n ι))
       exact gdn_branch_lipschitz h1 h2
 
 /-!
-## The end-to-end assembly theorem
+## Теорема сквозной сборки
 -/
 
-/-- The END-TO-END objective: the loss evaluated at the stack
-output — the head loss composed through the FastArch3 backbone
-(the model's full-shape training objective at the stack input). -/
+/-- СКВОЗНАЯ цель: loss, вычисленный на выходе стека, —
+loss головы в композиции через остов FastArch3
+(цель обучения модели полного вида на входе стека). -/
 noncomputable def fa3Objective (bs : List (FA3Block n ι))
     (loss : EuclideanSpace ℝ n → ℝ) : EuclideanSpace ℝ n → ℝ :=
   fun x => loss (fa3Stack bs x)
 
-/-- THE ASSEMBLY THEOREM: certified head descent through the whole
-FastArch3 backbone. Given (a) each block's premises
-(P1–P6), (b) the head's certified drop `δ` at the stack output
-(premise shape — `ceOneHot_next_le_param` instantiates it),
-and (c) the head-loss Lipschitz premise `Lc` (P7), the composed
-leak slack is `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖` — the stack theorem
-instantiated over the FastArch3 block list, composition only. -/
+/-- ТЕОРЕМА СБОРКИ: сертифицированный спуск головы сквозь весь
+остов FastArch3. Дано: (a) посылки каждого блока (P1–P6),
+(b) сертифицированный спуск головы `δ` на выходе стека
+(форма посылки — конкретизируется `ceOneHot_next_le_param`),
+(c) посылка липшицевости loss головы `Lc` (P7); составной зазор
+утечки равен `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖` — теорема о стеке,
+конкретизированная на списке блоков FastArch3, только композиция. -/
 theorem fastarch3_transfer_descent (bs : List (FA3Block n ι))
     {loss : EuclideanSpace ℝ n → ℝ} {Lc : NNReal} {δ : ℝ}
     (hatt : ∀ (a : AttnBlock (EuclideanSpace ℝ n) ι)
@@ -194,10 +194,10 @@ theorem fastarch3_transfer_descent (bs : List (FA3Block n ι))
   resStack_transfer_descent _ (fa3BlockList_lipschitz bs hatt hgdn)
     hloss x dx hdrop
 
-/-- STRICT end-to-end descent: if the certified head drop `δ`
-beats the composed leak slack `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖`, the
-END-TO-END objective (the loss at the stack output, as a function
-of the stack input) STRICTLY decreases. -/
+/-- СТРОГИЙ сквозной спуск: если сертифицированный спуск головы `δ`
+превосходит составной зазор утечки `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖`,
+СКВОЗНАЯ цель (loss на выходе стека как функция входа стека)
+СТРОГО убывает. -/
 theorem fastarch3_transfer_descent_strict (bs : List (FA3Block n ι))
     {loss : EuclideanSpace ℝ n → ℝ} {Lc : NNReal} {δ : ℝ}
     (hatt : ∀ (a : AttnBlock (EuclideanSpace ℝ n) ι)
@@ -215,26 +215,26 @@ theorem fastarch3_transfer_descent_strict (bs : List (FA3Block n ι))
     (fa3BlockList_lipschitz bs hatt hgdn) hloss x dx hdrop hstrict
 
 /-!
-## The head loss on the Euclidean
- carrier
+## Loss головы на евклидовом
+ носителе
 
-The abstract head-loss premise `LipschitzWith Lc loss` is
-discharged per-instance for the parametric head at the
-identity logit map, fixed label: the sup-norm 2-Lipschitz
-estimate `headCE_le_of_abs_sub_le` transported to the Euclidean
-carrier through the coordinate bound `|x i − y i| ≤ ‖x − y‖`
-(‖·‖∞ ≤ ‖·‖₂), giving the honest constant `Lc = 2`. Non-ident
-logit maps would need the map's own constant — not claimed.
+Абстрактная посылка `LipschitzWith Lc loss` снимается по
+экземпляру для параметрической головы при тождественной карте
+логитов и фиксированной метке: оценка 2-липшицевости в суп-норме
+`headCE_le_of_abs_sub_le` переносится на евклидов носитель через
+покоординатную оценку `|x i − y i| ≤ ‖x − y‖`
+(‖·‖∞ ≤ ‖·‖₂) и даёт честную константу `Lc = 2`. Карты логитов,
+отличные от ident, потребовали бы собственной константы карты — не утверждается.
 -/
 
-/-- The head CE of the carrier readout at a fixed label `t`
-(identity logit map). -/
+/-- CE головы на выходе носителя при фиксированной метке `t`
+(тождественная карта логитов). -/
 noncomputable def fa3HeadLoss {n : Type} [Fintype n] [Nonempty n]
     (t : n) (x : EuclideanSpace ℝ n) : ℝ :=
   Hagi.Model.SoftmaxHead.headCE .ident t (WithLp.ofLp x)
 
-/-- Coordinate bound on the Euclidean carrier: the sup-norm is
-dominated by the Euclidean norm (`‖·‖∞ ≤ ‖·‖₂`). -/
+/-- Покоординатная оценка на евклидовом носителе: суп-норма не
+превосходит евклидовой нормы (`‖·‖∞ ≤ ‖·‖₂`). -/
 theorem euclid_coord_abs_sub_le {n : Type} [Fintype n]
     (x y : EuclideanSpace ℝ n) (i : n) :
     |x i - y i| ≤ ‖x - y‖ := by
@@ -251,10 +251,10 @@ theorem euclid_coord_abs_sub_le {n : Type} [Fintype n]
   obtain ⟨h1, h2⟩ := abs_le_of_sq_le_sq' h hb
   exact abs_le.2 ⟨h1, h2⟩
 
-/-- The head CE at the identity
-logit map and fixed label is `2`-Lipschitz on the Euclidean
-carrier — the honest readout constant `Lc = 2` (the sup-norm
-estimate at `r = ‖x − y‖`). -/
+/-- CE головы при тождественной карте логитов и фиксированной метке
+`2`-липшицева на евклидовом носителе — честная константа выхода
+`Lc = 2` (оценка в суп-норме
+при `r = ‖x − y‖`). -/
 theorem fastarch3_head_Lc {n : Type} [Fintype n] [Nonempty n]
     (t : n) : LipschitzWith 2 (fa3HeadLoss t) := by
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
@@ -274,30 +274,30 @@ theorem fastarch3_head_Lc {n : Type} [Fintype n] [Nonempty n]
   simpa [dist_eq_norm, Real.dist_eq] using habs
 
 /-!
-## Anchors (nonvacuity + numeric instance)
+## Якоря (непустота + числовой экземпляр)
 -/
 
-/-- Rope-wrap premise nonvacuity (P4): the rotation IS an
-isometry, instantiating the `R` premise of an `att` block. -/
+/-- Непустота посылки rope-обёртки (P4): ротация ЯВЛЯЕТСЯ
+изометрией и конкретизирует посылку `R` блока `att`. -/
 example : Isometry (rotEuc (fun _ : Fin 2 => Real.pi / 3) 1) :=
   rope_isometry _ _
 
-/-- Spec nonvacuity: a FastArch3 shape exists — one attention
-block (unwrapped, `R = id`), one GDN block, classical head. -/
+/-- Непустота спецификации: вид FastArch3 существует — один блок
+внимания (без обёртки, `R = id`), один блок GDN, классическая голова. -/
 example : FastArch3Spec (Fin 2) (Fin 1) (Fin 1) where
   blocks := [.att ⟨fun x => x, fun _ => 1, fun _ _ => 0, 0, 0⟩ id,
     .gdn ⟨fun x => x, 0, 1⟩]
   head := ⟨.ident, .uniform⟩
 
-/-- Numeric anchor (2-block instance): attention composed damping
-`μn·μatt = 1.4·0.4 = 0.56`, GDN gate `μg = 0.2` — composed leak
-factor `(1 + 0.56)(1 + 0.2) − 1 = 0.872` per unit step. -/
+/-- Числовой якорь (экземпляр из 2 блоков): составное демпфирование внимания
+`μn·μatt = 1.4·0.4 = 0.56`, гейт GDN `μg = 0.2` — составной фактор
+утечки `(1 + 0.56)(1 + 0.2) − 1 = 0.872` на единичный шаг. -/
 example : (1 + ((1.4 : ℝ) * 0.4)) * (1 + 0.2) - 1 = 0.872 := by
   norm_num
 
-/-- Numeric guard anchor: head drop `δ = 0.5` beats the composed
-slack at `Lc = 0.5`, `‖dx‖ = 1` — `0.5·0.872·1 = 0.436 < 0.5`, so
-`fastarch3_transfer_descent_strict` applies to the instance. -/
+/-- Числовой якорь гейта: спуск головы `δ = 0.5` превосходит составной
+зазор при `Lc = 0.5`, `‖dx‖ = 1` — `0.5·0.872·1 = 0.436 < 0.5`, поэтому
+`fastarch3_transfer_descent_strict` применим к экземпляру. -/
 example : ((0.5 : ℝ)) * ((1 + 1.4 * 0.4) * (1 + 0.2) - 1) * 1 < 0.5 := by
   norm_num
 

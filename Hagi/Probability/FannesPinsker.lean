@@ -12,13 +12,13 @@ set_option linter.style.header false
 /-!
 # Fannes + Pinsker: канонические конечные формы
 
-Merge of `Hagi.Unified.FannesComplete` (discrete Fannes, mixed-entropy
-bounds; namespace `Hagi.Unified` preserved), `Hagi.Unified.InfoCanonical`
-(entDef/tvDef-world bridges), `Hagi.Unified.NernstFannes` (Nernst via
-Fannes), and `Hagi.Probability.PinskerTV` (Pinsker family; namespaces
-`Hagi.Probability` and tail `Hagi.Information` preserved). FQNs of all
-moved declarations preserved via namespace blocks (pattern);
-statements byte-identical. Definitions live in `Hagi.Math.Info.InfoCore`.
+Слияние `Hagi.Unified.FannesComplete` (дискретный Фаннес, оценки
+смешанной энтропии; namespace `Hagi.Unified` сохранён), `Hagi.Unified.InfoCanonical`
+(мосты миров entDef/tvDef), `Hagi.Unified.NernstFannes` (Нернст через
+Фаннес) и `Hagi.Probability.PinskerTV` (семейство Пинскера; namespaces
+`Hagi.Probability` и хвост `Hagi.Information` сохранены). Полные имена всех
+перенесённых объявлений сохранены через блоки namespace (шаблон);
+формулировки побайтно совпадают. Определения живут в `Hagi.Math.Info.InfoCore`.
 -/
 
 /-!
@@ -1427,8 +1427,8 @@ namespace Hagi.Information
 
 variable {V : Type*} [Fintype V] [Nonempty V] [DecidableEq V]
 
-/-- **Pinsker (constant 4), finite form**: for positive
-distributions `q, p` (summing to 1) and any `f : V → [0,1]`,
+/-- **Пинскер (константа 4), конечная форма**: для положительных
+распределений `q, p` (с суммой 1) и любой `f : V → [0,1]`,
 
   |∑ q·f − ∑ p·f| ≤ 2 * sqrt (klDef q p). -/
 theorem pinsker4_fin (q p f : V → ℝ)
@@ -1734,18 +1734,18 @@ theorem pinsker4_fin (q p f : V → ℝ)
     _ ≤ 2 * Real.sqrt (klDef q p) :=
         mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hkl) (by norm_num)
 
-/-- **Generalization = stability + information** (the
-sup-pair core of the Steinke–Zakynthinou CMI proof): for
-distributions `q, p` (the conditional hypothesis laws on the
-two selections of a sup-pair) and losses `f, g` (evaluated on
-the two points, both in [0,1]), the expected swap gap obeys
+/-- **Обобщающая способность = устойчивость + информация** (ядро
+sup-pair в доказательстве CMI Штейнке–Закинфину): для распределений
+`q, p` (условные законы гипотезы при двух выборах sup-pair)
+и losses `f, g` (вычисленных в двух точках, обе в [0,1])
+ожидаемый зазор при обмене подчиняется
 
   |E_q f − E_p g| ≤ E_q|f − g| + 2·√(KL(q‖p)):
 
-the first term is the algorithmic STABILITY of the loss under
-point swap, the second is the INFORMATION the hypothesis
-carries about the selection — exactly the decomposition the
-bounded-CMI theorem iterates over the sample. -/
+первое слагаемое — алгоритмическая УСТОЙЧИВОСТЬ loss при обмене
+точек, второе — ИНФОРМАЦИЯ, которую несёт гипотеза
+о выборе — в точности то разложение, которое
+теорема об ограниченной CMI итерирует по выборке. -/
 theorem gen_pair_bound (q p : V → ℝ) (f g : V → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v)
     (hsumq : ∑ v, q v = 1) (hsump : ∑ v, p v = 1)
@@ -1784,20 +1784,20 @@ theorem gen_pair_bound (q p : V → ℝ) (f g : V → ℝ)
   rw [hsplit]
   exact le_trans htr (add_le_add hpart1 hpart2)
 
-/-- **CMI iteration** (final assembly of the bounded-CMI
-route): given per-pair swap gaps `Δ i`, each bounded by its
-stability term plus information term
-(`Δ i ≤ stab i + 2√(KL i)` — the `gen_pair_bound` sup-pair bound), the
-AVERAGE gap obeys the square-root rate:
+/-- **Итерация CMI** (итоговая сборка маршрута ограниченной CMI):
+при заданных зазорах обмена `Δ i` по парам, каждый ограничен
+своим слагаемым устойчивости плюс слагаемым информации
+(`Δ i ≤ stab i + 2√(KL i)` — оценка sup-pair из `gen_pair_bound`),
+СРЕДНИЙ зазор подчиняется корневой скорости:
 
   (1/n)·Σ Δ i ≤ (1/n)·Σ stab i + 2·√((1/n)·Σ KL i).
 
-The information terms average via Cauchy–Schwarz concavity of
-√ — exactly the mechanism by which the Steinke–Zakynthinou
-theorem turns bounded CMI (the average KL) into the
-√(CMI/n) generalization rate. Together with `gen_pair_bound` this
-completes the CMI pipeline: Hoeffding (mgf) + Pinsker (KL/TV)
-+ stability-information decomposition + this iteration. -/
+Информационные слагаемые усредняются через вогнутость корня
+по Коши–Буняковскому–Шварцу — в точности тот механизм, которым
+теорема Штейнке–Закинфину превращает ограниченную CMI
+(средний KL) в скорость обобщения √(CMI/n). Вместе с `gen_pair_bound` это
+завершает конвейер CMI: Хёфдинг (mgf) + Пинскер (KL/TV)
++ разложение устойчивость-информация + эта итерация. -/
 theorem cmi_iteration (n : ℕ) (hn : 0 < n) (stab KL Δ : Fin n → ℝ)
     (hKL : ∀ i, 0 ≤ KL i) (hst : ∀ i, 0 ≤ stab i)
     (hΔ : ∀ i, Δ i ≤ stab i + 2 * Real.sqrt (KL i)) :

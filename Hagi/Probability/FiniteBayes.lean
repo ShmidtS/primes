@@ -10,9 +10,9 @@ import Hagi.Probability.FreedmanMarkov
 import Hagi.Probability.FreedmanHistory
 
 /-!
-Finite categorical Bayesian conditioning and sequence-zero-one decisions.
-The latent carrier is finite, but an observation need not belong to a
-finite carrier. Positive evidence is an explicit premise.
+Конечное категориальное байесовское обусловливание и решения «ноль-один» для
+последовательностей. Носитель латентной переменной конечен, но наблюдение не обязано
+принадлежать конечному носителю. Положительное свидетельство — явная посылка.
 -/
 
 set_option relaxedAutoImplicit false
@@ -23,7 +23,7 @@ open scoped BigOperators ENNReal
 
 open Hagi.Probability.LinkedFlip
 
-/-- Joint evidence at one supplied observation. -/
+/-- Совместное свидетельство в одном заданном наблюдении. -/
 noncomputable def observationEvidence {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y) : ENNReal :=
   (p₀.bind K) y
@@ -33,8 +33,8 @@ theorem observationEvidence_eq_sum {X Y : Type} [Fintype X]
     observationEvidence p₀ K y = ∑ x, p₀ x * K x y := by
   simp only [observationEvidence, PMF.bind_apply, tsum_fintype]
 
-/-- Positive evidence supplies a latent support witness, including when
-some other latent states have zero posterior mass. -/
+/-- Положительное свидетельство даёт свидетеля носителя латентной переменной, в том
+числе когда некоторые другие латентные состояния имеют нулевую апостериорную массу. -/
 theorem observationEvidence_pos_nonempty {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) : Nonempty X := by
@@ -44,7 +44,7 @@ theorem observationEvidence_pos_nonempty {X Y : Type} [Fintype X]
   obtain ⟨x, _, _⟩ := (PMF.mem_support_bind_iff p₀ K y).mp hy
   exact ⟨x⟩
 
-/-- Exact normalized posterior; there is no zero-evidence fallback. -/
+/-- Точная нормированная апостериорная мера; при нулевом свидетельстве запасного варианта нет. -/
 noncomputable def posterior {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) : PMF X := by
@@ -62,8 +62,8 @@ noncomputable def posterior {X Y : Type} [Fintype X]
       p₀ x * K x y / observationEvidence p₀ K y := by
   rfl
 
-/-- The normalized posterior depends only on the model, not on the chosen
-positive-evidence proofs. -/
+/-- Нормированная апостериорная мера зависит только от модели, а не от
+выбранных доказательств положительности свидетельства. -/
 theorem posterior_congr_of_model_eq {X Y : Type} [Fintype X]
     (m₀ m₁ : PMF X × (X → PMF Y)) (obs : Y)
     (h₀ : 0 < observationEvidence m₀.1 m₀.2 obs)
@@ -72,7 +72,7 @@ theorem posterior_congr_of_model_eq {X Y : Type} [Fintype X]
   subst m₁
   rfl
 
-/-- Real posterior masses sum to one on the nonempty finite carrier. -/
+/-- Вещественные апостериорные массы суммируются в единицу на непустом конечном носителе. -/
 theorem posterior_sum_toReal {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) :
@@ -80,8 +80,8 @@ theorem posterior_sum_toReal {X Y : Type} [Fintype X]
   let _ : Nonempty X := observationEvidence_pos_nonempty p₀ K y hobs
   exact Hagi.Probability.fromPMF_sum (posterior p₀ K y hobs)
 
-/-- Linked-noise posterior, with all equal-mask events coalesced in the
-induced mask law rather than treated as independent coordinate events. -/
+/-- Апостериорная мера при связанном шуме, где все события равных масок объединены
+в индуцированном законе масок, а не трактуются как независимые события координат. -/
 theorem linkedPosterior_apply {I : Type} [Fintype I] [DecidableEq I]
     (neighbors : I → Finset I) (ν : PMF (Option I)) (p₀ : PMF (Plane I))
     (y : Plane I)
@@ -96,13 +96,13 @@ theorem linkedPosterior_apply {I : Type} [Fintype I] [DecidableEq I]
     congr 1
   rw [posterior_apply, hmask]
 
-/-- Expected loss for erring on any part of the reconstruction. -/
+/-- Ожидаемый loss за ошибку в любой части реконструкции. -/
 noncomputable def zeroOneLoss {X : Type} [Fintype X]
     (q : PMF X) (d : X) : ℝ := by
   classical
   exact ∑ x, (q x).toReal * if x = d then 0 else 1
 
-/-- Exact posterior risk for whole-latent zero-one loss. -/
+/-- Точный апостериорный риск для loss «ноль-один» по всей латентной переменной. -/
 theorem zeroOneLoss_eq_one_sub {X : Type} [Fintype X] [Nonempty X]
     (q : PMF X) (d : X) : zeroOneLoss q d = 1 - (q d).toReal := by
   classical
@@ -115,7 +115,7 @@ theorem zeroOneLoss_eq_one_sub {X : Type} [Fintype X] [Nonempty X]
   rw [zeroOneLoss, hsplit, Hagi.Probability.fromPMF_sum]
   simp
 
-/-- One classical posterior maximizer over the full finite carrier. -/
+/-- Один классический максимизатор апостериорной меры по всему конечному носителю. -/
 noncomputable def mode {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) : X :=
@@ -130,8 +130,8 @@ theorem mode_posterior_le {X Y : Type} [Fintype X]
   exact Classical.choose_spec
     (Finite.exists_max (posterior p₀ K y hobs)) x
 
-/-- A posterior mode minimizes whole-sequence zero-one risk on the full
-finite family; this distinct objective is not coordinate-Hamming risk. -/
+/-- Мода апостериорной меры минимизирует риск «ноль-один» для всей последовательности
+на полном конечном семействе; эта цель отлична от риска по координатному расстоянию Хэмминга. -/
 theorem mode_zeroOneLoss_le {X Y : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) (d : X) :
@@ -144,8 +144,8 @@ theorem mode_zeroOneLoss_le {X Y : Type} [Fintype X]
     ((posterior p₀ K y hobs).apply_ne_top (mode p₀ K y hobs))
     (mode_posterior_le p₀ K y hobs d)
 
-/-- The supplied-posterior optimum is at most as risky as returning the
-observation itself, without any strict or empirical improvement claim. -/
+/-- Оптимум для заданной апостериорной меры не рискованнее, чем возврат самого наблюдения;
+никаких утверждений о строгом или эмпирическом улучшении не делается. -/
 theorem mode_zeroOneLoss_le_observation {X : Type} [Fintype X]
     (p₀ : PMF X) (K : X → PMF X) (y : X)
     (hobs : 0 < observationEvidence p₀ K y) :
@@ -156,9 +156,9 @@ theorem mode_zeroOneLoss_le_observation {X : Type} [Fintype X]
 end Hagi.Probability.FiniteBayes
 
 /-!
-Exact coordinatewise decisions for finite Boolean posterior laws.
-The objective is expected changed-bit count, distinct from whole-plane
-zero-one loss. Enumeration and runtime efficiency are not asserted.
+Точные покоординатные решения для конечных булевых апостериорных законов. Целевая
+функция — ожидаемое число изменённых бит, она отлична от loss «ноль-один» для всей
+плоскости. Перебор и эффективность времени выполнения не утверждаются.
 -/
 
 set_option relaxedAutoImplicit false
@@ -169,25 +169,25 @@ open scoped BigOperators ENNReal
 open Hagi.Probability.LinkedFlip
 open Hagi.Probability.FiniteBayes
 
-/-- The PMF of one Boolean coordinate under a supplied plane law. -/
+/-- Закон одной булевой координаты при заданном законе плоскости. -/
 noncomputable def coordinateLaw {I : Type*} (q : PMF (Plane I)) (i : I) : PMF Bool :=
   q.map (fun x => x i)
 
-/-- One ordinary posterior-mass maximum on a Boolean coordinate. -/
+/-- Один обычный максимум апостериорной массы на булевой координате. -/
 noncomputable def coordinateMode {I : Type*} (q : PMF (Plane I)) (i : I) : Bool :=
   Classical.choose (Finite.exists_max (coordinateLaw q i))
 
-/-- Coordinatewise posterior-marginal decoder. -/
+/-- Декодер по апостериорным маргиналам координат. -/
 noncomputable def coordinateDecoder {I : Type*} (q : PMF (Plane I)) : Plane I :=
   fun i => coordinateMode q i
 
-/-- Expected number of changed coordinates under the supplied plane PMF. -/
+/-- Ожидаемое число изменённых координат при заданном законе плоскости. -/
 noncomputable def hammingRisk {I : Type*} [Fintype I] [DecidableEq I]
     (q : PMF (Plane I)) (d : Plane I) : ℝ := by
   classical
   exact pmfMean q (fun x => (changedCount x d : ℝ))
 
-/-- Changed count is the finite sum of Boolean-coordinate mismatches. -/
+/-- Число изменений — конечная сумма несовпадений булевых координат. -/
 theorem changedCount_eq_sum {I : Type*} [Fintype I]
     (x d : Plane I) :
     (changedCount x d : ℝ) = ∑ i, if x i = d i then 0 else 1 := by
@@ -197,13 +197,13 @@ theorem changedCount_eq_sum {I : Type*} [Fintype I]
   intro i _
   by_cases h : x i = d i <;> simp [h, bne_iff_ne]
 
-/-- Exact marginal mass domination for the selected coordinate mode. -/
+/-- Точное доминирование маргинальной массы для выбранной моды координаты. -/
 theorem coordinateLaw_le_coordinateMode {I : Type*} (q : PMF (Plane I)) (i : I)
     (b : Bool) :
     coordinateLaw q i b ≤ coordinateLaw q i (coordinateMode q i) := by
   exact Classical.choose_spec (Finite.exists_max (coordinateLaw q i)) b
 
-/-- Coordinate risk is exactly the corresponding Bool zero-one loss. -/
+/-- Координатный риск в точности равен соответствующему loss «ноль-один» на Bool. -/
 theorem coordinateLoss_eq_pmfMean {I : Type*} [Fintype I] [DecidableEq I]
     (q : PMF (Plane I)) (i : I) (b : Bool) :
     zeroOneLoss (coordinateLaw q i) b =
@@ -216,8 +216,8 @@ theorem coordinateLoss_eq_pmfMean {I : Type*} [Fintype I] [DecidableEq I]
     split_ifs <;> rfl
   rw [hzero, coordinateLaw, pmfMean_map]
 
-/-- Expected changed-bit count decomposes into coordinatewise zero-one
-risk. No independence or factorization of the plane PMF is assumed. -/
+/-- Ожидаемое число изменённых бит раскладывается в покоординатный риск «ноль-один».
+Никакой независимости или факторизации закона плоскости не предполагается. -/
 theorem hammingRisk_eq_sum_coordinateLoss {I : Type*} [Fintype I]
     [DecidableEq I] (q : PMF (Plane I)) (d : Plane I) :
     hammingRisk q d = ∑ i, zeroOneLoss (coordinateLaw q i) (d i) := by
@@ -229,7 +229,7 @@ theorem hammingRisk_eq_sum_coordinateLoss {I : Type*} [Fintype I]
   intro i _
   exact (coordinateLoss_eq_pmfMean q i (d i)).symm
 
-/-- The selected coordinate minimizes Boolean zero-one loss. -/
+/-- Выбранная координата минимизирует булев loss «ноль-один». -/
 theorem coordinateMode_zeroOneLoss_le {I : Type*} (q : PMF (Plane I)) (i : I)
     (b : Bool) :
     zeroOneLoss (coordinateLaw q i) (coordinateMode q i) ≤
@@ -240,8 +240,8 @@ theorem coordinateMode_zeroOneLoss_le {I : Type*} (q : PMF (Plane I)) (i : I)
     ((coordinateLaw q i).apply_ne_top (coordinateMode q i))
     (coordinateLaw_le_coordinateMode q i b)
 
-/-- Coordinate posterior-marginal decoding minimizes expected changed-bit
-risk over the full finite plane carrier; this is not sequence-MAP optimality. -/
+/-- Покоординатное декодирование по апостериорным маргиналам минимизирует ожидаемое число
+изменённых бит на всём конечном носителе плоскости; это не MAP-оптимальность последовательности. -/
 theorem hammingRisk_coordinateDecoder_le {I : Type*} [Fintype I]
     [DecidableEq I] (q : PMF (Plane I)) (d : Plane I) :
     hammingRisk q (coordinateDecoder q) ≤ hammingRisk q d := by
@@ -250,7 +250,7 @@ theorem hammingRisk_coordinateDecoder_le {I : Type*} [Fintype I]
   intro i _
   exact coordinateMode_zeroOneLoss_le q i (d i)
 
-/-- The same exact risk optimum applies to any finite posterior. -/
+/-- Тот же точный оптимум риска применим к любой конечной апостериорной мере. -/
 theorem posterior_coordinateDecoder_le {I Y : Type} [Fintype I]
     [DecidableEq I] (p₀ : PMF (Plane I)) (K : Plane I → PMF Y) (y : Y)
     (hobs : 0 < observationEvidence p₀ K y) (d : Plane I) :
@@ -258,8 +258,8 @@ theorem posterior_coordinateDecoder_le {I Y : Type} [Fintype I]
       hammingRisk (posterior p₀ K y hobs) d := by
   exact hammingRisk_coordinateDecoder_le (posterior p₀ K y hobs) d
 
-/-- In a same-carrier observation, returning the observed plane is only a
-non-strict baseline for the marginalized Hamming-risk optimum. -/
+/-- При наблюдении на том же носителе возврат наблюдаемой плоскости — лишь нестрогая
+базовая линия для оптимума маргинализованного риска Хэмминга. -/
 theorem posterior_coordinateDecoder_le_observation {I : Type} [Fintype I]
     [DecidableEq I] (p₀ : PMF (Plane I)) (K : Plane I → PMF (Plane I))
     (y : Plane I) (hobs : 0 < observationEvidence p₀ K y) :

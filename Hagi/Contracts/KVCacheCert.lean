@@ -7,57 +7,57 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# KV-cache inference: cached attention IS exact recompute
+# KV-cache на инференсе: кэшированное внимание — это точный пересчёт
 
-The sequence-inference extension of the compute-certification line
-(`SparseInferenceCert` `ComputeToQuality`): the KV-cache
-certificate — cached attention (each new token attends over stored
-keys/values through a running summary) has per-token work `t + 1`
-while the recompute-from-scratch regime RE-ATTENDS every past
-token at every step, and the cached output is EXACTLY the full
-recomputation. Only the PACKAGING is new; every ingredient is at
-the honest List level:
 
-* the exactness object is route (b) of the analysis: softmax
-  attention does NOT decompose additively in its WEIGHTS (the
-  normalizer is global), but the (den, num) accumulator pair does:
-  den = Σ e^{q·k}, num = Σ e^{q·k}·v are PLAIN SUMS over the token
-  list, so the incremental update (den + e^s, num + e^s·v) is
-  exactly one appended term — `kv_cache_exact`. The running
-  logsumexp is the log-image of the additive den:
-  `lseCombine a b = log(eᵃ + eᵇ)` is associative
-  (`lse_combine_assoc`, proved exactly) and combines the
-  normalizers (`lse_cache_step`); route (a) (linear/GDN-style
-  additive summaries, the `Hagi.External.MemT.GDN2` lag-1
-  recurrent contrast) decomposes even more trivially and is cited
-  as the contrast, not formalized here;
-* the work model is the discipline (`localField_dense_
-  work`, `denseMatVecWork` style): ℕ definitions, theorems only
-  ABOUT the products, division-free product identities —
-  `2·cachedTotalWork n = n(n+1)` (quadratic) against
-  `6·recomputeTotalWork n = n(n+1)(n+2)` (cubic), exact ratio
-  `(n+2)/3` (`kv_work_ratio`), strict cached < recompute for
-  n ≥ 2 (`kv_total_work_lt`);
-* the certified transition is the packaging pattern
-  (`sparse_step_certified` over the kernel
-  `Hagi.Cert.CertStepGen`): `kv_step_certified` spends
-  `cachedTokenWork` in the budget channel and ZERO in the risk
-  channel — exactness (`kv_cache_exact`) makes the error spend
-  zero; that is the certificate.
+Расширение линии сертификации вычислений
+(`SparseInferenceCert` `ComputeToQuality`) на последовательностный инференс: сертификат
+KV-cache — у кэшированного внимания (каждый новый токен посещает
+сохранённые ключи/значения через накопленную сводку) работа на
+токен равна `t + 1`, тогда как режим пересчёта с нуля на каждом
+шаге ПОВТОРНО посещает каждый прошлый токен, а кэшированный выход
+ТОЧНО равен полному пересчёту. Новым является только УПАКОВКА; каждый
+ингредиент — на честном уровне List:
 
-Honest scope:
+* объект точности — маршрут (b) из анализа: softmax-внимание НЕ
+  разлагается аддитивно по ВЕСАМ (нормализатор глобальный), зато пара
+  аккумуляторов (den, num) разлагается: den = Σ e^{q·k}, num = Σ
+  e^{q·k}·v — ПРОСТЫЕ СУММЫ по списку токенов, поэтому инкрементальное
+  обновление (den + e^s, num + e^s·v) — это ровно один добавленный член
+  — `kv_cache_exact`. Бегущий logsumexp — лог-образ
+  аддитивного den: `lseCombine a b = log(eᵃ + eᵇ)`
+  ассоциативно (`lse_combine_assoc`, доказано точно) и комбинирует
+  нормализаторы (`lse_cache_step`); маршрут (a) (линейные
+  аддитивные сводные в стиле GDN, контраст с рекуррентностью
+  лага 1 в `Hagi.External.MemT.GDN2`) разлагается ещё более тривиально и
+  цитируется как контраст, здесь не формализуется;
+* модель работы — это дисциплина (стиль `localField_dense_
+  work`, `denseMatVecWork`): определения на ℕ, теоремы только О
+  произведениях, тождества произведений без деления —
+  `2·cachedTotalWork n = n(n+1)` (квадрат) против
+  `6·recomputeTotalWork n = n(n+1)(n+2)` (куб), точное
+  отношение `(n+2)/3` (`kv_work_ratio`), строго cached <
+  recompute при n ≥ 2 (`kv_total_work_lt`);
+* сертифицированный переход — паттерн упаковки
+  (`sparse_step_certified` над ядром
+  `Hagi.Cert.CertStepGen`): `kv_step_certified` тратит
+  `cachedTokenWork` в канале бюджета и НОЛЬ в канале риска —
+  точность (`kv_cache_exact`) делает трату ошибки
+  нулевой; это и есть сертификат.
 
-* SINGLE head, SCALAR carrier: score = q·k on ℝ, value ∈ ℝ; the
-  token list carries (key, value) pairs (no `List.zip` truncation
-  hazard); streaming incremental form only.
-* NO memory-layout claims (no paged/blocked cache, no capacity
-  eviction); NO d² projection accounting — projections are
-  excluded from BOTH regimes, the certificate is the
-  attention-pass count contrast alone; no multi-head, no
-  numerical-stability claim (the lse form is GIVEN as the stable
-  image, not proven superior).
-* Work measured in the entry-read model; no asymptotics in
-  statements; numbers live in the numeric `Anchor` lemmas only.
+Честная область действия:
+
+* ОДНА голова, СКАЛЯРНЫЙ носитель: score = q·k на ℝ, value ∈ ℝ;
+  список токенов несёт пары (ключ, значение) (нет опасности усечения
+  через `List.zip`); только потоковая инкрементальная форма.
+* НЕТ утверждений о раскладке памяти (ни страничного/блочного кэша, ни
+  вытеснения по ёмкости); НЕТ учёта d² проекций — проекции
+  исключены из ОБОИХ режимов, сертификат — только контраст числа
+  проходов внимания;
+  ни нескольких голов, ни утверждения о численной устойчивости (форма
+  lse ДАНА как устойчивый образ, её превосходство не доказывается).
+* Работа измеряется в модели чтения элементов; асимптотики в
+  утверждениях нет; числа живут только в числовых леммах `Anchor`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -66,56 +66,56 @@ namespace Hagi.Contracts.KVCacheCert
 
 open scoped BigOperators
 
-/-! ## The carrier: score, cache state, full recompute -/
+/-!  ## Носитель: score, состояние кэша, полный пересчёт -/
 
-/-- Score of key `k` against query `q` (single head, scalar). -/
+/--  Скор ключа `k` против запроса `q` (одна голова, скаляр). -/
 def score (q k : ℝ) : ℝ := q * k
 
-/-- The KV-cache state: the stored normalizer (Σ e^{q·k}) and the
-stored weighted-value sum (Σ e^{q·k}·v) — the running summary. -/
+/--  Состояние KV-cache: сохранённый нормализатор (Σ e^{q·k}) и
+сохранённая взвешенная сумма значений (Σ e^{q·k}·v) — бегущая сводка. -/
 structure KVCache where
-  /-- Stored normalizer `Σ e^{score}`. -/
+  /-- Сохранённый нормализатор `Σ e^{score}`. -/
   den : ℝ
-  /-- Stored weighted-value sum `Σ e^{score}·v`. -/
+  /-- Сохранённая взвешенная сумма значений `Σ e^{score}·v`. -/
   num : ℝ
 
-/-- The empty cache (empty prefix: den = num = 0). -/
+/--  Пустой кэш (пустой префикс: den = num = 0). -/
 def kvEmpty : KVCache := ⟨0, 0⟩
 
-/-- One incremental cache update: the token `(k, v)` is appended;
-the summary gains exactly the new term. -/
+/--  Одно инкрементальное обновление кэша: токен `(k, v)` добавляется;
+сводка получает ровно новый член. -/
 noncomputable def kvStep (q : ℝ) (c : KVCache) (k v : ℝ) : KVCache :=
   ⟨c.den + Real.exp (score q k), c.num + Real.exp (score q k) * v⟩
 
-/-- Full-recompute denominator over a token list: `Σ e^{score}`. -/
+/--  Знаменатель полного пересчёта по списку токенов: `Σ e^{score}`. -/
 noncomputable def tokDen (q : ℝ) (toks : List (ℝ × ℝ)) : ℝ :=
   (toks.map fun t => Real.exp (score q t.1)).sum
 
-/-- Full-recompute numerator over a token list:
-`Σ e^{score}·v` (the weighted value sum). -/
+/--  Числитель полного пересчёта по списку токенов:
+`Σ e^{score}·v` (взвешенная сумма значений). -/
 noncomputable def tokNum (q : ℝ) (toks : List (ℝ × ℝ)) : ℝ :=
   (toks.map fun t => Real.exp (score q t.1) * t.2).sum
 
-/-- Full softmax attention output: weighted value sum over the
-global normalizer — the recompute-from-scratch reference. -/
+/--  Полный выход softmax-внимания: взвешенная сумма значений по
+глобальному нормализатору — эталон пересчёта с нуля. -/
 noncomputable def tokFull (q : ℝ) (toks : List (ℝ × ℝ)) : ℝ :=
   tokNum q toks / tokDen q toks
 
-/-- The cache built from a prefix by incremental updates
-(foldl over the token list — the streaming build). -/
+/--  Кэш, построенный из префикса инкрементальными обновлениями
+(foldl по списку токенов — потоковое построение). -/
 noncomputable def tokKV (q : ℝ) (toks : List (ℝ × ℝ)) : KVCache :=
   toks.foldl (fun c t => kvStep q c t.1 t.2) kvEmpty
 
-/-- Cached attention output for a new token, computed from the
-stored summary only: `(num + e^s·v) / (den + e^s)`. -/
+/--  Выход кэшированного внимания для нового токена, вычисленный только
+по сохранённой сводке: `(num + e^s·v) / (den + e^s)`. -/
 noncomputable def cachedAttn (c : KVCache) (s v : ℝ) : ℝ :=
   (c.num + Real.exp s * v) / (c.den + Real.exp s)
 
-/-! ## The exactness engine (foldl accumulator = map-sum) -/
+/-!  ## Механизм точности (аккумулятор foldl = сумма по map) -/
 
-/-- **Engine (den)**: the streaming foldl accumulator's den is the
-initial den plus the map-sum of exponentials — induction over the
-token list. -/
+/--  **Механизм (den)**: den потокового аккумулятора foldl равен
+начальному den плюс сумма экспонент по map — индукция по списку
+токенов. -/
 theorem foldl_den_eq (q : ℝ) (toks : List (ℝ × ℝ)) (c : KVCache) :
     (toks.foldl (fun c t => kvStep q c t.1 t.2) c).den
       = c.den + tokDen q toks := by
@@ -126,8 +126,8 @@ theorem foldl_den_eq (q : ℝ) (toks : List (ℝ × ℝ)) (c : KVCache) :
     simp only [tokDen, List.map_cons, List.sum_cons, kvStep]
     ring
 
-/-- **Engine (num)**: the streaming foldl accumulator's num is the
-initial num plus the map-sum of weighted values. -/
+/--  **Механизм (num)**: num потокового аккумулятора foldl равен
+начальному num плюс сумма взвешенных значений по map. -/
 theorem foldl_num_eq (q : ℝ) (toks : List (ℝ × ℝ)) (c : KVCache) :
     (toks.foldl (fun c t => kvStep q c t.1 t.2) c).num
       = c.num + tokNum q toks := by
@@ -138,27 +138,27 @@ theorem foldl_num_eq (q : ℝ) (toks : List (ℝ × ℝ)) (c : KVCache) :
     simp only [tokNum, List.map_cons, List.sum_cons, kvStep]
     ring
 
-/-- **Append (den)**: appending one token adds exactly its
-exponential to the denominator. -/
+/--  **Добавление (den)**: добавление одного токена прибавляет к
+знаменателю ровно его экспоненту. -/
 theorem tokDen_append (q k v : ℝ) (toks : List (ℝ × ℝ)) :
     tokDen q (toks ++ [(k, v)])
       = tokDen q toks + Real.exp (score q k) := by
   simp [tokDen, List.map_append, List.sum_append]
 
-/-- **Append (num)**: appending one token adds exactly its
-weighted value to the numerator. -/
+/--  **Добавление (num)**: добавление одного токена прибавляет к
+числителю ровно его взвешенное значение. -/
 theorem tokNum_append (q k v : ℝ) (toks : List (ℝ × ℝ)) :
     tokNum q (toks ++ [(k, v)])
       = tokNum q toks + Real.exp (score q k) * v := by
   simp [tokNum, List.map_append, List.sum_append]
 
-/-- **MAIN 1 — the KV-cache correctness**: the cached incremental
-output (from the stored summary alone) EQUALS the full
-recomputation over the extended token list — `cached = exact
-recompute`, at the List carrier level. Near-definitional BY DESIGN:
-the honest object is the (den, num) pair of plain sums (softmax
-weights themselves do NOT decompose; the normalizer is carried
-along — route (b) of the analysis). -/
+/--  **ГЛАВНОЕ 1 — корректность KV-cache**:
+кэшированный инкрементальный выход (только по сохранённой
+сводке) РАВЕН полному пересчёту по расширенному списку токенов —
+`cached = exact
+recompute`, на уровне носителя List. Почти определение ПО
+ЗАМЫСЛУ: честный объект — пара (den, num) простых сумм (сами softmax-веса НЕ
+разлагаются; нормализатор переносится с собой — маршрут (b) анализа). -/
 theorem kv_cache_exact (q k v : ℝ) (toks : List (ℝ × ℝ)) :
     cachedAttn (tokKV q toks) (score q k) v
       = tokFull q (toks ++ [(k, v)]) := by
@@ -171,15 +171,15 @@ theorem kv_cache_exact (q k v : ℝ) (toks : List (ℝ × ℝ)) :
   unfold cachedAttn tokFull
   rw [hnum, hden, tokDen_append, tokNum_append]
 
-/-! ## The running logsumexp layer -/
+/-!  ## Слой бегущего logsumexp -/
 
-/-- Log-sum-exp combine: the associative log-image of the additive
-denominator update. -/
+/--  Комбинирование log-sum-exp: ассоциативный лог-образ аддитивного
+обновления знаменателя. -/
 noncomputable def lseCombine (a b : ℝ) : ℝ :=
   Real.log (Real.exp a + Real.exp b)
 
-/-- The denominator of a nonempty token list is positive (every
-exponential is positive; `List.sum_pos`). -/
+/--  Знаменатель непустого списка токенов положителен (каждая
+экспонента положительна; `List.sum_pos`). -/
 theorem den_pos (q : ℝ) (toks : List (ℝ × ℝ)) (hne : toks ≠ []) :
     0 < tokDen q toks := by
   induction toks with
@@ -192,10 +192,10 @@ theorem den_pos (q : ℝ) (toks : List (ℝ × ℝ)) (hne : toks ≠ []) :
       rw [← hx']
       exact Real.exp_pos _) (by simp)
 
-/-- **lse combine is associative** — proved EXACTLY (no numerics):
-`log(e^{log(eᵃ+eᵇ)} + e^c) = log(eᵃ + e^{log(eᵇ+e^c)})` by
-`Real.exp_log` on positive sums and plain `add_assoc`. The
-running-normalizer update can be applied in any grouping. -/
+/--  **Комбинирование lse ассоциативно** — доказано ТОЧНО (без
+численных методов): `log(e^{log(eᵃ+eᵇ)} + e^c) = log(eᵃ + e^{log(eᵇ+e^c)})`
+через `Real.exp_log` на положительных суммах и обычный `add_assoc`.
+Обновление бегущего нормализатора применимо при любой группировке. -/
 theorem lse_combine_assoc (a b c : ℝ) :
     lseCombine (lseCombine a b) c = lseCombine a (lseCombine b c) := by
   have h1 : 0 < Real.exp a + Real.exp b := by
@@ -207,10 +207,10 @@ theorem lse_combine_assoc (a b c : ℝ) :
   congr 1
   ring
 
-/-- **Running logsumexp**: the log-denominator of the extended
-list is the lse-combine of the stored log-denominator and the new
-score — the stable-image form of `tokDen_append` (needs a nonempty
-prefix: the log of the empty den 0 is undefined). -/
+/--  **Бегущий logsumexp**: лог-знаменатель расширенного списка —
+lse-комбинация сохранённого лог-знаменателя и нового скор —
+устойчивая форма `tokDen_append` (нужен непустой префикс: лог пустого
+den 0 не определён). -/
 theorem lse_cache_step (q k v : ℝ) (toks : List (ℝ × ℝ))
     (hne : toks ≠ []) :
     Real.log (tokDen q (toks ++ [(k, v)]))
@@ -219,42 +219,42 @@ theorem lse_cache_step (q k v : ℝ) (toks : List (ℝ × ℝ))
   unfold lseCombine
   rw [tokDen_append, Real.exp_log hpos]
 
-/-! ## The work model (discipline, division-free) -/
+/-!  ## Модель работы (дисциплина, без деления) -/
 
-/-- Cached per-token work at prefix length `t`: the new query's
-ONE pass over the `t` stored keys plus itself — `t + 1`
-entry-reads. (Projections excluded from BOTH regimes: the
-certificate is the attention-pass contrast.) -/
+/--  Работа кэша на токен при длине префикса `t`: ОДИН проход нового
+запроса по `t` сохранённым ключам плюс сам токен — `t + 1` чтений
+элементов. (Проекции исключены из ОБОИХ режимов: сертификат — контраст
+проходов внимания.) -/
 def cachedTokenWork (t : ℕ) : ℕ := t + 1
 
-/-- Recompute-regime per-token work at prefix length `t`:
-regenerating from scratch re-attends EVERY past token — token `s`
-(of the `t + 1` in the prefix) attends `s + 1` keys, summed. -/
+/--  Работа режима пересчёта на токен при длине префикса `t`:
+порождение с нуля повторно посещает КАЖДЫЙ прошлый токен — токен `s`
+(из `t + 1` в префиксе) посещает `s + 1` ключей, в сумме. -/
 def recomputeTokenWork (t : ℕ) : ℕ := ∑ s ∈ Finset.range (t + 1), (s + 1)
 
-/-- Cached total work over an `n`-token stream: the sum of the
-per-token passes — the QUADRATIC regime. -/
+/--  Полная работа кэша на потоке из `n` токенов: сумма проходов на
+токен — КВАДРАТИЧНЫЙ режим. -/
 def cachedTotalWork (n : ℕ) : ℕ :=
   ∑ t ∈ Finset.range n, cachedTokenWork t
 
-/-- Recompute total work over an `n`-token stream: every step
-re-runs the whole prefix — the CUBIC regime. -/
+/--  Полная работа пересчёта на потоке из `n` токенов: каждый шаг
+повторяет весь префикс — КУБИЧЕСКИЙ режим. -/
 def recomputeTotalWork (n : ℕ) : ℕ :=
   ∑ t ∈ Finset.range n, recomputeTokenWork t
 
-/-- **Per-token cached bound**: with constant `C ≥ 1`, the cached
-per-token work is at most `C·(t + 1)` — the honest O(n) per-token
-statement (constant 1 already achieves it: the pass is exactly
-`t + 1` reads). -/
+/--  **Оценка работы кэша на токен**: при константе `C ≥ 1` работа кэша
+на токен не превосходит `C·(t + 1)` — честное утверждение O(n)
+на токен (константа 1 уже её даёт: проход — это ровно
+`t + 1` чтений). -/
 theorem cached_step_work_le (t C : ℕ) (hC : 1 ≤ C) :
     cachedTokenWork t ≤ C * (t + 1) := by
   unfold cachedTokenWork
   nlinarith
 
-/-- **The honest split**: the recompute-regime step work is the
-cached step work PLUS the re-attended past (the inner sum over
-`s < t`) — the recomputation of previous tokens is the entire
-difference between the regimes. -/
+/--  **Честное разбиение**: работа шага в режиме пересчёта — это работа
+шага кэша ПЛЮС повторно посещённое прошлое (внутренняя сумма по
+`s < t`) — пересчёт предыдущих токенов и есть вся разница
+режимов. -/
 theorem recompute_step_split (t : ℕ) :
     recomputeTokenWork t
       = cachedTokenWork t + ∑ s ∈ Finset.range t, (s + 1) := by
@@ -274,9 +274,9 @@ theorem recomputeTokenWork_succ (t : ℕ) :
   unfold recomputeTokenWork
   rw [Finset.sum_range_succ]
 
-/-- **Cached step closed form** (division-free): twice the
-recompute step work is `(t+1)(t+2)` — the triangular number
-identity `∑_{s ≤ t} (s+1) = (t+1)(t+2)/2` without ℕ division. -/
+/--  **Замкнутая форма шага кэша** (без деления): удвоенная работа
+шага пересчёта равна `(t+1)(t+2)` — тождество треугольных чисел
+`∑_{s ≤ t} (s+1) = (t+1)(t+2)/2` без деления в ℕ. -/
 theorem recompute_step_work_eq (t : ℕ) :
     2 * recomputeTokenWork t = (t + 1) * (t + 2) := by
   induction t with
@@ -287,9 +287,9 @@ theorem recompute_step_work_eq (t : ℕ) :
         = (t + 2) * (t + 3) := by ring
     nlinarith [ih, h]
 
-/-- **MAIN 2 (cached total, quadratic)**: the cached total work
-identity — `2·cachedTotalWork n = n(n+1)` (division-free form of
-the triangular sum; induction, no ℕ division). -/
+/--  **ГЛАВНОЕ 2 (полная работа кэша, квадрат)**: тождество полной
+работы кэша — `2·cachedTotalWork n = n(n+1)` (форма суммы
+треугольных чисел без деления; индукция, без деления в ℕ). -/
 theorem cached_total_work_eq (n : ℕ) :
     2 * cachedTotalWork n = n * (n + 1) := by
   induction n with
@@ -300,10 +300,10 @@ theorem cached_total_work_eq (n : ℕ) :
     unfold cachedTokenWork
     nlinarith [ih, h]
 
-/-- **MAIN 2 (recompute total, cubic)**: the recompute total work
-identity — `6·recomputeTotalWork n = n(n+1)(n+2)` (division-free
-tetrahedral identity; induction over the step recursion with the
-step closed form `recompute_step_work_eq`). -/
+/--  **ГЛАВНОЕ 2 (полная работа пересчёта, куб)**: тождество полной
+работы пересчёта — `6·recomputeTotalWork n = n(n+1)(n+2)` (тождество
+тетраэдрических чисел без деления; индукция по рекурсии шагов с
+замкнутой формой шага `recompute_step_work_eq`). -/
 theorem recompute_total_work_eq (n : ℕ) :
     6 * recomputeTotalWork n = n * (n + 1) * (n + 2) := by
   induction n with
@@ -319,10 +319,10 @@ theorem recompute_total_work_eq (n : ℕ) :
         = (n + 1) * (n + 2) * (n + 3) := by ring
     nlinarith [ih, hstep, h]
 
-/-- **MAIN 2 — the exact compute ratio**: the recompute total is
-EXACTLY `(n+2)/3` times the cached total — the cubic-vs-quadratic
-KV-cache account in one identity (`3·recompute = (n+2)·cached`),
-cancellation of the factor 2 from the two product identities. -/
+/--  **ГЛАВНОЕ 2 — точное отношение вычислений**: полный пересчёт
+РОВНО в `(n+2)/3` раз больше полной работы кэша — учёт KV-cache
+куб против квадрата в одном тождестве (`3·recompute = (n+2)·cached`),
+сокращение множителя 2 из двух тождеств произведений. -/
 theorem kv_work_ratio (n : ℕ) :
     3 * recomputeTotalWork n = (n + 2) * cachedTotalWork n := by
   have h6 : 6 * recomputeTotalWork n = (n + 2) * (2 * cachedTotalWork n) := by
@@ -337,10 +337,10 @@ theorem kv_work_ratio (n : ℕ) :
       _ = 2 * ((n + 2) * cachedTotalWork n) := by ring
   exact Nat.mul_left_cancel (by norm_num) h2
 
-/-- **MAIN 3 — strict total-work advantage**: from the second
-token on, the cached total work is STRICTLY below the recompute
-total (the t = 1 step already pays one re-attended past token).
-The premise is necessary: at n ≤ 1 the regimes coincide. -/
+/--  **ГЛАВНОЕ 3 — строгое преимущество по полной работе**: со второго
+токена полная работа кэша СТРОГО меньше полной работы пересчёта
+(шаг t = 1 уже платит за один повторно посещённый прошлый токен).
+Посылка необходима: при n ≤ 1 режимы совпадают. -/
 theorem kv_total_work_lt (n : ℕ) (hn : 2 ≤ n) :
     cachedTotalWork n < recomputeTotalWork n := by
   have hsplit : recomputeTotalWork n
@@ -357,17 +357,17 @@ theorem kv_total_work_lt (n : ℕ) (hn : 2 ≤ n) :
   have h1 : (∑ s ∈ Finset.range (1 : ℕ), (s + 1)) = 1 := by simp
   omega
 
-/-! ## The certified transition (packaging over the kernel) -/
+/-!  ## Сертифицированный переход (упаковка над ядром) -/
 
-/-- **The KV-cache step IS a certified transition**: the cached
-attention step packaged as a `Hagi.Cert.CertStepGen` (
-`sparse_step_certified` pattern): the budget channel spends the
-cached per-token work `workSpend` (instantiate at
-`cachedTokenWork t`; the compute accounting), the risk channel
-spends ZERO error — exactness (`kv_cache_exact`) makes the error
-spend zero with the full prior risk as the explicit nonnegative
-remainder — that is the
-certificate: correctness + the cost statement in one object. -/
+/--  **Шаг KV-cache — сертифицированный переход**:
+шаг кэшированного внимания, упакованный как
+`Hagi.Cert.CertStepGen` (паттерн
+`sparse_step_certified`): канал бюджета тратит работу кэша на токен
+`workSpend` (подставить `cachedTokenWork t`; учёт вычислений), канал
+риска тратит НОЛЬ ошибки — точность (`kv_cache_exact`) делает трату
+ошибки нулевой, а весь прежний риск — явным неотрицательным
+остатком — это и есть сертификат: корректность + утверждение о стоимости в
+одном объекте. -/
 noncomputable def kv_step_certified {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -402,8 +402,8 @@ noncomputable def kv_step_certified {S TaskId : Type*}
   delta_nonneg := hdeltaNN
   floorsKept := hfloors
 
-/-- The risk spend of the packaged KV-cache step is exactly zero —
-the exactness half of the certificate, structurally. -/
+/--  Трата риска упакованного шага KV-cache ровно нулевая — половина
+сертификата о точности, структурно. -/
 theorem kv_step_certified_zeroError {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -425,8 +425,8 @@ theorem kv_step_certified_zeroError {S TaskId : Type*}
       hdesc hbud hbudnn riskRem hrisk hrisk' hrem delta hdelta hdeltaNN
       hfloors).riskSpend = 0 := rfl
 
-/-- The compute spend of the packaged KV-cache step is the work
-argument (instantiate at `cachedTokenWork t`). -/
+/--  Трата вычислений упакованного шага KV-cache — аргумент работы
+(подставить `cachedTokenWork t`). -/
 theorem kv_step_certified_budgetSpend {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -448,26 +448,26 @@ theorem kv_step_certified_budgetSpend {S TaskId : Type*}
       hdesc hbud hbudnn riskRem hrisk hrisk' hrem delta hdelta hdeltaNN
       hfloors).budgetSpend = workSpend := rfl
 
-/-! ## Numeric anchors: the 3-token sequence -/
+/-!  ## Числовые якоря: последовательность из 3 токенов -/
 
 namespace Anchor
 
-/-- The anchor prefix: two tokens, scores `1·0 = 0`, values 1, 2. -/
+/--  Якорный префикс: два токена, скор `1·0 = 0`, значения 1, 2. -/
 private def pre : List (ℝ × ℝ) := [(0, 1), (0, 2)]
 
-/-- The full 3-token anchor: scores 0, 0, 0; values 1, 2, 3. -/
+/--  Полный якорь на 3 токена: скор 0, 0, 0; значения 1, 2, 3. -/
 private def toks3 : List (ℝ × ℝ) := [(0, 1), (0, 2), (0, 3)]
 
-/-- **Full-recompute anchor**: uniform weights (all e⁰ = 1) give
-attention output `(1+2+3)/3 = 2`. -/
+/--  **Якорь полного пересчёта**: равномерные веса (все e⁰ = 1) дают
+выход внимания `(1+2+3)/3 = 2`. -/
 private theorem anchor_full : tokFull 1 toks3 = 2 := by
   simp only [tokFull, tokNum, tokDen, score, toks3, List.map_cons,
     List.map_nil, List.sum_cons, List.sum_nil]
   norm_num
 
-/-- **Cached-incremental anchor**: the third token computed from
-the two-token cache — THROUGH `kv_cache_exact` (not a bare
-computation): the cached step equals the full recompute = 2. -/
+/--  **Якорь кэшированного инкремента**: третий токен, вычисленный по
+кэшу двух токенов — ЧЕРЕЗ `kv_cache_exact` (не голое
+вычисление): шаг кэша равен полному пересчёту = 2. -/
 theorem anchor_cached :
     cachedAttn (tokKV 1 pre) (score 1 0) 3 = 2 := by
   rw [kv_cache_exact 1 0 3 pre]
@@ -475,17 +475,17 @@ theorem anchor_cached :
     simp [pre, toks3]
   rw [this, anchor_full]
 
-/-- **lse-combine anchor**: the running normalizer in log space —
-`lseCombine (log 2) 0 = log 3` (denominators 2 → 3). -/
+/--  **Якорь lse-комбинации**: бегущий нормализатор в лог-пространстве
+— `lseCombine (log 2) 0 = log 3` (знаменатели 2 → 3). -/
 theorem anchor_lse : lseCombine (Real.log 2) 0 = Real.log 3 := by
   unfold lseCombine
   rw [Real.exp_log (by norm_num), Real.exp_zero]
   norm_num
 
-/-- **Work anchors**: the 3-token stream costs `cachedTotalWork 3
+/--  **Якоря работы**: поток из 3 токенов стоит `cachedTotalWork 3
 = 1+2+3 = 6` cached reads against `recomputeTotalWork 3 =
-1+3+6 = 10` recompute reads — the exact ratio
-`(3+2)/3 = 10/6` of `kv_work_ratio`. -/
+1+3+6 = 10` чтений пересчёта — точное отношение
+`(3+2)/3 = 10/6` из `kv_work_ratio`. -/
 theorem anchor_work :
     cachedTotalWork 3 = 6 ∧ recomputeTotalWork 3 = 10 := by
   constructor

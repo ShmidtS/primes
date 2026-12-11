@@ -72,8 +72,8 @@ end Hagi.Data.DataMixing
 namespace Hagi.Data
 open Finset
 
-/-- EXACTNESS of chunked summation: with T = n * w the sum
-over T positions is the sum over n chunks of width w. -/
+/-- ТОЧНОСТЬ суммирования по кускам: при T = n * w сумма
+по T позициям равна сумме по n кускам ширины w. -/
 theorem chunked_sum_exact (n w : ℕ) (f : ℕ → ℝ) :
     ∑ i ∈ Finset.range (n * w), f i
       = ∑ c ∈ Finset.range n, ∑ j ∈ Finset.range w,
@@ -102,10 +102,10 @@ theorem chunked_sum_exact (n w : ℕ) (f : ℕ → ℝ) :
       rw [hsplit, Finset.sum_union hdisj, hico, ih,
         Finset.sum_range_succ]
 
-/-- CE = H(prior) + KL correction: the cross-entropy of q
-against the uniform-free decomposition. For distribution p
-(prior) and q (model), CE q p = entropy p + KL p q on a
-finite type. -/
+/-- CE = H(априорного) + KL-поправка: кросс-энтропия q относительно
+разложения без равномерного распределения. Для распределения p
+(априорного) и q (модели): CE q p = entropy p + KL p q на
+конечном типе. -/
 theorem ce_prior_decomposition {V : Type} [Fintype V]
     (p q : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1)
     (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) :

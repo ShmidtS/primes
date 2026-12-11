@@ -7,16 +7,16 @@ import Hagi.System.DerivedState
 set_option linter.style.header false
 
 /-!
-Coherence of the derived growth state of `Hagi.System.DerivedState`.
-The abstract `GrowthState` has no weights/params invariant (break
-theorem `growth_coherent_advance_iff`); the derived state carries the
-invariant BY CONSTRUCTION: `weights := θ`, `params := θ`, so with the
-coordinate projection `f p := (p : Fin d → ℝ)` coherence is an invariant
-of the construction, not a repair-theorem patch.
+Согласованность производного состояния роста из `Hagi.System.DerivedState`.
+Абстрактный `GrowthState` не имеет инварианта weights/params (теорема
+разрыва `growth_coherent_advance_iff`); производное состояние несёт
+инвариант ПО ПОСТРОЕНИЮ: `weights := θ`, `params := θ`, поэтому с
+координатной проекцией `f p := (p : Fin d → ℝ)` согласованность —
+инвариант построения, а не заплатка из теоремы о починке.
 
-This bridge lives in `Hagi/Semantics/` because the symbol
-`coherentGrowth` is defined there; the System-layer module cannot
-import it.
+Этот мост живёт в `Hagi/Semantics/`, потому что символ
+`coherentGrowth` определён там; модуль уровня System не может его
+импортировать.
 -/
 
 open InnerProductSpace
@@ -27,32 +27,32 @@ open Hagi.System Hagi.System.DerivedState
 
 variable {d : ℕ} {I : Type} [Fintype I]
 
-/-- The canonical projection for derived states: the coordinate view of
-the parameter vector. -/
+/-- Каноническая проекция для производных состояний: координатный вид
+вектора параметров. -/
 noncomputable def derivedProj {d : ℕ} :
     (EuclideanSpace ℝ (Fin d)) → (Fin d → ℝ) :=
   fun p => (p : Fin d → ℝ)
 
-/-- **The invariant, BY CONSTRUCTION**: the derived growth state is
-coherent for the canonical coordinate projection — `f params = weights`
-holds because both are the same weight vector `θ`. No repair theorem
-needed; contrast `growth_coherent_advance_iff` (the abstract break). -/
+/-- **Инвариант ПО ПОСТРОЕНИЮ**: производное состояние роста согласовано
+с канонической координатной проекцией — `f params = weights`
+выполняется, потому что оба — один и тот же вектор весов `θ`. Теорема
+о починке не нужна; ср. `growth_coherent_advance_iff` (абстрактный разрыв). -/
 theorem derived_coherent (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     coherentGrowth (derivedGrowthState ds η θ) derivedProj := by
   simp [coherentGrowth, derivedProj, derivedGrowthState]
 
-/-- The computed channel survives the transition: after the joint step
-the derived state's energy field is the loss at the stepped weights
-`θ − η • ∇` (nothing measured, nothing stale). -/
+/-- Вычисленный канал переживает переход: после совместного шага
+энергетическое поле производного состояния — это loss в сдвинутых весах
+`θ − η • ∇` (ничего не измерено, ничего не устарело). -/
 theorem derived_joint_energy_channel (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     (Hagi.System.joint (derivedGrowthState ds η θ)).energy
       = energyOf ds (θ - η • gradOf ds θ) := by
   simp [Hagi.System.joint, derivedGrowthState, derivedEffects]
 
-/-- The repair is a no-op on derived states: `repairGrowth` fixes the
-state (`growth_repair_fixes_coherent`). -/
+/-- Починка на производных состояниях ничего не делает: `repairGrowth`
+чинит состояние (`growth_repair_fixes_coherent`). -/
 theorem derived_repair_fixes (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     repairGrowth (derivedGrowthState ds η θ) derivedProj

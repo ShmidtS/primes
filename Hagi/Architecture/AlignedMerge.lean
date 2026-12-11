@@ -7,32 +7,32 @@ import Hagi.Core.FrobOuter
 set_option linter.style.header false
 
 /-!
-# AlignedMerge: the misalignment penalty
+# AlignedMerge: штраф за рассогласование
 
-* `dotCS` — Cauchy-Schwarz for `dotProduct`, squared form.
-* `frobSubord` — the Frobenius norm is subordinated:
+* `dotCS` — Коши–Шварц для `dotProduct`, квадратичная форма.
+* `frobSubord` — норма Фробениуса подчинена:
   `(M *ᵥ w) ⬝ᵥ (M *ᵥ w) ≤ frobSq M * (w ⬝ᵥ w)`.
-* `misalignCross` — the merge cross term satisfies
+* `misalignCross` — перекрёстный член слияния удовлетворяет
   `((V *ᵥ r) ⬝ᵥ (W *ᵥ s)) ^ 2 ≤
   frobSq (Vᵀ * W) * (r ⬝ᵥ r) * (s ⬝ᵥ s)`.
-* `mergeEnergyPerturbed` — with orthonormal `V`, `W`, the
-  merged energy deviates from the Pythagorean value
+* `mergeEnergyPerturbed` — при ортонормированных `V`, `W`
+  объединённая энергия отклоняется от пифагорова значения
   `(r ⬝ᵥ r) + (s ⬝ᵥ s)` by at most
   `2 * (frobSq (Vᵀ * W)).sqrt * (r ⬝ᵥ r).sqrt * (s ⬝ᵥ s).sqrt`.
 
-The principal-angle (spectral) version is not formalized.
+Версия с главными углами (спектральная) не формализована.
 -/
 
 namespace Hagi.Architecture
 
 open Finset Matrix
 
-/-- Squared Frobenius norm of a matrix (the misalignment
-budget). -/
+/-- Квадрат нормы Фробениуса матрицы (бюджет
+рассогласования). -/
 def frobSq {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) : ℝ :=
   Hagi.Core.frobSq M
 
-/-- Cauchy–Schwarz for dotProduct, squared form. -/
+/-- Коши–Шварц для dotProduct, квадратичная форма. -/
 theorem dotCS {n : ℕ} (a b : Fin n → ℝ) :
     (a ⬝ᵥ b) ^ 2 ≤ (a ⬝ᵥ a) * (b ⬝ᵥ b) := by
   unfold dotProduct
@@ -40,9 +40,9 @@ theorem dotCS {n : ℕ} (a b : Fin n → ℝ) :
   simp only [← pow_two] at h ⊢
   exact h
 
-/-- The Frobenius norm is subordinated: applying M costs at
-most frobSq(M) times the input energy (per-row
-Cauchy–Schwarz). -/
+/-- Норма Фробениуса подчинена: применение M стоит не
+более frobSq(M) раз входной энергии (неравенство
+Коши–Шварца по строкам). -/
 theorem frobSubord {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ)
     (w : Fin n → ℝ) :
     (M *ᵥ w) ⬝ᵥ (M *ᵥ w) ≤ frobSq M * (w ⬝ᵥ w) := by
@@ -67,9 +67,9 @@ theorem frobSubord {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ)
     _ = (∑ i, ∑ j, M i j * M i j) * (∑ j, w j * w j) := by
         rw [← Finset.sum_mul]
 
-/-- The merge cross term between two fibers satisfies
+/-- Перекрёстный член слияния двух волокон удовлетворяет
 `((V *ᵥ r) ⬝ᵥ (W *ᵥ s)) ^ 2 ≤ frobSq (Vᵀ * W) * (r ⬝ᵥ r) * (s ⬝ᵥ s)`;
-aligned fibers (`Vᵀ * W = 0`) pay nothing. -/
+выровненные волокна (`Vᵀ * W = 0`) не платят ничего. -/
 theorem misalignCross {d r1 r2 : ℕ} (V : Matrix (Fin d) (Fin r1) ℝ)
     (W : Matrix (Fin d) (Fin r2) ℝ)
     (r : Fin r1 → ℝ) (s : Fin r2 → ℝ) :
@@ -103,9 +103,9 @@ theorem misalignCross {d r1 r2 : ℕ} (V : Matrix (Fin d) (Fin r1) ℝ)
           mul_le_mul_of_nonneg_left h2 hr
     _ = frobSq (Vᵀ * W) * (r ⬝ᵥ r) * (s ⬝ᵥ s) := by ring
 
-/-- With orthonormal fiber bases `V` and `W`, the merged
-energy deviates from the Pythagorean value `(r ⬝ᵥ r) + (s ⬝ᵥ s)`
-by at most `2 * (frobSq (Vᵀ * W)).sqrt * (r ⬝ᵥ r).sqrt *
+/-- При ортонормированных базисах волокон `V` и `W` объединённая
+энергия отклоняется от пифагорова значения `(r ⬝ᵥ r) + (s ⬝ᵥ s)`
+не более чем на `2 * (frobSq (Vᵀ * W)).sqrt * (r ⬝ᵥ r).sqrt *
 (s ⬝ᵥ s).sqrt`. -/
 theorem mergeEnergyPerturbed {d r1 r2 : ℕ} (V : Matrix (Fin d) (Fin r1) ℝ)
     (W : Matrix (Fin d) (Fin r2) ℝ)

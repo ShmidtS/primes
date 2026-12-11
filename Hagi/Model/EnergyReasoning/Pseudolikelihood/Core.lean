@@ -250,7 +250,7 @@ noncomputable def visibleBiasWithZ {α : Type*} (B : ι → α → ℝ) (zc : ι
 
 end Defs
 
-/-! ## Exchange lemma (symmetric adjacency) -/
+/-! ## Лемма обмена (симметричная смежность) -/
 section Exchange
 
 /-- **`sum_exchange`** — при симметричной смежности билинейная перекрёстная сумма
@@ -410,7 +410,7 @@ theorem latent_hessian_diag_dominant (N : ι → Finset ι) (m : ℝ)
 
 end Dominance
 
-/-! ## Positivity, chord identity, strict convexity -/
+/-! ## Положительность, тождество хорд, строгая выпуклость -/
 section Positivity
 
 omit [DecidableEq ι] in
@@ -443,7 +443,7 @@ theorem latent_quad_pos (N : ι → Finset ι) (m : ℝ)
 
 end Positivity
 
-/-! ## Add-with-remainder, homogeneity, chord -/
+/-! ## Сложение с остатком, однородность, хорда -/
 section Chord
 
 omit [DecidableEq ι] in
@@ -558,7 +558,7 @@ theorem latent_quad_smul (N : ι → Finset ι) (m : ℝ) (c : ℝ) (w : ι → 
 
 end Chord
 
-/-! ## Strict convexity and the energy add-remainder identity -/
+/-! ## Строгая выпуклость и тождество «энергия = слагаемое + остаток» -/
 section Convex
 
 /-- **`latent_energy_add`** — тождество сложения с остатком:
@@ -632,7 +632,7 @@ theorem latent_strict_convex (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Convex
 
-/-! ## Fixed points, minimizers, contraction -/
+/-! ## Неподвижные точки, минимизаторы, сжатие -/
 section Fix
 
 /-- **`latent_quad_nonneg`** — при `Δ ≤ m` квадратичная форма
@@ -770,7 +770,7 @@ theorem latent_unique_min (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Fix
 
-/-! ## ℓ∞ contraction of the update map -/
+/-! ## ℓ∞-сжатие отображения обновления -/
 section Contr
 
 /-- **`latent_update_contraction`** — отображение дискретного обновления есть
@@ -816,7 +816,7 @@ theorem latent_update_contraction (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Contr
 
-/-! ## Existence via Banach and the iterate error bound -/
+/-! ## Существование по Банаху и оценка ошибки итерат -/
 section Banach
 
 /-- **`latent_update_fixed_exists`** — существование латентного минимизатора:
@@ -910,7 +910,7 @@ theorem latent_settle_tolerance (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Banach
 
-/-! ## Two-phase protocol: frozen-z visible descent -/
+/-! ## Двухфазный протокол: видимый спуск при замороженном z -/
 section TwoPhase
 
 /-- **`visible_descent_frozen_z`** — (тонкая по замыслу)
@@ -935,18 +935,18 @@ theorem visible_descent_frozen_z {α : Type*} (B : ι → α → ℝ)
 
 end TwoPhase
 
-/-! ## Fixtures and witnesses -/
+/-! ## Фикстуры и свидетели -/
 section Fixture
 
-/-- **`pathN`** — path graph on `Fin 4` (maxDegree `Δ = 2` fixture). -/
+/-- **`pathN`** — цепь на `Fin 4` (фикстура с maxDegree `Δ = 2`). -/
 def pathN : Fin 4 → Finset (Fin 4) := ![({1} : Finset _), {0, 2}, {1, 3}, {2}]
 
-/-- `pathN` adjacency is symmetric. -/
+/-- Смежность `pathN` симметрична. -/
 example : ∀ i j, j ∈ pathN i ↔ i ∈ pathN j := by
   intro i j
   fin_cases i <;> fin_cases j <;> simp [pathN]
 
-/-- `pathN` degree bound: every neighborhood has at most `2` members. -/
+/-- Оценка степени `pathN`: каждая окрестность содержит не более `2` элементов. -/
 example : ∀ i, (pathN i).card ≤ 2 := by
   intro i
   fin_cases i <;> simp [pathN]
@@ -1107,14 +1107,14 @@ theorem localField_kcond (B : ι → α → ℝ) (K : ι → ι → α → α �
   rw [h j (by simpa using hj)]
 
 omit [DecidableEq α] in
-/-- Heat-bath weights are strictly positive (softmax positivity). -/
+/-- Веса heat-bath строго положительны (положительность softmax). -/
 theorem heatbathWeight_pos (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (y : ι → α) (i : ι) (a : α) :
     0 < heatbathWeight B K T y i a :=
   softDef_pos _ a
 
 omit [DecidableEq α] in
-/-- Heat-bath weights normalize: `Σ_a w_i(a) = 1` (softmax normalization). -/
+/-- Веса heat-bath нормируются: `Σ_a w_i(a) = 1` (нормировка softmax). -/
 theorem heatbathWeight_sum_one (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (T : ℝ) (y : ι → α) (i : ι) :
     ∑ a, heatbathWeight B K T y i a = 1 :=
@@ -1409,7 +1409,7 @@ theorem focused_mixture_preserves_givens (w : (ι → α) → ι → ℝ)
 end Mixture
 
 section Fixture
-/-! ## Fin 2 × Bool fixture (Bex/Kex/xtt carriers) -/
+/-! ## Фикстура Fin 2 × Bool (носители Bex/Kex/xtt) -/
 
 open Hagi.Energy
 
@@ -1515,9 +1515,9 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 утверждение корректности (см. `ValidityCertificate` насчёт сертификата
 продукции). -/
 structure EnergyStop (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ) (τ : ℝ) where
-  /-- The stopped configuration. -/
+  /-- Конфигурация, на которой произошла остановка. -/
   y : ι → α
-  /-- The energy bound that triggered the stop. -/
+  /-- Оценка энергии, вызвавшая остановку. -/
   energy_bound : pairwiseEnergy B K y ≤ τ
 
 /-- Сертификат корректности: конфигурация `y`, которая (1) сохраняет каждое
@@ -1527,11 +1527,11 @@ structure EnergyStop (B : ι → α → ℝ) (K : ι → ι → α → α → �
 не говорит об энергии. -/
 structure ValidityCertificate (givens : ι → Option α)
     (C : ι → α → Prop) where
-  /-- The certified configuration. -/
+  /-- Сертифицированная конфигурация. -/
   y : ι → α
-  /-- Clamps preserved: every given value is intact. -/
+  /-- Клампы сохранены: каждое заданное значение осталось нетронутым. -/
   preserves_givens : ∀ i a, givens i = some a → y i = a
-  /-- Constraints satisfied at every cell. -/
+  /-- Ограничения выполнены в каждой ячейке. -/
   satisfies_constraints : ∀ i, C i (y i)
 
 /-- Сертифицированная остановка, корректность условия разделения:

@@ -6,21 +6,21 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.FiniteMultiEM
 import Hagi.Contracts.ObjectiveTrajectory
 
-/-!
-# EM trajectory contracts
+/-! # Контракты траекторий EM
 
-Canonical Contracts-side EM trajectory family in one file: finite closed-family EM,
-changing-family EM, categorical mixtures, factorized complete-CE selection.
+Каноническое семейство траекторий EM на стороне Contracts в одном файле: EM с конечным замкнутым
+семейством, EM с меняющимся семейством, категориальные смеси, факторизованная выборка по
+complete-CE.
 -/
 
 
-/-!
-Canonical generalized-EM trajectories through finite time-varying model
-banks, with exact posteriors recomputed at the actual current model.
-Whole-current-pair retention and posterior support closure imply additive
-observation NLL monotonicity and real complete-CE/posterior-KL information
-budgets. No fixed-bank stabilization, model optimality, parameter
-convergence or computational claim is made.
+/-! Канонические траектории обобщённого EM по конечным банкам моделей, меняющимся во времени, с
+точными апостериорными распределениями, пересчитанными на фактической текущей модели. Удержание всей
+фактической текущей пары и замкнутость носителя апостериорного распределения влекут монотонность
+аддитивного NLL наблюдений и реальные информационные бюджеты complete-CE и апостериорного KL.
+Никаких утверждений о стабилизации на фиксированном банке, оптимальности модели, сходимости
+параметров или вычислениях не делается.
+
 -/
 
 
@@ -56,8 +56,8 @@ variable (y : I → Y) (c : ℕ → A → I → PMF X × (X → PMF Y))
 variable (hE : ∀ t a i, 0 < observationEvidence (c t a i).1 (c t a i).2 (y i))
 variable (a₀ : A)
 
-/-- The canonical changing-bank trajectory, selecting into bank `t + 1` with
-exact posteriors freshly computed at the actual pair selected at time `t`. -/
+/-- Каноническая траектория с меняющимся банком: выбор в банк `t + 1` по точным апостериорным
+распределениям, заново вычисленным на фактической паре, выбранной в момент времени `t`. -/
 noncomputable def changingEMPath (y : I → Y) (c : ℕ → A → I → PMF X × (X → PMF Y))
     (hE : ∀ t a i, 0 < observationEvidence (c t a i).1 (c t a i).2 (y i))
     (a₀ : A) : ℕ → A
@@ -67,19 +67,19 @@ noncomputable def changingEMPath (y : I → Y) (c : ℕ → A → I → PMF X ×
       (c t (changingEMPath y c hE a₀ t) i).2 (y i)
       (hE t (changingEMPath y c hE a₀ t) i)) y (c (t + 1))
 
-/-- Actual additive observation negative log evidence on the selected path. -/
+/-- Фактическое аддитивное отрицательное логарифмическое свидетельство наблюдений на пути. -/
 noncomputable def changingEMPathNLL (t : ℕ) : ℝ :=
   ∑ i, -Real.log (observationEvidence
     (c t (changingEMPath y c hE a₀ t) i).1
     (c t (changingEMPath y c hE a₀ t) i).2 (y i)).toReal
 
-/-- The actual decreasing-information drop between consecutive path NLLs. -/
+/-- Фактическое падение информации между последовательными NLL пути. -/
 noncomputable def changingEMPathDrop (t : ℕ) : ℝ :=
   changingEMPathNLL y c hE a₀ t - changingEMPathNLL y c hE a₀ (t + 1)
 
-/-- Complete-CE improvement at the exact old posterior, using the actual old
-pair and the actual next selected pair; the retained baseline is not hidden
-inside this numerical definition. -/
+/-- Улучшение complete-CE на точном старом апостериорном распределении с использованием фактической
+старой пары и фактической следующей выбранной пары; удержанный базлайн не спрятан внутри этого
+численного определения. -/
 noncomputable def changingEMPathMGain (t : ℕ) : ℝ :=
   (∑ i, ceDef
     (fromPMF (currentPosterior y c hE (changingEMPath y c hE a₀) t i))
@@ -90,7 +90,7 @@ noncomputable def changingEMPathMGain (t : ℕ) : ℝ :=
     (jointMass (c (t + 1) (changingEMPath y c hE a₀ (t + 1)) i).1
       (c (t + 1) (changingEMPath y c hE a₀ (t + 1)) i).2 (y i))
 
-/-- Sum of old-to-new posterior KL residuals on the actual changing-bank path. -/
+/-- Сумма остаточных KL старого и нового апостериорных распределений на фактическом пути. -/
 noncomputable def changingEMPathKLResidual (t : ℕ) : ℝ :=
   ∑ i, klDef
     (fromPMF (currentPosterior y c hE (changingEMPath y c hE a₀) t i))
@@ -99,7 +99,7 @@ noncomputable def changingEMPathKLResidual (t : ℕ) : ℝ :=
       (c (t + 1) (changingEMPath y c hE a₀ (t + 1)) i).2 (y i)
       (hE (t + 1) (changingEMPath y c hE a₀ (t + 1)) i)))
 
-/-- Actual additive path NLL is nonnegative without any retention premise. -/
+/-- Фактический аддитивный NLL пути неотрицателен без всякой посылки удержания. -/
 theorem changingEMPath_nll_nonneg (t : ℕ) :
     0 ≤ changingEMPathNLL y c hE a₀ t := by
   exact total_negativeLogEvidence_nonneg
@@ -115,7 +115,7 @@ variable (hClose : ∀ t d i,
 
 include hKeep hClose
 
-/-- Whole-pair retention and support closure imply one-step NLL nonincrease. -/
+/-- Удержание всей пары и замкнутость носителя влекут невозрастание NLL за один шаг. -/
 theorem changingEMPath_nll_succ_le (t : ℕ) :
     changingEMPathNLL y c hE a₀ (t + 1) ≤ changingEMPathNLL y c hE a₀ t := by
   have hq : ∀ i, currentPosterior y c hE (changingEMPath y c hE a₀) t i =
@@ -131,14 +131,14 @@ theorem changingEMPath_nll_succ_le (t : ℕ) :
   rw [hKeep t] at h
   simpa only [changingEMPath, changingEMPathNLL, currentPosterior_def] using h
 
-/-- The actual changing-bank path NLL is antitone under explicit retention. -/
+/-- Фактический NLL пути с меняющимся банком антитонен при явном удержании. -/
 theorem changingEMPath_nll_antitone :
     Antitone (changingEMPathNLL y c hE a₀) := by
   apply antitone_nat_of_succ_le
   exact changingEMPath_nll_succ_le y c hE a₀ base hKeep hClose
 
-/-- Aggregate complete-CE gain is nonnegative: the next-bank minimizer beats
-the retained old pair, and whole-pair retention identifies the baseline Q. -/
+/-- Суммарный прирост complete-CE неотрицателен: минимизатор следующего банка не хуже удержанной
+старой пары, а удержание всей пары отождествляет базлайн Q. -/
 theorem changingEMPath_m_nonneg (t : ℕ) :
     0 ≤ changingEMPathMGain y c hE a₀ t := by
   have hmin := (batchMStep_spec
@@ -149,7 +149,7 @@ theorem changingEMPath_m_nonneg (t : ℕ) :
   simpa only [changingEMPath, currentPosterior_def] using hmin
 
 omit hKeep in
-/-- Each old-to-new selected posterior KL aggregate is nonnegative. -/
+/-- Каждая сумма остаточных KL старого и нового апостериорных распределений неотрицательна. -/
 theorem changingEMPath_kl_nonneg (t : ℕ) :
     0 ≤ changingEMPathKLResidual y c hE a₀ t := by
   apply Finset.sum_nonneg
@@ -158,7 +158,7 @@ theorem changingEMPath_kl_nonneg (t : ℕ) :
     (hClose t (changingEMPath y c hE a₀ (t + 1)) i)
 
 omit hKeep in
-/-- Entropy cancellation gives the exact actual-pair drop/M/KL decomposition. -/
+/-- Аннулирование энтропии даёт точную декомпозицию падения/M/KL на фактической паре. -/
 theorem changingEMPath_drop_eq_m_add_kl (t : ℕ) :
     changingEMPathDrop y c hE a₀ t =
       changingEMPathMGain y c hE a₀ t + changingEMPathKLResidual y c hE a₀ t := by
@@ -205,8 +205,8 @@ private theorem bounded_nonnegative_budget (F : ℕ → ℝ) (R : ℝ)
       (Summable F ∧ Tendsto F atTop (nhds 0) ∧ ∑' t, F t ≤ R) := by
   exact Hagi.Contracts.ObjectiveTrajectory.budget4_of_sum_le F R hF hbound
 
-/-- Finite prefixes, summability, vanishing terms and the total actual NLL-drop
-information budget, with the infinite conclusions outside every `T`. -/
+/-- Конечные префиксы, суммируемость, исчезающие члены и общий информационный бюджет фактического
+падения NLL, причём бесконечные выводы лежат вне каждого `T`. -/
 theorem changingEMPathDrop_budget :
     (∀ T, ∑ t ∈ Finset.range T, changingEMPathDrop y c hE a₀ t ≤
       changingEMPathNLL y c hE a₀ 0) ∧
@@ -218,8 +218,8 @@ theorem changingEMPathDrop_budget :
       y c hE a₀ base hKeep hClose t))
     (changingEMPath_drop_prefix_le y c hE a₀)
 
-/-- The exact aggregate complete-CE information gains have the same initial-NLL
-finite and infinite budget as the actual drops that dominate them. -/
+/-- Точные суммарные приросты информации complete-CE имеют тот же конечный и бесконечный бюджет по
+начальному NLL, что и доминирующие их фактические падения. -/
 theorem changingEMPathMGain_budget :
     (∀ T, ∑ t ∈ Finset.range T, changingEMPathMGain y c hE a₀ t ≤
       changingEMPathNLL y c hE a₀ 0) ∧
@@ -237,8 +237,8 @@ theorem changingEMPathMGain_budget :
       _ ≤ changingEMPathNLL y c hE a₀ 0 :=
         changingEMPath_drop_prefix_le y c hE a₀ T
 
-/-- The old-to-new posterior KL residuals have a finite and infinite actual
-information budget bounded by initial NLL. -/
+/-- Остаточные KL старого и нового апостериорных распределений имеют конечный и бесконечный
+фактический информационный бюджет, ограниченный начальным NLL. -/
 theorem changingEMPathKLResidual_budget :
     (∀ T, ∑ t ∈ Finset.range T, changingEMPathKLResidual y c hE a₀ t ≤
       changingEMPathNLL y c hE a₀ 0) ∧
@@ -257,8 +257,8 @@ theorem changingEMPathKLResidual_budget :
       _ ≤ changingEMPathNLL y c hE a₀ 0 :=
         changingEMPath_drop_prefix_le y c hE a₀ T
 
-/-- Nonnegative antitone path NLL tends to its historical infimum, not
-necessarily to zero and without an attainment or model-stability assertion. -/
+/-- Неотрицательный антитонный NLL пути стремится к своему историческому инфимуму, не обязательно к
+нулю, без утверждения о достижении или устойчивости модели. -/
 theorem changingEMPath_nll_tendsto_ciInf :
     Tendsto (changingEMPathNLL y c hE a₀) atTop
       (nhds (⨅ t, changingEMPathNLL y c hE a₀ t)) :=
@@ -268,13 +268,13 @@ theorem changingEMPath_nll_tendsto_ciInf :
     (changingEMPath_nll_nonneg y c hE a₀)
 
 omit hKeep hClose in
-/-- The nonnegative historical infimum of the actual path NLL is nonnegative. -/
+/-- Неотрицательный исторический инфимум фактического NLL пути неотрицателен. -/
 theorem changingEMPath_nll_ciInf_nonneg :
     0 ≤ ⨅ t, changingEMPathNLL y c hE a₀ t :=
   Hagi.Contracts.ObjectiveTrajectory.ciInf_nonneg
     (changingEMPathNLL y c hE a₀) (changingEMPath_nll_nonneg y c hE a₀)
 
-/-- Separate M/KL summability licenses the total exact drop decomposition. -/
+/-- Отдельная суммируемость M и KL даёт право на полную точную декомпозицию падения. -/
 theorem changingEMPath_drop_tsum_eq_m_add_kl :
     (∑' t, changingEMPathDrop y c hE a₀ t) =
       (∑' t, changingEMPathMGain y c hE a₀ t) +
@@ -295,18 +295,18 @@ end
 
 end Hagi.Contracts.ChangingEMTrajectory
 
-/-! # Retained categorical mixtures with changing-family EM
+/-! # Удержанные категориальные смеси с EM при смене семейства
 
-Construct a mixture of two categorical prior/channel models on one fixed latent
-carrier and an arbitrary observation type. Positive old evidence and a strict
-interior weight give positive evidence and posterior support inclusion. Zero
-weight preserves the complete old model, including fallback rows. A finite
-interior grid and a validity-carrying state replay exactly into the retained
-changing-family EM trajectory, yielding nonincreasing aggregate observation NLL.
+Строится смесь двух категориальных моделей априорного распределения/канала на одном фиксированном
+носителе латента и произвольном типе наблюдений. Положительное старое свидетельство и строго
+внутренний вес дают положительное свидетельство и включение носителя апостериорного распределения.
+Нулевой вес сохраняет полную старую модель, включая запасные строки. Конечная внутренняя сетка и
+состояние, несущее допустимость, точно воспроизводятся в удержанной траектории EM с меняющимся
+семейством, давая невозрастающий суммарный NLL наблюдений.
 
-The labels are not latent dimensions or computation counts. No selected-model
-convergence, latent-cardinality growth, parameter optimum, per-unit improvement,
-physical resource bound or efficient optimizer is asserted.
+Метки — это не латентные измерения и не счётчики вычислений. Не утверждается ни сходимость выбранной
+модели, ни рост латентной мощности, ни оптимум параметров, ни улучшение на юнит, ни оценка
+физических ресурсов, ни эффективный оптимизатор.
 -/
 
 
@@ -386,8 +386,8 @@ private theorem mixtureChannel_apply_of_nonzero {X Y : Type} (ε : NNReal)
   simp [mixtureChannel, hx]
   rfl
 
-/-- Normalized same-carrier interpolation, with the original channel as the
-kernel-only zero-prior fallback. No observation finiteness is required. -/
+/-- Нормализованная интерполяция на том же носителе, с исходным каналом в качестве запасного
+варианта при нулевом априорном распределении и только ядре. Конечность наблюдений не требуется. -/
 noncomputable def mixtureModel {X Y : Type} [Fintype X] (ε : NNReal)
     (hε : ε ≤ 1) (p : PMF X) (K : X → PMF Y) (r : PMF X) (L : X → PMF Y) :
     PMF X × (X → PMF Y) :=
@@ -415,8 +415,8 @@ private theorem mixtureModel_mul_channel {X Y : Type} [Fintype X]
   · rw [mixtureChannel_apply_of_nonzero ε p r K L x hx]
     exact ENNReal.mul_div_cancel hx (mixturePriorMass_ne_top ε p r x)
 
-/-- Observation evidence is exactly the affine interpolation of the two old
-observation evidences. -/
+/-- Свидетельство наблюдения — в точности аффинная интерполяция двух старых свидетельств наблюдений.
+-/
 theorem mixtureModel_evidence {X Y : Type} [Fintype X] (ε : NNReal)
     (hε : ε ≤ 1) (p : PMF X) (K : X → PMF Y)
     (r : PMF X) (L : X → PMF Y) (obs : Y) :
@@ -436,8 +436,8 @@ theorem mixtureModel_evidence {X Y : Type} [Fintype X] (ε : NNReal)
     _ = _ := by
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
 
-/-- Retained positive evidence remains positive at every strict interior
-weight, even when the auxiliary observation evidence vanishes. -/
+/-- Удержанное положительное свидетельство остаётся положительным при каждом строго внутреннем весе,
+даже когда вспомогательное свидетельство наблюдения обращается в нуль. -/
 theorem mixtureModel_evidence_pos {X Y : Type} [Fintype X] (ε : NNReal)
     (hε : ε < 1) (p : PMF X) (K : X → PMF Y)
     (r : PMF X) (L : X → PMF Y) (obs : Y)
@@ -449,8 +449,8 @@ theorem mixtureModel_evidence_pos {X Y : Type} [Fintype X] (ε : NNReal)
     exact_mod_cast (tsub_pos_of_lt hε)
   exact add_pos_of_pos_of_nonneg (ENNReal.mul_pos hc.ne' hold.ne') zero_le
 
-/-- Every actual old-posterior support point is retained in the normalized
-mixture posterior under strict retained mass. -/
+/-- Каждая фактическая точка носителя старого апостериорного распределения сохраняется в
+нормализованном апостериорном распределении смеси при строго положительной удержанной массе. -/
 theorem mixtureModel_posterior_support {X Y : Type} [Fintype X] (ε : NNReal)
     (hε : ε < 1) (p : PMF X) (K : X → PMF Y)
     (r : PMF X) (L : X → PMF Y) (obs : Y)
@@ -477,8 +477,8 @@ theorem mixtureModel_posterior_support {X Y : Type} [Fintype X] (ε : NNReal)
     (((mixtureModel ε hε.le p K r L).1.bind
       (mixtureModel ε hε.le p K r L).2).apply_ne_top obs)).ne'
 
-/-- Zero mixture weight preserves the entire prior/channel pair, including
-old-prior-zero and unobserved channel rows. -/
+/-- Нулевой вес смеси сохраняет всю пару априорное распределение/канал, включая строки с нулевым
+старым априорным распределением и ненаблюдаемые строки канала. -/
 theorem mixtureModel_zero {X Y : Type} [Fintype X]
     (p : PMF X) (K : X → PMF Y) (r : PMF X) (L : X → PMF Y) :
     mixtureModel 0 (by simp) p K r L = (p, K) := by
@@ -502,8 +502,8 @@ theorem mixtureModel_zero {X Y : Type} [Fintype X]
       simpa [mixturePriorMass, mul_comm] using
         (ENNReal.mul_div_cancel_right (a := K x obs) (b := p x) hp (p.apply_ne_top x))
 
-/-- The finite retained-family weight: baseline zero and generic strict
-interior points, with no `some` label at `n = 0`. -/
+/-- Вес конечного удержанного семейства: базлайн — нуль и типичные строго внутренние точки; метки
+`some` нет при `n = 0`. -/
 noncomputable def mixtureGridWeight {n : ℕ} : Option (Fin n) → NNReal
   | none => 0
   | some k => ((k.1 + 1 : ℕ) : NNReal) / ((n + 2 : ℕ) : NNReal)
@@ -596,7 +596,7 @@ private noncomputable def mixtureState {n : ℕ} {I X Y : Type} [Fintype I] [Fin
   | 0 => ⟨none, initial, initialPositive⟩
   | t + 1 => mixtureStateStep y (mixtureState y initial initialPositive seed t) (seed t)
 
-/-- The actual model carried by the dependent positive-evidence state. -/
+/-- Фактическая модель, несомая состоянием с положительным свидетельством. -/
 noncomputable def mixtureTrajectoryModel {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -604,8 +604,8 @@ noncomputable def mixtureTrajectoryModel {n : ℕ} {I X Y : Type} [Fintype I] [F
     I → PMF X × (X → PMF Y) :=
   (mixtureState y initial initialPositive seed t).model
 
-/-- Bank zero is the unchanged initial model; bank `t+1` is constructed from
-the actual current state model and seed `t`. -/
+/-- Банк нуль — это неизменённая начальная модель; банк `t+1` строится из фактической модели
+текущего состояния и затравки `t`. -/
 noncomputable def mixtureTrajectoryBank {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -614,7 +614,7 @@ noncomputable def mixtureTrajectoryBank {n : ℕ} {I X Y : Type} [Fintype I] [Fi
   | 0 => fun _ => initial
   | t + 1 => mixtureFamily (mixtureTrajectoryModel y initial initialPositive seed t) (seed t)
 
-/-- Positive observation evidence of the actual dependent-state model. -/
+/-- Положительное свидетельство наблюдения фактической модели зависимого состояния. -/
 theorem mixtureTrajectory_evidence {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -638,7 +638,7 @@ private theorem mixtureTrajectoryBank_evidence {n : ℕ} {I X Y : Type} [Fintype
       exact mixtureFamily_positive y (mixtureTrajectoryModel y initial initialPositive seed t)
         (mixtureTrajectory_evidence y initial initialPositive seed t) (seed t)
 
-/-- Pointwise successor equation for the actual trajectory bank. -/
+/-- Поточечное уравнение перехода для фактического банка траектории. -/
 theorem mixtureTrajectoryBank_succ {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -690,8 +690,8 @@ private theorem mixtureTrajectory_replay {n : ℕ} {I X Y : Type} [Fintype I] [F
         (batchMStep q y F, F (batchMStep q y F))
       rw [hq]
 
-/-- The model selected by the canonical changing-bank path is exactly the
-model carried by the dependent state, at the same time index. -/
+/-- Модель, выбранная каноническим путём с меняющимся банком, — в точности модель, несомая зависимым
+состоянием, при том же индексе времени. -/
 theorem mixtureTrajectory_selected_model {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -740,8 +740,8 @@ private theorem mixtureTrajectory_close {n : ℕ} {I X Y : Type} [Fintype I] [Fi
   rw [hp]
   exact mixtureFamily_support y s.model s.positive (seed t) d i
 
-/-- Genuine integration: retained whole models and posterior support
-closure make the actual canonical path NLL antitone. -/
+/-- Настоящая интеграция: удержанные целые модели и замкнутость носителя апостериорного
+распределения делают фактический NLL канонического пути антитонным. -/
 theorem mixtureTrajectory_nll_antitone {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (y : I → Y) (initial : I → PMF X × (X → PMF Y))
     (initialPositive : ∀ i, 0 < observationEvidence (initial i).1 (initial i).2 (y i))
@@ -756,14 +756,14 @@ theorem mixtureTrajectory_nll_antitone {n : ℕ} {I X Y : Type} [Fintype I] [Fin
 end Hagi.Contracts.MixtureEMTrajectory
 
 
-/-!
-Canonical finite closed-family generalized-EM trajectories with fresh
-exact current posteriors. Additive observation NLL is nonnegative and
-nonincreasing, eventually constant, and has its historical infimum attained.
-For a fixed candidate family and observations, zero NLL drop implies equal
-refreshed posteriors and equality of the next canonical selected index.
-No joint independence, global likelihood optimum, continuous parameter
-convergence, varying-family model stability or runtime compute is asserted.
+/-! Канонические траектории обобщённого EM с конечным замкнутым семейством и заново вычисленными
+точными текущими апостериорными распределениями. Аддитивный NLL наблюдений неотрицателен и
+невозрастает, в конце концов постоянен, и его исторический инфимум достигается. Для фиксированного
+семейства кандидатов и наблюдений нулевое падение NLL влечёт равенство обновлённых апостериорных
+распределений и равенство следующего канонически выбранного индекса. Не утверждается ни совместная
+независимость, ни глобальный оптимум правдоподобия, ни сходимость непрерывных параметров, ни
+устойчивость модели при смене семейства, ни объём вычислений.
+
 -/
 
 
@@ -795,7 +795,7 @@ variable (hClose : ∀ base candidate i,
   (posterior (c candidate i).1 (c candidate i).2 (y i) (hE candidate i)).support)
 variable (a₀ : A)
 
-/-- Recursively select one global candidate using the freshly computed current posterior. -/
+/-- Рекурсивный выбор глобального кандидата по заново вычисленному апостериорному распределению. -/
 noncomputable def finiteEMPath (y : I → Y)
     (c : A → I → PMF X × (X → PMF Y))
     (hE : ∀ a i, 0 < observationEvidence (c a i).1 (c a i).2 (y i))
@@ -804,20 +804,20 @@ noncomputable def finiteEMPath (y : I → Y)
   | n + 1 => batchMStep
       (currentPosterior y c hE (finiteEMPath y c hE a₀ n)) y c
 
-/-- Additive negative log observation evidence at the selected global candidate. -/
+/-- Аддитивное отрицательное логарифмическое свидетельство наблюдения на глобальном кандидате. -/
 noncomputable def finiteEMPathNLL (n : ℕ) : ℝ :=
   ∑ i, -Real.log (observationEvidence
     (c (finiteEMPath y c hE a₀ n) i).1
     (c (finiteEMPath y c hE a₀ n) i).2 (y i)).toReal
 
-/-- Selected-path additive observation NLL is nonnegative. -/
+/-- Аддитивный NLL наблюдений выбранного пути неотрицателен. -/
 theorem finiteEMPath_nll_nonneg (n : ℕ) :
     0 ≤ finiteEMPathNLL y c hE a₀ n := by
   exact total_negativeLogEvidence_nonneg
     (c (finiteEMPath y c hE a₀ n)) y
 
 include hClose in
-/-- Support closure makes the canonical selected-path NLL nonincreasing. -/
+/-- Замкнутость носителя делает NLL канонического выбранного пути невозрастающим. -/
 theorem finiteEMPath_nll_antitone :
     Antitone (finiteEMPathNLL y c hE a₀) := by
   apply antitone_nat_of_succ_le
@@ -860,7 +860,7 @@ variable (a₀ : A)
 
 include hClose
 
-/-- A flat NLL step fixes the next canonical choice through posterior equality. -/
+/-- Плоский шаг NLL фиксирует следующий выбор равенством апостериорных распределений. -/
 theorem finiteEMPath_succ_eq_of_nll_eq (n : ℕ)
     (hflat : finiteEMPathNLL y c hE a₀ (n + 1) = finiteEMPathNLL y c hE a₀ n) :
     finiteEMPath y c hE a₀ (n + 2) = finiteEMPath y c hE a₀ (n + 1) := by
@@ -913,7 +913,7 @@ theorem finiteEMPath_succ_eq_of_nll_eq (n : ℕ)
     batchMStep (currentPosterior y c hE a) y c
   exact congrArg (fun r => batchMStep r y c) hq
 
-/-- The fixed-family canonical selected-index path is eventually constant. -/
+/-- Путь канонически выбранного индекса для фиксированного семейства в конце концов постоянен. -/
 theorem finiteEMPath_eventually_constant :
     ∃ N, ∀ n ≥ N, finiteEMPath y c hE a₀ n = finiteEMPath y c hE a₀ N := by
   obtain ⟨N, hN⟩ := eventually_constant_of_antitone_finite_range
@@ -935,14 +935,14 @@ theorem finiteEMPath_eventually_constant :
         show (m - 1) + 1 = m by omega] at hstep
       exact hstep.trans ih
 
-/-- The finite-range, antitone selected-path NLL is eventually constant. -/
+/-- Антитонный NLL выбранного пути на конечном множестве в конце концов постоянен. -/
 theorem finiteEMPath_nll_eventually_constant :
     ∃ N, ∀ n ≥ N, finiteEMPathNLL y c hE a₀ n = finiteEMPathNLL y c hE a₀ N :=
   eventually_constant_of_antitone_finite_range
     (finiteEMPathNLL y c hE a₀) (finiteEMPath_nll_antitone y c hE hClose a₀)
     (finiteEMPath_range_finite y c hE a₀)
 
-/-- Nonnegative antitone path NLL converges to its historical infimum. -/
+/-- Неотрицательный антитонный NLL пути сходится к своему историческому инфимуму. -/
 theorem finiteEMPath_nll_tendsto_ciInf :
     Filter.Tendsto (finiteEMPathNLL y c hE a₀) Filter.atTop
       (nhds (⨅ n, finiteEMPathNLL y c hE a₀ n)) :=
@@ -950,7 +950,7 @@ theorem finiteEMPath_nll_tendsto_ciInf :
     (finiteEMPathNLL y c hE a₀) (finiteEMPath_nll_antitone y c hE hClose a₀)
     (finiteEMPath_nll_nonneg y c hE a₀)
 
-/-- The historical path infimum is attained at some selected index. -/
+/-- Исторический инфимум пути достигается на некотором выбранном индексе. -/
 theorem finiteEMPath_nll_ciInf_attainment :
     ∃ N, finiteEMPathNLL y c hE a₀ N = ⨅ n, finiteEMPathNLL y c hE a₀ n := by
   obtain ⟨N, hN⟩ := finiteEMPath_nll_eventually_constant y c hE hClose a₀
@@ -970,15 +970,15 @@ end
 
 end Hagi.Contracts.FiniteEMTrajectory
 
-/-! # Factorized finite complete-CE selection over retained mixtures
+/-! # Факторизованный конечный выбор по complete-CE среди удержанных смесей
 
-Select one retained-mixture label per unit by minimizing the exact-current-
-posterior complete cross-entropy over the finite `Option (Fin n)` grid. The
-independent scalar objectives bound every vector of labels, agree with the
-objective of the actual vector `batchMStep`, and imply aggregate observation
-NLL nonincrease relative to the current model. Transparent cell-table and
-vector-domain cardinalities count abstract candidates only, not evaluation
-traces, execution time, or computational resources.
+Для каждого юнита выбирается одна метка удержанной смеси путём минимизации полной перекрёстной
+энтропии на точном текущем апостериорном распределении по конечной сетке `Option (Fin n)`.
+Независимые скалярные целевые функции оценивают снизу каждый вектор меток, совпадают с целевой
+функцией фактического вектора `batchMStep` и влекут невозрастание суммарного NLL наблюдений
+относительно текущей модели. Прозрачные мощности таблицы ячеек и векторной области считают лишь
+абстрактных кандидатов, а не следы вычислений, время исполнения или вычислительные ресурсы.
+
 -/
 
 
@@ -995,15 +995,15 @@ open scoped BigOperators ENNReal
 
 namespace Hagi.Contracts.FactorizedMixtureEM
 
-/-- Exact posterior of the current unit model at its fixed observation. -/
+/-- Точное апостериорное распределение текущей модели юнита на его фиксированном наблюдении. -/
 noncomputable def mixtureCurrentPosterior {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i)) (i : I) :
     PMF X :=
   posterior (old i).1 (old i).2 (obs i) (hold i)
 
-/-- The vector-indexed bank of retained categorical mixtures. Auxiliary
-prior/channel pairs may depend arbitrarily on both the label and the unit. -/
+/-- Банк удержанных категориальных смесей, индексированный векторами. Вспомогательные пары
+априорного распределения/канала могут произвольно зависеть и от метки, и от юнита. -/
 noncomputable def mixtureVectorBank {n : ℕ} {I X Y : Type} [Fintype X]
     (old : I → PMF X × (X → PMF Y))
     (aux : Option (Fin n) → I → PMF X × (X → PMF Y))
@@ -1011,8 +1011,8 @@ noncomputable def mixtureVectorBank {n : ℕ} {I X Y : Type} [Fintype X]
   mixtureModel (mixtureGridWeight (a i)) (mixtureGridWeight_le_one (a i))
     (old i).1 (old i).2 (aux (a i) i).1 (aux (a i) i).2
 
-/-- Complete CE at one unit and one label, using the exact current posterior
-and the raw joint mass of the corresponding one-unit retained mixture. -/
+/-- Полная CE на одном юните и одной метке по точному текущему апостериорному распределению и сырой
+совместной массе соответствующей одноюнитной удержанной смеси. -/
 noncomputable def mixtureUnitScore {n : ℕ} {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1022,8 +1022,8 @@ noncomputable def mixtureUnitScore {n : ℕ} {I X Y : Type} [Fintype X]
     (jointMass (mixtureVectorBank old aux (fun _ => j.2) j.1).1
       (mixtureVectorBank old aux (fun _ => j.2) j.1).2 (obs j.1))
 
-/-- Existing finite `mStep`, independently at each unit and over the complete
-one-unit label grid. -/
+/-- Существующий конечный `mStep`, независимо на каждом юните и по полной одноюнитной сетке меток.
+-/
 noncomputable def factorizedMixtureLabels {n : ℕ} {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1032,8 +1032,8 @@ noncomputable def factorizedMixtureLabels {n : ℕ} {I X Y : Type} [Fintype X]
   mStep (mixtureCurrentPosterior obs old hold i) (obs i)
     (fun a => mixtureVectorBank old aux (fun _ => a) i)
 
-/-- Every retained mixture vector has positive observation evidence; only
-positivity of the old evidence is required. -/
+/-- Каждый вектор удержанных смесей имеет положительное свидетельство наблюдения; требуется лишь
+положительность старого свидетельства. -/
 theorem mixtureVectorBank_evidence_pos {n : ℕ} {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1045,7 +1045,7 @@ theorem mixtureVectorBank_evidence_pos {n : ℕ} {I X Y : Type} [Fintype X]
     (mixtureGridWeight_lt_one (a i)) (old i).1 (old i).2
     (aux (a i) i).1 (aux (a i) i).2 (obs i) (hold i)
 
-/-- Every vector candidate retains the support of the exact old posterior. -/
+/-- Каждый вектор-кандидат сохраняет носитель точного старого апостериорного распределения. -/
 theorem mixtureVectorBank_posterior_support {n : ℕ} {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1059,7 +1059,7 @@ theorem mixtureVectorBank_posterior_support {n : ℕ} {I X Y : Type} [Fintype X]
     (mixtureGridWeight_lt_one (a i)) (old i).1 (old i).2
     (aux (a i) i).1 (aux (a i) i).2 (obs i) (hold i)
 
-/-- The selected label minimizes the scalar complete CE at each unit. -/
+/-- Выбранная метка минимизирует скалярную полную CE на каждом юните. -/
 theorem factorizedMixtureLabels_score_le {n : ℕ} {I X Y : Type} [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1079,8 +1079,8 @@ theorem factorizedMixtureLabels_score_le {n : ℕ} {I X Y : Type} [Fintype X]
     exact mixtureVectorBank_posterior_support obs old hold aux (fun _ => b) i
   exact (mStep_spec (mixtureCurrentPosterior obs old hold i) (obs i) c hE hS).2 a
 
-/-- The independent selections minimize the total over the full Cartesian
-vector domain, including the genuine empty sum when the unit type is empty. -/
+/-- Независимые выборы минимизируют сумму по полной декартовой векторной области, включая настоящую
+пустую сумму, когда тип юнитов пуст. -/
 theorem factorizedMixture_total_le {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1094,8 +1094,8 @@ theorem factorizedMixture_total_le {n : ℕ} {I X Y : Type} [Fintype I] [Fintype
   exact factorizedMixtureLabels_score_le obs old hold aux i (alternative i)
 
 open Classical in
-/-- The per-unit selected objective equals the objective of the actual global
-vector `batchMStep`; equality of selected labels or models is not asserted. -/
+/-- Выбранная целевая функция на юнит равна целевой функции фактического глобального вектора
+`batchMStep`; равенство выбранных меток или моделей не утверждается. -/
 theorem factorizedMixture_eq_batchMStep_objective
     {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
@@ -1125,7 +1125,7 @@ theorem factorizedMixture_eq_batchMStep_objective
   · exact (batchMStep_spec q obs c hE hS).2
       (factorizedMixtureLabels obs old hold aux)
 
-/-- The factorized total is bounded by every common-label diagonal score. -/
+/-- Факторизованная сумма ограничена каждым диагональным значением счёта с общей меткой. -/
 theorem factorizedMixture_shared_le {n : ℕ} {I X Y : Type} [Fintype I] [Fintype X]
     (obs : I → Y) (old : I → PMF X × (X → PMF Y))
     (hold : ∀ i, 0 < observationEvidence (old i).1 (old i).2 (obs i))
@@ -1136,7 +1136,7 @@ theorem factorizedMixture_shared_le {n : ℕ} {I X Y : Type} [Fintype I] [Fintyp
       ∑ i, mixtureUnitScore obs old hold aux ⟨i, a⟩ := by
   exact factorizedMixture_total_le obs old hold aux (fun _ => a)
 
-/-- Transparent cardinality of the scalar unit/label table. -/
+/-- Прозрачная мощность скалярной таблицы юнит/метка. -/
 theorem mixtureUnitQuery_card {I : Type} [Fintype I] (n : ℕ) :
     Fintype.card (Σ _ : I, Option (Fin n)) = Fintype.card I * (n + 1) := by
   classical
@@ -1144,7 +1144,7 @@ theorem mixtureUnitQuery_card {I : Type} [Fintype I] (n : ℕ) :
   simp
 
 open Classical in
-/-- Transparent cardinality of the full vector-label candidate domain. -/
+/-- Прозрачная мощность полной области кандидатов с векторными метками. -/
 theorem mixtureVectorCandidate_card {I : Type} [Fintype I] (n : ℕ) :
     Fintype.card (I → Option (Fin n)) = (n + 1) ^ Fintype.card I := by
   simp only [Fintype.card_fun, mixtureGrid_card]

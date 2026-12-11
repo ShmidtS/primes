@@ -8,67 +8,67 @@ set_option linter.style.header false
 set_option relaxedAutoImplicit false
 
 /-!
-# Executable certificate step checker
+# Исполняемая проверка шага сертификата
 
-The certified loop lives on `noncomputable ℝ`, so the
-certified layer has no executable counterpart — a trainer cannot
-hand a certificate to any decidable validator. This module is the
-executable checker: step data as RATIONAL readouts (`ℚ` — decidable
-order, decision-complete, no floats), a computable `checkStep`, a
-computable trajectory fold `checkTrajectory`, and soundness bridges
-to the certified kernel. The bridge constructs `Hagi.Cert.CertStep`
-from checked data (`mkCertStep`), so the ONE additive-ledger
-telescope (`Hagi.Cert.trajectory_telescope`, i.e. the
-`certStep_objective` instance of `Hagi.Cert.AdditiveLedger`) proves
-`checkTrajectory_sound` — this module adds NO new telescoping
-induction over ℝ, only Bool/list plumbing.
+Сертифицированный цикл живёт на `noncomputable ℝ`, поэтому у
+сертифицированного слоя нет исполняемого аналога — тренер не может
+передать сертификат никакому разрешимому валидатору. Этот модуль —
+исполняемая проверка: данные шага как РАЦИОНАЛЬНЫЕ показания (`ℚ` —
+разрешимый порядок, полнота решения, без чисел с плавающей точкой),
+вычислимая `checkStep`, вычислимая свёртка траектории `checkTrajectory` и
+мосты корректности к сертифицированному ядру. Мост строит `Hagi.Cert.CertStep`
+из проверенных данных (`mkCertStep`), так что ОДНА телескопическая
+сумма аддитивного реестра (`Hagi.Cert.trajectory_telescope`, т.е. экземпляр
+`certStep_objective` структуры `Hagi.Cert.AdditiveLedger`) доказывает
+`checkTrajectory_sound` — этот модуль НЕ добавляет новой телескопической
+индукции по ℝ, только связующую логику на Bool/list.
 -/
 
 namespace Hagi.Runtime
 
 open Hagi.Cert (SystemMetrics StepObligations FloorsKept CertStep)
 
-/-! ## Step data and the executable check -/
+/-! ## Данные шага и исполняемая проверка -/
 
-/-- One step of trainer-supplied certificate data: objective,
-declared drop, budget and risk levels before/after the step, all as
-rationals. The trainer reports; `checkStep` decides. -/
+/-- Один шаг предоставленных тренером данных сертификата: целевая
+функция, заявленное падение, уровни бюджета и риска до/после шага, всё в
+рациональных числах. Тренер отчитывается; `checkStep` решает. -/
 structure CertStepData where
-  /-- Objective readout at the pre-state. -/
+  /-- Показание целевой функции в состоянии до. -/
   obj : ℚ
-  /-- Objective readout at the post-state. -/
+  /-- Показание целевой функции в состоянии после. -/
   obj' : ℚ
-  /-- Declared certified drop. -/
+  /-- Заявленное сертифицированное падение. -/
   drop : ℚ
-  /-- Budget readout at the pre-state. -/
+  /-- Показание бюджета в состоянии до. -/
   budget : ℚ
-  /-- Budget readout at the post-state. -/
+  /-- Показание бюджета в состоянии после. -/
   budget' : ℚ
-  /-- Risk readout at the pre-state. -/
+  /-- Показание риска в состоянии до. -/
   risk : ℚ
-  /-- Risk readout at the post-state. -/
+  /-- Показание риска в состоянии после. -/
   risk' : ℚ
 deriving Repr
 
 instance : Inhabited CertStepData := ⟨⟨0, 0, 0, 0, 0, 0, 0⟩⟩
 
-/-- The executable step check: positive drop, real descent
-(`drop ≤ obj − obj'`), nonnegative budget and risk remainders.
-Every conjunct is a decidable rational comparison — the checker is
-exact, not floating-point. -/
+/-- Исполняемая проверка шага: положительное падение, реальный спуск
+(`drop ≤ obj − obj'`), неотрицательные остатки бюджета и риска.
+Каждый конъюнкт — разрешимое сравнение рациональных чисел; проверка
+точная, не с плавающей точкой. -/
 def checkStep (d : CertStepData) : Bool :=
   decide (0 < d.drop) && decide (d.drop ≤ d.obj - d.obj')
     && decide (0 ≤ d.budget') && decide (0 ≤ d.risk')
 
-/-- Decision content of a passing step check, as rational facts. -/
+/-- Содержание решения успешной проверки шага в виде рациональных фактов. -/
 theorem checkStep_spec {d : CertStepData} (h : checkStep d = true) :
     0 < d.drop ∧ d.drop ≤ d.obj - d.obj'
       ∧ 0 ≤ d.budget' ∧ 0 ≤ d.risk' := by
   simp only [checkStep, Bool.and_eq_true, decide_eq_true_eq] at h
   tauto
 
-/-- Soundness of the step check: a passing check gives the
-certified drop positivity and the descent inequality over ℝ. -/
+/-- Корректность проверки шага: успешная проверка даёт
+положительность сертифицированного падения и неравенство спуска над ℝ. -/
 theorem checkStep_sound {d : CertStepData} (h : checkStep d = true) :
     0 < (d.drop : ℝ) ∧ (d.obj' : ℝ) ≤ (d.obj : ℝ) - (d.drop : ℝ) := by
   obtain ⟨h1, h2, _, _⟩ := checkStep_spec h
@@ -79,22 +79,22 @@ theorem checkStep_sound {d : CertStepData} (h : checkStep d = true) :
     push_cast at h2'
     linarith
 
-/-! ## Bridge to the certified kernel -/
+/-! ## Мост к сертифицированному ядру -/
 
-/-- Accuracy contract: the data `d` DESCRIBES the real transition
-`s → s'` of a system with metrics `M` — each rational readout casts
-to the true real-valued level. This is the (unchecked, proof-side)
-interface between the trainer's report and the certified layer. -/
+/-- Контракт точности: данные `d` ОПИСЫВАЮТ реальный переход
+`s → s'` системы с метриками `M` — каждое рациональное показание приводится
+к истинному вещественному уровню. Это (непроверяемый, на стороне
+доказательства) интерфейс между отчётом тренера и сертифицированным слоем. -/
 def Describes {S TaskId : Type*} (M : SystemMetrics S TaskId)
     (s s' : S) (d : CertStepData) : Prop :=
   (d.obj : ℝ) = M.objective s ∧ (d.obj' : ℝ) = M.objective s'
     ∧ (d.budget : ℝ) = M.budget s ∧ (d.budget' : ℝ) = M.budget s'
     ∧ (d.risk : ℝ) = M.risk s ∧ (d.risk' : ℝ) = M.risk s'
 
-/-- The bridge: checked data that describes a real transition (plus
-floors kept at the post-state) yields a `CertStep` — entry into the
-certified kernel and its `Hagi.Cert.AdditiveLedger` instance. The budget/risk
-spends are the readout differences `budget − budget'`, `risk − risk'`. -/
+/-- Мост: проверенные данные, описывающие реальный переход (плюс
+удержанные в состоянии после нижние границы), дают `CertStep` — вход в
+сертифицированное ядро и его экземпляр `Hagi.Cert.AdditiveLedger`. Расходы
+бюджета/риска — разности показаний `budget − budget'`, `risk − risk'`. -/
 def mkCertStep {S TaskId : Type*} {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId} {s s' : S} (d : CertStepData)
     (h : checkStep d = true) (hacc : Describes M s s' d)
@@ -119,21 +119,21 @@ def mkCertStep {S TaskId : Type*} {M : SystemMetrics S TaskId}
     exact_mod_cast this
   floorsKept := hfl
 
-/-! ## Trajectory fold -/
+/-! ## Свёртка траектории -/
 
-/-- The executable trajectory check: the reported objectives must
-chain (`obj` of each step equals `start` for the first and the
-previous `obj'` afterwards — internal consistency, the trainer
-cannot contradict itself between steps) and every step must pass
-`checkStep`. A computable left fold over the certificate list. -/
+/-- Исполняемая проверка траектории: отчётные целевые функции должны
+сцепляться (`obj` каждого шага равен `start` для первого и предыдущему
+`obj'` далее — внутренняя согласованность, тренер не может
+противоречить себе между шагами), и каждый шаг должен проходить
+`checkStep`. Вычислимая левая свёртка по списку сертификатов. -/
 def checkTrajectory (start : ℚ) : List CertStepData → Bool
   | [] => true
   | d :: ds => decide (d.obj = start) && checkStep d
     && checkTrajectory d.obj' ds
 
-/-- Extraction plumbing: a passing trajectory check checks every
-step of the list (indexed by `getD`, matching the soundness
-statement). Bool-level induction only, no real arithmetic. -/
+/-- Связующая логика: только Bool-индукция, без вещественной арифметики; прошедшая
+проверка траектории проверяет каждый шаг списка (`getD`, в соответствии с
+утверждением корректности). -/
 theorem checkStep_of_checkTrajectory (start : ℚ) (ds : List CertStepData)
     (h : checkTrajectory start ds = true) :
     ∀ j, j < ds.length → checkStep (ds.getD j default) = true := by
@@ -151,15 +151,15 @@ theorem checkStep_of_checkTrajectory (start : ℚ) (ds : List CertStepData)
       rw [hstep]
       exact ih (d.obj') h.2 (j - 1) (by omega)
 
-/-- Soundness of the trajectory fold: if every element of a passing
-certificate list describes the real transitions `t j → t (j+1)` of a
-system (and floors are kept along the way), then the ONE certified
-telelescope applies — the terminal objective is bounded by the initial
-objective minus the sum of declared drops. The proof constructs the
-`CertStep` supply with `mkCertStep` and delegates to
-`Hagi.Cert.trajectory_telescope_fin` (the `Fin`-indexed form of the
-`certStep_objective` instance telescope); no new telescoping
-induction over ℝ is introduced. -/
+/-- Корректность свёртки траектории: если каждый элемент успешного
+списка сертификатов описывает реальные переходы `t j → t (j+1)`
+системы (и нижние границы удержаны на всём пути), то применяется
+ЕДИНСТВЕННЫЙ сертифицированный телескоп — конечная целевая функция
+ограничена начальной целевой функцией минус сумма заявленных падений.
+Доказательство строит поставку `CertStep` с помощью `mkCertStep` и
+делегирует `Hagi.Cert.trajectory_telescope_fin` (форма телескопа экземпляра
+`certStep_objective` с индексацией по `Fin`); никакой новой телескопической
+индукции по ℝ не вводится. -/
 theorem checkTrajectory_sound {S TaskId : Type*}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     (t : ℕ → S) (start : ℚ) (ds : List CertStepData)

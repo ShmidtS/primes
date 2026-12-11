@@ -183,10 +183,10 @@ theorem radius_quarter_sqrt (sig α : ℝ) (hsig : 0 ≤ sig) (hα : 0 < α) (h�
 variable {n : ℕ}
 open Finset
 open Classical in
-/-- Union bound over repair rounds: each round `r < m` tests its own paired
-sample `ω` with EB radius at level `α`; the probability that SOME round falsely
-admits is at most `m·α`. (The code's paired_margin_eb passes n_states to do
-the same via α/n_states.) -/
+/-- Оценка объединения по раундам починки: каждый раунд `r < m` проверяет
+свою парную выборку `ω` с EB-радиусом на уровне `α`; вероятность, что
+ХОТЯ БЫ один раунд ложно допускает, не превосходит `m·α`. (В коде
+paired_margin_eb делает то же через α/n_states, передавая n_states.) -/
 theorem admit_false_union_le {n : ℕ} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (α : ℝ) (m : ℕ) (A : Fin m → (Fin n → V) → Prop)
     (hA : ∀ r : Fin m, prodPq (fun _ : Fin n => q) (A r) ≤ α) :
@@ -257,10 +257,10 @@ theorem n_suffices (sig b α g g₀ : ℝ) (hα : 0 < α) (hα2 : α < 1) (hsig 
       ⟨by linarith [hadd], hsq⟩
   linarith
 
-/-- Winner's curse, bounded: if every candidate's gain is within its own
-radius of its true gain (`gain k ≤ μ k + r k`), the selected maximum is within
-the worst radius of the best true gain: `max gain ≤ max μ + max r`. Selection
-adds no extra factor. -/
+/-- Проклятие победителя в ограниченной форме: если выигрыш каждого
+кандидата отстоит от истинного не дальше своего радиуса
+(`gain k ≤ μ k + r k`), выбранный максимум отстоит от лучшего истинного
+не дальше худшего радиуса: `max gain ≤ max μ + max r`. Отбор без лишнего множителя. -/
 theorem max_gain_le (S : Finset ℕ) (hS : S.Nonempty) (gain μ r : ℕ → ℝ)
     (hE : ∀ k ∈ S, gain k ≤ μ k + r k) :
     (S.image gain).max' (image_nonempty.2 hS) ≤
@@ -857,10 +857,10 @@ theorem tol_decaying_eventually_le (tol0 ρ ε : ℝ) (htol0 : 0 ≤ tol0) (hρ0
   exact le_of_lt (ht₀ t ht)
 
 
-/-- **Power of the worst gate needs `tol ≥ radius`:** if the measured growth is
-deterministically bounded by `mu_star` and `mu_star < tol + radius`, a rollback can never fire — the gate
-is blind to any true growth up to `mu_star`. Hence a tolerance below the EB-radius turns the gate
-into "never roll back" (no false rollbacks, but no true ones either). -/
+/-- **Мощность худшего гейта требует `tol ≥ radius`:** если измеренный рост
+детерминированно ограничен величиной `mu_star` и `mu_star < tol + radius`,
+откат не сработает никогда — гейт слеп к истинному росту до `mu_star`. Допуск
+ниже EB-радиуса даёт «никогда не откатывать» (нет ложных откатов, но нет и истинных). -/
 theorem worst_gate_blind_below_radius (tol radius mu_star : ℝ)
     (hbound : ∀ mean : ℝ, mean ≤ mu_star) (hblind : mu_star < tol + radius) :
     ¬ ∃ mean : ℝ, mean - radius > tol := by
@@ -868,9 +868,9 @@ theorem worst_gate_blind_below_radius (tol radius mu_star : ℝ)
   have := hbound mean
   linarith
 
-/-- **Tolerance with an EB floor:** `tol_t = max (tol₀·ρ^t) (radius t)` keeps the gate powered
-(true growth above `tol_t + radius_t` is detectable) and bounds the forgetting budget by
-`tol₀/(1−ρ)` plus the sum of the radii over the horizon. -/
+/-- **Допуск с EB-полом:** `tol_t = max (tol₀·ρ^t) (radius t)` сохраняет гейт
+мощным (истинный рост выше `tol_t + radius_t` обнаружим) и ограничивает
+бюджет забывания величиной `tol₀/(1−ρ)` плюс суммой радиусов по горизонту. -/
 theorem tol_floor_sum_bound (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (T : ℕ)
     (radius : ℕ → ℝ) (hr0 : ∀ t, 0 ≤ radius t) (grow : ℕ → ℝ)
     (hg : ∀ t < T, grow t ≤ max (tol0 * ρ ^ t) (radius t)) :

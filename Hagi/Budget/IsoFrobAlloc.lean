@@ -9,18 +9,18 @@ set_option linter.style.header false
 open scoped BigOperators
 
 /-!
-# RankBudget adapter: cascade-weighted sensitivities
+# Адаптер RankBudget: взвешенные каскадом чувствительности
 
 With cascade-weighted sensitivities `c_j := isoFrobEnergy (J_{>j})
 * hScale_j` (the isotropic-Frobenius calibration; `hScale` is
-the measured per-layer `‖h_j‖²` scale, a premise-level input),
-the additive exponential-residual model of
-`Hagi.Budget.RankBudget`/`WeightedExpAlloc` becomes the honest
-deep-net specialization: `weightedExpAllocation_isoFrob_optimal`
-transports the closed-form optimality to the cascade-weighted
-cost coefficients. The `(c_j, κ_j)` exponential-tail hypothesis
-of RankBudget remains an input assumption; only the SENSITIVITY
-WEIGHTS are derived (from `Hagi.Architecture.IsoFrobCascade`).
+измеренная послойная шкала `‖h_j‖²`, вход уровня посылки)
+аддитивная модель экспоненциального остатка из
+`Hagi.Budget.RankBudget`/`WeightedExpAlloc` становится честной
+специализацией для глубоких сетей: `weightedExpAllocation_isoFrob_optimal`
+переносит оптимальность в замкнутой форме на взвешенные каскадом
+коэффициенты стоимости. Гипотеза экспоненциального хвоста `(c_j, κ_j)`
+из RankBudget остаётся входным предположением; выводятся только ВЕСА
+ЧУВСТВИТЕЛЬНОСТИ (из `Hagi.Architecture.IsoFrobCascade`).
 -/
 
 namespace Hagi.Budget
@@ -29,7 +29,7 @@ variable {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
 
 open Hagi.Architecture (isoFrobEnergy isoCascadeEnergy)
 
-/-- The cascade-weighted sensitivity:
+/-- Взвешенная каскадом чувствительность:
 `c_j := isoFrobEnergy (J_tail j) * hScale j`. -/
 noncomputable def isoFrobSensitivity (Jtail : ι → Matrix (Fin d) (Fin d) ℝ)
     (hScale : ι → ℝ) (j : ι) : ℝ :=
@@ -43,10 +43,10 @@ theorem isoFrobSensitivity_pos (Jtail : ι → Matrix (Fin d) (Fin d) ℝ)
   unfold isoFrobSensitivity isoFrobEnergy
   exact mul_pos (div_pos (hJ j) (Nat.cast_pos.mpr hd)) (hs j)
 
-/-- The adapter corollary: instantiating the RankBudget/
-WeightedExpAlloc machinery at the cascade-weighted sensitivities
-`c = isoFrobSensitivity` transports the closed-form optimality:
-the additive model BECOMES the honest deep-net specialization. -/
+/-- Следствие адаптера: подстановка в механизмы RankBudget/
+WeightedExpAlloc взвешенных каскадом чувствительностей
+`c = isoFrobSensitivity` переносит оптимальность в замкнутой форме:
+аддитивная модель СТАНОВИТСЯ честной специализацией для глубоких сетей. -/
 theorem weightedExpAllocation_isoFrob_optimal
     (Jtail : ι → Matrix (Fin d) (Fin d) ℝ) (hScale : ι → ℝ)
     (κ w : ι → ℝ) (B : ℝ) (r : ι → ℝ)

@@ -18,61 +18,61 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
 
 set_option linter.style.header false
 /-!
-# Pseudolikelihood as free-cell local-field cross-entropy with β
+# Псевдоправдоподобие как перекрёстная энтропия свободной клетки по локальному полю с β
 
-CRAM (arXiv:2611.17309): the
-pseudolikelihood of a categorical pairwise energy reduces EXACTLY
-to cross-entropy on the LOCAL FIELD — the off-`i` energy is
-independent of the candidate value and cancels as a constant
-(the off-`i` energy viewed as a constant), for every
-inverse temperature β, over the FREE cells of a CRAM problem.
+CRAM (arXiv:2611.17309): псевдоправдоподобие
+категориальной парной энергии сводится ТОЧНО к перекрёстной энтропии
+по ЛОКАЛЬНОМУ ПОЛЮ — энергия вне `i` не зависит от
+значения кандидата и сокращается как константа
+(энергия вне `i` рассматривается как константа), для любой
+обратной температуры β и по СВОБОДНЫМ клеткам задачи CRAM.
 
-* `CRAMProblem` — the concrete constraint carrier: per-cell
-  allowed sets, optional givens (givens live inside the allowed
-  sets), nonempty allowed sets; `CRAMProblem.freeCells` is the
-  free-cell mask `{i : given i = none}`.
+* `CRAMProblem` — конкретный носитель ограничений: допустимые
+  множества по клеткам, необязательные данности (данности живут внутри
+  допустимых множеств), непустые допустимые множества; `CRAMProblem.freeCells` —
+  маска свободных клеток `{i : given i = none}`.
 * `symmetrizeCoupling` / `symmetric_parameterization_preserves_hK`
-  — the constructive symmetrizer `(Kt + Ktᵀ)/2` satisfies the
-  symmetric-K premise of the main identities by construction.
-* `conditionalLogit_eq_neg_localField_add_const` — 
-  under symmetric `K`, `−H(y^{i←a}) = −L_i(a) + C_i(y)` with
-  `C_i(y) = L_i(y_i) − H(y)` a constant in `a`
-  single-cell delta identity (reused verbatim) read as a
-  constant offset.
-* `conditionalDist_eq_localField_softmax` — the local Gibbs
-  conditional satisfies `softDef(−β·H(y^{i←a})) =
+  — конструктивный симметризатор `(Kt + Ktᵀ)/2` по построению
+  удовлетворяет посылке симметричного K основных тождеств.
+* `conditionalLogit_eq_neg_localField_add_const` —
+  при симметричном `K`: `−H(y^{i←a}) = −L_i(a) + C_i(y)`, где
+  `C_i(y) = L_i(y_i) − H(y)` — константа по `a`:
+  тождество дельты для одной клетки (используется дословно),
+  прочитанное как постоянный сдвиг.
+* `conditionalDist_eq_localField_softmax` — локальное условное
+  Гиббса удовлетворяет `softDef(−β·H(y^{i←a})) =
   softDef(−β·L_i)` for EVERY β: the constant `β·C_i(y)` cancels
-  in softmax (shift-invariance; the lemmas are private to this file).
-* `localFieldLogit` — the −β-scaled local-field logit vector
-  `z_i(a) = −β·L_i(a)` (the local training logits).
-* `freeCellPseudolikelihood` — the free-cell PL objective
-  (mean over free cells of the CE of the −β-scaled energy
-  logits).
-* `pseudolikelihood_eq_local_CE_beta` — the free-cell
-  pseudolikelihood equals the mean over free cells of
-  `ceOneHot (y i) (−β·L_i)` — constants cancel in CE too.
-* `pseudolikelihood_local_field_gradient` — premise-form
-  gradient: for any differentiable local-field family
-  (premise HasFDerivAt Lmap Lmap' θ), the derivative of the local
-  CE is Σ_v (q_v − 1[v = t]) · (−β · Lmap' h v) — the EXISTING
-  `Hagi.Model.CEGradient.fderiv_ceOneHot_comp_apply`
-  instantiated at the scaled local-field logit map.
-* `pseudolikelihood_freeCell_B_gradient` — chain-rule
-  corollary: `B` enters `L_i` affinely (derivative `proj i`),
-  so the free-cell PL gradient at `B` in direction `h` is
+  в softmax (инвариантность сдвига; леммы частные для этого файла).
+* `localFieldLogit` — вектор логитов локального поля с масштабом −β:
+  `z_i(a) = −β·L_i(a)` (локальные обучающие логиты).
+* `freeCellPseudolikelihood` — PL-функционал по свободным клеткам
+  (среднее по свободным клеткам CE логитов энергии
+  с масштабом −β).
+* `pseudolikelihood_eq_local_CE_beta` — псевдоправдоподобие
+  по свободным клеткам равно среднему по свободным клеткам от
+  `ceOneHot (y i) (−β·L_i)` — константы сокращаются и в CE.
+* `pseudolikelihood_local_field_gradient` — градиент в форме
+  посылки: для любого дифференцируемого семейства локальных полей
+  (посылка HasFDerivAt Lmap Lmap' θ) производная локальной CE равна
+  Σ_v (q_v − 1[v = t]) · (−β · Lmap' h v) — СУЩЕСТВУЮЩАЯ
+  `Hagi.Model.CEGradient.fderiv_ceOneHot_comp_apply`,
+  конкретизированная на отображении логитов масштабированного локального поля.
+* `pseudolikelihood_freeCell_B_gradient` — следствие по цепному
+  правилу: `B` входит в `L_i` аффинно (производная `proj i`),
+  поэтому градиент PL по свободным клеткам в точке `B` по направлению `h` равен
   `(1/|F|) Σ_{i∈F} Σ_a (q_i(a) − 1[a = y_i]) · (−β · h i a)`.
 
-## Honest boundaries
+## Честные границы
 
-* The K-gradient is NOT claimed: `K` enters `L_i` through the
-  neighbor literals `y_j`; its derivative is a rank-one
-  operator per parameter — premise-form only.
-* No descent/convergence claim: these are exact identities and
-  a gradient FORMULA, not a training certificate.
-* The free-cell identities are premise-free algebra (valid for
-  any `y`, any `β`, even an empty free-cell set); `hK`
-  (symmetric `K`) is a real premise of the cancellation, not
-  decoration.
+* Градиент по K НЕ утверждается: `K` входит в `L_i` через
+  литералы соседей `y_j`; его производная — оператор ранга один
+  на параметр — только форма посылки.
+* Утверждений о спуске/сходимости нет: это точные тождества и
+  ФОРМУЛА градиента, а не сертификат обучения.
+* Тождества по свободным клеткам — алгебра без посылок (верны для
+  любого `y`, любого `β`, даже для пустого множества свободных клеток); `hK`
+  (симметричный `K`) — настоящая посылка сокращения, а не
+  украшение.
 -/
 
 namespace Hagi.Model.EnergyReasoning
@@ -92,25 +92,25 @@ section Carrier
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The concrete CRAM constraint carrier: per-cell allowed value
-sets, optional givens with `hgiven` (every given lives inside its
-allowed set) and `hnonempty` (every allowed set nonempty). The
-free cells of the problem are those WITHOUT a given — the cells
-pseudolikelihood trains on. -/
+/-- Конкретный носитель ограничений CRAM: допустимые значения
+по клеткам, необязательные данности с `hgiven` (каждая данность лежит в
+своём допустимом множестве) и `hnonempty` (каждое допустимое множество непусто).
+Свободные клетки задачи — те, где НЕТ данности: клетки,
+на которых обучается псевдоправдоподобие. -/
 structure CRAMProblem (ι : Type*) [Fintype ι] [DecidableEq ι]
     (α : Type*) [Fintype α] [DecidableEq α] where
-  /-- Per-cell allowed values (the constraint sets). -/
+  /-- Допустимые значения по клеткам (множества ограничений). -/
   allowed : ι → Finset α
-  /-- Optional per-cell givens (puzzle clues). -/
+  /-- Необязательные данности по клеткам (подсказки головоломки). -/
   givens : ι → Option α
-  /-- Every given is admissible: `given i = some a → a ∈ allowed i`. -/
+  /-- Каждая данность допустима: `given i = some a → a ∈ allowed i`. -/
   hgiven : ∀ i a, givens i = some a → a ∈ allowed i
-  /-- Every allowed set is nonempty (each cell has a candidate). -/
+  /-- Каждое допустимое множество непусто (у каждой клетки есть кандидат). -/
   hnonempty : ∀ i, (allowed i).Nonempty
 
-/-- The free-cell mask `{i : P.given i = none}` — cells without
-a given; the pseudolikelihood objective averages over exactly
-these cells. -/
+/-- Маска свободных клеток `{i : P.given i = none}` — клетки без
+данности; по ним функционал псевдоправдоподобия и усредняется.
+ -/
 def CRAMProblem.freeCells (P : CRAMProblem ι α) : Finset ι :=
   Finset.univ.filter (fun i => P.givens i = none)
 
@@ -120,16 +120,16 @@ section Symmetrizer
 
 variable {ι : Type*} {α : Type*}
 
-/-- The constructive symmetrizer `(Kt + Ktᵀ)/2`:
+/-- Конструктивный симметризатор `(Kt + Ktᵀ)/2`:
 `symmetrizeCoupling K̃ i j a b = (Kt i j a b + Kt j i b a) / 2` —
-upper-triangle storage lifted to a symmetric coupling. -/
+хранение верхнего треугольника, поднятое до симметричной связи. -/
 noncomputable def symmetrizeCoupling (Kt : ι → ι → α → α → ℝ) :
     ι → ι → α → α → ℝ :=
   fun i j a b => (Kt i j a b + Kt j i b a) / 2
 
-/-- The constructive symmetrizer satisfies the symmetric-K
-premise `hK` of the local-field identities BY CONSTRUCTION
-(cheap isSymm lemma: exchange `i↔j`, `a↔b` and use ring). -/
+/-- Конструктивный симметризатор удовлетворяет посылке симметричного
+K — `hK` — тождеств локального поля ПО ПОСТРОЕНИЮ
+(дешёвая лемма isSymm: поменять `i↔j`, `a↔b` местами и применить ring). -/
 theorem symmetric_parameterization_preserves_hK (Kt : ι → ι → α → α → ℝ)
     (i j : ι) (a b : α) :
     symmetrizeCoupling Kt i j a b = symmetrizeCoupling Kt j i b a := by
@@ -140,18 +140,18 @@ end Symmetrizer
 
 section Shift
 
-/-! ## Minimal shift-invariance lemmas (private)
+/-! ## Минимальные леммы об инвариантности сдвига (частные)
 
-NO softmax/CE const-shift
-lemma exists in the Prelude (`InfoCore`), `Core.Concat`, or
-`Numerics.Numerics` — only `softDef_pos`, `softDef_sum_one`,
-`softDef_eq_exp_sub_lse`, `temperature_*`. These two minimal companions are PRIVATE to this file. -/
+В Prelude (`InfoCore`), `Core.Concat` или
+`Numerics.Numerics` НЕТ леммы о сдвиге softmax/CE на константу —
+есть только `softDef_pos`, `softDef_sum_one`,
+`softDef_eq_exp_sub_lse`, `temperature_*`. Эти два спутника — частные для файла. -/
 
 variable {k : Type*} [Fintype k]
 
-/-- Softmax is invariant under adding a constant to all logits:
-`softDef (z + const c) = softDef z` (the `e^c` factor cancels
-between numerator and normalizer). -/
+/-- Softmax инвариантен добавлению константы ко всем логитам:
+`softDef (z + const c) = softDef z` (множитель `e^c` сокращается
+между числителем и нормировкой). -/
 private theorem softDef_add_const [Nonempty k] (z : k → ℝ) (c : ℝ) :
     (fun a => softDef (fun a => z a + c) a) = softDef z := by
   have hsum : ∑ b, Real.exp (z b + c) = Real.exp c * ∑ b, Real.exp (z b) := by
@@ -164,9 +164,9 @@ private theorem softDef_add_const [Nonempty k] (z : k → ℝ) (c : ℝ) :
   rw [hsum, Real.exp_add]
   field_simp
 
-/-- One-hot cross-entropy is invariant under adding a constant to
-all logits: `ceOneHot t (z + const c) = ceOneHot t z` (the lse
-normalizer shifts by exactly `c`, cancelling the target shift). -/
+/-- One-hot перекрёстная энтропия инвариантна добавлению константы
+ко всем логитам: `ceOneHot t (z + const c) = ceOneHot t z` (нормировка lse
+сдвигается ровно на `c`, компенсируя сдвиг целевого). -/
 private theorem ceOneHot_add_const [Nonempty k] (t : k) (z : k → ℝ) (c : ℝ) :
     ceOneHot t (fun a => z a + c) = ceOneHot t z := by
   have hsum : ∑ b, Real.exp (z b + c) = Real.exp c * ∑ b, Real.exp (z b) := by
@@ -189,12 +189,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
 omit [Fintype α] [DecidableEq α] in
-/-- Under symmetric `K`, the local conditional logit
-splits as `−H(y^{i←a}) = −L_i(a) + C_i(y)` with the constant
-`C_i(y) = L_i(y_i) − H(y)` INDEPENDENT of `a`: the off-`i`
-energy is a constant of the candidate value — this is the
-single-cell delta identity (`single_cell_move_energy_delta_symm`,
-reused verbatim) read as a constant offset. -/
+/-- При симметричном `K` локальный условный логит
+раскладывается как `−H(y^{i←a}) = −L_i(a) + C_i(y)` с константой
+`C_i(y) = L_i(y_i) − H(y)`, НЕ ЗАВИСЯЩЕЙ от `a`: энергия вне `i` —
+константа по значению кандидата: это тождество
+дельты для одной клетки (`single_cell_move_energy_delta_symm`,
+используемое дословно), прочитанное как постоянный сдвиг. -/
 theorem conditionalLogit_eq_neg_localField_add_const
     (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (hK : ∀ i j a b, K i j a b = K j i b a)
@@ -207,10 +207,10 @@ theorem conditionalLogit_eq_neg_localField_add_const
   linarith
 
 omit [DecidableEq α] in
-/-- The local Gibbs conditional on the −β-scaled energy logits
-equals the softmax of the −β-scaled LOCAL FIELD, for EVERY β
-(no sign or positivity premise on β: the constant `β·C_i(y)`
-cancels in softmax unconditionally). -/
+/-- Локальное условное Гиббса на логитах энергии с масштабом −β
+равно softmax ЛОКАЛЬНОГО ПОЛЯ с масштабом −β для КАЖДОГО β
+(нет посылки о знаке или положительности β: константа `β·C_i(y)`
+сокращается в softmax безусловно). -/
 theorem conditionalDist_eq_localField_softmax [Nonempty α]
     (β : ℝ) (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (hK : ∀ i j a b, K i j a b = K j i b a)
@@ -238,31 +238,31 @@ section FreeCells
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The −β-scaled local-field logit vector of cell `i`
-(`z_i(a) = −β·L_i(a)` — the local training logits after the
-cancellation of the off-`i` constant). -/
+/-- Вектор логитов локального поля клетки `i` с масштабом −β
+(`z_i(a) = −β·L_i(a)` — локальные обучающие логиты после
+сокращения константы вне `i`). -/
 noncomputable def localFieldLogit (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (y : ι → α) (i : ι) : α → ℝ :=
   fun a => -β * localField B K y i a
 
-/-- Free-cell pseudolikelihood objective (energy form):
+/-- Функционал псевдоправдоподобия по свободным клеткам (форма энергии):
 `J = (1/|F|) Σ_{i∈F} ceOneHot (y i) (a ↦ −β·H(y^{i←a}))` over
-the free cells `F = P.freeCells` — the mean local cross-entropy
-against the −β-scaled Gibbs conditionals, restricted to the
-cells without givens. -/
+по свободным клеткам `F = P.freeCells` — средняя локальная перекрёстная энтропия
+против условных Гиббса с масштабом −β, ограниченная на
+клетки без данностей. -/
 noncomputable def freeCellPseudolikelihood (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (P : CRAMProblem ι α) (y : ι → α) : ℝ :=
   (∑ i ∈ P.freeCells,
       ceOneHot (y i) (fun a => -β * pairwiseEnergy B K (Function.update y i a)))
     / (P.freeCells.card : ℝ)
 
-/-- The free-cell pseudolikelihood equals the mean over
-FREE cells of the local cross-entropy on the LOCAL-FIELD logits
-`−β·L_i`: the per-cell constant `β·C_i(y)` cancels in
-`ceOneHot` exactly as it cancels in softmax. Premise-free in
-`y` and in the free-cell set (an empty `F` gives the same
-`0/0`-mean on both sides) — `hK` is the real cancellation
-premise. -/
+/-- Псевдоправдоподобие по свободным клеткам равно среднему по
+СВОБОДНЫМ клеткам локальной перекрёстной энтропии на логитах ЛОКАЛЬНОГО ПОЛЯ
+`−β·L_i`: константа `β·C_i(y)` клетки сокращается в
+`ceOneHot` точно так же, как в softmax. Без посылок по
+`y` и по множеству свободных клеток (пустое `F` даёт одно и то же
+среднее `0/0` с обеих сторон) — `hK` есть настоящая посылка
+сокращения. -/
 theorem pseudolikelihood_eq_local_CE_beta [Nonempty α]
     (β : ℝ) (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (hK : ∀ i j a b, K i j a b = K j i b a)
@@ -296,16 +296,16 @@ section Gradient
 variable {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- (premise-form) The local CE gradient on a differentiable
-local-field family: if `θ ↦ Lmap θ` has derivative Lmap' at
-`θ`, then the derivative of `a ↦ ceOneHot t (−β · Lmap θ a)` at
-`θ` in direction `h` is
+/-- (форма посылки) Градиент локальной CE на дифференцируемом
+семействе локальных полей: если `θ ↦ Lmap θ` имеет производную Lmap' в
+`θ`, то производная `a ↦ ceOneHot t (−β · Lmap θ a)` в
+`θ` по направлению `h` равна
 Σ_v (q_v − 1[v = t]) · (−β · Lmap' h v) with
-`q = softDef (−β · Lmap θ)` — the EXISTING
+`q = softDef (−β · Lmap θ)` — СУЩЕСТВУЮЩАЯ
 `Hagi.Model.CEGradient.fderiv_ceOneHot_comp_apply`
-instantiated at the scaled local-field logit map (no new CE
-calculus; the differentiability of `Lmap` is an honest
-premise). -/
+конкретизированная на отображении логитов масштабированного локального поля (новой
+техники CE-исчисления нет; дифференцируемость `Lmap` — честная
+посылка). -/
 theorem pseudolikelihood_local_field_gradient (β : ℝ)
     (Lmap : E → (V → ℝ)) (Lmap' : E →L[ℝ] (V → ℝ)) (θ h : E) (t : V)
     (hg : HasFDerivAt Lmap Lmap' θ) :
@@ -319,16 +319,16 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
 variable {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
 
 omit [Nonempty ι] in
-/-- The `B`-gradient of the free-cell
-pseudolikelihood: `B` enters the local field AFFINELY
-(derivative `proj i`), so the derivative of the objective at
+/-- Градиент псевдоправдоподобия по свободным клеткам
+относительно `B`: `B` входит в локальное поле АФФИННО
+(производная `proj i`), поэтому производная функционала в
 `B` in direction `h` is
-`(1/|F|) Σ_{i∈F} Σ_a (q_i(a) − 1[a = y_i]) · (−β · h i a)` with
-`q_i = softDef (−β · L_i)` — the residual form of
-`pseudolikelihood_local_field_gradient` summed over the free
-cells. The value carrier is fixed at `α : Type` because the
-CEGradient spine is `Type`-level (universe-0); the K-gradient
-is NOT claimed (see module honest boundaries). -/
+`(1/|F|) Σ_{i∈F} Σ_a (q_i(a) − 1[a = y_i]) · (−β · h i a)`, где
+`q_i = softDef (−β · L_i)` — остаточная форма
+`pseudolikelihood_local_field_gradient`, просуммированная по свободным
+клеткам. Носитель значений зафиксирован как `α : Type`, потому что хребет
+CEGradient живёт на уровне `Type` (вселенная 0); градиент по K
+НЕ утверждается (см. честные границы модуля). -/
 theorem pseudolikelihood_freeCell_B_gradient {α : Type} [Fintype α]
     [DecidableEq α] [Nonempty α] (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ)
@@ -445,105 +445,105 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Typed CRAM transition contracts with Cert-kernel bridge
+# Типизированные контракты переходов CRAM с мостом к ядру Cert
 
-CRAM transitions become TYPED premise-form contracts over a `CRAMState` carrier
-with exact resource laws (budget' = budget − cost, nonnegative
-remainder), bridged into the canonical certification kernel
-`Hagi.Cert` so the certified telescope applies.
+Переходы CRAM становятся ТИПИЗИРОВАННЫМИ контрактами в форме посылок над носителем `CRAMState`
+с точными законами ресурсов (budget' = budget − cost, неотрицательный
+остаток) и мостом в каноническое ядро сертификации
+`Hagi.Cert`, чтобы применялся сертифицированный телескоп.
 
-* `MetricDirection` — the typed metric polarity: `UtilityFloor`
-  (higher is better; obligations are lower floors) vs
-  `LossCeiling` (lower is better — energy/loss descent;
-  obligations are upper ceilings).  `MetricDirection.kept` and
-  `MetricDirection.improves` are the direction-indexed
-  obligation/improvement predicates; the negation bridge
-  `MetricDirection.kept_lossCeiling_neg` is THE polarity fix for
-  the kernel's floor-form `FloorsKept`: a loss is read by
-  negating the objective, typed and explicit instead of confused.
-* `CRAMState` — the transition carrier: problem, board, optional
-  latent, budgets (search with natural numbers, compute real),
-  remaining risk and delta, with componentwise extensionality.
-* `CRAMTrainStep` — parameter-training contract on the free-cell
-  pseudolikelihood objective: MEASURED-drop premise (no gradient
-  proof, no convergence claim) plus exact budget laws;
-  `CRAMTrainStep.measured_of_majorizer` is the majorizer entry
-  (surrogate anchored at the old parameters).
-* `CRAMEnergyDescentStep` — single-cell energy descent from the
- strict-drop margin, with MarginBudget accounting (the
-  certified margin is deducted from the risk remainder);
-  `strictDrop` reuses `strict_drop_of_positive_margin` verbatim;
-  `toLossCeilingDrop` wires the LossCeiling polarity.
-* `CRAMExplorationStep` — legal exploration transition: positive
-  kernel mass, row-stochastic kernel premise (
-  `mixture_rowsum` premise shape), clamps (givens) preserved,
-  search budget consumed.  NO DESCENT CLAIM: exploration may
-  RAISE the energy (stationarity is not monotonicity).
-* `CRAMAcceptedSolution` — production certificate: a
-  `ValidityCertificate` (givens preserved + constraints
-  satisfied `EnergyStop`) agreeing with the board,
-  with an OPTIONAL energy bound.
-* `CRAMEnergyDescentStep.toKernelCertStep` — the canonical-kernel
-  bridge (pattern: `HonestTransition.toKernelCertStep`):
-  under explicit metric-readout premises the descent step is a
-  `Hagi.Cert.CertStep`, so the kernel telescope applies.
-* `HoldStep.cram_state_components` — a kernel hold on the CRAM
-  carrier fixes the FULL state (problem, board, latent, budgets,
-  risk, delta): Hold = full state equality, documented.
+* `MetricDirection` — типизированная полярность метрики: `UtilityFloor`
+  (больше — лучше; обязательства — нижние границы) против
+  `LossCeiling` (меньше — лучше: спуск энергии/loss;
+  обязательства — верхние потолки).  `MetricDirection.kept` и
+  `MetricDirection.improves` — индексированные по направлению
+  предикаты обязательства/улучшения; мост через отрицание
+  `MetricDirection.kept_lossCeiling_neg` — ИСПРАВЛЕНИЕ полярности для
+  формы границ ядра `FloorsKept`: loss читается через
+  отрицание целевого функционала — типизированно и явно, а не путано.
+* `CRAMState` — носитель перехода: задача, доска, необязательная
+  латентная конфигурация, бюджеты (поиск на натуральных числах, вычисления вещественные),
+  остатки риска и дельты, с покомпонентной экстенсиональностью.
+* `CRAMTrainStep` — контракт обучения параметров на функционале
+  псевдоправдоподобия по свободным клеткам: посылка ИЗМЕРЕННОГО падения (без
+  доказательства градиента и утверждения о сходимости) плюс точные законы бюджета;
+  `CRAMTrainStep.measured_of_majorizer` — вход через мажоризатор
+  (суррогат, заякоренный в старых параметрах).
+* `CRAMEnergyDescentStep` — спуск энергии по одной клетке из
+  зазора строгого падения с учётом MarginBudget (сертифицированный
+  зазор вычитается из остатка риска);
+  `strictDrop` дословно переиспользует `strict_drop_of_positive_margin`;
+  `toLossCeilingDrop` подключает полярность LossCeiling.
+* `CRAMExplorationStep` — легальный переход исследования: положительная
+  масса ядра, посылка стохастичности ядра по строкам (
+  форма посылки `mixture_rowsum`), данности (зажимы) сохранены,
+  бюджет поиска потрачен.  УТВЕРЖДЕНИЯ О СПУСКЕ НЕТ: исследование может
+  ПОВЫСИТЬ энергию (стационарность — не монотонность).
+* `CRAMAcceptedSolution` — сертификат продукции:
+  `ValidityCertificate` (данности сохранены + ограничения
+  выполнены `EnergyStop`), согласованный с доской,
+  с НЕОБЯЗАТЕЛЬНОЙ оценкой энергии.
+* `CRAMEnergyDescentStep.toKernelCertStep` — мост в каноническое ядро
+  (паттерн: `HonestTransition.toKernelCertStep`):
+  при явных посылках на считывание метрик шаг спуска есть
+  `Hagi.Cert.CertStep`, поэтому телескоп ядра применим.
+* `HoldStep.cram_state_components` — удержание ядра на носителе CRAM
+  фиксирует ПОЛНОЕ состояние (задача, доска, латента, бюджеты,
+  риск, дельта): Hold = равенство полных состояний, документировано.
 
-## Honest boundaries
+## Честные границы
 
-* Train step: the measured drop and the majorizer properties are
-  PREMISES; the gradient formula exists
-  (`pseudolikelihood_freeCell_B_gradient`) but no descent is
-  proven from it here.
-* Exploration makes NO descent claim and carries no energy field.
-* Accepted solution: validity says nothing about energy (the
-  separation) — the energy bound is optional data.
-* The kernel adapter's metric readouts are explicit premises; no
-  ambient `SystemMetrics` is postulated for `CRAMState`.
-* `MetricDirection.kept_floor_iff` (the reverse direction) needs
-  `[Nonempty TaskId]`: with an empty task space the kernel's
-  `FloorsKept` is vacuous — the premise is load-bearing, not
-  decoration.
+* Шаг обучения: измеренное падение и свойства мажоризатора —
+  ПОСЫЛКИ; формула градиента существует
+  (`pseudolikelihood_freeCell_B_gradient`), но спуск из неё
+  здесь не доказывается.
+* Исследование не утверждает спуск и не несёт поля энергии.
+* Принятое решение: валидность ничего не говорит об энергии (это
+  разделение) — оценка энергии необязательна.
+* Считывания метрик адаптером ядра — явные посылки; внешние
+  `SystemMetrics` для `CRAMState` не постулируются.
+* `MetricDirection.kept_floor_iff` (обратное направление) требует
+  `[Nonempty TaskId]`: при пустом пространстве задач `FloorsKept` ядра
+  пуст — посылка несущая, а не
+  украшение.
 -/
 
 namespace Hagi.Model.EnergyReasoning
 
 open Hagi.Energy (pairwiseEnergy localField)
 
-/-! ## Typed metric polarity -/
+/-! ## Типизированная полярность метрики -/
 
-/-- The typed metric polarity.  `UtilityFloor`: higher objective
-is better, obligations are LOWER floors (`floor ≤ objective`).
-`LossCeiling`: lower objective is better — energy/loss descent —
-obligations are UPPER ceilings (`objective ≤ ceiling`). -/
+/-- Типизированная полярность метрики.  `UtilityFloor`: больше целевой
+функционал — лучше, обязательства — НИЖНИЕ границы (`floor ≤ objective`).
+`LossCeiling`: меньше — лучше (спуск энергии/loss),
+обязательства — ВЕРХНИЕ потолки (`objective ≤ ceiling`). -/
 inductive MetricDirection where
-  /-- Utility polarity: obligations are floors. -/
+  /-- Полярность полезности: обязательства — нижние границы. -/
   | UtilityFloor
-  /-- Loss/energy polarity: obligations are ceilings. -/
+  /-- Полярность loss/энергии: обязательства — потолки. -/
   | LossCeiling
 
-/-- Direction-indexed kept-obligation predicate: at level `lvl`,
-the state `s` keeps its obligation w.r.t. the readout `obj`. -/
+/-- Индексированный по направлению предикат сохранения обязательства: на
+уровне `lvl` состояние `s` сохраняет обязательство относительно считывания `obj`. -/
 def MetricDirection.kept {S : Type*} (dir : MetricDirection)
     (obj : S → ℝ) (lvl : ℝ) (s : S) : Prop :=
   match dir with
   | UtilityFloor => lvl ≤ obj s
   | LossCeiling => obj s ≤ lvl
 
-/-- Direction-indexed improvement: the readout improves from `s`
-to `s'` by at least `δ` in the direction's polarity. -/
+/-- Индексированное по направлению улучшение: считывание улучшается от `s`
+к `s'` минимум на `δ` в полярности направления. -/
 def MetricDirection.improves {S : Type*} (dir : MetricDirection)
     (obj : S → ℝ) (s s' : S) (δ : ℝ) : Prop :=
   match dir with
   | UtilityFloor => obj s + δ ≤ obj s'
   | LossCeiling => obj s' ≤ obj s - δ
 
-/-- Forward bridge to the kernel floor contract: a kept
-UtilityFloor obligation implies the kernel's `FloorsKept` at the
-constant floor `lvl` (always, without any premise on the task
-space). -/
+/-- Прямой мост к контракту границ ядра: сохранённое обязательство
+UtilityFloor влечёт `FloorsKept` ядра на
+постоянной границе `lvl` (всегда, без посылок о пространстве
+задач). -/
 theorem MetricDirection.kept_floor_forwards {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId) (lvl : ℝ) (s : S)
     (h : MetricDirection.kept MetricDirection.UtilityFloor
@@ -551,10 +551,10 @@ theorem MetricDirection.kept_floor_forwards {S TaskId : Type*}
     Hagi.Cert.FloorsKept M { floor := fun _ => lvl } s :=
   fun _ => h
 
-/-- Reverse bridge: the kernel's `FloorsKept` at a constant floor
-implies the kept UtilityFloor obligation, PROVIDED a task tag
-exists — with an empty task space `FloorsKept` is vacuous, so the
-`[Nonempty TaskId]` premise is honest and load-bearing. -/
+/-- Обратный мост: `FloorsKept` ядра на постоянной границе
+влечёт сохранённое обязательство UtilityFloor, ПРИ УСЛОВИИ существования
+метки задачи — при пустом пространстве задач `FloorsKept` пуст, поэтому
+посылка `[Nonempty TaskId]` честная и несущая. -/
 theorem MetricDirection.kept_floor_iff {S TaskId : Type*}
     [Nonempty TaskId] (M : Hagi.Cert.SystemMetrics S TaskId)
     (lvl : ℝ) (s : S)
@@ -563,11 +563,11 @@ theorem MetricDirection.kept_floor_iff {S TaskId : Type*}
         lvl s :=
   h (Classical.arbitrary TaskId)
 
-/-- THE polarity fix, typed: a LossCeiling obligation at ceiling
-`c` is exactly a UtilityFloor obligation at floor `−c` for the
-NEGATED objective — the canonical kernel's floor-form
-`FloorsKept` reads losses by negation, and this Iff makes the
-translation explicit instead of confused. -/
+/-- ИСПРАВЛЕНИЕ полярности, типизированное: обязательство LossCeiling на потолке
+`c` — это в точности обязательство UtilityFloor на границе `−c` для
+ОТРИЦАНИЯ целевого функционала — `FloorsKept` канонического ядра в форме
+границ читает loss через отрицание, и эта эквивалентность делает
+перевод явным, а не путаным. -/
 theorem MetricDirection.kept_lossCeiling_neg {S : Type*}
     (obj : S → ℝ) (c : ℝ) (s : S) :
     MetricDirection.kept MetricDirection.LossCeiling obj c s
@@ -576,41 +576,41 @@ theorem MetricDirection.kept_lossCeiling_neg {S : Type*}
   simp only [MetricDirection.kept]
   exact ⟨fun h => by linarith, fun h => by linarith⟩
 
-/-- Drop-form descent is a typed LossCeiling improvement. -/
+/-- Спуск в форме падения — типизированное улучшение LossCeiling. -/
 theorem MetricDirection.improves_lossCeiling_intro {S : Type*}
     (obj : S → ℝ) (s s' : S) (δ : ℝ)
     (h : obj s' ≤ obj s - δ) :
     MetricDirection.improves MetricDirection.LossCeiling obj s s'
         δ := h
 
-/-! ## CRAM state carrier -/
+/-! ## Носитель состояния CRAM -/
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- The CRAM transition-state carrier: the problem, the current
-board, an optional latent configuration, the search budget
-(natural — one exploration step costs units), the compute budget
-(real), the remaining risk-margin budget and the remaining delta
-(false-commit probability) budget. -/
+/-- Носитель состояния перехода CRAM: задача, текущая
+доска, необязательная латентная конфигурация, бюджет поиска
+(натуральный: один шаг исследования стоит единиц), бюджет вычислений
+(вещественный), остаток бюджета риска-зазора и остаток бюджета дельты
+(вероятность ложной фиксации). -/
 structure CRAMState (ι : Type*) [Fintype ι] [DecidableEq ι]
     (α : Type*) [Fintype α] [DecidableEq α] where
-  /-- The CRAM problem (constraint carrier). -/
+  /-- Задача CRAM (носитель ограничений). -/
   problem : CRAMProblem ι α
-  /-- The current board configuration. -/
+  /-- Текущая конфигурация доски. -/
   board : ι → α
-  /-- An optional latent configuration (two-phase protocol). -/
+  /-- Необязательная латентная конфигурация (двухфазный протокол). -/
   latent : Option (ι → α)
-  /-- Search-step budget (consumed by exploration). -/
+  /-- Бюджет шагов поиска (тратится исследованием). -/
   searchBudget : ℕ
-  /-- Compute budget (consumed by training and descent). -/
+  /-- Бюджет вычислений (тратится обучением и спуском). -/
   computeBudget : ℝ
-  /-- Remaining risk-margin budget (consumed by descent margins). -/
+  /-- Остаток бюджета риска-зазора (тратится зазорами спуска). -/
   riskRem : ℝ
-  /-- Remaining delta (false-commit) budget. -/
+  /-- Остаток бюджета дельты (ложная фиксация). -/
   deltaRem : ℝ
 
-/-- Componentwise equality of CRAM states iff equality. -/
+/-- Покомпонентное равенство состояний CRAM равносильно равенству. -/
 theorem CRAMState.ext_iff (s s' : CRAMState ι α) :
     s = s' ↔ s.problem = s'.problem ∧ s.board = s'.board
       ∧ s.latent = s'.latent ∧ s.searchBudget = s'.searchBudget
@@ -625,54 +625,54 @@ theorem CRAMState.ext_iff (s s' : CRAMState ι α) :
     cases s'
     simp_all
 
-/-! ## CRAMTrainStep: measured-drop / majorizer premise-form -/
+/-! ## CRAMTrainStep: форма посылок измеренного падения / мажоризатора -/
 
-/-- Parameter-training contract on the free-cell
-pseudolikelihood objective: a MEASURED drop premise — the
-new parameters achieve at most the old objective minus the drop —
-plus exact resource laws.  Premise-form: no gradient proof and no
-convergence claim is made (the gradient FORMULA exists in
-`pseudolikelihood_freeCell_B_gradient`; deriving a certified drop
-from it is deliberately NOT attempted here). -/
+/-- Контракт обучения параметров на функционале псевдоправдоподобия
+по свободным клеткам: посылка ИЗМЕРЕННОГО падения — новые параметры
+дают не больше старого функционала минус падение —
+плюс точные законы ресурсов.  Форма посылок: доказательства градиента и
+утверждения о сходимости нет (ФОРМУЛА градиента есть в
+`pseudolikelihood_freeCell_B_gradient`; выводить сертифицированное падение
+из неё здесь нарочно НЕ делается). -/
 structure CRAMTrainStep (β : ℝ) (K : ι → ι → α → α → ℝ)
     (P : CRAMProblem ι α) (y : ι → α)
     (oldB newB : ι → α → ℝ) (s s' : CRAMState ι α) where
-  /-- Certified (measured) drop of the free-cell PL objective. -/
+  /-- Сертифицированное (измеренное) падение PL-функционала по свободным клеткам. -/
   drop : ℝ
-  /-- The drop is nonnegative (a zero drop — a wasted step — is
-  allowed; this contract does not claim progress). -/
+  /-- Падение неотрицательно (нулевое падение — пустой шаг —
+  разрешено; прогресс этот контракт не утверждает). -/
   drop_nonneg : 0 ≤ drop
-  /-- MEASURED drop premise: the new parameters achieve at most
-  the old objective minus the drop. -/
+  /-- Посылка ИЗМЕРЕННОГО падения: новые параметры дают не больше
+  старого функционала минус падение. -/
   measured : freeCellPseudolikelihood β newB K P y
     ≤ freeCellPseudolikelihood β oldB K P y - drop
-  /-- Training does not move the board. -/
+  /-- Обучение не двигает доску. -/
   board_next : s'.board = s.board
-  /-- Training does not change the problem. -/
+  /-- Обучение не меняет задачу. -/
   problem_next : s'.problem = s.problem
-  /-- Training does not change the latent. -/
+  /-- Обучение не меняет латенту. -/
   latent_next : s'.latent = s.latent
-  /-- Search budget spent by the training step. -/
+  /-- Бюджет поиска, потраченный шагом обучения. -/
   searchCost : ℕ
-  /-- Exact search-budget law (additive form: no truncated natural
-  subtraction). -/
+  /-- Точный закон бюджета поиска (аддитивная форма: без усечённого
+  вычитания натуральных). -/
   search_next : s'.searchBudget + searchCost = s.searchBudget
-  /-- Compute budget spent by the training step. -/
+  /-- Бюджет вычислений, потраченный шагом обучения. -/
   computeCost : ℝ
-  /-- Exact compute-budget law. -/
+  /-- Точный закон бюджета вычислений. -/
   compute_next : s'.computeBudget = s.computeBudget - computeCost
-  /-- Nonnegative compute remainder. -/
+  /-- Неотрицательный остаток вычислений. -/
   compute_nonneg : 0 ≤ s'.computeBudget
-  /-- Training consumes no risk margin. -/
+  /-- Обучение не тратит зазор риска. -/
   risk_next : s'.riskRem = s.riskRem
-  /-- Training consumes no delta. -/
+  /-- Обучение не тратит дельту. -/
   delta_next : s'.deltaRem = s.deltaRem
 
-/-- Majorizer entry into the measured-drop premise
-(majorize-minimize, premise-form): if a surrogate is ANCHORED at
-the old parameters (equal to the old objective there) and the new
-objective beats the surrogate by `drop`, then the measured drop
-holds.  The surrogate properties are premises, not derived. -/
+/-- Вход через мажоризатор в посылку измеренного падения
+(majorize-minimize, форма посылок): если суррогат ЗЯКОРЕН в
+старых параметрах (равен старому функционалу там) и новый
+функционал побеждает суррогат на `drop`, то измеренное падение
+выполнено.  Свойства суррогата — посылки, а не выводятся. -/
 theorem CRAMTrainStep.measured_of_majorizer (β : ℝ)
     (K : ι → ι → α → α → ℝ) (P : CRAMProblem ι α) (y : ι → α)
     (oldB newB : ι → α → ℝ) (maj : ℝ) (drop : ℝ)
@@ -683,56 +683,56 @@ theorem CRAMTrainStep.measured_of_majorizer (β : ℝ)
   rw [hAnchor]
   exact hNew
 
-/-! ## CRAMEnergyDescentStep: strict drop + MarginBudget -/
+/-! ## CRAMEnergyDescentStep: строгое падение + MarginBudget -/
 
-/-- Single-cell energy-descent contract: a strictly positive
-local-field margin (the form) certifies a strict energy drop
-`E(y^{i←a}) < E(y)`; the certified margin is DEDUCTED from the
-risk remainder (MarginBudget accounting), the compute budget is
-spent exactly, and the board moves by the single-cell update. -/
+/-- Контракт спуска энергии по одной клетке: строго положительный
+зазор локального поля (форма) сертифицирует строгое падение энергии
+`E(y^{i←a}) < E(y)`; сертифицированный зазор ВЫЧИТАЕТСЯ из
+остатка риска (учёт MarginBudget), бюджет вычислений
+тратится точно, а доска сдвигается обновлением одной клетки. -/
 structure CRAMEnergyDescentStep (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (s s' : CRAMState ι α) where
-  /-- Symmetric coupling premise (load-bearing for
-  strict-drop theorem; satisfied by the constructive symmetrizer
+  /-- Посылка симметричной связи (несущая для
+  теоремы строгого падения; выполнена конструктивным симметризатором
   `symmetrizeCoupling`). -/
   hK : ∀ i j a b, K i j a b = K j i b a
-  /-- The moved cell. -/
+  /-- Двигаемая клетка. -/
   cell : ι
-  /-- The new value at the moved cell. -/
+  /-- Новое значение в двигаемой клетке. -/
   move : α
-  /-- The certified local-field margin. -/
+  /-- Сертифицированный зазор локального поля. -/
   margin : ℝ
-  /-- Strictly positive margin, form:
+  /-- Строго положительный зазор, форма:
   `L_i(y_i) − L_i(move) > 0`. -/
   margin_pos : 0 < localField B K s.board cell (s.board cell)
     - localField B K s.board cell move
-  /-- The board moves by the single-cell update. -/
+  /-- Доска сдвигается обновлением одной клетки. -/
   board_next : s'.board = Function.update s.board cell move
-  /-- The problem is unchanged. -/
+  /-- Задача не меняется. -/
   problem_next : s'.problem = s.problem
-  /-- The latent is unchanged. -/
+  /-- Латента не меняется. -/
   latent_next : s'.latent = s.latent
-  /-- Search budget spent by the descent step. -/
+  /-- Бюджет поиска, потраченный шагом спуска. -/
   searchCost : ℕ
-  /-- Exact search-budget law. -/
+  /-- Точный закон бюджета поиска. -/
   search_next : s'.searchBudget + searchCost = s.searchBudget
-  /-- Compute budget spent by the descent step. -/
+  /-- Бюджет вычислений, потраченный шагом спуска. -/
   computeCost : ℝ
-  /-- Exact compute-budget law. -/
+  /-- Точный закон бюджета вычислений. -/
   compute_next : s'.computeBudget = s.computeBudget - computeCost
-  /-- Nonnegative compute remainder. -/
+  /-- Неотрицательный остаток вычислений. -/
   compute_nonneg : 0 ≤ s'.computeBudget
-  /-- MarginBudget accounting: the certified margin is deducted
-  from the risk remainder. -/
+  /-- Учёт MarginBudget: сертифицированный зазор вычитается
+  из остатка риска. -/
   risk_next : s'.riskRem = s.riskRem - margin
-  /-- Nonnegative risk remainder. -/
+  /-- Неотрицательный остаток риска. -/
   risk_nonneg : 0 ≤ s'.riskRem
-  /-- Descent consumes no delta. -/
+  /-- Спуск не тратит дельту. -/
   delta_next : s'.deltaRem = s.deltaRem
 
-/-- The strict drop, verbatim: a positive local-field margin
-gives `E(s'.board) < E(s.board)` — the existing
-`strict_drop_of_positive_margin` applied at the board update. -/
+/-- Строгое падение дословно: положительный зазор локального поля
+даёт `E(s'.board) < E(s.board)` — существующая
+`strict_drop_of_positive_margin`, применённая к обновлению доски. -/
 theorem CRAMEnergyDescentStep.strictDrop (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) {s s' : CRAMState ι α}
     (h : CRAMEnergyDescentStep B K s s') :
@@ -741,11 +741,11 @@ theorem CRAMEnergyDescentStep.strictDrop (B : ι → α → ℝ)
   exact Hagi.Energy.strict_drop_of_positive_margin B K h.hK
     s.board h.cell h.move h.margin_pos
 
-/-- The strict drop packaged as a typed LossCeiling certificate:
-the drop `E(s.board) − E(s'.board)` is positive, exact
-(energy_next is an equality), and is a `MetricDirection.improves`
-LossCeiling improvement — the polarity is wired by typing, not by
-convention. -/
+/-- Строгое падение, упакованное в типизированный сертификат LossCeiling:
+падение `E(s.board) − E(s'.board)` положительно, точно
+(energy_next — равенство) и есть улучшение `MetricDirection.improves`
+по LossCeiling — полярность подключена типами, а не
+соглашением. -/
 noncomputable def CRAMEnergyDescentStep.toLossCeilingDrop (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) {s s' : CRAMState ι α}
     (h : CRAMEnergyDescentStep B K s s') :
@@ -760,15 +760,15 @@ noncomputable def CRAMEnergyDescentStep.toLossCeilingDrop (B : ι → α → ℝ
     ⟨by linarith [h.strictDrop], by linarith,
       MetricDirection.improves_lossCeiling_intro _ _ _ _ (by linarith)⟩
 
-/-- The canonical-kernel bridge (pattern:
-`HonestTransition.toKernelCertStep`): under EXPLICIT
-metric-readout premises — the kernel metrics read the board
-energy, the compute budget and the risk remainder — a
-`CRAMEnergyDescentStep` IS a canonical `Hagi.Cert.CertStep`:
-positive drop, real descent, exact budget/risk consumption laws
-with nonnegative remainders, floors kept at the post-state.  The
-kernel telescope therefore applies to certified CRAM descent
-trajectories. -/
+/-- Мост в каноническое ядро (паттерн:
+`HonestTransition.toKernelCertStep`): при ЯВНЫХ посылках
+на считывание метрик (метрики ядра читают энергию доски,
+бюджет вычислений и остаток риска) `CRAMEnergyDescentStep` ЕСТЬ
+канонический `Hagi.Cert.CertStep`:
+положительное падение, реальный спуск, точные законы траты бюджета/риска
+с неотрицательными остатками, границы сохранены в состоянии после шага.  Поэтому
+с неотрицательными остатками, границы сохранены в состоянии после шага.
+  Поэтому телескоп ядра применим к сертифицированным траекториям спуска CRAM. -/
 noncomputable def CRAMEnergyDescentStep.toKernelCertStep {TaskId : Type*}
     (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     {s s' : CRAMState ι α} (h : CRAMEnergyDescentStep B K s s')
@@ -792,80 +792,80 @@ noncomputable def CRAMEnergyDescentStep.toKernelCertStep {TaskId : Type*}
   risk_nonneg := by simp only [hrisk]; exact h.risk_nonneg
   floorsKept := hfloors
 
-/-! ## CRAMExplorationStep: legal move, NO descent claim -/
+/-! ## CRAMExplorationStep: легальный ход, БЕЗ утверждения о спуске -/
 
-/-- Legal exploration transition: the new board has POSITIVE
-kernel mass under a ROW-STOCHASTIC kernel (
-`mixture_rowsum` premise shape — the kernel is a premise, e.g.
-the focused heat-bath mixture), every given (clamp) is preserved
-exactly, and the search budget is CONSUMED (strictly positive
+/-- Легальный переход исследования: новая доска имеет ПОЛОЖИТЕЛЬНУЮ
+массу ядра при СТОХАСТИЧЕСКОМ ПО СТРОКАМ ядре (
+форма посылки `mixture_rowsum` — ядро является посылкой, напр.
+фокусированная тепловая смесь), каждая данность (зажим) сохранена
+точно, а бюджет поиска ПОТРАЧЕН (строго положительная
 cost).
 
-NO DESCENT CLAIM: this contract deliberately carries no energy
-field and proves no decrease — exploration under a stationary
-kernel may RAISE the energy (stationarity is not monotonicity;
-see `focused_mixture_stationary`).  Descent is claimed ONLY by
+УТВЕРЖДЕНИЯ О СПУСКЕ НЕТ: этот контракт нарочно не несёт поля энергии
+и не доказывает убывания — исследование при стационарном
+ядре может ПОВЫСИТЬ энергию (стационарность — не монотонность;
+см. `focused_mixture_stationary`).  Спуск утверждается ТОЛЬКО в
 `CRAMEnergyDescentStep`. -/
 structure CRAMExplorationStep (s s' : CRAMState ι α) where
-  /-- The transition kernel (premise-form data; e.g. a focused
-  heat-bath mixture). -/
+  /-- Ядро перехода (данные в форме посылки; напр. фокусированная
+  тепловая смесь). -/
   kernel : (ι → α) → (ι → α) → ℝ
-  /-- Legality: the new board has positive transition mass. -/
+  /-- Легальность: новая доска имеет положительную массу перехода. -/
   legality : 0 < kernel s.board s'.board
-  /-- Row-stochasticity premise (`mixture_rowsum` shape):
+  /-- Посылка стохастичности по строкам (форма `mixture_rowsum`):
   every row of the kernel sums to one. -/
   rowStochastic : ∀ y, ∑ z, kernel y z = 1
-  /-- Clamps preserved: every given value is intact. -/
+  /-- Зажимы сохранены: каждое данное значение неизменно. -/
   clampsPreserved : ∀ i a, s.problem.givens i = some a →
     s'.board i = a
-  /-- The problem is unchanged. -/
+  /-- Задача не меняется. -/
   problem_next : s'.problem = s.problem
-  /-- The latent is unchanged. -/
+  /-- Латента не меняется. -/
   latent_next : s'.latent = s.latent
-  /-- Search budget spent by the exploration step. -/
+  /-- Бюджет поиска, потраченный шагом исследования. -/
   searchCost : ℕ
-  /-- Exploration CONSUMES search budget (strictly). -/
+  /-- Исследование ТРАТИТ бюджет поиска (строго). -/
   searchCost_pos : 0 < searchCost
-  /-- Exact search-budget law. -/
+  /-- Точный закон бюджета поиска. -/
   search_next : s'.searchBudget + searchCost = s.searchBudget
-  /-- Compute budget spent by the exploration step. -/
+  /-- Бюджет вычислений, потраченный шагом исследования. -/
   computeCost : ℝ
-  /-- Exact compute-budget law. -/
+  /-- Точный закон бюджета вычислений. -/
   compute_next : s'.computeBudget = s.computeBudget - computeCost
-  /-- Nonnegative compute remainder. -/
+  /-- Неотрицательный остаток вычислений. -/
   compute_nonneg : 0 ≤ s'.computeBudget
-  /-- Exploration consumes no risk margin. -/
+  /-- Исследование не тратит зазор риска. -/
   risk_next : s'.riskRem = s.riskRem
-  /-- Exploration consumes no delta. -/
+  /-- Исследование не тратит дельту. -/
   delta_next : s'.deltaRem = s.deltaRem
 
-/-! ## CRAMAcceptedSolution: production certificate -/
+/-! ## CRAMAcceptedSolution: сертификат продукции -/
 
-/-- The production certificate: a `ValidityCertificate` (givens
-preserved + constraints satisfied `EnergyStop`)
-agreeing with the current board, with an OPTIONAL energy bound.
-Validity says NOTHING about energy (the bound is
+/-- Сертификат продукции: `ValidityCertificate` (данности
+сохранены + ограничения выполнены `EnergyStop`),
+согласованный с текущей доской, с НЕОБЯЗАТЕЛЬНОЙ оценкой энергии.
+Валидность НИЧЕГО не говорит об энергии (оценка —
 optional data, and an energy threshold alone certifies nothing). -/
 structure CRAMAcceptedSolution (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (C : ι → α → Prop)
     (s : CRAMState ι α) where
-  /-- The validity certificate. -/
+  /-- Сертификат валидности. -/
   cert : ValidityCertificate s.problem.givens C
-  /-- The certified configuration IS the current board. -/
+  /-- Сертифицированная конфигурация ЕСТЬ текущая доска. -/
   board_agrees : ∀ i, cert.y i = s.board i
-  /-- An optional certified energy bound (`none` = no claim). -/
+  /-- Необязательная сертифицированная оценка энергии (`none` = без утверждения). -/
   energyBound : Option ℝ
-  /-- The energy bound, when present, holds for the certified
+  /-- Оценка энергии, если есть, выполняется для сертифицированной
   configuration. -/
   energy_ok : ∀ τ, energyBound = some τ →
     pairwiseEnergy B K cert.y ≤ τ
 
-/-! ## Hold: full state equality on the CRAM carrier -/
+/-! ## Hold: равенство полного состояния на носителе CRAM -/
 
-/-- A kernel hold on the CRAM carrier fixes the FULL state —
-problem, board, latent, both budgets, risk and delta remainders
-(Hold = full state equality; the kernel `HoldStep` is reused
-as-is, `CRAMState.ext_iff` gives the componentwise reading). -/
+/-- Удержание ядра на носителе CRAM фиксирует ПОЛНОЕ состояние:
+задача, доска, латента, оба бюджета, остатки риска и дельты
+не меняются (Hold = равенство полного состояния; `HoldStep` ядра
+переиспользуется как есть, `CRAMState.ext_iff` даёт покомпонентное чтение). -/
 theorem _root_.Hagi.Cert.HoldStep.cram_state_components {TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics (CRAMState ι α) TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -931,45 +931,45 @@ end Hagi.Model.EnergyReasoning
 set_option linter.style.header false
 
 /-!
-# Finite-class generalization for learned energy models
+# Обобщение на конечном классе для обучаемых энергетических моделей
 
-What generalization claim is TRUE and cheaply provable for a learned-energy
-solver.  The honest two-tier structure:
+Какое утверждение об обобщении ИСТИННО и дёшево доказуемо для решателя
+с обучаемой энергией.  Честная двухуровневая структура:
 
-* TIER 1 (correctness, EXACT): accepted outputs are validated by the
-  independent `CRAMAcceptedSolution` certificate (givens preserved +
-  constraints satisfied).  Correctness does NOT depend on any
-  generalization bound — the learned energy is quarantined to efficiency.
-* TIER 2 (efficiency, LEARNED): over a FINITE hypothesis class of energy
-  tables indexed by a `Fintype ι`, uniform convergence of the [0,1]-bounded
-  PL loss holds via the finite-family union composed
-  concentration API (`concRadius`, `concRadius_valid`) — no new
-  concentration mathematics.
+* УРОВЕНЬ 1 (корректность, ТОЧНО): принятые выходы валидируются
+  независимым сертификатом `CRAMAcceptedSolution` (данности сохранены +
+  ограничения выполнены).  Корректность НЕ зависит ни от какой
+  оценки обобщения — обучаемая энергия помещена в карантин эффективности.
+* УРОВЕНЬ 2 (эффективность, ОБУЧЕНА): над КОНЕЧНЫМ классом гипотез из
+  таблиц энергии, индексированным `Fintype ι`, равномерная сходимость ограниченного [0,1]
+  PL-loss следует через объединение конечного семейства и
+  API концентрации (`concRadius`, `concRadius_valid`) — без новой
+  математики концентрации.
 
-What is NOT claimed: no continuous
-classes, no Rademacher/VC machinery, no stability, no claim that low PL
-loss implies validity (that is exactly the non-separation), no
-distributional assumption beyond the explicit independent finite product.
+Что НЕ утверждается: нет непрерывных
+  классов, аппарата Радемахера/VC, стабильности, утверждения, что малый PL-
+  loss влечёт валидность (это и есть неразделённость), нет
+  распределительных предположений помимо явного независимого конечного произведения.
 
-The `[0,1]` bound on the loss `X k` is a PREMISE (the `[0,L]` scale route
-exists via `FiniteFamilyConfidence.populationMean_le_empiricalMean_of_scale`).
+Оценка `[0,1]` на loss `X k` — ПОСЫЛКА (маршрут масштаба `[0,L]`
+существует через `FiniteFamilyConfidence.populationMean_le_empiricalMean_of_scale`).
 -/
 
 namespace Hagi.Model.EnergyReasoning
 
 open Hagi.Probability Hagi.Probability.FiniteFamilyConfidence
 
-/-! ## Tier 2: uniform convergence over a finite energy class -/
+/-! ## Уровень 2: равномерная сходимость над конечным классом энергий -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- MAIN (uniform convergence, finite class): for a FINITE class of
-energy tables indexed by `ι` with `[0,1]`-normalized PL losses `X k`, with
-probability ≥ `1 − δ` EVERY hypothesis's population PL-loss is within
-`concRadius (δ/|ι|) n` of its empirical loss.  This is the finite
-family union bound (`finite_family_upper_confidence`) at the radius
-`concRadius (δ/|class|) n` (`concRadius_valid`): the class-size penalty
-is the standard `log |class|` structural-risk term on a finite class. -/
+/-- ГЛАВНАЯ (равномерная сходимость, конечный класс): для КОНЕЧНОГО класса
+таблиц энергии, индексированного `ι`, с PL-loss `X k`, нормированными в `[0,1]`,
+с вероятностью ≥ `1 − δ` популяционный PL-loss КАЖДОЙ гипотезы отличается
+от её эмпирического loss не более чем на `concRadius (δ/|ι|) n`.  Это граница
+объединения конечного семейства (`finite_family_upper_confidence`) на радиусе
+`concRadius (δ/|class|) n` (`concRadius_valid`): штраф за размер класса
+есть стандартный член структурного риска `log |class|` на конечном классе. -/
 theorem finite_class_pl_uniform {n : ℕ} {ι : Type} [Fintype ι]
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : ι → Fin n → V → ℝ) (hX : ∀ k i v, 0 ≤ X k i v ∧ X k i v ≤ 1)
@@ -1009,13 +1009,13 @@ theorem finite_class_pl_uniform {n : ℕ} {ι : Type} [Fintype ι]
           concRadius (delta / (Fintype.card ι : ℝ)) n) := by
           exact hconf
 
-/-- margin corollary (finite-class argmax identification): on the
-simultaneous two-sided event of `finite_family_abs_error_confidence`
-if the empirical winner `best`'s margin over every other
-hypothesis is at least `2 * eps`, then `best` is the TRUE population-best
-hypothesis: population loss of `best` ≤ population loss of every `k`.
-Standard finite-class identification (the informal "gap > 2·radius"
-condition; the non-strict `≤` form here covers it). -/
+/-- следствие о зазоре (идентификация argmax на конечном классе): на
+одновременном двустороннем событии из `finite_family_abs_error_confidence`
+если зазор эмпирического победителя `best` над каждой другой
+гипотезой не меньше `2 * eps`, то `best` — ИСТИННАЯ лучшая по популяции
+гипотеза: популяционный loss `best` ≤ популяционному loss каждого `k`.
+Стандартная идентификация на конечном классе (неформальное условие "зазор > 2·радиус";
+нестрогая форма `≤` здесь его покрывает). -/
 theorem finite_class_pl_margin_argmax {n : ℕ} {ι : Type} [Fintype ι]
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : ι → Fin n → V → ℝ) (hX : ∀ k i v, 0 ≤ X k i v ∧ X k i v ≤ 1)
@@ -1040,20 +1040,20 @@ theorem finite_class_pl_margin_argmax {n : ℕ} {ι : Type} [Fintype ι]
       linarith
     linarith
 
-/-! ## Tier 1: exact correctness through the independent validator -/
+/-! ## Уровень 1: точная корректность через независимый валидатор -/
 
 section Solver
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- TIER-1 MAIN (exact correctness, energy-free): any ACCEPTED
-solution of the learned-energy solver — acceptance goes through the
-independent `CRAMAcceptedSolution` certificate, never through the
-energy — preserves every given cell BOTH in the certificate and ON THE
-BOARD, and satisfies every constraint on the board.  Correctness does not
-depend on any generalization bound: the statement mentions neither sample
-nor energy, by construction. -/
+/-- ГЛАВНАЯ УРОВНЯ 1 (точная корректность, без энергии): любое ПРИНЯТОЕ
+решение решателя с обучаемой энергией — приём идёт через
+независимый сертификат `CRAMAcceptedSolution`, никогда через
+энергию — сохраняет каждую данную клетку И в сертификате, И НА
+ДОСКЕ и удовлетворяет каждому ограничению на доске.  Корректность не
+зависит ни от какой оценки обобщения: формулировка по построению не
+упоминает ни выборку, ни энергию. -/
 theorem learned_solver_correctness_exact {B : ι → α → ℝ}
     {K : ι → ι → α → α → ℝ} {C : ι → α → Prop} {s : CRAMState ι α}
     (sol : CRAMAcceptedSolution B K C s) :
@@ -1068,11 +1068,11 @@ theorem learned_solver_correctness_exact {B : ι → α → ℝ}
     have hci := sol.cert.satisfies_constraints i
     exact sol.board_agrees i ▸ hci
 
-/-- QUARANTINE (two-tier separation, failure side): even on the
-COMPLEMENT of the uniform-convergence event of `finite_class_pl_uniform`,
-every accepted solution is STILL valid.  Generalization debt is confined
-to efficiency (how often search succeeds, how tight the optional energy
-bound is), never to correctness. -/
+/-- КАРАНТИН (двухуровневое разделение, сторона сбоя): даже на
+ДОПОЛНЕНИИ события равномерной сходимости из `finite_class_pl_uniform`
+каждое принятое решение ВСЁ РАВНО валидно.  Долг обобщения ограничен
+эффективностью (как часто поиск успешен, насколько точна необязательная оценка
+энергии), но не корректностью. -/
 theorem accepted_solution_valid_of_generalization_failure
     {n : ℕ} {V : Type} [Fintype V] [Nonempty V] {ι : Type}
     [Fintype ι] [DecidableEq ι] {α : Type} [Fintype α] [DecidableEq α]
@@ -1093,14 +1093,14 @@ theorem accepted_solution_valid_of_generalization_failure
 
 end Solver
 
-/-! ## Numeric anchor -/
+/-! ## Числовой якорь -/
 
-/-- numeric anchor: at `m = 1000` samples, class size `|ι| = 10`,
-`δ = 0.05`, the per-class budget is `δ/|ι| = 0.005` and the radius is
-`concRadius 0.005 1000 = sqrt (log 200 / 2000) ≈ 0.0515` (float, for
-orientation only).  The PROVED bound is the honest loose form
-`≤ 1/15 ≈ 0.0667` via `log 200 ≤ 8` (since `200 ≤ 2 ^ 8 ≤ e ^ 8`,
-using `2 = 1 + 1 ≤ exp 1`). -/
+/-- числовой якорь: при `m = 1000` выборках, размере класса `|ι| = 10`,
+`δ = 0.05` бюджет на класс равен `δ/|ι| = 0.005`, а радиус равен
+`concRadius 0.005 1000 = sqrt (log 200 / 2000) ≈ 0.0515` (float, только
+для ориентации).  ДОКАЗАННАЯ оценка — честная свободная форма
+`≤ 1/15 ≈ 0.0667` через `log 200 ≤ 8` (так как `200 ≤ 2 ^ 8 ≤ e ^ 8`,
+по `2 = 1 + 1 ≤ exp 1`). -/
 theorem concRadius_anchor_315 :
     concRadius (0.05 / 10) 1000 ≤ 1 / 15 := by
   have h200 : (1:ℝ) / (0.05 / 10) = 200 := by norm_num

@@ -6,45 +6,45 @@ import Hagi.Core.RootContrast
 import Hagi.Architecture.SpaceDecoupling
 
 /-!
-# Cascade leak bound for projected adapters
+# Оценка каскадной утечки для проецируемых адаптеров
 
-Over the abstract linear-cascade carrier of `Hagi.Core.ErrorProp`
-(`propagate` over `List (Matrix n n ℝ × (n → ℝ))`), an additive
-adapter entering one layer through the complement projection leaks
-to the output by at most the router weight times the stack gain
-times the adapter operator norm times the reachable input component:
+Над абстрактным носителем линейного каскада из `Hagi.Core.ErrorProp`
+(`propagate` над `List (Matrix n n ℝ × (n → ℝ))`) аддитивный адаптер,
+входящий в один слой через проекцию на дополнение, утекает на выход не более
+чем на вес роутера, умноженный на коэффициент стека,
+операторную норму адаптера и достижимую компоненту входа:
 
-* `cascade_leak_bound` — generic entering-vector form:
+* `cascade_leak_bound` — родовая форма входящего вектора:
   `‖propagate S (x + w • ε) − propagate S x‖ ≤ |w| · cascadeGain S · ‖ε‖`.
-* `cascade_leak_bound_op` — the adapter form
+* `cascade_leak_bound_op` — форма адаптера
   `ε = ΔR *ᵥ (projR U *ᵥ x)`:
   `≤ |w| · cascadeGain S · ‖ΔR‖ · ‖projR U *ᵥ x‖`, i.e.
   `‖net(W + w·Δ_R, x) − net(W, x)‖ ≤ |w| · L_stack · ‖Δ_R‖_op · ‖P_R x‖`
-  with `L_stack = ∏ L_m` (`cascadeGain`) and `P_R = projR U`
+  с `L_stack = ∏ L_m` (`cascadeGain`) и `P_R = projR U`
   (`Hagi.Architecture.SpaceDecoupling`).
-* `cascade_leak_bound_contractive` — non-expansive stack
-  (`‖p.1‖ ≤ 1`, the `propagate_bound_contractive` shape): the gain
-  drops out.
-* `cascade_leak_router_linear` — the leak is EXACTLY linear in the
-  router weight `w`: the leak at `w` is `w •` the leak at `1`.
-* `cascade_leak_eq_empty` — tightness: at the empty stack the bound
-  is attained with equality.
-* `tailDiag_mulVec_norm_le` + `cascade_leak_bound_rhoTail` — the
-  spectral-tail tie: for the tail-spectrum adapter `tailDiag m r s`
-  (rank-`r` capture leaves indices `j ≥ r` live), the leak scales as
+* `cascade_leak_bound_contractive` — нерасширяющий стек
+  (`‖p.1‖ ≤ 1`, форма `propagate_bound_contractive`): коэффициент
+  выпадает.
+* `cascade_leak_router_linear` — утечка РОВНО линейна по весу роутера
+  `w`: утечка при `w` — это `w •` утечка при `1`.
+* `cascade_leak_eq_empty` — точность: на пустом стеке оценка достигается
+  с равенством.
+* `tailDiag_mulVec_norm_le` + `cascade_leak_bound_rhoTail` — связь со
+  спектральным хвостом: для адаптера хвоста спектра `tailDiag m r s`
+  (захват ранга `r` оставляет живыми индексы `j ≥ r`) утечка масштабируется как
   `sqrt (rhoTail m s r · ∑ (s j)^2)` (`Hagi.Core.RootContrast`).
-* `readback_noise_witness` — the one-sided-isolation caveat witness:
-  in-span noise `n` with `Uᵀ *ᵥ n ≠ 0` exists whenever `0 < c`, so
-  `Uᵀ * A_orth = 0` (`fiberSplitOrtho`) protects the injection
-  (`fiber_injection_preserves_cortex`) but NOT the fiber readback
-  `Uᵀ h`, which needs gating (`w → 0`) or the
-  `spaceDecoupling_zero_drift` premise `Uᵀ *ᵥ Δ = 0`.
+* `readback_noise_witness` — свидетель оговорки об односторонней изоляции:
+  шум `n` внутри подпространства с `Uᵀ *ᵥ n ≠ 0` существует, когда `0 < c`,
+  поэтому `Uᵀ * A_orth = 0` (`fiberSplitOrtho`) защищает инъекцию
+  (`fiber_injection_preserves_cortex`), но НЕ считывание волокна `Uᵀ h`,
+  которому нужны гейтирование (`w → 0`) или посылка
+  `spaceDecoupling_zero_drift` `Uᵀ *ᵥ Δ = 0`.
 
-Model boundary: only the linear cascade is proved — `w = 0.1` gives
-exactly one tenth of the `w = 1` leak here
-(`cascade_leak_router_linear`), and projection alone never zeroes the
-bound (only the router `w → 0` or rank capture `rhoTail → 0` do).
-The nonlinear-net behavior is not formalized.
+Граница модели: доказан только линейный каскад — `w = 0.1` даёт ровно
+одну десятую утечки при `w = 1` здесь
+(`cascade_leak_router_linear`), и одна проекция никогда не обнуляет оценку
+(обнуляют только роутер `w → 0` или захват ранга `rhoTail → 0`).
+Поведение нелинейной сети не формализовано.
 -/
 
 namespace Hagi.Architecture
@@ -52,11 +52,11 @@ namespace Hagi.Architecture
 open Finset Matrix
 open scoped Matrix Matrix.Norms.Operator
 
-/-! ## The composition bound -/
+/-! ## Оценка композиции -/
 
-/-- Main composition lemma (entering-vector form): the output leak
-of an input perturbation `w • ε` through the cascade `S` is at most
-`|w| * cascadeGain S * ‖ε‖`. No hypotheses beyond the carrier. -/
+/-- Основная лемма композиции (форма входящего вектора): утечка на выходе
+входного возмущения `w • ε` через каскад `S` не более
+`|w| * cascadeGain S * ‖ε‖`. Никаких гипотез сверх носителя. -/
 theorem cascade_leak_bound {d : ℕ}
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (w : ℝ) (ε : Fin d → ℝ) (x : Fin d → ℝ) :
@@ -72,13 +72,13 @@ theorem cascade_leak_bound {d : ℕ}
   exact mul_le_mul_of_nonneg_left (Hagi.Core.propagateLin_norm_le S ε)
     (abs_nonneg w)
 
-/-- With the adapter path
-`ε = ΔR *ᵥ (projR U *ᵥ x)` (adapter applied to the reachable,
-complement-projected input component),
+/-- С путем адаптера
+`ε = ΔR *ᵥ (projR U *ᵥ x)` (адаптер применён к достижимой компоненте входа,
+спроецированной на дополнение),
 `‖propagate S (x + w • ε) − propagate S x‖ ≤
-|w| * cascadeGain S * ‖ΔR‖ * ‖projR U *ᵥ x‖` — i.e.
-`|w_route| · L_stack · ‖Δ_R‖_op · ‖P_R x‖` with the
-per-layer product `L_stack = cascadeGain S` and `P_R = projR U`. -/
+|w| * cascadeGain S * ‖ΔR‖ * ‖projR U *ᵥ x‖` — то есть
+`|w_route| · L_stack · ‖Δ_R‖_op · ‖P_R x‖`, где произведение
+по слоям `L_stack = cascadeGain S` и `P_R = projR U`. -/
 theorem cascade_leak_bound_op {d c : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (w : ℝ) (ΔR : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) :
@@ -102,9 +102,9 @@ theorem cascade_leak_bound_op {d c : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
         mul_le_mul_of_nonneg_left h2 (mul_nonneg (abs_nonneg w) hG)
     _ = |w| * Hagi.Core.cascadeGain S * ‖ΔR‖ * ‖projR U *ᵥ x‖ := by ring
 
-/-- Non-expansive stack (`‖p.1‖ ≤ 1` for every layer, the
-`Hagi.Core.propagate_bound_contractive` hypothesis shape): the stack
-gain drops out of the leak bound. -/
+/-- Нерасширяющий стек (`‖p.1‖ ≤ 1` для каждого слоя, форма гипотезы
+`Hagi.Core.propagate_bound_contractive`): коэффициент стека
+выпадает из оценки утечки. -/
 theorem cascade_leak_bound_contractive {d c : ℕ}
     (U : Matrix (Fin d) (Fin c) ℝ)
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
@@ -127,10 +127,10 @@ theorem cascade_leak_bound_contractive {d c : ℕ}
     _ ≤ |w| * 1 * ‖ΔR‖ * ‖projR U *ᵥ x‖ := by gcongr
     _ = |w| * ‖ΔR‖ * ‖projR U *ᵥ x‖ := by ring
 
-/-- The leak is EXACTLY linear in the router weight: the output
-difference at weight `w` is `w •` the difference at weight `1`
-(the linear-cascade form of the router scaling: at `w` a tenth of
-`1`, the leak is exactly a tenth). -/
+/-- Утечка РОВНО линейна по весу роутера: разность выходов при весе `w` — это
+`w •` разность при весе `1` (форма масштабирования роутером в линейном
+каскаде: при `w`, равном одной десятой от `1`, утечка ровно
+одна десятая). -/
 theorem cascade_leak_router_linear {d : ℕ}
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (w : ℝ) (ΔR : Matrix (Fin d) (Fin d) ℝ) (x : Fin d → ℝ) :
@@ -148,9 +148,9 @@ theorem cascade_leak_router_linear {d : ℕ}
   rw [Hagi.Core.propagate_sub, Hagi.Core.propagate_sub, hw, h1,
     Hagi.Core.propagateLin_smul]
 
-/-- Tightness: at the empty stack the leak is exactly the entering
-vector, so `cascade_leak_bound` is attained (equality) — the bound
-is nonzero and informative whenever `|w| * ‖ε‖ > 0`. -/
+/-- Точность: на пустом стеке утечка — в точности входящий вектор, поэтому
+оценка `cascade_leak_bound` достигается (равенство) — оценка
+ненулевая и информативная, когда `|w| * ‖ε‖ > 0`. -/
 theorem cascade_leak_eq_empty {d : ℕ} (w : ℝ) (ε x : Fin d → ℝ) :
     Hagi.Core.propagate
         ([] : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
@@ -158,16 +158,16 @@ theorem cascade_leak_eq_empty {d : ℕ} (w : ℝ) (ε x : Fin d → ℝ) :
       - Hagi.Core.propagate [] x = w • ε := by
   simp [Hagi.Core.propagate]
 
-/-! ## The spectral-tail tie (`rhoTail`) -/
+/-! ## Связь со спектральным хвостом (`rhoTail`) -/
 
-/-- The tail-spectrum adapter: the diagonal matrix that leaves
-spectral indices `j ≥ r` live (rank-`r` capture) and zeroes the
-captured indices `j < r`. -/
+/-- Адаптер хвоста спектра: диагональная матрица, оставляющая живыми
+спектральные индексы `j ≥ r` (захват ранга `r`) и обнуляющая захваченные
+индексы `j < r`. -/
 def tailDiag (m r : ℕ) (s : ℕ → ℝ) : Matrix (Fin m) (Fin m) ℝ :=
   Matrix.diagonal fun j => if r ≤ (j : ℕ) then s j else 0
 
-/-- Index transfer between the `Finset.range` filter of
-`Hagi.Core.rhoTail` and the `Finset.univ` filter over `Fin m`. -/
+/-- Перенос индексов между фильтром `Finset.range` из
+`Hagi.Core.rhoTail` и фильтром `Finset.univ` по `Fin m`. -/
 theorem sum_range_filter_eq_univ_filter (m r : ℕ) (s : ℕ → ℝ) :
     ∑ j ∈ Finset.filter (fun j : ℕ => r ≤ j) (Finset.range m), (s j)^2
       = ∑ j ∈ Finset.filter (fun j : Fin m => r ≤ (j : ℕ)) Finset.univ,
@@ -179,10 +179,10 @@ theorem sum_range_filter_eq_univ_filter (m r : ℕ) (s : ℕ → ℝ) :
   rw [hR, Fin.sum_univ_eq_sum_range (f := fun j => if r ≤ j then (s j)^2 else 0),
     ← Finset.sum_filter (fun j : ℕ => r ≤ j) (fun j => (s j)^2)]
 
-/-- The tail-spectrum adapter acts by at most the tail `ℓ₂` mass:
+/-- Адаптер хвоста спектра действует не более чем на массу хвоста `ℓ₂`:
 `‖tailDiag m r s *ᵥ y‖ ≤ sqrt (rhoTail m s r * ∑ (s j)^2) * ‖y‖`
-(the largest live tail entry is at most the square root of the tail
-spectral energy; `Hagi.Core.rhoTail` supplies the normalization). -/
+(наибольший живой элемент хвоста не больше квадратного корня из спектральной
+энергии хвоста; нормировку даёт `Hagi.Core.rhoTail`). -/
 theorem tailDiag_mulVec_norm_le (m r : ℕ) (s : ℕ → ℝ)
     (htot : 0 < ∑ j ∈ Finset.range m, (s j)^2) (y : Fin m → ℝ) :
     ‖tailDiag m r s *ᵥ y‖
@@ -243,11 +243,11 @@ theorem tailDiag_mulVec_norm_le (m r : ℕ) (s : ℕ → ℝ)
             mul_le_mul_of_nonneg_left (hyi i) hnn
   exact (pi_norm_le_iff_of_nonneg (mul_nonneg hnn (norm_nonneg y))).mpr hentry
 
-/-- The leak bound with the adapter specialized to the tail spectrum:
-the leak is at most `|w| * cascadeGain S * sqrt (rhoTail m s r *
-∑ (s j)^2) * ‖projR U *ᵥ x‖` — projection alone leaves the
-`sqrt rhoTail · router` product; rank capture (`rhoTail → 0`) or the
-router (`w → 0`) kill it. -/
+/-- Оценка утечки с адаптером, специализированным к хвосту спектра:
+утечка не более `|w| * cascadeGain S * sqrt (rhoTail m s r *
+∑ (s j)^2) * ‖projR U *ᵥ x‖` — одна проекция оставляет произведение
+`sqrt rhoTail · router`; захват ранга (`rhoTail → 0`) или роутер (`w → 0`)
+убивают его. -/
 theorem cascade_leak_bound_rhoTail (m r : ℕ) (s : ℕ → ℝ)
     (htot : 0 < ∑ j ∈ Finset.range m, (s j)^2) (c : ℕ)
     (U : Matrix (Fin m) (Fin c) ℝ)
@@ -280,17 +280,17 @@ theorem cascade_leak_bound_rhoTail (m r : ℕ) (s : ℕ → ℝ)
               * ∑ j ∈ Finset.range m, (s j)^2)
           * ‖projR U *ᵥ x‖ := by ring
 
-/-! ## One-sided isolation caveat (readback) -/
+/-! ## Оговорка об односторонней изоляции (считывание) -/
 
-/-- The one-sided-isolation caveat witness: whenever the cortex is
-nontrivial (`0 < c`) there is state noise `n ≠ 0` whose readback
-`Uᵀ *ᵥ n` is nonzero (take the in-span direction
-`U *ᵥ Pi.single 0 1`). So the adapter-side isolation
+/-- Свидетель оговорки об односторонней изоляции: когда кора нетривиальна
+(`0 < c`), существует шум состояния `n ≠ 0`, чьё считывание
+`Uᵀ *ᵥ n` ненулевое (возьмите направление внутри подпространства
+`U *ᵥ Pi.single 0 1`). Значит, изоляция со стороны адаптера
 `Uᵀ * A_orth = 0` (`fiberSplitOrtho`,
-`fiber_injection_preserves_cortex`) does NOT protect the fiber
-readback `Uᵀ h` from state noise with an invariant-subspace
-component: readback protection needs gating (router weight `0`) or
-the noise premise of `spaceDecoupling_zero_drift`
+`fiber_injection_preserves_cortex`) НЕ защищает считывание волокна
+`Uᵀ h` от шума состояния с компонентой в инвариантном подпространстве:
+для защиты считывания нужны гейтирование (вес роутера `0`) или посылка
+о шуме из `spaceDecoupling_zero_drift`
 (`Uᵀ *ᵥ Δ = 0`). -/
 theorem readback_noise_witness {d c : ℕ} (hc : 0 < c)
     (U : Matrix (Fin d) (Fin c) ℝ) (hU : IsOrthoCol U) :

@@ -8,56 +8,56 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# RDAlloc: the rate-distortion compression step certificate
+# RDAlloc: сертификат шага rate-distortion сжатия
 
-The slow-loop RD-compression composition: the
-per-stage bit allocation, the staged quantization error law, the
-iso-Frobenius sensitivity, and the certified-transition kernel
-assembled into ONE step certificate. Every ingredient is cited
-from its own carrier; only the COMPOSITION is new:
+Композиция RD-сжатия медленного контура: постадийное
+битовое распределение, постадийный закон ошибки квантования,
+изо-Frobenius чувствительность и ядро сертифицированного перехода,
+собранные в ОДИН сертификат шага. Каждый ингредиент цитируется
+из своего носителя; новой является только КОМПОЗИЦИЯ:
 
-* the allocation premise-form is BUDGET-SATISFYING (`RDAlloc`);
-  the water-filling OPTIMALITY is cited
+* распределение в форме посылок УДОВЛЕТВОРЯЕТ БЮДЖЕТУ (`RDAlloc`);
+  ОПТИМАЛЬНОСТЬ water-filling цитируется
   (`Hagi.Budget.rankResidual_equalized`,
-  `rankResidual_allocation`, and the iso-Frobenius-weighted
-  `weightedExpAllocation_isoFrob_optimal` of
-  `Hagi.Budget.IsoFrobAlloc`), NOT re-proven;
-* the staged error law is cited
-  (`Hagi.Budget.residualTwoStage_error_le_add`: two-stage
-  residual quantization composes additively, ε₁ + ε₂) and the
-  per-stage product law
-  (`quantProd_relError_sq`: (e + f + e·f)² cross-term law) — the
-  εᵢ recipe for factorized (LoRA-style) stages is that same law
-  εᵢ recipe for factorized (LoRA-style) stages;
-* the sensitivity scaling is the iso-Frobenius cascade
-  calibration (`Hagi.Budget.isoFrobSensitivity`:
-  c_j = isoFrobEnergy(J_{>j})·hScale_j) — the Lipschitz premise
-  `|phi X − phi Y| ≤ sens·‖X−Y‖_F` of `rd_step_error_bound` is
-  its premise-form instantiation at the composed pipeline;
-* the certified transition is the kernel
-  (`Hagi.Cert.CertStepGen`): `rd_step_certified` packages the
-  compression step with byte-budget accounting
-  (`budget' = budget − bytes(alloc)`, nonneg) and the quality
-  cost `rdAllocError alloc` in the risk channel, remainder free
-  (the no-zero-pinning lesson). The descent premise is in
-  drop form `obj s' ≤ obj s − drop` — exactly
-  LossCeiling polarity
+  `rankResidual_allocation`, и взвешенная изо-Frobenius
+  `weightedExpAllocation_isoFrob_optimal` из
+`Hagi.Budget.IsoFrobAlloc`), заново НЕ доказывается;
+* постадийный закон ошибки цитируется
+(`Hagi.Budget.residualTwoStage_error_le_add`: двухстадийное
+остаточное квантование композируется аддитивно, ε₁ + ε₂) и
+постадийный закон произведения
+(`quantProd_relError_sq`: закон с перекрёстным членом (e + f + e·f)²) —
+рецепт εᵢ для факторизованных (в стиле LoRA) стадий — это тот же закон
+рецепт εᵢ для факторизованных стадий;
+* масштабирование по чувствительности — каскадная калибровка
+изо-Frobenius (`Hagi.Budget.isoFrobSensitivity`:
+c_j = isoFrobEnergy(J_{>j})·hScale_j) — посылка Липшица
+`|phi X − phi Y| ≤ sens·‖X−Y‖_F` из `rd_step_error_bound` есть
+её реализация в форме посылок на составном пайплайне;
+* сертифицированный переход — это ядро
+(`Hagi.Cert.CertStepGen`): `rd_step_certified` упаковывает шаг
+сжатия с учётом байтового бюджета
+(`budget' = budget − bytes(alloc)`, неотрицательность) и стоимостью
+качества `rdAllocError alloc` в канале риска, остаток свободный
+(урок о не-прибивании к нулю). Посылка спуска — в форме
+падения `obj s' ≤ obj s − drop` — в точности полярность
+  полярность LossCeiling
   (`Hagi.Model.EnergyReasoning.MetricDirection.improves_lossCeiling_intro`
-  of CramContracts: lower objective is better; docstring wiring,
-  no import — layer discipline).
+из CramContracts: меньше целевое значение — лучше; docstring-сцепка,
+без импорта — дисциплина слоёв).
 
-Hadamard-wrapped blocks: the
- spread bound `Hagi.Contracts.hadamard_ternary_error_bound_of_spread`
-(ε = n·(s/2)² + ρ·‖x‖², ρ the deterministic energy-spread
-premise) is the per-stage constant for blocks quantized through
-an orthonormal Hadamard rotation — instantiate `RDAlloc.eps`
-there when the stage wraps a Hadamard block; no new theorem is
-needed for that wiring.
+Блоки с обёрткой Hadamard: оценка разброса
+  оценка разброса `Hagi.Contracts.hadamard_ternary_error_bound_of_spread`
+(ε = n·(s/2)² + ρ·‖x‖², ρ — посылка детерминированного разброса
+энергии) — это постадийная константа для блоков, квантованных через
+ортогональное вращение Hadamard — инстанцируйте там `RDAlloc.eps`,
+когда стадия оборачивает блок Hadamard; для этой сцепки новая теорема
+не нужна.
 
-Honest scope: two-stage composition; no n-stage
-law); no n-stage induction; no probability; no empirical
-constants in theorem statements.
--/
+Честная область действия: двухстадийная композиция; закона для n стадий
+нет); индукции по n стадиям нет; вероятности нет; эмпирических
+констант в формулировках теорем нет.
+ -/
 
 open Finset Hagi.Core
 
@@ -66,58 +66,58 @@ namespace Hagi.Budget
 variable {m r n : Type} [Fintype m] [Fintype r] [Fintype n]
 variable {ι : Type*} [Fintype ι]
 
-/-! ## The allocation (premise-form: budget-satisfying) -/
+/-! ## Аллокация (форма посылок: с выполнением бюджета) -/
 
-/-- **RDAlloc**: a per-stage bit allocation with per-stage error
-constants. PREMISE-FORM: the allocation only SATISFIES the bit
-budget (`hbudget`); water-filling optimality is cited
-(`rankResidual_equalized` / `rankResidual_allocation`), not re-proven here.
-not re-proven here. The per-stage `eps i` is the error constant
-εᵢ(bᵢ) of stage i at the allocated width (
-  hadamard_ternary_error_bound_of_spread` bound is the recipe for
-  Hadamard-wrapped stages; `Hagi.Budget.quantProd_relError_sq` is the
-  recipe for factorized stages). -/
+/-- **RDAlloc**: постадийное битовое распределение с постадийными
+константами ошибок. ФОРМА ПОСЫЛОК: распределение лишь УДОВЛЕТВОРЯЕТ
+битовому бюджету (`hbudget`); оптимальность water-filling цитируется
+(`rankResidual_equalized` / `rankResidual_allocation`), здесь заново не доказывается.
+Постадийный `eps i` — константа ошибки
+εᵢ(bᵢ) стадии i на выделенной ширине (оценка
+  hadamard_ternary_error_bound_of_spread` — рецепт для стадий
+с обёрткой Hadamard; `Hagi.Budget.quantProd_relError_sq` — рецепт
+для факторизованных стадий). -/
 structure RDAlloc (ι : Type*) [Fintype ι] where
-  /-- Per-stage bit widths bᵢ. -/
+  /-- Постадийные битовые ширины bᵢ. -/
   bits : ι → ℝ
   hbits : ∀ i, 0 ≤ bits i
-  /-- Per-stage error constants εᵢ(bᵢ). -/
+  /-- Постадийные константы ошибок εᵢ(bᵢ). -/
   eps : ι → ℝ
   heps : ∀ i, 0 ≤ eps i
-  /-- The total bit budget. -/
+  /-- Суммарный битовый бюджет. -/
   bitBudget : ℝ
   hbudget : ∑ i, bits i ≤ bitBudget
 
-/-- The byte cost of the allocation: ∑ bᵢ/8. -/
+/-- Байтовая стоимость распределения: ∑ bᵢ/8. -/
 noncomputable def rdAllocBytes (alloc : RDAlloc ι) : ℝ := ∑ i, alloc.bits i / 8
 
 theorem rdAllocBytes_nonneg (alloc : RDAlloc ι) : 0 ≤ rdAllocBytes alloc :=
   sum_nonneg fun i _ => div_nonneg (alloc.hbits i) (by norm_num)
 
-/-- The total quality cost of the allocation: ∑ εᵢ. -/
+/-- Суммарная стоимость качества распределения: ∑ εᵢ. -/
 def rdAllocError (alloc : RDAlloc ι) : ℝ := ∑ i, alloc.eps i
 
 theorem rdAllocError_nonneg (alloc : RDAlloc ι) : 0 ≤ rdAllocError alloc :=
   sum_nonneg fun i _ => alloc.heps i
 
-/-! ## The staged error law (exact composition) -/
+/-! ## Постадийный закон ошибки (точная композиция) -/
 
-/-- Squares kill the sign: frobSq(−X) = frobSq X (glue, needed to
-match the sensitivity premise direction). -/
+/-- Квадраты убивают знак: frobSq(−X) = frobSq X (связка, нужна для
+совпадения с направлением посылки о чувствительности). -/
 theorem frobSq_neg (X : Matrix m n ℝ) : frobSq (-X) = frobSq X := by
   unfold frobSq
   simp [Matrix.neg_apply]
 
-/-- **MAIN — the composed slow-loop compression error**: the
-two-stage residual pipeline Ŵ = R1 + R2 with the additive
-error law (ε₁ as the sign premise, ε₂ bounding the second
-residual — exactly `residualTwoStage_error_le_add`'s hypotheses)
-read out through a sensitivity-`sens` function `phi`
-(premise-form iso-Frobenius sensitivity, the readout is
-Lipschitz in the Frobenius metric) has function-level perturbation
-bounded by `sens · (ε₁ + ε₂)` — weight error to function error
-through the sensitivity, weight error composed by the staged
-additive law. -/
+/-- **ГЛАВНОЕ — композиционная ошибка медленного контура**: двухстадийный
+остаточный пайплайн Ŵ = R1 + R2 с аддитивным законом ошибки
+(ε₁ как посылка о знаке, ε₂ ограничивает второй остаток — в точности
+гипотезы `residualTwoStage_error_le_add`), считанный через функцию
+чувствительности `sens` `phi` (чувствительность в форме посылок
+изо-Frobenius, считывание липшицево по метрике Фробениуса), имеет
+возмущение функционального уровня, ограниченное `sens · (ε₁ + ε₂)` —
+ошибка весов переходит в ошибку функции через чувствительность, а
+ошибка весов композируется по стадийному аддитивному закону. -/
+
 theorem rd_step_error_bound (W R1 R2 : Matrix m n ℝ) (e1 e2 : ℝ)
     (he1 : 0 ≤ e1)
     (h2 : (frobSq ((W - R1) - R2)).sqrt ≤ e2)
@@ -137,10 +137,10 @@ theorem rd_step_error_bound (W R1 R2 : Matrix m n ℝ) (e1 e2 : ℝ)
       ≤ sens * (frobSq (W - (R1 + R2))).sqrt := hlip2
     _ ≤ sens * (e1 + e2) := mul_le_mul_of_nonneg_left hadd hsens
 
-/-- Numeric 2-stage anchor: ε₁ = 1/10, ε₂ = 1/20, sensitivity
-sens = 2 ⟹ the function-level error bound is the arithmetic
-2 · (1/10 + 1/20) = 3/10 — the main theorem instantiated, not a
-bare computation. -/
+/-- Численный якорь для 2 стадий: ε₁ = 1/10, ε₂ = 1/20, чувствительность
+sens = 2 ⟹ оценка ошибки на уровне функции равна арифметическому
+выражению 2 · (1/10 + 1/20) = 3/10 — главная теорема на конкретных
+данных, а не голое вычисление. -/
 theorem rd_step_anchor (W R1 R2 : Matrix m n ℝ)
     (h2 : (frobSq ((W - R1) - R2)).sqrt ≤ 1 / 20)
     (phi : Matrix m n ℝ → ℝ)
@@ -151,19 +151,19 @@ theorem rd_step_anchor (W R1 R2 : Matrix m n ℝ)
     (by norm_num) h2 phi 2 (by norm_num) hlip
   linarith
 
-/-! ## The certified transition (kernel packaging) -/
+/-! ## Сертифицированный переход (упаковка в ядро) -/
 
-/-- **The compression step IS a certified transition**: the
-RD-compression step packaged as a `Hagi.Cert.CertStepGen`
-(premise-form `StepCertificate.toCertStepGen` pattern):
-byte-budget accounting `budget' = budget − bytes(alloc)` with the
-nonnegative remainder as premises, the quality cost
-`rdAllocError alloc` carried in the RISK channel (the error
-budget) with a FREE remainder (the no-zero-pinning lesson),
-the false-commit delta channel in premise form, and the descent in
-drop form `obj s' ≤ obj s − drop` — exactly the LossCeiling
-polarity (`MetricDirection.improves_lossCeiling_intro`: lower
-objective is better). -/
+/-- **Шаг сжатия ЯВЛЯЕТСЯ сертифицированным переходом**: шаг
+RD-сжатия, упакованный как `Hagi.Cert.CertStepGen`
+(паттерн premise-form `StepCertificate.toCertStepGen`): учёт
+байтового бюджета `budget' = budget − bytes(alloc)` с неотрицательным
+остатком в виде посылок, стоимость качества `rdAllocError alloc`
+в канале РИСКА (бюджет ошибки) со СВОБОДНЫМ остатком (урок о
+не-прибивании к нулю), канал дельты ложного коммита в форме посылок,
+а спуск в форме падения `obj s' ≤ obj s − drop` — в точности
+полярность LossCeiling (`MetricDirection.improves_lossCeiling_intro`:
+меньше целевое значение — лучше). -/
+
 noncomputable def rd_step_certified {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -198,7 +198,7 @@ noncomputable def rd_step_certified {S TaskId : Type*}
   delta_nonneg := hdeltaNN
   floorsKept := hfloors
 
-/-- The byte accounting is the allocation's byte cost. -/
+/-- Учёт байтов — это байтовая стоимость распределения. -/
 theorem rd_step_certified_budgetSpend {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)
@@ -220,8 +220,8 @@ theorem rd_step_certified_budgetSpend {S TaskId : Type*}
       hbud hbudnn riskRem hrisk hrisk' hrem delta hdelta hdeltaNN
       hfloors).budgetSpend = rdAllocBytes alloc := rfl
 
-/-- The risk-channel spend is the allocation's total quality
-cost ∑ εᵢ. -/
+/-- Расход в канале риска — это суммарная стоимость качества
+распределения ∑ εᵢ. -/
 theorem rd_step_certified_errorSpend {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)

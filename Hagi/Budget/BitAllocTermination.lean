@@ -4,37 +4,37 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Budget.BitAlloc
 
 /-!
-# BitAllocTermination — the greedy exchange loop
-TERMINATES
+# BitAllocTermination — цикл жадного обмена
+ЗАВЕРШАЕТСЯ
 
-`BitAlloc.two_layer_equalize` proved balancing never hurts and
-`imbalance_yields_gain` proved a factor-2 violation strictly
-improves; termination is not a construction but a finiteness argument.
+`BitAlloc.two_layer_equalize` доказано, что балансировка не вредит, а
+`imbalance_yields_gain` доказано, что нарушение фактора 2 строго
+улучшает; завершаемость — не конструкция, а аргумент конечности.
 
-The termination argument does not need a potential function
-on the reals: with a FIXED total budget B, the space of
-allocations is FINITE (every entry ≤ B, so allocations live
-in (Fin (B+1))^n), and a strictly-improving chain is
-injective into a finite set — impossible.
+Аргумент завершаемости не требует потенциальной функции
+на действительных числах: при ФИКСИРОВАННОМ общем бюджете B пространство
+распределений КОНЕЧНО (каждая запись ≤ B, поэтому распределения живут
+в (Fin (B+1))^n), а строго улучшающая цепочка
+инъективно отображается в конечное множество — невозможно.
 
-* `error_chain_descends` — strictly improving chains have
-strictly decreasing errors at ANY two ordered times;
-* `improving_chain_injective` — such a chain never repeats
-an allocation;
-* `no_infinite_improving_chain` — THE TERMINATION RESULT:
-there is no infinite strictly-improving sequence of
-fixed-budget allocations; any greedy loop that only makes
-strictly improving transfers must stop, and at the stop
-point `stable_factor_two` certifies factor-2 balance.
+* `error_chain_descends` — строго улучшающие цепочки имеют
+строго убывающие ошибки на ЛЮБЫХ двух упорядоченных моментах;
+* `improving_chain_injective` — такая цепочка никогда не повторяет
+распределение;
+* `no_infinite_improving_chain` — ГЛАВНЫЙ РЕЗУЛЬТАТ О ЗАВЕРШАЕМОСТИ:
+не существует бесконечной строго улучшающей последовательности
+распределений с фиксированным бюджетом; любой жадный цикл, который делает
+только строго улучшающие переносы, должен остановиться, и в точке остановки
+`stable_factor_two` сертифицирует баланс фактора 2.
 -/
 
 open scoped BigOperators
 
 namespace Hagi.Budget
 
-/-- With total budget B, every entry of the allocation is
-at most B (a single layer cannot hold more than the whole
-budget). -/
+/-- При общем бюджете B каждая запись распределения не превосходит
+B (один слой не может вместить больше, чем весь
+бюджет). -/
 theorem alloc_entry_le {n : ℕ} (f : Fin n → ℕ) (B : ℕ)
     (hsum : ∑ i, f i = B) (i : Fin n) : f i ≤ B := by
   have := Finset.single_le_sum (f := f)
@@ -42,9 +42,9 @@ theorem alloc_entry_le {n : ℕ} (f : Fin n → ℕ) (B : ℕ)
   rw [hsum] at this
   exact this
 
-/-- **Errors descend along the whole chain**: strict
-per-step descent composes to strict descent between any two
-ordered times. -/
+/-- **Ошибки убывают вдоль всей цепочки**: строгое
+пошаговое убывание компонуется в строгое убывание между любыми двумя
+упорядоченными моментами. -/
 theorem error_chain_descends {n : ℕ} (c : Fin n → ℝ)
     (seq : ℕ → (Fin n → ℕ))
     (hdec : ∀ t, totalError c (seq (t + 1)) < totalError c (seq t))
@@ -60,9 +60,9 @@ theorem error_chain_descends {n : ℕ} (c : Fin n → ℝ)
         rw [heq]
         exact hdec k
 
-/-- **A strictly improving chain never repeats an
-allocation**: strictly decreasing errors separate every two
-distinct times (equal allocations would have equal error). -/
+/-- **Строго улучшающая цепочка никогда не повторяет
+распределение**: строго убывающие ошибки разделяют любые два
+различных момента (равные распределения имели бы равную ошибку). -/
 theorem improving_chain_injective {n : ℕ} (c : Fin n → ℝ)
     (seq : ℕ → (Fin n → ℕ))
     (hdec : ∀ t, totalError c (seq (t + 1)) < totalError c (seq t)) :
@@ -78,17 +78,17 @@ theorem improving_chain_injective {n : ℕ} (c : Fin n → ℝ)
     rw [← h] at h1
     exact lt_irrefl _ h1
 
-/-- **THE TERMINATION RESULT**: there is no infinite
-strictly-improving sequence of fixed-budget bit allocations.
-Any greedy loop that only performs strictly improving
-transfers must reach a no-gain point — where
-`stable_factor_two` certifies factor-2 balance.
+/-- **ГЛАВНЫЙ РЕЗУЛЬТАТ О ЗАВЕРШАЕМОСТИ**: не существует бесконечной
+строго улучшающей последовательности распределений битов с фиксированным
+бюджетом. Любой жадный цикл, который выполняет только строго улучшающие
+переносы, должен дойти до точки без выигрыша — там
+`stable_factor_two` сертифицирует баланс фактора 2.
 
-Proof: every allocation maps into the finite type
-(Fin (B+1))^n (entries bounded by the budget), an improving
-chain is injective, and the first N+1 images are pairwise
-distinct — N+1 distinct elements of a finite type of size
-(B+1)^n, contradiction for N ≥ (B+1)^n.
+Доказательство: каждое распределение отображается в конечный тип
+(Fin (B+1))^n (записи ограничены бюджетом), улучшающая
+цепочка инъективна, а первые N+1 образов попарно
+различны — N+1 различных элементов конечного типа размера
+(B+1)^n, противоречие при N ≥ (B+1)^n.
 -/
 theorem no_infinite_improving_chain {n : ℕ} (c : Fin n → ℝ)
     (B : ℕ) (seq : ℕ → (Fin n → ℕ))

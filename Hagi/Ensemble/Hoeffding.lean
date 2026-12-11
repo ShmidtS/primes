@@ -9,22 +9,22 @@ import Hagi.Math.Foundations.Hoeffding
 set_option linter.style.header false
 
 /-!
-# The Hoeffding kernel (chord route)
+# Ядро Хёфдинга (маршрут через хорду)
 
-For a
-pool of experts with probability weights p and logit
-deviations d whose pairwise disagreement is bounded by M,
-the mixture generating function obeys
+Для
+пула экспертов с вероятностными весами p и логитными
+отклонениями d, чьё попарное расхождение ограничено величиной M,
+производящая функция смеси подчиняется
 
   ΣΣ p_u p_v e^{d_u − d_v} ≤ cosh M,
 
-with the centering AUTOMATIC (product weights make
-E[d_u − d_v] = 0 identically). Via the twoGap identity of
-`Hagi.Ensemble.GapLaw`, the Jensen gap of any
-bounded-disagreement pool is at most ½·log cosh M.
+причём центрирование АВТОМАТИЧЕСКОЕ (произведение весов даёт
+E[d_u − d_v] = 0 тождественно). Через тождество twoGap из
+`Hagi.Ensemble.GapLaw` зазор Йенсена любого пула с
+ограниченным расхождением не превосходит ½·log cosh M.
 
-Route: the chord inequality of exp (convexity on [−M, M]).
-The tail form P(gap − mean ≥ t) is `hoeffding_tail` below.
+Маршрут: неравенство хорды для exp (выпуклость на [−M, M]).
+Хвостовая форма P(gap − mean ≥ t) — это `hoeffding_tail` ниже.
 -/
 
 open Finset Real
@@ -91,10 +91,10 @@ theorem sum_pair_const {V : Type} [Fintype V] (p : V → ℝ) (c : ℝ) (hsum : 
     _ = c := by ring
 
 
-/-- Hoeffding kernel, product form: bounded
-pairwise disagreement M forces the mixture generating
-function ≤ cosh M. Centering is automatic for product
-weights. With the twoGap identity: gap ≤ ½·log cosh M. -/
+/-- Ядро Хёфдинга в форме произведения: ограниченное
+попарное расхождение M заставляет производящую функцию
+смеси быть ≤ cosh M. Центрирование автоматически для
+произведения весов. С тождеством twoGap: зазор ≤ ½·log cosh M. -/
 theorem sum2_mul {V : Type} [Fintype V] (f : V → V → ℝ) (c : ℝ) :
     ∑ u, ∑ v, c * f u v = c * (∑ u, ∑ v, f u v) := by
   have hinner : ∀ u : V, ∑ v, c * f u v = c * ∑ v, f u v := by
@@ -216,10 +216,10 @@ theorem half_log_cosh_le (M : ℝ) : Real.log (Real.cosh M) / 2 ≤ M ^ 2 / 4 :=
   have h := Hagi.Foundations.log_cosh_le M
   linarith [div_pos (by norm_num : (0:ℝ) < 2) (by norm_num : (0:ℝ) < 4)]
 
-/-- Quadratic admission bound: the Jensen gap of a
-pool with pairwise disagreement ≤ M is at most M²/4 —
-composition of exp_prod_le_cosh (cosh bound) with the
-Mathlib cosh_le_exp_half_sq quadratic reduction. -/
+/-- Квадратичная оценка допуска: зазор Йенсена пула с
+попарным расхождением ≤ M не превосходит M²/4 — композиция
+exp_prod_le_cosh (оценка через cosh) с квадратичным
+сведением Mathlib cosh_le_exp_half_sq. -/
 theorem twoGap_bounded (V : Type) [Fintype V] (p d : V → ℝ) (M : ℝ)
     (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1)
     (hM : 0 < M) (hD : ∀ u v, abs (d u - d v) ≤ M) :
@@ -257,9 +257,9 @@ theorem twoGap_bounded (V : Type) [Fintype V] (p d : V → ℝ) (M : ℝ)
   change (1/2) * Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v)) ≤ M ^ 2 / 4
   nlinarith [hlogmono]
 
-/-- Pre-gate skip certificate: if M²/4 < ε, the entire ensemble
-gain available from any merge of this pool is below ε, so
-skipping the merge loses strictly less than ε nats. -/
+/-- Сертификат пропуска до гейта: если M²/4 < ε, весь выигрыш ансамбля,
+доступный от любого слияния этого пула, ниже ε, поэтому
+пропуск слияния теряет строго меньше ε нат. -/
 theorem merge_skip_certificate (V : Type) [Fintype V] [Nonempty V] (p d : V → ℝ) (M eps : ℝ)
     (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1)
     (hM : 0 < M) (hD : ∀ u v, abs (d u - d v) ≤ M)
@@ -268,9 +268,9 @@ theorem merge_skip_certificate (V : Type) [Fintype V] [Nonempty V] (p d : V → 
   have hb := twoGap_bounded V p d M hp hsum hM hD
   linarith
 
-/-- The gain ceiling through transport: the ensemble gain reaching
-the output through a channel of efficiency η ∈ [0,1] is at
-most η·twoGap. -/
+/-- Потолок выигрыша при переносе: выигрыш ансамбля, доходящий до
+выхода через канал эффективности η ∈ [0,1], не превосходит
+η·twoGap. -/
 theorem merge_value_ceiling (V : Type) [Fintype V] [Nonempty V] (p d : V → ℝ) (M eta : ℝ)
     (hp : ∀ v, 0 < p v) (hsum : ∑ v, p v = 1)
     (hM : 0 < M) (hD : ∀ u v, abs (d u - d v) ≤ M)
@@ -281,8 +281,8 @@ theorem merge_value_ceiling (V : Type) [Fintype V] [Nonempty V] (p d : V → ℝ
   have hgap0 : 0 ≤ Hagi.twoGap p d := Hagi.twoGap_nonneg hp hsum
   nlinarith [hb, hgap0, heta, heta1]
 
-/-- Pair generating function factorization: the double pair sum
-factorizes into the product of the marginal generating functions. -/
+/-- Факторизация парной производящей функции: двойная парная сумма
+раскладывается в произведение маргинальных производящих функций. -/
 theorem pair_factor {V : Type} [Fintype V] (p d : V → ℝ) :
     ∑ u, ∑ v, p u * p v * Real.exp (d u - d v)
       = (∑ u, p u * Real.exp (d u)) * (∑ v, p v * Real.exp (-(d v))) := by
@@ -295,7 +295,7 @@ theorem pair_factor {V : Type} [Fintype V] (p d : V → ℝ) :
   exact Eq.symm (Fintype.sum_mul_sum (fun u => p u * Real.exp (d u))
     (fun v => p v * Real.exp (-(d v))))
 
-/-- The chord-sum helper: the weighted chord value with mean μ. -/
+/-- Вспомогательная сумма хорд: взвешенное значение хорды со средним μ. -/
 theorem chord_weighted {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
     (hsum : ∑ v, p v = 1) :
     ∑ v, p v * ((D - d v) / (2 * D)) = (D - (∑ v, p v * d v)) / (2 * D) ∧
@@ -330,15 +330,15 @@ variable {k : Type} [Fintype k] [Nonempty k] [DecidableEq k]
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- Domain-orthogonality guarantees the ensemble gap: if some
-token pair (u,v) carries pairwise disagreement |d_u − d_v| ≥ δ
-with positive softmax mass q = p_u·p_v, the Jensen gap is
-bounded below:
+/-- Ортогональность доменов гарантирует зазор ансамбля: если некоторая
+пара токенов (u,v) несёт попарное расхождение |d_u − d_v| ≥ δ
+с положительной softmax-массой q = p_u·p_v, зазор Йенсена
+оценён снизу:
 
-  twoGap ≥ ½·log(1 + q·(cosh δ − 1)) > 0 for δ > 0.
+  twoGap ≥ ½·log(1 + q·(cosh δ − 1)) > 0 при δ > 0.
 
-Contrapositive: siblings on orthogonal domains keep a
-guaranteed floor of disagreement. -/
+Контрапозиция: сиблинги на ортогональных доменах сохраняют
+гарантированный нижний уровень расхождения. -/
 theorem domain_disagreement_floor (p d : k → ℝ)
     (hp : ∀ v, 0 < p v) (hsum : ∑ v, p v = 1)
     (u v : k) (delta : ℝ) (hdelta : 0 ≤ delta)
@@ -477,7 +477,7 @@ theorem domain_disagreement_floor (p d : k → ℝ)
   rw [show 1 / 2 * Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v))
       = Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v)) / 2 from by ring]
 
-/-- The exact CE-gap identity. -/
+/-- Точное тождество зазора CE. -/
 theorem twoGap_ce_identity {k : Type} [Fintype k] (m d : k → ℝ) (t : k) :
     Hagi.twoGap (fun v => Real.exp (m v) / ∑ w, Real.exp (m w)) d
       = (Hagi.ceOneHot t (fun v => m v + d v)
@@ -547,9 +547,9 @@ theorem twoGap_ce_identity {k : Type} [Fintype k] (m d : k → ℝ) (t : k) :
   rw [hlogS]
   ring_nf
 
-/-- CE admission gate: for experts z1 = m+d, z2 = m−d with
-softmax-midpoint weights, the cross-entropy Jensen gap is
-bounded by M²/4 whenever |d_u − d_v| ≤ M. -/
+/-- Гейт допуска по CE: для экспертов z1 = m+d, z2 = m−d с
+весами softmax-середины зазор Йенсена кросс-энтропии
+ограничен величиной M²/4, когда |d_u − d_v| ≤ M. -/
 theorem ce_gap_bounded {k : Type} [Fintype k] [Nonempty k] (m d : k → ℝ) (t : k) (M : ℝ)
     (hp : ∀ v, 0 < Real.exp (m v) / ∑ w, Real.exp (m w))
     (hsum : ∑ v, Real.exp (m v) / ∑ w, Real.exp (m w) = 1)
@@ -563,22 +563,22 @@ theorem ce_gap_bounded {k : Type} [Fintype k] [Nonempty k] (m d : k → ℝ) (t 
   rw [hid] at hbound
   linarith
 
-/-! ## The M²/8 chord infrastructure
+/-! ## Инфраструктура хорд для M²/8
 
-The two chord factors:
+Два хордовых множителя:
 
 - `chord_factor1`: Σ p e^d ≤ (D−μ)/(2D)·e^{−D} + (μ+D)/(2D)·e^D
-  with μ = Σ p d — the exact chord value of the marginal
-  generating function
-- `chord_factor2`: the same for Σ p e^{−d}
+  с μ = Σ p d — точное значение хорды маргинальной
+  производящей функции
+- `chord_factor2`: то же для Σ p e^{−d}
 
-The product of the two chord bounds exceeds cosh²D when
-μ ≠ 0. The sharp M²/8 goes instead through the centered
-Hoeffding lemma (`hoeffding_fin` below) applied to d − μ
-(range ≤ 2D, mean zero): each factor ≤ e^{M²/8}, product
+Произведение двух хордовых оценок превосходит cosh²D, когда
+μ ≠ 0. Точная M²/8 получается вместо этого через центрированную
+лемму Хёфдинга (`hoeffding_fin` ниже), применённую к d − μ
+(размах ≤ 2D, среднее ноль): каждый множитель ≤ e^{M²/8}, произведение
 ≤ e^{M²/4}, twoGap ≤ M²/8.
 -/
-/-- The sharp two-factor chord bound: factor 1. -/
+/-- Точная двухмножительная хордовая оценка: множитель 1. -/
 theorem chord_factor1 {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
     (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1) (hD : 0 < D)
     (hbd : ∀ v, abs (d v) ≤ D) :
@@ -616,7 +616,7 @@ theorem chord_factor1 {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
   rw [hdist, (chord_weighted p d D hsum).1, (chord_weighted p d D hsum).2] at hsumle
   exact hsumle
 
-/-- The sharp two-factor chord bound: factor 2 (negated d). -/
+/-- Точная двухмножительная хордовая оценка: множитель 2 (d с минусом). -/
 theorem chord_factor2 {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
     (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1) (hD : 0 < D)
     (hbd : ∀ v, abs (d v) ≤ D) :
@@ -637,35 +637,35 @@ theorem chord_factor2 {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
       show (-(∑ v, p v * d v) + D) = D - ∑ v, p v * d v from by ring] at h
   exact h
 
-/-- Merging two leaves whose logits differ by at most delta at
-every token increases the cross-entropy by at most delta²/4
-(the exact twoGap bound at half-deviation diameter M = delta). -/
+/-- Слияние двух листьев, логиты которых отличаются не более чем на delta в
+каждом токене, увеличивает кросс-энтропию не более чем на delta²/4
+(точная оценка twoGap при половинном диаметре отклонений M = delta). -/
 alias prune_certificate := _root_.Hagi.Ensemble.ce_gap_bounded
 
 section HoeffdingFin
 
 /-!
-### Hoeffding lemma, finite form
+### Лемма Хёфдинга, конечная форма
 
-The sharp `(b − a)²/8` half of the chord bound: for a finite
-weighted ensemble `w` on `V` with values `d v ∈ [a, b]` and exact
-weighted mean `∑ w v * d v = 0`, the weighted exponential
-sum obeys the centered Hoeffding (sub-Gaussian) bound for
-every `t`:
+Точная половина `(b − a)²/8` хордовой оценки: для конечного
+взвешенного ансамбля `w` на `V` со значениями `d v ∈ [a, b]` и точным
+взвешенным средним `∑ w v * d v = 0` взвешенная экспоненциальная
+сумма подчиняется центрированной оценке Хёфдинга (субгауссовской) для
+каждого `t`:
 
   ∑ v, w v * exp (t * d v) ≤ exp (t^2 * (b − a)^2 / 8).
 
-Bridged from the Mathlib measure-theoretic
-`hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero` via the
-`PMF.ofFintype` / `PMF.integral_eq_sum` machinery.
+Выведена из теоретико-мерной леммы Mathlib
+`hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero` через аппарат
+`PMF.ofFintype` / `PMF.integral_eq_sum`.
 -/
 
 variable {V : Type*} [Fintype V] [Nonempty V]
 
-/-- Finite Hoeffding lemma: for weights `w` (positive,
-summing to 1) and centered bounded values `d v ∈ [a, b]`
-(`∑ w v * d v = 0`), the weighted mgf is sub-Gaussian with
-the SHARP variance proxy `(b − a)²/4`:
+/-- Конечная лемма Хёфдинга: для весов `w` (положительные,
+сумма 1) и центрированных ограниченных значений `d v ∈ [a, b]`
+(`∑ w v * d v = 0`) взвешенный mgf субгауссов с
+ТОЧНОЙ прокси-дисперсией `(b − a)²/4`:
 
   ∑ v, w v * exp (t * d v) ≤ exp (t^2 * (b − a)^2 / 8). -/
 theorem hoeffding_fin (w d : V → ℝ) (a b : ℝ)
@@ -747,19 +747,19 @@ theorem hoeffding_fin (w d : V → ℝ) (a b : ℝ)
     _ = Real.exp (t ^ 2 * (b - a) ^ 2 / 8) := hkey
 
 /-!
-### The Hoeffding tail
+### Хвост Хёфдинга
 
-From the MGF bound (`hoeffding_fin`) to the actual tail
-event probability via the Chernoff method: for centered
-`d` (mean zero under weights `w`), `d v ∈ [a, b]`,
+От оценки MGF (`hoeffding_fin`) к вероятности реального хвостового
+события методом Чернова: для центрированного
+`d` (среднее ноль под весами `w`), `d v ∈ [a, b]`,
 
   ∑_{v : ε ≤ d v} w v  ≤  exp (−2ε²/(b−a)²),
 
-the classical Hoeffding tail. Route: on the up-set,
-`e^{tε} ≤ e^{t d v}` (t ≥ 0) gives
+классический хвост Хёфдинга. Маршрут: на верхнем множестве
+`e^{tε} ≤ e^{t d v}` (t ≥ 0) даёт
 `∑_s w ≤ e^{−tε}·Σ w e^{td} ≤ e^{t²(b−a)²/8 − tε}`,
-and the exponent is minimized exactly at `t = 4ε/(b−a)²`
-where it equals `−2ε²/(b−a)²`. -/
+и показатель минимизируется в точности при `t = 4ε/(b−a)²`,
+где он равен `−2ε²/(b−a)²`. -/
 theorem hoeffding_tail (w d : V → ℝ) (a b : ℝ)
     (hw : ∀ v, 0 ≤ w v) (hw1 : ∑ v, w v = 1)
     (hlt : a < b) (hbd : ∀ v, d v ∈ Set.Icc a b)
@@ -832,17 +832,17 @@ theorem hoeffding_tail (w d : V → ℝ) (a b : ℝ)
   exact le_of_eq (by ring)
 
 /-!
-### Union bound over a finite class
+### Объединение по конечному классу
 
-Uniform tail over a finite class of centered bounded
-functions — the finite-class uniform convergence kernel:
+Равномерный хвост по конечному классу центрированных ограниченных
+функций — ядро равномерной сходимости на конечном классе:
 
   ∑_{v : ∃ k, ε ≤ d k v} w v ≤ |K| · exp(−2ε²/(b−a)²).
 
-Route: pointwise indicator domination
+Маршрут: поточечное доминирование индикаторами
 (`if ∃k … then w v else 0 ≤ ∑_k if ε ≤ d k v then w v else 0`
-via `Finset.single_le_sum`), then `Finset.sum_comm` and the
-per-k bound `hoeffding_tail`. -/
+через `Finset.single_le_sum`), затем `Finset.sum_comm` и оценка
+на каждый k `hoeffding_tail`. -/
 variable {K : Type*} [Fintype K]
 
 theorem hoeffding_union_tail (w : V → ℝ) (d : K → V → ℝ)

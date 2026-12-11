@@ -4,114 +4,114 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 
 /-!
-# Description-length interpretability contract
+# Контракт интерпретируемости через длину описания
 
-Research: iWSP (arXiv 2611.18114) audits interpretability as a
-REBUILD bottleneck — a model counts as interpretable when a SHORT
-description (there: a text summary of at most a couple hundred
-words) lets an independent session REBUILD a model that preserves
-quality.  This module formalizes that idea inside the repository's
-compression theory as a description-length bound:
-interpretability certificate := EXISTENCE of a bounded-length
-description `d` whose rebuild `R d` stays within `ε` of the
-original model's quality, measured by the loss `ℓ` ONLY.
+Исследование: iWSP (arXiv 2611.18114) проверяет интерпретируемость как
+узкое место ВОССТАНОВЛЕНИЯ — модель считается интерпретируемой, когда
+КОРОТКОЕ описание (там: текстовое резюме не более пары сотен
+слов) позволяет независимой сессии ВОССТАНОВИТЬ модель, сохраняющую
+качество.  Модуль формализует эту идею внутри теории сжатия
+репозитория как оценку через длину описания:
+сертификат интерпретируемости := СУЩЕСТВОВАНИЕ описания
+ограниченной длины `d`, чьё восстановление `R d` остаётся в `ε` от
+качества исходной модели, измеряемого только loss `ℓ`.
 
-Three honest results:
+Три честных результата:
 
-* `rebuildable_of_compressible` (compression→rebuild bridge): if a
-  compressed model `M̃ = rebuild d` has a short description AND a
-  bounded parameter displacement `dist M̃ M ≤ δ`, then the rebuild
-  certificate holds with `ε_rebuild = lip * δ` DERIVED through the
-  Lipschitz transport binder — the same
-  per-step quantization penalty, now read as an interpretability
-  certificate instead of an optimization cost.
-  (Termination-style finite-counting arguments follow the
-  SelfEdit canon pattern: see `Hagi.Theory.SelfEditGate` in
-  `Hagi/Theory/SelfEdit.lean`.)* `exists_good_not_reachable` / `exists_not_rebuildable` (finite
-  counting bound, the interpretability-is-special negative result):
-  on a finite model class, budget-`B` descriptions over a finite
-  alphabet rebuild at most `card Sig ^ B` distinct models; when the
-  ε-good set is LARGER than that (premise — the honest finite
-  stand-in for "class entropy exceeds the budget"), some ε-good
-  model is the rebuild of NO budget-B description.  Pure
-  pigeonhole via `Fintype.card_le_of_injective`; NO Kolmogorov
-  claims (no Turing machines, no universality, no invariance).
-* `admission_margin_mono_descCost` (admission pointer): the
-  description budget enters an admission margin as a
-  memoryCost-like NONNEGATIVE resource cost, and charging it can
-  only SHRINK the margin — an abstract-margin lemma documented as
-  the pointer to the training-layer admission rule (layering: the
-  Theory layer does not import the Training layer).
+* `rebuildable_of_compressible` (мост сжатие→восстановление): если
+  сжатая модель `M̃ = rebuild d` имеет короткое описание И
+  ограниченное смещение параметров `dist M̃ M ≤ δ`, то сертификат
+  восстановления выполняется с `ε_rebuild = lip * δ`, ВЫВЕДЕННЫМ через
+  биндер липшицевого переноса — тот же
+  штраф за квантование на шаг, теперь читаемый как сертификат
+  интерпретируемости вместо стоимости оптимизации.
+  (Аргументы конечного подсчёта в стиле завершения следуют
+  канону SelfEdit: см. `Hagi.Theory.SelfEditGate` в
+  `Hagi/Theory/SelfEdit.lean`.)* `exists_good_not_reachable` / `exists_not_rebuildable` (конечная
+  оценка подсчётом, отрицательный результат об особости интерпретируемости):
+  на конечном классе моделей описания с бюджетом `B` над конечным
+  алфавитом восстанавливают не более `card Sig ^ B` разных моделей; когда
+  ε-хорошее множество БОЛЬШЕ этого (посылка — честная конечная
+  замена утверждения «энтропия класса превышает бюджет»), некоторая
+  ε-хорошая модель не является восстановлением НИКАКОГО описания с бюджетом B.  Чистый
+  принцип Дирихле через `Fintype.card_le_of_injective`; НИКАКИХ
+  колмогоровских утверждений (нет машин Тьюринга, универсальности, инвариантности).
+* `admission_margin_mono_descCost` (указатель на допуск): бюджет
+  описания входит в запас допуска как
+  НЕОТРИЦАТЕЛЬНАЯ стоимость ресурса вида memoryCost, и его учёт может
+  только СОКРАТИТЬ запас — лемма об абстрактном запасе, описанная как
+  указатель на правило допуска слоя обучения (слоистость: слой
+  Theory не импортирует слой Training).
 
-## Honest scope
+## Честная область действия
 
-- The description alphabet is an ABSTRACT finite type `Sig` for the
-  counting bound and an abstract type for the certificate; NO claim
-  that natural-language summaries are formal tokens of `Sig`.
-- Rebuild quality is measured by the loss `ℓ` ONLY — no semantic
-  or behavioral fidelity claim beyond `ℓ`.
-- The Lipschitz constant `lip` is a per-model PREMISE binder (the
- `transport` / `gridQ_energy_bound` pattern); the only proved
-  Lipschitz law repo-side is logit-level, a parameter-level `lip`
-  stays the consumer's to discharge.
-- The counting premise is a cardinality comparison; no entropy
-  language is formalized.
+- Алфавит описания — АБСТРАКТНЫЙ конечный тип `Sig` для
+  оценки подсчётом и абстрактный тип для сертификата; НЕТ утверждения,
+  что резюме на естественном языке — формальные токены `Sig`.
+- Качество восстановления измеряется только loss `ℓ` — никаких
+  утверждений о семантической или поведенческой точности сверх `ℓ`.
+- Константа Липшица `lip` — биндер ПОСЫЛКИ на модель (паттерн
+ `transport` / `gridQ_energy_bound`); единственный доказанный
+  в репозитории закон Липшица — на уровне логитов; `lip` на уровне
+  параметров остаётся закрыть потребителю.
+- Посылка подсчёта — сравнение мощностей; никакой язык энтропии
+  не формализован.
 -/
 
 set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.Interpretability
 
-/-! ## The rebuild carrier -/
+/-! ## Носитель восстановления -/
 
-/-- The rebuild system of a model space `Θ` with a quality
-loss, a symmetric pseudo-distance with a Lipschitz transport binder
-(the pattern: `loss a ≤ loss b + lip * dist a b`), an abstract
-description type with a description-length budget function, and a
-rebuild map from descriptions back to parameters. -/
+/-- Система восстановления для пространства моделей `Θ` с loss
+качества, симметричной псевдометрикой с биндером липшицевого переноса
+(паттерн: `loss a ≤ loss b + lip * dist a b`), абстрактным
+типом описания с функцией бюджета длины описания и отображением
+восстановления из описаний обратно в параметры. -/
 structure RebuildSystem (Θ : Type) where
-  /-- The quality loss on models (the ONLY quality measure). -/
+  /-- Loss качества на моделях (ЕДИНСТВЕННАЯ мера качества). -/
   loss : Θ → ℝ
-  /-- A symmetric pseudo-distance on parameter states. -/
+  /-- Симметричная псевдометрика на состояниях параметров. -/
   dist : Θ → Θ → ℝ
-  /-- The distance is symmetric. -/
+  /-- Метрика симметрична. -/
   dist_symm : ∀ a b : Θ, dist a b = dist b a
-  /-- The distance is nonnegative. -/
+  /-- Метрика неотрицательна. -/
   dist_nonneg : ∀ a b : Θ, 0 ≤ dist a b
-  /-- The per-model Lipschitz constant of the loss in `dist`
-  (premise binder, pattern). -/
+  /-- Константа Липшица loss по `dist` для каждой модели
+  (биндер посылки, паттерн). -/
   lip : ℝ
-  /-- The Lipschitz constant is nonnegative. -/
+  /-- Константа Липшица неотрицательна. -/
   lip_nonneg : 0 ≤ lip
-  /-- Lipschitz transport: the loss moves by at most
-  `lip * dist` (premise binder). -/
+  /-- Липшицев перенос: loss меняется не более чем на
+  `lip * dist` (биндер посылки). -/
   transport : ∀ a b : Θ, loss a ≤ loss b + lip * dist a b
-  /-- The abstract description type. -/
+  /-- Абстрактный тип описаний. -/
   desc : Type
-  /-- The description-length budget of a description. -/
+  /-- Бюджет длины описания для описания. -/
   descBudget : desc → ℕ
-  /-- The rebuild map from descriptions to parameters. -/
+  /-- Отображение восстановления из описаний в параметры. -/
   rebuild : desc → Θ
 
-/-- The interpretability CERTIFICATE (iWSP rebuild
-bottleneck): model `θ` is `(B, ε)`-rebuildable when SOME
-description `d` of budget at most `B` rebuilds a model whose loss
-is within `ε` of `loss θ`. -/
+/-- СЕРТИФИКАТ интерпретируемости (узкое место восстановления
+iWSP): модель `θ` `(B, ε)`-восстановима, когда НЕКОТОРОЕ
+описание `d` с бюджетом не более `B` восстанавливает модель, чей loss
+отличается от `loss θ` не более чем на `ε`. -/
 def Rebuildable {Θ : Type} (sys : RebuildSystem Θ) (B : ℕ) (ε : ℝ)
     (θ : Θ) : Prop :=
   ∃ d : sys.desc, sys.descBudget d ≤ B ∧
     sys.loss (sys.rebuild d) ≤ sys.loss θ + ε
 
-/-! ## (a) The compression→rebuild bridge -/
+/-! ## (a) Мост сжатие→восстановление -/
 
-/-- Bridge theorem: a COMPRESSIBLE model is REBUILDABLE.
-If the compressed model `M̃` has a short description
-(`descBudget d ≤ B`, `rebuild d = M̃`) and a bounded parameter
-displacement `dist M̃ M ≤ δ`, then the rebuild certificate holds
-with `ε_rebuild = lip * δ` — DERIVED through the Lipschitz
-transport, not assumed.  Reading: quantized/low-rank compressions
-(short encodings) ARE interpretability certificates up
-to one Lipschitz transport of the compression error. -/
+/-- Теорема моста: СЖИМАЕМАЯ модель ВОССТАНОВИМА.
+Если сжатая модель `M̃` имеет короткое описание
+(`descBudget d ≤ B`, `rebuild d = M̃`) и ограниченное смещение
+параметров `dist M̃ M ≤ δ`, то сертификат восстановления выполняется
+с `ε_rebuild = lip * δ` — ВЫВЕДЕННЫЙ через липшицев
+перенос, а не предположенный.  Чтение: квантованные/низкоранговые сжатия
+(короткие кодирования) ЯВЛЯЮТСЯ сертификатами интерпретируемости
+с точностью до одного липшицева переноса ошибки сжатия. -/
 theorem rebuildable_of_compressible {Θ : Type} (sys : RebuildSystem Θ)
     (M M' : Θ) (d : sys.desc) (δ : ℝ) (B : ℕ)
     (hdist : sys.dist M' M ≤ δ) (hdesc : sys.descBudget d ≤ B)
@@ -122,12 +122,12 @@ theorem rebuildable_of_compressible {Θ : Type} (sys : RebuildSystem Θ)
   have h := sys.transport M' M
   nlinarith [sys.lip_nonneg, hdist, sys.dist_nonneg M' M]
 
-/-! ## (b) The finite counting bound -/
+/-! ## (b) Конечная оценка подсчётом -/
 
-/-- The ε-good set of models within `ε` of `loss θ` — the finite
-subtype counted by the pigeonhole bound.  Kept as a def so the
-premise of the counting theorem is a plain cardinality
-comparison. -/
+/-- ε-хорошее множество моделей в `ε` от `loss θ` — конечный
+подтип, подсчитываемый оценкой Дирихле.  Оставлен как def, чтобы
+посылка теоремы подсчёта была простым сравнением
+мощностей. -/
 abbrev GoodSet {Θ : Type} (loss : Θ → ℝ) (θ : Θ) (ε : ℝ) :
     Type := {x : Θ // loss x ≤ loss θ + ε}
 
@@ -136,14 +136,14 @@ noncomputable instance {Θ : Type} [Fintype Θ] (loss : Θ → ℝ)
   @Subtype.fintype Θ (fun x => loss x ≤ loss θ + ε)
     (Classical.decPred _) inferInstance
 
-/-- Counting bound (honest finite pigeonhole): over a finite
-alphabet `Sig`, budget-`B` descriptions are `Fin B → Sig` and the
-rebuild map `R` reaches at most `card Sig ^ B` distinct models.
-If the ε-good set is LARGER (premise: the honest finite stand-in
-for "class entropy exceeds the budget"), then some ε-good model is
-the rebuild of NO budget-B description.  NO Kolmogorov claims —
-no Turing machines, no universality; this is pure cardinality
-arithmetic. -/
+/-- Оценка подсчётом (честный конечный принцип Дирихле): над конечным
+алфавитом `Sig` описания с бюджетом `B` — это `Fin B → Sig`, и
+отображение восстановления `R` достигает не более `card Sig ^ B` разных моделей.
+Если ε-хорошее множество БОЛЬШЕ (посылка: честная конечная замена
+утверждения «энтропия класса превышает бюджет»), то некоторая ε-хорошая
+модель — восстановление НИКАКОГО описания с бюджетом B.  НЕТ утверждений
+Колмогорова — нет машин Тьюринга, нет универсальности; это чистая
+арифметика мощностей. -/
 theorem exists_good_not_reachable {Θ Sig : Type} [Fintype Θ]
     [Fintype Sig] [Nonempty Sig] (loss : Θ → ℝ) (θ : Θ) (ε : ℝ)
     (B : ℕ) (R : (Fin B → Sig) → Θ)
@@ -168,12 +168,12 @@ theorem exists_good_not_reachable {Θ Sig : Type} [Fintype Θ]
     simp
   omega
 
-/-- Interpretability-is-special corollary: if EVERY model is
-ε-good (the good set is the whole class — e.g. all models within
-`ε` of the reference loss) and the class is larger than the
-description budget's reach, then some model has NO `(B, ε)`
-rebuild certificate at all: short-description interpretability is
-a SPECIAL property, not a generic one, on a finite class. -/
+/-- Следствие об особости интерпретируемости: если КАЖДАЯ модель
+ε-хорошая (хорошее множество — весь класс — напр. все модели в `ε`
+от референсного loss) и класс больше того, чего достигает бюджет
+описания, то у некоторой модели НЕТ сертификата восстановления
+`(B, ε)` вовсе: интерпретируемость через короткое описание на
+конечном классе — ОСОБОЕ свойство, а не типичное. -/
 theorem exists_not_rebuildable {Θ Sig : Type} [Fintype Θ]
     [Fintype Sig] [Nonempty Sig] (loss : Θ → ℝ) (θ : Θ) (ε : ℝ) (B : ℕ)
     (R : (Fin B → Sig) → Θ)
@@ -194,14 +194,14 @@ theorem exists_not_rebuildable {Θ Sig : Type} [Fintype Θ]
     exact hcard
   exact exists_good_not_reachable loss θ ε B R hcard'
 
-/-- Interpretability-is-special corollary, exact-rebuild
-form: with the budget-`B` description space `Fin B → Sig`, if the
-model class is larger than `card Sig ^ B` then some model is the
-rebuild of NO description — a short-description reconstruction of
-the FULL class is impossible by pigeonhole, so compact-description
-interpretability is a SPECIAL property, not a generic one.  (The
-loss-based `Rebuildable` negation would additionally need a
-quality-separation premise; stated here in the exact form.) -/
+/-- Следствие об особости интерпретируемости, форма точного
+восстановления: при пространстве описаний с бюджетом `B` `Fin B → Sig`, если
+класс моделей больше `card Sig ^ B`, то некоторая модель —
+восстановление НИКАКОГО описания — восстановление ВСЕГО класса
+через короткое описание невозможно по принципу Дирихле, поэтому
+интерпретируемость через компактное описание — ОСОБОЕ свойство.  (Для
+отрицания `Rebuildable` через loss дополнительно понадобилась бы
+посылка о разделении качества; здесь всё заявлено в точной форме.) -/
 theorem exists_not_exact_rebuildable {Θ Sig : Type} [Fintype Θ]
     [Fintype Sig] [Nonempty Sig] (loss : Θ → ℝ) (θ : Θ) (ε : ℝ) (B : ℕ)
     (R : (Fin B → Sig) → Θ)
@@ -211,24 +211,24 @@ theorem exists_not_exact_rebuildable {Θ Sig : Type} [Fintype Θ]
   obtain ⟨x, _, hx⟩ := exists_not_rebuildable loss θ ε B R hgood hcard
   exact ⟨x, hx⟩
 
-/-! ## (c) The admission pointer-lemma -/
+/-! ## (c) Лемма-указатель на допуск -/
 
-/-- pointer-lemma: the description budget enters an
-admission margin exactly like a memoryCost channel — as a
-NONNEGATIVE additive resource cost.  Charging it can only SHRINK
-the margin (`withDescCost_le`), so a positive margin WITH the
-description cost implies a positive margin WITHOUT it
-(`admission_margin_mono_descCost`): charging the budget never
-CREATES an admission.  Pointer (no import — layering): the
-training-layer admission rule composes this with its
-`admissionMargin` by instantiation `b := λ_I * B_desc`, the same
-role `λ_M * memoryCost` plays there. -/
+/-- Лемма-указатель: бюджет описания входит в запас допуска
+в точности как канал memoryCost — в виде
+НЕОТРИЦАТЕЛЬНОЙ аддитивной стоимости ресурса.  Его учёт может только
+СОКРАТИТЬ запас (`withDescCost_le`), поэтому положительный запас С учётом
+стоимости описания влечёт положительный запас БЕЗ неё
+(`admission_margin_mono_descCost`): учёт бюджета никогда
+не СОЗДАЁТ допуск.  Указатель (без импорта — слоистость):
+правило допуска слоя обучения композиционирует это с его
+`admissionMargin` подстановкой `b := λ_I * B_desc`, ту же роль,
+что `λ_M * memoryCost` играет там. -/
 theorem withDescCost_le (gain r c b : ℝ) (hb : 0 ≤ b) :
     gain - r - c - b ≤ gain - r - c := by nlinarith
 
-/-- See `withDescCost_le`: positivity transfers FROM the
-budget-charged margin TO the budget-free margin
-admission pointer in margin form. -/
+/-- См. `withDescCost_le`: положительность переносится ОТ запаса
+с учётом бюджета К запасу без бюджета
+— указатель на допуск в форме запаса. -/
 theorem admission_margin_mono_descCost (gain r c b : ℝ) (hb : 0 ≤ b)
     (h : 0 < gain - r - c - b) : 0 < gain - r - c := by nlinarith
 

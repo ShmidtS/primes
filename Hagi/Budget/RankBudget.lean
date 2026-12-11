@@ -8,43 +8,43 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# The rank budget: spectral waterfilling across tensors
+# Бюджет ранга: спектральное waterfilling по тензорам
 
-The synthesis (§20) prescribes the rank allocation across the
-leaf tensors (embedding, head, body LoRA factors) as a
-*waterfilling in the log domain*: each tensor j has an
-exponentially decaying spectral tail `E_j(r) ≈ c_j • exp(−κ_j • r)`
-(measurable on the LoRA-B spectra), and the optimal budget
-split follows the equalized-marginal condition — the exact
-analogue of `Hagi.Budget/WaterFilling` with the *bit* variable replaced by
-the *rank*.
+Синтез (§20) предписывает распределение ранга по листовым
+тензорам (embedding, head, факторы LoRA тела) как
+*waterfilling в логарифмической области*: у каждого тензора j
+есть экспоненциально затухающий спектральный хвост
+`E_j(r) ≈ c_j • exp(−κ_j • r)` (измеримо на спектрах LoRA-B),
+а оптимальное разбиение бюджета
+подчиняется условию выравнивания предельных величин — точный аналог
+`Hagi.Budget/WaterFilling`, где переменная *бит* заменена на *ранг*.
 
-**The model.** Tensor j, given r_j ranks, leaves a residual
-`E_j(r_j) = c_j • exp(−κ_j • r_j)` with `c_j > 0`, `κ_j > 0`
-(the exponential-tail hypothesis — to be *measured* on the
-LoRA spectra before the allocation is trusted). The cost of r_j
-ranks is `r_j • (m_j + n_j)` (the low-rank factor parameters).
+**Модель.** Тензор j, получив r_j рангов, оставляет остаток
+`E_j(r_j) = c_j • exp(−κ_j • r_j)`, где `c_j > 0`, `κ_j > 0`
+(гипотеза экспоненциального хвоста — её нужно *измерить* на спектрах
+LoRA, прежде чем доверять распределению). Стоимость r_j рангов равна
+`r_j • (m_j + n_j)` (параметры низкоранговых факторов).
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `rankResidual_equalized` — the equalized-marginal optimality
-  certificate: if the allocations `(r_j*)` equalize the
-  marginals `c_j κ_j exp(−κ_j r_j*) = λ` (per unit cost) and the
-  budget binds, then any other feasible allocation has a total
-  residual at least as large — the tangent-bound argument of
-  `WaterFilling` transported to the rank domain (the exponential
-  convexity gives the same one-sided inequality).
-* rankResidual_allocation — the explicit form: at the
-  equalized point, `r_j* = (log c_j − log(λ (m_j + n_j)))/κ_j` —
-  the ranks grow *logarithmically* in the tail scale c_j and
-  *inversely* in the decay rate κ_j: tensors with slow-decaying
-  spectra (large c_j, small κ_j) get the ranks, tensors with
-  fast-decaying spectra saturate early. The active set
-  (tensors with r_j* > 0) is `c_j > λ (m_j + n_j)`.
+* `rankResidual_equalized` — сертификат оптимальности по выравниванию
+  предельных величин: если распределения `(r_j*)` выравнивают
+  предельные величины `c_j κ_j exp(−κ_j r_j*) = λ` (на единицу
+  стоимости) и бюджет связывающий, то любое другое допустимое
+  распределение даёт суммарный остаток не меньший — аргумент
+  касательной оценки из `WaterFilling`, перенесённый на область рангов
+  (выпуклость экспоненты даёт то же одностороннее неравенство).
+* rankResidual_allocation — явная форма: в точке выравнивания
+  `r_j* = (log c_j − log(λ (m_j + n_j)))/κ_j` — ранги растут
+  *логарифмически* по масштабу хвоста c_j и *обратно пропорционально*
+  скорости затухания κ_j: ранги достаются тензорам с медленно
+  затухающими спектрами (большое c_j, малое κ_j), а тензоры с быстро
+  затухающими спектрами насыщаются рано. Активное множество
+  (тензоры с r_j* > 0) — это `c_j > λ (m_j + n_j)`.
 
-**Prescription**: measure `(c_j, κ_j)` per tensor — the
-exponential-tail hypothesis is an *input assumption*; the optimal
-rank is the closed form above with λ from the budget constraint.
+**Предписание**: измерить `(c_j, κ_j)` для каждого тензора — гипотеза
+экспоненциального хвоста есть *входное предположение*; оптимальный
+ранг — приведённая замкнутая форма с λ из ограничения бюджета.
 -/
 
 open Finset
@@ -55,18 +55,18 @@ section RankBudget
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The residual of tensor j at rank r: exponential tail. -/
+/-- Остаток тензора j при ранге r: экспоненциальный хвост. -/
 noncomputable def rankResidual (c κ r : ℝ) : ℝ := c * Real.exp (-κ * r)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The equalized-marginal optimality (the tangent bound,
-rank domain).** If the candidate allocations `(r*)` equalize the
-per-unit-cost marginals `c_j κ_j exp(−κ_j r*_j) = λ • (m_j+n_j)`
-and the budget binds, then any feasible allocation has a total
-residual at least that of `r*` — the same exponential tangent
-argument as `waterfilling_bound`, with the *rank* in
-place of the bits and the per-tensor cost weights. -/
+/-- **Оптимальность по выравниванию предельных величин (оценка
+касательной, область рангов).** Если распределения-кандидаты `(r*)`
+выравнивают предельные величины на единицу стоимости
+`c_j κ_j exp(−κ_j r*_j) = λ • (m_j+n_j)` и бюджет связывающий, то любое
+допустимое распределение даёт суммарный остаток не меньше, чем `r*` —
+тот же аргумент экспоненциальной касательной, что в `waterfilling_bound`,
+с *рангом* вместо битов и весами стоимости по тензорам. -/
 theorem rankResidual_equalized
     (c κ m n : ι → ℝ) (rstar r : ι → ℝ) (lam : ℝ)
     (hc : ∀ j, 0 < c j) (_hk : ∀ j, 0 < κ j)
@@ -153,20 +153,20 @@ theorem rankResidual_equalized
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The explicit allocation (the closed form).**
+/-- **Явное распределение (замкнутая форма).**
 
-At the equalized point, the optimal rank of tensor j is
+В точке выравнивания оптимальный ранг тензора j равен
 
 `r_j* = [κ_j⁻¹ · log(c_j·κ_j / (λ (m_j + n_j)))]₊` —
 
-with the tail scale MULTIPLIED by the decay rate in the
-numerator (the marginal of E = c·e^{−κr} is c·κ·e^{−κr}; the
-equalization c_j κ_j e^{−κ_j r} = λ (m_j+n_j) gives the
-closed form) and the positive part max(0, ·) — the ACTIVE
-SET `c_j·κ_j > λ (m_j + n_j)` (the inactive tensors get
-r_j* = 0). The
-identity here is the log-form rewrite used to compute it
-from the measured spectra. -/
+при этом масштаб хвоста УМНОЖАЕТСЯ на скорость затухания в числителе
+(предельная величина E = c·e^{−κr} равна c·κ·e^{−κr}; выравнивание
+c_j κ_j e^{−κ_j r} = λ (m_j+n_j) даёт замкнутую форму) и берётся
+положительная часть max(0, ·) — АКТИВНОЕ МНОЖЕСТВО
+`c_j·κ_j > λ (m_j + n_j)` (неактивные тензоры получают
+r_j* = 0). Тождество здесь — это переписывание в логарифмической
+форме, используемое для его вычисления
+по измеренным спектрам. -/
 theorem rankResidual_allocation
     (c κ : ι → ℝ) (lam L : ℝ)
     (hc : ∀ j, 0 < c j) (hk : ∀ j, 0 < κ j)

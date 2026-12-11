@@ -13,60 +13,60 @@ MemoryCapacity (ёмкость памяти), RoutingCapacity (ёмкость
 -/
 
 /-!
-# MemoryCapacity — the memory/precision floor (openai/math 140, HAGI form)
+# MemoryCapacity — пол памяти/точности (форма HAGI, openai/math 140)
 
-The information-theoretic floor of the persistent state: how
-many bits of memory are NEEDED to preserve a capability up to
-precision ε. Inspired by the openai/math result 140 family
-(memory–sample lower bounds for noiseless regression), stated
-here in the finite, self-contained HAGI vocabulary (no
-measure theory): the COUNTING core that every such bound
+Информационно-теоретический пол постоянного состояния: сколько
+бит памяти НЕОБХОДИМО, чтобы сохранить способность с точностью ε.
+Вдохновлено семейством результатов 140 openai/math
+(нижние оценки «память–выборка» для бесшумной регрессии),
+сформулировано здесь в конечном самодостаточном словаре HAGI (без
+теории меры): СЧЁТНОЕ ядро, общее для всех таких оценок.
 shares.
 
-The model: a persistent state is a function m: Task → State
-(an encoding of each task's required content); a decoder reads
-the state and produces an answer. If the answer space contains
-K answers that are pairwise 2ε-separated (in the sense that no
-single answer is ε-good for two different tasks), then any
-state space of size < K admits a task whose answer misses by
-more than ε — the memory must be able to hold at least
-log₂ K bits:
+Модель: постоянное состояние — это функция m: Task → State
+(кодировка требуемого содержания каждого задания); декодер читает
+состояние и выдаёт ответ. Если пространство ответов содержит
+K ответов, попарно 2ε-разделённых (в смысле: ни один ответ не
+является ε-хорошим для двух разных заданий), то любое
+пространство состояний размера < K допускает задание, чей ответ
+отличается более чем на ε — память должна вмещать не менее
+log₂ K бит:
 
   M_min(ε, K) = log₂ K.
 
-Main results:
-* `separated_needs_capacity`: K pairwise 2ε-separated tasks
-  cannot all be answered within ε from a state space of size
-  < K (the counting floor);
-* `bits_floor`: the information form — the retained mutual
-  information (in bits) is at most log₂ |State|: I(task; state)
-  ≤ log₂ |State| for deterministic encodings;
-* capabilityPerBit: the HAGI objective — useful capability
-  per persistent bit is bounded by the encoding quality per
-  state; the controller maximizes ΔI_task/(ΔT·ΔBits) exactly
-  when it maximizes capability growth per resource.
+Основные результаты:
+* `separated_needs_capacity`: K попарно 2ε-разделённых заданий
+  нельзя все ответить в пределах ε из пространства состояний размера
+  < K (счётный пол);
+* `bits_floor`: информационная форма — сохранённая взаимная
+  информация (в битах) не превосходит log₂ |State|: I(task; state)
+  ≤ log₂ |State| для детерминированных кодировок;
+* capabilityPerBit: цель HAGI — полезная способность на
+  постоянный бит ограничена качеством кодировки на одно
+  состояние; контроллер максимизирует ΔI_task/(ΔT·ΔBits) ровно
+  тогда, когда максимизирует рост способности на ресурс.
 -/
 
 namespace Hagi.Information
 
 open Finset
 
-/-! ### The counting floor -/
+/-! ### Счётный пол -/
 
-/-- A family of tasks is separated w.r.t. `good` if no single
-answer is good for two distinct tasks (recovering one rules
-out the other). The ε-precision lives in the choice of `good`
-(ε-good answers), not in this predicate. -/
+/-- Семейство заданий разделено относительно `good`, если ни один
+ответ не является хорошим для двух разных заданий (восстановление
+одного исключает другое). Точность ε живёт в выборе `good`
+(ε-хорошие ответы), а не в этом предикате. -/
 def SepSeparated {A : Type} (good : A → A → Prop)
     (tasks : Finset A) : Prop :=
   ∀ x ∈ tasks, ∀ y ∈ tasks, x ≠ y →
     ∀ a : A, good a x → ¬ good a y
 
-/-- **The counting floor**: K pairwise separated tasks need a
-state space of at least K states — any decoder from a smaller
-state space misses some task by more than ε. THE memory/
-precision trade-off in its finite core: half-precision memory
-halves the distinguishable capability space. -/
+/-- **Счётный пол**: K попарно разделённых заданий требуют
+пространства состояний не менее чем из K состояний — любой декодер
+из меньшего пространства промахивается по некоторому заданию более,
+чем на ε. Сам компромисс память/точность в конечном ядре: память
+половинной точности вдвое уменьшает различимое пространство способностей. -/
 theorem separated_needs_capacity {A S : Type} [Fintype S] [DecidableEq S]
     (good : A → A → Prop)
     (tasks : Finset A) (hsep : SepSeparated good tasks)
@@ -99,12 +99,12 @@ theorem separated_needs_capacity {A S : Type} [Fintype S] [DecidableEq S]
   rw [himg, Finset.card_univ] at hle
   exact hle
 
-/-! ### The information form -/
+/-! ### Информационная форма -/
 
-/-- **The bits floor, nonneg form**: the log₂-capacity of a
-state space is nonnegative for any nonempty state space —
-the trivial anchor of the counting bound (see
-separated_needs_capacity for the contentful direction). -/
+/-- **Пол по битам, неотрицательная форма**: ёмкость log₂
+пространства состояний неотрицательна для любого непустого
+пространства состояний — тривиальный якорь счётной оценки (см.
+separated_needs_capacity для содержательного направления). -/
 theorem bits_floor {S : Type} [Fintype S] [Nonempty S] :
     0 ≤ Real.logb 2 (Fintype.card S) := by
   apply Real.logb_nonneg
@@ -114,47 +114,47 @@ theorem bits_floor {S : Type} [Fintype S] [Nonempty S] :
 end Hagi.Information
 
 /-!
-# InformationRetention — compression never creates information
+# InformationRetention — сжатие не создаёт информацию
 
-The data-processing core of the openai/math result 119 family
-(independent noise contracts information), stated in the HAGI
-finite vocabulary: a QUANTIZER/ROUTER is a deterministic
-post-processing of the weights; the information the downstream
-model can hold about the task is capped by what the COMPRESSED
-representation retains — never more.
+Ядро обработки данных семейства результатов 119 openai/math
+(независимый шум контрактирует информацию), сформулированное в
+конечном словаре HAGI: КВАНТИЗАТОР/РОУТЕР — это детерминированная
+пост-обработка весов; информация, которую нижестоящая модель может
+нести о задании, ограничена тем, что сохраняет СЖАТОЕ
+представление — никогда не больше.
 
-Main results:
-* `no_free_recovery`: a compressed representation cannot
-  answer a task that no compressed state answers — no decoder
-  manufactures information (the data-processing principle);
-* `quantized_separation_needs_range`: if a K-task 2ε-separated
-  family is fully served through a compressed pipeline, the
-  compressed range has at least K states — quantization
-  quality costs range size, exactly (MemoryCapacity applied
-  through the pipeline).
+Основные результаты:
+* `no_free_recovery`: сжатое представление не может ответить на
+  задание, на которое не отвечает ни одно сжатое состояние — ни один
+  декодер не производит информацию (принцип обработки данных);
+* `quantized_separation_needs_range`: если семейство из K заданий,
+  2ε-разделённое, полностью обслуживается через сжатый
+  конвейер, сжатый диапазон содержит не менее K состояний —
+  качество квантования в точности оплачивается размером диапазона
+  (MemoryCapacity, применённый через конвейер).
 -/
 
 namespace Hagi.Information
 
 open Finset
 
-/-- **No free recovery** (the data-processing principle, finite
-form): any answer the compressed pipeline gives was already an
-answer of some compressed state — decoders do not create
-information. -/
+/-- **Нет бесплатного восстановления** (принцип обработки данных,
+конечная форма): любой ответ, данный сжатым конвейером, уже был
+ответом некоторого сжатого состояния — декодеры не создают
+информацию. -/
 theorem no_free_recovery {A Q : Type} (encode : A → Q)
     (decode : Q → A) (good : A → A → Prop) (w : A)
     (h : good (decode (encode w)) w) :
     ∃ q : Q, good (decode q) w :=
   ⟨encode w, h⟩
 
-/-- **Quantized separation needs range**: a 2ε-separated task
-family of size K served ε-well through a deterministic
-compress-then-decode pipeline forces the compressed range to
-carry at least K states. Combined with
-separated_needs_capacity this says: the quantization range is
-the capability currency — the pipeline cannot preserve more
-separated capabilities than it has compressed states. -/
+/-- **Квантованное разделение требует диапазона**: семейство заданий
+размера K, 2ε-разделённое и обслуживаемое с точностью ε через
+детерминированный конвейер «сжать-затем-декодировать», заставляет
+сжатый диапазон нести не менее K состояний. Вместе с
+separated_needs_capacity это значит: диапазон квантования —
+валюта способностей — конвейер не может сохранить больше
+разделённых способностей, чем у него сжатых состояний. -/
 theorem quantized_separation_needs_range
     {A Q : Type} [Fintype Q] [DecidableEq Q]
     (good : A → A → Prop)
@@ -172,41 +172,41 @@ theorem quantized_separation_needs_range
 end Hagi.Information
 
 /-!
-# RepresentationRate — the information density of a representation
+# RepresentationRate — информационная плотность представления
 
-The entropy-rate/contraction analogy of openai/math result 148
-(dim μ = min{1, h/χ}: the surviving dimension is the injection
-rate over the contraction rate), lifted to HAGI as an exact
-finite statement about representations:
+Аналогия энтропийной скорости/сжатия результата 148 openai/math
+(dim μ = min{1, h/χ}: выживающая размерность — это скорость
+инжекции над скоростью сжатия), поднятая до HAGI как точное
+конечное утверждение о представлениях:
 
-  ρ_info:= retained information / representation bits.
+  ρ_info := сохранённая информация / биты представления.
 
-Three regimes (proved as a total trichotomy):
+Три режима (доказаны как полная трихотомия):
 
-* ρ_info = 1 — the representation is SATURATED: every bit
-  carries one bit of retained information (a perfect code;
-  MemoryCapacity's counting floor is tight);
-* 0 < ρ_info < 1 — the GROWTH regime: slack exists, a strictly
-  better packing is possible in principle;
-* ρ_info = 0 — the DEGENERATE regime: retained information is
-  zero (or bits infinite): no capability survives.
+* ρ_info = 1 — представление НАСЫЩЕНО: каждый бит несёт один бит
+  сохранённой информации (совершенный код; счётный пол
+  MemoryCapacity точен);
+* 0 < ρ_info < 1 — режим РОСТА: есть запас, в принципе возможно
+  строго лучшее упаковывание;
+* ρ_info = 0 — ВЫРОЖДЕННЫЙ режим: сохранённая информация равна
+  нулю (или биты бесконечны): ни одна способность не выживает.
 
-Exact finite algebra: only the ratio structure is used, no
-claim about the dynamics themselves.
+Точная конечная алгебра: используется только структура отношения,
+никаких утверждений о самой динамике не делается.
 -/
 
 namespace Hagi.Information
 
 open Finset
 
-/-- Information density of a representation: retained
-information (in bits, a real ≥ 0) per representation bit. -/
+/-- Информационная плотность представления: сохранённая информация
+(в битах, вещественное число ≥ 0) на бит представления. -/
 noncomputable def repRate (retained bits : ℝ) : ℝ := retained / bits
 
-/-- The three regimes of ρ_info UNDER THE COUNTING CAP
-retained ≤ bits (MemoryCapacity: information cannot exceed
-the bits that carry it): every representation is saturated,
-or in the growth regime, or degenerate — a total trichotomy. -/
+/-- Три режима ρ_info ПОД СЧЁТНЫМ ОГРАНИЧЕНИЕМ
+retained ≤ bits (MemoryCapacity: информация не может превышать
+биты, которые её несут): каждое представление насыщено, или
+в режиме роста, или вырождено — полная трихотомия. -/
 theorem repRate_trichotomy (retained bits : ℝ) (hbits : 0 < bits)
     (hret : 0 ≤ retained) (hcap : retained ≤ bits) :
     repRate retained bits = 1 ∨
@@ -227,31 +227,31 @@ theorem repRate_trichotomy (retained bits : ℝ) (hbits : 0 < bits)
 end Hagi.Information
 
 /-!
-# RoutingCapacity — the router is a bounded information channel
+# RoutingCapacity — роутер есть ограниченный информационный канал
 
-The router-as-channel view (the HAGI reading of the 119 core):
-routing (top-k, quantized gates) is a DETERMINISTIC compression
-of the input; the capabilities it can serve downstream are
-capped by its ROUTE COUNT, and the routes are capped by the
-routing-state BITS: exponential form of the counting floor.
+Взгляд на роутер как на канал (прочтение ядра 119 в HAGI):
+маршрутизация (top-k, квантованные гейты) — это ДЕТЕРМИНИРОВАННОЕ
+сжатие входа; способности, которые она может обслуживать ниже по
+потоку, ограничены её ЧИСЛОМ МАРШРУТОВ, а маршруты ограничены
+БИТАМИ состояния маршрутизации: экспоненциальная форма счётного пола.
 
-Main results:
+Основные результаты:
 
-* `router_capacity_bound`: K pairwise-separated task families
-  served ε-well through such a router force K ≤ 2^B — the
-  routing state must hold log₂ K bits: the top-k/quantization
-  budget is a CAPABILITY budget, not an engineering choice.
--/
+* `router_capacity_bound`: семейства заданий, попарно
+  разделённые, в количестве K, обслуживаемые с точностью ε через
+  такой роутер, вынуждают K ≤ 2^B — состояние маршрутизации должно
+  содержать log₂ K бит: бюджет top-k/квантования — это бюджет
+  СПОСОБНОСТИ, а не инженерный выбор. -/
 
 namespace Hagi.Information
 
 open Finset
 
-/-- **The router capacity bound**: if K pairwise 2ε-separated
-task families are each served ε-well through a deterministic
-router with B bits of state (at most 2^B routes), then
-K ≤ 2^B: preserving K separated capabilities requires
-log₂ K routing bits. -/
+/-- **Оценка ёмкости роутера**: если K попарно 2ε-разделённых
+семейств заданий каждое обслуживается с точностью ε через
+детерминированный роутер с B битами состояния (не более 2^B
+маршрутов), то K ≤ 2^B: сохранение K разделённых способностей
+требует log₂ K бит маршрутизации. -/
 theorem router_capacity_bound {A Q : Type} [Fintype Q]
     [DecidableEq Q] (good : A → A → Prop)
     (tasks : Finset A) (hsep : SepSeparated good tasks)
@@ -267,30 +267,30 @@ theorem router_capacity_bound {A Q : Type} [Fintype Q]
 end Hagi.Information
 
 /-!
-# GainRecoverability — disagreement is EXTRACTABLE, not just present
+# GainRecoverability — несогласие ИЗВЛЕКАЕМО, а не просто присутствует
 
-The ProjectionMoments-inspired brick (openai/math 140 branch):
-positive deviation energy does not merely EXIST — it is
-RECOVERABLE by a linear readout. This closes the conceptual
-gap between `devEnergy > 0` (MergeCancellation: the pool
-carries diversity) and `G > 0` (GainOperator: the diversity
-can be converted): between them stands the question whether a
-readout exists that extracts nonzero signal. Here it always
-does: the deviation directions themselves are such readouts.
+Кирпич в духе ProjectionMoments (ветка 140 openai/math):
+положительная энергия отклонения не просто СУЩЕСТВУЕТ — она
+ИЗВЛЕКАЕМА линейным считыванием. Это закрывает концептуальный
+разрыв между `devEnergy > 0` (MergeCancellation: пул несёт
+разнообразие) и `G > 0` (GainOperator: разнообразие можно
+превратить в выигрыш): между ними стоит вопрос, существует ли
+считывание, извлекающее ненулевой сигнал. Здесь оно существует
+всегда: сами направления отклонения — такие считывания.
 
-Main results (finite Euclidean vocabulary of DustAlign):
+Основные результаты (конечный евклидов словарь DustAlign):
 
-* `devEnergyF_pos_iff`: total deviation energy is positive
-  iff some expert deviates — the existence form;
-* `recoverable_avg`: if total deviation energy E > 0 then SOME
-  deviation carries at least E/N of it (pigeonhole: the best
-  expert is never below the average) — the extractability
-  lower bound on what the readout pool has to work with;
-* `devSignal_self`: a nonzero deviation has strictly positive
-  self-signal d ⬝ᵥ d > 0 — the linear readout ⟨d, ·⟩ extracts
-  the deviation: recoverable signal is REAL, not a norm
-  artifact.
--/
+* `devEnergyF_pos_iff`: суммарная энергия отклонения положительна
+  ровно тогда, когда некоторый эксперт отклоняется — форма существования;
+* `recoverable_avg`: если суммарная энергия отклонения E > 0, то
+  НЕКОТОРОЕ отклонение несёт не менее E/N от неё (принцип
+  Дирихле: лучший эксперт никогда не ниже среднего) — нижняя
+  оценка извлекаемости того, с чем работает пул считываний;
+* `devSignal_self`: ненулевое отклонение имеет строго
+  положительный собственный сигнал d ⬝ᵥ d > 0 — линейное
+  считывание ⟨d, ·⟩ извлекает отклонение:
+  извлекаемый сигнал РЕАЛЕН, а не артефакт
+  нормы. -/
 
 namespace Hagi.Information
 
@@ -298,9 +298,9 @@ open Finset
 
 variable {N d : ℕ}
 
-/-- Total deviation energy of an expert pool (finite form of
-the GainOperator `devEnergy`, in the Dust Euclidean
-vocabulary). -/
+/-- Суммарная энергия отклонения пула экспертов (конечная форма
+`devEnergy` из GainOperator, в евклидовом словаре
+Dust). -/
 def devEnergyF (dev : Fin N → Fin d → ℝ) : ℝ :=
   ∑ k, dev k ⬝ᵥ dev k
 
@@ -309,8 +309,8 @@ private theorem dotSelf_nonneg {d : ℕ} (v : Fin d → ℝ) :
   simp only [dotProduct]
   exact sum_nonneg (fun i _ => mul_self_nonneg (v i))
 
-/-- **Existence form**: total deviation energy is positive iff
-some expert deviates. -/
+/-- **Форма существования**: суммарная энергия отклонения положительна
+ровно тогда, когда некоторый эксперт отклоняется. -/
 theorem devEnergyF_pos_iff (dev : Fin N → Fin d → ℝ) :
     0 < devEnergyF dev ↔ ∃ k : Fin N, dev k ≠ 0 := by
   constructor
@@ -329,10 +329,10 @@ theorem devEnergyF_pos_iff (dev : Fin N → Fin d → ℝ) :
       hk (dotProduct_self_eq_zero.mp he)
     exact lt_of_le_of_ne (dotSelf_nonneg (dev k)) hz.symm
 
-/-- **The pigeonhole extractability bound**: if the total
-deviation energy E is positive, some single deviation carries
-at least E/N of it — the readout pool never has to work below
-the average. -/
+/-- **Оценка извлекаемости по принципу Дирихле**: если суммарная
+энергия отклонения E положительна, некоторое одно отклонение несёт
+не менее E/N от неё — пулу считываний никогда не приходится работать
+ниже среднего. -/
 theorem recoverable_avg (dev : Fin N → Fin d → ℝ)
     (hN : 0 < N) (h : 0 < devEnergyF dev) :
     ∃ k : Fin N, devEnergyF dev / N ≤ dev k ⬝ᵥ dev k := by
@@ -351,10 +351,10 @@ theorem recoverable_avg (dev : Fin N → Fin d → ℝ)
   rw [hconst] at hsum
   exact lt_irrefl _ hsum
 
-/-- **Self-signal**: a nonzero deviation has strictly positive
-self-signal — the linear readout ⟨d, ·⟩ extracts d with
-strength ‖d‖²: disagreement is not only present but linearly
-readable. -/
+/-- **Собственный сигнал**: ненулевое отклонение имеет строго
+положительный собственный сигнал — линейное считывание ⟨d, ·⟩
+извлекает d с силой ‖d‖²: несогласие не просто присутствует, но и
+линейно считываемо. -/
 theorem devSignal_self {d : ℕ} (v : Fin d → ℝ) (hv : v ≠ 0) :
     0 < v ⬝ᵥ v := by
   have hz : v ⬝ᵥ v ≠ 0 := fun he => hv (dotProduct_self_eq_zero.mp he)

@@ -8,35 +8,35 @@ set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
-# Packing variants table for the Venn lattice matrix
+# Таблица вариантов упаковки для матрицы решётки Венна
 
-The sixteen Venn masks
-of `Hagi.Data.BoolVenn` form a `16 × 4` matrix of `{0,1}` entries —
-sixty-four ternary symbols at level one (`vennTritRow`, middle /
-positive branches of the existing `ternaryValueEncode`).  This module
-counts the byte cost of the existing fixed-width codecs over that
-matrix:
+Шестнадцать масок Венна
+из `Hagi.Data.BoolVenn` образуют матрицу `16 × 4` из элементов `{0,1}` —
+шестьдесят четыре троичных символа на первом уровне (`vennTritRow`, средняя /
+положительная ветки существующего `ternaryValueEncode`).  Этот модуль
+подсчитывает стоимость в байтах существующих кодеков фиксированной ширины
+по этой матрице:
 
-* flat — five-symbol `ternaryByteBlock` blocks: `tritsBytes` counts
-  `⌈n / 5⌉` blocks, so the whole matrix takes `13` bytes
-  (`flatVennBytes`), tight from below: twelve uniform bytes cannot
-  carry sixty-four ternary symbols (`flatVenn_twelve_byte_impossible`);
-* per-row — each row padded to a five-symbol word and encoded by the
-  ACTUAL codec: `rowByte` is injective and its image has exactly `16`
-  distinct bytes (`rowByte_injective`, `rowBytes_card`);
-* dyadic per-block scale — each five-symbol block plus its own
-  `DyadicScaleCode` in the sixteen-bit `dyadicBlock`: `26` bytes
+* плоская — блоки по пять символов `ternaryByteBlock`: `tritsBytes` считает
+  `⌈n / 5⌉` блоков, так что вся матрица занимает `13` байт
+  (`flatVennBytes`), точная оценка снизу: двенадцать одинаковых байт не могут
+  нести шестьдесят четыре троичных символа (`flatVenn_twelve_byte_impossible`);
+* построчно — каждая строка дополнена до пятибуквенного слова и кодируется
+  ФАКТИЧЕСКИМ кодеком: `rowByte` инъективен, и его образ содержит ровно `16`
+  различных байт (`rowByte_injective`, `rowBytes_card`);
+* диадическая шкала на блок — каждый пятибуквенный блок плюс его собственный
+  `DyadicScaleCode` в шестнадцатибитном `dyadicBlock`: `26` байт
   (`dyadicVennBytes`);
-* shared scale — one scale byte for the whole matrix (`scaleCode_byte`)
-  plus the flat payload: `14` bytes (`sharedScaleVennBytes`).
+* общая шкала — один байт шкалы на всю матрицу (`scaleCode_byte`)
+  плюс плоская полезная нагрузка: `14` байт (`sharedScaleVennBytes`).
 
-Boundary: these are fixed-width byte counts for
-the named codec variants only.  The flat and dyadic counts are the
-abstract block-count formula at the concrete matrix size — the full
-sixty-four-symbol stream encoder is not instantiated here — while the
-per-row variant is instantiated on all sixteen masks.  Nothing here
-is a statement about entropy, universal compression, or the layout
-behavior of any runtime.
+Граница: это подсчёты байт фиксированной ширины только
+для названных вариантов кодека.  Плоский и диадический подсчёты — это
+абстрактная формула числа блоков на конкретном размере матрицы — полный
+кодировщик потока из шестидесяти четырёх символов здесь не инстанцирован —
+а построчный вариант инстанцирован на всех шестнадцати масках.  Здесь
+нет никаких утверждений об энтропии, универсальном сжатии или поведении
+макета какого-либо рантайма.
 -/
 
 namespace Hagi.Runtime

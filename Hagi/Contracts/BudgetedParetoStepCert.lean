@@ -2,12 +2,12 @@ import Hagi.Contracts.BatchCEBudgetGuard
 import Hagi.Contracts.BatchCEBudgetPareto
 
 /-!
-# Budgeted Pareto step certificate
+# Сертификат бюджетированного шага Парето
 
-Lifts the strict arithmetic-mean batch CE safe-step certificate to a
-genuinely admitted guarded budgeted Pareto successor `StepCert`: floor,
-risk limit and budget come from the exact `trainStep` bookkeeping, the
-descent is derived, not assigned.
+Поднимает строгий сертификат безопасного шага среднего арифметического батчевого CE
+до подлинно допущенного охраняемого бюджетированного преемника Парето `StepCert`:
+пол, лимит риска и бюджет берутся из точного учёта `trainStep`, а спуск
+выводится, а не назначается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -22,10 +22,10 @@ open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Lift the existing strict arithmetic-mean CE certificate to a genuinely
-admitted guarded budgeted Pareto successor. The full guard premise excludes
-its rejected full-state holds; positive range proves a nonempty batch,
-hence supplies vocabulary nonempty through the supplied labels. -/
+/-- Поднимает существующий строгий сертификат CE среднего арифметического до
+подлинно допущенного охраняемого бюджетированного преемника Парето. Полная посылка
+гейта исключает его отвергнутые удержания полного состояния; положительный диапазон
+доказывает непустоту батча, а значит даёт непустоту словаря через заданные метки. -/
 noncomputable def budgetedParetoStepCert
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

@@ -7,32 +7,32 @@ import Hagi.System.GrowthState
 import Hagi.Step.ProjectionDescent
 import Mathlib.Tactic
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# the quantization-to-energy bridge
+# Мост «квантование → энергия»
 
-Missing edge (found by an audit): MacroCycle's
-compress stage assumed an abstract dnorm ≤ 1/2 without
-grounding in the real ternary pipeline. This module chains:
+Недостающее ребро (найдено аудитом): стадия compress цикла MacroCycle
+предполагала абстрактное dnorm ≤ 1/2 без
+обоснования в реальном тернарном пайплайне. Модуль сцепляет:
 
-  pointwise ternary residue (tern_distortion_round, s/2)
-  → Euclidean residual norm (quant_residual_norm: √n·s/2)
-  → energy cost (quant_energy_bridge: ΔE ≤ κ·√n·s/2 under
-    the h_emp_ Lipschitz constant of the energy in the
-    weight norm)
+  поточечный тернарный остаток (tern_distortion_round, s/2)
+  → евклидова норма остатка (quant_residual_norm: √n·s/2)
+  → стоимость энергии (quant_energy_bridge: ΔE ≤ κ·√n·s/2 при
+    константе Липшица h_emp_ энергии по норме
+    весов)
 
-MacroCycle's compress hypothesis is now architecture-level.
+Гипотеза compress цикла MacroCycle теперь имеет архитектурный уровень.
 -/
 
 open Finset Real
 
 namespace Hagi.Energy
 
-/-- **The ternary residual norm bound** (audit bridge #4,
-step 1): if every weight's ternary rounding residue is at
-most s/2 in absolute value (tern_distortion_round scaled to
-the grid step s), the Euclidean residual norm over n weights
-is at most sqrt(n)·s/2. -/
+/-- **Оценка нормы тернарного остатка** (мост аудита #4,
+шаг 1): если тернарный остаток округления каждого веса не превосходит
+s/2 по модулю (tern_distortion_round, масштабированный к
+шагу сетки s), евклидова норма остатка по n весам не превосходит
+sqrt(n)·s/2. -/
 theorem quant_residual_norm {n : ℕ} (w q : Fin n → ℝ) (s : ℝ)
     (hres : ∀ i, |w i - q i| ≤ s / 2) :
     (∑ i, (w i - q i) ^ 2) ≤ n * (s / 2) ^ 2 := by
@@ -49,15 +49,15 @@ theorem quant_residual_norm {n : ℕ} (w q : Fin n → ℝ) (s : ℝ)
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
         simp
 
-/-- **The quantization→energy bridge** (audit bridge #4,
-step 2 — the missing edge of MacroCycle's compress stage):
-with the energy κ-Lipschitz in the weight Euclidean norm
-(h_emp_lip — measured curvature), the ternary compression of
-n weights at grid step s costs at most
-ΔE ≤ κ·√n·s/2 — the concrete, architecture-level compression
-cost, chaining pointwise rounding (tern_distortion_round) →
-residual norm → energy. MacroCycle's abstract Hagi.Foundations.compress_stage
-hypothesis is now grounded in the real ternary pipeline. -/
+/-- **Мост «квантование → энергия»** (мост аудита #4,
+шаг 2 — недостающее ребро стадии compress цикла MacroCycle):
+при энергии κ-Липшицевой по евклидовой норме весов
+(h_emp_lip — измеренная кривизна) тернарное сжатие
+n весов с шагом сетки s стоит не более
+ΔE ≤ κ·√n·s/2 — конкретная стоимость сжатия архитектурного
+уровня, сцепляющая поточечное округление (tern_distortion_round) →
+норму остатка → энергию. Абстрактная гипотеза Hagi.Foundations.compress_stage
+цикла MacroCycle теперь обоснована реальным тернарным пайплайном. -/
 theorem quant_energy_bridge {n : ℕ} (w q : Fin n → ℝ) (s kappa dE : ℝ)
     (hs : 0 ≤ s) (hres : ∀ i, |w i - q i| ≤ s / 2)
     (hkappa : 0 ≤ kappa)
@@ -77,18 +77,18 @@ theorem quant_energy_bridge {n : ℕ} (w q : Fin n → ℝ) (s kappa dE : ℝ)
     _ = kappa * Real.sqrt (n : ℝ) * s / 2 := by ring
 
 
-/-- **The quantization→layer-output perturbation** (unified plan
-§6.2, step 2): if every weight of an m×n layer is rounded
-with componentwise error at most D (e.g. D = Δ/2 for the grid
-step Δ), then the output perturbation obeys the
-dimension-correct bound
+/-- **Возмущение «квантование → выход слоя»** (единый план
+§6.2, шаг 2): если каждый вес слоя m×n округлён
+с по-компонентной ошибкой не более D (например, D = Δ/2 для шага
+сетки Δ), то возмущение выхода подчиняется корректной по
+размерности оценке
 
   ‖(Ŵ − W) x‖₂ ≤ D · √(m·n) · ‖x‖₂,
 
-with BOTH d_in and d_out under the root (the plan's audit
-correction: the √d_in-only form holds for the componentwise
-max-norm of the output, not for the Euclidean norm of the
-whole vector). -/
+при ОБОИХ d_in и d_out под корнем (поправка аудита плана:
+форма только с √d_in верна для по-компонентной
+максимум-нормы выхода, а не для евклидовой нормы всего
+вектора). -/
 theorem quant_matrix_perturb {m n : ℕ} (W Wq : Matrix (Fin m) (Fin n) ℝ)
     (x : Fin n → ℝ) (D : ℝ) (hD : 0 ≤ D)
     (hres : ∀ i j, |Wq i j - W i j| ≤ D) :
@@ -145,16 +145,16 @@ theorem quant_matrix_perturb_norm {m n : ℕ} (W Wq : Matrix (Fin m) (Fin n) ℝ
         Real.sqrt_le_sqrt key
     _ = D * Real.sqrt (m * n) * Real.sqrt (∑ j, x j ^ 2) := Real.sqrt_sq hpos
 
-/-- **The layer-output→loss bridge** (unified plan §6.2, step 3):
-if the loss ℓ is κ-Lipschitz in the layer output (Euclidean
-norm on Fin m), then quantizing an m×n layer with
-componentwise error ≤ D changes the loss by at most
+/-- **Мост «выход слоя → loss»** (единый план §6.2, шаг 3):
+если loss ℓ κ-Липшицева по выходу слоя (евклидова
+норма на Fin m), то квантование слоя m×n с
+по-компонентной ошибкой ≤ D меняет loss не более чем на
 
   |ℓ(Ŵ x) − ℓ(W x)| ≤ κ · D · √(m·n) · ‖x‖₂
 
-— the direct composition of the dimension-correct output
-perturbation (quant_matrix_perturb_norm) with the measured
-Lipschitz constant of the loss (h_emp_lip-style premise). -/
+— прямая композиция корректного по размерности возмущения выхода
+(quant_matrix_perturb_norm) с измеренной константой Липшица loss
+(посылка в стиле h_emp_lip). -/
 theorem quant_loss_bridge {m n : ℕ} (W Wq : Matrix (Fin m) (Fin n) ℝ)
     (x : Fin n → ℝ) (ell : (Fin m → ℝ) → ℝ) (kappa D : ℝ)
     (hD : 0 ≤ D) (hk : 0 ≤ kappa)
@@ -475,32 +475,32 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# The top-level cycle bound on pipeline variables
+# Оценка цикла верхнего уровня на переменных пайплайна
 
-`top_level_cycle_bound`: one macro generation on real
-quantities (token-weighted CE's, the SafeQP projection
-output `ds`, ternary compression) satisfies
+`top_level_cycle_bound`: одно макро-поколение на реальных
+величинах (взвешенные по токенам CE, вывод проекции SafeQP
+`ds`, тернарное сжатие) удовлетворяет
 `E4 ≤ Emean − (G + eta * ‖ds‖² / 2 − kappa * √n * s / 2)`.
-The empirical inputs are the smoothness and Lipschitz
-premises; the descent direction and the √n factor are
-derived (`safeQP_descent`, `quant_energy_bridge`).
-The canonical Lyapunov telescope
-(`Hagi.Foundations.lyapunov_termination_fin`) gives the
-horizon bound; `noisy_cycle_step` adds minibatch noise
-`m₀`; `merge_stage_concat_adapter` realizes the merge
-hypothesis from the token-level Concat law.
+Эмпирические входы — посылки гладкости и Липшица;
+направление спуска и множитель √n выведены
+(`safeQP_descent`, `quant_energy_bridge`).
+Канонический телескоп Ляпунова
+(`Hagi.Foundations.lyapunov_termination_fin`) даёт
+даёт оценку горизонта; `noisy_cycle_step` добавляет шум мини-батча
+`m₀`; `merge_stage_concat_adapter` реализует гипотезу
+слияния из закона Concat на уровне токенов.
 -/
 
 open Real InnerProductSpace Finset
 
 namespace Hagi.Unified
 
-/-- Under the stated premises (SafeQP minimality, smoothness
-h_emp_, per-entry distortion ≤ s/2, Lipschitz h_emp_), one
-macro generation satisfies
+/-- При указанных посылках (минимальность SafeQP, гладкость
+h_emp_, искажение на элемент ≤ s/2, Липшиц h_emp_) одно
+макро-поколение удовлетворяет
 `E4 ≤ Emean − (G + eta * ‖ds‖² / 2 − kappa * √n * s / 2)`,
-with the descent quantity derived from `safeQP_descent` and
-the √n factor from `quant_energy_bridge`. -/
+где величина спуска выведена из `safeQP_descent`, а
+множитель √n — из `quant_energy_bridge`. -/
 theorem top_level_cycle_bound {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (C : Set X) (hconv : Convex ℝ C) (h0 : (0:X) ∈ C) (g0 ds : X)
     (hs : ds ∈ C) (hmin : ∀ d ∈ C, dist ds g0 ≤ dist d g0)
@@ -561,12 +561,12 @@ theorem risk_budget_termination (cs : ℕ → Hagi.StageCertificate)
   rw [le_div_iff₀ heps]
   linarith
 
-/-- Deterministic one-cycle bound under minibatch noise: with
-concentration `|inner_est − inner_true| ≤ m0` (h_emp_),
-smoothness in `inner_est`, `E3 = E2`, and the residual-norm
-compression premise, `E4 ≤ Emean − (G + eta * dnorm² / 2 −
-eta * m0 − kappa * √n * s / 2)`. No probability space is
-involved. -/
+/-- Детерминированная оценка одного цикла при шуме мини-батча: при
+концентрации `|inner_est − inner_true| ≤ m0` (h_emp_),
+гладкости по `inner_est`, `E3 = E2` и посылке о норме остатка,
+посылке сжатия, `E4 ≤ Emean − (G + eta * dnorm² / 2 −
+eta * m0 − kappa * √n * s / 2)`. Вероятностное пространство не
+участвует. -/
 theorem noisy_cycle_step {n : ℕ} {w q : Fin n → ℝ}
     (inner_true inner_est dnorm m0 eta L Emean E1 E2 E3 E4 G kappa s : ℝ)
     (hdescent : dnorm ^ 2 ≤ inner_true)
@@ -585,11 +585,11 @@ theorem noisy_cycle_step {n : ℕ} {w q : Fin n → ℝ}
   rw [hE3] at hq
   linarith
 
-/-- For nonnegative weights `w` and per-token Concat law
-`cmerged t ≤ cmean t`: the token-weighted merge identity
+/-- Для неотрицательных весов `w` и закона Concat на токен
+`cmerged t ≤ cmean t`: тождество слияния с весами токенов
 `∑ w t * cmerged t = ∑ w t * cmean t − ∑ w t * (cmean t − cmerged t)`
-holds, and the gap `∑ w t * (cmean t − cmerged t)` is
-nonnegative. -/
+выполняется, а зазор `∑ w t * (cmean t − cmerged t)`
+неотрицателен. -/
 theorem merge_stage_concat_adapter {Tok : Type} [Fintype Tok]
     (w cmean cmerged : Tok → ℝ)
     (hw : ∀ t, 0 ≤ w t)

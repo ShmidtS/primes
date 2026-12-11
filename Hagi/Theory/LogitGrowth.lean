@@ -5,27 +5,27 @@ import Hagi.Model.CertifiedTransition
 import Hagi.Unified.LogitCert
 
 /-!
-# Scalar logit learning with measured state transitions
+# Скалярное обучение логита с измеренными переходами состояния
 
-The only objective in this module is the scalar one-example loss
-`logitCE w`. Its negative is used as the capability gauge on this
-specific carrier; no claim about LLM capability or general neural-network
-convergence is made. Every `StageInput` is computed from the current
-parameter and the actual gradient successor. In particular, the
-measured capability gain is the actual CE decrease, not an arbitrary
-`alpha * capability` annotation. Arbitrary finite orbits preserve both
-parameter-energy-capability equalities.
+Единственная цель в этом модуле — скалярный loss на одном примере
+`logitCE w`. Его отрицание используется как мера способности на этом
+конкретном носителе; никаких утверждений о способности LLM или общей
+сходимости нейросетей не делается. Каждый `StageInput` вычисляется из
+текущего параметра и действительного градиентного преемника. В частности,
+измеренный прирост способности — это действительное уменьшение CE, а не
+произвольная пометка `alpha * capability`. Произвольные конечные орбиты
+сохраняют оба равенства параметр-энергия-способность.
 
-Budget `eta` is the same normalized model charge as in `logitStepCertExact'`.
-It is not floating-point work, wall-clock time, or a physical energy
-measurement. Nonnegative budgets require an explicit affordability
-hypothesis. The total CE-derived gain is bounded by the initial loss.
+Бюджет `eta` — тот же нормированный заряд модели, что и в `logitStepCertExact'`.
+Это не работа с плавающей точкой, не астрономическое время и не измерение
+физической энергии. Неотрицательные бюджеты требуют явной гипотезы
+доступности. Суммарный прирост из CE ограничен начальным loss.
 
-Actual energy descent is proved directly by CE strict antitonicity.
-The older `advance_energy_drop` and `ctv3_of_stageLaws` are deliberately
-NOT used here: putting the same CE drop into the grow and joint channels
-would count it twice. V3 certification instead uses
-`ctv3_of_actualDescent`. There is no artificial quantization credit.
+Реальный спуск энергии доказан напрямую через строгую антитоничность CE.
+Старые `advance_energy_drop` и `ctv3_of_stageLaws` здесь намеренно НЕ
+используются: помещение того же падения CE в каналы роста и совместный
+посчитало бы его дважды. Вместо этого сертификация V3 использует
+`ctv3_of_actualDescent`. Искусственного кредита за квантование нет.
 -/
 
 namespace Hagi.Unified.LogitGrowth

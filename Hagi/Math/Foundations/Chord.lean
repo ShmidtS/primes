@@ -21,13 +21,13 @@ open Finset Real
 
 namespace Hagi.Foundations
 
-/-- Canonical r-scaled chord (the generic form behind the
-Hoeffding/Bennett CGF brick): convexity of `y ↦ exp (r * y)` gives
+/-- Каноническая масштабированная на r хорда (общая форма позади
+кирпича CGF Хёфдинга/Беннета): выпуклость `y ↦ exp (r * y)` даёт
 `exp (r * x) ≤ (b-x)/(b-a) * exp (r*a) + (x-a)/(b-a) * exp (r*b)`
-for `x ∈ [a, b]`, `a < b`, any `r`. All other project copies
-(`Probability.ExpChord.exp_chord`, the `r = 1` special case
-`exp_chord_ab`, the symmetric `Ensemble.Hoeffding.exp_chord`)
-delegate here. -/
+для `x ∈ [a, b]`, `a < b` и любого `r`. Все прочие копии в проекте
+(`Probability.ExpChord.exp_chord`, частный случай `r = 1` —
+`exp_chord_ab`, симметричная `Ensemble.Hoeffding.exp_chord`)
+делегируют сюда. -/
 theorem exp_chord_r {a b x : ℝ} (hab : a < b) (hxa : a ≤ x) (hxb : x ≤ b)
     (r : ℝ) :
     Real.exp (r * x)

@@ -4,10 +4,10 @@ import Hagi.Benchmarks.QuarticWitness
 import Hagi.Benchmarks.QuadraticEndToEnd
 
 /-!
-# Hagi.Benchmarks — quarantined toy witness modules
+# Hagi.Benchmarks — карантинные toy-модули свидетельств
 
-Toy witnesses (quadratic/quartic/ternary) for the
-`certified_loop`-family capstones, intentionally OUTSIDE the root `Hagi`
-import closure. Load-bearing quad modules (QuadMachine, DescentCoreQuad,
-QuadEta, ToyTrajectory, LoopInstances) stay in the root closure.
+Toy-свидетельства (квадратичные/квартические/тернарные) для
+капстоунов семейства `certified_loop`, нарочито ВНЕ импорт-замыкания
+корневого `Hagi`. Несущие квадратичные модули (QuadMachine, DescentCoreQuad,
+QuadEta, ToyTrajectory, LoopInstances) остаются в корневом замыкании.
 -/

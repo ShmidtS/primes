@@ -13,31 +13,31 @@ namespace Hagi.Step
 
 
 /-!
-# Riemannian (covariant) Newton in polar coordinates
+# Риманов (ковариантный) метод Ньютона в полярных координатах
 
-Polar metric `g = diag(1, r²)`; the covariant Hessian of a
-function `f(r, θ)` carries the Christoffel correction
-`+ r·∂f/∂r` in the θθ-entry (`Γ^θ_{rθ} = 1/r`, `Γ^r_{θθ} =
-−r`). The naive coordinate Hessian (∂²θθ f = 0 for radial
-f) is degenerate — the source of artificial oscillations
-near the origin; the geometric step needs the correction.
+Полярная метрика `g = diag(1, r²)`; ковариантный гессиан функции
+`f(r, θ)` несёт поправку Кристоффеля `+ r·∂f/∂r` в θθ-компоненте
+(`Γ^θ_{rθ} = 1/r`, `Γ^r_{θθ} =
+−r`). Наивный координатный гессиан (∂²θθ f = 0 для радиальной
+f) вырожден — источник искусственных осцилляций
+вблизи начала координат; геометрическому шагу нужна поправка.
 
-**Formalized kernel** (no tensor API in Mathlib — verified
-through Euclidean geometry): restrict the radial function
-`F(x,y) = φ(‖(x,y)‖)` to the tangent line `s ↦ (x,y) + s·t`
-(`t ⊥ (x,y)`, unit). Then `‖(x,y)+s·t‖ = √(r² + s²)` and
+**Формализованное ядро** (тензорного API в Mathlib нет — проверено
+через евклидову геометрию): сузить радиальную функцию
+`F(x,y) = φ(‖(x,y)‖)` на касательную прямую `s ↦ (x,y) + s·t`
+(`t ⊥ (x,y)`, единичный). Тогда `‖(x,y)+s·t‖ = √(r² + s²)` и
 
   h(s) := φ(√(r² + s²))  ⟹  h''(0) = φ'(r)/r.
 
-This is exactly the covariant θθ-entry per unit arc length:
-`(r·φ'(r)) / g_θθ = (r·φ'(r))/r² = φ'(r)/r` — the Christoffel
-term is not an artifact but the true tangential curvature.
+Это в точности ковариантная θθ-компонента на единицу длины дуги:
+`(r·φ'(r)) / g_θθ = (r·φ'(r))/r² = φ'(r)/r` — член Кристоффеля
+не артефакт, а истинная касательная кривизна.
 
-**Honest boundary**: the full covariant-Hessian matrix
-identity (all four entries, coordinate-invariance) and the
-oscillation theorem for the naive vs covariant Newton
-dynamics are not formalized here; this file fixes the
-essential θθ-correction. -/
+**Честная граница**: полное матричное тождество ковариантного гессиана
+(все четыре компоненты, инвариантность относительно координат) и теорема
+об осцилляциях для наивной и ковариантной ньютоновской динамики здесь
+не формализованы; этот файл закрепляет существенную
+θθ-поправку. -/
 theorem radial_tangential_curvature (φ : ℝ → ℝ) (g gg : ℝ → ℝ)
     (r : ℝ) (hr : 0 < r)
     (hφ : ∀ x, HasDerivAt φ (g x) x)

@@ -12,50 +12,50 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-# Categorical pairwise energy and its mean-field free energy
+# Попарная энергия категорий и её свободная энергия среднего поля
 
-The discrete pairwise (CRAM / arXiv:2611.17309)
-energy over finite variable configurations and the mean-field free
-energy over product-marginal states, unified by two exact identities.
+Дискретная попарная энергия (CRAM / arXiv:2611.17309)
+на конечных конфигурациях переменных и свободная энергия среднего поля
+на состояниях с произведением маргиналов, объединённые двумя точными тождествами.
 
-* `pairwise_energy_onehot` — (E1a) the mean-field free energy at the
-  one-hot marginal state `δ_x` EQUALS the discrete energy `H(x)`,
-  exactly, for every `β` (the entropy term `1 · log 1` vanishes):
-  the vertex of the product simplex is the configuration.
-* `meanfield_decomposition` — (E1b) the mean-field free energy splits
-  exactly as `F(p) = E_{∏p_i}[H] + (1/β) Σ_i Σ_a p i a · log (p i a)`;
-  in Shannon-entropy form `F(p) = E_{∏p_i}[H] − (1/β) Σ_i H(p_i)` with
+* `pairwise_energy_onehot` — (E1a) свободная энергия среднего поля в
+  one-hot состоянии маргиналов `δ_x` РАВНА дискретной энергии `H(x)`,
+  точно, при любом `β` (энтропийный член `1 · log 1` исчезает):
+  вершина симплекса произведений и есть конфигурация.
+* `meanfield_decomposition` — (E1b) свободная энергия среднего поля
+  в точности раскладывается как `F(p) = E_{∏p_i}[H] + (1/β) Σ_i Σ_a p i a · log (p i a)`;
+  в форме энтропии Шеннона `F(p) = E_{∏p_i}[H] − (1/β) Σ_i H(p_i)` с
   `H(p_i) = −Σ_a p i a · log (p i a)`.
 
-## Convention (challenge-pinned, E1)
+## Соглашение (закреплено задачей, E1)
 
-The interaction term is the ORDERED-pair sum
-`pairwiseInteractionSum K x = Σ_i Σ_{j ≠ i} K i j (x i) (x j)` and the
-energy carries the factor `1/2` outside it:
+Член взаимодействия — это сумма по УПОРЯДОЧЕННЫМ парам
+`pairwiseInteractionSum K x = Σ_i Σ_{j ≠ i} K i j (x i) (x j)` и
+энергия несёт множитель `1/2` снаружи него:
 `pairwiseEnergy B K x = Σ_i B i (x i) + (1/2) * pairwiseInteractionSum K x`.
-This is verbatim the CRAM shape `E_θ(p) = (1/β)Σ p log p + Σ Bᵀp +
-(1/2)Σ_{i≠j} pᵢᵀ K_{ij} p_j`. NO symmetry of `K` is assumed; with
-symmetric `K` the `1/2` compensates the ordered double count, without
-symmetry it is a fixed convention — one convention everywhere in H and F,
-so `pairwise_energy_onehot` carries no hidden diagonal correction.
+Это в точности форма CRAM `E_θ(p) = (1/β)Σ p log p + Σ Bᵀp +
+(1/2)Σ_{i≠j} pᵢᵀ K_{ij} p_j`. NO symmetry of `K` не предполагается; при
+симметричном `K` множитель `1/2` компенсирует упорядоченный двойной счёт, без
+симметрии это фиксированное соглашение — одно соглашение всюду в H и F,
+поэтому `pairwise_energy_onehot` не несёт скрытой диагональной поправки.
 
-## Sign-adapter warning (CRAM vs classic Hopfield)
+## Предупреждение о знаковом адаптере (CRAM против классического Hopfield)
 
-CRAM/EBR uses `exp(−E/T)`: LOW energy = HIGH conditional logit (the
-conditional logits of `Hagi.Model.EnergyReasoning.Pseudolikelihood` are
-`z_ia = −H(y^{i←a})`). The classic Hopfield file
-`Hagi/StatMech/Hopfield/Model.lean` uses the OPPOSITE convention
-`Z = Σ_σ exp(β·E(σ))` with Hamiltonian `H = −E`. Any bridge between
-this module and classic Hopfield MUST pass through an explicit sign
-adapter; no such bridge is claimed here (E2+ scope).
+CRAM/EBR использует `exp(−E/T)`: НИЗКАЯ энергия = ВЫСОКИЙ условный логит (условные
+логиты в `Hagi.Model.EnergyReasoning.Pseudolikelihood` — это
+`z_ia = −H(y^{i←a})`). Классический файл Hopfield
+`Hagi/StatMech/Hopfield/Model.lean` использует ПРОТИВОПОЛОЖНОЕ соглашение
+`Z = Σ_σ exp(β·E(σ))` с гамильтонианом `H = −E`. Любой мост между
+этим модулем и классическим Hopfield ОБЯЗАН проходить через явный знаковый
+адаптер; такой мост здесь не заявляется (область E2+).
 
-## Honest boundaries
+## Честные границы
 
-* `expectedPairwiseEnergy` packages the product-marginal expectation at
-  the level of marginals (`P(X_i = a, X_j = b) = p i a * p j b` under
-  independence); no measure-theory packaging is claimed.
-* Nothing here asserts descent, convergence, or correctness of any
-  update rule — those are E2+ certificates, not E1 identities.
+* `expectedPairwiseEnergy` упаковывает ожидание по произведению маргиналов на
+  уровне маргиналов (`P(X_i = a, X_j = b) = p i a * p j b` при
+  независимости); упаковка в терминах теории меры не заявляется.
+* Здесь ничего не утверждается о спуске, сходимости или корректности
+  какого-либо правила обновления — это сертификаты уровня E2+, а не тождества E1.
 -/
 
 namespace Hagi.Energy
@@ -65,28 +65,28 @@ section Definitions
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- Ordered-pair interaction sum
-`Σ_i Σ_{j ≠ i} K i j (x i) (x j)` (E1 convention: the `1/2` of the
-energy compensates the ordered double count; no symmetry of `K`
-assumed). -/
+/-- Сумма взаимодействия упорядоченных пар
+`Σ_i Σ_{j ≠ i} K i j (x i) (x j)` (соглашение E1: множитель `1/2`
+энергии компенсирует упорядоченный двойной счёт; симметрия `K`
+не предполагается). -/
 noncomputable def pairwiseInteractionSum (K : ι → ι → α → α → ℝ)
     (x : ι → α) : ℝ :=
   ∑ i, ∑ j ∈ Finset.univ \ {i}, K i j (x i) (x j)
 
-/-- Discrete pairwise energy over configurations
+/-- Дискретная попарная энергия на конфигурациях
 `H(x) = Σ_i B i (x i) + (1/2) * pairwiseInteractionSum K x`
-(unary fields `B`, pairwise couplings `K`). -/
+(унарные поля `B`, попарные связи `K`). -/
 noncomputable def pairwiseEnergy (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (x : ι → α) : ℝ :=
   ∑ i, B i (x i) + (1 / 2) * pairwiseInteractionSum K x
 
-/-- The one-hot marginal state at configuration `x`
-(the vertex `δ_x` of the product simplex). -/
+/-- Состояние one-hot маргиналов в конфигурации `x`
+(вершина `δ_x` симплекса произведений). -/
 noncomputable def oneHotState (x : ι → α) : ι → (α → ℝ) :=
   fun i => Pi.single (x i) 1
 
-/-- Mean-field free energy over product-marginal states `p`, raw CRAM
-form: `F(p) = (1/β) Σ_i Σ_a p i a · log (p i a)
+/-- Свободная энергия среднего поля на состояниях с произведением
+маргиналов `p`, сырая форма CRAM: `F(p) = (1/β) Σ_i Σ_a p i a · log (p i a)
 + Σ_i Σ_a B i a * p i a + (1/2) Σ_i Σ_{j≠i} Σ_a Σ_b K i j a b *
 (p i a * p j b)`. -/
 noncomputable def meanFieldFreeEnergy (β : ℝ) (B : ι → α → ℝ)
@@ -95,8 +95,8 @@ noncomputable def meanFieldFreeEnergy (β : ℝ) (B : ι → α → ℝ)
   + ∑ i, ∑ a, B i a * p i a
   + (1 / 2) * ∑ i, ∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b, K i j a b * (p i a * p j b)
 
-/-- Expectation of the discrete energy `pairwiseEnergy` under the
-product measure of marginals `p` (independent coordinates:
+/-- Ожидание дискретной энергии `pairwiseEnergy` под
+произведением мер маргиналов `p` (независимые координаты:
 `P(X_i = a, X_j = b) = p i a * p j b`):
 `E_{∏p_i}[H] = Σ_i Σ_a B i a * p i a + (1/2) Σ_{i≠j} Σ_a Σ_b
 K i j a b * (p i a * p j b)`. -/
@@ -107,7 +107,7 @@ noncomputable def expectedPairwiseEnergy (B : ι → α → ℝ)
 
 end Definitions
 
-/-! ## Concrete 2×2 carrier (Fin 2 variables, Bool values) -/
+/-! ## Конкретный носитель 2×2 (переменные на Fin 2, значения Bool) -/
 
 section Carrier
 
@@ -117,20 +117,20 @@ noncomputable def Kex : Fin 2 → Fin 2 → Bool → Bool → ℝ :=
 noncomputable def xex : Fin 2 → Bool := fun i => i == 0
 noncomputable def xtt : Fin 2 → Bool := fun _ => true
 
-/-- Vacuity check: `x = (true, false)` — off-diagonal ordered pairs
-`(0,1)`, `(1,0)` each hit a false literal, interaction `0`. -/
+/-- Проверка непустоты: `x = (true, false)` — недиагональные упорядоченные пары
+`(0,1)`, `(1,0)` каждая попадает на ложный литерал, взаимодействие `0`. -/
 example : pairwiseInteractionSum Kex xex = 0 := by
   simp [pairwiseInteractionSum, Fin.sum_univ_two, xex, Kex, Finset.sum_singleton]
 
-/-- Vacuity check: `x = (true, true)` — ordered pairs `(0,1)` and
-`(1,0)` contribute `2` each, interaction sum `4` (NOT `8`: the ordered
-sum counts both directions once, the `1/2` in the energy restores the
-edge weight). -/
+/-- Проверка непустоты: `x = (true, true)` — упорядоченные пары `(0,1)` и
+`(1,0)` дают вклад `2` каждая, сумма взаимодействия `4` (НЕ `8`: упорядоченная
+сумма считает оба направления по одному разу, `1/2` в энергии восстанавливает
+вес ребра). -/
 example : pairwiseInteractionSum Kex xtt = 4 := by
   simp [pairwiseInteractionSum, Fin.sum_univ_two, xtt, Kex, Finset.sum_singleton]
   norm_num
 
-/-- Vacuity check: `H(xtt) = Σ B (1 + 2) + (1/2) * 4 = 5`. -/
+/-- Проверка непустоты: `H(xtt) = Σ B (1 + 2) + (1/2) * 4 = 5`. -/
 example : pairwiseEnergy Bex Kex xtt = 5 := by
   have h : pairwiseInteractionSum Kex xtt = 4 := by
     simp [pairwiseInteractionSum, Fin.sum_univ_two, xtt, Kex,
@@ -146,11 +146,11 @@ section Identities
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- (E1a) The mean-field free energy at the one-hot state `δ_x` is
-EXACTLY the discrete energy `H(x)` — for every `β` (also `β = 0`: the
-entropy term `1 · log 1 = 0` kills the `(1/β)` factor). The vertex of
-the product simplex is the configuration itself: nothing is smoothed
-away at `δ_x`. -/
+/-- (E1a) Свободная энергия среднего поля в one-hot состоянии `δ_x` —
+В ТОЧНОСТИ дискретная энергия `H(x)` — при любом `β` (также `β = 0`:
+энтропийный член `1 · log 1 = 0` убивает множитель `(1/β)`). Вершина
+симплекса произведений и есть сама конфигурация: ничего
+в `δ_x` не сглаживается. -/
 theorem pairwise_energy_onehot (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (x : ι → α) :
     meanFieldFreeEnergy β B K (oneHotState x) = pairwiseEnergy B K x := by
@@ -177,14 +177,14 @@ theorem pairwise_energy_onehot (β : ℝ) (B : ι → α → ℝ)
   rw [hB, hK]
 
 omit [DecidableEq α] in
-/-- (E1b) Exact mean-field decomposition:
-`F(p) = E_{∏p_i}[H] + (1/β) Σ_i Σ_a p i a · log (p i a)` — the free
-energy is the product-marginal expected energy plus the (negative)
-entropy surcharge. In Shannon form
+/-- (E1b) Точное разложение среднего поля:
+`F(p) = E_{∏p_i}[H] + (1/β) Σ_i Σ_a p i a · log (p i a)` — свободная
+энергия есть ожидание энергии по произведению маргиналов плюс (отрицательная)
+энтропийная надбавка. В форме Шеннона
 `F(p) = E_{∏p_i}[H] − (1/β) Σ_i H(p_i)`, `H(p_i) = −Σ_a p i a · log (p i a)`.
-The product-measure content sits in `expectedPairwiseEnergy`
-(`P(X_i = a, X_j = b) = p i a * p j b`); the identity itself is the
-exact rearrangement of the raw CRAM form. -/
+Содержание произведения мер сидит в `expectedPairwiseEnergy`
+(`P(X_i = a, X_j = b) = p i a * p j b`); само тождество — это
+точная перестановка сырой формы CRAM. -/
 theorem meanfield_decomposition (β : ℝ) (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (p : ι → (α → ℝ)) :
     meanFieldFreeEnergy β B K p

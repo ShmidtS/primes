@@ -8,12 +8,12 @@ import Hagi.Model.GatedCEDescent
 import Hagi.Model.CEHeldout
 
 /-!
-# Repeated gated CE safe-step trajectory
+# Повторяющаяся траектория безопасных шагов гейтированного CE
 
-Trajectory composition of the gated CE safe step on one fixed target:
-`fixedGatedState` iterates the canonical `gatedCETrainStep`, and the
-certified drops telescope into an actual objective decrease (consumer
-of `Hagi.Contracts.GatedCEStepCertificate`, no contract restated).
+Композиция траектории безопасного шага гейтированного CE на одной фиксированной
+цели: `fixedGatedState` итерирует канонический `gatedCETrainStep`, а сертифицированные
+снижения сворачиваются в телескоп, давая фактическое уменьшение целевой функции
+(потребитель `Hagi.Contracts.GatedCEStepCertificate`, контракт не повторяется).
 -/
 
 set_option relaxedAutoImplicit false
@@ -29,9 +29,9 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- Repeated canonical gated training on one fixed target.  Every successor
-uses the original `gatedCETrainStep`, with its direction and safe step computed
-from the current recursive state rather than from an earlier iterate. -/
+/-- Повторяющееся каноническое гейтированное обучение на одной фиксированной цели.
+Каждый преемник берёт исходный `gatedCETrainStep`: его направление и безопасный шаг
+вычислены из текущего рекурсивного состояния, а не из более ранней итераты. -/
 noncomputable def fixedGatedState (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) : ℕ → TrainState n a r c k
@@ -51,7 +51,7 @@ noncomputable def fixedGatedState (X : Matrix V (Fin n) ℝ) (t : V)
       gatedCETrainStep X t (fixedGatedState X t S opCost opRisk write s)
         opCost opRisk write := rfl
 
-/-- The actual one-target gated CE along the canonical recursive trajectory. -/
+/-- Фактический одноцелевой гейтированный CE вдоль канонической рекурсивной траектории. -/
 noncomputable def fixedGatedObjective (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) : ℝ :=
@@ -62,8 +62,8 @@ noncomputable def fixedGatedObjective (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     fixedGatedObjective X t S opCost opRisk write 0 = gatedCEObjective X t S := rfl
 
-/-- At each successor, the canonical step uses the current parameters for both
-its residual direction and its safe step size. -/
+/-- На каждом следующем элементе канонический шаг использует текущие параметры
+как для направления невязки, так и для размера безопасного шага. -/
 theorem coreParameters_fixedGatedState_succ
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -75,8 +75,8 @@ theorem coreParameters_fixedGatedState_succ
   coreParameters_gatedCETrainStep X t
     (fixedGatedState X t S opCost opRisk write s) opCost opRisk write
 
-/-- The computed nonnegative majorizer drop at the current parameters lower-
-bounds the exact actual CE decrease of the canonical successor. -/
+/-- Вычисленное неотрицательное снижение по мажоранте при текущих параметрах
+оценивает снизу точное фактическое уменьшение CE канонического следующего элемента. -/
 theorem gatedSafeDrop_le_fixedGatedObjective_actualDrop [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -87,8 +87,8 @@ theorem gatedSafeDrop_le_fixedGatedObjective_actualDrop [Nonempty V]
   exact gatedSafeDrop_le_gatedCETrainStep_drop X t
     (fixedGatedState X t S opCost opRisk write s) opCost opRisk write
 
-/-- One canonical successor is bounded by the old actual loss minus the
-current majorizer drop.  The two distinct drops are not added together. -/
+/-- Один канонический следующий элемент ограничен старым фактическим loss минус
+текущее снижение по мажоранте.  Два разных снижения не складываются. -/
 theorem fixedGatedObjective_succ_le_actual_sub_drop [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -100,7 +100,7 @@ theorem fixedGatedObjective_succ_le_actual_sub_drop [Nonempty V]
     opCost opRisk write s
   linarith
 
-/-- Canonical fixed-target updates never increase the actual gated CE. -/
+/-- Канонические обновления с фиксированной целью не увеличивают фактический гейтированный CE. -/
 theorem fixedGatedObjective_succ_le [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -112,7 +112,7 @@ theorem fixedGatedObjective_succ_le [Nonempty V]
     (coreParameters (fixedGatedState X t S opCost opRisk write s)) t
   linarith
 
-/-- Exact old-minus-new actual objective differences telescope. -/
+/-- Точные разности фактической целевой функции «старое минус новое» сворачиваются в телескоп. -/
 theorem fixedGatedObjective_actual_telescope
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (T : ℕ) :
@@ -124,8 +124,8 @@ theorem fixedGatedObjective_actual_telescope
       = gatedCEObjective X t S := rfl
   rw [Hagi.Contracts.ObjectiveTrajectory.sum_range_drop_eq, h0]
 
-/-- The total actual loss decrease dominates the total computed majorizer
-drops, each evaluated at that step's actual current parameters. -/
+/-- Суммарное фактическое уменьшение loss доминирует над суммарными вычисленными
+снижениями по мажоранте, каждое взято при фактических текущих параметрах своего шага. -/
 theorem fixedGatedObjective_sum_gatedSafeDrop_le_telescope [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (T : ℕ) :
@@ -138,14 +138,14 @@ theorem fixedGatedObjective_sum_gatedSafeDrop_le_telescope [Nonempty V]
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t) T
     (gatedSafeDrop_le_fixedGatedObjective_actualDrop X t S opCost opRisk write)
 
-/-- Antitonicity follows from actual per-successor loss nonincrease. -/
+/-- Антитоничность следует из невозрастания фактического loss на каждом следующем элементе. -/
 theorem fixedGatedObjective_antitone [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     Antitone (fixedGatedObjective X t S opCost opRisk write) :=
   antitone_nat_of_succ_le (fixedGatedObjective_succ_le X t S opCost opRisk write)
 
-/-- Every actual gated one-target CE value along the trajectory is nonnegative. -/
+/-- Каждое фактическое значение одноцелевого гейтированного CE вдоль траектории неотрицательно. -/
 theorem fixedGatedObjective_nonneg [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -153,7 +153,7 @@ theorem fixedGatedObjective_nonneg [Nonempty V]
   CEHeldout.ceOneHot_nonneg t
     (gatedForward X (coreParameters (fixedGatedState X t S opCost opRisk write s)))
 
-/-- The actual fixed-target gated CE converges to a real lower bound. -/
+/-- Фактический гейтированный CE с фиксированной целью сходится к вещественной нижней оценке. -/
 theorem fixedGatedObjective_tendsto_ciInf [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -164,7 +164,7 @@ theorem fixedGatedObjective_tendsto_ciInf [Nonempty V]
     (fixedGatedObjective_antitone X t S opCost opRisk write)
     (fixedGatedObjective_nonneg X t S opCost opRisk write)
 
-/-- The real loss infimum is nonnegative, without being declared optimal. -/
+/-- Вещественная нижняя грань loss неотрицательна, но оптимальность не объявляется. -/
 theorem fixedGatedObjective_ciInf_nonneg [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -190,7 +190,7 @@ section ZeroAlignment
 variable {V : Type} [Fintype V]
 variable {n : ℕ}
 
-/-- Zero squared residual-transpose alignment makes the direction zero. -/
+/-- Нулевое согласование невязки с транспонированным направлением делает направление нулевым. -/
 theorem gatedDirection_eq_zero_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (t : V)
     (hA : gatedAlignment X θ t = 0) : gatedDirection X θ t = 0 := by
@@ -203,7 +203,7 @@ theorem gatedDirection_eq_zero_of_alignment_eq_zero
   intro j
   simp [gatedDirection_ofLp, hR j (Finset.mem_univ j)]
 
-/-- Zero alignment makes both second-order terms vanish with the direction. -/
+/-- При нулевом согласовании оба члена второго порядка исчезают вместе с направлением. -/
 theorem gatedCurvature_eq_zero_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (t : V)
     (hA : gatedAlignment X θ t = 0) : gatedCurvature X θ t = 0 := by
@@ -211,14 +211,14 @@ theorem gatedCurvature_eq_zero_of_alignment_eq_zero
   simp [gatedCurvature, gatedResidualSecondOrderMass, gatedStepRange,
     gatedUnitAbsLogit, gatedUnitSecondOrderMass, hD]
 
-/-- The certified majorizer drop is exactly zero at zero alignment. -/
+/-- Сертифицированное снижение по мажоранте в точности равно нулю при нулевом согласовании. -/
 theorem gatedSafeDrop_eq_zero_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (t : V)
     (hA : gatedAlignment X θ t = 0) : gatedSafeDrop X θ t = 0 := by
   have hC := gatedCurvature_eq_zero_of_alignment_eq_zero X θ t hA
   simp [gatedSafeDrop, hC, hA]
 
-/-- Even with the unit curvature fallback, zero alignment gives no update. -/
+/-- Даже с запасным вариантом единичной кривизны нулевое согласование не даёт обновления. -/
 theorem gatedNextParameters_eq_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (t : V)
     (hA : gatedAlignment X θ t = 0) :
@@ -226,7 +226,7 @@ theorem gatedNextParameters_eq_of_alignment_eq_zero
   rw [gatedNextParameters, gatedDirection_eq_zero_of_alignment_eq_zero X θ t hA]
   simp
 
-/-- The actual CE after the computed safe step is exactly the old CE. -/
+/-- Фактический CE после вычисленного безопасного шага в точности равен старому CE. -/
 theorem gated_ceOneHot_safeStep_eq_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (t : V)
     (hA : gatedAlignment X θ t = 0) :
@@ -242,7 +242,7 @@ section ExecutedZeroAlignment
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- The canonical executed transition preserves gated CE at zero alignment. -/
+/-- Канонический исполненный переход сохраняет гейтированный CE при нулевом согласовании. -/
 theorem gatedCEObjective_gatedCETrainStep_eq_of_alignment_eq_zero
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -259,15 +259,15 @@ section InfiniteAccounting
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- The current majorizer-drop sequence `fixedGatedDrop`, evaluated using the
-actual parameters of `fixedGatedState s`, never at stale or successor parameters. -/
+/-- Последовательность текущих снижений по мажоранте `fixedGatedDrop` вычисляется по
+фактическим параметрам `fixedGatedState s`, никогда — по устаревшим или параметрам преемника. -/
 noncomputable def fixedGatedDrop (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) : ℝ :=
   gatedSafeDrop X
     (coreParameters (fixedGatedState X t S opCost opRisk write s)) t
 
-/-- Every current safe-step majorizer drop is nonnegative. -/
+/-- Каждое текущее снижение по мажоранте для безопасного шага неотрицательно. -/
 theorem fixedGatedDrop_nonneg (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -275,8 +275,8 @@ theorem fixedGatedDrop_nonneg (X : Matrix V (Fin n) ℝ) (t : V)
   gatedSafeDrop_nonneg X
     (coreParameters (fixedGatedState X t S opCost opRisk write s)) t
 
-/-- Actual telescoping and final CE nonnegativity bound every partial sum of
-current drops by the initial gated CE. -/
+/-- Фактический телескоп и неотрицательность конечного CE оценивают каждую частичную сумму
+текущих снижений через начальный гейтированный CE. -/
 theorem fixedGatedDrop_sum_le_initial [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (T : ℕ) :
@@ -291,7 +291,7 @@ theorem fixedGatedDrop_sum_le_initial [Nonempty V]
     _ ≤ gatedCEObjective X t S :=
       sub_le_self _ (fixedGatedObjective_nonneg X t S opCost opRisk write T)
 
-/-- The sequence of actual current majorizer drops is summable. -/
+/-- Последовательность фактических текущих снижений по мажоранте суммируема. -/
 theorem fixedGatedDrop_summable [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -300,14 +300,14 @@ theorem fixedGatedDrop_summable [Nonempty V]
     (fixedGatedDrop_nonneg X t S opCost opRisk write)
     (fixedGatedDrop_sum_le_initial X t S opCost opRisk write)
 
-/-- Infinite-time summability forces the current majorizer drops to zero. -/
+/-- Из суммируемости на бесконечном горизонте текущие снижения по мажоранте стремятся к нулю. -/
 theorem fixedGatedDrop_tendsto_zero [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     Tendsto (fixedGatedDrop X t S opCost opRisk write) atTop (𝓝 0) :=
   (fixedGatedDrop_summable X t S opCost opRisk write).tendsto_atTop_zero
 
-/-- The total sum of actual current majorizer drops is at most initial CE. -/
+/-- Суммарная сумма фактических текущих снижений по мажоранте не превосходит начального CE. -/
 theorem fixedGatedDrop_tsum_le_initial [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -334,16 +334,16 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- Squared residual-transpose alignment at the actual current parameters of
-the canonical fixed-target gated trajectory. -/
+/-- Квадрат согласования невязки с транспонированным направлением при фактических текущих
+параметрах канонической гейтированной траектории с фиксированной целью. -/
 noncomputable def fixedGatedAlignment (X : Matrix V (Fin n) ℝ) (t : V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) : ℝ :=
   gatedAlignment X
     (coreParameters (fixedGatedState X t S opCost opRisk write s)) t
 
-/-- A uniform curvature bound controls each squared current alignment by the
-corresponding exact safe-step majorizer drop. -/
+/-- Равномерная оценка кривизны ограничивает каждый квадрат текущего согласования через
+соответствующее точное снижение по мажоранте безопасного шага. -/
 theorem fixedGatedAlignment_sq_le_four_mul
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -397,7 +397,7 @@ theorem fixedGatedAlignment_sq_le_four_mul
         mul_le_mul_of_nonneg_left hCD (by norm_num)
       _ = 4 * K * fixedGatedDrop X t S opCost opRisk write s := by ring
 
-/-- Initial gated CE bounds every finite sum of squared current alignments. -/
+/-- Начальный гейтированный CE ограничивает каждую конечную сумму квадратов текущих согласований. -/
 theorem fixedGatedAlignment_sum_sq_le_initial [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -421,7 +421,7 @@ theorem fixedGatedAlignment_sum_sq_le_initial [Nonempty V]
         (fixedGatedDrop_sum_le_initial X t S opCost opRisk write T)
         (mul_nonneg (by norm_num) hK.le)
 
-/-- Squared current alignment is summable under the uniform curvature bound. -/
+/-- Квадрат текущего согласования суммируем при равномерной оценке кривизны. -/
 theorem fixedGatedAlignment_sq_summable [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -434,7 +434,7 @@ theorem fixedGatedAlignment_sq_summable [Nonempty V]
     (fixedGatedAlignment_sum_sq_le_initial X t S opCost opRisk write
       K hK hcurvature)
 
-/-- Infinite-time summability forces squared current alignment to zero. -/
+/-- Из суммируемости на бесконечном горизонте квадрат текущего согласования стремится к нулю. -/
 theorem fixedGatedAlignment_sq_tendsto_zero [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -446,7 +446,7 @@ theorem fixedGatedAlignment_sq_tendsto_zero [Nonempty V]
   (fixedGatedAlignment_sq_summable X t S opCost opRisk write
     K hK hcurvature).tendsto_atTop_zero
 
-/-- Squared residual-transpose alignment at current parameters is nonnegative. -/
+/-- Квадрат согласования невязки-транспонирования при текущих параметрах неотрицателен. -/
 theorem fixedGatedAlignment_nonneg
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (s : ℕ) :
@@ -454,7 +454,7 @@ theorem fixedGatedAlignment_nonneg
   exact gatedAlignment_nonneg X
     (coreParameters (fixedGatedState X t S opCost opRisk write s)) t
 
-/-- Infinite-time summability of the squares forces current alignment to zero. -/
+/-- Из суммируемости квадратов на бесконечном горизонте текущее согласование стремится к нулю. -/
 theorem fixedGatedAlignment_tendsto_zero [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -467,7 +467,7 @@ theorem fixedGatedAlignment_tendsto_zero [Nonempty V]
   simpa only [Real.sqrt_zero] using hsqrt.congr (fun s =>
     Real.sqrt_sq (fixedGatedAlignment_nonneg X t S opCost opRisk write s))
 
-/-- One squared residual-transpose coordinate is bounded by current alignment. -/
+/-- Одна квадратная координата невязки-транспонирования ограничена текущим согласованием. -/
 theorem fixedGatedResidualTranspose_sq_le_alignment
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -481,7 +481,7 @@ theorem fixedGatedResidualTranspose_sq_le_alignment
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t i))
     (Finset.mem_univ j)
 
-/-- Each current residual-transpose coordinate tends to zero. -/
+/-- Каждая текущая координата невязки-транспонирования стремится к нулю. -/
 theorem fixedGatedResidualTranspose_tendsto_zero [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -525,7 +525,7 @@ open Filter Topology
 variable {V : Type} [Fintype V]
 variable {n a r c k : ℕ}
 
-/-- Initial gated CE bounds every finite sum of squared current alignments. -/
+/-- Начальный гейтированный CE ограничивает каждую конечную сумму квадратов текущих согласований. -/
 theorem fixedGatedAlignment_sum_sq_le_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
@@ -537,7 +537,7 @@ theorem fixedGatedAlignment_sum_sq_le_uniform [Nonempty V]
     (fun s => gatedCurvature_le_uniformBound X
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t) T
 
-/-- Squared current alignment is summable under the feature-only bound. -/
+/-- Квадрат текущего согласования суммируем при оценке только через признаки. -/
 theorem fixedGatedAlignment_sq_summable_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -547,7 +547,7 @@ theorem fixedGatedAlignment_sq_summable_uniform [Nonempty V]
     (fun s => gatedCurvature_le_uniformBound X
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t)
 
-/-- Infinite-time summability forces squared current alignment to zero. -/
+/-- Из суммируемости на бесконечном горизонте квадрат текущего согласования стремится к нулю. -/
 theorem fixedGatedAlignment_sq_tendsto_zero_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -558,7 +558,7 @@ theorem fixedGatedAlignment_sq_tendsto_zero_uniform [Nonempty V]
     (fun s => gatedCurvature_le_uniformBound X
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t)
 
-/-- Feature-only curvature forces current alignment to zero. -/
+/-- Кривизна только по признакам заставляет текущее согласование стремиться к нулю. -/
 theorem fixedGatedAlignment_tendsto_zero_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
@@ -568,7 +568,7 @@ theorem fixedGatedAlignment_tendsto_zero_uniform [Nonempty V]
     (fun s => gatedCurvature_le_uniformBound X
       (coreParameters (fixedGatedState X t S opCost opRisk write s)) t)
 
-/-- Feature-only curvature forces each residual-transpose coordinate to zero. -/
+/-- Кривизна только по признакам обращает каждую координату невязки-транспонирования в нуль. -/
 theorem fixedGatedResidualTranspose_tendsto_zero_uniform [Nonempty V]
     (X : Matrix V (Fin n) ℝ) (t : V) (S : TrainState n a r c k)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ)) (j : Fin n) :

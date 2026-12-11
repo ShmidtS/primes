@@ -8,40 +8,40 @@ import Hagi.Architecture.Configuration
 set_option linter.style.header false
 
 /-!
-# JointCost: the cost law of dense vs block+lowrank joint
+# JointCost: закон стоимости: плотная joint против блок+lowrank
 
-**Motivation (measured)**: after the merge the parent is
-DENSE; joint trains it whole, so the body cost grows ~N².
-What the trained off-diagonal blocks buy is not measured.
+**Мотивация (измерено)**: после слияния родительская модель
+ПЛОТНАЯ; joint обучает её целиком, поэтому стоимость тела растёт ~N².
+Что дают обученные внедиагональные блоки, не измерено.
 
-- **T2a `block_lowrank_lt_dense_iff`**: with block-diagonal
-  body N·h² params + the rank-r mixer 3·(N·h)·r (gate, up,
-  down), the structured parametrization beats the dense
-  (N·h)² IFF 3r < (N−1)h — the mixer-rank threshold. At
-  N=3, h=128: r < 85.3 — the current r=64 passes with margin.
-- **T2b `nsIter_scale` + `nsIter_block_le`**: one NS
-  iteration costs nsIter m n = 2m²n + m³; scaling to the
-  dense N·h square is EXACTLY N³·nsIter(h,h) (the N²-factor
-  gap), and the block+mixer NS total stays under the dense
-  one for N ≥ 2, r ≤ h — the NS saving is on the optimizer.
-- **T2c `amdahl_ceiling`**: with the head's param share
-  f = V/(V + 6LH), any body-only speedup κ ≤ 1 is capped at
-  1/f: for V=32768, L=3 the ceilings are ≈1.07 (H=128),
-  ≈1.21 (H=384), ≈1.63 (H=1152) — BEFORE the attention term
-  (the same for both bodies) that lowers the real ceiling.
-- **T2d `offdiag_pythagoras`**: for W = W_bd + W_off with
-  disjoint supports, ‖W‖² = ‖W_bd‖² + ‖W_off‖² exactly — the
-  measurable ρ_off = ‖W_off‖²/‖W‖² from the checkpoint is the
-  go/no-go for keeping or truncating the off-diagonal blocks
-  (rank-r replacement is lossless iff rank ≤ r per
+- **T2a `block_lowrank_lt_dense_iff`**: при
+  теле из N·h² параметров + миксер ранга r 3·(N·h)·r (gate, up,
+  down) структурированная параметризация выигрывает у плотной
+  (N·h)² ТОГДА И ТОЛЬКО ТОГДА, когда 3r < (N−1)h — порог ранга миксера.
+  При N=3, h=128: r < 85.3 — текущий r=64 проходит с запасом.
+- **T2b `nsIter_scale` + `nsIter_block_le`**: одна итерация NS
+  стоит nsIter m n = 2m²n + m³; при масштабировании на
+  плотный квадрат N·h получается РОВНО N³·nsIter(h,h) (разрыв в N² раз,
+  а суммарные NS блоков и миксера остаются ниже плотных
+  при N ≥ 2, r ≤ h — экономия NS на стороне оптимизатора.
+- **T2c `amdahl_ceiling`**: при доле параметров головы
+  f = V/(V + 6LH) любое ускорение одного тела κ ≤ 1 ограничено
+  значением 1/f: для V=32768, L=3 потолки равны ≈1.07 (H=128),
+  ≈1.21 (H=384), ≈1.63 (H=1152) — ДО члена внимания
+  (одинакового для обоих тел), который понижает реальный потолок.
+- **T2d `offdiag_pythagoras`**: для W = W_bd + W_off с
+  непересекающимися носителями ‖W‖² = ‖W_bd‖² + ‖W_off‖² точно —
+  измеримый ρ_off = ‖W_off‖²/‖W‖² из чекпоинта — это
+  критерий go/no-go для сохранения или усечения внедиагональных блоков
+  (замена ранга r происходит без потерь тогда и только тогда, когда rank ≤ r, по
   `Hagi.Core/Element`).
 
-**Honest boundary**: only the COST is proved; equal quality is to be
-measured (ρ_off and the CE with zeroed off-diagonals / rank-r
-truncation). The parent is dense (no off-diagonal mask in the
-code), so this law describes the ALTERNATIVE structured
-parametrization. The launch-overhead threshold via
-`DesignOpt.wallClock` is not formalized.
+**Честная граница**: доказана только СТОИМОСТЬ; равное качество ещё
+предстоит измерить (ρ_off и CE с обнулённой внедиагональю / усечением
+ранга r). Родительская модель плотная (маски внедиагонали в
+коде нет), поэтому закон описывает АЛЬТЕРНАТИВНУЮ
+структурированную параметризацию. Порог издержек запуска через
+`DesignOpt.wallClock` не формализован.
 -/
 
 open Finset
@@ -50,9 +50,9 @@ namespace Hagi.Budget
 
 section JointCost
 
-/-- **T2a — the mixer-rank threshold**: block-diagonal body
-(N·h²) + rank-r low-rank mixer (3·N·h·r) has fewer params
-than the dense (N·h)² IFF 3r < (N−1)h. -/
+/-- **T2a — порог ранга миксера**: блок-диагональное тело
+(N·h²) + низкоранговый миксер ранга r (3·N·h·r) имеет меньше
+параметров, чем плотная (N·h)², тогда и только тогда, когда 3r < (N−1)h. -/
 theorem block_lowrank_lt_dense_iff (N h r : ℝ)
     (hh : 0 < h) (hN : 2 ≤ N) :
     (N * h^2 + 3 * (N * h) * r < (N * h)^2) ↔ 3 * r < (N - 1) * h := by
@@ -63,23 +63,23 @@ theorem block_lowrank_lt_dense_iff (N h r : ℝ)
   · intro hlt
     nlinarith [hlt, hNh, mul_nonneg (by nlinarith : (0:ℝ) ≤ N - 1) (le_of_lt hh)]
 
-/-- One Newton–Schulz iteration cost: XXᵀ (2m²n), the
-degree-5 polynomial (m³), the final multiply (counted in m²n
-with a constant factor folded into the 2). -/
+/-- Стоимость одной итерации Ньютона–Шульца: XXᵀ (2m²n),
+полином пятой степени (m³), итоговое умножение (учтено в m²n
+с постоянным множителем, включённым в 2). -/
 noncomputable def nsIter (m n : ℝ) : ℝ := 2 * m^2 * n + m^3
 
-/-- **T2b-1 — the NS scaling law**: the dense N·h square
-costs EXACTLY N³ times the block h square — the N² gap
-between dense and block-diagonal optimization. -/
+/-- **T2b-1 — закон масштабирования NS**: плотный квадрат N·h
+стоит РОВНО в N³ раз дороже блочного квадрата h — разрыв в N² раз
+между плотной и блок-диагональной оптимизацией. -/
 theorem nsIter_scale (N h : ℝ) :
     nsIter (N * h) (N * h) = N^3 * nsIter h h := by
   unfold nsIter
   ring
 
-/-- **T2b-2 — block + mixer NS under dense**: for N ≥ 2 and
-r ≤ h, the block-diagonal NS (N blocks) plus the mixer NS
-(three rank-r passes against the N·h state) stays under the
-dense NS. The NS saving is on the optimizer side. -/
+/-- **T2b-2 — NS блоков + миксера ниже плотной**: при N ≥ 2 и
+r ≤ h NS блок-диагонали (N блоков) плюс NS миксера
+(три прохода ранга r над состоянием N·h) остаётся ниже
+плотной NS. Экономия NS — на стороне оптимизатора. -/
 theorem nsIter_block_le (N h r : ℝ) (hN : 2 ≤ N) (hh : 0 < h) (hr : 0 ≤ r) (hrh : r ≤ h) :
     N * nsIter h h + 3 * nsIter r (N * h) ≤ nsIter (N * h) (N * h) := by
   have hNn : (0:ℝ) ≤ N := by nlinarith
@@ -108,12 +108,12 @@ theorem nsIter_block_le (N h r : ℝ) (hN : 2 ≤ N) (hh : 0 < h) (hr : 0 ≤ r)
   unfold nsIter at key ⊢
   linarith [key, hsum]
 
-/-- **T2c — the Amdahl ceiling**: with the head share f of
-the parameters (V/(V + 6LH)) and any body speedup factor
-κ ∈ (0,1], the total speedup is capped at 1/f. norm_num
-corollaries (V=32768, L=3): 1.0703 (H=128), 1.2108 (H=384),
-1.6329 (H=1152) — upper bounds BEFORE the shared attention
-cost. -/
+/-- **T2c — потолок Амдала**: при доле головы f в
+параметрах (V/(V + 6LH)) и любом факторе ускорения тела
+κ ∈ (0,1] суммарное ускорение ограничено 1/f. Следствия norm_num
+(V=32768, L=3): 1.0703 (H=128), 1.2108 (H=384),
+1.6329 (H=1152) — верхние оценки ДО общей стоимости
+внимания. -/
 theorem amdahl_ceiling (f k : ℝ) (hf : 0 < f) (hf1 : f < 1) (hk : 0 < k) (_hk1 : k ≤ 1) :
     1 / (f + (1 - f) * k) ≤ 1 / f := by
   have h1 : f + (1 - f) * k ≥ f := by nlinarith
@@ -121,11 +121,11 @@ theorem amdahl_ceiling (f k : ℝ) (hf : 0 < f) (hf1 : f < 1) (hk : 0 < k) (_hk1
   rw [div_le_div_iff₀ h2 hf]
   nlinarith
 
-/-- **T2d — the off-diagonal Pythagoras**: for W = W_bd +
-W_off with disjoint supports (each entry belongs to exactly
-one), the squared Frobenius norm splits exactly —
-ρ_off = ‖W_off‖²/‖W‖² is well-defined from the checkpoint
-and is the go/no-go mass for truncation. -/
+/-- **T2d — внедиагональная теорема Пифагора**: для W = W_bd +
+W_off с непересекающимися носителями (каждая запись относится
+ровно к одному) норма Фробениуса в квадрате расщепляется точно —
+ρ_off = ‖W_off‖²/‖W‖² корректно определено по чекпоинту
+и является массой go/no-go для усечения. -/
 theorem offdiag_pythagoras {m n : ℕ} (Wbd Woff : Fin m → Fin n → ℝ)
     (hdisj : ∀ i j, Wbd i j * Woff i j = 0) :
     (∑ i, ∑ j, (Wbd i j + Woff i j)^2)
@@ -144,48 +144,48 @@ end Hagi.Budget
 
 
 /-!
-# ActiveCompute — the compute bill of switching
+# ActiveCompute — счёт за вычисления при переключении
 
-The heterarchy dividend priced in FLOPs: the
-switchable architecture runs ONE active configuration at a
-time (context switching, not summation) — the per-token
-compute bill is the CORTEX plus the ACTIVE fiber, while the
-naive dense alternative pays for the whole family on every
-token (or must run N experts to cover the context).
+Дивиденд гетерархии в ценах FLOPs:
+переключаемая архитектура выполняет ОДНУ активную конфигурацию
+за раз (переключение контекста, а не суммирование) — счёт за токен
+вычислений — это КОРТЕКС плюс АКТИВНОЕ волокно, тогда как
+наивная плотная альтернатива платит за всё семейство на каждом
+токене (или должна запускать N экспертов для покрытия контекста).
 
-* `active_flops`: the per-token bill of the switchable step:
-  (c + r)·d multiply–adds — cortex columns plus the active
-  fiber's rank;
-* `active_beats_dense_family`: under c + r ≤ d and N ≥ 2
-  configurations, the active bill is at most 1/N of the
-  dense family's N·d² — switching is an N-fold compute
-  saving, not just a parameter saving;
-* `switching_never_exceeds_dense`: even the worst case
-  (active bill with c + r ≤ d) never exceeds a SINGLE dense
-  expert's d² — heterarchical switching never costs more
-  than the monolith, at any context entropy.
+* `active_flops`: счёт за токен переключаемого шага:
+  (c + r)·d умножений–сложений — столбцы кортекса плюс ранг
+  активного волокна;
+* `active_beats_dense_family`: при c + r ≤ d и N ≥ 2
+  конфигурациях активный счёт не превосходит 1/N от N·d²
+  плотного семейства — переключение даёт N-кратную экономию
+  вычислений, а не только параметров;
+* `switching_never_exceeds_dense`: даже худший случай
+  (активный счёт при c + r ≤ d) никогда не превосходит d² ОДНОГО
+  плотного эксперта — гетерархическое переключение никогда не
+  стоит дороже монолита при любой энтропии контекста.
 -/
 
 namespace Hagi.Budget
 
-/-- **The active bill**: cortex c columns + active fiber of
-rank r over a d-dim state: (c + r)·d multiply–adds per
-token. -/
+/-- **Активный счёт**: c столбцов кортекса + активное волокно
+ранга r над d-мерным состоянием: (c + r)·d умножений–сложений на
+токен. -/
 theorem active_flops (c r d : ℕ) :
     (c + r) * d = c * d + r * d := by ring
 
-/-- **Switching never exceeds the monolith**: with
-c + r ≤ d the per-token active bill never exceeds a single
-dense expert's d². -/
+/-- **Переключение никогда не превосходит монолит**: при
+c + r ≤ d активный счёт за токен никогда не превосходит d²
+одного плотного эксперта. -/
 theorem switching_never_exceeds_dense (c r d : ℕ)
     (hcr : c + r ≤ d) :
     (c + r) * d ≤ d * d :=
   Nat.mul_le_mul_right d hcr
 
-/-- **The N-fold dividend**: with N ≥ 2 switchable
-configurations and c + r ≤ d, the active per-token bill is
-at most 1/N of the naive dense family's N·d² — heterarchy
-saves compute by the family size, not merely parameters. -/
+/-- **N-кратный дивиденд**: при N ≥ 2 переключаемых
+конфигурациях и c + r ≤ d активный счёт за токен
+не превосходит 1/N от N·d² наивного плотного семейства — гетерархия
+экономит вычисления пропорционально размеру семейства, а не только параметры. -/
 theorem active_beats_dense_family (c r d N : ℕ)
     (hcr : c + r ≤ d) (hN : 2 ≤ N) :
     N * ((c + r) * d) ≤ N * (d * d)
@@ -200,54 +200,54 @@ end Hagi.Budget
 
 
 /-!
-# FlopsEconomy — is the dance worth it? (the skeptic's ledger)
+# FlopsEconomy — стоит ли игра свеч? (бухгалтерия скептика)
 
-The FLOPs question, formalized honestly: one HAGI cycle
-costs 3 expert trainings + a joint ~9× phase + distillation
-passes (3H teacher + H student); the skeptic's alternative
-is a single dense 1.5H model trained from scratch on the
-union dataset under the SAME total budget. HAGI proves
-MONOTONICITY guarantees, not FLOP efficiency — this module
-makes that gap exact:
+Вопрос FLOPs, формализованный честно: один цикл HAGI
+стоит 3 обучения экспертов + joint-фаза ~9× + проходы дистилляции
+(учитель 3H + студент H); альтернатива скептика —
+одна плотная модель 1.5H, обученная с нуля на
+объединённом датасете при ТОМ ЖЕ общем бюджете. HAGI доказывает
+гарантии МОНОТОННОСТИ, а не эффективность по FLOP — модуль
+делает этот разрыв точным:
 
-* `equal_budget_baseline`: under total F the dense baseline
-  (per-step cost f_B) runs exactly T_B = F / f_B steps —
-  the race is well-posed, both sides spend exactly F;
-* `pipeline_beats_baseline_iff`: the honest verdict — under
-  equal budgets the pipeline's final quality dominates the
-  baseline's IFF the pipeline's net gain over the shared
-  starting point covers the baseline's net gain: the entire
-  comparison reduces to ONE inequality between two net
-  gains, and the baseline side is an EMPIRICAL premise
-  (h_emp_): Lean does not decide the race, it POSITIONS it;
-* `amortized_growth_cheaper`: the structural advantage that
-  IS proven — round-r growth of the switchable architecture
-  costs N·r·d parameters (strictly < d² when N·r < d), so
-  the MARGINAL per-round cost of growth-by-fibers beats the
-  monolith's d² — the skeptic's 1.5H may win a one-shot race
-  (empirical), but a MANY-round growth program pays fibers,
-  not monoliths (conditional on round viability).
+* `equal_budget_baseline`: при полном F плотный бейзлайн
+  (стоимость шага f_B) делает ровно T_B = F / f_B шагов —
+  гонка поставлена корректно, обе стороны тратят ровно F;
+* `pipeline_beats_baseline_iff`: честный вердикт — при
+  равных бюджетах итоговое качество пайплайна доминирует
+  качество бейзлайна тогда и только тогда, когда чистый выигрыш
+  пайплайна от общей стартовой точки покрывает чистый выигрыш
+  бейзлайна: всё сравнение сводится к ОДНОМУ неравенству между двумя
+  чистыми выигрышами, а сторона бейзлайна — ЭМПИРИЧЕСКАЯ посылка
+  (h_emp_): Lean не решает гонку, а РАЗМЕЩАЕТ её;
+* `amortized_growth_cheaper`: структурное преимущество,
+  которое ДОКАЗАНО — рост round-r переключаемой архитектуры
+  стоит N·r·d параметров (строго < d² при N·r < d), поэтому
+  ПРЕДЕЛЬНАЯ стоимость роста за счёт волокон на раунд меньше,
+  чем d² монолита — 1.5H скептика может выиграть разовую гонку
+  (эмпирически), но МНОГОраундовая программа роста платит за волокна,
+  а не монолиты (при условии жизнеспособности раунда).
 -/
 
 namespace Hagi.Budget
 
-/-- **The equal-budget race is well-posed**: total F, dense
-baseline per-step cost f_B > 0: the baseline trains for
-exactly T_B = F / f_B steps — both sides spend exactly F. -/
+/-- **Гонка при равном бюджете поставлена корректно**: полный F,
+стоимость шага плотного бейзлайна f_B > 0: бейзлайн обучается
+ровно T_B = F / f_B шагов — обе стороны тратят ровно F. -/
 theorem equal_budget_baseline (F f_B T_B : ℝ)
     (hf : 0 < f_B) (hT : T_B * f_B = F) :
     T_B = F / f_B := by
   exact (eq_div_iff (ne_of_gt hf)).2 hT
 
-/-- **The verdict structure**: starting from a shared model
-of quality Q₀, pipeline ends at Q₀ + ΔP (its net gain),
-baseline at Q₀ + ΔB. The pipeline's final quality dominates
-IFF ΔP ≥ ΔB — the whole FLOPs-economics race reduces to
-comparing two net gains; ΔB is an empirical premise (no
-theorem lower-bounds dense-from-scratch scaling), ΔP is the
-certified-conditional pipeline gain (η_p·η_s·E_dev − price,
-the vocabulary). Lean does not decide the race; it
-reduces the race to one measurable inequality. -/
+/-- **Структура вердикта**: стартуя от общей модели
+качества Q₀, пайплайн приходит к Q₀ + ΔP (его чистый выигрыш),
+бейзлайн — к Q₀ + ΔB. Итоговое качество пайплайна доминирует
+тогда и только тогда, когда ΔP ≥ ΔB — вся гонка FLOPs-экономики
+сводится к сравнению двух чистых выигрышей; ΔB — эмпирическая посылка
+(нет теоремы, дающей нижнюю оценку масштабирования плотной модели с нуля), ΔP —
+сертифицированный условный выигрыш пайплайна (η_p·η_s·E_dev − цена,
+словарь терминов). Lean не решает гонку; он
+сводит гонку к одному измеримому неравенству. -/
 theorem pipeline_beats_baseline_iff (Q₀ ΔP ΔB : ℝ) :
     Q₀ + ΔP ≥ Q₀ + ΔB ↔ ΔP ≥ ΔB := by
   constructor

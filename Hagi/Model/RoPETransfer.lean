@@ -10,49 +10,49 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 set_option linter.style.header false
 
 /-!
-# RoPE rotation isometry transfer composition
+# Композиция переноса изометрии вращения RoPE
 
-The rotary fact `Hagi.Core.RoPEMoments.rot_norm` preserves
-the pairwise-block inner product `pairInner x x` (same-vector form
-only), and this rung upgrades it to a genuine NORMED-SPACE isometry
-and wires it into the transfer stack.
+Роторный факт `Hagi.Core.RoPEMoments.rot_norm` сохраняет
+скалярное произведение блоков `pairInner x x` (только форма одного
+вектора), а эта ступень поднимает его до настоящей изометрии
+НОРМИРОВАННОГО пространства и встраивает в стек переноса.
 
-The upgrade route (probe-verified):
+Маршрут подъёма (проверен пробой):
 
-* `rope_pair_inner` — the FULL bilinear preservation:
-  `pairInner (rotVec θ m x) (rotVec θ m y) = pairInner x y` (the
-  per-block 2×2 rotation is orthogonal; `rot_norm` is the diagonal
-  specialization y = x). This is the exact bridge the carrier
-  supports — `rot_norm` alone (same-vector) does NOT give a normed
-  isometry; the bilinear form does.
-* `toEuc`/`fromEuc` — the carrier transport: `Fin d → ℝ × ℝ` is
-  carried to `EuclideanSpace ℝ (Fin d ⊕ Fin d)` (the norm the
-  transfer stack quantifies over), with
+* `rope_pair_inner` — ПОЛНОЕ билинейное сохранение:
+  `pairInner (rotVec θ m x) (rotVec θ m y) = pairInner x y` (блочное
+  вращение 2×2 ортогонально; `rot_norm` — диагональный частный случай
+  y = x). Это точный мост, который поддерживает носитель: одного
+  `rot_norm` (один вектор) НЕ достаточно для изометрии нормированного
+  пространства; билинейная форма даёт.
+* `toEuc`/`fromEuc` — перенос носителя: `Fin d → ℝ × ℝ` переносится
+  в `EuclideanSpace ℝ (Fin d ⊕ Fin d)` (норма, по которой квантифицирует
+  стек переноса), причём
   `‖toEuc x‖ ^ 2 = pairInner x x` (`toEuc_norm_sq`).
-* `rotEuc` + `rope_isometry` — the transported rotation
-  `toEuc ∘ rotVec θ m ∘ fromEuc` is an `Isometry` of the Euclidean
-  carrier: bilinear preservation on the difference vector gives
+* `rotEuc` + `rope_isometry` — перенесённое вращение
+  `toEuc ∘ rotVec θ m ∘ fromEuc` — `Isometry` евклидова носителя:
+  билинейное сохранение на векторе разности даёт
   `‖R a − R b‖ = ‖a − b‖`.
-* `rope_block_transfer` / `rope_block_post_transfer` — isometry
-  pre/post-composition keeps a Lipschitz constant unchanged
-  (`LipschitzWith μ (f ∘ R)` from `LipschitzWith μ f`).
-* `attention_block_rope_transfer` — a RoPE-wrapped pre-norm
-  attention block satisfies the SAME leak bound at the
-  unchanged composed damping `μn·μatt`.
-* `attnRopeBlockList`, `attnRopeStack`, `attnRopeGain` — stacks of
-  rope-wrapped blocks: the gain is UNCHANGED (`attnRopeGain_eq`,
-  `stackGain_wrap`), and the stack descent theorem applies
-  verbatim (`attention_rope_stack_transfer_descent`, `_strict`).
+* `rope_block_transfer` / `rope_block_post_transfer` — пред- и пост-композиция
+  с изометрией сохраняет константу Липшица
+  (`LipschitzWith μ (f ∘ R)` из `LipschitzWith μ f`).
+* `attention_block_rope_transfer` — блок внимания pre-norm
+  с обёрткой RoPE удовлетворяет ТОЙ ЖЕ оценке утечки при
+  неизменном составном затухании `μn·μatt`.
+* `attnRopeBlockList`, `attnRopeStack`, `attnRopeGain` — стеки
+  блоков с обёрткой rope: выигрыш НЕ МЕНЯЕТСЯ (`attnRopeGain_eq`,
+  `stackGain_wrap`), а теорема спуска стека применяется
+  дословно (`attention_rope_stack_transfer_descent`, `_strict`).
 
-Anchor: the concrete 4-dimensional rotation by π/3 (d = 2) is
-norm-preserving on a specific vector.
+Якорь: конкретное 4-мерное вращение на π/3 (d = 2) сохраняет норму
+на конкретном векторе.
 
-Honest scope: the isometry is on the Euclidean carrier
-`EuclideanSpace ℝ (Fin d ⊕ Fin d)` through the `toEuc` transport —
-no operator-norm statement, no matrix-orthogonality claim
-(`RᵀR = I` form), no softmax-map Lipschitz, no RMSNorm constant;
-those stay premise-form (see `Hagi.Model.FastArch3Transfer`).
--/
+Честная область действия: изометрия — на евклидовом носителе
+`EuclideanSpace ℝ (Fin d ⊕ Fin d)` через перенос `toEuc` —
+нет утверждения об операторной норме, нет утверждения об
+ортогональности матрицы (форма `RᵀR = I`), нет Липшица для
+softmax-отображения и нет константы RMSNorm;
+они остаются в форме посылок (см. `Hagi.Model.FastArch3Transfer`). -/
 
 namespace Hagi.Model.RoPETransfer
 
@@ -63,14 +63,14 @@ variable {d : ℕ}
 variable {ι : Type*} [Fintype ι]
 
 /-!
-## Full bilinear preservation
+## Полное билинейное сохранение
 -/
 
-/-- The RoPE rotation preserves the pairwise-block inner product in
-the FULL bilinear form: per block the 2×2 rotation is orthogonal
-(`cos² + sin² = 1`), so `pairInner` is preserved for any pair of
-vectors. `Hagi.Core.RoPEMoments.rot_norm` is the diagonal
-specialization `y = x`. -/
+/-- Вращение RoPE сохраняет скалярное произведение блоков в ПОЛНОЙ
+билинейной форме: в каждом блоке вращение 2×2 ортогонально
+(`cos² + sin² = 1`), поэтому `pairInner` сохраняется для любой пары
+векторов. `Hagi.Core.RoPEMoments.rot_norm` — диагональный частный
+случай `y = x`. -/
 theorem rope_pair_inner (θ : Fin d → ℝ) (m : ℕ) (x y : Fin d → ℝ × ℝ) :
     pairInner (rotVec θ m x) (rotVec θ m y) = pairInner x y := by
   unfold pairInner rotVec
@@ -80,8 +80,8 @@ theorem rope_pair_inner (θ : Fin d → ℝ) (m : ℕ) (x y : Fin d → ℝ × �
   linear_combination (norm := ring_nf)
     h * ((x j).1 * (y j).1 + (x j).2 * (y j).2)
 
-/-- The rotation is additive in the vector: `R (x − y) = R x − R y`
-(the per-block rotation matrix is linear). -/
+/-- Вращение аддитивно по вектору: `R (x − y) = R x − R y`
+(матрица блочного вращения линейна). -/
 theorem rotVec_sub (θ : Fin d → ℝ) (m : ℕ) (x y : Fin d → ℝ × ℝ) :
     rotVec θ m (x - y) = rotVec θ m x - rotVec θ m y := by
   funext j
@@ -90,15 +90,15 @@ theorem rotVec_sub (θ : Fin d → ℝ) (m : ℕ) (x y : Fin d → ℝ × ℝ) :
   refine Prod.ext ?_ ?_ <;> simp <;> ring
 
 /-!
-## Carrier transport to the Euclidean norm
+## Перенос носителя в евклидову норму
 -/
 
-/-- Transport a pairwise-block vector to the Euclidean carrier
-(first components on `Sum.inl`, second on `Sum.inr`). -/
+/-- Перенести вектор попарных блоков в евклидов носитель (первые
+компоненты в `Sum.inl`, вторые в `Sum.inr`). -/
 def toEuc (x : Fin d → ℝ × ℝ) : EuclideanSpace ℝ (Fin d ⊕ Fin d) :=
   WithLp.toLp 2 (Sum.elim (fun j => (x j).1) (fun j => (x j).2))
 
-/-- Transport back from the Euclidean carrier. -/
+/-- Перенос обратно из евклидова носителя. -/
 def fromEuc (z : EuclideanSpace ℝ (Fin d ⊕ Fin d)) : Fin d → ℝ × ℝ :=
   fun j => ((WithLp.ofLp z) (Sum.inl j), (WithLp.ofLp z) (Sum.inr j))
 
@@ -120,8 +120,8 @@ theorem toEuc_sub (u v : Fin d → ℝ × ℝ) :
   ext i
   cases i <;> simp
 
-/-- The Euclidean norm of the transport is exactly the `pairInner`
-norm: `‖toEuc x‖ ^ 2 = pairInner x x`. -/
+/-- Евклидова норма переноса — в точности норма `pairInner`:
+норма: `‖toEuc x‖ ^ 2 = pairInner x x`. -/
 theorem toEuc_norm_sq (x : Fin d → ℝ × ℝ) :
     ‖toEuc x‖ ^ 2 = pairInner x x := by
   rw [EuclideanSpace.real_norm_sq_eq]
@@ -132,17 +132,17 @@ theorem toEuc_norm_sq (x : Fin d → ℝ × ℝ) :
   rw [← Finset.sum_add_distrib]
 
 /-!
-## The isometry
+## Изометрия
 -/
 
-/-- The RoPE rotation on the Euclidean carrier: transport, rotate,
-transport back. -/
+/-- Вращение RoPE на евклидовом носителе: перенести, повернуть,
+перенести обратно. -/
 noncomputable def rotEuc (θ : Fin d → ℝ) (m : ℕ) :
     EuclideanSpace ℝ (Fin d ⊕ Fin d) → EuclideanSpace ℝ (Fin d ⊕ Fin d) :=
   fun z => toEuc (rotVec θ m (fromEuc z))
 
-/-- The RoPE rotation is an isometry of the Euclidean carrier:
-bilinear `pairInner` preservation on the difference vector gives
+/-- Вращение RoPE — изометрия евклидова носителя: билинейное
+сохранение `pairInner` на векторе разности даёт
 `‖R a − R b‖ = ‖a − b‖`. -/
 theorem rope_isometry (θ : Fin d → ℝ) (m : ℕ) : Isometry (rotEuc θ m) := by
   refine Isometry.of_dist_eq fun a b => ?_
@@ -160,12 +160,12 @@ theorem rope_isometry (θ : Fin d → ℝ) (m : ℕ) : Isometry (rotEuc θ m) :=
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h1
 
 /-!
-## Isometry composition wiring
+## Встраивание композиции изометрий
 -/
 
-/-- Pre-composition with the RoPE rotation keeps a Lipschitz
-constant unchanged: a `μ`-Lipschitz map applied to rope-rotated
-inputs stays `μ`-Lipschitz. -/
+/-- Пред-композиция с вращением RoPE сохраняет константу Липшица:
+`μ`-Липшицево отображение на rope-повёрнутых входах остаётся
+`μ`-Липшицевым. -/
 theorem rope_block_transfer {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X]
     {f : EuclideanSpace ℝ (Fin d ⊕ Fin d) → X} {μ : NNReal}
@@ -175,9 +175,9 @@ theorem rope_block_transfer {X : Type*} [NormedAddCommGroup X]
   rw [mul_one] at h3
   exact h3
 
-/-- Post-composition with the RoPE rotation keeps a Lipschitz
-constant unchanged: rope-rotating the output of a `μ`-Lipschitz
-map stays `μ`-Lipschitz. -/
+/-- Пост-композиция с вращением RoPE сохраняет константу Липшица:
+rope-поворот выхода `μ`-Липшицева отображения остаётся
+`μ`-Липшицевым. -/
 theorem rope_block_post_transfer {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℝ X]
     {f : X → EuclideanSpace ℝ (Fin d ⊕ Fin d)} {μ : NNReal}
@@ -189,12 +189,12 @@ theorem rope_block_post_transfer {X : Type*} [NormedAddCommGroup X]
     _ ≤ μ * dist x y := hf.dist_le_mul x y
 
 /-!
-## Attention wiring
+## Встраивание внимания
 -/
 
-/-- A RoPE-wrapped pre-norm attention block (rotation applied to
-the block input) satisfies the SAME leak bound at the
-unchanged composed damping `μn·μatt`. -/
+/-- Блок внимания pre-norm с обёрткой RoPE (вращение применяется
+ко входу блока) удовлетворяет ТОЙ ЖЕ оценке утечки при неизменном
+составном затухании `μn·μatt`. -/
 theorem attention_block_rope_transfer
     {n : EuclideanSpace ℝ (Fin d ⊕ Fin d) →
       EuclideanSpace ℝ (Fin d ⊕ Fin d)} {p : ι → ℝ}
@@ -220,11 +220,11 @@ theorem attention_block_rope_transfer
   exact residual_transfer_le hcomp hloss x dx
 
 /-!
-## Stack of rope-wrapped attention blocks
+## Стек блоков внимания с обёрткой rope
 -/
 
-/-- Wrapping every branch of a block list with the same map does
-not change the multiplicative stack gain. -/
+/-- Оборачивание каждой ветви списка блоков одним отображением не
+меняет мультипликативный выигрыш стека. -/
 theorem stackGain_wrap {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     (l : List ((X → X) × NNReal)) (R : X → X) :
     stackGain (l.map fun p => (fun x => p.1 (R x), p.2)) = stackGain l := by
@@ -234,39 +234,39 @@ theorem stackGain_wrap {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     simp only [stackGain, List.map_cons, List.map_map, List.prod_cons] at ih ⊢
     rw [← ih]
 
-/-- The rope-wrapped block list: every attention branch
-pre-composed with the RoPE rotation, dampings UNCHANGED. -/
+/-- Список блоков с обёрткой rope: каждая ветвь внимания
+скомпонована спереди с вращением RoPE, затухания НЕ МЕНЯЮТСЯ. -/
 noncomputable def attnRopeBlockList (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ) :
     List ((EuclideanSpace ℝ (Fin d ⊕ Fin d) →
       EuclideanSpace ℝ (Fin d ⊕ Fin d)) × NNReal) :=
   (attnBlockList bs).map fun c => (fun x => c.1 (rotEuc θ m x), c.2)
 
-/-- The rope-wrapped stack: the residual stack over the
-wrapped list. -/
+/-- Стек с обёрткой rope: остаточный стек над обёрнутым
+списком. -/
 noncomputable def attnRopeStack (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ) :
     EuclideanSpace ℝ (Fin d ⊕ Fin d) →
       EuclideanSpace ℝ (Fin d ⊕ Fin d) :=
   resStack (attnRopeBlockList bs θ m)
 
-/-- The gain of the rope-wrapped stack: UNCHANGED
-(`stackGain` ignores the branch maps). -/
+/-- Выигрыш стека с обёрткой rope: НЕ МЕНЯЕТСЯ
+(`stackGain` игнорирует отображения ветвей). -/
 noncomputable def attnRopeGain (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ) :
     NNReal :=
   stackGain (attnRopeBlockList bs θ m)
 
-/-- The rope-wrapped gain equals the plain attention gain: RoPE
-wrapping leaves every damping and hence the leak factor unchanged. -/
+/-- Выигрыш с обёрткой rope равен обычному выигрышу внимания: обёртка
+RoPE оставляет неизменным каждое затухание, а значит и фактор утечки. -/
 theorem attnRopeGain_eq (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ) :
     attnRopeGain bs θ m = attnGain bs := by
   unfold attnRopeGain attnGain attnRopeBlockList attnBlockList
   exact stackGain_wrap _ _
 
-/-- Every rope-wrapped block satisfies the block hypothesis at
-the UNCHANGED composed damping. -/
+/-- Каждый блок с обёрткой rope удовлетворяет гипотезе блока при
+НЕИЗМЕННОМ составном затухании. -/
 theorem attnRopeBlockList_lipschitz (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ)
     (hn : ∀ b ∈ bs, LipschitzWith b.μn b.n)
@@ -281,10 +281,10 @@ theorem attnRopeBlockList_lipschitz (bs : List (AttnBlock
   rw [mul_one] at h3
   exact h3
 
-/-- Certified head descent transfers through a stack of
-rope-wrapped attention blocks with the UNCHANGED leak factor
-`Lc·(∏ (1 + μnᵢ·μattᵢ) − 1)·‖dx‖` — the stack theorem applied
-verbatim. -/
+/-- Сертифицированный спуск головы переносится через стек блоков
+внимания с обёрткой rope при НЕИЗМЕННОМ факторе утечки
+`Lc·(∏ (1 + μnᵢ·μattᵢ) − 1)·‖dx‖` — теорема стека, применённая
+дословно. -/
 theorem attention_rope_stack_transfer_descent (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ)
     {loss : EuclideanSpace ℝ (Fin d ⊕ Fin d) → ℝ} {Lc : NNReal}
@@ -308,8 +308,8 @@ theorem attention_rope_stack_transfer_descent (bs : List (AttnBlock
   exact resStack_transfer_descent _
     (attnRopeBlockList_lipschitz bs θ m hn hp hp1 hv) hloss x dx hdrop
 
-/-- Strict composed decrease through the rope-wrapped stack: the
-certified drop `δ` beats the UNCHANGED leak slack. -/
+/-- Строгое составное убывание через стек с обёрткой rope:
+сертифицированное падение `δ` побеждает НЕИЗМЕННЫЙ люфт утечки. -/
 theorem attention_rope_stack_transfer_descent_strict (bs : List (AttnBlock
     (EuclideanSpace ℝ (Fin d ⊕ Fin d)) ι)) (θ : Fin d → ℝ) (m : ℕ)
     {loss : EuclideanSpace ℝ (Fin d ⊕ Fin d) → ℝ} {Lc : NNReal}
@@ -330,11 +330,11 @@ theorem attention_rope_stack_transfer_descent_strict (bs : List (AttnBlock
   linarith
 
 /-!
-## Scalar nonvacuity anchors
+## Скалярные якоря непустоты
 -/
 
-/-- Anchor: the concrete 4-dimensional rotation by π/3 (d = 2,
-θ ≡ π/3, m = 1) preserves the norm of the specific vector
+/-- Якорь: конкретное 4-мерное вращение на π/3 (d = 2,
+θ ≡ π/3, m = 1) сохраняет норму конкретного вектора
 `![(3, 4), (0, 0)]` (‖·‖ = 5). -/
 example : ‖rotEuc (fun _ : Fin 2 => Real.pi / 3) 1
     (toEuc (![(3, 4), (0, 0)] : Fin 2 → ℝ × ℝ))‖
@@ -352,8 +352,8 @@ example : ‖rotEuc (fun _ : Fin 2 => Real.pi / 3) 1
   rw [h0]
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h
 
-/-- Anchor: the transported norm of the same vector is exactly 5
-(the 3-4-5 triangle), so the rotated norm is 5 as well. -/
+/-- Якорь: перенесённая норма того же вектора равна ровно 5
+(треугольник 3-4-5), поэтому повернутая норма тоже 5. -/
 example : ‖toEuc (![(3, 4), (0, 0)] : Fin 2 → ℝ × ℝ)‖ = 5 := by
   have h : ‖toEuc (![(3, 4), (0, 0)] : Fin 2 → ℝ × ℝ)‖ ^ 2 = 25 := by
     rw [toEuc_norm_sq]

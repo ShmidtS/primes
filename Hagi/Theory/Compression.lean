@@ -15,32 +15,32 @@ set_option linter.style.header false
 set_option linter.unusedSectionVars false
 
 /-!
-# Compression — the error-feedback canon
+# Сжатие — канон error-feedback
 
-One canonical module for the EF/compression family (merged from
-EFTheory.lean + EF21InStep.lean + CertTernaryJump.lean; namespaces
-preserved). Each concept is described
-ONCE here.
+Один канонический модуль для семейства EF/сжатия (слит из
+EFTheory.lean + EF21InStep.lean + CertTernaryJump.lean; пространства имён
+сохранены). Каждое понятие описано
+ЗДЕСЬ ОДИН РАЗ.
 
-* The EF telescope (`Hagi.Unified.ErrorFeedback`): carrying the
-  compression residual in the state makes the iterate shadow
-  telescope-exact — `ef_telescope` — so compression shifts the
-  error budget, never hides it. Quadratic quality transfer
-  (`Hagi.Unified.EFQuad`), the sign compressor and its bit price
-  (`Hagi.Unified.SignEFQuad`), the per-coordinate residual barrier
-  (`Hagi.Unified.EFResidual`), the threshold compressor barrier
-  (`Hagi.Unified.ThrComp`), and the grid-Q energy bridge
+* Телескоп EF (`Hagi.Unified.ErrorFeedback`): перенос
+  остатка сжатия в состоянии делает итерату точно
+  тенящей телескоп — `ef_telescope` — так что сжатие сдвигает
+  бюджет ошибки, а не прячет его. Перенос квадратичного качества
+  (`Hagi.Unified.EFQuad`), знаковый компрессор и его цена в битах
+  (`Hagi.Unified.SignEFQuad`), барьер остатка по координатам
+  (`Hagi.Unified.EFResidual`), барьер порогового компрессора
+  (`Hagi.Unified.ThrComp`) и мост энергии квантования по сетке
   (`Hagi.Unified.QuantEnergyBridge`).
-* EF21 in-step (`Hagi.Theory.EF21InStep`): the in-step quantized
-  loop — residual, telescope, energy split, and the certified
-  reject-hold `ef21_reject_hold` (bench mode `ef21-step`).
-* The certified ternary jump (`Hagi.Theory.CertTernaryJump`): a
-  jump to the ternary grid is admissible iff the exact ternary
-  witness certifies it; otherwise the round is held
+* EF21 внутри шага (`Hagi.Theory.EF21InStep`): квантованный цикл
+  внутри шага — остаток, телескоп, расщепление энергии и сертифицированный
+  reject-hold `ef21_reject_hold` (режим бенча `ef21-step`).
+* Сертифицированный тернарный скачок (`Hagi.Theory.CertTernaryJump`): скачок
+  на тернарную сетку допустим тогда и только тогда, когда это
+  сертифицирует точный тернарный свидетель; иначе раунд удерживается
   (`ternary_hold_rejected`; bench mode `cert-tern`).
 -/
 
-/-! ## EFTheory — the EF telescope canon (five merged sections, names preserved) -/
+/-! ## EFTheory — канон телескопа EF (пять слитых разделов, имена сохранены) -/
 
 namespace Hagi.Unified.ErrorFeedback
 
@@ -723,7 +723,7 @@ theorem gridQ_energy_bound (Δ : ℝ) (hΔ : 0 < Δ)
 
 end Hagi.Unified.QuantEnergyBridge
 
-/-! ## EF21InStep — the in-step quantized loop (bench: ef21-step) -/
+/-! ## EF21InStep — квантованный цикл внутри шага (бенч: ef21-step) -/
 
 set_option relaxedAutoImplicit false
 set_option linter.unusedSectionVars false
@@ -733,26 +733,26 @@ namespace Hagi.Theory.EF21InStep
 open Hagi.Runtime
 open Finset
 
-/-! ## The recursion identities (squared-sum carrier `Fin n → ℝ`) -/
+/-! ## Тождества рекурсии (носитель — сумма квадратов `Fin n → ℝ`) -/
 
 variable {n : Type*} [Fintype n]
 variable (Q : (n → ℝ) → (n → ℝ)) (g m e d : ℕ → (n → ℝ))
 
-/-- The EF21 in-step recursion residual: under the update
-`e_{t+1} = m_t − Q (m_t)` with `d_t = Q (m_t)`, the residual is
-exactly the unexecuted part of the message vector. -/
+/-- Остаток рекурсии EF21 внутри шага: при обновлении
+`e_{t+1} = m_t − Q (m_t)` при `d_t = Q (m_t)`, остаток есть
+это в точности неисполненная часть вектора сообщения. -/
 theorem ef21_instep_residual (hE : ∀ t, e (t + 1) = m t - Q (m t))
     (hd : ∀ t, d t = Q (m t)) (t : ℕ) :
     e (t + 1) = m t - d t := by
   rw [hE t, ← hd t]
 
-/-- The EXACT vector telescope of the in-step loop (the EF promise):
-if `m_t = g_t + e_t`, `d_t = Q (m_t)` and the residual evolves by
-`e_{t+1} = m_t − Q (m_t)`, then the accumulated compressed update
-equals the accumulated exact gradient plus the endpoint residual:
-`Σ_{t<T} d_t = Σ_{t<T} g_t + e_0 − e_T`.  No compressor assumption —
-pure telescoping (the `Hagi.Step.ErrorFeedback.ef_cumulative_exact`
-pattern on the squared-sum carrier). -/
+/-- ТОЧНЫЙ векторный телескоп цикла внутри шага (обещание EF):
+если `m_t = g_t + e_t`, `d_t = Q (m_t)` и остаток эволюционирует по
+правилу `e_{t+1} = m_t − Q (m_t)`, то накопленное сжатое обновление
+равно накопленному точному градиенту плюс остаток на концах:
+`Σ_{t<T} d_t = Σ_{t<T} g_t + e_0 − e_T`.  Без предположений о компрессоре —
+чистое телескопирование (шаблон `Hagi.Step.ErrorFeedback.ef_cumulative_exact`
+на носителе — сумме квадратов). -/
 theorem ef21_instep_telescope
     (hm : ∀ t, m t = g t + e t)
     (hE : ∀ t, e (t + 1) = m t - Q (m t)) (hd : ∀ t, d t = Q (m t))
@@ -769,11 +769,11 @@ theorem ef21_instep_telescope
     rw [hdT]
     abel
 
-/-- The projection-type energy split, one step: the message energy
-decomposes against the compressed direction and the residual —
-`Σᵢ (m_t i)² ≤ 2·Σᵢ (d_t i)² + 2·Σᵢ (e_{t+1} i)²`.  This is the
-pointwise identity consequence of `e_{t+1} = m_t − d_t` (i.e.
-`(x + y)² ≤ 2x² + 2y²` via `0 ≤ (x − y)²`); NO compressor assumption. -/
+/-- Расщепление энергии проекционного типа, один шаг: энергия сообщения
+раскладывается по сжатому направлению и остатку —
+`Σᵢ (m_t i)² ≤ 2·Σᵢ (d_t i)² + 2·Σᵢ (e_{t+1} i)²`.  Это
+точечное следствие тождества `e_{t+1} = m_t − d_t` (т.е.
+`(x + y)² ≤ 2x² + 2y²` через `0 ≤ (x − y)²`); БЕЗ предположений о компрессоре. -/
 theorem ef21_instep_energy_split
     (hE : ∀ t, e (t + 1) = m t - Q (m t)) (hd : ∀ t, d t = Q (m t))
     (t : ℕ) :
@@ -796,9 +796,9 @@ theorem ef21_instep_energy_split
     _ = 2 * ∑ i, (d t i) ^ 2 + 2 * ∑ i, (e (t + 1) i) ^ 2 := by
         simp [Finset.mul_sum, Finset.sum_add_distrib]
 
-/-- The energy split accumulated over the whole loop:
+/-- Расщепление энергии, накопленное по всему циклу:
 `Σ_{t<T} Σᵢ (m t i)² ≤ 2·Σ_{t<T} Σᵢ (d t i)² +
-2·Σ_{t<T} Σᵢ (e (t+1) i)²` — the loop-level form of
+2·Σ_{t<T} Σᵢ (e (t+1) i)²` — форма уровня цикла для
 `ef21_instep_energy_split`. -/
 theorem ef21_instep_sum_energy
     (hE : ∀ t, e (t + 1) = m t - Q (m t)) (hd : ∀ t, d t = Q (m t))
@@ -815,14 +815,14 @@ theorem ef21_instep_sum_energy
   refine le_trans h2 ?_
   simp [Finset.mul_sum, Finset.sum_add_distrib]
 
-/-! ## The inexact floor for the residual -/
+/-! ## Неточная нижняя граница для остатка -/
 
-/-- The inexact floor: if `Q` is an `IsInexactCompressor Q α ε`
-(the `Hagi.Optimization.EF21Quantizer` additive contract — the
-honest form available for the ternary quantizer, which is NOT
-contractive for any `α ∈ (0, 1]`), then the residual energy is
-bounded: `Σᵢ (e_{t+1} i)² ≤ ((1−α)·‖m_t‖₂ + ε)²`.  Instantiated for
-the ternary quantizer via `qTernVec_inexact` (`α = 0`, `ε = 0`). -/
+/-- Неточная нижняя граница: если `Q` — это `IsInexactCompressor Q α ε`
+(аддитивный контракт `Hagi.Optimization.EF21Quantizer` —
+честная форма, доступная для тернарного квантователя, который НЕ
+контрактивен ни при каком `α ∈ (0, 1]`), то энергия остатка
+ограничена: `Σᵢ (e_{t+1} i)² ≤ ((1−α)·‖m_t‖₂ + ε)²`.  Конкретизируется для
+тернарного квантователя через `qTernVec_inexact` (`α = 0`, `ε = 0`). -/
 theorem ef21_instep_residual_inexact {α ε : ℝ}
     (hC : Hagi.Optimization.EF21Quantizer.IsInexactCompressor Q α ε)
     (hE : ∀ t, e (t + 1) = m t - Q (m t)) (t : ℕ) :
@@ -837,22 +837,22 @@ theorem ef21_instep_residual_inexact {α ε : ℝ}
   rw [Finset.sum_congr rfl (fun i _ => hflip i)]
   exact hC (m t)
 
-/-! ## The bench bridge (ℚ certificate trajectory) -/
+/-! ## Мост к бенчу (траектория сертификатов в ℚ) -/
 
-/-- The final objective of a certificate list: the `obj'` of the last
-step, or `start` for the empty list (the executable fold twin of the
-trainer's chained readouts). -/
+/-- Конечная цель списка сертификатов: `obj'` последнего
+шага или `start` для пустого списка (исполнимый двойник свёртки
+цепочечных считываний тренера). -/
 def trajObj (start : ℚ) : List CertStepData → ℚ
   | [] => start
   | d :: ds => trajObj d.obj' ds
 
-/-- The bench-valid bridge: a trajectory passing the executable
-`checkTrajectory` telescopes at the rational readout level — the
-final objective is at most the start minus the sum of declared
-drops.  The trainer emits `drop = obj − obj'` exactly and
-`checkStep` demands `drop ≤ obj − obj'`, so this is the honest
-descent ledger of the accepted (compressed) steps; rejected steps
-never enter the list (`ef21_reject_hold`). -/
+/-- Мост, корректный для бенча: траектория, проходящая исполняемую
+`checkTrajectory`, телескопируется на уровне рациональных считываний —
+конечная цель не превосходит старт минус сумма объявленных
+падений.  Тренер испускает `drop = obj − obj'` в точности, а
+`checkStep` требует `drop ≤ obj − obj'`, так что это честный
+реестр спуска принятых (сжатых) шагов; отклонённые шаги
+никогда не входят в список (`ef21_reject_hold`). -/
 theorem ef21_bench_valid (start : ℚ) (ds : List CertStepData)
     (h : checkTrajectory start ds = true) :
     trajObj start ds ≤ start - (ds.map CertStepData.drop).sum := by
@@ -870,14 +870,14 @@ theorem ef21_bench_valid (start : ℚ) (ds : List CertStepData)
     have hih := ih d.obj' hrest
     linarith
 
-/-! ## Rejected trials can never ride the trajectory -/
+/-! ## Отклонённые пробы никогда не едут по траектории -/
 
-/-- A rejected trial is a HOLD: whatever the readouts, a step with
-declared `drop ≤ 0` — including the NEGATIVE-drop case of a
-compressed step that would climb — can never pass `checkStep`, which
-demands strict `0 < drop`.  This is the machine-checked reason the
-ef21-step trainer excludes rejected steps from the emitted
-trajectory and logs them as reject telemetry (reject-rate). -/
+/-- Отклонённая проба — это УДЕРЖАНИЕ: каковы бы ни были считывания, шаг с
+объявленным `drop ≤ 0` — включая случай отрицательного падения для
+сжатого шага, который полез бы вгору, — никогда не пройдёт `checkStep`,
+требующий строгого `0 < drop`.  Это машинно-проверенная причина, по которой
+тренер ef21-step исключает отклонённые шаги из испускаемой
+траектории и журналирует их как телеметрию отказов (reject-rate). -/
 theorem ef21_reject_hold {E E' bud bud' rsk rsk' dr : ℚ}
     (hdr : dr ≤ 0) :
     checkStep ⟨E, E', dr, bud, bud', rsk, rsk'⟩ = false := by
@@ -885,28 +885,28 @@ theorem ef21_reject_hold {E E' bud bud' rsk rsk' dr : ℚ}
 
 end Hagi.Theory.EF21InStep
 
-/-! ## CertTernaryJump — the certified ternary jump (bench: cert-tern) -/
+/-! ## CertTernaryJump — сертифицированный тернарный скачок (бенч: cert-tern) -/
 
 namespace Hagi.Theory.CertTernaryJump
 
 open Hagi.Runtime Hagi.Unified.TernaryWitness Hagi.Unified.DescentCoreQuad
 
-/-! ## The jump step record -/
+/-! ## Запись шага скачка -/
 
-/-- The step record a trainer emits for a ternary jump: the
-declared drop is exactly the readout difference `obj − obj'`
-(nothing else is claimed). -/
+/-- Запись шага, которую тренер испускает для тернарного скачка:
+объявленное падение — в точности разность считываний `obj − obj'`
+(больше ничего не утверждается). -/
 def ternJumpStep (E E' bud bud' rsk rsk' : ℚ) : CertStepData :=
   ⟨E, E', E - E', bud, bud', rsk, rsk'⟩
 
-/-! ## The acceptance criterion is admissive -/
+/-! ## Критерий приёма допускающий -/
 
-/-- **Certified ternary jump acceptance**: if the post-jump energy
-readout sits below the corpus ceiling `k·s²/8` while the pre-jump  `quantOpt_energy_bound` / `quant_jump_honest` premise form, the SAME
-  inequality the Python trainer evaluates exactly in `Fraction` — then
-  the emitted jump step passes the executable checker (strict positive
+/-- **Приём сертифицированного тернарного скачка**: если считывание энергии после
+скачка ниже потолка корпуса `k·s²/8`, а посылка `quantOpt_energy_bound` / `quant_jump_honest`
+  такой формы — ТО ЖЕ САМОЕ неравенство, что Python-тренер вычисляет точно в `Fraction` — тогда
+  испущенный шаг скачка проходит исполняемую проверку (включая строго
   drop included).
-The budget/risk readout obligations are the checker's usual
+Обязательства считываний бюджета/риска — обычные требования
 nonnegativity demands. -/
 theorem ternary_jump_checkStep {k : ℕ} {s : ℚ}
     {E E' bud bud' rsk rsk' : ℚ} (hbud : 0 ≤ bud') (hrsk : 0 ≤ rsk')
@@ -918,24 +918,24 @@ theorem ternary_jump_checkStep {k : ℕ} {s : ℚ}
   exact ⟨⟨⟨decide_eq_true hdrop, by norm_num⟩, decide_eq_true hbud⟩,
     decide_eq_true hrsk⟩
 
-/-! ## The ℝ-side ceiling (corpus link) -/
+/-! ## Потолок на стороне ℝ (связь с корпусом) -/
 
-/-- The corpus ceiling on `Fin m`: under the in-range premise the
-ternary-quantized optimum's energy is at most `m·s²/8` —
-`quantOpt_energy_bound` restated, i.e. the real-side source of the
-`hceil` premise feeding `ternary_jump_checkStep` whenever the
-run's energy readouts are rational (they are: `Fraction` trainer). -/
+/-- Потолок корпуса на `Fin m`: при посылке о диапазоне энергия
+тернарно-квантованного оптимума не превосходит `m·s²/8` —
+`quantOpt_energy_bound` в переформулировке, т.е. вещественный источник
+посылки `hceil`, питающей `ternary_jump_checkStep`, когда
+считывания энергии прогона рациональны (так и есть: тренер `Fraction`). -/
 theorem ternary_jump_energy {m : ℕ} (s : ℝ) (hs : 0 < s)
     (a : Fin m → ℝ) (hin : ∀ i, ternInRange s (a i)) :
     quadE a (quantOpt s a) ≤ (Fintype.card (Fin m) : ℝ) * s ^ 2 / 8 :=
   quantOpt_energy_bound s hs a hin
 
-/-! ## Holds can never ride the trajectory -/
+/-! ## Удержания никогда не едут по траектории -/
 
-/-- A rejected jump is a HOLD: an identity transition with declared
-`drop = 0`. The executable checker — which demands strict
-`0 < drop` — rejects it: this is the machine-checked reason the
-trainer EXCLUDES hold steps from the emitted trajectory and logs
+/-- Отклонённый скачок — это УДЕРЖАНИЕ: тождественный переход с объявленным
+`drop = 0`.  Исполняемый чекер, требующий строгого
+`0 < drop`, его отклоняет: это машинно-проверенная причина, по которой
+тренер ИСКЛЮЧАЕТ шаги удержания из испускаемой траектории и
 them separately (bench_bridge.py `holds` telemetry). -/
 theorem ternary_hold_rejected (E bud rsk : ℚ) :
     checkStep (ternJumpStep E E bud bud rsk rsk) = false := by

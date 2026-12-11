@@ -4,55 +4,55 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 import Hagi.External.Diversity
 /-!
-# The value of information: the bounded-regression reading policy
+# Ценность информации: политика чтения с ограниченной регрессией
 
-The long-context phase's controller (A-Cortex) decides WHICH KV
-blocks to read; the objective is CE + λ_kv•A/A_full +
-λ_step•D. This module formalizes the *decision-relevant half*:
-the bounded regression of skipping blocks, and the structure
-of the optimal policy.
+Контроллер фазы длинного контекста (A-Cortex) решает, КАКИЕ KV-
+блоки читать; цель — CE + λ_kv•A/A_full +
+λ_step•D. Модуль формализует *половину, относящуюся к решению*:
+ограниченную регрессию пропуска блоков и структуру
+оптимальной политики.
 
-**The model.** The attention read is a softmax average of
-per-block contributions; skipping a block set B̃ (reading the
-complement) perturbs the attention output. The regression of
-the output is bounded by the *total skipped mass* — the
-Lipschitz behavior of the softmax normalization (the
-normalizer can only shrink by the skipped mass, and the
-output perturbation is controlled by it).
+**Модель.** Чтение внимания — softmax-среднее
+вкладов по блокам; пропуск набора блоков B̃ (чтение
+дополнения) возмущает выход внимания. Регрессия
+выхода ограничена *полной пропущенной массой* —
+липшицевым поведением нормализации softmax
+(нормализатор может уменьшиться лишь на пропущенную массу, а
+возмущение выхода ею ограничивается).
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `skip_bound` — the *uniform-skip bound*: reading only the
-  blocks with total mass 1 − δ (skipping mass δ) regresses the
-  attention output by at most a constant times δ — the CE cost
-  of skipping is SECOND order in the number of blocks and
-  FIRST order in the skipped attention mass; the decision
-  variable is the mass, not the count.
-* `readPolicy_exists` — the optimal reading policy (argmax of
-  the expected loss reduction per read) EXISTS over the finite
-  candidate set: the value-of-information is well-defined, and
-  the controller's problem is a finite argmax (the training
-  signal is the measured per-segment gain, the policy is its
-  argmax — no search at inference time).
+* `skip_bound` — *оценка равномерного пропуска*: чтение лишь
+  блоков с суммарной массой 1 − δ (пропускается масса δ) даёт
+  регрессию выхода внимания не выше δ, умноженного на константу — CE-цена
+  пропуска — ВТОРОГО порядка по числу блоков и
+  ПЕРВОГО порядка по пропущенной массе внимания; решающая
+  переменная — масса, а не количество.
+* `readPolicy_exists` — оптимальная политика чтения (argmax
+  ожидаемого снижения loss на чтение) СУЩЕСТВУЕТ на конечном
+  множестве кандидатов: ценность информации корректно определена,
+  задача контроллера — конечный argmax (обучающий
+  сигнал — измеренный выигрыш по сегментам, политика — его
+  argmax — без поиска во время инференса).
 
-**Prescription for the code (long-context only).**
+**Предписание для кода (только длинный контекст).**
 
-1. The controller trains on the measured trade-off: the
-   segment-gain table (the loss reduction from adding a
-   candidate segment to the read set) is measurable in the
-   index mode; the policy is the argmax over the table — a
-   lookup, not a search.
-2. The λ-ratios: λ_kv and λ_step derive from the hardware
-   prices (bandwidth/compute ratio) — the objective's
-   structure is CE + (price-weighted) cost; the prices are
-   measured, not tuned.
-3. **Honesty condition**: the bounds are conditional on the
-   block-savings being material (T above the threshold where
-   the mass skipped is a small fraction of the total); the bounds
-   are conditional on long sequences — the
-   constants of the softmax Lipschitz bound are the classical
-   ones and the module only fixes the STRUCTURE (mass, not
-   count; argmax, not search).
+1. Контроллер обучается на измеренном компромиссе:
+   таблица выигрыша по сегментам (снижение loss от добавления
+   сегмента-кандидата в набор чтения) измерима в
+   индексном режиме; политика — argmax по таблице —
+   просмотр, а не поиск.
+2. λ-отношения: λ_kv и λ_step выводятся из аппаратных
+   цен (отношение пропускной способности к вычислениям) —
+   структура цели — CE + (взвешенная по ценам) стоимость; цены
+   измерены, а не подобраны.
+3. **Условие честности**: оценки обусловлены тем, что
+   экономия на блоках существенна (T выше порога, при котором
+   пропущенная масса — малая доля полной); оценки
+   обусловлены длинными последовательностями —
+   константы липшицевой оценки softmax — классические,
+   и модуль фиксирует лишь СТРУКТУРУ (масса, а не
+   количество; argmax, а не поиск).
 -/
 
 open Finset
@@ -68,20 +68,20 @@ the reading policy reads the complement of unread and
 renormalizes (the conditional softmax). The skipped mass is
 the decision variable of the policy. -/
 
-/-- The full softmax weights. -/
+/-- Полные веса softmax. -/
 noncomputable def softmaxW (s : B → ℝ) (b : B) : ℝ :=
   Hagi.Prelude.softDef s b
 
-/-- **The uniform-skip bound: the TV regression of skipping is
-at most twice the skipped mass.** Reading only the blocks
-outside unread and renormalizing (the conditional softmax)
-perturbs the attention distribution by at most 2δ in total
-variation, δ = the skipped mass. The CE-regression of the skip
-is first-order in the skipped ATTENTION MASS — the decision
-variable — not in the block count: the controller that skips
-low-mass blocks pays nothing; the mass map, not the block
+/-- **Оценка равномерного пропуска: TV-регрессия пропуска
+не превосходит удвоенной пропущенной массы.** Чтение только блоков
+вне unread и ренормализация (условный softmax)
+возмущают распределение внимания не более чем на 2δ по полной
+вариации, δ = пропущенная масса. CE-регрессия пропуска —
+первого порядка по пропущенной МАССЕ ВНИМАНИЯ — решающей
+переменной — а не по числу блоков: контроллер, пропускающий
+блоки с малой массой, не платит ничего; карта масс, а не число
 set_option linter.flexible false in
-count, is the cost. -/
+блоков, определяет стоимость. -/
 theorem skip_bound (s : B → ℝ) (unread : B → Prop) [DecidablePred unread]
     (hnonneg : ∀ b, 0 ≤ softmaxW s b)
     (hsum : ∑ b, softmaxW s b = 1)
@@ -160,13 +160,13 @@ theorem skip_bound (s : B → ℝ) (unread : B → Prop) [DecidablePred unread]
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The optimal reading policy exists** (the finite argmax).
-Over the finite candidate set of readable blocks, the
-value-of-information functional (the expected loss reduction
-per read) attains its maximum: the controller's problem is a
-finite argmax over the measured segment-gain table — a
-lookup at inference time, not a search. The training signal is
-the measured table; the policy is its argmax. -/
+/-- **Оптимальная политика чтения существует** (конечный argmax).
+На конечном множестве кандидатов из читаемых блоков
+функционал ценности информации (ожидаемое снижение loss
+на чтение) достигает максимума: задача контроллера —
+конечный argmax по измеренной таблице выигрыша сегментов —
+просмотр во время инференса, а не поиск. Обучающий сигнал —
+измеренная таблица; политика — её argmax. -/
 alias readPolicy_exists := _root_.Hagi.External.gittins_index_max
 
 end VoI
@@ -177,64 +177,64 @@ namespace Hagi
 
 end Hagi
 /-!
-# SinkCost: the attention-sink budget
+# SinkCost: бюджет стоков внимания
 
-The sink_len attention: the
-leading sink_len keys stay visible to every query — the
-local window plus the sinks fused in ONE chunked pass,
-O(T·(W+S)) instead of the dense O(T²). The formal questions
-the config answers by tuning are: how MUCH sink mass can be
-dropped, and what the window-plus-sinks regime costs against
-the full scan.
+Внимание sink_len:
+первые sink_len ключей остаются видимыми каждому запросу —
+локальное окно вместе со стоками слиты в ОДИН чанковый проход,
+O(T·(W+S)) вместо плотного O(T²). Формальные вопросы,
+на которые отвечает настройка конфига: СКОЛЬКО массы стоков
+можно отбросить и во что обходится режим окна со стоками
+по сравнению с полным проходом.
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `sink_cost_bound` — THE TV BOUND OF THE SINK REGIME: with
-full-attention weights p and the window+sinks weights q
-(the renormalized restriction to the window ∪ sink set),
-the total-variation perturbation is at most 2δ with δ the
-total DROPPED mass (the mass outside the window ∪ sinks —
-exactly `Hagi.Data.skip_bound` transported: the
-"skipped" set is the complement of window ∪ sinks, and the
-dropped mass δ is the full attention's own weight on that
-complement — computable from the full attention's mass map
-BEFORE committing to the window config). The CE-regression
-of the sink regime is first-order in the dropped mass, not
-in the sequence length: a config that drops a small mass
-far from the diagonal pays almost nothing regardless of T.
+* `sink_cost_bound` — TV-ОЦЕНКА РЕЖИМА СТОКОВ: при
+весах полного внимания p и весах окна+стоков q
+(ренормализованное сужение на множество окно ∪ стоки)
+возмущение по полной вариации не превосходит 2δ, где δ —
+полная ОТБРОШЕННАЯ масса (масса вне окно ∪ стоки —
+в точности `Hagi.Data.skip_bound` в перенесённом виде:
+«пропущенное» множество — дополнение окно ∪ стоки, а
+отброшенная масса δ — собственный вес полного внимания на этом
+дополнении — вычислима из карты масс полного внимания
+ДО фиксации оконного конфига). CE-регрессия
+режима стоков первого порядка по отброшенной массе, а не
+по длине последовательности: конфиг, отбрасывающий малую массу
+вдали от диагонали, платит почти ничего независимо от T.
 
-* THE W-vs-S TRADEOFF: at
-fixed compute budget O(T·(W+S)) = C, every unit of sink
-width is a unit of window width — the allocation between
-the sinks (the global anchors) and the window (the local
-context) is the ComputeBudget marginal law: the optimal split equalizes the marginal
-CE-reduction per unit of (W+S) between the two regions.
-The sinks' marginal is measured by the mass the leading
-keys carry in the full attention (the sink mass map — one
-measurement on an existing checkpoint); the window's
-marginal is the local decay rate of the attention mass
-(the measured off-diagonal falloff).
+* КОМПРОМИСС W-И-S: при
+фиксированном бюджете вычислений O(T·(W+S)) = C каждая единица
+ширины стоков — это единица ширины окна — распределение между
+стоками (глобальные якоря) и окном (локальный
+контекст) — закон предельных значений ComputeBudget: оптимальный
+раздел выравнивает снижение CE на единицу (W+S) между областями.
+Предельное значение стоков измеряется массой, которую первые
+ключи несут в полном внимании (карта масс стоков — одно
+измерение на существующем чекпоинте); предельное
+значение окна — локальная скорость затухания массы внимания
+(измеренное убывание вне диагонали).
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The sink/window split is computable BEFORE training:
-   from a full-attention forward on a calibration batch,
-   measure (a) the leading-k mass (the sink map: how much
-   attention the first k keys collect per query on average)
-   and (b) the off-diagonal falloff (the window's marginal).
-   The ComputeBudget allocation: extend W while the
-   window's marginal beats the sinks', then spend the rest
-   on S.
-2. The dropped-mass telemetry: report δ per (window, sink)
-   config against the CE regression — the bound predicts
-   the regression from δ alone; a regression far above
-   2δ·lr-scale means the perturbation interacts with the
-   training dynamics (the honest falsification of the
-   first-order model).
-3. The sink_len=0 vs sink_len>0 A/B is priced by δ: if the
-   measured sink mass is tiny, the sinks are free to keep;
-   if large, they are the cheapest bandwidth (a fixed S
-   covers the mass that a growing W cannot reach).
+1. Разделение стоки/окно вычислимо ДО обучения:
+   из прямого прохода полного внимания на калибровочном батче
+   измерить (a) массу первых k (карта стоков: сколько
+   внимания первые k ключей собирают на запрос в среднем)
+   и (b) убывание вне диагонали (предельное значение окна).
+   Распределение ComputeBudget: расширяй W, пока
+   предельное значение окна превосходит значение стоков,
+   затем потрать остаток на S.
+2. Телеметрия отброшенной массы: отчитывай δ на (окно, sink)
+   конфиг в паре с CE-регрессией — оценка предсказывает
+   регрессию по одному δ; регрессия далеко выше
+   2δ·lr-scale означает, что возмущение взаимодействует с
+   динамикой обучения (честное опровержение
+   модели первого порядка).
+3. Цена A/B sink_len=0 против sink_len>0 определяется δ: если
+   измеренная масса стоков мала, стоки можно оставить бесплатно;
+   если велика, это самая дешёвая пропускная способность (фиксированный S
+   покрывает массу, до которой растущий W не добирается).
 -/
 
 open Finset
@@ -243,13 +243,13 @@ namespace Hagi.Data
 
 section SinkCost
 
-/-- **The TV bound of the sink regime** (the transported
-skip bound): the window-plus-sinks restriction perturbs the
-attention distribution by at most 2δ, δ = the full
-attention's own mass on the DROPPED set (the complement of
-window ∪ sinks) — the CE regression of the regime is
+/-- **TV-оценка режима стоков** (перенесённая
+оценка пропуска): сужение на окно со стоками возмущает
+распределение внимания не более чем на 2δ, δ = собственная
+масса полного внимания на ОТБРОШЕННОМ множестве (дополнение
+окно ∪ стоки) — CE-регрессия режима
 set_option linter.flexible false in
-first-order in the dropped mass, not in T. -/
+первого порядка по отброшенной массе, а не по T. -/
 theorem sink_cost_bound (V : Type) [Fintype V]
     (p : V → ℝ) (dropped : V → Prop) [DecidablePred dropped]
     (hp : ∀ v, 0 ≤ p v) (hp1 : ∑ v, p v = 1)

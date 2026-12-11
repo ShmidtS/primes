@@ -65,7 +65,7 @@ theorem adaptive_lt_of_strict (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
   exact Finset.sum_lt_sum (fun l _ => h1 l)
     ⟨l₀, Finset.mem_univ l₀, hstrictl⟩
 
-/-! ## Finite capped lossless chunks -/
+/-! ## Конечные ограниченные по ёмкости чанки без потерь -/
 
 def cappedChunks {α : Type} (capacity width : ℕ) (xs : List α) :
     Option (List (List α)) :=
@@ -171,9 +171,9 @@ theorem floorCappedChunks_adaptive_le_static {α : Type} (c : k → ℝ)
     (fun _ => Nat.cast_nonneg _)
     (fun _ => floorCappedChunks_length_le L r hL hr hsuccess)
 
-/-! ## Finite Boolean boundary-driven lossless chunks -/
+/-! ## Конечные булевы чанки без потерь, управляемые границами -/
 
-/-- Split before each next token whose boundary flag is true. -/
+/-- Разрезает перед каждым следующим токеном, чей флаг границы истинен. -/
 def boundaryChunks {α : Type*} (boundary : α → Bool) (xs : List α) : List (List α) :=
   xs.splitBy (fun _ next => !boundary next)
 
@@ -185,7 +185,7 @@ theorem ne_nil_of_mem_boundaryChunks {α : Type*} {boundary : α → Bool} {xs c
     (h : chunk ∈ boundaryChunks boundary xs) : chunk ≠ [] := by
   exact List.ne_nil_of_mem_splitBy h
 
-/-- Exact count for the existing `List.splitBy.loop` under the boundary comparator. -/
+/-- Точный счёт для существующего `List.splitBy.loop` при компараторе границ. -/
 private theorem boundary_split_loop_length {α : Type*} (boundary : α → Bool)
     (xs : List α) (prev : α) (current : List α) (acc : List (List α)) :
     (List.splitBy.loop (fun _ next => !boundary next) xs prev current acc).length =
@@ -205,7 +205,7 @@ private theorem boundary_split_loop_length {α : Type*} (boundary : α → Bool)
   | nil => simp [boundaryChunks, List.splitBy]
   | cons first rest => simp [boundaryChunks, List.splitBy, boundary_split_loop_length, Nat.add_comm]
 
-/-- The exact count gives the generic upper bound without any empty-chunk caveat. -/
+/-- Точный счёт даёт общую верхнюю оценку без всякой оговорки о пустых чанках. -/
 theorem length_boundaryChunks_le {α : Type*} (boundary : α → Bool) (xs : List α) :
     (boundaryChunks boundary xs).length ≤ xs.length := by
   rw [length_boundaryChunks]
@@ -214,7 +214,7 @@ theorem length_boundaryChunks_le {α : Type*} (boundary : α → Bool) (xs : Lis
   | cons first rest =>
     exact Nat.add_le_add_right (List.countP_le_length (p := boundary) (l := rest)) 1
 
-/-- Return the computed boundary route exactly when its actual count fits. -/
+/-- Возвращает вычисленный граничный маршрут точно тогда, когда фактический счёт укладывается. -/
 def cappedBoundaryChunks {α : Type*} (capacity : ℕ) (boundary : α → Bool) (xs : List α) :
     Option (List (List α)) :=
   if (boundaryChunks boundary xs).length ≤ capacity then
@@ -267,7 +267,7 @@ theorem ne_nil_of_mem_cappedBoundaryChunks {α : Type*} {capacity : ℕ}
   rw [hchunks] at hmem
   exact ne_nil_of_mem_boundaryChunks hmem
 
-/-- Use the exact natural floor of `L / r` as the route-count capacity. -/
+/-- Использует точное натуральное округление вниз `L / r` как ёмкость числа маршрутов. -/
 noncomputable def floorBoundaryChunks {α : Type*} (L r : ℝ)
     (boundary : α → Bool) (xs : List α) : Option (List (List α)) :=
   cappedBoundaryChunks ⌊L / r⌋₊ boundary xs
@@ -314,14 +314,14 @@ theorem floorBoundaryChunks_adaptive_lt_of_strict {α : Type*} (c : k → ℝ)
     l₀ hc₀ hstrict
 
 -- C214_ADJACENT_BLOCK_END
-/-! ## Adjacent previous/current tags with plain-erasure projection -/
+/-! ## Смежные метки предыдущий/текущий с проекцией простым стиранием -/
 
-/-- Tag each value with its predecessor; the seed is a dummy pair. -/
+/-- Снабжает каждое значение его предшественником; затравка — фиктивная пара. -/
 def adjacentPairs {α : Type*} : List α → List (α × α)
   | [] => []
   | a :: rest => (a, a) :: (a :: rest).zip rest
 
-/-- Second projection recovers every plain value, including the seed. -/
+/-- Вторая проекция восстанавливает каждое простое значение, включая затравку. -/
 theorem map_snd_adjacentPairs {α : Type*} (xs : List α) :
     (adjacentPairs xs).map Prod.snd = xs := by
   cases xs with
@@ -330,26 +330,26 @@ theorem map_snd_adjacentPairs {α : Type*} (xs : List α) :
     simp only [adjacentPairs, List.map_cons]
     rw [List.map_snd_zip (by simp)]
 
-/-- Adjacent tagging preserves the input length by plain-value reconstruction. -/
+/-- Смежная разметка сохраняет длину входа через восстановление простых значений. -/
 theorem length_adjacentPairs {α : Type*} (xs : List α) :
     (adjacentPairs xs).length = xs.length := by
   have h := congrArg List.length (map_snd_adjacentPairs xs)
   simpa using h
 
-/-- Projecting every actual boundary chunk erases tags without loss. -/
+/-- Проекция каждого фактического граничного чанка стирает метки без потерь. -/
 theorem flatten_map_snd_adjacentBoundary {α : Type*} (θ : α × α → Bool)
     (xs : List α) :
     ((boundaryChunks θ (adjacentPairs xs)).map (List.map Prod.snd)).flatten = xs := by
   rw [← List.map_flatten, flatten_boundaryChunks, map_snd_adjacentPairs]
 
-/-- Projection preserves the actual boundary route count. -/
+/-- Проекция сохраняет фактический счёт граничных маршрутов. -/
 theorem length_adjacentBoundary_projection {α : Type*} (θ : α × α → Bool)
     (xs : List α) :
     ((boundaryChunks θ (adjacentPairs xs)).map (List.map Prod.snd)).length =
       (boundaryChunks θ (adjacentPairs xs)).length := by
   simp only [List.length_map]
 
-/-- Projection transfers the exact boundary route count. -/
+/-- Проекция переносит точный счёт граничных маршрутов. -/
 theorem length_adjacentBoundary_projection_exact {α : Type*} (θ : α × α → Bool)
     (xs : List α) :
     ((boundaryChunks θ (adjacentPairs xs)).map (List.map Prod.snd)).length =
@@ -358,7 +358,7 @@ theorem length_adjacentBoundary_projection_exact {α : Type*} (θ : α × α →
       | _ :: tail => tail.countP θ + 1 := by
   cases xs <;> simp [adjacentPairs]
 
-/-- Every member of the projected boundary route is nonempty. -/
+/-- Каждый элемент спроецированного граничного маршрута непуст. -/
 theorem ne_nil_of_mem_adjacentBoundary_projection {α : Type*} {θ : α × α → Bool}
     {xs : List α} {chunk : List α}
     (hmem : chunk ∈ (boundaryChunks θ (adjacentPairs xs)).map (List.map Prod.snd)) :
@@ -366,7 +366,7 @@ theorem ne_nil_of_mem_adjacentBoundary_projection {α : Type*} {θ : α × α �
   obtain ⟨rawChunk, hraw, rfl⟩ := List.mem_map.mp hmem
   simpa using ne_nil_of_mem_boundaryChunks hraw
 
-/-- A successful capped paired route flattens losslessly after projection. -/
+/-- Успешный ограниченный парный маршрут разворачивается без потерь после проекции. -/
 theorem flatten_cappedAdjacent_projection {α : Type*} {capacity : ℕ}
     {θ : α × α → Bool} {xs : List α} {chunks : List (List (α × α))}
     (hSuccess : cappedBoundaryChunks capacity θ (adjacentPairs xs) = some chunks) :
@@ -375,7 +375,7 @@ theorem flatten_cappedAdjacent_projection {α : Type*} {capacity : ℕ}
   rw [hchunks]
   exact flatten_map_snd_adjacentBoundary θ xs
 
-/-- Projection preserves the actual successful capped route's capacity bound. -/
+/-- Проекция сохраняет оценку ёмкости фактического успешного ограниченного маршрута. -/
 theorem length_cappedAdjacent_projection_le {α : Type*} {capacity : ℕ}
     {θ : α × α → Bool} {xs : List α} {chunks : List (List (α × α))}
     (hSuccess : cappedBoundaryChunks capacity θ (adjacentPairs xs) = some chunks) :
@@ -383,7 +383,7 @@ theorem length_cappedAdjacent_projection_le {α : Type*} {capacity : ℕ}
   have h := length_cappedBoundaryChunks_le hSuccess
   simpa only [List.length_map] using h
 
-/-- Every member of a successful projected capped route is nonempty. -/
+/-- Каждый элемент успешного спроецированного ограниченного маршрута непуст. -/
 theorem ne_nil_of_mem_cappedAdjacent_projection {α : Type*} {capacity : ℕ}
     {θ : α × α → Bool} {xs : List α} {chunks : List (List (α × α))}
     {chunk : List α}
@@ -392,7 +392,7 @@ theorem ne_nil_of_mem_cappedAdjacent_projection {α : Type*} {capacity : ℕ}
   obtain ⟨rawChunk, hraw, rfl⟩ := List.mem_map.mp hmem
   simpa using ne_nil_of_mem_cappedBoundaryChunks hSuccess hraw
 
-/-- A successful floor-cap paired route flattens losslessly after projection. -/
+/-- Успешный парный маршрут с округлением вниз разворачивается без потерь после проекции. -/
 theorem floorAdjacent_projection_flatten {α : Type*} (L r : ℝ)
     {θ : α × α → Bool} {xs : List α} {chunks : List (List (α × α))}
     (hSuccess : floorBoundaryChunks L r θ (adjacentPairs xs) = some chunks) :
@@ -400,7 +400,7 @@ theorem floorAdjacent_projection_flatten {α : Type*} (L r : ℝ)
   unfold floorBoundaryChunks at hSuccess
   exact flatten_cappedAdjacent_projection hSuccess
 
-/-- The projected successful floor route inherits the real count bound. -/
+/-- Спроецированный успешный маршрут с округлением вниз наследует оценку реального счёта. -/
 theorem floorAdjacent_projection_length_le {α : Type*} (L r : ℝ)
     (hL : 0 ≤ L) (hr : 0 < r) {θ : α × α → Bool}
     {xs : List α} {chunks : List (List (α × α))}
@@ -409,7 +409,7 @@ theorem floorAdjacent_projection_length_le {α : Type*} (L r : ℝ)
   have h := floorBoundaryChunks_length_le L r hL hr hSuccess
   simpa only [List.length_map] using h
 
-/-- The projected floor route count transports the static cost bound. -/
+/-- Счёт спроецированного маршрута с округлением вниз переносит оценку статической стоимости. -/
 theorem floorAdjacent_projection_adaptive_le_static
     {α k : Type*} [Fintype k] (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
     (L r : ℝ) (hL : 0 ≤ L) (hr : 0 < r) {θ : α × α → Bool}
@@ -420,7 +420,7 @@ theorem floorAdjacent_projection_adaptive_le_static
   have h := floorBoundaryChunks_adaptive_le_static c hc L r hL hr hSuccess
   simpa only [List.length_map] using h
 
-/-- Strictness at the selected positive-price level transports unchanged. -/
+/-- Строгость на выбранном уровне с положительной ценой переносится неизменно. -/
 theorem floorAdjacent_projection_adaptive_lt_of_strict
     {α k : Type*} [Fintype k] (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
     (L r : ℝ) (hL : 0 ≤ L) (hr : 0 < r) {θ : α × α → Bool}
@@ -436,7 +436,7 @@ theorem floorAdjacent_projection_adaptive_lt_of_strict
     l₀ hc₀ hstrictRaw
   simpa only [List.length_map] using h
 
-/-- Every member of a successful projected floor route is nonempty. -/
+/-- Каждый элемент успешного спроецированного маршрута с округлением вниз непуст. -/
 theorem ne_nil_of_mem_floorAdjacent_projection {α : Type*} (L r : ℝ)
     {θ : α × α → Bool} {xs : List α} {chunks : List (List (α × α))}
     {chunk : List α}
@@ -446,18 +446,18 @@ theorem ne_nil_of_mem_floorAdjacent_projection {α : Type*} (L r : ℝ)
   obtain ⟨rawChunk, hraw, rfl⟩ := List.mem_map.mp hmem
   simpa using ne_nil_of_mem_cappedBoundaryChunks hSuccess hraw
 -- C214_ADJACENT_BLOCK_END
-/-! probe: head-position recovery over `boundaryChunks`. -/
+/-! проба: восстановление позиции головы по `boundaryChunks`. -/
 
-/-- Candidate definition: head token of every boundary chunk, Option carrier. -/
+/-- Кандидат: головной токен каждого граничного чанка, носитель Option. -/
 def boundaryHeads {α : Type*} (boundary : α → Bool) (xs : List α) : List (Option α) :=
   (boundaryChunks boundary xs).map List.head?
 
-/-- Heads count equals the exact route count. -/
+/-- Число голов равно точному счёту маршрутов. -/
 theorem length_boundaryHeads {α : Type*} (boundary : α → Bool) (xs : List α) :
     (boundaryHeads boundary xs).length = (boundaryChunks boundary xs).length := by
   simp [boundaryHeads]
 
-/-- Every head is a real token (no none), since no chunk is empty. -/
+/-- Каждая голова — реальный токен (нет none), так как ни один чанк не пуст. -/
 theorem isSome_of_mem_boundaryHeads {α : Type*} {boundary : α → Bool}
     {xs : List α} {o : Option α}
     (h : o ∈ boundaryHeads boundary xs) : o.isSome = true := by
@@ -471,7 +471,7 @@ theorem isSome_of_mem_boundaryHeads {α : Type*} {boundary : α → Bool}
     rw [← hhead]
     rfl
 
-/-- Every head token lies in the original input (heads recover input positions). -/
+/-- Каждый головной токен лежит в исходном входе (головы восстанавливают позиции входа). -/
 theorem mem_of_mem_boundaryHeads {α : Type*} {boundary : α → Bool}
     {xs : List α} {x : α}
     (h : some x ∈ boundaryHeads boundary xs) : x ∈ xs := by
@@ -487,7 +487,7 @@ theorem mem_of_mem_boundaryHeads {α : Type*} {boundary : α → Bool}
     List.mem_flatten.mpr ⟨c, hc, hxc⟩
   simpa using hflat
 
-/-- The first head is exactly the first input token (forced-first-head). -/
+/-- Первая голова — в точности первый токен входа (принудительная первая голова). -/
 theorem boundaryHeads_head?_cons {α : Type*} {boundary : α → Bool}
     {a : α} {rest : List α} :
     (boundaryHeads boundary (a :: rest)).head? = some (some a) := by
@@ -509,7 +509,7 @@ theorem boundaryHeads_head?_cons {α : Type*} {boundary : α → Bool}
   simp only [boundaryHeads, List.head?_map, hgoal]
   simp [h1]
 
-/-- Adjacent-chain helper: any non-first chunk starts on a boundary token. -/
+/-- Вспомогательная лемма о смежной цепочке: любой не первый чанк начинается на граничном токене. -/
 private theorem head_boundary_of_mem_tail {α : Type*} (boundary : α → Bool) :
     ∀ (l : List (List α)),
       l.IsChain (fun a b => ∃ (_ha : a ≠ []), ∃ hb, (!boundary (b.head hb)) = false) →
@@ -529,7 +529,7 @@ private theorem head_boundary_of_mem_tail {α : Type*} (boundary : α → Bool) 
         simpa using hfalse
       · exact ih htail hcm'
 
-/-- Every non-first head sits exactly on a boundary token. -/
+/-- Каждая не первая голова стоит в точности на граничном токене. -/
 theorem boundary_of_mem_boundaryHeads_tail {α : Type*} {boundary : α → Bool}
     {xs : List α} {x : α}
     (h : some x ∈ (boundaryHeads boundary xs).tail) : boundary x = true := by
@@ -559,17 +559,17 @@ theorem boundary_of_mem_boundaryHeads_tail {α : Type*} {boundary : α → Bool}
       exact hfalse
 
 
-/-! Paired-route transport. -/
+/-! Перенос парного маршрута. -/
 
-/-- The paired route's first head is the dummy seed (a, a), playing the
-role of H-Net's forced first head. -/
+/-- Первая голова парного маршрута — фиктивная затравка (a, a), играющая
+роль принудительной первой головы H-Net. -/
 theorem boundaryHeads_adjacent_first {α : Type*} {θ : α × α → Bool}
     {a : α} {rest : List α} :
     (boundaryHeads θ (adjacentPairs (a :: rest))).head? = some (some (a, a)) := by
   have h := boundaryHeads_head?_cons (boundary := θ) (a := (a, a)) (rest := (a :: rest).zip rest)
   simpa [adjacentPairs] using h
 
-/-- Every non-first head of the paired route lies exactly on a θ-token. -/
+/-- Каждая не первая голова парного маршрута стоит в точности на θ-токене. -/
 theorem theta_of_mem_adjacentHeads_tail {α : Type*} {θ : α × α → Bool}
     {xs : List α} {p : α × α}
     (h : some p ∈ (boundaryHeads θ (adjacentPairs xs)).tail) : θ p = true :=

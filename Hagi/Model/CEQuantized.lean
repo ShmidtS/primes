@@ -5,18 +5,18 @@ import Hagi.Model.CEDescent
 import Hagi.Runtime.TernaryExact
 
 /-!
-# Quality bounds for ternary-quantized cross-entropy steps
+# Оценки качества для шагов cross-entropy с тернарным квантованием
 
-For a finite nonempty class carrier, one-hot cross-entropy changes by at
-most twice a uniform bound on the logit change.  Combining this with the
-actual saturating ternary quantizer gives two certificates: an observed
-logit-displacement penalty and a structural penalty using the proved
-squared quantization-error budget.  Their minimum is used only after
-both branches have been certified.
+Для конечного непустого носителя классов one-hot cross-entropy меняется не
+более чем на удвоенную равномерную оценку изменения логитов. В сочетании с
+реальным насыщающимся тернарным квантователем это даёт два сертификата:
+штраф за наблюдаемое смещение логитов и структурный штраф, использующий
+доказанный бюджет квадратичной ошибки квантования. Их минимум
+используется только после того, как сертифицированы обе ветви.
 
-These are finite post-training quality bounds.  They make no claim about
-metadata size, validation accuracy, generalization, or an optimal model
-architecture.
+Это конечные оценки качества после обучения. Они ничего не утверждают о
+размере метаданных, точности на валидации, обобщающей способности или
+оптимальной архитектуре модели.
 -/
 
 set_option relaxedAutoImplicit false
@@ -25,9 +25,9 @@ open scoped Matrix
 
 namespace Hagi.Model.CEQuantized
 
-/-- One-hot cross-entropy is `2`-Lipschitz for a uniform bound on the
-change of all logits.  The proof uses only exp/log monotonicity and the
-target coordinate. -/
+/-- One-hot cross-entropy является `2`-липшицевой при равномерной оценке
+изменения всех логитов. Доказательство использует только монотонность
+exp/log и координату целевого класса. -/
 theorem ceOneHot_le_of_abs_sub_le {V : Type} [Fintype V] [Nonempty V]
     (t : V) (z y : V → ℝ) (r : ℝ)
     (h : ∀ v, |z v - y v| ≤ r) :
@@ -58,27 +58,27 @@ theorem ceOneHot_le_of_abs_sub_le {V : Type} [Fintype V] [Nonempty V]
   unfold Hagi.ceOneHot Hagi.Core.lse
   linarith
 
-/-- Coordinatewise application of the actual saturating ternary
-quantizer on the Euclidean parameter carrier. -/
+/-- Покоординатное применение реального насыщающегося тернарного
+квантователя на евклидовом носителе параметров. -/
 noncomputable def ternaryCEParameters {d : ℕ} (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (fun j => Hagi.Runtime.qTern s (w.ofLp j))
 
-/-- The observed penalty is twice the actual sum of absolute logit
-changes after quantizing `w`. -/
+/-- Наблюдаемый штраф равен удвоенной фактической сумме модулей изменений
+логитов после квантования `w`. -/
 noncomputable def ceQuantObservedPenalty {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (s : ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
   2 * ∑ v, |ceLogits X (ternaryCEParameters s w) v - ceLogits X w v|
 
-/-- The structural penalty combines the finite absolute feature sum with
-the saturation-aware squared-error budget for the actual quantizer. -/
+/-- Структурный штраф сочетает конечную сумму модулей признаков с учётом
+насыщения бюджетом квадратичной ошибки для реального квантователя. -/
 noncomputable def ceQuantStructuralPenalty {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (s : ℝ) (w : EuclideanSpace ℝ (Fin d)) : ℝ :=
   2 * (∑ v, ∑ j, |X v j|) *
     Real.sqrt ((d : ℝ) * (s / 2) ^ 2 + Hagi.Runtime.satTail s w.ofLp)
 
-/-- The observed logit-displacement certificate, valid for every real
-scale (including zero and negative scales). -/
+/-- Сертификат по наблюдаемому смещению логитов, верный для каждого
+вещественного масштаба (включая нулевой и отрицательные масштабы). -/
 theorem ceOneHot_ternary_le_observed {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V) (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) :
@@ -92,8 +92,8 @@ theorem ceOneHot_ternary_le_observed {V : Type} [Fintype V] [Nonempty V]
       (ceLogits X (ternaryCEParameters s w) u - ceLogits X w u))
     (Finset.mem_univ v)
 
-/-- Each coordinate of the round-trip error is bounded by the common
-square-root budget.  The orientation here is intentionally `w - qTern`. -/
+/-- Каждая координата ошибки туда-обратно ограничена общим бюджетом
+квадратного корня. Ориентация здесь намеренно `w - qTern`. -/
 private theorem abs_qTern_sub_le_sqrt_sum {d : ℕ} (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (j : Fin d) :
     |Hagi.Runtime.qTern s (w.ofLp j) - w.ofLp j| ≤
@@ -105,8 +105,8 @@ private theorem abs_qTern_sub_le_sqrt_sum {d : ℕ} (s : ℝ)
       (w.ofLp k - Hagi.Runtime.qTern s (w.ofLp k)))
     (Finset.mem_univ j)
 
-/-- The feature-error algebra for one logit.  No matrix norm or in-range
-premise is introduced. -/
+/-- Алгебра ошибок признаков для одного логита. Никакая матричная норма и
+никакая посылка о попадании в диапазон не вводится. -/
 private theorem abs_ceLogits_ternary_sub_le {V : Type} [Fintype V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (v : V) :
@@ -148,8 +148,8 @@ private theorem abs_ceLogits_ternary_sub_le {V : Type} [Fintype V]
         Real.sqrt (∑ k, (w.ofLp k - Hagi.Runtime.qTern s (w.ofLp k)) ^ 2) :=
       mul_le_mul_of_nonneg_right hA (Real.sqrt_nonneg _)
 
-/-- The saturation-aware structural certificate.  Its only quantizer
-premise is positive scale; saturation is accounted for by `satTail`. -/
+/-- Структурный сертификат с учётом насыщения. Его единственная посылка о
+квантователе — положительный масштаб; насыщение учтено в `satTail`. -/
 theorem ceOneHot_ternary_le_structural {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V) (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (hs : 0 < s) :
@@ -166,13 +166,13 @@ theorem ceOneHot_ternary_le_structural {V : Type} [Fintype V] [Nonempty V]
     (mul_le_mul_of_nonneg_left
       (Real.sqrt_le_sqrt (Hagi.Runtime.ternary_split_le s hs w.ofLp)) hA)
 
-/-- The certified penalty is the sharper of the two proved upper bounds. -/
+/-- Сертифицированный штраф — более точная из двух доказанных оценок сверху. -/
 noncomputable def ceQuantPenalty {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (w : EuclideanSpace ℝ (Fin d)) (s : ℝ) : ℝ :=
   min (ceQuantObservedPenalty X s w) (ceQuantStructuralPenalty X s w)
 
-/-- The minimum of the observed and structural penalties also bounds the
-actual quantized cross-entropy increase. -/
+/-- Минимум наблюдаемого и структурного штрафов также ограничивает
+фактический прирост квантованной cross-entropy. -/
 theorem ceOneHot_ternary_le_ceQuantPenalty {V : Type} [Fintype V]
     [Nonempty V] {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V) (s : ℝ)
     (w : EuclideanSpace ℝ (Fin d)) (hs : 0 < s) :
@@ -186,9 +186,9 @@ theorem ceOneHot_ternary_le_ceQuantPenalty {V : Type} [Fintype V]
     rw [ceQuantPenalty, min_eq_right h']
     exact ceOneHot_ternary_le_structural X t s w hs
 
-/-- If the certified quantization penalty is smaller than the exact
-`CEDescent` safe-step residual, actual ternary quantization preserves strict
-cross-entropy descent. -/
+/-- Если сертифицированный штраф за квантование меньше точного остатка
+безопасного шага `CEDescent`, реальное тернарное квантование сохраняет
+строгое убывание cross-entropy. -/
 theorem ceOneHot_ternary_safeStep_lt {V : Type} [Fintype V] [Nonempty V]
     {d : ℕ} (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (t : V) (s : ℝ) (hs : 0 < s) (hr : 0 < ceStepRange X θ t)
@@ -205,8 +205,8 @@ theorem ceOneHot_ternary_safeStep_lt {V : Type} [Fintype V] [Nonempty V]
     (ceNextParameters X θ t (safeStepSize X θ t))) ≤ _ at hsafe
   linarith
 
-/-- Zero features make both penalties, and hence their minimum, vanish.
-This also covers the zero-dimensional feature carrier. -/
+/-- Нулевые признаки обращают в ноль оба штрафа, а значит, и их минимум.
+Это покрывает и нульмерный носитель признаков. -/
 theorem ceQuantPenalty_zeroMatrix {V : Type} [Fintype V] {d : ℕ}
     (s : ℝ) (w : EuclideanSpace ℝ (Fin d)) :
     ceQuantPenalty (0 : Matrix V (Fin d) ℝ) w s = 0 := by
@@ -217,13 +217,13 @@ theorem ceQuantPenalty_zeroMatrix {V : Type} [Fintype V] {d : ℕ}
     positivity
   rw [ceQuantPenalty, hobs, min_eq_left hstruct]
 
-/-- The two-class identity extended by three intentionally zero feature
-columns.  This is a small nondegenerate test carrier, not a sparsity or
-architecture-optimality claim. -/
+/-- Тождество для двух классов, дополненное тремя намеренно нулевыми
+столбцами признаков. Это малый невырожденный тестовый носитель, а не
+утверждение о разреженности или оптимальности архитектуры. -/
 def ceQuantWitnessFeatures : Matrix (Fin 2) (Fin 5) ℝ :=
   fun i j => if (i : ℕ) = (j : ℕ) then 1 else 0
 
-/-- The witness has the same nonzero range as the two-class identity. -/
+/-- Свидетель имеет тот же ненулевой диапазон, что и тождество двух классов. -/
 theorem ceQuantWitness_range :
     ceStepRange ceQuantWitnessFeatures 0 0 = 2 := by
   norm_num [ceStepRange, ceAlignment, residualTranspose, ceResidual,
@@ -231,16 +231,16 @@ theorem ceQuantWitness_range :
     ceQuantWitnessFeatures, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
     Fin.sum_univ_succ]
 
-/-- The witness has nonzero alignment `1/2`. -/
+/-- Свидетель имеет ненулевое выравнивание `1/2`. -/
 theorem ceQuantWitness_alignment :
     ceAlignment ceQuantWitnessFeatures 0 0 = 1 / 2 := by
   norm_num [ceAlignment, residualTranspose, ceResidual, ceLogits,
     Hagi.Prelude.softDef, ceQuantWitnessFeatures,
     Matrix.mulVec, dotProduct, Fin.sum_univ_two, Fin.sum_univ_succ]
 
-/-- The actual `CEDescent` safe successor, derived by expanding
-
-`ceNextParameters` and `safeStepSize`, is the stated raw vector. -/
+/-- Реальный безопасный следующий шаг `CEDescent`, полученный
+раскрытием `ceNextParameters` и `safeStepSize`, — это указанный сырой
+вектор. -/
 theorem ceQuantWitness_safeSuccessor :
     (ceNextParameters ceQuantWitnessFeatures 0 0
       (safeStepSize ceQuantWitnessFeatures 0 0)).ofLp =
@@ -257,8 +257,8 @@ theorem ceQuantWitness_safeSuccessor :
       ceQuantWitnessFeatures, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
       Fin.sum_univ_succ]
 
-/-- At scale `1/4` the actual saturating quantizer fixes every coordinate
-of the computed safe successor. -/
+/-- При масштабе `1/4` реальный насыщающийся квантователь фиксирует каждую
+координату вычисленного безопасного следующего шага. -/
 theorem ceQuantWitness_ternaryCEParameters :
     ternaryCEParameters (1 / 4)
       (ceNextParameters ceQuantWitnessFeatures 0 0
@@ -272,8 +272,8 @@ theorem ceQuantWitness_ternaryCEParameters :
   rw [ceQuantWitness_safeSuccessor]
   fin_cases j <;> norm_num [Hagi.Runtime.qTern, Hagi.Energy.roundTern]
 
-/-- Exact representability makes the observed logit-displacement penalty
-zero. -/
+/-- Точная представимость делает наблюдаемый штраф за смещение логитов
+нулевым. -/
 theorem ceQuantWitness_observedPenalty :
     ceQuantObservedPenalty ceQuantWitnessFeatures (1 / 4)
       (ceNextParameters ceQuantWitnessFeatures 0 0
@@ -281,8 +281,8 @@ theorem ceQuantWitness_observedPenalty :
   rw [ceQuantObservedPenalty, ceQuantWitness_ternaryCEParameters]
   simp
 
-/-- The minimum penalty is zero through the observed branch; no numerical
-optimality is asserted for the structural branch. -/
+/-- Минимальный штраф равен нулю за счёт наблюдаемой ветви; оптимальность
+структурной ветви по численным показателям не утверждается. -/
 theorem ceQuantWitness_ceQuantPenalty :
     ceQuantPenalty ceQuantWitnessFeatures
       (ceNextParameters ceQuantWitnessFeatures 0 0
@@ -294,8 +294,8 @@ theorem ceQuantWitness_ceQuantPenalty :
     positivity
   rw [ceQuantPenalty, ceQuantWitness_observedPenalty, min_eq_left hstruct]
 
-/-- The strict safe-step premise holds because the observed-certified
-minimum is zero while the residual is `1/8`. -/
+/-- Строгая посылка безопасного шага выполнена, так как сертифицированный
+по наблюдениям минимум равен нулю, а остаток равен `1/8`. -/
 theorem ceQuantWitness_strict_margin :
     ceQuantPenalty ceQuantWitnessFeatures
       (ceNextParameters ceQuantWitnessFeatures 0 0
@@ -306,8 +306,8 @@ theorem ceQuantWitness_strict_margin :
     ceQuantWitness_range]
   norm_num
 
-/-- Instantiated actual quantized safe-step CE descent for the `2 × 5`
-witness. -/
+/-- Конкретизированное реальное квантованное убывание CE безопасного шага
+для свидетельства `2 × 5`. -/
 theorem ceQuantWitness_strict_descent :
     Hagi.ceOneHot 0 (ceLogits ceQuantWitnessFeatures
       (ternaryCEParameters (1 / 4)

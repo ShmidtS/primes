@@ -6,65 +6,65 @@ import Hagi.Probability.Freedman
 import Hagi.Theory.CEChain
 
 /-!
-# Certified discrete Flow Matching bridge
+# Сертифицированный мост к дискретному Flow Matching
 
-The bridge between Conditional Flow Matching (Lipman et al.,
-Flow Matching for Generative Modeling) and the certified learning
-stack of this repository — an HONEST DISCRETE core, no
-continuous-time overreach:
+Мост между Conditional Flow Matching (Lipman et al.,
+Flow Matching for Generative Modeling) и сертифицированным
+стеком обучения этого репозитория — ЧЕСТНОЕ ДИСКРЕТНОЕ ядро,
+без выходов в непрерывное время:
 
-* the OT conditional path and vector field (paper equations for
-  `μ_t = t·x₁`, `σ_t = 1 − (1 − σ_min)·t`): `cfmPsi` (the affine
-  interpolation `ψ_t`), `cfmOtField` (the closed-form OT conditional
-  VF, the ratio of the paper with the same denominator `σ_t`);
-* the discrete CFM objective `cfmLoss`: a finite-`Fintype`
-  expectation (`pmfMean`, the finite-Ω noise binder — the Gaussian
-  prior is NOT constructed, any `PMF Ω` carries it) of the
-  squared-difference sample loss `cfmSampleLoss` over a finite time
-  grid, data distribution and noise distribution;
-* the objective-side instantiation: `cfmSampleLoss` IS
-  objective `Hagi.Semantics.sqDiffObjective` evaluated at the
-  velocity prediction `v t (ψ_t x₀)` against the OT field target —
-  the bridge `cfmSampleLoss_eq_sqDiff` is definitional;
-* the unbiasedness bridge `cfm_expected_diff` (with
-  `cfmLoss_nested`, the law of total expectation via `pmfMean_bind`):
-  the per-sample conditional estimator of the loss DIFFERENCE is
-  unbiased — the discrete Fintype counterpart of the ROLE of the
-  paper's theorem (equality of CFM and FM objectives up to a
-  constant, hence equal gradients);
-* the certified-FM micro-loop `cfmLinStep`: the linearized
-  (constant-field) velocity parameter carries a
-  `Hagi.Theory.CEChain.UniversalSafeStep` structure whose
-  majorizer law is an EQUALITY, so `cfm_lin_descent` specializes the
-  universal certified drop, and `cfm_lin_safe_step_zero` shows the
-  universal safe step size `A / (2 * C)` drives the sample loss
-  exactly to zero (reaching the OT field in one certified step).
+* условный путь и векторное поле OT (уравнения статьи для
+  `μ_t = t·x₁`, `σ_t = 1 − (1 − σ_min)·t`): `cfmPsi` (аффинная
+  интерполяция `ψ_t`), `cfmOtField` (условное VF OT в замкнутой
+  форме, дробь статьи с тем же знаменателем `σ_t`);
+* дискретная цель CFM `cfmLoss`: конечное (`Fintype`) ожидание
+  (`pmfMean`, связыватель шума на конечном Ω — гауссов априор
+  НЕ строится, его несёт любой `PMF Ω`) квадрата разности —
+  loss на выборке `cfmSampleLoss` — по конечной временной сетке,
+  распределению данных и распределению шума;
+* конкретизация на стороне цели: `cfmSampleLoss` — ЭТО
+  `Hagi.Semantics.sqDiffObjective`, вычисленная на предсказании
+  скорости `v t (ψ_t x₀)` против цели — поля OT; мост
+  `cfmSampleLoss_eq_sqDiff` дефиниционален;
+* мост несмещённости `cfm_expected_diff` (вместе с
+  `cfmLoss_nested`, законом полного ожидания через `pmfMean_bind`):
+  оценатор РАЗНОСТИ loss на выборке по условию несмещён —
+  дискретный аналог РОЛИ теоремы статьи (равенство целей CFM и FM
+  с точностью до константы, не зависящей от θ; значит градиенты
+  равны);
+* сертифицированный микропоход FM `cfmLinStep`: линеаризованный
+  параметр скорости (постоянное поле) несёт структуру
+  `Hagi.Theory.CEChain.UniversalSafeStep`, чей закон мажоранты —
+  РАВЕНСТВО, поэтому `cfm_lin_descent` конкретизирует
+  универсальный сертифицированный спуск, а `cfm_lin_safe_step_zero`
+  показывает, что универсальный безопасный размер шага `A / (2 * C)`
+  доводит loss на выборке ровно до нуля (попадает в поле OT за сертифицированный шаг).
 
-## Limits
+## Пределы
 
-- The continuous-time CNF / continuity-equation theory and the
-  paper's equality `L_CFM = L_FM` (its theorem on marginal vector
-  fields) are NOT formalized here: no statement claims them.  The
-  unbiasedness statement below is a finite-`Fintype` computation.
-- Gaussian sampling is a binder: the noise lives on a finite `Ω`
-  with a `PMF Ω`; no Gaussian measure is constructed.
-- Marginal-VF existence is premised by the framing, never proved.
-- Convexity in the velocity parameter holds only in the linearized
-  `cfmLinStep` specialization (quadratic loss); no general
-  convexity-in-`v` claim is made.
-- `cfmOtField` divides by `cfmSigma`; the paper's own regime keeps
-  the denominator positive, and no theorem here depends on the
-  quotient's sign.
+- Непрерывная теория CNF / уравнения неразрывности и равенство
+  статьи `L_CFM = L_FM` (её теорема о маргинальных векторных
+  полях) здесь НЕ формализованы: ни одно утверждение их не заявляет.
+  Утверждение о несмещённости ниже — конечное (`Fintype`) вычисление.
+- Гауссово сэмплирование — связыватель: шум живёт на конечном `Ω`
+  с `PMF Ω`; гауссова мера не строится.
+- Существование маргинального VF постулируется рамкой и не доказывается.
+- Выпуклость по параметру скорости верна лишь в линеаризованной
+  конкретизации `cfmLinStep` (квадратичный loss); утверждения о
+  выпуклости по `v` в общем виде нет.
+- `cfmOtField` делит на `cfmSigma`; режим самой статьи держит
+  знаменатель положительным, и ни одна теорема здесь не зависит
+  от знака частного.
 
-## Straightness note (OT paths ↔ zero-drift tracking)
+## О прямолинейности (пути OT ↔ слежение с нулевым сносом)
 
-The OT conditional path `cfmPsi` is affine in `t`, so its
-conditional vector field is CONSTANT along the path — the
-discrete shadow of the paper's straightness discussion.  In the
-tracking frame of `Hagi.Theory.OnlinePL` a straight path is
-the zero-drift regime: the target does not move, so the tracking
-recursion contracts without the steady-state radius.  This is a
-documented analogy, not a theorem.
+Условный путь OT `cfmPsi` аффинен по `t`, поэтому его
+условное векторное поле ПОСТОЯННО вдоль пути — дискретная тень
+обсуждения прямолинейности в статье. В рамке слежения
+`Hagi.Theory.OnlinePL` прямой путь — режим нулевого сноса:
+цель не движется, рекурсия слежения сжимается без радиуса
+стационарного режима. Это задокументированная аналогия,
+а не теорема.
 -/
 
 set_option relaxedAutoImplicit false
@@ -75,51 +75,51 @@ open Hagi.Probability (pmfMean pmfMean_bind pmfMean_map pmfMean_sub
   pmfMean_congr PMF.uniformOfFinset)
 open scoped BigOperators
 
-/-! ## The OT conditional path and vector field -/
+/-! ## Условный путь и векторное поле OT -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The OT schedule denominator `σ_t = 1 − (1 − σ_min) · t`
-(paper equation for `σ_t(x)` of the OT path). -/
+/-- Знаменатель расписания OT `σ_t = 1 − (1 − σ_min) · t`
+(уравнение статьи для `σ_t(x)` пути OT). -/
 def cfmSigma (σmin t : ℝ) : ℝ := 1 - (1 - σmin) * t
 
-/-- The OT conditional path `ψ_t(x₀) = σ_t · x₀ + t · x₁` (paper
-equation: `ψ_t(x) = (1 − (1 − σ_min) t) x + t x₁`): the affine
-interpolation from noise `x₀` to data `x₁`. -/
+/-- Условный путь OT `ψ_t(x₀) = σ_t · x₀ + t · x₁` (уравнение
+статьи: `ψ_t(x) = (1 − (1 − σ_min) t) x + t x₁`): аффинная
+интерполяция от шума `x₀` к данным `x₁`. -/
 def cfmPsi (σmin t : ℝ) (x0 x1 : V → ℝ) : V → ℝ :=
   fun i => cfmSigma σmin t * x0 i + t * x1 i
 
-/-- The closed-form OT conditional vector field (paper equation:
-`u_t(x | x₁) = (x₁ − (1 − σ_min) x) / (1 − (1 − σ_min) t)`), as a
-field over the vocabulary `V`.  The denominator is `cfmSigma`; see
-the module Limits for the division. -/
+/-- Условное векторное поле OT в замкнутой форме (уравнение статьи:
+`u_t(x | x₁) = (x₁ − (1 − σ_min) x) / (1 − (1 − σ_min) t)`) как
+поле над словарём `V`. Знаменатель — `cfmSigma`; о делении см.
+пределы модуля. -/
 noncomputable def cfmOtField (σmin t : ℝ) (x0 x1 : V → ℝ) : V → ℝ :=
   fun i => (x1 i - (1 - σmin) * x0 i) / cfmSigma σmin t
 
-/-! ## The sample loss as an ObjectiveSpec instantiation -/
+/-! ## Loss на выборке как конкретизация ObjectiveSpec -/
 
-/-- The per-sample CFM loss: the squared difference between the
-velocity prediction `v t (ψ_t x₀)` and the OT conditional field
-target.  Definitional bridge: this IS the objective
-`Hagi.Semantics.sqDiffObjective` evaluated on the prediction and
-the target — see `cfmSampleLoss_eq_sqDiff`. -/
+/-- Loss CFM на выборке: квадрат разности между предсказанием
+скорости `v t (ψ_t x₀)` и целью — условным полем OT.
+Дефинициональный мост: это ЦЕЛЬ
+`Hagi.Semantics.sqDiffObjective`, вычисленная на предсказании и
+цели — см. `cfmSampleLoss_eq_sqDiff`. -/
 noncomputable def cfmSampleLoss (σmin t : ℝ)
     (v : ℝ → (V → ℝ) → (V → ℝ)) (x0 x1 : V → ℝ) : ℝ :=
   Hagi.Semantics.sqDiffObjective.loss (v t (cfmPsi σmin t x0 x1))
     (cfmOtField σmin t x0 x1)
 
 omit [Nonempty V] in
-/-- The floor law transports from the objective side: the sample
-loss is nonnegative. -/
+/-- Закон нижней грани переносится со стороны цели: loss на выборке
+неотрицателен. -/
 theorem cfmSampleLoss_nonneg (σmin t : ℝ)
     (v : ℝ → (V → ℝ) → (V → ℝ)) (x0 x1 : V → ℝ) :
     0 ≤ cfmSampleLoss σmin t v x0 x1 :=
   Hagi.Semantics.sqDiffObjective.loss_nonneg _ _
 
 omit [Nonempty V] in
-/-- The bridge to the objective side, definitionally: the CFM
-sample loss is `Hagi.Semantics.sqDiffObjective` on the pair
-(velocity prediction at the interpolated point, OT field target). -/
+/-- Дефинициональный мост к стороне цели: loss CFM на выборке —
+это `Hagi.Semantics.sqDiffObjective` на паре
+(предсказание скорости в интерполированной точке, цель — поле OT). -/
 theorem cfmSampleLoss_eq_sqDiff (σmin t : ℝ)
     (v : ℝ → (V → ℝ) → (V → ℝ)) (x0 x1 : V → ℝ) :
     cfmSampleLoss σmin t v x0 x1
@@ -127,24 +127,24 @@ theorem cfmSampleLoss_eq_sqDiff (σmin t : ℝ)
           (v t (cfmPsi σmin t x0 x1)) (cfmOtField σmin t x0 x1) :=
   rfl
 
-/-! ## The discrete CFM objective: finite-grid expectation -/
+/-! ## Дискретная цель CFM: ожидание на конечной сетке -/
 
 section Objective
 variable {D Ω : Type} [Fintype D] [Fintype Ω]
 
-/-- The joint sampling distribution of the discrete CFM objective:
-the uniform law on the finite time grid `Fin m`, the data law `q`
-and the noise law `p` (finite `Ω` — the Gaussian prior binder). -/
+/-- Совместное распределение сэмплирования дискретной цели CFM:
+равномерный закон на конечной временной сетке `Fin m`, закон данных `q`
+и закон шума `p` (конечное `Ω` — связыватель гауссова априорного распределения). -/
 noncomputable def cfmJoint (m : ℕ)
     (hm : (Finset.univ : Finset (Fin m)).Nonempty)
     (q : PMF D) (p : PMF Ω) : PMF (Fin m × D × Ω) :=
   (PMF.uniformOfFinset (Finset.univ : Finset (Fin m)) hm).bind fun j =>
     q.bind fun d => p.map fun ω => (j, d, ω)
 
-/-- The discrete CFM objective: the `pmfMean` of the sample loss
-under the joint law.  The data `x₁` and the noise field `x₀` are
-deterministic functions of their finite sample spaces (the
-finite-Ω pattern of `Hagi.Probability.FreedmanTwoSided`). -/
+/-- Дискретная цель CFM: `pmfMean` loss на выборке
+по совместному закону. Данные `x₁` и поле шума `x₀` —
+детерминированные функции своих конечных пространств выборки (шаблон
+конечного Ω из `Hagi.Probability.FreedmanTwoSided`). -/
 noncomputable def cfmLoss (m : ℕ)
     (hm : (Finset.univ : Finset (Fin m)).Nonempty) (σmin : ℝ)
     (T : Fin m → ℝ) (q : PMF D) (p : PMF Ω) (n : Ω → V → ℝ)
@@ -153,9 +153,9 @@ noncomputable def cfmLoss (m : ℕ)
     cfmSampleLoss σmin (T s.1) v (n s.2.2) (x1 s.2.1)
 
 omit [Nonempty V] in
-/-- The law of total expectation, CFM shape: the joint objective
-decomposes into nested conditional expectations over the time grid,
-the data law and the noise law (`pmfMean_bind`, `pmfMean_map`). -/
+/-- Закон полного ожидания в форме CFM: совместная цель
+раскладывается во вложенные условные ожидания по временной сетке,
+закону данных и закону шума (`pmfMean_bind`, `pmfMean_map`). -/
 theorem cfmLoss_nested (m : ℕ)
     (hm : (Finset.univ : Finset (Fin m)).Nonempty) (σmin : ℝ)
     (T : Fin m → ℝ) (q : PMF D) (p : PMF Ω) (n : Ω → V → ℝ)
@@ -167,15 +167,15 @@ theorem cfmLoss_nested (m : ℕ)
   simp only [cfmLoss, cfmJoint, pmfMean_bind, pmfMean_map]
 
 omit [Nonempty V] in
-/-- The unbiasedness bridge — the honest discrete counterpart of
-the ROLE of the paper's CFM/FM theorem (there: the two objectives
-coincide up to a θ-free constant, so their gradients agree and the
-conditional per-sample estimator is unbiased).  Here, in the finite
-`Fintype` frame: the expectation of the per-sample loss DIFFERENCE
-estimator equals the difference of the objectives (`pmfMean_sub`),
-so minimizing the conditional (per-sample) criterion and minimizing
-the joint objective select the same field.  The continuous theorem
-itself is NOT formalized (module Limits). -/
+/-- Мост несмещённости — честный дискретный аналог
+РОЛИ теоремы CFM/FM статьи (там две цели совпадают с точностью до
+константы, не зависящей от θ, значит их градиенты равны, и
+условный оценатор на выборке несмещён). Здесь, в конечной рамке
+`Fintype`: ожидание оценатора РАЗНОСТИ loss на выборке равно
+разности целей (`pmfMean_sub`), поэтому минимизация условного
+(посэмплового) критерия и минимизация совместной цели выбирают
+одно и то же поле. Сама непрерывная теорема НЕ формализована
+(раздел Limits). -/
 theorem cfm_expected_diff (m : ℕ)
     (hm : (Finset.univ : Finset (Fin m)).Nonempty) (σmin : ℝ)
     (T : Fin m → ℝ) (q : PMF D) (p : PMF Ω) (n : Ω → V → ℝ)
@@ -189,15 +189,15 @@ theorem cfm_expected_diff (m : ℕ)
 
 end Objective
 
-/-! ## The certified micro-loop: linearized VF as a UniversalSafeStep -/
+/-! ## Сертифицированный микропоход: линеаризованное VF как UniversalSafeStep -/
 
 omit [Nonempty V] in
-/-- The single-sample majorizer EQUALITY of the linearized velocity
-parameter: with the constant field `v ≡ θ` the CFM sample loss is
-quadratic in `θ`, and the gradient step `θ − η · ∇` satisfies the
-majorizer `L(step) = L − η·A + η²·C` with `A = C = 4·∑(θ − u)²` as
-an identity (convexity holds exactly in this specialization — the
-module Limits scope the convexity claim here). -/
+/-- РАВЕНСТВО мажоранты на одной выборке для линеаризованного параметра
+скорости: при постоянном поле `v ≡ θ` loss CFM на выборке
+квадратичен по `θ`, и градиентный шаг `θ − η · ∇` удовлетворяет
+мажоранте `L(step) = L − η·A + η²·C` с `A = C = 4·∑(θ − u)²` как
+тождество (выпуклость верна точно в этой конкретизации — рамку
+утверждения о выпуклости здесь задаёт раздел Limits). -/
 theorem cfmLin_majorizer_eq (σmin t : ℝ) (x0 x1 θ : V → ℝ) (η : ℝ) :
     cfmSampleLoss σmin t
         (fun _ _ i => θ i - η * (2 * (θ i - cfmOtField σmin t x0 x1 i))) x0 x1
@@ -224,11 +224,11 @@ theorem cfmLin_majorizer_eq (σmin t : ℝ) (x0 x1 θ : V → ℝ) (η : ℝ) :
         rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
         simp only [Finset.mul_sum]
 
-/-- The certified-FM micro-loop: the linearized (constant-field)
-velocity parameter `θ` as a `Hagi.Theory.CEChain.UniversalSafeStep`
- on ONE sample — the TT-CAT micro-loop shape that can drive
-FM training.  Alignment and curvature coincide (`A = C = 4‖θ −
-u‖²`), and the majorizer law is the equality
+/-- Сертифицированный микропоход FM: линеаризованный (постоянное поле)
+параметр скорости `θ` как `Hagi.Theory.CEChain.UniversalSafeStep`
+ на ОДНОЙ выборке — форма микропохода TT-CAT, способная двигать
+обучение FM. Согласование и кривизна совпадают (`A = C = 4‖θ −
+u‖²`), и закон мажоранты — равенство
 `cfmLin_majorizer_eq`. -/
 noncomputable def cfmLinStep (σmin t : ℝ) (x0 x1 : V → ℝ) :
     Hagi.Theory.CEChain.UniversalSafeStep (V → ℝ) where
@@ -242,11 +242,11 @@ noncomputable def cfmLinStep (σmin t : ℝ) (x0 x1 : V → ℝ) :
   majorizes θ η _ := le_of_eq (cfmLin_majorizer_eq σmin t x0 x1 θ η)
 
 omit [Nonempty V] in
-/-- Certified descent, FM shape (chain): the universal safe
-step theorem of `Hagi.Theory.CEChain` applies verbatim to the
-linearized velocity parameter — at positive curvature the safe step
-decreases the sample CFM loss by at least the certified drop
-`A ^ 2 / (4 * C)`. -/
+/-- Сертифицированный спуск в форме FM (цепочка): универсальная
+теорема безопасного шага из `Hagi.Theory.CEChain` дословно
+применима к линеаризованному параметру скорости — при положительной
+кривизне безопасный шаг уменьшает loss CFM на выборке не менее чем
+на сертифицированный спуск `A ^ 2 / (4 * C)`. -/
 theorem cfm_lin_descent (σmin t : ℝ) (x0 x1 θ : V → ℝ)
     (hC : 0 < (cfmLinStep σmin t x0 x1).curvature θ) :
     (cfmLinStep σmin t x0 x1).loss
@@ -257,12 +257,12 @@ theorem cfm_lin_descent (σmin t : ℝ) (x0 x1 θ : V → ℝ)
   Hagi.Theory.CEChain.universal_descent _ θ hC
 
 omit [Nonempty V] in
-/-- The single-sample certified micro-loop closes exactly: at a
-nonzero error the universal safe step size is `A / (2 * C) = 1 / 2`,
-and the step `θ − (1/2) · 2 (θ − u)` lands on the OT field `u`
-itself, so the sample CFM loss after the safe step is ZERO.  One
-sample, constant-field specialization (module Limits) — not a claim
-about full FM training dynamics. -/
+/-- Сертифицированный микропоход на одной выборке замыкается точно:
+при ненулевой ошибке универсальный безопасный размер шага `A / (2 * C) = 1 / 2`,
+и шаг `θ − (1/2) · 2 (θ − u)` попадает в само поле OT `u`,
+поэтому loss CFM на выборке после безопасного шага — НОЛЬ. Одна
+выборка, конкретизация постоянным полем (раздел Limits) — не утверждение
+о полной динамике обучения FM. -/
 theorem cfm_lin_safe_step_zero (σmin t : ℝ) (x0 x1 θ : V → ℝ)
     (hE : ∑ i, (θ i - cfmOtField σmin t x0 x1 i) ^ 2 ≠ 0) :
     (cfmLinStep σmin t x0 x1).loss

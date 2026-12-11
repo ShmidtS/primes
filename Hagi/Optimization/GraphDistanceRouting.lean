@@ -6,17 +6,17 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.RankedStopRouting
 
 /-!
-# Shortest-distance normalized ranked-stop routing
+# Маршрутизация с рангованной остановкой по кратчайшей дистанции
 
-For a finite graph in which every vertex has a walk to a fixed target, uniform
-normalized routing over strictly shorter-distance neighbors gives strict rank
-progress.  The canonical ranked-stop theorem then gives mass one for target
-hitting by the common vertex-cardinal cutoff.  Every supported nonterminal
-step decrements the exact graph distance by one.
+Для конечного графа, в котором из каждой вершины есть путь до фиксированной цели,
+равномерная нормированная маршрутизация по соседям со строго меньшей дистанцией даёт
+строгий прогресс ранга. Каноническая теорема рангованной остановки тогда даёт
+единичную массу попадания в цель к общему срезу по числу вершин. Каждый
+поддерживаемый нетерминальный шаг уменьшает на единицу точную дистанцию в графе.
 
-The target row is a pure temporal stop, not a graph self-edge.  Unreachable
-non-target vertices have no default routing row; universal reachability is an
-explicit premise of the total kernel.
+Строка цели — чистая временная остановка, а не петля графа. Недостижимые
+нецелевые вершины не имеют строки маршрутизации по умолчанию; всеобщая
+достижимость — явная посылка тотального ядра.
 -/
 
 set_option relaxedAutoImplicit false
@@ -165,8 +165,8 @@ theorem historyLaw_shortestToTarget_hitBy_card_eq_one [Fintype V]
     obtain ⟨hadj, hd⟩ := (mem_shorterNeighborFinset G target v b).mp hmem
     exact ⟨hadj, targetRank_strictMono G (hreach v) hd⟩
 
-/-- Every supported full history first reaches the target after exactly its
-initial shortest-path distance, provided the horizon covers that distance. -/
+/-- Каждая поддерживаемая полная история впервые достигает цели ровно через свою
+начальную дистанцию кратчайшего пути, если горизонт покрывает эту дистанцию. -/
 theorem first_target_at_initial_dist_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (hreach : ∀ v, G.Reachable v target) (initial : PMF V)
@@ -214,8 +214,8 @@ theorem first_target_at_initial_dist_of_historyLaw_support
   exact ⟨(hreach _).dist_eq_zero_iff.mp hzero,
     fun j hj => (hclock j (by omega)).2 hj⟩
 
-/-- The pure-start exact first-hit event has outer mass one under any
-horizon covering that start's shortest-path distance. -/
+/-- Событие точного первого попадания из чистого старта имеет внешнюю массу,
+равную единице, при любом горизонте, покрывающем кратчайшую дистанцию этого старта. -/
 theorem historyLaw_shortestToTarget_firstHit_dist_eq_one
     [Fintype V] (G : SimpleGraph V) (target : V)
     (hreach : ∀ v, G.Reachable v target) (s : V)
@@ -393,14 +393,14 @@ theorem historyLaw_targetComponent_firstHit_dist_eq_one [Fintype V]
     (targetComponent G target).toSimpleGraph (targetPoint G target)
     (reachable_targetPoint G target) s hT
 
-/-- Embed a history on the target component by projecting each point. -/
+/-- Вложить историю на компоненте цели, проецируя каждую точку. -/
 def embedTargetComponentHistory (G : SimpleGraph V) (target : V) {T : ℕ}
     (ω : History (targetComponent G target) T) : History V T :=
   fun i => (ω i).val
 
 open Classical in
-/-- One supported component transition is a valid step of the ambient raw
-classifier. At the target this is the terminal pure-row branch, not an edge. -/
+/-- Один поддерживаемый переход компоненты — допустимый шаг объёмлющего исходного
+классификатора. В цели это терминальная ветка чистой строки, а не ребро. -/
 theorem stepOKAt_partialShortestToTargetRows_of_mem_shortestToTargetKernel_support
     [Fintype V] (G : SimpleGraph V) (target : V) {t : ℕ}
     (x y : targetComponent G target)
@@ -436,7 +436,7 @@ theorem stepOKAt_partialShortestToTargetRows_of_mem_shortestToTargetKernel_suppo
       exact hd
 
 open Classical in
-/-- The mass-one component first-hit event holds at every supported history. -/
+/-- Событие первого попадания в компоненту с массой один верно в каждой поддерживаемой истории. -/
 private theorem firstHit_targetPoint_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (s : targetComponent G target) {T : ℕ} (hT : G.dist s target ≤ T)
@@ -450,8 +450,8 @@ private theorem firstHit_targetPoint_of_historyLaw_support
     (historyLaw_targetComponent_firstHit_dist_eq_one G target s hT) hω
 
 open Classical in
-/-- A supported component history remains at its target after its exact first
-hit, including every coordinate obtained by clamping an arbitrary query. -/
+/-- Поддерживаемая история компоненты остаётся в своей цели после точного первого
+попадания, включая каждую координату, полученную ограничением (clamping) произвольного запроса. -/
 theorem targetPoint_at_historyIndex_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (s : targetComponent G target) {T : ℕ} (hT : G.dist s target ≤ T)
@@ -485,8 +485,8 @@ theorem targetPoint_at_historyIndex_of_historyLaw_support
   exact hbounded (min k T) ((Nat.le_min).mpr ⟨hk, hT⟩) (Nat.min_le_right _ _)
 
 open Classical in
-/-- Every raw prefix of a projected supported history is valid. Beyond the
-recorded horizon, both clamped endpoints are the same pure terminal target. -/
+/-- Каждый исходный префикс спроецированной поддерживаемой истории допустим. За
+записанным горизонтом оба ограниченных конца — одна и та же чистая терминальная цель. -/
 theorem prefixOKAt_embedTargetComponentHistory_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (s : targetComponent G target) {T : ℕ} (hT : G.dist s target ≤ T)
@@ -518,7 +518,7 @@ theorem prefixOKAt_embedTargetComponentHistory_of_historyLaw_support
     exact Or.inl ⟨rfl, rfl, partialShortestToTargetRows_target G target j⟩
 
 open Classical in
-/-- Before the exact first hit, the ambient raw classifier holds. -/
+/-- До точного первого попадания объёмлющий исходный классификатор выполняется. -/
 theorem classifyRouting_embedTargetComponentHistory_eq_hold_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (s : targetComponent G target) {T : ℕ} (hT : G.dist s target ≤ T)
@@ -543,8 +543,8 @@ theorem classifyRouting_embedTargetComponentHistory_eq_hold_of_historyLaw_suppor
     exact (firstHit_targetPoint_of_historyLaw_support G target s hT ω hω).2 k hk hcur
 
 open Classical in
-/-- At or after the exact first hit, the ambient raw classifier reports that
-actual target. This includes all excess queries on the same clamped history. -/
+/-- В момент точного первого попадания или после него объёмлющий исходный
+сообщает фактическую цель, включая все избыточные запросы по той же ограниченной истории. -/
 theorem classifyRouting_embedTargetComponentHistory_eq_arrived_of_historyLaw_support
     [Fintype V] (G : SimpleGraph V) (target : V)
     (s : targetComponent G target) {T : ℕ} (hT : G.dist s target ≤ T)

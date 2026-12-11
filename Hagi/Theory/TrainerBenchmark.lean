@@ -4,48 +4,48 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Theory.Softmax
 
 /-!
-# Certified trainer benchmark
+# Сертифицированный бенчмарк тренера
 
-Bench (`--mode vs-trainer` of `scripts/bench_bridge.py`):
-mini-HAGI (the certified rational sandwich trainer
-family, trained on the LIVE HAGI_v2 `unified_ledger` corpus)
-is compared against the real trainer — its holdout models'
-measured `ce` labels are predicted by CERTIFIED predictions
-(disjoint sandwich intervals), not by point estimates.
+Бенчмарк (`--mode vs-trainer` из `scripts/bench_bridge.py`):
+mini-HAGI (сертифицированное семейство тренеров с рациональным сэндвичем,
+обученное на ЖИВОМ корпусе HAGI_v2 `unified_ledger`)
+сравнивается с реальным тренером — измеренные метки `ce` его holdout-моделей
+предсказываются СЕРТИФИЦИРОВАННЫМИ прогнозами
+(непересекающиеся интервалы сэндвича), а не точечными оценками.
 
-## The soundness contract
+## Контракт корректности
 
-`certified_forecast_sound`: if the certified sandwich
-intervals of the holdout model are pairwise disjoint (the
- separation `hi a / ∑ lo < lo b / ∑ hi`), and the
-model-reality (the true softmax) lies inside the certified
-band (`BandDescribes`), then the certified forecast — the
-argmax of the rational midpoint surrogate — coincides with
-the argmax of the true ranking. Both orderings are derived;
-no `ε` is needed.
+`certified_forecast_sound`: если сертифицированные интервалы сэндвича
+holdout-модели попарно не пересекаются (зазор
+`hi a / ∑ lo < lo b / ∑ hi`), и модель-реальность (истинный softmax)
+лежит внутри сертифицированной полосы (`BandDescribes`), то
+сертифицированный прогноз — argmax рационального суррогата середины —
+совпадает с argmax истинного ранжирования.
+Оба упорядочения выведены;
+`ε` не нужен.
 
-## Limit (measurement premise)
+## Ограничение (посылка измерения)
 
-`BandDescribes z lo hi` is implied by the soundness hypotheses of
+`BandDescribes z lo hi` вытекает из гипотез корректности
 `Hagi.Theory.RationalSoftmax.rationalSoftmaxCert`
 (`lo v ≤ e ^ z v ≤ hi v`) — `bandDescribes_of_pointwise`
-(`bandDescribes_of_pointwise` below) and the bench bands (Bernoulli
-shape on max-shifted logits) satisfy those hypotheses exactly
-(`bernoulliBandDescribes`); the contribution of
-`certified_forecast_sound` — disjointness transfers the certified
-forecast to the true ranking. The `--mode
-band-check` bench is the empirical drift detector
-(implementation vs theorem).
+(`bandDescribes_of_pointwise` ниже), и полосы бенчмарка (форма Бернулли
+на логитах, сдвинутых на максимум) точно удовлетворяют этим гипотезам
+(`bernoulliBandDescribes`); вклад `certified_forecast_sound` —
+непересечение переносит сертифицированный прогноз
+на истинное ранжирование. Бенчмарк `--mode
+band-check` — эмпирический детектор дрейфа
+(реализация против теоремы).
 
-## Numeric example (real holdout)
+## Числовой пример (реальный holdout)
 
-The run on the live ledger (31 usable models, 25 train
-/ 6 holdout, 8 certified training steps) produces for the
-holdout model ns_0019 the exact rational sandwich bounds
-below; `trainer_benchmark_sep_example` certifies their
-disjointness by `norm_num`, and applying
-`certified_forecast_sound` yields the certified forecast
-(class 0) — the correct label of that model.
+Прогон на живом ledger (31 пригодная модель, 25 train
+/ 6 holdout, 8 сертифицированных шагов обучения) даёт для holdout-модели
+ns_0019 точные рациональные границы сэндвича ниже;
+`trainer_benchmark_sep_example` сертифицирует их непересечение через
+`norm_num`, и применение `certified_forecast_sound` даёт
+сертифицированный прогноз (класс 0) — верную метку
+этой модели.
 -/
 
 set_option linter.style.header false
@@ -57,21 +57,21 @@ open Hagi.Theory.SandwichMonotone
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The model-reality-inside-band premise: the true softmax
-value of every class lies inside the NORMALIZED certified
-sandwich band `[lo v / ∑ hi, hi v / ∑ lo]`. A premise here; derived
-for certified bands in the measurement bridge below. -/
+/-- Посылка «модель-реальность внутри полосы»: истинное значение softmax
+каждого класса лежит внутри НОРМАЛИЗОВАННОЙ сертифицированной полосы сэндвича
+`[lo v / ∑ hi, hi v / ∑ lo]`. Здесь посылка; для сертифицированных полос
+выведена в мосте измерения ниже. -/
 def BandDescribes (z lo hi : V → ℝ) : Prop :=
   ∀ v, lo v / ∑ w, hi w ≤ softDef z v ∧
        softDef z v ≤ hi v / ∑ w, lo w
 
 omit [Nonempty V] in
-/-- Certified forecast soundness: pairwise disjoint
-certified intervals (separation) plus the
-reality-inside-band measurement make the certified forecast
-(the rational midpoint argmax) coincide with the argmax of
-the true ranking — both the surrogate and the true softmax
-orderings put `b` strictly above every competitor. -/
+/-- Корректность сертифицированного прогноза: попарно непересекающиеся
+сертифицированные интервалы (зазор) плюс измерение «реальность внутри полосы»
+заставляют сертифицированный прогноз (argmax рациональной середины) совпасть
+с argmax истинного ранжирования — оба упорядочения, суррогата и истинного softmax,
+ставят `b` строго выше каждого конкурента.
+-/
 theorem certified_forecast_sound {z lo hi : V → ℝ} {b : V}
     (hband : BandDescribes z lo hi)
     (hsep : ∀ a, a ≠ b →
@@ -93,34 +93,34 @@ theorem certified_forecast_sound {z lo hi : V → ℝ} {b : V}
   unfold sandwichMid
   linarith
 
-/-! ## Numeric example: the real holdout model ns_0019 -/
+/-! ## Числовой пример: реальная holdout-модель ns_0019 -/
 
-/-- The exact rational lower sandwich bounds of the holdout
-model ns_0019 (run on the live ledger; `z` shifted by
-its max, so the class-0 logit bound is exactly `1`). -/
+/-- Точные рациональные нижние границы сэндвича holdout-модели
+ns_0019 (прогон на живом ledger; `z` сдвинут на свой максимум, поэтому
+граница логита класса 0 равна точно `1`). -/
 noncomputable def loTB : Bool → ℝ := fun v =>
   if v then 13392445265761 / 16000000000000 else 1
 
-/-- The exact rational upper sandwich bounds of the same
-holdout model. -/
+/-- Точные рациональные верхние границы сэндвича той же
+holdout-модели. -/
 noncomputable def hiTB : Bool → ℝ := fun v =>
   if v then 16000000000000 / 18970981313761 else 1
 
-/-- The certified intervals of ns_0019 are disjoint: the
-class-1 upper endpoint `hi_1 / (lo_0 + lo_1)` is strictly
-below the class-0 lower endpoint `lo_0 / (hi_0 + hi_1)`
-(≈ 0.4591 < 0.5425), certified by `norm_num` on the literal
-rationals. -/
+/-- Сертифицированные интервалы ns_0019 не пересекаются: верхний конец
+класса 1 `hi_1 / (lo_0 + lo_1)` строго ниже нижнего конца класса 0
+`lo_0 / (hi_0 + hi_1)`
+(≈ 0.4591 < 0.5425), сертифицировано через `norm_num` на
+буквальных рациональных числах. -/
 theorem trainer_benchmark_sep_example :
     hiTB true / ∑ w, loTB w < loTB false / ∑ w, hiTB w := by
   norm_num [loTB, hiTB]
 
-/-- The certified forecast application: given the band
-premise on the real holdout model ns_0019, the
-certified forecast (midpoint argmax) is class `false`, and
-it coincides with the argmax of the true ranking. The
-band premise is a hypothesis here; it is a theorem for certified
-bands (see the measurement bridge below). -/
+/-- Применение сертифицированного прогноза: при посылке полосы
+на реальной holdout-модели ns_0019 сертифицированный прогноз
+(argmax середины) — класс `false`, и он совпадает
+с argmax истинного ранжирования. Посылка полосы здесь
+гипотеза; для сертифицированных полос это теорема
+(см. мост измерения ниже). -/
 example (z : Bool → ℝ) (hband : BandDescribes z loTB hiTB) :
     ∀ a, a ≠ false →
       sandwichMid loTB hiTB a < sandwichMid loTB hiTB false ∧
@@ -129,14 +129,14 @@ example (z : Bool → ℝ) (hband : BandDescribes z loTB hiTB) :
     (by intro a ha; cases a; exact absurd rfl ha; exact
       trainer_benchmark_sep_example)
 
-/-! ## The measurement bridge: BandDescribes is a theorem
+/-! ## Мост измерения: BandDescribes — теорема
 
-The pointwise certified exponential sandwich implies the normalized
-band-describes property; the bench band shape is an instance. -/
+Поточечный сертифицированный экспоненциальный сэндвич влечёт нормализованное
+свойство описания полосы; форма полосы бенчмарка — его частный случай. -/
 
-/-- Softmax is shift-invariant: subtracting a constant from
- every logit multiplies numerator and denominator by the
- same exponential factor, so `softDef` is unchanged. -/
+/-- Softmax инвариантен к сдвигу: вычитание константы из каждого логита
+умножает числитель и знаменатель на один и тот же экспоненциальный множитель,
+поэтому `softDef` не меняется. -/
 theorem softDef_shift (z : V → ℝ) (c : ℝ) (v : V) :
     softDef (fun w => z w - c) v = softDef z v := by
   have hsum : ∑ w, Real.exp (z w - c)
@@ -147,25 +147,25 @@ theorem softDef_shift (z : V → ℝ) (c : ℝ) (v : V) :
   rw [hsum, Real.exp_sub, Real.exp_neg]
   field_simp
 
-/-- The measurement bridge: if `lo ≤ e ^ (z ·) ≤ hi` holds
-POINTWISE (with `0 < lo`), then the normalized certified
-band describes the true softmax of EVERY class — exactly the
-`BandDescribes` premise of `certified_forecast_sound`, now
-derived instead of assumed. -/
+/-- Мост измерения: если `lo ≤ e ^ (z ·) ≤ hi` выполнено
+ПОТОЧЕЧНО (при `0 < lo`), то нормализованная сертифицированная полоса
+описывает истинный softmax КАЖДОГО класса — в точности посылка
+`BandDescribes` из `certified_forecast_sound`, теперь выведенная,
+а не предполагаемая. -/
 theorem bandDescribes_of_pointwise {z lo hi : V → ℝ}
     (hlo : ∀ v, lo v ≤ Real.exp (z v)) (hlo0 : ∀ v, 0 < lo v)
     (hhi : ∀ v, Real.exp (z v) ≤ hi v) :
     BandDescribes z lo hi :=
   fun v => rationalSoftmaxCert hlo hlo0 hhi v
 
-/-- The bench band shape describes: the bands on
-max-shifted logits — `lo v = (1 + s v / n) ^ n`,
-`hi v = 1 / (1 - s v / n) ^ n` where `s v = z v - z b` and
-`b` is any logit maximizer — satisfy the pointwise sandwich
-(`expLower_le_exp`, `exp_le_expUpper_inv`), hence
-`BandDescribes`. The strict range premise `-n < s v` mirrors
-the bench range guard (the cs_terms_nm builder HOLDs outside
-it) and gives `0 < lo`. -/
+/-- Форма полосы бенчмарка описывает: полосы на логитах,
+сдвинутых на максимум, — `lo v = (1 + s v / n) ^ n`,
+`hi v = 1 / (1 - s v / n) ^ n`, где `s v = z v - z b` и
+`b` — любой максимизатор логита, — удовлетворяют поточечному сэндвичу
+(`expLower_le_exp`, `exp_le_expUpper_inv`),
+а значит, `BandDescribes`. Посылка строгого диапазона `-n < s v`
+отражает защиту диапазона бенчмарка (построитель cs_terms_nm вне неё
+HOLDит) и даёт `0 < lo`. -/
 theorem bernoulliBandDescribes {n : ℕ} (hn : 0 < n)
     {z : V → ℝ} {b : V} (hmax : ∀ w, z w ≤ z b)
     (hgt : ∀ w, -n < z w - z b) :

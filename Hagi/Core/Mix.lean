@@ -6,16 +6,16 @@ import Hagi.Core.Concat
 set_option linter.style.header false
 
 /-!
-# Low-rank leaf mixing: when a mixer after the concat is invisible
+# Низкоранговое смешивание листьев: когда миксер после конкатенации невидим
 
-Setup: leaf `a` reads the mixed view `∑_b Q a b • h_b` through head
-`W a`, and the merged logit is the mean over leaves (`mixedLogits`)
-of these per-leaf logits.
+Постановка: лист `a` читает смешанное представление `∑_b Q a b • h_b` через
+голову `W a`, а объединённый логит — среднее по листьям (`mixedLogits`)
+этих логитов отдельных листьев.
 
-`mixed_invisible` — if the column sums of `Q` reproduce every head
-(`∀ b, ∑_a Q a b • W a = W b`), the mixed logits equal the plain
-ensemble mean logits (`plainLogits`): the mixer is invisible to the
-head. This is a sufficient condition; the converse is not proved.
+`mixed_invisible` — если суммы столбцов `Q` воспроизводят каждую голову
+(`∀ b, ∑_a Q a b • W a = W b`), смешанные логиты равны обычным логитам
+среднего ансамбля (`plainLogits`): миксер невидим для головы.
+Это достаточное условие; обратное не доказано.
 -/
 
 open scoped Matrix
@@ -24,23 +24,23 @@ namespace Hagi.Core
 
 variable {k n : Type*} [Fintype k] [Fintype n]
 
-/-- The merged logits of the mixed ladder: each leaf a reads the
-Q-mixed hidden states through its head W a, and the heads
-average. -/
+/-- Объединённые логиты смешанной лестницы: каждый лист a читает
+Q-смешанные скрытые состояния через свою голову W a, а головы
+усредняются. -/
 noncomputable def mixedLogits (Q : n → n → ℝ)
     (W : n → (k → ℝ)) (h : n → (k → ℝ)) : ℝ :=
   (∑ a, (W a) ⬝ᵥ (∑ b, Q a b • h b)) / (Fintype.card n)
 
-/-- The un-mixed ensemble mean logit (heads read the identity
-views). -/
+/-- Логит среднего несмешанного ансамбля (головы читают тождественные
+представления). -/
 noncomputable def plainLogits (W : n → (k → ℝ)) (h : n → (k → ℝ)) : ℝ :=
   (∑ a, (W a) ⬝ᵥ h a) / (Fintype.card n)
 
-/-- If the mixer's column sums reproduce every head (`hinv`), then
-the mixed logits equal the plain ensemble mean logits: the mixer is
-invisible to the head. By bilinearity, the double sum re-associates
-to `∑_b (∑_a Q a b • W a) ⬝ᵥ h b`, and each inner head-sum is `W b`
-by `hinv`. -/
+/-- Если суммы столбцов миксера воспроизводят каждую голову (`hinv`), то
+смешанные логиты равны обычным логитам среднего ансамбля: миксер
+невидим для головы. По билинейности двойная сумма перегруппировывается
+в `∑_b (∑_a Q a b • W a) ⬝ᵥ h b`, а каждая внутренняя сумма голов равна `W b`
+по `hinv`. -/
 theorem mixed_invisible {Q : n → n → ℝ} {W : n → (k → ℝ)}
     {h : n → (k → ℝ)}
     (hinv : ∀ b : n, ∑ a, Q a b • W a = W b) :

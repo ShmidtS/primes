@@ -7,25 +7,25 @@ import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Probability.KLSBridge
 /-!
-# Spectral selection: orthogonal projectors, tail energy, budget chains
+# Спектральный отбор: ортогональные проекторы, хвостовая энергия, цепочки бюджета
 
-Motivation (source: arXiv 2609.39440): hard selection of
-informative spectral subspaces. The paper's dominance theorem is
-NOT formalized here; only the selection primitives:
+Мотивация (источник: arXiv 2609.39440): жёсткий отбор
+информативных спектральных подпространств. Теорема доминирования из статьи
+здесь НЕ формализована; только примитивы отбора:
 
-* `OrthProjPair` — the abstract orthogonal projector
-  (self-adjoint idempotent), with the residual identity
+* `OrthProjPair` — абстрактный ортогональный проектор
+    (самосопряжённый идемпотент) с тождеством остатка
   `proj_residual_identity`, `proj_residual_nonneg`,
   `proj_monotone`.
-* `spectralProj` — the projector onto a subset of an
-  orthonormal family (hard selection, no shrinkage):
-  idempotent, self-adjoint, and the exact tail-energy identity
-  `spectral_tail_energy` (dropped energy = sum of squared
-  coefficients outside the kept set).
-* `three_stage_error_budget` — selection tail + rank error +
-  quantization error compose by the triangle inequality.
-  step from the spectrally filtered target costs the
-  projection residual plus the filtering tail `‖g0 − P g0‖`.
+* `spectralProj` — проектор на подмножество
+    ортонормированного семейства (жёсткий отбор, без усадки):
+    идемпотентный, самосопряжённый, с точным тождеством хвостовой энергии
+    `spectral_tail_energy` (отброшенная энергия = сумма квадратов
+    коэффициентов вне сохранённого множества).
+* `three_stage_error_budget` — хвост отбора + ошибка ранга +
+    ошибка квантования складываются по неравенству треугольника.
+    Шаг от спектрально отфильтрованной цели оплачивает
+    остаток проекции плюс хвост фильтрации `‖g0 − P g0‖`.
 -/
 
 open Finset InnerProductSpace
@@ -38,15 +38,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 variable (P : E → E)
 
-/-- The two defining properties of an orthogonal projector as
-a hypothesis pair: idempotence and self-adjointness. -/
+/-- Два определяющих свойства ортогонального проектора в виде
+пары гипотез: идемпотентность и самосопряжённость. -/
 structure OrthProjPair where
   hProj : ∀ x, P (P x) = P x
   hSelfAdj : ∀ x y, ⟪P x, y⟫_ℝ = ⟪x, P y⟫_ℝ
 
-/-- For a self-adjoint idempotent `P`:
-`‖x - P x‖ ^ 2 = ‖x‖ ^ 2 - ‖P x‖ ^ 2` — the energy splits
-into kept and residual parts with no cross term. -/
+/-- Для самосопряжённого идемпотентного `P`:
+`‖x - P x‖ ^ 2 = ‖x‖ ^ 2 - ‖P x‖ ^ 2` — энергия расщепляется
+на сохранённую и остаточную части без перекрёстного члена. -/
 theorem proj_residual_identity (h : OrthProjPair P) (x : E) :
     ‖x - P x‖ ^ 2 = ‖x‖ ^ 2 - ‖P x‖ ^ 2 := by
   have hexp := norm_sub_sq_real x (P x)
@@ -59,7 +59,7 @@ theorem proj_residual_identity (h : OrthProjPair P) (x : E) :
   rw [hcross] at hexp
   linarith
 
-/-- The kept energy is at most the total energy:
+/-- Сохранённая энергия не превосходит полной энергии:
 `0 ≤ ‖x‖ ^ 2 - ‖P x‖ ^ 2`. -/
 theorem proj_residual_nonneg (h : OrthProjPair P) (x : E) :
     0 ≤ ‖x‖ ^ 2 - ‖P x‖ ^ 2 := by
@@ -67,7 +67,7 @@ theorem proj_residual_nonneg (h : OrthProjPair P) (x : E) :
   have hnn : 0 ≤ ‖x - P x‖ ^ 2 := sq_nonneg _
   linarith
 
-/-- The projector is a contraction: `‖P x‖ ≤ ‖x‖`. -/
+/-- Проектор — сжатие: `‖P x‖ ≤ ‖x‖`. -/
 theorem proj_monotone (h : OrthProjPair P) (x : E) :
     ‖P x‖ ≤ ‖x‖ := by
   have hdef : ‖P x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
@@ -83,9 +83,9 @@ section SpectralTail
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {v : ι → E}
 
-/-- The spectral projector onto the kept subset `s` of the
-orthonormal family `v`: keep coordinate i iff i ∈ s — HARD
-selection, no shrinkage factors. -/
+/-- Спектральный проектор на сохраняемое подмножество `s` ортонормированного
+семейства `v`: координата i сохраняется тогда и только тогда, когда
+i ∈ s — ЖЁСТКИЙ отбор, без множителей усадки. -/
 def spectralProj (s : Finset ι) (x : E) : E :=
   ∑ i ∈ s, ⟪x, v i⟫_ℝ • v i
 
@@ -93,9 +93,9 @@ variable {s : Finset ι}
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The spectral projector is idempotent.** Projecting twice
-keeps the same coordinates — the coefficients of P x at kept
-directions are unchanged (the family is orthonormal). -/
+/-- **Спектральный проектор идемпотентен.** Двойное проектирование
+сохраняет те же координаты — коэффициенты P x по сохранённым
+направлениям не меняются (семейство ортонормировано). -/
 theorem spectralProj_idempotent (hv : Orthonormal ℝ v) (x : E) :
     spectralProj (v := v) s (spectralProj (v := v) s x)
       = spectralProj (v := v) s x := by
@@ -106,8 +106,8 @@ theorem spectralProj_idempotent (hv : Orthonormal ℝ v) (x : E) :
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The spectral projector is self-adjoint** — the finitary
-sum interchange of the two coefficient inner products. -/
+/-- **Спектральный проектор самосопряжён** — конечная
+перестановка суммирования в двух скалярных произведениях коэффициентов. -/
 theorem spectralProj_selfAdj (_hv : Orthonormal ℝ v) (x y : E) :
     ⟪spectralProj (v := v) s x, y⟫_ℝ = ⟪x, spectralProj (v := v) s y⟫_ℝ := by
   unfold spectralProj
@@ -118,17 +118,17 @@ theorem spectralProj_selfAdj (_hv : Orthonormal ℝ v) (x y : E) :
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The spectral projector carries the `OrthProjPair` structure
-(idempotent + self-adjoint) — the abstract residual lemmas apply
-to it verbatim. -/
+/-- Спектральный проектор несёт структуру `OrthProjPair`
+(идемпотентный + самосопряжённый) — абстрактные леммы об остатке
+применимы к нему дословно. -/
 theorem spectralProj_orth (hv : Orthonormal ℝ v) :
     OrthProjPair (spectralProj (v := v) s) where
   hProj := spectralProj_idempotent hv
   hSelfAdj := spectralProj_selfAdj hv
 
-/-- If `x` lies in the span of the orthonormal family
-(`hfull`), the energy left after hard selection of `s` is
-exactly the sum of squared coefficients outside `s`:
+/-- Если `x` лежит в линейной оболочке ортонормированного семейства
+(`hfull`), энергия, остающаяся после жёсткого отбора `s`, в точности
+равна сумме квадратов коэффициентов вне `s`:
 `‖x - spectralProj s x‖ ^ 2 = ∑ i ∈ sᶜ, ⟪x, v i⟫_ℝ ^ 2`. -/
 theorem spectral_tail_energy (hv : Orthonormal ℝ v) (x : E)
     (hfull : ∑ i : ι, ⟪x, v i⟫_ℝ • v i = x) :
@@ -157,10 +157,10 @@ section Budget
 
 variable {X : Type*} [NormedAddCommGroup X]
 
-/-- The three-stage budget chain: given rank and quantization
-error bounds, `‖W - QA‖ ≤ ‖W - P W‖ + eps_rank + eps_quant`
-(selection tail + rank error + quantization error, triangle
-inequality). -/
+/-- Трёхэтапная цепочка бюджета: при заданных оценках ошибки ранга
+и квантования `‖W - QA‖ ≤ ‖W - P W‖ + eps_rank + eps_quant`
+(хвост отбора + ошибка ранга + ошибка квантования, неравенство
+треугольника). -/
 theorem three_stage_error_budget (W A QA : X) (P : X → X)
     (eps_rank eps_quant : ℝ)
     (hrank : ‖P W - A‖ ≤ eps_rank)
@@ -409,9 +409,9 @@ section SafeQPComposition
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 variable {K : Type*} [Fintype K]
 
-/-- For any `dstar`, `g0` and filter `P`:
-`‖dstar - g0‖ ≤ ‖dstar - P g0‖ + ‖g0 - P g0‖` — acting from
-the filtered target pays the filtering tail additively. -/
+/-- Для любых `dstar`, `g0` и фильтра `P`:
+`‖dstar - g0‖ ≤ ‖dstar - P g0‖ + ‖g0 - P g0‖` — действие от
+отфильтрованной цели оплачивает хвост фильтрации аддитивно. -/
 theorem filtered_step_cost (dstar g0 : X) (P : X → X) :
     ‖dstar - g0‖ ≤ ‖dstar - P g0‖ + ‖g0 - P g0‖ := by
   have hsplit : dstar - g0 = (dstar - P g0) + (P g0 - g0) := by abel
@@ -420,10 +420,10 @@ theorem filtered_step_cost (dstar g0 : X) (P : X → X) :
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- There exists a step `dstar` in the safe set `safeSet g eps`
-that is the projection (in the `safeQP_exists_unique` sense) of
-the filtered target `P g0`, and its distance to the raw `g0` is
-at most `‖dstar - P g0‖ + ‖g0 - P g0‖`. -/
+/-- Существует шаг `dstar` в безопасном множестве `safeSet g eps`,
+который является проекцией (в смысле `safeQP_exists_unique`)
+отфильтрованной цели `P g0`, и его расстояние до исходного `g0`
+не превосходит `‖dstar - P g0‖ + ‖g0 - P g0‖`. -/
 theorem spectral_safeQP_target (g : K → X) (g0 : X) (eps : K → ℝ)
     (heps : ∀ i, 0 ≤ eps i) (P : X → X) (_h : OrthProjPair P)
     [FiniteDimensional ℝ X] :
@@ -1011,7 +1011,7 @@ section AdaptiveSafeQP
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
 variable {K : Type*} [Fintype K] [Nonempty K]
 
-/-! ### The explicit lattice ε-net -/
+/-! ### Явная ε-сеть на решётке -/
 
 /-- Шаг решётки `h = epsDir/√n` — разрешение сети по каждой
 из n координат. -/

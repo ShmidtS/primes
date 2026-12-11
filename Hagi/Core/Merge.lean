@@ -8,16 +8,16 @@ set_option linter.style.header false
 
 
 /-!
-# Step-0 equivalence of the mixer merge and the concat head
+# Эквивалентность шага 0: слияние микшером и голова конкатенации
 
-* `head_prerotation` — if `Q * Qᵀ = 1`, the pre-rotated head
-  `W * Qᵀ` reproduces the original head's logits on the mixed
-  stream: `(W * Qᵀ) *ᵥ (Q *ᵥ x) = W *ᵥ x`.
-* `blockCols_mulVec_sum` — the column-concatenated head applied to
-  stacked expert states yields the sum of the experts' individual
-  contributions.
-* `mulVec_dotProduct_mulVec` — an orthonormal mixer preserves the
-  dot product: `(Q *ᵥ x) ⬝ᵥ (Q *ᵥ y) = x ⬝ᵥ y`.
+* `head_prerotation` — если `Q * Qᵀ = 1`, заранее повёрнутая голова
+    `W * Qᵀ` воспроизводит логиты исходной головы на смешанном
+    потоке: `(W * Qᵀ) *ᵥ (Q *ᵥ x) = W *ᵥ x`.
+* `blockCols_mulVec_sum` — голова с конкатенацией столбцов, применённая
+    к составленным в стопку состояниям экспертов, даёт сумму
+    индивидуальных вкладов экспертов.
+* `mulVec_dotProduct_mulVec` — ортонормированный микшер сохраняет
+    скалярное произведение: `(Q *ᵥ x) ⬝ᵥ (Q *ᵥ y) = x ⬝ᵥ y`.
 -/
 
 open scoped Matrix
@@ -26,10 +26,10 @@ namespace Hagi.Core
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **Head pre-rotation.** For an orthonormal mixer `Q` (rows
-orthonormal: `Q * Qᵀ = 1`, which for square `Q` also gives
-`Qᵀ * Q = 1`), the pre-rotated head `W' = W * Qᵀ` reproduces the
-original head's logits on the mixed stream exactly:
+/-- **Предварительный поворот головы.** Для ортонормированного микшера `Q`
+(строки ортонормированы: `Q * Qᵀ = 1`, что для квадратной `Q` даёт и
+`Qᵀ * Q = 1`) заранее повёрнутая голова `W' = W * Qᵀ` точно
+воспроизводит логиты исходной головы на смешанном потоке:
 `(W * Qᵀ) *ᵥ (Q *ᵥ x) = W *ᵥ x`. -/
 theorem head_prerotation (Q : Matrix n n ℝ) (hQ : Q * Qᵀ = 1)
     {o : Type*} (W : Matrix o n ℝ) (x : n → ℝ) :
@@ -38,15 +38,15 @@ theorem head_prerotation (Q : Matrix n n ℝ) (hQ : Q * Qᵀ = 1)
     (Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).mp hQ
   rw [Matrix.mulVec_mulVec, Matrix.mul_assoc, hQ', Matrix.mul_one]
 
-/-- The column-concatenation of two head projections: reads the `inl`
-block with `W₁` and the `inr` block with `W₂`. -/
+/-- Конкатенация столбцов двух проекций головы: читает блок `inl`
+матрицей `W₁`, а блок `inr` — матрицей `W₂`. -/
 def blockCols {o : Type*} [Fintype o] {m₁ m₂ : Type*} [Fintype m₁]
     [Fintype m₂] (W₁ : Matrix o m₁ ℝ) (W₂ : Matrix o m₂ ℝ) :
     Matrix o (m₁ ⊕ m₂) ℝ :=
   fun j p => p.elim (W₁ j) (W₂ j)
 
-/-- The column-concatenated head applied to a stacked vector yields
-the sum of the two blocks' individual contributions. -/
+/-- Голова с конкатенацией столбцов, применённая к составленному вектору,
+даёт сумму индивидуальных вкладов двух блоков. -/
 theorem blockCols_mulVec_sum {o : Type*} [Fintype o] {m₁ m₂ : Type*}
     [Fintype m₁] [Fintype m₂] (W₁ : Matrix o m₁ ℝ) (W₂ : Matrix o m₂ ℝ)
     (v : m₁ ⊕ m₂ → ℝ) :
@@ -56,7 +56,7 @@ theorem blockCols_mulVec_sum {o : Type*} [Fintype o] {m₁ m₂ : Type*}
   simp [Matrix.mulVec, dotProduct, blockCols, Fintype.sum_sum_type,
     Sum.elim_inl, Sum.elim_inr]
 
-/-- An orthonormal mixer preserves the dot product:
+/-- Ортонормированный микшер сохраняет скалярное произведение:
 `(Q *ᵥ x) ⬝ᵥ (Q *ᵥ y) = x ⬝ᵥ y`. -/
 theorem mulVec_dotProduct_mulVec (Q : Matrix n n ℝ) (hQ : Q * Qᵀ = 1)
     (x y : n → ℝ) :

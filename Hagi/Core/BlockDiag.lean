@@ -8,17 +8,17 @@ set_option linter.style.header false
 
 
 /-!
-# Block-diagonal expert merge (step-0 equivalence)
+# Блочно-диагональное слияние экспертов (эквивалентность шага 0)
 
-The merged linear layer of `N` experts is `Matrix.blockDiagonal' W`
-acting on the stacked states `stackStates x`.
+Объединённый линейный слой `N` экспертов — это `Matrix.blockDiagonal' W`,
+действующий на составленные в стопку состояния `stackStates x`.
 
-* `blockDiagonal'_mulVec_apply` — block-wise action of
-  `blockDiagonal' M` on a stacked vector (the mulVec companion of
-  Mathlib's `Matrix.blockDiagonal'_mul`).
-* `step0_equivalence` — in block `k`, the merged layer returns
-  exactly expert `k`'s output `(W k *ᵥ x k)`: at step 0 the merged
-  model computes exactly the `N` independent experts.
+* `blockDiagonal'_mulVec_apply` — поблочное действие
+    `blockDiagonal' M` на составленный вектор (mulVec-парный результат к
+    `Matrix.blockDiagonal'_mul` из Mathlib).
+* `step0_equivalence` — в блоке `k` объединённый слой возвращает
+    ровно выход эксперта `k` `(W k *ᵥ x k)`: на шаге 0 объединённая
+    модель вычисляет ровно `N` независимых экспертов.
 -/
 
 namespace Hagi.Core
@@ -27,8 +27,8 @@ open Matrix
 
 variable {o : Type*} [Fintype o] [DecidableEq o]
 
-/-- In block `k`, `blockDiagonal' M *ᵥ v` equals `M k` applied to
-the k-th slice of `v`; off-diagonal blocks contribute nothing. -/
+/-- В блоке `k` `blockDiagonal' M *ᵥ v` равно `M k`, применённой
+к k-му срезу `v`; вне-диагональные блоки ничего не добавляют. -/
 theorem blockDiagonal'_mulVec_apply {m' n' : o → Type*} [∀ i, Fintype (n' i)]
     {α : Type*} [CommSemiring α]
     (M : ∀ i, Matrix (m' i) (n' i) α) (v : (Σ i, n' i) → α) (k : o) (i : m' k) :
@@ -40,14 +40,14 @@ theorem blockDiagonal'_mulVec_apply {m' n' : o → Type*} [∀ i, Fintype (n' i)
   · intro j' hj'
     exact Finset.sum_eq_zero fun _ _ => by rw [dite_eq_right hj'.symm, zero_mul]
 
-/-- Stack the per-expert states `x : ∀ i, m' i → ℝ` into a single vector on
-the disjoint union `Σ i, m' i` (the merged model's wide state layout). -/
+/-- Составить состояния экспертов `x : ∀ i, m' i → ℝ` в один вектор на
+разъединённом объединении `Σ i, m' i` (широкая раскладка состояний объединённой модели). -/
 def stackStates {m' : o → Type*} (x : ∀ i, m' i → ℝ) : (Σ i, m' i) → ℝ :=
   fun p => x p.1 p.2
 
-/-- In block `k`, the merged linear layer `blockDiagonal' W` applied
-to the stacked expert states returns exactly expert `k`'s output
-`(W k *ᵥ x k) i`. -/
+/-- В блоке `k` объединённый линейный слой `blockDiagonal' W`,
+применённый к составленным состояниям экспертов, возвращает ровно выход
+эксперта `k` `(W k *ᵥ x k) i`. -/
 theorem step0_equivalence {m' n' : o → Type*} [∀ i, Fintype (n' i)]
     (W : ∀ i, Matrix (m' i) (n' i) ℝ)
     (x : ∀ i, n' i → ℝ) (k : o) (i : m' k) :

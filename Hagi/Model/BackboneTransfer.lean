@@ -7,49 +7,49 @@ import Hagi.Model.Residual
 set_option linter.style.header false
 
 /-!
-# Residual transfer of certified descent
+# Перенос сертифицированного спуска через резидуальные блоки
 
-A certified head descent transfers through residual blocks with an
-explicit leak bound — the cascade-leak pattern of
-`Hagi.Architecture.CascadeLeak` applied to the UPDATE path
-instead of the adapter path.
+Сертифицированный спуск головы переносится через резидуальные блоки с
+явной оценкой утечки — паттерн каскадной утечки из
+`Hagi.Architecture.CascadeLeak`, применённый к пути UPDATE,
+а не к пути адаптера.
 
-Carrier is the abstract residual stream of `Hagi.Model.Residual`
-(`resStep f x = x + f x`, source №22). No differentiability is
-assumed anywhere: the residual-branch response `f (x + dx) − f x`
-is bounded by a `LipschitzWith` premise-form, and the certified
-head drop enters as a premise (`hdrop`) of the shape
-(`ceOneHot_next_le_param` instantiates it).
+Носитель — абстрактный резидуальный поток из `Hagi.Model.Residual`
+(`resStep f x = x + f x`, источник №22). Нигде не предполагается
+дифференцируемость: отклик резидуальной ветки `f (x + dx) − f x`
+оценивается формой посылки `LipschitzWith`, а сертифицированное падение
+головы входит как посылка (`hdrop`) указанной формы
+(`ceOneHot_next_le_param` её конкретизирует).
 
-One block (`resStep_lipschitz`, `residual_transfer_le`,
+Один блок (`resStep_lipschitz`, `residual_transfer_le`,
 `residual_transfer_descent`, `residual_transfer_descent_strict`):
-if `f` is `μ`-Lipschitz and the loss is `Lc`-Lipschitz, then a head
-descent `δ` realized by a parameter step `dx` through the identity
-path survives the block:
+если `f` `μ`-Липшицева, а loss `Lc`-Липшицева, то спуск головы
+`δ`, реализованный шагом параметров `dx` через тождественный путь,
+переживает блок:
 
 `loss (resStep f (x + dx)) ≤ loss (resStep f x) − δ + Lc·μ·‖dx‖`,
 
-with strict decrease whenever `Lc·μ·‖dx‖ < δ`. The leak term is
-exactly the residual-branch response (`μ = 0` ⇒ zero leak).
+со строгим убыванием, когда `Lc·μ·‖dx‖ < δ`. Член утечки —
+в точности отклик резидуальной ветки (`μ = 0` ⇒ утечка нулевая).
 
-Stack (`resStack`, `stackGain`, `stackGain_ge_one`,
+Стек (`resStack`, `stackGain`, `stackGain_ge_one`,
 `resStack_bounds`, `resStack_lipschitz`, `resStack_leak_le`,
 `resStack_transfer_descent`, `resStack_transfer_descent_strict`):
-a stack is a list of blocks `(f, μ)` with `f` `μ`-Lipschitz; for
-`B` blocks the identity-passthrough leak composes MULTIPLICATIVELY
-in the `cascadeGain` pattern (`Hagi.Core.ErrorProp`):
+стек — это список блоков `(f, μ)` с `μ`-Липшицевым `f`; для
+`B` блоков утечка сквозного прохода по тождественному пути компонуется
+МУЛЬТИПЛИКАТИВНО по паттерну `cascadeGain` (`Hagi.Core.ErrorProp`):
 
 `‖G (x + dx) − G x − dx‖ ≤ (∏ (1 + μᵢ) − 1)·‖dx‖`,
 
-so a head descent `δ` at the stack output transfers as
+поэтому спуск головы `δ` на выходе стека переносится как
 `loss (G (x + dx)) ≤ loss (G x) − δ + Lc·(∏ (1 + μᵢ) − 1)·‖dx‖`.
-This is the induction step for stacking blocks: each block
-multiplies the leak factor by `(1 + μᵢ)`.
+Это шаг индукции для наслоения блоков: каждый блок
+умножает коэффициент утечки на `(1 + μᵢ)`.
 
-Scope: the full FastArch3 forward/backward is NOT claimed here;
-attention (`Hagi.Model.AttentionTransfer`), RMSNorm
-(`Hagi.Model.RMSNormTransfer`) and RoPE (`Hagi.Model.RoPETransfer`)
-transfer are separate modules.
+Объём: полный прямой и обратный проход FastArch3 здесь НЕ утверждается;
+перенос внимания (`Hagi.Model.AttentionTransfer`), RMSNorm
+(`Hagi.Model.RMSNormTransfer`) и RoPE (`Hagi.Model.RoPETransfer`)
+— отдельные модули.
 -/
 
 namespace Hagi.Model.BackboneTransfer
@@ -59,22 +59,22 @@ open Hagi.Model.Residual
 variable {X : Type*} [NormedAddCommGroup X]
 
 /-!
-## One residual block
+## Один резидуальный блок
 -/
 
-/-- The residual step `x ↦ x + f x` is `(1 + μ)`-Lipschitz whenever
-`f` is `μ`-Lipschitz: identity path contributes `1`, residual branch
-`μ` (additive Lipschitz constants). -/
+/-- Резидуальный шаг `x ↦ x + f x` является `(1 + μ)`-Липшицевым, когда
+`f` `μ`-Липшицева: тождественный путь даёт `1`, резидуальная ветка —
+`μ` (константы Липшица складываются). -/
 theorem resStep_lipschitz {f : X → X} {μ : NNReal} (hf : LipschitzWith μ f) :
     LipschitzWith (1 + μ) (resStep f) :=
   LipschitzWith.add (LipschitzWith.id : LipschitzWith 1 (fun x : X => x)) hf
 
-/-- Head-transfer through ONE residual block, leak form: the loss at
-the realized output `resStep f (x + dx)` (step passed through the
-identity path, plus the residual-branch response) exceeds the loss
-at the intended head output `resStep f x + dx` by at most the leak
-`Lc·μ·‖dx‖` — the cascade-leak entering-vector pattern applied to
-the update path. `μ = 0` recovers the identity stack (zero leak). -/
+/-- Перенос от головы через ОДИН резидуальный блок, форма утечки: loss на
+реализованном выходе `resStep f (x + dx)` (шаг пропущен через
+тождественный путь плюс отклик резидуальной ветки) превосходит loss
+на предполагаемом выходе головы `resStep f x + dx` не более чем на утечку
+`Lc·μ·‖dx‖` — паттерн каскадной утечки входящего вектора, применённый
+к пути обновления. `μ = 0` даёт тождественный стек (нулевая утечка). -/
 theorem residual_transfer_le {f : X → X} {loss : X → ℝ}
     {μ Lc : NNReal} (hf : LipschitzWith μ f) (hloss : LipschitzWith Lc loss)
     (x dx : X) :
@@ -103,9 +103,9 @@ theorem residual_transfer_le {f : X → X} {loss : X → ℝ}
   rw [NNReal.coe_mul] at key
   linarith
 
-/-- Certified head descent transfers through ONE residual block: a
-drop `δ` certified at the block output for the intended step
-(premise-form) survives the block up to the leak slack `Lc·μ·‖dx‖`. -/
+/-- Сертифицированный спуск головы переносится через ОДИН резидуальный блок:
+падение `δ`, сертифицированное на выходе блока для предполагаемого шага
+(форма посылки), переживает блок с точностью до резерва утечки `Lc·μ·‖dx‖`. -/
 theorem residual_transfer_descent {f : X → X} {loss : X → ℝ}
     {μ Lc : NNReal} {δ : ℝ} (hf : LipschitzWith μ f)
     (hloss : LipschitzWith Lc loss) (x dx : X)
@@ -115,9 +115,9 @@ theorem residual_transfer_descent {f : X → X} {loss : X → ℝ}
   have h := residual_transfer_le hf hloss x dx
   linarith
 
-/-- Strict composed decrease: if the certified head drop `δ` exceeds
-the leak slack `Lc·μ·‖dx‖`, the composed objective (loss at the
-realized block output) strictly decreases. -/
+/-- Строгое составное убывание: если сертифицированное падение головы `δ` превышает
+резерв утечки `Lc·μ·‖dx‖`, составная цель (loss на
+реализованном выходе блока) строго убывает. -/
 theorem residual_transfer_descent_strict {f : X → X} {loss : X → ℝ}
     {μ Lc : NNReal} {δ : ℝ} (hf : LipschitzWith μ f)
     (hloss : LipschitzWith Lc loss) (x dx : X)
@@ -128,23 +128,23 @@ theorem residual_transfer_descent_strict {f : X → X} {loss : X → ℝ}
   linarith
 
 /-!
-## Stack of residual blocks
+## Стек резидуальных блоков
 -/
 
-/-- A stack of residual blocks: list of `(f, μ)` pairs folded through
-`resStep` (head block applied first, `foldl`). -/
+/-- Стек резидуальных блоков: список пар `(f, μ)`, свёрнутый через
+`resStep` (блок головы применяется первым, `foldl`). -/
 def resStack (blocks : List ((X → X) × NNReal)) (x : X) : X :=
   blocks.foldl (fun acc b => resStep b.1 acc) x
 
-/-- Multiplicative stack gain: `∏ (1 + μᵢ)` over the block dampings,
-the `cascadeGain` pattern (`Hagi.Core.ErrorProp`) specialized to
-residual blocks. -/
+/-- Мультипликативный коэффициент стека: `∏ (1 + μᵢ)` по демпфированиям блоков,
+паттерн `cascadeGain` (`Hagi.Core.ErrorProp`), специализированный для
+резидуальных блоков. -/
 def stackGain (blocks : List ((X → X) × NNReal)) : NNReal :=
   (blocks.map (fun b => 1 + b.2)).prod
 
 omit [NormedAddCommGroup X] in
-/-- Every factor of the stack gain is at least `1`, hence so is the
-gain itself (needed for nonnegative leak coefficients). -/
+/-- Каждый множитель коэффициента стека не меньше `1`, значит и сам
+коэффициент (нужно для неотрицательных коэффициентов утечки). -/
 theorem stackGain_ge_one (blocks : List ((X → X) × NNReal)) :
     1 ≤ stackGain blocks := by
   induction blocks with
@@ -154,16 +154,16 @@ theorem stackGain_ge_one (blocks : List ((X → X) × NNReal)) :
       rw [List.map_cons, List.prod_cons]
       exact one_le_mul (by linarith) ih
 
-/-- Triangle helper: `‖a‖ ≤ ‖a − b‖ + ‖b‖` (refold `a = (a − b) + b`). -/
+/-- Треугольная лемма: `‖a‖ ≤ ‖a − b‖ + ‖b‖` (свёртка `a = (a − b) + b`). -/
 private theorem norm_le_sub_add (a b : X) : ‖a‖ ≤ ‖a - b‖ + ‖b‖ := by
   have he : a = (a - b) + b := by abel
   conv_lhs => rw [he]
   exact norm_add_le (a - b) b
 
-/-- Combined stack induction: for a well-damped block list, the stack
-is `stackGain`-Lipschitz in the step AND its identity-passthrough
-leak is `(stackGain − 1)` per unit step (both bounds at every base
-point — the mutual induction powering `resStack_lipschitz` and
+/-- Комбинированная индукция по стеку: для списка блоков с хорошим демпфированием
+стек `stackGain`-Липшицев по шагу, И его утечка сквозного прохода
+по тождественному пути равна `(stackGain − 1)` на единицу шага (обе оценки
+в каждой базовой точке — взаимная индукция, питающая `resStack_lipschitz` и
 `resStack_leak_le`). -/
 theorem resStack_bounds (blocks : List ((X → X) × NNReal))
     (h : ∀ b ∈ blocks, LipschitzWith b.2 b.1) (x dx : X) :
@@ -242,29 +242,29 @@ theorem resStack_bounds (blocks : List ((X → X) × NNReal))
           _ = (((1 : ℝ) + μ) * (stackGain bs : ℝ) - 1) * ‖dx‖ := by
               ring
 
-/-- The stack is `stackGain`-Lipschitz in the step: the composite of
-`(1 + μᵢ)`-Lipschitz residual steps (the `cascade_exp_bound`
-multiplicative pattern). -/
+/-- Стек `stackGain`-Липшицев по шагу: композиция
+`(1 + μᵢ)`-Липшицевых резидуальных шагов (мультипликативный
+паттерн `cascade_exp_bound`). -/
 theorem resStack_lipschitz (blocks : List ((X → X) × NNReal))
     (h : ∀ b ∈ blocks, LipschitzWith b.2 b.1) (x dx : X) :
     ‖resStack blocks (x + dx) - resStack blocks x‖
       ≤ (stackGain blocks : ℝ) * ‖dx‖ :=
   (resStack_bounds blocks h x dx).1
 
-/-- Identity-passthrough leak of the stack: the realized output step
-`G (x + dx) − G x` deviates from the intended identity-path step
-`dx` by at most `(∏ (1 + μᵢ) − 1)·‖dx‖`. The leak composes
-MULTIPLICATIVELY (one block: `μ·‖dx‖`; each new block multiplies the
-factor by `(1 + μᵢ)`) — the cascade-leak composition on the
-update path. -/
+/-- Утечка сквозного прохода стека: реализованный шаг выхода
+`G (x + dx) − G x` отклоняется от предполагаемого шага по тождественному пути
+`dx` не более чем на `(∏ (1 + μᵢ) − 1)·‖dx‖`. Утечка компонуется
+МУЛЬТИПЛИКАТИВНО (один блок: `μ·‖dx‖`; каждый новый блок умножает
+коэффициент на `(1 + μᵢ)`) — композиция каскадной утечки на пути
+обновления. -/
 theorem resStack_leak_le (blocks : List ((X → X) × NNReal))
     (h : ∀ b ∈ blocks, LipschitzWith b.2 b.1) (x dx : X) :
     ‖resStack blocks (x + dx) - resStack blocks x - dx‖
       ≤ ((stackGain blocks : ℝ) - 1) * ‖dx‖ :=
   (resStack_bounds blocks h x dx).2
 
-/-- Certified head descent transfers through the WHOLE stack: drop
-`δ` at the stack output, leak slack `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖`. -/
+/-- Сертифицированный спуск головы переносится через ВЕСЬ стек: падение
+`δ` на выходе стека, резерв утечки `Lc·(∏ (1 + μᵢ) − 1)·‖dx‖`. -/
 theorem resStack_transfer_descent (blocks : List ((X → X) × NNReal))
     {loss : X → ℝ} {Lc : NNReal} {δ : ℝ}
     (h : ∀ b ∈ blocks, LipschitzWith b.2 b.1)
@@ -296,8 +296,8 @@ theorem resStack_transfer_descent (blocks : List ((X → X) × NNReal))
           mul_le_mul_of_nonneg_left h2 (NNReal.coe_nonneg Lc)
   linarith
 
-/-- Strict composed decrease through the stack: certified drop `δ`
-beats the stack leak slack. -/
+/-- Строгое составное убывание сквозь стек: сертифицированное падение `δ`
+побеждает резерв утечки стека. -/
 theorem resStack_transfer_descent_strict (blocks : List ((X → X) × NNReal))
     {loss : X → ℝ} {Lc : NNReal} {δ : ℝ}
     (h : ∀ b ∈ blocks, LipschitzWith b.2 b.1)
@@ -310,15 +310,15 @@ theorem resStack_transfer_descent_strict (blocks : List ((X → X) × NNReal))
   linarith
 
 /-!
-## Scalar nonvacuity anchors (μ = 1/10)
+## Скалярные якоря непустоты (μ = 1/10)
 -/
 
-/-- Anchor: one block with `μ = 1/10` has leak factor
-`1 + μ − 1 = 1/10` per unit step. -/
+/-- Якорь: один блок с `μ = 1/10` имеет коэффициент утечки
+`1 + μ − 1 = 1/10` на единицу шага. -/
 example : ((1 : ℝ) + 1 / 10) - 1 = 1 / 10 := by norm_num
 
-/-- Anchor: two blocks compose multiplicatively:
-`(1 + μ)² − 1 = 21/100 ≥ 2μ = 1/5` (the Σ form is weaker). -/
+/-- Якорь: два блока компонуются мультипликативно:
+`(1 + μ)² − 1 = 21/100 ≥ 2μ = 1/5` (форма Σ слабее). -/
 example : (1 / 5 : ℝ) ≤ (1 + 1 / 10) * (1 + 1 / 10) - 1 := by norm_num
 
 end Hagi.Model.BackboneTransfer

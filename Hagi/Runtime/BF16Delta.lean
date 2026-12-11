@@ -6,24 +6,24 @@ Authors: HAGI_v2 formalization team
 import Mathlib.Tactic
 
 /-!
-# Exact finite BF16 codes and guarded rational delta reads
+# Точные конечные коды BF16 и защищённые рациональные чтения дельты
 
-This is a logical finite-code model, not a physical memory layout, an
-executable rounding function, or a hardware-backend claim.
+Это логическая модель конечных кодов, а не физическая раскладка памяти,
+исполняемая функция округления и не утверждение об аппаратном бэкенде.
 -/
 
 set_option relaxedAutoImplicit false
 
 namespace Hagi.Runtime.BF16Delta
 
-/-- All finite BF16 codes: sign, nonzero-to-254 raw exponent, fraction. -/
+/-- Все конечные коды BF16: знак, сырой экспонент от ненулевого до 254, дробная часть. -/
 structure Code where
   negative : Bool
   exponent : Fin 255
   fraction : Fin 128
   deriving Fintype, DecidableEq
 
-/-- Exact rational decoding, including both zeros and all subnormals. -/
+/-- Точное рациональное декодирование, включая оба нуля и все субнормали. -/
 def decode (c : Code) : ℚ :=
   (if c.negative then (-1 : ℚ) else 1) *
     (if c.exponent.val = 0 then (c.fraction.val : ℚ)
@@ -31,30 +31,30 @@ def decode (c : Code) : ℚ :=
     (2 : ℚ) ^ (if c.exponent.val = 0 then (-133 : ℤ)
       else (c.exponent.val : ℤ) - 134)
 
-/-- The positive raw-zero, fraction-zero code. -/
+/-- Положительный код с сырым нулём и нулевой дробной частью. -/
 def zero : Code :=
   ⟨false, ⟨0, by omega⟩, ⟨0, by omega⟩⟩
 
-/-- Pointwise minimum distance against every finite code. -/
+/-- Поточечное минимальное расстояние до каждого конечного кода. -/
 def IsNearest (x : ℚ) (candidate : Code) : Prop :=
   ∀ alternative : Code,
     |decode candidate - x| ≤ |decode alternative - x|
 
 set_option maxRecDepth 8000 in
-/-- A nearest finite code exists by finite minimum-image selection. -/
+/-- Ближайший конечный код существует выбором конечного минимума образа. -/
 theorem exists_IsNearest (x : ℚ) : ∃ result, IsNearest x result := by
   obtain ⟨c, _, hc⟩ :=
     Finset.exists_min_image (Finset.univ : Finset Code)
       (fun d => |decode d - x|) ⟨zero, Finset.mem_univ zero⟩
   exact ⟨c, fun alternative => hc alternative (Finset.mem_univ alternative)⟩
 
-/-- Every representable rational is a fixed point of nearest selection. -/
+/-- Каждый представимый рационал — неподвижная точка выбора ближайшего. -/
 theorem isNearest_decode_self (c : Code) : IsNearest (decode c) c := by
   intro alternative
   rw [sub_self, abs_zero]
   exact abs_nonneg _
 
-/-- Nearest selection at a representable rational has that exact value. -/
+/-- Выбор ближайшего на представимом рационале даёт то самое точное значение. -/
 theorem decode_eq_of_isNearest_decode {c d : Code}
     (h : IsNearest (decode c) d) : decode d = decode c := by
   have hle := h c
@@ -63,11 +63,11 @@ theorem decode_eq_of_isNearest_decode {c d : Code}
     le_antisymm hle (abs_nonneg _)
   exact sub_eq_zero.mp (abs_eq_zero.mp hzero)
 
-/-- Positive raw exponent 254 with zero fraction. -/
+/-- Положительный сырой экспонент 254 с нулевой дробной частью. -/
 def anchor : Code :=
   ⟨false, ⟨254, by omega⟩, ⟨0, by omega⟩⟩
 
-/-- The least represented value strictly above one. -/
+/-- Наименьшее представимое значение, строго большее единицы. -/
 def nextAboveOne : Code :=
   ⟨false, ⟨127, by omega⟩, ⟨1, by omega⟩⟩
 
@@ -97,8 +97,8 @@ private theorem two_pow_127_eq_128_mul :
   rw [show (127 : ℤ) = 120 + 7 by norm_num, zpow_add₀ (by norm_num)]
   norm_num
 
-/-- Every finite value other than `-2^127` is strictly farther from
-`129/128 - 2^127`; raw exponent 254 is handled separately. -/
+/-- Каждое конечное значение, кроме `-2^127`, строго дальше от
+`129/128 - 2^127`; сырой экспонент 254 разбирается отдельно. -/
 private theorem distance_gt_of_ne_negativeAnchor {delta : Code}
     (hne : decode delta ≠ -(2 : ℚ) ^ (127 : ℤ)) :
     129 / 128 < |decode delta - (129 / 128 - (2 : ℚ) ^ (127 : ℤ))| := by
@@ -173,7 +173,7 @@ private theorem distance_gt_of_ne_negativeAnchor {delta : Code}
           rw [hd, two_pow_127_eq_256_mul, abs_of_nonneg (by nlinarith)]
           nlinarith
 
-/-- The extreme nearest delta is forced to the negative anchor. -/
+/-- Крайняя ближайшая дельта вынуждена равняться отрицательному якорю. -/
 theorem extreme_nearest_delta_eq {delta : Code}
     (h : IsNearest (decode nextAboveOne - decode anchor) delta) :
     decode delta = -decode anchor := by
@@ -190,8 +190,8 @@ theorem extreme_nearest_delta_eq {delta : Code}
   rw [htarget] at hle
   exact (not_lt_of_ge hle) (distance_gt_of_ne_negativeAnchor hne)
 
-/-- Nearest delta followed by nearest reconstruction loses the nonzero
-update at the extreme anchor. -/
+/-- Ближайшая дельта, за которой следует ближайшая реконструкция, теряет ненулевое
+обновление на крайнем якоре. -/
 theorem extreme_nearest_delta_loses_update (delta recovered : Code)
     (hdelta : IsNearest (decode nextAboveOne - decode anchor) delta)
     (hrecovered : IsNearest (decode delta + decode anchor) recovered) :
@@ -210,8 +210,8 @@ private theorem decode_negate (c : Code) : decode (negate c) = -decode c := by
     cases h : c.negative <;>
     simp [negate, decode, h, hE] <;> ring
 
-/-- Construct every nonnegative multiple of a normal binade quantum whose
-Nat numerator is below 128, allowing a subnormal result. -/
+/-- Строим каждый неотрицательный кратный кванту нормального бинадного интервала с
+натуральным числителем меньше 128, допуская субнормальный результат. -/
 private theorem exists_nonnegative_scaled (E m : ℕ)
     (hE : E ≠ 0) (hElt : E < 255) (hm : m < 128) :
     ∃ delta : Code, delta.negative = false ∧
@@ -299,8 +299,8 @@ private theorem exists_nonnegative_scaled (E m : ℕ)
       _ = (m : ℚ) * (2 : ℚ) ^ ((E : ℤ) - 134) := by
             rw [← zpow_add₀ (a := (2 : ℚ)) (by norm_num), hexp]
 
-/-- Equality of positive, nonzero raw exponents; subnormal results remain
-inside the full finite carrier. -/
+/-- Равенство положительных ненулевых сырых экспонент; субнормальные результаты остаются
+внутри полного конечного носителя. -/
 def SamePositiveNormalBinade (anchor new : Code) : Prop :=
   anchor.negative = false ∧ new.negative = false ∧
     anchor.exponent = new.exponent ∧ anchor.exponent.val ≠ 0
@@ -310,8 +310,8 @@ instance decidableSamePositiveNormalBinade (anchor new : Code) :
   unfold SamePositiveNormalBinade
   infer_instance
 
-/-- Exact difference membership for every aligned positive normal pair,
-including gradual-underflow differences. -/
+/-- Принадлежность точной разности для каждой выровненной пары положительных нормалей,
+включая разности с постепенным переполнением снизу. -/
 theorem exists_sameBinade_difference {anchor new : Code}
     (hGuard : SamePositiveNormalBinade anchor new) :
     ∃ delta, decode delta = decode new - decode anchor := by
@@ -363,13 +363,13 @@ theorem exists_sameBinade_difference {anchor new : Code}
     rw [decode_negate, hdelta, hdecodeAnchor, hdecodeNew, Nat.cast_sub hf]
     ring
 
-/-- Use the supplied readback under the exact-difference guard, otherwise
-re-anchor directly to the already finite new code. -/
+/-- Используем заданное чтение обратно под гейтом точной разности, иначе
+заякориваем напрямую на уже конечном новом коде. -/
 def guardedRead (anchor new readback : Code) : ℚ :=
   if SamePositiveNormalBinade anchor new then decode readback else decode new
 
-/-- Two pointwise nearest certificates return the new value under the
-guard; the fallback is definitionally the direct re-anchor. -/
+/-- Два поточечных ближайших сертификата возвращают новое значение под
+гейтом; запасной вариант по определению равен прямому перезаякориванию. -/
 theorem guardedRead_nearest_returns_new (anchor new delta recovered : Code)
     (hdelta : IsNearest (decode new - decode anchor) delta)
     (hrecovered : IsNearest (decode delta + decode anchor) recovered) :
@@ -390,16 +390,16 @@ theorem guardedRead_nearest_returns_new (anchor new delta recovered : Code)
   · simp [guardedRead, hGuard]
 
 
-/-! ## nearest-normal relative rounding error
+/-! ## Относительная ошибка округления до ближайшей нормали
 
-The `Fin 128` fraction carrier plus the implicit leading one give 8
-significant bits, so nearest selection inside the normal range
-`2 ^ (-126) ≤ |x| ≤ 2 ^ 127` has relative error at most `2 ^ (-8)`
-over the exact rational carrier. The constant is derived from the
-carrier arithmetic (`ulp = 2 ^ (E - 134)` against the binade floor
-`128 * 2 ^ (E - 134)`), never assumed. Below the normal range the
-relative bound genuinely fails — the anchor round-trip corollary
-documents why the FP32 master accumulation is necessary. -/
+Носитель дробной части `Fin 128` плюс неявная ведущая единица дают 8
+значащих бит, поэтому выбор ближайшего внутри нормального диапазона
+`2 ^ (-126) ≤ |x| ≤ 2 ^ 127` имеет относительную ошибку не более `2 ^ (-8)`
+на точном рациональном носителе. Константа выведена из арифметики
+носителя (`ulp = 2 ^ (E - 134)` относительно пола бинадного интервала
+`128 * 2 ^ (E - 134)`), а не предположена. Ниже нормального диапазона
+относительная оценка действительно нарушается — следствие о круговом проходе
+через якорь объясняет, почему необходимо накопление в FP32 master. -/
 
 private theorem exists_round_le_half (r : ℚ) :
     ∃ n : ℤ, |(n : ℚ) - r| ≤ 1 / 2 := by
@@ -612,7 +612,7 @@ private theorem abs_sub_le_of_isNearest_pos {t : ℚ} (ht : 0 < t)
     (by positivity : (0 : ℚ) ≤ (2 : ℚ) ^ (-8 : ℤ)))
 
 
-/-- Sign-symmetric form of the nearest-normal relative bound. -/
+/-- Знако-симметричная форма относительной оценки для ближайшей нормали. -/
 theorem abs_sub_le_of_isNearest_normal {x : ℚ} (hx0 : x ≠ 0)
     (hmin : (2 : ℚ) ^ (-126 : ℤ) ≤ |x|)
     (hmax : |x| ≤ (2 : ℚ) ^ (127 : ℤ))
@@ -662,8 +662,8 @@ theorem abs_sub_le_of_isNearest_normal {x : ℚ} (hx0 : x ≠ 0)
     rw [abs_of_pos hpos] at hmin hmax ⊢
     exact abs_sub_le_of_isNearest_pos hpos hmin hmax h
 
-/-- FP32-master necessity: the nearest-round-trip update reconstruction at the
-extreme anchor loses the whole small update — relative error 1 > 2⁻⁸. -/
+/-- Необходимость FP32-master: реконструкция обновления через ближайший круговой проход на
+крайнем якоре теряет всё малое обновление — относительная ошибка 1 > 2⁻⁸. -/
 theorem bf16_nearestRoundTrip_relativeError_gt
     (delta recovered : Code)
     (hdelta : IsNearest (decode nextAboveOne - decode anchor) delta)

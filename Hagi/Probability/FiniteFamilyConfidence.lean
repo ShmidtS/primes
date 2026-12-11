@@ -5,14 +5,14 @@ import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.FiniteFamilyConfidenceEmpirical
 
 /-!
-# Confidence for a fixed finite family on a finite independent product
+# Доверие для фиксированного конечного семейства на конечном независимом произведении
 
-Composes the one-sided Hoeffding certificate with the finite union bound.
-The
-family is fixed before the product sample is observed.  The result is a
-probability calculation on the explicitly supplied independent product; it
-does not assert that any external training or deployment sample is
-representative.
+Компонует односторонний сертификат Хёфдинга с оценкой конечного объединения.
+Семейство
+фиксируется до наблюдения выборки произведения. Результат — это
+вероятностное вычисление на явно заданном независимом произведении; он
+не утверждает, что какая-либо внешняя выборка обучения или эксплуатации
+репрезентативна.
 -/
 
 set_option relaxedAutoImplicit false
@@ -25,7 +25,7 @@ open Hagi.Probability
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- Coordinate-average population loss under the exact finite product. -/
+/-- Популяционный loss координатного среднего на точном конечном произведении. -/
 noncomputable def populationMean {n : ℕ} (p : Fin n → V → ℝ)
     (X : Fin n → V → ℝ) : ℝ :=
   (∑ i, coordMean p X i) / (n : ℝ)
@@ -34,9 +34,9 @@ noncomputable def populationMean {n : ℕ} (p : Fin n → V → ℝ)
 (same namespace). -/
 
 omit [Nonempty V] in
-/-- Population means commute with multiplication by an arbitrary real
-constant.  No probability or nonzero-sample assumption is needed for this
-algebraic identity. -/
+/-- Популяционные средние переставочны с умножением на произвольную
+вещественную константу. Для этого алгебраического тождества не нужны
+ни вероятностные посылки, ни ненулевой размер выборки. -/
 theorem populationMean_const_mul {V : Type} [Fintype V] {n : ℕ}
     (p : Fin n → V → ℝ) (L : Fin n → V → ℝ) (B : ℝ) :
     populationMean p (fun i t => B * L i t) = B * populationMean p L := by
@@ -56,8 +56,8 @@ theorem populationMean_const_mul {V : Type} [Fintype V] {n : ℕ}
       rw [← Finset.mul_sum, mul_div_assoc]
 
 omit [Nonempty V] in
-/-- Empirical means commute with multiplication by an arbitrary real
-constant, including when the finite sample is empty. -/
+/-- Эмпирические средние перестановочны с умножением на произвольную
+вещественную константу, в том числе когда выборка пуста. -/
 theorem empiricalMean_const_mul {V : Type} {n : ℕ}
     (L : Fin n → V → ℝ) (ω : Fin n → V) (B : ℝ) :
     empiricalMean (fun i t => B * L i t) ω = B * empiricalMean L ω := by
@@ -68,9 +68,9 @@ theorem empiricalMean_const_mul {V : Type} {n : ℕ}
     _ = B * ((∑ i, L i (ω i)) / (n : ℝ)) := by rw [mul_div_assoc]
 
 omit [Nonempty V] in
-/-- A normalized mean comparison implies the corresponding comparison for
-any genuine pointwise positive rescaling.  The raw loss is an explicit
-argument, so the premise cannot silently substitute another loss. -/
+/-- Нормированное сравнение средних влечёт соответствующее сравнение при
+любом настоящем поточечно положительном растяжении. Исходный loss — явный
+аргумент, поэтому посылка не может незаметно подставить другой loss. -/
 theorem populationMean_le_empiricalMean_of_scale {V : Type} [Fintype V]
     {n : ℕ} (p : Fin n → V → ℝ) (normalized raw : Fin n → V → ℝ)
     (ω : Fin n → V) (B eps : ℝ) (hB : 0 < B)
@@ -88,7 +88,7 @@ theorem populationMean_le_empiricalMean_of_scale {V : Type} [Fintype V]
     _ = B * empiricalMean normalized ω + B * eps := by rw [mul_add]
 
 omit [Nonempty V] in
-/-- The centered-sum certificate implies the corresponding mean comparison. -/
+/-- Сертификат центрированной суммы влечёт соответствующее сравнение средних. -/
 theorem population_le_empirical_of_centered {n : ℕ} (p : Fin n → V → ℝ)
     (X : Fin n → V → ℝ) (ω : Fin n → V) (eps : ℝ) (hn : 0 < n)
     (h : -(n : ℝ) * eps ≤ centeredSum p X ω) :
@@ -102,8 +102,8 @@ theorem population_le_empirical_of_centered {n : ℕ} (p : Fin n → V → ℝ)
   unfold centeredSum at h
   linarith
 
-/-- Universal one-sided Hoeffding confidence for a fixed finite family of
-normalized loss functions on an independent finite product. -/
+/-- Универсальное одностороннее доверие по Хёфдингу для фиксированного
+конечного семейства нормированных функций loss на независимом конечном произведении. -/
 theorem finite_family_upper_confidence {n : ℕ} {ι : Type} [Fintype ι]
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : ι → Fin n → V → ℝ)
@@ -125,11 +125,11 @@ theorem finite_family_upper_confidence {n : ℕ} {ι : Type} [Fintype ι]
     (fun m ω => populationMean p (X m) ≤ empiricalMean (X m) ω + eps)
     (Real.exp (-2 * (n : ℝ) * eps ^ 2)) hA
 
-/-- Two fresh independent, nonconstant labels with `P(1) = 3/4`. -/
+/-- Две свежие независимые неконстантные метки с `P(1) = 3/4`. -/
 noncomputable def twoModelP : Fin 2 → Fin 2 → ℝ :=
   fun _i v => if v = 0 then 1 / 4 else 3 / 4
 
-/-- The explicit nonconstant label distribution is a probability system. -/
+/-- Явное распределение неконстантной метки является вероятностной системой. -/
 theorem twoModelP_prob : IsProbSys twoModelP := by
   intro i
   constructor
@@ -137,17 +137,17 @@ theorem twoModelP_prob : IsProbSys twoModelP := by
     fin_cases v <;> norm_num [twoModelP]
   · norm_num [twoModelP, Fin.sum_univ_two]
 
-/-- Model zero predicts label one; model one predicts label zero. -/
+/-- Модель ноль предсказывает метку один; модель один предсказывает метку ноль. -/
 def twoModelLoss : Fin 2 → Fin 2 → Fin 2 → ℝ :=
   fun m _i v => if m = 0 then (v.val : ℝ) else 1 - (v.val : ℝ)
 
-/-- Both numerical losses take values in the unit interval. -/
+/-- Обе числовые функции loss принимают значения в единичном отрезке. -/
 theorem twoModelLoss_unit :
     ∀ m i v, 0 ≤ twoModelLoss m i v ∧ twoModelLoss m i v ≤ 1 := by
   intro m i v
   fin_cases m <;> fin_cases v <;> norm_num [twoModelLoss]
 
-/-- Simultaneous success of both mean comparisons at `eps = 1/2`. -/
+/-- Одновременный успех обоих сравнений средних при `eps = 1/2`. -/
 noncomputable def twoModelGood (ω : Fin 2 → Fin 2) : Prop := by
   classical
   exact ∀ m, populationMean twoModelP (twoModelLoss m) ≤
@@ -156,7 +156,7 @@ noncomputable def twoModelGood (ω : Fin 2 → Fin 2) : Prop := by
 noncomputable instance : DecidablePred twoModelGood :=
   fun ω => Classical.propDecidable (twoModelGood ω)
 
-/-- The only simultaneous failure is the all-zero sample. -/
+/-- Единственный одновременный сбой — это выборка из одних нулей. -/
 theorem twoModelGood_iff (ω : Fin 2 → Fin 2) :
     twoModelGood ω ↔ ¬ (ω 0 = 0 ∧ ω 1 = 0) := by
   rcases (show ω 0 = 0 ∨ ω 0 = 1 by omega) with h0 | h0 <;>
@@ -164,8 +164,8 @@ theorem twoModelGood_iff (ω : Fin 2 → Fin 2) :
     norm_num [twoModelGood, populationMean, empiricalMean, coordMean,
       twoModelLoss, twoModelP, Fin.sum_univ_two, Fin.forall_fin_two, h0, h1]
 
-/-- The exact bad event has mass `1/16`, rather than being assigned mass by
-an independence or `p = 1` assumption. -/
+/-- Точное плохое событие имеет массу `1/16`, а не массу, приписанную ему
+предположением независимости или `p = 1`. -/
 theorem twoModelBad_probability :
     prodPq twoModelP (fun ω => ω 0 = 0 ∧ ω 1 = 0) = 1 / 16 := by
   classical
@@ -183,7 +183,7 @@ theorem twoModelBad_probability :
     simp [hnot]
   · simp
 
-/-- Exact nondegenerate good-event mass for the two independent labels. -/
+/-- Точная невырожденная масса хорошего события для двух независимых меток. -/
 theorem twoModelGood_probability : prodPq twoModelP twoModelGood = 15 / 16 := by
   classical
   have hbad : prodPq twoModelP (fun ω => ¬ twoModelGood ω) = 1 / 16 := by
@@ -194,7 +194,7 @@ theorem twoModelGood_probability : prodPq twoModelP twoModelGood = 15 / 16 := by
   have hcomp := prodPq_compl twoModelP twoModelP_prob twoModelGood
   linarith
 
-/-- The generic theorem at two samples, two models, and `eps = 1/2`. -/
+/-- Общая теорема на двух выборках, двух моделях и `eps = 1/2`. -/
 theorem twoModel_confidence :
     1 - 2 * Real.exp (-1) ≤ prodPq twoModelP twoModelGood := by
   rw [prodPq_iff twoModelP twoModelGood (fun ω =>
@@ -206,7 +206,7 @@ theorem twoModel_confidence :
   norm_num at h ⊢
   exact h
 
-/-- The union-bound confidence is strictly positive in this finite test. -/
+/-- Доверие по оценке объединения строго положительно в этом конечном тесте. -/
 theorem twoModel_confidence_pos : 0 < 1 - 2 * Real.exp (-1) := by
   rw [Real.exp_neg]
   change 0 < 1 - 2 / Real.exp 1
@@ -241,9 +241,9 @@ private theorem mean_abs_error_of_not_two_tails {n : ℕ}
   rw [abs_le]
   constructor <;> linarith
 
-/-- Simultaneous two-sided Hoeffding confidence for a fixed finite family on
-an independent finite product. The family may be empty and the confidence
-need not be positive. -/
+/-- Одновременное двустороннее доверие по Хёфдингу для фиксированного
+конечного семейства на независимом конечном произведении. Семейство может
+быть пустым, и доверие не обязано быть положительным. -/
 theorem finite_family_abs_error_confidence {n : ℕ} {ι : Type} [Fintype ι]
     (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : ι → Fin n → V → ℝ)
@@ -283,8 +283,8 @@ theorem finite_family_abs_error_confidence {n : ℕ} {ι : Type} [Fintype ι]
             |populationMean p (X m) - empiricalMean (X m) ω| ≤ eps)
           (2 * Real.exp (-2 * (n : ℝ) * eps ^ 2)) hA
 
-/-- On the same simultaneous absolute-error good event, the empirical mean
-gap is a lower bound on the population mean gap after subtracting `2 * eps`. -/
+/-- На том же одновременном хорошем событии абсолютной ошибки зазор
+эмпирических средних оценивает снизу зазор популяционных средних после вычитания `2 * eps`. -/
 theorem finite_family_population_mean_gap_lower_confidence {n : ℕ} {ι : Type}
     [Fintype ι] (p : Fin n → V → ℝ) (hp : IsProbSys p)
     (X : ι → Fin n → V → ℝ)
@@ -302,11 +302,11 @@ theorem finite_family_population_mean_gap_lower_confidence {n : ℕ} {ι : Type}
   have hc := abs_le.mp (hω candidate)
   linarith
 
-/-- Sample-adaptive comparison within a family fixed before sampling.  The
-selectors are arbitrary functions of the observed product sample, not
-necessarily computable empirical minimizers; only the selected indices, not
-the family, may depend on that sample.  The same simultaneous all-family
-event covers both selections, so no second union bound is incurred. -/
+/-- Сравнение, адаптирующееся к выборке, внутри семейства, фиксированного до
+выборки. Селекторы — произвольные функции наблюдаемой выборки произведения,
+не обязательно вычислимые эмпирические минимизаторы; от этой выборки могут
+зависеть только выбранные индексы, а не семейство. Одно и то же одновременное
+событие по всему семейству покрывает оба выбора, второй оценки объединения не возникает. -/
 theorem finite_family_selected_population_mean_gap_lower_confidence {n : ℕ}
     {ι : Type} [Fintype ι]
     (p : Fin n → V → ℝ) (hp : IsProbSys p)

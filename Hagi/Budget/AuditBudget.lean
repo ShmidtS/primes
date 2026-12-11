@@ -29,9 +29,9 @@ namespace Hagi.Budget
 
 section EqualBudget
 
-/-- The Aitken exactness: for L_i = L* + d·c^i with
-d ≠ 0, c ≠ 1, the three-point estimates of L* and c are
-exact. -/
+/-- Точность Эйткена: для L_i = L* + d·c^i при
+d ≠ 0, c ≠ 1 трёхточечные оценки величин L* и c
+точны. -/
 theorem aitken_exact (Lstar d c L0 L1 L2 : ℝ)
     (h0 : L0 = Lstar + d) (h1 : L1 = Lstar + d * c)
     (h2 : L2 = Lstar + d * c^2) (hd : d ≠ 0) (hc : c ≠ 1) :
@@ -55,11 +55,11 @@ theorem aitken_exact (Lstar d c L0 L1 L2 : ℝ)
       · exact absurd (sub_eq_zero.mp h') hc
     field_simp
 
-/-- The Aitken window consistency: on a true
-geometric trajectory the c-estimate
-(L_{n+2}−L_{n+1})/(L_{n+1}−L_n) equals c at every window —
-measured disagreement falsifies the geometric model (the WSD
-schedule does by design). -/
+/-- Согласованность окон Эйткена: на истинной
+геометрической траектории оценка c
+(L_{n+2}−L_{n+1})/(L_{n+1}−L_n) равна c в каждом окне —
+измеренное расхождение опровергает геометрическую модель (расписание WSD
+нарушает её по построению). -/
 theorem aitken_consistency (Lstar d c : ℝ)
     (L : ℕ → ℝ) (hL : ∀ i, L i = Lstar + d * c^(i:ℕ))
     (hdne : d ≠ 0) (hcne : c ≠ 0) (hc1 : c ≠ 1) :
@@ -88,9 +88,9 @@ theorem aitken_consistency (Lstar d c : ℝ)
   rw [show d * c^(k:ℕ) * (c - 1) * c = c * (d * c^(k:ℕ) * (c - 1)) from by ring]
   field_simp
 
-/-- The budget-gap sign is C-constant at equal rates: under the two-exponential model with equal decay
-rates, the sign of L_m − L_s is CONSTANT in C: the whole
-budget comparison reduces to the constant comparison
+/-- Знак бюджетного разрыва постоянен по C при равных скоростях: в модели двух
+экспонент с равными скоростями затухания знак L_m − L_s ПОСТОЯНЕН по C:
+всё сравнение бюджетов сводится к сравнению констант
 d_m·exp(−u·C₀) < d_s. -/
 theorem budget_gap_sign_const (dM dS u C C0 : ℝ)
     (_hdM : 0 < dM) (_hdS : 0 < dS) :
@@ -109,12 +109,12 @@ theorem budget_gap_sign_const (dM dS u C C0 : ℝ)
 
 
 
-/-- Two-sided break-even: with merged-pool head start
-d_M < d_S, contraction rate c ∈ (0,1), per-step rate κ, and
-leaf-compute cost C₀, the merged trajectory beats scratch net of
-leaf cost **iff** C₀ < κ·ln(d_S/d_M)/ln(1/c). The exponent is
-−C₀/κ (leaf compute *consumed* from the budget), so the
-break-even budget is positive. -/
+/-- Двусторонняя точка безубыточности: при преимуществе старта слитого пула
+d_M < d_S, скорости сжатия c ∈ (0,1), скорости κ на шаг и
+стоимости листовых вычислений C₀ слитая траектория выигрывает у обучения с нуля
+за вычетом стоимости листа **тогда и только тогда**, когда C₀ < κ·ln(d_S/d_M)/ln(1/c).
+Показатель равен −C₀/κ (листовые вычисления *расходуются* из бюджета), поэтому бюджет
+безубыточности положителен. -/
 theorem headstart_pays_iff (dM dS c kappa C0 : ℝ)
     (hdM : 0 < dM) (hdS : 0 < dS) (hdSdM : dM < dS) (hc : 0 < c) (hc1 : c < 1)
     (hk : 0 < kappa) :
@@ -198,10 +198,10 @@ namespace Hagi.Budget
 
 section AnchorRecurrence
 
-/-- **The anchor drift recurrence**: D_{t+1} ≤ (1−γ)D_t + ρs with
-0 < γ ≤ 1 implies D_t ≤ (1−γ)^t·D₀ + ρs/γ. The stationary bound ρs/γ
-is the t → ∞ limit; the anchor cadence criterion s ≤ γε/ρ applies once
-(1−γ)^t·D₀ has decayed under the slack. -/
+/-- **Рекуррентность дрейфа якоря**: D_{t+1} ≤ (1−γ)D_t + ρs при
+0 < γ ≤ 1 влечёт D_t ≤ (1−γ)^t·D₀ + ρs/γ. Стационарная оценка ρs/γ
+— это предел при t → ∞; критерий частоты якоря s ≤ γε/ρ применяется, когда
+(1−γ)^t·D₀ затухло ниже запаса. -/
 theorem anchor_recurrence {D : ℕ → ℝ} (gamma rho s : ℝ)
     (hg : 0 < gamma) (hgle : gamma ≤ 1) (hrho : 0 ≤ rho) (hs : 0 ≤ s)
     (hstep : ∀ t, D (t+1) ≤ (1 - gamma) * D t + rho * s) :
@@ -235,14 +235,14 @@ end AnchorRecurrence
 
 section BatchOpt
 
-/-- **The AM-GM batch bound**: cB + B_n·t₀/B ≥
-2√(c·B_n·t₀) for B > 0 — the core of the optimal-batch law
-T(B) = S_min(1 + B_n/B)(t₀ + cB): expanding,
-T(B)/S_min = t₀ + c·B_n + (cB + B_n·t₀/B), and the AM-GM
-bound gives the UNIFORM lower bound with equality exactly at
-B* = √(B_n·t₀/c) (where cB = B_n·t₀/B) — the unique optimum,
-computable from the measured critical batch B_n and the
-throughput model (t₀, c). -/
+/-- **Оценка батча по AM-GM**: cB + B_n·t₀/B ≥
+2√(c·B_n·t₀) при B > 0 — ядро закона оптимального батча
+T(B) = S_min(1 + B_n/B)(t₀ + cB): раскрывая,
+T(B)/S_min = t₀ + c·B_n + (cB + B_n·t₀/B), оценка AM-GM
+даёт РАВНОМЕРНУЮ нижнюю оценку с равенством ровно при
+B* = √(B_n·t₀/c) (где cB = B_n·t₀/B) — единственный оптимум,
+вычислимый из измеренного критического батча B_n и модели
+пропускной способности (t₀, c). -/
 theorem amgm_batch_bound (Bn t0 c B : ℝ)
     (hBn : 0 ≤ Bn) (ht0 : 0 ≤ t0) (hc : 0 ≤ c) (hB : 0 < B) :
     2 * Real.sqrt (c * Bn * t0) ≤ c * B + Bn * t0 / B := by
@@ -273,10 +273,10 @@ end BatchOpt
 
 section TimeShift
 
-/-- **The merge head start as a time shift**: under geometric decay
-L−L* = Δ·c^t (Δs > Δm > 0, 0 < c < 1), Lm(t+k) = Ls(t) whenever
-dm·c^k = ds, i.e. k = ln(Δs/Δm)/ln(c): the merge buys k
-scratch-equivalent steps at every point of the trajectory. -/
+/-- **Преимущество старта слияния как сдвиг по времени**: при геометрическом затухании
+L−L* = Δ·c^t (Δs > Δm > 0, 0 < c < 1), Lm(t+k) = Ls(t), коль скоро
+dm·c^k = ds, т.е. k = ln(Δs/Δm)/ln(c): слияние покупает k
+эквивалентных обучению с нуля шагов в каждой точке траектории. -/
 theorem head_start_timeshift (Lm Ls Lstar : ℝ → ℝ) (dm ds c : ℝ) (k t : ℝ)
     (hcm : ∀ s, Lm s - Lstar s = dm * c^s)
     (hcs : ∀ s, Ls s - Lstar s = ds * c^s)
@@ -289,8 +289,8 @@ end TimeShift
 
 section BatchExact
 
-/-- **The AM-GM equality case**: at B*² = B_n·t₀/c the AM-GM bound is
-tight. -/
+/-- **Случай равенства AM-GM**: при B*² = B_n·t₀/c оценка AM-GM
+точна. -/
 theorem amgm_equality (Bn t0 c B : ℝ) (hBn : 0 < Bn) (ht0 : 0 < t0)
     (hc : 0 < c) (hB : 0 < B) (hBstar : B^2 = Bn * t0 / c) :
     c * B + Bn * t0 / B = 2 * Real.sqrt (c * Bn * t0) := by
@@ -309,7 +309,7 @@ theorem amgm_equality (Bn t0 c B : ℝ) (hBn : 0 < Bn) (ht0 : 0 < t0)
   rw [hdiv]
   ring
 
-/-- **The AM-GM uniqueness**: equality in the AM-GM batch bound forces
+/-- **Единственность AM-GM**: равенство в оценке батча по AM-GM влечёт
 B² = B_n·t₀/c. -/
 theorem amgm_uniqueness (Bn t0 c B : ℝ) (hc : 0 < c) (hB : 0 < B)
     (hBn : 0 ≤ Bn) (ht0 : 0 ≤ t0)
@@ -350,8 +350,8 @@ theorem amgm_uniqueness (Bn t0 c B : ℝ) (hc : 0 < c) (hB : 0 < B)
   field_simp
   linarith
 
-/-- **The batch throughput minimum**: T(B) = (1 + B_n/B)(t₀ + cB) ≥
-t₀ + c·B_n + 2√(c·B_n·t₀) uniformly over B > 0, with equality exactly at
+/-- **Минимум пропускной способности батча**: T(B) = (1 + B_n/B)(t₀ + cB) ≥
+t₀ + c·B_n + 2√(c·B_n·t₀) равномерно по B > 0 с равенством ровно при
 B = B* = √(B_n·t₀/c). -/
 theorem batch_T_min (S Bn t0 c B : ℝ) (_hS : 0 < S) (hBn : 0 ≤ Bn)
     (ht0 : 0 ≤ t0) (hc : 0 ≤ c) (hB : 0 < B) :

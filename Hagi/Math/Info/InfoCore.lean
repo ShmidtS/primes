@@ -61,7 +61,7 @@ theorem klDef_terms_finite (q p : V → ℝ) (h : KLSupported q p)
 noncomputable def ceDef (q p : V → ℝ) : ℝ :=
   -∑ v, q v * Real.log (p v)
 
-/-- Shannon entropy: `−∑ v, p v * log (p v)`. -/
+/-- Энтропия Шеннона: `−∑ v, p v * log (p v)`. -/
 noncomputable def entDef (p : V → ℝ) : ℝ :=
   -∑ v, p v * Real.log (p v)
 
@@ -86,14 +86,14 @@ theorem sum_negMulLog_le_log_card {V : Type*} [Fintype V] [Nonempty V]
     _ ≤ _ := hh
     _ = _ := by field_simp
 
-/-- Self cross-entropy is the entropy: `ceDef q q = entDef q`. -/
+/-- Перекрёстная энтропия с самой собой — это энтропия: `ceDef q q = entDef q`. -/
 theorem ceDef_self (q : V → ℝ) : ceDef q q = entDef q := rfl
 
-/-- Total variation distance (half the L1 distance). -/
+/-- Расстояние полной вариации (половина расстояния L1). -/
 noncomputable def tvDef (p q : V → ℝ) : ℝ :=
   (∑ v, |p v - q v|) / 2
 
-/-- The softmax: `exp (z a) / ∑ b, exp (z b)`. -/
+/-- Softmax: `exp (z a) / ∑ b, exp (z b)`. -/
 noncomputable def softDef {k : Type*} [Fintype k] (z : k → ℝ) : k → ℝ :=
   fun a => Real.exp (z a) / ∑ b, Real.exp (z b)
 
@@ -105,12 +105,12 @@ theorem softDef_pos {k : Type*} [Fintype k] [Nonempty k] (z : k → ℝ) (a : k)
   exact div_pos (Real.exp_pos _)
     (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
 
-/-- Softmax is nonnegative. -/
+/-- Softmax неотрицателен. -/
 theorem softDef_nonneg {k : Type*} [Fintype k] [Nonempty k]
     (z : k → ℝ) (a : k) : 0 ≤ softDef z a :=
   le_of_lt (softDef_pos z a)
 
-/-- Softmax normalizes: `∑ a, softDef z a = 1`. -/
+/-- Softmax нормирует: `∑ a, softDef z a = 1`. -/
 theorem softDef_sum_one {k : Type*} [Fintype k] [Nonempty k] (z : k → ℝ) :
     ∑ a, softDef z a = 1 := by
   have hZ : 0 < ∑ b : k, Real.exp (z b) :=
@@ -161,7 +161,7 @@ theorem kl_nonneg_of_nonneg (q p : V → ℝ)
 второй аргумент p был всюду ненулевым (семантика тотальных Real.log/div:
 q = 0 даёт 0 с обеих сторон; в расширенной математической KL тождеству
 нужно также условие носителя на q).
-as well). -/
+тоже). -/
 theorem klDef_eq_ceDef_sub (q p : V → ℝ) (hp : ∀ v, p v ≠ 0) :
     klDef q p = ceDef q p - ceDef q q := by
   unfold klDef ceDef
@@ -212,7 +212,7 @@ open Matrix
 abbrev Basis (n : ℕ) := Fin n → Fin 2
 abbrev QMatrix (n : ℕ) := Matrix (Basis n) (Basis n) ℂ
 
-/-- The spectral definition of -Tr(P log P), with 0 log 0 = 0. -/
+/-- Спектральное определение величины -Tr(P log P), где 0 log 0 = 0. -/
 def entropy {ι : Type u} [Fintype ι] [DecidableEq ι] (P : Matrix ι ι ℂ) : ℝ :=
   (Matrix.trace (cfc Real.negMulLog P)).re
 
@@ -224,13 +224,13 @@ namespace GAD
 
 variable {ι : Type u_1} [Fintype ι] [DecidableEq ι]
 
-/-- Trace invariance under a unitary change of basis. -/
+/-- Инвариантность следа при унитарной смене базиса. -/
 theorem trace_unitary_conj (U : Matrix.unitaryGroup ι ℂ) (A : Matrix ι ι ℂ) :
     (Unitary.conjStarAlgAut ℂ _ U A).trace = A.trace := by
   rw [Unitary.conjStarAlgAut_apply, Matrix.trace_mul_cycle]
   simp
 
-/-- Spectral trace for any function on the finite real spectrum. -/
+/-- Спектральный след для любой функции на конечном вещественном спектре. -/
 theorem trace_cfc_eq {A : Matrix ι ι ℂ} (hA : A.IsHermitian) (f : ℝ → ℝ) :
     (cfc f A).trace = ∑ i, (f (hA.eigenvalues i) : ℂ) := by
   rw [hA.cfc_eq, Matrix.IsHermitian.cfc, trace_unitary_conj]
@@ -251,21 +251,21 @@ theorem entropy_nonneg {A : Matrix ι ι ℂ} (hA : IsState A) : 0 ≤ entropy A
   rw [← hs]
   exact Finset.single_le_sum (fun j _ ↦ hA.1.eigenvalues_nonneg j) (Finset.mem_univ i)
 
-/-- The square-moduli in each row of a unitary matrix sum to one. -/
+/-- Сумма квадратов модулей в каждой строке унитарной матрицы равна единице. -/
 theorem unitary_row_sq_sum (U : Matrix.unitaryGroup ι ℂ) (i : ι) :
     ∑ j, Complex.normSq (U i j) = 1 := by
   have h := congrArg (fun A : Matrix ι ι ℂ ↦ (A i i).re) (Unitary.coe_mul_star_self U)
   simpa [Matrix.mul_apply, Matrix.star_apply, Complex.mul_re, Complex.normSq_apply,
     mul_comm] using h
 
-/-- The square-moduli in each column of a unitary matrix sum to one. -/
+/-- Сумма квадратов модулей в каждом столбце унитарной матрицы равна единице. -/
 theorem unitary_col_sq_sum (U : Matrix.unitaryGroup ι ℂ) (j : ι) :
     ∑ i, Complex.normSq (U i j) = 1 := by
   have h := congrArg (fun A : Matrix ι ι ℂ ↦ (A j j).re) (Unitary.coe_star_mul_self U)
   simpa [Matrix.mul_apply, Matrix.star_apply, Complex.mul_re, Complex.normSq_apply,
     mul_comm] using h
 
-/-- The ordinary diagonal is a doubly stochastic mixing of the spectral diagonal. -/
+/-- Обычная диагональ есть дважды стохастическое смешивание спектральной диагонали. -/
 theorem diag_eq_spectral_mix {A : Matrix ι ι ℂ} (hA : A.IsHermitian) (i : ι) :
     (A i i).re = ∑ j, Complex.normSq (hA.eigenvectorUnitary i j) * hA.eigenvalues j := by
   conv_lhs => rw [hA.spectral_theorem]
@@ -277,7 +277,7 @@ theorem diag_eq_spectral_mix {A : Matrix ι ι ℂ} (hA : A.IsHermitian) (i : ι
     Complex.normSq_apply]
   ring
 
-/-- Pinching in any fixed orthonormal coordinate basis increases entropy. -/
+/-- Пинчинг в любом фиксированном ортонормированном координатном базисе увеличивает энтропию. -/
 theorem entropy_le_diagonal {A : Matrix ι ι ℂ} (hA : A.PosSemidef) :
     entropy A ≤ ∑ i, Real.negMulLog (A i i).re := by
   let U := hA.isHermitian.eigenvectorUnitary
@@ -298,7 +298,7 @@ theorem entropy_le_diagonal {A : Matrix ι ι ℂ} (hA : A.PosSemidef) :
 
 
 set_option maxHeartbeats 1000000 in
-/-- Entropy is invariant under every unitary basis change. -/
+/-- Энтропия инвариантна относительно любой унитарной смены базиса. -/
 theorem entropy_unitary_conj (U : Matrix.unitaryGroup ι ℂ)
     {A : Matrix ι ι ℂ} (hA : A.IsHermitian) :
     entropy (Unitary.conjStarAlgAut ℂ _ U A) = entropy A := by
@@ -390,7 +390,7 @@ open scoped BigOperators Topology
 open Filter Set
 namespace GAD
 
-/-- A finite-spectrum primitive, continuous even at a zero eigenvalue. -/
+/-- Примитив с конечным спектром, непрерывный даже в нулевом собственном значении. -/
 def logEntropyPrimitive (a t : ℝ) : ℝ :=
   (t + a) * Real.log (t + a) - t * Real.log t - a * Real.log (t + 1)
 
@@ -510,7 +510,7 @@ theorem logDetShift_eq_sum {A : Matrix ι ι ℂ} (hA : A.PosSemidef)
     abs_of_pos (hp _)]
   exact Real.log_prod (fun i _ ↦ (hp i).ne')
 
-/-- Entropy may be compared between unequal matrix sizes by their resolvent determinants. -/
+/-- Энтропию можно сравнивать между матрицами разных размеров по их определителям резольвенты. -/
 theorem entropy_le_of_logDetShift_le {κ : Type u_3} [Fintype κ] [DecidableEq κ]
     {A : Matrix ι ι ℂ} {B : Matrix κ κ ℂ} (hA : A.PosSemidef) (hB : B.PosSemidef)
     (htrace : A.trace.re = B.trace.re)
@@ -547,7 +547,7 @@ theorem entropy_eq_of_logDetShift_eq {κ : Type u_4} [Fintype κ] [DecidableEq �
   le_antisymm (entropy_le_of_logDetShift_le hA hB htrace (fun r hr ↦ (hlog r hr).le))
     (entropy_le_of_logDetShift_le hB hA htrace.symm (fun r hr ↦ (hlog r hr).ge))
 
-/-- Nonzero spectra, including their entropy, agree for both rectangular Gram matrices. -/
+/-- Ненулевые спектры, включая их энтропию, совпадают для обеих прямоугольных матриц Грама. -/
 theorem entropy_mul_conjTranspose {κ : Type u_5} [Fintype κ] [DecidableEq κ]
     (A : Matrix ι κ ℂ) : entropy (A * Aᴴ) = entropy (Aᴴ * A) := by
   apply entropy_eq_of_logDetShift_eq (Matrix.posSemidef_self_mul_conjTranspose A)
@@ -620,7 +620,7 @@ namespace GAD
 
 variable {ι : Type u_3} {α : Type u_4} [Fintype ι] [DecidableEq ι] [Fintype α]
 
-/-- The rank-one matrix ψψ*. -/
+/-- Матрица ранга один ψψ*. -/
 def pure {ι : Type u_3} (ψ : ι → ℂ) : Matrix ι ι ℂ := fun i j ↦ ψ i * star (ψ j)
 
 def vecMass (ψ : ι → ℂ) : ℝ := ∑ i, Complex.normSq (ψ i)
@@ -871,7 +871,7 @@ theorem state_normalize_trace {A : Matrix ι ι ℂ} (hA : A.PosSemidef) {t : �
   rw [Matrix.trace_smul,htr]
   simp [Complex.real_smul,ht.ne']
 
-/-- Entropy continuity from a positive common-mixture coupling. -/
+/-- Непрерывность энтропии из связи через положительную общую смесь. -/
 theorem entropy_coupling_bound [Nonempty ι] {A B U V : Matrix ι ι ℂ}
     (hA : IsState A) (hB : IsState B) (hU : U.PosSemidef) (hV : V.PosSemidef)
     {t : ℝ} (ht : 0 < t) (htrU : U.trace=(t:ℂ)) (htrV : V.trace=(t:ℂ))
@@ -945,7 +945,7 @@ theorem gram_trace (A : Matrix ι κ ℂ) : (gram A).trace=(mass A:ℂ) := by
 
 variable [DecidableEq ι]
 
-/-- Quantitative entropy comparison from close normalized Gram factors. -/
+/-- Количественное сравнение энтропии для близких нормированных факторов Грама. -/
 theorem factor_entropy_bound [Nonempty ι] (X Y : Matrix ι κ ℂ)
     (hX : mass X=1) (hY : mass Y=1) {ε : ℝ} (hε : 0 < ε) :
     entropy (gram X)-entropy (gram Y) ≤
@@ -1037,7 +1037,7 @@ theorem projection_inner {P : Matrix ι ι ℂ} (hP : IsProjection P) (X : Matri
     frobVector_norm,real_inner_comm] at h
   linarith
 
-/-- Normalize a successful projection without losing more than twice its failure mass. -/
+/-- Нормализовать успешную проекцию, не потеряв больше удвоенной массы её отказа. -/
 theorem exists_projected_factor {P : Matrix ι ι ℂ} (hP : IsProjection P)
     (X B : Matrix ι κ ℂ) (hX : mass X=1) (hB : mass B=1) (hPB : P*B=B) :
     ∃ Y : Matrix ι κ ℂ, mass Y=1 ∧ P*Y=Y ∧ mass (X-Y) ≤ 2*(1-mass (P*X)) := by
@@ -1115,10 +1115,10 @@ namespace Hagi.Information
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 
-/-- Shannon entropy of a finite distribution. -/
+/-- Энтропия Шеннона конечного распределения. -/
 noncomputable def shannon (p : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (p i)
 
-/-- Total-variation half-distance. -/
+/-- Полурасстояние полной вариации. -/
 noncomputable def tvHalf (p q : ι → ℝ) : ℝ := (∑ i, |p i - q i|) / 2
 
 omit [DecidableEq ι] in
@@ -1127,7 +1127,7 @@ L1-расстояния). -/
 theorem tvHalf_eq_tvDef (p q : ι → ℝ) :
     tvHalf p q = Hagi.Prelude.tvDef p q := rfl
 
-/-- The pointwise coupling parts `u = (p−q)⁺`, `v = (q−p)⁺`. -/
+/-- Поточечные части связи `u = (p−q)⁺`, `v = (q−p)⁺`. -/
 def posPart (p q : ι → ℝ) : ι → ℝ := fun i => max (p i - q i) 0
 def negPart (p q : ι → ℝ) : ι → ℝ := fun i => max (q i - p i) 0
 
@@ -1496,7 +1496,7 @@ section Ensemble
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- Log-sum-exp of a logit vector (the log-normalizer of softmax). -/
+/-- Log-sum-exp вектора логитов (лог-нормировка softmax). -/
 noncomputable def lse (z : k → ℝ) : ℝ := Real.log (∑ v, Real.exp (z v))
 
 theorem exp_sum_pos (z : k → ℝ) : 0 < ∑ v, Real.exp (z v) :=
@@ -1808,13 +1808,13 @@ theorem ensemble_ce_le_mean_general (t : k) (z : Fin N → k → ℝ) :
 
 end GeneralN
 
-/-! ## Head multiplicity: the selection gap as a mass bound -/
+/-! ## Кратность голов: зазор отбора как оценка массы -/
 
 section HeadMultiplicity
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- The softmax probability of a coordinate. -/
+/-- Вероятность softmax для координаты. -/
 noncomputable def softmaxP (z : k → ℝ) (a : k) : ℝ :=
   Hagi.Prelude.softDef z a
 

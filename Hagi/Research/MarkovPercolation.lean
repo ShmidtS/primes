@@ -7,18 +7,18 @@ import Hagi.Research.SchellingPercolation
 import Hagi.Probability.MarkovPathSupport
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# Positive support of graph walks under Markov routing
+# Положительная поддержка обходов графа при марковской маршрутизации
 
-This isolated candidate adapts Mathlib `SimpleGraph.Walk.getVert` to the
-existing finite `historyLaw`.  A supplied walk gives a positive-mass exact
-vertex history, not an endpoint-hitting or common-horizon statement.  The
-existential `Hagi.Percolation.crossing` is consumed only at its supplied pair;
-universal top starts require a separate explicit reachability premise.
+Этот изолированный кандидат адаптирует `SimpleGraph.Walk.getVert` из Mathlib к
+существующему конечному `historyLaw`. Заданный обход даёт точную историю вершин
+положительной массы, а не утверждение о попадании в концевую вершину или об общем горизонте.
+Экзистенциальный `Hagi.Percolation.crossing` используется только на заданной паре;
+универсальные старты сверху требуют отдельной явной посылки достижимости.
 
-The normalized neighbor kernel uses Hagi's PMF-valued `uniformOfFinset`, not
-Mathlib's same-named measure-valued construction.
+Нормированное ядро соседей использует PMF-значный `uniformOfFinset` из Hagi, а не
+одноимённую мерозначную конструкцию из Mathlib.
 -/
 
 set_option relaxedAutoImplicit false
@@ -32,11 +32,11 @@ universe u
 
 variable {V : Type u}
 
-/-- A normalized routing kernel has support exactly on actual graph edges. -/
+/-- Нормированное ядро маршрутизации имеет поддержку ровно на рёбрах графа. -/
 def supportedRoutingKernel (G : SimpleGraph V) (K : V → PMF V) : Prop :=
   ∀ a b, b ∈ (K a).support ↔ G.Adj a b
 
-/-- The finite vertex history of a supplied graph walk. -/
+/-- Конечная история вершин заданного обхода графа. -/
 def walkHistory {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
     History V w.length := fun i => w.getVert i.val
 
@@ -48,19 +48,19 @@ def walkHistory {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
     walkHistory w (historyIndex w.length w.length) = v := by
   simp [walkHistory, historyIndex]
 
-/-- Every actual edge is a supported kernel transition.  The converse is
-deliberately not asserted: a one-way kernel may put mass on nonedges. -/
+/-- Каждое реальное ребро является поддерживаемым переходом ядра. Обратное
+намеренно не утверждается: одностороннее ядро может класть массу на не-рёбра. -/
 def adjSupportedRoutingKernel (G : SimpleGraph V) (K : V → PMF V) : Prop :=
   ∀ a b, G.Adj a b → b ∈ (K a).support
 
-/-- Equality-support supplies the forward direction needed by one-way support. -/
+/-- Поддержка-равенство даёт прямое направление, нужное односторонней поддержке. -/
 theorem adjSupportedRoutingKernel_of_supportedRoutingKernel
     (G : SimpleGraph V) (K : V → PMF V)
     (hK : supportedRoutingKernel G K) : adjSupportedRoutingKernel G K :=
   fun a b hab => (hK a b).mpr hab
 
-/-- Only transitions actually occurring before the walk endpoint are required.
-This is an adapter to the existing full-history theorem, not another induction. -/
+/-- Требуются только переходы, реально встречающиеся до концевой вершины обхода.
+Это адаптер к существующей теореме о полной истории, а не ещё одна индукция. -/
 theorem historyLaw_walk_support_of_steps (G : SimpleGraph V) (K : ℕ → V → PMF V)
     {u v : V} (w : G.Walk u v) {initial : PMF V}
     (hu : u ∈ initial.support)
@@ -74,7 +74,7 @@ theorem historyLaw_walk_support_of_steps (G : SimpleGraph V) (K : ℕ → V → 
     simpa only [walkHistory, historyIndex_val, Nat.min_eq_left hj.le,
       Nat.min_eq_left (by omega : j + 1 ≤ w.length)] using hsteps j hj
 
-/-- Any supplied graph walk is supported by a homogeneous one-way kernel. -/
+/-- Любой заданный обход графа поддерживается однородным односторонним ядром. -/
 theorem historyLaw_walk_support_of_adjSupported
     (G : SimpleGraph V) (K : V → PMF V)
     (hK : adjSupportedRoutingKernel G K) {u v : V} (w : G.Walk u v)
@@ -85,8 +85,8 @@ theorem historyLaw_walk_support_of_adjSupported
   intro j hj
   exact hK _ _ (w.adj_getVert_succ hj)
 
-/-- Any graph walk is a supported full history for the homogeneous supported
-routing kernel and any initial law supporting its first vertex. -/
+/-- Любой обход графа является поддерживаемой полной историей для однородного
+поддерживаемого ядра маршрутизации и любого начального закона с поддержкой первой вершины. -/
 theorem historyLaw_walk_support (G : SimpleGraph V) (K : V → PMF V)
     (hK : supportedRoutingKernel G K) {u v : V} (w : G.Walk u v)
     {initial : PMF V} (hu : u ∈ initial.support) :
@@ -95,15 +95,15 @@ theorem historyLaw_walk_support (G : SimpleGraph V) (K : V → PMF V)
   exact historyLaw_walk_support_of_adjSupported G K
     (adjSupportedRoutingKernel_of_supportedRoutingKernel G K hK) w hu
 
-/-- Positive point-mass form of `historyLaw_walk_support`. -/
+/-- Форма положительной точечной массы для `historyLaw_walk_support`. -/
 theorem historyLaw_walk_apply_pos (G : SimpleGraph V) (K : V → PMF V)
     (hK : supportedRoutingKernel G K) {u v : V} (w : G.Walk u v)
     {initial : PMF V} (hu : u ∈ initial.support) :
     0 < historyLaw initial (fun _ => K) w.length w.length (walkHistory w) :=
   (PMF.apply_pos_iff _ _).mpr (historyLaw_walk_support G K hK w hu)
 
-/-- The existing existential crossing supplies a pair and a walk whose exact
-history is supported from a pure start under the weaker one-way premise. -/
+/-- Существующий экзистенциальный кроссинг даёт пару и обход, точная история
+которого поддержана с чистого старта при более слабой односторонней посылке. -/
 theorem exists_walk_history_support_of_crossing_of_adjSupported {L M : ℕ}
     {top bottom : Hagi.Percolation.V L → Prop} {qv : ℕ} {ω : Hagi.Percolation.V L → Fin M}
     {K : Hagi.Percolation.V L → PMF (Hagi.Percolation.V L)}
@@ -116,8 +116,8 @@ theorem exists_walk_history_support_of_crossing_of_adjSupported {L M : ℕ}
   obtain ⟨a, b, ha, hb, ⟨w⟩⟩ := hcross
   exact ⟨a, b, w, ha, hb, historyLaw_walk_support_of_adjSupported _ _ hK w (by simp)⟩
 
-/-- The existing existential crossing supplies a pair and a walk whose exact
-history is supported from a pure start. -/
+/-- Существующий экзистенциальный кроссинг даёт пару и обход, точная история
+которого поддержана с чистого старта. -/
 theorem exists_walk_history_support_of_crossing {L M : ℕ}
     {top bottom : Hagi.Percolation.V L → Prop} {qv : ℕ} {ω : Hagi.Percolation.V L → Fin M}
     {K : Hagi.Percolation.V L → PMF (Hagi.Percolation.V L)}
@@ -130,8 +130,8 @@ theorem exists_walk_history_support_of_crossing {L M : ℕ}
   exact exists_walk_history_support_of_crossing_of_adjSupported
     (adjSupportedRoutingKernel_of_supportedRoutingKernel _ _ hK) hcross
 
-/-- Universal top starts are available only from an explicit universal
-reachability premise.  Different walks retain their independent horizons. -/
+/-- Универсальные старты сверху доступны только из явной универсальной посылки
+достижимости. Разные обходы сохраняют свои независимые горизонты. -/
 theorem exists_walk_history_support_of_forall_top {L M : ℕ}
     {top bottom : Hagi.Percolation.V L → Prop} {qv : ℕ} {ω : Hagi.Percolation.V L → Fin M}
     {K : Hagi.Percolation.V L → PMF (Hagi.Percolation.V L)}
@@ -147,15 +147,15 @@ theorem exists_walk_history_support_of_forall_top {L M : ℕ}
   exact ⟨b, w, hb, historyLaw_walk_support _ _ hK w (by simp)⟩
 
 open Classical in
-/-- Uniform normalized routing on a supplied nonempty neighbor finset. -/
+/-- Равномерная нормированная маршрутизация на заданном непустом finset соседей. -/
 noncomputable def uniformNeighborKernel [Fintype V] (G : SimpleGraph V)
     [SimpleGraph.LocallyFinite G]
     (hne : ∀ v, (G.neighborFinset v).Nonempty) : V → PMF V := by
   classical
   exact fun v => Hagi.Probability.PMF.uniformOfFinset (G.neighborFinset v) (hne v)
 
-/-- Uniform nonempty-neighbor routing has exactly the graph edges as support;
-in particular, self-pairs and other nonedges are excluded. -/
+/-- Равномерная маршрутизация с непустыми соседями имеет в качестве поддержки ровно
+рёбра графа; в частности, пары с собой и прочие не-рёбра исключены. -/
 theorem uniformNeighborKernel_support [Fintype V] (G : SimpleGraph V)
     [SimpleGraph.LocallyFinite G]
     (hne : ∀ v, (G.neighborFinset v).Nonempty) :
@@ -176,9 +176,9 @@ theorem uniformNeighborKernel_support [Fintype V] (G : SimpleGraph V)
       Hagi.Probability.PMF.uniformOfFinset_apply, ite_eq_left hmem]
     exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
 
-/-- Uniform routing at non-isolated vertices, with a pure row at isolated
-vertices.  The latter is row totalization, not a graph self-edge, temporal
-terminal stop, or `Option.none` fallback. -/
+/-- Равномерная маршрутизация в неизолированных вершинах и чистая строка в
+изолированных. Последнее — это тотализация строки, а не ребро графа в себя,
+остановка по временному terminus или запасной вариант `Option.none`. -/
 noncomputable def neighborOrStayKernel [Fintype V] (G : SimpleGraph V)
     [SimpleGraph.LocallyFinite G] : V → PMF V := by
   classical
@@ -186,7 +186,7 @@ noncomputable def neighborOrStayKernel [Fintype V] (G : SimpleGraph V)
     Hagi.Probability.PMF.uniformOfFinset (G.neighborFinset v) hv
   else PMF.pure v
 
-/-- Adjacency is sufficient for support in the total neighbor-or-stay kernel. -/
+/-- Смежности достаточно для поддержки в полном ядре «сосед или остаться». -/
 theorem neighborOrStayKernel_adjSupported [Fintype V]
     (G : SimpleGraph V) [SimpleGraph.LocallyFinite G] :
     adjSupportedRoutingKernel G (neighborOrStayKernel G) := by
@@ -198,7 +198,7 @@ theorem neighborOrStayKernel_adjSupported [Fintype V]
     Hagi.Probability.PMF.uniformOfFinset_apply, ite_eq_left hmem]
   exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
 
-/-- At an isolated vertex the actual PMF row is the pure PMF. -/
+/-- В изолированной вершине реальная строка PMF является чистым PMF. -/
 theorem neighborOrStayKernel_isolated [Fintype V]
     (G : SimpleGraph V) [SimpleGraph.LocallyFinite G] {a : V}
     (ha : G.IsIsolated a) : neighborOrStayKernel G a = PMF.pure a := by
@@ -211,9 +211,9 @@ theorem neighborOrStayKernel_isolated [Fintype V]
 open Hagi.Optimization.Schelling
 
 open Classical in
-/-- qv=1: equality-support is impossible at the isolated closed cell, while
-the total one-way kernel, its actual pure row and a nil history are available.
-The last conjunct separately consumes not-crossing evidence. -/
+/-- qv=1: поддержка-равенство невозможна в изолированной замкнутой ячейке, тогда как
+полное одностороннее ядро, его реальная чистая строка и нулевая история имеются.
+Последняя конъюнкция отдельно потребляет свидетельство отсутствия кроссинга. -/
 example :
     ¬ (∃ K, supportedRoutingKernel (openGraph (openAt 1 paritySeed)) K) ∧
     adjSupportedRoutingKernel (openGraph (openAt 1 paritySeed))
@@ -243,8 +243,8 @@ example :
       (neighborOrStayKernel_adjSupported _) SimpleGraph.Walk.nil (by simp)
 
 open Classical in
-/-- qv=2: the explicit finite all-open 2×2 graph has nonempty neighbor
-finsets, an equality-support kernel and a supported crossing history. -/
+/-- qv=2: в явном конечном полностью открытом графе 2×2 есть непустые finset
+соседей, ядро с поддержкой-равенством и поддерживаемая история кроссинга. -/
 example : ∃ K : Hagi.Percolation.V 2 → PMF (Hagi.Percolation.V 2),
     supportedRoutingKernel (openGraph (openAt 2 paritySeed)) K ∧
     ∃ (a b : Hagi.Percolation.V 2) (w : (openGraph (openAt 2 paritySeed)).Walk a b),
@@ -277,18 +277,18 @@ universe v
 
 variable {W : Type v}
 
-/-- Zero a weight field outside the actual graph-neighbor relation. -/
+/-- Обнуляет поле весов вне реального отношения соседства в графе. -/
 noncomputable def maskedNeighborWeights (G : SimpleGraph W) (w : W → W → ENNReal) :
     W → W → ENNReal := fun a => (G.neighborSet a).indicator (w a)
 
-/-- Normalize a masked weight field only where every row has nonzero
-finite mass; no pure/default row is supplied when these premises fail. -/
+/-- Нормирует маскированное поле весов только там, где каждая строка имеет
+ненулевую конечную массу; при нарушении этих посылок чистая строка по умолчанию не даётся. -/
 noncomputable def weightedNeighborKernel (G : SimpleGraph W) (w : W → W → ENNReal)
     (h0 : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ 0)
     (htop : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ ⊤) : W → PMF W :=
   fun a => PMF.normalize (maskedNeighborWeights G w a) (h0 a) (htop a)
 
-/-- Point mass under explicit masked normalization. -/
+/-- Точечная масса при явном маскированном нормировании. -/
 theorem weightedNeighborKernel_apply (G : SimpleGraph W) (w : W → W → ENNReal)
     (h0 : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ 0)
     (htop : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ ⊤) (a b : W) :
@@ -296,7 +296,7 @@ theorem weightedNeighborKernel_apply (G : SimpleGraph W) (w : W → W → ENNRea
       maskedNeighborWeights G w a b * (∑' c, maskedNeighborWeights G w a c)⁻¹ := by
   exact PMF.normalize_apply (h0 a) (htop a) b
 
-/-- Support is graph adjacency with nonzero original weight. -/
+/-- Поддержка — это смежность в графе с ненулевым исходным весом. -/
 theorem mem_weightedNeighborKernel_support_iff (G : SimpleGraph W)
     (w : W → W → ENNReal)
     (h0 : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ 0)
@@ -307,7 +307,7 @@ theorem mem_weightedNeighborKernel_support_iff (G : SimpleGraph W)
   rw [weightedNeighborKernel, PMF.mem_support_normalize_iff]
   by_cases hab : G.Adj a b <;> simp [maskedNeighborWeights, hab]
 
-/-- Exact support requires positivity on every actual graph edge. -/
+/-- Точная поддержка требует положительности на каждом реальном ребре графа. -/
 theorem weightedNeighborKernel_support (G : SimpleGraph W)
     (w : W → W → ENNReal)
     (h0 : ∀ a, (∑' b, maskedNeighborWeights G w a b) ≠ 0)

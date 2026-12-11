@@ -6,14 +6,14 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.FiniteEM
 
 /-!
-Finite multi-unit generalized expectation-maximization.
+Конечный обобщённый EM для нескольких единиц.
 
-The additive negative log observation evidence drop decomposes exactly
-into the total expected complete cross-entropy drop and the per-unit
-posterior KL residuals. The finite selector chooses one global candidate
-for the entire indexed assignment. Results require explicit positive
-evidence and old-to-new posterior support; they do not assert unitwise
-evidence improvement, stochastic independence or a joint likelihood.
+Аддитивное падение отрицательного логарифма доказательности наблюдений
+точно разлагается в падение полной ожидаемой перекрёстной энтропии и
+остатки posterior KL по единицам. Конечный селектор выбирает глобального
+кандидата для всего индексированного назначения. Нужны явная положительная
+доказательность и поддержка posterior от старого к новому; нет утверждений
+об улучшении по единицам, стохастической независимости или совместном правдоподобии.
 -/
 
 
@@ -29,8 +29,8 @@ open scoped BigOperators ENNReal
 
 namespace Hagi.Probability.FiniteMultiEM
 
-/-- The exact additive residual identity for a finite indexed family of
-positive-evidence unit transitions. -/
+/-- Точное аддитивное тождество остатков для конечного индексированного
+семейства переходов единиц с положительной доказательностью. -/
 theorem total_negativeLogEvidence_drop_eq {I X Y : Type} [Fintype I] [Fintype X]
     (m₀ m₁ : I → PMF X × (X → PMF Y)) (y : I → Y)
     (hobs₀ : ∀ i, 0 < observationEvidence (m₀ i).1 (m₀ i).2 (y i))
@@ -71,8 +71,8 @@ theorem total_negativeLogEvidence_drop_eq {I X Y : Type} [Fintype I] [Fintype X]
     _ = _ := by
       rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
 
-/-- Total generalized-M nonincrease bounds the next total log evidence by the
-old total log evidence plus all retained posterior residuals. -/
+/-- Невозрастание общей обобщённой M ограничивает следующий общий логарифм
+доказательности старым общим логарифмом плюс все сохранённые остатки posterior. -/
 theorem total_logEvidence_add_kl_le_of_total_completeCE_le
     {I X Y : Type} [Fintype I] [Fintype X]
     (m₀ m₁ : I → PMF X × (X → PMF Y)) (y : I → Y)
@@ -93,8 +93,8 @@ theorem total_logEvidence_add_kl_le_of_total_completeCE_le
     Finset.sum_neg_distrib] at hdrop
   linarith
 
-/-- Total generalized-M nonincrease implies aggregate additive negative log
-evidence nonincrease, without any unitwise evidence claim. -/
+/-- Невозрастание общей обобщённой M влечёт невозрастание суммарного
+аддитивного отрицательного логарифма доказательности, без утверждений по единицам. -/
 theorem total_negativeLogEvidence_le_of_total_completeCE_le
     {I X Y : Type} [Fintype I] [Fintype X]
     (m₀ m₁ : I → PMF X × (X → PMF Y)) (y : I → Y)
@@ -118,8 +118,8 @@ theorem total_negativeLogEvidence_le_of_total_completeCE_le
   rw [Finset.sum_sub_distrib] at hdrop
   linarith
 
-/-- Every aggregate additive negative log evidence value is nonnegative,
-including the totalized zero-evidence numerical boundary. -/
+/-- Каждое значение суммарного аддитивного отрицательного логарифма
+доказательности неотрицательно, включая суммарную нулевую числовую границу. -/
 theorem total_negativeLogEvidence_nonneg {I X Y : Type} [Fintype I] [Fintype X]
     (m : I → PMF X × (X → PMF Y)) (y : I → Y) :
     0 ≤ ∑ i, -Real.log (observationEvidence (m i).1 (m i).2 (y i)).toReal := by
@@ -133,7 +133,7 @@ theorem total_negativeLogEvidence_nonneg {I X Y : Type} [Fintype I] [Fintype X]
     simpa using (ENNReal.toReal_le_toReal hne ENNReal.one_ne_top).mpr hle
   exact neg_nonneg.mpr (Real.log_nonpos ENNReal.toReal_nonneg htoReal)
 
-/-- One global finite-family minimizer of the total expected complete CE. -/
+/-- Один глобальный минимизатор конечного семейства для полного ожидаемого CE. -/
 noncomputable def batchMStep {A I X Y : Type} [Fintype I] [Fintype X]
     [Fintype A] [Nonempty A] (q : I → PMF X) (y : I → Y)
     (c : A → I → PMF X × (X → PMF Y)) : A := by
@@ -141,8 +141,8 @@ noncomputable def batchMStep {A I X Y : Type} [Fintype I] [Fintype X]
   exact Classical.choose (Finite.exists_min (fun a =>
     ∑ i, ceDef (fromPMF (q i)) (jointMass (c a i).1 (c a i).2 (y i))))
 
-/-- Selected admissibility and the full-family minimum for the global batch
-selector, with no uniqueness assertion. -/
+/-- Допустимость выбранного и минимум по всему семейству для глобального
+батч-селектора, без утверждения единственности. -/
 theorem batchMStep_spec {A I X Y : Type} [Fintype I] [Fintype X]
     [Fintype A] [Nonempty A] (q : I → PMF X) (y : I → Y)
     (c : A → I → PMF X × (X → PMF Y))
@@ -160,8 +160,8 @@ theorem batchMStep_spec {A I X Y : Type} [Fintype I] [Fintype X]
   exact Classical.choose_spec (Finite.exists_min (fun a =>
     ∑ i, ceDef (fromPMF (q i)) (jointMass (c a i).1 (c a i).2 (y i))))
 
-/-- At the exact current posteriors, the selected global candidate has no
-larger aggregate additive negative log evidence than the current candidate. -/
+/-- При точных текущих posterior выбранный глобальный кандидат имеет
+не больший суммарный аддитивный отрицательный логарифм, чем текущий кандидат. -/
 theorem current_totalNegativeLogEvidence_le_batchMStep
     {A I X Y : Type} [Fintype I] [Fintype X] [Fintype A] [Nonempty A]
     (q : I → PMF X) (y : I → Y)

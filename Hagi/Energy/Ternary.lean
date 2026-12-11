@@ -10,32 +10,32 @@ import Mathlib.Tactic
 
 
 /-!
-# Ternary quantization: 5 trits per byte, and grid rounding bounds
+# Тернарное квантование: 5 тритов на байт и оценки округления по сетке
 
-This module formalizes the packing/quantization facts of the HAGI_v2
-ternary expert format (`scripts/dsv4_experts.py`,
+Этот модуль формализует факты упаковки/квантования тернарного формата
+экспертов HAGI_v2 (`scripts/dsv4_experts.py`,
 `scripts/dsv4_refit_experts.py`):
 
-* **5 trits per byte**: ternary codes `{0,1,2}^5` are stored base-3 in
-  a single byte — `3⁵ = 243 ≤ 2⁸ = 256`, so the encoding
-  `t ↦ ∑ tᵢ · 3ⁱ` is injective (`tritEncode_injective`).
-* **Grid rounding**: quantizing a value to the ternary grid
-  `{-1, 0, +1}` (with per-group scale `s`) by nearest-grid rounding
-  has error at most half a grid step on the covered range
-  (`roundTern_error`, `roundTern_error_scaled`); likewise
-  for the int4 `±7` grid (`roundHalf_error`,
-  `clampInt4_error`). The zero level of the ternary grid is
-  essential ("grids without it lose ~8 pp", README.md) — hence the
-  symmetric thresholds at `±1/2`.
+* **5 тритов на байт**: тернарные коды `{0,1,2}^5` хранятся по
+  основанию 3 в одном байте — `3⁵ = 243 ≤ 2⁸ = 256`, поэтому кодирование
+  `t ↦ ∑ tᵢ · 3ⁱ` инъективно (`tritEncode_injective`).
+* **Округление по сетке**: квантование значения до тернарной сетки
+  `{-1, 0, +1}` (с масштабом `s` на группу) округлением до ближайшего
+  узла сетки даёт ошибку не более половины шага сетки на накрываемом
+  диапазоне (`roundTern_error`, `roundTern_error_scaled`); аналогично
+  для сетки int4 `±7` (`roundHalf_error`,
+  `clampInt4_error`). Нулевой уровень тернарной сетки
+  существенен («сетки без него теряют ~8 п.п.», README.md) — отсюда
+  симметричные пороги в `±1/2`.
 -/
 open scoped Matrix
 set_option linter.style.header false
 
 namespace Hagi.Energy
 
-/-! ## Base-3 packing of 5 trits into a byte -/
+/-! ## Упаковка 5 тритов в байт по основанию 3 -/
 
-/-- Base-3 packing of a 5-trit word into a byte. -/
+/-- Упаковка 5-тритового слова в байт по основанию 3. -/
 def tritEncode (t : Fin 5 → Fin 3) : ℕ := ∑ i, (t i : ℕ) * 3 ^ (i : ℕ)
 
 theorem three_pow_five : (3 : ℕ) ^ 5 = 243 := by norm_num
@@ -52,8 +52,8 @@ private theorem sum_two_pow (n : ℕ) :
     rw [ih, pow_succ]
     omega
 
-/-- The packed value of any trit word of length `n` is `< 3^n`; hence
-a 5-trit word always fits in a byte. -/
+/-- Упакованное значение любого тритового слова длины `n` — это `< 3^n`;
+поэтому 5-тритовое слово всегда помещается в байт. -/
 private theorem encode_lt_aux : ∀ (n : ℕ) (t : Fin n → Fin 3),
     (∑ i, (t i : ℕ) * 3 ^ (i : ℕ)) + 1 ≤ 3 ^ n := by
   intro n
@@ -78,11 +78,11 @@ theorem tritEncode_lt (t : Fin 5 → Fin 3) : tritEncode t < 256 := by
   change (∑ i : Fin 5, (t i : ℕ) * 3 ^ (i : ℕ)) < 256
   omega
 
-/-! ## Injectivity of the base-3 encoding -/
+/-! ## Инъективность кодирования по основанию 3 -/
 
-/-- If `A + a·X = B + b·X` with `X > 0` and `|A − B| ≤ X − 1`, then
-the "digits" and the "prefixes" coincide. (The digit difference
-multiplied by `X` would otherwise exceed the prefix gap.) -/
+/-- Если `A + a·X = B + b·X`, где `X > 0` и `|A − B| ≤ X − 1`, то
+«цифры» и «префиксы» совпадают. (Иначе разность цифр,
+умноженная на `X`, превысила бы зазор между префиксами.) -/
 private theorem last_digit_eq {A B a b X : ℤ} (hX : 0 < X)
     (h : A + a * X = B + b * X) (hAB : |A - B| ≤ X - 1) : a = b ∧ A = B := by
   by_cases hd : a = b
@@ -170,9 +170,9 @@ private theorem sum_injective_aux : ∀ (n : ℕ) (t s : Fin n → Fin 3),
       rw [hil]
       exact Fin.val_injective hlast
 
-/-- **5 trits pack injectively into a byte**: the base-3 encoding
-`t ↦ ∑ tᵢ·3ⁱ` is injective on `{0,1,2}^5` (`3⁵ = 243 ≤ 256`, the
-"5 trits/byte" packing of `dsv4_experts.py`). -/
+/-- **5 тритов упаковываются в байт инъективно**: кодирование по
+основанию 3 `t ↦ ∑ tᵢ·3ⁱ` инъективно на `{0,1,2}^5` (`3⁵ = 243 ≤ 256`,
+упаковка «5 тритов на байт» из `dsv4_experts.py`). -/
 theorem tritEncode_injective : Function.Injective tritEncode := by
   intro t s h
   have hz : (∑ i, ((t i : ℕ) : ℤ) * 3 ^ (i : ℕ))
@@ -190,9 +190,9 @@ theorem tritEncode_injective : Function.Injective tritEncode := by
     rw [← e1, ← e2, h]
   exact sum_injective_aux 5 t s hz
 
-/-! ## Nearest-grid rounding on the ternary and int4 grids -/
+/-! ## Округление до ближайшего узла на тернарной сетке и сетке int4 -/
 
-/-- Round to the nearest point of the ternary grid `{-1, 0, +1}`. -/
+/-- Округление до ближайшей точки тернарной сетки `{-1, 0, +1}`. -/
 noncomputable def roundTern (x : ℝ) : ℤ :=
   if 1 / 2 < x then 1 else if x < -1 / 2 then -1 else 0
 
@@ -227,7 +227,7 @@ theorem roundTern_error_scaled (s x : ℝ) (hs : 0 < s) (hx : |x| ≤ 3 * s / 2)
     mul_le_mul_of_nonneg_left hq (le_of_lt hs)
   linarith
 
-/-- Round to the nearest integer (ties up). -/
+/-- Округление до ближайшего целого (при ничье вверх). -/
 noncomputable def roundHalf (x : ℝ) : ℤ :=
   if 1 / 2 ≤ x - Int.floor x then Int.floor x + 1 else Int.floor x
 
@@ -244,7 +244,7 @@ theorem roundHalf_error (x : ℝ) : |x - (roundHalf x : ℝ)| ≤ 1 / 2 := by
     rw [abs_le]
     constructor <;> linarith
 
-/-- Clamp an integer to the int4 grid `{-7, …, 7}`. -/
+/-- Ограничение целого числа сеткой int4 `{-7, …, 7}`. -/
 def clampInt4 (q : ℤ) : ℤ := max (-7) (min 7 q)
 
 theorem clampInt4_error (x : ℝ) (hx : |x| ≤ 15 / 2) :
@@ -277,20 +277,20 @@ theorem clampInt4_error (x : ℝ) (hx : |x| ≤ 15 / 2) :
     rw [hx15, abs_le]
     norm_num
 
-/-! ## Least-squares grid scales -/
+/-! ## Масштабы сетки по методу наименьших квадратов -/
 
-/-- **LS-scale optimality (normal equations).** For a fixed quantization
-pattern `q` (not identically zero), the least-squares scale
-`s₀ = ∑ qᵢxᵢ / ∑ qᵢ²` minimizes the squared reconstruction error
-`∑ (xᵢ − s·qᵢ)²` over all scales `s` — the closed form behind the
-per-(row, group) LS scales of the ternary format ("LS scales instead
-of amax = 90% of the PTQ win", README.md). The proof is the normal
-equations: the cross term `∑ (x − s₀q)·q = 0` vanishes at `s₀`, so any
-other scale adds `(s − s₀)²·∑ q²` of error.
+/-- **Оптимальность LS-масштаба (нормальные уравнения).** Для фиксированного
+шаблона квантования `q` (не тождественно нулевого) масштаб наименьших
+квадратов `s₀ = ∑ qᵢxᵢ / ∑ qᵢ²` минимизирует квадратичную ошибку реконструкции
+`∑ (xᵢ − s·qᵢ)²` по всем масштабам `s` — замкнутая форма, стоящая за
+LS-масштабами на (строку, группу) тернарного формата («LS-масштабы вместо
+amax = 90% выигрыша PTQ», README.md). Доказательство — нормальные
+уравнения: перекрёстный член `∑ (x − s₀q)·q = 0` обращается в нуль при `s₀`,
+поэтому любой другой масштаб добавляет `(s − s₀)²·∑ q²` ошибки.
 
-Note: this is **squared-error (L2) optimality at a fixed pattern** —
-the minimax (Chebyshev) scale `argmin_s max |x − s·q|` is a different
-objective and is *not* claimed here. -/
+Замечание: это **оптимальность по квадратичной ошибке (L2) при фиксированном
+шаблоне** — минимаксный (чебышёвский) масштаб `argmin_s max |x − s·q|` — другая
+цель, и она здесь *не* утверждается. -/
 theorem lsScale_optimal {ι : Type*} [Fintype ι] (x q : ι → ℝ)
     (hQ : 0 < ∑ i, q i * q i) (s : ℝ) :
     ∑ i, (x i - (∑ i, q i * x i) / (∑ i, q i * q i) * q i) ^ 2
@@ -328,33 +328,33 @@ theorem lsScale_optimal {ι : Type*} [Fintype ι] (x q : ι → ℝ)
 section FunctionalLS
 
 /-!
-### The functional LS scale (the ridge-free normal equations)
+### Функциональный LS-масштаб (нормальные уравнения без ridge-члена)
 
-**Prescription for the code (§13–14 of the synthesis).** The
-terni4 refresh alternates `q → snap` (pattern refresh) and
-`scale → LS` (functional re-solve). This section proves the
-functional half in the Gram form: with the fixed pattern `q` and
-the Gram matrix `H = XᵀX`, the optimal scalar for the functional
-error `‖X w − X (s • q)‖²` is `s* = (qᵀ H w)/(qᵀ H q)` — the
-normal-equation solution, unique whenever `qᵀ H q > 0`. This
-generalizes `lsScale_optimal` (which is the `H = 1` case: there
-the functional error reduces to the Euclidean one on the weight
-vector), and gives the block-coordinate-descent guarantee:
-alternating the exact minimizations in `q` and `s` is
-monotonically non-increasing in the functional error — the
-quantizer's refresh loop cannot get worse.
+**Предписание для кода (§13–14 синтеза).** Обновление
+terni4 чередует `q → snap` (обновление шаблона) и
+`scale → LS` (функциональное перерешение). Этот раздел доказывает
+функциональную половину в форме Грама: при фиксированном шаблоне `q` и
+матрице Грама `H = XᵀX` оптимальный скаляр для функциональной
+ошибки `‖X w − X (s • q)‖²` — это `s* = (qᵀ H w)/(qᵀ H q)` — решение
+нормального уравнения, единственное, как только `qᵀ H q > 0`. Это
+обобщает `lsScale_optimal` (это случай `H = 1`: там
+функциональная ошибка сводится к евклидовой на векторе
+весов) и даёт гарантию покоординатного спуска по блокам:
+чередование точных минимизаций по `q` и `s` монотонно
+не возрастает по функциональной ошибке — цикл обновления
+квантователя не может стать хуже.
 -/
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The Gram form of the functional LS scale: for the functional
-error `‖X w − s • (X q)‖²`, the optimal scale is `s* =
-(qᵀ H w)/(qᵀ H q)` with `H = Xᵀ X`, whenever `qᵀ H q > 0`. The
-proof is the complete-the-square decomposition: the cross term
-`Σ (Xw − s Xq)(Xq)` vanishes exactly at `s = s*`, and the
-remainder `Σ ((s − s*) • (Xq))²` is nonnegative. -/
+/-- Форма Грама функционального LS-масштаба: для функциональной
+ошибки `‖X w − s • (X q)‖²` оптимальный масштаб — это `s* =
+(qᵀ H w)/(qᵀ H q)`, где `H = Xᵀ X`, при `qᵀ H q > 0`.
+Доказательство — выделение полного квадрата: перекрёстный член
+`Σ (Xw − s Xq)(Xq)` обращается в нуль ровно при `s = s*`, а остаток
+`Σ ((s − s*) • (Xq))²` неотрицателен. -/
 theorem lsScale_gram {m : Type*} [Fintype m]
     (X : Matrix m n ℝ) (w q : n → ℝ)
     (hqHq : 0 < ∑ j, q j * ((Xᵀ *ᵥ (X *ᵥ q)) j)) :

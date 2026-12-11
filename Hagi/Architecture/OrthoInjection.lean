@@ -3,35 +3,35 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Architecture.CortexFiber
 /-!
-# FiberSplit: the cortex ⊕ new-direction decomposition of a fiber
+# FiberSplit: разложение волокна на cortex ⊕ новое направление
 
-For an orthonormal cortex basis `U` and any fiber matrix `A`,
-the projection identity
-`A = U * (Uᵀ * A) + (A - U * (Uᵀ * A))` splits the fiber into a
-cortex-embedded part and a residual:
+Для ортонормированного базиса кортекса `U` и любой матрицы волокна `A`
+тождество проекции
+`A = U * (Uᵀ * A) + (A - U * (Uᵀ * A))` раскладывает волокно на
+вложенную в кортекс часть и остаток:
 
-* `fiberSplitOrtho` — the residual is orthogonal to the cortex:
+* `fiberSplitOrtho` — остаток ортогонален кортексу:
   `Uᵀ * (A - U * (Uᵀ * A)) = 0`.
-* `fiberActionNoInterference` — the two parts of the action
-  never interfere: `(U *ᵥ z) ⬝ᵥ ((A - U * (Uᵀ * A)) *ᵥ x) = 0`.
-* `fiberSplitEnergy` — the energies add exactly, with no cross
-  term.
+* `fiberActionNoInterference` — две части действия
+  никогда не интерферируют: `(U *ᵥ z) ⬝ᵥ ((A - U * (Uᵀ * A)) *ᵥ x) = 0`.
+* `fiberSplitEnergy` — энергии складываются точно, без
+  перекрёстного члена.
 -/
 
 namespace Hagi.Architecture
 
 open Finset Matrix
 
-/-- The residual of the cortex projection is orthogonal to
-the cortex: `Uᵀ * (A - U * (Uᵀ * A)) = 0`. -/
+/-- Остаток проекции на кортекс ортогонален кортексу:
+`Uᵀ * (A - U * (Uᵀ * A)) = 0`. -/
 theorem fiberSplitOrtho {d c r : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
     (hU : IsOrthoCol U) (A : Matrix (Fin d) (Fin r) ℝ) :
     Uᵀ * (A - U * (Uᵀ * A)) = 0 := by
   rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hU,
     Matrix.one_mul, sub_self]
 
-/-- The cortex part and the residual part of the action have
-zero cross inner product. -/
+/-- Кортексная часть и остаточная часть действия имеют
+нулевое перекрёстное скалярное произведение. -/
 theorem fiberActionNoInterference {d c r : ℕ}
     (U : Matrix (Fin d) (Fin c) ℝ) (hU : IsOrthoCol U)
     (A : Matrix (Fin d) (Fin r) ℝ)
@@ -40,7 +40,7 @@ theorem fiberActionNoInterference {d c r : ℕ}
   refine fiberCross U (A - U * (Uᵀ * A)) ?_ z x
   exact fiberSplitOrtho U hU A
 
-/-- The action energy decomposes without a cross term:
+/-- Энергия действия разлагается без перекрёстного члена:
 `(A *ᵥ x) ⬝ᵥ (A *ᵥ x) = ((Uᵀ * A) *ᵥ x) ⬝ᵥ ((Uᵀ * A) *ᵥ x) +
 ((A - U * (Uᵀ * A)) *ᵥ x) ⬝ᵥ ((A - U * (Uᵀ * A)) *ᵥ x)`. -/
 theorem fiberSplitEnergy {d c r : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
@@ -71,26 +71,26 @@ theorem fiberSplitEnergy {d c r : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
   ring
 
 /-!
-# OrthoInjection — geometric capability injection
+# OrthoInjection — геометрическая инъекция способности
 
-A new skill residual is injected only into the subspace
-orthogonal to the retained cortex state:
+Остаток нового навыка инъецируется только в подпространство,
+ортогональное сохранённому состоянию кортекса:
 `h' = h + (A - U * (Uᵀ * A)) *ᵥ x`.
 
-* `fiber_cortex_zero` — the injected fiber has zero cortex
-  coordinates.
-* `fiber_injection_preserves_cortex` — the cortex coordinates
-  of the state are unchanged by the injection, for any
-  payload `x`.
-* `fiber_injection_norm_split` — the injected energy adds
-  orthogonally to the cortex component.
+* `fiber_cortex_zero` — инъецированное волокно имеет нулевые
+  координаты в кортексе.
+* `fiber_injection_preserves_cortex` — координаты кортекса
+  состояния не меняются инъекцией при любой
+  полезной нагрузке `x`.
+* `fiber_injection_norm_split` — инъецированная энергия добавляется
+  ортогонально кортексной компоненте.
 -/
 
 open Matrix
 open Finset
 
-/-- The cortex coordinates of the state are unchanged by the
-injection, for any payload `x`. -/
+/-- Координаты кортекса состояния не меняются инъекцией
+при любой полезной нагрузке `x`. -/
 theorem fiber_injection_preserves_cortex {d c r : ℕ}
     (U : Matrix (Fin d) (Fin c) ℝ) (hU : IsOrthoCol U)
     (A : Matrix (Fin d) (Fin r) ℝ)
@@ -103,9 +103,9 @@ theorem fiber_injection_preserves_cortex {d c r : ℕ}
     rw [Matrix.mulVec_mulVec, hz, Matrix.zero_mulVec]
   rw [Matrix.mulVec_add, h1, add_zero]
 
-/-- The injected energy adds orthogonally to the cortex
-component of the state: the total splits without a cross
-term. -/
+/-- Инъецированная энергия добавляется ортогонально кортексной
+компоненте состояния: итог раскладывается без перекрёстного
+члена. -/
 theorem fiber_injection_norm_split {d c r : ℕ}
     (U : Matrix (Fin d) (Fin c) ℝ) (hU : IsOrthoCol U)
     (A : Matrix (Fin d) (Fin r) ℝ)

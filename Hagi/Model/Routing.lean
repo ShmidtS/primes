@@ -4,31 +4,31 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 
 /-!
-# Routing dynamics: softmax odds-ratchet, deadlock witness
+# Динамика роутинга: odds-храповик softmax, свидетель дедлока
 
-The exact algebraic core of router lock-in and its failure mode.
+Точное алгебраическое ядро блокировки роутера и её режима отказа.
 
-1. `softDef_odds` — EXACT odds-ratio update of softmax under an
-   arbitrary score shift: a⁺j/a⁺k = (aj/ak)·exp(Δsj − Δsk).
-2. `odds_ratchet` — one-step local lock-in: a score shift
-   proportional to the attention row itself (Δs = c·a, c > 0)
-   strictly increases the odds of a higher-attention key against a
-   lower one. Single step, exact; NO global/iterated growth claim.
-3. `ratchet_advantage_step` / `ratchet_advantage_mono` — exact
-   V-step identity on `Fin d → ℝ`: with per-key value update
-   v⁺j = vj − η·aj·δ the advantage Aj = −⟪δ, vj − y⟫ updates as
-   A⁺j = Aj + η·aj·‖δ‖² ≥ Aj: every attended key gains advantage.
-4. `deadlock_witness` — 3-key exact-rational NEGATIVE witness: the
-   useful key carries attention exactly ε = 1/10, so its
-   query-gradient contribution has norm ≤ ε·M — useful-but-ignored
-   keys train the query slowly (the deadlock the anti-lock-in bound
-   in `Hagi.Autonomy.HedgeSurvivor.ewNorm_survivor_lower` guards
-   against).
+1. `softDef_odds` — ТОЧНОЕ обновление отношения шансов softmax при
+   произвольном сдвиге скоров: a⁺j/a⁺k = (aj/ak)·exp(Δsj − Δsk).
+2. `odds_ratchet` — локальная блокировка за один шаг: сдвиг скоров,
+   пропорциональный самой строке внимания (Δs = c·a, c > 0), строго увеличивает
+   шанс ключа с большим вниманием против ключа с меньшим. Один шаг, точно;
+   НЕТ утверждения о глобальном или итерируемом росте.
+3. `ratchet_advantage_step` / `ratchet_advantage_mono` — точное
+   тождество V-шага на `Fin d → ℝ`: при обновлении значения на ключ
+   v⁺j = vj − η·aj·δ преимущество Aj = −⟪δ, vj − y⟫ обновляется как
+   A⁺j = Aj + η·aj·‖δ‖² ≥ Aj: каждый посещаемый ключ набирает преимущество.
+4. `deadlock_witness` — ОТРИЦАТЕЛЬНЫЙ свидетель на 3 ключах в точных
+   рациональных числах: полезный ключ несёт внимание ровно ε = 1/10,
+   поэтому норма его вклада в градиент запроса ≤ ε·M — полезные, но
+   игнорируемые ключи обучают запрос медленно (дедлок, от которого
+   защищает оценка анти-блокировки в
+   `Hagi.Autonomy.HedgeSurvivor.ewNorm_survivor_lower`).
 
-Reference search: no existing softmax odds-update or attention
-ratchet formalization in this repo or the pinned Mathlib snapshot
-(56a005855ea17e0b0958f73ec801ae140b0a1679); constructions are
-elementary ordered-field + `Real.exp` algebra.
+Поиск ссылок: существующей формализации обновления шансов softmax или
+храповика внимания ни в этом репозитории, ни в закреплённом снимке Mathlib
+(56a005855ea17e0b0958f73ec801ae140b0a1679) нет; конструкции —
+элементарная алгебра упорядоченного поля + `Real.exp`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -39,10 +39,10 @@ namespace Hagi.Model.Routing
 
 variable {κ : Type*} [Fintype κ] [Nonempty κ]
 
-/-! ## Exact odds-ratio update -/
+/-! ## Точное обновление отношения шансов -/
 
-/-- Softmax odds update under an arbitrary score shift `ds`:
-EXACT, no first-order approximation —
+/-- Обновление шансов softmax при произвольном сдвиге скоров `ds`:
+ТОЧНО, без приближения первого порядка —
 `a⁺j / a⁺k = (aj / ak) · exp (ds j - ds k)`. -/
 theorem softDef_odds (s ds : κ → ℝ) (j k : κ) :
     softDef (fun x => s x + ds x) j / softDef (fun x => s x + ds x) k
@@ -68,14 +68,14 @@ theorem softDef_odds (s ds : κ → ℝ) (j k : κ) :
   congr 1
   ring
 
-/-! ## Local ratchet (odds form) -/
+/-! ## Локальный храповик (в форме шансов) -/
 
-/-- ONE-STEP local ratchet, exact: if the score shift is
-proportional to the attention row itself (Δs = c·a, a = `softDef s`,
-c > 0), then the odds of a higher-attention key against a
-lower-attention one strictly increase (multiplicative factor
-`exp (c * (a j - a k)) > 1`). Single step only — no global or
-iterated growth is claimed. -/
+/-- Локальный храповик ЗА ОДИН ШАГ, точно: если сдвиг скоров
+пропорционален самой строке внимания (Δs = c·a, a = `softDef s`,
+c > 0), то шанс ключа с большим вниманием против ключа
+с меньшим вниманием строго возрастает (мультипликативный множитель
+`exp (c * (a j - a k)) > 1`). Только один шаг — утверждение о глобальном
+или итерируемом росте не делается. -/
 theorem odds_ratchet (s : κ → ℝ) (c : ℝ) (hc : 0 < c) (j k : κ)
     (hjk : softDef s k < softDef s j) :
     softDef s j / softDef s k
@@ -90,28 +90,28 @@ theorem odds_ratchet (s : κ → ℝ) (c : ℝ) (hc : 0 < c) (j k : κ)
   conv_rhs => rw [softDef_odds s (fun x => c * softDef s x) j k]
   exact lt_mul_of_one_lt_right hpos hexp
 
-/-! ## Exact V-step advantage identity (ratchet value core) -/
+/-! ## Точное тождество преимущества V-шага (ядро значения храповика) -/
 
 variable {d : ℕ}
 
-/-- Per-key value update: key `j` receives gradient `a j • δ`
-(`grad_v = a·δ`, taken here as the definition
-of the V-step). -/
+/-- Обновление значения на ключ: ключ `j` получает градиент `a j • δ`
+(`grad_v = a·δ`, здесь берётся как определение
+V-шага). -/
 noncomputable def vstep (v : κ → Fin d → ℝ) (a : κ → ℝ) (eta : ℝ)
     (delta : Fin d → ℝ) (j : κ) : Fin d → ℝ :=
   fun i => v j i - eta * a j * delta i
 
-/-- Advantage of key `j` for prediction error `δ` and target `y`:
-`A j = -∑ i, δ i * (v j i - y i)` (inner product as an explicit
-sum). -/
+/-- Преимущество ключа `j` для ошибки предсказания `δ` и цели `y`:
+`A j = -∑ i, δ i * (v j i - y i)` (скалярное произведение в виде
+явной суммы). -/
 noncomputable def adv (v : κ → Fin d → ℝ) (delta y : Fin d → ℝ)
     (j : κ) : ℝ := -(∑ i, delta i * (v j i - y i))
 
 omit [Fintype κ] [Nonempty κ] in
-/-- EXACT ratchet identity: after the V-step with rate η, the
-advantage of every key updates as
-`A⁺j = Aj + η * a j * ‖δ‖²` (with `‖δ‖²` as an explicit sum of
-squares). -/
+/-- ТОЧНОЕ тождество храповика: после V-шага с темпом η
+преимущество каждого ключа обновляется как
+`A⁺j = Aj + η * a j * ‖δ‖²` (`‖δ‖²` — как явная сумма
+квадратов). -/
 theorem ratchet_advantage_step (v : κ → Fin d → ℝ) (a : κ → ℝ)
     (eta : ℝ) (delta y : Fin d → ℝ) (j : κ) :
     adv (vstep v a eta delta) delta y j
@@ -134,9 +134,9 @@ theorem ratchet_advantage_step (v : κ → Fin d → ℝ) (a : κ → ℝ)
   ring
 
 omit [Fintype κ] [Nonempty κ] in
-/-- Monotone form: with `η ≥ 0` and nonnegative attention, the
-advantage of a key never decreases under the V-step — the
-value-level half of the ratchet (the score-level half is
+/-- Монотонная форма: при `η ≥ 0` и неотрицательном внимании
+преимущество ключа никогда не убывает под V-шагом — половина
+храповика на уровне значений (половина на уровне скоров —
 `odds_ratchet`). -/
 theorem ratchet_advantage_mono (v : κ → Fin d → ℝ) (a : κ → ℝ)
     (eta : ℝ) (delta y : Fin d → ℝ) (j : κ)
@@ -147,11 +147,11 @@ theorem ratchet_advantage_mono (v : κ → Fin d → ℝ) (a : κ → ℝ)
     Finset.sum_nonneg fun i _ => mul_self_nonneg (delta i)
   linarith [mul_nonneg (mul_nonneg heta hnn) hsq]
 
-/-! ## Deadlock witness: exact rational softmax -/
+/-! ## Свидетель дедлока: точный рациональный softmax -/
 
-/-- Scores realizing the attention row `[1/10, 9/20, 9/20]` on
-`Fin 3`: `s = log a`, so `softDef s = a` exactly (`exp ∘ log`
-cancels). -/
+/-- Скоры, реализующие строку внимания `[1/10, 9/20, 9/20]` на
+`Fin 3`: `s = log a`, поэтому `softDef s = a` точно (`exp ∘ log`
+сокращается). -/
 noncomputable def dwScores : Fin 3 → ℝ :=
   ![Real.log (1/10), Real.log (9/20), Real.log (9/20)]
 

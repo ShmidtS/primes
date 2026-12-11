@@ -773,18 +773,18 @@ end Hagi
 set_option linter.style.header false
 
 /-!
-# HAGI Synthesis — horizon-form capstone
+# Синтез HAGI — завершающая теорема в форме горизонта
 
-All step premises are quantified over the horizon only
-(`t ∈ Finset.range T`); `Cstar` and `sigma` are certificate
-parameters. The T3 operator premise is an abstract measured
-gain stream `g : ℕ → ℝ` (nats/step). Truncated band lemmas
+Все шаговые посылки квантифицированы только по горизонту
+(`t ∈ Finset.range T`); `Cstar` и `sigma` — параметры сертификата.
+Посылка оператора T3 — абстрактный поток измеренного прироста
+`g : ℕ → ℝ` (натов/шаг). Усечённые леммы о полосе
 (`cone_invariant_trunc`, `takeoff_lower_trunc`,
-`pl_gap_lower_trunc`) prove the growth band from
-horizon-only premises; `band_witness` exhibits a concrete
-numeric pair satisfying the truncated band premises, so
-`hagi_synthesis` is not vacuous. The certificate is usable
-while `C0 * (1 + gamma * k) ^ T ≤ Cstar`.
+`pl_gap_lower_trunc`) выводят полосу роста из посылок только по
+горизонту; `band_witness` предъявляет конкретную числовую пару,
+удовлетворяющую посылкам усечённой полосы, так что `hagi_synthesis`
+не пуста. Сертификат применим, пока
+`C0 * (1 + gamma * k) ^ T ≤ Cstar`.
 -/
 
 open Finset
@@ -795,13 +795,13 @@ variable {Xs V : Type*} [NormedAddCommGroup Xs]
   [InnerProductSpace ℝ Xs]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- Truncated cone invariant: from the cone at 0 and
-horizon-only step/dynamics premises, D t >= k * C t holds
-for every t <= T. -/
+/-- Усечённый инвариант конуса: из конуса в 0 и посылок о шаге и
+динамике только по горизонту следует D t >= k * C t
+для всякого t <= T. -/
 alias cone_invariant_trunc := _root_.Hagi.Foundations.cone_invariant_horizon
 
-/-- Truncated takeoff lower bound: C T >= C 0 * (1+gamma k)^T
-from horizon-only premises (steps t < T only). -/
+/-- Усечённая нижняя оценка взлёта: C T >= C 0 * (1+gamma k)^T
+из посылок только по горизонту (шаги лишь t < T). -/
 theorem takeoff_lower_trunc (C D : ℕ → ℝ) (γ k : ℝ) (T : ℕ)
     (hγ : 0 ≤ γ) (hk : 0 ≤ k)
     (hstep : ∀ t ∈ Finset.range T,
@@ -810,9 +810,9 @@ theorem takeoff_lower_trunc (C D : ℕ → ℝ) (γ k : ℝ) (T : ℕ)
     C 0 * (1 + γ * k) ^ T ≤ C T := Foundations.geometric_growth_from_cone C D γ k T
     (mul_nonneg hγ hk) hγ hk hstep hcone
 
-/-- Truncated band UPPER bound: from the upper PL form at
-steps t < T, (1-sigma)^T * (Cstar - C 0) <= Cstar - C T,
-i.e. C T <= Cstar - (1-sigma)^T * (Cstar - C 0). -/
+/-- ВЕРХНЯЯ оценка усечённой полосы: из верхней PL-формы на шагах
+t < T следует (1-sigma)^T * (Cstar - C 0) <= Cstar - C T,
+т.е. C T <= Cstar - (1-sigma)^T * (Cstar - C 0). -/
 theorem pl_gap_lower_trunc (C : ℕ → ℝ) (Cstar σ : ℝ) (T : ℕ)
     (hσ1 : σ ≤ 1)
     (hpl_up : ∀ t ∈ Finset.range T,
@@ -913,7 +913,7 @@ theorem hagi_synthesis {I : ℕ} (S : ℕ → GrowthState Xs)
     exact Hagi.Autonomy.universality_longhorizon risk best r i R ε0 ρe
       (fun t ht => hrisk t ht i) hregret hε0 hρe hρe1
 
-/-- The powers of 1/2 stay in [0,1]. -/
+/-- Степени 1/2 остаются в [0,1]. -/
 theorem half_pow_bounds (t : ℕ) :
     0 < (1/2 : ℝ) ^ t ∧ (1/2 : ℝ) ^ t ≤ 1 := by
   induction t with
@@ -925,7 +925,7 @@ theorem half_pow_bounds (t : ℕ) :
       · positivity
       · nlinarith
 
-/-- Powers of 1/2 are antitone in the exponent. -/
+/-- Степени 1/2 антитонны по показателю. -/
 theorem half_pow_anti (t s : ℕ) (h : s ≤ t) :
     (1/2 : ℝ) ^ t ≤ (1/2 : ℝ) ^ s := by
   induction t with
@@ -942,12 +942,12 @@ theorem half_pow_anti (t s : ℕ) (h : s ≤ t) :
       · have hseq : s = t + 1 := by omega
         rw [hseq]
 
-/-- A concrete witness of the truncated band premises
+/-- Конкретный свидетель посылок усечённой полосы
 (`C t = 100 − 99·(1/2)^t`, `D t = 990·(1/2)^t`,
 `Cstar = 100`, `sigma = 1/2`, `gamma = 1/20`,
-`k = 1/1000`, any `T ≤ 10`): step, dynamics, cone, and PL
-window all hold, so the horizon certificate is satisfiable.
-The risk/Hedge side is supplied by the measured layer. -/
+`k = 1/1000`, любое `T ≤ 10`): шаг, динамика, конус и PL-окно
+выполняются, так что сертификат горизонта выполним. Сторона риска/
+Hedge поставляется измеренным слоем. -/
 theorem band_witness :
     (∀ T ≤ 10,
       (∀ t ∈ Finset.range T,

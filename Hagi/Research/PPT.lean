@@ -8,61 +8,61 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Quarantine (provenance): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# the PPT discovery layer (arXiv 2609.38104, "Explore Broadly, Reason Sharply")
+# Слой обнаружения PPT (arXiv 2609.38104, «Explore Broadly, Reason Sharply»)
 
-The concrete `discover` mechanism for HAGI's growth loop: parallel-tempering /
-power-target sampling over a FINITE sequence space. This module upgrades
-`Hagi.System.GrowthState.discover` from a bare `Candidate` carrier to a
-sampling semantics: the candidate the growth loop discovers is a sequence
-drawn from a power target pi_α(x) ∝ p(x)^α, refined by a Metropolis–Hastings
-suffix kernel, mixed across replicas by swaps, and scored by the composite
-success indicator `pptSuccess`.
+Конкретный механизм `discover` для цикла роста HAGI: параллельный температурный
+сэмплинг / сэмплинг из степенной цели на КОНЕЧНОМ пространстве последовательностей.
+Этот модуль превращает `Hagi.System.GrowthState.discover` из голого носителя
+`Candidate` в семантику сэмплинга: кандидат, который находит цикл роста, —
+последовательность, извлечённая из степенной цели pi_α(x) ∝ p(x)^α, уточнённая
+суффиксным ядром Метрополиса–Хастингса, перемешанная обменами реплик и
+оцененная составным индикатором успеха `pptSuccess`.
 
-**Scope (honest boundary).** Everything lives on a Fintype `Seq` of sequences:
-generality beyond finite state spaces is OUT OF SCOPE here (no topological
-or measure-theoretic structure on `Seq` is assumed beyond a hypothesis that
-singletons are measurable where needed).
+**Область действия (честная граница).** Всё живёт на Fintype `Seq` из
+последовательностей: общность за пределами конечных пространств состояний
+ЗДЕСЬ ВНЕ ОБЛАСТИ (никакой топологической или теоретико-мерной структуры на
+`Seq` не предполагается, кроме измеримости одноточечных множеств там, где нужно).
 
-**WARNING — sequence-level sharpening is not tokenwise temperature.** The
-power target pi_α(x) ∝ p(x)^α raises the JOINT sequence probability to a
-power. This is a DIFFERENT operation from temperature / softmax scaling of
-token logits: Hagi.Core/Concat's softmax-invariance law (softmax(cz) ≠
-softmax(z) for c ≠ 1, i.e. tokenwise logit scaling DOES change the token
-distribution) does not transfer, and NO equivalence between sequence-level
-power sharpening and tokenwise temperature is claimed or true in general.
+**ПРЕДУПРЕЖДЕНИЕ — заострение на уровне последовательностей не есть температура по токенам.**
+Степенная цель pi_α(x) ∝ p(x)^α возводит СОВМЕСТНУЮ вероятность
+последовательности в степень. Это ДРУГАЯ операция, чем температура /
+масштабирование логитов токенов: закон инвариантности softmax из Hagi.Core/Concat
+(softmax(cz) ≠ softmax(z) при c ≠ 1, т.е. масштабирование логитов токенов МЕНЯЕТ
+распределение токенов) не переносится, и НИКАКОЙ эквивалентности между
+степенным заострением последовательностей и температурой по токенам не утверждается.
 
-Contents:
-* `pptTarget` — the power target pi_α(x) = p(x)^α / Z_α with
-  `pptTarget_isProbability` (nonneg, sums to 1) and `pptTarget_pos`.
-* `mh_stationary` — target preservation via detailed balance: a stochastic
-  kernel satisfying pi(x)K(x,y) = pi(y)K(y,x) has pi stationary.
-* `pptSwapAccept` / `pptSwapKernel` — the replica-swap acceptance
-  A = min(1, pi1(y₁)pi2(y₂)/(pi1(x₁)pi2(x₂))) and the swap kernel on the
-  product space; `pptSwap_detailedBalance` + `pptSwap_stationary` prove the
-  product stationary distribution is preserved.
-* `truncation_bias` — the warning theorem: a kernel confined to S ⊂ Seq
-  cannot preserve a target putting mass outside S. This is the paper's
-  structural-bias floor (replay / experience-memory compression warning)
-  made formal.
-* `pptMixing` — Doeblin geometric contraction: if K ≥ ε entrywise, then
-  TV(μ K^n, pi) ≤ (1 − |Seq|·ε)^n · TV(μ, pi) ≤ (1 − ε)^n (the sharp constant
-  is 1 − |Seq|·ε; the paper-style 1 − ε is the weaker corollary).
-* ppt_discovery_gain — the discovery event Good = {V x ≥ γ} under the
-  stationary power target: `discovery_prob_stationary`,
-  `discovery_prob_lower`, `stationary_value_ge`, and the composite
-  indicator `pptSuccess` with `pptSuccess_union_bound` /
-  `pptSuccess_lower` (union bound: Pr[S=1] ≥ Pr[good] − Pr[reject] −
+Содержание:
+* `pptTarget` — степенная цель pi_α(x) = p(x)^α / Z_α с
+  `pptTarget_isProbability` (неотрицательность, сумма 1) и `pptTarget_pos`.
+* `mh_stationary` — сохранение цели через детальный баланс: стохастическое
+  ядро с pi(x)K(x,y) = pi(y)K(y,x) имеет стационарную pi.
+* `pptSwapAccept` / `pptSwapKernel` — вероятность приёма обмена реплик
+  A = min(1, pi1(y₁)pi2(y₂)/(pi1(x₁)pi2(x₂))) и ядро обмена на
+  произведении пространств; `pptSwap_detailedBalance` + `pptSwap_stationary`
+  доказывают сохранение стационарного распределения произведения.
+* `truncation_bias` — предупреждающая теорема: ядро, запертое в S ⊂ Seq,
+  не может сохранять цель с массой вне S. Это формализованный пол
+  структурного смещения из статьи (предупреждение о сжатии replay / памяти опыта).
+
+* `pptMixing` — геометрическое сжатие Дёблина: если K ≥ ε по всем элементам, то
+  TV(μ K^n, pi) ≤ (1 − |Seq|·ε)^n · TV(μ, pi) ≤ (1 − ε)^n (точная константа —
+  1 − |Seq|·ε; стилеобразная 1 − ε из статьи — более слабое следствие).
+* ppt_discovery_gain — событие обнаружения Good = {V x ≥ γ} при
+  стационарной степенной цели: `discovery_prob_stationary`,
+  `discovery_prob_lower`, `stationary_value_ge` и составной индикатор
+  `pptSuccess` с `pptSuccess_union_bound` /
+  `pptSuccess_lower` (оценка объединения: Pr[S=1] ≥ Pr[good] − Pr[reject] −
   Pr[overrun]).
 
-**Honest gaps.** (1) Continuous / infinite sequence spaces are not
-covered. (2) The α-ladder DESIGN (which powers α₀ < α₁ < … to choose, their
-optimization) is not formalized — α is a free parameter. (3) Adaptive
-ladders (α chosen online) are open. (4) Mixing is proven only under the
-strong Doeblin entrywise floor; the spectral-gap route is open. (5) The
-verifier and budget events of `pptSuccess` enter as named hypotheses — no
-verifier theory exists yet (same gap as `GrowthState.verifier`). -/
+**Честные пробелы.** (1) Непрерывные / бесконечные пространства
+последовательностей не покрыты. (2) ДИЗАЙН лестницы α (какие степени α₀ < α₁ < …
+выбирать, их оптимизация) не формализован — α свободный параметр. (3) Адаптивные
+лестницы (α выбирается онлайн) открыты. (4) Перемешивание доказано лишь при сильном
+поточечном полу Дёблина; путь через спектральную щель открыт. (5) События
+верификатора и бюджета в `pptSuccess` входят именованными гипотезами — теории
+верификатора пока нет (тот же пробел, что `GrowthState.verifier`). -/
 
 open Finset Real MeasureTheory
 
@@ -72,11 +72,11 @@ section PPT
 
 variable {Seq : Type*} [Fintype Seq] [DecidableEq Seq] [Nonempty Seq]
 
-/-! ## 1. The power target -/
+/-! ## 1. Степенная цель -/
 
-/-- The normalizer Z_α = Σ_x p(x)^α (finite sum; positive when p is
-everywhere positive and α is real — no restriction on α's sign needed for
-positivity). -/
+/-- Нормировщик Z_α = Σ_x p(x)^α (конечная сумма; положителен, если p
+везде положительна, а α вещественно — ограничение на знак α для
+положительности не нужно). -/
 noncomputable def pptNorm (p : Seq → ℝ) (α : ℝ) : ℝ :=
   ∑ x, (p x) ^ α
 
@@ -87,16 +87,16 @@ theorem pptNorm_pos (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p x) :
   Finset.sum_pos (fun x _ => Real.rpow_pos_of_pos (hp x) α)
     ⟨Classical.arbitrary Seq, Finset.mem_univ _⟩
 
-/-- **The power target** pi_α(x) = p(x)^α / Z_α — sequence-level sharpening
-of the base model p by the power α. WARNING: this is the power of the JOINT
-sequence probability, not tokenwise temperature (see module docstring). -/
+/-- **Степенная цель** pi_α(x) = p(x)^α / Z_α — заострение базовой модели p
+степенью α на уровне последовательностей. ПРЕДУПРЕЖДЕНИЕ: это степень СОВМЕСТНОЙ
+вероятности последовательности, а не температура по токенам (см. модульный комментарий). -/
 noncomputable def pptTarget (p : Seq → ℝ) (α : ℝ) (x : Seq) : ℝ :=
   (p x) ^ α / pptNorm p α
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The power target is a probability vector: nonnegative and summing
-to one over the finite sequence space. -/
+/-- Степенная цель — вектор вероятностей: неотрицательный и с суммой
+единица по конечному пространству последовательностей. -/
 theorem pptTarget_isProbability (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p x) :
     (∀ x, 0 ≤ pptTarget p α x) ∧ ∑ x, pptTarget p α x = 1 :=
   ⟨fun x => div_nonneg (Real.rpow_nonneg (hp x).le α) (pptNorm_pos p α hp).le,
@@ -107,18 +107,18 @@ theorem pptTarget_isProbability (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p 
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The power target is everywhere strictly positive (an α-power of a
-positive base, normalized by a positive constant) — the nondegeneracy the
-MH and swap kernels need. -/
+/-- Степенная цель везде строго положительна (степень α положительной
+базы, нормированная на положительную константу) — невырожденность,
+нужная ядрам MH и обмена. -/
 theorem pptTarget_pos (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p x) (x : Seq) :
     0 < pptTarget p α x :=
   div_pos (Real.rpow_pos_of_pos (hp x) α) (pptNorm_pos p α hp)
 
-/-! ## 2. Metropolis–Hastings suffix refinement: target preservation -/
+/-! ## 2. Уточнение суффикса по Метрополису–Хастингсу: сохранение цели -/
 
-/-- A stochastic matrix on the sequence space: nonnegative entries, rows
-summing to one. (Row-stochastic = one MH refinement step applied to the
-current suffix.) -/
+/-- Стохастическая матрица на пространстве последовательностей: неотрицательные
+элементы, суммы по строкам равны единице. (Стохастичность по строкам = один
+шаг уточнения MH, применённый к текущему суффиксу.) -/
 def pptKernel (K : Seq → Seq → ℝ) : Prop :=
   (∀ x y, 0 ≤ K x y) ∧ (∀ x, ∑ y, K x y = 1)
 
@@ -127,20 +127,20 @@ set_option linter.unusedDecidableInType false in
 theorem pptKernel_nonneg {K : Seq → Seq → ℝ} (hK : pptKernel K) (x y : Seq) :
     0 ≤ K x y := hK.1 x y
 
-/-- **Detailed balance**: pi(x)·K(x,y) = pi(y)·K(y,x) — the reversibility
-condition a Metropolis–Hastings kernel built from a symmetric proposal
-satisfies w.r.t. its target. Taken as the kernel's defining hypothesis
-here (the concrete proposal/MH-acceptance construction is external —
-honest gap: not formalized entrywise). -/
+/-- **Детальный баланс**: pi(x)·K(x,y) = pi(y)·K(y,x) — условие
+обратимости, которому удовлетворяет ядро Метрополиса–Хастингса, построенное
+из симметричного предложения, относительно своей цели. Здесь берётся как
+определяющая гипотеза ядра (конкретное построение предложения/приёма MH —
+внешнее, честный пробел: не формализовано поэлементно). -/
 def pptDetailedBalance (pi : Seq → ℝ) (K : Seq → Seq → ℝ) : Prop :=
   ∀ x y, pi x * K x y = pi y * K y x
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **MH target preservation**: a stochastic kernel in detailed balance
-with pi has pi stationary — Σ_x pi(x)·K(x,y) = pi(y). This is the preservation
-half of the PPT loop: refinement steps do not drift off the power target.
-Proof: swap the balance, then use the row sum. -/
+/-- **Сохранение цели в MH**: стохастическое ядро в детальном балансе
+с pi имеет стационарную pi — Σ_x pi(x)·K(x,y) = pi(y). Это половина
+сохранения цикла PPT: шаги уточнения не уводят со степенной цели.
+Доказательство: обратить баланс, затем использовать сумму по строке. -/
 theorem mh_stationary (K : Seq → Seq → ℝ) (pi : Seq → ℝ)
     (hK : pptKernel K) (hdb : pptDetailedBalance pi K) (y : Seq) :
     ∑ x, pi x * K x y = pi y := by
@@ -151,12 +151,12 @@ theorem mh_stationary (K : Seq → Seq → ℝ) (pi : Seq → ℝ)
     Finset.sum_congr rfl fun x _ => mul_comm _ _
   rw [hcomm, ← Finset.sum_mul, hK.2 y, one_mul]
 
-/-! ## 3. Replica swaps -/
+/-! ## 3. Обмены реплик -/
 
-/-- **The replica-swap acceptance** for adjacent temperatures
-A(x₁,x₂) = min(1, pi1(x₂)·pi2(x₁) / (pi1(x₁)·pi2(x₂))) — exchange the two
-replicas' states if the swapped configuration is not less likely under the
-product target. -/
+/-- **Приём обмена реплик** для соседних температур
+A(x₁,x₂) = min(1, pi1(x₂)·pi2(x₁) / (pi1(x₁)·pi2(x₂))) — состояния двух реплик
+обмениваются, если обменённая конфигурация не менее вероятна при цели
+на произведении. -/
 noncomputable def pptSwapAccept (pi1 pi2 : Seq → ℝ) (x : Seq × Seq) : ℝ :=
   min 1 (pi1 x.2 * pi2 x.1 / (pi1 x.1 * pi2 x.2))
 
@@ -183,10 +183,10 @@ theorem pptSwapAccept_mem (pi1 pi2 : Seq → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The balance identity of the swap acceptance**: the swapped mass is
-symmetric — Π(x)·A(x) = Π(swap x)·A(swap x), where Π(x) = pi1(x₁)·pi2(x₂).
-This is exactly the detailed-balance content of min-acceptance: whichever
-side is uphill accepts with the compensating ratio. -/
+/-- **Тождество баланса приёма обмена**: обменянная масса симметрична —
+Π(x)·A(x) = Π(swap x)·A(swap x), где Π(x) = pi1(x₁)·pi2(x₂).
+Это в точности содержание детального баланса приёма с минимумом:
+принимает та сторона, что в гору, с компенсирующим отношением. -/
 theorem pptSwap_balance (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x) (x : Seq × Seq) :
     pi1 x.1 * pi2 x.2 * pptSwapAccept pi1 pi2 x
@@ -207,8 +207,8 @@ theorem pptSwap_balance (pi1 pi2 : Seq → ℝ)
     rw [haccx, haccs, min_eq_right hr, min_eq_left hrs, mul_div_cancel₀ _ hapos.ne',
       mul_one]
 
-/-- **The swap kernel** on the product space: with probability A(x) the two
-replicas exchange states (move to (x₂,x₁)), otherwise both stay. -/
+/-- **Ядро обмена** на произведении пространств: с вероятностью A(x) две
+реплики обмениваются состояниями (переход в (x₂,x₁)), иначе обе остаются. -/
 noncomputable def pptSwapKernel (pi1 pi2 : Seq → ℝ) (x y : Seq × Seq) : ℝ :=
   pptSwapAccept pi1 pi2 x * (if y = (x.2, x.1) then (1 : ℝ) else 0)
     + (1 - pptSwapAccept pi1 pi2 x) * (if y = x then (1 : ℝ) else 0)
@@ -225,8 +225,8 @@ theorem pptSwapKernel_nonneg (pi1 pi2 : Seq → ℝ)
     refine mul_nonneg (sub_nonneg.mpr hA.2) ?_; split <;> norm_num
   exact add_nonneg h1' h2'
 
-/-- **The swap kernel is stochastic**: rows sum to one — the accepted
-fraction A(x) plus the rejected fraction 1 − A(x) both land somewhere. -/
+/-- **Ядро обмена стохастично**: суммы по строкам равны единице — принятая
+доля A(x) и отклонённая доля 1 − A(x) обе попадают куда-то. -/
 theorem pptSwapKernel_sum (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x) (x : Seq × Seq) :
     ∑ y, pptSwapKernel pi1 pi2 x y = 1 := by
@@ -248,11 +248,11 @@ theorem pptSwapKernel_isKernel (pi1 pi2 : Seq → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The swap kernel is in detailed balance w.r.t. the product target**
-Π(x₁,x₂) = π₁(x₁)·π₂(x₂): the off-diagonal swap move exchanges exactly
-compensating mass (`pptSwap_balance` — this is where the min-form of the
-acceptance does its work), the identity part trivially balances, and all
-other transitions are zero on both sides. -/
+/-- **Ядро обмена в детальном балансе относительно цели на произведении**
+Π(x₁,x₂) = π₁(x₁)·π₂(x₂): недиагональный шаг обмена меняет ровно
+компенсирующие массы (`pptSwap_balance` — здесь и работает форма приёма с
+минимумом), тождественная часть балансирует тривиально, а все прочие
+переходы нулевые с обеих сторон. -/
 theorem pptSwap_detailedBalance (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x)
     (x y : Seq × Seq) :
@@ -290,7 +290,7 @@ theorem pptSwap_detailedBalance (pi1 pi2 : Seq → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The product target is a probability on the pair space.** -/
+/-- **Цель на произведении — вероятность на пространстве пар.** -/
 theorem pptSwap_productProb (pi1 pi2 : Seq → ℝ)
     (hs1 : ∑ x, pi1 x = 1) (hs2 : ∑ x, pi2 x = 1) :
     ∑ z : Seq × Seq, pi1 z.1 * pi2 z.2 = 1 := by
@@ -299,10 +299,10 @@ theorem pptSwap_productProb (pi1 pi2 : Seq → ℝ)
   simp only [← Finset.mul_sum, ← Finset.sum_mul]
   rw [hs1, hs2, one_mul]
 
-/-- **Replica swaps preserve the product stationary distribution** — the
-target-preservation theorem of the tempering ladder: interleaving MH
-refinement steps (each `mh_stationary` for its own π_k) with swap steps
-(present theorem) keeps the product chain on the product power target. -/
+/-- **Обмены реплик сохраняют стационарное распределение произведения** —
+теорема сохранения цели температурной лестницы: чередование шагов
+уточнения MH (каждое `mh_stationary` для своей π_k) с шагами обмена
+(настоящая теорема) держит цепь произведения на степенной цели произведения. -/
 theorem pptSwap_stationary (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x)
     (_hs1 : ∑ x, pi1 x = 1) (_hs2 : ∑ x, pi2 x = 1) (y : Seq × Seq) :
@@ -311,17 +311,17 @@ theorem pptSwap_stationary (pi1 pi2 : Seq → ℝ)
   mh_stationary _ _ (pptSwapKernel_isKernel pi1 pi2 h1 h2)
     (fun x y => pptSwap_detailedBalance pi1 pi2 h1 h2 x y) y
 
-/-! ## 4. Truncation bias: the warning theorem -/
+/-! ## 4. Смещение усечения: предупреждающая теорема -/
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The structural-bias floor (one-way truncation failure)**: if the
-kernel is CONFINED to a subset S (transitions to states outside S have
-zero probability — the replay / experience-memory compression regime),
-then any stationary distribution for it puts ZERO mass outside S. Hence
-a target π with π(y₀) > 0 for some y₀ ∉ S is not stationary for the
-confined kernel: one-way truncation irreversibly biases the sampler off
-the true target. This is the paper's truncation-bias floor made formal. -/
+/-- **Пол структурного смещения (односторонний провал усечения)**: если
+ядро ЗАПЕРТО в подмножестве S (переходы в состояния вне S имеют
+нулевую вероятность — режим replay / сжатия памяти опыта),
+то любое его стационарное распределение несёт НУЛЕВУЮ массу вне S. Значит,
+цель π с π(y₀) > 0 для некоторого y₀ ∉ S не стационарна для
+запертого ядра: одностороннее усечение необратимо смещает сэмплер с
+истинной цели. Это формализованный пол смещения усечения из статьи. -/
 theorem truncation_bias (K : Seq → Seq → ℝ) (pi : Seq → ℝ) (S : Set Seq)
     (hconf : ∀ x y, y ∉ S → K x y = 0)
     (hstat : ∀ y, ∑ x, pi x * K x y = pi y)
@@ -332,7 +332,7 @@ theorem truncation_bias (K : Seq → Seq → ℝ) (pi : Seq → ℝ) (S : Set Se
   rw [h0] at h
   linarith
 
-/-! ## 5. Doeblin mixing -/
+/-! ## 5. Перемешивание Дёблина -/
 
 /- TV: канонический Prelude.tvDef. -/
 
@@ -341,8 +341,8 @@ set_option linter.unusedDecidableInType false in
 theorem tvDist_nonneg (mu pi : Seq → ℝ) : 0 ≤ Hagi.Prelude.tvDef mu pi :=
   div_nonneg (Finset.sum_nonneg fun y _ => abs_nonneg _) (by norm_num)
 
-/-- |a − b| = a + b − 2·min(a,b) — the L¹ identity behind the coupling
-bound. -/
+/-- |a − b| = a + b − 2·min(a,b) — тождество L¹ в основе
+оценки связи (coupling). -/
 theorem abs_sub_eq_add_sub_two_min (a b : ℝ) :
     |a - b| = a + b - 2 * min a b := by
   rcases le_total a b with h | h
@@ -351,11 +351,11 @@ theorem abs_sub_eq_add_sub_two_min (a b : ℝ) :
   · rw [abs_of_nonneg (by linarith : 0 ≤ a - b), min_eq_right h]
     ring
 
-/-- One kernel step applied to a mass vector: (μK)(y) = Σ_x μ(x)·K(x,y). -/
+/-- Один шаг ядра, применённый к вектору массы: (μK)(y) = Σ_x μ(x)·K(x,y). -/
 def vecMul (mu : Seq → ℝ) (K : Seq → Seq → ℝ) : Seq → ℝ :=
   fun y => ∑ x, mu x * K x y
 
-/-- The n-step chain μKⁿ, by iterating the one-step pushforward. -/
+/-- n-шаговая цепь μKⁿ итерированием одношагового прямого образа. -/
 def chainAt (mu : Seq → ℝ) (K : Seq → Seq → ℝ) : ℕ → Seq → ℝ
   | 0 => mu
   | n + 1 => vecMul (chainAt mu K n) K
@@ -383,7 +383,7 @@ theorem vecMul_nonneg (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq →
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- The Doeblin floor is at most 1/|Seq|: the row sums force it. -/
+/-- Пол Дёблина не превосходит 1/|Seq|: этого требуют суммы по строкам. -/
 theorem ppt_card_eps_le_one (K : Seq → Seq → ℝ) (hK : pptKernel K)
     (eps : ℝ) (heps : ∀ x y, eps ≤ K x y) :
     (Fintype.card Seq : ℝ) * eps ≤ 1 := by
@@ -397,14 +397,14 @@ theorem ppt_card_eps_le_one (K : Seq → Seq → ℝ) (hK : pptKernel K)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The one-step Doeblin contraction**: with every kernel entry ≥ ε and
-π stationary, TV(μK, π) ≤ (1 − |Seq|·ε)·TV(μ, π). The sharp constant is
-1 − |Seq|·ε ≥ 1 − ε (`ppt_card_eps_le_one`); the textbook "1 − ε" is the
-weaker corollary `pptMixing_doeblin`. Elementary, coupling-free proof:
-split the signed difference μ − π into its positive part (on A) and
-negative part (on B); each pushed through the kernel stays ≥ ε·δ
-pointwise (δ = TV(μ,π) = Σ_A(μ−π)); the identity
-|P − Q| = P + Q − 2·min(P,Q) then shrinks the total mass 2δ by
+/-- **Одношаговое сжатие Дёблина**: если каждый элемент ядра ≥ ε и
+π стационарна, то TV(μK, π) ≤ (1 − |Seq|·ε)·TV(μ, π). Точная константа —
+1 − |Seq|·ε ≥ 1 − ε (`ppt_card_eps_le_one`); учебниковое «1 − ε» — более
+слабое следствие `pptMixing_doeblin`. Элементарное доказательство без связи:
+разбить знакопеременную разность μ − π на положительную часть (на A) и
+отрицательную часть (на B); каждая, пропущенная через ядро, остаётся ≥ ε·δ
+поточечно (δ = TV(μ,π) = Σ_A(μ−π)); тождество
+|P − Q| = P + Q − 2·min(P,Q) затем сжимает полную массу 2δ на
 2·|Seq|·ε·δ. -/
 theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
     (eps : ℝ) (heps : ∀ x y, eps ≤ K x y)
@@ -549,10 +549,10 @@ theorem chainAt_isProb (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq �
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Geometric mixing under the Doeblin floor** (sharp constant):
-TV(μKⁿ, π) ≤ (1 − |Seq|·ε)ⁿ · TV(μ, π), for ANY start μ, when every
-kernel entry is ≥ ε and π is stationary. Induction on n with the
-one-step contraction `ppt_tvContraction`. -/
+/-- **Геометрическое перемешивание при поле Дёблина** (точная константа):
+TV(μKⁿ, π) ≤ (1 − |Seq|·ε)ⁿ · TV(μ, π) для любого старта μ, если каждый
+элемент ядра ≥ ε и π стационарна. Индукция по n с одношаговым сжатием
+`ppt_tvContraction`. -/
 theorem pptMixing (K : Seq → Seq → ℝ) (hK : pptKernel K)
     (eps : ℝ) (heps : ∀ x y, eps ≤ K x y)
     (mu pi : Seq → ℝ)
@@ -593,10 +593,10 @@ theorem tvDist_le_one (mu pi : Seq → ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Geometric mixing under the Doeblin floor** (paper-style constant):
-if every kernel entry is ≥ ε and π is stationary, then ANY start μ
-satisfies TV(μKⁿ, π) ≤ (1 − ε)ⁿ. The sharp bound is the |Seq|·ε version
-(`pptMixing`); since |Seq| ≥ 1, 1 − |Seq|·ε ≤ 1 − ε, and TV(μ, π) ≤ 1. -/
+/-- **Геометрическое перемешивание при поле Дёблина** (константа в стиле статьи):
+если каждый элемент ядра ≥ ε и π стационарна, то ЛЮБОЙ старт μ
+удовлетворяет TV(μKⁿ, π) ≤ (1 − ε)ⁿ. Точная оценка — версия |Seq|·ε
+(`pptMixing`); так как |Seq| ≥ 1, 1 − |Seq|·ε ≤ 1 − ε и TV(μ, π) ≤ 1. -/
 theorem pptMixing_doeblin (K : Seq → Seq → ℝ) (hK : pptKernel K)
     (eps : ℝ) (heps0 : 0 ≤ eps) (heps : ∀ x y, eps ≤ K x y)
     (mu pi : Seq → ℝ)
@@ -629,26 +629,26 @@ theorem pptMixing_doeblin (K : Seq → Seq → ℝ) (hK : pptKernel K)
         mul_le_mul_of_nonneg_left htv (pow_nonneg hnn n)
     _ = (1 - eps) ^ n := mul_one _
 
-/-! ## 6. Discovery gain: the good set under the stationary power target -/
+/-! ## 6. Выигрыш обнаружения: хорошее множество при стационарной степенной цели -/
 
 section Discovery
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 variable (nu : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure nu]
 
-/-- The good set: sequences whose measured candidate value V clears the
-threshold γ (V is an h_emp_ input — the measured value oracle). -/
+/-- Хорошее множество: последовательности, у которых измеренное значение
+кандидата V не ниже порога γ (V — вход h_emp_, оракул измеренного значения). -/
 noncomputable def goodSet (V : Seq → ℝ) (gamma : ℝ) : Finset Seq :=
   Finset.univ.filter fun x => gamma ≤ V x
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **Discovery probability at stationarity**: if the sampler draws
-`sample` from the power target π (h_emp_dist: point masses match π;
-h_emp_meas: measurability; h_emp_single: singletons measurable on the
-sequence space), then the probability of drawing a γ-good candidate is
-EXACTLY the stationary mass of the good set — a chain started AT
-stationarity samples the good set at its stationary weight. -/
+/-- **Вероятность обнаружения в стационарности**: если сэмплер извлекает
+`sample` из степенной цели π (h_emp_dist: точечные массы совпадают с π;
+h_emp_meas: измеримость; h_emp_single: одноточечные множества измеримы на
+пространстве последовательностей), то вероятность извлечь γ-хорошего
+кандидата РОВНО равна стационарной массе хорошего множества — цепь,
+стартовавшая В стационарности, сэмплирует хорошее множество с её стационарным весом. -/
 theorem discovery_prob_stationary (V : Seq → ℝ) (gamma : ℝ)
     (pi : Seq → ℝ) (sample : Ω → Seq)
     (h_emp_fiber : ∀ x : Seq, MeasurableSet {ω | sample ω = x})
@@ -692,9 +692,9 @@ theorem discovery_prob_stationary (V : Seq → ℝ) (gamma : ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The stationary-mass floor**: if the good set carries stationary
-mass ≥ p, then a chain sampled at stationarity finds a γ-good candidate
-with probability ≥ p. -/
+/-- **Оценка стационарной массы**: если хорошее множество несёт
+стационарную массу ≥ p, то цепь, сэмплированная в стационарности, находит
+γ-хорошего кандидата с вероятностью ≥ p. -/
 theorem discovery_prob_lower (V : Seq → ℝ) (gamma : ℝ)
     (pi : Seq → ℝ) (sample : Ω → Seq) (p : ℝ)
     (h_emp_fiber : ∀ x : Seq, MeasurableSet {ω | sample ω = x})
@@ -707,10 +707,10 @@ theorem discovery_prob_lower (V : Seq → ℝ) (gamma : ℝ)
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The γ-floor on stationary expected value**: with nonnegative
-measured values, the stationary expectation of V is at least γ times the
-discovery probability — the discovery gain is exactly the good-set mass
-scaled by the threshold. -/
+/-- **Пол γ для стационарного ожидания**: при неотрицательных
+измеренных значениях стационарное ожидание V не меньше γ, умноженного на
+вероятность обнаружения — выигрыш обнаружения в точности равен массе хорошего
+множества, умноженной на порог. -/
 theorem stationary_value_ge (V : Seq → ℝ) (gamma : ℝ) (pi : Seq → ℝ)
     (hV : ∀ x, 0 ≤ V x) (hpinn : ∀ x, 0 ≤ pi x)
     (_hmu : ∑ x, pi x = 1) :
@@ -738,41 +738,41 @@ theorem stationary_value_ge (V : Seq → ℝ) (gamma : ℝ) (pi : Seq → ℝ)
 
 end Discovery
 
-/-! ## 7. The composite success indicator -/
+/-! ## 7. Составной индикатор успеха -/
 
 section Success
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 variable (nu : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure nu]
 
-/-- **The composite PPT success event**: S_t = 1 iff the PPT sample is
-γ-good AND the verifier accepts AND the budget is respected. The
-verifier/budget events enter as named event sets (honest boundary: no
-verifier theory exists yet — same gap as `GrowthState.verifier`). -/
+/-- **Составное событие успеха PPT**: S_t = 1 тогда и только тогда, когда
+выборка PPT γ-хорошая, верификатор принимает и бюджет соблюдён. События
+верификатора/бюджета входят как именованные множества событий (честная
+граница: теории верификатора пока нет — тот же пробел, что `GrowthState.verifier`). -/
 def pptSuccess (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
     (verOK budOK : Set Ω) : Set Ω :=
   {ω | gamma ≤ V (sample ω)} ∩ (verOK ∩ budOK)
 
-/-- The verifier-rejects-good event: the sample was good but the
-verifier failed it (false negative of the verification stage). -/
+/-- Событие «верификатор отклоняет хорошее»: выборка хорошая, но
+верификатор её не пропустил (ложное отрицание стадии проверки). -/
 def pptRejectGood (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
     (verOK : Set Ω) : Set Ω :=
   {ω | gamma ≤ V (sample ω)} ∩ verOKᶜ
 
-/-- The budget-overrun event: the sample was good and verified, but the
-budget cap was exceeded. -/
+/-- Событие превышения бюджета: выборка хорошая и проверенная, но лимит
+бюджета превышен. -/
 def pptOverrun (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
     (budOK : Set Ω) : Set Ω :=
   {ω | gamma ≤ V (sample ω)} ∩ budOKᶜ
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The union-bound decomposition of the composite success**: the
-discovery (good-sample) event is contained in the union of the success
-event, the verifier-rejects-good event and the budget-overrun event —
-hence Pr[good] ≤ Pr[S=1] + Pr[reject-good] + Pr[overrun]. Honest and
-explicit: every way a good sample fails to become a success is one of
-the two named failure channels. -/
+/-- **Разложение составного успеха оценкой объединения**: событие
+обнаружения (хорошей выборки) содержится в объединении события успеха,
+события «верификатор отклоняет хорошее» и события превышения бюджета —
+отсюда Pr[good] ≤ Pr[S=1] + Pr[reject-good] + Pr[overrun]. Честно и
+явно: каждый способ, которым хорошая выборка не становится успехом, —
+один из двух именованных каналов провала. -/
 theorem pptSuccess_union_bound (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
     (verOK budOK : Set Ω) :
     nu.real {ω | gamma ≤ V (sample ω)}
@@ -812,10 +812,10 @@ theorem pptSuccess_union_bound (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → 
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The union-bound lower bound on composite success** (the honest
-composite form): if the good set carries stationary mass ≥ p, then
-Pr[S_t = 1] ≥ p − Pr[verifier rejects a good sample]
-− Pr[budget overrun on a good sample]. -/
+/-- **Оценка снизу составного успеха через оценку объединения** (честная
+составная форма): если хорошее множество несёт стационарную массу ≥ p, то
+Pr[S_t = 1] ≥ p − Pr[верификатор отклоняет хорошую выборку]
+− Pr[превышение бюджета на хорошей выборке]. -/
 theorem pptSuccess_lower (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
     (verOK budOK : Set Ω) (p : ℝ)
     (hmass : p ≤ nu.real {ω | gamma ≤ V (sample ω)}) :

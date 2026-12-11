@@ -9,43 +9,43 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Certified early-exit depth routing (mixture-of-depths)
+# Сертифицированная маршрутизация глубины с ранним выходом (mixture-of-depths)
 
-The rank-1 track (mixture-of-depths):
-per-token depth routing with a certified early-exit error bound —
-what the mixture-of-depths idea buys once the backbone certificate
-is on the stack (`Hagi.Model.BackboneTransfer`).
+Трек ранга 1 (mixture-of-depths):
+поточечная маршрутизация глубины с сертифицированной оценкой ошибки
+раннего выхода — то, что даёт идея mixture-of-depths, когда сертификат
+хребта уже есть в стеке (`Hagi.Model.BackboneTransfer`).
 
-The exit model: `G` is the full residual stack `resStack`, and
-`G_k` runs only the FIRST k blocks, then identity (the rest
-skipped). The leak theorem `resStack_leak_le` bounds the
-UPDATE-path deviation `‖G(x+dx) − Gx − dx‖` — it does NOT bound
-the skip distance `‖G x − G_k x‖`, and this module does not
-misapply it. The honest skip composition is the premise-form the
-ranking anticipated: with every tail block's residual branch
-globally bounded `‖res z‖ ≤ bᵢ` (a PREMISE, no claim any trained
-net satisfies it), the exit error obeys the tail-leak sum
-`Σᵢ bᵢ·∏_{j>i}(1+μⱼ)` (`exitLeak`, recursive, plus the explicit
-`exitLeak_eq_sum`). The μ weights enter through `stackGain` of the
-blocks strictly after each position — the multiplicative
-pattern as an amplification weight, with NO Lipschitz premise
-needed for the skip distance itself.
+Модель выхода: `G` — полный резидуальный стек `resStack`, а
+`G_k` выполняет только ПЕРВЫЕ k блоков, затем тождественный оператор (остаток
+пропускается). Теорема об утечке `resStack_leak_le` оценивает
+отклонение пути UPDATE `‖G(x+dx) − Gx − dx‖` — она НЕ оценивает
+расстояние пропуска `‖G x − G_k x‖`, и этот модуль её неправильно
+не применяет. Честная композиция пропуска — это форма посылки, которую
+предвидел рейтинг: при глобально ограниченной остаточной ветви каждого
+хвостового блока `‖res z‖ ≤ bᵢ` (ПОСЫЛКА, без утверждения, что хоть
+одна обученная сеть её удовлетворяет) ошибка выхода подчиняется сумме
+хвостовой утечки `Σᵢ bᵢ·∏_{j>i}(1+μⱼ)` (`exitLeak`, рекурсивно, плюс явный
+`exitLeak_eq_sum`). Веса μ входят через `stackGain` блоков
+строго после каждой позиции — мультипликативный
+шаблон как вес усиления, причём для расстояния пропуска
+посылка Липшица НЕ нужна.
 
-The certificate is two-sided per token (`early_exit_certificate`):
-IF a (premise, arbitrary — no optimality claim) depth router fires
-at `k = route x`, THEN the token's exit-head output deviates from
-the full-stack head output by at most `Lh · exitLeak (drop k)`
-(head Lipschitz composed) AND its executed work is the
-prefix share of the exact work ledger `early_exit_work` (per-block
-counts in the entry-read model, `denseMatVecWork` the cited
-form). A depth router for WHO exits is the sleeping-router
-pattern (namespace `Hagi.Learning.SleepingRouter` in
-`Hagi.Learning.SoftRouterMix`); connected by citation
-only, no integration claimed.
+Сертификат двусторонний на токен (`early_exit_certificate`):
+ЕСЛИ (посылка, произвольный — оптимальность не заявляется) роутер глубины
+срабатывает в `k = route x`, ТО выход выходной головы токена отклоняется
+от выхода головы полного стека не более чем на `Lh · exitLeak (drop k)`
+(Липшиц головы скомпонован) И его выполненная работа — это
+доля префикса в точной книге работ `early_exit_work` (счётчики на блок
+в модели чтения входов, `denseMatVecWork` — цитируемая форма). Роутер
+глубины для ТОГО, КТО выходит, — это шаблон спящего роутера (namespace
+`Hagi.Learning.SleepingRouter` в
+`Hagi.Learning.SoftRouterMix`); связь только по ссылке,
+интеграция не заявляется.
 
-Honest scope: the exit RULE's optimality is NOT claimed; batch-level
-load balancing is NOT claimed; the b-premises are global bounds
-(strong); all numbers live in the numeric `Anchor` lemmas only.
+Честная область действия: оптимальность ПРАВИЛА выхода НЕ заявляется;
+балансировка нагрузки на уровне батча НЕ заявляется; посылки b — глобальные
+оценки (сильные); все числа живут только в числовых леммах `Anchor`.
 -/
 
 namespace Hagi.Contracts.DepthExitCert
@@ -54,38 +54,38 @@ open Hagi.Model.Residual Hagi.Model.BackboneTransfer
 
 variable {X : Type*} [NormedAddCommGroup X]
 
-/-- A depth-routed residual block: the residual branch `res`, its
-damping `mu` (`μᵢ`), the global residual-magnitude bound
-`bres` (`‖res z‖ ≤ bres` for every z), and the per-block work count
-`work` (entry-read model). -/
+/-- Резидуальный блок с маршрутизацией по глубине: остаточная ветвь `res`, её
+демпфирование `mu` (`μᵢ`), глобальная оценка величины остатка
+`bres` (`‖res z‖ ≤ bres` для каждого z) и счётчик работы на блок
+`work` (модель чтения входов). -/
 structure DepthBlock (X : Type*) [NormedAddCommGroup X] where
-  /-- The residual branch of the block. -/
+  /-- Остаточная ветвь блока. -/
   res : X → X
-  /-- The block damping `μᵢ`. -/
+  /-- Демпфирование блока `μᵢ`. -/
   mu : NNReal
-  /-- The global residual-magnitude premise bound `bᵢ`. -/
+  /-- Глобальная посылка-оценка величины остатка `bᵢ`. -/
   bres : NNReal
-  /-- The per-block work count `Wᵢ` (count model). -/
+  /-- Счётчик работы на блок `Wᵢ` (модель счёта). -/
   work : ℕ
 
 def toBlocks (blocks : List (DepthBlock X)) : List ((X → X) × NNReal) :=
   blocks.map fun d => (d.res, d.mu)
 
-/-- The per-layer exit-leak weight: `bᵢ·∏_{j>i}(1+μⱼ)` (recursive
-form; `exitLeak_eq_sum` is the explicit Σ form). -/
+/-- Вес утечки выхода на слой: `bᵢ·∏_{j>i}(1+μⱼ)` (рекурсивная
+форма; `exitLeak_eq_sum` — явная форма Σ). -/
 def exitLeak : List (DepthBlock X) → ℝ
   | [] => 0
   | d :: bs => d.bres * (stackGain (toBlocks bs) : ℝ) + exitLeak bs
 
-/-- The gains of the blocks strictly AFTER each position: the
-`∏_{j>i}(1+μⱼ)` weights of the exit-leak sum. -/
+/-- Усиления блоков строго ПОСЛЕ каждой позиции: веса
+`∏_{j>i}(1+μⱼ)` суммы утечки выхода. -/
 def afterGain : List (DepthBlock X) → List ℝ
   | [] => []
   | _d :: bs => (stackGain (toBlocks bs) : ℝ) :: afterGain bs
 
-/-- The Σ form: `exitLeak = Σᵢ bᵢ·∏_{j>i}(1+μⱼ)` — each block's
-residual-magnitude premise weighted by the stack gain of the
-blocks strictly after it. -/
+/-- Форма Σ: `exitLeak = Σᵢ bᵢ·∏_{j>i}(1+μⱼ)` — посылка о величине
+остатка каждого блока, взвешенная усилением стека
+блоков строго после него. -/
 theorem exitLeak_eq_sum (blocks : List (DepthBlock X)) :
     exitLeak blocks
       = ((blocks.zip (afterGain blocks)).map
@@ -97,16 +97,16 @@ theorem exitLeak_eq_sum (blocks : List (DepthBlock X)) :
         List.sum_cons]
       rw [ih]
 
-/-- foldl append identity: a stack splits into prefix ++ tail. -/
+/-- foldl с append и identity: стек расщепляется в prefix ++ tail. -/
 theorem resStack_append (l1 l2 : List ((X → X) × NNReal)) (x : X) :
     resStack (l1 ++ l2) x = resStack l2 (resStack l1 x) := by
   simp [resStack, List.foldl_append]
 
-/-- THE SKIP BOUND: the distance between running the tail stack and
-skipping it (identity), at ANY input y, is at most `exitLeak tail` —
-only the residual-magnitude premises enter (the μ weights come in
-through `stackGain` of the later blocks; NO Lipschitz premise is
-needed for the skip distance itself). -/
+/-- ОЦЕНКА ПРОПУСКА: расстояние между прогоном хвостового стека и его
+пропуском (тождественный оператор) в ЛЮБОЙ входной точке y не превосходит
+`exitLeak tail` — входят только посылки о величине остатка (веса μ приходят
+через `stackGain` позднейших блоков; для самого расстояния пропуска посылка
+Липшица НЕ нужна). -/
 theorem resStack_skip_le (blocks : List (DepthBlock X))
     (hb : ∀ d ∈ blocks, ∀ z : X, ‖d.res z‖ ≤ (d.bres : ℝ)) (y : X) :
     ‖resStack (toBlocks blocks) y - y‖ ≤ exitLeak blocks := by
@@ -139,10 +139,10 @@ theorem resStack_skip_le (blocks : List (DepthBlock X))
       _ ≤ d.bres * (stackGain (toBlocks bs) : ℝ)
               + exitLeak bs := by linarith
 
-/-- MAIN 1 (error side): exiting the stack at depth `k` (first k
-blocks, then identity) perturbs the pre-head state by at most the
-tail `exitLeak` — the early-exit error bound. Valid for EVERY k
-(over-deep exit: tail empty, bound zero). -/
+/-- ГЛАВНЫЙ РЕЗУЛЬТАТ 1 (ошибка): выход из стека на глубине `k` (первые k
+блоков, затем тождественный оператор) возмущает состояние до головы не более чем
+на хвостовую `exitLeak` — оценка ошибки раннего выхода. Верно для ЛЮБОГО k
+(выход за пределы глубины: хвост пуст, оценка нулевая). -/
 theorem early_exit_error (blocks : List (DepthBlock X)) (k : ℕ)
     (hb : ∀ d ∈ blocks, ∀ z : X, ‖d.res z‖ ≤ (d.bres : ℝ)) (x : X) :
     ‖resStack (toBlocks blocks) x - resStack (toBlocks (blocks.take k)) x‖
@@ -155,10 +155,10 @@ theorem early_exit_error (blocks : List (DepthBlock X)) (k : ℕ)
   rw [hsplit, resStack_append]
   exact resStack_skip_le _ hbdrop _
 
-/-- MAIN 2 (head-composed bound): the exit head applied at depth k
-vs the same head at the full output differs by at most `Lh` times
-the tail `exitLeak` (transfer style: head Lipschitz composes
-through the skip distance). -/
+/-- ГЛАВНЫЙ РЕЗУЛЬТАТ 2 (оценка с композицией головы): выходная голова,
+применённая на глубине k, отличается от той же головы на полном выходе не
+более чем на `Lh` умножить на хвостовую `exitLeak` (стиль переноса: Липшиц
+головы компонуется через расстояние пропуска). -/
 theorem early_exit_error_bound (blocks : List (DepthBlock X)) (k : ℕ)
     (hb : ∀ d ∈ blocks, ∀ z : X, ‖d.res z‖ ≤ (d.bres : ℝ)) (x : X)
     {head : X → X} {Lh : NNReal} (hLh : LipschitzWith Lh head) :
@@ -179,24 +179,24 @@ theorem early_exit_error_bound (blocks : List (DepthBlock X)) (k : ℕ)
     _ ≤ Lh * exitLeak (blocks.drop k) :=
         mul_le_mul_of_nonneg_left h2 (NNReal.coe_nonneg Lh)
 
-/-- The per-block work sum (count model per layer). -/
+/-- Сумма работы по блокам (модель счёта на слой). -/
 def blockWork (blocks : List (DepthBlock X)) : ℕ :=
   (blocks.map DepthBlock.work).sum
 
-/-- MAIN 3 (work side): the exact ledger split — the work of
-exiting at k plus the skipped tail work equals the full work
-(hence the exited work never exceeds the full work). -/
+/-- ГЛАВНЫЙ РЕЗУЛЬТАТ 3 (работа): точное разбиение книги — работа выхода
+на k плюс работа пропущенного хвоста равна полной работе
+(значит, выполненная при выходе работа никогда не превосходит полной). -/
 theorem early_exit_work (blocks : List (DepthBlock X)) (k : ℕ) :
     blockWork (blocks.take k) + blockWork (blocks.drop k)
       = blockWork blocks := by
   simp only [blockWork, ← List.map_append, ← List.sum_append,
     List.take_append_drop]
 
-/-- MAIN 4 (the two-sided per-token certificate): IF the
-(arbitrary, premise) depth router fires at `k = route x`, THEN the
-token's head-output error is at most `Lh · exitLeak tail` AND its
-executed work is at most the full work — one certificate, both
-books. The exit RULE itself is a premise: no optimality claim. -/
+/-- ГЛАВНЫЙ РЕЗУЛЬТАТ 4 (двусторонний сертификат на токен): ЕСЛИ
+(произвольный, посылка) роутер глубины срабатывает при `k = route x`, ТО
+ошибка выхода токена через голову не превосходит `Lh · exitLeak tail` И его
+выполненная работа не превосходит полной работы — один сертификат, обе
+книги. Само ПРАВИЛО выхода — посылка: оптимальность не заявляется. -/
 theorem early_exit_certificate (blocks : List (DepthBlock X))
     {head : X → X} {Lh : NNReal}
     (route : X → ℕ) (hLh : LipschitzWith Lh head)
@@ -209,7 +209,7 @@ theorem early_exit_certificate (blocks : List (DepthBlock X))
   have h := early_exit_work blocks (route x)
   omega
 
-/-! ## Numeric anchors (two-layer tail) -/
+/-! ## Числовые якоря (двухслойный хвост) -/
 
 /-- **Ранний выход сохраняет argmax при зазоре (OmniHAGI v2 DepthExitCert).** Если
 логиты раннего и полного выхода отличаются не более чем на `ε` в sup-норме
@@ -238,15 +238,15 @@ private noncomputable def d1 : DepthBlock X :=
 private noncomputable def d2 : DepthBlock X :=
   ⟨fun _ => 0, 3 / 10, 1 / 2, 1000⟩
 
-/-- The anchor exit-leak arithmetic: b·(1+μ₂) + b with μ = 1/5,
-3/10 and b = 1/2 gives 23/20 — the tail bound with per-layer
-residual magnitudes. -/
+/-- Якорная арифметика утечки выхода: b·(1+μ₂) + b при μ = 1/5,
+3/10 и b = 1/2 даёт 23/20 — хвостовая оценка с величинами остатка
+по слоям. -/
 theorem anchor_exitLeak :
     exitLeak [(d1 : DepthBlock X), d2] = 23 / 20 := by
   norm_num [exitLeak, toBlocks, stackGain, d1, d2]
 
-/-- The anchor work ledger: exiting after the first of two blocks
-executes 1000 of the full 2000 work units (the tail 1000 skipped). -/
+/-- Якорная книга работ: выход после первого из двух блоков
+выполняет 1000 из полных 2000 единиц работы (хвостовые 1000 пропущены). -/
 theorem anchor_work :
     blockWork [(d1 : DepthBlock X), d2]
       - blockWork (List.take 1 [(d1 : DepthBlock X), d2]) = 1000 := by

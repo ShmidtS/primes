@@ -6,14 +6,14 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.FiniteLogScore
 
 /-!
-Finite fixed-observation variational expectation-maximization.
+Конечный вариационный expectation-maximization с фиксированными наблюдениями.
 
-The expected complete cross-entropy minus entropy decomposes into
-negative log observation evidence and KL divergence to the finite
-posterior. With the exact old posterior and explicit support transport,
-an improving M-step also nondecreases actual observation evidence.
-The finite selector minimizes only expected complete cross-entropy
-within the supplied candidate family.
+Ожидаемая полная перекрёстная энтропия минус энтропия разлагается в
+отрицательный логарифм свидетельства наблюдений и KL-расхождение с конечным
+апостериорным распределением. С точным старым апостериорным распределением и явным
+переносом носителя улучшающий M-шаг также не уменьшает фактическое свидетельство наблюдений.
+Конечный селектор минимизирует только ожидаемую полную перекрёстную энтропию
+внутри заданного семейства кандидатов.
 -/
 
 
@@ -104,7 +104,7 @@ private theorem ceDef_jointMass_eq {X Y : Type} [Fintype X]
   rw [hsum]
   ring
 
-/-- Support inclusion gives nonnegative real KL divergence between finite PMFs. -/
+/-- Включение носителей даёт неотрицательное вещественное KL-расхождение конечных PMF. -/
 theorem fromPMF_kl_nonneg {X : Type} [Fintype X]
     (p q : PMF X) (hpq : p.support ⊆ q.support) :
     0 ≤ klDef (fromPMF p) (fromPMF q) := by
@@ -114,7 +114,7 @@ theorem fromPMF_kl_nonneg {X : Type} [Fintype X]
     (fun _ => ENNReal.toReal_nonneg) (fun _ => ENNReal.toReal_nonneg)
     (fromPMF_sum p) (fromPMF_sum q) (fromPMF_pos_map p q hpq)
 
-/-- Support-aware KL divergence is zero exactly when two finite PMFs agree. -/
+/-- KL-расхождение с учётом носителей нулевое ровно когда два конечных PMF совпадают. -/
 theorem fromPMF_kl_eq_zero_iff {X : Type} [Fintype X]
     (p q : PMF X) (hpq : p.support ⊆ q.support) :
     klDef (fromPMF p) (fromPMF q) = 0 ↔ q = p := by

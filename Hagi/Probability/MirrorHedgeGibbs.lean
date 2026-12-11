@@ -366,11 +366,11 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
       _ = eps := mul_div_cancel₀ eps (by
             exact ne_of_gt hcpos)
 
-/-- Standalone mean-excess certificate in P-form:
-⟨E⟩_{p_T} - E* <= Δ(n−1)e^{−δ/T} (`gibbs_expected_energy_bound` repackaged with
-normalized Gibbs weights).  Combined with var_le_delta_excess
-it yields the variance gate directly from the excess
-certificate (no exponential indentation). -/
+/-- Автономный сертификат среднего избытка в P-форме:
+⟨E⟩_{p_T} - E* <= Δ(n−1)e^{−δ/T} (`gibbs_expected_energy_bound` в упаковке с
+нормированными весами Гиббса). Вместе с var_le_delta_excess
+даёт гейт по дисперсии напрямую из сертификата избытка
+(без экспоненциального отступа). -/
 theorem gibbs_excess_mean_bound {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (E : V → ℝ) (δ T : ℝ) (hδ : 0 < δ) (hT : 0 < T)
     (vstar : V) (Δ : ℝ)

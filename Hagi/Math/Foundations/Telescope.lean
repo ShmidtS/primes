@@ -54,7 +54,7 @@ theorem telescope_sub_sum {f c : ℕ → ℝ} {T : ℕ}
       rw [hstep, Finset.sum_range_succ]
       linarith
 
-/-- If `E (t+1) ≤ E t − eps` for all `t < k`, then
+/-- Если `E (t+1) ≤ E t − eps` при всех `t < k`, то
 `E k ≤ E 0 − k * eps`. -/
 theorem lyapunov_telescope_fin {E : ℕ → ℝ} (eps : ℝ)
     (hstep : ∀ t < k, E (t+1) ≤ E t - eps) :
@@ -111,8 +111,8 @@ theorem telescope_sum_floor_le {f c : ℕ → ℝ} {T : ℕ} (lo : ℝ)
   have h' := telescope_le_sub h
   linarith
 
-/-- If `Emin ≤ E t` for all `t ≤ k`, `E (t+1) ≤ E t − eps`
-for all `t < k`, and `0 < eps`, then
+/-- Если `Emin ≤ E t` при всех `t ≤ k`, `E (t+1) ≤ E t − eps`
+при всех `t < k` и `0 < eps`, то
 `k ≤ (E 0 − Emin) / eps`. -/
 theorem lyapunov_termination_fin {E : ℕ → ℝ} (Emin eps : ℝ) (k : ℕ)
     (hE : ∀ t ≤ k, Emin ≤ E t) (hstep : ∀ t < k, E (t+1) ≤ E t - eps)

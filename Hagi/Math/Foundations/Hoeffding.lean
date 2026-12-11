@@ -17,17 +17,17 @@ open Finset Real
 
 namespace Hagi.Foundations
 
-/-! ## Pillar 0: the scalar (b−a)²/8 kernel -/
+/-! ## Столп 0: скалярное ядро (b−a)²/8 -/
 
-/-- The denominator of the two-point Bernoulli MGF. -/
+/-- Знаменатель двухточечной MGF Бернулли. -/
 private noncomputable def bernDenom (θ : ℝ) : ℝ → ℝ :=
   fun t => 1 - θ + θ * Real.exp t
 
-/-- The tilted Bernoulli weight ρ(t) = θeᵗ/(1−θ+θeᵗ). -/
+/-- Наклонённый вес Бернулли ρ(t) = θeᵗ/(1−θ+θeᵗ). -/
 private noncomputable def bernRho (θ : ℝ) : ℝ → ℝ :=
   fun t => θ * Real.exp t / bernDenom θ t
 
-/-- The Hoeffding surplus F(t) = θt + t²/8 − log(1−θ+θeᵗ). -/
+/-- Избыток Хёфдинга F(t) = θt + t²/8 − log(1−θ+θeᵗ). -/
 private noncomputable def bernF (θ : ℝ) : ℝ → ℝ :=
   fun t => θ * t + t ^ 2 / 8 - Real.log (bernDenom θ t)
 
@@ -216,10 +216,10 @@ private theorem bernF_nonneg {θ : ℝ} (h0 : 0 < θ) (h1 : θ < 1) :
     have hF0 := bernF_zero h0 h1
     linarith
 
-/-- The Bernoulli MGF step: for `θ ∈ [0,1]` and any `s`,
+/-- Шаг MGF Бернулли: для `θ ∈ [0,1]` и любого `s`
 `1 - θ + θ * exp s ≤ exp (θ * s + s ^ 2 / 8)`. Route: the
-surplus `F(s) = θs + s²/8 − log(1−θ+θeˢ)` lies above its
-tangent at 0 (slope monotone by `ρ(1−ρ) ≤ 1/4`). -/
+избыток `F(s) = θs + s²/8 − log(1−θ+θeˢ)` лежит не ниже своей
+касательной в 0 (наклон монотонен благодаря `ρ(1−ρ) ≤ 1/4`). -/
 theorem bern_mgf_bound (θ s : ℝ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
     1 - θ + θ * Real.exp s ≤ Real.exp (θ * s + s ^ 2 / 8) := by
   rcases eq_or_lt_of_le hθ0 with rfl | h0
@@ -248,11 +248,11 @@ theorem bern_mgf_bound (θ s : ℝ) (hθ0 : 0 ≤ θ) (hθ1 : θ ≤ 1) :
     rw [h1]
     exact h2
 
-/-! ## Pillar 1: Hoeffding's lemma, finite form -/
+/-! ## Столп 1: лемма Хёфдинга, конечная форма -/
 
-/-- **Hoeffding's lemma, finite form (explicit endpoints)**: for a
-probability vector `q` on V and logits `h` with `a ≤ h ≤ b`,
-`log E_q[e^h] ≤ E_q[h] + (b−a)²/8` — the sharp constant. -/
+/-- **Лемма Хёфдинга, конечная форма (явные концы)**: для вектора
+вероятностей `q` на V и логитов `h` с `a ≤ h ≤ b`
+`log E_q[e^h] ≤ E_q[h] + (b−a)²/8` — точная константа. -/
 theorem mgf_hoeffding_ab {V : Type} [Fintype V] [Nonempty V]
     (q h : V → ℝ) (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (a b : ℝ) (hlo : ∀ v, a ≤ h v) (hhi : ∀ v, h v ≤ b) :
@@ -379,10 +379,10 @@ theorem mgf_hoeffding_ab {V : Type} [Fintype V] [Nonempty V]
     linarith
 
 
-/-! ## Pillar 1b: the range form -/
+/-! ## Столп 1b: форма диапазона -/
 
-/-- **Hoeffding's lemma, range form**: with D dominating the
-pairwise range of `h`, `log E_q[e^h] ≤ E_q[h] + D²/8`. -/
+/-- **Лемма Хёфдинга, форма диапазона**: если D доминирует попарный
+диапазон `h`, то `log E_q[e^h] ≤ E_q[h] + D²/8`. -/
 theorem mgf_hoeffding {V : Type} [Fintype V] [Nonempty V]
     (q h : V → ℝ) (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (D : ℝ) (hD : ∀ u v, h u - h v ≤ D) :

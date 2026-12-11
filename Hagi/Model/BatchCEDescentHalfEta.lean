@@ -5,7 +5,7 @@ import Hagi.Model.BatchCEDescent
 /-!
 # BatchCEDescentHalfEta
 
-Half-margin window family: `batchDirectionHalfEta`, quadratic-margin maximization, and half-next-parameter margin certificates.
+Семейство окон половинного запаса: `batchDirectionHalfEta`, квадратичный запас, сертификаты.
 -/
 
 set_option relaxedAutoImplicit false
@@ -15,10 +15,10 @@ open InnerProductSpace
 
 namespace Hagi.Model.BatchCEDescent
 
-/-- The largest common half-margin window before any unit cap.  Unlike the
-older conservative half-window-over-capped-window rule, this totalizes the
-exact finite infimum `⨅ b, 4 * eps_b / range_b²`.  Without the full current
-derivative certificate it is zero, including at an empty batch. -/
+/-- Наибольшее общее окно половинного запаса до любых поточечных кэпов. В отличие от
+старого консервативного правила «половина окна поверх кэпнутого окна», здесь тотализируется
+точный конечный инфимум `⨅ b, 4 * eps_b / range_b²`. Без полного текущего
+сертификата производной он равен нулю, в том числе на пустом батче. -/
 noncomputable def batchDirectionHalfEta {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) : ℝ := by
@@ -28,8 +28,8 @@ noncomputable def batchDirectionHalfEta {V : Type} [Fintype V] {B d : ℕ}
     ⨅ b, 4 * (-dirAction (X b) θ (y b) D) / (dirRange (X b) D) ^ 2
   else 0
 
-/-- The common half-window is positive exactly under the full current
-pointwise derivative certificate; finite infimum positivity is explicit. -/
+/-- Общее окно половинного запаса положительно ровно при полном текущем
+поточечном сертификате производной; положительность конечного инфимума явная. -/
 theorem batchDirectionHalfEta_pos_iff {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) :
@@ -66,7 +66,7 @@ theorem batchDirectionHalfEta_eq_zero {V : Type} [Fintype V] {B d : ℕ}
     batchDirectionHalfEta X θ y D = 0 := by
   simp [batchDirectionHalfEta, hcert]
 
-/-- The finite common half-window is below each sample's half threshold. -/
+/-- Конечное общее окно половинного запаса не превосходит половины порога каждого образца. -/
 theorem batchDirectionHalfEta_le_threshold {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d))
@@ -94,8 +94,8 @@ theorem exists_batchDirectionHalfEta_eq_threshold
   refine ⟨b, le_antisymm (ciInf_le (Finite.bddBelow_range _) b) ?_⟩
   exact le_ciInf fun i => hb i (Finset.mem_univ i)
 
-/-- For a positive range, the full quadratic residual increases while both
-endpoints stay below its individual threshold `4*a/r²`. -/
+/-- При положительном размахе полный квадратичный остаток растёт, пока оба
+конца остаются ниже своего индивидуального порога `4*a/r²`. -/
 theorem quadraticMargin_mono_upto_threshold
     {a r x y : ℝ} (hr : 0 < r)
     (hxy : x ≤ y) (hy : y ≤ 4 * a / r ^ 2) :
@@ -114,7 +114,7 @@ theorem quadraticMargin_mono_upto_threshold
       (sub_nonneg.mpr hsquare)
   linarith [hident x, hident y]
 
-/-- Infimum of the per-sample full quadratic residual at a candidate eta. -/
+/-- Инфимум полного квадратичного остатка по образцам при кандидате eta. -/
 noncomputable def batchDirectionMinQuadraticMargin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -122,8 +122,8 @@ noncomputable def batchDirectionMinQuadraticMargin
     [Nonempty (Fin B)] : ℝ :=
   ⨅ b, batchDirectionQuadraticMargin X θ y D eta b
 
-/-- The common certified half-window maximizes the worst-sample full
-quadratic residual on the common half-threshold interval. -/
+/-- Общее сертифицированное окно половинного запаса максимизирует худший по образцу
+полный квадратичный остаток на общем интервале половинного порога. -/
 theorem batchDirectionHalfEta_maximizes_minQuadraticMargin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -158,7 +158,7 @@ theorem batchDirectionHalfEta_maximizes_minQuadraticMargin
         heta_le (batchDirectionHalfEta_le_threshold X θ y D hcert b)
       simpa only [batchDirectionQuadraticMargin, mul_comm] using hmono
 
-/-- Exact quadratic residual at one sample's half-window threshold. -/
+/-- Точный квадратичный остаток на пороге окна половинного запаса одного образца. -/
 theorem batchDirectionQuadraticMargin_at_threshold
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -171,8 +171,8 @@ theorem batchDirectionQuadraticMargin_at_threshold
   field_simp [ne_of_gt hR]
   ring
 
-/-- The attained common half-window turns the full quadratic majorizer at its
-binding sample into the exact squared-action-over-range-square expression. -/
+/-- Достигнутое общее окно половинного запаса превращает полный квадратичный мажоризатор на
+его связывающем образце в точное выражение «квадрат действия / квадрат размаха». -/
 theorem batchDirectionQuadraticMargin_halfEta_of_eq_threshold
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -187,8 +187,8 @@ theorem batchDirectionQuadraticMargin_halfEta_of_eq_threshold
   exact batchDirectionQuadraticMargin_at_threshold X θ y D b
     (dirRange_pos_of_dirAction_neg (X b) θ (y b) D (hcert.2 b))
 
-/-- The old half-of-capped-window is no larger than the common half-window
-computed before the cap.  No corresponding actual-CE ordering is inferred. -/
+/-- Старая половина кэпнутого окна не больше общего окна половинного запаса,
+вычисленного до кэпа. Никакого упорядочения фактического CE при этом не выводится. -/
 theorem batchDirectionSafeEta_le_halfEta {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) :
@@ -209,7 +209,7 @@ theorem batchDirectionSafeEta_le_halfEta {V : Type} [Fintype V] {B d : ℕ}
   · rw [batchDirectionSafeEta_eq_zero X θ y D hcert]
     exact batchDirectionHalfEta_nonneg X θ y D
 
-/-- A common arbitrary-direction step at the new explicit half-window. -/
+/-- Общий шаг в произвольном направлении на новом явном окне половинного запаса. -/
 noncomputable def batchDirectionHalfNextParameters {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) :
@@ -225,7 +225,7 @@ theorem batchDirectionHalfNextParameters_eq_zero {V : Type} [Fintype V] {B d : �
   rw [batchDirectionHalfNextParameters,
     batchDirectionHalfEta_eq_zero X θ y D hcert, alongNext_zero]
 
-/-- Common half-linear margin at the newly computed half-window. -/
+/-- Общий полу-линейный запас на заново вычисленном окне половинного запаса. -/
 noncomputable def batchDirectionHalfMargin {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) (b : Fin B) : ℝ :=
@@ -240,8 +240,8 @@ theorem batchDirectionHalfMargin_nonneg {V : Type} [Fintype V] {B d : ℕ}
       (neg_nonneg.mpr (hcert.2 b).le)) (by norm_num)
   · simp [batchDirectionHalfMargin, batchDirectionHalfEta_eq_zero X θ y D hcert]
 
-/-- The new full quadratic residual is at least its nonnegative half-linear
-margin, with no separate certificate premise in the theorem statement. -/
+/-- Новый полный квадратичный остаток не меньше своего неотрицательного полу-линейного
+запаса, без отдельной посылки-сертификата в формулировке теоремы. -/
 theorem batchDirectionHalfMargin_le_quadraticMargin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -256,8 +256,8 @@ theorem batchDirectionHalfMargin_le_quadraticMargin
   · simp [batchDirectionHalfMargin, batchDirectionQuadraticMargin,
       batchDirectionHalfEta_eq_zero X θ y D hcert]
 
-/-- The new half-window's linear margin strictly improves the supplied
-sample under the same complete derivative certificate. -/
+/-- Линейный запас нового окна половинного запаса строго улучшает заданный
+образец при том же полном сертификате производной. -/
 theorem batchDirectionHalfMargin_pos_of_neg {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) [Nonempty (Fin B)]
@@ -266,7 +266,7 @@ theorem batchDirectionHalfMargin_pos_of_neg {V : Type} [Fintype V] {B d : ℕ}
   exact div_pos (mul_pos ((batchDirectionHalfEta_pos_iff X θ y D).2
       ⟨inferInstance, hneg⟩) (neg_pos.mpr (hneg b))) (by norm_num)
 
-/-- The prior conservative linear margin is at most the new margin. -/
+/-- Предыдущий консервативный линейный запас не больше нового запаса. -/
 theorem batchDirectionMargin_le_halfMargin {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (D : EuclideanSpace ℝ (Fin d)) (b : Fin B) :
@@ -279,8 +279,8 @@ theorem batchDirectionMargin_le_halfMargin {V : Type} [Fintype V] {B d : ℕ}
       batchDirectionSafeEta_eq_zero X θ y D hcert,
       batchDirectionHalfEta_eq_zero X θ y D hcert]
 
-/-- Actual one-sample CE at the new half-window is bounded by the real
-full quadratic residual, not merely by the old conservative half margin. -/
+/-- Фактический CE одного образца на новом окне половинного запаса ограничен реальным
+полным квадратичным остатком, а не только старым консервативным запасом половины. -/
 theorem ceOneHot_batchDirectionHalfNextParameters_le_quadraticMargin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -300,7 +300,7 @@ theorem ceOneHot_batchDirectionHalfNextParameters_le_quadraticMargin
   · rw [batchDirectionHalfNextParameters_eq_zero X θ y D hcert]
     simp [batchDirectionQuadraticMargin, batchDirectionHalfEta_eq_zero X θ y D hcert]
 
-/-- The weaker half-linear bound at the new step holds in all branches. -/
+/-- Более слабая полу-линейная оценка на новом шаге верна во всех ветвях. -/
 theorem ceOneHot_batchDirectionHalfNextParameters_le_halfMargin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -314,8 +314,8 @@ theorem ceOneHot_batchDirectionHalfNextParameters_le_halfMargin
   have hmargin := batchDirectionHalfMargin_le_quadraticMargin X θ y D b
   linarith
 
-/-- The actual new sample update retains at least the old conservative
-margin guarantee.  This is not a comparison with the old actual next CE. -/
+/-- Фактическое новое обновление образца сохраняет минимум старой консервативной
+гарантии запаса. Это не сравнение со старым фактическим следующим CE. -/
 theorem ceOneHot_batchDirectionHalfNextParameters_le_margin
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -328,8 +328,8 @@ theorem ceOneHot_batchDirectionHalfNextParameters_le_margin
   have hmargin := batchDirectionMargin_le_halfMargin X θ y D b
   linarith
 
-/-- Complete negative derivative certification makes the actual update at
-the new half-window strictly subunitary in every real sample. -/
+/-- Полная сертификация отрицательной производной делает фактическое обновление на
+новом окне половинного запаса строго субединичным в каждом реальном образце. -/
 theorem ceOneHot_batchDirectionHalfNextParameters_lt
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -342,8 +342,8 @@ theorem ceOneHot_batchDirectionHalfNextParameters_lt
   have hmargin := batchDirectionHalfMargin_pos_of_neg X θ y D hneg b
   linarith
 
-/-- The arithmetic-mean residual at the new step uses the actual full
-quadratic margins and exactly one batch denominator, including B = 0. -/
+/-- Остаток среднего арифметического на новом шаге использует фактические полные
+квадратичные запасы и ровно один знаменатель батча, включая B = 0. -/
 theorem batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -372,7 +372,7 @@ theorem batchLoss_batchDirectionHalfNextParameters_le_quadraticMargin_sum
           (batchDirectionHalfEta X θ y D) b) / (B : ℝ) := by
       rw [Finset.sum_sub_distrib, sub_div]
 
-/-- The same updated mean loss remains below the old average linear margin. -/
+/-- Тот же обновлённый средний loss остаётся ниже старого среднего линейного запаса. -/
 theorem batchLoss_batchDirectionHalfNextParameters_le_margin_sum
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))

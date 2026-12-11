@@ -8,23 +8,23 @@ set_option linter.style.header false
 
 
 /-!
-# Sylvester (Walsh) Hadamard matrices
+# Матрицы Адамара Сильвестра (Уолша)
 
-The Sylvester Hadamard matrix of order `2^k` in Walsh character form
-on bit vectors `Fin k → ZMod 2` (equivalent to the recursive
-definition `H_1 = [1]`, `H_{2n} = [[H_n, H_n], [H_n, -H_n]]`, up to
-the canonical reindexing `Fin (2^k) ≃ (Fin k → ZMod 2)`):
+Матрица Адамара Сильвестра порядка `2^k` в форме характеров Уолша
+на битовых векторах `Fin k → ZMod 2` (эквивалентна рекурсивному
+определению `H_1 = [1]`, `H_{2n} = [[H_n, H_n], [H_n, -H_n]]`, с точностью до
+канонической переиндексации `Fin (2^k) ≃ (Fin k → ZMod 2)`):
 
 * `sylvester_mul_transpose` — `H * Hᵀ = 2^k • 1`;
-* `hadamardOrthonormal_mul_transpose` — hence
-  `H / √(2^k)` is orthonormal.
+* `hadamardOrthonormal_mul_transpose` — следовательно,
+  `H / √(2^k)` ортонормирована.
 -/
 
 open scoped Matrix
 
 namespace Hagi.Core
 
-/-! ## Small `ZMod 2` facts -/
+/-! ## Мелкие факты о `ZMod 2` -/
 
 theorem zmod2_add_self (a : ZMod 2) : a + a = 0 := by
   have h2 : (2 : ZMod 2) = 0 := by exact mod_cast rfl
@@ -41,10 +41,10 @@ theorem zmod2_cases (a : ZMod 2) : a = 0 ∨ a = 1 := by
   rw [← ZMod.natCast_zmod_val a]
   interval_cases a.val <;> simp
 
-/-! ## The sign character of `ZMod 2` -/
+/-! ## Знаковый характер `ZMod 2` -/
 
-/-- The sign character `χ : ZMod 2 → ℤ`, `0 ↦ 1`, `1 ↦ -1`.
-It is multiplicative: `χ a * χ b = χ (a + b)`. -/
+/-- Знаковый характер `χ : ZMod 2 → ℤ`, `0 ↦ 1`, `1 ↦ -1`.
+Он мультипликативен: `χ a * χ b = χ (a + b)`. -/
 def chi2 (a : ZMod 2) : ℤ := if a = 0 then 1 else -1
 
 theorem chi2_zero : chi2 0 = 1 := rfl
@@ -58,14 +58,14 @@ theorem chi2_mul (a b : ZMod 2) : chi2 a * chi2 b = chi2 (a + b) := by
   rcases zmod2_cases a with ha | ha <;> rcases zmod2_cases b with hb | hb <;>
     simp [chi2, ha, hb, zmod2_one_add_one]
 
-/-! ## The Sylvester Hadamard matrix -/
+/-! ## Матрица Адамара Сильвестра -/
 
 variable (k : ℕ)
 
-/-- The Sylvester Hadamard matrix of order `2^k` in Walsh (character)
-form: `H i j = chi2 (∑ l, i l * j l)`. Equivalent to the recursive
-`H_{2n} = [[H_n, H_n], [H_n, -H_n]]` definition (up to the canonical
-reindexing `Fin (2^k) ≃ (Fin k → ZMod 2)`). -/
+/-- Матрица Адамара Сильвестра порядка `2^k` в форме Уолша (характеров):
+`H i j = chi2 (∑ l, i l * j l)`. Эквивалентна рекурсивному определению
+`H_{2n} = [[H_n, H_n], [H_n, -H_n]]` (с точностью до канонической
+переиндексации `Fin (2^k) ≃ (Fin k → ZMod 2)`). -/
 def sylvester : Matrix (Fin k → ZMod 2) (Fin k → ZMod 2) ℤ :=
   fun i j => chi2 (∑ l, i l * j l)
 
@@ -86,16 +86,16 @@ theorem sylvester_mem : ∀ i j, sylvester k i j = 1 ∨ sylvester k i j = -1 :=
   rw [sylvester_apply]
   rcases zmod2_cases (∑ l, i l * j l) with h | h <;> simp [chi2, h]
 
-/-- Dot-product right-distributivity in the first argument. -/
+/-- Правая дистрибутивность скалярного произведения по первому аргументу. -/
 theorem inner2_add_left (i j c : Fin k → ZMod 2) :
     (∑ l : Fin k, (i + j) l * c l) = (∑ l : Fin k, i l * c l) + (∑ l : Fin k, j l * c l) := by
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun l _ => by
     simp only [Pi.add_apply, add_mul]
 
-/-- **Orthogonality of the nontrivial character.** For `w ≠ 0` the
-character sum `∑ c, χ ⟨w, c⟩` vanishes (pairing `c ↔ c + e_{l₀}` at a
-coordinate `l₀` where `w` is `1` flips every sign). -/
+/-- **Ортогональность нетривиального характера.** Для `w ≠ 0` сумма
+характеров `∑ c, χ ⟨w, c⟩` обращается в нуль (спаривание `c ↔ c + e_{l₀}` по
+координате `l₀`, где `w` равно `1`, переворачивает каждый знак). -/
 theorem sum_chi2_eq_zero {w : Fin k → ZMod 2} (hw : w ≠ 0) :
     ∑ c : Fin k → ZMod 2, chi2 (∑ l, w l * c l) = 0 := by
   obtain ⟨l₀, hl₀⟩ : ∃ l₀, w l₀ = 1 := by
@@ -145,8 +145,8 @@ theorem sum_chi2_eq_zero {w : Fin k → ZMod 2} (hw : w ≠ 0) :
     linarith
   exact (mul_eq_zero.mp hzero).resolve_left (by norm_num)
 
-/-- Sylvester orthogonality: `sylvester k * (sylvester k)ᵀ =
-(2 ^ k : ℤ) • 1`, so `H / √(2^k)` is orthonormal. -/
+/-- Ортогональность Сильвестра: `sylvester k * (sylvester k)ᵀ =
+(2 ^ k : ℤ) • 1`, so `H / √(2^k)` ортонормирована. -/
 theorem sylvester_mul_transpose :
     sylvester k * (sylvester k)ᵀ = (2 ^ k : ℤ) • 1 := by
   ext i j
@@ -178,16 +178,16 @@ theorem sylvester_mul_transpose :
       rw [eq_neg_of_add_eq_zero_left hl, zmod2_neg_eq_self])]
     simp [Matrix.smul_apply, h]
 
-/-! ## The orthonormal transform `H / √(2^k)` -/
+/-! ## Ортонормированное преобразование `H / √(2^k)` -/
 
 variable (k)
 
-/-- The real Sylvester matrix, cast from `ℤ`. -/
+/-- Вещественная матрица Сильвестра, приведённая из `ℤ`. -/
 def hadamardReal : Matrix (Fin k → ZMod 2) (Fin k → ZMod 2) ℝ :=
   (sylvester k).map (algebraMap ℤ ℝ)
 
-/-- The orthonormal Hadamard transform `Q = H / √(2^k)` used as the
-fixed part of the Hadamard cross-expert mixer. -/
+/-- Ортонормированное преобразование Адамара `Q = H / √(2^k)`, используемое как
+фиксированная часть кросс-экспертного смесителя Адамара. -/
 noncomputable def hadamardOrthonormal : Matrix (Fin k → ZMod 2) (Fin k → ZMod 2) ℝ :=
   (Real.sqrt (2 ^ k : ℝ))⁻¹ • hadamardReal k
 
@@ -204,15 +204,15 @@ theorem hadamardReal_mul_transpose :
     smul_eq_mul]
   split <;> simp
 
-/-- Generic scaling lemma: if `A * Aᵀ = d • 1` then `(c • A)` is
-orthonormal whenever `c² * d = 1`. -/
+/-- Общая лемма о масштабировании: если `A * Aᵀ = d • 1`, то `(c • A)`
+ортонормирована, как только `c² * d = 1`. -/
 theorem smul_orthonormal {m : Type*} [Fintype m] [DecidableEq m]
     {A : Matrix m m ℝ} {d : ℝ} (hd : A * Aᵀ = d • 1) {c : ℝ}
     (hc : c * c * d = 1) : (c • A) * (c • A)ᵀ = 1 := by
   rw [Matrix.smul_mul, Matrix.transpose_smul, Matrix.mul_smul, smul_smul,
     hd, smul_smul, hc, one_smul]
 
-/-- The scaled matrix `H / √(2^k)` is orthonormal:
+/-- Масштабированная матрица `H / √(2^k)` ортонормирована:
 `hadamardOrthonormal k * (hadamardOrthonormal k)ᵀ = 1`. -/
 theorem hadamardOrthonormal_mul_transpose :
     hadamardOrthonormal k * (hadamardOrthonormal k)ᵀ = 1 := by

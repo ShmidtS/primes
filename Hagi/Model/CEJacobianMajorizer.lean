@@ -6,13 +6,13 @@ Authors: HAGI_v2 formalization team
 import Hagi.Model.CEQuantized
 
 /-!
-# Local cross-entropy majorizer from a Jacobian remainder
+# Локальный мажорант перекрёстной энтропии из остатка якобиана
 
-This module combines the proved finite-sup cross-entropy
-perturbation bound with the sharp finite-range log-sum-exp majorizer and
-the exact cross-entropy chain rule.  The endpoint is capped inside the
-explicit local remainder ball.  Only the linearized logit displacement's
-range is used; no range bound for the full nonlinear increment is assumed.
+Этот модуль объединяет доказанную оценку возмущения перекрёстной энтропии
+в конечной sup-норме с точным мажорантом log-sum-exp на конечном диапазоне и
+точным цепным правилом перекрёстной энтропии. Конец отрезка ограничен внутри
+явного локального шара остатка. Используется только диапазон
+линеаризованного сдвига логитов; оценка диапазона полного нелинейного приращения не предполагается.
 -/
 
 set_option relaxedAutoImplicit false
@@ -21,11 +21,11 @@ open scoped Matrix
 
 namespace Hagi.Model.CEJacobianMajorizer
 
-/-- A local second-order line majorizer for one-hot cross-entropy.
+/-- Локальный мажорант второго порядка вдоль прямой для перекрёстной энтропии one-hot.
 
-The linear term has the sign `A = -D(CE ∘ f)[d]`.  The quadratic term uses
-the range of `J d` and the finite-sup norm of the nonlinear remainder at
-`θ + η • d`; `η` is constrained to the supplied local ball. -/
+Линейный член имеет знак `A = -D(CE ∘ f)[d]`. Квадратичный член использует
+диапазон `J d` и конечную sup-норму нелинейного остатка в
+`θ + η • d`; `η` ограничен заданным локальным шаром. -/
 theorem ceOneHot_local_line_majorize_of_jacobian_remainder
     {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Fintype V] [Nonempty V]
@@ -125,9 +125,9 @@ theorem ceOneHot_local_line_majorize_of_jacobian_remainder
       rw [hlinear]
       ring
 
-/-- Line majorizer with the remainder measured ONLY at the endpoint `θ + η • d`
-(along the ray), not on a whole ball: enough for the nonlinear trunk, where `ρ` is
-estimated by two forward passes (`f(θ+ηd) − f(θ) − η·Jd`) and not globally. -/
+/-- Мажорант вдоль прямой, где остаток измерен ТОЛЬКО в конце `θ + η • d`
+(вдоль луча), а не на всём шаре: этого достаточно для нелинейного ствола, где `ρ`
+оценивается двумя прямыми проходами (`f(θ+ηd) − f(θ) − η·Jd`), а не глобально. -/
 theorem ceOneHot_line_majorize_of_remainder_at_endpoint
     {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Fintype V] [Nonempty V]

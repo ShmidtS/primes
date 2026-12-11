@@ -5,54 +5,54 @@ import Hagi.Unified.StitchingEProcess
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Countable stitching of e-processes
+# Счётная сшивка e-процессов
 
-The countable-family extension of the finite stitching gate
-(`Hagi.Unified.StitchingEProcess`): given a COUNTABLE family
-of nonnegative anytime e-processes `E k` on ℕ with summable
-nonnegative prior weights, the tsum-mixture master
-`M t = ∑' k, w k * E k t` inherits the Ville time-uniform
-false-alarm control.
+Расширение конечного гейта сшивки
+(`Hagi.Unified.StitchingEProcess`) на счётные семейства: для СЧЁТНОГО
+семейства неотрицательных anytime e-процессов `E k` на ℕ с суммируемыми
+неотрицательными априорными весами мастер-процесс tsum-смеси
+`M t = ∑' k, w k * E k t` наследует равномерное по времени
+управление ложной тревогой Вилля (Ville).
 
-Reduction route: the finite carrier mixes ALL
-components at ALL times — there is no activation schedule — so the
-honest reduction is the MONOTONE FINITE-PREFIX route: the strict
-alarm set at level `c` sits inside the increasing union of the
-finite-prefix alarm sets, each bounded by the existing finite
-theorem `stitching_eprocess_anytime`; continuity from below
-(`Monotone.measure_iUnion`) converts the union into the level
-bound `μ.real ≤ c⁻¹`; the Ville threshold is then reached by an
-archimedean squeeze. The finite engine is reused verbatim; NO new
-concentration mathematics.
+Путь сведения: конечный носитель смешивает ВСЕ
+компоненты во ВСЕ моменты времени — расписания активации нет — поэтому
+честное сведение — это путь МОНОТОННЫХ КОНЕЧНЫХ ПРЕФИКСОВ: множество
+строгих тревог уровня `c` лежит внутри возрастающего объединения
+множеств тревог конечных префиксов, каждое ограничено существующей конечной
+теоремой `stitching_eprocess_anytime`; непрерывность снизу
+(`Monotone.measure_iUnion`) превращает объединение в оценку уровня
+`μ.real ≤ c⁻¹`; порог Вилля затем достигается
+архимедовым сжатием. Конечный механизм переиспользуется дословно; НИКАКОЙ
+новой математики концентрации.
 
-* `stitchedMasterCountable` — the tsum-mixture master process.
+* `stitchedMasterCountable` — мастер-процесс tsum-смеси.
 * `stitching_countable_initial_mass` — `μ[M 0] = ∑' k, w k * μ[E k 0]`
-  (the countable analogue of `stitching_master_initial_mass`; the
-  tsum/integral interchange is `integral_tsum` +
+  (счётный аналог `stitching_master_initial_mass`; перестановка
+  tsum/интеграла — это `integral_tsum` +
   `ofReal_integral_norm_eq_lintegral_enorm`).
-* `stitching_countable_ville` — MAIN: with `∑' k, w k ≤ 1` and
-  `0 < δ`: `μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ` for every horizon `n`
-  at once, matching the finite statement's shape exactly.
-* `stitching_countable_geometric_weights` — the geometric schedule
-  `w k = 2^{-(k+1)}` sums to exactly 1 (numeric anchor; a concrete
-  countable stitch instance with summability PROVEN).
+* `stitching_countable_ville` — ГЛАВНОЕ: при `∑' k, w k ≤ 1` и
+  `0 < δ`: `μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ` сразу для каждого горизонта `n`,
+  в точности повторяя форму конечного утверждения.
+* `stitching_countable_geometric_weights` — геометрическое расписание
+  `w k = 2^{-(k+1)}` суммируется ровно в 1 (числовой якорь; конкретный
+  пример счётной сшивки с ДОКАЗАННОЙ суммируемостью).
 
-Honesty boundaries (documented deferrals):
+Границы честности (задокументированные отложения):
 
-* `Summable w` is a LOAD-BEARING premise of the main theorem, not
-  decoration: for a non-summable nonnegative `w` the ℝ-tsum is junk
-  (`∑' w = 0 ≤ 1` holds vacuously) while the finite prefixes are
-  unbounded — e.g. `w k = (3/2)^k` with `E k ≡ 2^{-k}` satisfies
-  every other premise and violates the conclusion. The pointwise
-  mixture summability premise `hsum` carries the a.e./pointwise
-  side of the countable bookkeeping.
-* The countable SUPERMARTINGALE closure (conditional expectation of
-  the tsum) is NOT claimed anywhere in this file — it is not needed
-  for the Ville transfer and is not proved; the master is certified
-  only through its finite prefixes.
-* As in the finite file, each `E k` is a hypothesis (premise form);
-  this file proves the stitching transfer, not the construction of
-  the per-expert e-processes.
+* `Summable w` — НЕСУЩАЯ посылка главной теоремы, а не
+  украшение: для несуммируемого неотрицательного `w` tsum по ℝ — мусор
+  (`∑' w = 0 ≤ 1` выполнено пусто), а конечные префиксы
+  неограничены — например, `w k = (3/2)^k` с `E k ≡ 2^{-k}` удовлетворяет
+  всем остальным посылкам и нарушает заключение. Посылка суммируемости
+  поточечной смеси `hsum` несёт п.в./поточечную
+  сторону счётной бухгалтерии.
+* Замыкание по счётному СУПЕРМАРТИНГАЛУ (условное математическое
+  ожидание tsum) НИГДЕ в этом файле не утверждается — оно не нужно
+  для переноса Вилля и не доказано; мастер сертифицирован
+  только через свои конечные префиксы.
+* Как и в конечном файле, каждый `E k` — это гипотеза (форма посылки);
+  этот файл доказывает перенос сшивки, а не построение
+  e-процессов отдельных экспертов.
 -/
 
 open Finset MeasureTheory ProbabilityTheory Filter Topology
@@ -63,20 +63,20 @@ namespace Hagi.Unified
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
   {𝒢 : Filtration ℕ m0}
 
-/-- The countable stitched master: `M t = ∑' k, w k * E k t`. -/
+/-- Счётный сшитый мастер: `M t = ∑' k, w k * E k t`. -/
 noncomputable def stitchedMasterCountable (w : ℕ → ℝ) (E : ℕ → ℕ → Ω → ℝ) : ℕ → Ω → ℝ :=
   fun t ω => ∑' k, w k * E k t ω
 
 variable (w : ℕ → ℝ) (E : ℕ → ℕ → Ω → ℝ)
 
-/-- Partial-sum value of the finite master on `Fin (K+1)`. -/
+/-- Значение частичной суммы конечного мастера на `Fin (K+1)`. -/
 private lemma finMaster_eq (K t : ℕ) (ω : Ω) :
     stitchedMaster (fun i : Fin (K + 1) => w i) (fun i : Fin (K + 1) => E i) t ω
       = ∑ k ∈ Finset.range (K + 1), w k * E k t ω := by
   simp only [stitchedMaster, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   exact Fin.sum_univ_eq_sum_range (fun k => w k * E k t ω) (K + 1)
 
-/-- Partial sums are monotone in the prefix length. -/
+/-- Частичные суммы монотонны по длине префикса. -/
 private lemma rangeSum_mono (hw : ∀ k, 0 ≤ w k) (hEnn : ∀ k t ω, 0 ≤ E k t ω)
     {K K' : ℕ} (hKK : K ≤ K') (t : ℕ) (ω : Ω) :
     ∑ k ∈ Finset.range (K + 1), w k * E k t ω
@@ -88,7 +88,7 @@ private lemma rangeSum_mono (hw : ∀ k, 0 ≤ w k) (hEnn : ∀ k t ω, 0 ≤ E 
   exact Finset.sum_le_sum_of_subset_of_nonneg hss
     (fun k _ _ => mul_nonneg (hw k) (hEnn k t ω))
 
-/-- If a series has tsum above `c`, some partial sum is above `c`. -/
+/-- Если tsum ряда больше `c`, некоторая частичная сумма больше `c`. -/
 private lemma exists_partial_gt {f : ℕ → ℝ} (hs : Summable f) {c : ℝ}
     (hc : c < ∑' k, f k) :
     ∃ K : ℕ, c ≤ ∑ k ∈ Finset.range K, f k := by
@@ -103,7 +103,7 @@ private lemma exists_partial_gt {f : ℕ → ℝ} (hs : Summable f) {c : ℝ}
   have hKS := Set.mem_Ioo.1 (hN N (le_refl N))
   linarith [hcon N, hKS.1, hKS.2]
 
-/-- Finite-prefix weights sum below the tsum. -/
+/-- Веса конечного префикса в сумме дают меньше tsum. -/
 private lemma finsum_w_le (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w)
     (hwsum : ∑' k, w k ≤ 1) (K : ℕ) :
     ∑ i : Fin (K + 1), w i ≤ 1 := by
@@ -112,7 +112,7 @@ private lemma finsum_w_le (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w)
     _ ≤ ∑' k, w k := hwsumm.sum_le_tsum _ fun k _ => hw k
     _ ≤ 1 := hwsum
 
-/-- Core: strict-alarm bound at level `c` via finite-prefix union. -/
+/-- Ядро: оценка строгих тревог уровня `c` через объединение конечных префиксов. -/
 private lemma countable_strict_alarm_le [IsProbabilityMeasure μ]
     (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w) (hwsum : ∑' k, w k ≤ 1)
     (hE : ∀ k, Supermartingale (E k) 𝒢 μ) (hEnn : ∀ k t ω, 0 ≤ E k t ω)
@@ -184,8 +184,8 @@ private lemma countable_strict_alarm_le [IsProbabilityMeasure μ]
     _ ≤ (ENNReal.ofReal (c⁻¹)).toReal := ENNReal.toReal_mono (by finiteness) hU
     _ = c⁻¹ := ENNReal.toReal_ofReal (le_of_lt (inv_pos.2 hc))
 
-/-- Initial mass of the countable master:
-`μ[M 0] = ∑' k, w k * μ[E k 0]` (the countable analogue of
+/-- Начальная масса счётного мастера:
+`μ[M 0] = ∑' k, w k * μ[E k 0]` (счётный аналог
 `stitching_master_initial_mass`). -/
 theorem stitching_countable_initial_mass
     (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w) (hwsum : ∑' k, w k ≤ 1)
@@ -226,13 +226,13 @@ theorem stitching_countable_initial_mass
   refine tsum_congr fun k => ?_
   exact integral_const_mul (w k) (fun ω => E k 0 ω)
 
-/-- **Countable stitched anytime validity (MAIN)**: a countable
-family of nonnegative supermartingales with summable nonnegative
-prior weights `∑' w ≤ 1` and pointwise-summable mixture stitches
-into a master with the Ville bound `μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ`
-uniformly in `n`. Finite-prefix monotone reduction: the alarm set
-is sandwiched into the increasing union of finite-master alarm
-sets, each bounded by `stitching_eprocess_anytime`. -/
+/-- **Счётная сшитая anytime-валидность (ГЛАВНОЕ)**: счётное
+семейство неотрицательных супермартингалов с суммируемыми
+неотрицательными априорными весами `∑' w ≤ 1` и поточечно суммируемой
+смесью сшивается в мастера с оценкой Вилля `μ.real {∃ t ≤ n, δ⁻¹ ≤ M t} ≤ δ`,
+равномерной по `n`. Монотонное сведение к конечному префиксу: множество
+тревог зажато в возрастающем объединении множеств тревог
+конечного мастера, каждое ограничено `stitching_eprocess_anytime`. -/
 theorem stitching_countable_ville [IsProbabilityMeasure μ]
     (hw : ∀ k, 0 ≤ w k) (hwsumm : Summable w) (hwsum : ∑' k, w k ≤ 1)
     (hE : ∀ k, Supermartingale (E k) 𝒢 μ) (hEnn : ∀ k t ω, 0 ≤ E k t ω)
@@ -282,7 +282,7 @@ theorem stitching_countable_ville [IsProbabilityMeasure μ]
         (inv_inv R)
     linarith
 
-/-- Numeric anchor: the geometric schedule is a countable stitch. -/
+/-- Числовой якорь: геометрическое расписание — счётная сшивка. -/
 theorem stitching_countable_geometric_weights :
     ∑' k : ℕ, ((1 : ℝ) / 2) ^ (k + 1) = 1 := by
   have hfun : ∀ k : ℕ, ((1 : ℝ) / 2) ^ (k + 1) = (1 / 2) * ((1 : ℝ) / 2) ^ k :=

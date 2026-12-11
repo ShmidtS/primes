@@ -7,79 +7,79 @@ import Hagi.Unified.CountableStitching
 import Hagi.Training.MacroStatCert
 
 /-!
-# Adaptive anytime validation via stitched Ville
+# Адаптивная anytime-валидация через сшитый Вилль
 
-The adaptive macro-loop route: the loop
-EVALUATES CHECKPOINTS ADAPTIVELY (which checkpoint to evaluate, and
-whether to commit or roll back, chosen from PAST validation
-results), and classical fixed-sample bounds do not transfer to such
-reused data. This module lifts the limit through the stitched
-Ville masters `stitching_eprocess_anytime`
-`stitching_countable_ville` — at the `MacroStatCert` level: an
-anytime-valid commit control over ANY adaptively chosen sequence of
-at most `K` evaluations, with the exact stitched constant `K·α`.
+Маршрут адаптивного макро-цикла: цикл
+ОЦЕНИВАЕТ КОНТРОЛЬНЫЕ ТОЧКИ АДАПТИВНО (какую точку оценивать,
+фиксировать или откатывать — выбирается по ПРОШЛЫМ результатам
+валидации), и классические оценки фиксированной выборки на такие
+повторно используемые данные не переносятся. Модуль снимает
+ограничение через сшитые мастер-теоремы Вилля `stitching_eprocess_anytime`
+`stitching_countable_ville` — на уровне `MacroStatCert`: anytime-валидный
+контроль фиксации над ЛЮБОЙ адаптивно выбранной последовательностью
+не более `K` оценок, с точной сшитой константой `K·α`.
 
-Modeling (honest, no new probability — composition only):
+Моделирование (честное, без новой вероятности — только композиция):
 
-* each round `k` carries its own e-process `E k : ℕ → Ω → ℝ` on the
-  SAME filtered probability space `(Ω, 𝒢, μ)`;
-* the per-round premise is exactly the binder —
-  `Supermartingale (E k) 𝒢 μ`, nonnegative, unit initial budget:
-  the e-value update has conditional mean ≤ its current value given
-  the ENTIRE past filtration `𝒢 t`. This is the "fresh sample drawn
-  conditionally on the past" assumption in its weakest usable form;
-* ADAPTIVITY IS FREE, honestly: the false-commit event over any —
-  even adversarial, non-measurable — selection schedule of ≤ K
-  rounds is a SUBSET of the superset event
-  `{∃ k < K, ∃ t ≤ n, α⁻¹ ≤ E k t}` bounded by the countable master
-  with uniform weights `w k = 1/K`; the bound never consults the
-  selection rule. No predictability or stopping-time machinery is
-  needed (and none is smuggled: `μ.real` is monotone on arbitrary
-  sets).
+* каждый раунд `k` несёт свой e-процесс `E k : ℕ → Ω → ℝ` на
+  ОДНОМ фильтрованном вероятностном пространстве `(Ω, 𝒢, μ)`;
+* посылка на раунд — это в точности связка —
+  `Supermartingale (E k) 𝒢 μ`, неотрицательность, единичный начальный бюджет:
+  обновление e-значения имеет условное среднее ≤ текущего значения при
+  условии на ВСЁ прошедшее `𝒢 t`. Это предположение «новая выборка
+  разыгрывается условно на прошлом» в своей слабейшей рабочей форме;
+* АДАПТИВНОСТЬ БЕСПЛАТНА, честно: событие ложной фиксации при любом —
+  даже адверсариальном, неизмеримом — расписании выбора ≤ K
+  раундов есть ПОДМНОЖЕСТВО события-надмножества
+  `{∃ k < K, ∃ t ≤ n, α⁻¹ ≤ E k t}`, ограниченного счётным мастером
+  с равномерными весами `w k = 1/K`; оценка никогда не справляется о
+  правиле выбора. Никакой предсказуемости и техники моментов
+  остановки не нужно (и ничего не протаскивается: `μ.real` монотонно
+  на произвольных множествах).
 
-Main statements:
+Основные утверждения:
 
-* `adaptive_anytime_valid` — MAIN: under the stitched-master
-  per-round premise and the embedding premise (a false
-  commit at round `k` embeds in round `k`'s e-process crossing
-  `α⁻¹` by the horizon), the false-commit probability over ANY
-  adaptively chosen sequence of ≤ K evaluations is ≤ `K·α` (the
-  uniform-weight stitched constant: crossing `α⁻¹` at some round
-  drives the master to `(1/K)·α⁻¹ = (K·α)⁻¹`, bounds the
-  master crossing at level `δ := K·α`; for `K·α ≥ 1` the bound is
-  the honest trivial branch inherited).
-* `adaptive_anytime_budget_split` — the Bonferroni view through the
-  SAME master: thresholds `(α/K)⁻¹` per round give the total ≤ `α`.
-* `adaptive_commit_bridge` — the `MacroStatCert` bridge: a
-  finite family of macro certificates, each under its own
-  premise bundle, has `μ.real {∃ k, commit k ∧ ¬goodGain k} ≤
-  ∑ k, α k` (per-round `commit_sound` + finite union). The
- statement is cited verbatim, not modified.
-* `adaptive_commit_bridge_uniform` — the equal-level corollary
+* `adaptive_anytime_valid` — ГЛАВНАЯ: при посылке сшитого мастера
+  на раунд и посылке вложения (ложная фиксация в раунде `k`
+  вкладывается в пересечение e-процессом раунда `k` порога
+  `α⁻¹` к горизонту) вероятность ложной фиксации при ЛЮБОЙ
+  адаптивно выбранной последовательности ≤ K оценок не превосходит `K·α`
+  (константа сшивки с равномерными весами: пересечение `α⁻¹` в
+  некотором раунде доводит мастера до `(1/K)·α⁻¹ = (K·α)⁻¹`, что
+  ограничивает пересечение мастером на уровне `δ := K·α`; при `K·α ≥ 1`
+  оценка — унаследованная честная тривиальная ветвь).
+* `adaptive_anytime_budget_split` — взгляд Бонферрони через ТОГО ЖЕ
+  мастера: пороги `(α/K)⁻¹` на раунд дают в сумме ≤ `α`.
+* `adaptive_commit_bridge` — мост к `MacroStatCert`: конечное
+  семейство макро-сертификатов, каждое со своим набором посылок,
+  даёт `μ.real {∃ k, commit k ∧ ¬goodGain k} ≤
+  ∑ k, α k` (per-round `commit_sound` + конечное объединение).
+ Утверждение цитируется дословно, не изменяется.
+* `adaptive_commit_bridge_uniform` — следствие равных уровней
   `∑ k, α = K•α`.
 
-Honest scope:
+Честная область действия:
 
-1. **Per-round conditional validity (premise-form)**: the binder
-   `Supermartingale (E k) 𝒢 μ` holds when each evaluation consumes
-   a FRESH conditional draw given the past. It is STRICTLY WEAKER
-   than mutual independence across rounds (dependent increments
-   with conditional mean ≤ 1 still qualify) and STRICTLY STRONGER
-   than full reuse — see limit 2.
-2. **Full-reuse-no-fresh-draws regime NOT covered (negative result)**:
-   if the same data is FULLY reused with no fresh conditional draw,
-   the e-process degenerates to a deterministic function of
-   already-observed values and NO supermartingale binder is
-   derivable — counterexample sketch: the constant process
-   `E ≡ 2` at `α = 1/2` crosses the threshold at t = 0 with
-   probability 1 while the unit-budget premise `μ[E 0] ≤ 1` fails
-   (`μ[E 0] = 2 > 1`); the theorems below are vacuous there. This
-   is exactly the acceptance bar: plain Freedman on reused data
-   is insufficient, and the honest lift requires per-round
-   conditional (fresh-draw) validity — not claimed for full reuse.
-3. **Constant honesty**: `K·α` is the stitched uniform constant, not
-   an optimality claim; mixture refinements are out of scope (no
-   new concentration, the repo convention).
+1. **Валидность на раунд по условию (форма посылки)**: связка
+   `Supermartingale (E k) 𝒢 μ` выполняется, когда каждая оценка
+   расходует СВЕЖИЙ условный розыгрыш при прошлом. Она СТРОГО СЛАБЕЕ
+   взаимной независимости раундов (зависимые приращения с условным
+   средним ≤ 1 всё ещё годятся) и СТРОГО СИЛЬНЕЕ полного
+   повторного использования — см. ограничение 2.
+2. **Режим полного повторного использования без свежих розыгрышей НЕ
+   покрыт (отрицательный результат)**: если те же данные ПОЛНОСТЬЮ
+   используются повторно без свежего условного розыгрыша, e-процесс
+   вырождается в детерминированную функцию уже наблюдённых значений,
+   и НИКАКУЮ связку супермартингала вывести нельзя — набросок
+   контрпримера: процесс-константа `E ≡ 2` при `α = 1/2` пересекает
+   порог в t = 0 с вероятностью 1, а посылка единичного бюджета `μ[E 0] ≤ 1`
+   нарушена (`μ[E 0] = 2 > 1`); теоремы ниже там пусты. Это в точности
+   планка приёма: обычного Freedman на повторно используемых данных
+   мало, и честный подъём требует валидности по условию на раунд
+   (свежий розыгрыш) — для полного повторного использования не заявляется.
+3. **Честность константы**: `K·α` — сшитая равномерная константа, а не
+   утверждение об оптимальности; уточнения смесями вне области
+   действия (без новой концентрации, соглашение репозитория).
 -/
 
 set_option relaxedAutoImplicit false
@@ -88,45 +88,45 @@ open Finset MeasureTheory ProbabilityTheory
 
 namespace Hagi.Training
 
-/-! ## The adaptive evaluation trace -/
+/-! ## Трасса адаптивных оценок -/
 
-/-- The adaptive evaluation trace: the macro loop's record of ≤
-`numRounds` evaluations. Round `k` runs e-process `E k` up to the
-common `horizon` and ends in the per-round commit flag
-`committed k ω` — taken AFTER seeing past results, hence
-ω-dependent; the validity theorems never need the selection rule's
-measurability (the superset event covers every schedule). The level
-`α` is the per-round Ville budget. -/
+/-- Трасса адаптивных оценок: запись макро-цикла о ≤
+`numRounds` оценках. Раунд `k` ведёт e-процесс `E k` до общего
+`horizon` и заканчивается флагом фиксации раунда
+`committed k ω` — принятым ПОСЛЕ просмотра прошлых результатов,
+потому зависящим от ω; теоремам валидности никогда не нужна
+измеримость правила выбора (событие-надмножество покрывает любое
+расписание). Уровень `α` — бюджет Вилля на раунд. -/
 structure AdaptiveEvalTrace (Ω : Type*) [MeasurableSpace Ω] where
-  /-- Per-round significance level α (Ville δ). -/
+  /-- Уровень значимости на раунд α (δ Вилля). -/
   α : ℝ
-  /-- The level is positive. -/
+  /-- Уровень положителен. -/
   α_pos : 0 < α
-  /-- Number of evaluation rounds K. -/
+  /-- Число раундов оценки K. -/
   numRounds : ℕ
-  /-- Round k's e-process on the common filtered space. -/
+  /-- e-процесс раунда k на общем фильтрованном пространстве. -/
   E : ℕ → ℕ → Ω → ℝ
-  /-- Common horizon for every round's evaluation window. -/
+  /-- Общий горизонт окна оценки каждого раунда. -/
   horizon : ℕ
-  /-- Round k ended in a commit (ω-dependent: decided adaptively
-  from past results). -/
+  /-- Раунд k закончился фиксацией (зависит от ω: решено адаптивно
+  по прошлым результатам). -/
   committed : ℕ → Ω → Bool
 
-/-! ## The uniform stitched schedule -/
+/-! ## Равномерное сшитое расписание -/
 
-/-- The uniform round schedule: weight `1/K` on rounds `k < K`, 0
-beyond — a countable stitch with total mass exactly 1 (binder
-at `∑' w ≤ 1`). -/
+/-- Равномерное расписание раундов: вес `1/K` на раундах `k < K`, 0
+за ними — счётная сшивка с полной массой ровно 1 (связка
+при `∑' w ≤ 1`). -/
 noncomputable def adaptiveRoundWeights (K : ℕ) (k : ℕ) : ℝ :=
   if k < K then (K : ℝ)⁻¹ else 0
 
-/-- The uniform schedule is nonnegative. -/
+/-- Равномерное расписание неотрицательно. -/
 theorem adaptiveRoundWeights_nonneg (K : ℕ) (k : ℕ) :
     0 ≤ adaptiveRoundWeights K k := by
   unfold adaptiveRoundWeights
   split <;> positivity
 
-/-- The uniform schedule is summable (finite support inside
+/-- Равномерное расписание суммируемо (конечный носитель внутри
 `range K`). -/
 theorem adaptiveRoundWeights_summable (K : ℕ) :
     Summable (adaptiveRoundWeights K) := by
@@ -135,7 +135,7 @@ theorem adaptiveRoundWeights_summable (K : ℕ) :
   have hnk : ¬ k < K := by simpa using hk
   simp [hnk]
 
-/-- The uniform schedule has total mass exactly 1 (K ≥ 1). -/
+/-- Равномерное расписание имеет полную массу ровно 1 (K ≥ 1). -/
 theorem adaptiveRoundWeights_tsum (K : ℕ) (hK : 0 < K) :
     ∑' k, adaptiveRoundWeights K k = 1 := by
   have hzero : ∀ b ∉ Finset.range K, adaptiveRoundWeights K b = 0 := by
@@ -155,9 +155,9 @@ theorem adaptiveRoundWeights_tsum (K : ℕ) (hK : 0 < K) :
     Finset.card_range, nsmul_eq_mul]
   field_simp
 
-/-- One round's crossing at `α⁻¹` drives the uniform master to
-`(K·α)⁻¹` (pointwise; the singleton term of the countable
-mixture). -/
+/-- Пересечение одного раунда на уровне `α⁻¹` доводит равномерного мастера
+до `(K·α)⁻¹` (поточечно; одноэлементный член счётной
+смеси). -/
 private theorem master_cross_of_round_cross {Ω : Type*}
     [MeasurableSpace Ω] {K : ℕ} {α : ℝ}
     (E : ℕ → ℕ → Ω → ℝ) (hEnn : ∀ k t ω, 0 ≤ E k t ω)
@@ -186,23 +186,23 @@ private theorem master_cross_of_round_cross {Ω : Type*}
     _ ≤ ∑' j, adaptiveRoundWeights K j * E j t ω :=
         le_trans hterm hle
 
-/-! ## Main theorem: adaptive anytime validity -/
+/-! ## Основная теорема: адаптивная anytime-валидность -/
 
-/-- **Adaptive anytime validity (MAIN)**: for an adaptive
-evaluation trace with `K ≥ 1` rounds at level `α`, under the
-stitched-master per-round premise (each round's e-process is a
-nonnegative `𝒢`-supermartingale with unit initial budget — the
- binder; per-round CONDITIONAL validity given the common
-filtration, i.e. a fresh conditional draw per round — full reuse
-without fresh draws is NOT covered, see the module limits) and the
-embedding premise (a FALSE commit at round `k` embeds in
-round `k`'s e-process crossing `α⁻¹` within the horizon), the
-probability of a false commit over ANY adaptively chosen sequence of
-≤ K evaluations is at most `K·α` — the exact uniform-weight stitched
-constant (`δ := K·α` in `Hagi.Unified.stitching_countable_ville`,
-). Adaptivity is free: the superset crossing event covers every
-selection schedule, measurable or not. For `K·α ≥ 1` the bound is
-the honest trivial branch inherited . -/
+/-- **Адаптивная anytime-валидность (ГЛАВНАЯ)**: для трассы
+адаптивных оценок с `K ≥ 1` раундами на уровне `α` при посылке
+сшитого мастера на раунд (e-процесс каждого раунда —
+неотрицательный `𝒢`-супермартингал с единичным начальным бюджетом —
+ связка; валидность на раунд ПО УСЛОВИЮ относительно общей
+фильтрации, т. е. свежий условный розыгрыш на раунд — полное
+повторное использование без свежих розыгрышей НЕ покрыто, см.
+ограничения модуля) и посылке вложения (ЛОЖНАЯ фиксация в раунде `k`
+вкладывается в пересечение e-процессом раунда `k` порога `α⁻¹`
+в пределах горизонта) вероятность ложной фиксации при ЛЮБОЙ
+адаптивно выбранной последовательности ≤ K оценок не превосходит `K·α` —
+точная константа сшивки с равномерными весами (`δ := K·α` в
+`Hagi.Unified.stitching_countable_ville`). Адаптивность бесплатна:
+событие-надмножество покрывает любое расписание выбора, измеримое
+или нет. При `K·α ≥ 1` оценка — унаследованная честная тривиальная ветвь. -/
 theorem adaptive_anytime_valid {Ω : Type*} {m0 : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
     (tr : AdaptiveEvalTrace Ω) (hK : 0 < tr.numRounds)
@@ -233,13 +233,13 @@ theorem adaptive_anytime_valid {Ω : Type*} {m0 : MeasurableSpace Ω}
     (le_of_eq (adaptiveRoundWeights_tsum K hK)) hE hEnn hE0 hsum
     (mul_pos (Nat.cast_pos.2 hK) tr.α_pos) tr.horizon
 
-/-- **The budget-split corollary (Bonferroni through the same
-master)**: with per-round thresholds `(α/K)⁻¹` — each round spends
-only an `α/K` share of the budget — the total false-commit
-probability over any adaptive sequence of ≤ K evaluations is at
-most `α`: a round crossing `(α/K)⁻¹` drives the uniform master to
-`(1/K)·(α/K)⁻¹ = α⁻¹` EXACTLY, bounds the master crossing
-at `δ := α`. -/
+/-- **Следствие о разделении бюджета (Бонферрони через того же
+мастера)**: с порогами `(α/K)⁻¹` на раунд — каждый раунд тратит
+лишь долю `α/K` бюджета — полная вероятность ложной фиксации при
+любой адаптивной последовательности ≤ K оценок не превосходит
+`α`: пересечение раунда `(α/K)⁻¹` доводит равномерного мастера до
+`(1/K)·(α/K)⁻¹ = α⁻¹` ТОЧНО, что ограничивает пересечение мастером
+на уровне `δ := α`. -/
 theorem adaptive_anytime_budget_split {Ω : Type*}
     {m0 : MeasurableSpace Ω} {μ : Measure Ω}
     [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
@@ -291,20 +291,20 @@ theorem adaptive_anytime_budget_split {Ω : Type*}
     (le_of_eq (adaptiveRoundWeights_tsum K hK)) hE hEnn hE0 hsum
     tr.α_pos tr.horizon
 
-/-! ## The MacroStatCert bridge -/
+/-! ## Мост к MacroStatCert -/
 
-/-- **The adaptive commit bridge (→)**: a finite family of
-macro-cycle certificates `certs : Fin K → MacroStatCert S objective`,
-each under its own premise bundle — its monitor trajectory
-`L k` is a nonnegative supermartingale with unit initial budget, the
-embedding (a false commit at k embeds in `L k` crossing
-the k-th monitor's threshold) and the guard (a fired monitor never
-commits) — has total false-commit probability at most the level sum
-`∑ k, (certs k).mon.α`. Per round this is
-`Hagi.Training.commit_sound` (cited verbatim); the finite
-union is `measureReal_iUnion_fintype_le`. The bound covers ANY
-adaptive schedule over the K cycles (the union event does not
-consult the schedule). -/
+/-- **Мост адаптивной фиксации (→)**: конечное семейство
+сертификатов макро-циклов `certs : Fin K → MacroStatCert S objective`,
+каждое со своим набором посылок — его траектория монитора
+`L k` — неотрицательный супермартингал с единичным начальным бюджетом,
+вложение (ложная фиксация в k вкладывается в пересечение `L k`
+порога k-го монитора) и защита (сработавший монитор никогда не
+фиксирует) — имеет полную вероятность ложной фиксации не более суммы
+уровней `∑ k, (certs k).mon.α`. На раунд это
+`Hagi.Training.commit_sound` (цитируется дословно); конечное
+объединение — `measureReal_iUnion_fintype_le`. Оценка покрывает ЛЮБОЕ
+адаптивное расписание по K циклам (событие объединения не
+справляется о расписании). -/
 theorem adaptive_commit_bridge {S : Type*} {objective : S → ℝ}
     {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω}
     [IsProbabilityMeasure μ] {𝒢 : Filtration ℕ m0}
@@ -336,10 +336,10 @@ theorem adaptive_commit_bridge {S : Type*} {objective : S → ℝ}
       = MacroDecision.commit ∧ ¬ goodGain k ω}))
     (Finset.sum_le_sum (fun k _ => hper k))
 
-/-- The equal-level corollary: K certificates all carrying the same
-monitor level `α` have total false-commit probability ≤ `K * α` —
-the same stitched constant as `adaptive_anytime_valid`, through
-the route. -/
+/-- Следствие равных уровней: K сертификатов с одним и тем же
+уровнем монитора `α` имеют полную вероятность ложной фиксации ≤ `K * α` —
+та же сшитая константа, что у `adaptive_anytime_valid`, тем же
+путём. -/
 theorem adaptive_commit_bridge_uniform {S : Type*}
     {objective : S → ℝ} {Ω : Type*} {m0 : MeasurableSpace Ω}
     {μ : Measure Ω} [IsProbabilityMeasure μ]
@@ -363,11 +363,11 @@ theorem adaptive_commit_bridge_uniform {S : Type*}
   exact (adaptive_commit_bridge K certs (goodGain := goodGain) L hL
     hLnn hL0 n hembed hguard).trans (le_of_eq hsum)
 
-/-! ## Numeric anchors -/
+/-! ## Числовые якоря -/
 
-/-- Anchor (quiet trace): a trace with no false gains has an empty
-false-commit event — measure exactly 0, the trivial side of the
-honest branch. -/
+/-- Якорь (тихая трасса): трасса без ложных выигрышей имеет пустое
+событие ложной фиксации — мера ровно 0, тривиальная сторона
+честной ветви. -/
 theorem adaptive_anytime_anchor_quiet {Ω : Type*}
     [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
     (tr : AdaptiveEvalTrace Ω) {falseGain : ℕ → Ω → Prop}
@@ -384,9 +384,9 @@ theorem adaptive_anytime_anchor_quiet {Ω : Type*}
   rw [hempty]
   simp
 
-/-- Anchor (constant): the stitched constant at K = 2 rounds of
-level α = 1/8 is exactly `2 · (1/8) = 1/4` — a nontrivial (below 1)
-instance of `adaptive_anytime_valid`'s bound. -/
+/-- Якорь (константа): сшитая константа при K = 2 раундах уровня
+α = 1/8 равна ровно `2 · (1/8) = 1/4` — нетривиальный (ниже 1)
+пример оценки `adaptive_anytime_valid`. -/
 theorem adaptive_anytime_anchor_constant :
     (2 : ℝ) * (1 / 8) = 1 / 4 := by norm_num
 

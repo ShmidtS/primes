@@ -7,16 +7,16 @@ import Hagi.Research.SchellingPercolation
 import Hagi.Unified.ParetoExecution
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# Bounded structural admission for finite candidate controllers
+# Ограниченный структурный допуск конечных кандидатов-контроллеров
 
-A constrained view retains the supplied controller's quality, successor,
-declared resources, and model safety, and additionally requires local graph
-compatibility and a route from every top vertex to some bottom vertex.
-Feasibility and guarded resource selection remain those of the existing
-finite providers. The graph predicates are finite structural conditions,
-not physical-safety, task-quality, or percolation-probability claims.
+Ограниченный взгляд сохраняет качество, преемника, объявленные ресурсы
+и модельную безопасность заданного контроллера и дополнительно требует
+локальной совместимости графа и пути из каждой верхней вершины в какую-либо нижнюю.
+Осуществимость и ограждённый выбор ресурсов остаются таковыми у существующих
+конечных провайдеров. Предикаты графа — конечные структурные условия,
+а не утверждения о физической безопасности, качестве задачи или вероятности перколяции.
 -/
 
 namespace Hagi.Contracts.SchellingCandidateSelection
@@ -26,16 +26,16 @@ open Hagi.Optimization.Schelling Hagi.Unified.ParetoExecution
 universe u
 
 open Classical in
-/-- Every vertex meets its local compatible-neighbor quota, and every top
-vertex can reach some bottom vertex in the same supplied finite graph. -/
+/-- Каждая вершина выполняет локальную квоту совместимых соседей, и каждая
+верхняя вершина достигает какой-либо нижней в том же заданном конечном графе. -/
 def structuralConstraint {V : Type u} [Fintype V] (G : SimpleGraph V)
     (compatibility : V → V → ℝ) (k : ℕ) (top bottom : V → Prop) : Prop :=
   (∀ v, locallySatisfied G compatibility k v) ∧
     ∀ s, top s → ∃ t, bottom t ∧ G.Reachable s t
 
 open Classical in
-/-- Constrain an existing controller by an action-dependent graph while
-preserving its value, step, memory, operations, and original model safety. -/
+/-- Ограничить существующий контроллер зависящим от действия графом,
+сохраняя его значение, шаг, память, операции и исходную модельную безопасность. -/
 def withStructuralConstraint {A : Type} {Γ V : Type*} [Fintype V]
     (p : ControllerProblem A Γ) (graphOf : A → SimpleGraph V)
     (compatibility : V → V → ℝ) (k : ℕ) (top bottom : V → Prop) :
@@ -48,9 +48,9 @@ def withStructuralConstraint {A : Type} {Γ V : Type*} [Fintype V]
     structuralConstraint (graphOf a) compatibility k top bottom
 
 open Classical in
-/-- Structural admission is exactly original feasibility together with the
-candidate's own graph constraint; neither original safety nor either cap is
-weakened or hidden by the structural predicate. -/
+/-- Структурный допуск — это в точности исходная осуществимость вместе с
+собственным ограничением графа кандидата; структурный предикат не ослабляет
+и не скрывает ни исходную безопасность, ни какой-либо из пределов. -/
 theorem mem_feasible_withStructuralConstraint
     {A : Type} {Γ V : Type*} [Fintype V] [Fintype A]
     (p : ControllerProblem A Γ) [DecidablePred p.safe]

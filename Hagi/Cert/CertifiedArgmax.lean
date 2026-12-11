@@ -210,11 +210,11 @@ theorem certified_gain_select (g Ghat : A → ℝ) (safe : A → Prop)
   · exact Hagi.Cert.certified_selection_slack g Ghat eps hconc a₀ a'
       (hmax a₀ h₀)
 
-/-- The averaged-estimator radius: e/√K for K queries. -/
+/-- Радиус усредненной оценки: e/√K при K запросах. -/
 noncomputable def avgRadius (e : ℝ) (K : ℕ) : ℝ := e / Real.sqrt K
 
-/-- The radius function is nonincreasing in `K` over positive
-integers and `avgRadius e 1 = e` (given `0 ≤ e`). -/
+/-- Радиус не возрастает по `K` на положительных
+целых числах и `avgRadius e 1 = e` (при `0 ≤ e`). -/
 theorem avgRadius_shrinks (e : ℝ) (he : 0 ≤ e) (K L : ℕ)
     (hK : 0 < K) (hKL : K ≤ L) :
     avgRadius e L ≤ avgRadius e K ∧
@@ -227,10 +227,10 @@ theorem avgRadius_shrinks (e : ℝ) (he : 0 ≤ e) (K L : ℕ)
   · unfold avgRadius
     norm_num
 
-/-- Averaged certified selection: assuming every estimate
-`Ghat a` deviates from `g a` by at most `avgRadius e K`, if the
-safe candidate `a₀` has `3 * avgRadius e K < g a₀`, then some
-safe candidate `a'` satisfies `0 < g a'` and
+/-- Сертифицированный выбор с усреднением: если каждая оценка
+`Ghat a` отклоняется от `g a` не более чем на `avgRadius e K` и
+для safe-кандидата `a₀` выполнено `3 * avgRadius e K < g a₀`, то
+найдется safe-кандидат `a'` с `0 < g a'` и
 `g a₀ - 2 * avgRadius e K ≤ g a'`. -/
 theorem certified_gain_select_avg {A : Type} [Fintype A] [Nonempty A]
     (g Ghat : A → ℝ) (safe : A → Prop) [DecidablePred safe]

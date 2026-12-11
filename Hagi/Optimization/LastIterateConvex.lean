@@ -15,7 +15,7 @@ import Mathlib.Tactic
 * `linear_decay_term_bound`, `linear_decay_varTerm_le` — линейное затухание `s_τ = (T−τ)/T`:
   каждый член `s_τ²/S_{τ+1} ≤ 4/T` и `varTerm ≤ 2` при `T ≥ 1` (чистое `O(1/√T)`);
 * `positive_floor_varTerm_ge` — любой пол `c_min ≤ s_τ ≤ 1`: `Σ_{τ<T−1} c_min²/(T−1−τ) ≤ 2·varTerm`
-  (проигрыш `Ω(ln T / √T)`) — снимает «ложную тревогу» DERIVED-CONFIG §3.1 об `eta_min = 0`.
+  (проигрыш `Ω(ln T / √T)`) — снимает прежнюю «ложную тревогу» об `eta_min = 0` (константа выводима).
 -/
 
 set_option relaxedAutoImplicit false
@@ -57,7 +57,7 @@ theorem sufSum_inv_split (η : ℕ → ℝ) (k T : ℕ) (hk : k < T)
 
 /-- **Инвариантность масштаба времени**: при `η(T) = η_ref/√T` и `λ(T) = λ_ref/√T`
 произведение `λ(T)·η(T)·T` не зависит от `T > 0` — второе уравнение к `WeightDecayLeak.decay_lambda_ge`,
-замыкающее `HONEST-GAP` DERIVED-CONFIG §4 по переносу `(λ, T)`. -/
+замыкающее `HONEST-GAP` по переносу `(λ, T)`. -/
 theorem timescale_invariant_sqrt (etaRef lamRef : ℝ) (T : ℕ) (hT : 0 < T) :
     (lamRef / Real.sqrt T) * (etaRef / Real.sqrt T) * (T : ℝ) = lamRef * etaRef := by
   have hTp : (0 : ℝ) < T := by exact_mod_cast hT

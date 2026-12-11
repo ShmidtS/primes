@@ -6,44 +6,44 @@ import Mathlib.Tactic
 
 
 /-!
-# Heterarchy — control as a spectrum, not a chain of command
+# Heterarchy — управление как спектр, а не цепочка командования
 
-Model: a context-dependent influence relation `R : C → M → M → ℝ`
-(`dominatesIn`: `0 < R c i j` means module `i` constrains module
-`j` in context `c`) and the "chain of command" hypothesis
-`RankingConsistent`. (source: arXiv:2610.04643)
+Модель: зависящее от контекста отношение влияния `R : C → M → M → ℝ`
+(`dominatesIn`: `0 < R c i j` означает, что модуль `i` ограничивает модуль
+`j` в контексте `c`) и гипотеза «цепочки командования»
+`RankingConsistent`. (источник: arXiv:2610.04643)
 
-* `no_global_ranking` — if dominance reverses across two
-  contexts (`a → b` in `c₁`, `b → a` in `c₂`), no linear
-  ranking is consistent with all dominance relations.
-* `cycle_breaks_ranking` — a 3-cycle of dominance (in possibly
-  different contexts) breaks every ranking.
-* `disagreement_survives_configs` — for `d ≠ 0`, the pair
-  `(d, -d)` sums to exactly zero while `‖d‖ * ‖d‖ + ‖-d‖ * ‖-d‖`
-  is strictly positive.
+* `no_global_ranking` — если доминирование обращается в двух
+  контекстах (`a → b` в `c₁`, `b → a` в `c₂`), ни одно линейное
+  ранжирование не согласуется со всеми отношениями доминирования.
+* `cycle_breaks_ranking` — 3-цикл доминирования (возможно, в разных
+  контекстах) ломает любое ранжирование.
+* `disagreement_survives_configs` — для `d ≠ 0` пара
+  `(d, -d)` даёт в сумме ровно ноль, а `‖d‖ * ‖d‖ + ‖-d‖ * ‖-d‖`
+  строго положительно.
 -/
 
 namespace Hagi.Architecture
 
 open Finset
 
-/-! ## The context-dependent dominance relation -/
+/-! ## Контекстно-зависимое отношение доминирования -/
 
 variable {C M : Type}
 
-/-- `dominatesIn R c i j`: in context c, module i constrains
-module j (positive influence). -/
+/-- `dominatesIn R c i j`: в контексте c модуль i ограничивает
+модуль j (положительное влияние). -/
 def dominatesIn (R : C → M → M → ℝ) (c : C) (i j : M) : Prop :=
   0 < R c i j
 
-/-- A linear ranking r is consistent with the dominance
-relation if every positive dominance forces a strict rank
-drop: the "chain of command" hypothesis. -/
+/-- Линейное ранжирование r согласовано с отношением
+доминирования, если каждое положительное доминирование влечёт строгое
+понижение ранга: гипотеза «цепочки командования». -/
 def RankingConsistent (R : C → M → M → ℝ) (r : M → ℝ) : Prop :=
   ∀ c i j, dominatesIn R c i j → r i > r j
 
-/-- Reversed dominance across two contexts (`hab`, `hba`)
-kills every linear ranking: `¬ RankingConsistent R r`. -/
+/-- Обращённое доминирование в двух контекстах (`hab`, `hba`)
+убивает любое линейное ранжирование: `¬ RankingConsistent R r`. -/
 theorem no_global_ranking (R : C → M → M → ℝ) (c₁ c₂ : C) (a b : M)
     (hab : dominatesIn R c₁ a b) (hba : dominatesIn R c₂ b a)
     (r : M → ℝ) : ¬ RankingConsistent R r := by
@@ -52,8 +52,8 @@ theorem no_global_ranking (R : C → M → M → ℝ) (c₁ c₂ : C) (a b : M)
   have h2 : r b > r a := hcons c₂ b a hba
   exact absurd h1 (not_lt.2 (le_of_lt h2))
 
-/-- A 3-cycle of dominance (in possibly different contexts)
-breaks every ranking. -/
+/-- 3-цикл доминирования (возможно, в разных контекстах)
+ломает любое ранжирование. -/
 theorem cycle_breaks_ranking (R : C → M → M → ℝ)
     (c₁ c₂ c₃ : C) (a b c : M)
     (hab : dominatesIn R c₁ a b)
@@ -66,13 +66,13 @@ theorem cycle_breaks_ranking (R : C → M → M → ℝ)
   have h3 : r c > r a := hcons c₃ c a hca
   linarith
 
-/-! ## Merge answer: disagreement as a switchable resource -/
+/-! ## Ответ о слиянии: разногласие как переключаемый ресурс -/
 
 variable {X : Type} [NormedAddCommGroup X]
 
-/-- For `d ≠ 0`: `d + -d = 0` while
-`0 < ‖d‖ * ‖d‖ + ‖-d‖ * ‖-d‖` — the pair cancels in the mean
-but retains positive energy. -/
+/-- Для `d ≠ 0`: `d + -d = 0`, а
+`0 < ‖d‖ * ‖d‖ + ‖-d‖ * ‖-d‖` — пара сокращается в среднем,
+но сохраняет положительную энергию. -/
 theorem disagreement_survives_configs (d : X) (hd : d ≠ 0) :
     (d + -d = 0)
       ∧ 0 < ‖d‖ * ‖d‖ + ‖-d‖ * ‖-d‖ := by

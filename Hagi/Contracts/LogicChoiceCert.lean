@@ -6,49 +6,49 @@ import Hagi.Contracts.BatchCETrajectory
 import Hagi.Model.BatchCEDescentLogitRange
 
 /-!
-# CE-trained mask choice over the exact Venn head
+# CE-обучаемый выбор маски поверх точной головы Венна
 
-The first hybrid
-neuro-symbolic certificate. The 16 Boolean masks of the Venn lattice
-(`Fin 4 → Bool`, a `Fintype` of size 16) are the CLASSES of a choice
-problem: a log-linear head over the four Venn atom features scores
-each candidate mask, and the choice is trained by cross-entropy under
+Первый гибридный нейро-символьный сертификат. 16 булевых масок решётки Венна
+(`Fin 4 → Bool`, `Fintype` размера 16) — это КЛАССЫ задачи выбора:
+лог-линейная голова по четырём признакам атомов Венна оценивает каждую
+маску-кандидата, а выбор обучается кросс-энтропией под существующей защитой
+сертифицированного спуска.
 the existing certified descent guard.
 
-Wiring, end-to-end:
+Связка, от начала до конца:
 
-- `choiceFeatures` — the choice head's feature matrix:
-  `X v j = vAtoms A B j * maskReal (cand v) j`, so the class-`v` logit
-  of the all-ones parameterization is EXACTLY `vennHead (maskReal
-  (cand v)) A B` (`choiceFeatures_logit_ones`): the log-linear choice
-  head scores a mask by the exact output of the Venn head for
-  that mask on the same inputs.
-- The choice-CE is the batch CE machinery
-  (`Hagi.Model.BatchCEDescent`) instantiated on the choice batch: the
-  certified drop `2 * batchAlignment^2 / batchLogitRangeSquare`
-  (`batchLoss_logitSafeStep_le_residual`) and the strict descent
-  `batchLoss_logitSafeStep_lt` apply verbatim — no new descent math.
-- `choiceCEMetrics` + `choiceCE_transitionStep_progress` — the
-  canonical `Hagi.Cert` transition: a `TransitionStep` whose `CertStep`
-  objective is the choice-CE descent and whose floors are kept
-  trivially by nonnegativity of the CE, with the EXECUTION exactness
-  supplied by `Hagi.Model.Logic.VennHead.vennHead_exact` (the executed
-  head of any candidate mask computes that mask's truth value).
-- `choice_certified_behavior` — witness instance: a concrete tiny batch
-  (two candidate masks — constant-false and AND — one sample on
-  inputs `(1, 1)`, zero start parameters, AND target) where the
-  certified safe step provably strictly decreases the choice-CE
-  (`batchLogitRangeSquare = 1/4`, computed exactly) AND every executed
-  candidate head is exact (the 64-case bridge).
+- `choiceFeatures` — матрица признаков головы выбора:
+  `X v j = vAtoms A B j * maskReal (cand v) j`, так что логит класса `v`
+  при всех единичных параметрах РОВНО равен `vennHead (maskReal
+  (cand v)) A B` (`choiceFeatures_logit_ones`): лог-линейная голова выбора
+  оценивает маску точным выходом головы Венна для этой маски на тех же входах.
 
-HONEST BOUNDARY ('exact ≠ true'): the CE-choice certificate
-covers DESCENT OF THE CHOICE-CE — training progress toward the labeled
-mask — and EXACT EXECUTION of whatever mask the head settles on. It
-does NOT certify that the chosen function is the right one: a head can
-descend its CE faithfully and still select the wrong mask, and the
-exact Venn head faithfully computes a mask that may be false of the
-world. Descent is a property of training, exactness a property of
-execution; correctness of the chosen hypothesis is neither.
+- CE выбора — это аппарат CE батча (`Hagi.Model.BatchCEDescent`),
+  инстанцированный на батче выбора: сертифицированный спуск
+  `2 * batchAlignment^2 / batchLogitRangeSquare`
+  (`batchLoss_logitSafeStep_le_residual`) и строгий спуск
+  `batchLoss_logitSafeStep_lt` применяются дословно — новой математики спуска нет.
+- `choiceCEMetrics` + `choiceCE_transitionStep_progress` — канонический переход
+  `Hagi.Cert`: `TransitionStep`, у которого целевой функционал `CertStep` —
+  спуск CE выбора, а полы выполняются тривиально из неотрицательности CE,
+  а ТОЧНОСТЬ ИСПОЛНЕНИЯ даётся модулем
+  `Hagi.Model.Logic.VennHead.vennHead_exact` (исполненная голова любого
+  кандидата вычисляет истинностное значение этой маски).
+- `choice_certified_behavior` — экземпляр-свидетель: конкретный крошечный батч
+  (две маски-кандидата — константная ложь и AND — один образец на входах
+  `(1, 1)`, нулевые стартовые параметры, цель AND), где сертифицированный
+  безопасный шаг доказуемо строго уменьшает CE выбора
+  (`batchLogitRangeSquare = 1/4`, вычислено точно), И каждая исполненная
+  голова кандидата точна (мост на 64 случаях).
+
+ЧЕСТНАЯ ГРАНИЦА («точно ≠ истинно»): сертификат CE-выбора покрывает
+СПУСК CE ВЫБОРА — прогресс обучения к размеченной маске — и ТОЧНОЕ
+ИСПОЛНЕНИЕ той маски, на которой остановится голова. Он НЕ сертифицирует,
+что выбранная функция верна: голова может честно спускать свой CE и всё
+равно выбрать неверную маску, а точная голова Венна честно вычисляет маску,
+которая может быть ложной для мира. Спуск — свойство обучения, точность —
+свойство исполнения; правильность выбранной гипотезы не является ни тем, ни другим.
+
 -/
 
 set_option linter.style.header false
@@ -61,26 +61,26 @@ namespace Hagi.Contracts.LogicChoiceCert
 open Hagi.Model Hagi.Model.BatchCEDescent Hagi.Model.Logic
 open Hagi.Data.BoolVenn Hagi.Cert.Adapters
 
-/-! ## The choice bridge: log-linear head over Venn atom features -/
+/-! ## Мост выбора: лог-линейная голова над признаками атомов Венна -/
 
-/-- All-ones parameters of the choice head (the parameterization under
-which the choice logits ARE the Venn head outputs). -/
+/-- Все единичные параметры головы выбора (параметризация, при которой
+логиты выбора ЕСТЬ выходы головы Венна). -/
 noncomputable def onesV : EuclideanSpace ℝ (Fin 4) :=
   WithLp.toLp 2 fun _ => (1 : ℝ)
 
 theorem onesV_ofLp (j : Fin 4) : onesV.ofLp j = 1 := rfl
 
-/-- Choice features: class `v` (a candidate mask) is scored by the
-atoms it selects — `X v j = atom j * mask weight of v at j`. For the
-full lattice take `ι = (Fin 4 → Bool)` (16 classes); any candidate
-family embeds the same way. -/
+/-- Признаки выбора: класс `v` (маска-кандидат) оценивается атомами,
+которые он выбирает, — `X v j = atom j * mask weight of v at j`. Для
+полной решётки возьмите `ι = (Fin 4 → Bool)` (16 классов); любое семейство
+кандидатов вкладывается так же. -/
 noncomputable def choiceFeatures {ι : Type} [Fintype ι]
     (cand : ι → (Fin 4 → Bool)) (A B : ℝ) : Matrix ι (Fin 4) ℝ :=
   Matrix.of fun v j => vAtoms A B j * maskReal (cand v) j
 
-/-- BRIDGE: at all-ones parameters the logit of class `v` is exactly
-the Venn head output of mask `cand v` on the same inputs — the
-neuro-symbolic join of the choice head and the exact logic layer. -/
+/-- МОСТ: при всех единичных параметрах логит класса `v` ровно равен
+выходу головы Венна для маски `cand v` на тех же входах — нейро-символьное
+соединение головы выбора и слоя точной логики. -/
 theorem choiceFeatures_logit_ones {ι : Type} [Fintype ι]
     (cand : ι → (Fin 4 → Bool)) (A B : ℝ) (v : ι) :
     ceLogits (choiceFeatures cand A B) onesV v
@@ -89,24 +89,24 @@ theorem choiceFeatures_logit_ones {ι : Type} [Fintype ι]
     Matrix.of_apply, dotProduct, onesV_ofLp]
   exact Finset.sum_congr rfl fun j _hj => by ring
 
-/-! ## Witness batch: certified descent of the choice-CE -/
+/-! ## Батч-свидетель: сертифицированный спуск CE выбора -/
 
-/-- Witness candidate masks: constant-false and AND. -/
+/-- Маски-кандидаты свидетеля: константная ложь и AND. -/
 def witCand : Fin 2 → (Fin 4 → Bool) :=
   ![fun _ => false, ![true, false, false, false]]
 
-/-- Witness features on inputs `(A, B) = (1, 1)`: the AND atom is
-hot. -/
+/-- Признаки свидетеля на входах `(A, B) = (1, 1)`: атом AND
+активен. -/
 noncomputable def witX : Fin 1 → Matrix (Fin 2) (Fin 4) ℝ :=
   ![choiceFeatures witCand 1 1]
 
-/-- Witness start parameters: zero. -/
+/-- Стартовые параметры свидетеля: нули. -/
 noncomputable def witθ : EuclideanSpace ℝ (Fin 4) := 0
 
-/-- Witness targets: class 1 = the AND mask. -/
+/-- Цели свидетеля: класс 1 = маска AND. -/
 def witY : Fin 1 → Fin 2 := ![1]
 
-/-- Witness feature entries: exactly one hot (class 1, atom 0). -/
+/-- Элементы признаков свидетеля: ровно один активный (класс 1, атом 0). -/
 theorem wit_entry (v : Fin 2) (j : Fin 4) :
     witX 0 v j = if v = 1 ∧ j = 0 then (1:ℝ) else 0 := by
   simp only [witX, choiceFeatures, witCand, vAtoms, vAtom, relu,
@@ -196,20 +196,20 @@ theorem wit_rangeSquare_sum :
     (by simp)]
   rw [wit_dirLogitRange]; norm_num
 
-/-- The witness choice batch has positive range-square: `R' = 1/4`
-(the AND atom discriminates the two candidate classes). -/
+/-- Батч выбора свидетеля имеет положительный квадрат диапазона: `R' = 1/4`
+(атом AND различает два класса-кандидата). -/
 theorem wit_rangeSquare_pos : 0 < batchLogitRangeSquare witX witθ witY := by
   unfold batchLogitRangeSquare
   rw [wit_rangeSquare_sum]
   norm_num
 
-/-! ## Canonical transition: the choice-CE under the certified guard -/
+/-! ## Канонический переход: CE выбора под сертифицированной защитой -/
 
-/-- Concrete system metrics for the choice-CE setting: the objective
-is the true arithmetic-mean choice-CE (batch CE over the mask
-classes); risk and budget are the concrete remaining levels supplied
-by the caller (as in `Hagi.Contracts.BatchRangeBF16Cert.batchCEMetrics`);
-task tag `Unit`. -/
+/-- Конкретные метрики системы для настройки CE выбора: целевой функционал —
+истинная CE выбора (среднее арифметическое; CE батча по классам масок);
+риск и бюджет — конкретные остатки, даваемые вызывающим (как в
+`Hagi.Contracts.BatchRangeBF16Cert.batchCEMetrics`);
+тег задачи `Unit`. -/
 noncomputable def choiceCEMetrics {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) :
@@ -219,35 +219,35 @@ noncomputable def choiceCEMetrics {V : Type} [Fintype V] {B d : ℕ}
   budget := fun _ => budgetRem
   task := fun _ => ()
 
-/-- Projection law: the concrete objective readout is the choice-CE. -/
+/-- Закон проекции: отсчёт конкретного функционала — CE выбора. -/
 theorem choiceCEMetrics_objective {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (choiceCEMetrics X y riskRem budgetRem).objective θ = batchLoss X θ y :=
   rfl
 
-/-- Projection law: the risk level is the constant remaining-risk
-parameter at every state. -/
+/-- Закон проекции: уровень риска — постоянный параметр остатка риска
+в каждом состоянии. -/
 theorem choiceCEMetrics_risk {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (choiceCEMetrics X y riskRem budgetRem).risk θ = riskRem := rfl
 
-/-- Projection law: the budget level is the constant remaining-budget
-parameter at every state. -/
+/-- Закон проекции: уровень бюджета — постоянный параметр остатка бюджета
+в каждом состоянии. -/
 theorem choiceCEMetrics_budget {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (y : Fin B → V)
     (riskRem budgetRem : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
     (choiceCEMetrics X y riskRem budgetRem).budget θ = budgetRem := rfl
 
-/-- The certified safe step on the choice batch assembles into a
-canonical progress `TransitionStep`: the `CertStep` objective is the
-choice-CE descent with the certified drop
-`2 * batchAlignment^2 / batchLogitRangeSquare`, budget/risk preserved
-(zero spend, nonnegative remainders), floors kept trivially by
-nonnegativity of the CE. This certifies DESCENT OF THE CHOICE-CE, not
-that the chosen function is the right one (see the module boundary
-statement). -/
+/-- Сертифицированный безопасный шаг на батче выбора собирается в
+канонический прогресс `TransitionStep`: целевой функционал `CertStep` —
+спуск CE выбора с сертифицированным спадом
+`2 * batchAlignment^2 / batchLogitRangeSquare`, бюджет/риск сохранены
+(нулевой расход, неотрицательные остатки), полы выполняются тривиально из
+неотрицательности CE. Это сертифицирует СПУСК CE ВЫБОРА, а не то,
+что выбранная функция верна (см. границу в модульном
+комментарии). -/
 noncomputable def choiceCE_transitionStep_progress {V : Type} [Fintype V]
     [Nonempty V] {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (y : Fin B → V)
@@ -287,16 +287,16 @@ noncomputable def choiceCE_transitionStep_progress {V : Type} [Fintype V]
   exact Hagi.Cert.TransitionStep.progress
     (descentCertStep _ hdrop hdesc hbudget hbudgetnn hrisk hrisknn hfloors)
 
-/-! ## End-to-end witness: certified descent + exact execution -/
+/-! ## Свидетель от начала до конца: сертифицированный спуск + точное исполнение -/
 
-/-- END-TO-END WITNESS: on the concrete choice batch there is a
-positive certified drop `Δ` such that the safe step decreases the
-choice-CE by at least `Δ`, AND the executed head of every candidate
-mask is exact (the 64-case Venn bridge). Together: certified descent
-of the choice-CE plus exact execution of the chosen function — the
-hybrid neuro-symbolic certificate. The statement claims nothing about
-the chosen mask being the right one for a task (honest boundary,
-module docstring). -/
+/-- СВИДЕТЕЛЬ ОТ НАЧАЛА ДО КОНЦА: на конкретном батче выбора есть
+положительный сертифицированный спад `Δ`, такой что безопасный шаг
+уменьшает CE выбора минимум на `Δ`, И исполненная голова каждого
+кандидата точна (мост Венна на 64 случаях). Вместе: сертифицированный спуск
+CE выбора плюс точное исполнение выбранной функции — гибридный
+нейро-символьный сертификат. Утверждение ничего не говорит о том,
+что выбранная маска верна для задачи (честная граница, модульный
+комментарий). -/
 theorem choice_certified_behavior :
     ∃ Δ : ℝ, 0 < Δ ∧
       batchLoss witX (batchLogitNextParameters witX witθ witY) witY

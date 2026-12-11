@@ -7,53 +7,53 @@ import Hagi.Optimization.Momentum
 set_option linter.style.header false
 
 /-!
-# GainRenewal — renewal gains and sustained takeoff
+# GainRenewal — приросты при обновлении и устойчивый взлёт
 
-Under renewal semantics (each generation's gain `G t` produced
-from its usable disagreement `D t`, `γ·D t ≤ G t ≤ γ·D t`;
+В семантике обновления (прирост `G t` каждого поколения получается
+из его используемого разногласия `D t`, `γ·D t ≤ G t ≤ γ·D t`;
 `D (t+1) ≥ ρ·D t + inj − ξ`):
 
 * `gain_renewal_recurrence`: `G (t+1) ≥ ρ·G t + γ·(inj − ξ)`;
-* `gain_renewal_growth`: for `ρ < 1`, the closed form
+* `gain_renewal_growth`: при `ρ < 1` замкнутая форма
   `G t ≥ ρ^t·G 0 + γ(inj − ξ)(1 − ρ^t)/(1 − ρ)`;
-* `gain_renewal_floor_pos` / `gain_renewal_floor`: the stationary
-  floor `γ(inj − ξ)/(1 − ρ) > 0`; every `t ≥ 1` has
-  `G t ≥ γ(inj − ξ)`;
-* `gain_renewal_growth_one`: for `ρ = 1`, linear growth
+* `gain_renewal_floor_pos` / `gain_renewal_floor`: стационарная
+  нижняя граница `γ(inj − ξ)/(1 − ρ) > 0`; для каждого `t ≥ 1`
+  выполнено `G t ≥ γ(inj − ξ)`;
+* `gain_renewal_growth_one`: при `ρ = 1` линейный рост
   `G t ≥ G 0 + γ(inj − ξ)·t`;
-* `sustained_geometric_growth_window_lift`: with the additive step
-  `C (t+1) = C t + G t` and gate `α·C t ≤ G t` at every t,
+* `sustained_geometric_growth_window_lift`: при аддитивном шаге
+  `C (t+1) = C t + G t` и гейте `α·C t ≤ G t` в каждый момент t
   `C 0·(1+α)^T ≤ C T`;
-* `renewal_feeds_geometric_growth`: the same conclusion from the
-  frontier-scaling hypothesis `α·C t ≤ γ·D t` (an empirical
-  premise, not derived here);
-* `bounded_frontier_no_sustained_growth`: if `G t ≤ γ·D t`,
-  `D t ≤ D̄`, and the gate holds, then `C t ≤ γ·D̄/α`.
+* `renewal_feeds_geometric_growth`: тот же вывод из гипотезы
+  масштабирования фронтира `α·C t ≤ γ·D t` (эмпирическая
+  посылка, здесь не выводится);
+* `bounded_frontier_no_sustained_growth`: если `G t ≤ γ·D t`,
+  `D t ≤ D̄` и гейт выполнен, то `C t ≤ γ·D̄/α`.
 -/
 
 open Real Finset
 
 namespace Hagi.Growth
 
-/-! ## The renewal semantics
+/-! ## Семантика обновления
 
-Each generation's gain is produced from that generation's
-measured usable disagreement by the linear harvest
-`gainFromD γ D = γ·D`. The hypotheses quantify this:
-`h_gain_prod` (lower bound), `h_gain_exact` (upper bound),
-`h_D_renew` (the `diversity_floor` law). -/
+Прирост каждого поколения получается из измеренного используемого
+разногласия этого поколения линейным сбором
+`gainFromD γ D = γ·D`. Это квантифицируют гипотезы:
+`h_gain_prod` (нижняя оценка), `h_gain_exact` (верхняя оценка),
+`h_D_renew` (закон `diversity_floor`). -/
 
-/-- The linear harvest `gainFromD γ D = γ·D`; the theorems only
-use the bounds `γ·D ≤ G` and `G ≤ γ·D`. -/
+/-- Линейный сбор `gainFromD γ D = γ·D`; теоремы используют
+только оценки `γ·D ≤ G` и `G ≤ γ·D`. -/
 noncomputable def gainFromD (γ D : ℝ) : ℝ := γ * D
 
-/-! ## The renewal recurrence -/
+/-! ## Рекуррентность обновления -/
 
-/-- If `0 < γ`, `0 ≤ ρ`, `γ·D t ≤ G t ≤ γ·D t` at every t, and
-`D (t+1) ≥ ρ·D t + inj − ξ`, then
-`ρ·G t + γ·(inj − ξ) ≤ G (t+1)`. Both bounds on `G` are
-needed: with the lower bound alone the recurrence fails (a
-one-off large gain satisfies `γ·D ≤ G` while decaying). -/
+/-- Если `0 < γ`, `0 ≤ ρ`, `γ·D t ≤ G t ≤ γ·D t` в каждый момент t и
+`D (t+1) ≥ ρ·D t + inj − ξ`, то
+`ρ·G t + γ·(inj − ξ) ≤ G (t+1)`. Нужны обе оценки на `G`:
+с одной нижней оценкой рекуррентность не выполняется (разовый
+большой прирост удовлетворяет `γ·D ≤ G`, затухая). -/
 theorem gain_renewal_recurrence (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
     (hγ : 0 < γ) (hρ : 0 ≤ ρ)
     (h_gain_prod : ∀ t, γ * D t ≤ G t)
@@ -76,16 +76,16 @@ theorem gain_renewal_recurrence (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
       _ ≤ G (t + 1) := h1
   linarith [h4, hchain]
 
-/-! ## Solving the recurrence -/
+/-! ## Решение рекуррентности -/
 
-/-- Geometric-sum closed form: for ρ ≠ 1,
+/-- Замкнутая форма геометрической суммы: при ρ ≠ 1,
 Σ_{i<t} ρ^i = (1 − ρ^t)/(1 − ρ). -/
 private alias geo_sum_mul := _root_.Hagi.Foundations.geom_telescope
 
 private alias geo_sum_closed := _root_.Hagi.Optimization.geo_sum_eq
 
-/-- If `0 < γ`, `0 ≤ ρ < 1`, `ξ ≤ inj`, `0 ≤ ξ`, `0 ≤ inj`,
-`γ·D t ≤ G t ≤ γ·D t`, and `D (t+1) ≥ ρ·D t + inj − ξ`, then
+/-- Если `0 < γ`, `0 ≤ ρ < 1`, `ξ ≤ inj`, `0 ≤ ξ`, `0 ≤ inj`,
+`γ·D t ≤ G t ≤ γ·D t` и `D (t+1) ≥ ρ·D t + inj − ξ`, то
 `ρ^t·G 0 + γ·(inj − ξ)·(1 − ρ^t)/(1 − ρ) ≤ G t`. -/
 theorem gain_renewal_growth (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
     (hγ : 0 < γ) (hρ : 0 ≤ ρ) (hρ1 : ρ < 1)
@@ -115,7 +115,7 @@ theorem gain_renewal_growth (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
   rw [← mul_div_assoc] at hgeom
   exact hgeom
 
-/-- If `0 < γ`, `ρ < 1`, and `ξ < inj`, then
+/-- Если `0 < γ`, `ρ < 1` и `ξ < inj`, то
 `0 < γ·(inj − ξ)/(1 − ρ)`. -/
 theorem gain_renewal_floor_pos (γ ρ inj ξ : ℝ)
     (hγ : 0 < γ) (hρ1 : ρ < 1) (hinj : ξ < inj) :
@@ -124,8 +124,8 @@ theorem gain_renewal_floor_pos (γ ρ inj ξ : ℝ)
   have h2 : 0 < γ * (inj - ξ) := by positivity
   exact div_pos h2 h1
 
-/-- Geometric sums of a nonnegative base are at least 1 once
-nonempty (the i = 0 term is ρ⁰ = 1). -/
+/-- Геометрические суммы с неотрицательным основанием не меньше 1,
+как только непусты (слагаемое при i = 0 равно ρ⁰ = 1). -/
 private theorem geo_sum_ge_one (ρ : ℝ) (hρ : 0 ≤ ρ) :
     ∀ t : ℕ, t ≠ 0 → (1:ℝ) ≤ ∑ i ∈ Finset.range t, ρ ^ i := by
   intro t
@@ -138,9 +138,9 @@ private theorem geo_sum_ge_one (ρ : ℝ) (hρ : 0 ≤ ρ) :
         fun i _ => pow_nonneg hρ i
       simpa using Finset.single_le_sum hnn hmem
 
-/-- If `0 < γ`, `0 ≤ ρ`, `ξ < inj`, `0 ≤ ξ`, `0 ≤ inj`,
-`0 ≤ D 0`, `γ·D t ≤ G t`, `D (t+1) ≥ ρ·D t + inj − ξ`, and
-`t ≠ 0`, then `γ·(inj − ξ) ≤ G t`. -/
+/-- Если `0 < γ`, `0 ≤ ρ`, `ξ < inj`, `0 ≤ ξ`, `0 ≤ inj`,
+`0 ≤ D 0`, `γ·D t ≤ G t`, `D (t+1) ≥ ρ·D t + inj − ξ` и
+`t ≠ 0`, то `γ·(inj − ξ) ≤ G t`. -/
 theorem gain_renewal_floor (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
     (hγ : 0 < γ) (hρ : 0 ≤ ρ)
     (hinj : ξ < inj) (hxi : 0 ≤ ξ) (hinj0 : 0 ≤ inj)
@@ -168,8 +168,8 @@ theorem gain_renewal_floor (G D : ℕ → ℝ) (γ ρ inj ξ : ℝ)
           mul_le_mul_of_nonneg_left hge1 hc
   linarith [hgd, e1, e2, e3]
 
-/-- If `0 < γ`, `γ·D t ≤ G t ≤ γ·D t`, and
-`D (t+1) ≥ 1·D t + inj − ξ`, then
+/-- Если `0 < γ`, `γ·D t ≤ G t ≤ γ·D t` и
+`D (t+1) ≥ 1·D t + inj − ξ`, то
 `G 0 + γ·(inj − ξ)·t ≤ G t`. -/
 theorem gain_renewal_growth_one (G D : ℕ → ℝ) (γ inj ξ : ℝ)
     (hγ : 0 < γ)
@@ -189,10 +189,10 @@ theorem gain_renewal_growth_one (G D : ℕ → ℝ) (γ inj ξ : ℝ)
       rw [hcast, hsplit]
       linarith [hr]
 
-/-! ## The window lift -/
+/-! ## Поднятие окна -/
 
-/-- If `0 < α`, `C (t+1) = C t + G t`, and `α·C t ≤ G t` at
-every t, then `C 0·(1 + α)^T ≤ C T`. -/
+/-- Если `0 < α`, `C (t+1) = C t + G t` и `α·C t ≤ G t` в
+каждый момент t, то `C 0·(1 + α)^T ≤ C T`. -/
 theorem sustained_geometric_growth_window_lift (C G : ℕ → ℝ) (α : ℝ)
     (hα : 0 < α)
     (h_step : ∀ t, C (t + 1) = C t + G t)
@@ -215,12 +215,12 @@ theorem sustained_geometric_growth_window_lift (C G : ℕ → ℝ) (α : ℝ)
       rw [pow_succ (1 + α) T]
       nlinarith
 
-/-- If `0 < α`, `C (t+1) = C t + G t`, `γ·D t ≤ G t`, and the
-frontier-scaling hypothesis `α·C t ≤ γ·D t` holds at every t,
-then `C 0·(1 + α)^T ≤ C T`. The scaling hypothesis is an
-empirical premise, not derived here (see
-`bounded_frontier_no_sustained_growth` for the converse under
-a bounded frontier). -/
+/-- Если `0 < α`, `C (t+1) = C t + G t`, `γ·D t ≤ G t` и гипотеза
+масштабирования фронтира `α·C t ≤ γ·D t` выполнена в каждый момент t,
+то `C 0·(1 + α)^T ≤ C T`. Гипотеза масштабирования — эмпирическая
+посылка, здесь она не выводится (см.
+`bounded_frontier_no_sustained_growth` для обратного утверждения при
+ограниченном фронтире). -/
 theorem renewal_feeds_geometric_growth (C G D : ℕ → ℝ) (α γ : ℝ)
     (hα : 0 < α)
     (h_step : ∀ t, C (t + 1) = C t + G t)
@@ -231,8 +231,8 @@ theorem renewal_feeds_geometric_growth (C G D : ℕ → ℝ) (α γ : ℝ)
   sustained_geometric_growth_window_lift C G α hα h_step
     (fun t => le_trans (h_emp_frontier_scaling t) (h_gain_prod t)) T
 
-/-- If `0 < α`, `G t ≤ γ·D t`, `D t ≤ D̄`, and `α·C t ≤ G t`,
-then `C t ≤ γ·D̄/α`. -/
+/-- Если `0 < α`, `G t ≤ γ·D t`, `D t ≤ D̄` и `α·C t ≤ G t`,
+то `C t ≤ γ·D̄/α`. -/
 theorem bounded_frontier_no_sustained_growth (C G D : ℕ → ℝ)
     (α γ Dbar : ℝ)
     (hα : 0 < α) (hγ : 0 < γ)

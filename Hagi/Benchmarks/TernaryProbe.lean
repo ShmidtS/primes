@@ -7,16 +7,16 @@ import Hagi.Pretraining.ProbeError
 import Hagi.Runtime.TernaryExact
 
 /-!
-# TernaryProbe — saturation-aware cubic probes with bounded steps
+# TernaryProbe — кубические пробы с учётом насыщения и ограниченными шагами
 
-The actual saturating quantizer `Runtime.qTern` has a global
-pointwise error cap: half a grid level in range, or the signed
-saturation overshoot out of range. For the selected cubic energy,
-that cap yields a deterministic measurement budget and hence a
-`probeCost` bound. Clipping the global optimizer to `(0, σmax]`
-minimizes only this computed upper bound for fixed `level` and
-`σmax`; it does not optimize arbitrary losses, the quantization
-level, bit width, memory, or runtime floating-point behavior.
+Реальный насыщающийся квантователь `Runtime.qTern` имеет глобальную
+поточечную оценку ошибки: половина уровня сетки в диапазоне или
+знаковый перелёт насыщения вне диапазона. Для выбранной кубической
+энергии эта оценка даёт детерминированный бюджет измерения, а значит,
+оценку `probeCost`. Отсечение глобального оптимизатора до `(0, σmax]`
+минимизирует только эту вычисленную верхнюю оценку при фиксированных
+`level` и `σmax`; оно не оптимизирует произвольные loss, уровень
+квантования, ширину бита, память и поведение плавающей точки при работе.
 -/
 
 namespace Hagi.Unified
@@ -26,13 +26,13 @@ open Hagi.Pretraining
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- Global pointwise cap for the actual saturating ternary quantizer:
-`level / 2` in range and `|value| - level` out of range. -/
+/-- Глобальная поточечная оценка для реального насыщающегося троичного
+квантователя: `level / 2` в диапазоне и `|value| - level` вне диапазона. -/
 noncomputable def ternaryRoundCap (level value : ℝ) : ℝ :=
   max (level / 2) (|value| - level)
 
-/-- The actual `qTern` error is universally bounded by its computed
-rounding/saturation cap; no in-range premise is required. -/
+/-- Ошибка реального `qTern` всюду ограничена своей вычисленной оценкой
+округления/насыщения; посылка о нахождении в диапазоне не нужна. -/
 theorem ternaryRoundCap_abs_error_le (level value : ℝ) (hlevel : 0 < level) :
     |qTern level value - value| ≤ ternaryRoundCap level value := by
   rw [abs_sub_comm]
@@ -43,15 +43,15 @@ theorem ternaryRoundCap_abs_error_le (level value : ℝ) (hlevel : 0 < level) :
   · rw [Hagi.Runtime.qTern_error_out level value hlevel hrange]
     exact le_max_right _ _
 
-/-- Computed measurement-error budget for a cubic endpoint shifted by
-at most `σmax`. It includes both rounding and energy-dependent
-saturation, rather than imposing an empirical error cap. -/
+/-- Вычисленный бюджет ошибки измерения для кубической крайней точки,
+сдвинутой не более чем на `σmax`. Он включает и округление, и насыщение,
+зависящее от энергии, а не навязывает эмпирическую оценку ошибки. -/
 noncomputable def ternaryCubicStepBudget
     (c : ℝ) (a v x : X) (σmax level : ℝ) : ℝ :=
   level / 2 + (|c| / 6) * (|⟪x - a, v⟫_ℝ| + ‖v‖ ^ 2 * σmax) ^ 3
 
-/-- A ternary-quantized shifted cubic endpoint has error at most the
-computed step budget. Both signs of `t` are covered by `|t| ≤ σmax`. -/
+/-- Троично квантованная сдвинутая кубическая крайняя точка имеет ошибку
+не более вычисленного бюджета шага. Оба знака `t` покрыты через `|t| ≤ σmax`. -/
 theorem ternaryCubicShift_abs_error_le_stepBudget
     (c : ℝ) (a v x : X) (level σmax t : ℝ)
     (hlevel : 0 < level) (hmax : 0 < σmax) (ht : |t| ≤ σmax) :
@@ -96,17 +96,17 @@ theorem ternaryCubicShift_abs_error_le_stepBudget
       unfold ternaryCubicStepBudget
       exact add_le_add (le_refl _) henergyBound
 
-/-- Central cubic probe after separately applying the actual
-saturating ternary quantizer at both endpoints. Subtraction and
-division remain exact operations on `ℝ`. -/
+/-- Центральная кубическая проба после раздельного применения реального
+насыщающегося троичного квантователя в обеих крайних точках. Вычитание и
+деление остаются точными операциями над `ℝ`. -/
 noncomputable def ternaryCentralCubicProbe
     (c : ℝ) (a v x : X) (σ level : ℝ) : ℝ :=
   (qTern level (probeCubicEnergy c a v (x + σ • v)) -
     qTern level (probeCubicEnergy c a v (x - σ • v))) / (2 * σ)
 
-/-- Saturation-aware cost bound for the actual ternary central probe.
-The two endpoint errors are the exact signed `qTern F - F` values and
-are bounded using shifts `σ` and `-σ`. -/
+/-- Оценка стоимости с учётом насыщения для реальной троичной центральной
+пробы. Ошибки двух крайних точек — точные знаковые значения `qTern F - F`,
+и они ограничены с помощью сдвигов `σ` и `-σ`. -/
 theorem ternaryCentralCubicProbe_cost_bound
     (c : ℝ) (a v x : X) (σ σmax level : ℝ)
     (hlevel : 0 < level) (hmax : 0 < σmax) (hσ : 0 < σ)
@@ -148,11 +148,11 @@ theorem ternaryCentralCubicProbe_cost_bound
   rw [heq]
   exact noisyCentralCubicProbe_cost_bound c a v x _ _ _ hδ.le hσ hp hm
 
-/-- On the bounded positive region, the clipped root minimizes the
-computed upper bound for fixed `level` and `σmax`. The comparison on
-the right is `probeCost`, not the other step's actual error; this is
-not a claim about arbitrary losses or full architecture/memory
-optimization. -/
+/-- На ограниченной положительной области отсечённый корень минимизирует
+вычисленную верхнюю оценку при фиксированных `level` и `σmax`. Справа
+сравнивается `probeCost`, а не фактическая ошибка другого шага; это
+не утверждение о произвольных loss или полной оптимизации
+архитектуры/памяти. -/
 theorem ternaryCentralCubicProbe_optimal_bound
     (c : ℝ) (a v x : X) (σmax level σ : ℝ)
     (hc : c ≠ 0) (hv : v ≠ 0) (hlevel : 0 < level)

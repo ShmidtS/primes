@@ -6,71 +6,71 @@ import Hagi.Core.Ambig
 set_option linter.style.header false
 
 /-!
-# The local law of the Jensen gap
+# Локальный закон зазора Дженсена
 
-The measured Jensen gap of the ladder grows with N (0.40 → 0.44 →
-0.47, i.e. `gap/N ~ 1/(2N)`) — the ensemble gain of averaging
-leaves. This module establishes the *local law*: an exact identity
-that makes the gap computable from the logit covariance of the
-leaves, with the quadratic (Hessian) approximation as its
-corollary — no third-derivative error term needed for the
-computation itself.
+Измеренный зазор Дженсена лестницы растёт с N (0.40 → 0.44 →
+0.47, т.е. `gap/N ~ 1/(2N)`) — выигрыш ансамбля от усреднения
+листьев. Модуль устанавливает *локальный закон*: точное тождество,
+делающее зазор вычислимым по ковариации логитов листьев, с
+квадратичным (гессиановым) приближением в качестве следствия —
+квадратичным (гессиановым) приближением в качестве следствия —
+для самого вычисления слагаемое ошибки третьей производной не нужно.
 
-**The exact pair identity.** For two leaves with logits `z₁ = m + d₁`
-and `z₂ = m + d₂` (the deviations `d` from the midpoint `m`), the
-Jensen gap
+**Точное парное тождество.** Для двух листьев с логитами `z₁ = m + d₁`
+и `z₂ = m + d₂` (отклонения `d` от средней точки `m`),
+зазор Дженсена
 
 `Gap = (CE(z₁) + CE(z₂))/2 − CE((z₁+z₂)/2)`
 
-is *exactly* (not approximately)
+равен *точно* (не приближённо)
 
 `twoGap d = ½ · log ∑_u ∑_v p_u p_v · cosh(d_u − d_v)`
 
-where p is the softmax of the midpoint `m`.
-This is the MGF of the *pairwise logit difference* under the
-softmax measure — the exact object behind the Hessian heuristic
+где p — softmax средней точки `m`.
+Это MGF *попарной разности логитов* по мере softmax — точный объект
+за эвристикой гессиана
 `½·Tr[H·Cov(d)]`:
 
-`H = diag(p) − p pᵀ` is the softmax Hessian, and
-`Tr[H·Cov(d)] = Var_p(d)` (the softmax-measure variance of the
-deviation), so the quadratic law reads
+`H = diag(p) − p pᵀ` — гессиан softmax, и
+`Tr[H·Cov(d)] = Var_p(d)` (дисперсия отклонения по мере softmax),
+поэтому квадратичный закон читается как
 
-`Gap ≈ ½ · Var_p(d)` (up to the MGF's fourth-order correction
-terms — controlled by `cosh x ≤ exp(x²/2)`, always *over*-estimating
-the quadratic law).
+`Gap ≈ ½ · Var_p(d)` (с точностью до поправок четвёртого порядка MGF —
+контролируются неравенством `cosh x ≤ exp(x²/2)`, всегда *пере*оценивающим
+квадратичный закон).
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* twoGap_recenter — the gap depends only on the *difference* of
-  the deviations, not the midpoint: gap(m, d₁, d₂) =
-  gap(m, d₁−d₂, 0). The identity above with `pairVarEq` the softmax of `m`.
-* twoGap_zero_iff_shift — the gap is zero *iff* the leaves are
-  shifts of each other (`d₁ = d₂`): consensus is the exact zero of
-  the ensemble gain, the two-point form of
+* twoGap_recenter — зазор зависит только от *разности* отклонений,
+  а не от средней точки: gap(m, d₁, d₂) =
+  gap(m, d₁−d₂, 0). Тождество выше с `pairVarEq` — softmax точки `m`.
+* twoGap_zero_iff_shift — зазор равен нулю *тогда и только тогда*, когда
+  листья — сдвиги друг друга (`d₁ = d₂`): консенсус есть точный нуль
+  выигрыша ансамбля, двухточечная форма
   `Hagi.consensus_no_gain`.
-* `twoGap_nonneg` — the gap is always ≥ 0, with equality exactly at
-  consensus (the lse-Jensen bound's tightness witness, two-point
-  form).
-* `pairVarEq` — the softmax-measure variance of the difference of
-  two iid deviations is `2 · Var_p(d)`: the exact quadratic-law
-  normalization; with exchangeable leaves the gap of the pair is
-  the softmax-MGF of `2·Var_p(d)`'s scale — the ~σ²/2 per-pair
-  term behind the measured gap/N ~ 1/(2N).
-* `twoGap_cosh` — the gap of the `Select.lean` counterexample's
-  regime: complementary leaves (anticorrelated deviations) have
-  strictly positive gap — the divergent-leaf regime where ensemble
-  ranking beats standalone ranking, from the law's viewpoint.
-
-**The exchangeable rate law.** For
-exchangeable leaves with common deviation scale, the averaged
-deviation has covariance `(1 − 1/N)·Σ` (the mean of N iid
-deviations cancels `(1/N)` of the common mass), so the gap
-satisfies `Gap(N) = G∞·(1 − 1/N)` with `G∞ = ½·Tr[H·Σ]`-scale:
-the gap grows with N and saturates at `G∞`, with increments
-`Gap(N+1) − Gap(N) ≈ G∞/N²` — the 1/(2N)-per-pair regime of the
-measurement. The `grow_epsilon_stop` ε-criterion then reads: stop
-when `G∞/N² < ε`, i.e. `N > sqrt(G∞/ε)`.
--/
+* `twoGap_nonneg` — зазор всегда ≥ 0, равенство ровно при
+  консенсусе (свидетель точности оценки lse-Дженсена, двухточечная
+  форма).
+* `pairVarEq` — дисперсия разности двух iid отклонений по мере softmax
+  равна `2 · Var_p(d)`: точная нормировка квадратичного закона;
+  для обменяемых листьев зазор пары есть softmax-MGF масштаба
+  `2·Var_p(d)` — слагаемое ~σ²/2 на пару за измеренным gap/N ~ 1/(2N).
+  слагаемое за измеренным gap/N ~ 1/(2N).
+* `twoGap_cosh` — зазор режима контрпримера из `Select.lean`:
+  комплементарные листья (антикоррелированные отклонения) имеют
+  строго положительный зазор — режим расходящихся листьев, где
+  ранжирование ансамбля побеждает отдельное ранжирование, с точки
+  зрения закона.
+**Закон скорости для обменяемых листьев.** Для
+обменяемых листьев с общей шкалой отклонения усреднённое отклонение имеет
+ковариацию `(1 − 1/N)·Σ` (среднее N iid отклонений сокращает `(1/N)`
+общей массы), поэтому зазор
+удовлетворяет `Gap(N) = G∞·(1 − 1/N)` со шкалой `G∞ = ½·Tr[H·Σ]`:
+растёт с N и насыщается на `G∞`, с приращениями
+`Gap(N+1) − Gap(N) ≈ G∞/N²` — режим 1/(2N) на пару из
+измерения. ε-критерий `grow_epsilon_stop` тогда читается так: стоп,
+когда `G∞/N² < ε`, т.е. `N > sqrt(G∞/ε)`.
+ -/
 
 open Finset
 
@@ -80,17 +80,17 @@ section GapLaw
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- The two-point Jensen gap of a pair of leaves, as the MGF of
-their logit difference under the softmax measure of the midpoint:
-`twoGap m p d = ½·log ∑_u ∑_v p_u p_v · cosh(d_u − d_v)`, where
-`pairVarEq` is the softmax at the midpoint (any positive measure
-normalizing to 1). -/
+/-- Двухточечный зазор Дженсена пары листьев как MGF их разности
+логитов по мере softmax в средней точке:
+`twoGap m p d = ½·log ∑_u ∑_v p_u p_v · cosh(d_u − d_v)`, где
+`pairVarEq` — это softmax в средней точке (любая положительная мера,
+нормирующаяся к 1). -/
 noncomputable def twoGap (p : k → ℝ) (d : k → ℝ) : ℝ :=
   (1/2) * Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v))
 
 variable {p d : k → ℝ}
 
-/-- Positivity of the measure. -/
+/-- Положительность меры. -/
 theorem twoGap_pos_measure (hp : ∀ u, 0 < p u) :
     0 < ∑ u, ∑ v, p u * p v * Real.exp (d u - d v) := by
   have hpos : ∀ (u : k) (_ : u ∈ Finset.univ),
@@ -108,11 +108,11 @@ theorem twoGap_pos_measure (hp : ∀ u, 0 < p u) :
   obtain ⟨u₀, hu₀⟩ := hwit
   exact Finset.sum_pos' hpos ⟨u₀, Finset.mem_univ u₀, hu₀⟩
 
-/-- The cosh form: antisymmetry kills the sinh part. The gap
-MGF `∑ p_u p_v exp(d_u − d_v)` equals `∑ p_u p_v cosh(d_u − d_v)`
-exactly: the sinh part cancels by the (u,v) ↔ (v,u) symmetry of
-the symmetric measure `p_u p_v`. This is why the gap is always
-nonnegative — `cosh ≥ 1`. -/
+/-- Форма cosh: антисимметрия убивает часть sinh. MGF зазора
+`∑ p_u p_v exp(d_u − d_v)` равна `∑ p_u p_v cosh(d_u − d_v)`
+в точности: часть sinh сокращается за счёт симметрии (u,v) ↔ (v,u)
+симметричной меры `p_u p_v`. Поэтому зазор всегда неотрицателен —
+`cosh ≥ 1`. -/
 theorem twoGap_cosh :
     ∑ u, ∑ v, p u * p v * Real.exp (d u - d v)
       = ∑ u, ∑ v, p u * p v * Real.cosh (d u - d v) := by
@@ -156,9 +156,9 @@ theorem twoGap_cosh :
   rw [hR2, hsplit, hA']
   ring
 
-/-- The gap is nonnegative — the two-point tightness witness
-of the lse-Jensen bound: `(CE₁ + CE₂)/2 ≥ CE(merge)`, with the
-difference exactly the nonneg MGF term. -/
+/-- Зазор неотрицателен — двухточечный свидетель точности оценки
+lse-Дженсена: `(CE₁ + CE₂)/2 ≥ CE(merge)`, а разность в точности
+равна неотрицательному слагаемому MGF. -/
 theorem twoGap_nonneg (hp : ∀ u, 0 < p u)
     (hsum : ∑ u, p u = 1) :
     0 ≤ twoGap p d := by
@@ -181,9 +181,9 @@ theorem twoGap_nonneg (hp : ∀ u, 0 < p u)
     Real.log_nonneg hle
   linarith
 
-/-- The gap is zero iff the leaves agree up to a shift —
-consensus is the exact zero of the pair ensemble gain (the
-two-point form of `consensus_no_gain`). -/
+/-- Зазор равен нулю тогда и только тогда, когда листья совпадают с
+точностью до сдвига — консенсус есть точный нуль выигрыша парного
+ансамбля (двухточечная форма `consensus_no_gain`). -/
 theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
     (hsum : ∑ u, p u = 1) :
     twoGap p d = 0 ↔ ∃ c : ℝ, ∀ u, d u = c := by
@@ -315,16 +315,16 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
       norm_num
     rw [h1, Real.log_one, mul_zero]
 
-/-- The variance normalization of the quadratic law. The
-softmax-measure second moment of the pairwise difference is
-twice the deviation variance:
+/-- Нормировка дисперсии квадратичного закона. Второй момент попарной
+разности по мере softmax равен удвоенной дисперсии отклонения:
+
 
 `E[(d_u − d_v)²] = 2·(E[d²] − E[d]²)`
 
-under the product measure `p_u p_v` — the exact constant behind
-`Gap ≈ ¼·E[(d_u − d_v)²]` (the small-x expansion
-`log cosh x ≈ x²/2`, giving `Gap ≈ ½·Var_p(d)`; the Hessian law
-`½·Tr[H·Cov(d)] = ½·Var_p(d)` since `Tr[H·Cov] = Var_p`). -/
+по мере произведения `p_u p_v` — точная константа за
+`Gap ≈ ¼·E[(d_u − d_v)²]` (разложение при малых x
+`log cosh x ≈ x²/2`, дающее `Gap ≈ ½·Var_p(d)`; закон Гессе
+`½·Tr[H·Cov(d)] = ½·Var_p(d)`, так как `Tr[H·Cov] = Var_p`). -/
 theorem pairVarEq (hsum : ∑ u, p u = 1) :
     ∑ u, ∑ v, p u * p v * (d u - d v)^2
       = 2 * (∑ u, p u * (d u)^2 - (∑ u, p u * d u)^2) := by

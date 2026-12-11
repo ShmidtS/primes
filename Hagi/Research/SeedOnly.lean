@@ -4,28 +4,28 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Foundations.Recurrence
 import Hagi.Core.RootContrast
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# CycleChannel — generation-decay law and channel switching
+# CycleChannel — закон генерация-затухание и переключение каналов
 
-Under a saturating-decay model, a generation's free-energy gap `F`
-shrinks by `k·F/(F+s)`. Two conditional results (the model is
-phenomenological, calibrated on data, and assumed as hypotheses;
-nothing here is a convergence theorem):
+В модели насыщающегося затухания разрыв свободной энергии `F`
+поколения сокращается на `k·F/(F+s)`. Два условных результата (модель
+феноменологическая, калибрована на данных и принята как гипотезы;
+здесь нет теоремы сходимости):
 
-* `cycle_decay_mono`: if `0 < k < F + s` and `s ≥ 0`, then
-  `F·(1 − k/(F+s)) < F` and is nonnegative;
-* `cycle_decay_ratio`: the exact step-ratio identity
-  `Δ'/Δ = F'·(F+s)/(F·(F'+s))` for the model gains
-  `Δ = k·F/(F+s)`;
-* `channel_switch`: with movement gain `k·F/(F+s)` at cost `Cm`
-and rank gain `b·√F` at cost `Cr` (all constants positive), if
-`√F·k·Cr < b·Cm·s` then the rank index strictly dominates:
+* `cycle_decay_mono`: если `0 < k < F + s` и `s ≥ 0`, то
+    `F·(1 − k/(F+s)) < F` и неотрицательно;
+* `cycle_decay_ratio`: точное тождество отношения шагов
+    `Δ'/Δ = F'·(F+s)/(F·(F'+s))` для выигрышей модели
+    `Δ = k·F/(F+s)`;
+* `channel_switch`: при выигрыше движения `k·F/(F+s)` ценой `Cm`
+и выигрыше ранга `b·√F` ценой `Cr` (все константы положительны), если
+`√F·k·Cr < b·Cm·s`, то индекс ранга строго доминирует:
 `k·F/(F+s)/Cm < b·√F/Cr`.
 
-T2 additionally assumes channel independence; the measured
-LoRA-over-clamp8 super-additivity is a recorded deviation outside
-this model.
+T2 дополнительно предполагает независимость каналов; измеренная
+супераддитивность LoRA-over-clamp8 есть зафиксированное отклонение вне
+этой модели.
 -/
 
 open Finset Real
@@ -34,8 +34,8 @@ namespace Hagi.Growth
 
 section CycleDecay
 
-/-- If `0 ≤ s`, `0 < F`, `0 < k`, and `k < F + s`, then
-`F * (1 - k/(F + s)) < F` and `0 ≤ F * (1 - k/(F + s))`. -/
+/-- Если `0 ≤ s`, `0 < F`, `0 < k` и `k < F + s`, то
+`F * (1 - k/(F + s)) < F` и `0 ≤ F * (1 - k/(F + s))`. -/
 theorem cycle_decay_mono (F k s : ℝ) (hs : 0 ≤ s) (hF : 0 < F)
     (hk : 0 < k) (hklt : k < F + s) :
     F * (1 - k/(F + s)) < F ∧ 0 ≤ F * (1 - k/(F + s)) := by
@@ -50,8 +50,8 @@ theorem cycle_decay_mono (F k s : ℝ) (hs : 0 ≤ s) (hF : 0 < F)
       linarith
     positivity
 
-/-- Exact step-ratio identity for the saturating model gains
-`Δ = k·F/(F+s)`: if `0 ≤ s`, `0 < F`, `0 < F'`, `0 < k`, then
+/-- Точное тождество отношения шагов для выигрышей насыщающейся модели
+`Δ = k·F/(F+s)`: если `0 ≤ s`, `0 < F`, `0 < F'`, `0 < k`, то
 `(k·F'/(F'+s)) / (k·F/(F+s)) = F'·(F+s)/(F·(F'+s))`. -/
 theorem cycle_decay_ratio (F F' k s : ℝ) (hs : 0 ≤ s) (hF : 0 < F)
     (hF' : 0 < F') (hk : 0 < k) :
@@ -63,9 +63,9 @@ end CycleDecay
 
 section ChannelBudget
 
-/-- If all constants are positive (`0 < s`, `0 < k`, `0 < b`,
-`0 < Cm`, `0 < Cr`, `0 < F`) and `√F·k·Cr < b·Cm·s`, then the
-rank index dominates the movement index:
+/-- Если все константы положительны (`0 < s`, `0 < k`, `0 < b`,
+`0 < Cm`, `0 < Cr`, `0 < F`) и `√F·k·Cr < b·Cm·s`, то индекс ранга
+доминирует индекс движения:
 `k·F/(F+s)/Cm < b·√F/Cr`. -/
 theorem channel_switch (F k s b Cm Cr : ℝ)
     (hs : 0 < s) (hk : 0 < k) (hb : 0 < b) (hCm : 0 < Cm)

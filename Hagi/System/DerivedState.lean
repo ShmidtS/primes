@@ -8,46 +8,46 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# DerivedState — energy/effects as FUNCTIONS of weights
+# DerivedState — энергия/эффекты как ФУНКЦИИ весов
 
-In the abstract `GrowthState` the
-fields `weights`/`energy`/`effects` are independent and coupled only
-through the h_emp_ premises of the stage theorems. This module adds the
-CONSTRUCTIVE counterpart: `derivedGrowthState` — a `GrowthState` whose
-`energy` and ALL effect fields are COMPUTED from the weights and a fixed
-finite dataset (`FixedDataset`, a `Fintype` carrier):
+В абстрактном `GrowthState` поля `weights`/`energy`/`effects`
+независимы и связаны только через посылки h_emp_ теорем стадий.
+Этот модуль добавляет КОНСТРУКТИВНЫЙ аналог: `derivedGrowthState` — `GrowthState`, у
+которого `energy` и ВСЕ поля эффектов ВЫЧИСЛЕНЫ из весов и
+фиксированного конечного набора данных (`FixedDataset`, носитель `Fintype`):
 
-* `energyOf ds θ := ∑ i, (⟪a i, θ⟫ − y i)² / 2` — the loss on the fixed
-  dataset as a pure function of the weights;
-* `gradOf` / `smoothL` — the matching gradient and smoothness constant;
-* `derivedEffects ds η θ` — every `StageEffects` channel a function of
-  (weights, dataset); the joint channel computes the real gradient step
+
+* `energyOf ds θ := ∑ i, (⟪a i, θ⟫ − y i)² / 2` — loss на фиксированном
+  наборе данных как чистая функция весов;
+* `gradOf` / `smoothL` — согласованные градиент и константа гладкости;
+* `derivedEffects ds η θ` — каждый канал `StageEffects` есть функция от
+  (веса, набор данных); канал joint вычисляет реальный шаг градиента
   `θ − η • ∇`;
-* `derived_emp_grow` / `derived_emp_smooth` / `derived_potential_joint`
-  — the h_emp_ premises of `potential_grow` / `potential_joint` are
-  DERIVED (discharged) for the derived state; the flagship
-  `derived_potential_joint` needs no empirical premise at all: the
-  potential decrease `η‖∇‖²/2` holds BY CONSTRUCTION under `η ≤ 1/L`.
+* `derived_emp_grow` / `derived_emp_smooth` / `derived_potential_joint` —
+  посылки h_emp_ для `potential_grow` / `potential_joint` ВЫВЕДЕНЫ
+  (разряжены) для производного состояния; флагману `derived_potential_joint`
+  эмпирические посылки не нужны вовсе: убывание потенциала `η‖∇‖²/2`
+  выполняется ПО ПОСТРОЕНИЮ при `η ≤ 1/L`.
 
-The coherence invariant (`coherentGrowth`, weights = projection of
-params) holds for `derivedGrowthState` by construction (`weights := θ`,
-`params := θ`); the genuine tie lives in the layer-5 bridge
+Инвариант согласованности (`coherentGrowth`, веса = проекция params)
+выполняется для `derivedGrowthState` по построению (`weights := θ`,
+`params := θ`); настоящая связь живёт в мосте слоя 5
 `Hagi/Semantics/DerivedStateCoherence.lean`.
 
-## Honest pins
+## Честные закрепления
 
-* `energyOf` is the least-squares loss on the fixed dataset, NOT the
-  token-KL CE of the abstract energy: the CE smoothness machinery lives
-  at Model layer 4, unreachable from this System-layer module; the
-  measured energy field of the abstract `GrowthState` stays for the
-  general case. The derived variant is
-  the canonical COMPUTED representative (cf. `GrowthComputed.growthQuad`,
+* `energyOf` — loss наименьших квадратов на фиксированном наборе данных, а НЕ
+  токенный KL-CE абстрактной энергии: аппарат гладкости CE живёт на слое
+  Model 4, недостижимом из этого модуля слоя System; измеренное поле
+  энергии абстрактного `GrowthState` остаётся для общего случая.
+  Производный вариант — канонический ВЫЧИСЛЕННЫЙ представитель
+  (ср. `GrowthComputed.growthQuad`, представитель чистого ε).
   the pure-ε representative).
-* The derived grow/merge/compress stages do not move weights, so their
-  gain/risk/cost effect channels are honest zeros and their energy
-  channels equal `energyOf ds θ`; only the joint stage computes a real
-  parameter step.
-* Capability/verifier/gap channels remain abstract zeros — out of scope.
+* Производные стадии grow/merge/compress не двигают веса, поэтому их
+  каналы эффектов приращения/риска/затрат — честные нули, а каналы
+  энергии равны `energyOf ds θ`; только стадия joint вычисляет реальный
+  шаг параметров.
+* Каналы способности/верификатора/зазора остаются абстрактными нулями — вне области действия.
 -/
 
 open Finset Real InnerProductSpace
@@ -56,37 +56,37 @@ namespace Hagi.System.DerivedState
 
 variable {d : ℕ} {I : Type} [Fintype I]
 
-/-! ### The fixed finite dataset and the computed energy -/
+/-! ### Фиксированный конечный набор данных и вычисленная энергия -/
 
-/-- The fixed dataset: a finite `Fintype` carrier of feature vectors
-`a i` with regression targets `y i`. The dataset is DATA, not state —
-the energy is a function of the weights alone. -/
+/-- Фиксированный набор данных: конечный носитель `Fintype` из векторов
+признаков `a i` с целями регрессии `y i`. Набор данных — это ДАННЫЕ, а не
+состояние: энергия есть функция только весов. -/
 structure FixedDataset (I : Type) [Fintype I] (d : ℕ) where
-  /-- Feature vector of sample `i`. -/
+  /-- Вектор признаков образца `i`. -/
   a : I → EuclideanSpace ℝ (Fin d)
-  /-- Regression target of sample `i`. -/
+  /-- Цель регрессии образца `i`. -/
   y : I → ℝ
 
-/-- The computed energy: the least-squares loss of the weights `θ` on
-the fixed dataset — `energy θ := lossOn fixedData θ`. -/
+/-- Вычисленная энергия: loss наименьших квадратов весов `θ` на
+фиксированном наборе данных — `energy θ := lossOn fixedData θ`. -/
 noncomputable def energyOf (ds : FixedDataset I d)
     (θ : EuclideanSpace ℝ (Fin d)) : ℝ :=
   ∑ i, (⟪ds.a i, θ⟫_ℝ - ds.y i) ^ 2 / 2
 
-/-- The computed gradient of `energyOf` (exact for the quadratic
-loss — no measurement involved). -/
+/-- Вычисленный градиент `energyOf` (точный для квадратичного loss —
+без какого-либо измерения). -/
 noncomputable def gradOf (ds : FixedDataset I d)
     (θ : EuclideanSpace ℝ (Fin d)) : EuclideanSpace ℝ (Fin d) :=
   ∑ i, (⟪ds.a i, θ⟫_ℝ - ds.y i) • ds.a i
 
-/-- The smoothness constant of `energyOf`: `L = ∑ i, ‖a i‖²`. -/
+/-- Константа гладкости `energyOf`: `L = ∑ i, ‖a i‖²`. -/
 noncomputable def smoothL (ds : FixedDataset I d) : ℝ :=
   ∑ i, ‖ds.a i‖ ^ 2
 
-/-! ### The real math: quadratic identity and Cauchy–Schwarz smoothness -/
+/-! ### Настоящая математика: квадратичное тождество и гладкость по Коши–Буняковскому -/
 
-/-- The gradient pairing is the residual-feature sum (linear algebra
-over the `Finset` sum). -/
+/-- Спаривание с градиентом есть сумма остаток-признак (линейная алгебра
+по сумме `Finset`). -/
 theorem gradOf_inner (ds : FixedDataset I d)
     (θ δ : EuclideanSpace ℝ (Fin d)) :
     ⟪gradOf ds θ, δ⟫_ℝ
@@ -95,7 +95,7 @@ theorem gradOf_inner (ds : FixedDataset I d)
   refine Finset.sum_congr rfl fun i _ => ?_
   simp [inner_smul_right, real_inner_comm]
 
-/-- Cauchy–Schwarz in squared form. -/
+/-- Коши–Буняковский в квадратичной форме. -/
 theorem inner_sq_le (x y : EuclideanSpace ℝ (Fin d)) :
     ⟪x, y⟫_ℝ ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
   have h := abs_real_inner_le_norm x y
@@ -105,9 +105,9 @@ theorem inner_sq_le (x y : EuclideanSpace ℝ (Fin d)) :
         rw [sq, sq]; exact mul_self_le_mul_self habs h
     _ = ‖x‖ ^ 2 * ‖y‖ ^ 2 := by ring
 
-/-- The EXACT second-order expansion of the computed energy: no
-inequality, no measurement — the residual algebra of the fixed
-dataset. -/
+/-- ТОЧНОЕ разложение второго порядка вычисленной энергии: без
+неравенства, без измерения — остаточная алгебра фиксированного
+набора данных. -/
 theorem energyOf_quad_ident (ds : FixedDataset I d)
     (θ δ : EuclideanSpace ℝ (Fin d)) :
     energyOf ds (θ + δ)
@@ -125,9 +125,9 @@ theorem energyOf_quad_ident (ds : FixedDataset I d)
   rw [Finset.sum_congr rfl (fun i _ => hper i), hg]
   simp only [Finset.sum_add_distrib]
 
-/-- The smoothness bound of the computed energy: the exact expansion is
-bounded by `L/2 · ‖δ‖²` via per-term Cauchy–Schwarz — the DERIVED
-counterpart of the smoothness premise class of `potential_joint`. -/
+/-- Оценка гладкости вычисленной энергии: точное разложение
+оценивается через `L/2 · ‖δ‖²` почленно по Коши–Буняковскому — выведенный
+аналог класса посылки гладкости для `potential_joint`. -/
 theorem energyOf_smooth_le (ds : FixedDataset I d)
     (θ δ : EuclideanSpace ℝ (Fin d)) :
     energyOf ds (θ + δ)
@@ -150,13 +150,13 @@ theorem energyOf_smooth_le (ds : FixedDataset I d)
   rw [hsplit] at hsum
   linarith
 
-/-! ### The derived growth state: energy and effects COMPUTED -/
+/-! ### Производное состояние роста: энергия и эффекты ВЫЧИСЛЕНЫ -/
 
-/-- The derived effect record: every `StageEffects` channel a FUNCTION of
-(weights, dataset). The grow/merge/compress stages do not move weights,
-so their energy channels equal `energyOf ds θ` and their gain/risk/cost
-channels are honest zeros; the joint channel computes the real gradient
-step `θ − η • gradOf ds θ`. -/
+/-- Запись производных эффектов: каждый канал `StageEffects` — ФУНКЦИЯ от
+(веса, набор данных). Стадии grow/merge/compress не двигают веса,
+поэтому их каналы энергии равны `energyOf ds θ`, а каналы
+приращения/риска/затрат — честные нули; канал joint вычисляет
+реальный шаг градиента `θ − η • gradOf ds θ`. -/
 noncomputable def derivedEffects (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) : StageEffects where
   growGain := 0
@@ -174,11 +174,11 @@ noncomputable def derivedEffects (ds : FixedDataset I d) (η : ℝ)
   compressRisk := 0
   compressCost := 0
 
-/-- The derived growth state: `energy := energyOf ds θ` (computed, not
-measured), `weights := θ`, `params := θ` (coherent by construction —
-the invariant needs no repair theorem here), `grad = stepDir :=
-gradOf ds θ`, smoothness `L := smoothL ds`, and the WHOLE effects record
-computed. -/
+/-- Производное состояние роста: `energy := energyOf ds θ` (вычислена, а не
+измерена), `weights := θ`, `params := θ` (согласовано по построению —
+инвариант здесь не требует теоремы восстановления), `grad = stepDir :=
+gradOf ds θ`, гладкость `L := smoothL ds`, и ВСЯ запись эффектов
+вычислена. -/
 noncomputable def derivedGrowthState (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     GrowthState (EuclideanSpace ℝ (Fin d)) where
@@ -199,31 +199,31 @@ noncomputable def derivedGrowthState (ds : FixedDataset I d) (η : ℝ)
   sp := { eta := η, L := smoothL ds, kappa := 0, s := 0 }
   effects := derivedEffects ds η θ
 
-/-- The computed-energy channel: the state's energy field IS the loss of
-its weights on the fixed dataset (the defining property of the derived
-state, stated on the record). -/
+/-- Канал вычисленной энергии: поле энергии состояния ЕСТЬ loss его
+весов на фиксированном наборе данных (определяющее свойство
+производного состояния, сформулированное на записи). -/
 theorem derived_energy_channel (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     (derivedGrowthState ds η θ).energy = energyOf ds θ := by
   simp [derivedGrowthState]
 
-/-- The weights/params coherence, construction level: the compressed
-weights are the coordinate view of the parameters — the abstract state's
-missing invariant holds for the derived state BY
-CONSTRUCTION. -/
+/-- Согласованность weights/params, уровень построения: сжатые веса —
+координатное представление параметров; недостающий инвариант
+абстрактного состояния выполняется для производного состояния ПО
+ПОСТРОЕНИЮ. -/
 theorem derived_coe (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     (derivedGrowthState ds η θ).weights i
       = ((derivedGrowthState ds η θ).params : Fin d → ℝ) i := by
   simp [derivedGrowthState]
 
-/-! ### The h_emp_ premises, DISCHARGED for the derived state -/
+/-! ### Посылки h_emp_, РАЗРЯЖЕННЫЕ для производного состояния -/
 
-/-- The grow-stage h_emp_ premise of `potential_grow` DERIVED: in the
-derived state the
-grow stage does not move weights, so the grow-energy premise holds with
-equality (gain zero) — an empirical premise becomes a theorem of the
-construction. -/
+/-- Посылка h_emp_ стадии grow для `potential_grow` ВЫВЕДЕНА: в
+производном состоянии стадия grow не двигает веса, поэтому посылка
+энергии grow выполняется с равенством (приращение нулевое) —
+эмпирическая посылка становится теоремой
+построения. -/
 theorem derived_emp_grow (ds : FixedDataset I d) (η : ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) :
     (derivedGrowthState ds η θ).effects.growEnergy
@@ -231,11 +231,11 @@ theorem derived_emp_grow (ds : FixedDataset I d) (η : ℝ)
         - gainGrow (derivedGrowthState ds η θ) := by
   simp [derivedEffects, derivedGrowthState, gainGrow]
 
-/-- The joint-stage smoothness h_emp_ premise of `potential_joint`
-DERIVED: the joint channel
-`energyOf (θ − η • ∇)` satisfies the smoothness premise with the
-computed constant `smoothL ds` — Cauchy–Schwarz mathematics, not a
-measurement. -/
+/-- Посылка гладкости h_emp_ стадии joint для `potential_joint` ВЫВЕДЕНА:
+канал joint `energyOf (θ − η • ∇)` удовлетворяет посылке гладкости
+с вычисленной константой `smoothL ds` — математика Коши–Буняковского,
+а не измерение. -/
+
 theorem derived_emp_smooth (ds : FixedDataset I d) (η : ℝ)
     (hη : 0 ≤ η) (θ : EuclideanSpace ℝ (Fin d)) :
     (derivedGrowthState ds η θ).effects.jointEnergy
@@ -257,12 +257,12 @@ theorem derived_emp_smooth (ds : FixedDataset I d) (η : ℝ)
   rw [h3, h4] at hsm
   linarith
 
-/-- **The flagship**: NO empirical premise survives. For the derived
-state with `η ≤ 1/L` (and any fixed dataset with `L > 0`), the
-potential `Φ = energy + protectedRisk` decreases by at least
-`η · ‖∇‖² / 2` under the joint step — every premise of
-`potential_joint` (descent condition by the exact gradient pairing,
-smoothness by Cauchy–Schwarz) is DISCHARGED by the construction. -/
+/-- **Флагман**: НИ ОДНА эмпирическая посылка не остаётся. Для производного
+состояния с `η ≤ 1/L` (и любым фиксированным набором данных с `L > 0`)
+потенциал `Φ = energy + protectedRisk` убывает минимум на
+`η · ‖∇‖² / 2` под шагом joint — каждая посылка `potential_joint`
+(условие спуска по точному спариванию с градиентом, гладкость по
+Коши–Буняковскому) РАЗРЯЖЕНА построением. -/
 theorem derived_potential_joint (ds : FixedDataset I d) (η : ℝ)
     (hη0 : 0 ≤ η) (hL : 0 < smoothL ds) (heta : η ≤ 1 / smoothL ds)
     (θ : EuclideanSpace ℝ (Fin d)) :

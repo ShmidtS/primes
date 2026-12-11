@@ -8,41 +8,41 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# StationaryFlatness: subquadratic tails bound the flatness moment
+# StationaryFlatness: субквадратичные хвосты ограничивают момент плоскости
 
-The last module of the thermodynamic layer. Source arXiv:2607.16384:
-for constant-stepsize SGD the STATIONARY MEASURE has
-subquadratic tails near flat minima — the measurable
-replacement of the folklore "flat minima generalize".
-This module proves the finite kernel of that statement: a
-natural-valued flatness functional with a power-tail bound
-has a finite mean controlled by the tail constant.
+Последний модуль термодинамического слоя. Источник arXiv:2607.16384:
+для SGD с постоянным шагом СТАЦИОНАРНАЯ МЕРА имеет субквадратичные
+хвосты около плоских минимумов — измеримая замена предания
+«плоские минимумы обобщают». Этот модуль доказывает конечное ядро этого
+утверждения: натурозначный функционал плоскости с оценкой степенного
+хвоста имеет конечное среднее, управляемое константой хвоста.
 
-**Results.**
+**Результаты.**
 
-* `tail_sum_identity` — THE TAIL-SUM IDENTITY: for a
-  natural-valued functional `X ≤ M` on a finite probability
-  space, `E[X] = Σ_{k=1}^{M} P[X ≥ k]` (expectation as the
-  sum of tail probabilities — the discrete layer-cake
-  decomposition).
+* `tail_sum_identity` — ТОЖДЕСТВО СУММЫ ХВОСТОВ: для
+  натурнозначного функционала `X ≤ M` на конечном вероятностном
+  пространстве `E[X] = Σ_{k=1}^{M} P[X ≥ k]` (математическое ожидание как
+  сумма вероятностей хвоста — дискретное разложение
+  слоёного пирога).
 
-* `sum_pow2_inv_le` — the p = 2 tail series bound:
-  `Σ_{k=1}^{N} k^(−2) ≤ 2 − 1/N`, by the telescoping
-  comparison `k^(−2) ≤ (k−1)^(−1) − k^(−1)` for `k ≥ 2`.
+* `sum_pow2_inv_le` — оценка хвостового ряда при p = 2:
+  `Σ_{k=1}^{N} k^(−2) ≤ 2 − 1/N`, путём телескопического
+  сравнения `k^(−2) ≤ (k−1)^(−1) − k^(−1)`
+  для `k ≥ 2`.
 
-* `flatness_moment_bound` — THE STATIONARY-FLATNESS KERNEL:
-  if the flatness functional's tail obeys `P[X ≥ k] ≤ C/k²`
-  (the subquadratic-tail reading of 2607.16384), then
-  `E[X] ≤ 2C` — the mean flatness is controlled by the tail
-  constant, horizon-independent. "Flat minima generalize"
-  becomes: the stationary measure's flatness moment is finite
-  and measurable from the tail.
+* `flatness_moment_bound` — ЯДРО СТАЦИОНАРНОЙ ПЛОСКОСТИ:
+  если хвост функционала плоскости подчиняется `P[X ≥ k] ≤ C/k²`
+  (субквадратичное прочтение 2607.16384), то
+  `E[X] ≤ 2C` — средняя плоскость управляется константой хвоста и
+  не зависит от горизонта.
+  превращается в: момент плоскости стационарной меры конечен
+  и измерим по хвосту.
 
-**Honest boundary.** No claim here connects the bound to
-GENERALIZATION (that link is PAC-Bayes territory); the
-constant-stepsize SGD provenance of the tail hypothesis is
-runtime interpretation — only the tail-to-moment calculus is
-a theorem.
+**Честная граница.** Здесь ни одно утверждение не связывает оценку с
+ОБОБЩЕНИЕМ (эта связь — территория PAC-Bayes); происхождение
+гипотезы хвоста из SGD с постоянным шагом —
+интерпретация времени выполнения;
+теоремой является только исчисление «от хвоста к моменту».
 -/
 
 namespace Hagi.Probability
@@ -51,18 +51,18 @@ open Finset
 
 variable {Ω : Type} [Fintype Ω]
 
-/-- Expectation of a natural-valued functional under a
-probability vector `q`. -/
+/-- Математическое ожидание натурнозначного функционала относительно
+вектора вероятностей `q`. -/
 noncomputable def expectNat (q : Ω → ℝ) (X : Ω → ℕ) : ℝ :=
   ∑ ω, q ω * (X ω)
 
-/-- Tail probability `P[X ≥ k]` under `q`. -/
+/-- Вероятность хвоста `P[X ≥ k]` относительно `q`. -/
 noncomputable def probGe (q : Ω → ℝ) (X : Ω → ℕ) (k : ℕ) : ℝ :=
   ∑ ω ∈ Finset.univ.filter (fun ω => k ≤ X ω), q ω
 
-/-- **The tail-sum identity** (discrete layer cake): for a
-natural-valued functional bounded by `M`, the expectation is
-the sum of its tail probabilities. -/
+/-- **Тождество суммы хвостов** (дискретный слоёный пирог): для
+натурнозначного функционала, ограниченного величиной `M`, математическое
+ожидание равно сумме вероятностей его хвостов. -/
 theorem tail_sum_identity (q : Ω → ℝ) (X : Ω → ℕ) (M : ℕ)
     (hX : ∀ ω, X ω ≤ M) :
     expectNat q X = ∑ k ∈ Finset.range M, probGe q X (k + 1) := by
@@ -89,7 +89,7 @@ theorem tail_sum_identity (q : Ω → ℝ) (X : Ω → ℕ) (M : ℕ)
           ∑ ω ∈ Finset.univ.filter (fun ω => k + 1 ≤ X ω), q ω := by
         exact Finset.sum_congr rfl fun k _ => by rw [Finset.sum_filter]
 
-/-- The telescoping comparison: for `k ≥ 2`,
+/-- Телескопическое сравнение: для `k ≥ 2`
 `k^(−2) ≤ (k−1)^(−1) − k^(−1)`. -/
 theorem inv_sq_le_sub_inv {k : ℕ} (hk : 2 ≤ k) :
     ((k : ℕ) : ℝ) ⁻¹ ^ 2 ≤ (((k : ℕ) : ℝ) - 1)⁻¹ - (((k : ℕ) : ℝ))⁻¹ := by
@@ -106,9 +106,9 @@ theorem inv_sq_le_sub_inv {k : ℕ} (hk : 2 ≤ k) :
   field_simp
   nlinarith [h1, h2]
 
-/-- **The p = 2 tail series bound**: `Σ_{k=1}^{N} k^(−2) ≤
-2 − 1/N` for `N ≥ 1` — the telescoping comparison summed
-(the first term `1` plus the collapsed tail `1 − 1/N`). -/
+/-- **Оценка хвостового ряда при p = 2**: `Σ_{k=1}^{N} k^(−2) ≤
+2 − 1/N` for `N ≥ 1` — суммированное телескопическое сравнение
+(первый член `1` плюс схлопнувшийся хвост `1 − 1/N`). -/
 theorem sum_pow2_inv_le (N : ℕ) (hN : 1 ≤ N) :
     ∑ k ∈ Finset.range N, ((k + 1 : ℕ) : ℝ) ⁻¹ ^ 2
       ≤ 2 - ((N : ℕ) : ℝ)⁻¹ := by
@@ -131,13 +131,13 @@ theorem sum_pow2_inv_le (N : ℕ) (hN : 1 ≤ N) :
           have hposN1 : (0:ℝ) < ((N + 1 : ℕ) : ℝ)⁻¹ := by positivity
           linarith
 
-/-- **The stationary-flatness kernel**: a natural-valued
-flatness functional `X ≤ M` whose tail obeys
-`P[X ≥ k] ≤ C/k²` (the subquadratic-tail reading of
-2607.16384) has `E[X] ≤ 2C` — the mean flatness is controlled
-by the tail constant, independent of the horizon `M`.
-"Flat minima generalize" becomes: the flatness moment is
-finite and measurable from the tail. -/
+/-- **Ядро стационарной плоскости**: натурнозначный функционал
+плоскости `X ≤ M`, чей хвост подчиняется
+`P[X ≥ k] ≤ C/k²` (субквадратичное прочтение
+2607.16384), имеет `E[X] ≤ 2C` — средняя плоскость управляется
+константой хвоста и не зависит от горизонта `M`.
+«Плоские минимумы обобщают» превращается в: момент плоскости
+конечен и измерим по хвосту. -/
 theorem flatness_moment_bound (q : Ω → ℝ) (X : Ω → ℕ) (M : ℕ)
     (hX : ∀ ω, X ω ≤ M) (C : ℝ) (hC : 0 ≤ C)
     (htail : ∀ k ∈ Finset.range M,

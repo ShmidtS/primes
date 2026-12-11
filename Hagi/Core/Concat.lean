@@ -7,20 +7,20 @@ import Hagi.Math.Info.InfoCore
 set_option linter.style.header false
 
 /-!
-# The concat==child invariant and the `scale = 1/n` temperature correction
+# Инвариант concat==child и температурная поправка `scale = 1/n`
 
-* `concatCols_identical` — the concat head of `n` copies of `W`
-  applied to the stacked states of `n` copies of `x` is
+* `concatCols_identical` — concat-голова `n` копий `W`, применённая
+  к составленным друг за другом состояниям `n` копий `x`, равна
   `(n : ℝ) • (W *ᵥ x)`.
-* `concat_unique_identity_scale` — a scale `s` reproducing the
-  child at a coordinate where the child's logit is nonzero must
-  equal `1 / (n : ℝ)`.
+* `concat_unique_identity_scale` — масштаб `s`, воспроизводящий
+  ребёнка в координате, где логит ребёнка ненулевой, обязан равняться
+  `1 / (n : ℝ)`.
 * `temperature_softmax_eq_forces_const` /
-  `temperature_changes_softmax` — if rescaled logits (`c ≠ 1`)
-  produce the same softmax distribution, the logits were constant.
+  `temperature_changes_softmax` — если перемасштабированные логиты
+  (`c ≠ 1`) дают то же распределение softmax, логиты были константными.
 
-The `lse` / `ceOneHot` / `softmaxP` family lives in
-`Hagi.Math.Info.InfoCore`, which this module imports.
+Семейство `lse` / `ceOneHot` / `softmaxP` живёт в
+`Hagi.Math.Info.InfoCore`, который импортируется этим модулем.
 -/
 
 open scoped Matrix
@@ -31,15 +31,15 @@ section Concat
 
 variable {o m : Type*} [Fintype o] [Fintype m]
 
-/-- The column-concatenation of `n` copies of the child head `W`
-(the merged head of `n` identical children). -/
+/-- Конкатенация по столбцам `n` копий головы ребёнка `W`
+(слитая голова `n` одинаковых детей). -/
 def concatCols (n : ℕ) (W : Matrix o m ℝ) :
     Matrix o (Fin n × m) ℝ :=
   fun j p => W j p.2
 
 omit [Fintype o] in
-/-- The concatenated head of `n` copies of `W`, applied to the
-stacked states of `n` copies of `x`, yields `(n : ℝ) • (W *ᵥ x)`. -/
+/-- Слитая голова `n` копий `W`, применённая к составленным друг за
+другом состояниям `n` копий `x`, даёт `(n : ℝ) • (W *ᵥ x)`. -/
 theorem concatCols_identical (n : ℕ) (W : Matrix o m ℝ) (x : m → ℝ) :
     concatCols n W *ᵥ (fun p => x p.2) = (n : ℝ) • (W *ᵥ x) := by
   ext j
@@ -53,7 +53,7 @@ theorem concatCols_identical (n : ℕ) (W : Matrix o m ℝ) (x : m → ℝ) :
   simp [Matrix.mulVec, dotProduct]
 
 omit [Fintype o] in
-/-- Pointwise form of `concatCols_identical`. -/
+/-- Поточечная форма `concatCols_identical`. -/
 theorem concatCols_identical_apply (n : ℕ) (W : Matrix o m ℝ) (x : m → ℝ)
     (j : o) :
     (concatCols n W *ᵥ (fun p => x p.2)) j = (n : ℝ) * (W *ᵥ x) j := by
@@ -61,8 +61,8 @@ theorem concatCols_identical_apply (n : ℕ) (W : Matrix o m ℝ) (x : m → ℝ
   rw [h, Pi.smul_apply, smul_eq_mul]
 
 omit [Fintype o] in
-/-- If the scale `s` rescales the merged logits to the child's logit
-at a coordinate `j` where `(W *ᵥ x) j ≠ 0`, then `s = 1 / (n : ℝ)`. -/
+/-- Если масштаб `s` приводит слитые логиты к логиту ребёнка в
+координате `j`, где `(W *ᵥ x) j ≠ 0`, то `s = 1 / (n : ℝ)`. -/
 theorem concat_unique_identity_scale (n : ℕ) (hn : 0 < n)
     (W : Matrix o m ℝ) (x : m → ℝ) (j : o)
     (hx : (W *ᵥ x) j ≠ 0) (s : ℝ)
@@ -82,9 +82,9 @@ section Temperature
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- If `c ≠ 1` and rescaling the logits by `c` leaves the softmax
-distribution unchanged, then the logits are constant: `z a = z b`
-for all `a, b`. -/
+/-- Если `c ≠ 1` и умножение логитов на `c` оставляет распределение
+softmax неизменным, то логиты постоянны: `z a = z b`
+для всех `a, b`. -/
 theorem temperature_softmax_eq_forces_const (c : ℝ) (z : k → ℝ)
     (hc : c ≠ 1)
     (h : (fun i => Real.exp (c * z i) / ∑ l, Real.exp (c * z l))
@@ -124,8 +124,8 @@ theorem temperature_softmax_eq_forces_const (c : ℝ) (z : k → ℝ)
   · exact absurd (sub_eq_zero.mp h1) hc
   · exact absurd (sub_eq_zero.mp h2) hne
 
-/-- If `c ≠ 1` and the logits are non-constant, rescaling by `c`
-changes the softmax distribution. -/
+/-- Если `c ≠ 1` и логиты непостоянны, умножение на `c` меняет
+распределение softmax. -/
 theorem temperature_changes_softmax (c : ℝ) (z : k → ℝ) (hc : c ≠ 1)
     (hne : ∃ a b : k, z a ≠ z b) :
     (fun i => Real.exp (c * z i) / ∑ l, Real.exp (c * z l))

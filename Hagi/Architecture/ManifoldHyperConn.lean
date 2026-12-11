@@ -8,34 +8,34 @@ import Hagi.Core.ErrorProp
 import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
-# Manifold hyper-connectivity: doubly stochastic mixing is an L2 contraction
+# Многообразная гиперсвязность: дважды стохастическое смешивание — это L2-сжатие
 
-The mHC residual stream mixes tokens through doubly stochastic
-matrices (Birkhoff-style convex mixing). This file certifies:
+Остаточный поток mHC смешивает токены через дважды стохастические
+матрицы (выпуклое смешивание в стиле Биркгофа). Этот файл сертифицирует:
 
-* `IsRowStochastic` / `IsDoublyStochastic` — the premise-form
-  hypotheses (nonneg entries; row sums 1; column sums 1).
-* `doublyStochastic_sq_le` — MAIN: `‖M x‖₂² ≤ ‖x‖₂²`, by the
-  Jensen/Cauchy argument: each output coordinate is a convex
-  combination (per-row weighted Cauchy–Schwarz, Mathlib canon
-  `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`), and the column-sum
-  property redistributes exactly `Σⱼ xⱼ²` back.
-* `rowStochastic_opNorm_le_one` — the ℓ∞ operator norm of a
-  row-stochastic matrix is ≤ 1 (row sums alone suffice); this is
-  the same scoped operator-norm instance consumed by
+* `IsRowStochastic` / `IsDoublyStochastic` — гипотезы в форме посылок
+  (неотрицательные элементы; суммы по строкам 1; суммы по столбцам 1).
+* `doublyStochastic_sq_le` — ГЛАВНОЕ: `‖M x‖₂² ≤ ‖x‖₂²`, через
+  аргумент Йенсена/Коши: каждая выходная координата — выпуклая
+  комбинация (взвешенный по строке Коши–Буняковского, канон Mathlib
+  `Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul`), а свойство сумм
+  по столбцам в точности перераспределяет `Σⱼ xⱼ²` обратно.
+* `rowStochastic_opNorm_le_one` — ℓ∞-операторная норма
+  стохастической по строкам матрицы ≤ 1 (одних сумм по строкам достаточно);
+  это тот же Scoped-инстанс операторной нормы, что потребляется
   `Hagi.Core.propagate_bound_contractive`.
-* `mhc_stack_no_growth` — a depth-L stack of doubly stochastic
-  mixing layers with zero fresh residual propagates no error
-  growth: `‖propagate L δ₀‖ ≤ ‖δ₀‖`, delegating to the EXISTING
-  `Hagi.Core.propagate_bound_contractive` at ρ = 0.
+* `mhc_stack_no_growth` — стопка глубины L из дважды стохастических
+  слоёв смешивания с нулевым свежим остатком не распространяет роста
+  ошибки: `‖propagate L δ₀‖ ≤ ‖δ₀‖`, делегируя СУЩЕСТВУЮЩЕМУ
+  `Hagi.Core.propagate_bound_contractive` при ρ = 0.
 
-Honest boundary: `M` is a HYPOTHESIS, not a construction — Sinkhorn
-balancing (which produces doubly stochastic approximations) is not
-needed and not claimed. The bound is tight: permutation matrices
-are doubly stochastic and give equality. A row-stochastic-only
-matrix can expand L2 (mass concentration), so the column-sum
-premise is load-bearing.
--/
+Честная граница: `M` — ГИПОТЕЗА, а не конструкция; балансировка
+Синкхорна (которая даёт дважды стохастические приближения) не нужна
+и не утверждается. Оценка точная: матрицы перестановок
+дважды стохастичны и дают равенство. Матрица, стохастическая
+лишь по строкам, может расширять L2 (концентрация массы),
+поэтому посылка о суммах по столбцам
+несёт нагрузку. -/
 
 set_option linter.style.header false
 
@@ -45,18 +45,18 @@ namespace Hagi.Architecture.ManifoldHyperConn
 
 variable {n : Type*} [Fintype n]
 
-/-- Row-stochastic: nonnegative entries, each row sums to 1. -/
+/-- Стохастическая по строкам: неотрицательные элементы, каждая строка суммируется в 1. -/
 def IsRowStochastic (M : Matrix n n ℝ) : Prop :=
   (∀ i j : n, 0 ≤ M i j) ∧ ∀ i : n, ∑ j, M i j = 1
 
-/-- Doubly stochastic: row-stochastic AND each column sums to 1. -/
+/-- Дважды стохастическая: стохастическая по строкам И каждый столбец суммируется в 1. -/
 def IsDoublyStochastic (M : Matrix n n ℝ) : Prop :=
   IsRowStochastic M ∧ ∀ j : n, ∑ i, M i j = 1
 
-/-- MAIN: a doubly stochastic matrix contracts L2 —
-`Σᵢ (M x)ᵢ² ≤ Σⱼ xⱼ²`. Jensen/Cauchy per row (convex combination of
-squares dominates the square of the convex combination), column
-sums redistribute the mass exactly. -/
+/-- ГЛАВНОЕ: дважды стохастическая матрица сжимает L2 —
+`Σᵢ (M x)ᵢ² ≤ Σⱼ xⱼ²`. Йенсен/Коши по строкам (выпуклая комбинация квадратов
+доминирует над квадратом выпуклой комбинации), суммы по столбцам
+перераспределяют массу в точности. -/
 theorem doublyStochastic_sq_le (M : Matrix n n ℝ)
     (hM : IsDoublyStochastic M) (x : n → ℝ) :
     ∑ i, (M *ᵥ x) i ^ 2 ≤ ∑ i, x i ^ 2 := by
@@ -81,9 +81,9 @@ theorem doublyStochastic_sq_le (M : Matrix n n ℝ)
         refine Finset.sum_congr rfl (fun j _ => ?_)
         rw [← Finset.sum_mul, hcol j, one_mul]
 
-/-- The ℓ∞ operator norm of a row-stochastic matrix is ≤ 1 (row
-sums suffice; nonnegativity makes the absolute row sum equal the
-row sum). Same scoped operator-norm instance as
+/-- ℓ∞-операторная норма стохастической по строкам матрицы ≤ 1 (одних сумм
+по строкам достаточно; неотрицательность делает сумму модулей строки равной
+сумме строки). Тот же scoped-инстанс операторной нормы, что в
 `Hagi.Core.ErrorProp`. -/
 theorem rowStochastic_opNorm_le_one (M : Matrix n n ℝ)
     (hM : IsRowStochastic M) :
@@ -100,10 +100,10 @@ theorem rowStochastic_opNorm_le_one (M : Matrix n n ℝ)
   exact le_trans (by exact_mod_cast Finset.sup_le (fun i _ => le_of_eq (hsumN i)))
     (by norm_num)
 
-/-- Corollary: a depth-L stack of doubly stochastic mixing layers
-with zero fresh residual propagates NO error growth — the mHC stack
-satisfies the existing contractive telescope bound
-`Hagi.Core.propagate_bound_contractive` at ρ = 0:
+/-- Следствие: стопка глубины L из дважды стохастических слоёв смешивания
+с нулевым свежим остатком не распространяет НИКАКОГО роста ошибки — стопка mHC
+удовлетворяет существующей контрактной оценке телескопирования
+`Hagi.Core.propagate_bound_contractive` при ρ = 0:
 `‖propagate L δ₀‖ ≤ ‖δ₀‖`. -/
 theorem mhc_stack_no_growth {n : Type*} [Fintype n] [DecidableEq n]
     (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ)

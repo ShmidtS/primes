@@ -9,51 +9,51 @@ import Hagi.Energy.EnergyCoordinateStep
 set_option linter.style.header false
 
 /-!
-# Continuous CRAM flow: algebraic Lyapunov identity, supplied-trajectory form
+# Непрерывный поток CRAM: алгебраическое тождество Ляпунова, заданная траектория
 
-The continuous part (CRAM / arXiv:2611.17309), split per the supplement into (1) algebraic identities and
-(2) a SUPPLIED-TRAJECTORY monotonicity theorem — deliberately avoiding any
-ODE-existence API.
+Непрерывная часть (CRAM / arXiv:2611.17309), разбитая по приложению на (1) алгебраические
+тождества и (2) теорему монотонности для ЗАДАННОЙ ТРАЕКТОРИИ — сознательно без какого-либо
+API существования решений ОДУ.
 
-Algebraic layer:
+Алгебраический слой:
 
-* `quadraticVar` — the variance form `uᵀ(diag p − ppᵀ)u = Σ p u² − (Σ p u)²`
-  of the logsumexp Hessian quadratic form (NO heavy Hessian machinery).
-* `quadraticVar_eq` — `= Σ p (u − Σ p u)²` (variance identity).
-* `quadraticVar_nonneg` — `≥ 0` for probability vectors (PSD).
-* `quadraticVar_const` — constant `u` is the null direction (`H1 = 0`,
-  the gauge note: the per-cell gauge constant is invisible to the flow).
+* `quadraticVar` — дисперсионная форма `uᵀ(diag p − ppᵀ)u = Σ p u² − (Σ p u)²`
+  квадратичной формы гессиана logsumexp (БЕЗ тяжёлой техники гессианов).
+* `quadraticVar_eq` — `= Σ p (u − Σ p u)²` (тождество дисперсии).
+* `quadraticVar_nonneg` — `≥ 0` для векторов вероятностей (PSD).
+* `quadraticVar_const` — постоянное `u` есть нулевое направление (`H1 = 0`,
+  замечание о калибровке: постоянная калибровки в ячейке невидима для потока).
 * `softmax_legendre_identity` — `vᵀp − β⁻¹ log Σ e^{βv} = β⁻¹ Σ p log p`.
-* `logsumexp_grad_along_dir` — gradient of logsumexp IS `p`: the
-  directional derivative of `β⁻¹ log Σ e^{β(v + s·u)}` at `s = 0` is
+* `logsumexp_grad_along_dir` — градиент logsumexp ЕСТЬ `p`: производная
+  `β⁻¹ log Σ e^{β(v + s·u)}` по s в точке `s = 0` равна.
   `Σ softDef(βv)·u`.
-* `soft_curve_deriv` — `ṗ_a = β·p_a·(u'_a − Σ p_b u'_b)` along a
-  differentiable curve (softmax pushforward of the velocity).
+* `soft_curve_deriv` — `ṗ_a = β·p_a·(u'_a − Σ p_b u'_b)` вдоль
+  дифференцируемой кривой (softmax-образ скорости).
 
-Trajectory layer:
+Слой траектории:
 
-* `localMeanField` — the belief-space field `B_i(a) +
+* `localMeanField` — поле в пространстве убеждений `B_i(a) +
   Σ_{j≠i} Σ_b K_ij(a,b)·p_j(b)`.
-* `cram_energy_hasDerivAt` — (E2c MAIN) SUPPLIED-TRAJECTORY derivative:
-  for fixed `β > 0`, `τ > 0`, symmetric `K`, and a differentiable curve
-  `v(t)` whose velocity `u(t)` satisfies the CRAM ODE
-  `u = −(1/τ)·(v + localMeanField p)` pointwise (`p = softDef(βv)` per
-  cell), the free energy `E(s) = meanFieldFreeEnergy β B K (softDef(βv(s)))`
-  has derivative `−τβ·Σ_i Var_{p_i}(u_i)` at `t`.
-* `cram_continuous_energy_nonincreasing` — corollary: that derivative is
-  `≤ 0`. The name claims NONINCREASE along the SUPPLIED trajectory only —
-  no convergence, no attractivity, no ODE existence.
+* `cram_energy_hasDerivAt` — (E2c ГЛАВНОЕ) производная вдоль ЗАДАННОЙ ТРАЕКТОРИИ:
+  при фиксированных `β > 0`, `τ > 0`, симметричном `K` и дифференцируемой кривой
+  `v(t)`, скорость `u(t)` которой удовлетворяет ОДУ CRAM
+  `u = −(1/τ)·(v + localMeanField p)` поточечно (`p = softDef(βv)` в
+  каждой ячейке), свободная энергия `E(s) = meanFieldFreeEnergy β B K (softDef(βv(s)))`
+  имеет в точке `t` производную `−τβ·Σ_i Var_{p_i}(u_i)`.
+* `cram_continuous_energy_nonincreasing` — следствие: эта производная
+  `≤ 0`. Имя утверждает лишь НЕВОЗРАСТАНИЕ вдоль ЗАДАННОЙ траектории —
+  без сходимости, без аттрактивности, без существования решения ОДУ.
 
-## Honest boundaries
+## Честные границы
 
-The premises are explicit and minimal: fixed `θ` (B, K), fixed clamps
-(absent here — no clamped cells), fixed `β > 0`, `τ > 0`, symmetric `K`
-(the CRAM `W = sym(K)`), componentwise differentiability at the point,
-and the pointwise ODE relation. Discrete Euler steps of this flow are NOT
-covered (the paper's own caveat) — the safe discrete certificate is
-`Hagi.Energy.coordinate_kl_identity`. The gauge null direction
-(`quadraticVar_const`) is why per-cell log-partition constants cancel in
-the proof (the shadow of `GaugeQuotient`, E4+ scope).
+Посылки явные и минимальные: фиксированное `θ` (B, K), фиксированные ограничители
+(здесь отсутствуют — нет ограниченных ячеек), фиксированные `β > 0`, `τ > 0`, симметричное `K`
+(CRAM `W = sym(K)`), покомпонентная дифференцируемость в точке
+и поточечное соотношение ОДУ. Дискретные шаги Эйлера этого потока НЕ
+охвачены (оговорка самой статьи) — безопасный дискретный сертификат:
+`Hagi.Energy.coordinate_kl_identity`. Нулевое направление калибровки
+(`quadraticVar_const`) — причина того, что постоянные лог-разделения по ячейкам
+сокращаются в доказательстве (след `GaugeQuotient`, рамка E4+).
 -/
 
 namespace Hagi.Energy
@@ -64,14 +64,14 @@ section Algebraic
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 
-/-- Variance form of the logsumexp Hessian quadratic form:
+/-- Дисперсионная форма квадратичной формы гессиана logsumexp:
 `uᵀ(diag p − ppᵀ)u = Σ p u² − (Σ p u)²`. -/
 def quadraticVar (p u : α → ℝ) : ℝ :=
   (∑ a, p a * u a * u a) - (∑ a, p a * u a) ^ 2
 
 omit [Nonempty α] in
-/-- Variance identity: the quadratic form is the Σ of squared deviations
-from the `p`-mean. -/
+/-- Тождество дисперсии: квадратичная форма есть Σ квадратов отклонений
+от среднего по `p`. -/
 theorem quadraticVar_eq (p u : α → ℝ) (hsum : ∑ a, p a = 1) :
     quadraticVar p u = ∑ a, p a * (u a - ∑ b, p b * u b) ^ 2 := by
   have key : ∀ a, p a * (u a - ∑ b, p b * u b) ^ 2
@@ -92,7 +92,7 @@ theorem quadraticVar_eq (p u : α → ℝ) (hsum : ∑ a, p a = 1) :
 
 omit [Nonempty α] in
 omit [Nonempty α] in
-/-- PSD in variance form: nonnegative for probability vectors. -/
+/-- PSD в дисперсионной форме: неотрицательность для векторов вероятностей. -/
 theorem quadraticVar_nonneg (p u : α → ℝ) (hp : ∀ a, 0 ≤ p a)
     (hsum : ∑ a, p a = 1) : 0 ≤ quadraticVar p u := by
   rw [quadraticVar_eq p u hsum]
@@ -100,7 +100,7 @@ theorem quadraticVar_nonneg (p u : α → ℝ) (hp : ∀ a, 0 ≤ p a)
 
 omit [Nonempty α] in
 omit [Nonempty α] in
-/-- Gauge: constant direction is the null direction (`H1 = 0`). -/
+/-- Калибровка: постоянное направление есть нулевое направление (`H1 = 0`). -/
 theorem quadraticVar_const (p : α → ℝ) (hsum : ∑ a, p a = 1) (c : ℝ) :
     quadraticVar p (fun _ => c) = 0 := by
   rw [quadraticVar]
@@ -111,9 +111,9 @@ theorem quadraticVar_const (p : α → ℝ) (hsum : ∑ a, p a = 1) (c : ℝ) :
   rw [h1, h2]
   ring
 
-/-- Softmax Legendre identity:
-`vᵀp − β⁻¹ log Σ e^{βv} = β⁻¹ Σ p log p` with `p = softDef(βv)`
-(the duality gap of the entropy-regularized linear problem). -/
+/-- Тождество Лежандра для softmax:
+`vᵀp − β⁻¹ log Σ e^{βv} = β⁻¹ Σ p log p` при `p = softDef(βv)`
+(двойственный зазор энтропийно-регуляризованной линейной задачи). -/
 theorem softmax_legendre_identity (β : ℝ) (hβ : β ≠ 0) (v : α → ℝ) :
     (∑ a, softDef (fun b => β * v b) a * v a)
       - (1 / β) * Real.log (∑ a, Real.exp (β * v a))
@@ -138,8 +138,8 @@ theorem softmax_legendre_identity (β : ℝ) (hβ : β ≠ 0) (v : α → ℝ) :
   rw [hL, sum_mul_right_eq]
   field_simp
 
-/-- Gradient of logsumexp IS `p` (directional form): the derivative of
-`s ↦ β⁻¹·log Σ exp(β·(v + s·u))` at `s = 0` is `Σ softDef(βv)·u`. -/
+/-- Градиент logsumexp ЕСТЬ `p` (направленная форма): производная
+`s ↦ β⁻¹·log Σ exp(β·(v + s·u))` в точке `s = 0` равна `Σ softDef(βv)·u`. -/
 theorem logsumexp_grad_along_dir (β : ℝ) (hβ : β ≠ 0) (v u : α → ℝ) :
     HasDerivAt (fun s : ℝ => (1 / β) * Real.log (∑ a, Real.exp (β * (v a + s * u a))))
       (∑ a, softDef (fun b => β * v b) a * u a) 0 := by
@@ -171,8 +171,8 @@ theorem logsumexp_grad_along_dir (β : ℝ) (hβ : β ≠ 0) (v u : α → ℝ) 
         exact Finset.sum_congr rfl fun a _ => by ring, hR]
   field_simp
 
-/-- Softmax pushforward of the velocity:
-`ṗ_a = β·p_a·(u'_a − Σ_b p_b·u'_b)` along a differentiable curve. -/
+/-- Softmax-образ скорости:
+`ṗ_a = β·p_a·(u'_a − Σ_b p_b·u'_b)` вдоль дифференцируемой кривой. -/
 theorem soft_curve_deriv (β : ℝ) (w : ℝ → α → ℝ) (w' : ℝ → α → ℝ) (t : ℝ)
     (hw : ∀ a, HasDerivAt (w · a) (w' t a) t) (a : α) :
     HasDerivAt (fun s => softDef (fun b => β * w s b) a)
@@ -205,7 +205,7 @@ section Flow
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [Nonempty α] [DecidableEq α]
 
-/-- Belief-space mean field at cell `i`, value `a`:
+/-- Среднее поле в пространстве убеждений в ячейке `i`, значение `a`:
 `B_i(a) + Σ_{j≠i} Σ_b K_ij(a,b)·p_j(b)`. -/
 noncomputable def localMeanField (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
     (p : ι → (α → ℝ)) (i : ι) (a : α) : ℝ :=
@@ -218,9 +218,9 @@ section Main
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {α : Type*} [Fintype α] [Nonempty α] [DecidableEq α]
 
-/-- Offdiag double-sum commutation (helper for the pairwise-derivative
-symmetrization): swapping the two indices of an ordered-pair sum leaves
-it invariant. -/
+/-- Перестановочность внедиагональной двойной суммы (вспомогательное для
+симметризации попарной производной): перестановка двух индексов суммы по
+упорядоченным парам оставляет её инвариантной. -/
 theorem sum_offdiag_comm (f : ι → ι → ℝ) :
     (∑ i, ∑ j ∈ Finset.univ \ {i}, f i j)
       = (∑ i, ∑ j ∈ Finset.univ \ {i}, f j i) := by
@@ -249,12 +249,12 @@ theorem sum_offdiag_comm (f : ι → ι → ℝ) :
   · subst h; simp
   · simp [h, Ne.symm h]
 
-/-- Full double-sum index swap (value indices): `∑ a ∑ b, g a b = ∑ a ∑ b, g b a`. -/
+/-- Полная перестановка индексов двойной суммы (значения): `∑ a ∑ b, g a b = ∑ a ∑ b, g b a`. -/
 theorem sum_swap (g : α → α → ℝ) : (∑ a, ∑ b, g a b) = (∑ a, ∑ b, g b a) := by
   rw [Finset.sum_comm]
 
 omit [DecidableEq α] in
-/-- Derivative of `x ↦ x·log x` along a differentiable positive curve. -/
+/-- Производная `x ↦ x·log x` вдоль дифференцируемой положительной кривой. -/
 theorem xlog_deriv (x x' : ℝ → ℝ) (t : ℝ)
     (hx : HasDerivAt x (x' t) t) (hpos : 0 < x t) :
     HasDerivAt (fun s => x s * Real.log (x s))
@@ -265,8 +265,8 @@ theorem xlog_deriv (x x' : ℝ → ℝ) (t : ℝ)
   field_simp
 
 omit [DecidableEq α] in
-/-- Sum-of-deviations identity: `∑ p·(u − ∑ p u)·u = quadraticVar p u` for a
-probability vector `p` (the per-cell drift/variance bridge). -/
+/-- Тождество суммы отклонений: `∑ p·(u − ∑ p u)·u = quadraticVar p u` для
+вектора вероятностей `p` (мост дрейф/дисперсия в ячейке). -/
 theorem sum_dev_mul (p u : α → ℝ) (hsum : ∑ a, p a = 1) :
     (∑ a, p a * (u a - ∑ b, p b * u b) * u a) = quadraticVar p u := by
   have key : ∀ a, p a * (u a - ∑ b, p b * u b) * u a
@@ -281,13 +281,13 @@ theorem sum_dev_mul (p u : α → ℝ) (hsum : ∑ a, p a = 1) :
   congr 1
   exact Finset.sum_congr rfl fun x _ => by ring
 
-/-- (E2c MAIN) SUPPLIED-TRAJECTORY derivative: for fixed `β > 0`, `τ > 0`,
-symmetric `K` (the CRAM `W = sym(K)`), and a curve `v` differentiable at `t`
-with velocity `u t` satisfying the pointwise CRAM ODE
-`u = −(1/τ)·(v + localMeanField p)`, `p = softDef(βv)` per cell, the mean-field
-free energy along the trajectory has derivative
-`−τβ·∑ᵢ Var_{pᵢ}(uᵢ)`. No ODE existence is claimed: the trajectory and its
-velocity are SUPPLIED. -/
+/-- (E2c ГЛАВНОЕ) производная вдоль ЗАДАННОЙ ТРАЕКТОРИИ: при фиксированных `β > 0`, `τ > 0`,
+симметричном `K` (CRAM `W = sym(K)`) и кривой `v`, дифференцируемой в `t`,
+со скоростью `u t`, удовлетворяющей поточечному ОДУ CRAM
+`u = −(1/τ)·(v + localMeanField p)`, `p = softDef(βv)` в каждой ячейке, энергия среднего поля
+вдоль траектории имеет производную
+`−τβ·∑ᵢ Var_{pᵢ}(uᵢ)`. Существование решения ОДУ не утверждается: траектория и её
+скорость ЗАДАНЫ. -/
 theorem cram_energy_hasDerivAt
     (β τ : ℝ) (hβ : 0 < β) (hτ : 0 < τ)
     (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)
@@ -540,9 +540,9 @@ theorem cram_energy_hasDerivAt
   -- final chain
   rw [hD1, hPairColl, hsplit3, hODErep]
 
-/-- Corollary: the energy derivative along a CRAM-ODE-satisfying supplied
-trajectory is nonpositive — the Lyapunov identity in nonincrease form
-(NOT a convergence claim). -/
+/-- Следствие: производная энергии вдоль заданной траектории, удовлетворяющей ОДУ CRAM,
+неположительна — тождество Ляпунова в форме невозрастания
+(НЕ утверждение о сходимости). -/
 theorem cram_continuous_energy_nonincreasing
     (β τ : ℝ) (hβ : 0 < β) (hτ : 0 < τ)
     (B : ι → α → ℝ) (K : ι → ι → α → α → ℝ)

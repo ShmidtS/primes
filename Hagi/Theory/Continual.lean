@@ -8,46 +8,46 @@ import Mathlib.Tactic
 set_option relaxedAutoImplicit false
 
 /-!
-# Continual — the GPM continual-learning canon (→)
+# Continual — канон непрерывного обучения GPM (→)
 
-One line of development, one canonical module. Each concept is
-described ONCE here; the four sections keep their historical
-namespaces so every fully-qualified name is stable.
+Одна линия разработки, один канонический модуль. Каждый концепт
+описан здесь РОВНО один раз; четыре раздела сохраняют исторические
+пространства имён, поэтому каждое полное имя стабильно.
 
-* Exact GPM zero forgetting: a step whose rows are orthogonal
-  to every old-task input leaves the old-task bench loss
-  EXACTLY invariant — the projector mathematics lives in
-  `Hagi.Step.GPM` (`gpm_zero_forgetting`); here only the
-  per-point-to-sum bench glue and the naive-step negative.
-* Multi-task accumulation (3+ tasks): chaining the exact
-  invariance phase by phase gives zero forgetting on EVERY
-  past task; the rank track cites
+* Точное нулевое забывание GPM: шаг, строки которого ортогональны
+  каждому входу старой задачи, оставляет bench-loss старой задачи
+  РОВНО инвариантным — математика проектора изложена в
+  `Hagi.Step.GPM` (`gpm_zero_forgetting`); здесь только
+  связка «точка-к-сумме» бенча и отрицательный результат для наивного шага.
+* Накопление по многим задачам (3+ задач): цепочка точной
+  инвариантности фаза за фазой даёт нулевое забывание на КАЖДОЙ
+  прошлой задаче; ранговая линия ссылается на
   `Hagi.Optimization.rank_orthogonal_growth`.
-* Relaxed projection (the honest trade-off): on an ABSTRACT
-  projection `P` (no spectral construction enters any proof),
-  rank-truncated GPM bounds forgetting by the tail energy
-  leakage `sigmaTail P x = ‖x − P·x‖`; `P = 1` recovers exact
-  zero forgetting, `P = 0` is unbounded. A-GEM conditional
-  projection on gradient conflict. The trade-off theorem:
-  forgetting AND progress are controlled by the SAME tail.
-* Hybrid mechanism selection: a deterministic case-on-state
-  selector (span fullness, conflict sign) whose soundness is
-  the disjunction of the three mechanism guarantees.
+* Ослабленная проекция (честный компромисс): на АБСТРАКТНОЙ
+  проекции `P` (никакая спектральная конструкция не входит в доказательства),
+  GPM с усечением ранга ограничивает забывание утечкой хвостовой энергии
+  `sigmaTail P x = ‖x − P·x‖`; `P = 1` возвращает точное
+  нулевое забывание, `P = 0` неограничен. Условная проекция A-GEM
+  при конфликте градиентов. Теорема компромисса:
+  забывание И прогресс управляются ОДНИМ И ТЕМ ЖЕ хвостом.
+* Выбор гибридного механизма: детерминированный селектор с разбором по
+  состоянию (полнота спана, знак конфликта), корректность которого есть
+  дизъюнкция гарантий трёх механизмов.
 
-Limits (bench-side, not theorems): `P` is built by exact
-rational Gram–Schmidt (`Q = I − Σ u uᵀ/(u·u)`); SVD is never
-constructed (irrational in general); the tail budget is
-compared in SQUARES (`sigmaTail²` is a sum of squares of
-rationals — exact Fraction arithmetic); the truncation-rank
-rule is minimal `k` with `max_old sigmaTail² ≤ ε²`.
+Ограничения (со стороны бенча, не теоремы): `P` строится точным
+рациональным Грамом–Шмидтом (`Q = I − Σ u uᵀ/(u·u)`); SVD никогда
+не строится (в общем случае иррационально); хвостовой бюджет
+сравнивается в КВАДРАТАХ (`sigmaTail²` — сумма квадратов
+рациональных чисел, точная арифметика Fraction); правило ранга усечения —
+минимальное `k`, при котором `max_old sigmaTail² ≤ ε²`.
 
-Layer decision: Theory (7) — consumes `Hagi.Step.GPM` (layer 5)
-and cites `Hagi.Optimization.RankGrowth`; the bench modes
-`continual` / `gpm2` / `hybrid-continual` of
-`scripts/bench_bridge.py` consume this module.
+Решение по слою: Theory (7) — потребляет `Hagi.Step.GPM` (слой 5)
+и ссылается на `Hagi.Optimization.RankGrowth`; режимы бенча
+`continual` / `gpm2` / `hybrid-continual` из
+`scripts/bench_bridge.py` потребляют этот модуль.
 -/
 
-/-! ## Exact GPM bench bridge — `Hagi.Theory.ContinualBench` -/
+/-! ## Точный мост GPM к бенчу — `Hagi.Theory.ContinualBench` -/
 
 open scoped Matrix
 
@@ -55,20 +55,20 @@ namespace Hagi.Theory.ContinualBench
 
 variable {n K : ℕ}
 
-/-- The continual bench loss on one task: sum of squared errors
-of the scalar linear head `W` over the task inputs `xs` and
-targets `ys` (the bench uses the mean; the sum scales by a
-positive constant and the invariance statement is identical). -/
+/-- Bench-loss непрерывного обучения на одной задаче: сумма квадратов ошибок
+скалярной линейной головы `W` по входам задачи `xs` и
+целям `ys` (бенч использует среднее; сумма отличается положительным
+множителем, и утверждение инвариантности то же самое). -/
 def gpmBenchLoss (W : Matrix (Fin 1) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (ys : Fin K → ℝ) : ℝ :=
   ∑ k, ((W *ᵥ xs k) 0 - ys k) ^ 2
 
-/-- **gpm_bench_bridge**: a GPM step (each row of `ΔW`
-orthogonal to every task-A input, `gpmOrth`) leaves the bench
-loss on task A EXACTLY invariant — `gpm_zero_forgetting` applied
-per point of the bench structure. This is the machine-checked
-statement behind the bench telemetry line `loss_A before/after
-GPM phase` being equal Fractions. -/
+/-- **gpm_bench_bridge**: шаг GPM (каждая строка `ΔW` ортогональна
+каждому входу задачи A, `gpmOrth`) оставляет bench-loss
+на задаче A РОВНО инвариантной — `gpm_zero_forgetting`, применённая
+к каждой точке структуры бенча. Это машинно-проверенное утверждение
+за строкой телеметрии бенча `loss_A before/after
+GPM phase` с равными Fraction. -/
 theorem gpm_bench_bridge (W ΔW : Matrix (Fin 1) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (ys : Fin K → ℝ)
     (horth : Hagi.Step.gpmOrth ΔW xs) :
@@ -77,12 +77,12 @@ theorem gpm_bench_bridge (W ΔW : Matrix (Fin 1) (Fin n) ℝ)
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [Hagi.Step.gpm_zero_forgetting W ΔW xs horth k]
 
-/-- **naive_step_can_forget**: the mini-negative — without
-the GPM orthogonality the task-A output is NOT preserved: an
-explicit `W`, `ΔW` and task-A input where `gpmOrth` fails and the
-head output on the old input moves (`1 ≠ 0`, machine-checked).
-The naive bench path has no preservation guarantee; its actual
-forgetting is measured, not certified away. -/
+/-- **naive_step_can_forget**: мини-отрицательный результат — без
+ортогональности GPM выход на задаче A НЕ сохраняется: явные
+`W`, `ΔW` и вход задачи A, где `gpmOrth` не выполняется и выход
+головы на старом входе сдвигается (`1 ≠ 0`, проверено машиной).
+Наивный путь бенча не даёт гарантии сохранения; его фактическое
+забывание измеряется, а не сертифицируется прочь. -/
 theorem naive_step_can_forget :
     ∃ (W ΔW : Matrix (Fin 1) (Fin 2) ℝ)
       (xs : Fin 1 → (Fin 2 → ℝ)),
@@ -102,10 +102,10 @@ theorem naive_step_can_forget :
 
 end Hagi.Theory.ContinualBench
 
-/-! ## Multi-task accumulation — `Hagi.Theory.ContinualMulti`
+/-! ## Накопление по многим задачам — `Hagi.Theory.ContinualMulti`
 
-Zero forgetting across the whole task sequence, chained from the
- bridge; rank track via `Hagi.Optimization.rank_orthogonal_growth`. -/
+Нулевое забывание по всей последовательности задач, сцепленное из
+ моста; ранговая линия через `Hagi.Optimization.rank_orthogonal_growth`. -/
 
 open scoped Matrix
 
@@ -113,10 +113,10 @@ namespace Hagi.Theory.ContinualMulti
 
 variable {n K : ℕ}
 
-/-- **gpm_multi_step_invariant**: if the step `dW t` of
-phase `t+1` is GPM-orthogonal to every input of every task `s ≤ t`
-(orthogonality to the ACCUMULATED span of tasks `1..t`), then the
-bench loss on each past task is exactly invariant under the step. -/
+/-- **gpm_multi_step_invariant**: если шаг `dW t` фазы
+`t+1` GPM-ортогонален каждому входу каждой задачи `s ≤ t`
+(ортогональность НАКОПЛЕННОМУ спану задач `1..t`), то bench-loss
+на каждой прошлой задаче точно инвариантна относительно шага. -/
 theorem gpm_multi_step_invariant
     (dW : ℕ → Matrix (Fin 1) (Fin n) ℝ)
     (xs : ℕ → Fin K → (Fin n → ℝ))
@@ -132,16 +132,16 @@ theorem gpm_multi_step_invariant
   exact Hagi.Theory.ContinualBench.gpm_bench_bridge (W t) (dW t)
     (xs s) (ys s) (horth t s hs)
 
-/-- **gpm_multi_zero_forgetting (main)**: with each phase
-step orthogonal to all inputs of all past tasks (GPM on the
-accumulated subspace), the bench loss of task `s` at ANY later
-phase end `t ≥ s+1` equals its value right after phase `s` —
-zero forgetting across the whole multi-task sequence, chained
-from `gpm_zero_forgetting` step by step (induction on `t`).
-Rank track: the accumulated Gram-Schmidt basis grows per task by
-its number of linearly independent new directions —
-`Hagi.Optimization.rank_orthogonal_growth` (k new orthogonal
-independent rows ⇒ rank grows by exactly k). -/
+/-- **gpm_multi_zero_forgetting (основная)**: если шаг каждой фазы
+ортогонален всем входам всех прошлых задач (GPM по
+накопленному подпространству), то bench-loss задачи `s` в ЛЮБОЙ
+более поздний конец фазы `t ≥ s+1` равна значению сразу после фазы `s` —
+нулевое забывание по всей последовательности многих задач, сцепленное
+из `gpm_zero_forgetting` шаг за шагом (индукция по `t`).
+Ранговая линия: накопленный базис Грама–Шмидта растёт на каждую задачу
+на число линейно независимых новых направлений —
+`Hagi.Optimization.rank_orthogonal_growth` (k новых ортогональных
+независимых строк ⇒ ранг растёт ровно на k). -/
 theorem gpm_multi_zero_forgetting
     (dW : ℕ → Matrix (Fin 1) (Fin n) ℝ)
     (xs : ℕ → Fin K → (Fin n → ℝ))
@@ -168,10 +168,10 @@ theorem gpm_multi_zero_forgetting
 
 end Hagi.Theory.ContinualMulti
 
-/-! ## Relaxed projection: rank-trunc / A-Gem trade-off — `Hagi.Theory.GPMRelaxed`
+/-! ## Ослабленная проекция: компромисс rank-trunc / A-Gem — `Hagi.Theory.GPMRelaxed`
 
-See the module header for the canon; the exact-GPM degenerate case
-and the all-HOLD phenomenon are the two faces of the tail. -/
+Канон см. в заголовке модуля; вырожденный случай точного GPM
+и феномен все-HOLD — два лица одного хвоста. -/
 
 open scoped Matrix
 
@@ -179,26 +179,26 @@ namespace Hagi.Theory.GPMRelaxed
 
 variable {m n K : ℕ}
 
-/-- Euclidean norm on `Fin n → ℝ` via `dotProduct`
-(noncomputable: `Real.sqrt`; the bench compares SQUARES,
-which are rational). -/
+/-- Евклидова норма на `Fin n → ℝ` через `dotProduct`
+(невычислимая: `Real.sqrt`; бенч сравнивает КВАДРАТЫ,
+которые рациональны). -/
 noncomputable def nrm {n : ℕ} (v : Fin n → ℝ) : ℝ :=
   Real.sqrt (v ⬝ᵥ v)
 
-/-- Tail energy leakage of projection `P` on input `x`:
-`sigmaTail P x = ‖x − P·x‖`. At `P = 1` it is zero (exact
-GPM); at `P = 0` it is `‖x‖` (no projection). -/
+/-- Утечка хвостовой энергии проекции `P` на входе `x`:
+`sigmaTail P x = ‖x − P·x‖`. При `P = 1` она равна нулю (точный
+GPM); при `P = 0` она равна `‖x‖` (без проекции). -/
 noncomputable def sigmaTail {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ)
     (x : Fin n → ℝ) : ℝ := nrm (x - P *ᵥ x)
 
-/-- Relaxed GPM orthogonality: each row of the step `ΔW` is
-orthogonal to the PROJECTED old inputs `P *ᵥ xs k` (top-k
-subspace version of `Hagi.Step.gpmOrth`). -/
+/-- Ослабленная ортогональность GPM: каждая строка шага `ΔW`
+ортогональна СПРОЕЦИРОВАННЫМ старым входам `P *ᵥ xs k` (вариант
+top-k подпространства `Hagi.Step.gpmOrth`). -/
 def gpmOrthP (ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (P : Matrix (Fin n) (Fin n) ℝ) :
     Prop := ∀ i k, ΔW i ⬝ᵥ (P *ᵥ xs k) = 0
 
-/-- Cauchy–Schwarz for `dotProduct` (corpus pattern,
+/-- Неравенство Коши–Буняковского для `dotProduct` (паттерн корпуса,
 `Hagi/Step/Joint.lean`). -/
 theorem cs_abs {n : ℕ} (v w : Fin n → ℝ) :
     |v ⬝ᵥ w| ≤ nrm v * nrm w := by
@@ -221,21 +221,21 @@ theorem cs_abs {n : ℕ} (v w : Fin n → ℝ) :
     exact Finset.sum_nonneg fun i _ => mul_self_nonneg _)] at h4
   exact h4
 
-/-- Pure linear algebra: any residual `r ⬝ᵥ x` equals the dot
-product with the tail `x − P·x` up to the projected part. No
-projection property of `P` is used. -/
+/-- Чистая линейная алгебра: любой остаток `r ⬝ᵥ x` равен скалярному
+произведению с хвостом `x − P·x` с точностью до спроецированной части.
+Никакое свойство проекции `P` не используется. -/
 theorem dot_split {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ)
     (r x : Fin n → ℝ) :
     r ⬝ᵥ x = r ⬝ᵥ (P *ᵥ x) + r ⬝ᵥ (x - P *ᵥ x) := by
   rw [dotProduct_sub]
   ring
 
-/-- **rank_trunc_forgetting_bound**: a rank-truncated
-GPM step (rows orthogonal to the projected old inputs,
-`gpmOrthP`) changes the response on old input `xs k` by at
-most `‖row‖ · sigmaTail` — the forgetting budget is the tail
-energy leakage, NOT zero (honest trade-off: at `P = 1` the
-tail vanishes and so does forgetting). -/
+/-- **rank_trunc_forgetting_bound**: шаг GPM с усечением ранга
+(строки ортогональны спроецированным старым входам,
+`gpmOrthP`) меняет отклик на старом входе `xs k` не более
+чем на `‖row‖ · sigmaTail` — бюджет забывания есть утечка хвостовой
+энергии, а НЕ ноль (честный компромисс: при `P = 1` хвост
+исчезает, как и забывание). -/
 theorem rank_trunc_forgetting_bound
     (ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (P : Matrix (Fin n) (Fin n) ℝ)
@@ -248,10 +248,10 @@ theorem rank_trunc_forgetting_bound
   rw [hsplit]
   exact cs_abs _ _
 
-/-- **rank_trunc_output_bound**: the per-row output
-change on an old input under a rank-truncated GPM step is
-bounded by `‖row‖ · sigmaTail` (the matrix form of
-`rank_trunc_forgetting_bound`; via `mulVec_eq_dotProduct`). -/
+/-- **rank_trunc_output_bound**: изменение выхода отдельной строки
+на старом входе при шаге GPM с усечением ранга ограничено
+величиной `‖row‖ · sigmaTail` (матричная форма
+`rank_trunc_forgetting_bound`; через `mulVec_eq_dotProduct`). -/
 theorem rank_trunc_output_bound
     (W ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (P : Matrix (Fin n) (Fin n) ℝ)
@@ -266,21 +266,21 @@ theorem rank_trunc_output_bound
   rw [hsplit]
   exact rank_trunc_forgetting_bound ΔW xs P horth i k
 
-/-- **sigmaTail_one_zero**: at the full projection
-`P = 1` the tail energy leakage is exactly zero. -/
+/-- **sigmaTail_one_zero**: при полной проекции
+`P = 1` утечка хвостовой энергии равна ровно нулю. -/
 theorem sigmaTail_one_zero {n : ℕ} (x : Fin n → ℝ) :
     sigmaTail (1 : Matrix (Fin n) (Fin n) ℝ) x = 0 := by
   unfold sigmaTail nrm
   rw [Matrix.one_mulVec, sub_self]
   simp
 
-/-- **gpm_full_zero**: at the full projection `P = 1`
-the relaxed condition `gpmOrthP` degenerates to exact
-`gpmOrth`, so the instance `k = full` of the truncation family
-recovers the exact zero-forgetting theory
-(`Hagi.Step.gpm_zero_forgetting`). Generalization is strict:
-`rank_trunc_forgetting_bound` at `P = 1` gives a zero bound
-via `sigmaTail_one_zero`. -/
+/-- **gpm_full_zero**: при полной проекции `P = 1`
+ослабленное условие `gpmOrthP` вырождается в точное
+`gpmOrth`, так что экземпляр `k = full` семейства усечений
+восстанавливает теорию точного нулевого забывания
+(`Hagi.Step.gpm_zero_forgetting`). Обобщение строгое:
+`rank_trunc_forgetting_bound` при `P = 1` даёт нулевую оценку
+через `sigmaTail_one_zero`. -/
 theorem gpm_full_zero (ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ))
     (horth : gpmOrthP ΔW xs (1 : Matrix (Fin n) (Fin n) ℝ)) :
@@ -289,12 +289,12 @@ theorem gpm_full_zero (ΔW : Matrix (Fin m) (Fin n) ℝ)
   have h := horth i k
   rwa [Matrix.one_mulVec] at h
 
-/-- **rank_zero_unbounded**: the k = 0 negative —
-WITHOUT projection (P = 0) forgetting is unbounded: for every
-budget `C > 0` there is an old input and a unit-norm step row
-achieving response change exactly `C`. The qualitative
-negative `naive_step_can_forget` is the special case `C = 1`;
-here the magnitude is arbitrary (unit step, scaled input). -/
+/-- **rank_zero_unbounded**: отрицательный результат для k = 0 —
+БЕЗ проекции (P = 0) забывание неограничено: для любого
+бюджета `C > 0` найдутся старый вход и строка шага единичной нормы,
+дающие изменение отклика ровно `C`. Качественный
+отрицательный результат `naive_step_can_forget` — частный случай `C = 1`;
+здесь величина произвольна (единичный шаг, масштабированный вход). -/
 theorem rank_zero_unbounded (C : ℝ) (hC : 0 < C) :
     ∃ (xs : Fin 1 → (Fin 2 → ℝ)) (ΔW : Matrix (Fin 1) (Fin 2) ℝ),
       gpmOrthP ΔW xs (0 : Matrix (Fin 2) (Fin 2) ℝ)
@@ -308,21 +308,21 @@ theorem rank_zero_unbounded (C : ℝ) (hC : 0 < C) :
     linarith
   · simp [nrm, dotProduct, Matrix.of_apply, Real.sqrt_one]
 
-/-- **agemStep (def)**: the A-GEM conditional projection —
-the step is FREE when the current gradient does not conflict
-with the old gradient (`0 ≤ g ⬝ᵥ g_old`; first-order old-loss
-change `−η·⟨g, g_old⟩ ≤ 0`), and is orthogonalized onto
-`g_old^⊥` (one Gram–Schmidt iteration) on conflict. -/
+/-- **agemStep (def)**: условная проекция A-GEM — шаг
+СВОБОДЕН, когда текущий градиент не конфликтует
+со старым градиентом (`0 ≤ g ⬝ᵥ g_old`; изменение старой loss в первом
+порядке `−η·⟨g, g_old⟩ ≤ 0`), а при конфликте ортогонализуется на
+`g_old^⊥` (одна итерация Грама–Шмидта). -/
 noncomputable def agemStep {n : ℕ} (g g_old : Fin n → ℝ) : Fin n → ℝ :=
   if 0 ≤ g ⬝ᵥ g_old then g
   else g - (g ⬝ᵥ g_old / (g_old ⬝ᵥ g_old)) • g_old
 
-/-- **agem_step_nonneg_interf**: the applied A-GEM rule
-ALWAYS has non-negative first-order old-interference: in the
-free branch by hypothesis, in the conflict branch exactly zero
-(orthogonalized). Together with the free-branch reading this
-is the conditional-projection guarantee: interference is never
-positive first order. -/
+/-- **agem_step_nonneg_interf**: применённое правило A-GEM
+ВСЕГДА имеет неотрицательное старое вмешательство в первом порядке: в
+свободной ветке — по гипотезе, в ветке конфликта — ровно ноль
+(ортогонализовано). Вместе с чтением свободной ветки это
+гарантия условной проекции: вмешательство никогда не
+положительно в первом порядке. -/
 theorem agem_step_nonneg_interf {n : ℕ} (g g_old : Fin n → ℝ)
     (hne : g_old ⬝ᵥ g_old ≠ 0) :
     0 ≤ agemStep g g_old ⬝ᵥ g_old := by
@@ -334,15 +334,15 @@ theorem agem_step_nonneg_interf {n : ℕ} (g g_old : Fin n → ℝ)
     field_simp
     linarith
 
-/-- **gpm_tradeoff**: the honest trade-off — under ONE
-relaxed-orthogonality hypothesis (rows orthogonal to the
-projected old inputs, and to the projected new input), BOTH
-sides of the continual compromise are controlled by the SAME
-tail mechanism: forgetting on each old input AND progress on
-the new input are each at most `‖row‖ · sigmaTail` on the
-respective input. Shrinking the tail (larger truncation rank)
-shrinks forgetting but equally shrinks admissible progress;
-the ε² compromise is exact, not asymptotic. -/
+/-- **gpm_tradeoff**: честный компромисс — при ОДНОЙ
+гипотезе ослабленной ортогональности (строки ортогональны
+спроецированным старым входам и спроецированному новому входу) ОБЕ
+стороны компромисса непрерывного обучения управляются ОДНИМ И ТЕМ ЖЕ
+механизмом хвоста: забывание на каждом старом входе И прогресс на
+новом входе каждые не превосходят `‖row‖ · sigmaTail` на
+соответствующем входе. Уменьшение хвоста (больший ранг усечения)
+уменьшает забывание, но настолько же уменьшает допустимый прогресс;
+компромисс ε² точный, а не асимптотический. -/
 theorem gpm_tradeoff (ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (P : Matrix (Fin n) (Fin n) ℝ)
     (x_new : Fin n → ℝ) (i : Fin m)
@@ -360,13 +360,13 @@ theorem gpm_tradeoff (ΔW : Matrix (Fin m) (Fin n) ℝ)
     rw [hsplit]
     exact cs_abs _ _
 
-/-- **gpm_hold_when_covered**: the machine-checked form
-of the all-HOLD phenomenon — when the projection covers
-the new input (`sigmaTail P x_new = 0`, span reached the new
-directions), EVERY admissible step has exactly zero progress
-on it: no step is both admissible and useful, so the method
-HOLDs. Zero forgetting at full coverage and zero progress at
-new-input coverage are the two faces of the same tail. -/
+/-- **gpm_hold_when_covered**: машинно-проверенная форма
+феномена все-HOLD — когда проекция покрывает
+новый вход (`sigmaTail P x_new = 0`, спан достиг новых
+направлений), ЛЮБОЙ допустимый шаг имеет на нём ровно нулевой прогресс:
+ни один шаг не является одновременно допустимым и полезным, поэтому метод
+пребывает в HOLD. Нулевое забывание при полном покрытии и нулевой прогресс
+при покрытии нового входа — два лица одного хвоста. -/
 theorem gpm_hold_when_covered (ΔW : Matrix (Fin m) (Fin n) ℝ)
     (xs : Fin K → (Fin n → ℝ)) (P : Matrix (Fin n) (Fin n) ℝ)
     (x_new : Fin n → ℝ) (i : Fin m)
@@ -380,41 +380,41 @@ theorem gpm_hold_when_covered (ΔW : Matrix (Fin m) (Fin n) ℝ)
 
 end Hagi.Theory.GPMRelaxed
 
-/-! ## Hybrid mechanism selection — `Hagi.Theory.HybridContinual`
+/-! ## Выбор гибридного механизма — `Hagi.Theory.HybridContinual`
 
-Deterministic selection over the three mechanisms (full-GPM /
-A-GEM free / rank-trunc); each branch keeps THAT mechanism's
-guarantee — see the section above. -/
+Детерминированный выбор среди трёх механизмов (full-GPM /
+свободный A-GEM / rank-trunc); каждая ветка сохраняет гарантию ИМЕННО
+этого механизма — см. раздел выше. -/
 
 namespace Hagi.Theory.HybridContinual
 
 open scoped Matrix
 open Hagi.Theory.GPMRelaxed
 
-/-- The three continual mechanisms of the decision table:
-full-GPM (exact projection, zero forgetting), A-GEM free step
-(no conflict), rank-trunc relaxed GPM (per-point forgetting
-bound). -/
+/-- Три механизма непрерывного обучения таблицы решений:
+full-GPM (точная проекция, нулевое забывание), свободный шаг A-GEM
+(без конфликта), ослабленный GPM с усечением ранга (поточечная оценка
+забывания). -/
 inductive HybridMech : Type
   | fullGPM | agemFree | rankTrunc
 
-/-- **hybridSelect (def)**: the deterministic per-step
-mechanism selector on the two MEASURED predicates
-decision table — span fullness (`spanFree = rank(span A ∪ B) <
-dim`, an exact rational Gram-Schmidt fact) and the conflict sign
-`⟨g, g_old⟩`. No randomness, no thresholds beyond the measured
-numbers themselves. -/
+/-- **hybridSelect (def)**: детерминированный пошаговый
+селектор механизмов по двум ИЗМЕРЕННЫМ предикатам
+таблицы решений — полнота спана (`spanFree = rank(span A ∪ B) <
+dim`, точный рациональный факт Грама–Шмидта) и знак конфликта
+`⟨g, g_old⟩`. Никакой случайности, никаких порогов, кроме самих измеренных
+чисел. -/
 noncomputable def hybridSelect {n : ℕ} (spanFree : Bool)
     (g g_old : Fin n → ℝ) : HybridMech :=
   if spanFree then HybridMech.fullGPM
   else if 0 ≤ g ⬝ᵥ g_old then HybridMech.agemFree
   else HybridMech.rankTrunc
 
-/-- **hybridStep (def)**: the step direction of each
-mechanism. `P` is the orthogonal projector onto the relevant old
-subspace (full span of the old task for full-GPM, the kept
-top-k directions for rank-trunc); the free A-GEM branch takes
-the raw gradient. -/
+/-- **hybridStep (def)**: направление шага каждого
+механизма. `P` — ортогональный проектор на соответствующее старое
+подпространство (полный спан старой задачи для full-GPM, сохранённые
+направления top-k для rank-trunc); свободная ветка A-GEM берёт
+сырой градиент. -/
 noncomputable def hybridStep {n : ℕ} (m : HybridMech)
     (g _g_old : Fin n → ℝ) (P : Matrix (Fin n) (Fin n) ℝ) :
     Fin n → ℝ :=
@@ -423,12 +423,12 @@ noncomputable def hybridStep {n : ℕ} (m : HybridMech)
   | HybridMech.agemFree => g
   | HybridMech.rankTrunc => g - P *ᵥ g
 
-/-- **proj_compl_orth**: for an orthogonal projector
-(`P² = P`, `Pᵀ = P`) the complement-projected direction is
-exactly orthogonal to the projected subspace. This single
-computation powers both the full-GPM branch (exact zero
-interference with every old input in the span) and the
-`gpmOrthP` hypothesis of the rank-trunc branch. -/
+/-- **proj_compl_orth**: для ортогонального проектора
+(`P² = P`, `Pᵀ = P`) направление, спроецированное на дополнение,
+ровно ортогонально спроецированному подпространству. Это единое
+вычисление питает и ветку full-GPM (точное нулевое
+вмешательство с каждым старым входом в спане), и гипотезу
+`gpmOrthP` ветки rank-trunc. -/
 theorem proj_compl_orth {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ)
     (hP : P * P = P) (hPs : Pᵀ = P) (g v : Fin n → ℝ) :
     (g - P *ᵥ g) ⬝ᵥ (P *ᵥ v) = 0 := by
@@ -441,18 +441,18 @@ theorem proj_compl_orth {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ)
         Matrix.mulVec_mulVec, hPs, hP]
   rw [hgl, hR, sub_self]
 
-/-- **hybrid_step_sound (main)**: selecting the continual
-mechanism by the measured per-step state preserves the guarantee
-of the SELECTED branch — a disjunction of the three
-mechanisms with no weakening. In the full-GPM branch the step is
-exactly orthogonal to every old input of the projected span
-(zero forgetting, the `gpm_zero_forgetting` face); in the free
-A-GEM branch the first-order old-interference is non-negative
-(the free case of `agem_step_nonneg_interf`); in the rank-trunc
-branch the per-point forgetting bound of
-`rank_trunc_forgetting_bound` holds (instantiated by the one-row
-step matrix, whose `gpmOrthP` hypothesis is `proj_compl_orth`).
-The proof is pure case-on-state. -/
+/-- **hybrid_step_sound (основная)**: выбор механизма
+непрерывного обучения по измеренному состоянию шага сохраняет гарантию
+ВЫБРАННОЙ ветки — дизъюнкцию трёх
+механизмов без ослабления. В ветке full-GPM шаг
+ровно ортогонален каждому старому входу спроецированного спана
+(нулевое забывание, лицо `gpm_zero_forgetting`); в свободной
+ветке A-GEM старое вмешательство в первом порядке неотрицательно
+(свободный случай `agem_step_nonneg_interf`); в ветке rank-trunc
+выполняется поточечная оценка забывания
+`rank_trunc_forgetting_bound` (на экземпляре однострочной
+матрицы шага, чья гипотеза `gpmOrthP` есть `proj_compl_orth`).
+Доказательство — чистый разбор случаев по состоянию. -/
 theorem hybrid_step_sound {n : ℕ} (g g_old : Fin n → ℝ)
     (P : Matrix (Fin n) (Fin n) ℝ)
     (hP : P * P = P) (hPs : Pᵀ = P) (spanFree : Bool) :

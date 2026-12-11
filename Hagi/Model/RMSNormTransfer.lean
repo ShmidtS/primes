@@ -15,58 +15,58 @@ import Hagi.Model.RMSNorm
 set_option linter.style.header false
 
 /-!
-# RMSNorm Lipschitz constant discharge
+# Разрядка константы Липшица для RMSNorm
 
-The pre-norm `LipschitzWith μn` premise of the attention transfer
-stack is
-discharged into explicit constants, matched to the EXACT carrier
-definition `Hagi.Model.RMSNorm.rnVec x i = x i / sqrt (ms x)` — the
+Посылка pre-norm `LipschitzWith μn` стека переноса внимания разряжена
+в явные константы, согласованные с ТОЧНЫМ определением носителя
+`Hagi.Model.RMSNorm.rnVec x i = x i / sqrt (ms x)` — ЧИСТАЯ базовая форма
+Чжана–Зеннриха (без ε-пола, без аффинного веса `g`).
 PURE Zhang–Sennrich base form (no ε-floor, no affine weight `g`).
 
-Honest-constant verdict (what is TRUE for this carrier):
+Вердикт по честным константам (что ИСТИНО для этого носителя):
 
-* `rnEuc_not_lipschitz_with` — the honest NEGATIVE: the pure carrier
-  is NOT Lipschitz on the whole space (`n ≥ 2`): near zero the
-  directions `δ•eₐ`, `δ•e_b` map to the FIXED unit-RMS directions
-  `√n•eₐ`, `√n•e_b` while their distance shrinks like `δ√2 → 0`.
-* `rn_lipschitz_region` — the region discharge `μn(r) = 2√n/r`: on
-  `{z | r ≤ ‖z‖}` the pure carrier RMSNorm is `(2√n/r)`-Lipschitz
-  (via the radial form `rnEuc x = (√n/‖x‖)•x` and the reverse
-  triangle inequality).
-* `rnEpsEuc_lipschitz` — the ε-floor discharge `μn(ε) = 2/√ε`: the
-  ε-floored variant `rnEpsEuc ε x i = x i / sqrt (msE x + ε)` is
-  GLOBALLY `(2/√ε)`-Lipschitz (via the exact conjugate identity
-  `(gy−gx)(gy+gx) = △msE` and Euclidean Cauchy–Schwarz
-  `msE_abs_sub_le`; no calculus). This is the honest global
-  surrogate through which the STACK theorem discharges μn.
+* `rnEuc_not_lipschitz_with` — честный НЕГАТИВ: чистый носитель
+  НЕ Липшиц на всём пространстве (`n ≥ 2`): вблизи нуля направления
+  `δ•eₐ`, `δ•e_b` переходят в ФИКСИРОВАННЫЕ направления единичного RMS
+  `√n•eₐ`, `√n•e_b`, а их расстояние убывает как `δ√2 → 0`.
+* `rn_lipschitz_region` — разрядка на области `μn(r) = 2√n/r`: на
+  `{z | r ≤ ‖z‖}` чистый носитель RMSNorm `(2√n/r)`-Липшиц
+  (через радиальную форму `rnEuc x = (√n/‖x‖)•x` и неравенство
+  обратного треугольника).
+* `rnEpsEuc_lipschitz` — разрядка через ε-пол `μn(ε) = 2/√ε`: вариант
+  с ε-полом `rnEpsEuc ε x i = x i / sqrt (msE x + ε)`
+  ГЛОБАЛЬНО `(2/√ε)`-Липшиц (через точное тождество сопряжения
+`(gy−gx)(gy+gx) = △msE` и евклидово неравенство Коши–Буняковского
+`msE_abs_sub_le`; без анализа). Это честный глобальный
+суррогат, через который теорема СТЕКА разряжает μn.
 
-Wiring into the stack:
+Подключение к стеку:
 
-* `residual_transfer_le_pointwise` — the leak bound at a step
-  from a POINTWISE branch-response bound (no global Lipschitz).
-* `attention_block_transfer_rmsnorm` — THE rung theorem
-  attention block theorem with μn DISCHARGED as `μn(r) = 2√n/r`
-  (region premises on both step endpoints), composed leak constant
-  `Lc·((2√n/r)·μatt)` explicit.
+* `residual_transfer_le_pointwise` — оценка утечки на шаге
+из ПОТОЧЕНОЙ оценки отклика ветви (без глобальной Липшицевости).
+* `attention_block_transfer_rmsnorm` — СТУПЕНЬ: теорема о блоке
+внимания с РАЗРЯЖЕННОЙ μn как `μn(r) = 2√n/r`
+(посылки области на обоих концах шага), составная константа утечки
+`Lc·((2√n/r)·μatt)` явно.
 * `attention_stack_transfer_rmsnorm_eps` (+ `_strict`)
-  stack descent theorem instantiated with the ε-floored pre-norms
-  and the explicit global constant `μnEps ε hε = 2/√ε`.
+теорема спуска стека с ε-полными pre-norm
+и явной глобальной константой `μnEps ε hε = 2/√ε`.
 
-Carrier transport: `rnEuc`/`rnEpsEuc` act on
-`EuclideanSpace ℝ (Fin n)` pointwise through `WithLp.ofLp`/`toLp`
-(the transfer stack's abstract carrier), with
-`norm_eq_sqrt : ‖x‖ = √n·√(msE x)` the exact norm bridge.
+Перенос на носителе: `rnEuc`/`rnEpsEuc` действуют на
+`EuclideanSpace ℝ (Fin n)` поточечно через `WithLp.ofLp`/`toLp`
+(абстрактный носитель стека переноса), при этом
+`norm_eq_sqrt : ‖x‖ = √n·√(msE x)` — точный мост норм.
 
-Anchors (n = 4): the region constant `2·√4/1 = 4`, and
-`‖rnEuc (3,4,0,0)‖ = 2` (unit-RMS output; the 3-4-5 triangle through
+Якоря (n = 4): константа области `2·√4/1 = 4`, и
+`‖rnEuc (3,4,0,0)‖ = 2` (выход с единичным RMS; треугольник 3-4-5 через
 `rnEuc_eq` + `norm_eq_sqrt`).
 
-Honest scope: no global Lipschitz claim for the PURE carrier (pinned
-as the negative above); the carrier has NO affine weight `g`, so no
-`g`-scaling appears in the constants (were a `g` added later, the
-constants scale by `max |g|`); the softmax weight-map Lipschitz stays
-premise-form; the full FastArch3 forward/backward certificate
-is NOT claimed here.
+Честная рамка: утверждения о глобальной Липшицевости ЧИСТОГО носителя нет
+(закреплено как негатив выше); у носителя НЕТ аффинного веса, поэтому
+масштабирование на `g` в константах не появляется (если `g` добавить позже,
+константы умножатся на `max |g|`); Липшицевость отображения весов softmax
+остаётся в форме посылки; полный сертификат forward/backward FastArch3
+здесь НЕ утверждается.
 -/
 
 namespace Hagi.Model.RMSNormTransfer
@@ -75,16 +75,16 @@ open Finset Hagi.Model.RMSNorm Hagi.Model.Residual Hagi.Model.BackboneTransfer
   Hagi.Model.AttentionTransfer
 
 
-/-- mean square on the Euclidean carrier -/
+/-- средний квадрат на евклидовом носителе -/
 noncomputable def msE {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
   ms (WithLp.ofLp x)
 
-/-- RMSNorm on the Euclidean carrier: pointwise the carrier rnVec. -/
+/-- RMSNorm на евклидовом носителе: поточечно носитель rnVec. -/
 noncomputable def rnEuc {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 (rnVec (WithLp.ofLp x))
 
-/-- ε-floored RMSNorm on the Euclidean carrier. -/
+/-- RMSNorm с ε-полом на евклидовом носителе. -/
 noncomputable def rnEpsEuc {n : ℕ} (ε : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) :=
   WithLp.toLp 2 (fun i => (WithLp.ofLp x) i / Real.sqrt (msE x + ε))
@@ -130,8 +130,8 @@ theorem norm_eq_sqrt {n : ℕ} (x : EuclideanSpace ℝ (Fin n)) :
   exact (sq_eq_sq₀ (norm_nonneg x) (by positivity)).mp (hsq.trans h2.symm)
 
 
-/-- On the nonzero region the carrier RMSNorm is the radial unit-RMS
-rescaling `x → (√n / ‖x‖) • x`. -/
+/-- На ненулевой области RMSNorm носителя — это радиальное
+перенормирование к единичному RMS `x → (√n / ‖x‖) • x`. -/
 theorem rnEuc_eq {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
     rnEuc x = (Real.sqrt n / ‖x‖) • x := by
   have hn : (0:ℝ) < n := by
@@ -150,8 +150,8 @@ theorem rnEuc_eq {n : ℕ} {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) :
   rw [show Real.sqrt (ms (WithLp.ofLp x)) = ‖x‖ / Real.sqrt n from hms]
   field_simp
 
-/-- Region Lipschitz: on `{z | r ≤ ‖z‖}` the pure carrier RMSNorm is
-`(2√n/r)`-Lipschitz. -/
+/-- Липшицевость на области: на `{z | r ≤ ‖z‖}` чистый RMSNorm носителя
+`(2√n/r)`-Липшиц. -/
 theorem rn_lipschitz_region {n : ℕ} {r : ℝ} (hr : 0 < r)
     (x y : EuclideanSpace ℝ (Fin n))
     (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) :
@@ -229,7 +229,7 @@ theorem rnEpsEuc_eq {n : ℕ} {ε : ℝ} (x : EuclideanSpace ℝ (Fin n)) :
     Pi.smul_apply, smul_eq_mul]
   field_simp
 
-/-- Inner-product bound: `n·|△msE| = |⟪(y+x, y−x)⟫| ≤ ‖y+x‖·‖y−x‖`. -/
+/-- Оценка скалярного произведения: `n·|△msE| = |⟪(y+x, y−x)⟫| ≤ ‖y+x‖·‖y−x‖`. -/
 theorem msE_abs_sub_le {n : ℕ} (x y : EuclideanSpace ℝ (Fin n)) :
     n * |msE y - msE x| ≤ ‖y + x‖ * ‖y - x‖ := by
   cases n with
@@ -447,7 +447,7 @@ theorem rnEpsEuc_lipschitz {n : ℕ} {ε : ℝ} (hε : 0 < ε) :
 
 
 
-/-- Sum of a function supported on a two-point set `{a, b}`, `a ≠ b`. -/
+/-- Сумма функции с носителем на двухточечном множестве `{a, b}`, `a ≠ b`. -/
 private theorem sum_two_point {n : ℕ} {a b : Fin n} (hab : a ≠ b)
     (A B : ℝ) :
     ∑ i : Fin n, (if i = a then A else if i = b then B else 0) = A + B := by
@@ -600,9 +600,9 @@ theorem rnEuc_not_lipschitz_with {n : ℕ} (hn : 2 ≤ n) (μ : NNReal) :
 
 
 
-/-- Pointwise residual leak: if the residual-branch response at the
-step `(x, dx)` is bounded by `c·‖dx‖` (no global Lipschitz needed),
-the leak bound holds with the composed constant `Lc·c`. -/
+/-- Поточечная утечка остатка: если отклик остаточной ветви на шаге
+`(x, dx)` ограничен величиной `c·‖dx‖` (глобальная Липшицевость не нужна),
+оценка утечки выполняется с составной константой `Lc·c`. -/
 theorem residual_transfer_le_pointwise {X : Type*} [NormedAddCommGroup X]
     {f : X → X} {loss : X → ℝ} {Lc : NNReal} {c : ℝ}
     (hc : 0 ≤ c) (x dx : X)
@@ -627,12 +627,12 @@ theorem residual_transfer_le_pointwise {X : Type*} [NormedAddCommGroup X]
           mul_le_mul_of_nonneg_left hpt (NNReal.coe_nonneg Lc)
   linarith
 
-/-- THE RUNG: the attention block theorem with the RMSNorm
-premise `μn` DISCHARGED — the pure carrier RMSNorm `rnEuc` enters
-with the honest region-bounded constant `μn(r) = 2√n/r` on the
-step region `{z | r ≤ ‖z‖}` (both endpoints of the step). The
-composed leak constant is `Lc·(μn(r)·μatt)` with
-`μn(r) = 2√n/r` explicit. -/
+/-- СТУПЕНЬ: теорема о блоке внимания с РАЗРЯЖЕННОЙ посылкой
+RMSNorm `μn` — чистый RMSNorm носителя `rnEuc` входит
+с честной константой, ограниченной на области, `μn(r) = 2√n/r` на
+области шага `{z | r ≤ ‖z‖}` (оба конца шага).
+Составная константа утечки `Lc·(μn(r)·μatt)` с
+явной `μn(r) = 2√n/r`. -/
 theorem attention_block_transfer_rmsnorm {n : ℕ} {ι : Type*} [Fintype ι]
     {p : ι → ℝ} {v : ι → EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     {loss : EuclideanSpace ℝ (Fin n) → ℝ} {μatt Lc : NNReal} {r : ℝ}
@@ -661,16 +661,16 @@ theorem attention_block_transfer_rmsnorm {n : ℕ} {ι : Type*} [Fintype ι]
   rw [h2] at h1
   exact residual_transfer_le_pointwise (by positivity) x dx h1 hloss
 
-/-- The ε-floored RMSNorm Lipschitz constant as an explicit NNReal
-function of ε: `μn(ε) = 2/√ε`. -/
+/-- Константа Липшица RMSNorm с ε-полом как явная NNReal-функция
+от ε: `μn(ε) = 2/√ε`. -/
 noncomputable def μnEps (ε : ℝ) (hε : 0 < ε) : NNReal :=
   ⟨2 / Real.sqrt ε, by positivity⟩
 
-/-- The stack instance: the stack descent theorem with the RMSNorm
-premise DISCHARGED via the ε-floored variant — every block's pre-norm
-is `rnEpsEuc ε` with the explicit global constant `μn(ε) = 2/√ε`
-(the pure `rnEuc` admits NO global constant — `rnEuc_not_lipschitz_with`
-— so the honest global discharge goes through the ε-floor). -/
+/-- Конкретизация стека: теорема спуска стека с РАЗРЯЖЕННОЙ посылкой
+RMSNorm через вариант с ε-полом — pre-norm каждого блока
+есть `rnEpsEuc ε` с явной глобальной константой `μn(ε) = 2/√ε`
+(чистый `rnEuc` НЕ допускает глобальной константы — `rnEuc_not_lipschitz_with`
+— поэтому честная глобальная разрядка идёт через ε-пол). -/
 theorem attention_stack_transfer_rmsnorm_eps {n : ℕ} {ι : Type*}
     [Fintype ι] {ε : ℝ} (hε : 0 < ε)
     (bs : List (AttnBlock (EuclideanSpace ℝ (Fin n)) ι))
@@ -688,7 +688,7 @@ theorem attention_stack_transfer_rmsnorm_eps {n : ℕ} {ι : Type*}
   rw [hnb b hb, hμb b hb]
   exact rnEpsEuc_lipschitz hε
 
-/-- Strict variant of the ε-discharged stack theorem. -/
+/-- Строгий вариант теоремы стека с разряженным ε. -/
 theorem attention_stack_transfer_rmsnorm_eps_strict {n : ℕ} {ι : Type*}
     [Fintype ι] {ε : ℝ} (hε : 0 < ε)
     (bs : List (AttnBlock (EuclideanSpace ℝ (Fin n)) ι))
@@ -705,16 +705,16 @@ theorem attention_stack_transfer_rmsnorm_eps_strict {n : ℕ} {ι : Type*}
     hloss x dx hdrop
   linarith
 
-/-! ### Scalar nonvacuity anchors (4-dimensional) -/
+/-! ### Скалярные якоря непустоты (4-мерные) -/
 
-/-- Anchor (n = 4): the region constant of the pure carrier is
-`μn(r) = 2√4/r = 4/r`; at `r = 1` it is exactly `4`. -/
+/-- Якорь (n = 4): константа области чистого носителя равна
+`μn(r) = 2√4/r = 4/r`; при `r = 1` она равна точно `4`. -/
 example : (2 * Real.sqrt (4 : ℝ) / 1) = 4 := by
   norm_num
 
-/-- Anchor (n = 4, 3-4-5 triangle): `rnEuc` of the vector
-`(3, 4, 0, 0)` has norm exactly `2 = √4` — the unit-RMS output of
-RMSNorm on the Euclidean carrier. -/
+/-- Якорь (n = 4, треугольник 3-4-5): `rnEuc` вектора
+`(3, 4, 0, 0)` имеет норму точно `2 = √4` — выход с единичным RMS
+RMSNorm на евклидовом носителе. -/
 example : ‖rnEuc (n := 4) (WithLp.toLp 2
     (![(3 : ℝ), 4, 0, 0] : Fin 4 → ℝ))‖ = 2 := by
   set w : EuclideanSpace ℝ (Fin 4) :=

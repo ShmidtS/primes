@@ -94,21 +94,21 @@ theorem U1_orthonormal : Orthonormal U1 := by
     subst hi
     simp [U1, e1, dot, Fin.sum_univ_two]
   · exact absurd (Subsingleton.elim i j) (by assumption)
-/-- Truncation of the merged GPM basis can drop an old direction `e₂`:
-the projected step then has a nonzero component on `e₂` — the old output
-`<w, e₂>` is no longer preserved (`gpm_outputs_preserved` only covers
-rows of the truncated memory). -/
+/-- Усечение слитого базиса GPM может отбросить старое направление `e₂`:
+спроецированный шаг тогда имеет ненулевую компоненту по `e₂` — старый выход
+`<w, e₂>` больше не сохраняется (`gpm_outputs_preserved` покрывает только
+строки усечённой памяти). -/
 theorem truncation_loses_old : dot (projOut U1 e2) e2 ≠ 0 := by
   unfold projOut dot
   simp [U1, e1, e2, Fin.sum_univ_two]
 
-/-- The admission rule of update_gpm_bases: `k_new = min k (max_k − cur_r)`
-keeps `cur_r + k_new ≤ max_k`. -/
+/-- Правило приёма в update_gpm_bases: `k_new = min k (max_k − cur_r)`
+сохраняет `cur_r + k_new ≤ max_k`. -/
 theorem gpm_admission_keeps_old (k cur_r max_k : ℕ) (hcur : cur_r ≤ max_k) :
     cur_r + min k (max_k - cur_r) ≤ max_k := by omega
-/-- Truncating the merged list to `max_k ≥ cur_r` keeps all `cur_r` old
-entries: if QR returns the old orthonormal columns in the first `cur_r`
-positions, they survive `take max_k`. -/
+/-- Усечение слитого списка до `max_k ≥ cur_r` сохраняет все `cur_r` старых
+элементов: если QR возвращает старые ортонормированные столбцы на первых `cur_r`
+позициях, они переживают `take max_k`. -/
 theorem take_keeps_prefix (l : List ℝ) (cur_r max_k : ℕ) (hcur : cur_r ≤ max_k)
     (hlen : cur_r ≤ l.length) {i : ℕ} (hi : i < cur_r) :
     (l.take max_k)[i]? = l[i]? := by

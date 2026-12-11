@@ -8,69 +8,69 @@ import Hagi.Theory.MasterTheorem
 import Hagi.Theory.SafeStep
 
 /-!
-# CR-MSM v2 — architecture skeleton: nonconvex extractor + controlled head
+# CR-MSM v2 — скелет архитектуры: невыпуклый экстрактор + управляемая голова
 
-The compositional SKELETON of the CR-MSM architecture, wiring PROVEN
-blocks of the repo into one record with hypothesis-form bridges —
-no new deep mathematics, every load-bearing statement is a bridge
-to an existing theorem.
+Композиционный СКЕЛЕТ архитектуры CR-MSM: соединяет ДОКАЗАННЫЕ блоки
+репозитория в одну запись с мостами в форме гипотез — никакой новой
+глубокой математики, каждое несущее утверждение — мост к
+существующей теореме.
 
-Layer decision: the skeleton must see Model(4)
-transfer facts, Semantics `ModelSpec`, Theory
-`UniversalSafeStep` (via `Hagi.Theory.CEChain`) and
-`MasterStepCert`.
-Only the Training layer sees all of them, so the module lives here.
+Решение по слоям: скелет должен видеть факты переноса Model(4),
+Semantics `ModelSpec`, Theory `UniversalSafeStep` (через
+`Hagi.Theory.CEChain`) и `MasterStepCert`.
+Их всех видит только слой Training, поэтому модуль живёт здесь.
 
-## Composition
+## Композиция
 
-* **Multimodal encoder / nonconvex feature extractor** —
-  `ExtractorSpec`: a feature map with hypothesis-form Lipschitz
-  facts. The facts themselves are the transfer stack's business:
-  residual backbone, attention, RoPE isometry
-RMSNorm negative result, GDN bridge,
-  FastArch3 end-to-end assembly. The extractor is
-  NONCONVEX and NO joint update guarantee is claimed.
-* **SSM / GQA / memory branches** — `CRMSMBranch`: an OPTIONAL
-  single-choice sum-type. Gated/SSM is a
-  SEPARATE testable alternative, never a required per-block field
-  (KV-cache machinery).
-* **Shared core (rare updates)** — `SharedCore`: the core moves
-  only every K macro ticks; the macro book is `MacroStatCert`
-  (Commit/Hold/Rollback via the Ville engine).
-* **Residual low-rank expert bank** — `ExpertBank` carrying the
-  premise record `CoherencePremise`: strict
-  orthogonality of experts is NOT required; what IS required is
-  the pairwise block-Gram Frobenius coherence ≤ μ TOGETHER with a
-  per-block spectral lower bound (pairwise
-  coherence alone is insufficient; for orthogonal ranks Kr ≤ d).
-  New experts enter ONLY through the admission rule.
-* **Prediction head (controlled decision part)** — `ModelSpec`
-  (Semantics split): the logit head whose updates are
-  governed by the universal safe step at FIXED features.
+* **Мультимодальный кодировщик / невыпуклый экстрактор признаков** —
+  `ExtractorSpec`: отображение признаков с фактами Липшица в форме
+  гипотез. Сами факты — дело стека переноса:
+  остаточная основа, внимание,
+  отрицательный результат об изометрии RoPE, мост GDN,
+  сквозная сборка FastArch3. Экстрактор
+  НЕВЫПУКЛЫЙ, и никакой гарантии совместного обновления
+  не заявляется.
+* **Ветви SSM / GQA / памяти** — `CRMSMBranch`: НЕОБЯЗАТЕЛЬНАЯ
+  сумма-тип с единственным выбором. Gated/SSM — ОТДЕЛЬНАЯ
+  проверяемая альтернатива, никогда не обязательное поле блока
+  (механизм KV-cache).
+* **Общее ядро (редкие обновления)** — `SharedCore`: ядро сдвигается
+  только каждые K макро-тиков; макро-книга — `MacroStatCert`
+  (Commit/Hold/Rollback через механизм Вилля).
+* **Остаточный банк низкоранговых экспертов** — `ExpertBank`, несущий
+  запись посылок `CoherencePremise`: строгая ортогональность экспертов
+  НЕ требуется; требуется когерентность Фробениуса парных
+  блочных грамов ≤ μ ВМЕСТЕ с покомпонентной спектральной нижней
+  оценкой (одной парной когерентности недостаточно; для ортогональных
+  рангов Kr ≤ d). Новые эксперты входят ТОЛЬКО через правило допуска.
+* **Голова предсказания (управляемая решающая часть)** — `ModelSpec`
+  (разделение Semantics): голова логитов, обновления которой
+  управляются универсальным безопасным шагом при ФИКСИРОВАННЫХ
+  признаках.
 
-## Wiring theorems
+## Теоремы соединения
 
-* `crmsm_head_step_safe` — head control at fixed extractor: a thin
-  bridge over `Hagi.Theory.CEChain.universal_descent`.
-* `crmsm_joint_separation` — the honesty pin: the head-control
-  bridge carries the extractor-equality premise EXPLICITLY; no
-  joint-update descent is claimed or derivable here.
-* `CRMSMGrowth` + `crmsmGrowth_refuses` — growth is
-  admission-gated: the decision is EXACTLY `Hagi.Training.admitRule`
-  (no-drift pattern), and a non-positive margin always
-  refuses.
-* `CRMSMStep` + `crmsm_step_descent` — end-to-end pointer: at
-  fixed extractor, a CR-MSM training step on the canonical state
-  IS a master step (`MasterStepCert`), the descent included.
+* `crmsm_head_step_safe` — управление головой при фиксированном
+  экстракторе: тонкий мост над
+  `Hagi.Theory.CEChain.universal_descent`.
+* `crmsm_joint_separation` — фиксация честности: мост управления
+  головой несёт посылку равенства экстракторов ЯВНО; никакого
+  спуска при совместном обновлении здесь не заявляется и не выводится.
+* `CRMSMGrowth` + `crmsmGrowth_refuses` — рост допускается гейтом:
+  решение — В ТОЧНОСТИ `Hagi.Training.admitRule`
+  (паттерн без дрейфа), неположительный запас всегда отказывает.
+* `CRMSMStep` + `crmsm_step_descent` — сквозной указатель: при
+  фиксированном экстракторе шаг обучения CR-MSM на каноническом
+  состоянии ЕСТЬ мастер-шаг (`MasterStepCert`), включая спуск.
 
-## Honest limits (no overclaiming)
+## Честные ограничения (без завышенных заявлений)
 
-- Extractor nonconvexity: no joint (extractor+head) guarantees.
-- Quantization error reduction under orthogonal mixing: NOT
-  claimed (separate conditions).
-- SSM branch optional; its testable-alternative status is a limit.
-- `CoherencePremise` is premise-form: μ-coherence AND the spectral
-  lower bound are binders every instance must discharge.
+- Невыпуклость экстрактора: никаких совместных (экстрактор+голова) гарантий.
+- Уменьшение ошибки квантования при ортогональном смешивании: НЕ
+  заявляется (отдельные условия).
+- Ветвь SSM необязательна; её статус проверяемой альтернативы — ограничение.
+- `CoherencePremise` в форме посылок: μ-когерентность И спектральная
+  нижняя оценка — связки, которые каждый экземпляр обязан разрядить.
 -/
 
 set_option relaxedAutoImplicit false
@@ -79,132 +79,132 @@ open Hagi.Semantics Hagi.Training Hagi.Theory
 
 namespace Hagi.Training.CRMSM
 
-/-! ## The nonconvex extractor (hypothesis-form) -/
+/-!  ## Невыпуклый экстрактор (в форме гипотез) -/
 
-/-- The feature-extractor side of CR-MSM: a feature map between
-normed spaces together with its Lipschitz constant AS A HYPOTHESIS
-(premise-form). The transfer stack (residual, attention,
- RoPE isometry, GDN, FastArch3 end-to-end) supplies
-instances of this record; the skeleton does not re-prove them.
-Limit: the extractor is nonconvex — nothing here claims a joint
-extractor+head update guarantee. -/
+/--  Сторона извлечения признаков CR-MSM: отображение признаков между
+нормированными пространствами вместе с его константой Липшица В ВИДЕ
+ГИПОТЕЗЫ (в форме посылок). Стек переноса (остаточная связь, внимание,
+изометрия RoPE, GDN, сквозной FastArch3) поставляет экземпляры этой
+записи; скелет их заново не доказывает.
+Ограничение: экстрактор невыпуклый — здесь не заявляется никакой
+гарантии совместного обновления экстрактор+голова. -/
 structure ExtractorSpec (X F : Type) [NormedAddCommGroup X]
     [NormedAddCommGroup F] where
-  /-- The feature (encoder) map. -/
+  /-- Отображение признаков (кодировщика). -/
   extract : X → F
-  /-- The Lipschitz constant of the encoder (premise). -/
+  /-- Константа Липшица кодировщика (посылка). -/
   lip : ℝ
-  /-- The Lipschitz law: distances contract by `lip`. -/
+  /-- Закон Липшица: расстояния сжимаются в `lip` раз. -/
   lipschitz : ∀ x x', ‖extract x - extract x'‖ ≤ lip * ‖x - x'‖
 
-/-! ## Optional branches (SSM is a separate testable alternative) -/
+/-!  ## Необязательные ветви (SSM — отдельная проверяемая альтернатива) -/
 
-/-- The OPTIONAL processing branch of a CR-MSM block: at most ONE
-of the alternatives is instantiated per block, and `noneB`
-(no branch) is a legitimate choice — the gated/SSM route is a
-separate testable alternative, not a
-required component. Memory points at the memory-cycle
-semantics; `gqa` at the KV-cache machinery. -/
+/--  НЕОБЯЗАТЕЛЬНАЯ ветвь обработки блока CR-MSM: на блок реализуется не
+более ОДНА из альтернатив, и `noneB` (без ветви) — законный
+выбор — маршрут gated/SSM есть отдельная проверяемая альтернатива, а
+не обязательный компонент. Память указывает на семантику цикла
+памяти;
+`gqa` — на механизм KV-cache. -/
 inductive CRMSMBranch where
-  /-- No optional branch: the plain residual backbone. -/
+  /-- Без необязательной ветви: обычная остаточная основа. -/
   | noneB : CRMSMBranch
-  /-- The SSM alternative (separate testable branch). -/
+  /-- Альтернатива SSM (отдельная проверяемая ветвь). -/
   | ssm : CRMSMBranch
-  /-- Grouped-query attention branch (KV-cache machinery). -/
+  /-- Ветвь grouped-query attention (механизм KV-cache). -/
   | gqa : CRMSMBranch
-  /-- Memory-cycle branch. -/
+  /-- Ветвь цикла памяти. -/
   | memory : CRMSMBranch
 
-/-! ## The shared core (rare updates) -/
+/-!  ## Общее ядро (редкие обновления) -/
 
-/-- The shared core of CR-MSM: core parameters move only on macro
-ticks — every `K` steps — so the micro loop sees them
-as constants. The macro book that certifies those rare updates is
- `MacroStatCert` (Commit/Hold/Rollback via the Ville
-engine); this record carries the PERIOD and the premise-form rarity
-law, not a new probability argument. -/
+/--  Общее ядро CR-MSM: параметры ядра сдвигаются только на макро-тиках
+— каждые `K` шагов — так что микро-цикл видит их как константы.
+Макро-книга, сертифицирующая эти редкие обновления, —
+`MacroStatCert`
+(Commit/Hold/Rollback через механизм Вилля); эта запись несёт ПЕРИОД и
+закон редкости в форме посылки, а не новый вероятностный аргумент. -/
 structure SharedCore where
-  /-- The rarity period: core parameters update every K steps. -/
+  /-- Период редкости: параметры ядра обновляются каждые K шагов. -/
   K : ℕ
-  /-- The core parameters are IDENTICAL between macro ticks
-  (premise-form: the consumer's invariant, discharged
-  macro controller's Hold semantics). -/
+  /-- Параметры ядра ИДЕНТИЧНЫ между макро-тиками
+  (форма посылки: инвариант потребителя, разряжается
+  семантикой Hold макро-контроллера). -/
   core_frozen_between : Prop
 
-/-! ## Correction C: the coherence premise record -/
+/-!  ## Поправка C: запись посылки когерентности -/
 
-/-- The Frobenius SQUARE of a matrix: the sum of squared
-entries (the `frobSq` convention of `Hagi.Unified.MemoryCycle`). -/
+/--  КВАДРАТ Фробениуса матрицы: сумма квадратов элементов (конвенция
+`frobSq` из `Hagi.Unified.MemoryCycle`). -/
 def blockFrobSq {r d : ℕ} (M : Matrix (Fin r) (Fin d) ℝ) : ℝ :=
   ∑ i, ∑ j, M i j ^ 2
 
-/-- The block Gram of two experts `i ≠ j`: `(U i) * (U j)ᵀ` — the
-object whose Frobenius square the coherence binder controls. -/
+/--  Блочный грам двух экспертов `i ≠ j`: `(U i) * (U j)ᵀ` — объект,
+чей квадрат Фробениуса контролирует связка когерентности. -/
 noncomputable def blockGram {m r d : ℕ} (U : Fin m → Matrix (Fin r) (Fin d) ℝ)
     (i j : Fin m) : Matrix (Fin r) (Fin r) ℝ :=
   (U i) * (U j).transpose
 
-/-- The premise record for the residual low-rank
-expert bank: strict orthogonality of experts is NOT required. What the bank must carry is (a) the pairwise
-block-Gram Frobenius coherence ≤ `μ`, AND (b) a per-block spectral
-lower bound on the block Gram `G_ii = (U i)(U i)ᵀ`, stated as the
-quadratic-form inequality `κ ‖v‖² ≤ vᵀG_ii v` (an equivalent
-spectral binder, no eigenvector API). Docstring fact: for
-orthogonal rank-r factors the total rank satisfies Kr ≤ d — that
-is why coherence alone (which Kr ≤ d tolerates) is insufficient and
-the spectral field exists. -/
+/--  Запись посылок для остаточного банка низкоранговых экспертов:
+строгая ортогональность экспертов НЕ требуется. Банк обязан нести
+(a) парную блочно-грамову когерентность Фробениуса ≤ `μ`, И (b)
+поблочную спектральную нижнюю оценку блочного грама
+`G_ii = (U i)(U i)ᵀ`, записанную как неравенство квадратичных форм
+`κ ‖v‖² ≤ vᵀG_ii v` (эквивалентная спектральная связка, без API
+собственных векторов). Факт docstring: для ортогональных факторов
+ранга r полный ранг удовлетворяет Kr ≤ d — поэтому одной когерентности
+(которая допускает Kr ≤ d) недостаточно и спектральное поле существует. -/
 structure CoherencePremise (m r d : ℕ) where
-  /-- The low-rank expert factors: `U i` is r × d. -/
+  /-- Факторы низкоранговых экспертов: `U i` имеет размер r × d. -/
   U : Fin m → Matrix (Fin r) (Fin d) ℝ
-  /-- The pairwise coherence level μ. -/
+  /-- Уровень парной когерентности μ. -/
   mu : ℝ
-  /-- Pairwise block-Gram Frobenius coherence ≤ μ for i ≠ j. -/
+  /-- Парная когерентность Фробениуса блочных грамов ≤ μ при i ≠ j. -/
   coherence : ∀ i j : Fin m, i ≠ j → blockFrobSq (blockGram U i j) ≤ mu
-  /-- The per-block spectral level κ. -/
+  /-- Поблочный спектральный уровень κ. -/
   kappa : ℝ
-  /-- The per-block spectral lower bound: every direction v has
-  quadratic form ≥ κ‖v‖² on the diagonal block Gram. -/
+  /-- Поблочная спектральная нижняя оценка: для каждого направления v
+  квадратичная форма ≥ κ‖v‖² на диагональном блочном граме. -/
   gramSpectral : ∀ i : Fin m, ∀ v : Fin r → ℝ,
     kappa * (∑ t, v t ^ 2) ≤ ∑ t, v t * Matrix.mulVec (blockGram U i i) v t
-  /-- The spectral level is positive: the diagonal blocks are
-  uniformly well-posed. -/
+  /-- Спектральный уровень положителен: диагональные блоки
+  равномерно корректны. -/
   kappa_pos : 0 < kappa
 
-/-- The residual low-rank expert bank: rank-r experts over a
-d-dimensional feature space, carrying their coherence
-premise. -/
+/--  Остаточный банк низкоранговых экспертов:
+эксперты ранга r над d-мерным пространством признаков,
+несущие свою посылку когерентности. -/
 structure ExpertBank (m r d : ℕ) where
-  /-- The coherence premise of the bank (correction C binder). -/
+  /-- Посылка когерентности банка (связка поправки C). -/
   coherencePremise : CoherencePremise m r d
 
-/-! ## The block record -/
+/-!  ## Запись блока -/
 
-/-- The CR-MSM block: nonconvex extractor (hypothesis-form), one
-OPTIONAL branch, the rarely-updated shared core, the residual
-low-rank expert bank, and the CONTROLLED decision part
-`ModelSpec` prediction head. This is the composition record; every
-guarantee lives in the wiring theorems below, each a bridge to an
-existing theorem of the repo. -/
+/--  Блок CR-MSM: невыпуклый экстрактор (в форме гипотез), одна
+НЕОБЯЗАТЕЛЬНАЯ ветвь, редко обновляемое общее ядро, остаточный банк
+низкоранговых экспертов и УПРАВЛЯЕМАЯ решающая часть — голова
+предсказания `ModelSpec`. Это запись композиции; каждая гарантия
+живёт в теоремах соединения ниже,
+каждая — мост к существующей теореме репозитория. -/
 structure CRMSMBlock (Θ X V F : Type) [NormedAddCommGroup X]
     [NormedAddCommGroup F] (m r d : ℕ) where
-  /-- The nonconvex feature extractor (premise-form Lipschitz). -/
+  /-- Невыпуклый экстрактор признаков (Липшиц в форме посылки). -/
   extractor : ExtractorSpec X F
-  /-- The optional processing branch (SSM separate alternative). -/
+  /-- Необязательная ветвь обработки (SSM — отдельная альтернатива). -/
   branch : CRMSMBranch
-  /-- The rarely-updated shared core (K + pointer). -/
+  /-- Редко обновляемое общее ядро (K + указатель). -/
   core : SharedCore
-  /-- The residual low-rank expert bank (correction C premise). -/
+  /-- Остаточный банк низкоранговых экспертов (посылка поправки C). -/
   bank : ExpertBank m r d
-  /-- The controlled prediction head (ModelSpec). -/
+  /-- Управляемая голова предсказания (ModelSpec). -/
   head : ModelSpec Θ X V
 
-/-! ## Wiring (i): head control at FIXED extractor -/
+/-!  ## Соединение (i): управление головой при ФИКСИРОВАННОМ экстракторе -/
 
-/-- The head-control statement between two blocks: the
-fixed-extractor channel (left conjunct) TOGETHER
-certified head descent (right conjunct). The conjunction is the
-point: in this skeleton, head control EXISTS only in the
-fixed-feature world. -/
+/--  Утверждение управления головой между двумя блоками: канал
+фиксированного экстрактора (левый конъюнкт) ВМЕСТЕ с
+сертифицированным спуском головы (правый конъюнкт). Смысл в конъюнкции:
+в этом скелете управление головой СУЩЕСТВУЕТ только в мире
+фиксированных признаков. -/
 def HeadControl {Θ X V F : Type} [NormedAddCommGroup X]
     [NormedAddCommGroup F] {m r d : ℕ}
     (b b' : CRMSMBlock Θ X V F m r d)
@@ -213,12 +213,12 @@ def HeadControl {Θ X V F : Type} [NormedAddCommGroup X]
     U.loss (U.step θ (Hagi.Theory.CEChain.universalStepSize U θ))
       ≤ U.loss θ - Hagi.Theory.CEChain.universalDrop U θ
 
-/-- Head control: at FIXED extractor (the premise `b.extractor =
-b'.extractor` is EXPLICIT), if the head-side loss admits
-`UniversalSafeStep` carrier, the head step at the universal step
-size descends by the certified drop. A thin bridge over
-`Hagi.Theory.CEChain.universal_descent`: the CR-MSM skeleton adds
-no mathematics, it pins WHERE the existing theorem applies. -/
+/--  Управление головой: при ФИКСИРОВАННОМ экстракторе (посылка `b.extractor =
+b'.extractor` ЯВНА), если loss на стороне головы допускает носитель
+`UniversalSafeStep`, шаг головы с универсальным размером шага
+спускается на сертифицированную величину. Тонкий мост над
+`Hagi.Theory.CEChain.universal_descent`: скелет CR-MSM не добавляет
+математики, он фиксирует, ГДЕ применима существующая теорема. -/
 theorem crmsm_head_step_safe {Θ X V F : Type} [NormedAddCommGroup X]
     [NormedAddCommGroup F] {m r d : ℕ}
     (b b' : CRMSMBlock Θ X V F m r d)
@@ -230,14 +230,14 @@ theorem crmsm_head_step_safe {Θ X V F : Type} [NormedAddCommGroup X]
     HeadControl b b' U θ :=
   ⟨hfix, Hagi.Theory.CEChain.universal_descent U θ hC⟩
 
-/-- The separation limit: the head-control bridge of
-`crmsm_head_step_safe` is stated for a pair of blocks whose
-extractors are EQUAL — the guarantee governs the head at
-fixed features and DOES NOT extend to the joint extractor+head
-update. Formally: any head-control fact between two blocks
-FORCES the extractor-equality channel — the descent statement of
-this skeleton lives entirely inside the fixed-feature world, and
-no statement is offered for `b.extractor ≠ b'.extractor`. -/
+/--  Предел разделения: мост управления головой из
+`crmsm_head_step_safe` сформулирован для пары блоков с РАВНЫМИ
+экстракторами — гарантия управляет головой при фиксированных
+признаках и НЕ распространяется на совместное обновление
+экстрактор+голова. Формально: любой факт управления головой между
+двумя блоками ВЛЕЧЁТ канал равенства экстракторов — утверждение о
+спуске этого скелета целиком живёт в мире фиксированных признаков, и
+для `b.extractor ≠ b'.extractor` утверждение не предлагается. -/
 theorem crmsm_joint_separation {Θ X V F : Type} [NormedAddCommGroup X]
     [NormedAddCommGroup F] {m r d : ℕ}
     (b b' : CRMSMBlock Θ X V F m r d)
@@ -246,55 +246,55 @@ theorem crmsm_joint_separation {Θ X V F : Type} [NormedAddCommGroup X]
     b.extractor = b'.extractor :=
   h.1
 
-/-! ## Wiring (ii): expert growth is admission-gated -/
+/-!  ## Соединение (ii): рост экспертов идёт через гейт допуска -/
 
-/-- A CR-MSM growth event: a proposal for a new expert (bank
-growth) together with its decision. The decision is EXACTLY the
- `admitRule` output — no drift, the same no-free-floating-
-decision pattern as `Hagi.Training.Admission.admit_ok`. New experts
-enter the bank ONLY through this gate. -/
+/--  Событие роста CR-MSM: предложение нового эксперта (рост банка)
+вместе с его решением. Решение — В ТОЧНОСТИ выход `admitRule` — без
+дрейфа, тот же паттерн «никаких свободно плавающих решений», что
+`Hagi.Training.Admission.admit_ok`. Новые эксперты входят в банк
+ТОЛЬКО через этот гейт. -/
 structure CRMSMGrowth where
-  /-- The admission proposal of the candidate expert. -/
+  /-- Предложение допуска кандидата в эксперты. -/
   proposal : AdmissionProposal
-  /-- The recorded decision. -/
+  /-- Записанное решение. -/
   decision : Bool
-  /-- No drift: the decision is exactly `admitRule proposal`. -/
+  /-- Без дрейфа: решение — в точности `admitRule proposal`. -/
   admit_ok : decision = admitRule proposal
 
-/-- Admission gating, refusal direction: a non-positive admission
-margin always refuses the growth event. Direct bridge over
-refusal law — the CR-MSM bank cannot grow against the gate. -/
+/--  Гейт допуска, направление отказа: неположительный запас допуска
+всегда отклоняет событие роста. Прямой мост над законом отказа —
+банк CR-MSM не может расти против гейта. -/
 theorem crmsmGrowth_refuses (g : CRMSMGrowth)
     (hm : admissionMargin g.proposal ≤ 0) :
     g.decision = false := by
   rw [g.admit_ok]
   exact noAdmitWithoutPositiveMargin g.proposal hm
 
-/-! ## Wiring (iii): end-to-end descent = the master step -/
+/-!  ## Соединение (iii): сквозной спуск = мастер-шаг -/
 
 variable {n a e q r c k : ℕ}
 variable {Θ X V F : Type} [NormedAddCommGroup X] [NormedAddCommGroup F]
 variable {mE rE dE : ℕ}
 
-/-- A CR-MSM training step on the canonical state, at FIXED
-extractor: the step IS `MasterStepCert` step. The bridge
-instance pattern: the CR-MSM skeleton does not re-prove descent —
-it pins that the canonical CR-MSM step carries the master
-certificate, with the fixed-extractor premise explicit (the joint
-update is OUT of scope, see `crmsm_joint_separation`). -/
+/--  Шаг обучения CR-MSM на каноническом состоянии при ФИКСИРОВАННОМ
+экстракторе: шаг ЕСТЬ шаг `MasterStepCert`. Паттерн экземпляра моста:
+скелет CR-MSM не доказывает спуск заново — он фиксирует, что
+канонический шаг CR-MSM несёт мастер-сертификат, с явной посылкой
+фиксированного экстрактора (совместное обновление ВНЕ области действия,
+см. `crmsm_joint_separation`). -/
 structure CRMSMStep (s s' : Hagi.State.CanonicalTrainState n a e q r c k) where
-  /-- The block before the step. -/
+  /-- Блок до шага. -/
   block : CRMSMBlock Θ X V F mE rE dE
-  /-- The block after the step. -/
+  /-- Блок после шага. -/
   block' : CRMSMBlock Θ X V F mE rE dE
-  /-- Fixed extractor: the feature map did not move. -/
+  /-- Фиксированный экстрактор: отображение признаков не сдвинулось. -/
   extractor_fixed : block.extractor = block'.extractor
-  /-- The step carries the master certificate. -/
+  /-- Шаг несёт мастер-сертификат. -/
   master : MasterStepCert s s'
 
-/-- End-to-end descent pointer: at fixed extractor, a CR-MSM step
-descends the full objective with controlled drop and penalty —
-exactly the master descent, restated through the bridge. -/
+/--  Указатель сквозного спуска: при фиксированном экстракторе шаг CR-MSM
+спускает полную цель с контролируемой величиной спуска и штрафом —
+в точности мастер-спуск, переформулированный через мост. -/
 theorem crmsm_step_descent (s s' : Hagi.State.CanonicalTrainState n a e q r c k)
     (h : CRMSMStep (Θ := Θ) (X := X) (V := V) (F := F)
       (mE := mE) (rE := rE) (dE := dE) s s') :

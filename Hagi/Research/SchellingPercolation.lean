@@ -7,20 +7,20 @@ import Hagi.Research.Schelling
 import Hagi.Research.Site
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
-# Exact finite bridge between local compatibility and site percolation
+Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
+# Точный конечный мост между локальной совместимостью и перколяцией узлов
 
-Edge addition preserves the filtered compatible-neighbor cardinal, but local
-satisfaction is preserved only with the explicit old non-vacuous-count premise
-`k ≤ G.degree v`: the quota `min k degree` can grow with the graph.
+Добавление рёбер сохраняет отфильтрованную мощность совместимых соседей, но локальное
+удовлетворение сохраняется только с явной старой посылкой непустого счёта
+`k ≤ G.degree v`: квота `min k degree` может расти вместе с графом.
 
-On `paritySeed`, threshold 1 has exactly two diagonal open cells. Direct finite
-computation shows that the open graph is edgeless, every cell is locally
-satisfied at `k = 1`, and the existing no-crossing theorem applies. At
-threshold 2 the existing crossing witness applies, while constant negative
-compatibility makes every cell unsatisfied. Constant positive compatibility is
-a separate chosen local datum under which every cell is satisfied. Nothing here
-is a critical-point, asymptotic-component, learning, or model-quality result.
+На `paritySeed` порог 1 имеет ровно две открытые диагональные ячейки. Прямой конечный
+расчёт показывает, что открытый граф не имеет рёбер, каждая ячейка локально
+удовлетворена при `k = 1`, и применима существующая теорема об отсутствии кроссинга. При
+пороге 2 применим существующий свидетель кроссинга, а постоянная отрицательная
+совместимость делает каждую ячейку неудовлетворённой. Постоянная положительная совместимость —
+отдельно выбранные локальные данные, при которых каждая ячейка удовлетворена. Здесь нет
+ни критической точки, ни асимптотической компоненты, ни обучения, ни качества модели.
 -/
 
 set_option relaxedAutoImplicit false
@@ -34,7 +34,7 @@ universe u
 variable {Vertex : Type u}
 
 open Classical in
-/-- Adding edges preserves every old compatible actual neighbor. -/
+/-- Добавление рёбер сохраняет каждого старого совместимого реального соседа. -/
 theorem localCompatibleDegree_mono (G G' : SimpleGraph Vertex)
     (compatibility : Vertex → Vertex → ℝ) (k : ℕ) (v : Vertex)
     [Fintype (G.neighborSet v)] [Fintype (G'.neighborSet v)] (hGG' : G ≤ G') :
@@ -52,8 +52,8 @@ theorem localCompatibleDegree_mono (G G' : SimpleGraph Vertex)
   exact hGG' hw
 
 open Classical in
-/-- With a non-vacuous old quota, local satisfaction survives edge addition.
-Both minima equal `k`; this is not an unconditional monotonicity theorem. -/
+/-- При непустой старой квоте локальное удовлетворение переживает добавление рёбер.
+Оба минимума равны `k`; это не безусловная теорема монотонности. -/
 theorem locallySatisfied_mono_of_le (G G' : SimpleGraph Vertex)
     (compatibility : Vertex → Vertex → ℝ) (k : ℕ) (v : Vertex)
     [Fintype (G.neighborSet v)] [Fintype (G'.neighborSet v)]
@@ -69,13 +69,13 @@ theorem locallySatisfied_mono_of_le (G G' : SimpleGraph Vertex)
   exact hs.trans (localCompatibleDegree_mono G G' compatibility k v hGG')
 
 open Classical in
-/-- At threshold 1 exactly the two diagonal cells are open. -/
+/-- При пороге 1 открыты ровно две диагональные ячейки. -/
 private theorem parity_open1 (c : Hagi.Percolation.V 2) :
     openAt 1 paritySeed c ↔ c = (0, 0) ∨ c = (1, 1) := by
   fin_cases c <;> norm_num [openAt, paritySeed, seedParity]
 
 open Classical in
-/-- At threshold 1 every cell is isolated: the only open cells are diagonal. -/
+/-- При пороге 1 каждая ячейка изолирована: открытые ячейки только диагональные. -/
 private theorem parity_isolated1 (c : Hagi.Percolation.V 2) :
     (openGraph (openAt 1 paritySeed)).IsIsolated c := by
   intro w hAdj
@@ -83,7 +83,7 @@ private theorem parity_isolated1 (c : Hagi.Percolation.V 2) :
     norm_num [openGraph, openAt, paritySeed, seedParity, cellAdj, step] at hAdj
 
 open Classical in
-/-- At threshold 2 every cell has a horizontal neighbor in the open graph. -/
+/-- При пороге 2 у каждой ячейки есть горизонтальный сосед в открытом графе. -/
 private theorem parity_degree_pos2 (c : Hagi.Percolation.V 2) :
     0 < (openGraph (openAt 2 paritySeed)).degree c := by
   rw [SimpleGraph.degree_pos_iff_exists_adj]
@@ -98,7 +98,7 @@ private theorem parity_degree_pos2 (c : Hagi.Percolation.V 2) :
       norm_num [openGraph, cellAdj, step, openAt, paritySeed, seedParity]⟩
 
 open Classical in
-/-- The `k = 1` compatible-neighbor cardinal vanishes for constant `-1`. -/
+/-- Мощность совместимых соседей при `k = 1` обращается в нуль для константы `-1`. -/
 private theorem parity_negative2 (c : Hagi.Percolation.V 2) :
     ¬ locallySatisfied (openGraph (openAt 2 paritySeed))
       (fun _ _ => (-1 : ℝ)) 1 c := by
@@ -113,7 +113,7 @@ private theorem parity_negative2 (c : Hagi.Percolation.V 2) :
   norm_num at hs
 
 open Classical in
-/-- The chosen constant `+1` compatibility admits every actual q2 neighbor. -/
+/-- Выбранная совместимость — константа `+1` — допускает каждого реального соседа q2. -/
 private theorem parity_positive2 (c : Hagi.Percolation.V 2) :
     locallySatisfied (openGraph (openAt 2 paritySeed))
       (fun _ _ => (1 : ℝ)) 1 c := by
@@ -125,8 +125,8 @@ private theorem parity_positive2 (c : Hagi.Percolation.V 2) :
   exact Nat.cast_le.mpr (Nat.min_le_right _ _)
 
 open Classical in
-/-- Exact q1 boundary: isolation approves every cell locally but gives no
-crossing. The local statement is computed from isolation, not the other way. -/
+/-- Точная граница q1: изоляция локально одобряет каждую ячейку, но не даёт
+кроссинга. Локальное утверждение вычисляется из изоляции, а не наоборот. -/
 theorem parity_boundary1 :
     (∀ c, openAt 1 paritySeed c ↔ c = (0, 0) ∨ c = (1, 1)) ∧
       (∀ c, (openGraph (openAt 1 paritySeed)).IsIsolated c) ∧
@@ -138,9 +138,9 @@ theorem parity_boundary1 :
   exact locallySatisfied_isolated _ _ _ _ (parity_isolated1 c)
 
 open Classical in
-/-- Exact q2 positive connectivity and local sign fixtures. Together with the
-q1 local-satisfaction component of `parity_boundary1`, the negative q2 component,
-refute unconditional local-satisfaction preservation under graph inclusion. -/
+/-- Точная положительная связность q2 и локальные фикстуры знаков. Вместе с
+компонентой локального удовлетворения q1 из `parity_boundary1` компонента отрицательного q2
+опровергает безусловное сохранение локального удовлетворения при вложении графов. -/
 theorem parity_threshold2 :
     openGraph (openAt 1 paritySeed) ≤ openGraph (openAt 2 paritySeed) ∧
       crossing rowTop rowBot 2 paritySeed ∧

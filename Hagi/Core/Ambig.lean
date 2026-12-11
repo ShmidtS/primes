@@ -6,13 +6,13 @@ import Hagi.Core.Concat
 set_option linter.style.header false
 
 /-!
-# Ambiguity: consensus is the zero point of the ensemble gain
+# Неоднозначность: консенсус — нулевая точка выигрыша ансамбля
 
-Two results. `lse_shift`: adding a constant to every coordinate
-shifts `lse` by that constant. `consensus_no_gain`: if the
-children are shifts of one another (`z a = z₀ + const a`), the
-merged CE equals the CE of the shared child at the mean shift, so
-the ensemble bound `ensemble_ce_le_mean_general` is tight.
+Два результата. `lse_shift`: прибавление константы к каждой координате
+сдвигает `lse` на эту константу. `consensus_no_gain`: если потомки —
+сдвиги друг друга (`z a = z₀ + const a`), объединённый CE равен CE общего
+потомка при среднем сдвиге, так что оценка ансамбля
+`ensemble_ce_le_mean_general` точна.
 -/
 
 namespace Hagi.Core
@@ -21,8 +21,8 @@ section Ambiguity
 
 variable {k : Type*} [Fintype k] [Nonempty k]
 
-/-- The shift-invariance of `lse`: adding a constant to every
-coordinate shifts `lse` by that constant. -/
+/-- Сдвиговая инвариантность `lse`: прибавление константы к каждой
+координате сдвигает `lse` на эту константу. -/
 theorem lse_shift (z : k → ℝ) (c : ℝ) :
     lse (fun v => z v + c) = lse z + c := by
   unfold lse
@@ -35,9 +35,9 @@ theorem lse_shift (z : k → ℝ) (c : ℝ) :
     (by positivity : (∑ v, Real.exp (z v)) ≠ 0), Real.log_exp]
   ring
 
-/-- If the children are shifts of one another
+/-- Если потомки — сдвиги друг друга
 (`z a = z₀ + const a`), the merged CE equals `lse z₀ - z₀ t`:
-the ensemble bound `ensemble_ce_le_mean_general` is tight. -/
+оценка ансамбля `ensemble_ce_le_mean_general` точна. -/
 theorem consensus_no_gain {N : ℕ} [NeZero N] (z₀ : k → ℝ)
     (const : Fin N → ℝ) (t : k) :
     ceOneHot t (fun v => (∑ a, (z₀ v + const a)) / N)

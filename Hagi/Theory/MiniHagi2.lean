@@ -6,53 +6,53 @@ import Hagi.Theory.MiniHagi
 import Mathlib.Tactic
 
 /-!
-# Mini-HAGI 2 bench bridge (scaled mini bench)
+# Мост bench для Mini-HAGI 2 (масштабированный мини-bench)
 
-The SCALED mini bench
-(`scripts/bench_bridge.py`, `--mode mini-hagi2`) — a deeper
-trunk (2 sequential L1-rms → W1 → ReLU → W2 blocks, joint
-finite-difference training through BOTH blocks in phase A), 3
-continual tasks (split family), 2 fiber grow events
-(margin each), accumulated GPM continual phases, ternary
-quantization (gate) and the Ville holdout stop, all
-on ONE canonical-objective `CertStepData` chain.
+МАСШТАБИРОВАННЫЙ мини-bench
+(`scripts/bench_bridge.py`, `--mode mini-hagi2`) — более глубокий
+ствол (2 последовательных блока L1-rms → W1 → ReLU → W2, совместное
+обучение конечными разностями через ОБА блока в фазе A), 3
+continual-задачи (семейство split), 2 события роста волокон
+(каждое с гейтом), накопленные continual-фазы GPM, троичное
+квантование (гейт) и критерий остановки Ville holdout, всё
+на ОДНОЙ цепочке канонической цели `CertStepData`.
 
-## The canonical objective rule (T = 3)
+## Правило канонической цели (T = 3)
 
 `miniHagi2Canonical a b c = (a + b + c) / 3` — та же канон-правка
 MiniHagi (mean MSE живых задач; шаг допускается только измеренным
 канон-ским drop > 0; `Hagi.Runtime.CertChecker.checkTrajectory`
 проверяет цепь), инстанцированная на T = 3.
 
-## The bridges
+## Мосты
 
-`mini_hagi2_canonical_drop`: per-task nonincrease with at least
-one strict decrease forces a strict canonical drop — the 3-task
-admission contract.
+`mini_hagi2_canonical_drop`: невозрастание по каждой задаче хотя бы
+с одним строгим убыванием влечёт строгое каноническое падение — контракт
+допуска для 3 задач.
 
-`mini_hagi2_gpm_descent`: the accumulated-GPM bridge — a step
-orthogonal to the input spans of BOTH past tasks leaves their
-bench losses EXACTLY invariant
-(`Hagi.Theory.ContinualBench.gpm_bench_bridge`), so a
-measured current-task decrease is a canonical decrease: the
-third continual phase descends the canonical objective with
-certified zero forgetting on both past tasks.
+`mini_hagi2_gpm_descent`: мост с накопленным GPM — шаг,
+ортогональный входным оболочкам ОБЕИХ прошлых задач, оставляет их
+bench loss РОВНО инвариантными
+(`Hagi.Theory.ContinualBench.gpm_bench_bridge`), поэтому
+измеренное убывание на текущей задаче есть каноническое убывание: третья
+continual-фаза убывает каноническую цель с
+сертифицированным нулевым забыванием обеих прошлых задач.
 
-## Limits
+## Ограничения
 
-1. The 2-block trunk is trained ONLY in phase A (joint fd
-   gradients through both blocks, form) and FROZEN
-   afterwards: GPM zero-forgetting and the grow mechanics
-   are linear-readout statements, so phases B–E operate on the
-   linear head over the frozen trunk features.
-2. η = 1/10 with snap-to-grid candidates (1/10000 head /
-   candidate grid; grow fibers and trunk-input features on the
-   1/1000 grid; fd step h = 1/1000) — stated in the docstring in the
-   bridge script.
-3. The corpus is LIVE and prunes across sessions; the bench
-   asserts N > 0 and reports the run-time N.
-4. A rejected grow/quant and a never-firing stop are honest
-   OUTCOMES (telemetry), not failures.
+1. Ствол из 2 блоков обучается ТОЛЬКО в фазе A (совместные fd-
+   градиенты через оба блока, form) и ЗАМОРАЖИВАЕТСЯ
+   после: нулевое забывание GPM и механика роста
+   — утверждения о линейном выходном слое, поэтому фазы B–E работают
+   с линейной головой над признаками замороженного ствола.
+2. η = 1/10 с кандидатами, привязанными к сетке (1/10000 для головы /
+   сетка кандидатов; рост волокон и признаков входа ствола на
+   сетке 1/1000; шаг fd h = 1/1000) — указано в docstring в
+   скрипте моста.
+3. Корпус ЖИВОЙ и прореживается между сессиями; bench
+   утверждает N > 0 и сообщает N во время выполнения.
+4. Отклонённые рост/квантование и ни разу не сработавшая остановка — честные
+   ИСХОДЫ (телеметрия), а не сбои.
 -/
 
 namespace Hagi.Theory.MiniHagi2

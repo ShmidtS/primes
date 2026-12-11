@@ -1362,43 +1362,43 @@ end C236_cool
 
 section C236_var
 /-!
-# Variational: free energy as a VARIATIONAL inequality
+# Вариационность: свободная энергия как ВАРИАЦИОННОЕ неравенство
 
-The free-energy bound holds for every q (variational inequality),
-stronger than an equational identity at the optimizer. Technique
-adapted from hawkrobe/linglib `GibbsVariational.lean` to our
+Оценка свободной энергии верна для всякого q (вариационное неравенство),
+что сильнее тождества в точке оптимума. Техника адаптирована из
+hawkrobe/linglib `GibbsVariational.lean` к нашей конечной постановке:
 finite-support setting:
 
-`E_q[U] − KL(q‖p) ≤ log Σ p·e^U`  for every q,
+`E_q[U] − KL(q‖p) ≤ log Σ p·e^U`  для всякого q,
 
-with equality iff q IS the tilted distribution
-p̃ ∝ p·e^U/Z — the free-energy descent's target is unique,
-and the bound direction holds globally, not just at the
+с равенством тогда и только тогда, когда q ЕСТЬ наклонённое распределение
+p̃ ∝ p·e^U/Z — цель спуска свободной энергии единственна,
+и направление оценки верно глобально, а не только в неподвижной точке.
 fixed point.
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `tilted_sum_one`/`tilted_pos` — the tilted measure is a
-  distribution (the normalization and positivity).
-* `kl_tilted_decompose` — THE ENGINE (the linglib route):
-  KL(q‖p̃) = KL(q‖p) − E_q[U] + log Z — the KL against the
-  tilted measure decomposes exactly; the variational
+* `tilted_sum_one`/`tilted_pos` — наклонённая мера является
+    распределением (нормировка и положительность).
+* `kl_tilted_decompose` — ДВИГАТЕЛЬ (путь linglib):
+    KL(q‖p̃) = KL(q‖p) − E_q[U] + log Z — KL относительно наклонённой меры
+    раскладывается точно; вариационное неравенство считывается из KL ≥ 0.
   inequality reads off KL ≥ 0.
-* `free_energy_variational` — THE VARIATIONAL INEQUALITY:
-   log Z for every q — the whole free-energy landscape is
-   bounded, with equality at q = p̃ (`kl_tilted_decompose` + KL ≥ 0).
+* `free_energy_variational` — ВАРИАЦИОННОЕ НЕРАВЕНСТВО:
+      log Z для всякого q — весь ландшафт свободной энергии
+     ограничен, с равенством при q = p̃ (`kl_tilted_decompose` + KL ≥ 0).
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The free-energy controller (`growth_gate v5`) reads the
-   VARIATIONAL GAP log Z − (E_q[U] − KL(q‖p)) = KL(q‖p̃) ≥ 0:
-   the gap to the optimal q is EXACTLY the KL to the tilted
-   measure — the descent target is the tilted distribution,
-   computable from p and U directly (no search).
-2. The uniqueness licenses the distill/TTT targets: the
-   optimal student state distribution IS the teacher's
-   tilted measure — the objective has no flat directions
-   (no degenerate optima).
+1. Контроллер свободной энергии (`growth_gate v5`) читает
+      ВАРИАЦИОННЫЙ ЗАЗОР log Z − (E_q[U] − KL(q‖p)) = KL(q‖p̃) ≥ 0:
+      зазор до оптимального q — это В ТОЧНОСТИ KL до наклонённой меры —
+      цель спуска есть наклонённое распределение,
+      вычислимое прямо из p и U (без поиска).
+2. Единственность обосновывает цели distill/TTT: оптимальное
+      распределение состояния студента ЕСТЬ наклонённая мера учителя —
+      у целевой функции нет плоских направлений
+      (нет вырожденных оптимумов).
 -/
 
 open Finset
@@ -1411,7 +1411,7 @@ section Variational
 
 variable {V : Type*} [Fintype V] [Nonempty V]
 
-/-- The tilted distribution: p tilted by U, normalized. -/
+/-- Наклонённое распределение: p, наклонённая посредством U и нормированная. -/
 noncomputable def tilted (p U : V → ℝ) (v : V) : ℝ :=
   p v * Real.exp (U v) / (∑ w, p w * Real.exp (U w))
 
@@ -1430,9 +1430,9 @@ theorem tilted_pos (p U : V → ℝ) (hp : ∀ v, 0 < p v) :
     (Finset.sum_pos (fun w _ => mul_pos (hp w) (Real.exp_pos _))
       Finset.univ_nonempty)
 
-/-- **The KL-of-tilted decomposition** (the linglib route,
-transported): KL(q ‖ p̃) = KL(q‖p) − E_q[U] + log Z — the
-engine of the variational inequality. -/
+/-- **Разложение KL наклонённого распределения** (маршрут linglib,
+транспортированный): KL(q ‖ p̃) = KL(q‖p) − E_q[U] + log Z —
+двигатель вариационного неравенства. -/
 theorem kl_tilted_decompose (q p U : V → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v)
     (hq1 : ∑ v, q v = 1) (_hp1 : ∑ v, p v = 1) :
@@ -1480,16 +1480,16 @@ theorem kl_tilted_decompose (q p U : V → ℝ)
     exact hpre.symm
   rw [hlast]
 
-/-- **THE VARIATIONAL INEQUALITY (the linglib upgrade of the
-free-energy identity)**: for every q,
+/-- **ВАРИАЦИОННОЕ НЕРАВЕНСТВО (улучшение linglib тождества
+свободной энергии)**: для всякого q,
 
 `E_q[U] − KL(q‖p) ≤ log Σ p·e^U` —
 
-honest boundary: only the INEQUALITY is formalized;
-the equality-condition characterization (iff q is the tilted
-distribution) is stated at the docstring level and remains
-an open formalization. This is strictly stronger than an equational identity at
-q = p̃ alone: the inequality holds for every q. -/
+честная граница: формализовано только НЕРАВЕНСТВО;
+характеризация условия равенства (тогда и только тогда, когда q —
+наклонённое распределение) сформулирована на уровне docstring и
+остаётся открытой формализацией. Это строго сильнее тождества при
+одном лишь q = p̃: неравенство верно для всякого q. -/
 theorem free_energy_variational (q p U : V → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v)
     (hq1 : ∑ v, q v = 1) (hp1 : ∑ v, p v = 1) :
@@ -1510,19 +1510,19 @@ theorem free_energy_variational (q p U : V → ℝ)
   have hZ := hdecomp
   linarith [hklT, hdecomp]
 
-/-- **Optimal Gibbs weights over the simplex (mirror-descent
-bound)**: for every probability vector `q` and every loss
-profile `L` at inverse temperature `T > 0`,
+/-- **Оптимальные веса Гиббса на симплексе (оценка mirror-descent)**:
+для всякого вероятностного вектора `q` и всякого профиля потерь
+`L` при обратной температуре `T > 0`,
 
   `⟨L⟩_q + T · Σ v, q v · log (q v) ≥ - T · log Σ v, exp(-L v / T)`.
 
-This is the exact optimization statement behind the tempered
-softmax: the Gibbs/tilted distribution attains the right-hand
-side, i.e. `w = softmax(-L / T)` minimizes the regularized
-objective — the equality case of the variational principle,
-lived entirely on the finite simplex. The lower bound derives
-from `free_energy_variational` at the uniform base; the
-attainment/characterization lives in the KL equality case. -/
+Это точная оптимизационная формулировка, стоящая за умеренным
+softmax: распределение Гиббса/наклонённое достигает правой
+части, т.е. `w = softmax(-L / T)` минимизирует регуляризованную
+целевую функцию — случай равенства вариационного принципа,
+целиком прожитый на конечном симплексе. Нижняя оценка выводится
+из `free_energy_variational` на равномерной базе; достижимость и
+характеризация живут в случае равенства KL. -/
 theorem gibbs_optimal_bound (q L : V → ℝ) {T : ℝ} (hT : 0 < T)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
     (∑ v, q v * L v) + T * ∑ v, q v * Real.log (q v)

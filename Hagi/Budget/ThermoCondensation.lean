@@ -4,42 +4,42 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Ensemble.Hoeffding
 import Mathlib.Tactic
 /-!
-# ThermoCondensation — transported scaling laws
+# ThermoCondensation — перенесённые скейлинг-законы
 
-Transported results (sources cited per item):
+Перенесённые результаты (источники указаны по пунктам):
 
-**1. `jl_inner_approx` (from amirzandieh/QJL — 1-bit JL transform
-with a formal attention error bound)**: if the KV projection
-approximately preserves norms ((1−ε)‖v‖² ≤ ‖Φv‖² ≤ (1+ε)‖v‖²)
-for q, k, q+k, the inner product — hence the attention logit —
-is approximated within (3/2)ε(‖q‖²+‖k‖²). Sharper formal
-guarantee than the TV-2δ bound for the compressed cache.
+**1. `jl_inner_approx` (из amirzandieh/QJL — 1-битное JL-преобразование
+с формальной оценкой ошибки внимания)**: если KV-проекция
+приближённо сохраняет нормы ((1−ε)‖v‖² ≤ ‖Φv‖² ≤ (1+ε)‖v‖²)
+для q, k, q+k, то скалярное произведение — а значит и логит внимания —
+аппроксимируется с точностью (3/2)ε(‖q‖²+‖k‖²). Более острая формальная
+гарантия, чем оценка TV-2δ для сжатого кэша.
 
-**2. `schedule_descent` + `schedule_conflict_step` (from HazyResearch/skill-it)**: the mixture SCHEDULE as
-a program: the skill-loss ODE dL/dt = −Σ_j w_j g_ij discretized
-— with nonneg cross-terms the descent is monotone; the
-conflict-constraint ⟨g_i, d⟩ ≥ 0 lifts to the schedule: a
-conflict-free step is descent for every corpus simultaneously.
+**2. `schedule_descent` + `schedule_conflict_step` (из HazyResearch/skill-it)**:
+смесь как РАСПИСАНИЕ в виде программы: ОДУ loss по навыкам dL/dt = −Σ_j w_j g_ij,
+дискретизированное — при неотрицательных перекрёстных членах спуск монотонен;
+ограничение-конфликт ⟨g_i, d⟩ ≥ 0 поднимается на расписание: шаг без
+конфликта — спуск для каждого корпуса одновременно.
 
-**3. `orthogonal_preserves_grad_dist` (from MaeChd/MUON-MVR —
-variance under orthogonalization)**: an exact orthogonalizer is
-an isometry — the grad-L2 mergeability distance is INVARIANT under orthogonalization: the Muon NS
-update does not distort the mergeability metric; the
-variance-reduction question is orthogonal to the
-mergeability-prediction question.
+**3. `orthogonal_preserves_grad_dist` (из MaeChd/MUON-MVR —
+дисперсия при ортогонализации)**: точный ортогонализатор есть
+изометрия — расстояние сливаемости grad-L2 ИНВАРИАНТНО при ортогонализации:
+обновление Muon NS не искажает метрику сливаемости;
+вопрос снижения дисперсии ортогонален вопросу
+предсказания сливаемости.
 
-**4. head_start_persists (from sbintuitions/sparse-upcycling-
-scaling-laws)**: under equal descent
-rates the merge-vs-scratch head start is CONSTANT in time — the
-upcycling critical token ratio: merge wins for every budget
-below the (asymptotic) rate-divergence point. Combined with
-`Hagi.External.merge_init_head_start`: the head start measured at
-step 0 persists to every step t (equal-slope regime).
+**4. head_start_persists (из sbintuitions/sparse-upcycling-
+scaling-laws)**: при равных темпах спуска
+форс слияния против обучения с нуля ПОСТОЯНЕН во времени —
+критическое отношение токенов при upcycling: слияние выигрывает при любом бюджете
+ниже (асимптотической) точки расхождения темпов. В сочетании с
+`Hagi.External.merge_init_head_start`: форс, измеренный на
+шаге 0, сохраняется до каждого шага t (режим равных наклонов).
 
-**Prescription**: treat the mixture `w_t` as a SCHEDULE (a conflict-free
-step is descent for every corpus); measure mergeability on RAW
-gradients (orthogonalization-invariant); a flat merge-vs-scratch gap
-confirms the equal-slope regime.
+**Предписание**: обращаться со смесью `w_t` как с РАСПИСАНИЕМ (шаг без
+конфликта — спуск для каждого корпуса); измерять сливаемость на СЫРЫХ
+градиентах (инвариант ортогонализации); плоский зазор слияние/с нуля
+подтверждает режим равных наклонов.
 -/
 
 open Finset InnerProductSpace
@@ -48,12 +48,12 @@ namespace Hagi.External
 
 section Schedule
 
-/-- **The skill-it ODE discretized — the mixture-schedule
-descent** (from HazyResearch/skill-it): the skill-loss dynamics dL_i/dt = −Σ_j w_j g_ij under
-a mixture schedule w; the discrete step with a nonnegative
-descent field and positive rate is monotone descent. This is
-the formal core of "w_t as a program": every step of the
-schedule must produce a descent field. -/
+/-- **Дискретизированное ОДЭ skill-it — спуск по расписанию смеси**
+(из HazyResearch/skill-it): динамика loss по навыкам dL_i/dt = −Σ_j w_j g_ij при
+расписании смеси w; дискретный шаг с неотрицательным
+полем спуска и положительным темпом — монотонный спуск. Это
+формальное ядро идеи "w_t как программа": каждый шаг
+расписания обязан давать поле спуска. -/
 theorem schedule_descent (L c w r : ℝ)
     (hc : 0 ≤ c) (hw : 0 ≤ w) (hr : 0 ≤ r) :
     L - r * (c * w) ≤ L := by
@@ -61,12 +61,12 @@ theorem schedule_descent (L c w r : ℝ)
   have h2 := mul_nonneg h hr
   linarith
 
-/-- **The conflict-free schedule step** (the constraint lifted
-to the schedule): a step direction d with nonnegative inner
-product against every corpus gradient is a simultaneous descent
-for every corpus's loss — the schedule's conflict-constraint.
-With conflict ⟨g_i, d⟩ ≥ 0 and positive rate, no corpus is
-sacrificed by the step. -/
+/-- **Шаг расписания без конфликта** (ограничение, поднятое
+на расписание): направление шага d с неотрицательным скалярным
+произведением с градиентом каждого корпуса — одновременный спуск
+для loss каждого корпуса — ограничение-конфликт расписания.
+При конфликте ⟨g_i, d⟩ ≥ 0 и положительном темпе ни один корпус не
+приносится в жертву шагом. -/
 theorem schedule_conflict_step (Lg d r : ℝ → ℝ)
     (hconf : ∀ i, 0 ≤ Lg i * d i) (hr : ∀ i, 0 < r i) :
     ∀ i, Lg i - r i * (Lg i * d i) ≤ Lg i := by
@@ -79,17 +79,17 @@ section JL
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- **The QJL attention-logit error bound** (from
-amirzandieh/QJL): if the KV projection Φ
-approximately preserves norms —
-`(1−ε)‖v‖² ≤ ‖Φv‖² ≤ (1+ε)‖v‖²` for v ∈ {q, k, q+k} — then the
-attention logit (the inner product) is approximated within
-`(3/2)ε(‖q‖²+‖k‖²)`. The proof is the polarization identity
-applied twice (compressed and raw pairs) plus
-`‖q+k‖² ≤ 2‖q‖²+2‖k‖²` (Cauchy–Schwarz). This is the formal
-core of the 1-bit JL cache: a certified approximate isometry
-gives a certified attention error — sharper than the TV-2δ
-bound for the compressed-cache regime. -/
+/-- **Оценка ошибки логита внимания по QJL** (из
+amirzandieh/QJL): если KV-проекция Φ
+приближённо сохраняет нормы —
+`(1−ε)‖v‖² ≤ ‖Φv‖² ≤ (1+ε)‖v‖²` для v ∈ {q, k, q+k} — то
+логит внимания (скалярное произведение) аппроксимируется с точностью
+`(3/2)ε(‖q‖²+‖k‖²)`. Доказательство — тождество поляризации,
+применённое дважды (сжатые и сырые пары), плюс
+`‖q+k‖² ≤ 2‖q‖²+2‖k‖²` (Коши–Буняковский). Это формальное
+ядро 1-битного JL-кэша: сертифицированная приближённая изометрия
+даёт сертифицированную ошибку внимания — острее, чем оценка TV-2δ
+для режима сжатого кэша. -/
 theorem jl_inner_approx (q k Pq Pk : X) (e : ℝ) (he : 0 ≤ e)
     (hq1 : (1-e) * ‖q‖^2 ≤ ‖Pq‖^2) (hq2 : ‖Pq‖^2 ≤ (1+e) * ‖q‖^2)
     (hk1 : (1-e) * ‖k‖^2 ≤ ‖Pk‖^2) (hk2 : ‖Pk‖^2 ≤ (1+e) * ‖k‖^2)
@@ -122,15 +122,15 @@ end JL
 
 section Orthogonal
 
-/-- **The orthogonalization invariance of the mergeability
-metric** (from MaeChd/MUON-MVR — variance under
-orthogonalization, synthesized with the grad-L2 predictor):
-an exact orthogonalizer is an isometry — the gradient-space
-mergeability distance D_grad is INVARIANT under
-orthogonalization. The Muon NS update therefore does not
-distort the mergeability prediction: measure D_grad on the RAW
-gradients; the variance-reduction question (MUON-MVR) and the
-mergeability-prediction question are orthogonal axes. -/
+/-- **Инвариантность метрики сливаемости при
+ортогонализации** (из MaeChd/MUON-MVR — дисперсия при
+ортогонализации, синтезировано с предиктором grad-L2):
+точный ортогонализатор есть изометрия — расстояние сливаемости
+D_grad в пространстве градиентов ИНВАРИАНТНО при
+ортогонализации. Поэтому обновление Muon NS не
+искажает предсказание сливаемости: измеряйте D_grad на СЫРЫХ
+градиентах; вопрос снижения дисперсии (MUON-MVR) и вопрос
+предсказания сливаемости — ортогональные оси. -/
 theorem orthogonal_preserves_grad_dist
     {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (Q : X ≃ₗᵢ[ℝ] X) (a b : X) :
@@ -152,46 +152,46 @@ end Hagi.External
 
 
 /-!
-# Transported scaling laws, part 2
+# Перенесённые скейлинг-законы, часть 2
 
-Transported results:
+Перенесённые результаты:
 
-**1. `mup_scale_invariance`** (from microsoft/mup +
-vankadara-lab/mssp-moe — the μP width/depth/expert-count
-transfer): the 1/√n-scaled update has width-invariant relative
-norm: n·‖(1/√n)v‖² = ‖v‖² — the formal core of LR transfer
-across width. For merge transitions (N, H, L change between
-generations): the μP-scaled update is the scale-stable choice;
-`Hagi.Energy/BranchScale`'s 1/√(2L·loop) is the depth-instance of the
-same law — the two compose into an (N×H×L)-stable parametrization.
+**1. `mup_scale_invariance`** (из microsoft/mup +
+vankadara-lab/mssp-moe — перенос μP по ширине/глубине/числу экспертов):
+обновление с масштабом 1/√n имеет инвариантную к ширине относительную
+норму: n·‖(1/√n)v‖² = ‖v‖² — формальное ядро переноса LR
+по ширине. Для переходов слияния (N, H, L меняются между
+поколениями): обновление с масштабом μP — выбор, стабильный по масштабу;
+1/√(2L·loop) из `Hagi.Energy/BranchScale` — частный случай того же закона по
+глубине — они составляют (N×H×L)-стабильную параметризацию.
 
-**2. `vocab_critical_point`** (from facebookresearch/
-compute-optimal-tokenization — the only loss+|V|+compute
-coupled law found): the vocab-optimization core: the cost model
-L(V) = log V + c/V (the uniform-softmax baseline log V grows
-with V; the token-sequence-length cost c/V shrinks) has its
-critical point at V* = c. The vocab IS a derived variable:
-prescription — fit c from a small-|V| sweep, predict V*.
+**2. `vocab_critical_point`** (из facebookresearch/
+compute-optimal-tokenization — единственный найденный связанный закон
+loss+|V|+вычисления): ядро оптимизации словаря: модель цены
+L(V) = log V + c/V (базовый log V равномерного softmax растёт
+с V; цена длины токенной последовательности c/V убывает) имеет
+критическую точку в V* = c. Словарь ЕСТЬ производная переменная:
+предписание — подогнать c по развороту с малым |V|, предсказать V*.
 
-**3. `phase_metric_monotone`** (from timaeus-research/devinterp
-— the LLC phase apparatus): a monotone phase metric cannot
-oscillate between phases: if the generation-over-generation
-phase metric (e.g. the LLC) is
-monotone, later phases are ordered below earlier ones for ALL
-pairs — no phase revisits. The formal core of phase analysis
-without measure theory.
+**3. `phase_metric_monotone`** (из timaeus-research/devinterp
+— аппарат фаз LLC): монотонная фазовая метрика не может
+осциллировать между фазами: если фазовая метрика от поколения
+к поколению (напр. LLC) монотонна,
+более поздние фазы упорядочены ниже ранних для ВСЕХ
+пар — возвратов к фазам нет. Формальное ядро анализа фаз
+без теории меры.
 
-**4. `frozen_norm_no_dynamics`** (from Omnigrok/Slingshot —
-the grokking-via-weight-norm mechanism): the slingshot/grokking
-observable IS the weight-norm trajectory; frozen norms make the
-observable CONSTANT — the grokking lever is nullified by
-construction: no slingshot dynamics because the slingshot
-observable has no dynamics.
+**4. `frozen_norm_no_dynamics`** (из Omnigrok/Slingshot —
+механизм grokking через норму весов): наблюдаемая рогатки/grokking
+ЕСТЬ траектория нормы весов; замороженные нормы делают
+наблюдаемую ПОСТОЯННОЙ — рычаг grokking аннулирован
+по построению: динамики рогатки нет, потому что у наблюдаемой
+рогатки нет динамики.
 
-**Prescription**: at merges scale incoming updates by 1/√(H_new); the
-critical vocab size V* = c is fitted from a small-|V| sweep; a monotone
-phase metric certifies progress; frozen norms leave no slingshot
-dynamics.
+**Предписание**: при слияниях масштабируйте входящие обновления на 1/√(H_new);
+критический размер словаря V* = c подгоняется по развороту с малым |V|;
+монотонная фазовая метрика сертифицирует прогресс; замороженные нормы
+не оставляют динамики рогатки.
 -/
 
 open Finset Real
@@ -202,15 +202,15 @@ section MuP
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- **The μP scale invariance** (from microsoft/mup +
-mssp-moe): the 1/√n-scaled update has the
-width-invariant relative norm — n·‖(1/√n)•v‖² = ‖v‖². The
-formal core of LR transfer across width: the μP-scaled update
-is invisible to the geometry at any width. Merge
-transitions (N, H, L change between generations) get the
-scale-stable parametrization: scale incoming updates by
-1/√(H_new); the BranchScale 1/√(2L·loop) is the depth-instance
-of the same law. -/
+/-- **Инвариантность масштаба μP** (из microsoft/mup +
+mssp-moe): обновление с масштабом 1/√n имеет
+инвариантную к ширине относительную норму — n·‖(1/√n)•v‖² = ‖v‖².
+Формальное ядро переноса LR по ширине: обновление с масштабом μP
+невидимо для геометрии при любой ширине. Переходы слияния
+(N, H, L меняются между поколениями) получают
+стабильную по масштабу параметризацию: масштабируйте входящие обновления на
+1/√(H_new); 1/√(2L·loop) из BranchScale — частный случай по
+глубине того же закона. -/
 theorem mup_scale_invariance (n : ℝ) (hn : 0 < n) (v : V) :
     n * ‖(Real.sqrt n)⁻¹ • v‖^2 = ‖v‖^2 := by
   have hs : 0 < Real.sqrt n := Real.sqrt_pos.mpr hn
@@ -223,16 +223,16 @@ end MuP
 
 section Vocab
 
-/-- **The vocab critical point** (from facebookresearch/
-compute-optimal-tokenization — the only loss+|V|+compute
-coupled law found): the two-channel vocab cost
-model — the uniform-softmax baseline CE = log V GROWS with V
-(the scratch-init head start of `Hagi.External/Diversity` shrinks), the
-sequence-length cost c/V SHRINKS (fewer tokens per document) —
-has its critical point exactly at V* = c: the vocab size is a
-DERIVED variable, not a hyperparameter. Prescription: fit c
-from a small-|V| sweep, predict the optimum, check against the
-compute-optimal-tokenization scaling data. -/
+/-- **Критическая точка словаря** (из facebookresearch/
+compute-optimal-tokenization — единственный найденный связанный закон
+loss+|V|+вычисления): двухканальная модель цены словаря —
+базовая CE равномерного softmax log V РАСТЁТ с V
+(форс обучения с нуля из `Hagi.External/Diversity` убывает), цена
+длины последовательности c/V УБЫВАЕТ (меньше токенов на документ) —
+имеет критическую точку ровно в V* = c: размер словаря —
+ПРОИЗВОДНАЯ переменная, а не гиперпараметр. Предписание: подогнать c
+по развороту с малым |V|, предсказать оптимум, сверить со
+скейлинг-данными compute-optimal-tokenization. -/
 theorem vocab_critical_point (c : ℝ) (hc : 0 < c) :
     deriv (fun x => Real.log x + c * x⁻¹) c = 0 := by
   have hl : HasDerivAt Real.log c⁻¹ c := Real.hasDerivAt_log (by linarith)
@@ -250,15 +250,15 @@ end Vocab
 
 section Phase
 
-/-- **The monotone phase metric cannot revisit phases** (from
-timaeus-research/devinterp — the LLC phase apparatus):
-if the generation-over-generation phase metric
-(e.g. the LLC) is monotone
-decreasing, then every later phase is ordered below every
-earlier one — ∀ i ≤ j, a j ≤ a i. No phase oscillation. The
-diagnostic: a measured oscillation (a (k+1) > a k for some k)
-falsifies the monotone-phase hypothesis — the growth loop is
-unstable and the mixture schedule must intervene. -/
+/-- **Монотонная фазовая метрика не может возвращаться к фазам** (из
+timaeus-research/devinterp — аппарат фаз LLC):
+если фазовая метрика от поколения к поколению
+(напр. LLC) монотонно
+убывает, то каждая более поздняя фаза упорядочена ниже каждой
+более ранней — ∀ i ≤ j, a j ≤ a i. Осцилляции фаз нет.
+Диагностика: измеренная осцилляция (a (k+1) > a k при некотором k)
+опровергает гипотезу монотонной фазы — цикл роста
+нестабилен, и расписание смеси обязано вмешаться. -/
 theorem phase_metric_monotone (a : ℕ → ℝ) (h : ∀ k, a (k+1) ≤ a k) :
     ∀ i j, i ≤ j → a j ≤ a i := by
   intro i j hij
@@ -270,17 +270,17 @@ end Phase
 
 section Slingshot
 
-/-- **The frozen-norm slingshot nullification** (from
-Omnigrok/Slingshot — the grokking-via-weight-norm mechanism):
-the slingshot/grokking observable IS the
-weight-norm trajectory ‖w(t)‖ (the delayed-generalization
-lever is the norm decay); a FROZEN norm makes the observable
-constant — ∀ s t, ‖w(s)‖ = ‖w(t)‖ — no slingshot dynamics
-because the slingshot observable has no dynamics. The ternary
-body (absmean normalization fixes the scales) is in this
-regime BY CONSTRUCTION — the grokking lever is unavailable;
-emergence must route through the mixers/gates, not the norm
-dynamics. -/
+/-- **Аннулирование рогатки замороженной нормой** (из
+Omnigrok/Slingshot — механизм grokking через норму весов):
+наблюдаемая рогатки/grokking ЕСТЬ
+траектория нормы весов ‖w(t)‖ (рычаг отложенного обобщения —
+затухание нормы); ЗАМОРОЖЕННАЯ норма делает наблюдаемую
+постоянной — ∀ s t, ‖w(s)‖ = ‖w(t)‖ — динамики рогатки нет,
+потому что у наблюдаемой рогатки нет динамики. Тернарное
+тело (нормализация absmean фиксирует масштабы) находится в этом
+режиме ПО ПОСТРОЕНИЮ — рычаг grokking недоступен;
+эмерджентность должна идти через миксеры/гейты, а не через динамику
+норм. -/
 theorem frozen_norm_no_dynamics {W : Type*} [NormedAddCommGroup W]
     (w : ℕ → W) (c : ℝ)
     (hfrozen : ∀ t, ‖w t‖ = c) :
@@ -295,53 +295,53 @@ end Hagi.External
 
 
 /-!
-# DepthBench synthesis (arXiv:2609.32534)
+# Синтез DepthBench (arXiv:2609.32534)
 
-The unification:
-**architecture scaling is useful only if it increases ACCESSIBLE
-COMPUTATIONAL DIVERSITY** — the same law for experts (inter-model:
-GapLaw/Jensen) and for layers (intra-model: DepthBench's finding
-that Pre-LN deep-narrow adds near-dead layers while HC/AttnRes
-keep layer-state diversity).
+Унификация:
+**скейлинг архитектуры полезен, только если он увеличивает ДОСТУПНОЕ
+ВЫЧИСЛИТЕЛЬНОЕ РАЗНООБРАЗИЕ** — один и тот же закон для экспертов (межмодельный:
+GapLaw/Jensen) и для слоёв (внутримодельный: вывод DepthBench,
+что Pre-LN deep-narrow добавляет почти мёртвые слои, а HC/AttnRes
+сохраняют разнообразие состояний слоёв).
 
-**1. `admission_var_criterion`**: under the quadratic gap
-twoGap's cosh form), the argmax of the variance-per-cost index
-IS the argmax of the gap-per-cost index — the next-expert
-admission rule: maximize new logit-space variance per compute,
-not minimize standalone loss (selection_hurts already proved
-the latter fails).
+**1. `admission_var_criterion`**: при квадратичном законе зазора
+(форма cosh из twoGap) argmax индекса дисперсия/цена
+ЕСТЬ argmax индекса зазор/цена — правило допуска следующего эксперта:
+максимизировать новую дисперсию в пространстве логитов на единицу вычислений,
+а не минимизировать изолированный loss (selection_hurts уже доказал,
+что последнее не работает).
 
-**2. `branchscale_minmax`** (the S_l²·v_l ≈ const principle): for any scale
-allocation with Σ s_l² = B, the
-worst per-layer variance contribution satisfies
-max_l s_l²·v_l ≥ B / Σ(1/v_l) — the min-max floor, achieved when
-s_l²·v_l is uniform across layers: per-layer residual scales
-must compensate the measured branch variance (a uniform scale
-is provably suboptimal whenever v_l varies).
+**2. `branchscale_minmax`** (принцип S_l²·v_l ≈ const): для любого
+распределения масштабов с Σ s_l² = B худший вклад слоя в
+дисперсию удовлетворяет
+max_l s_l²·v_l ≥ B / Σ(1/v_l) — минимаксный пол, достигается, когда
+s_l²·v_l равномерно по слоям: масштабы остатков на слой
+обязаны компенсировать измеренную дисперсию ветвей (равномерный масштаб
+доказуемо неоптимален, если v_l различны).
 
-**3. `dead_layer_stop`** (the DepthBench adaptive-depth rule):
-with monotone decreasing layer values
-V_l = ΔQ_remove(l)/T_l, if layer L's value drops under ε then
-every later layer's value does — the stop rule for adaptive
-depth L* = max{L: V_L > λ}; layer pruning = marginal-value
-optimization (the DesignOpt principle at intra-model scale).
-Composed from `phase_metric_monotone`.
+**3. `dead_layer_stop`** (правило адаптивной глубины DepthBench):
+при монотонно убывающих ценностях слоёв
+V_l = ΔQ_remove(l)/T_l, если ценность слоя L падает ниже ε, то
+и ценность каждого более позднего слоя — правило остановки для
+адаптивной глубины L* = max{L: V_L > λ}; отсечение слоёв = оптимизация
+предельной ценности (принцип DesignOpt во внутримодельном масштабе).
+Составлено из `phase_metric_monotone`.
 
-**4. The state-diversity unification (documented)**: the
-DepthBench layer-state diversity D_layer = Var_p(h_i − h_j) is
-the SAME object as the `pairVarEq` expert diversity — one
-quantity, I_eff = effective rank of accessible computational
-states; the next unit of architecture (expert / layer /
-cross-layer memory / width) is chosen by ΔI_eff/ΔT_wall (a
-Gittins index on the unified diversity).
-The uniform-mixer warning (mHC's route-diversity loss): a mixer
-collapsing toward rank 1 destroys exactly the diversity being
-purchased; the rank statement
-is not re-proved here.
+**4. Унификация разнообразия состояний (документирована)**:
+разнообразие состояний слоёв DepthBench D_layer = Var_p(h_i − h_j) —
+ТОТ ЖЕ объект, что разнообразие экспертов `pairVarEq`: одна
+величина, I_eff = эффективный ранг доступных вычислительных
+состояний; следующая единица архитектуры (эксперт / слой /
+межслойная память / ширина) выбирается по ΔI_eff/ΔT_wall (индекс
+Гиттинса по унифицированному разнообразию).
+Предупреждение об однородном миксере (loss разнообразия маршрутов mHC):
+миксер, схлопывающийся к рангу 1, разрушает ровно то разнообразие, которое
+покупается; утверждение о ранге
+здесь заново не доказывается.
 
-**Prescription**: admit argmax ΔVar/ΔC (not min-CE); set per-layer
-scales s_l² ∝ 1/v_l; stop depth where the layer value crosses λ; rank
-growth options by ΔI_eff/ΔT_wall.
+**Предписание**: допускать argmax ΔVar/ΔC (не min-CE); задавать
+масштабы слоёв s_l² ∝ 1/v_l; останавливать глубину там, где ценность слоя
+пересекает λ; ранжировать варианты роста по ΔI_eff/ΔT_wall.
 -/
 
 open Finset Real
@@ -352,16 +352,16 @@ section Admission
 
 set_option linter.unusedDecidableInType false in
 -- hypothesis kept: documented API premise
-/-- **The variance-admission criterion**: under the quadratic
-gap law (the empirical h_quad: every candidate's merge-gain
-increment equals half its new logit-variance — the small-delta
-regime of `twoGap`/`pairVarEq`), the candidate maximizing the
-variance-per-cost index ΔVar/ΔC also maximizes the
-gap-per-cost index ΔGap/ΔC — the admission rule: the next
-expert is chosen for new INFORMATION per compute, not for
-standalone loss (`selection_hurts` proved that criterion
-fails). The composition is exact: the ½ factor commutes with
-the ratio ordering. -/
+/-- **Критерий допуска по дисперсии**: при квадратичном
+законе зазора (эмпирический h_quad: прирост выигрыша от слияния
+каждого кандидата равен половине его новой дисперсии логитов — режим малых
+дельт из `twoGap`/`pairVarEq`) кандидат, максимизирующий индекс
+дисперсия/цена ΔVar/ΔC, максимизирует и индекс зазор/цена
+ΔGap/ΔC — правило допуска: следующий эксперт выбирается по новой
+ИНФОРМАЦИИ на единицу вычислений, а не по
+изолированному loss (`selection_hurts` доказал, что этот критерий
+не работает). Композиция точна: множитель ½ переставочен
+с упорядочением отношений. -/
 theorem admission_var_criterion {I : Type} [Fintype I] (dV dC : I → ℝ)
     (hc : ∀ i, 0 < dC i) (ibest : I)
     (hbest : ∀ j, dV j / dC j ≤ dV ibest / dC ibest) :
@@ -379,16 +379,16 @@ end Admission
 
 section BranchUniformity
 
-/-- **The BranchScale min-max floor**: for ANY
-allocation of residual scales with total budget Σ s_l² = B
-over branches with variances v_l > 0, the worst per-layer
-variance contribution is at least B / Σ_l (1/v_l). Limit: only the LOWER bound is formalized; the
-attainability direction (the uniform allocation
-s_l²·v_l = const achieves the floor) is stated but not
-proven here — it remains an open construction. A single
-global scale s is provably suboptimal whenever the v_l
-vary. (The exchange argument: s_l² ≤ M·v_l⁻¹ summed over l
-gives the bound.) -/
+/-- **Минимаксный пол BranchScale**: для ЛЮБОГО
+распределения масштабов остатков с суммарным бюджетом Σ s_l² = B
+по ветвям с дисперсиями v_l > 0 худший вклад слоя
+в дисперсию не меньше B / Σ_l (1/v_l). Ограничение: формализована только НИЖНЯЯ оценка;
+направление достижимости (равномерное распределение
+s_l²·v_l = const достигает пола) сформулировано, но не
+доказано здесь — остаётся открытой конструкцией. Единый
+глобальный масштаб s доказуемо неоптимален, когда v_l
+различны. (Аргумент обмена: s_l² ≤ M·v_l⁻¹, просуммированный по l,
+даёт оценку.) -/
 theorem branchscale_minmax {L : Type} [Fintype L] [Nonempty L] (s v : L → ℝ)
     (hv : ∀ l, 0 < v l) (B M : ℝ)
     (hM : ∀ l, s l ^ 2 * v l ≤ M) (hsum : ∑ l, s l ^ 2 = B) :
@@ -437,17 +437,17 @@ end BranchUniformity
 
 section DeadLayer
 
-/-- **The dead-layer stop rule** (the DepthBench adaptive-depth
-law): with monotone decreasing layer values
-V_l = ΔQ_remove(l)/T_l (the healthy regime — DepthBench's
-finding is that Pre-LN's late layers DEPART from it, their
-values collapsing toward zero), the stop rule is sound: once
-layer L's value drops under ε, every later layer's value is
-under ε — depth L* = max{L: V_L > λ} is well-defined and the
-layers beyond it are economically dead (marginal value below
-cost). Composed from `phase_metric_monotone` — the same
-monotone-certificate structure serves both the phase tracker
-and the layer pruner. -/
+/-- **Правило остановки по мёртвому слою** (закон адаптивной глубины
+DepthBench): при монотонно убывающих ценностях слоёв
+V_l = ΔQ_remove(l)/T_l (здоровый режим — вывод DepthBench:
+поздние слои Pre-LN ОТХОДЯТ от него, их
+ценности схлопываются к нулю) правило остановки корректно: как только
+ценность слоя L падает ниже ε, ценность каждого более позднего слоя
+ниже ε — глубина L* = max{L: V_L > λ} определена корректно, а
+слои за ней экономически мертвы (предельная ценность ниже
+цены). Составлено из `phase_metric_monotone` — та же
+структура монотонного сертификата служит и трекеру фаз,
+и отсечению слоёв. -/
 theorem dead_layer_stop (val : ℕ → ℝ) (hmono : ∀ k, val (k+1) ≤ val k)
     (L : ℕ) (eps : ℝ) (hL : val L < eps) :
     ∀ j, L ≤ j → val j < eps := by
@@ -463,68 +463,68 @@ namespace Hagi
 export Hagi.External (dead_layer_stop)
 end Hagi
 /-!
-# FactorizedBPW — bits-per-weight arithmetic of the
-factorized ternary branch (LittleBit scheme,
-ternary body, FP16 scales)
+# FactorizedBPW — биты на вес факторизованной
+тернарной ветви (схема LittleBit, тернарное тело,
+масштабы FP16)
 
-A square d×d layer is replaced by a factorized branch
-W ≈ diag(h)·T(U)·diag(ℓ)·T(V)ᵀ·diag(g) with latent rank r:
-ternary factors (log₂3 bits/entry, 2·d·r entries) plus
-three FP16 scale vectors (h: d, g: d, ℓ: r — 16 bits
-each). The bits-per-original-weight of ONE branch is
+Квадратный слой d×d заменяется факторизованной ветвью
+W ≈ diag(h)·T(U)·diag(ℓ)·T(V)ᵀ·diag(g) с латентным рангом r:
+тернарные множители (log₂3 бит на элемент, 2·d·r элементов) плюс
+три вектора масштабов FP16 (h: d, g: d, ℓ: r — по 16 бит
+каждый). Битов на исходный вес ОДНОЙ ветви:
 
   b₁ = (log₂3 · 2·d·r + 16·(2d + r)) / d².
 
-This module fixes that arithmetic exactly:
+Этот модуль фиксирует эту арифметику точно:
 
-* `factorized_ternary_bits` — total bits as a function of
-  d, r (the identity the BPW claims reduce to);
-* `bpw_two_branches` — the two-branch LittleBit layout is
-  exactly twice one branch;
-* `bpw_lt_one_bound` — GROWTH BY RANK: keeping the whole
-  factorized layer below 1 BPW bounds the affordable
-  latent rank linearly in d (and quadratically relative
-  to the dense budget d²) — the formal counterpart of
-  "HAGI grows by effective latent dimension, not width":
-  r can scale with d while the layer stays sub-1-BPW.
+* `factorized_ternary_bits` — суммарные биты как функция от
+  d, r (тождество, к которому сводятся заявления о BPW);
+* `bpw_two_branches` — двухветвевая схема LittleBit стоит
+  ровно вдвое больше одной ветви;
+* `bpw_lt_one_bound` — РОСТ ЗА СЧЁТ РАНГА: удержание всего
+  факторизованного слоя ниже 1 BPW ограничивает допустимый
+  латентный ранг линейно по d (и квадратично относительно
+  плотного бюджета d²) — формальный двойник фразы
+  "HAGI растёт эффективной латентной размерностью, а не шириной":
+  r может расти вместе с d, пока слой остаётся ниже 1 BPW.
 
-Numerical anchor (not a theorem — arithmetic of the scheme
-with ternary factors): d = 4096, r = 384 gives
-b₁ ≈ 0.305 BPW, two branches ≈ 0.611 BPW.
+Числовой якорь (не теорема — арифметика схемы
+с тернарными множителями): d = 4096, r = 384 даёт
+b₁ ≈ 0.305 BPW, две ветви ≈ 0.611 BPW.
 -/
 
 open scoped BigOperators
 
 namespace Hagi.Budget
 
-/-- log₂3 as a real constant. -/
+/-- log₂3 как вещественная константа. -/
 noncomputable def log2_3 : ℝ := Real.log 3 / Real.log 2
 
-/-- Total bits of one factorized ternary branch:
-ternary factor entries plus FP16 scale vectors. -/
+/-- Суммарные биты одной факторизованной тернарной ветви:
+элементы тернарных множителей плюс векторы масштабов FP16. -/
 noncomputable def factorizedTernaryBits (d r : ℕ) : ℝ :=
   log2_3 * (2 * d * r) + 16 * (2 * d + r)
 
-/-- Bits per original weight of one branch (d×d layer). -/
+/-- Битов на исходный вес одной ветви (слой d×d). -/
 noncomputable def bpw (d r : ℕ) : ℝ := factorizedTernaryBits d r / (d * d)
 
 theorem factorized_ternary_bits (d r : ℕ) :
     factorizedTernaryBits d r = log2_3 * (2 * d * r) + 16 * (2 * d + r) := rfl
 
-/-- The two-branch (primary + residual) layout costs exactly
-twice one branch. -/
+/-- Двухветвевая схема (основная + остаточная) стоит ровно
+вдвое больше одной ветви. -/
 theorem bpw_two_branches (d r : ℕ) :
     (factorizedTernaryBits d r + factorizedTernaryBits d r) / (d * d)
       = 2 * bpw d r := by
   unfold bpw
   ring
 
-/-- **Growth by latent rank under a 1-BPW budget**: for a
-nondegenerate layer, the one-branch BPW stays below 1
-exactly when the rank is below the linear-in-d threshold
-(d² − 32·d) / (2·log₂3·d + 16). In particular a
-rank growing linearly with d keeps the layer sub-1-BPW —
-formalizing "grow effective latent dimension, not width". -/
+/-- **Рост за счёт латентного ранга при бюджете 1 BPW**: для
+невырожденного слоя BPW одной ветви остаётся ниже 1
+ровно тогда, когда ранг ниже линейного по d порога
+(d² − 32·d) / (2·log₂3·d + 16). В частности ранг, растущий
+линейно с d, удерживает слой ниже 1 BPW —
+формализация принципа "растить эффективную латентную размерность, а не ширину". -/
 theorem bpw_lt_one_bound (d r : ℕ) (hd : 0 < d) (hlog : 0 < log2_3) :
     bpw d r < 1 ↔
       (r : ℝ) < ((d : ℝ) * (d : ℝ) - 16 * 2 * (d : ℝ))

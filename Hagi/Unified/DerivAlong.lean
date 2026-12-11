@@ -349,8 +349,8 @@ theorem core_premises_compress_operational
   rw [h']
   linarith [hupper, hjoint]
 
-/-- The local CE/Jacobian remainder supplies exactly the scalar smoothness
-obligation of the existing `GrowthState` joint potential law. -/
+/-- Локальный остаток CE/якобиана даёт в точности скалярное обязательство
+гладкости существующего закона потенциала joint из `GrowthState`. -/
 theorem potential_joint_of_ceOneHot_jacobian_remainder
     {X V : Type} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     [Fintype V] [Nonempty V]
@@ -421,10 +421,10 @@ theorem potential_joint_of_ceOneHot_jacobian_remainder
         S.sp.L * S.sp.eta ^ 2 * ‖S.stepDir‖ ^ 2 / 2 := by
       rw [← hCEold, hquadratic]
 
-/-- The pointwise finite log-linear CE majorant at the actual `joint` state
-yields the existing joint potential bound. The residual-direction, gradient,
-curvature and old/new CE identifications are explicit premises; this is not a
-global Lipschitz or PL claim, a convergence theorem, or universal strict descent. -/
+/-- Точечный конечный лог-линейный мажорант CE в реальном состоянии `joint`
+даёт существующую оценку потенциала joint. Отождествления направления невязки,
+градиента, кривизны и старого/нового CE — явные посылки; это не
+глобальное утверждение Липшица или PL, не теорема сходимости и не строгий спуск. -/
 theorem potential_joint_of_ceLinear_residualDirection
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (S : Hagi.System.GrowthState (EuclideanSpace ℝ (Fin d)))
@@ -510,10 +510,10 @@ theorem potential_joint_of_ceLinear_residualDirection
 
 /-! ## Sharp-range wiring -/
 
-/-- The sharp single-example logit range square is controlled by the same
-feature-mass constant as `ceStepRange`: transitivity of
-`ceStepLogitRange_le_ceStepRange` through the batch feature-coefficient
-bound. -/
+/-- Квадрат точного диапазона логитов одного примера оценивается той же
+константой массы признаков, что и `ceStepRange`: транзитивность
+`ceStepLogitRange_le_ceStepRange` через батчевую оценку коэффициента
+признаков. -/
 theorem ceStepLogitRange_sq_le_featureMass_sq_norm_sq
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
@@ -536,9 +536,9 @@ theorem ceStepLogitRange_sq_le_featureMass_sq_norm_sq
       Hagi.Model.ceStepLogitRange_nonneg X θ t]
   exact hs.trans hrange
 
-/-- The sharp-range quadratic majorant term is never larger than the
-engine's feature-mass quadratic term: `ceStepLogitRange` ≤ `ceStepRange`
-transported through `ceStepLogitRange_sq_le_featureMass_sq_norm_sq`. -/
+/-- Квадратичный член точного мажоранта по диапазону никогда не больше
+квадратичного члена движка по массе признаков: `ceStepLogitRange` ≤ `ceStepRange`
+переносится через `ceStepLogitRange_sq_le_featureMass_sq_norm_sq`. -/
 theorem ceStepLogitQuad_le_engine
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d)) (t : V)
@@ -558,11 +558,11 @@ theorem ceStepLogitQuad_le_engine
     _ = (Hagi.Model.CEGroupedScale.featureAbsSum X) ^ 2 * eta ^ 2 *
         ‖Hagi.Model.ceDirection X θ t‖ ^ 2 / 2 := by ring
 
-/-- Sharpened pointwise joint-energy bound: under the same premises as
-`potential_joint_of_ceLinear_residualDirection`, the actual joint CE is
-bounded by the SHARP logit-range quadratic majorant (
-`ceOneHot_next_le_rangeMajorizer`), whose quadratic term is never larger
-than the engine's by `ceStepLogitQuad_le_engine`. -/
+/-- Уточнённая точечная оценка энергии joint: при тех же посылках, что
+в `potential_joint_of_ceLinear_residualDirection`, реальный joint CE
+ограничен ТОЧНЫМ квадратичным мажорантом по диапазону логитов (
+`ceOneHot_next_le_rangeMajorizer`), квадратичный член которого никогда
+не больше члена движка по `ceStepLogitQuad_le_engine`. -/
 theorem jointEnergy_le_ceLinear_logitRange
     {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
     (S : Hagi.System.GrowthState (EuclideanSpace ℝ (Fin d)))

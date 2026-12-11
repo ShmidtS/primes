@@ -8,12 +8,12 @@ import Hagi.Probability.RademacherSecond
 set_option linter.style.header false
 
 /-!
-# Rademacher fourth moment
+# Четвёртый момент Радемахера
 
-The product of four coordinate signs is the sign character of the sum of the
-four coordinates, so its sign sum is the number of sign vectors when that sum
-vanishes and zero otherwise. With the second moment this is what bounds the
-variance of the Rademacher quadratic form.
+Произведение четырёх знаков координат — характер знака суммы этих четырёх
+координат, поэтому его сумма знаков равна числу векторов знаков, когда эта
+сумма обращается в нуль, и нулю иначе. Вместе со вторым моментом это
+ограничивает дисперсию квадратичной формы Радемахера.
 -/
 
 open scoped BigOperators
@@ -21,7 +21,7 @@ open Hagi.Core
 
 namespace Hagi.Probability
 
-/-- Indicator vector of a coordinate. -/
+/-- Вектор-индикатор координаты. -/
 def evec (a : Fin k) : Fin k → ZMod 2 := fun m => if m = a then 1 else 0
 
 theorem sum_evec_apply (a b c₁ d : Fin k) (m : Fin k) :
@@ -29,7 +29,7 @@ theorem sum_evec_apply (a b c₁ d : Fin k) (m : Fin k) :
       (if m = a then (1 : ZMod 2) else 0) + (if m = b then (1 : ZMod 2) else 0) +
         (if m = c₁ then (1 : ZMod 2) else 0) + (if m = d then (1 : ZMod 2) else 0) := rfl
 
-/-- Product of four coordinate signs is the sign character of the sum. -/
+/-- Произведение четырёх знаков координат — характер знака суммы. -/
 theorem sgnc_four (c : Fin k → ZMod 2) (a b c₁ d : Fin k) :
     sgnc c a * sgnc c b * sgnc c c₁ * sgnc c d = (chi2 (c a + c b + c c₁ + c d) : ℝ) := by
   simp only [sgnc]
@@ -41,8 +41,8 @@ theorem dot_evec_sum (c : Fin k → ZMod 2) (a b c₁ d : Fin k) :
   simp only [add_mul, Finset.sum_add_distrib]
   simp
 
-/-- **Rademacher fourth moment.** The sign sum of a product of four coordinate
-signs is `2^k` when the four coordinates sum to zero in `ZMod 2`, else `0`. -/
+/-- **Четвёртый момент Радемахера.** Сумма знаков произведения четырёх знаков
+координат равна `2^k`, когда четыре координаты дают в сумме нуль в `ZMod 2`, иначе `0`. -/
 theorem sum_sgnc_four (a b c₁ d : Fin k) :
     ∑ c : Fin k → ZMod 2, sgnc c a * sgnc c b * sgnc c c₁ * sgnc c d =
       if evec a + evec b + evec c₁ + evec d = 0 then (2 : ℝ) ^ k else 0 := by

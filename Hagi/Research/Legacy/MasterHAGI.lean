@@ -12,83 +12,83 @@ import Hagi.Unified.CertifiedLoop
 set_option linter.style.header false
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Quarantine (provenance): архивный исследовательский код вне сборки по умолчанию; не живой код.
 
-# R111: MasterHAGI — the CONDITIONAL capstone: the unified
-# certified invariant assembled from the existing pieces
+# R111: MasterHAGI — УСЛОВНЫЙ капстоун: единый сертифицированный
+# инвариант, собранный из существующих частей
 
-The audit §15-VII demand: ONE compositional theorem assembling
-the certified pieces into a single conditional invariant
-`CertifiedHAGIInvariant`. This module adds NO new mathematics:
-every premise below is the exact (named) hypothesis of the
-cited existing theorem, and the proofs are compositions of
-those theorems plus honest telescoping/bridging algebra.
+Требование аудита §15-VII: ОДНА композиционная теорема, собирающая
+сертифицированные части в единый условный инвариант
+`CertifiedHAGIInvariant`. Этот модуль НЕ добавляет новой математики:
+каждая приведённая ниже посылка — точная (именованная) гипотеза
+цитируемой существующей теоремы, а доказательства — композиции этих
+теорем плюс честная телескопическая/мостовая алгебра.
 
-## The audit's chain, premise by premise (SOURCE → premise)
+## Цепочка аудита, посылка за посылкой (ИСТОЧНИК → посылка)
 
-* **Safety** — `Hagi/Step/SafeQPStep` (R105) `safeqp_eta_max`:
-  the per-domain descent-lemma window
-  `η ≤ min(1, ⨅_i 2m_i/(L_i‖d*‖²))` keeps EVERY protected
-  domain within its budget (ΔL_i ≤ ε_i); aggregated to the
-  risk-spend bound by `Hagi/Generalization/ModeState` (R109)
-  `safeqp_risk_bound_compose` (per-domain sum = risk increment,
-  the h_sumdL link).
-* **Progress** — `Hagi/System/GrowthState` (R91)
-  `growth_cycle_potential` / `certificate_sound` (whose
-  real-variable form is `Hagi/Research/Legacy/TopLevel.lean`
-  `top_level_cycle_bound`, R88): the macro-cycle potential law
+* **Безопасность** — `Hagi/Step/SafeQPStep` (R105) `safeqp_eta_max`:
+  окно леммы о спуске для отдельных областей
+  `η ≤ min(1, ⨅_i 2m_i/(L_i‖d*‖²))` держит КАЖДУЮ защищённую
+  область в её бюджете (ΔL_i ≤ ε_i); агрегировано в оценку
+  расхода риска модулем `Hagi/Generalization/ModeState` (R109)
+  `safeqp_risk_bound_compose` (сумма по областям = приращение риска,
+  связь h_sumdL).
+* **Прогресс** — `Hagi/System/GrowthState` (R91)
+  `growth_cycle_potential` / `certificate_sound` (чьё
+  представление в вещественных переменных — `Hagi/Research/Legacy/TopLevel.lean`
+  `top_level_cycle_bound`, R88): закон потенциала макро-цикла
   Φ(compress∘joint∘merge∘grow S) ≤ Φ(S) − decrease + riskSpend.
-* **Renewal / Growth** — `Hagi/Growth/FrontierScaling` (R107)
-  `sustained_geometric_growth_from_production`: the cone invariant
-  D_t ≥ (α/γ)C_t DERIVED from the production dynamics
-  D_{t+1} ≥ ρD_t + βC_t − ξ_t supplies the gate, giving
-  C_T ≥ C₀(1+α)^T with NO free h_emp_frontier_scaling.
-* **Generalization** — `Hagi/Generalization/ModeState` (R109)
-  `generalization_safe_step`: Φ_HAGI decreases by the certified
-  fit amount minus λ·(risk spend) minus ν·ε_Q (the probe
-  tolerance ε_Q is pure telemetry, h_emp_G).
-* **Budget** — `Hagi/System/GrowthState` (R91)
-  `budget_account`: the composed budget is EXACTLY the initial
-  budget minus the declared budgetSpend; telescoped over T
-  cycles.
-* **Probability** — `Hagi/Probability/ConditionalSuccess`
+* **Обновление / рост** — `Hagi/Growth/FrontierScaling` (R107)
+  `sustained_geometric_growth_from_production`: инвариант конуса
+  D_t ≥ (α/γ)C_t ВЫВЕДЕН из динамики продукции
+  D_{t+1} ≥ ρD_t + βC_t − ξ_t, дающей гейт, откуда
+  C_T ≥ C₀(1+α)^T БЕЗ свободного h_emp_frontier_scaling.
+* **Обобщение** — `Hagi/Generalization/ModeState` (R109)
+  `generalization_safe_step`: Φ_HAGI убывает на сертифицированную
+  величину подгонки минус λ·(расход риска) минус ν·ε_Q (допуск
+  пробы ε_Q — чистая телеметрия, h_emp_G).
+* **Бюджет** — `Hagi/System/GrowthState` (R91)
+  `budget_account`: составной бюджет РОВНО равен начальному
+  бюджету минус объявленный budgetSpend; телескопически по T
+  циклам.
+* **Вероятность** — `Hagi/Probability/ConditionalSuccess`
   (R95) `exp_growth_prob_form` / `Hagi/Dynamics/WallClockTakeoff`
-  (R110) `wallclock_rate_from_cone`: with constant per-cycle
-  wall cost τ and the success-count floor
-  Σs_t ≥ p₀T − Δ (the R95 concentration hypothesis form), the
-  capability bound takes the explicit exp form
+  (R110) `wallclock_rate_from_cone`: при постоянной цене цикла по
+  времени τ и оценке снизу числа успехов
+  Σs_t ≥ p₀T − Δ (форма гипотезы концентрации R95) оценка
+  способности принимает явную экспоненциальную форму
   C_T ≥ C₀·exp(k_eff·W − ln(1+α)·Δ), k_eff = p₀ln(1+α)/τ.
 
-## The h_emp inventory (what stays measured, and why)
+## Инвентарь h_emp (что остаётся измеренным и почему)
 
-The capstone hides NOTHING beyond what the sources already
-declare: h_emp_grow (nonconvex training descent — no training
-theorem exists), h_emp_merge (satisfied by the Concat adapter,
-R88, but still a measured stage law), h_emp_smooth (Lipschitz
-energy), h_emp_dist/h_emp_lip (ternary distortion /
-curvature), h_emp_G (probe telemetry), the R107 dynamics
-(h_dyn/hβ — measurable from Diversity/GapLaw telemetry), the
-R95 independence/p-floor hypotheses, and the per-cycle net
-premise h_net (the certified stage decrease covers the
-λ-weighted risk and the ν-weighted probe slack). These are NOT derived from the real runtime: this module is the
-CONDITIONAL certificate of the LOOP given the measured premises.
+Капстоун не скрывает НИЧЕГО сверх того, что уже объявляют
+источники: h_emp_grow (спуск в невыпуклом обучении — теоремы
+обучения нет), h_emp_merge (выполняется адаптером Concat, R88,
+но остаётся измеренным законом стадии), h_emp_smooth (энергия
+Липшица), h_emp_dist/h_emp_lip (троичное искажение /
+кривизна), h_emp_G (телеметрия проб), динамика R107
+(h_dyn/hβ — измерима по телеметрии Diversity/GapLaw), гипотезы
+независимости/оценки снизу p из R95 и посылка чистого эффекта
+цикла h_net (сертифицированное убывание стадии покрывает взвешенный
+на λ риск и взвешенный на ν зазор пробы). Это НЕ выводится из реального
+рантайма: модуль — УСЛОВНЫЙ сертификат ЦИКЛА при измеренных посылках.
 
-## Two-level composition (task item 5)
+## Двухуровневая композиция (пункт задачи 5)
 
-`MasterHAGICore` (one cycle: progress + budget + gen, R91+R109
-plumbing, with `CorePremises` naming the exact source
-hypotheses) + `MasterHAGI` (horizon: adds R105 safety, R107
-renewal, telescoping) + `MasterHAGI_wallclock` /
-`MasterHAGI_probability` (the R110/R95 concentration forms).
+`MasterHAGICore` (один цикл: прогресс + бюджет + обобщение, связка
+R91+R109, где `CorePremises` именует точные гипотезы
+источников) + `MasterHAGI` (горизонт: добавляет безопасность R105,
+обновление R107, телескопию) + `MasterHAGI_wallclock` /
+`MasterHAGI_probability` (формы концентрации R110/R95).
 
-AUDIT 2026-10-04 (h_emp_ discipline): the growth premises
-here (h_step, h_gain_prod, h_dyn, h_C_cap, hβ) and the
-CorePremises modeling conjuncts (stage laws, Lipschitz
-windows) are EMPIRICAL — they lack the h_emp_ prefix for
-historical source-theorem compatibility. The
-horizon-truncated, h_emp_-named form is
+АУДИТ 2026-10-04 (дисциплина h_emp_): посылки роста здесь
+(h_step, h_gain_prod, h_dyn, h_C_cap, hβ) и конъюнкты
+моделирования CorePremises (законы стадий, окна Липшица)
+ЭМПИРИЧЕСКИ — без префикса h_emp_ они остались ради исторической
+совместимости с теоремами-источниками. Форма с усечением по
+горизонту и именами h_emp_ — это
 `Hagi/Research/Legacy/MasterHAGITrunc.lean` (`MasterHAGI_trunc`,
-`masterhagi_growth_witness`); the canonical path is
+`masterhagi_growth_witness`); канонический путь —
 `Hagi.Unified.CertifiedLoop.certified_loop`.
 -/
 
@@ -101,72 +101,72 @@ section MasterHAGI
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-! ## The unified invariant (the audit's target shape) -/
+/-! ## Единый инвариант (целевая форма аудита) -/
 
-/-- **The conditional capstone invariant** at horizon T — five
-conjuncts on the real carrier sequences of the loop:
+/-- **Условный инвариант-капстоун** на горизонте T — пять
+конъюнктов на вещественных последовательностях-носителях цикла:
 
-* `risk_bound` — Safety: the protected-risk (cumulative
-  forgetting) increment over T cycles is at most the sum of the
-  per-cycle per-domain SafeQP budgets ε (R105, aggregated).
-* `phi_bound` — Progress+Generalization: Φ_HAGI (R91's potential
-  extended by R109's probe penalty) does not increase over the
+* `risk_bound` — безопасность: приращение защищённого риска
+  (кумулятивного забывания) за T циклов не превосходит суммы
+  бюджетов SafeQP по циклам и областям ε (R105, агрегировано).
+* `phi_bound` — прогресс+обобщение: Φ_HAGI (потенциал R91,
+  расширенный штрафом проб из R109) не растёт на горизонте.
   horizon.
-* `capability_growth` — Growth: the capability channel grows at
-  the certified geometric rate (R107's derived takeoff).
-* `budget_respected` — Budget: the account is EXACT
-  (`budget T = budget 0 − Σ spend`) and stays nonnegative.
-* `gen_floor` — Generalization floor: the scalarized probe
-  Qgen stays above the explicit floor
+* `capability_growth` — рост: канал способности растёт с
+  сертифицированной геометрической скоростью (выведенный взлёт R107).
+* `budget_respected` — бюджет: счёт ТОЧЕН
+  (`budget T = budget 0 − Σ spend`) и остаётся неотрицательным.
+* `gen_floor` — пол обобщения: скаляризованная проба
+  Qgen остаётся выше явного пола
   Q_target − (Φ_HAGI(0) − E_min)/ν.
 
-The sequence carriers: `risk` (protectedRisk), `phi` (Φ_HAGI),
-`cap` (capability channel), `budget`/`spend` (compute account),
-`genq` (Qgen), `epsReg` (per-cycle SafeQP budget sums), `alpha`
-(the certified growth rate), `Qfloor` (the explicit probe
-floor). -/
+Носители-последовательности: `risk` (protectedRisk), `phi` (Φ_HAGI),
+`cap` (канал способности), `budget`/`spend` (счёт вычислений),
+`genq` (Qgen), `epsReg` (суммы бюджетов SafeQP по циклам), `alpha`
+(сертифицированная скорость роста), `Qfloor` (явный пол
+пробы). -/
 
 structure CertifiedHAGIInvariant (T : ℕ)
     (risk phi cap budget spend genq epsReg : ℕ → ℝ)
     (alpha Qfloor : ℝ) : Prop where
-  /-- Safety: cumulative forgetting bounded by the per-domain
-  SafeQP budgets, telescoped over the horizon. -/
+  /-- Безопасность: кумулятивное забывание ограничено бюджетами SafeQP
+  по областям, телескопически по горизонту. -/
   risk_bound : risk T - risk 0 ≤ ∑ t ∈ Finset.range T, epsReg t
-  /-- Progress + generalization: Φ_HAGI nonincreasing. -/
+  /-- Прогресс + обобщение: Φ_HAGI не возрастает. -/
   phi_bound : phi T ≤ phi 0
-  /-- Growth: the derived sustained takeoff (R107). -/
+  /-- Рост: выведенный устойчивый взлёт (R107). -/
   capability_growth : cap 0 * (1 + alpha) ^ T ≤ cap T
-  /-- Budget: exact account and nonnegativity. -/
+  /-- Бюджет: точный счёт и неотрицательность. -/
   budget_respected :
     budget T = budget 0 - ∑ t ∈ Finset.range T, spend t ∧ 0 ≤ budget T
-  /-- Generalization floor: Qgen stays above Qfloor. -/
+  /-- Пол обобщения: Qgen остаётся выше Qfloor. -/
   gen_floor : Qfloor ≤ genq T
 
-/-! ## The one-cycle premise set (named for traceability) -/
+/-! ## Набор посылок одного цикла (именованы для трассируемости) -/
 
-/-- **The one-cycle premises of the capstone** — each conjunct
-is the EXACT hypothesis of the cited source theorem,
-instantiated at the pre-cycle state `S` and post-cycle state
+/-- **Посылки одного цикла для капстоуна** — каждый конъюнкт
+есть ТОЧНАЯ гипотеза цитируемой теоремы-источника,
+подставленная в состояние до цикла `S` и состояние после цикла
 `S'`:
 
-* conjuncts 1–13: `growth_cycle_potential` / `certificate_sound`
-  (R91, `Hagi/System/GrowthState`): the gap sign, the measured
-  stage laws (h_emp_grow, h_emp_merge, h_emp_smooth,
-  h_emp_dist, h_emp_lip), the SafeQP window (hL, heta, heta0,
-  hdescent) and the compress constants (hkappa, hs, hdn);
-* conjunct 14 (h_cycle): the FULL transition link (audit v8,
-  §2.3) — `S'` IS the composed cycle
-  `compress(joint(merge(grow S)))` as a WHOLE record equality
-  (all fields: params, energy, capability, experts, telemetry),
-  plus `S'.gen = S.gen`. This is definitional plumbing, not a
-  new assumption: the composite's fields are the measured stage
-  outputs by construction (R91). This closes the old
-  "right accounting, arbitrary capability/params" hole where
-  the 3-carrier link left `params` unbound (the joint step's
-  `params := params - eta • stepDir` was never reflected in
-  the witness trajectories);
-* conjunct 15: R109's `generalization_safe_step` probe
-  tolerance (h_emp_G, MEASURED telemetry ε_Q). -/
+* конъюнкты 1–13: `growth_cycle_potential` / `certificate_sound`
+  (R91, `Hagi/System/GrowthState`): знак зазора, измеренные
+  законы стадий (h_emp_grow, h_emp_merge, h_emp_smooth,
+  h_emp_dist, h_emp_lip), окно SafeQP (hL, heta, heta0,
+  hdescent) и константы сжатия (hkappa, hs, hdn);
+* конъюнкт 14 (h_cycle): связь ПОЛНОГО перехода (аудит v8,
+  §2.3) — `S'` ЕСТЬ составной цикл
+  `compress(joint(merge(grow S)))` как РАВЕНСТВО записи ЦЕЛИКОМ
+  (все поля: params, energy, capability, experts, telemetry),
+  плюс `S'.gen = S.gen`. Это определительная связка, а не новое
+  допущение: поля композиции по построению суть измеренные выходы
+  стадий (R91). Это закрывает старую дыру «верный учёт,
+  произвольные capability/params», где связь по трём носителям
+  оставляла `params` несвязанным (`params := params - eta • stepDir`
+  шага joint не отражалось в траекториях свидетеля);
+
+* конъюнкт 15: допуск пробы `generalization_safe_step` из R109
+  (h_emp_G, ИЗМЕРЕННАЯ телеметрия ε_Q). -/
 
 def CorePremises (S S' : GenState X) (epsQ : ℝ) (w : Fin 5 → ℝ) : Prop :=
   0 ≤ S.toGrowthState.gap
@@ -194,19 +194,19 @@ def CorePremises (S S' : GenState X) (epsQ : ℝ) (w : Fin 5 → ℝ) : Prop :=
   ∧ (∀ i, Qvec S'.gen i ≤ Qvec S.gen i + epsQ)
   ∧ (Qgen S.gen w - epsQ ≤ Qgen S'.gen w)
 
-/-! ## Level 1: the one-cycle composition (R91 + R109) -/
+/-! ## Уровень 1: композиция одного цикла (R91 + R109) -/
 
-/-- **MasterHAGICore** — ONE growth cycle, conditionally
-certified: under the R91 stage laws and the R109 gen tolerance
-(`CorePremises`), the cycle's Φ_HAGI decreases by the emitted
-certificate's decrease up to the honest error terms
-(λ·riskSpend + ν·ε_Q), and the compute account is EXACTLY the
-budget_account law (R91). Composition:
-`certificate_sound` (R91) supplies `generalization_safe_step`'s
-(R109) fit hypothesis (the real energy decrease dominates the
-certificate's decrease — NOT restated) and its risk hypothesis
-(the cycle's protectedRisk increment IS the declared riskSpend);
-`budget_account` (R91) supplies the budget conjunct. -/
+/-- **MasterHAGICore** — ОДИН цикл роста, сертифицированный условно:
+при законах стадий R91 и допуске обобщения R109
+(`CorePremises`) Φ_HAGI цикла убывает на убывание выданного
+сертификата с точностью до честных членов ошибки
+(λ·riskSpend + ν·ε_Q), а счёт вычислений РОВНО подчинён закону
+budget_account (R91). Композиция:
+`certificate_sound` (R91) даёт гипотезу подгонки для
+`generalization_safe_step` (R109) (реальное убывание энергии
+доминирует убывание сертификата — НЕ пересказывается) и её
+гипотезу риска (приращение protectedRisk цикла ЕСТЬ объявленный riskSpend);
+`budget_account` (R91) даёт бюджетный конъюнкт. -/
 
 @[deprecated Hagi.Unified.CertifiedLoop.certified_loop]
 theorem MasterHAGICore (S S' : GenState X) (lam nu Qtarget epsQ : ℝ)
@@ -265,24 +265,24 @@ theorem MasterHAGICore (S S' : GenState X) (lam nu Qtarget epsQ : ℝ)
   rw [hcB]
   exact budget_account S.toGrowthState
 
-/-! ## R116: the FULL-state binding of h_cycle -/
+/-! ## R116: связывание h_cycle на ПОЛНОМ состоянии -/
 
-/-- **The full-state cycle refinement** (R116, audit §6): the
-h_cycle conjunct of `CorePremises` binds only energy,
-protectedRisk and budget — an `S'` with the right accounting but
-arbitrary `capability`/`params`/`experts` satisfied it. The
-honest refinement is the FULL record equality: `S'` IS the
-composed cycle state (ALL fields), with the probe vector
-carried over unchanged. The runtime side (actual tensor/optimizer
-execution implying this equality) is not formalized; the equality is a premise here. -/
+/-- **Уточнение цикла на полном состоянии** (R116, аудит §6):
+конъюнкт h_cycle из `CorePremises` связывает только energy,
+protectedRisk и budget — ему удовлетворяло `S'` с верным учётом,
+но произвольными `capability`/`params`/`experts`. Честное уточнение —
+РАВЕНСТВО ПОЛНОЙ записи: `S'` ЕСТЬ состояние составного цикла
+(ВСЕ поля), вектор проб перенесён без изменений. Сторона рантайма
+(реальное исполнение тензоров/оптимизатора, влекущее это равенство)
+не формализована; равенство здесь — посылка. -/
 def FullCycleRefinement (S S' : GenState X) (epsG : ℝ) : Prop :=
   S'.toGrowthState = compress (joint (merge (grow S.toGrowthState)))
   ∧ ∀ i, |Qvec S'.gen i - Qvec S.gen i| ≤ epsG
 
-/-- The full-state equality implies the three field equalities
-of the old h_cycle conjunct (energy/protectedRisk/budget) —
-the refinement is strictly stronger, closing the
-"right accounting, arbitrary capability" hole. -/
+/-- Равенство полных состояний влечёт три равенства полей
+старого конъюнкта h_cycle (energy/protectedRisk/budget) —
+уточнение строго сильнее и закрывает дыру
+«верный учёт, произвольная способность». -/
 theorem full_cycle_field_eq {S S' : GenState X} {epsG : ℝ}
     (hfull : FullCycleRefinement S S' epsG) :
     S'.toGrowthState.energy
@@ -301,15 +301,15 @@ theorem full_cycle_field_eq {S S' : GenState X} {epsG : ℝ}
 `telescope_sub_sum` разрешаются в `Hagi.Foundations` через
 `open Hagi.Foundations` выше. -/
 
-/-! ## The generalization-floor extraction (real algebra) -/
+/-! ## Извлечение пола обобщения (вещественная алгебра) -/
 
-/-- **From a Φ_HAGI bound to an explicit probe floor**: with an
-active penalty weight ν > 0, an energy lower bound E_min and a
-nonnegative protected risk, a Φ_HAGI upper bound Phibar forces
-the scalarized probe above
-Q_target − (Phibar − E_min)/ν — the max(0,·) penalty can absorb
-at most (Phibar − E_min)/ν of the gap. This is where the
-invariant's `gen_floor` field comes from. -/
+/-- **От оценки Φ_HAGI к явному полу пробы**: при активном весе
+штрафа ν > 0, оценке энергии снизу E_min и неотрицательном
+защищённом риске оценка Φ_HAGI сверху Phibar вынуждает
+скаляризованную пробу быть выше
+Q_target − (Phibar − E_min)/ν — штраф max(0,·) может поглотить
+не более (Phibar − E_min)/ν зазора. Отсюда берётся поле `gen_floor`
+инварианта. -/
 
 theorem hagi_gen_floor (S : GenState X) (lam nu Qtarget Phibar Emin : ℝ)
     (w : Fin 5 → ℝ)
@@ -339,25 +339,25 @@ theorem hagi_gen_floor (S : GenState X) (lam nu Qtarget Phibar Emin : ℝ)
     exact hnu3
   linarith
 
-/-! ## Level 2: the horizon composition (the capstone) -/
+/-! ## Уровень 2: композиция горизонта (капстоун) -/
 
-/-- **MasterHAGI** — the conditional capstone: at horizon T,
-under (i) the per-cycle `CorePremises` (R91 stage laws + R109
-probe tolerance + the cycle link), (ii) the per-cycle SafeQP
-safety premises (R105: the derived window and per-domain
-descent bound, aggregated by R109's `safeqp_risk_bound_compose`
-via the per-domain risk decomposition h_sumdL), (iii) the
-per-cycle NET premise h_net (the certified stage decrease
-covers the λ-weighted risk spend and the ν-weighted probe
-slack), (iv) the budget solvency `h_budget0`, and (v) the R107
-production-dynamics premises (the capability channel C, G, D, ξ
-— honest: capability is OUTSIDE Φ in R91, so the renewal
-semantics live on their own sequences), the FULL five-component
-invariant `CertifiedHAGIInvariant` holds at T.
+/-- **MasterHAGI** — условный капстоун: на горизонте T при
+(i) `CorePremises` для каждого цикла (законы стадий R91 + допуск
+пробы R109 + связь цикла), (ii) посылках безопасности SafeQP
+по циклам (R105: выведенное окно и оценка спуска по областям,
+агрегированные через `safeqp_risk_bound_compose` из R109
+разложением риска по областям h_sumdL), (iii) посылке ЧИСТОГО
+эффекта цикла h_net (сертифицированное убывание стадии покрывает
+взвешенный на λ расход риска и взвешенный на ν зазор пробы),
+(iv) платёжеспособности бюджета `h_budget0` и (v) посылках
+динамики продукции R107 (каналы способности C, G, D, ξ —
+честно: способность ВНЕ Φ в R91, поэтому семантика обновления
+живёт на собственных последовательностях) выполнен ПОЛНЫЙ
+пятикомпонентный инвариант `CertifiedHAGIInvariant` в точке T.
 
-Conditional on the measured premises (see the module docstring's
-h_emp inventory); their derivation from the real runtime is not
-claimed. -/
+Условно на измеренных посылках (см. инвентарь h_emp в модульном
+комментарии); их вывод из реального рантайма
+не утверждается. -/
 
 @[deprecated Hagi.Unified.CertifiedLoop.certified_loop]
 theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
@@ -460,14 +460,14 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
       (c := fun t => ∑ i, eps t i) hrisk_step
   · linarith [h_budget0]
 
-/-! ## The wall-clock corollary (R110 composition) -/
+/-! ## Следствие для времени (композиция R110) -/
 
-/-- **The gate→multiplier bridge**: under the renewal semantics
-C_{t+1} = C_t + G_t with an indicator success sequence
-(s_t ≤ 1) and the cone gate α·C_t ≤ G_t on successes, the
-per-cycle multiplier law C_{t+1} ≥ C_t·(1+α)^{s_t} of R110's
-`wallclock_rate_from_cone` holds — the multiplier is (1+α) on
-successes (the gate) and neutral on failures. -/
+/-- **Мост гейт→множитель**: при семантике обновления
+C_{t+1} = C_t + G_t с индикаторной последовательностью успехов
+(s_t ≤ 1) и гейтом конуса α·C_t ≤ G_t на успехах закон
+множителя по циклам C_{t+1} ≥ C_t·(1+α)^{s_t} из R110
+`wallclock_rate_from_cone` выполнен — множитель равен (1+α) на
+успехах (гейт) и нейтрален на неудачах. -/
 
 theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
     (s : ℕ → ℕ)
@@ -483,19 +483,19 @@ theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
     have hg := hgate h1
     linarith [hd]
 
-/-- **MasterHAGI_wallclock** — the explicit exp form of the
-capability bound: under the R107 renewal semantics and the cone
-gate (supplied by `frontier_cone_invariant` under the cone
-premises — taken here in its output form, exactly as R110's
-`wallclock_rate_from_cone` frames it), with an indicator success
-sequence, the R95 success-count floor (hypothesis form:
-Σs_t ≥ p₀T − Δ; the w.p. ≥ 1−δ guarantee is R95's
-`success_count_lower_p0`, not reproved here) and CONSTANT
-per-cycle wall cost τ, the capability at wall time W = T·τ is
+/-- **MasterHAGI_wallclock** — явная экспоненциальная форма оценки
+способности: при семантике обновления R107 и гейте конуса
+(даваемом `frontier_cone_invariant` при посылках конуса — здесь
+взятом в выходной форме, ровно как формулирует R110 в
+`wallclock_rate_from_cone`), с индикаторной последовательностью
+успехов, оценкой снизу числа успехов из R95 (форма гипотезы:
+Σs_t ≥ p₀T − Δ; гарантия w.p. ≥ 1−δ — это R95
+`success_count_lower_p0`, здесь не перепроверяется) и ПОСТОЯННОЙ
+ценой цикла по времени τ способность в момент W = T·τ равна:
 
   C_T ≥ C₀·exp(k_eff·W − ln(1+α)·Δ), k_eff = p₀·ln(1+α)/τ.
 
-Composition: `gate_success_multiplier` (this module) feeds
+Композиция: `gate_success_multiplier` (этот модуль) питает
 `wallclock_rate_from_cone` (R110). -/
 
 theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : ℝ)
@@ -524,12 +524,12 @@ theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : 
       (hs1 t) (fun _ => le_trans (h_gate t) (h_gain_prod t))
   exact wallclock_rate_from_cone C s alpha tau p0 Delta hα htau hC0 hmul T hcount
 
-/-! ## The probability form (R95 composition) -/
+/-! ## Вероятностная форма (композиция R95) -/
 
-/-- **The multiplier→log bridge**: positivity plus the
-per-success multiplier law give the log-form bridge of R95's
-`log_growth`/`exp_growth_prob_form` with rate a := ln(1+α) and
-ZERO friction. -/
+/-- **Мост множитель→логарифм**: положительность и закон
+множителя на каждый успех дают мост в логарифмической форме для R95
+`log_growth`/`exp_growth_prob_form` со скоростью a := ln(1+α) и
+НУЛЕВЫМ трением. -/
 
 theorem log_bridge_from_multiplier (C : ℕ → ℝ) (s : ℕ → ℕ) (alpha : ℝ)
     (hα : 0 < alpha) (t : ℕ) (hCpos : 0 < C t)
@@ -556,20 +556,20 @@ theorem log_bridge_from_multiplier (C : ℕ → ℝ) (s : ℕ → ℕ) (alpha : 
     Real.log_le_log h2 hmul
   linarith
 
-/-- **MasterHAGI_probability** — the R95 composition form:
-on a probability space with independent [0,1]-valued success
-indicators `Sc` (means ≥ p₀ — the R95 h_emp_ hypotheses) and
-the per-ω multiplier law
-C_t·exp(ln(1+α)·Sc_t) ≤ C_{t+1} (the gate's continuous form:
-one unit of success buys the factor (1+α)), then with
-probability ≥ 1 − δ
+/-- **MasterHAGI_probability** — форма композиции R95:
+на вероятностном пространстве с независимыми индикаторами успеха
+`Sc` со значениями в [0,1] (средние ≥ p₀ — гипотезы h_emp_ из R95) и
+законом множителя для каждого ω
+C_t·exp(ln(1+α)·Sc_t) ≤ C_{t+1} (непрерывная форма гейта:
+единица успеха покупает множитель (1+α)) с вероятностью ≥ 1 − δ
+выполнено
 
   C_T ≥ C₀·exp(ln(1+α)·(p₀·T − Δ(T,δ))),
 
-Δ(T,δ) = √(2T·log(1/δ)) the explicit Hoeffding concentration
-price. This is `exp_growth_prob_form` (R95) applied with
-a := ln(1+α) and zero friction, fed by the log bridge below
-(positivity + `Real.log_mul`/`Real.exp_log` algebra). -/
+где Δ(T,δ) = √(2T·log(1/δ)) — явная цена концентрации Хёфдинга.
+Это `exp_growth_prob_form` (R95) с a := ln(1+α) и нулевым трением,
+питаемая логарифмическим мостом ниже
+(положительность + алгебра `Real.log_mul`/`Real.exp_log`). -/
 
 theorem MasterHAGI_probability {Om : Type*} [MeasurableSpace Om]
     {mu : MeasureTheory.Measure Om} [MeasureTheory.IsProbabilityMeasure mu]
@@ -616,10 +616,10 @@ theorem MasterHAGI_probability {Om : Type*} [MeasurableSpace Om]
 
 end MasterHAGI
 
-/-- **`CertifiedHAGIInvariant` is inhabited** (R337, audit v3
-Phase 6): constant channels (risk = 0, phi = 1, cap = 1,
+/-- **`CertifiedHAGIInvariant` населён** (R337, аудит v3,
+фаза 6): постоянные каналы (risk = 0, phi = 1, cap = 1,
 budget = 1, spend = 0, genq = 1, epsReg = 0, alpha = 0,
-Qfloor = 0) satisfy every conjunct at any horizon `T`. -/
+Qfloor = 0) удовлетворяют каждому конъюнкту на любом горизонте `T`. -/
 theorem certifiedHAGI_nonvacuous (T : ℕ) :
     CertifiedHAGIInvariant T
       (fun _ => 0) (fun _ => 1) (fun _ => 1) (fun _ => 1)
@@ -633,17 +633,17 @@ theorem certifiedHAGI_nonvacuous (T : ℕ) :
     · norm_num
   gen_floor := by norm_num
 
-/-- **`CertifiedHAGIInvariant` is inhabited NON-IDLE**
-(R359): every channel is live — capability grows
-compounds `c₀(1+α)^t` (α > 0), Φ decreases linearly
-`φ₀ − t·δ` (δ > 0), cumulative risk accrues `t·e` exactly
-within the per-domain regulatory budgets `e`, the budget
-pays strictly positive spends `s > 0` per step while staying
-nonnegative at the horizon (`B = T·s + 1`), and the
-generalization telemetry holds above its floor. The old
-constant witness (R337) documents minimal satisfiability;
-this one shows the contract is compatible with genuine
-growth, descent, and spending simultaneously. -/
+/-- **`CertifiedHAGIInvariant` населён НЕВЫРОЖДЕННО**
+(R359): каждый канал живой — способность растёт по закону
+`c₀(1+α)^t` (α > 0), Φ убывает линейно `φ₀ − t·δ` (δ > 0),
+кумулятивный риск точно накапливается `t·e` в рамках
+регуляторных бюджетов по областям `e`, бюджет платит строго
+положительные расходы `s > 0` за шаг, оставаясь неотрицательным
+на горизонте (`B = T·s + 1`), а телеметрия обобщения держится
+выше своего пола. Старый постоянный свидетель (R337)
+фиксирует минимальную выполнимость; этот показывает, что
+контракт совместим с подлинным ростом, спуском и
+расходованием одновременно. -/
 theorem certifiedHAGI_nonvacuous_strict (T : ℕ)
     (alpha c0 delta e s : ℝ)
     (halpha : 0 < alpha) (hc0 : 0 < c0) (hdelta : 0 < delta)

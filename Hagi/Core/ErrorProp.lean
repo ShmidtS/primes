@@ -10,49 +10,49 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# Telescopic error propagation of the sequential compression pass
+# Телескопическое распространение ошибки последовательного прохода сжатия
 
-The error of a sequential (telescopic) compression pass obeys the
-affine recursion `δ_{l+1} = J_l δ_l + r_l`, folded by `propagate`.
+Ошибка последовательного (телескопического) прохода сжатия подчиняется
+аффинной рекурсии `δ_{l+1} = J_l δ_l + r_l`, свёрнутой через `propagate`.
 
-* `propagate_bound` — if `‖J_l‖ ≤ α` and `‖r_l‖ ≤ ρ` for every
-  layer, then `‖δ_L‖ ≤ α^L ‖δ₀‖ + ρ Σ_{i<L} αⁱ`.
-* `propagate_bound_contractive` — at `α = 1` this degenerates to
-  the plain sum `‖δ_L‖ ≤ ‖δ₀‖ + L ρ`.
-* `propagate_sq_bound` — under a quadratic `α`-contraction
-  hypothesis on each `J_l` and orthogonality of each fresh
-  residual, the squared error satisfies
-  `‖δ_L‖² ≤ α^(2L) ‖δ₀‖² + Σ_l w_l ρ_l²` with the layer weights
-  `w_l = Π_{k>l} α_k²` given by `weightedResidual`.
-* `propagate_sub` — the affine difference identity: the residuals
-  cancel between two passes, leaving the linear fold `propagateLin`.
-* `propagateLin_norm_le` — the linear fold contracts by
-  `cascadeGain L = ∏ ‖J_l‖` (per-layer product, sharper than a
-  uniform `α ^ L`); `cascadeGain_le_one` collapses it for
-  non-expansive stacks.
+* `propagate_bound` — если `‖J_l‖ ≤ α` и `‖r_l‖ ≤ ρ` для каждого
+  слоя, то `‖δ_L‖ ≤ α^L ‖δ₀‖ + ρ Σ_{i<L} αⁱ`.
+* `propagate_bound_contractive` — при `α = 1` это вырождается в
+  простую сумму `‖δ_L‖ ≤ ‖δ₀‖ + L ρ`.
+* `propagate_sq_bound` — при гипотезе квадратичной `α`-контракции каждого
+  `J_l` и ортогональности каждого нового
+  остатка квадрат ошибки удовлетворяет
+  `‖δ_L‖² ≤ α^(2L) ‖δ₀‖² + Σ_l w_l ρ_l²` с весами слоёв
+  `w_l = Π_{k>l} α_k²`, заданными `weightedResidual`.
+* `propagate_sub` — тождество аффинной разности: остатки
+  двух проходов сокращаются, оставляя линейную свёртку `propagateLin`.
+* `propagateLin_norm_le` — линейная свёртка сжимается на
+  `cascadeGain L = ∏ ‖J_l‖` (произведение по слоям, точнее, чем
+  равномерное `α ^ L`); `cascadeGain_le_one` схлопывает его для
+  нерасширяющих стеков.
 -/
 
 namespace Hagi.Core
 
 open scoped Matrix Matrix.Norms.Operator
 
-/-- One step of the telescopic recursion `δ_{l+1} = J_l δ_l + r_l`,
-folded over the whole layer list: `propagate L δ₀` is the error vector
-after running the sequential compression pass `L` starting from `δ₀`. -/
+/-- Один шаг телескопической рекурсии `δ_{l+1} = J_l δ_l + r_l`,
+свёрнутый по всему списку слоёв: `propagate L δ₀` — вектор ошибки
+после выполнения прохода `L` последовательного сжатия, стартуя от `δ₀`. -/
 def propagate {n : Type*} [Fintype n] [DecidableEq n]
     (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ) : n → ℝ :=
   L.foldl (fun δ p => p.1 *ᵥ δ + p.2) δ₀
 
-/-- The pass over `p :: L` starting from `δ₀` is the pass over `L`
-starting from one affine step `J_p δ₀ + r_p`: this is the telescoping
-principle itself. -/
+/-- Проход по `p :: L` от `δ₀` — это проход по `L`
+от одного аффинного шага `J_p δ₀ + r_p`: в этом и состоит сам принцип
+телескопирования. -/
 theorem propagate_cons {n : Type*} [Fintype n] [DecidableEq n]
     (p : Matrix n n ℝ × (n → ℝ)) (L : List (Matrix n n ℝ × (n → ℝ)))
     (δ₀ : n → ℝ) :
     propagate (p :: L) δ₀ = propagate L (p.1 *ᵥ δ₀ + p.2) := rfl
 
-/-- If `‖p.1‖ ≤ α` (operator norm) and `‖p.2‖ ≤ ρ` for every layer
-`p` of `L`, then `‖propagate L δ₀‖ ≤ α ^ L.length * ‖δ₀‖ +
+/-- Если `‖p.1‖ ≤ α` (операторная норма) и `‖p.2‖ ≤ ρ` для каждого слоя
+`p` из `L`, то `‖propagate L δ₀‖ ≤ α ^ L.length * ‖δ₀‖ +
 (∑ i ∈ Finset.range L.length, α ^ i) * ρ`. -/
 theorem propagate_bound {n : Type*} [Fintype n] [DecidableEq n] (α ρ : ℝ)
     (hα : 0 ≤ α) (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ)
@@ -80,7 +80,7 @@ theorem propagate_bound {n : Type*} [Fintype n] [DecidableEq n] (α ρ : ℝ)
     rw [Finset.sum_range_succ, pow_succ]
     exact le_of_eq (by ring)
 
-/-- If `‖p.1‖ ≤ 1` and `‖p.2‖ ≤ ρ` for every layer, then
+/-- Если `‖p.1‖ ≤ 1` и `‖p.2‖ ≤ ρ` для каждого слоя, то
 `‖propagate L δ₀‖ ≤ ‖δ₀‖ + L.length * ρ`. -/
 theorem propagate_bound_contractive {n : Type*} [Fintype n] [DecidableEq n]
     (ρ : ℝ) (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ)
@@ -92,25 +92,25 @@ theorem propagate_bound_contractive {n : Type*} [Fintype n] [DecidableEq n]
     rw [one_pow, h2, one_mul] at h
     exact h
 
-/-! ## Second-moment (weighted) accumulation and the bit budget -/
+/-! ## Накопление второго момента (взвешенное) и бюджет бит -/
 
 section SecondMoment
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The weighted squared-residual budget of a compression pass:
-the fresh squared residual of each layer damped by the squared
-contractions `α²` of all later layers,
+/-- Взвешенный бюджет квадратичных остатков прохода сжатия:
+новый квадратичный остаток каждого слоя, умноженный на квадраты
+контракций `α²` всех более поздних слоёв:
 `weightedResidual α (p :: L) = α ^ (2 * L.length) * (p.2 ⬝ᵥ p.2) +
 weightedResidual α L`. -/
 def weightedResidual (α : ℝ) : List (Matrix n n ℝ × (n → ℝ)) → ℝ
   | [] => 0
   | p :: L => α ^ (2 * L.length) * (p.2 ⬝ᵥ p.2) + weightedResidual α L
 
-/-- If every layer's Jacobian is a quadratic `α`-contraction
-(`(J *ᵥ δ) ⬝ᵥ (J *ᵥ δ) ≤ α ^ 2 * (δ ⬝ᵥ δ)`) and every fresh residual
-is orthogonal to the propagated error, then the squared error
-satisfies `(propagate L δ₀) ⬝ᵥ (propagate L δ₀) ≤ α ^ (2 * L.length) *
+/-- Если якобиан каждого слоя — квадратичная `α`-контракция
+(`(J *ᵥ δ) ⬝ᵥ (J *ᵥ δ) ≤ α ^ 2 * (δ ⬝ᵥ δ)`), и каждый новый остаток
+ортогонален распространяемой ошибке, то квадрат ошибки
+удовлетворяет `(propagate L δ₀) ⬝ᵥ (propagate L δ₀) ≤ α ^ (2 * L.length) *
 (δ₀ ⬝ᵥ δ₀) + weightedResidual α L`. -/
 theorem propagate_sq_bound (α : ℝ) (hα : 0 ≤ α)
     (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ)
@@ -159,27 +159,27 @@ theorem propagate_sq_bound (α : ℝ) (hα : 0 ≤ α)
 
 end SecondMoment
 
-/-! ## Linear cascade machinery: the leak of a projected adapter
+/-! ## Механизм линейной каскадности: утечка проецируемого адаптера
 
-The difference of two passes over the SAME stack cancels the
-per-layer residuals (they appear in both evaluations), so the
-perturbation (`leak`) obeys a purely linear recursion governed by
-the product of the per-layer operator norms (consumed by
+Разность двух проходов по ОДНОМУ И ТОМУ ЖЕ стеку сокращает
+остатки отдельных слоёв (они входят в обе оценки), поэтому
+возмущение (`leak`) подчиняется чисто линейной рекурсии,
+управляемой произведением операторных норм по слоям (используется в
 `Hagi.Architecture.CascadeLeak`). -/
 
 section LinearCascade
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The pure linear part of the telescopic pass: the fold
-`δ ↦ p.1 *ᵥ δ` over the stack, without the per-layer residuals. -/
+/-- Чисто линейная часть телескопического прохода: свёртка
+`δ ↦ p.1 *ᵥ δ` по стеку, без остатков по слоям. -/
 def propagateLin
     (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ) : n → ℝ :=
   L.foldl (fun δ p => p.1 *ᵥ δ) δ₀
 
-/-- The affine difference identity: the residuals of the two passes
-cancel BETWEEN the evaluations, and the difference is exactly the
-linear fold of the input difference. -/
+/-- Тождество аффинной разности: остатки двух проходов
+сокращаются МЕЖДУ оценками, и разность — в точности линейная
+свёртка разности входов. -/
 theorem propagate_sub
     (L : List (Matrix n n ℝ × (n → ℝ))) (a b : n → ℝ) :
     propagate L a - propagate L b = propagateLin L (a - b) := by
@@ -197,7 +197,7 @@ theorem propagate_sub
     rw [hstep]
     rfl
 
-/-- The linear fold is exactly homogeneous in the entering vector. -/
+/-- Линейная свёртка в точности однородна по входному вектору. -/
 theorem propagateLin_smul
     (L : List (Matrix n n ℝ × (n → ℝ))) (w : ℝ) (δ₀ : n → ℝ) :
     propagateLin L (w • δ₀) = w • propagateLin L δ₀ := by
@@ -210,14 +210,14 @@ theorem propagateLin_smul
     show propagateLin L (p.1 *ᵥ (w • δ₀)) = w • propagateLin L (p.1 *ᵥ δ₀)
     rw [hstep, ih]
 
-/-- The stack gain: the product of the per-layer operator norms.
-This is the honest `L_stack = ∏ L_m` of the cascade leak bound
-(sharper than the uniform `α ^ L.length` of `propagate_bound`). -/
+/-- Усиление стека: произведение операторных норм по слоям.
+Это честный `L_stack = ∏ L_m` оценки утечки каскада
+(точнее, чем равномерное `α ^ L.length` из `propagate_bound`). -/
 noncomputable def cascadeGain
     (L : List (Matrix n n ℝ × (n → ℝ))) : ℝ :=
   (L.map fun p => ‖p.1‖).prod
 
-/-- The linear fold contracts by the stack gain:
+/-- Линейная свёртка сжимается на усиление стека:
 `‖propagateLin L δ₀‖ ≤ cascadeGain L * ‖δ₀‖`. -/
 theorem propagateLin_norm_le
     (L : List (Matrix n n ℝ × (n → ℝ))) (δ₀ : n → ℝ) :
@@ -241,9 +241,9 @@ theorem propagateLin_norm_le
           mul_le_mul_of_nonneg_left key hprod
       _ = ‖p.1‖ * cascadeGain L * ‖δ₀‖ := by ring
 
-/-- If every layer is non-expansive (`‖p.1‖ ≤ 1`, the hypothesis
-shape of `propagate_bound_contractive`), the stack gain is at most
-one. -/
+/-- Если каждый слой нерасширяющий (`‖p.1‖ ≤ 1`, форма гипотезы
+из `propagate_bound_contractive`), усиление стека не превосходит
+единицы. -/
 theorem cascadeGain_le_one
     (L : List (Matrix n n ℝ × (n → ℝ))) (hα : ∀ p ∈ L, ‖p.1‖ ≤ 1) :
     cascadeGain L ≤ 1 := by

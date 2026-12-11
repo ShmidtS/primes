@@ -12,11 +12,11 @@ import Hagi.Contracts.BatchCETrajectory.Direction
 import Hagi.Contracts.BatchCETrajectory.FixedBatch
 
 /-!
-# BatchCETrajectory — import aggregator
+# BatchCETrajectory — агрегатор импорта
 
-Re-exports the split submodules `Core` / `Direction` / `FixedBatch`
-(repeated common-direction batch CE transitions) under the historical
-`Hagi.Contracts.BatchCETrajectory` namespace. No new declarations.
+Повторно экспортирует разбитые подмодули `Core` / `Direction` / `FixedBatch`
+(переходы батчевого CE с общим повторяющимся направлением) под историческим
+пространством имён `Hagi.Contracts.BatchCETrajectory`. Новых объявлений нет.
 -/
 
 namespace Hagi.Contracts.BatchCETrajectory

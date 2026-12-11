@@ -4,19 +4,19 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Model.CEJointScale
 
 /-!
-# Zero-certificate shortcut with exact coupled fallback
+# Быстрый путь с нулевым сертификатом и точным связанным обходом
 
-A supplied complete scale assignment is used when its coupled penalty is zero;
-otherwise the complete coupled minimizer of `CEJointScale` is retained.  Thus both branches
-minimize the same declared coupled bound over every complete assignment.  Only
-the zero branch is a one-candidate logical probe; the fallback still performs
-the full exponential finite selection.
+Предоставленное полное назначение масштабов используется, когда его связанный штраф
+равен нулю; иначе сохраняется полный связанный минимизатор `CEJointScale`. Таким
+образом, обе ветки минимизируют одну и ту же объявленную связанную оценку по всем
+полным назначениям. Только ветка с нулём — логическая проверка одного кандидата;
+обход по-прежнему выполняет полный экспоненциальный конечный перебор.
 
-The results concern logical scores, exact raw/joint equalities and conditional
-actual CE descent.  They do not assert native execution speed, an actual CE
-minimum, ordering of different successors, generalization, physical memory
-savings, or support for arbitrary-dimensional padding.  The proof and codec
-patterns adapt `CEJointScale`; strict raw descent comes from `CEDescent`.
+Результаты касаются логических скоров, точных равенств raw/joint и условного
+фактического спуска CE. Они не утверждают скорость нативного исполнения,
+фактический минимум CE, упорядочение разных преемников, обобщающую способность,
+экономию физической памяти или поддержку дополнения произвольной размерности.
+Шаблоны доказательства и кодека взяты из `CEJointScale`; строгий спуск raw — из `CEDescent`.
 -/
 
 set_option relaxedAutoImplicit false
@@ -30,8 +30,8 @@ open Hagi.Model
 open Hagi.Model.CEGroupedScale
 open Hagi.Model.CEJointScale
 
-/-- Use a zero-certificate complete candidate, or the exact full coupled
-minimizer when its certificate is nonzero. -/
+/-- Использовать полного кандидата с нулевым сертификатом или точный полный
+связанный минимизатор, когда его сертификат ненулевой. -/
 noncomputable def shortcutScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -40,7 +40,7 @@ noncomputable def shortcutScales {G : ℕ} {V : Type} [Fintype V]
   classical
   exact if coupledPenalty e X w fast = 0 then fast else selectedCoupledScales e X w
 
-/-- A zero fast candidate is returned unchanged. -/
+/-- Быстрый кандидат с нулём возвращается без изменений. -/
 theorem shortcutScales_eq_fast_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -49,7 +49,7 @@ theorem shortcutScales_eq_fast_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
   unfold shortcutScales
   rw [ite_eq_left h]
 
-/-- A nonzero fast candidate selects the faithful full coupled fallback. -/
+/-- Ненулевой быстрый кандидат выбирает точный полный связанный обход. -/
 theorem shortcutScales_eq_selectedCoupled_of_coupledPenalty_ne_zero {G : ℕ}
     {V : Type} [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -59,7 +59,7 @@ theorem shortcutScales_eq_selectedCoupled_of_coupledPenalty_ne_zero {G : ℕ}
   unfold shortcutScales
   rw [ite_eq_right h]
 
-/-- Every represented level of the shortcut assignment is positive. -/
+/-- Каждый представленный уровень назначения быстрого пути положителен. -/
 theorem shortcutScales_level_pos {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -67,9 +67,9 @@ theorem shortcutScales_level_pos {G : ℕ} {V : Type} [Fintype V]
     0 < Hagi.Runtime.dyadicLevel (shortcutScales e X w fast g) :=
   Hagi.Runtime.dyadicLevel_pos _
 
-/-- The shortcut minimizes the exact declared coupled bound over every complete
-alternative: zero and nonnegativity suffice in the fast branch; otherwise the
-full coupled minimum applies. -/
+/-- Быстрый путь минимизирует точно объявленную связанную оценку по всем
+полным альтернативам: в быстрой ветке достаточно нуля и неотрицательности;
+иначе применяется полный связанный минимум. -/
 theorem shortcutScales_score_le {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -82,8 +82,8 @@ theorem shortcutScales_score_le {G : ℕ} {V : Type} [Fintype V]
   · rw [shortcutScales_eq_selectedCoupled_of_coupledPenalty_ne_zero e X w fast h]
     exact selectedCoupledScales_score_le e X w alternative
 
-/-- The shortcut score equals the full coupled minimum, without identifying
-the selected assignments or their actual CE values. -/
+/-- Скор быстрого пути равен полному связанному минимуму, без отождествления
+выбранных назначений или их фактических значений CE. -/
 theorem shortcutScales_score_eq_selectedCoupled {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -94,8 +94,8 @@ theorem shortcutScales_score_eq_selectedCoupled {G : ℕ} {V : Type} [Fintype V]
   · exact shortcutScales_score_le e X w fast (selectedCoupledScales e X w)
   · exact selectedCoupledScales_score_le e X w (shortcutScales e X w fast)
 
-/-- The shortcut score retains the `CEJointScale` comparison with the selected separable
-score; this is not an ordering of actual cross-entropy values. -/
+/-- Скор быстрого пути сохраняет сравнение `CEJointScale` с выбранным
+разделимым скором; это не упорядочение фактических значений кросс-энтропии. -/
 theorem shortcutScales_le_selectedGroupScales_total {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -105,8 +105,8 @@ theorem shortcutScales_le_selectedGroupScales_total {G : ℕ} {V : Type}
   rw [shortcutScales_score_eq_selectedCoupled]
   exact selectedCoupledScales_le_selectedGroupScales_total e X w
 
-/-- Actual joint CE after the shortcut is bounded by raw CE plus its exact
-coupled certificate. -/
+/-- Фактическая совместная CE после быстрого пути ограничена raw CE плюс её
+точный связанный сертификат. -/
 theorem ceOneHot_joint_shortcut_le_coupledPenalty {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -118,9 +118,9 @@ theorem ceOneHot_joint_shortcut_le_coupledPenalty {G : ℕ} {V : Type} [Fintype 
         coupledPenalty e X w (shortcutScales e X w fast) :=
   ceOneHot_joint_le_coupledPenalty e X t w (shortcutScales e X w fast)
 
-/-- A zero supplied candidate makes every joint shortcut logit equal to its
-raw logit; the separable-to-observed implication stays inside the
-`CEJointScale` lemma. -/
+/-- Предоставленный кандидат с нулём делает каждый совместный логит быстрого
+пути равным его raw логиту; импликация от разделимого к наблюдаемому остаётся
+внутри леммы `CEJointScale`. -/
 theorem ceLogits_joint_shortcut_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -131,7 +131,7 @@ theorem ceLogits_joint_shortcut_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type
   rw [shortcutScales_eq_fast_of_coupledPenalty_eq_zero e X w fast h]
   exact ceLogits_joint_eq_of_coupledPenalty_eq_zero e X w fast h v
 
-/-- A zero supplied candidate gives exact equality of actual joint and raw CE. -/
+/-- Кандидат с нулём даёт точное равенство фактической совместной CE и raw CE. -/
 theorem ceOneHot_joint_shortcut_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type}
     [Fintype V] [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (t : V)
@@ -144,9 +144,9 @@ theorem ceOneHot_joint_shortcut_eq_of_coupledPenalty_eq_zero {G : ℕ} {V : Type
   rw [shortcutScales_eq_fast_of_coupledPenalty_eq_zero e X w fast h]
   exact ceOneHot_joint_eq_of_coupledPenalty_eq_zero e X t w fast h
 
-/-- A zero candidate at the actual raw safe successor inherits the
-`CEDescent` strict actual CE descent directly, with no separate eligibility
-premise. -/
+/-- Кандидат с нулём на фактическом безопасном raw преемнике напрямую наследует
+строгий фактический спуск CE из `CEDescent`, без отдельной посылки
+допустимости. -/
 theorem shortcutScales_strict_descent_of_coupledPenalty_eq_zero {G : ℕ}
     {V : Type} [Fintype V] [Nonempty V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G))
@@ -165,8 +165,8 @@ theorem shortcutScales_strict_descent_of_coupledPenalty_eq_zero {G : ℕ}
     (ceNextParameters X θ t (safeStepSize X θ t))) < _ at hsafe
   exact hsafe
 
-/-- With an explicit coupled-eligible assignment, either the zero fast branch
-or the faithful selected fallback gives strict actual CE descent. -/
+/-- При явно связанно-допустимом назначении либо нулевая быстрая ветка,
+либо точный выбранный обход даёт строгий фактический спуск CE. -/
 theorem shortcutScales_strict_descent_of_exists {G : ℕ} {V : Type} [Fintype V]
     [Nonempty V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (θ : EuclideanSpace ℝ (Fin (5 * G)))
@@ -186,8 +186,8 @@ theorem shortcutScales_strict_descent_of_exists {G : ℕ} {V : Type} [Fintype V]
       (ceNextParameters X θ t (safeStepSize X θ t)) fast hfast]
     exact selectedCoupledScales_strict_descent_of_exists e X θ t hr h
 
-/-- The actual payload carries the shortcut level and the raw five-cell word
-encoded at that same level, including in the zero fast branch. -/
+/-- Фактическая полезная нагрузка несёт уровень быстрого пути и raw слово из
+пяти ячеек, закодированное на том же уровне, включая нулевую быструю ветку. -/
 noncomputable def packedShortcutScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -197,8 +197,8 @@ noncomputable def packedShortcutScales {G : ℕ} {V : Type} [Fintype V]
       (Hagi.Runtime.dyadicLevel (shortcutScales e X w fast g))
       (blockWeights e w g i))
 
-/-- Decoding the actual shortcut payload returns exactly its quantized block;
-malformed external inputs remain outside this encoder round-trip theorem. -/
+/-- Декодирование фактической нагрузки быстрого пути возвращает ровно её
+квантованный блок; некорректные внешние входы — вне этой теоремы о кодеке. -/
 theorem decodeStep_packedShortcutScales {G : ℕ} {V : Type} [Fintype V]
     (e : (Fin G × Fin 5) ≃ Fin (5 * G)) (X : Matrix V (Fin (5 * G)) ℝ)
     (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -212,8 +212,8 @@ theorem decodeStep_packedShortcutScales {G : ℕ} {V : Type} [Fintype V]
   ext i
   exact Hagi.Runtime.ternaryValueDecode_encode _ _
 
-/-- Each decoded block coordinate agrees with the joint shortcut parameter at
-the coordinate supplied by the explicit equivalence. -/
+/-- Каждая координата декодированного блока совпадает с параметром совместного
+быстрого пути в координате, заданной явной эквивалентностью. -/
 theorem jointParameters_shortcut_eq_quantizedBlock {G : ℕ} {V : Type}
     [Fintype V] (e : (Fin G × Fin 5) ≃ Fin (5 * G))
     (X : Matrix V (Fin (5 * G)) ℝ) (w : EuclideanSpace ℝ (Fin (5 * G)))
@@ -223,8 +223,8 @@ theorem jointParameters_shortcut_eq_quantizedBlock {G : ℕ} {V : Type}
   rw [jointParameters_own]
   rfl
 
-/-- On the one-block witness the explicit known-sample candidate takes the zero
-branch, so the shortcut is exactly that supplied constant assignment. -/
+/-- На свидетеле из одного блока явный кандидат по известной выборке идёт в нулевую
+ветку, так что быстрый путь — в точности это предоставленное назначение. -/
 theorem ceQuantWitness_shortcutScales_eq_knownSample :
     shortcutScales (canonicalBlockEquiv 1) CEQuantized.ceQuantWitnessFeatures
       CEPackedStep.rawSuccessor (fun _ : Fin 1 => Hagi.Runtime.knownSampleScale) =
@@ -232,7 +232,7 @@ theorem ceQuantWitness_shortcutScales_eq_knownSample :
   exact shortcutScales_eq_fast_of_coupledPenalty_eq_zero _ _ _ _
     ceQuantWitness_knownSample_coupledPenalty
 
-/-- The explicit one-block shortcut joint vector is the actual raw successor. -/
+/-- Явный совместный вектор быстрого пути на одном блоке — фактический raw преемник. -/
 theorem ceQuantWitness_jointParameters_shortcut :
     jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
       (shortcutScales (canonicalBlockEquiv 1) CEQuantized.ceQuantWitnessFeatures
@@ -242,8 +242,8 @@ theorem ceQuantWitness_jointParameters_shortcut :
   rw [ceQuantWitness_shortcutScales_eq_knownSample]
   exact ceQuantWitness_jointParameters_knownSample
 
-/-- The generic zero fast-path theorem gives actual strict CE descent for the
-explicit one-block shortcut, below the zero-parameter CE. -/
+/-- Общая теорема о нулевом быстром пути даёт фактический строгий спуск CE
+для явного быстрого пути на одном блоке, ниже CE при нулевом параметре. -/
 theorem ceQuantWitness_shortcutScales_strict_descent :
     Hagi.ceOneHot 0 (ceLogits CEQuantized.ceQuantWitnessFeatures
       (jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
@@ -258,8 +258,8 @@ theorem ceQuantWitness_shortcutScales_strict_descent :
     norm_num
   · exact ceQuantWitness_knownSample_coupledPenalty
 
-/-- On one block the complete explicit-shortcut vector equals the block encoded
-by its own shortcut payload. -/
+/-- На одном блоке полный вектор явного быстрого пути равен блоку,
+закодированному его собственной полезной нагрузкой быстрого пути. -/
 theorem ceQuantWitness_joint_shortcut_eq_quantizedBlock (g : Fin 1) :
     jointParameters (canonicalBlockEquiv 1) CEPackedStep.rawSuccessor
       (shortcutScales (canonicalBlockEquiv 1) CEQuantized.ceQuantWitnessFeatures
@@ -277,8 +277,8 @@ theorem ceQuantWitness_joint_shortcut_eq_quantizedBlock (g : Fin 1) :
   subst h
   rw [jointParameters_shortcut_eq_quantizedBlock, canonicalBlockEquiv_one_apply]
 
-/-- The actual explicit-shortcut packed payload has a decoded parameter vector
-with strict actual CE descent on the one-block witness. -/
+/-- Фактическая упакованная нагрузка явного быстрого пути имеет декодированный вектор
+параметров со строгим фактическим спуском CE на свидетеле из одного блока. -/
 theorem ceQuantWitness_decoded_packedShortcutScales_strict_descent :
     ∃ decoded_w : EuclideanSpace ℝ (Fin 5),
       CEPackedStep.decodeStep

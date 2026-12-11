@@ -8,33 +8,33 @@ import Hagi.Architecture.AlignedMerge
 set_option linter.style.header false
 
 /-!
-# Isotropic-Frobenius cascade sensitivities
+# Чувствительности изотропно-фробениусовой каскада
 
-Worst-case spectral products `∏ ‖J_k‖` over-estimate early layers
-and starve later ones; the isotropic-Frobenius calibration
-`‖J‖_F²/d · ‖h‖²` is the alternative. Provable slice over the
-linear-cascade carrier (`Hagi.Core.propagateLin`):
+Худшие спектральные произведения `∏ ‖J_k‖` переоценивают ранние слои
+и оставляют поздние без бюджета; альтернатива — изотропно-фробениусова
+калибровка `‖J‖_F²/d · ‖h‖²`. Доказуемый срез на линейном
+носителе каскада (`Hagi.Core.propagateLin`):
 
-* `isoFrobEnergy J = frobSq J / d` — the per-dimension Frobenius
-  energy.
-* `columnEnergy_basis` — the math core: the total column energy
-  over the standard orthonormal basis EQUALS the Frobenius energy
-  (the exact algebraic surrogate of the isotropic expected gain
-  `E[‖Jx‖²] = ‖J‖_F²/d`; no probability needed — the basis
-  average is the isotropic average).
-* `isoFrobEnergy_eq_basis_avg` — per-dimension reading.
-* `isoFrobEnergy_le_opNorm_sq` — the isotropic average
-  UNDER-estimates the worst-case linfty-operator gain charged by
-  `cascadeGain`: `frobSq J / d ≤ ‖J‖²` (the spectral product
-  over-estimates; the reverse `frobSq ≥ d‖J‖²` is false for the
+* `isoFrobEnergy J = frobSq J / d` — фробениусова энергия на
+    одно измерение.
+* `columnEnergy_basis` — математическое ядро: полная энергия столбцов
+    по стандартному ортонормальному базису РАВНА фробениусовой энергии
+    (точная алгебраическая замена изотропного ожидаемого выигрыша
+    `E[‖Jx‖²] = ‖J‖_F²/d`; вероятность не нужна — среднее по базису
+    есть изотропное среднее).
+* `isoFrobEnergy_eq_basis_avg` — прочтение на одно измерение.
+* `isoFrobEnergy_le_opNorm_sq` — изотропное среднее НЕДОоценивает
+    худший выигрыш linfty-оператора, списываемый `cascadeGain`:
+    `frobSq J / d ≤ ‖J‖²` (спектральное произведение переоценивает;
+    обратное `frobSq ≥ d‖J‖²` ложно для linfty-нормы оператора).
   linfty operator norm).
-* `propagateLin_frobEnergy_le` — the cascade energy bound
-  `‖propagateLin S δ‖₂² ≤ (∏ frobSq J_l) ‖δ‖₂²` (per-layer
-  `frobSubord` + induction).
-* `cascadeFrobEnergy_eq` + `propagateLin_isoEnergy_le` — the
-  iso-normalized form `≤ d^|S| · ∏(frobSq_l/d) · ‖δ‖²`.
-* `isoCascadeEnergy_le_cascadeGain_sq` — the F7 comparison: the
-  iso cascade energy never exceeds `cascadeGain S²`.
+* `propagateLin_frobEnergy_le` — оценка энергии каскада
+    `‖propagateLin S δ‖₂² ≤ (∏ frobSq J_l) ‖δ‖₂²` (подчинение
+    `frobSubord` на слой + индукция).
+* `cascadeFrobEnergy_eq` + `propagateLin_isoEnergy_le` —
+    изо-нормированная форма `≤ d^|S| · ∏(frobSq_l/d) · ‖δ‖²`.
+* `isoCascadeEnergy_le_cascadeGain_sq` — сравнение F7: изотропная
+    энергия каскада никогда не превосходит `cascadeGain S²`.
 -/
 
 open scoped Matrix Matrix.Norms.Operator NNReal
@@ -46,18 +46,18 @@ section IsoFrob
 
 variable {d : ℕ}
 
-/-- Per-dimension Frobenius energy. -/
+/-- Энергия Фробениуса на одно измерение. -/
 noncomputable def isoFrobEnergy (J : Matrix (Fin d) (Fin d) ℝ) : ℝ :=
   Hagi.Core.frobSq J / d
 
-/-- frobSq nonneg helper. -/
+/-- Вспомогательная лемма о неотрицательности frobSq. -/
 theorem frobSq_nonneg' (J : Matrix (Fin d) (Fin d) ℝ) : 0 ≤ Hagi.Core.frobSq J := by
   unfold Hagi.Core.frobSq
   exact Finset.sum_nonneg (fun _ _ => by positivity)
 
-/-- The total column energy over the standard orthonormal basis equals
-the Frobenius energy — the algebraic surrogate of the isotropic
-expected gain. -/
+/-- Полная энергия столбцов по стандартному ортонормированному базису равна
+энергии Фробениуса — алгебраическому суррогату изотропного
+ожидаемого выигрыша. -/
 theorem columnEnergy_basis (J : Matrix (Fin d) (Fin d) ℝ) :
     ∑ i : Fin d, ∑ j : Fin d, (J *ᵥ Pi.single i (1:ℝ)) j ^ 2
       = Hagi.Core.frobSq J := by
@@ -72,15 +72,15 @@ theorem columnEnergy_basis (J : Matrix (Fin d) (Fin d) ℝ) :
       Finset.sum_ite_eq']
   rw [hcol]
 
-/-- Per-dimension reading: isoFrobEnergy = basis average of the
-squared column gains. -/
+/-- Интерпретация на одно измерение: isoFrobEnergy = среднее по базису
+квадратов выигрышей по столбцам. -/
 theorem isoFrobEnergy_eq_basis_avg (J : Matrix (Fin d) (Fin d) ℝ) :
     isoFrobEnergy J
       = (∑ i : Fin d, ∑ j : Fin d, (J *ᵥ Pi.single i (1:ℝ)) j ^ 2)
           / (d : ℝ) := by
   rw [columnEnergy_basis, isoFrobEnergy]
 
-/-- Row square sum at most the squared row ℓ1. -/
+/-- Сумма квадратов строки не превосходит квадрата ℓ1-нормы строки. -/
 theorem row_sq_sum_le_rowL1_sq (J : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
     (∑ j : Fin d, (J i j) ^ 2) ≤ (∑ j : Fin d, |J i j|) ^ 2 := by
   have h := Finset.sum_sq_le_sq_sum_of_nonneg
@@ -88,7 +88,7 @@ theorem row_sq_sum_le_rowL1_sq (J : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
     (fun j _ => abs_nonneg _)
   simpa using h
 
-/-- Row ℓ1 ≤ the linfty operator norm (closed form
+/-- ℓ1-норма строки ≤ операторная норма linfty (замкнутая форма
 `Matrix.linfty_opNorm_def`). -/
 theorem rowL1_le_opNorm (J : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
     ∑ j : Fin d, |J i j| ≤ ‖J‖ := by
@@ -108,10 +108,10 @@ theorem rowL1_le_opNorm (J : Matrix (Fin d) (Fin d) ℝ) (i : Fin d) :
         (fun i' => ∑ j : Fin d, (‖J i' j‖₊ : ℝ≥0))) : ℝ≥0) : ℝ) := by
           exact_mod_cast hle
 
-/-- The isotropic-average energy UNDER-estimates the worst-case
-linfty-operator gain charged by `cascadeGain`:
-`frobSq J / d ≤ ‖J‖²` (true for every `d`, also `d = 0`, where
-the division is zero by `div_zero`). -/
+/-- Изотропно усреднённая энергия ЗАНИЖАЕТ наихудший выигрыш
+linfty-операторной нормы, списываемый `cascadeGain`:
+`frobSq J / d ≤ ‖J‖²` (верно для каждого `d`, также `d = 0`, где
+деление равно нулю по `div_zero`). -/
 theorem isoFrobEnergy_le_opNorm_sq (J : Matrix (Fin d) (Fin d) ℝ) :
     isoFrobEnergy J ≤ ‖J‖ ^ 2 := by
   have hrow : ∀ i : Fin d, (∑ j : Fin d, (J i j) ^ 2) ≤ ‖J‖ ^ 2 := by
@@ -153,14 +153,14 @@ section Cascade
 
 variable {d : ℕ}
 
-/-- The cascade Frobenius energy: product of per-layer
-Frobenius energies (the worst-case ℓ2 cascade charge). -/
+/-- Каскадная энергия Фробениуса: произведение энергий
+Фробениуса по слоям (списание наихудшего случая ℓ2-каскада). -/
 def cascadeFrobEnergy
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ))) : ℝ :=
   (S.map fun p => Hagi.Core.frobSq p.1).prod
 
-/-- The isotropic-normalized cascade energy: product of
-per-layer `isoFrobEnergy = frobSq / d`. -/
+/-- Изотропно нормированная каскадная энергия: произведение
+`isoFrobEnergy = frobSq / d` по слоям. -/
 noncomputable def isoCascadeEnergy
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ))) : ℝ :=
   (S.map fun p => isoFrobEnergy p.1).prod
@@ -195,9 +195,9 @@ theorem cascadeFrobEnergy_cons
   simp only [cascadeFrobEnergy, List.map_cons, List.prod_cons]
   ring
 
-/-- Cascade energy bound: the ℓ2 output energy of the linear cascade
-fold is at most the product of per-layer Frobenius energies times the
-entering energy (per-layer `frobSubord` + induction). -/
+/-- Оценка каскадной энергии: ℓ2-энергия выхода линейного каскадного
+свёртывания не превосходит произведения энергий Фробениуса по слоям,
+умноженного на входящую энергию (`frobSubord` по слоям + индукция). -/
 theorem propagateLin_frobEnergy_le
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (δ : Fin d → ℝ) :
@@ -226,8 +226,8 @@ theorem propagateLin_frobEnergy_le
         _ = (cascadeFrobEnergy S * Hagi.Core.frobSq p.1) * (δ ⬝ᵥ δ) := by
             ring
 
-/-- Identity between the two normalizations:
-`cascadeFrobEnergy = d ^ length * isoCascadeEnergy` (for
+/-- Тождество между двумя нормировками:
+`cascadeFrobEnergy = d ^ length * isoCascadeEnergy` (при
 `d > 0`). -/
 theorem cascadeFrobEnergy_eq (hd : 0 < d)
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ))) :
@@ -245,8 +245,8 @@ theorem cascadeFrobEnergy_eq (hd : 0 < d)
         show isoFrobEnergy p.1 = Hagi.Core.frobSq p.1 / (d:ℝ) from rfl]
       field_simp
 
-/-- The iso-normalized cascade energy bound: output energy at most
-`d ^ |S| * ∏ (frobSq_l / d) *` entering energy. -/
+/-- Оценка изотропно нормированной каскадной энергии: энергия выхода не
+превосходит `d ^ |S| * ∏ (frobSq_l / d) *` входящей энергии. -/
 theorem propagateLin_isoEnergy_le (hd : 0 < d)
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ)))
     (δ : Fin d → ℝ) :
@@ -255,9 +255,9 @@ theorem propagateLin_isoEnergy_le (hd : 0 < d)
   rw [← cascadeFrobEnergy_eq hd S]
   exact propagateLin_frobEnergy_le S δ
 
-/-- Comparison: the isotropic cascade energy never exceeds
-the squared spectral-product gain `cascadeGain S ^ 2` (each layer:
-`frobSq / d ≤ ‖J‖²`, then product monotonicity). -/
+/-- Сравнение: изотропная каскадная энергия никогда не превосходит
+квадрат выигрыша спектрального произведения `cascadeGain S ^ 2`
+(каждый слой: `frobSq / d ≤ ‖J‖²`, затем монотонность произведения). -/
 theorem isoCascadeEnergy_le_cascadeGain_sq
     (S : List (Matrix (Fin d) (Fin d) ℝ × (Fin d → ℝ))) :
     isoCascadeEnergy S ≤ (Hagi.Core.cascadeGain S) ^ 2 := by

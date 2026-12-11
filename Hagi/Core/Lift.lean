@@ -8,9 +8,9 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# The parent-preserving ternary lift
+# Тернарный подъём, сохраняющий родителя
 
-The lift is the rotation
+Подъём — это поворот
 
 ```
     ⎡ 2/3  -1/3   2/3 ⎤
@@ -18,33 +18,33 @@ Q = ⎢ 2/3   2/3  -1/3 ⎥,
     ⎣-1/3   2/3   2/3 ⎦
 ```
 
-applied per channel to the three parent branches (`Qentry`,
+применяемый поканально к трём родительским ветвям (`Qentry`,
 `parentPreservingQ`).
 
-* `parentPreservingQ_mul_transpose` — `Q * Qᵀ = 1` (orthogonal).
-* `parentPreservingQ_diag` — `Q *ᵥ (x, x, x) = (x, x, x)`: lifting
-  three identical copies of a parent is the identity.
-* `parentPreservingQ_leafSub` — the leaf subspace
-  `{v | v 0 + v 1 + v 2 = 0}` is invariant under `Q`.
-* `diagonalAdd_preserves_equality` — if the three leaves are equal
-  and the added contributions are equal, the sums remain equal.
-* `parentPreservingQ_root_fixed` — the root projector commutes with
-  `Q`.
+* `parentPreservingQ_mul_transpose` — `Q * Qᵀ = 1` (ортогонален).
+* `parentPreservingQ_diag` — `Q *ᵥ (x, x, x) = (x, x, x)`: подъём
+  трёх одинаковых копий родителя есть тождественное преобразование.
+* `parentPreservingQ_leafSub` — листовое подпространство
+  `{v | v 0 + v 1 + v 2 = 0}` инвариантно относительно `Q`.
+* `diagonalAdd_preserves_equality` — если три листа равны
+  и добавленные вклады равны, суммы остаются равными.
+* `parentPreservingQ_root_fixed` — корневой проектор коммутирует
+  с `Q`.
 * `parentPreservingQ_trace`, `parentPreservingQ_cos_angle`,
-  `parentPreservingQ_theta` — the trace is `2`, i.e. the geometric
-  rotation angle about the root axis is `π/3`.
-* `mixerQ`, `mixerQ_orthogonal`, `mixerQ_root_fixed` — the
-  one-parameter mixer (2D rotation of the contrast plane plus the
-  identity on the root axis), orthogonal and root-fixing for every
-  `θ`.
+  `parentPreservingQ_theta` — след равен `2`, то есть геометрический
+  угол поворота вокруг корневой оси равен `π/3`.
+* `mixerQ`, `mixerQ_orthogonal`, `mixerQ_root_fixed` — однопараметрический
+  миксер (2D-поворот плоскости контраста плюс тождественное
+  преобразование на корневой оси), ортогональный и фиксирующий корень при
+  каждом `θ`.
 -/
 
 open scoped Matrix
 
 namespace Hagi.Core
 
-/-- Entry table of the lift `Q`, indexed by the first three
-naturals. -/
+/-- Таблица элементов подъёма `Q`, индексируемая первыми тремя
+натуральными числами. -/
 noncomputable def Qentry : ℕ → ℕ → ℝ
   | 0, 0 => (2 : ℝ) / 3
   | 0, 1 => -1 / 3
@@ -60,7 +60,7 @@ noncomputable def Qentry : ℕ → ℕ → ℝ
 noncomputable def parentPreservingQ : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j => Qentry (i : ℕ) (j : ℕ)
 
-/-- The lift is orthogonal: `parentPreservingQ * parentPreservingQᵀ = 1`. -/
+/-- Подъём ортогонален: `parentPreservingQ * parentPreservingQᵀ = 1`. -/
 theorem parentPreservingQ_mul_transpose :
     parentPreservingQ * parentPreservingQᵀ = 1 := by
   ext i j
@@ -69,8 +69,8 @@ theorem parentPreservingQ_mul_transpose :
       parentPreservingQ, Matrix.of_apply, Qentry] <;>
     norm_num
 
-/-- The lift fixes the diagonal pointwise:
-`parentPreservingQ *ᵥ (fun _ => x) = fun _ => x` for every `x`. -/
+/-- Подъём поточечно фиксирует диагональ:
+`parentPreservingQ *ᵥ (fun _ => x) = fun _ => x` для каждого `x`. -/
 theorem parentPreservingQ_diag (x : ℝ) :
     parentPreservingQ *ᵥ (fun _ => x) = fun _ => x := by
   ext i
@@ -79,8 +79,8 @@ theorem parentPreservingQ_diag (x : ℝ) :
       parentPreservingQ, Matrix.of_apply, Qentry] <;>
     norm_num <;> field_simp <;> ring
 
-/-- The leaf subspace `{v | v 0 + v 1 + v 2 = 0}` is invariant
-under the lift. -/
+/-- Листовое подпространство `{v | v 0 + v 1 + v 2 = 0}` инвариантно
+относительно подъёма. -/
 theorem parentPreservingQ_leafSub (v : Fin 3 → ℝ)
     (hv : v 0 + v 1 + v 2 = 0) :
     (parentPreservingQ *ᵥ v) 0 + (parentPreservingQ *ᵥ v) 1
@@ -90,8 +90,8 @@ theorem parentPreservingQ_leafSub (v : Fin 3 → ℝ)
   norm_num
   linarith
 
-/-- If the three leaves are equal (`h`) and the added
-contributions are equal (`hc`), then `leaves i + add i =
+/-- Если три листа равны (`h`) и добавленные вклады равны (`hc`),
+то `leaves i + add i =
 leaves 0 + add 0` for every `i`. -/
 theorem diagonalAdd_preserves_equality {V : Type*} [AddCommGroup V]
     (leaves add : Fin 3 → V) (h : ∀ i, leaves i = leaves 0)
@@ -99,15 +99,15 @@ theorem diagonalAdd_preserves_equality {V : Type*} [AddCommGroup V]
     leaves i + add i = leaves 0 + add 0 := by
   rw [h i, hc i]
 
-/-- The root projector: the mean of the three branches, broadcast
-back to the diagonal. -/
+/-- Корневой проектор: среднее трёх ветвей, разнесённое
+обратно по диагонали. -/
 noncomputable def rootProj (v : Fin 3 → ℝ) : Fin 3 → ℝ :=
   fun _ => (v 0 + v 1 + v 2) / 3
 
 theorem rootProj_is_mean (v : Fin 3 → ℝ) (i : Fin 3) :
     rootProj v i = (v 0 + v 1 + v 2) / 3 := rfl
 
-/-- The root projector commutes with the lift:
+/-- Корневой проектор коммутирует с подъёмом:
 `Q *ᵥ rootProj v = rootProj v` and `rootProj (Q *ᵥ v) = rootProj v`. -/
 theorem parentPreservingQ_root_fixed (v : Fin 3 → ℝ) :
     parentPreservingQ *ᵥ rootProj v = rootProj v ∧
@@ -124,25 +124,25 @@ theorem parentPreservingQ_root_fixed (v : Fin 3 → ℝ) :
       norm_num <;>
       ring
 
-/-! ## The one-parameter mixer: root + contrast rotation -/
+/-! ## Однопараметрический миксер: корень + поворот контраста -/
 
 section MixerParam
 
 /-!
-The one-parameter mixer family: a 2D rotation of the contrast
-plane plus the identity on the root axis; orthogonal and
-root-fixing for every `θ`.
+Семейство однопараметрического миксера: 2D-поворот плоскости контраста
+плюс тождественное преобразование на корневой оси; ортогональный и
+фиксирующий корень при каждом `θ`.
 -/
 
-/-- The one-parameter mixer in the explicit (e₁, e₂, root)
-basis: the 2D rotation by θ on the contrast plane and the
-identity on the root axis. -/
+/-- Однопараметрический миксер в явном базисе (e₁, e₂, корень):
+2D-поворот на θ в плоскости контраста и тождественное преобразование
+на корневой оси. -/
 noncomputable def mixerQ (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   !![Real.cos θ, -Real.sin θ, 0;
      Real.sin θ, Real.cos θ, 0;
      0, 0, 1]
 
-/-- `mixerQ θ * (mixerQ θ)ᵀ = 1` for every `θ`. -/
+/-- `mixerQ θ * (mixerQ θ)ᵀ = 1` для каждого `θ`. -/
 theorem mixerQ_orthogonal (θ : ℝ) :
     mixerQ θ * (mixerQ θ)ᵀ = 1 := by
   have key : Real.sin θ ^ 2 + Real.cos θ ^ 2 = 1 := by
@@ -154,8 +154,8 @@ theorem mixerQ_orthogonal (θ : ℝ) :
       Fin.sum_univ_three]
   all_goals linarith [key]
 
-/-- `mixerQ θ *ᵥ ![0, 0, 1] = ![0, 0, 1]` for every `θ`: the
-mixer fixes the root axis. -/
+/-- `mixerQ θ *ᵥ ![0, 0, 1] = ![0, 0, 1]` для каждого `θ`:
+миксер фиксирует корневую ось. -/
 theorem mixerQ_root_fixed (θ : ℝ) :
     mixerQ θ *ᵥ ![0, 0, 1] = ![0, 0, 1] := by
   ext i
@@ -173,22 +173,22 @@ theorem mixerQ_root_fixed (θ : ℝ) :
 end MixerParam
 
 
-/-- The trace of the lift is `2`. -/
+/-- След подъёма равен `2`. -/
 theorem parentPreservingQ_trace :
     ∑ i, parentPreservingQ i i = 2 := by
   simp [parentPreservingQ, Qentry, Fin.sum_univ_three]
   norm_num
 
-/-- `((∑ i, parentPreservingQ i i) - 1) / 2 = 1/2`; combined
-with `tr R = 1 + 2 cos θ` for a 3D rotation, the geometric
-rotation angle is `π/3`. -/
+/-- `((∑ i, parentPreservingQ i i) - 1) / 2 = 1/2`; в сочетании
+с `tr R = 1 + 2 cos θ` для 3D-поворота геометрический угол поворота
+равен `π/3`. -/
 theorem parentPreservingQ_cos_angle :
     ((∑ i, parentPreservingQ i i) - 1) / 2 = 1/2 := by
   rw [parentPreservingQ_trace]
   norm_num
 
-/-- The trace equals `1 + 2 * Real.cos (Real.pi / 3)`: the
-geometric rotation angle is `π/3`. -/
+/-- След равен `1 + 2 * Real.cos (Real.pi / 3)`: геометрический
+угол поворота равен `π/3`. -/
 theorem parentPreservingQ_theta :
     ∑ i, parentPreservingQ i i = 1 + 2 * Real.cos (Real.pi / 3) := by
   rw [parentPreservingQ_trace]

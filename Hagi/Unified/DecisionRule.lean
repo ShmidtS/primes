@@ -9,7 +9,7 @@ import Hagi.Probability.PairedGain
 
 Каждая константа-порог в HAGI (MIN_GAIN, SE_MULT, MIN_WINDOWS, λ, θ) — частный
 случай одного сравнения: измеренный выигрыш минус его радиус больше цены байт.
-См. docs/DERIVED-CONFIG.md §3 (какая константа выводится, какая — честный пробел).
+Какая константа выводится и какая остаётся честным пробелом — см. ALGORITHMS.md § 28.
 -/
 
 namespace Hagi.Unified.DecisionRule

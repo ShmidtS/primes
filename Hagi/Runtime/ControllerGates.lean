@@ -8,39 +8,39 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# ControllerGates — mathematical kernels for engineering upgrades
+# ControllerGates — математические ядра для инженерных улучшений
 
-* Variance gating: the logit range scales linearly under
-  temperature division (`logitRange_scale`), so the `R²/8`
-  bound contracts quadratically (`variance_gate_contract`)
-  and an overshoot `R ≥ R̄` is repaired exactly by
+* Гейт по дисперсии: диапазон логитов масштабируется линейно
+  при делении на температуру (`logitRange_scale`), поэтому
+  оценка `R²/8` сжимается квадратично (`variance_gate_contract`),
+  а перелёт `R ≥ R̄` чинится точно значением
   `τ = R/R̄` (`variance_gate_normalize`).
-* Trust region: for `‖x‖ ≥ R > 0`, the rescaled step
-  `(R/‖x‖) • x` has norm exactly `R`
-  (`trust_region_proj_norm`) and is the nearest point of the
-  R-ball to `x` (`trust_region_nearest`).
-* Dynamic routing: with per-branch scale `1/√(2L)`, the
-  total injected variance is `v/2`, independent of the path
-  depth (`dynamic_branch_variance`).
+* Trust region: при `‖x‖ ≥ R > 0` перешкалированный шаг
+  `(R/‖x‖) • x` имеет норму ровно `R`
+  (`trust_region_proj_norm`) и является ближайшей к `x`
+  точкой R-шара (`trust_region_nearest`).
+* Динамическая маршрутизация: с масштабом `1/√(2L)` на ветвь
+  полная внесённая дисперсия равна `v/2` и не зависит от
+  глубины пути (`dynamic_branch_variance`).
 -/
 
 namespace Hagi.Runtime
 
 open Finset Real
 
-/-! ## 1. Variance-gated merging: temperature contracts R²/8 -/
+/-! ## 1. Слияние с гейтом по дисперсии: температурные контракты R²/8 -/
 
 variable {V : Type} [Fintype V] [Nonempty V]
 
-/-- The canonical nonemptiness proof for `Finset.univ`:
-a FIXED proof term, so `sup'` expressions across the module
-share syntax (essential for `linarith`). -/
+/-- Каноническое доказательство непустоты `Finset.univ`:
+ФИКСИРОВАННЫЙ терм доказательства, чтобы выражения с `sup'` по всему модулю
+имели одинаковый синтаксис (это существенно для `linarith`). -/
 theorem univNE : (Finset.univ : Finset V).Nonempty :=
   Finset.univ_nonempty_iff.mpr ‹_›
 
-/-- The logit range functional: sup − inf of a real logit
-map over the (finite) token support, written as sup + sup(−·)
-to stay inside `Finset.sup'`. -/
+/-- Функционал диапазона логитов: sup − inf логит-отображения в ℝ
+по (конечному) носителю токенов, записанный как sup + sup(−·),
+чтобы остаться внутри `Finset.sup'`. -/
 def logitRange (f : V → ℝ) : ℝ :=
   Finset.sup' Finset.univ univNE f + Finset.sup' Finset.univ univNE (fun v => -f v)
 
@@ -63,7 +63,7 @@ theorem sup_div (f : V → ℝ) {tau : ℝ} (htau : 0 < tau) :
     calc f v ≤ tau * Finset.sup' Finset.univ univNE (fun v => f v / tau) := h1
       _ = Finset.sup' Finset.univ univNE (fun v => f v / tau) * tau := by ring
 
-/-- For `tau > 0`:
+/-- Для `tau > 0`:
 `logitRange (fun v => f v / tau) = logitRange f / tau`. -/
 theorem logitRange_scale (f : V → ℝ) {tau : ℝ} (htau : 0 < tau) :
     logitRange (fun v => f v / tau) = logitRange f / tau := by
@@ -90,7 +90,7 @@ theorem logitRange_scale (f : V → ℝ) {tau : ℝ} (htau : 0 < tau) :
   rw [logitRange, logitRange, sup_div f htau, hneg]
   ring
 
-/-- For `tau ≥ 1`:
+/-- Для `tau ≥ 1`:
 `(logitRange (· / tau)) ^ 2 / 8 ≤ (logitRange f) ^ 2 / 8`. -/
 theorem variance_gate_contract (f : V → ℝ) {tau : ℝ}
     (htau : 1 ≤ tau) :
@@ -115,8 +115,8 @@ theorem variance_gate_contract (f : V → ℝ) {tau : ℝ}
   have h8 : (0:ℝ) < 8 := by norm_num
   exact (div_le_div_iff_of_pos_right h8).mpr hsq
 
-/-- If `0 < Rbar ≤ logitRange f`, then `τ := logitRange f / Rbar`
-satisfies `1 ≤ τ` and
+/-- Если `0 < Rbar ≤ logitRange f`, то `τ := logitRange f / Rbar`
+удовлетворяет `1 ≤ τ` и
 `logitRange (fun v => f v / τ) = Rbar`. -/
 theorem variance_gate_normalize (f : V → ℝ) {Rbar : ℝ}
     (hRbar : 0 < Rbar) (hover : Rbar ≤ logitRange f) :
@@ -131,20 +131,20 @@ theorem variance_gate_normalize (f : V → ℝ) {Rbar : ℝ}
     field_simp
 
 
-/-! ## 2. Trust-region safety: ball projection replaces the QP -/
+/-! ## 2. Безопасность trust region: проекция на шар заменяет QP -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- If `0 < R ≤ ‖x‖` then `‖(R / ‖x‖) • x‖ = R`. -/
+/-- Если `0 < R ≤ ‖x‖`, то `‖(R / ‖x‖) • x‖ = R`. -/
 theorem trust_region_proj_norm (x : E) {R : ℝ} (hR : 0 < R) (hxR : R ≤ ‖x‖) :
     ‖(R / ‖x‖) • x‖ = R := by
   have hx0 : (0:ℝ) < ‖x‖ := lt_of_lt_of_le hR hxR
   rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity),
     div_mul_cancel₀ _ (ne_of_gt hx0)]
 
-/-- If `0 < R ≤ ‖x‖` and `‖y‖ ≤ R`, then
-`‖x − (R/‖x‖) • x‖ ≤ ‖x − y‖`: the rescaled step is the
-nearest point of the closed R-ball to `x`. -/
+/-- Если `0 < R ≤ ‖x‖` и `‖y‖ ≤ R`, то
+`‖x − (R/‖x‖) • x‖ ≤ ‖x − y‖`: перешкалированный шаг —
+ближайшая к `x` точка замкнутого R-шара. -/
 theorem trust_region_nearest (x y : E) {R : ℝ} (hR : 0 < R)
     (hxR : R ≤ ‖x‖) (hy : ‖y‖ ≤ R) :
     ‖x - (R / ‖x‖) • x‖ ≤ ‖x - y‖ := by
@@ -176,11 +176,11 @@ theorem trust_region_nearest (x y : E) {R : ℝ} (hR : 0 < R)
     linarith
   linarith
 
-/-! ## 3. Dynamic routing scale: path-invariant variance -/
+/-! ## 3. Масштаб динамической маршрутизации: дисперсия, инвариантная к пути -/
 
-/-- For `0 < L` and `0 ≤ v`:
-`∑ _l < L, ((√(2L))⁻¹)² * v = v / 2`, independent of the
-path depth `L`. -/
+/-- Для `0 < L` и `0 ≤ v`:
+`∑ _l < L, ((√(2L))⁻¹)² * v = v / 2`, независимо от
+глубины пути `L`. -/
 theorem dynamic_branch_variance (L : ℕ) (v : ℝ)
     (hL : 0 < L) (hv : 0 ≤ v) :
     (∑ _l ∈ Finset.range L, ((Real.sqrt (2 * (L : ℝ))) ⁻¹) ^ 2 * v) = v / 2 := by

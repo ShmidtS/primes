@@ -8,33 +8,33 @@ import Mathlib.Tactic
 set_option linter.style.header false
 
 /-!
-# FactorizedMerge: shared core + routed residuals
+# FactorizedMerge: общее ядро + остатки под роутингом
 
-Structural principle (source: arXiv 2609.38597): decompose each
-expert as `W i = C + R i` — a shared core `C` plus a specialist
-residual `R i` — and evaluate by routing: serve
-`factorizedEval C (R i)` instead of the average `fullMerge W`.
+Структурный принцип (источник: arXiv 2609.38597): разложить каждый
+эксперт как `W i = C + R i` — общее ядро `C` плюс остаток специалиста
+`R i` — и вычислять через роутинг: выдавать `factorizedEval C (R i)`
+вместо среднего `fullMerge W`.
 
-* `routed_eval_exact` — under the exact decomposition
-  `W i = C + R i`, the factorized route reproduces the expert.
+* `routed_eval_exact` — при точном разложении
+  `W i = C + R i` факторизованный маршрут воспроизводит эксперта.
 * `merge_core_residual_identity`, `factorized_merge_exact` —
-  the averaging merge equals `C + meanResidual (fun i => W i - C)`
-  for any core; with an exact decomposition it equals
+  усредняющее слияние равно `C + meanResidual (fun i => W i - C)`
+  для любого ядра; при точном разложении оно равно
   `C + meanResidual R`.
-* `mean_norm_le` — the norm of a mean is at most the mean of
-  the norms.
-* `routed_approx_bound` — if the stored residual fits the true
-  shift to within `δ i`, the route is `δ i`-close to the expert.
-* `factorized_error_bound` — the merge error is bounded by the
-  mean of the decomposition gaps.
-* `factorized_budget` — parameter accounting of the shared-core
-  factorization.
-* `unified_error_budget` — five-term triangle composition
-  (shared-core fit, spectral tail, rank gap, quant rounding,
-  routing switch) with no cross terms.
+* `mean_norm_le` — норма среднего не превосходит среднего норм.
+  
+* `routed_approx_bound` — если хранимый остаток приближает истинный
+  сдвиг с точностью `δ i`, маршрут `δ i`-близок к эксперту.
+* `factorized_error_bound` — ошибка слияния ограничена средним
+  невязок разложения.
+* `factorized_budget` — учёт параметров факторизации
+  с общим ядром.
+* `unified_error_budget` — пятичленная композиция неравенства треугольника
+  (пригонка общего ядра, спектральный хвост, разрыв ранга,
+  округление квантования, переключение роутинга) без перекрёстных членов.
 
-All statements are normed-space arithmetic; no routing-policy
-theorem is claimed (`e_routing` is a hypothesis).
+Все утверждения — арифметика нормированных пространств; теорема о политике
+роутинга не заявляется (`e_routing` — гипотеза).
 -/
 
 open Finset
@@ -47,31 +47,31 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 variable {ι : Type*} [Fintype ι] [Nonempty ι]
 variable (W R : ι → X) (C : X)
 
-/-- The full (averaging) merge of N experts: the collapsed model
-`(1/N) Σ W_i` — what the factorized form is compared against. -/
+/-- Полное (усредняющее) слияние N экспертов: коллапсированная модель
+`(1/N) Σ W_i` — то, с чем сравнивается факторизованная форма. -/
 noncomputable def fullMerge : X :=
   ∑ i, (Fintype.card ι : ℝ)⁻¹ • W i
 
-/-- The mean of the residuals: the factorized counterpart of the
-merge's averaging operation. -/
+/-- Среднее остатков: факторизованный аналог операции усреднения
+при слиянии. -/
 noncomputable def meanResidual : X :=
   ∑ i, (Fintype.card ι : ℝ)⁻¹ • R i
 
 variable {W R C}
 
-/-- The factorized (routed) evaluation: shared core + the
-residual of the selected route. -/
+/-- Факторизованная (роутингованная) оценка: общее ядро +
+остаток выбранного маршрута. -/
 def factorizedEval (C R : X) : X := C + R
 
-/-! ### Exact decomposition: the definitional invariants -/
+/-! ### Точное разложение: дефинициональные инварианты -/
 
 omit [NormedSpace ℝ X] [Fintype ι] [Nonempty ι] in
-/-- If `W i = C + R i` for every `i` (exact decomposition),
-then `factorizedEval C (R i) = W i`. -/
+/-- Если `W i = C + R i` для всякого `i` (точное разложение),
+то `factorizedEval C (R i) = W i`. -/
 theorem routed_eval_exact (hdec : ∀ i, W i = C + R i) (i : ι) :
     factorizedEval C (R i) = W i := (hdec i).symm
 
-/-- For any core `C` (no decomposition hypothesis),
+/-- Для любого ядра `C` (без гипотезы разложения),
 `fullMerge W = C + meanResidual (fun i => W i - C)`. -/
 theorem merge_core_residual_identity : fullMerge W
     = C + meanResidual (fun i => W i - C) := by
@@ -96,8 +96,8 @@ theorem merge_core_residual_identity : fullMerge W
         unfold meanResidual
         rw [hsumC]
 
-/-- With the exact decomposition `W i = C + R i` for every
-`i`, `fullMerge W = C + meanResidual R`. -/
+/-- При точном разложении `W i = C + R i` для всякого
+`i` `fullMerge W = C + meanResidual R`. -/
 theorem factorized_merge_exact (hdec : ∀ i, W i = C + R i) :
     fullMerge W = C + meanResidual R := by
   rw [merge_core_residual_identity (W := W) (C := C)]
@@ -108,10 +108,10 @@ theorem factorized_merge_exact (hdec : ∀ i, W i = C + R i) :
       simp only
       rw [h])
 
-/-! ### Approximate core: the honest bounds -/
+/-! ### Приближённое ядро: честные оценки -/
 
 omit [Nonempty ι] in
-/-- The norm of a mean is at most the mean of the norms:
+/-- Норма среднего не превосходит среднего норм:
 `‖meanResidual f‖ ≤ ∑ i, (Fintype.card ι)⁻¹ * ‖f i‖`. -/
 theorem mean_norm_le (f : ι → X) :
     ‖meanResidual f‖ ≤ ∑ i, (Fintype.card ι : ℝ)⁻¹ * ‖f i‖ := by
@@ -123,7 +123,7 @@ theorem mean_norm_le (f : ι → X) :
     abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))]
 
 omit [NormedSpace ℝ X] [Fintype ι] [Nonempty ι] in
-/-- If `‖R i - (W i - C)‖ ≤ δ i`, then
+/-- Если `‖R i - (W i - C)‖ ≤ δ i`, то
 `‖W i - factorizedEval C (R i)‖ ≤ δ i`. -/
 theorem routed_approx_bound {δ : ι → ℝ}
     (hres : ∀ i, ‖R i - (W i - C)‖ ≤ δ i) (i : ι) :
@@ -134,10 +134,10 @@ theorem routed_approx_bound {δ : ι → ℝ}
   rw [hEq, norm_neg]
   exact hres i
 
-/-- If `‖R i - (W i - C)‖ ≤ δ i` for every `i`, then
+/-- Если `‖R i - (W i - C)‖ ≤ δ i` для всякого `i`, то
 `‖fullMerge W - (C + meanResidual R)‖ ≤
-∑ i, (Fintype.card ι)⁻¹ * δ i`: the merge error is bounded by
-the mean of the decomposition gaps. -/
+∑ i, (Fintype.card ι)⁻¹ * δ i`: ошибка слияния ограничена
+средним зазоров разложения. -/
 theorem factorized_error_bound {δ : ι → ℝ}
     (hres : ∀ i, ‖R i - (W i - C)‖ ≤ δ i) :
     ‖fullMerge W - (C + meanResidual R)‖
@@ -168,13 +168,13 @@ theorem factorized_error_bound {δ : ι → ℝ}
 
 end Factorized
 
-/-! ### Parameter budget -/
+/-! ### Бюджет параметров -/
 
 section Budget
 
-/-- If `2 ≤ N` and the residuals fit in the saved tables
-(`hsave`), then the shared-core pool `V * d + N * (r * (V + d))`
-costs at most `N * (V * d)` of independent tables. -/
+/-- Если `2 ≤ N` и остатки помещаются в сэкономленные таблицы
+(`hsave`), то пул с общим ядром `V * d + N * (r * (V + d))`
+стоит не больше `N * (V * d)` независимых таблиц. -/
 theorem factorized_budget (N V d r : ℕ) (hN : 2 ≤ N)
     (hsave : N * (r * (V + d)) ≤ (N - 1) * (V * d)) :
     V * d + N * (r * (V + d)) ≤ N * (V * d) := by
@@ -188,17 +188,17 @@ theorem factorized_budget (N V d r : ℕ) (hN : 2 ≤ N)
 
 end Budget
 
-/-! ### The unified five-term budget -/
+/-! ### Единый пятичленный бюджет -/
 
 section Unified
 
 variable {X : Type*} [NormedAddCommGroup X]
 
-/-- Five-term triangle budget: given bounds on the shared-core
-fit `‖W - (C + R)‖`, the spectral tail `‖R - P R‖`, the rank
-gap `‖P R - A‖`, the quantization `‖A - QA‖`, and the routing
-switch `‖(C + QA) - S‖`, the served error satisfies
-`‖W - S‖ ≤ e_shared + e_spectral + e_rank + e_quant + e_routing`. -/
+/-- Пятичленный бюджет треугольника: при заданных оценках качества
+подгонки общего ядра `‖W - (C + R)‖`, спектрального хвоста
+`‖R - P R‖`, зазора ранга `‖P R - A‖`, квантования `‖A - QA‖`
+и переключения роутинга `‖(C + QA) - S‖` обслуживаемая ошибка
+удовлетворяет `‖W - S‖ ≤ e_shared + e_spectral + e_rank + e_quant + e_routing`. -/
 theorem unified_error_budget (W C R A QA S : X) (P : X → X)
     (e_shared e_spectral e_rank e_quant e_routing : ℝ)
     (hshared : ‖W - (C + R)‖ ≤ e_shared)

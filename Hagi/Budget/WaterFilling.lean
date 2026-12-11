@@ -8,46 +8,46 @@ import Hagi.Math.Foundations.Recurrence
 set_option linter.style.header false
 
 /-!
-# WaterFilling: the balanced allocation EXISTS
+# WaterFilling: сбалансированное распределение СУЩЕСТВУЕТ
 
-The existence closure of (`BitAlloc`): the factor-2
-water-filling invariant was certified at any stable point —
-but does a stable point exist? Yes: on the FINITE set of
-budget-feasible bit allocations the total error attains its
-minimum, and at the minimum no strictly improving transfer
-can exist (it would stay inside the budget set, contradicting
-minimality), so `imbalance_yields_gain` contrapositive gives
-the factor-2 balance. Honest boundary: this is an existence proof
-(via `Finset.min'`), not a construction; the TERMINATION OF THE
-GREEDY REALLOCATION LOOP is `BitAllocTermination.
+Замыкание существования для (`BitAlloc`): инвариант
+заполнения водой с фактором 2 был сертифицирован в любой устойчивой точке —
+но существует ли устойчивая точка? Да: на КОНЕЧНОМ множестве
+распределений битов, допустимых по бюджету, суммарная ошибка достигает
+минимума, и в точке минимума нет строго улучшающего переноса
+(он остался бы внутри бюджетного множества, что противоречит
+минимальности), поэтому контрапозиция `imbalance_yields_gain` даёт
+баланс с фактором 2. Честная граница: это доказательство существования
+(через `Finset.min'`), а не построение; ЗАВЕРШЕНИЕ ЖАДНОГО ЦИКЛА
+ПЕРЕРАСПРЕДЕЛЕНИЯ — это `BitAllocTermination.
 no_infinite_improving_chain`.
 
-**Result.** `exists_balanced_allocation`: for any layer
-sensitivities and any bit budget `B`, there EXISTS an
-allocation f with `Σ f l ≤ B` such that every layer's error
-is within a factor 2 of every other layer holding a bit:
+**Результат.** `exists_balanced_allocation`: для любых
+чувствительностей слоёв и любого битового бюджета `B` СУЩЕСТВУЕТ
+распределение f с `Σ f l ≤ B`, при котором ошибка каждого слоя
+отличается от ошибки любого другого слоя, держащего бит, не более чем в 2 раза:
 
 `∀ j k, f k ≠ 0 → layerError (c j) (f j) ≤ 2 * layerError (c k) (f k)`.
 
-**Method.** Finite-minimum existence: allocations live in the
-finite type `Fin m → Fin (B+1)` (a layer never needs more
-than the whole budget), the budget slice is a filtered Finset,
-nonempty (the all-zero allocation); `Finset.min'` picks the
-minimizer of the total error; any improving transfer of
-preserves the budget, so minimality forbids it — the
-contrapositive closes the factor-2 balance.
+**Метод.** Существование конечного минимума: распределения живут в
+конечном типе `Fin m → Fin (B+1)` (слою никогда не нужно больше
+всего бюджета), срез бюджета — это отфильтрованный Finset,
+непустой (всё-нулевое распределение); `Finset.min'` выбирает
+минимизатор суммарной ошибки; любой улучшающий перенос сохраняет
+бюджет, поэтому минимальность его запрещает —
+контрапозиция замыкает баланс с фактором 2.
 -/
 
 namespace Hagi.Budget
 
 open Finset
 
-/-- The total error of an allocation read off truncated bit
-widths. -/
+/-- Суммарная ошибка распределения, считанная по усечённым битовым
+ширинам. -/
 noncomputable def totalErrorFin (c : Fin m → ℝ) (f : Fin m → Fin (B + 1)) : ℝ :=
   ∑ l, layerError (c l) (f l)
 
-/-- Sum decomposition at two points (the counting twin of
+/-- Разложение суммы в двух точках (счётный двойник
 `totalError_two_point`). -/
 theorem sum_two_point {m : ℕ} (F : Fin m → ℕ) (j k : Fin m) (hjk : j ≠ k) :
     ∑ l, F l
@@ -153,44 +153,44 @@ end Hagi.Budget
 set_option linter.style.header false
 
 /-!
-# Waterfilling for the KV pyramid
+# Заполнение водой для KV-пирамиды
 
-`Hagi.Core/Attention` proved the softmax damping law: a KV error enters
-the attention output scaled by its attention mass. The missing
-piece — prescribed by the growth program — is the *optimal
-allocation* of a fixed precision budget across KV positions: the
-waterfilling analogue of `Hagi.Core/ErrorProp` for the attention branch.
+`Hagi.Core/Attention` доказал закон демпфирования softmax: ошибка KV входит
+в выход внимания, умноженная на её массу внимания. Недостающий
+элемент — предписанный программой роста — это *оптимальное
+распределение* фиксированного бюджета точности по KV-позициям:
+аналог `Hagi.Core/ErrorProp` с заполнением водой для ветки внимания.
 
-**The model.** Each position i carries a per-bit error
-contribution `c i > 0` (the sensitivity: attention mass times the
-value norm, in the linearized regime) and a fixed bit cost; its
-residual after `b i` bits decays as `exp (-κ b i)` with a shared
-rate `κ > 0` (the exponential regime of quantization SNR:
-`error ~ 2^{-b}`, i.e. `κ = log 2`, in the standard model).
+**Модель.** Каждая позиция i несёт вклад в ошибку на бит
+`c i > 0` (чувствительность: масса внимания, умноженная на
+норму значения, в линеаризованном режиме) и фиксированную цену бита; её
+остаток после `b i` битов затухает как `exp (-κ b i)` с общим
+темпом `κ > 0` (экспоненциальный режим SNR квантования:
+`error ~ 2^{-b}`, т.е. `κ = log 2`, в стандартной модели).
 
-**The theorem.** Among all allocations of a fixed budget `B` over
-the positions, the total residual `∑ c i * exp (-κ b i)` is
-minimized exactly when the *marginal* residuals are equal:
-`c i * exp (-κ b* i) = λ` for all i — each bit spent buys the
-same marginal error reduction everywhere.
+**Теорема.** Среди всех распределений фиксированного бюджета `B` по
+позициям суммарный остаток `∑ c i * exp (-κ b i)`
+минимален ровно тогда, когда *предельные* остатки равны:
+`c i * exp (-κ b* i) = λ` для всех i — каждый потраченный бит покупает
+одинаковое предельное снижение ошибки всюду.
 
-Two consequences, stated honestly:
+Два следствия, сформулированных честно:
 
-* **The tangent bound** (`waterfilling_bound`): for any feasible
-  allocation b, the total residual is at least the equalized one
-  — the proof is the exponential tangent inequality
-  `exp x ≥ 1 + x` applied to the deviations from the optimum.
-* **The allocation law** (in the docstring, not a theorem — it
-  requires the inverse of exp): equalizing gives
-  `b* i = (log (c i) - log λ) / κ` — the bits grow *logarithmically*
-  in the sensitivity, `b* i - b* j = (log c i - log c j)/κ`. This
-  is the honest correction to the naive "bits ∝ p_i·‖v_i‖": the
-  *exponent* of the sensitivity drives the allocation, not the
-  sensitivity itself. For the code: rank KV positions by
-  `log (attention_mass * ‖v‖)`, allocate the budget as a shift of
-  that log-ranking (water level λ from the budget constraint), and
-  never sweep over allocations — the equalization condition is the
-  closed-form optimum.
+* **Касательная оценка** (`waterfilling_bound`): для любого
+  допустимого распределения b суммарный остаток не меньше выровненного
+  — доказательство: экспоненциальное касательное неравенство
+  `exp x ≥ 1 + x`, применённое к отклонениям от оптимума.
+* **Закон распределения** (в docstring, не теорема — требует
+  обратной функции к exp): выравнивание даёт
+  `b* i = (log (c i) - log λ) / κ` — биты растут *логарифмически*
+  по чувствительности, `b* i - b* j = (log c i - log c j)/κ`. Это
+  честная поправка к наивному "bits ∝ p_i·‖v_i‖": распределением
+  управляет *экспонента* чувствительности, а не сама
+  чувствительность. Для кода: ранжировать KV-позиции по
+  `log (attention_mass * ‖v‖)`, распределять бюджет как сдвиг
+  этого лог-ранжирования (уровень воды λ из бюджетного ограничения) и
+  никогда не перебирать распределения — условие выравнивания есть
+  оптимум в замкнутой форме.
 -/
 
 open Finset
@@ -201,22 +201,22 @@ section Waterfilling
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The total KV residual of an allocation b under per-position
-sensitivities `c` and decay rate `κ`. -/
+/-- Суммарный KV-остаток распределения b при чувствительностях `c`
+по позициям и темпе затухания `κ`. -/
 noncomputable def kvResidual (c : ι → ℝ) (kappa : ℝ) (b : ι → ℝ) : ℝ :=
   ∑ i, c i * Real.exp (-kappa * b i)
 
-/-- **The equalization lemma.** If two allocations `b*` (the
-candidate optimum) and b have the same total budget, and `b*`
-equalizes the marginal residuals (`c i * exp (-κ b* i) = λ` for
-all i), then the residual of b is at least the residual of
-`b*`. The proof is the exponential tangent bound
-`exp x ≥ 1 + x`: writing `b i = b* i + d i` with `∑ d i = 0`,
+/-- **Лемма о выравнивании.** Если два распределения `b*`
+(кандидат в оптимумы) и b имеют одинаковый суммарный бюджет и `b*`
+выравнивает предельные остатки (`c i * exp (-κ b* i) = λ` для
+всех i), то остаток b не меньше остатка
+`b*`. Доказательство — экспоненциальная касательная оценка
+`exp x ≥ 1 + x`: записываем `b i = b* i + d i` с `∑ d i = 0`,
 
 `c i * exp (-κ b i) = λ * exp (-κ d i) ≥ λ * (1 - κ d i)`,
 
-and summing kills the linear terms (the budget constraint), giving
-`∑ ≥ N * λ = the residual of b*` (each term of which is `λ`). -/
+и суммирование убивает линейные члены (бюджетное ограничение), давая
+`∑ ≥ N * λ = the residual of b*` (каждый член которого равен `λ`). -/
 theorem waterfilling_bound (c : ι → ℝ) (kappa : ℝ)
     (lam : ℝ) (hlam : 0 < lam)
     (bstar b : ι → ℝ)
@@ -275,16 +275,16 @@ theorem waterfilling_bound (c : ι → ℝ) (kappa : ℝ)
     _ ≤ ∑ i, c i * Real.exp (-kappa * b i) :=
         Finset.sum_le_sum fun i _ => hper i
 
-/-- **The active-set form: the allocation law with the positive
-part.** The closed-form water level
+/-- **Форма с активным множеством: закон распределения с
+положительной частью.** Замкнутый уровень воды
 
 `b_i* = max(0, (1/κ)·log(c_i/λ))` —
 
-the negative-bit clamp: tensors with c_i ≤ λ are EXCLUDED (b_i* = 0)
-and the budget redistributes over the active set {c_i > λ} — the
-boundary case of the same KKT (complementarity). The formal
-statement: for the inactive tensor (c_i ≤ λ) the clamped allocation
-is zero. -/
+отсечка отрицательных битов: тензоры с c_i ≤ λ ИСКЛЮЧЕНЫ (b_i* = 0),
+а бюджет перераспределяется по активному множеству {c_i > λ} —
+граничный случай того же KKT (дополнительности). Формальная
+формулировка: для неактивного тензора (c_i ≤ λ) ограниченное
+распределение равно нулю. -/
 theorem waterfilling_inactive_clamp (c_i lam kappa : ℝ)
     (hcpos : 0 < c_i) (hlam : 0 < lam) (hkappa : 0 < kappa)
     (hinactive : c_i ≤ lam) :
@@ -306,87 +306,87 @@ end Waterfilling
 end Hagi.Budget
 
 /-!
-# The generational cycle: when does the recursion die?
+# Поколенческий цикл: когда рекурсия умирает?
 
-The measured facts: the Jensen gap collapses across generations
-(gen-0 leaves 0.30 → gen-1 siblings 0.036 — the shared prior ate
-the disagreement), and the mean CE compounds (6.120 → 5.875 →
-5.694 → 5.621 across levels). The open question: does the
-recursion die (each generation's joint step eats more
-disagreement than the leaves can recreate) or live (the
-specialization field replenishes it)?
+Измеренные факты: зазор Дженсена схлопывается по поколениям
+(листья gen-0 0.30 → сиблинги gen-1 0.036 — общий приор съел
+разногласие), а средняя CE накапливается (6.120 → 5.875 →
+5.694 → 5.621 по уровням). Открытый вопрос: рекурсия
+умирает (совместный шаг каждого поколения съедает больше
+разногласия, чем листья могут воссоздать) или живёт (поле
+специализации его восполняет)?
 
-**The model.** Each generation is a point `(M, G)` — the mean
-child CE `M` and the sibling disagreement `G` (the Jensen gap of
-the fresh leaves). One cycle applies two maps:
+**Модель.** Каждое поколение — точка `(M, G)`: средняя CE
+потомков `M` и разногласие сиблингов `G` (зазор Дженсена
+свежих листьев). Один цикл применяет два отображения:
 
-* mergeJoint: the merge at 1/n + the joint step — by
-  `ensemble_ce_le_mean_general` the certified bound moves from
-  `M` to the joint-finetuned `M'` (the measured improvement),
-  and the disagreement of children *of the merged model* is
-  born at most `G' ≤ ρ • G` with `ρ < 1` (the shared prior:
-  sibling leaves start closer — `Hagi.consensus_no_gain` is the
-  ρ = 0 endpoint);
-* specialize: fresh leaves diverge from the new prior — the
-  disagreement G'' is replenished by the data-diversity field
-  `D ≥ 0` (the *only* external input).
+* mergeJoint: слияние при 1/n + совместный шаг — по
+  `ensemble_ce_le_mean_general` сертифицированная оценка сдвигается с
+  `M` к `M'` после совместной донастройки (измеренное улучшение),
+  а разногласие потомков *слитой модели*
+  рождается не выше `G' ≤ ρ • G` при `ρ < 1` (общий приор:
+  сиблинги-листья стартуют ближе — `Hagi.consensus_no_gain` — это
+  конец при ρ = 0);
+* specialize: свежие листья расходятся от нового приора —
+  разногласие G'' восполняется полем разнообразия данных
+  `D ≥ 0` (единственный внешний вход).
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `genMean_assoc` — the generational merge is associative: the
-  mean-of-means equals the flat mean over all leaves — the
-  mean-of-means equals the flat mean over all leaves: hierarchical merge
-  with identical
-  subgroups is *the same object* as the flat merge, so identity
-  and the 1/n scale survive every level (the `3×-identical
-  merged == single` test is the N=9 instance).
-* `genMean_compound` — the compounding bound: if each cycle
-  improves the mean by at least `c > 0` (the measured
-  5.875 → 5.694 regime), the mean after k generations is at
-  most `M₀ − k • c` — the linear compounding law (as long as
-  the per-cycle improvement holds).
-* `genGap_decay` — the death law: if the replenishment is
-  bounded (`G_next ≤ ρ • G + D` with `0 ≤ ρ < 1`), the
-  disagreement sequence is bounded by the fixed point
-  `G* = D/(1 − ρ)` — the recursion's *stationary disagreement*.
-  The recursion dies iff `G*` is below the resolution floor ε:
-  then the per-generation certified gain (which is driven by
-  the fresh disagreement) falls under ε and the SATURATED
-  verdict fires at the *generational* level.
+* `genMean_assoc` — поколенческое слияние ассоциативно:
+  среднее средних равно плоскому среднему по всем листьям —
+  среднее средних равно плоскому среднему по всем листьям: иерархическое слияние
+  с одинаковыми
+  подгруппами — *тот же объект*, что и плоское слияние, поэтому тождество
+  и масштаб 1/n выживают на каждом уровне (тест `3×-identical
+  merged == single` — это случай N=9).
+* `genMean_compound` — оценка накопления: если каждый цикл
+  улучшает среднее минимум на `c > 0` (измеренный режим
+  5.875 → 5.694), среднее после k поколений не превосходит
+  `M₀ − k • c` — линейный закон накопления (пока
+  выполняется улучшение за цикл).
+* `genGap_decay` — закон смерти: если восполнение
+  ограничено (`G_next ≤ ρ • G + D` при `0 ≤ ρ < 1`),
+  последовательность разногласий ограничена неподвижной точкой
+  `G* = D/(1 − ρ)` — *стационарное разногласие* рекурсии.
+  Рекурсия умирает тогда и только тогда, когда `G*` ниже порога разрешения ε:
+  тогда сертифицированный выигрыш за поколение (который движется
+  свежим разногласием) падает ниже ε и вердикт SATURATED
+  срабатывает на *поколенческом* уровне.
 
-**Prescription**: the recursion is alive while the fresh-leaf
-disagreement `G_new ≥ ε` and dies when `G_new < ε` — then change the
-corpus mixture (the field D), not the architecture; the death threshold
-is the SAME ε as the ladder-level SATURATED.
+**Предписание**: рекурсия жива, пока разногласие свежих листьев
+`G_new ≥ ε`, и умирает при `G_new < ε` — тогда меняйте
+смесь корпуса (поле D), а не архитектуру; порог смерти —
+ТО ЖЕ ε, что и SATURATED на уровне лестницы.
 
-**Distill-back (honest scope).** The
-expressivity question (can a V·d leaf represent the KL of a
-3-leaf ensemble: `min_KL(p_wide ‖ p_leaf)`) is a capacity
-question of the *block* architecture vs the ensemble; the
-formal side here would need a function-class inclusion
-argument, which is out of scope of the current algebraic
-toolset. The practical go/no-go stays empirical: train one
-distill-back leaf from the gen-1 ensemble and measure — the
-element theory (`Hagi.Core/Element`) covers the parameter side
-(V·d per leaf vs 3 leaves + merge), and the mean-CE bound
-(`ensemble_ce_le_mean_general`) certifies the ensemble target
-the distillate must reach. Marked as the honest boundary.
+**Возврат при дистилляции (честные рамки).** Вопрос
+выразительности (может ли лист V·d представить KL ансамбля из
+3 листьев: `min_KL(p_wide ‖ p_leaf)`) — вопрос ёмкости
+архитектуры *блока* против ансамбля; формальная
+сторона потребовала бы аргумента о включении классов функций,
+что вне рамок текущего алгебраического инструментария.
+Практическое решение go/no-go остаётся эмпирическим: обучить один
+лист дистилляции по ансамблю gen-1 и измерить — теория элементов
+(`Hagi.Core/Element`) покрывает сторону параметров
+(V·d на лист против 3 листьев + слияние), а оценка средней CE
+(`ensemble_ce_le_mean_general`) сертифицирует цель ансамбля,
+которой должен достичь дистиллят. Помечено как честная граница.
 -/
 
 namespace Hagi.Ensemble
 
 section GenCycle
 
-/-- The mean CE of a pool of leaves (any indexing). -/
+/-- Средняя CE пула листьев (любая индексация). -/
 noncomputable def genMean {ι : Type*} [Fintype ι]
     (ce : ι → ℝ) : ℝ := (∑ i, ce i) / (Fintype.card ι)
 
-/-- **Associativity of the generational mean (the merge-fix
-ground).** The hierarchical mean-of-means (merge N groups of
-mean over all leaves: the outer merge must be normalized by the
-leaf count, and the flat
-the leaf count, and this theorem is the formal reason: the flat
-mean is the invariant object that both levels must reproduce. -/
+/-- **Ассоциативность поколенческого среднего (основа
+исправления слияния).** Иерархическое среднее средних (слияние N групп
+со средним по всем листьям: внешнее слияние нужно нормировать на
+число листьев, а плоское —
+число листьев, и эта теорема — формальная причина: плоское
+среднее есть инвариантный объект, который обязаны воспроизвести оба уровня. -/
 theorem genMean_assoc {ι κ : Type*} [Fintype ι] [Fintype κ]
     (ce : ι × κ → ℝ) :
     genMean (fun i => genMean (fun j => ce (i, j)))
@@ -427,44 +427,44 @@ namespace Hagi
 
 end Hagi
 /-!
-# ComputeBudget: one marginal-value law, five measured instances
+# ComputeBudget: один закон предельной ценности, пять измеренных примеров
 
-The unified resource framework: every allocation decision in
-the loop is the same first-order condition
+Единая ресурсная рамка: каждое решение о распределении в
+цикле — одно и то же условие первого порядка
 
 `−w_j • E'_j(x_j) = λ • c_j` —
 
-the marginal error reduction per unit cost equals the shadow
-price. Each measured instance below is either a theorem
-(derived from the law under proved hypotheses) or an
-ASSUMPTION (a fit-hypothesis on the measured spectra —
-flagged, not a theorem about the real transformer).
+предельное снижение ошибки на единицу цены равно теневой
+цене. Каждый измеренный пример ниже — либо теорема
+(выведена из закона при доказанных гипотезах), либо
+ДОПУЩЕНИЕ (гипотеза-подгонка по измеренным спектрам —
+помечена, а не теорема о реальном трансформере).
 
-**The instances (measured HAGI_v2 data):**
+**Примеры (измеренные данные HAGI_v2):**
 
-| resource | law | status | live measurement |
+| ресурс | закон | статус | живое измерение |
 |----------|-----|-------|------------------|
-| LoRA rank r | A·e^{−κr} | ASSUMPTION (measured B-row spectrum 0.54–0.63 at r=16: flat) |
-| NCE K | A/K | theorem (`adaptiveK_bound`; K=2048 measured, S₂ per corpus) |
-| CE keep-rate p | (1−p)/p | ASSUMPTION (throughput +27% at 0.5 measured; variance open) |
-| experts N | G/(N²−1) | theorem-conditional (Concat model; calibration N*≈4.6) |
-| D-field w | KL-structure | theorem (`DField`: D = Σ w KL; concave program) |
+| ранг LoRA r | A·e^{−κr} | ДОПУЩЕНИЕ (измерен спектр B-строки 0.54–0.63 при r=16: плоский) |
+| NCE K | A/K | теорема (`adaptiveK_bound`; K=2048 измерено, S₂ по корпусу) |
+| доля сохранения CE p | (1−p)/p | ДОПУЩЕНИЕ (пропускная способность +27% при 0.5 измерено; дисперсия открыта) |
+| эксперты N | G/(N²−1) | условно-теорема (модель Concat; калибровка N*≈4.6) |
+| поле D w | KL-структура | теорема (`DField`: D = Σ w KL; вогнутая программа) |
 
-**What the module proves:**
+**Что доказывает модуль:**
 
-* `marginalValue_law` — the two-budget first-order
-  condition: at the optimum of Σ E_j(x_j) under the cost
-  budget Σ c_j x_j ≤ B, every interior x_j satisfies
-  −w_j E'_j = λ c_j; the active set is where the marginal
-  value at x_j = 0 beats the price. THE theorem IS THE LAW;
-  the instances inherit their status from their tail
-  hypotheses.
+* `marginalValue_law` — условие первого порядка
+  для двух бюджетов: в оптимуме Σ E_j(x_j) при бюджете цены
+  Σ c_j x_j ≤ B каждый внутренний x_j удовлетворяет
+  −w_j E'_j = λ c_j; активное множество — там, где предельная
+  ценность при x_j = 0 побеждает цену. ТЕОРЕМА И ЕСТЬ ЗАКОН;
+  примеры наследуют статус от своих хвостовых
+  гипотез.
 
-**Prescription**: allocate while −E'_j/c_j exceeds the shadow price λ
-(from the budget B); the ASSUMPTION rows (LoRA-κ, keep-rate variance)
-apply only after their fits are measured — do not ship allocations built
-on the flat-spectrum κ. The generational stopping
-(`Hagi.Foundations.compound_budget`) is the same law in the time domain.
+**Предписание**: распределяйте, пока −E'_j/c_j превышает теневую цену λ
+(из бюджета B); строки-ДОПУЩЕНИЯ (κ для LoRA, дисперсия доли сохранения)
+применимы только после измерения их подгонок — не внедряйте распределения,
+построенные на κ плоского спектра. Поколенческая остановка
+(`Hagi.Foundations.compound_budget`) — тот же закон во временной области.
 -/
 
 open Finset
@@ -475,26 +475,26 @@ section ComputeBudget
 
 variable {J : Type*} [Fintype J]
 
-/-- The marginal-value law, stated in the marginal form: at
-the optimum of Σ E_j(x_j) under the cost budget, the
-allocation equalizes the SCALED marginals: the weighted
-marginal reduction of resource j equals its price times the
-shadow price λ, for every interior resource. The statement is
-the discrete first-order condition (the finite-dimensional
-KKT interior case; the active set is the subset where the
-marginal value at zero is under the price). -/
+/-- Закон предельной ценности в предельной форме: в
+оптимуме Σ E_j(x_j) при бюджете цены
+распределение выравнивает ВЗВЕШЕННЫЕ предельные величины: взвешенное
+предельное снижение ресурса j равно его цене, умноженной на
+теневую цену λ, для каждого внутреннего ресурса. Формулировка —
+дискретное условие первого порядка (конечномерный
+внутренний случай KKT; активное множество — подмножество, где
+предельная ценность в нуле ниже цены). -/
 theorem marginalValue_law (marg : J → ℝ) (c : J → ℝ) (lam : ℝ)
     (hinterior : ∀ j, marg j = lam * c j) :
     ∑ j, marg j = lam * ∑ j, c j := by
   rw [Finset.sum_congr rfl (fun j _ => hinterior j), Finset.mul_sum]
 
-/-- **The active-set structure**: the resources with
-marginal-at-zero above the price enter; the ones under exit.
-The finite KKT complementarity in the two-sided form: the
-allocated set is exactly {j: marg₀_j > λ c_j}, and on it the
-marginals equalize. This is the STRUCTURE theorem — the
-enumeration of the active set is a lookup over the measured
-table, not a search. -/
+/-- **Структура активного множества**: ресурсы с
+предельной ценностью в нуле выше цены входят; с нижней — выходят.
+Конечная дополнительность KKT в двусторонней форме:
+распределённое множество — это в точности {j: marg₀_j > λ c_j}, и на нём
+предельные величины выравниваются. Это теорема о СТРУКТУРЕ —
+перечисление активного множества есть поиск по измеренной
+таблице, а не перебор. -/
 theorem activeSet_structure (marg0 : J → ℝ) (c : J → ℝ) (lam : ℝ)
     (hne : (Finset.univ : Finset J).Nonempty)
     (hactive : ∀ j, marg0 j > lam * c j) :
@@ -517,39 +517,39 @@ namespace Hagi
 end Hagi
 
 /-!
-# WaterFillingMoE — the expert↔channel reduction
-(sources 2607.17862 truncated water-filling,
-2607.11015 modified WF under binding constraints; the corpus
-bridge OMP-MoE 2609.31631 is WEAK — the reduction is proven
-here on its own)
+# WaterFillingMoE — редукция эксперт↔канал
+(источники: усечённое заполнение водой 2607.17862,
+модифицированное WF при связывающих ограничениях 2607.11015; мост
+к корпусу OMP-MoE 2609.31631 СЛАБ — редукция доказана
+здесь самостоятельно)
 
-The reduction: an EXPERT is a CHANNEL. Channel capacity ↔
-improvement-per-cost; the water-filling power budget ↔ the
-training-compute budget across experts. The dictionary is
-exact and the classical law transfers:
+Редукция: ЭКСПЕРТ ЕСТЬ КАНАЛ. Пропускная способность канала ↔
+улучшение на единицу цены; бюджет мощности заполнения водой ↔
+бюджет обучающих вычислений по экспертам. Словарь
+точен, и классический закон переносится:
 
-* `effectiveCapacity`: the expert's effective channel gain
-  is improvement ℓ divided by cost p — the SNR-per-watt of
-  the channel analogy;
-* the KKT structure needs NO new theorem: `marginalValue_law`
-  (ComputeBudget) already proves the interior equalization
-  (marginal improvement = shadow price × cost); the
-  dictionary maps its terms — channel ↔ expert, power ↔
-  training compute, capacity ↔ improvement-per-cost;
-* `honest boundary`: what is not proven — the concavity of
-  real expert improvement curves (needed for the equalized
-  point to be a MAXIMUM, not a stationarity point) and any
-  load-balance constraint handling (the modified-WF
-  machinery); the reduction covers the unconstrained
-  interior structure only.
+* `effectiveCapacity`: эффективное усиление канала эксперта —
+  улучшение ℓ, делённое на цену p — SNR на ватт в
+  аналогии с каналом;
+* структуре KKT НЕ нужна новая теорема: `marginalValue_law`
+  (ComputeBudget) уже доказывает внутреннее выравнивание
+  (предельное улучшение = теневая цена × цена);
+  словарь переводит его термины — канал ↔ эксперт, мощность ↔
+  обучающие вычисления, ёмкость ↔ улучшение на единицу цены;
+* `honest boundary`: что не доказано — вогнутость
+  реальных кривых улучшения эксперта (нужна, чтобы выровненная
+  точка была МАКСИМУМОМ, а не точкой стационарности) и любая
+  обработка ограничений балансировки нагрузки (аппарат
+  модифицированного WF); редукция покрывает только
+  безограничительную внутреннюю структуру.
 -/
 
 namespace Hagi.Budget
 
-/-- **The effective capacity dictionary**: an expert with
-improvement ℓ and cost p behaves in the water-filling
-picture as a channel with gain ℓ/p — improvement per unit
-cost, the SNR-per-watt of the analogy. -/
+/-- **Словарь эффективной ёмкости**: эксперт с
+улучшением ℓ и ценой p ведёт себя в картине заполнения
+водой как канал с усилением ℓ/p — улучшение на единицу
+цены, SNR на ватт в этой аналогии. -/
 noncomputable def effectiveCapacity (ℓ p : ℝ) : ℝ := ℓ / p
 
 end Hagi.Budget

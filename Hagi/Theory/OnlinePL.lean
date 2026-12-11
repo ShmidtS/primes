@@ -6,48 +6,48 @@ import Hagi.Model.CEMarginPL
 import Hagi.Dynamics.EndpointContraction
 
 /-!
-# Online PL tracking rate for a frozen extractor (streaming head)
+# Скорость онлайн-слежения PL для замороженного экстрактора (стриминговая голова)
 
-The streaming counterpart of the static PL convergence theory
-data arrive sequentially, the extractor is FROZEN, and only
-the head trains online with gradient descent (`plStep`, step `1/L`).
-The per-round objective changes (`L_t`), so two regimes live here:
+Стриминговый аналог статической теории сходимости PL: данные
+приходят последовательно, экстрактор ЗАМОРОЖЕН, и только голова
+обучается онлайн градиентным спуском (`plStep`, шаг `1/L`).
+Целевой функционал раунда меняется (`L_t`), поэтому здесь живут два режима:
 
-* STATIC (fixed distribution): per-t PL + smoothness give the
-  geometric loss rate `(1 - μ/L)^T` of `margin_pl_convergence` —
-  the machinery applies verbatim per t; nothing new is needed.
-* DYNAMIC (drifting optimum): the iterate TRACKS the moving optimum
-  `θ*_t` with the affine recursion `d(t+1) ≤ q·d t + Δ`,
-  `q = 1 - μ/L`, hence the steady-state radius `Δ·L/μ`.
+* СТАТИЧЕСКИЙ (фиксированное распределение): PL + гладкость для каждого t дают
+  геометрическую скорость loss `(1 - μ/L)^T` из `margin_pl_convergence` —
+  аппарат применяется дословно для каждого t; ничего нового не нужно.
+* ДИНАМИЧЕСКИЙ (дрейфующий оптимум): итерат СЛЕДИТ за движущимся оптимумом
+  `θ*_t` с аффинной рекурсией `d(t+1) ≤ q·d t + Δ`,
+  `q = 1 - μ/L`, откуда стационарный радиус `Δ·L/μ`.
 
-Key honesty points:
+Ключевые пункты честности:
 
-* DISTANCE contraction needs STRONG CONVEXITY, not bare PL: PL alone
-  bounds the loss gap (`pl_descent_step_at`); the bridge
-  `sc_implies_pl` proves SC ⊂ PL, so the PL framing is consistent.
-* The loss-tracking corollary uses smoothness at the optimum plus
-  stationarity only (the `L/2·dist²` form) — no strong convexity of
-  the distance argument is smuggled in.
-* The drift `Δ` is a premise (drift binder): NO model of the
-  distribution shift is given; per-t PL/SC constants are uniform
-  (single μ, L); `grad θ*_t = 0` (stationarity of the current
-  optimum) is a premise; confinement to a ball is NOT needed (global
+* Сжатие РАССТОЯНИЯ требует СИЛЬНОЙ ВЫПУКЛОСТИ, а не голого PL: PL лишь
+  оценивает зазор loss (`pl_descent_step_at`); мост `sc_implies_pl`
+  доказывает SC ⊂ PL, так что рамка PL согласована.
+* Следствие о слежении за loss использует гладкость в оптимуме и лишь
+  стационарность (форма `L/2·dist²`) — сильная выпуклость аргумента о
+  расстоянии не протаскивается тайком.
+* Дрейф `Δ` — посылка (связыватель дрейфа): НИКАКОЙ модели сдвига
+  распределения не даётся; константы PL/SC для каждого t равномерны
+  (одно μ, одно L); `grad θ*_t = 0` (стационарность текущего оптимума) —
+  посылка; удержание в шаре НЕ нужно (глобальные формы посылок).
   premise forms).
-* `coco_half` has the non-sharp constant `1/(2M)`; the FINAL
-  contraction constant is still exactly `1 - μ/L`.
-* PL is not discharged for any concrete CE instance here — the
-  margin route of `margin_pl_ball` is the intended per-head
-  discharger.
+* `coco_half` имеет неточный постоянный множитель `1/(2M)`; ИТОГОВАЯ
+  константа сжатия всё равно ровно `1 - μ/L`.
+* PL здесь не разряжается ни для одного конкретного экземпляра CE —
+  предполагаемый разряжатель для каждой головы — маршрут отрыва
+  `margin_pl_ball`.
 
-Streaming composition pointer: each `HeadPhase` of the
-alternating joint training loop is a frozen-extractor head phase; its
-per-phase certificate gets the rate form
-`‖θ_t − θ*_t‖ ≤ (1 - μ/L)^t·d₀ + Δ·L/μ` and the induced loss bound of
-`online_loss_tracking` — the phase-local optimum is the tracked
-reference, and the phase-to-phase drift enters as the `Δ` binder.
+Указатель стриминговой композиции: каждая `HeadPhase` чередующегося
+цикла совместного обучения есть фаза головы с замороженным экстрактором;
+её пофазный сертификат получает форму скорости
+`‖θ_t − θ*_t‖ ≤ (1 - μ/L)^t·d₀ + Δ·L/μ` и оценку loss из
+`online_loss_tracking` — локальный по фазе оптимум есть эталон слежения,
+а дрейф между фазами входит как связыватель `Δ`.
 
-no reference: Mathlib snapshot has no co-coercivity or PL-tracking
-API; classical shift-plus-descent proof route adapted.
+no reference: в снимке Mathlib нет API ко-коэрцитивности или слежения PL;
+адаптирован классический маршрут доказательства «сдвиг плюс спуск».
 -/
 
 open scoped InnerProductSpace
@@ -58,9 +58,9 @@ open Hagi.Model.CEGlobalConvergence
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Inner-product identity: `‖y‖² = ‖x‖² + 2⟪x, y−x⟫ + ‖y−x‖²`
-(the shift-lemma of the quadratic argument; used to move the
-strong-convexity and smoothness premises onto the shifted map
+/-- Тождество для скалярного произведения: `‖y‖² = ‖x‖² + 2⟪x, y−x⟫ + ‖y−x‖²`
+(лемма сдвига квадратичного аргумента; служит для переноса посылок
+сильной выпуклости и гладкости на сдвинутое отображение
 `f − μ/2‖·‖²`). -/
 theorem norm_split (x y : E) :
     ‖y‖ ^ 2 = ‖x‖ ^ 2 + 2 * ⟪x, y - x⟫_ℝ + ‖y - x‖ ^ 2 := by
@@ -69,8 +69,8 @@ theorem norm_split (x y : E) :
   rw [hy] at h
   exact h
 
-/-- Expansion of `‖u − c • v‖²` (the one-step distance identity for a
-gradient step `u = θ − θ*`, `c = 1/L`, `v = grad θ`). -/
+/-- Разложение `‖u − c • v‖²` (тождество расстояния за один шаг для
+шага градиента `u = θ − θ*`, `c = 1/L`, `v = grad θ`). -/
 theorem norm_sub_smul_sq (u v : E) (c : ℝ) :
     ‖u - c • v‖ ^ 2 = ‖u‖ ^ 2 - 2 * c * ⟪u, v⟫_ℝ + c ^ 2 * ‖v‖ ^ 2 := by
   have h := norm_add_sq_real u (-(c • v))
@@ -85,13 +85,13 @@ theorem norm_sub_smul_sq (u v : E) (c : ℝ) :
   rw [e, h, h1, h2]
   ring_nf
 
-/-- Half co-coercivity from premise forms: a pair `(k, gk)` with the
-first-order convexity form `k x + ⟪gk x, y−x⟫ ≤ k y` and the descent
-lemma with constant `M` satisfies
-`‖gk x − gk y‖²/(2M) ≤ ⟪gk x − gk y, x−y⟫`. Non-sharp constant
-`1/(2M)` (the φ-trick: descent lemma at `x` toward
-`x − (1/M)(gk x − gk y)`, sandwiched by the two convexity
-directions); sufficient for the exact final constant of
+/-- Половинная ко-коэрцитивность из форм посылок: пара `(k, gk)` с
+формой выпуклости первого порядка `k x + ⟪gk x, y−x⟫ ≤ k y` и леммой
+спуска с константой `M` удовлетворяет
+`‖gk x − gk y‖²/(2M) ≤ ⟪gk x − gk y, x−y⟫`. Неточная константа
+`1/(2M)` (φ-трюк: лемма спуска в `x` в направлении
+`x − (1/M)(gk x − gk y)`, зажатая двумя направлениями выпуклости);
+достаточно для точной итоговой константы из
 `gd_dist_contraction`. -/
 theorem coco_half (k : E → ℝ) (gk : E → E) (M : ℝ) (hM : 0 < M)
     (h_conv : ∀ x y : E, k x + ⟪gk x, y - x⟫_ℝ ≤ k y)
@@ -131,16 +131,16 @@ theorem coco_half (k : E → ℝ) (gk : E → E) (M : ℝ) (hM : 0 < M)
   rw [hxy] at hconx
   nlinarith [key, hconx, hxy2, sq_nonneg (‖δ‖ : ℝ)]
 
-/-- THE TRACKING STEP: one gradient descent step (`plStep`, step
-size `1/L`) contracts the DISTANCE to a stationary point `θstar` by
-the exact factor `1 − μ/L`, under strong convexity (`h_sconv`) and
-smoothness (`h_smooth`, descent-lemma form) — both global premise
-forms. Route: co-coercivity of the shifted map
-`grad − μ·id` (`coco_half` with `M = L − μ`) gives
-`‖grad θ‖² ≤ 2L(m − μ d²) + μ²d²`, and the one-step expansion yields
-`(1 − μ/L)²d²`. Requires `0 < μ < L` (the shifted smoothness constant
-`L − μ` must be positive). This is the honest replacement for the
-false "PL ⟹ distance contraction": PL gives loss contraction only. -/
+/-- ШАГ СЛЕЖЕНИЯ: один шаг градиентного спуска (`plStep`, размер
+шага `1/L`) сжимает РАССТОЯНИЕ до стационарной точки `θstar` на точный
+множитель `1 − μ/L` при сильной выпуклости (`h_sconv`) и гладкости
+(`h_smooth`, форма леммы спуска) — обе в глобальной форме посылок.
+Маршрут: ко-коэрцитивность сдвинутого отображения `grad − μ·id`
+(`coco_half` при `M = L − μ`) даёт
+`‖grad θ‖² ≤ 2L(m − μ d²) + μ²d²`, а разложение за один шаг даёт
+`(1 − μ/L)²d²`. Требуется `0 < μ < L` (константа гладкости сдвига
+`L − μ` должна быть положительной). Это честная замена ложному
+«PL ⟹ сжатие расстояния»: PL даёт лишь сжатие loss. -/
 theorem gd_dist_contraction (f : E → ℝ) (grad : E → E) (L μ : ℝ) (hL : 0 < L)
     (hμ : 0 < μ) (hμL : μ < L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
@@ -233,11 +233,11 @@ theorem gd_dist_contraction (f : E → ℝ) (grad : E → E) (L μ : ℝ) (hL : 
   exact (abs_le_of_sq_le_sq' hfinal
     (mul_nonneg hcpos (norm_nonneg _))).2
 
-/-- The SC ⊂ PL bridge: first-order strong convexity plus
-stationarity of `θ*` (`grad θstar = 0`), `fstar = f θstar` and the
-floor imply the PL inequality `2μ(f θ − fstar) ≤ ‖grad θ‖²` at every
-point — so the static machinery (`pl_descent_step_at`,
-`margin_pl_convergence`) applies per t under SC. -/
+/-- Мост SC ⊂ PL: сильная выпуклость первого порядка плюс
+стационарность `θ*` (`grad θstar = 0`), `fstar = f θstar` и пол
+влекут неравенство PL `2μ(f θ − fstar) ≤ ‖grad θ‖²` в каждой
+точке — поэтому статический аппарат (`pl_descent_step_at`,
+`margin_pl_convergence`) применяется для каждого t при SC. -/
 theorem sc_implies_pl (f : E → ℝ) (grad : E → E) (μ fstar : ℝ) (hμ : 0 < μ)
     (h_sconv : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ + μ / 2 * ‖y - x‖ ^ 2 ≤ f y)
     (θstar : E) (_h_star : grad θstar = 0) (hval : f θstar = fstar)
@@ -261,10 +261,10 @@ theorem sc_implies_pl (f : E → ℝ) (grad : E → E) (μ fstar : ℝ) (hμ : 0
     linarith
   nlinarith [hkey, sq_nonneg (‖grad θ‖ - μ * ‖θ - θstar‖)]
 
-/-- Loss-to-distance bound: smoothness at the optimum plus
-stationarity give `f θ − f θstar ≤ (L/2)‖θ − θstar‖²` — the
-`L`-Lipschitz-in-θ form of the loss gap (upper quadratic bound;
-no strong convexity of the distance argument is used). -/
+/-- Оценка loss через расстояние: гладкость в оптимуме плюс
+стационарность дают `f θ − f θstar ≤ (L/2)‖θ − θstar‖²` — форма зазора
+loss с `L`-липшицевостью по θ (квадратичная оценка сверху; сильная
+выпуклость аргумента о расстоянии не используется). -/
 theorem loss_dist_bound (f : E → ℝ) (grad : E → E) (L : ℝ)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
     (θstar : E) (h_star : grad θstar = 0) (θ : E) :
@@ -273,14 +273,14 @@ theorem loss_dist_bound (f : E → ℝ) (grad : E → E) (L : ℝ)
   rw [h_star, inner_zero_left] at hs
   linarith
 
-/-- MAIN TRACKING THEOREM: online gradient descent on the head
-(`θ(t+1) = plStep (grad t) L (θ t)`) under frozen extractor tracks
-the drifting optimum `θs t` within the geometric-plus-steady-state
-envelope `(1 − μ/L)^n·d₀ + Δ·L/μ`, where `Δ` is the drift binder
-(`‖θs(t+1) − θs t‖ ≤ Δ`, the distribution-shift premise) and each
-`θs t` is stationary for its round objective (`grad t (θs t) = 0`).
-Static case `Δ = 0`: pure geometric contraction to the fixed
-optimum; per-t loss rate = `pl_descent_step_at` at each round. -/
+/-- ГЛАВНАЯ ТЕОРЕМА СЛЕЖЕНИЯ: онлайн градиентный спуск на голове
+(`θ(t+1) = plStep (grad t) L (θ t)`) при замороженном экстракторе следит
+за дрейфующим оптимумом `θs t` внутри огибающей
+`(1 − μ/L)^n·d₀ + Δ·L/μ` (геометрия плюс стационарный режим), где `Δ` —
+связыватель дрейфа (`‖θs(t+1) − θs t‖ ≤ Δ`, посылка сдвига распределения),
+а каждое `θs t` стационарно для своего целевого функционала раунда
+(`grad t (θs t) = 0`). Статический случай `Δ = 0`: чистое геометрическое
+сжатие к фиксированному оптимуму; скорость loss на раунд = `pl_descent_step_at`. -/
 theorem online_tracking (f : ℕ → E → ℝ) (grad : ℕ → E → E) (L μ Δ : ℝ)
     (hL : 0 < L) (hμ : 0 < μ) (hμL : μ < L) (hΔ : 0 ≤ Δ)
     (h_smooth : ∀ t : ℕ, ∀ x y : E,
@@ -328,9 +328,9 @@ theorem online_tracking (f : ℕ → E → ℝ) (grad : ℕ → E → E) (L μ �
   rw [hconv] at hmain
   exact hmain
 
-/-- LOSS-TRACKING COROLLARY: the per-round excess loss of the
-online iterate is bounded by `(L/2)` times the square of the
-tracking envelope — combining `loss_dist_bound` with
+/-- СЛЕДСТВИЕ О СЛЕЖЕНИИ ЗА LOSS: избыточный loss онлайн-итерата
+за раунд оценивается через `(L/2)`, умноженное на квадрат
+огибающей слежения — комбинация `loss_dist_bound` с
 `online_tracking`. -/
 theorem online_loss_tracking (f : ℕ → E → ℝ) (grad : ℕ → E → E) (L μ Δ : ℝ)
     (hL : 0 < L) (hμ : 0 < μ) (hμL : μ < L) (hΔ : 0 ≤ Δ)

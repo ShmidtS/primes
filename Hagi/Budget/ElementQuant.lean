@@ -8,36 +8,36 @@ set_option linter.style.header false
 /-!
 # ElementQuant: factorization × quantization commutation
 
-For the TableLoRA + ternary pipeline: the reconstruction
-error of "factorize to rank r, then quantize" splits by the
-triangle inequality into the TAIL (the rank-r truncation
-error, measured from the spectrum) plus the QUANT error (the
-grid rounding of the factors) — and the GO/NO-GO: the
-factor-then-quantize route beats direct quantization IFF
+Для пайплайна TableLoRA + тернарного: ошибка реконструкции
+«факторизовать до ранга r, затем квантовать» раскладывается по
+неравенству треугольника на ХВОСТ (ошибка усечения до ранга r,
+измеренная по спектру) плюс ошибку КВАНТ (округление факторов по
+сетке) — и GO/NO-GO: маршрут факторизация-затем-квантование
+выигрывает у прямой квантизации ТОГДА И ТОЛЬКО ТОГДА, когда
 tail + qerr(r) < qdirect.
 
-The per-entry nearest-3-level rounding bound is
-assembled (`ternary_factor_qerr_bound`, `ternary_pair_qerr_sum`):
-for in-range factors the Frobenius-square quantization error
-of each factor obeys the grid bound (card·(s/2)²), and the
-per-factor sum feeds the GO/NO-GO certificate. The step from
-per-factor sum feeds the GO/NO-GO certificate. The step from
-per-factor errors to the PRODUCT error AB − Q(A)·Q(B) needs
-rectangular Frobenius submultiplicativity (`ResidualVQ.frobSq_mul_le`); the
-product bound is not assembled here.
+Округление по каждому элементу до ближайшего из 3 уровней
+собрано (`ternary_factor_qerr_bound`, `ternary_pair_qerr_sum`):
+для факторов в диапазоне квадрат нормы Фробениуса ошибки
+квантования каждого фактора подчиняется границе сетки (card·(s/2)²),
+и сумма по факторам питает сертификат GO/NO-GO. Переход от
+суммы по факторам питает сертификат GO/NO-GO. Переход от
+ошибок по факторам к ошибке ПРОИЗВЕДЕНИЯ AB − Q(A)·Q(B) требует
+прямоугольной субмультипликативности Фробениуса
+(`ResidualVQ.frobSq_mul_le`); граница произведения здесь не собрана.
 
-**Prescription**: measure tail(r) from the σ-spectrum of ΔE
-and qdirect from one ternary pass; the comparison is a
-one-line certificate before any GPU run.
+**Предписание**: измерьте tail(r) по σ-спектру ΔE
+и qdirect по одному тернарному проходу; сравнение — это
+однострочный сертификат до любого запуска на GPU.
 -/
 
 open Finset Hagi.Runtime
 
 namespace Hagi.Budget
 
-/-- **The commutation triangle**: the reconstruction error of
-factor-then-quantize is at most tail + qerr — the exact
-split of the two error sources. -/
+/-- **Треугольник коммутации**: ошибка реконструкции для
+факторизация-затем-квантование не превосходит tail + qerr — точное
+разделение двух источников ошибки. -/
 theorem factor_quant_error {X : Type*} [NormedAddCommGroup X] (dE AB QAB : X)
     (tail qerr : ℝ) (h1 : ‖dE - AB‖ = tail) (h2 : ‖AB - QAB‖ = qerr) :
     ‖dE - QAB‖ ≤ tail + qerr := by
@@ -46,11 +46,11 @@ theorem factor_quant_error {X : Type*} [NormedAddCommGroup X] (dE AB QAB : X)
   rw [h1, h2] at h3
   exact h3
 
-/-- **The GO/NO-GO certificate (honest form)**: if the
-factor-route error bound `tail + qerr` is strictly below the
-measured direct-quantization error `qdirect`, then the true
-factor-route error is strictly below `qdirect` — via the
-commutation triangle above. -/
+/-- **Сертификат GO/NO-GO (честная форма)**: если граница
+ошибки маршрута через факторизацию `tail + qerr` строго ниже
+измеренной ошибки прямой квантизации `qdirect`, то истинная
+ошибка маршрута через факторизацию строго ниже `qdirect` —
+посредством треугольника коммутации выше. -/
 theorem factor_quant_go {X : Type*} [NormedAddCommGroup X]
     (dE AB QAB : X) (tail qerr qdirect : ℝ)
     (htail : ‖dE - AB‖ = tail) (hqerr : ‖AB - QAB‖ = qerr)
@@ -61,7 +61,7 @@ theorem factor_quant_go {X : Type*} [NormedAddCommGroup X]
     _ < qdirect := hgain
 
 
-/-- Per-factor rounding bound: Frobenius-квадрат ошибки
+/-- Граница округления по фактору: Frobenius-квадрат ошибки
 квантования каждого in-диапазонного фактора на тернарной
 сетке шага s не превосходит (число элементов)·(s/2)² —
 делегирование quantMat_sq_bound. -/

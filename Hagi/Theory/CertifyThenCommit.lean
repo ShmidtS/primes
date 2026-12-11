@@ -9,80 +9,80 @@ import Mathlib.MeasureTheory.Measure.Real
 set_option relaxedAutoImplicit false
 
 /-!
-# Certify-then-commit — the end-to-end cycle theorem
+# Certify-then-commit — сквозная теорема цикла
 
-A THROUGH-CYCLE theorem for the certify-then-commit
-loop — T rounds, each round owned by one of the four gates
-(HeadStep / GrowBlock / Compress / SelfEdit), each round either
-COMMITS a certified ledger step or HOLDS (no state change), with
-the anytime holdout stop able to BLOCK commits. With probability
-≥ 1 − δtotal: the objective telescopes against the committed drops,
-the holdout risk grows by at most ε, the budget ledger balances,
-and there are no false commits.
+Транзитная теорема (THROUGH-CYCLE) цикла certify-then-commit —
+T раундов, каждый раунд принадлежит одному из четырёх гейтов
+(HeadStep / GrowBlock / Compress / SelfEdit), каждый раунд либо
+КОММИТИТ сертифицированный шаг ledger, либо УДЕРЖИВАЕТ (без смены
+состояния), а anytime-останов по holdout может БЛОКИРОВАТЬ коммиты.
+С вероятностью ≥ 1 − δtotal: цель телескопируется по
+закоммиченным спускам, риск holdout растёт не более чем на ε,
+бюджетный ledger сходится, ложных коммитов нет.
 
-## Coordination only — the mathematics lives in the components
+## Только координация — математика живёт в компонентах
 
-Every substantive leg is an EXISTING theorem, cited here as the
-construction route for the per-round `CertStep` supply (interface
-fields only; nothing restated):
 
-- **HeadStep** (adaptive majorizer): the certified drop
-  `A ^ 2 / (4 * C)` at the bounded safe step —
-  `Hagi.Theory.AdaptiveMajorizer.adaptive_descent` and its CE
-  instantiation `ce_adaptive_descent`.
-- **GrowBlock**: admission with the LCB margin
+Каждый содержательный этап — СУЩЕСТВУЮЩАЯ теорема, цитируемая здесь
+как путь построения для поставки `CertStep` на раунд (только поля
+интерфейса; ничего не переформулируется):
+
+- **HeadStep** (адаптивный мажоризатор): сертифицированный спуск
+  `A ^ 2 / (4 * C)` на ограниченном безопасном шаге —
+  `Hagi.Theory.AdaptiveMajorizer.adaptive_descent` и его CE-реализация
+  `ce_adaptive_descent`.
+- **GrowBlock**: допуск с запасом LCB
   `λM·Δcost + λR·Δrisk + ε_cert ≤ drop` —
-  `Hagi.Theory.BlockAdmission.block_admission_sound` (checker-
-  verified `CertStepData`); the anytime holdout stop —
+  `Hagi.Theory.BlockAdmission.block_admission_sound`
+  (проверено чекером `CertStepData`); anytime-останов по holdout —
   `Hagi.Theory.AnytimeHoldoutStop.grow_stop_sound` /
-  `false_stop_bound` (false stop ≤ δ, Ville) and the blocking law
-  `admitWithStop` / `stop_blocks_admission` (here: `stop_blocks`).
-- **Compress** (MDL prune): objective non-increasing, code
-  cost strictly decreasing, fiber floors preserved —
+  `false_stop_bound` (ложная остановка ≤ δ, Вилль) и закон блокировки
+  `admitWithStop` / `stop_blocks_admission` (здесь: `stop_blocks`).
+- **Compress** (MDL-отсечение): цель не растёт, стоимость кода
+  строго убывает, полы волокон сохраняются —
   `Hagi.Theory.MDLPrune.mdl_prune_cycle_sound`,
   `prune_preserves_fiber_floor`.
-- **SelfEdit** (strict adopt gate): adoptions strictly
-  increase the score over a finite knob space —
+- **SelfEdit** (строгий гейт приёма): приёмы строго увеличивают
+  счёт на конечном пространстве ручек —
   `Hagi.Theory.SelfEditGate.adopt_chain_terminates`,
   `Hagi.Theory.KnobMomentum.momentum_adopt_gated` /
   `momentum_chain_terminates`.
-- **Executable checker**: `Hagi.Runtime.checkStep` /
-  `checkStep_sound` — a committed round's reported data is
-  machine-checked (positive drop, real descent) — the (a) leg.
-- **Probability glue** (Ville stitching): the per-round
-  false-commit level premises are DISCHARGED by
+- **Исполняемый чекер**: `Hagi.Runtime.checkStep` /
+  `checkStep_sound` — данные зафиксированного раунда проверяются
+  машиной (положительный спуск, реальный декремент) — этап (a).
+- **Вероятностный клей (сшивка Вилля): посылки уровня ложных
+  коммитов на раунд РАЗРЕШАЮТСЯ через
   `Hagi.Training.AdaptiveAnytime.adaptive_anytime_valid`
-  (stitched master, Σ weights ≤ 1, ≤ K·α) or
-  `adaptive_anytime_budget_split` (≤ α); the union leg here is the
- `ttcat_complete` pattern (`measureReal_iUnion_fintype_le`).
+  (сшитый мастер, Σ весов ≤ 1, ≤ K·α) или
+  `adaptive_anytime_budget_split` (≤ α); этап объединения здесь —
+  паттерн `ttcat_complete` (`measureReal_iUnion_fintype_le`).
 
-## Limits
+## Ограничения
 
-- **The mixed hold/commit induction is NEW but pure ledger
-  bookkeeping** (`ctc_mixed_ledger`): linarith over `descent`,
-  `budget_next`, `riskStep` and the hold equalities. This is pure
-  coordination accounting, no new component mathematics.
-- **`CertStep` does NOT imply risk monotonicity** (the sign of
-  `riskSpend` is free): the (d) holdout channel is premise-form —
-  per-round allowances `e i ≥ 0` with `Σ e ≤ ε`, discharged through
-  the risk channel / stop routes. ε is a premise, not a
-  derived quantity.
-- **Measure premises are PREMISE-form** (repo convention):
-  `μ.real {falseCommit i} ≤ δ i` is the consumer's
-  to discharge (cited routes above); `commit`/`stop` are
-  ω-INDEPENDENT record fields (the convention).
-- The checker leg (a) verifies the reported readouts (`checkStep`);
-  the full data-to-kernel bridge is `Hagi.Runtime.mkCertStep`
-  (cited; the list-level `checkTrajectory` fold is not duplicated
-  here — the drop positivity and the ledger coupling are what the
-  cycle needs).
-- The trajectory is only pinned on `0..T`; the accounting core is
-  stated for `n ≤ T` (no claims about the system after the
-  horizon, no trajectory extension).
+- **Индукция смешанного hold/commit НОВА, но это чистая ledger-бухгалтерия**
+  (`ctc_mixed_ledger`): linarith по `descent`, `budget_next`, `riskStep`
+  и равенствам удержания. Это чистая координационная бухгалтерия,
+  без новой математики компонентов.
+- **`CertStep` НЕ влечёт монотонность риска** (знак `riskSpend`
+  свободен): канал holdout (d) — в форме посылок: разрешения на раунд
+  `e i ≥ 0` с `Σ e ≤ ε`, снимаемые через канал риска / маршруты
+  остановки. ε — посылка, а не выводимая величина.
+- **Посылки по мере — в ФОРМЕ ПОСЫЛОК** (конвенция репозитория):
+  `μ.real {falseCommit i} ≤ δ i` — обязанность потребителя
+  (пути снятия процитированы выше); `commit`/`stop` —
+  ω-НЕЗАВИСИМЫЕ поля записи (конвенция).
+- Этап чекера (a) проверяет заявленные показания (`checkStep`);
+  полный мост от данных к ядру — `Hagi.Runtime.mkCertStep`
+  (цитируется; свёртка `checkTrajectory` на уровне списка здесь
+  не дублируется — циклу нужны только положительность спуска и
+  связка с ledger).
+- Траектория зафиксирована только на `0..T`; ядро бухгалтерии
+  сформулировано для `n ≤ T` (никаких утверждений о системе после
+  горизонта, никакого продолжения траектории).
 
-Layer: Theory (7), like BlockAdmission/CertCEHoldout —
-the module must see the Cert kernel (2), the Runtime checker (3)
-and the Measure vocabulary (Mathlib); layer 7 sees all of them.
+Слой: Theory (7), как BlockAdmission/CertCEHoldout —
+модуль должен видеть ядро Cert (2), чекер Runtime (3)
+и словарь Measure (Mathlib); слой 7 видит их все.
 -/
 
 open MeasureTheory
@@ -90,89 +90,89 @@ open Hagi.Cert (SystemMetrics StepObligations FloorsKept CertStep)
 
 namespace Hagi.Theory.CertifyThenCommit
 
-/-! ## Round kinds -/
+/-! ## Виды раундов -/
 
-/-- The four gate owners of a certify-then-commit round: a certified head step (adaptive majorizer), a growth
-block admission, an MDL compression prune, or a
-strict-gate self-edit adoption. The kind is a TAG for
-the construction route (cited in the module docstring); the cycle
-theorem consumes only the `CertStep` interface. -/
+/-- Четыре владельца-гейта раунда certify-then-commit: шаг головы
+(адаптивный мажоризатор), допуск ростового блока,
+отсечение MDL-сжатия или приём self-edit строгим гейтом.
+Вид — ЯРЛЫК маршрута построения (процитирован в docstring модуля);
+цикл потребляет `CertStep`. -/
 inductive CTCRound where
-  /-- Certified head step: drop A²/4C at the bounded safe step
+  /-- Сертифицированный шаг головы: падение A²/4C на ограниченном безопасном шаге
   (`adaptive_descent` / `ce_adaptive_descent`). -/
   | headStep
-  /-- Growth block admission with the LCB margin and the anytime
-  stop (`block_admission_sound` `grow_stop_sound`). -/
+  /-- Допуск блока роста с запасом LCB и anytime-остановом
+  (`block_admission_sound` `grow_stop_sound`). -/
   | growBlock
-  /-- MDL compression prune (`mdl_prune_cycle_sound`). -/
+  /-- Отсечение MDL-сжатия (`mdl_prune_cycle_sound`). -/
   | compress
-  /-- Strict-gate self-edit adoption (`adoptGate` /
+  /-- Приём self-edit строгим гейтом (`adoptGate` /
  momentum). -/
   | selfEdit
 
-/-! ## The cycle record (interface fields only) -/
+/-! ## Запись цикла (только поля интерфейса) -/
 
 variable {S TaskId : Type}
 
-/-- THE certify-then-commit cycle over T rounds: the ledger carrier
-(`M`/`obl`, kernel), the round kinds, the state trajectory
-(round `i` occupies `t i → t (i + 1)`), the ω-independent commit
-decisions, the certified ledger steps at commits (`step` — the
-interface every gate discharges through its cited component
-theorem), the hold law (no commit ⇒ no state change), the anytime
-holdout stop with its blocking law, the ledger readout channels
-(drop/spend values coupled to the steps, holds paying 0), and the
-(d)-channel premises (per-round holdout-risk allowances `e ≥ 0`,
-floors and budget invariant at the initial state). -/
+/--  ЦИКЛ certify-then-commit на T раундов: носитель ledger
+(`M`/`obl`, ядро), виды раундов, траектория состояний
+(раунд `i` занимает `t i → t (i + 1)`), ω-независимые решения
+о коммите, сертифицированные шаги ledger при коммитах (`step` —
+интерфейс, через который каждый гейт разряжается своей
+процитированной теоремой компонента), закон удержания (нет коммита ⇒
+нет смены состояния), anytime-останов по holdout с его законом
+блокировки, каналы считывания ledger (значения drop/spend,
+сцепленные с шагами; удержания платят 0) и посылки канала
+(d) (разрешения `e ≥ 0` на риск holdout на раунд, полы и бюджет). -/
 structure CertifyThenCommitCycle (M : SystemMetrics S TaskId)
     (obl : StepObligations TaskId) (T : ℕ) where
-  /-- Which gate owns round i (construction-route tag). -/
+  /-- Какой гейт владеет раундом i (ярлык маршрута построения). -/
   kind : Fin T → CTCRound
-  /-- The state trajectory; round i occupies `t i → t (i + 1)`. -/
+  /-- Траектория состояний; раунд i занимает `t i → t (i + 1)`. -/
   t : ℕ → S
-  /-- The commit decision of round i (ω-independent). -/
+  /-- Решение о коммите раунда i (ω-независимое). -/
   commit : Fin T → Bool
-  /-- A committed round's certified ledger entry (kernel
-  interface; construction routes cited in the module docstring). -/
+  /-- Сертифицированная запись ledger скоммиченного раунда (интерфейс
+  ядра; маршруты построения указаны в docstring модуля). -/
   step : ∀ i : Fin T, commit i = true → CertStep M obl (t i) (t (i + 1))
-  /-- A held round is a no-op: the state does not move. -/
+  /-- Удержанный раунд холостой: состояние не сдвигается. -/
   held : ∀ i : Fin T, commit i = false → t (i + 1) = t i
-  /-- The anytime holdout stop flag of round i. -/
+  /-- Флаг anytime-остановки по holdout в раунде i. -/
   stop : Fin T → Bool
-  /-- A fired stop blocks the commit (`admitWithStop` /
-  `stop_blocks_admission`): growth can only be stopped, never
-  committed through. -/
+  /-- Сработавший останов блокирует коммит (`admitWithStop` /
+  `stop_blocks_admission`): рост можно только остановить, но никогда
+  не закоммитить сквозь остановку. -/
   stop_blocks : ∀ i : Fin T, stop i = true → commit i = false
-  /-- The ledger drop channel: the certified drop of each commit
-  (0 for holds). -/
+  /-- Канал падения ledger: сертифицированное падение каждого коммита
+  (0 для удержаний). -/
   dropV : Fin T → ℝ
   drop_step : ∀ i : Fin T, (h : commit i = true) → dropV i = (step i h).drop
   drop_hold : ∀ i : Fin T, commit i = false → dropV i = 0
-  /-- The ledger budget-spend channel (0 for holds). -/
+  /-- Канал траты бюджета ledger (0 для удержаний). -/
   spendV : Fin T → ℝ
   spend_step : ∀ i : Fin T, (h : commit i = true) →
     spendV i = (step i h).budgetSpend
   spend_hold : ∀ i : Fin T, commit i = false → spendV i = 0
-  /-- The per-round holdout-risk allowance (premise-form (d)
-  channel; discharged through the risk channel / stop
-  routes). -/
+  /-- Разрешение на риск holdout на раунд
+  (канал посылки формы (d); разряжается через канал риска /
+  маршруты останова). -/
   e : Fin T → ℝ
   e_nonneg : ∀ i : Fin T, 0 ≤ e i
   riskStep : ∀ i : Fin T, M.risk (t (i + 1)) ≤ M.risk (t i) + e i
-  /-- Floor and budget invariants at the initial state. -/
+  /-- Инварианты полов и бюджета в начальном состоянии. -/
   init_floors : FloorsKept M obl (t 0)
   init_budget : 0 ≤ M.budget (t 0)
 
-/-! ## The bookkeeping core -/
+/-! ## Ядро бухгалтерии -/
 
-/-- **The mixed hold/commit ledger accounting** (pure bookkeeping — linarith over `descent`,
-`budget_next`, `riskStep` and the hold equalities, NO component
-mathematics): over any horizon-N trajectory of certified commits
-and no-op holds with coupled drop/spend channels, at every time
-n ≤ N the objective telescopes against the committed drops, the
-budget ledger BALANCES by an equality, the risk grew by at most Σ
-allowances, and the budget/floor invariants persist. Stated for
-`n ≤ N` only — no claims beyond the horizon. -/
+/--  **Бухгалтерия смешанногоledger hold/commit** (чистая бухгалтерия — linarith по `descent`,
+`budget_next`, `riskStep` и равенствам удержания, БЕЗ математики
+компонентов): на любой траектории горизонта N из сертифицированных
+коммитов и холостых удержаний со сцепленными каналами drop/spend в
+каждый момент n ≤ N цель телескопируется по закоммиченным спускам,
+бюджетledger СХОДИТСЯ равенством, риск вырос не более чем на Σ
+разрешений, инварианты бюджета/полов сохраняются. Сформулировано
+только для `n ≤ N` — никаких утверждений за горизонтом. -/
 theorem ctc_mixed_ledger {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId} (t : ℕ → S) (commit : ℕ → Bool)
     (N : ℕ)
@@ -226,28 +226,28 @@ theorem ctc_mixed_ledger {M : SystemMetrics S TaskId}
       rw [hhold]
       exact ⟨ih1, ih2, by linarith [henn n], ih4, ih5⟩
 
-/-! ## Coordination laws -/
+/-! ## Законы координации -/
 
-/-- **A fired stop never commits** (the coordination law,
-pure field consequence of `stop_blocks`): when the anytime holdout
-stop fires in round i, that round HOLDS — no growth-block, no
-ledger entry, no drop claim. -/
+/--  **Сработавший стоп никогда не коммитит** (закон координации,
+чистое следствие полей из `stop_blocks`): когда anytime-останов по
+holdout срабатывает в раунде i, раунд УДЕРЖИВАЕТ — ни ростового блока,
+ни записи в ledger, ни утверждения о спуске. -/
 theorem stop_never_commits {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId} {T : ℕ}
     (cyc : CertifyThenCommitCycle M obl T) (i : Fin T)
     (h : cyc.stop i = true) : cyc.commit i = false :=
   cyc.stop_blocks i h
 
-/-! ## Leg (a): the checker verifies every commit -/
+/-! ## Этап (a): чекер проверяет каждый коммит -/
 
-/-- **Leg (a)**: every COMMIT round of the cycle produces a
-machine-CHECKED step record: if round i's readout data `data i`
-passes the executable checker (`checkStep`) and the declared
-drop agrees with the ledger entry, then the committed drop is
-positive — the certified-descent side of
-`certify_then_commit_sound`, established by the leg
-`checkStep_sound` (the data-to-kernel bridge is
-`Hagi.Runtime.mkCertStep`, cited). -/
+/--  **Этап (a)**: каждый раунд с КОММИТОМ даёт
+проверенную МАШИНОЙ запись шага: если данные показаний `data i`
+раунда i проходят исполняемый чекер (`checkStep`) и заявленный
+спуск совпадает с записьюledger, то закоммиченный спуск
+положителен — сертифицированно-нисходящая сторона
+`certify_then_commit_sound`, установленная этапом
+`checkStep_sound` (мост от данных к ядру —
+`Hagi.Runtime.mkCertStep`, цитируется). -/
 theorem commit_drop_checked {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId} {T : ℕ}
     (cyc : CertifyThenCommitCycle M obl T)
@@ -258,17 +258,17 @@ theorem commit_drop_checked {M : SystemMetrics S TaskId}
     0 < ((data i).drop : ℝ) ∧ ((data i).drop : ℝ) = cyc.dropV i :=
   ⟨(Hagi.Runtime.checkStep_sound hchk).1, hagree⟩
 
-/-! ## Fin-to-ℕ lift plumbing (pure casting, no content) -/
+/-! ## Механика подъёма Fin → ℕ (чистое приведение, без содержания) -/
 
 variable {T : ℕ}
 
-/-- Lift a `Fin T` boolean decision sequence to ℕ (false beyond
-the horizon). Pure plumbing. -/
+/--  Поднимает булеву последовательность на `Fin T` до ℕ (ложь за
+горизонтом). Чистая механика. -/
 def liftCommit (commit : Fin T → Bool) : ℕ → Bool :=
   fun j => if h : j < T then commit ⟨j, h⟩ else false
 
-/-- Lift a `Fin T` real channel to ℕ (zero beyond the horizon).
-Pure plumbing. -/
+/--  Поднимает вещественный канал на `Fin T` до ℕ (ноль за горизонтом).
+Чистая механика. -/
 def liftFun (f : Fin T → ℝ) : ℕ → ℝ :=
   fun j => if h : j < T then f ⟨j, h⟩ else 0
 
@@ -296,34 +296,34 @@ theorem liftFun_sum (f : Fin T → ℝ) :
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [liftFun_of_lt i.2]
 
-/-! ## The main theorem -/
+/-! ## Основная теорема -/
 
 variable {Ω : Type}
 
-/-- The false-commit event family of the cycle:
-round i committed (`commit i = true`) while the committed claim
-was false (`falseCommit i ω` — the consumer predicate,
-premise-form). -/
+/--  Семейство событий ложного коммита цикла:
+раунд i закоммичен (`commit i = true`), а закоммиченное
+утверждение ложно (`falseCommit i ω` — предикат потребителя,
+в форме посылки). -/
 def ctcFalseCommitSet (commit : Fin T → Bool)
     (falseCommit : Fin T → Ω → Prop) (i : Fin T) : Set Ω :=
   {ω | commit i = true ∧ falseCommit i ω}
 
-/-- **certify_then_commit_sound — the end-to-end cycle
-theorem**: for any T-round certify-then-commit cycle, under the
-per-round false-commit measure premises (premise-form; discharge
-routes CITED: `adaptive_anytime_valid` — the stitched Ville
-master with Σ weights ≤ 1 — or `adaptive_commit_bridge`; for
-stop-mediated rounds `false_stop_bound`), with levels summing
-to at most `δtotal` and per-round holdout allowances summing to at
-most `ε`:
-- (b) the objective TELESCOPES: `obj (t T) ≤ obj (t 0) − Σ drops`
-  over the committed ledger entries;
-- (c) with probability ≥ 1 − δtotal NO commit is false: the
-  union-bound leg over the T false-commit events;
-- (d) the holdout risk grew by at most ε (premise-form channel);
-- (e) the budget ledger BALANCES (`budget (t T) + Σ spends =
-  budget (t 0)`), the budget stays nonnegative and the floors are
-  kept at the terminal state. -/
+/--  **certify_then_commit_sound — сквозная теорема
+цикла**: для любого цикла certify-then-commit из T раундов при
+посылках меры ложного коммита на раунд (форма посылок; маршруты
+снятия ПРОЦИТИРОВАНЫ: `adaptive_anytime_valid` — сшитый мастер
+Вилля с Σ весов ≤ 1 — или `adaptive_commit_bridge`; для раундов
+через стоп — `false_stop_bound`), с уровнями, суммирующимися
+не более чем в `δtotal`, и разрешениями holdout на раунд в сумме
+не более `ε`:
+- (b) цель ТЕЛЕСКОПИРУЕТСЯ: `obj (t T) ≤ obj (t 0) − Σ drops`
+  по закоммиченным записямledger;
+- (c) с вероятностью ≥ 1 − δtotal ни один коммит не ложен: этап
+  границы объединения по T событиям ложного коммита;
+- (d) риск holdout вырос не более чем на ε (канал в форме посылки);
+- (e) бюджетledger СХОДИТСЯ (`budget (t T) + Σ spends =
+  budget (t 0)`), бюджет остаётся неотрицательным и полы
+  сохраняются в конечном состоянии. -/
 theorem certify_then_commit_sound {M : SystemMetrics S TaskId}
     {obl : StepObligations TaskId} {T : ℕ}
     (cyc : CertifyThenCommitCycle M obl T)

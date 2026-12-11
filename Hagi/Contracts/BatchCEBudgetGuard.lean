@@ -21,8 +21,8 @@ namespace Hagi.Contracts.BudgetedBatchCE
 
 /-!
 # BatchCEBudgetGuard
-
-Budgeted batch CE guard: sample CE basics, the generic guarded canonical transition, and the arbitrary-direction step.
+Гард батчевого CE с бюджетом: базовые факты о выборочном CE,
+родовой охраняемый канонический переход и шаг в произвольном направлении.
 -/
 
 set_option relaxedAutoImplicit false
@@ -34,28 +34,28 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Exact one-sample CE inside the supplied finite batch, evaluated on the
-actual current backbone parameters. -/
+/-- Точный CE одной выборки внутри данного конечного батча, вычисленный на
+фактических текущих параметрах хребта. -/
 noncomputable def batchSampleCE (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (b : Fin B) (S : TrainState n a r c k) : ℝ :=
   Hagi.ceOneHot (y b) (ceLogits (X b) (coreParameters S))
 
-/-- Each sample supplies the inhabited vocabulary for one-target CE;
-empty-batch cases do not pretend to have a sample. -/
+/-- Каждая выборка поставляет непустой словарь для CE с одной целью;
+случаи пустого батча не притворяются, что у них есть выборка. -/
 theorem batchSampleCE_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (b : Fin B) (S : TrainState n a r c k) :
     0 ≤ batchSampleCE X y b S := by
   let _ : Nonempty V := ⟨y b⟩
   exact Hagi.Model.CEHeldout.ceOneHot_nonneg _ _
 
-/-- The empty batch keeps the raw zero convention. -/
+/-- Пустой батч сохраняет исходное соглашение о нуле. -/
 theorem emptyBatchCEObjective_zero
     (X : Fin 0 → Matrix V (Fin n) ℝ) (y : Fin 0 → V)
     (S : TrainState n a r c k) : batchCEObjective X y S = 0 := by
   exact (empty_batch_convention X (coreParameters S) y).1
 
-/-- The arithmetic mean objective is nonnegative for every batch size; an
-empty batch is handled without constructing a target that does not exist. -/
+/-- Целевая функция — среднее арифметическое — неотрицательна при любом размере батча;
+пустой батч обрабатывается без построения несуществующей цели. -/
 theorem batchCEObjective_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) :
     0 ≤ batchCEObjective X y S := by
@@ -66,8 +66,8 @@ theorem batchCEObjective_nonneg (X : Fin B → Matrix V (Fin n) ℝ)
       exact Hagi.Contracts.BatchCETrajectory.batchLoss_nonneg
         X (coreParameters S) y
 
-/-- The canonical batch step is non-increasing in actual mean CE without an
-extra nonempty-vocabulary premise. Positive range supplies a nonempty batch. -/
+/-- Канонический батчевый шаг не увеличивает фактический средний CE без
+дополнительной посылки о непустоте словаря. Положительный размах даёт непустой батч. -/
 theorem batchCEObjective_batchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -86,9 +86,9 @@ theorem batchCEObjective_batchTrainStep_le
     exact le_of_lt (batchCEObjective_batchTrainStep_lt
       X y S opCost opRisk write hRpos)
 
-/-- Accept a current-state-dependent canonical transition only when its
-actual cost is nonnegative and affordable and every supplied sample's CE
-at the resulting parameters does not increase. Rejection returns `S`. -/
+/-- Принимает зависящий от текущего состояния канонический переход только когда его
+фактическая стоимость неотрицательна и по карману и CE каждой данной выборки
+при полученных параметрах не растёт. При отказе возвращается `S`. -/
 noncomputable def guardedBatchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -99,7 +99,7 @@ noncomputable def guardedBatchTrainStep
   else
     S
 
-/-- An admitted current-state input is executed through `trainStep`. -/
+/-- Вход, допущенный по текущему состоянию, исполняется через `trainStep`. -/
 theorem guardedBatchTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -109,8 +109,8 @@ theorem guardedBatchTrainStep_of_active
     guardedBatchTrainStep X y inputFor S = trainStep S (inputFor S) := by
   exact ite_eq_left h
 
-/-- In an admitted generic branch, the declared operation-cost ledger gain is
-exactly the supplied input cost. -/
+/-- В допущенной родовой ветке заявленный прирост книги затрат на операции
+в точности равен поданной стоимости входа. -/
 theorem guardedBatchTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -121,7 +121,7 @@ theorem guardedBatchTrainStep_flops_of_active
       S.res.flops + (inputFor S).opCost := by
   rw [guardedBatchTrainStep_of_active X y inputFor S h, trainStep_flops]
 
-/-- A rejected current-state input leaves the complete state unchanged. -/
+/-- Отклонённый вход текущего состояния оставляет всё состояние неизменным. -/
 theorem guardedBatchTrainStep_of_inactive
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -132,7 +132,7 @@ theorem guardedBatchTrainStep_of_inactive
     guardedBatchTrainStep X y inputFor S = S := by
   exact ite_eq_right h
 
-/-- The generic guard non-increases every supplied sample's actual CE. -/
+/-- Родовой гард не увеличивает фактический CE каждой данной выборки. -/
 theorem batchSampleCE_guardedBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -146,8 +146,8 @@ theorem batchSampleCE_guardedBatchTrainStep_le
     exact h.2 b
   · rw [guardedBatchTrainStep_of_inactive X y inputFor S h]
 
-/-- Averaging the guarded component inequalities proves mean CE
-non-regression, including the empty-batch division convention. -/
+/-- Усреднение охраняемых неравенств по компонентам доказывает отсутствие регрессии
+среднего CE, включая соглашение о делении для пустого батча. -/
 theorem batchCEObjective_guardedBatchTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -164,7 +164,7 @@ theorem batchCEObjective_guardedBatchTrainStep_le
     exact Finset.sum_le_sum (fun b _hb => h.2 b)
   · rw [guardedBatchTrainStep_of_inactive X y inputFor S h]
 
-/-- Actual canonical accounting preserves a nonnegative initial budget. -/
+/-- Фактический канонический учёт сохраняет неотрицательный начальный бюджет. -/
 theorem guardedBatchTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -178,7 +178,7 @@ theorem guardedBatchTrainStep_budget_nonneg
   · rw [guardedBatchTrainStep_of_inactive X y inputFor S h]
     exact hbudget
 
-/-- The generic guarded canonical step preserves external quality telemetry. -/
+/-- Родовой охраняемый канонический шаг сохраняет внешнюю телеметрию качества. -/
 theorem qual_guardedBatchTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (inputFor : TrainState n a r c k → TrainingInput n c)
@@ -191,9 +191,9 @@ theorem qual_guardedBatchTrainStep
       trainStep_quality_unchanged]
   · rw [guardedBatchTrainStep_of_inactive X y inputFor S h]
 
-/-- The arbitrary-direction specialization of the existing generic
-current-state guard.  No second guard or transition is
-introduced; the direction and all training fields are recomputed at `S`. -/
+/-- Специализация в произвольном направлении существующего родового гарда,
+зависящего от текущего состояния.  Второй гард или переход не
+вводится; направление и все обучающие поля пересчитываются в `S`. -/
 noncomputable def batchDirectionTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -202,8 +202,8 @@ noncomputable def batchDirectionTrainStep
   guardedBatchTrainStep X y
     (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S
 
-/-- The generic pointwise guard protects every supplied sample, including
-when the totalized direction certificate fails and selects zero eta. -/
+/-- Родовой поточечный гард защищает каждую данную выборку, в том числе
+когда тотализированный сертификат направления не выполняется и выбирает нулевую eta. -/
 theorem batchSampleCE_batchDirectionTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -214,8 +214,8 @@ theorem batchSampleCE_batchDirectionTrainStep_le
   batchSampleCE_guardedBatchTrainStep_le X y
     (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S b
 
-/-- The guarded arbitrary-direction transition non-increases actual supplied-
-batch mean CE, including the totalized empty-batch convention. -/
+/-- Охраняемый переход в произвольном направлении не увеличивает фактический средний CE
+данного батча, включая тотализированное соглашение о пустом батче. -/
 theorem batchCEObjective_batchDirectionTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -226,8 +226,8 @@ theorem batchCEObjective_batchDirectionTrainStep_le
   batchCEObjective_guardedBatchTrainStep_le X y
     (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S
 
-/-- Canonical accounting under the existing guard preserves a nonnegative
-initial declared budget. -/
+/-- Канонический учёт под существующим гардом сохраняет неотрицательный
+начальный заявленный бюджет. -/
 theorem batchDirectionTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -237,8 +237,8 @@ theorem batchDirectionTrainStep_budget_nonneg
   guardedBatchTrainStep_budget_nonneg X y
     (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S hbudget
 
-/-- The arbitrary-direction specialization preserves stored external quality
-telemetry; this is not a claim that training improves that telemetry. -/
+/-- Специализация в произвольном направлении сохраняет сохранённую внешнюю телеметрию
+качества; это не утверждение, что обучение улучшает эту телеметрию. -/
 theorem qual_batchDirectionTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -248,9 +248,9 @@ theorem qual_batchDirectionTrainStep
   qual_guardedBatchTrainStep X y
     (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S
 
-/-- Nonnegative affordable cost and the current negative-derivative
-certificate admit the canonical arbitrary-direction candidate.  Strict
-model-level CE descent supplies the guard's nonincrease premise. -/
+/-- Неотрицательная посильная стоимость и текущий сертификат об отрицательной
+производной допускают канонического кандидата в произвольном направлении.  Строгий
+спуск CE на уровне модели даёт посылку неувеличения для гарда. -/
 theorem batchDirectionTrainStep_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -273,8 +273,8 @@ theorem batchDirectionTrainStep_of_active
   exact (ceOneHot_batchDirectionNextParameters_lt
     X (coreParameters S) y (D S) hcert.2 b).le
 
-/-- Failure of the nonnegative/affordable cost condition rejects the complete
-candidate through the generic guard, independently of the direction. -/
+/-- Невыполнение условия неотрицательной/посильной стоимости отклоняет кандидата
+целиком через родовой гард, независимо от направления. -/
 theorem batchDirectionTrainStep_of_inactive
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -286,8 +286,8 @@ theorem batchDirectionTrainStep_of_inactive
   intro h
   exact hcost h.1
 
-/-- After admission, canonical execution has exactly the model-level
-arbitrary-direction parameters at the same current state. -/
+/-- После допуска каноническое исполнение даёт в точности параметры
+произвольного направления на уровне модели в том же текущем состоянии. -/
 theorem coreParameters_batchDirectionTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -302,8 +302,8 @@ theorem coreParameters_batchDirectionTrainStep
   exact coreParameters_trainStep_batchDirectionTrainInput
     X y D S opCost opRisk write
 
-/-- Under feasible cost and the complete current certificate, every supplied
-sample's actual CE strictly decreases after guarded execution. -/
+/-- При посильной стоимости и полном текущем сертификате фактический CE каждой
+данной выборки строго убывает после охраняемого исполнения. -/
 theorem batchSampleCE_batchDirectionTrainStep_lt
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -324,8 +324,8 @@ theorem batchSampleCE_batchDirectionTrainStep_lt
   exact ceOneHot_batchDirectionNextParameters_lt
     X (coreParameters S) y (D S) hcert.2 b
 
-/-- The same feasible-cost/current-certificate hypotheses give strict actual
-arithmetic-mean CE descent, transported directly from BatchCEDescent. -/
+/-- Те же гипотезы о посильной стоимости и текущем сертификате дают строгий спуск
+фактического среднего арифметического CE, перенесённый прямо из BatchCEDescent. -/
 theorem batchCEObjective_batchDirectionTrainStep_lt
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -343,10 +343,10 @@ theorem batchCEObjective_batchDirectionTrainStep_lt
   exact batchLoss_batchDirectionNextParameters_lt
     X (coreParameters S) y (D S) hcert.2
 
-/-- With nonnegative affordable cost, the actual guarded arbitrary-direction
-step decreases each supplied sample's CE by at least its current local margin.
-Without the full derivative certificate the margin vanishes and the existing
-generic guard still supplies nonincrease; no whole-state fallback is asserted. -/
+/-- При неотрицательной посильной стоимости фактический охраняемый шаг в произвольном
+направлении уменьшает CE каждой данной выборки не менее чем на её текущий локальный запас.
+Без полного сертификата производной запас исчезает, а существующий родовой гард
+по-прежнему даёт неувеличение; утверждения об откате всего состояния нет. -/
 theorem batchSampleCE_batchDirectionTrainStep_le_margin
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -375,10 +375,10 @@ theorem batchSampleCE_batchDirectionTrainStep_le_margin
     exact batchSampleCE_batchDirectionTrainStep_le
       X y D S opCost opRisk write b
 
-/-- The actual guarded arbitrary-direction step also decreases arithmetic-mean
-CE by at least the arithmetic mean of the current local margins. The same
-feasible-cost premise is retained uniformly; zero-denominator and failed
-certificate cases need only nonincrease. -/
+/-- Фактический охраняемый шаг в произвольном направлении также уменьшает среднее
+арифметическое CE не менее чем на среднее арифметическое текущих локальных запасов.
+Та же посылка о посильной стоимости сохраняется единообразно; случаям нулевого
+знаменателя и неудачного сертификата достаточно неувеличения. -/
 theorem batchCEObjective_batchDirectionTrainStep_le_margin_sum
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -405,9 +405,9 @@ theorem batchCEObjective_batchDirectionTrainStep_le_margin_sum
     exact batchCEObjective_batchDirectionTrainStep_le
       X y D S opCost opRisk write
 
-/-- Accepted arbitrary-direction execution adds exactly the abstract supplied
-`opCost`; direction selection, certificate checks and CE evaluation are not
-silently included in this declared ledger increment. -/
+/-- Принятое исполнение в произвольном направлении добавляет в точности абстрактную
+поданную стоимость `opCost`; выбор направления, проверки сертификата и вычисление CE
+не включаются в этот заявленный прирост книги молча. -/
 theorem batchDirectionTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -422,10 +422,10 @@ theorem batchDirectionTrainStep_flops_of_active
     trainStep_flops]
   rfl
 
-/-- Without the complete current certificate the arbitrary-direction step
-preserves backbone weights on both guard branches.  An admitted zero-eta
-candidate can still update optimizer state and spend its supplied cost; no
-complete-state fallback or unspent-budget assertion is made here. -/
+/-- Без полного текущего сертификата шаг в произвольном направлении сохраняет веса
+хребта в обеих ветках гарда.  Допущенный кандидат с нулевой eta всё же может
+обновить состояние оптимизатора и потратить свою поданную стоимость; здесь не
+утверждается ни откат всего состояния, ни нетронутость бюджета. -/
 theorem coreParameters_batchDirectionTrainStep_eq_of_not_certificate
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (D : TrainState n a r c k → EuclideanSpace ℝ (Fin n))
@@ -448,15 +448,15 @@ theorem coreParameters_batchDirectionTrainStep_eq_of_not_certificate
       (fun S => batchDirectionTrainInput X y D S opCost opRisk write) S h]
 
 /-!
-## Parametric (SoftmaxHead) bridges of the wrappers
+## Параметрические мосты (SoftmaxHead) обёрток
 
-The wrappers restate the core CE statements on the parametric
-`Hagi.Model.SoftmaxHead`; `_param` floor twins duplicating
-`batchSampleCE_nonneg` / `batchCEObjective_nonneg` are not restated.
+Обёртки переформулируют утверждения ядра о CE на параметрическом
+`Hagi.Model.SoftmaxHead`; двойники нижних оценок `_param`, дублирующие
+`batchSampleCE_nonneg` / `batchCEObjective_nonneg`, не переформулируются.
 -/
 
-/-- Definitional bridge: the wrapper's per-sample CE IS the
-parametric `headCE` at `LogitMap.ident` on the state's core logits. -/
+/-- Мост по определению: CE обёртки на выборку — это параметрический `headCE`
+в `LogitMap.ident` на основных логитах состояния. -/
 theorem batchSampleCE_param (X : Fin B → Matrix V (Fin n) ℝ)
     (y : Fin B → V) (b : Fin B) (S : TrainState n a r c k) :
     batchSampleCE X y b S =

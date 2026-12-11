@@ -18,12 +18,12 @@ set_option linter.style.header false
 /-!
 # MWU-канон
 
-Canonical MirrorHedge/MWU family in one file: MWU potential one-step
-analysis, selected-loss bounds, selected-gradient MSE identities, proxy
-certificates.
+Каноническое семейство MirrorHedge/MWU в одном файле: одношаговый
+анализ потенциала MWU, оценки выбранных потерь, тождества MSE
+выбранного градиента, суррогатные сертификаты.
 
-`MirrorHedgeGibbs` is a separate module; `Hagi.Optimization.MirrorHedge` is
-the layer-3 consumer.
+`MirrorHedgeGibbs` — отдельный модуль; `Hagi.Optimization.MirrorHedge` —
+потребитель слоя 3.
 -/
 
 /-!
@@ -480,9 +480,9 @@ namespace Hagi.Probability
 open Finset Real
 
 open Classical in
-/-- The selected inverse-weighted loss collapses to the fixed target loss by
-finite-sum cancellation. This finite-sum identity uses no normalization,
-nonnegativity or nonempty hypothesis. -/
+/-- Выбранная потеря с обратными весами сворачивается к фиксированной
+потере цели за счёт сокращения конечной суммы. Это тождество конечной
+суммы не использует ни нормировку, ни неотрицательность, ни непустоту гипотезы. -/
 theorem selectedLoss_sum_real {V : Type*} [Fintype V]
     (p ℓ : V → ℝ) (b : V) (hb : p b ≠ 0) :
     ∑ a, p a * (if a = b then ℓ a / p a else 0) = ℓ b := by
@@ -492,9 +492,9 @@ theorem selectedLoss_sum_real {V : Type*} [Fintype V]
   exact mul_div_cancel₀ (ℓ b) hb
 
 open Classical in
-/-- Under a PMF, observing only a selected action's loss with inverse
-propensity yields exactly its expectation for each fixed arm with positive
-selection probability.  This is not a variance or learning-regret claim. -/
+/-- При PMF наблюдение только потери выбранного действия с обратной
+propensity даёт в точности его ожидание для каждого фиксированного рычага
+с положительной вероятностью выбора. Это не утверждение о дисперсии или regret. -/
 theorem pmfMean_selectedLoss {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) (b : V) (hb : p b ≠ 0) :
     pmfMean p (fun a => if a = b then ℓ a / (p a).toReal else 0) = ℓ b := by
@@ -504,9 +504,9 @@ theorem pmfMean_selectedLoss {V : Type*} [Fintype V]
 
 
 open scoped Classical in
-/-- If a target loss is zero, its selected inverse-weighted estimator is zero
-even when that target has zero propensity. Otherwise nonzero propensity
-suffices: zero-loss arms need not be observed. -/
+/-- Если целевая потеря равна нулю, её выбранный оценщик с обратными
+весами равен нулю, даже когда propensity этой цели равна нулю. Иначе
+достаточно ненулевой propensity: рычаги с нулевой потерей наблюдать не нужно. -/
 theorem selectedLoss_sum_real_support {V : Type*} [Fintype V]
     (p ℓ : V → ℝ) (b : V) (hb : p b ≠ 0 ∨ ℓ b = 0) :
     ∑ a, p a * (if a = b then ℓ a / p a else 0) = ℓ b := by
@@ -518,8 +518,8 @@ theorem selectedLoss_sum_real_support {V : Type*} [Fintype V]
     simp [hzero]
 
 open scoped Classical in
-/-- Finite-PMF unbiasedness only needs the propensity required to recover
-that fixed target. A zero target can have zero selection probability. -/
+/-- Несмещённость на конечном PMF требует только propensity, нужной,
+чтобы восстановить фиксированную цель. У нулевой цели может быть нулевая вероятность выбора. -/
 theorem pmfMean_selectedLoss_support {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) (b : V) (hb : p b ≠ 0 ∨ ℓ b = 0) :
     pmfMean p (fun a => if a = b then ℓ a / (p a).toReal else 0) = ℓ b := by
@@ -528,9 +528,9 @@ theorem pmfMean_selectedLoss_support {V : Type*} [Fintype V]
       (fun hzero => hzero))
 
 open scoped Classical in
-/-- Exact finite variance of one selected inverse-propensity observation.
-At zero target loss, both sides are zero even at zero propensity. This is
-not a variance upper bound or a claim of reduced computational cost. -/
+/-- Точная конечная дисперсия одного наблюдения с обратной propensity.
+При нулевой целевой потере обе части равны нулю даже при нулевой
+propensity. Это не верхняя оценка дисперсии и не утверждение о снижении цены вычислений. -/
 theorem pmfMean_selectedLoss_variance {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) (b : V) (hb : p b ≠ 0 ∨ ℓ b = 0) :
     pmfMean p (fun a => (if a = b then ℓ a / (p a).toReal else 0) ^ 2)
@@ -578,17 +578,17 @@ theorem pmfMean_selectedLoss_variance {V : Type*} [Fintype V]
 
 open scoped Classical
 
-/-- One selected observation's expected sum of coordinate-wise squared
-errors for a fixed finite loss vector. PmfMean is linear, so this also
-expresses its expected Euclidean squared error; no independence claim. -/
+/-- Ожидаемая сумма покоординатных квадратов ошибок одного выбранного
+наблюдения для фиксированного конечного вектора потерь. PmfMean линеен, поэтому
+это же задаёт его ожидаемую евклидову квадратичную ошибку; независимость не утверждается. -/
 noncomputable def selectedLossMSE {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) : ℝ :=
   ∑ b, pmfMean p (fun a =>
     ((if a = b then ℓ a / (p a).toReal else 0) - ℓ b) ^ 2)
 
-/-- Loss-magnitude-proportional propensity. The positive normalizer
-ensures a genuine PMF, including zero propensity for zero losses.
-This normalized construction is for one fixed finite loss vector. -/
+/-- Propensity, пропорциональная величине потери. Положительный
+нормализатор даёт настоящий PMF, включая нулевую propensity для нулевых
+потерь. Эта нормированная конструкция — для одного фиксированного конечного вектора потерь. -/
 noncomputable def selectedLoss_optimalPropensity {V : Type*} [Fintype V]
     (ℓ : V → ℝ) (hL : 0 < ∑ i, |ℓ i|) : PMF V := by
   let q : V → ℝ := fun i => |ℓ i| / ∑ a, |ℓ a|
@@ -615,9 +615,9 @@ noncomputable def selectedLoss_optimalPropensity {V : Type*} [Fintype V]
     |ℓ b| / ∑ i, |ℓ i|
   exact ENNReal.toReal_ofReal (div_nonneg (abs_nonneg (ℓ b)) hL.le)
 
-/-- Exact objective under target-wise support. The formula identifies
-sum-of-coordinate-error MSE with the trace of marginal variances;
-there is no covariance-independence or scalar-total-variance claim. -/
+/-- Точный критерий при носителе по целям. Формула отождествляет MSE
+суммы покоординатных ошибок со следом маргинальных дисперсий;
+утверждений о независимости ковариаций или о скалярной полной дисперсии нет. -/
 theorem selectedLossMSE_eq_sum {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ)
     (h_support : ∀ b, p b ≠ 0 ∨ ℓ b = 0) :
@@ -641,8 +641,8 @@ theorem selectedLossMSE_eq_sum {V : Type*} [Fintype V]
       intro b _
       ring
 
-/-- Exact MSE attained by loss-magnitude-proportional propensity.
-Zero losses may have zero mass without losing unbiasedness. -/
+/-- Точная MSE, достигаемая propensity, пропорциональной величине
+потери. Нулевые потери могут иметь нулевую массу без потери несмещённости. -/
 theorem selectedLoss_optimalPropensity_mse {V : Type*} [Fintype V]
     (ℓ : V → ℝ) (hL : 0 < ∑ i, |ℓ i|) :
     selectedLossMSE (selectedLoss_optimalPropensity ℓ hL) ℓ =
@@ -671,8 +671,8 @@ theorem selectedLoss_optimalPropensity_mse {V : Type*} [Fintype V]
   rw [hsecond, ← Finset.sum_mul]
   ring
 
-/-- Global finite MSE optimum among supported PMFs, proved using
-zero-safe finite Cauchy-Schwarz, not stationary-point optimality. -/
+/-- Глобальный конечный оптимум MSE среди поддержанных PMF, доказан через
+безопасный при нулях конечный Коши–Буняковского, а не через оптимальность стационарной точки. -/
 theorem selectedLoss_optimalPropensity_mse_le {V : Type*} [Fintype V]
     (ℓ : V → ℝ) (hL : 0 < ∑ i, |ℓ i|)
     (q : PMF V) (h_support : ∀ b, q b ≠ 0 ∨ ℓ b = 0) :
@@ -706,8 +706,8 @@ theorem selectedLoss_optimalPropensity_mse_le {V : Type*} [Fintype V]
 
 open scoped Classical
 
-/-- Selected-coordinate MSE is a sum of expectations of nonnegative
-squared errors, so it is nonnegative for every finite PMF and loss. -/
+/-- MSE выбранных координат — сумма ожиданий неотрицательных
+квадратов ошибок, поэтому она неотрицательна для любых конечных PMF и потерь. -/
 theorem selectedLossMSE_nonneg {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) : 0 ≤ selectedLossMSE p ℓ := by
   unfold selectedLossMSE
@@ -717,8 +717,8 @@ theorem selectedLossMSE_nonneg {V : Type*} [Fintype V]
   intro a _
   exact sq_nonneg _
 
-/-- Zero total absolute loss means every fixed loss is zero. There is
-no normalization need and no nonzero selected coordinate can occur. -/
+/-- Нулевая суммарная абсолютная потеря означает, что каждая
+фиксированная потеря равна нулю. Нормировка не нужна, ненулевая выбранная координата невозможна. -/
 theorem selectedLossMSE_eq_zero_of_abs_sum_eq_zero {V : Type*} [Fintype V]
     (p : PMF V) (ℓ : V → ℝ) (hL : ∑ i, |ℓ i| = 0) :
     selectedLossMSE p ℓ = 0 := by
@@ -729,8 +729,8 @@ theorem selectedLossMSE_eq_zero_of_abs_sum_eq_zero {V : Type*} [Fintype V]
     exact abs_eq_zero.mp habs
   simp [selectedLossMSE, hzero]
 
-/-- In the zero-normalizer branch, every supplied PMF has zero MSE and
-is therefore a minimizer. This explicitly avoids a uniqueness claim. -/
+/-- В ветке нулевого нормализатора у каждого данного PMF нулевая MSE,
+и потому он минимизатор. Это явно избегает утверждения о единственности. -/
 theorem selectedLossMSE_le_of_abs_sum_eq_zero {V : Type*} [Fintype V]
     (p q : PMF V) (ℓ : V → ℝ)
     (hL : ∑ i, |ℓ i| = 0) :
@@ -738,10 +738,10 @@ theorem selectedLossMSE_le_of_abs_sum_eq_zero {V : Type*} [Fintype V]
   rw [selectedLossMSE_eq_zero_of_abs_sum_eq_zero p ℓ hL]
   exact selectedLossMSE_nonneg q ℓ
 
-/-- With positive total loss magnitude, the loss-proportional PMF is the
-unique supported least-MSE proposal. The proof recovers the constant
-nonzero-weight ratios using strict Jensen, with zero-weight losses
-handled by the given support rather than an all-positive-assumption. -/
+/-- При положительной суммарной величине потерь пропорциональный потерям
+PMF — единственное поддержанное предложение с наименьшей MSE. Доказательство
+восстанавливает отношения постоянных ненулевых весов строгим неравенством
+Йенсена; потери с нулевым весом покрыты данным носителем, а не условием полной положительности. -/
 theorem selectedLoss_optimalPropensity_eq_of_mse_eq {V : Type*} [Fintype V]
     (ℓ : V → ℝ) (hL : 0 < ∑ i, |ℓ i|)
     (q : PMF V) (h_support : ∀ b, q b ≠ 0 ∨ ℓ b = 0)
@@ -828,8 +828,8 @@ theorem selectedLoss_optimalPropensity_eq_of_mse_eq {V : Type*} [Fintype V]
         (div_eq_iff hzero).mp (hw_eq b hzero)
       _ = (q b).toReal * ∑ i, |ℓ i| := mul_comm _ _
 
-/-- Positive-normalizer optimal propensity supports every nonzero target
-coordinate. Zero propensity forces that coordinate's target loss to vanish. -/
+/-- Оптимальная propensity при положительном нормализаторе поддерживает
+каждую ненулевую координату цели. Нулевая propensity вынуждает потерю цели обратиться в нуль. -/
 theorem selectedLoss_optimalPropensity_support {V : Type*} [Fintype V]
     (ell : V → ℝ) (hL : 0 < ∑ i, |ell i|) :
     ∀ b, selectedLoss_optimalPropensity ell hL b ≠ 0 ∨ ell b = 0 := by
@@ -842,10 +842,10 @@ theorem selectedLoss_optimalPropensity_support {V : Type*} [Fintype V]
       exact div_ne_zero (abs_ne_zero.mpr hzero) hL.ne'
     exact (ENNReal.toReal_ne_zero.mp hne).1
 
-/-- For positive total absolute loss, the optimal supported estimator has
-zero MSE exactly when its propensity is a singleton mass. This finite trace
-criterion does not assert determinism of real-valued losses generally, nor
-that the losses used to construct the normalized distribution are cheap. -/
+/-- При положительной суммарной абсолютной потере оптимальный поддержанный
+оценщик имеет нулевую MSE ровно тогда, когда его propensity — масса
+в одной точке. Конечный критерий по следу не утверждает ни детерминированности
+вещественных потерь вообще, ни дешевизны потерь, использованных для нормировки. -/
 theorem selectedLoss_optimalPropensity_mse_eq_zero_iff_apply_eq_one
     {V : Type*} [Fintype V] (ell : V → ℝ) (hL : 0 < ∑ i, |ell i|) :
     selectedLossMSE (selectedLoss_optimalPropensity ell hL) ell = 0 ↔
@@ -943,9 +943,9 @@ theorem selectedLoss_optimalPropensity_mse_eq_zero_iff_apply_eq_one
     rw [Finset.sum_eq_zero (fun a _ => hzero a), mul_zero]
 
 
-/-- For positive total absolute loss, the optimal supported estimator
-has zero MSE exactly when there is one genuinely nonzero loss
-coordinate (all other coordinates are zero). -/
+/-- При положительной суммарной абсолютной потере оптимальный
+поддержанный оценщик имеет нулевую MSE ровно тогда, когда есть ровно
+одна действительно ненулевая координата потерь (все остальные равны нулю). -/
 theorem selectedLoss_optimalPropensity_mse_eq_zero_iff_single_nonzero
     {V : Type*} [Fintype V] (ell : V → ℝ) (hL : 0 < ∑ i, |ell i|) :
     selectedLossMSE (selectedLoss_optimalPropensity ell hL) ell = 0 ↔
@@ -982,9 +982,9 @@ theorem selectedLoss_optimalPropensity_mse_eq_zero_iff_single_nonzero
     exact div_self (abs_ne_zero.mpr hb)
 
 
-/-- For positive total absolute loss, the optimal supported estimator
-strictly beats a normalized uniform reference exactly when not all loss
-magnitudes are equal. -/
+/-- При положительной суммарной абсолютной потере оптимальный
+поддержанный оценщик строго побеждает нормированный равномерный эталон
+ровно тогда, когда не все величины потерь равны. -/
 theorem selectedLoss_optimalPropensity_mse_lt_uniform_iff
     {V : Type*} [Fintype V] (ell : V → ℝ)
     (hL : 0 < ∑ i, |ell i|) (q : PMF V)
@@ -1053,14 +1053,14 @@ open Finset Real
 
 open scoped Classical
 
-/-- Expected squared Euclidean error of one inverse-propensity selected
-vector for the fixed full-sum target.  This is a sum-target objective,
-not an arithmetic-mean or covariance-matrix claim. -/
+/-- Ожидаемая квадратичная евклидова ошибка одного выбранного с обратной
+propensity вектора для фиксированной цели «полная сумма». Это цель
+вида суммы, а не утверждение о среднем арифметическом или ковариационной матрице. -/
 noncomputable def selectedGradientMSE {B I : Type*} [Fintype B] [Fintype I]
     (p : PMF B) (g : B → EuclideanSpace ℝ I) : ℝ :=
   pmfMean p (fun b => ‖(p b).toReal⁻¹ • g b - ∑ a, g a‖ ^ 2)
 
-/-- Coordinate expansion of the selected-vector squared-error trace. -/
+/-- Покоординатное разложение следа квадратичной ошибки выбранного вектора. -/
 private theorem selectedGradientMSE_trace {B I : Type*}
     [Fintype B] [Fintype I] (p : PMF B) (m : B → EuclideanSpace ℝ I)
     (v : EuclideanSpace ℝ I) :
@@ -1084,8 +1084,8 @@ private theorem selectedGradientMSE_trace {B I : Type*}
     _ = ∑ i, ∑ b, (p b).toReal *
           ((p b).toReal⁻¹ * m b i - v i) ^ 2 := Finset.sum_comm
 
-/-- Exact selected-gradient MSE under target-wise support.  Zero gradients
-may have zero propensity; without support there is no such closed form. -/
+/-- Точная MSE выбранного градиента при носителе по целям. Нулевые
+градиенты могут иметь нулевую propensity; без носителя такой замкнутой формы нет. -/
 theorem selectedGradientMSE_eq_sum {B I : Type*} [Fintype B] [Fintype I]
     (p : PMF B) (g : B → EuclideanSpace ℝ I)
     (h_support : ∀ b, p b ≠ 0 ∨ g b = 0) :
@@ -1137,7 +1137,7 @@ theorem selectedGradientMSE_eq_sum {B I : Type*} [Fintype B] [Fintype I]
         rw [EuclideanSpace.real_norm_sq_eq]
   · rw [EuclideanSpace.real_norm_sq_eq]
 
-/-- Exact MSE attained by norm-proportional selected-gradient sampling. -/
+/-- Точная MSE, достигаемая пропорциональной норме propensity выбранного градиента. -/
 private theorem selectedGradientMSE_optimalPropensity_value {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (hL : 0 < ∑ b, ‖g b‖) :
@@ -1166,8 +1166,8 @@ private theorem selectedGradientMSE_optimalPropensity_value {B I : Type*}
   rw [hsecond, ← Finset.sum_mul]
   ring
 
-/-- The norm-proportional proposal minimizes selected-gradient MSE among
-all target-wise supported finite PMFs. -/
+/-- Предложение, пропорциональное норме, минимизирует MSE выбранного
+градиента среди всех конечных PMF с носителем по целям. -/
 theorem selectedGradientMSE_optimalPropensity_le {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (hL : 0 < ∑ b, ‖g b‖) (q : PMF B)
@@ -1187,8 +1187,8 @@ theorem selectedGradientMSE_optimalPropensity_le {B I : Type*}
     abs_norm] at scalar_le
   linarith
 
-/-- Norm-proportional selection strictly improves on normalized uniform
-selection exactly when some batch gradients have different Euclidean norms. -/
+/-- Пропорциональный норме выбор строго улучшает нормированный
+равномерный выбор ровно тогда, когда у некоторых градиентов батча разные евклидовы нормы. -/
 theorem selectedGradientMSE_optimalPropensity_lt_uniform_iff {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (hL : 0 < ∑ b, ‖g b‖) (q : PMF B)
@@ -1230,15 +1230,15 @@ theorem selectedGradientMSE_optimalPropensity_lt_uniform_iff {B I : Type*}
     _ ↔ ¬ (∀ i j, ‖g i‖ = ‖g j‖) := by simp only [abs_norm]
 
 
-/-- Expected squared Euclidean error of the arithmetic-mean estimator
-obtained from one inverse-propensity selected batch gradient. -/
+/-- Ожидаемая квадратичная евклидова ошибка оценщика среднего
+арифметического, полученного из одного выбранного с обратной propensity градиента батча. -/
 noncomputable def selectedMeanGradientMSE {B I : Type*} [Fintype B] [Fintype I]
     (p : PMF B) (g : B → EuclideanSpace ℝ I) : ℝ :=
   (Fintype.card B : ℝ)⁻¹ ^ 2 * selectedGradientMSE p g
 
-/-- On a nonempty finite batch, the scaled sum-gradient MSE is exactly the
-expected squared error for the estimator `(n*q)⁻¹ • g` and target `n⁻¹ • G`.
-No support hypothesis is needed: this is algebra, including zero masses. -/
+/-- На непустом конечном батче MSE масштабированной суммы градиентов —
+в точности ожидаемая квадратичная ошибка для оценщика `(n*q)⁻¹ • g` и цели `n⁻¹ • G`.
+Гипотеза о носителе не нужна: это алгебра, включая нулевые массы. -/
 theorem selectedMeanGradientMSE_eq_sum {B I : Type*} [Fintype B] [Fintype I]
     (p : PMF B) (g : B → EuclideanSpace ℝ I)
     (h_card : 0 < Fintype.card B) :
@@ -1269,8 +1269,8 @@ theorem selectedMeanGradientMSE_eq_sum {B I : Type*} [Fintype B] [Fintype I]
   funext b
   exact (h_scale b).symm
 
-/-- Norm-proportional selection minimizes arithmetic-mean selected-gradient
-MSE among every target-wise supported finite competitor. -/
+/-- Пропорциональный норме выбор минимизирует MSE выбранного градиента
+для среднего арифметического среди всех конечных конкурентов с носителем по целям. -/
 theorem selectedMeanGradientMSE_optimalPropensity_le {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (hL : 0 < ∑ b, ‖g b‖) (q : PMF B)
@@ -1283,8 +1283,8 @@ theorem selectedMeanGradientMSE_optimalPropensity_le {B I : Type*}
   exact mul_le_mul_of_nonneg_left
     (selectedGradientMSE_optimalPropensity_le g hL q h_support) (sq_nonneg _)
 
-/-- Arithmetic-mean selection strictly improves on normalized uniform
-selection exactly when batch-gradient Euclidean norms are not all equal. -/
+/-- Выбор со средним арифметическим строго улучшает нормированный
+равномерный выбор ровно тогда, когда евклидовы нормы градиентов батча не все равны. -/
 theorem selectedMeanGradientMSE_optimalPropensity_lt_uniform_iff
     {B I : Type*} [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (hL : 0 < ∑ b, ‖g b‖) (q : PMF B)
@@ -1314,10 +1314,10 @@ theorem selectedMeanGradientMSE_optimalPropensity_lt_uniform_iff
 open scoped Classical BigOperators
 open Real
 
-/-- Any norm upper bound gives a nonnegative allocation weight, and a zero
-weight forces the corresponding gradient to vanish.  For the induced
-propensity, the selected-gradient trace is at most the squared total norm
-bound minus the squared norm of the target gradient sum. -/
+/-- Любая верхняя оценка нормы даёт неотрицательный вес распределения, и
+нулевой вес вынуждает соответствующий градиент обратиться в нуль. Для
+индуцированной propensity след выбранного градиента не превосходит
+квадрата оценки полной нормы минус квадрат нормы суммы целевых градиентов. -/
 theorem selectedGradientMSE_upperBoundPropensity_le {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (a : B → ℝ) (hA : 0 < ∑ b, |a b|) (h_bound : ∀ b, ‖g b‖ ≤ a b) :
@@ -1362,9 +1362,9 @@ theorem selectedGradientMSE_upperBoundPropensity_le {B I : Type*}
   rw [selectedGradientMSE_eq_sum p g h_support]
   exact sub_le_sub_right hsum _
 
-/-- The arithmetic-mean error inherits the propensity upper bound with the
-exact squared inverse-cardinality scaling, without a separate
-cardinal-positivity premise. -/
+/-- Ошибка среднего арифметического наследует верхнюю оценку propensity
+с точным масштабом — квадратом обратного числа элементов, без отдельной
+посылки положительности числа элементов. -/
 theorem selectedMeanGradientMSE_upperBoundPropensity_le {B I : Type*}
     [Fintype B] [Fintype I] (g : B → EuclideanSpace ℝ I)
     (a : B → ℝ) (hA : 0 < ∑ b, |a b|) (h_bound : ∀ b, ‖g b‖ ≤ a b) :
@@ -1393,31 +1393,31 @@ open Finset Real Filter
 open Finset Real
 
 open Finset Real in
-/-- **Safety of a lower-bound entropy proxy **:
-if the entropy estimate Ĥ never exceeds the true h,
-then the surrogate free energy E − Ĥ majorizes the
-true E − h, and the surprise certificate s ≤ E − h is
-preserved by construction. -/
+/-- **Безопасность суррогата с нижней оценкой энтропии **:
+если оценка энтропии Ĥ никогда не превышает истинную h,
+то суррогатная свободная энергия E − Ĥ мажорирует
+истинную E − h, и сертификат неожиданности s ≤ E − h
+сохраняется по построению. -/
 theorem proxy_cert_preserved (E h hhat s : ℝ)
     (hlow : hhat ≤ h) (hcert : s ≤ E - h) :
     s ≤ E - hhat := by
   linarith
 
-/-- **Loss of the certificate for an upper-bound
-entropy proxy **: if the proxy strictly exceeds
-the true entropy and the true free energy exactly
-meets the certificate, the surrogate free energy
-falls strictly below it — the AIF bound is not
-guaranteed (arXiv 2607.13612, Prop 2(ii)). -/
+/-- **Потеря сертификата для суррогата с верхней оценкой
+энтропии **: если суррогат строго превышает
+истинную энтропию и истинная свободная энергия в точности
+отвечает сертификату, суррогатная свободная энергия
+оказывается строго ниже него — граница AIF не
+гарантируется (arXiv 2607.13612, Prop 2(ii)). -/
 theorem proxy_cert_lost (E h hhat s : ℝ)
     (hup : h < hhat) (hexact : E - h = s) :
     E - hhat < s := by
   linarith
 
-/-- **Gibbs certificate bridge **: at the
-Gibbs equilibrium the surprise certificate
-s ≤ F = −T·ln Z (`gibbs_free_energy_identity` identity) is preserved by any
-lower-bound entropy proxy Ĥ ≤ T·S_γ. -/
+/-- **Мост сертификатов Гиббса **: на
+равновесии Гиббса сертификат неожиданности
+s ≤ F = −T·ln Z (тождество `gibbs_free_energy_identity`) сохраняется любым
+суррогатом с нижней оценкой энтропии Ĥ ≤ T·S_γ. -/
 theorem gibbs_cert_bridge {V : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] (E : V → ℝ) (T : ℝ)
     (hT : 0 < T) (hhat s : ℝ)
@@ -1433,26 +1433,26 @@ theorem gibbs_cert_bridge {V : Type*} [Fintype V]
   linarith
 
 open Real in
-/-- **Three-source gap decomposition **:
-the surrogate-true free-energy gap decomposes
-exactly into prior-miscalibration, estimator bias
-and optimization slack (arXiv 2607.13612, Prop 1). -/
+/-- **Разложение зазора на три источника **:
+зазор между суррогатной и истинной свободной энергией точно
+разлагается на ошибку калибровки априорного распределения, смещение
+оценщика и запас оптимизации (arXiv 2607.13612, Prop 1). -/
 theorem gap_decomposition (F Fhat g1 g2 g3 : ℝ)
     (hgap : Fhat - F = g1 + g2 + g3) :
     abs (Fhat - F) = abs (g1 + g2 + g3) := by
   rw [hgap]
 
-/-- **Estimator bias is nonpositive for a lower-bound
-entropy proxy **: Gap II = Ĥ − h ≤ 0 whenever
-the proxy underestimates the entropy. -/
+/-- **Смещение оценщика неположительно для суррогата с нижней
+оценкой энтропии **: Gap II = Ĥ − h ≤ 0 всякий раз, когда
+суррогат занижает энтропию. -/
 theorem gapII_nonpos (h hhat : ℝ) (hlow : hhat ≤ h) :
     hhat - h ≤ 0 := by
   linarith
 
-/-- **Graceful degradation, linear slack **:
-if the gap sources obey |g1| ≤ c1, |g2| ≤ c2,
-|g3| ≤ c3 then the surrogate-true gap obeys the
-triangle bound (arXiv 2607.13612, Cor 2(i)). -/
+/-- **Плавная деградация, линейный запас **:
+если источники зазора удовлетворяют |g1| ≤ c1, |g2| ≤ c2,
+|g3| ≤ c3, то зазор между суррогатом и истиной подчиняется
+оценке треугольника (arXiv 2607.13612, Cor 2(i)). -/
 theorem gap_graceful (F Fhat g1 g2 g3 c1 c2 c3 : ℝ)
     (hgap : Fhat - F = g1 + g2 + g3)
     (h1 : abs g1 ≤ c1) (h2 : abs g2 ≤ c2)
@@ -1469,11 +1469,11 @@ theorem gap_graceful (F Fhat g1 g2 g3 c1 c2 c3 : ℝ)
         linarith [h1, h2, h3]
 
 open Real in
-/-- **Autoregressive error compounding **:
-if the predictor is L-Lipschitz so each step maps
-e_t ↦ e_{t+1} ≤ L·e_t, the H-step executed error
-compounds geometrically (arXiv 2607.13612, Thm 2(ii),
-L^{2H}-structure in the squared metric). -/
+/-- **Накопление ошибки авторегрессии **:
+если предиктор L-липшицев и каждый шаг отображает
+e_t ↦ e_{t+1} ≤ L·e_t, исполненная ошибка за H шагов
+растёт геометрически (arXiv 2607.13612, Thm 2(ii),
+структура L^{2H} в квадратичной метрике). -/
 theorem compounding_bound (L : ℝ) (hL : 0 ≤ L)
     (e : ℕ → ℝ) (he : ∀ t, e (t+1) ≤ L * e t)
     (n : ℕ) : e n ≤ L^n * e 0 := by
@@ -1487,9 +1487,9 @@ theorem compounding_bound (L : ℝ) (hL : 0 ≤ L)
         _ = L^(n+1) * e 0 := by
             rw [pow_succ]; ring
 
-/-- **Squared-metric compounding is L^(2H) **:
-in the squared metric the same step recursion gives
-e_H^2 ≤ (L^2)^H·e_0^2 — the O(L^(2H)) term of
+/-- **Накопление в квадратичной метрике есть L^(2H) **:
+в квадратичной метрике та же рекурсия шага даёт
+e_H^2 ≤ (L^2)^H·e_0^2 — член O(L^(2H)) из
 arXiv 2607.13612, Thm 2(ii). -/
 theorem compounding_sq (L : ℝ) (hL : 0 ≤ L)
     (e : ℕ → ℝ) (he : ∀ t, 0 ≤ e t)
@@ -1507,11 +1507,11 @@ theorem compounding_sq (L : ℝ) (hL : 0 ≤ L)
             rw [pow_succ]; ring
 
 open Finset Real in
-/-- **Mutual information is nonnegative **:
-I(X;Y) = KL(ρ ‖ μ₁×μ₂) ≥ 0 — the information a
-joint distribution carries about the dependence
-of its marginals never decreases below zero
-(direct `finite_kl_nonneg` application; equivalent to `entropy_subadditive`). -/
+/-- **Взаимная информация неотрицательна **:
+I(X;Y) = KL(ρ ‖ μ₁×μ₂) ≥ 0 — информация, которую совместное
+распределение несёт о зависимости своих маргиналов,
+никогда не опускается ниже нуля
+(прямое применение `finite_kl_nonneg`; эквивалентно `entropy_subadditive`). -/
 theorem mutual_info_nonneg {V W : Type*} [Fintype V]
     [Fintype W] [Nonempty V] [Nonempty W]
     [DecidableEq V] [DecidableEq W]
@@ -1553,23 +1553,23 @@ theorem mutual_info_nonneg {V W : Type*} [Fintype V]
   have hKL := finite_kl_nonneg ρ γ hρ hρ1 hγpos hγ1
   exact hKL
 
-/-- **EFE ceiling **: expected free energy
-decomposes as G = P − I with pragmatic value P and
-epistemic (information) part I ≥ 0; hence the EFE
-never exceeds the pragmatic value — the
-state-epistemic gap is exactly the mutual
-information (arXiv 2607.13612, Prop 6 structure). -/
+/-- **Потолок EFE **: ожидаемая свободная энергия
+разлагается как G = P − I с прагматической ценностью P и
+эпистемической (информационной) частью I ≥ 0; следовательно, EFE
+никогда не превышает прагматическую ценность —
+зазор состояние–эпистемика в точности равен взаимной
+информации (структура Prop 6 из arXiv 2607.13612). -/
 theorem efe_ceiling (G P I : ℝ)
     (hdecomp : G = P - I) (hI : 0 ≤ I) :
     G ≤ P := by
   linarith
 
 open Real in
-/-- **Amortised EFE policy guarantee **: if the
-learned surrogate Ĝ uniformly approximates the true
-expected free energy within slack c, the policy
-minimising Ĝ executes within 2c of the optimum
-(arXiv 2607.13612, Prop 7 structure). -/
+/-- **Гарантия политики для амортизированной EFE **: если
+обученный суррогат Ĝ равномерно приближает истинную
+ожидаемую свободную энергию с запасом c, политика,
+минимизирующая Ĝ, исполняется в пределах 2c от оптимума
+(структура Prop 7 из arXiv 2607.13612). -/
 theorem amortized_policy_bound {Pol : Type*}
     (Ghat G : Pol → ℝ) (pih pis : Pol) (c : ℝ)
     (happrox : ∀ pi, abs (Ghat pi - G pi) ≤ c)

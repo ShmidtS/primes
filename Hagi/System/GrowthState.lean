@@ -31,7 +31,7 @@ open Finset Real InnerProductSpace
 
 namespace Hagi.System
 
-/-! ## The protected error budget across generations -/
+/-! ## Защищённый бюджет ошибок между поколениями -/
 
 /-- Если `reg (t+1) − reg t ≤ epsReg` и
 `spend (t+1) − spend t ≤ b` для всех `t < T`, то
@@ -76,13 +76,13 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 /-- Измеренные константы стадий одного поколения роста:
 η (шаг SafeQP), L (гладкость), κ (кривизна энергии), s (сетка). -/
 structure StageParams where
-  /-- SafeQP step size η (analytic: ≤ 1/L). -/
+  /-- Размер шага SafeQP η (аналитически: ≤ 1/L). -/
   eta : ℝ
-  /-- Measured smoothness constant L of the energy. -/
+  /-- Измеренная константа гладкости L энергии. -/
   L : ℝ
-  /-- Measured energy curvature κ w.r.t. quantization. -/
+  /-- Измеренная кривизна энергии κ относительно квантования. -/
   kappa : ℝ
-  /-- Ternary grid step s. -/
+  /-- Шаг троичной сетки s. -/
   s : ℝ
 
 structure StageEffects where
@@ -97,9 +97,9 @@ structure StageEffects where
        ортогональность). -/
   mergeEnergy : ℝ
   mergeRisk : ℝ
-  /-- Merge stage: compute cost. -/
+  /-- Стадия слияния: стоимость вычислений. -/
   mergeCost : ℝ
-  /-- Joint stage: post energy, protected risk, compute cost. -/
+  /-- Стадия совместного шага: энергия после, защищённый риск, стоимость вычислений. -/
   jointEnergy : ℝ
   jointRisk : ℝ
   jointCost : ℝ
@@ -110,7 +110,7 @@ structure StageEffects where
   quantErr : ℝ
   compressEnergy : ℝ
   compressRisk : ℝ
-  /-- Compress stage: compute cost. -/
+  /-- Стадия сжатия: стоимость вычислений. -/
   compressCost : ℝ
 
 /-- Состояние цикла роста: веса, параметры, число экспертов,
@@ -120,61 +120,61 @@ structure StageEffects where
 теорем о стадиях). -/
 structure GrowthState (X : Type*) [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] where
-  /-- Compressed weight count. -/
+  /-- Число сжатых весов. -/
   weightDim : ℕ
-  /-- The compressed weights (pre-compression payload). -/
+  /-- Сжатые веса (полезная нагрузка до сжатия). -/
   weights : Fin weightDim → ℝ
-  /-- The merged-model parameter vector. -/
+  /-- Вектор параметров слитой модели. -/
   params : X
-  /-- Number of domain experts in the pool. -/
+  /-- Число доменных экспертов в пуле. -/
   experts : ℕ
-  /-- Token-weighted reverse-KL / CE certificate E (`tokenKLTotal`). -/
+  /-- Сертификат E обратной KL / CE по весам токенов (`tokenKLTotal`). -/
   energy : ℝ
-  /-- Accumulated protected-domain regression (`protected_generation_budget`). -/
+  /-- Накопленная регрессия на защищённом домене (`protected_generation_budget`). -/
   protectedRisk : ℝ
-  /-- Remaining compute budget (`marginalValue_law`). -/
+  /-- Оставшийся бюджет вычислений (`marginalValue_law`). -/
   budget : ℝ
-  /-- The Jensen / ensemble gap G ≥ 0 (`merge_stage_concat_adapter`). -/
+  /-- Зазор Дженсена / ансамбля G ≥ 0 (`merge_stage_concat_adapter`). -/
   gap : ℝ
-  /-- D-field divergence of the data mix (`divField`). -/
+  /-- Расходимость D-поля смеси данных (`divField`). -/
   dataField : ℝ
-  /-- Capability certificate Γ (`capability_gain_transfer`). -/
+  /-- Сертификат способности Γ (`capability_gain_transfer`). -/
   capability : ℝ
   /-- Доверие к верификатору.
   -- -- пробел реализации: теории доверия верификатору/аудиту пока нет. -/
   verifier : ℝ
-  /-- Runtime error bound (the ErrorProp telescope). -/
+  /-- Оценка ошибки времени исполнения (телескоп ErrorProp). -/
   runtimeError : ℝ
-  /-- The SafeQP descent direction d* (`safeQP_descent` output). -/
+  /-- Направление спуска SafeQP d* (выход `safeQP_descent`). -/
   stepDir : X
-  /-- The energy gradient g₀ at the current parameters. -/
+  /-- Градиент энергии g₀ в текущих параметрах. -/
   grad : X
-  /-- Measured stage constants. -/
+  /-- Измеренные константы стадий. -/
   sp : StageParams
   /-- Измеренные поля эффекта по стадиям (входы h_emp_),
    сгруппированные в одну запись. -/
   effects : StageEffects
 
-/-- The potential `Φ := energy + protectedRisk`. -/
+/-- Потенциал `Φ := energy + protectedRisk`. -/
 def potential (S : GrowthState X) : ℝ := S.energy + S.protectedRisk
 
 /-- Сертифицированный выигрыш стадии роста (измеренное поле; никакая
 теорема обучения за ним не стоит). -/
 def gainGrow (S : GrowthState X) : ℝ := S.effects.growGain
 
-/-- The grow-stage Φ-cost (protected risk; budget is outside Φ). -/
+/-- Стоимость стадии роста по Φ (защищённый риск; бюджет вне Φ). -/
 def riskGrow (S : GrowthState X) : ℝ := S.effects.growRisk
 
-/-- The certified merge-stage gain: the Jensen gap G itself. -/
+/-- Сертифицированный выигрыш стадии слияния: сам зазор Дженсена G. -/
 def gainMerge (S : GrowthState X) : ℝ := S.gap
 
-/-- The merge-stage Φ-cost (protected risk). -/
+/-- Стоимость стадии слияния по Φ (защищённый риск). -/
 def riskMerge (S : GrowthState X) : ℝ := S.effects.mergeRisk
 
-/-- The joint-stage gain `eta * ‖stepDir‖² / 2`. -/
+/-- Выигрыш стадии совместного шага `eta * ‖stepDir‖² / 2`. -/
 def gainJoint (S : GrowthState X) : ℝ := S.sp.eta * ‖S.stepDir‖ ^ 2 / 2
 
-/-- The joint-stage Φ-cost (protected risk). -/
+/-- Стоимость стадии совместного шага по Φ (защищённый риск). -/
 def riskJoint (S : GrowthState X) : ℝ := S.effects.jointRisk
 
 /-- Выигрыш стадии сжатия: ИЗМЕРЕННАЯ экономия энергии
@@ -184,11 +184,11 @@ def riskJoint (S : GrowthState X) : ℝ := S.effects.jointRisk
 def gainCompress (S : GrowthState X) : ℝ :=
   S.energy - S.effects.compressEnergy
 
-/-- The compress-stage cost `kappa * s / 2 + compressRisk`. -/
+/-- Стоимость стадии сжатия `kappa * s / 2 + compressRisk`. -/
 def costCompress (S : GrowthState X) : ℝ :=
   S.sp.kappa * S.sp.s / 2 + S.effects.compressRisk
 
-/-! ### The stage transitions -/
+/-! ### Переходы стадий -/
 
 /-- **Рост**: новое поколение из данных фронтира — добавлены один эксперт и
 одна трата бюджета; эффекты энергия/риск — измеренные
@@ -275,14 +275,14 @@ def compress (S : GrowthState X) : GrowthState X where
   sp := S.sp
   effects := S.effects
 
-/-! ### The observation maps -/
+/-! ### Карты наблюдений -/
 
 /-- Сертификат завершения: сертифицированное убывание Φ за цикл
 (сумма стадий), трата защищённого риска и трата бюджета. -/
 structure Certificate where
-  /-- Certified Φ-decrease per generation (the stage sum). -/
+  /-- Сертифицированное убывание Φ за поколение (сумма стадий). -/
   decrease : ℝ
-  /-- Protected-risk spent in the generation. -/
+  /-- Защищённый риск, потраченный в поколении. -/
   riskSpend : ℝ
   /-- Вычислительный бюджет, потраченный в поколении.
    Семантика учёта (единый план §5.4):
@@ -305,9 +305,9 @@ structure Metrics where
 /-- Действие-кандидат контроллера, ранжируемое по приросту индекса Гиттинса
 на единицу стоимости (`gittins_index_max`). -/
 structure Candidate where
-  /-- Certified gain ΔI of the candidate. -/
+  /-- Сертифицированный выигрыш ΔI кандидата. -/
   gain : ℝ
-  /-- Wall-clock cost ΔT of the candidate. -/
+  /-- Стоимость кандидата ΔT по астрономическому времени. -/
   cost : ℝ
 
 /-- **verify**: сертификат, испускаемый из сертифицированных величин
@@ -330,7 +330,7 @@ theorem verify_decrease (S : GrowthState X) :
         + S.sp.eta * ‖S.stepDir‖ ^ 2 / 2
         - S.sp.kappa * S.sp.s / 2 := rfl
 
-/-- **measure**: the observable snapshot. -/
+/-- **measure**: наблюдаемый снимок состояния. -/
 def measure (S : GrowthState X) : Metrics where
   energy := S.energy
   stepNorm := ‖S.stepDir‖
@@ -346,7 +346,7 @@ def discover (S : GrowthState X) : Candidate where
   gain := S.effects.growGain
   cost := S.effects.growCost
 
-/-! ### The per-stage potential laws -/
+/-! ### Законы потенциала по стадиям -/
 
 /-- Если измеренная энергия стадии роста убывает на выигрыш
 (h_emp_grow), то Φ убывает не менее чем на
@@ -414,7 +414,7 @@ theorem potential_compress (S : GrowthState X)
   have hknn : (0:ℝ) ≤ S.sp.kappa * S.sp.s / 2 := by positivity
   linarith
 
-/-! ### The composed generation -/
+/-! ### Составное поколение -/
 
 /-- При сцепленных посылках стадий (h_emp_ для каждой стадии, измеренных
 относительно выхода предыдущей стадии) одно полное поколение
@@ -515,11 +515,11 @@ theorem budget_account (S : GrowthState X) :
 посылка `stage_certificate_telescope` (без скрытого тождества
 состояний). -/
 structure StageCertificate where
-  /-- Φ of the state before the generation. -/
+  /-- Φ состояния до поколения. -/
   before : ℝ
-  /-- Φ of the state after the generation. -/
+  /-- Φ состояния после поколения. -/
   after : ℝ
-  /-- The emitted verifier certificate (decrease/riskSpend/budgetSpend). -/
+  /-- Испущенный сертификат верификатора (decrease/riskSpend/budgetSpend). -/
   cert : Certificate
 
 /-- `stageCertificate S`: сертификат одного составного

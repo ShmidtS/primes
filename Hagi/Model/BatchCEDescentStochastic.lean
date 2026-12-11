@@ -8,7 +8,7 @@ import Hagi.Model.CEGroupedScale
 /-!
 # BatchCEDescentStochastic
 
- stochastic minibatch R'-step: `stochasticStepDraw`, expected descent, and feature-norm budgets.
+ стохастический R'-шаг по мини-батчу: `stochasticStepDraw`, ожидаемое убывание и бюджеты норм признаков.
 -/
 
 set_option relaxedAutoImplicit false
@@ -23,25 +23,25 @@ open Hagi.Probability
 
 
 
-/-! ## stochastic minibatch R'-step
+/-! ## Стохастический мини-батч R'-шаг
 
-One inverse-propensity stochastic minibatch step along the raw CE
-residual-gradient draw, with an honest expected-descent theorem: the
-descent term is `eta * ‖meanResidualTranspose‖^2` (unbiasedness), the
-curvature term is the global Böhning range majorizer
-`eta^2/8 * batchFeatureRangeCoefficient * E[‖ĝ‖^2]`, and the variance
-is bounded by the featureNormSum propensity machinery
-`selectedMeanGradientMSE_featureNormSum_le`. No Ville or concentration
-duplication — this is the one-step expectation statement. -/
+Один стохастический шаг по мини-батчу с обратными пропенсити вдоль сырой выборки
+остаточного градиента CE, с честной теоремой об ожидаемом убывании: слагаемое
+убывания равно `eta * ‖meanResidualTranspose‖^2` (несмещённость), слагаемое
+кривизны — глобальный мажоризатор Бёнинга по диапазону
+`eta^2/8 * batchFeatureRangeCoefficient * E[‖ĝ‖^2]`, а дисперсия ограничена
+механизмом пропенсити featureNormSum
+`selectedMeanGradientMSE_featureNormSum_le`. Никакого дублирования Вилля или
+концентрации — это утверждение про ожидание за один шаг. -/
 
-/-- `stochasticStepDraw X θ y q b`: the inverse-propensity scaled draw `(B * q b)⁻¹ • batchResidualGradient` of the raw per-sample CE residual gradient — one stochastic minibatch estimate of the arithmetic-mean gradient at fixed `θ`. -/
+/-- `stochasticStepDraw X θ y q b`: выборка `(B * q b)⁻¹ • batchResidualGradient` с обратным весом пропенсити сырого градиента CE остатка на одном образце — одна стохастическая мини-батч-оценка градиента арифметического среднего при фиксированном `θ`. -/
 noncomputable def stochasticStepDraw {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (q : PMF (Fin B)) (b : Fin B) :
     EuclideanSpace ℝ (Fin d) :=
   ((B : ℝ) * (q b).toReal)⁻¹ • batchResidualGradient (X b) θ (y b)
 
-/-- `dirRange` is invariant under direction negation (logits flip sign, absolute values do not). -/
+/-- `dirRange` инвариантен относительно смены знака направления (логиты меняют знак, модули — нет). -/
 private theorem dirRange_neg {V : Type} [Fintype V] {d : ℕ}
     (X : Matrix V (Fin d) ℝ) (D : EuclideanSpace ℝ (Fin d)) :
     dirRange X (-D) = dirRange X D := by
@@ -57,7 +57,7 @@ private theorem dirRange_neg {V : Type} [Fintype V] {d : ℕ}
   intro v _hv
   rw [hlogit v, abs_neg]
 
-/-- Pointwise dampened-step bound: for any direction `D` and every `eta ≥ 0`, the whole-batch loss after `θ + eta • (-D)` is at most `batchLoss X θ y - eta • ⟪meanResidualTranspose, D⟫ + eta^2/8 • batchFeatureRangeCoefficient X • ‖D‖^2` (Böhning majorizer summed over the batch; the coefficient is the batch-summed `4 * ∑ featureAbsSum^2`, conservative vs the per-sample sum). -/
+/-- Поточечная оценка шага с демпфированием: для любого направления `D` и каждого `eta ≥ 0` loss по всему батчу после `θ + eta • (-D)` не превосходит `batchLoss X θ y - eta • ⟪meanResidualTranspose, D⟫ + eta^2/8 • batchFeatureRangeCoefficient X • ‖D‖^2` (мажоризатор Бёнинга, просуммированный по батчу; коэффициент — суммированный по батчу `4 * ∑ featureAbsSum^2`, консервативный по сравнению с суммой по образцам). -/
 private theorem batchLoss_alongNext_neg_le {V : Type} [Fintype V] [Nonempty V]
     {B d : ℕ} (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
     (y : Fin B → V) (hB : 0 < B) (D : EuclideanSpace ℝ (Fin d))
@@ -162,9 +162,9 @@ private theorem batchLoss_alongNext_neg_le {V : Type} [Fintype V] [Nonempty V]
         ring
 
 
-/-! ### Expected descent of the stochastic minibatch R'-step -/
+/-! ### Ожидаемое убывание стохастического мини-батч R'-шага -/
 
-/-- Under coordinatewise unbiasedness of `stochasticStepDraw` for the arithmetic-mean residual transpose, the expected alignment equals the squared mean-gradient norm: `pmfMean q ⟪m, ĝ⟫ = ‖m‖^2`. -/
+/-- При покоординатной несмещённости `stochasticStepDraw` относительно транспонированного остаточного среднего ожидаемое выравнивание равно квадрату нормы среднего градиента: `pmfMean q ⟪m, ĝ⟫ = ‖m‖^2`. -/
 private theorem pmfMean_inner_stochasticStepDraw_eq
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -218,7 +218,7 @@ private theorem pmfMean_inner_stochasticStepDraw_eq
       intro j _hj
       ring
 
-/-- `batchLoss_expectedStochasticStep_le`: expected-descent theorem for one stochastic minibatch R'-step at fixed `θ`, sampling scheme `q` over the batch index set, draw `ĝ = stochasticStepDraw`: `E[L(θ - eta • ĝ)] ≤ L(θ) - eta * ‖m‖^2 + eta^2/8 * batchFeatureRangeCoefficient X * E[‖ĝ‖^2]`. Descent term from unbiasedness, curvature term from the global (all `eta ≥ 0`) Böhning range majorizer — no safe-window premise is hidden. -/
+/-- `batchLoss_expectedStochasticStep_le`: теорема об ожидаемом убывании для одного стохастического мини-батч R'-шага при фиксированном `θ`, схеме выбора `q` по множеству индексов батча, выборке `ĝ = stochasticStepDraw`: `E[L(θ - eta • ĝ)] ≤ L(θ) - eta * ‖m‖^2 + eta^2/8 * batchFeatureRangeCoefficient X * E[‖ĝ‖^2]`. Слагаемое убывания — из несмещённости, слагаемое кривизны — из глобального (все `eta ≥ 0`) мажоризатора Бёнинга по диапазону — никакая посылка о безопасном окне не спрятана. -/
 theorem batchLoss_expectedStochasticStep_le
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -267,7 +267,7 @@ theorem batchLoss_expectedStochasticStep_le
   rw [hsplit] at hmono
   exact hmono
 
-/-- Exact bias-variance identity for the stochastic step draw: `E[‖ĝ‖^2] = selectedMeanGradientMSE q g + ‖m‖^2` — expected squared norm is estimator MSE plus squared bias target norm. -/
+/-- Точное тождество «смещение-дисперсия» для стохастической выборки шага: `E[‖ĝ‖^2] = selectedMeanGradientMSE q g + ‖m‖^2` — ожидаемый квадрат нормы есть MSE оценки плюс квадрат нормы целевого смещения. -/
 theorem pmfMean_normSq_stochasticStepDraw_eq
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -384,7 +384,7 @@ theorem pmfMean_normSq_stochasticStepDraw_eq
   rw [hf]
 
 
-/-- For the featureNormSum optimal propensity, the second moment of the stochastic step draw is at most `(∑ |featureNormSum|)^2 / B^2` — the propensity MSE bound with the mean term recombined. -/
+/-- Для оптимальной по featureNormSum пропенсити второй момент стохастической выборки шага не превосходит `(∑ |featureNormSum|)^2 / B^2` — оценка MSE через пропенсити с перекомбинированным слагаемым среднего. -/
 theorem pmfMean_normSq_stochasticStepDraw_featureNormSum_le
     {V : Type} [Fintype V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -447,7 +447,7 @@ theorem pmfMean_normSq_stochasticStepDraw_featureNormSum_le
         exact add_le_add hMSE (le_refl _)
     _ = (∑ b, |featureNormSum (X b)|) ^ 2 / (B : ℝ) ^ 2 := hsq
 
-/-- `batchLoss_expectedStochasticStep_featureNormSum_le`: specialized expected-descent with an explicit feature-only variance term: `E[L(θ - eta • ĝ)] ≤ L(θ) - eta * ‖m‖^2 + eta^2/8 * batchFeatureRangeCoefficient X * (∑ |featureNormSum|)^2 / B^2` under the positive feature-mass premise. -/
+/-- `batchLoss_expectedStochasticStep_featureNormSum_le`: специализированное ожидаемое убывание с явным слагаемым дисперсии только по признакам: `E[L(θ - eta • ĝ)] ≤ L(θ) - eta * ‖m‖^2 + eta^2/8 * batchFeatureRangeCoefficient X * (∑ |featureNormSum|)^2 / B^2` при посылке о положительной массе признаков. -/
 theorem batchLoss_expectedStochasticStep_featureNormSum_le
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))
@@ -482,11 +482,11 @@ theorem batchLoss_expectedStochasticStep_featureNormSum_le
   have hmul := mul_le_mul_of_nonneg_left h2 h8
   nlinarith [hmain, hmul]
 
-/-- `batchLoss_expectedStochasticStep_featureNormSum_lt`: the dampened step —
-for `0 < eta` inside the gauge `eta * batchFeatureRangeCoefficient X * V̂ <
-8 * ‖m‖^2` (with `V̂ = (∑ |featureNormSum|)^2 / B^2`), the expected loss
-strictly decreases. The gauge is unsatisfiable when the mean gradient
-vanishes, so the statement carries no vacuous branch. -/
+/-- `batchLoss_expectedStochasticStep_featureNormSum_lt`: шаг с демпфированием —
+для `0 < eta` внутри условия `eta * batchFeatureRangeCoefficient X * V̂ <
+8 * ‖m‖^2` (with `V̂ = (∑ |featureNormSum|)^2 / B^2`), ожидаемый loss
+строго убывает. Условие невыполнимо, когда средний градиент
+обращается в ноль, поэтому утверждение не содержит пустой ветви. -/
 theorem batchLoss_expectedStochasticStep_featureNormSum_lt
     {V : Type} [Fintype V] [Nonempty V] {B d : ℕ}
     (X : Fin B → Matrix V (Fin d) ℝ) (θ : EuclideanSpace ℝ (Fin d))

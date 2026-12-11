@@ -6,15 +6,15 @@ import Hagi.Core.Concat
 set_option linter.style.header false
 
 /-!
-# Leaf selection: when ranking by standalone CE helps, and when it hurts
+# Отбор листьев: когда ранжирование по отдельному CE помогает, а когда вредит
 
-* `meanBound_greedy` — adding a newcomer whose standalone CE is at
-  most the pool mean does not raise the mean-CE bound.
-* `selection_hurts` — counterexample: leaves `zB`, `zC` and
-  partner `zA` over a two-token vocab with
-  `ceOneHot t₁ zB < ceOneHot t₁ zC` (better standalone CE for
-  `zB`) yet `ceOneHot t₂ (ens zA zB) > ceOneHot t₂ (ens zA zC)`:
-  ranking by standalone CE can strictly hurt the ensemble.
+* `meanBound_greedy` — добавление новичка, чей отдельный CE не превосходит
+  среднего по пулу, не повышает оценку среднего CE.
+* `selection_hurts` — контрпример: листья `zB`, `zC` и партнёр `zA` над
+  словарём из двух токенов, где
+  `ceOneHot t₁ zB < ceOneHot t₁ zC` (отдельный CE у `zB` лучше), но
+  `ceOneHot t₂ (ens zA zB) > ceOneHot t₂ (ens zA zC)`:
+  ранжирование по отдельному CE может строго ухудшить ансамбль.
 -/
 
 open scoped Matrix
@@ -23,30 +23,30 @@ namespace Hagi.Core
 
 namespace SelectionCounterexample
 
-/-- Leaf logits over a two-token vocab: a leaf `a` is given by the
-pair `(x, y)` of its logit pairs on the two positions; `t` is the
-one-hot target per position (`0` for position 1, `1` for position
-2). We take the *balanced* targets (position 1 targets token 0,
-position 2 targets token 1) — the cleanest setting where
-complementary calibration is possible. -/
+/-- Логиты листа над словарём из двух токенов: лист `a` задаётся парой
+`(x, y)` его пар логитов на двух позициях; `t` — one-hot цель на
+каждую позицию (`0` для позиции 1, `1` для позиции 2). Берём
+*сбалансированные* цели (цель позиции 1 — токен 0, цель позиции 2 —
+токен 1) — самая чистая постановка, в которой возможна
+взаимодополняющая калибровка. -/
 abbrev V := Fin 2
 
-/-- Position 1: token 0 is the target. -/
+/-- Позиция 1: цель — токен 0. -/
 abbrev t₁ : V := 0
 
-/-- Position 2: token 1 is the target. -/
+/-- Позиция 2: цель — токен 1. -/
 abbrev t₂ : V := 1
 
-/-- Leaf B: strong divergence (`±log 8`). -/
+/-- Лист B: сильное расхождение (`±log 8`). -/
 noncomputable def zB : V → ℝ := ![Real.log 8, -(Real.log 8)]
 
-/-- Leaf C: mild divergence (`±log 2`). -/
+/-- Лист C: слабое расхождение (`±log 2`). -/
 noncomputable def zC : V → ℝ := ![Real.log 2, -(Real.log 2)]
 
-/-- Leaf A: the fixed partner leaf (`±log 2`). -/
+/-- Лист A: фиксированный лист-партнёр (`±log 2`). -/
 noncomputable def zA : V → ℝ := ![Real.log 2, -(Real.log 2)]
 
-/-- The two-candidate ensemble (the merged-at-1/2 logit vector). -/
+/-- Ансамбль из двух кандидатов (вектор логитов, слитый в отношении 1/2). -/
 noncomputable def ens (z z' : V → ℝ) : V → ℝ := fun j => (z j + z' j) / 2
 
 end SelectionCounterexample
@@ -54,18 +54,18 @@ end SelectionCounterexample
 section
 open SelectionCounterexample
 
-/-- If `newcomer ≤ mean`, then `(N * mean + newcomer) / (N + 1)
-≤ mean`: adding the newcomer does not raise the mean. -/
+/-- Если `newcomer ≤ mean`, то `(N * mean + newcomer) / (N + 1)
+≤ mean`: добавление новичка не повышает среднее. -/
 theorem meanBound_greedy {N : ℕ} (mean newcomer : ℝ)
     (h : newcomer ≤ mean) :
     (N * mean + newcomer) / (N + 1) ≤ mean := by
   field_simp
   linarith
 
-/-- Counterexample to selection by standalone CE: `zB` has
-strictly better standalone CE than `zC` on position 1, yet the
-ensemble of `zB` with the partner `zA` has strictly worse CE than
-the ensemble of `zC` with the same partner on position 2. -/
+/-- Контрпример к отбору по отдельному CE: у `zB` строго лучше
+отдельный CE, чем у `zC`, на позиции 1, однако ансамбль `zB` с
+партнёром `zA` имеет строго худший CE, чем ансамбль `zC` с тем же
+партнёром на позиции 2. -/
 theorem selection_hurts :
     ceOneHot t₁ zB < ceOneHot t₁ zC ∧
     ceOneHot t₂ (ens zA zB) > ceOneHot t₂ (ens zA zC) := by
