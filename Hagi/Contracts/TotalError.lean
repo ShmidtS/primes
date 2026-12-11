@@ -59,6 +59,7 @@ e_rank + e_quant + e_routing`).
 * MERGE CARRIER: `factorized_error_bound` оценивает ошибку слияния в
   пространстве ВЕСОВ ЭКСПЕРТОВ `X`; для компоновки её с цепочкой логитов
   нужен переносчик от слияния к голове, которого в репозитории пока нет.
+* ЧАСТИЧНО ЗАКРЫТО (`Hagi.Contracts.TotalErrorMatrix`): FROBENIUS → OPNORM — `opNorm_toEuclideanCLM_le_frobenius`, `svd_stage_opNorm`; SCALAR → OPNORM — `entrywise_error_frobenius` (граница `ε·√(card m · card n)`), `quant_stage_opNorm`; обе стадии в одном экземпляре — `compressed_head_logit_error`.
 * STACK CARRIER: `resStack_lipschitz` (∏(1+μᵢ)) is endo `X → X`;
   головы с переносом между носителями используют общую форму `LipschitzWith`
   выше; для инстанцирования `D` конкретным стеком нужна эндо-голова `Y → Y`.

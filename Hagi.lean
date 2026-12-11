@@ -584,6 +584,7 @@ import Hagi.Contracts.AuditLedger
 import Hagi.Contracts.VilleMonitor
 import Hagi.Contracts.TruncatedSVDTail
 import Hagi.Contracts.TotalError
+import Hagi.Contracts.TotalErrorMatrix
 import Hagi.Model.GatedCEDescent
 import Hagi.Model.Routing
 import Hagi.Model.Logic.VennHead
