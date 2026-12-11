@@ -540,6 +540,7 @@ import Hagi.State.DotP
 import Hagi.State.StormStep
 import Hagi.Model.LogitCEStep
 import Hagi.Model.LogitCEAccept
+import Hagi.Model.LogitSelfConcord
 import Hagi.State.StormTrajectory
 import Hagi.State.StateRoles
 import Hagi.State.Transition
