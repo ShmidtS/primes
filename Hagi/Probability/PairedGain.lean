@@ -921,4 +921,53 @@ theorem rho_lower_bound_for_floor (tol0 radius ρ : ℝ) (T : ℕ) (htol0 : 0 < 
 
 end DecayTol
 
+open Classical in
+/-- **Выбор лучшего из K кандидатов (best-of-K).** `K` состояний блока
+оцениваются на одной парной выборке; выбор `s*` (любое правило, например
+`argmax` нижней границы) ложен (`E[D] + tail ≤ g₀`), только если ложен хоть
+один из допущенных. При бюджете `δ/K` на состояние вероятность ложного
+выбора ≤ `δ`. -/
+theorem best_of_K_false_select_le {n K : ℕ} (hK : 0 < K) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : Fin K → V → ℝ) (c : ℝ) (hc : 0 ≤ c) (sig : ℝ) (hsig : 0 < sig)
+    (hvar : ∀ s, ∑ v, q v * (clip c (D s v) - ∑ v', q v' * clip c (D s v'))^2 ≤ sig)
+    (hn : 0 < n) (δ : ℝ) (hδ : 0 < δ) (hδK : δ / K < 1) (g₀ : ℝ)
+    (pick : (Fin n → V) → Fin K)
+    (hmean : ∀ s, ∑ v, q v * D s v + ∑ v, q v * max 0 (-c - D s v) ≤ g₀) :
+    prodPq (fun _ : Fin n => q)
+        (fun ω => let s := pick ω
+          ¬ ((∑ i, clip c (D s (ω i))) / n - radius sig (2 * c) n (δ / K) > g₀)) ≥ 1 - δ := by
+  have hsingle : ∀ s : Fin K,
+      prodPq (fun _ : Fin n => q)
+        (fun ω => ¬ ((∑ i, clip c (D s (ω i))) / n - radius sig (2 * c) n (δ / K) > g₀))
+        ≥ 1 - δ / K :=
+    fun s => admit_false_le_clipped_one_sided q hq0 hq1 (D s) c hc sig hsig (hvar s) n hn
+      (δ / K) (div_pos hδ (Nat.cast_pos.2 hK)) hδK g₀ (hmean s)
+  classical
+  have hp : IsProbSys (fun _ : Fin n => q) := fun _ => ⟨hq0, hq1⟩
+  have hKc : (K : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.pos_iff_ne_zero.1 hK)
+  have hbad : ∀ s : Fin K, prodPq (fun _ : Fin n => q)
+        (fun ω => (∑ i, clip c (D s (ω i))) / n - radius sig (2 * c) n (δ / K) > g₀)
+      ≤ δ / K := by
+    intro s
+    have h := hsingle s
+    have hc' := prodPq_compl (fun _ : Fin n => q) hp
+      (fun ω => (∑ i, clip c (D s (ω i))) / n - radius sig (2 * c) n (δ / K) > g₀)
+    linarith
+  have hu : prodPq (fun _ : Fin n => q)
+        (fun ω => ∃ s : Fin K, (∑ i, clip c (D s (ω i))) / n
+          - radius sig (2 * c) n (δ / K) > g₀) ≤ δ := by
+    refine le_trans (admit_false_union_le (n := n) q hq0 hq1 (δ / K) K _ hbad) ?_
+    rw [mul_div_cancel₀ _ hKc]
+  have hmono : prodPq (fun _ : Fin n => q)
+        (fun ω => ¬ ((∑ i, clip c (D (pick ω) (ω i))) / n
+          - radius sig (2 * c) n (δ / K) > g₀))
+      ≥ prodPq (fun _ : Fin n => q)
+        (fun ω => ¬ ∃ s : Fin K, (∑ i, clip c (D s (ω i))) / n
+          - radius sig (2 * c) n (δ / K) > g₀) :=
+    prodPq_mono _ hp _ _ (fun ω hω hs => hω ⟨pick ω, hs⟩)
+  have hc'' := prodPq_compl (fun _ : Fin n => q) hp
+      (fun ω => ∃ s : Fin K, (∑ i, clip c (D s (ω i))) / n
+        - radius sig (2 * c) n (δ / K) > g₀)
+  linarith
 end Hagi.Probability.PairedGain
