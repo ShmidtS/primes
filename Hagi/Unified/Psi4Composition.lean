@@ -534,4 +534,21 @@ theorem widen_flops_admissible (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
   have h := widen_flops_psi_drop E mNorm B F lamM lamB lamF hlamB hlamF δB dF gain s s' hev
   linarith
 
+/-- **Общий телескоп по итерациям шага:** для любой функции состояния `φ`
+сумма приращений по `iter` равна разности концов. Частные случаи — `psi5_telescope`,
+`psiS_telescope`. -/
+theorem iter_telescope (φ : S → ℝ) (step : S → S × ℝ) (s0 : S) (T : ℕ) :
+    ∑ t ∈ Finset.range T, (φ (iter step s0 (t + 1)) - φ (iter step s0 t))
+      = φ (iter step s0 T) - φ s0 := by
+  induction T with
+  | zero =>
+    have h0 : iter step s0 0 = s0 := rfl
+    rw [h0]
+    ring
+  | succ T ih =>
+    rw [Finset.sum_range_succ, ih]
+    have h1 : iter step s0 (T + 1) = iter step s0 (Nat.succ T) := rfl
+    rw [h1]
+    ring
+
 end Hagi.Unified.Psi4Composition

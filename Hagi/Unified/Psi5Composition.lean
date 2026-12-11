@@ -121,19 +121,7 @@ theorem psi5_telescope (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
             (Hagi.Unified.Psi4Composition.iter step s0 t))
       = psi5 E mNorm B F R lamM lamB lamF lamR
           (Hagi.Unified.Psi4Composition.iter step s0 T)
-        - psi5 E mNorm B F R lamM lamB lamF lamR s0 := by
-  induction T with
-  | zero =>
-    have h0 : Hagi.Unified.Psi4Composition.iter step s0 0 = s0 := rfl
-    rw [h0]
-    ring
-  | succ T ih =>
-    rw [Finset.sum_range_succ, ih]
-    have h1 : Hagi.Unified.Psi4Composition.iter step s0 (T + 1)
-        = Hagi.Unified.Psi4Composition.iter step s0 (Nat.succ T) := rfl
-    rw [h1]
-    ring
-
+        - psi5 E mNorm B F R lamM lamB lamF lamR s0 := Hagi.Unified.Psi4Composition.iter_telescope (psi5 E mNorm B F R lamM lamB lamF lamR) step s0 T
 /-- **Суммарный расход anytime-бюджета ограничен `δ`:** если на каждом шаге `α_t ≥ 0` и
 `∑ α_t ≤ δ`, то `A_spent` растёт не более чем на `δ`. -/
 theorem anytime_spent_bounded (alpha : ℕ → ℝ) (halpha : ∀ t, 0 ≤ alpha t)
