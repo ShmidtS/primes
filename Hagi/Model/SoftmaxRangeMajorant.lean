@@ -45,6 +45,10 @@ import Hagi.Model.LogitBennettBatch
 * `step_choice_by_value` — если мажоранта не возрастает на `[0, η_b]` и
   `η_cert ∈ [0, η_b]` с `g η_cert ≤ −A²/(4C)`, то `g η_b ≤ −A²/(4C)`: обрезка
   шага до `η_cert` для гарантии убывания не нужна, она лишь укорачивает шаг.
+* `rho_endpoint_max_valid` — если ρ монотонна на отрезке (в любую сторону), то
+  `max (ρ a) (ρ b)` допустимая константа остатка на всём отрезке.
+* `rho_endpoint_scheme_needs_monotone` — контрпример: без монотонности двух
+  концевых измерений ρ недостаточно.
 -/
 
 namespace Hagi.Model
@@ -573,6 +577,36 @@ theorem step_choice_by_value (g : ℝ → ℝ) (A C η_b η_cert : ℝ)
   have hb : η_b ∈ Icc 0 η_b :=
     Set.mem_Icc.2 ⟨le_trans (Set.mem_Icc.1 hmem).1 (Set.mem_Icc.1 hmem).2, le_rfl⟩
   le_trans (hanti hmem hb (Set.mem_Icc.1 hmem).2) hcert
+
+/-- **Схема двух точек корректна при монотонной ρ.** Если ρ на `[a, b]` монотонна
+(в любую сторону), а остаток в каждой точке ограничен `ρ(η)·η²·D`, то
+`max (ρ a) (ρ b)` — допустимая константа на всём отрезке: измерений в концах
+достаточно. -/
+theorem rho_endpoint_max_valid {a b Ds : ℝ} (hab : a ≤ b) (hD : 0 < Ds)
+    (ρ r : ℝ → ℝ)
+    (hmono : MonotoneOn ρ (Set.Icc a b) ∨ AntitoneOn ρ (Set.Icc a b))
+    (hrem : ∀ η ∈ Set.Icc a b, |r η| ≤ ρ η * η ^ 2 * Ds) :
+    ∀ η ∈ Set.Icc a b, |r η| ≤ max (ρ a) (ρ b) * η ^ 2 * Ds := by
+  intro η hη
+  have ha : a ∈ Set.Icc a b := Set.mem_Icc.2 ⟨le_refl a, hab⟩
+  have hb : b ∈ Set.Icc a b := Set.mem_Icc.2 ⟨hab, le_refl b⟩
+  have hρ : ρ η ≤ max (ρ a) (ρ b) := by
+    rcases hmono with h | h
+    · exact le_max_of_le_right (h hη hb hη.2)
+    · exact le_max_of_le_left (h ha hη hη.1)
+  calc |r η| ≤ ρ η * η ^ 2 * Ds := hrem η hη
+    _ ≤ max (ρ a) (ρ b) * η ^ 2 * Ds := by
+        rw [mul_assoc, mul_assoc]
+        exact mul_le_mul_of_nonneg_right hρ (mul_nonneg (sq_nonneg η) hD.le)
+
+/-- **Без монотонности схема двух точек неверна.** Для `ρ(η) = 1 − (2η − 1)²` на
+`[0, 1]` оба конца дают 0, а в середине 1: измерений в концах недостаточно. -/
+theorem rho_endpoint_scheme_needs_monotone :
+    ¬ ∀ η ∈ Set.Icc (0 : ℝ) 1, 1 - (2 * η - 1) ^ 2
+      ≤ max (1 - (2 * (0 : ℝ) - 1) ^ 2) (1 - (2 * (1 : ℝ) - 1) ^ 2) := by
+  intro h
+  have := h (1 / 2 : ℝ) (Set.mem_Icc.2 ⟨by norm_num, by norm_num⟩)
+  norm_num at this
 
 end Hagi.Model
 
