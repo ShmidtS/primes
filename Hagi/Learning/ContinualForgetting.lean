@@ -354,4 +354,53 @@ theorem constant_tol_unbounded {S h : ℕ → ℝ} {τ₀ : ℝ}
   | zero => simp [hS0]
   | succ m ih => rw [hstep, hh, ih]; push_cast; ring
 
+/-- **Бюджет с шумовым радиусом.** Если гейт принимает приём `k`, когда измеренный вред
+не превосходит затухающего допуска **плюс радиус шума** `r k ≥ 0` (правило кода:
+`harm − radius − τ·(1 − S/B) ≤ 0`), то накопленный вред не превышает бюджет
+плюс сумму израсходованных радиусов: `S k ≤ B + Σ_{j<k} r j`. Без вычитания радиуса
+гарантия была бы `S k ≤ B` (`spent_le_budget`). -/
+theorem spent_le_budget_with_radius {S h r : ℕ → ℝ} {τ B : ℝ} (hS0 : S 0 = 0)
+    (hstep : ∀ k, S (k + 1) = S k + h k)
+    (hh : ∀ k, 0 ≤ h k ∧ h k ≤ forgetTolDecay τ B (S k) + r k) (hr : ∀ k, 0 ≤ r k)
+    (hB : 0 < B) (hτ : 0 ≤ τ) (hτB : τ ≤ B) : ∀ k, 0 ≤ S k ∧ S k ≤ B + ∑ j ∈ Finset.range k, r j := by
+  intro k
+  induction k with
+  | zero => rw [hS0]; exact ⟨le_refl 0, by simp; exact hB.le⟩
+  | succ k ih =>
+    obtain ⟨h0, hBk⟩ := ih
+    obtain ⟨h0k, hle⟩ := hh k
+    have hcoef : 0 ≤ 1 - τ / B := by rw [sub_nonneg, div_le_one hB]; exact hτB
+    have hdec : forgetTolDecay τ B (S k) = τ - τ * S k / B := by unfold forgetTolDecay; ring
+    rw [hdec] at hle
+    have hsplit : τ * S k / B = S k * (τ / B) := by field_simp
+    rw [hsplit] at hle
+    have hid : S k + (τ - S k * (τ / B) + r k) = S k * (1 - τ / B) + τ + r k := by ring
+    have e1 : B * (1 - τ / B) = B - τ := by
+      have hBne : B ≠ 0 := ne_of_gt hB
+      field_simp
+    have hid3 : (B + ∑ j ∈ Finset.range k, r j) * (1 - τ / B) + τ + r k
+        = B + (∑ j ∈ Finset.range k, r j) * (1 - τ / B) + r k := by
+      rw [add_mul]
+      linear_combination e1
+    have hmul : S k * (1 - τ / B) ≤ (B + ∑ j ∈ Finset.range k, r j) * (1 - τ / B) :=
+      mul_le_mul_of_nonneg_right hBk hcoef
+    have hsum : ∑ j ∈ Finset.range (k + 1), r j = ∑ j ∈ Finset.range k, r j + r k := by
+      rw [Finset.sum_range_succ]
+    have hR : 0 ≤ ∑ j ∈ Finset.range k, r j := Finset.sum_nonneg (fun j _ => hr j)
+    have hnext : S (k + 1) ≤ B + ∑ j ∈ Finset.range (k + 1), r j := by
+      rw [hsum]; rw [← add_assoc]
+      calc S (k + 1) = S k + h k := hstep k
+        _ ≤ S k + (τ - S k * (τ / B) + r k) := by linarith
+        _ = S k * (1 - τ / B) + τ + r k := hid
+        _ ≤ (B + ∑ j ∈ Finset.range k, r j) * (1 - τ / B) + τ + r k := by linarith
+        _ = B + (∑ j ∈ Finset.range k, r j) * (1 - τ / B) + r k := hid3
+        _ ≤ B + ∑ j ∈ Finset.range k, r j + r k := by
+            have h1 : 1 - τ / B ≤ 1 := by
+              have : 0 ≤ τ / B := div_nonneg hτ hB.le
+              linarith
+            have hle1 : (∑ j ∈ Finset.range k, r j) * (1 - τ / B) ≤ ∑ j ∈ Finset.range k, r j :=
+              (mul_le_mul_of_nonneg_left h1 hR).trans_eq (mul_one _)
+            convert add_le_add_right (add_le_add (le_refl B) hle1) (r k) using 1 <;> ring
+    exact ⟨by rw [hstep]; linarith, hnext⟩
+
 end Hagi.Learning.ContinualForgetting
