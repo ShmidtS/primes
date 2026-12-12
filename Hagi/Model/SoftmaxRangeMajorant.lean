@@ -39,6 +39,9 @@ import Hagi.Model.LogitBennettBatch
   модулю, CE растёт не более чем на `2ε + ε²/2`. Применение к нелинейному
   остатку мажоранты кода: член `2ρ‖D‖²η²` покрывает только `2ε`,
   добавка `ε²/2 = O(η⁴)` в коде отсутствует.
+* `remainder_bound_of_deriv2` — если `|g''| ≤ K` всюду, то
+  `|g η − g 0 − η g' 0| ≤ Kη²/2`: измеримое условие на якобиан вдоль луча,
+  из которого выводится остаток (вместо эмпирической монотонности `ρ`).
 -/
 
 namespace Hagi.Model
@@ -479,7 +482,7 @@ theorem bennettMix_convexOn_pieces (g c d M κ η₃ : ℝ) (hc : 0 < c) (hM : 0
 `2ρ‖D‖²η² + ε²/2` — коэффициент `2` в коде (`C = R2/8 + 2ρD²`) покрывает
 только главный член, добавка `ε²/2 = O(η⁴)` в коде отсутствует. -/
 theorem softmaxCE_perturb_le [Nonempty V] (z : V → ℝ) (y : V) (r : V → ℝ) (ε : ℝ)
-    (hε : 0 ≤ ε) (hr : ∀ v, |r v| ≤ ε) :
+    (hr : ∀ v, |r v| ≤ ε) :
     Real.log (∑ v, Real.exp (z v + r v)) - (z y + r y)
         - (Real.log (∑ v, Real.exp (z v)) - z y)
       ≤ 2 * ε + ε ^ 2 / 2 := by
@@ -498,6 +501,62 @@ theorem softmaxCE_perturb_le [Nonempty V] (z : V → ℝ) (y : V) (r : V → ℝ
       ≤ 2 * ε + ε ^ 2 / 2 := by
     linarith
   exact hmajor.trans h1
+
+/-- **Остаток Тейлора при ограниченной второй производной.** Если `g` дважды
+дифференцируема и `|g'' x| ≤ K` всюду, то для `η ≥ 0`
+`|g η − g 0 − η g' 0| ≤ K η²/2` (масштабирование `s ↦ η s` и
+`second_deriv_majorant`, применённый к `h` и к `−h`). Это достаточное условие
+для члена нелинейного остатка в мажоранте кода: `‖f″‖_∞ ≤ K` вдоль луча даёт
+`‖r(η)‖_∞ ≤ Kη²/2` покомпонентно. -/
+theorem remainder_bound_of_deriv2 (g g' g'' : ℝ → ℝ) (K η : ℝ)
+    (hgd : ∀ x, HasDerivAt g (g' x) x) (hgd2 : ∀ x, HasDerivAt g' (g'' x) x)
+    (hK : ∀ x, |g'' x| ≤ K) :
+    |g η - g 0 - η * g' 0| ≤ K * η ^ 2 / 2 := by
+  have hlin : ∀ s, HasDerivAt (fun s => η * s) η s := fun s => hasDerivAt_const_mul η
+  have hhd : ∀ s, HasDerivAt (fun s => g (η * s) - g 0 - η * s * g' 0)
+      (η * g' (η * s) - η * g' 0) s := by
+    intro s
+    have h1 : HasDerivAt (fun s => g (η * s)) (g' (η * s) * η) s :=
+      HasDerivAt.comp s (hgd (η * s)) (hlin s)
+    have h2 : HasDerivAt (fun s => η * s * g' 0) (η * g' 0) s :=
+      ((hasDerivAt_const_mul η).mul_const (g' 0)).congr_deriv (by ring)
+    exact ((h1.sub (hasDerivAt_const s (g 0))).sub h2).congr_deriv (by ring)
+  have hhd2 : ∀ s, HasDerivAt (fun s => η * g' (η * s) - η * g' 0)
+      (η * (g'' (η * s) * η)) s := by
+    intro s
+    have h1 : HasDerivAt (fun s => g' (η * s)) (g'' (η * s) * η) s :=
+      HasDerivAt.comp s (hgd2 (η * s)) (hlin s)
+    have h2 : HasDerivAt (fun s => η * g' (η * s)) (η * (g'' (η * s) * η)) s :=
+      h1.const_mul η
+    exact (h2.sub (hasDerivAt_const s (η * g' 0))).congr_deriv (by ring)
+  have hcont : Continuous (fun s => g (η * s) - g 0 - η * s * g' 0) :=
+    Differentiable.continuous (fun s => (hhd s).differentiableAt)
+  have hcont' : Continuous (fun s => η * g' (η * s) - η * g' 0) :=
+    Differentiable.continuous (fun s => (hhd2 s).differentiableAt)
+  have hbdd : ∀ s, η * (g'' (η * s) * η) ≤ η ^ 2 * K := by
+    intro s
+    have h := hK (η * s)
+    rw [abs_le] at h
+    nlinarith [mul_nonneg (sq_nonneg η) (sub_nonneg.mpr h.2)]
+  have hnegbdd : ∀ s, -(η * (g'' (η * s) * η)) ≤ η ^ 2 * K := by
+    intro s
+    have h := hK (η * s)
+    rw [abs_le] at h
+    nlinarith [mul_nonneg (sq_nonneg η) (sub_nonneg.mpr h.1)]
+  have hpos := second_deriv_majorant (fun s => g (η * s) - g 0 - η * s * g' 0)
+      (fun s => η * g' (η * s) - η * g' 0) (fun s => η * (g'' (η * s) * η)) (η ^ 2 * K)
+      hcont hcont' hhd hhd2 hbdd
+  have hneg := second_deriv_majorant (fun s => -(g (η * s) - g 0 - η * s * g' 0))
+      (fun s => -(η * g' (η * s) - η * g' 0)) (fun s => -(η * (g'' (η * s) * η))) (η ^ 2 * K)
+      hcont.neg hcont'.neg (fun s => (hhd s).neg) (fun s => (hhd2 s).neg) hnegbdd
+  rw [abs_le]
+  constructor
+  · have h := hneg
+    simp only [neg_sub, sub_zero, mul_zero, zero_mul, mul_one] at h
+    nlinarith [h]
+  · have h := hpos
+    simp only [mul_one, mul_zero, zero_mul, sub_zero] at h
+    nlinarith [h]
 
 end Hagi.Model
 
