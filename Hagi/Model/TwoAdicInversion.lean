@@ -19,6 +19,9 @@ set_option linter.style.header false
 * `two_adic_kernel_card` — ядро умножения на `2ᵏ` в `ZMod (2ⁿ)` имеет `2ᵏ` элементов.
 * `two_adic_fiber_card` — слой `a·2ᵏ = c` (если непуст) имеет `2ᵏ` элементов.
 * `two_adic_unit_unique` — при `k = 0` (нечётный шаг) закон ровно один.
+* `two_adic_fiber_card_unit` — слой с шагом `2ᵏ·u` (u обратимо) имеет ту же мощность.
+* `two_adic_fiber_nonempty_iff` — разрешимость ↔ `c` делится на `2ᵏ`.
+* `active_query_collapses` — наблюдение с нечётным шагом выделяет один закон.
 -/
 
 namespace Hagi.Model
@@ -136,5 +139,55 @@ theorem two_adic_unit_unique (n : ℕ) {c a b : ZMod (2 ^ n)}
   have h₂ : b * (2 ^ 0 : ZMod (2 ^ n)) = c := (Finset.mem_filter.1 hb).2
   simp only [pow_zero, mul_one] at h₁ h₂
   exact h₁.trans h₂.symm
+
+/-- Слой с нечётным множителем: `a·(2ᵏ·u) = c` — биективный образ слоя `a·2ᵏ = c`
+при `a ↦ a·u`; их мощности равны. -/
+theorem two_adic_fiber_card_unit (n k : ℕ) (hk : k ≤ n) (u : (ZMod (2 ^ n))ˣ)
+    {c : ZMod (2 ^ n)} (hne : (twoAdicFiber n k c).Nonempty) :
+    ((Finset.univ.filter (fun a => a * ((2 ^ k : ZMod (2 ^ n)) * u) = c)).card
+      = 2 ^ k) := by
+  classical
+  calc (Finset.univ.filter (fun a => a * ((2 ^ k : ZMod (2 ^ n)) * u) = c)).card
+      = (twoAdicFiber n k c).card := Finset.card_bij
+        (i := fun a _ => a * u)
+        (s := Finset.univ.filter (fun a => a * ((2 ^ k : ZMod (2 ^ n)) * u) = c))
+        (t := twoAdicFiber n k c) ?_ ?_ ?_
+    _ = 2 ^ k := two_adic_fiber_card n k hk hne
+  · intro a ha
+    have h : a * ((2 ^ k : ZMod (2 ^ n)) * u) = c := (Finset.mem_filter.1 ha).2
+    simp only [twoAdicFiber, Finset.mem_filter, Finset.mem_univ, true_and]
+    calc a * u * (2 ^ k : ZMod (2 ^ n)) = a * ((2 ^ k : ZMod (2 ^ n)) * u) := by ring
+      _ = c := h
+  · intro a₁ _ a₂ _ h
+    have h2 := congrArg (fun x : ZMod (2 ^ n) => x * ↑u⁻¹) h
+    simpa [mul_assoc, Units.mul_inv, mul_one] using h2
+  · intro b hb
+    have h : b * (2 ^ k : ZMod (2 ^ n)) = c := (Finset.mem_filter.1 hb).2
+    refine ⟨b * ↑u⁻¹, ?_, ?_⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      calc b * ↑u⁻¹ * ((2 ^ k : ZMod (2 ^ n)) * u)
+          = b * (2 ^ k : ZMod (2 ^ n)) * (↑u⁻¹ * u) := by ring
+        _ = c := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one, h]
+    · rw [mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one, mul_one]
+
+/-- **Разрешимость.** Слой `a·2ᵏ = c` непуст тогда и только тогда, когда `c`
+делится на `2ᵏ`; в этом случае `c / 2ᵏ` — решение. -/
+theorem two_adic_fiber_nonempty_iff (n k : ℕ) (c : ZMod (2 ^ n)) :
+    (twoAdicFiber n k c).Nonempty ↔ ∃ c' : ZMod (2 ^ n), (2 ^ k : ZMod (2 ^ n)) * c' = c := by
+  constructor
+  · rintro ⟨a, ha⟩
+    exact ⟨a, by simpa [mul_comm] using (Finset.mem_filter.1 ha).2⟩
+  · rintro ⟨c', hc'⟩
+    refine ⟨c', ?_⟩
+    simp only [twoAdicFiber, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [← hc']; ring
+
+/-- **Активный запрос схлопывает семейство.** Если к наблюдению с шагом `2ᵏ`
+(семейство из `2ᵏ` законов) добавлено наблюдение с нечётным шагом, то в
+пересечении не более одного закона. -/
+theorem active_query_collapses (n k : ℕ) {c c' : ZMod (2 ^ n)}
+    (a b : ZMod (2 ^ n)) (_ha : a ∈ twoAdicFiber n k c) (_hb : b ∈ twoAdicFiber n k c)
+    (ha' : a ∈ twoAdicFiber n 0 c') (hb' : b ∈ twoAdicFiber n 0 c') : a = b :=
+  two_adic_unit_unique n ha' hb'
 
 end Hagi.Model
