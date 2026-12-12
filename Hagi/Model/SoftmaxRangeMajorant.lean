@@ -2,6 +2,8 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.Convex.Mul
 import Hagi.Model.LogitBennettBatch
 
 /-!
@@ -28,11 +30,16 @@ import Hagi.Model.LogitBennettBatch
   если `G 0 = 0`, `G` непрерывна и коэрцитивна на `[0, ∞)`,
   `G η ≤ −Aη + Cη²`, `ΔL η ≤ G η`, то аргмин `G` существует, положителен и
   `ΔL x₀ ≤ −A²/(4C) < 0` — независимо от невыпуклости `G`.
+* `convexOn_bennettB_scaled`, `convexOn_quad`, `convexOn_min_piece`,
+  `bennettMix_convexOn_pieces` — кусочная выпуклость: ветвь Беннетта и
+  квадратичная ветвь выпуклы, поэтому `min`-мажоранта выпукла на `[0, η₃]` и
+  на `[η₃, ∞)` по отдельности. Внутри каждого куска бисекция по производной
+  корректна; глобальный аргмин — минимум по кускам.
 -/
 
 namespace Hagi.Model
 
-open Finset
+open Finset Set
 
 variable {V : Type*} [Fintype V]
 
@@ -320,7 +327,8 @@ theorem batch_mix_descent (ΔL G : ℝ → ℝ) (A C : ℝ) (hA : 0 < A) (hC : 0
     calc G (A / (2 * C)) ≤ (-A) * (A / (2 * C)) + C * (A / (2 * C)) ^ 2 :=
         hGquad (A / (2 * C)) ha.le
       _ = -(A ^ 2 / (4 * C)) := haval
-  have hneg : -(A ^ 2 / (4 * C)) < 0 := neg_neg_iff_pos.2 (div_pos (sq_pos_of_pos hA) (by positivity))
+  have hneg : -(A ^ 2 / (4 * C)) < 0 :=
+    neg_neg_iff_pos.2 (div_pos (sq_pos_of_pos hA) (by positivity))
   -- аргмин на компакте [0, B'], B' = max B (A/(2C))
   obtain ⟨B, hB, hBge⟩ := hGcoerce 1
   set B' : ℝ := max B (A / (2 * C)) with hB'def
@@ -344,6 +352,117 @@ theorem batch_mix_descent (ΔL G : ℝ → ℝ) (A C : ℝ) (hA : 0 < A) (hC : 0
     have h1 : 1 ≤ G η := hBge η hηB.le
     have h2 : G x₀ < 1 := lt_of_le_of_lt (le_trans hle0 hGa) (lt_trans hneg (by norm_num))
     exact le_of_lt (lt_of_lt_of_le h2 h1)
+
+/-- **Ветвь Беннетта выпукла на `[0, ∞)`** (при `c ≥ 0`): вторая производная
+`c·M²·e^{ηM} ≥ 0`. -/
+theorem convexOn_bennettB_scaled (g c M : ℝ) (hc : 0 ≤ c) :
+    ConvexOn ℝ (Ici 0) (fun η => bennettB g c (η * M)) := by
+  have hlin : ∀ η, HasDerivAt (fun y => y * M) M η := by
+    intro η
+    exact ((hasDerivAt_id η).mul_const M).congr_deriv (by ring)
+  have hexp : ∀ η, HasDerivAt (fun y => Real.exp (y * M)) (Real.exp (η * M) * M) η := by
+    intro η
+    have h0 : HasDerivAt (fun y => Real.exp (0 + y * M)) (Real.exp (η * M) * M) η :=
+      (hasDerivAt_exp_linear 0 M η).congr_deriv (by ring)
+    exact h0.congr_of_eventuallyEq (Filter.Eventually.of_forall (fun y => by simp))
+  have hfd : ∀ η, HasDerivAt (fun y => bennettB g c (y * M))
+      ((-g + c * (Real.exp (η * M) - 1)) * M) η := by
+    intro η
+    exact HasDerivAt.comp η (hasDerivAt_bennettB g c (η * M)) (hlin η)
+  have hfd2 : ∀ η, HasDerivAt (fun y => (-g + c * (Real.exp (y * M) - 1)) * M)
+      (c * (Real.exp (η * M) * M) * M) η := by
+    intro η
+    have h1 : HasDerivAt (fun y => Real.exp (y * M) - 1) (Real.exp (η * M) * M) η :=
+      ((hexp η).sub (hasDerivAt_const η 1)).congr_deriv (by ring)
+    have h2 : HasDerivAt (fun y => -g + c * (Real.exp (y * M) - 1))
+        (c * (Real.exp (η * M) * M)) η :=
+      ((hasDerivAt_const η (-g)).add (h1.const_mul c)).congr_deriv (by ring)
+    exact (h2.mul_const M).congr_deriv (by ring)
+  have hd1 : deriv (fun y => bennettB g c (y * M)) =
+      (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) :=
+    funext fun y => (hfd y).deriv
+  have hd2 : deriv (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) =
+      (fun y => c * (Real.exp (y * M) * M) * M) :=
+    funext fun y => (hfd2 y).deriv
+  apply convexOn_of_deriv2_nonneg (convex_Ici 0)
+  · exact (Differentiable.continuous (fun x => (hfd x).differentiableAt)).continuousOn
+  · intro x _
+    exact (hfd x).differentiableAt.differentiableWithinAt
+  · intro x _
+    rw [hd1]
+    exact (hfd2 x).differentiableAt.differentiableWithinAt
+  · intro x _
+    show 0 ≤ deriv (deriv (fun y => bennettB g c (y * M))) x
+    rw [hd1, hd2]
+    have := Real.exp_pos (x * M)
+    nlinarith [mul_nonneg hc (sq_nonneg M)]
+/-- **Квадратичная ветвь выпукла** (при `d ≥ 0`): вторая производная `2d ≥ 0`. -/
+theorem convexOn_quad (g d : ℝ) (hd : 0 ≤ d) :
+    ConvexOn ℝ (Ici 0) (fun η => d * η ^ 2 - g * η) := by
+  have hfd : ∀ η, HasDerivAt (fun y => d * y ^ 2 - g * y) (d * (2 * η) - g) η := by
+    intro η
+    have h1 : HasDerivAt (fun y => d * y ^ 2) (d * (2 * η)) η :=
+      ((hasDerivAt_const η d).mul (hasDerivAt_pow 2 η)).congr_deriv (by ring)
+    have h2 : HasDerivAt (fun y => g * y) g η := hasDerivAt_const_mul g
+    exact (h1.sub h2).congr_deriv (by ring)
+  have hfd2 : ∀ η, HasDerivAt (fun y => d * (2 * y) - g) (2 * d) η := by
+    intro η
+    have h1 : HasDerivAt (fun y => d * (2 * y)) (2 * d) η :=
+      ((hasDerivAt_const η d).mul (hasDerivAt_const_mul 2)).congr_deriv (by ring)
+    exact (h1.sub (hasDerivAt_const η g)).congr_deriv (by ring)
+  have hd1 : deriv (fun y => d * y ^ 2 - g * y) = (fun y => d * (2 * y) - g) :=
+    funext fun y => (hfd y).deriv
+  have hd2 : deriv (fun y => d * (2 * y) - g) = (fun y => 2 * d) :=
+    funext fun y => (hfd2 y).deriv
+  apply convexOn_of_deriv2_nonneg (convex_Ici 0)
+  · exact (Differentiable.continuous (fun x => (hfd x).differentiableAt)).continuousOn
+  · intro x _
+    exact (hfd x).differentiableAt.differentiableWithinAt
+  · intro x _
+    rw [hd1]
+    exact (hfd2 x).differentiableAt.differentiableWithinAt
+  · intro x _
+    show 0 ≤ deriv (deriv (fun y => d * y ^ 2 - g * y)) x
+    rw [hd1, hd2]
+    linarith
+
+/-- **Кусок `min`-мажоранты выпукл там, где одна ветвь доминирует.** -/
+theorem convexOn_min_piece (F H : ℝ → ℝ) (a b : ℝ) (hF : ConvexOn ℝ (Icc a b) F)
+    (hle : ∀ x ∈ Icc a b, F x ≤ H x) :
+    ConvexOn ℝ (Icc a b) (fun η => min (F η) (H η)) :=
+  hF.congr fun x hx => (min_eq_left (hle x hx)).symm
+
+/-- **Кусочная выпуклость `min`-мажоранты (случай B).** На `[0, η₃]` мажоранта
+совпадает с ветвью Беннетта (выпукла), на `[η₃, ∞)` — с квадратичной (выпукла).
+Внутри каждого из этих интервалов `g` выпукла, и бисекция по `g'` корректна;
+глобальный аргмин — минимум по кускам. -/
+theorem bennettMix_convexOn_pieces (g c d M κ η₃ : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hκ : 0 ≤ κ) (hd : 0 < d + κ) (hcurv : c * M ^ 2 < 2 * d) (hη₃ : 0 < η₃)
+    (hroot : mixDiff c d M η₃ = 0) :
+    ConvexOn ℝ (Icc 0 η₃) (fun η => min (bennettMixF' g c d M κ η) (bennettMixH' g d κ η))
+    ∧ ConvexOn ℝ (Ici η₃) (fun η => min (bennettMixF' g c d M κ η) (bennettMixH' g d κ η)) := by
+  have hκ2 : 0 ≤ d + κ := hd.le
+  -- F' = bennettB + κη² выпукла на Ici 0
+  have hF : ConvexOn ℝ (Ici 0) (bennettMixF' g c d M κ) := by
+    have h1 : ConvexOn ℝ (Ici 0) (fun η => bennettB (g / M) c (η * M)) :=
+      convexOn_bennettB_scaled _ _ _ hc.le
+    have h2 : ConvexOn ℝ (Ici 0) (fun η => κ * η ^ 2) := (convexOn_pow 2).smul hκ
+    exact h1.add h2
+  -- H' = (d+κ)η² − gη выпукла на Ici 0
+  have hH : ConvexOn ℝ (Ici 0) (bennettMixH' g d κ) := convexOn_quad g (d + κ) hκ2
+  obtain ⟨hleft, hright⟩ := mixDiff_sign_split c d M η₃ hc hM hcurv hη₃ hroot
+  have key := bennettMixF'_sub_H' g c d M κ hM.ne'
+  constructor
+  · apply convexOn_min_piece (bennettMixF' g c d M κ) (bennettMixH' g d κ) 0 η₃
+    · exact (hF.subset (fun x hx => (Set.mem_Icc.1 hx).1) (convex_Icc 0 η₃))
+    · intro x hx
+      have h := key x
+      linarith [hleft x hx.1 hx.2]
+  apply ConvexOn.congr (hH.subset (fun x hx => le_trans hη₃.le (Set.mem_Ici.1 hx))
+    (convex_Ici η₃))
+    intro x hx
+    have h := key x
+    exact (min_eq_right (by linarith [hright x hx])).symm
 
 end Hagi.Model
 
