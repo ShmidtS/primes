@@ -1313,4 +1313,65 @@ theorem bennettMix_argmin_reg (g c d M κ : ℝ) (hc : 0 < c) (hM : 0 < M)
       exact ⟨x₀, hx₀0, fun η hη => hx₀min η hη, hGnull x₀ hx₀0 hx₀min⟩
 
 
+namespace LogitBennettBatch
+
+/-- **Верхняя оценка остатка экспоненты второго порядка** (`Real.exp_bound`, `n = 3`). -/
+theorem exp_minus_one_sub_le (x : ℝ) (hx1 : |x| ≤ 1) :
+    Real.exp x - 1 - x ≤ x ^ 2 / 2 + (2 / 9) * |x| ^ 3 := by
+  have hb := Real.exp_bound hx1 (n := 3) (by norm_num)
+  norm_num [Finset.sum_range_succ] at hb
+  rw [abs_le] at hb
+  have h1 := le_abs_self (Real.exp x - (1 + x + x ^ 2 / 2))
+  have hx' := abs_nonneg x
+  calc Real.exp x - 1 - x = (Real.exp x - (1 + x + x ^ 2 / 2)) + x ^ 2 / 2 := by ring
+    _ ≤ |x| ^ 3 * (2 / 9) + x ^ 2 / 2 := by linarith [hb.2]
+    _ = x ^ 2 / 2 + (2 / 9) * |x| ^ 3 := by ring
+/-- **Случай B — разность ветвей отрицательна у нуля.** Если `c, M > 0` и
+`c·M² < 2d` (то есть `Var_b·M²/2 > Q_b` в единицах кода), то существует `η₀ > 0`
+с `mixDiff c d M η < 0` для всех `η ∈ (0, η₀]`: у нуля меньше ветвь Беннетта `F`,
+правее склейки — квадратичная `H`. Это случай, в котором единственность корня
+min-мажоранты не гарантирована (см. `Hagi/Model/MixMajorantTwoMinima`). -/
+theorem mixDiff_neg_case_B (c d M : ℝ) (hc : 0 < c) (hM : 0 < M) (hB : c * M ^ 2 < 2 * d) :
+    ∃ η₀ : ℝ, 0 < η₀ ∧ ∀ η, 0 < η → η ≤ η₀ → mixDiff c d M η < 0 := by
+  have hM2 : 0 < M ^ 2 := sq_pos_of_pos hM
+  have hK : 0 < d / M ^ 2 - c / 2 := by
+    rw [sub_pos, lt_div_iff₀ hM2]
+    nlinarith [mul_pos hc hM2]
+  set A : ℝ := (3 / 2) * (d / M ^ 2 - c / 2) / c with hA
+  have hApos : 0 < A := by positivity
+  refine ⟨min (A / 2) 1 / M, by positivity, ?_⟩
+  intro η hη hη₀
+  have hη₀' : η * M ≤ min (A / 2) 1 := (le_div_iff₀ hM).1 hη₀
+  have hmin : η * M ≤ min (A / 2) 1 := hη₀'
+  have hx0 : 0 < η * M := mul_pos hη hM
+  have hx1 : |η * M| ≤ 1 := by
+    rw [abs_of_nonneg hx0.le]
+    exact hmin.trans (min_le_right _ _)
+  have hxA : η * M ≤ A / 2 := hmin.trans (min_le_left _ _)
+  have hb := exp_minus_one_sub_le (η * M) hx1
+  rw [abs_of_nonneg hx0.le] at hb
+  have hAval : A = (3 / 2) * (d / M ^ 2 - c / 2) / c := rfl
+  unfold mixDiff
+  have hsq : η ^ 2 = (η * M) ^ 2 / M ^ 2 := by
+    rw [mul_pow]
+    field_simp
+  rw [hsq]
+  have hK2 : c * ((η * M) ^ 2 / 2) - d * ((η * M) ^ 2 / M ^ 2)
+      = -(η * M) ^ 2 * (d / M ^ 2 - c / 2) := by ring
+  have hcube : c * ((2 / 9) * (η * M) ^ 3) ≤ (η * M) ^ 2 * ((d / M ^ 2 - c / 2) / 6) := by
+    have h3 : (2 / 9 : ℝ) * (η * M) ^ 3 = (η * M) ^ 2 * ((2 / 9) * (η * M)) := by ring
+    rw [h3]
+    have hmul : (η * M) ^ 2 * (c * ((2 / 9) * (η * M)))
+        ≤ (η * M) ^ 2 * (c * ((2 / 9) * (A / 2))) := by
+      apply mul_le_mul_of_nonneg_left _ (sq_nonneg (η * M))
+      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hxA (by positivity : (0 : ℝ) ≤ 2 / 9)) hc.le
+    calc c * ((η * M) ^ 2 * ((2 / 9) * (η * M))) = (η * M) ^ 2 * (c * ((2 / 9) * (η * M))) := by ring
+      _ ≤ (η * M) ^ 2 * (c * ((2 / 9) * (A / 2))) := hmul
+      _ = (η * M) ^ 2 * ((d / M ^ 2 - c / 2) / 6) := by
+          rw [hAval]; field_simp; ring
+  nlinarith [sq_pos_of_pos hx0]
+
+end LogitBennettBatch
+
+
 end Hagi.Model
