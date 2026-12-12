@@ -49,6 +49,9 @@ import Hagi.Model.LogitBennettBatch
   `max (ρ a) (ρ b)` допустимая константа остатка на всём отрезке.
 * `rho_endpoint_scheme_needs_monotone` — контрпример: без монотонности двух
   концевых измерений ρ недостаточно.
+* `second_deriv_majorant_on`, `remainder_bound_of_deriv2_on` — достаточно границы
+  второй производной только на `[0, η]`: `|g η − g 0 − η g' 0| ≤ K η²/2`.
+* `remainder_point_insufficient_right` — остаток в точке не валиден правее неё.
 -/
 
 namespace Hagi.Model
@@ -607,6 +610,148 @@ theorem rho_endpoint_scheme_needs_monotone :
   intro h
   have := h (1 / 2 : ℝ) (Set.mem_Icc.2 ⟨by norm_num, by norm_num⟩)
   norm_num at this
+
+/-- **Второй производной сверху достаточно на отрезке.** Если на `[0,1]` вторая
+производная `f''` не превосходит `c`, то `f 1 − f 0 − f' 0 ≤ c/2`. В отличие от
+`second_deriv_majorant`, граница нужна только на `[0,1]`, не на всей оси. -/
+theorem second_deriv_majorant_on (f f' f'' : ℝ → ℝ) (c : ℝ)
+    (hf : Continuous f) (hf' : Continuous f')
+    (hfd : ∀ x, HasDerivAt f (f' x) x)
+    (hf'd : ∀ x, HasDerivAt f' (f'' x) x) (hbdd : ∀ x ∈ Set.Icc 0 1, f'' x ≤ c) :
+    f 1 - f 0 - f' 0 ≤ c / 2 := by
+  have hk' : ∀ x, HasDerivAt (fun η => f' 0 + c * η - f' η) (c - f'' x) x := by
+    intro x
+    exact (((hasDerivAt_const x (f' 0)).add (hasDerivAt_const_mul c)).sub (hf'd x))
+      |>.congr_deriv (by ring)
+  have kcont : Continuous (fun η => f' 0 + c * η - f' η) :=
+    (continuous_const.add (continuous_const.mul continuous_id)).sub hf'
+  have kmono : MonotoneOn (fun η => f' 0 + c * η - f' η) (Set.Icc 0 1) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc 0 1) kcont.continuousOn
+    · intro x _
+      exact (hk' x).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [(hk' x).deriv]
+      have hx' : x ∈ Set.Icc 0 1 := by
+        rw [interior_Icc] at hx
+        exact ⟨(Set.mem_Ioo.1 hx).1.le, (Set.mem_Ioo.1 hx).2.le⟩
+      linarith [hbdd x hx']
+  have hk0 : (fun η => f' 0 + c * η - f' η) 0 = 0 := by simp
+  have hknonneg : ∀ η ∈ Set.Icc 0 1, 0 ≤ f' 0 + c * η - f' η := by
+    intro η hη
+    have h := kmono (Set.mem_Icc.2 ⟨le_rfl, by norm_num⟩) hη hη.1
+    rw [hk0] at h
+    exact h
+  have hh' : ∀ x, HasDerivAt (fun η => f η - f 0 - η * f' 0 - c * η ^ 2 / 2)
+      (f' x - f' 0 - c * x) x := by
+    intro x
+    have h1 : HasDerivAt (fun η => f η - f 0 - η * f' 0) (f' x - f' 0) x := by
+      have ha : HasDerivAt (fun η => f η - f 0) (f' x) x :=
+        ((hfd x).sub (hasDerivAt_const x (f 0))).congr_deriv (by ring)
+      have hb : HasDerivAt (fun η => η * f' 0) (f' 0) x :=
+        ((hasDerivAt_id x).mul_const (f' 0)).congr_deriv (by ring)
+      exact (ha.sub hb).congr_deriv (by ring)
+    have h2 : HasDerivAt (fun η => c * η ^ 2 / 2) (c * x) x := by
+      have h3 : HasDerivAt (fun η => c * η ^ 2) (c * (2 * x)) x :=
+        ((hasDerivAt_const x c).mul (hasDerivAt_pow 2 x)).congr_deriv (by ring)
+      exact (h3.div_const 2).congr_deriv (by ring)
+    exact (h1.sub h2)
+  have hcont : Continuous (fun η => f η - f 0 - η * f' 0 - c * η ^ 2 / 2) :=
+    ((hf.sub continuous_const).sub (continuous_id.mul continuous_const)).sub
+      ((continuous_const.mul (continuous_pow 2)).div_const 2)
+  have hanti : ∀ η ∈ Set.Icc 0 1, f η - f 0 - η * f' 0 - c * η ^ 2 / 2 ≤ 0 := by
+    have hmono : MonotoneOn (fun η => -(f η - f 0 - η * f' 0 - c * η ^ 2 / 2)) (Set.Icc 0 1) := by
+      apply monotoneOn_of_deriv_nonneg (convex_Icc 0 1)
+      · exact hcont.neg.continuousOn
+      · intro x _
+        exact (((hh' x).neg).differentiableAt).differentiableWithinAt
+      · intro x hx
+        have hx' : x ∈ Set.Icc 0 1 := by
+          rw [interior_Icc] at hx
+          exact ⟨(Set.mem_Ioo.1 hx).1.le, (Set.mem_Ioo.1 hx).2.le⟩
+        have hdn : HasDerivAt (fun η => -(f η - f 0 - η * f' 0 - c * η ^ 2 / 2))
+            (-(f' x - f' 0 - c * x)) x := (hh' x).neg
+        rw [hdn.deriv]
+        have := hknonneg x hx'
+        linarith
+    intro η hη
+    have h := hmono (Set.mem_Icc.2 ⟨le_rfl, by norm_num⟩) hη hη.1
+    have h0 : -(f 0 - f 0 - 0 * f' 0 - c * 0 ^ 2 / 2) = 0 := by ring
+    have h' := h
+    simp only [neg_sub] at h'
+    linarith
+  have h1 : f 1 - f 0 - 1 * f' 0 -
+      c * 1 ^ 2 / 2 ≤ 0 := hanti 1 (Set.mem_Icc.2 ⟨by norm_num, le_rfl⟩)
+  linarith
+
+
+/-- **Остаток Тейлора при границе второй производной только на отрезке.** Если
+Вторая производная ограничена числом `K` на `[0, η]`, `η ≥ 0`, то `|g η − g 0 − η g' 0| ≤ K η²/2`.
+Это и есть структурная посылка сертификата: `ρ = K/(2D)` допустима на всём отрезке
+шага, если граница второй производной проверена на этом отрезке. -/
+theorem remainder_bound_of_deriv2_on (g g' g'' : ℝ → ℝ) (K η : ℝ) (hη : 0 ≤ η)
+    (hgd : ∀ x, HasDerivAt g (g' x) x) (hgd2 : ∀ x, HasDerivAt g' (g'' x) x)
+    (hK : ∀ x ∈ Set.Icc 0 η, |g'' x| ≤ K) :
+    |g η - g 0 - η * g' 0| ≤ K * η ^ 2 / 2 := by
+  have hlin : ∀ s, HasDerivAt (fun s => η * s) η s := fun s => hasDerivAt_const_mul η
+  have hhd : ∀ s, HasDerivAt (fun s => g (η * s) - g 0 - η * s * g' 0)
+      (η * g' (η * s) - η * g' 0) s := by
+    intro s
+    have h1 : HasDerivAt (fun s => g (η * s)) (g' (η * s) * η) s :=
+      HasDerivAt.comp s (hgd (η * s)) (hlin s)
+    have h2 : HasDerivAt (fun s => η * s * g' 0) (η * g' 0) s :=
+      ((hasDerivAt_const_mul η).mul_const (g' 0)).congr_deriv (by ring)
+    exact ((h1.sub (hasDerivAt_const s (g 0))).sub h2).congr_deriv (by ring)
+  have hhd2 : ∀ s, HasDerivAt (fun s => η * g' (η * s) - η * g' 0)
+      (η * (g'' (η * s) * η)) s := by
+    intro s
+    have h1 : HasDerivAt (fun s => g' (η * s)) (g'' (η * s) * η) s :=
+      HasDerivAt.comp s (hgd2 (η * s)) (hlin s)
+    have h2 : HasDerivAt (fun s => η * g' (η * s)) (η * (g'' (η * s) * η)) s :=
+      h1.const_mul η
+    exact (h2.sub (hasDerivAt_const s (η * g' 0))).congr_deriv (by ring)
+  have hcont : Continuous (fun s => g (η * s) - g 0 - η * s * g' 0) :=
+    Differentiable.continuous (fun s => (hhd s).differentiableAt)
+  have hcont' : Continuous (fun s => η * g' (η * s) - η * g' 0) :=
+    Differentiable.continuous (fun s => (hhd2 s).differentiableAt)
+  have hbdd : ∀ s ∈ Set.Icc 0 1, η * (g'' (η * s) * η) ≤ η ^ 2 * K := by
+    intro s hs
+    have hm : η * s ∈ Set.Icc 0 η := Set.mem_Icc.2 ⟨mul_nonneg hη (Set.mem_Icc.1 hs).1,
+      mul_le_of_le_one_right hη (Set.mem_Icc.1 hs).2⟩
+    have h := hK (η * s) hm
+    rw [abs_le] at h
+    nlinarith [mul_nonneg (sq_nonneg η) (sub_nonneg.mpr h.2)]
+  have hnegbdd : ∀ s ∈ Set.Icc 0 1, -(η * (g'' (η * s) * η)) ≤ η ^ 2 * K := by
+    intro s hs
+    have hm : η * s ∈ Set.Icc 0 η := Set.mem_Icc.2 ⟨mul_nonneg hη (Set.mem_Icc.1 hs).1,
+      mul_le_of_le_one_right hη (Set.mem_Icc.1 hs).2⟩
+    have h := hK (η * s) hm
+    rw [abs_le] at h
+    nlinarith [mul_nonneg (sq_nonneg η) (sub_nonneg.mpr h.1)]
+  have hpos := second_deriv_majorant_on (fun s => g (η * s) - g 0 - η * s * g' 0)
+      (fun s => η * g' (η * s) - η * g' 0) (fun s => η * (g'' (η * s) * η)) (η ^ 2 * K)
+      hcont hcont' hhd hhd2 hbdd
+  have hneg := second_deriv_majorant_on (fun s => -(g (η * s) - g 0 - η * s * g' 0))
+      (fun s => -(η * g' (η * s) - η * g' 0)) (fun s => -(η * (g'' (η * s) * η))) (η ^ 2 * K)
+      hcont.neg hcont'.neg (fun s => (hhd s).neg) (fun s => (hhd2 s).neg) hnegbdd
+  rw [abs_le]
+  constructor
+  · have h := hneg
+    simp only [neg_sub, sub_zero, mul_zero, zero_mul, mul_one] at h
+    nlinarith [h]
+  · have h := hpos
+    simp only [mul_one, mul_zero, zero_mul, sub_zero] at h
+    nlinarith [h]
+
+/-- **Остаток в одной точке не даёт границы второй производной правее неё.** Для
+`g η = η³` остаток в `η₀ = 1/2` даёт `ρ̂ = 1/2`, но в точке `η = 1` остаток равен 1 и
+превышает `ρ̂·η² = 1/2`: измерение в `η₀` не валидно на `[η₀, 1]`. Код расширяет скобку
+правее `η₀` и потому не может опираться только на `ρ(η₀)`. -/
+theorem remainder_point_insufficient_right :
+    ¬ ∀ (g : ℝ → ℝ), ∀ η ∈ Set.Icc (1 / 2 : ℝ) 1, |g η - g 0 - η * deriv g 0| ≤
+        (|g (1 / 2) - g 0 - (1 / 2) * deriv g 0| / ((1 / 2) ^ 2)) * η ^ 2 := by
+  intro h
+  have := h (fun η => η ^ 3) 1 (Set.mem_Icc.2 ⟨by norm_num, by norm_num⟩)
+  norm_num [deriv_pow, pow_succ] at this
 
 end Hagi.Model
 
