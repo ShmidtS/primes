@@ -54,6 +54,9 @@ import Hagi.Model.LogitBennettBatch
 * `remainder_point_insufficient_right` — остаток в точке не валиден правее неё.
 * `rho_finite_points_insufficient` — любой конечный набор точек не отличает
   неотрицательную ρ от нуля: добавление точек измерения гарантии не даёт.
+* `range_majorant_cross_term`, `majorant_rho_term_insufficient` — при сдвиге
+  `η·JD + rem`, `|rem| ≤ ρη²D`, член `2ρD²η²` не покрывает перекрёстный член
+  диапазонной мажоранты, как только `ηR ≥ 4`.
 -/
 
 namespace Hagi.Model
@@ -772,6 +775,34 @@ theorem rho_finite_points_insufficient (s : Finset ℝ) (x : ℝ) (hxs : x ∉ s
     apply hxs
     rw [h]
     exact hu
+
+/-- **Разложение диапазонного члена при возмущении.** Если сдвиг логитов есть
+`η·JD + rem` с `|rem| ≤ ρ·η²·D`, диапазон сдвига не превосходит `ηR + 2ρη²D`, и
+квадратичный мажоризатор `range²/8` распадается на три слагаемых: диапазонный
+`η²R²/8`, перекрёстный `η³RρD/2` и чисто остаточный `(ρη²D)²/2`. Тождество. -/
+theorem range_majorant_cross_term (R ρ η Ds : ℝ) :
+    (η * R + 2 * ρ * η ^ 2 * Ds) ^ 2 / 8
+      = η ^ 2 * R ^ 2 / 8 + η ^ 3 * R * ρ * Ds / 2 + (ρ * η ^ 2 * Ds) ^ 2 / 2 := by
+  ring
+
+/-- **Члена `2ρD²η²` недостаточно при длинном шаге.** Кодный остаточный член
+`2ρD²η²` не превосходит суммы перекрёстного и остаточного слагаемых, как только
+`ηR ≥ 4`: диапазонный член мажоранты, вычисленный по якобиану в нуле, занижен.
+Утверждение — о мажорантах: из него следует, что гарантия правее точки
+измерения не выводится из посылок, а не что CE нарушает её. -/
+theorem majorant_rho_term_insufficient (R ρ η Ds : ℝ)
+    (hρ : 0 < ρ) (hη : 0 < η) (hDs : 0 < Ds) (h : 4 ≤ η * R) :
+    η ^ 2 * R ^ 2 / 8 + 2 * ρ * Ds * η ^ 2
+      ≤ (η * R + 2 * ρ * η ^ 2 * Ds) ^ 2 / 8 := by
+  rw [range_majorant_cross_term]
+  have hsplit : η ^ 3 * R * ρ * Ds / 2 + (ρ * η ^ 2 * Ds) ^ 2 / 2 - 2 * ρ * Ds * η ^ 2
+      = ρ * Ds * η ^ 2 * (η * R / 2 - 2) + (ρ * η ^ 2 * Ds) ^ 2 / 2 := by
+    field_simp
+    ring
+  have h1 : 0 ≤ ρ * Ds * η ^ 2 * (η * R / 2 - 2) :=
+    mul_nonneg (mul_nonneg (mul_nonneg hρ.le hDs.le) (sq_nonneg η)) (by linarith)
+  have h2 : 0 ≤ (ρ * η ^ 2 * Ds) ^ 2 / 2 := by positivity
+  linarith
 
 end Hagi.Model
 
