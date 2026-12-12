@@ -35,6 +35,10 @@ import Hagi.Model.LogitBennettBatch
   квадратичная ветвь выпуклы, поэтому `min`-мажоранта выпукла на `[0, η₃]` и
   на `[η₃, ∞)` по отдельности. Внутри каждого куска бисекция по производной
   корректна; глобальный аргмин — минимум по кускам.
+* `softmaxCE_perturb_le` — если каждая компонента сдвига `r` не больше `ε` по
+  модулю, CE растёт не более чем на `2ε + ε²/2`. Применение к нелинейному
+  остатку мажоранты кода: член `2ρ‖D‖²η²` покрывает только `2ε`,
+  добавка `ε²/2 = O(η⁴)` в коде отсутствует.
 -/
 
 namespace Hagi.Model
@@ -466,6 +470,34 @@ theorem bennettMix_convexOn_pieces (g c d M κ η₃ : ℝ) (hc : 0 < c) (hM : 0
     intro x hx
     have h := key x
     exact (min_eq_right (by linarith [hright x hx])).symm
+
+/-- **Линейно-квадратичная оценка сдвига логитов.** Если каждая компонента
+сдвига `r` не превосходит `ε` по модулю, то многокомпонентная CE растёт не
+более чем на `2ε + ε²/2` (линейный член `⟨p − e_y, r⟩ ≤ 2ε`, квадратичный
+`(2ε)²/8` по `softmaxCE_range_majorant`). При `ε ≤ 2` — не более `3ε`.
+Применение: нелинейный остаток `r` мажоранты кода с `ε = ρ‖D‖²η²` даёт член
+`2ρ‖D‖²η² + ε²/2` — коэффициент `2` в коде (`C = R2/8 + 2ρD²`) покрывает
+только главный член, добавка `ε²/2 = O(η⁴)` в коде отсутствует. -/
+theorem softmaxCE_perturb_le [Nonempty V] (z : V → ℝ) (y : V) (r : V → ℝ) (ε : ℝ)
+    (hε : 0 ≤ ε) (hr : ∀ v, |r v| ≤ ε) :
+    Real.log (∑ v, Real.exp (z v + r v)) - (z y + r y)
+        - (Real.log (∑ v, Real.exp (z v)) - z y)
+      ≤ 2 * ε + ε ^ 2 / 2 := by
+  have hlo : ∀ v, -ε ≤ r v := fun v => le_trans (neg_le_neg (hr v)) (neg_abs_le (r v))
+  have hhi : ∀ v, r v ≤ ε := fun v => (le_abs_self (r v)).trans (hr v)
+  have hmajor := softmaxCE_range_majorant z r y (-ε) ε hlo hhi
+  have hsum : (∑ v, r v * Real.exp (z v)) / (∑ v, Real.exp (z v)) ≤ ε := by
+    apply (div_le_iff₀ (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)).2
+    rw [mul_comm, Finset.sum_mul]
+    exact Finset.sum_le_sum fun v _ => by
+      nlinarith [mul_le_mul_of_nonneg_right (hhi v) (le_of_lt (Real.exp_pos (z v)))]
+  have hrange : (ε - -ε) ^ 2 / 8 = ε ^ 2 / 2 := by ring
+  rw [hrange] at hmajor
+  have hry : -r y ≤ ε := neg_le.2 (hlo y)
+  have h1 : (∑ v, r v * Real.exp (z v)) / (∑ v, Real.exp (z v)) - r y + ε ^ 2 / 2
+      ≤ 2 * ε + ε ^ 2 / 2 := by
+    linarith
+  exact hmajor.trans h1
 
 end Hagi.Model
 
