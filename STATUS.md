@@ -755,6 +755,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [TraceEstimateCert.lean](Hagi/Probability/TraceEstimateCert.lean) — **Концентрация оценки следа (Чебышёв).** Для b независимых проб Ĥ_b = batchMean: P(|Ĥ_b − tr H| ≥ t) ≤ 2‖H‖²_F/(b·t²). — `trace_est_chebyshev`
 - [ValCost.lean](Hagi/Probability/ValCost.lean) — Стоимость валидации: `c₁·n + c₂·r(n)`. — `cost`
 - [VilleGridDelay.lean](Hagi/Probability/VilleGridDelay.lean) — Для `τ j = j²`: задержка `2j + 1`. — `delay_pow_two`
+- [WindowMajorant.lean](Hagi/Probability/WindowMajorant.lean) — **Условная посылка anytime-стопа выполнена для окна.** Для приращения X(v) = lam·d(v) − ln((e^{lam·c} + e^{−lam·c})/2) с d ∈ [−c, c] и неположительным средним: Σ q(v)·e^{X(v)} ≤ 1. Это посылка ville_conditional, то есть сдвиг κ = ln cosh(lam·c) делает проце… — `window_supermartingale_premise`
 - [ZeroFailureCert.lean](Hagi/Probability/ZeroFailureCert.lean) — **Дизъюнктный контекст**: `p_{X|a,b} = p_{X|a}` ⇒ `I(b;X|a) = 0`, `Ifull = IA`. — `disjoint_cache_Ifull_eq_IA`
 
 ## Hagi/Runtime/
