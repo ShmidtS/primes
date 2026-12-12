@@ -28,6 +28,10 @@ import Hagi.Model.SoftmaxRangeMajorant
   превосходит `R²/τ²`; `smoothVal_dir_nonneg` — она неотрицательна.
 * `smoothVal_descent_dir` — градиентный шаг `η = −gτ/R²` вдоль направления
   уменьшает `smoothVal` не менее чем на `g²τ/(2R²)`.
+* `add_smul_update`, `planDot_update_basis` — сдвиг вдоль `e_i` = обновление
+  координаты; `⟪e_i,x⟫ = x i`.
+* `smoothVal_coord_step` — покоординатный градиентный шаг по `smoothVal` с
+  гарантией убывания `g²τ/(2R²)`, `g` — среднее `x i` по Гиббсу.
 -/
 
 open scoped Topology
@@ -450,5 +454,72 @@ theorem smoothVal_descent_dir (hτ : 0 < τ) (hs : s.Nonempty) (R : ℝ) (hR : 0
   have heq : -g ^ 2 * τ / (2 * R ^ 2) = -(g ^ 2 * τ / (2 * R ^ 2)) := by ring
   rw [heq] at hlast
   linarith
+
+/-- Сдвиг вдоль базисного вектора `e_i` — это обновление одной координаты. -/
+theorem add_smul_update (v : Fin n → ℝ) (i : Fin n) (u : ℝ) :
+    v + u • (Function.update (0 : Fin n → ℝ) i (1 : ℝ)) = Function.update v i (v i + u) := by
+  funext j
+  by_cases h : j = i
+  · subst h
+    simp
+  · simp [Function.update_of_ne h]
+
+/-- `⟪e_i, x⟫ = x i`. -/
+theorem planDot_update_basis (i : Fin n) (x : Fin n → ℝ) :
+    planDot (Function.update (0 : Fin n → ℝ) i (1 : ℝ)) x = x i := by
+  unfold planDot
+  rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
+    (fun b _ hb => by simp [Function.update_of_ne hb])]
+  simp
+
+set_option maxHeartbeats 1000000 in
+/-- **Покоординатный градиентный шаг по сглаженной ценности.** Если `|x i| ≤ R`
+на `s` (`R > 0`), `τ > 0`, то шаг по координате `i`
+`v i ↦ v i − g·τ/R²`, где `g = ∂Φ_τ/∂v_i = ∑ x, gibbs·x i` (среднее `x i` по
+Гиббсу), уменьшает `smoothVal` не менее чем на `g²τ/(2R²)`. -/
+theorem smoothVal_coord_step (hτ : 0 < τ) (hs : s.Nonempty) (i : Fin n) (R : ℝ)
+    (hR : 0 < R) (hrange : ∀ x ∈ s, |x i| ≤ R) :
+    let g : ℝ := ∑ x ∈ s, gibbs s τ v x * x i
+    smoothVal s τ (Function.update v i (v i - g * τ / R ^ 2))
+      ≤ smoothVal s τ v - g ^ 2 * τ / (2 * R ^ 2) := by
+  intro g
+  -- производная вдоль e_i в нуле равна g
+  have hcoord : HasDerivAt (fun u : ℝ => smoothVal s τ (Function.update v i u)) g (v i) :=
+    Hagi.Optimization.hasDerivAt_smoothVal s hτ.ne' hs i v
+  have hg : deriv (fun u => smoothVal s τ (v + u • (Function.update (0 : Fin n → ℝ) i (1 : ℝ))))
+      (0 : ℝ) = g := by
+    have h2 : HasDerivAt (fun u : ℝ => v i + u) 1 0 :=
+      ((hasDerivAt_const (0 : ℝ) (v i)).add (hasDerivAt_id (0 : ℝ))).congr_deriv (by ring :
+        (0 : ℝ) + 1 = 1)
+    have hc : HasDerivAt ((fun u : ℝ => smoothVal s τ (Function.update v i u)) ∘
+        (fun u : ℝ => v i + u))
+        (g * 1) (0 : ℝ) := HasDerivAt.comp_of_eq (0 : ℝ) hcoord h2 (by ring)
+    have h3 : HasDerivAt (fun u => smoothVal s τ (Function.update v i (v i + u))) g 0 :=
+      hc.congr_deriv (by ring)
+    have h4 : HasDerivAt
+      (fun u : ℝ => smoothVal s τ (v + u • (Function.update (0 : Fin n → ℝ) i (1 : ℝ))))
+        g (0 : ℝ) :=
+      h3.congr_of_eventuallyEq (Filter.Eventually.of_forall
+        (fun u => congrArg _ (add_smul_update v i u)))
+    exact h4.deriv
+  have hr : ∀ x ∈ s, |planDot (Function.update (0 : Fin n → ℝ) i (1 : ℝ)) x| ≤ R := by
+    intro x hx
+    rw [planDot_update_basis]
+    exact hrange x hx
+  have h := smoothVal_descent_dir s v (Function.update (0 : Fin n → ℝ) i (1 : ℝ)) τ hτ hs R hR hr 0
+  have e0 : v + 0 • (Function.update (0 : Fin n → ℝ) i (1 : ℝ)) = v := by simp
+  have e1 : v + (0 - g * τ / R ^ 2) • (Function.update (0 : Fin n → ℝ) i (1 : ℝ))
+      = Function.update v i (v i - g * τ / R ^ 2) := by
+    have h1 := add_smul_update v i (0 - g * τ / R ^ 2)
+    have h1' : v + (0 - g * τ / R ^ 2) • (Function.update (0 : Fin n → ℝ) i (1 : ℝ))
+        = Function.update v i (v i + -((g * τ / R ^ 2))) := by simpa [zero_sub] using h1
+    rw [h1']
+    congr 1
+  rw [hg] at h
+  have h' : smoothVal s τ (v + (0 - g * τ / R ^ 2) • (Function.update (0 : Fin n → ℝ) i (1 : ℝ)))
+      ≤ smoothVal s τ (v + (0 : ℝ) • (Function.update (0 : Fin n → ℝ) i (1 : ℝ)))
+        - g ^ 2 * τ / (2 * R ^ 2) := h
+  simp only [e1, zero_smul, add_zero] at h'
+  exact h'
 
 end Hagi.Model
