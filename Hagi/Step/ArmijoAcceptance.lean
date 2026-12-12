@@ -94,4 +94,33 @@ theorem armijo_step_size (J : X → ℝ) (g d : X)
           linarith
     _ = J 0 - (c1 / 2) * alpha * ‖d‖^2 := by ring
 
+variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
+
+/-- **Приёмка по парному замеру без посылки гладкости.** Точное убывание шага
+`D = J 0 − J (α•d)` неизвестно; парный замер даёт `D̂` с радиусом `r`
+(сертификат: `D̂ − r ≤ D`). Правило приёмки `c·α·‖d‖² + r ≤ D̂` гарантирует
+достаточное убывание `c·α·‖d‖²` на любом луче, включая перелёт минимума,
+где L-мажоранта (`hsmooth`) ложна. -/
+theorem noisy_armijo_accept (J : X → ℝ) (d : X) (c alpha r dhat : ℝ)
+    (haccept : c * alpha * ‖d‖ ^ 2 + r ≤ dhat)
+    (hcert : dhat - r ≤ J 0 - J (0 + alpha • d)) :
+    J (0 + alpha • d) ≤ J 0 - c * alpha * ‖d‖ ^ 2 := by
+  linarith
+
+/-- **Принятый шаг не повышает цель** (при `c ≥ 0`, `α ≥ 0`); при отказе шаг
+не делается и состояние не меняется. -/
+theorem noisy_armijo_monotone (J : X → ℝ) (d : X) (c alpha r dhat : ℝ)
+    (hc : 0 ≤ c) (halpha : 0 ≤ alpha)
+    (haccept : c * alpha * ‖d‖ ^ 2 + r ≤ dhat)
+    (hcert : dhat - r ≤ J 0 - J (0 + alpha • d)) :
+    J (0 + alpha • d) ≤ J 0 := by
+  have hstep : 0 ≤ c * alpha * ‖d‖ ^ 2 := by positivity
+  linarith
+
+/-- **Зона отказа:** если измеренное убывание меньше запаса `c·α·s + r`
+(`s = ‖d‖²`), шаг заведомо не принят. -/
+theorem noisy_armijo_reject (c alpha r dhat s : ℝ) (hsmall : dhat < c * alpha * s + r) :
+    ¬ (c * alpha * s + r ≤ dhat) := by
+  linarith
+
 end Hagi.Step
