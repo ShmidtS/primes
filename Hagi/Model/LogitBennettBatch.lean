@@ -61,7 +61,12 @@ import Hagi.Model.LogitBennett
 (`bennettMix_loss_descent`): если `ΔL ≤ G` на `[0, ∞)`, то `ΔL x₀ ≤ −g²/(4d)`.
 Ветвь Беннетта — доказанная мажоранта реальных потерь
 (`batchLoss_majorant_F`); квадратичная ветвь мажорантой потерь в этом модуле
-не доказана (посылка).
+не доказана (посылка). Точка склейки в случае B существует без
+дополнительных посылок (`mixDiff_root_exists`). Мажоранта кода с членом
+нелинейного остатка `2η²ρD²` — это `Gκ = min(F + κη², (d+κ)η² − gη)`
+(`bennettMixF'`, `bennettMixH'`): разность ветвей та же `ψ`, поэтому случай
+A/B и точка склейки от `κ` не зависят, и при `κ ≥ 0`, `d + κ > 0`, `g ≥ 0`
+аргмин существует и `Gκ x₀ ≤ −g²/(4(d+κ))` (`bennettMix_argmin_reg`).
 
 -/
 
@@ -1142,5 +1147,170 @@ theorem batchLoss_majorant_F {n : ℕ} (hn : 0 < n) (t : Fin n → ℝ) (h : ℝ
   unfold bennettB
   simp only [neg_div, neg_mul]
   linarith
+
+/-- **Регуляризованная `min`-мажоранта** (мажоранта кода с членом нелинейного
+остатка `2η²ρD²`): `F κ η = F η + κη²`, `H κ η = (d+κ)η² − gη`; разность ветвей
+та же (`ψ`), значит случай A/B и точка склейки не зависят от `κ`. -/
+noncomputable def bennettMixF' (g c _d M κ : ℝ) : ℝ → ℝ :=
+  fun η => bennettB (g / M) c (η * M) + κ * η ^ 2
+
+noncomputable def bennettMixH' (g d κ : ℝ) : ℝ → ℝ :=
+  fun η => (d + κ) * η ^ 2 - g * η
+
+theorem bennettMixF'_sub_H' (g c d M κ : ℝ) (hM : M ≠ 0) :
+    ∀ η, bennettMixF' g c d M κ η - bennettMixH' g d κ η = mixDiff c d M η := by
+  intro η
+  unfold bennettMixF' bennettMixH' mixDiff
+  simp only [bennettB]
+  have e : g / M * (η * M) = g * η := by field_simp
+  have e' : -(g / M) * (η * M) = -(g * η) := by rw [neg_mul, e]
+  rw [e']
+  ring
+
+set_option maxHeartbeats 1000000 in
+theorem continuous_bennettMixF' (g c d M κ : ℝ) : Continuous (bennettMixF' g c d M κ) := by
+  have hmul : Continuous (fun η : ℝ => η * M) := continuous_id.mul continuous_const
+  have h1 : Continuous (fun η : ℝ => bennettB (g / M) c (η * M)) :=
+    (continuous_bennettB (g / M) c).comp hmul
+  have h2 : Continuous (fun η : ℝ => κ * η ^ 2) := continuous_const.mul (continuous_pow 2)
+  exact h1.add h2
+
+theorem bennettMixH'_min_value (g d κ : ℝ) (hd : d + κ ≠ 0) :
+    bennettMixH' g d κ (g / (2 * (d + κ))) = -(g ^ 2 / (4 * (d + κ))) := by
+  unfold bennettMixH'
+  field_simp
+  ring
+
+/-- **Точка склейки существует без дополнительных посылок** (случай B):
+при `cM² < 2d` найдётся `η₃ > 0` с `ψ η₃ = 0`; по `mixDiff_glue_unique` она
+единственна на `(0, ∞)`. -/
+theorem mixDiff_root_exists (c d M : ℝ) (hc : 0 < c) (hM : 0 < M) (hcurv : c * M ^ 2 < 2 * d) :
+    ∃ η₃, 0 < η₃ ∧ mixDiff c d M η₃ = 0 := by
+  have hcM : 0 < c * M ^ 2 := mul_pos hc (sq_pos_of_pos hM)
+  set t : ℝ := 256 * d / (c * M ^ 2) with ht
+  have htpos : 0 ≤ t := by
+    have hd : 0 < d := by nlinarith
+    rw [ht]; positivity
+  set b : ℝ := (8 + t + 1) / M with hbdef
+  have hbM : b * M = 8 + t + 1 := by rw [hbdef]; field_simp
+  have hb : 0 < b := by rw [hbdef]; positivity
+  have hfar1 : 8 ≤ b * M := by rw [hbM]; linarith
+  have hfar2 : 256 * d < b ^ 2 * (c * M ^ 4) := by
+    have ht' : t * (c * M ^ 2) = 256 * d := by rw [ht]; field_simp
+    have hsplit : b ^ 2 * (c * M ^ 4) = (b * M) ^ 2 * (c * M ^ 2) := by ring
+    rw [hsplit, hbM]
+    have hsquare : t < (8 + t + 1) ^ 2 := by nlinarith [sq_nonneg (t - 9)]
+    have hmul := mul_lt_mul_of_pos_left hsquare hcM
+    nlinarith
+  have hψb : 0 < mixDiff c d M b :=
+    mixDiff_pos_far c d M b hc hM hfar1 (by simpa only [mul_assoc] using hfar2)
+  have hδ : 0 < mixDelta c d M := mixDelta_pos c d M hc hM hcurv
+  have hδlog : mixDelta c d M < b := by
+    unfold mixDelta
+    rw [hbdef]
+    apply (div_lt_div_iff_of_pos_right hM).2
+    have h1 := Real.log_le_sub_one_of_pos (show 0 < 2 * d / (c * M ^ 2) by
+    have hd : 0 < d := by nlinarith
+    positivity)
+    have h2 : 2 * d / (c * M ^ 2) = t / 128 := by rw [ht]; ring
+    rw [h2] at h1 ⊢
+    have h3 : t / 128 ≤ t := div_le_self htpos (by norm_num)
+    linarith
+  obtain ⟨η₃, haη, hηb, hroot⟩ := mixDiff_glue_exists c d M (mixDelta c d M / 2) b
+    (div_pos hδ (by norm_num)).le (lt_trans (div_lt_self hδ (by norm_num)) hδlog)
+    (mixDiff_neg_near_zero c d M hc hM hcurv _ (div_pos hδ (by norm_num))
+      (div_lt_self hδ (by norm_num))) hψb
+  exact ⟨η₃, lt_trans (div_pos hδ (by norm_num)) haη, hroot⟩
+
+/-- **Регуляризованная мажоранта: аргмин и гарантия убывания.** При `c > 0`,
+`M > 0`, `d + κ > 0`, `g ≥ 0` минимум `Gκ = min(F κ, H κ)` на `[0, ∞)`
+существует и не превышает `−g²/(4(d+κ))`. Случай A/B определяется только
+`ψ` (то есть `Var_b` против `R2_sum/(4B)`), не `κ`. -/
+theorem bennettMix_argmin_reg (g c d M κ : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hκ : 0 ≤ κ) (hd : 0 < d + κ) (hg : 0 ≤ g) :
+    ∃ x₀, 0 ≤ x₀ ∧ (∀ η, 0 ≤ η →
+      min (bennettMixF' g c d M κ x₀) (bennettMixH' g d κ x₀)
+        ≤ min (bennettMixF' g c d M κ η) (bennettMixH' g d κ η))
+      ∧ min (bennettMixF' g c d M κ x₀) (bennettMixH' g d κ x₀)
+        ≤ -(g ^ 2 / (4 * (d + κ))) := by
+  have hk : d + κ ≠ 0 := hd.ne'
+  set F' : ℝ → ℝ := bennettMixF' g c d M κ with hF'
+  set H' : ℝ → ℝ := bennettMixH' g d κ with hH'
+  have key : ∀ η, F' η - H' η = mixDiff c d M η := bennettMixF'_sub_H' g c d M κ hM.ne'
+  -- общая оценка: argmin ≤ значения в точке a = g/(2(d+κ))
+  have ha : 0 ≤ g / (2 * (d + κ)) := by
+    have : 0 < 2 * (d + κ) := by linarith
+    exact div_nonneg hg this.le
+  have hGnull : ∀ x₀, 0 ≤ x₀ → (∀ η, 0 ≤ η → min (F' x₀) (H' x₀) ≤ min (F' η) (H' η)) →
+      min (F' x₀) (H' x₀) ≤ -(g ^ 2 / (4 * (d + κ))) := by
+    intro x₀ _ hmin
+    calc min (F' x₀) (H' x₀) ≤ min (F' (g / (2 * (d + κ)))) (H' (g / (2 * (d + κ)))) :=
+        hmin _ ha
+      _ ≤ H' (g / (2 * (d + κ))) := min_le_right _ _
+      _ = -(g ^ 2 / (4 * (d + κ))) := bennettMixH'_min_value g d κ hk
+  rcases eq_or_lt_of_le hg with hg0 | hgt
+  · -- g = 0: обе ветви неотрицательны, x₀ = 0
+    subst hg0
+    have hF : ∀ η, 0 ≤ η → 0 ≤ F' η := by
+      intro η hη
+      have h1 : 0 ≤ bennettB (0 / M) c (η * M) := by
+        unfold bennettB
+        have hexp := Real.add_one_le_exp (η * M)
+        have h2 : 0 ≤ c * (Real.exp (η * M) - 1 - η * M) := by nlinarith
+        simp only [zero_div, zero_mul, neg_zero, zero_add]
+        exact h2
+      have hκ2 : 0 ≤ κ * η ^ 2 := mul_nonneg hκ (sq_nonneg η)
+      show 0 ≤ bennettB (0 / M) c (η * M) + κ * η ^ 2
+      linarith
+    have hH : ∀ η, 0 ≤ η → 0 ≤ H' η := by
+      intro η hη
+      simp only [hH', bennettMixH']
+      nlinarith [mul_nonneg hd.le (sq_nonneg η)]
+    have hz0 : min (F' 0) (H' 0) = 0 := by
+      simp [hF', hH', bennettMixF', bennettMixH', bennettB]
+    refine ⟨0, le_rfl, ?_, ?_⟩
+    · intro η hη
+      rw [hz0]
+      exact le_min (hF η hη) (hH η hη)
+    · rw [hz0]
+      simp
+  · -- g > 0: разбор A / B
+    rcases le_or_gt (2 * d) (c * M ^ 2) with hA | hB
+    · -- случай A: ψ ≥ 0 ⇒ Gκ = H'
+      have hG : ∀ t, 0 ≤ t → min (F' t) (H' t) = H' t := by
+        intro t ht
+        apply min_eq_right
+        have h := key t
+        have hψ := mixDiff_nonneg_of_curv c d M t hc.le hM.le hA ht
+        linarith
+      refine ⟨g / (2 * (d + κ)), ha, ?_, ?_⟩
+      · intro η hη
+        rw [hG _ ha, hG η hη]
+        have hmin := bennettMix_H_min g (d + κ) 0 η hd ((Set.mem_Ici.2 hη))
+        simp only [hH', bennettMixH'] at hmin ⊢
+        rw [max_eq_right ha] at hmin
+        exact hmin
+      · rw [hG _ ha]
+        exact (bennettMixH'_min_value g d κ hk).le
+    · -- случай B: родовая лемма о склейке
+      obtain ⟨η₃, hη₃, hroot⟩ := mixDiff_root_exists c d M hc hM hB
+      obtain ⟨hleft, hright⟩ := mixDiff_sign_split c d M η₃ hc hM hB hη₃ hroot
+      have hF : ∀ x ∈ Set.Icc 0 η₃, F' x ≤ H' x := by
+        intro x hx
+        have h := key x
+        linarith [hleft x hx.1 hx.2]
+      have hH : ∀ x ∈ Set.Ici η₃, H' x ≤ F' x := by
+        intro x hx
+        have h := key x
+        linarith [hright x (Set.mem_Ici.1 hx)]
+      have hcont : Continuous F' := continuous_bennettMixF' g c d M κ
+      obtain ⟨xF, hxFmem, hxFleast⟩ :=
+        isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.2 hη₃.le) hcont.continuousOn
+      obtain ⟨x₀, hx₀0, -, hx₀min⟩ :=
+        min_split_argmin F' H' η₃ hη₃.le hF hH xF hxFmem (fun x hx => hxFleast hx)
+          (max η₃ (g / (2 * (d + κ)))) (Set.mem_Ici.2 (le_max_left _ _))
+          (fun x hx => bennettMix_H_min g (d + κ) η₃ x hd hx)
+      exact ⟨x₀, hx₀0, fun η hη => hx₀min η hη, hGnull x₀ hx₀0 hx₀min⟩
+
 
 end Hagi.Model
