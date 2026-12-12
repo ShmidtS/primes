@@ -8,7 +8,7 @@ import Hagi.Model.LogitBennettBatch
 # Softmax: мажоранта CE через диапазон сдвига логитов
 
 Доказательство того, что квадратичная ветвь мажоранты кода
-(`η·a + η²R²/8`, `optimal_lm.py` `certified_step`) мажорирует
+(`η·a + η²R²/8`, 'optimal_lm.py' 'certified_step') мажорирует
 многокомпонентную кросс-энтропию. Здесь алгебраическая и общая аналитическая
 части; связка с самой CE — следующий шаг.
 
@@ -23,7 +23,11 @@ import Hagi.Model.LogitBennettBatch
 * `softmaxCE_range_majorant` — итог: для сдвига логитов `δ` с
   `lo ≤ δ v ≤ hi` изменение многокомпонентной CE не превосходит
   `∑ p v·δ v − δ y + (hi − lo)²/8`. Это квадратичная ветвь мажоранты кода
-  (`η·a + η²R²/8`, `optimal_lm.py` `certified_step`) — доказанная мажоранта.
+  (`η·a + η²R²/8`, 'optimal_lm.py' 'certified_step') — доказанная мажоранта.
+* `batch_mix_descent` — сертифицированный спуск для батчевой `min`-мажоранты:
+  если `G 0 = 0`, `G` непрерывна и коэрцитивна на `[0, ∞)`,
+  `G η ≤ −Aη + Cη²`, `ΔL η ≤ G η`, то аргмин `G` существует, положителен и
+  `ΔL x₀ ≤ −A²/(4C) < 0` — независимо от невыпуклости `G`.
 -/
 
 namespace Hagi.Model
@@ -292,6 +296,54 @@ theorem softmaxCE_range_majorant [Nonempty V] (z δ : V → ℝ) (y : V) (lo hi 
   have hhalf : (hi - lo) ^ 2 / 4 / 2 = (hi - lo) ^ 2 / 8 := by ring
   rw [hhalf] at hmain
   linarith
+
+/-- **Сертифицированный спуск для батчевой `min`-мажоранты.** Пусть `ΔL η` —
+изменение потери при шаге `η ≥ 0` вдоль направления, `G` — мажоранта кода
+(сумма по образцам `min`-ветвей плюс `κη²`), и выполнено:
+`G 0 = 0`, `G` непрерывна и коэрцитивна на `[0, ∞)`,
+`G η ≤ −Aη + Cη²` (квадратичная верхняя оценка; `A, C > 0`),
+`ΔL η ≤ G η`. Тогда аргмин `G` существует, положителен, и
+`ΔL x₀ ≤ G x₀ ≤ −A²/(4C) < 0` — гарантированное убывание 'certified_step'
+(строка 'gain_cert = A_pos²/(4C)'), независимо от невыпуклости `G`. -/
+theorem batch_mix_descent (ΔL G : ℝ → ℝ) (A C : ℝ) (hA : 0 < A) (hC : 0 < C)
+    (hG0 : G 0 = 0) (hGcont : ContinuousOn G (Set.Ici 0))
+    (hGcoerce : ∀ K : ℝ, ∃ B, K ≤ B ∧ ∀ η, B ≤ η → K ≤ G η)
+    (hGquad : ∀ η, 0 ≤ η → G η ≤ -A * η + C * η ^ 2)
+    (hmaj : ∀ η, 0 ≤ η → ΔL η ≤ G η) :
+    ∃ x₀, 0 < x₀ ∧ (∀ η, 0 ≤ η → G x₀ ≤ G η) ∧ ΔL x₀ ≤ -(A ^ 2 / (4 * C)) := by
+  -- точка с отрицательным значением: a = A/(2C)
+  have ha : 0 < A / (2 * C) := by positivity
+  have haval : (-A) * (A / (2 * C)) + C * (A / (2 * C)) ^ 2 = -(A ^ 2 / (4 * C)) := by
+    field_simp
+    ring
+  have hGa : G (A / (2 * C)) ≤ -(A ^ 2 / (4 * C)) := by
+    calc G (A / (2 * C)) ≤ (-A) * (A / (2 * C)) + C * (A / (2 * C)) ^ 2 :=
+        hGquad (A / (2 * C)) ha.le
+      _ = -(A ^ 2 / (4 * C)) := haval
+  have hneg : -(A ^ 2 / (4 * C)) < 0 := neg_neg_iff_pos.2 (div_pos (sq_pos_of_pos hA) (by positivity))
+  -- аргмин на компакте [0, B'], B' = max B (A/(2C))
+  obtain ⟨B, hB, hBge⟩ := hGcoerce 1
+  set B' : ℝ := max B (A / (2 * C)) with hB'def
+  have hB'pos : 0 < B' := lt_of_lt_of_le (by norm_num) (le_trans hB (le_max_left _ _))
+  obtain ⟨x₀, hx₀mem, hx₀min⟩ :=
+    isCompact_Icc.exists_isMinOn (Set.nonempty_Icc.2 hB'pos.le) (hGcont.mono fun _ hx => hx.1)
+  have hx₀ : 0 ≤ x₀ := (Set.mem_Icc.1 hx₀mem).1
+  have hminIcc : ∀ η ∈ Set.Icc 0 B', G x₀ ≤ G η := fun η hη => hx₀min hη
+  have hle0 : G x₀ ≤ G (A / (2 * C)) :=
+    hminIcc _ (Set.mem_Icc.2 ⟨ha.le, le_max_right _ _⟩)
+  have hx₀pos : 0 < x₀ := by
+    by_contra hcon
+    have hx0 : x₀ = 0 := le_antisymm (le_of_not_gt hcon) hx₀
+    rw [hx0, hG0] at hle0
+    linarith
+  refine ⟨x₀, hx₀pos, ?_, le_trans (hmaj x₀ hx₀) (le_trans hle0 hGa)⟩
+  intro η hη
+  rcases le_or_gt η B' with hle | hgt
+  · exact hminIcc η (Set.mem_Icc.2 ⟨hη, hle⟩)
+  · have hηB : B < η := lt_of_le_of_lt (le_max_left _ _) hgt
+    have h1 : 1 ≤ G η := hBge η hηB.le
+    have h2 : G x₀ < 1 := lt_of_le_of_lt (le_trans hle0 hGa) (lt_trans hneg (by norm_num))
+    exact le_of_lt (lt_of_lt_of_le h2 h1)
 
 end Hagi.Model
 
