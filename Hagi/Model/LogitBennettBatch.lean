@@ -51,7 +51,11 @@ import Hagi.Model.LogitBennett
 `min(F, H)` на `[0, ∞)` достигается в `xH = max η₃ (g/(2d))` либо в точке
 `xF ∈ [0, η₃]`, минимизирующей `F` на `[0, η₃]` (родовая лемма
 `min_split_argmin`, знак `ψ` — `mixDiff_sign_split`, явный аргмин `H` —
-`bennettMix_H_min`).
+`bennettMix_H_min`). Полная картина (`bennettMix_argmin_any`): минимум
+`min(F, H)` на `[0, ∞)` существует всегда; при `g ≤ 0` он в нуле
+(`bennettMix_argmin_neg_g`), в случае A — в `g/(2d)`, аргмине квадратичной
+ветви (`bennettMix_argmin_caseA`: там `ψ = F − H ≥ 0` и `min = H`), в случае B
+— среди двух кандидатов.
 
 -/
 
@@ -946,5 +950,117 @@ theorem bennettMix_argmin (g c d M η₃ : ℝ) (hc : 0 < c) (hM : 0 < M)
     exact hmin
   · left
     exact h
+
+/-- **Неположительный градиент: минимум в нуле.** При `g ≤ 0`, `c, d ≥ 0`, `M > 0`
+обе ветви неотрицательны на `[0, ∞)` и обращаются в ноль в нуле, поэтому
+`min(F, H)` имеет глобальный минимум в `x₀ = 0` (без условия кривизны). -/
+theorem bennettMix_argmin_neg_g (g c d M : ℝ) (hg : g ≤ 0) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (hM : 0 < M) :
+    ∀ η, 0 ≤ η →
+      min (bennettB (g / M) c (0 * M)) (d * 0 ^ 2 - g * 0)
+        ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η) := by
+  intro η hη
+  have hexp := Real.add_one_le_exp (η * M)
+  have hF : 0 ≤ bennettB (g / M) c (η * M) := by
+    have hgM : g / M ≤ 0 := (div_le_iff₀ hM).2 (by nlinarith)
+    have h1 := mul_nonneg (neg_nonneg.mpr hgM) (mul_nonneg hη hM.le)
+    have h2 : 0 ≤ c * (Real.exp (η * M) - 1 - η * M) := by
+      have h2' : 0 ≤ Real.exp (η * M) - (1 + η * M) := by linarith
+      nlinarith
+    unfold bennettB
+    nlinarith
+  have hH : 0 ≤ d * η ^ 2 - g * η := by
+    have h1 := mul_nonneg hd (sq_nonneg η)
+    have h2 := mul_nonneg (neg_nonneg.mpr hg) hη
+    nlinarith
+  have h0 : min (bennettB (g / M) c (0 * M)) (d * 0 ^ 2 - g * 0) = 0 := by
+    unfold bennettB
+    simp
+  rw [h0]
+  exact le_min hF hH
+
+/-- **Случай A** (`2d ≤ c·M²`): на `[0, ∞)` разность ветвей `ψ = F − H ≥ 0`,
+поэтому `min(F, H) = H`; при `g > 0` минимум в `x₀ = g/(2d)` — аргмин
+квадратичной ветви. -/
+theorem bennettMix_argmin_caseA (g c d M : ℝ) (hg : 0 < g) (hc : 0 < c) (hd : 0 < d)
+    (hM : 0 < M) (hcurv : 2 * d ≤ c * M ^ 2) :
+    ∀ η, 0 ≤ η →
+      min (bennettB (g / M) c ((g / (2 * d)) * M)) (d * (g / (2 * d)) ^ 2 - g * (g / (2 * d)))
+        ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η) := by
+  have key : ∀ η, bennettB (g / M) c (η * M) - (d * η ^ 2 - g * η) = mixDiff c d M η := by
+    intro η
+    unfold mixDiff
+    simp only [bennettB]
+    field_simp
+    ring
+  have hG : ∀ t, 0 ≤ t → min (bennettB (g / M) c (t * M)) (d * t ^ 2 - g * t)
+      = d * t ^ 2 - g * t := by
+    intro t ht
+    apply min_eq_right
+    have h := key t
+    have hψ := mixDiff_nonneg_of_curv c d M t hc.le hM.le hcurv ht
+    linarith
+  have hx₀ : 0 < g / (2 * d) := div_pos hg (mul_pos (by norm_num) hd)
+  intro η hη
+  rw [hG _ hx₀.le, hG η hη]
+  have hmin := bennettMix_H_min g d 0 η hd ((Set.mem_Ici.2 hη))
+  rw [max_eq_right hx₀.le] at hmin
+  exact hmin
+
+/-- **Существование аргмина во всех случаях.** При `c > 0`, `M > 0`, `d > 0`
+минимум `min(F, H)` на `[0, ∞)` достигается: либо в нуле (`g ≤ 0`), либо в
+аргмине Беннетта (случай A), либо среди двух кандидатов (случай B). -/
+theorem bennettMix_argmin_any (g c d M : ℝ) (hc : 0 < c) (hM : 0 < M) (hd : 0 < d) :
+    ∃ x₀, 0 ≤ x₀ ∧ ∀ η, 0 ≤ η →
+      min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀)
+        ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η) := by
+  rcases lt_or_ge g 0 with hlt | hge
+  · exact ⟨0, le_rfl, bennettMix_argmin_neg_g g c d M hlt.le hc.le hd.le hM⟩
+  rcases lt_or_eq_of_le hge with hpos | hzero
+  · rcases le_or_gt (2 * d) (c * M ^ 2) with hA | hB
+    · exact ⟨g / (2 * d), by positivity,
+        bennettMix_argmin_caseA g c d M hpos hc hd hM hA⟩
+    · -- точка, где ψ > 0
+      have hcM : 0 < c * M ^ 2 := mul_pos hc (sq_pos_of_pos hM)
+      set t : ℝ := 256 * d / (c * M ^ 2) with ht
+      have htpos : 0 ≤ t := by rw [ht]; positivity
+      set b : ℝ := (8 + t + 1) / M with hbdef
+      have hbM : b * M = 8 + t + 1 := by rw [hbdef]; field_simp
+      have hb : 0 < b := by rw [hbdef]; positivity
+      have hfar1 : 8 ≤ b * M := by rw [hbM]; linarith
+      have hfar2 : 256 * d < b ^ 2 * (c * M ^ 4) := by
+        have ht' : t * (c * M ^ 2) = 256 * d := by rw [ht]; field_simp
+        have hsplit : b ^ 2 * (c * M ^ 4) = (b * M) ^ 2 * (c * M ^ 2) := by ring
+        rw [hsplit, hbM]
+        have hsquare : t < (8 + t + 1) ^ 2 := by nlinarith [sq_nonneg (t - 9)]
+        have hmul := mul_lt_mul_of_pos_left hsquare hcM
+        nlinarith
+      have hψb : 0 < mixDiff c d M b :=
+        mixDiff_pos_far c d M b hc hM hfar1 (by simpa only [mul_assoc] using hfar2)
+      have hδ : 0 < mixDelta c d M := mixDelta_pos c d M hc hM hB
+      set a : ℝ := mixDelta c d M / 2 with hadef
+      have ha : 0 < a := by rw [hadef]; exact div_pos hδ (by norm_num)
+      have haψ : mixDiff c d M a < 0 := by
+        rw [hadef]
+        exact mixDiff_neg_near_zero c d M hc hM hB _ (div_pos hδ (by norm_num))
+          (div_lt_self hδ (by norm_num))
+      have hδlog : mixDelta c d M < b := by
+        unfold mixDelta
+        rw [hbdef]
+        apply (div_lt_div_iff_of_pos_right hM).2
+        have h1 := Real.log_le_sub_one_of_pos (show 0 < 2 * d / (c * M ^ 2) by positivity)
+        have h2 : 2 * d / (c * M ^ 2) = t / 128 := by rw [ht]; ring
+        rw [h2] at h1 ⊢
+        have h3 : t / 128 ≤ t := div_le_self htpos (by norm_num)
+        linarith
+      have hab : a < b := by
+        rw [hadef]
+        exact lt_trans (div_lt_self hδ (by norm_num)) hδlog
+      obtain ⟨η₃, hη₃mem, hroot⟩ := mixDiff_glue_exists c d M a b ha.le hab haψ hψb
+      obtain ⟨x₀, hx₀0, -, hx₀min⟩ := bennettMix_argmin g c d M η₃ hc hM hB
+        (lt_trans ha hη₃mem) hroot.2
+      exact ⟨x₀, hx₀0, hx₀min⟩
+  · subst hzero
+    exact ⟨0, le_rfl, bennettMix_argmin_neg_g 0 c d M le_rfl hc.le hd.le hM⟩
 
 end Hagi.Model
