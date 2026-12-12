@@ -310,4 +310,48 @@ theorem forgetGate_imp_mean_le (pre post : Fin n → ℝ) (tol : ℝ) (hn : 0 < 
     _ = tol * n := by
       rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm, Fintype.card_fin]
 
+/-- **Допуск с затуханием по накопленному вреду:** при уже накопленном вреде `S`
+шаговый допуск равен `τ₀·(1 − S/B)` — убывает до нуля при приближении к бюджету `B`. -/
+noncomputable def forgetTolDecay (τ₀ B S : ℝ) : ℝ := τ₀ * (1 - S / B)
+/-- **Бюджет суммарного забывания.** Если вред каждого принятого приёма неотрицателен
+и не превосходит затухающего допуска, а стартовый допуск `τ₀` не больше бюджета `B`,
+то накопленный вред `S k` никогда не превышает `B` — при любом числе приёмов.
+(Постоянный допуск, как в `forgetGate`, такой гарантии не даёт: `m·τ₀` растёт.) -/
+theorem spent_le_budget {S h : ℕ → ℝ} {τ₀ B : ℝ} (hS0 : S 0 = 0)
+    (hstep : ∀ k, S (k + 1) = S k + h k)
+    (hh : ∀ k, 0 ≤ h k ∧ h k ≤ forgetTolDecay τ₀ B (S k))
+    (hB : 0 < B) (hτB : τ₀ ≤ B) : ∀ k, 0 ≤ S k ∧ S k ≤ B := by
+  intro k
+  induction k with
+  | zero => rw [hS0]; exact ⟨le_refl 0, hB.le⟩
+  | succ k ih =>
+    obtain ⟨h0, hBk⟩ := ih
+    obtain ⟨h0k, hle⟩ := hh k
+    have hcoef : 0 ≤ 1 - τ₀ / B := by
+      rw [sub_nonneg, div_le_one hB]; exact hτB
+    have hmul : S k * (1 - τ₀ / B) ≤ B * (1 - τ₀ / B) :=
+      mul_le_mul_of_nonneg_right hBk hcoef
+    have hdec : forgetTolDecay τ₀ B (S k) = τ₀ - τ₀ * S k / B := by
+      unfold forgetTolDecay; ring
+    rw [hdec] at hle
+    have hnext : S (k + 1) ≤ B := by
+      rw [hstep]
+      have hsplit : τ₀ * S k / B = S k * (τ₀ / B) := by field_simp
+      rw [hsplit] at hle
+      have hid : S k + (τ₀ - S k * (τ₀ / B)) = S k * (1 - τ₀ / B) + τ₀ := by ring
+      have hidB : B * (1 - τ₀ / B) + τ₀ = B := by field_simp; ring
+      calc S k + h k ≤ S k + (τ₀ - S k * (τ₀ / B)) := by linarith
+        _ = S k * (1 - τ₀ / B) + τ₀ := hid
+        _ ≤ B * (1 - τ₀ / B) + τ₀ := by linarith
+        _ = B := hidB
+    exact ⟨by rw [hstep]; linarith, hnext⟩
+/-- **Постоянный допуск не ограничивает сумму:** при вреде ровно `τ₀` на приём
+накопленный вред равен `m·τ₀` и растёт неограниченно. -/
+theorem constant_tol_unbounded {S h : ℕ → ℝ} {τ₀ : ℝ}
+    (hS0 : S 0 = 0) (hstep : ∀ k, S (k + 1) = S k + h k) (hh : ∀ k, h k = τ₀) (m : ℕ) :
+    S m = m * τ₀ := by
+  induction m with
+  | zero => simp [hS0]
+  | succ m ih => rw [hstep, hh, ih]; push_cast; ring
+
 end Hagi.Learning.ContinualForgetting
