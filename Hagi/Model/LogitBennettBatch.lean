@@ -38,6 +38,9 @@ import Hagi.Model.LogitBennett
 `δ = ln(2d/(c·M²))/M`, разность `ψ = F − H` строго отрицательна, то есть
 `min = F` у нуля; `mixDiff_pos_far` — при `η·M ≥ 8`, `256·d < η²·c·M⁴`
 ветвь Беннетта выше; `mixDiff_glue_exists` — точка склейки существует (IVT).
+Структура `ψ′` в случае B (`mixDelta` = `ln(2d/(c·M²))/M`): `ψ′` строго убывает
+левее `δ`, строго возрастает правее, `ψ′ < 0` на `(0, δ)`, и нуль `ψ′` на
+`(0, ∞)` не более одного (`mixDiff_deriv_zero_unique`).
 Единственность точки склейки и падение производной `min` в ней (бумажный
 анализ, не доказано) означают, что `min(F, H)` невыпукла, и корень
 производной без проверки монотонности глобальным минимумом не гарантирован.
@@ -468,5 +471,126 @@ theorem mixDiff_glue_exists (c d M a b : ℝ) (ha : 0 ≤ a) (hab : a < b)
     have : η = b := by linarith
     subst this
     linarith
+
+/-- Случай B: параметр `δ = ln(2d/(c·M²))/M` — точка перегиба `ψ`. -/
+noncomputable def mixDelta (c d M : ℝ) : ℝ := Real.log (2 * d / (c * M ^ 2)) / M
+
+theorem mixDelta_pos (c d M : ℝ) (hc : 0 < c) (hM : 0 < M) (hcurv : c * M ^ 2 < 2 * d) :
+    0 < mixDelta c d M := by
+  unfold mixDelta
+  have hratio : 1 < 2 * d / (c * M ^ 2) := (one_lt_div (by positivity)).2 hcurv
+  exact div_pos (Real.log_pos hratio) hM
+
+/-- Знак второй производной: `ψ″ > 0` правее `δ`. -/
+theorem mixDiff_second_pos (c d M ξ : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) (hξ : mixDelta c d M < ξ) :
+    0 < c * M * (Real.exp (ξ * M) * M) - 2 * d := by
+  have hd : 0 < d := by nlinarith [hcurv]
+  have hratio : 0 < 2 * d / (c * M ^ 2) := by positivity
+  unfold mixDelta at hξ
+  have hlog : Real.log (2 * d / (c * M ^ 2)) < ξ * M := (div_lt_iff₀ hM).1 hξ
+  have hexp0 : Real.exp (Real.log (2 * d / (c * M ^ 2))) < Real.exp (ξ * M) :=
+    (Real.exp_lt_exp).2 hlog
+  rw [Real.exp_log hratio] at hexp0
+  have hmul : c * M ^ 2 * (2 * d / (c * M ^ 2)) < c * M ^ 2 * Real.exp (ξ * M) :=
+    mul_lt_mul_of_pos_left hexp0 (mul_pos hc (sq_pos_of_pos hM))
+  have hcancel : c * M ^ 2 * (2 * d / (c * M ^ 2)) = 2 * d := by field_simp
+  rw [hcancel] at hmul
+  nlinarith
+
+/-- Знак второй производной: `ψ″ < 0` левее `δ`. -/
+theorem mixDiff_second_neg (c d M ξ : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) (hξ : ξ < mixDelta c d M) :
+    c * M * (Real.exp (ξ * M) * M) - 2 * d < 0 := by
+  have hd : 0 < d := by nlinarith [hcurv]
+  have hratio : 0 < 2 * d / (c * M ^ 2) := by positivity
+  unfold mixDelta at hξ
+  have hlog : ξ * M < Real.log (2 * d / (c * M ^ 2)) := (lt_div_iff₀ hM).1 hξ
+  have hexp0 : Real.exp (ξ * M) < Real.exp (Real.log (2 * d / (c * M ^ 2))) :=
+    (Real.exp_lt_exp).2 hlog
+  rw [Real.exp_log hratio] at hexp0
+  have hmul : c * M ^ 2 * Real.exp (ξ * M) < c * M ^ 2 * (2 * d / (c * M ^ 2)) :=
+    mul_lt_mul_of_pos_left hexp0 (mul_pos hc (sq_pos_of_pos hM))
+  have hcancel : c * M ^ 2 * (2 * d / (c * M ^ 2)) = 2 * d := by field_simp
+  rw [hcancel] at hmul
+  nlinarith
+
+/-- **`ψ′` строго возрастает правее `δ`.** -/
+theorem mixDiff_deriv_strictMono_right (c d M : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) :
+    StrictMonoOn (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (Set.Ici (mixDelta c d M)) := by
+  intro x hx y hy hxy
+  have hcont : Continuous (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) :=
+    continuous_mixDiff_deriv c d M
+  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope
+      (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (fun x => c * M * (Real.exp (x * M) * M) - 2 * d) hxy hcont.continuousOn
+      (fun z _ => mixDiff_deriv2 c d M z)
+  have hxδ : mixDelta c d M < ξ := lt_of_le_of_lt ((Set.mem_Ici).1 hx) hξ.1
+  have hpos : 0 < c * M * (Real.exp (ξ * M) * M) - 2 * d := mixDiff_second_pos c d M ξ hc hM hcurv hxδ
+  have key : (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) y
+      - (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) x
+      = (c * M * (Real.exp (ξ * M) * M) - 2 * d) * (y - x) := by
+    rw [hslope]; field_simp
+  have hk : 0 < (c * M * (Real.exp (ξ * M) * M) - 2 * d) * (y - x) := mul_pos hpos (sub_pos.mpr hxy)
+  rw [← key] at hk
+  exact sub_pos.mp hk
+
+/-- **`ψ′` строго убывает левее `δ`.** -/
+theorem mixDiff_deriv_strictAnti_left (c d M : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) :
+    StrictAntiOn (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (Set.Iic (mixDelta c d M)) := by
+  intro x hx y hy hxy
+  have hcont : Continuous (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) :=
+    continuous_mixDiff_deriv c d M
+  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope
+      (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (fun x => c * M * (Real.exp (x * M) * M) - 2 * d) hxy hcont.continuousOn
+      (fun z _ => mixDiff_deriv2 c d M z)
+  have hyδ : ξ < mixDelta c d M := lt_of_lt_of_le hξ.2 ((Set.mem_Iic).1 hy)
+  have hneg : c * M * (Real.exp (ξ * M) * M) - 2 * d < 0 := mixDiff_second_neg c d M ξ hc hM hcurv hyδ
+  have key : (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) y
+      - (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) x
+      = (c * M * (Real.exp (ξ * M) * M) - 2 * d) * (y - x) := by
+    rw [hslope]; field_simp
+  have hk : (c * M * (Real.exp (ξ * M) * M) - 2 * d) * (y - x) < 0 := mul_neg_of_neg_of_pos hneg (sub_pos.mpr hxy)
+  rw [← key] at hk
+  exact sub_neg.mp hk
+
+theorem mixDiff_deriv_zero (c d M : ℝ) :
+    c * M * (Real.exp (0 * M) - 1) - 2 * d * 0 = 0 := by simp
+
+/-- **`ψ′ < 0` на `(0, δ)`:** `ψ′(0) = 0`, `ψ′` строго убывает влево от `δ`. -/
+theorem mixDiff_deriv_neg_left (c d M η : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) (hη0 : 0 < η) (hηδ : η < mixDelta c d M) :
+    c * M * (Real.exp (η * M) - 1) - 2 * d * η < 0 := by
+  have hmono := mixDiff_deriv_strictAnti_left c d M hc hM hcurv
+  have h0 : 0 ∈ Set.Iic (mixDelta c d M) := (Set.mem_Iic).2 (mixDelta_pos c d M hc hM hcurv).le
+  have hη : η ∈ Set.Iic (mixDelta c d M) := (Set.mem_Iic).2 hηδ.le
+  have h := hmono h0 hη hη0
+  dsimp at h
+  rw [mixDiff_deriv_zero c d M] at h
+  exact h
+
+/-- **Производная разности имеет на `(0, ∞)` не более одного нуля** (случай B):
+любой нуль лежит правее `δ`, где `ψ′` строго возрастает. -/
+theorem mixDiff_deriv_zero_unique (c d M x y : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) (hx0 : 0 < x) (hxy : x < y)
+    (hx : c * M * (Real.exp (x * M) - 1) - 2 * d * x = 0)
+    (hy : c * M * (Real.exp (y * M) - 1) - 2 * d * y = 0) : False := by
+  have hxδ : mixDelta c d M ≤ x := by
+    by_contra hcon
+    have hneg := mixDiff_deriv_neg_left c d M x hc hM hcurv hx0 (lt_of_not_ge hcon)
+    linarith
+  have hmono := mixDiff_deriv_strictMono_right c d M hc hM hcurv
+  have hx' : x ∈ Set.Ici (mixDelta c d M) := (Set.mem_Ici).2 hxδ
+  have hy' : y ∈ Set.Ici (mixDelta c d M) := (Set.mem_Ici).2 (le_trans hxδ hxy.le)
+  have h := hmono hx' hy' hxy
+  dsimp at h
+  rw [hx, hy] at h
+  exact lt_irrefl _ h
+
 
 end Hagi.Model
