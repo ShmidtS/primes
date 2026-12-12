@@ -365,8 +365,9 @@ theorem convexOn_bennettB_scaled (g c M : ℝ) (hc : 0 ≤ c) :
     have h0 : HasDerivAt (fun y => Real.exp (0 + y * M)) (Real.exp (η * M) * M) η :=
       (hasDerivAt_exp_linear 0 M η).congr_deriv (by ring)
     exact h0.congr_of_eventuallyEq (Filter.Eventually.of_forall (fun y => by simp))
-  have hfd : ∀ η, HasDerivAt (fun y => bennettB g c (y * M))
-      ((-g + c * (Real.exp (η * M) - 1)) * M) η := by
+  have hfd :
+      ∀ η, HasDerivAt (fun y => bennettB g c (y * M))
+        ((-g + c * (Real.exp (η * M) - 1)) * M) η := by
     intro η
     exact HasDerivAt.comp η (hasDerivAt_bennettB g c (η * M)) (hlin η)
   have hfd2 : ∀ η, HasDerivAt (fun y => (-g + c * (Real.exp (y * M) - 1)) * M)
@@ -374,15 +375,16 @@ theorem convexOn_bennettB_scaled (g c M : ℝ) (hc : 0 ≤ c) :
     intro η
     have h1 : HasDerivAt (fun y => Real.exp (y * M) - 1) (Real.exp (η * M) * M) η :=
       ((hexp η).sub (hasDerivAt_const η 1)).congr_deriv (by ring)
-    have h2 : HasDerivAt (fun y => -g + c * (Real.exp (y * M) - 1))
-        (c * (Real.exp (η * M) * M)) η :=
+    have h2 :
+      HasDerivAt (fun y => -g + c * (Real.exp (y * M) - 1)) (c * (Real.exp (η * M) * M)) η :=
       ((hasDerivAt_const η (-g)).add (h1.const_mul c)).congr_deriv (by ring)
     exact (h2.mul_const M).congr_deriv (by ring)
-  have hd1 : deriv (fun y => bennettB g c (y * M)) =
-      (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) :=
+  have hd1 :
+      deriv (fun y => bennettB g c (y * M)) = (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) :=
     funext fun y => (hfd y).deriv
-  have hd2 : deriv (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) =
-      (fun y => c * (Real.exp (y * M) * M) * M) :=
+  have hd2 :
+      deriv (fun y => (-g + c * (Real.exp (y * M) - 1)) * M) =
+        (fun y => c * (Real.exp (y * M) * M) * M) :=
     funext fun y => (hfd2 y).deriv
   apply convexOn_of_deriv2_nonneg (convex_Ici 0)
   · exact (Differentiable.continuous (fun x => (hfd x).differentiableAt)).continuousOn
@@ -396,6 +398,7 @@ theorem convexOn_bennettB_scaled (g c M : ℝ) (hc : 0 ≤ c) :
     rw [hd1, hd2]
     have := Real.exp_pos (x * M)
     nlinarith [mul_nonneg hc (sq_nonneg M)]
+
 /-- **Квадратичная ветвь выпукла** (при `d ≥ 0`): вторая производная `2d ≥ 0`. -/
 theorem convexOn_quad (g d : ℝ) (hd : 0 ≤ d) :
     ConvexOn ℝ (Ici 0) (fun η => d * η ^ 2 - g * η) := by
@@ -445,7 +448,7 @@ theorem bennettMix_convexOn_pieces (g c d M κ η₃ : ℝ) (hc : 0 < c) (hM : 0
   -- F' = bennettB + κη² выпукла на Ici 0
   have hF : ConvexOn ℝ (Ici 0) (bennettMixF' g c d M κ) := by
     have h1 : ConvexOn ℝ (Ici 0) (fun η => bennettB (g / M) c (η * M)) :=
-      convexOn_bennettB_scaled _ _ _ hc.le
+    convexOn_bennettB_scaled _ _ _ hc.le
     have h2 : ConvexOn ℝ (Ici 0) (fun η => κ * η ^ 2) := (convexOn_pow 2).smul hκ
     exact h1.add h2
   -- H' = (d+κ)η² − gη выпукла на Ici 0
@@ -458,8 +461,8 @@ theorem bennettMix_convexOn_pieces (g c d M κ η₃ : ℝ) (hc : 0 < c) (hM : 0
     · intro x hx
       have h := key x
       linarith [hleft x hx.1 hx.2]
-  apply ConvexOn.congr (hH.subset (fun x hx => le_trans hη₃.le (Set.mem_Ici.1 hx))
-    (convex_Ici η₃))
+  · apply ConvexOn.congr (hH.subset (fun x hx => le_trans hη₃.le (Set.mem_Ici.1 hx))
+      (convex_Ici η₃))
     intro x hx
     have h := key x
     exact (min_eq_right (by linarith [hright x hx])).symm
