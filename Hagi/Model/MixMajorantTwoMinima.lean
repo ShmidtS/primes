@@ -80,4 +80,20 @@ theorem right_branch_decreases {f : ℝ → ℝ} {A Q η₁ : ℝ} (hA : 0 < A) 
       exact hdec
   rw [hmin_y]
   exact hmin_x
+/-- **Гарантия по значению для процедуры «сетка + локальный спуск».** Пусть `s` —
+непустой конечный набор узлов, `b` — лучший узел (`g b ≤ g x` для всех узлов `x`),
+и процедура вернула `e` со значением не выше `g b` (шаг 3 из 21v: сравнить
+результат локального спуска с лучшим узлом и взять меньшее). Тогда результат
+не хуже любого узла сетки. -/
+theorem grid_value_guarantee {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : b ∈ s)
+    (hbest : ∀ x ∈ s, g b ≤ g x) (e : ℝ) (h : g e ≤ g b) : ∀ x ∈ s, g e ≤ g x := by
+  intro x hx
+  exact le_trans h (hbest x hx)
+/-- **Точность, когда глобальный минимум лежит на сетке:** если `b` — лучший узел и
+`g b` не превосходит `g η` для всех `η`, то процедура возвращает глобально
+оптимальное значение. -/
+theorem grid_exact_on_node {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : b ∈ s)
+    (hbest : ∀ x ∈ s, g b ≤ g x) (hstar : ∀ η, g b ≤ g η) (e : ℝ) (h : g e ≤ g b) :
+    ∀ η, g e ≤ g η := fun η => le_trans h (hstar η)
+
 end Hagi.Model.MixMajorantTwoMinima
