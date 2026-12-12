@@ -3,6 +3,8 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
 import Mathlib.Tactic
+import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.LinearAlgebra.Basis.Basic
 
 set_option linter.style.header false
 set_option linter.unusedSectionVars false
@@ -23,6 +25,9 @@ set_option linter.unusedSectionVars false
 * `collapsed_posterior_unique` — если весь носитель posterior семантически
   эквивалентен, то posterior над классами — точечная масса.
 * `active_query_zero_info` — тогда любой запрос не даёт информации о законе.
+* `affine_linear_eq_sub`, `linear_law_basis_check`, `affine_law_basis_check` — для
+  линейных/аффинных операторов совпадение на базисе (и в нуле) доказывает
+  совпадение на всём пространстве: проверка на базисе достаточна.
 -/
 
 open Finset Set
@@ -111,5 +116,29 @@ theorem active_query_zero_info (obs : L → ι → α) (w : L → ℝ)
 ответ `obs L₂ i` на `i` обнуляет (правдоподобие) всякое описание с иным ответом. -/
 theorem query_eliminating (obs : L → ι → α) (L₁ L₂ : L) (i : ι) (h : obs L₁ i ≠ obs L₂ i) :
     ¬ lawEquiv obs L₁ L₂ := fun hE => h (hE i)
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {ι : Type*}
+
+/-- Линейная часть аффинного отображения `V → V`: `f.linear x = f x − f 0`. -/
+theorem affine_linear_eq_sub (f : M →ᵃ[R] M) (x : M) :
+    f.linear x = f x - f 0 := by
+  simpa using f.linear_apply_vsub x 0
+
+/-- **Проверка линейного закона на базисе достаточна.** -/
+theorem linear_law_basis_check {b : Module.Basis ι R M} {f g : M →ₗ[R] M}
+    (h : ∀ i, f (b i) = g (b i)) : ∀ x, f x = g x := fun _ => (b.ext h) ▸ rfl
+
+/-- **Проверка аффинного закона на базисе и в нуле достаточна.** Это точное
+доказательство совпадения отображений на всём пространстве (для GF(2)-линейных
+операторов DSL — на всём `2^d`-пространстве), а не статистическая уверенность. -/
+theorem affine_law_basis_check {b : Module.Basis ι R M} {f g : M →ᵃ[R] M}
+    (h0 : f 0 = g 0) (h : ∀ i, f (b i) = g (b i)) : ∀ x, f x = g x := by
+  have hlin : f.linear = g.linear := b.ext fun i => by
+    rw [affine_linear_eq_sub, affine_linear_eq_sub, h i, h0]
+  intro x
+  have e1 : f x = f.linear x + f 0 := by rw [affine_linear_eq_sub f x]; abel
+  have e2 : g x = g.linear x + g 0 := by rw [affine_linear_eq_sub g x]; abel
+  have e3 : f.linear x = g.linear x := by rw [hlin]
+  rw [e1, e2, e3, h0]
 
 end Hagi.Model
