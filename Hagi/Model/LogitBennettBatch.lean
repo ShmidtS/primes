@@ -34,9 +34,12 @@ import Hagi.Model.LogitBennett
   `Var_b ≥ R²/(4B)`), то `F ≥ H` на `[0, ∞)`: `min = H`, ветвь выпукла,
   бисекка по производной корректна.
 
-Если `2d > c·M²` — ветви склеиваются, и в точке склейки производная `min`
-падает (бумажный анализ, не доказано): `min(F, H)` невыпукла, и корень
-производной без проверки монотонности глобальным минимумом не гарантирован.
+Если `2d > c·M²` — случай B (`mixDiff_neg_near_zero`): на `(0, δ)`,
+`δ = ln(2d/(c·M²))/M`, разность `ψ = F − H` строго отрицательна, то есть
+`min = F` у нуля, а дальше ветви склеиваются. Единственность точки склейки и
+падение производной `min` в ней (бумажный анализ, не доказано) означают, что
+`min(F, H)` невыпукла, и корень производной без проверки монотонности
+глобальным минимумом не гарантирован.
 
 -/
 
@@ -256,5 +259,129 @@ theorem mixDiff_nonneg_of_curv (c d M η : ℝ) (hc : 0 ≤ c) (hM : 0 ≤ M)
     rw [hsq]; ring
   have h3 : 0 ≤ η ^ 2 * (c * M ^ 2 / 2 - d) := mul_nonneg (sq_nonneg η) (by linarith)
   linarith
+
+theorem mixDiff_deriv2 (c d M η : ℝ) :
+    HasDerivAt (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (c * M * (Real.exp (η * M) * M) - 2 * d) η := by
+  have heq : (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      = (fun _ : ℝ => c * M) * ((Real.exp : ℝ → ℝ) ∘ (fun x : ℝ => x * M) - fun _ : ℝ => (1:ℝ))
+        - (fun _ : ℝ => 2 * d) * (id : ℝ → ℝ) := by
+    funext z; simp
+  rw [heq]
+  have hexp : HasDerivAt ((Real.exp : ℝ → ℝ) ∘ (fun x : ℝ => id x * M))
+      (Real.exp (η * M) * M) η :=
+    (Real.hasDerivAt_exp (η * M)).comp η (((hasDerivAt_id η).mul_const M).congr_deriv (by ring))
+  have hinner : HasDerivAt ((Real.exp : ℝ → ℝ) ∘ (fun x : ℝ => x * M) - fun _ : ℝ => (1:ℝ))
+      (Real.exp (η * M) * M - 0) η := (hexp.sub (hasDerivAt_const η (1:ℝ))).congr_deriv (by simp)
+  have h2 := (hasDerivAt_const η (c * M)).mul hinner
+  have h3 := (hasDerivAt_const η (2 * d)).mul (hasDerivAt_id η)
+  exact (h2.sub h3).congr_deriv (by simp)
+
+theorem hasDerivAt_scale (M η : ℝ) : HasDerivAt (fun x : ℝ => x * M) M η := by
+  have h : HasDerivAt (fun x : ℝ => x * M) (1 * M) η := (hasDerivAt_id η).mul_const M
+  exact h.congr_deriv (by ring)
+
+theorem hasDerivAt_comp_exp_scale (M η : ℝ) :
+    HasDerivAt ((Real.exp : ℝ → ℝ) ∘ (fun x : ℝ => x * M)) (Real.exp (η * M) * M) η :=
+  (Real.hasDerivAt_exp (η * M)).comp η (hasDerivAt_scale M η)
+
+theorem mixDiff_deriv (c d M η : ℝ) :
+    HasDerivAt (mixDiff c d M) (c * M * (Real.exp (η * M) - 1) - 2 * d * η) η := by
+  unfold mixDiff
+  have heq : (fun x => c * (Real.exp (x * M) - 1 - x * M) - d * x ^ 2)
+      = (fun _ : ℝ => c) * (((Real.exp : ℝ → ℝ) ∘ (fun x : ℝ => x * M))
+          - (fun _ : ℝ => (1:ℝ)) - (fun x : ℝ => x * M))
+        - (fun _ : ℝ => d) * (fun z : ℝ => z ^ 2) := by
+    funext z; simp only [Pi.sub_apply, Pi.mul_apply, Function.comp_apply]
+  rw [heq]
+  have hexp := hasDerivAt_comp_exp_scale M η
+  have hinner := (hexp.sub (hasDerivAt_const η (1:ℝ))).sub (hasDerivAt_scale M η)
+  have h2 := (hasDerivAt_const η c).mul hinner
+  have h3 := (hasDerivAt_const η d).mul ((hasDerivAt_id η).pow 2)
+  have h := h2.sub h3
+  exact h.congr_deriv (by simp [pow_succ]; ring)
+
+theorem continuous_mixDiff_deriv (c d M : ℝ) :
+    Continuous (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) :=
+  ((continuous_const.mul ((Real.continuous_exp.comp (continuous_id.mul continuous_const)).sub
+    continuous_const)).sub (continuous_const.mul continuous_id))
+
+/-- Дробь с положительным знаменателем отрицательна ⇒ числитель отрицателен. -/
+theorem neg_of_div_neg_of_pos {a b : ℝ} (hb : 0 < b) (h : a / b < 0) : a < 0 := by
+  rcases lt_or_ge a 0 with ha | ha
+  · exact ha
+  · have : 0 ≤ a / b := div_nonneg ha hb.le
+    linarith
+
+/-- **Случай B — вблизи нуля Беннеттова ветвь ниже.** Если `c·M² < 2d`, то на
+`(0, δ)`, `δ = ln(2d/(c·M²))/M > 0`, разность `ψ = F − H` строго отрицательна:
+`ψ″ < 0` на `(0, δ)` ⇒ `ψ′ < 0` ⇒ `ψ < 0`. Значит `min(F, H) = F` у нуля. -/
+theorem mixDiff_neg_near_zero (c d M : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (hcurv : c * M ^ 2 < 2 * d) : ∀ η, 0 < η → η < Real.log (2 * d / (c * M ^ 2)) / M →
+    mixDiff c d M η < 0 := by
+  intro η hη hηδ
+  have hratio : 1 < 2 * d / (c * M ^ 2) := (one_lt_div (by positivity)).2 hcurv
+  have hlog : 0 < Real.log (2 * d / (c * M ^ 2)) := Real.log_pos hratio
+  -- ψ″ < 0 на (0, δ)
+  have hsecond : ∀ ξ, 0 < ξ → ξ < Real.log (2 * d / (c * M ^ 2)) / M →
+      c * M * (Real.exp (ξ * M) * M) - 2 * d < 0 := by
+    intro ξ hξ hξδ
+    have hξM : ξ * M < Real.log (2 * d / (c * M ^ 2)) := (lt_div_iff₀ hM).1 hξδ
+    have hexp0 : Real.exp (ξ * M) < Real.exp (Real.log (2 * d / (c * M ^ 2))) := (Real.exp_lt_exp).2 hξM
+    have hexp : Real.exp (ξ * M) < 2 * d / (c * M ^ 2) := by
+      rw [Real.exp_log (by positivity)] at hexp0; exact hexp0
+    have hmul : c * M ^ 2 * Real.exp (ξ * M) < c * M ^ 2 * (2 * d / (c * M ^ 2)) :=
+      mul_lt_mul_of_pos_left hexp (mul_pos hc (sq_pos_of_pos hM))
+    have hcancel : c * M ^ 2 * (2 * d / (c * M ^ 2)) = 2 * d := by field_simp
+    rw [hcancel] at hmul
+    nlinarith [hmul]
+  have hd2 : ∀ x, HasDerivAt (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (c * M * (Real.exp (x * M) * M) - 2 * d) x := mixDiff_deriv2 c d M
+  have hcont0 : Continuous (mixDiff c d M) := by
+    unfold mixDiff; continuity
+  -- ψ′(η) < 0
+  have hd1 : ∀ x, HasDerivAt (mixDiff c d M) (c * M * (Real.exp (x * M) - 1) - 2 * d * x) x :=
+    mixDiff_deriv c d M
+  have hcont1 : Continuous (mixDiff c d M) := hcont0
+  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope
+      (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+      (fun x => c * M * (Real.exp (x * M) * M) - 2 * d) hη (continuous_mixDiff_deriv c d M).continuousOn (fun z _ => hd2 z)
+  have hξ0 : 0 < ξ := hξ.1
+  have hξδ : ξ < Real.log (2 * d / (c * M ^ 2)) / M := lt_trans hξ.2 hηδ
+  have hneg2 : c * M * (Real.exp (ξ * M) * M) - 2 * d < 0 := hsecond ξ hξ0 hξδ
+  have hderiv0 : (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) 0 = 0 := by simp
+  have hslope' : c * M * (Real.exp (η * M) - 1) - 2 * d * η < 0 := by
+    have hdiv : (c * M * (Real.exp (η * M) - 1) - 2 * d * η
+        - (c * M * (Real.exp (0 * M) - 1) - 2 * d * 0)) / (η - 0) < 0 := by
+      rw [← hslope]; exact hneg2
+    have hpos : 0 < η - 0 := by positivity
+    have hnum := neg_of_div_neg_of_pos hpos hdiv
+    simpa using hnum
+  -- ψ(η) < 0
+  obtain ⟨ζ, hζ, hslope1⟩ := exists_hasDerivAt_eq_slope (mixDiff c d M)
+      (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x) hη hcont1.continuousOn (fun z _ => hd1 z)
+  have hζ0 : 0 < ζ := hζ.1
+  have hζδ : ζ < Real.log (2 * d / (c * M ^ 2)) / M := lt_trans hζ.2 hηδ
+  have hneg1 : c * M * (Real.exp (ζ * M) - 1) - 2 * d * ζ < 0 := by
+    obtain ⟨ξ', hξ', hslope'⟩ := exists_hasDerivAt_eq_slope
+        (fun x => c * M * (Real.exp (x * M) - 1) - 2 * d * x)
+        (fun x => c * M * (Real.exp (x * M) * M) - 2 * d) hζ0 (continuous_mixDiff_deriv c d M).continuousOn (fun z _ => hd2 z)
+    have hξδ' : ξ' < Real.log (2 * d / (c * M ^ 2)) / M := lt_trans hξ'.2 hζδ
+    have hn : c * M * (Real.exp (ξ' * M) * M) - 2 * d < 0 := hsecond ξ' hξ'.1 hξδ'
+    have hdiv : (c * M * (Real.exp (ζ * M) - 1) - 2 * d * ζ
+        - (c * M * (Real.exp (0 * M) - 1) - 2 * d * 0)) / (ζ - 0) < 0 := by
+      rw [← hslope']; exact hn
+    have hpos : 0 < ζ - 0 := by positivity
+    have hnum := neg_of_div_neg_of_pos hpos hdiv
+    simpa using hnum
+  have hzero : mixDiff c d M 0 = 0 := by unfold mixDiff; simp
+  have hneg1' := hneg1
+  rw [hslope1] at hneg1'
+  have hfinal : (mixDiff c d M η - mixDiff c d M 0) / (η - 0) < 0 := hneg1'
+  have hposη : 0 < η - 0 := by positivity
+  have hnum := neg_of_div_neg_of_pos hposη hfinal
+  rw [hzero] at hnum
+  linarith [hnum]
+
 
 end Hagi.Model
