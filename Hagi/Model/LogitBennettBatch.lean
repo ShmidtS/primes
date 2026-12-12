@@ -36,10 +36,11 @@ import Hagi.Model.LogitBennett
 
 Если `2d > c·M²` — случай B (`mixDiff_neg_near_zero`): на `(0, δ)`,
 `δ = ln(2d/(c·M²))/M`, разность `ψ = F − H` строго отрицательна, то есть
-`min = F` у нуля, а дальше ветви склеиваются. Единственность точки склейки и
-падение производной `min` в ней (бумажный анализ, не доказано) означают, что
-`min(F, H)` невыпукла, и корень производной без проверки монотонности
-глобальным минимумом не гарантирован.
+`min = F` у нуля; `mixDiff_pos_far` — при `η·M ≥ 8`, `256·d < η²·c·M⁴`
+ветвь Беннетта выше; `mixDiff_glue_exists` — точка склейки существует (IVT).
+Единственность точки склейки и падение производной `min` в ней (бумажный
+анализ, не доказано) означают, что `min(F, H)` невыпукла, и корень
+производной без проверки монотонности глобальным минимумом не гарантирован.
 
 -/
 
@@ -383,5 +384,89 @@ theorem mixDiff_neg_near_zero (c d M : ℝ) (hc : 0 < c) (hM : 0 < M)
   rw [hzero] at hnum
   linarith [hnum]
 
+
+/-- Четвёртая степень через половинный аргумент: `x⁴/64 ≤ e^x` при `x ≥ 0`. -/
+theorem exp_ge_quarter_pow (x : ℝ) (hx : 0 ≤ x) : x ^ 4 / 64 ≤ Real.exp x := by
+  have h := exp_lower_half_sq (x / 2) (by linarith)
+  have hnn : 0 ≤ 1 + x / 2 + (x / 2) ^ 2 / 2 := by positivity
+  have he : 0 ≤ Real.exp (x / 2) := Real.exp_nonneg _
+  have ha : (x / 2) ^ 2 / 2 ≤ Real.exp (x / 2) := by linarith
+  have hsq : (1 + x / 2 + (x / 2) ^ 2 / 2) * ((x / 2) ^ 2 / 2)
+      ≤ Real.exp (x / 2) * Real.exp (x / 2) := mul_le_mul h ha (by positivity) he
+  have hself : ((x / 2) ^ 2 / 2) * ((x / 2) ^ 2 / 2)
+      ≤ (1 + x / 2 + (x / 2) ^ 2 / 2) * ((x / 2) ^ 2 / 2) :=
+    mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+  have hpow : (x / 2) ^ 2 / 2 * ((x / 2) ^ 2 / 2) = x ^ 4 / 64 := by ring
+  rw [hpow] at hself
+  have hsplit : Real.exp x = Real.exp (x / 2) * Real.exp (x / 2) := by
+    rw [← Real.exp_add]; congr 1; ring
+  rw [hsplit]
+  exact hself.trans hsq
+
+/-- При `x ≥ 8` четвёртая степень с коэффициентом `1/128` перекрывает `1 + x`. -/
+theorem quartic_far (x : ℝ) (hx : 8 ≤ x) : 1 + x ≤ x ^ 4 / 128 := by
+  have hpos : 0 ≤ x := by linarith
+  have h3 : 512 ≤ x ^ 3 := by nlinarith [sq_nonneg (x - 8), mul_nonneg hpos hpos]
+  have hx128 : 0 ≤ x / 128 := by positivity
+  have hm : 512 * (x / 128) ≤ x ^ 3 * (x / 128) := mul_le_mul_of_nonneg_right h3 hx128
+  have hpow : x ^ 3 * (x / 128) = x ^ 4 / 128 := by ring
+  rw [hpow] at hm
+  have h512 : 512 * (x / 128) = 4 * x := by ring
+  rw [h512] at hm
+  have h4 : 1 + x ≤ 4 * x := by nlinarith
+  linarith
+
+/-- **Случай B — далеко от нуля Беннеттова ветвь выше.** Если `η·M ≥ 8` и
+`256·d < η²·c·M⁴`, то `ψ(η) > 0`: экспоненциальный член перекрывает `d·η²`.
+Вместе с `mixDiff_neg_near_zero` по IVT между ними есть точка склейки `ψ = 0`. -/
+theorem mixDiff_pos_far (c d M η : ℝ) (hc : 0 < c) (hM : 0 < M)
+    (h1 : 8 ≤ η * M) (h2 : 256 * d < η ^ 2 * c * M ^ 4) : 0 < mixDiff c d M η := by
+  have hx : 0 ≤ η * M := by positivity
+  have hexp := exp_ge_quarter_pow (η * M) hx
+  have hq := quartic_far (η * M) h1
+  have hcore : (η * M) ^ 4 / 128 ≤ Real.exp (η * M) - 1 - η * M := by linarith
+  have hmul : c * ((η * M) ^ 4 / 128) ≤ c * (Real.exp (η * M) - 1 - η * M) :=
+    mul_le_mul_of_nonneg_left hcore hc.le
+  have hpow : c * ((η * M) ^ 4 / 128) = η ^ 2 * (c * M ^ 4 * η ^ 2 / 128) := by ring
+  rw [hpow] at hmul
+  have hpos : 0 < η ^ 2 := by
+    have : 0 < η * M := lt_of_lt_of_le (by positivity) h1
+    have : 0 < η := (mul_pos_iff_of_pos_right hM).1 this
+    exact sq_pos_of_pos this
+  have hhalf : 128 * d < c * M ^ 4 * η ^ 2 := by nlinarith
+  have hstep : d * η ^ 2 < η ^ 2 * (c * M ^ 4 * η ^ 2 / 128) := by
+    have hm : 128 * d * η ^ 2 < c * M ^ 4 * η ^ 2 * η ^ 2 := by
+      exact MulPosStrictMono.mul_lt_mul_of_pos_right hpos hhalf
+    have heq1 : 128 * d * η ^ 2 = (d * η ^ 2) * 128 := by ring
+    have heq2 : c * M ^ 4 * η ^ 2 * η ^ 2 = (η ^ 2 * (c * M ^ 4 * η ^ 2 / 128)) * 128 := by ring
+    rw [heq1, heq2] at hm
+    have hm' := (mul_lt_mul_iff_of_pos_right (by norm_num : (0:ℝ) < 128)).1 hm
+    exact hm'
+  show 0 < c * (Real.exp (η * M) - 1 - η * M) - d * η ^ 2
+  linarith
+theorem continuous_mixDiff (c d M : ℝ) : Continuous (mixDiff c d M) := by
+  unfold mixDiff; continuity
+
+/-- **Существует точка склейки.** Если `ψ < 0` в `a` и `ψ > 0` в `b > a ≥ 0`,
+то между ними есть `η` с `ψ(η) = 0` (IVT). Вместе с `mixDiff_neg_near_zero` и
+`mixDiff_pos_far` это даёт точку склейки ветвей Bennett-mix в случае B. -/
+theorem mixDiff_glue_exists (c d M a b : ℝ) (ha : 0 ≤ a) (hab : a < b)
+    (ha' : mixDiff c d M a < 0) (hb' : 0 < mixDiff c d M b) :
+    ∃ η, a < η ∧ η < b ∧ mixDiff c d M η = 0 := by
+  have hcont : ContinuousOn (mixDiff c d M) (Set.Icc a b) := (continuous_mixDiff c d M).continuousOn
+  have hmem : 0 ∈ Set.Icc (mixDiff c d M a) (mixDiff c d M b) := ⟨by linarith, by linarith⟩
+  have h := intermediate_value_Icc (a := a) (b := b) hab.le (f := mixDiff c d M) hcont hmem
+  obtain ⟨η, hη, hηeq⟩ := h
+  have hηa : a ≤ η := (Set.mem_Icc.mp hη).1
+  have hηb : η ≤ b := (Set.mem_Icc.mp hη).2
+  refine ⟨η, ?_, ?_, hηeq⟩
+  · by_contra hcon
+    have : η = a := by linarith
+    subst this
+    linarith
+  · by_contra hcon
+    have : η = b := by linarith
+    subst this
+    linarith
 
 end Hagi.Model
