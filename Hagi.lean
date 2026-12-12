@@ -213,6 +213,7 @@ import Hagi.Model.SoftmaxCEMargin
 import Hagi.Model.SmoothValConvex
 import Hagi.Model.SoftmaxRangeMajorant
 import Hagi.Model.SoftmaxStep
+import Hagi.Model.TwoAdicInversion
 import Hagi.Model.UniversalScaling
 import Hagi.Model.SoftmaxHead
 import Hagi.Model.CEGradient
