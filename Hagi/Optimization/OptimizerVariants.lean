@@ -1,4 +1,8 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Basic.Real.Sign
 import Hagi.Math.Foundations.Recurrence
 
 /-!
@@ -622,6 +626,115 @@ theorem sam_flat (L : (k → ℝ) → ℝ) (rho : ℝ) (hr : 0 ≤ rho)
     rw [← hez] at hyz
     rw [← hyz, hconst e he]
   · exact sam_ge L rho hr w hBdd
+
+section ScalarQuad
+open Real
+
+/-- Квадратичная цель скаляра: `f w = ½·h·w² − b·w` с кривизной `h`. -/
+noncomputable def quad (h b w : ℝ) : ℝ := (1 / 2) * h * w ^ 2 - b * w
+/-- Градиент квадратичной цели: `h·w − b`. -/
+theorem quad_deriv (h b w : ℝ) : deriv (quad h b) w = h * w - b := by
+  unfold quad
+  have h1 : HasDerivAt (fun z => (1 / 2) * h * z ^ 2) ((1 / 2) * h * (2 * w)) w := by
+    convert (hasDerivAt_const w ((1 / 2) * h)).mul (hasDerivAt_pow 2 w) using 1 <;> ring
+  have h2 : HasDerivAt (fun z => b * z) b w := by
+    have h := (hasDerivAt_const w b).mul (hasDerivAt_id w)
+    convert h using 1
+    · funext z; simp
+    · simp
+  have hd : deriv (fun z => (1 / 2) * h * z ^ 2 - b * z) w = (1 / 2) * h * (2 * w) - b := by
+    convert (h1.sub h2).deriv using 1
+  rw [hd]; ring
+/-- **SAM-градиент для квадратичной цели (первый порядок, как в коде):** возмущение
+`ε = ρ·sign g` вдоль градиента даёт в возмущённой точке градиент
+`g + ρ·h·sign g` — к градиенту добавляется кривизна со знаком градиента. -/
+theorem sam_grad_quad (h b w ρ : ℝ) :
+    deriv (quad h b) (w + ρ * sign (h * w - b)) = (h * w - b) + ρ * h * sign (h * w - b) := by
+  simp only [quad_deriv]
+  ring
+theorem sign_mul_abs' (g : ℝ) : sign g * |g| = g := by
+  rcases lt_trichotomy g 0 with h | h | h
+  · rw [sign_of_neg h, abs_of_neg h]; ring
+  · subst h; simp [Real.sign_zero]
+  · rw [sign_of_pos h, abs_of_pos h]; ring
+theorem abs_sign' (g : ℝ) (hg : g ≠ 0) : |sign g| = 1 := by
+  rcases lt_trichotomy g 0 with h | h | h
+  · rw [sign_of_neg h]; norm_num
+  · exact absurd h hg
+  · rw [sign_of_pos h]; norm_num
+/-- **Модуль SAM-градиента (ненулевой градиент):** при `g ≠ 0`, `h ≥ 0`, `ρ ≥ 0`
+выполнено `|g_sam| = |g| + ρ·h`: градиент в возмущённой точке ровно на `ρ·h` больше
+по модулю — возмущение добавляет к градиенту кривизну. -/
+theorem sam_grad_abs (h b w ρ : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) (hg : h * w - b ≠ 0) :
+    |(h * w - b) + ρ * h * sign (h * w - b)| = |h * w - b| + ρ * h := by
+  have hs1 : |sign (h * w - b)| = 1 := abs_sign' _ hg
+  have e : (h * w - b) + ρ * h * sign (h * w - b)
+      = sign (h * w - b) * (|h * w - b| + ρ * h) := by
+    have hg' := sign_mul_abs' (h * w - b)
+    calc (h * w - b) + ρ * h * sign (h * w - b)
+        = sign (h * w - b) * |h * w - b| + ρ * h * sign (h * w - b) := by rw [hg']
+      _ = sign (h * w - b) * (|h * w - b| + ρ * h) := by ring
+  rw [e, abs_mul, hs1, one_mul]
+  exact abs_of_nonneg (add_nonneg (abs_nonneg _) (mul_nonneg hρ hh))
+/-- **Безопасный масштаб шага:** при любых `h ≥ 0`, `ρ ≥ 0` модуль SAM-градиента
+не превосходит `|g| + ρ·h`. Возмущение `ε = ρ·sign g` не может усилить градиент
+больше, чем на `ρ·(кривизна)`; при `g = 0` возмущение нулевое и градиент не меняется. -/
+theorem sam_grad_abs_le (h b w ρ : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) :
+    |(h * w - b) + ρ * h * sign (h * w - b)| ≤ |h * w - b| + ρ * h := by
+  by_cases hg : h * w - b = 0
+  · simp only [hg, Real.sign_zero, mul_zero, add_zero, abs_zero, zero_add]
+    exact mul_nonneg hρ hh
+  · exact (sam_grad_abs h b w ρ hh hρ hg).le
+
+/-- Сдвиг квадратичной цели: точная формула `f(w + d) = f(w) + g·d + ½·h·d²`. -/
+theorem quad_shift (h b w d : ℝ) :
+    quad h b (w + d) = quad h b w + (h * w - b) * d + (1 / 2) * h * d ^ 2 := by
+  unfold quad; ring
+theorem sam_grad_eq (h b w ρ : ℝ) : (h * w - b) + ρ * h * sign (h * w - b)
+      = sign (h * w - b) * (|h * w - b| + ρ * h) := by
+  calc (h * w - b) + ρ * h * sign (h * w - b)
+      = sign (h * w - b) * |h * w - b| + ρ * h * sign (h * w - b) := by
+        rw [sign_mul_abs' (h * w - b)]
+    _ = sign (h * w - b) * (|h * w - b| + ρ * h) := by ring
+/-- Абстрактное ядро: при `s² = 1` сдвиг на `−η·s·A` от точки с градиентом `s·a`
+даёт изменение `−η·a·A + ½·h·η²·A²`. -/
+theorem quad_shift_core (s a A h η : ℝ) (hs : s ^ 2 = 1) :
+    2 * ((s * a) * (-η * (s * A))) + h * (-η * (s * A)) ^ 2
+      = -(2 * η * a * A) + h * η ^ 2 * A ^ 2 := by
+  have h1 : s ^ 2 * (h * η ^ 2 * A ^ 2) = h * η ^ 2 * A ^ 2 := by rw [hs, one_mul]
+  have h2 : s ^ 2 * (η * a * A) = η * a * A := by rw [hs, one_mul]
+  nlinarith [h1, h2]
+/-- **Убывание за SAM-шаг (квадратичная цель, обычный GD с шагом η):** при `g ≠ 0`
+значение после шага `w − η·g_sam` равно `f(w) − D`, где
+`D = η·|g|·(|g| + ρh) − ½·h·η²·(|g| + ρh)²`. Возмущение увеличивает и линейный член,
+и квадратичный: условие спуска — `η·h·(|g| + ρh) ≤ 2|g|`, т.е. возмущение сужает
+безопасную область шага и вблизи минимума (`|g| < ρh` при `η = 1/h`) шаг идёт вверх. -/
+theorem sam_descent_quad (h b w ρ η : ℝ) (hg : h * w - b ≠ 0) :
+    quad h b (w - η * ((h * w - b) + ρ * h * sign (h * w - b)))
+      = quad h b w - (η * |h * w - b| * (|h * w - b| + ρ * h)
+          - (1 / 2) * h * η ^ 2 * (|h * w - b| + ρ * h) ^ 2) := by
+  rw [sam_grad_eq h b w ρ, sub_eq_add_neg, quad_shift]
+  have hg1 : sign (h * w - b) * |h * w - b| = h * w - b := sign_mul_abs' _
+  have hs2 : sign (h * w - b) ^ 2 = 1 := by
+    rw [← sq_abs (sign (h * w - b)), abs_sign' _ hg]; norm_num
+  have hc := quad_shift_core (sign (h * w - b)) |h * w - b| (|h * w - b| + ρ * h) h η hs2
+  have k := congrArg (fun t => t * (-(η * (sign (h * w - b) * (|h * w - b| + ρ * h))))) hg1
+  nlinarith [hc, k]
+/-- **Спуск гарантирован,** если шаг с учётом возмущения не слишком велик:
+`η·h·(|g| + ρh) ≤ 2|g|`. -/
+theorem sam_descent_nonneg (h b w ρ η : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) (hη : 0 ≤ η)
+    (hg : h * w - b ≠ 0)
+    (hsafe : η * h * (|h * w - b| + ρ * h) ≤ 2 * |h * w - b|) :
+    quad h b (w - η * ((h * w - b) + ρ * h * sign (h * w - b))) ≤ quad h b w := by
+  rw [sam_descent_quad h b w ρ η hg]
+  have hS : 0 ≤ |h * w - b| + ρ * h := add_nonneg (abs_nonneg _) (mul_nonneg hρ hh)
+  have heta : 0 ≤ η * (|h * w - b| + ρ * h) := mul_nonneg hη hS
+  have key : η * (|h * w - b| + ρ * h) * (η * h * (|h * w - b| + ρ * h))
+      ≤ η * (|h * w - b| + ρ * h) * (2 * |h * w - b|) :=
+    mul_le_mul_of_nonneg_left hsafe heta
+  nlinarith [key]
+
+end ScalarQuad
 
 end Hagi.Optimization.SAM
 
