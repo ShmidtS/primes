@@ -27,7 +27,7 @@ variable {n : ℕ} (s : Finset (Fin n → ℝ))
 def planDot (v x : Fin n → ℝ) : ℝ := ∑ i, v i * x i
 
 /-- **Сглаженная ценность над конечным множеством допустимых целых планов.**
-`Φ_τ(v) = τ · log ∑_{x ∈ s} exp(⟪v, x⟫ / τ)`. При `τ > 0` гладкая и выпуклая по `v`;
+`Φ_τ(v) = τ · log ∑_{x ∈ s} exp(⟪v, x⟫ / τ)`. При `τ > 0` гладкая и выпуклая по `v` выпуклость вдоль направлений и гессиан как ковариация планов доказаны в `Hagi.Model.SmoothValConvex` (`smoothVal_convex_dir`);
 порождает распределение Гиббса на допустимых планах. -/
 noncomputable def smoothVal (τ : ℝ) (v : Fin n → ℝ) : ℝ :=
   τ * Real.log (∑ x ∈ s, Real.exp (planDot v x / τ))
