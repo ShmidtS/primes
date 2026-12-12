@@ -459,6 +459,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [MeasuredEffects.lean](Hagi/Model/MeasuredEffects.lean) — для MS, содержащего способность, бюджет и типизированные эффекты: эффекты шага отождествляются с measure(S, batch), а trainStep_budget_balance даёт (формулировка обрывается в оригинале). — `trainStep_measured`, `trainStep_budget_balance`
 - [MeasurementCert.lean](Hagi/Model/MeasurementCert.lean) — если в измерении claimed ∈ [measured − δ, measured + δ] и δ < measured, то claimed > 0. — `claimed_pos_of_signal`
 - [Memory.lean](Hagi/Model/Memory.lean) — для вещественных m, n с m·n > 0: wtParams(m, n) < untiedParams(m, n). — `wt_saving`
+- [MixMajorantTwoMinima.lean](Hagi/Model/MixMajorantTwoMinima.lean) — **Правая ветвь убывает до своего минимума.** Если правее склейки η₁ меньше квадратичная ветвь h(η) = −A·η + Q·η² (A, Q > 0), а в склейке h η₁ ≤ f η₁, то min(f, h) строго убывает на [η₁, A/(2Q)]. Вместе с возрастанием левой ветви (корень f′ левее склейки) эт… — `right_branch_decreases`
 - [Mixup.lean](Hagi/Model/Mixup.lean) — при 0 ≤ λ ≤ 1 и двух неотрицательных нормированных y₁, y₂: K → ℝ смесь также неотрицательна и нормирована. — `mixLabel_dist`
 - [ModeConnectivity.lean](Hagi/Model/ModeConnectivity.lean) — для квадратичной энергии energy(a, ·) на векторах длины n и 0 ≤ λ ≤ 1 энергия линейного пути ограничена величиной max(energy(a, w₁), energy(a, w₂)). — `linear_no_barrier`
 - [ModelSoup.lean](Hagi/Model/ModelSoup.lean) — на непустом конечном K при w_i ≥ 0, Σw = 1 и c ≤ x_i ≤ d: c ≤ soup(w, x) ≤ d. — `soup_mem`
