@@ -549,4 +549,125 @@ theorem kl_method_of_types (n : ℕ) (hn : 0 < n) (p c : ℝ) (hp : 0 < p) (hp1 
     _ = (n + 1 : ℝ) * Real.exp (-(n : ℝ) * c) := by
       simp [Finset.sum_const, nsmul_eq_mul]
 
+/-- **KL Бернулли в развёрнутой форме:** `a·(ln a − ln b) + (1−a)·(ln(1−a) − ln(1−b))`. -/
+theorem klBern_eq_logs {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (ha1 : a < 1) (hb1 : b < 1) :
+    klBern a b = a * (Real.log a - Real.log b) + (1 - a) * (Real.log (1 - a) - Real.log (1 - b)) := by
+  unfold klBern
+  rw [Real.log_div (ne_of_gt ha) (ne_of_gt hb),
+    Real.log_div (ne_of_gt (sub_pos.2 ha1)) (ne_of_gt (sub_pos.2 hb1))]
+/-- **Производная KL Бернулли по второму аргументу:** `(b − a)/(b·(1 − b))`. -/
+theorem klBern_deriv (a b : ℝ) (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b) (hb1 : b < 1) :
+    HasDerivAt (fun y => klBern a y) ((b - a) / (b * (1 - b))) b := by
+  have heq : ∀ᶠ y in nhds b, (fun y => klBern a y) y
+      = (fun y => a * (Real.log a - Real.log y) + (1 - a) * (Real.log (1 - a) - Real.log (1 - y))) y := by
+    filter_upwards [Ioo_mem_nhds hb hb1] with y hy
+    rw [klBern_eq_logs ha (Set.mem_Ioo.1 hy).1 ha1 (Set.mem_Ioo.1 hy).2]
+  have h1 : HasDerivAt (fun y => a * (Real.log a - Real.log y)) (a * (-(b⁻¹))) b := by
+    convert (hasDerivAt_const b a).mul ((hasDerivAt_const b (Real.log a)).sub (hasDerivAt_log (ne_of_gt hb))) using 1
+    simp
+  have h2 : HasDerivAt (fun y => (1 - a) * (Real.log (1 - a) - Real.log (1 - y)))
+      ((1 - a) * (1 - b)⁻¹) b := by
+    convert (hasDerivAt_const b (1 - a)).mul ((hasDerivAt_const b (Real.log (1 - a))).sub
+      ((hasDerivAt_log (ne_of_gt (sub_pos.2 hb1))).comp b (hasDerivAt_const b 1 |>.sub (hasDerivAt_id b)))) using 1
+    · funext z; simp [Function.comp]
+    · simp
+  convert (h1.add h2).congr_of_eventuallyEq heq using 1 <;> field_simp <;> ring
+
+/-- **Монотонность KL Бернулли по второму аргументу:** при `0 < b₁ ≤ b₂ ≤ a < 1`
+выполнено `klBern a b₂ ≤ klBern a b₁`. Производная по второму аргументу
+`(b − a)/(b(1 − b)) ≤ 0`. -/
+theorem klBern_antitone {a b₁ b₂ : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₁ : 0 < b₁)
+    (hb₂ : b₂ ≤ a) (h : b₁ ≤ b₂) : klBern a b₂ ≤ klBern a b₁ := by
+  have hcont : ∀ y ∈ Set.Icc b₁ a, 0 < y ∧ y < 1 := by
+    intro y hy
+    exact ⟨lt_of_lt_of_le hb₁ hy.1, lt_of_le_of_lt (hy.2) ha1⟩
+  have hder : ∀ y ∈ Set.Icc b₁ a, HasDerivAt (fun y => -klBern a y)
+      ((a - y) / (y * (1 - y))) y := by
+    intro y hy
+    have hc := hcont y hy
+    have h := klBern_deriv a y ha ha1 hc.1 hc.2
+    convert h.neg using 1 <;> field_simp; ring
+  have hmono : MonotoneOn (fun y => -klBern a y) (Set.Icc b₁ a) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc b₁ a)
+    · exact fun y hy => (hder y hy).differentiableAt.continuousAt.continuousWithinAt
+    · intro y hy
+      rw [interior_Icc, Set.mem_Ioo] at hy
+      exact (hder y (Set.mem_Icc.2 ⟨hy.1.le, hy.2.le⟩)).differentiableAt.differentiableWithinAt
+    · intro y hy
+      rw [interior_Icc, Set.mem_Ioo] at hy
+      rw [(hder y (Set.mem_Icc.2 ⟨hy.1.le, hy.2.le⟩)).deriv]
+      have hc := hcont y (Set.mem_Icc.2 ⟨hy.1.le, hy.2.le⟩)
+      exact div_nonneg (sub_nonneg.2 hy.2.le) (mul_pos (lt_trans hb₁ hy.1) (sub_pos.2 hc.2)).le
+  have hres := hmono (Set.mem_Icc.2 ⟨le_refl b₁, h.trans hb₂⟩) (Set.mem_Icc.2 ⟨h, hb₂⟩) h
+  exact neg_le_neg_iff.mp hres
+/-- **Строгая монотонность:** при `0 < b₁ < b₂ ≤ a < 1` выполнено
+`klBern a b₂ < klBern a b₁` (производная `(b − a)/(b(1 − b)) < 0` при `b < a`). -/
+theorem klBern_strict_antitone {a b₁ b₂ : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₁ : 0 < b₁)
+    (hb₂ : b₂ ≤ a) (h : b₁ < b₂) : klBern a b₂ < klBern a b₁ := by
+  have hcont : ∀ y ∈ Set.Icc b₁ b₂, 0 < y ∧ y ≤ a ∧ y < 1 := by
+    intro y hy
+    exact ⟨lt_of_lt_of_le hb₁ hy.1, hy.2.trans hb₂, lt_of_le_of_lt (hy.2.trans hb₂) ha1⟩
+  have hder : ∀ y ∈ Set.Icc b₁ b₂, HasDerivAt (fun y => -klBern a y)
+      ((a - y) / (y * (1 - y))) y := by
+    intro y hy
+    have hc := hcont y hy
+    have h := klBern_deriv a y ha ha1 hc.1 hc.2.2
+    convert h.neg using 1 <;> field_simp; ring
+  have hmono : StrictMonoOn (fun y => -klBern a y) (Set.Icc b₁ b₂) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc b₁ b₂)
+    · exact fun y hy => (hder y hy).differentiableAt.continuousAt.continuousWithinAt
+    · intro y hy
+      rw [interior_Icc, Set.mem_Ioo] at hy
+      rw [(hder y (Set.mem_Icc.2 ⟨hy.1.le, hy.2.le⟩)).deriv]
+      have hlt : y < a := lt_of_lt_of_le hy.2 hb₂
+      exact div_pos (sub_pos.2 hlt) (mul_pos (lt_trans hb₁ hy.1) (sub_pos.2 (lt_trans hlt ha1)))
+  have hres := hmono (Set.mem_Icc.2 ⟨le_refl b₁, h.le⟩) (Set.mem_Icc.2 ⟨h.le, le_refl b₂⟩) h
+  exact neg_lt_neg_iff.mp hres
+
+/-- **Точный корень как порог:** если `klBern a b₀ = c`, то для всякого `b`
+(при `0 < b`, `b ≤ a < 1`) выполнено `klBern a b < c ↔ b₀ < b`; и `c ≤ klBern a b ↔ b ≤ b₀`.
+Поэтому `b₀` — единственная точка уровня `c`, и `b₀ = a` при `c = 0`. -/
+theorem kl_root_threshold {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ : 0 < b₀)
+    (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hb : 0 < b) (hba : b ≤ a) :
+    klBern a b < c ↔ b₀ < b := by
+  constructor
+  · intro hc
+    by_contra hnot
+    have hle : b ≤ b₀ := by linarith
+    by_cases heq : b = b₀
+    · subst heq
+      rw [hroot] at hc
+      linarith
+    · have hne : b₀ ≠ b := by
+        intro h
+        exact heq h.symm
+      have hlt : b < b₀ := lt_of_le_of_ne' hle hne
+      have h2 := klBern_strict_antitone ha ha1 hb hb₀a hlt
+      rw [hroot] at h2
+      linarith
+  · intro hlt
+    have := klBern_strict_antitone ha ha1 hb₀ hba hlt
+    rw [hroot] at this
+    exact this
+
+/-- **Порог по точному корню:** при `klBern a b₀ = c` из `b ≤ b₀` следует `c ≤ klBern a b`. -/
+theorem kl_root_lower {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ : 0 < b₀)
+    (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hb : 0 < b) (hle : b ≤ b₀) :
+    c ≤ klBern a b := by
+  have h := klBern_antitone ha ha1 hb hb₀a hle
+  rw [← hroot]
+  exact h
+
+/-- **Событие ошибки точного корня:** если нижняя граница `b₀` (корень `klBern a b₀ = c`)
+окажется выше истинной доли `p`, то обязательно `c < klBern a p`. Вместе с
+`kl_method_of_types` это даёт: вероятность неверной нижней границы не выше
+`(n+1)·e^{−n·c}`. -/
+theorem exact_root_error_event {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b)
+    (hb₀ : 0 < b₀) (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hlt : b < b₀) :
+    c < klBern a b := by
+  have hba : b ≤ a := lt_of_lt_of_le hlt hb₀a |>.le
+  have := klBern_strict_antitone ha ha1 hb hb₀a hlt
+  rw [hroot] at this
+  exact this
+
 end Hagi.Probability.BernoulliKLRadius
