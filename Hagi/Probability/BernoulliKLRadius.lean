@@ -5,6 +5,7 @@ import Mathlib.Tactic
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Data.Nat.Choose.Sum
 /-!
 # BernoulliKLRadius — доказуемый радиус доли катастроф без решения уравнения KL
 
@@ -135,5 +136,417 @@ theorem kl_radius (a b c : ℝ) (hb : 0 < b) (hba : b ≤ a) (ha : a < 1) (hc : 
   have hnn : 0 ≤ (r - (R - c) / 2) * (r + (R - c) / 2 + c) :=
     mul_nonneg (sub_nonneg.mpr hlt.le) (by linarith)
   nlinarith
+
+
+open BigOperators
+
+/-- **Чернов–Марков, верхний хвост (чистая алгебра):** для весов `w ≥ 0` с суммой 1
+и любого наблюдения `x` при `lam ≥ 0`: `Σ_{v : t ≤ x v} w v ≤ e^{−lam·t}·Σ v, w v·e^{lam·x v}`. -/
+theorem chernoff_upper {V : Type} [Fintype V] (w x : V → ℝ) (hw : ∀ v, 0 ≤ w v)
+    (t lam : ℝ) (hlam : 0 ≤ lam) :
+    Finset.sum (Finset.univ.filter (fun v => t ≤ x v)) (fun v => w v)
+      ≤ Real.exp (-lam * t) * ∑ v, w v * Real.exp (lam * x v) := by
+  classical
+  set s := Finset.univ.filter (fun v => t ≤ x v) with hs
+  have hkey : ∀ v ∈ s, w v ≤ Real.exp (-lam * t) * (w v * Real.exp (lam * x v)) := by
+    intro v hv
+    have hde : t ≤ x v := by simpa [hs] using hv
+    have hmul : lam * t ≤ lam * x v := mul_le_mul_of_nonneg_left hde hlam
+    have h1 : Real.exp (lam * t) ≤ Real.exp (lam * x v) := Real.exp_le_exp.mpr hmul
+    have hcollapse : Real.exp (-lam * t) * Real.exp (lam * t) = 1 := by
+      rw [← Real.exp_add]; ring_nf; rw [Real.exp_zero]
+    calc w v = Real.exp (-lam * t) * (Real.exp (lam * t) * w v) := by
+            rw [← mul_assoc, hcollapse, one_mul]
+      _ ≤ Real.exp (-lam * t) * (Real.exp (lam * x v) * w v) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul h1 (le_refl _) (hw v) (Real.exp_nonneg _))
+          (Real.exp_nonneg _)
+      _ = Real.exp (-lam * t) * (w v * Real.exp (lam * x v)) := by ring
+  calc Finset.sum s (fun v => w v)
+      ≤ Finset.sum s (fun v => Real.exp (-lam * t) * (w v * Real.exp (lam * x v))) :=
+        Finset.sum_le_sum hkey
+    _ = Real.exp (-lam * t) * Finset.sum s (fun v => w v * Real.exp (lam * x v)) := by
+        rw [Finset.mul_sum]
+    _ ≤ Real.exp (-lam * t) * ∑ v, w v * Real.exp (lam * x v) := by
+        apply mul_le_mul_of_nonneg_left _ (Real.exp_nonneg _)
+        exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+          (fun v _ _ => mul_nonneg (hw v) (Real.exp_nonneg _))
+
+/-- Веса биномиального закона по числу успехов `k ∈ {0, …, n}`. -/
+noncomputable def binomW (n : ℕ) (p : ℝ) (k : ℕ) : ℝ :=
+  (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k)
+/-- **Нормировка биномиальных весов.** -/
+theorem binomW_sum (n : ℕ) (p : ℝ) :
+    ∑ k ∈ Finset.range (n + 1), binomW n p k = 1 := by
+  unfold binomW
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k) = p ^ k * (1 - p) ^ (n - k) * (n.choose k : ℝ) := by
+    intro k _; ring
+  rw [Finset.sum_congr rfl hterm, ← add_pow p (1 - p) n]
+  simp
+/-- **Производящая функция биномиальных весов:** `Σ_k w_k·y^k = (1 − p + p·y)^n`. -/
+theorem binomW_mgf (n : ℕ) (p y : ℝ) :
+    ∑ k ∈ Finset.range (n + 1), binomW n p k * y ^ k = (1 - p + p * y) ^ n := by
+  unfold binomW
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k) * y ^ k
+        = (p * y) ^ k * (1 - p) ^ (n - k) * (n.choose k : ℝ) := by
+    intro k _
+    rw [mul_pow]
+    ring
+  rw [Finset.sum_congr rfl hterm, ← add_pow (p * y) (1 - p) n]
+  congr 1
+  ring
+
+/-- **Показатель Чернова для бернуллиевской доли:** при `0 < p < a < 1`
+и наклоне `e^L = a(1−p)/(p(1−a))` выполнено `−L·a + ln(1 − p + p·e^L) = −klBern a p`. -/
+theorem chernoff_exponent (p a : ℝ) (hp : 0 < p) (hpa : p < a) (ha : a < 1) (L : ℝ)
+    (hL : Real.exp L = a * (1 - p) / (p * (1 - a))) :
+    -L * a + Real.log (1 - p + p * Real.exp L) = -klBern a p := by
+  have h1m : 0 < 1 - p := by linarith
+  have h1a : 0 < 1 - a := by linarith
+  have ha0 : 0 < a := lt_trans hp hpa
+  rw [hL]
+  have hsum : 1 - p + p * (a * (1 - p) / (p * (1 - a))) = (1 - p) / (1 - a) := by
+    field_simp
+    ring
+  rw [hsum, Real.log_div (ne_of_gt h1m) (ne_of_gt h1a)]
+  have hl1 : Real.log (a / p) = Real.log a - Real.log p := Real.log_div (ne_of_gt ha0) (ne_of_gt hp)
+  have hl2 : Real.log ((1 - p) / (1 - a)) = Real.log (1 - p) - Real.log (1 - a) :=
+    Real.log_div (ne_of_gt h1m) (ne_of_gt h1a)
+  have hl3 : Real.log ((1 - a) / (1 - p)) = Real.log (1 - a) - Real.log (1 - p) :=
+    Real.log_div (ne_of_gt h1a) (ne_of_gt h1m)
+  have hlogL : Real.log (a * (1 - p) / (p * (1 - a)))
+      = Real.log (a / p) + Real.log ((1 - p) / (1 - a)) := by
+    rw [Real.log_div (by positivity) (by positivity),
+      Real.log_mul (ne_of_gt ha0) (ne_of_gt h1m), Real.log_mul (ne_of_gt hp) (ne_of_gt h1a),
+      hl1, hl2]
+    ring
+  have hLeq : L = Real.log (a * (1 - p) / (p * (1 - a))) := by
+    conv_rhs => rw [← hL, Real.log_exp]
+  rw [hLeq, hlogL]
+  unfold klBern
+  rw [hl1, hl3, hl2]
+  ring
+/-- **Верхний KL-хвост биномиальной доли (безусловно):** при `0 < p < a < 1`,
+`n ≥ 1` и `c ≤ klBern a p` вероятность того, что доля успехов не меньше `a`,
+не превосходит `e^{−n·c}`. Маршрут: Чернов–Марков (`chernoff_upper`) по числу
+успехов с порогом `n·a` на наклоне `L = ln(a(1−p)/(p(1−a)))`, производящая
+функция (`binomW_mgf`) и показатель (`chernoff_exponent`). -/
+theorem kl_tail_upper (n : ℕ) (hn : 0 < n) (p a c : ℝ) (hp : 0 < p) (hpa : p < a)
+    (ha : a < 1) (hc : c ≤ klBern a p) :
+    ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => n * a ≤ (k : ℕ)), binomW n p k
+      ≤ Real.exp (-(n : ℝ) * c) := by
+  classical
+  have hp1 : (0 : ℝ) < 1 - p := by linarith
+  have ha1 : (0 : ℝ) < 1 - a := by linarith
+  have ha0 : 0 < a := lt_trans hp hpa
+  have hpos : (0 : ℝ) < a * (1 - p) / (p * (1 - a)) :=
+    div_pos (mul_pos ha0 hp1) (mul_pos hp ha1)
+  have hge : (1 : ℝ) ≤ a * (1 - p) / (p * (1 - a)) :=
+    (le_div_iff₀ (mul_pos hp ha1)).2 (by nlinarith [mul_pos hp ha1])
+  set L : ℝ := Real.log (a * (1 - p) / (p * (1 - a))) with hLdef
+  have hLexp : Real.exp L = a * (1 - p) / (p * (1 - a)) := Real.exp_log hpos
+  have hL0 : 0 ≤ L := Real.log_nonneg hge
+  have hw : ∀ k : Fin (n + 1), 0 ≤ binomW n p k := by
+    intro k
+    unfold binomW
+    exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp.le _)) (pow_nonneg hp1.le _)
+  have hstep1 := chernoff_upper (fun k : Fin (n + 1) => binomW n p k) (fun k => (k : ℝ)) hw
+    ((n : ℝ) * a) L hL0
+  have hmgf : ∑ k : Fin (n + 1), binomW n p k * Real.exp (L * (k : ℝ))
+      = (1 - p + p * Real.exp L) ^ n := by
+    have h := binomW_mgf n p (Real.exp L)
+    rw [← h, Fin.sum_univ_eq_sum_range (fun i : ℕ => binomW n p i * Real.exp (L * (i : ℝ)))]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [← Real.exp_nat_mul]
+    congr 1
+    ring
+  calc ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => n * a ≤ (k : ℕ)), binomW n p k
+      ≤ Real.exp (-L * ((n : ℝ) * a)) * ∑ k : Fin (n + 1), binomW n p k * Real.exp (L * (k : ℝ)) := by
+        convert hstep1 using 1 <;> simp
+    _ = Real.exp (-L * ((n : ℝ) * a)) * (1 - p + p * Real.exp L) ^ n := by rw [hmgf]
+    _ = Real.exp (-(n : ℝ) * klBern a p) := by
+      have hxp := chernoff_exponent p a hp hpa ha L hLexp
+      have hpos2 : (0 : ℝ) < 1 - p + p * Real.exp L := add_pos hp1 (mul_pos hp (Real.exp_pos L))
+      have hpow : ((1 - p + p * Real.exp L) ^ n : ℝ)
+          = Real.exp ((n : ℝ) * Real.log (1 - p + p * Real.exp L)) := by
+        rw [← Real.exp_log (pow_pos hpos2 n), Real.log_pow]
+      rw [hpow, ← Real.exp_add]
+      congr 1
+      nlinarith [hxp]
+    _ ≤ Real.exp (-(n : ℝ) * c) := by
+      apply Real.exp_le_exp.mpr
+      have : (0 : ℝ) ≤ n := by exact_mod_cast hn.le
+      nlinarith [hc]
+
+/-- **Зеркало биномиальных весов:** вес `k` успехов при вероятности `p` равен
+весу `n − k` успехов при вероятности `1 − p`. -/
+theorem binomW_mirror (n : ℕ) (p : ℝ) (k : Fin (n + 1)) :
+    binomW n p (k : ℕ) = binomW n (1 - p) (n - (k : ℕ)) := by
+  have hk : (k : ℕ) ≤ n := Fin.le_last k
+  have hchoose : (n.choose (n - (k : ℕ)) : ℝ) = (n.choose (k : ℕ) : ℝ) := by
+    congr 1
+    exact Nat.choose_symm hk
+  have hnn : n - (n - (k : ℕ)) = (k : ℕ) := by omega
+  unfold binomW
+  rw [hchoose, hnn, sub_sub_cancel]
+  ring
+
+/-- **Симметрия KL Бернулли:** `klBern (1−b) (1−p) = klBern b p`. -/
+theorem klBern_swap (b p : ℝ) :
+    klBern (1 - b) (1 - p) = klBern b p := by
+  unfold klBern
+  have e1 : (1 : ℝ) - (1 - b) = b := by ring
+  have e2 : (1 : ℝ) - (1 - p) = p := by ring
+  rw [e1, e2]
+  ring
+
+/-- **Производящая функция по числу неуспехов:** `Σ_k w_k·y^{n−k} = (p + (1−p)·y)^n`. -/
+theorem binomW_mgf_rev (n : ℕ) (p y : ℝ) :
+    ∑ k ∈ Finset.range (n + 1), binomW n p k * y ^ (n - k) = (p + (1 - p) * y) ^ n := by
+  unfold binomW
+  have hterm : ∀ k ∈ Finset.range (n + 1),
+      (n.choose k : ℝ) * p ^ k * (1 - p) ^ (n - k) * y ^ (n - k)
+        = p ^ k * ((1 - p) * y) ^ (n - k) * (n.choose k : ℝ) := by
+    intro k _
+    rw [mul_pow]
+    ring
+  rw [Finset.sum_congr rfl hterm, ← add_pow p ((1 - p) * y) n]
+
+/-- **Нижний KL-хвост биномиальной доли (безусловно):** при `0 < b < p < 1`,
+`n ≥ 1` и `c ≤ klBern b p` вероятность того, что доля успехов не больше `b`,
+не превосходит `e^{−n·c}`. Доказательство — зеркально `kl_tail_upper`:
+Чернов–Марков по числу неуспехов `n − k`. -/
+theorem kl_tail_lower (n : ℕ) (hn : 0 < n) (p b c : ℝ) (hb : 0 < b) (hbp : b < p)
+    (hp : p < 1) (hc : c ≤ klBern b p) :
+    ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => (k : ℝ) ≤ (n : ℝ) * b), binomW n p k
+      ≤ Real.exp (-(n : ℝ) * c) := by
+  classical
+  have hp1 : (0 : ℝ) < 1 - p := by linarith
+  have hb1 : (0 : ℝ) < 1 - b := by linarith
+  have hp0 : (0 : ℝ) < p := lt_trans hb hbp
+  have hpos : (0 : ℝ) < (1 - b) * p / ((1 - p) * b) := div_pos (mul_pos hb1 hp0) (mul_pos hp1 hb)
+  set L : ℝ := Real.log ((1 - b) * p / ((1 - p) * b)) with hLdef
+  have hLexp : Real.exp L = (1 - b) * p / ((1 - p) * b) := Real.exp_log hpos
+  have hge : (1 : ℝ) ≤ (1 - b) * p / ((1 - p) * b) :=
+    (le_div_iff₀ (mul_pos hp1 hb)).2 (by nlinarith [mul_pos hp1 hb])
+  have hL0 : 0 ≤ L := Real.log_nonneg hge
+  have hw : ∀ k : Fin (n + 1), 0 ≤ binomW n p k := by
+    intro k
+    unfold binomW
+    exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp0.le _)) (pow_nonneg hp1.le _)
+  have hstep1 := chernoff_upper (fun k : Fin (n + 1) => binomW n p k)
+    (fun k => (n : ℝ) - (k : ℝ)) hw ((n : ℝ) - (n : ℝ) * b) L hL0
+  have hmgf : ∑ k : Fin (n + 1), binomW n p k * Real.exp (L * ((n : ℝ) - (k : ℝ)))
+      = (p + (1 - p) * Real.exp L) ^ n := by
+    have h := binomW_mgf_rev n p (Real.exp L)
+    rw [← h, Fin.sum_univ_eq_sum_range (fun i : ℕ => binomW n p i * Real.exp (L * ((n : ℝ) - (i : ℝ))))]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [← Real.exp_nat_mul]
+    congr 1
+    have hk : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp ‹k ∈ Finset.range (n + 1)›)
+    have hc : ((n - k : ℕ) : ℝ) = (n : ℝ) - (k : ℝ) := Nat.cast_sub hk
+    rw [hc]
+    ring
+  calc ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => (k : ℕ) ≤ n * b), binomW n p k
+      ≤ Real.exp (-L * ((n : ℝ) - (n : ℝ) * b))
+          * ∑ k : Fin (n + 1), binomW n p k * Real.exp (L * ((n : ℝ) - (k : ℝ))) := by
+        have hfil : Finset.univ.filter (fun k : Fin (n + 1) => (k : ℝ) ≤ (n : ℝ) * b)
+            = Finset.univ.filter (fun k : Fin (n + 1) => (n : ℝ) - (n : ℝ) * b ≤ (n : ℝ) - (k : ℝ)) := by
+          ext k
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          constructor
+          · intro hk
+            have hkN : (k : ℕ) ≤ n := Fin.le_last k
+            push_cast at hk ⊢
+            linarith
+          · intro hk
+            have hkN : (k : ℕ) ≤ n := Fin.le_last k
+            push_cast at hk ⊢
+            linarith
+        rw [hfil]
+        exact hstep1
+    _ = Real.exp (-L * ((n : ℝ) - (n : ℝ) * b)) * (p + (1 - p) * Real.exp L) ^ n := by rw [hmgf]
+    _ = Real.exp (-(n : ℝ) * klBern b p) := by
+      have hxp := chernoff_exponent (1 - p) (1 - b) hp1 (by linarith) (by linarith) L
+        (by rw [hLexp]; ring)
+      have hpos2 : (0 : ℝ) < p + (1 - p) * Real.exp L := add_pos hp0 (mul_pos hp1 (Real.exp_pos L))
+      have hpow : ((p + (1 - p) * Real.exp L) ^ n : ℝ)
+          = Real.exp ((n : ℝ) * Real.log (p + (1 - p) * Real.exp L)) := by
+        rw [← Real.exp_log (pow_pos hpos2 n), Real.log_pow]
+      rw [hpow, ← Real.exp_add]
+      congr 1
+      have hswap : klBern (1 - b) (1 - p) = klBern b p := klBern_swap b p
+      rw [hswap] at hxp
+      have e : (1 : ℝ) - (1 - p) = p := by ring
+      rw [e] at hxp
+      linear_combination (n : ℝ) * hxp
+    _ ≤ Real.exp (-(n : ℝ) * c) := by
+      apply Real.exp_le_exp.mpr
+      have : (0 : ℝ) ≤ n := by exact_mod_cast hn.le
+      nlinarith [hc]
+
+/-- **Тождество метода типов (внутренний случай `0 < k < n`):** биномиальный вес
+при любом `p` есть вес в моде `k/n`, умноженный на `e^{−n·klBern (k/n) p}`. -/
+theorem binomW_type_identity (n : ℕ) (hn : 0 < n) (p : ℝ) (hp : 0 < p) (hp1 : p < 1)
+    (k : ℕ) (hk0 : 0 < k) (hkn : k < n) :
+    binomW n p k = binomW n ((k : ℝ) / n) k * Real.exp (-(n : ℝ) * klBern ((k : ℝ) / n) p) := by
+  unfold binomW klBern
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hkR : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hka : (0 : ℝ) < (k : ℝ) / n := div_pos hkR hnR
+  have hka1 : (k : ℝ) / n < 1 := (div_lt_one hnR).2 (by exact_mod_cast hkn)
+  have h1a : (0 : ℝ) < 1 - (k : ℝ) / n := by linarith
+  have h1p : (0 : ℝ) < 1 - p := by linarith
+  have hna : (n : ℝ) * ((k : ℝ) / n) = (k : ℝ) := mul_div_cancel₀ _ (ne_of_gt hnR)
+  have hnb : (n : ℝ) * (1 - (k : ℝ) / n) = (n : ℝ) - (k : ℝ) := by rw [mul_sub, hna]; ring
+  have hla : Real.log (((k : ℝ) / n) / p) = Real.log ((k : ℝ) / n) - Real.log p :=
+    Real.log_div (ne_of_gt hka) (ne_of_gt hp)
+  have hlp : Real.log (p / ((k : ℝ) / n)) = Real.log p - Real.log ((k : ℝ) / n) :=
+    Real.log_div (ne_of_gt hp) (ne_of_gt hka)
+  have hl1a : Real.log ((1 - (k : ℝ) / n) / (1 - p)) = Real.log (1 - (k : ℝ) / n) - Real.log (1 - p) :=
+    Real.log_div (ne_of_gt h1a) (ne_of_gt h1p)
+  have hl1p : Real.log ((1 - p) / (1 - (k : ℝ) / n)) = Real.log (1 - p) - Real.log (1 - (k : ℝ) / n) :=
+    Real.log_div (ne_of_gt h1p) (ne_of_gt h1a)
+  have hknN : k ≤ n := Nat.le_of_lt hkn
+  have hcast : ((n - k : ℕ) : ℝ) = (n : ℝ) - (k : ℝ) := Nat.cast_sub hknN
+  have e1 : Real.exp (-((n : ℝ) * (((k : ℝ) / n) * Real.log (((k : ℝ) / n) / p))))
+      = (p / ((k : ℝ) / n)) ^ k := by
+    calc Real.exp (-((n : ℝ) * (((k : ℝ) / n) * Real.log (((k : ℝ) / n) / p))))
+        = Real.exp ((k : ℝ) * Real.log (p / ((k : ℝ) / n))) := by
+          congr 1
+          rw [← mul_assoc, hna, hla, hlp]
+          ring
+      _ = (p / ((k : ℝ) / n)) ^ k := by
+          rw [Real.exp_nat_mul, Real.exp_log (div_pos hp hka)]
+  have e2 : Real.exp (-((n : ℝ) * ((1 - (k : ℝ) / n) * Real.log ((1 - (k : ℝ) / n) / (1 - p)))))
+      = ((1 - p) / (1 - (k : ℝ) / n)) ^ (n - k) := by
+    calc Real.exp (-((n : ℝ) * ((1 - (k : ℝ) / n) * Real.log ((1 - (k : ℝ) / n) / (1 - p)))))
+        = Real.exp (((n : ℝ) - (k : ℝ)) * Real.log ((1 - p) / (1 - (k : ℝ) / n))) := by
+          congr 1
+          rw [← mul_assoc, hnb, hl1a, hl1p]
+          ring
+      _ = ((1 - p) / (1 - (k : ℝ) / n)) ^ (n - k) := by
+          rw [← hcast, Real.exp_nat_mul, Real.exp_log (div_pos h1p h1a)]
+  have e1' : Real.exp (-(n : ℝ) * (((k : ℝ) / n) * Real.log (((k : ℝ) / n) / p)))
+      = (p / ((k : ℝ) / n)) ^ k := by
+    convert e1 using 1 <;> ring
+  have e2' : Real.exp (-(n : ℝ) * ((1 - (k : ℝ) / n) * Real.log ((1 - (k : ℝ) / n) / (1 - p))))
+      = ((1 - p) / (1 - (k : ℝ) / n)) ^ (n - k) := by
+    convert e2 using 1 <;> ring
+  conv_rhs => rw [mul_add, Real.exp_add, e1', e2']
+  have hgen : ∀ (C a b x y : ℝ) (m k : ℕ), a ≠ 0 → b ≠ 0 →
+      C * x ^ k * y ^ m = C * (a ^ k * b ^ m) * ((x / a) ^ k * (y / b) ^ m) := by
+    intro C a b x y m k ha hb
+    rw [div_pow, div_pow]
+    field_simp
+  simpa only [mul_assoc] using
+    (hgen (n.choose k : ℝ) ((k : ℝ) / n) (1 - (k : ℝ) / n) p (1 - p) (n - k) k
+      (ne_of_gt hka) (ne_of_gt h1a))
+
+/-- **Каждый биномиальный вес не превосходит 1** (слагаемое суммы, равной 1). -/
+theorem binomW_le_one (n : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) (k : ℕ) :
+    binomW n q k ≤ 1 := by
+  classical
+  by_contra h
+  push Not at h
+  have hnonneg : ∀ j ∈ Finset.range (n + 1), 0 ≤ binomW n q j := by
+    intro j _
+    unfold binomW
+    exact mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hq _)) (pow_nonneg (sub_nonneg.2 hq1) _)
+  have hsum := binomW_sum n q
+  by_cases hk : k ∈ Finset.range (n + 1)
+  · have hle : binomW n q k ≤ ∑ j ∈ Finset.range (n + 1), binomW n q j :=
+      Finset.single_le_sum (fun j hj => hnonneg j hj) hk
+    rw [hsum] at hle
+    linarith
+  · have hz : (n.choose k : ℝ) = 0 := by exact_mod_cast Nat.choose_eq_zero_of_lt (by simpa using hk)
+    unfold binomW at h
+    rw [hz] at h
+    simp only [Nat.cast_zero, zero_mul, mul_zero] at h
+    linarith
+
+/-- **Тождество метода типов, край `k = 0`.** -/
+theorem binomW_type_identity_zero (n : ℕ) (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
+    binomW n p 0 = binomW n 0 0 * Real.exp (-(n : ℝ) * klBern 0 p) := by
+  have h1p : (0 : ℝ) < 1 - p := by linarith
+  have hkl : klBern 0 p = -Real.log (1 - p) := by
+    unfold klBern
+    simp only [Nat.cast_zero, zero_div, Real.log_zero, zero_mul, sub_zero, one_mul, one_div, Real.log_inv, zero_add]
+  have hexp : Real.exp (-(n : ℝ) * klBern 0 p) = (1 - p) ^ n := by
+    have e : Real.exp (-(n : ℝ) * klBern 0 p) = Real.exp ((n : ℝ) * Real.log (1 - p)) := by
+      congr 1
+      rw [hkl]
+      ring
+    rw [e, Real.exp_nat_mul, Real.exp_log h1p]
+  unfold binomW
+  rw [hexp]
+  simp
+/-- **Тождество метода типов, край `k = n`.** -/
+theorem binomW_type_identity_top (n : ℕ) (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
+    binomW n p n = binomW n 1 n * Real.exp (-(n : ℝ) * klBern 1 p) := by
+  have hkl : klBern 1 p = -Real.log p := by
+    unfold klBern
+    simp only [Nat.cast_one, one_div, sub_self, zero_div, Real.log_zero, mul_zero, sub_zero,
+      one_mul, Real.log_inv, add_zero]
+  have hexp : Real.exp (-(n : ℝ) * klBern 1 p) = p ^ n := by
+    have e : Real.exp (-(n : ℝ) * klBern 1 p) = Real.exp ((n : ℝ) * Real.log p) := by
+      congr 1
+      rw [hkl]
+      ring
+    rw [e, Real.exp_nat_mul, Real.exp_log hp]
+  unfold binomW
+  rw [hexp]
+  simp
+
+/-- **Метод типов для биномиальной доли (безусловно):** вероятность множества
+исходов, на которых `klBern (k/n) p` превосходит `c`, не выше `(n+1)·e^{−n·c}`.
+Каждый вес раскладывается в вес в моде, умноженный на `e^{−n·klBern}`; вес в моде
+не выше 1; слагаемых не более `n+1`. -/
+theorem kl_method_of_types (n : ℕ) (hn : 0 < n) (p c : ℝ) (hp : 0 < p) (hp1 : p < 1) :
+    ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => c < klBern ((k : ℝ) / n) p), binomW n p k
+      ≤ (n + 1 : ℝ) * Real.exp (-(n : ℝ) * c) := by
+  classical
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hterm : ∀ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => c < klBern ((k : ℝ) / n) p),
+      binomW n p k ≤ Real.exp (-(n : ℝ) * c) := by
+    intro k hk
+    have hkl : c < klBern ((k : ℝ) / n) p := by simpa using hk
+    have hkN : (k : ℕ) ≤ n := Fin.le_last k
+    have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+    have hle : binomW n ((k : ℝ) / n) k ≤ 1 := by
+      apply binomW_le_one
+      · exact div_nonneg (Nat.cast_nonneg (k : ℕ)) hnR.le
+      · have hkR : (k : ℝ) ≤ (n : ℝ) := by exact_mod_cast hkN
+        exact (div_le_one hnR).2 hkR
+    have hid : binomW n p k = binomW n ((k : ℝ) / n) k * Real.exp (-(n : ℝ) * klBern ((k : ℝ) / n) p) := by
+      rcases eq_or_lt_of_le hkN with hkeq | hklt
+      · have hkl' : k = Fin.last n := by
+          ext
+          simpa using hkeq
+        subst hkl'
+        simpa [(by exact_mod_cast hn.ne' : (n : ℝ) ≠ 0)] using binomW_type_identity_top n p hp hp1
+      · rcases Nat.eq_zero_or_pos (k : ℕ) with hk0 | hkpos
+        · have hk0' : k = 0 := Fin.ext hk0
+          subst hk0'
+          simpa using binomW_type_identity_zero n p hp hp1
+        · exact binomW_type_identity n hn p hp hp1 (k : ℕ) hkpos hklt
+    rw [hid]
+    calc binomW n ((k : ℝ) / n) k * Real.exp (-(n : ℝ) * klBern ((k : ℝ) / n) p)
+        ≤ 1 * Real.exp (-(n : ℝ) * klBern ((k : ℝ) / n) p) :=
+          mul_le_mul_of_nonneg_right hle (Real.exp_nonneg _)
+      _ ≤ 1 * Real.exp (-(n : ℝ) * c) := by
+        refine mul_le_mul_of_nonneg_left ?_ (by norm_num)
+        apply Real.exp_le_exp.mpr
+        have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+        nlinarith
+      _ = Real.exp (-(n : ℝ) * c) := one_mul _
+  calc ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => c < klBern ((k : ℝ) / n) p), binomW n p k
+      ≤ ∑ k ∈ Finset.univ.filter (fun k : Fin (n + 1) => c < klBern ((k : ℝ) / n) p),
+          Real.exp (-(n : ℝ) * c) := Finset.sum_le_sum hterm
+    _ ≤ ∑ _k : Fin (n + 1), Real.exp (-(n : ℝ) * c) :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun k _ _ => Real.exp_nonneg _)
+    _ = (n + 1 : ℝ) * Real.exp (-(n : ℝ) * c) := by
+      simp [Finset.sum_const, nsmul_eq_mul]
 
 end Hagi.Probability.BernoulliKLRadius
