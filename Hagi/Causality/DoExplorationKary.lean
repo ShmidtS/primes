@@ -23,6 +23,11 @@ import Hagi.Causality.DoExploration
 характера (`Hadamard.sum_chi2_eq_zero`) даёт баланс
 `count_two_char`: каждый набор значений `(z, y)` принимается ровно
 `2^k/4` векторами, т.е. joint постоянен и независим (`indepProd_const`).
+
+* `obs_blind'` — слепота наблюдения без условия непересечения: достаточно
+  линейной независимости носителей.
+* `conjugate_lag_reveals` — сопряжение по одному лагу вскрывает XOR-зависимость:
+  парные взаимные информации нулевые, а `I(B; T ⊕ A) = ln 2` без вмешательства.
 -/
 
 open scoped BigOperators
@@ -199,4 +204,36 @@ theorem do_beats_obs_kary (k : ℕ) (u w : Fin k → ZMod 2) (hu : u ≠ 0) (hw 
     (hdisj : ∀ l, u l = 0 ∨ w l = 0) (a : ZMod 2) :
     mutualInfoGen (karyJoint u w) = 0 ∧ mutualInfoGen (doJointKary a) = Real.log 2 ∧ 0 < Real.log 2 :=
   ⟨obs_blind u w hu hw hdisj, do_mutual_log_two_kary a, Real.log_pos (by norm_num)⟩
+/-- **Слепота наблюдения без условия непересечения.** Достаточно линейной
+независимости `u + w ≠ 0`: две различные линейные формы равномерного вектора
+независимы, `I(⟨u,X⟩; ⟨w,X⟩) = 0`. -/
+theorem obs_blind' {k : ℕ} (u w : Fin k → ZMod 2) (hu : u ≠ 0) (hw : w ≠ 0)
+    (huw : u + w ≠ 0) : mutualInfoGen (karyJoint u w) = 0 :=
+  mutualInfoGen_eq_zero_of_indep _ (indepProd_karyJoint u w hu hw huw)
+
+/-- **Сопряжение по одному лагу вскрывает XOR-зависимость.** Пусть `T = ⟨u+w,X⟩`
+есть XOR двух слагаемых `A = ⟨u,X⟩` и `B = ⟨w,X⟩` (слагаемые ненулевые и различные).
+Наблюдение слепо: `I(T; A) = 0` и `I(T; B) = 0`. Но сопряжённая переменная
+`T ⊕ A` равна `B`, поэтому `I(B; T ⊕ A) = ln 2` — пассивный скан по паре лагов
+видит связь, которую парная взаимная информация не видит, без вмешательства.
+Совместное распределение `(B, T ⊕ A)` вырождено и совпадает с распределением
+`(Xⱼ, a ⊕ Xⱼ)` при `a = 0`. -/
+theorem conjugate_lag_reveals {k : ℕ} (u w : Fin k → ZMod 2) (hu : u ≠ 0) (hw : w ≠ 0)
+    (huw : u + w ≠ 0) :
+    mutualInfoGen (karyJoint (u + w) u) = 0 ∧ mutualInfoGen (karyJoint (u + w) w) = 0 ∧
+      mutualInfoGen (doJointKary 0) = Real.log 2 := by
+  have h2 : (2 : ZMod 2) = 0 := by decide
+  have e1 : u + w + u = w := by
+    funext l; simp only [Pi.add_apply]
+    calc u l + w l + u l = u l * 2 + w l := by ring
+      _ = (2 : ZMod 2) * u l + w l := by ring
+      _ = w l := by rw [h2]; simp
+  have e2 : u + w + w = u := by
+    funext l; simp only [Pi.add_apply]
+    calc u l + w l + w l = u l + w l * 2 := by ring
+      _ = u l + (2 : ZMod 2) * w l := by ring
+      _ = u l := by rw [h2]; simp
+  refine ⟨obs_blind' (u + w) u huw hu (fun h => hw (e1 ▸ h)),
+    obs_blind' (u + w) w huw hw (fun h => hu (e2 ▸ h)), do_mutual_log_two_kary 0⟩
+
 end Hagi.Causality.DoExplorationKary
