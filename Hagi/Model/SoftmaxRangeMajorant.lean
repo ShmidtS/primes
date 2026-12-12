@@ -52,6 +52,8 @@ import Hagi.Model.LogitBennettBatch
 * `second_deriv_majorant_on`, `remainder_bound_of_deriv2_on` — достаточно границы
   второй производной только на `[0, η]`: `|g η − g 0 − η g' 0| ≤ K η²/2`.
 * `remainder_point_insufficient_right` — остаток в точке не валиден правее неё.
+* `rho_finite_points_insufficient` — любой конечный набор точек не отличает
+  неотрицательную ρ от нуля: добавление точек измерения гарантии не даёт.
 -/
 
 namespace Hagi.Model
@@ -752,6 +754,24 @@ theorem remainder_point_insufficient_right :
   intro h
   have := h (fun η => η ^ 3) 1 (Set.mem_Icc.2 ⟨by norm_num, by norm_num⟩)
   norm_num [deriv_pow, pow_succ] at this
+
+/-- **Любого конечного набора точек недостаточно без структурной посылки.** Для
+любого конечного набора `s` и точки `x ∉ s` функция `ρ(η) = ∏ u ∈ s, (η − u)²`
+неотрицательна, равна нулю во всех точках набора и строго положительна в `x`.
+Измерения в конечном числе точек (концы включите в `s`) не отличают её от нуля:
+добавление точек гарантии не даёт, нужна посылка о виде ρ — например, граница
+второй производной на отрезке (`remainder_bound_of_deriv2_on`).
+Оговорка: утверждается только отсутствие гарантии от конечных измерений; не
+утверждается, что такая ρ реализуется какой-либо сетью. -/
+theorem rho_finite_points_insufficient (s : Finset ℝ) (x : ℝ) (hxs : x ∉ s) :
+    (∀ t ∈ s, ∏ u ∈ s, (t - u) ^ 2 = 0) ∧ 0 < ∏ u ∈ s, (x - u) ^ 2 := by
+  constructor
+  · intro t ht
+    exact Finset.prod_eq_zero ht (sq_eq_zero_iff.2 (sub_eq_zero.2 rfl))
+  · refine Finset.prod_pos fun u hu => sq_pos_of_ne_zero (sub_ne_zero.2 fun h => ?_)
+    apply hxs
+    rw [h]
+    exact hu
 
 end Hagi.Model
 
