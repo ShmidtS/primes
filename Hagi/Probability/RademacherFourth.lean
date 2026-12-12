@@ -14,6 +14,14 @@ set_option linter.style.header false
 координат, поэтому его сумма знаков равна числу векторов знаков, когда эта
 сумма обращается в нуль, и нулю иначе. Вместе со вторым моментом это
 ограничивает дисперсию квадратичной формы Радемахера.
+* `two_point_sum`, `diag_sum` — свёртка суммы по индикатору пары точек и по
+  диагональному индикатору.
+* `sum_sgnc_four'` — четвёртый момент в мультипликативной форме.
+* `quad_form_sq_expand`, `quad_form_second_moment_raw` — разложение квадрата
+  квадратичной формы по четвёртому моменту.
+* `quad_form_second_moment` — **второй момент квадратичной формы**: сумма по
+  знаковым векторам равна `2^k·((tr A)² + ∑ i ≠ j, (A i j² + A i j·A j i))`;
+  для симметричной `A` с нулевой диагональю — `2^k·2·∑ i ≠ j, A i j²`.
 -/
 
 open scoped BigOperators
@@ -130,5 +138,222 @@ theorem avg_sgnc_four (a b c₁ d : Fin k) (hk : k ≠ 0) :
     rw [if_pos h, if_pos hp, div_self (show (2 : ℝ) ^ k ≠ 0 by positivity)]
   · have hp : ¬ ((a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁)) := fun hp => h ((evec_four_eq_zero_iff a b c₁ d).mpr hp)
     rw [if_neg h, if_neg hp, zero_div]
+
+/-- **Сумма по двум выделенным точкам.** Если `a ≠ b`, то суммирование `f p q`
+с индикатором `{(a,b), (b,a)}` даёт ровно `f a b + f b a`. -/
+theorem two_point_sum {k : ℕ} (f : Fin k → Fin k → ℝ) (a b : Fin k) (hab : a ≠ b) :
+    ∑ p, ∑ q, f p q * (if (p = a ∧ q = b) ∨ (p = b ∧ q = a) then 1 else 0)
+      = f a b + f b a := by
+  have hcond : ∀ p q : Fin k, f p q * (if (p = a ∧ q = b) ∨ (p = b ∧ q = a) then 1 else 0)
+      = if (p = a ∧ q = b) ∨ (p = b ∧ q = a) then f p q else 0 := by
+    intro p q
+    split_ifs <;> ring
+  simp_rw [hcond, Finset.sum_ite, Finset.sum_const_zero]
+  have hinner : ∀ p : Fin k,
+      (∑ q ∈ Finset.univ.filter (fun q => (p = a ∧ q = b) ∨ (p = b ∧ q = a)), f p q)
+        = if p = a then f a b else if p = b then f b a else 0 := by
+    intro p
+    by_cases hpa : p = a
+    · subst hpa
+      have hs : (Finset.univ.filter (fun q => (p = p ∧ q = b) ∨ (p = b ∧ q = p))) = {b} := by
+        ext q
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+        constructor
+        · intro h
+          rcases h with hq | ⟨hc, _⟩
+          · exact hq
+          · exact absurd hc hab
+        · intro hq
+          exact Or.inl hq
+      rw [hs, Finset.sum_singleton]
+      simp only [reduceIte]
+    · by_cases hpb : p = b
+      · subst hpb
+        have hs : (Finset.univ.filter (fun q => (p = a ∧ q = p) ∨ (p = p ∧ q = a))) = {a} := by
+          ext q
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+          constructor
+          · intro h
+            rcases h with ⟨hc, _⟩ | hq
+            · exact absurd hc.symm hab
+            · exact hq
+          · intro hq
+            exact Or.inr hq
+        rw [hs, Finset.sum_singleton]
+        simp only [hpa, reduceIte]
+      · have hs : (Finset.univ.filter (fun q => (p = a ∧ q = b) ∨ (p = b ∧ q = a))) = ∅ := by
+          rw [Finset.eq_empty_iff_forall_notMem]
+          intro q h
+          rw [Finset.mem_filter] at h
+          rcases h.2 with ⟨hc, _⟩ | ⟨hc, _⟩
+          · exact hpa hc
+          · exact hpb hc
+        rw [hs, Finset.sum_empty]
+        simp only [hpa, hpb, reduceIte]
+  simp_rw [hinner]
+  have hsplit : ∀ p : Fin k, (if p = a then f a b else if p = b then f b a else 0)
+      = (if p = a then f a b else 0) + (if p = b then f b a else 0) := by
+    intro p
+    by_cases hpa : p = a
+    · have hpb : ¬ p = b := fun h => hab (hpa.symm.trans h)
+      simp [hpa, hpb, hab]
+    · by_cases hpb : p = b
+      · have hab' : b ≠ a := fun h => hab h.symm
+        simp [hpa, hpb, hab']
+      · simp [hpa, hpb]
+  simp_rw [hsplit, Finset.sum_add_distrib]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true, Finset.sum_const_zero, add_zero]
+
+/-- **Диагональная сумма.** Суммирование `c·A p q` с индикатором `p = q` даёт
+`c·tr A`. -/
+theorem diag_sum {k : ℕ} (A : Fin k → Fin k → ℝ) (c : ℝ) :
+    ∑ p, ∑ q, c * A p q * (if p = q then 1 else 0) = c * ∑ p, A p p := by
+  have hcond : ∀ p q : Fin k, c * A p q * (if p = q then 1 else 0)
+      = (if p = q then c * A p q else 0) := by
+    intro p q
+    split_ifs <;> ring
+  simp_rw [hcond]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  rw [Finset.mul_sum]
+
+/-- Четвёртый момент в мультипликативной форме: сумма произведения четырёх
+знаков равна `2^k`, если пары индексов совпадают как мультимножества, и нулю иначе. -/
+theorem sum_sgnc_four' (a b c₁ d : Fin k) (hk : k ≠ 0) :
+    ∑ c : Fin k → ZMod 2, sgnc c a * sgnc c b * sgnc c c₁ * sgnc c d
+      = (2 : ℝ) ^ k * (if (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁)
+          then 1 else 0) := by
+  have h := avg_sgnc_four a b c₁ d hk
+  have hpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
+  rw [div_eq_iff hpos.ne'] at h
+  rw [h]
+  ring
+
+/-- **Квадратичная форма Радемахера, разложение квадрата.** -/
+theorem quad_form_sq_expand (A : Fin k → Fin k → ℝ) (c : Fin k → ZMod 2) :
+    (∑ i, ∑ j, A i j * sgnc c i * sgnc c j) ^ 2
+      = ∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+          * (sgnc c i * sgnc c j * sgnc c p * sgnc c q) := by
+  rw [sq]
+  simp_rw [Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  refine Finset.sum_congr rfl fun p _ => ?_
+  refine Finset.sum_congr rfl fun j _ => ?_
+  refine Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+/-- Второй момент как сумма по четырём индексам с индикатором совпадения пар. -/
+theorem quad_form_second_moment_raw (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
+    (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j) ^ 2)
+      = ∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+          * ((2 : ℝ) ^ k * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p)
+              then 1 else 0)) := by
+  calc (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j) ^ 2)
+      = ∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+          * ∑ c : Fin k → ZMod 2, (sgnc c i * sgnc c j * sgnc c p * sgnc c q) := by
+        simp_rw [quad_form_sq_expand]
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun p _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [Finset.sum_comm]
+        simp_rw [Finset.mul_sum]
+    _ = ∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+          * ((2 : ℝ) ^ k * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p)
+              then 1 else 0)) := by
+        simp_rw [sum_sgnc_four' _ _ _ _ hk]
+
+/-- **Квадратичная форма Радемахера: второй момент.** Для любой матрицы `A`
+среднее по знаковым векторам квадрата `∑ i j, A i j·εᵢεⱼ` равно
+`(tr A)² + ∑ i ≠ j, (A i j² + A i j·A j i)`: диагональ даёт квадрат следа,
+каждая недиагональная пара — свой квадрат и зеркальное произведение. Для
+симметричной `A` с нулевой диагональю это `2·∑ i ≠ j, A i j²`. -/
+theorem quad_form_second_moment (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
+    (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j) ^ 2)
+      = (2 : ℝ) ^ k * ((∑ i, A i i) ^ 2
+          + ∑ i, ∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i)) := by
+  rw [quad_form_second_moment_raw A hk]
+  have hL : (∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+        * ((2 : ℝ) ^ k * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p)
+            then 1 else 0)))
+      = (2 : ℝ) ^ k * (∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+          * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p) then 1 else 0)) := by
+    simp only [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    refine Finset.sum_congr rfl fun p _ => ?_
+    refine Finset.sum_congr rfl fun j _ => ?_
+    exact Finset.sum_congr rfl fun q _ => by ring
+  rw [hL]
+  congr 1
+  have hS : (∑ i, ∑ p, ∑ j, ∑ q, A i j * A p q
+        * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p) then 1 else 0))
+      = ∑ i, ∑ j, ∑ p, ∑ q, A i j * A p q
+          * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p) then 1 else 0) := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    exact Finset.sum_comm
+  rw [hS]
+  have hpair : ∀ i j : Fin k, (∑ p, ∑ q, A i j * A p q
+        * (if (i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p) then 1 else 0))
+      = if i = j then A i i * (∑ p, A p p) else (A i j * A i j + A i j * A j i) := by
+    intro i j
+    by_cases hij : i = j
+    · have hiff : ∀ p q : Fin k,
+          ((i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p)) ↔ p = q := by
+        intro p q
+        constructor
+        · rintro (⟨_, h⟩ | ⟨hp, hq⟩ | ⟨hq, hp⟩)
+          · exact h
+          · exact hp.symm.trans (hij.trans hq)
+          · exact hp.symm.trans (hij.symm.trans hq)
+        · intro h
+          exact Or.inl ⟨hij, h⟩
+      simp_rw [hiff]
+      rw [if_pos hij, hij]
+      exact diag_sum A (A j j)
+    · have hiff : ∀ p q : Fin k,
+          ((i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p))
+            ↔ (p = i ∧ q = j) ∨ (p = j ∧ q = i) := by
+        intro p q
+        constructor
+        · rintro (⟨h, _⟩ | ⟨hp, hq⟩ | ⟨hq, hp⟩)
+          · exact absurd h hij
+          · exact Or.inl ⟨hp.symm, hq.symm⟩
+          · exact Or.inr ⟨hp.symm, hq.symm⟩
+        · rintro (⟨hp, hq⟩ | ⟨hp, hq⟩)
+          · exact Or.inr (Or.inl ⟨hp.symm, hq.symm⟩)
+          · exact Or.inr (Or.inr ⟨hq.symm, hp.symm⟩)
+      simp_rw [hiff]
+      rw [if_neg hij]
+      exact two_point_sum (fun p q => A i j * A p q) i j hij
+  simp_rw [hpair]
+  have hrow : ∀ i : Fin k,
+      (∑ j, (if i = j then A i i * (∑ p, A p p) else (A i j * A i j + A i j * A j i)))
+        = A i i * (∑ p, A p p)
+            + ∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i) := by
+    intro i
+    have h1 : ∀ j : Fin k, (if i = j then A i i * (∑ p, A p p)
+          else (A i j * A i j + A i j * A j i))
+        = (A i j * A i j + A i j * A j i)
+            + (if i = j then A i i * (∑ p, A p p) - (A i i * A i i + A i i * A i i) else 0) := by
+      intro j
+      by_cases h : i = j <;> simp [h] <;> ring
+    calc (∑ j, (if i = j then A i i * (∑ p, A p p) else (A i j * A i j + A i j * A j i)))
+        = ∑ j, ((A i j * A i j + A i j * A j i)
+            + (if i = j then A i i * (∑ p, A p p) - (A i i * A i i + A i i * A i i) else 0)) :=
+          Finset.sum_congr rfl fun j _ => h1 j
+      _ = (∑ j, (A i j * A i j + A i j * A j i))
+            + ∑ j, (if i = j then A i i * (∑ p, A p p) - (A i i * A i i + A i i * A i i) else 0) :=
+          Finset.sum_add_distrib
+      _ = ((∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i))
+            + (A i i * A i i + A i i * A i i))
+            + (A i i * (∑ p, A p p) - (A i i * A i i + A i i * A i i)) := by
+          simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+          rw [← @Finset.sum_erase_add _ _ _ _ Finset.univ
+              (fun j => A i j * A i j + A i j * A j i) i (Finset.mem_univ i)]
+      _ = A i i * (∑ p, A p p)
+            + ∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i) := by ring
+  simp_rw [hrow, Finset.sum_add_distrib]
+  rw [← Finset.sum_mul, mul_comm, pow_two]
 
 end Hagi.Probability
