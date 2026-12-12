@@ -5,6 +5,8 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
 import Mathlib.Tactic
 import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.LinearAlgebra.Basis.Basic
+import Mathlib.Algebra.Polynomial.Degree.Defs
+import Mathlib.Algebra.Polynomial.Roots
 
 set_option linter.style.header false
 set_option linter.unusedSectionVars false
@@ -28,6 +30,8 @@ set_option linter.unusedSectionVars false
 * `affine_linear_eq_sub`, `linear_law_basis_check`, `affine_law_basis_check` — для
   линейных/аффинных операторов совпадение на базисе (и в нуле) доказывает
   совпадение на всём пространстве: проверка на базисе достаточна.
+* `poly_law_check_points` — полиномиальный закон: `N` различных точек достаточно
+  при степени `< N`.
 -/
 
 open Finset Set
@@ -140,5 +144,24 @@ theorem affine_law_basis_check {b : Module.Basis ι R M} {f g : M →ᵃ[R] M}
   have e2 : g x = g.linear x + g 0 := by rw [affine_linear_eq_sub g x]; abel
   have e3 : f.linear x = g.linear x := by rw [hlin]
   rw [e1, e2, e3, h0]
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- **Полиномиальный закон: проверка на `N` различных точках достаточна.** Если
+степени `p, q` меньше `N` и они совпадают на `N` различных точках — они
+совпадают всюду (разность имеет степень `< N` и `N` корней). -/
+theorem poly_law_check_points {N : ℕ} {pts : Fin N → R} (hinj : Function.Injective pts)
+    {p q : Polynomial R} (hp : p.natDegree < N) (hq : q.natDegree < N)
+    (h : ∀ i, (p - q).eval (pts i) = 0) : ∀ x, p.eval x = q.eval x := by
+  have hdeg : (p - q).natDegree < N := by
+    refine lt_of_le_of_lt (Polynomial.natDegree_sub_le _ _) (max_lt hp hq)
+  have hz : p - q = 0 :=
+    Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero _ hinj h (by simpa using hdeg)
+  intro x
+  have h' : Polynomial.eval x (p - q) = 0 := by
+    rw [hz]; exact Polynomial.eval_zero
+  rw [Polynomial.eval_sub] at h'
+  simp only [sub_eq_zero] at h'
+  exact h'
 
 end Hagi.Model
