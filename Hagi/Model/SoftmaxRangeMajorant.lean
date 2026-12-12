@@ -42,6 +42,9 @@ import Hagi.Model.LogitBennettBatch
 * `remainder_bound_of_deriv2` — если `|g''| ≤ K` всюду, то
   `|g η − g 0 − η g' 0| ≤ Kη²/2`: измеримое условие на якобиан вдоль луча,
   из которого выводится остаток (вместо эмпирической монотонности `ρ`).
+* `step_choice_by_value` — если мажоранта не возрастает на `[0, η_b]` и
+  `η_cert ∈ [0, η_b]` с `g η_cert ≤ −A²/(4C)`, то `g η_b ≤ −A²/(4C)`: обрезка
+  шага до `η_cert` для гарантии убывания не нужна, она лишь укорачивает шаг.
 -/
 
 namespace Hagi.Model
@@ -557,6 +560,19 @@ theorem remainder_bound_of_deriv2 (g g' g'' : ℝ → ℝ) (K η : ℝ)
   · have h := hpos
     simp only [mul_one, mul_zero, zero_mul, sub_zero] at h
     nlinarith [h]
+
+/-- **Выбор шага по значению, а не по длине.** Пусть мажоранта `g` не возрастает
+на `[0, η_b]` (бисекция нашла `g′ < 0` на `[0, η_b)`), и `η_cert ∈ [0, η_b]` —
+шаг квадратичной оценки, для которого доказано `g η_cert ≤ −A²/(4C)`. Тогда
+`g η_b ≤ −A²/(4C)`: обрезка шага до `η_cert` (`min(η_cert, η_b)` в коде) для
+гарантии убывания не нужна, когда `η_b ≥ η_cert`; она лишь укорачивает шаг. -/
+theorem step_choice_by_value (g : ℝ → ℝ) (A C η_b η_cert : ℝ)
+    (hanti : AntitoneOn g (Icc 0 η_b)) (hmem : η_cert ∈ Icc 0 η_b)
+    (hcert : g η_cert ≤ -(A ^ 2 / (4 * C))) :
+    g η_b ≤ -(A ^ 2 / (4 * C)) :=
+  have hb : η_b ∈ Icc 0 η_b :=
+    Set.mem_Icc.2 ⟨le_trans (Set.mem_Icc.1 hmem).1 (Set.mem_Icc.1 hmem).2, le_rfl⟩
+  le_trans (hanti hmem hb (Set.mem_Icc.1 hmem).2) hcert
 
 end Hagi.Model
 
