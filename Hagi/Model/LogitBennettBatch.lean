@@ -55,7 +55,13 @@ import Hagi.Model.LogitBennett
 `min(F, H)` на `[0, ∞)` существует всегда; при `g ≤ 0` он в нуле
 (`bennettMix_argmin_neg_g`), в случае A — в `g/(2d)`, аргмине квадратичной
 ветви (`bennettMix_argmin_caseA`: там `ψ = F − H ≥ 0` и `min = H`), в случае B
-— среди двух кандидатов.
+— среди двух кандидатов. Гарантия убывания (`bennettMix_descent_bound`,
+`_strict`): при `g > 0` аргмин `x₀ > 0` и `G x₀ ≤ −g²/(4d) < 0` (в точке
+`a = g/(2d)` квадратичная ветвь равна `−g²/(4d)`, а `G ≤ H`). Мост к потерям
+(`bennettMix_loss_descent`): если `ΔL ≤ G` на `[0, ∞)`, то `ΔL x₀ ≤ −g²/(4d)`.
+Ветвь Беннетта — доказанная мажоранта реальных потерь
+(`batchLoss_majorant_F`); квадратичная ветвь мажорантой потерь в этом модуле
+не доказана (посылка).
 
 -/
 
@@ -1062,5 +1068,79 @@ theorem bennettMix_argmin_any (g c d M : ℝ) (hc : 0 < c) (hM : 0 < M) (hd : 0 
       exact ⟨x₀, hx₀0, hx₀min⟩
   · subst hzero
     exact ⟨0, le_rfl, bennettMix_argmin_neg_g 0 c d M le_rfl hc.le hd.le hM⟩
+
+/-- **Мажоранта обращается в ноль в нуле.** -/
+theorem bennettMix_G_zero (g c d M : ℝ) :
+    min (bennettB (g / M) c (0 * M)) (d * 0 ^ 2 - g * 0) = 0 := by
+  unfold bennettB
+  simp
+
+/-- **Минимум квадратичной ветви:** в точке `a = g/(2d)` значение `H a = −g²/(4d)`. -/
+theorem bennettMix_quad_min_value (g d : ℝ) (hd : d ≠ 0) :
+    d * (g / (2 * d)) ^ 2 - g * (g / (2 * d)) = -(g ^ 2 / (4 * d)) := by
+  field_simp
+  ring
+
+/-- **Гарантированное убывание мажоранты.** При `g ≥ 0` аргмин `G = min(F, H)`
+на `[0, ∞)` имеет значение не выше `−g²/(4d)`: минимум мажоранты не хуже, чем
+у квадратичной ветви в её аргмине `a = g/(2d) ≥ 0`. (При `g < 0` точка `a`
+вне области, и argmin равен нулю — убывания нет.) -/
+theorem bennettMix_descent_bound (g c d M : ℝ) (hg : 0 ≤ g) (hc : 0 < c) (hM : 0 < M) (hd : 0 < d) :
+    ∃ x₀, 0 ≤ x₀ ∧ (∀ η, 0 ≤ η →
+      min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀)
+        ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η))
+      ∧ min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀) ≤ -(g ^ 2 / (4 * d)) := by
+  obtain ⟨x₀, hx₀, hmin⟩ := bennettMix_argmin_any g c d M hc hM hd
+  refine ⟨x₀, hx₀, hmin, ?_⟩
+  calc min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀)
+      ≤ min (bennettB (g / M) c ((g / (2 * d)) * M)) (d * (g / (2 * d)) ^ 2 - g * (g / (2 * d))) :=
+        hmin _ (div_nonneg hg (by positivity))
+    _ ≤ d * (g / (2 * d)) ^ 2 - g * (g / (2 * d)) := min_le_right _ _
+    _ = -(g ^ 2 / (4 * d)) := bennettMix_quad_min_value g d hd.ne'
+/-- **Строгое убывание мажоранты.** При `g > 0` аргмин `x₀` положителен и
+`G x₀ ≤ −g²/(4d) < 0`. -/
+theorem bennettMix_descent_strict (g c d M : ℝ) (hg : 0 < g) (hc : 0 < c) (hM : 0 < M)
+    (hd : 0 < d) :
+    ∃ x₀, 0 < x₀ ∧ (∀ η, 0 ≤ η →
+      min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀)
+        ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η))
+      ∧ min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀) ≤ -(g ^ 2 / (4 * d)) := by
+  obtain ⟨x₀, hx₀, hmin, hbound⟩ := bennettMix_descent_bound g c d M hg.le hc hM hd
+  have hneg : -(g ^ 2 / (4 * d)) < 0 := neg_neg_iff_pos.2 (div_pos (sq_pos_of_pos hg) (by positivity))
+  have hG : min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀) < 0 := lt_of_le_of_lt hbound hneg
+  have hxpos : 0 < x₀ := by
+    by_contra hcon
+    have hx0 : x₀ = 0 := le_antisymm (le_of_not_gt hcon) hx₀
+    rw [hx0] at hG
+    rw [bennettMix_G_zero g c d M] at hG
+    exact lt_irrefl _ hG
+  exact ⟨x₀, hxpos, hmin, hbound⟩
+
+/-- **Мост к потерям: сертифицированный шаг даёт строгое убывание.** Если
+`ΔL η` — изменение пакетной потери при шаге `η` вдоль направления и `ΔL η ≤ G η`
+на `[0, ∞)` (мажоранта Беннетта `batch_majorant` либо квадратичная ветвь), то
+при `g > 0` существует шаг `x₀ > 0` с `ΔL x₀ ≤ −g²/(4d) < 0`. В единицах кода
+`4d = R2_sum/B`, то есть гарантированное убывание `≥ B·g²/R2_sum`. -/
+theorem bennettMix_loss_descent (g c d M : ℝ) (ΔL : ℝ → ℝ) (hg : 0 < g) (hc : 0 < c)
+    (hM : 0 < M) (hd : 0 < d)
+    (hmaj : ∀ η, 0 ≤ η → ΔL η ≤ min (bennettB (g / M) c (η * M)) (d * η ^ 2 - g * η)) :
+    ∃ x₀, 0 < x₀ ∧ ΔL x₀ ≤ -(g ^ 2 / (4 * d)) ∧ ΔL x₀ < 0 := by
+  obtain ⟨x₀, hxpos, hmin, hbound⟩ := bennettMix_descent_strict g c d M hg hc hM hd
+  have hle : ΔL x₀ ≤ min (bennettB (g / M) c (x₀ * M)) (d * x₀ ^ 2 - g * x₀) := hmaj x₀ hxpos.le
+  exact ⟨x₀, hxpos, hle.trans hbound, lt_of_le_of_lt hle (lt_of_le_of_lt hbound
+    (neg_neg_iff_pos.2 (div_pos (sq_pos_of_pos hg) (by positivity))))⟩
+
+/-- **Ветвь Беннетта мажорирует реальные потери.** Для шага `h ≥ 0` вдоль общего
+сдвига логитов: `L̄(h) − L̄(0) ≤ bennettB (−ḡ) c̄ h`, где `ḡ = mean σ(tᵢ)`,
+`c̄ = mean σ(1−σ)`. Это посылка `hmaj` для `bennettMix_loss_descent` в части
+ветви `F` (квадратичная ветвь `H` мажорантой потерь в этом модуле не доказана). -/
+theorem batchLoss_majorant_F {n : ℕ} (hn : 0 < n) (t : Fin n → ℝ) (h : ℝ) (hh : 0 ≤ h) :
+    batchLoss t h - batchLoss t 0
+      ≤ bennettB (-(∑ i, Real.sigmoid (t i)) / (n : ℝ)) ((∑ i, Real.sigmoid (t i) * (1 - Real.sigmoid (t i))) / (n : ℝ)) h := by
+  have hmajor := batch_majorant hn t h
+  rw [abs_of_nonneg hh] at hmajor
+  unfold bennettB
+  simp only [neg_div, neg_mul]
+  linarith
 
 end Hagi.Model
