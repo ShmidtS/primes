@@ -7,6 +7,8 @@ import Hagi.Probability.GibbsCore
 (Jeon–Van Roy, arXiv 2407.01456): при потерях a/m + b/n и
 линейной стоимости C = m+n — L ≥ (√a+√b)²/C для любой
 аллокации бюджета между моделью и данными.
+* `compute_scaling_allocation_price` — точная цена отклонения аллокации
+от оптимальной пропорции: квадрат невязки `n√a − m√b`, делённый на `(m+n)mn`.
 -/
 
 namespace Hagi.Optimization
@@ -164,5 +166,25 @@ theorem compute_scaling_multi_attained {ι : Type} (S : Finset ι)
   have hne0 : s * ∑ i ∈ S, Real.sqrt (a i) ≠ 0 :=
     mul_ne_zero (ne_of_gt hs) (ne_of_gt hsumpos)
   field_simp
+
+/-- **Цена отклонения аллокации — квадрат невязки.** При потерях `L = a/m + b/n`
+разложение точно: `L` равна нижней границе `(√a+√b)²/(m+n)` плюс
+`(n√a − m√b)²/((m+n)mn)` — неотрицательное слагаемое, нуль только при
+оптимальной пропорции. Это остаток равенства из `compute_scaling_lower_bound`,
+выписанный отдельно: он измеряет, сколько потерь стоит отклонение от
+`n√a = m√b`. -/
+theorem compute_scaling_allocation_price (a b m n : ℝ)
+    (ha : 0 < a) (hb : 0 < b) (hm : 0 < m) (hn : 0 < n) :
+    a / m + b / n = (Real.sqrt a + Real.sqrt b) ^ 2 / (m + n)
+      + (n * Real.sqrt a - m * Real.sqrt b) ^ 2 / ((m + n) * m * n) := by
+  set X := Real.sqrt a with hX
+  set Y := Real.sqrt b with hY
+  have e1 : X * X = a := by rw [hX]; exact Real.mul_self_sqrt (le_of_lt ha)
+  have e2 : Y * Y = b := by rw [hY]; exact Real.mul_self_sqrt (le_of_lt hb)
+  have hmul : (0 : ℝ) ≠ (m + n) * m * n := by positivity
+  have hmn : (0 : ℝ) ≠ m * n := by positivity
+  field_simp
+  rw [← e1, ← e2]
+  ring
 
 end Hagi.Optimization
