@@ -17,9 +17,20 @@ import Hagi.Model.LogitBennettBatch
   `E[w²] − E[w]² ≤ (hi − lo)²/4`.
 * `second_deriv_majorant` — мост Тейлора: если `f'' ≤ c` всюду, то
   `f 1 − f 0 − f' 0 ≤ c/2` (через монотонность `f' 0 + cη − f' η`).
+* `smSum`, `smLog_deriv`, `smLog_deriv''` — производные `log ∑ e^{z + ηδ}`:
+  первая равна среднему `δ` по softmax, вторая — дисперсии `δ` по softmax
+  (`smLog_second_eq_var`, `smSum_softmax`).
+* `softmaxCE_range_majorant` — итог: для сдвига логитов `δ` с
+  `lo ≤ δ v ≤ hi` изменение многокомпонентной CE не превосходит
+  `∑ p v·δ v − δ y + (hi − lo)²/8`. Это квадратичная ветвь мажоранты кода
+  (`η·a + η²R²/8`, `optimal_lm.py` `certified_step`) — доказанная мажоранта.
 -/
 
 namespace Hagi.Model
+
+open Finset
+
+variable {V : Type*} [Fintype V]
 
 /-- **Поповицу для конечного распределения.** Если случайная величина `w`
 принимает значения в `[lo, hi]` относительно вероятностей `p` (сумма 1), то
@@ -134,6 +145,152 @@ theorem second_deriv_majorant (f f' f'' : ℝ → ℝ) (c : ℝ)
     linarith
   have h1 : f 1 - f 0 - 1 * f' 0 -
       c * 1 ^ 2 / 2 ≤ 0 := hanti 1 (Set.mem_Icc.2 ⟨by norm_num, le_rfl⟩)
+  linarith
+
+/-- `S η = ∑ v, exp (z v + η·δ v)` — знаменатель softmax вдоль направления `δ`. -/
+noncomputable def smSum (z δ : V → ℝ) : ℝ → ℝ :=
+  fun η => ∑ v, Real.exp (z v + η * δ v)
+
+theorem hasDerivAt_exp_linear (a d η : ℝ) :
+    HasDerivAt (fun y => Real.exp (a + y * d)) (d * Real.exp (a + η * d)) η := by
+  have h1 : HasDerivAt (fun y => a + y * d) d η := by
+    exact ((hasDerivAt_const η a).add ((hasDerivAt_id η).mul_const d)).congr_deriv (by ring)
+  have h2 : HasDerivAt (fun y => Real.exp (a + y * d)) (Real.exp (a + η * d) * d) η :=
+    h1.exp
+  exact h2.congr_deriv (by ring)
+
+theorem smSum_pos [Nonempty V] (z δ : V → ℝ) (η : ℝ) : 0 < smSum z δ η :=
+  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+
+theorem smSum_deriv (z δ : V → ℝ) (η : ℝ) :
+    HasDerivAt (smSum z δ) (∑ v, δ v * Real.exp (z v + η * δ v)) η :=
+  HasDerivAt.fun_sum (fun v _ => hasDerivAt_exp_linear (z v) (δ v) η)
+
+theorem smSum_deriv' (z δ : V → ℝ) (η : ℝ) :
+    HasDerivAt (fun η => ∑ v, δ v * Real.exp (z v + η * δ v))
+      (∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) η :=
+  HasDerivAt.fun_sum (fun v _ =>
+    ((hasDerivAt_const η (δ v)).mul (hasDerivAt_exp_linear (z v) (δ v) η)).congr_deriv (by ring))
+
+theorem continuous_smSum (z δ : V → ℝ) : Continuous (smSum z δ) :=
+  Differentiable.continuous (fun η => (smSum_deriv z δ η).differentiableAt)
+
+theorem continuous_smSum_deriv (z δ : V → ℝ) :
+    Continuous (fun η => ∑ v, δ v * Real.exp (z v + η * δ v)) :=
+  Differentiable.continuous (fun η => (smSum_deriv' z δ η).differentiableAt)
+
+/-- `L η = log S η`; `L' η = (∑ δ v · e^{z v + ηδ v}) / S η` — среднее `δ` по softmax. -/
+theorem smLog_deriv [Nonempty V] (z δ : V → ℝ) (η : ℝ) :
+    HasDerivAt (fun η => Real.log (smSum z δ η))
+      ((∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η) η :=
+  (smSum_deriv z δ η).log (smSum_pos z δ η).ne'
+
+/-- `L'' η = (S''·S − S'·S')/S²` — дисперсия `δ` по softmax в точке `η`. -/
+theorem smLog_deriv'' [Nonempty V] (z δ : V → ℝ) (η : ℝ) :
+    HasDerivAt (fun η => (∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η)
+      (((∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) * smSum z δ η
+        - (∑ v, δ v * Real.exp (z v + η * δ v)) * (∑ v, δ v * Real.exp (z v + η * δ v)))
+        / smSum z δ η ^ 2) η :=
+  (smSum_deriv' z δ η).div (smSum_deriv z δ η) (smSum_pos z δ η).ne'
+
+/-- **Дисперсия `δ` по softmax равна второй производной `log S`.** -/
+theorem smLog_second_eq_var [Nonempty V] (z δ : V → ℝ) (η : ℝ) :
+    (∑ v, (Real.exp (z v + η * δ v) / smSum z δ η) * δ v ^ 2)
+        - (∑ v, (Real.exp (z v + η * δ v) / smSum z δ η) * δ v) ^ 2
+      = (((∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) * smSum z δ η
+        - (∑ v, δ v * Real.exp (z v + η * δ v)) * (∑ v, δ v * Real.exp (z v + η * δ v)))
+        / smSum z δ η ^ 2) := by
+  have hS : smSum z δ η ≠ 0 := (smSum_pos z δ η).ne'
+  have e2 : (∑ v, (Real.exp (z v + η * δ v) / smSum z δ η) * δ v ^ 2)
+      = (∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) / smSum z δ η := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun v _ => by field_simp
+  have e1 : (∑ v, (Real.exp (z v + η * δ v) / smSum z δ η) * δ v)
+      = (∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun v _ => by field_simp
+  rw [e2, e1]
+  have hS2 : smSum z δ η ^ 2 ≠ 0 := (pow_pos (smSum_pos z δ η) 2).ne'
+  rw [eq_div_iff hS2]
+  have hc1 : (∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) / smSum z δ η * smSum z δ η ^ 2
+      = (∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) * smSum z δ η := by
+    field_simp
+    exact Finset.sum_congr rfl fun v _ => by ring
+  have hc2 : ((∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η) ^ 2 * smSum z δ η ^ 2
+      = (∑ v, δ v * Real.exp (z v + η * δ v)) * (∑ v, δ v * Real.exp (z v + η * δ v)) := by
+    field_simp
+    congr 1
+    exact Finset.sum_congr rfl fun v _ => by ring
+  rw [sub_mul, hc1, hc2]
+
+theorem smSum_softmax [Nonempty V] (z δ : V → ℝ) (η : ℝ) :
+    ∑ v, Real.exp (z v + η * δ v) / smSum z δ η = 1 := by
+  rw [← Finset.sum_div]
+  exact div_self (smSum_pos z δ η).ne'
+
+/-- **Квадратичная ветвь кода — доказанная мажоранта многокомпонентной CE.**
+Для сдвига логитов `δ` с `lo ≤ δ v ≤ hi`:
+`log ∑ e^{z+δ} − (z y + δ y) − (log ∑ e^{z} − z y) ≤ (∑ p v δ v − δ y) + (hi−lo)²/8`,
+где `p = softmax z`. Вторая производная по направлению равна дисперсии `δ`
+по softmax (≤ (hi−lo)²/4 по Поповицу), мост Тейлора даёт множитель 1/2. -/
+theorem softmaxCE_range_majorant [Nonempty V] (z δ : V → ℝ) (y : V) (lo hi : ℝ)
+    (hlo : ∀ v, lo ≤ δ v) (hhi : ∀ v, δ v ≤ hi) :
+    Real.log (∑ v, Real.exp (z v + δ v)) - (z y + δ y)
+        - (Real.log (∑ v, Real.exp (z v)) - z y)
+      ≤ (∑ v, δ v * Real.exp (z v)) / (∑ v, Real.exp (z v)) - δ y + (hi - lo) ^ 2 / 8 := by
+  set f : ℝ → ℝ := fun η => Real.log (smSum z δ η) - z y - η * δ y with hfdef
+  set f' : ℝ → ℝ := fun η => (∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η - δ y with hf'def
+  set f'' : ℝ → ℝ := fun η =>
+    (((∑ v, δ v * (δ v * Real.exp (z v + η * δ v))) * smSum z δ η
+      - (∑ v, δ v * Real.exp (z v + η * δ v)) *
+        (∑ v, δ v * Real.exp (z v + η * δ v))) / smSum z δ η ^ 2) with hf''def
+  have hfd : ∀ η, HasDerivAt f (f' η) η := by
+    intro η
+    have h1 : HasDerivAt (fun η => Real.log (smSum z δ η) - z y - η * δ y)
+        ((∑ v, δ v * Real.exp (z v + η * δ v)) / smSum z δ η - δ y) η := by
+      have ha := (smLog_deriv z δ η).sub (hasDerivAt_const η (z y))
+      have hb : HasDerivAt (fun η => η * δ y) (δ y) η :=
+        ((hasDerivAt_id η).mul_const (δ y)).congr_deriv (by ring)
+      exact ((ha.sub hb).congr_deriv (by ring))
+    exact h1
+  have hf'd : ∀ η, HasDerivAt f' (f'' η) η := by
+    intro η
+    simp only [hf'def, hf''def]
+    exact (smLog_deriv'' z δ η).sub_const (δ y)
+  have hcont : Continuous f := Differentiable.continuous (fun η => (hfd η).differentiableAt)
+  have hcont' : Continuous f' := Differentiable.continuous (fun η => (hf'd η).differentiableAt)
+  -- вторая производная = дисперсия δ по softmax ≤ (hi − lo)²/4
+  have hbdd : ∀ η, f'' η ≤ (hi - lo) ^ 2 / 4 := by
+    intro η
+    have hvar := smLog_second_eq_var z δ η
+    simp only [hf''def]
+    rw [← hvar]
+    apply finite_var_le_range (fun v => Real.exp (z v + η * δ v) / smSum z δ η) δ lo hi
+    · intro v
+      exact div_nonneg (le_of_lt (Real.exp_pos _)) (le_of_lt (smSum_pos z δ η))
+    · exact smSum_softmax z δ η
+    · intro v; exact ⟨hlo v, hhi v⟩
+  have hmain := second_deriv_majorant f f' f'' ((hi - lo) ^ 2 / 4) hcont hcont' hfd hf'd hbdd
+  -- значения в 0 и 1
+  have hS0 : smSum z δ 0 = ∑ v, Real.exp (z v) := by
+    unfold smSum; simp
+  have hS1 : smSum z δ 1 = ∑ v, Real.exp (z v + δ v) := by
+    unfold smSum; simp
+  have hS'0 : (∑ v, δ v * Real.exp (z v + 0 * δ v)) = ∑ v, δ v * Real.exp (z v) := by
+    simp
+  have hSpos : smSum z δ 0 ≠ 0 := by rw [hS0]; exact (Finset.sum_pos (fun _ _ => Real.exp_pos _)
+    Finset.univ_nonempty).ne'
+  have hval : f 1 - f 0 - f' 0
+      = (Real.log (∑ v, Real.exp (z v + δ v)) - (z y + δ y)
+          - (Real.log (∑ v, Real.exp (z v)) - z y)
+          - ((∑ v, δ v * Real.exp (z v)) / (∑ v, Real.exp (z v)) - δ y)) := by
+    rw [hfdef, hf'def]
+    simp only
+    rw [hS1, hS0, hS'0]
+    ring
+  rw [hval] at hmain
+  have hhalf : (hi - lo) ^ 2 / 4 / 2 = (hi - lo) ^ 2 / 8 := by ring
+  rw [hhalf] at hmain
   linarith
 
 end Hagi.Model
