@@ -383,6 +383,7 @@ import Hagi.Model.MSA2Hierarchical
 import Hagi.Model.MSA2TreeOptimal
 import Hagi.Model.NTKSpectralEntropy
 import Hagi.Model.HNetD
+import Hagi.Model.LawSpace
 import Hagi.Model.MambaSSM
 import Hagi.Model.Generative
 import Hagi.Model.Attention
