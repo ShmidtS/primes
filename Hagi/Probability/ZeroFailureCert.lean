@@ -14,6 +14,9 @@ set_option linter.style.header false
 `1 − δ`» состоятельно только при `(1 − τ)^n ≤ δ`, что гарантировано при
 `n ≥ ln(1/δ)/τ`. Для `ε = 10⁻³` и `δ = 0.05` это `n ≥ ln 20 / 10⁻³ ≈ 3000`,
 а не 3–6: пороги 3/6 не согласованы с целевой уверенностью.
+Обобщение при `k > 0` отказах (`fewFailures`, `fewFailures_le`, `sum_choose_le`,
+`few_failures_count`, `few_failures_cert`): порог становится
+`ln((k+1)·n^k/δ)/τ ≤ n − k`; это верхняя граница, не точный Clopper–Pearson.
 -/
 
 
@@ -1657,4 +1660,113 @@ theorem ceDef_uniform (V : Type*) [Fintype V] [Nonempty V] :
     ← mul_assoc, hin2, mul_neg, mul_inv_cancel₀ hc.ne', neg_mul, one_mul, neg_neg]
 
 end TrunkCacheSplit
+/-- Произведение двух степеней чисел из `[0, 1]` не превосходит `1`. -/
+theorem pow_mul_pow_le_one' {a b : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1)
+    (hb : 0 ≤ b) (hb1 : b ≤ 1) (m n : ℕ) : a ^ m * b ^ n ≤ 1 := by
+  have h1 : a ^ m ≤ 1 := by
+    have := pow_le_pow_left₀ ha ha1 m
+    simpa using this
+  have h2 : b ^ n ≤ 1 := by
+    have := pow_le_pow_left₀ hb hb1 n
+    simpa using this
+  calc a ^ m * b ^ n ≤ 1 * 1 := mul_le_mul h1 h2 (pow_nonneg hb _) zero_le_one
+    _ = 1 := one_mul _
+
+/-- Вероятность не более `k` отказов в `n` независимых испытаниях с вероятностью
+отказа `q` — хвост биномиального распределения. -/
+noncomputable def fewFailures (q : ℝ) (n k : ℕ) : ℝ :=
+  ∑ j ∈ Finset.range (k + 1), (n.choose j : ℝ) * q ^ j * (1 - q) ^ (n - j)
+
+/-- **Хвост не больше `(1 − q)^{n − k}`, умноженного на сумму биномиальных
+коэффициентов.** Каждый член `q^j(1 − q)^{n − j}` не превосходит `(1 − q)^{n − k}`
+при `j ≤ k ≤ n`: оставшиеся `k − j` степеней вместе с `q^j` не превышают 1. -/
+theorem fewFailures_le (q : ℝ) (n k : ℕ) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hk : k ≤ n) :
+    fewFailures q n k ≤ (1 - q) ^ (n - k) * ∑ j ∈ Finset.range (k + 1), (n.choose j : ℝ) := by
+  classical
+  unfold fewFailures
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun j hj => ?_
+  have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
+  have hsplit : n - j = (n - k) + (k - j) := by omega
+  rw [hsplit, pow_add]
+  have key : (n.choose j : ℝ) * (q ^ j * (1 - q) ^ (k - j)) ≤ (n.choose j : ℝ) := by
+    have hkj : q ^ j * (1 - q) ^ (k - j) ≤ 1 :=
+      pow_mul_pow_le_one' hq hq1 (sub_nonneg.mpr hq1) (sub_le_self (1 : ℝ) hq) _ _
+    calc (n.choose j : ℝ) * (q ^ j * (1 - q) ^ (k - j))
+        ≤ (n.choose j : ℝ) * 1 := mul_le_mul_of_nonneg_left hkj (Nat.cast_nonneg _)
+      _ = (n.choose j : ℝ) := mul_one _
+  calc (n.choose j : ℝ) * q ^ j * ((1 - q) ^ (n - k) * (1 - q) ^ (k - j))
+      = ((n.choose j : ℝ) * (q ^ j * (1 - q) ^ (k - j))) * (1 - q) ^ (n - k) := by ring
+    _ ≤ ((n.choose j : ℝ) * 1) * (1 - q) ^ (n - k) :=
+        mul_le_mul_of_nonneg_right (by linarith) (pow_nonneg (sub_nonneg.mpr hq1) _)
+    _ = (1 - q) ^ (n - k) * (n.choose j : ℝ) := by ring
+
+/-- **Сумма биномиальных коэффициентов не больше `(k + 1)·n^k`.** Каждый коэффициент
+не превосходит `n^j ≤ n^k`, слагаемых `k + 1`. -/
+theorem sum_choose_le (n k : ℕ) (hn1 : 1 ≤ n) :
+    ∑ j ∈ Finset.range (k + 1), (n.choose j : ℝ) ≤ ((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k := by
+  have h1 : ∀ j ∈ Finset.range (k + 1), (n.choose j : ℝ) ≤ (n : ℝ) ^ k := by
+    intro j hj
+    have hjk : j ≤ k := Nat.le_of_lt_succ (Finset.mem_range.1 hj)
+    calc ((n.choose j : ℕ) : ℝ) ≤ ((n ^ j : ℕ) : ℝ) := Nat.cast_le.2 (Nat.choose_le_pow n j)
+      _ = (n : ℝ) ^ j := Nat.cast_pow n j
+      _ ≤ (n : ℝ) ^ k := pow_le_pow_right₀ (by exact_mod_cast hn1) hjk
+  calc ∑ j ∈ Finset.range (k + 1), (n.choose j : ℝ)
+      ≤ ∑ _j ∈ Finset.range (k + 1), (n : ℝ) ^ k := Finset.sum_le_sum h1
+    _ = ((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+/-- **Правило счётчика при `k > 0`.** Если `ln((k+1)·n^k/δ)/τ ≤ n − k`, то
+` (1 − τ)^{n − k}·(k+1)·n^k ≤ δ`: при истинной вероятности отказа `q ≥ τ` увидеть
+не более `k` отказов можно с вероятностью не выше `δ`. Обобщение
+`zero_failure_count` (там `k = 0`). -/
+theorem few_failures_count (τ δ : ℝ) (n k : ℕ) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1)
+    (hδ : 0 < δ) (hk : k < n)
+    (hn : Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k / δ) / τ ≤ ((n : ℝ) - (k : ℝ))) :
+    (1 - τ) ^ (n - k) * (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k) ≤ δ := by
+  have hkn : k ≤ n := Nat.le_of_lt hk
+  have hexp : (1 - τ) ^ (n - k) ≤ Real.exp (-τ * ((n : ℝ) - (k : ℝ))) := by
+    have h := one_sub_pow_le_exp τ (n - k) hτ1
+    rw [Nat.cast_sub hkn] at h
+    exact h
+  have hn0 : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le k) hk
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hn0)
+  have hpos : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k := by
+    exact mul_pos (by exact_mod_cast (Nat.succ_pos k)) (pow_pos (by exact_mod_cast hn0) k)
+  have h1 : Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k / δ) ≤ ((n : ℝ) - (k : ℝ)) * τ :=
+    (div_le_iff₀ hτ0).mp hn
+  have hlog : Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k / δ)
+      = Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k) - Real.log δ :=
+    Real.log_div hpos.ne' hδ.ne'
+  have h2 : -τ * ((n : ℝ) - (k : ℝ)) + Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k)
+      ≤ Real.log δ := by
+    rw [hlog] at h1
+    nlinarith
+  calc (1 - τ) ^ (n - k) * (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k)
+      ≤ Real.exp (-τ * (n - k)) * (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k) :=
+        mul_le_mul_of_nonneg_right hexp hpos.le
+    _ = Real.exp (-τ * (n - k) + Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k)) := by
+        conv_lhs => rw [← Real.exp_log hpos]
+        rw [← Real.exp_add]
+    _ ≤ Real.exp (Real.log δ) := Real.exp_le_exp.mpr h2
+    _ = δ := Real.exp_log hδ
+
+/-- **Сертификат при `k > 0`.** Если истинная вероятность отказа не меньше `τ`,
+то увидеть не более `k` отказов можно с вероятностью не выше `δ` — при том же
+пороге `ln((k+1)·n^k/δ)/τ ≤ n − k`. `k` отказов не опровергают `q ≥ τ`. -/
+theorem few_failures_cert (τ δ q : ℝ) (n k : ℕ) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1)
+    (hδ : 0 < δ) (hq : τ ≤ q) (hq1 : q ≤ 1) (hk : k < n)
+    (hn : Real.log (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k / δ) / τ ≤ ((n : ℝ) - (k : ℝ))) :
+    fewFailures q n k ≤ δ := by
+  have hq0 : 0 ≤ q := hτ0.le.trans hq
+  have hkn : k ≤ n := Nat.le_of_lt hk
+  have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (Nat.pos_iff_ne_zero.mp
+    (Nat.lt_of_le_of_lt (Nat.zero_le k) hk))
+  calc fewFailures q n k
+      ≤ (1 - q) ^ (n - k) * ∑ j ∈ Finset.range (k + 1), (n.choose j : ℝ) :=
+        fewFailures_le q n k hq0 hq1 hkn
+    _ ≤ (1 - τ) ^ (n - k) * (((k + 1 : ℕ) : ℝ) * (n : ℝ) ^ k) :=
+        mul_le_mul (pow_le_pow_left₀ (sub_nonneg.mpr hq1) (by linarith) _)
+          (sum_choose_le n k hn1) (by positivity) (pow_nonneg (show (0 : ℝ) ≤ 1 - τ by linarith) _)
+    _ ≤ δ := few_failures_count τ δ n k hτ0 hτ1 hδ hk hn
+
 end Hagi.Probability
