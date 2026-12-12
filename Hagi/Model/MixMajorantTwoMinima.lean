@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Mathlib.Topology.MetricSpace.Lipschitz
 
 /-!
 # MixMajorantTwoMinima — min-мажоранта шага имеет два локальных минимума
@@ -95,5 +96,25 @@ theorem grid_value_guarantee {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : 
 theorem grid_exact_on_node {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : b ∈ s)
     (hbest : ∀ x ∈ s, g b ≤ g x) (hstar : ∀ η, g b ≤ g η) (e : ℝ) (h : g e ≤ g b) :
     ∀ η, g e ≤ g η := fun η => le_trans h (hstar η)
+
+/-- **Минимум липшицевых ветвей липшицев** (с константой `max K₁ K₂`): излом
+в точке склейки не портит оценку. Прямое следствие `LipschitzWith.min`. -/
+theorem mix_lipschitz {f h : ℝ → ℝ} {Kf Kh : NNReal} (hf : LipschitzWith Kf f)
+    (hh : LipschitzWith Kh h) : LipschitzWith (max Kf Kh) fun η => min (f η) (h η) :=
+  hf.min hh
+/-- **Оценка сетки для липшицевой мажоранты:** если `g` `K`-липшицева и точка `x`
+отстоит от `η*` не более чем на половину шага сетки `s/2` (`s ≥ 0`), то
+`g x ≤ g η* + K·s/2`: лучший узел сетки проигрывает глобальному минимуму
+не более `K·s/2`. -/
+theorem grid_lipschitz_bound {g : ℝ → ℝ} {K : NNReal} {s es x : ℝ} (hs : 0 ≤ s)
+    (hg : LipschitzWith K g) (hnear : |x - es| ≤ s / 2) :
+    g x ≤ g es + (K : ℝ) * s / 2 := by
+  have hdist : dist (g x) (g es) ≤ K * dist x es := (lipschitzWith_iff_dist_le_mul.1 hg) x es
+  rw [Real.dist_eq, Real.dist_eq] at hdist
+  have : g x - g es ≤ (K : ℝ) * (s / 2) := by
+    calc g x - g es ≤ |g x - g es| := le_abs_self _
+      _ ≤ (↑K : ℝ) * |x - es| := by exact_mod_cast hdist
+      _ ≤ (K : ℝ) * (s / 2) := mul_le_mul_of_nonneg_left hnear K.2
+  linarith
 
 end Hagi.Model.MixMajorantTwoMinima
