@@ -682,4 +682,23 @@ theorem alternating_trajectory_bound_derived [Fintype V] [Nonempty V] (T : ℕ)
   rw [Finset.sum_add_distrib] at h
   linarith
 
+/-- **Возмущение логитов с sup-нормой ≤ `b` сдвигает CE не более чем на `2b`.**
+Следствие `ce_head_lipschitz_in_logits`: если блок добавляет к логитам `h`
+с `|h i| ≤ b` для всех `i`, то CE любой метки меняется не более чем на `2b` —
+условие, при котором вето роста по старым доменам (`post − pre > tol`, `2b ≤ tol`)
+невозможно. -/
+theorem ce_shift_bounded {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z h : κ → ℝ) (b : ℝ)
+    (hb : ∀ i, |h i| ≤ b) :
+    |Hagi.Core.ceOneHot t (z + h) - Hagi.Core.ceOneHot t z| ≤ 2 * b := by
+  have hz : z + h - z = h := by funext i; simp
+  have hn : ∀ i : κ, ‖h i‖ ≤ b := by
+    intro i
+    rw [Real.norm_eq_abs]
+    exact hb i
+  have hb0 : 0 ≤ b := (norm_nonneg (h (Classical.arbitrary κ))).trans (hn (Classical.arbitrary κ))
+  have hnorm : ‖h‖ ≤ b := (pi_norm_le_iff_of_nonneg hb0).mpr hn
+  have h := ce_head_lipschitz_in_logits t (z + h) z
+  rw [hz] at h
+  exact h.trans (mul_le_mul_of_nonneg_left hnorm (by norm_num : (0:ℝ) ≤ 2))
+
 end Hagi.Training.AlternatingJoint
