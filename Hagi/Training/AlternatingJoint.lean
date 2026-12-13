@@ -740,4 +740,60 @@ theorem ce_shift_via_gain {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z z' 
     |Hagi.Core.ceOneHot t z' - Hagi.Core.ceOneHot t z| ≤ 2 * (L * d) :=
   (ce_head_lipschitz_in_logits t z' z).trans (mul_le_mul_of_nonneg_left h (by norm_num))
 
+/-- **Слагаемое разложения нормировки:** `‖(‖x‖⁻¹ − ‖y‖⁻¹)·y‖ = |‖y‖ − ‖x‖|/‖x‖`. -/
+theorem normalize_split_second {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (x y : E) (hx : x ≠ 0) (hy : y ≠ 0) :
+    ‖(‖x‖⁻¹ - ‖y‖⁻¹) • y‖ = |‖y‖ - ‖x‖| / ‖x‖ := by
+  have hxn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hyn : 0 < ‖y‖ := norm_pos_iff.2 hy
+  have e : ‖x‖⁻¹ - ‖y‖⁻¹ = (‖y‖ - ‖x‖) / (‖x‖ * ‖y‖) := by field_simp
+  rw [e, norm_smul, norm_div]
+  simp only [Real.norm_eq_abs, abs_mul, abs_of_pos hxn, abs_of_pos hyn]
+  field_simp
+/-- **Нормировка `x ↦ x/‖x‖` липшицева с константой `2/min(‖x‖,‖y‖)`:** при `x, y ≠ 0`
+`‖ ‖x‖⁻¹·x − ‖y‖⁻¹·y ‖ ≤ 2·‖x − y‖/min(‖x‖,‖y‖)`. Для RMS-нормы (`rms(x) = √d·x/‖x‖`)
+константа умножается на `√d` — так возникает фактор `√d/‖h‖` из 21zg. -/
+theorem normalize_lipschitz {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (x y : E) (hx : x ≠ 0) (hy : y ≠ 0) :
+    ‖‖x‖⁻¹ • x - ‖y‖⁻¹ • y‖ ≤ 2 * ‖x - y‖ / min ‖x‖ ‖y‖ := by
+  have hxn : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have hyn : 0 < ‖y‖ := norm_pos_iff.2 hy
+  have hmin : 0 < min ‖x‖ ‖y‖ := lt_min_iff.2 ⟨hxn, hyn⟩
+  have hsplit : ‖x‖⁻¹ • x - ‖y‖⁻¹ • y = ‖x‖⁻¹ • (x - y) + (‖x‖⁻¹ - ‖y‖⁻¹) • y := by
+    rw [smul_sub]
+    module
+  rw [hsplit]
+  have h1 : ‖‖x‖⁻¹ • (x - y)‖ = ‖x - y‖ / ‖x‖ := by
+    rw [norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hxn, mul_comm, ← div_eq_mul_inv]
+  have h2 := normalize_split_second x y hx hy
+  have hnd : |‖y‖ - ‖x‖| ≤ ‖y - x‖ := abs_norm_sub_norm_le y x
+  have hsub : ‖y - x‖ = ‖x - y‖ := norm_sub_rev y x
+  have hle1 : ‖x - y‖ / ‖x‖ ≤ ‖x - y‖ / min ‖x‖ ‖y‖ :=
+    div_le_div_of_nonneg_left (norm_nonneg _) hmin (min_le_left _ _)
+  have hle2 : |‖y‖ - ‖x‖| / ‖x‖ ≤ ‖x - y‖ / min ‖x‖ ‖y‖ := by
+    refine le_trans (div_le_div_of_nonneg_right (hnd.trans_eq hsub) hxn.le) hle1
+  calc ‖‖x‖⁻¹ • (x - y) + (‖x‖⁻¹ - ‖y‖⁻¹) • y‖ ≤ ‖‖x‖⁻¹ • (x - y)‖ + ‖(‖x‖⁻¹ - ‖y‖⁻¹) • y‖ := norm_add_le _ _
+    _ = ‖x - y‖ / ‖x‖ + |‖y‖ - ‖x‖| / ‖x‖ := by rw [h1, h2]
+    _ ≤ 2 * ‖x - y‖ / min ‖x‖ ‖y‖ := by
+      rw [← add_div]
+      rw [(div_le_div_iff₀ hxn hmin)]
+      have hA : 0 ≤ ‖x - y‖ := norm_nonneg _
+      have hB : |‖y‖ - ‖x‖| ≤ ‖x - y‖ := hnd.trans_eq hsub
+      have hm1 : ‖x‖⁻¹ ≥ 0 := by positivity
+      have hprod : (‖x - y‖ + |‖y‖ - ‖x‖|) * min ‖x‖ ‖y‖ ≤ (‖x - y‖ + |‖y‖ - ‖x‖|) * ‖x‖ :=
+        mul_le_mul_of_nonneg_left (min_le_left _ _) (add_nonneg hA (abs_nonneg _))
+      nlinarith
+
+/-- **Фактор RMS-нормы:** `rms(x) = √d·(‖x‖⁻¹·x)` меняется не больше чем на
+`2·√d·‖x − y‖/min(‖x‖,‖y‖)`. С `ce_shift_via_gain` даёт сертификат якоря для
+добавки к скрытому состоянию: `|ΔCE| ≤ 2·max‖emb_i‖·out_scale·√d·d/min‖h‖` —
+для него нужна нижняя граница `‖h‖` на входах старых доменов. -/
+theorem rms_factor {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (s : ℝ) (x y : E) (hx : x ≠ 0) (hy : y ≠ 0) :
+    ‖s • (‖x‖⁻¹ • x) - s • (‖y‖⁻¹ • y)‖ ≤ |s| * (2 * ‖x - y‖ / min ‖x‖ ‖y‖) := by
+  have h := normalize_lipschitz x y hx hy
+  rw [← smul_sub, norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left h (abs_nonneg s)
+
+
 end Hagi.Training.AlternatingJoint
