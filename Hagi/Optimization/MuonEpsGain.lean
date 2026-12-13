@@ -281,6 +281,28 @@ theorem muon_direction_gain_closed (s n ε : ℝ) (hn : 0 ≤ n) (hε : 0 < ε)
   have hs : 0 ≤ s := (le_div_iff₀ hpos).mp hu0 |>.trans' (mul_nonneg (by norm_num) hpos.le)
   muon_direction_gain s n ε 21 hn hε hu0 hu1 (rt3_chain_linear_upper _ (div_nonneg hs hpos.le) hu1)
 
+/-- **Общая форма спуска по направлению (шаг `η ≤ c/L`, не только `η = c/L`):**
+если вдоль направления выполнена лемма о спуске `f(θ − ηΔ) ≤ f(θ) − η·G·Δ + (L/2)·(ηΔ)²`
+и направление имеет усиление `c·Δ² ≤ G·Δ`, то при `0 ≤ η ≤ c/L` убывание не меньше
+`η·Δ²·(c − η·L/2)` — это форма, в которой код клипает шаг Muon по секущей. -/
+theorem precond_descent_general (f f' G Δ c L η : ℝ) (hL : 0 < L) (hη0 : 0 ≤ η)
+    (hη : η ≤ c / L) (hc : 0 ≤ c)
+    (hgain : c * Δ ^ 2 ≤ G * Δ)
+    (hdm : f' ≤ f - η * (G * Δ) + (L / 2) * (η * Δ) ^ 2) :
+    f' ≤ f - η * Δ ^ 2 * (c - η * L / 2) := by
+  have h1 : η * (c * Δ ^ 2) ≤ η * (G * Δ) := mul_le_mul_of_nonneg_left hgain hη0
+  have h2 : (L / 2) * (η * Δ) ^ 2 = η * Δ ^ 2 * (η * L / 2) := by ring
+  have hbound : η ≤ c / L := hη
+  have hLpos : 0 < L := hL
+  have key : η * L ≤ c := (le_div_iff₀ hLpos).mp hη
+  have hsq : 0 ≤ Δ ^ 2 := sq_nonneg Δ
+  have hnonneg : 0 ≤ η * Δ ^ 2 * (η * L / 2) := by positivity
+  rw [h2] at hdm
+  have h1' : η * Δ ^ 2 * (c - η * L / 2) ≤ η * (G * Δ) - η * Δ ^ 2 * (η * L / 2) := by
+    have := mul_le_mul_of_nonneg_left hgain hη0
+    nlinarith [this, sq_nonneg Δ]
+  linarith
+
 /-- **Скорость убывания Muon с ε по одному направлению**: с `c = (n+ε)/21`
 (`muon_direction_gain_closed`) и `L`-smooth `f` шаг `θ ← θ − (c/L)·Δ_i` даёт
 `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`. При `‖G‖ → 0` (`n → 0`) gain `→ ε/21`, а `Δ_i → 0`
