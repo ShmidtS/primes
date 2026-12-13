@@ -732,4 +732,12 @@ theorem ce_shift_budget {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z : κ 
       _ ≤ 2 * (ps.map Prod.snd).foldr (· + ·) 0 + 2 * p.2 := add_le_add ih' hle
       _ = 2 * (p.2 + (ps.map Prod.snd).foldr (· + ·) 0) := by ring
 
+/-- **Сдвиг CE при ограниченном сдвиге логитов через фактор усиления:** если
+`‖z' − z‖ ≤ L·d` (например, добавка `δ` к скрытому состоянию с `‖δ‖ ≤ d` проходит
+хвост сети с усилением `L`), то CE любой метки меняется не более чем на `2·L·d`. -/
+theorem ce_shift_via_gain {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z z' : κ → ℝ)
+    (L d : ℝ) (hL : 0 ≤ L) (hd : 0 ≤ d) (h : ‖z' - z‖ ≤ L * d) :
+    |Hagi.Core.ceOneHot t z' - Hagi.Core.ceOneHot t z| ≤ 2 * (L * d) :=
+  (ce_head_lipschitz_in_logits t z' z).trans (mul_le_mul_of_nonneg_left h (by norm_num))
+
 end Hagi.Training.AlternatingJoint
