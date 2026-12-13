@@ -435,4 +435,42 @@ theorem mixed_step_bounds_harm (w n₀ n₁ o₀ o₁ D : ℝ) (hw0 : 0 < w) (hw
   rw [e, le_div_iff₀ hw0]
   nlinarith
 
+
+/-- **Перенос с батча на якорную сетку.** Средний сдвиг CE по батчу старых окон
+домена равен `m_b` и не выше `h_b` (сертификат по батчу); сдвиг CE на любом окне
+`u` якорной сетки того же домена отличается от `m_b` не более чем на `ρ`
+(равномерность блока по входу). Тогда средний сдвиг по всей сетке не выше
+`h_b + ρ`. Без посылки о `ρ` перенос не следует. -/
+theorem batch_to_grid_transfer {U : Type*} [Fintype U] [Nonempty U]
+    (s : U → ℝ) (m_b h_b ρ : ℝ)
+    (hb : m_b ≤ h_b) (hρ : ∀ u, |s u - m_b| ≤ ρ) :
+    (∑ u, s u) / Fintype.card U ≤ h_b + ρ := by
+  have hcard : (0 : ℝ) < Fintype.card U := by exact_mod_cast Fintype.card_pos_iff.2 inferInstance
+  have key : (∑ u, s u) / Fintype.card U ≤ m_b + ρ := by
+    have h1 : ∀ u ∈ (univ : Finset U), s u ≤ (fun _ : U => m_b + ρ) u := fun u _ => by
+      have := (abs_le.1 (hρ u)).2; linarith
+    have h2 : (∑ u ∈ (univ : Finset U), s u)
+        ≤ ∑ u ∈ (univ : Finset U), (fun _ : U => m_b + ρ) u := Finset.sum_le_sum h1
+    have h3 : (∑ u ∈ (univ : Finset U), (fun _ : U => m_b + ρ) u)
+        = (Fintype.card U : ℝ) * (m_b + ρ) := by
+      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have h4 : (∑ u, s u) / (Fintype.card U : ℝ) ≤ m_b + ρ :=
+      (div_le_iff₀ hcard).2 (by nlinarith [h2, h3])
+    exact h4
+  linarith
+
+/-- **Смесь в прогреве + равномерность ⇒ вред по якорной сетке ограничен. -/
+theorem mixed_step_grid_harm (U : Type*) [Fintype U] [Nonempty U]
+    (w n₀ n₁ o₀ o₁ D : ℝ) (s : U → ℝ) (m_b ρ : ℝ)
+    (hw0 : 0 < w) (hw1 : w ≤ 1)
+    (hstep : D ≤ (1 - w) * (n₀ - n₁) + w * (o₀ - o₁))
+    (hb : o₁ - o₀ = m_b) (hρ : ∀ u, |s u - m_b| ≤ ρ) :
+    (∑ u, s u) / Fintype.card U
+      ≤ ((1 - w) / w) * (n₀ - n₁) - D / w + ρ := by
+  have h := mixed_step_bounds_harm w n₀ n₁ o₀ o₁ D hw0 hw1 hstep
+  have hb' : o₁ - o₀ ≤ ((1 - w) / w) * (n₀ - n₁) - D / w := h
+  have hb2 : m_b ≤ ((1 - w) / w) * (n₀ - n₁) - D / w := hb ▸ hb'
+  have hgrid := batch_to_grid_transfer s m_b _ ρ hb2 hρ
+  exact hgrid
+
 end Hagi.Learning.ContinualForgetting
