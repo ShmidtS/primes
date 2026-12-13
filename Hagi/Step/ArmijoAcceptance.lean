@@ -123,4 +123,23 @@ theorem noisy_armijo_reject (c alpha r dhat s : ℝ) (hsmall : dhat < c * alpha 
     ¬ (c * alpha * s + r ≤ dhat) := by
   linarith
 
+
+/-- **Удлинение шага с отбором по масштабу (Armijo «вверх»).** Для масштабов
+`k` парные замеры `D̂ k` дают двусторонние сертификаты убывания `D k` (шаг `k•d`):
+`D̂ k − r k ≤ D k ≤ D̂ k + r k`. Правило: взять наибольший `k`, для которого
+`σ·k·(D̂ 1 − r 1) ≤ D̂ k − r k` — сравнение с гарантированным убыванием
+сертифицированного единичного шага. Тогда выбранный шаг убывает не меньше
+`σ·k·(D 1 − 2·r 1)`: пропорционально удлинению, с потерей на удвоенный радиус
+единичного замера. Используются только сертификаты масштабов `1` и `k`;
+поправка на отбор среди нескольких `k` входит в радиусы (union bound — отдельно). -/
+theorem noisy_armijo_select (D Dhat r : ℕ → ℝ) (k : ℕ) (σ : ℝ) (hσ : 0 ≤ σ)
+    (hcert1hi : D 1 ≤ Dhat 1 + r 1)
+    (hcertk : Dhat k - r k ≤ D k)
+    (hrule : σ * k * (Dhat 1 - r 1) ≤ Dhat k - r k) :
+    σ * k * (D 1 - 2 * r 1) ≤ D k := by
+  have e : D 1 - 2 * r 1 ≤ Dhat 1 - r 1 := by linarith
+  calc σ * k * (D 1 - 2 * r 1) ≤ σ * k * (Dhat 1 - r 1) := by gcongr
+    _ ≤ Dhat k - r k := hrule
+    _ ≤ D k := hcertk
+
 end Hagi.Step
