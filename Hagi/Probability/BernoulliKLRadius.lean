@@ -712,4 +712,105 @@ theorem kl_root_exists {a b₁ c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₁ : 0 < 
   obtain ⟨b₀, hmem, hb₀⟩ := this
   exact ⟨b₀, hmem, hb₀⟩
 
+/-- **Производная KL Бернулли по первому аргументу:**
+`d/da klBern a b = ln a − ln b − ln(1−a) + ln(1−b)` на `(0,1)`; при `a ≥ b` она ≥ 0. -/
+theorem klBern_deriv_first (a b : ℝ) (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b) (hb1 : b < 1) :
+    HasDerivAt (fun x => klBern x b)
+      (Real.log a - Real.log b - Real.log (1 - a) + Real.log (1 - b)) a := by
+  have heq : ∀ᶠ x in nhds a, (fun x => klBern x b) x
+      = (fun x => x * (Real.log x - Real.log b) + (1 - x) * (Real.log (1 - x) - Real.log (1 - b))) x := by
+    filter_upwards [Ioo_mem_nhds ha ha1] with x hx
+    rw [klBern_eq_logs (Set.mem_Ioo.1 hx).1 hb (Set.mem_Ioo.1 hx).2 hb1]
+  have h1 : HasDerivAt (fun x => x * (Real.log x - Real.log b)) (Real.log a - Real.log b + 1) a := by
+    convert (hasDerivAt_id a).mul ((hasDerivAt_log (ne_of_gt ha)).sub (hasDerivAt_const a (Real.log b))) using 1
+    · funext z; simp
+    · simp [mul_inv_cancel₀ (ne_of_gt ha)]
+  have h2 : HasDerivAt (fun x => (1 - x) * (Real.log (1 - x) - Real.log (1 - b)))
+      (-(Real.log (1 - a) - Real.log (1 - b)) - 1) a := by
+    convert ((hasDerivAt_const a 1).sub (hasDerivAt_id a)).mul
+      (((hasDerivAt_log (ne_of_gt (sub_pos.2 ha1))).comp a (hasDerivAt_const a 1 |>.sub (hasDerivAt_id a))).sub
+        (hasDerivAt_const a (Real.log (1 - b)))) using 1
+    · funext z; simp [Function.comp]
+    · simp only [Pi.sub_apply, id_eq]
+      have hu : (1 - a)⁻¹ * (1 - a) = 1 := inv_mul_cancel₀ (sub_pos.2 ha1).ne'
+      have e1 : (1 - a) * ((1 - a)⁻¹ * (0 - 1) - 0) = -((1 - a) * (1 - a)⁻¹) := by ring
+      have e2 : (1 - a) * (1 - a)⁻¹ = 1 := mul_inv_cancel₀ (sub_pos.2 ha1).ne'
+      rw [e1, e2]; simp; ring
+  convert (h1.add h2).congr_of_eventuallyEq heq using 1
+  simp
+  ring
+/-- **Монотонность KL Бернулли по первому аргументу:** при `0 < b ≤ a₁ ≤ a₂ < 1`
+выполнено `klBern a₁ b ≤ klBern a₂ b`. Вместе с `kl_method_of_types` даёт пороговую
+форму: «доказано `q ≥ F`» ⇔ наблюдённая доля правее корня `a*` уравнения
+`klBern a* F = c` — один порог на `(F, c)`, без бисекции по доменам. -/
+theorem klBern_mono_first {a₁ a₂ b : ℝ} (hb : 0 < b) (hb1 : b < 1) (ha₁ : b ≤ a₁)
+    (ha₂ : a₂ < 1) (h : a₁ ≤ a₂) : klBern a₁ b ≤ klBern a₂ b := by
+  have hcont : ∀ x ∈ Set.Icc a₁ a₂, 0 < x ∧ x < 1 := by
+    intro x hx
+    exact ⟨lt_of_lt_of_le hb (le_trans ha₁ hx.1), lt_of_le_of_lt hx.2 ha₂⟩
+  have hder : ∀ x ∈ Set.Icc a₁ a₂, HasDerivAt (fun x => klBern x b)
+      (Real.log x - Real.log b - Real.log (1 - x) + Real.log (1 - b)) x := by
+    intro x hx
+    have hc := hcont x hx
+    exact klBern_deriv_first x b hc.1 hc.2 hb hb1
+  have hmono : MonotoneOn (fun x => klBern x b) (Set.Icc a₁ a₂) := by
+    apply monotoneOn_of_deriv_nonneg (convex_Icc a₁ a₂)
+    · exact fun x hx => (hder x hx).differentiableAt.continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Icc, Set.mem_Ioo] at hx
+      exact (hder x (Set.mem_Icc.2 ⟨hx.1.le, hx.2.le⟩)).differentiableAt.differentiableWithinAt
+    · intro x hx
+      rw [interior_Icc, Set.mem_Ioo] at hx
+      rw [(hder x (Set.mem_Icc.2 ⟨hx.1.le, hx.2.le⟩)).deriv]
+      have hc := hcont x (Set.mem_Icc.2 ⟨hx.1.le, hx.2.le⟩)
+      have hxb : b ≤ x := le_trans ha₁ hx.1.le
+      have h1 : 0 ≤ Real.log x - Real.log b := sub_nonneg.2 (Real.log_le_log hb hxb)
+      have h2 : 0 ≤ Real.log (1 - b) - Real.log (1 - x) :=
+        sub_nonneg.2 (Real.log_le_log (sub_pos.2 hc.2) (by linarith))
+      linarith
+  exact hmono (Set.mem_Icc.2 ⟨le_refl a₁, h⟩) (Set.mem_Icc.2 ⟨h, le_refl a₂⟩) h
+/-- **Строгая монотонность по первому аргументу:** при `0 < b < a₁ ≤ a₂ < 1`
+выполнено `klBern a₁ b < klBern a₂ b` (производная `ln(x/b) + ln((1−b)/(1−x)) > 0` при `x > b`). -/
+theorem klBern_strict_mono_first {a₁ a₂ b : ℝ} (hb : 0 < b) (hb1 : b < 1) (ha₁ : b < a₁)
+    (ha₂ : a₂ < 1) (h : a₁ < a₂) : klBern a₁ b < klBern a₂ b := by
+  have hcont : ∀ x ∈ Set.Icc a₁ a₂, 0 < x ∧ x < 1 := by
+    intro x hx
+    exact ⟨lt_of_lt_of_le hb (le_trans ha₁.le hx.1), lt_of_le_of_lt hx.2 ha₂⟩
+  have hder : ∀ x ∈ Set.Icc a₁ a₂, HasDerivAt (fun x => klBern x b)
+      (Real.log x - Real.log b - Real.log (1 - x) + Real.log (1 - b)) x := by
+    intro x hx
+    have hc := hcont x hx
+    exact klBern_deriv_first x b hc.1 hc.2 hb hb1
+  have hmono : StrictMonoOn (fun x => klBern x b) (Set.Icc a₁ a₂) := by
+    apply strictMonoOn_of_deriv_pos (convex_Icc a₁ a₂)
+    · exact fun x hx => (hder x hx).differentiableAt.continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Icc, Set.mem_Ioo] at hx
+      rw [(hder x (Set.mem_Icc.2 ⟨hx.1.le, hx.2.le⟩)).deriv]
+      have hc := hcont x (Set.mem_Icc.2 ⟨hx.1.le, hx.2.le⟩)
+      have hxb : b < x := lt_trans ha₁ hx.1
+      have h1 : 0 < Real.log x - Real.log b := sub_pos.2 (Real.log_lt_log hb hxb)
+      have h2 : 0 < Real.log (1 - b) - Real.log (1 - x) :=
+        sub_pos.2 (Real.log_lt_log (sub_pos.2 hc.2) (by linarith))
+      linarith
+  have hres := hmono (Set.mem_Icc.2 ⟨le_refl a₁, h.le⟩) (Set.mem_Icc.2 ⟨h.le, le_refl a₂⟩) h
+  exact hres
+/-- **Пороговая форма проверки доли (по наблюдённой доле):** пусть `a*` — корень
+`klBern a* F = c` с `0 < F < a* < 1`. Тогда для наблюдённой доли `â ∈ [a*, 1)`:
+`c < klBern â F ⇔ a* < â`. Вместе с `kl_method_of_types` (P(klBern(â‖F) > c) ≤ e^{−nc}
+при истинной доле `F`) это даёт правило «доказано `q ≥ F` ⇔ `â > a*`» —
+один порог `a*` на `(F, c)`, без бисекции по доменам. -/
+theorem kl_share_threshold {a F c x : ℝ} (hF : 0 < F) (hF1 : F < 1) (hroot : klBern a F = c)
+    (ha : F < a) (hx : a ≤ x) (hx1 : x < 1) : c < klBern x F ↔ a < x := by
+  constructor
+  · intro hc
+    by_contra hnot
+    have hxa : x ≤ a := le_of_not_gt hnot
+    have heq : x = a := le_antisymm hxa hx
+    rw [heq, hroot] at hc; linarith
+  · intro hlt
+    have h := klBern_strict_mono_first hF hF1 ha hx1 hlt
+    rw [hroot] at h
+    exact h
+
 end Hagi.Probability.BernoulliKLRadius
