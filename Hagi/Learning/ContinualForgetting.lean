@@ -403,4 +403,18 @@ theorem spent_le_budget_with_radius {S h r : ℕ → ℝ} {τ B : ℝ} (hS0 : S 
             convert add_le_add_right (add_le_add (le_refl B) hle1) (r k) using 1 <;> ring
     exact ⟨by rw [hstep]; linarith, hnext⟩
 
+/-- **Критерий обмена «новые против старых» (по доказанным границам).** Пусть смесь
+данных имеет долю новых `w_n ≥ 0` и долю старых `w_o ≥ 0` (`w_n + w_o = 1`), средняя CE
+на новых изменилась на `−g` (выигрыш `g`), на старых — на `+h` (вред `h`). Тогда CE смеси
+изменилась на `w_o·h − w_n·g`. Если доказаны нижняя граница выигрыша `g ≥ g_lo` и верхняя
+граница вреда `h ≤ h_hi` и `w_n·g_lo > w_o·h_hi`, то смесь улучшилась не меньше чем на
+`w_n·g_lo − w_o·h_hi > 0`. Жёсткое вето якоря (`h ≤ tol`) — частный случай при
+`w_o·h_hi ≥ w_n·g_lo`; правило заменяет его взвешенным критерием с теми же радиусами. -/
+theorem accept_tradeoff_sound (w_n w_o g h g_lo h_hi : ℝ)
+    (hwn : 0 ≤ w_n) (hwo : 0 ≤ w_o) (hg : g_lo ≤ g) (hh : h ≤ h_hi) (hpos : 0 < w_n * g_lo - w_o * h_hi) :
+    0 < w_n * g - w_o * h := by
+  have h1 : w_n * g_lo ≤ w_n * g := mul_le_mul_of_nonneg_left hg hwn
+  have h2 : w_o * h ≤ w_o * h_hi := mul_le_mul_of_nonneg_left hh hwo
+  linarith
+
 end Hagi.Learning.ContinualForgetting
