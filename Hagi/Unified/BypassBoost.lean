@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
+import Hagi.Probability.ZeroFailureCert
 
 /-!
 # BypassBoost — маржинальный буст логита точного словаря вместо константы
@@ -202,5 +203,42 @@ theorem temp_scale_excess (c s : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hs : 0 < s) :
         - (1 - c) * Real.log (1 - 1 / (1 + Real.exp (-1 * Real.log (c / (1 - c))))) := by
     rw [hp1]
   exact h1 ▸ h
+
+
+open Hagi.Prelude
+open Hagi.Probability (bern bern_pos bern_sum)
+/-- **Цена статистического запаса надёжности.** Если истинная надёжность правила `c`, а
+целевая уверенность буста `p` (например, `p` — нижняя доверительная граница надёжности
+из `hoeffding_class_tail`), то избыток ожидаемого CE над оптимумом не превосходит
+`(c − p)²/(p·(1 − p))` (χ²-граница `kl_le_chiSq`; избыток равен `KL(Bern c ‖ Bern p)`).
+Плата за сертифицированность правила: при запасе 0.05 и `p = 0.85` — не более 0.0196 нат.
+Завышать уверенность нельзя (`boost_calib_optimum`), занижать — можно с этой ценой. -/
+theorem boost_calib_under_cost (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 < p) (hp1 : p < 1)
+    :
+    (-c * Real.log p - (1 - c) * Real.log (1 - p))
+        - (-c * Real.log c - (1 - c) * Real.log (1 - c))
+      ≤ (c - p) ^ 2 / (p * (1 - p)) := by
+  have hcI : c ∈ Set.Ioo (0 : ℝ) 1 := Set.mem_Ioo.2 ⟨hc0, hc1⟩
+  have hpI : p ∈ Set.Ioo (0 : ℝ) 1 := Set.mem_Ioo.2 ⟨hp0, hp1⟩
+  have hrpos : ∀ b, 0 < bern p b := bern_pos hpI
+  have hce : ∀ x y : ℝ, ceDef (bern x) (bern y)
+      = -(x * Real.log y + (1 - x) * Real.log (1 - y)) := by
+    intro x y
+    unfold ceDef bern
+    simp only [Fintype.sum_bool, Bool.false_eq_true, ↓reduceIte]
+  have hex : (-c * Real.log p - (1 - c) * Real.log (1 - p))
+        - (-c * Real.log c - (1 - c) * Real.log (1 - c)) = klDef (bern c) (bern p) := by
+    rw [klDef_eq_ceDef_sub (bern c) (bern p) (fun b => (hrpos b).ne'), hce, hce]
+    ring
+  rw [hex]
+  refine (Hagi.Probability.kl_le_chiSq (bern c) (bern p) (bern_pos hcI) (bern_sum c)
+    hrpos (bern_sum p)).trans ?_
+  have hppos : (0 : ℝ) < p * (1 - p) := mul_pos hp0 (sub_pos.2 hp1)
+  unfold Hagi.Probability.chiSqDef bern
+  simp only [Fintype.sum_bool, Bool.false_eq_true, ↓reduceIte]
+  apply (le_div_iff₀ hppos).2
+  field_simp
+  ring_nf
+  exact le_refl _
 
 end Hagi.Unified.BypassBoost
