@@ -417,4 +417,22 @@ theorem accept_tradeoff_sound (w_n w_o g h g_lo h_hi : ℝ)
   have h2 : w_o * h ≤ w_o * h_hi := mul_le_mul_of_nonneg_left hh hwo
   linarith
 
+/-- **Смешанный шаг ограничивает вред старым:** если шаг сертифицирован на смеси целей
+`(1−w)·L_new + w·L_old` с убыванием не меньше `D` (по батчу смеси), то вред старым
+`O₁ − O₀` не превышает `((1−w)/w)·(выигрыш новых) − D/w`. При `w = 1/2` вред не больше
+выигрыша; при `w = 4/5` — не больше четверти выигрыша. Среднее по батчу: худший
+старый домен этим не ограничен — его контролирует якорный гейт. -/
+theorem mixed_step_bounds_harm (w n₀ n₁ o₀ o₁ D : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1)
+    (hstep : D ≤ (1 - w) * (n₀ - n₁) + w * (o₀ - o₁)) :
+    o₁ - o₀ ≤ ((1 - w) / w) * (n₀ - n₁) - D / w := by
+  have hw : w ≠ 0 := ne_of_gt hw0
+  have h : w * (o₁ - o₀) ≤ (1 - w) * (n₀ - n₁) - D := by linarith
+  have e1 : ((1 - w) / w) * (n₀ - n₁) * w = (1 - w) * (n₀ - n₁) := by field_simp
+  have e2 : (D / w) * w = D := by field_simp
+  have e : ((1 - w) / w) * (n₀ - n₁) - D / w = (((1 - w) * (n₀ - n₁)) - D) / w := by
+    field_simp
+    <;> ring
+  rw [e, le_div_iff₀ hw0]
+  nlinarith
+
 end Hagi.Learning.ContinualForgetting
