@@ -152,6 +152,16 @@ theorem waterfilling_feasible {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ N r
         linarith
       exact hle
 
+/-- **Нижняя граница минимакса при «температурах» доменов:** если остаточный вред домена `i`
+равен `c_i·e^{−n_i/τ_i}` (`τ_i > 0` — сколько байтов ремонта нужно данному домену, чтобы
+снять вред в `e` раз) и все остаточные вреды ≤ `r`, то `Σ τ_i·max(0, ln c_i − ln r) ≤ Σ n_i`.
+Тёплый домен (большое `τ_i`) требует больше байтов на ту же долю вреда. -/
+theorem repair_minimax_lower_tau {ι : Type*} [Fintype ι] (n c τ : ι → ℝ) (r : ℝ)
+    (hτ : ∀ i, 0 < τ i) (hr : 0 < r) (hc : ∀ i, 0 < c i) (hn : ∀ i, 0 ≤ n i)
+    (h : ∀ i, c i * Real.exp (-(n i / τ i)) ≤ r) :
+    ∑ i, τ i * max 0 (Real.log (c i) - Real.log r) ≤ ∑ i, n i :=
+  Finset.sum_le_sum (fun i _ => repair_one_domain (n i) (c i) (τ i) r (hτ i) hr (hc i) (hn i) (h i))
+
 /-- Функция бюджета с «температурами»: `g r = Σ τ_i·max(0, ln c_i − ln r)`. -/
 noncomputable def budgetFnTau {ι : Type*} [Fintype ι] (c τ : ι → ℝ) (r : ℝ) : ℝ :=
   ∑ i, τ i * max 0 (Real.log (c i) - Real.log r)
