@@ -1222,4 +1222,43 @@ theorem directional_rho_ratio (lam1 lam2 K : ℝ) (hl1 : 0 < lam1) (hK : 1 < K)
 
 end DirectionalLipschitz
 
+open scoped Matrix in
+/-- Скалярное произведение образов через ортонормированный базис: `⟨U c, U y⟩ = ⟨c, y⟩`. -/
+theorem dot_mulVec_orth {m k : Type} [Fintype m] [Fintype k] [DecidableEq k] (U : Matrix m k ℝ)
+    (hU : Matrix.transpose U * U = 1) (c y : k → ℝ) :
+    (U *ᵥ c) ⬝ᵥ (U *ᵥ y) = c ⬝ᵥ y := by
+  rw [Hagi.External.MemT.mulVec_dotProduct' U c (U *ᵥ y),
+    Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
+
+open scoped Matrix in
+/-- **Шаги вне защиты не трогают защищённое подпространство** (TO-CODE 21zy). Для
+ортонормированного базиса `U` (`UᵀU = I`) шаг `s = g − U (Uᵀ g)` (проекция `_proj_out`
+на дополнение `span U`) ортогонален каждому `u` из `span U`. Следствие для кода: сколько бы
+раз домен ни перечитывался, параметр вдоль защищённого направления не сдвинется —
+«пропущенная» закономерность внутри `span U` недостижима ни числом повторений;
+достижимая доля градиента и есть `h d = ‖s‖/‖g‖` из 21zy. -/
+theorem proj_step_orth_complement {m k : Type} [Fintype m] [Fintype k] [DecidableEq k]
+    (U : Matrix m k ℝ)
+    (hU : Matrix.transpose U * U = 1) (g : m → ℝ) (c : k → ℝ) :
+    (U *ᵥ c) ⬝ᵥ (g - U *ᵥ (Matrix.transpose U *ᵥ g)) = 0 := by
+  rw [dotProduct_sub, Hagi.External.MemT.mulVec_dotProduct' U c g,
+    dot_mulVec_orth U hU c (Matrix.transpose U *ᵥ g), sub_self]
+
+open scoped Matrix in
+/-- **Энергетическое разложение градиента** (TO-CODE 21zy):
+`‖g‖² = ‖U Uᵀ g‖² + ‖g − U Uᵀ g‖²` — доля градиента внутри защиты и доля вне неё
+в сумме дают весь градиент. -/
+theorem proj_energy_split {m k : Type} [Fintype m] [Fintype k] [DecidableEq k] (U : Matrix m k ℝ)
+    (hU : Matrix.transpose U * U = 1) (g : m → ℝ) :
+    g ⬝ᵥ g = (U *ᵥ (Matrix.transpose U *ᵥ g)) ⬝ᵥ (U *ᵥ (Matrix.transpose U *ᵥ g)) +
+      (g - U *ᵥ (Matrix.transpose U *ᵥ g)) ⬝ᵥ (g - U *ᵥ (Matrix.transpose U *ᵥ g)) := by
+  have h2 : (U *ᵥ (Matrix.transpose U *ᵥ g)) ⬝ᵥ (U *ᵥ (Matrix.transpose U *ᵥ g)) =
+      g ⬝ᵥ (U *ᵥ (Matrix.transpose U *ᵥ g)) := by
+    rw [dot_mulVec_orth U hU, dotProduct_comm g (U *ᵥ (Matrix.transpose U *ᵥ g)),
+      ← Hagi.External.MemT.mulVec_dotProduct' U (Matrix.transpose U *ᵥ g) g]
+  have h := proj_step_orth_complement U hU g (Matrix.transpose U *ᵥ g)
+  rw [dotProduct_sub, h2] at h
+  simp only [sub_dotProduct, dotProduct_sub]
+  linarith
+
 end Hagi.Optimization.MuonEpsGain
