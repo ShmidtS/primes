@@ -734,6 +734,41 @@ theorem sam_descent_nonneg (h b w ρ η : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) (
     mul_le_mul_of_nonneg_left hsafe heta
   nlinarith [key]
 
+theorem sign_sign_ne_zero (x : ℝ) (hx : x ≠ 0) : sign (sign x) = sign x := by
+  rcases sign_apply_eq_of_ne_zero x hx with h | h
+  · rw [h, Real.sign_of_neg (by norm_num : (-1:ℝ) < 0)]
+  · rw [h, Real.sign_of_pos (by norm_num : (0:ℝ) < 1)]
+theorem sign_smul_unit (s t : ℝ) (hs : s ^ 2 = 1) : sign (s * t) = s * sign t := by
+  rcases sq_eq_one_iff.1 hs with h | h
+  · rw [h]; simp
+  · rw [h]; simp only [neg_one_mul, Real.sign_neg]
+/-- **Нормированный шаг: в выпуклой точке SAM не меняет направления.** При `h ≥ 0`,
+`ρ ≥ 0`, `g ≠ 0` знак SAM-градиента совпадает со знаком градиента. Оптимизатор,
+нормирующий шаг (Muon, AdamW), в скалярном выпуклом случае делает тот же шаг с SAM
+и без него — выигрыш SAM может приходить только из отрицательной кривизны или
+из поворота направления векторной кривизной. -/
+theorem sam_sign_convex (h b w ρ : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) (hg : h * w - b ≠ 0) :
+    sign ((h * w - b) + ρ * h * sign (h * w - b)) = sign (h * w - b) := by
+  rw [sam_grad_eq h b w ρ]
+  rw [sign_smul_unit _ _ (by
+    rw [← sq_abs (sign (h * w - b)), abs_sign' _ hg]; norm_num)]
+  have hpos : 0 < |h * w - b| + ρ * h := by positivity
+  rw [Real.sign_of_pos hpos, mul_one]
+/-- **Отрицательная кривизна, достаточно большое возмущение:** при `h < 0` и
+`|g| < ρ·|h|` знак SAM-градиента противоположен знаку градиента — нормированный шаг
+по SAM уходит **против** направления наибольшего спуска первого порядка, т.е. прочь
+из окрестности седла. Это единственный режим, где SAM меняет нормированный шаг. -/
+theorem sam_sign_saddle (h b w ρ : ℝ) (hh : h < 0) (hρ : 0 ≤ ρ)
+    (hg : h * w - b ≠ 0) (hbig : |h * w - b| < ρ * |h|) :
+    sign ((h * w - b) + ρ * h * sign (h * w - b)) = -sign (h * w - b) := by
+  rw [sam_grad_eq h b w ρ, sign_smul_unit _ _ (by
+    rw [← sq_abs (sign (h * w - b)), abs_sign' _ hg]; norm_num)]
+  have habs : |h| = -h := abs_of_neg hh
+  rw [habs] at hbig
+  have hneg : |h * w - b| + ρ * h < 0 := by linarith
+  have : sign (|h * w - b| + ρ * h) = -1 := sign_of_neg hneg
+  rw [this]; ring
+
 end ScalarQuad
 
 end Hagi.Optimization.SAM
