@@ -796,4 +796,31 @@ theorem rms_factor {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   exact mul_le_mul_of_nonneg_left h (abs_nonneg s)
 
 
+
+/-- **Относительный вклад добавки в RMS-нормированный выход.** Если `b` — добавка к
+остатку `a` (например, выход памяти `y·W`), то после RMS-нормы её вклад
+`‖a+b‖⁻¹•b` не превосходит `2‖b‖/‖a‖`, пока `‖b‖ ≤ ‖a‖/2`: вклад любой ветви,
+попадающей в общий остаток перед нормой, подавляется ростом нормы остатка как
+`1/‖a‖`. -/
+theorem rms_add_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (a b : E) (ha : a ≠ 0) (hb : ‖b‖ ≤ ‖a‖ / 2) :
+    ‖(‖a + b‖⁻¹ : ℝ) • b‖ ≤ 2 * ‖b‖ / ‖a‖ := by
+  have htab : ‖a‖ / 2 ≤ ‖a + b‖ := by
+    have h1 : ‖a‖ - ‖a + b‖ ≤ ‖a - (a + b)‖ := norm_sub_norm_le a (a + b)
+    have h2 : ‖a - (a + b)‖ = ‖b‖ := by
+      simp only [show a - (a + b) = -b by abel, norm_neg]
+    rw [h2] at h1
+    have hnn : 0 ≤ ‖a + b‖ := norm_nonneg _
+    linarith
+  have hpos : (0 : ℝ) < ‖a + b‖ := lt_of_lt_of_le (by
+    have : 0 < ‖a‖ := norm_pos_iff.2 ha
+    linarith) htab
+  rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hpos)]
+  have hnn : 0 ≤ ‖b‖ := norm_nonneg _
+  have hapos : 0 < ‖a‖ := norm_pos_iff.2 ha
+  apply (inv_mul_le_iff₀ hpos).2
+  have hk : (0 : ℝ) ≤ 2 * ‖b‖ / ‖a‖ := by positivity
+  calc ‖a + b‖ * (2 * ‖b‖ / ‖a‖)
+      ≥ (‖a‖ / 2) * (2 * ‖b‖ / ‖a‖) := mul_le_mul_of_nonneg_right htab hk
+    _ = ‖b‖ := by field_simp
 end Hagi.Training.AlternatingJoint
