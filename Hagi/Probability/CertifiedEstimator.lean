@@ -668,9 +668,39 @@ theorem probable_conclusion {n : ℕ} (p : Fin n → V → ℝ)
     (fun ω hall => himp ω hall)
   exact le_trans h1 h2
 
+
+/-- **Хвост Хёффдинга для среднего по классу функций (равномерная сходимость на конечном
+классе).** Для класса `S` из `K` правил с ошибкой `err k ∈ [0, 1]` на каждом наблюдении:
+вероятность того, что у хотя бы одного правила выборочная ошибка превышает истинную
+на `ε`, не больше `K·exp(−2·N·ε²)`. Это форма для сжатых законов (TO-CODE 21zq):
+класс полиномов Жегалкина степени ≤ d на n переменных — `2^m` функций. -/
+theorem hoeffding_class_tail {V : Type} [Fintype V] [Nonempty V] {n : ℕ}
+    (p : Fin n → V → ℝ) (hp : IsProbSys p)
+    {ι : Type} (S : Finset ι) (err : ι → Fin n → V → ℝ)
+    (herr : ∀ k i v, 0 ≤ err k i v ∧ err k i v ≤ 1)
+    (hn : 0 < n) (ε : ℝ) (hε : 0 < ε) :
+    prodPq p (fun ω => ∃ k ∈ S, (n : ℝ) * ε
+        ≤ (∑ i, err k i (ω i)) - ∑ i, coordMean p (err k) i)
+      ≤ (S.card : ℝ) * Real.exp (- 2 * (n : ℝ) * ε ^ 2) := by
+  classical
+  have h1 := prodPq_union_finset p hp S
+    (fun k (ω : Fin n → V) => (n : ℝ) * ε ≤ centeredSum p (err k) ω)
+  have heq : prodPq p (fun ω => ∃ k ∈ S, (n : ℝ) * ε
+      ≤ (∑ i, err k i (ω i)) - ∑ i, coordMean p (err k) i)
+      = prodPq p (fun ω => ∃ k ∈ S, (n : ℝ) * ε ≤ centeredSum p (err k) ω) := by
+    refine prodPq_iff p _ _ fun ω => ?_
+    simp only [centeredSum]
+  rw [heq]
+  refine h1.trans ?_
+  calc (∑ k ∈ S, prodPq p (fun ω => (n : ℝ) * ε ≤ centeredSum p (err k) ω))
+      ≤ ∑ k ∈ S, Real.exp (- 2 * (n : ℝ) * ε ^ 2) :=
+        Finset.sum_le_sum fun k _ => hoeffding_mean_tail p hp (err k) (herr k) hn ε hε
+    _ = (S.card : ℝ) * Real.exp (- 2 * (n : ℝ) * ε ^ 2) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+
 end Hagi.Probability
 namespace Hagi
-export Hagi.Probability (prodDens prodE prodPq IsProbSys prodDens_nonneg sum_prod_factor prodE_one prodPq_le_one prodPq_compl prodPq_mono prodPq_union_le prodE_exp_sum markov_ge coordMean centeredSum coord_center_zero coord_mgf_bound sum_mgf_bound hoeffding_chernoff hoeffding_tail hoeffding_mean_tail hoeffding_mean_tail_low hoeffding_two_sided cert_upper cert_lower certified_premise)
+export Hagi.Probability (prodDens prodE prodPq IsProbSys prodDens_nonneg sum_prod_factor prodE_one prodPq_le_one prodPq_compl prodPq_mono prodPq_union_le prodE_exp_sum markov_ge coordMean centeredSum coord_center_zero coord_mgf_bound sum_mgf_bound hoeffding_chernoff hoeffding_tail hoeffding_mean_tail hoeffding_class_tail hoeffding_mean_tail_low hoeffding_two_sided cert_upper cert_lower certified_premise)
 end Hagi
 
 /-- Конечный union-bound: событие {∃ t < T, S t v} под-мерой q
