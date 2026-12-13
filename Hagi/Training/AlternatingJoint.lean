@@ -823,4 +823,29 @@ theorem rms_add_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   calc ‖a + b‖ * (2 * ‖b‖ / ‖a‖)
       ≥ (‖a‖ / 2) * (2 * ‖b‖ / ‖a‖) := mul_le_mul_of_nonneg_right htab hk
     _ = ‖b‖ := by field_simp
+
+universe u v
+
+/-- **Разложение нормированного выхода по источникам.** Для остатка `h = ∑ s_i`
+(внимание, память уровней 1 и 2, MLP, блоки роста) и нормированного выхода
+`u = h/‖h‖` скалярные доли `⟨u, s_i⟩/‖h‖` в сумме дают ровно 1: выход полностью
+разложен по источникам, доля может быть отрицательной (источник работает против
+выхода). По таблице норм это единственная корректная метрика «кто определяет
+нормированный выход»: отношения норм `‖s_i‖/‖h‖` такой суммы не дают. -/
+theorem rms_share_sum {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] {ι : Type v} [Fintype ι] (s : ι → E) (h : ‖∑ i, s i‖ ≠ 0) :
+    (∑ i, inner ℝ ((‖∑ j, s j‖⁻¹ : ℝ) • (∑ j, s j)) ((‖∑ j, s j‖⁻¹ : ℝ) • s i)) = 1 := by
+  have hn : (0 : ℝ) < ‖(∑ j : ι, s j)‖ := lt_of_le_of_ne (norm_nonneg _) h.symm
+  have h0 : ((∑ j : ι, s j)) ≠ 0 := norm_ne_zero_iff.1 h
+  set c : ℝ := (‖(∑ j : ι, s j)‖⁻¹ : ℝ) with hc
+  have e : (∑ i : ι, c • s i) = c • (∑ j : ι, s j) := (Finset.smul_sum).symm
+  calc (∑ i : ι, inner ℝ (c • (∑ j : ι, s j)) (c • s i))
+      = inner ℝ (c • (∑ j : ι, s j)) (∑ i : ι, c • s i) := (inner_sum Finset.univ _ _).symm
+    _ = inner ℝ (c • (∑ j : ι, s j)) (c • (∑ j : ι, s j)) := by rw [← e]
+    _ = 1 := by
+        rw [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq]
+        rw [hc]
+        have hnz : (‖(∑ j : ι, s j)‖ : ℝ) ≠ 0 := norm_ne_zero_iff.2 h0
+        field_simp
+
 end Hagi.Training.AlternatingJoint
