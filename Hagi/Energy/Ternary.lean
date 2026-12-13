@@ -448,6 +448,34 @@ theorem lsScale_gram {m : Type*} [Fintype m]
 end FunctionalLS
 
 
+/-- **Безтабличное деление на 3 (декодер 5 тритов в байте).** Для любого кода
+`c < 243` (упакованные 5 тритов) `c / 3 = c * 171 / 512`: умножение на 171 и сдвиг
+на 9 бит заменяют деление и таблицу `lut5[243]`. Верность: при `c = 3·q + r`,
+`r ≤ 2`, `q ≤ 80`: `171·c = 512·q + (q + 171·r)`, а `q + 171·r ≤ 422 < 512`. -/
+theorem div3_magic (c : ℕ) (hc : c < 243) : c * 171 / 512 = c / 3 := by
+  obtain ⟨q, r, hr, hcr⟩ : ∃ q r, r < 3 ∧ c = 3 * q + r :=
+    ⟨c / 3, c % 3, Nat.mod_lt _ (by decide), (Nat.div_add_mod c 3).symm⟩
+  have hq : q ≤ 80 := by omega
+  subst hcr
+  have hlin : q + 171 * r < 512 := by
+    have h171 : (171 : ℕ) * r ≤ 171 * 2 := Nat.mul_le_mul_left 171 (Nat.le_of_lt_succ hr)
+    omega
+  have hlo : q * 512 ≤ (3 * q + r) * 171 := by
+    have e : (3 * q + r) * 171 = 512 * q + (q + 171 * r) := by ring
+    omega
+  have hhi : (3 * q + r) * 171 < (q + 1) * 512 := by
+    have e : (3 * q + r) * 171 = 512 * q + (q + 171 * r) := by ring
+    have h512 : (q + 1) * 512 = 512 * q + 512 := by ring
+    omega
+  have h2lo : q * 3 ≤ 3 * q + r := by omega
+  have h2hi : 3 * q + r < (q + 1) * 3 := by omega
+  exact (Nat.div_eq_of_lt_le (k := q) (n := 512) (m := (3 * q + r) * 171) hlo hhi).trans
+    (Nat.div_eq_of_lt_le (k := q) (n := 3) (m := 3 * q + r) h2lo h2hi).symm
+
+/-- Младший трит кода — остаток от безтабличного деления. -/
+theorem trit0_magic (c : ℕ) (hc : c < 243) : c - 3 * (c * 171 / 512) = c % 3 := by
+  rw [div3_magic c hc]; omega
+
 end Hagi.Energy
 
 namespace Hagi
