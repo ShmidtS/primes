@@ -1597,6 +1597,40 @@ theorem router_regret_bound (K T : ℕ) (eta A Lstar : ℝ)
   linarith
 
 
+/-- **Порог окупаемости роутера** (TO-CODE 220a). Если потери в `[0, 1]`, выживание
+выполнено и лучший эксперт (в числе которых — «ствол без волокна») проигрывает стволу
+не меньше `G·T`, то при `ln K/η + η·T/2 ≤ G·T` кумулятивная потеря смеси не хуже потери
+ствола. То есть роутер окупается, когда гарантированный регрет меньше выигрыша. -/
+theorem router_profit_threshold (K T : ℕ) (eta A Lstar Ltrunk G : ℝ)
+    (hK : 0 < K) (heta : 0 < eta)
+    (hsurv : (1 : ℝ) / K * Real.exp (-eta * Lstar)
+      ≤ Real.exp (-eta * A + T * eta ^ 2 / 2))
+    (hG : Ltrunk - Lstar ≥ G * T)
+    (hrule : Real.log K / eta + eta * T / 2 ≤ G * T) :
+    A ≤ Ltrunk := by
+  have h := router_regret_bound K T eta A Lstar hK heta hsurv
+  linarith
+
+/-- **Порог окна селектора** (TO-CODE 220a): при `η = √(ln K / T)` регрет роутера
+`2·√(T·ln K)` не превосходит выигрыша `G·T` (то есть смесь не хуже ствола),
+как только `T ≥ 4·ln K / G²`. Пример: `K = 56`, `G = 0.1` — `T ≥ 1610`. -/
+theorem router_window_threshold (T K : ℕ) (G : ℝ) (hK : 0 < K) (hG : 0 < G)
+    (hT : 4 * Real.log K ≤ G ^ 2 * T) :
+    2 * Real.sqrt (T * Real.log K) ≤ G * T := by
+  have hln : 0 ≤ Real.log K := by
+    have : (1:ℝ) ≤ K := by exact_mod_cast hK
+    exact Real.log_nonneg this
+  have hT : (0:ℝ) ≤ T := by exact_mod_cast Nat.zero_le T
+  have hsq : Real.sqrt (T * Real.log K) ^ 2 = T * Real.log K := Real.sq_sqrt (mul_nonneg hT hln)
+  have hnn : 0 ≤ Real.sqrt (T * Real.log K) := Real.sqrt_nonneg _
+  have ha : 0 ≤ G * T / 2 := by positivity
+  have hle : Real.sqrt (T * Real.log K) ^ 2 ≤ (G * T / 2) ^ 2 := by
+    rw [hsq]
+    have h4 : T * Real.log K * 4 ≤ T * (G ^ 2 * T) := by nlinarith
+    have := (le_div_iff₀ (by norm_num : (0:ℝ) < 4)).2 h4
+    linarith [this]
+  nlinarith [mul_nonneg hnn ha, sq_nonneg (G * T / 2 - Real.sqrt (T * Real.log K)),
+    sq_nonneg (G * T / 2 + Real.sqrt (T * Real.log K))]
 end Hagi.Autonomy
 
 namespace Hagi.Optimization
