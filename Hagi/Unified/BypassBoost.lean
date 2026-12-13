@@ -241,4 +241,51 @@ theorem boost_calib_under_cost (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 
   ring_nf
   exact le_refl _
 
+open Hagi.Prelude in
+/-- **Ожидаемый CE события не возрастает по предсказанной вероятности ниже истинной**
+(односторонность сертификата; TO-CODE 21zq, сверка `6535492`;
+нижняя граница логарифма — `Real.one_sub_inv_le_log_of_pos`). Если `q` — сертифицированная
+нижняя граница истинной вероятности события (`q ≤ p*`), а модель даёт `p ≤ q`, то сдвиг
+предсказания с `p` до `q` не увеличивает ожидаемый CE `-p*·ln z − (1 − p*)·ln(1 − z)`.
+При `p > q` сдвиг вниз **не гарантируется**. Отсюда правило приёма сдвига:
+`q > P_model(A) + радиус`. -/
+theorem event_shift_up_safe (pstar p q : ℝ) (hp0 : 0 < pstar) (hp1 : pstar < 1)
+    (hp : 0 < p) (hpq : p ≤ q) (hq : q < 1) (hstar : q ≤ pstar) :
+    -pstar * Real.log q - (1 - pstar) * Real.log (1 - q)
+      ≤ -pstar * Real.log p - (1 - pstar) * Real.log (1 - p) := by
+  have hq0 : 0 < q := lt_of_lt_of_le hp hpq
+  have h1 : 0 < 1 - q := sub_pos_of_lt hq
+  have h2 : 0 < 1 - p := by linarith
+  have hqp : 0 < q / p := div_pos hq0 hp
+  have hratio : 0 < (1 - q) / (1 - p) := div_pos h1 h2
+  have hlog1 : 1 - (q / p)⁻¹ ≤ Real.log (q / p) := Real.one_sub_inv_le_log_of_pos hqp
+  have hlog2 :
+    1 - ((1 - q) / (1 - p))⁻¹ ≤ Real.log ((1 - q) / (1 - p)) :=
+      Real.one_sub_inv_le_log_of_pos hratio
+  have hsplit1 :
+    Real.log (q / p) = Real.log q - Real.log p := Real.log_div (ne_of_gt hq0) (ne_of_gt hp)
+  have hsplit2 : Real.log ((1 - q) / (1 - p)) = Real.log (1 - q) - Real.log (1 - p) :=
+    Real.log_div (ne_of_gt h1) (ne_of_gt h2)
+  rw [hsplit1] at hlog1
+  rw [hsplit2] at hlog2
+  have hnonneg : 0 ≤ pstar - q := sub_nonneg.mpr hstar
+  have hdiff : 0 ≤ q - p := sub_nonneg.mpr hpq
+  have hmul1 := mul_le_mul_of_nonneg_left hlog1 (le_of_lt hp0)
+  have hmul2 := mul_le_mul_of_nonneg_left hlog2 (by linarith : 0 ≤ 1 - pstar)
+  have hsum := add_le_add hmul1 hmul2
+  -- граница: p*·(1 − p/q) + (1 − p*)·(1 − (1−p)/(1−q)) = (q − p)(p* − q)/(q(1 − q)) ≥ 0
+  have hbound : pstar * (1 - (q / p)⁻¹) + (1 - pstar) * (1 - ((1 - q) / (1 - p))⁻¹)
+      = (q - p) * (pstar - q) / (q * (1 - q)) := by
+    field_simp
+    ring
+  rw [hbound] at hsum
+  have hden : 0 < q * (1 - q) := mul_pos hq0 h1
+  have hnum : 0 ≤ (q - p) * (pstar - q) := mul_nonneg hdiff hnonneg
+  have hfrac : 0 ≤ (q - p) * (pstar - q) / (q * (1 - q)) := div_nonneg hnum hden.le
+  -- hsum: 0-нижняя часть ≤ p*·(ln q − ln p) + (1−p*)·(ln(1−q) − ln(1−p)); собрать цель
+  have key : 0 ≤ pstar * (Real.log q - Real.log p)
+      + (1 - pstar) * (Real.log (1 - q) - Real.log (1 - p)) := by
+    linarith [hsum, hfrac]
+  nlinarith [key]
+
 end Hagi.Unified.BypassBoost
