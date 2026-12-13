@@ -701,4 +701,35 @@ theorem ce_shift_bounded {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z h : 
   rw [hz] at h
   exact h.trans (mul_le_mul_of_nonneg_left hnorm (by norm_num : (0:ℝ) ≤ 2))
 
+/-- **Бюджет якоря:** цепочка блоков — каждый добавляет к логитам `h` с sup-нормой ≤ `c` —
+сдвигает CE любого окна не более чем на `2·Σ c`. Вето роста по старым доменам
+(`post − pre > tol`) невозможно, пока `2·Σ c ≤ tol`, при любом числе блоков. -/
+theorem ce_shift_budget {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z : κ → ℝ)
+    (blocks : List ((κ → ℝ) × ℝ))
+    (hbound : ∀ p ∈ blocks, ∀ i, |p.1 i| ≤ p.2) :
+    Hagi.Core.ceOneHot t (z + (blocks.map Prod.fst).foldr (· + ·) 0)
+        - Hagi.Core.ceOneHot t z
+      ≤ 2 * (blocks.map Prod.snd).foldr (· + ·) 0 := by
+  induction blocks generalizing z with
+  | nil => simp
+  | cons p ps ih =>
+    have hb : ∀ i, |p.1 i| ≤ p.2 := hbound p (List.mem_cons.mpr (Or.inl rfl))
+    have hrest : ∀ q ∈ ps, ∀ i, |q.1 i| ≤ q.2 := fun q hq i => hbound q (List.mem_cons.mpr (Or.inr hq)) i
+    have hstep := ce_shift_bounded t z p.1 p.2 hb
+    have hle : Hagi.Core.ceOneHot t (z + p.1) - Hagi.Core.ceOneHot t z ≤ 2 * p.2 := by
+      have := abs_le.1 hstep; linarith
+    have ih' := ih (z + p.1) hrest
+    have hfold : ((p :: ps).map Prod.fst).foldr (· + ·) 0
+        = p.1 + (ps.map Prod.fst).foldr (· + ·) 0 := by simp
+    have hz : z + (p.1 + (ps.map Prod.fst).foldr (· + ·) 0)
+        = (z + p.1) + (ps.map Prod.fst).foldr (· + ·) 0 := by funext i; simp; ring
+    rw [hfold, hz, List.map_cons, List.foldr_cons]
+    calc Hagi.Core.ceOneHot t ((z + p.1) + (ps.map Prod.fst).foldr (· + ·) 0)
+          - Hagi.Core.ceOneHot t z
+        = (Hagi.Core.ceOneHot t ((z + p.1) + (ps.map Prod.fst).foldr (· + ·) 0)
+            - Hagi.Core.ceOneHot t (z + p.1))
+            + (Hagi.Core.ceOneHot t (z + p.1) - Hagi.Core.ceOneHot t z) := by ring
+      _ ≤ 2 * (ps.map Prod.snd).foldr (· + ·) 0 + 2 * p.2 := add_le_add ih' hle
+      _ = 2 * (p.2 + (ps.map Prod.snd).foldr (· + ·) 0) := by ring
+
 end Hagi.Training.AlternatingJoint
