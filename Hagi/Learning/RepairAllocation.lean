@@ -5,6 +5,7 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Topology.Algebra.Monoid
 
 /-!
 # Распределение бюджета ремонта забывания
@@ -12,8 +13,9 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 При экспоненциальном убывании забывания (`c_i·e^{−n_i/τ}` после `n_i` байтов
 ремонта домена `i`) минимум по минимаксу остаточного вреда даёт
 водоналивание в логарифмах, а не правило `n_i ∝ √c_i`.
-Доказана нижняя граница минимакса (`repair_minimax_lower`); замкнутая форма
-оптимального распределения и существование `r*` — внешние следствия.
+Доказана нижняя граница минимакса (`repair_minimax_lower`), существование
+порога (`budget_threshold_exists`) и выполнимость (`waterfilling_feasible`):
+водоналивание в логарифмах `n_i = τ·max(0, ln c_i − ln r*)` оптимально по минимаксу.
 -/
 
 open Finset
@@ -54,5 +56,100 @@ theorem repair_minimax_lower {ι : Type*} [Fintype ι] (n c : ι → ℝ) (τ r 
     (g := fun i => n i) (fun i _ => repair_one_domain (n i) (c i) τ r hτ hr (hc i) (hn i) (h i))
   rw [← Finset.mul_sum] at hsum
   exact hsum
+
+/-- Функция бюджета: `g r = τ·Σ max(0, ln c_i − ln r)` — сколько байтов нужно, чтобы
+довести все остаточные вреды до `r` (при остаточном вреде `c_i·e^{−n_i/τ}`). -/
+noncomputable def budgetFn {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ : ℝ) (r : ℝ) : ℝ :=
+  τ * ∑ i, max 0 (Real.log (c i) - Real.log r)
+theorem budgetFn_contOn {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ : ℝ) : ContinuousOn (budgetFn c τ) (Set.Ioi 0) := by
+  unfold budgetFn
+  refine ContinuousOn.const_mul ?_ τ
+  refine continuousOn_finsetSum _ (fun i _ => ?_)
+  exact (Continuous.max continuous_const continuous_id).comp_continuousOn
+    ((continuousOn_const).sub (Real.continuousOn_log.mono fun r hr => (Set.mem_Ioi.1 hr).ne'))
+theorem budgetFn_antitoneOn {ι : Type*} [Fintype ι] (c : ι → ℝ) (hτ : 0 ≤ τ) :
+    AntitoneOn (budgetFn c τ) (Set.Ioi 0) := by
+  intro r₁ hr₁ r₂ hr₂ h
+  unfold budgetFn
+  apply mul_le_mul_of_nonneg_left _ hτ
+  apply Finset.sum_le_sum
+  intro i _
+  exact max_le_max (le_refl 0) (sub_le_sub_left (Real.log_le_log (Set.mem_Ioi.1 hr₁) h) _)
+theorem budgetFn_eq_zero_of_ge {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ : ℝ) {r : ℝ} (hc : ∀ i, 0 < c i)
+    (hr : ∀ i, c i ≤ r) : budgetFn c τ r = 0 := by
+  unfold budgetFn
+  rw [Finset.mul_sum, Finset.sum_eq_zero]
+  intro i _
+  exact mul_eq_zero_of_right _ (max_eq_left (sub_nonpos.2 (Real.log_le_log (hc i) (hr i))))
+theorem budgetFn_ge_single {ι : Type*} [Fintype ι] (c : ι → ℝ) (hτ : 0 ≤ τ) (j : ι) (r : ℝ) :
+    τ * (Real.log (c j) - Real.log r) ≤ budgetFn c τ r := by
+  unfold budgetFn
+  rw [Finset.mul_sum]
+  refine le_trans (mul_le_mul_of_nonneg_left (le_max_right 0 (Real.log (c j) - Real.log r)) hτ) ?_
+  exact single_le_sum (f := fun i => τ * max 0 (Real.log (c i) - Real.log r))
+    (fun i _ => mul_nonneg hτ (le_max_left _ _)) (mem_univ j)
+/-- **Существование порога водоналивания:** при `c_i > 0`, `τ > 0`, `N > 0` найдётся
+`r* > 0` с `τ·Σ max(0, ln c_i − ln r*) = N` — бюджет `N` расходуется ровно. -/
+theorem budget_threshold_exists {ι : Type*} [Fintype ι] [Nonempty ι] (c : ι → ℝ) (τ N : ℝ) (hc : ∀ i, 0 < c i) (hτ : 0 < τ)
+    (hN : 0 < N) : ∃ r, 0 < r ∧ budgetFn c τ r = N := by
+  obtain ⟨m, _, hm⟩ := Finset.exists_max_image Finset.univ c Finset.univ_nonempty
+  set r₀ : ℝ := c m * Real.exp (-(N / τ)) with hr₀def
+  have hcm : 0 < c m := hc m
+  have hr₀pos : 0 < r₀ := mul_pos hcm (Real.exp_pos _)
+  have hle : r₀ ≤ c m := by
+    have hdiv : 0 < N / τ := div_pos hN hτ
+    have he : Real.exp (-(N / τ)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+    have := mul_le_mul_of_nonneg_left he hcm.le
+    nlinarith [this]
+  have hlog : Real.log (c m) - Real.log r₀ = N / τ := by
+    rw [hr₀def, Real.log_mul (ne_of_gt hcm) (Real.exp_ne_zero _), Real.log_exp]
+    ring
+  have hzero : budgetFn c τ (c m) = 0 := budgetFn_eq_zero_of_ge c τ hc (fun i => hm i (mem_univ i))
+  have hge : N ≤ budgetFn c τ r₀ := by
+    have h := budgetFn_ge_single c hτ.le m r₀
+    rw [hlog] at h
+    field_simp at h
+    exact h
+  have hlo : budgetFn c τ (c m) ≤ N := by rw [hzero]; exact hN.le
+  have hmem : N ∈ Set.Icc (budgetFn c τ (c m)) (budgetFn c τ r₀) := Set.mem_Icc.mpr ⟨hlo, hge⟩
+  have hcont : ContinuousOn (budgetFn c τ) (Set.Icc r₀ (c m)) :=
+    (budgetFn_contOn c τ).mono fun r hr => Set.mem_Ioi.mpr (lt_of_lt_of_le hr₀pos hr.1)
+  have hiv := intermediate_value_Icc' hle hcont hmem
+  simp only [Set.mem_image] at hiv
+  obtain ⟨r, hrmem, hrval⟩ := hiv
+  exact ⟨r, lt_of_lt_of_le hr₀pos hrmem.1, hrval⟩
+
+/-- Скалярная лемма водоналивания: `c·e^{−(ln c − ln r)} = r` при `c, r > 0`. -/
+theorem waterfill_residual_eq (c r : ℝ) (hc : 0 < c) (hr : 0 < r) :
+    c * Real.exp (-(Real.log c - Real.log r)) = r := by
+  have h : Real.log c - Real.log r = Real.log (c / r) := (Real.log_div (ne_of_gt hc) (ne_of_gt hr)).symm
+  have hexp : Real.exp (Real.log (c / r)) = c / r := Real.exp_log (div_pos hc hr)
+  rw [h, Real.exp_neg, hexp]
+  field_simp
+/-- **Водоналивание выполнимо:** при `c_i > 0`, `τ > 0` и пороге `r` с
+`budgetFn c τ r = N` распределение `n_i = τ·max(0, ln c_i − ln r)` тратит ровно `N`
+и оставляет каждый домен с остаточным вредом не выше `r`. Вместе с `repair_minimax_lower`
+(никакое распределение бюджета `N` не даёт всех остатков ниже `r`) это доказывает
+оптимальность водоналивания в логарифмах по минимаксу. -/
+theorem waterfilling_feasible {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ N r : ℝ)
+    (hc : ∀ i, 0 < c i) (hτ : 0 < τ) (hr : 0 < r) (hb : budgetFn c τ r = N) :
+    (∑ i, τ * max 0 (Real.log (c i) - Real.log r) = N) ∧
+    (∀ i, c i * Real.exp (-((τ * max 0 (Real.log (c i) - Real.log r)) / τ)) ≤ r) := by
+  refine ⟨?_, ?_⟩
+  · rw [← Finset.mul_sum]; exact hb
+  · intro i
+    rcases le_or_gt (Real.log r) (Real.log (c i)) with hle | hlt
+    · have hm : max 0 (Real.log (c i) - Real.log r) = Real.log (c i) - Real.log r :=
+        max_eq_right (sub_nonneg.2 hle)
+      rw [hm, mul_div_cancel_left₀ _ (ne_of_gt hτ)]
+      exact (waterfill_residual_eq (c i) r (hc i) hr).le
+    · have hm : max 0 (Real.log (c i) - Real.log r) = 0 := max_eq_left (sub_nonpos.2 hlt.le)
+      rw [hm, mul_zero, zero_div, neg_zero, Real.exp_zero, mul_one]
+      have hle : c i ≤ r := by
+        by_contra hnot
+        have hclt : r < c i := lt_of_not_ge hnot
+        have := Real.log_lt_log hr hclt
+        linarith
+      exact hle
 
 end Hagi.Learning.RepairAllocation
