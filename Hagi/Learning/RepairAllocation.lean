@@ -152,4 +152,89 @@ theorem waterfilling_feasible {ι : Type*} [Fintype ι] (c : ι → ℝ) (τ N r
         linarith
       exact hle
 
+/-- Функция бюджета с «температурами»: `g r = Σ τ_i·max(0, ln c_i − ln r)`. -/
+noncomputable def budgetFnTau {ι : Type*} [Fintype ι] (c τ : ι → ℝ) (r : ℝ) : ℝ :=
+  ∑ i, τ i * max 0 (Real.log (c i) - Real.log r)
+theorem budgetFnTau_contOn {ι : Type*} [Fintype ι] (c τ : ι → ℝ) :
+    ContinuousOn (budgetFnTau c τ) (Set.Ioi 0) := by
+  unfold budgetFnTau
+  refine continuousOn_finsetSum _ (fun i _ => ?_)
+  exact ContinuousOn.const_mul ((Continuous.max continuous_const continuous_id).comp_continuousOn
+    ((continuousOn_const).sub (Real.continuousOn_log.mono fun r hr => (Set.mem_Ioi.1 hr).ne'))) _
+theorem budgetFnTau_antitoneOn {ι : Type*} [Fintype ι] (c τ : ι → ℝ) (hτ : ∀ i, 0 ≤ τ i) :
+    AntitoneOn (budgetFnTau c τ) (Set.Ioi 0) := by
+  intro r₁ hr₁ r₂ hr₂ h
+  unfold budgetFnTau
+  apply Finset.sum_le_sum
+  intro i _
+  exact mul_le_mul_of_nonneg_left (max_le_max (le_refl 0) (sub_le_sub_left (Real.log_le_log (Set.mem_Ioi.1 hr₁) h) _)) (hτ i)
+theorem budgetFnTau_eq_zero_of_ge {ι : Type*} [Fintype ι] (c τ : ι → ℝ) {r : ℝ}
+    (hc : ∀ i, 0 < c i) (hr : ∀ i, c i ≤ r) : budgetFnTau c τ r = 0 := by
+  unfold budgetFnTau
+  rw [Finset.sum_eq_zero]
+  intro i _
+  exact mul_eq_zero_of_right _ (max_eq_left (sub_nonpos.2 (Real.log_le_log (hc i) (hr i))))
+theorem budgetFnTau_ge_single {ι : Type*} [Fintype ι] (c τ : ι → ℝ) (j : ι) (r : ℝ)
+    (hτ : ∀ i, 0 ≤ τ i) : τ j * (Real.log (c j) - Real.log r) ≤ budgetFnTau c τ r := by
+  unfold budgetFnTau
+  refine le_trans (mul_le_mul_of_nonneg_left (le_max_right 0 (Real.log (c j) - Real.log r)) (hτ j)) ?_
+  exact single_le_sum (f := fun i => τ i * max 0 (Real.log (c i) - Real.log r))
+    (fun i _ => mul_nonneg (hτ i) (le_max_left _ _)) (mem_univ j)
+/-- **Термостат существует:** при `c_i > 0`, `τ_i > 0`, `N > 0` найдётся общий порог `r* > 0`
+с `Σ τ_i·max(0, ln c_i − ln r*) = N` — «температура», при которой суммарная потребность в ремонте
+равна бюджету. -/
+theorem budget_threshold_tau_exists {ι : Type*} [Fintype ι] [Nonempty ι] (c τ : ι → ℝ) (N : ℝ)
+    (hc : ∀ i, 0 < c i) (hτ : ∀ i, 0 < τ i) (hN : 0 < N) :
+    ∃ r, 0 < r ∧ budgetFnTau c τ r = N := by
+  obtain ⟨m, _, hm⟩ := Finset.exists_max_image Finset.univ c Finset.univ_nonempty
+  set r₀ : ℝ := c m * Real.exp (-(N / τ m)) with hr₀def
+  have hcm : 0 < c m := hc m
+  have hτm : 0 < τ m := hτ m
+  have hr₀pos : 0 < r₀ := mul_pos hcm (Real.exp_pos _)
+  have hle : r₀ ≤ c m := by
+    have he : Real.exp (-(N / τ m)) ≤ 1 := Real.exp_le_one_iff.2 (by
+      have := div_pos hN hτm; linarith)
+    have := mul_le_mul_of_nonneg_left he hcm.le
+    nlinarith [this]
+  have hlog : Real.log (c m) - Real.log r₀ = N / τ m := by
+    rw [hr₀def, Real.log_mul (ne_of_gt hcm) (Real.exp_ne_zero _), Real.log_exp]
+    ring
+  have hzero : budgetFnTau c τ (c m) = 0 := budgetFnTau_eq_zero_of_ge c τ hc (fun i => hm i (mem_univ i))
+  have hge : N ≤ budgetFnTau c τ r₀ := by
+    have h := budgetFnTau_ge_single c τ m r₀ (fun i => (hτ i).le)
+    rw [hlog] at h
+    field_simp at h
+    exact h
+  have hlo : budgetFnTau c τ (c m) ≤ N := by rw [hzero]; exact hN.le
+  have hmem : N ∈ Set.Icc (budgetFnTau c τ (c m)) (budgetFnTau c τ r₀) := Set.mem_Icc.mpr ⟨hlo, hge⟩
+  have hcont : ContinuousOn (budgetFnTau c τ) (Set.Icc r₀ (c m)) :=
+    (budgetFnTau_contOn c τ).mono fun r hr => Set.mem_Ioi.mpr (lt_of_lt_of_le hr₀pos hr.1)
+  have hiv := intermediate_value_Icc' hle hcont hmem
+  simp only [Set.mem_image] at hiv
+  obtain ⟨r, hrmem, hrval⟩ := hiv
+  exact ⟨r, lt_of_lt_of_le hr₀pos hrmem.1, hrval⟩
+/-- **Термостат выполним:** при температурах `τ_i` распределение `n_i = τ_i·max(0, ln c_i − ln r)`
+тратит ровно `N` и оставляет каждому домену вред не выше `r`. С `repair_minimax_lower_tau`
+это доказывает оптимальность взвешенного водоналивания по минимаксу: тёплым доменам
+(большое `τ_i`) достаётся больше байтов на тот же логарифм вреда. -/
+theorem waterfilling_tau_feasible {ι : Type*} [Fintype ι] (c τ : ι → ℝ) (N r : ℝ)
+    (hc : ∀ i, 0 < c i) (hτ : ∀ i, 0 < τ i) (hr : 0 < r) (hb : budgetFnTau c τ r = N) :
+    (∑ i, τ i * max 0 (Real.log (c i) - Real.log r) = N) ∧
+    (∀ i, c i * Real.exp (-((τ i * max 0 (Real.log (c i) - Real.log r)) / τ i)) ≤ r) := by
+  refine ⟨hb, ?_⟩
+  intro i
+  rcases le_or_gt (Real.log r) (Real.log (c i)) with hle | hlt
+  · have hmx : max 0 (Real.log (c i) - Real.log r) = Real.log (c i) - Real.log r :=
+      max_eq_right (sub_nonneg.2 hle)
+    rw [hmx, mul_div_cancel_left₀ _ (ne_of_gt (hτ i))]
+    exact (waterfill_residual_eq (c i) r (hc i) hr).le
+  · have hmx : max 0 (Real.log (c i) - Real.log r) = 0 := max_eq_left (sub_nonpos.2 hlt.le)
+    rw [hmx, mul_zero, zero_div, neg_zero, Real.exp_zero, mul_one]
+    have hle : c i ≤ r := by
+      by_contra hnot
+      have hclt : r < c i := lt_of_not_ge hnot
+      have := Real.log_lt_log hr hclt
+      linarith
+    exact hle
+
 end Hagi.Learning.RepairAllocation
