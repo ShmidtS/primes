@@ -989,4 +989,46 @@ theorem radius_mono (sig b sig' b' n α : ℝ) (hα : 0 < α) (hα2 : α < 1)
   have hns : 0 ≤ 2 * sig * Real.log (2 / α) / n := by positivity
   have hnb : 0 ≤ 2 * b * Real.log (2 / α) / n := by positivity
   exact add_le_add (Real.sqrt_le_sqrt (by nlinarith)) h2
+/-- **Фиксированное состояние блока — одна гипотеза.** Если `s₀` выбрано по выборке,
+не зависящей от проверочной, то на проверочной выборке `s₀` — константа и применима
+граница для одного состояния с полным бюджетом `α` (без деления на число состояний `K`,
+как в `best_of_K_false_select_le`). -/
+theorem fixed_state_false_accept_le {V : Type} [Fintype V] [Nonempty V] {n : ℕ}
+    (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    {K : ℕ} (D : Fin K → V → ℝ) (s₀ : Fin K) (c : ℝ) (hc : 0 ≤ c) (sig : ℝ) (hsig : 0 < sig)
+    (hvar : ∑ v, q v * (clip c (D s₀ v) - ∑ v', q v' * clip c (D s₀ v'))^2 ≤ sig)
+    (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (g₀ : ℝ)
+    (hμ : ∑ v, q v * D s₀ v + ∑ v, q v * max 0 (|D s₀ v| - c) ≤ g₀) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ¬ ((∑ i, clip c (D s₀ (ω i))) / n - radius sig (2 * c) n α > g₀)) ≥ 1 - α :=
+  admit_false_le_clipped q hq0 hq1 (D s₀) c hc sig hsig hvar n hn α hα hα2 g₀ hμ
+
+/-- **Цена best-of-K на общей выборке:** избыток радиуса при бюджете `α/K` против
+`α` равен `√(2σ/n)·(√L_K − √L) + (2b/n)·(L_K − L)`, где `L = ln(2/α)`,
+`L_K = ln(2K/α)`. При `n = 2048`, `c = 0.1` (`b = 2c`), `K = 61`, `α = 0.05`
+линейная часть `2b·(L_K − L)/n = 0.4·4.11/2048 ≈ 0.0008` — сравнима с удвоением
+выборки, но выбор по отдельной выборке в ~20 раз дешевле. -/
+theorem radius_split_cost (sig b n α : ℝ) (K : ℝ) (hsig : 0 ≤ sig)
+    (hn : 0 < n) (hα : 0 < α) (hα2 : α < 1) (hK : 1 ≤ K) :
+    radius sig b n (α / K) - radius sig b n α
+      = Real.sqrt (2 * sig / n) * (Real.sqrt (Real.log (2 * K / α)) - Real.sqrt (Real.log (2 / α)))
+        + (2 * b / n) * (Real.log (2 * K / α) - Real.log (2 / α)) := by
+  have hLa : 0 < Real.log (2 / α) := Real.log_pos (by rw [lt_div_iff₀ hα]; linarith)
+  have hK0 : 0 < K := lt_of_lt_of_le zero_lt_one hK
+  have hLK : Real.log (2 * K / α) = Real.log (2 / α) + Real.log K := by
+    rw [show (2 * K / α : ℝ) = (2 / α) * K by field_simp]
+    exact Real.log_mul (ne_of_gt (by positivity)) (ne_of_gt hK0)
+  have hsn : 0 ≤ 2 * sig / n := by positivity
+  have hs : Real.sqrt (2 * sig * Real.log (2 * K / α) / n)
+      = Real.sqrt (2 * sig / n) * Real.sqrt (Real.log (2 * K / α)) := by
+    rw [show (2 * sig * Real.log (2 * K / α) / n : ℝ) = (2 * sig / n) * Real.log (2 * K / α) by ring,
+      Real.sqrt_mul hsn]
+  have hdiv : (2 / (α / K) : ℝ) = 2 * K / α := by field_simp
+  rw [radius, radius, hdiv, hs]
+  have hs2 : Real.sqrt (2 * sig * Real.log (2 / α) / n)
+      = Real.sqrt (2 * sig / n) * Real.sqrt (Real.log (2 / α)) := by
+    rw [show (2 * sig * Real.log (2 / α) / n : ℝ) = (2 * sig / n) * Real.log (2 / α) by ring,
+      Real.sqrt_mul hsn]
+  rw [hs2]; ring
+
 end Hagi.Probability.PairedGain
