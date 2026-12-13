@@ -670,4 +670,46 @@ theorem exact_root_error_event {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb
   rw [hroot] at this
   exact this
 
+theorem kl_root_unique {a b₀ b₁ c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ : 0 < b₀)
+    (hb₁ : 0 < b₁) (hb₀a : b₀ ≤ a) (hb₁a : b₁ ≤ a) (h0 : klBern a b₀ = c) (h1 : klBern a b₁ = c) :
+    b₀ = b₁ := by
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · have := klBern_strict_antitone ha ha1 hb₀ hb₁a h
+    rw [h0, h1] at this; linarith
+  · have := klBern_strict_antitone ha ha1 hb₁ hb₀a h
+    rw [h0, h1] at this; linarith
+/-- Непрерывность KL Бернулли по второму аргументу на `(0, 1)`. -/
+theorem klBern_cont {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
+    ContinuousOn (fun y => klBern a y) (Set.Ioo 0 1) := by
+  have hl1 : ContinuousOn (fun y => Real.log y) (Set.Ioo (0:ℝ) 1) :=
+    Real.continuousOn_log.mono fun y (hy : y ∈ Set.Ioo (0:ℝ) 1) => (ne_of_gt hy.1)
+  have hl2 : ContinuousOn (fun y => Real.log (1 - y)) (Set.Ioo (0:ℝ) 1) :=
+    Real.continuousOn_log.comp (continuousOn_const.sub continuousOn_id)
+      (fun y hy => by simpa using (sub_pos.2 hy.2).ne')
+  have h1 : ContinuousOn (fun y => a * (Real.log a - Real.log y)) (Set.Ioo 0 1) :=
+    (continuousOn_const).mul (continuousOn_const.sub hl1)
+  have h2 : ContinuousOn (fun y => (1 - a) * (Real.log (1 - a) - Real.log (1 - y))) (Set.Ioo 0 1) :=
+    (continuousOn_const).mul (continuousOn_const.sub hl2)
+  have h := h1.add h2
+  refine h.congr ?_
+  intro y hy
+  exact klBern_eq_logs ha hy.1 ha1 hy.2
+/-- **Существование корня:** при `0 < b₁ ≤ a < 1` и `0 < c < klBern a b₁` найдётся
+`b₀ ∈ [b₁, a]` с `klBern a b₀ = c`. -/
+theorem kl_root_exists {a b₁ c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₁ : 0 < b₁)
+    (hb₁a : b₁ ≤ a) (hc0 : 0 < c) (hc : c < klBern a b₁) :
+    ∃ b₀ ∈ Set.Icc b₁ a, klBern a b₀ = c := by
+  have hcont : ContinuousOn (fun y => klBern a y) (Set.Icc b₁ a) :=
+    (klBern_cont ha ha1).mono (fun y hy => ⟨lt_of_lt_of_le hb₁ hy.1, lt_of_le_of_lt hy.2 ha1⟩)
+  have hkl_self : klBern a a = 0 := by
+    unfold klBern
+    rw [div_self (ne_of_gt ha), div_self (sub_pos.2 ha1).ne']
+    simp
+  have hcmem : c ∈ Set.Icc (klBern a a) (klBern a b₁) := Set.mem_Icc.mpr ⟨by rw [hkl_self]; exact hc0.le, hc.le⟩
+  have := intermediate_value_Icc' hb₁a hcont hcmem
+  simp only [Set.mem_image] at this
+  obtain ⟨b₀, hmem, hb₀⟩ := this
+  exact ⟨b₀, hmem, hb₀⟩
+
 end Hagi.Probability.BernoulliKLRadius
