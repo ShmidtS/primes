@@ -415,4 +415,97 @@ theorem gpm_polar_kernel_poly {κ ν μ : Type} [Fintype κ] [Fintype ν] [Finty
 
 end GpmPolar
 
+section FoofKernel
+open Matrix
+
+/-- Наивный порядок «GPM → FOOF» (предобуславливатель после проекции) возвращает
+шаг в оболочку памяти. `M = [[2,1],[1,2]]`, обратный — `T` (проверено: `M·T v = v`);
+`U = e₁`, `g = e₂` (уже ⊥ `U`): `T g = (−1/3, 2/3)` — первая компонента ненулевая. -/
+theorem foof_naive_breaks_kernel :
+    (∀ v : Fin 2 → ℝ, (![![2, 1], ![1, 2]] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ
+        (![(2 * v 0 - v 1) / 3, (-v 0 + 2 * v 1) / 3] : Fin 2 → ℝ) = v) ∧
+    (projOut (fun _ : Fin 1 => (![1, 0] : Fin 2 → ℝ)) (![0, 1] : Fin 2 → ℝ) = ![0, 1]) ∧
+    ((![(2 * (0:ℝ) - 1) / 3, (-(0:ℝ) + 2 * 1) / 3] : Fin 2 → ℝ) 0 = -(1/3)) := by
+  refine ⟨fun v => ?_, by unfold projOut dot; simp, by norm_num⟩
+  funext i
+  fin_cases i
+  · simp [Matrix.mulVec, Fin.sum_univ_two]; ring
+  · simp [Matrix.mulVec, Fin.sum_univ_two]; ring
+
+/-- Сэндвич «GPM → FOOF → GPM»: внешняя проекция возвращает шаг в `⊥ U`
+при любом `M` (`projOut_orth`). -/
+theorem foof_sandwich_keeps_kernel (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (M : Matrix (Fin n) (Fin n) ℝ) (g : Fin n → ℝ) (j : Fin k) :
+    dot (U j) (projOut U (M *ᵥ projOut U g)) = 0 :=
+  (dot_comm _ _).trans (projOut_orth U hU j _)
+
+/-- Скалярное произведение с матричным произведением переставляется с транспонированием. -/
+theorem dot_zero (a : Fin n → ℝ) : dot a 0 = 0 := by simp [dot]
+
+theorem dot_zero_left (a : Fin n → ℝ) : dot 0 a = 0 := by simp [dot]
+
+theorem dot_mulVec {m : ℕ} (X : Matrix (Fin n) (Fin m) ℝ) (a : Fin n → ℝ) (b : Fin m → ℝ) :
+    dot a (X *ᵥ b) = dot (Xᵀ *ᵥ a) b := by
+  unfold dot
+  simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, Matrix.transpose_apply]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- **FOOF сохраняет память без внешней проекции тогда и только тогда, когда
+предобуславливатель `M` коммутирует с проектором** (здесь — в операторной форме:
+`M` переводит `⊥ U` в `⊥ U` и обратно). Наивный порядок «GPM → FOOF» из
+`foof_naive_breaks_kernel` нарушает обе посылки. -/
+theorem foof_commute_keeps_kernel (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (M : Matrix (Fin n) (Fin n) ℝ) (g : Fin n → ℝ)
+    (hbwd : ∀ x : Fin n → ℝ, (∀ j, dot (U j) (M *ᵥ x) = 0) → ∀ j, dot (U j) x = 0)
+    (hinv : ∀ v : Fin n → ℝ, M *ᵥ (M⁻¹ *ᵥ v) = v) (j : Fin k) :
+    dot (U j) (M⁻¹ *ᵥ projOut U g) = 0 :=
+  hbwd _ (by rw [hinv]; exact fun j' => (dot_comm _ _).trans (projOut_orth U hU j' g)) j
+
+/-- **Регрессионная ковариация `M = X·Xᵀ + λ·I` коммутирует с проектором, если
+столбцы `X` ортогональны памяти** (`Xᵀ·uⱼ = 0`) и `λ ≠ 0`: входы стража не входят
+в ковариацию — тогда «GPM → FOOF» в одном порядке сохраняет `⊥ U` сам. -/
+theorem regCov_commute (U : Fin k → (Fin n → ℝ)) (T : ℕ) (X : Matrix (Fin n) (Fin T) ℝ)
+    (lam : ℝ) (hlam : lam ≠ 0) (hX : ∀ j, Xᵀ *ᵥ (U j) = 0) :
+    (∀ y : Fin n → ℝ, (∀ j, dot (U j) y = 0) →
+      ∀ j, dot (U j) ((X * Xᵀ + lam • 1) *ᵥ y) = 0) ∧
+    (∀ x : Fin n → ℝ, (∀ j, dot (U j) ((X * Xᵀ + lam • 1) *ᵥ x) = 0) →
+      ∀ j, dot (U j) x = 0) := by
+  have hkey : ∀ (b : Fin n → ℝ) (j : Fin k),
+      dot (U j) ((X * Xᵀ + lam • 1) *ᵥ b) = lam * dot (U j) b := by
+    intro b j
+    have h1 : (X * Xᵀ + lam • 1) *ᵥ b = (X * Xᵀ) *ᵥ b + lam • b := by
+      rw [Matrix.add_mulVec]
+      funext i
+      simp [Matrix.mulVec, dotProduct, Matrix.smul_apply, Matrix.one_apply, mul_comm]
+    have e1 : dot (U j) ((X * Xᵀ) *ᵥ b) = dot ((X * Xᵀ)ᵀ *ᵥ (U j)) b := dot_mulVec _ _ _
+    rw [Matrix.transpose_mul] at e1
+    simp only [Matrix.transpose_transpose] at e1
+    rw [← Matrix.mulVec_mulVec] at e1
+    rw [← Matrix.mulVec_mulVec, hX j, Matrix.mulVec_zero, dot_zero_left] at e1
+    have hd : dot (U j) (lam • b) = lam * dot (U j) b := by
+      unfold dot
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      simp [smul_eq_mul]
+      ring
+    rw [Matrix.mulVec_mulVec] at e1
+    rw [h1, dot_add_right, e1, hd]
+    ring
+  refine ⟨fun y hy j => ?_, fun x hx j => ?_⟩
+  · rw [hkey y j, hy j, mul_zero]
+  · have := hkey x j
+    rw [hx j] at this
+    have : dot (U j) x = 0 := by
+      have h0 : lam * dot (U j) x = 0 := by linarith [this]
+      exact (mul_eq_zero.mp h0).resolve_left hlam
+    exact this
+
+end FoofKernel
 end Hagi.Step.GPM

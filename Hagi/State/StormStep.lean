@@ -349,4 +349,78 @@ theorem storm_step_recursive_dir {n a e q r c k : ℕ}
   have hdd : 0 ≤ (L / 2) * γ ^ 2 * dotP d d := by positivity
   nlinarith
 
+/-- Рекурсивный момент как последовательность: `m (t+1) = g (t+1) + (1−β)(m t − g t)`. -/
+def recursiveMomentum (g : ℕ → Fin n → ℝ) (β : ℝ) (m₀ : Fin n → ℝ) : ℕ → Fin n → ℝ
+  | 0 => m₀
+  | t + 1 => g (t + 1) + (1 - β) • (recursiveMomentum g β m₀ t - g t)
+
+/-- **Зазор рекурсивного момента затухает геометрически независимо от шума:**
+`m t − g t = (1−β)^t • (m₀ − g 0)`. Поправка STORM живёт только за счёт начального
+несовпадения `m₀ ≠ g 0` (обычно `m₀ = 0`). -/
+theorem recursive_gap_decay (n : ℕ) (g : ℕ → Fin n → ℝ) (β : ℝ) (m₀ : Fin n → ℝ) :
+    ∀ t, recursiveMomentum g β m₀ t - g t = ((1 - β) ^ t) • (m₀ - g 0) := by
+  intro t
+  induction t with
+  | zero => simp [recursiveMomentum]
+  | succ t ih =>
+    rw [recursiveMomentum, ih]
+    funext i
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, pow_succ]
+    ring
+
+/-- **Детерминированное вырождение (баг `delta_mg_f16 ≡ 0` в `hagi.c`).** Если буфер
+стартует из текущего градиента (`m₀ = g 0`), то при ЛЮБОМ потоке градиентов —
+в том числе стохастическом — `m t = g t` для всех `t`: рекурсивная поправка
+`(1−β)(m − g)` тождественно равна нулю, и шаг вырождается в безынерционный
+градиентный спуск. Инициализация `m₀ = g 0` и «мёртвый буфер» — одно и то же. -/
+theorem recursive_det_degenerate (n : ℕ) (g : ℕ → Fin n → ℝ) (β : ℝ) :
+    ∀ t, recursiveMomentum g β (g 0) t = g t := by
+  intro t
+  have h := recursive_gap_decay n g β (g 0) t
+  simp only [sub_self, smul_zero, sub_eq_zero] at h
+  exact h
+
+/-- Обратное: ненулевой зазор означает ненулевой старт. Если `m t ≠ g t` для
+какого-то `t`, то `m₀ ≠ g 0`. -/
+theorem recursive_gap_ne_zero_imp_init (n : ℕ) (g : ℕ → Fin n → ℝ) (β : ℝ) (m₀ : Fin n → ℝ)
+    (t : ℕ) (hne : recursiveMomentum g β m₀ t ≠ g t) : m₀ ≠ g 0 := by
+  intro h0
+  subst h0
+  exact hne (recursive_det_degenerate n g β t)
+
+/-- **Nesterov-антикогерентный шаг (векторно, `optimal_lm.py:338–343`).** Буфер
+сбрасывается в `g`, если `μ·⟨buf, g⟩ < −‖g‖²`; иначе `v = g + μ·buf`. -/
+noncomputable def nesterovDir (g buf : Fin n → ℝ) (μ : ℝ) : Fin n → ℝ :=
+  if μ * dotP buf g < -(dotP g g) then g else g + μ • buf
+
+/-- Тяга антикогерентного направления неотрицательна в обеих ветвях: после сброса
+она равна `‖g‖²`, без сброса `‖g‖² + μ·⟨buf, g⟩ ≥ 0` по условию несброса
+(векторная форма `momentum_gain_nonneg`). -/
+theorem dotP_g_nesterovDir_nonneg (g buf : Fin n → ℝ) (μ : ℝ) :
+    0 ≤ dotP g (nesterovDir g buf μ) := by
+  unfold nesterovDir
+  by_cases hc : μ * dotP buf g < -(dotP g g)
+  · rw [if_pos hc]; exact dotP_nonneg g
+  · rw [if_neg hc]
+    have hle : (-(dotP g g)) ≤ μ * dotP buf g := le_of_not_gt hc
+    have e : dotP g (g + μ • buf) = dotP g g + μ * dotP buf g := by
+      rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
+    rw [e]; linarith
+
+/-- После сброса тяга равна `‖g‖²` — равномерная граница (порог `κ = 1`). -/
+theorem dotP_g_nesterovDir_of_reset (g buf : Fin n → ℝ) (μ : ℝ)
+    (hc : μ * dotP buf g < -(dotP g g)) : dotP g (nesterovDir g buf μ) = dotP g g := by
+  unfold nesterovDir
+  rw [if_pos hc]
+
+/-- При строгой когерентности тяга строго больше `‖g‖²` (если `μ·⟨buf,g⟩ > 0`). -/
+theorem dotP_g_nesterovDir_pos_of_coherent (g buf : Fin n → ℝ) (μ : ℝ)
+    (hcoh : 0 < μ * dotP buf g) : dotP g g < dotP g (nesterovDir g buf μ) := by
+  have hgg : 0 ≤ dotP g g := dotP_nonneg g
+  unfold nesterovDir
+  rw [if_neg (by linarith [dotP_nonneg g])]
+  have e : dotP g (g + μ • buf) = dotP g g + μ * dotP buf g := by
+    rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
+  rw [e]; linarith
+
 end Hagi.State.StormStep
