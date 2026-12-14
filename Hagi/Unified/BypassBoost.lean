@@ -332,4 +332,60 @@ theorem event_logop_between_safe (pstar p q z : ℝ) (hp0 : 0 < pstar) (hp1 : ps
     have h := event_shift_down_safe pstar q z hp0 hp1 hz hzq hq1 hzge
     exact h.trans (le_max_right _ _)
 
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- **Контракт символьного роутера (A4 отчёта `hagi.c` v2).** Модель предсказывает через
+символьного эксперта (ANF, модулярный характер, SINDy-ОДУ, закон сохранения) на
+покрытии `S` и через нейро-остаток вне его; ожидаемая потеря — точная сумма. -/
+noncomputable def routedLoss (p : X → ℝ) (S : Finset X) (lE lN : X → ℝ) : ℝ :=
+  ∑ x ∈ S, p x * lE x + ∑ x ∉ S, p x * lN x
+
+/-- **Разложение маршрутизированной потери по покрытию.** Если на покрытии
+`ℓE ≤ cE := (1−ε)·c_hit + ε·c_miss` (точность эксперта `1−ε`: попадание стоит
+`c_hit`, промах — `c_miss`), вне покрытия `ℓN ≤ c_N`, то
+`E[ℓ] ≤ cov·cE + (1 − cov)·c_N`, где `cov = p(S)` — доля контекстов, отданных
+эксперту. -/
+theorem routedLoss_bound (p : X → ℝ) (S : Finset X) (lE lN : X → ℝ)
+    (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1)
+    (cE cN : ℝ) (hE : ∀ x ∈ S, lE x ≤ cE) (hN : ∀ x ∉ S, lN x ≤ cN) :
+    routedLoss p S lE lN ≤ (∑ x ∈ S, p x) * cE + (1 - ∑ x ∈ S, p x) * cN := by
+  unfold routedLoss
+  have hS : (∑ x ∈ S, p x * lE x) ≤ (∑ x ∈ S, p x) * cE := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun x hx => mul_le_mul_of_nonneg_left (hE x hx) (hp0 x)
+  have hNS : (∑ x ∉ S, p x * lN x) ≤ (∑ x ∉ S, p x) * cN := by
+    rw [Finset.sum_mul]
+    exact Finset.sum_le_sum fun x hx => mul_le_mul_of_nonneg_left (hN x (Finset.mem_compl.mp hx)) (hp0 x)
+  have h1 : ∑ x ∉ S, p x = 1 - ∑ x ∈ S, p x := by
+    have h := Finset.sum_add_sum_compl S p
+    rw [hp1] at h
+    linarith
+  rw [h1] at hNS
+  have hcov : 0 ≤ ∑ x ∈ S, p x := Finset.sum_nonneg fun x _ => hp0 x
+  nlinarith [hS, hNS, hcov]
+
+/-- **Условие выгоды роутера.** Маршрутизация не хуже нейро-остатка на всей книге
+(`E[ℓ] ≤ c_N`) всегда, когда `cov ∈ [0, 1]`; строгий выигрыш — `cov·(c_N − cE)`:
+роутер полезен тогда и только тогда, когда эксперт на покрытии дешевле остатка
+(`cE < c_N`) и покрытие непусто (`cov > 0`). Порог переключения: `cov·(c_N − cE)`
+против цены проверки cgate за контекст. -/
+theorem routedLoss_gain (cov cE cN : ℝ) (hcov0 : 0 ≤ cov)
+    (hgt : cE ≤ cN) : cov * cE + (1 - cov) * cN ≤ cN := by
+  nlinarith [mul_nonneg hcov0 (sub_nonneg.mpr hgt)]
+
+theorem routedLoss_gain_eq (cov cE cN : ℝ) :
+    cN - (cov * cE + (1 - cov) * cN) = cov * (cN - cE) := by ring
+
+/-- **Порог переключения с ценой гейта:** роутер выгоден, если выигрыш на покрытии
+`cov·(c_N − cE)` больше цены проверки cgate за контекст. -/
+theorem router_switch_iff (cov cE cN cgate : ℝ) (hcov : 0 < cov) :
+    cgate ≤ cov * (cN - cE) ↔ cgate / cov + cE ≤ cN := by
+  have key := (div_le_iff₀ hcov : cgate / cov ≤ cN - cE ↔ cgate ≤ (cN - cE) * cov)
+  rw [mul_comm] at key
+  constructor
+  · intro h; linarith [key.2 h]
+  · intro h; exact key.1 (by linarith)
+
+
+
 end Hagi.Unified.BypassBoost
