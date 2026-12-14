@@ -288,4 +288,48 @@ theorem event_shift_up_safe (pstar p q : ℝ) (hp0 : 0 < pstar) (hp1 : pstar < 1
     linarith [hsum, hfrac]
   nlinarith [key]
 
+open Hagi.Prelude in
+/-- **Зеркальная односторонность**: если `q` — сертифицированная *верхняя* граница истинной
+вероятности (`p* ≤ q`), а модель даёт `p ≥ q`, то сдвиг вниз с `p` до `q` не увеличивает
+ожидаемый CE. (Симметрия `event_shift_up_safe`: событие заменяется дополнением.) -/
+theorem event_shift_down_safe (pstar p q : ℝ) (hp0 : 0 < pstar) (hp1 : pstar < 1)
+    (hq : 0 < q) (hpq : q ≤ p) (hp : p < 1) (hstar : pstar ≤ q) :
+    -pstar * Real.log q - (1 - pstar) * Real.log (1 - q)
+      ≤ -pstar * Real.log p - (1 - pstar) * Real.log (1 - p) := by
+  have h1 : 0 < 1 - pstar := by linarith
+  have h2 : 1 - pstar < 1 := by linarith
+  have h3 : 0 < 1 - p := by linarith
+  have h4 : 1 - q < 1 := by linarith
+  have h := event_shift_up_safe (1 - pstar) (1 - p) (1 - q) h1 h2 h3 (by linarith) h4 (by linarith)
+  have e : ∀ z : ℝ, -(1 - pstar) * Real.log (1 - z) - (1 - (1 - pstar)) * Real.log (1 - (1 - z))
+      = -pstar * Real.log z - (1 - pstar) * Real.log (1 - z) := by
+    intro z
+    have hn : 1 - (1 - z) = z := by ring
+    have hz : Real.log (1 - (1 - z)) = Real.log z := by rw [hn]
+    rw [hz]
+    ring
+  rw [e q, e p] at h
+  exact h
+
+
+open Hagi.Prelude in
+/-- **Любая точка между двумя предсказаниями не хуже худшего из них** (логарифмический пул
+Log-OP / Product of Experts, Genest 1984 — единственный пул с внешней байесовностью;
+TO-CODE 21zq: два источника — модель `p` и сертифицированный закон `q`). Для `z` между `p`
+и `q`: `CE(z) ≤ max (CE p) (CE q)`. С односторонностью: если `q ≤ p*` и `p ≤ q`, то `z`
+между ними не хуже модели (`event_shift_up_safe`). -/
+theorem event_logop_between_safe (pstar p q z : ℝ) (hp0 : 0 < pstar) (hp1 : pstar < 1)
+    (hp : 0 < p) (hq1 : q < 1) (hz : 0 < z) (hz1 : z < 1)
+    (hpz : p ≤ z) (hzq : z ≤ q) :
+    (-pstar * Real.log z - (1 - pstar) * Real.log (1 - z))
+      ≤ max (-pstar * Real.log p - (1 - pstar) * Real.log (1 - p))
+          (-pstar * Real.log q - (1 - pstar) * Real.log (1 - q)) := by
+  rcases le_total z pstar with hzle | hzge
+  · -- z ≤ p*: CE(z) ≤ CE(p) (сдвиг вверх от p до z безопасен)
+    have h := event_shift_up_safe pstar p z hp0 hp1 hp hpz hz1 hzle
+    exact h.trans (le_max_left _ _)
+  · -- z ≥ p*: тогда q ≥ z ≥ p*, CE(z) ≤ CE(q) (сдвиг вниз от q до z безопасен)
+    have h := event_shift_down_safe pstar q z hp0 hp1 hz hzq hq1 hzge
+    exact h.trans (le_max_right _ _)
+
 end Hagi.Unified.BypassBoost
