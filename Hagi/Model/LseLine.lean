@@ -17,9 +17,11 @@ import Hagi.Core.Ambig
 * `hasDerivAt_lse_line_second` — **вторая производная** lse как отношение
   `(S''·S − S'·S')/S²` (равна дисперсии `b` под softmax-весами).
 
-* `lseM` — моменты `Sₖ = Σ b^k·e^{a+tb}`; `hasDerivAt_lseM` — `Sₖ' = S_{k+1}`.
+* `lseM` — моменты `Sₖ = Σ b^k·e^{a+tb}`; `hasDerivAt_lseM` — `Sₖ' = S_{k+1}`;
+* `hasDerivAt_lse_line_third` — **третья производная** lse: `(N'S₀² − N·2S₀S₁)/S₀⁴`.
 
-Открыто: третья производная (для посылки `|φ'''| ≤ M·φ''` ядра).
+Все три производные линии есть; открыт экземпляр ядра (сведение `lseG2`/`lseG3`
+к дисперсии и третьему моменту под softmax-весами и посылка `|φ'''| ≤ M·φ''`).
 -/
 
 set_option relaxedAutoImplicit false
@@ -86,5 +88,32 @@ theorem hasDerivAt_lseM {a b : V → ℝ} (k : ℕ) (t : ℝ) :
     apply Finset.sum_congr rfl
     intro v _
     rw [pow_succ]
+
+/-- `N = S₂S₀ − S₁²` — числитель второй производной. -/
+noncomputable def lseN (a b : V → ℝ) (t : ℝ) : ℝ :=
+  lseM a b 2 t * lseM a b 0 t - lseM a b 1 t * lseM a b 1 t
+
+/-- `N' = S₃S₀ − S₁S₂`. -/
+noncomputable def lseN' (a b : V → ℝ) (t : ℝ) : ℝ :=
+  lseM a b 3 t * lseM a b 0 t - lseM a b 1 t * lseM a b 2 t
+
+/-- **Третья производная lse вдоль прямой** в терминах `lseM`: `(N'·S₀² − N·2S₀S₁)/S₀⁴`. -/
+theorem hasDerivAt_lse_line_third {a b : V → ℝ} (t : ℝ) (hpos : 0 < lseM a b 0 t) :
+    HasDerivAt (fun x => lseN a b x / lseM a b 0 x ^ 2)
+      ((lseN' a b t * lseM a b 0 t ^ 2
+        - lseN a b t * (2 * lseM a b 0 t * lseM a b 1 t)) / lseM a b 0 t ^ 4) t := by
+  have hS0 := hasDerivAt_lseM (a := a) (b := b) 0 t
+  have hS1 := hasDerivAt_lseM (a := a) (b := b) 1 t
+  have hS2 := hasDerivAt_lseM (a := a) (b := b) 2 t
+  have hS3 := hasDerivAt_lseM (a := a) (b := b) 3 t
+  have hN : HasDerivAt (lseN a b) (lseN' a b t) t := by
+    unfold lseN lseN'
+    convert (hS2.mul hS0).sub (hS1.mul hS1) using 1 <;> ring
+  have hD : HasDerivAt (fun x => lseM a b 0 x ^ 2)
+      (2 * lseM a b 0 t * lseM a b 1 t) t := by
+    have h := (hS0.pow 2)
+    convert h using 1 <;> ring
+  have := hN.div hD (pow_ne_zero 2 (ne_of_gt hpos))
+  convert this using 1 <;> ring
 
 end Hagi.Model.LseLine
