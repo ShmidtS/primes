@@ -205,4 +205,40 @@ theorem softmax2_second_ne_half (x : ℝ) (hx : x ≠ 0) :
   rw [← Real.log_exp x, e]
   norm_num
 
+/-- **Антиномическая пара новых нейронов сохраняет функцию точно (аудит HAGI-L1, узел 1).**
+Два новых нейрона с одинаковыми входными строками и противоположными выходными
+столбцами дают вклад `w·φ(z) − w·φ(z) = 0`. В отличие от нулевой инициализации
+(`newOut_zero_identity`), выходные веса пары **ненулевые**, поэтому градиент по общим
+входным весам `2w·φ'(z)·x` не обращается в нуль — нет седла второго порядка. -/
+theorem new_pair_identity {ι o : Type} [Fintype ι] [Fintype o] {d0 : ℕ} (Win : Fin (d0 + 2) → ι → ℝ) (Wout : o → Fin (d0 + 2) → ℝ)
+    (φ : ℝ → ℝ) (x : ι → ℝ) (v : o)
+    (hin : Win (Fin.natAdd d0 0) = Win (Fin.natAdd d0 1))
+    (hout : Wout v (Fin.natAdd d0 1) = -Wout v (Fin.natAdd d0 0)) :
+    mlpOut Win Wout φ x v = mlpOld Win Wout φ x v := by
+  rw [mlp_split]
+  have h0 : (0 : Fin 2) = 0 := rfl
+  have h1 : (1 : Fin 2) = 1 := rfl
+  rw [Fin.sum_univ_two]
+  rw [hin, hout]
+  ring
+
+/-- **Нулевая инициализация нового нейрона — мёртвый градиент по входным весам.**
+Если выходной столбец нового нейрона нулевой (`Wout v j = 0`), выход **не зависит** от
+входной строки этого нейрона: для любых `Win j`, `Win' j` значения совпадают. Значит
+градиент по `Win j` тождественно нулевой, пока `Wout v j = 0`: нулевая инициализация
+ставит новый нейрон в состояние, из которого входные веса не обучаются, — седло второго
+порядка на задачах без линейной компоненты. -/
+theorem new_out_zero_kills_input_grad {ι o : Type} [Fintype ι] [Fintype o] {d0 k : ℕ} (Win : Fin (d0 + k) → ι → ℝ)
+    (Wout : o → Fin (d0 + k) → ℝ) (φ : ℝ → ℝ) (x : ι → ℝ) (v : o) (j : Fin k)
+    (hout : Wout v (Fin.natAdd d0 j) = 0) (row : ι → ℝ) :
+    mlpOut (fun jj => if jj = Fin.natAdd d0 j then row else Win jj) Wout φ x v
+      = mlpOut Win Wout φ x v := by
+  unfold mlpOut
+  apply Finset.sum_congr rfl
+  intro jj _
+  by_cases hjj : jj = Fin.natAdd d0 j
+  · subst hjj
+    simp [hout]
+  · simp [hjj]
+
 end Hagi.Training.NewNeuronInit
