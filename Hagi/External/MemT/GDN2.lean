@@ -444,4 +444,32 @@ theorem gdn2_reset_bound (U : Matrix k d ℝ) (D : Matrix d d ℝ)
   rw [h0, mul_zero, zero_add] at h
   simpa [gdn2Iter] using h
 
+/-- **Порог лаговой доминантности (аудит HAGI-L1, узел 3).** В линейной рекуррентности
+памяти `s_t = α·s_{t−1} + (1−α)·x_t` вклад лага-1 равен `α(1−α)`, суммарный вклад всех
+лагов `t ≥ 2` равен `Σ_{t≥2} α^t(1−α) = α²`. Лаг-1 доминирует над всей суммой остальных
+лагов тогда и только тогда, когда `0 < α < 1/2`. При `α = 0.8` хвост `0.64` глушит лаг-1
+`0.16`; при `α = 0.45` — `0.2475 > 0.2025`. -/
+theorem lag1_dominates_iff_lt_half {α : ℝ} (h0 : 0 < α) (h1 : α < 1) :
+    α ^ 2 < α * (1 - α) ↔ α < 1 / 2 := by
+  constructor
+  · intro h
+    by_contra hc
+    push_neg at hc
+    have : α * (1 - α) ≤ α ^ 2 := by nlinarith
+    linarith
+  · intro h
+    have h1' : 0 < 1 - 2 * α := by linarith
+    have hα : 0 < α := by linarith
+    have h2 : 0 < α * (1 - 2 * α) := mul_pos hα h1'
+    nlinarith
+
+/-- Сумма вкладов лагов `t ≥ 2` по горизонту `N + 2` равна `α² − α^{N+3}`: в пределе — `α²`. -/
+theorem tail_lags_sum {α : ℝ} (h1 : α ≠ 1) (N : ℕ) :
+    (∑ t ∈ Finset.Icc 2 (N + 2), α ^ t * (1 - α)) = α ^ 2 - α ^ (N + 3) := by
+  rw [← Finset.sum_mul, show Finset.Icc 2 (N + 2) = Finset.Ico 2 (N + 3) from Finset.ext
+    (by simp; omega), geom_sum_Ico h1 (by omega)]
+  have hne : 1 - α ≠ 0 := sub_ne_zero.mpr (Ne.symm h1)
+  field_simp
+  ring
+
 end Hagi.External.MemT
