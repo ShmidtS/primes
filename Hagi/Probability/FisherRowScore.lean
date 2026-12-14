@@ -270,6 +270,45 @@ theorem row_scale_opt_eq {n : Type*} [Fintype n] (W u : n → ℝ) (hpos : 0 < �
   field_simp
   ring
 
+/-- **Нижняя граница когерентности (`HadamardIncoherence.cohSq` в ℝ).** Если
+`M` — верхняя граница модулей (`|v j| ≤ M`), то средний квадрат модуля не выше
+`M²`: `cohSq(v) = ‖v‖∞²/‖v‖₂² ≥ 1/n`. -/
+theorem coh_bound_lower (v : Fin n → ℝ) (M : ℝ) (hM : 0 ≤ M) (hle : ∀ j, |v j| ≤ M)
+    (hn : 0 < n) : (∑ j, v j ^ 2) / n ≤ M ^ 2 := by
+  have h : ∀ j : Fin n, v j ^ 2 ≤ M ^ 2 := by
+    intro j
+    exact (sq_abs (v j)).symm.trans_le ((sq_le_sq₀ (abs_nonneg _) hM).mpr (hle j))
+  have hs := Finset.sum_le_sum (s := Finset.univ) (fun j _ => h j)
+  have hn' : (0:ℝ) < n := by exact_mod_cast hn
+  calc (∑ j, v j ^ 2) / n ≤ (∑ _j : Fin n, M ^ 2) / n := div_le_div_of_nonneg_right hs hn'.le
+    _ = M ^ 2 := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_div_cancel_left₀ _ (ne_of_gt hn')]
+
+/-- **Калибр выравнивания минимизирует когерентность.** При `d_j = c/|w_j|` все модули
+`|d_j·w_j|` равны `c`: `‖diag(d)·w‖∞ = c` (точная верхняя граница) и
+`‖diag(d)·w‖₂² = n·c²`, то есть `cohSq = 1/n` — нижняя граница достигается.
+Калибр Коши–Шварца `d_j² = √(x_j/w_j)` минимизирует другое — произведение `J(D)`
+(`gauge_cost_lower`); два калибра совпадают, когда веса `w_j` строки равны
+(чистый Фишер), и расходятся при выбросах в `W`. -/
+theorem coh_flat_bound (w : Fin n → ℝ) (c : ℝ) (hc : 0 < c) (j : Fin n)
+    (hw : w j ≠ 0) : |(c / |w j|) * w j| = c := by
+  simp only [abs_mul, abs_div, abs_of_pos hc, abs_abs]
+  exact div_mul_cancel₀ _ (abs_ne_zero.mpr hw)
+
+theorem coh_flat_energy (w : Fin n → ℝ) (c : ℝ) (hc : 0 < c)
+    (hw : ∀ j, w j ≠ 0) : (∑ j, ((c / |w j|) * w j) ^ 2) = n * c ^ 2 := by
+  calc (∑ j, ((c / |w j|) * w j) ^ 2) = ∑ j : Fin n, c ^ 2 := by
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [← sq_abs, coh_flat_bound w c hc j (hw j)]
+    _ = n * c ^ 2 := by rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- Когерентность выровненного столбца: `c²/(n·c²) = 1/n`. -/
+theorem coh_flat_ratio (c : ℝ) (hc : 0 < c) (hn : 0 < n) : c ^ 2 / ((n : ℝ) * c ^ 2) = 1 / n := by
+  have hc2 : c ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt hc)
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hn)
+  field_simp
+
+
+
 end CauchySchwarzGauge
 
 end Hagi.Probability.FisherRowScore
