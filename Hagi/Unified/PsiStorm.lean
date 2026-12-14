@@ -178,4 +178,43 @@ theorem storm_step_event {n a e q r c k : ℕ}
   · rw [hgs, hgs']
     exact hgap'
 
+/-- **Recursive-STORM — экземпляр `StormOptEvent`, без вырожденной посылки `hκ`.**
+Внешний аудит, P1–P2: старый мост `storm_step_event` опирался на EMA-момент и посылку
+`hκ : ‖g − g'‖² ≤ κ²‖m − g‖²`, вынуждающую `g' = g` при `m = g`. Здесь момент
+`m' = g' + (1−β)(m − g)`; сжатие разрыва — точное тождество `momentum_gap_recursive`
+(`‖m' − g'‖² = (1−β)²‖m − g‖²`), без `(1−β)(1+κ) ≤ 1`. Это мост, которого не хватало
+капстоуну: слот ce_ledger_rel можно заполнять этим событием, а не `dualTrustRel`
+(который допускает только `ΔE = 0`). -/
+theorem storm_step_recursive_event {n a e q r c k : ℕ}
+    (s s' : CanonicalTrainState n a e q r c k) (g g' : Fin n → ℝ) (β γ L lam : ℝ)
+    (E gap B F R : CanonicalTrainState n a e q r c k → ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = g' + (1 - β) • (s.core.opt.m - g))
+    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hM : energy s'.core ≤ energy s.core - γ * dotP g s'.core.opt.m
+      + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hdE : 0 ≤ γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m))
+    (hE : ∀ x, E x = energy x.core)
+    (hgs : gap s = diffSq s.core.opt.m g) (hgs' : gap s' = diffSq s'.core.opt.m g')
+    (hB : B s' ≤ B s) (hF : F s' ≤ F s) (hR : R s' ≤ R s) :
+    StormOptEvent E gap B F R lam (γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)) s s' := by
+  have hstep := storm_step_recursive s s' g g' β γ L lam hβ0 hβ1 hL hγ hlam hm' hshift hM
+  have hgap := momentum_gap_recursive s.core.opt.m g g' β
+  rw [← hm'] at hgap
+  have hsq : (0 : ℝ) ≤ (1 - β) ^ 2 := sq_nonneg _
+  have hg0 := diffSq_nonneg s.core.opt.m g
+  have h1 : (1 - β) ^ 2 ≤ 1 := by nlinarith [mul_nonneg hβ0 (show 0 ≤ 2 - β by linarith)]
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by nlinarith
+  refine ⟨hdE, ?_, ?_, hB, hF, hR⟩
+  · rw [hE s, hE s', hgs, hgs']
+    exact hstep
+  · rw [hgs, hgs']
+    exact hgap'
+
 end Hagi.Unified.PsiStorm
