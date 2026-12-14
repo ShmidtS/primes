@@ -166,4 +166,33 @@ theorem probeCost_mono_f (p q c f u : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (hu : 0 
     mul_nonneg (mul_nonneg hp.le hu) hkey
   linarith
 
+/-- Ядро тождества (степень 3). -/
+theorem probe_threshold_core (A p u₁ u₂ : ℝ) :
+    u₂ * A * (1 - p * u₁) - u₁ * A * (1 - p * u₂) = A * (u₂ - u₁) := by ring
+
+/-- **Порог ложных тревог проба-фильтра убывает по цене пробы.** Дешёвый ранний гейт
+терпит больше ложных тревог: `T(c) = (1−c)(1−p)q / (1 − p(1−c))` возрастает по
+`1 − c` при `p ≤ 1`, `q ≥ 0`. Если вред старым доменам возникает рано и не растёт с
+числом шагов (книга: доля откатов 0.67–0.79 и медиана worst_growth ≈ 1.3 nat во всех
+квинтилях числа шагов, 28…11120), чувствительность `q` раннего гейта та же, и
+оптимум — самая ранняя точка, где `q` уже насыщено. -/
+theorem probe_threshold_anti_c (p q c₁ c₂ : ℝ) (hp0 : 0 ≤ p) (hp1 : p < 1) (hq : 0 ≤ q)
+    (hc₁0 : 0 ≤ c₁) (hc₂0 : 0 ≤ c₂) (hc₁ : c₁ ≤ 1) (hc₂ : c₂ ≤ 1) (h : c₁ ≤ c₂) :
+    (1 - c₂) * (1 - p) * q / (1 - p * (1 - c₂)) ≤ (1 - c₁) * (1 - p) * q / (1 - p * (1 - c₁)) := by
+  have hA : 0 ≤ (1 - p) * q := mul_nonneg (sub_nonneg.mpr hp1.le) hq
+  have hpc₁ : p * (1 - c₁) ≤ p * 1 := mul_le_mul_of_nonneg_left (show 1 - c₁ ≤ 1 by linarith) hp0
+  have hpc₂ : p * (1 - c₂) ≤ p * 1 := mul_le_mul_of_nonneg_left (show 1 - c₂ ≤ 1 by linarith) hp0
+  rw [mul_one] at hpc₁ hpc₂
+  have hd1 : 0 < 1 - p * (1 - c₁) := by linarith
+  have hd2 : 0 < 1 - p * (1 - c₂) := by linarith
+  rw [div_le_div_iff₀ hd2 hd1]
+  have core := probe_threshold_core ((1 - p) * q) p (1 - c₁) (1 - c₂)
+  have hnn : 0 ≤ (1 - p) * q * (c₂ - c₁) := mul_nonneg hA (sub_nonneg.mpr h)
+  have e3 : (1 - c₂) * (1 - p) * q * (1 - p * (1 - c₁))
+      - (1 - c₁) * (1 - p) * q * (1 - p * (1 - c₂)) = -(1 - p) * q * (c₂ - c₁) := by
+    convert core using 1 <;> ring
+  linarith
+
+
+
 end Hagi.Probability.ValCost
