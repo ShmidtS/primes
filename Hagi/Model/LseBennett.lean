@@ -4,6 +4,8 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Model.LseLine
 import Hagi.Model.BennettLine
 import Hagi.Model.RangeThirdMoment
+import Hagi.Model.SoftmaxPerturb
+import Hagi.Math.Info.InfoCore
 
 /-!
 # LseBennett — нелинейная мажоранта Беннетта для перекрёстной энтропии
@@ -20,6 +22,8 @@ import Hagi.Model.RangeThirdMoment
   `V = φ''(0)` (дисперсия), `M = max b − min b`.
 * `log_lseM_eq_lse` — связь с `Hagi.lse`;
 * `batch_lse_bennett_step` — сумма по батчу с поточечными `V_x`, `M_x` (без остатка ствола).
+* `ce_bennett_step_of_remainder` — **полный сертификат шага**: нелинейная мажоранта плюс
+  остаток ствола `2b` (`b` — поточечная граница невязки логитов в конце шага).
 -/
 
 set_option relaxedAutoImplicit false
@@ -142,5 +146,58 @@ theorem batch_lse_bennett_step {ι V : Type*} [Fintype ι] [Fintype V] [Nonempty
     (fun x _ => hterm x)
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
   exact hsum
+
+/-- **Сертифицированный шаг по перекрёстной энтропии: нелинейная мажоранта + остаток ствола.**
+Логиты `z = f θ`, направление сдвига логитов `w = J d`. Если остаток в конце шага
+`‖f(θ+ηd) − z − η•w‖ ≤ b`, то
+`CE(y, f(θ+ηd)) ≤ CE(y, z) − η·A + U(V, M, η) + 2b`,
+где `A = w y − Σ p·w` (`p = softmax z`), `V` — дисперсия `w` под `p`, `M = e − c` — размах `w`. -/
+theorem ce_bennett_step_of_remainder {V : Type} [Fintype V] [Nonempty V]
+    (z w r : V → ℝ) (y : V) (b η c e : ℝ)
+    (hbb : ∀ v, |r v| ≤ b) (hη : 0 ≤ η) (hM : 0 < e - c)
+    (hMbd : ∀ v, c ≤ w v ∧ w v ≤ e) :
+    Hagi.ceOneHot y (fun v => z v + η * w v + r v) ≤ Hagi.ceOneHot y z
+        - η * (w y - ∑ v, Hagi.Model.LseLine.lseP z w 0 v * w v)
+        + Hagi.Model.BennettLine.bennettU
+            (Hagi.Model.LseLine.lseN z w 0 / Hagi.Model.LseLine.lseM z w 0 0 ^ 2) (e - c) η
+        + 2 * b := by
+  classical
+  have hl : Hagi.lse (fun v => z v + η * w v + r v) ≤ Hagi.lse (fun v => z v + η * w v) + b := by
+    have h := Hagi.Model.SoftmaxPerturb.lse_lipschitz_inf (fun v => z v + η * w v)
+      (fun v => z v + η * w v + r v) b (by
+        intro i
+        have hE : (z i + η * w i + r i) - (z i + η * w i) = r i := by ring
+        rw [hE]
+        exact hbb i)
+    have hE : ∀ q : V → ℝ, Hagi.Model.SoftmaxPerturb.lse q = Hagi.lse q := fun q => rfl
+    simp only [hE] at h
+    have h' := (abs_le.mp h).2
+    linarith [h']
+  have hy : -(z y + η * w y + r y) ≤ -(z y + η * w y) + b := by
+    have h := (abs_le.mp (hbb y)).1
+    linarith
+  have hben := lse_bennett_step z w η c e hη hM hMbd
+  have hmu : Hagi.Model.LseLine.lseM z w 1 0 / Hagi.Model.LseLine.lseM z w 0 0
+      = ∑ v, Hagi.Model.LseLine.lseP z w 0 v * w v := by
+    rw [← Hagi.Model.LseLine.sum_lseP_pow 1]
+    apply Finset.sum_congr rfl
+    intro v _
+    rw [pow_one]
+  rw [hmu, log_lseM_eq_lse z w η, log_lseM_eq_lse z w 0] at hben
+  have h0 : (fun v => z v + 0 * w v) = z := by
+    funext v
+    simp
+  rw [h0] at hben
+  unfold Hagi.ceOneHot
+  have hlin : Hagi.lse (fun v => z v + η * w v) + b + (-(z y + η * w y) + b)
+      = (Hagi.lse z - z y) + (Hagi.lse (fun v => z v + η * w v) - Hagi.lse z
+          - η * (∑ v, Hagi.Model.LseLine.lseP z w 0 v * w v))
+        - η * (w y - ∑ v, Hagi.Model.LseLine.lseP z w 0 v * w v) + 2 * b := by
+    ring
+  calc Hagi.lse (fun v => z v + η * w v + r v) - (z y + η * w y + r y)
+      ≤ Hagi.lse (fun v => z v + η * w v) + b + (-(z y + η * w y) + b) :=
+        add_le_add hl hy
+    _ = _ := hlin
+    _ ≤ _ := by linarith [hben]
 
 end Hagi.Model.LseBennett
