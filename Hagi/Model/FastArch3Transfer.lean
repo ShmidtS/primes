@@ -301,4 +301,19 @@ example : (1 + ((1.4 : ℝ) * 0.4)) * (1 + 0.2) - 1 = 0.872 := by
 example : ((0.5 : ℝ)) * ((1 + 1.4 * 0.4) * (1 + 0.2) - 1) * 1 < 0.5 := by
   norm_num
 
+/-- **P6 конструктивно: mHC-lite снимает внешнюю посылку дважды стохастичности**
+(внешний аудит, P3). В `fa3BlockList_lipschitz` посылка `hgdn` требует
+`IsDoublyStochastic g.M` для каждого GDN-блока. Если матрица смешивания блока —
+`mhcLite w σs` (выпуклая комбинация матриц перестановок из многогранника Биркгофа),
+дважды стохастичность выполняется точно за один прямой проход, без Sinkhorn-итераций
+(`mhcLite_doubly_stochastic`), и посылка сводится к липшицевости одного гейта. -/
+theorem gdnBlock_mhcLite_premise {n : Type} [Fintype n] [DecidableEq n] {m : ℕ} (hm : 0 < m)
+    (gate : EuclideanSpace ℝ n → EuclideanSpace ℝ n) (μg : NNReal)
+    (hgate : LipschitzWith μg gate) (w : Fin m → ℝ) (σs : Fin m → Equiv.Perm n) :
+    LipschitzWith ({ gate := gate, μg := μg, M := mhcLite w σs } : GdnBlock n).μg
+        ({ gate := gate, μg := μg, M := mhcLite w σs } : GdnBlock n).gate
+      ∧ IsDoublyStochastic ({ gate := gate, μg := μg, M := mhcLite w σs } : GdnBlock n).M := by
+  refine ⟨hgate, ?_⟩
+  exact mhcLite_doubly_stochastic w σs hm
+
 end Hagi.Model.FastArch3Transfer
