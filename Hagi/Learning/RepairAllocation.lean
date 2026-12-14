@@ -247,4 +247,25 @@ theorem waterfilling_tau_feasible {ι : Type*} [Fintype ι] (c τ : ι → ℝ) 
       linarith
     exact hle
 
+/-- **Бюджет приёмов: источник с наибольшей ожидаемой отдачей забирает весь бюджет**
+(TO-CODE 21zz, доп. 5: повторы против новых доменов). Источник `i` даёт выигрыш `g i` с
+вероятностью `p i` (независимо от истории); цена одного приёма одинакова. Тогда при бюджете
+`N = a + b` приёмов ожидаемый выигрыш `a·r₁ + b·r₂` (где `r i = p i·g i`) не превосходит
+`N·max r₁ r₂`, и всякий приём, отданный источнику с меньшей отдачей, уменьшает выигрыш
+пропорционально разности отдач. Следствие для кода: пока `p_retry·g_retry > p_new·g_new`,
+каждый новый домен на место повтора стоит `(r_retry − r_new)` нат/байт ожидаемого проигрыша. -/
+theorem budget_rate_split (a b r₁ r₂ : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    a * r₁ + b * r₂ ≤ (a + b) * max r₁ r₂ := by
+  rcases le_total r₁ r₂ with h | h
+  · rw [max_eq_right h]
+    nlinarith [mul_le_mul_of_nonneg_left h ha]
+  · rw [max_eq_left h]
+    have : b * r₁ ≥ b * r₂ := mul_le_mul_of_nonneg_left h hb
+    nlinarith
+
+/-- Цена перекоса: отдать `b` приёмов источнику с меньшей отдачей `r₂ ≤ r₁` — потерять ровно
+`b·(r₁ − r₂)` относительно всех приёмов у лучшего источника. -/
+theorem budget_rate_cost (a b r₁ r₂ : ℝ) :
+    (a + b) * r₁ - (a * r₁ + b * r₂) = b * (r₁ - r₂) := by ring
+
 end Hagi.Learning.RepairAllocation
