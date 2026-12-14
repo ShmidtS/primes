@@ -255,4 +255,51 @@ theorem batch_line_majorize_remainder_endpoint
             Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_neg, Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
           ring
 
+/-- **Поточечная версия батчевого шага** (внешний аудит, A4): вместо единых по батчу
+максимумов `R = max_b R_b`, `ρ = max_b ρ_b` — по каждому примеру свои `R b`, `ρ b`.
+Остаток: `Σ_b R_b²/8 + 2·Σ_b ρ_b·‖d‖²` вместо `B·R_max²/8 + 2B·ρ_max·‖d‖²`; так как
+`Σ_b R_b² ≤ B·R_max²` и `Σ_b ρ_b ≤ B·ρ_max`, поточечная мажоранта не слабее (строго сильнее,
+когда примеры неоднородны). Потребитель — `certified_step`: `C = Σ_b R_b²/8 + 2Σ_b ρ_b‖d‖²`. -/
+theorem batch_line_majorize_remainder_endpoint_pointwise
+    {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Fintype V] [Nonempty V] {B : ℕ}
+    (f : E → Fin B → V → ℝ) (J : E →L[ℝ] (Fin B → V → ℝ)) (θ d : E) (y : Fin B → V)
+    (R ρ : Fin B → ℝ) (A η : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(∑ b, fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+    (hR : ∀ b u v, (J d b) u - (J d b) v ≤ R b)
+    (hρ : ∀ b, 0 ≤ ρ b)
+    (hrem : ∀ b v, |f (θ + η • d) b v - f θ b v - η • J d b v| ≤ ρ b * (η * ‖d‖) ^ 2)
+    (hη : 0 ≤ η) :
+    (∑ b, Hagi.ceOneHot (y b) (f (θ + η • d) b)) ≤
+      (∑ b, Hagi.ceOneHot (y b) (f θ b)) - η * A +
+        η ^ 2 * (∑ b, R b ^ 2 / 8 + 2 * (∑ b, ρ b) * ‖d‖ ^ 2) := by
+  classical
+  by_cases hB : B = 0
+  · simp [hB, hA]
+  · have hb : ∀ b, Hagi.ceOneHot (y b) (f (θ + η • d) b) ≤
+        Hagi.ceOneHot (y b) (f θ b)
+          - η * (-(fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+          + η ^ 2 * (R b ^ 2 / 8 + 2 * ρ b * ‖d‖ ^ 2) := by
+      intro b
+      let pb : (Fin B → V → ℝ) →L[ℝ] (V → ℝ) := ContinuousLinearMap.proj b
+      have hfb : (fun w => f w b) = (fun w => pb (f w)) := by funext w; rfl
+      have hf' : HasFDerivAt (fun w => f w b) (pb.comp J) θ := by
+        rw [hfb]; exact pb.hasFDerivAt.comp θ hf
+      have h0 : 0 ≤ ρ b * (η * ‖d‖) ^ 2 := mul_nonneg (hρ b) (sq_nonneg _)
+      exact ceOneHot_line_majorize_of_remainder_at_endpoint
+        (fun w => f w b) (pb.comp J) θ d (y b) (R b) (ρ b) _ η hf' rfl
+        (hR b) (by
+          apply (pi_norm_le_iff_of_nonneg h0).mpr
+          intro v; simpa [pb, map_smul, Real.norm_eq_abs] using hrem b v) hη
+    calc (∑ b, Hagi.ceOneHot (y b) (f (θ + η • d) b))
+        ≤ ∑ b, (Hagi.ceOneHot (y b) (f θ b)
+            - η * (-(fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+            + η ^ 2 * (R b ^ 2 / 8 + 2 * ρ b * ‖d‖ ^ 2)) := Finset.sum_le_sum fun b _ => hb b
+      _ = (∑ b, Hagi.ceOneHot (y b) (f θ b)) - η * A
+            + η ^ 2 * (∑ b, R b ^ 2 / 8 + 2 * (∑ b, ρ b) * ‖d‖ ^ 2) := by
+          rw [hA]
+          simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+            mul_neg, Finset.sum_neg_distrib, ← Finset.sum_mul, ← Finset.mul_sum]
+
 end Hagi.Model.CEJacobianMajorizer
