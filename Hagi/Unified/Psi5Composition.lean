@@ -220,4 +220,64 @@ theorem causal_edge_psi (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR d : ℝ
   rw [hm]
   nlinarith
 
+/-- **Шестая ось — вычисления.** `Ψ₆ = Ψ₅ + λ_C·C`, `C s` — счёт FLOPs состояния
+(стоимость шага приёма). A1 отчёта `hagi.c` v2: объём и вычисления пересчитываются при widen. -/
+noncomputable def psi6 (E mNorm B F R C : S → ℝ) (lamM lamB lamF lamR lamC : ℝ) (s : S) : ℝ :=
+  psi5 E mNorm B F R lamM lamB lamF lamR s + lamC * C s
+
+/-- **Событие widen с пересчётом вычислений:** `CloneEvent5` (функция сохранена:
+`E` падает на `gain`, момент/забывание/риск неизменны, объём `+δB`) и стоимость
+шага растёт на `δC` (больше осей — дороже matvec). -/
+structure WidenEvent6 (E mNorm B F R C : S → ℝ) (lamB δB δC gain : ℝ) (s s' : S) : Prop where
+  base : CloneEvent5 E mNorm B F R lamB δB gain s s'
+  hδC : 0 ≤ δC
+  hC : C s' = C s + δC
+
+/-- **Цена widen в `Ψ₆`:** `Ψ₆(s') + (gain − λ_B·δB − λ_C·δC) ≤ Ψ₆(s)` — гейт
+принимает widen, только если выигрыш функции покрывает и байты, и вычисления. -/
+theorem widen_event6_psi_drop (E mNorm B F R C : S → ℝ) (lamM lamB lamF lamR lamC : ℝ)
+    (δB δC gain : ℝ) (hlamB : 0 ≤ lamB) (hlamC : 0 ≤ lamC) (s s' : S)
+    (hev : WidenEvent6 E mNorm B F R C lamB δB δC gain s s') :
+    psi6 E mNorm B F R C lamM lamB lamF lamR lamC s' + (gain - lamB * δB - lamC * δC)
+      ≤ psi6 E mNorm B F R C lamM lamB lamF lamR lamC s := by
+  rcases hev with ⟨⟨⟨hdB, hgain, hE, hm, hB, hF⟩, hR⟩, hδC, hC⟩
+  have h4 := Hagi.Unified.Psi4Composition.widen_event_psi_drop E mNorm B F lamM lamB lamF δB gain
+    hlamB s s' ⟨hdB, hgain, hE, hm, hB, hF⟩
+  unfold psi6 psi5
+  rw [hR, hC]
+  have e1 : lamB * (B s + δB) = lamB * B s + lamB * δB := by ring
+  have e2 : lamC * (C s + δC) = lamC * C s + lamC * δC := by ring
+  unfold Hagi.Unified.Psi4Composition.psi4 at h4 ⊢
+  linarith
+
+/-- **Окупаемость widen с учётом вычислений (обобщение `widen_payback_iff`).**
+Полная цена widen — `K = λ_B·δB + λ_C·δC`; после widen с `ρ_free ≥ ρ_min` за `k`
+шагов при `‖g_t‖ ≥ gmin` снижение CE не меньше `k·η·√ρ_min·gmin²`, и widen окупается
+(`dE ≥ 2K`) ровно при `ρ_min ≥ (2K / (k·η·gmin²))²`. Цена вычислений входит в порог
+WIDEN_MIN_RHO наравне с байтами. -/
+theorem widen_payback_cost_iff (K η gmin ρ : ℝ) (k : ℕ)
+    (hK : 0 ≤ K) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) :
+    2 * K ≤ (k : ℝ) * η * Real.sqrt ρ * gmin ^ 2 ↔
+      (2 * K / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ ρ := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hA : (0:ℝ) < (k : ℝ) * η * gmin ^ 2 := by positivity
+  constructor
+  · intro h
+    have h1 : 2 * K / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt ρ := by
+      rw [div_le_iff₀ hA]
+      have h' := h
+      ring_nf at h' ⊢
+      exact h'
+    have h1' : 0 ≤ 2 * K / ((k : ℝ) * η * gmin ^ 2) := by positivity
+    calc (2 * K / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ Real.sqrt ρ ^ 2 := pow_le_pow_left₀ h1' h1 2
+      _ = ρ := Real.sq_sqrt hρ
+  · intro h
+    have h1 : 2 * K / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt ρ := by
+      have h1' : 0 ≤ 2 * K / ((k : ℝ) * η * gmin ^ 2) := by positivity
+      exact (Real.le_sqrt h1' hρ).mpr h
+    rw [div_le_iff₀ hA] at h1
+    ring_nf at h1 ⊢
+    exact h1
+
+
 end Hagi.Unified.Psi5Composition
