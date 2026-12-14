@@ -242,4 +242,22 @@ theorem two_bit_rows_horizon (e b T : ℝ) (he : 0 < e) (hT : 0 < T) :
 
 end TwoBitRows
 
+/-- **P5: наивная длина квантованного представления завышает реальную.** `qatBytes B n = n·B`
+в модуле IdealModel4 назначает `B` бит каждому весу независимо от распределения значений.
+Пусть `p` — распределение квантованных значений по алфавиту (`n` уровней), всего `N` весов.
+Наивная длина — `N·B` бит (`N·B·ln 2` нат); энтропийный код даёт в среднем `H(p)` нат на вес;
+вычет бесплатных битов перестановки скрытых нейронов (`BitsBackPerm.bits_back`) уменьшает ещё.
+Если распределение не вырождено в равномерное (`H p < B·ln 2`), наивная формула завышает
+длину минимум на `N·(B·ln 2 − H p) > 0` нат — связь `qatBytes` с `fixed_length_gap`. -/
+theorem qat_naive_gap_nat (N n : ℕ) (p : Fin n → ℝ) (B : ℝ)
+    (hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hless : H p < B * Real.log 2) (hN : 0 < N) :
+    0 < (N : ℝ) * B * Real.log 2 - (N : ℝ) * H p := by
+  have hgap := fixed_length_gap n p (B * Real.log 2) hp hps hless
+  have hgap' : (∑ j, p j * (B * Real.log 2)) - H p = B * Real.log 2 - H p := by
+    rw [← Finset.sum_mul, hps, one_mul]
+  rw [hgap'] at hgap
+  have hN' : (0:ℝ) < (N : ℝ) := by exact_mod_cast hN
+  have := mul_pos hgap hN'
+  nlinarith
+
 end Hagi.Information.CodedSizeQAT
