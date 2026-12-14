@@ -423,4 +423,67 @@ theorem dotP_g_nesterovDir_pos_of_coherent (g buf : Fin n → ℝ) (μ : ℝ)
     rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
   rw [e]; linarith
 
+namespace MuonBlocks
+/-- Блок с проверкой выравнивания: если приближённая поляра `o` антикогерентна
+градиенту (`⟨g, o⟩ < 0`), блок откатывается на сырой градиент `−g`-направление
+(шаг `g`); иначе — `sc·o` (`sc ≥ 0` — RMS-масштаб). -/
+noncomputable def guardedBlock (g o : Fin r → ℝ) (sc : ℝ) : Fin r → ℝ :=
+  if dotP g o < 0 then g else sc • o
+
+/-- Выигрыш шага по всем блокам: `⟨g, d⟩` в координатах блоков. -/
+noncomputable def blockGain (g d : Fin B → Fin r → ℝ) : ℝ := ∑ b, dotP (g b) (d b)
+
+/-- Тяга блока с проверкой знака неотрицательна. -/
+theorem dotP_g_guardedBlock_nonneg (g o : Fin r → ℝ) (sc : ℝ) (hsc : 0 ≤ sc) :
+    0 ≤ dotP g (guardedBlock g o sc) := by
+  unfold guardedBlock
+  by_cases h : dotP g o < 0
+  · rw [if_pos h]; exact dotP_nonneg g
+  · rw [if_neg h, dotP_smul_right]; exact mul_nonneg hsc (le_of_not_gt h)
+
+/-- **Проверка знака по блокам даёт глобальный спуск:** сумма тяги по блокам
+  неотрицательна, каким бы ни был приближённый полярный оператор. -/
+theorem blockGain_guarded_nonneg (g o : Fin B → Fin r → ℝ) (sc : Fin B → ℝ)
+    (hsc : ∀ b, 0 ≤ sc b) : 0 ≤ blockGain g (fun b => guardedBlock (g b) (o b) (sc b)) := by
+  unfold blockGain
+  exact Finset.sum_nonneg fun b _ => dotP_g_guardedBlock_nonneg _ _ _ (hsc b)
+
+/-- **Строгий спуск, если хотя бы один блок когерентен и ненулевой** (остальные
+  могут быть антикогерентны — их тяга `‖g_b‖²` всё равно неотрицательна). -/
+theorem blockGain_guarded_pos (g o : Fin B → Fin r → ℝ) (sc : Fin B → ℝ)
+    (hsc : ∀ b, 0 ≤ sc b) (b₀ : Fin B) (hpos : 0 < dotP (g b₀) (o b₀)) (hsc0 : 0 < sc b₀) :
+    0 < blockGain g (fun b => guardedBlock (g b) (o b) (sc b)) := by
+  unfold blockGain
+  have hnn : ∀ b ∈ Finset.univ, 0 ≤ dotP (g b) (guardedBlock (g b) (o b) (sc b)) :=
+    fun b _ => dotP_g_guardedBlock_nonneg _ _ _ (hsc b)
+  have h0 : 0 < dotP (g b₀) (guardedBlock (g b₀) (o b₀) (sc b₀)) := by
+    unfold guardedBlock
+    rw [if_neg (by linarith), dotP_smul_right]
+    exact mul_pos hsc0 hpos
+  exact Finset.sum_pos' hnn ⟨b₀, Finset.mem_univ _, h0⟩
+
+/-- RMS-масштаб: `√(max 1 (m/n))·√dotP g g / √dotP o o` (`m / n` — отношение
+  размеров матрицы, `m = 0` даёт масштаб `1`). -/
+noncomputable def rmsScale (m n : ℕ) (g o : Fin r → ℝ) : ℝ :=
+  Real.sqrt (max 1 ((m : ℝ) / n)) * Real.sqrt (dotP g g) / Real.sqrt (dotP o o)
+
+/-- RMS-масштаб неотрицателен. -/
+theorem rmsScale_nonneg (m n : ℕ) (g o : Fin r → ℝ) : 0 ≤ rmsScale m n g o := by
+  unfold rmsScale
+  exact div_nonneg (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
+
+/-- Тяга когерентного блока с RMS-масштабом: `⟨g, sc·o⟩ = sc·⟨g, o⟩`; при `‖g‖ > 0`
+  и `⟨g, o⟩ > 0` тяга строго положительна (строгий спуск). -/
+theorem dotP_g_rms_o_pos (m n : ℕ) (g o : Fin r → ℝ) (hg : 0 < dotP g g)
+    (ho : dotP o o ≠ 0) (hpos : 0 < dotP g o) : 0 < dotP g (rmsScale m n g o • o) := by
+  have ho0 : 0 < dotP o o := lt_of_le_of_ne (dotP_nonneg o) (Ne.symm ho)
+  have hm : (0:ℝ) < max 1 ((m : ℝ) / n) := lt_of_lt_of_le one_pos (le_max_left _ _)
+  rw [dotP_smul_right]
+  have hsc : 0 < rmsScale m n g o := by
+    unfold rmsScale
+    exact div_pos (mul_pos (Real.sqrt_pos.2 hm) (Real.sqrt_pos.2 hg)) (Real.sqrt_pos.2 ho0)
+  exact mul_pos hsc hpos
+
+end MuonBlocks
+
 end Hagi.State.StormStep
