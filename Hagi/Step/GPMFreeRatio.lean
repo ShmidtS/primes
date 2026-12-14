@@ -245,4 +245,58 @@ theorem widen_payback_linear (lamB δB η gmin ρ : ℝ) (k : ℕ)
 
 end Payback
 
+theorem projOut_eq_sub (U : Fin k → (Fin n → ℝ)) (y : Fin n → ℝ) :
+    projOut U y = y - ∑ i, dot (U i) y • U i := by
+  funext a
+  simp [projOut, Finset.sum_apply]
+
+/-- Ортогональный проектор на дополнение самосопряжён: `⟨g, P s⟩ = ⟨P g, s⟩`. -/
+theorem dot_projOut_swap (U : Fin k → (Fin n → ℝ)) (g s : Fin n → ℝ) :
+    dot g (projOut U s) = dot (projOut U g) s := by
+  have key : ∀ x y : Fin n → ℝ, dot x (projOut U y) = dot x y - ∑ i, dot (U i) y * dot x (U i) := by
+    intro x y
+    rw [projOut_eq_sub, dot_sub_right, dot_sum_right]
+  rw [key g s]
+  have hr : dot (projOut U g) s = dot s (projOut U g) := dot_comm _ _
+  rw [hr, key s g, dot_comm g s]
+  have e : ∀ i, dot (U i) s * dot g (U i) = dot (U i) g * dot s (U i) := by
+    intro i
+    rw [dot_comm (U i) s, dot_comm g (U i)]
+    ring
+  exact congrArg _ (Finset.sum_congr rfl fun i _ => e i)
+
+/-- **Вред старому домену от шага в дополнении GPM пропорционален √ρ_old** (TO-CODE 21zz,
+доп. 3: доля откатов падает с числом блоков). Шаг `s` действует на старый домен через
+`⟨g_old, s⟩`; после проекции шага `P s` сигнал старого — это `⟨P g_old, s⟩`, а
+`‖P g_old‖ = √ρ_old·‖g_old‖`. По Коши–Буняковскому
+`|⟨g_old, P s⟩| ≤ √ρ_old·‖g_old‖·‖s‖`: когда свободная доля старого градиента мала,
+любой шаг вне защиты старому почти не вредит; расширение (новые координаты) обнуляет
+`ρ_old` в них — конфликт снимается. -/
+theorem old_harm_le_sqrt_rhoFree (U : Fin k → (Fin n → ℝ)) (g s : Fin n → ℝ) (hg : g ≠ 0) :
+    |dot g (projOut U s)|
+      ≤ Real.sqrt (rhoFree U g) * Real.sqrt (dot g g) * Real.sqrt (dot s s) := by
+  rw [dot_projOut_swap]
+  have hC : dot (projOut U g) s ^ 2 ≤ dot (projOut U g) (projOut U g) * dot s s := by
+    have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n)) (projOut U g) s
+    unfold dot at h ⊢
+    have e1 : (∑ i, projOut U g i * projOut U g i) = ∑ i, projOut U g i ^ 2 :=
+      Finset.sum_congr rfl fun i _ => by ring
+    have e2 : (∑ i, s i * s i) = ∑ i, s i ^ 2 := Finset.sum_congr rfl fun i _ => by ring
+    have e3 : (∑ i, projOut U g i * s i) * (∑ i, projOut U g i * s i)
+        = (∑ i, projOut U g i * s i) ^ 2 := by ring
+    rw [e1, e2]
+    nlinarith [h]
+  have hnn1 : 0 ≤ dot (projOut U g) (projOut U g) :=
+    Finset.sum_nonneg fun i _ => mul_self_nonneg (projOut U g i)
+  have hnn2 : 0 ≤ dot s s := Finset.sum_nonneg fun i _ => mul_self_nonneg (s i)
+  have hnn3 : 0 ≤ rhoFree U g := rhoFree_nonneg U g hg
+  have hnn4 : 0 ≤ dot g g := Finset.sum_nonneg fun i _ => mul_self_nonneg (g i)
+  have h1 : Real.sqrt (dot (projOut U g) s ^ 2)
+      ≤ Real.sqrt (dot (projOut U g) (projOut U g)) * Real.sqrt (dot s s) := by
+    rw [← Real.sqrt_mul hnn1]
+    exact Real.sqrt_le_sqrt hC
+  rw [Real.sqrt_sq_eq_abs] at h1
+  rw [proj_norm_sq_eq_rhoFree U g hg, Real.sqrt_mul hnn3] at h1
+  exact h1
+
 end Hagi.Step.GPM
