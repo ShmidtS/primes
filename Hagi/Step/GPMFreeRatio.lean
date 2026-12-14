@@ -384,4 +384,22 @@ theorem gain_over_harm_const {a h η : ℝ} (ha : 0 < a) (hh : 0 < h) (hη : 0 <
     (a * η) / (h * η) = a / h := by
   field_simp
 
+/-- **Проектированный шаг не трогает ни один градиент из подпространства памяти.**
+Для любого `y` из линейной оболочки `U` (`y = Σ c j • U j`) верно `⟨y, P x⟩ = 0`:
+шаг `P x` ортогонален всем направлениям, по которым защищаемые домены меняются. 
+Это точная форма условия «защитить стража» (21zz add.8–9): градиент старого домена
+защищён полностью тогда и только тогда, когда он попал в оболочку `U` — линейный по шагу
+вред `h` из `eta_from_tol_gain_ratio` равен нулю, и отношение `a/h` не ограничивает шаг;
+в противном случае остаточный вред пропорционален `√ρ_old` (`old_harm_le_sqrt_rhoFree`),
+а сохранённый gain нового равен `ρ·‖g‖²` (`proj_norm_sq_eq_rhoFree`, `dot_projOut_self`).
+-/
+theorem dot_projOut_span_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (c : Fin k → ℝ) (x : Fin n → ℝ) :
+    dot (∑ j, c j • U j) (projOut U x) = 0 := by
+  rw [dot_sum_left]
+  apply Finset.sum_eq_zero
+  intro j _
+  rw [dot_comm, projOut_orth U hU j x]
+  ring
+
 end Hagi.Step.GPM
