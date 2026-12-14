@@ -183,5 +183,56 @@ theorem ste_residual_of_tern (gradStep s : ℝ)
 
 -- content lives in ste_step_residual's docstring and bound.)
 
+open scoped RealInnerProductSpace in
+/-- **Условие пригодности STE-шага (векторный аналог `ste_step_residual`).** Пусть функция
+`f` — `L`-гладкая в точке `w` с градиентом `g` (верхняя оценка гладкости), и эффективное изменение веса `δ` отличается
+от градиентного шага `−η·g` не более чем на `ε` по норме: `‖δ + η•g‖ ≤ ε` (для тернарной
+сетки шага `s` — `ε = s·√n/2` по `tern_distortion_round`). Тогда
+`f(w + δ) ≤ f(w) − η·‖g‖² + ‖g‖·ε + (L/2)·(η·‖g‖ + ε)²`.
+Спуск гарантирован, когда `η·‖g‖² > ‖g‖·ε + (L/2)·(η·‖g‖ + ε)²` — это условие пригодности
+квантованного шага: он ещё снижает потери. Скалярный случай — `ste_step_residual`;
+порог по `ε` объясняет, почему грубая сетка (большое `s`) останавливает спуск в s-шаре. -/
+theorem ste_loss_drop_vector {n : Type*} [Fintype n] [NormedAddCommGroup n]
+    [InnerProductSpace ℝ n]
+    (f : n → ℝ) (w g δ : n) (η L ε : ℝ)
+    (hη : 0 ≤ η) (hL : 0 ≤ L) (hε : 0 ≤ ε)
+    (hsmooth : ∀ y : n, f y ≤ f w + ⟪g, y - w⟫ + (L / 2) * ‖y - w‖ ^ 2)
+    (hδ : ‖δ + η • g‖ ≤ ε) :
+    f (w + δ) ≤ f w - η * (‖g‖ ^ 2) + ‖g‖ * ε + (L / 2) * (η * ‖g‖ + ε) ^ 2 := by
+  have h1 := hsmooth (w + δ)
+  have hwδ : w + δ - w = δ := by simp
+  rw [hwδ] at h1
+  -- норма шага
+  have hδn : ‖δ‖ ≤ η * ‖g‖ + ε := by
+    have hδ' : δ = (δ + η • g) - η • g := by module
+    rw [hδ']
+    calc ‖(δ + η • g) - η • g‖ ≤ ‖δ + η • g‖ + ‖η • g‖ := norm_sub_le _ _
+      _ ≤ ε + ‖η • g‖ := add_le_add hδ le_rfl
+      _ = ε + η * ‖g‖ := by rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hη]
+    linarith
+  -- скалярное произведение: ⟨g, δ⟩ = ⟨g, δ + ηg⟩ − η‖g‖²
+  have hdot : ⟪g, δ⟫ ≤ ‖g‖ * ε - η * ‖g‖ ^ 2 := by
+    have hcs := abs_real_inner_le_norm g (δ + η • g)
+    rw [abs_le] at hcs
+    have hcs2 := hcs.2
+    have hδ' : ⟪g, δ⟫ = ⟪g, δ + η • g⟫ - η * ‖g‖ ^ 2 := by
+      rw [inner_add_right, inner_smul_right, real_inner_self_eq_norm_sq]; ring
+    rw [hδ']
+    have hg : 0 ≤ ‖g‖ := norm_nonneg _
+    have hmul : ‖g‖ * ‖δ + η • g‖ ≤ ‖g‖ * ε := mul_le_mul_of_nonneg_left hδ hg
+    linarith
+  -- квадрат нормы
+  have hsq : ‖δ‖ ^ 2 ≤ (η * ‖g‖ + ε) ^ 2 := by
+    apply (sq_le_sq).mpr
+    have hpos : (0:ℝ) ≤ η * ‖g‖ + ε := add_nonneg (mul_nonneg hη (norm_nonneg g)) hε
+    rw [abs_of_nonneg (norm_nonneg δ), abs_of_nonneg hpos]
+    exact hδn
+  have hnn : 0 ≤ L / 2 := by positivity
+  have hsqm : (L / 2) * ‖δ‖ ^ 2 ≤ (L / 2) * (η * ‖g‖ + ε) ^ 2 :=
+    mul_le_mul_of_nonneg_left hsq hnn
+  have hg2 : ‖g‖ ^ 2 = ‖g‖ * ‖g‖ := sq ‖g‖
+  rw [hg2] at hdot ⊢
+  nlinarith [h1, hdot, hsqm]
+
 end Hagi.Energy
 
