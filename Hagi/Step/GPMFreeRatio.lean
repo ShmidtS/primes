@@ -334,4 +334,34 @@ theorem old_harm_sum_zero_of_rho_zero (U : Fin k → (Fin n → ℝ)) (T : ℕ) 
     exact abs_nonpos_iff.mp hle
   exact Finset.sum_eq_zero h
 
+open scoped RealInnerProductSpace in
+/-- **Неизбежный вред старому домену (нижняя оценка).** `f` — `L`-гладкая в форме
+неравенства спуска (без производных), градиент в точке `x` равен `g`. Если шаг `s` идёт
+вдоль градиента старой функции (`⟨g, s⟩ ≥ τ·‖g‖·‖s‖`) и при этом короче, чем допускает
+кривизна (`(L/2)·‖s‖ < τ·‖g‖`), то
+`(τ·‖g‖ − (L/2)·‖s‖)·‖s‖ ≤ f(x + s) − f(x)`, и эта величина положительна: шаг обязан
+навредить, какой бы ни была остальная часть функции.
+Парная к `old_harm_le_sqrt_rhoFree` (верхняя оценка): та говорит, когда вред мал,
+эта — когда он гарантирован. Вред линеен по длине шага, пока та мала против кривизны:
+более точное направление не спасает от вреда старым, если длину шага не уменьшить. -/
+theorem old_harm_lower {n : Type*} [NormedAddCommGroup n] [InnerProductSpace ℝ n]
+    (f : n → ℝ) (x g s : n) (L τ : ℝ)
+    (hsmooth : ∀ y : n, f y ≥ f x + ⟪g, y - x⟫ - (L / 2) * ‖y - x‖ ^ 2)
+    (hL : 0 ≤ L) (hτ : 0 < τ) (hdot : τ * ‖g‖ * ‖s‖ ≤ ⟪g, s⟫)
+    (hbig : (L / 2) * ‖s‖ < τ * ‖g‖) (hs : s ≠ 0) :
+    0 < (τ * ‖g‖ - (L / 2) * ‖s‖) * ‖s‖ ∧
+      (τ * ‖g‖ - (L / 2) * ‖s‖) * ‖s‖ ≤ f (x + s) - f x := by
+  have h1 := hsmooth (x + s)
+  have hxs : x + s - x = s := by simp
+  rw [hxs] at h1
+  have hsn : 0 < ‖s‖ := norm_pos_iff.mpr hs
+  have hgt : 0 < τ * ‖g‖ - (L / 2) * ‖s‖ := sub_pos.mpr hbig
+  refine ⟨mul_pos hgt hsn, ?_⟩
+  have hsq : ‖s‖ ^ 2 = ‖s‖ * ‖s‖ := sq ‖s‖
+  rw [hsq] at h1
+  have h2 : f x + (τ * ‖g‖ * ‖s‖ - (L / 2) * (‖s‖ * ‖s‖))
+      ≤ f x + (⟪g, s⟫ - (L / 2) * ‖s‖ ^ 2) := by
+    linarith [hdot]
+  linarith [h1, h2]
+
 end Hagi.Step.GPM
