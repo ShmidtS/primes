@@ -217,4 +217,22 @@ theorem storm_step_recursive_event {n a e q r c k : ℕ}
   · rw [hgs, hgs']
     exact hgap'
 
+/-- **Отношение CE-гейта с бухгалтерией через STORM (аудит, P1).** Переход `(s, s')`
+сертифицирован как шаг оптимизатора без гашения буфера: это в точности `StormOptEvent`
+с осями `(E, gap, B, F, R)`. В отличие от `UnifiedCapstone.dualTrustRel` (допускает только
+`ΔE = 0`, т.к. меняет лишь буфер), это отношение сертифицирует реальное убывание
+`E + λ·gap` на `dE` целиком — см. `storm_opt_event_drop`. -/
+def stormLedgerRel {S : Type*} (E gap B F R : S → ℝ) (lam dE : ℝ) (s s' : S) : Prop :=
+  StormOptEvent E gap B F R lam dE s s'
+
+/-- **Слот капстоуна, заполненный `stormLedgerRel`, даёт спуск потенциала `psiS` на `dE`.**
+Сравните с `UnifiedCapstone.ce_ledger_rel_dual_trust`: там `ΔE/2` и лишь при `ΔE = 0`
+по `EnergySemantics.dualTrustRel_forces_zero_drop`; здесь — полное `dE` без ограничений
+на шаг, при `dE ≥ 0` из самого события. -/
+theorem storm_ledger_rel_drop {S : Type*} (E gap B F R : S → ℝ) (lam lamB lamF lamR dE : ℝ)
+    (hlam : 0 ≤ lam) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR)
+    (s s' : S) (h : stormLedgerRel E gap B F R lam dE s s') :
+    psiS E gap B F R lam lamB lamF lamR s' + dE ≤ psiS E gap B F R lam lamB lamF lamR s :=
+  storm_opt_event_drop E gap B F R lam lamB lamF lamR hlam hlamB hlamF hlamR dE s s' h
+
 end Hagi.Unified.PsiStorm

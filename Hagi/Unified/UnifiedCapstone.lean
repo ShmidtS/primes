@@ -6,6 +6,7 @@ import Hagi.Unified.UnifiedThreshold
 import Hagi.Unified.IdealModel
 import Hagi.Unified.CertifiedLoop
 import Hagi.State.CeLedgerRel
+import Hagi.Unified.PsiStorm
 
 /-!
 # UnifiedCapstone — именованная структура капстоуна с независимыми линиями
@@ -116,5 +117,19 @@ theorem ce_ledger_rel_dual_trust {n a e q r c k : ℕ} (s s' : CanonicalTrainSta
 theorem ce_ledger_rel_filled (ce : Lane PremCE StmtCE) (acc : Lane PremAcc StmtAcc) (k : Lane PremK StmtK)
     (s : Lane PremS StmtS) (g : Lane PremG StmtG) (p : Lane PremP StmtP) (Rel : RelL) :
     (Capstone.mk ce acc k s g p (some Rel)).ce_ledger_rel = some Rel := rfl
+
+/-- **Слот `ce_ledger_rel`, заполненный через STORM (аудит, P1).** Если переход
+удовлетворяет `PsiStorm.stormLedgerRel` (т.е. это `StormOptEvent` — например, шаг
+Recursive-STORM по `storm_step_recursive_event`), то потенциал `psiS` убывает на `dE`
+целиком. Сравните с `ce_ledger_rel_dual_trust`: тот даёт `ΔE/2` и лишь при `ΔE = 0`
+(`EnergySemantics.dualTrustRel_forces_zero_drop`), т.е. не сертифицирует спуска;
+этот — полное `dE ≥ 0` без вырожденных посылок. -/
+theorem ce_ledger_rel_storm {S : Type*} (E gap B F R : S → ℝ) (lam lamB lamF lamR dE : ℝ)
+    (hlam : 0 ≤ lam) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR)
+    (s s' : S) (h : Hagi.Unified.PsiStorm.stormLedgerRel E gap B F R lam dE s s') :
+    Hagi.Unified.PsiStorm.psiS E gap B F R lam lamB lamF lamR s' + dE
+      ≤ Hagi.Unified.PsiStorm.psiS E gap B F R lam lamB lamF lamR s :=
+  Hagi.Unified.PsiStorm.storm_ledger_rel_drop E gap B F R lam lamB lamF lamR dE
+    hlam hlamB hlamF hlamR s s' h
 
 end Hagi.Unified.UnifiedCapstone
