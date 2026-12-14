@@ -402,4 +402,37 @@ theorem dot_projOut_span_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal 
   rw [dot_comm, projOut_orth U hU j x]
   ring
 
+/-- Квадратичный выигрыш вдоль направления: `g(t) = a·t − c·t²` (выигрыш нового
+домена при масштабе `t`: линейный член `a`, кривизна `c ≥ 0`). -/
+def backtrackGain (a c t : ℝ) : ℝ := a * t - c * t ^ 2
+
+/-- На отрезке `[0, T]`, целиком лежащем слева от вершины `a/(2c)`, выигрыш
+неубывает по масштабу: больший разрешённый масштаб — не меньший выигрыш. -/
+theorem backtrackGain_mono_left (a c t T : ℝ) (hc : 0 ≤ c) (ht : 0 ≤ t) (htT : t ≤ T)
+    (hTc : c * (2 * T) ≤ a) : backtrackGain a c t ≤ backtrackGain a c T := by
+  unfold backtrackGain
+  have h2 : 0 ≤ a - c * (T + t) := by nlinarith
+  nlinarith [mul_nonneg (sub_nonneg.mpr htT) h2]
+
+/-- **Потолок бэктрекинга.** Если вред старому домену линейно по масштабу (`h·t`) и
+гейт допускает `h·t ≤ τ`, то выигрыш шага не превосходит выигрыша на границе гейта
+`t = τ/h`, пока эта граница левее вершины параболы (21zz add.10). -/
+theorem backtrack_gain_cap (a c h τ t : ℝ) (ha : 0 < a) (hc : 0 ≤ c) (hh : 0 < h)
+    (hτ : 0 ≤ τ) (ht : 0 ≤ t) (hgate : h * t ≤ τ) (hleft : c * (2 * τ) ≤ a * h) :
+    backtrackGain a c t ≤ backtrackGain a c (τ / h) := by
+  have hT : t ≤ τ / h := by rw [le_div_iff₀ hh]; linarith
+  have hcT : c * (2 * (τ / h)) ≤ a := by
+    rw [show c * (2 * (τ / h)) = c * (2 * τ) / h by ring]
+    rw [div_le_iff₀ hh]
+    have : c * (2 * τ) * h = h * (c * (2 * τ)) := by ring
+    nlinarith
+  exact backtrackGain_mono_left a c t (τ / h) hc ht hT hcT
+
+/-- Выигрыш на границе гейта не выше `a·τ/h`: доля `τ/h` линейного выигрыша. -/
+theorem backtrack_gain_frac_le (a c h τ : ℝ) (ha : 0 < a) (hc : 0 ≤ c) (hh : 0 < h)
+    (hτ : 0 ≤ τ) : backtrackGain a c (τ / h) ≤ (τ / h) * a := by
+  unfold backtrackGain
+  have : c * (τ / h) ^ 2 ≥ 0 := by positivity
+  linarith
+
 end Hagi.Step.GPM
