@@ -278,6 +278,39 @@ theorem lyapunov_horizon (δ : ℕ → ℝ) (lam ε₀ Δ : ℝ)
 
 end LyapunovHorizon
 
+/-- Циклический сдвиг состояния по модулю ширины: `sh d s x j = x ((j + s) % d)`. -/
+def shiftMod (d s : ℕ) (x : ℕ → ℝ) : ℕ → ℝ := fun j => x ((j + s) % d)
+
+/-- Расширение нулями: `pad d x j = x j` при `j < d`, иначе `0`. -/
+def pad (d : ℕ) (x : ℕ → ℝ) : ℕ → ℝ := fun j => if j < d then x j else 0
+
+/-- **Наивный widen ломает глобальный циклический сдвиг:** `d = 3`, `s = 1`, `x = e₀`:
+`shift_3 x = e₂`, а `shift_4 (pad x) = e₃ ≠ pad (shift_3 x)` — нули новых осей
+вмешиваются в цикл, старые координаты уходят на другие позиции. -/
+theorem widen_breaks_shiftMod :
+    pad 3 (shiftMod 3 1 (fun j => if j = 0 then (1:ℝ) else 0)) 3 = 0 ∧
+    shiftMod 4 1 (pad 3 (fun j => if j = 0 then (1:ℝ) else 0)) 3 = 1 := by
+  norm_num [shiftMod, pad]
+
+/-- Блочно-изометрический сдвиг: внутри каждого блока, `i` читает `i + s`. -/
+def shiftBlockB {nb B : ℕ} [NeZero B] (s : ℕ) (x : Fin nb → Fin B → ℝ) : Fin nb → Fin B → ℝ :=
+  fun b i => x b ⟨(i + s) % B, Nat.mod_lt _ (NeZero.pos B)⟩
+
+/-- Расширение на один нулевой блок. -/
+def padBlock {nb B : ℕ} (x : Fin nb → Fin B → ℝ) : Fin (nb + 1) → Fin B → ℝ :=
+  fun b i => if h : b.val < nb then x ⟨b.val, h⟩ i else 0
+
+/-- **Блочный сдвиг переносится widen'ом на целый блок:** на старых блоках
+`shift (pad x) = shift x`, на новом блоке — `0`. Изометрия (`‖x‖` сохраняется)
+и равенство логитов при widen не зависят от `nb`. -/
+theorem widen_keeps_shiftBlockB {nb B : ℕ} [NeZero B] (s : ℕ) (x : Fin nb → Fin B → ℝ) :
+    ∀ b i, shiftBlockB s (padBlock x) b i = if h : b.val < nb then shiftBlockB s x ⟨b.val, h⟩ i else 0 := by
+  intro b i
+  unfold shiftBlockB padBlock
+  split <;> rfl
+
+
+
 end Net2Widen
 
 section ForgetRankK
