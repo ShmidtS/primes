@@ -561,6 +561,7 @@ import Hagi.State.StormStep
 import Hagi.Model.LogitCEStep
 import Hagi.Model.LogitCEAccept
 import Hagi.Model.LogitSelfConcord
+import Hagi.Model.RangeThirdMoment
 import Hagi.Model.LogitBennett
 import Hagi.Model.LogitBennettBatch
 import Hagi.State.StormTrajectory
