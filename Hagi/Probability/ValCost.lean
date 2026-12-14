@@ -116,4 +116,54 @@ theorem probe_worthwhile_iff (p q c f : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hq : 0
   rw [le_div_iff₀ hden2]
   constructor <;> intro h <;> linarith
 
+/-- Замкнутая форма: стоимость шага `1 − (1 − c)·((1 − p)·q + p·f)` — экономия на
+прерванных провалах `(1 − p)·q` минус потерянные успешные `p·f`, обе умножены на
+долю несделанного `(1 − c)`; делится на долю дошедших до приёма `p·(1 − f)`. -/
+theorem probeCost_eq (p q c f : ℝ) : probeCost p q c f
+    = (1 - (1 - c) * ((1 - p) * q + p * f)) / (p * (1 - f)) := by
+  unfold probeCost
+  ring
+
+theorem probeCost_anti_q (p q₁ q₂ c f : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (hq0 : 0 ≤ q₁)
+    (hq : q₁ ≤ q₂) (hf : f < 1) (hc : c ≤ 1) : probeCost p q₂ c f ≤ probeCost p q₁ c f := by
+  rw [probeCost_eq, probeCost_eq]
+  apply div_le_div_of_nonneg_right _ (mul_nonneg hp.le (sub_nonneg.mpr hf.le))
+  have : (1 - p) * q₁ ≤ (1 - p) * q₂ := mul_le_mul_of_nonneg_left hq (sub_nonneg.mpr hp1)
+  have h6 : (1 - c) * ((1 - p) * q₁) ≤ (1 - c) * ((1 - p) * q₂) :=
+    mul_le_mul_of_nonneg_left this (sub_nonneg.mpr hc)
+  have h7 : (1 - c) * ((1 - p) * q₁ + p * f) = (1 - c) * ((1 - p) * q₁) + (1 - c) * (p * f) := by ring
+  have h8 : (1 - c) * ((1 - p) * q₂ + p * f) = (1 - c) * ((1 - p) * q₂) + (1 - c) * (p * f) := by ring
+  rw [h7, h8]; linarith
+
+theorem probeCost_mono_f (p q c f u : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (hu : 0 ≤ u)
+    (hf0 : 0 ≤ f) (hfu : f + u < 1) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc : c ≤ 1) :
+    probeCost p q c f ≤ probeCost p q c (f + u) := by
+  have hp1' : 0 ≤ 1 - p := sub_nonneg.mpr hp1
+  have hcc : 0 ≤ 1 - c := sub_nonneg.mpr hc
+  have hq' : 0 ≤ 1 - q := sub_nonneg.mpr hq1
+  have hkey : 0 ≤ 1 - (1 - c) * (p + (1 - p) * q) := by
+    have hprod : 0 ≤ (1 - p) * (1 - q) := mul_nonneg hp1' hq'
+    have hr : 1 - p - (1 - p) * q = (1 - p) * (1 - q) := by ring
+    have hr2 : 1 - (1 - c) * (p + (1 - p) * q)
+        = (1 - p - (1 - p) * q) + ((p + (1 - p) * q) - (1 - c) * (p + (1 - p) * q)) := by ring
+    rw [hr2, hr]
+    have hX : 0 ≤ p + (1 - p) * q := by nlinarith [mul_nonneg (sub_nonneg.mpr hp1) hq]
+    nlinarith [mul_nonneg hc0 hX]
+  have hle : (1 - c) * (p + (1 - p) * q) ≤ 1 := by linarith
+  rw [probeCost_eq, probeCost_eq]
+  have hden1 : 0 < p * (1 - f) := by nlinarith
+  have hden2 : 0 < p * (1 - (f + u)) := by nlinarith
+  rw [div_le_div_iff₀ hden1 hden2]
+  have e1 : (1 - (1 - c) * ((1 - p) * q + p * (f + u))) * (p * (1 - f))
+      = (1 - (1 - c) * ((1 - p) * q + p * f)) * (p * (1 - f))
+        - (1 - c) * p * u * (p * (1 - f)) := by ring
+  have e2 : (1 - (1 - c) * ((1 - p) * q + p * f)) * (p * (1 - (f + u)))
+      = (1 - (1 - c) * ((1 - p) * q + p * f)) * (p * (1 - f))
+        - (1 - (1 - c) * ((1 - p) * q + p * f)) * (p * u) := by ring
+  have e3 : (1 - (1 - c) * ((1 - p) * q + p * f)) * (p * u)
+        - (1 - c) * p * u * (p * (1 - f)) = p * u * (1 - (1 - c) * (p + (1 - p) * q)) := by ring
+  have h3 : 0 ≤ p * u * (1 - (1 - c) * (p + (1 - p) * q)) :=
+    mul_nonneg (mul_nonneg hp.le hu) hkey
+  linarith
+
 end Hagi.Probability.ValCost
