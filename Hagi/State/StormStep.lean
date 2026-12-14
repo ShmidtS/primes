@@ -317,4 +317,36 @@ theorem storm_step_recursive {n a e q r c k : ℕ}
   unfold stormPhi
   nlinarith
 
+/-- **Recursive-STORM вдоль произвольного направления `d` (аудит, P2) — без `hκ`.**
+Момент `m' = g' + (1−β)(m − g)`; шаг `γ` вдоль `d`; посылка выравнивания `hd` — явная
+проверка `⟨g, d⟩` снизу (для Muon `d = O(m')` она проверяется числом, сброс к `−g` при
+нарушении). В старой `storm_step_dir` сжатие разрыва требовало вырожденных посылок
+`hκ : ‖g−g'‖² ≤ κ²‖m−g‖²` (вынуждает `g' = g` при `m = g`) и `(1−β)(1+κ) ≤ 1`; здесь
+разрыв сжимается точно: `‖m' − g'‖² = (1−β)²‖m − g‖²` (`momentum_gap_recursive`). -/
+theorem storm_step_recursive_dir {n a e q r c k : ℕ}
+    (E : TrainState n a r c k → ℝ) (s s' : CanonicalTrainState n a e q r c k) (g g' d : Fin n → ℝ)
+    (β γ L lam : ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = g' + (1 - β) • (s.core.opt.m - g))
+    (hM : E s'.core ≤ E s.core - γ * dotP g d + (L / 2) * γ ^ 2 * dotP d d)
+    (hd : dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + L * γ * √(dotP d d)) ≤ dotP g d) :
+    E s'.core + lam * diffSq s'.core.opt.m g' + γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g) + L * γ * √(dotP d d))
+        - (L / 2) * γ * dotP d d)
+      ≤ E s.core + lam * diffSq s.core.opt.m g := by
+  have hlow' := hd
+  have hlow'' : γ * (dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + L * γ * √(dotP d d))) ≤ γ * dotP g d := mul_le_mul_of_nonneg_left hlow' hγ
+  have hgap := momentum_gap_recursive s.core.opt.m g g' β
+  rw [← hm'] at hgap
+  have h1 : (1 - β) ^ 2 ≤ 1 := by nlinarith [mul_nonneg hβ0 (show 0 ≤ 2 - β by linarith)]
+  have hg0 := diffSq_nonneg s.core.opt.m g
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by nlinarith
+  have hlam' : lam * diffSq s'.core.opt.m g' ≤ lam * diffSq s.core.opt.m g :=
+    mul_le_mul_of_nonneg_left hgap' hlam
+  have hddn : 0 ≤ dotP d d := Finset.sum_nonneg fun i _ => mul_self_nonneg (d i)
+  have hdd : 0 ≤ (L / 2) * γ ^ 2 * dotP d d := by positivity
+  nlinarith
+
 end Hagi.State.StormStep
