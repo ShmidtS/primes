@@ -257,6 +257,73 @@ theorem posterior_ceDef_eq_self_iff
         q = posterior p₀ K y hobs := by
   exact fromPMF_ceDef_eq_self_iff (posterior p₀ K y hobs) q hpq
 
+open scoped Classical in
+/-- **Мультиклассовая верхняя граница энтропии при известной вероятности одного класса**
+(внешний аудит, A3; потребитель — порог включения байпаса в модуле BypassBoost: бинарная
+энтропия `h(c)` занижает порог на `(1−c)·ln(K−1)`). Для распределения `p` на `V` с
+`p v₀ = c` и `|V| ≥ 2`: `H(p) ≤ −c·ln c − (1−c)·ln((1−c)/(K−1))`, т.е.
+`h(c) + (1−c)·ln(K−1)`; равенство — равномерное достраивание остальных классов
+(принцип максимума энтропии). Доказательство: `KL(p ‖ q) ≥ 0` для `q = (c, равномерно на
+остальных)`, т.е. `H(p) ≤ cross(p, q)`. Для байпаса: порог включения `CE_model > порог` должен
+брать максимально возможную энтропию — бинарная `h(c)` занижает её на `(1−c)·ln(K−1)`. -/
+theorem entropy_upper_of_one_class {V : Type*} [Fintype V] (p : V → ℝ)
+    (v₀ : V) (c : ℝ) (hp : ∀ v, 0 ≤ p v) (hp1 : ∑ v, p v = 1)
+    (hc0 : 0 < c) (hc1 : c < 1) (hv₀ : p v₀ = c) (hK : 2 ≤ Fintype.card V) :
+    -c * Real.log c
+        - (1 - c) * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1)) ≥ ceDef p p := by
+  classical
+  have hd : 2 ≤ (Fintype.card V : ℝ) := by exact_mod_cast hK
+  have hdm1 : 0 < (Fintype.card V : ℝ) - 1 := by linarith
+  have hc1' : 0 < 1 - c := by linarith
+  have hr : 0 < (1 - c) / ((Fintype.card V : ℝ) - 1) := div_pos hc1' hdm1
+  let q : V → ℝ := fun v => if v = v₀ then c else (1 - c) / ((Fintype.card V : ℝ) - 1)
+  have hq : ∀ v, 0 < q v := by
+    intro v; by_cases h : v = v₀ <;> simp [q, h, hc0, hr]
+  have hq1 : ∑ v, q v = 1 := by
+    have hdecomp : ∀ v, q v = (1 - c) / ((Fintype.card V : ℝ) - 1)
+        + (if v = v₀ then c - (1 - c) / ((Fintype.card V : ℝ) - 1) else 0) := by
+      intro v; by_cases h : v = v₀ <;> simp [q, h]
+    have hsingle : ∑ v, (if v = v₀ then c - (1 - c) / ((Fintype.card V : ℝ) - 1) else 0)
+        = c - (1 - c) / ((Fintype.card V : ℝ) - 1) := by
+      rw [Finset.sum_ite_eq' Finset.univ v₀ _]; simp
+    unfold q
+    have hsum : (∑ v : V, (1 - c) / ((Fintype.card V : ℝ) - 1))
+        = (Fintype.card V : ℝ) * ((1 - c) / ((Fintype.card V : ℝ) - 1)) := by
+      rw [Finset.sum_const, Finset.card_univ]
+      ring
+    rw [Finset.sum_congr rfl (fun v _ => hdecomp v), Finset.sum_add_distrib, hsingle, hsum]
+    have hdiv : (1 - c) / ((Fintype.card V : ℝ) - 1) * ((Fintype.card V : ℝ) - 1) = 1 - c := by
+      rw [div_mul_cancel₀ _ hdm1.ne']
+    have hd1 : (Fintype.card V : ℝ) * ((1 - c) / ((Fintype.card V : ℝ) - 1))
+        = (1 - c) / ((Fintype.card V : ℝ) - 1) + 1 - c := by
+      have h1 : (1 - c) / ((Fintype.card V : ℝ) - 1) * ((Fintype.card V : ℝ) - 1) = 1 - c :=
+        hdiv
+      nlinarith
+    rw [hd1]
+    ring
+  have hkl : 0 ≤ klDef p q := kl_nonneg_of_nonneg p q hp hq hp1 hq1
+  have hsplit := klDef_eq_ceDef_sub_of_support p q hp (fun v _ => hq v)
+  have hce : ceDef p q = -c * Real.log c
+      - (1 - c) * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1)) := by
+    have hdecomp : ∀ v, p v * Real.log (q v)
+        = p v * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1))
+          + (if v = v₀ then c * Real.log c - c * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1))
+            else 0) := by
+      intro v; by_cases h : v = v₀
+      · subst h; simp [q, hv₀]
+      · simp [q, h]
+    have hsingle : ∑ v, (if v = v₀ then
+        c * Real.log c - c * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1)) else 0)
+        = c * Real.log c - c * Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1)) := by
+      rw [Finset.sum_ite_eq' Finset.univ v₀ _]; simp
+    unfold ceDef
+    rw [Finset.sum_congr rfl (fun v _ => hdecomp v), Finset.sum_add_distrib, hsingle,
+      ← Finset.sum_mul (Finset.univ : Finset V) p
+        (Real.log ((1 - c) / ((Fintype.card V : ℝ) - 1))), hp1, one_mul]
+    ring
+  rw [hsplit, hce] at hkl
+  exact sub_nonneg.mp hkl
+
 end Hagi.Probability.FiniteLogScore
 
 /-!
