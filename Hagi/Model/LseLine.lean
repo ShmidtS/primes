@@ -20,8 +20,14 @@ import Hagi.Core.Ambig
 * `lseM` — моменты `Sₖ = Σ b^k·e^{a+tb}`; `hasDerivAt_lseM` — `Sₖ' = S_{k+1}`;
 * `hasDerivAt_lse_line_third` — **третья производная** lse: `(N'S₀² − N·2S₀S₁)/S₀⁴`.
 
-Все три производные линии есть; открыт экземпляр ядра (сведение `lseG2`/`lseG3`
-к дисперсии и третьему моменту под softmax-весами и посылка `|φ'''| ≤ M·φ''`).
+* `lseP`, `lseMu` — softmax-веса и среднее направления; `sum_lseP_pow`, `sum_lseP_one`;
+* `lseG2_eq_second_minus_sq`, `lseG2_eq_central_second`, `lseG2_nonneg` — вторая
+  производная равна дисперсии `b` под softmax-весами;
+* `lseG3_eq_raw_moments`, `lseG3_eq_central_third` — третья производная равна третьему
+  центральному моменту `b` под softmax-весами.
+
+Все три производные линии есть и сведены к моментам; открыт экземпляр ядра
+(`bennett_majorant_line` с `M` — размахом `b`).
 -/
 
 set_option relaxedAutoImplicit false
@@ -115,5 +121,119 @@ theorem hasDerivAt_lse_line_third {a b : V → ℝ} (t : ℝ) (hpos : 0 < lseM a
     convert h using 1 <;> ring
   have := hN.div hD (pow_ne_zero 2 (ne_of_gt hpos))
   convert this using 1 <;> ring
+
+/-- Softmax-веса вдоль прямой: `p v = e^{a v + t·b v} / S₀`. -/
+noncomputable def lseP (a b : V → ℝ) (t : ℝ) (v : V) : ℝ :=
+  Real.exp (a v + t * b v) / lseM a b 0 t
+
+/-- Среднее направления под softmax-весами: `μ = S₁/S₀`. -/
+noncomputable def lseMu (a b : V → ℝ) (t : ℝ) : ℝ := lseM a b 1 t / lseM a b 0 t
+
+/-- **Производящая функция моментов в форме сумм:** `Σ_v p v · b v ^ k = Sₖ/S₀`. -/
+theorem sum_lseP_pow {a b : V → ℝ} {t : ℝ} (k : ℕ) :
+    ∑ v, lseP a b t v * b v ^ k = lseM a b k t / lseM a b 0 t := by
+  unfold lseP lseM
+  have hterm : ∑ v, (Real.exp (a v + t * b v) / ∑ w, b w ^ 0 * Real.exp (a w + t * b w)) * b v ^ k
+      = ∑ v, (b v ^ k * Real.exp (a v + t * b v)) / ∑ w, b w ^ 0 * Real.exp (a w + t * b w) := by
+    apply Finset.sum_congr rfl
+    intro v _
+    ring
+  rw [hterm, ← Finset.sum_div]
+
+/-- **Производящая функция с множителем `1`:** `Σ_v p v = 1`. -/
+theorem sum_lseP_one {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    ∑ v, lseP a b t v = 1 := by
+  have h := sum_lseP_pow (a := a) (b := b) (t := t) 0
+  have h0 : ∀ v : V, lseP a b t v * b v ^ 0 = lseP a b t v := by
+    intro v; rw [pow_zero, mul_one]
+  simp only [h0] at h
+  have h0' : ∀ v : V, b v ^ 0 * Real.exp (a v + t * b v) = Real.exp (a v + t * b v) := by
+    intro v; rw [pow_zero, one_mul]
+  simp only [lseM, h0'] at h
+  rw [h]
+  exact div_self (by simpa [lseM] using hpos.ne')
+
+/-- **Вторая производная lse — второй момент минус квадрат среднего:**
+`lseN/S₀² = Σ p b² − (Σ p b)²`. -/
+theorem lseG2_eq_second_minus_sq {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    lseN a b t / lseM a b 0 t ^ 2
+      = (∑ v, lseP a b t v * b v ^ 2) - (∑ v, lseP a b t v * b v) ^ 2 := by
+  have hS0 : lseM a b 0 t ≠ 0 := ne_of_gt hpos
+  have h1 : ∑ v, lseP a b t v * b v = ∑ v, lseP a b t v * b v ^ 1 := by
+    apply Finset.sum_congr rfl
+    intro v _
+    rw [pow_one]
+  rw [sum_lseP_pow 2, h1, sum_lseP_pow 1]
+  unfold lseN
+  field_simp
+
+/-- **Третья производная lse в сырых моментах:**
+`(N'S₀² − 2NS₀S₁)/S₀⁴ = S₃/S₀ − 3μ·S₂/S₀ + 2μ³`, `μ = S₁/S₀`. -/
+theorem lseG3_eq_raw_moments {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    ((lseN' a b t * lseM a b 0 t ^ 2 - lseN a b t * (2 * lseM a b 0 t * lseM a b 1 t))
+        / lseM a b 0 t ^ 4)
+      = (∑ v, lseP a b t v * b v ^ 3)
+        - 3 * lseMu a b t * (∑ v, lseP a b t v * b v ^ 2) + 2 * lseMu a b t ^ 3 := by
+  have hS0 : lseM a b 0 t ≠ 0 := ne_of_gt hpos
+  have h1 : ∑ v, lseP a b t v * b v = lseMu a b t := by
+    rw [lseMu, ← sum_lseP_pow 1]
+    apply Finset.sum_congr rfl
+    intro v _; rw [pow_one]
+  have h2 := sum_lseP_pow (a := a) (b := b) (t := t) 2
+  have h3 := sum_lseP_pow (a := a) (b := b) (t := t) 3
+  have hraw : ∑ v, lseP a b t v * b v ^ 1 = lseMu a b t := by
+    simp only [pow_one]
+    exact h1
+  rw [h3, h2]
+  unfold lseN lseN' lseMu
+  field_simp
+  ring_nf
+
+/-- **Третья производная lse — третий центральный момент под softmax-весами.** -/
+theorem lseG3_eq_central_third {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    ((lseN' a b t * lseM a b 0 t ^ 2 - lseN a b t * (2 * lseM a b 0 t * lseM a b 1 t))
+        / lseM a b 0 t ^ 4)
+      = ∑ v, lseP a b t v * (b v - lseMu a b t) ^ 3 := by
+  have h1 : ∑ v, lseP a b t v * b v = lseMu a b t := by
+    rw [lseMu, ← sum_lseP_pow 1]
+    apply Finset.sum_congr rfl
+    intro v _
+    rw [pow_one]
+  have hone := sum_lseP_one hpos
+  rw [lseG3_eq_raw_moments hpos]
+  have hexp : ∀ v : V, lseP a b t v * (b v - lseMu a b t) ^ 3
+      = lseP a b t v * b v ^ 3 - 3 * lseMu a b t * (lseP a b t v * b v ^ 2)
+        + 3 * lseMu a b t ^ 2 * (lseP a b t v * b v) - lseMu a b t ^ 3 * lseP a b t v := by
+    intro v; ring
+  simp only [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    ← Finset.sum_mul, h1, hone]
+  rw [sum_lseP_pow 2, sum_lseP_pow 3]
+  ring
+
+/-- **Вторая производная lse — второй центральный момент (дисперсия) под softmax-весами.** -/
+theorem lseG2_eq_central_second {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    lseN a b t / lseM a b 0 t ^ 2
+      = ∑ v, lseP a b t v * (b v - lseMu a b t) ^ 2 := by
+  have h1 : ∑ v, lseP a b t v * b v = lseMu a b t := by
+    rw [lseMu, ← sum_lseP_pow 1]
+    apply Finset.sum_congr rfl
+    intro v _
+    rw [pow_one]
+  have hone := sum_lseP_one hpos
+  rw [lseG2_eq_second_minus_sq hpos]
+  have hexp : ∀ v : V, lseP a b t v * (b v - lseMu a b t) ^ 2
+      = lseP a b t v * b v ^ 2 - 2 * lseMu a b t * (lseP a b t v * b v)
+        + lseMu a b t ^ 2 * lseP a b t v := by
+    intro v; ring
+  simp only [hexp, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, h1, hone]
+  ring
+
+/-- Вторая производная lse неотрицательна (дисперсия). -/
+theorem lseG2_nonneg {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
+    0 ≤ lseN a b t / lseM a b 0 t ^ 2 := by
+  rw [lseG2_eq_central_second hpos]
+  apply Finset.sum_nonneg
+  intro v _
+  exact mul_nonneg (div_nonneg (Real.exp_pos _).le hpos.le) (sq_nonneg _)
 
 end Hagi.Model.LseLine
