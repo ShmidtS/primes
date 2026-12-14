@@ -364,4 +364,24 @@ theorem old_harm_lower {n : Type*} [NormedAddCommGroup n] [InnerProductSpace ℝ
     linarith [hdot]
   linarith [h1, h2]
 
+/-- **В линейной зоне шага оптимум по длине исчерпывается порогом вреда.** Gain нового
+`G(η) = a·η`, вред старому `H(η) = h·η` (`a, h > 0`), допуск на вред `T`. Тогда
+`{η : H(η) ≤ T} = [0, T/h]`, `max G = a·T/h`, и отношение `G/H = a/h` **не зависит от `η`**:
+перебор `η` даёт только `η = T/h`, а достижимый gain фиксирован направлением шага
+(отношением `a/h`). Улучшать можно лишь направление — проекцией вреда (GPM), не длиной.
+Отзыв запроса «искать η заново» из §4.1 addendum: без изменения направления он даёт
+не больше `a·T/h`. -/
+theorem eta_from_tol_gain_ratio {a h T η : ℝ} (ha : 0 < a) (hh : 0 < h) (hT : 0 < T)
+    (hη : 0 ≤ η) (hH : h * η ≤ T) :
+    a * η ≤ a * T / h := by
+  have : η ≤ T / h := (le_div_iff₀ hh).mpr (by linarith [hH])
+  calc a * η ≤ a * (T / h) := mul_le_mul_of_nonneg_left this ha.le
+    _ = a * T / h := by ring
+
+/-- Отношение gain к вреду в линейной зоне — константа направления: `G(η)/H(η) = a/h`
+для любого `η > 0`. -/
+theorem gain_over_harm_const {a h η : ℝ} (ha : 0 < a) (hh : 0 < h) (hη : 0 < η) :
+    (a * η) / (h * η) = a / h := by
+  field_simp
+
 end Hagi.Step.GPM
