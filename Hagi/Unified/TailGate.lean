@@ -39,4 +39,47 @@ theorem mean_le_not_imp_max_le :
     have := h 0
     norm_num at this
 
+/-- Взвешенное среднее вреда по доменам (вес `w i` — число окон домена). -/
+noncomputable def tailMeanW (n : ℕ) (w x : Fin n → ℝ) : ℝ := (∑ i, w i * x i) / ∑ i, w i
+
+/-- ** Worst-гейт с пропусками.** Гейт проверяет только домены с `checked i = true`.
+  Если на проверенных вред ≤ `tol`, то сумма вреда по книге раскладывается точно:
+  проверенные — не выше `tol · Σ w`, пропущенные — без ограничения. -/
+theorem harm_split_checked (n : ℕ) (w x : Fin n → ℝ) (checked : Fin n → Bool) (tol : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (h : ∀ i, checked i = true → x i ≤ tol) :
+    ∑ i, w i * x i ≤ tol * ∑ i, (if checked i then w i else 0)
+      + ∑ i, (if checked i then 0 else w i * x i) := by
+  have key : ∀ i : Fin n, (if checked i then w i * x i else 0)
+      ≤ (if checked i then w i * tol else 0) := by
+    intro i; by_cases c : checked i = true
+    · simp only [c, if_true]; exact mul_le_mul_of_nonneg_left (h i c) (hw i)
+    · simp [c]
+  have hsplit : ∑ i, w i * x i
+      = ∑ i : Fin n, (if checked i then w i * x i else 0) + ∑ i : Fin n, (if checked i then 0 else w i * x i) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by by_cases c : checked i = true <;> simp [c]
+  have htol : ∑ i, (if checked i then w i * tol else 0) = tol * ∑ i, (if checked i then w i else 0) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by
+      by_cases c : checked i = true <;> simp [c, mul_comm]
+  calc ∑ i, w i * x i
+      = ∑ i : Fin n, (if checked i then w i * x i else 0) + ∑ i : Fin n, (if checked i then 0 else w i * x i) := hsplit
+    _ ≤ ∑ i : Fin n, (if checked i then w i * tol else 0) + ∑ i : Fin n, (if checked i then 0 else w i * x i) :=
+        add_le_add (Finset.sum_le_sum fun i _ => key i) (le_refl _)
+    _ = tol * ∑ i, (if checked i then w i else 0) + ∑ i, (if checked i then 0 else w i * x i) := by rw [htol]
+
+/-- **С пропусками worst-гейт НЕ влечёт гейт по среднему** (в отличие от
+`max_le_imp_mean_le`): проверен один домен из двух, его вред 0 ≤ `tol`, а вред
+пропущенного 10 — среднее 5 при любом `tol < 5`. Это случай принятых повторов
+с вредом 0.5–2.5 nat на доменах короче порога (21zz add.11). -/
+theorem worst_gate_skipped_not_imp_mean (tol : ℝ) (htol : 0 ≤ tol) (htol5 : tol < 5) :
+    (∀ i : Fin 2, (decide (i = 0) = true) → (fun i : Fin 2 => if i = 0 then (0:ℝ) else 10) i ≤ tol) ∧
+    ¬ (tailMeanW 2 (fun _ => 1) (fun i : Fin 2 => if i = 0 then (0:ℝ) else 10) ≤ tol) := by
+  refine ⟨fun i hi => ?_, fun h => ?_⟩
+  · have : i = 0 := by simpa using hi
+    subst this; simpa using htol
+  · have h5 : tailMeanW 2 (fun _ => 1) (fun i : Fin 2 => if i = 0 then (0:ℝ) else 10) = 5 := by
+      norm_num [tailMeanW, Fin.sum_univ_two]
+    rw [h5] at h; linarith
+
 end Hagi.Unified.TailGate
