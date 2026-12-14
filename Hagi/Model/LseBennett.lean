@@ -18,6 +18,8 @@ import Hagi.Model.RangeThirdMoment
 * `lse_self_concordant` — `|φ'''(t)| ≤ M·φ''(t)` вдоль прямой, `M` — размах направления;
 * `lse_bennett_step` — **теорема о шаге**: `φ(η) − φ(0) − η·φ'(0) ≤ (V/M²)(e^{ηM} − 1 − ηM)`,
   `V = φ''(0)` (дисперсия), `M = max b − min b`.
+* `log_lseM_eq_lse` — связь с `Hagi.lse`;
+* `batch_lse_bennett_step` — сумма по батчу с поточечными `V_x`, `M_x` (без остатка ствола).
 -/
 
 set_option relaxedAutoImplicit false
@@ -96,5 +98,49 @@ theorem lse_bennett_step {V : Type*} [Fintype V] [Nonempty V] (a b : V → ℝ) 
         ≤ (d - c) * (lseN a b t / lseM a b 0 t ^ 2) := fun t _ =>
     lse_self_concordant a b t c d hMbd
   exact Hagi.Model.BennettLine.bennett_majorant_line hM hη hf hF hG hGC h3 rfl
+
+/-- Связь линейной формы с `Hagi.lse`: `ln S₀(t) = lse (a + t • b)`. -/
+theorem log_lseM_eq_lse {V : Type*} [Fintype V] (a b : V → ℝ) (t : ℝ) :
+    Real.log (Hagi.Model.LseLine.lseM a b 0 t) = Hagi.lse (fun v => a v + t * b v) := by
+  unfold Hagi.lse Hagi.Model.LseLine.lseM
+  apply congrArg Real.log
+  apply Finset.sum_congr rfl
+  intro v _
+  simp only [pow_zero, one_mul]
+
+/-- **Батчевый шаг с нелинейной мажорантой (без остатка ствола).** Для примеров
+`(a x, d x)`, `x ∈ Ι`: `Σ_x [lse(a_x + η d_x) − lse a_x] − η·Σ_x μ_x ≤ Σ_x U(V_x, M_x, η)`,
+где `V_x` — дисперсия `d_x` под softmax-весами примера, `M_x` — его размах. -/
+theorem batch_lse_bennett_step {ι V : Type*} [Fintype ι] [Fintype V] [Nonempty V]
+    (a d : ι → V → ℝ) (η : ℝ) (c : ι → ℝ) (e : ι → ℝ)
+    (hη : 0 ≤ η) (hM : ∀ x, 0 < e x - c x) (hMbd : ∀ x v, c x ≤ d x v ∧ d x v ≤ e x) :
+    (∑ x, Hagi.lse (fun v => a x v + η * d x v))
+        - (∑ x, Hagi.lse (a x))
+        - η * ∑ x, (Hagi.Model.LseLine.lseM (a x) (d x) 1 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0)
+      ≤ ∑ x, Hagi.Model.BennettLine.bennettU
+          (Hagi.Model.LseLine.lseN (a x) (d x) 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0 ^ 2)
+          (e x - c x) η := by
+  have hterm : ∀ x : ι, Hagi.lse (fun v => a x v + η * d x v) - Hagi.lse (a x)
+      - η * (Hagi.Model.LseLine.lseM (a x) (d x) 1 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0)
+      ≤ Hagi.Model.BennettLine.bennettU
+          (Hagi.Model.LseLine.lseN (a x) (d x) 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0 ^ 2)
+          (e x - c x) η := by
+    intro x
+    rw [← log_lseM_eq_lse (a x) (d x) η]
+    have h0 : Hagi.lse (a x) = Real.log (Hagi.Model.LseLine.lseM (a x) (d x) 0 0) := by
+      rw [log_lseM_eq_lse]
+      congr 1
+      funext v
+      simp
+    rw [h0]
+    exact lse_bennett_step (a x) (d x) η (c x) (e x) hη (hM x) (hMbd x)
+  have hsum := Finset.sum_le_sum (s := Finset.univ) (f := fun x => Hagi.lse (fun v => a x v + η * d x v)
+      - Hagi.lse (a x)
+      - η * (Hagi.Model.LseLine.lseM (a x) (d x) 1 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0))
+    (g := fun x => Hagi.Model.BennettLine.bennettU
+      (Hagi.Model.LseLine.lseN (a x) (d x) 0 / Hagi.Model.LseLine.lseM (a x) (d x) 0 0 ^ 2) (e x - c x) η)
+    (fun x _ => hterm x)
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+  exact hsum
 
 end Hagi.Model.LseBennett
