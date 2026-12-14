@@ -17,6 +17,8 @@ import Hagi.Core.Ambig
 * `hasDerivAt_lse_line_second` — **вторая производная** lse как отношение
   `(S''·S − S'·S')/S²` (равна дисперсии `b` под softmax-весами).
 
+* `lseM` — моменты `Sₖ = Σ b^k·e^{a+tb}`; `hasDerivAt_lseM` — `Sₖ' = S_{k+1}`.
+
 Открыто: третья производная (для посылки `|φ'''| ≤ M·φ''` ядра).
 -/
 
@@ -68,5 +70,21 @@ theorem hasDerivAt_lse_line_second {V : Type*} [Fintype V] [Nonempty V] (a b : V
     hasDerivAt_weighted_exp_sum_line a b b s
   have hpos := exp_sum_line_pos a b s
   convert hS'.div hS (ne_of_gt hpos) using 1 <;> ring
+
+variable {V : Type*} [Fintype V]
+
+/-- `Sₖ t = Σ_v b v ^ k · e^{a v + t·b v}` — моменты направления `b` с весами-экспонентами. -/
+noncomputable def lseM (a b : V → ℝ) (k : ℕ) (t : ℝ) : ℝ :=
+  ∑ v, b v ^ k * Real.exp (a v + t * b v)
+
+theorem hasDerivAt_lseM {a b : V → ℝ} (k : ℕ) (t : ℝ) :
+    HasDerivAt (lseM a b k) (lseM a b (k + 1) t) t := by
+  have h := hasDerivAt_weighted_exp_sum_line a b (fun v => b v ^ k) t
+  convert h using 1
+  · rfl
+  · unfold lseM
+    apply Finset.sum_congr rfl
+    intro v _
+    rw [pow_succ]
 
 end Hagi.Model.LseLine
