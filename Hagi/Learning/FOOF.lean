@@ -258,3 +258,50 @@ theorem foofW_unique (V X : Matrix (Fin d) (Fin T) ℝ)
     (foof_normal_eq V X lam hinv))
 
 end Hagi.Learning.FOOFUnique
+
+namespace Hagi.Learning.FOOF
+open Matrix
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- Скаляр ранга-1 обновления: `q = (r·B·c)₀₀`. -/
+noncomputable def rankOneQ (B : Matrix n n ℝ) (c : Matrix n (Fin 1) ℝ) (r : Matrix (Fin 1) n ℝ) : ℝ :=
+  (r * B * c) 0 0
+
+/-- `c·Q·r = Q₀₀·(c·r)` для матрицы `Q` размера 1×1. -/
+theorem col_scalar_row (c : Matrix n (Fin 1) ℝ) (r : Matrix (Fin 1) n ℝ) (q : ℝ) :
+    c * Matrix.of (fun (_ _ : Fin 1) => q) * r = q • (c * r) := by
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_one, Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+/-- **Sherman–Morrison (ранг-1 обновление обратной).** Если `B = A⁻¹` и `1 + r·B·c ≠ 0`, то
+`(A + c·r)⁻¹ = B − (1 + r·B·c)⁻¹·B·c·r·B`. -/
+theorem sherman_morrison (A B : Matrix n n ℝ) (c : Matrix n (Fin 1) ℝ) (r : Matrix (Fin 1) n ℝ)
+    (hA : A * B = 1 ∧ B * A = 1) (hs : 1 + rankOneQ B c r ≠ 0) :
+    (A + c * r)⁻¹ = B - (1 + rankOneQ B c r)⁻¹ • (B * c * r * B) := by
+  have hQ : c * (r * B * c) * r = rankOneQ B c r • (c * r) := by
+    have h2 : Matrix.of (fun (_ _ : Fin 1) => rankOneQ B c r) = r * B * c := by
+      ext i j; fin_cases i <;> fin_cases j <;> simp [rankOneQ]
+    rw [← h2]; exact col_scalar_row c r _
+  have hkQ : c * r * B * (c * r) = rankOneQ B c r • (c * r) := by
+    simp only [Matrix.mul_assoc] at hQ ⊢
+    exact hQ
+  have hts : (1 + rankOneQ B c r)⁻¹ + (1 + rankOneQ B c r)⁻¹ * rankOneQ B c r = 1 := by
+    have h1 : (1 + rankOneQ B c r)⁻¹ * (1 + rankOneQ B c r) = 1 := inv_mul_cancel₀ hs
+    have h2 : (1 + rankOneQ B c r)⁻¹ * (1 + rankOneQ B c r)
+        = (1 + rankOneQ B c r)⁻¹ + (1 + rankOneQ B c r)⁻¹ * rankOneQ B c r := by ring
+    linarith
+  apply inv_eq_right_inv
+  have hA2 : ∀ X : Matrix n n ℝ, A * (B * X) = X := by
+    intro X; rw [← Matrix.mul_assoc, hA.1, Matrix.one_mul]
+  have hK2 : c * (r * (B * (c * (r * B)))) = rankOneQ B c r • (c * (r * B)) := by
+    have h := congrArg (fun M : Matrix n n ℝ => M * B) hkQ
+    simp only [smul_mul, Matrix.mul_assoc] at h
+    exact h
+  simp only [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_assoc]
+  rw [hA.1, hA2, hK2]
+  rw [smul_add, smul_smul, ← add_smul, hts, one_smul]
+  abel
+
+end Hagi.Learning.FOOF
