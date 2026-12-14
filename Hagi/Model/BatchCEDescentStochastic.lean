@@ -530,4 +530,24 @@ theorem batchLoss_expectedStochasticStep_featureNormSum_lt
 
 
 
+/-- **Самонормированная (SN) оценка: норма ограничена наибольшей нормой примера при любых весах**
+(TO-CODE §4.1, сверка `355bfff`: несмещённая оценка `g_b/(n·q_b)` при `q ∝ ‖g_b‖` даёт
+относительную ошибку нормы 105 — редкие примеры с малым `q_b` получают вес `1/(n·q_b)`;
+направление при этом лучше в 1.7 раза). SN-оценка `(Σ_i w_i • v_i)/W` — выпуклая комбинация
+примеров с весами `w_i/W`: её норма не превосходит `max_i ‖v_i‖` при любых неотрицательных
+весах. Несмещённость теряется, но для сертифицированного шага норма не нужна
+(η выводится из JVP по направлению), а ограниченность нормы — то, чего лишена несмещённая оценка. -/
+theorem sn_mean_norm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
+    (w : Fin n → ℝ) (v : Fin n → E) (M : ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hM : ∀ i, ‖v i‖ ≤ M) (hpos : 0 < ∑ i, w i) :
+    ‖(∑ i, w i)⁻¹ • (∑ i, w i • v i)‖ ≤ M := by
+  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hpos.le), inv_mul_le_iff₀ hpos]
+  calc ‖∑ i, w i • v i‖
+      ≤ ∑ i, ‖w i • v i‖ := norm_sum_le _ _
+    _ = ∑ i, w i * ‖v i‖ := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hw i)]
+    _ ≤ ∑ i, w i * M := Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hM i) (hw i)
+    _ = (∑ i, w i) * M := by rw [Finset.sum_mul]
+
 end Hagi.Model.BatchCEDescent
