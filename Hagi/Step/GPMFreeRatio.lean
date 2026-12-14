@@ -299,4 +299,39 @@ theorem old_harm_le_sqrt_rhoFree (U : Fin k → (Fin n → ℝ)) (g s : Fin n �
   rw [proj_norm_sq_eq_rhoFree U g hg, Real.sqrt_mul hnn3] at h1
   exact h1
 
+/-- **Накопленный вред старому домену от последовательности шагов вне защиты** (TO-CODE 21zz,
+доп. 4; потребитель — кумулятивный veto `spent_le_budget`). Сумма первых порядков вреда по
+шагам `s t`, спроецированных на дополнение GPM, не превосходит `Σ t, √ρ_t·‖g_t‖·‖s_t‖`, где
+`ρ_t` — свободная доля градиента старого домена на шаге `t`. Если на каждом шаге старый
+градиент целиком в защите (`ρ_t = 0`), сумма равна нулю при любом числе шагов. -/
+theorem old_harm_sum_le (U : Fin k → (Fin n → ℝ)) (T : ℕ) (g s : ℕ → (Fin n → ℝ))
+    (hg : ∀ t, g t ≠ 0) :
+    |∑ t ∈ Finset.range T, dot (g t) (projOut U (s t))|
+      ≤ ∑ t ∈ Finset.range T,
+          Real.sqrt (rhoFree U (g t)) * Real.sqrt (dot (g t) (g t))
+            * Real.sqrt (dot (s t) (s t)) := by
+  classical
+  have hstep : ∀ t ∈ Finset.range T,
+      |dot (g t) (projOut U (s t))|
+        ≤ Real.sqrt (rhoFree U (g t)) * Real.sqrt (dot (g t) (g t)) * Real.sqrt (dot (s t) (s t)) :=
+    fun t _ => old_harm_le_sqrt_rhoFree U (g t) (s t) (hg t)
+  calc |∑ t ∈ Finset.range T, dot (g t) (projOut U (s t))|
+      ≤ ∑ t ∈ Finset.range T, |dot (g t) (projOut U (s t))| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ t ∈ Finset.range T,
+          Real.sqrt (rhoFree U (g t)) * Real.sqrt (dot (g t) (g t)) * Real.sqrt (dot (s t) (s t)) :=
+      Finset.sum_le_sum hstep
+
+/-- **Полностью защищённый старый градиент ⇒ нулевой вред при любом числе шагов.** -/
+theorem old_harm_sum_zero_of_rho_zero (U : Fin k → (Fin n → ℝ)) (T : ℕ) (g s : ℕ → (Fin n → ℝ))
+    (hg : ∀ t, g t ≠ 0) (hρ : ∀ t, rhoFree U (g t) = 0) :
+    ∑ t ∈ Finset.range T, dot (g t) (projOut U (s t)) = 0 := by
+  have h : ∀ t ∈ Finset.range T, dot (g t) (projOut U (s t)) = 0 := by
+    intro t ht
+    have h0 : Real.sqrt (rhoFree U (g t)) = 0 := by rw [hρ t]; exact Real.sqrt_zero
+    have hle := old_harm_le_sqrt_rhoFree U (g t) (s t) (hg t)
+    rw [h0] at hle
+    simp only [zero_mul] at hle
+    exact abs_nonpos_iff.mp hle
+  exact Finset.sum_eq_zero h
+
 end Hagi.Step.GPM
