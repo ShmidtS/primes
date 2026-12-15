@@ -195,4 +195,18 @@ theorem probe_threshold_anti_c (p q c₁ c₂ : ℝ) (hp0 : 0 ≤ p) (hp1 : p < 
 
 
 
+
+/-- **Критерий пробы с бюджетом качества.** Проба выгодна по затратам и теряет не
+более `δ` принятых шагов на шаг ⟺ `f ≤ min(границы_затрат, δ/p)`. -/
+theorem probe_worthwhile_budget_iff (p q c f δ : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hq : 0 ≤ q)
+    (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc1 : c < 1) (hf0 : 0 ≤ f) (hf1 : f < 1) (hδ : 0 ≤ δ) :
+    probeCost p q c f ≤ 1 / p ∧ f * p ≤ δ
+      ↔ f ≤ min ((1 - c) * (1 - p) * q / (1 - p * (1 - c))) (δ / p) := by
+  rw [probe_worthwhile_iff p q c f hp0 hp1 hq hq1 hc0 hc1 hf0 hf1, le_min_iff]
+  constructor
+  · intro h
+    exact ⟨h.1, (le_div_iff₀ hp0).mpr h.2⟩
+  · intro h
+    exact ⟨h.1, (le_div_iff₀ hp0).mp h.2⟩
+
 end Hagi.Probability.ValCost
