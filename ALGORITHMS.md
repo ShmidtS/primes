@@ -483,6 +483,34 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 G (столбцы g_j) матричный ρ равна среднему столбцовых ρ_j с весами ‖g_j‖².
 Применение: расти, когда ρ ≤ τ — иначе шаг по g теряет больше τ сигнала.
 
+### 3.14 Ремонт: тот же worst-гейт, что приём (21zz add.43)
+
+Формализация: [RepairShareOpt.lean](Hagi/Unified/RepairShareOpt.lean)
+(`acceptedVeto`, `acceptedGate`, `acceptedVeto_eq_empty`,
+`acceptedVeto_subset_acceptedGate`), [TailGate.lean](Hagi/Unified/TailGate.lean)
+(`streak_prob_le_exp`), [GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean)
+(`apriori_harm_lower_anticoherent`).
+
+Раунд ремонта `k` с вектором вреда `d k i` (прирост CE домена `i`) принимается:
+
+```
+вето:     ∀ i < n,  d k i ≤ τ                 (unified.py `3c4885d`, `_any`)
+гейт:     ∀ i < n,  i ∉ S → d k i ≤ τ          (S — пропуски по знанию/когерентности, τ — по клипу)
+```
+
+Свойства: (1) `acceptedVeto ⊆ acceptedGate` — вето всегда не слабее гейта;
+(2) если в каждом раунде хотя бы один домен теряет больше τ (несовместимый страж:
+`apriori_harm_lower_anticoherent` — малым шагом не защитить), то `acceptedVeto = ∅`:
+ремонт останавливается полностью. Книга: до 5.12 отклонено 24–37 % раундов, с 5.12
+(коммит с вето) — 93–100 %; старое CE книги 2.6 → 3.7, откатов 0.8–0.96 шесть дней;
+приём доменов старое CE не снижает (Δ ≈ 0, n = 150) — его снижает только ремонт.
+
+Правило: ремонт и приём — один гейт; вето по всем доменам без пропусков запрещено при
+наличии антикогерентных доменов. Диагностика режима: серии откатов (`streak_prob_le_exp`:
+`p^L ≤ exp(−L(1−p))`, серия 128 при p = 0.63 невозможна при независимости) и серия
+приёмов адаптером с CE нового > 3 — признак простоя ствола: новые домены в этом режиме
+только тратят время.
+
 ## 4. Выбор примеров: supported inverse-propensity MSE
 
 Формализация: [BatchCEDescentResidualNorm.lean](Hagi/Model/BatchCEDescentResidualNorm.lean),
