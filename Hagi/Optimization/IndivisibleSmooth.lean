@@ -187,4 +187,147 @@ theorem hasDerivAt_smoothVal {n : ℕ} (s : Finset (Fin n → ℝ)) (hτ : τ �
   simp only [div_mul_eq_mul_div, ← Finset.sum_div, div_mul_cancel₀ _ hpos.ne']
 
 end Derivative
+section SecondDerivative
+variable {n : ℕ} {s : Finset (Fin n → ℝ)} {τ : ℝ}
+
+/-- Сумма экспонент вдоль координаты `i`. -/
+noncomputable def sumExp (s : Finset (Fin n → ℝ)) (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) (u : ℝ) : ℝ :=
+  ∑ x ∈ s, Real.exp (planDot (Function.update v i u) x / τ)
+
+/-- Первый момент координаты `x i` по Гиббсу в точке `u` (он же `Φ'(u)`). -/
+noncomputable def gibbsMean (s : Finset (Fin n → ℝ)) (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) (u : ℝ) : ℝ :=
+  ∑ x ∈ s, gibbs s τ (Function.update v i u) x * x i
+
+/-- Второй момент координаты `x i` по Гиббсу в точке `u`. -/
+noncomputable def gibbsSqMean (s : Finset (Fin n → ℝ)) (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) (u : ℝ) : ℝ :=
+  ∑ x ∈ s, gibbs s τ (Function.update v i u) x * x i * x i
+
+/-- `gibbs = exp / sumExp`. -/
+theorem gibbs_eq (i : Fin n) (v : Fin n → ℝ) (u : ℝ) (x : Fin n → ℝ) :
+    gibbs s τ (Function.update v i u) x = Real.exp (planDot (Function.update v i u) x / τ) / sumExp s τ i v u := rfl
+
+/-- Положительность `sumExp`. -/
+theorem sumExp_pos (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) (u : ℝ) (hs : s.Nonempty) : 0 < sumExp s τ i v u :=
+  sum_exp_pos τ (Function.update v i u) hs
+
+/-- Производная `sumExp` в точке `v i`. -/
+theorem hasDerivAt_sumExp (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) :
+    HasDerivAt (sumExp s τ i v)
+      (∑ x ∈ s, Real.exp (planDot v x / τ) * (x i / τ)) (v i) := by
+  unfold sumExp
+  exact HasDerivAt.fun_sum fun x _ => exp_update_deriv i x v (τ := τ)
+
+/-- **Производная гиббсовского веса:** `P_x' = P_x·(x i − m)/τ`, `m = ∑ P_y·y i`. -/
+theorem hasDerivAt_gibbs (τ : ℝ) (i : Fin n) (v : Fin n → ℝ) (x : Fin n → ℝ) (hs : s.Nonempty) (hτ : τ ≠ 0) :
+    HasDerivAt (fun u => gibbs s τ (Function.update v i u) x)
+      (gibbs s τ v x * (x i - gibbsMean s τ i v (v i)) / τ) (v i) := by
+  have hS := hasDerivAt_sumExp (s := s) τ i v
+  have hx := exp_update_deriv i x v (τ := τ)
+  have hpos := sumExp_pos (s := s) τ i v (v i) hs
+  have hd := hx.div hS (ne_of_gt hpos)
+  refine hd.congr_deriv ?_
+  unfold gibbs sumExp gibbsMean
+  rw [Function.update_eq_self i v]
+  have hm : gibbsMean s τ i v (v i)
+      = (∑ y ∈ s, Real.exp (planDot v y / τ) * y i) / ∑ y ∈ s, Real.exp (planDot v y / τ) := by
+    unfold gibbsMean
+    simp only [gibbs, Function.update_eq_self]
+    simp_rw [div_mul_eq_mul_div]
+    rw [← Finset.sum_div]
+  have heq : (fun x => gibbs s τ v x * x i)
+      = fun x => gibbs s τ (Function.update v i (v i)) x * x i := funext fun x => by
+    rw [Function.update_eq_self]
+  rw [heq]
+  rw [show ∑ x ∈ s, gibbs s τ (Function.update v i (v i)) x * x i = gibbsMean s τ i v (v i) from rfl, hm]
+  have hS : (∑ y ∈ s, Real.exp (planDot v y / τ)) ≠ 0 := (sum_exp_pos τ v hs).ne'
+  field_simp
+  simp_rw [div_eq_mul_inv]
+  have e : τ * (∑ x ∈ s, Real.exp (planDot v x * τ⁻¹) * x i * τ⁻¹)
+      = ∑ x ∈ s, Real.exp (planDot v x * τ⁻¹) * x i := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun y _ => by field_simp
+  congr 1
+
+/-- **Разложение взвешенной дисперсии (алгебра).** Для весов `p` с суммой `1`
+и величин `a`: `∑ p·(a − m)² = ∑ p·a² − m²`, где `m = ∑ p·a`. -/
+theorem weighted_var_eq {ι : Type*} (s : Finset ι) (p a : ι → ℝ) (hp : ∑ x ∈ s, p x = 1) :
+    ∑ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) ^ 2
+      = (∑ x ∈ s, p x * a x * a x) - (∑ y ∈ s, p y * a y) ^ 2 := by
+  have e : ∀ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) ^ 2
+      = p x * a x * a x - 2 * (∑ y ∈ s, p y * a y) * (p x * a x)
+        + (∑ y ∈ s, p y * a y) ^ 2 * p x := by
+    intro x _
+    ring
+  rw [Finset.sum_congr rfl e]
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hp]
+  ring
+
+/-- **Взвешенная ковариация — второй момент минус произведение средних:**
+`∑ p·(a − m_a)·a = ∑ p·a² − m_a²`. -/
+theorem weighted_var_mul_eq {ι : Type*} (s : Finset ι) (p a : ι → ℝ) (hp : ∑ x ∈ s, p x = 1) :
+    ∑ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) * a x
+      = (∑ x ∈ s, p x * a x * a x) - (∑ y ∈ s, p y * a y) ^ 2 := by
+  have h := weighted_var_eq s p a hp
+  have hz : ∑ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) = 0 := by
+    have e2 : ∀ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) = p x * a x - (∑ y ∈ s, p y * a y) * p x := by
+      intro x _
+      ring
+    rw [Finset.sum_congr rfl e2]
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hp]
+    ring
+  have hexp : ∀ x ∈ s, p x * (a x - (∑ y ∈ s, p y * a y)) * a x
+      = p x * (a x - (∑ y ∈ s, p y * a y)) ^ 2
+        + (∑ y ∈ s, p y * a y) * (p x * (a x - (∑ y ∈ s, p y * a y))) := by
+    intro x _
+    ring
+  rw [Finset.sum_congr rfl hexp, Finset.sum_add_distrib, h, ← Finset.mul_sum, hz]
+  ring
+
+/-- **Производная первого момента по Гиббсу — дисперсия, делённая на `τ`:**
+`(∑ P(u)·x i)' = (∑ P·(x i)² − (∑ P·x i)²)/τ`. Вместе с `hasDerivAt_smoothVal`
+(`Φ' = ∑ P·x i`) это даёт `Φ'' = Var_P(x i)/τ`: гессиан сглаженной ценности в базисе
+координат — ковариация планов по Гиббсу, делённая на `τ`. -/
+theorem hasDerivAt_gibbsMean {n : ℕ} (s : Finset (Fin n → ℝ)) (τ : ℝ) (hτ : τ ≠ 0)
+    (hs : s.Nonempty) (i : Fin n) (v : Fin n → ℝ) :
+    HasDerivAt (fun u => gibbsMean s τ i v u)
+      ((gibbsSqMean s τ i v (v i) - (gibbsMean s τ i v (v i)) ^ 2) / τ) (v i) := by
+  have hsum : HasDerivAt (fun u => ∑ x ∈ s, gibbs s τ (Function.update v i u) x * x i)
+      (∑ x ∈ s, gibbs s τ v x * (x i - gibbsMean s τ i v (v i)) / τ * x i) (v i) :=
+    HasDerivAt.fun_sum (u := s) (fun x _ => (hasDerivAt_gibbs τ i v x hs hτ).mul_const (x i))
+  refine hsum.congr_deriv ?_
+  simp only [gibbsMean, Function.update_eq_self]
+  have hP : (∑ x ∈ s, gibbs s τ v x) = 1 := by
+    unfold gibbs
+    rw [← Finset.sum_div]
+    exact div_self (sum_exp_pos τ v hs).ne'
+  have key := weighted_var_mul_eq s (fun x => gibbs s τ v x) (fun x => x i) hP
+  have e : (∑ x ∈ s, gibbs s τ v x * (x i - ∑ y ∈ s, gibbs s τ v y * y i) / τ * x i)
+      = (∑ x ∈ s, gibbs s τ v x * (x i - ∑ y ∈ s, gibbs s τ v y * y i) * x i) / τ := by
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  rw [e, key]
+  unfold gibbsSqMean
+  simp only [Function.update_eq_self]
+
+/-- **Вторая производная сглаженной ценности неотрицательна:** `Var_P(x i)/τ ≥ 0` при
+`τ > 0` — сглаженная ценность выпукла по каждой координате ценностей действий. -/
+theorem gibbs_var_nonneg {n : ℕ} (s : Finset (Fin n → ℝ)) (τ : ℝ) (hτ : 0 < τ)
+    (hs : s.Nonempty) (i : Fin n) (v : Fin n → ℝ) :
+    0 ≤ gibbsSqMean s τ i v (v i) - (gibbsMean s τ i v (v i)) ^ 2 := by
+  have hP : (∑ x ∈ s, gibbs s τ v x) = 1 := by
+    unfold gibbs
+    rw [← Finset.sum_div]
+    exact div_self (sum_exp_pos τ v hs).ne'
+  have key := weighted_var_eq s (fun x => gibbs s τ v x) (fun x => x i) hP
+  have hnn : 0 ≤ ∑ x ∈ s, gibbs s τ v x * (x i - ∑ y ∈ s, gibbs s τ v y * y i) ^ 2 := by
+    refine Finset.sum_nonneg fun x _ => ?_
+    exact mul_nonneg (by unfold gibbs; positivity) (sq_nonneg _)
+  unfold gibbsSqMean gibbsMean
+  simp only [Function.update_eq_self]
+  rw [← key]
+  exact hnn
+
+
+
+end SecondDerivative
 end Hagi.Optimization

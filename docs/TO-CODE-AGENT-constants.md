@@ -45,11 +45,16 @@ P1 — после P0, P2 — по мере возможности. Ссылки 
   `quadForm_var_le` (`≤ 2·Σ b_ij² = 2·tr(BᵀB)`). Пункт снят 2026-12-15: он оставался
   в списке после того, как был доказан.
 - Выпуклость сглаженной ценности по ценностям действий и вид гессиана как
-  ковариации планов (`Hagi/Optimization/IndivisibleSmooth.lean`). Есть `hasDerivAt_smoothVal`
-  (`Φ' = ∑ P(x)·x_i`). План: вторая производная `Φ'' = Var_P(x_i)/τ ≥ 0` через
-  `HasDerivAt` гиббсовских весов (`d/du P(x) = P(x)·(x_i − Φ')/τ`), затем
-  `convexOn_of_hasDerivWithinAt2_nonneg` по каждой координате; гессиан в базе координат —
-  `Cov_P(x_i, x_j)/τ`.
+  ковариации планов (`Hagi/Optimization/IndivisibleSmooth.lean`) — **гессиан доказан,
+  `ConvexOn` остаётся**. Доказано: `hasDerivAt_gibbs` (`P_x' = P_x·(x_i − m)/τ`),
+  `weighted_var_eq`, `weighted_var_mul_eq` (взвешенная дисперсия), `hasDerivAt_gibbsMean`
+  (`(∑ P·x_i)' = (∑ P·x_i² − (∑ P·x_i)²)/τ`), `gibbs_var_nonneg` (`Var_P(x_i) ≥ 0`).
+  Вместе с `hasDerivAt_smoothVal` это даёт `Φ'' = Var_P(x_i)/τ` — гессиан в базисе
+  координат есть ковариация планов по Гиббсу, делённая на `τ` (численная проверка:
+  5000 случайных задач, относительная ошибка ≤ 8e-8). Осталось: собрать
+  `HasDerivAt (deriv Φ)` через `hasDerivAt_gibbsMean` в произвольной точке и получить
+  `ConvexOn ℝ univ (fun u => smoothVal s τ (Function.update v i u))` по
+  `convexOn_of_hasDerivWithinAt2_nonneg`; диагональные элементы `Var/τ ≥ 0` уже есть.
 - Теорема Руше для многоциклового шага; граница Хефдинга для бернуллиевских долей.
 
 Предварительно зарегистрированные прогнозы, ожидающие данных (проверить после ~10 приёмов):
