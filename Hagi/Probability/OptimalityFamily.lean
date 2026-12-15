@@ -22,7 +22,7 @@ open Hagi.Probability.Optimality Hagi.Probability.FiniteLogScore
 variable {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y] [DecidableEq X] [DecidableEq Y]
 
 /-- **Вырождение**: маргинал + условная таблица ⇒ `p = p₀`. -/
-theorem family_eq_singleton (p₀ p : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp : ∀ z, 0 ≤ p z)
+theorem family_eq_singleton (p₀ p : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (_hp : ∀ z, 0 ≤ p z)
     (hmarg : leftMarginal p = leftMarginal p₀)
     (hcond : ∀ x y, conditionalRow p x y = conditionalRow p₀ x y) :
     p = p₀ := by
@@ -31,9 +31,9 @@ theorem family_eq_singleton (p₀ p : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z
   have hx : 0 < leftMarginal p₀ x := Finset.sum_pos (fun y _ => hp₀ (x, y)) Finset.univ_nonempty
   have hx' : 0 < leftMarginal p x := by rw [hmarg]; exact hx
   have h1 : conditionalRow p x y = p (x, y) / leftMarginal p x := by
-    simp only [conditionalRow, if_pos hx']
+    simp only [conditionalRow, ite_eq_left hx']
   have h2 : conditionalRow p₀ x y = p₀ (x, y) / leftMarginal p₀ x := by
-    simp only [conditionalRow, if_pos hx]
+    simp only [conditionalRow, ite_eq_left hx]
   have h := hcond x y
   rw [h1, h2] at h
   have h' := congrArg (fun r : ℝ => r * leftMarginal p x) h
@@ -53,7 +53,7 @@ theorem p0_mem_CondFamily (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (h
 /-- Условная строка суммируется в 1. -/
 theorem conditionalRow_sum (p : X × Y → ℝ) (x : X) (hx : 0 < leftMarginal p x) :
     ∑ y, conditionalRow p x y = 1 := by
-  simp only [conditionalRow, if_pos hx, ← Finset.sum_div]
+  simp only [conditionalRow, ite_eq_left hx, ← Finset.sum_div]
   exact div_self (ne_of_gt hx)
 
 theorem CondFamily_mem_iff (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
@@ -64,7 +64,7 @@ theorem CondFamily_mem_iff (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
   have hx : ∀ x, 0 < leftMarginal p₀ x := fun x =>
     Finset.sum_pos (fun y _ => hp₀ (x, y)) Finset.univ_nonempty
   have hc : ∀ x y, conditionalRow p₀ x y = p₀ (x, y) / leftMarginal p₀ x := fun x y => by
-    simp only [conditionalRow, if_pos (hx x)]
+    simp only [conditionalRow, ite_eq_left (hx x)]
   constructor
   · intro ⟨x, y⟩
     simp only [q]
@@ -80,8 +80,8 @@ theorem CondFamily_mem_iff (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
     simp only [conditionalRow]
     rw [show (if 0 < leftMarginal q x then fun y => q (x, y) / leftMarginal q x else 0) y =
       (if 0 < m x then fun y => q (x, y) / m x else 0) y by rw [hmx]]
-    simp only [if_pos (hm x), q]
-    rw [hc x y, if_pos (hx x)]
+    simp only [ite_eq_left (hm x), q]
+    rw [hc x y, ite_eq_left (hx x)]
     field_simp [ne_of_gt (hx x), ne_of_gt (hm x)]
 
 /-- **Нижняя граница на `CondFamily` без бюджета тривиальна**: `L = 0` достижима
@@ -139,7 +139,7 @@ theorem kl_eq_marginal_of_condFamily (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 <
     have hμ : 0 < leftMarginal p₀ x := Finset.sum_pos (fun y _ => hp₀ (x, y)) Finset.univ_nonempty
     have hpos : ∀ y, 0 < conditionalRow p₀ x y := by
       intro y
-      simp only [conditionalRow, if_pos hμ]
+      simp only [conditionalRow, ite_eq_left hμ]
       exact div_pos (hp₀ (x, y)) hμ
     simp only [h1, h2]
     rw [klDef_eq_ceDef_sub_of_support _ _ (fun y => (hpos y).le) (fun y h => h)]
@@ -178,19 +178,19 @@ theorem kl_le_uniform' (p : X → ℝ) (hp : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x
 `-ln (q_X x₀) ≤ KL(p‖q)` (равенство `KL(p‖q) = KL(p₀(·|x₀)‖q(·|x₀)) − ln q_X(x₀)` с
 неотрицательным первым слагаемым). -/
 theorem kl_point_marginal_ge (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (x₀ : X) (q : X × Y → ℝ)
-    (hq : ∀ z, 0 < q z) (hq1 : ∑ z, q z = 1) : -Real.log (leftMarginal q x₀) ≤
+    (hq : ∀ z, 0 < q z) (_hq1 : ∑ z, q z = 1) : -Real.log (leftMarginal q x₀) ≤
       klDef (fun z => (if z.1 = x₀ then 1 else 0) * conditionalRow p₀ z.1 z.2) q := by
   have hμq : 0 < leftMarginal q x₀ := Finset.sum_pos (fun y _ => hq (x₀, y)) Finset.univ_nonempty
   have hμp₀ : 0 < leftMarginal p₀ x₀ := Finset.sum_pos (fun y _ => hp₀ (x₀, y)) Finset.univ_nonempty
   have hc : ∀ y, conditionalRow p₀ x₀ y = p₀ (x₀, y) / leftMarginal p₀ x₀ := fun y => by
-    simp only [conditionalRow, if_pos hμp₀]
+    simp only [conditionalRow, ite_eq_left hμp₀]
   have hsum : ∑ y, p₀ (x₀, y) / leftMarginal p₀ x₀ = 1 := by
     rw [← Finset.sum_div]
     show (∑ y, p₀ (x₀, y)) / leftMarginal p₀ x₀ = 1
     exact div_self (ne_of_gt hμp₀)
   have hcondsum : ∑ y, conditionalRow q x₀ y = 1 := conditionalRow_sum q x₀ hμq
   have hpos : ∀ y, 0 < conditionalRow q x₀ y := fun y => by
-    simp only [conditionalRow, if_pos hμq]
+    simp only [conditionalRow, ite_eq_left hμq]
     exact div_pos (hq (x₀, y)) hμq
   have hkl : 0 ≤ klDef (fun y => p₀ (x₀, y) / leftMarginal p₀ x₀) (conditionalRow q x₀) :=
     klDef_nonneg_of_support _ _ (fun y => (div_pos (hp₀ (x₀, y)) hμp₀).le) (fun y => (hpos y).le)
@@ -202,7 +202,7 @@ theorem kl_point_marginal_ge (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
       klDef (fun y => p₀ (x₀, y) / leftMarginal p₀ x₀) (conditionalRow q x₀) - Real.log (leftMarginal q x₀) := by
     have hcp : ∀ y, 0 < p₀ (x₀, y) / leftMarginal p₀ x₀ := fun y => div_pos (hp₀ (x₀, y)) hμp₀
     have hqq : ∀ y, 0 < conditionalRow q x₀ y := fun y => by
-      simp only [conditionalRow, if_pos hμq]
+      simp only [conditionalRow, ite_eq_left hμq]
       exact div_pos (hq (x₀, y)) hμq
     have hlog : ∀ y : Y, Real.log ((p₀ (x₀, y) / leftMarginal p₀ x₀) / q (x₀, y)) =
         Real.log ((p₀ (x₀, y) / leftMarginal p₀ x₀) / (q (x₀, y) / leftMarginal q x₀)) -
@@ -229,7 +229,7 @@ theorem kl_point_marginal_ge (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
       rw [Finset.sum_eq_single x₀]
       · simp
       · intro z _ hz
-        simp only [Prod.fst, if_neg hz, Finset.sum_const_zero]
+        simp only [Prod.fst, ite_eq_right hz, Finset.sum_const_zero]
       · intro h
         exact absurd (Finset.mem_univ x₀) h
     have hsumlog : (∑ y, (p₀ (x₀, y) / leftMarginal p₀ x₀) *
@@ -240,7 +240,7 @@ theorem kl_point_marginal_ge (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z)
       refine Finset.sum_congr rfl fun y _ => ?_
       rw [hlog y]
     rw [hsplit']
-    simp only [conditionalRow, if_pos hμq]
+    simp only [conditionalRow, ite_eq_left hμq]
     rw [hsumlog]
     simp only [mul_sub, ← Finset.sum_sub_distrib]
     have hconst : (∑ y, (p₀ (x₀, y) / leftMarginal p₀ x₀) * Real.log (leftMarginal q x₀)) =
@@ -257,11 +257,11 @@ theorem point_marginal_mem_CondFamily' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
   have hx : ∀ x, 0 < leftMarginal p₀ x := fun x => Finset.sum_pos (fun y _ => hp₀ (x, y)) Finset.univ_nonempty
   have hcondpos : ∀ z : X × Y, 0 < conditionalRow p₀ z.1 z.2 := by
     intro z
-    simp only [conditionalRow, if_pos (hx z.1)]
+    simp only [conditionalRow, ite_eq_left (hx z.1)]
     exact div_pos (hp₀ z) (hx z.1)
   have hsingle : ∀ z : X × Y, z.1 ≠ x₀ → (if z.1 = x₀ then 1 else 0) * conditionalRow p₀ z.1 z.2 = 0 := by
     intro z hz
-    simp only [Prod.fst, if_neg hz, zero_mul]
+    simp only [Prod.fst, ite_eq_right hz, zero_mul]
   refine ⟨fun z => mul_nonneg (by split <;> simp) (hcondpos z).le, ?_, ?_⟩
   · rw [Fintype.sum_prod_type, Finset.sum_eq_single x₀]
     · simp only [↓reduceIte, one_mul]
@@ -275,16 +275,16 @@ theorem point_marginal_mem_CondFamily' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
     · rw [h]
       have hm1 : leftMarginal (fun z => (if z.1 = x₀ then 1 else 0) * conditionalRow p₀ z.1 z.2) x₀ = 1 := by
         unfold leftMarginal
-        simp only [↓reduceIte, one_mul, if_pos rfl]
+        simp only [↓reduceIte, one_mul, ite_eq_left rfl]
         exact conditionalRow_sum p₀ x₀ (hx x₀)
       have hμ : 0 < leftMarginal (fun z => (if z.1 = x₀ then 1 else 0) * conditionalRow p₀ z.1 z.2) x₀ := by
         rw [hm1]
         norm_num
       conv_lhs => rw [conditionalRow]
-      rw [if_pos hμ]
+      rw [ite_eq_left hμ]
       simp only [↓reduceIte, one_mul]
       rw [show conditionalRow p₀ x₀ y = p₀ (x₀, y) / leftMarginal p₀ x₀ from by
-        simp only [conditionalRow, if_pos (hx x₀)]]
+        simp only [conditionalRow, ite_eq_left (hx x₀)]]
       rw [hm1, div_one]
     · have h0 : leftMarginal (fun z => (if z.1 = x₀ then 1 else 0) * conditionalRow p₀ z.1 z.2) x = 0 := by
         unfold leftMarginal
@@ -296,7 +296,7 @@ theorem point_marginal_mem_CondFamily' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
 `KL(p‖q*) ≤ ln|X|` на всех `p ∈ CondFamily'` (верхняя граница), и для любого допустимого `q`
 найдётся `p = δ_{x*}·p₀(·|x*)` (x* — строка с наименьшим `q_X`) с `KL(p‖q) ≥ ln|X|` (нижняя).
 `U = L = ln|X|` — содержательная оптимальность на невырожденном классе. -/
-theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp₀1 : ∑ z, p₀ z = 1)
+theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (_hp₀1 : ∑ z, p₀ z = 1)
     (B : ℝ) (hB : 0 ≤ B) :
     IsOptimalOn (D := fun q p => klDef p q) (Budget := fun _ => 0)
       (Valid := fun q => (∀ z, 0 < q z) ∧ (∑ z, q z = 1) ∧ ∀ x y, conditionalRow q x y = conditionalRow p₀ x y)
@@ -315,7 +315,7 @@ theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
   have hqspos : ∀ z, 0 < qs z := fun z => by
     simp only [hqsdef]
     exact mul_pos (by positivity) (by
-      simp only [conditionalRow, if_pos (hx z.1)]
+      simp only [conditionalRow, ite_eq_left (hx z.1)]
       exact div_pos (hp₀ z) (hx z.1))
   have hqs1 : ∑ z, qs z = 1 := by
     have h1 : ∑ z, qs z = ∑ x, leftMarginal qs x := by
@@ -329,10 +329,10 @@ theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
     have hq0 : 0 < leftMarginal qs x := by rw [hmqs x]; positivity
     have hp0 : 0 < leftMarginal p₀ x := hx x
     simp only [conditionalRow]
-    rw [if_pos hq0, if_pos hp0, hmqs x]
+    rw [ite_eq_left hq0, ite_eq_left hp0, hmqs x]
     simp only [hqsdef]
     rw [show conditionalRow p₀ x y = p₀ (x, y) / leftMarginal p₀ x from by
-      simp only [conditionalRow, if_pos (hx x)]]
+      simp only [conditionalRow, ite_eq_left (hx x)]]
     field_simp
   -- разложение KL: маргинал + условные
   have hklsplit : ∀ p : X × Y → ℝ, (∀ z, 0 ≤ p z) → (∀ x, 0 < leftMarginal p x → conditionalRow p x = conditionalRow p₀ x) →
@@ -346,7 +346,7 @@ theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
         have h2 : conditionalRow qs x = conditionalRow p₀ x := funext (hqsc x)
         simp only [h1, h2]
         have hnn : ∀ y, 0 ≤ conditionalRow p₀ x y := fun y => by
-          simp only [conditionalRow, if_pos (hx x)]
+          simp only [conditionalRow, ite_eq_left (hx x)]
           exact (div_pos (hp₀ (x, y)) (hx x)).le
         rw [klDef_eq_ceDef_sub_of_support _ _ hnn (fun y h => h)]
         ring

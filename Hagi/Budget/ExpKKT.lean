@@ -109,7 +109,7 @@ theorem hasDerivAt_expUtility (c κ a : ℝ) (hκ : κ ≠ 0) :
 waterfilling «активные имеют равную чувствительность» с эффективной
 чувствительностью `c e^{−κx} − S`. -/
 theorem exp_interference_kkt (c κ w : ι → ℝ) (I : ι → ι → ℝ) (B : ℝ) (x : ι → ℝ) (j k : ι)
-    (hc : ∀ i, 0 < c i) (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i)
+    (_hc : ∀ i, 0 < c i) (hκ : ∀ i, 0 < κ i) (hw : ∀ i, 0 < w i)
     (hx : ∀ i, 0 ≤ x i) (hcost : ∑ i, w i * x i ≤ B)
     (hmax : ∀ y : ι → ℝ, (∀ i, 0 ≤ y i) → (∑ i, w i * y i ≤ B) →
         MarginalValueKKT.trueObjective (fun i => expUtility (c i) (κ i)) I y

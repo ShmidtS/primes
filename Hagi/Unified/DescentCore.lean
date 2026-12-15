@@ -55,7 +55,7 @@ def aligned (J : Objective k) (x dir : k → ℝ) : Prop :=
 h_emp_smooth ЗАМЕНЁН выводом из descentLemma. -/
 theorem descent_drop (J : Objective k) (x dir : k → ℝ)
     (halign : aligned J x dir) (eta : ℝ) (heta : 0 < eta)
-    (hetaL : eta ≤ 1 / J.L) :
+    (_hetaL : eta ≤ 1 / J.L) :
     J.f (x - fun i => eta * dir i)
       ≤ J.f x - eta * (1 - J.L * eta / 2) * nrm2 dir := by
   have hd : ∀ i, (-fun i => eta * dir i) i = -(eta * dir i) :=

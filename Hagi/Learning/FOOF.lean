@@ -194,7 +194,7 @@ theorem regCov_posDef [DecidableEq (Fin d)]
     (X : Matrix (Fin d) (Fin T) ℝ) (lam : ℝ) (hlam : 0 < lam) :
     (regCov X lam).PosDef :=
   Matrix.posDef_iff_dotProduct_mulVec.mpr
-    ⟨regCov_transpose X lam, fun v hv =>
+    ⟨regCov_transpose X lam, fun _v hv =>
       regCov_quad_pos X lam hlam hv⟩
 
 

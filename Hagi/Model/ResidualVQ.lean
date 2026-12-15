@@ -69,7 +69,7 @@ structure RefineCert (D : ℕ → ℝ) (rho eps : ℕ → ℝ) (K : ℕ) where
 при ε ≡ 0 и ρ_k < 1 ошибка представления затухает
 геометрически: D_K ≤ (∏ρ_k)·D_0. -/
 theorem refine_geometric (D : ℕ → ℝ) (rho : ℕ → ℝ) (K : ℕ)
-    (hD0 : 0 ≤ D 0)
+    (_hD0 : 0 ≤ D 0)
     (hcontract : ∀ k < K, D (k + 1) ≤ rho k * D k)
     (hrhonn : ∀ k < K, 0 ≤ rho k) :
     D K ≤ (∏ k ∈ Finset.range K, rho k) * D 0 := by
@@ -94,8 +94,8 @@ D_K ≤ ρ^K·D_0 + ε·(1 − ρ^K)/(1 − ρ). -/
 theorem error_budget_uniform (D rho eps : ℕ → ℝ)
     (K : ℕ) (ρ ε : ℝ)
     (hcontract : ∀ k < K, D (k + 1) ≤ rho k * D k + eps k)
-    (hrho : ∀ k < K, rho k ≤ ρ) (hrhonn : ∀ k < K, 0 ≤ rho k)
-    (heps : ∀ k < K, eps k ≤ ε) (hεnn : 0 ≤ ε)
+    (hrho : ∀ k < K, rho k ≤ ρ) (_hrhonn : ∀ k < K, 0 ≤ rho k)
+    (heps : ∀ k < K, eps k ≤ ε) (_hεnn : 0 ≤ ε)
     (hrho1 : ρ < 1) (hrhonn' : 0 ≤ ρ)
     (hDnn : ∀ k ≤ K, 0 ≤ D k) :
     D K ≤ ρ ^ K * D 0
@@ -244,7 +244,7 @@ theorem lattice_geometric (δ : ℝ) (hδ : 0 < δ) (K : ℕ)
 D_K ≤ τ — контроллер останавливает уточнение без дополнительных
 гипотез о модели. -/
 theorem lattice_stop_horizon (δ τ : ℝ) (hδ : 0 < δ)
-    (hτ : 0 < τ) (K : ℕ) (hK1 : 1 ≤ K)
+    (_hτ : 0 < τ) (K : ℕ) (hK1 : 1 ≤ K)
     (resid : ℕ → EuclideanSpace ℝ (Fin n))
     (hstep : ∀ k : ℕ, k < K → resid (k + 1)
       = resid k - latQ (δ / 2 ^ k) (by positivity) (resid k))
@@ -494,7 +494,7 @@ hardware floor F_K = n*Delta^2/8 = n*delta^2/8 * 4^(-(K-1)):
 каждый дополнительный бит/координату (уровень решётки)
 падает floor в 4 раза. Число машинных циклов до
 certified stop: из machine_stop_horizon с q = (1-eta)^2. -/
-theorem two_level_floor (n δ : ℝ) (hδ : 0 < δ) (K : ℕ) (hK1 : 1 ≤ K) :
+theorem two_level_floor (n δ : ℝ) (hδ : 0 < δ) (K : ℕ) (_hK1 : 1 ≤ K) :
     (n : ℝ) * (δ / (2 ^ (K - 1) : ℝ)) ^ 2 / 8
       = (n : ℝ) * δ ^ 2 / 8 / ((2 : ℝ) ^ (K - 1)) ^ 2 := by
   have hq : ((2:ℝ) ^ (K - 1)) ≠ 0 := by positivity
@@ -538,7 +538,7 @@ hardware floor умещается в долю бюджета), то двухур
 улучшает суммарную гарантию (floor уже в бюджете). -/
 theorem two_level_optimal_depth (E : ℕ → ℝ) (q eps E0 δ
     floor_budget : ℝ) (hq : 0 ≤ q) (hq1 : q < 1) (hδ : 0 < δ)
-    (heps : 0 ≤ eps) (hfb : 0 ≤ floor_budget) (n : ℕ)
+    (heps : 0 ≤ eps) (_hfb : 0 ≤ floor_budget) (n : ℕ)
     (K : ℕ) (hK1 : 1 ≤ K) (t : ℕ) (h0 : E 0 = E0)
     (hterm : q ^ t * E0 ≤ eps)
     (hdepth : (n:ℝ) * δ ^ 2 / 8 ≤ floor_budget * (1 - q)

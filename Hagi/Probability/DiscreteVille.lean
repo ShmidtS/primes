@@ -61,8 +61,8 @@ theorem stopped_val_ge (X : V → ℝ) (a : ℝ) :
       intro ω h
       unfold hit at h; rw [stopped] at h ⊢
       by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
-      · rw [if_pos hp] at h ⊢; simpa using ih _ hp
-      · rw [if_neg hp] at h ⊢; split at h <;> simp_all
+      · rw [ite_eq_left hp] at h ⊢; simpa using ih _ hp
+      · rw [ite_eq_right hp] at h ⊢; split at h <;> simp_all
 
 /-- Флаг опущен ⇒ значение равно L. -/
 theorem stopped_unstopped_eq_L (X : V → ℝ) (a : ℝ) :
@@ -74,8 +74,8 @@ theorem stopped_unstopped_eq_L (X : V → ℝ) (a : ℝ) :
       intro ω h
       rw [stopped] at h ⊢
       by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
-      · rw [if_pos hp] at h; rw [h] at hp; simp at hp
-      · rw [if_neg hp] at h ⊢; split at h <;> simp_all
+      · rw [ite_eq_left hp] at h; rw [h] at hp; simp at hp
+      · rw [ite_eq_right hp] at h ⊢; split at h <;> simp_all
 
 /-- Обратное (глубина ≥ 1): a ≤ L_{t+1} ⇒ флаг поднят к t+1. -/
 theorem hit_of_ge (X : V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin (t + 1) → V) :
@@ -83,8 +83,8 @@ theorem hit_of_ge (X : V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin (t + 1) → V) :
   intro h
   unfold hit; rw [stopped]
   by_cases hp : (stopped X a t (fun j => ω j.castSucc)).2 = true
-  · rw [if_pos hp]; exact hp
-  · rw [if_neg hp, if_pos h]
+  · rw [ite_eq_left hp]; exact hp
+  · rw [ite_eq_right hp, ite_eq_left h]
 
 /-- Супермартингальный шаг для остановленного значения: E[S_{t+1}] ≤ E[S_t]. -/
 theorem stopped_exp_nonincreasing (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
@@ -104,13 +104,13 @@ theorem stopped_exp_nonincreasing (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 
     by_cases hp : (stopped X a t ω).2 = true
     · have e : ∀ x, (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1 = (stopped X a t ω).1 := by
         intro x
-        simp only [stopped, Fin.snoc_castSucc, hpref, if_pos hp]
+        simp only [stopped, Fin.snoc_castSucc, hpref, ite_eq_left hp]
       simp only [e, ← Finset.sum_mul, hq1, one_mul, le_refl]
     · have hS : stopped X a t ω = (L X t ω, false) :=
         stopped_unstopped_eq_L X a t ω (Bool.not_eq_true _ |>.mp hp)
       have e : ∀ x, (stopped X a (t + 1) (Fin.snoc (α := fun _ => V) ω x)).1 = L X (t + 1) (Fin.snoc (α := fun _ => V) ω x) := by
         intro x
-        simp only [stopped, Fin.snoc_castSucc, hpref, if_neg hp]
+        simp only [stopped, Fin.snoc_castSucc, hpref, ite_eq_right hp]
         split <;> rfl
       have eL : ∀ x, L X (t + 1) (Fin.snoc (α := fun _ => V) ω x) = L X t ω * Real.exp (X x) := by
         intro x
@@ -192,7 +192,7 @@ theorem hit_mono (X : V → ℝ) (a : ℝ) :
         congr 1
       have hhit := ih _ hh'
       unfold hit at hhit
-      rw [if_pos hhit]; exact hhit
+      rw [ite_eq_left hhit]; exact hhit
 
 /-- Anytime-стоп для iid holdout (форма stop-rule кода): если E_q e^{X} ≤ 1, то
 P[∃ t ≤ n: Σ_{i<t} X(ω_i) ≥ ln(1/δ)] ≤ δ. -/
@@ -276,7 +276,7 @@ theorem anytime_stop_shifted (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑
 1 + (σ²/M²)·(e^M − 1 − M) или ψ-Бернстайна 1 + σ²/M²·M²/(2(1−M/3)), годится как
 посылка сдвинутого anytime-стопа с этим κ. -/
 theorem anytime_stop_of_mgf_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
-    (Y : V → ℝ) (κ : ℝ) (hκ : 0 ≤ κ) (hY : ∑ v, q v * Real.exp (Y v) ≤ 1 + κ)
+    (Y : V → ℝ) (κ : ℝ) (_hκ : 0 ≤ κ) (hY : ∑ v, q v * Real.exp (Y v) ≤ 1 + κ)
     (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1) (n : ℕ) :
     prodPq (fun _ : Fin n => q)
       (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
@@ -311,8 +311,8 @@ theorem ville_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 
         unfold hit
         rw [stopped]
         by_cases hp : (stopped X a t (fun j => ω' j.castSucc)).2 = true
-        · rw [if_pos hp]; exact hp
-        · rw [if_neg hp, if_pos h]
+        · rw [ite_eq_left hp]; exact hp
+        · rw [ite_eq_right hp, ite_eq_left h]
   have hsub : ∀ ω : Fin n → V, hitGrid X a τ m n hτ ω → hit X a n ω := by
     intro ω ⟨j, hj, hge⟩
     exact hit_mono X a (τ j) n (hτ j hj) ω (hrec _ _ hge)
@@ -323,10 +323,10 @@ theorem ville_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 
     intro ω _
     simp only []
     by_cases h : hitGrid X a τ m n hτ ω
-    · rw [if_pos h, if_pos (hsub ω h)]
+    · rw [ite_eq_left h, ite_eq_left (hsub ω h)]
     · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
       have hi : (0:ℝ) ≤ (if hit X a n ω then (1:ℝ) else 0) := by split <;> norm_num
-      rw [if_neg h, mul_zero]
+      rw [ite_eq_right h, mul_zero]
       exact mul_nonneg hn hi
   exact hle.trans (ville_stopped q hq0 hq1 X hX a ha n)
 
@@ -334,7 +334,7 @@ theorem ville_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 
 /-- **Anytime-стоп на сетке** (форма stop-rule кода с разреженным каденсом):
   `P[∃ j < m: Σ_{i < τ j} X(ω_i) ≥ log(1/δ)] ≤ δ`. -/
 theorem anytime_stop_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
-    (X : V → ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ < 1)
+    (X : V → ℝ) (hX : ∑ v, q v * Real.exp (X v) ≤ 1) (δ : ℝ) (hδ : 0 < δ) (_hδ1 : δ < 1)
     (τ : ℕ → ℕ) (m n : ℕ) (hτ : ∀ j, j < m → τ j ≤ n) :
     prodPq (fun _ : Fin n => q)
       (fun ω => ∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i)) ≤ δ := by
@@ -355,11 +355,11 @@ theorem anytime_stop_grid (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v,
     intro ω _
     simp only []
     by_cases h : ∃ j : ℕ, ∃ hj : j < m, Real.log (δ⁻¹) ≤ ∑ i, X (pref ω (τ j) (hτ j hj) i)
-    · rw [if_pos h, if_pos (hsub ω h)]
+    · rw [ite_eq_left h, ite_eq_left (hsub ω h)]
     · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
       have hi : (0:ℝ) ≤ (if hitGrid X (δ⁻¹) τ m n hτ ω then (1:ℝ) else 0) := by
         split <;> norm_num
-      rw [if_neg h, mul_zero]
+      rw [ite_eq_right h, mul_zero]
       exact mul_nonneg hn hi
   have hfinal := ville_grid q hq0 hq1 X hX (δ⁻¹) hinv τ m n hτ
   rw [one_div, inv_inv] at hfinal

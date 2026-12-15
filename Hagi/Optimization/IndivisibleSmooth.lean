@@ -44,7 +44,7 @@ variable {n : ℕ} {s : Finset (Fin n → ℝ)} {τ : ℝ} {v : Fin n → ℝ}
 noncomputable def bestVal (hs : s.Nonempty) (v : Fin n → ℝ) : ℝ := s.sup' hs (planDot v)
 
 theorem sum_exp_pos (τ : ℝ) (v : Fin n → ℝ) (hs : s.Nonempty) : 0 < ∑ x ∈ s, Real.exp (planDot v x / τ) :=
-  Finset.sum_pos (fun x _ => Real.exp_pos _) hs
+  Finset.sum_pos (fun _x _ => Real.exp_pos _) hs
 
 theorem le_smoothVal (hτ : 0 < τ) {x₀ : Fin n → ℝ} (hx₀ : x₀ ∈ s) :
     planDot v x₀ ≤ smoothVal s τ v := by
@@ -109,7 +109,7 @@ theorem smoothVal_tendsto_best (hs : s.Nonempty) (v : Fin n → ℝ) :
 
 /-- Вероятности Гиббса суммируются в единицу: это распределение на допустимых
 планах, поэтому любой выбранный план допустим. -/
-theorem sum_gibbs (hτ : 0 < τ) (hs : s.Nonempty) (v : Fin n → ℝ) :
+theorem sum_gibbs (_hτ : 0 < τ) (hs : s.Nonempty) (v : Fin n → ℝ) :
     ∑ x ∈ s, gibbs s τ v x = 1 := by
   unfold gibbs
   rw [← Finset.sum_div]
@@ -311,7 +311,7 @@ theorem hasDerivAt_gibbsMean {n : ℕ} (s : Finset (Fin n → ℝ)) (τ : ℝ) (
 
 /-- **Вторая производная сглаженной ценности неотрицательна:** `Var_P(x i)/τ ≥ 0` при
 `τ > 0` — сглаженная ценность выпукла по каждой координате ценностей действий. -/
-theorem gibbs_var_nonneg {n : ℕ} (s : Finset (Fin n → ℝ)) (τ : ℝ) (hτ : 0 < τ)
+theorem gibbs_var_nonneg {n : ℕ} (s : Finset (Fin n → ℝ)) (τ : ℝ) (_hτ : 0 < τ)
     (hs : s.Nonempty) (i : Fin n) (v : Fin n → ℝ) :
     0 ≤ gibbsSqMean s τ i v (v i) - (gibbsMean s τ i v (v i)) ^ 2 := by
   have hP : (∑ x ∈ s, gibbs s τ v x) = 1 := by

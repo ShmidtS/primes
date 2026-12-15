@@ -20,7 +20,7 @@ variable {m n : ℕ}
 /-- Length обновления `Φ(G) = P·G` ограничена `C·‖G‖_F`, если `P` симметрична и
 `‖P·v‖² ≤ C²·‖v‖²` для всех `v` (bounded gain). -/
 theorem length_le_of_bounded_gain (P : Matrix (Fin m) (Fin m) ℝ) (X : Matrix (Fin m) (Fin n) ℝ)
-    (C : ℝ) (hC : 0 ≤ C)
+    (C : ℝ) (_hC : 0 ≤ C)
     (hP : ∀ v : Fin m → ℝ, ∑ i, (P *ᵥ v) i ^ 2 ≤ C ^ 2 * ∑ i, v i ^ 2) :
     Table3Matrix.frobSq (P * X) ≤ C ^ 2 * Table3Matrix.frobSq X :=
   Table3Matrix.frobSq_le_of_op_upper P (C ^ 2) hP X

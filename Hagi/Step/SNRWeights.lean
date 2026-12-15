@@ -36,7 +36,7 @@ theorem uniform_is_mean (dev : Fin r → ℝ) :
 `v : Fin r → ℝ` с `0 ≤ v i`, `Σ v i = 1` и
 `Σ v i·(dev i)² < (Σ (dev i)²)/r`. -/
 theorem focused_beats_uniform (dev : Fin r → ℝ)
-    (hdev : ∀ i, 0 ≤ (dev i)^2)
+    (_hdev : ∀ i, 0 ≤ (dev i)^2)
     (mean : ℝ) (hmean : mean = (∑ i, (dev i)^2) / r)
     (j : Fin r) (hj : (dev j)^2 < mean) :
     ∃ v : Fin r → ℝ, (∀ i, 0 ≤ v i) ∧ (∑ i, v i = 1)

@@ -52,7 +52,7 @@ theorem harm_split_checked (n : ℕ) (w x : Fin n → ℝ) (checked : Fin n → 
   have key : ∀ i : Fin n, (if checked i then w i * x i else 0)
       ≤ (if checked i then w i * tol else 0) := by
     intro i; by_cases c : checked i = true
-    · simp only [c, if_true]; exact mul_le_mul_of_nonneg_left (h i c) (hw i)
+    · simp only [c, ite_true]; exact mul_le_mul_of_nonneg_left (h i c) (hw i)
     · simp [c]
   have hsplit : ∑ i, w i * x i
       = ∑ i : Fin n, (if checked i then w i * x i else 0) + ∑ i : Fin n, (if checked i then 0 else w i * x i) := by
@@ -119,7 +119,7 @@ theorem unlearned_loss_le (h1 ce ce' κ : ℝ)
 (`K' ≥ 0`). Если после шага `K' < 0` (модель хуже равномерной), прирост доходит до
 `κ + |K'|`. -/
 theorem unlearned_ce_growth_le (h1 ce ce' κ : ℝ)
-    (hk0 : knowledge h1 ce ≤ κ) (hk : κ ≤ knowledge h1 ce) :
+    (hk0 : knowledge h1 ce ≤ κ) (_hk : κ ≤ knowledge h1 ce) :
     ce' - ce ≤ κ + max 0 (-knowledge h1 ce') := by
   have h0 : knowledge h1 ce - knowledge h1 ce' = ce' - ce := knowledge_loss_eq_ce_growth h1 ce ce'
   unfold knowledge at *
@@ -142,7 +142,7 @@ theorem unlearned_ce_growth_unbounded :
 было `p` принятых и `1−p` откатов, остаётся `(1−p)(1−u)` откатов. -/
 noncomputable def acceptRate (p u : ℝ) : ℝ := p / (p + (1 - p) * (1 - u))
 
-theorem den_pos (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+theorem den_pos (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (_hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
     0 < p + (1 - p) * (1 - u) :=
   by nlinarith [mul_nonneg (sub_nonneg.mpr hp1.le) (sub_nonneg.mpr hu1)]
 
@@ -155,7 +155,7 @@ theorem acceptRate_ge (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (h
 
 /-- **Откатов на один принятый домен после снятия доли `u`:** было `(1−p)/p`,
 стало `(1−p)(1−u)/p = (1−u)·((1−p)/p)` — снимается ровно доля `u`, независимо от `p`. -/
-theorem rollbacks_per_accept (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+theorem rollbacks_per_accept (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (_hu1 : u ≤ 1) :
     (1 - p) * (1 - u) / p = (1 - u) * ((1 - p) / p) ∧
       (1 - p) * (1 - u) / p ≤ (1 - p) / p := by
   have hne : p ≠ 0 := ne_of_gt hp0
@@ -214,7 +214,7 @@ theorem time_saved_eq (p tr ta u : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1) (htr : 0 �
 при подъёме выученности старых доменов выше порога, то за `N` приёмов экономится
 `N·(p₂ − p₁)·(tr − ta)` времени (каждый неснятый откат стоит `tr` вместо `ta`); доучивание
 `m` доменов по цене `r` каждый окупается, когда `m·r ≤ N·(p₂ − p₁)·(tr − ta)`. -/
-theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p₂) (hta : ta ≤ tr) (hr : 0 ≤ r)
+theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p₂) (hta : ta ≤ tr) (_hr : 0 ≤ r)
     (h : (m : ℝ) * r ≤ N * (p₂ - p₁) * (tr - ta)) :
     (m : ℝ) * r ≤ N * (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) := by
   have h1 : (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) = (p₂ - p₁) * (tr - ta) := by

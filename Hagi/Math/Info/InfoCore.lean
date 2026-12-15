@@ -1350,7 +1350,7 @@ variable {V : Type} [Fintype V] [Nonempty V]
 /-- **Оценка приращения логарифма**: для положительных `a ≤ b`
 `log b − log a ≤ (b − a)/a` (оценка среднего значения для log);
 симметрично, `|log a − log b| ≤ |a − b| / min a b`. -/
-theorem log_sub_le_div (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (hle : a ≤ b) :
+theorem log_sub_le_div (a b : ℝ) (ha : 0 < a) (hb : 0 < b) (_hle : a ≤ b) :
     Real.log b - Real.log a ≤ (b - a) / a := by
   rw [← Real.log_div (ne_of_gt hb) (ne_of_gt ha),
     show (b - a) / a = b / a - 1 from by field_simp]
@@ -1386,7 +1386,7 @@ theorem abs_log_sub_le (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
 программы Фаннеса. Сингулярный член h₂ (граница с нулевой массой) —
 `Hagi.Unified.fanes_unconditional`. -/
 theorem entropy_lipschitz_smooth (p q : V → ℝ) (delta : ℝ) (hdelta : 0 < delta)
-    (hdelta1 : delta ≤ 1)
+    (_hdelta1 : delta ≤ 1)
     (hp : ∀ v, delta ≤ p v) (hq : ∀ v, delta ≤ q v)
     (hp1 : ∀ v, p v ≤ 1) (hq1 : ∀ v, q v ≤ 1) :
     |Hagi.Prelude.entDef p - Hagi.Prelude.entDef q| ≤ (2 / delta + 2 * Real.log (1 / delta)) * Hagi.Prelude.tvDef p q := by

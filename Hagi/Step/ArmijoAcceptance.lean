@@ -31,7 +31,7 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 не менее чем на (c₁ − Lα/2)·α·‖d‖²; при α ≤ c₁/L это
 c·α‖d‖² с c := c₁ − Lα/2 ≥ c₁/2. -/
 theorem armijo_sufficient_decrease (J : X → ℝ) (g d : X)
-    (L c1 alpha : ℝ) (hL : 0 ≤ L) (hc1 : 0 < c1) (halpha : 0 < alpha)
+    (L c1 alpha : ℝ) (_hL : 0 ≤ L) (_hc1 : 0 < c1) (halpha : 0 < alpha)
     (hdir : ⟪g, d⟫_ℝ ≤ -(c1 * ‖d‖ ^ 2))
     (hsmooth : J (0 + alpha • d) ≤ J 0 + ⟪g, alpha • d⟫_ℝ
       + L / 2 * ‖alpha • d‖^2) :

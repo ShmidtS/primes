@@ -42,7 +42,7 @@ theorem one_sub_pow_le_exp (τ : ℝ) (n : ℕ) (hτ : τ ≤ 1) :
 /-- **Порог счётчика из цели**: если `ln(1/δ)/τ ≤ n`, то `P(ноль отказов | q ≥ τ) ≤ δ`:
 `n` успехов без отказа опровергают `q ≥ τ` с уверенностью `1 − δ`. -/
 theorem zero_failure_count (τ δ : ℝ) (n : ℕ) (hτ0 : 0 < τ) (hτ1 : τ ≤ 1)
-    (hδ : 0 < δ) (hδ1 : δ < 1) (hn : Real.log (1 / δ) / τ ≤ n) :
+    (hδ : 0 < δ) (_hδ1 : δ < 1) (hn : Real.log (1 / δ) / τ ≤ n) :
     (1 - τ) ^ n ≤ δ := by
   have hexp := one_sub_pow_le_exp τ n hτ1
   have hln : Real.log (1 / δ) = -Real.log δ := by
@@ -96,14 +96,14 @@ theorem hoeffding_tail_size (τ δ : ℝ) (n : ℕ) (hτ : 0 < τ) (hδ : 0 < δ
 улучшение никогда не зарегистрируется. Значит плато-стоп с порогом `ε` различает лишь
 `Δ ≥ ε + σ`: порог `ε` обязан превышать шум контроля `σ`, иначе счётчик плато считает шум.
 Для holdout из `n` байт `σ ≈ (b − a)·√(ln(2/δ)/(2n))` (`hoeffding_tail_size`, `b − a = ln 256`). -/
-theorem plateau_resolution (best hv Δ ε σ ν : ℝ) (hσ : 0 ≤ σ) (hν : |ν| ≤ σ)
+theorem plateau_resolution (best hv Δ ε σ ν : ℝ) (_hσ : 0 ≤ σ) (hν : |ν| ≤ σ)
     (hΔ : ε + σ < Δ) (hunb : best - hv = Δ + ν) : best - hv > ε := by
   obtain ⟨h1, h2⟩ := abs_le.mp hν
   linarith
 
 /-- При `Δ ≤ ε − σ` улучшение не регистрируется: плато-стоп с порогом `ε` слеп к
 улучшениям меньше `ε − σ`. -/
-theorem plateau_blind (best hv Δ ε σ ν : ℝ) (hσ : 0 ≤ σ) (hν : |ν| ≤ σ)
+theorem plateau_blind (best hv Δ ε σ ν : ℝ) (_hσ : 0 ≤ σ) (hν : |ν| ≤ σ)
     (hΔ : Δ ≤ ε - σ) (hunb : best - hv = Δ + ν) : best - hv ≤ ε := by
   obtain ⟨h1, h2⟩ := abs_le.mp hν
   linarith
@@ -393,8 +393,8 @@ theorem nfl_context_count {Ctx : Type*} [Fintype Ctx] {M : ℕ}
 theorem kl_push_bool {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     (A : Finset V) (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1)
-    (hpA : 0 < ∑ v ∈ A, p v) (hpA1 : ∑ v ∈ A, p v < 1)
-    (hqA : 0 < ∑ v ∈ A, q v) (hqA1 : ∑ v ∈ A, q v < 1) :
+    (_hpA : 0 < ∑ v ∈ A, p v) (_hpA1 : ∑ v ∈ A, p v < 1)
+    (_hqA : 0 < ∑ v ∈ A, q v) (_hqA1 : ∑ v ∈ A, q v < 1) :
     klDef (bern (∑ v ∈ A, p v)) (bern (∑ v ∈ A, q v)) ≤ klDef p q := by
   let T : V → Bool := fun v => decide (v ∈ A)
   have h := kl_data_processing T p q hp hp1 hq hq1
@@ -483,7 +483,7 @@ theorem nfl_alphabet_count {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
           p v = (1 - c) / ((Fintype.card V : ℝ) - 1) := by
         intro v hv
         have hv2' : v ≠ v0 := by simpa using hv
-        simp only [p, if_neg hv2']
+        simp only [p, ite_eq_right hv2']
       rw [Finset.sum_congr rfl hall, Finset.sum_const, nsmul_eq_mul, hcardc0]
       have hc1 : (1 : ℕ) ≤ Fintype.card V := by omega
       rw [Nat.cast_sub hc1, Nat.cast_one]
@@ -656,12 +656,12 @@ theorem kl_uniform_ge {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
               * Real.log ((if x ∈ A then (1 / ((A.card : ℝ)) : ℝ) else 0) / q x) = 0 := by
           refine Finset.sum_eq_zero fun x hx => ?_
           have hx' : x ∉ A := by simpa using hx
-          rw [if_neg hx']
+          rw [ite_eq_right hx']
           simp
         rw [h0, zero_add]
         refine Finset.sum_congr rfl fun v hv => ?_
         have hvA : v ∈ A := by simpa using hv
-        rw [if_pos hvA]
+        rw [ite_eq_left hvA]
 
 /-- **Массы разбиения в сумме — единица**: для дизъюнктного покрытия `A j` и
 распределения `q` сумма `q(A_j)` по частям равна 1 (перестановка сумм и разбиение
@@ -777,7 +777,7 @@ theorem calib_partition_bound {V : Type*} [Fintype V] [DecidableEq V] [Nonempty 
 **U = L для вырожденного класса при `M` квази-вырожденных предикторах**. -/
 theorem degenerate_avg_upper {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     {M : ℕ} (hM : 0 < M) (v : Fin M → V) (q : Fin M → V → ℝ)
-    (hq : ∀ i x, 0 < q i x) (c : ℝ) (hc : 0 < c)
+    (_hq : ∀ i x, 0 < q i x) (c : ℝ) (hc : 0 < c)
     (hmass : ∀ i j, c / M ≤ q i (v j)) (j : Fin M) :
     (∑ i, klDef (fun x => if x = v j then 1 else 0) (q i)) / M ≤ Real.log (M / c) := by
   have hMR : (0 : ℝ) < M := by exact_mod_cast hM
@@ -805,7 +805,7 @@ theorem degenerate_avg_upper {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V
 /-! ### Клип логитов замораживает хвост (теория к HAGI_v2 4657eab) -/
 
 /-- Клип `min (max y (−c)) c` справа от `c` — константа, производная `0`. -/
-theorem clip_deriv_zero_right (c x : ℝ) (hc : 0 ≤ c) (hx : c < x) :
+theorem clip_deriv_zero_right (c x : ℝ) (_hc : 0 ≤ c) (hx : c < x) :
     HasDerivAt (fun y => min (max y (-c)) c) 0 x := by
   have h1 : ∀ᶠ y in 𝓝 x, min (max y (-c)) c = (c:ℝ) := by
     filter_upwards [lt_mem_nhds hx] with y hy
@@ -845,7 +845,7 @@ theorem clip_freezes_tail (c x g : ℝ) (hc : 0 ≤ c) (hx : c < |x|) :
 /-- **KL ≤ max лог-отношения**: если `∀ v, ln(p v / q v) ≤ ε`, то `KL(p‖q) ≤ ε`
 (безусловно, достаточно односторонней границы). -/
 theorem kl_le_of_log_ratio {V : Type*} [Fintype V] (p q : V → ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (hq : ∀ v, 0 < q v)
+    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (_hq : ∀ v, 0 < q v)
     {ε : ℝ} (hε : ∀ v, Real.log (p v / q v) ≤ ε) :
     klDef p q ≤ ε := by
   unfold klDef
@@ -1076,7 +1076,7 @@ theorem mutual_gap_pushSnd_le (T : Y → W) (p : X × Y → ℝ)
 
 /-- **Хвост нормы монотонен по рангу**: `tail r = sqrt(Σ_{r ≤ i ≤ R} σ i²)` не возрастает
 по `r` — верхняя граница дефицита SVD_r по `kl_le_of_logit_frob`. -/
-theorem tail_sqrt_mono (σ : ℕ → ℝ) (R r r' : ℕ) (h : r ≤ r') (hR : r' ≤ R) :
+theorem tail_sqrt_mono (σ : ℕ → ℝ) (R r r' : ℕ) (h : r ≤ r') (_hR : r' ≤ R) :
     Real.sqrt (∑ i ∈ Finset.Icc r' R, (σ i) ^ 2) ≤ Real.sqrt (∑ i ∈ Finset.Icc r R, (σ i) ^ 2) := by
   apply Real.sqrt_le_sqrt
   have hsub : Finset.Icc r' R ⊆ Finset.Icc r R := Finset.Icc_subset_Icc h (le_refl _)
@@ -1409,8 +1409,8 @@ CE над собственным пределом — `¼‖p−q‖₁² ≤ KL
 noncomputable def chiSqDef (p q : V → ℝ) : ℝ := ∑ v, p v * (p v / q v - 1)
 
 /-- **Верхняя граница KL через χ²** (`log x ≤ x − 1`). -/
-theorem kl_le_chiSq (p q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) : klDef p q ≤ chiSqDef p q := by
+theorem kl_le_chiSq (p q : V → ℝ) (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v, q v = 1) : klDef p q ≤ chiSqDef p q := by
   unfold klDef chiSqDef
   apply Finset.sum_le_sum
   intro v _
@@ -1471,24 +1471,24 @@ theorem ce_diff_cancel_stream (p q q' : V → ℝ) (hp : ∀ v, 0 < p v)
 
 /-- Содержательная форма: любая модель `q` с `KL(p‖q) ≥ I_stream` (включая `q = p₀`,
   где `KL = CE(p,p₀) − CE(p,p) = I_stream`) не проходит гейт `ΔCE ≥ τ` при `τ > 0`. -/
-theorem gate_rejects_of_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1)
+theorem gate_rejects_of_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v) (_hp01 : ∑ v, p₀ v = 1)
     (τ : ℝ) (hτ : 0 < τ) (hkl : IStream p p₀ ≤ klDef p q) :
     ¬ (τ ≤ ceDef p p₀ - ceDef p q) := by
   rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0]
   linarith
 
 /-- Модель-фон `q = p₀` имеет `KL(p‖p₀) = I_stream` — предельный случай: не проходит гейт. -/
-theorem kl_background_eq_IStream (p p₀ : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
-    (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1) : klDef p p₀ = IStream p p₀ := by
+theorem kl_background_eq_IStream (p p₀ : V → ℝ) (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1)
+    (hp0 : ∀ v, 0 < p₀ v) (_hp01 : ∑ v, p₀ v = 1) : klDef p p₀ = IStream p p₀ := by
   unfold IStream
   exact klDef_eq_ceDef_sub_of_support p p₀ (fun v => (hp v).le) (fun v _ => hp0 v)
 
 
 /-- **Аудит выбеливания**: если остаток модели бел (`KL(p‖q) = 0`, т.е. `q = p`), модель
   извлекла из потока всю доступную корреляцию: `ΔCE = I_stream`. -/
-theorem whitened_residual_full_extraction (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
-    (hp0 : ∀ v, 0 < p₀ v) (hq : ∀ v, 0 < q v) (hq' : q = p) : ceDef p p₀ - ceDef p q = IStream p p₀ := by
+theorem whitened_residual_full_extraction (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (_hq : ∀ v, 0 < q v)
+    (_hp0 : ∀ v, 0 < p₀ v) (_hq : ∀ v, 0 < q v) (hq' : q = p) : ceDef p p₀ - ceDef p q = IStream p p₀ := by
   subst hq'
   unfold IStream
   ring
@@ -1496,8 +1496,8 @@ theorem whitened_residual_full_extraction (p p₀ q : V → ℝ) (hp : ∀ v, 0 
 /-- Обратное: `ΔCE ≤ 0` на потоке со структурой (`I_stream > 0`) ⇒ `KL ≥ I_stream > 0` —
   модель не извлекла ничего; провал CE ниже фона **на дизъюнктном потоке** есть точный индикатор
   извлечённой корреляции (равен `I_stream − KL`). -/
-theorem no_gain_implies_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v)
+theorem no_gain_implies_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v, q v = 1) (hp0 : ∀ v, 0 < p₀ v)
     (h : ceDef p p₀ - ceDef p q ≤ 0) : IStream p p₀ ≤ klDef p q := by
   rw [delta_ce_eq_IStream_sub_kl p p₀ q hp hq hp0] at h
   linarith
@@ -1509,7 +1509,7 @@ theorem no_gain_implies_kl_ge_IStream (p p₀ q : V → ℝ) (hp : ∀ v, 0 < p 
   видящей только `a`; остаток ниже фона на дизъюнктном потоке равен извлечённой части корреляции по лагу. -/
 theorem cond_delta_ce_le {A : Type*} [Fintype A] (w : A → ℝ) (r q : A → V → ℝ) (p₀ : V → ℝ)
     (hw : ∀ a, 0 ≤ w a) (hr : ∀ a v, 0 < r a v) (hr1 : ∀ a, ∑ v, r a v = 1)
-    (hq : ∀ a v, 0 < q a v) (hq1 : ∀ a, ∑ v, q a v = 1) (hp0 : ∀ v, 0 < p₀ v) (hp01 : ∑ v, p₀ v = 1) :
+    (hq : ∀ a v, 0 < q a v) (hq1 : ∀ a, ∑ v, q a v = 1) (hp0 : ∀ v, 0 < p₀ v) (_hp01 : ∑ v, p₀ v = 1) :
     (∑ a, w a * (ceDef (r a) p₀ - ceDef (r a) (q a)))
       ≤ ∑ a, w a * IStream (r a) p₀ := by
   apply Finset.sum_le_sum

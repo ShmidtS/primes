@@ -85,7 +85,7 @@ theorem oe_search_complete {p : Prog} {space : List Prog} (hp : p ∈ space) :
     show ∃ q ∈ (if (oeFirsts obsV as).any (fun q => obsV q = obsV a)
         then oeFirsts obsV as else a :: oeFirsts obsV as), obsV q = obsV p
     by_cases h : (oeFirsts obsV as).any (fun q => obsV q = obsV a)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       rcases List.mem_cons.mp hp with hpa | hpa
       · rcases List.any_eq_true.mp h with ⟨q, hq_mem, hq⟩
         refine ⟨q, hq_mem, ?_⟩
@@ -93,7 +93,7 @@ theorem oe_search_complete {p : Prog} {space : List Prog} (hp : p ∈ space) :
         simpa using of_decide_eq_true hq
       · obtain ⟨q, hq_mem, hq_obs⟩ := ih hpa
         exact ⟨q, hq_mem, hq_obs⟩
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       rcases List.mem_cons.mp hp with hpa | hpa
       · exact ⟨a, List.mem_cons_self, by simp [hpa]⟩
       · obtain ⟨q, hq_mem, hq_obs⟩ := ih hpa
@@ -109,9 +109,9 @@ theorem oe_search_terminates (space : List Prog) :
     show (if (oeFirsts obsV as).any (fun q => obsV q = obsV a)
         then oeFirsts obsV as else a :: oeFirsts obsV as).length ≤ (a :: as).length
     by_cases h : (oeFirsts obsV as).any (fun q => obsV q = obsV a)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       exact ih.trans (Nat.le_succ _)
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       simp only [List.length_cons]
       omega
 

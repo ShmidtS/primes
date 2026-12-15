@@ -62,13 +62,13 @@ theorem diffEntropyNormal_mono (σ₁ σ₂ : ℝ) (h₁ : 0 < σ₁) (h₂ : σ
 Измерено код-агентом (64ffb42, 3 зерна): `H` 1238 → 848 нат, контроль CE 3.070 →
 3.390 (+0.32 nat), байты экспорта без изменений (фиксированные биты на вес). -/
 theorem fixed_length_bytes_const (n : ℕ) (p p' : Fin n → ℝ) (ℓ : ℝ)
-    (hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hp' : ∀ j, 0 < p' j) (hp's : ∑ j, p' j = 1) :
+    (_hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (_hp' : ∀ j, 0 < p' j) (hp's : ∑ j, p' j = 1) :
     (∑ j, p j * ℓ) = (∑ j, p' j * ℓ) := by
   rw [← Finset.sum_mul, ← Finset.sum_mul, hps, hp's]
 /-- Зазор между объёмом фиксированного кода и энтропией — то, что member coded-size
 минимизирует, но чего экспорт не собирает: `E_fixed − H > 0`, если `H < ℓ`. -/
 theorem fixed_length_gap (n : ℕ) (p : Fin n → ℝ) (ℓ : ℝ)
-    (hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hless : H p < ℓ) :
+    (_hp : ∀ j, 0 < p j) (hps : ∑ j, p j = 1) (hless : H p < ℓ) :
     0 < (∑ j, p j * ℓ) - H p := by
   rw [← Finset.sum_mul, hps, one_mul]
   linarith
@@ -175,7 +175,7 @@ theorem rows_pay_iff (dCE dBits T : ℝ) (hT : 0 < T) :
 /-- **Член coded-size не переворачивает выбор:** если кандидат 1 лучше по CE на `ΔCE`
 и `lam·Δbits·ln 2 < ΔCE·T`, то он остаётся лучшим и с членом `lam·bits·ln 2`. -/
 theorem coded_size_keeps_choice (ce₁ ce₂ b₁ b₂ lam T : ℝ) (hT : 0 < T) (_hlam : 0 ≤ lam)
-    (hce : ce₁ < ce₂) (hgap : -(ce₂ - ce₁) * T < lam * (b₂ - b₁) * Real.log 2) :
+    (_hce : ce₁ < ce₂) (hgap : -(ce₂ - ce₁) * T < lam * (b₂ - b₁) * Real.log 2) :
     ce₁ + lam * b₁ * Real.log 2 / T < ce₂ + lam * b₂ * Real.log 2 / T := by
   have h : (ce₂ + lam * b₂ * Real.log 2 / T) - (ce₁ + lam * b₁ * Real.log 2 / T)
       = (ce₂ - ce₁) + lam * (b₂ - b₁) * Real.log 2 / T := by ring

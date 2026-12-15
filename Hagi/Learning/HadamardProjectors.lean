@@ -321,7 +321,7 @@ theorem charProjR_sum_eq_self (v : (Fin k → ZMod 2) → ℝ) :
         else 0 := by
     intro y
     rcases eq_or_ne x y with hxeq | hne
-    · rw [if_pos hxeq]
+    · rw [ite_eq_left hxeq]
       have hnorm := charRowR_norm y
       calc ∑ w : Fin k → ZMod 2,
             (charRowR w x / (2 ^ k : ℕ)) * (charRowR w y * v y)
@@ -361,13 +361,13 @@ theorem charProjR_sum_eq_self (v : (Fin k → ZMod 2) → ℝ) :
             * ∑ w : Fin k → ZMod 2, (charRowR w x * charRowR w y) := by
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl (fun w _ => by ring)
-      rw [if_neg hne, hpull, hzero, mul_zero]
+      rw [ite_eq_right hne, hpull, hzero, mul_zero]
   rw [Finset.sum_congr rfl (fun y _ => hkey y)]
   -- осталось: единственное [x=y]-слагаемое
   rw [Finset.sum_eq_single x]
-  · rw [if_pos rfl, div_self (by simp : ((2 ^ k : ℕ) : ℝ) ≠ 0), one_mul]
+  · rw [ite_eq_left rfl, div_self (by simp : ((2 ^ k : ℕ) : ℝ) ≠ 0), one_mul]
   · intro y _ hy
-    rw [if_neg (fun h => hy (h.symm))]
+    rw [ite_eq_right (fun h => hy (h.symm))]
   · intro h
     exact absurd (Finset.mem_univ x) h
 

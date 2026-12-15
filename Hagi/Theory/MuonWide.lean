@@ -154,7 +154,7 @@ lemma wide_inner_eq_sigma_weighted_diag (U : Matrix m m ℝ) (V : Matrix n m ℝ
     intro Q i
     simp only [Matrix.mul_apply, Matrix.diagonal_apply]
     rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
-      (fun j _ hj => by rw [if_neg (Ne.symm hj), zero_mul])]
+      (fun j _ hj => by rw [ite_eq_right (Ne.symm hj), zero_mul])]
     simp
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_assoc, h2]
 

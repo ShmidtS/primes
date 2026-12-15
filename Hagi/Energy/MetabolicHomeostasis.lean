@@ -36,7 +36,7 @@ theorem downscalePressure_strict_mono (p0 c : ℝ) (hc : 0 < c) {s₁ s₂ : ℝ
 
 /-- Давление растёт при падении запаса (дефицит `s = 1 − atp/atpMax`). -/
 theorem downscalePressure_antitone_atp (p0 c M : ℝ) (hc : 0 < c) (hM : 0 < M) {a₁ a₂ : ℝ}
-    (h1 : 0 ≤ a₁) (h2 : a₂ < a₁) (h3 : a₁ ≤ M) :
+    (_h1 : 0 ≤ a₁) (h2 : a₂ < a₁) (h3 : a₁ ≤ M) :
     downscalePressure p0 c (1 - a₁ / M) < downscalePressure p0 c (1 - a₂ / M) := by
   have hs : 1 - a₁ / M < 1 - a₂ / M := by
     have : a₂ / M < a₁ / M := by
@@ -75,8 +75,8 @@ theorem downscale_reaches_zero_iff (a b p : ℝ) (ha : 0 < a) (hb : 0 < b) (hba 
 
 /-- **Голод обнуляет слабые веса быстрее:** при большем давлении порог достигается
 за то же или меньшее число шагов. -/
-theorem downscale_faster_under_pressure (a b p₁ p₂ : ℝ) (ha : 0 < a) (hb : 0 < b)
-    (hba : b < a) (hp1 : 0 < p₁) (hp12 : p₁ ≤ p₂) (hp2 : p₂ < 1) (k : ℕ)
+theorem downscale_faster_under_pressure (a b p₁ p₂ : ℝ) (ha : 0 < a) (_hb : 0 < b)
+    (_hba : b < a) (_hp1 : 0 < p₁) (hp12 : p₁ ≤ p₂) (hp2 : p₂ < 1) (k : ℕ)
     (h : (1 - p₁) ^ k * a ≤ b) : (1 - p₂) ^ k * a ≤ b := by
   have h1 : 1 - p₂ ≤ 1 - p₁ := by linarith
   have h2 : 0 < 1 - p₂ := by linarith
@@ -104,7 +104,7 @@ theorem growth_admissible_mono (atp₁ atp₂ c ρ F : ℝ) (hc : 0 < c) (hρ : 
   exact hF.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left h hρ.le) hc.le)
 
 /-- Запас после притока и расхода остаётся в допустимых границах. -/
-theorem atp_clamp_bounds (atp food spend M : ℝ) (h0 : 0 ≤ atp) (hM : atp ≤ M) (hM0 : 0 ≤ M) :
+theorem atp_clamp_bounds (atp food spend M : ℝ) (_h0 : 0 ≤ atp) (_hM : atp ≤ M) (hM0 : 0 ≤ M) :
     0 ≤ min M (max 0 (atp + food - spend)) ∧ min M (max 0 (atp + food - spend)) ≤ M :=
   ⟨by positivity, min_le_left _ _⟩
 
@@ -121,7 +121,7 @@ noncomputable def atpNoFood (atp spend : ℝ) : ℕ → ℝ
   | 0 => atp
   | t + 1 => max 0 (atpNoFood atp spend t - spend)
 
-theorem atpNoFood_bound (atp spend : ℝ) (ha : 0 ≤ atp) (hs : 0 ≤ spend) (t : ℕ) :
+theorem atpNoFood_bound (atp spend : ℝ) (_ha : 0 ≤ atp) (hs : 0 ≤ spend) (t : ℕ) :
     atpNoFood atp spend t ≤ max 0 (atp - t * spend) := by
   induction t with
   | zero => simp [atpNoFood]
@@ -160,7 +160,7 @@ theorem atpNoFood_zero (atp spend : ℝ) (ha : 0 ≤ atp) (hs : 0 < spend) (t : 
   exact le_antisymm h h0
 
 /-- При нулевом запасе ни рост, ни интервенция с положительной ценой недопустимы. -/
-theorem starved_blocks_actions (c ρ F : ℝ) (hρ : 0 < ρ) (hF : 0 < F) :
+theorem starved_blocks_actions (c ρ F : ℝ) (_hρ : 0 < ρ) (hF : 0 < F) :
     ¬ F ≤ writeBudget 0 c ρ := by
   unfold writeBudget
   simp only [mul_zero, zero_div]

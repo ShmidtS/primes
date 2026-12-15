@@ -93,17 +93,17 @@ theorem chain_field {T : ℕ} (cs : Fin T → StepContract)
 /-- Сумма доказанных падений по цепочке — сумма по шагам. -/
 theorem chain_decrease {T : ℕ} (cs : Fin T → StepContract) :
     (chain cs).decrease = ∑ t : Fin T, (cs t).decrease :=
-  chain_field cs StepContract.decrease rfl fun c₁ c₂ => rfl
+  chain_field cs StepContract.decrease rfl fun _c₁ _c₂ => rfl
 
 /-- Сумма расходов бюджета по цепочке — сумма по шагам. -/
 theorem chain_budget {T : ℕ} (cs : Fin T → StepContract) :
     (chain cs).budgetSpend = ∑ t : Fin T, (cs t).budgetSpend :=
-  chain_field cs StepContract.budgetSpend rfl fun c₁ c₂ => rfl
+  chain_field cs StepContract.budgetSpend rfl fun _c₁ _c₂ => rfl
 
 /-- Сумма рисков по цепочке — сумма по шагам. -/
 theorem chain_risk {T : ℕ} (cs : Fin T → StepContract) :
     (chain cs).riskCost = ∑ t : Fin T, (cs t).riskCost :=
-  chain_field cs StepContract.riskCost rfl fun c₁ c₂ => rfl
+  chain_field cs StepContract.riskCost rfl fun _c₁ _c₂ => rfl
 
 /-- ЕДИНАЯ ТЕЛЕСКОПИЧЕСКАЯ ТЕОРЕМА: если потенциал Φ на каждом
 шаге падает на доказанное `decrease` с точностью до

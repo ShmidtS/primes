@@ -140,12 +140,12 @@ theorem linDecay_sum (T : ℕ) (hT : 0 < T) : ∑ t ∈ Finset.range T, linDecay
     rw [eq_div_iff (by exact_mod_cast hT.ne'), Nat.cast_sub hlt.le]
     have hTpos : (0:ℝ) < T := by exact_mod_cast hT
     field_simp
-  rw [Finset.sum_congr rfl (fun t ht => if_pos (Finset.mem_range.mp ht)), Finset.sum_congr rfl hs, ← Finset.sum_div, Hagi.Optimization.LastIterateConvex.sum_cast_sub T]
+  rw [Finset.sum_congr rfl (fun t ht => ite_eq_left (Finset.mem_range.mp ht)), Finset.sum_congr rfl hs, ← Finset.sum_div, Hagi.Optimization.LastIterateConvex.sum_cast_sub T]
   field_simp
 
 theorem linDecay_sq_le (T t : ℕ) (ht : t < T) : (linDecay T t) ^ 2 ≤ linDecay T t := by
   unfold linDecay
-  rw [if_pos ht]
+  rw [ite_eq_left ht]
   have hle : (t : ℝ) / T ≤ 1 := by
     have hTpos : (0:ℝ) < T := by exact_mod_cast Nat.pos_of_ne_zero (fun h => by omega)
     rw [div_le_one hTpos]
@@ -218,7 +218,7 @@ theorem wsdSched_sum (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤ T) :
       = η0 * (((D:ℝ) + 1) / 2) := by
     have hif : ∀ t ∈ Finset.Ico (T - D) T, (if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D:ℝ))
         = η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) := by
-      intro t ht; rw [if_neg (not_lt.2 (Finset.mem_Ico.mp ht).1)]
+      intro t ht; rw [ite_eq_right (not_lt.2 (Finset.mem_Ico.mp ht).1)]
     rw [Finset.sum_congr rfl hif, ← Finset.sum_div, ← Finset.mul_sum]
     have hshift : (∑ t ∈ Finset.Ico (T - D) T, ((T - t : ℕ) : ℝ)) = ∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ) := by
       refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_
@@ -232,7 +232,7 @@ theorem wsdSched_sum (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤ T) :
     field_simp
   have hstable' : (∑ t ∈ Finset.range (T - D), if t < T - D then η0 else η0 * ((T - t : ℕ) : ℝ) / (D:ℝ))
       = η0 * ((T - D : ℕ) : ℝ) := by
-    rw [Finset.sum_congr rfl (fun t ht => if_pos (Finset.mem_range.mp ht))]
+    rw [Finset.sum_congr rfl (fun t ht => ite_eq_left (Finset.mem_range.mp ht))]
     simp [Finset.sum_const, nsmul_eq_mul]; rw [mul_comm]
   rw [hstable', hdec]
   have hDpos : (0:ℝ) < D := by exact_mod_cast hD
@@ -247,7 +247,7 @@ theorem wsdSched_anneal_area (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤
     (∑ t ∈ Finset.Ico (T - D) T, (η0 - wsdSched η0 T D t)) = η0 * ((D:ℝ) - 1) / 2 := by
   classical
   have hif : ∀ t ∈ Finset.Ico (T - D) T, wsdSched η0 T D t = η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) := by
-    intro t ht; unfold wsdSched; rw [if_neg (not_lt.2 (Finset.mem_Ico.mp ht).1)]
+    intro t ht; unfold wsdSched; rw [ite_eq_right (not_lt.2 (Finset.mem_Ico.mp ht).1)]
   rw [Finset.sum_congr rfl (fun t ht => by rw [hif t ht])]
   have hshift : (∑ t ∈ Finset.Ico (T - D) T, ((T - t : ℕ) : ℝ)) = ∑ k ∈ Finset.range D, ((k + 1 : ℕ) : ℝ) := by
     refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_

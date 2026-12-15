@@ -42,7 +42,7 @@ noncomputable def ceRefGrad (B : RefBatch n β) (w : Fin n → ℝ) : Fin n → 
   ∑ b, (logitGrad (B.y b * dotP w (B.x b)) * B.y b) • B.x b
 
 theorem ceRef_nonneg (B : RefBatch n β) (w : Fin n → ℝ) : 0 ≤ ceRef B w :=
-  Finset.sum_nonneg (fun b _ => logitCE_nonneg _)
+  Finset.sum_nonneg (fun _b _ => logitCE_nonneg _)
 
 /-- Линейный член батча: `∑_b logitGrad(t_b)·(−γ·y_b·⟨m, x_b⟩) = −γ·⟨∇ceRef w, m⟩`. -/
 theorem linear_term (B : RefBatch n β) (w m : Fin n → ℝ) (γ : ℝ) :

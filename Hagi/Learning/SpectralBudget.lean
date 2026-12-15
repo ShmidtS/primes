@@ -56,7 +56,7 @@ theorem charProjR_sub (w : Fin k → ZMod 2)
 /-- Пер-доменное равноотносительное квантование с фактором δ
 даёт глобальную относительную ошибку δ. -/
 theorem spectral_budget (v Q : (Fin k → ZMod 2) → ℝ) (delta : ℝ)
-    (hδnn : (0:ℝ) ≤ delta)
+    (_hδnn : (0:ℝ) ≤ delta)
     (hdom : ∀ w : Fin k → ZMod 2,
       dotProduct (charProjR w v - charProjR w Q)
         (charProjR w v - charProjR w Q)

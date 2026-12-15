@@ -98,7 +98,7 @@ theorem mixture_norm_sq (u v : F) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
 аддитивная инъекция (FPRM) и геодезическая (SFPRM Slerp λ)
 двигают состояние по ОДНОЙ И ТОЙ ЖЕ дуге — сферическая
 параметризация шага совместима с аддитивной. -/
-theorem normalized_mixture_inner (u v : F) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+theorem normalized_mixture_inner (u v : F) (hu : ‖u‖ = 1) (_hv : ‖v‖ = 1)
     (α β : ℝ) :
     ⟪(‖α • u + β • v‖⁻¹) • (α • u + β • v), u⟫_ℝ
       = (α + β * ⟪u, v⟫_ℝ) / ‖α • u + β • v‖ := by
@@ -117,7 +117,7 @@ SFPRM: расходимость невозможна по построению, 
 связанных коэффициентов FPRM не требуется). -/
 theorem mixture_normalize_unit {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F]
-    (u v : F) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (α β : ℝ)
+    (u v : F) (_hu : ‖u‖ = 1) (_hv : ‖v‖ = 1) (α β : ℝ)
     (hnz : ‖α • u + β • v‖ ≠ 0) :
     ‖(‖α • u + β • v‖⁻¹) • (α • u + β • v)‖ = 1 := by
   rw [norm_smul]

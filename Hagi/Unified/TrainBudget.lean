@@ -35,7 +35,7 @@ theorem declaredSteps_pos (epochs N b : ℕ) (he : 0 < epochs) (hN : 0 < N) (hb 
   unfold declaredSteps
   exact mul_pos he (batchesPerEpoch_pos N b hN hb)
 /-- При `epochs ≥ 20` баг даёт не более `1/10` заявленного бюджета. -/
-theorem buggySteps_le_tenth (epochs N b : ℕ) (hN : 0 < N) (hb : 0 < b) (h : 20 ≤ epochs) :
+theorem buggySteps_le_tenth (epochs N b : ℕ) (_hN : 0 < N) (_hb : 0 < b) (h : 20 ≤ epochs) :
     10 * buggySteps epochs N b ≤ declaredSteps epochs N b := by
   unfold buggySteps declaredSteps
   have hmax : max 1 (epochs / 10) = epochs / 10 :=

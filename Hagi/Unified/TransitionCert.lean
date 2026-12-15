@@ -203,8 +203,8 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 /-- Порождённый контракт шага: доказанный спуск = verify-
 сертификат пост-состояния; риск = сумма эффект-рисков шага
 (неотрицательна по h_risks_nn); бюджет = сумма эффект-стоимостей. -/
-noncomputable def ctContract (S S' : GrowthState X)
-    (u : StageInput X) (riskLim : ℝ)
+noncomputable def ctContract (_S S' : GrowthState X)
+    (u : StageInput X) (_riskLim : ℝ)
     (hd0 : 0 ≤ (verify S').decrease) : StepContract where
   decrease := (verify S').decrease
   riskCost := u.eff.growRisk + u.eff.mergeRisk
@@ -223,7 +223,7 @@ noncomputable def ctContract (S S' : GrowthState X)
 неотрицательным verify-спуском порождает StepContract;
 спуск контракта = сертификат пост-состояния. -/
 theorem ctv2_contract (S S' : GrowthState X) (u : StageInput X)
-    (riskLim : ℝ) (hc : CertifiedTransitionV2 S S' u riskLim)
+    (riskLim : ℝ) (_hc : CertifiedTransitionV2 S S' u riskLim)
     (hd0 : 0 ≤ (verify S').decrease) :
     (ctContract S S' u riskLim hd0).decrease
       = (verify S').decrease := rfl

@@ -106,8 +106,8 @@ nu·epsQ ≤ dec` (dec как в утверждении) потенциал по
 `hagiPotential E R nu qTarget q lam`. -/
 theorem cycle_certificate_sound
     (cert : StageCycleCertChain)
-    (lam nu qTarget q R : ℝ)
-    (hlam : 0 ≤ lam) (hnu : 0 ≤ nu)
+    (lam nu qTarget _q R : ℝ)
+    (_hlam : 0 ≤ lam) (hnu : 0 ≤ nu)
     (hprice : lam * (cert.grow.risk + cert.merge.risk
         + cert.joint.risk) + nu * cert.generalization.epsQ
       ≤ cert.merge.drop + cert.joint.eta * cert.joint.inner

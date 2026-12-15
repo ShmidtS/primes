@@ -148,9 +148,9 @@ section FreedmanEmpirical
 /-- Сравнение экспонент: при бюджете предсказуемой дисперсии `V ≤ c²`
 и невырожденных знаменателях эмпирическая экспонента Фридмана не превосходит
 экспоненту с фиксированным c². -/
-theorem freedman_exp_empirical_le_fixed {r V c B : ℝ} (hr : 0 < r)
-    (hV : 0 ≤ V) (hB : 0 ≤ B) (hVc : V ≤ c ^ 2)
-    (hd1 : 0 < V + B * r) (hd2 : 0 < c ^ 2 + B * r) :
+theorem freedman_exp_empirical_le_fixed {r V c B : ℝ} (_hr : 0 < r)
+    (_hV : 0 ≤ V) (_hB : 0 ≤ B) (hVc : V ≤ c ^ 2)
+    (hd1 : 0 < V + B * r) (_hd2 : 0 < c ^ 2 + B * r) :
     Real.exp (-r ^ 2 / (4 * (V + B * r))) ≤
       Real.exp (-r ^ 2 / (4 * (c ^ 2 + B * r))) := by
   have h1 : (0:ℝ) < 4 * (V + B * r) := by nlinarith
@@ -211,7 +211,7 @@ end FreedmanEmpirical
 Вместе с δ-ledger (`ledger_spend_le_total`, `Σ α t ≤ δ`) это даёт anytime-гарантию
 `P(∃ t ≤ T: gate ∧ bad) ≤ δ` — вероятностный аналог `composed_never_increases`. -/
 theorem gate_risk_union (T : ℕ) (gate bad : ℕ → Ω → Prop)
-    (hg : ∀ t, MeasurableSet {ω | gate t ω ∧ bad t ω})
+    (_hg : ∀ t, MeasurableSet {ω | gate t ω ∧ bad t ω})
     (α : ℕ → ENNReal)
     (hrisk : ∀ t, μ {ω | gate t ω ∧ bad t ω} ≤ α t) :
     μ {ω | ∃ t < T, gate t ω ∧ bad t ω} ≤ ∑ t ∈ Finset.range T, α t := by

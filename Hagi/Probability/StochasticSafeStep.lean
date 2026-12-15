@@ -226,8 +226,8 @@ structure CertStochasticStep {Ω : Type*} [Fintype Ω]
 (Prop-форма) и обёртка `stochastic_safe_step`. -/
 theorem stochastic_safe_step_whp (initial : PMF α) (K : ℕ → α → PMF α)
     (T : ℕ) (hT : 0 < T) (γ c σ r : ℝ)
-    (hγ : 0 ≤ γ) (hc : 0 < c) (hσ : 0 ≤ σ) (hr : 0 < r)
-    (hdrop : r < T * γ)
+    (_hγ : 0 ≤ γ) (hc : 0 < c) (hσ : 0 ≤ σ) (hr : 0 < r)
+    (_hdrop : r < T * γ)
     (h g : ℕ → α → α → ℝ) (drift : ℕ → α → ℝ)
     (h_noise_bounded : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       ∀ b ∈ (K k a).support, |g k a b| ≤ c)
@@ -587,7 +587,7 @@ theorem history_variance_freedman_lam (initial : PMF α) (K : ℕ → α → PMF
       pmfMean (K k a) (g k a) = 0)
     (hvar : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       pmfMean (K k a) (fun b => (g k a b) ^ 2) ≤ v k a)
-    (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 ≤ V) :
+    (k : ℕ) (r V : ℝ) (_hr : 0 < r) (_hV : 0 ≤ V) :
     pmfMean (historyLaw initial K T k)
       (fun ω => if r ≤ historyAdditive g T k ω ∧ historyCounter v T k ω ≤ V
         then 1 else 0) ≤ Real.exp (-lam * r + lam ^ 2 * V) :=
@@ -603,7 +603,7 @@ P[S_k ≥ r ∧ C_k ≤ V] ≤ exp(−r²/(4·V)) — БЕЗ линейного 
 c > 0, r > 0 в этом режиме. -/
 theorem freedman_variance_radius (initial : PMF α) (K : ℕ → α → PMF α)
     (g : ℕ → α → α → ℝ) (v : ℕ → α → ℝ)
-    (T : ℕ) (c : ℝ) (hc : 0 < c)
+    (T : ℕ) (c : ℝ) (_hc : 0 < c)
     (hbounded : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       ∀ b ∈ (K k a).support, |g k a b| ≤ c)
     (hmean : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
@@ -641,9 +641,9 @@ apriori наблюдаемый (premise-form). -/
 theorem stochastic_safe_step_variance_whp (initial : PMF α)
     (K : ℕ → α → PMF α)
     (T : ℕ) (hT : 0 < T) (γ c σ r : ℝ)
-    (hγ : 0 ≤ γ) (hc : 0 < c) (hσ : 0 ≤ σ) (hr : 0 < r)
+    (_hγ : 0 ≤ γ) (hc : 0 < c) (_hσ : 0 ≤ σ) (hr : 0 < r)
     (hrc : c * r ≤ 2 * ((T : ℝ) * σ))
-    (hdrop : r < T * γ)
+    (_hdrop : r < T * γ)
     (h g : ℕ → α → α → ℝ) (drift : ℕ → α → ℝ)
     (h_noise_bounded : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       ∀ b ∈ (K k a).support, |g k a b| ≤ c)
@@ -1209,7 +1209,7 @@ theorem history_variance_freedman_chord_lam (initial : PMF α)
       pmfMean (K k a) (g k a) = 0)
     (hvar : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       pmfMean (K k a) (fun b => (g k a b) ^ 2) ≤ v k a)
-    (k : ℕ) (r V : ℝ) (hr : 0 < r) (hV : 0 ≤ V) :
+    (k : ℕ) (r V : ℝ) (_hr : 0 < r) (_hV : 0 ≤ V) :
     pmfMean (historyLaw initial K T k)
       (fun ω => if r ≤ historyAdditive g T k ω ∧ historyCounter v T k ω ≤ V
         then 1 else 0)

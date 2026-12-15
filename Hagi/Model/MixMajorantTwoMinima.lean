@@ -86,15 +86,15 @@ theorem right_branch_decreases {f : ℝ → ℝ} {A Q η₁ : ℝ} (hA : 0 < A) 
 и процедура вернула `e` со значением не выше `g b` (шаг 3 из 21v: сравнить
 результат локального спуска с лучшим узлом и взять меньшее). Тогда результат
 не хуже любого узла сетки. -/
-theorem grid_value_guarantee {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : b ∈ s)
+theorem grid_value_guarantee {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (_hb : b ∈ s)
     (hbest : ∀ x ∈ s, g b ≤ g x) (e : ℝ) (h : g e ≤ g b) : ∀ x ∈ s, g e ≤ g x := by
   intro x hx
   exact le_trans h (hbest x hx)
 /-- **Точность, когда глобальный минимум лежит на сетке:** если `b` — лучший узел и
 `g b` не превосходит `g η` для всех `η`, то процедура возвращает глобально
 оптимальное значение. -/
-theorem grid_exact_on_node {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (hb : b ∈ s)
-    (hbest : ∀ x ∈ s, g b ≤ g x) (hstar : ∀ η, g b ≤ g η) (e : ℝ) (h : g e ≤ g b) :
+theorem grid_exact_on_node {g : ℝ → ℝ} {s : Finset ℝ} {b : ℝ} (_hb : b ∈ s)
+    (_hbest : ∀ x ∈ s, g b ≤ g x) (hstar : ∀ η, g b ≤ g η) (e : ℝ) (h : g e ≤ g b) :
     ∀ η, g e ≤ g η := fun η => le_trans h (hstar η)
 
 /-- **Минимум липшицевых ветвей липшицев** (с константой `max K₁ K₂`): излом
@@ -106,7 +106,7 @@ theorem mix_lipschitz {f h : ℝ → ℝ} {Kf Kh : NNReal} (hf : LipschitzWith K
 отстоит от `η*` не более чем на половину шага сетки `s/2` (`s ≥ 0`), то
 `g x ≤ g η* + K·s/2`: лучший узел сетки проигрывает глобальному минимуму
 не более `K·s/2`. -/
-theorem grid_lipschitz_bound {g : ℝ → ℝ} {K : NNReal} {s es x : ℝ} (hs : 0 ≤ s)
+theorem grid_lipschitz_bound {g : ℝ → ℝ} {K : NNReal} {s es x : ℝ} (_hs : 0 ≤ s)
     (hg : LipschitzWith K g) (hnear : |x - es| ≤ s / 2) :
     g x ≤ g es + (K : ℝ) * s / 2 := by
   have hdist : dist (g x) (g es) ≤ K * dist x es := (lipschitzWith_iff_dist_le_mul.1 hg) x es

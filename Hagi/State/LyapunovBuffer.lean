@@ -51,7 +51,7 @@ theorem phi_zero_m (f f' : ℝ → ℝ) (c w : ℝ) : phi f f' c w 0 = f w + c *
   unfold phi; ring
 
 /-- **Шаг момента сжимает разрыв**: `m' = (1−β)m + βf'(w)` ⇒ `|m' − f'| = (1−β)|m − f'|`. -/
-theorem momentum_closes_gap (m g β : ℝ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
+theorem momentum_closes_gap (m g β : ℝ) (_hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
     |(1 - β) * m + β * g - g| = (1 - β) * |m - g| := by
   have : (1 - β) * m + β * g - g = (1 - β) * (m - g) := by ring
   rw [this, abs_mul, abs_of_nonneg (by linarith : 0 ≤ 1 - β)]

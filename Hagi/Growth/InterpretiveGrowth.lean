@@ -50,7 +50,7 @@ noncomputable def causalEffect (f f' : X → Y → ℝ) (Dv : Finset X) :
 /-- Точечный эффект неотрицателен. -/
 theorem pointEffect_nonneg (f f' : X → Y → ℝ) (x : X) :
     0 ≤ pointEffect f f' x :=
-  Finset.sum_nonneg (fun y _ => abs_nonneg _)
+  Finset.sum_nonneg (fun _y _ => abs_nonneg _)
 
 /-- **Неотрицательность**: эффект — среднее норм. -/
 theorem causalEffect_nonneg (f f' : X → Y → ℝ) (Dv : Finset X) :
@@ -154,7 +154,7 @@ noncomputable def passiveMass (w : V → ℝ) (live : Finset V) : ℝ :=
   ∑ v ∈ Finset.univ \ live, w v
 
 /-- Разложение полной массы: live + passive = total. -/
-theorem mass_split (w : V → ℝ) (live : Finset V) (hw : ∀ v, 0 ≤ w v) :
+theorem mass_split (w : V → ℝ) (live : Finset V) (_hw : ∀ v, 0 ≤ w v) :
     liveMass w live + passiveMass w live = ∑ v, w v := by
   unfold liveMass passiveMass
   have hdec : Disjoint live (univ \ live) := by
@@ -217,8 +217,8 @@ capabilities-траектория диктует gate α·C(t) ≤ G(t) при
 пропорционален живой массе — малая живая доля даёт малый
 потолок (композиция с GainRenewal). -/
 theorem passive_starves (C G : ℕ → ℝ) (α gMax : ℝ)
-    (wLive : ℝ) (hwL : 0 ≤ wLive)
-    (hα : 0 < α) (hg : 0 ≤ gMax)
+    (wLive : ℝ) (_hwL : 0 ≤ wLive)
+    (hα : 0 < α) (_hg : 0 ≤ gMax)
     (hG : ∀ t, G t ≤ gMax * wLive)
     (hgate : ∀ t, α * C t ≤ G t) (t : ℕ) :
     C t ≤ gMax * wLive / α :=

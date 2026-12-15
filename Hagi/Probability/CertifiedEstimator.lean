@@ -73,7 +73,7 @@ theorem prodDens_nonneg {n : ℕ} {p : Fin n → V → ℝ} (hp : IsProbSys p)
   Finset.prod_nonneg fun i _ => (hp i).1 (ω i)
 
 /-- Факторизация суммы по пространству функций (независимость). -/
-theorem sum_prod_factor {n : ℕ} (f : ∀ i : Fin n, V → ℝ) :
+theorem sum_prod_factor {n : ℕ} (f : ∀ _i : Fin n, V → ℝ) :
     ∑ ω : Fin n → V, ∏ i, f i (ω i) = ∏ i, ∑ v, f i v := by
   classical
   have h := Finset.prod_univ_sum (t := fun _ => (Finset.univ : Finset V)) f
@@ -185,7 +185,7 @@ theorem markov_ge {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
     refine Finset.sum_le_sum fun ω _ => ?_
     refine mul_le_mul_of_nonneg_left ?_ (prodDens_nonneg hp ω)
     rcases em (q ω) with h | h
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       exact hA ω h
     · simp [h]
   have hlast : prodE p (fun ω => if q ω then f ω else 0) ≤ prodE p f := by
@@ -706,7 +706,7 @@ end Hagi
 /-- Конечный union-bound: событие {∃ t < T, S t v} под-мерой q
 не превосходит суммы мер {S t v} по t < T. -/
 theorem union_bound_finite {V : Type*} [Fintype V]
-    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (_hq1 : ∑ v : V, q v = 1)
     (S : ℕ → (V → Prop)) [∀ t, DecidablePred (S t)] (T : ℕ) :
     ∑ v ∈ Finset.filter (fun v => ∃ t < T, S t v) Finset.univ, q v
       ≤ ∑ t ∈ Finset.range T, ∑ v ∈ Finset.filter (S t) Finset.univ, q v := by
@@ -718,14 +718,14 @@ theorem union_bound_finite {V : Type*} [Fintype V]
     intro v
     by_cases hE : ∃ t < T, S t v
     · obtain ⟨t, ht, hSt⟩ := hE
-      rw [if_pos (by exact ⟨t, ht, hSt⟩)]
+      rw [ite_eq_left (by exact ⟨t, ht, hSt⟩)]
       have hmem : t ∈ Finset.range T := Finset.mem_range.mpr ht
       have hs := Finset.single_le_sum (f := fun t' : ℕ =>
         (if S t' v then (1:ℝ) else 0))
         (fun x _ => by split <;> simp) hmem
-      have h1 : (if S t v then (1:ℝ) else 0) = 1 := if_pos hSt
+      have h1 : (if S t v then (1:ℝ) else 0) = 1 := ite_eq_left hSt
       rwa [h1] at hs
-    · rw [if_neg hE]
+    · rw [ite_eq_right hE]
       positivity
   -- LHS = sum over v of (if exists then q(1) else 0)
   have hLHS : ∑ v ∈ Finset.filter (fun v => ∃ t < T, S t v) Finset.univ, q v
@@ -742,19 +742,19 @@ theorem union_bound_finite {V : Type*} [Fintype V]
     intro v
     by_cases hE : ∃ t < T, S t v
     · obtain ⟨t, ht, hSt⟩ := hE
-      have hq1' : (if ∃ t < T, S t v then q v else 0) = q v := if_pos (by exact ⟨t, by have : t < T := ht; exact this, hSt⟩)
+      have hq1' : (if ∃ t < T, S t v then q v else 0) = q v := ite_eq_left (by exact ⟨t, by have : t < T := ht; exact this, hSt⟩)
       have hcnt : (1:ℝ) ≤ ∑ t' ∈ Finset.range T, (if S t' v then (1:ℝ) else 0) := by
         have hmem : t ∈ Finset.range T := Finset.mem_range.mpr ht
         have hs := Finset.single_le_sum (f := fun t' : ℕ =>
           (if S t' v then (1:ℝ) else 0))
           (fun x _ => by split <;> simp) hmem
-        have h2 : (if S t v then (1:ℝ) else 0) = 1 := if_pos hSt
+        have h2 : (if S t v then (1:ℝ) else 0) = 1 := ite_eq_left hSt
         rwa [h2] at hs
       rw [hq1']
       calc q v ≤ q v * 1 := (mul_one _).symm.le
         _ ≤ q v * ∑ t' ∈ Finset.range T, (if S t' v then (1:ℝ) else 0) :=
             mul_le_mul_of_nonneg_left hcnt (le_of_lt (hq v))
-    · rw [if_neg hE]
+    · rw [ite_eq_right hE]
       exact mul_nonneg (le_of_lt (hq v))
         (Finset.sum_nonneg (fun t _ => by split <;> simp))
   -- swap sums on RHS
@@ -815,7 +815,7 @@ theorem max_bound_chernoff_sum {V : Type*} [Fintype V]
 /-- Двусторонний anytime-хвост: P(max_{t<T} |g_t - mu_t| >= u)
 <= sum_t (P(g_t - mu_t >= u) + P(mu_t - g_t >= u)). -/
 theorem max_bound_abs_union {V : Type*} [Fintype V]
-    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (_hq1 : ∑ v : V, q v = 1)
     (g : ℕ → V → ℝ) (mu : ℕ → ℝ) (u : ℝ) (T : ℕ) :
     ∑ v ∈ Finset.filter (fun v => ∃ t < T,
         u ≤ |g t v - mu t|) Finset.univ, q v
@@ -831,7 +831,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
           + (∑ t ∈ Finset.range T, (if u ≤ mu t - g t v then (1:ℝ) else 0)) := by
     intro v
     by_cases hE : ∃ t < T, u ≤ |g t v - mu t|
-    · rw [if_pos hE]
+    · rw [ite_eq_left hE]
       obtain ⟨t, ht, hSt⟩ := hE
       have hmem : t ∈ Finset.range T := Finset.mem_range.mpr ht
       have hcases : u ≤ g t v - mu t ∨ u ≤ mu t - g t v := by
@@ -843,7 +843,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
         have hs := Finset.single_le_sum (f := fun t' : ℕ =>
             (if u ≤ g t' v - mu t' then (1:ℝ) else 0))
             (fun x _ => by split <;> norm_num) hmem
-        have h2 : (if u ≤ g t v - mu t then (1:ℝ) else 0) = 1 := if_pos hc
+        have h2 : (if u ≤ g t v - mu t then (1:ℝ) else 0) = 1 := ite_eq_left hc
         rw [h2] at hs
         have hz : (0:ℝ) ≤ ∑ t' ∈ Finset.range T,
             (if u ≤ mu t' - g t' v then (1:ℝ) else 0) :=
@@ -853,16 +853,16 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
         have hs := Finset.single_le_sum (f := fun t' : ℕ =>
             (if u ≤ mu t' - g t' v then (1:ℝ) else 0))
             (fun x _ => by split <;> norm_num) hmem
-        have h2 : (if u ≤ mu t - g t v then (1:ℝ) else 0) = 1 := if_pos hc
+        have h2 : (if u ≤ mu t - g t v then (1:ℝ) else 0) = 1 := ite_eq_left hc
         rw [h2] at hs
         have hzero : (0:ℝ) ≤ ∑ t' ∈ Finset.range T,
             (if u ≤ g t' v - mu t' then (1:ℝ) else 0) :=
           Finset.sum_nonneg (fun t' _ => by
             by_cases hh : u ≤ g t' v - mu t'
-            · rw [if_pos hh]; norm_num
-            · rw [if_neg hh])
+            · rw [ite_eq_left hh]; norm_num
+            · rw [ite_eq_right hh])
         exact le_trans hs (le_add_of_nonneg_left hzero)
-    · rw [if_neg hE]
+    · rw [ite_eq_right hE]
       refine add_nonneg ?_ ?_
       · exact Finset.sum_nonneg (fun t _ => by split <;> norm_num)
       · exact Finset.sum_nonneg (fun t _ => by split <;> norm_num)
@@ -874,11 +874,11 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
           + q v * (∑ t ∈ Finset.range T, (if u ≤ mu t - g t v then (1:ℝ) else 0)) := by
     intro v
     by_cases hE : ∃ t < T, u ≤ |g t v - mu t|
-    · rw [if_pos hE]
+    · rw [ite_eq_left hE]
       have h2 := mul_le_mul_of_nonneg_left (hpoint1 v) (hqpos v)
-      rw [if_pos hE, mul_one, mul_add] at h2
+      rw [ite_eq_left hE, mul_one, mul_add] at h2
       exact h2
-    · rw [if_neg hE]
+    · rw [ite_eq_right hE]
       exact add_nonneg
         (mul_nonneg (hqpos v) (Finset.sum_nonneg fun t _ => by split <;> norm_num))
         (mul_nonneg (hqpos v) (Finset.sum_nonneg fun t _ => by split <;> norm_num))
@@ -962,7 +962,7 @@ theorem anytime_subgauss_const {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (μ σ2 u : ℝ) (T : ℕ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
     (hs2 : 0 < σ2) (hu : 0 < u)
-    (hcgf : ∀ t : ℕ, ∀ c : ℝ, 0 < c →
+    (hcgf : ∀ _t : ℕ, ∀ c : ℝ, 0 < c →
       Real.log (∑ v : V, q v * Real.exp (c * (g v - μ)))
         ≤ c ^ 2 * σ2 / 2) :
     ∑ v ∈ Finset.filter (fun v => ∃ t < T, μ + u ≤ g v) Finset.univ, q v
@@ -977,7 +977,7 @@ theorem anytime_safe_threshold {V : Type*} [Fintype V] [Nonempty V]
     (q g : V → ℝ) (μ σ2 α : ℝ) (T : ℕ)
     (hT : 0 < T) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
     (hs2 : 0 < σ2) (hα : 0 < α) (hα1 : α < 1)
-    (hcgf : ∀ t : ℕ, ∀ c : ℝ, 0 < c →
+    (hcgf : ∀ _t : ℕ, ∀ c : ℝ, 0 < c →
       Real.log (∑ v : V, q v * Real.exp (c * (g v - μ)))
         ≤ c ^ 2 * σ2 / 2) :
     ∑ v ∈ Finset.filter (fun v =>
@@ -1051,11 +1051,11 @@ theorem marginal_prodE {n : ℕ} (p : Fin n → V → ℝ)
     intro i
     by_cases h : i = i₀
     · simp only [hF]
-      rw [if_pos h, h]
+      rw [ite_eq_left h, h]
       simp
     · have hc : ∑ v, F i v = ∑ v, p i v :=
         Finset.sum_congr rfl fun v _ => by simp [hF, h]
-      rw [hc, (hp i).2, if_neg h]
+      rw [hc, (hp i).2, ite_eq_right h]
   have hprod : ∏ i, (if i = i₀ then ∑ v, p i₀ v * f v else 1)
       = ∑ v, p i₀ v * f v := by
     simp [Finset.prod_ite_eq]

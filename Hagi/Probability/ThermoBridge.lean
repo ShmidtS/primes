@@ -108,7 +108,7 @@ n_w шагов при постоянном батче B₀ стоят ровно
 σ²·n_w/B₀. -/
 theorem stable_phase_noise {sigma : ℝ} (B0 : ℝ)
     (n_w : ℕ) (hB0 : B0 ≠ 0) :
-    ∑ t ∈ Finset.range n_w, sigma ^ 2 / B0
+    ∑ _t ∈ Finset.range n_w, sigma ^ 2 / B0
       = sigma ^ 2 * n_w / B0 := by
   rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   field_simp
@@ -139,7 +139,7 @@ theorem wsqd_noise_budget {sigma : ℝ} (B0 : ℝ)
     (Bd : ℕ → ℝ) (n_w n_d : ℕ) (hsigma : 0 ≤ sigma)
     (hB0 : 0 < B0) (hBd0 : Bd 0 = B0) (hc1 : 1 < c)
     (hgrow : ∀ t < n_d, Bd (t + 1) = c * Bd t) :
-    (∑ t ∈ Finset.range n_w, sigma ^ 2 / B0)
+    (∑ _t ∈ Finset.range n_w, sigma ^ 2 / B0)
         + ∑ t ∈ Finset.range n_d, sigma ^ 2 / Bd t
       ≤ sigma ^ 2 * n_w / B0 + sigma ^ 2 * c / (B0 * (c - 1)) := by
   have h1 := stable_phase_noise (sigma := sigma) B0 n_w hB0.ne'

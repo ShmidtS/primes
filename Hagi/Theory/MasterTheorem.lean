@@ -318,13 +318,13 @@ theorem master_union_bound (law : PMF Ω) (good : ℕ → Ω → Prop)
       ≤ (if ∀ j < T, good j ω then (1 : ℝ) else 0) := by
     intro ω
     by_cases hall : ∀ j < T, good j ω
-    · rw [if_pos hall]
+    · rw [ite_eq_left hall]
       have hnn' : ∀ j ∈ Finset.range T, (0 : ℝ)
         ≤ (if good j ω then (0 : ℝ) else 1) := fun j _ => by
         by_cases h : good j ω <;> simp [h]
       have hsum := Finset.sum_nonneg hnn'
       linarith
-    · rw [if_neg hall]
+    · rw [ite_eq_right hall]
       push_neg at hall
       obtain ⟨j, hjT, hg⟩ := hall
       have hmem : j ∈ Finset.range T := Finset.mem_range.mpr hjT
@@ -622,7 +622,7 @@ theorem affine_stationary (q x : ℝ) (hq1 : q < 1) :
 <= d(0)/(1-q) — консервативная закрытая форма). Точность за
 бюджет: t циклов + B0·c^t измерений. -/
 theorem accuracy_for_budget (e : ℕ → ℝ) (Estar q sigma B0 c : ℝ)
-    (hq : 0 ≤ q) (hq1 : q < 1) (hsigma : 0 ≤ sigma)
+    (hq : 0 ≤ q) (hq1 : q < 1) (_hsigma : 0 ≤ sigma)
     (hB0 : 0 < B0) (hc1 : 1 < c) (hEstar0 : 0 ≤ Estar)
     (hstep : ∀ s, e (s + 1) ≤ q * e s + sigma ^ 2 / (B0 * c ^ s))
     (t : ℕ) :

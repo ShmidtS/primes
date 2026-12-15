@@ -39,9 +39,9 @@ u = √(2σ²·ln(T/α)) — anytime-полоса. Композиция: точ�
 (пустой bad-set) + triangle-девиация + `condensation_epsilon_to_gap`. -/
 theorem anytime_condensation {k : Type} [Fintype k] [Nonempty k]
     (q g : k → ℝ) (m : k → ℝ) (t : k) (μ σ2 α : ℝ) (T : ℕ)
-    (hT : 0 < T) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : k, q v = 1)
+    (hT : 0 < T) (_hq : ∀ v, 0 < q v) (_hq1 : ∑ v : k, q v = 1)
     (hs2 : 0 < σ2) (hα : 0 < α) (hα1 : α < 1)
-    (hcgf : ∀ n : ℕ, ∀ c : ℝ, 0 < c →
+    (_hcgf : ∀ _n : ℕ, ∀ c : ℝ, 0 < c →
       Real.log (∑ v : k, q v * Real.exp (c * (g v - μ)))
         ≤ c ^ 2 * σ2 / 2)
     (hempty : ∀ v : k, ¬ ∃ s < T, μ + Real.sqrt (2 * σ2 * Real.log ((T:ℝ) / α)) ≤ g v)
@@ -90,9 +90,9 @@ anytime-bad-set (вероятность ≤ α) до ПОЛНОГО термос
 `thermo_condensation_full` (ε-бюджет + dead layers + scaffold). -/
 theorem condensation_pipeline {k : Type} [Fintype k] [Nonempty k]
     (q g : k → ℝ) (m : k → ℝ) (t : k) (μ σ2 α : ℝ) (T : ℕ)
-    (hT : 0 < T) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : k, q v = 1)
+    (hT : 0 < T) (_hq : ∀ v, 0 < q v) (_hq1 : ∑ v : k, q v = 1)
     (hs2 : 0 < σ2) (hα : 0 < α) (hα1 : α < 1)
-    (hcgf : ∀ n : ℕ, ∀ c : ℝ, 0 < c →
+    (_hcgf : ∀ _n : ℕ, ∀ c : ℝ, 0 < c →
       Real.log (∑ v : k, q v * Real.exp (c * (g v - μ)))
         ≤ c ^ 2 * σ2 / 2)
     (hempty : ∀ v : k, ¬ ∃ s < T,

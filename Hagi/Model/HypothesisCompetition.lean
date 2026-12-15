@@ -299,7 +299,7 @@ theorem dhcWeights_unique_leader (a : Fin K → ℝ) {T : ℝ} (hT : T ≠ 0)
 /-- Контрольная точка: при равных активациях
 (все `a j = c`) softmax даёт равномерное распределение
 1/K — санитийная проверка нормировки. -/
-theorem dhcWeights_uniform (a : Fin K → ℝ) {T : ℝ} (hT : T ≠ 0)
+theorem dhcWeights_uniform (a : Fin K → ℝ) {T : ℝ} (_hT : T ≠ 0)
     (hK : 0 < K) (c : ℝ) (hc : ∀ j, a j = c) (i : Fin K) :
     dhcWeights a T i = 1 / (K : ℝ) := by
   have hsum : ∑ j, Real.exp (a j / T)

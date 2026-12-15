@@ -34,7 +34,7 @@ noncomputable def adaptiveCost (c : k → ℝ) (M : k → ℝ) : ℝ :=
 (M_ℓ(x) ≤ L/r ∀ℓ), то полная иерархическая стоимость не
 превосходит статической. -/
 theorem adaptive_le_static (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
-    (M : k → ℝ) (L r : ℝ) (hL : 0 ≤ L) (hr : 0 < r)
+    (M : k → ℝ) (L r : ℝ) (_hL : 0 ≤ L) (_hr : 0 < r)
     (hM : ∀ l, 0 ≤ M l)
     (hdom : ∀ l, M l ≤ L / r) :
     adaptiveCost c M ≤ ∑ l, c l * (L / r) ^ 2 := by
@@ -48,7 +48,7 @@ theorem adaptive_le_static (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
 l₀ и строгое доминирование M_{l₀}(x) < L/r дают строгую
 экономию полной стоимости. -/
 theorem adaptive_lt_of_strict (c : k → ℝ) (hc : ∀ l, 0 ≤ c l)
-    (M : k → ℝ) (L r : ℝ) (hL : 0 ≤ L) (hr : 0 < r)
+    (M : k → ℝ) (L r : ℝ) (_hL : 0 ≤ L) (_hr : 0 < r)
     (hM : ∀ l, 0 ≤ M l)
     (hdom : ∀ l, M l ≤ L / r)
     (l₀ : k) (hc₀ : 0 < c l₀) (hstrict : M l₀ < L / r) :
@@ -85,14 +85,14 @@ theorem length_cappedChunks_le {α : Type} {capacity width : ℕ}
     chunks.length ≤ capacity := by
   unfold cappedChunks at hsuccess
   by_cases hfit : xs.length ≤ capacity * width
-  · rw [if_pos hfit] at hsuccess
+  · rw [ite_eq_left hfit] at hsuccess
     have hchunks := Option.some.inj hsuccess
     subst chunks
     simpa only [List.length_splitLengths, List.length_replicate] using
       (List.length_filter_le
         (fun chunk : List α => !chunk.isEmpty)
         ((List.replicate capacity width).splitLengths xs))
-  · rw [if_neg hfit] at hsuccess
+  · rw [ite_eq_right hfit] at hsuccess
     simp at hsuccess
 
 theorem flatten_cappedChunks {α : Type} {capacity width : ℕ}
@@ -101,13 +101,13 @@ theorem flatten_cappedChunks {α : Type} {capacity width : ℕ}
     chunks.flatten = xs := by
   unfold cappedChunks at hsuccess
   by_cases hfit : xs.length ≤ capacity * width
-  · rw [if_pos hfit] at hsuccess
+  · rw [ite_eq_left hfit] at hsuccess
     have hchunks := Option.some.inj hsuccess
     subst chunks
     rw [List.flatten_filter_not_isEmpty]
     apply List.flatten_splitLengths
     simpa only [List.sum_replicate_nat] using hfit
-  · rw [if_neg hfit] at hsuccess
+  · rw [ite_eq_right hfit] at hsuccess
     simp at hsuccess
 
 theorem ne_nil_of_mem_cappedChunks {α : Type} {capacity width : ℕ}
@@ -116,13 +116,13 @@ theorem ne_nil_of_mem_cappedChunks {α : Type} {capacity width : ℕ}
     (hmem : chunk ∈ chunks) : chunk ≠ [] := by
   unfold cappedChunks at hsuccess
   by_cases hfit : xs.length ≤ capacity * width
-  · rw [if_pos hfit] at hsuccess
+  · rw [ite_eq_left hfit] at hsuccess
     have hchunks := Option.some.inj hsuccess
     subst chunks
     have hbool : (!chunk.isEmpty) = true := (List.mem_filter.mp hmem).2
     apply List.isEmpty_eq_false_iff.mp
     cases hi : chunk.isEmpty <;> simp_all
-  · rw [if_neg hfit] at hsuccess
+  · rw [ite_eq_right hfit] at hsuccess
     simp at hsuccess
 
 theorem floorCappedChunks_length_le {α : Type} (L r : ℝ)
@@ -144,7 +144,7 @@ theorem floorCappedChunks_flatten {α : Type} (L r : ℝ) {width : ℕ}
   exact flatten_cappedChunks hsuccess
 
 theorem floorCappedChunks_cost_le_floor {α : Type} (c : k → ℝ)
-    (hc : ∀ l, 0 ≤ c l) (L r : ℝ) (hL : 0 ≤ L) (hr : 0 < r)
+    (hc : ∀ l, 0 ≤ c l) (L r : ℝ) (_hL : 0 ≤ L) (_hr : 0 < r)
     {width : ℕ} {xs : List α} {chunks : List (List α)}
     (hsuccess : floorCappedChunks L r width xs = some chunks) :
     adaptiveCost c (fun _ => (chunks.length : ℝ)) ≤

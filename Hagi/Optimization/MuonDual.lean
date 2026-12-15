@@ -56,7 +56,7 @@ structure MuonGuards (G X : E) (ε c : ℝ) : Prop where
 /-- Guard'ы достаточны: шаг `θ ← θ − η·X` — спуск по линейной модели
 `⟨G, Δθ⟩ = −η⟨G, X⟩ < 0` и `‖Δθ‖ ≤ η·c` (спектральный бокс ограничивает
 длину шага сверху). -/
-theorem guards_sound (G X : E) (ε c η : ℝ) (hη : 0 < η) (hc : 0 ≤ c)
+theorem guards_sound (G X : E) (ε c η : ℝ) (hη : 0 < η) (_hc : 0 ≤ c)
     (h : MuonGuards G X ε c) :
     inner ℝ G (-(η • X)) < 0 ∧ ‖η • X‖ ≤ η * c := by
   refine ⟨?_, ?_⟩

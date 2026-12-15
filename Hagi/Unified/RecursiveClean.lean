@@ -91,7 +91,7 @@ noncomputable def timeConsistency (E : Finset (V × V))
 дерева родитель устойчиво появляется не позже потомка
 (τ u ≤ τ v), то временнáя согласованность максимальна. -/
 theorem timeConsistency_eq_one (E : Finset (V × V))
-    (τ : V → ℝ) (hE : E.Nonempty)
+    (τ : V → ℝ) (_hE : E.Nonempty)
     (hord : ∀ e ∈ E, τ e.1 ≤ τ e.2) :
     timeConsistency E τ = 1 := by
   have hfil : (E.filter (fun e => τ e.2 < τ e.1)) = ∅ := by

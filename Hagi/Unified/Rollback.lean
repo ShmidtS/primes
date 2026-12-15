@@ -109,7 +109,7 @@ theorem positional_misaligns :
   have e2 : ("w" == "y") = false := by decide
   have e3 : ("x" == "x") = true := by decide
   have e4 : ("y" == "y") = true := by decide
-  simp only [List.lookup, e1, e2, e3, e4, if_false, if_true, Option.getD_some, reduceIte,
+  simp only [List.lookup, e1, e2, e3, e4, ite_false, ite_true, Option.getD_some, reduceIte,
     and_true]
   exact ⟨trivial, rfl⟩
 /-- Позиционный откат молча обрезает новые параметры (zip по более короткому

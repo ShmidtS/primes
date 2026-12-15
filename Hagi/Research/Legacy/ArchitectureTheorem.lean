@@ -91,7 +91,7 @@ dh₂/dτ = ln((1−τ)/τ) ≥ 0), (v) log(V−1) ≥ 0 (V ≥ 2) — то
 через τ (полную вариацию) — прямой «KL ⇒ энтропия не падает»
 ЛОЖЕН (контрпример ревизии: sharpening tail при малом KL). -/
 theorem entropy_continuity_pinsker (p q : V → ℝ)
-    (τ kl : ℝ) (hτ : 0 ≤ τ) (hτ2 : τ ≤ 1/2)
+    (τ kl : ℝ) (hτ : 0 ≤ τ) (_hτ2 : τ ≤ 1/2)
     (hbound : |Hagi.Prelude.entDef p - Hagi.Prelude.entDef q| ≤
       τ * Real.log ((Fintype.card V : ℝ) - 1) + binEnt τ)
     (hpinsker : τ ≤ Real.sqrt (kl / 2))
@@ -316,7 +316,7 @@ E на данных q ограничен
 разность CE = KL(p_E‖p_θ) + Σ(q−p_E)·(log p_E − log p_θ);
 второй член ограничен M·‖q−p_E‖₁ треугольником. -/
 theorem distill_kl_bridge (q pE pθ : V → ℝ)
-    (hq : ∀ v, 0 ≤ q v) (hE : ∀ v, 0 < pE v) (hθ : ∀ v, 0 < pθ v)
+    (_hq : ∀ v, 0 ≤ q v) (hE : ∀ v, 0 < pE v) (hθ : ∀ v, 0 < pθ v)
     (M : ℝ) (hM : ∀ v, |Real.log (pE v / pθ v)| ≤ M) :
     crossEntropy q pθ - crossEntropy q pE
       ≤ Hagi.Prelude.klDef pE pθ + M * l1Norm (fun v => q v - pE v) := by
@@ -1021,7 +1021,7 @@ theorem band_witness :
 (1+γk)^T ≤ σC*/((γk+σ)·C 0). -/
 theorem cert_horizon_bound (C F : ℕ → ℝ)
     (γ k σ Cstar : ℝ) (T : ℕ)
-    (hγ : 0 < γ) (hk : 0 < k) (hσ : 0 < σ) (hCstar : 0 < Cstar)
+    (hγ : 0 < γ) (hk : 0 < k) (hσ : 0 < σ) (_hCstar : 0 < Cstar)
     (hC0 : 0 < C 0) (hT1 : 1 ≤ T)
     (hstep : ∀ t < T, C (t + 1) = C t + γ * F t)
     (hpl : ∀ t < T, C (t + 1) = C t + σ * (Cstar - C t))
@@ -1176,7 +1176,7 @@ theorem cert_horizon_log_bound (C F : ℕ → ℝ)
     (γ k σ Cstar : ℝ) (T : ℕ)
     (hγ : 0 < γ) (hk : 0 < k) (hσ : 0 < σ) (hCstar : 0 < Cstar)
     (hC0 : 0 < C 0) (hT1 : 1 ≤ T)
-    (hgap : (γ * k + σ) * C 0 < σ * Cstar)
+    (_hgap : (γ * k + σ) * C 0 < σ * Cstar)
     (hstep : ∀ t < T, C (t + 1) = C t + γ * F t)
     (hpl : ∀ t < T, C (t + 1) = C t + σ * (Cstar - C t))
     (hcone : ∀ t < T, k * C t ≤ F t) :

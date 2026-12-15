@@ -38,7 +38,7 @@ def puncturedSum {n : ℕ} (x : Fin n → ℝ) (b : Fin n → Bool) : ℝ :=
 гипотеза hmar). -/
 theorem punctured_unbiased {n : ℕ} (x : Fin n → ℝ)
     (W : (Fin n → Bool) → ℝ)
-    (hnonneg : ∀ b, 0 ≤ W b)
+    (_hnonneg : ∀ b, 0 ≤ W b)
     (hmar : ∀ (i : Fin n) (t : Bool),
       ∑ b ∈ Finset.univ.filter (fun b => b i = t), W b
         = if t then p else 1 - p) :

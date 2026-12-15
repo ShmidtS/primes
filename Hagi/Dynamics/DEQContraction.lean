@@ -22,7 +22,7 @@ import Mathlib.Tactic
 namespace Hagi.Dynamics.DEQContraction
 
 /-- Чисто арифметическое ядро рекурсии `d (t+1) ≤ σ + κ·d t`. -/
-theorem rec_bound (d : ℕ → ℝ) (σ κ : ℝ) (hκ0 : 0 ≤ κ) (hκ : κ < 1) (hσ : 0 ≤ σ)
+theorem rec_bound (d : ℕ → ℝ) (σ κ : ℝ) (hκ0 : 0 ≤ κ) (hκ : κ < 1) (_hσ : 0 ≤ σ)
     (hd : ∀ t, d (t + 1) ≤ σ + κ * d t) (h0 : 0 ≤ d 0) :
     ∀ t, d t ≤ κ ^ t * d 0 + σ * (1 - κ ^ t) / (1 - κ) := by
   have h1k : (1 : ℝ) - κ ≠ 0 := ne_of_gt (by linarith)

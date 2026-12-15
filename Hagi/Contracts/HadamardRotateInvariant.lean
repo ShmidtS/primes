@@ -163,7 +163,7 @@ noncomputable def cohSq [Nonempty n] (v : n → ℝ) : ℝ :=
 при ортогональном `H` (‖Hv‖₂ = ‖v‖₂) — выбор базиса по минимуму когерентности эквивалентен
 минимизации отношения ℓ₁/ℓ₂ (разреженности) во вращённом базисе; для `v` с ‖v‖₁² ≤ k‖v‖₂²
 получаем `coh²(Hv) ≤ k`, т.е. Hadamard «выравнивает» k-разреженные векторы. -/
-theorem hadamard_linf_le_l1 (v : n → ℝ) (H : Matrix n n ℝ) (c : ℝ) (hc : 0 ≤ c)
+theorem hadamard_linf_le_l1 (v : n → ℝ) (H : Matrix n n ℝ) (c : ℝ) (_hc : 0 ≤ c)
     (hH : ∀ i j, |H i j| ≤ c) :
     ∀ i, |(H *ᵥ v) i| ≤ c * ∑ j, |v j| := by
   intro i

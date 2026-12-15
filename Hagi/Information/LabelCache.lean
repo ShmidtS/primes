@@ -26,7 +26,7 @@ open scoped BigOperators
 модели: предсказатель по кэшу возвращает `y t`. -/
 theorem label_cache_hits_all {X Y ι : Type} (sim : X → X → ℝ) (τ : ℝ)
     (key : ι → X) (val : ι → Y) {n : ℕ} (q : Fin n → X) (y : Fin n → Y) (pick : Fin n → ι)
-    (hsim : ∀ t, τ ≤ sim (q t) (key (pick t))) (hval : ∀ t, val (pick t) = y t)
+    (_hsim : ∀ t, τ ≤ sim (q t) (key (pick t))) (hval : ∀ t, val (pick t) = y t)
     (predict : X → Y) (hpred : ∀ t, predict (q t) = val (pick t)) :
     ∀ t, predict (q t) = y t := fun t => (hpred t).trans (hval t)
 

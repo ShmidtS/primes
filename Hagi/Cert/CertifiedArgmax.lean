@@ -86,7 +86,7 @@ theorem certified_argmax_ambiguity {ε g : ℝ}
       ∧ v 0 > v 1 ∧ est 1 > est 0 := by
   refine ⟨fun i => if i = 0 then g else 0,
     fun i => if i = 0 then 0 else ε,
-    ?_, by simp [if_pos]; exact hg, by simp [if_pos]; exact hε⟩
+    ?_, by simp [ite_eq_left]; exact hg, by simp [ite_eq_left]; exact hε⟩
   intro i
   fin_cases i <;> simp <;> exact abs_le.mpr ⟨by linarith, by linarith⟩
 
@@ -101,7 +101,7 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 /-- Попарная сертификация: зазор > 2ε_Γ при точности ε_Γ
 восстанавливает истинное упорядочение Γ. -/
 theorem argmax_pair_certified (Gamma GammaHat : I → ℝ)
-    (eps : ℝ) (heps : 0 ≤ eps)
+    (eps : ℝ) (_heps : 0 ≤ eps)
     (hacc : ∀ k, |GammaHat k - Gamma k| ≤ eps)
     (i j : I) (hgap : 2 * eps < GammaHat i - GammaHat j) :
     Gamma j < Gamma i := by
@@ -122,7 +122,7 @@ theorem argmax_select_certified (Gamma GammaHat : I → ℝ)
     (eps : ℝ) (heps : 0 ≤ eps)
     (hacc : ∀ k, |GammaHat k - Gamma k| ≤ eps)
     (sel : I)
-    (hsel : ∀ k, GammaHat k ≤ GammaHat sel)
+    (_hsel : ∀ k, GammaHat k ≤ GammaHat sel)
     (hsep : ∀ k, sel ≠ k → 2 * eps < GammaHat sel - GammaHat k) :
     ∀ k, Gamma k ≤ Gamma sel := by
   intro k
@@ -234,7 +234,7 @@ theorem avgRadius_shrinks (e : ℝ) (he : 0 ≤ e) (K L : ℕ)
 `g a₀ - 2 * avgRadius e K ≤ g a'`. -/
 theorem certified_gain_select_avg {A : Type} [Fintype A] [Nonempty A]
     (g Ghat : A → ℝ) (safe : A → Prop) [DecidablePred safe]
-    (e : ℝ) (he : 0 ≤ e) (K : ℕ) (hK : 0 < K)
+    (e : ℝ) (he : 0 ≤ e) (K : ℕ) (_hK : 0 < K)
     (hconc : ∀ a, |Ghat a - g a| ≤ avgRadius e K)
     (a₀ : A) (h₀ : a₀ ∈ safeCandidates safe)
     (hgap : 3 * avgRadius e K < g a₀) :

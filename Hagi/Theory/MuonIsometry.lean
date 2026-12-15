@@ -54,7 +54,7 @@ noncomputable def ssum (G : Matrix n n ℝ) : ℝ :=
   ∑ i, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i
 
 lemma ssum_nonneg (G : Matrix n n ℝ) : 0 ≤ ssum G :=
-  Finset.sum_nonneg fun i _ => Real.sqrt_nonneg _
+  Finset.sum_nonneg fun _i _ => Real.sqrt_nonneg _
 
 lemma ssum_eq (G : Matrix n n ℝ) (σ : n → ℝ)
     (hσ : σ = Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G) :
@@ -107,7 +107,7 @@ lemma inner_eq_sigma_weighted_diag (U V : Matrix n n ℝ) (σ : n → ℝ)
     intro Q i
     simp only [Matrix.mul_apply, Matrix.diagonal_apply]
     rw [Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
-      (fun j _ hj => by rw [if_neg (Ne.symm hj), zero_mul])]
+      (fun j _ hj => by rw [ite_eq_right (Ne.symm hj), zero_mul])]
     simp
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_assoc, h2]
 

@@ -670,7 +670,7 @@ variable {V : Type*} [Fintype V] [Nonempty V]
   ∑ v, w v * exp (t * d v) ≤ exp (t^2 * (b − a)^2 / 8). -/
 theorem hoeffding_fin (w d : V → ℝ) (a b : ℝ)
     (hw : ∀ v, 0 ≤ w v) (hw1 : ∑ v, w v = 1)
-    (hab : a ≤ b) (hbd : ∀ v, d v ∈ Set.Icc a b)
+    (_hab : a ≤ b) (hbd : ∀ v, d v ∈ Set.Icc a b)
     (hc : ∑ v, w v * d v = 0) (t : ℝ) :
     ∑ v, w v * Real.exp (t * d v)
       ≤ Real.exp (t ^ 2 * (b - a) ^ 2 / 8) := by
@@ -866,20 +866,20 @@ theorem hoeffding_union_tail (w : V → ℝ) (d : K → V → ℝ)
           (0:ℝ) ≤ if ε ≤ d k' v then w v else 0 := by
         intro k' _
         rcases Decidable.em (ε ≤ d k' v) with h | h
-        · rw [if_pos h]
+        · rw [ite_eq_left h]
           exact hw v
-        · rw [if_neg h]
+        · rw [ite_eq_right h]
       have hle := Finset.single_le_sum hnn (Finset.mem_univ k)
-      rw [if_pos hk] at hle
-      rw [if_pos ⟨k, hk⟩]
+      rw [ite_eq_left hk] at hle
+      rw [ite_eq_left ⟨k, hk⟩]
       exact hle
-    · rw [if_neg hv]
+    · rw [ite_eq_right hv]
       apply Finset.sum_nonneg
       intro k _
       rcases Decidable.em (ε ≤ d k v) with h | h
-      · rw [if_pos h]
+      · rw [ite_eq_left h]
         exact hw v
-      · rw [if_neg h]
+      · rw [ite_eq_right h]
   calc ∑ v ∈ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v), w v
       = ∑ v ∈ Finset.univ, (if ∃ k, ε ≤ d k v then w v else 0) :=
         Finset.sum_filter (fun v => ∃ k, ε ≤ d k v) w

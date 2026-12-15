@@ -128,17 +128,17 @@ theorem rot_node_neg_pos : rot (DyadTree.node neg pos) = DyadTree.node neg neg :
 путь длиннее глубины игнорирует хвост. -/
 def path : {k : ℕ} → DyadTree k → List Bool → DyadTree 0
   | 0, t, _ => t
-  | _ + 1, node l r, [] => neg
+  | _ + 1, node _l _r, [] => neg
   | _ + 1, node l r, b :: bs => path (if b then r else l) bs
 
 /-- Восстановление дерева глубины `k` по таблице листьев `f : List Bool → DyadTree 0`
 (аргумент — путь длины `k`, в обратном порядке). -/
 def rebuild : {k : ℕ} → (List Bool → DyadTree 0) → DyadTree k
   | 0, f => f []
-  | k + 1, f => node (rebuild (fun bs => f (false :: bs))) (rebuild (fun bs => f (true :: bs)))
+  | _k + 1, f => node (rebuild (fun bs => f (false :: bs))) (rebuild (fun bs => f (true :: bs)))
 
 /-- `path (rebuild f)` возвращает лист по пути длины ровно `k`. -/
-theorem path_rebuild : ∀ (k : ℕ) (f : List Bool → DyadTree 0) (bs : List Bool) (hb : bs.length = k),
+theorem path_rebuild : ∀ (k : ℕ) (f : List Bool → DyadTree 0) (bs : List Bool) (_hb : bs.length = k),
     path (rebuild (k := k) f) bs = f bs := by
   intro k
   induction k with
@@ -149,10 +149,10 @@ theorem path_rebuild : ∀ (k : ℕ) (f : List Bool → DyadTree 0) (bs : List B
       | nil => simp at hb
       | cons b tl =>
           by_cases hb' : b
-          · rw [rebuild, path, if_pos hb']
+          · rw [rebuild, path, ite_eq_left hb']
             show path (rebuild (fun bs => f (true :: bs))) tl = f (b :: tl)
             rw [ih _ _ (by simpa using hb)]; simp [hb']
-          · rw [rebuild, path, if_neg (fun h => hb' h)]
+          · rw [rebuild, path, ite_eq_right (fun h => hb' h)]
             show path (rebuild (fun bs => f (false :: bs))) tl = f (b :: tl)
             rw [ih _ _ (by simpa using hb)]; simp [hb']
 

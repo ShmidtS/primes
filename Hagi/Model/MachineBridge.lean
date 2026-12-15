@@ -55,7 +55,7 @@ noncomputable def machineStageInput (eta Delta kappa s : ℝ)
 /-- Скалярный леджер сжатия: разложение энергии после
 квантования, аналитически (n = 1). -/
 theorem compress_ledger_scalar (a x : Fin 1 → ℝ) (Delta kappa s : ℝ)
-    (hD : 0 < Delta)
+    (_hD : 0 < Delta)
     (hks : |x 0 - a 0| + |compressQ Delta x 0 - x 0| / 2
       ≤ kappa * s) :
     energy a (compressQ Delta x) - energy a x
@@ -220,9 +220,9 @@ theorem machine_param_bridge (a w : EuclideanSpace ℝ (Fin n))
 спада шага (достаточно мелкое Δ). -/
 theorem machine_actual_descent_n
     (a w : EuclideanSpace ℝ (Fin n))
-    (eta Delta : ℝ) (heta : 0 < eta) (hetaL : eta ≤ 1)
+    (eta Delta : ℝ) (_heta : 0 < eta) (hetaL : eta ≤ 1)
     (S : GrowthState (EuclideanSpace ℝ (Fin n)))
-    (hparams : S.params = w)
+    (_hparams : S.params = w)
     (henergy : S.energy = energyE a w)
     (hstrict : (1 - eta) * ‖w - a‖
         * ‖compressQE Delta (jointStepE a w eta) - jointStepE a w eta‖

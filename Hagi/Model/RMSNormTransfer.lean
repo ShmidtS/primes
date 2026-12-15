@@ -457,10 +457,10 @@ private theorem sum_two_point {n : ℕ} {a b : Fin n} (hab : a ≠ b)
       (Finset.subset_univ (s := ({a, b} : Finset (Fin n))))
       (fun i _ hi => by
         simp at hi
-        rw [if_neg hi.1, if_neg hi.2])]
+        rw [ite_eq_right hi.1, ite_eq_right hi.2])]
     have hns : a ∉ ({b} : Finset (Fin n)) := by simp [h]
     rw [Finset.sum_insert hns, Finset.sum_singleton,
-      if_pos rfl, if_neg (Ne.symm h), if_pos rfl]
+      ite_eq_left rfl, ite_eq_right (Ne.symm h), ite_eq_left rfl]
 
 theorem rnEuc_not_lipschitz_with {n : ℕ} (hn : 2 ≤ n) (μ : NNReal) :
     ¬ LipschitzWith μ (rnEuc (n := n)) := by
@@ -605,7 +605,7 @@ theorem rnEuc_not_lipschitz_with {n : ℕ} (hn : 2 ≤ n) (μ : NNReal) :
 оценка утечки выполняется с составной константой `Lc·c`. -/
 theorem residual_transfer_le_pointwise {X : Type*} [NormedAddCommGroup X]
     {f : X → X} {loss : X → ℝ} {Lc : NNReal} {c : ℝ}
-    (hc : 0 ≤ c) (x dx : X)
+    (_hc : 0 ≤ c) (x dx : X)
     (hpt : ‖f (x + dx) - f x‖ ≤ c * ‖dx‖)
     (hloss : LipschitzWith Lc loss) :
     loss (resStep f (x + dx))

@@ -64,10 +64,10 @@ theorem waterfilling_bound_clamped (c : ι → ℝ) (kappa : ℝ)
     intro i
     have hlin : lam - lam * kappa * d i = lam * (1 - kappa * d i) := by ring
     by_cases h : c i * Real.exp (-kappa * bstar i) = lam
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have := hper_act i h
       rw [hlin]; exact this
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       rcases hact i with h' | ⟨h0, hc⟩
       · exact absurd h' h
       · have := hper_in i h0 hc
@@ -78,8 +78,8 @@ theorem waterfilling_bound_clamped (c : ι → ℝ) (kappa : ℝ)
     apply Finset.sum_congr rfl
     intro i _
     by_cases h : c i * Real.exp (-kappa * bstar i) = lam
-    · rw [if_pos h, h]
-    · rw [if_neg h]
+    · rw [ite_eq_left h, h]
+    · rw [ite_eq_right h]
       rcases hact i with h' | ⟨h0, hc⟩
       · exact absurd h' h
       · rw [h0]; simp

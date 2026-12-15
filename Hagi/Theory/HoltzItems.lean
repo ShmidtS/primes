@@ -163,7 +163,7 @@ noncomputable def sizeReduce (n : ℕ) (u y : Fin n → ℝ) : Fin n → ℝ :=
   меняет — дефект Адамара (произведение норм столбцов к корню детерминанта грамиана)
   уже близок к 1, улучшать нечего, а метаданные обратной матрицы — чистый оверхед. -/
 theorem sizeReduce_id_of_orthogonal (n : ℕ) (u y : Fin n → ℝ)
-    (hu : ∑ k, u k * u k ≠ 0) (horth : ∑ k, y k * u k = 0) : sizeReduce n u y = y := by
+    (_hu : ∑ k, u k * u k ≠ 0) (horth : ∑ k, y k * u k = 0) : sizeReduce n u y = y := by
   funext i
   unfold sizeReduce
   rw [horth, zero_div, round_zero, Int.cast_zero, zero_mul, sub_zero]

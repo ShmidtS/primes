@@ -107,8 +107,8 @@ theorem chunked_sum_exact (n w : ℕ) (f : ℕ → ℝ) :
 (априорного) и q (модели): CE q p = entropy p + KL p q на
 конечном типе. -/
 theorem ce_prior_decomposition {V : Type} [Fintype V]
-    (p q : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1)
-    (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) :
+    (p q : V → ℝ) (hp : ∀ v, 0 < p v) (_hpsum : ∑ v, p v = 1)
+    (hq : ∀ v, 0 < q v) (_hqsum : ∑ v, q v = 1) :
     ∑ v, p v * Real.log (q v)
       = ∑ v, p v * Real.log (p v)
         + ∑ v, p v * Real.log (q v / p v) := by

@@ -64,7 +64,7 @@ noncomputable def denseCost (cm T : ℝ) : ℝ := cm * T^2
 длины не дороже самой сжатой длины при достаточной
 компрессии). -/
 theorem hier2_beats_dense (c1 c2 cm T r1 r2 : ℝ)
-    (hcm : 0 ≤ cm) (hT : 0 ≤ T)
+    (hcm : 0 ≤ cm) (_hT : 0 ≤ T)
     (hr1 : 1 ≤ r1) (hr2 : 1 ≤ r2)
     (hmain : cm * (T^2 / (r1 * r2)) + c1 * T + c2 * T / r1
       < cm * T^2) :

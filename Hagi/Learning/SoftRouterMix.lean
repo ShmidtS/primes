@@ -393,7 +393,7 @@ theorem az_ce (t : ℕ) (i : Fin 2) :
         rw [add_div, div_self (Real.exp_ne_zero 2), one_div, hinv]
       rw [h1, Real.log_div (by positivity) (by positivity), Real.log_exp]
     have hz0 : wz1 0 = 2 := rfl
-    rw [heq, if_pos h]
+    rw [heq, ite_eq_left h]
     unfold ceOneHot
     rw [hlse, hz0, hval]
   · have hfun : az t i = fun _ => (1:ℝ) := by
@@ -402,7 +402,7 @@ theorem az_ce (t : ℕ) (i : Fin 2) :
       unfold lse
       rw [Fin.sum_univ_two, ← two_mul (Real.exp 1),
         Real.log_mul (by norm_num) (Real.exp_ne_zero _), Real.log_exp]
-    rw [hfun, if_neg h]
+    rw [hfun, ite_eq_right h]
     unfold ceOneHot
     rw [hlse]
     ring
@@ -419,12 +419,12 @@ theorem az_ce_le_one (t : ℕ) (i : Fin 2) :
     exact h0
   rw [az_ce]
   by_cases h : i = 0
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     have h1 : (1:ℝ) + Real.exp (-(2:ℝ)) ≤ 2 := by linarith
     have h3 : Real.log (1 + Real.exp (-(2:ℝ))) ≤ Real.log 2 :=
       Real.log_le_log (by positivity) h1
     linarith
-  · rw [if_neg h]
+  · rw [ite_eq_right h]
     linarith
 
 /-- Смесь якоря на раунде t с Hedge-весами (η = 1/2). -/
@@ -468,7 +468,7 @@ theorem total_bound_anchor :
           < Real.log (Real.exp (3/2:ℝ) + Real.exp (1/2:ℝ)) :=
         Real.log_lt_log (by positivity) h1
       rw [Real.log_exp] at h2
-      simp only [if_pos rfl, if_true]
+      simp only [ite_eq_left rfl, ite_true]
       linarith
     have hrest : ∀ t ∈ Finset.range 3, (0:ℝ) ≤ anchorMix t :=
       fun t _ => ceOneHot_nonneg 0 _
@@ -636,8 +636,8 @@ theorem swWeight_eq_ewWeight (l : ℕ → ι → ℝ) (a : ℕ → ι → Bool) 
       intro i
       simp only [swWeight, ewWeight, ihf]
       by_cases hA : a t i = true
-      · rw [if_pos hA, swLoss, if_pos hA]
-      · rw [if_neg hA, swLoss, if_neg hA, swMixLoss, ihf]
+      · rw [ite_eq_left hA, swLoss, ite_eq_left hA]
+      · rw [ite_eq_right hA, swLoss, ite_eq_right hA, swMixLoss, ihf]
 
 theorem ewPot_sw (l : ℕ → ι → ℝ) (a : ℕ → ι → Bool) (eta : ℝ) (t : ℕ) :
     ewPot (swLoss l a eta) eta t = ∑ j, swWeight l a eta t j := by
@@ -749,8 +749,8 @@ theorem sleeping_hedge_regret (l : ℕ → ι → ℝ) (a : ℕ → ι → Bool)
       ∧ swLoss l a eta t j ≤ 1 := by
     intro t ht j
     by_cases hA : a t j = true
-    · rw [swLoss, if_pos hA]; exact hl t ht j
-    · rw [swLoss, if_neg hA]
+    · rw [swLoss, ite_eq_left hA]; exact hl t ht j
+    · rw [swLoss, ite_eq_right hA]
       exact mixLossOf_mem _ _ _ (haw t ht) (swWeight_pos l a eta t)
         (fun j' => hl t ht j')
   have hsurv := hsurv_derived (swLoss l a eta) eta T i hmem
@@ -819,15 +819,15 @@ theorem swPredW_nonneg {N : ℕ} (l : ℕ → Fin N → ℝ) (a : ℕ → Fin N 
   haveI : Nonempty (Fin N) := ⟨i⟩
   unfold swPredW
   by_cases hA : a t i = true
-  · rw [if_pos hA]
+  · rw [ite_eq_left hA]
     exact div_nonneg (swWeight_pos l a eta t i).le
       (awPot_pos _ _ haw (swWeight_pos l a eta t)).le
-  · rw [if_neg hA]
+  · rw [ite_eq_right hA]
 
 /-- Скалярное произведение предсказательных весов на любой вектор —
 это awake-нормированная смесь по awake-множеству (спящие дают 0). -/
 theorem swPredW_mul_sum {N : ℕ} (l : ℕ → Fin N → ℝ) (a : ℕ → Fin N → Bool)
-    (eta : ℝ) (t : ℕ) (lt : Fin N → ℝ) (haw : ∃ j, a t j = true) :
+    (eta : ℝ) (t : ℕ) (lt : Fin N → ℝ) (_haw : ∃ j, a t j = true) :
     ∑ i, swPredW l a eta t i * lt i
       = mixLossOf (swWeight l a eta t) lt (a t) := by
   unfold swPredW mixLossOf
@@ -1021,7 +1021,7 @@ theorem sleep_anchor_mix_eq (t : ℕ) :
       = if t % 2 = 0 then sleep_anchor_loss t 0
         else sleep_anchor_loss t 1 := by
   rcases Nat.mod_two_eq_zero_or_one t with h | h
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     refine mixLossOf_singleton _ _ _ 0
       (ne_of_gt (swWeight_pos sleep_anchor_loss sleep_anchor_mask
         (1 / 2) t 0)) ?_
@@ -1035,7 +1035,7 @@ theorem sleep_anchor_mix_eq (t : ℕ) :
     · intro hx
       subst hx
       exact (sleep_anchor_mask_even t h).1
-  · rw [if_neg (show ¬t % 2 = 0 by omega)]
+  · rw [ite_eq_right (show ¬t % 2 = 0 by omega)]
     refine mixLossOf_singleton _ _ _ 1
       (ne_of_gt (swWeight_pos sleep_anchor_loss sleep_anchor_mask
         (1 / 2) t 1)) ?_
@@ -1071,10 +1071,10 @@ theorem sleeping_router_anchor :
           else Real.log 2 := by
     intro t _
     by_cases h : t % 2 = 0
-    · rw [sleep_anchor_mix_eq, if_pos h, sleep_anchor_loss_eq, if_pos rfl,
-        if_pos h]
-    · rw [sleep_anchor_mix_eq, if_neg h, sleep_anchor_loss_eq,
-        if_neg (by decide : ¬((1 : Fin 2) = 0)), if_neg h]
+    · rw [sleep_anchor_mix_eq, ite_eq_left h, sleep_anchor_loss_eq, ite_eq_left rfl,
+        ite_eq_left h]
+    · rw [sleep_anchor_mix_eq, ite_eq_right h, sleep_anchor_loss_eq,
+        ite_eq_right (by decide : ¬((1 : Fin 2) = 0)), ite_eq_right h]
   -- развёртка 4 слагаемых
   have hsum : ∑ t ∈ Finset.range 4,
       swMixLoss sleep_anchor_loss sleep_anchor_mask (1 / 2) t
@@ -1118,7 +1118,7 @@ theorem sleeping_router_anchor :
       simp only [sleep_anchor_mask, Fin.isValue, Nat.add_zero,
         decide_eq_true_eq] at hmask
       have he : t % 2 = 0 := by omega
-      rw [sleep_anchor_mix_eq, if_pos he]
+      rw [sleep_anchor_mix_eq, ite_eq_left he]
       ring
     -- LHS = 0: на каждом чётном t смесь вырождена в эксперта 0
     have hzero : ∑ t ∈ Finset.filter (fun t => sleep_anchor_mask t 0
@@ -1129,7 +1129,7 @@ theorem sleeping_router_anchor :
       rcases Finset.mem_filter.mp ht with ⟨_, hmask⟩
       simp only [sleep_anchor_mask, Fin.isValue, decide_eq_true_eq] at hmask
       have he : t % 2 = 0 := by omega
-      rw [sleep_anchor_mix_eq, if_pos he]
+      rw [sleep_anchor_mix_eq, ite_eq_left he]
       ring
     rw [hzero] at hreg
     have hsplit : Real.log 2 / (1 / 2 : ℝ) + (1 / 2 : ℝ) * ((4:ℕ):ℝ) / 2
@@ -1203,7 +1203,7 @@ theorem routerMix_switch (doms : Finset (Fin k → ZMod 2))
     (ks : Fin N → (Fin k → ZMod 2) → ℝ) (ws : Fin N → ℝ)
     (vs : Fin N → (Fin k → ZMod 2) → ℝ)
     (q : (Fin k → ZMod 2) → ℝ)
-    {w : Fin k → ZMod 2} (hw : w ∈ doms) :
+    {w : Fin k → ZMod 2} (_hw : w ∈ doms) :
     (routerMix doms p ks ws vs q
       - p' w • domainTerm w ks ws vs q
         + p' w • domainTerm w ks ws vs q)

@@ -27,14 +27,14 @@ noncomputable def mix (p q lam s : ℝ) : ℝ := (1 - lam * s) * p + lam * s * q
 /-- Ложный сосед (истинный символ не встретился ни у одного соседа, `q y = 0`):
 проигрыш относительно `p` — ровно `−log(1 − λ·s)` nat; с капом `s ≤ 1` —
 не более `−log(1 − λ)`. Аналог `LzpExpert.lzp_false_ce` для распределения. -/
-theorem false_ce (py lam s : ℝ) (hq0 : 0 ≤ lam * s) (hs : lam * s < 1) (hpy : 0 < py) :
+theorem false_ce (py lam s : ℝ) (_hq0 : 0 ≤ lam * s) (hs : lam * s < 1) (hpy : 0 < py) :
     -Real.log (mix py 0 lam s) = -Real.log py - Real.log (1 - lam * s) := by
   unfold mix; simp only [mul_zero, add_zero]
   rw [mul_comm, Real.log_mul (ne_of_gt hpy) (ne_of_gt (sub_pos.mpr hs))]; ring
 
 /-- Верный прогноз: если доля соседей с верным байтом равна `q y`, смесь даёт
 `p y ≥ λ·s·q y` — выигрыш относительно любого `p y < λ·s·q y`. -/
-theorem true_ce_lower (py qy lam s : ℝ) (hpy : 0 ≤ py) (hqy : 0 ≤ qy)
+theorem true_ce_lower (py qy lam s : ℝ) (hpy : 0 ≤ py) (_hqy : 0 ≤ qy)
     (hl : lam * s ≤ 1) : lam * s * qy ≤ mix py qy lam s := by
   unfold mix; have : 0 ≤ (1 - lam * s) * py := mul_nonneg (sub_nonneg.mpr (by linarith)) hpy
   linarith
@@ -51,8 +51,8 @@ theorem true_ce_lower (py qy lam s : ℝ) (hpy : 0 ≤ py) (hqy : 0 ≤ qy)
 Калиброванное правило (измерено): `λ_t = λ·max(acc_kNN − acc_model, 0)·s` по последним
 проверенным позициям (декодер знает их байты) даёт −0.76 nat на периодичном
 домене и ровно 0.0000 изменения на Zipf/random — вес памяти закрывается сам. -/
-theorem worse_never_helps (py qy lam s : ℝ) (hp : 0 < py) (hq : qy ≤ py) (hl : 0 ≤ lam * s)
-    (hs : lam * s ≤ 1) : mix py qy lam s ≤ py := by
+theorem worse_never_helps (py qy lam s : ℝ) (_hp : 0 < py) (hq : qy ≤ py) (hl : 0 ≤ lam * s)
+    (_hs : lam * s ≤ 1) : mix py qy lam s ≤ py := by
   unfold mix; nlinarith
 
 /-- **Смесь не хуже выпуклой комбинации CE (вогнутость log).** Для `a = λ·s ∈ [0,1]`:
@@ -144,7 +144,7 @@ section CacheBreakeven
 `c ≥ 0` (FLOPs lookup, в единицах CE). Ожидаемая CE: `E = (1−h)·CE_m + h·CE_k + c`
 ≤ `CE_m − h·Δ + c`. Кэш выгоден ⇔ `h·Δ ≥ c` — порог hit-rate `h* = c/Δ`. -/
 theorem cache_breakeven (CE_m CE_k h Δ c : ℝ)
-    (hΔ : 0 ≤ Δ) (hc : 0 ≤ c) (h0 : 0 ≤ h) (h_k : CE_k + Δ ≤ CE_m) :
+    (_hΔ : 0 ≤ Δ) (_hc : 0 ≤ c) (h0 : 0 ≤ h) (h_k : CE_k + Δ ≤ CE_m) :
     (1 - h) * CE_m + h * CE_k + c ≤ CE_m - (h * Δ - c) := by
   have h1 : h * CE_k ≤ h * (CE_m - Δ) := by
     have : CE_k ≤ CE_m - Δ := by linarith

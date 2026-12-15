@@ -107,7 +107,7 @@ theorem kl_le_log_card (P : I → V → ℝ) (hP : IsProbs P)
 theorem radius_le_log_card (P : I → V → ℝ) (hP : IsProbs P)
     (hposP : ∀ i v, 0 < P i v)
     (hpos : ∀ v, 0 < famMix P v)
-    (hcard : 0 < Fintype.card I) :
+    (_hcard : 0 < Fintype.card I) :
     plasticityRadius P
       ≤ (Fintype.card I : ℝ) * Real.log (Fintype.card I : ℝ) := by
   unfold plasticityRadius

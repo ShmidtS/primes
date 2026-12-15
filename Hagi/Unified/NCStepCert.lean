@@ -92,7 +92,7 @@ noncomputable def ncStepCert (S : NCState) (u : NCInput)
     (hriskLim : u.cost + u.riskSpend ≤ riskLim)
     (hfloor : ∀ i, floor i ≤ S.capability)
     (hgain : 0 ≤ u.gain)
-    (hbud : 0 ≤ S.budget)
+    (_hbud : 0 ≤ S.budget)
     (hcost_le : u.cost ≤ S.budget) :
     StepCert (fun St => St.energy) ncMeasured floor riskLim
       S (ncCertStep S u) S.budget (ncCertStep S u).budget
@@ -239,7 +239,7 @@ trajectory_convergence через ncContract-мост). -/
 theorem nc_trajectory_bound {T : ℕ}
     (S : ℕ → NCState) (u : Fin T → NCInput)
     (d : Fin T → ℝ) (hd : ∀ t, 0 ≤ d t)
-    (hstep : ∀ t : Fin T, S (t.val + 1) = ncAdvance (S t.val) (u t))
+    (_hstep : ∀ t : Fin T, S (t.val + 1) = ncAdvance (S t.val) (u t))
     (Φ : NCState → ℝ) (Φ_min : ℝ)
     (hΦ : ∀ t : Fin T,
       Φ (S (t.val + 1)) ≤ Φ (S t.val) - d t + (u t).riskSpend)

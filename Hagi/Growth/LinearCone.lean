@@ -119,9 +119,9 @@ theorem cone_perron_growth (C D : ℕ → ℝ) (γ β ρ k : ℝ)
         have hc0 := congrFun heig 0
         have hc1 := congrFun heig 1
         simp only [coneVec, Pi.smul_apply, smul_eq_mul,
-          if_pos (by decide : (0 : Fin 2) = 0 → True)] at hc0
+          ite_eq_left (by decide : (0 : Fin 2) = 0 → True)] at hc0
         simp only [coneVec, Pi.smul_apply, smul_eq_mul,
-          if_neg (by decide : ¬(1 : Fin 2) = 0)] at hc1
+          ite_eq_right (by decide : ¬(1 : Fin 2) = 0)] at hc1
         simp [coneMatrix, coneVec, Matrix.mulVec, dotProduct,
           Fin.sum_univ_two] at hc0 hc1
         linear_combination ((1 + γ * k) ^ T * C 0) * hc1
@@ -162,7 +162,7 @@ D_{t+1} ≥ ρD_t + βC_t − ξ_t доминируется системой с
 сдвигом коэффициента, спектральный радиус падает. -/
 theorem cone_comparison_perturbed (C D C' D' ξ : ℕ → ℝ)
     (γ ρ β ε : ℝ)
-    (hγ : 0 ≤ γ) (hρ : 0 ≤ ρ) (hβ : 0 ≤ β) (hε : 0 ≤ ε) (hβε : ε ≤ β)
+    (hγ : 0 ≤ γ) (hρ : 0 ≤ ρ) (_hβ : 0 ≤ β) (_hε : 0 ≤ ε) (hβε : ε ≤ β)
     (h0C : C' 0 ≤ C 0) (h0D : D' 0 ≤ D 0)
     (hC : ∀ t, C (t + 1) ≥ C t + γ * D t)
     (hD : ∀ t, D (t + 1) ≥ ρ * D t + β * C t - ξ t)
@@ -662,7 +662,7 @@ C 0 + b/σ ниже цели C*, то цель не достигается ни 
 горизонте. Обратная сторона γ-дефицита (GainRenewal): полоса —
 ещё один механизм блокировки takeoff. -/
 theorem band_target_unreachable (C G : ℕ → ℝ) (b σ Cstar : ℝ)
-    (T : ℕ)
+    (_T : ℕ)
     (hstep : ∀ t, C (t + 1) = C t + G t)
     (hband : ∀ t, G t ≤ b * (1 - σ) ^ t)
     (hb : 0 ≤ b) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
@@ -691,7 +691,7 @@ C 0 + (b/σ)·(1−(1−σ)^T) к горизонту T. -/
 theorem band_guaranteed_growth (C G : ℕ → ℝ) (b σ : ℝ) (T : ℕ)
     (hstep : ∀ t, C (t + 1) = C t + G t)
     (hband : ∀ t, G t ≥ b * (1 - σ) ^ t)
-    (hσ : 0 < σ) (hσ1 : σ ≤ 1) :
+    (hσ : 0 < σ) (_hσ1 : σ ≤ 1) :
     C T ≥ C 0 + b * (1 - (1 - σ) ^ T) / σ := by
   have htel : ∀ N : ℕ, C N ≥ C 0 + ∑ t ∈ Finset.range N,
       b * (1 - σ) ^ t := by
@@ -724,7 +724,7 @@ theorem band_time_to_target (C G : ℕ → ℝ) (b σ Cstar : ℝ)
     (T : ℕ)
     (hstep : ∀ t, C (t + 1) = C t + G t)
     (hband : ∀ t, G t ≥ b * (1 - σ) ^ t)
-    (hb : 0 ≤ b) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
+    (_hb : 0 ≤ b) (hσ : 0 < σ) (hσ1 : σ ≤ 1)
     (hreach : C 0 + b * (1 - (1 - σ) ^ T) / σ ≥ Cstar) :
     Cstar ≤ C T := by
   have hgrowth := band_guaranteed_growth C G b σ T hstep hband hσ hσ1
@@ -737,7 +737,7 @@ theorem band_guaranteed_growth_range (C G : ℕ → ℝ) (b σ : ℝ)
     (T : ℕ)
     (hstep : ∀ t, C (t + 1) = C t + G t)
     (hband : ∀ t < T, b * (1 - σ) ^ t ≤ G t)
-    (hσ : 0 < σ) (hσ1 : σ ≤ 1) :
+    (hσ : 0 < σ) (_hσ1 : σ ≤ 1) :
     C T ≥ C 0 + b * (1 - (1 - σ) ^ T) / σ := by
   induction T with
   | zero => simp
@@ -944,8 +944,8 @@ theorem cone_ratio_step_is_reinvest (C D : ℕ → ℝ)
 
 /-- Bundle GrowthDynamics порождает конусные данные ядра (канальная
 проекция: каждое поле восстанавливается из своего носителя). -/
-def coneDataOfGrowthDynamics (C G D : ℕ → ℝ) (xi : ℕ → ℝ)
-    (alpha gamma rho beta : ℝ) :
+def coneDataOfGrowthDynamics (C _G D : ℕ → ℝ) (xi : ℕ → ℝ)
+    (_alpha gamma rho beta : ℝ) :
     ConeData where
   C := C
   D := D

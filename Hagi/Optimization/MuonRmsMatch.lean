@@ -297,7 +297,7 @@ section AdamBeta2
 noncomputable def beta2Min (ε₀ ρ : ℝ) : ℝ := (1 - ε₀ ^ 2 / ρ ^ 2) / (1 + ε₀ ^ 2 / ρ ^ 2)
 
 /-- **Достаточное условие:** при `β₂ ≥ beta2Min ε₀ ρ` относительная ошибка `≤ ε₀`. -/
-theorem beta2Min_sound (ε₀ ρ β₂ : ℝ) (hε : 0 < ε₀) (hρ : ε₀ < ρ) (hβ : 0 ≤ β₂)
+theorem beta2Min_sound (ε₀ ρ β₂ : ℝ) (hε : 0 < ε₀) (hρ : ε₀ < ρ) (_hβ : 0 ≤ β₂)
     (hge : beta2Min ε₀ ρ ≤ β₂) :
     ρ * Real.sqrt ((1 - β₂) / (1 + β₂)) ≤ ε₀ := by
   have hρ2 : 0 < ρ ^ 2 := sq_pos_of_pos (lt_trans hε hρ)
@@ -340,7 +340,7 @@ theorem beta2Min_increases_with_noise (ε₀ ρ₁ ρ₂ : ℝ) (hε : 0 < ε₀
 
 /-- **Шум `ρ` растёт при малом batch:** для i.i.d. градиентов `ρ² ∝ 1/B`:
 `ρ(B) = ρ₁/√B`. -/
-theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (hρ : 0 < ρ₁) (hB : 0 < B) :
+theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (_hρ : 0 < ρ₁) (hB : 0 < B) :
     (ρ₁ / Real.sqrt B) ^ 2 * B = ρ₁ ^ 2 := by
   rw [div_pow, Real.sq_sqrt hB.le, div_mul_cancel₀ _ hB.ne']
 
@@ -354,9 +354,9 @@ section WeightDecay
 Рекуррентная норма `w_{t+1} ≤ (1 − λη)·w_t + η·b` (Muon: `W ← (1 − λη)W − η·O_t`,
 `‖O_t‖ ≤ b` — норма ортогонализованного обновления ограничена конструкцией) даёт
 `w_t ≤ b/λ + (w₀ − b/λ)⁺·(1 − λη)^t` — экспоненциальное притяжение к `b/λ`. -/
-theorem weight_decay_bounds_norm (w : ℕ → ℝ) (lam eta b : ℝ) (hlam : 0 < lam) (heta : 0 < eta)
-    (hle : lam * eta ≤ 1) (hb : 0 ≤ b)
-    (hrec : ∀ t, w (t + 1) ≤ (1 - lam * eta) * w t + eta * b) (hw0 : 0 ≤ w 0) (t : ℕ) :
+theorem weight_decay_bounds_norm (w : ℕ → ℝ) (lam eta b : ℝ) (hlam : 0 < lam) (_heta : 0 < eta)
+    (hle : lam * eta ≤ 1) (_hb : 0 ≤ b)
+    (hrec : ∀ t, w (t + 1) ≤ (1 - lam * eta) * w t + eta * b) (_hw0 : 0 ≤ w 0) (t : ℕ) :
     w t ≤ b / lam + max 0 (w 0 - b / lam) * (1 - lam * eta) ^ t := by
   have hnonneg : 0 ≤ 1 - lam * eta := by linarith
   have hid : (1 - lam * eta) * (b / lam) + eta * b = b / lam := by
@@ -473,7 +473,7 @@ theorem bcrit_corrected_exact (G s B q : ℝ) (_hG : 0 < G) (_hs : 0 < s) (_hB :
   ring_nf
 
 /-- **B_eff занижена вдвое при G = s / B:** наивная `s/q` вдвое меньше истинной. -/
-theorem bcrit_naive_halves_at_noise_floor (G s B : ℝ) (hG : 0 < G) (hs : 0 < s)
+theorem bcrit_naive_halves_at_noise_floor (G s B : ℝ) (_hG : 0 < G) (hs : 0 < s)
     (hB : 0 < B) (h : G = s / B) : s / (G + s / B) = (s / G) / 2 := by
   rw [h]
   field_simp

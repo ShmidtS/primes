@@ -27,7 +27,7 @@ open Finset Real in
 theorem kl_dv_attained {V : Type*} [Fintype V] [Nonempty V]
     (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v : V, q v = 1) :
     ∃ f : V → ℝ,
       ∑ v : V, p v * Real.log (p v / q v)
         ≤ ∑ v : V, p v * f v
@@ -103,7 +103,7 @@ open Finset Real in
    nonneg-расширение). -/
 theorem markov_finite {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (p g : V → ℝ) (t : ℝ)
-    (hp : ∀ v, 0 < p v) (hg : ∀ v, 0 ≤ g v) (ht : 0 < t) :
+    (hp : ∀ v, 0 < p v) (hg : ∀ v, 0 ≤ g v) (_ht : 0 < t) :
     t * ∑ v ∈ Finset.filter (fun v => t ≤ g v) Finset.univ, p v
       ≤ ∑ v : V, p v * g v := by
   set s' : Finset V := Finset.filter (fun v => t ≤ g v) Finset.univ with hs'
@@ -158,7 +158,7 @@ open Finset Real in
    mul_le_mul_of_nonneg_left. -/
 theorem exp_tilt_interpol {V : Type*} [Fintype V] [Nonempty V]
     (p g : V → ℝ) (c a b : ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
+    (hp : ∀ v, 0 < p v) (_hp1 : ∑ v : V, p v = 1)
     (hgb : ∀ v, g v ≤ b) (hga : ∀ v, a ≤ g v) (hxx : a < b) :
     ∑ v : V, p v * Real.exp (c * g v)
       ≤ Real.exp (c * a)
@@ -488,7 +488,7 @@ theorem chernoff_subgauss_tail {V : Type*} [Fintype V] [DecidableEq V]
 вероятностных весов q. -/
 theorem tail_complement {V : Type*} [Fintype V] [DecidableEq V]
     (q g : V → ℝ) (t : ℝ)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
+    (_hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
     ∑ v ∈ Finset.filter (fun v => g v < t) Finset.univ, q v
       + ∑ v ∈ Finset.filter (fun v => t ≤ g v) Finset.univ, q v = 1 := by
   classical

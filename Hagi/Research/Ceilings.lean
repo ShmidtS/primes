@@ -117,7 +117,7 @@ namespace Hagi.Growth
 /-- Если `V t ≥ 0` и `V (t+1) ≤ V t − eps t + b t` при всех t, то
 `V T + Σ_{t<T} eps t ≤ V 0 + Σ_{t<T} b t`. -/
 theorem potential_telescope (V eps b : ℕ → ℝ) (T : ℕ)
-    (hVnn : ∀ t, 0 ≤ V t)
+    (_hVnn : ∀ t, 0 ≤ V t)
     (hstep : ∀ t, V (t + 1) ≤ V t - eps t + b t) :
     V T + ∑ t ∈ Finset.range T, eps t
       ≤ V 0 + ∑ t ∈ Finset.range T, b t := by

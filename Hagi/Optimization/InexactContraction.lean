@@ -35,7 +35,7 @@ namespace Hagi.Optimization
 пошаговой ошибкой ε ≥ 0 удовлетворяет точной геометрической
 оценке с суммой ошибок. -/
 theorem inexact_contraction_bound (x : ℕ → ℝ) (q ε : ℝ)
-    (hq0 : 0 < q) (hq1 : q < 1) (hε : 0 ≤ ε)
+    (hq0 : 0 < q) (hq1 : q < 1) (_hε : 0 ≤ ε)
     (hstep : ∀ k : ℕ, x (k+1) ≤ q * x k + ε) (k : ℕ) :
     x k ≤ q^k * x 0 + ε * (1 - q^k) / (1 - q) := by
   induction k with

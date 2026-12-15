@@ -52,19 +52,19 @@ theorem prob_allOpen (p : ℝ) (E : Finset (V × V)) :
       rw [Finset.prod_sdiff (by simp)]
     unfold pruneProb
     by_cases h : ∀ e ∈ E, ω e = true
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       rw [← hsd (f := fun e => if e ∈ E then (if ω e = true then p else 0) else (if ω e then p else 1 - p))]
       rw [← hsd (f := fun e => if ω e = true then p else 1 - p), mul_one]
       refine congrArg₂ Mul.mul ?_ ?_
       · exact Finset.prod_congr rfl fun e _ => by
-          rw [if_neg (Finset.mem_sdiff.1 ‹e ∈ Finset.univ \ E›).2]
-      · exact Finset.prod_congr rfl fun e he => by rw [if_pos he, h e he]; simp
-    · rw [if_neg h, mul_zero]
+          rw [ite_eq_right (Finset.mem_sdiff.1 ‹e ∈ Finset.univ \ E›).2]
+      · exact Finset.prod_congr rfl fun e he => by rw [ite_eq_left he, h e he]; simp
+    · rw [ite_eq_right h, mul_zero]
       push_neg at h
       obtain ⟨e, he, hω⟩ := h
       rw [(hsd (f := fun e => if e ∈ E then (if ω e = true then p else 0) else (if ω e then p else 1 - p))).symm]
       have hz : (∏ e ∈ E, if e ∈ E then (if ω e = true then p else 0) else (if ω e then p else 1 - p)) = 0 :=
-        Finset.prod_eq_zero he (by rw [if_pos he]; simp [hω])
+        Finset.prod_eq_zero he (by rw [ite_eq_left he]; simp [hω])
       rw [hz, mul_zero]
   rw [Finset.sum_congr rfl (fun ω _ => hmul ω)]
   refine Eq.trans ((Fintype.prod_sum (κ := fun (_ : V × V) => Bool) (fun e b =>
@@ -77,8 +77,8 @@ theorem prob_allOpen (p : ℝ) (E : Finset (V × V)) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     refine Finset.prod_congr rfl fun e _ => ?_
     by_cases he : e ∈ E
-    · simp only [he, if_true]; simp
-    · simp only [he, if_false]; simp [Finset.sum_ite_irrel]
+    · simp only [he, ite_true]; simp
+    · simp only [he, ite_false]; simp [Finset.sum_ite_irrel]
   rw [hE, Finset.prod_const]
 
 /-- Граф со слотами соседей: у каждой вершины `Δ` размеченных слотов, `nbr a j` — куда
@@ -138,7 +138,7 @@ theorem prob_sawOpen_eq (p : ℝ) (G : SlotGraph V Δ) (v : V) (f : ℕ → Fin 
     rw [hE]
     refine ((Finset.card_image_iff (s := Finset.univ) (f := fun i : Fin k => (walkV G v f i, walkV G v f (i + 1)))).mpr ?_).trans (by simp)
     intro a ha b hb hab
-    simp only [Finset.coe_univ, Set.mem_setOf_eq] at ha hb
+    simp only [Finset.coe_univ, Set.mem_ofPred_eq] at ha hb
     have h1 : walkV G v f a.val = walkV G v f b.val := congrArg Prod.fst hab
     have := hsaw a.val b.val a.isLt.le b.isLt.le h1
     exact Fin.ext this
@@ -154,7 +154,7 @@ theorem walkV_pad [Nonempty (Fin Δ)] (G : SlotGraph V Δ) (v : V) (g : ℕ → 
   | zero => rfl
   | succ m ih =>
       rw [walkV_succ, walkV_succ, ih (Nat.le_of_succ_le hn)]
-      rw [show padSlot (fun m : Fin k => g ↑m) m = g m from (by simp only [padSlot]; rw [dif_pos (Nat.lt_of_succ_le hn)])]
+      rw [show padSlot (fun m : Fin k => g ↑m) m = g m from (by simp only [padSlot]; rw [dite_eq_left (Nat.lt_of_succ_le hn)])]
 
 /-- Сокращение пути: выбросить участок слотов `[a, b)` — вершины после `a` повторяют
 исходные после `b`, если `walkV a = walkV b`. -/
@@ -168,7 +168,7 @@ theorem walkV_eraseSeg_before (G : SlotGraph V Δ) (v : V) (f : ℕ → Fin Δ) 
   | succ m ih =>
       rw [walkV_succ, walkV_succ, ih (Nat.le_of_succ_le hn)]
       simp only [eraseSeg]
-      rw [if_pos (Nat.lt_of_succ_le hn)]
+      rw [ite_eq_left (Nat.lt_of_succ_le hn)]
 
 theorem walkV_eraseSeg_after (G : SlotGraph V Δ) (v : V) (f : ℕ → Fin Δ) (a b : ℕ)
     (hab : walkV G v f a = walkV G v f b) (hab' : a ≤ b) :
@@ -181,7 +181,7 @@ theorem walkV_eraseSeg_after (G : SlotGraph V Δ) (v : V) (f : ℕ → Fin Δ) (
   | succ m ih =>
       rw [Nat.add_succ, Nat.add_succ, walkV_succ, walkV_succ, ih]
       simp only [eraseSeg]
-      rw [if_neg (by omega : ¬ (a + m < a))]
+      rw [ite_eq_right (by omega : ¬ (a + m < a))]
       congr 1
       have hEq : a + m + (b - a) = b + m := by omega
       rw [hEq]
@@ -360,7 +360,7 @@ theorem expected_cluster_le [Nonempty (Fin Δ)] (p : ℝ) (hp0 : 0 ≤ p) (hp1 :
       exact (prob_sawOpen_eq p G v (padSlot f) k hs).le
     · have hz : (∑ ω, pruneProb (V := V) p ω
           * (if Saw G v (padSlot f) k ∧ walkOpen ω G v (padSlot f) k then (1:ℝ) else 0)) = 0 :=
-        Finset.sum_eq_zero fun ω _ => by simp only [hs, false_and, if_false, mul_zero]
+        Finset.sum_eq_zero fun ω _ => by simp only [hs, false_and, ite_false, mul_zero]
       rw [hz]
       exact pow_nonneg hp0 k
   calc (∑ f ∈ (Finset.univ : Finset (Fin k → Fin Δ)),

@@ -51,7 +51,7 @@ theorem round_viable (C D C' D' : ℝ) (γ ρ k ξ η_p η_s : ℝ)
     (hrhogk : γ * k ≤ ρ) (hcone : k * C ≤ D)
     (hthresh : γ * k ^ 2 * C + (1 - ρ) * k * C + ξ
       ≤ (η_p * η_s) * devEnergy dev)
-    (hcompat : 0 < devEnergy dev) :
+    (_hcompat : 0 < devEnergy dev) :
     k * C' ≤ D' :=
   gainop_cone_step C D C' D' γ ρ k ξ (η_p * η_s) dev hstep hop
     hrhogk hcone hthresh

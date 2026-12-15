@@ -32,7 +32,7 @@ open Finset Real Filter
 границу энергетических флуктуаций для термостатного stop-gate. -/
 theorem gibbs_energy_variance_bound
     {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
-    (E : V → ℝ) (δ T : ℝ) (hδ : 0 < δ) (hT : 0 < T)
+    (E : V → ℝ) (δ T : ℝ) (_hδ : 0 < δ) (hT : 0 < T)
     (vstar : V) (Δ : ℝ)
     (hmin : ∀ v, E vstar ≤ E v)
     (hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)
@@ -134,7 +134,7 @@ theorem gibbs_energy_variance_bound
 Δ²·(n−1)·e^{−δ/T} <= eps, то Var_{p_T}(E) <= eps. -/
 theorem thermostat_var_stop {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (E : V → ℝ) (δ T eps : ℝ)
-    (hδ : 0 < δ) (hT : 0 < T) (heps : 0 ≤ eps)
+    (hδ : 0 < δ) (hT : 0 < T) (_heps : 0 ≤ eps)
     (vstar : V) (Δ : ℝ)
     (hmin : ∀ v, E vstar ≤ E v)
     (hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)
@@ -155,9 +155,9 @@ theorem thermostat_threshold {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (E : V → ℝ) (δ T eps : ℝ)
     (hδ : 0 < δ) (hT : 0 < T) (heps : 0 < eps)
     (vstar : V) (Δ : ℝ)
-    (hmin : ∀ v, E vstar ≤ E v)
-    (hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)
-    (hΔ : ∀ v, E v - E vstar ≤ Δ)
+    (_hmin : ∀ v, E vstar ≤ E v)
+    (_hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)
+    (_hΔ : ∀ v, E v - E vstar ≤ Δ)
     (hΔpos : 0 < Δ)
     (hcard : 0 < (((Finset.univ.erase vstar).card : ℕ) : ℝ))
     (hTle : T ≤ δ / Real.log (Δ ^ 2
@@ -372,7 +372,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
 даёт гейт по дисперсии напрямую из сертификата избытка
 (без экспоненциального отступа). -/
 theorem gibbs_excess_mean_bound {V : Type*} [Fintype V] [DecidableEq V]
-    [Nonempty V] (E : V → ℝ) (δ T : ℝ) (hδ : 0 < δ) (hT : 0 < T)
+    [Nonempty V] (E : V → ℝ) (δ T : ℝ) (_hδ : 0 < δ) (hT : 0 < T)
     (vstar : V) (Δ : ℝ)
     (hmin : ∀ v, E vstar ≤ E v)
     (hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)

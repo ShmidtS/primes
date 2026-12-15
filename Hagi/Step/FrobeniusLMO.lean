@@ -97,8 +97,8 @@ Muon-порог управляется спектральным СРЕДНИМ (
 устойчив к одиночным большим σ), но не превышает
 наибольшую шкалу (консервативность). -/
 theorem muon_avg_not_max (m sigmaSum sigmaMax : ℝ)
-    (hm : 0 < m) (hmax : ∀ i : Fin 1, sigmaSum ≤ m * sigmaMax)
-    (hmax' : (0:ℝ) ≤ sigmaMax) :
+    (hm : 0 < m) (hmax : ∀ _i : Fin 1, sigmaSum ≤ m * sigmaMax)
+    (_hmax' : (0:ℝ) ≤ sigmaMax) :
     sigmaSum / m ≤ sigmaMax := by
   have h := hmax ⟨0, by omega⟩
   rw [div_le_iff₀ hm]

@@ -467,7 +467,7 @@ theorem binomW_le_one (n : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) (k : �
     linarith
 
 /-- **Тождество метода типов, край `k = 0`.** -/
-theorem binomW_type_identity_zero (n : ℕ) (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
+theorem binomW_type_identity_zero (n : ℕ) (p : ℝ) (_hp : 0 < p) (hp1 : p < 1) :
     binomW n p 0 = binomW n 0 0 * Real.exp (-(n : ℝ) * klBern 0 p) := by
   have h1p : (0 : ℝ) < 1 - p := by linarith
   have hkl : klBern 0 p = -Real.log (1 - p) := by
@@ -483,7 +483,7 @@ theorem binomW_type_identity_zero (n : ℕ) (p : ℝ) (hp : 0 < p) (hp1 : p < 1)
   rw [hexp]
   simp
 /-- **Тождество метода типов, край `k = n`.** -/
-theorem binomW_type_identity_top (n : ℕ) (p : ℝ) (hp : 0 < p) (hp1 : p < 1) :
+theorem binomW_type_identity_top (n : ℕ) (p : ℝ) (hp : 0 < p) (_hp1 : p < 1) :
     binomW n p n = binomW n 1 n * Real.exp (-(n : ℝ) * klBern 1 p) := by
   have hkl : klBern 1 p = -Real.log p := by
     unfold klBern
@@ -651,7 +651,7 @@ theorem kl_root_threshold {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ :
     exact this
 
 /-- **Порог по точному корню:** при `klBern a b₀ = c` из `b ≤ b₀` следует `c ≤ klBern a b`. -/
-theorem kl_root_lower {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ : 0 < b₀)
+theorem kl_root_lower {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (_hb₀ : 0 < b₀)
     (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hb : 0 < b) (hle : b ≤ b₀) :
     c ≤ klBern a b := by
   have h := klBern_antitone ha ha1 hb hb₀a hle
@@ -663,7 +663,7 @@ theorem kl_root_lower {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb₀ : 0 <
 `kl_method_of_types` это даёт: вероятность неверной нижней границы не выше
 `(n+1)·e^{−n·c}`. -/
 theorem exact_root_error_event {a b₀ b c : ℝ} (ha : 0 < a) (ha1 : a < 1) (hb : 0 < b)
-    (hb₀ : 0 < b₀) (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hlt : b < b₀) :
+    (_hb₀ : 0 < b₀) (hb₀a : b₀ ≤ a) (hroot : klBern a b₀ = c) (hlt : b < b₀) :
     c < klBern a b := by
   have hba : b ≤ a := lt_of_lt_of_le hlt hb₀a |>.le
   have := klBern_strict_antitone ha ha1 hb hb₀a hlt

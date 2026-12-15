@@ -65,7 +65,7 @@ theorem diag_descent_eq (a y x d : k → ℝ) :
 /-- ИНСТАНС OBJECTIVE при ограниченных весах: L-гладкость
 ВЫВЕДЕНА (поточечное aᵢ ≤ L + точное тождество). -/
 theorem diag_descent_le (a y x d : k → ℝ)
-    (ha : ∀ i, 0 ≤ a i) (L : ℝ) (hL : 0 < L)
+    (_ha : ∀ i, 0 ≤ a i) (L : ℝ) (_hL : 0 < L)
     (hLmax : ∀ i, a i ≤ L) :
     diagE a y (x + d) ≤ diagE a y x
       + inprod (diagGrad a y x) d
@@ -99,7 +99,7 @@ theorem cMax_ge (c : k → ℝ) (i : k) : c i ≤ cMax c := by
 /-- Контрактный инстанс: анизотропная цель с L = максимум
 кривизны. -/
 noncomputable def diagObjective (c a : k → ℝ)
-    (hc : ∀ i, 0 ≤ c i) (hcp : ∃ j, 0 < c j) : Objective k where
+    (_hc : ∀ i, 0 ≤ c i) (hcp : ∃ j, 0 < c j) : Objective k where
   f := diagE c a
   grad := diagGrad c a
   L := cMax c

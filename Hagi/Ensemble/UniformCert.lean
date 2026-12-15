@@ -106,41 +106,41 @@ theorem two_sided_union_tail {V K : Type*} [Fintype V]
     · by_cases hd : (0:ℝ) ≤ d k v
       · have h1 : ε ≤ d k v := by rwa [abs_of_nonneg hd] at hk
         have h2 : (if ∃ k, ε ≤ d k v then w v else 0) = w v := by
-          rw [if_pos ⟨k, h1⟩]
+          rw [ite_eq_left ⟨k, h1⟩]
         have h3 : (0:ℝ) ≤ (if ∃ k, ε ≤ -(d k v) then w v else 0) := by
           rcases Classical.em (∃ k', ε ≤ -(d k' v)) with h | h'
-          · rw [if_pos h]; exact le_of_lt (hw v)
-          · rw [if_neg h']
+          · rw [ite_eq_left h]; exact le_of_lt (hw v)
+          · rw [ite_eq_right h']
         have hstart : (if ∃ k, ε ≤ |d k v| then w v else 0) = w v := by
-          rw [if_pos ⟨k, hk⟩]
+          rw [ite_eq_left ⟨k, hk⟩]
         rw [hstart, h2]
         linarith
       · have h1 : ε ≤ -(d k v) := by
           rwa [abs_of_neg (by linarith : d k v < 0)] at hk
         have h2 : (if ∃ k, ε ≤ -(d k v) then w v else 0) = w v := by
-          rw [if_pos ⟨k, h1⟩]
+          rw [ite_eq_left ⟨k, h1⟩]
         have h3 : (0:ℝ) ≤ (if ∃ k, ε ≤ d k v then w v else 0) := by
           rcases Classical.em (∃ k', ε ≤ d k' v) with h | h'
-          · rw [if_pos h]; exact le_of_lt (hw v)
-          · rw [if_neg h']
+          · rw [ite_eq_left h]; exact le_of_lt (hw v)
+          · rw [ite_eq_right h']
         have hstart : (if ∃ k, ε ≤ |d k v| then w v else 0) = w v := by
-          rw [if_pos ⟨k, hk⟩]
+          rw [ite_eq_left ⟨k, hk⟩]
         rw [hstart, h2]
         linarith
     · have hstart : (if ∃ k, ε ≤ |d k v| then w v else 0) = 0 := by
-        rw [if_neg hE']
+        rw [ite_eq_right hE']
       have hnn : ∀ v : V, (0:ℝ) ≤ (if ∃ k, ε ≤ d k v then w v else 0)
           + (if ∃ k, ε ≤ -(d k v) then w v else 0) := by
         intro v
         rcases Classical.em (∃ k, ε ≤ d k v) with h | h'
-        · rw [if_pos h]
+        · rw [ite_eq_left h]
           rcases Classical.em (∃ k, ε ≤ -(d k v)) with h2 | h2'
-          · rw [if_pos h2]; linarith [hw v]
-          · rw [if_neg h2']; linarith [hw v]
-        · rw [if_neg h']
+          · rw [ite_eq_left h2]; linarith [hw v]
+          · rw [ite_eq_right h2']; linarith [hw v]
+        · rw [ite_eq_right h']
           rcases Classical.em (∃ k, ε ≤ -(d k v)) with h2 | h2'
-          · rw [if_pos h2]; linarith [hw v]
-          · rw [if_neg h2']
+          · rw [ite_eq_left h2]; linarith [hw v]
+          · rw [ite_eq_right h2']
             linarith
       rw [hstart]
       exact hnn v

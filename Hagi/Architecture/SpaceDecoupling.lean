@@ -71,7 +71,7 @@ theorem projR_idem (U : Matrix (Fin d) (Fin c) ℝ) (hU : IsOrthoCol U) :
 /-- **Нулевой дрейф на I**: обновление `Δ`, ортогональное к cortex
 (`Uᵀ * Δ = 0`), оставляет I-координаты каждого состояния без изменений. -/
 theorem spaceDecoupling_zero_drift (U : Matrix (Fin d) (Fin c) ℝ)
-    (hU : IsOrthoCol U) (x : Fin d → ℝ) (Δ : Fin d → ℝ)
+    (_hU : IsOrthoCol U) (x : Fin d → ℝ) (Δ : Fin d → ℝ)
     (hΔ : Uᵀ *ᵥ Δ = 0) :
     Uᵀ *ᵥ (x + Δ) = Uᵀ *ᵥ x := by
   rw [Matrix.mulVec_add, hΔ, add_zero]
@@ -111,7 +111,7 @@ theorem exists_orth_direction (hcd : c < d) (U : Matrix (Fin d) (Fin c) ℝ) :
 неподвижно при `P_R`, поэтому R-координаты при таком
 обновлении действительно меняются. -/
 theorem spaceDecoupling_capacity (U : Matrix (Fin d) (Fin c) ℝ)
-    (hU : IsOrthoCol U) (v : Fin d → ℝ) (hv : v ≠ 0)
+    (_hU : IsOrthoCol U) (v : Fin d → ℝ) (hv : v ≠ 0)
     (horth : Uᵀ *ᵥ v = 0) :
     projR U *ᵥ v = v ∧ v ≠ 0 := by
   constructor

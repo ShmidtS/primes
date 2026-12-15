@@ -500,7 +500,7 @@ F = n*Delta^2/8 — hardware floor) и `q^t * E0 <= eps`,
 точность `eps` плюс floor-поправка. Количество циклов
 до certified stop: `t = ceil(log(eps*(1-q)/E0)/log q)`. -/
 theorem machine_stop_horizon (E : ℕ → ℝ) (q F eps E0 : ℝ)
-    (hq : 0 ≤ q) (hq1 : q < 1) (hF : 0 ≤ F) (heps : 0 ≤ eps)
+    (hq : 0 ≤ q) (hq1 : q < 1) (hF : 0 ≤ F) (_heps : 0 ≤ eps)
     (hstep : ∀ t, E (t + 1) ≤ q * E t + F)
     (h0 : E 0 = E0) (t : ℕ) (hterm : q ^ t * E0 ≤ eps) :
     E t ≤ eps + F / (1 - q) := by
@@ -572,7 +572,7 @@ NoiseTemperature: шум градиента — резервуар с
 `<= sigma^2/B` — точность ограничена только бюджетом
 измерений; рост батча в c раз опускает пол в c раз
 (самоохлаждение машины измерениями). -/
-theorem batch_grid_loop (sigma : ℝ) (hsigma : 0 ≤ sigma)
+theorem batch_grid_loop (sigma : ℝ) (_hsigma : 0 ≤ sigma)
     (B : ℕ) (hB : 0 < B) (hn : 0 < n) (Delta : ℝ)
     (hD : 0 < Delta)
     (hDle : Delta ≤ Real.sqrt (2 * (sigma ^ 2 / (B:ℝ))
@@ -602,7 +602,7 @@ theorem batch_grid_loop (sigma : ℝ) (hsigma : 0 ≤ sigma)
 автоматика отжига: измерения растут по расписанию — точность
 растёт экспоненциально без вмешательства контроллера;
 температура резервуара охлаждается как 1/c^t. -/
-theorem batch_anneal_floor (sigma B0 c : ℝ) (hsigma : 0 ≤ sigma)
+theorem batch_anneal_floor (sigma B0 c : ℝ) (_hsigma : 0 ≤ sigma)
     (hB0 : 0 < B0) (hc1 : 1 < c) (hn : 0 < n)
     (t : ℕ) (Delta : ℝ) (hD : 0 < Delta)
     (hDle : Delta ≤ Real.sqrt (2 * (sigma ^ 2 / (B0 * c ^ t))

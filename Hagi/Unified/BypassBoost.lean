@@ -167,11 +167,11 @@ theorem boost_calib_optimum (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 < p
     intro b; cases b <;> simp [q] <;> linarith
   have hr : ∀ b, 0 < r b := by
     intro b; cases b <;> simp [r] <;> linarith
-  have hsq : ∑ b, q b = 1 := by simp [q, Bool.false_eq_true, if_true, if_false]
-  have hsr : ∑ b, r b = 1 := by simp [r, Bool.false_eq_true, if_true, if_false]
+  have hsq : ∑ b, q b = 1 := by simp [q, Bool.false_eq_true, ite_true, ite_false]
+  have hsr : ∑ b, r b = 1 := by simp [r, Bool.false_eq_true, ite_true, ite_false]
   have h := Hagi.Prelude.kl_nonneg q r hq hr hsq hsr
   unfold klDef at h
-  simp only [Fintype.sum_bool, q, r, Bool.false_eq_true, if_true, if_false, ↓reduceIte] at h
+  simp only [Fintype.sum_bool, q, r, Bool.false_eq_true, ite_true, ite_false, ↓reduceIte] at h
   rw [Real.log_div (ne_of_gt hc0) (ne_of_gt hp0), Real.log_div (by linarith) (by linarith)] at h
   linarith
 
@@ -181,7 +181,7 @@ theorem boost_calib_optimum (c p : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hp0 : 0 < p
 с равенством только при `s = 1` (если `c ≠ 1/2`). Неограниченная АРУ (`s → ∞`) —
 сверх-уверенность на шаблонах и «взрыв» на незнакомых числах (lab: `ac_var = 5.98`);
 ограничение коридором — это ограничение избытка KL. -/
-theorem temp_scale_excess (c s : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (hs : 0 < s) :
+theorem temp_scale_excess (c s : ℝ) (hc0 : 0 < c) (hc1 : c < 1) (_hs : 0 < s) :
     -c * Real.log c - (1 - c) * Real.log (1 - c)
       ≤ -c * Real.log (1 / (1 + Real.exp (-s * Real.log (c / (1 - c)))))
         - (1 - c) * Real.log (1 - 1 / (1 + Real.exp (-s * Real.log (c / (1 - c))))) := by

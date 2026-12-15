@@ -20,7 +20,7 @@ def step (b : ℤ) (r : ℤ) (p : ℤ × ℤ) : ℤ × ℤ :=
   (p.1 + (p.2 + r) / b, (p.2 + r) % b)
 
 /-- **Сохранение суммы** (в масштабе `u/b`): `W·b + acc` растёт ровно на `r`. -/
-theorem step_invariant (b : ℤ) (r : ℤ) (p : ℤ × ℤ) (hb : b ≠ 0) :
+theorem step_invariant (b : ℤ) (r : ℤ) (p : ℤ × ℤ) (_hb : b ≠ 0) :
     (step b r p).1 * b + (step b r p).2 = p.1 * b + p.2 + r := by
   unfold step
   have hk : b * ((p.2 + r) / b) + (p.2 + r) % b = p.2 + r := by

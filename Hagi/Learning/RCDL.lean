@@ -120,7 +120,7 @@ b = δ·g, делающий согласование строгим: ⟨g, s + b
 гарантию строго положительного веса нового ключа RCDL:
 w_new ∝ ⟨g, s + b⟩ > 0. -/
 theorem gauge_exists (s g : Fin d → ℝ) (hg : g ≠ 0)
-    (eps : ℝ) (heps : 0 < eps) :
+    (eps : ℝ) (_heps : 0 < eps) :
     ∃ b : Fin d → ℝ, dotProduct g (s + b) ≥ eps := by
   refine ⟨((eps - dotProduct g s) / dotProduct g g) • g, ?_⟩
   have hgg : 0 < dotProduct g g := by

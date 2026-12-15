@@ -30,7 +30,7 @@ theorem dotP_sub_swap {n : ℕ} (u v : Fin n → ℝ) : dotP (u - v) (u - v) = d
   rw [dotP_diff, diffSq_symm, ← dotP_diff]
 
 theorem dotP_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ dotP x x :=
-  Finset.sum_nonneg (fun i _ => mul_self_nonneg _)
+  Finset.sum_nonneg (fun _i _ => mul_self_nonneg _)
 
 theorem dotP_add {n : ℕ} (x a b : Fin n → ℝ) : dotP x (a + b) = dotP x a + dotP x b := by
   unfold dotP

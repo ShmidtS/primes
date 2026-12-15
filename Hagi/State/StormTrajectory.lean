@@ -113,7 +113,7 @@ theorem storm_trajectory (T : ℕ) (lam : ℝ) (tr : StormTrajectory T n a e q r
 (`δ·D_j ≤ drop_j`, `δ ≥ 0`) и энергия ограничена снизу (`E ≥ E_min`), то сумма
 разрывов по траектории не превосходит `Φ_0 − E_min`. -/
 theorem storm_gap_budget (T : ℕ) (lam δ : ℝ) (tr : StormTrajectory T n a e q r c k lam)
-    (hlam : 0 ≤ lam) (hδ : 0 ≤ δ) (Emin : ℝ)
+    (hlam : 0 ≤ lam) (_hδ : 0 ≤ δ) (Emin : ℝ)
     (hE : ∀ j ≤ T, Emin ≤ energy (tr.states j).core)
     (hgap : ∀ j < T, δ * diffSq (tr.states j).core.opt.m (tr.grads j) ≤ tr.stepDrop T lam j) :
     δ * ∑ j ∈ Finset.range T, diffSq (tr.states j).core.opt.m (tr.grads j)

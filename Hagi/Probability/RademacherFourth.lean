@@ -128,16 +128,16 @@ theorem evec_four_eq_zero_iff (a b c₁ d : Fin k) :
 /-- **Четвёртый момент в форме пар.** Усреднённое по знакам произведение четырёх
 координатных знаков равно единице ровно когда индексы разбиваются на две пары
 равных, и нулю иначе. -/
-theorem avg_sgnc_four (a b c₁ d : Fin k) (hk : k ≠ 0) :
+theorem avg_sgnc_four (a b c₁ d : Fin k) (_hk : k ≠ 0) :
     (∑ c : Fin k → ZMod 2, sgnc c a * sgnc c b * sgnc c c₁ * sgnc c d) / (2 : ℝ) ^ k =
       if (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁) then 1 else 0 := by
   rw [sum_sgnc_four]
   by_cases h : evec a + evec b + evec c₁ + evec d = 0
   · have hp : (a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁) :=
       (evec_four_eq_zero_iff a b c₁ d).mp h
-    rw [if_pos h, if_pos hp, div_self (show (2 : ℝ) ^ k ≠ 0 by positivity)]
+    rw [ite_eq_left h, ite_eq_left hp, div_self (show (2 : ℝ) ^ k ≠ 0 by positivity)]
   · have hp : ¬ ((a = b ∧ c₁ = d) ∨ (a = c₁ ∧ b = d) ∨ (a = d ∧ b = c₁)) := fun hp => h ((evec_four_eq_zero_iff a b c₁ d).mpr hp)
-    rw [if_neg h, if_neg hp, zero_div]
+    rw [ite_eq_right h, ite_eq_right hp, zero_div]
 
 /-- **Сумма по двум выделенным точкам.** Если `a ≠ b`, то суммирование `f p q`
 с индикатором `{(a,b), (b,a)}` даёт ровно `f a b + f b a`. -/
@@ -202,7 +202,7 @@ theorem two_point_sum {k : ℕ} (f : Fin k → Fin k → ℝ) (a b : Fin k) (hab
         simp [hpa, hpb, hab']
       · simp [hpa, hpb]
   simp_rw [hsplit, Finset.sum_add_distrib]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true, Finset.sum_const_zero, add_zero]
+  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, Finset.sum_const_zero, add_zero]
 
 /-- **Диагональная сумма.** Суммирование `c·A p q` с индикатором `p = q` даёт
 `c·tr A`. -/
@@ -213,7 +213,7 @@ theorem diag_sum {k : ℕ} (A : Fin k → Fin k → ℝ) (c : ℝ) :
     intro p q
     split_ifs <;> ring
   simp_rw [hcond]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   rw [Finset.mul_sum]
 
 /-- Четвёртый момент в мультипликативной форме: сумма произведения четырёх
@@ -309,7 +309,7 @@ theorem quad_form_second_moment (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
         · intro h
           exact Or.inl ⟨hij, h⟩
       simp_rw [hiff]
-      rw [if_pos hij, hij]
+      rw [ite_eq_left hij, hij]
       exact diag_sum A (A j j)
     · have hiff : ∀ p q : Fin k,
           ((i = j ∧ p = q) ∨ (i = p ∧ j = q) ∨ (i = q ∧ j = p))
@@ -324,7 +324,7 @@ theorem quad_form_second_moment (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
           · exact Or.inr (Or.inl ⟨hp.symm, hq.symm⟩)
           · exact Or.inr (Or.inr ⟨hq.symm, hp.symm⟩)
       simp_rw [hiff]
-      rw [if_neg hij]
+      rw [ite_eq_right hij]
       exact two_point_sum (fun p q => A i j * A p q) i j hij
   simp_rw [hpair]
   have hrow : ∀ i : Fin k,
@@ -348,7 +348,7 @@ theorem quad_form_second_moment (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
       _ = ((∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i))
             + (A i i * A i i + A i i * A i i))
             + (A i i * (∑ p, A p p) - (A i i * A i i + A i i * A i i)) := by
-          simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
+          simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
           rw [← @Finset.sum_erase_add _ _ _ _ Finset.univ
               (fun j => A i j * A i j + A i j * A j i) i (Finset.mem_univ i)]
       _ = A i i * (∑ p, A p p)

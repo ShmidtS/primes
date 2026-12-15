@@ -193,7 +193,7 @@ theorem sphericalAngle_tendsto_zero :
   have hbound := hJ j hJj
   have habs : |sphericalAngle n| = sphericalAngle n :=
     abs_of_nonneg (by unfold sphericalAngle; positivity)
-  simp only [Set.mem_setOf_eq] at *
+  simp only [Set.mem_ofPred_eq] at *
   rw [Real.dist_eq, sub_zero, habs]
   exact lt_of_le_of_lt hb hbound
 

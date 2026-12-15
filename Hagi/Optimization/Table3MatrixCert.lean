@@ -777,7 +777,7 @@ theorem p5MatChain_steps_norm_le {m : ℕ} {n : Type} [Fintype n] [DecidableEq n
     Table3Matrix.frobSq (NewtonSchulzCompose.p5MatChain Table3Cert.steps X) ≤
       (501/500 : ℝ) ^ 2 * Fintype.card (Fin m) :=
   p5MatChain_norm_le Table3Cert.steps _ X hG hspec
-    (fun σ h1 h2 => Table3Cert.table3_sigma0 h1 h2)
+    (fun _σ h1 h2 => Table3Cert.table3_sigma0 h1 h2)
 
 
 /-- **Норма шага Muon сертифицирована**: `‖p5MatChain steps X‖_F ≤ 1.002·√m` при `σ(X) ≤ 1`
@@ -844,7 +844,7 @@ section PrecisionAwareP3
 `s·p(s)² ≤ 1` на `s ∈ (0, 1]`. Линейный HS `p(s) = (3 − s)/2` удовлетворяет условию точно:
 `s(3−s)²/4 ≤ 1 ⇔ (s−1)²(s−4) ≤ 0` — верно на `[0, 1]`. Это делает HS(1/2) bf16-безопасным
 на верхнем краю спектра. -/
-theorem p3_hs_no_overshoot (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
+theorem p3_hs_no_overshoot (s : ℝ) (_hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
     s * ((3 - s) / 2) ^ 2 ≤ 1 := by
   have h : (s - 1) ^ 2 * (s - 4) ≤ 0 := by
     have h1 : (0:ℝ) ≤ (s - 1) ^ 2 := sq_nonneg _
@@ -903,7 +903,7 @@ theorem sos_p5_identity (s : ℝ) :
 
 /-- **Нуль-перелёт:** `s·p(s)² ≤ 1` на `(0, 1]` — сингулярные значения не превышают 1
 ни в одной точке спектра. -/
-theorem sos_zero_overshoot_p5 (s : ℝ) (h0 : 0 < s) (h1 : s ≤ 1) :
+theorem sos_zero_overshoot_p5 (s : ℝ) (_h0 : 0 < s) (h1 : s ≤ 1) :
     s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 ≤ 1 := by
   have e := sos_p5_identity s
   have hn : 0 ≤ (10 * s ^ 2 - 10 * s + 7 / 4) ^ 2 + 30 * (s - 1 / 6) ^ 2 + 5 / 48 := by
@@ -913,7 +913,7 @@ theorem sos_zero_overshoot_p5 (s : ℝ) (h0 : 0 < s) (h1 : s ≤ 1) :
 
 /-- **Сжатие строго внутри:** при `0 < s < 1` дефект строго отрицателен, `p(s)²·s < 1`;
 равенство только при `s = 1`. -/
-theorem sos_p5_strict_inside (s : ℝ) (h0 : 0 < s) (h1 : s < 1) :
+theorem sos_p5_strict_inside (s : ℝ) (_h0 : 0 < s) (h1 : s < 1) :
     s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2 < 1 := by
   have e := sos_p5_identity s
   have hn : 0 < (10 * s ^ 2 - 10 * s + 7 / 4) ^ 2 + 30 * (s - 1 / 6) ^ 2 + 5 / 48 := by
@@ -993,7 +993,7 @@ theorem t2_identity (s : ℝ) :
   ring
 
 /-- **Нуль-перелёт:** `s·p₂(s)² ≤ 1` на `(0, 1]`. -/
-theorem t2_zero_overshoot (s : ℝ) (h0 : 0 < s) (h1 : s ≤ 1) :
+theorem t2_zero_overshoot (s : ℝ) (_h0 : 0 < s) (h1 : s ≤ 1) :
     s * ((15 - 10 * s + 3 * s ^ 2) / 8) ^ 2 ≤ 1 := by
   have e := t2_identity s
   have hq : 0 ≤ 9 * s ^ 2 - 33 * s + 64 := by nlinarith [sq_nonneg (s - 11 / 6)]
@@ -1116,7 +1116,7 @@ section RepeatedApplication
 /-- **Монотонный побег.** Если `F` не убывает на `[s₀, ∞)` и `F s ≥ s + δ` для всех
 `s ≥ s₀` (`δ > 0`), то `F^[n] s₀ ≥ s₀ + n·δ`: итерации неограниченно растут. -/
 theorem iter_mono_escape (F : ℝ → ℝ) (s₀ δ : ℝ) (hδ : 0 < δ)
-    (hmono : ∀ a b, s₀ ≤ a → a ≤ b → F a ≤ F b)
+    (_hmono : ∀ a b, s₀ ≤ a → a ≤ b → F a ≤ F b)
     (hgrow : ∀ s, s₀ ≤ s → s + δ ≤ F s) (n : ℕ) :
     s₀ + n * δ ≤ F^[n] s₀ := by
   induction n with

@@ -29,7 +29,7 @@ theorem certified_cone0_takeoff {n : ℕ} {V : Type}
     (hX : ∀ i v, 0 ≤ X i v ∧ X i v ≤ 1)
     (hY : ∀ i v, 0 ≤ Y i v ∧ Y i v ≤ 1)
     (hn : 0 < n) (eps : ℝ) (heps : 0 < eps)
-    (C G D : ℕ → ℝ) (D0 : ℝ) (alpha gamma rho beta : ℝ)
+    (C G D : ℕ → ℝ) (_D0 : ℝ) (alpha gamma rho beta : ℝ)
     (xi : ℕ → ℝ) (T : ℕ)
     -- мост «μ-неравенство средних → детерминированный cone0»
     (hbridge : ∑ i, coordMean p X i ≤ ∑ i, coordMean p Y i
@@ -126,10 +126,10 @@ theorem union_bound_nonneg {W : Type*} [Fintype W]
     have hs := Finset.single_le_sum
       (f := fun t' : ℕ => (if S t' v then q v else 0))
       (fun x _ => by split <;> simp [hq v]) hmem
-    rw [if_pos hSt] at hs
-    simp only [if_pos hE]
+    rw [ite_eq_left hSt] at hs
+    simp only [ite_eq_left hE]
     exact hs
-  · rw [if_neg hE]
+  · rw [ite_eq_right hE]
     refine le_trans (Finset.sum_nonneg (fun t _ => ?_)) (le_refl _)
     split <;> simp [hq v]
 
@@ -213,7 +213,7 @@ theorem certified_gainprod_takeoff (p : Fin n → V → ℝ)
     (hX : ∀ t i v, 0 ≤ X t i v ∧ X t i v ≤ 1)
     (hY : ∀ t i v, 0 ≤ Y t i v ∧ Y t i v ≤ 1)
     (hn : 0 < n) (eps : ℝ) (heps : 0 < eps)
-    (C G D : ℕ → ℝ) (D0 : ℝ) (alpha gamma rho beta : ℝ)
+    (C G D : ℕ → ℝ) (_D0 : ℝ) (alpha gamma rho beta : ℝ)
     (xi : ℕ → ℝ) (T : ℕ)
     (hbridge : ∀ t, ∑ i, coordMean p (X t) i
         ≤ ∑ i, coordMean p (Y t) i → gamma * D t ≤ G t)

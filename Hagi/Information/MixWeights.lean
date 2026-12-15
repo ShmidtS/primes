@@ -253,7 +253,7 @@ theorem mixloss_degradation_le (W p p' q : ℝ) (hW : 0 ≤ W) (hW1 : W < 1) (hp
 /-- Инвариант золотого сечения (HAGI_v2 val_ce: `mix_star` — минимум выпуклой `F` на `[0, 1]`):
 если `F x₁ < F x₂`, то минимум лежит в `[a, x₂]` — правую границу сжимаем. -/
 theorem golden_invariant_left (F : ℝ → ℝ) (a b x₁ x₂ w : ℝ) (ha : a ≤ x₁) (hx₁ : x₁ ≤ x₂)
-    (hx₂ : x₂ ≤ b) (hw : a ≤ w) (hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
+    (hx₂ : x₂ ≤ b) (_hw : a ≤ w) (_hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
     (hconv : ∀ u v : ℝ, u ≤ v → ∀ c, u ≤ c → c ≤ v → F c ≤ (F u + F v) / 2)
     (hl : F x₁ < F x₂) : w ≤ x₂ := by
   by_contra h
@@ -264,7 +264,7 @@ theorem golden_invariant_left (F : ℝ → ℝ) (a b x₁ x₂ w : ℝ) (ha : a 
 /-- Симметрично: `F x₂ ≤ F x₁` ⇒ минимум в `[x₁, b]` — нужна строгая выпуклость
 (`mixloss_strict_convex`: есть позиция с `p ≠ q`), иначе плато допускает минимум слева. -/
 theorem golden_invariant_right (F : ℝ → ℝ) (a b x₁ x₂ w : ℝ) (ha : a ≤ x₁) (hx₁ : x₁ < x₂)
-    (hx₂ : x₂ ≤ b) (hw : a ≤ w) (hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
+    (hx₂ : x₂ ≤ b) (_hw : a ≤ w) (_hw2 : w ≤ b) (hmin : ∀ z ∈ Set.Icc a b, F w ≤ F z)
     (hsconv : ∀ u v : ℝ, u < v → ∀ c, u < c → c < v → F c < (F u + F v) / 2)
     (hl : F x₂ ≤ F x₁) : x₁ ≤ w := by
   by_contra h

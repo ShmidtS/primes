@@ -34,7 +34,7 @@ theorem step_sv_sq (a b c σ : ℝ) :
 после шага не меньше `B_lo/B_hi`, независимо от отношения до шага. -/
 theorem nh_condition_table3 (B_lo B_hi p5min p5max : ℝ)
     (hBlo : 0 < B_lo) (hBhi : B_lo ≤ B_hi)
-    (hmin : B_lo ≤ p5min) (hmax : p5min ≤ B_hi)
+    (hmin : B_lo ≤ p5min) (_hmax : p5min ≤ B_hi)
     (hmax2 : B_lo ≤ p5max) (hmax3 : p5max ≤ B_hi) :
     p5min / p5max ≥ B_lo / B_hi := by
   have h1 : 0 < p5max := lt_of_lt_of_le hBlo hmax2

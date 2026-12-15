@@ -217,7 +217,7 @@ theorem freedman_lemma_prefix (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (X : V → ℝ) (b : ℝ) (hb : ∀ v, |X v| ≤ b)
     (hmean : ∑ v, q v * X v = 0)
-    (sig : ℝ) (hsig : 0 ≤ sig)
+    (sig : ℝ) (_hsig : 0 ≤ sig)
     (hvar : ∑ v, q v * (X v) ^ 2 ≤ sig)
     (lam : ℝ) (hlam : 0 ≤ lam) :
     ∑ v, q v * Real.exp (lam * X v)
@@ -577,7 +577,7 @@ theorem freedman_tail_low (q : V → ℝ)
 успехов Z = S − m не превосходит второго момента: Σ q (S−m)² =
 Σ q S² − m² ≤ Σ q S². -/
 theorem cond_var_le_second (q : V → ℝ)
-    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (_hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (S : V → ℝ) :
     ∑ v, q v * (S v - ∑ u, q u * S u) ^ 2
       ≤ ∑ v, q v * (S v) ^ 2 := by

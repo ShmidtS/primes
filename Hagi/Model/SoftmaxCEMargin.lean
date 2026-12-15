@@ -100,7 +100,7 @@ weight decay λ: g/(|g|+ε) + λθ = 0 ⟹ точная величина
 |g| ∝ e^{−m} маржа насыщается на m* ≈ log(1/ε)
 (§5, eq.10–11). -/
 theorem adamw_equilibrium_magnitude (g θ ε lam : ℝ)
-    (hε : 0 < ε) (hlam : 0 < lam) (hθ : 0 < |θ|)
+    (hε : 0 < ε) (hlam : 0 < lam) (_hθ : 0 < |θ|)
     (hlamθ : lam * |θ| < 1)
     (hstat : g / (|g| + ε) + lam * θ = 0) :
     |g| = lam * |θ| * ε / (1 - lam * |θ|) := by
@@ -232,7 +232,7 @@ theorem fixed_ce_grad_sum_zero {V : Type*} [Fintype V]
 учительским распределением (фиксированная soft-target CE). -/
 theorem centered_delta_sum_zero {V : Type*} [Fintype V]
     [Nonempty V] (p δ : V → ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) :
+    (_hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) :
     (∑ v, p v * ((δ v) - (∑ w, p w * δ w))) = 0 := by
   have hsplit : (∑ v, p v * ((δ v) - (∑ w, p w * δ w)))
       = (∑ v, p v * δ v) - (∑ v, p v * (∑ w, p w * δ w)) := by
@@ -293,7 +293,7 @@ p-среднего из логитов: expTilt p (c − ⟨p,c⟩) = expTilt p 
 распределение студента. -/
 theorem expTilt_centering {V : Type*} [Fintype V] [Nonempty V]
     (p c : V → ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) :
+    (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1) :
     expTilt p (fun k => c k - (∑ w, p w * c w))
       = expTilt p c := by
   set μ := ∑ w, p w * c w with hμ
@@ -323,7 +323,7 @@ s_k = d_k − log(Σ p e^d), в точности равна разности
 сокращения (фикс Softmax Cancellation). -/
 theorem expm1_form_diff {V : Type*} [Fintype V] [Nonempty V]
     (p c : V → ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v, p v = 1) (k : V) :
+    (hp : ∀ v, 0 < p v) (_hp1 : ∑ v, p v = 1) (k : V) :
     p k * (Real.exp ((c k - (∑ w, p w * c w))
         - Real.log (∑ i, p i
             * Real.exp (c i - (∑ w, p w * c w)))) - 1)
@@ -507,7 +507,7 @@ theorem quantized_step_bound (g : K → X) (d δ : X)
 η·‖g i‖·q + L i·η²·(‖d‖·q + q²/2) по каждому домену. -/
 theorem quantized_safe_window (g : K → X) (eps L : K → ℝ)
     (d δ : X) (dL : K → ℝ) (eta q : ℝ)
-    (hL : ∀ i, 0 ≤ L i) (heps : ∀ i, 0 ≤ eps i)
+    (hL : ∀ i, 0 ≤ L i) (_heps : ∀ i, 0 ≤ eps i)
     (heta : 0 ≤ eta)
     (h_ideal : ∀ i, -eta * ⟪g i, d⟫_ℝ
       + L i * eta * eta * ‖d‖ ^ 2 / 2 ≤ eps i)

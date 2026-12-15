@@ -400,8 +400,8 @@ theorem dotP_g_nesterovDir_nonneg (g buf : Fin n → ℝ) (μ : ℝ) :
     0 ≤ dotP g (nesterovDir g buf μ) := by
   unfold nesterovDir
   by_cases hc : μ * dotP buf g < -(dotP g g)
-  · rw [if_pos hc]; exact dotP_nonneg g
-  · rw [if_neg hc]
+  · rw [ite_eq_left hc]; exact dotP_nonneg g
+  · rw [ite_eq_right hc]
     have hle : (-(dotP g g)) ≤ μ * dotP buf g := le_of_not_gt hc
     have e : dotP g (g + μ • buf) = dotP g g + μ * dotP buf g := by
       rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
@@ -411,14 +411,14 @@ theorem dotP_g_nesterovDir_nonneg (g buf : Fin n → ℝ) (μ : ℝ) :
 theorem dotP_g_nesterovDir_of_reset (g buf : Fin n → ℝ) (μ : ℝ)
     (hc : μ * dotP buf g < -(dotP g g)) : dotP g (nesterovDir g buf μ) = dotP g g := by
   unfold nesterovDir
-  rw [if_pos hc]
+  rw [ite_eq_left hc]
 
 /-- При строгой когерентности тяга строго больше `‖g‖²` (если `μ·⟨buf,g⟩ > 0`). -/
 theorem dotP_g_nesterovDir_pos_of_coherent (g buf : Fin n → ℝ) (μ : ℝ)
     (hcoh : 0 < μ * dotP buf g) : dotP g g < dotP g (nesterovDir g buf μ) := by
   have hgg : 0 ≤ dotP g g := dotP_nonneg g
   unfold nesterovDir
-  rw [if_neg (by linarith [dotP_nonneg g])]
+  rw [ite_eq_right (by linarith [dotP_nonneg g])]
   have e : dotP g (g + μ • buf) = dotP g g + μ * dotP buf g := by
     rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
   rw [e]; linarith
@@ -471,8 +471,8 @@ theorem dotP_g_guardedBlock_nonneg (g o : Fin r → ℝ) (sc : ℝ) (hsc : 0 ≤
     0 ≤ dotP g (guardedBlock g o sc) := by
   unfold guardedBlock
   by_cases h : dotP g o < 0
-  · rw [if_pos h]; exact dotP_nonneg g
-  · rw [if_neg h, dotP_smul_right]; exact mul_nonneg hsc (le_of_not_gt h)
+  · rw [ite_eq_left h]; exact dotP_nonneg g
+  · rw [ite_eq_right h, dotP_smul_right]; exact mul_nonneg hsc (le_of_not_gt h)
 
 /-- **Проверка знака по блокам даёт глобальный спуск:** сумма тяги по блокам
   неотрицательна, каким бы ни был приближённый полярный оператор. -/
@@ -491,7 +491,7 @@ theorem blockGain_guarded_pos (g o : Fin B → Fin r → ℝ) (sc : Fin B → �
     fun b _ => dotP_g_guardedBlock_nonneg _ _ _ (hsc b)
   have h0 : 0 < dotP (g b₀) (guardedBlock (g b₀) (o b₀) (sc b₀)) := by
     unfold guardedBlock
-    rw [if_neg (by linarith), dotP_smul_right]
+    rw [ite_eq_right (by linarith), dotP_smul_right]
     exact mul_pos hsc0 hpos
   exact Finset.sum_pos' hnn ⟨b₀, Finset.mem_univ _, h0⟩
 

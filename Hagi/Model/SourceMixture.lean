@@ -69,8 +69,8 @@ noncomputable def successDist (pi : M → ℝ) (r : M → ℝ) (y : M) : ℝ :=
 вероятностное распределение (корректность MaxRL-цели как
 likelihood-обучения на успешных ответах; источник №58). -/
 theorem successDist_norm (pi : M → ℝ) (r : M → ℝ)
-    (hpisum : ∑ y, pi y = 1)
-    (hr : ∀ y, 0 ≤ r y ∧ r y ≤ 1)
+    (_hpisum : ∑ y, pi y = 1)
+    (_hr : ∀ y, 0 ≤ r y ∧ r y ≤ 1)
     (hpos : 0 < successProb pi r) :
     ∑ y, successDist pi r y = 1 := by
   unfold successDist

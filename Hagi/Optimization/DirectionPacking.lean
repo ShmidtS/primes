@@ -208,10 +208,10 @@ theorem welch_bound_core {M : ℕ} (_b : OrthonormalBasis (Fin d) ℝ F)
       ≤ (if i = k then (1:ℝ) else μ^2) := by
     intro i k
     by_cases hik : i = k
-    · rw [if_pos hik]
+    · rw [ite_eq_left hik]
       rw [hik, real_inner_self_eq_norm_sq, hu k]
       simp
-    · rw [if_neg hik]
+    · rw [ite_eq_right hik]
       have h2' := hμ i k hik
       have hnn : (0:ℝ) ≤ μ^2 := sq_nonneg μ
       have habs : (0:ℝ) ≤ |⟪u i, u k⟫_ℝ| := abs_nonneg _
@@ -232,8 +232,8 @@ theorem welch_bound_core {M : ℕ} (_b : OrthonormalBasis (Fin d) ℝ F)
           = μ^2 + (if i = k then (1:ℝ) - μ^2 else 0) := by
         intro k
         by_cases h : i = k
-        · rw [if_pos h, if_pos h]; ring
-        · rw [if_neg h, if_neg h]; ring
+        · rw [ite_eq_left h, ite_eq_left h]; ring
+        · rw [ite_eq_right h, ite_eq_right h]; ring
       calc ∑ k : Fin M, (if i = k then (1:ℝ) else μ^2)
           = ∑ k : Fin M, (μ^2 + (if i = k then (1:ℝ) - μ^2 else 0)) :=
             Finset.sum_congr rfl (fun k _ => key k)
@@ -242,7 +242,7 @@ theorem welch_bound_core {M : ℕ} (_b : OrthonormalBasis (Fin d) ℝ F)
               mul_add]
         _ = M * μ^2 + ((1:ℝ) - μ^2) := by
             rw [Finset.sum_ite_eq Finset.univ i (fun _ => (1:ℝ) - μ^2),
-              if_pos (Finset.mem_univ i)]
+              ite_eq_left (Finset.mem_univ i)]
         _ = 1 + ((M:ℝ) - 1) * μ^2 := by ring
     rw [Finset.sum_congr rfl (fun i _ => hinner i), Finset.sum_const,
       Finset.card_univ, Fintype.card_fin]
@@ -275,7 +275,7 @@ theorem welch_min_dimension {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] {d : ℕ} [FiniteDimensional ℝ F]
     (_b : OrthonormalBasis (Fin d) ℝ F) {M : ℕ} (u : Fin M → F)
     (hu : ∀ i, ‖u i‖ = 1) (μ : ℝ) (hμ : ∀ i k, i ≠ k → |⟪u i, u k⟫_ℝ| ≤ μ)
-    (hM : 2 ≤ M) (hd : 0 < d) (hμ0 : 0 ≤ μ) :
+    (hM : 2 ≤ M) (hd : 0 < d) (_hμ0 : 0 ≤ μ) :
     (M:ℝ) / (1 + ((M:ℝ) - 1) * μ^2) ≤ (d:ℝ) := by
   have hw := welch_bound_core _b u hu μ hμ hM hd
   have hpos : (0:ℝ) < 1 + ((M:ℝ) - 1) * μ^2 := by

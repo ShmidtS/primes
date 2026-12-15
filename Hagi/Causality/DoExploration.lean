@@ -103,7 +103,7 @@ theorem mmBias_nonneg (Kx Ky : ℕ) (N : ℝ) (hKx : 1 ≤ Kx) (hKy : 1 ≤ Ky) 
   positivity
 
 /-- **Поправка убывает по `N`:** при `N₁ ≤ N₂` смещение при `N₂` не больше. -/
-theorem mmBias_antitone (Kx Ky : ℕ) (N₁ N₂ : ℝ) (hN₁ : 0 < N₁) (hN₂ : 0 < N₂) (h : N₁ ≤ N₂)
+theorem mmBias_antitone (Kx Ky : ℕ) (N₁ N₂ : ℝ) (hN₁ : 0 < N₁) (_hN₂ : 0 < N₂) (h : N₁ ≤ N₂)
     (hKx : 1 ≤ Kx) (hKy : 1 ≤ Ky) : mmBias Kx Ky N₂ ≤ mmBias Kx Ky N₁ := by
   unfold mmBias
   have hn : 0 ≤ ((Kx : ℝ) - 1) * ((Ky : ℝ) - 1) := by

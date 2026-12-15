@@ -41,7 +41,7 @@ noncomputable def crossModalGap (p : X × Y → ℝ) : ℝ :=
 Hagi.Prelude.klDef p (margX p · * margY p ·)`. -/
 theorem crossModalGap_eq_kl (p : X × Y → ℝ)
     (hp : ∀ z : X × Y, 0 < p z)
-    (hsum : ∑ z : X × Y, p z = 1) :
+    (_hsum : ∑ z : X × Y, p z = 1) :
     crossModalGap p
       = Hagi.Prelude.klDef p (fun z => margX p z.1 * margY p z.2) := by
   -- marginals are strictly positive and normalized
@@ -128,7 +128,7 @@ theorem margY_pos (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) :
 
 /-- Произведение маргиналов суммируется в единицу и строго
 положительно. -/
-theorem prodMarg_sum_one (p : X × Y → ℝ) (hp : ∀ z, 0 < p z)
+theorem prodMarg_sum_one (p : X × Y → ℝ) (_hp : ∀ z, 0 < p z)
     (hsum : ∑ z, p z = 1) :
     ∑ z : X × Y, margX p z.1 * margY p z.2 = 1 := by
   rw [Fintype.sum_prod_type]

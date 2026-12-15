@@ -54,8 +54,8 @@ theorem ind_eq_char (b v : ZMod 2) : (if v = b then (1:ℝ) else 0) = (1 + (chi2
     · intro h; rw [h, hbb]
   unfold chi2
   by_cases h : v + b = 0
-  · rw [if_pos (key.mp h), if_pos h]; ring
-  · rw [if_neg (mt key.mpr h), if_neg h]; ring
+  · rw [ite_eq_left (key.mp h), ite_eq_left h]; ring
+  · rw [ite_eq_right (mt key.mpr h), ite_eq_right h]; ring
 end Hagi.Core
 namespace Hagi.Core
 /-- Ортогональность характера со сдвигом: `∑ x, χ(⟨u,x⟩ + b) = 0` при `u ≠ 0`. -/

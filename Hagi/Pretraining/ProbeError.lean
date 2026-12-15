@@ -689,7 +689,7 @@ theorem cut_signal_triangle {gu g_mid g_full : X} (ε_probe ε_attention : ℝ)
 (Cauchy–Schwarz на разности направлений). -/
 theorem safe_certificate_margin {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (ghat gfull d : X) {L ε : ℝ}
-    (hε : 0 ≤ ε) (hL : 0 ≤ L)
+    (_hε : 0 ≤ ε) (_hL : 0 ≤ L)
     (hbound : ‖ghat - gfull‖ ≤ ε)
     (dLmeas dLexact : ℝ)
     (hmeas : dLmeas = -⟪ghat, d⟫_ℝ + L * ‖d‖ ^ 2 / 2)
@@ -736,7 +736,7 @@ theorem probe_safe_accept {X : Type*} [NormedAddCommGroup X]
 из `cut_signal_triangle`. -/
 theorem clamped_attention_grad_bound {X : Type*} [NormedAddCommGroup X]
     (gmid gfull : X → X) {L_att ε_att : ℝ}
-    (hL : 0 ≤ L_att) (hε : 0 ≤ ε_att)
+    (hL : 0 ≤ L_att) (_hε : 0 ≤ ε_att)
     (h_emp_attsmooth : ∀ x y : X, ‖gmid x - gfull y‖ ≤ L_att * ‖x - y‖)
     (xhat x : X) (hclamp : ‖xhat - x‖ ≤ ε_att) :
     ‖gmid xhat - gfull x‖ ≤ L_att * ε_att := by

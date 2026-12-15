@@ -185,7 +185,7 @@ nonnegative at the horizon. -/
 theorem coupledHAGI_nonvacuous_strict {X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (T : ℕ) (alpha c0 s : ℝ)
-    (halpha : 0 < alpha) (hc0 : 0 < c0) (hs : 0 < s) :
+    (_halpha : 0 < alpha) (_hc0 : 0 < c0) (hs : 0 < s) :
     CoupledHAGIInvariant T
       (coupledGrowthTraj x0 alpha c0 s (T * s + 1))
       (fun _ => 0) (fun _ => s) (fun _ _ => 0) (fun _ => 0)

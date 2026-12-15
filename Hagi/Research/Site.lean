@@ -157,12 +157,12 @@ theorem R_monotone (M : ℕ) (T B : V L → Prop) {qv qv' : ℕ} (hqq : qv ≤ q
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (by positivity))
   exact Finset.sum_le_sum fun ω _ => by
     by_cases h : crossing T B qv ω
-    · rw [if_pos h, if_pos (crossing_mono T B ω hqq h)]
-    · rw [if_neg h]
+    · rw [ite_eq_left h, ite_eq_left (crossing_mono T B ω hqq h)]
+    · rw [ite_eq_right h]
       by_cases h2' : crossing T B qv' ω
-      · rw [if_pos h2']
+      · rw [ite_eq_left h2']
         norm_num
-      · rw [if_neg h2']
+      · rw [ite_eq_right h2']
 
 
 /-! ### Скачок эмержентности: одна ячейка переворачивает макросвойство -/
@@ -313,21 +313,21 @@ theorem R_strict_jump :
       = (if crossing rowTop rowBot 2 ω then (1 : ℝ) else 0) := by
     intro ω
     by_cases hc1 : crossing rowTop rowBot 1 ω
-    · rw [if_pos hc1, if_pos (crossing_mono rowTop rowBot ω (Nat.le_succ 1) hc1)]; ring
-    · rw [if_neg hc1]
+    · rw [ite_eq_left hc1, ite_eq_left (crossing_mono rowTop rowBot ω (Nat.le_succ 1) hc1)]; ring
+    · rw [ite_eq_right hc1]
       by_cases hc2 : crossing rowTop rowBot 2 ω
-      · rw [if_pos hc2]; ring
-      · rw [if_neg hc2]; ring
+      · rw [ite_eq_left hc2]; ring
+      · rw [ite_eq_right hc2]; ring
   have hps : (if crossing rowTop rowBot 2 paritySeed then (1 : ℝ) else 0)
       - (if crossing rowTop rowBot 1 paritySeed then (1 : ℝ) else 0) = 1 := by
-    rw [if_pos parity_crossing2, if_neg parity_not_crossing1]; ring
+    rw [ite_eq_left parity_crossing2, ite_eq_right parity_not_crossing1]; ring
   have hnn : ∀ ω ∈ (Finset.univ : Finset (Ω 2 2)),
       (0 : ℝ) ≤ (if crossing rowTop rowBot 2 ω then (1 : ℝ) else 0)
         - (if crossing rowTop rowBot 1 ω then (1 : ℝ) else 0) := by
     intro ω _
     by_cases hc1 : crossing rowTop rowBot 1 ω
-    · rw [if_pos hc1, if_pos (crossing_mono rowTop rowBot ω (Nat.le_succ 1) hc1)]; norm_num
-    · rw [if_neg hc1]; split <;> norm_num
+    · rw [ite_eq_left hc1, ite_eq_left (crossing_mono rowTop rowBot ω (Nat.le_succ 1) hc1)]; norm_num
+    · rw [ite_eq_right hc1]; split <;> norm_num
   set D : ℝ := ∑ ω ∈ (Finset.univ : Finset (Ω 2 2)),
     ((if crossing rowTop rowBot 2 ω then (1 : ℝ) else 0)
       - (if crossing rowTop rowBot 1 ω then (1 : ℝ) else 0)) with hD

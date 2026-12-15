@@ -132,7 +132,7 @@ CE(q, p|_S/Z) = CE(q, p) + log Z — усечение смещает
 (log Z ≤ 0 при Z ≤ 1): меньше K — ниже CE на носителе,
 но уже область применимости. -/
 theorem ce_topk_shift (q p : V → ℝ) (S : Finset V)
-    (hq : ∀ v ∉ S, q v = 0) (hpOut : ∀ v ∉ S, p v = 0)
+    (hq : ∀ v ∉ S, q v = 0) (_hpOut : ∀ v ∉ S, p v = 0)
     (hpos : ∀ v ∈ S, 0 < p v)
     (hq1 : ∑ v, q v = 1) (hZ : 0 < Z) :
     crossEntropy q (truncNorm p S Z)
@@ -248,7 +248,7 @@ theorem topk_distill_budget (q p : V → ℝ) (S : Finset V) (Z : ℝ)
     (hq : ∀ v ∉ S, q v = 0)
     (hqS : ∑ v ∈ S, q v = 1) (hZ0 : 0 < Z)
     (hqpos : ∀ v ∈ S, 0 < q v) (hppos : ∀ v ∈ S, 0 < p v)
-    (α β : ℝ) (hβ : 0 ≤ β)
+    (α β : ℝ) (_hβ : 0 ≤ β)
     (hZ : Real.exp (-β) ≤ Z)
     (hstudent : Hagi.Prelude.klDef q (truncNorm p S Z) ≤ α) :
     Hagi.Prelude.klDef q p ≤ α + β := by
@@ -262,7 +262,7 @@ theorem topk_distill_budget (q p : V → ℝ) (S : Finset V) (Z : ℝ)
 
 /-- Логарифмическая цена усечения в линейных единицах:
 −log Z ≤ (1−Z)/Z для 0 < Z ≤ 1 (log x ≤ x−1 при x = 1/Z). -/
-theorem topk_tail_bound (Z : ℝ) (hZ0 : 0 < Z) (hZ1 : Z ≤ 1) :
+theorem topk_tail_bound (Z : ℝ) (hZ0 : 0 < Z) (_hZ1 : Z ≤ 1) :
     -Real.log Z ≤ (1 - Z) / Z := by
   have hinvpos : (0:ℝ) < 1 / Z := div_pos one_pos hZ0
   have hlog := Real.log_le_sub_one_of_pos hinvpos
@@ -303,7 +303,7 @@ omit [Nonempty V] in
 /-- Хвостовая масса Гиббса за энергетическим зазором: суммарный
 вес состояний с L > m + s экспоненциально мал по s/T. -/
 theorem gibbs_tail_mass (L : V → ℝ) (m T s : ℝ) (hT : 0 < T)
-    (hm : ∀ v, m ≤ L v) :
+    (_hm : ∀ v, m ≤ L v) :
     ∑ v ∈ Finset.univ.filter (fun v => m + s < L v),
         Real.exp (-(L v / T))
       ≤ (Fintype.card V : ℝ) * Real.exp (-((m + s) / T)) := by

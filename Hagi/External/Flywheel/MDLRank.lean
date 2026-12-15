@@ -263,7 +263,7 @@ theorem mdlJ_first_order (A : Matrix n n ℂ) (lam c : ℝ) (hlamc : 0 < lam * c
 хвостов (frobenius_error_truncatedSVD). -/
 theorem mdl_rank_ce (A : Matrix n n ℂ) (k : ℕ)
     (ell : Matrix n n ℂ → ℝ) (kappaF : ℝ)
-    (hkF : 0 ≤ kappaF)
+    (_hkF : 0 ≤ kappaF)
     (hlip : ∀ X Y : Matrix n n ℂ,
       |ell X - ell Y|
         ≤ kappaF * @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (X - Y)) :

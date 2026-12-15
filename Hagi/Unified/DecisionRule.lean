@@ -24,7 +24,7 @@ open Hagi.Probability.PairedGain
 theorem certified_decision (V : Type) [Fintype V] [Nonempty V] (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (D : V → ℝ) (b : ℝ) (hb : 0 ≤ b) (hbnd : ∀ v, |D v - ∑ v', q v' * D v'| ≤ b)
     (sig : ℝ) (hsig : 0 < sig) (hvar : ∑ v, q v * (D v - ∑ v', q v' * D v')^2 ≤ sig)
-    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (lam dB : ℝ) (hdB : 0 ≤ dB)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (lam dB : ℝ) (_hdB : 0 ≤ dB)
     (hμ : ∑ v, q v * D v ≤ lam * dB) :
     prodPq (fun _ : Fin n => q)
       (fun ω => ¬ ((∑ i, D (ω i)) / n - radius sig b n α > lam * dB)) ≥ 1 - α :=
@@ -58,7 +58,7 @@ theorem floor_of_horizon (dB N_intake floor : ℝ) (hdB : 0 < dB) (hN : 0 < N_in
 (экономия 5e-3 nat против потери 0.036). Оно оправдано не MDL, а ограничением
 объёма (`ideal_is_bytes_minimization`: минимум объёма при том же качестве) — другое условие, его
 надо задавать явно. -/
-theorem quant_pays_iff (N dCE dB : ℝ) (hN : 0 < N) (hdB : 0 < dB) (hdCE : 0 < dCE) :
+theorem quant_pays_iff (N dCE dB : ℝ) (hN : 0 < N) (_hdB : 0 < dB) (hdCE : 0 < dCE) :
     dCE < (8 * Real.log 2 / N) * dB ↔ N < 8 * Real.log 2 * dB / dCE := by
   have e : (8 * Real.log 2 / N) * dB = (8 * Real.log 2 * dB) / N := by rw [div_eq_mul_inv]; ring
   rw [e]

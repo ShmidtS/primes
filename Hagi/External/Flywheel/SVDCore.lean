@@ -247,7 +247,7 @@ lemma AV_columns_orthogonal (A : Matrix n n ℂ) (i j : n) (hij : i ≠ j) :
   have h1 : (AVᴴ * AV) i j = ∑ k, star (AV k i) * AV k j := by
     show ∑ k, AVᴴ i k * AV k j = _
     simp only [conjTranspose_apply]
-  rw [h1.symm, h2, diagonal_apply, Function.comp_apply, if_neg hij]
+  rw [h1.symm, h2, diagonal_apply, Function.comp_apply, ite_eq_right hij]
 
 /-- Squared norm of column i of A*V equals σᵢ² (using singularValues). -/
 lemma AV_column_norm_sq (A : Matrix n n ℂ) (i : n) :
@@ -404,9 +404,9 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero (A : Matrix n n ℂ) :
   intro ⟨i, hi⟩ ⟨j, hj⟩
   unfold nonzeroSingularIndices at hi hj
   have hi' : (if h : singularValues A i ≠ 0 then leftSingularVectorEuclidean A i h else 0)
-            = leftSingularVectorEuclidean A i hi := dif_pos hi
+            = leftSingularVectorEuclidean A i hi := dite_eq_left hi
   have hj' : (if h : singularValues A j ≠ 0 then leftSingularVectorEuclidean A j h else 0)
-            = leftSingularVectorEuclidean A j hj := dif_pos hj
+            = leftSingularVectorEuclidean A j hj := dite_eq_left hj
   unfold leftSingularVectorExtended
   rw [Set.domRestrict_apply, Set.domRestrict_apply]
   rw [hi', hj']
@@ -487,7 +487,7 @@ theorem constructedU_column_eq (A : Matrix n n ℂ) (j : n) (hj : singularValues
   simp only [constructedU, onbToMatrix]
   have hj_mem : j ∈ nonzeroSingularIndices A := hj
   have h_spec := extendedONB_spec A j hj_mem
-  have h_expand : leftSingularVectorExtended A j = leftSingularVectorEuclidean A j hj := dif_pos hj
+  have h_expand : leftSingularVectorExtended A j = leftSingularVectorEuclidean A j hj := dite_eq_left hj
   rw [h_spec, h_expand]
   simp only [leftSingularVectorEuclidean]
   rfl

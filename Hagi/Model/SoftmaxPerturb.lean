@@ -361,7 +361,7 @@ theorem lse_mono (z w : V → ℝ) (h : ∀ i, z i ≤ w i) : lse z ≤ lse w :=
     (Finset.sum_le_sum fun j _ => Real.exp_le_exp.2 (h j))
 
 theorem sum_exp_pos (z : V → ℝ) : 0 < ∑ j, Real.exp (z j) :=
-  Finset.sum_pos (fun j _ => Real.exp_pos _) Finset.univ_nonempty
+  Finset.sum_pos (fun _j _ => Real.exp_pos _) Finset.univ_nonempty
 
 /-- **Сдвиг всех логитов на константу:** `lse (z + c) = lse z + c`. -/
 theorem lse_add_const (z : V → ℝ) (c : ℝ) : lse (fun i => z i + c) = lse z + c := by

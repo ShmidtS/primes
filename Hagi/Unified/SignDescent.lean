@@ -35,11 +35,11 @@ noncomputable def signScale (g : k → ℝ) : ℝ :=
 theorem sgn1_mul_self (x : ℝ) : sgn1 x * x = |x| := by
   unfold sgn1
   rcases lt_trichotomy x 0 with h | h | h
-  · rw [if_pos h, abs_of_neg h]
+  · rw [ite_eq_left h, abs_of_neg h]
     ring
-  · rw [if_neg (by linarith), if_pos h, h]
+  · rw [ite_eq_right (by linarith), ite_eq_left h, h]
     simp
-  · rw [if_neg (by linarith), if_neg (by linarith : ¬ x = 0),
+  · rw [ite_eq_right (by linarith), ite_eq_right (by linarith : ¬ x = 0),
       abs_of_pos h]
     ring
 
@@ -47,11 +47,11 @@ theorem sgn1_mul_self (x : ℝ) : sgn1 x * x = |x| := by
 theorem sgn1_sq (x : ℝ) : (sgn1 x)^2 = if x = 0 then (0:ℝ) else 1 := by
   unfold sgn1
   rcases lt_trichotomy x 0 with h | h | h
-  · rw [if_pos h, if_neg (by linarith)]
+  · rw [ite_eq_left h, ite_eq_right (by linarith)]
     norm_num
-  · rw [if_neg (by linarith), if_pos h]
+  · rw [ite_eq_right (by linarith), ite_eq_left h]
     norm_num
-  · rw [if_neg (by linarith), if_neg (by linarith : ¬ x = 0)]
+  · rw [ite_eq_right (by linarith), ite_eq_right (by linarith : ¬ x = 0)]
     norm_num
 
 /-- Число ненулевых координат не превосходит мощность
@@ -64,7 +64,7 @@ theorem count_nonzero_le (g : k → ℝ) :
     split <;> norm_num
   have h : (∑ i ∈ Finset.univ, ((if g i = 0 then (0:ℝ) else 1) : ℝ))
       ≤ (∑ i ∈ Finset.univ, (1:ℝ)) := Finset.sum_le_sum h1
-  simp only [Finset.sum_const, if_true] at h
+  simp only [Finset.sum_const, ite_true] at h
   norm_num at h
   exact h
 

@@ -175,13 +175,13 @@ theorem emaWeights_sum (dm : ℕ → ℝ) (T : ℕ) :
   | zero => simp [emaWeights]
   | succ k ih =>
     have hlast : emaWeights dm (k+1) k = 1 - dm (k+1) := by
-      unfold emaWeights; rw [if_pos (Nat.lt_succ_self k)]; simp
+      unfold emaWeights; rw [ite_eq_left (Nat.lt_succ_self k)]; simp
     have hprev : ∀ s ∈ Finset.range k,
         emaWeights dm (k+1) s = emaWeights dm k s * dm (k+1) := by
       intro s hs
       unfold emaWeights
-      rw [if_pos (lt_of_lt_of_le (Finset.mem_range.1 hs) (Nat.le_succ k)),
-        if_pos (Finset.mem_range.1 hs), Finset.prod_Ico_succ_top (Nat.succ_le_of_lt (Finset.mem_range.1 hs))]
+      rw [ite_eq_left (lt_of_lt_of_le (Finset.mem_range.1 hs) (Nat.le_succ k)),
+        ite_eq_left (Finset.mem_range.1 hs), Finset.prod_Ico_succ_top (Nat.succ_le_of_lt (Finset.mem_range.1 hs))]
       ring
     rw [Finset.sum_range_succ, hlast, Finset.sum_congr rfl hprev, ← Finset.sum_mul, ih]
     rw [Finset.prod_Ico_succ_top (Nat.zero_le k)]
@@ -208,7 +208,7 @@ theorem ema_convex_le (dm : ℕ → ℝ) (hd : ∀ t, 0 ≤ dm t ∧ dm t ≤ 1)
 /-- Доля старых весов (до смены домена) в EMA после `k` шагов с постоянным `d`:
 `∏_{j<k} d = d^k`. -/
 theorem emaWeights_const_prod (d : ℝ) (k : ℕ) :
-    ∏ j ∈ Finset.Ico 0 k, d = d ^ k := by
+    ∏ _j ∈ Finset.Ico 0 k, d = d ^ k := by
   induction k with
   | zero => simp
   | succ k ih => rw [Finset.prod_Ico_succ_top (Nat.zero_le k), ih]; ring

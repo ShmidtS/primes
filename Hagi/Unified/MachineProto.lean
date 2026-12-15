@@ -251,8 +251,8 @@ theorem fsGate_weights_eq (a : Fin n → ℝ) (eta Delta : ℝ)
       = gateStep a eta Delta s.weights := by
   unfold fsGate gateStep funStep
   by_cases hg : gate (machineCert a s.weights eta Delta)
-  · rw [if_pos hg, if_pos hg]
-  · rw [if_neg hg, if_neg hg]
+  · rw [ite_eq_left hg, ite_eq_left hg]
+  · rw [ite_eq_right hg, ite_eq_right hg]
 
 /-- ЭНЕРГИЯ НЕ ВОЗРАСТАЕТ на gate-шаге (проекция
 gateStep_mono через веса-мост). -/
@@ -290,8 +290,8 @@ theorem fsGate_budget (a : Fin n → ℝ) (eta Delta : ℝ)
         then s.budget - 1 else s.budget := by
   unfold fsGate funStep
   by_cases hg : gate (machineCert a s.weights eta Delta)
-  · rw [if_pos hg, if_pos hg]
-  · rw [if_neg hg, if_neg hg]
+  · rw [ite_eq_left hg, ite_eq_left hg]
+  · rw [ite_eq_right hg, ite_eq_right hg]
 
 /-- СЧЁТЧИК-ШАГ: commit считается, hold нет. -/
 theorem fsGate_count (a : Fin n → ℝ) (eta Delta : ℝ)
@@ -301,8 +301,8 @@ theorem fsGate_count (a : Fin n → ℝ) (eta Delta : ℝ)
         then s.stepCount + 1 else s.stepCount := by
   unfold fsGate funStep
   by_cases hg : gate (machineCert a s.weights eta Delta)
-  · rw [if_pos hg, if_pos hg]
-  · rw [if_neg hg, if_neg hg]
+  · rw [ite_eq_left hg, ite_eq_left hg]
+  · rw [ite_eq_right hg, ite_eq_right hg]
 
 /-- БЮДЖЕТ НЕ ВОЗРАСТАЕТ: бюджет вдоль fs-траектории не
 превышает начального (индукция: commit платит, hold
@@ -319,9 +319,9 @@ theorem fsTraj_budget_le (a : Fin n → ℝ) (eta Delta : ℝ)
     rw [hstep]
     by_cases hg : gate (machineCert a
       ((fsTraj a eta Delta s₀ t)).weights eta Delta)
-    · rw [if_pos hg]
+    · rw [ite_eq_left hg]
       linarith
-    · rw [if_neg hg]
+    · rw [ite_eq_right hg]
       exact ih
 
 /-- СЧЁТЧИК ≤ T: число реальных шагов не превышает горизонт
@@ -341,9 +341,9 @@ theorem fsTraj_count_le (a : Fin n → ℝ) (eta Delta : ℝ)
     rw [hstep]
     by_cases hg : gate (machineCert a
       ((fsTraj a eta Delta s₀ t)).weights eta Delta)
-    · rw [if_pos hg]
+    · rw [ite_eq_left hg]
       omega
-    · rw [if_neg hg]
+    · rw [ite_eq_right hg]
       omega
 
 end Hagi.Unified.FsGate

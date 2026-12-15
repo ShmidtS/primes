@@ -356,7 +356,7 @@ variable {α : Type*}
 Константа `2ε` точна. -/
 theorem guarded_energy_delta_error (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (hK : ∀ i j a b, K i j a b = K j i b a)
-    (y : ι → α) (i : ι) (a : α) (Lhat : ι → α → ℝ) (ε : ℝ) (hε : 0 ≤ ε)
+    (y : ι → α) (i : ι) (a : α) (Lhat : ι → α → ℝ) (ε : ℝ) (_hε : 0 ≤ ε)
     (herr : ∀ b, |Lhat i b - localField B K y i b| ≤ ε) :
     |(Lhat i a - Lhat i (y i))
       - (pairwiseEnergy B K (Function.update y i a) - pairwiseEnergy B K y)|

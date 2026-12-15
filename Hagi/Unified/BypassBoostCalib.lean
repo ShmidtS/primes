@@ -70,7 +70,7 @@ theorem boostFor_antitone (ℓ : V → ℝ) (S : Finset V) (ε₁ ε₂ : ℝ)
 /-- **Фиксированный ε₀ при малых n завышает буст**: если `ε₀ ≤ ε_w(n)`, то
 `β*(ε_w(n)) ≤ β*(ε₀)`. -/
 theorem cp_boost_le_fixed (ℓ : V → ℝ) (S : Finset V) (δ ε₀ : ℝ) (n : ℕ)
-    (hδ0 : 0 < δ) (hδ1 : δ < 1) (hε0 : 0 < ε₀) (hε : ε₀ ≤ cpEps δ n)
+    (hδ0 : 0 < δ) (_hδ1 : δ < 1) (hε0 : 0 < ε₀) (hε : ε₀ ≤ cpEps δ n)
     (hS : 0 < mass ℓ S) (hC : 0 < mass ℓ Sᶜ) :
     boostFor ℓ S (cpEps δ n) ≤ boostFor ℓ S ε₀ :=
   boostFor_antitone ℓ S ε₀ (cpEps δ n) hε0 hε (cp_eps_lt_one δ n hδ0) hS hC
@@ -79,7 +79,7 @@ theorem cp_boost_le_fixed (ℓ : V → ℝ) (S : Finset V) (δ ε₀ : ℝ) (n :
 Через `1 − x ≤ −ln x` на `x = δ^{1/(n+1)}`: `ε_w ≤ ln(1/δ)/(n+1)`. Для ε = 0.05,
 δ = 0.05 достаточно n = 58 проб (байпас-проверок); без единого отказа Clopper–Pearson
 гарантирует отказ ≤ ε с уверенностью 1 − δ. -/
-theorem cp_eps_le_of_n_ge (δ ε : ℝ) (n : ℕ) (hδ0 : 0 < δ) (hδ1 : δ < 1) (hε : 0 < ε)
+theorem cp_eps_le_of_n_ge (δ ε : ℝ) (n : ℕ) (hδ0 : 0 < δ) (_hδ1 : δ < 1) (hε : 0 < ε)
     (hn : Real.log (1 / δ) / ε ≤ (n : ℝ) + 1) : cpEps δ n ≤ ε := by
   have hn1 : (0:ℝ) < (n : ℝ) + 1 := by positivity
   have hx : 0 < δ ^ (1 / ((n : ℝ) + 1)) := Real.rpow_pos_of_pos hδ0 _

@@ -110,7 +110,7 @@ theorem certified_loop (obj : S → ℝ) (M : MeasuredState S)
 theorem certified_loop_all (obj : S → ℝ) (M : MeasuredState S)
     (floor : Fin 5 → ℝ) (riskLim : ℝ)
     (f : ℕ → S) (b drops spends : ℕ → ℝ) (n : ℕ)
-    (h₀ : FloorKept M (f 0) floor) (hb₀ : 0 ≤ b 0)
+    (h₀ : FloorKept M (f 0) floor) (_hb₀ : 0 ≤ b 0)
     (certs : ∀ t : Fin n,
       StepCert obj M floor riskLim (f t.val) (f (t.val + 1))
         (b t.val) (b (t.val + 1)))
@@ -173,7 +173,7 @@ theorem certified_loop_strict (obj : S → ℝ) (M : MeasuredState S)
       spends t = (certs ⟨t, ht⟩).budgetSpend := by
     intro t ht
     rw [hsp_def]
-    simp only [dif_pos ht]
+    simp only [dite_eq_left ht]
   obtain ⟨h1, h2, h3, h4⟩ := certified_loop obj M floor riskLim f b
     drops spends n h₀ hb₀ certs hdrops (fun t => hspends t.val t.isLt)
   have hsum : 0 < ∑ t ∈ Finset.range n, drops t :=
@@ -528,7 +528,7 @@ theorem legacy_obj_anti (obj : S → ℝ) (Mm : MeasuredState S)
       StepCert obj Mm floor riskLim (f t.val) (f (t.val + 1))
         (b t.val) (b (t.val + 1)))
     (drops : ℕ → ℝ)
-    (hdrops : ∀ t : Fin n,
+    (_hdrops : ∀ t : Fin n,
       drops t.val = (certs t).trans.objectiveDrop) :
     ∀ k m, k ≤ m → m ≤ n → obj (f m) ≤ obj (f k) := by
   intro k m hkm hmn

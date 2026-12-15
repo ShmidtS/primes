@@ -159,9 +159,9 @@ def auditSpend (L : AuditLedger σ ι) (t : ι) (α : ℝ)
   spentNonneg := by
     intro u
     by_cases h : u = t
-    · rw [h, if_pos rfl]
+    · rw [h, ite_eq_left rfl]
       exact add_nonneg (L.spentNonneg t) hα
-    · rw [if_neg h, add_zero]
+    · rw [ite_eq_right h, add_zero]
       exact L.spentNonneg u
   spentTotal := by
     have hsplit : ∑ u, (L.spent u + if u = t then α else 0)
@@ -182,10 +182,10 @@ theorem audit_consume_alpha_exact (L : AuditLedger σ ι) (t : ι)
         = remainingOf L t - α := by
   constructor
   · show L.spent t + (if t = t then α else 0) = L.spent t + α
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
   · show L.δtotal - (L.spent t + (if t = t then α else 0))
       = (L.δtotal - L.spent t) - α
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     ring
 
 /-- Инварианты реестра переживают трату α: суммарный расход
@@ -232,7 +232,7 @@ theorem advStream_of_ne (L : AuditLedger σ ι) (s : σ) (k : ℕ)
     (hk : (L.streams s).cursor + k ≤ (L.streams s).hi) (u : σ)
     (h : u ≠ s) : advStream L s k hk u = L.streams u := by
   unfold advStream
-  rw [if_neg h]
+  rw [ite_eq_right h]
 
 theorem advStream_self (L : AuditLedger σ ι) (s : σ) (k : ℕ)
     (hk : (L.streams s).cursor + k ≤ (L.streams s).hi) :
@@ -241,7 +241,7 @@ theorem advStream_self (L : AuditLedger σ ι) (s : σ) (k : ℕ)
         (L.streams s).cursor + k,
         by have h1 := (L.streams s).lo_le_cursor; omega, hk⟩ := by
   unfold advStream
-  rw [if_pos rfl]
+  rw [ite_eq_left rfl]
 
 theorem advStream_lo (L : AuditLedger σ ι) (s : σ) (k : ℕ)
     (hk : (L.streams s).cursor + k ≤ (L.streams s).hi) (u : σ) :
@@ -387,10 +387,10 @@ theorem audit_rejected_consumed (L : AuditLedger σ ι) (s : σ) (k : ℕ)
       simp only [auditReject, auditAdvance, advStream, ite_true]
     have e3 : ((auditReject L s k hk).streams t).cursor
         = (L.streams t).cursor := by
-      simp only [auditReject, auditAdvance, advStream, if_neg h]
+      simp only [auditReject, auditAdvance, advStream, ite_eq_right h]
     have e4 : ((auditReject L s k hk).streams t).hi
         = (L.streams t).hi := by
-      simp only [auditReject, auditAdvance, advStream, if_neg h]
+      simp only [auditReject, auditAdvance, advStream, ite_eq_right h]
     unfold consumedIdx at hc
     rw [e1, e2] at hc
     obtain ⟨hc1, hc2⟩ := hc

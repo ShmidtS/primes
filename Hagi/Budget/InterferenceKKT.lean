@@ -94,7 +94,7 @@ theorem naive_price_gap (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (c : ι
     (hpos : ∀ i, 0 < x i)
     (hd : ∀ i, RightDerivAt (e i) (x i) (d i))
     (hdl : ∀ i, LeftDerivAt (e i) (x i) (d i))
-    (hIk : interfSum I k = 0) (hI : ∀ i, 0 ≤ interfSum I i) :
+    (hIk : interfSum I k = 0) (_hI : ∀ i, 0 ≤ interfSum I i) :
     ∑ i, d i = (d k / c k) * ∑ i, c i + ∑ i, interfSum I i := by
   have h := shadow_price_law_with_interference e I c B x d k hc hx hcost hmax hpos hd hdl
   rw [hIk, sub_zero] at h

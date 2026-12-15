@@ -246,8 +246,8 @@ theorem mean_clip_bias_le (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (d : Fin n → ℝ)
 
 /-- Достаточное число окон: если наблюдаемый выигрыш `g` и `n` таковы, что
 радиус ≤ `g − g₀`, гейт (`mean − r > g₀`) срабатывает. -/
-theorem n_suffices (sig b α g g₀ : ℝ) (hα : 0 < α) (hα2 : α < 1) (hsig : 0 ≤ sig)
-    (hb : 0 ≤ b) (hg : 0 < g - g₀) (n : ℕ) (hn : 0 < n)
+theorem n_suffices (sig b α g g₀ : ℝ) (hα : 0 < α) (hα2 : α < 1) (_hsig : 0 ≤ sig)
+    (_hb : 0 ≤ b) (_hg : 0 < g - g₀) (n : ℕ) (_hn : 0 < n)
     (hsq : 2 * sig * Real.log (2 / α) / n ≤ (g - g₀ - 2 * b * Real.log (2 / α) / n) ^ 2)
     (hadd : 2 * b * Real.log (2 / α) / n ≤ g - g₀) :
     radius sig b n α ≤ g - g₀ := by
@@ -288,8 +288,8 @@ theorem short_domain_radius_ge (sig b α : ℝ) (hα : 0 < α) (hα2 : α < 1)
 /-- Радиус EB сколь угодно мал на длинном домене: при `n ≥ N(ε)` радиус ≤ ε
 (`N = max(⌈8σL/ε²⌉+1, ⌈4bL/ε⌉+1)`, `L = log(2/α)`) — любой фиксированный
 выигрыш `g − g₀ > ε` сертификатуем на достаточно длинном домене (`n_suffices`). -/
-theorem radius_eventually_le (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α < 1) (hsig : 0 ≤ sig)
-    (hb : 0 ≤ b) (he : 0 < ε) :
+theorem radius_eventually_le (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α < 1) (_hsig : 0 ≤ sig)
+    (_hb : 0 ≤ b) (he : 0 < ε) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → 0 < n → radius sig b n α ≤ ε := by
   have hL : 0 < Real.log (2 / α) := Real.log_pos (by rw [lt_div_iff₀ hα]; linarith [hα2])
   set L := Real.log (2 / α) with hLdef
@@ -378,7 +378,7 @@ noncomputable def rootT (sig b α ε : ℝ) : ℝ :=
   let A := Real.sqrt (2 * sig * Real.log (2 / α))
   let B := 2 * b * Real.log (2 / α)
   (-A + Real.sqrt (A ^ 2 + 4 * B * ε)) / (2 * B)
-theorem rootT_nonneg (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α < 1) (hsig : 0 ≤ sig)
+theorem rootT_nonneg (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α < 1) (_hsig : 0 ≤ sig)
     (hb : 0 < b) (he : 0 < ε) : 0 ≤ rootT sig b α ε := by
   have hL : 0 < Real.log (2 / α) := Real.log_pos (by rw [lt_div_iff₀ hα]; linarith)
   have hA : 0 ≤ Real.sqrt (2 * sig * Real.log (2 / α)) := Real.sqrt_nonneg _
@@ -449,7 +449,7 @@ theorem delta_budget_scaled {n : ℕ} (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (
 /-- Цена union bound по `M` проверкам: уровень `α` становится `α/M`, радиус
 растёт не более чем на `√(2σ·log M/n) + 2b·log M/n`. -/
 theorem radius_delta_cost_le (sig b α : ℝ) (hα : 0 < α) (hαM : α < 1) (hsig : 0 ≤ sig)
-    (hb : 0 ≤ b) (n : ℕ) (hn : 0 < n) (M : ℝ) (hM : 1 ≤ M) :
+    (_hb : 0 ≤ b) (n : ℕ) (hn : 0 < n) (M : ℝ) (hM : 1 ≤ M) :
     radius sig b n (α / M) ≤ radius sig b n α
       + Real.sqrt (2 * sig * Real.log M / n) + 2 * b * Real.log M / n := by
   have hMpos : 0 < M := lt_of_lt_of_le (by norm_num) hM
@@ -843,7 +843,7 @@ theorem tol_decaying_sum_bounded (tol0 ρ : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 
 
 /-- **Затухающий толеранс падает ниже любого `ε > 0`:** при `ρ ∈ [0,1)` найдётся `t₀` с
   `tol₀·ρ^t ≤ ε` для всех `t ≥ t₀` (`tol_t → 0`). -/
-theorem tol_decaying_eventually_le (tol0 ρ ε : ℝ) (htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ)
+theorem tol_decaying_eventually_le (tol0 ρ ε : ℝ) (_htol0 : 0 ≤ tol0) (hρ0 : 0 ≤ ρ)
     (hρ1 : ρ < 1) (he : 0 < ε) :
     ∃ t₀ : ℕ, ∀ t : ℕ, t₀ ≤ t → tol0 * ρ ^ t ≤ ε := by
   have h : Filter.Tendsto (fun t : ℕ => tol0 * ρ ^ t) Filter.atTop (nhds 0) := by

@@ -86,7 +86,7 @@ theorem no_tol_guarantee (max : ℕ) (f : ℝ) (hf : 0 < f) (tol : ℝ) (htol : 
   | succ T ih =>
     rw [loop]
     have hr : (step max 0 f (f' 0)).1 = 0 := by rw [hstep]
-    rw [if_pos hr, hstep]
+    rw [ite_eq_left hr, hstep]
     exact ⟨rfl, htol⟩
 
 section ReplayPeriod
@@ -409,7 +409,7 @@ theorem loop_growth_le_fuel (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k
         · rename_i hc; simp at hstop
         · rename_i hc
           unfold step
-          rw [if_neg hc]
+          rw [ite_eq_right hc]
       omega
     · have := ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2
       omega

@@ -169,7 +169,7 @@ theorem polar_step_box_zero (a b c hi BH : ℝ) (hc : 0 ≤ c) (hhi : 0 ≤ hi)
 /-- **Объединение двух сертификатов по разбиению домена**: цепочка `s` переводит
 `[lo, mid]` в `[BL, BH]` и `[mid, hi]` в `[BL, BH]` ⇒ она переводит `[lo, hi]` в `[BL, BH]`. -/
 theorem polar_chain_union {lo mid hi BL BH : ℝ} {s : List (ℝ × ℝ × ℝ)}
-    (hlo : lo ≤ mid) (hmid : mid ≤ hi)
+    (_hlo : lo ≤ mid) (_hmid : mid ≤ hi)
     (h₁ : ∀ {x : ℝ}, lo ≤ x → x ≤ mid → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH)
     (h₂ : ∀ {x : ℝ}, mid ≤ x → x ≤ hi → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH) :
     ∀ {x : ℝ}, lo ≤ x → x ≤ hi → BL ≤ p5Chain s x ∧ p5Chain s x ≤ BH := by

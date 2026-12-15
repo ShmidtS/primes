@@ -48,7 +48,7 @@ theorem opportunity_renewal (D D' C : ℝ) (rho beta xi deltaO : ℝ)
 theorem recursive_self_development (D D' C C' : ℝ)
     (rho beta xi deltaO : ℝ)
     (hdyn : rho * D + beta * C - xi ≤ D')
-    (hsucc : C ≤ C') (hD : 0 ≤ D)
+    (_hsucc : C ≤ C') (hD : 0 ≤ D)
     (hpos : 0 < deltaO)
     (hfloor : (1 - rho) * D + deltaO ≤ beta * C - xi) :
     D + deltaO ≤ D' ∧ 0 < D' := by
@@ -116,7 +116,7 @@ theorem sum_realized {n : ℕ} (Y : Fin n → V → ℝ) (omega : Fin n → V) :
     (fun t => if h : t < n then Y ⟨t, h⟩ (omega ⟨t, h⟩) else 0) n
   refine hkey.symm.trans ?_
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [dif_pos (Fin.isLt i)]
+  rw [dite_eq_left (Fin.isLt i)]
 
 /-- При per-cycle условных полах `SuccessFloor p Y p0`,
 законе роста `C (t+1) ≥ C t·exp(α·realizedSuccess Y ω t − ε t)`
@@ -128,7 +128,7 @@ theorem closed_loop_conditional_growth {n : ℕ} (p : Fin n → V → ℝ)
     (Y : Fin n → V → ℝ) (hY : ∀ i v, 0 ≤ Y i v ∧ Y i v ≤ 1)
     (p0 : ℝ) (hfloor : SuccessFloor p Y p0)
     (hn : 0 < n)
-    (C : ℕ → ℝ) (hC0 : 0 ≤ C 0) (eps : ℕ → ℝ) (heps : ∀ t, 0 ≤ eps t)
+    (C : ℕ → ℝ) (hC0 : 0 ≤ C 0) (eps : ℕ → ℝ) (_heps : ∀ t, 0 ≤ eps t)
     (alpha : ℝ) (halpha : 0 ≤ alpha)
     (hstep : ∀ (t : ℕ) (omega : Fin n → V),
       C (t + 1) ≥ C t * Real.exp (alpha * realizedSuccess Y omega t
@@ -198,8 +198,8 @@ theorem runtime_certs_imply_success_floor {n : ℕ} (p : Fin n → V → ℝ) (h
       ≤ ∑ v, p i v * (if pass i v then 1 else 0) := by
     refine Finset.sum_le_sum fun v _ => ?_
     by_cases h : acc i v
-    · rw [if_pos h, if_pos (hsound i v h)]
-    · rw [if_neg h]
+    · rw [ite_eq_left h, ite_eq_left (hsound i v h)]
+    · rw [ite_eq_right h]
       have hnn : (0:ℝ) ≤ (if pass i v then 1 else 0) := by split <;> norm_num
       exact mul_le_mul_of_nonneg_left hnn ((hp i).1 v)
   exact le_trans (hrate i) hmono

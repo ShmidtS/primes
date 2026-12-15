@@ -32,7 +32,7 @@ namespace Hagi.Optimization.AdaptiveNSQuad
 
 /-- **Квадратичная фаза:** если `e(s+1) ≤ c·e(s)²`, `e ≥ 0`, `c·e₀ ≤ 1`, то
 `c·e(s) ≤ (c·e₀)^(2^s)`. -/
-theorem ns_quad_decay (e : ℕ → ℝ) (c : ℝ) (hc : 0 ≤ c) (h0 : c * e 0 ≤ 1)
+theorem ns_quad_decay (e : ℕ → ℝ) (c : ℝ) (hc : 0 ≤ c) (_h0 : c * e 0 ≤ 1)
     (hnn : ∀ s, 0 ≤ e s) (hquad : ∀ s, e (s + 1) ≤ c * e s ^ 2) (s : ℕ) :
     c * e s ≤ (c * e 0) ^ (2 ^ s) := by
   induction s with
@@ -64,7 +64,7 @@ theorem ns_quad_exists (e : ℕ → ℝ) (c : ℝ) (hc : 0 < c) (h0 : c * e 0 < 
 /-- **Явный сверхквадратичный бюджет:** если `0 < c·e₀ < 1`, `0 < c·ε < 1` и
 `2^s ≥ ln(cε)/ln(c e₀)` (отношение положительно: оба логарифма отрицательны),
 то `e s ≤ ε`. Глубина `s = O(log₂ log(1/ε))`. -/
-theorem ns_quad_zero (e : ℕ → ℝ) (c : ℝ) (hc : 0 ≤ c) (hnn : ∀ s, 0 ≤ e s)
+theorem ns_quad_zero (e : ℕ → ℝ) (c : ℝ) (_hc : 0 ≤ c) (hnn : ∀ s, 0 ≤ e s)
     (hquad : ∀ s, e (s + 1) ≤ c * e s ^ 2) (h0z : e 0 = 0) (s : ℕ) : e s = 0 := by
   induction s with
   | zero => exact h0z

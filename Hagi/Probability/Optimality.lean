@@ -108,7 +108,7 @@ noncomputable def pointDeficit (q : V → ℝ) (v : V) : ℝ :=
   klDef (fun x => if x = v then 1 else 0) q
 
 /-- Вырожденный KL: `KL(δ_v ‖ q) = −ln q v` для строго положительного `q`. -/
-theorem pointDeficit_eq (q : V → ℝ) (hq : ∀ v, 0 < q v) (v : V) :
+theorem pointDeficit_eq (q : V → ℝ) (_hq : ∀ v, 0 < q v) (v : V) :
     pointDeficit q v = -Real.log (q v) := by
   unfold pointDeficit klDef
   rw [Finset.sum_eq_single v
@@ -146,7 +146,7 @@ open Hagi.Probability.FiniteJointLogScore
 Это `LowerBoundOn`-инстанс для bigram-скипа: `L = τ/4` не зависит от `q`. -/
 theorem lower_bound_on_approximants {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
     [DecidableEq X] [DecidableEq Y]
-    (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) (hp1 : ∑ z, p z = 1)
+    (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) (_hp1 : ∑ z, p z = 1)
     (x₀ : X) (τ : ℝ)
     (hrow : ∀ q : X × Y → ℝ, (∀ z, 0 < q z) → (∑ z, q z = 1) → leftMarginal p = leftMarginal q →
       (∀ x y, |Real.log (conditionalRow p x y) - Real.log (conditionalRow q x y)| ≤ 1) →
@@ -339,8 +339,8 @@ adversarial-строку `≥ 4δ`, то `qOpt` оптимальна в смыс
 (существование `p₀` с `KL = δ` гарантирует `exists_klPair_eq` при `δ ≤ ln 2`). -/
 theorem skip_optimal_on {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y]
     [DecidableEq X] [DecidableEq Y]
-    (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (hp₀1 : ∑ z, p₀ z = 1)
-    (δ : ℝ) (hδ : 0 ≤ δ)
+    (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0 < p₀ z) (_hp₀1 : ∑ z, p₀ z = 1)
+    (δ : ℝ) (_hδ : 0 ≤ δ)
     (Valid : (X × Y → ℝ) → Prop)
     (hValid : ∀ q, Valid q → ((∀ z, 0 < q z) ∧ (∑ z, q z = 1) ∧ leftMarginal p₀ = leftMarginal q
       ∧ ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow q x y)| ≤ 1))
@@ -368,7 +368,7 @@ theorem klDef_pair_eq_klPair {ε : ℝ} :
     klDef (fun b : Bool => if b then 1 / 2 + ε else 1 / 2 - ε) (fun _ => 1 / 2) = klPair ε := by
   unfold klDef klPair
   rw [Fintype.sum_bool]
-  simp only [↓reduceIte, Bool.false_eq_true, if_false]
+  simp only [↓reduceIte, Bool.false_eq_true, ite_false]
   have h1 : Real.log ((1 / 2 + ε) / (1 / 2)) = Real.log (1 + 2 * ε) := by
     congr 1; field_simp
   have h2 : Real.log ((1 / 2 - ε) / (1 / 2)) = Real.log (1 - 2 * ε) := by
@@ -473,7 +473,7 @@ theorem bayesT_lower (b σ₀ σ : ℝ) (T : ℕ) (hT : 0 < T) (h : 0 < σ₀ ^ 
   apply (div_le_iff₀ h').mpr
   nlinarith [heq, hs]
 
-theorem quad_min_identity (A B : ℝ) (hA : A ≠ 0) (hB : B ≠ 0) (h : A + B ≠ 0) :
+theorem quad_min_identity (A B : ℝ) (_hA : A ≠ 0) (_hB : B ≠ 0) (h : A + B ≠ 0) :
     (1 + -(A / (A + B))) ^ 2 * A + (-(A / (A + B))) ^ 2 * B = A * B / (A + B) := by
   have h1 : 1 + -(A / (A + B)) = B / (A + B) := by field_simp [h]; ring
   rw [h1, neg_sq]
@@ -548,7 +548,7 @@ theorem skip_optimal_on_family {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y
         (∑ y, conditionalRow p₀ x₀ y * |Real.log (conditionalRow p₀ x₀ y) - Real.log (conditionalRow q x₀ y)| / 2) ^ 2 ≥ 4 * δ)
     (qOpt : X × Y → ℝ) (hqOpt : Valid qOpt)
     (hresOpt : ∀ x y, |Real.log (conditionalRow p₀ x y) - Real.log (conditionalRow qOpt x y)| ≤ δ)
-    (hexact : klDef p₀ qOpt = δ) :
+    (_hexact : klDef p₀ qOpt = δ) :
     IsOptimalOn (D := fun q p => klDef p q) (Budget := fun _ => 0) Valid
       (fun p => (∀ z, 0 < p z) ∧ (∑ z, p z = 1) ∧ leftMarginal p = leftMarginal p₀ ∧
         ∀ x y, conditionalRow p x y = conditionalRow p₀ x y) 0 δ qOpt := by
@@ -606,9 +606,9 @@ theorem bayesDisc_opt (a : ℝ) : bayesDisc (bayesDiscOpt a) a = a ^ 2 / 2 := by
   by_cases h : a = 0
   · subst h; unfold bayesDiscOpt; simp
   · unfold bayesDiscOpt
-    simp only [if_pos rfl, if_neg (show (0:ℝ) ≠ -2 * a from by intro h0; apply h; linarith), if_neg (show (0:ℝ) ≠ 2 * a from by intro h0; apply h; linarith),
-      if_neg (show (-2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), if_pos rfl,
-      if_neg (show (2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), if_neg (show (2 * a : ℝ) ≠ -2 * a from by intro h0; apply h; linarith), if_true, if_false]
+    simp only [ite_eq_left rfl, ite_eq_right (show (0:ℝ) ≠ -2 * a from by intro h0; apply h; linarith), ite_eq_right (show (0:ℝ) ≠ 2 * a from by intro h0; apply h; linarith),
+      ite_eq_right (show (-2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), ite_eq_left rfl,
+      ite_eq_right (show (2 * a : ℝ) ≠ 0 from by intro h0; apply h; linarith), ite_eq_right (show (2 * a : ℝ) ≠ -2 * a from by intro h0; apply h; linarith), ite_true, ite_false]
     ring
 
 /-- **Дискретный байесовский минимакс для всех алгоритмов**: `a²/2 ≤ bayesDisc A a` для
@@ -677,16 +677,16 @@ theorem bayesDiscTOpt_recovery {a : ℝ} (ha : a ≠ 0) (θt : Bool) (ξ : Fin 3
     (h : ∃ i, obsVal θt ξ a i ≠ 0) :
     bayesDiscTOpt (fun i => obsVal θt ξ a i) = if θt then a else -(a) := by
   unfold bayesDiscTOpt
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   show -((fun i => obsVal θt ξ a i) (Classical.choose h)) / 2 = _
   simp only []
   have hc := Classical.choose_spec h
   rw [obsVal_eq] at hc
   by_cases hk : θt = ξ (Classical.choose h)
-  · rw [if_pos hk] at hc; exact absurd hc (by simp)
-  · rw [if_neg hk] at hc
+  · rw [ite_eq_left hk] at hc; exact absurd hc (by simp)
+  · rw [ite_eq_right hk] at hc
     have hv : (if θt then a else -(a)) ≠ 0 := by cases θt <;> simp [ha]
-    rw [obsVal_eq, if_neg hk]
+    rw [obsVal_eq, ite_eq_right hk]
     show -(-2 * (if θt then a else -(a))) / 2 = _
     ring
 
@@ -700,7 +700,7 @@ theorem all_zero_iff {a : ℝ} (ha : a ≠ 0) (θt : Bool) (ξ : Fin 3 → Bool)
     have hi : obsVal θt ξ a i = 0 := by
       by_contra hc; exact h ⟨i, hc⟩
     have hk' : θt ≠ ξ i := fun e => hk e.symm
-    rw [obsVal_eq, if_neg hk'] at hi
+    rw [obsVal_eq, ite_eq_right hk'] at hi
     cases θt <;> simp at hi <;> exact ha (by linarith)
   · intro h
     rw [h]
@@ -708,14 +708,14 @@ theorem all_zero_iff {a : ℝ} (ha : a ≠ 0) (θt : Bool) (ξ : Fin 3 → Bool)
     obtain ⟨i, hi⟩ := hc
     have hi' : (fun _ => θt : Fin 3 → Bool) i = θt := rfl
     rw [← hi'] at hi
-    rw [obsVal_eq, if_pos rfl] at hi
+    rw [obsVal_eq, ite_eq_left rfl] at hi
     exact hi rfl
 
 theorem bayesDiscTOpt_zero (θt : Bool) (ξ : Fin 3 → Bool) (a : ℝ)
     (h : ¬ ∃ i, obsVal θt ξ a i ≠ 0) :
     bayesDiscTOpt (fun i => obsVal θt ξ a i) = 0 := by
   unfold bayesDiscTOpt
-  exact dif_neg h
+  exact dite_eq_right h
 
 /-- **Достижимость**: `bayesDiscTOpt` имеет риск ровно `a²/8`. -/
 theorem bayesDiscT_opt {a : ℝ} (ha : a ≠ 0) :
@@ -743,8 +743,8 @@ theorem bayesDiscT_opt {a : ℝ} (ha : a ≠ 0) :
   show (∑ p : Bool × (Fin 3 → Bool), _) / 16 = _
   rw [Fintype.sum_prod_type, Fintype.sum_bool]
   unfold obsVal at h1 h2
-  simp only [if_pos rfl, if_neg (Bool.false_ne_true), ↓reduceIte] at h1 h2
-  simp only [↓reduceIte, Bool.false_eq_true, if_false, if_true]
+  simp only [ite_eq_left rfl, ite_eq_right (Bool.false_ne_true), ↓reduceIte] at h1 h2
+  simp only [↓reduceIte, Bool.false_eq_true, ite_false, ite_true]
   rw [h1, h2]
   ring
 

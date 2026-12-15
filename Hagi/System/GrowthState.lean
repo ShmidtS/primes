@@ -636,7 +636,7 @@ theorem termination_from_telescope {T : ℕ} (cs : ℕ → StageCertificate)
     (hfloor : φmin ≤ (cs (T - 1)).after)
     (hdec : ∀ t ∈ Finset.range T, ε ≤ ((cs t).cert).decrease)
     (hrisk : ∀ t ∈ Finset.range T, ((cs t).cert).riskSpend ≤ r)
-    (hε : 0 < ε) (hr : 0 ≤ r) (hεr : r < ε)
+    (_hε : 0 < ε) (_hr : 0 ≤ r) (hεr : r < ε)
     : (T : ℝ) ≤ ((cs 0).before - φmin) / (ε - r) := by
   have htel := stage_certificate_telescope cs hT hcontig hsound
   have hsumdec : T * ε ≤ ∑ t ∈ Finset.range T, ((cs t).cert).decrease := by

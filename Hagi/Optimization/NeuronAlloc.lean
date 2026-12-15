@@ -81,7 +81,7 @@ theorem neuron_alloc_opt_attained {ι : Type*} [Fintype ι]
 совпадает — равномерность оптимальна. -/
 theorem neuron_alloc_equal_costs {k : ℕ} (hk : 0 < k)
     (c0 : ℝ) (hc0 : 0 < c0) (N : ℝ) (hN : 0 < N) :
-    ∑ i : Fin k, c0 / ((N : ℝ) / k)
+    ∑ _i : Fin k, c0 / ((N : ℝ) / k)
       = (k : ℝ) ^ 2 * c0 / N := by
   have hterm : ∀ _i : Fin k, c0 / (N / k) = c0 * (k : ℝ) / N := by
     intro _

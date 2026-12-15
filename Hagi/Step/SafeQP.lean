@@ -566,7 +566,7 @@ theorem minibatch_inner_tail {m : ℕ} (hm : 0 < m)
 theorem noise_proj_abs_le {m : ℕ} (d : X) (sigma : ℝ)
     (xi : K → Fin m → Ω → X)
     (h_emp_noise_bound : ∀ i j ω, ‖xi i j ω‖ ≤ sigma)
-    (hsigma : 0 < sigma) (i j ω) :
+    (_hsigma : 0 < sigma) (i j ω) :
     |⟪xi i j ω, d⟫_ℝ| ≤ sigma * ‖d‖ := by
   calc |⟪xi i j ω, d⟫_ℝ| = ‖⟪xi i j ω, d⟫_ℝ‖ := (Real.norm_eq_abs _).symm
     _ ≤ ‖xi i j ω‖ * ‖d‖ := norm_inner_le_norm _ _
@@ -1679,7 +1679,7 @@ theorem inner_transport (A : X ≃L[ℝ] X) (g : K → X) (eps : K → ℝ)
     y ∈ Hagi.safeSet (transportedGrad A g) eps ↔
       A.symm y ∈ Hagi.safeSet g eps := by
   unfold transportedGrad Hagi.safeSet
-  simp only [Set.mem_setOf_eq]
+  simp only [Set.mem_ofPred_eq]
   constructor
   · intro h i
     have h1 := h i

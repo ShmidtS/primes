@@ -86,7 +86,7 @@ theorem cone_invariant_horizon (C D : ℕ → ℝ)
 `C 0 * (1 + gamma * k) ^ T ≤ C T`. -/
 theorem geometric_growth_from_cone (C D : ℕ → ℝ)
     (gamma k : ℝ) (T : ℕ)
-    (hgk : 0 ≤ gamma * k) (hg : 0 ≤ gamma) (hk : 0 ≤ k)
+    (hgk : 0 ≤ gamma * k) (hg : 0 ≤ gamma) (_hk : 0 ≤ k)
     (hstep : ∀ t ∈ Finset.range T,
       C (t + 1) = C t + gamma * D t)
     (hcone : ∀ t ∈ Finset.range (T + 1), k * C t ≤ D t) :

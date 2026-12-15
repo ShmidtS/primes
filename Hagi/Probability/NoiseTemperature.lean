@@ -327,7 +327,7 @@ theorem batch_variance_eq (g : V → ℝ) :
     · subst hik
       simp only [ite_true]
       exact sum_coord (fun v => X v * X v) i
-    · rw [if_neg hik, sum_pair X X i k hik, hX0]
+    · rw [ite_eq_right hik, sum_pair X X i k hik, hX0]
       ring
   -- exchange the outer sum with the pair sums
   have hswap2 : ∑ ω : Fin b → V, (∑ i, X (ω i)) * (∑ k, X (ω k))

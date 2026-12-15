@@ -52,7 +52,7 @@ L-липшицев интерполятор и соседние точки ра�
 более чем на δ, то уклоны данных ограничены L·δ. -/
 theorem robust_spacing_bound
     (f : ℝ → ℝ) (x y : ℕ → ℝ) (n : ℕ) (L δ : ℝ)
-    (hL : 0 ≤ L) (hδ : 0 ≤ δ)
+    (hL : 0 ≤ L) (_hδ : 0 ≤ δ)
     (hinter : ∀ i < n, f (x i) = y i)
     (hlip : ∀ a b, |f a - f b| ≤ L * |a - b|)
     (hspace : ∀ i, i + 1 < n → |x (i + 1) - x i| ≤ δ) :
@@ -70,7 +70,7 @@ theorem robust_spacing_bound
 L ≥ σ/δ — количественное ядро Universal Law of Robustness. -/
 theorem lipschitz_floor_of_noisy_labels
     (f : ℝ → ℝ) (x y : ℕ → ℝ) (n i : ℕ) (L σ δ : ℝ)
-    (hi : i + 1 < n) (hσ : 0 ≤ σ) (hδ : 0 < δ)
+    (hi : i + 1 < n) (_hσ : 0 ≤ σ) (hδ : 0 < δ)
     (hinter : ∀ i < n, f (x i) = y i)
     (hlip : ∀ a b, |f a - f b| ≤ L * |a - b|)
     (hnoise : σ ≤ |y (i + 1) - y i|)

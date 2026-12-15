@@ -484,7 +484,7 @@ namespace Hagi.Learning.NetworkBudget
 aₗ = N/n достигает границы во всех слоях одновременно —
 лучшей пер-слойной границы не существует. -/
 theorem exists_layer_ge_average {n : ℕ} (hn : 0 < n)
-    (a : Fin n → ℝ) (ha : ∀ i, 0 ≤ a i) (N : ℝ)
+    (a : Fin n → ℝ) (_ha : ∀ i, 0 ≤ a i) (N : ℝ)
     [NeZero n]
     (hsum : ∑ i, a i = N) :
     ∃ i, N / n ≤ a i := by
@@ -514,7 +514,7 @@ variable {v : ℕ}
 точными слоями имеет сквозную ошибку ≤ √(n·N)/2·Lⁿ.
 Ключевая алгебра: n·√(N/n) = √(n·N) при n > 0, N ≥ 0. -/
 theorem network_bit_error (L : ℝ) (hL1 : (1:ℝ) ≤ L)
-    (N : ℝ) (hN : (0:ℝ) ≤ N) (n : ℕ) (hn : 0 < n)
+    (N : ℝ) (_hN : (0:ℝ) ≤ N) (n : ℕ) (hn : 0 < n)
     (pairs : List (((Fin v → ℝ) → (Fin v → ℝ))
       × ((Fin v → ℝ) → (Fin v → ℝ))))
     (hlen : pairs.length = n)

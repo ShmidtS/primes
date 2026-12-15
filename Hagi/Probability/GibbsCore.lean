@@ -34,7 +34,7 @@ noncomputable def gibbsZ (E : V → ℝ) (T : ℝ) : ℝ :=
 
 /-- Вес строго положителен при положительной
 температуре. -/
-theorem gibbsW_pos (E : V → ℝ) (T : ℝ) (hT : 0 < T) (v : V) :
+theorem gibbsW_pos (E : V → ℝ) (T : ℝ) (_hT : 0 < T) (v : V) :
     0 < gibbsW E T v := by
   unfold gibbsW
   exact exp_pos _
@@ -151,7 +151,7 @@ theorem gibbs_concentration_canon (E : V → ℝ) (T : ℝ)
             Finset.sum_le_sum fun v _ => by
               by_cases h : v = vstar
               · simp [h]
-              · simp only [if_neg h]
+              · simp only [ite_eq_right h]
                 exact hwle v h
       _ = gibbsW E T vstar + ((Fintype.card V : ℝ) - 1) * Bv := by
           have h1 : ∀ v : V, (if v = vstar then gibbsW E T vstar else Bv)
@@ -252,14 +252,14 @@ theorem gibbs_mean_energy_gap (E : V → ℝ) (T : ℝ) (hT : 0 < T)
     by_cases h : v = vstar
     · have hz : (E v - E vstar) * p v = 0 := by
         rw [h, sub_self, zero_mul]
-      rw [hz, if_pos h]
+      rw [hz, ite_eq_left h]
       exact mul_nonneg hΔ (by positivity)
     · have hEv : E v - E vstar ≤ Δ := by
         have := hmax v
         linarith
       have hpnn : (0:ℝ) ≤ p v :=
         div_nonneg (hwnn v) hZpos.le
-      rw [if_neg h]
+      rw [ite_eq_right h]
       exact mul_le_mul_of_nonneg_right hEv hpnn
   have hsplit : ∑ v, (if v = vstar then (0:ℝ) else p v)
       = ∑ v, p v - p vstar := by
@@ -344,7 +344,7 @@ E* ≤ ⟨E⟩_T ≤ E* + Δ·(n−1)·e^{−δ/T} —
 энергия Гиббса зажата между
 основным состоянием и хвостом. -/
 theorem gibbs_expected_energy_lower {V : Type*} [Fintype V]
-    [Nonempty V] (E : V → ℝ) (T : ℝ) (hT : 0 < T)
+    [Nonempty V] (E : V → ℝ) (T : ℝ) (_hT : 0 < T)
     (vstar : V) (hmin : ∀ v, E vstar ≤ E v) :
     E vstar ≤ (∑ v, E v * Real.exp (-(E v)/T))
         / (∑ v, Real.exp (-(E v)/T)) := by
@@ -408,7 +408,7 @@ KL(pḟ‖u) ≤ ln n; мост к Пинскеру на
 максимальной энтропии обращается). -/
 theorem gibbs_kl_uniform_split {V : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] (E : V → ℝ) (T : ℝ)
-    (hT : 0 < T) :
+    (_hT : 0 < T) :
     ∑ v, (Real.exp (-(E v)/T)
         / ∑ v, Real.exp (-(E v)/T))
       * Real.log ((Real.exp (-(E v)/T)
@@ -557,7 +557,7 @@ KL-тождества Катони
 v даёт тождество
 в целом. -/
 theorem gibbs_weight_log_decomp {V : Type*} [Fintype V]
-    [Nonempty V] (E : V → ℝ) (T : ℝ) (hT : 0 < T)
+    [Nonempty V] (E : V → ℝ) (T : ℝ) (_hT : 0 < T)
     (v : V) :
     Real.log ((Real.exp (-(E v)/T)
         / ∑ v : V, Real.exp (-(E v)/T))
@@ -1058,7 +1058,7 @@ T ≤ s/τ — расписание охлаждения ограничено С
 различия между направлениями. Термодинамическая
 нижняя граница для `geometric_cooling_steps`. -/
 theorem thermal_blur {ι : Type*} [Fintype ι] [Nonempty ι]
-    (L : ι → ℝ) {T : ℝ} (hT : 0 < T) (i j : ι) :
+    (L : ι → ℝ) {T : ℝ} (_hT : 0 < T) (i j : ι) :
     Real.log (softDef (fun x => -L x / T) i)
       - Real.log (softDef (fun x => -L x / T) j)
       = (L j - L i) / T := by
@@ -1091,7 +1091,7 @@ T (свидетель: T = s/τ), дающая ОДНОВРЕМЕННО
 лежать в [s/τ, ε/log n] — ниже нельзя (нагрев стирает
 различимость), выше не нужно (ε-качество уже достигнуто). -/
 theorem temperature_corridor {ι : Type*} [Fintype ι] [Nonempty ι]
-    (L : ι → ℝ) (s τ ε : ℝ) (hs : 0 < s) (hτ : 0 < τ) (hε : 0 < ε)
+    (L : ι → ℝ) (s τ ε : ℝ) (hs : 0 < s) (hτ : 0 < τ) (_hε : 0 < ε)
     (hn : 2 ≤ Fintype.card ι)
     (hcorridor : s / τ ≤ ε / Real.log ((Fintype.card ι : ℕ):ℝ)) :
     ∃ T : ℝ, 0 < T
@@ -1137,7 +1137,7 @@ theorem temperature_corridor {ι : Type*} [Fintype ι] [Nonempty ι]
 вместимости: охлаждение раскрывает упаковочную ёмкость
 пространства представлений. -/
 theorem thermal_reveal {ι : Type*} [Fintype ι] [Nonempty ι]
-    (L : ι → ℝ) (s τ : ℝ) (hs : 0 < s) (hτ : 0 < τ)
+    (L : ι → ℝ) (s τ : ℝ) (_hs : 0 < s) (hτ : 0 < τ)
     (T : ℝ) (hT : 0 < T) (hTle : T ≤ s / τ) (i j : ι)
     (hgap : s ≤ |L j - L i|) :
     τ ≤ |Real.log (softDef (fun x => -L x / T) i)
@@ -1161,7 +1161,7 @@ Tₜ ≤ s/τ (т.е. t ≥ log(T₀τ/s)/log(1/ρ)), то на шаге t
 момент логарифмичен по T₀τ/s. -/
 theorem reveal_horizon {ι : Type*} [Fintype ι] [Nonempty ι]
     (L : ι → ℝ) (T₀ ρ s τ : ℝ) (hT₀ : 0 < T₀) (hρ0 : 0 < ρ)
-    (hρ1 : ρ < 1) (hs : 0 < s) (hτ : 0 < τ)
+    (_hρ1 : ρ < 1) (hs : 0 < s) (hτ : 0 < τ)
     (i j : ι) (hgap : s ≤ |L j - L i|)
     (t : ℕ) (hle : T₀ * ρ ^ (t : ℝ) ≤ s / τ) :
     τ ≤ |Real.log (softDef (fun x => -L x / (T₀ * ρ ^ (t : ℝ))) i)

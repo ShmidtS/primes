@@ -466,7 +466,7 @@ theorem heatbath_doeblin_floor_subsingleton (B : ι → α → ℝ)
     doeblinMinorized (heatbathKernel B K T i)
       (Real.exp (-(M / T)) / (Fintype.card α : ℝ)) :=
   heatbath_doeblin_floor B K T i M hM hT
-    (fun y z j hj => absurd (Subsingleton.elim j i) hj)
+    (fun _y _z j hj => absurd (Subsingleton.elim j i) hj)
 
 end WeightFloor
 
@@ -487,7 +487,7 @@ noncomputable def stationaryDensity (B : ι → α → ℝ)
 theorem stationaryDensity_norm_pos (B : ι → α → ℝ)
     (K : ι → ι → α → α → ℝ) (T : ℝ) :
     0 < ∑ z, boltzmannDensity B K T z :=
-  Finset.sum_pos (fun z _ => Real.exp_pos _) Finset.univ_nonempty
+  Finset.sum_pos (fun _z _ => Real.exp_pos _) Finset.univ_nonempty
 
 /-- Стационарная плотность строго положительна всюду. -/
 theorem stationaryDensity_pos (B : ι → α → ℝ)
@@ -1066,7 +1066,7 @@ theorem graph_coloring_zero_energy_iff_valid (edges : Finset (ι × ι))
       rw [he] at hab
       exact hnodiag b hab
     have h1 : coloringCoupling edges a b (y a) (y b) = 1 := by
-      unfold coloringCoupling; rw [if_pos ⟨hab, hcon⟩]
+      unfold coloringCoupling; rw [ite_eq_left ⟨hab, hcon⟩]
     have hinner1 : (1 : ℝ) ≤ ∑ j ∈ Finset.univ \ {a},
         coloringCoupling edges a j (y a) (y j) := by
       rw [← h1]
@@ -1093,7 +1093,7 @@ theorem graph_coloring_zero_energy_iff_valid (edges : Finset (ι × ι))
       unfold coloringCoupling
       by_cases hc : (i, j) ∈ edges ∧ y i = y j
       · exact (h (i, j) hc.1 hc.2).elim
-      · rw [if_neg hc]
+      · rw [ite_eq_right hc]
     rw [pairwiseEnergy, Finset.sum_const_zero, zero_add, hzero, mul_zero]
 
 /-- Посылка разделения, ДОКАЗАННАЯ для семейства раскрасок при любом
@@ -1136,14 +1136,14 @@ theorem graph_coloring_separation (givens : ι → Option α)
       (fun y' i => by unfold coloringField; split <;> norm_num)
       (fun y' i _hne => by
         rcases Classical.em (∃ b, givens i = some b ∧ y' i ≠ b) with hc | hc
-        · unfold coloringField; rw [if_pos hc]
+        · unfold coloringField; rw [ite_eq_left hc]
         · unfold coloringField at _hne ⊢
-          rw [if_neg hc] at _hne; exact absurd rfl _hne)
+          rw [ite_eq_right hc] at _hne; exact absurd rfl _hne)
       (fun y' hz i a hg => by
         by_contra hcon
         have h1 : coloringField givens i (y' i) = 1 := by
           unfold coloringField
-          rw [if_pos ⟨a, hg, hcon⟩]
+          rw [ite_eq_left ⟨a, hg, hcon⟩]
         rw [hz i] at h1
         norm_num at h1)
       hBlt
@@ -1160,9 +1160,9 @@ theorem graph_coloring_separation (givens : ι → Option α)
       rw [he] at hpe
       exact hnodiag p.2 hpe
     have hin1 : coloringCoupling edges p.1 p.2 (y p.1) (y p.2) = 1 := by
-      unfold coloringCoupling; rw [if_pos ⟨hpe, hconf⟩]
+      unfold coloringCoupling; rw [ite_eq_left ⟨hpe, hconf⟩]
     have hin2 : coloringCoupling edges p.2 p.1 (y p.2) (y p.1) = 1 := by
-      unfold coloringCoupling; rw [if_pos ⟨hsym p.1 p.2 hpe, hconf.symm⟩]
+      unfold coloringCoupling; rw [ite_eq_left ⟨hsym p.1 p.2 hpe, hconf.symm⟩]
     have hinner1 : (1 : ℝ) ≤ ∑ j ∈ Finset.univ \ {p.1},
         coloringCoupling edges p.1 j (y p.1) (y j) := by
       rw [← hin1]

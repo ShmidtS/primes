@@ -40,11 +40,11 @@ theorem sign_inner_nonneg (g : k → ℝ) :
     intro i _
     unfold sgn1
     rcases lt_trichotomy (g i) 0 with h | h | h
-    · rw [if_pos h, abs_of_neg h]
+    · rw [ite_eq_left h, abs_of_neg h]
       ring
-    · rw [if_neg (by linarith), if_pos h, h]
+    · rw [ite_eq_right (by linarith), ite_eq_left h, h]
       norm_num
-    · rw [if_neg (by linarith), if_neg (by linarith : ¬ g i = 0),
+    · rw [ite_eq_right (by linarith), ite_eq_right (by linarith : ¬ g i = 0),
         abs_of_pos h]
       ring
   · exact Finset.sum_nonneg (fun i _ => abs_nonneg (g i))
@@ -77,11 +77,11 @@ theorem sgn1_ternary (x : ℝ) :
     sgn1 x = -1 ∨ sgn1 x = 0 ∨ sgn1 x = 1 := by
   unfold sgn1
   rcases lt_trichotomy x 0 with h | h | h
-  · exact Or.inl (if_pos h)
+  · exact Or.inl (ite_eq_left h)
   · exact Or.inr (Or.inl (by
-      rw [if_neg (by linarith), if_pos h]))
+      rw [ite_eq_right (by linarith), ite_eq_left h]))
   · exact Or.inr (Or.inr (by
-      rw [if_neg (by linarith), if_neg (by linarith : ¬ x = 0)]))
+      rw [ite_eq_right (by linarith), ite_eq_right (by linarith : ¬ x = 0)]))
 
 /-- ИДЕМПОТЕНТНОСТЬ: повторная знаковая компрессия ничего
 не меняет (sign ∘ sign = sign; следует из тернарности и

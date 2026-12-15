@@ -466,8 +466,8 @@ theorem kstar_minimal (c : ℕ → ℝ) (lam b rho : ℝ) (hρ : 1 ≤ rho) (hmo
 относительный порог к первой строке почти не отсекает. Порог надо задавать
 через цену байта: θ = λ·b / ((1 − 1/ρ)·c 0). Нестрогое условие кода (вклад
 не меньше порога) даёт `kstar + 1` строку. -/
-theorem auto_rule_is_kstar (c : ℕ → ℝ) (lam b rho θ : ℝ) (hρ : 1 < rho) (hc0 : 0 ≤ c 0)
-    (hθ : 0 ≤ θ) (hmono : ∀ k, c (k+1) ≤ c k) (kstar : ℕ)
+theorem auto_rule_is_kstar (c : ℕ → ℝ) (lam b rho θ : ℝ) (hρ : 1 < rho) (_hc0 : 0 ≤ c 0)
+    (_hθ : 0 ≤ θ) (_hmono : ∀ k, c (k+1) ≤ c k) (kstar : ℕ)
     (hprice : lam * b = θ * (1 - 1 / rho) * c 0)
     (hstop : c kstar < θ * c 0) (hbefore : ∀ k < kstar, θ * c 0 < c k) :
     (1 - 1 / rho) * c kstar ≤ lam * b ∧ ∀ k < kstar, lam * b < (1 - 1 / rho) * c k := by

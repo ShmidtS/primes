@@ -73,11 +73,11 @@ HAGI_v2 с RMS-нормированным входом дают −0.035 nat п�
 theorem rowFisherScore_isotropic (X : Matrix (Fin B) (Fin n) ℝ) (e : Fin n → ℝ) (σ : ℝ) (hB : 0 < B)
     (hiso : ∀ i j, (∑ b, X b i * X b j) = if i = j then σ ^ 2 * B else 0) :
     rowFisherScore X e = σ ^ 2 * ∑ j, e j ^ 2 := by
-  have hunc : ∀ i j, i ≠ j → ∑ b, X b i * X b j = 0 := by intro i j h; rw [hiso i j, if_neg h]
+  have hunc : ∀ i j, i ≠ j → ∑ b, X b i * X b j = 0 := by intro i j h; rw [hiso i j, ite_eq_right h]
   have hB' : (B : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hB)
   rw [rowFisherScore_diag X e hunc]
   have hdiag : ∀ j, (∑ b, X b j ^ 2) = σ ^ 2 * B := by
-    intro j; have := hiso j j; rw [if_pos rfl] at this
+    intro j; have := hiso j j; rw [ite_eq_left rfl] at this
     calc (∑ b, X b j ^ 2) = ∑ b, X b j * X b j := by apply Finset.sum_congr rfl; intro b _; rw [sq]
       _ = σ ^ 2 * B := this
   rw [Finset.sum_congr rfl (fun j _ => by rw [hdiag j])]
@@ -94,7 +94,7 @@ open Matrix
 грамм `X` диагонален (некоррелированные каналы), `rowFisherScore (X D⁻¹) e = ‖e‖²` —
 Фишер-выигрыша между строками нет и поворот Адамара на `X D⁻¹` не смешивает каналы
 с разной энергией. -/
-theorem rowFisherScore_eq_rotate (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ) (hB : 0 < B)
+theorem rowFisherScore_eq_rotate (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ) (_hB : 0 < B)
     (d : Fin n → ℝ) (hd : ∀ j, 0 < d j) (hdeq : ∀ j, d j ^ 2 = (∑ b, X b j ^ 2) / (B : ℝ))
     (hunc : ∀ i j, i ≠ j → ∑ b, X b i * X b j = 0) :
     ∀ e : Fin n → ℝ, rowFisherScore (X * Matrix.diagonal (fun j => (d j)⁻¹)) e = ∑ j, e j ^ 2 := by
@@ -133,7 +133,7 @@ section PreLayerFisher
 /-- **Линейный слой `y = D x` (диагональный):** Fisher-балл, вычисленный на **выходах**
 `Y = X Dᵀ`, равен Fisher-баллу входов с весами `s_j²` — то есть искажает важность каналов. -/
 theorem rowFisherScore_output_scaled (B n : ℕ) (X : Matrix (Fin B) (Fin n) ℝ)
-    (s : Fin n → ℝ) (e : Fin n → ℝ) (hB : 0 < B) :
+    (s : Fin n → ℝ) (e : Fin n → ℝ) (_hB : 0 < B) :
     rowFisherScore (X * Matrix.diagonal s) e
       = rowFisherScore X (fun j => s j * e j) := by
   unfold rowFisherScore
@@ -169,7 +169,7 @@ section CauchySchwarzGauge
 и достигается при `d_j² = √(x_j/w_j)`. Чистый Фишер `d_j² = x_j/B` — частный случай
 `w_j ≡ const`; при выбросах в `W` он проигрывает (численно в 4–5× по `J`). -/
 
-theorem gauge_term {x w dd : ℝ} (hx : 0 ≤ x) (hw : 0 ≤ w) (hd : dd ≠ 0) :
+theorem gauge_term {x w dd : ℝ} (hx : 0 ≤ x) (_hw : 0 ≤ w) (hd : dd ≠ 0) :
     Real.sqrt x / dd * (Real.sqrt w * dd) = Real.sqrt (x * w) := by
   rw [show Real.sqrt x / dd * (Real.sqrt w * dd) =
     (Real.sqrt x * Real.sqrt w) * (dd / dd) by field_simp]

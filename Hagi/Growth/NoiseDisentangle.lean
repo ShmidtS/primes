@@ -87,7 +87,7 @@ theorem orthogonal_noise_averaging {N : ℕ} [NeZero N]
 /-- Если `0 ≤ κ < 1` и `Dseq (t+1) ≤ κ·Dseq t + σ²/N`, то
 `Dseq t ≤ κ^t·D₀ + (σ²/N)·(1 − κ^t)/(1 − κ)`. -/
 theorem disagreement_convergence_floor (κ σ : ℝ) (N : ℕ)
-    (hκ : 0 ≤ κ) (hκ1 : κ < 1) (hσ : 0 ≤ σ)
+    (hκ : 0 ≤ κ) (hκ1 : κ < 1) (_hσ : 0 ≤ σ)
     (Dseq : ℕ → ℝ) (hD0 : Dseq 0 ≤ D₀)
     (hstep : ∀ t, Dseq (t + 1) ≤ κ * Dseq t + σ ^ 2 / N) :
     ∀ t, Dseq t ≤ κ ^ t * D₀

@@ -244,7 +244,7 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
   have h_sum_eq : ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 =
                   ∑ k ∈ S, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 := by
     rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := fun k => k ∈ S)]
-    simp only [S, Set.mem_toFinset, Set.mem_setOf_eq]
+    simp only [S, Set.mem_toFinset, Set.mem_ofPred_eq]
     have h_zero_sum : ∑ k ∈ Finset.univ.filter (fun k =>
         Matrix.SVD.Rectangular.singularValues A k = 0),
         (Matrix.SVD.Rectangular.singularValues A k) ^ 2 = 0 := by
@@ -257,7 +257,7 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
     congr 1
     ext k
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
-               Set.mem_toFinset, Set.mem_setOf_eq]
+               Set.mem_toFinset, Set.mem_ofPred_eq]
 
   calc ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2
       = ∑ k ∈ S, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 := h_sum_eq

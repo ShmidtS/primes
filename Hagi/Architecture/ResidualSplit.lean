@@ -41,7 +41,7 @@ theorem rotated_factors_same_matrix
     hQ, Matrix.one_mul]
 
 /-- Матрица знаков по столбцам: диагональная с ±1. -/
-def signMatrix (s : Fin r → ℝ) (hs : ∀ i, s i = 1 ∨ s i = -1) :
+def signMatrix (s : Fin r → ℝ) (_hs : ∀ i, s i = 1 ∨ s i = -1) :
     Matrix (Fin r) (Fin r) ℝ := Matrix.diagonal s
 
 theorem signMatrix_orthogonal (s : Fin r → ℝ)
@@ -142,11 +142,11 @@ theorem residual_gate_two_sided (η E C P : ℝ) :
   constructor <;> intro h <;> linarith
 
 /-- Если невязка экспертов в объединённой модели равна нулю
-(`hdead`), то любое разбиение `Wshared + 0 + Rq' = W` влечёт
+(`_hdead`), то любое разбиение `Wshared + 0 + Rq' = W` влечёт
 `Wshared + Rq' = W`. -/
 theorem expert_residual_not_compressible
     (W Wshared Re Rq : Matrix (Fin d) (Fin d) ℝ)
-    (h : ResidualSplit W Wshared Re Rq) (hdead : Re = 0)
+    (_h : ResidualSplit W Wshared Re Rq) (_hdead : Re = 0)
     (Rq' : Matrix (Fin d) (Fin d) ℝ) :
     ResidualSplit W Wshared 0 Rq' →
       Wshared + Rq' = W := by

@@ -91,7 +91,7 @@ theorem no_ce_predicate_implies_full_descent (n : ℕ) (hn : 0 < n)
 (при `‖m_raw‖² = 0` берём `β = 1`), то
 `Φ' − Φ = (E' + λ‖m'‖²) − (E + λ‖m‖²) ≤ −ΔE/2 ≤ 0` при любом `‖m_raw‖` (любом
 скачке градиента) и любом `η`. -/
-theorem dual_trust_damp_l2 {n : ℕ} (E ΔE lam : ℝ) (hΔ0 : 0 ≤ ΔE) (hlam : 0 < lam)
+theorem dual_trust_damp_l2 {n : ℕ} (E ΔE lam : ℝ) (_hΔ0 : 0 ≤ ΔE) (hlam : 0 < lam)
     (m mraw : Fin n → ℝ) (β : ℝ)
     (hβ : β ^ 2 * ∑ i, mraw i ^ 2 ≤ ∑ i, m i ^ 2 + ΔE / (2 * lam)) :
     (E - ΔE + lam * ∑ i, (β * mraw i) ^ 2) - (E + lam * ∑ i, m i ^ 2) ≤ -ΔE / 2 := by
@@ -139,7 +139,7 @@ theorem dual_trust_beta_bound (S_m S_raw ΔE lam : ℝ) (hSm : 0 ≤ S_m) (hS : 
 `β = min(1, (‖m‖₁ + ΔE/2)/‖m_raw‖₁)` (при `‖m_raw‖₁ = 0` — `β = 1`), то
 `fullObjective s' + ΔE/2 ≤ fullObjective (s с энергией E' + ΔE)` — убывание минимум на `ΔE/2`, **без зажима шага**. -/
 theorem dual_trust_damp_l1 {n a e q r c k : ℕ} (s : CanonicalTrainState n a e q r c k)
-    (ΔE : ℝ) (hΔ0 : 0 ≤ ΔE)
+    (ΔE : ℝ) (_hΔ0 : 0 ≤ ΔE)
     (mraw : Fin n → ℝ) (β : ℝ) (hβ0 : 0 ≤ β)
     (hβ : β * ∑ i, |mraw i| ≤ ∑ i, |s.core.opt.m i| + ΔE / 2) :
     energy { s with core := { s.core with opt := { s.core.opt with m := fun i => β * mraw i } } }.core +

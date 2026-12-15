@@ -345,7 +345,7 @@ theorem one_sub_pow_le_exp (x : ℝ) (T : ℕ) (hx : 0 ≤ x) (hx1 : x ≤ 1) :
 `ε`: масштабирование времени grokking как обратного произведения. -/
 theorem grokking_threshold_time (eta lam r0 eps : ℝ)
     (heta : 0 < eta) (hlam : 0 < lam) (hr0 : 0 < r0)
-    (heps : 0 < eps) (hepsr : eps ≤ r0)
+    (heps : 0 < eps) (_hepsr : eps ≤ r0)
     (hprod : eta * lam ≤ 1)
     (r : ℕ → ℝ)
     (hrec : ∀ t, r (t + 1) = r t - eta * lam * r t)
@@ -408,7 +408,7 @@ theorem certified_descent_with_grokking_tail
     (heps : 0 < eps) (hepsr : eps ≤ r0) (hprod : eta * lam ≤ 1)
     (phi dec : ℕ → ℝ) (r : ℕ → ℝ)
     (hphi : ∀ t, phi t = phi 0 - ∑ j ∈ Finset.range t, dec j + r t)
-    (hdec : ∀ t, 0 ≤ dec t)
+    (_hdec : ∀ t, 0 ≤ dec t)
     (hrec : ∀ t, r (t + 1) = r t - eta * lam * r t)
     (hinit : r 0 = r0)
     (T : ℕ) (hT : Real.log (r0 / eps) / (eta * lam) ≤ T) :
@@ -449,7 +449,7 @@ Descent, семейство Corollary 3.1): при стандартной
 for Stochastic Multi-Gradient Descent, следствие 3.1). -/
 theorem growing_batch_stabilized (E : ℕ → ℝ)
     (rho eta L sigma2 b0 delta : ℝ)
-    (hrho : 0 < rho) (hrho1 : rho < 1) (hrho_eq : rho = 1 - eta * L)
+    (hrho : 0 < rho) (hrho1 : rho < 1) (_hrho_eq : rho = 1 - eta * L)
     (hs2 : 0 ≤ sigma2) (hb0 : 0 < b0) (hdelta : 1 ≤ delta)
     (hrd : 1 < rho * delta)
     (hrec : ∀ t, E (t + 1) ≤ rho * E t

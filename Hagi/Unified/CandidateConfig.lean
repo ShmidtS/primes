@@ -187,7 +187,7 @@ C = XXᵀ + λI гарантирует кривизну vᵀCv ≥ μ·‖v‖²
 (foofW_unique). Вместе с cfgEta/cfgBeta: НИ ОДИН числовой
 параметр HAGI не подбирается. -/
 theorem cfg_curvature (X : Matrix (Fin d) (Fin T) ℝ) (mu : ℝ)
-    (hmu : 0 < mu) (v : Fin d → ℝ) :
+    (_hmu : 0 < mu) (v : Fin d → ℝ) :
     dotProduct v ((Hagi.Learning.FOOF.regCov X (cfgLam mu)).mulVec v)
       ≥ mu * (∑ j, v j ^ 2) := by
   rw [Hagi.Learning.RegCovPD.regCov_quad]

@@ -85,7 +85,7 @@ theorem rowStep_inert_iterate (lam : ℝ) (T : ℕ) (w : ℝ) :
   | succ k ih => rw [Function.iterate_succ_apply', ih]; exact rowStep_inert lam w
 /-- Плотное затухание (`act = 1`, `u = 0`) за `T` шагов сжимает строку к нулю:
 `(1−λ)^T·w` — источник потери редких байтов. -/
-theorem rowStep_dense_decay (lam : ℝ) (hl : 0 ≤ lam) (hlam : lam < 1) (T : ℕ) (w : ℝ) :
+theorem rowStep_dense_decay (lam : ℝ) (_hl : 0 ≤ lam) (_hlam : lam < 1) (T : ℕ) (w : ℝ) :
     (rowStep lam 1 0)^[T] w = (1 - lam)^T * w := by
   induction T with
   | zero => simp
@@ -203,7 +203,7 @@ theorem lazy_momentum_bound (beta c : ℝ)
 noncomputable def touchStep (lr eps g v : ℝ) : ℝ := lr * g / (Real.sqrt v + eps)
 /-- Плотный декей второго момента (`v_d = β₂^d·v₀`) уменьшает знаменатель шага
 с ростом числа пропущенных шагов. -/
-theorem touch_den_dense_anti (eps v0 b2 : ℝ) (hε : 0 < eps) (hv : 0 ≤ v0)
+theorem touch_den_dense_anti (eps v0 b2 : ℝ) (_hε : 0 < eps) (hv : 0 ≤ v0)
     (hb0 : 0 ≤ b2) (hb1 : b2 ≤ 1) {d e : ℕ} (hde : d ≤ e) :
     Real.sqrt (b2^e * v0) + eps ≤ Real.sqrt (b2^d * v0) + eps := by
   have hle : b2^e ≤ b2^d := pow_le_pow_of_le_one hb0 hb1 hde
@@ -227,7 +227,7 @@ noncomputable def vh (b2 v0 : ℝ) (d t : ℕ) : ℝ := b2^d * v0 / (1 - b2^t)
 /-- Lazy decay (`v_d = v0`) dominates dense decay (`v_d = b2^d v0`) after
 bias correction whenever `b2^(t-d) <= 1`, i.e. always for `b2 <= 1`. -/
 theorem vh_lazy_ge_dense (b2 v0 : ℝ) (h : 0 ≤ v0) (hb0 : 0 ≤ b2) (hb1 : b2 ≤ 1)
-    (d t : ℕ) (hd : d ≤ t) (hden : 0 < 1 - b2^t) :
+    (d t : ℕ) (_hd : d ≤ t) (hden : 0 < 1 - b2^t) :
     b2^d * v0 / (1 - b2^t) ≤ v0 / (1 - b2^t) := by
   apply div_le_div_of_nonneg_right _ hden.le
   rw [mul_comm]

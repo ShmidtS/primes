@@ -42,9 +42,9 @@ theorem self_development_find (G : A → ℝ) (safe : A → Prop)
 
 /-- Сумма стоимостей измерения всех кандидатов равна
 `card · cMeas`. -/
-theorem search_cost_bound (cMeas : ℝ) (hc : 0 ≤ cMeas) (safe : A → Prop)
+theorem search_cost_bound (cMeas : ℝ) (_hc : 0 ≤ cMeas) (safe : A → Prop)
     [DecidablePred safe] :
-    (∑ a ∈ safeCandidates safe, cMeas) = ((safeCandidates safe).card : ℝ) * cMeas := by
+    (∑ _a ∈ safeCandidates safe, cMeas) = ((safeCandidates safe).card : ℝ) * cMeas := by
   simp [Finset.sum_const]
 
 end Hagi.Growth

@@ -236,8 +236,8 @@ theorem gibbs_neg_log_share_tendsto {V : Type*} [Fintype V]
 энергии при охлаждении. -/
 theorem gibbs_excess_energy_bound {V : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] (E : V → ℝ) (T : ℝ)
-    (hT : 0 < T) (vstar : V) (Δ : ℝ)
-    (hmin : ∀ v, E vstar ≤ E v)
+    (_hT : 0 < T) (vstar : V) (Δ : ℝ)
+    (_hmin : ∀ v, E vstar ≤ E v)
     (hΔ : ∀ v, E v - E vstar ≤ Δ) :
     ∑ v, (E v - E vstar) * Real.exp (-(E v)/T)
       ≤ Δ * (∑ v, Real.exp (-(E v)/T)
@@ -432,7 +432,7 @@ open Filter in
 TV(p_{T_n}, δ_{v*}) → 0 — метрическое замыкание Гиббс-
 вертикали (охлаждение сходится в TV). -/
 theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
-    [Nonempty V] (E : V → ℝ) (T : ℝ) (hT : 0 < T) (vstar : V) :
+    [Nonempty V] (E : V → ℝ) (T : ℝ) (_hT : 0 < T) (vstar : V) :
     (1/2) * ∑ v, |Real.exp (-(E v)/T) / (∑ v, Real.exp (-(E v)/T))
         - if v = vstar then (1:ℝ) else 0|
       = 1 - Real.exp (-(E vstar)/T)
@@ -461,7 +461,7 @@ theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
     have hstar : |Real.exp (-(E vstar)/T) / Z
         - if vstar = vstar then (1:ℝ) else 0|
         = |Real.exp (-(E vstar)/T) / Z - 1| := by
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
     rw [hstar]
     have hcong : ∑ v ∈ Finset.univ.erase vstar,
         |Real.exp (-(E v)/T) / Z - if v = vstar then (1:ℝ) else 0|
@@ -471,7 +471,7 @@ theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
         (g := fun v => Real.exp (-(E v)/T) / Z) rfl ?_
       intro v hv
       have hvne : v ≠ vstar := (Finset.mem_erase.mp hv).1
-      rw [if_neg hvne, sub_zero]
+      rw [ite_eq_right hvne, sub_zero]
       exact abs_of_nonneg (div_nonneg
         (le_of_lt (exp_pos _)) (le_of_lt hZpos))
     rw [hcong]
@@ -1217,7 +1217,7 @@ open Finset in
 третий закон в обеих сторонах. -/
 theorem gibbs_entropy_nonneg {V : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] (E : V → ℝ) (T : ℝ)
-    (hT : 0 < T) :
+    (_hT : 0 < T) :
     (0:ℝ) ≤ ∑ v, (Real.exp (-(E v)/T)
         / ∑ v, Real.exp (-(E v)/T))
       * (-Real.log (Real.exp (-(E v)/T)

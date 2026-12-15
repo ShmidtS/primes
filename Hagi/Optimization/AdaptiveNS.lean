@@ -24,8 +24,8 @@ import Mathlib.Tactic
 namespace Hagi.Optimization.AdaptiveNS
 
 /-- **Геометрическое убывание остатка** при сжатии `e(s+1) ≤ q·e(s)`, `0 ≤ q < 1`. -/
-theorem ns_residual_decay (e : ℕ → ℝ) (q : ℝ) (hq0 : 0 ≤ q) (hq1 : q < 1)
-    (hcontr : ∀ s, e (s + 1) ≤ q * e s) (hnn : ∀ s, 0 ≤ e s) (s : ℕ) :
+theorem ns_residual_decay (e : ℕ → ℝ) (q : ℝ) (hq0 : 0 ≤ q) (_hq1 : q < 1)
+    (hcontr : ∀ s, e (s + 1) ≤ q * e s) (_hnn : ∀ s, 0 ≤ e s) (s : ℕ) :
     e s ≤ q ^ s * e 0 := by
   induction s with
   | zero => simp
@@ -51,8 +51,8 @@ theorem ns_contraction_wellFounded (e : ℕ → ℝ) (q : ℝ) (hq0 : 0 ≤ q) (
 /-- **Бюджет по логарифму**: если `q^s·e₀ ≤ ε`, то `e(s) ≤ ε`; для точного равенства
 `e(s) = q^s·e₀` любой допустимый `s` удовлетворяет `q^s ≤ ε/e₀`, т.е. `s ≥ ln(ε/e₀)/ln q` (логарифмическая нижняя
 граница на бюджет итераций; при `q → 1⁻` бюджет растёт как `1/(1−q)`). -/
-theorem ns_budget_minimal (e : ℕ → ℝ) (q : ℝ) (hq0 : 0 < q) (hq1 : q < 1)
-    (e₀ eps : ℝ) (he₀ : 0 < e₀) (heps : 0 < eps) (heps₀ : eps < e₀)
+theorem ns_budget_minimal (e : ℕ → ℝ) (q : ℝ) (_hq0 : 0 < q) (_hq1 : q < 1)
+    (e₀ eps : ℝ) (he₀ : 0 < e₀) (_heps : 0 < eps) (_heps₀ : eps < e₀)
     (hexact : ∀ s, e s = q ^ s * e₀) (s : ℕ) (hs : e s ≤ eps) :
     q ^ s ≤ eps / e₀ := by
   rw [hexact s, ← le_div_iff₀ he₀] at hs

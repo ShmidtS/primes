@@ -60,10 +60,10 @@ noncomputable def signStep (a x : k → ℝ) : k → ℝ :=
 theorem sgn1_ne_zero {y : ℝ} (hy : y ≠ 0) : sgn1 y ≠ 0 := by
   unfold sgn1
   rcases lt_trichotomy y 0 with h | h | h
-  · rw [if_pos h]
+  · rw [ite_eq_left h]
     norm_num
   · exact absurd h hy
-  · rw [if_neg (by linarith), if_neg (by linarith : ¬ y = 0)]
+  · rw [ite_eq_right (by linarith), ite_eq_right (by linarith : ¬ y = 0)]
     norm_num
 
 /-- Норма знакового направления строго положительна при

@@ -210,9 +210,9 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_real (A : Matrix n n �
   intro ⟨i, hi⟩ ⟨j, hj⟩
   unfold nonzeroSingularIndices_real at hi hj
   have hi' : (if h : realSingularValues A i ≠ 0 then leftSingularVectorEuclidean_real A i h else 0)
-            = leftSingularVectorEuclidean_real A i hi := dif_pos hi
+            = leftSingularVectorEuclidean_real A i hi := dite_eq_left hi
   have hj' : (if h : realSingularValues A j ≠ 0 then leftSingularVectorEuclidean_real A j h else 0)
-            = leftSingularVectorEuclidean_real A j hj := dif_pos hj
+            = leftSingularVectorEuclidean_real A j hj := dite_eq_left hj
   unfold leftSingularVectorExtended_real
   rw [Set.domRestrict_apply, Set.domRestrict_apply]
   rw [hi', hj']
@@ -289,7 +289,7 @@ theorem constructedU_real_column_eq (A : Matrix n n ℝ) (j : n) (hj : realSingu
   simp only [constructedU_real, onbToMatrix_real]
   have hj_mem : j ∈ nonzeroSingularIndices_real A := hj
   have h_spec := extendedONB_real_spec A j hj_mem
-  have h_expand : leftSingularVectorExtended_real A j = leftSingularVectorEuclidean_real A j hj := dif_pos hj
+  have h_expand : leftSingularVectorExtended_real A j = leftSingularVectorEuclidean_real A j hj := dite_eq_left hj
   rw [h_spec, h_expand]
   simp only [leftSingularVectorEuclidean_real]
   rfl

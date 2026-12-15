@@ -26,7 +26,7 @@ open Real Finset
 и diversity ограничена D̄, то достижение уровня C* требует
 γ ≥ α·C* / D̄. -/
 theorem gamma_min_for_target (C G D : ℕ → ℝ) (α γ Dbar Cstar : ℝ)
-    (hα : 0 < α) (hγ : 0 < γ) (hC : 0 < Cstar)
+    (hα : 0 < α) (hγ : 0 < γ) (_hC : 0 < Cstar)
     (h_gain_exact : ∀ t, G t ≤ γ * D t)
     (h_D_bound : ∀ t, D t ≤ Dbar)
     (h_gate : ∀ t, α * C t ≤ G t)
@@ -47,11 +47,11 @@ theorem gamma_min_for_target (C G D : ℕ → ℝ) (α γ Dbar Cstar : ℝ)
 никогда не достигает цели C*: любой t даёт C t < C* — честный
 взлёт требует γ-бюджета γ ≥ α·C*/D̄. -/
 theorem gamma_deficit_no_takeoff (C G D : ℕ → ℝ) (α γ Dbar Cstar : ℝ)
-    (hα : 0 < α) (hγ : 0 < γ) (hC : 0 < Cstar)
+    (hα : 0 < α) (hγ : 0 < γ) (_hC : 0 < Cstar)
     (h_gain_exact : ∀ t, G t ≤ γ * D t)
     (h_D_bound : ∀ t, D t ≤ Dbar)
     (h_gate : ∀ t, α * C t ≤ G t)
-    (hdef : γ * Dbar < α * Cstar)
+    (_hdef : γ * Dbar < α * Cstar)
     (T : ℕ) : ∃ t, T ≤ t ∧ C t ≤ γ * Dbar / α := by
   refine ⟨T, le_refl T, ?_⟩
   exact bounded_frontier_no_sustained_growth C G D α γ Dbar

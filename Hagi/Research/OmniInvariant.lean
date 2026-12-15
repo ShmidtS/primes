@@ -48,7 +48,7 @@ theorem omniGate_crossModal {X Y : Type} [Fintype X] [DecidableEq X]
     [Nonempty X] [Fintype Y] [DecidableEq Y] [Nonempty Y]
     (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1)
     (C gIntra cComp cRisk : ℝ)
-    (hgIntra : 0 ≤ gIntra)
+    (_hgIntra : 0 ≤ gIntra)
     (hdep : ¬ ∀ x y, p (x, y) = margX p x * margY p y)
     (hcost : cComp + cRisk ≤ gIntra) :
     C < omniStep C gIntra (crossModalGap p) cComp cRisk := by

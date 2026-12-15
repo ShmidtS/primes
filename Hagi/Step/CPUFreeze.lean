@@ -22,7 +22,7 @@ namespace Hagi.Step.CPUFreeze
 variable {k : Type*} [Fintype k] [DecidableEq k]
 
 /-- Безопасный шаг: CPU-блок обнулён, остальное сохранено. -/
-def safeStep (dCPU : ℝ) (drest : k → ℝ) : ℝ × (k → ℝ) :=
+def safeStep (_dCPU : ℝ) (drest : k → ℝ) : ℝ × (k → ℝ) :=
   (0, drest)
 
 /-- C1: процессор заморожен — CPU-компонента шага нулевая

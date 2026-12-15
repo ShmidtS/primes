@@ -53,7 +53,7 @@ theorem honest_step_cert (a : k → ℝ) (s : ModelS k) (eta cost : ℝ)
     (h0 : 0 < eta) (h2 : eta < 2) (hc : cost ≤ s.budget)
     (hpos : 0 < lossS a s) :
     ∃ drop : ℝ, 0 < drop ∧
-      ∃ c : StepCertT a s eta cost drop, True := by
+      ∃ _c : StepCertT a s eta cost drop, True := by
   have hq := quad_eta_descent a s.w eta h0 h2 hpos
   have hlt : lossS a (trainStepS a s eta cost) < lossS a s := by
     unfold lossS trainStepS

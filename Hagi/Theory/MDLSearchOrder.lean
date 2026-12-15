@@ -106,7 +106,7 @@ theorem macro_levin_amortize (L k L_c L_m r : ℕ) (hk : L_m + k * r ≤ k * L_c
 
 /-- **Условие окупаемости макроса**: амортизация выгодна (`ΔL > 0`) при
 `k ≥ ⌈(L_m + 1)/(L_c − r)⌉`, в частности при `k ≥ L_m + 1`, если `L_c − r ≥ 1`. -/
-theorem macro_levin_break_even (k L_c L_m r : ℕ) (hr : r ≤ L_c) (hk : L_m + 1 ≤ k)
+theorem macro_levin_break_even (k L_c L_m r : ℕ) (_hr : r ≤ L_c) (hk : L_m + 1 ≤ k)
     (hgap : 1 ≤ L_c - r) : 0 < k * L_c - L_m - k * r := by
   have h1 : k * (L_c - r) = k * L_c - k * r := Nat.mul_sub k L_c r
   have h2 : k * (L_c - r) ≥ k := by

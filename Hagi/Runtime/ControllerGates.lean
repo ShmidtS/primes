@@ -182,7 +182,7 @@ theorem trust_region_nearest (x y : E) {R : ℝ} (hR : 0 < R)
 `∑ _l < L, ((√(2L))⁻¹)² * v = v / 2`, независимо от
 глубины пути `L`. -/
 theorem dynamic_branch_variance (L : ℕ) (v : ℝ)
-    (hL : 0 < L) (hv : 0 ≤ v) :
+    (hL : 0 < L) (_hv : 0 ≤ v) :
     (∑ _l ∈ Finset.range L, ((Real.sqrt (2 * (L : ℝ))) ⁻¹) ^ 2 * v) = v / 2 := by
   have hpos : 0 < 2 * (L : ℝ) := by positivity
   have hsq : ((Real.sqrt (2 * (L : ℝ))) ⁻¹) ^ 2 = (2 * (L : ℝ)) ⁻¹ := by

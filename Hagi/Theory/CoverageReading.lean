@@ -56,7 +56,7 @@ theorem covStarts_covers (n k : ℕ) (hk : 0 < k) :
   intro i hi
   have hk1 : 1 ≤ k := hk
   by_cases hnk : n ≤ k
-  · exact ⟨0, by rw [covStarts, if_pos hnk]; simp, Nat.zero_le i, by omega⟩
+  · exact ⟨0, by rw [covStarts, ite_eq_left hnk]; simp, Nat.zero_le i, by omega⟩
   · by_cases hlast : i < n - k
     · -- байт решётки: окно j*k, j = i/k (j ≤ (n-k)/k)
       have hmem : i / k * k ∈ (List.range ((n - k) / k + 1)).map (fun j => j * k) := by
@@ -65,10 +65,10 @@ theorem covStarts_covers (n k : ℕ) (hk : 0 < k) :
           Nat.div_le_div_right (by omega : i ≤ n - k)
         omega
       refine ⟨i / k * k, ?_, Nat.div_mul_le_self i k, ?_⟩
-      · rw [covStarts, if_neg hnk]
+      · rw [covStarts, ite_eq_right hnk]
         by_cases hd : k ∣ n - k
-        · rw [if_pos hd]; simpa only [List.mem_append] using Or.inl hmem
-        · rw [if_neg hd]; simpa only [List.mem_append] using Or.inl hmem
+        · rw [ite_eq_left hd]; simpa only [List.mem_append] using Or.inl hmem
+        · rw [ite_eq_right hd]; simpa only [List.mem_append] using Or.inl hmem
       · have hdmod := Nat.div_add_mod i k
         have hltmod := Nat.mod_lt i hk
         rw [Nat.mul_comm] at hdmod
@@ -76,23 +76,23 @@ theorem covStarts_covers (n k : ℕ) (hk : 0 < k) :
         omega
     · -- хвостовой байт: суффикс-окно [n-k, n)
       refine ⟨n - k, ?_, by omega, by omega⟩
-      rw [covStarts, if_neg hnk]
+      rw [covStarts, ite_eq_right hnk]
       by_cases hd : k ∣ n - k
-      · rw [if_pos hd]
+      · rw [ite_eq_left hd]
         have hq : (n - k) / k * k = n - k := by
           rw [Nat.mul_comm]; exact Nat.mul_div_cancel' hd
         simpa only [List.mem_append] using Or.inl
           (List.mem_map.mpr ⟨(n - k) / k, List.mem_range.mpr (Nat.lt_succ_self _), hq⟩)
-      · rw [if_neg hd]
+      · rw [ite_eq_right hd]
         simpa only [List.mem_append] using Or.inr (by simp)
 
 private theorem covStarts_tail_pos (n k : ℕ) (hk : 0 < k) :
     ∀ x ∈ (covStarts n k).drop 1, 0 < x := by
   by_cases hnk : n ≤ k
-  · rw [covStarts, if_pos hnk]; simp
+  · rw [covStarts, ite_eq_left hnk]; simp
   · have hnk' : ¬(n ≤ k) := hnk
     intro x hx
-    rw [covStarts, if_neg hnk', List.drop_append] at hx
+    rw [covStarts, ite_eq_right hnk', List.drop_append] at hx
     have hz : 1 - ((List.range ((n - k) / k + 1)).map (fun j => j * k)).length
         = 0 := by simp
     rw [hz, List.drop_zero, List.mem_append] at hx
@@ -185,7 +185,7 @@ theorem covStartsStep_covers (n w s : ℕ) (hs : 0 < s) (hsw : s ≤ w) :
     ∀ i < n, ∃ t ∈ covStartsStep n w s, t ≤ i ∧ i < t + w := by
   intro i hi
   by_cases hnw : n ≤ w
-  · exact ⟨0, by rw [covStartsStep, if_pos hnw]; simp, Nat.zero_le i, by omega⟩
+  · exact ⟨0, by rw [covStartsStep, ite_eq_left hnw]; simp, Nat.zero_le i, by omega⟩
   · by_cases hlast : i < n - w
     · -- байт решётки: окно j*s, j = i/s (j ≤ (n-w)/s)
       have hmem : i / s * s ∈ (List.range ((n - w) / s + 1)).map (fun j => j * s) := by
@@ -193,10 +193,10 @@ theorem covStartsStep_covers (n w s : ℕ) (hs : 0 < s) (hsw : s ≤ w) :
         have hle : i / s ≤ (n - w) / s := Nat.div_le_div_right (by omega)
         omega
       refine ⟨i / s * s, ?_, Nat.div_mul_le_self i s, ?_⟩
-      · rw [covStartsStep, if_neg hnw]
+      · rw [covStartsStep, ite_eq_right hnw]
         by_cases hd : s ∣ n - w
-        · rw [if_pos hd]; simpa only [List.mem_append] using Or.inl hmem
-        · rw [if_neg hd]; simpa only [List.mem_append] using Or.inl hmem
+        · rw [ite_eq_left hd]; simpa only [List.mem_append] using Or.inl hmem
+        · rw [ite_eq_right hd]; simpa only [List.mem_append] using Or.inl hmem
       · have hdm := Nat.div_add_mod i s
         have hltm := Nat.mod_lt i hs
         rw [Nat.mul_comm] at hdm
@@ -204,14 +204,14 @@ theorem covStartsStep_covers (n w s : ℕ) (hs : 0 < s) (hsw : s ≤ w) :
         omega
     · -- хвостовой байт: суффикс-окно [n-w, n-w+w)
       refine ⟨n - w, ?_, by omega, by omega⟩
-      rw [covStartsStep, if_neg hnw]
+      rw [covStartsStep, ite_eq_right hnw]
       by_cases hd : s ∣ n - w
-      · rw [if_pos hd]
+      · rw [ite_eq_left hd]
         have hq : (n - w) / s * s = n - w := by
           rw [Nat.mul_comm]; exact Nat.mul_div_cancel' hd
         simpa only [List.mem_append] using Or.inl
           (List.mem_map.mpr ⟨(n - w) / s, List.mem_range.mpr (Nat.lt_succ_self _), hq⟩)
-      · rw [if_neg hd]
+      · rw [ite_eq_right hd]
         simpa only [List.mem_append] using Or.inr (by simp)
 
 /-- **Adaptive span, бюджет**: при n > w стартов не больше
@@ -219,7 +219,7 @@ theorem covStartsStep_covers (n w s : ℕ) (hs : 0 < s) (hsw : s ≤ w) :
 в max_span без всякого усечения. -/
 theorem covStartsStep_len_le (n w s : ℕ) (_hs : 0 < s) (hw : w < n) :
     (covStartsStep n w s).length ≤ (n - w) / s + 2 := by
-  rw [covStartsStep, if_neg (by omega : ¬ n ≤ w), List.length_append,
+  rw [covStartsStep, ite_eq_right (by omega : ¬ n ≤ w), List.length_append,
     List.length_map, List.length_range]
   by_cases hd : s ∣ n - w <;> simp [hd]
 
@@ -238,7 +238,7 @@ theorem covStartsStep_adaptive_covers (n w s m : ℕ) (hs : 0 < s)
   by_cases hw : w < n
   · exact Nat.le_trans (covStartsStep_len_le n w s hs hw) hbudget
   · have h1 : (covStartsStep n w s).length = 1 := by
-      rw [covStartsStep, if_pos (by omega : n ≤ w)]; simp
+      rw [covStartsStep, ite_eq_left (by omega : n ≤ w)]; simp
     have h2 : n - w = 0 := by omega
     rw [h2] at hbudget
     have : 2 ≤ m := by simpa using hbudget
@@ -311,7 +311,7 @@ theorem hier_covers_any_n (n B w s : ℕ) (hB : 0 < B) (hs : 0 < s) (hsw : s ≤
 Точный выбор: s = w, B = w·(m−1) ⇒ (B−w)/s + 2 = m окон на блок
 при любом n (w = m = 64: B = 4032, ровно 63–64 окна на блок,
 bench-witness). -/
-theorem hier_peak_window_budget (n B w s m : ℕ) (hs : 0 < s) (hsw : s ≤ w)
+theorem hier_peak_window_budget (n B w s m : ℕ) (hs : 0 < s) (_hsw : s ≤ w)
     (hwB : w ≤ B) (hbudget : (B - w) / s + 2 ≤ m) :
     ∀ j ∈ List.range ((n + B - 1) / B),
       ((covStartsStep (hierBlockLen n B j) w s).map (fun t => j * B + t)).length ≤ m := by
@@ -320,7 +320,7 @@ theorem hier_peak_window_budget (n B w s m : ℕ) (hs : 0 < s) (hsw : s ≤ w)
   by_cases hw : hierBlockLen n B j ≤ w
   · have hlen1 : ((covStartsStep (hierBlockLen n B j) w s).map (fun t => j * B + t)).length = 1 := by
       simp only [List.length_map]
-      rw [covStartsStep, if_pos hw]
+      rw [covStartsStep, ite_eq_left hw]
       simp
     have h4 : 0 ≤ (B - w) / s := Nat.zero_le _
     have h2 : 2 ≤ (B - w) / s + 2 := by omega
@@ -352,13 +352,13 @@ B* нет, выбор certified (любое B, кратное w, в допуст
 theorem covStartsStep_len_tiling (l w : ℕ) (hw : 0 < w) (hl : 0 < l) :
     (covStartsStep l w w).length = (l + w - 1) / w := by
   by_cases hle : l ≤ w
-  · rw [covStartsStep, if_pos hle]
+  · rw [covStartsStep, ite_eq_left hle]
     simp only [List.length_singleton]
     exact (Nat.div_eq_of_lt_le (k := 1) (by omega) (by omega)).symm
   · have hw' : w < l := by omega
-    rw [covStartsStep, if_neg (by omega : ¬ l ≤ w)]
+    rw [covStartsStep, ite_eq_right (by omega : ¬ l ≤ w)]
     by_cases hd : w ∣ l - w
-    · rw [if_pos hd]
+    · rw [ite_eq_left hd]
       simp only [List.length_append, List.length_map, List.length_range, List.length_nil,
         Nat.add_zero]
       have hq : w * ((l - w) / w) = l - w := Nat.mul_div_cancel' hd
@@ -368,7 +368,7 @@ theorem covStartsStep_len_tiling (l w : ℕ) (hw : 0 < w) (hl : 0 < l) :
         Nat.div_eq_of_lt_le (k := (l - w) / w + 1)
           (by rw [e1, hq]; omega) (by rw [e2, hq]; omega)
       omega
-    · rw [if_neg hd]
+    · rw [ite_eq_right hd]
       simp only [List.length_append, List.length_map, List.length_range, List.length_singleton]
       have hdvd : (l - w) % w ≠ 0 := fun h0 => hd (Nat.dvd_iff_mod_eq_zero.mpr h0)
       have hdm : w * ((l - w) / w) + (l - w) % w = l - w := Nat.div_add_mod _ _
@@ -435,7 +435,7 @@ theorem hier_blocks_sum_tiling (B w c k : ℕ) (hw : 0 < w) (hB : B = w * c) :
 /-- Общий upper bound TOTAL: суммарное число окон иерархии не
 превосходит ⌈n/B⌉·((B−w)/s + 2) — per-block бюджет
 умноженный на число блоков (peak-оценка, честная по total). -/
-theorem hier_total_formula (n B w s : ℕ) (hB : 0 < B) (hs : 0 < s) (hsw : s ≤ w) (hwB : w ≤ B) :
+theorem hier_total_formula (n B w s : ℕ) (_hB : 0 < B) (hs : 0 < s) (_hsw : s ≤ w) (hwB : w ≤ B) :
     (hierStarts n B w s).length ≤ ((n + B - 1) / B) * ((B - w) / s + 2) := by
   unfold hierStarts hierBlockLen
   rw [List.length_flatten, List.map_map]
@@ -445,7 +445,7 @@ theorem hier_total_formula (n B w s : ℕ) (hB : 0 < B) (hs : 0 < s) (hsw : s �
     intro j _
     rw [List.length_map]
     by_cases hw : min B (n - j * B) ≤ w
-    · rw [covStartsStep, if_pos hw]; simp
+    · rw [covStartsStep, ite_eq_left hw]; simp
     · have hmB : min B (n - j * B) ≤ B := Nat.min_le_left _ _
       have hlen := covStartsStep_len_le (min B (n - j * B)) w s hs (by omega)
       have hmono := Nat.div_le_div_right (c := s) (by omega : min B (n - j * B) - w ≤ B - w)
@@ -491,7 +491,7 @@ theorem hier_total_min (n B w : ℕ) (hw : 0 < w) (hB : 0 < B) (hdiv : w ∣ B) 
 каждый байт i < n окном [t, t+w), имеет длину не меньше n/w —
 k окон покрывают не более k·w байтов (инъекция i ↦ (t, i − t) в
 пары «окно × сдвиг»; Ico-интервалы длины w). -/
-theorem hier_total_floor (L : List ℕ) (w n : ℕ) (hw : 0 < w)
+theorem hier_total_floor (L : List ℕ) (w n : ℕ) (_hw : 0 < w)
     (hcover : ∀ i < n, ∃ t ∈ L, t ≤ i ∧ i < t + w) :
     n ≤ L.length * w := by
   classical

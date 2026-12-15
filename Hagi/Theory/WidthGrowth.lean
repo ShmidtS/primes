@@ -73,7 +73,7 @@ theorem rmsMs_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (x : Fin d0 →
       have he : (⟨i % d1, Nat.mod_lt i (by omega)⟩ : Fin d1) = ⟨i, hi0⟩ := by
         apply Fin.ext
         exact Nat.mod_eq_of_lt hi0
-      rw [he, hy ⟨i, hi0⟩, dif_neg hni]
+      rw [he, hy ⟨i, hi0⟩, dite_eq_right hni]
       ring
     rw [hsub]
     refine Finset.sum_congr rfl fun i hi => ?_
@@ -85,7 +85,7 @@ theorem rmsMs_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (x : Fin d0 →
         = ⟨i, Finset.mem_range.mp hi⟩ := by
       apply Fin.ext
       exact Nat.mod_eq_of_lt (Finset.mem_range.mp hi)
-    rw [he1, he2, hy ⟨i, hi0⟩, dif_pos (Finset.mem_range.mp hi)]
+    rw [he1, he2, hy ⟨i, hi0⟩, dite_eq_left (Finset.mem_range.mp hi)]
   unfold rmsMs
   rw [hsum]
   field_simp
@@ -111,7 +111,7 @@ theorem rmsnorm_scale_inv (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (ε : �
   have hyi : y (Fin.castLE hdd i) = x i := by
     have hlt : ((Fin.castLE hdd i : Fin d1) : ℕ) < d0 := by
       simp [Fin.castLE]
-    rw [hy (Fin.castLE hdd i), dif_pos hlt]
+    rw [hy (Fin.castLE hdd i), dite_eq_left hlt]
     apply congrArg
     apply Fin.ext
     simp [Fin.castLE]
@@ -149,7 +149,7 @@ theorem sum_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (f : Fin d0 → �
     have he : (⟨i % d1, Nat.mod_lt i h1⟩ : Fin d1) = ⟨i, hi1⟩ := by
       apply Fin.ext
       exact Nat.mod_eq_of_lt hi1
-    rw [he, padTo, dif_pos hi0]
+    rw [he, padTo, dite_eq_left hi0]
     show f (⟨i, hi0⟩ : Fin d0) = f ⟨i % d0, Nat.mod_lt i hd0⟩
     exact congrArg f (Fin.ext (Nat.mod_eq_of_lt hi0).symm)
   · intro i hi1 hi
@@ -158,7 +158,7 @@ theorem sum_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (f : Fin d0 → �
       apply Fin.ext
       exact Nat.mod_eq_of_lt hin
     rw [he]
-    simp only [padTo, dif_neg (fun h => hi (Finset.mem_range.mpr h))]
+    simp only [padTo, dite_eq_right (fun h => hi (Finset.mem_range.mpr h))]
 
 /-- Сумма по дополненному (позади масштаб «c») вектору = «c» · старая сумма. -/
 theorem sum_pad_scale (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (c : ℝ) (f : Fin d0 → ℝ)
@@ -176,8 +176,8 @@ theorem eq_padTo {d0 d1 : ℕ} (hdd : d0 ≤ d1) (f : Fin d0 → ℝ) (f1 : Fin 
   · have hc : (Fin.castLE hdd ⟨(i : ℕ), h⟩ : Fin d1) = i := rfl
     calc f1 i = f1 (Fin.castLE hdd ⟨(i : ℕ), h⟩) := by rw [hc]
       _ = f ⟨(i : ℕ), h⟩ := hold ⟨(i : ℕ), h⟩
-      _ = padTo d1 f i := by simp only [padTo, dif_pos h]
-  · rw [padTo, dif_neg h, hnew i (by omega)]
+      _ = padTo d1 f i := by simp only [padTo, dite_eq_left h]
+  · rw [padTo, dite_eq_right h, hnew i (by omega)]
 
 /-- Матрица «вход → выход», дополненная по входу: старые строки × «c»,
 новые строки — нули. -/
@@ -194,11 +194,11 @@ theorem mulvec_rowPad {d0 d1 : ℕ} (hd0 : 0 < d0) (hdd : d0 ≤ d1) (c : ℝ)
   refine sum_pad_scale d0 d1 hd0 hdd c _ _ ?_
   apply eq_padTo hdd
   · intro j
-    simp only [rowPad, hx, padTo, Fin.coe_castLE, dif_pos j.isLt]
+    simp only [rowPad, hx, padTo, Fin.val_castLE, dite_eq_left j.isLt]
     ring
   · intro j hj
     simp only [rowPad]
-    rw [dif_neg (by omega)]
+    rw [dite_eq_right (by omega)]
     ring
 
 /-- Матрица «вход → выход», дополненная по обеим осям: старый блок × «c»,
@@ -216,23 +216,23 @@ theorem mulvec_matPadS {d0 n0 d1 n1 : ℕ} (hd0 : 0 < d0) (hdd : d0 ≤ d1) (c :
   · have hm : ∀ j : Fin d1, matPadS d1 n1 c W j t = rowPad d1 c (fun j _ => W j ⟨t, h⟩) j t := by
       intro j
       by_cases hj : (j : ℕ) < d0
-      · simp only [matPadS, rowPad, dif_pos hj, dif_pos h]
-      · simp only [matPadS, rowPad, dif_neg hj]
+      · simp only [matPadS, rowPad, dite_eq_left hj, dite_eq_left h]
+      · simp only [matPadS, rowPad, dite_eq_right hj]
     simp only [hm]
     have hd : (if h' : (t : ℕ) < n0 then c * ∑ j : Fin d0, W j ⟨t, h'⟩ * x j else 0)
-        = c * ∑ j : Fin d0, W j ⟨t, h⟩ * x j := dif_pos h
+        = c * ∑ j : Fin d0, W j ⟨t, h⟩ * x j := dite_eq_left h
     exact (mulvec_rowPad hd0 hdd c (fun j _ => W j ⟨t, h⟩) x x1 hx t).trans hd.symm
   · have hz : ∀ j : Fin d1, matPadS d1 n1 c W j t = 0 := by
       intro j
       by_cases hj : (j : ℕ) < d0
-      · simp only [matPadS, dif_pos hj, dif_neg h]
-      · simp only [matPadS, dif_neg hj]
-    simp only [hz, zero_mul, Finset.sum_const_zero, dif_neg h]
+      · simp only [matPadS, dite_eq_left hj, dite_eq_right h]
+      · simp only [matPadS, dite_eq_right hj]
+    simp only [hz, zero_mul, Finset.sum_const_zero, dite_eq_right h]
 
 /-- Значение дополнения на старой координате. -/
 theorem padTo_castLE {d0 d1 : ℕ} (hdd : d0 ≤ d1) (x : Fin d0 → ℝ) (i : Fin d0) :
     padTo d1 x (Fin.castLE hdd i) = x i := by
-  simp only [padTo, Fin.coe_castLE, dif_pos i.isLt]
+  simp only [padTo, Fin.val_castLE, dite_eq_left i.isLt]
 
 /-! #### Rotary: старые пары не меняются -/
 
@@ -279,18 +279,18 @@ theorem rotary_old_pairs_unchanged {half0 : ℕ} {half1 : ℕ} (hh : half0 ≤ h
     have hc1 : c1 ⟨(j : ℕ) / 2, hpair1⟩ = c0 ⟨(j : ℕ) / 2, hpair0⟩ := by
       have h1 : c1 ⟨(j : ℕ) / 2, hpair1⟩ = c1 (Fin.castLE hh ⟨(j : ℕ) / 2, hpair0⟩) := rfl
       rw [h1, hc, padTo]
-      exact dif_pos hpair0
+      exact dite_eq_left hpair0
     have hs1 : s1 ⟨(j : ℕ) / 2, hpair1⟩ = s0 ⟨(j : ℕ) / 2, hpair0⟩ := by
       have h1 : s1 ⟨(j : ℕ) / 2, hpair1⟩ = s1 (Fin.castLE hh ⟨(j : ℕ) / 2, hpair0⟩) := rfl
       rw [h1, hs, padTo]
-      exact dif_pos hpair0
-    simp only [rotV, padTo, dif_pos hlt]
+      exact dite_eq_left hpair0
+    simp only [rotV, padTo, dite_eq_left hlt]
     by_cases hp : (j : ℕ) % 2 = 0
     · have hm1 : (j : ℕ) + 1 < 2 * half0 := by omega
       have hm1' : (j : ℕ) + 1 < 2 * half1 := by omega
       have he1 : rotMate j = ⟨(j : ℕ) + 1, hm1'⟩ := by simp [rotMate, hp]
       rw [he1]
-      simp only [rotMate, hp, dif_pos hm1]
+      simp only [rotMate, hp, dite_eq_left hm1]
       have hr0 : rotIdx ⟨(j : ℕ), hlt⟩ = ⟨(j : ℕ) / 2, hpair0⟩ := rfl
       rw [hridx, hc1, hs1, hr0]
       simp
@@ -298,24 +298,24 @@ theorem rotary_old_pairs_unchanged {half0 : ℕ} {half1 : ℕ} (hh : half0 ≤ h
       have hm1' : (j : ℕ) - 1 < 2 * half1 := by omega
       have he1 : rotMate j = ⟨(j : ℕ) - 1, hm1'⟩ := by simp [rotMate, hp]
       rw [he1]
-      simp only [rotMate, hp, dif_pos hm1]
+      simp only [rotMate, hp, dite_eq_left hm1]
       have hr0 : rotIdx ⟨(j : ℕ), hlt⟩ = ⟨(j : ℕ) / 2, hpair0⟩ := rfl
       rw [hridx, hc1, hs1, hr0]
       simp
-  · rw [dif_neg hlt]
+  · rw [dite_eq_right hlt]
     simp only [rotV]
     have hc0 : c1 (rotIdx j) = 0 := by
       have hr : rotIdx j = ⟨(j : ℕ) / 2, by omega⟩ := rfl
       have hco : (((rotIdx j : Fin half1) : ℕ)) = (j : ℕ) / 2 := rfl
       have hj' := j.isLt
       rw [hr, hc, padTo]
-      exact dif_neg (by omega)
+      exact dite_eq_right (by omega)
     have hs0 : s1 (rotIdx j) = 0 := by
       have hr : rotIdx j = ⟨(j : ℕ) / 2, by omega⟩ := rfl
       have hco : (((rotIdx j : Fin half1) : ℕ)) = (j : ℕ) / 2 := rfl
       have hj' := j.isLt
       rw [hr, hs, padTo]
-      exact dif_neg (by omega)
+      exact dite_eq_right (by omega)
     rw [hc0, hs0]
     split <;> ring
 
@@ -347,7 +347,7 @@ theorem attn_score_scale_preserved (hd0 hd1 : ℕ) (hhd0 : 0 < hd0) (hhd : hd0 �
     · intro i hi
       rw [hK, hQ]
       have hni : ¬ ((i : ℕ) < hd0) := by omega
-      simp only [padTo, dif_neg hni]
+      simp only [padTo, dite_eq_right hni]
       ring
   rw [hsum, hs]
   have hs0 : Real.sqrt hd0 ≠ 0 := Real.sqrt_ne_zero'.mpr (mod_cast hhd0)
@@ -368,7 +368,7 @@ theorem attn_out_pad (d0 d1 : ℕ) (hdd : d0 ≤ d1) (w w1 : Fin M → ℝ)
     refine Finset.sum_eq_zero fun m _ => ?_
     rw [hV m]
     have hni : ¬ ((i : ℕ) < d0) := by omega
-    simp only [padTo, dif_neg hni, mul_zero]
+    simp only [padTo, dite_eq_right hni, mul_zero]
 
 /-- Остаточный слой x0 + attn·W_o при дополненных attn/x0 и блочно
 дополненном W_o (новые строки и столбцы — нули, Надя.txt:389-391). -/
@@ -390,7 +390,7 @@ theorem h1_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (x0 : Fin d0 → �
     apply eq_padTo hdd
     · intro i'
       rw [ha, hW]
-      simp only [matPadS, Fin.coe_castLE, dif_pos i'.isLt, dif_pos i.isLt, padTo_castLE, one_mul]
+      simp only [matPadS, Fin.val_castLE, dite_eq_left i'.isLt, dite_eq_left i.isLt, padTo_castLE, one_mul]
     · intro i' hi
       rw [hW]
       have hni : ¬ ((i' : ℕ) < d0) := by omega
@@ -398,7 +398,7 @@ theorem h1_pad (d0 d1 : ℕ) (hd0 : 0 < d0) (hdd : d0 ≤ d1) (x0 : Fin d0 → �
   · intro i hi
     have hni : ¬ ((i : ℕ) < d0) := by omega
     rw [hx0]
-    simp only [padTo, dif_neg hni, zero_add]
+    simp only [padTo, dite_eq_right hni, zero_add]
     refine Finset.sum_eq_zero fun i' _ => ?_
     rw [hW]
     simp only [matPadS]
@@ -614,7 +614,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       have hpi : ((Fin.castLE hle i : Fin (2 * half1)) : ℕ) < 2 * half0 := by simpa using i.isLt
       have hsm := mulvec_matPadS hd0 hle 1 (P0.wloc s) (v s) (padTo (2 * half1) (v s))
         rfl (Fin.castLE hle i)
-      rw [dif_pos hpi] at hsm
+      rw [dite_eq_left hpi] at hsm
       have he : (⟨(Fin.castLE hle i : ℕ), hpi⟩ : Fin (2 * half0)) = i := Fin.ext rfl
       simp only [one_mul, he] at hsm
       exact hsm
@@ -625,7 +625,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
       have hsm := mulvec_matPadS hd0 hle 1 (P0.wloc s) (v s) (padTo (2 * half1) (v s))
         rfl i
-      rw [dif_neg hni] at hsm
+      rw [dite_eq_right hni] at hsm
       exact hsm
   -- (norm x0 / norm C)
   have hg1 : ∀ j : Fin (2 * half0),
@@ -651,7 +651,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
       simp only [wN1, rmsOut]
       rw [hx0, hG.rms1]
-      simp only [padTo, dif_neg hni]
+      simp only [padTo, dite_eq_right hni]
       ring
   have hcn : ∀ m, wN1 P1 (padTo (2 * half1) (c m))
       = padTo (2 * half1) (wN1 P0 (c m)) := by
@@ -665,7 +665,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       simp only [wN1, rmsOut]
       rw [hG.rms1]
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
-      simp only [padTo, dif_neg hni]
+      simp only [padTo, dite_eq_right hni]
       ring
   -- (линейный слой с блочным дополнением)
   have hlin : ∀ (W0 : Fin (2 * half0) → Fin (2 * half0) → ℝ)
@@ -679,13 +679,13 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
     · intro i
       have hpi : ((Fin.castLE hle i : Fin (2 * half1)) : ℕ) < 2 * half0 := by simpa using i.isLt
       have hsm := mulvec_matPadS hd0 hle s W0 x0 x1 hx (Fin.castLE hle i)
-      rw [dif_pos hpi] at hsm
+      rw [dite_eq_left hpi] at hsm
       show (∑ j, W1 j (Fin.castLE hle i) * x1 j) = s * ∑ j, W0 j i * x0 j
       rw [hW]
       exact hsm
     · intro i hi
       have hsm := mulvec_matPadS hd0 hle s W0 x0 x1 hx i
-      rw [dif_neg (by omega)] at hsm
+      rw [dite_eq_right (by omega)] at hsm
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
       simp only [hW]
       exact hsm
@@ -715,14 +715,14 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       simp only [wKr]
       have hr := rotary_old_pairs_unchanged hh (P0.csm m) (P0.ssm m) (P1.csm m) (P1.ssm m)
         (hG.csm m) (hG.ssm m) (wK P0 c m) (Fin.castLE hle i)
-      rw [dif_pos (by simp)] at hr
+      rw [dite_eq_left (by simp)] at hr
       rw [hk m]
       exact hr
     · intro i hi
       simp only [wKr]
       have hr := rotary_old_pairs_unchanged hh (P0.csm m) (P0.ssm m) (P1.csm m) (P1.ssm m)
         (hG.csm m) (hG.ssm m) (wK P0 c m) i
-      rw [dif_neg (by omega)] at hr
+      rw [dite_eq_right (by omega)] at hr
       rw [hk m]
       exact hr
   have hqr : wQr P1 (fun s => padTo (2 * half1) (v s))
@@ -732,7 +732,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       simp only [wQr]
       have hr := rotary_old_pairs_unchanged hh P0.csl P0.ssl P1.csl P1.ssl hG.csl hG.ssl
         (fun i => qScale (2 * half0) (2 * half1) * wQ P0 v i) (Fin.castLE hle i)
-      rw [dif_pos (by simp)] at hr
+      rw [dite_eq_left (by simp)] at hr
       rw [hq]
       have hs := rotV_smul P0.csl P0.ssl (wQ P0 v) (qScale (2 * half0) (2 * half1))
       exact hr.trans (congrFun hs _)
@@ -740,7 +740,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       simp only [wQr]
       have hr := rotary_old_pairs_unchanged hh P0.csl P0.ssl P1.csl P1.ssl hG.csl hG.ssl
         (fun i => qScale (2 * half0) (2 * half1) * wQ P0 v i) i
-      rw [dif_neg (by omega)] at hr
+      rw [dite_eq_right (by omega)] at hr
       rw [hq]
       exact hr
   -- (score → weights)
@@ -788,7 +788,7 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
       simp only [wN2, rmsOut]
       rw [hh1, hG.rms2]
-      simp only [padTo, dif_neg hni]
+      simp only [padTo, dite_eq_right hni]
       ring
   -- (FFN)
   have hid : ∀ (W0 : Fin (2 * half0) → Fin h0 → ℝ) (W1 : Fin (2 * half1) → Fin h1 → ℝ),
@@ -801,12 +801,12 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
     rw [hW]
     have hsm := mulvec_matPadS hd0 hle 1 W0 _ _ hh1n t
     by_cases ht : (t : ℕ) < h0
-    · rw [dif_pos ht] at hsm
+    · rw [dite_eq_left ht] at hsm
       simp only [one_mul] at hsm
-      rw [padTo, dif_pos ht]
+      rw [padTo, dite_eq_left ht]
       exact hsm
-    · rw [dif_neg ht] at hsm
-      rw [padTo, dif_neg ht]
+    · rw [dite_eq_right ht] at hsm
+      rw [padTo, dite_eq_right ht]
       exact hsm
   have hgp : wG P1 (fun s => padTo (2 * half1) (v s)) (fun m => padTo (2 * half1) (c m))
       = padTo h1 (wG P0 v c) := by
@@ -823,17 +823,17 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
     simp only [wSw]
     by_cases ht : (t : ℕ) < h0
     · have hg1' : wG P1 (fun s => padTo (2 * half1) (v s)) (fun m => padTo (2 * half1) (c m)) t
-          = wG P0 v c ⟨t, ht⟩ := by rw [hgp, padTo]; exact dif_pos ht
+          = wG P0 v c ⟨t, ht⟩ := by rw [hgp, padTo]; exact dite_eq_left ht
       have hu1' : wU P1 (fun s => padTo (2 * half1) (v s)) (fun m => padTo (2 * half1) (c m)) t
-          = wU P0 v c ⟨t, ht⟩ := by rw [hup, padTo]; exact dif_pos ht
+          = wU P0 v c ⟨t, ht⟩ := by rw [hup, padTo]; exact dite_eq_left ht
       rw [hg1', hu1', padTo]
-      simp only [dif_pos ht]
+      simp only [dite_eq_left ht]
     · have hg1' : wG P1 (fun s => padTo (2 * half1) (v s)) (fun m => padTo (2 * half1) (c m)) t
         = 0 := by
         rw [hgp, padTo]
-        exact dif_neg ht
+        exact dite_eq_right ht
       rw [hg1']
-      simp only [swish, zero_div, zero_mul, padTo, dif_neg ht]
+      simp only [swish, zero_div, zero_mul, padTo, dite_eq_right ht]
   -- (h2)
   have hh2 : wH2 P1 (fun s => padTo (2 * half1) (v s)) (fun m => padTo (2 * half1) (c m))
       = padTo (2 * half1) (wH2 P0 v c) := by
@@ -846,25 +846,25 @@ theorem wlogits_width_preserved {half0 half1 h0 h1 M L : ℕ} {P0 : WParams half
       funext t
       by_cases ht : (t : ℕ) < h0
       · rw [hsw t, hG.wd, padTo]
-        simp only [matPadS, Fin.coe_castLE, dif_pos ht, dif_pos i.isLt, one_mul]
-        rw [padTo, dif_pos ht]
+        simp only [matPadS, Fin.val_castLE, dite_eq_left ht, dite_eq_left i.isLt, one_mul]
+        rw [padTo, dite_eq_left ht]
       · rw [hsw t, hG.wd]
-        simp only [matPadS, dif_neg ht, mul_zero]
-        rw [padTo, dif_neg ht]
+        simp only [matPadS, dite_eq_right ht, mul_zero]
+        rw [padTo, dite_eq_right ht]
     · intro i hi
       have hni : ¬ ((i : ℕ) < 2 * half0) := by omega
       simp only [wH2]
       rw [hh1]
-      simp only [padTo, dif_neg hni, zero_add]
+      simp only [padTo, dite_eq_right hni, zero_add]
       refine Finset.sum_eq_zero fun t _ => ?_
       rw [hG.wd]
-      simp only [matPadS, dif_neg hni]
+      simp only [matPadS, dite_eq_right hni]
       split <;> ring
   -- (logits)
   simp only [wLogits]
   rw [hG.b2]
   have hlo := mulvec_matPadS hd0 hle 1 P0.wout (wH2 P0 v c) _ hh2 o
-  rw [dif_pos o.isLt, one_mul] at hlo
+  rw [dite_eq_left o.isLt, one_mul] at hlo
   rw [hG.wout, hlo]
 
 

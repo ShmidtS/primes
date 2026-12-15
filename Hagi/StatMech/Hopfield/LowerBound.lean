@@ -24,7 +24,7 @@ open Hagi.StatMech.Hopfield Hagi.StatMech.Hopfield.Concentration
 
 /-- Свидетель-максимум: на непустом конечном кубе есть
 конфигурация с максимальной энергией. -/
-theorem exists_max_energy {N K : ℕ} (hN : 0 < N)
+theorem exists_max_energy {N K : ℕ} (_hN : 0 < N)
     (J : Matrix (Fin K) (Fin N) ℝ) :
     ∃ σ₀ : Fin N → Bool, ∀ σ : Fin N → Bool,
       energy N K J σ ≤ energy N K J σ₀ := by

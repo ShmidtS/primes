@@ -427,7 +427,7 @@ theorem ctv3_of_stageLaws (S : Hagi.System.GrowthState X)
         + u.sp.L * u.sp.eta ^ 2 * ‖u.stepDir‖ ^ 2 / 2)
     (hledger : u.eff.compressEnergy - u.eff.jointEnergy
       ≤ u.sp.kappa * u.sp.s * u.eff.quantErr)
-    (hcostnn : 0 ≤ u.eff.growCost + u.eff.mergeCost
+    (_hcostnn : 0 ≤ u.eff.growCost + u.eff.mergeCost
       + u.eff.jointCost + u.eff.compressCost)
     (hstrict : 0 < u.eff.growGain + u.gap
       + (u.sp.eta * ⟪u.grad, u.stepDir⟫_ℝ
@@ -491,19 +491,19 @@ StageInput; machine_quant_err_bound даёт `quantErr ≤ √n·Δ/2`.
 сохраняет сертификат V3. -/
 theorem stageLaws_mono_quantErr (S : Hagi.System.GrowthState X)
     (u : StageInput X)
-    (hgap : 0 ≤ u.gap) (heta : 0 ≤ u.sp.eta)
-    (hks : u.sp.kappa * u.sp.s < 2 * u.eff.growGain)
-    (hgain : u.eff.growEnergy ≤ S.energy - u.eff.growGain)
-    (hmerge : u.eff.mergeEnergy ≤ u.eff.growEnergy - u.gap)
-    (hL : 0 < u.sp.L) (hetaL : u.sp.eta ≤ 1 / u.sp.L)
-    (hdesc : ‖u.stepDir‖ ^ 2 ≤ ⟪u.grad, u.stepDir⟫_ℝ)
-    (hjoint : u.eff.jointEnergy
+    (_hgap : 0 ≤ u.gap) (_heta : 0 ≤ u.sp.eta)
+    (_hks : u.sp.kappa * u.sp.s < 2 * u.eff.growGain)
+    (_hgain : u.eff.growEnergy ≤ S.energy - u.eff.growGain)
+    (_hmerge : u.eff.mergeEnergy ≤ u.eff.growEnergy - u.gap)
+    (_hL : 0 < u.sp.L) (_hetaL : u.sp.eta ≤ 1 / u.sp.L)
+    (_hdesc : ‖u.stepDir‖ ^ 2 ≤ ⟪u.grad, u.stepDir⟫_ℝ)
+    (_hjoint : u.eff.jointEnergy
       ≤ u.eff.mergeEnergy - u.sp.eta * ⟪u.grad, u.stepDir⟫_ℝ
         + u.sp.L * u.sp.eta ^ 2 * ‖u.stepDir‖ ^ 2 / 2)
-    (hcostnn : 0 ≤ u.eff.growCost + u.eff.mergeCost
+    (_hcostnn : 0 ≤ u.eff.growCost + u.eff.mergeCost
       + u.eff.jointCost + u.eff.compressCost)
     (qe qe₀ : ℝ) (hqe : qe ≤ qe₀) (hksnn : 0 ≤ u.sp.kappa * u.sp.s)
-    (hledger₀ : u.eff.compressEnergy - u.eff.jointEnergy
+    (_hledger₀ : u.eff.compressEnergy - u.eff.jointEnergy
       ≤ u.sp.kappa * u.sp.s * qe₀)
     (hstrict₀ : 0 < u.eff.growGain + u.gap
       + (u.sp.eta * ⟪u.grad, u.stepDir⟫_ℝ

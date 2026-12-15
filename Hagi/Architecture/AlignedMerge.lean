@@ -225,7 +225,7 @@ theorem merge_admissible {n : ℕ} (a b y : Fin n → ℝ) (lamB dBm : ℝ)
 `gap₀ + W_forget ≤ 2·λ_B·dB_m`. Следствие: ветки из ОДНОГО домена (w = 0 ⇒ W_forget = 0)
 сливаются при `gap₀ ≤ 2λ_B·dB_m` — всегда раньше, чем ветки из разных доменов. -/
 theorem merge_gap_budget (Ea0 Eb0 Ea Eb lamB dBm gap0 Wf : ℝ)
-    (hWf : 0 ≤ Wf) (hgap0 : |Ea0 - Eb0| ≤ gap0)
+    (_hWf : 0 ≤ Wf) (hgap0 : |Ea0 - Eb0| ≤ gap0)
     (hgrow : |Ea - Eb| ≤ |Ea0 - Eb0| + Wf)
     (hbudget : gap0 + Wf ≤ 2 * lamB * dBm) :
     |Ea - Eb| ≤ 2 * lamB * dBm := by
@@ -248,7 +248,7 @@ theorem merge_k_upper (gap₀ w lamB dBm k : ℝ)
 Тогда `gap(k) ≤ (1 − ημ)ᵏ·gap₀ → 0`: на одном домене ветки-клоны НЕ расходятся, а сходятся —
 merger допустим с самого начала (k* = 0, 15c) и расхождение не растёт с k. Merger-цикл
 имеет смысл только при разных данных (15c: W_forget) или разной инициализации. -/
-theorem branch_gap_contract (gap : ℕ → ℝ) (η μ : ℝ) (hη : 0 < η) (hμ : 0 ≤ μ) (hημ : η * μ ≤ 1)
+theorem branch_gap_contract (gap : ℕ → ℝ) (η μ : ℝ) (_hη : 0 < η) (_hμ : 0 ≤ μ) (hημ : η * μ ≤ 1)
     (hcontract : ∀ k, gap (k + 1) ≤ (1 - η * μ) * gap k) (hgap : ∀ k, 0 ≤ gap k) (k : ℕ) :
     gap k ≤ (1 - η * μ) ^ k * gap 0 := by
   induction k with
@@ -357,7 +357,7 @@ section BranchDivergence
 Если CE на домене `G`-Липшицев по параметрам, расхождение CE веток ≤ `G·d₀·e^{λt}`.
 Клон–слияние безопасно только до горизонта `t* = ln(D/(G·d₀))/λ` (`D` — допуск расхождения),
 затем merger (15i) уже не может гарантировать `|E_a − E_b| ≤ 2λ_B·dB_m` (14y). -/
-theorem branch_divergence_lyapunov (d : ℕ → ℝ) (lam : ℝ) (hlam : 0 < lam)
+theorem branch_divergence_lyapunov (d : ℕ → ℝ) (lam : ℝ) (_hlam : 0 < lam)
     (hstep : ∀ t, d (t + 1) ≤ Real.exp lam * d t) (t : ℕ) :
     d t ≤ d 0 * Real.exp lam ^ t := by
   induction t with
@@ -414,7 +414,7 @@ theorem lambda_hat_horizon (ρ d₀ G D : ℝ) (hρ : 1 < ρ) (hd₀ : 0 < d₀)
   have hlog : t * Real.log ρ ≤ Real.log (D / (G * d₀)) :=
     (le_div_iff₀ hlρ).1 ht
   have hrp : ρ ^ t = Real.exp (Real.log ρ * t) := by
-    rw [Real.rpow_def_of_nonneg (by linarith) t, if_neg (ne_of_gt (by linarith : 0 < ρ))]
+    rw [Real.rpow_def_of_nonneg (by linarith) t, ite_eq_right (ne_of_gt (by linarith : 0 < ρ))]
   have h2 : Real.exp (t * Real.log ρ) ≤ Real.exp (Real.log (D / (G * d₀))) :=
     Real.exp_le_exp.2 hlog
   rw [Real.exp_log (div_pos hD (mul_pos hG hd₀))] at h2
@@ -519,7 +519,7 @@ theorem swiglu_naive_merge_mismatch (x : ℝ) (hx : x ≠ 0) :
   · unfold swiglu
     have h0 : (0 : Fin 2) ≠ 1 := by decide
     have h1 : (1 : Fin 2) ≠ 0 := by decide
-    simp only [h0, h1, if_false, if_true, mul_one, mul_zero, zero_mul, add_zero, Fin.sum_univ_two]
+    simp only [h0, h1, ite_false, ite_true, mul_one, mul_zero, zero_mul, add_zero, Fin.sum_univ_two]
     have he : (0:ℝ) < 1 + Real.exp (-x) := by positivity
     have hd : x / (1 + Real.exp (-x)) ≠ 0 := div_ne_zero hx he.ne'
     simpa [mul_comm, mul_one] using mul_ne_zero hx (mul_ne_zero hd one_ne_zero)

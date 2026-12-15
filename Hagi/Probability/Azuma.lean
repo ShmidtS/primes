@@ -58,7 +58,7 @@ variable {V : Type} [Fintype V] [Nonempty V]
 [−c,c] + log_cosh_le). -/
 theorem hoeffding_lemma_prefix (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
-    (X : V → ℝ) (c : ℝ) (hc : 0 < c)
+    (X : V → ℝ) (c : ℝ) (_hc : 0 < c)
     (hb : ∀ v, -c ≤ X v ∧ X v ≤ c)
     (hmean : ∑ v, q v * X v = 0) (lam : ℝ) :
     ∑ v, q v * Real.exp (lam * X v)

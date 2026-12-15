@@ -37,7 +37,7 @@ variable {S : Type*}
 theorem pl_linear
     (obj : S → ℝ) (Estar κ μ : ℝ)
     (f : ℕ → S) (drops gsqr : ℕ → ℝ) (n : ℕ)
-    (hκ : 0 ≤ κ) (hμ : 0 < μ) (hκμ : 2 * κ * μ < 1)
+    (hκ : 0 ≤ κ) (_hμ : 0 < μ) (hκμ : 2 * κ * μ < 1)
     (hE : ∀ t ≤ n, Estar ≤ obj (f t))
     (hPL : ∀ t ≤ n, 2 * μ * (obj (f t) - Estar) ≤ gsqr t)
     (hdrop : ∀ t < n, κ * gsqr t ≤ drops t)

@@ -179,7 +179,7 @@ theorem hnet_opt_ratio_unique (a b T r : ℝ)
 /-- Целочисленный ratio: любой кандидат n с |n − s| ≤ 1 (например ⌈s⌉ или round s) переплачивает
 не больше `b·T²·(2n + s)/(n²·s³)` — ошибка округления входит квадратично, как и вся цена
 отклонения от оптимума. -/
-theorem hnet_ratio_round_gap (a b T s n : ℝ) (ha : 0 < a) (hb : 0 < b) (hT : 0 < T)
+theorem hnet_ratio_round_gap (a b T s n : ℝ) (_ha : 0 < a) (hb : 0 < b) (hT : 0 < T)
     (hs : 0 < s) (hn : 0 < n) (hnear : |n - s| ≤ 1)
     (hcube : a * T * s ^ 3 = 2 * b * T ^ 2) :
     a*T*n + b*T^2/n^2 - (a*T*s + b*T^2/s^2) ≤ b*T^2*(2*n + s)/(n^2*s^3) := by

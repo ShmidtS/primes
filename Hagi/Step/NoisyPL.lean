@@ -120,7 +120,7 @@ G t := ‖g t‖²), PL-доминировании `2μ e ≤ G` и
 сигнале `3m² ≤ G t` на всех шагах:
 `e t ≤ (1 − μ/(16L))^t·e 0 + 3m²/(2μ)`. -/
 theorem noisy_pl_convergence (e G : ℕ → ℝ) (Estar μ L m : ℝ)
-    (hL : 0 < L) (hμ : 0 < μ) (hμL : μ ≤ L) (hm : 0 ≤ m)
+    (hL : 0 < L) (hμ : 0 < μ) (hμL : μ ≤ L) (_hm : 0 ≤ m)
     (he : ∀ t, Estar ≤ e t)
     (hstep : ∀ t, e (t + 1) ≤ e t - (G t - 3 * m ^ 2) / (32 * L))
     (hPL : ∀ t, 2 * μ * (e t - Estar) ≤ G t)

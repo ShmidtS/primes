@@ -50,7 +50,7 @@ theorem rangeWrap_inrange (lo c x m : ℤ) (hm : 0 < m) :
 /-- **Фиксированная точка нулевого сдвига**: если x уже в
 [lo, lo + m) и c mod m = 0, то rangeWrap возвращает x без
 изменений. -/
-theorem rangeWrap_fixed_point (lo c x m : ℤ) (hm : 0 < m)
+theorem rangeWrap_fixed_point (lo c x m : ℤ) (_hm : 0 < m)
     (hlo : lo ≤ x) (hhi : x < lo + m) (hc : c % m = 0) :
     rangeWrap lo c x m = x := by
   have hxl : 0 ≤ x - lo := by omega

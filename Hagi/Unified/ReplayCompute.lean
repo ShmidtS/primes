@@ -38,7 +38,7 @@ theorem replay_steps_total (epochs B k old m : ℕ) (hB : 0 < B) (hk : 0 < k) :
     m * (epochs * ((old + B * k - 1) / (B * k))) ≤ m * (epochs * (old / (B * k) + 1)) :=
   Nat.mul_le_mul_left _ (replay_steps_le epochs B k old hB hk)
 /-- Доля байтов ремонта домена `∝ √Δ` (Δ — прирост CE): монотонна по Δ. -/
-theorem sqrt_share_mono (Δ₁ Δ₂ : ℝ) (h : Δ₁ ≤ Δ₂) (h2 : 0 ≤ Δ₁) :
+theorem sqrt_share_mono (Δ₁ Δ₂ : ℝ) (h : Δ₁ ≤ Δ₂) (_h2 : 0 ≤ Δ₁) :
     Real.sqrt Δ₁ ≤ Real.sqrt Δ₂ := Real.sqrt_le_sqrt h
 
 end Hagi.Unified.ReplayCompute

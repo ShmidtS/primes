@@ -60,7 +60,7 @@ theorem hier_indexer_le_flat (N w r₂ s : ℝ) (hN : 0 < N) (hw : 0 < w) (hr₂
   linarith
 
 /-- **Иерархия строго дешевле**, если `r₂ ≥ 2`, `s > 0` и `r₂² · s < N / w`. -/
-theorem hier_indexer_lt_flat (N w r₂ s : ℝ) (hN : 0 < N) (hw : 0 < w) (hr₂ : 2 ≤ r₂) (hs : 0 < s)
+theorem hier_indexer_lt_flat (N w r₂ s : ℝ) (hN : 0 < N) (hw : 0 < w) (hr₂ : 2 ≤ r₂) (_hs : 0 < s)
     (h : r₂ ^ 2 * s < N / w) : hierKeys N w r₂ s < flatKeys N w := by
   unfold hierKeys flatKeys
   have hdiv : N / (w * r₂) = (N / w) / r₂ := by field_simp

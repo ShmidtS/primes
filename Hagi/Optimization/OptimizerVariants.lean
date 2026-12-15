@@ -440,8 +440,8 @@ theorem cautiousMask_abs_le (u g : ℝ) :
     |cautiousMask u g| ≤ |u| := by
   unfold cautiousMask
   by_cases h : 0 < u * g
-  · rw [if_pos h]
-  · rw [if_neg h]
+  · rw [ite_eq_left h]
+  · rw [ite_eq_right h]
     simp
 
 /-- СОГЛАСОВАННОСТЬ: выжившая компонента имеет
@@ -450,22 +450,22 @@ theorem cautiousAligned (u g : ℝ) :
     0 ≤ cautiousMask u g * g := by
   unfold cautiousMask
   by_cases h : 0 < u * g
-  · rw [if_pos h]; exact h.le
-  · rw [if_neg h]; simp
+  · rw [ite_eq_left h]; exact h.le
+  · rw [ite_eq_right h]; simp
 
 /-- ТОЖДЕСТВО ПРИ СОГЛАСОВАННОСТИ: если u·g > 0, маска
 сохраняет u (хороший update не портится). -/
 theorem cautiousId (u g : ℝ) (h : 0 < u * g) :
     cautiousMask u g = u := by
     unfold cautiousMask
-    rw [if_pos h]
+    rw [ite_eq_left h]
 
 /-- ПОЛНЫЙ ОТКАЗ ПРИ КОНФЛИКТЕ: если u·g ≤ 0, шаг
 обнуляется (осторожность = не вредить). -/
 theorem cautiousZero (u g : ℝ) (h : u * g ≤ 0) :
     cautiousMask u g = 0 := by
     unfold cautiousMask
-    rw [if_neg (by linarith)]
+    rw [ite_eq_right (by linarith)]
 
 end Hagi.Optimization.CautiousOptimizer
 
@@ -570,7 +570,7 @@ noncomputable def norm2 (e : k → ℝ) : ℝ := ∑ i, (e i)^2
 def ball (rho : ℝ) : Set (k → ℝ) := {e | norm2 e ≤ rho ^ 2}
 
 /-- НУЛЕВОЕ ВОЗМУЩЕНИЕ лежит в шаре при ρ ≥ 0. -/
-theorem zero_mem_ball {rho : ℝ} (hr : 0 ≤ rho) :
+theorem zero_mem_ball {rho : ℝ} (_hr : 0 ≤ rho) :
     (0 : k → ℝ) ∈ ball (k := k) rho := by
   refine Set.mem_setOf.mpr ?_
   have h0 : norm2 (0 : k → ℝ) = 0 := by
@@ -591,7 +591,7 @@ theorem sam_ge (L : (k → ℝ) → ℝ) (rho : ℝ) (hr : 0 ≤ rho)
 
 /-- ВЛОЖЕНИЕ ШАРОВ: r1 ≤ r2 ⟹ ball r1 ⊆ ball r2. -/
 theorem ball_mono {r1 r2 : ℝ} (h : r1 ≤ r2) (hr1 : 0 ≤ r1)
-    (hr2 : 0 ≤ r2) : ball (k := k) r1 ⊆ ball (k := k) r2 := by
+    (_hr2 : 0 ≤ r2) : ball (k := k) r1 ⊆ ball (k := k) r2 := by
   intro e he
   unfold ball at he ⊢
   have hsq : r1 ^ 2 ≤ r2 ^ 2 := by nlinarith
@@ -758,7 +758,7 @@ theorem sam_sign_convex (h b w ρ : ℝ) (hh : 0 ≤ h) (hρ : 0 ≤ ρ) (hg : h
 `|g| < ρ·|h|` знак SAM-градиента противоположен знаку градиента — нормированный шаг
 по SAM уходит **против** направления наибольшего спуска первого порядка, т.е. прочь
 из окрестности седла. Это единственный режим, где SAM меняет нормированный шаг. -/
-theorem sam_sign_saddle (h b w ρ : ℝ) (hh : h < 0) (hρ : 0 ≤ ρ)
+theorem sam_sign_saddle (h b w ρ : ℝ) (hh : h < 0) (_hρ : 0 ≤ ρ)
     (hg : h * w - b ≠ 0) (hbig : |h * w - b| < ρ * |h|) :
     sign ((h * w - b) + ρ * h * sign (h * w - b)) = -sign (h * w - b) := by
   rw [sam_grad_eq h b w ρ, sign_smul_unit _ _ (by

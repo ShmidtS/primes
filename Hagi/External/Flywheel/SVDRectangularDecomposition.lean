@@ -59,10 +59,10 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_rectangular (A : Matri
   unfold nonzeroSingularIndices_rectangular at hj hj'
   have hj_dif : (if h : singularValueFromEigenvalue A j ≠ 0
                 then leftSingularVectorEuclidean_rectangular A j h else 0)
-               = leftSingularVectorEuclidean_rectangular A j hj := dif_pos hj
+               = leftSingularVectorEuclidean_rectangular A j hj := dite_eq_left hj
   have hj'_dif : (if h : singularValueFromEigenvalue A j' ≠ 0
                  then leftSingularVectorEuclidean_rectangular A j' h else 0)
-                = leftSingularVectorEuclidean_rectangular A j' hj' := dif_pos hj'
+                = leftSingularVectorEuclidean_rectangular A j' hj' := dite_eq_left hj'
   unfold leftSingularVectorExtended_rectangular
   rw [Set.domRestrict_apply, Set.domRestrict_apply]
   rw [hj_dif, hj'_dif]
@@ -124,7 +124,7 @@ lemma leftSingularVectorByM_eq (A : Matrix m n ℂ) (k : m) (j : n)
     (hcorr : correspondingN k = some j) (hj : singularValueFromEigenvalue A j ≠ 0) :
     leftSingularVectorByM A k = leftSingularVectorEuclidean_rectangular A j hj := by
   unfold leftSingularVectorByM
-  simp only [hcorr, dif_pos hj]
+  simp only [hcorr, dite_eq_left hj]
 
 /-- The left singular vectors indexed by m are orthonormal on the nonzero set. -/
 theorem leftSingularVectorByM_orthonormal_on_nonzero (A : Matrix m n ℂ) :
@@ -293,7 +293,7 @@ lemma singularDiagonal_eq_zero_of_ne_diagonalK (A : Matrix m n ℂ) (j : n) (k :
         (eigenvaluesBijection m k).val < min (Fintype.card m) (Fintype.card n)) := by
       intro ⟨h_eq, _⟩
       exact h_ne h_eq
-    simp only [dif_neg h_cond_false]
+    simp only [dite_eq_right h_cond_false]
   · -- j is out of diagonal range, so S k j = 0 for all k
     have h_none : diagonalK (m := m) (n := n) j = none := by
       unfold diagonalK; simp only [h_in_range, ↓reduceDIte]
@@ -304,7 +304,7 @@ lemma singularDiagonal_eq_zero_of_ne_diagonalK (A : Matrix m n ℂ) (j : n) (k :
       have h_lt_m : (eigenvaluesBijection m k).val < Fintype.card m := (eigenvaluesBijection m k).isLt
       rw [h_eq] at h_lt_m
       exact h_in_range h_lt_m
-    simp only [dif_neg h_cond_false]
+    simp only [dite_eq_right h_cond_false]
 
 /-- When diagonalK j = some k, the singular diagonal value at (k,j) equals the singular value. -/
 lemma singularDiagonal_at_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
@@ -318,7 +318,7 @@ lemma singularDiagonal_at_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
     constructor
     · exact h_eq
     · rw [h_eq]; exact h_in_min
-  simp only [dif_pos h_cond]
+  simp only [dite_eq_left h_cond]
   -- The two Fin values have same underlying nat value by h_eq
   have h_fin_eq : (⟨(eigenvaluesBijection m k).val, h_cond.2⟩ : Fin (min (Fintype.card m) (Fintype.card n))) =
                   ⟨(eigenvaluesBijection n j).val, h_in_min⟩ := by
@@ -424,7 +424,7 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
         have h_lt : (eigenvaluesBijection m k₀).val < Fintype.card n := by
           simp only [k₀]; simp only [Equiv.apply_symm_apply]
           exact (eigenvaluesBijection n j).isLt
-        simp only [dif_pos h_lt, Option.some.injEq]
+        simp only [dite_eq_left h_lt, Option.some.injEq]
         have h_eq : (eigenvaluesBijection m k₀).val = (eigenvaluesBijection n j).val := by
           simp only [k₀]; simp only [Equiv.apply_symm_apply]
         have h_fin_eq : (⟨(eigenvaluesBijection m k₀).val, h_lt⟩ : Fin (Fintype.card n)) =

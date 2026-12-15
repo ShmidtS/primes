@@ -470,7 +470,7 @@ lemma AV_columns_orthogonal_rectangular (A : Matrix m n ℂ) (j j' : n) (hjj' : 
   have h_entry : (AVᴴ * AV) j j' = ∑ i, star (AV i j) * AV i j' := by
     show ∑ i, AVᴴ j i * AV i j' = _
     simp only [conjTranspose_apply]
-  rw [← h_entry, h_diag, diagonal_apply, if_neg hjj']
+  rw [← h_entry, h_diag, diagonal_apply, ite_eq_right hjj']
 
 /-! #### Left Singular Vectors for Rectangular Matrices
 

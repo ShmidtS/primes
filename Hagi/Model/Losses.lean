@@ -368,7 +368,7 @@ theorem tl_nonneg (m dap dan : ℝ) : 0 ≤ tl m dap dan :=
 
 /-- Маржа выполнена ⟹ лосс ноль (позитив достаточно
 ближе негатива). -/
-theorem tl_zero (m dap dan : ℝ) (hm : 0 ≤ m)
+theorem tl_zero (m dap dan : ℝ) (_hm : 0 ≤ m)
     (h : dap + m ≤ dan) : tl m dap dan = 0 := by
   unfold tl
   have hle : dap - dan + m ≤ 0 := by linarith

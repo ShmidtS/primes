@@ -127,7 +127,7 @@ theorem psi5_telescope (E mNorm B F R : S → ℝ) (lamM lamB lamF lamR : ℝ)
         - psi5 E mNorm B F R lamM lamB lamF lamR s0 := Hagi.Unified.Psi4Composition.iter_telescope (psi5 E mNorm B F R lamM lamB lamF lamR) step s0 T
 /-- **Суммарный расход anytime-бюджета ограничен `δ`:** если на каждом шаге `α_t ≥ 0` и
 `∑ α_t ≤ δ`, то `A_spent` растёт не более чем на `δ`. -/
-theorem anytime_spent_bounded (alpha : ℕ → ℝ) (halpha : ∀ t, 0 ≤ alpha t)
+theorem anytime_spent_bounded (alpha : ℕ → ℝ) (_halpha : ∀ t, 0 ≤ alpha t)
     (delta : ℝ) (hsum : ∀ T, ∑ t ∈ Finset.range T, alpha t ≤ delta) (T : ℕ) :
     ∑ t ∈ Finset.range T, alpha t ≤ delta := hsum T
 
@@ -236,7 +236,7 @@ structure WidenEvent6 (E mNorm B F R C : S → ℝ) (lamB δB δC gain : ℝ) (s
 /-- **Цена widen в `Ψ₆`:** `Ψ₆(s') + (gain − λ_B·δB − λ_C·δC) ≤ Ψ₆(s)` — гейт
 принимает widen, только если выигрыш функции покрывает и байты, и вычисления. -/
 theorem widen_event6_psi_drop (E mNorm B F R C : S → ℝ) (lamM lamB lamF lamR lamC : ℝ)
-    (δB δC gain : ℝ) (hlamB : 0 ≤ lamB) (hlamC : 0 ≤ lamC) (s s' : S)
+    (δB δC gain : ℝ) (hlamB : 0 ≤ lamB) (_hlamC : 0 ≤ lamC) (s s' : S)
     (hev : WidenEvent6 E mNorm B F R C lamB δB δC gain s s') :
     psi6 E mNorm B F R C lamM lamB lamF lamR lamC s' + (gain - lamB * δB - lamC * δC)
       ≤ psi6 E mNorm B F R C lamM lamB lamF lamR lamC s := by

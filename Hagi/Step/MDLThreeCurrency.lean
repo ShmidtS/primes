@@ -132,7 +132,7 @@ Step и Runtime — разные папки одного слоя).
 /-- C_state как счёт упакованных блоков фиксированной
 ширины 16 бит (инстанс: DyadicTernary dyadicBlock). -/
 def cstateBlocks {ι : Type} [Fintype ι]
-    (blocks : ι → BitVec 16) : ℝ := (Fintype.card ι : ℝ)
+    (_blocks : ι → BitVec 16) : ℝ := (Fintype.card ι : ℝ)
 /-- Счёт блоков неотрицателен. -/
 theorem cstateBlocks_nonneg {ι : Type} [Fintype ι]
     (blocks : ι → BitVec 16) : 0 ≤ cstateBlocks blocks := by
@@ -209,9 +209,9 @@ theorem mdlObjective_nonincreasing (Lpred Lcode : ℝ → ℝ) (lam : ℝ)
 выигрыш предсказания ≥ delta, а λ-цена удлинения кода
 ≤ delta − c. -/
 theorem mdlObjective_tradeoff (Lpred Lcode : ℝ → ℝ) (lam : ℝ)
-    (hlam : 0 ≤ lam) (θ θ' delta c : ℝ)
-    (hp : Lpred θ - Lpred θ' ≥ delta) (hdelta : 0 ≤ delta)
-    (hc : lam * (Lcode θ' - Lcode θ) ≤ delta - c) (hc0 : 0 < c) :
+    (_hlam : 0 ≤ lam) (θ θ' delta c : ℝ)
+    (hp : Lpred θ - Lpred θ' ≥ delta) (_hdelta : 0 ≤ delta)
+    (hc : lam * (Lcode θ' - Lcode θ) ≤ delta - c) (_hc0 : 0 < c) :
     mdlObjective Lpred Lcode lam θ' + c ≤ mdlObjective Lpred Lcode lam θ := by
   have hp' : Lpred θ' - Lpred θ ≤ -delta := by linarith
   have h := mdlObjective_delta Lpred Lcode lam θ θ'
@@ -228,7 +228,7 @@ theorem mdlObjective_lambda_zero (Lpred Lcode : ℝ → ℝ) (θ : ℝ) :
 /-- Отрицательный λ не имеет MDL-смысла (поощряет длинный
 код); цель всё ещё определена, но tradeoff-теоремы выше его
 исключают. -/
-theorem mdlObjective_neg_lambda_forbidden (Lpred Lcode : ℝ → ℝ)
+theorem mdlObjective_neg_lambda_forbidden (_Lpred _Lcode : ℝ → ℝ)
     (lam : ℝ) (h : lam < 0) :
     ¬ (0 ≤ lam) := by linarith
 

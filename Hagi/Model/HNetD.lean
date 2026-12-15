@@ -206,8 +206,8 @@ theorem hard_gate_not_continuousAt :
     rw [hd, abs_neg, abs_of_pos (by positivity : 0 < δ / 2)]
     linarith
   have hval : (if 1 / 2 ≤ (1/2 : ℝ) - δ / 2 then (1:ℝ) else 0) = 0 := by
-    rw [if_neg (by linarith)]
-  have hpt : (if 1 / 2 ≤ (1/2 : ℝ) then (1:ℝ) else 0) = 1 := by rw [if_pos le_rfl]
+    rw [ite_eq_right (by linarith)]
+  have hpt : (if 1 / 2 ≤ (1/2 : ℝ) then (1:ℝ) else 0) = 1 := by rw [ite_eq_left le_rfl]
   have := hδ' hp
   rw [hval, hpt, Real.dist_eq] at this
   norm_num at this

@@ -28,7 +28,7 @@ theorem embed0_sq_sum (d0 d1 : ℕ) (h : d0 ≤ d1) (x : Fin d0 → ℝ) :
   rw [this, Finset.sum_range_add]
   rw [Finset.sum_eq_zero (f := fun k => (embed0 x (d0 + k)) ^ 2) (fun k _ => by
     have hn : ¬ (d0 + k < d0) := by omega
-    rw [embed0, dif_neg hn]; simp)]
+    rw [embed0, dite_eq_right hn]; simp)]
   simp
 /-- Выход RMSNorm (HAGI_v2 rms_norm: `x / sqrt(mean(x²) + eps) · g`) не меняется при
 расширении: `eps' = eps·d0/d1`, `g' = g·√(d0/d1)` — правила переноса grow_width. -/
@@ -74,7 +74,7 @@ theorem matmul_widen (m d0 d1 : ℕ) (h : d0 ≤ d1) (W : Fin m → Fin d0 → �
   rw [Finset.sum_congr rfl (fun k _ => hmul k)]
   -- теперь ∑_{<d1} embed0 g k = ∑_{<d0} embed0 g k (члены ≥ d0 нулевые), а ∑_{<d0} = ∑ g
   have hz : ∀ k ∈ range d1, k ∉ range d0 → embed0 (fun j => W i j * x j) k = 0 := by
-    intro k _ hk; unfold embed0; rw [dif_neg (fun hc => hk (Finset.mem_range.mpr hc))]
+    intro k _ hk; unfold embed0; rw [dite_eq_right (fun hc => hk (Finset.mem_range.mpr hc))]
   rw [← Finset.sum_subset (fun k hk => Finset.mem_range.mpr (lt_of_lt_of_le (Finset.mem_range.mp hk) h)) hz]
   have e3 := Fin.sum_univ_eq_sum_range (n := d0)
     (f := fun k => if h' : k < d0 then W i ⟨k, h'⟩ * x ⟨k, h'⟩ else 0)
@@ -84,7 +84,7 @@ theorem matmul_widen (m d0 d1 : ℕ) (h : d0 ≤ d1) (W : Fin m → Fin d0 → �
   rw [e4, e3]
   refine Finset.sum_congr rfl fun k hk => ?_
   have hk0 : k < d0 := Finset.mem_range.mp hk
-  simp only [embed0, dif_pos hk0, dif_pos hk0]
+  simp only [embed0, dite_eq_left hk0, dite_eq_left hk0]
 
 section ParentalBuffer
 

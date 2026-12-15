@@ -15,7 +15,7 @@ noncomputable def pYab (p : A × B × Y → ℝ) (a : A) (b : B) (y : Y) : ℝ :
 noncomputable def pYa (p : A × B × Y → ℝ) (a : A) (y : Y) : ℝ := (∑ b, p (a, b, y)) / pA p a
 
 theorem hpAB (p : A × B × Y → ℝ) (hp : ∀ z, 0 < p z) (a : A) (b : B) : 0 < pAB p a b :=
-  Finset.sum_pos (fun y _ => hp _) Finset.univ_nonempty
+  Finset.sum_pos (fun _y _ => hp _) Finset.univ_nonempty
 theorem hpA (p : A × B × Y → ℝ) (hp : ∀ z, 0 < p z) (a : A) : 0 < pA p a :=
   Finset.sum_pos (fun b _ => hpAB p hp a b) Finset.univ_nonempty
 theorem hpYa (p : A × B × Y → ℝ) (hp : ∀ z, 0 < p z) (a : A) (y : Y) : 0 < pYa p a y := by

@@ -233,7 +233,7 @@ ExecutedCert со значениями risk/budget даёт посылки
 trajectory_convergence без дополнительных гипотез. -/
 theorem ec_chain_to_tc {S : Type} {obj : S → ℝ} {step : S → S}
     {s : S}
-    (f : ℕ → S) (hf : ∀ t, f (t + 1) = step (f t)) (h0 : f 0 = s)
+    (f : ℕ → S) (hf : ∀ t, f (t + 1) = step (f t)) (_h0 : f 0 = s)
     (ms ds risks budgets : ℕ → ℝ)
     (cs : ∀ t, Hagi.Unified.ExecutedCert.ExecutedCert
       obj step (f t) (ms t) (ds t))
@@ -307,7 +307,7 @@ theorem ctv2_family_telescope
     (S : ℕ → Hagi.System.GrowthState X)
     (u : ℕ → StageInput X) (riskLim : ℝ) (T : ℕ)
     (hexec : ∀ t, S (t + 1) = advance (S t) (u t))
-    (hc : ∀ t, CertifiedTransitionV2 (S t) (advance (S t) (u t))
+    (_hc : ∀ t, CertifiedTransitionV2 (S t) (advance (S t) (u t))
       (u t) riskLim)
     (hgain : ∀ t, (u t).eff.growEnergy
       ≤ (S t).energy - (u t).eff.growGain)

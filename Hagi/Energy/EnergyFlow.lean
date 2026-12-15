@@ -267,7 +267,7 @@ theorem xlog_deriv (x x' : ℝ → ℝ) (t : ℝ)
 omit [DecidableEq α] in
 /-- Тождество суммы отклонений: `∑ p·(u − ∑ p u)·u = quadraticVar p u` для
 вектора вероятностей `p` (мост дрейф/дисперсия в ячейке). -/
-theorem sum_dev_mul (p u : α → ℝ) (hsum : ∑ a, p a = 1) :
+theorem sum_dev_mul (p u : α → ℝ) (_hsum : ∑ a, p a = 1) :
     (∑ a, p a * (u a - ∑ b, p b * u b) * u a) = quadraticVar p u := by
   have key : ∀ a, p a * (u a - ∑ b, p b * u b) * u a
       = p a * (u a * u a) - (∑ b, p b * u b) * (p a * u a) := fun a => by ring

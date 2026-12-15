@@ -47,7 +47,7 @@ theorem batch_noise_floor {m0 : ℝ} (μ ε : ℝ)
 алгебра (sqrt-подстановка). -/
 theorem noiseEps_sq (K : Type*) [Fintype K] [Nonempty K]
     (sigma : ℝ) (d : X)
-    (m : ℕ) (hm : 0 < m) (delta : ℝ) (hsigma : 0 ≤ sigma)
+    (m : ℕ) (hm : 0 < m) (delta : ℝ) (_hsigma : 0 ≤ sigma)
     (hdelta : 0 < delta) (hdK : delta ≤ Fintype.card K) :
     noiseEps K sigma d m delta ^ 2
       = sigma ^ 2 * ‖d‖ ^ 2

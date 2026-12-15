@@ -126,7 +126,7 @@ theorem momentum_bound (e : ℕ → ℝ) (q β : ℝ) (hq : 0 < q)
 где x — центрированная ошибка: импульс не ухудшает пол по
 сравнению с чистым сжатием, пока q+β < 1. -/
 theorem momentum_floor (e : ℕ → ℝ) (q β δ : ℝ) (hq : 0 < q)
-    (hβ : 0 ≤ β) (hqb : q + β < 1) (hδ : 0 ≤ δ)
+    (hβ : 0 ≤ β) (hqb : q + β < 1) (_hδ : 0 ≤ δ)
     (hstep : ∀ k : ℕ, 1 ≤ k →
       e (k + 1) ≤ q * e k + β * e (k - 1) + δ)
     (k : ℕ) :
@@ -339,7 +339,7 @@ Anderson улучшает фактор шага с q до θ·q (θ<1) и доб
 метода: направление улучшает скорость, инерция её
 оплачивает, неточность задаёт пол. -/
 theorem anderson_momentum_compose (e : ℕ → ℝ)
-    (θ q β δ : ℝ) (hθ : 0 < θ) (hθ1 : θ < 1)
+    (θ q β δ : ℝ) (hθ : 0 < θ) (_hθ1 : θ < 1)
     (hq : 0 < q) (hβ : 0 ≤ β)
     (hqb : θ * q + β < 1) (hδ : 0 ≤ δ)
     (hstep : ∀ k : ℕ, 1 ≤ k →
@@ -367,9 +367,9 @@ theorem geo_sum_eq (ρ : ℝ) (hρ : ρ ≠ 1) (n : ℕ) :
 ошибки на горизонте контролируется так же, как и поточечная. -/
 theorem momentum_total_error (e : ℕ → ℝ) (q β : ℝ) (hq : 0 < q)
     (hβ : 0 ≤ β) (hqb : q + β < 1)
-    (hstep : ∀ k : ℕ, 1 ≤ k →
+    (_hstep : ∀ k : ℕ, 1 ≤ k →
       e (k + 1) ≤ q * e k + β * e (k - 1))
-    (C : ℝ) (hC : 0 ≤ C)
+    (C : ℝ) (_hC : 0 ≤ C)
     (hbnd : ∀ k, e k ≤ C * (momentumRate q β) ^ k)
     (n : ℕ) :
     ∑ k ∈ Finset.range n, e k
@@ -723,7 +723,7 @@ theorem step_bracket {P : ℝ → Prop}
 отвергнут) — линейный поиск локализует оптимальный шаг с
 экспоненциальной скоростью. -/
 theorem bracket_bisect {P : ℝ → Prop}
-    (hmono : ∀ a b, a ≤ b → P b → P a)
+    (_hmono : ∀ a b, a ≤ b → P b → P a)
     (lo hi mid : ℝ) (hlo : P lo) (hhi : ¬ P hi)
     (hmid1 : lo ≤ mid) (hmid2 : mid ≤ hi) :
     (P mid ∧ ¬ P hi ∧ mid ≤ hi ∧ lo ≤ mid)
@@ -848,7 +848,7 @@ theorem zero_inertia_optimal (e : ℕ → ℝ) (θ q δ : ℝ)
 за конечное геометрическое время со скоростью ρ(θq,β) —
 параллель к nesterov_anderson_entry для сырого импульса. -/
 theorem anderson_momentum_reach (e : ℕ → ℝ) (θ q β δ : ℝ)
-    (hθ : 0 < θ) (hθ1 : θ < 1) (hq : 0 < q) (hq1 : q < 1)
+    (hθ : 0 < θ) (_hθ1 : θ < 1) (hq : 0 < q) (_hq1 : q < 1)
     (hβ : 0 ≤ β) (hδ : 0 ≤ δ)
     (hqb : θ * q + β < 1)
     (hstep : ∀ k : ℕ, 1 ≤ k →

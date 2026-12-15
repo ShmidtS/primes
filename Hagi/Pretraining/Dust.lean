@@ -726,7 +726,7 @@ theorem dustVarK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
 /-! ### Равномерная мера произведения на K-кратном гиперкубе -/
 
 /-- Равномерный вес на K-кратном гиперкубе-произведении. -/
-noncomputable def prodQ (d K : ℕ) (τ : Fin K → HC d) : ℝ :=
+noncomputable def prodQ (d K : ℕ) (_τ : Fin K → HC d) : ℝ :=
   1 / ((2:ℝ) ^ d) ^ K
 
 theorem prodQ_nonneg (d K : ℕ) (τ : Fin K → HC d) :
@@ -964,7 +964,7 @@ theorem nrmTriangle {n : ℕ} (a b : Fin n → ℝ) :
 пол косинуса: ⟨g, g+e⟩ ≥ (1−2δ)·‖g‖·‖g+e‖ — мультипликативная
 форма cos(g, ĝ) ≥ 1−2δ без деления на нормы. -/
 theorem alignLower {n : ℕ} (g e : Fin n → ℝ) (δ : ℝ)
-    (hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
+    (_hδ : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (he : Nrm e ≤ δ * Nrm g) :
     (1 - 2 * δ) * Nrm g * Nrm (g + e) ≤ g ⬝ᵥ (g + e) := by
   have hgg : 0 ≤ g ⬝ᵥ g := Finset.sum_nonneg fun i _ => mul_self_nonneg _
@@ -1015,7 +1015,7 @@ q-массы ≤ V/(δ²·‖g‖²), где V = E‖ĝ−g‖² —
 как 1/K по популяции: доказанная форма закона Dust
 cos(K) = c_max/√(1+c/K). -/
 theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → ℝ)
-    (x : Fin d → ℝ) (σ : ℝ) (hσ : σ ≠ 0)
+    (x : Fin d → ℝ) (σ : ℝ) (_hσ : σ ≠ 0)
     (δ : ℝ) (hδ : 0 < δ) (hδ1 : δ ≤ 1)
     (hgN : 0 < Nrm (quadfGrad d A b x)) :
     (∑ p ∈ Finset.univ.filter (fun p =>
@@ -1127,21 +1127,21 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
     rw [Finset.sum_filter, Finset.sum_filter]
     refine Finset.sum_le_sum fun w _ => ?_
     by_cases h1 : δ * Nrm (quadfGrad d A b x) ≤ |E w|
-    · rw [if_neg (fun hc => hc h1)]
+    · rw [ite_eq_right (fun hc => hc h1)]
       by_cases h2 : (1 - 2 * δ) * Nrm (quadfGrad d A b x)
           * Nrm ((esEst d A b x σ w.1 + esEst d A b x σ w.2) / 2)
         ≤ quadfGrad d A b x ⬝ᵥ ((esEst d A b x σ w.1
           + esEst d A b x σ w.2) / 2)
-      · rw [if_pos h2]
+      · rw [ite_eq_left h2]
         exact pairQ_nonneg d w
-      · rw [if_neg h2]
+      · rw [ite_eq_right h2]
     · have hmem : w ∈ (Finset.univ : Finset (HC d × HC d)).filter (fun w =>
           ¬(δ * Nrm (quadfGrad d A b x) ≤ |E w|)) := by
         rw [Finset.mem_filter]
         exact ⟨Finset.mem_univ w, h1⟩
       have hgood := hmono hmem
       rw [Finset.mem_filter] at hgood
-      rw [if_pos hgood.2, if_pos h1]
+      rw [ite_eq_left hgood.2, ite_eq_left h1]
   -- -- финальная сборка
   have hprob : ∑ p : HC d × HC d, pairQ d p = 1 := pairQ_isProb d
   calc (∑ p ∈ Finset.univ.filter (fun p =>
@@ -1267,21 +1267,21 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     apply Finset.sum_le_sum
     intro w _
     by_cases h1 : δ * Nrm (quadfGrad d A b x) ≤ |E w|
-    · rw [if_neg (fun hc => hc h1)]
+    · rw [ite_eq_right (fun hc => hc h1)]
       by_cases h2 : (1 - 2 * δ) * Nrm (quadfGrad d A b x)
           * Nrm (fun i : Fin d => (∑ k, esEst d A b x σ (w k) i) / K)
         ≤ quadfGrad d A b x ⬝ᵥ
           (fun i : Fin d => (∑ k, esEst d A b x σ (w k) i) / K)
-      · rw [if_pos h2]
+      · rw [ite_eq_left h2]
         exact prodQ_nonneg d K w
-      · rw [if_neg h2]
+      · rw [ite_eq_right h2]
     · have hmem : w ∈ Finset.univ.filter (fun w : Fin K → HC d =>
           ¬(δ * Nrm (quadfGrad d A b x) ≤ |E w|)) := by
         rw [Finset.mem_filter]
         exact ⟨Finset.mem_univ w, h1⟩
       have hgood := hmono hmem
       rw [Finset.mem_filter] at hgood
-      rw [if_pos hgood.2, if_pos h1]
+      rw [ite_eq_left hgood.2, ite_eq_left h1]
   -- -- финальная цепочка
   have hprob : ∑ τ : Fin K → HC d, prodQ d K τ = 1 := prodQ_isProb d K
   calc (∑ w ∈ Finset.univ.filter (fun w : Fin K → HC d =>

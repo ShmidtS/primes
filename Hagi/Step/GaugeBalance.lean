@@ -93,12 +93,12 @@ theorem dead_loss_const (obj : (Fin d → ℝ) → ℝ) (W₁ W₂ : Matrix (Fin
 /-- Насыщение хвостов (satTail): клип тритов на `-7, 8` при шкале `s` даёт
 ошибку `|x| - 7s` при `|x| > 7s`. После калибровки `x/c` с `c ≥ |x|/(7s)` —
 ошибка клипа ноль. Баланс норм убирает переполнение, не меняя функцию. -/
-theorem clip_sat_tail (x s : ℝ) (hs : 0 < s) (hx : 7 * s < |x|) :
+theorem clip_sat_tail (x s : ℝ) (_hs : 0 < s) (hx : 7 * s < |x|) :
     |x - if x < 0 then -7 * s else 7 * s| = |x| - 7 * s := by
   rcases lt_or_ge x 0 with hneg | hpos
-  · rw [if_pos hneg, abs_of_neg (by rw [abs_of_neg hneg] at hx; linarith), abs_of_neg hneg]
+  · rw [ite_eq_left hneg, abs_of_neg (by rw [abs_of_neg hneg] at hx; linarith), abs_of_neg hneg]
     linarith
-  · rw [if_neg (show ¬ x < 0 by linarith), abs_of_pos (by rw [abs_of_nonneg hpos] at hx; linarith),
+  · rw [ite_eq_right (show ¬ x < 0 by linarith), abs_of_pos (by rw [abs_of_nonneg hpos] at hx; linarith),
       abs_of_nonneg hpos]
 /-- После калибровки `x/c`, `c ≥ |x|/(7s)`: `|x/c| ≤ 7s` — клип не активен. -/
 theorem gauge_kills_sat_tail (x s c : ℝ) (hs : 0 < s) (hc : 0 < c)

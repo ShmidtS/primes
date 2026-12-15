@@ -107,7 +107,7 @@ theorem share_is_minimax (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i,
 долю `0`, их остаток `Δ i` — вне игры). Если уровень `r` с `∑ share = 1` оставляет
 хотя бы один активный домен (`r < Δ i`), то любой допустимый профиль `y` имеет
 `∃ i, r ≤ resid c (Δ i) (y i)`. -/
-theorem resid_max_ge_active (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ) (hn : 0 < n)
+theorem resid_max_ge_active (c : ℝ) (hc : 0 < c) (Δ : ℕ → ℝ) (hΔ : ∀ i, 0 < Δ i) (n : ℕ) (_hn : 0 < n)
     (r : ℝ) (hact : ∃ i : Fin n, r < Δ i)
     (hsum : ∑ i : Fin n, share c (Δ i) r = 1)
     (y : ℕ → ℝ) (hy : ∀ i, 0 ≤ y i) (hysum : ∑ i : Fin n, y i = 1) :
@@ -170,7 +170,7 @@ theorem hurt_total_bound (k : ℕ) (d : ℕ → ℝ) (hd : ∀ i, d i ≤ 1) :
         Finset.sum_le_sum fun i _ => hd i
     _ = k := by simp
 
-theorem hurt_decay_bound (β Δmax h : ℝ) (hβ : 0 ≤ β) (hβ1 : β < 1) (hΔ : 0 ≤ Δmax)
+theorem hurt_decay_bound (β Δmax h : ℝ) (hβ : 0 ≤ β) (hβ1 : β < 1) (_hΔ : 0 ≤ Δmax)
     (hh : h ≤ Δmax / (1 - β)) : β * h + Δmax ≤ Δmax / (1 - β) := by
   have hinv : 0 < 1 - β := by linarith
   have h1 : β * h ≤ β * (Δmax / (1 - β)) := mul_le_mul_of_nonneg_left hh hβ
@@ -179,5 +179,35 @@ theorem hurt_decay_bound (β Δmax h : ℝ) (hβ : 0 ≤ β) (hβ1 : β < 1) (h�
   have h3 : (β * (Δmax / (1 - β)) + Δmax) * (1 - β) ≤ Δmax / (1 - β) * (1 - β) := by
     nlinarith [mul_le_mul_of_nonneg_left h1 hinv.le, mul_nonneg hβ hinv.le]
   nlinarith [h2]
+
+
+/-- **Вето «любой домен подорожал» опустошает ремонт** (unified.py `3c4885d`, 5.12; книга
+21zz add.43: с 5.12 отклонено 93–100 % раундов ремонта против 24–37 % до). Раунд `k`
+принимается по вето, если вред **всех** доменов `≤ τ`. Если в каждом раунде хотя бы один
+домен (несовместимый страж, `apriori_harm_lower_anticoherent`) теряет больше `τ` —
+не принят ни один раунд: `acceptedVeto = ∅`. -/
+noncomputable def acceptedVeto (τ : ℝ) (n : ℕ) (d : ℕ → ℕ → ℝ) (m : ℕ) : Finset ℕ :=
+  Finset.filter (fun k => ∀ i, i < n → d k i ≤ τ) (Finset.range m)
+
+theorem acceptedVeto_eq_empty (τ : ℝ) (n m : ℕ) (d : ℕ → ℕ → ℝ)
+    (hguard : ∀ k, ∃ i, i < n ∧ τ < d k i) : acceptedVeto τ n d m = ∅ := by
+  rw [acceptedVeto, Finset.filter_eq_empty_iff]
+  intro k _
+  push Not
+  obtain ⟨i, hi, hdi⟩ := hguard k
+  exact ⟨i, hi, hdi⟩
+
+/-- **Пропуски в худшем гейте — строго слабее вето.** Раунд, принятый вето (все домены
+в пределах `τ`), принят и худшим гейтом с пропусками `S` (проверяются только домены вне
+`S`); обратное неверно — в этом разница между 24–37 % и 93–100 % отклонённых раундов. -/
+noncomputable def acceptedGate (τ : ℝ) (n : ℕ) (d : ℕ → ℕ → ℝ) (m : ℕ) (S : Finset ℕ) : Finset ℕ :=
+  Finset.filter (fun k => ∀ i, i < n → i ∉ S → d k i ≤ τ) (Finset.range m)
+
+theorem acceptedVeto_subset_acceptedGate (τ : ℝ) (n m : ℕ) (d : ℕ → ℕ → ℝ) (S : Finset ℕ) :
+    acceptedVeto τ n d m ⊆ acceptedGate τ n d m S := by
+  intro k hk
+  rw [acceptedVeto, Finset.mem_filter] at hk
+  rw [acceptedGate, Finset.mem_filter]
+  exact ⟨hk.1, fun i hi _ => hk.2 i hi⟩
 
 end Hagi.Unified.RepairShareOpt

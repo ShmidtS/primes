@@ -31,13 +31,13 @@ open Finset
 namespace Hagi.Probability.FisherRowScore
 
 /-- Квадрат слагаемого Лагранжа: `(√(xᵢwⱼ)·dⱼ/dᵢ)² = xᵢwⱼdⱼ²/dᵢ²`. -/
-theorem gauge_term_sq {xi wj di dj : ℝ} (hxi : 0 < xi) (hwj : 0 < wj) (_hdi : 0 < di) (hdj : 0 < dj) :
+theorem gauge_term_sq {xi wj di dj : ℝ} (hxi : 0 < xi) (hwj : 0 < wj) (_hdi : 0 < di) (_hdj : 0 < dj) :
     (Real.sqrt (xi * wj) * dj / di) ^ 2 = xi * wj * dj ^ 2 / di ^ 2 := by
   have e : Real.sqrt (xi * wj) * dj / di = Real.sqrt (xi * wj) * (dj / di) := by ring
   rw [e, mul_pow, div_pow, Real.sq_sqrt (mul_nonneg hxi.le hwj.le)]
   ring
 /-- Произведение встречных слагаемых: `u_ij·u_ji = √(xᵢwᵢ)·√(xⱼwⱼ)`. -/
-theorem gauge_term_mul {xi wi xj wj di dj : ℝ} (hxi : 0 < xi) (hwi : 0 < wi) (hxj : 0 < xj)
+theorem gauge_term_mul {xi wi xj wj di dj : ℝ} (hxi : 0 < xi) (hwi : 0 < wi) (_hxj : 0 < xj)
     (hwj : 0 < wj) (hdi : 0 < di) (hdj : 0 < dj) :
     (Real.sqrt (xi * wj) * dj / di) * (Real.sqrt (xj * wi) * di / dj)
       = Real.sqrt (xi * wi) * Real.sqrt (xj * wj) := by

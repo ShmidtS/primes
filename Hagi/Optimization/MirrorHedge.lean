@@ -62,7 +62,7 @@ noncomputable def mirrorStep {V : Type*} [Fintype V] [Nonempty V]
 
 /-- Позитивность зеркального шага при T > 0 и ρ₀ > 0. -/
 theorem mirrorStep_pos {V : Type*} [Fintype V] [Nonempty V]
-    (ρ₀ ℓ : V → ℝ) (T : ℝ) (hT : 0 < T)
+    (ρ₀ ℓ : V → ℝ) (T : ℝ) (_hT : 0 < T)
     (hρ₀ : ∀ v, 0 < ρ₀ v) (v : V) :
     0 < mirrorStep ρ₀ ℓ T v := by
   have hZpos : (0:ℝ) < ∑ w, ρ₀ w * Real.exp (-(ℓ w)/T) :=
@@ -73,7 +73,7 @@ theorem mirrorStep_pos {V : Type*} [Fintype V] [Nonempty V]
 
 /-- Зеркальный шаг — распределение: сумма равна 1. -/
 theorem mirrorStep_sum_one {V : Type*} [Fintype V] [Nonempty V]
-    (ρ₀ ℓ : V → ℝ) (T : ℝ) (hT : 0 < T)
+    (ρ₀ ℓ : V → ℝ) (T : ℝ) (_hT : 0 < T)
     (hρ₀ : ∀ v, 0 < ρ₀ v) :
     ∑ v, mirrorStep ρ₀ ℓ T v = 1 := by
   have hZpos : (0:ℝ) < ∑ w, ρ₀ w * Real.exp (-(ℓ w)/T) :=
@@ -509,8 +509,8 @@ theorem mirror_step_semigroup {V : Type*} [Fintype V] [Nonempty V]
 /-- НУЛЕВЫЕ ПОТЕРИ: зеркальный шаг при ℓ = 0 возвращает
 ссылку (Z = Σρ₀·e⁰ = 1): тождественное обновление. -/
 theorem mirrorStep_zero_loss {V : Type*} [Fintype V] [Nonempty V]
-    (ρ₀ : V → ℝ) (T : ℝ) (hT : 0 < T)
-    (hρ₀ : ∀ v, 0 < ρ₀ v) (hρ₀1 : ∑ v, ρ₀ v = 1) :
+    (ρ₀ : V → ℝ) (T : ℝ) (_hT : 0 < T)
+    (_hρ₀ : ∀ v, 0 < ρ₀ v) (hρ₀1 : ∑ v, ρ₀ v = 1) :
     mirrorStep ρ₀ (fun _ => 0) T = ρ₀ := by
   have hexp : ∀ w : V, Real.exp (-(0:ℝ)/T) = 1 := by
     intro w

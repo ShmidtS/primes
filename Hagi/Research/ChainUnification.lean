@@ -29,7 +29,7 @@ theorem training_core_is_measurement_tail (s : DisagreementStages)
     (hdev : E_dev = s.E_aligned)
     (hp : s.G_cap = η_p * η_o * η_s * E_dev)
     (hE : s.E_aligned ≠ 0)
-    (ha : s.α_align ≠ 0) :
+    (_ha : s.α_align ≠ 0) :
     η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap := by
   have hchain := disagreement_chain s
   have h1 : s.E_aligned = s.α_align * s.E_raw := s.h1

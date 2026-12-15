@@ -54,7 +54,7 @@ theorem singularValues_antitone (A : Matrix m n ℂ) :
   -- castLE preserves ≤: k₁ ≤ k₂ → castLE k₁ ≤ castLE k₂
   have h_cast : Fin.castLE (Nat.min_le_right (Fintype.card m) (Fintype.card n)) k₁ ≤
                 Fin.castLE (Nat.min_le_right (Fintype.card m) (Fintype.card n)) k₂ := by
-    simp only [Fin.le_def, Fin.coe_castLE]
+    simp only [Fin.le_def, Fin.val_castLE]
     exact hk
   exact (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀_antitone h_cast
 
@@ -188,7 +188,7 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
         -- The invFun at cast_to_n k = ⟨k.val, ...⟩ should give back k
         -- Since k : Fin (min #m #n), we have k.val < min(#m, #n)
         have h_k_lt : k.val < min (Fintype.card m) (Fintype.card n) := k.isLt
-        simp only [Fin.coe_castLE, h_k_lt, ↓reduceDIte]
+        simp only [Fin.val_castLE, h_k_lt, ↓reduceDIte]
       right_inv := fun ⟨i, hi⟩ => by
         simp only [cast_to_n]
         -- Need: the inverse gives back i
@@ -209,7 +209,7 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
             (fun j => PosSemidef_eigenvalues₀_nonneg h_psd j)
             h_card_le i h_not_lt
           exact hi h_zero
-        simp only [h_lt, ↓reduceDIte, Subtype.mk.injEq, Fin.ext_iff, Fin.coe_castLE]
+        simp only [h_lt, ↓reduceDIte, Subtype.mk.injEq, Fin.ext_iff, Fin.val_castLE]
     }⟩
 
   rw [h_rank_eq, h_herm_rank, ← h_card_eig₀_eq_eig, h_card_eq]

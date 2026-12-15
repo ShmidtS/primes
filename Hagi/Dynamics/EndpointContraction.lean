@@ -65,7 +65,7 @@ open Finset
 /-- При `0 ≤ κ < 1`, `0 ≤ β` и `x (t+1) ≤ κ·x t + β·c t`:
 `x T ≤ κ^T·x 0 + β·Σ_{i<T} κ^i·c (T−1−i)`. -/
 theorem endpoint_bivariate_bound (x c : ℕ → ℝ) (κ β : ℝ)
-    (T : ℕ) (hκ : 0 ≤ κ) (hκ1 : κ < 1) (hβ : 0 ≤ β)
+    (T : ℕ) (hκ : 0 ≤ κ) (_hκ1 : κ < 1) (_hβ : 0 ≤ β)
     (hstep : ∀ t, x (t + 1) ≤ κ * x t + β * c t) :
     x T ≤ κ ^ T * x 0
       + β * ∑ i ∈ Finset.range T, κ ^ i * c (T - 1 - i) := by
@@ -275,7 +275,7 @@ theorem depth_capped_by_time (τ δ : ℝ) (T : ℕ)
 `(1/κ)^T < x₀/ε` — бюджет глубины `endpoint_depth_budget`
 не выполнен. -/
 theorem shallow_misses_tube (κ x₀ ε : ℝ) (T₀ T : ℕ)
-    (hκ : 0 < κ) (hκ1 : κ < 1) (heps : 0 < ε) (_hx₀ : 0 < x₀)
+    (hκ : 0 < κ) (hκ1 : κ < 1) (_heps : 0 < ε) (_hx₀ : 0 < x₀)
     (hneed : (1 / κ) ^ T₀ = x₀ / ε)
     (hshort : T < T₀) :
     (1 / κ) ^ T < x₀ / ε := by
@@ -289,7 +289,7 @@ theorem shallow_misses_tube (κ x₀ ε : ℝ) (T₀ T : ℕ)
 theorem patient_configuration_reaches (x c : ℕ → ℝ)
     (κ β cbar ε x₀ : ℝ) (T₀ : ℕ)
     (hκ : 0 < κ) (hκ1 : κ < 1) (hβ : 0 ≤ β)
-    (hcbar : 0 ≤ cbar) (heps : 0 < ε) (hx₀ : 0 < x₀)
+    (hcbar : 0 ≤ cbar) (heps : 0 < ε) (_hx₀ : 0 < x₀)
     (hcbound : ∀ t, c t ≤ cbar)
     (hstep : ∀ t, x (t + 1) ≤ κ * x t + β * c t)
     (hneed : x 0 / ε ≤ (1 / κ) ^ T₀) :

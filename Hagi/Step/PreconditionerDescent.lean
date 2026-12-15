@@ -32,8 +32,8 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 уменьшает цель на α(μ − Lα/2)‖u‖²; при α < 2μ/L убывание
 строгое. -/
 theorem preconditioned_descent (J : X → ℝ) (g u : X) (L mu alpha : ℝ)
-    (hL : 0 ≤ L) (hmu : 0 < mu) (halpha : 0 < alpha)
-    (halpha2 : alpha < 2 * mu / L)
+    (_hL : 0 ≤ L) (_hmu : 0 < mu) (halpha : 0 < alpha)
+    (_halpha2 : alpha < 2 * mu / L)
     (hcoerc : mu * ‖u‖^2 ≤ ⟪g, u⟫_ℝ)
     (hsmooth : J (0 - alpha • u) ≤ J 0 + ⟪g, 0 - alpha • u⟫_ℝ
         + L / 2 * ‖0 - alpha • u‖^2) :

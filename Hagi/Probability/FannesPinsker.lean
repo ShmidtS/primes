@@ -92,8 +92,8 @@ theorem zs_kl {ι : Type*} [Fintype ι] [DecidableEq ι]
       intro i _
       simp only []
       by_cases hi : i ∈ S
-      · rw [if_pos hi]
-      · rw [if_neg hi]
+      · rw [ite_eq_left hi]
+      · rw [ite_eq_right hi]
         exact hB i
     have htot : ∑ i ∈ Finset.univ, (fun i => if i ∈ S then B i else 0) i
         ≤ ∑ i ∈ Finset.univ, B i := Finset.sum_le_sum hle
@@ -831,7 +831,7 @@ open Finset Real in
 theorem one_minus_bc_le_half_kl {V : Type*} [Fintype V]
     (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v : V, q v = 1) :
     1 - ∑ v : V, Real.sqrt (p v) * Real.sqrt (q v)
       ≤ (1/2) * ∑ v : V, p v * Real.log (p v / q v) := by
   have tlem : ∀ t : ℝ, 0 < t → t - 1 ≤ t * Real.log t := by
@@ -1003,8 +1003,8 @@ open Finset Real in
    низ — заменой f → 1−f. PAC-Bayes-кирпич (дуальность TV). -/
 theorem tv_dual_abs {V : Type*} [Fintype V] [DecidableEq V]
     (p q : V → ℝ) (f : V → ℝ)
-    (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
+    (_hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
+    (_hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
     (hf0 : ∀ v, 0 ≤ f v) (hf1 : ∀ v, f v ≤ 1) :
     |∑ v : V, p v * f v - ∑ v : V, q v * f v|
       ≤ (1/2) * ∑ v : V, |p v - q v| := by
@@ -1256,8 +1256,8 @@ open Finset Real in
    разбавение диляций mul_div_mul_left. -/
 theorem kl_joint_convex {V : Type*} [Fintype V] [DecidableEq V]
     [Nonempty V] (p₁ p₂ q₁ q₂ : V → ℝ) (c : ℝ)
-    (hp₁ : ∀ v, 0 < p₁ v) (hp₁1 : ∑ v : V, p₁ v = 1)
-    (hp₂ : ∀ v, 0 < p₂ v) (hp₂1 : ∑ v : V, p₂ v = 1)
+    (hp₁ : ∀ v, 0 < p₁ v) (_hp₁1 : ∑ v : V, p₁ v = 1)
+    (hp₂ : ∀ v, 0 < p₂ v) (_hp₂1 : ∑ v : V, p₂ v = 1)
     (hq₁ : ∀ v, 0 < q₁ v) (hq₂ : ∀ v, 0 < q₂ v)
     (hc0 : 0 < c) (hc1 : c < 1) :
     ∑ v : V, (c * p₁ v + (1 - c) * p₂ v)
@@ -1272,24 +1272,24 @@ theorem kl_joint_convex {V : Type*} [Fintype V] [DecidableEq V]
       0 < (fun i => if i = 0 then c * p₁ v else (1 - c) * p₂ v) i := by
     intro i
     by_cases hz : i = 0
-    · simp only [hz, if_pos hz]
+    · simp only [hz, ite_eq_left hz]
       exact mul_pos hc0 (hp₁ v)
-    · simp only [if_neg hz]
+    · simp only [ite_eq_right hz]
       exact mul_pos (by linarith) (hp₂ v)
   have hb : ∀ i : Fin 2,
       0 < (fun i => if i = 0 then c * q₁ v else (1 - c) * q₂ v) i := by
     intro i
     by_cases hz : i = 0
-    · simp only [hz, if_pos hz]
+    · simp only [hz, ite_eq_left hz]
       exact mul_pos hc0 (hq₁ v)
-    · simp only [if_neg hz]
+    · simp only [ite_eq_right hz]
       exact mul_pos (by linarith) (hq₂ v)
   have hv := log_sum_ineq
     (fun i => if i = 0 then c * p₁ v else (1 - c) * p₂ v)
     (fun i => if i = 0 then c * q₁ v else (1 - c) * q₂ v)
     ha hb
   simp only [Fin.sum_univ_two] at hv
-  simp only [if_pos rfl, if_neg (by omega : ¬((1 : Fin 2) = 0)),
+  simp only [ite_eq_left rfl, ite_eq_right (by omega : ¬((1 : Fin 2) = 0)),
     Fin.isValue, reduceIte] at hv
   rw [mul_div_mul_left _ _ hc0.ne',
     mul_div_mul_left _ _ (by linarith)] at hv
@@ -1308,7 +1308,7 @@ open Finset Real in
 theorem kl_variational_lower {V : Type*} [Fintype V] [Nonempty V]
     (p q f : V → ℝ)
     (hp : ∀ v, 0 < p v) (hp1 : ∑ v : V, p v = 1)
-    (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1) :
+    (hq : ∀ v, 0 < q v) (_hq1 : ∑ v : V, q v = 1) :
     ∑ v : V, p v * Real.log (p v / q v)
       ≥ ∑ v : V, p v * f v
         - Real.log (∑ v : V, q v * Real.exp (f v)) := by
@@ -1370,17 +1370,17 @@ theorem pac_chernoff_events {V : Type*} [Fintype V] [DecidableEq V]
     hp hp1 hq hq1
   -- per-v equations
   have hpe1 : ∀ v ∈ s, p v * (if v ∈ s then (1:ℝ) else 0) = p v := by
-    intro v hv; rw [if_pos hv, mul_one]
+    intro v hv; rw [ite_eq_left hv, mul_one]
   have hpe2 : ∀ v ∈ sᶜ, p v * (if v ∈ s then (1:ℝ) else 0) = 0 := by
-    intro v hv; rw [if_neg (Finset.mem_compl.mp hv), mul_zero]
+    intro v hv; rw [ite_eq_right (Finset.mem_compl.mp hv), mul_zero]
   have hqe1 : ∀ v ∈ s,
       q v * Real.exp (if v ∈ s then (1:ℝ) else 0)
       = Real.exp 1 * q v := by
-    intro v hv; rw [if_pos hv]; ring
+    intro v hv; rw [ite_eq_left hv]; ring
   have hqe2 : ∀ v ∈ sᶜ,
       q v * Real.exp (if v ∈ s then (1:ℝ) else 0) = q v := by
     intro v hv
-    rw [if_neg (Finset.mem_compl.mp hv), Real.exp_zero, mul_one]
+    rw [ite_eq_right (Finset.mem_compl.mp hv), Real.exp_zero, mul_one]
   -- E_p[indicator] = p(s)
   have hEta : ∑ v : V, p v * (if v ∈ s then (1:ℝ) else 0)
       = ∑ v ∈ s, p v := by
@@ -1749,7 +1749,7 @@ sup-pair в доказательстве CMI Штейнке–Закинфину
 theorem gen_pair_bound (q p : V → ℝ) (f g : V → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ v, 0 < p v)
     (hsumq : ∑ v, q v = 1) (hsump : ∑ v, p v = 1)
-    (hf : ∀ v, 0 ≤ f v ∧ f v ≤ 1) (hg : ∀ v, 0 ≤ g v ∧ g v ≤ 1) :
+    (_hf : ∀ v, 0 ≤ f v ∧ f v ≤ 1) (hg : ∀ v, 0 ≤ g v ∧ g v ≤ 1) :
     abs (∑ v, q v * f v - ∑ v, p v * g v)
       ≤ ∑ v, q v * abs (f v - g v) + 2 * Real.sqrt (klDef q p) := by
   -- decompose: x = (E_q f - E_q g) + (E_q g - E_p g)
@@ -1799,7 +1799,7 @@ theorem gen_pair_bound (q p : V → ℝ) (f g : V → ℝ)
 завершает конвейер CMI: Хёфдинг (mgf) + Пинскер (KL/TV)
 + разложение устойчивость-информация + эта итерация. -/
 theorem cmi_iteration (n : ℕ) (hn : 0 < n) (stab KL Δ : Fin n → ℝ)
-    (hKL : ∀ i, 0 ≤ KL i) (hst : ∀ i, 0 ≤ stab i)
+    (hKL : ∀ i, 0 ≤ KL i) (_hst : ∀ i, 0 ≤ stab i)
     (hΔ : ∀ i, Δ i ≤ stab i + 2 * Real.sqrt (KL i)) :
     (∑ i, Δ i) / n
       ≤ (∑ i, stab i) / n + 2 * Real.sqrt ((∑ i, KL i) / n) := by

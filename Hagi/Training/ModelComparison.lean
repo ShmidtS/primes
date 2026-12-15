@@ -53,7 +53,7 @@ noncomputable def modelGap (logR cR logS cS lam : ℝ) : ℝ :=
 зазор Δ_j положителен — данные лучше объясняет
 рекурсивное обобщение. -/
 theorem delta_pos_of_dominates (logR cR logS cS lam ρ : ℝ)
-    (hlam : 0 < lam) (hρ : 0 ≤ ρ)
+    (hlam : 0 < lam) (_hρ : 0 ≤ ρ)
     (hlik : logS - logR ≤ ρ)
     (hcost : cS - cR > ρ / lam) :
     0 < modelGap logR cR logS cS lam := by
@@ -99,12 +99,12 @@ noncomputable def zIndicator (gap delta0 : ℝ) : ℝ :=
   if delta0 < gap then 1 else 0
 
 theorem zIndicator_one_of_ge (gap delta0 : ℝ) (h : delta0 < gap) :
-    zIndicator gap delta0 = 1 := if_pos h
+    zIndicator gap delta0 = 1 := ite_eq_left h
 
 /-- **Правило поражения**: отрицательный зазор —
 данные лучше объясняет суперпозиция; индикатор обнуляется. -/
 theorem zIndicator_zero_of_neg (gap delta0 : ℝ) (h : gap ≤ delta0) :
-    zIndicator gap delta0 = 0 := if_neg (not_lt.mpr h)
+    zIndicator gap delta0 = 0 := ite_eq_right (not_lt.mpr h)
 
 /-- **Нижняя оценка доли чистых нейронов**: если k из
 N нейронов имеют сертификаты и положительные зазоры, то

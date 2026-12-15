@@ -312,9 +312,9 @@ theorem polyDelta_basis_sum (C : n → ℝ) (eps : ℝ)
       = polyWeights C eps v := by
     intro v
     rw [Finset.sum_eq_single v]
-    · rw [hdir v v, if_pos rfl, mul_one]
+    · rw [hdir v v, ite_eq_left rfl, mul_one]
     · intro j _ hjv
-      rw [hdir v j, if_neg (fun h => hjv h.symm), mul_zero]
+      rw [hdir v j, ite_eq_right (fun h => hjv h.symm), mul_zero]
     · intro hcon
       exact absurd (Finset.mem_univ v) hcon
   rw [Finset.sum_congr rfl fun v _ => hinner v]

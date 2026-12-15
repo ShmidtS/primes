@@ -25,7 +25,7 @@ namespace Hagi.Optimization.MomentumHB
 variable {k : Type*} [Fintype k]
 
 /-- Heavy-ball состояние: ошибка e = w − a (координатно). -/
-noncomputable def hbErr (a e v : k → ℝ) (eta beta : ℝ) : k → ℝ :=
+noncomputable def hbErr (_a e v : k → ℝ) (eta _beta : ℝ) : k → ℝ :=
   fun i => e i + v i - eta * e i
 
 /-- Heavy-ball скорость наследует: v' = β·v − η·e. -/
@@ -410,7 +410,7 @@ theorem hb_cfg_rate (rho : ℝ) (h0 : 0 < rho) (h1 : rho < 1)
 утверждает затухание траектории как `(√β)^t`. Композиция
 hb_discriminant_interval + hb_root_modulus. -/
 theorem hb_spectral_mode (beta eta mu : ℝ) (hβ : 0 < beta)
-    (hβ1 : beta < 1) (hmu : 0 < mu)
+    (hβ1 : beta < 1) (_hmu : 0 < mu)
     (h1 : (1 - Real.sqrt beta)^2 ≤ eta * mu)
     (h2 : eta * mu ≤ (1 + Real.sqrt beta)^2)
     (lam : ℂ)

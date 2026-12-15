@@ -72,9 +72,9 @@ theorem ctv3_idle_contra {X : Type*} [NormedAddCommGroup X]
 theorem productive_of_ctv3 {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X]
     (S : Hagi.System.GrowthState X) (u : Hagi.Model.StageInput X)
-    (riskLim : ℝ) (hc : Hagi.Model.CertifiedTransitionV3 S
+    (riskLim : ℝ) (_hc : Hagi.Model.CertifiedTransitionV3 S
       (Hagi.Model.advance S u) u riskLim)
-    (δC δL : ℝ) (hδ : 0 < δL)
+    (δC δL : ℝ) (_hδ : 0 < δL)
     (hdrop : S.energy - (Hagi.Model.advance S u).energy ≥ δL) :
     Productive S (Hagi.Model.advance S u) δC δL :=
   Or.inr hdrop
@@ -209,7 +209,7 @@ theorem budget_consumed (e delta : ℕ → ℝ) (eps : ℝ) (T : ℕ)
 ограничен eps: (T: R) * c <= eps. Self-induced shift
 ограничивает частоту самообновлений верификатора. -/
 theorem guarantee_horizon_bound (e delta : ℕ → ℝ) (eps c : ℝ)
-    (hc : 0 < c)
+    (_hc : 0 < c)
     (hstep : ∀ t, c ≤ e t + delta t)
     (T : ℕ) (halive : BudgetAlive e delta eps T) :
     (T : ℝ) * c ≤ eps := by

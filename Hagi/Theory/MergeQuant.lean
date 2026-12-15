@@ -415,7 +415,7 @@ def linResidualGrid (L : (Fin d → ℝ) → ℝ) (g : Fin d → ℝ)
 theorem linResidualGrid_nonneg (L : (Fin d → ℝ) → ℝ) (g : Fin d → ℝ)
     (w1 w2 : Fin d → ℝ) {T : Type} [Fintype T] (ts : T → ℝ) :
     0 ≤ linResidualGrid L g w1 w2 ts :=
-  Finset.sum_nonneg fun t _ => abs_nonneg _
+  Finset.sum_nonneg fun _t _ => abs_nonneg _
 
 /-- Сеточный остаток мажорирует уклонение в КАЖДОЙ точке сетки. -/
 theorem linResidualGrid_point_le (L : (Fin d → ℝ) → ℝ) (g : Fin d → ℝ)
@@ -602,7 +602,7 @@ L(x) = B − 4B(x−½)²: острый минимум между w₁ = 0 и w�
 merge-bound обязан содержать остаток δ ≥ B: без ИЗМЕРЕНИЯ
 (linResidualGrid-процедура) merge НЕ безопасен для произвольной
 нелинейности. -/
-theorem merge_unsafe_without_measurement (B : ℝ) (hB : 0 < B) :
+theorem merge_unsafe_without_measurement (B : ℝ) (_hB : 0 < B) :
     ∃ (L : (Fin 1 → ℝ) → ℝ) (w1 w2 : Fin 1 → ℝ),
       L w1 = 0 ∧ L w2 = 0 ∧ B ≤ L (mid w1 w2) := by
   refine ⟨fun θ => B - 4 * B * (θ 0 - 1/2) ^ 2,

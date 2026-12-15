@@ -55,7 +55,7 @@ theorem bl_bounds (u v : k → ℝ) (hcs : CSCarrier u v) :
 
 /-- СТРОГОЕ убывание по сходству. -/
 theorem bl_anti (c₁ c₂ : ℝ) (h : c₁ < c₂)
-    (hc₂ : c₂ ≤ 1) :
+    (_hc₂ : c₂ ≤ 1) :
     (1:ℝ) - c₂ < (1:ℝ) - c₁ := by linarith
 
 /-- Идеальное предсказание: cos = 1 ⟹ bl = 0. -/
@@ -92,8 +92,8 @@ theorem cos_scale_inv (u v : k → ℝ) (s t : ℝ)
   have hu' : s^2 * ∑ i, (u i)^2 ≠ 0 := mul_ne_zero hs2 hu
   have hv' : t^2 * ∑ i, (v i)^2 ≠ 0 := mul_ne_zero ht2 hv
   rw [hq1, hq2, hd1,
-    if_neg (fun hc => hc.elim hu' hv'),
-    if_neg (fun hc => hc.elim hu hv)]
+    ite_eq_right (fun hc => hc.elim hu' hv'),
+    ite_eq_right (fun hc => hc.elim hu hv)]
   rw [Real.sqrt_mul (sq_nonneg s), Real.sqrt_mul (sq_nonneg t),
     Real.sqrt_sq_eq_abs, Real.sqrt_sq_eq_abs]
   have habs : (|s| * Real.sqrt (∑ i : k, (u i)^2))

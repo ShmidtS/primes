@@ -228,9 +228,9 @@ theorem gateStep_mono (a : Fin n → ℝ) (eta Delta : ℝ)
     energy a (gateStep a eta Delta w) ≤ energy a w := by
   unfold gateStep
   by_cases hg : gate (machineCert a w eta Delta)
-  · rw [if_pos hg]
+  · rw [ite_eq_left hg]
     exact le_of_lt (quad_gate_commit a w eta Delta hD hg)
-  · rw [if_neg hg]
+  · rw [ite_eq_right hg]
 
 /-- Кумулятивная монотонность: энергия вдоль всей
 траектории не возрастает (индукция по T). -/
@@ -256,8 +256,8 @@ theorem gateStep_drop (a : Fin n → ℝ) (eta Delta : ℝ)
         else 0 := by
   unfold gateStep
   by_cases hg : gate (machineCert a w eta Delta)
-  · rw [if_pos hg, if_pos hg]
-  · rw [if_neg hg, if_neg hg]
+  · rw [ite_eq_left hg, ite_eq_left hg]
+  · rw [ite_eq_right hg, ite_eq_right hg]
     ring
 
 /-- Строгое убывание НА COMMIT: gate открыт ⟹ шаг строго
@@ -267,7 +267,7 @@ theorem gateStep_pos (a : Fin n → ℝ) (eta Delta : ℝ)
     (hg : gate (machineCert a w eta Delta)) :
     0 < energy a w - energy a (gateStep a eta Delta w) := by
   rw [gateStep_drop]
-  rw [if_pos hg]
+  rw [ite_eq_left hg]
   exact sub_pos.mpr (quad_gate_commit a w eta Delta hD hg)
 
 end Hagi.Unified.QuadTrajectory
@@ -367,7 +367,7 @@ theorem budgetLedger (a : Fin n → ℝ) (eta Delta : ℝ)
       rw [hbudget t (Nat.lt_succ_self t)]
       exact not_false
     unfold commitInd
-    rw [if_neg hgate]
+    rw [ite_eq_right hgate]
     ring
 
 /-- БЮДЖЕТНАЯ ГРАНИЦА: #commits ≤ T при любой траектории
@@ -394,10 +394,10 @@ theorem commitCountBound (a : Fin n → ℝ) (eta Delta : ℝ)
     unfold commitInd
     by_cases hg : gate (machineCert a
         (gateTraj a eta Delta w₀ t) eta Delta)
-    · rw [if_pos hg]
+    · rw [ite_eq_left hg]
       norm_num
       linarith
-    · rw [if_neg hg, add_zero]
+    · rw [ite_eq_right hg, add_zero]
       norm_num
       linarith
 

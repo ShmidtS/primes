@@ -67,7 +67,7 @@ theorem anchor_windows_certified (sig b α ε : ℝ) (hα : 0 < α) (hα2 : α <
 без пользы. Если `n* > n_jump` — либо дорогая ступень, либо отложенный приём. -/
 theorem window_budget_step (cost : ℕ → ℝ) (n_jump : ℕ) (c₁ c₂ : ℝ) (hc : c₁ ≤ c₂)
     (hstep : ∀ n, n ≤ n_jump → cost n = c₁) (hstep2 : ∀ n, n_jump < n → c₂ ≤ cost n)
-    (nstar : ℕ) (hfit : nstar ≤ n_jump) (n : ℕ) (hn : nstar ≤ n) : cost nstar ≤ cost n := by
+    (nstar : ℕ) (hfit : nstar ≤ n_jump) (n : ℕ) (_hn : nstar ≤ n) : cost nstar ≤ cost n := by
   rcases Nat.lt_or_ge n n_jump with h | h
   · rw [hstep nstar hfit, hstep n (le_of_lt h)]
   · rcases Nat.eq_or_lt_of_le h with e | h

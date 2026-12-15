@@ -43,7 +43,7 @@ theorem unwrapped_pos (b : ℕ) (hb : 0 < b) (D : ℕ) : 0 < unwrapped b D :=
   Nat.pow_pos hb
 
 /-- `log₂ unwrapped = D · log₂ b` — линейный рост логарифма по глубине. -/
-theorem log_unwrapped (b : ℕ) (hb : 1 < b) (D : ℕ) :
+theorem log_unwrapped (b : ℕ) (_hb : 1 < b) (D : ℕ) :
     Real.log ((unwrapped b D : ℝ)) = (D : ℝ) * Real.log (b : ℝ) := by
   rw [unwrapped, Nat.cast_pow, Real.log_pow]
 

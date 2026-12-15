@@ -89,8 +89,8 @@ theorem nc_mem_only_via_write (S : NCState) (u : NCInput) :
       ∨ (ncAdvance S u).mem = u.memWrite.2 := by
   unfold ncAdvance
   by_cases h : u.memWrite.1
-  · exact Or.inr (if_pos h)
-  · exact Or.inl (if_neg h)
+  · exact Or.inr (ite_eq_left h)
+  · exact Or.inl (ite_eq_right h)
 
 /-- ИНВАРИАНТ 4: бюджетная бухгалтерия точна. -/
 theorem nc_budget_ledger (S : NCState) (u : NCInput) :

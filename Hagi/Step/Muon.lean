@@ -34,7 +34,7 @@ open Finset
 
 /-- Компонент градиента потери `L = ½·Σ_i (Σ_j W i j)²`:
 `gradEntry W i j = Σ_j' W i j'`. -/
-def gradEntry {m d : ℕ} (W : Fin m → Fin d → ℝ) (i : Fin m) (j : Fin d) : ℝ :=
+def gradEntry {m d : ℕ} (W : Fin m → Fin d → ℝ) (i : Fin m) (_j : Fin d) : ℝ :=
   ∑ j', W i j'
 
 /-- При `Wones i j = 1` для всех i j:
@@ -302,7 +302,7 @@ open Finset
 `Σ_i (dev i)² ≤ r·M` (бюджет отклонения = ранг ×
 худший поточечный член). -/
 theorem ns_gap_scaled (r : ℕ) (dev : Fin r → ℝ)
-    (M : ℝ) (hM : 0 ≤ M) (hdev : ∀ i, (dev i)^2 ≤ M) :
+    (M : ℝ) (_hM : 0 ≤ M) (hdev : ∀ i, (dev i)^2 ≤ M) :
     ∑ i, (dev i)^2 ≤ r * M := by
   have h1 : ∑ i, (dev i)^2 ≤ ∑ _i, M :=
     Finset.sum_le_sum fun i _ => hdev i
@@ -340,7 +340,7 @@ variable {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W]
 `‖θ (t+1)‖ ≤ (1 − eta·lam)·‖θ t‖ + eta·C`. -/
 theorem muon_wd_recursion (theta : ℕ → W) (U : ℕ → W)
     (eta lam C : ℝ) (t : ℕ)
-    (heta : 0 ≤ eta) (hlam0 : 0 ≤ eta * lam)
+    (heta : 0 ≤ eta) (_hlam0 : 0 ≤ eta * lam)
     (hlam1 : eta * lam ≤ 1)
     (hstep : theta (t + 1) = (1 - eta * lam) • theta t
       - eta • U t)

@@ -92,7 +92,7 @@ def reach (W L : ℕ) : ℕ := L * (W - 1) + 1
 
 /-- При `2 ≤ W` каждый дополнительный слой окна добавляет ровно
 `W - 1` позиций. -/
-theorem swa_reach_step (W L : ℕ) (hW : 2 ≤ W) :
+theorem swa_reach_step (W L : ℕ) (_hW : 2 ≤ W) :
     reach W (L + 1) = reach W L + (W - 1) := by
   unfold reach
   have h : (L + 1) * (W - 1) = L * (W - 1) + (W - 1) := by ring_nf
@@ -115,7 +115,7 @@ theorem swa_relay_full (T : ℕ) (hT : 1 ≤ T) : reach T 1 = T := by
 /-- При `1 ≤ W` и `W ≤ T` размер маски скользящего окна
 `∑ t < T, min (t + 1) W` лежит между `(T - W) * W` и `T * W`:
 ни одна позиция не внимает более чем к `W` предшественникам. -/
-theorem swa_cost_bound (T W : ℕ) (hW : 1 ≤ W) (hTW : W ≤ T) :
+theorem swa_cost_bound (T W : ℕ) (_hW : 1 ≤ W) (hTW : W ≤ T) :
     (T - W) * W ≤ ∑ t ∈ Finset.range T, min (t + 1) W
       ∧ ∑ t ∈ Finset.range T, min (t + 1) W ≤ T * W := by
   constructor
@@ -207,7 +207,7 @@ def centeredConv (w x : ℕ → ℝ) (t : ℕ) : ℝ :=
 
 /-- При `w 0 ≠ 0` изменение `x (t+1)` на c меняет выход
 центрированной свёртки в t ровно на `w 0 · c`. -/
-theorem leak_same_step (w x : ℕ → ℝ) (t : ℕ) (hw : w 0 ≠ 0)
+theorem leak_same_step (w x : ℕ → ℝ) (t : ℕ) (_hw : w 0 ≠ 0)
     (c : ℝ) :
     centeredConv w (fun i => if i = t + 1 then x i + c else x i) t
       = centeredConv w x t + w 0 * c := by
@@ -220,17 +220,17 @@ theorem leak_same_step (w x : ℕ → ℝ) (t : ℕ) (hw : w 0 ≠ 0)
     simp only [Finset.mem_range] at hi
     by_cases h : i = t + 1
     · subst h
-      rw [if_pos rfl, if_pos rfl, Nat.sub_self]
+      rw [ite_eq_left rfl, ite_eq_left rfl, Nat.sub_self]
       ring
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_right h, ite_eq_right h]
       ring
   rw [Finset.sum_congr rfl key, Finset.sum_add_distrib]
   have hlast : ∑ x ∈ Finset.range (t + 2),
       (if x = t + 1 then w 0 * c else 0) = w 0 * c := by
     rw [Finset.sum_eq_single (t + 1)]
-    · rw [if_pos rfl]
+    · rw [ite_eq_left rfl]
     · intro b hb hne
-      rw [if_neg hne]
+      rw [ite_eq_right hne]
     · intro hcon
       exfalso
       simp only [Finset.mem_range] at hcon

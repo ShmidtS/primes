@@ -162,7 +162,7 @@ theorem grand_synthesis_weak
     -- СЛАБЫЕ посылки для пунктов 2/4:
     (hcover : ∀ t ∈ Finset.range T, G t ≤ risk t)
     (hspend : ∀ t ∈ Finset.range T, 0 ≤ spend t)
-    (hrisk : ∀ t ∈ Finset.range T, 0 ≤ risk t)
+    (_hrisk : ∀ t ∈ Finset.range T, 0 ≤ risk t)
     (hbudget : budget T = budget 0 - ∑ t ∈ Finset.range T, spend t
       ∧ 0 ≤ budget T)
     (hq0 : ∀ i, qfloor i ≤ qvec 0 i)

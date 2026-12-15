@@ -96,7 +96,7 @@ theorem fromPMF_sum (p : PMF V) : ∑ v, (p v).toReal = 1 := by
 носитель: каждый вес ≤ 1 < ∞, поэтому .toReal не теряет
 массу). -/
 theorem toPMF_fromPMF (p : PMF V) :
-    toPMF (fromPMF p) (fun v => ENNReal.toReal_nonneg)
+    toPMF (fromPMF p) (fun _v => ENNReal.toReal_nonneg)
       (fromPMF_sum p) = p := by
   apply Subtype.ext
   funext v

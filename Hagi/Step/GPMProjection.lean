@@ -74,7 +74,7 @@ theorem projOut_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : F
     intro i
     by_cases h : i = j
     · subst h; simp [hU.1]
-    · rw [if_neg h, hU.2 j i (Ne.symm h), mul_zero]
+    · rw [ite_eq_right h, hU.2 j i (Ne.symm h), mul_zero]
   rw [show (∑ i, dot (U i) g * dot (U j) (U i)) = ∑ i, (if i = j then dot (U j) g else 0) from
     Finset.sum_congr rfl (fun i _ => hterm i)]
   rw [Finset.sum_ite_eq' (Finset.univ) j (fun _ => dot (U j) g)]
@@ -198,8 +198,8 @@ theorem pythagoras_k (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (g : F
             = if j = l then dot (U j) g ^ 2 else 0 := by
           intro l
           by_cases h : j = l
-          · subst h; rw [hU.1, if_pos rfl]; ring
-          · rw [hU.2 j l h, if_neg h]; ring
+          · subst h; rw [hU.1, ite_eq_left rfl]; ring
+          · rw [hU.2 j l h, ite_eq_right h]; ring
         rw [Finset.sum_congr rfl (fun l _ => hterm l)]
         rw [Finset.sum_ite_eq univ j (fun _ => dot (U j) g ^ 2)]
         simp

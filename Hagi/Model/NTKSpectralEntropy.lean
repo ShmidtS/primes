@@ -73,7 +73,7 @@ theorem uniform_spec_entropy (lam : r → ℝ) (T : ℝ) (hTpos : 0 < T)
 
 /-- **Эффективный ранг из моментов спектра — нижняя граница ранга:** `r_eff := (∑λ)²/∑λ² ≤ r`
 (Коши–Шварц); Gram-моменты `tr K`, `tr K²` дают `r_eff` без SVD. -/
-theorem rank_eff_le_card (lam : r → ℝ) (hnn : ∀ i, 0 ≤ lam i) (hz : 0 < ∑ i, lam i ^ 2) :
+theorem rank_eff_le_card (lam : r → ℝ) (_hnn : ∀ i, 0 ≤ lam i) (hz : 0 < ∑ i, lam i ^ 2) :
     (∑ i, lam i) ^ 2 / (∑ i, lam i ^ 2) ≤ (Fintype.card r : ℝ) := by
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => lam i) (fun _ => (1:ℝ))
   simp only [one_pow, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_one] at hcs
@@ -100,7 +100,7 @@ noncomputable def chiSpec (lam : r → ℝ) : ℝ :=
   (Fintype.card r : ℝ) * (∑ i, lam i ^ 2) / (∑ i, lam i) ^ 2
 
 /-- **χ = m / r_eff.** -/
-theorem chiSpec_eq_card_div_rankEff (lam : r → ℝ) (hz : (∑ i, lam i) ^ 2 ≠ 0) :
+theorem chiSpec_eq_card_div_rankEff (lam : r → ℝ) (_hz : (∑ i, lam i) ^ 2 ≠ 0) :
     chiSpec lam = (Fintype.card r : ℝ) / ((∑ i, lam i) ^ 2 / ∑ i, lam i ^ 2) := by
   unfold chiSpec
   field_simp

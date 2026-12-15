@@ -25,14 +25,14 @@ noncomputable def psi (x : ℝ) : ℝ :=
 theorem psi_odd (x : ℝ) : psi (-x) = -psi x := by
   unfold psi; by_cases h1 : x < 0 <;> by_cases h2 : -x < 0
   · linarith
-  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]; ring_nf
-  · simp only [h1, h2, if_true, if_false, neg_neg, neg_inj]; ring_nf
+  · simp only [h1, h2, ite_true, ite_false, neg_neg, neg_inj]; ring_nf
+  · simp only [h1, h2, ite_true, ite_false, neg_neg, neg_inj]; ring_nf
   · have e0 : x = 0 := le_antisymm (by linarith) (by linarith)
     subst e0; simp
 theorem psi_pos (x : ℝ) (hx : 0 ≤ x) : 0 ≤ psi x := by
   unfold psi; by_cases h : x < 0
   · linarith
-  · simp only [h, if_false]; exact Real.log_nonneg (by nlinarith [sq_nonneg x])
+  · simp only [h, ite_false]; exact Real.log_nonneg (by nlinarith [sq_nonneg x])
 theorem psi_neg (x : ℝ) (hx : x < 0) : psi x ≤ 0 := by
   have := psi_pos (-x) (by linarith); rw [psi_odd] at this; linarith
 /-- Число окон, чтобы радиус Катони `σ√(2 ln(1/α)/n)` стал `≤ tol`:
@@ -62,7 +62,7 @@ theorem psi_squeeze (x : ℝ) : (0 ≤ x → psi x ≤ x) ∧ (x ≤ 0 → x ≤
     have h1 : 1 + x + x ^ 2 / 2 ≤ Real.exp x := Real.quadratic_le_exp_of_nonneg (x := x) hx
     have h2 : 0 < 1 + x + x ^ 2 / 2 := by nlinarith [sq_nonneg x]
     have h3 : Real.log (1 + x + x ^ 2 / 2) ≤ x := (Real.log_le_iff_le_exp h2).mpr h1
-    rw [psi, if_neg (not_lt.mpr hx)]
+    rw [psi, ite_eq_right (not_lt.mpr hx)]
     exact h3
   · intro hx
     have h1 : 1 + (-x) + (-x) ^ 2 / 2 ≤ Real.exp (-x) := Real.quadratic_le_exp_of_nonneg (x := -x) (by linarith)
@@ -72,9 +72,9 @@ theorem psi_squeeze (x : ℝ) : (0 ≤ x → psi x ≤ x) ∧ (x ≤ 0 → x ≤
     have hx' : ¬ x < 0 → x = 0 := by intro h; linarith
     by_cases hz : x < 0
     · have h3 : -Real.log (1 - x + x ^ 2 / 2) = -Real.log (1 + (-x) + (-x) ^ 2 / 2) := by congr 2; ring
-      rw [if_pos hz, h3]
+      rw [ite_eq_left hz, h3]
       linarith
-    · rw [if_neg hz]
+    · rw [ite_eq_right hz]
       have : x = 0 := le_antisymm hx (not_lt.mp hz)
       subst this; simp
 section GradNormVariance
@@ -84,7 +84,7 @@ noncomputable def E {Ω : Type*} [Fintype Ω] (p : Ω → ℝ) (f : Ω → ℝ) 
 
 /-- **Дисперсия не превышает второго момента:** `Var(X) ≤ E[X²]` для вероятности `p`. -/
 theorem var_le_second_moment {Ω : Type*} [Fintype Ω] (p : Ω → ℝ)
-    (hp : ∀ ω, 0 ≤ p ω) (hpsum : ∑ ω, p ω = 1) (X : Ω → ℝ) :
+    (_hp : ∀ ω, 0 ≤ p ω) (hpsum : ∑ ω, p ω = 1) (X : Ω → ℝ) :
     E p (fun ω => (X ω - E p X) ^ 2) ≤ E p (fun ω => X ω ^ 2) := by
   unfold E
   set m := ∑ ω', p ω' * X ω' with hm

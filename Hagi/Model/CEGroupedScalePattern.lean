@@ -45,11 +45,11 @@ theorem pattern_eq_if {n : ℕ} (w : Fin n → ℝ) (s : ℝ) (hs : 0 < s) (i : 
       rw [abs_of_neg hn] at h'; nlinarith
   unfold pattern roundTern
   by_cases h1 : 1 / 2 < w i / s
-  · rw [if_pos h1, if_pos (hlt.mp h1).2, if_pos (hlt.mp h1).1]
-  · rw [if_neg h1]
+  · rw [ite_eq_left h1, ite_eq_left (hlt.mp h1).2, ite_eq_left (hlt.mp h1).1]
+  · rw [ite_eq_right h1]
     by_cases h2 : w i / s < -1 / 2
-    · rw [if_pos h2, if_pos (hgt.mp h2).2, if_neg (show ¬ 0 < w i from by nlinarith [(hgt.mp h2).1])]
-    · rw [if_neg h2]
+    · rw [ite_eq_left h2, ite_eq_left (hgt.mp h2).2, ite_eq_right (show ¬ 0 < w i from by nlinarith [(hgt.mp h2).1])]
+    · rw [ite_eq_right h2]
       by_cases hs' : s < 2 * |w i|
       · exfalso
         by_cases hp : 0 < w i
@@ -58,7 +58,7 @@ theorem pattern_eq_if {n : ℕ} (w : Fin n → ℝ) (s : ℝ) (hs : 0 < s) (i : 
             have ha := abs_of_nonpos (le_of_not_gt hp)
             rw [ha] at hs'; nlinarith
           exact h2 (hgt.mpr ⟨hn, hs'⟩)
-      · rw [if_neg hs']
+      · rw [ite_eq_right hs']
 
 /-- Опора паттерна: координаты, ещё не обнулённые шкалой. -/
 noncomputable def support {n : ℕ} (w : Fin n → ℝ) (s : ℝ) : Finset (Fin n) :=
@@ -82,8 +82,8 @@ theorem pattern_eq_of_support {n : ℕ} (w : Fin n → ℝ) (s s' : ℝ) (hs : 0
   have h1 : s < 2 * |w i| ↔ s' < 2 * |w i| := by
     rw [← mem_support_iff, ← mem_support_iff, h]
   by_cases hc : s < 2 * |w i|
-  · rw [if_pos hc, if_pos (h1.mp hc)]
-  · rw [if_neg hc, if_neg (fun hc' => hc (h1.mpr hc'))]
+  · rw [ite_eq_left hc, ite_eq_left (h1.mp hc)]
+  · rw [ite_eq_right hc, ite_eq_right (fun hc' => hc (h1.mpr hc'))]
 
 /-- Опора определяется паттерном: ненулевая координата ⇔ в опоре. -/
 theorem support_eq_of_pattern {n : ℕ} (w : Fin n → ℝ) (s s' : ℝ) (hs : 0 < s) (hs' : 0 < s')
@@ -93,14 +93,14 @@ theorem support_eq_of_pattern {n : ℕ} (w : Fin n → ℝ) (s s' : ℝ) (hs : 0
   rw [pattern_eq_if w s hs i, pattern_eq_if w s' hs' i] at hi
   rw [mem_support_iff, mem_support_iff]
   by_cases hc : s < 2 * |w i|
-  · rw [if_pos hc] at hi
+  · rw [ite_eq_left hc] at hi
     by_cases hc' : s' < 2 * |w i|
     · exact ⟨fun _ => hc', fun _ => hc⟩
-    · rw [if_neg hc'] at hi
+    · rw [ite_eq_right hc'] at hi
       exact absurd hi (by intro h; split at h <;> simp at h)
-  · rw [if_neg hc] at hi
+  · rw [ite_eq_right hc] at hi
     by_cases hc' : s' < 2 * |w i|
-    · rw [if_pos hc'] at hi
+    · rw [ite_eq_left hc'] at hi
       exact absurd hi (by intro h; split at h <;> simp at h)
     · exact ⟨fun h' => absurd h' hc, fun h' => absurd h' hc'⟩
 
@@ -154,7 +154,7 @@ theorem pattern_card_le {n : ℕ} (w : Fin n → ℝ) (T : Finset ℝ) (hT : ∀
       exact Finset.mem_univ (f p)
     · intro p hp q hq h
       simp only [Finset.mem_coe] at hp hq
-      simp only [f, dif_pos hp, dif_pos hq] at h
+      simp only [f, dite_eq_left hp, dite_eq_left hq] at h
       have h' : (support w (s p hp)).card = (support w (s q hq)).card := Fin.mk.inj h
       exact hkey p hp q hq h'
   simpa [Finset.card_univ, Fintype.card_fin] using hinj

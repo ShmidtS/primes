@@ -500,7 +500,7 @@ theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
 
 theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : ℝ)
     (s : ℕ → ℕ)
-    (hα : 0 < alpha) (hγ : 0 < gamma')  -- hγ: uniform cone-gate signature; the
+    (hα : 0 < alpha) (_hγ : 0 < gamma')  -- hγ: uniform cone-gate signature; the
       -- gate's positivity is already inside h_gate (linter notes hγ unused)
     (hC0 : 0 < C 0) (hCpos : ∀ t, 0 < C t)
     (h_step : ∀ t, C (t + 1) = C t + G t)
@@ -646,8 +646,8 @@ theorem certifiedHAGI_nonvacuous (T : ℕ) :
 расходованием одновременно. -/
 theorem certifiedHAGI_nonvacuous_strict (T : ℕ)
     (alpha c0 delta e s : ℝ)
-    (halpha : 0 < alpha) (hc0 : 0 < c0) (hdelta : 0 < delta)
-    (he : 0 ≤ e) (hs : 0 < s) :
+    (_halpha : 0 < alpha) (_hc0 : 0 < c0) (hdelta : 0 < delta)
+    (_he : 0 ≤ e) (hs : 0 < s) :
     CertifiedHAGIInvariant T
       (fun t => t * e)
       (fun t => (T + 1) * delta - t * delta)

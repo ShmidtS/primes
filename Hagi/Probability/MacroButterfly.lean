@@ -89,7 +89,7 @@ theorem macro_entropy_le (p : V → ℝ) (T : V → W) (hp : ∀ v, 0 < p v) :
 /-- **Граница столкновения в волокне**: если `T v = T v'` и `q` постоянна на волокне
 (`q v = q v'`), то `|p v − q v| + |p v' − q v'| ≥ |p v − p v'|`. -/
 theorem fiber_collision_bound (p q : V → ℝ) (T : V → W) (v v' : V)
-    (hT : T v = T v') (hq : q v = q v') :
+    (_hT : T v = T v') (hq : q v = q v') :
     |p v - q v| + |p v' - q v'| ≥ |p v - p v'| := by
   calc |p v - p v'| = |(p v - q v) - (p v' - q v')| := by rw [hq]; ring
     _ ≤ |p v - q v| + |p v' - q v'| := abs_sub _ _

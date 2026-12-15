@@ -142,8 +142,8 @@ theorem grpo_centered_sum_zero (G : ℕ) (r : ℕ → ℝ)
 центрированное преимущество строго положительно — GRPO
 поощряет его (односторонняя версия без деления на std). -/
 theorem grpo_advantage_pos (G : ℕ) (r : ℕ → ℝ)
-    (μ : ℝ) (hμ : μ * G = ∑ i ∈ Finset.range G, r i)
-    (i₀ : ℕ) (hi₀ : i₀ < G) (hgt : μ < r i₀) :
+    (μ : ℝ) (_hμ : μ * G = ∑ i ∈ Finset.range G, r i)
+    (i₀ : ℕ) (_hi₀ : i₀ < G) (hgt : μ < r i₀) :
     0 < r i₀ - μ := by
   linarith
 

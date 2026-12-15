@@ -265,7 +265,7 @@ theorem jensenGapW_nonneg (w : Fin N → ℝ) (z : Fin N → k → ℝ)
 (здесь равенство), и знак `gap ≥ 0`. Обобщает `merge_energy_bridge`
 (случай равных двух экспертов). -/
 theorem merge_energy_bridgeW (t : k) (w : Fin N → ℝ) (z : Fin N → k → ℝ)
-    (hw' : ∑ a, w a = 1) :
+    (_hw' : ∑ a, w a = 1) :
     Hagi.ceOneHot t (∑ a, w a • z a)
       = ∑ a, w a * Hagi.ceOneHot t (z a) - jensenGapW w z := by
   have htv : (∑ a, w a • z a) t = ∑ a, w a * z a t := by
@@ -663,7 +663,7 @@ theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup 
     (hC0 : 0 < (S 0).toGrowthState.capability)
     (h01 : (S 1).toGrowthState
       = Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (S 0).toGrowthState))))
-    (h12 : (S 2).toGrowthState
+    (_h12 : (S 2).toGrowthState
       = Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (S 1).toGrowthState))))
     -- cone + production + cap, collapsed to the forced bound
     -- alpha * C t <= growGain_t (cone_edge_geometric_growth, t < 2)
@@ -927,7 +927,7 @@ theorem masterhagi_productive_witness (E : ℝ) :
             (fun t => (S t).toGrowthState.budget)
             (fun t => (verify (S t).toGrowthState).budgetSpend)
             (fun t => Qgen (S t).gen (fun _ => 0))
-            (fun t => ∑ i : Fin 1, (2 : ℝ))
+            (fun _t => ∑ _i : Fin 1, (2 : ℝ))
             (1/2 : ℝ)
             (0 - (hagiPotential (S 0) 0 1 0 (fun _ => 0)
               - (E - 3/2 - witnessGap - 1)) / 1) := by

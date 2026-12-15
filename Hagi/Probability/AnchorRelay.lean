@@ -152,7 +152,7 @@ noncomputable def tvDist {V : Type*} [Fintype V] : Dist (V → ℝ) where
 — дрейф ограничен `δ + m·ε` независимо от числа ступеней `q` (критерий частоты сброса). -/
 theorem relay_periodic_reset (m q r : ℕ) (δ ε : ℝ)
     (hcert : ∀ i, D.d (M (m * i)) Pstar ≤ δ) (hstep : ∀ j, drift D M j ≤ ε)
-    (hrm : r < m) :
+    (_hrm : r < m) :
     D.d (M (m * q + r)) Pstar ≤ δ + ε * r := by
   have hε0 : (0 : ℝ) ≤ ε := by
     have h0 := hstep 0
@@ -170,7 +170,7 @@ theorem relay_periodic_reset (m q r : ℕ) (δ ε : ℝ)
 /-- **Частота сброса из бюджета**: если сертификат даёт `δ`, шаг дрейфа `ε` и период `m ≥ 1`
 удовлетворяет `δ + ε·(m − 1) ≤ B`, то на любом уровне `K = m·q + r`, `r < m`,
 дрейф `≤ B`: чем меньше шаг дрейфа, тем реже можно сбрасывать (`m ≤ 1 + (B − δ)/ε`). -/
-theorem relay_budget_sufficient (m : ℕ) (hm : 0 < m) (δ ε B : ℝ)
+theorem relay_budget_sufficient (m : ℕ) (_hm : 0 < m) (δ ε B : ℝ)
     (hcert : ∀ i, D.d (M (m * i)) Pstar ≤ δ) (hstep : ∀ j, drift D M j ≤ ε)
     (hB : δ + ε * ((m : ℕ) : ℝ) ≤ B) (q r : ℕ) (hrm : r < m) :
     D.d (M (m * q + r)) Pstar ≤ B := by
@@ -220,12 +220,12 @@ theorem cert_stale_counterex (δ B : ℝ) (hδ : 0 ≤ δ) (hB : 0 ≤ B) :
     ∃ M : ℕ → ℝ, ∃ Pstar : ℝ, absDist.d (M 0) Pstar ≤ δ ∧ B < absDist.d (M 1) Pstar := by
   refine ⟨fun j => if j = 0 then 0 else δ / 2 + B + 1, δ / 2, ?_, ?_⟩
   · show |(if 0 = 0 then 0 else δ / 2 + B + 1) - δ / 2| ≤ δ
-    rw [if_pos rfl]
+    rw [ite_eq_left rfl]
     have : |0 - δ / 2| = δ / 2 := by
       rw [zero_sub, abs_neg, abs_of_nonneg]; linarith
     rw [this]; linarith
   · show B < |(if 1 = 0 then 0 else δ / 2 + B + 1) - δ / 2|
-    rw [if_neg (by norm_num)]
+    rw [ite_eq_right (by norm_num)]
     have : |δ / 2 + B + 1 - δ / 2| = B + 1 := by
       rw [abs_of_pos]; · ring
       · linarith

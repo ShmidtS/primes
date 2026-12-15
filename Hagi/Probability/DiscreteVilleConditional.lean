@@ -53,11 +53,11 @@ theorem stoppedC_val_ge (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ)
       intro ω h
       unfold hitC at h; rw [stoppedC] at h ⊢
       by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
-      · rw [if_pos hp] at h ⊢; exact ih _ hp
-      · rw [if_neg hp] at h ⊢
+      · rw [ite_eq_left hp] at h ⊢; exact ih _ hp
+      · rw [ite_eq_right hp] at h ⊢
         by_cases hc : a ≤ LC X (t + 1) ω
-        · rw [if_pos hc] at h ⊢; exact hc
-        · rw [if_neg hc] at h; simp at h
+        · rw [ite_eq_left hc] at h ⊢; exact hc
+        · rw [ite_eq_right hc] at h; simp at h
 
 /-- Флаг опущен ⇒ значение = L. -/
 theorem stoppedC_unstopped_eq_L (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) :
@@ -70,11 +70,11 @@ theorem stoppedC_unstopped_eq_L (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (
       intro ω h
       rw [stoppedC] at h ⊢
       by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
-      · rw [if_pos hp] at h; rw [h] at hp; simp at hp
-      · rw [if_neg hp] at h ⊢
+      · rw [ite_eq_left hp] at h; rw [h] at hp; simp at hp
+      · rw [ite_eq_right hp] at h ⊢
         by_cases hc : a ≤ LC X (t + 1) ω
-        · rw [if_pos hc] at h ⊢; exact absurd h (by simp)
-        · rw [if_neg hc] at h ⊢
+        · rw [ite_eq_left hc] at h ⊢; exact absurd h (by simp)
+        · rw [ite_eq_right hc] at h ⊢
 
 /-- a ≤ L_t ⇒ флаг поднят (глубина ≥ 1). -/
 theorem hitC_of_ge (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) (t : ℕ) (ω : Fin (t + 1) → V) :
@@ -82,8 +82,8 @@ theorem hitC_of_ge (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) (t :
   intro h
   unfold hitC; rw [stoppedC]
   by_cases hp : (stoppedC X a t (fun j => ω j.castSucc)).2 = true
-  · rw [if_pos hp]; exact hp
-  · rw [if_neg hp, if_pos h]
+  · rw [ite_eq_left hp]; exact hp
+  · rw [ite_eq_right hp, ite_eq_left h]
 
 /-- Супермартингальный шаг: Σ_v q(v)·S_{t+1}(ω·v) ≤ S_t(ω). -/
 theorem stoppedC_step_le (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ) (a : ℝ) (hq1 : ∑ v, q v = 1)
@@ -95,12 +95,12 @@ theorem stoppedC_step_le (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V �
     intro v; funext j; simp
   by_cases hp : (stoppedC X a t ω).2 = true
   · have e : ∀ v, (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1 = (stoppedC X a t ω).1 := by
-      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, if_pos hp]
+      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, ite_eq_left hp]
     simp only [e, ← Finset.sum_mul, hq1, one_mul, le_refl]
   · have hS : stoppedC X a t ω = (LC X t ω, false) :=
       stoppedC_unstopped_eq_L X a t ω (Bool.not_eq_true _ |>.mp hp)
     have e : ∀ v, (stoppedC X a (t + 1) (Fin.snoc (α := fun _ => V) ω v)).1 = LC X (t + 1) (Fin.snoc (α := fun _ => V) ω v) := by
-      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, if_neg hp]; split <;> rfl
+      intro v; simp only [stoppedC, Fin.snoc_castSucc, hpref v, ite_eq_right hp]; split <;> rfl
     have eL : ∀ v, LC X (t + 1) (Fin.snoc (α := fun _ => V) ω v) = LC X t ω * Real.exp (X t ω v) := by
       intro v; simp only [LC, Fin.snoc_castSucc, hpref v, Fin.snoc_last]
     rw [hS]
@@ -127,7 +127,7 @@ theorem hitC_mono (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (a : ℝ) :
         congr 1
       have hhit := ih _ hh'
       unfold hitC at hhit
-      rw [if_pos hhit]; exact hhit
+      rw [ite_eq_left hhit]; exact hhit
 
 /-- Условный Ville: P[∃ t ≤ n: L_t ≥ a] ≤ 1/a для a > 0. -/
 theorem ville_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
@@ -187,7 +187,7 @@ theorem ville_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V 
           split
           · rename_i hev
             have h := hind ω
-            rw [if_pos (hmono ω hev)] at h
+            rw [ite_eq_left (hmono ω hev)] at h
             exact h
           · exact div_nonneg (hval_nn n ω) ha0.le
     _ = (∑ ω, (∏ i, q (ω i)) * (stoppedC X a n ω).1) / a := hsum
@@ -216,11 +216,11 @@ theorem ville_grid_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q
     intro ω _
     simp only []
     by_cases h : hitGridC X a τ m n hτ ω
-    · rw [if_pos h, if_pos (hsub ω h)]
+    · rw [ite_eq_left h, ite_eq_left (hsub ω h)]
     · have hn : (0:ℝ) ≤ prodDens (fun _ : Fin n => q) ω := prodDens_nonneg (fun _ => ⟨hq0, hq1⟩) ω
       have hi : (0:ℝ) ≤ (if (∃ t : ℕ, ∃ ht : t ≤ n, a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht)) then (1:ℝ) else 0) := by
         split <;> norm_num
-      simp only [h, if_false, mul_zero]
+      simp only [h, ite_false, mul_zero]
       exact mul_nonneg hn hi
   exact hle.trans (ville_conditional X q hq0 hq1 hX a ha n)
 

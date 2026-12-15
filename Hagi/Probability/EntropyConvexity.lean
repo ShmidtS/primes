@@ -115,8 +115,8 @@ theorem kl_data_processing {V W : Type*} [Fintype V] [Fintype W]
     [DecidableEq V] [DecidableEq W] [Nonempty V]
     (T : V → W)
     (ρ γ : V → ℝ)
-    (hρ : ∀ v, 0 < ρ v) (hρ1 : ∑ v : V, ρ v = 1)
-    (hγ : ∀ v, 0 < γ v) (hγ1 : ∑ v : V, γ v = 1) :
+    (hρ : ∀ v, 0 < ρ v) (_hρ1 : ∑ v : V, ρ v = 1)
+    (hγ : ∀ v, 0 < γ v) (_hγ1 : ∑ v : V, γ v = 1) :
     (∑ w : W, (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
         * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
           / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v)))
@@ -437,7 +437,7 @@ open Finset Real in
 theorem entropy_chain {V W : Type*} [Fintype V] [Fintype W]
     [Nonempty V] [Nonempty W] [DecidableEq V] [DecidableEq W]
     (ρ : V × W → ℝ)
-    (hρ : ∀ p, 0 < ρ p) (hρ1 : ∑ p : V × W, ρ p = 1) :
+    (hρ : ∀ p, 0 < ρ p) (_hρ1 : ∑ p : V × W, ρ p = 1) :
     (∑ p : V × W, ρ p * Real.log (ρ p))
       = (∑ v : V, (∑ w : W, ρ (v, w))
             * Real.log (∑ w : W, ρ (v, w)))

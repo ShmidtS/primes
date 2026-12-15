@@ -41,7 +41,7 @@ theorem unified_gate_sound (V : Type) [Fintype V] [Nonempty V]
     (sig : ℝ) (hsig : 0 < sig)
     (hvar : ∑ v, q v * (D v - ∑ v', q v' * D v')^2 ≤ sig)
     (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1)
-    (c : ℝ) (hc : 1 ≤ c) (N ΔB : ℝ) (hN : 0 < N) (hdB : 0 ≤ ΔB)
+    (c : ℝ) (hc : 1 ≤ c) (N ΔB : ℝ) (_hN : 0 < N) (hdB : 0 ≤ ΔB)
     (hμ : ∑ v, q v * D v ≤ lamMDL N * ΔB) :
     prodPq (fun _ : Fin n => q)
       (fun ω => ¬ ((∑ i, D (ω i)) / n - PairedGain.radius sig (c * B) n α

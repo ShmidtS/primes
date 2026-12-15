@@ -146,7 +146,7 @@ noncomputable def uniformOfFinset {α : Type*} [Fintype α] (s : Finset α) (_hs
       have hzero : (∑ a ∈ sᶜ, (if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else (0:ℝ≥0∞))) = 0 :=
         Finset.sum_eq_zero (fun a ha => by simp [Finset.mem_compl.mp ha])
       rw [← Finset.sum_add_sum_compl s, hzero, add_zero]
-      refine Eq.trans (Finset.sum_congr rfl (fun a ha => by rw [if_pos ha])) ?_
+      refine Eq.trans (Finset.sum_congr rfl (fun a ha => by rw [ite_eq_left ha])) ?_
       rw [Finset.sum_const, nsmul_eq_mul]
       exact ENNReal.mul_inv_cancel hcard (by simp)
     have hsum := hasSum_fintype (fun a : α => (if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else (0:ℝ≥0∞)))

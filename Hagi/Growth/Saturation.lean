@@ -35,7 +35,7 @@ namespace Hagi.Growth
 /-- При `0 ≤ σ ≤ 1`, `C (t+1) ≤ C t + σ·(Cstar − C t)` и
 `C 0 ≤ Cstar` выполнено `C t ≤ Cstar` при всех t. -/
 theorem never_overshoot (C : ℕ → ℝ) (Cstar σ : ℝ)
-    (hσ0 : 0 ≤ σ) (hσ1 : σ ≤ 1)
+    (_hσ0 : 0 ≤ σ) (hσ1 : σ ≤ 1)
     (hpl_up : ∀ t, C (t + 1) ≤ C t + σ * (Cstar - C t))
     (hC0 : C 0 ≤ Cstar) (t : ℕ) :
     C t ≤ Cstar := by
@@ -175,7 +175,7 @@ theorem saturation_limit (C : ℕ → ℝ) (Cstar σ : ℝ)
 theorem pl_gap_geometric_lo (C : ℕ → ℝ) (Cstar σ : ℝ)
     (hσ1 : σ ≤ 1)
     (hpl_up : ∀ t, C (t + 1) ≤ C t + σ * (Cstar - C t))
-    (hC0 : C 0 ≤ Cstar) (t : ℕ) :
+    (_hC0 : C 0 ≤ Cstar) (t : ℕ) :
     (1 - σ) ^ t * (Cstar - C 0) ≤ Cstar - C t := by
   have hσ1m : (0:ℝ) ≤ 1 - σ := by linarith
   induction t with
@@ -202,7 +202,7 @@ theorem geometric_band_with_saturation (C D : ℕ → ℝ)
     (hγ : 0 < γ) (hk : 0 < k) (hσ1 : σ ≤ 1)
     (hstep : ∀ t, C (t + 1) = C t + γ * D t)
     (hpl_up : ∀ t, C (t + 1) ≤ C t + σ * (Cstar - C t))
-    (hpl_lo : ∀ t, C t + σ * (Cstar - C t) ≤ C (t + 1))
+    (_hpl_lo : ∀ t, C t + σ * (Cstar - C t) ≤ C (t + 1))
     (hcone : ConeRatio C D k)
     (hC0 : C 0 ≤ Cstar) (T : ℕ) :
     C 0 * (1 + γ * k) ^ T ≤ C T

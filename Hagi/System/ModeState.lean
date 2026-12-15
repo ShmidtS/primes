@@ -421,7 +421,7 @@ threshold `α/γ·((1+α) − ρ) + ξ_t/C_t ≤ β` becomes
 `h_emp_dyn`, `h_C_cap`, `0 < C t` и смягчённом пороге
 `hβ_eased`, the cone `α/γ * C (t+1) ≤ D (t+1)` holds. -/
 theorem qgen_frontier_bridge (C D ξ ΔQ : ℕ → ℝ) (α γ ρ β ηQ : ℝ)
-    (hα : 0 < α) (hγ : 0 < γ) (hρ : 0 ≤ ρ) (hηQ : 0 ≤ ηQ)
+    (hα : 0 < α) (hγ : 0 < γ) (hρ : 0 ≤ ρ) (_hηQ : 0 ≤ ηQ)
     (t : ℕ) (hCpos : 0 < C t)
     (hcone : α / γ * C t ≤ D t)
     (h_emp_dyn : ρ * D t + β * C t + ηQ * max 0 (ΔQ t) - ξ t

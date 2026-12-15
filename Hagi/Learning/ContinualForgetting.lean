@@ -422,7 +422,7 @@ theorem accept_tradeoff_sound (w_n w_o g h g_lo h_hi : ℝ)
 `O₁ − O₀` не превышает `((1−w)/w)·(выигрыш новых) − D/w`. При `w = 1/2` вред не больше
 выигрыша; при `w = 4/5` — не больше четверти выигрыша. Среднее по батчу: худший
 старый домен этим не ограничен — его контролирует якорный гейт. -/
-theorem mixed_step_bounds_harm (w n₀ n₁ o₀ o₁ D : ℝ) (hw0 : 0 < w) (hw1 : w ≤ 1)
+theorem mixed_step_bounds_harm (w n₀ n₁ o₀ o₁ D : ℝ) (hw0 : 0 < w) (_hw1 : w ≤ 1)
     (hstep : D ≤ (1 - w) * (n₀ - n₁) + w * (o₀ - o₁)) :
     o₁ - o₀ ≤ ((1 - w) / w) * (n₀ - n₁) - D / w := by
   have hw : w ≠ 0 := ne_of_gt hw0

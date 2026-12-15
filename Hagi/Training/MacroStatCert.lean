@@ -90,7 +90,7 @@ noncomputable def macroDecide (dQ : ℝ) (r : ConfidenceRadius) (threshold : ℝ
   cases breach with
   | false =>
       unfold macroDecide
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       split
       · next h1 => simp [h1]
       · next h1 =>
@@ -109,7 +109,7 @@ noncomputable def macroDecide (dQ : ℝ) (r : ConfidenceRadius) (threshold : ℝ
   cases breach with
   | false =>
       unfold macroDecide
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       split
       · next h1 => simp [h1]
       · next h1 =>
@@ -129,7 +129,7 @@ noncomputable def macroDecide (dQ : ℝ) (r : ConfidenceRadius) (threshold : ℝ
   cases breach with
   | false =>
       unfold macroDecide
-      rw [if_neg (by simp)]
+      rw [ite_eq_right (by simp)]
       split
       · next h1 => simp [h1]
       · next h1 =>
@@ -267,7 +267,7 @@ def freshBatchMonitor (α : ℝ) (hα : 0 < α) (facs : List ℝ) :
 theorem macroDecide_anchor_commit :
     macroDecide 1 ⟨1 / 4, by norm_num⟩ (1 / 2) false
       = MacroDecision.commit := by
-  simp only [macroDecide, Bool.false_eq_true, if_false]
+  simp only [macroDecide, Bool.false_eq_true, ite_false]
   norm_num
 
 /-- Якорный сертификат hold: оценка `ΔQ̂_K = 0`, радиус `1/2`,
@@ -275,7 +275,7 @@ theorem macroDecide_anchor_commit :
 неопределённости, решение HOLD. -/
 theorem macroDecide_anchor_hold :
     macroDecide 0 ⟨1 / 2, by norm_num⟩ 1 false = MacroDecision.hold := by
-  simp only [macroDecide, Bool.false_eq_true, if_false]
+  simp only [macroDecide, Bool.false_eq_true, ite_false]
   norm_num
 
 /-- Якорный сертификат rollback: оценка `ΔQ̂_K = −2`, радиус
@@ -284,7 +284,7 @@ theorem macroDecide_anchor_hold :
 theorem macroDecide_anchor_rollback :
     macroDecide (-2) ⟨1 / 2, by norm_num⟩ (1 / 2) false
       = MacroDecision.rollback := by
-  simp only [macroDecide, Bool.false_eq_true, if_false]
+  simp only [macroDecide, Bool.false_eq_true, ite_false]
   norm_num
 
 /-- Якорь жёсткого предела: нарушенный жёсткий предел влечёт откат

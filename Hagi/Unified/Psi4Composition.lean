@@ -69,7 +69,7 @@ theorem opt_event_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (hla
   linarith
 
 /-- **Квантование уменьшает Ψ минимум на λ_B·δB/2** (при `λ_B ≥ 0`). -/
-theorem quant_event_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB)
+theorem quant_event_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (_hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB)
     (dB : ℝ) (s s' : S) (hev : QuantEvent E mNorm B F lamB dB s s') :
     psi4 E mNorm B F lamM lamB lamF s' + lamB * dB / 2 ≤ psi4 E mNorm B F lamM lamB lamF s := by
   rcases hev with ⟨hdB, hB0, hE, hm, hF⟩
@@ -110,7 +110,7 @@ structure WidenEvent (E mNorm B F : S → ℝ) (lamB δB gain : ℝ) (s s' : S) 
 предыдущего состояния на `margin`. Снятие WIDEN_MAX_DIM/GROW_BLOCKS (HAGI_v2 940410d)
 корректно ровно при этом гейте. -/
 theorem widen_event_psi_drop (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ) (δB gain : ℝ)
-    (hlamB : 0 ≤ lamB) (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s') :
+    (_hlamB : 0 ≤ lamB) (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s') :
     psi4 E mNorm B F lamM lamB lamF s' + (gain - lamB * δB) ≤ psi4 E mNorm B F lamM lamB lamF s := by
   rcases hev with ⟨hdB, hgain, hE, hm, hB, hF⟩
   unfold psi4
@@ -157,7 +157,7 @@ theorem psi4_nonincreasing_of_events (E mNorm B F : S → ℝ) (lamM lamB lamF :
 принят с бюджетом `δB ≤ α·B s` (гейт admissionMargin ≤ α·B), то coded-size после шага
 `B s' ≤ (1 + α)·B s` — посылка `h_emp_C_cap` в StageCalculus/Nonvacuity становится
 следствием гейта, а не отдельным измерением. -/
-theorem widen_event_c_cap (E mNorm B F : S → ℝ) (lamB δB gain α : ℝ) (hα : 0 ≤ α)
+theorem widen_event_c_cap (E mNorm B F : S → ℝ) (lamB δB gain α : ℝ) (_hα : 0 ≤ α)
     (s s' : S) (hev : WidenEvent E mNorm B F lamB δB gain s s')
     (hgate : δB ≤ α * B s) : B s' ≤ (1 + α) * B s := by
   rcases hev with ⟨_, _, _, _, hB, _⟩
@@ -427,7 +427,7 @@ theorem merge_cycle_psi (E mNorm B F : S → ℝ) (lamM lamB lamF δB dBm dE : �
 общего QuantEvent (drop `λ_B·dB/2`), merger гарантирует `E s3 ≤ E s2` (`merge_error_le_of_both`),
 поэтому drop слияния — полный `λ_B·dB_m`, и цикл окупается при `dB_m ≥ δB`. -/
 theorem merge_cycle_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB dBm dE : ℝ)
-    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hdE : 0 ≤ dE) (hret : δB ≤ dBm)
+    (_hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hdE : 0 ≤ dE) (hret : δB ≤ dBm)
     (s0 s1 s2 s3 : S)
     (hw : WidenEvent E mNorm B F lamB δB 0 s0 s1)
     (ho : OptEvent E mNorm B F lamM dE s1 s2)
@@ -454,7 +454,7 @@ theorem merge_cycle_nonincreasing (E mNorm B F : S → ℝ) (lamM lamB lamF δB 
 обучения `dE/2` на оставшейся ветке сохранён. Merger-цикл **безрисков по Ψ₄**:
 успех — экономия бит + выигрыш, провал — только выигрыш. -/
 theorem merge_fail_rollback (E mNorm B F : S → ℝ) (lamM lamB lamF δB dE : ℝ)
-    (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
+    (_hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
     (s0 s1 s2 s3 : S)
     (hw : WidenEvent E mNorm B F lamB δB 0 s0 s1)
     (ho : OptEvent E mNorm B F lamM dE s1 s2)
@@ -483,7 +483,7 @@ end MergeCycle
 «взорвать» ветку. -/
 theorem merge_branch_ce_bound {S : Type*} (E mNorm B F : S → ℝ) (lamM lamB lamF : ℝ)
     (hlamM : 0 ≤ lamM) (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF)
-    (hE : ∀ s, 0 ≤ E s) (hB : ∀ s, 0 ≤ B s) (hF : ∀ s, 0 ≤ F s)
+    (_hE : ∀ s, 0 ≤ E s) (hB : ∀ s, 0 ≤ B s) (hF : ∀ s, 0 ≤ F s)
     (step : S → S × ℝ) (s0 : S)
     (hstep : ∀ s, psi4 E mNorm B F lamM lamB lamF (step s).1 + (step s).2
       ≤ psi4 E mNorm B F lamM lamB lamF s) (T : ℕ) :

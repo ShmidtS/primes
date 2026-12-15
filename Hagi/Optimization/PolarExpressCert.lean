@@ -467,7 +467,7 @@ theorem nsStep_sub_self (s : ℝ) : nsStep s - s = s * (1 - s ^ 2) / 2 := by
   unfold nsStep; ring
 
 /-- На `(0, 1)`: `s < g(s) < 1` — монотонный рост к `1`. -/
-theorem nsStep_lt_one_of_lt_sqrt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≠ 1) (h3 : s ^ 2 < 3) :
+theorem nsStep_lt_one_of_lt_sqrt3 {s : ℝ} (h0 : 0 < s) (h1 : s ≠ 1) (_h3 : s ^ 2 < 3) :
     nsStep s < 1 := by
   have h := nsStep_sub_one s
   have hn1 : (0:ℝ) < s + 2 := by nlinarith

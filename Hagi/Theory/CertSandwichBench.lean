@@ -64,7 +64,7 @@ open Real Hagi.Prelude Hagi.Theory.RationalSoftmax
 границы зазора. -/
 theorem sandwich_descent {ce ce' tc tc' g : ℝ}
     (_h1 : tc ≤ ce) (h2 : tc' ≤ ce') (hg : ce - tc ≤ g)
-    (hd : 0 ≤ ce - ce') : ce - ce' - g ≤ tc - tc' := by
+    (_hd : 0 ≤ ce - ce') : ce - ce' - g ≤ tc - tc' := by
   linarith
 
 variable {V : Type} [Fintype V] [Nonempty V]

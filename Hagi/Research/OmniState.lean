@@ -114,7 +114,7 @@ theorem groupGap_zero_iff_indep {X Y : Type} [Fintype X]
 /-- Если `0 < deltaNet` и `C s + deltaNet ≤ C (s+1)` для всех
 `s < t`, то `C 0 + t * deltaNet ≤ C t`. -/
 theorem admissionChain (t : ℕ) (C : ℕ → ℝ) (deltaNet : ℝ)
-    (h0 : 0 < deltaNet)
+    (_h0 : 0 < deltaNet)
     (hstep : ∀ s : ℕ, s < t → C s + deltaNet ≤ C (s + 1)) :
     C 0 + t * deltaNet ≤ C t := by
   induction t with
@@ -160,7 +160,7 @@ alias sharedStateEnergy := _root_.Hagi.Architecture.fiberPythagoras
 /-! ### The parameter arithmetic of the omni state -/
 
 /-- Число элементов матрицы. -/
-def entryCount {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ) : ℕ := m * n
+def entryCount {m n : ℕ} (_M : Matrix (Fin m) (Fin n) ℝ) : ℕ := m * n
 
 /-- **Стоимость листа**: один лист модальности ранга r над d-мерной
 корой стоит r·d элементов. -/
@@ -171,7 +171,7 @@ theorem omniLeafCost {d r : ℕ} (V : Matrix (Fin d) (Fin r) ℝ) :
 
 /-- `∑ i : Fin k, r * d = k * (r * d)`. -/
 theorem omniParamCost (k r d : ℕ) :
-    ∑ i : Fin k, r * d = k * (r * d) := by
+    ∑ _i : Fin k, r * d = k * (r * d) := by
   rw [Finset.sum_const]
   simp
 
@@ -179,7 +179,7 @@ theorem omniParamCost (k r d : ℕ) :
 `k * (r * d)` строго меньше `d * d`. -/
 theorem sharedStateCostBound (k r d : ℕ) (hd : 0 < d)
     (hkr : k * r < d) :
-    ∑ i : Fin k, r * d < d * d := by
+    ∑ _i : Fin k, r * d < d * d := by
   rw [omniParamCost k r d]
   nlinarith [hkr, hd, Nat.succ_le_of_lt hd]
 

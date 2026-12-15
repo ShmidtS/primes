@@ -34,7 +34,7 @@ noncomputable def satC (Cstar Δ σ : ℝ) (t : ℕ) : ℝ :=
   Cstar - Δ * (1 - σ) ^ t
 
 /-- Семейство траекторий насыщения: usable frontier. -/
-noncomputable def satF (Cstar Δ σ γ : ℝ) (t : ℕ) : ℝ :=
+noncomputable def satF (_Cstar Δ σ γ : ℝ) (t : ℕ) : ℝ :=
   σ * Δ * (1 - σ) ^ t / γ
 
 /-- Оба шага семейства: точный шаг C' = C + γF и точное
@@ -69,8 +69,8 @@ theorem sat_cone_iff (γ k σ Cstar Δ : ℝ) (hγ : 0 < γ) (t : ℕ) :
 любой конус-совместимый T достижим свидетелем, и на нём
 справедлива граница `(1+γk)^(T−1) ≤ σCstar/((γk+σ)C0)`. -/
 theorem witness_achieves_horizon (γ k σ Cstar C0 : ℝ) (T : ℕ)
-    (hγ : 0 < γ) (hk : 0 < k) (hσ : 0 < σ) (hσ1 : σ < 1)
-    (hCstar : 0 < Cstar) (hC0 : 0 < C0) (hC0C : C0 < Cstar)
+    (hγ : 0 < γ) (_hk : 0 < k) (hσ : 0 < σ) (hσ1 : σ < 1)
+    (_hCstar : 0 < Cstar) (_hC0 : 0 < C0) (hC0C : C0 < Cstar)
     (hT1 : 1 ≤ T)
     (hgeo : ∀ t < T,
       γ * k * Cstar ≤ (γ * k + σ) * (Cstar - C0) * (1 - σ) ^ t) :

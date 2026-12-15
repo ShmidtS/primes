@@ -175,7 +175,7 @@ theorem decay_horizon (eta lam : ℝ) (h : eta * lam ≤ 1) (T : ℕ) :
 нужной усадки. Код (`λ = 1e-4`, `η = 3e-3`, `T = 60`): `ρ ≤ T·ηλ = 1.8e-3` — за
 цикл усадка не больше 0.2 %, λ не влияет на веса (honest gap закрыт: λ
 выбирается из цели `(ρ, T)`, а не подбирается). -/
-theorem decay_lambda_ge (eta lam rho : ℝ) (hη : 0 < eta) (T : ℕ) (hT : 0 < T) (hrho : 0 ≤ rho)
+theorem decay_lambda_ge (eta lam rho : ℝ) (hη : 0 < eta) (T : ℕ) (hT : 0 < T) (_hrho : 0 ≤ rho)
     (hhl : eta * lam ≤ 1) (h : (1 - eta * lam) ^ T ≤ 1 - rho) : rho / (eta * T) ≤ lam := by
   have h1 : 1 - T * (eta * lam) ≤ 1 - rho := le_trans (decay_horizon eta lam hhl T) h
   have hT' : (0:ℝ) < T := by exact_mod_cast hT

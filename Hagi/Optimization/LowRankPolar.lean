@@ -27,7 +27,7 @@ variable {m n r : Type*} [Fintype m] [Fintype n] [Fintype r] [DecidableEq m] [De
 
 /-- Правая грамм-матрица `Q_A C Q_Bᵀ` сворачивается к `Q_B (Cᵀ C) Q_Bᵀ`. -/
 theorem gramR_isometry (QA : Matrix m r ℝ) (QB : Matrix n r ℝ) (C : Matrix r r ℝ)
-    (hA : QAᵀ * QA = 1) (hB : QBᵀ * QB = 1) :
+    (hA : QAᵀ * QA = 1) (_hB : QBᵀ * QB = 1) :
     (QA * C * QBᵀ)ᵀ * (QA * C * QBᵀ) = QB * (Cᵀ * C) * QBᵀ := by
   have hT : (QA * C * QBᵀ)ᵀ = QB * Cᵀ * QAᵀ := by
     rw [Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose, Matrix.mul_assoc]
@@ -159,8 +159,8 @@ section ThinFlops
 `k` итераций по `c·m·n·s` FLOPs (`s = min(m,n)`). Тонкий путь: тонкий SVD `a·m·n·r` плюс
 `k` итераций на ядре `b·r³`; `frobSq_chain_isometry` переносит все сертификаты на ядро.
 Если `r ≤ s`, `r ≤ m·n` и `a·r + k·b·r² ≤ c·k·s`, тонкий путь не дороже плотного. -/
-theorem thin_polar_flops_le (a b c k m n r s : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (hr : 0 ≤ r) (hs : 0 < s) (hrs : r ≤ s)
+theorem thin_polar_flops_le (a b c k m n r s : ℝ) (_ha : 0 < a) (hb : 0 < b) (_hc : 0 < c)
+    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (_hr : 0 ≤ r) (_hs : 0 < s) (_hrs : r ≤ s)
     (hrmn : r ≤ m * n) (hswitch : a * r + k * b * r ^ 2 ≤ c * k * s) :
     a * m * n * r + k * b * r ^ 3 ≤ k * c * m * n * s := by
   have h1 : a * m * n * r = (m * n) * (a * r) := by ring
@@ -181,8 +181,8 @@ theorem thin_polar_flops_le (a b c k m n r s : ℝ) (ha : 0 < a) (hb : 0 < b) (h
 
 /-- **Выигрыш по FLOPs при малом ранге:** если обе части порога не превосходят четверти
 плотной стоимости, тонкий путь стоит не более половины плотного. -/
-theorem thin_polar_halves_flops (a b c k m n r s : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (hr : 0 ≤ r) (hs : 0 < s) (hrs : r ≤ s)
+theorem thin_polar_halves_flops (a b c k m n r s : ℝ) (_ha : 0 < a) (hb : 0 < b) (_hc : 0 < c)
+    (hk : 0 < k) (hmn : 0 < m) (hn : 0 < n) (_hr : 0 ≤ r) (_hs : 0 < s) (_hrs : r ≤ s)
     (hrmn : r ≤ m * n) (hr1 : a * r ≤ c * k * s / 4) (hr2 : k * b * r ^ 2 ≤ c * k * s / 4) :
     a * m * n * r + k * b * r ^ 3 ≤ (k * c * m * n * s) / 2 := by
   have hswitch : a * r + k * b * r ^ 2 ≤ c * k * s / 2 := by linarith

@@ -73,7 +73,7 @@ noncomputable def probeCost (p q c f : ℝ) : ℝ :=
   ((1 - p) * (q * c + (1 - q)) + p * (f * c + (1 - f))) / (p * (1 - f))
 
 /-- Без пробы (проба стоит полный шаг, `c = 1`) затраты на принятый шаг равны `1/p`. -/
-theorem probeCost_base (p q : ℝ) (hp : p ≠ 0) : probeCost p q 1 0 = 1 / p := by
+theorem probeCost_base (p q : ℝ) (_hp : p ≠ 0) : probeCost p q 1 0 = 1 / p := by
   have h1 : (1 - p) * (q * 1 + (1 - q)) + p * (0 * 1 + (1 - 0)) = 1 := by ring
   show ((1 - p) * (q * 1 + (1 - q)) + p * (0 * 1 + (1 - 0))) / (p * (1 - 0)) = 1 / p
   rw [h1]
@@ -96,8 +96,8 @@ theorem probeCost_lt_base (p q c : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hq : 0 < q)
 /-- **Критерий проба-фильтра.** Проба выгодна тогда и только тогда, когда доля
 ложных тревог `f` не превышает `(1 − c)(1 − p) q / (1 − p(1 − c))`: порог растёт
 с долей провалов `1 − p`, чувствительностью `q` и дешевизной `1 − c` пробы. -/
-theorem probe_worthwhile_iff (p q c f : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hq : 0 ≤ q) (hq1 : q ≤ 1)
-    (hc0 : 0 ≤ c) (hc1 : c < 1) (hf0 : 0 ≤ f) (hf1 : f < 1) :
+theorem probe_worthwhile_iff (p q c f : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (_hq : 0 ≤ q) (_hq1 : q ≤ 1)
+    (hc0 : 0 ≤ c) (hc1 : c < 1) (_hf0 : 0 ≤ f) (hf1 : f < 1) :
     probeCost p q c f ≤ 1 / p ↔ f ≤ (1 - c) * (1 - p) * q / (1 - p * (1 - c)) := by
   have hden1 : 0 < p * (1 - f) := mul_pos hp0 (sub_pos.mpr hf1)
   have hpp : 0 ≤ 1 - p := sub_nonneg.mpr hp1.le
@@ -124,7 +124,7 @@ theorem probeCost_eq (p q c f : ℝ) : probeCost p q c f
   unfold probeCost
   ring
 
-theorem probeCost_anti_q (p q₁ q₂ c f : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (hq0 : 0 ≤ q₁)
+theorem probeCost_anti_q (p q₁ q₂ c f : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (_hq0 : 0 ≤ q₁)
     (hq : q₁ ≤ q₂) (hf : f < 1) (hc : c ≤ 1) : probeCost p q₂ c f ≤ probeCost p q₁ c f := by
   rw [probeCost_eq, probeCost_eq]
   apply div_le_div_of_nonneg_right _ (mul_nonneg hp.le (sub_nonneg.mpr hf.le))
@@ -136,7 +136,7 @@ theorem probeCost_anti_q (p q₁ q₂ c f : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (h
   rw [h7, h8]; linarith
 
 theorem probeCost_mono_f (p q c f u : ℝ) (hp : 0 < p) (hp1 : p ≤ 1) (hu : 0 ≤ u)
-    (hf0 : 0 ≤ f) (hfu : f + u < 1) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc : c ≤ 1) :
+    (_hf0 : 0 ≤ f) (hfu : f + u < 1) (hq : 0 ≤ q) (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc : c ≤ 1) :
     probeCost p q c f ≤ probeCost p q c (f + u) := by
   have hp1' : 0 ≤ 1 - p := sub_nonneg.mpr hp1
   have hcc : 0 ≤ 1 - c := sub_nonneg.mpr hc
@@ -177,7 +177,7 @@ theorem probe_threshold_core (A p u₁ u₂ : ℝ) :
 квинтилях числа шагов, 28…11120), чувствительность `q` раннего гейта та же, и
 оптимум — самая ранняя точка, где `q` уже насыщено. -/
 theorem probe_threshold_anti_c (p q c₁ c₂ : ℝ) (hp0 : 0 ≤ p) (hp1 : p < 1) (hq : 0 ≤ q)
-    (hc₁0 : 0 ≤ c₁) (hc₂0 : 0 ≤ c₂) (hc₁ : c₁ ≤ 1) (hc₂ : c₂ ≤ 1) (h : c₁ ≤ c₂) :
+    (hc₁0 : 0 ≤ c₁) (hc₂0 : 0 ≤ c₂) (_hc₁ : c₁ ≤ 1) (_hc₂ : c₂ ≤ 1) (h : c₁ ≤ c₂) :
     (1 - c₂) * (1 - p) * q / (1 - p * (1 - c₂)) ≤ (1 - c₁) * (1 - p) * q / (1 - p * (1 - c₁)) := by
   have hA : 0 ≤ (1 - p) * q := mul_nonneg (sub_nonneg.mpr hp1.le) hq
   have hpc₁ : p * (1 - c₁) ≤ p * 1 := mul_le_mul_of_nonneg_left (show 1 - c₁ ≤ 1 by linarith) hp0
@@ -199,7 +199,7 @@ theorem probe_threshold_anti_c (p q c₁ c₂ : ℝ) (hp0 : 0 ≤ p) (hp1 : p < 
 /-- **Критерий пробы с бюджетом качества.** Проба выгодна по затратам и теряет не
 более `δ` принятых шагов на шаг ⟺ `f ≤ min(границы_затрат, δ/p)`. -/
 theorem probe_worthwhile_budget_iff (p q c f δ : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hq : 0 ≤ q)
-    (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc1 : c < 1) (hf0 : 0 ≤ f) (hf1 : f < 1) (hδ : 0 ≤ δ) :
+    (hq1 : q ≤ 1) (hc0 : 0 ≤ c) (hc1 : c < 1) (hf0 : 0 ≤ f) (hf1 : f < 1) (_hδ : 0 ≤ δ) :
     probeCost p q c f ≤ 1 / p ∧ f * p ≤ δ
       ↔ f ≤ min ((1 - c) * (1 - p) * q / (1 - p * (1 - c))) (δ / p) := by
   rw [probe_worthwhile_iff p q c f hp0 hp1 hq hq1 hc0 hc1 hf0 hf1, le_min_iff]

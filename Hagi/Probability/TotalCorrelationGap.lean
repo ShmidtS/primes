@@ -78,7 +78,7 @@ theorem rM_pmf (hp : JointPMF p) : KLSupported (rightMarginal p) (rightMarginal 
 
 omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
 theorem cond_eq (hp : JointPMF p) (x : X) (y : Y) : conditionalRow p x y = p (x, y) / leftMarginal p x := by
-  simp only [conditionalRow, if_pos (lM_pos p ‹_› x)]
+  simp only [conditionalRow, ite_eq_left (lM_pos p ‹_› x)]
 
 omit [Nonempty X] [DecidableEq X] [DecidableEq Y] in
 theorem cond_pmf (hp : JointPMF p) (x : X) : KLSupported (conditionalRow p x) (conditionalRow p x) := by
@@ -124,7 +124,7 @@ theorem condRow_indepProd (hp : JointPMF p) (x : X) (y : Y) :
     conditionalRow (indepProd p) x y = rightMarginal p y := by
   have hx : 0 < leftMarginal (indepProd p) x := by
     rw [leftMarginal_indepProd p hp]; exact lM_pos p hp x
-  rw [conditionalRow, if_pos hx, indepProd, leftMarginal_indepProd p hp]
+  rw [conditionalRow, ite_eq_left hx, indepProd, leftMarginal_indepProd p hp]
   show leftMarginal p x * rightMarginal p y / leftMarginal p x = rightMarginal p y
   exact mul_div_cancel_left₀ (rightMarginal p y) (lM_pos p hp x).ne'
 
@@ -251,7 +251,7 @@ variable (p : X × Y → ℝ)
 noncomputable def conditionalCol (p : X × Y → ℝ) (y : Y) : X → ℝ :=
   fun x => p (x, y) / rightMarginal p y
 
-theorem condCol_eq (hp : JointPMF p) (x : X) (y : Y) :
+theorem condCol_eq (_hp : JointPMF p) (x : X) (y : Y) :
     conditionalCol p y x = p (x, y) / rightMarginal p y := rfl
 
 theorem condCol_sum (hp : JointPMF p) (y : Y) : ∑ x, conditionalCol p y x = 1 := by

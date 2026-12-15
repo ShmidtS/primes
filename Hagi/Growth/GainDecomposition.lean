@@ -199,7 +199,7 @@ theorem pairwise_variance_identity (W : Fin N → V) (M : V)
 отклонений точно: ‖W_k − M‖² = ‖dev_k‖². -/
 theorem orthogonal_energy_split (W : Fin N → V) (M : V)
     (dev : Fin N → V) (hd : mergeDecomp W M dev)
-    (hortho : ∀ i j, i ≠ j → ⟪dev i, dev j⟫_ℝ = 0)
+    (_hortho : ∀ i j, i ≠ j → ⟪dev i, dev j⟫_ℝ = 0)
     (k : Fin N) :
     ‖W k - M‖ ^ 2 = ‖dev k‖ ^ 2 := by
   obtain ⟨hW, _⟩ := hd
@@ -569,7 +569,7 @@ theorem disagreement_chain (s : DisagreementStages) :
 четырёх стадийных коэффициентов `< ρ`, то хотя бы один
 строго меньше `β`. -/
 theorem deficit_localizes (s : DisagreementStages)
-    {ρ β : ℝ} (hρ : 0 ≤ ρ) (hβ : 0 ≤ β) (hβ4 : β^4 = ρ)
+    {ρ β : ℝ} (_hρ : 0 ≤ ρ) (hβ : 0 ≤ β) (hβ4 : β^4 = ρ)
     (hdef : s.α_align * s.α_trunc * s.α_safe * s.α_cap < ρ) :
     s.α_align < β ∨ s.α_trunc < β ∨ s.α_safe < β ∨ s.α_cap < β := by
   by_contra hcon

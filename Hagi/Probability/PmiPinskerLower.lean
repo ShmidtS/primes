@@ -33,7 +33,7 @@ noncomputable def rowTV (p q : X × Y → ℝ) (x : X) : ℝ :=
 /-- **Разложение KL по строкам** (chain rule) при равных маргиналах по `x`. -/
 theorem kl_row_decomp (p q : X × Y → ℝ)
     (hp : ∀ z, 0 < p z) (hq : ∀ z, 0 < q z)
-    (hp1 : ∑ z, p z = 1) (hq1 : ∑ z, q z = 1)
+    (_hp1 : ∑ z, p z = 1) (_hq1 : ∑ z, q z = 1)
     (hmarg : ∀ x, ∑ y, p (x, y) = ∑ y, q (x, y)) :
     klJoint p q = ∑ x, (∑ y, p (x, y)) *
       (∑ y, condRow p x y * Real.log (condRow p x y / condRow q x y)) := by

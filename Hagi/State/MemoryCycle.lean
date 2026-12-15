@@ -442,14 +442,14 @@ def admit (c : AdmissionChecks) : Prop :=
 далёкий от ключей вход (шум/нерелевантность) не растит
 память. -/
 theorem novelty_without_gain_rejects (c : AdmissionChecks)
-    (hnov : noveltyOk c) (hnogain : ¬ gainOk c) :
+    (_hnov : noveltyOk c) (hnogain : ¬ gainOk c) :
     ¬ admit c := fun h => hnogain h.2
 
 /-- Польза без новизны НЕ допускает запись: полезный сигнал,
 дублирующий сохранённый, консолидируется в существующие
 записи, а не расширяет память. -/
 theorem gain_without_novelty_rejects (c : AdmissionChecks)
-    (hgain : gainOk c) (hnonov : ¬ noveltyOk c) :
+    (_hgain : gainOk c) (hnonov : ¬ noveltyOk c) :
     ¬ admit c := fun h => hnonov h.1
 
 /-- Тип блока памяти (факторы rank-1 записи). -/
@@ -521,16 +521,16 @@ Bool-решение контроллера ВЫВОДИТСЯ из провер�
 контроллер обязан выдать admit=true (бит — следствие
 контракта, не внешний вход). -/
 def decisionOf (c : AdmissionChecks)
-    (h : admit c) : Bool := true
+    (_h : admit c) : Bool := true
 
 /-- Отклонение из непрошедшей новизны: новизна не
 прошла — бит обязан быть false. -/
 def rejectOfNovelty (c : AdmissionChecks)
-    (h : ¬ noveltyOk c) : Bool := false
+    (_h : ¬ noveltyOk c) : Bool := false
 
 /-- Отклонение из непрошедшей пользы. -/
 def rejectOfGain (c : AdmissionChecks)
-    (h : ¬ gainOk c) : Bool := false
+    (_h : ¬ gainOk c) : Bool := false
 
 /-- Запись по proof-carrying решению: блок добавляется
 ТОЛЬКО при доказанном admit — произвольный Bool

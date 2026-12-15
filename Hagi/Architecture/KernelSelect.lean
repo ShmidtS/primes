@@ -51,7 +51,7 @@ noncomputable def gainCost (T Δ : ι → ℝ) (k : ι) : ℝ := T k / Δ k
 минимизирует `T/Δ`, то для любого k и цели G: `T(sel)·G/Δ(sel) ≤ T(k)·G/Δ(k)` —
 число шагов `G/Δ` × время шага. Смена ядра оправдана iff `T'/T ≤ Δ'/Δ`. -/
 theorem kernel_select_gain_cost {ι : Type} [Fintype ι] [Nonempty ι] (T Δ : ι → ℝ) (sel : ι)
-    (hΔ : ∀ k, 0 < Δ k) (hsel : ∀ j, T sel / Δ sel ≤ T j / Δ j) (G : ℝ) (hG : 0 ≤ G) (k : ι) :
+    (_hΔ : ∀ k, 0 < Δ k) (hsel : ∀ j, T sel / Δ sel ≤ T j / Δ j) (G : ℝ) (hG : 0 ≤ G) (k : ι) :
     T sel * (G / Δ sel) ≤ T k * (G / Δ k) := by
   have h1 := hsel k
   have h2 : T sel * (G / Δ sel) = G * (T sel / Δ sel) := by ring
@@ -87,7 +87,7 @@ theorem kernel_switch_justified {ι : Type} [Fintype ι] [Nonempty ι] (T Δ : �
 `(T_a + T_b)/(Δ_a + Δ_b)` ≤ `T_s/Δ_s` ⇔ `(T_a + T_b)·Δ_s ≤ T_s·(Δ_a + Δ_b)`:
 специализация веток должна окупать удвоение времени. -/
 theorem merge_cycle_flops_iff (Ta Tb Ts Δa Δb Δs : ℝ)
-    (hTa : 0 < Ta) (hTb : 0 < Tb) (hTs : 0 < Ts) (hΔa : 0 < Δa) (hΔb : 0 < Δb) (hΔs : 0 < Δs) :
+    (_hTa : 0 < Ta) (_hTb : 0 < Tb) (_hTs : 0 < Ts) (hΔa : 0 < Δa) (hΔb : 0 < Δb) (hΔs : 0 < Δs) :
     (Ta + Tb) / (Δa + Δb) ≤ Ts / Δs ↔ (Ta + Tb) * Δs ≤ Ts * (Δa + Δb) := by
   constructor
   · intro h

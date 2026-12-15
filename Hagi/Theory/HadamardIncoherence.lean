@@ -344,14 +344,14 @@ theorem satTail_le_of_forall_le {n : ℕ} (s M : ℝ) (w : Fin n → ℝ)
 theorem cohSq_gate_never_worsens (w w' : (Fin k → ZMod 2) → ℚ) :
     (if cohSq w' < cohSq w then cohSq w' else cohSq w) = min (cohSq w') (cohSq w) := by
   by_cases h : cohSq w' < cohSq w
-  · rw [if_pos h]; exact (min_eq_left (le_of_lt h)).symm
-  · rw [if_neg h]; exact (min_eq_right (le_of_not_gt h)).symm
+  · rw [ite_eq_left h]; exact (min_eq_left (le_of_lt h)).symm
+  · rw [ite_eq_right h]; exact (min_eq_right (le_of_not_gt h)).symm
 
 
 /-! ### Квадратичный твист: знаковая диагональ не меняет когерентность -/
 
 /-- Знаковая диагональ `D_s w i = s i * w i`, `s i ∈ {±1}` (аналог `D_p = diag((k/p))`). -/
-def signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)
+def signDiag (s : (Fin k → ZMod 2) → ℚ) (_hs : ∀ i, s i = 1 ∨ s i = -1)
     (w : (Fin k → ZMod 2) → ℚ) : (Fin k → ZMod 2) → ℚ := fun i => s i * w i
 
 theorem l2Sq_signDiag (s : (Fin k → ZMod 2) → ℚ) (hs : ∀ i, s i = 1 ∨ s i = -1)

@@ -415,7 +415,7 @@ theorem inner_eigenvectorTail_eigenvectorSpanHead_eq_zero
         Fin.castLE (Nat.lt_succ_iff.mp k.isLt) m := by
       rw [heq]; simp only [Equiv.symm_apply_apply]
     have h2 : ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm j).val = m.val := by
-      rw [h1]; simp only [Fin.coe_castLE]
+      rw [h1]; simp only [Fin.val_castLE]
     omega
   -- Extend to span by linearity
   unfold eigenvectorSpanHead at hx

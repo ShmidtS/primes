@@ -90,7 +90,7 @@ theorem quant_energy_bridge {n : ℕ} (w q : Fin n → ℝ) (s kappa dE : ℝ)
 максимум-нормы выхода, а не для евклидовой нормы всего
 вектора). -/
 theorem quant_matrix_perturb {m n : ℕ} (W Wq : Matrix (Fin m) (Fin n) ℝ)
-    (x : Fin n → ℝ) (D : ℝ) (hD : 0 ≤ D)
+    (x : Fin n → ℝ) (D : ℝ) (_hD : 0 ≤ D)
     (hres : ∀ i j, |Wq i j - W i j| ≤ D) :
     ∑ i, ((Wq - W).mulVec x i) ^ 2 ≤ (m * n) * D ^ 2 * (∑ j, x j ^ 2) := by
   set E : Matrix (Fin m) (Fin n) ℝ := Wq - W with hE
@@ -539,7 +539,7 @@ theorem risk_budget_termination (cs : ℕ → Hagi.StageCertificate)
         + ((cs t).cert).riskSpend)
     (hdec : ∀ t, t < T → eps ≤ ((cs t).cert).decrease)
     (hsum : ∑ t ∈ Finset.range T, ((cs t).cert).riskSpend ≤ R)
-    (hR0 : 0 ≤ R)
+    (_hR0 : 0 ≤ R)
     (hfloor : Emin ≤ (cs (T - 1)).after) :
     (T : ℝ) ≤ (Φ₀ - Emin + R) / eps := by
   have htel := Hagi.stage_certificate_telescope cs hT hcontig hsound

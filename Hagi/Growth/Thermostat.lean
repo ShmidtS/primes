@@ -105,7 +105,7 @@ eventually-форма: слияние (конденсация листьев в 
 происходит ПО ЗАКОНУ охлаждения, а не по эвристике.
 Переиспользует `tendsto_pow_atTop_nhds_zero_of_lt_one`. -/
 theorem merge_gate_eventually (α T0 J θ : ℝ) (hα1 : 0 < α)
-    (hα2 : α < 1) (hT0 : 0 < T0) (hJ : 0 < J) (hθ : 0 < θ) :
+    (hα2 : α < 1) (_hT0 : 0 < T0) (hJ : 0 < J) (hθ : 0 < θ) :
     ∀ᶠ t in atTop, θ * (T0 * α^t) ≤ J := by
   have hpow : Tendsto (fun t => α^t) atTop (nhds 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one (le_of_lt hα1) hα2
@@ -229,7 +229,7 @@ open Finset in
 термостат ↔ Хёфдинг, Гиббс ↔ Хёфдинг. -/
 theorem gibbs_representative {V K : Type*} [Fintype V]
     [DecidableEq V] [Nonempty V] [Fintype K]
-    (E : V → ℝ) (T : ℝ) (hT : 0 < T)
+    (E : V → ℝ) (T : ℝ) (_hT : 0 < T)
     (d : K → V → ℝ) (a b : ℝ)
     (hlt : a < b) (hbd : ∀ k v, d k v ∈ Set.Icc a b)
     (hc : ∀ k, ∑ v, (Real.exp (-(E v)/T)

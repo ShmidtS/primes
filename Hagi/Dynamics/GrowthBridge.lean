@@ -562,7 +562,7 @@ theorem wallclock_rate_avg_tau (C : ℕ → ℝ) (s : ℕ → ℕ) (tau : ℕ �
     (hC0 : 0 < C 0)
     (hmul : ∀ t, C (t + 1) ≥ C t * (1 + alpha) ^ (s t))
     (T : ℕ)
-    (htau : T ≠ 0)
+    (_htau : T ≠ 0)
     (havg : ∑ t ∈ Finset.range T, tau t ≤ (T : ℝ) * tauBar)
     (hcount : p0 * (T : ℝ) - Delta
       ≤ ∑ t ∈ Finset.range T, (s t : ℝ)) :
@@ -865,7 +865,7 @@ theorem cone_two_sided_certificate (C D G : ℕ → ℝ)
     (hC : ∀ t ∈ Finset.range (T + 1), 0 ≤ C t)
     (hstep : ∀ t ∈ Finset.range T,
       C (t + 1) = C t + G t)
-    (hlow : ∀ t ∈ Finset.range T, gamma * D t ≤ G t)
+    (_hlow : ∀ t ∈ Finset.range T, gamma * D t ≤ G t)
     (hup : ∀ t ∈ Finset.range T, G t ≤ gbar * D t)
     (hdyn : ∀ t ∈ Finset.range T,
       rho * D t + beta * C t ≤ D (t + 1))

@@ -46,7 +46,7 @@ variable {ι : Type*} [Fintype ι]
 /-- ℓ¹-норма вектора на конечном множестве узлов. -/
 def l1 (x : ι → ℝ) : ℝ := ∑ v, |x v|
 
-theorem l1_nonneg (x : ι → ℝ) : 0 ≤ l1 x := Finset.sum_nonneg fun v _ => abs_nonneg _
+theorem l1_nonneg (x : ι → ℝ) : 0 ≤ l1 x := Finset.sum_nonneg fun _v _ => abs_nonneg _
 
 /-- Вероятностный вектор: неотрицательный с суммой `1`. -/
 def IsDist (π : ι → ℝ) : Prop := (∀ v, 0 ≤ π v) ∧ ∑ v, π v = 1
@@ -110,17 +110,17 @@ theorem augmentedLink_col_sum (W : DagWeights ι) (T : Teleport ι) (u : ι) :
     ∑ v, augmentedLink W T v u = 1 := by
   unfold augmentedLink
   by_cases hW : W.out u = 0
-  · simp only [hW, if_pos rfl]
+  · simp only [hW, ite_eq_left rfl]
     exact T.τ_sum
   · have hterm : ∀ x : ι, (if W.out u = 0 then T.τ x else linkMatrix W x u) = linkMatrix W x u :=
-      fun x => if_neg hW
+      fun x => ite_eq_right hW
     have hsum : (∑ x : ι, (if W.out u = 0 then T.τ x else linkMatrix W x u))
         = ∑ x : ι, linkMatrix W x u := Finset.sum_congr rfl fun x _ => hterm x
     rw [hsum]
     have hQ : ∑ v, linkMatrix W v u = 1 := by
       unfold linkMatrix
       have hterm : ∀ x : ι, (if W.out u = 0 then 0 else W.w u x / W.out u) = W.w u x / W.out u :=
-        fun x => if_neg hW
+        fun x => ite_eq_right hW
       rw [Finset.sum_congr rfl (fun x _ => hterm x), ← Finset.sum_div]
       have : (∑ x, W.w u x) = W.out u := rfl
       rw [this, div_self hW]

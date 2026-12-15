@@ -233,7 +233,7 @@ noncomputable def ellipseVal (g κ c : ℝ) : ℝ :=
 
 /-- **Тождество в наихудшей фазе.** При `c* = (1−g)²/(4κ)` значение эллипса равно
 `g/4 + κ²/(1−g)²`. -/
-theorem ellipseVal_worst (g κ : ℝ) (hg : g ≠ 0) (hκ : κ ≠ 0)
+theorem ellipseVal_worst (g κ : ℝ) (_hg : g ≠ 0) (hκ : κ ≠ 0)
     (h1 : 1 + g ≠ 0) (h2 : 1 - g ≠ 0) :
     ellipseVal g κ ((1 - g) ^ 2 / (4 * κ)) = g / 4 + κ ^ 2 / (1 - g) ^ 2 := by
   unfold ellipseVal

@@ -265,7 +265,7 @@ noncomputable def batchEff (A C bstar B : ℝ) : ℝ :=
 
 /-- Монотонность плана по бюджету. -/
 theorem batchCapMonotone (A C bstar : ℝ) (hA : 0 < A)
-    (hC : 0 < C) (B1 B2 : ℝ) (hB1 : 0 ≤ B1) (hB2 : 0 ≤ B1)
+    (hC : 0 < C) (B1 B2 : ℝ) (_hB1 : 0 ≤ B1) (_hB2 : 0 ≤ B1)
     (hle : B1 ≤ B2) :
     batchEff A C bstar B1 ≤ batchEff A C bstar B2 := by
   have hmono : Real.sqrt (A * B1 / C) ≤ Real.sqrt (A * B2 / C) :=

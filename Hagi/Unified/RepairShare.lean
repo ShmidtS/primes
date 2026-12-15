@@ -112,7 +112,7 @@ theorem water_filling_exists (c : ℝ) (Δ : ℕ → ℝ) (n : ℕ) (m : ℝ) (h
 квадратное: `A r² − 2 B r + (m − 1) = 0`, `A = Σ 1/Δ_j²`, `B = Σ 1/Δ_j`.
 Его меньший корень — замкнутая формула
 `r* = (B − √(B² − A·(m − 1)))/A` (тот, что лежит в `[0, Δ_{m−1}]`). -/
-theorem waterfill_quadratic_identity {m : ℕ} (Δ : Fin m → ℝ) (hΔ : ∀ j, 0 < Δ j) (r : ℝ) :
+theorem waterfill_quadratic_identity {m : ℕ} (Δ : Fin m → ℝ) (_hΔ : ∀ j, 0 < Δ j) (r : ℝ) :
     (∑ j, (1 - r / Δ j) ^ 2)
       = (∑ j, 1 / (Δ j) ^ 2) * r ^ 2 - 2 * (∑ j, 1 / Δ j) * r + (m : ℝ) := by
   have h1 : ∀ j, (1 - r / Δ j) ^ 2 = 1 - 2 * r / Δ j + (1 / (Δ j) ^ 2) * r ^ 2 := by
@@ -142,7 +142,7 @@ theorem waterfill_rstar_root {A B m : ℝ} (hA : 0 < A) (hD : 0 ≤ B ^ 2 - A * 
 
 
 theorem waterfill_rstar_nonneg {A B m : ℝ} (hA : 0 < A) (hB : 0 ≤ B) (hm : 1 ≤ m)
-    (hD : 0 ≤ B ^ 2 - A * (m - 1)) :
+    (_hD : 0 ≤ B ^ 2 - A * (m - 1)) :
     0 ≤ (B - Real.sqrt (B ^ 2 - A * (m - 1))) / A := by
   have hsub : B ^ 2 - A * (m - 1) ≤ B ^ 2 := by
     nlinarith [mul_nonneg hA.le (sub_nonneg.2 (by linarith : (1:ℝ) ≤ m))]
