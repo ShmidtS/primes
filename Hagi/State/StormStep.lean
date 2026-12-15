@@ -423,6 +423,39 @@ theorem dotP_g_nesterovDir_pos_of_coherent (g buf : Fin n → ℝ) (μ : ℝ)
     rw [dotP_add, dotP_smul_right g buf μ, dotP_comm g buf]
   rw [e]; linarith
 
+/-- **Форма `m' = g' + (1−β)(m − g')` — это EMA, а не рекурсивный STORM.** В
+`optimal_lm.py` (`10c7792`, HAGI_MOMENT_RECURSIVE) буфер обновляется как
+`buf ← g + (1−μ)(buf − g)` с **текущим** градиентом; это тождественно
+`(1−β)·m + β·g'` — EMA с весом `(1−β)` на прошлое. Рекурсивный STORM требует
+**прошлого** градиента: `m' = g' + (1−β)(m − g)`, `g ≠ g'`. -/
+theorem recursive_form_is_ema (m g' : Fin n → ℝ) (β : ℝ) :
+    g' + (1 - β) • (m - g') = (1 - β) • m + β • g' := by
+  funext i
+  simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- **При старте `m₀ = g₀` форма кода сохраняет инерцию, а STORM — нет.** Если буфер
+равен прошлому градиенту (`m = g`), то форма кода даёт `(1−β)·g + β·g'` (зависит от
+`g` при `β < 1`), тогда как рекурсивный STORM даёт ровно `g'` (`recursive_det_degenerate`). -/
+theorem code_form_keeps_inertia (g g' : Fin n → ℝ) (β : ℝ) (hβ : β ≠ 1) (hg : g ≠ g') :
+    g' + (1 - β) • (g - g') ≠ g' := by
+  intro h
+  have h : (1 - β) • g + β • g' = g' := (recursive_form_is_ema g g' β).symm.trans h
+  have hkey : (1 - β) • (g - g') = 0 := by
+    have hi : ∀ i, (1 - β) * (g i - g' i) = 0 := by
+      intro i
+      have hpi := congrFun h i
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hpi
+      nlinarith
+    funext i
+    simp only [Pi.smul_apply, smul_eq_mul, Pi.sub_apply, Pi.zero_apply]
+    exact hi i
+  rcases smul_eq_zero.mp hkey with h2 | h2
+  · exact absurd (show β = 1 by linarith) hβ
+  · exact hg (sub_eq_zero.mp h2)
+
+
+
 namespace MuonBlocks
 /-- Блок с проверкой выравнивания: если приближённая поляра `o` антикогерентна
 градиенту (`⟨g, o⟩ < 0`), блок откатывается на сырой градиент `−g`-направление
