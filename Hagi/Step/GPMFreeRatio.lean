@@ -435,4 +435,39 @@ theorem backtrack_gain_frac_le (a c h τ : ℝ) (ha : 0 < a) (hc : 0 ≤ c) (hh 
   have : c * (τ / h) ^ 2 ≥ 0 := by positivity
   linarith
 
+/-- Коэффициент ridge-шага по `m` одинаковым наблюдениям `(x, y)`: решение
+`min_w Σ (⟨w,x⟩ − y)² + λ‖w‖²` вдоль `x` — это `c_m • x`, `c_m = m·y / (m·‖x‖² + λ)`. -/
+noncomputable def ridgeCoef (y lam X : ℝ) (m : ℕ) : ℝ := (m : ℝ) * y / ((m : ℝ) * X + lam)
+
+/-- **Больше одинаковых наблюдений — больше шаг:** `c_m` не убывает по `m` при
+`λ > 0`, `‖x‖² > 0`, `y ≥ 0` (дублирование домена ослабляет относительную силу
+регуляризации: `λ/m → 0`). -/
+theorem ridgeCoef_mono (y lam X : ℝ) (hX : 0 < X) (hlam : 0 < lam) (hy : 0 ≤ y)
+    (m₁ m₂ : ℕ) (h : m₁ ≤ m₂) : ridgeCoef y lam X m₁ ≤ ridgeCoef y lam X m₂ := by
+  unfold ridgeCoef
+  have hd1 : 0 < (m₁ : ℝ) * X + lam := by positivity
+  have hd2 : 0 < (m₂ : ℝ) * X + lam := by positivity
+  rw [div_le_div_iff₀ hd1 hd2]
+  have hm' : ((m₁ : ℝ)) ≤ (m₂ : ℝ) := by exact_mod_cast h
+  have e : (m₂ : ℝ) * y * ((m₁ : ℝ) * X + lam) - (m₁ : ℝ) * y * ((m₂ : ℝ) * X + lam)
+      = lam * y * ((m₂ : ℝ) - (m₁ : ℝ)) := by ring
+  have hn := mul_nonneg (mul_nonneg hlam.le hy) (sub_nonneg.mpr hm')
+  linarith
+
+/-- **Насыщение: шаг не превышает безрегуляризационного решения.** `c_m ≤ y/‖x‖²`
+при `y ≥ 0`, `λ ≥ 0`: сколько бы раз домен ни повторился, шаг вдоль `x` не превысит
+`(y/‖x‖²)·x`. Этим объясняется выход доли откатов на плато по размеру домена
+(книга: 0.55 → 0.79 по квинтилям, без линейного роста). -/
+theorem ridgeCoef_le_limit (y lam X : ℝ) (hX : 0 < X) (hlam : 0 ≤ lam) (hy : 0 ≤ y)
+    (m : ℕ) : ridgeCoef y lam X m ≤ y / X := by
+  unfold ridgeCoef
+  by_cases hm : m = 0
+  · rw [hm]; simp [div_nonneg hy hX.le]
+  have hm' : (0:ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
+  have hd : 0 < (m : ℝ) * X + lam := by positivity
+  rw [le_div_iff₀ hX, div_mul_eq_mul_div, div_le_iff₀ hd]
+  nlinarith [mul_nonneg hlam hy]
+
+
+
 end Hagi.Step.GPM
