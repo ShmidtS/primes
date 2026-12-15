@@ -104,4 +104,55 @@ theorem spec_optimal_k_exists (α ρ : ℝ) (hα0 : 0 ≤ α) (hα1 : α < 1) (h
   have hlt : Nat.find hnonempty ≤ j := le_trans (Nat.find_min' hnonempty hmem) (by simpa)
   exact absurd hlt (not_le.2 hj)
 
+
+/-- Разность степеней на `[0,1]`: `|a^i − b^i| ≤ i·|a − b|` (телескопинг). -/
+theorem pow_sub_pow_le (a b : ℝ) (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1) (i : ℕ) :
+    |a ^ i - b ^ i| ≤ i * |a - b| := by
+  induction i with
+  | zero => simp
+  | succ n ih =>
+      have hsplit : a ^ (n + 1) - b ^ (n + 1) = (a ^ n - b ^ n) * a + b ^ n * (a - b) := by ring
+      rw [hsplit]
+      have h1 : |a ^ n - b ^ n| * a ≤ (n:ℝ) * |a - b| * a := mul_le_mul_of_nonneg_right ih ha
+      have h2 : b ^ n * |a - b| ≤ 1 * |a - b| :=
+        mul_le_mul_of_nonneg_right (pow_le_one₀ hb hb1) (abs_nonneg _)
+      calc |(a ^ n - b ^ n) * a + b ^ n * (a - b)|
+          ≤ |(a ^ n - b ^ n) * a| + |b ^ n * (a - b)| := abs_add_le _ _
+        _ = |a ^ n - b ^ n| * a + b ^ n * |a - b| := by
+            rw [abs_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg (pow_nonneg hb n)]
+        _ ≤ ((n:ℝ) * |a - b|) * a + 1 * |a - b| := add_le_add h1 h2
+        _ ≤ ((n:ℝ) * |a - b|) * 1 + 1 * |a - b| :=
+              add_le_add_left (mul_le_mul_of_nonneg_left ha1 (mul_nonneg (Nat.cast_nonneg n) (abs_nonneg _))) _
+        _ = ((n:ℝ) + 1) * |a - b| := by ring
+        _ = ((n + 1 : ℕ) : ℝ) * |a - b| := by push_cast; ring
+
+/-- `Σ_{i<k} (i+1) = k(k+1)/2`. -/
+theorem sum_succ_range (k : ℕ) : (∑ i ∈ Finset.range k, ((i : ℝ) + 1)) = k * (k + 1) / 2 := by
+  induction k with
+  | zero => simp
+  | succ n ih =>
+      rw [Finset.sum_range_succ, ih]
+      push_cast
+      ring
+
+/-- **Выигрыш спекуляции липшицев по `α`:** `|gain(k,α) − gain(k,β)| ≤ k(k+1)/2·|α − β|`.
+Оценка `α̂` по потоку с ошибкой `ε` стоит не больше `k(k+1)/2·ε` байт за цикл: для
+большого `k` нужна точная оценка (`k = 4`: ≤ 10ε, `k = 16`: ≤ 136ε). -/
+theorem spec_gain_lipschitz (α β ρ : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (k : ℕ) :
+    |(specTokens α k - specCost ρ k) - (specTokens β k - specCost ρ k)|
+      ≤ (k * (k + 1) / 2 : ℝ) * |α - β| := by
+  rw [spec_gain_eq, spec_gain_eq]
+  have hsum : (∑ i ∈ Finset.range k, (α ^ (i + 1) - ρ)) - (∑ i ∈ Finset.range k, (β ^ (i + 1) - ρ))
+      = ∑ i ∈ Finset.range k, (α ^ (i + 1) - β ^ (i + 1)) := by
+    rw [← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hsum]
+  calc |∑ i ∈ Finset.range k, (α ^ (i + 1) - β ^ (i + 1))|
+      ≤ ∑ i ∈ Finset.range k, |α ^ (i + 1) - β ^ (i + 1)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ Finset.range k, ((i : ℝ) + 1) * |α - β| := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        simpa using pow_sub_pow_le α β hα0 hα1 hβ0 hβ1 (i + 1)
+    _ = ((k * (k + 1) / 2 : ℝ)) * |α - β| := by rw [← Finset.sum_mul, sum_succ_range]
+
 end Hagi.Model.SpeculativeCost
