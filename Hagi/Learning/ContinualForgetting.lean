@@ -431,7 +431,7 @@ theorem mixed_step_bounds_harm (w n₀ n₁ o₀ o₁ D : ℝ) (hw0 : 0 < w) (_h
   have e2 : (D / w) * w = D := by field_simp
   have e : ((1 - w) / w) * (n₀ - n₁) - D / w = (((1 - w) * (n₀ - n₁)) - D) / w := by
     field_simp
-    <;> ring
+    <;>
   rw [e, le_div_iff₀ hw0]
   nlinarith
 
