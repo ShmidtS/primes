@@ -223,4 +223,18 @@ theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p
   have hnn := mul_nonneg (sub_nonneg.mpr hp) (sub_nonneg.mpr hta)
   nlinarith
 
+
+/-- **Серия откатов при независимых приёмах:** вероятность `L` откатов подряд равна `p^L`,
+и `p^L ≤ exp(−L·(1−p))`. Книга (21zz add.41): `p = 0.63`, серия `L = 128` ⇒ не выше `exp(−47)` — при независимости невозможна; значит откаты идут режимами. -/
+theorem streak_prob_le_exp (p : ℝ) (L : ℕ) (hp0 : 0 < p) :
+    p ^ L ≤ Real.exp (-(L : ℝ) * (1 - p)) := by
+  have hlog : Real.log p ≤ p - 1 := Real.log_le_sub_one_of_pos hp0
+  have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+  have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
+  have hpow : p ^ L = Real.exp ((L : ℝ) * Real.log p) := by
+    rw [← Real.log_pow, Real.exp_log (pow_pos hp0 L)]
+  rw [hpow, Real.exp_le_exp]
+  calc (L : ℝ) * Real.log p ≤ (L : ℝ) * (p - 1) := mul_le_mul_of_nonneg_left hlog hL
+    _ = -(L : ℝ) * (1 - p) := by ring
+
 end Hagi.Unified.TailGate
