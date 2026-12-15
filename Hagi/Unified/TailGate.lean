@@ -114,6 +114,30 @@ theorem unlearned_loss_le (h1 ce ce' κ : ℝ)
 
 
 
+/-- **Цена пропуска невыученного домена в worst-гейте.** Прирост CE на нём не
+ограничен порогом `κ`: он равен `κ` только пока модель остаётся не хуже равномерной
+(`K' ≥ 0`). Если после шага `K' < 0` (модель хуже равномерной), прирост доходит до
+`κ + |K'|`. -/
+theorem unlearned_ce_growth_le (h1 ce ce' κ : ℝ)
+    (hk0 : knowledge h1 ce ≤ κ) (hk : κ ≤ knowledge h1 ce) :
+    ce' - ce ≤ κ + max 0 (-knowledge h1 ce') := by
+  have h0 : knowledge h1 ce - knowledge h1 ce' = ce' - ce := knowledge_loss_eq_ce_growth h1 ce ce'
+  unfold knowledge at *
+  by_cases hn : h1 - ce' < 0
+  · rw [max_eq_right (neg_nonneg.mpr hn.le)]
+    linarith
+  · rw [max_eq_left (neg_nonpos.mpr (not_lt.mp hn))]
+    linarith
+
+/-- **Без условия «потеря знания неотрицательна» прирост CE на невыученном домене
+неограничен:** `K₀ ≤ 0.3`, после шага CE = h₁ + 3 — прирост 3.1 при допуске 0.3. -/
+theorem unlearned_ce_growth_unbounded :
+    knowledge 2 (19/10) ≤ 3/10 ∧ knowledge 2 5 ≤ 0 ∧ (5:ℝ) - 19/10 > 3/10 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold knowledge; norm_num
+  · unfold knowledge; norm_num
+  · norm_num
+
 /-- Доля приёмов после снятия доли `u` откатов (невыученные стражи, защита top-6):
 было `p` принятых и `1−p` откатов, остаётся `(1−p)(1−u)` откатов. -/
 noncomputable def acceptRate (p u : ℝ) : ℝ := p / (p + (1 - p) * (1 - u))
