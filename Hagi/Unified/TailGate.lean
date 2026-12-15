@@ -82,4 +82,36 @@ theorem worst_gate_skipped_not_imp_mean (tol : ℝ) (htol : 0 ≤ tol) (htol5 : 
       norm_num [tailMeanW, Fin.sum_univ_two]
     rw [h5] at h; linarith
 
+/-- Знание домена: сколько CE ниже энтропии данных, `K = H₁ − CE`. -/
+noncomputable def knowledge (h1 ce : ℝ) : ℝ := h1 - ce
+
+/-- **Бюджет потерянного знания на невыученных доменах.** Если гейт судит домен только
+когда знание больше `κ` (`K₀ > κ`), то домены с `K₀ ≤ κ` в гейт не попадают, и всё
+знание, которое на них можно потерять, не превосходит `κ·Σ w` — взвешенная сумма
+`wᵢ·K₀ᵢ` по невыученным доменам ограничена `κ` на единицу веса. -/
+theorem knowledge_budget_unlearned (n : ℕ) (w K : Fin n → ℝ) (κ : ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hK : ∀ i, K i ≤ κ) :
+    ∑ i, w i * K i ≤ κ * ∑ i, w i := by
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum fun i _ => (mul_le_mul_of_nonneg_left (hK i) (hw i)).trans_eq (mul_comm _ _)
+
+/-- **Потеря знания равна приросту CE:** K − K' = ceₚ − ce (энтропия данных не
+меняется). Значит гейт по приросту знания отличается от гейта по приросту CE только
+условием судимости — домен с K₀ ≤ κ не судится, потому что терять на нём можно не
+больше `K₀ ≤ κ`; сам порог тот же. -/
+theorem knowledge_loss_eq_ce_growth (h1 ce ce' : ℝ) :
+    knowledge h1 ce - knowledge h1 ce' = ce' - ce := by
+  unfold knowledge; ring
+
+/-- **Невыученный домен не может потерять больше `κ`:** если `K₀ ≤ κ`, то для любого
+ce' (при неотрицательном знании после шага) K₀ − K' ≤ κ — гейт с допуском `κ` по
+потере знания его не заблокирует. -/
+theorem unlearned_loss_le (h1 ce ce' κ : ℝ)
+    (hk0 : knowledge h1 ce ≤ κ) (hk' : 0 ≤ knowledge h1 ce') :
+    knowledge h1 ce - knowledge h1 ce' ≤ κ := by
+  unfold knowledge at *
+  linarith
+
+
+
 end Hagi.Unified.TailGate
