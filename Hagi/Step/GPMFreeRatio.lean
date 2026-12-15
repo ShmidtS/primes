@@ -524,6 +524,21 @@ theorem apriori_cert (g x : Fin n → ℝ) (y lam τ : ℝ) (m : ℕ)
 
 
 
+/-- **Антикогерентный старый домен нельзя не повредить:** если `⟨g, x⟩ ≤ −c` (градиент
+старого домена направлен против сигнала нового), то шаг вдоль `x` увеличивает потери
+старого в первом порядке не меньше чем на `c·c_m` (⟨g, шаг⟩ ≤ −c·c_m); уменьшение шага `y` уменьшает вред
+лишь линейно и не устраняет его. -/
+theorem apriori_harm_lower_anticoherent (g x : Fin n → ℝ) (y lam c : ℝ) (m : ℕ)
+    (hy : 0 < y) (hlam : 0 < lam) (hX : 0 < dot x x) (hm : 0 < m)
+    (hanti : dot g x ≤ -c) :
+    dot g (ridgeStep x y lam m) ≤ -c * ridgeCoef y lam (dot x x) m := by
+  have hcoef : 0 < ridgeCoef y lam (dot x x) m := by
+    unfold ridgeCoef
+    have hmc : (0 : ℝ) < m := Nat.cast_pos.mpr hm
+    exact div_pos (mul_pos hmc hy) (by linarith [mul_pos hmc hX])
+  rw [dot_ridgeStep]
+  exact (mul_le_mul_of_nonneg_left hanti hcoef.le).trans_eq (mul_comm _ _)
+
 /-- **Априорная граница вреда с квадратичной поправкой (L-гладкий старый домен).**
 Если CE старого домена L-гладкая: `CE(w₀ + w) ≤ CE(w₀) + ⟨g, w⟩ + (L/2)·‖w‖²`, то
 шаг ridge по `(x, y)` вредит не больше чем
