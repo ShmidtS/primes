@@ -360,6 +360,7 @@ import Hagi.Probability.FiniteEM
 import Hagi.Probability.FiniteMultiEM
 import Hagi.Probability.MomentBounds
 import Hagi.Probability.SphericalAngle
+import Hagi.Probability.SignTest
 import Hagi.Unified.DerivAlong
 import Hagi.Theory.GaugeQuotient
 import Hagi.Growth.InterpretiveGrowth
