@@ -524,4 +524,57 @@ theorem apriori_cert (g x : Fin n → ℝ) (y lam τ : ℝ) (m : ℕ)
 
 
 
+/-- **Априорная граница вреда с квадратичной поправкой (L-гладкий старый домен).**
+Если CE старого домена L-гладкая: `CE(w₀ + w) ≤ CE(w₀) + ⟨g, w⟩ + (L/2)·‖w‖²`, то
+шаг ridge по `(x, y)` вредит не больше чем
+`y·√(‖g‖²/‖x‖²) + (L/2)·y²/‖x‖²` — линейный член (`apriori_harm_bound`) плюс
+кривизна, ограниченная через `c_m ≤ y/‖x‖²` (`ridgeCoef_le_limit`). -/
+theorem apriori_harm_smooth (g x w : Fin n → ℝ) (y L : ℝ)
+    (hy : 0 ≤ y) (hX : 0 < dot x x) (hgx : 0 ≤ dot g x) (hL : 0 ≤ L)
+    (hw : dot w w ≤ (y * y) / dot x x) (hlin : dot g w ≤ y * Real.sqrt (dot g g / dot x x)) :
+    dot g w + (L / 2) * dot w w ≤ y * Real.sqrt (dot g g / dot x x) + (L / 2) * ((y * y) / dot x x) := by
+  have h1 : (L / 2) * dot w w ≤ (L / 2) * ((y * y) / dot x x) := mul_le_mul_of_nonneg_left hw (by linarith)
+  linarith
+
+/-- **Норма ridge-шага ограничена:** `‖c_m•x‖² = c_m²·‖x‖² ≤ y²/‖x‖²`. -/
+theorem dot_ridgeStep_le (x : Fin n → ℝ) (y lam : ℝ) (m : ℕ)
+    (hy : 0 ≤ y) (hlam : 0 ≤ lam) (hX : 0 < dot x x) :
+    dot (ridgeStep x y lam m) (ridgeStep x y lam m) ≤ (y * y) / dot x x := by
+  have hlim := ridgeCoef_le_limit y lam (dot x x) hX hlam hy m
+  have hnn : 0 ≤ dot x x := hX.le
+  unfold ridgeStep
+  have e : dot (ridgeCoef y lam (dot x x) m • x) (ridgeCoef y lam (dot x x) m • x)
+      = (ridgeCoef y lam (dot x x) m) ^ 2 * dot x x := by
+    unfold dot
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  rw [e]
+  have hc0 : 0 ≤ ridgeCoef y lam (dot x x) m := by
+    unfold ridgeCoef
+    apply div_nonneg
+    · exact mul_nonneg (Nat.cast_nonneg m) hy
+    · positivity
+  have hsq : (ridgeCoef y lam (dot x x) m) ^ 2 ≤ (y / dot x x) ^ 2 := (sq_le_sq₀ hc0 (div_nonneg hy hnn)).mpr hlim
+  have hmul : (ridgeCoef y lam (dot x x) m) ^ 2 * dot x x ≤ (y / dot x x) ^ 2 * dot x x :=
+    mul_le_mul_of_nonneg_right hsq hnn
+  have e2 : (y / dot x x) ^ 2 * dot x x = (y * y) / dot x x := by
+    field_simp [ne_of_gt hX]
+  linarith
+
+/-- **Априорный сертификат для L-гладкого старого домена:** вред
+`ΔCE ≤ y·√(‖g‖²/‖x‖²) + (L/2)·y²/‖x‖²` при любом `m`; если это ≤ τ, worst-гейт
+для данного старого домена можно не вычислять. -/
+theorem apriori_cert_smooth (g x : Fin n → ℝ) (y lam L τ : ℝ) (m : ℕ)
+    (hy : 0 ≤ y) (hlam : 0 ≤ lam) (hX : 0 < dot x x) (hgx : 0 ≤ dot g x) (hL : 0 ≤ L)
+    (hτ : y * Real.sqrt (dot g g / dot x x) + (L / 2) * ((y * y) / dot x x) ≤ τ) :
+    dot g (ridgeStep x y lam m) + (L / 2) * dot (ridgeStep x y lam m) (ridgeStep x y lam m) ≤ τ :=
+  (apriori_harm_smooth g x (ridgeStep x y lam m) y L hy hX hgx hL
+    (dot_ridgeStep_le x y lam m hy hlam hX)
+    (apriori_harm_bound g x y lam m hy hlam hX hgx)).trans hτ
+
+
+
 end Hagi.Step.GPM
