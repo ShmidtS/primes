@@ -181,4 +181,32 @@ theorem rollback_share_after (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 �
 
 
 
+
+/-- Среднее время на один поступивший домен: доля приёмов `p`, стоимость отката `tr`,
+стоимость принятого домена `ta`. -/
+noncomputable def timePerIngest (p tr ta : ℝ) : ℝ := (1 - p) * tr + p * ta
+
+/-- Доля времени, уходящая в откаты. -/
+noncomputable def rollbackTimeShare (p tr ta : ℝ) : ℝ :=
+  (1 - p) * tr / timePerIngest p tr ta
+
+theorem timePerIngest_pos (p tr ta : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1) (htr : 0 ≤ tr) (hta : 0 < ta) :
+    0 < timePerIngest p tr ta := by
+  unfold timePerIngest
+  have h1 : 0 ≤ (1 - p) * tr := mul_nonneg (sub_nonneg.mpr hp1) htr
+  have h2 : 0 < p * ta := mul_pos hp0 hta
+  linarith
+
+/-- **Экономия времени от снятия доли `u` откатов равна `u · (доля времени в откатах).**
+Книга (21zz add.31): доля времени в откатах 0.565 ⇒ снятие 20 % откатов экономит 11 % времени. -/
+theorem time_saved_eq (p tr ta u : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1) (htr : 0 ≤ tr) (hta : 0 < ta) :
+    (timePerIngest p tr ta - timePerIngest p ((1 - u) * tr) ta) / timePerIngest p tr ta
+      = u * rollbackTimeShare p tr ta := by
+  have hpos := timePerIngest_pos p tr ta hp0 hp1 htr hta
+  unfold rollbackTimeShare timePerIngest
+  have hT : (0:ℝ) < (1 - p) * tr + p * ta := hpos
+  rw [div_eq_iff hT.ne']
+  field_simp
+  ring
+
 end Hagi.Unified.TailGate
