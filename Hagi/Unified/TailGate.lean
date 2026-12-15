@@ -209,4 +209,18 @@ theorem time_saved_eq (p tr ta u : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1) (htr : 0 �
   field_simp
   ring
 
+
+/-- **Окупаемость доучивания старых доменов.** Если доля откатов падает с `p₂` до `p₁`
+при подъёме выученности старых доменов выше порога, то за `N` приёмов экономится
+`N·(p₂ − p₁)·(tr − ta)` времени (каждый неснятый откат стоит `tr` вместо `ta`); доучивание
+`m` доменов по цене `r` каждый окупается, когда `m·r ≤ N·(p₂ − p₁)·(tr − ta)`. -/
+theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p₂) (hta : ta ≤ tr) (hr : 0 ≤ r)
+    (h : (m : ℝ) * r ≤ N * (p₂ - p₁) * (tr - ta)) :
+    (m : ℝ) * r ≤ N * (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) := by
+  have h1 : (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) = (p₂ - p₁) * (tr - ta) := by
+    unfold timePerIngest; ring
+  rw [h1]
+  have hnn := mul_nonneg (sub_nonneg.mpr hp) (sub_nonneg.mpr hta)
+  nlinarith
+
 end Hagi.Unified.TailGate
