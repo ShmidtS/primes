@@ -470,4 +470,58 @@ theorem ridgeCoef_le_limit (y lam X : ℝ) (hX : 0 < X) (hlam : 0 ≤ lam) (hy :
 
 
 
+/-- Шаг ridge по `m` одинаковым наблюдениям `(x, y)`: `c_m • x`. -/
+noncomputable def ridgeStep (x : Fin n → ℝ) (y lam : ℝ) (m : ℕ) : Fin n → ℝ :=
+  ridgeCoef y lam (dot x x) m • x
+
+/-- Линейный вред старому домену с направлением градиента `g`: `⟨g, шаг⟩ = c_m·⟨g, x⟩`. -/
+theorem dot_ridgeStep (g x : Fin n → ℝ) (y lam : ℝ) (m : ℕ) :
+    dot g (ridgeStep x y lam m) = ridgeCoef y lam (dot x x) m * dot g x := by
+  unfold ridgeStep
+  unfold dot
+  simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- **Априорная граница вреда (до обучения).** При `y ≥ 0` и `⟨g, x⟩ ≥ 0` вред старому
+домену не превышает `y·√(‖g‖²/‖x‖²)` — как бы велик ни был новый домен (`m` любо). -/
+theorem apriori_harm_bound (g x : Fin n → ℝ) (y lam : ℝ) (m : ℕ)
+    (hy : 0 ≤ y) (hlam : 0 ≤ lam) (hX : 0 < dot x x) (hgx : 0 ≤ dot g x) :
+    dot g (ridgeStep x y lam m) ≤ y * Real.sqrt (dot g g / dot x x) := by
+  rw [dot_ridgeStep]
+  have hlim := ridgeCoef_le_limit y lam (dot x x) hX hlam hy m
+  have h1 : ridgeCoef y lam (dot x x) m * dot g x ≤ (y / dot x x) * dot g x :=
+    mul_le_mul_of_nonneg_right hlim hgx
+  have hcs : (dot g x) ^ 2 ≤ dot x x * dot g g := by
+    unfold dot
+    calc (dot g x) ^ 2 ≤ (∑ i, g i ^ 2) * ∑ i, x i ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ g x
+      _ = dot x x * dot g g := by unfold dot; ring
+  have hG : 0 ≤ dot g g := by
+    unfold dot
+    exact Finset.sum_nonneg fun i _ => mul_self_nonneg (g i)
+  have h2 : dot g x ≤ Real.sqrt (dot x x * dot g g) := by
+    exact (Real.le_sqrt hgx (mul_nonneg hX.le hG)).2 hcs
+  have h3 : (y / dot x x) * Real.sqrt (dot x x * dot g g)
+      = y * Real.sqrt (dot g g / dot x x) := by
+    have e : dot x x * dot g g = (dot x x) ^ 2 * (dot g g / dot x x) := by
+      field_simp [ne_of_gt hX]
+    rw [e, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hX.le]
+    calc y / dot x x * (dot x x * Real.sqrt (dot g g / dot x x))
+        = (y / dot x x * dot x x) * Real.sqrt (dot g g / dot x x) := by ring
+      _ = y * Real.sqrt (dot g g / dot x x) := by rw [div_mul_cancel₀ _ (ne_of_gt hX)]
+  calc ridgeCoef y lam (dot x x) m * dot g x ≤ (y / dot x x) * dot g x := h1
+    _ ≤ (y / dot x x) * Real.sqrt (dot x x * dot g g) :=
+        mul_le_mul_of_nonneg_left h2 (div_nonneg hy hX.le)
+    _ = y * Real.sqrt (dot g g / dot x x) := h3
+
+/-- **Априорный сертификат домена:** если `y·√(‖g‖²/‖x‖²) ≤ τ` для градиента `g`
+каждого старого домена, шаг по `(x, y)` не может поднять его CE больше `τ` —
+worst-гейт для этого домена можно не вычислять. -/
+theorem apriori_cert (g x : Fin n → ℝ) (y lam τ : ℝ) (m : ℕ)
+    (hy : 0 ≤ y) (hlam : 0 ≤ lam) (hX : 0 < dot x x) (hgx : 0 ≤ dot g x)
+    (hτ : y * Real.sqrt (dot g g / dot x x) ≤ τ) :
+    dot g (ridgeStep x y lam m) ≤ τ :=
+  (apriori_harm_bound g x y lam m hy hlam hX hgx).trans hτ
+
+
+
 end Hagi.Step.GPM
