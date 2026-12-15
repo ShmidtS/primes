@@ -114,4 +114,47 @@ theorem unlearned_loss_le (h1 ce ce' κ : ℝ)
 
 
 
+/-- Доля приёмов после снятия доли `u` откатов (невыученные стражи, защита top-6):
+было `p` принятых и `1−p` откатов, остаётся `(1−p)(1−u)` откатов. -/
+noncomputable def acceptRate (p u : ℝ) : ℝ := p / (p + (1 - p) * (1 - u))
+
+theorem den_pos (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    0 < p + (1 - p) * (1 - u) :=
+  by nlinarith [mul_nonneg (sub_nonneg.mpr hp1.le) (sub_nonneg.mpr hu1)]
+
+/-- Снятие доли `u` откатов повышает долю приёмов (при `p ∈ (0,1)`, `u ∈ [0,1]`). -/
+theorem acceptRate_ge (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    p ≤ acceptRate p u := by
+  unfold acceptRate
+  rw [le_div_iff₀ (den_pos p u hp0 hp1 hu0 hu1)]
+  nlinarith [mul_nonneg (sub_nonneg.mpr hp1.le) hu0]
+
+/-- **Откатов на один принятый домен после снятия доли `u`:** было `(1−p)/p`,
+стало `(1−p)(1−u)/p = (1−u)·((1−p)/p)` — снимается ровно доля `u`, независимо от `p`. -/
+theorem rollbacks_per_accept (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    (1 - p) * (1 - u) / p = (1 - u) * ((1 - p) / p) ∧
+      (1 - p) * (1 - u) / p ≤ (1 - p) / p := by
+  have hne : p ≠ 0 := ne_of_gt hp0
+  have heq : (1 - p) * (1 - u) / p = (1 - u) * ((1 - p) / p) := by
+    field_simp
+  refine ⟨heq, ?_⟩
+  rw [heq]
+  have hx : 0 ≤ (1 - p) / p := div_nonneg (sub_nonneg.mpr hp1.le) hp0.le
+  nlinarith [mul_nonneg hu0 hx]
+
+/-- **Доля откатов среди всех шагов после снятия `u`** равна
+`(1−p)(1−u) / (p + (1−p)(1−u))` и не выше исходной `1 − p`. -/
+theorem rollback_share_after (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 ≤ u) (hu1 : u ≤ 1) :
+    1 - acceptRate p u = (1 - p) * (1 - u) / (p + (1 - p) * (1 - u)) ∧
+      1 - acceptRate p u ≤ 1 - p := by
+  have hd := den_pos p u hp0 hp1 hu0 hu1
+  constructor
+  · unfold acceptRate
+    rw [one_sub_div (ne_of_gt hd)]
+    congr 1
+    ring
+  · linarith [acceptRate_ge p u hp0 hp1 hu0 hu1]
+
+
+
 end Hagi.Unified.TailGate
