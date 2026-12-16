@@ -51,7 +51,7 @@ theorem momentumRate_pos_lt_one (q β : ℝ) (hq : 0 < q)
     have hspos : 0 ≤ s := Real.sqrt_nonneg _
     have htarget : s < 2 - q := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have : (2 - q) ^ 2 ≤ s ^ 2 := by
         nlinarith [hc, hq2, hspos]
       rw [hs2] at this
@@ -220,7 +220,7 @@ theorem momentum_achievability (e : ℕ → ℝ) (q β δ : ℝ) (hq : 0 < q)
   · -- C > 0: ρ^s → 0, ждём C·ρ^s < ε
     have hCpos : 0 < C := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       linarith
     have htend : Filter.Tendsto (fun s => ρ ^ s) Filter.atTop (nhds 0) :=
       tendsto_pow_atTop_nhds_zero_of_lt_one hρpos.le hρ1
@@ -571,7 +571,7 @@ theorem nesterov_achievability (e : ℕ → ℝ) (q β δ : ℝ)
     linarith
   · have hpos : 0 < e 0 := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       exact he0 hc
     have htend : Filter.Tendsto (fun s => q' ^ s) Filter.atTop
         (nhds 0) :=

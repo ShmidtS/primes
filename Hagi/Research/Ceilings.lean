@@ -83,7 +83,7 @@ theorem amplification_needs_expansion (Ts : List (V →L[ℝ] V))
     (hbig : q ^ Ts.length < ‖stackComp Ts‖) :
     ∃ T ∈ Ts, q < ‖T‖ := by
   by_contra hnone
-  push_neg at hnone
+  push Not at hnone
   exact absurd (gain_stack_ceiling Ts q hq hnone) (not_le.2 hbig)
 
 end Hagi.Growth
@@ -198,7 +198,7 @@ theorem growth_dichotomy (V eps b : ℕ → ℝ)
   · left
     intro B
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     exact absurd ⟨B, hcon⟩ hB
 
 

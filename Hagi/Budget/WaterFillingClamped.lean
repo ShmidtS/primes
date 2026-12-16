@@ -93,7 +93,7 @@ theorem waterfilling_bound_clamped (c : ι → ℝ) (kappa : ℝ)
       Finset.sum_congr rfl (fun i _ => by ring)
     rw [hcongr, ← Finset.mul_sum, hsumd, mul_zero]
   rw [hsumd'] at hle
-  convert hle using 1 <;> ring
+  convert hle using 1 ; ring
 
 /-- **Waterfill r* — минимакс-ремонт забывания (OmniHAGI v2 SafeQPRepairEngine).**
 Забывание по домену `i` после ремонта `b_i`: `F_i(b) = f_i·e^{−κ b_i}` (убывает по `b_i`).

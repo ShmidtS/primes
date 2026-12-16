@@ -88,12 +88,10 @@ open Finset Real
 
 /-- Взвешенная дисперсия `f` под весами `q` (конечные суммы, без
 теории меры): `varWeight q f = ∑ v, q v * (f v − ∑ w, q w * f w) ^ 2`. -/
-
 noncomputable def varWeight {V : Type} [Fintype V] (q f : V → ℝ) : ℝ :=
   ∑ v, q v * (f v - ∑ w, q w * f w) ^ 2
 
 /-- The weighted variance is nonnegative for nonnegative weights. -/
-
 theorem varWeight_nonneg {V : Type} [Fintype V] {q : V → ℝ}
     (hq : ∀ v, 0 ≤ q v) (f : V → ℝ) :
     0 ≤ varWeight q f := by
@@ -131,7 +129,6 @@ theorem varWeight_scale {V : Type} [Fintype V] (q : V → ℝ)
 /-- Тейлор–Лагранж второго порядка для `exp` через два применения
 MVT Лагранжа: `exp y = 1 + y + y * ξ1 * exp ξ2`, где
 `0 < ξ2 < ξ1 < y`. -/
-
 theorem exp_split_mvt {y : ℝ} (hy : 0 < y) :
     ∃ ξ1 ξ2 : ℝ, 0 < ξ1 ∧ ξ1 < y ∧ 0 < ξ2 ∧ ξ2 < ξ1 ∧
       Real.exp y = 1 + y + y * ξ1 * Real.exp ξ2 := by
@@ -155,7 +152,6 @@ theorem exp_split_mvt {y : ℝ} (hy : 0 < y) :
 `exp y ≤ 1 + y + y ^ 2 / 2` для `y ≤ 0`, через алгебраическое тождество
 `(1 - u + u ^ 2 / 2) * (1 + u + u ^ 2 / 2) = 1 + u ^ 4 / 4` поверх
 `Real.quadratic_le_exp_of_nonneg`. -/
-
 theorem exp_quad_neg {y : ℝ} (hy : y ≤ 0) :
     Real.exp y ≤ 1 + y + y ^ 2 / 2 := by
   have hu : 0 ≤ -y := by linarith
@@ -190,13 +186,11 @@ theorem exp_quad_neg {y : ℝ} (hy : y ≤ 0) :
 /-- Точный дисперсионный множитель Беннетта
 `kappa R = (Real.exp R - 1 - R) / R ^ 2` (заметьте, `kappa 0 = 0` из-за деления в Lean;
 все теоремы ниже предполагают `0 < R`). -/
-
 noncomputable def kappa (R : ℝ) : ℝ := (Real.exp R - 1 - R) / R ^ 2
 
 /-- Вспомогательная полиномиально-экспоненциальная функция `N x = e ^ x * (x - 2) + x + 2`
 неотрицательна на `[0, ∞)`: `N 0 = N' 0 = 0` и `N'' x = x * e ^ x ≥ 0`
 через два применения MVT Лагранжа (без рядов). -/
-
 theorem exp_aux_N_nonneg {x : ℝ} (hx : 0 ≤ x) :
     0 ≤ Real.exp x * (x - 2) + x + 2 := by
   rcases eq_or_lt_of_le hx with rfl | hx'
@@ -245,7 +239,6 @@ theorem exp_aux_N_nonneg {x : ℝ} (hx : 0 ≤ x) :
 
 /-- Производная `h t = (e ^ t - 1 - t) / t ^ 2` равна
 `t * N t / t ^ 4`. -/
-
 private theorem kappa_deriv_aux (x : ℝ) (hx : x ≠ 0) :
     HasDerivAt (fun t => (Real.exp t - 1 - t) / t ^ 2)
       (x * (Real.exp x * (x - 2) + x + 2) / x ^ 4) x := by
@@ -262,7 +255,6 @@ private theorem kappa_deriv_aux (x : ℝ) (hx : x ≠ 0) :
 /-- **Монотонность множителя Беннетта**: `kappa` монотонна на
 `(0, ∞)` (третье применение MVT к `h t = (e ^ t - 1 - t) / t ^ 2`, знак производной
 из `exp_aux_N_nonneg`). -/
-
 theorem kappa_mono {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     kappa a ≤ kappa b := by
   rcases eq_or_lt_of_le hab with rfl | hab'
@@ -289,7 +281,6 @@ theorem kappa_mono {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
   linarith [key, hpos]
 
 /-- `kappa R ≥ 1/2` for `R > 0` (Taylor: `e ^ R ≥ 1 + R + R ^ 2 / 2`). -/
-
 theorem kappa_ge_half {R : ℝ} (hR : 0 < R) :
     1 / 2 ≤ kappa R := by
   have h := Real.quadratic_le_exp_of_nonneg hR.le
@@ -298,14 +289,12 @@ theorem kappa_ge_half {R : ℝ} (hR : 0 < R) :
   nlinarith
 
 /-- `kappa R > 0` for `R > 0`. -/
-
 theorem kappa_pos {R : ℝ} (hR : 0 < R) : 0 < kappa R :=
   lt_of_lt_of_le (by norm_num) (kappa_ge_half hR)
 
 /-- **Теорема сравнения**: точный множитель Беннетта всегда
 проигрывает ослабленному множителю `Real.exp R` для каждого
 `R > 0` (через `1 - R ≤ e ^ (-R)`, т.е. `e ^ R - 1 ≤ R * e ^ R`). -/
-
 theorem kappa_le_expR {R : ℝ} (hR : 0 < R) :
     kappa R ≤ Real.exp R := by
   have hneg := Real.one_sub_le_exp_neg R
@@ -321,7 +310,6 @@ theorem kappa_le_expR {R : ℝ} (hR : 0 < R) :
 /-- **Точный квадратичный мажорант положительной стороны**: для `y ∈ [0, R]`
 при `R > 0` `e ^ y ≤ 1 + y + kappa R * y ^ 2` (монотонность
 `kappa` против `kappa y`). -/
-
 theorem exp_quad_pos_tight {y R : ℝ} (hR : 0 < R) (hy0 : 0 ≤ y)
     (hyR : y ≤ R) :
     Real.exp y ≤ 1 + y + kappa R * y ^ 2 := by
@@ -337,7 +325,6 @@ theorem exp_quad_pos_tight {y R : ℝ} (hR : 0 < R) (hy0 : 0 ≤ y)
 /-- **Точный двусторонний квадратичный мажорант**: на `|y| ≤ R` при
 `R > 0` `e ^ y ≤ 1 + y + kappa R * y ^ 2` (отрицательная сторона: `y ^ 2 / 2`
 из `exp_quad_neg` доминируется `kappa R ≥ 1/2`). -/
-
 theorem exp_quad_bound_tight {y R : ℝ} (hR : 0 < R) (hyR : |y| ≤ R) :
     Real.exp y ≤ 1 + y + kappa R * y ^ 2 := by
   by_cases hy0 : 0 ≤ y
@@ -353,7 +340,6 @@ theorem exp_quad_bound_tight {y R : ℝ} (hR : 0 < R) (hyR : |y| ≤ R) :
 
 /-- Нулевой размах убивает дисперсию: если `g u - g v ≤ 0` для всех `u, v`
 (тогда `g` постоянна), `varWeight q g = 0`. -/
-
 theorem varWeight_eq_zero_of_range_le_zero {V : Type} [Fintype V]
     [Nonempty V] (q : V → ℝ) (hq1 : ∑ v, q v = 1)
     (g : V → ℝ) (hr : ∀ u v, g u - g v ≤ 0) :
@@ -380,7 +366,6 @@ theorem varWeight_eq_zero_of_range_le_zero {V : Type} [Fintype V]
 и функции `g` с размахом не более `R > 0` log-mgf ограничен средним плюс `kappa R`,
 умноженным на `q`-дисперсию.
 Доминирует `varMgf_le` через `kappa_le_expR`. -/
-
 theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (g : V → ℝ) {R : ℝ} (hR : 0 < R)
@@ -554,7 +539,6 @@ theorem varMgf_le_tight {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
 средним плюс `Real.exp R`, умноженным на `q`-дисперсию `g`.
 Следствие точной `varMgf_le_tight` через `kappa_le_expR`;
 вырожденный случай `R = 0` — равенство для постоянной `g`. -/
-
 theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (g : V → ℝ) {R : ℝ} (hR : 0 ≤ R)
@@ -597,7 +581,6 @@ theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
 /-- **Оценка lse, адаптивная по дисперсии, с точным множителем
 Беннетта**: точный двойник `lse_shift_upper_var` (и
 `Hagi.Energy.lse_shift_upper`); доминирует обе через `kappa_le_expR`. -/
-
 theorem lse_shift_upper_var_tight {V : Type} [Fintype V] [Nonempty V]
     (x y : V → ℝ) (r : ℝ) (hr0 : 0 < r)
     (hr : ∀ u v, (y u - x u) - (y v - x v) ≤ r) :
@@ -631,7 +614,6 @@ theorem lse_shift_upper_var_tight {V : Type} [Fintype V] [Nonempty V]
 `Real.exp r * varWeight (smax x) (y − x)`, когда размах
 `y − x` доминируется `r`.  При концентрированном `smax x` (предел one-hot)
 член дисперсии схлопывается, а `r ^ 2 / 8` нет. -/
-
 theorem lse_shift_upper_var {V : Type} [Fintype V] [Nonempty V]
     (x y : V → ℝ) (r : ℝ) (hr0 : 0 ≤ r)
     (hr : ∀ u v, (y u - x u) - (y v - x v) ≤ r) :
@@ -665,7 +647,6 @@ variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 мажоризатор, верный для всех `η ∈ [0, 1]`, даёт сертифицированное падение
 `A ^ 2 / (4 * C)` в `η* = A / (2 * C)` всякий раз, когда `η* ≤ 1` —
 алгебра `universal_descent` при ограниченном размере шага. -/
-
 theorem adaptive_descent {L : ℝ} (next : ℝ → ℝ) (A C : ℝ)
     (hA : 0 ≤ A) (hC : 0 < C)
     (hmq : ∀ η : ℝ, 0 ≤ η → η ≤ 1 →
@@ -688,7 +669,6 @@ theorem adaptive_descent {L : ℝ} (next : ℝ → ℝ) (A C : ℝ)
 множитель); точный канон Беннетта — `ceAdaptiveCurvTight` с
 `κ R = (Real.exp R - 1 - R) / R ^ 2`, который доминирует эту по коэффициентам через
 `kappa_le_expR`. -/
-
 noncomputable def ceAdaptiveCurv (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   Real.exp (Hagi.Model.ceStepRange X θ t)
@@ -700,7 +680,6 @@ noncomputable def ceAdaptiveCurv (X : Matrix V (Fin d) ℝ)
 дисперсию направленного смещения логитов под мягкой
 целью. Доминирует `ceAdaptiveCurv` по коэффициентам через
 `kappa_le_expR`. -/
-
 noncomputable def ceAdaptiveCurvTight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   kappa (Hagi.Model.ceStepRange X θ t)
@@ -715,7 +694,6 @@ noncomputable def ceAdaptiveCurvTight (X : Matrix V (Fin d) ℝ)
 `kappa_mono` вместо монотонности `exp`.  Эта теорема —
 КАНОН; слабая `ceOneHot_next_le_adaptive` — её
 следствие. -/
-
 theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hη0 : 0 ≤ η) (hη1 : η ≤ 1) :
@@ -901,7 +879,6 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
 `ceOneHot_next_le_adaptive_tight` через мост по коэффициентам
 `kappa R ≤ Real.exp R` (`kappa_le_expR`); единичное ограничение на `η`
 честное (см. точный двойник). -/
-
 theorem ceOneHot_next_le_adaptive (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hη0 : 0 ≤ η) (hη1 : η ≤ 1) :
@@ -932,7 +909,6 @@ theorem ceOneHot_next_le_adaptive (X : Matrix V (Fin d) ℝ)
 /-- Безопасный шаг адаптивного CE: при положительной адаптивной кривизне и
 размере безопасного шага в пределах единичного ограничения перекрёстная энтропия падает
 не менее чем на `A ^ 2 / (4 * C)` с `C = ceAdaptiveCurv`. -/
-
 theorem ce_adaptive_descent (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hC : 0 < ceAdaptiveCurv X θ t)
@@ -953,7 +929,6 @@ theorem ce_adaptive_descent (X : Matrix V (Fin d) ℝ)
 /-- Точный безопасный шаг адаптивного CE: при положительной точной кривизне и
 размере безопасного шага в пределах единичного ограничения перекрёстная энтропия падает
 не менее чем на `A ^ 2 / (4 * C)` с `C = ceAdaptiveCurvTight`. -/
-
 theorem ce_adaptive_descent_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hC : 0 < ceAdaptiveCurvTight X θ t)
@@ -974,11 +949,9 @@ theorem ce_adaptive_descent_tight (X : Matrix V (Fin d) ℝ)
 /-! ## Dominance over the range bound -/
 
 omit [Nonempty V] in
-
 /-- Доминирование кривизны: если направленная дисперсия под мягкой
 целью не более `R ^ 2 / (8 * Real.exp R)`, адаптивная кривизна
 не более кривизны Хёфдинга `R ^ 2 / 8` из `singleSampleStep`. -/
-
 theorem ce_adaptive_curv_le_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hvar : varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
@@ -1012,7 +985,6 @@ theorem ce_adaptive_curv_le_range (X : Matrix V (Fin d) ℝ)
 ограничение — по Поповичиу дисперсия может достигать `R ^ 2 / 4`,
 выше порога `R ^ 2 / (8 * Real.exp R)`, поэтому для рассеянных
 целей и больших размахов побеждает оценка по размаху (см. Ограничение модуля). -/
-
 theorem ce_adaptive_drop_dominates (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hR : Hagi.Model.ceStepRange X θ t ≠ 0)
@@ -1036,13 +1008,11 @@ theorem ce_adaptive_drop_dominates (X : Matrix V (Fin d) ℝ)
   nlinarith [hcurv, hA2]
 
 omit [Nonempty V] in
-
 /-- Доминирование точной кривизны: если направленная дисперсия под
 мягкой целью не более `R ^ 2 / (8 * kappa R)`, точная адаптивная
 кривизна не более кривизны Хёфдинга `R ^ 2 / 8` — БОЛЕЕ СЛАБЫЙ
 порог дисперсии, чем `ce_adaptive_curv_le_range` (так как
 `kappa R ≤ e ^ R`, `kappa_le_expR`). -/
-
 theorem ce_adaptive_curv_le_range_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hvar : varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
@@ -1077,7 +1047,6 @@ theorem ce_adaptive_curv_le_range_tight (X : Matrix V (Fin d) ℝ)
 `ce_adaptive_curv_le_range_tight` точное сертифицированное падение
 `A ^ 2 / (4 * C)` доминирует сертифицированное падение по размаху
 `2 * A ^ 2 / R ^ 2` из `singleSampleStep`. -/
-
 theorem ce_adaptive_drop_dominates_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V)
     (hR : Hagi.Model.ceStepRange X θ t ≠ 0)
@@ -1107,7 +1076,6 @@ theorem ce_adaptive_drop_dominates_tight (X : Matrix V (Fin d) ℝ)
 режим, предел one-hot), мажоризатор в точности линеен для каждого `η ≤ 1` —
 сертифицированный спуск вообще не платит за кривизну.
 descent has no curvature penalty at all. -/
-
 theorem ceOneHot_next_le_linear_of_zero_var (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hη0 : 0 ≤ η) (hη1 : η ≤ 1)
@@ -1124,7 +1092,6 @@ theorem ceOneHot_next_le_linear_of_zero_var (X : Matrix V (Fin d) ℝ)
 
 /-- **Нулевая дисперсия убивает точную кривизну** (точный двойник
 `ceOneHot_next_le_linear_of_zero_var`). -/
-
 theorem ceOneHot_next_le_linear_of_zero_var_tight (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hη0 : 0 ≤ η) (hη1 : η ≤ 1)
@@ -1152,7 +1119,6 @@ HAGI_v2 `hagi/lm.py` (`CertifiedStepLM._adaptive_step`)
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
 /-- The exact range of the directional logit displacement. -/
-
 noncomputable def ceDispRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty
@@ -1161,7 +1127,6 @@ noncomputable def ceDispRange (X : Matrix V (Fin d) ℝ)
       (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
 /-- The exact range is nonnegative. -/
-
 theorem ceDispRange_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : 0 ≤ ceDispRange X θ t := by
   obtain ⟨w⟩ := ‹Nonempty V›
@@ -1174,7 +1139,6 @@ theorem ceDispRange_nonneg (X : Matrix V (Fin d) ℝ)
 
 /-- Смещение, масштабированное на eta, имеет размах не более `η`, умноженного на
 размах направления. -/
-
 theorem ce_direction_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ} (hη : 0 ≤ η) (u v : V) :
     Hagi.Model.ceNextLogits X θ t η u - Hagi.Model.ceLogits X θ u
@@ -1198,7 +1162,6 @@ theorem ce_direction_range (X : Matrix V (Fin d) ℝ)
 
 /-- Адаптивная кривизна на точном размахе (точный канон
 там). -/
-
 noncomputable def ceAdaptiveCurvRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   kappa (ceDispRange X θ t)
@@ -1210,7 +1173,6 @@ noncomputable def ceAdaptiveCurvRange (X : Matrix V (Fin d) ℝ)
 вычисленным в `ceDispRange` вместо вычислимой оценки
 `Hagi.Model.ceStepRange`. То же доказательство; гипотеза о размахе
 смещения поставляется `ce_direction_range`. -/
-
 theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hη0 : 0 ≤ η) (hη1 : η ≤ 1) :
@@ -1391,12 +1353,10 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
 /-- Множитель Беннетта реализации: предел `1 / 2`
 ниже `10 ^ (-5 : ℤ)` (замкнутая форма теряет всю точность там),
 иначе значение на ограниченном размахе `min R 50`. -/
-
 noncomputable def kappaClamp (R : ℝ) : ℝ :=
   if R ≤ 10 ^ (-5 : ℤ) then 1 / 2 else kappa (min R 50)
 
 /-- The adaptive curvature AS COMPUTED by the implementation. -/
-
 noncomputable def ceAdaptiveCurvCode (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   kappaClamp (ceDispRange X θ t)
@@ -1425,7 +1385,6 @@ theorem kappaClamp_eq_kappa {R : ℝ} (hlo : 10 ^ (-5 : ℤ) < R) (hcap : R ≤ 
 (окно, где вычисленный множитель точен). Никакая
 гипотеза не связывает `η` с `A / (2 * C)`: утверждение — сам мажоризатор,
 поэтому оно сертифицировано на любом масштабированном шаге. -/
-
 theorem ce_adaptive_code_drop (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ}
     (hlo : 10 ^ (-5 : ℤ) < ceDispRange X θ t)
@@ -1449,7 +1408,6 @@ theorem ce_adaptive_code_drop (X : Matrix V (Fin d) ℝ)
 по размаху `Hagi.Theory.CEChain.singleSampleStep` сертифицировано
 (без единичного ограничения: мажоризатор по размаху верен на `[0, ∞)`). Переформулирует
 `Hagi.Model.ceOneHot_next_le` в форме утверждения. -/
-
 theorem ce_range_code_drop (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) {η : ℝ} (hη0 : 0 ≤ η) :
     Hagi.ceOneHot t (Hagi.Model.ceNextLogits X θ t η)
@@ -1465,7 +1423,6 @@ theorem ce_range_code_drop (X : Matrix V (Fin d) ℝ)
 /-- **Масштабированное утверждение (чистая алгебра)**: на шаге
 `s * (A / (2 * C))` при `C > 0` утверждение `A * η - C * η ^ 2`
 равно `(2 * s - s ^ 2)`, умноженному на оптимальное падение `A ^ 2 / (4 * C)`. -/
-
 theorem adaptive_claim_scaled (A C s : ℝ) (hC : 0 < C) :
     A * (s * (A / (2 * C))) - C * (s * (A / (2 * C))) ^ 2
       = (2 * s - s ^ 2) * (A ^ 2 / (4 * C)) := by
@@ -1477,7 +1434,6 @@ theorem adaptive_claim_scaled (A C s : ℝ) (hC : 0 < C) :
 между `s ^ 2` и одним, умноженными на `A ^ 2 / (4 * C)`. Верхняя сторона —
 дефект: утверждение полного `A ^ 2 / (4 * C)` для шага, масштабированного
 на `s < 1`, завышает (при `s = 0` утверждение должно быть `0`). -/
-
 theorem adaptive_claim_scaled_bounds (A C s : ℝ) (hC : 0 < C)
     (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
     s ^ 2 * (A ^ 2 / (4 * C))

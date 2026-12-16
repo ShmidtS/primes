@@ -35,7 +35,6 @@ theorem cp_eps_pos (δ : ℝ) (n : ℕ) (hδ0 : 0 < δ) (hδ1 : δ < 1) : 0 < cp
 theorem cp_eps_lt_one (δ : ℝ) (n : ℕ) (hδ0 : 0 < δ) : cpEps δ n < 1 := by
   unfold cpEps
   have h : 0 < δ ^ (1 / ((n : ℝ) + 1)) := Real.rpow_pos_of_pos hδ0 _
-
   linarith
 
 /-- `ε_w` убывает по `n`: больше наблюдений без отказов — меньше допуск. -/

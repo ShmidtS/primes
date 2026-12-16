@@ -293,7 +293,7 @@ theorem hb_root_modulus (beta t : ℝ) (hβ : 0 < beta)
     apply Complex.ext
     all_goals simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, sq, Complex.add_re, Complex.add_im, mul_comm]
-    all_goals ring_nf
+    ring_nf
   have hre : lam.re * lam.re - lam.im * lam.im - t * lam.re + beta = 0 := by
     have h1 := congrArg Complex.re hroot
     rw [hsq] at h1

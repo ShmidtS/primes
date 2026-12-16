@@ -86,7 +86,7 @@ theorem fractional_step_optimum (g1 g2 c1 c2 B x1 x2 : ℝ)
       mul_nonpos_of_nonneg_of_nonpos (div_nonneg hg2.le hc2.le) hz
     have h2 : 0 ≤ g1 - g1 * x1 := by nlinarith
     linarith [hsplit]
-  · push_neg at hz
+  · push Not at hz
     have hc1x : 0 ≤ c1 * (1 - x1) := mul_nonneg hc1.le (by linarith)
     have h1 : (g2 / c2) * (c1 + c2 * x2 - B) ≤ (g2 / c2) * (c1 * (1 - x1)) :=
       mul_le_mul_of_nonneg_left hb (div_nonneg hg2.le hc2.le)

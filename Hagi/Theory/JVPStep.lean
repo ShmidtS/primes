@@ -66,7 +66,7 @@ theorem direction_fd_error (f : E → F) (df : E → (E →L[ℝ] F)) (θ u : E)
     have hsub := (h1.sub (hasDerivAt_const s (f θ))).sub h2
     have heq : df (θ + s • u) u - df θ u = (df (θ + s • u) - df θ) u := by
       exact rfl
-    convert hsub using 1 <;> simp only [sub_zero, heq]
+    convert hsub using 1 ; simp only [sub_zero, heq]
   have hdiff : DifferentiableOn ℝ r (Icc (0:ℝ) 1) := fun s hs => (hr s hs).differentiableAt.differentiableWithinAt
   have hsub : Icc (0:ℝ) ε ⊆ Icc (0:ℝ) 1 := Icc_subset_Icc le_rfl hε.2
   have hbound : ∀ s ∈ Ico (0:ℝ) ε, ‖derivWithin r (Icc (0:ℝ) ε) s‖ ≤ L * ε * ‖u‖ ^ 2 := by

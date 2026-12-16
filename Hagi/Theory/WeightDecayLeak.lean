@@ -169,7 +169,7 @@ theorem wd_gpm_step_sound (W ΔC : Matrix (Fin m) (Fin n) ℝ)
 theorem decay_horizon (eta lam : ℝ) (h : eta * lam ≤ 1) (T : ℕ) :
     1 - T * (eta * lam) ≤ (1 - eta * lam) ^ T := by
   have := one_add_mul_le_pow (a := -(eta * lam)) (by linarith) T
-  convert this using 1 <;> ring_nf
+  convert this using 1 ; ring_nf
 /-- Необходимое условие: чтобы за `T` шагов усадить вес на долю `ρ`, шаг затухания
 должен быть не меньше `ρ/(T·η)` — иначе Bernoulli `(1 − x)^T ≥ 1 − Tx` не даёт
 нужной усадки. Код (`λ = 1e-4`, `η = 3e-3`, `T = 60`): `ρ ≤ T·ηλ = 1.8e-3` — за

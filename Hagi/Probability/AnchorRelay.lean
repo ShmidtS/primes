@@ -163,7 +163,7 @@ theorem relay_periodic_reset (m q r : ℕ) (δ ε : ℝ)
   have hreset := relay_reset D M Pstar (m * q) (m * q + r) hle δ (hcert q)
   have hsum : (∑ j ∈ Finset.range r, drift D M (m * q + j)) ≤ ε * r := by
     calc _ ≤ ∑ j ∈ Finset.range r, ε := Finset.sum_le_sum (fun j _ => hstep _)
-      _ = ε * r := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
+      _ = ε * r := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
   simp only [Nat.add_sub_cancel_left] at hreset
   linarith
 

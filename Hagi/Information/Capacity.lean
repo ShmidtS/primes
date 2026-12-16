@@ -316,7 +316,7 @@ theorem devEnergyF_pos_iff (dev : Fin N → Fin d → ℝ) :
   constructor
   · intro h
     by_contra hne
-    push_neg at hne
+    push Not at hne
     apply absurd h (not_lt.mpr (le_of_eq ?_))
     have : devEnergyF dev = 0 := by
       apply sum_eq_zero
@@ -338,7 +338,7 @@ theorem recoverable_avg (dev : Fin N → Fin d → ℝ)
     ∃ k : Fin N, devEnergyF dev / N ≤ dev k ⬝ᵥ dev k := by
   obtain ⟨k, -⟩ := (devEnergyF_pos_iff dev).mp h
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hsum : devEnergyF dev < ∑ k : Fin N, devEnergyF dev / N := by
     show (∑ j : Fin N, dev j ⬝ᵥ dev j) < _
     apply sum_lt_sum _ ⟨k, mem_univ k, hcon k⟩

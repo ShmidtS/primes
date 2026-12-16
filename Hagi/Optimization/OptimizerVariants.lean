@@ -636,7 +636,7 @@ noncomputable def quad (h b w : ℝ) : ℝ := (1 / 2) * h * w ^ 2 - b * w
 theorem quad_deriv (h b w : ℝ) : deriv (quad h b) w = h * w - b := by
   unfold quad
   have h1 : HasDerivAt (fun z => (1 / 2) * h * z ^ 2) ((1 / 2) * h * (2 * w)) w := by
-    convert (hasDerivAt_const w ((1 / 2) * h)).mul (hasDerivAt_pow 2 w) using 1 <;> ring
+    convert (hasDerivAt_const w ((1 / 2) * h)).mul (hasDerivAt_pow 2 w) using 1 ; ring
   have h2 : HasDerivAt (fun z => b * z) b w := by
     have h := (hasDerivAt_const w b).mul (hasDerivAt_id w)
     convert h using 1

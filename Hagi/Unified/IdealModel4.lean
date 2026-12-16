@@ -135,7 +135,7 @@ theorem qat_bytes_ce_tradeoff (B : ℝ) (n : ℕ) (G c : ℝ) :
     qatBytes (B + 1) n - qatBytes B n = n ∧
       qatCeExcess (B + 1) n G c = qatCeExcess B n G c / 2 := by
   constructor
-  · unfold qatBytes; push_cast; ring
+  · unfold qatBytes; ring
   · unfold qatCeExcess
     have h : (1 / 2 : ℝ) ^ (B + 1) = (1 / 2) ^ B / 2 := by
       rw [Real.rpow_add_one (by norm_num : (1/2:ℝ) ≠ 0)]

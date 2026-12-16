@@ -83,7 +83,7 @@ theorem exists_orth_direction (hcd : c < d) (U : Matrix (Fin d) (Fin c) ℝ) :
     ∃ v : Fin d → ℝ, v ≠ 0 ∧ Uᵀ *ᵥ v = 0 := by
   classical
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hker : LinearMap.ker (Matrix.toLin' Uᵀ) = ⊥ := by
     ext v
     simp only [LinearMap.mem_ker, Submodule.mem_bot, Matrix.toLin'_apply]

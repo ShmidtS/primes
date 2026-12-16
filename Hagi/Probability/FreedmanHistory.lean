@@ -327,7 +327,6 @@ lemma pmfMean_finset_sum {α J : Type*} [Fintype α] (p : PMF α)
   exact Finset.sum_comm
 
 open Classical in
-
 theorem pmfMean_event_union {α J : Type*} [Fintype α] (p : PMF α)
     (s : Finset J) (P : J → α → Prop) :
     pmfMean p (fun a => if ∃ j ∈ s, P j a then 1 else 0) ≤
@@ -718,7 +717,7 @@ theorem history_additive_freedman_two_sided
         obtain ⟨j, hj, habs, hctr⟩ := hex
         have hnegup : r ≤ -historyAdditive g T j ω := by
           by_contra hcon
-          push_neg at hcon
+          push Not at hcon
           have hS : historyAdditive g T j ω < r :=
             lt_of_not_ge (fun h => hpos ⟨j, hj, h, hctr⟩)
           have habslt : |historyAdditive g T j ω| < r :=
@@ -849,7 +848,7 @@ theorem anytime_freedman_thresholds_two_sided
       · obtain ⟨j, hj, habs, hctr⟩ := hex
         have hnegup : r j ≤ -historyAdditive g T j ω := by
           by_contra hcon
-          push_neg at hcon
+          push Not at hcon
           have hS : historyAdditive g T j ω < r j :=
             lt_of_not_ge (fun h => hpos ⟨j, hj, h, hctr⟩)
           have habslt : |historyAdditive g T j ω| < r j :=

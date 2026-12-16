@@ -460,7 +460,6 @@ theorem muon_step_useful_wide (G W : Matrix m n ℝ) (hmn : Fintype.card m ≤ F
       = fun i j => W i j - η * MuonWide.wide_iter k (wnormed G) i j := by
     funext i j
     simp only [Pi.add_apply, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]; ring
-
   rwa [heq] at hlt
 
 end Hagi.Theory.WideSVD

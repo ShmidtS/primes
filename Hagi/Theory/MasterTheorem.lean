@@ -325,7 +325,7 @@ theorem master_union_bound (law : PMF Ω) (good : ℕ → Ω → Prop)
       have hsum := Finset.sum_nonneg hnn'
       linarith
     · rw [ite_eq_right hall]
-      push_neg at hall
+      push Not at hall
       obtain ⟨j, hjT, hg⟩ := hall
       have hmem : j ∈ Finset.range T := Finset.mem_range.mpr hjT
       have h1 : (1 : ℝ)

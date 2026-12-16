@@ -121,7 +121,7 @@ theorem quad_drop (a x : k → ℝ) (hx : quadGrad a x ≠ 0) :
   have hpos : (0:ℝ) < nrm2 (quadGrad a x) := by
     unfold nrm2
     by_contra h0
-    push_neg at h0
+    push Not at h0
     apply hx
     funext i
     by_contra hne

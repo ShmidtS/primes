@@ -525,7 +525,7 @@ theorem AV_eq_constructedU_mul_sigma (A : Matrix n n ℂ) :
     rw [Matrix.mul_apply]
     field_simp
   · -- Case σⱼ = 0: both sides are 0
-    push_neg at hj
+    push Not at hj
     have h_AV_zero := AV_column_zero_of_singularValue_zero A j hj
     simp only [hj, Complex.ofReal_zero, mul_zero]
     -- LHS: ∑ x, A i x * V x j = (A * V) i j = 0

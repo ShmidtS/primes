@@ -74,7 +74,7 @@ theorem card_truncatedSingularValues_nonzero_le (A : Matrix n n ℂ) (k : ℕ) :
       ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm i : Fin (Fintype.card n)).val < k := by
     intro i hi
     by_contra h_not_lt
-    push_neg at h_not_lt
+    push Not at h_not_lt
     have := truncatedSingularValues_eq_zero_of_ge A k i h_not_lt
     exact hi this
   -- The set { i : n | truncated ≠ 0 } maps injectively into Fin k

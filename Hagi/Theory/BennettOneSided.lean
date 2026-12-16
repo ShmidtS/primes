@@ -400,7 +400,7 @@ theorem majorant_neg_between_roots (A M V η_root t : ℝ) (hA : 0 < A) (hM : 0 
   have hξ₁ξ₂ : ξ₁ < ξ₂ := lt_trans hξ₁t hξ₂t
   have hstrict : (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₁ < (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₂ := hmono hξ₁ξ₂
   by_contra hnonneg
-  push_neg at hnonneg
+  push Not at hnonneg
   have h1 : 0 ≤ (fun x => -A + (V / M) * (Real.exp (x * M) - 1)) ξ₁ := by
     show 0 ≤ -A + V / M * (Real.exp (ξ₁ * M) - 1)
     rw [div_eq_mul_inv, hs₁, sub_zero]
@@ -480,7 +480,7 @@ theorem eta_star_lt_root (hA : 0 < A) (hM : 0 < M) (hV : 0 < V) (η ηr : ℝ)
   have hcont : Continuous (fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M)) :=
     continuous_iff_continuousAt.mpr fun t => (hg t).continuousAt
   by_contra hle
-  push_neg at hle
+  push Not at hle
   -- ηr ≤ η: MVT on [0, ηr], slope = g'(ξ) < g'(η) = 0
   obtain ⟨ξ, hξ, hs⟩ := exists_hasDerivAt_eq_slope
     (f := fun t => -A * t + (V / M ^ 2) * (Real.exp (t * M) - 1 - t * M))

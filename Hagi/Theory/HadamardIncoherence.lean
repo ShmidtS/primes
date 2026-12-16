@@ -325,7 +325,7 @@ theorem satTail_le_of_forall_le {n : ℕ} (s M : ℝ) (w : Fin n → ℝ)
         refine Finset.sum_le_sum fun i hi => ?_
         have hns := (Finset.mem_filter.mp hi).2
         unfold ternInRange at hns
-        push_neg at hns
+        push Not at hns
         have h1 : 0 ≤ |w i| - s := by linarith [abs_nonneg (w i)]
         have h2 : |w i| - s ≤ M - s := by linarith [hM i, abs_nonneg (w i)]
         nlinarith [sq_nonneg (|w i| - s)]

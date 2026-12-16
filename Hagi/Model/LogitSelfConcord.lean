@@ -47,7 +47,7 @@ theorem hasDerivAt_logitLoss (t : ℝ) :
     unfold logitLoss
     simpa [Function.comp_def, mul_comm] using h2
   rw [← hs]
-  convert h2' using 1 <;> ring
+  convert h2' using 1 ; ring
 /-- Вторая производная: `ℓ''(t) = σ(t)·(1 − σ(t))`. -/
 theorem hasDerivAt_sigmoid_sq (t : ℝ) :
     HasDerivAt Real.sigmoid (Real.sigmoid t * (1 - Real.sigmoid t)) t :=

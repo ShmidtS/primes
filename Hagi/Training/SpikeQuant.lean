@@ -40,7 +40,7 @@ theorem round_half_up (n : ℤ) (s : ℝ) (hs0 : 0 < s) (hs : s < 1) : round ((n
 
 theorem round_half_down (n : ℤ) (s : ℝ) (hs0 : 0 < s) (hs : s < 1) : round ((n:ℝ) + 1 / 2 - s) = n := by
   rw [round_eq]
-  rw [show ((n : ℝ) + 1 / 2 - s) + 1 / 2 = ((n : ℤ) : ℝ) + (1 - s) by push_cast; ring]
+  rw [show ((n : ℝ) + 1 / 2 - s) + 1 / 2 = ((n : ℤ) : ℝ) + (1 - s) by ring]
   rw [add_comm, Int.floor_add_intCast]
   have hf : ⌊1 - s⌋ = 0 := by rw [Int.floor_eq_iff]; constructor <;> push_cast <;> linarith
   rw [hf]; linarith

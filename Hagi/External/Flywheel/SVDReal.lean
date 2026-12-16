@@ -335,7 +335,7 @@ theorem realAV_eq_constructedU_real_mul_sigma (A : Matrix n n ℝ) :
     -- Uᵢⱼ = (1/σⱼ) * (A*V)ᵢⱼ, so σⱼ * Uᵢⱼ = (A*V)ᵢⱼ
     field_simp
   · -- Case σⱼ = 0: both sides are 0
-    push_neg at hj
+    push Not at hj
     have h_AV_zero := realAV_column_zero_of_singularValue_zero A j hj
     simp only [hj, mul_zero, h_AV_zero i]
 

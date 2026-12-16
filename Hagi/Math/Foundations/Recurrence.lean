@@ -337,7 +337,7 @@ theorem one_sub_pow_le_exp (x : ℝ) (T : ℕ) (hx : 0 ≤ x) (hx1 : x ≤ 1) :
     calc (1 - x) ^ T = Real.exp (Real.log ((1 - x) ^ T)) := by
           rw [Real.exp_log (pow_pos hbase T)]
       _ ≤ Real.exp (-x * (T:ℝ)) := Real.exp_le_exp.mpr hfinal
-      _ = Real.exp (-(x * T)) := by congr 1; push_cast; ring
+      _ = Real.exp (-(x * T)) := by congr 1; ring
 
 /-- **Пороговое время grokking**: при точной
 динамике остатка `r(t+1) = r(t) − η·λ·r(t)` с `η·λ ∈

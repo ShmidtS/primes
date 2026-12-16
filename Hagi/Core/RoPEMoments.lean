@@ -131,7 +131,7 @@ theorem rope_context_dichotomy (M_max delta zeta : ℝ)
   intro M hM
   by_cases hall : ∀ m, m ≤ M - 2 → zeta ≤ g m
   · exact Or.inl (hcal M hM hall)
-  · push_neg at hall
+  · push Not at hall
     obtain ⟨m, hm⟩ := hall
     exact Or.inr ⟨m, hm.1, hm.2⟩
 
@@ -247,7 +247,6 @@ theorem rope_second_moment_sum :
     ring_nf
   unfold ropeScore
   unfold cosSum
-
   have hcos2 : ∀ (m : ℕ) (a b : ℝ),
       2 * (Real.cos (m * a) * Real.cos (m * b))
         = Real.cos (m * (a + b)) + Real.cos (m * (a - b)) := by

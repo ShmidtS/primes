@@ -460,7 +460,7 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
       rfl  -- Goal: ∑ x, A i x * ↑(rightUnitary A) x j = (A * ↑(rightUnitary A)) i j
 
     · -- Case 1b: σⱼ = 0 - both sides are zero
-      push_neg at hj
+      push Not at hj
       -- LHS: (A*V) i j = 0 when σⱼ = 0
       have h_AV_zero := AV_column_zero_of_eigenvalue_zero_rectangular A j hj
 

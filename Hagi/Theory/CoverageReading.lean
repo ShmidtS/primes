@@ -466,7 +466,7 @@ theorem hier_total_min (n B w : ℕ) (hw : 0 < w) (hB : 0 < B) (hdiv : w ∣ B) 
     intro j hj
     have hjk : j < (n + B - 1) / B := List.mem_range.mp hj
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have e : (j + 1) * B = j * B + B := by ring
     have hlt : (n + B - 1) / B < j + 1 := (Nat.div_lt_iff_lt_mul hB).mpr (by omega)
     omega

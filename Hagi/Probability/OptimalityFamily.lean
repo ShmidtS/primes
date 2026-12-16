@@ -373,7 +373,7 @@ theorem uniform_marginal_optimal_cond' (p₀ : X × Y → ℝ) (hp₀ : ∀ z, 0
       exact Finset.sum_congr rfl fun x _ => rfl
     have hex : ∃ x₀, leftMarginal q x₀ ≤ 1 / (Fintype.card X : ℝ) := by
       by_contra h
-      push_neg at h
+      push Not at h
       have : (1 : ℝ) < ∑ x, leftMarginal q x := by
         calc (1:ℝ) = ∑ _x : X, (1 / (Fintype.card X : ℝ)) := by
               rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]

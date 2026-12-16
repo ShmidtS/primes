@@ -254,7 +254,6 @@ theorem perRow_error_after_rotation_le (E : Matrix (Fin n) (Fin n) ℝ) (s : Fin
     rw [← Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have hsum : (∑ k : Fin n, s i * (1 / Real.sqrt n)) = s i * Real.sqrt n := by
     rw [hsum0, hnn]
-
   have hbound : ∀ k : Fin n, -(s i * (1 / Real.sqrt n)) ≤ E i k * H k j ∧
       E i k * H k j ≤ s i * (1 / Real.sqrt n) := by
     intro k

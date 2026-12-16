@@ -58,29 +58,24 @@ private lemma eigenvalues_diagonal_of_sorted (f : Fin (Fintype.card n) → ℝ) 
 
   -- Use sort_roots_charpoly_eq_eigenvalues₀ from Mathlib
   have h_sort_eq := hD.sort_roots_charpoly_eq_eigenvalues₀
-
   -- The charpoly of diagonal is product of (X - entries)
   have h_charpoly := charpoly_diagonal (Complex.ofReal ∘ f ∘ equiv.symm)
-
   -- Compute roots of the diagonal charpoly
   have h_roots : D.charpoly.roots = Finset.univ.val.map (fun i => Complex.ofReal (f (equiv.symm i))) := by
     rw [h_charpoly, Polynomial.roots_prod]
     simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton, Function.comp_apply]
     rw [Finset.prod_ne_zero_iff]
     exact fun i _ => Polynomial.X_sub_C_ne_zero _
-
   -- Map re over the roots gives values in the range of f ∘ equiv.symm
   have h_roots_re : D.charpoly.roots.map Complex.re = (Finset.univ : Finset n).val.map (f ∘ equiv.symm) := by
     rw [h_roots]
     simp only [Multiset.map_map, Function.comp_apply, Complex.ofReal_re]
-
   -- Convert to Fin indexing using the equivalence
   have h_multiset_eq : (Finset.univ : Finset n).val.map (f ∘ equiv.symm) = (Finset.univ : Finset (Fin (Fintype.card n))).val.map f := by
     rw [← Multiset.map_map]
     congr 1
     ext x
     simp
-
   -- v4.34 port: List.Sorted / Antitone.ofFn_sorted removed
   have h_f_sorted : List.Pairwise (fun a b => decide (a ≥ b) = true) (List.ofFn f) := by
     rw [List.pairwise_iff_get]
@@ -90,7 +85,6 @@ private lemma eigenvalues_diagonal_of_sorted (f : Fin (Fintype.card n) → ℝ) 
         ≥ f (Fin.cast (by simp [List.length_ofFn]) j) :=
       h_antitone (by simpa [List.length_ofFn] using hij.le)
     exact decide_eq_true h1
-
   -- Sort of an already-sorted list is itself
   have h_sort_id : (D.charpoly.roots.map Complex.re).sort (· ≥ ·) = List.ofFn f := by
     rw [h_roots_re, h_multiset_eq]
@@ -101,12 +95,10 @@ private lemma eigenvalues_diagonal_of_sorted (f : Fin (Fintype.card n) → ℝ) 
     -- Sorting a sorted list returns itself
     have h_pw : List.Pairwise (fun a b => decide (a ≥ b) = true) (List.ofFn f) := h_f_sorted
     exact (List.ofFn f).mergeSort_of_pairwise h_pw
-
   -- Combine with sort_roots_charpoly_eq_eigenvalues₀
   have h_eq_lists : List.ofFn hD.eigenvalues₀ = List.ofFn f := by
     simp only [RCLike.re_eq_complex_re] at h_sort_eq
     rw [← h_sort_eq, h_sort_id]
-
   -- Extract function equality from list equality
   exact List.ofFn_injective h_eq_lists
 
@@ -185,7 +177,7 @@ lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
     ext j
     show star ((↑(hA.isHermitian.eigenvalues j) : ℂ) ^ 2) = (↑(hA.isHermitian.eigenvalues j)) ^ 2
     rw [star_pow]
-    try congr 1
+    congr 1
     try exact Complex.conj_ofReal _
 
   -- By eigenvalues_eq_eigenvalues_iff: matrices with same charpoly have same eigenvalues
@@ -291,25 +283,20 @@ theorem sqrtConjTransposeMulSelf_eigenvalues (A : Matrix n n ℂ) (i : n) :
   -- Let B = sqrt(Aᴴ*A) and let hB be the proof that B is PosSemidef
   let B := sqrtConjTransposeMulSelf A
   let hB := sqrtConjTransposeMulSelf_isPosSemidef A
-
   -- B² = Aᴴ*A
   have h_sq : B ^ 2 = Aᴴ * A := sqrtConjTransposeMulSelf_sq A
-
   -- eigenvalues(B²) = eigenvalues(Aᴴ*A) because they're the same matrix
   have h_eig_sq : (hB.isHermitian.pow 2).eigenvalues =
                   (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues := by
     rw [IsHermitian.eigenvalues_eq_eigenvalues_iff]
     rw [h_sq]
-
   -- For PSD B: eigenvalues(B²) i = (eigenvalues(B) i)²
   have h_sq_eig : (hB.isHermitian.pow 2).eigenvalues i = (hB.isHermitian.eigenvalues i) ^ 2 :=
     eigenvalues_sq hB i
-
   -- eigenvalues(Aᴴ*A) i = (eigenvalues(B) i)²
   have h_eq : (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i =
               (hB.isHermitian.eigenvalues i) ^ 2 := by
     rw [← h_eig_sq, h_sq_eig]
-
   -- singularValues A i = sqrt((eigenvalues(B) i)²) = eigenvalues(B) i
   -- (since B is PSD, eigenvalues are non-negative)
   unfold singularValues

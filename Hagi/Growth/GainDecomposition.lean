@@ -573,7 +573,7 @@ theorem deficit_localizes (s : DisagreementStages)
     (hdef : s.α_align * s.α_trunc * s.α_safe * s.α_cap < ρ) :
     s.α_align < β ∨ s.α_trunc < β ∨ s.α_safe < β ∨ s.α_cap < β := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨h1, h2, h3, h4⟩ := hcon
   have h4' : 0 ≤ s.α_cap := by linarith
   have h2' : 0 ≤ s.α_trunc := by linarith

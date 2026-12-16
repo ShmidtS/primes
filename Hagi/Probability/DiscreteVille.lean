@@ -424,7 +424,7 @@ theorem anytime_sum_units_fails (m : ℕ) (hm : 1 ≤ m) (lam c : ℝ) (hlc : 0 
   rw [div_eq_mul_inv]
   have hm0 : (0:ℝ) ≤ m := by exact_mod_cast Nat.zero_le m
   have h : (0:ℝ) < m * ψ - ψ * (1 / 4) := by nlinarith [mul_nonneg hm0 hψ.le, mul_le_mul_of_nonneg_right hm' hψ.le]
-  convert h using 1 <;> ring
+  convert h using 1 ; ring
 
 section CoshBound
 

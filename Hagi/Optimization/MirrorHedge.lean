@@ -744,7 +744,7 @@ theorem mirrorIterate_energy_converges {V : Type*} [Fintype V]
   -- ∃ N: e N ≤ L + ε (иначе L+ε — меньшая нижняя граница)
   have hex : ∃ N : ℕ, e N ≤ L + ε := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hle' : L + ε ≤ L :=
       le_csInf hrng (fun y hy => by
         obtain ⟨n, hn⟩ := Set.mem_range.mp hy
@@ -1504,7 +1504,7 @@ theorem hedge_step {ι : Type} [Fintype ι] (p l : ι → ℝ) (eta : ℝ)
   have hquad : ∀ i, Real.exp (-eta * l i) ≤ 1 - eta * l i + (eta * l i) ^ 2 / 2 := by
     intro i
     have h := exp_neg_le_quad (eta * l i) (mul_nonneg heta.1 (hl i).1)
-    convert h using 1 <;> ring
+    convert h using 1 ; ring
   have hmul : ∀ i, p i * Real.exp (-eta * l i)
       ≤ p i * (1 - eta * l i + (eta * l i) ^ 2 / 2) :=
     fun i => mul_le_mul_of_nonneg_left (hquad i) (hp i)

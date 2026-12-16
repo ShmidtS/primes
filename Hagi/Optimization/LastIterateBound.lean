@@ -195,8 +195,8 @@ theorem sum_succ_range (D : ℕ) : (∑ k ∈ Finset.range D, ((k + 1 : ℕ) : �
     refine Finset.sum_nbij' (M := ℝ) (fun x => D - 1 - x) (fun k => D - 1 - k) ?_ ?_ ?_ ?_ (fun x hx => by have := Finset.mem_range.mp hx; congr 1; omega)
     · intro x hx; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hx; omega)
     · intro k hk; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hk; omega)
-    · intro x hx; have := Finset.mem_range.mp hx; congr 1; omega
-    · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+    · intro x hx; have := Finset.mem_range.mp hx; omega
+    · intro k hk; have := Finset.mem_range.mp hk; omega
   rw [hrefl] at h
   exact h
 
@@ -224,8 +224,8 @@ theorem wsdSched_sum (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤ T) :
       refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_
       · intro t ht; exact Finset.mem_range.mpr (by have := Finset.mem_Ico.mp ht; omega)
       · intro k hk; exact Finset.mem_Ico.mpr (by have := Finset.mem_range.mp hk; omega)
-      · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
-      · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+      · intro t ht; have := Finset.mem_Ico.mp ht; omega
+      · intro k hk; have := Finset.mem_range.mp hk; omega
       · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
     rw [hshift, sum_succ_range D]
     have hDpos : (0:ℝ) < D := by exact_mod_cast hD
@@ -253,8 +253,8 @@ theorem wsdSched_anneal_area (η0 : ℝ) (T D : ℕ) (hD : 1 ≤ D) (hDT : D ≤
     refine Finset.sum_nbij' (M := ℝ) (fun t => T - 1 - t) (fun k => T - 1 - k) ?_ ?_ ?_ ?_ ?_
     · intro t ht; exact Finset.mem_range.mpr (by have := Finset.mem_Ico.mp ht; omega)
     · intro k hk; exact Finset.mem_Ico.mpr (by have := Finset.mem_range.mp hk; omega)
-    · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
-    · intro k hk; have := Finset.mem_range.mp hk; congr 1; omega
+    · intro t ht; have := Finset.mem_Ico.mp ht; omega
+    · intro k hk; have := Finset.mem_range.mp hk; omega
     · intro t ht; have := Finset.mem_Ico.mp ht; congr 1; omega
   rw [Finset.sum_sub_distrib, Finset.sum_const]
   have hmul : ∀ t : ℕ, η0 * ((T - t : ℕ) : ℝ) / (D:ℝ) = (η0 / D) * ((T - t : ℕ) : ℝ) := by

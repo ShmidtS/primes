@@ -1707,7 +1707,7 @@ theorem holdout_wr_concentration [Nonempty Ω] {f : Ω → ℝ}
         rw [habse] at hω
         linarith
       · refine Or.inr ?_
-        push_neg at h0
+        push Not at h0
         have habse := abs_of_nonneg h0
         rw [habse] at hω
         linarith)

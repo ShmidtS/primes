@@ -112,7 +112,7 @@ theorem adaptive_success_count_floor {n : ℕ} (p : Fin n → V → ℝ)
     prodPq_mono p hp _ _ (fun ω hω =>
       by have hsum := hsumfloor ω
          by_contra hcon
-         push_neg at hcon
+         push Not at hcon
          have : centeredSum p X ω ≤ - t := by linarith
          exact hω this)
   have hcompl := prodPq_compl p hp

@@ -64,7 +64,7 @@ theorem mixture_log_weighted_le
       (fun i _ => hw0 i) hw1 (fun i _ => le_of_lt (hx i))
   obtain ⟨j, hjw⟩ : ∃ j, w j ≠ 0 := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     rw [funext fun i => hcon i] at hw1
     simp at hw1
   have hj0 : 0 < w j := lt_of_le_of_ne (hw0 j) (Ne.symm hjw)
@@ -377,7 +377,7 @@ theorem az_ce (t : ℕ) (i : Fin 2) :
       then Real.log (1 + Real.exp (-(2:ℝ))) else Real.log 2 := by
   by_cases h : i = 0
   · have heq : az t i = wz1 := by
-      funext v; subst h; cases v <;> simp [az, wz1]
+      funext v; subst h; cases v ; simp [az, wz1]
     have hlse : lse wz1 = Real.log (Real.exp (2:ℝ) + 1) := by
       rw [lse_wz wz1 2 0 ⟨rfl, rfl⟩, Real.exp_zero]
     have hprod : Real.exp (2:ℝ) * Real.exp (-(2:ℝ)) = 1 := by
@@ -397,7 +397,7 @@ theorem az_ce (t : ℕ) (i : Fin 2) :
     unfold ceOneHot
     rw [hlse, hz0, hval]
   · have hfun : az t i = fun _ => (1:ℝ) := by
-      funext v; cases v <;> simp [az, h]
+      funext v; cases v ; simp [az, h]
     have hlse : lse (fun _ : Fin 2 => (1:ℝ)) = Real.log 2 + 1 := by
       unfold lse
       rw [Fin.sum_univ_two, ← two_mul (Real.exp 1),
@@ -453,7 +453,7 @@ theorem total_bound_anchor :
           = fun v => if v = 0 then (3/2:ℝ) else (1/2:ℝ) := by
         funext v
         rw [hw, Fin.sum_univ_two]
-        fin_cases v <;> simp [az] <;> norm_num
+        fin_cases v <;> simp [az] ; norm_num
       unfold anchorMix
       rw [hmix]
       unfold ceOneHot lse

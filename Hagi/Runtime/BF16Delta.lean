@@ -423,7 +423,7 @@ private theorem abs_sub_le_of_isNearest_pos {t : ℚ} (ht : 0 < t)
   have hz2 : (2 : ℚ) ≠ 0 := by norm_num
   have hkge : (-126 : ℤ) ≤ k := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have h1 : ((2 : ℚ) ^ (-126 : ℤ)) < (2 : ℚ) ^ ((k : ℤ) + 1) :=
       lt_of_le_of_lt hmin hk2
     have h2 : (2 : ℚ) ^ ((k : ℤ) + 1) ≤ (2 : ℚ) ^ (-126 : ℤ) :=
@@ -431,7 +431,7 @@ private theorem abs_sub_le_of_isNearest_pos {t : ℚ} (ht : 0 < t)
     exact lt_irrefl _ (lt_of_lt_of_le h1 h2)
   have hkle : k ≤ (127 : ℤ) := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have h1 : (2 : ℚ) ^ ((127 : ℤ) + 1) ≤ (2 : ℚ) ^ k :=
       zpow_le_zpow_right₀ (le_of_lt hq) (by linarith)
     have h2 : t < (2 : ℚ) ^ ((127 : ℤ) + 1) :=
@@ -496,7 +496,7 @@ private theorem abs_sub_le_of_isNearest_pos {t : ℚ} (ht : 0 < t)
         linarith
       have hk126 : k ≤ 126 := by
         by_contra hcon
-        push_neg at hcon
+        push Not at hcon
         have hprod : (2 : ℚ) ^ (127 : ℤ) * (2 : ℚ) ^ (-(k - 7)) =
             (2 : ℚ) ^ (134 - k) := by
           rw [← zpow_add₀ hz2]

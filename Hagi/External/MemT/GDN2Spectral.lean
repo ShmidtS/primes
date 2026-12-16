@@ -378,7 +378,6 @@ theorem gdn2_forget_rank_k_sq (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d �
       Finset.sum_sub_distrib, Finset.sum_congr rfl (fun x _ => hite x)]
     simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     ring
-
   rw [hsplit]
   have hexpand : ∀ (a b : d → ℝ) (c : ℝ),
       (a + c • b) ⬝ᵥ (a + c • b) = a ⬝ᵥ a + 2 * c * (a ⬝ᵥ b) + c ^ 2 * (b ⬝ᵥ b) := by

@@ -67,7 +67,6 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 ЛЮБОМУ направлению `d` даёт `f (z + γ•d) ≤ f z − (γ·a − L·γ²·‖d‖²/2)`,
 `a = −⟪grad z, d⟫` (выравнивание с антиградиентом; `a > 0` ⇔ `d` —
 направление спуска). При `d = −grad z` это `nl_drop_bound` (`a = ‖g‖²`). -/
-
 theorem dir_drop_of_step (f : E → ℝ) (grad : E → E) (L γ : ℝ) (z d : E)
     (hsm : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :
     f (z + γ • d) ≤ f z - (-γ * ⟪grad z, d⟫_ℝ - L * γ ^ 2 * ‖d‖ ^ 2 / 2) := by
@@ -85,7 +84,6 @@ theorem dir_drop_of_step (f : E → ℝ) (grad : E → E) (L γ : ℝ) (z d : E)
 `a²/(2L‖d‖²) − (γa − Lγ²‖d‖²/2) = (L/2)·(γ‖d‖ − a/(L‖d‖))²`.
 Частный случай `nl_drop_optimal`: при `d = −c•grad z` (`a = c‖g‖²`,
 `‖d‖² = c²‖g‖²`) drop `= nlDrop (cγ) L ‖g‖` (`dir_drop_is_nlDrop`). -/
-
 theorem dir_drop_le_optimal (L γ a D : ℝ) (hL : 0 < L) (hD : 0 < D) :
     γ * a - L * γ ^ 2 * D ^ 2 / 2 ≤ a ^ 2 / (2 * L * D ^ 2) := by
   have hs : (L / 2) * (γ * D - a / (L * D)) ^ 2
@@ -99,7 +97,6 @@ theorem dir_drop_le_optimal (L γ a D : ℝ) (hL : 0 < L) (hD : 0 < D) :
 /-- **`dir_drop_is_nlDrop`**: при `d = c•grad z` (`g = grad z`) drop вдоль `d`
 — это `nlDrop (cγ) L ‖g‖`: `nlDrop` — частный случай направления,
 пропорционального градиенту. -/
-
 theorem dir_drop_is_nlDrop (L γ c g : ℝ) :
     γ * (c * g ^ 2) - L * γ ^ 2 * (c ^ 2 * g ^ 2) / 2 = nlDrop (c * γ) L g := by
   unfold nlDrop
@@ -108,7 +105,6 @@ theorem dir_drop_is_nlDrop (L γ c g : ℝ) :
 /-- **`dir_drop_optimal`** (T1, MAIN): `d ≠ 0`, `⟪grad z, d⟫ < 0` ⇒
 оптимальный шаг вдоль `d` — `γ* = a/(L‖d‖²)`, и он даёт drop
 `a²/(2L‖d‖²)`, `a = ⟪grad z, d⟫`. -/
-
 theorem dir_drop_optimal (f : E → ℝ) (grad : E → E) (L : ℝ) (z d : E)
     (hL : 0 < L) (hd : d ≠ 0)
     (hsm : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :

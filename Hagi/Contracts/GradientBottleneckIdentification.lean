@@ -156,7 +156,7 @@ theorem singularValues_pos_of_lt_rank_rect (A : Matrix m n ℂ)
     (k : Fin (min (Fintype.card m) (Fintype.card n))) (hk : k.val < A.rank) :
     0 < Matrix.SVD.Rectangular.singularValues A k := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hσ := Matrix.SVD.Rectangular.singularValues_antitone A
   -- a zero at k zeroes the whole tail (antitone + nonneg)
   have htail : ∀ i : Fin (min (Fintype.card m) (Fintype.card n)),
@@ -171,7 +171,7 @@ theorem singularValues_pos_of_lt_rank_rect (A : Matrix m n ℂ)
       Matrix.SVD.Rectangular.singularValues A i ≠ 0 → i.val < k.val := by
     intro i hi
     by_contra hge
-    push_neg at hge
+    push Not at hge
     exact hi (htail i hge)
   have hcard : Fintype.card {i : Fin (min (Fintype.card m) (Fintype.card n)) //
       Matrix.SVD.Rectangular.singularValues A i ≠ 0} ≤ k.val := by

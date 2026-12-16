@@ -155,7 +155,7 @@ theorem ivf_exists_cluster_recall {C : ℕ} {Q : Type*} [Fintype Q] [DecidableEq
   classical
   have h := ivf_scan_double_count scanned nprobe hcard
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hlt : (∑ c : Fin C, C * (Finset.univ.filter fun q => c ∈ scanned q).card)
       < ∑ c : Fin C, nprobe * Fintype.card Q := by
     refine Finset.sum_lt_sum (fun c _ => by have := hcon c; omega) ?_

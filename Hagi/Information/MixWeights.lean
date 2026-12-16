@@ -79,7 +79,7 @@ theorem mix_weight_tendsto_zero (p q : ℝ) (hq : 0 < q) :
     Filter.Tendsto.div tendsto_const_nhds (mixm_tendsto p q) hq.ne'
   have h := Filter.Tendsto.mul (f := fun W : ℝ => W) (g := fun W : ℝ => p / mixm W p q) (a := 0) (b := p / q)
     (Filter.tendsto_id (x := nhds (0:ℝ))) hd
-  convert h using 1 <;> simp
+  convert h using 1 ; simp
 /-- Потеря смеси на одной позиции как функция веса: `f(W) = −log m(W)`. -/
 noncomputable def mixloss (W p q : ℝ) : ℝ := -Real.log (mixm W p q)
 /-- `f` выпукла по `W` (AM–GM для `m` и монотонность логарифма). -/
@@ -286,7 +286,7 @@ theorem golden_40_error : ((5:ℝ) / 8) ^ 40 < 1e-8 := by
   rw [e, div_pow, div_lt_iff₀ (by norm_num : (0:ℝ) < 8 ^ 40), one_div, inv_mul_eq_div,
     lt_div_iff₀ (by norm_num : (0:ℝ) < 10 ^ 8)]
   have hr : ((5:ℝ) ^ 40) * (10 ^ 8 : ℝ) < (8:ℝ) ^ 40 := by exact_mod_cast h
-  push_cast at hr; nlinarith
+  nlinarith
 
 /-- Взвешенное обучение (отчёт hagi_opt §2.4): производная CE смеси по вероятности нейрона
 `−W/m` равна весу позиции `w = W·p/m`, умноженному на производную собственной CE нейрона
@@ -311,7 +311,7 @@ theorem mixloss_deriv (W p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hW : 0 < W) (hW1 
   have h3' : HasDerivAt (fun w => Real.log (mixm w p q)) ((mixm W p q)⁻¹ * (p - q)) W := h3
   have h4 : HasDerivAt (fun w => -Real.log (mixm w p q)) (-((mixm W p q)⁻¹ * (p - q))) W := h3'.neg
   unfold mixloss
-  convert h4 using 1 <;> rw [div_eq_mul_inv] <;> ring
+  convert h4 using 1 ; rw [div_eq_mul_inv] ; ring
 /-- Производная суммы по `W`: `d/dW mixsum(W) = Σ (q_i − p_i)/m_i(W)`. -/
 theorem mixsum_deriv {ι : Type} [DecidableEq ι] (P Q : ι → ℝ) (s : Finset ι) (W : ℝ) (hW : 0 < W) (hW1 : W < 1)
     (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) :

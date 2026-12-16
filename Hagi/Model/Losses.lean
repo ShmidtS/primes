@@ -317,7 +317,7 @@ theorem vh_anti (gamma : ℝ) (z₁ z₂ : V → ℝ)
   -- активная зона: sqrt z₁ < gamma
   have hact : Real.sqrt (popVar z₁) < gamma := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     unfold vh at hpos
     rw [max_eq_left (by linarith : gamma - Real.sqrt (popVar z₁) ≤ 0)]
       at hpos

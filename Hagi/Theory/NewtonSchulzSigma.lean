@@ -176,7 +176,6 @@ theorem ns_step_eigenvalue {m n : Type} [Fintype m] [DecidableEq m] [Fintype n]
     rw [hq]
     refine congrArg _ ?_
     rw [Matrix.mul_assoc ((3 : ℝ) • 1 - Xᵀ * X) Xᵀ, Matrix.mul_assoc Xᵀ X]
-
   have h1 := ns_shift_mulVec (Xᵀ * X) v μ h
   have eig : ∀ c : ℝ, Matrix.mulVec (Xᵀ * X) (c • v) = (c * μ) • v := by
     intro c; rw [Matrix.mulVec_smul, h, smul_smul]

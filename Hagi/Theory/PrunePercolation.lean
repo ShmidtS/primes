@@ -60,7 +60,7 @@ theorem prob_allOpen (p : ℝ) (E : Finset (V × V)) :
           rw [ite_eq_right (Finset.mem_sdiff.1 ‹e ∈ Finset.univ \ E›).2]
       · exact Finset.prod_congr rfl fun e he => by rw [ite_eq_left he, h e he]; simp
     · rw [ite_eq_right h, mul_zero]
-      push_neg at h
+      push Not at h
       obtain ⟨e, he, hω⟩ := h
       rw [(hsd (f := fun e => if e ∈ E then (if ω e = true then p else 0) else (if ω e then p else 1 - p))).symm]
       have hz : (∏ e ∈ E, if e ∈ E then (if ω e = true then p else 0) else (if ω e then p else 1 - p)) = 0 :=

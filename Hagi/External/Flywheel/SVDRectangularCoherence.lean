@@ -117,7 +117,7 @@ omit [Fintype m] [DecidableEq m] in
     Proved by contrapositive: rank = 0 implies the matrix is zero. -/
 theorem rank_pos_of_ne_zero_rect (A : Matrix m n ℂ) (hA : A ≠ 0) : 0 < A.rank := by
   by_contra h_not_pos
-  push_neg at h_not_pos
+  push Not at h_not_pos
   have h_rank_zero : A.rank = 0 := Nat.eq_zero_of_le_zero h_not_pos
   -- rank = 0 means the linear map A.mulVecLin has trivial range
   rw [Matrix.rank] at h_rank_zero

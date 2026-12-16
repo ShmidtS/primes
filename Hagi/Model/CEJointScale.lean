@@ -433,7 +433,6 @@ theorem ceQuantWitness_knownSample_jointObservedPenalty :
   simp
 
 /-- Раздельное значение тоже равно нулю на этом полном назначении. -/
-
 theorem ceQuantWitness_knownSample_separablePenalty :
     (∑ g, blockPenalty (canonicalBlockEquiv 1)
       CEQuantized.ceQuantWitnessFeatures CEPackedStep.rawSuccessor g

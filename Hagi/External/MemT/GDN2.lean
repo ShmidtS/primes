@@ -454,7 +454,7 @@ theorem lag1_dominates_iff_lt_half {α : ℝ} (h0 : 0 < α) (h1 : α < 1) :
   constructor
   · intro h
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have : α * (1 - α) ≤ α ^ 2 := by nlinarith
     linarith
   · intro h

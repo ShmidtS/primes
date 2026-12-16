@@ -184,7 +184,7 @@ theorem young_two {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {p q : ℝ}
       have hsub : (0:ℝ) < 1 - 1 / p := by linarith
       have := this
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have h1 : (1:ℝ) / q ≤ 0 := by
         apply div_nonpos_of_nonneg_of_nonpos
         · linarith
@@ -194,7 +194,7 @@ theorem young_two {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {p q : ℝ}
     have hp1pos : (0:ℝ) < 1 / p := by positivity
     show (1:ℝ) < q
     by_contra hq1
-    push_neg at hq1
+    push Not at hq1
     have h2 : (1:ℝ) / q ≥ 1 := by
       rw [ge_iff_le, le_div_iff₀ hqpos]
       linarith
@@ -270,14 +270,14 @@ theorem hoelder_finite {V : Type*} [Fintype V] (a b : V → ℝ) {p q : ℝ}
     have h1 : (1:ℝ) / q = 1 - 1 / p := by linarith [hpq]
     have hqpos : (0:ℝ) < q := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have h2 : (1:ℝ) / q ≤ 0 :=
         div_nonpos_of_nonneg_of_nonpos (by linarith) hc
       rw [h1] at h2
       linarith
     show (1:ℝ) < q
     by_contra hq1
-    push_neg at hq1
+    push Not at hq1
     have h3 : (1:ℝ) / q ≥ 1 := by
       rw [ge_iff_le, le_div_iff₀ hqpos]
       linarith
@@ -294,7 +294,7 @@ theorem hoelder_finite {V : Type*} [Fintype V] (a b : V → ℝ) {p q : ℝ}
     have haz : ∀ v : V, |a v| = 0 := by
       intro v
       by_contra hv
-      push_neg at hv
+      push Not at hv
       have hterm : (0:ℝ) < |a v| ^ p := by positivity
       have hsingle : |a v| ^ p ≤ ∑ w : V, |a w| ^ p :=
         Finset.single_le_sum
@@ -309,7 +309,7 @@ theorem hoelder_finite {V : Type*} [Fintype V] (a b : V → ℝ) {p q : ℝ}
     · have hbz : ∀ v : V, |b v| = 0 := by
         intro v
         by_contra hv
-        push_neg at hv
+        push Not at hv
         have hterm : (0:ℝ) < |b v| ^ q := by positivity
         have hsingle : |b v| ^ q ≤ ∑ w : V, |b w| ^ q :=
           Finset.single_le_sum
@@ -390,14 +390,14 @@ theorem minkowski_finite {V : Type*} [Fintype V] (a b : V → ℝ) {p q : ℝ}
     have h1 : (1:ℝ) / q = 1 - 1 / p := by linarith [hpq]
     have hqpos : (0:ℝ) < q := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have h2 : (1:ℝ) / q ≤ 0 :=
         div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith)
       rw [h1] at h2
       linarith
     show (1:ℝ) < q
     by_contra hq1
-    push_neg at hq1
+    push Not at hq1
     have h3 : (1:ℝ) / q ≥ 1 := by
       rw [ge_iff_le, le_div_iff₀ hqpos]; linarith
     rw [h1] at h3
@@ -553,13 +553,13 @@ theorem hoelder_weighted {V : Type*} [Fintype V] (w a b : V → ℝ) {p q : ℝ}
     have h1 : (1:ℝ) / q = 1 - 1 / p := by linarith [hpq]
     have hqpos : (0:ℝ) < q := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have h2 : (1:ℝ) / q ≤ 0 :=
         div_nonpos_of_nonneg_of_nonpos (by linarith) hc
       rw [h1] at h2
       linarith
     by_contra hq1'
-    push_neg at hq1'
+    push Not at hq1'
     have h3 : (1:ℝ) / q ≥ 1 := by
       rw [ge_iff_le, le_div_iff₀ hqpos]; linarith
     rw [h1] at h3
@@ -660,14 +660,14 @@ theorem minkowski_weighted {V : Type*} [Fintype V] (w a b : V → ℝ) {p q : �
     have h1 : (1:ℝ) / q = 1 - 1 / p := by linarith [hpq]
     have hqpos : (0:ℝ) < q := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       have h2 : (1:ℝ) / q ≤ 0 :=
         div_nonpos_of_nonneg_of_nonpos (by linarith) hc
       rw [h1] at h2
       linarith
     show (1:ℝ) < q
     by_contra hq1
-    push_neg at hq1
+    push Not at hq1
     have h3 : (1:ℝ) / q ≥ 1 := by
       rw [ge_iff_le, le_div_iff₀ hqpos]; linarith
     rw [h1] at h3

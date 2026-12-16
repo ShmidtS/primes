@@ -1143,15 +1143,10 @@ theorem interlacing_low_rank_subtraction (A C : Matrix n n ℂ) (k : ℕ)
       rw [hmulvec, LinearMap.range_neg]
     rw [h]
     exact hC
-
   let i : Fin (Fintype.card n) := ⟨j.val - k, by omega⟩
-
   have h_i_plus_k : i.val + k = j.val := Nat.sub_add_cancel hj
-
   have hi : i.val + k < Fintype.card n := h_i_plus_k ▸ j.isLt
-
   have h_idx_eq : (⟨i.val + k, hi⟩ : Fin (Fintype.card n)) = j := Fin.ext h_i_plus_k
-
   calc Matrix.SVD.singularValues₀ A j
       = Matrix.SVD.singularValues₀ A ⟨i.val + k, hi⟩ := by rw [h_idx_eq]
     _ ≤ Matrix.SVD.singularValues₀ (A + (-C)) i := thompson_interlacing A (-C) k h_neg_rank i hi

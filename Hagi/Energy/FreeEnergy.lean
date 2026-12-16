@@ -175,7 +175,6 @@ slimpajama, проверяемый БЕЗ замены корпуса: один 
 существующих чекпойнтах dbridge (арифметика, измерено 4.1375,
 против геометрии — фальсифицируемое сравнение). -/
 
-
 theorem geometric_pool_identity (K : Type) [Fintype K] [Nonempty V]
     (q : V → ℝ) (p : K → V → ℝ) (w : K → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ i v, 0 < p i v)
@@ -272,7 +271,6 @@ theorem geometric_pool_identity (K : Type) [Fintype K] [Nonempty V]
 Родительское `geometric_pool_identity` чисто алгебраическое и верно для
 любых вещественных весов с суммой 1, включая отрицательные; лишь
 ЭТО следствие несёт интерпретацию пула. -/
-
 theorem geometric_pool_identity_nonneg (K : Type) [Fintype K] [Nonempty V]
     (q : V → ℝ) (p : K → V → ℝ) (w : K → ℝ)
     (hq : ∀ v, 0 < q v) (hp : ∀ i v, 0 < p i v)

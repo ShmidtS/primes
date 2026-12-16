@@ -180,7 +180,7 @@ theorem p5Mat_frobSq_exact {m : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin m)
           (WithLp.toLp 2 (fun k => X k j))) i =
           ∑ i, (polyVal (quad a b c) 3 (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ) ^ 2 := by
         simp only [sq] at hn ⊢
-        convert hn using 1 <;> simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
+        convert hn using 1 ; simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
           Real.mul_self_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _)]
       simp only [sq, hi]
       simp only [sq] at hn2
@@ -353,7 +353,7 @@ theorem polyMat_frobSq_exact_gen {m : ℕ} {n : Type} [Fintype n] [DecidableEq (
           (WithLp.toLp 2 (fun k => X k j))) i =
           ∑ i, (polyVal c K (lam i) * ⟪eb i, WithLp.toLp 2 (fun k => X k j)⟫_ℝ) ^ 2 := by
         simp only [sq] at hn ⊢
-        convert hn using 1 <;> simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
+        convert hn using 1 ; simp [Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _),
           Real.mul_self_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _)]
       simp only [sq, hi]
       simp only [sq] at hn2
@@ -949,13 +949,12 @@ theorem p5_map_deriv_at_one :
   have h : (fun s : ℝ => s * ((7 : ℝ) / 2 - 15 / 2 * s + 5 * s ^ 2) ^ 2) =
       fun s => 25 * s ^ 5 - 75 * s ^ 4 + (365 / 4) * s ^ 3 - (105 / 2) * s ^ 2 + (49 / 4) * s := by
     funext s; ring
-
   have h1 : HasDerivAt (fun s : ℝ => 25 * s ^ 5) (125 : ℝ) 1 := by
-    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul (25 : ℝ) using 1 <;> norm_num
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul (25 : ℝ) using 1 ; norm_num
   have h2 : HasDerivAt (fun s : ℝ => -75 * s ^ 4) (-300 : ℝ) 1 := by
-    convert (hasDerivAt_pow (x := (1 : ℝ)) 4).const_mul (-75 : ℝ) using 1 <;> norm_num
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 4).const_mul (-75 : ℝ) using 1 ; norm_num
   have h3 : HasDerivAt (fun s : ℝ => (365 / 4) * s ^ 3) ((1095 / 4 : ℝ)) 1 := by
-    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((365 : ℝ) / 4) using 1 <;> norm_num
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((365 : ℝ) / 4) using 1 ; norm_num
   have h4 : HasDerivAt (fun s : ℝ => -(105 / 2) * s ^ 2) (-105 : ℝ) 1 := by
     convert (hasDerivAt_pow (x := (1 : ℝ)) 2).const_mul (-(105 : ℝ) / 2) using 1 <;> norm_num
   have h5 : HasDerivAt (fun s : ℝ => (49 / 4) * s) ((49 / 4 : ℝ)) 1 := by
@@ -1032,11 +1031,11 @@ theorem t2_map_deriv_at_one :
         (225 / 64) * s := by funext s; ring
   rw [h]
   have h1 : HasDerivAt (fun s : ℝ => (9 / 64) * s ^ 5) ((45 / 64 : ℝ)) 1 := by
-    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul ((9 : ℝ) / 64) using 1 <;> norm_num
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 5).const_mul ((9 : ℝ) / 64) using 1 ; norm_num
   have h2 : HasDerivAt (fun s : ℝ => -(15 / 16) * s ^ 4) (-(15 / 4 : ℝ)) 1 := by
     convert (hasDerivAt_pow (x := (1 : ℝ)) 4).const_mul (-(15 : ℝ) / 16) using 1 <;> norm_num
   have h3 : HasDerivAt (fun s : ℝ => (95 / 32) * s ^ 3) ((285 / 32 : ℝ)) 1 := by
-    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((95 : ℝ) / 32) using 1 <;> norm_num
+    convert (hasDerivAt_pow (x := (1 : ℝ)) 3).const_mul ((95 : ℝ) / 32) using 1 ; norm_num
   have h4 : HasDerivAt (fun s : ℝ => -(75 / 16) * s ^ 2) (-(75 / 8 : ℝ)) 1 := by
     convert (hasDerivAt_pow (x := (1 : ℝ)) 2).const_mul (-(75 : ℝ) / 16) using 1 <;> norm_num
   have h5 : HasDerivAt (fun s : ℝ => (225 / 64) * s) ((225 / 64 : ℝ)) 1 := by

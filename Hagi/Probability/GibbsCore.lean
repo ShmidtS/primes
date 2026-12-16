@@ -244,7 +244,7 @@ theorem gibbs_mean_energy_gap (E : V → ℝ) (T : ℝ) (hT : 0 < T)
   have htail : ∑ v, p v - p vstar ≤ X := by
     rw [hp1]
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     linarith
   have hstep : ∀ v : V, (E v - E vstar) * p v
       ≤ Δ * (if v = vstar then (0:ℝ) else p v) := by
@@ -1034,7 +1034,6 @@ theorem geometric_cooling_steps {ι : Type*} [Fintype ι] [Nonempty ι]
     have h10 : ρ^(N:ℝ) * (ε * ((1:ℝ)/ρ)^(N:ℝ)) = ε := by
       linear_combination ε * h5
     linarith
-
   have hTp : 0 < T₀ * ρ^(N:ℝ) := by positivity
   have hqual := gibbs_mixture_quality L hTp
   rcases hqual with ⟨m, hmin, hbnd⟩

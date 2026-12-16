@@ -129,7 +129,7 @@ theorem pairGrad_u_at_eps (d u x y : ℝ) :
     have h3 : HasDerivAt (fun u => d * u * x) (d * x) u := by simpa using h2
     exact h3.sub_const y
   have h4 := (HasDerivAt.pow hd 2).div_const 2
-  convert h4 using 1 <;> simp only [pow_succ, Nat.cast_ofNat] <;> ring
+  convert h4 using 1 ; simp only [pow_succ, Nat.cast_ofNat] ; ring
 
 /-- Один градиентный шаг по `u` с `u₀ = 0`, `d = ε`: `u₁ = η·ε·x·y`; выход блока
 `d·u₁·x = η·ε²·x²·y` — вред квадратичен по `ε`, тогда как градиент (польза)

@@ -93,7 +93,7 @@ theorem eigenspace_span_finrank (A : Matrix n n ℂ) (hA : A.IsHermitian) (k : �
       simp only [Equiv.apply_eq_iff_eq, Fin.castLE_inj] at hij
       exact hij
     rw [finrank_span_eq_card h_li, Fintype.card_fin, Nat.min_eq_left hk]
-  · push_neg at hk
+  · push Not at hk
     use ⊤
     rw [finrank_top, h_finrank_ambient, Nat.min_eq_right (le_of_lt hk)]
 
@@ -385,7 +385,7 @@ theorem rayleigh_le_on_eigenvectorSpanTail
           simp only [h_head_zero i h, norm_zero, sq, zero_mul, mul_zero, le_refl]
         · -- Tail case: eigenvalue ≤ λₖ
           apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
-          push_neg at h
+          push Not at h
           rw [eigenvalues_eq_eigenvalues₀_comp A hA i]
           exact hA.eigenvalues₀_antitone h
     _ = (∑ i, ‖@inner ℂ (EuclideanSpace ℂ n) _ (hA.eigenvectorBasis i) x‖ ^ 2) * hA.eigenvalues₀ k := by
@@ -520,7 +520,7 @@ theorem exists_nonzero_of_finrank_pos {K : Type*} [DivisionRing K]
     (W : Submodule K E) (h : 0 < Module.finrank K W) :
     ∃ x : W, x.val ≠ 0 := by
   by_contra hne
-  push_neg at hne
+  push Not at hne
   have : W = ⊥ := by
     ext x
     simp only [Submodule.mem_bot]
@@ -955,29 +955,22 @@ theorem eigenvalue_le_rayleighSup (A : Matrix n n ℂ) (hA : A.IsHermitian)
   -- Any vector in the intersection has R(x) ≥ λₖ₋₁
   let Head := eigenvectorSpanHead hA k
   have hHead_dim : Module.finrank ℂ Head = k.val := finrank_eigenvectorSpanHead A hA k
-
   have h_ambient : Module.finrank ℂ (EuclideanSpace ℂ n) = Fintype.card n := finrank_euclideanSpace
-
   -- Dimension sum exceeds ambient: k + (n - k + 1) = n + 1 > n
   have h_sum : Module.finrank ℂ Head + Module.finrank ℂ W > Module.finrank ℂ (EuclideanSpace ℂ n) := by
     rw [hHead_dim, hW, h_ambient]
     omega
-
   -- Get nonzero vector in intersection
   obtain ⟨x, hx_ne, hx_Head, hx_W⟩ := exists_nonzero_in_intersection Head W h_sum
-
   -- x ∈ Head means R(x) ≥ λₖ₋₁
   have hx_norm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx_ne
   let y := (1 / ‖x‖ : ℂ) • x
   have hy_unit : ‖y‖ = 1 := by
     simp only [y, norm_smul, one_div, norm_inv, Complex.norm_real, Real.norm_eq_abs,
       abs_of_pos hx_norm_pos, inv_mul_cancel₀ (ne_of_gt hx_norm_pos)]
-
   have hy_Head : y ∈ Head := Submodule.smul_mem Head _ hx_Head
   have hy_W : y ∈ W := Submodule.smul_mem W _ hx_W
-
   have hy_rayleigh := rayleigh_ge_on_eigenvectorSpanHead A hA k hk y hy_unit hy_Head
-
   -- rayleighSup ≥ R(y) ≥ λₖ₋₁
   unfold rayleighSup rayleighQuotient
   apply le_trans hy_rayleigh
@@ -1264,32 +1257,25 @@ theorem exists_unit_in_kernel_and_tail_span (A C : Matrix n n ℂ) (k : ℕ)
     let kFin : Fin (Fintype.card n) := ⟨k, hk⟩
     ∃ x : EuclideanSpace ℂ n, ‖x‖ = 1 ∧ C.mulVec x = 0 ∧ x ∈ eigenvectorSpanTail hAHA kFin := by
   intro hAHA kFin
-
   -- Define the two subspaces (both in EuclideanSpace ℂ n)
   let KerC := LinearMap.ker (Matrix.toEuclideanLin C)
   let TailSpan := eigenvectorSpanTail hAHA kFin
-
   -- Dimension bounds from rank-nullity and tail span definition
   have hKerC_dim : Module.finrank ℂ KerC ≥ Fintype.card n - C.rank :=
     finrank_ker_toEuclideanLin_ge C
-
   have hTail_dim : Module.finrank ℂ TailSpan = Fintype.card n - k :=
     finrank_eigenvectorSpanTail (Aᴴ * A) hAHA kFin
-
   -- Rewrite Fintype.card in terms of finrank for compatibility with exists_nonzero_in_intersection
   have hFinrank : Module.finrank ℂ (EuclideanSpace ℂ n) = Fintype.card n :=
     finrank_euclideanSpace
-
   -- Prove dimension sum exceeds finrank E
   have hSum : Module.finrank ℂ KerC + Module.finrank ℂ TailSpan > Module.finrank ℂ (EuclideanSpace ℂ n) := by
     rw [hFinrank]
     calc Module.finrank ℂ KerC + Module.finrank ℂ TailSpan
       _ ≥ (Fintype.card n - C.rank) + (Fintype.card n - k) := Nat.add_le_add hKerC_dim (le_of_eq hTail_dim.symm)
       _ > Fintype.card n := by omega
-
   -- Get nonzero vector in intersection via Grassmann's formula
   obtain ⟨x, hx_ne, hx_ker, hx_tail⟩ := exists_nonzero_in_intersection KerC TailSpan hSum
-
   -- Normalize to unit vector: y = x / ‖x‖ (scale by real inverse)
   have hx_norm_ne : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx_ne
   have hx_norm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx_ne

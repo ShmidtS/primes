@@ -114,7 +114,7 @@ inductive CTCRound where
 
 variable {S TaskId : Type}
 
-/--  ЦИКЛ certify-then-commit на T раундов: носитель ledger
+/-- ЦИКЛ certify-then-commit на T раундов: носитель ledger
 (`M`/`obl`, ядро), виды раундов, траектория состояний
 (раунд `i` занимает `t i → t (i + 1)`), ω-независимые решения
 о коммите, сертифицированные шаги ledger при коммитах (`step` —
@@ -165,7 +165,7 @@ structure CertifyThenCommitCycle (M : SystemMetrics S TaskId)
 
 /-! ## Ядро бухгалтерии -/
 
-/--  **Бухгалтерия смешанногоledger hold/commit** (чистая бухгалтерия — linarith по `descent`,
+/-- **Бухгалтерия смешанногоledger hold/commit** (чистая бухгалтерия — linarith по `descent`,
 `budget_next`, `riskStep` и равенствам удержания, БЕЗ математики
 компонентов): на любой траектории горизонта N из сертифицированных
 коммитов и холостых удержаний со сцепленными каналами drop/spend в
@@ -228,7 +228,7 @@ theorem ctc_mixed_ledger {M : SystemMetrics S TaskId}
 
 /-! ## Законы координации -/
 
-/--  **Сработавший стоп никогда не коммитит** (закон координации,
+/-- **Сработавший стоп никогда не коммитит** (закон координации,
 чистое следствие полей из `stop_blocks`): когда anytime-останов по
 holdout срабатывает в раунде i, раунд УДЕРЖИВАЕТ — ни ростового блока,
 ни записи в ledger, ни утверждения о спуске. -/
@@ -240,7 +240,7 @@ theorem stop_never_commits {M : SystemMetrics S TaskId}
 
 /-! ## Этап (a): чекер проверяет каждый коммит -/
 
-/--  **Этап (a)**: каждый раунд с КОММИТОМ даёт
+/-- **Этап (a)**: каждый раунд с КОММИТОМ даёт
 проверенную МАШИНОЙ запись шага: если данные показаний `data i`
 раунда i проходят исполняемый чекер (`checkStep`) и заявленный
 спуск совпадает с записью ledger, то закоммиченный спуск
@@ -262,12 +262,12 @@ theorem commit_drop_checked {M : SystemMetrics S TaskId}
 
 variable {T : ℕ}
 
-/--  Поднимает булеву последовательность на `Fin T` до ℕ (ложь за
+/-- Поднимает булеву последовательность на `Fin T` до ℕ (ложь за
 горизонтом). Чистая механика. -/
 def liftCommit (commit : Fin T → Bool) : ℕ → Bool :=
   fun j => if h : j < T then commit ⟨j, h⟩ else false
 
-/--  Поднимает вещественный канал на `Fin T` до ℕ (ноль за горизонтом).
+/-- Поднимает вещественный канал на `Fin T` до ℕ (ноль за горизонтом).
 Чистая механика. -/
 def liftFun (f : Fin T → ℝ) : ℕ → ℝ :=
   fun j => if h : j < T then f ⟨j, h⟩ else 0
@@ -300,7 +300,7 @@ theorem liftFun_sum (f : Fin T → ℝ) :
 
 variable {Ω : Type}
 
-/--  Семейство событий ложного коммита цикла:
+/-- Семейство событий ложного коммита цикла:
 раунд i закоммичен (`commit i = true`), а закоммиченное
 утверждение ложно (`falseCommit i ω` — предикат потребителя,
 в форме посылки). -/
@@ -308,7 +308,7 @@ def ctcFalseCommitSet (commit : Fin T → Bool)
     (falseCommit : Fin T → Ω → Prop) (i : Fin T) : Set Ω :=
   {ω | commit i = true ∧ falseCommit i ω}
 
-/--  **certify_then_commit_sound — сквозная теорема
+/-- **certify_then_commit_sound — сквозная теорема
 цикла**: для любого цикла certify-then-commit из T раундов при
 посылках меры ложного коммита на раунд (форма посылок; маршруты
 снятия ПРОЦИТИРОВАНЫ: `adaptive_anytime_valid` — сшитый мастер

@@ -321,7 +321,6 @@ lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
   let U := Matrix.SVD.constructedU A
   let V := Matrix.SVD.rightUnitary A
   let Sig := diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A)
-
   -- The SVD: A = U * Sig * V*
   have h_svd : A = (U : Matrix n n ℂ) * Sig * star (V : Matrix n n ℂ) := by
     have h_AV := Matrix.SVD.AV_eq_constructedU_mul_sigma A
@@ -331,7 +330,6 @@ lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
       _ = (A * (V : Matrix n n ℂ)) * star (V : Matrix n n ℂ) := by rw [mul_assoc]
       _ = ((U : Matrix n n ℂ) * Sig) * star (V : Matrix n n ℂ) := by rw [h_AV]
       _ = (U : Matrix n n ℂ) * Sig * star (V : Matrix n n ℂ) := by rw [mul_assoc]
-
   -- U* * (A - B) * V = U* * U * Sig * V* * V - U* * B * V = Sig - U* * B * V
   have h_transform : star (U : Matrix n n ℂ) * (A - B) * (V : Matrix n n ℂ) =
                      Sig - star (U : Matrix n n ℂ) * B * (V : Matrix n n ℂ) := by
@@ -356,14 +354,12 @@ lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
         _ = Sig * 1 := by rw [h_V_unitary]
         _ = Sig := by rw [mul_one]
     rw [step1, step2]
-
   -- Use unitary invariance of Frobenius norm
   have h_mem_U : star (U : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
     rw [mem_unitaryGroup_iff']
     simp only [star_star]
     exact mem_unitaryGroup_iff.mp U.2
   let Ustar : unitaryGroup n ℂ := ⟨star (U : Matrix n n ℂ), h_mem_U⟩
-
   calc ‖A - B‖
       = ‖(Ustar : Matrix n n ℂ) * (A - B)‖ := (frobenius_norm_unitary_mul Ustar (A - B)).symm
     _ = ‖(Ustar : Matrix n n ℂ) * (A - B) * (V : Matrix n n ℂ)‖ := (frobenius_norm_mul_unitary _ V).symm

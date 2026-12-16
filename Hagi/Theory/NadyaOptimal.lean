@@ -329,7 +329,7 @@ theorem bypass_reaches_compression_limit (p q : X → ℝ) [Nonempty X]
   classical
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : X, 0 < p x₀ := by
     by_contra hcon
-    push_neg at hcon
+    push Not at hcon
     have hz : ∀ x, p x = 0 := fun x => le_antisymm (hcon x) (hp x)
     have hp0 : p = fun _ => 0 := funext hz
     rw [hp0] at hp1

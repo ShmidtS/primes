@@ -41,7 +41,7 @@ theorem biased_inner_lower (g ĝ : X) (m : ℝ) (hm : ‖ĝ - g‖ ≤ m) :
     have heq : ĝ = g + (ĝ - g) := by
       rw [add_sub_cancel]
     rw [heq, inner_add_right, real_inner_self_eq_norm_sq]
-      <;> simp [sub_add_cancel]
+      ; simp [sub_add_cancel]
   have hbound : |⟪g, ĝ - g⟫_ℝ| ≤ ‖g‖ * m := by
     have := abs_real_inner_le_norm g (ĝ - g)
     calc |⟪g, ĝ - g⟫_ℝ| ≤ ‖g‖ * ‖ĝ - g‖ := this

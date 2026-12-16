@@ -125,7 +125,6 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 `genq` (Qgen), `epsReg` (суммы бюджетов SafeQP по циклам), `alpha`
 (сертифицированная скорость роста), `Qfloor` (явный пол
 пробы). -/
-
 structure CertifiedHAGIInvariant (T : ℕ)
     (risk phi cap budget spend genq epsReg : ℕ → ℝ)
     (alpha Qfloor : ℝ) : Prop where
@@ -167,7 +166,6 @@ structure CertifiedHAGIInvariant (T : ℕ)
 
 * конъюнкт 15: допуск пробы `generalization_safe_step` из R109
   (h_emp_G, ИЗМЕРЕННАЯ телеметрия ε_Q). -/
-
 def CorePremises (S S' : GenState X) (epsQ : ℝ) (w : Fin 5 → ℝ) : Prop :=
   0 ≤ S.toGrowthState.gap
   ∧ S.toGrowthState.effects.growEnergy
@@ -310,7 +308,6 @@ theorem full_cycle_field_eq {S S' : GenState X} {epsG : ℝ}
 Q_target − (Phibar − E_min)/ν — штраф max(0,·) может поглотить
 не более (Phibar − E_min)/ν зазора. Отсюда берётся поле `gen_floor`
 инварианта. -/
-
 theorem hagi_gen_floor (S : GenState X) (lam nu Qtarget Phibar Emin : ℝ)
     (w : Fin 5 → ℝ)
     (hlam : 0 ≤ lam) (hnu : 0 < nu)
@@ -468,7 +465,6 @@ C_{t+1} = C_t + G_t с индикаторной последовательнос
 множителя по циклам C_{t+1} ≥ C_t·(1+α)^{s_t} из R110
 `wallclock_rate_from_cone` выполнен — множитель равен (1+α) на
 успехах (гейт) и нейтрален на неудачах. -/
-
 theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
     (s : ℕ → ℕ)
     (hstep : C (t + 1) = C t + G t) (hG0 : 0 ≤ G t) (hs1 : s t ≤ 1)
@@ -497,7 +493,6 @@ theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
 
 Композиция: `gate_success_multiplier` (этот модуль) питает
 `wallclock_rate_from_cone` (R110). -/
-
 theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : ℝ)
     (s : ℕ → ℕ)
     (hα : 0 < alpha) (_hγ : 0 < gamma')  -- hγ: uniform cone-gate signature; the
@@ -530,7 +525,6 @@ theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : 
 множителя на каждый успех дают мост в логарифмической форме для R95
 `log_growth`/`exp_growth_prob_form` со скоростью a := ln(1+α) и
 НУЛЕВЫМ трением. -/
-
 theorem log_bridge_from_multiplier (C : ℕ → ℝ) (s : ℕ → ℕ) (alpha : ℝ)
     (hα : 0 < alpha) (t : ℕ) (hCpos : 0 < C t)
     (hmul : C t * (1 + alpha) ^ (s t) ≤ C (t + 1)) :
@@ -570,7 +564,6 @@ C_t·exp(ln(1+α)·Sc_t) ≤ C_{t+1} (непрерывная форма гейт
 Это `exp_growth_prob_form` (R95) с a := ln(1+α) и нулевым трением,
 питаемая логарифмическим мостом ниже
 (положительность + алгебра `Real.log_mul`/`Real.exp_log`). -/
-
 theorem MasterHAGI_probability {Om : Type*} [MeasurableSpace Om]
     {mu : MeasureTheory.Measure Om} [MeasureTheory.IsProbabilityMeasure mu]
     (C Sc : ℕ → Om → ℝ) (alpha p0 delta : ℝ)

@@ -112,7 +112,7 @@ theorem mdlJ_argmin_exists (A : Matrix n n ℂ) (lam c : ℝ)
   intro k'
   by_cases hk' : k' ≤ N
   · exact hk0min k' hk'
-  · push_neg at hk'
+  · push Not at hk'
     have herrN : mdlErr A N = 0 :=
       mdlErr_zero_of_ge A (le_of_eq hN.symm)
     have h0 := hk0min N (le_refl N)

@@ -495,7 +495,6 @@ theorem bcrit_corrected_scale_sensitive (G s B c : ℝ) (hG : 0 < G) (hs : 0 < s
     rw [h1] at hz
     have h2 : s = 0 := (div_eq_iff (ne_of_gt hG)).1 hz.symm |> fun h => by linarith [h]
     exact absurd h2 hs.ne'
-
   have hkey : c * (G + s / B) - s / B = G :=
     mul_left_cancel₀ hs.ne' ((div_eq_div_iff hne hG.ne').1 he).symm
   have : (c - 1) * (G + s / B) = 0 := by nlinarith

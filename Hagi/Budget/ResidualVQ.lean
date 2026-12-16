@@ -532,7 +532,6 @@ theorem ternCap_fixed_on_levels (s : ℝ) (hs : 0 < s) (k : Fin 3) :
 
 `ceShift p q d = log(p·e^d + 1 − p) − q·d` — точный сдвиг CE при возмущении
 одного логита на `d` (`p` — исходная вероятность класса, `q` — индикатор метки). -/
-
 noncomputable def ceShift (p q : ℝ) (d : ℝ) : ℝ :=
   Real.log (p * Real.exp d + (1 - p)) - q * d
 

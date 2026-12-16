@@ -157,7 +157,6 @@ theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
 интервале ⟹ ∃ t, e_t ≤ ε_NS, дающее по матрицам число s*)
 остаётся открытым и является
 честной версией этой теоремы. -/
-
 -- The wall-clock model (two-cost structure), not a theorem: the
 -- constrained program behind it is not formalized.
 -- 

@@ -217,8 +217,8 @@ theorem quant_event_coder_b64 (E mNorm B F : S → ℝ) (s s' : S)
     QuantEvent E mNorm B F 1 ((2 : ℝ) ^ (-(53 : ℤ))) s s' := by
   have hov : (0:ℝ) ≤ (2 : ℝ) ^ (-(54 : ℤ)) := zpow_nonneg (by norm_num) _
   have h := quant_event_of_coder_overhead E mNorm B F 1 ((2 : ℝ) ^ (-(54 : ℤ))) (by norm_num) hov s s'
-    (by simpa using hE) hm hF (by convert hB using 1 <;> ring)
-  convert h using 1 <;> ring
+    (by simpa using hE) hm hF (by convert hB using 1 ; ring)
+  convert h using 1 ; ring
 
 end QuantCoder
 

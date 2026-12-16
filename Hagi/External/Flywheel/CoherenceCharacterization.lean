@@ -57,14 +57,11 @@ theorem rank_eq_card_nonzero_singularValues (A : Matrix n n ℂ) :
     A.rank = Fintype.card {i : n // SVD.singularValues A i ≠ 0} := by
   have h_psd := posSemidef_conjTranspose_mul_self A
   have herm := h_psd.isHermitian
-
   -- Step 1: rank(A) = rank(Aᴴ * A)
   have h_rank_eq : A.rank = (Aᴴ * A).rank := (rank_conjTranspose_mul_self A).symm
-
   -- Step 2: rank(Aᴴ * A) = |{i : eigenvalues i ≠ 0}| by Hermitian characterization
   have h_herm_rank : (Aᴴ * A).rank = Fintype.card {i : n // herm.eigenvalues i ≠ 0} :=
     herm.rank_eq_card_non_zero_eigs
-
   -- Step 3: Build bijection between {σᵢ ≠ 0} and {λᵢ ≠ 0}
   have h_card_eq : Fintype.card {i : n // SVD.singularValues A i ≠ 0} =
                    Fintype.card {i : n // herm.eigenvalues i ≠ 0} := by
@@ -75,7 +72,6 @@ theorem rank_eq_card_nonzero_singularValues (A : Matrix n n ℂ) :
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
     }⟩
-
   rw [h_rank_eq, h_herm_rank, h_card_eq]
 
 end RankSingularValues
@@ -139,7 +135,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
     Proved by contrapositive: rank = 0 implies the matrix is zero. -/
 theorem rank_pos_of_ne_zero (A : Matrix n n ℂ) (hA : A ≠ 0) : 0 < A.rank := by
   by_contra h_not_pos
-  push_neg at h_not_pos
+  push Not at h_not_pos
   have h_rank_zero : A.rank = 0 := Nat.eq_zero_of_le_zero h_not_pos
   -- rank = 0 means the linear map A.mulVecLin has trivial range
   rw [Matrix.rank] at h_rank_zero
@@ -974,7 +970,7 @@ theorem effectiveRank_ge_one (E : Matrix n n ℂ) : 1 ≤ effectiveRank E := by
         apply one_div_pos.mpr
         exact Nat.cast_pos.mpr Fintype.card_pos
       · -- σᵢ²/‖E‖_F² > 0 when σᵢ ≠ 0
-        push_neg at hp
+        push Not at hp
         have h_frob_pos : 0 < frobeniusNorm' E := by
           have h_nonneg := frobeniusNorm'_nonneg E
           rcases h_nonneg.lt_or_eq with h_lt | h_eq
@@ -1024,13 +1020,10 @@ theorem effectiveRank_le_rank (E : Matrix n n ℂ) (hE : E ≠ 0) :
     split_ifs with h
     · simp [h]
     · ring
-
   rw [h_entropy_eq]
-
   -- Step 2: The p_i form a probability distribution
   have hp_nonneg : ∀ i, 0 ≤ normalizedSingularValueSq E i := normalizedSingularValueSq_nonneg E
   have hp_sum : ∑ i, normalizedSingularValueSq E i = 1 := normalizedSingularValueSq_sum_eq_one E
-
   -- Step 3: The support of p equals the set of nonzero singular values
   have h_frob_ne : frobeniusNorm' E ≠ 0 := by
     intro h_eq
@@ -1049,7 +1042,6 @@ theorem effectiveRank_le_rank (E : Matrix n n ℂ) (hE : E ≠ 0) :
     have h_entry_zero := (Finset.sum_eq_zero_iff_of_nonneg (s := Finset.univ)
         (fun j' _ => Complex.normSq_nonneg _)).mp (h_row_zero i) j (Finset.mem_univ _)
     exact Complex.normSq_eq_zero.mp h_entry_zero
-
   have h_support_eq : (Finset.univ.filter (fun i => normalizedSingularValueSq E i ≠ 0)) =
                       (Finset.univ.filter (fun i => SVD.singularValues E i ≠ 0)) := by
     ext i
@@ -1070,23 +1062,18 @@ theorem effectiveRank_le_rank (E : Matrix n n ℂ) (hE : E ≠ 0) :
     · intro h
       rw [div_ne_zero_iff]
       exact ⟨pow_ne_zero 2 h, ne_of_gt h_frob_sq_pos⟩
-
   -- Step 4: The support size equals rank
   have h_rank_eq : E.rank = (Finset.univ.filter (fun i => SVD.singularValues E i ≠ 0)).card := by
     rw [rank_eq_card_nonzero_singularValues]
     -- Fintype.card {i // P i} = (Finset.univ.filter P).card is Fintype.card_subtype
     exact Fintype.card_subtype _
-
   -- Step 5: rank > 0 since E ≠ 0
   have h_rank_pos : 0 < E.rank := rank_pos_of_ne_zero E hE
-
   have h_support_pos : 0 < (Finset.univ.filter (fun i => normalizedSingularValueSq E i ≠ 0)).card := by
     rw [h_support_eq, ← h_rank_eq]
     exact h_rank_pos
-
   -- Step 6: Apply entropy bound
   have h_entropy_bound := entropy_le_log_support (normalizedSingularValueSq E) hp_nonneg hp_sum h_support_pos
-
   -- Step 7: exp(H) ≤ exp(log r) = r
   rw [h_support_eq] at h_entropy_bound
   calc Real.exp (∑ i, Real.negMulLog (normalizedSingularValueSq E i))
@@ -1253,7 +1240,7 @@ theorem effectiveRank_eq_rank_of_flat_spectrum (E : Matrix n n ℂ) (hE : E ≠ 
   -- Get a nonzero singular value
   have h_exists_nonzero : ∃ i₀, SVD.singularValues E i₀ ≠ 0 := by
     by_contra h_all_zero
-    push_neg at h_all_zero
+    push Not at h_all_zero
     have h_card_zero : Fintype.card {i : n // SVD.singularValues E i ≠ 0} = 0 := by
       simp only [Fintype.card_eq_zero_iff, isEmpty_subtype, not_not]
       exact h_all_zero
@@ -1877,7 +1864,7 @@ theorem frobenius_spectral_distance_with_gap (A : Matrix n n ℂ)
     have h_norm_eq : frobeniusNorm' (A - SVD.truncatedSVD A 1) ^ 2 =
                      ∑ i : n, (SVD.truncatedSingularValues_tail A 1 i)^2 := by
       -- The two norms are definitionally equal
-      convert h_frob_error using 1 <;> rfl
+      convert h_frob_error using 1 ; rfl
     rw [h_norm_eq]
     -- Step 2: Reindex from n to Fin (Fintype.card n)
     -- truncatedSingularValues_tail A 1 i = if 1 ≤ (e.symm i).val then singularValues₀ A (e.symm i) else 0

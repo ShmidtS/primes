@@ -104,7 +104,7 @@ theorem smoothVal_tendsto_best (hs : s.Nonempty) (v : Fin n → ℝ) :
     have h1 : Tendsto (fun τ : ℝ => τ * Real.log s.card) (𝓝[>] (0:ℝ)) (𝓝 (0 * Real.log s.card)) :=
       hz.mul_const _
     have h2 : Tendsto (fun τ : ℝ => (bestVal hs v : ℝ)) (𝓝[>] (0:ℝ)) (𝓝 (bestVal hs v)) := tendsto_const_nhds
-    convert h2.add h1 using 1 <;> simp
+    convert h2.add h1 using 1 ; simp
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htop hlo hhi
 
 /-- Вероятности Гиббса суммируются в единицу: это распределение на допустимых
@@ -159,7 +159,7 @@ theorem exp_update_deriv : HasDerivAt
     (fun u : ℝ => Real.exp (planDot (Function.update v i u) x / τ))
     (Real.exp (planDot v x / τ) * (x i / τ)) (v i) := by
   have h := (dot_update_deriv i (v i) x v).div_const τ |>.exp
-  convert h using 1 <;> simp
+  convert h using 1 ; simp
 
 
 

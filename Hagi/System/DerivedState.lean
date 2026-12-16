@@ -235,7 +235,6 @@ theorem derived_emp_grow (ds : FixedDataset I d) (η : ℝ)
 канал joint `energyOf (θ − η • ∇)` удовлетворяет посылке гладкости
 с вычисленной константой `smoothL ds` — математика Коши–Буняковского,
 а не измерение. -/
-
 theorem derived_emp_smooth (ds : FixedDataset I d) (η : ℝ)
     (hη : 0 ≤ η) (θ : EuclideanSpace ℝ (Fin d)) :
     (derivedGrowthState ds η θ).effects.jointEnergy

@@ -51,7 +51,7 @@ open Prod.Lex
 
 variable {A S : Type*}
 
-/--  Конечная допустимая задача контроллера на явном семействе
+/-- Конечная допустимая задача контроллера на явном семействе
 кандидатов `A` и пространстве состояний `S`. Все поля — данные
 модельного уровня, объявленные с задачей (цели/единицы), не измерения. -/
 structure ControllerProblem (A S : Type*) where
@@ -79,7 +79,7 @@ instance {p : ControllerProblem A S} [DecidablePred p.safe] (M C : ℕ) :
     DecidablePred (feasPred p M C) :=
   fun _ => inferInstance
 
-/--  Конечное допустимое множество: `Hagi.Growth.safeCandidates` по
+/-- Конечное допустимое множество: `Hagi.Growth.safeCandidates` по
 безопасности и потолкам памяти/операций. -/
 def feasible (p : ControllerProblem A S) (memoryLimit operationLimit : ℕ)
     [DecidablePred p.safe] : Finset A :=
@@ -90,7 +90,7 @@ def feasible (p : ControllerProblem A S) (memoryLimit operationLimit : ℕ)
     a ∈ feasible p M C ↔ p.safe a ∧ p.memory a ≤ M ∧ p.operations a ≤ C := by
   simp [feasible, feasPred, Hagi.Growth.safeCandidates]
 
-/--  Лексикографический счёт: сначала качество, затем МЕНЬШЕ памяти,
+/-- Лексикографический счёт: сначала качество, затем МЕНЬШЕ памяти,
 затем меньше операций. Неотрицательные целые стоимости ресурсов
 берутся с отрицательным знаком, чтобы `≤` в порядке max-lex
 предпочитало более дешёвые действия, без произвольных скалярных весов. -/
@@ -114,7 +114,7 @@ noncomputable def selection (p : ControllerProblem A S) [DecidablePred p.safe] (
     (stay : A) (h_stay : stay ∈ feasible p M C) : A :=
   selectionIn p s (feasible p M C) stay h_stay
 
-/--  Мастер-спецификация выбора: допустимость выбранного действия плюс
+/-- Мастер-спецификация выбора: допустимость выбранного действия плюс
 свойство лексикографического максимума на допустимом множестве. -/
 theorem selection_spec (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
@@ -126,21 +126,21 @@ theorem selection_spec (p : ControllerProblem A S) [DecidablePred p.safe]
     (Finset.exists_max_image (feasible p M C) (score p s) ⟨stay, h_stay⟩)
   exact h
 
-/--  Выбранное действие допустимо (безопасно и в пределах обоих
+/-- Выбранное действие допустимо (безопасно и в пределах обоих
 потолков ресурсов). -/
 theorem selection_admissible (p : ControllerProblem A S) [DecidablePred p.safe] (s : S) (M C : ℕ)
     (stay : A) (h_stay : stay ∈ feasible p M C) :
     selection p s M C stay h_stay ∈ feasible p M C :=
   (selection_spec p s M C stay h_stay).1
 
-/--  Выбранное действие максимизирует lex-счёт на допустимом множестве. -/
+/-- Выбранное действие максимизирует lex-счёт на допустимом множестве. -/
 theorem selection_optimal (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
     (h_stay : stay ∈ feasible p M C) :
     ∀ a ∈ feasible p M C, score p s a ≤ score p s (selection p s M C stay h_stay) :=
   (selection_spec p s M C stay h_stay).2
 
-/--  Сужение допустимых действий до покрывающего по счёту подмножества
+/-- Сужение допустимых действий до покрывающего по счёту подмножества
 сохраняет выбранный счёт: оба выбора достигают одного лексикографического максимума. -/
 theorem selection_score_eq_selectionIn
     (p : ControllerProblem A S) [DecidablePred p.safe]
@@ -167,7 +167,7 @@ theorem selection_score_eq_selectionIn
       (selectionIn p s kept stay h_stay)
       (hsub hkept.1)
 
-/--  Допустимые действия, слабо доминирующие некоторое действие из kept. -/
+/-- Допустимые действия, слабо доминирующие некоторое действие из kept. -/
 noncomputable def scoreDominatingIn
     (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (kept : Finset A) : Finset A :=
@@ -176,7 +176,7 @@ noncomputable def scoreDominatingIn
     exact (feasible p M C).filter
       (fun a => ∃ b ∈ kept, score p s b ≤ score p s a)
 
-/--  Конверт, доминирующий банк, сохраняет точный выбранный счёт
+/-- Конверт, доминирующий банк, сохраняет точный выбранный счёт
 без отдельной гипотезы покрытия. -/
 theorem selection_score_eq_selectionIn_scoreDominatingIn
     (p : ControllerProblem A S) [DecidablePred p.safe]
@@ -207,7 +207,7 @@ theorem selection_score_eq_selectionIn_scoreDominatingIn
     exact selection_optimal p s M C stay (hsub h_stay) stay (hsub h_stay)
   exact ⟨m, hm_new, selection_optimal p s M C stay (hsub h_stay) a ha⟩
 
-/--  При двух допустимых действиях строгое возрастание цели от действия `0`
+/-- При двух допустимых действиях строгое возрастание цели от действия `0`
 к действию `1` заставляет лексикографический выбор взять действие `1`. -/
 theorem selection_eq_one_of_value_lt {S : Type*}
     (p : ControllerProblem (Fin 2) S) [DecidablePred p.safe]
@@ -227,13 +227,13 @@ theorem selection_eq_one_of_value_lt {S : Type*}
     linarith
   · exact Fin.ext h
 
-/--  Реальное состояние-последователь, порождённое выбранным действием. -/
+/-- Реальное состояние-последователь, порождённое выбранным действием. -/
 noncomputable def selectedNext (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
     (h_stay : stay ∈ feasible p M C) : S :=
   p.step (selection p s M C stay h_stay) s
 
-/--  Оптимальность качества внутри допустимого семейства: ни у одного
+/-- Оптимальность качества внутри допустимого семейства: ни у одного
 допустимого действия нет следующего состояния с более высокой целью. -/
 theorem selection_quality_optimal (p : ControllerProblem A S)
     [DecidablePred p.safe] (s : S) (M C : ℕ)
@@ -243,7 +243,7 @@ theorem selection_quality_optimal (p : ControllerProblem A S)
   intro a ha
   exact Prod.Lex.monotone_fst _ _ (selection_optimal p s M C stay h_stay a ha)
 
-/--  Если базовая линия сохраняет состояние неизменным, выбор не хуже
+/-- Если базовая линия сохраняет состояние неизменным, выбор не хуже
 её по качеству. -/
 theorem selection_quality_ge_stay (p : ControllerProblem A S)
     [DecidablePred p.safe] (s : S) (M C : ℕ)
@@ -252,13 +252,13 @@ theorem selection_quality_ge_stay (p : ControllerProblem A S)
   have h := selection_quality_optimal p s M C stay h_stay stay h_stay
   rwa [hid] at h
 
-/--  Потолки ресурсов выполнены для выбранного действия (из допустимости). -/
+/-- Потолки ресурсов выполнены для выбранного действия (из допустимости). -/
 theorem selection_memory_le (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
     (h_stay : stay ∈ feasible p M C) : p.memory (selection p s M C stay h_stay) ≤ M :=
   (mem_feasible.mp (selection_admissible p s M C stay h_stay)).2.1
 
-/--  Потолки ресурсов выполнены для выбранного действия (из допустимости). -/
+/-- Потолки ресурсов выполнены для выбранного действия (из допустимости). -/
 theorem selection_operations_le (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
     (h_stay : stay ∈ feasible p M C) : p.operations (selection p s M C stay h_stay) ≤ C :=
@@ -314,7 +314,7 @@ theorem selection_pareto (p : ControllerProblem A S) [DecidablePred p.safe]
         omega
       exact ⟨hveq, hmeq, hoeq⟩
 
-/--  **Откат к тождеству.** Если базовая линия `stay` — единственное
+/-- **Откат к тождеству.** Если базовая линия `stay` — единственное
 допустимое действие, выбор равен в точности `stay`. -/
 theorem selection_fallback (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
@@ -324,7 +324,7 @@ theorem selection_fallback (p : ControllerProblem A S) [DecidablePred p.safe]
   by_contra hne
   exact honly _ hne (selection_admissible p s M C stay h_stay)
 
-/--  При откате с базовой линией, фиксирующей состояние, исполненный
+/-- При откате с базовой линией, фиксирующей состояние, исполненный
 последователь — в точности текущее состояние: никакой иной эффект не исполняется. -/
 theorem next_fallback (p : ControllerProblem A S) [DecidablePred p.safe]
     (s : S) (M C : ℕ) (stay : A)
@@ -374,7 +374,7 @@ theorem mem_feasible_withEstimatedValue (p : ControllerProblem A S)
     a ∈ feasible (withEstimatedValue p estimate) M C ↔ a ∈ feasible p M C := by
   simp [mem_feasible]
 
-/--  Устойчивый последователь: запуск точного конечного селектора на
+/-- Устойчивый последователь: запуск точного конечного селектора на
 задаче с заменённой оценкой. Его выход — РЕАЛЬНЫЙ последователь
 ИСХОДНОГО `p.step`, исполненный допустимым действием ИСХОДНОЙ задачи
 (см. `robustNext_eq`); ничего в оценивании качества не меняет
@@ -385,7 +385,7 @@ noncomputable def robustNext (p : ControllerProblem A S) [DecidablePred p.safe]
   selectedNext (withEstimatedValue p estimate) s M C stay
     ((mem_feasible_withEstimatedValue p estimate).mpr h_stay)
 
-/--  Устойчивый последователь — реальный последователь `p.step` от
+/-- Устойчивый последователь — реальный последователь `p.step` от
 допустимого действия ИСХОДНОЙ задачи: точная безопасность и потолки
 ресурсов, оценивалась только цель. -/
 theorem robustNext_eq (p : ControllerProblem A S) [DecidablePred p.safe]
@@ -398,7 +398,7 @@ theorem robustNext_eq (p : ControllerProblem A S) [DecidablePred p.safe]
     (mem_feasible_withEstimatedValue p estimate).mp
       (selection_admissible (withEstimatedValue p estimate) s M C stay h'), rfl⟩
 
-/--  **Нижняя оценка приближённого качества.** Если `estimate`
+/-- **Нижняя оценка приближённого качества.** Если `estimate`
 равномерно приближает истинную цель на реальных последователях в
 пределах `eps`, то для КАЖДОГО допустимого действия исходной задачи
 истинное качество устойчивого последователя ниже качества этого
@@ -425,7 +425,7 @@ theorem robust_quality_lower (p : ControllerProblem A S) [DecidablePred p.safe]
   change p.value (p.step a s) - 2 * eps ≤ p.value (p.step sel s)
   linarith
 
-/--  Семейство с полным прокси-счётом сохраняет ограниченную гарантию истинного качества. -/
+/-- Семейство с полным прокси-счётом сохраняет ограниченную гарантию истинного качества. -/
 theorem robust_quality_lower_selectionIn
     (p : ControllerProblem A S) [DecidablePred p.safe]
     (estimate : S → ℝ) (s : S) (M C : ℕ)
@@ -470,7 +470,7 @@ theorem robust_quality_lower_selectionIn
     (selectionIn (withEstimatedValue p estimate) s kept stay h_stay))).1
   linarith only [ha2, hopt, hest, hn1]
 
-/--  Конверт, доминирующий банк, сохраняет ограниченную гарантию истинного
+/-- Конверт, доминирующий банк, сохраняет ограниченную гарантию истинного
 качества без отдельной посылки покрытия. Собственный максимизатор конверта покрывает
 всё допустимое семейство за счёт точного равенства счёта глобального и суженного. -/
 theorem robust_quality_lower_selectionIn_scoreDominatingIn
@@ -518,7 +518,7 @@ theorem robust_quality_lower_selectionIn_scoreDominatingIn
   exact robust_quality_lower_selectionIn p estimate s M C E stay hStayE
     hsubActual hcover eps _heps herr
 
-/--  **Устранение противоречивого зазора.** При той же ограниченной ошибке
+/-- **Устранение противоречивого зазора.** При той же ограниченной ошибке
 РЕАЛЬНОЕ качество ни одного допустимого кандидата не может строго превосходить
 качество устойчивого последователя более чем на `2*eps`. Это прямое устранение
 через `robust_quality_lower`, а не истинная теорема о точном argmax. -/
@@ -533,7 +533,7 @@ theorem robust_quality_gap (p : ControllerProblem A S) [DecidablePred p.safe]
   have h := robust_quality_lower p estimate s M C stay h_stay eps _heps herr a ha
   linarith
 
-/--  **Откат устойчив к порче.** Если базовая линия `stay` — единственное допустимое
+/-- **Откат устойчив к порче.** Если базовая линия `stay` — единственное допустимое
 действие ИСХОДНОЙ задачи и фиксирует состояние, устойчивый последователь равен
 в точности `s` — даже при произвольно испорченных оценках, так как все
 альтернативы недопустимы. Заметьте, это НЕ обещает реального улучшения качества
@@ -557,7 +557,7 @@ section Stage
 
 variable {A : Type*} {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/--  **Модельный адаптер от свежих входов этапа к реальным
+/-- **Модельный адаптер от свежих входов этапа к реальным
 последователям**: последователь каждого действия — существующий
 `Hagi.Model.advance`, применённый к свежему `StageInput` на действие.
 Это отображает измеренные входы цикла в реальную функцию следования
@@ -566,7 +566,7 @@ def stageFamily (inputs : A → Hagi.Model.StageInput X) :
     A → Hagi.System.GrowthState X → Hagi.System.GrowthState X :=
   fun a S => Hagi.Model.advance S (inputs a)
 
-/--  Ledger возможностей адаптера берётся дословно из входа цикла:
+/-- Ledger возможностей адаптера берётся дословно из входа цикла:
 свежие приращения на цикл, а не скопированная запись эффектов. -/
 theorem stageFamily_capability (inputs : A → Hagi.Model.StageInput X) (a : A)
     (S : Hagi.System.GrowthState X) :
@@ -597,14 +597,14 @@ open Hagi.Unified.ParetoExecution
 
 variable {A : Type} {S : Type*} [Fintype A]
 
-/--  Некоторое исходное допустимое действие имеет оценочное качество
+/-- Некоторое исходное допустимое действие имеет оценочное качество
 последователя минимум на `2 * eps` выше оценочного качества последователя stay. -/
 def estimatedUpgrade (p : ControllerProblem A S) [DecidablePred p.safe]
     (estimate : S → ℝ) (eps : ℝ) (s : S) (M C : ℕ) (stay : A) : Prop :=
   ∃ a ∈ feasible p M C,
     estimate (p.step stay s) + 2 * eps ≤ estimate (p.step a s)
 
-/--  Использовать существующий устойчивый последователь ровно когда
+/-- Использовать существующий устойчивый последователь ровно когда
 выполнено `estimatedUpgrade`; иначе вернуть реального последователя stay. -/
 noncomputable def guardedRobustNext (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
@@ -615,7 +615,7 @@ noncomputable def guardedRobustNext (p : ControllerProblem A S)
   else
     p.step stay s
 
-/--  Без оценённого улучшения обёртка исполняет последователя stay. -/
+/-- Без оценённого улучшения обёртка исполняет последователя stay. -/
 theorem guardedRobustNext_of_no_upgrade (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
     (M C : ℕ) (stay : A) (h0 : stay ∈ feasible p M C)
@@ -624,7 +624,7 @@ theorem guardedRobustNext_of_no_upgrade (p : ControllerProblem A S)
   unfold guardedRobustNext
   exact if_neg h
 
-/--  Защищённый последователь — реальный последователь исходного
+/-- Защищённый последователь — реальный последователь исходного
 допустимого действия, взята ли устойчивая ветка или ветка stay. -/
 theorem guardedRobustNext_exists (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)
@@ -641,7 +641,7 @@ theorem guardedRobustNext_exists (p : ControllerProblem A S)
   · exact ⟨stay, h0, guardedRobustNext_of_no_upgrade
       p estimate eps s M C stay h0 hup⟩
 
-/--  Ограниченная поточечная ошибка оценки и защитный порог `2 * eps`
+/-- Ограниченная поточечная ошибка оценки и защитный порог `2 * eps`
 влекут неотставание истинного качества от реального последователя stay. -/
 theorem guardedRobustNext_quality_ge_stay (p : ControllerProblem A S)
     [DecidablePred p.safe] (estimate : S → ℝ) (eps : ℝ) (s : S)

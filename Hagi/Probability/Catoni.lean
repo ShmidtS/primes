@@ -111,7 +111,7 @@ theorem var_gradnorm_sq_le {Ω : Type*} [Fintype Ω] (p : Ω → ℝ)
   have h1 := var_le_second_moment p hp hpsum (fun ω => gnorm ω ^ 2)
   unfold E at h1 ⊢
   calc ∑ ω, p ω * (gnorm ω ^ 2 - ∑ ω', p ω' * gnorm ω' ^ 2) ^ 2
-      ≤ ∑ ω, p ω * gnorm ω ^ 4 := by convert h1 using 1 <;> simp [pow_succ] <;> ring
+      ≤ ∑ ω, p ω * gnorm ω ^ 4 := by convert h1 using 1 ; simp [pow_succ] ; ring
     _ ≤ ∑ ω, p ω * (G ^ 2 * gnorm ω ^ 2) := by
         refine Finset.sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left ?_ (hp ω)
         have hg : 0 ≤ gnorm ω := hnn ω

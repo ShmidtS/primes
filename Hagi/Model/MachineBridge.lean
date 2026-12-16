@@ -258,7 +258,6 @@ theorem machine_actual_descent_n
   have hgradn : ‖jointStepE a w eta - a‖ = (1 - eta) * ‖w - a‖ := by
     have h1 : (0: ℝ) ≤ 1 - eta := by linarith
     rw [hvec, norm_smul, Real.norm_eq_abs, abs_of_nonneg h1]
-
   rw [henergy]
   have hchain : energyE a (compressQE Delta (jointStepE a w eta))
       ≤ energyE a w - (eta * (2 - eta) * energyE a w

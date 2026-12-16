@@ -531,7 +531,6 @@ theorem block_step_commit_of_range_bound (L : B → K → ℝ) (b b' : B) (t : K
 сертификат по bound'у `r = 1/2` недоступен, если посылка о range ложна:
 шаг с range(Δz) = 1 > 1/2 РАСТЁТ по objective (log 2 → log (1 + e)),
 и потому контракт `CertifiedFiniteStep` не выполнен ни при каком drop. -/
-
 theorem block_range_bound_violated_not_certified :
     ∃ (L : Bool → Bool → ℝ),
       (¬ ∀ u v, (L true u - L false u) - (L true v - L false v) ≤ 1 / 2)
@@ -811,7 +810,7 @@ theorem useful_step_of_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     (hc : 0 < c) (hdesc : fderiv ℝ f b d = -c) :
     ∃ η : ℝ, 0 < η ∧ f (b + η • d) < f b := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hdesc' : fderiv ℝ f b d = -c := hdesc
   have hf := hdiff.hasFDerivAt
   rw [hf.fderiv] at hdesc'
@@ -860,7 +859,6 @@ theorem useful_step_of_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace �
 `g = chainGrad J (softmax (L b)) (onehot t) ≠ 0`, Adam-first ⇒
 `∃ η > 0, CE_t (L (b + η • d)) < CE_t (L b)` (строгое убывание;
 certified-величина drop НЕ выводится — honest). -/
-
 theorem useful_of_adam_first_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {K P : Type} [Fintype K] [Nonempty K] [DecidableEq K] [Fintype P] [Nonempty P]
     (L : E → K → ℝ) (L' : E →L[ℝ] (K → ℝ)) (b d' : E) (J : K → P → ℝ) (t : K)
@@ -888,7 +886,6 @@ theorem useful_of_adam_first_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSp
 /-- **Инстанс relu-блока**: `reluL w b wo v = Σ_i relu (w i + b i)·wo i v`
 — logits FNN-блока `relu(a@W1 + b1)@Wo` как функция bias `b` при
 фиксированных `w` (pre-activation `a@W1`) и `wo` (строка `Wo`). -/
-
 noncomputable def reluL {ι K : Type} [Fintype ι] (w b : ι → ℝ) (wo : ι → K → ℝ) : K → ℝ :=
   fun v => ∑ i, Hagi.Theory.BlockLipschitz.relu (w i + b i) * wo i v
 
@@ -977,7 +974,6 @@ theorem hasFDerivAt_reluL {ι K : Type} [Fintype ι] [Fintype K] (w b : ι → �
 `d` ⇒ `∃ η > 0, CE_t (reluL w (b + η • d) wo) < CE_t (reluL w b wo)`.
 Доказывает нелинейного носителя на уровне
 СТРОГОГО УБЫВАНИЯ (certified-величина drop — не выводится). -/
-
 theorem useful_of_adam_first_relu {ι K : Type} [Fintype ι] [Nonempty ι] [Fintype K]
     [Nonempty K] [DecidableEq K] (w b : ι → ℝ) (wo : ι → K → ℝ) (t : K)
     (g d : ι → ℝ) {eps : ℝ} (heps : 0 < eps)

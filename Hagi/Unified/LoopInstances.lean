@@ -33,7 +33,7 @@ noncomputable def quadCert (a x : k → ℝ) (hx : quadGrad a x ≠ 0) :
     unfold Hagi.Unified.DescentCore.nrm2 at h
     have hsum : (0:ℝ) < ∑ i, (quadGrad a x i)^2 := by
       by_contra h0
-      push_neg at h0
+      push Not at h0
       apply hx
       funext i
       have hle : (quadGrad a x i)^2 ≤ ∑ j, (quadGrad a x j)^2 :=

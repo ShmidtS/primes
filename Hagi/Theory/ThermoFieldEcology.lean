@@ -119,7 +119,6 @@ theorem readout_inner_eq_gram {n N : ℕ} (y : ℕ → Fin n) (p : ℕ → Fin n
     ∑ c, readout y p T a i c * readout y p T a j c =
       ∑ t ∈ Finset.range T, ∑ s ∈ Finset.range T, a i t * a j s *
         ∑ c, trunkResidual y p t c * trunkResidual y p s c := by
-
   -- canonical form on both sides: Σ_c Σ_t Σ_s (a i t r_t c) (a j s r_s c)
   have L : ∑ c, readout y p T a i c * readout y p T a j c =
       ∑ c, ∑ t ∈ Finset.range T, ∑ s ∈ Finset.range T,

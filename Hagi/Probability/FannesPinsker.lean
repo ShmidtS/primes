@@ -757,7 +757,7 @@ theorem tv_le_pos_part_kl {V : Type*} [Fintype V] [DecidableEq V]
       intro v hv
       have hle : p v ≤ q v := by
         by_contra hc
-        push_neg at hc
+        push Not at hc
         rw [Finset.mem_compl] at hv
         exact hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hc⟩)
       exact abs_of_nonpos (by linarith)
@@ -816,7 +816,7 @@ theorem bhattacharyya_cauchy {V : Type*} [Fintype V]
   norm_num at hsq
   by_contra hc
   have hgt : (1:ℝ) < ∑ v : V, Real.sqrt (p v) * Real.sqrt (q v) := by
-    push_neg at hc
+    push Not at hc
     exact hc
   have h2 : (1:ℝ) < (∑ v : V, Real.sqrt (p v)
       * Real.sqrt (q v)) ^ 2 := by
@@ -972,7 +972,7 @@ theorem pinsker_sqrt_kl {V : Type*} [Fintype V]
     linarith
   have h4 : (1 - BC) * (1 + BC) ≤ 2 * (1 - BC) := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     nlinarith [hBC1, sub_nonneg.mpr hBC1]
   have hM : 2 * (KL / 2) = KL := by field_simp
   have i1 : 2 * (1 - BC) ≤ KL := by linarith [hR, hM]
@@ -1027,7 +1027,7 @@ theorem tv_dual_abs {V : Type*} [Fintype V] [DecidableEq V]
       intro v hv
       have hle : p v ≤ q v := by
         by_contra hc
-        push_neg at hc
+        push Not at hc
         rw [Finset.mem_compl] at hv
         exact hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hc⟩)
       exact abs_of_nonpos (by linarith)
@@ -1061,7 +1061,7 @@ theorem tv_dual_abs {V : Type*} [Fintype V] [DecidableEq V]
       intro v hv
       have hle : p v ≤ q v := by
         by_contra hc
-        push_neg at hc
+        push Not at hc
         rw [Finset.mem_compl] at hv
         exact hv (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hc⟩)
       exact le_trans (mul_le_mul_of_nonneg_right
@@ -1515,7 +1515,7 @@ theorem pinsker4_fin (q p f : V → ℝ)
       field_simp
       ring
     rw [Finset.sum_congr rfl (fun v _ => hterm v)]
-    try rw [← Finset.mul_sum]
+    rw [← Finset.mul_sum]
   -- final KL-part: KL ≥ -2 ln A ≥ 2(1 - A)
   have hkl : 2 * (1 - A) ≤ klDef q p := by
     have hlog : Real.log A ≤ A - 1 := Real.log_le_sub_one_of_pos hApos

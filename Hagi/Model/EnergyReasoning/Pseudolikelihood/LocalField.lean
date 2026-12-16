@@ -561,7 +561,7 @@ theorem latent_fixed_nonneg (N : ι → Finset ι) (m : ℝ) (G : ι)
     (zstar : ι → ℝ) (hz : latentUpdate N m G zstar = zstar) :
     ∀ i, 0 ≤ zstar i := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨i₀, hi₀⟩ := hcon
   obtain ⟨i, -, hile⟩ := Finset.exists_min_image Finset.univ zstar ⟨i₀, by simp⟩
   have hmin : ∀ j, zstar i ≤ zstar j := fun j => hile j (Finset.mem_univ j)
@@ -681,7 +681,7 @@ theorem latent_fixed_upper_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
   have hm0 : 0 < m := by
     have : (0:ℝ) ≤ (Δ : ℝ) := Nat.cast_nonneg _; linarith
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨i₀, hi₀⟩ := hcon
   obtain ⟨i, -, hile⟩ := Finset.exists_max_image Finset.univ zstar ⟨i₀, by simp⟩
   have hmax : ∀ j, zstar j ≤ zstar i := fun j => hile j (Finset.mem_univ j)

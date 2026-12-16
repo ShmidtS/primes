@@ -68,7 +68,6 @@ theorem ratio_lt_one (n k w nh nkv : ℕ) (hn : 0 < n) (hk : k < n) (hw : 2 * w 
   have h12 : (k:ℝ) / n * ((2 * w + 1:ℝ) / n) < 1 := by
     have : (k:ℝ) / n * ((2 * w + 1:ℝ) / n) < 1 * ((2 * w + 1:ℝ) / n) := mul_lt_mul_of_pos_right h1 hp2
     nlinarith [this]
-
   by_cases hz : (nkv:ℝ) / nh = 0
   · simp [hz]
   · have hp3' : 0 < (nkv:ℝ) / nh := lt_of_le_of_ne hp3 (Ne.symm hz)

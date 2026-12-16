@@ -256,7 +256,7 @@ theorem orthogonal_idempotent_is_perm (R : Matrix n n ℝ) (hR : R * Rᵀ = 1)
         _ = 1 := hdiag i
     have hex : ∃ j, R i j = 1 := by
       by_contra hnone
-      push_neg at hnone
+      push Not at hnone
       have h0 : ∑ j, (if R i j = 1 then (1:ℝ) else 0) = 0 :=
         Finset.sum_eq_zero (fun j _ => by simp [hnone j])
       rw [hsum] at h0

@@ -189,7 +189,7 @@ theorem ef21_sstar_ge_min (k : ℕ) (a : ℕ → ℝ) (hk : 0 < k) :
       dsimp [sStar]; field_simp [ne_of_gt (show (0:ℝ) < k by exact_mod_cast hk)]
     rw [h2]; ring
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hpos : 0 < ∑ j ∈ Finset.range k, (a j - sStar) :=
     Finset.sum_pos (fun j hj => by linarith [hcon j hj]) ⟨(0 : ℕ), Finset.mem_range.mpr hk⟩
   have hneg : ∑ j ∈ Finset.range k, (a j - sStar) = -∑ j ∈ Finset.range k, (sStar - a j) := by

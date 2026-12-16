@@ -143,7 +143,7 @@ theorem prodPq_union_le {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   refine Finset.sum_le_sum fun ω _ => ?_
   have hdens : 0 ≤ prodDens p ω := prodDens_nonneg hp ω
   rcases em (q ω) with h | h <;> rcases em (r ω) with h' | h' <;>
-    simp [h, h'] <;> nlinarith [hdens]
+    simp [h, h'] ; nlinarith [hdens]
 
 /-! ## Независимость в mgf-форме -/
 
@@ -177,7 +177,7 @@ theorem markov_ge {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
     have hpoint : (fun ω => prodDens p ω * (if q ω then c else 0))
         = fun ω => c * (prodDens p ω * (if q ω then (1:ℝ) else 0)) := by
       funext ω
-      by_cases h : q ω <;> simp [h] <;> ring
+      by_cases h : q ω <;> simp [h] ; ring
     rw [hpoint, Finset.mul_sum]
   have hmid : prodE p (fun ω => if q ω then c else 0)
       ≤ prodE p (fun ω => if q ω then f ω else 0) := by
@@ -348,7 +348,7 @@ theorem hoeffding_tail {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   have hexpon : - (4 * t / (n : ℝ)) * t + (n : ℝ) * (4 * t / (n : ℝ)) ^ 2 / 8
       = - 2 * t ^ 2 / (n : ℝ) := by
     field_simp
-    try ring
+    ring
   rw [hexpon] at h
   exact h
 
@@ -403,7 +403,6 @@ theorem hoeffding_mean_tail_low {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProb
       have hone : ∑ i : Fin n, (1:ℝ) = (n : ℝ) := by simp
       rw [hone]
     rw [hA, hB]
-
     ring
   have hmono : prodPq p (fun ω => centeredSum p X ω ≤ - (n : ℝ) * eps)
       ≤ prodPq p (fun ω => (n : ℝ) * eps
@@ -444,7 +443,7 @@ theorem cert_upper {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   have hmono : prodPq p (fun ω => ¬((n : ℝ) * eps ≤ centeredSum p X ω))
       ≤ prodPq p (fun ω => centeredSum p X ω ≤ (n : ℝ) * eps) :=
     prodPq_mono p hp _ _ (fun ω h => by
-      push_neg at h
+      push Not at h
       exact le_of_lt h)
   rw [hcompl] at hmono
   linarith
@@ -463,7 +462,7 @@ theorem cert_lower {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
   have hmono : prodPq p (fun ω => ¬(centeredSum p X ω ≤ - (n : ℝ) * eps))
       ≤ prodPq p (fun ω => - (n : ℝ) * eps ≤ centeredSum p X ω) :=
     prodPq_mono p hp _ _ (fun ω h => by
-      push_neg at h
+      push Not at h
       exact le_of_lt h)
   rw [hcompl] at hmono
   linarith
@@ -516,7 +515,7 @@ theorem certified_premise {n : ℕ} (p : Fin n → V → ℝ) (hp : IsProbSys p)
     prodPq_mono p hp _ _ (by
       rintro ω ⟨hM, hAB⟩
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       obtain ⟨hn1, hn2⟩ := hcon
       have h1' : μA - ∑ i, X i (ω i) ≤ (n : ℝ) * eps :=
         not_lt.mp hn1
@@ -769,7 +768,6 @@ theorem union_bound_finite {V : Type*} [Fintype V]
         by_cases hSt : S t v
         · simp [hSt]
         · simp [hSt])]
-
   -- final assembly
   rw [hLHS, hRHS, hswap]
   exact le_trans (Finset.sum_le_sum (fun v _ => hstep v))

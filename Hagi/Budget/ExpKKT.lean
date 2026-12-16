@@ -101,8 +101,8 @@ theorem hasDerivAt_expUtility (c κ a : ℝ) (hκ : κ ≠ 0) :
   have h2 : HasDerivAt (fun x : ℝ => Real.exp (-κ * x)) (Real.exp (-κ * a) * -κ) a := by
     simpa only [Function.comp_def] using (Real.hasDerivAt_exp (-κ * a)).comp a h1
   have h : HasDerivAt (fun x : ℝ => 1 - Real.exp (-κ * x)) (κ * Real.exp (-κ * a)) a := by
-    convert (hasDerivAt_const (1:ℝ) (x := a)).sub h2 using 1 <;> simp [Function.comp_def] <;> ring
-  convert h.const_mul (c / κ) using 1 <;> field_simp
+    convert (hasDerivAt_const (1:ℝ) (x := a)).sub h2 using 1 ; simp [Function.comp_def] ; ring
+  convert h.const_mul (c / κ) using 1 ; field_simp
 /-- **Экспоненциальная полезность с интерференцией: KKT = waterfilling со сдвигом.**
 Во внутреннем оптимуме истины для всех `j ≠ k`:
 `(c_j e^{−κ_j x_j} − S_j) / w_j = (c_k e^{−κ_k x_k} − S_k) / w_k` — условие

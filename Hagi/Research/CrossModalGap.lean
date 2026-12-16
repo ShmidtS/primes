@@ -25,7 +25,6 @@ variable {X : Type} [Fintype X] [DecidableEq X] [Nonempty X]
 variable {Y : Type} [Fintype Y] [DecidableEq Y] [Nonempty Y]
 
 /-- Маргинал совместного распределения по первой компоненте. -/
-
 def margX (p : X × Y → ℝ) : X → ℝ := fun x => ∑ y, p (x, y)
 
 /-- Маргинал по второй компоненте. -/

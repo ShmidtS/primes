@@ -43,7 +43,6 @@ noncomputable def cosS (u v : k → ℝ) : ℝ :=
 noncomputable def bl (u v : k → ℝ) : ℝ := 1 - cosS u v
 
 /-- CS-контракт: |cos| ≤ 1. -/
-
 def CSCarrier (u v : k → ℝ) : Prop := |cosS u v| ≤ 1
 
 /-- bl ∈ [0, 2] при CS. -/

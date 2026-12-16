@@ -377,7 +377,7 @@ theorem wd_boundedness (theta : ℕ → W) (U : ℕ → W)
     (eta * C) (fun t => ‖theta t‖) T hrho hrho1 hrec
   have hlam : 0 < lam := by
     by_contra h
-    push_neg at h
+    push Not at h
     nlinarith [heta, h]
   have hne : (1 - eta * lam) ≠ 1 := by
     intro h

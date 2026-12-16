@@ -65,7 +65,7 @@ theorem audit_violation_witness (tol : AuditTolerance)
       ∨ |after.pPlus - before.pPlus| > tol.tolP
       ∨ |after.partRatio - before.partRatio| > tol.tolPR := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨h1, h2, h3⟩ := hcon
   exact h ⟨h1, h2, h3⟩
 

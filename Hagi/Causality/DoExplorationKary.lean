@@ -158,7 +158,7 @@ theorem add_ne_zero_of_disjoint {k : ℕ} (u w : Fin k → ZMod 2) (hu : u ≠ 0
     (hdisj : ∀ l, u l = 0 ∨ w l = 0) : u + w ≠ 0 := by
   obtain ⟨l, hl⟩ : ∃ l, u l ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     exact hu (funext h)
   intro h
   have hz : u l + w l = 0 := by

@@ -166,7 +166,7 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
           exact hi
         · -- Contradiction: if i.val ≥ min(#m, #n), then eigenvalues₀ i = 0
           exfalso
-          push_neg at h_lt
+          push Not at h_lt
           -- Since card_nonzero_eigenvalues₀ ≤ rank(A) ≤ min(#m, #n) ≤ i.val,
           -- and eigenvalues₀ is antitone with nonzero entries only for indices < card_nonzero,
           -- we must have eigenvalues₀ i = 0
@@ -196,7 +196,7 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
         -- This requires showing i.val < min(#m, #n)
         have h_lt : i.val < min (Fintype.card m) (Fintype.card n) := by
           by_contra h_not_lt
-          push_neg at h_not_lt
+          push Not at h_not_lt
           have h_card_le : Fintype.card {j : Fin (Fintype.card n) // hermAHA.eigenvalues₀ j ≠ 0} ≤
                            min (Fintype.card m) (Fintype.card n) := by
             calc Fintype.card {j : Fin (Fintype.card n) // hermAHA.eigenvalues₀ j ≠ 0}

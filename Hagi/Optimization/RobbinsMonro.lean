@@ -100,7 +100,7 @@ theorem robbins_monro_decay (x η : ℕ → ℝ)
     have h2 : (0:ℝ) ≤ ∏ k ∈ Finset.range s, (1 - η k) :=
       Finset.prod_nonneg (fun k _ => by have := hη k; linarith)
     have : x 0 ≤ 0 := by
-      by_contra hc; push_neg at hc; linarith
+      by_contra hc; push Not at hc; linarith
     nlinarith [h1, h2, this]
 
 /-- РОББИНС-МОНРО ПО МОДУЛЮ: закон |y_{k+1}| ≤ (1−η_k)|y_k|
@@ -143,7 +143,7 @@ theorem robbins_monro_bias (x η : ℕ → ℝ) (D : ℝ)
     linarith [h1]
   · -- y₀ ≤ 0: индукция даёт y_s ≤ 0 ≤ ε
     have hy0le : y 0 ≤ 0 := by
-      by_contra hc; push_neg at hc; exact hy0 hc
+      by_contra hc; push Not at hc; exact hy0 hc
     have hprod : ∀ n : ℕ, y n ≤ 0 := by
       intro n
       induction n with

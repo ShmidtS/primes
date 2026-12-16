@@ -240,7 +240,6 @@ theorem commit_sound {S : Type*} {objective : S → ℝ}
   -- (`ConcVilleChannel`) instead of the raw monitor form.
   have hmain := Hagi.Contracts.VilleMonitor.concVilleAnytime
     (C := ⟨cert.mon.α, cert.mon.α_pos, 𝒢, L, hL, hLnn, hL0⟩) n
-
   refine le_trans ?_ hmain
   refine measureReal_mono ?_ (by finiteness)
   rintro ω ⟨hcom, hbad⟩

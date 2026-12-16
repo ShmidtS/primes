@@ -1105,7 +1105,7 @@ theorem rank_select_exists (σ : ℕ → ℝ) (ε : ℝ) (R rmax : ℕ)
   have hrmax : r ≤ rmax := (Finset.mem_Icc.mp (Finset.mem_filter.mp hrS).1).2
   refine ⟨r, hrmax, hrle, fun r' hr' => ?_⟩
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hr'S : r' ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.zero_le _, le_trans (le_of_lt hr') hrmax⟩, hcon⟩
   have := S.min'_le r' hr'S
   linarith

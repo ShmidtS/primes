@@ -1329,7 +1329,7 @@ theorem one_sub_pow_le (D : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     have hnn : (0:ℝ) ≤ (1 - p) ^ D := pow_nonneg (by linarith) D
     have hstep : (1 - p) ^ (D + 1) * (1 + ((D:ℝ) + 1) * p) =
         (1 - p) ^ D * (1 + (D:ℝ) * p) - (1 - p) ^ D * (p ^ 2 * ((D:ℝ) + 1)) := by
-      rw [pow_succ]; push_cast; ring
+      rw [pow_succ]; ring
     rw [Nat.cast_add, Nat.cast_one] at *
     rw [hstep]
     have hneg : (0:ℝ) ≤ (1 - p) ^ D * (p ^ 2 * ((D:ℝ) + 1)) :=

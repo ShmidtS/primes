@@ -170,7 +170,7 @@ theorem regCov_quad_pos (X : Matrix (Fin d) (Fin T) ℝ) (lam : ℝ)
     have hterm : ∀ j : Fin d, (0:ℝ) ≤ v j ^ 2 := fun j => sq_nonneg _
     obtain ⟨j, hj⟩ : ∃ j : Fin d, v j ≠ 0 := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       exact hv (funext hcon)
     exact Finset.sum_pos' (fun i _ => sq_nonneg _)
       ⟨j, Finset.mem_univ j, by positivity⟩
@@ -282,7 +282,7 @@ theorem sherman_morrison (A B : Matrix n n ℝ) (c : Matrix n (Fin 1) ℝ) (r : 
     (A + c * r)⁻¹ = B - (1 + rankOneQ B c r)⁻¹ • (B * c * r * B) := by
   have hQ : c * (r * B * c) * r = rankOneQ B c r • (c * r) := by
     have h2 : Matrix.of (fun (_ _ : Fin 1) => rankOneQ B c r) = r * B * c := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [rankOneQ]
+      ext i j; fin_cases i ; fin_cases j ; simp [rankOneQ]
     rw [← h2]; exact col_scalar_row c r _
   have hkQ : c * r * B * (c * r) = rankOneQ B c r • (c * r) := by
     simp only [Matrix.mul_assoc] at hQ ⊢

@@ -308,7 +308,7 @@ theorem lattice_quality_per_bit (δ : ℝ) (hδ : 0 < δ) (K : ℕ)
       | succ m ih => rw [pow_succ]; nlinarith
     nlinarith [h2]
   have hcast : ‖resid K‖ ^ 2 * (2 ^ (K - 1)) ^ 2
-      = ‖resid K‖ ^ 2 * ((2 : ℝ) ^ (K - 1)) ^ 2 := by push_cast; ring
+      = ‖resid K‖ ^ 2 * ((2 : ℝ) ^ (K - 1)) ^ 2 := by ring
   -- цель: X ≤ A; hstep2: X ≤ (n/4)δ² ; nδ²/4 = (n/4)δ²
   linarith [hstep2]
 

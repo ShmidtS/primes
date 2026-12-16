@@ -1086,7 +1086,7 @@ theorem dustAlignment (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ) (b : Fin d → 
     -- -- ||e|| ≤ δ ||g||
     have hNrmE : E p ≤ δ * Nrm (quadfGrad d A b x) := by
       have hnot : ¬(δ * Nrm (quadfGrad d A b x) ≤ |E p|) := hp.2
-      push_neg at hnot
+      push Not at hnot
       exact le_of_lt (lt_of_le_of_lt (le_abs_self _) hnot)
     -- -- пол сонаправленности на хорошем множестве
     have halign := alignLower (quadfGrad d A b x)
@@ -1231,7 +1231,7 @@ theorem dustAlignmentK (d : ℕ) (A : Matrix (Fin d) (Fin d) ℝ)
     refine ⟨Finset.mem_univ τ, ?_⟩
     have hNrmE : E τ ≤ δ * Nrm (quadfGrad d A b x) := by
       have hnot : ¬(δ * Nrm (quadfGrad d A b x) ≤ |E τ|) := hτ.2
-      push_neg at hnot
+      push Not at hnot
       exact le_of_lt (lt_of_le_of_lt (le_abs_self _) hnot)
     have halign := alignLower (quadfGrad d A b x)
       (fun i : Fin d =>

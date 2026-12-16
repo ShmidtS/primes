@@ -164,7 +164,7 @@ theorem newOut_grad_eq (ι o : Type) [Fintype ι] [DecidableEq o] {d0 k : ℕ}
       (c * φ (∑ i, Win j i * x i)) 0 := by
     simpa only [smul_apply, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul,
       Function.comp_def, one_mul] using hc
-  convert step1 using 1 <;> ext t <;> rw [hout t]
+  convert step1 using 1 ; ext t ; rw [hout t]
 
 /-- **Мёртвый нейрон.** Если активация нового нейрона на примере `x` нулевая, градиент
 по его выходному столбцу нулевой — при любой потере. -/

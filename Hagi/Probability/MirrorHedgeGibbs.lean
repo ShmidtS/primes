@@ -171,7 +171,7 @@ theorem thermostat_threshold {V : Type*} [Fintype V] [DecidableEq V]
   -- log(c/eps) > 0 since T > 0 and T <= delta/log(c/eps) implies log(c/eps) > 0
   have hlogpos : (0:ℝ) < Real.log (c / eps) := by
     by_contra hlog
-    push_neg at hlog
+    push Not at hlog
     rcases lt_or_eq_of_le hlog with hlogneg | hlog0
     · have h1 : δ / Real.log (c / eps) < 0 :=
         div_neg_of_pos_of_neg hδ hlogneg
@@ -337,7 +337,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
     have hlogpos : (0:ℝ) < Real.log (Δ ^ 2
         * (((Finset.univ.erase vstar).card : ℕ) : ℝ) / eps) := by
       by_contra hlog
-      push_neg at hlog
+      push Not at hlog
       have hexp : Real.exp (Real.log (Δ ^ 2
           * (((Finset.univ.erase vstar).card : ℕ) : ℝ) / eps)) ≤ 1 :=
         Real.exp_le_one_iff.mpr hlog

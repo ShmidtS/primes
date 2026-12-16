@@ -71,7 +71,6 @@ theorem sphericalAngle_even_geo (j : ℕ) :
         = (2*π/((8+2*m:ℕ):ℝ)) * sphericalAngle (8+2*m) := by
       have h6 : 8 + 2*(m+1) = (8+2*m) + 2 := by omega
       rw [h6, sphericalAngle_add_two (by omega)]
-
     rw [hstep]
     have hΩpos : (0:ℝ) ≤ sphericalAngle (8+2*m) := by
       unfold sphericalAngle

@@ -147,7 +147,7 @@ theorem widen_payback_iff (lamB δB η gmin ρ : ℝ) (k : ℕ)
   · intro h
     have h1 : 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) ≤ Real.sqrt ρ := by
       rw [div_le_iff₀ hA]
-      convert h using 1 <;> ring
+      convert h using 1 ; ring
     have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
     calc (2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2)) ^ 2 ≤ Real.sqrt ρ ^ 2 := pow_le_pow_left₀ h1' h1 2
       _ = ρ := Real.sq_sqrt hρ
@@ -156,7 +156,7 @@ theorem widen_payback_iff (lamB δB η gmin ρ : ℝ) (k : ℕ)
       have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
       exact (Real.le_sqrt h1' hρ).mpr h
     rw [div_le_iff₀ hA] at h1
-    convert h1 using 1 <;> ring
+    convert h1 using 1 ; ring
 
 /-- **Следствие при `ρ ≤ 1` (ρ_free — доля): окупаемость требует `δB ≤ k·η·gmin²/(2·λ_B)`.**
 Числовые примеры (k, η, gmin из кода) — в TO-CODE 14u: widen'ы с `δB = dparams/P` порядка
@@ -193,7 +193,7 @@ theorem widen_payback_selfconsistent (lamB δB η gmin : ℝ) (k : ℕ)
     have h1' : 0 ≤ 2 * lamB * δB / ((k : ℝ) * η * gmin ^ 2) := by positivity
     exact (Real.le_sqrt h1' (div_pos hδB hlamB).le).mpr hρ'
   rw [div_le_iff₀ hA] at h1
-  convert h1 using 1 <;> ring
+  convert h1 using 1 ; ring
 
 /-- **ИСПРАВЛЕНИЕ `widen_payback_iff` (нормировка шага).** `widen_payback_iff` смешивал
 `√ρ` (из верхней границы нормы `‖Pg‖ ≤ √ρ‖g‖`) с `gmin²` как если бы это была нижняя граница

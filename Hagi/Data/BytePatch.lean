@@ -70,7 +70,6 @@ theorem patch_attn_saving (N p : ℕ) (hp : 2 ≤ p) (hN : 2 * p ≤ N) :
     have hc2 : ((N * p : ℕ) : ℝ) = (N:ℝ) * p := by push_cast; ring
     rw [hc1, hc2] at hrc
     exact (div_le_div_iff₀ hRp (by norm_num : (0:ℝ) < 2)).mpr hrc
-
   have hpc : (patchCount N p : ℝ) < (N:ℝ) / p + 1 := patch_real_bound N p
   have h4 : (4:ℝ) ≤ N := by
     have : (4:ℕ) ≤ N := by omega

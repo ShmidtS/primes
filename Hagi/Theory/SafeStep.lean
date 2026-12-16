@@ -104,7 +104,6 @@ variable {Ω : Type} [Fintype Ω]
 `P[r ≤ g] ≤ exp(−r²/(4σ))`.  Это экземпляр с одним измерением
 `freedman_variance_radius`: `V := const σ`,
 `λ := r/(2σ)` с `λ·c ≤ 1` из посылки режима. -/
-
 theorem noise_tail_le (law : PMF Ω) (g : Ω → ℝ) (c σ r : ℝ)
     (hσ : 0 < σ) (hr : 0 < r) (hrc : c * r ≤ 2 * σ)
     (hbounded : ∀ ω ∈ law.support, |g ω| ≤ c)
@@ -128,7 +127,6 @@ variable {Θ : Type}
 `curvEst`/`curvUnc` несут оценку кривизны с её явным
 связывающим параметром неопределённости; `noiseBound`/`noiseVar`/`radius` — модель шума,
 из которой считывается радиус Фридмана. -/
-
 structure StochasticProposal (Θ : Type) (Ω : Type) [Fintype Ω] where
   /-- Детерминированный носитель: loss, обновление с параметризацией η,
    истинная сонаправленность, истинная кривизна, квадратичный мажоризатор. -/

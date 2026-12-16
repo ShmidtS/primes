@@ -298,7 +298,6 @@ theorem composition_without_admission (bs : List (CertifiedBlock V))
 /-! ## Soundness (b): критерий ⇒ grown LM certified -/
 
 omit [Nonempty K] in
-
 /-- **block_admission_sound**: если (i) критерий выполнен
 (`hcrit`: `λM·Δcost + λR·Δrisk + ε_cert ≤ gain`), (ii) gain —
 честная доля certified-шага (`hgain`: gain ≤ drop), чья holdout-

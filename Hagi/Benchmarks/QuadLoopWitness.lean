@@ -52,7 +52,7 @@ theorem quadE_qhalf (a x : k → ℝ) (t : ℕ) :
 theorem quadE_pos_of_grad (a x : k → ℝ) (hx : quadGrad a x ≠ 0) :
     0 < quadE a x := by
   by_contra h0
-  push_neg at h0
+  push Not at h0
   apply hx
   funext i
   have hnn : (0:ℝ) ≤ ∑ j, (x j - a j)^2 :=

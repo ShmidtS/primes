@@ -194,8 +194,8 @@ theorem bennett_majorant_line {f F G H : ℝ → ℝ} {M V η : ℝ} (hM : 0 < M
     intro t ht
     have h1 := ((hasDerivAt_bennettU' V M t hM.ne').sub (hF t (Ioo_subset_Icc_self ht))).add_const
       (F 0)
-    convert h1 using 1 <;> (try funext y) <;>
-      simp only [id_eq, mul_one, Pi.sub_apply, Pi.add_apply, Pi.mul_apply, Pi.neg_apply] <;> ring
+    convert h1 using 1 ; (funext y) ;
+      simp only [id_eq, mul_one, Pi.sub_apply, Pi.add_apply, Pi.mul_apply, Pi.neg_apply] ; ring
   have hPC : ContinuousOn (fun t => bennettU' V M t - (F t - F 0)) (Icc 0 η) := by
     apply ContinuousOn.sub
     · intro t _

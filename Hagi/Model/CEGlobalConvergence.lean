@@ -866,7 +866,7 @@ theorem ce_smooth_ident (X : Matrix V (Fin d) ℝ) (t : V)
 theorem ceSmoothL_pos (X : Matrix V (Fin d) ℝ) (hne : X ≠ 0) :
     0 < ceSmoothL X := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hnn : 0 ≤ ceSmoothL X := Finset.sum_nonneg (fun v _ =>
     Finset.sum_nonneg (fun j _ => mul_self_nonneg _))
   have hzero : (∑ v, ∑ j, X v j * X v j : ℝ) = 0 := by

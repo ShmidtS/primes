@@ -152,7 +152,7 @@ theorem binEnt_mono (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ 1/2) :
       rw [Real.log_div hx1 hx0]
       have hb : (fun t : ℝ => -t * log t - (1 - t) * log (1 - t)) = binEnt := rfl
       rw [hb] at h6
-      convert h6 using 1 <;> ring
+      convert h6 using 1 ; ring
   -- continuity on [a, b]
   have hcont : ContinuousOn binEnt (Icc a b) := by
     have hsub1 : Icc a b ⊆ {x : ℝ | x ≠ 0} :=
@@ -760,7 +760,6 @@ theorem universality_longhorizon {T : ℕ}
   have hconst : ∑ t ∈ Finset.range T, best i
       = (T : ℝ) * best i := by
     rw [Finset.sum_const, Finset.card_range]
-
     ring
   have hgeom := geometric_eps_sum ε0 ρ hε hρ hρ1 T
   rw [hsplit, hconst] at hsum

@@ -143,7 +143,6 @@ theorem w1Logits_sq_le (b : ι → ℝ) (wo : ι → K → ℝ) (x : δ → ℝ)
         ≤ |∑ j, parDiff W1 V1 i j * x j| ^ 2 :=
       (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).2 h1
     rwa [sq_abs, sq_abs] at h4
-
   have hcs := row_sq_le (parDiff W1 V1) x
   have hsum : (∑ i, (Hagi.Theory.BlockLipschitz.relu (w1Pre x W1 i + b i)
         - Hagi.Theory.BlockLipschitz.relu (w1Pre x V1 i + b i)) ^ 2)

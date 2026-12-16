@@ -117,7 +117,6 @@ theorem frobSq_neg (X : Matrix m n ℝ) : frobSq (-X) = frobSq X := by
 возмущение функционального уровня, ограниченное `sens · (ε₁ + ε₂)` —
 ошибка весов переходит в ошибку функции через чувствительность, а
 ошибка весов композируется по стадийному аддитивному закону. -/
-
 theorem rd_step_error_bound (W R1 R2 : Matrix m n ℝ) (e1 e2 : ℝ)
     (he1 : 0 ≤ e1)
     (h2 : (frobSq ((W - R1) - R2)).sqrt ≤ e2)
@@ -163,7 +162,6 @@ RD-сжатия, упакованный как `Hagi.Cert.CertStepGen`
 а спуск в форме падения `obj s' ≤ obj s − drop` — в точности
 полярность LossCeiling (`MetricDirection.improves_lossCeiling_intro`:
 меньше целевое значение — лучше). -/
-
 noncomputable def rd_step_certified {S TaskId : Type*}
     (M : Hagi.Cert.SystemMetrics S TaskId)
     (obl : Hagi.Cert.StepObligations TaskId)

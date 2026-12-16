@@ -48,11 +48,11 @@ theorem rank_one_cheap_iff (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
   constructor
   · intro h
     rcases Nat.lt_or_ge m 2 with hm2 | hm2
-    · interval_cases m <;> simp only [Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.one_mul, Nat.add_comm,
-        Nat.mul_one, le_refl] at h ⊢ <;> omega
+    · interval_cases m ; simp only [Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.one_mul, Nat.add_comm,
+        Nat.mul_one, le_refl] at h ⊢ ; omega
     · rcases Nat.lt_or_ge n 2 with hn2 | hn2
-      · interval_cases n <;> simp only [Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.one_mul, Nat.add_comm,
-          Nat.mul_one, le_refl] at h ⊢ <;> omega
+      · interval_cases n ; simp only [Nat.zero_add, Nat.mul_zero, Nat.zero_mul, Nat.one_mul, Nat.add_comm,
+          Nat.mul_one, le_refl] at h ⊢ ; omega
       · exact ⟨hm2, hn2⟩
   · rintro ⟨h2m, h2n⟩
     have e1 : (0:ℤ) < (m:ℤ) - 1 := by exact_mod_cast (show 0 < m - 1 by omega)

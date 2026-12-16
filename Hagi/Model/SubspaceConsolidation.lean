@@ -92,7 +92,7 @@ theorem tail_energy_zero_iff_rank_le {n : ℕ} (σ : ℕ → ℝ) (r k : ℕ) (h
   constructor
   · intro h
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have hk' : k < n := lt_of_lt_of_le hc hr
     have hmpos : 0 < m := by
       rcases Nat.eq_zero_or_pos m with h0 | h1

@@ -58,7 +58,6 @@ theorem singularValues_conjTranspose (A : Matrix n n ℂ) :
   -- Step 1: (Aᴴ)ᴴ * Aᴴ = A * Aᴴ (by conjTranspose_conjTranspose)
   have h_matrix_eq : conjTranspose (conjTranspose A) * conjTranspose A = A * conjTranspose A := by
     rw [conjTranspose_conjTranspose]
-
   -- Step 2: eigenvalues of (Aᴴ)ᴴ * Aᴴ = eigenvalues of A * Aᴴ (same matrix!)
   have h1 : (posSemidef_conjTranspose_mul_self (Aᴴ)).isHermitian.eigenvalues i =
             (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvalues i := by
@@ -69,12 +68,10 @@ theorem singularValues_conjTranspose (A : Matrix n n ℂ) :
         (posSemidef_conjTranspose_mul_self (Aᴴ)).isHermitian
         (posSemidef_self_mul_conjTranspose A).isHermitian
     rw [this.mpr h_charpoly]
-
   -- Step 3: eigenvalues of A * Aᴴ = eigenvalues of Aᴴ * A (by charpoly_mul_comm)
   have h2 : (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvalues i =
             (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i := by
     exact congrFun (eigenvalues_self_mul_conjTranspose_eq_conjTranspose_mul_self A) i
-
   rw [h1, h2]
 
 /-! ### Helper lemmas for characteristic polynomial similarity invariance -/

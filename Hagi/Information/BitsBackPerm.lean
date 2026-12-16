@@ -41,7 +41,7 @@ theorem factorial_lower (n : ℕ) (hn : 2 ≤ n) : (n / 2) ^ (n / 2 : ℕ) ≤ n
 /-- Возвращённые биты: `log₂(n!) ≥ (n/2)·log₂(n/2)` для `n ≥ 2`. -/
 theorem bits_back (n : ℕ) (hn : 2 ≤ n) :
     Real.log (n.factorial : ℝ) / Real.log 2 ≥ ((n / 2 : ℕ) : ℝ) * (Real.log ((n / 2 : ℕ) : ℝ) / Real.log 2) := by
-  have hcast : (((n / 2) ^ (n / 2 : ℕ) : ℕ) : ℝ) = ((n / 2 : ℕ) : ℝ) ^ (n / 2 : ℕ) := by exact_mod_cast (by push_cast; rfl)
+  have hcast : (((n / 2) ^ (n / 2 : ℕ) : ℕ) : ℝ) = ((n / 2 : ℕ) : ℝ) ^ (n / 2 : ℕ) := by exact_mod_cast (by rfl)
   have hlo : ((n / 2 : ℕ) : ℝ) ^ (n / 2 : ℕ) ≤ (n.factorial : ℝ) := by rw [← hcast]; exact_mod_cast factorial_lower n hn
   have hnn : 0 < n / 2 := by omega
   have hpos : (0:ℝ) < ((n / 2 : ℕ) : ℝ) ^ (n / 2 : ℕ) := pow_pos (by exact_mod_cast hnn) _

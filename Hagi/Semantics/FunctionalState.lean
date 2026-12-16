@@ -95,7 +95,7 @@ theorem fs_two_steps_productive (a w : Fin n → ℝ) (eta : ℝ)
   have hE0pos : 0 < energy a w := by
     have hex : ∃ i, w i - a i ≠ 0 := by
       by_contra hc
-      push_neg at hc
+      push Not at hc
       exact hne (funext fun i => by
         have := hc i
         linarith [sub_eq_zero.mp (hc i)])

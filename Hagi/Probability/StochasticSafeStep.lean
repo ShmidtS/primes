@@ -689,7 +689,7 @@ theorem stochastic_safe_step_variance_whp (initial : PMF α)
       exact le_min_iff.mpr ⟨le_rfl, h_noise_cond_var k (by omega) a ha⟩
     have hVpos : (0 : ℝ) < (T : ℝ) * σ := by
       by_contra hcon
-      push_neg at hcon
+      push Not at hcon
       have hle : c * r ≤ 0 := by linarith [hrc]
       have h1 : 0 < c * r := by positivity
       linarith

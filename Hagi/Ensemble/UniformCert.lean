@@ -36,7 +36,7 @@ theorem uniform_good_point {V K : Type*} [Fintype V]
       < 1) :
     ∃ v : V, ∀ k : K, d k v < ε := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   -- the bad filter is everything
   have hsub : (Finset.univ : Finset V)
       ⊆ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v) :=
@@ -75,7 +75,7 @@ theorem uniform_good_mass {V K : Type*} [Fintype V]
         exact absurd (h k) (not_lt.2 hk)
       · intro h
         by_contra hcon
-        push_neg at hcon
+        push Not at hcon
         exact h hcon
     rw [hbad]
     exact Finset.sum_filter_add_sum_filter_not Finset.univ
@@ -219,7 +219,7 @@ theorem two_sided_good_mass {V K : Type*} [Fintype V]
         exact absurd (h k) (not_lt.2 hk)
       · intro h
         by_contra hcon
-        push_neg at hcon
+        push Not at hcon
         exact h hcon
     rw [hbad]
     exact Finset.sum_filter_add_sum_filter_not Finset.univ
@@ -336,7 +336,7 @@ theorem two_sided_good_point {V K : Type*} [Fintype V]
       * Real.exp (-2 * ε ^ 2 / (b - a) ^ 2) < 1) :
     ∃ v : V, ∀ k : K, |d k v| < ε := by
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   have hsub : (Finset.univ : Finset V)
       ⊆ Finset.univ.filter (fun v => ∃ k, ε ≤ |d k v|) :=
     fun v _ => Finset.mem_filter.mpr ⟨Finset.mem_univ v, hcon v⟩

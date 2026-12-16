@@ -54,7 +54,7 @@ theorem preNorm_depth_bound (x0 : X) (fs : ℕ → X)
   induction L with
   | zero => simp
   | succ k ih =>
-      have hk1 : ((k+1):ℝ) * B = (k:ℝ) * B + B := by push_cast; ring
+      have hk1 : ((k+1):ℝ) * B = (k:ℝ) * B + B := by ring
       have hstep := preNorm_step_bound
         ((List.range k).foldl (fun acc t =>
           preNormStep acc (fs t)) x0) (fs k)
