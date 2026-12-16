@@ -848,4 +848,37 @@ theorem rms_share_sum {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ
         have hnz : (‖(∑ j : ι, s j)‖ : ℝ) ≠ 0 := norm_ne_zero_iff.2 h0
         field_simp
 
+
+/-! **Маскированный шаг смещает стационарную точку** (optimal_lm.py `TRUNK_MASK_K`, `0324f3c`/`57a022f`;
+книга 21zz add.44–45: выигрыш раунда ремонта на выученном страже +0.05 при `K = 0` против −0.60 при `K = 4`).
+Каждый `K`-й шаг идёт по другой цели: в квадратичной модели целевая `f θ = ‖θ − a‖²/2` (полный контекст),
+маскированная `h θ = ‖θ − b‖²/2` (без словаря, состояние с нуля), средний градиент шага
+`(1 − w) ∇f + w ∇h` при `w = 1/K`. Стационарная точка — выпуклая комбинация оптимумов. -/
+
+theorem masked_mix_stationary {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (a b : E) (w : ℝ) :
+    (1 - w) • ((1 - w) • a + w • b - a) + w • ((1 - w) • a + w • b - b) = (0 : E) := by
+  module
+
+/-- **Вред целевой цели от маскированных шагов** — `½·w²·‖a − b‖²` (без множителя `½`):
+квадрат доли маскированных шагов, умноженный на квадрат расстояния между оптимумами.
+При `K = 4`: `w = 1/4`, вред `‖a − b‖²/16` по квадрату нормы; при `K = 0` — нуль. Убывает как `1/K²`. -/
+theorem masked_mix_harm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (a b : E) (w : ℝ) : ‖(1 - w) • a + w • b - a‖ ^ 2 = w ^ 2 * ‖a - b‖ ^ 2 := by
+  have h : (1 - w) • a + w • b - a = w • (b - a) := by module
+  have key : ∀ (r : ℝ) (x : E), ‖r • x‖ ^ 2 = r ^ 2 * ‖x‖ ^ 2 := by
+    intro r x
+    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, inner_smul_left, inner_smul_right]
+    simp [sq]
+    ring
+  rw [h, key, norm_sub_rev]
+
+/-- **Вред строго положителен**, пока маскированные шаги есть и оптимумы различны. -/
+theorem masked_mix_harm_pos {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (a b : E) (w : ℝ) (hw : 0 < w) (hab : a ≠ b) : 0 < ‖(1 - w) • a + w • b - a‖ ^ 2 := by
+  rw [masked_mix_harm]
+  have h : a - b ≠ 0 := sub_ne_zero_of_ne hab
+  have hn : ‖a - b‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr h)
+  exact mul_pos (sq_pos_of_pos hw) (lt_of_le_of_ne (sq_nonneg _) hn.symm)
+
 end Hagi.Training.AlternatingJoint
