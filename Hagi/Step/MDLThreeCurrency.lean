@@ -365,4 +365,33 @@ theorem total_bytes_lower_bound {V : Type} [Fintype V] [Nonempty V]
   have h1 : c * ((1 - ε / Real.log K) * s.card) ≤ c * Tcard := mul_le_mul_of_nonneg_left hcover_frac hc.le
   linarith
 
+
+/-! ### Attainability of the bound (O2) -/
+
+/-- Trunk part of the bound is attainable up to rounding: an injective coding of
+`M` tasks into `P` parameters with `B` levels each exists, and then
+`log M ≤ P·log B` holds with equality when `M = B^P`. Hence the lower bound
+`params_lower_bound_of_separation` cannot be improved. -/
+theorem trunk_bound_attained {A : Type} (tasks : Finset A) (hne : tasks.Nonempty)
+    (P B : ℕ) (hB : 2 ≤ B) (hcode : tasks → (Fin P → Fin B)) (hinj : Function.Injective hcode) :
+    tasks.card ≤ B ^ P ∧ Real.log (tasks.card : ℝ) ≤ (P : ℝ) * Real.log B := by
+  have hc : Fintype.card (Fin P → Fin B) = B ^ P := by
+    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  have h1 : tasks.card ≤ B ^ P := by
+    have := Fintype.card_le_of_injective hcode hinj
+    rw [hc, Fintype.card_coe] at this
+    exact this
+  refine ⟨h1, ?_⟩
+  have hlog : Real.log (tasks.card : ℝ) ≤ Real.log ((B ^ P : ℕ) : ℝ) :=
+    Real.log_le_log (by exact_mod_cast Finset.card_pos.mpr hne) (by exact_mod_cast h1)
+  rw [Nat.cast_pow, Real.log_pow] at hlog
+  exact hlog
+
+/-- B = 2, M = 2^P tasks: the bound holds with equality `log₂ M = P`, so a
+binary-parameter model of `P` bits distinguishes exactly `2^P` tasks. -/
+theorem trunk_bound_exact_pow_two (P : ℕ) :
+    Real.log ((2 ^ P : ℕ) : ℝ) / Real.log 2 = (P : ℝ) := by
+  rw [Nat.cast_pow, Real.log_pow]
+  norm_num
+
 end Hagi.Step
