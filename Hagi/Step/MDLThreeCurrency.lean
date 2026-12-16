@@ -310,4 +310,89 @@ theorem trunk_bound_exact_pow_two (P : ℕ) :
   rw [Nat.cast_pow, Real.log_pow]
   norm_num
 
+
+/-! ### Dictionary bound with a non-uniform target -/
+
+/-- Entropy plus KL: cross-entropy decomposes on every position. -/
+theorem ce_eq_entropy_add_kl (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
+    (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1) :
+    dataCodeLen p q = sourceEntropy p + Hagi.Prelude.klDef p q := by
+  have h := no_compression_below_entropy p q hp hq hsump hsumq
+  have heq : dataCodeLen p q - sourceEntropy p = Hagi.Prelude.klDef p q := by
+    unfold dataCodeLen sourceEntropy Hagi.Prelude.klDef
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro v _
+    have hpv : 0 < p v := hp v
+    have hqv : 0 < q v := hq v
+    field_simp
+    rw [Real.log_div (by positivity) (by positivity)]
+    ring
+  linarith
+
+/-- **Dictionary bound (O1, dictionary part, non-uniform target).** A dictionary with entries for
+the contexts in `C` answers exactly `p i` there; every other context gets one shared fallback
+answer `q`. Then the total error is the entropy of the data plus the KL the dictionary failed to
+store: `Σ CE = Σ H(p i) + Σ_{i ∉ C} KL(p i ‖ q)`. -/
+theorem dict_error_eq_entropy_plus_missed_kl {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (C : Finset ι) (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (answer : ι → V → ℝ)
+    (hcov : ∀ i ∈ C, answer i = p i) (hmiss : ∀ i, i ∉ C → answer i = q) :
+    ∑ i ∈ s, dataCodeLen (p i) (answer i)
+      = ∑ i ∈ s, sourceEntropy (p i)
+        + ∑ i ∈ s.filter (fun i => ¬ i ∈ C), Hagi.Prelude.klDef (p i) q := by
+  have hterm : ∀ i ∈ s, dataCodeLen (p i) (answer i)
+      = sourceEntropy (p i) + (if i ∈ C then (0:ℝ) else Hagi.Prelude.klDef (p i) q) := by
+    intro i _
+    by_cases hC : i ∈ C
+    · rw [if_pos hC, hcov i hC,
+        ce_eq_entropy_add_kl (p i) (p i) (hp i) (hp i) (hpsum i) (hpsum i)]
+      have hz : Hagi.Prelude.klDef (p i) (p i) = 0 := by unfold Hagi.Prelude.klDef; simp
+      rw [hz, add_zero]
+    · rw [if_neg hC, hmiss i hC,
+        ce_eq_entropy_add_kl (p i) q (hp i) hq (hpsum i) hqsum]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_ite,
+    Finset.sum_const_zero, zero_add]
+
+/-- The missed KL is nonnegative: a dictionary cannot beat the entropy of the data. -/
+theorem dict_error_ge_entropy {ι : Type} (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (answer : ι → V → ℝ)
+    (hcov : ∀ i ∈ C, answer i = p i) (hmiss : ∀ i, i ∉ C → answer i = q) :
+    ∑ i ∈ s, sourceEntropy (p i) ≤ ∑ i ∈ s, dataCodeLen (p i) (answer i) := by
+  classical
+  rw [dict_error_eq_entropy_plus_missed_kl s C p hp hpsum q hq hqsum answer hcov hmiss]
+  have : 0 ≤ ∑ i ∈ s.filter (fun i => ¬ i ∈ C), Hagi.Prelude.klDef (p i) q :=
+    Finset.sum_nonneg fun i _ => Hagi.Data.kl_nonneg (p i) q (hp i) hq (hpsum i) hqsum
+  linarith
+
+/-- **Nontriviality: an uncovered context with a target different from the fallback costs
+strictly.** Hence two uncovered contexts with different targets cannot both be free for any
+shared `q`: the dictionary must grow. -/
+theorem dict_error_strict_of_miss {ι : Type} (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (answer : ι → V → ℝ)
+    (hcov : ∀ i ∈ C, answer i = p i) (hmiss : ∀ i, i ∉ C → answer i = q)
+    (j : ι) (hjs : j ∈ s) (hjC : j ∉ C) (hne : p j ≠ q) :
+    ∑ i ∈ s, sourceEntropy (p i) < ∑ i ∈ s, dataCodeLen (p i) (answer i) := by
+  classical
+  rw [dict_error_eq_entropy_plus_missed_kl s C p hp hpsum q hq hqsum answer hcov hmiss]
+  have hj : j ∈ s.filter (fun i => ¬ i ∈ C) := Finset.mem_filter.mpr ⟨hjs, hjC⟩
+  have hpos : 0 < Hagi.Prelude.klDef (p j) q := by
+    by_contra h
+    push Not at h
+    have hz : Hagi.Prelude.klDef (p j) q = 0 :=
+      le_antisymm h (Hagi.Data.kl_nonneg (p j) q (hp j) hq (hpsum j) hqsum)
+    exact hne (funext (Hagi.Data.kl_zero_iff_eq (p j) q (hp j) hq (hpsum j) hqsum hz))
+  have hnn : ∀ i ∈ s.filter (fun i => ¬ i ∈ C), 0 ≤ Hagi.Prelude.klDef (p i) q :=
+    fun i _ => Hagi.Data.kl_nonneg (p i) q (hp i) hq (hpsum i) hqsum
+  have hsum : ∑ i ∈ s.filter (fun i => ¬ i ∈ C), (0:ℝ)
+      < ∑ i ∈ s.filter (fun i => ¬ i ∈ C), Hagi.Prelude.klDef (p i) q :=
+    Finset.sum_lt_sum (fun i hi => hnn i hi) ⟨j, hj, hpos⟩
+  simp at hsum
+  linarith
 end Hagi.Step
