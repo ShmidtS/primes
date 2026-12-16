@@ -627,4 +627,31 @@ theorem trunk_step_ok_with_repair {ι : Type} [DecidableEq ι] (s : Finset ι)
     rw [← Finset.sum_erase_add s _ hjs]; ring
   rw [h3] at hchg
   linarith
+
+/-- **Selective repair dominates unconditional repair.** Repair rounds have signed gains `g i`
+(positive: helped, negative: harmed). Running every round yields `Σ g i`; running only the
+rounds predicted to help (`g i > 0`) yields `Σ_{g i > 0} g i`, which is never smaller and is
+strictly larger as soon as some round harms. The book shows the unconditional sum negative
+(−427 vs +267 nat), so an always-on repair loses by construction. -/
+theorem selective_repair_dominates {ι : Type} (s : Finset ι) (g : ι → ℝ) :
+    (∑ i ∈ s, g i) ≤ ∑ i ∈ s.filter (fun i => 0 < g i), g i
+      ∧ ((∃ i ∈ s, g i < 0) → (∑ i ∈ s, g i) < ∑ i ∈ s.filter (fun i => 0 < g i), g i) := by
+  classical
+  have hpart : (∑ i ∈ s, g i)
+      = (∑ i ∈ s.filter (fun i => 0 < g i), g i) + ∑ i ∈ s.filter (fun i => ¬ 0 < g i), g i := by
+    rw [← Finset.sum_filter_add_sum_filter_not s (fun i => 0 < g i)]
+  have hneg : ∑ i ∈ s.filter (fun i => ¬ 0 < g i), g i ≤ 0 :=
+    Finset.sum_nonpos (fun i hi => not_lt.mp (Finset.mem_filter.mp hi).2)
+  refine ⟨by rw [hpart]; linarith, ?_⟩
+  rintro ⟨j, hjs, hj⟩
+  have hjneg : j ∈ s.filter (fun i => ¬ 0 < g i) := Finset.mem_filter.mpr ⟨hjs, not_lt.mpr hj.le⟩
+  have hmem : ∀ i ∈ (s.filter (fun i => ¬ 0 < g i)).erase j, ¬ 0 < g i := by
+    intro i hi
+    exact (Finset.mem_filter.mp (Finset.mem_of_mem_erase hi)).2
+  have hrest : ∑ i ∈ (s.filter (fun i => ¬ 0 < g i)).erase j, g i ≤ 0 :=
+    Finset.sum_nonpos (fun i hi => not_lt.mp (hmem i hi))
+  have hsplit : ∑ i ∈ s.filter (fun i => ¬ 0 < g i), g i
+      = ∑ i ∈ (s.filter (fun i => ¬ 0 < g i)).erase j, g i + g j :=
+    (Finset.sum_erase_add _ _ hjneg).symm
+  rw [hpart, hsplit]; linarith
 end Hagi.Step
