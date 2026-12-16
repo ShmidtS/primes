@@ -557,4 +557,53 @@ theorem remember_only_never_harms {ι : Type} [DecidableEq ι] (s : Finset ι)
   have := Hagi.Data.kl_nonneg (p j) q (hp j) hq (hpsum j) hqsum
   linarith
 
+
+
+
+
+
+
+/-- **Trunk step accounting.** A trunk step changes the fallback from `q` to `q'`. For the new
+context `j` the gain is `KL(p j ‖ q) − KL(p j ‖ q')`; for every old context `i` the harm is
+`KL(p i ‖ q') − KL(p i ‖ q)`. The total change of the error is exactly the sum of these, so
+the step is justified (does not raise the total error) iff the gain on the new context covers
+the total harm on the old ones. -/
+theorem trunk_step_change_eq {ι : Type} (s : Finset ι) (p : ι → V → ℝ)
+    (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (hq' : ∀ v, 0 < q' v) (hq'sum : ∑ v, q' v = 1) :
+    (∑ i ∈ s, dataCodeLen (p i) q') - (∑ i ∈ s, dataCodeLen (p i) q)
+      = ∑ i ∈ s, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q) := by
+  have h : ∀ i ∈ s, dataCodeLen (p i) q' - dataCodeLen (p i) q
+      = Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q := by
+    intro i _
+    have h1 := ce_eq_entropy_add_kl (p i) q' (hp i) hq' (hpsum i) hq'sum
+    have h2 := ce_eq_entropy_add_kl (p i) q (hp i) hq (hpsum i) hqsum
+    linarith
+  rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl h]
+
+/-- **When the trunk step is justified.** Split the contexts into the new one `j` and the rest.
+The step does not raise the total error iff the KL removed on `j` is at least the KL added on
+all old contexts. -/
+theorem trunk_step_justified_iff {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (hq' : ∀ v, 0 < q' v) (hq'sum : ∑ v, q' v = 1) (j : ι) (hjs : j ∈ s) :
+    (∑ i ∈ s, dataCodeLen (p i) q') ≤ (∑ i ∈ s, dataCodeLen (p i) q)
+      ↔ (Hagi.Prelude.klDef (p j) q - Hagi.Prelude.klDef (p j) q')
+          ≥ ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q) := by
+  have h1 : (∑ i ∈ s, dataCodeLen (p i) q')
+      = dataCodeLen (p j) q' + ∑ i ∈ s.erase j, dataCodeLen (p i) q' := by
+    rw [← Finset.sum_erase_add s _ hjs]; ring
+  have h2 : (∑ i ∈ s, dataCodeLen (p i) q)
+      = dataCodeLen (p j) q + ∑ i ∈ s.erase j, dataCodeLen (p i) q := by
+    rw [← Finset.sum_erase_add s _ hjs]; ring
+  have h3 : (∑ i ∈ s, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q))
+      = (Hagi.Prelude.klDef (p j) q' - Hagi.Prelude.klDef (p j) q)
+        + ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q) := by
+    rw [← Finset.sum_erase_add s _ hjs]; ring
+  rw [h1, h2]
+  have hchg := trunk_step_change_eq s p hp hpsum q q' hq hqsum hq' hq'sum
+  rw [h1, h2, h3] at hchg
+  constructor <;> intro h <;> linarith
 end Hagi.Step
