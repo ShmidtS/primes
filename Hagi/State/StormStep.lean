@@ -519,4 +519,48 @@ theorem dotP_g_rms_o_pos (m n : ℕ) (g o : Fin r → ℝ) (hg : 0 < dotP g g)
 
 end MuonBlocks
 
+
+/-! **STORM эффективнее на больших шагах** (книга `ab_journal.jsonl`, 21zz add.48): выигрыш по худшему домену
+от `HAGI_MOMENT_RECURSIVE` положителен на доменах с большим базовым вредом (1.6–4.4: −21…−51 %) и нулевой или
+отрицательный на малом (≤ 1.2: +2…+5 %). Модель: базовый шаг `s`, шаг STORM `s/(1 + λ·s)` (гашение растёт с шагом),
+вред старым квадратичен: `h s = c·s²`. Тогда относительный выигрыш `1 − (1 + λ·s)⁻²` возрастает по `s`. -/
+
+/-- Шаг STORM: базовый шаг, делённый на `1 + λ·s` (при `λ = 0` совпадает с базовым). -/
+noncomputable def stormStepSize (s lam : ℝ) : ℝ := s / (1 + lam * s)
+
+/-- Относительный выигрыш по вреду: `1 − (h_storm / h_base) = 1 − (1 + λ·s)⁻²`. -/
+theorem storm_rel_gain_eq (s lam c : ℝ) (hs : 0 < s) (hlam : 0 ≤ lam) (hc : 0 < c) :
+    1 - (c * stormStepSize s lam ^ 2) / (c * s ^ 2) = 1 - 1 / (1 + lam * s) ^ 2 := by
+  have h1 : 0 < 1 + lam * s := by nlinarith
+  have hs0 : s ≠ 0 := ne_of_gt hs
+  have hc0 : c ≠ 0 := ne_of_gt hc
+  rw [stormStepSize]
+  field_simp
+
+/-- **Относительный выигрыш возрастает по размеру базового шага** — строго при `λ > 0`. -/
+theorem storm_rel_gain_mono (s₁ s₂ lam : ℝ) (h₁ : 0 < s₁) (h₂ : s₁ ≤ s₂) (hlam : 0 < lam) :
+    1 - 1 / (1 + lam * s₁) ^ 2 ≤ 1 - 1 / (1 + lam * s₂) ^ 2 := by
+  have hA : 0 < 1 + lam * s₁ := by nlinarith
+  have hB : 0 < 1 + lam * s₂ := by nlinarith
+  have hAB : 1 + lam * s₁ ≤ 1 + lam * s₂ := by nlinarith
+  have hsq : (1 + lam * s₁) ^ 2 ≤ (1 + lam * s₂) ^ 2 := (sq_le_sq₀ hA.le hB.le).2 (by nlinarith)
+  have hinv : 1 / (1 + lam * s₂) ^ 2 ≤ 1 / (1 + lam * s₁) ^ 2 := by
+    apply one_div_le_one_div_of_le
+    · exact pow_pos hA 2
+    · exact hsq
+  linarith
+
+/-- **Строго при различных шагах.** -/
+theorem storm_rel_gain_strict (s₁ s₂ lam : ℝ) (h₁ : 0 < s₁) (h₂ : s₁ < s₂) (hlam : 0 < lam) :
+    1 - 1 / (1 + lam * s₁) ^ 2 < 1 - 1 / (1 + lam * s₂) ^ 2 := by
+  have hA : 0 < 1 + lam * s₁ := by nlinarith
+  have hB : 0 < 1 + lam * s₂ := by nlinarith
+  have hAB : 1 + lam * s₁ < 1 + lam * s₂ := by nlinarith
+  have hsq : (1 + lam * s₁) ^ 2 < (1 + lam * s₂) ^ 2 := (sq_lt_sq₀ hA.le hB.le).2 hAB
+  have hinv : 1 / (1 + lam * s₂) ^ 2 < 1 / (1 + lam * s₁) ^ 2 := by
+    apply one_div_lt_one_div_of_lt
+    · exact pow_pos hA 2
+    · exact hsq
+  linarith
+
 end Hagi.State.StormStep
