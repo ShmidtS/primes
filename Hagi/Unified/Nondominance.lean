@@ -67,8 +67,8 @@ theorem pos_strictly_better (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q
   | neu => exact hsplit 1 (by norm_num) (by norm_num)
   | glob => exact hsplit W hW.le hW1.le
 
-/-- **Недоминируемость `pos`.** При расщеплении знаков ни одна из трёх альтернатив не доминирует
-`pos`, как только её цена не меньше цены `pos` по обеим осям. -/
+/-- **Недомоминируемость `pos` при равной или большей цене альтернатив** (цена универсальности:
+пер-позиционный выбор хранит и исполняет обоих экспертов). -/
 theorem pos_nondominated (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
     (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s) (hi : P i₀ < Q i₀) (hj : Q j₀ < P j₀)
     (W : ℝ) (hW : 0 < W) (hW1 : W < 1) (cost : Conf → ℝ × ℝ)
@@ -85,6 +85,21 @@ theorem pos_nondominated (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
     · exact absurd h (lt_irrefl _)
   · have hlt := pos_strictly_better P Q s hP hQ i₀ j₀ hi₀ hj₀ hi hj W hW hW1 c hc
     exact absurd hobj (not_le_of_gt hlt)
+
+/-- **Несравнимость с более дешёвой чистой альтернативой** — рабочий случай: чистый словарь
+дешевле по байтам, но строго хуже по качеству. Тогда ни одна конфигурация не доминирует другую:
+`pos` не доминируется (качество), альтернатива не доминируется (цена). -/
+theorem pos_incomparable_with_cheaper (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s) (hi : P i₀ < Q i₀) (hj : Q j₀ < P j₀)
+    (W : ℝ) (hW : 0 < W) (hW1 : W < 1) (cost : Conf → ℝ × ℝ) (c : Conf) (hc : c ≠ Conf.pos)
+    (hb : (cost c).1 < (cost Conf.pos).1) :
+    ¬ Dominates4 Conf (axes P Q s W cost) Conf.pos c ∧ ¬ Dominates4 Conf (axes P Q s W cost) c Conf.pos := by
+  have hlt := pos_strictly_better P Q s hP hQ i₀ j₀ hi₀ hj₀ hi hj W hW hW1 c hc
+  constructor
+  · intro ⟨hobj, _⟩; exact absurd hobj (not_le_of_gt hlt)
+  · intro ⟨_, _, hbytes, _⟩
+    have hb' : (axes P Q s W cost).bytes c < (axes P Q s W cost).bytes Conf.pos := hb
+    exact absurd hbytes (not_le_of_gt hb')
 
 /-- **Глобальная смесь доминируется `pos`**, если `pos` не дороже: `pos` строго лучше по
 качеству и не хуже по байтам и FLOPs. -/
