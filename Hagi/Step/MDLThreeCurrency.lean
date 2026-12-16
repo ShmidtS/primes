@@ -232,4 +232,92 @@ theorem mdlObjective_neg_lambda_forbidden (_Lpred _Lcode : ℝ → ℝ)
     (lam : ℝ) (h : lam < 0) :
     ¬ (0 ≤ lam) := by linarith
 
-end Hagi.Step
+/-!
+# CapacityBound: нижняя граница ошибки по объёму словаря
+
+O1 из UNIFIED-THEORY: без нижней границы «ошибка ≥ f(объём)» оптимальность архитектуры не
+формулируется. Здесь точная граница для словарной модели (точный обход в HAGI — словарь контекстов
+с распределением следующего символа).
+
+Модель хранит таблицу контекстов; на позиции с непокрытым контекстом (`uncov i`) она отвечает
+распределением `q i`, никак не обусловленным данными о контексте. Если на таких позициях следующий
+символ распределён равномерно по алфавиту размера `K ≥ 2`, кросс-энтропия на каждой не меньше `log K`
+при любом ответе (`uniform_target_ce_ge`, из `no_compression_below_entropy`). Итог —
+`coverage_required`: если средний CE ≤ ε, то доля непокрытых позиций ≤ ε/log K, то есть таблица
+обязана покрывать долю ≥ 1 − ε/log K контекстов. Это и есть связь ошибки с числом записей.
+-/
+
+
+variable {V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
+
+omit [Nonempty V] in
+/-- Энтропия равномерного распределения по алфавиту — `log K`. -/
+theorem uniform_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K) :
+    sourceEntropy (fun _ : V => (1 / K : ℝ)) = Real.log K := by
+  classical
+  unfold sourceEntropy
+  have hK0' : (0:ℝ) < K := by exact_mod_cast hK0
+  simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, hK, one_div, Real.log_inv, neg_neg,
+    ← mul_assoc, mul_inv_cancel₀ hK0'.ne', one_mul]
+
+/-- **Кросс-энтропия с равномерной целью не меньше `log K` при любом ответе модели.** -/
+theorem uniform_target_ce_ge (K : ℕ) (hK : Fintype.card V = K) (q : V → ℝ)
+    (hq : ∀ v, 0 < q v) (hsum : ∑ v, q v = 1) (hK2 : 2 ≤ K) :
+    Real.log K ≤ dataCodeLen (fun _ : V => 1 / K) q := by
+  have hpos : (0:ℝ) < K := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_two hK2)
+  have hsumu : ∑ v : V, (1 / K : ℝ) = 1 := by
+    rw [← Finset.sum_div (s := Finset.univ) (f := fun _ : V => (1:ℝ)) (a := (K:ℝ))]
+    have hcard : (∑ _v : V, (1:ℝ)) = K := by simp [hK]
+    rw [hcard, div_self hpos.ne']
+  rw [← uniform_entropy K hK (by omega)]
+  exact no_compression_below_entropy (fun _ : V => 1 / K) q (fun _ => by positivity) hq hsumu hsum
+
+/-- **Суммарная CE на непокрытых позициях ≥ (их число)·log K.** -/
+theorem uncov_ce_lower {ι : Type} (s : Finset ι) (uncov : ι → Prop) [DecidablePred uncov]
+    (K : ℕ) (hK : Fintype.card V = K) (hK2 : 2 ≤ K) (q : ι → V → ℝ)
+    (hq : ∀ i v, 0 < q i v) (hqsum : ∀ i, ∑ v, q i v = 1) :
+    ((s.filter uncov).card : ℝ) * Real.log K ≤ ∑ i ∈ s.filter uncov, dataCodeLen (fun _ : V => 1 / K) (q i) := by
+  calc ((s.filter uncov).card : ℝ) * Real.log K
+      = ∑ _i ∈ s.filter uncov, Real.log K := by rw [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ _ := Finset.sum_le_sum fun i _ => uniform_target_ce_ge K hK (q i) (hq i) (hqsum i) hK2
+
+/-- **Требуемое покрытие.** Если средний CE по всем позициям ≤ ε (ε ≥ 0) и алфавит `K ≥ 2`,
+то доля непокрытых позиций ≤ ε / log K: таблица обязана покрывать долю ≥ 1 − ε/log K контекстов.
+Посылка `0 ≤ ε` существенна: при пустом `s` заключение иначе ложно. -/
+theorem coverage_required {ι : Type} (s : Finset ι) (uncov : ι → Prop) [DecidablePred uncov]
+    (K : ℕ) (hK : Fintype.card V = K) (hK2 : 2 ≤ K) (q : ι → V → ℝ) (hq : ∀ i v, 0 < q i v)
+    (hqsum : ∀ i, ∑ v, q i v = 1) (ε : ℝ) (hε : 0 ≤ ε)
+    (havg : ∑ i ∈ s, dataCodeLen (fun _ : V => 1 / K) (q i) ≤ ε * s.card) :
+    ((s.filter uncov).card : ℝ) / (s.card : ℝ) ≤ ε / Real.log K := by
+  classical
+  have hlog : (0:ℝ) < Real.log K := Real.log_pos (by exact_mod_cast hK2)
+  have hle1 : ∀ i v, q i v ≤ 1 := by
+    intro i v
+    have := Finset.single_le_sum (f := q i) (fun w _ => (hq i w).le) (Finset.mem_univ v)
+    rw [hqsum i] at this
+    exact this
+  have hcov : 0 ≤ ∑ i ∈ s.filter (fun i => ¬ uncov i), dataCodeLen (fun _ : V => 1 / K) (q i) := by
+    apply Finset.sum_nonneg
+    intro i _
+    unfold dataCodeLen
+    apply Finset.sum_nonneg
+    intro v _
+    exact mul_nonneg (by positivity)
+      (neg_nonneg.mpr (Real.log_nonpos (le_of_lt (hq i v)) (hle1 i v)))
+  have hsplit : ∑ i ∈ s, dataCodeLen (fun _ : V => 1 / K) (q i)
+      = ∑ i ∈ s.filter uncov, dataCodeLen (fun _ : V => 1 / K) (q i)
+        + ∑ i ∈ s.filter (fun i => ¬ uncov i), dataCodeLen (fun _ : V => 1 / K) (q i) :=
+    (s.sum_filter_add_sum_filter_not uncov (fun i => dataCodeLen (fun _ : V => 1 / K) (q i))).symm
+  have hlow := uncov_ce_lower s uncov K hK hK2 q hq hqsum
+  rw [hsplit] at havg
+  have key : ((s.filter uncov).card : ℝ) * Real.log K ≤ ε * s.card := by linarith
+  rcases Nat.eq_zero_or_pos s.card with h0 | h0
+  · rw [Finset.card_eq_zero] at h0
+    rw [h0]
+    simp only [Finset.card_empty, Nat.cast_zero, Finset.filter_empty, div_zero]
+    exact div_nonneg hε hlog.le
+  · have hcard : (0:ℝ) < s.card := by exact_mod_cast h0
+    apply (div_le_div_iff₀ hcard hlog).2
+    calc ((s.filter uncov).card : ℝ) * Real.log K ≤ ε * s.card := key
+      _ = ε * (s.card : ℝ) := by push_cast; ring
+
