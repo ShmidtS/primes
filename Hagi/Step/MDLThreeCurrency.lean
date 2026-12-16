@@ -606,4 +606,25 @@ theorem trunk_step_justified_iff {ι : Type} [DecidableEq ι] (s : Finset ι)
   have hchg := trunk_step_change_eq s p hp hpsum q q' hq hqsum hq' hq'sum
   rw [h1, h2, h3] at hchg
   constructor <;> intro h <;> linarith
+
+/-- **Trunk step with repair capacity.** After the trunk step the added KL on the old contexts
+can be partly undone by a repair round of capacity `R` (repair removes at most `R` of the added
+KL). If the total added KL on the old contexts is at most `R`, the step never raises the total
+error, whatever happens on the new context `j` (its KL never increases there, which is the
+"new context is explained better or equal" assumption). -/
+theorem trunk_step_ok_with_repair {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (hq' : ∀ v, 0 < q' v) (hq'sum : ∑ v, q' v = 1) (j : ι) (hjs : j ∈ s)
+    (R : ℝ) (hR : 0 ≤ R)
+    (hj : Hagi.Prelude.klDef (p j) q' ≤ Hagi.Prelude.klDef (p j) q)
+    (hold : ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q) ≤ R) :
+    (∑ i ∈ s, dataCodeLen (p i) q') ≤ (∑ i ∈ s, dataCodeLen (p i) q) + R := by
+  have hchg := trunk_step_change_eq s p hp hpsum q q' hq hqsum hq' hq'sum
+  have h3 : (∑ i ∈ s, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q))
+      = (Hagi.Prelude.klDef (p j) q' - Hagi.Prelude.klDef (p j) q)
+        + ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q) := by
+    rw [← Finset.sum_erase_add s _ hjs]; ring
+  rw [h3] at hchg
+  linarith
 end Hagi.Step
