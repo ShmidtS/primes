@@ -237,4 +237,42 @@ theorem streak_prob_le_exp (p : ℝ) (L : ℕ) (hp0 : 0 < p) :
   calc (L : ℝ) * Real.log p ≤ (L : ℝ) * (p - 1) := mul_le_mul_of_nonneg_left hlog hL
     _ = -(L : ℝ) * (1 - p) := by ring
 
+
+/-! **Порог гейта против ремонтной способности** (21zz add.42–43: приём доменов старое CE не снижает,
+ремонт возвращает `r` за приём; приём с вредом `h ≤ τ` принимается). Чтобы старое CE книги не дрейфовало вверх,
+средний вред **принятого** шага не должен превышать ремонтную способность: `E[h | h ≤ τ] ≤ r`.
+Для равномерного на `[0, H]` вреда `E[h | h ≤ τ] = τ/2`, откуда `τ* = 2r`. -/
+
+/-- **Среднее равномерного на сетке вреда среди принятых** — половина порога (с точностью до шага сетки):
+`(1/(k+1))·Σ_{i≤k} (H·i/n) = H·k/(2n)`. -/
+theorem uniform_gate_mean_eq (H : ℝ) (n k : ℕ) :
+    (∑ i ∈ Finset.range (k + 1), H * i / n) / (k + 1) = H * k / (2 * n) := by
+  have hsum : (∑ i ∈ Finset.range (k + 1), (i : ℝ)) = k * (k + 1) / 2 := by
+    have h1 : (∑ i ∈ Finset.range (k + 1), (i : ℝ)) * 2 = k * (k + 1) := by
+      induction k with
+      | zero => norm_num
+      | succ k ih =>
+        rw [Finset.sum_range_succ]
+        push_cast
+        nlinarith
+    rw [eq_div_iff (by norm_num : (2:ℝ) ≠ 0)]
+    exact h1
+  have hdist : (∑ i ∈ Finset.range (k + 1), H * i / n) = H / n * (∑ i ∈ Finset.range (k + 1), (i : ℝ)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring_nf
+  rw [hdist, hsum]
+  field_simp
+
+/-- **Порог гейта для равномерного вреда — удвоенная ремонтная способность:** при `k ≤ 2nr/H − 1`
+(порог `k·H/n ≤ 2r`) средний вред принятого не превосходит `r`. -/
+theorem uniform_gate_threshold (H : ℝ) (n k : ℕ) (r : ℝ)
+    (hk : (k : ℝ) * H / n ≤ 2 * r) : (∑ i ∈ Finset.range (k + 1), H * i / n) / (k + 1) ≤ r := by
+  rw [uniform_gate_mean_eq]
+  have h : H * k / (2 * n) = (k * H / n) / 2 := by ring
+  rw [h]
+  apply (div_le_iff₀ (by positivity : (0:ℝ) < 2)).2
+  linarith [hk]
+
 end Hagi.Unified.TailGate
