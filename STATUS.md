@@ -1056,6 +1056,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [NegativeTests.lean](Hagi/Unified/NegativeTests.lean) — любой StepCert даёт riskSpend ≤ riskLim непосредственно из своей структуры. — `risk_limit_respected`, `StepCert`
 - [Nondominance.lean](Hagi/Unified/Nondominance.lean) — **Граница результата: без расщепления знаков чистый словарь доминирует pos**, если он строго дешевле по байтам и не дороже по FLOPs. Утверждение о недоминируемости верно только для смешанных данных — там, где всюду лучше один эксперт, универсальная модель п… — `sym_dominates_without_split`
   | `pos_nondominated` | ни одна из трёх не доминирует pos, если её цена (байты, FLOPs) не меньше цены pos | — `pos_nondominated`
+  | `pos_le_selector`/`pos_lt_selector_of_mistake`/`selector_eq_pos_of_le` | top-1 MoE (жёсткий селектор словарь/ствол по позиции): идеальный роутер равен пер-позиционному выбору по CE, один ошибочный маршрут — строго хуже | — `pos_lt_selector_of_mistake`
   | `pos_incomparable_with_cheaper` | рабочий случай: более дешёвая альтернатива и пер-позиционный выбор несравнимы (она дешевле по байтам, но строго хуже по CE) | — `pos_incomparable_with_cheaper`
   | `glob_dominated_by_pos` | глобальная смесь доминируется pos при не большей цене pos | — `glob_dominated_by_pos`
   | `sym_dominates_without_split` | граница: без расщепления знаков чистый словарь доминирует pos, если дешевле | — `sym_dominates_without_split`

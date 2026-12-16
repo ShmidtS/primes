@@ -133,4 +133,51 @@ theorem sym_dominates_without_split (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ 
   have hb' : (axes P Q s W cost).bytes Conf.sym < (axes P Q s W cost).bytes Conf.pos := hb
   exact ⟨hobj, le_refl _, hb'.le, hf, Or.inr (Or.inr (Or.inl hb'))⟩
 
+/-! ### Жёсткий селектор (top-1 MoE с двумя экспертами)
+
+Селектор `σ : ι → Bool` на каждой позиции выбирает эксперта: `true` — ствол (`P`), `false` — словарь
+(`Q`). Это top-1 маршрутизация с двумя экспертами; `pos` — идеальный селектор (лучший по позиции). -/
+
+/-- CE жёсткого селектора: сумма по позициям CE выбранного эксперта. -/
+noncomputable def objSel (σ : ι → Bool) : ℝ :=
+  ∑ i ∈ s, if σ i then mixloss 1 (P i) (Q i) else mixloss 0 (P i) (Q i)
+
+/-- **Идеальный селектор не хуже любого жёсткого**: на каждой позиции выбранный не лучше лучшего. -/
+theorem pos_le_selector (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i) (σ : ι → Bool)
+    (W : ℝ) : objConf P Q s W Conf.pos ≤ objSel P Q s σ := by
+  have h : ∀ i ∈ s, mixlossBest (P i) (Q i) ≤ if σ i then mixloss 1 (P i) (Q i) else mixloss 0 (P i) (Q i) := by
+    intro i hi'
+    cases hb : σ i with
+    | true => exact (mixlossBest_le 1 (P i) (Q i) (hP i hi') (hQ i hi') (by norm_num) (by norm_num)).trans_eq rfl
+    | false => exact (mixlossBest_le 0 (P i) (Q i) (hP i hi') (hQ i hi') (by norm_num) (by norm_num)).trans_eq rfl
+  simp only [objConf, objSel]
+  exact Finset.sum_le_sum h
+
+/-- **Один ошибочный маршрут — строго хуже идеального селектора**: если на позиции `i₀` ствол
+строго лучше словаря, а селектор выбрал словарь, то `pos` строго лучше `σ` по качеству. -/
+theorem pos_lt_selector_of_mistake (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ : ι) (hi₀ : i₀ ∈ s) (hj : Q i₀ < P i₀) (σ : ι → Bool) (hσ : σ i₀ = false) (W : ℝ) :
+    objConf P Q s W Conf.pos < objSel P Q s σ := by
+  have hterm : ∀ i ∈ s, mixlossBest (P i) (Q i) ≤ if σ i then mixloss 1 (P i) (Q i) else mixloss 0 (P i) (Q i) := by
+    intro i hi'
+    cases hb : σ i with
+    | true => exact (mixlossBest_le 1 (P i) (Q i) (hP i hi') (hQ i hi') (by norm_num) (by norm_num)).trans_eq rfl
+    | false => exact (mixlossBest_le 0 (P i) (Q i) (hP i hi') (hQ i hi') (by norm_num) (by norm_num)).trans_eq rfl
+  have hstrict : mixlossBest (P i₀) (Q i₀) < if σ i₀ then mixloss 1 (P i₀) (Q i₀) else mixloss 0 (P i₀) (Q i₀) := by
+    rw [hσ]
+    have h1 : mixloss 1 (P i₀) (Q i₀) < mixloss 0 (P i₀) (Q i₀) :=
+      mixloss_lt_of_lt_right 0 (P i₀) (Q i₀) (hP i₀ hi₀) (hQ i₀ hi₀) hj (by norm_num) (by norm_num)
+    exact (min_le_right _ _).trans_lt h1
+  simp only [objConf, objSel]
+  exact Finset.sum_lt_sum hterm ⟨i₀, hi₀, hstrict⟩
+
+/-- **Жёсткий селектор догоняет `pos` по качеству только совпадением**: если его CE не хуже,
+он равен CE `pos` (идеальный роутер). Вместе с `pos_lt_selector_of_mistake`: любой ошибочный
+маршрут строго хуже, поэтому top-1 MoE не доминирует `pos`, а `pos` доминирует его при
+не большей цене. -/
+theorem selector_eq_pos_of_le (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (σ : ι → Bool) (W : ℝ) (hobj : objSel P Q s σ ≤ objConf P Q s W Conf.pos) :
+    objSel P Q s σ = objConf P Q s W Conf.pos :=
+  le_antisymm hobj (pos_le_selector P Q s hP hQ σ W)
+
 end Hagi.Unified.Nondominance
