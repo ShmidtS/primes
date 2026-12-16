@@ -434,4 +434,81 @@ theorem dictExcess_greedy_min {ι : Type} [DecidableEq ι] (s : Finset ι) (C : 
   have hk := dictExcess_insert s C p q k hks hkC
   linarith [hmax k hks hkC]
 
+
+
+
+
+
+
+
+
+
+
+/-- Mean target over a finite set of contexts. -/
+noncomputable def meanTarget {ι : Type} (U : Finset ι) (p : ι → V → ℝ) (v : V) : ℝ :=
+  (∑ i ∈ U, p i v) / U.card
+
+theorem meanTarget_sum {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
+    (hpsum : ∀ i, ∑ v, p i v = 1) (hU : 0 < U.card) : ∑ v, meanTarget U p v = 1 := by
+  unfold meanTarget
+  rw [← Finset.sum_div, Finset.sum_comm, Finset.sum_congr rfl (fun i _ => hpsum i),
+    Finset.sum_const, nsmul_eq_mul]
+  have hc : (U.card : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hU)
+  field_simp
+
+/-- Cross-entropy is linear in the target: the total CE of the targets over `U` against one
+answer `q` equals `|U|` times the CE of the mean target. -/
+theorem sum_ce_eq_card_mul_ce_mean {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
+    (q : V → ℝ) (hU : 0 < U.card) :
+    ∑ i ∈ U, dataCodeLen (p i) q = U.card * dataCodeLen (meanTarget U p) q := by
+  unfold dataCodeLen meanTarget
+  have hc : (U.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hU.ne'
+  rw [Finset.sum_comm, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro v _
+  rw [← Finset.sum_mul]
+  field_simp
+
+/-- **The best fallback is the mean target.** Summing over the uncovered contexts `U`, the total
+KL to any fallback `q` is at least the total KL to the mean target `p̄`. -/
+theorem fallback_mean_minimizes_kl {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
+    (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1) (hU : 0 < U.card)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) :
+    ∑ i ∈ U, Hagi.Prelude.klDef (p i) (meanTarget U p)
+      ≤ ∑ i ∈ U, Hagi.Prelude.klDef (p i) q := by
+  classical
+  have hmeanpos : ∀ v, 0 < meanTarget U p v := by
+    intro v
+    unfold meanTarget
+    have hne : U.Nonempty := Finset.card_pos.mp hU
+    have : 0 < ∑ i ∈ U, p i v := Finset.sum_pos (fun i _ => hp i v) hne
+    positivity
+  have hmeansum : ∑ v, meanTarget U p v = 1 := meanTarget_sum U p hpsum hU
+  have hident : ∑ i ∈ U, Hagi.Prelude.klDef (p i) q
+      = ∑ i ∈ U, Hagi.Prelude.klDef (p i) (meanTarget U p)
+        + U.card • Hagi.Prelude.klDef (meanTarget U p) q := by
+    have h1 : ∀ i ∈ U, Hagi.Prelude.klDef (p i) q
+        = dataCodeLen (p i) q - sourceEntropy (p i) := fun i _ => by
+      have := ce_eq_entropy_add_kl (p i) q (hp i) hq (hpsum i) hqsum; linarith
+    have h2 : ∀ i ∈ U, Hagi.Prelude.klDef (p i) (meanTarget U p)
+        = dataCodeLen (p i) (meanTarget U p) - sourceEntropy (p i) := fun i _ => by
+      have := ce_eq_entropy_add_kl (p i) (meanTarget U p) (hp i) hmeanpos (hpsum i) hmeansum
+      linarith
+    rw [Finset.sum_congr rfl h1, Finset.sum_congr rfl h2, Finset.sum_sub_distrib,
+      Finset.sum_sub_distrib]
+    rw [sum_ce_eq_card_mul_ce_mean U p q hU, sum_ce_eq_card_mul_ce_mean U p (meanTarget U p) hU,
+      ce_eq_entropy_add_kl (meanTarget U p) q hmeanpos hq hmeansum hqsum, nsmul_eq_mul]
+    have hself : dataCodeLen (meanTarget U p) (meanTarget U p) = sourceEntropy (meanTarget U p) := by
+      have := ce_eq_entropy_add_kl (meanTarget U p) (meanTarget U p) hmeanpos hmeanpos hmeansum hmeansum
+      have hk : Hagi.Prelude.klDef (meanTarget U p) (meanTarget U p) = 0 := by unfold Hagi.Prelude.klDef; simp
+      linarith
+    rw [hself]
+    ring
+  rw [hident]
+  have hkl : 0 ≤ Hagi.Prelude.klDef (meanTarget U p) q :=
+    Hagi.Data.kl_nonneg (meanTarget U p) q hmeanpos hq hmeansum hqsum
+  have hpos : 0 ≤ U.card • Hagi.Prelude.klDef (meanTarget U p) q := by
+    rw [nsmul_eq_mul]
+    positivity
+  linarith
 end Hagi.Step
