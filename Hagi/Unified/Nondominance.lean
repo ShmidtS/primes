@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
+-/
+import Mathlib
+import Hagi.Information.MixWeights
+import Hagi.Unified.IdealModel4
+
+/-!
+# Nondominance: пер-позиционная смесь «словарь ∨ ствол» и три альтернативы
+
+Без нижней границы по классу единственный достижимый вид утверждения об оптимальности
+архитектуры — недоминируемость по именованному списку альтернатив (UNIFIED-THEORY, O3).
+Позиции `s`; на позиции `i` словарь даёт вероятность `Q i`, ствол — `P i`. Конфигурации:
+`pos` — пер-позиционный выбор лучшего (HAGI), `sym` — чистый словарь (`W = 0`), `neu` — чистый
+ствол (`W = 1`), `glob` — глобальная смесь с одним весом на все позиции. Оси `IdealModel4`:
+obj = суммарная CE (меньше лучше), risk = 0, bytes, flops — параметры цены.
+
+Результаты: `pos_strictly_better` — при расщеплении знаков (где-то лучше словарь, где-то ствол)
+`pos` строго лучше каждой из трёх альтернатив по качеству; `pos_nondominated` — тогда ни одна из
+них не доминирует `pos`, если её цена не меньше цены `pos` (цена универсальности — явная посылка);
+`glob_dominated_by_pos` — глобальная смесь доминируется `pos`, если цена `pos` не больше её цены;
+`sym_dominates_without_split` — без расщепления знаков чистый словарь доминирует `pos` при
+меньшей цене (граница результата: утверждение верно только для смешанных данных).
+-/
+
+namespace Hagi.Unified.Nondominance
+
+open Hagi.Information.MixWeights Hagi.Unified.IdealModel4
+
+variable {ι : Type*} (P Q : ι → ℝ) (s : Finset ι)
+
+/-- Четыре конфигурации. -/
+inductive Conf where
+  | pos : Conf
+  | sym : Conf
+  | neu : Conf
+  | glob : Conf
+
+/-- Качество конфигурации: суммарная CE. У `pos` — лучший из двух на каждой позиции;
+у остальных — глобальный вес `0` (словарь), `1` (ствол), `W` (смесь). -/
+noncomputable def objConf (W : ℝ) : Conf → ℝ
+  | Conf.pos => ∑ i ∈ s, mixlossBest (P i) (Q i)
+  | Conf.sym => mixsum 0 P Q s
+  | Conf.neu => mixsum 1 P Q s
+  | Conf.glob => mixsum W P Q s
+
+/-- Оси `IdealModel4`: качество — CE конфигурации (при глобальном весе `W` для `glob`),
+риск — 0, байты и FLOPs — из таблицы цены `cost`. -/
+noncomputable def axes (W : ℝ) (cost : Conf → ℝ × ℝ) : Axes4 Conf where
+  obj := objConf P Q s W
+  risk := fun _ => 0
+  bytes := fun c => (cost c).1
+  flops := fun c => (cost c).2
+
+/-- **Пер-позиционный выбор строго лучше всех трёх альтернатив по качеству** при расщеплении
+знаков: есть позиция, где словарь строго лучше, и позиция, где строго лучше ствол. -/
+theorem pos_strictly_better (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s) (hi : P i₀ < Q i₀) (hj : Q j₀ < P j₀)
+    (W : ℝ) (hW : 0 < W) (hW1 : W < 1) (c : Conf) (hc : c ≠ Conf.pos) :
+    objConf P Q s W Conf.pos < objConf P Q s W c := by
+  have hsplit : ∀ w : ℝ, 0 ≤ w → w ≤ 1 →
+      ∑ i ∈ s, mixlossBest (P i) (Q i) < mixsum w P Q s :=
+    fun w hw hw1 => mixsum_strict_of_split_signs P Q s hP hQ i₀ j₀ hi₀ hj₀ hj hi w hw hw1
+  cases c with
+  | pos => exact absurd rfl hc
+  | sym => exact hsplit 0 (by norm_num) (by norm_num)
+  | neu => exact hsplit 1 (by norm_num) (by norm_num)
+  | glob => exact hsplit W hW.le hW1.le
+
+/-- **Недоминируемость `pos`.** При расщеплении знаков ни одна из трёх альтернатив не доминирует
+`pos`, как только её цена не меньше цены `pos` по обеим осям. -/
+theorem pos_nondominated (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s) (hi : P i₀ < Q i₀) (hj : Q j₀ < P j₀)
+    (W : ℝ) (hW : 0 < W) (hW1 : W < 1) (cost : Conf → ℝ × ℝ)
+    (hcost : ∀ c, c ≠ Conf.pos → (cost Conf.pos).1 ≤ (cost c).1 ∧ (cost Conf.pos).2 ≤ (cost c).2) :
+    ∀ c, ¬ Dominates4 Conf (axes P Q s W cost) Conf.pos c := by
+  intro c hdom
+  rcases hdom with ⟨hobj, hrisk, hbytes, hflops, hstrict⟩
+  by_cases hc : c = Conf.pos
+  · subst hc
+    rcases hstrict with h | h | h | h
+    · exact absurd h (lt_irrefl _)
+    · exact absurd h (lt_irrefl _)
+    · exact absurd h (lt_irrefl _)
+    · exact absurd h (lt_irrefl _)
+  · have hlt := pos_strictly_better P Q s hP hQ i₀ j₀ hi₀ hj₀ hi hj W hW hW1 c hc
+    exact absurd hobj (not_le_of_gt hlt)
+
+/-- **Глобальная смесь доминируется `pos`**, если `pos` не дороже: `pos` строго лучше по
+качеству и не хуже по байтам и FLOPs. -/
+theorem glob_dominated_by_pos (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (i₀ j₀ : ι) (hi₀ : i₀ ∈ s) (hj₀ : j₀ ∈ s) (hi : P i₀ < Q i₀) (hj : Q j₀ < P j₀)
+    (W : ℝ) (hW : 0 < W) (hW1 : W < 1) (cost : Conf → ℝ × ℝ)
+    (hb : (cost Conf.pos).1 ≤ (cost Conf.glob).1) (hf : (cost Conf.pos).2 ≤ (cost Conf.glob).2) :
+    Dominates4 Conf (axes P Q s W cost) Conf.glob Conf.pos := by
+  unfold axes Dominates4
+  have hlt : objConf P Q s W Conf.pos < objConf P Q s W Conf.glob :=
+    pos_strictly_better P Q s hP hQ i₀ j₀ hi₀ hj₀ hi hj W hW hW1 Conf.glob (by intro h; exact Conf.noConfusion h)
+  exact ⟨hlt.le, le_refl _, hb, hf, Or.inl hlt⟩
+
+/-- **Граница результата: без расщепления знаков чистый словарь доминирует `pos`**, если он
+строго дешевле по байтам и не дороже по FLOPs. Утверждение о недоминируемости верно только для
+смешанных данных — там, где всюду лучше один эксперт, универсальная модель проигрывает. -/
+theorem sym_dominates_without_split (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (hle : ∀ i ∈ s, P i ≤ Q i) (cost : Conf → ℝ × ℝ)
+    (hb : (cost Conf.sym).1 < (cost Conf.pos).1) (hf : (cost Conf.sym).2 ≤ (cost Conf.pos).2) :
+    Dominates4 Conf (axes P Q s W cost) Conf.pos Conf.sym := by
+  have hbest : ∀ i ∈ s, mixlossBest (P i) (Q i) = mixloss 0 (P i) (Q i) := by
+    intro i hi'
+    unfold mixlossBest
+    apply min_eq_left
+    exact mixloss_le_of_p_le_q 1 (P i) (Q i) (hP i hi') (hQ i hi') (hle i hi') (by norm_num) (by norm_num)
+  unfold Dominates4
+  have hobj : mixsum 0 P Q s ≤ ∑ i ∈ s, mixlossBest (P i) (Q i) := by
+    calc mixsum 0 P Q s = ∑ i ∈ s, mixlossBest (P i) (Q i) :=
+          Finset.sum_congr rfl (fun i hi' => (hbest i hi').symm)
+      _ ≤ _ := le_refl _
+  have hb' : (axes P Q s W cost).bytes Conf.sym < (axes P Q s W cost).bytes Conf.pos := hb
+  exact ⟨hobj, le_refl _, hb'.le, hf, Or.inr (Or.inr (Or.inl hb'))⟩
+
+end Hagi.Unified.Nondominance

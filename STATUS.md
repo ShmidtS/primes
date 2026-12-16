@@ -1054,6 +1054,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [MicroStepCert.lean](Hagi/Unified/MicroStepCert.lean) — ДЕДУП-МОСТ: все имена — делегаты одного `Hagi.Core.frobSq`. — `frobSq_eq_aligned`
 - [NCStepCert.lean](Hagi/Unified/NCStepCert.lean) — при положительных gains, допустимых риске и бюджете, покомпонентном начальном floor и n ≥ 1 энергия траектории строго убывает, а счётчик cpu остаётся исходным. — `nc_loop_horizon`
 - [NegativeTests.lean](Hagi/Unified/NegativeTests.lean) — любой StepCert даёт riskSpend ≤ riskLim непосредственно из своей структуры. — `risk_limit_respected`, `StepCert`
+- [Nondominance.lean](Hagi/Unified/Nondominance.lean) — **Граница результата: без расщепления знаков чистый словарь доминирует pos**, если он строго дешевле по байтам и не дороже по FLOPs. Утверждение о недоминируемости верно только для смешанных данных — там, где всюду лучше один эксперт, универсальная модель п… — `sym_dominates_without_split`
+  | `pos_nondominated` | ни одна из трёх не доминирует pos, если её цена (байты, FLOPs) не меньше цены pos | — `pos_nondominated`
+  | `glob_dominated_by_pos` | глобальная смесь доминируется pos при не большей цене pos | — `glob_dominated_by_pos`
+  | `sym_dominates_without_split` | граница: без расщепления знаков чистый словарь доминирует pos, если дешевле | — `sym_dominates_without_split`
 - [ParetoExecution.lean](Hagi/Unified/ParetoExecution.lean) — определения/структуры без теорем
 - [Planar2D.lean](Hagi/Unified/Planar2D.lean) — планарный 2D-предиктор (OmniHAGI v6): точен на аффинных изображениях; калиброванная граница избытка байпаса.
   | `planarPred`/`planar_exact_on_affine`/`bypass_share_2d` | **2D-байпас (c_2d_spatial)**: планарный предиктор a+b−c точен на I = αx+βy+γ; при калибровке Clopper–Pearson ρ ≤ cpEps δ n избыток ≤ cpEps·N·L_max (64×64, δ=0.01: ≈ 4.5 B ≪ 70 B выигрыша против PNG) | доказано |
