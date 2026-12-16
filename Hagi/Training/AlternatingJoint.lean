@@ -881,4 +881,33 @@ theorem masked_mix_harm_pos {E : Type*} [NormedAddCommGroup E] [InnerProductSpac
   have hn : ‖a - b‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr h)
   exact mul_pos (sq_pos_of_pos hw) (lt_of_le_of_ne (sq_nonneg _) hn.symm)
 
+
+/-! **Оптимальная доля маскированных шагов** (21zz add.51: дефолт `TRUNK_MASK_K` 4 → 0, цена ×1.6–2.4 времени).
+Время до заданного качества `f k = (1 − c/k)·(1 + a/k²)` при `k = K`: время приёма `(1 − c/k)`
+(маскированный шаг дешевле, доля `1/k`) и число приёмов `(1 + a/k²)` (вред маскированных шагов
+`w²‖a−b‖²`, `w = 1/k`, `masked_mix_harm`; `a > 0` — относительный вред, `c > 0` — относительная экономия). -/
+
+/-- **Стационарные точки `f`** при `k > 0` — корни `c·k² − 2a·k + 3ac = 0`. -/
+theorem mask_cost_deriv_eq (c a k : ℝ) (hk : 0 < k)
+    (h : c / k ^ 2 - 2 * a / k ^ 3 + 3 * a * c / k ^ 4 = 0) : c * k ^ 2 - 2 * a * k + 3 * a * c = 0 := by
+  have hk2 : k ^ 2 ≠ 0 := pow_ne_zero 2 (ne_of_gt hk)
+  have hk4 : k ^ 4 ≠ 0 := pow_ne_zero 4 (ne_of_gt hk)
+  have : k ^ 4 * (c / k ^ 2 - 2 * a / k ^ 3 + 3 * a * c / k ^ 4) = 0 := by rw [h]; ring
+  have e1 : k ^ 4 * (c / k ^ 2) = c * k ^ 2 := by field_simp
+  have e2 : k ^ 4 * (2 * a / k ^ 3) = 2 * a * k := by field_simp
+  have e3 : k ^ 4 * (3 * a * c / k ^ 4) = 3 * a * c := by field_simp
+  have e4 : k ^ 4 * (c / k ^ 2 - 2 * a / k ^ 3 + 3 * a * c / k ^ 4) = k ^ 4 * (c / k ^ 2) - k ^ 4 * (2 * a / k ^ 3) + k ^ 4 * (3 * a * c / k ^ 4) := by ring
+  rw [e4, e1, e2, e3] at this
+  linarith
+
+/-- **Внутренняя стационарная точка существует только при `3c² ≤ a`** (дискриминант неотрицателен):
+пока относительный вред маскированных шагов меньше трёх квадратов относительной экономии, компромисса
+«время против вреда» внутри диапазона нет — минимум на краю. -/
+theorem mask_cost_stationary_requires (c a k : ℝ) (hc : 0 < c) (ha : 0 < a)
+    (h : c * k ^ 2 - 2 * a * k + 3 * a * c = 0) : 3 * c ^ 2 ≤ a := by
+  have hs : (c * k - a) ^ 2 = a ^ 2 - 3 * a * c ^ 2 := by nlinarith
+  have hnonneg : 0 ≤ a ^ 2 - 3 * a * c ^ 2 := by linarith [sq_nonneg (c * k - a)]
+  have : 3 * a * c ^ 2 ≤ a * a := by nlinarith
+  exact le_of_mul_le_mul_left (by nlinarith [this]) ha
+
 end Hagi.Training.AlternatingJoint
