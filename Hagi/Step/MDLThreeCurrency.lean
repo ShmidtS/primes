@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Data.DField
+import Hagi.Information.Capacity
 import Mathlib.Tactic
 
 set_option linter.style.header false
@@ -321,3 +322,47 @@ theorem coverage_required {ι : Type} (s : Finset ι) (uncov : ι → Prop) [Dec
     calc ((s.filter uncov).card : ℝ) * Real.log K ≤ ε * s.card := key
       _ = ε * (s.card : ℝ) := by push_cast; ring
 
+/-! ### Объединённая нижняя граница объёма: словарь + ствол -/
+
+/-- **Объединённая граница (O1).** Модель = словарь из `Tcard` записей по `c` бит + ствол из `P`
+параметров по `B` уровней. Если средний CE ≤ ε (непокрытые контексты равномерны по алфавиту `K`),
+а ствол обязан различать `tasks` разделённых задач, то объём в битах
+`c·Tcard + P·log₂ B` не меньше `c·(1 − ε/log K)·N + log₂|tasks|`, где `N` — число позиций в данных:
+словарь должен покрывать долю `1 − ε/log K`, ствол — логарифм числа задач. Это одна нижняя
+граница объёма при заданных качестве и данных. Посылка `hT`: число непокрытых позиций
+есть `N − Tcard` (каждая запись покрывает одну позицию). -/
+theorem total_bytes_lower_bound {V : Type} [Fintype V] [Nonempty V]
+    {A : Type}
+    (good : A → A → Prop) (tasks : Finset A) (hsep : Hagi.Information.SepSeparated good tasks) (hne : tasks.Nonempty)
+    (P B : ℕ) (hB : 2 ≤ B) (decode : (Fin P → Fin B) → A)
+    (hcover : ∀ x ∈ tasks, ∃ s : Fin P → Fin B, good (decode s) x)
+    {ι : Type} (s : Finset ι) (hsne : s.Nonempty) (uncov : ι → Prop) [DecidablePred uncov]
+    (K : ℕ) (hK : Fintype.card V = K) (hK2 : 2 ≤ K) (q : ι → V → ℝ)
+    (hq : ∀ i v, 0 < q i v) (hqsum : ∀ i, ∑ v, q i v = 1) (ε : ℝ) (hε : 0 ≤ ε) (c : ℝ) (hc : 0 < c)
+    (Tcard : ℕ) (hT : (s.filter uncov).card + Tcard = s.card)
+    (havg : ∑ i ∈ s, dataCodeLen (fun _ : V => 1 / K) (q i) ≤ ε * s.card) :
+    c * ((1 - ε / Real.log K) * s.card) + Real.log (tasks.card : ℝ) / Real.log 2
+      ≤ c * Tcard + (P : ℝ) * Real.log B / Real.log 2 := by
+  classical
+  have hlogK : (0:ℝ) < Real.log K := Real.log_pos (by exact_mod_cast hK2)
+  have hfrac := coverage_required s uncov K hK hK2 q hq hqsum ε hε havg
+  have hcard_pos : (0:ℝ) < s.card := by exact_mod_cast s.card_pos.mpr hsne
+  have hu : ((s.filter uncov).card : ℝ) ≤ (ε / Real.log K) * s.card := (div_le_iff₀ hcard_pos).1 hfrac
+  have hT' : (Tcard : ℝ) = s.card - (s.filter uncov).card := by
+    have hle : (s.filter uncov).card ≤ s.card := Nat.le.intro hT
+    rw [← Nat.cast_sub hle]
+    congr 1
+    exact Nat.eq_sub_of_add_eq (Nat.add_comm _ _ ▸ hT)
+  have hcover_frac : (1 - ε / Real.log K) * s.card ≤ Tcard := by
+    have hsc : (0:ℝ) ≤ s.card := hcard_pos.le
+    rw [hT']
+    push_cast
+    nlinarith
+  have htrunk := (Hagi.Information.params_lower_bound_of_separation good tasks hsep hne P B (by omega) decode hcover).2
+  have hlog2 : (0:ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have htrunk' : Real.log (tasks.card : ℝ) / Real.log 2 ≤ (P : ℝ) * Real.log B / Real.log 2 :=
+    div_le_div_of_nonneg_right htrunk hlog2.le
+  have h1 : c * ((1 - ε / Real.log K) * s.card) ≤ c * Tcard := mul_le_mul_of_nonneg_left hcover_frac hc.le
+  linarith
+
+end Hagi.Step
