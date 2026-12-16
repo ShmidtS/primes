@@ -654,4 +654,27 @@ theorem selective_repair_dominates {ι : Type} (s : Finset ι) (g : ι → ℝ) 
       = ∑ i ∈ (s.filter (fun i => ¬ 0 < g i)).erase j, g i + g j :=
     (Finset.sum_erase_add _ _ hjneg).symm
   rw [hpart, hsplit]; linarith
+
+/-- **Selective repair with an imperfect forecast.** The forecast `m i` need not equal the true
+gain `g i`. Running only the rounds with `m i > 0` beats running everything iff the rounds the
+forecast dismissed carry no net benefit: `Σ_{m i ≤ 0} g i ≤ 0`. So the forecast must be right
+only in aggregate over the dismissed rounds, not round by round. -/
+theorem selective_repair_iff_missed_nonpos {ι : Type} (s : Finset ι) (g m : ι → ℝ) :
+    (∑ i ∈ s, g i) ≤ ∑ i ∈ s.filter (fun i => 0 < m i), g i
+      ↔ ∑ i ∈ s.filter (fun i => ¬ 0 < m i), g i ≤ 0 := by
+  classical
+  rw [← Finset.sum_filter_add_sum_filter_not s (fun i => 0 < m i)]
+  constructor <;> intro h <;> linarith
+
+/-- If the forecast is right about the sign on every round, the condition holds and selection is
+optimal per round. -/
+theorem selective_repair_of_sign_correct {ι : Type} (s : Finset ι) (g m : ι → ℝ)
+    (hsgn : ∀ i ∈ s, 0 < m i ↔ 0 < g i) :
+    ∑ i ∈ s.filter (fun i => ¬ 0 < m i), g i ≤ 0 := by
+  apply Finset.sum_nonpos
+  intro i hi
+  have h1 := (Finset.mem_filter.mp hi).2
+  have h2 := hsgn i (Finset.mem_filter.mp hi).1
+  exact not_lt.mp (h2.not.mp h1)
+
 end Hagi.Step
