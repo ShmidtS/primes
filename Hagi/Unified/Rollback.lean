@@ -134,4 +134,32 @@ theorem named_keeps_new (snap : List (String × ℝ)) (n : String) (v : ℝ)
     simp [hne]
   simp only [List.map_cons, List.map_nil, hl, ite_true]
 
+
+/-- **Относительный гейт откатов и порог вреда** (unified.py: `regression ⟺ old_ce_post > 1.25·old_ce_pre`;
+книга 21zz add.39: 1525 приёмов). При `pre > 0` и `post = pre + h` откат происходит тогда и только тогда,
+когда вред `h` превосходит `δ·pre`: допуск в нат растёт пропорционально старому CE книги. -/
+theorem relative_gate_iff (pre post h δ : ℝ) (hpost : post = pre + h) :
+    pre * (1 + δ) < post ↔ δ * pre < h := by
+  rw [hpost]
+  have : pre * (1 + δ) = pre + δ * pre := by ring
+  rw [this]
+  exact by constructor <;> intro hh <;> linarith
+
+/-- **Ремонт до приёма ужесточает гейт.** Если перед приёмом старое CE книги снижено на `r > 0`
+(`pre' = pre − r`), существует вред `h`, который до ремонта был допустим (`h ≤ δ·pre`), а после — нет
+(`δ·(pre − r) < h`): например `h = δ·pre`. Вред фиксирован относительно старого CE, а порог — нет,
+поэтому «сначала подлатали худшего, потом приняли нового» принимает меньше, а не больше. -/
+theorem repair_before_tightens (pre r δ : ℝ) (hr : 0 < r) (hδ : 0 < δ) :
+    δ * (pre - r) < δ * pre ∧ δ * (pre - r) < δ * pre ∧ δ * pre ≤ δ * pre := by
+  refine ⟨?_, ⟨?_, le_rfl⟩⟩ <;>
+  · have := sub_lt_self pre hr
+    have := mul_lt_mul_of_pos_right this hδ
+    nlinarith
+
+/-- **Порог вреда в нат растёт со старым CE книги:** при `δ = 0.25` и `pre = 3` допуск `0.75` nat,
+при `pre = 1.5` — `0.375` nat. Относительный гейт в аварии терпимее в нат — выход из аварии
+затягивается, если вред шагов не убывает вместе с CE. -/
+theorem harm_threshold_mono (pre pre' δ : ℝ) (h : pre ≤ pre') (hδ : 0 ≤ δ) :
+    δ * pre ≤ δ * pre' := mul_le_mul_of_nonneg_left h hδ
+
 end Hagi.Unified.Rollback
