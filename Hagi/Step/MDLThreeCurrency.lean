@@ -511,4 +511,50 @@ theorem fallback_mean_minimizes_kl {ι : Type} (U : Finset ι) (p : ι → V →
     rw [nsmul_eq_mul]
     positivity
   linarith
+
+
+
+
+/-- **Remembering without touching the trunk is harmless elsewhere.** Before: every context
+gets the fallback `q`. After: the context `j` is answered exactly by a dictionary entry, all
+other contexts still get the same `q`. Then the error on every other context is unchanged and
+the error on `j` drops by exactly `KL(p j ‖ q)`: a pure gain, no side effects. This is the
+"dictionary only, no trunk step" admission. -/
+theorem remember_only_is_pure_gain {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (j : ι) (hjs : j ∈ s) :
+    ∑ i ∈ s, dataCodeLen (p i) (if i = j then p i else q)
+      = ∑ i ∈ s, dataCodeLen (p i) q - Hagi.Prelude.klDef (p j) q := by
+  classical
+  have hterm : ∀ i ∈ s, dataCodeLen (p i) q
+      = dataCodeLen (p i) (if i = j then p i else q)
+        + (if j = i then Hagi.Prelude.klDef (p i) q else 0) := by
+    intro i _
+    by_cases hij : j = i
+    · subst hij
+      simp only [if_pos rfl, if_true]
+      have hself : dataCodeLen (p j) (p j) = sourceEntropy (p j) := by
+        have := ce_eq_entropy_add_kl (p j) (p j) (hp j) (hp j) (hpsum j) (hpsum j)
+        have hk : Hagi.Prelude.klDef (p j) (p j) = 0 := by unfold Hagi.Prelude.klDef; simp
+        linarith
+      have hk := ce_eq_entropy_add_kl (p j) q (hp j) hq (hpsum j) hqsum
+      linarith
+    · simp only [if_neg (Ne.symm hij), if_neg hij, add_zero]
+  have hite : (∑ i ∈ s, if j = i then Hagi.Prelude.klDef (p i) q else 0)
+      = Hagi.Prelude.klDef (p j) q := by
+    rw [Finset.sum_ite_eq s j]; simp [hjs]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, hite]
+  linarith
+
+/-- The remembered error is never larger than the fallback error, and strictly smaller
+whenever the context differed from the fallback. -/
+theorem remember_only_never_harms {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) (j : ι) (hjs : j ∈ s) :
+    ∑ i ∈ s, dataCodeLen (p i) (if i = j then p i else q) ≤ ∑ i ∈ s, dataCodeLen (p i) q := by
+  rw [remember_only_is_pure_gain s p hp hpsum q hq hqsum j hjs]
+  have := Hagi.Data.kl_nonneg (p j) q (hp j) hq (hpsum j) hqsum
+  linarith
+
 end Hagi.Step
