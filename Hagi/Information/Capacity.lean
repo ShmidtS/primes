@@ -111,6 +111,28 @@ theorem bits_floor {S : Type} [Fintype S] [Nonempty S] :
   · norm_num
   · exact_mod_cast Fintype.card_pos
 
+/-- **Пол по параметрам (O1, нейронная часть).** Если `K` задач попарно разделены (ни один ответ не
+хорош для двух разных) и модель с `P` параметрами по `B` уровней хороша на каждой, то
+`K ≤ B^P`, то есть `log K ≤ P·log B`: число параметров, взвешенное логарифмом разрядности, не меньше
+логарифма числа различимых способностей. При `B = 2`: `P ≥ log₂ K` бит. Это нижняя граница объёма
+ствола по числу задач, которые он обязан различать. -/
+theorem params_lower_bound_of_separation {A : Type} [DecidableEq A]
+    (good : A → A → Prop) (tasks : Finset A) (hsep : SepSeparated good tasks) (hne : tasks.Nonempty)
+    (P B : ℕ) (hB : 0 < B)
+    (decode : (Fin P → Fin B) → A)
+    (hcover : ∀ x ∈ tasks, ∃ s : Fin P → Fin B, good (decode s) x) :
+    tasks.card ≤ B ^ P ∧ Real.log (tasks.card : ℝ) ≤ P * Real.log B := by
+  classical
+  have hcard : Fintype.card (Fin P → Fin B) = B ^ P := by
+    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+  have h1 := separated_needs_capacity good tasks hsep decode hcover
+  rw [hcard] at h1
+  refine ⟨h1, ?_⟩
+  have hlog : Real.log (tasks.card : ℝ) ≤ Real.log ((B ^ P : ℕ) : ℝ) :=
+    Real.log_le_log (by exact_mod_cast Finset.card_pos.mpr hne) (by exact_mod_cast h1)
+  have hpow : ((B ^ P : ℕ) : ℝ) = ((B : ℕ) : ℝ) ^ P := Nat.cast_pow B P
+  rw [hpow, Real.log_pow] at hlog
+  exact hlog
 end Hagi.Information
 
 /-!
