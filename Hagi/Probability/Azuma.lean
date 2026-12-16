@@ -617,5 +617,60 @@ theorem adaptive_success_azuma (q : V → ℝ)
           prodPq_mono (fun _ => q) hisprob _ _
             (fun ω hω => not_lt.mp hω)
 
+
+/-! **Старое CE книги — супермартингал, если средний вред принятого шага не превышает ремонт**
+(21zz add.54: `E[h | h ≤ τ] ≤ R`). Приращение `X (n+1) ω = h − r` зависит от истории; если его условное
+среднее по следующему наблюдению неположительно на каждом префиксе, то ожидаемое старое CE за `T` приёмов
+не превышает начального. Условные вероятности `p n i` заданы на шаге `i` горизонта `n` и согласованы
+по продлению горизонта (`hpcomp`). -/
+
+omit [Nonempty V] in
+theorem prodE_zero (p : Fin 0 → V → ℝ) (c : ℝ) : prodE p (fun _ => c) = c := by
+  simp [prodE, prodDens]
+
+/-- **Супермартингал старого CE:** `oldCE T ω = c₀ + azumaSum X T ω`; если на каждом префиксе
+`Σ x, p x · X (n+1) (snoc pref x) ≤ 0`, то `E[oldCE_T] ≤ c₀`. -/
+theorem oldCE_supermart (c₀ : ℝ) (X : ∀ t, (Fin t → V) → ℝ) (p : ∀ n, Fin n → V → ℝ)
+    (hp0 : ∀ n i x, 0 ≤ p n i x) (hp1 : ∀ n i, ∑ x, p n i x = 1)
+    (hpcomp : ∀ n (i : Fin n), p (n + 1) i.castSucc = p n i)
+    (hdrift : ∀ n pref, ∑ x, p (n + 1) (Fin.last n) x * X (n + 1) (Fin.snoc (α := fun _ => V) pref x) ≤ 0) :
+    ∀ T, prodE (p T) (fun ω : Fin T → V => c₀ + azumaSum X T ω) ≤ c₀ := by
+  intro T
+  induction T with
+  | zero =>
+    have h0 : prodE (p 0) (fun ω => c₀ + azumaSum X 0 ω) = c₀ := by
+      have : (fun ω : Fin 0 → V => c₀ + azumaSum X 0 ω) = (fun _ => c₀) := by
+        funext ω
+        simp [azumaSum]
+      rw [this]
+      exact prodE_zero (p 0) c₀
+    rw [h0]
+  | succ T ih =>
+    have hstep : prodE (p (T + 1)) (fun ω : Fin (T + 1) → V => c₀ + azumaSum X (T + 1) ω)
+        ≤ prodE (p T) (fun ω : Fin T → V => c₀ + azumaSum X T ω) := by
+      rw [prodE_snoc (n := T) (p (T + 1)) (fun ω : Fin (T + 1) → V => c₀ + azumaSum X (T + 1) ω)]
+      unfold prodE
+      apply Finset.sum_le_sum
+      intro pref _
+      have hdens : prodDens (p T) pref = ∏ i, p (T + 1) i.castSucc (pref i) := by
+        unfold prodDens
+        apply Finset.prod_congr rfl
+        intro i _
+        rw [(hpcomp T i).symm]
+      rw [hdens]
+      have hA : 0 ≤ ∏ i, p (T + 1) i.castSucc (pref i) :=
+        Finset.prod_nonneg (fun i _ => hp0 (T + 1) i.castSucc (pref i))
+      have hsplit : ∀ x : V, p (T + 1) (Fin.last T) x * (c₀ + azumaSum X (T + 1) (Fin.snoc (α := fun _ => V) pref x))
+          = p (T + 1) (Fin.last T) x * (c₀ + azumaSum X T pref)
+            + p (T + 1) (Fin.last T) x * X (T + 1) (Fin.snoc (α := fun _ => V) pref x) := by
+        intro x
+        rw [azumaSum_snoc]
+        ring
+      have hsum := hdrift T pref
+      rw [Finset.sum_congr rfl (fun x _ => hsplit x), Finset.sum_add_distrib,
+        ← Finset.sum_mul, hp1 (T + 1) (Fin.last T), one_mul]
+      nlinarith
+    exact le_trans hstep ih
+
 end Hagi.Probability
 
