@@ -395,4 +395,43 @@ theorem dict_error_strict_of_miss {ι : Type} (s : Finset ι) (C : Finset ι)
     Finset.sum_lt_sum (fun i hi => hnn i hi) ⟨j, hj, hpos⟩
   simp at hsum
   linarith
+
+
+
+
+/-- Excess over the entropy for a dictionary `C` with fallback `q`: the KL of every context
+the dictionary does not store. -/
+noncomputable def dictExcess {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (q : V → ℝ) : ℝ :=
+  ∑ i ∈ s, if i ∈ C then (0:ℝ) else Hagi.Prelude.klDef (p i) q
+
+/-- **Value of one entry.** Adding the context `j` lowers the excess by exactly `KL(p j ‖ q)`. -/
+theorem dictExcess_insert {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (q : V → ℝ) (j : ι) (hjs : j ∈ s) (hjC : j ∉ C) :
+    dictExcess s (insert j C) p q + Hagi.Prelude.klDef (p j) q = dictExcess s C p q := by
+  classical
+  unfold dictExcess
+  have hrest : ∀ i ∈ s.erase j,
+      (if i ∈ insert j C then (0:ℝ) else Hagi.Prelude.klDef (p i) q)
+        = (if i ∈ C then (0:ℝ) else Hagi.Prelude.klDef (p i) q) := by
+    intro i hi
+    have hne : i ≠ j := Finset.ne_of_mem_erase hi
+    simp [hne, Finset.mem_insert]
+  have hsplit : s = insert j (s.erase j) := (Finset.insert_erase hjs).symm
+  rw [hsplit, Finset.sum_insert ((by simp)),
+    Finset.sum_insert ((by simp)), Finset.sum_congr rfl hrest]
+  simp [hjC]
+  ring
+
+/-- **Greedy choice is the best single entry.** If `j` is an uncovered context with the largest
+KL to the fallback, then adding `j` leaves the smallest excess among all uncovered `k`. -/
+theorem dictExcess_greedy_min {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (q : V → ℝ) {j k : ι} (hjs : j ∈ s) (hjC : j ∉ C)
+    (hks : k ∈ s) (hkC : k ∉ C)
+    (hmax : ∀ i ∈ s, i ∉ C → Hagi.Prelude.klDef (p i) q ≤ Hagi.Prelude.klDef (p j) q) :
+    dictExcess s (insert j C) p q ≤ dictExcess s (insert k C) p q := by
+  have hj := dictExcess_insert s C p q j hjs hjC
+  have hk := dictExcess_insert s C p q k hks hkC
+  linarith [hmax k hks hkC]
+
 end Hagi.Step
