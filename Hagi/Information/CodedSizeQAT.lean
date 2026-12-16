@@ -9,7 +9,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 cmix-neif-2.0 §4.3: quantization-aware training с членом за кодированный объём
 весов на cool-down learning rate — обучаемая версия оси «байты» из
-`IdealModel.ideal_is_bytes_minimization`.
+`IdealModel.Pareto` (оси obj/risk/bytes).
 
 * `prefixCode_ge_entropy` — префиксный код по строке (Kraft `Σ e^{-ℓ_j} ≤ 1`)
   имеет среднюю длину не меньше энтропии распределения уровней `H(p)`

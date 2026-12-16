@@ -1271,7 +1271,7 @@ TO-CODE:
 
 ## 70. Четыре оси идеальной модели (объём ≠ вычисления)
 
-Доказано (C:\primes, `Hagi/Unified/IdealModel4.lean`): `IdealModel` с осями `(obj, risk, bytes)` недостаточен: минимальные байты ≠ минимальные FLOPs (LowRankPolar: та же модель, ×386 меньше вычислений). Формализовано `Axes4` с осью `flops`; `pareto3_implies_pareto4`, `ideal4_is_bytes_flops_minimization`, `wallclock_mono`.
+Доказано (C:\primes, `Hagi/Unified/IdealModel4.lean`): `IdealModel` с осями `(obj, risk, bytes)` недостаточен: минимальные байты ≠ минимальные FLOPs (LowRankPolar: та же модель, ×386 меньше вычислений). Формализовано `Axes4` с осью `flops`; `pareto3_implies_pareto4`, ideal4_is_bytes_flops_minimization, `wallclock_mono`.
 
 Сделать:
 1. В отчёт `hagi_opt` / `selftrace` добавить ось **FLOPs/шаг** (послойно, как в `run_benchmark` HAGI-Opt: `Matmul-FLOPs ортогонализации`); кандидатов (`COMMIT` через `UnifiedThreshold`) принимать, только если не доминируются по `(obj, bytes, flops)` одновременно. Сейчас гейт смотрит на `CE` и MDL-байты: адаптер с `-0.01 CE` за `+30%` FLOPs проходит, хотя доминируется волокном с `-0.008 CE` за `+2%` FLOPs. Формально: `Budget := (bytes, flops)`, `λ_MDL` — на байты, `λ_F := T_step·$/FLOP` — на вычисления; правило `ΔCE − λ_MDL·ΔB − λ_F·ΔF > r_conf`.
@@ -1623,7 +1623,7 @@ TO-CODE:
 
 15z. **Сходимость merged-ветки (доказано `merge_branch_ce_bound`; отчёт №1 §IV.Б, bridge «Clone–Merge convergence»).** При 15i и 15j: `E_T + Σ_t drop_t ≤ E_0 + λ_M‖m_0‖² + λ_B B_0 + λ_F F_0`. После merge логировать `Ψ₄(merged)` и `Ψ₄(pre-merge)` …
 
-16a. **IdealModel4: Bytes↔ΔCE для QAT (доказано `qat_bytes_ce_tradeoff`, `qat_curve_pareto`; bridge «IdealModel4 на полном стеке»).** Ошибка квантования ≤ `c·2^{−B}` на вес ⇒ избыточная CE ≤ `G·√n·c·2^{−B}`; +1 бит: `+n` байт, ΔCE `/2` …
+16a. **IdealModel4: Bytes↔ΔCE для QAT (доказано `qat_curve_antichain` (объединяет прежние qat_bytes_ce_tradeoff, qat_curve_pareto: доказана антицепь, не Парето по определению); bridge «IdealModel4 на полном стеке»).** Ошибка квантования ≤ `c·2^{−B}` на вес ⇒ избыточная CE ≤ `G·√n·c·2^{−B}`; +1 бит: `+n` байт, ΔCE `/2` …
 Формулы: `‖∇_W CE‖ ≤ G`.
 
 16a-доп. **Место: `hagi/selfdev/unified.py` ~2104–2116** (кривая `CE + λ·bytes` по `EMB_ROWS2`, `bits` фиксирован, `use_had=False`); `λ` не привязан к roofline. `λ = (ΔCE/Δbytes)·(wallclock-производная)`, т.е. `λ = 1 / R_b · (dW/dCE)` …
