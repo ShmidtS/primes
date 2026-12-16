@@ -275,4 +275,15 @@ theorem uniform_gate_threshold (H : ℝ) (n k : ℕ) (r : ℝ)
   apply (div_le_iff₀ (by positivity : (0:ℝ) < 2)).2
   linarith [hk]
 
+
+/-- **Адаптивный допуск: следствие закона баланса.** Вред равномерен на сетке `{H·i/n}`, приём
+принимает шаг с вредом `≤ τ_k = k·H/n`, ремонт за приём возвращает `R`. Если `τ_k ≤ 2R`, то средний
+вред принятого не превышает ремонт — условие `oldCE_supermart` (условное среднее `h − r ≤ 0`)
+выполнено, и ожидаемое старое CE книги не растёт. -/
+theorem adaptive_tol_balance (H : ℝ) (n k : ℕ) (R : ℝ)
+    (hk : (k : ℝ) * H / n ≤ 2 * R) :
+    (∑ i ∈ Finset.range (k + 1), H * i / n) / (k + 1) - R ≤ 0 := by
+  have h := uniform_gate_threshold H n k R hk
+  linarith
+
 end Hagi.Unified.TailGate
