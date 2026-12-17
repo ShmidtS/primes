@@ -355,4 +355,47 @@ theorem ab_small_gap_uninformative {σ : ℝ} (y0 y1 : ℝ) (hσ : 0 < σ)
   · linarith
   · linarith
 
+
+/-- **Финальный гейт с спасением fallback (как в коде: откат ствола + волокно).** Если вред
+`h ≤ A` — домен принят стволом с итоговой ошибкой `gT`; иначе ствол откатан, домен спасён
+fallback с ошибкой `gF`. Итоговая ошибка домена — кусочная. -/
+noncomputable def gatedError (gT gF h A : ℝ) : ℝ := if h ≤ A then gT else gF
+
+/-- **Цена гейта на домене** — превышение ошибки fallback над ошибкой ствола, если fallback
+слабее. Цена возникает от самого факта `h > A`, а не от величины вреда: сколь угодно малое
+превышение порога стоит столько же, сколько и большое. -/
+theorem gatedError_cost_of_excess {gT gF h A : ℝ} (hh : A < h) (hw : gT < gF) :
+    gT < gatedError gT gF h A := by
+  unfold gatedError
+  rw [if_neg (not_le.2 hh)]
+  exact hw
+
+/-- Цена не зависит от величины вреда: при `h₁, h₂ > A` итог одинаков. -/
+theorem gatedError_excess_independent {gT gF h₁ h₂ A : ℝ} (h₁h : A < h₁) (h₂h : A < h₂) :
+    gatedError gT gF h₁ A = gatedError gT gF h₂ A := by
+  unfold gatedError
+  rw [if_neg (not_le.2 h₁h), if_neg (not_le.2 h₂h)]
+
+/-- **Ожидаемая цена гейта по классу доменов** `steps`: Σ (gF − gT)⁺ по доменам с `h > A`. -/
+noncomputable def gatedExpectedCost (steps : Finset (ℝ × ℝ × ℝ)) (A : ℝ) : ℝ :=
+  ∑ p ∈ steps, if A < p.2.2 then max 0 (p.2.1 - p.1) else 0
+
+theorem gatedExpectedCost_zero_iff (steps : Finset (ℝ × ℝ × ℝ)) (A : ℝ) :
+    gatedExpectedCost steps A = 0 ↔ ∀ p ∈ steps, A < p.2.2 → p.2.1 ≤ p.1 := by
+  unfold gatedExpectedCost
+  constructor
+  · intro hz p hp hA
+    have hs : ∀ q ∈ steps, 0 ≤ if A < q.2.2 then max 0 (q.2.1 - q.1) else 0 := by
+      intro q _
+      split <;> simp
+    have h1 := (Finset.sum_eq_zero_iff_of_nonneg hs).1 hz p hp
+    rw [if_pos hA] at h1
+    exact sub_nonpos.1 ((max_le_iff).1 (le_of_eq h1) |>.2)
+  · intro h
+    apply Finset.sum_eq_zero
+    intro p hp
+    by_cases hc : A < p.2.2
+    · rw [if_pos hc]
+      exact max_eq_left (sub_nonpos.2 (h p hp hc))
+    · rw [if_neg hc]
 end Hagi.Unified.RepairShare
