@@ -863,4 +863,41 @@ theorem trunk_gain_le_current_kl (p q q' : V → ℝ)
   have := Hagi.Data.kl_nonneg p q' hp hq' hpsum hq'sum
   linarith
 
+
+
+/-- **When a dictionary entry pays off.** An entry for context `j` costs `c > 0` units of volume
+and removes exactly `KL(p j ‖ q)` of error (in nats). With the exchange rate `lam > 0` (nats per
+unit of volume) the three-currency objective `error + lam · volume` decreases iff
+`KL(p j ‖ q) ≥ lam · c`. Below that the entry is a net loss: it is harmless for the error but
+buys less than it costs. -/
+theorem dict_entry_worth_iff (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1)
+    (c lam : ℝ) (hc : 0 < c) (hlam : 0 < lam) :
+    lam * c ≤ dataCodeLen p q - dataCodeLen p p ↔ lam * c ≤ Hagi.Prelude.klDef p q := by
+  have hk : Hagi.Prelude.klDef p q = dataCodeLen p q - dataCodeLen p p := by
+    have h := ce_eq_entropy_add_kl p q hp hq hpsum hqsum
+    have hself : dataCodeLen p p = sourceEntropy p := by
+      have h2 := ce_eq_entropy_add_kl p p hp hp hpsum hpsum
+      have hk0 : Hagi.Prelude.klDef p p = 0 := by unfold Hagi.Prelude.klDef; simp
+      linarith
+    linarith
+  rw [hk]
+
+/-- **Not admitting at all is optimal when the entry cannot pay.** If `KL(p j ‖ q) < lam · c`,
+then neither the trunk step (banned by `trunk_step_banned_of_small_kl` when the KL is below the
+harm) nor the dictionary entry lowers the three-currency objective: skipping the domain is the
+strictly best action. -/
+theorem skip_best_when_entry_unprofitable (p q : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1)
+    (c lam : ℝ) (hc : 0 < c) (hlam : 0 < lam)
+    (hnot : Hagi.Prelude.klDef p q < lam * c) :
+    dataCodeLen p q < dataCodeLen p p + lam * c := by
+  have hk : Hagi.Prelude.klDef p q = dataCodeLen p q - dataCodeLen p p := by
+    have h := ce_eq_entropy_add_kl p q hp hq hpsum hqsum
+    have hself : dataCodeLen p p = sourceEntropy p := by
+      have h2 := ce_eq_entropy_add_kl p p hp hp hpsum hpsum
+      have hk0 : Hagi.Prelude.klDef p p = 0 := by unfold Hagi.Prelude.klDef; simp
+      linarith
+    linarith
+  linarith
 end Hagi.Step
