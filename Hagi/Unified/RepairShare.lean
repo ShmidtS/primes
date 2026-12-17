@@ -466,4 +466,23 @@ theorem ab_diff_snapshot_uninformative {S C : Type*} (s0 s1 : S) (c0 c1 : C) (Y0
     simp only [e1, e2, e3, e4, e5, if_false, ite_true, if_pos rfl]
     ring
 
+
+/-- **Правило допуска с априорной оценкой fallback.** В момент гейта CE волокна неизвестно
+(волокно подгоняется после отката ствола); код (HAGI_ADMIT_FALLBACK) использует оценку
+`ĝF` = ce_before — **сверху** на `gF` (без волокна домен имеет ровно ce_before).
+Правило «ствол ⟺ `h ≤ ĝF − gT`» с оценкой сверху не более строго, чем оптимум.
+Завышенная оценка может принять ствол, который оптимум отклонил бы: если
+`gF − gT < h ≤ ĝF − gT`, ствол принят, хотя `gT + h > gF` (потеря `gT + h − gF`). -/
+theorem admit_est_upper_overaccepts {gT gF h ĝF : ℝ} (hF : gF ≤ ĝF)
+    (hlo : gF - gT < h) (hhi : h ≤ ĝF - gT) : gF < gT + h := by linarith
+
+/-- Заниженная оценка (`ĝF ≤ gF`) никогда не принимает ствол, который оптимум отклонил бы:
+принятое удовлетворяет `h ≤ ĝF − gT ≤ gF − gT`. -/
+theorem admit_est_lower_never_overaccepts {gT gF h ĝF : ℝ} (hF : ĝF ≤ gF)
+    (hacc : h ≤ ĝF - gT) : h ≤ gF - gT := by linarith
+
+/-- Заниженная оценка может отклонить выгодный ствол: если `ĝF − gT < h ≤ gF − gT`,
+оптимум принимает (цена `gT + h ≤ gF`), правило отклоняет — домен уходит на fallback. -/
+theorem admit_est_lower_overrejects {gT gF h ĝF : ℝ} (hF : ĝF ≤ gF)
+    (hlo : ĝF - gT < h) (hhi : h ≤ gF - gT) : gT + h ≤ gF := by linarith
 end Hagi.Unified.RepairShare
