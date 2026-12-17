@@ -103,6 +103,57 @@ theorem naive_price_gap (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (c : ι
   rw [hsum] at h
   linarith
 
+
+/-- **Интерференция сдвигает оптимум доли вниз.** Отдача `e` строго вогнута на `[0,1]` с
+внутренним максимумом `x*`; интерференция вычитает `S·x` из цели (`trueObjective_eq_sum`).
+Тогда оптимум `x_S` с интерференцией не выше `x*`: при `x_S > x*` цель в `x_S` не меньше цели в
+`x*` даёт `S·(x_S − x*) ≤ e(x_S) − e(x*) ≤ 0`, т.е. `S = 0`, а тогда строгая вогнутость запрещает
+два разных максимумов. Мост между `RepairShare.waterfill_rstar_closed` (без интерференции) и
+`shadow_price_law_with_interference`: водонапорение применимо к `ẽ(x) = e(x) − S·x`, доли не больше. -/
+theorem interference_lowers_argmax {e : ℝ → ℝ} {xstar xS S : ℝ}
+    (hstrict : ∀ a ∈ Set.Icc (0:ℝ) 1, ∀ b ∈ Set.Icc (0:ℝ) 1, ∀ c ∈ Set.Ioo a b,
+      e c > e a + (e b - e a) * ((c - a) / (b - a)))
+    (hxstar : 0 < xstar) (hxstar1 : xstar < 1)
+    (hmax : ∀ y ∈ Set.Icc 0 1, e y ≤ e xstar)
+    (hS : 0 ≤ S) (hxS : xS ∈ Set.Icc 0 1)
+    (hmaxS : ∀ y ∈ Set.Icc 0 1, e y - S * y ≤ e xS - S * xS) :
+    xS ≤ xstar := by
+  by_contra h
+  have hx : (0:ℝ) < xS - xstar := by linarith
+  have hxS1 : xS ≤ 1 := hxS.2
+  have hxstar1' : xstar ≤ 1 := hxstar1.le
+  have hmid : xstar ∈ Set.Icc (0:ℝ) 1 := ⟨hxstar.le, hxstar1.le⟩
+  have h1 : e xstar - S * xstar ≤ e xS - S * xS := hmaxS xstar hmid
+  have h2 : e xS ≤ e xstar := hmax xS hxS
+  have hprod : S * (xS - xstar) ≤ 0 := by nlinarith [mul_sub S xS xstar]
+  have hnn : 0 ≤ S * (xS - xstar) := mul_nonneg hS hx.le
+  have hS0 : S * (xS - xstar) = 0 := le_antisymm hprod hnn
+  have hS0' : S = 0 := by
+    rcases mul_eq_zero.mp hS0 with hz | hz
+    · exact hz
+    · exact absurd hz (by linarith)
+  subst hS0'
+  simp only [zero_mul, sub_zero] at h1
+  have heq : e xS = e xstar := by linarith
+  have hmid' : (xstar + xS) / 2 ∈ Set.Ioo xstar xS := by
+    constructor
+    · have : xstar < (xstar + xS) / 2 := by apply (lt_div_iff₀ (by norm_num : (0:ℝ) < 2)).2; nlinarith
+      exact this
+    · have : (xstar + xS) / 2 < xS := by apply (div_lt_iff₀ (by norm_num : (0:ℝ) < 2)).2; nlinarith
+      exact this
+  have hmidIcc : (xstar + xS) / 2 ∈ Set.Icc (0:ℝ) 1 := by
+    constructor
+    · have : 0 ≤ (xstar + xS) / 2 := div_nonneg (by linarith) (by norm_num)
+      exact this
+    · have : (xstar + xS) / 2 ≤ 1 := (div_le_one₀ (by norm_num : (0:ℝ) < 2)).2 (by nlinarith)
+      exact this
+  have hst := hstrict xstar hmid xS hxS _ hmid'
+  have hfrac : ((xstar + xS) / 2 - xstar) / (xS - xstar) = 1 / 2 := by field_simp; ring
+  rw [hfrac, heq] at hst
+  have h4 : e ((xstar + xS) / 2) ≤ e xstar := hmax _ hmidIcc
+  linarith
+
+
 end Interference
 
 end Hagi.Budget.MarginalValueKKT
