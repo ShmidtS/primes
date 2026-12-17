@@ -821,7 +821,11 @@ theorem kl_to_uniform_anti_mono (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K
 /-- **Splitting the admission rule by entropy.** Two thresholds: below `τ` the removable KL is
 small only if the trunk is already near `p`; for a near-uniform target the removable KL is at
 most `log K − h1`, which vanishes at `h1 → log K`. Hence the *high* end (`h1 ≥ τhi`) admits a
-domain-independent bound: whatever the trunk does, it cannot remove more than `log K − τhi`. -/
+domain-independent bound **for the uniform fallback**: it cannot remove more than `log K − τhi`.
+This bound does not extend to a general fallback: an overconfident trunk can be worse than
+uniform on a domain (measured: model CE 7.5–8.2 nats against `log 256 ≈ 5.55`), and then the
+removable KL `CE(p, q) − H(p)` is far larger. The correct admission signal is the KL to the
+*current* fallback, `ce_before − h1`, not `log K − h1`. -/
 theorem gain_bound_high_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
     (p : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1) (τhi : ℝ)
     (hτ : τhi ≤ sourceEntropy p) :
