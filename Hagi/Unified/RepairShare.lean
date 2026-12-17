@@ -562,4 +562,15 @@ theorem robust_margin_band_loss {gT gF h hTrue T σ : ℝ}
     ¬ (h ≤ T - σ) ∧ gT + hTrue < gF := by
   rw [abs_le] at hnoise
   exact ⟨fun hle => by linarith, hworse⟩
+
+/-- **Что устраняет защита множества доменов.** События `(жертва, вред)` — конечное множество;
+защита `P` обнуляет вред событий с жертвой в `P` (`protected_ce_growth_zero`). Оставшийся
+суммарный вред равен сумме по событиям вне `P`; устранённый — сумме по событиям внутри. -/
+theorem harm_split_by_protection {D : Type*} [Fintype D] [DecidableEq D]
+    (ev : Finset (D × ℝ)) (P : Finset D) :
+    (∑ e ∈ ev.filter (fun e => e.1 ∈ P), e.2) + (∑ e ∈ ev.filter (fun e => e.1 ∉ P), e.2)
+      = ∑ e ∈ ev, e.2 :=
+  Finset.sum_filter_add_sum_filter_not ev (fun e => e.1 ∈ P) (fun e => e.2)
+
+
 end Hagi.Unified.RepairShare
