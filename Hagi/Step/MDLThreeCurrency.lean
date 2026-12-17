@@ -677,4 +677,57 @@ theorem selective_repair_of_sign_correct {ι : Type} (s : Finset ι) (g m : ι �
   have h2 := hsgn i (Finset.mem_filter.mp hi).1
   exact not_lt.mp (h2.not.mp h1)
 
+
+/-- Clipped round effect: a loss of the round is capped at `c`, gains are kept as is. -/
+noncomputable def clipGain (c : ℝ) (g : ℝ) : ℝ := max g (-c)
+
+/-- **Clipping never lowers the total.** Σ max(g, −c) ≥ Σ g, with equality iff no round lost
+more than `c`. -/
+theorem clip_sum_ge {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
+    (∑ i ∈ s, g i) ≤ ∑ i ∈ s, clipGain c (g i) := by
+  apply Finset.sum_le_sum
+  intro i _
+  unfold clipGain
+  exact le_max_left _ _
+
+/-- **Clipping turns a heavy-tailed loss into a bounded one.** The total of clipped rounds is
+the raw total plus the part of each loss beyond the cap. If some round lost more than `c`, the
+clipped total is strictly larger. -/
+theorem clip_sum_eq {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
+    (∑ i ∈ s, clipGain c (g i))
+      = (∑ i ∈ s, g i) + ∑ i ∈ s.filter (fun i => g i < -c), (-c - g i) := by
+  have hterm : ∀ i ∈ s, clipGain c (g i)
+      = g i + (if g i < -c then -c - g i else 0) := by
+    intro i _
+    by_cases hg : g i < -c
+    · simp [clipGain, hg, max_eq_right hg.le]
+    · simp [clipGain, hg, not_lt.mp hg]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
+  congr 1
+  simp only [Finset.sum_ite, Finset.sum_const_zero, add_zero]
+
+/-- **Clipped repair is nonnegative when the tail beyond the cap outweighs the raw deficit.**
+If the raw total is `D < 0`, the clipped total is ≥ 0 as soon as the losses beyond the cap sum
+to at least `−D`. -/
+theorem clip_nonneg_of_tail {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) (D : ℝ)
+    (hD : (∑ i ∈ s, g i) = D)
+    (htail : -D ≤ ∑ i ∈ s.filter (fun i => g i < -c), (-c - g i)) :
+    0 ≤ ∑ i ∈ s, clipGain c (g i) := by
+  rw [clip_sum_eq s g c, hD]; linarith
+
+/-- Strict improvement when a heavy round exists. -/
+theorem clip_strict_of_heavy {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) (j : ι)
+    (hjs : j ∈ s) (hj : g j < -c) :
+    (∑ i ∈ s, g i) < ∑ i ∈ s, clipGain c (g i) := by
+  rw [clip_sum_eq s g c]
+  have hj' : j ∈ s.filter (fun i => g i < -c) := Finset.mem_filter.mpr ⟨hjs, hj⟩
+  have hnn : ∀ i ∈ s.filter (fun i => g i < -c), 0 ≤ -c - g i := by
+    intro i hi
+    have := (Finset.mem_filter.mp hi).2
+    linarith
+  have hpos : (0:ℝ) < -c - g j := by linarith
+  have hsum := Finset.sum_lt_sum (f := fun _ => (0:ℝ)) (g := fun i => -c - g i)
+    (fun i hi => hnn i hi) ⟨j, hj', hpos⟩
+  simp only [Finset.sum_const_zero] at hsum
+  linarith
 end Hagi.Step
