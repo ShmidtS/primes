@@ -918,4 +918,37 @@ CE-трейектории (drop-скорость), poisoned-инициализа
 тривиальна). Ценность — bench-измерение, не новый Lean-
 факт (KISS). -/
 
+/-! ### Защищённые домены и worst-гейт
+
+Журнал (1793 домена, 1539 приёмов с жертвой): 17 из 20 топ-жертв имеют `accept_via = None`
+— знание не защищено волокном/адаптером. По `adapter_per_task_obj_sound` замороженный адаптер
+даёт нулевое изменение выхода, значит нулевой прирост CE. Отсюда: защищённый домен не бывает
+жертвой, а полностью защищённая книга имеет worst = 0 при любом шаге ствола. -/
+
+/-- **Защищённый домен не меняет CE.** `obj` — CE на данных домена, выход задачи `i` при
+шаге `t` — `perTaskVec (s t) i x`; при замороженном адаптере выход равен начальному. -/
+theorem protected_ce_growth_zero {r d : Type*} [Fintype r] [Fintype d] {ι : Type*}
+    (s : ℕ → ι → AdaptState r d) (i : ι)
+    (hfroz : ∀ t, s (t + 1) i = s t i) (t : ℕ)
+    (obj : (d → ℝ) → ℝ) (x : d → ℝ) :
+    obj (perTaskVec (s t) i x) - obj (perTaskVec (s 0) i x) = 0 := by
+  rw [adapter_per_task_obj_sound s i hfroz t obj x, sub_self]
+
+/-- **Полностью защищённая книга: worst = 0.** Если каждый домен непустого конечного
+множества `D` защищён (прирост CE = 0), то максимум прироста равен 0 — ни один не жертва. -/
+theorem worst_zero_of_all_protected {D : Type*} [Fintype D] [Nonempty D] (growth : D → ℝ)
+    (h : ∀ i, growth i = 0) :
+    ∃ i₀ : D, (∀ i, growth i ≤ growth i₀) ∧ growth i₀ = 0 := by
+  refine ⟨Classical.arbitrary D, fun i => ?_, h _⟩
+  rw [h i, h (Classical.arbitrary D)]
+
+/-- При worst = 0 правило допуска принимает ствол всегда, когда fallback не лучше ствола:
+вред старым нулевой, решает только новый домен. -/
+theorem admit_always_when_protected {gT gF : ℝ} (hg : gT ≤ gF) :
+    (if (0:ℝ) ≤ gF - gT then gT + 0 else gF) = gT := by
+  rw [if_pos (by linarith), add_zero]
+
+
+
+
 end Hagi.Theory.AdapterGrowth
