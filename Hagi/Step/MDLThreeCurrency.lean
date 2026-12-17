@@ -900,4 +900,37 @@ theorem skip_best_when_entry_unprofitable (p q : V → ℝ)
       linarith
     linarith
   linarith
+
+/-- **An inexact entry is not optimal on its own domain.** A real dictionary answers with a
+mixture `mix`: partly the stored target, partly the trunk's fallback (`w > 0`). The error on the
+domain is `H(p) + KL(p ‖ mix)`, strictly above the entropy whenever `p ≠ mix`. So the entry is
+optimal (`remember_domain_ce_le`) only in the limit of an exact answer; a noisy entry costs
+exactly `KL(p ‖ mix)` and may be worse than the untouched fallback when that already predicts
+the domain well (measured: 1.96 → 2.10 on a domain with `kl_before < 0`). -/
+theorem inexact_entry_cost (p mix : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hmix : ∀ v, 0 < mix v) (hpsum : ∑ v, p v = 1) (hmixsum : ∑ v, mix v = 1)
+    (hne : p ≠ mix) : sourceEntropy p < dataCodeLen p mix := by
+  have hkl := ce_eq_entropy_add_kl p mix hp hmix hpsum hmixsum
+  have hpos : 0 < Hagi.Prelude.klDef p mix := by
+    by_contra hz
+    push Not at hz
+    have h0 : Hagi.Prelude.klDef p mix = 0 :=
+      le_antisymm hz (Hagi.Data.kl_nonneg p mix hp hmix hpsum hmixsum)
+    exact hne (funext (Hagi.Data.kl_zero_iff_eq p mix hp hmix hpsum hmixsum h0))
+  linarith
+
+/-- Hence an entry is optimal on its domain iff it is exact. -/
+theorem entry_optimal_iff_exact (p mix : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hmix : ∀ v, 0 < mix v) (hpsum : ∑ v, p v = 1) (hmixsum : ∑ v, mix v = 1) :
+    dataCodeLen p mix = sourceEntropy p ↔ p = mix := by
+  constructor
+  · intro h
+    have hkl := ce_eq_entropy_add_kl p mix hp hmix hpsum hmixsum
+    have h0 : Hagi.Prelude.klDef p mix = 0 := by linarith
+    exact funext (Hagi.Data.kl_zero_iff_eq p mix hp hmix hpsum hmixsum h0)
+  · rintro rfl
+    have hk0 : Hagi.Prelude.klDef p p = 0 := by unfold Hagi.Prelude.klDef; simp
+    have hkl := ce_eq_entropy_add_kl p p hp hp hpsum hpsum
+    linarith
+
 end Hagi.Step
