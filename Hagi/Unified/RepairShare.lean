@@ -436,4 +436,34 @@ theorem ceiling_overrejects_loss {gT gF h A : ℝ} (hlo : A < h) (hhi : h ≤ gF
   refine ⟨by linarith, ?_⟩
   rw [if_neg (not_le.2 hlo)]
 
+
+/-- **A/B с разными стартовыми состояниями неинформативен при любом шуме прогона.** Пусть
+база и флаг стартуют с разных снимков книги `s₀ ≠ s₁` (code-agent, аудит ab_journal: один флаг
+на одном rev дал CE 0.487 и 1.409 — разные стартовые книги; хронология цикла 305: книга
+переписана в 16:24, повтор шума стартовал после). Тогда наблюдаемая разность `Y₁ − Y₀` есть
+`μ(s₁, флаг) − μ(s₀, база)` — эффект флага и эффект снимка не разделяются: для любых двух
+значений эффекта флага существуют функции `μ`, согласные с наблюдением. Формально: при
+фиксированном наблюдении `(Y₀, Y₁)` и любом `δ` существует `μ`, дающая разность `δ` между
+флагом и базой **на одном** снимке. Обратное — условие различимости: если оба прогона
+стартуют с одного снимка, применимо `ab_sign_of_large_gap` (эффект флага и снимка совпадают). -/
+theorem ab_diff_snapshot_uninformative {S C : Type*} (s0 s1 : S) (c0 c1 : C) (Y0 Y1 : ℝ)
+    (hc : c0 ≠ c1) (hs : s0 ≠ s1) :
+    ∀ δ : ℝ, ∃ μ : S → C → ℝ,
+      μ s0 c0 = Y0 ∧ μ s1 c1 = Y1 ∧ μ s0 c1 - μ s0 c0 = δ := by
+  intro δ
+  classical
+  refine ⟨fun s c => if (s, c) = (s0, c0) then Y0 else if (s, c) = (s1, c1) then Y1 else
+    if (s, c) = (s0, c1) then Y0 + δ else 0, ?_, ?_, ?_⟩
+  · simp
+  · simp [Prod.mk.injEq, Ne.symm hs]
+  · have hc' : c1 ≠ c0 := Ne.symm hc
+    have hs' : s1 ≠ s0 := Ne.symm hs
+    have e1 : ¬ ((s0, c0) = (s0, c1)) := fun h => hc' (congrArg Prod.snd h).symm
+    have e2 : ¬ ((s1, c1) = (s0, c1)) := fun h => hs' (congrArg Prod.fst h)
+    have e3 : ¬ ((s0, c1) = (s0, c0)) := fun h => hc' (congrArg Prod.snd h)
+    have e4 : ¬ ((s0, c1) = (s1, c1)) := fun h => hs (congrArg Prod.fst h)
+    have e5 : ¬ ((s0, c0) = (s1, c1)) := fun h => hs (congrArg Prod.fst h)
+    simp only [e1, e2, e3, e4, e5, if_false, ite_true, if_pos rfl]
+    ring
+
 end Hagi.Unified.RepairShare
