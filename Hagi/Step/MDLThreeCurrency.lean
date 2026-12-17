@@ -856,7 +856,7 @@ theorem trunk_step_banned_of_small_kl {ι : Type} [DecidableEq ι] (s : Finset �
   linarith
 
 /-- The gain of any trunk step on the new context is at most the current KL. -/
-theorem trunk_gain_le_current_kl {ι : Type} (p q q' : V → ℝ)
+theorem trunk_gain_le_current_kl (p q q' : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hq' : ∀ v, 0 < q' v)
     (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1) (hq'sum : ∑ v, q' v = 1) :
     Hagi.Prelude.klDef p q - Hagi.Prelude.klDef p q' ≤ Hagi.Prelude.klDef p q := by
