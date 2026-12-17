@@ -802,4 +802,31 @@ theorem kl_to_uniform_eq_entropy_gap (K : ℕ) (hK : Fintype.card V = K) (hK0 : 
     (by rw [← Finset.sum_div]; simp [hK, Finset.card_univ, Nat.pos_iff_ne_zero.mp hK0])
   unfold sourceEntropy at *
   linarith
+
+/-- **What a uniform fallback can still learn is monotone in the target's entropy.** With the
+uniform fallback, the removable KL is `log K − H(p)`: it decreases as the target's entropy
+grows. A near-uniform domain (`H(p) ≈ log K`) has nothing to remove; a low-entropy domain has a
+lot. So `h1` (an entropy) is a valid proxy for the *upper* end only — for high-entropy domains
+it correctly says "little to gain", while for low-entropy domains the gain is bounded by
+`log K − h1` and is realised only if the trunk actually reaches `p`. -/
+theorem kl_to_uniform_anti_mono (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
+    (p p' : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1)
+    (hp' : ∀ v, 0 < p' v) (hp'sum : ∑ v, p' v = 1)
+    (hent : sourceEntropy p ≤ sourceEntropy p') :
+    Hagi.Prelude.klDef p' (fun _ => 1 / K) ≤ Hagi.Prelude.klDef p (fun _ => 1 / K) := by
+  have h1 := kl_to_uniform_eq_entropy_gap K hK hK0 p hp hpsum
+  have h2 := kl_to_uniform_eq_entropy_gap K hK hK0 p' hp' hp'sum
+  linarith
+
+/-- **Splitting the admission rule by entropy.** Two thresholds: below `τ` the removable KL is
+small only if the trunk is already near `p`; for a near-uniform target the removable KL is at
+most `log K − h1`, which vanishes at `h1 → log K`. Hence the *high* end (`h1 ≥ τhi`) admits a
+domain-independent bound: whatever the trunk does, it cannot remove more than `log K − τhi`. -/
+theorem gain_bound_high_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
+    (p : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1) (τhi : ℝ)
+    (hτ : τhi ≤ sourceEntropy p) :
+    Hagi.Prelude.klDef p (fun _ => 1 / K) ≤ Real.log K - τhi := by
+  have h1 := kl_to_uniform_eq_entropy_gap K hK hK0 p hp hpsum
+  linarith
+
 end Hagi.Step
