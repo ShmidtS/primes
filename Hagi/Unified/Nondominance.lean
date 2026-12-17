@@ -180,4 +180,18 @@ theorem selector_eq_pos_of_le (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 <
     objSel P Q s σ = objConf P Q s W Conf.pos :=
   le_antisymm hobj (pos_le_selector P Q s hP hQ σ W)
 
+
+/-- **O3 for arbitrary per-positional mixtures (attention, dense routing, any learned gate).**
+Any model whose answer on position `i` is a mixture of the dictionary and the trunk with some
+weight `w i` — a per-positional gate, an attention head, a routed FFN over the same two experts
+— has total error at least that of `pos`. So no such model dominates `pos` on quality; it can
+beat it only on price. This closes O3 for the remaining alternatives in the "two experts" frame:
+dense FFN and attention are gates over experts, and a gate cannot beat choosing the best expert
+on every position. -/
+theorem pos_le_any_positional_mixture (hP : ∀ i ∈ s, 0 < P i) (hQ : ∀ i ∈ s, 0 < Q i)
+    (w : ι → ℝ) (hw : ∀ i ∈ s, 0 ≤ w i ∧ w i ≤ 1) :
+    objConf P Q s 0 Conf.pos ≤ ∑ i ∈ s, mixloss (w i) (P i) (Q i) := by
+  unfold objConf
+  exact Finset.sum_le_sum fun i hi => mixlossBest_le (w i) (P i) (Q i) (hP i hi) (hQ i hi)
+    (hw i hi).1 (hw i hi).2
 end Hagi.Unified.Nondominance
