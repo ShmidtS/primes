@@ -398,4 +398,42 @@ theorem gatedExpectedCost_zero_iff (steps : Finset (ℝ × ℝ × ℝ)) (A : ℝ
     · rw [if_pos hc]
       exact max_eq_left (sub_nonpos.2 (h p hp hc))
     · rw [if_neg hc]
+
+/-- **Оптимальное правило допуска при наличии fallback.** У домена два исхода: ствол — ошибка
+нового домена `gT` и вред старым `h`; fallback — ошибка `gF`, вред 0. Суммарная цена исхода
+(ошибка нового + вред старым): ствол `gT + h`, fallback `gF`. Правило «принимать ствол ⟺
+`h ≤ gF − gT`» выбирает исход с меньшей ценой. Это обобщение `trunk_step_justified_iff`
+(там fallback — отсутствие знаний, `gF` = CE до приёма). -/
+theorem admit_trunk_eq_min {gT gF h : ℝ} :
+    (if h ≤ gF - gT then gT + h else gF) = min (gT + h) gF := by
+  by_cases hc : h ≤ gF - gT
+  · rw [if_pos hc, min_eq_left]
+    linarith
+  · rw [if_neg hc, min_eq_right]
+    linarith
+
+/-- Правило без потери: цена выбранного исхода не превосходит цены любого. -/
+theorem admit_trunk_total_le {gT gF h : ℝ} :
+    (if h ≤ gF - gT then gT + h else gF) ≤ gT + h ∧
+      (if h ≤ gF - gT then gT + h else gF) ≤ gF := by
+  rw [admit_trunk_eq_min]
+  exact ⟨min_le_left _ _, min_le_right _ _⟩
+
+/-- **Фиксированный порог теряет на домене с иным соотношением.** Потолок оптимален только
+при пороге `gF − gT` (`admit_trunk_eq_min`); порог доменоспецифичен, универсального нет.
+Если `gF − gT < h ≤ A` (потолок принимает ствол, а оптимальное правило — нет), потери равны
+`gT + h − gF > 0`. -/
+theorem ceiling_overaccepts_loss {gT gF h A : ℝ} (hlo : gF - gT < h) (hhi : h ≤ A) :
+    gF < gT + h ∧ (if h ≤ A then gT + h else gF) = gT + h := by
+  refine ⟨by linarith, ?_⟩
+  rw [if_pos hhi]
+
+/-- Если `A < h ≤ gF − gT` (потолок отклоняет ствол, а оптимальное правило — принимает),
+потери равны `gF − (gT + h) ≥ 0`: домен уходит на более слабый fallback. Случай ns_1276 в A/B
+21zz-J: ствол 0.577, волокно 2.228. -/
+theorem ceiling_overrejects_loss {gT gF h A : ℝ} (hlo : A < h) (hhi : h ≤ gF - gT) :
+    gT + h ≤ gF ∧ (if h ≤ A then gT + h else gF) = gF := by
+  refine ⟨by linarith, ?_⟩
+  rw [if_neg (not_le.2 hlo)]
+
 end Hagi.Unified.RepairShare
