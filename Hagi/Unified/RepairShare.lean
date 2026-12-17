@@ -523,4 +523,43 @@ theorem twoPass_reject_of_high {gT gF gFlo gFhi h : ℝ} (hord : gFlo ≤ gFhi) 
 
 
 
+
+/-! ### Robust-запас порога при шуме измерения вреда
+
+Замер (один снимок, ns_1658, одна настройка): worst 1.58 против 0.65 — измеренный вред `h`
+шумит; CE нового домена при этом стабилен (0.6303/0.6299). Любое пороговое правило по
+измеренному `h` решает по `h + ε`. -/
+
+/-- **Гарантия при ограниченном шуме.** Измеренный вред `h` отличается от истинного `hTrue` не
+более чем на `σ`. Правило с порогом `T − σ` по измеренному значению гарантирует истинный вред
+`hTrue ≤ T` для каждого принятого ствола. -/
+theorem robust_threshold_guarantee {h hTrue T σ : ℝ}
+    (hnoise : |hTrue - h| ≤ σ) (hacc : h ≤ T - σ) : hTrue ≤ T := by
+  rw [abs_le] at hnoise
+  linarith
+
+/-- **Без запаса гарантии нет:** при пороге `T` по измеренному значению истинный вред
+принятого ствола может достигать `T + σ`. -/
+theorem naive_threshold_bound {h hTrue T σ : ℝ}
+    (hnoise : |hTrue - h| ≤ σ) (hacc : h ≤ T) : hTrue ≤ T + σ := by
+  rw [abs_le] at hnoise
+  linarith
+
+/-- **Наивный порог достижим:** существует шум, при котором принятый ствол имеет истинный
+вред ровно `T + σ` (граница точная, не оценочная). -/
+theorem naive_threshold_tight {T σ : ℝ} (hσ : 0 ≤ σ) :
+    ∃ h hTrue : ℝ, |hTrue - h| ≤ σ ∧ h ≤ T ∧ hTrue = T + σ := by
+  refine ⟨T, T + σ, ?_, le_refl T, rfl⟩
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- **Цена запаса — полоса `[T − σ, T]`: выгодные стволы в ней отклоняются.** Если истинный
+вред в полосе и запас не нужен был бы (истинный `hTrue ≤ T`), правило с запасом отклоняет ствол,
+который наивное приняло бы. Потеря — уход на fallback: `gF − (gT + hTrue) > 0`, когда fallback
+хуже. -/
+theorem robust_margin_band_loss {gT gF h hTrue T σ : ℝ}
+    (hnoise : |hTrue - h| ≤ σ) (hband : T - σ < h) (hok : hTrue ≤ T) (hworse : gT + hTrue < gF) :
+    ¬ (h ≤ T - σ) ∧ gT + hTrue < gF := by
+  rw [abs_le] at hnoise
+  exact ⟨fun hle => by linarith, hworse⟩
 end Hagi.Unified.RepairShare
