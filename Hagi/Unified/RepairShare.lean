@@ -623,4 +623,12 @@ theorem fiber_gain_stable_of_lipschitz {H : Type*} [NormedAddCommGroup H] (T F :
     _ = 2 * L := by ring
 
 
+
+/-- **Сертификат шага по выходу не ограничивает сдвиг промежуточных активаций.** Certified-шаг
+(`obj θ' ≤ obj θ`) контролирует только функционал выхода. Промежуточные активации `h θ` при
+этом могут сместиться сколь угодно сильно: контрпример — `obj` постоянна, `h = id`. Поэтому
+волокно на `h` не защищено сертификатом шага ствола (O34: CE ствола ±0.3, выигрыш волокна −7). -/
+theorem certified_step_does_not_bound_hidden_shift :
+    ∃ (obj : ℝ → ℝ) (h : ℝ → ℝ) (θ θ' : ℝ) (δ : ℝ), obj θ' ≤ obj θ ∧ δ < ‖h θ' - h θ‖ :=
+  ⟨fun _ => 0, id, 0, 1, 0, by simp, by norm_num⟩
 end Hagi.Unified.RepairShare
