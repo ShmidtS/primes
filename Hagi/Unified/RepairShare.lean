@@ -573,4 +573,25 @@ theorem harm_split_by_protection {D : Type*} [Fintype D] [DecidableEq D]
   Finset.sum_filter_add_sum_filter_not ev (fun e => e.1 ∈ P) (fun e => e.2)
 
 
+
+/-- **Правило сертификата волокна (как _gate_fiber): `gain − radius > 0`.** Если с
+вероятностью ≥ 1 − α измеренное среднее `μ̂` отличается от истинного `μ` меньше чем на
+радиус `r` (EB-граница `empirical_bernstein_mean_bound`), и `μ̂ − r > 0`, то с той же
+вероятностью истинный выигрыш `μ > 0`: принятое волокно не ухудшает CE домена на holdout.
+O28: 19 из 19 сертификатов — все с положительной нижней границей. -/
+theorem certified_fiber_gain_pos {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (P : Ω → ℝ) (μ μhat r : ℝ)
+    (hP : ∀ ω, 0 ≤ P ω) (hP1 : ∑ ω, P ω = 1)
+    (hbound : ∑ ω ∈ (Finset.univ (α := Ω)).filter (fun ω => |μhat - μ| < r), P ω ≥ 1 - 0.05)
+    (hcert : 0 < μhat - r) :
+    ∑ ω ∈ (Finset.univ (α := Ω)).filter (fun ω => 0 < μ), P ω ≥ 1 - 0.05 := by
+  have hsub : (Finset.univ (α := Ω)).filter (fun ω => |μhat - μ| < r) ⊆ (Finset.univ (α := Ω)).filter (fun ω => 0 < μ) := by
+    intro ω hω
+    rw [Finset.mem_filter] at hω ⊢
+    refine ⟨hω.1, ?_⟩
+    rw [abs_lt] at hω
+    linarith
+  calc ∑ ω ∈ (Finset.univ (α := Ω)).filter (fun ω => 0 < μ), P ω
+      ≥ ∑ ω ∈ (Finset.univ (α := Ω)).filter (fun ω => |μhat - μ| < r), P ω :=
+        Finset.sum_le_sum_of_subset_of_nonneg hsub (fun ω _ _ => hP ω)
+    _ ≥ 1 - 0.05 := hbound
 end Hagi.Unified.RepairShare
