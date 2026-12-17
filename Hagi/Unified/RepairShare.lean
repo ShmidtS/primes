@@ -485,4 +485,41 @@ theorem admit_est_lower_never_overaccepts {gT gF h ĝF : ℝ} (hF : ĝF ≤ gF)
 оптимум принимает (цена `gT + h ≤ gF`), правило отклоняет — домен уходит на fallback. -/
 theorem admit_est_lower_overrejects {gT gF h ĝF : ℝ} (hF : ĝF ≤ gF)
     (hlo : ĝF - gT < h) (hhi : h ≤ gF - gT) : gT + h ≤ gF := by linarith
+
+
+/-- **Двухпроходный гейт с интервальной оценкой fallback.** До решения известен интервал
+`gFlo ≤ gF ≤ gFhi` (дешёвая оценка волокна: снизу — нулевое волокно, сверху — ce_before).
+Решение `twoPass`: принять, если `h ≤ gFlo − gT`; отклонить, если `h > gFhi − gT`; иначе —
+«зона неопределённости», где решение требует точного `gF` (подгонка волокна). -/
+noncomputable def twoPass (gT gF gFlo gFhi h : ℝ) : Prop :=
+  (h ≤ gFlo - gT) ∨ (h ≤ gFhi - gT ∧ h ≤ gF - gT)
+
+/-- **Двухпроходный гейт оптимален всегда** (при согласованном интервале): он принимает
+ствол ⟺ `h ≤ gF − gT`, т.е. выбирает `min (gT + h, gF)` (`admit_trunk_eq_min`). -/
+theorem twoPass_iff_optimal {gT gF gFlo gFhi h : ℝ} (hlo : gFlo ≤ gF) (hhi : gF ≤ gFhi) :
+    twoPass gT gF gFlo gFhi h ↔ h ≤ gF - gT := by
+  unfold twoPass
+  constructor
+  · rintro (h1 | ⟨h2, h3⟩)
+    · linarith
+    · exact h3
+  · intro hh
+    by_cases h1 : h ≤ gFlo - gT
+    · exact Or.inl h1
+    · have hle : h ≤ gFhi - gT := by linarith
+      exact Or.inr ⟨hle, hh⟩
+
+
+/-- Вне зоны неопределённости решение не зависит от `gF`: при `h ≤ gFlo − gT` — принимается. -/
+theorem twoPass_accept_of_low {gT gF gFlo gFhi h : ℝ} (h1 : h ≤ gFlo - gT) :
+    twoPass gT gF gFlo gFhi h := Or.inl h1
+
+/-- Вне зоны: при `h > gFhi − gT` — отклоняется. -/
+theorem twoPass_reject_of_high {gT gF gFlo gFhi h : ℝ} (hord : gFlo ≤ gFhi) (h2 : gFhi - gT < h) :
+    ¬ twoPass gT gF gFlo gFhi h := by
+  rintro (h1 | ⟨hn, _⟩)
+  · linarith
+  · linarith
+
+
 end Hagi.Unified.RepairShare
