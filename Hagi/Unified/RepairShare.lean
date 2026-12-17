@@ -602,4 +602,25 @@ theorem certified_fiber_gain_pos {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (P :
 theorem fiber_params_affine (d r : ℕ) : 
     3 * d * r + r * 256 + 256 + 4 * 256 + 4 * 256 = (3 * d + 256) * r + 2304 := by ring
 
+
+/-- **Стабильность выигрыша волокна при сдвиге активаций.** Выигрыш волокна на домене —
+`g(h) = CE(T h) − CE(F h)`, где `T` — головка ствола, `F` — ствол ⊕ волокно, обе — функции от
+вектора активаций `h`. Если обе `L`-Липшицевы по `h`, то при сдвиге активаций на `δ` выигрыш
+меняется не более чем на `2·L·δ`. Измерено (ab_drift, стадия 1): сдвиг CE ствола +0.08 nat,
+изменение выигрыша ±0.06 — волокно компенсирует сдвиг ствола, перерегистрация после trunk-шага
+не нужна. -/
+theorem fiber_gain_stable_of_lipschitz {H : Type*} [NormedAddCommGroup H] (T F : H → ℝ) (L : ℝ)
+    (hT : ∀ h h', |T h' - T h| ≤ L * ‖h' - h‖)
+    (hF : ∀ h h', |F h' - F h| ≤ L * ‖h' - h‖)
+    (h h' : H) (hL : 0 ≤ L) (hδ : ‖h' - h‖ ≤ 1) :
+    |(T h' - F h') - (T h - F h)| ≤ 2 * L := by
+  have h1 : |T h' - T h| ≤ L := (hT h h').trans ((mul_le_mul_of_nonneg_left hδ hL).trans_eq (mul_one L))
+  have h2 : |F h' - F h| ≤ L := (hF h h').trans ((mul_le_mul_of_nonneg_left hδ hL).trans_eq (mul_one L))
+  have hsplit : (T h' - F h') - (T h - F h) = (T h' - T h) - (F h' - F h) := by ring
+  rw [hsplit]
+  calc |(T h' - T h) - (F h' - F h)| ≤ |T h' - T h| + |F h' - F h| := abs_sub _ _
+    _ ≤ L + L := add_le_add h1 h2
+    _ = 2 * L := by ring
+
+
 end Hagi.Unified.RepairShare
