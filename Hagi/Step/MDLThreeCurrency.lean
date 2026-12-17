@@ -745,4 +745,37 @@ theorem remember_domain_ce_le {p q : V → ℝ}
     linarith
   rw [hself]
   exact no_compression_below_entropy p q hp hq hsump hsumq
+
+
+
+
+/-! ### Cost-quality trade-off: dictionary entry versus trunk step -/
+
+/-- **Marginal return rule.** An admission has two parts: a dictionary entry (time `td`, gain
+`gd`) and a trunk step (extra time `ts`, extra gain `gs`). The rate "gain per unit time" of the
+dictionary-only admission is at least the rate of the full one iff the marginal return of the
+trunk step `gs / ts` does not exceed the average return of the entry `gd / td`. -/
+theorem dict_only_rate_ge_iff (td ts gd gs : ℝ) (htd : 0 < td) (hts : 0 < ts) (hgd : 0 < gd)
+    (hgs : 0 < gs) :
+    (gd + gs) / (td + ts) ≤ gd / td ↔ gs / ts ≤ gd / td := by
+  rw [div_le_div_iff₀ (by positivity) htd, div_le_div_iff₀ hts htd]
+  constructor <;> intro h
+  · nlinarith [mul_pos hgs htd, mul_pos hgs hts]
+  · nlinarith [mul_pos hgs htd, mul_pos hgs hts]
+
+/-- **Net effect rule.** If the trunk step also harms other domains by `h ≥ 0`, the
+dictionary-only admission is better in net error whenever the trunk's own gain does not cover
+the harm it causes. -/
+theorem dict_only_net_ge_of_harm (gd gs h : ℝ) (hh : 0 ≤ h) (hgs : gs ≤ h) :
+    gd + gs - h ≤ gd := by linarith
+
+/-- Combined: dictionary-only is better in net error and at least as good per unit time when the
+trunk's marginal return is below the entry's average return and its gain does not cover its
+harm. This is the measured regime of the book: entry 2.68 → 1.30 in seconds, trunk 1.30 → 0.80
+in ~40 minutes with harm 0.3–1.9 on other domains. -/
+theorem dict_only_dominates_trunk (td ts gd gs h : ℝ) (htd : 0 < td) (hts : 0 < ts) (hgd : 0 < gd)
+    (hgsp : 0 < gs) (hh : 0 ≤ h) (hgs : gs ≤ h) (hrate : gs / ts ≤ gd / td) :
+    (gd + gs) / (td + ts) ≤ gd / td ∧ gd + gs - h ≤ gd :=
+  ⟨(dict_only_rate_ge_iff td ts gd gs htd hts hgd hgsp).2 hrate, dict_only_net_ge_of_harm gd gs h hh hgs⟩
+
 end Hagi.Step
