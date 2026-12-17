@@ -250,7 +250,8 @@ theorem widen_event6_psi_drop (E mNorm B F R C : S → ℝ) (lamM lamB lamF lamR
   unfold Hagi.Unified.Psi4Composition.psi4 at h4 ⊢
   linarith
 
-/-- **Окупаемость widen с учётом вычислений (обобщение `widen_payback_iff`).**
+/-- **Окупаемость widen с учётом вычислений — УСТАРЕВШАЯ квадратичная версия** (посылка `dE ≥ k·η·√ρ·gmin²` подставляет норму шага вместо скалярного произведения; исправлена в `widen_payback_cost_linear` ниже).
+Обобщение `widen_payback_iff`.
 Полная цена widen — `K = λ_B·δB + λ_C·δC`; после widen с `ρ_free ≥ ρ_min` за `k`
 шагов при `‖g_t‖ ≥ gmin` снижение CE не меньше `k·η·√ρ_min·gmin²`, и widen окупается
 (`dE ≥ 2K`) ровно при `ρ_min ≥ (2K / (k·η·gmin²))²`. Цена вычислений входит в порог
@@ -280,4 +281,24 @@ theorem widen_payback_cost_iff (K η gmin ρ : ℝ) (k : ℕ)
     exact h1
 
 
+
+/-- **Окупаемость widen с учётом вычислений — линейная по ρ (исправление `widen_payback_cost_iff`
+по 15o).** Спуск GPM-шага линеен по `ρ_free` (`Hagi.Step.gpm_step_descent_linear`), а не по
+`√ρ`: норма шага `√ρ·‖g‖` была ошибочно подставлена вместо скалярного произведения
+`⟨g, Pg⟩ = ρ·‖g‖²`. За `k` шагов `dE ≥ k·η·ρ·gmin²/2`, и widen окупается (`dE ≥ 2K`) при
+`ρ ≥ 4K/(k·η·gmin²)` — без квадрата. Квадратичная версия занижала порог: при требуемом
+`ρ = 0.25` она пропускала бы `ρ ≥ 0.0625`. -/
+theorem widen_payback_cost_linear (K η gmin ρ : ℝ) (k : ℕ)
+    (hK : 0 ≤ K) (hη : 0 < η) (hgmin : 0 < gmin) (hk : 0 < k) (hρ : 0 ≤ ρ) :
+    2 * K ≤ (k : ℝ) * η * ρ * gmin ^ 2 / 2 ↔
+      4 * K / ((k : ℝ) * η * gmin ^ 2) ≤ ρ := by
+  have hk' : (0:ℝ) < k := by exact_mod_cast hk
+  have hA : (0:ℝ) < (k : ℝ) * η * gmin ^ 2 := by positivity
+  constructor
+  · intro h
+    have h1 : 4 * K ≤ ρ * ((k : ℝ) * η * gmin ^ 2) := by nlinarith
+    exact (div_le_iff₀ hA).2 h1
+  · intro h
+    have h1 : 4 * K ≤ ρ * ((k : ℝ) * η * gmin ^ 2) := (div_le_iff₀ hA).mp h
+    nlinarith
 end Hagi.Unified.Psi5Composition
