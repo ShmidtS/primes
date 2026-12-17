@@ -181,4 +181,50 @@ theorem waterfill_rstar_closed {m : ℕ} (Δ : Fin m → ℝ) (hΔ : ∀ j, 0 < 
         rw [max_eq_right hd, one_pow, div_one]
 
     _ = 1 := hid
+
+/-- **Инвариант трека с потолком наихудшего домена (21zz-J).** Если каждый принятый шаг
+увеличивает CE любого старого домена не более чем на `A` (потолок WORST_ACCEPT: шаги с
+приростом наихудшего `> A` отклоняются, параметры восстанавливаются), то после `n` шагов CE
+любого домена вырос не более чем на `n · A`. Потолок не связывает приросты между собой —
+поэтому граница линейна по `n`, и `A` обязано быть малым. -/
+theorem worst_ceiling_track_bound {S D : Type*} (c : S → D → ℝ) (x : ℕ → S) (A : ℝ)
+    (hA : 0 ≤ A)
+    (hstep : ∀ t d, c (x (t + 1)) d ≤ c (x t) d + A) (d : D) (n : ℕ) :
+    c (x n) d ≤ c (x 0) d + n * A := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    have h := hstep k d
+    have hmul : ((k + 1 : ℕ) : ℝ) * A = (k : ℝ) * A + A := by push_cast; ring
+    rw [hmul]
+    linarith
+
+/-- **Точная телескопия по журналу.** Если `g t` — фактический прирост CE домена `d` на шаге `t`
+(не потолок), то суммарный прирост равен сумме по журналу: границы не нужны, журнала достаточно.
+С потолком `g t ≤ A` на каждом принятом шаге получаем предыдущую границу как следствие. -/
+theorem worst_ceiling_track_exact {S D : Type*} (c : S → D → ℝ) (x : ℕ → S) (g : ℕ → ℝ)
+    (d : D) (n : ℕ)
+    (hg : ∀ t, c (x (t + 1)) d - c (x t) d = g t) :
+    c (x n) d = c (x 0) d + ∑ t ∈ Finset.range n, g t := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ]
+    have h := hg k
+    linarith
+
+/-- С потолком журнал даёт `≤ n · A` без induction по `hstep`. -/
+theorem worst_ceiling_of_journal {S D : Type*} (c : S → D → ℝ) (x : ℕ → S) (g : ℕ → ℝ)
+    (A : ℝ) (hA : 0 ≤ A) (d : D) (n : ℕ)
+    (hg : ∀ t, c (x (t + 1)) d - c (x t) d = g t) (hcap : ∀ t, g t ≤ A) :
+    c (x n) d ≤ c (x 0) d + n * A := by
+  rw [worst_ceiling_track_exact c x g d n hg]
+  have hsum : ∑ t ∈ Finset.range n, g t ≤ ∑ t ∈ Finset.range n, A := by
+    apply Finset.sum_le_sum
+    intro t _
+    exact hcap t
+  simp only [Finset.sum_const, nsmul_eq_mul] at hsum
+  calc c (x 0) d + ∑ t ∈ Finset.range n, g t
+      ≤ c (x 0) d + ↑(Finset.range n).card * A := by linarith
+    _ = c (x 0) d + n * A := by simp
 end Hagi.Unified.RepairShare
