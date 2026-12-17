@@ -315,4 +315,44 @@ theorem finalGateLoss_mono (steps : Finset (ℝ × ℝ)) {A B : ℝ} (hAB : A �
   by_cases hc : B < p.2
   · rw [if_pos hc, if_pos (lt_of_le_of_lt hAB hc)]
   · rw [if_neg hc]; split <;> simp
+
+/-! ### Различимость A/B при шуме прогона
+
+Прогоны `ingest` недетерминированы (глобального зерна нет: `steps` 1405 против 1189 на одном
+домене). Один прогон на настройку различает эффект только если он больше удвоенного шума. -/
+
+/-- **Знак эффекта определён, если разность больше удвоенного шума.** Прогон настройки `x`
+даёт `Y x ∈ [μ x − σ, μ x + σ]`. Если `Y 1 − Y 0 > 2σ`, то `μ 1 > μ 0`. -/
+theorem ab_sign_of_large_gap {ι : Type*} (Y μ : ι → ℝ) (σ : ℝ) (hσ : 0 ≤ σ)
+    (hnoise : ∀ x, μ x - σ ≤ Y x ∧ Y x ≤ μ x + σ) (x y : ι)
+    (hgap : 2 * σ < Y x - Y y) : μ y < μ x := by
+  obtain ⟨hx1, hx2⟩ := hnoise x
+  obtain ⟨hy1, hy2⟩ := hnoise y
+  linarith
+
+/-- **Неинформативность малого разрыва.** При шуме `σ > 0`, если `|Y 1 − Y 0| < 2σ`, наблюдение согласовано и с
+`μ 1 > μ 0`, и с `μ 1 < μ 0`: существуют два набора средних с теми же наблюдениями и
+противоположными знаками эффекта. Один прогон не решает. При `σ = 0` неверно: нулевой шум
+различает всё. -/
+theorem ab_small_gap_uninformative {σ : ℝ} (y0 y1 : ℝ) (hσ : 0 < σ)
+    (hgap : |y1 - y0| < 2 * σ) :
+    ∃ m0 m1 : ℝ, m0 - σ ≤ y0 ∧ y0 ≤ m0 + σ ∧ m1 - σ ≤ y1 ∧ y1 ≤ m1 + σ ∧ m0 < m1 ∧
+      ∃ n0 n1 : ℝ, n0 - σ ≤ y0 ∧ y0 ≤ n0 + σ ∧ n1 - σ ≤ y1 ∧ y1 ≤ n1 + σ ∧ n1 < n0 := by
+  have hlo : -2 * σ < y1 - y0 := by
+    have := (abs_lt.1 hgap).1
+    linarith
+  have hhi : y1 - y0 < 2 * σ := (abs_lt.1 hgap).2
+  have hs : 0 < 2 * σ := by nlinarith
+  refine ⟨y0 - σ, y1 + σ, ?_, ?_, ?_, ?_, ?_, y0 + σ, y1 - σ, ?_, ?_, ?_, ?_, ?_⟩
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+  · linarith
+
 end Hagi.Unified.RepairShare
