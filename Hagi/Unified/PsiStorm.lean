@@ -141,7 +141,9 @@ theorem psiS_window_nonincreasing (E gap B F R : S → ℝ) (lam lamB lamF lamR 
 
 /-! ## Мост к каноническому состоянию: шаг STORM — экземпляр `StormOptEvent` -/
 
-/-- **Шаг STORM — экземпляр `StormOptEvent`.** При гипотезах `storm_step` и осях,
+/-- **Шаг STORM — экземпляр `StormOptEvent`** (версия с `hE : E = energy`, т.е. целевая
+функция — норма весов; по `EnergySemantics.dualTrustRel_forces_zero_drop` такой сертификат
+описывает только `ΔE = 0`. Для реальной CE используйте `storm_step_event_gen` без `hE`). При гипотезах `storm_step` и осях,
 совпадающих на `s`, `s'` с энергией и разрывом (`gap` — по градиентам шага), событие
 выполняется с `dE = γ·σ ≥ 0`; сжатие разрыва следует из `momentum_gap_contract`. -/
 theorem storm_step_event {n a e q r c k : ℕ}
@@ -234,5 +236,45 @@ theorem storm_ledger_rel_drop {S : Type*} (E gap B F R : S → ℝ) (lam lamB la
     (s s' : S) (h : stormLedgerRel E gap B F R lam dE s s') :
     psiS E gap B F R lam lamB lamF lamR s' + dE ≤ psiS E gap B F R lam lamB lamF lamR s :=
   storm_opt_event_drop E gap B F R lam lamB lamF lamR hlam hlamB hlamF hlamR dE s s' h
+
+
+/-- **Шаг STORM для произвольной целевой `E` (например, измеренной CE) — без привязки к
+`energy`-норме весов.** То же, что `storm_step_event`, но посылка гладкого спуска `hM`
+формулирована для самой `E`, а не для `energy`; посылка `hE : E = energy` удалена. Это закрывает
+разрыв, отмеченный в `EnergySemantics.dualTrustRel_forces_zero_drop`: сертификат описывает
+реальный шаг обучения, меняющий CE, а не только `ΔE = 0`. -/
+theorem storm_step_event_gen {n a e q r c k : ℕ}
+    (s s' : CanonicalTrainState n a e q r c k) (g g' : Fin n → ℝ) (β κ γ L lam : ℝ)
+    (E : TrainState n a r c k → ℝ) (gap B F R : CanonicalTrainState n a e q r c k → ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hκ0 : 0 ≤ κ)
+    (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = (1 - β) • s.core.opt.m + β • g')
+    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hκ : diffSq g g' ≤ κ ^ 2 * diffSq s.core.opt.m g)
+    (hρ1 : (1 - β) * (1 + κ) ≤ 1)
+    (hM : E s'.core ≤ E s.core - γ * dotP g s'.core.opt.m
+      + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hdE : 0 ≤ γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + β * L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m))
+    (hgs : gap s = diffSq s.core.opt.m g) (hgs' : gap s' = diffSq s'.core.opt.m g')
+    (hB : B s' ≤ B s) (hF : F s' ≤ F s) (hR : R s' ≤ R s) :
+    StormOptEvent (fun x => E x.core) gap B F R lam (γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + β * L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)) s s' := by
+  have hgap := momentum_gap_contract s.core.opt.m g g' β κ hβ1 hκ0 hκ
+  rw [← hm'] at hgap
+  have hg0 := diffSq_nonneg s.core.opt.m g
+  have h1 : (1 - β) ^ 2 ≤ 1 := by nlinarith [mul_nonneg hβ0 (show 0 ≤ 2 - β by linarith)]
+  have hprod : 0 ≤ (1 - β) * (1 + κ) := by nlinarith
+  have hsq : ((1 - β) * (1 + κ)) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (1 - (1 - β) * (1 + κ)), mul_nonneg hprod hprod]
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by nlinarith
+  refine ⟨hdE, ?_, ?_, hB, hF, hR⟩
+  · rw [hgs, hgs']
+    exact storm_step_gen E s s' g g' β κ γ L lam hβ0 hβ1 hL hγ hκ0 hlam hm' hshift hκ hρ1 hM
+  · rw [hgs, hgs']
+    exact hgap'
 
 end Hagi.Unified.PsiStorm
