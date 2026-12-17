@@ -778,4 +778,28 @@ theorem dict_only_dominates_trunk (td ts gd gs h : ℝ) (htd : 0 < td) (hts : 0 
     (gd + gs) / (td + ts) ≤ gd / td ∧ gd + gs - h ≤ gd :=
   ⟨(dict_only_rate_ge_iff td ts gd gs htd hts hgd hgsp).2 hrate, dict_only_net_ge_of_harm gd gs h hh hgs⟩
 
+
+/-- **A high-entropy domain has nothing to learn from a uniform fallback.** The KL from `p` to
+the uniform answer is exactly the entropy gap `log K − H(p)`: the closer the domain is to
+uniform (`h1 ≈ log K`), the less any step can remove. This is why domains with `h1` near
+`log 256 ≈ 5.5` gain little from an admission, whatever the trunk does. -/
+theorem kl_to_uniform_eq_entropy_gap (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
+    (p : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1) :
+    Hagi.Prelude.klDef p (fun _ => 1 / K) = Real.log K - sourceEntropy p := by
+  have hu : dataCodeLen p (fun _ : V => 1 / K) = Real.log K := by
+    unfold dataCodeLen
+    rw [← Finset.sum_mul]
+    have hc : (∑ v : V, (1:ℝ)) = K := by simp [hK]
+    have h1 : ∀ v : V, p v * (-Real.log ((1:ℝ) / K)) = -Real.log ((1:ℝ) / K) * p v :=
+      fun v => mul_comm _ _
+    simp only [h1, ← Finset.sum_mul, hpsum, one_mul]
+    have hlog : -Real.log ((1:ℝ) / K) = Real.log K := by
+      rw [Real.log_div (by norm_num) (by exact_mod_cast (Nat.pos_iff_ne_zero.mp hK0)), Real.log_one, zero_sub]
+      simp
+    rw [hlog]
+  have hKpos : (0:ℝ) < K := by exact_mod_cast hK0
+  have hkl := ce_eq_entropy_add_kl p (fun _ : V => 1 / K) hp (fun v => by positivity) hpsum
+    (by rw [← Finset.sum_div]; simp [hK, Finset.card_univ, Nat.pos_iff_ne_zero.mp hK0])
+  unfold sourceEntropy at *
+  linarith
 end Hagi.Step
