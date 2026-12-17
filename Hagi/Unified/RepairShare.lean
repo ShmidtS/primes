@@ -594,4 +594,12 @@ theorem certified_fiber_gain_pos {Ω : Type*} [Fintype Ω] [DecidableEq Ω] (P :
       ≥ ∑ ω ∈ (Finset.univ (α := Ω)).filter (fun ω => |μhat - μ| < r), P ω :=
         Finset.sum_le_sum_of_subset_of_nonneg hsub (fun ω _ _ => hP ω)
     _ ≥ 1 - 0.05 := hbound
+
+/-- **Объём волокна аффинен по рангу.** CortexFiber ранга `r` при ширине ствола `d`:
+`A_h (d·r) + B_h (r·d) + U_o (d·r) + V_o (r·256) + b_f (256) + Bu_f (256·4) + Bv_f (4·256)`.
+Свободный член `2304` (смещение и биграммы) от ранга не зависит — поэтому выигрыш от снижения
+ранга асимптотически ограничен: `C(1)/C(8) → 3/(3 + 256/d)` при большом `d`. -/
+theorem fiber_params_affine (d r : ℕ) : 
+    3 * d * r + r * 256 + 256 + 4 * 256 + 4 * 256 = (3 * d + 256) * r + 2304 := by ring
+
 end Hagi.Unified.RepairShare
