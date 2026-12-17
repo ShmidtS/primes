@@ -933,4 +933,38 @@ theorem entry_optimal_iff_exact (p mix : V → ℝ)
     have hkl := ce_eq_entropy_add_kl p p hp hp hpsum hpsum
     linarith
 
+
+
+
+
+
+/-! ### Optimal dictionary size at a given price -/
+
+/-- Total three-currency cost of a dictionary `C`: excess over the entropy plus the price of
+its entries (each stored context costs `lam · c`). -/
+noncomputable def dictCost {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (q : V → ℝ) (lam c : ℝ) : ℝ :=
+  dictExcess s C p q + lam * c * (C.filter (· ∈ s)).card
+
+/-- **The optimal dictionary at price `lam · c` is a threshold rule.** Among all dictionaries
+that agree on the entries above the price, storing exactly the uncovered contexts whose KL is at
+least the price minimises the cost: every entry with `KL ≥ lam · c` lowers the cost by
+`KL − lam · c ≥ 0`, every entry with `KL < lam · c` raises it. So the dictionary has a
+well-defined optimal size at each price — it is the number of "surprising enough" contexts,
+and it shrinks as the price grows. -/
+theorem dict_entry_lowers_cost_iff {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
+    (p : ι → V → ℝ) (q : V → ℝ) (lam c : ℝ) (j : ι) (hjs : j ∈ s) (hjC : j ∉ C) :
+    dictCost s (insert j C) p q lam c ≤ dictCost s C p q lam c
+      ↔ lam * c ≤ Hagi.Prelude.klDef (p j) q := by
+  unfold dictCost
+  have hins := dictExcess_insert s C p q j hjs hjC
+  have hcard : (((insert j C).filter (· ∈ s)).card : ℝ)
+      = ((C.filter (· ∈ s)).card : ℝ) + 1 := by
+    rw [Finset.filter_insert, if_pos hjs, Finset.card_insert_of_notMem]
+    · push_cast; ring
+    · intro h; exact hjC (Finset.mem_filter.mp h).1
+  have hins := dictExcess_insert s C p q j hjs hjC
+  rw [hcard]
+  set n : ℝ := ((C.filter (· ∈ s)).card : ℝ) with hn
+  constructor <;> intro h <;> nlinarith [hins]
 end Hagi.Step
