@@ -180,13 +180,9 @@ theorem storm_step_event {n a e q r c k : ℕ}
   · rw [hgs, hgs']
     exact hgap'
 
-/-- **Recursive-STORM — экземпляр `StormOptEvent`, без вырожденной посылки `hκ`.**
-Внешний аудит, P1–P2: старый мост `storm_step_event` опирался на EMA-момент и посылку
-`hκ : ‖g − g'‖² ≤ κ²‖m − g‖²`, вынуждающую `g' = g` при `m = g`. Здесь момент
-`m' = g' + (1−β)(m − g)`; сжатие разрыва — точное тождество `momentum_gap_recursive`
-(`‖m' − g'‖² = (1−β)²‖m − g‖²`), без `(1−β)(1+κ) ≤ 1`. Это мост, которого не хватало
-капстоуну: слот ce_ledger_rel можно заполнять этим событием, а не `dualTrustRel`
-(который допускает только `ΔE = 0`). -/
+/-- **Recursive-STORM — экземпляр `StormOptEvent`** (версия с `hE : E = energy`: целевая
+функция — норма весов, сертификат описывает только `ΔE = 0`; для реальной CE —
+`storm_step_recursive_event_gen` ниже). -/
 theorem storm_step_recursive_event {n a e q r c k : ℕ}
     (s s' : CanonicalTrainState n a e q r c k) (g g' : Fin n → ℝ) (β γ L lam : ℝ)
     (E gap B F R : CanonicalTrainState n a e q r c k → ℝ)
@@ -274,6 +270,40 @@ theorem storm_step_event_gen {n a e q r c k : ℕ}
   refine ⟨hdE, ?_, ?_, hB, hF, hR⟩
   · rw [hgs, hgs']
     exact storm_step_gen E s s' g g' β κ γ L lam hβ0 hβ1 hL hγ hκ0 hlam hm' hshift hκ hρ1 hM
+  · rw [hgs, hgs']
+    exact hgap'
+
+
+/-- **Recursive-STORM как `StormOptEvent` для произвольной целевой `E`** (без привязки к
+`energy`-норме весов): то же, что `storm_step_recursive_event`, но `hM` — для самой `E`,
+посылка `hE : E = energy` удалена. -/
+theorem storm_step_recursive_event_gen {n a e q r c k : ℕ}
+    (s s' : CanonicalTrainState n a e q r c k) (g g' : Fin n → ℝ) (β γ L lam : ℝ)
+    (E : TrainState n a r c k → ℝ) (gap B F R : CanonicalTrainState n a e q r c k → ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = g' + (1 - β) • (s.core.opt.m - g))
+    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hM : E s'.core ≤ E s.core - γ * dotP g s'.core.opt.m
+      + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hdE : 0 ≤ γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m))
+    (hgs : gap s = diffSq s.core.opt.m g) (hgs' : gap s' = diffSq s'.core.opt.m g')
+    (hB : B s' ≤ B s) (hF : F s' ≤ F s) (hR : R s' ≤ R s) :
+    StormOptEvent (fun x => E x.core) gap B F R lam (γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)) s s' := by
+  have hgap := momentum_gap_recursive s.core.opt.m g g' β
+  rw [← hm'] at hgap
+  have hp : (1 - β) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (1 - β), sub_nonneg.2 hβ1]
+  have hs : 0 ≤ diffSq s.core.opt.m g := diffSq_nonneg _ _
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by
+    rw [hgap]; nlinarith [mul_nonneg hs (sq_nonneg (1 - β))]
+  refine ⟨hdE, ?_, ?_, hB, hF, hR⟩
+  · rw [hgs, hgs']
+    exact storm_step_recursive_gen E s s' g g' β γ L lam hβ0 hβ1 hL hγ hlam hm' hshift hM
   · rw [hgs, hgs']
     exact hgap'
 

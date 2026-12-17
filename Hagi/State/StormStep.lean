@@ -603,4 +603,48 @@ theorem storm_gap_gain_zero (n : ℕ) (m : Fin n → ℝ) (β : ℝ) :
   rw [this]
   ring
 
+
+/-- **Recursive-STORM для произвольной целевой `E`** (не только `energy`): доказательство не
+использует вид `energy`, поэтому `E` может быть измеренной CE. -/
+theorem storm_step_recursive_gen {n a e q r c k : ℕ}
+    (E : TrainState n a r c k → ℝ) (s s' : CanonicalTrainState n a e q r c k)
+    (g g' : Fin n → ℝ) (β γ L lam : ℝ)
+    (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hL : 0 ≤ L) (hγ : 0 ≤ γ) (hlam : 0 ≤ lam)
+    (hm' : s'.core.opt.m = g' + (1 - β) • (s.core.opt.m - g))
+    (hshift : diffSq g g' ≤ (L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m)
+    (hM : E s'.core ≤ E s.core - γ * dotP g s'.core.opt.m
+      + (L / 2) * γ ^ 2 * dotP s'.core.opt.m s'.core.opt.m) :
+    E s'.core + lam * diffSq s'.core.opt.m g' + γ * (dotP g g
+        - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+            + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+        - (L / 2) * γ * dotP s'.core.opt.m s'.core.opt.m)
+      ≤ E s.core + lam * diffSq s.core.opt.m g := by
+  have hsh : √(diffSq g g') ≤ L * γ * √(dotP s'.core.opt.m s'.core.opt.m) := by
+    calc √(diffSq g g') ≤ √((L * γ) ^ 2 * dotP s'.core.opt.m s'.core.opt.m) :=
+          Real.sqrt_le_sqrt hshift
+      _ = L * γ * √(dotP s'.core.opt.m s'.core.opt.m) := by
+          rw [Real.sqrt_mul (sq_nonneg (L * γ)), Real.sqrt_sq (mul_nonneg hL hγ)]
+  have hlow := dotP_g_recursive_lower s.core.opt.m g g' β hβ1
+  rw [← hm'] at hlow
+  have hsg : 0 ≤ √(dotP g g) := Real.sqrt_nonneg _
+  have hprod : √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g) + √(diffSq g g'))
+      ≤ √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+          + L * γ * √(dotP s'.core.opt.m s'.core.opt.m)) := by
+    apply mul_le_mul_of_nonneg_left _ hsg
+    have hb : √(diffSq g g') ≤ L * γ * √(dotP s'.core.opt.m s'.core.opt.m) := hsh
+    nlinarith
+  have hlow' : dotP g g - √(dotP g g) * ((1 - β) * √(diffSq s.core.opt.m g)
+        + L * γ * √(dotP s'.core.opt.m s'.core.opt.m))
+      ≤ dotP g s'.core.opt.m := (sub_le_sub_left hprod _).trans hlow
+  have hgap := momentum_gap_recursive s.core.opt.m g g' β
+  rw [← hm'] at hgap
+  have hgap' : diffSq s'.core.opt.m g' ≤ diffSq s.core.opt.m g := by
+    rw [hgap]
+    have hp : (1 - β) ^ 2 ≤ 1 := by nlinarith [sq_nonneg (1 - β), sub_nonneg.2 hβ1]
+    have hs : 0 ≤ diffSq s.core.opt.m g := diffSq_nonneg _ _
+    nlinarith [mul_nonneg hs (sq_nonneg (1 - β))]
+  have hlam' : lam * diffSq s'.core.opt.m g' ≤ lam * diffSq s.core.opt.m g :=
+    mul_le_mul_of_nonneg_left hgap' hlam
+  nlinarith
+
 end Hagi.State.StormStep
