@@ -279,4 +279,40 @@ theorem ceilingCost_eq_zero_iff (g h : ℕ → ℝ) (n : ℕ) (A : ℝ) :
       exact max_eq_left (sub_nonpos.2 (hcond t ht hc))
     · rw [if_neg hc]; ring
 
+
+/-- **Финальный гейт домена (как в коде): один вызов на приём, при `h > A` домен
+отклоняется целиком.** Для класса шагов `(g, h)` (`g` — выигрыш нового домена, `h` — прирост
+наихудшего старого) цена гейта — суммарный выигрыш отклонённых шагов. Гейт ничего не теряет
+тогда и только тогда, когда каждый шаг с вредом выше порога не имеет положительного выигрыша. -/
+noncomputable def finalGateLoss (steps : Finset (ℝ × ℝ)) (A : ℝ) : ℝ :=
+  ∑ p ∈ steps, if A < p.2 then max 0 p.1 else 0
+
+theorem finalGateLoss_eq_zero_iff (steps : Finset (ℝ × ℝ)) (A : ℝ) :
+    finalGateLoss steps A = 0 ↔ ∀ p ∈ steps, A < p.2 → p.1 ≤ 0 := by
+  unfold finalGateLoss
+  constructor
+  · intro hz p hp hA
+    have hs : ∀ q ∈ steps, 0 ≤ if A < q.2 then max 0 q.1 else 0 := by
+      intro q _
+      split <;> simp
+    have h1 := (Finset.sum_eq_zero_iff_of_nonneg hs).1 hz p hp
+    rw [if_pos hA] at h1
+    exact (max_le_iff).1 (le_of_eq h1) |>.2
+  · intro h
+    apply Finset.sum_eq_zero
+    intro p hp
+    by_cases hc : A < p.2
+    · rw [if_pos hc]
+      exact max_eq_left (h p hp hc)
+    · rw [if_neg hc]
+
+/-- Цена финального гейта не возрастает по порогу. -/
+theorem finalGateLoss_mono (steps : Finset (ℝ × ℝ)) {A B : ℝ} (hAB : A ≤ B) :
+    finalGateLoss steps B ≤ finalGateLoss steps A := by
+  unfold finalGateLoss
+  apply Finset.sum_le_sum
+  intro p _
+  by_cases hc : B < p.2
+  · rw [if_pos hc, if_pos (lt_of_le_of_lt hAB hc)]
+  · rw [if_neg hc]; split <;> simp
 end Hagi.Unified.RepairShare
