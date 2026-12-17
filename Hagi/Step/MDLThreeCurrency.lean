@@ -730,4 +730,19 @@ theorem clip_strict_of_heavy {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : �
     (fun i hi => hnn i hi) ⟨j, hj', hpos⟩
   simp only [Finset.sum_const_zero] at hsum
   linarith
+
+
+
+/-- **A dictionary entry is optimal on its own context.** After the entry is stored the context
+`j` is answered exactly, so its error is the entropy of its target — the smallest possible
+error for any answer, in particular no larger than the fallback's. -/
+theorem remember_domain_ce_le {p q : V → ℝ}
+    (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1) :
+    dataCodeLen p p ≤ dataCodeLen p q := by
+  have hself : dataCodeLen p p = sourceEntropy p := by
+    have := ce_eq_entropy_add_kl p p hp hp hsump hsump
+    have hk : Hagi.Prelude.klDef p p = 0 := by unfold Hagi.Prelude.klDef; simp
+    linarith
+  rw [hself]
+  exact no_compression_below_entropy p q hp hq hsump hsumq
 end Hagi.Step
