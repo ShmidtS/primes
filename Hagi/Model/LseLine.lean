@@ -236,4 +236,27 @@ theorem lseG2_nonneg {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) :
   intro v _
   exact mul_nonneg (div_nonneg (Real.exp_pos _).le hpos.le) (sq_nonneg _)
 
+
+/-- **Односторонняя самосогласованность LSE (третье → второе):** если направление ограничено
+сверху `b v − μ ≤ M₊`, то `φ'''(t) ≤ M₊·φ''(t)`. Поточечно `x³ ≤ M₊·x²` при `x ≤ M₊`; суммирование
+с положительными весами `lseP` даёт неравенство для центральных моментов. Это заменяет грубую
+оценку третьей производной через разброс `R` (`|x| ≤ R`): нужна только верхняя сторона. -/
+theorem lseG3_le_mul_lseG2 {a b : V → ℝ} {t : ℝ} (hpos : 0 < lseM a b 0 t) (M : ℝ)
+    (hM : ∀ v, b v - lseMu a b t ≤ M) :
+    (lseN' a b t * lseM a b 0 t ^ 2 - lseN a b t * (2 * lseM a b 0 t * lseM a b 1 t))
+        / lseM a b 0 t ^ 4
+      ≤ M * (lseN a b t / lseM a b 0 t ^ 2) := by
+  rw [lseG3_eq_central_third hpos, lseG2_eq_central_second hpos]
+  have hpt : ∀ v, 0 ≤ lseP a b t v := by
+    intro v; unfold lseP; positivity
+  calc (∑ v, lseP a b t v * (b v - lseMu a b t) ^ 3)
+      ≤ ∑ v, lseP a b t v * (M * (b v - lseMu a b t) ^ 2) := by
+        apply Finset.sum_le_sum
+        intro v _
+        apply mul_le_mul_of_nonneg_left _ (hpt v)
+        have hx : b v - lseMu a b t ≤ M := hM v
+        nlinarith [sq_nonneg (b v - lseMu a b t)]
+    _ = M * (∑ v, lseP a b t v * (b v - lseMu a b t) ^ 2) := by
+        rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro v _; ring
+
 end Hagi.Model.LseLine
