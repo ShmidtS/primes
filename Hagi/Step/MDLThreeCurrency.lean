@@ -833,4 +833,34 @@ theorem gain_bound_high_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K
   have h1 := kl_to_uniform_eq_entropy_gap K hK hK0 p hp hpsum
   linarith
 
+
+
+
+/-- **A-priori ban on the trunk step.** The best a trunk step can gain on the new context is
+bounded by the KL of its target to the *current* fallback: after the step the KL is still
+nonnegative. So if that current KL is below the harm the step causes on the old contexts, the
+step is unjustified whatever the new fallback turns out to be. This needs only the state
+*before* the step (`ce_before − h1`), so it is an admission test, not a post-mortem. -/
+theorem trunk_step_banned_of_small_kl {ι : Type} [DecidableEq ι] (s : Finset ι)
+    (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
+    (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
+    (hq' : ∀ v, 0 < q' v) (hq'sum : ∑ v, q' v = 1) (j : ι) (hjs : j ∈ s)
+    (harm : 0 < ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q))
+    (hsmall : Hagi.Prelude.klDef (p j) q < ∑ i ∈ s.erase j, (Hagi.Prelude.klDef (p i) q' - Hagi.Prelude.klDef (p i) q)) :
+    (∑ i ∈ s, dataCodeLen (p i) q) < (∑ i ∈ s, dataCodeLen (p i) q') := by
+  rw [lt_iff_not_ge]
+  intro h
+  have hjust := (trunk_step_justified_iff s p hp hpsum q q' hq hqsum hq' hq'sum j hjs).1 h
+  have hknn : 0 ≤ Hagi.Prelude.klDef (p j) q' :=
+    Hagi.Data.kl_nonneg (p j) q' (hp j) hq' (hpsum j) hq'sum
+  linarith
+
+/-- The gain of any trunk step on the new context is at most the current KL. -/
+theorem trunk_gain_le_current_kl {ι : Type} (p q q' : V → ℝ)
+    (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hq' : ∀ v, 0 < q' v)
+    (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1) (hq'sum : ∑ v, q' v = 1) :
+    Hagi.Prelude.klDef p q - Hagi.Prelude.klDef p q' ≤ Hagi.Prelude.klDef p q := by
+  have := Hagi.Data.kl_nonneg p q' hp hq' hpsum hq'sum
+  linarith
+
 end Hagi.Step
