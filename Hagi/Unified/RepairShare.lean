@@ -227,4 +227,56 @@ theorem worst_ceiling_of_journal {S D : Type*} (c : S → D → ℝ) (x : ℕ �
   calc c (x 0) d + ∑ t ∈ Finset.range n, g t
       ≤ c (x 0) d + ↑(Finset.range n).card * A := by linarith
     _ = c (x 0) d + n * A := by simp
+
+/-- **Цена потолка наихудшего домена и её монотонность.** Шаги `t < n` с выигрышем `g t` и
+вредом `h t` (выигрыш ≥ вред ⟺ шаг выгоден по `trunk_step_justified_iff`). Потолок 21zz-J
+отклоняет шаги с `h t > A`; цена — суммарный чистый выигрыш отклонённых выгодных шагов
+`Σ (g t − h t)⁺ · 1{h t > A}`. Цена не возрастает по `A` и равна нулю при `A ≥ max h`. -/
+noncomputable def ceilingCost (g h : ℕ → ℝ) (n : ℕ) (A : ℝ) : ℝ :=
+  ∑ t ∈ Finset.range n, max 0 (g t - h t) * if h t > A then (1:ℝ) else 0
+
+theorem ceilingCost_mono (g h : ℕ → ℝ) (n : ℕ) {A B : ℝ} (hAB : A ≤ B) :
+    ceilingCost g h n B ≤ ceilingCost g h n A := by
+  unfold ceilingCost
+  apply Finset.sum_le_sum
+  intro t _
+  by_cases hc : B < h t
+  · rw [if_pos (show h t > B from hc), if_pos (show h t > A from lt_of_le_of_lt hAB hc)]
+  · rw [if_neg (show ¬ h t > B from fun hl => hc hl)]
+    split <;> simp
+
+theorem ceilingCost_zero_of_le (g h : ℕ → ℝ) (n : ℕ) {A : ℝ}
+    (hA : ∀ t ∈ Finset.range n, h t ≤ A) : ceilingCost g h n A = 0 := by
+  unfold ceilingCost
+  apply Finset.sum_eq_zero
+  intro t ht
+  rw [if_neg (not_lt.2 (hA t ht))]
+  ring
+
+theorem ceilingCost_nonneg (g h : ℕ → ℝ) (n : ℕ) (A : ℝ) : 0 ≤ ceilingCost g h n A := by
+  unfold ceilingCost
+  positivity
+
+/-- Потолок безвреден (цена 0) тогда и только тогда, когда ни один отклонённый шаг не был
+выгодным: `h t > A ⟹ g t ≤ h t`. -/
+theorem ceilingCost_eq_zero_iff (g h : ℕ → ℝ) (n : ℕ) (A : ℝ) :
+    ceilingCost g h n A = 0 ↔ ∀ t ∈ Finset.range n, h t > A → g t ≤ h t := by
+  constructor
+  · intro hz t ht hgt
+    have hs : ∀ u ∈ Finset.range n,
+        0 ≤ max 0 (g u - h u) * if h u > A then (1:ℝ) else 0 := by
+      intro u _
+      exact mul_nonneg (le_max_left _ _) (by positivity)
+    have hsum := (Finset.sum_eq_zero_iff_of_nonneg hs).1 hz t ht
+    rw [if_pos hgt, mul_one] at hsum
+    have : (0:ℝ) ≤ max 0 (g t - h t) := by rw [hsum]
+    linarith [le_max_left (0:ℝ) (g t - h t), le_max_right (0:ℝ) (g t - h t)]
+  · intro hcond
+    apply Finset.sum_eq_zero
+    intro t ht
+    by_cases hc : h t > A
+    · rw [if_pos hc, mul_one]
+      exact max_eq_left (sub_nonpos.2 (hcond t ht hc))
+    · rw [if_neg hc]; ring
+
 end Hagi.Unified.RepairShare
