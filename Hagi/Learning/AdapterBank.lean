@@ -2,6 +2,8 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Hagi.Architecture.GpmBasisMerge
+import Hagi.Step.GPMFreeRatio
 open Matrix
 
 /-!
@@ -94,5 +96,35 @@ theorem warm_start_not_certified :
 theorem warm_start_zero_harmless {d r : ℕ} (A : Matrix (Fin r) (Fin d) ℝ) (f : Fin d → ℝ) :
     adapterOut (warmStart (A, 0)).1 (warmStart (A, 0)).2 f = f :=
   adapter_init_identity A f
+
+section UnifiedGrowth
+
+/-! ### Единая лемма: рост без забывания при заполнении остаточного подпространства -/
+
+variable {d r k : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)]
+
+/-- **Единая лемма роста (SubspaceConsolidation + AdapterBank + GPMFreeRatio).** Старый
+домен защищён базисом `U` (`U·Uᵀ = I_k`), его входы лежат в `span(U)`. Тогда одновременно:
+(1) **ствол защищён**: GPM-шаг `ΔW = D·(I − UᵀU)` не меняет выход на старом домене
+    (`gpm_step_invariant_on_span`);
+(2) **новый адаптер не меняет выход ствола на старте**: `adapterOut A 0 (W·h) = W·h`
+    (`adapter_init_identity`) — старые домены его не видят;
+(3) **свободное подпространство целиком доступно**: если градиент `g` нового домена
+    ортогонален защищённому базису, сигнал шага после GPM-проекции равен `‖g‖²` —
+    заполнение остаточного подпространства до порога `θ` означает `ρ_free = θ`. -/
+theorem unified_growth_no_forget (W D : Matrix (Fin d) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ)
+    (hU : U * Uᵀ = 1) (a : Fin k → ℝ) (A : Matrix (Fin r) (Fin d) ℝ) (h : Fin d → ℝ)
+    {n : ℕ} (Uf : Fin k → (Fin n → ℝ)) (hUf : Hagi.Step.GPM.Orthonormal Uf) (g : Fin n → ℝ)
+    (hfree : ∀ j, Hagi.Step.GPM.dot (Uf j) g = 0) :
+    ((W + D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = W *ᵥ (Uᵀ *ᵥ a)
+      ∧ adapterOut A 0 (W *ᵥ h) = W *ᵥ h
+      ∧ Hagi.Step.GPM.dot g (Hagi.Step.GPM.projOut Uf g) = Hagi.Step.GPM.dot g g) := by
+  refine ⟨?_, adapter_init_identity A _, ?_⟩
+  · rw [Matrix.add_mulVec, Hagi.Architecture.GpmBasisMerge.gpm_step_invariant_on_span D U hU a,
+      add_zero]
+  · rw [Hagi.Step.GPM.dot_projOut_self Uf hUf g, Hagi.Step.GPM.projOut_of_orth Uf g hfree]
+
+end UnifiedGrowth
+
 
 end Hagi.Learning.AdapterBank

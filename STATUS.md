@@ -331,6 +331,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 ## Hagi/Learning/
 
 - [AdapterBank.lean](Hagi/Learning/AdapterBank.lean) — Тёплый старт с нетронутым `B = 0` — тождество (`adapter_init_identity`): перенос ещё не обученного адаптера безвреден. — `warm_start_zero_harmless`
+  | `unified_growth_no_forget` | **единая лемма роста**: GPM-шаг не меняет выход на старом домене ∧ адаптер с `B = 0` не меняет выход ствола ∧ свободный сигнал `⟨g, projOut g⟩ = ‖g‖²` | — `unified_growth_no_forget`
 - [ContinualForgetting.lean](Hagi/Learning/ContinualForgetting.lean) — Допуск на наихудшем домене ограничивает среднее забывание тем же tol. — `forgetGate_imp_mean_le`
 - [EpochTradeoff.lean](Hagi/Learning/EpochTradeoff.lean) — Условие остановки: эпоха `E + 1` не окупается, если `lam R₀ ρ (1−ρ)^E ≤ c₁`; после этого цель не убывает. — `stop_condition`
 - [FOOF.lean](Hagi/Learning/FOOF.lean) — при обратимости regCov(X, λ) определённый foofW(V, X, λ) удовлетворяет foofW·regCov = V·Xᵀ. — `foof_normal_eq`
