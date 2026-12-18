@@ -129,11 +129,38 @@ end GpmStep
 поэлементно (`Q(D)`), затем проецируется: `ΔW = Q(D)·(I − UᵀU)`. Тогда `ΔW·x = 0` для
 любого `x ∈ span(U)` — в точности `gpm_step_invariant_on_span` с `D' = Q(D)`.
 Правило для QAT-STE: GPM-проекцию применять к квантованному обновлению, а не к исходному
-(обратный порядок — контрпример O64: поэлементное квантование не сохраняет сумму). -/
+(обратный порядок ломает защиту — `gpm_project_then_quant_counterexample`). -/
 theorem gpm_quant_then_project_invariant {m : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)]
-    [DecidableEq (Fin m)] (D : Matrix (Fin m) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ)
+    (D : Matrix (Fin m) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ)
     (hU : U * Uᵀ = 1) (a : Fin k → ℝ) (q : ℝ → ℝ) :
     (Matrix.map D q * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = 0 :=
   gpm_step_invariant_on_span (Matrix.map D q) U hU a
+
+/-- **Контрпример: квантование ПОСЛЕ проекции ломает защиту.** Ортонормированный
+`U = (3/5, 4/5)`, `D = (1, 1/10)`. Спроецированный шаг `D·(I − UᵀU) = (74/125, −111/250)`
+обнуляет `Uᵀ` (это `gpm_step_invariant_on_span`). Тернарное квантование с порогом `1/2`
+даёт `(1, 0)`, и на `Uᵀ` вклад `3/5 ≠ 0`: старый домен сдвигается. Равенство нулю — свойство
+суммы, а не отдельных элементов, и поэлементное `q` его не сохраняет. -/
+theorem gpm_project_then_quant_counterexample (q : ℝ → ℝ)
+    (hq1 : q (74 / 125) = 1) (hq2 : q (-111 / 250) = 0) :
+    let U : Fin 1 → Fin 2 → ℝ := fun _ j => if j = 0 then 3 / 5 else 4 / 5
+    let D : Fin 1 → Fin 2 → ℝ := fun _ j => if j = 0 then 1 else 1 / 10
+    let P : Fin 2 → Fin 2 → ℝ := fun i j => (if i = j then 1 else 0) - U 0 i * U 0 j
+    let S : Fin 1 → Fin 2 → ℝ := fun i j => ∑ k, D i k * P k j
+    (∑ j, S 0 j * U 0 j) = 0 ∧ (∑ j, q (S 0 j) * U 0 j) = 3 / 5 := by
+  intro U D P S
+  have hP : P 0 0 = 16 / 25 ∧ P 0 1 = -12 / 25 ∧ P 1 0 = -12 / 25 ∧ P 1 1 = 9 / 25 := by
+    simp only [P, U]
+    norm_num
+  have hS : S 0 0 = 74 / 125 ∧ S 0 1 = -111 / 250 := by
+    simp only [S, D, Fin.sum_univ_two]
+    rw [hP.1, hP.2.1, hP.2.2.1, hP.2.2.2]
+    norm_num
+  constructor
+  · simp only [Fin.sum_univ_two, hS.1, hS.2, U]
+    norm_num
+  · simp only [Fin.sum_univ_two, hS.1, hS.2, U, hq1, hq2]
+    norm_num
+
 
 end Hagi.Architecture.GpmBasisMerge

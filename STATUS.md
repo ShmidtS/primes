@@ -35,6 +35,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `gpm_step_invariant_on_span`, `gpm_step_cost_rank_k` | **GPM-шаг инвариантен на защищённом span:** ΔW = D(I−UᵀU), x ∈ span(U) ⇒ ΔW x = 0 точно (любой порядок); стоимость = D − (D·Uᵀ)·U, O(k·d) на строку | доказано |
   | `gpm_quant_then_project_invariant` | **QAT-STE: проекция ПОСЛЕ квантования сохраняет GPM-защиту**: `Q(D)·(I − UᵀU)·x = 0` на span(U) | — `gpm_quant_then_project_invariant`
   | `gpm_quant_then_project_invariant` | **QAT-STE: проекция ПОСЛЕ квантования сохраняет GPM-защиту** на span(U) | — `gpm_quant_then_project_invariant`
+  | `gpm_project_then_quant_counterexample` | **контрпример: квантование ПОСЛЕ проекции ломает GPM-защиту**: U = (3/5, 4/5), D = (1, 1/10), тернарный порог 1/2 ⇒ вклад 3/5 на span | — `gpm_project_then_quant_counterexample`
 - [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — обращение доминирования a над b в одном контексте и b над a в другом несовместимо ни с одним RankingConsistent. — `no_global_ranking`, `RankingConsistent`
 - [IsoFrobCascade.lean](Hagi/Architecture/IsoFrobCascade.lean) — Сравнение: энергия изотропного каскада никогда не превосходит квадрат спектрального произведения выигрыша `cascadeGain S ^ 2` (каждый слой: `frobSq / d ≤ ‖J‖²`, затем монотонность произведения). — `isoCascadeEnergy_le_cascadeGain_sq`
 - [KernelSelect.lean](Hagi/Architecture/KernelSelect.lean) — **Кандидат с минимальным измеренным временем существует** (конечное непустое множество). — `exists_min_measure`
