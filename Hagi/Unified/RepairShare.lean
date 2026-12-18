@@ -670,4 +670,12 @@ theorem repair_tail_share {n ℓ m : ℝ} (hn : 0 < n) (hℓ : 0 ≤ ℓ) (hℓn
     _ ≤ m * 1 := mul_le_mul_of_nonneg_left hfrac hm
     _ = m := mul_one _
 
+/-- **Защита полна, если измеряемые окна покрывают защищаемые.** Гейт ограничивает вред на `S`;
+чтобы все защищаемые окна `T` были покрыты, достаточно `T ⊆ S`. В коде (O48–O50) worst-гейт,
+ремонт и replay-квоты меряют на гейтовых окнах (виденное), а перенос живёт на хвостах —
+`T ⊄ S`, и хвосты забываются на 0.68 nat при «зелёном» гейте. -/
+theorem protection_complete_of_subset {X : Type*} (harm : X → ℝ) (S T : Finset X) (tol : ℝ)
+    (hsub : T ⊆ S) (hgate : ∀ x ∈ S, harm x ≤ tol) : ∀ x ∈ T, harm x ≤ tol :=
+  fun x hxT => hgate x (hsub hxT)
+
 end Hagi.Unified.RepairShare
