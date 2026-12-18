@@ -453,4 +453,37 @@ theorem gdn2_forget_pow {k d : Type} [Fintype k] [Fintype d] [DecidableEq k] [De
     rw [hc]
     module
 
+
+/-- Шаг забывания GDN-2 как функция ключа: `F k y = y − β·(k·y)·k`. -/
+noncomputable def gdn2Step {d : Type} [Fintype d] (β : ℝ) (k y : d → ℝ) : d → ℝ :=
+  y - (β * (k ⬝ᵥ y)) • k
+
+/-- **Разложение Якоби шага GDN-2 по ключу: точное.** При возмущении `k ↦ k + h`
+`F(k+h)y − F(k)y = −β·(J(h) + r(h))`, где линейная часть `J(h) = (k·y)·h + (h·y)·k`
+— вклад рекуррентной ветви в якобиан выхода по W_k, а остаток `r(h) = (h·y)·h`
+— второго порядка по `h`. -/
+theorem gdn2Step_key_jvp_decomp {d : Type} [Fintype d] (β : ℝ) (k h y : d → ℝ) :
+    gdn2Step β (k + h) y - gdn2Step β k y
+      = (-β) • (((k ⬝ᵥ y) • h + (h ⬝ᵥ y) • k) + (h ⬝ᵥ y) • h) := by
+  funext i
+  simp only [gdn2Step, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, dotProduct,
+    Pi.add_apply, Finset.sum_add_distrib, add_mul, mul_add]
+  ring
+
+/-- **Остаток второго порядка ограничен (Коши–Буняковский):**
+`‖(h·y)·h‖² ≤ ‖h‖⁴·‖y‖²`. Вместе с линейной частью `J` — точный мажорант
+чувствительности состояния S_gdn к W_k за один шаг развёртки TBPTT (п. 3 отчёта v10). -/
+theorem gdn2Step_key_remainder_bound {d : Type} [Fintype d] (h y : d → ℝ) :
+    ((h ⬝ᵥ y) • h) ⬝ᵥ ((h ⬝ᵥ y) • h) ≤ (h ⬝ᵥ h) ^ 2 * (y ⬝ᵥ y) := by
+  have hcs : (h ⬝ᵥ y) ^ 2 ≤ (h ⬝ᵥ h) * (y ⬝ᵥ y) := by
+    have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => h i) (fun i => y i)
+    simpa [dotProduct, sq] using this
+  have hid : ((h ⬝ᵥ y) • h) ⬝ᵥ ((h ⬝ᵥ y) • h) = (h ⬝ᵥ y) ^ 2 * (h ⬝ᵥ h) := by
+    have hstep : ((h ⬝ᵥ y) • h) ⬝ᵥ ((h ⬝ᵥ y) • h)
+        = ∑ i, ((h ⬝ᵥ y) * h i) ^ 2 := by simp [dotProduct, sq]
+    have hcomp : ∀ i, (h ⬝ᵥ y * h i) ^ 2 = (h ⬝ᵥ y) ^ 2 * (h i * h i) := fun i => by ring
+    rw [hstep, Finset.sum_congr rfl (fun i _ => hcomp i), ← Finset.mul_sum, ← dotProduct]
+  have hhh : 0 ≤ h ⬝ᵥ h := Finset.sum_nonneg fun i _ => mul_self_nonneg (h i)
+  nlinarith [mul_le_mul_of_nonneg_left hcs hhh]
+
 end Hagi.External.MemT
