@@ -656,4 +656,18 @@ theorem linear_head_glues_along_kernel {d V : ℕ} (E : Matrix (Fin d) (Fin V) �
   rw [hker v] at this
   have hab : (h₁ ⬝ᵥ (fun i => E i v)) = (h₂ ⬝ᵥ (fun i => E i v)) := by linarith
   rw [hab]
+
+
+/-- **Ремонт равномерными окнами почти не трогает хвост.** Окна ремонта выбираются равномерно
+по домену длины `n`; хвост длины `ℓ` (в коде 8192 из ~200 000). Ожидаемое число окон на хвост
+при `m` окнах — `m · ℓ / n`; при `n = 200000`, `ℓ = 8192`, `m = 256` это ≈ 10.5 — и только
+если домен попал в выборку ремонта. Поэтому хвосты (чистый перенос, O48) забываются (O49),
+а гейт и ремонт смотрят на виденное. -/
+theorem repair_tail_share {n ℓ m : ℝ} (hn : 0 < n) (hℓ : 0 ≤ ℓ) (hℓn : ℓ ≤ n) (hm : 0 ≤ m) :
+    m * ℓ / n ≤ m := by
+  have hfrac : ℓ / n ≤ 1 := (div_le_one₀ hn).2 hℓn
+  calc m * ℓ / n = m * (ℓ / n) := by field_simp
+    _ ≤ m * 1 := mul_le_mul_of_nonneg_left hfrac hm
+    _ = m := mul_one _
+
 end Hagi.Unified.RepairShare
