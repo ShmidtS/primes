@@ -445,4 +445,33 @@ theorem lse_residual_shift_zero [Fintype V] [DecidableEq V] [Nonempty V] (z : V 
 
 end ScalarResidual
 
+section FBias
+
+/-- **Доменный сдвиг частот при замороженном выходном смещении.** `b_out = log p`
+(защищено: частоты старых доменов), `F_bias = log q − log p` — добавка только на пути
+нового домена. Тогда `b_out + F_bias = log q`: новый домен стартует со своим априором
+(softmax равна `q`), а старые домены, где `F_bias` не применяется, продолжают видеть `p`. -/
+theorem f_bias_switches_prior {V : Type} [Fintype V] [Nonempty V] (p q : V → ℝ)
+    (hp : ∀ x, 0 < p x) (hps : ∑ x, p x = 1) (hq : ∀ x, 0 < q x) (hqs : ∑ x, q x = 1) :
+    softmax (fun x => Real.log (p x) + (Real.log (q x) - Real.log (p x))) = q
+      ∧ softmax (fun x => Real.log (p x) + 0) = p := by
+  constructor
+  · rw [show (fun x => Real.log (p x) + (Real.log (q x) - Real.log (p x))) = (fun x => Real.log (q x))
+      by funext x; ring]
+    exact softmax_log_eq q hq hqs
+  · rw [show (fun x => Real.log (p x) + 0) = (fun x => Real.log (p x)) by funext x; ring]
+    exact softmax_log_eq p hp hps
+
+/-- **Сдвиг всех логитов на константу не меняет распределения** — поэтому `F_bias`
+обязана быть неконстантной по словарю, иначе она ничего не переключает. -/
+theorem f_bias_const_inert {V : Type} [Fintype V] [Nonempty V] (z : V → ℝ) (c : ℝ) :
+    softmax (fun x => z x + c) = softmax z := by
+  funext x
+  unfold softmax
+  simp only [Real.exp_add]
+  rw [← Finset.sum_mul]
+  exact mul_div_mul_right _ _ (Real.exp_ne_zero c)
+
+end FBias
+
 end Hagi.Model.SoftmaxPerturb
