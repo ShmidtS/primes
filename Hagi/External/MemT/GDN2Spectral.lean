@@ -531,4 +531,45 @@ theorem gdn2Write_value_bound {d : Type} [Fintype d] (h s k : d → ℝ) :
   have hk : 0 ≤ k ⬝ᵥ k := Finset.sum_nonneg fun i _ => mul_self_nonneg (k i)
   nlinarith [mul_le_mul_of_nonneg_left hcs hk]
 
+
+/-! ### Склейка шага GDN-2 с накоплением по окну -/
+
+/-- **Шаг забывания GDN-2 как отображение `EuclideanSpace`.** -/
+noncomputable def gdn2StepE {d : Type} [Fintype d] (β : ℝ) (k : d → ℝ) :
+    EuclideanSpace ℝ d → EuclideanSpace ℝ d :=
+  fun x => WithLp.toLp 2 (gdn2Step β k (WithLp.ofLp x))
+
+/-- **Шаг забывания не expansive в ℓ²** — перенос `gdn2_forget_nonexpansive` на
+`EuclideanSpace`: `‖F x − F y‖ ≤ ‖x − y‖` при `‖k‖ = 1`, `0 ≤ β ≤ 2`. -/
+theorem gdn2StepE_nonexpansive {d : Type} [Fintype d] [DecidableEq d] (β : ℝ) (k : d → ℝ)
+    (hk : k ⬝ᵥ k = 1) (hβ0 : 0 ≤ β) (hβ2 : β ≤ 2) (x y : EuclideanSpace ℝ d) :
+    ‖gdn2StepE β k x - gdn2StepE β k y‖ ≤ ‖x - y‖ := by
+  have hdiff : gdn2StepE β k x - gdn2StepE β k y
+      = WithLp.toLp 2 (gdn2Step β k (WithLp.ofLp x) - gdn2Step β k (WithLp.ofLp y)) := by
+    simp [gdn2StepE, sub_eq_add_neg, WithLp.toLp_add, WithLp.toLp_neg]
+  have hlin : gdn2Step β k (WithLp.ofLp x) - gdn2Step β k (WithLp.ofLp y)
+      = gdn2Step β k (WithLp.ofLp x - WithLp.ofLp y) := by
+    funext i
+    simp only [gdn2Step, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, dotProduct,
+      Pi.sub_apply, Finset.sum_sub_distrib, sub_mul, mul_sub]
+    ring
+  rw [hdiff, hlin]
+  have h := gdn2_forget_nonexpansive k (WithLp.ofLp x - WithLp.ofLp y) hk β hβ0 hβ2
+  have h' : (gdn2Step β k (WithLp.ofLp x - WithLp.ofLp y)) ⬝ᵥ
+      (gdn2Step β k (WithLp.ofLp x - WithLp.ofLp y))
+      ≤ (WithLp.ofLp x - WithLp.ofLp y) ⬝ᵥ (WithLp.ofLp x - WithLp.ofLp y) := by
+    simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, dotProduct] at h ⊢
+    exact h
+  rw [show (x - y : EuclideanSpace ℝ d) = WithLp.toLp 2 (x.ofLp - y.ofLp) by
+      simp [sub_eq_add_neg, WithLp.toLp_add, WithLp.toLp_neg]]
+  apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  have hu : ∀ u : d → ℝ, ‖(WithLp.toLp 2 u : EuclideanSpace ℝ d)‖ ^ 2 = u ⬝ᵥ u := by
+    intro u
+    rw [EuclideanSpace.norm_eq]
+    simp only [WithLp.toLp_ofLp, Real.norm_eq_abs, sq_abs]
+    rw [Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg (u i))]
+    simp [dotProduct, sq]
+  rw [hu, hu]
+  exact h'
+
 end Hagi.External.MemT

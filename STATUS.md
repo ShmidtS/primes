@@ -292,6 +292,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `window_error_accum` | **сумма TBPTT**: при не expansive шаге `‖S m − T m‖ ≤ ∑_{i<m} ‖e i‖` — возмущение растёт линейно по окну, не экспоненциально | — `window_error_accum`
   | `gdn2Write_value_jvp` | **чувствительность шага записи к значению — точная и линейная**: `G (v+h) − G v = (h·s)·k`, остатка нет | — `gdn2Write_value_jvp`
   | `gdn2Write_value_bound` | **граница по значению**: `‖(h·s)·k‖² ≤ ‖h‖²·‖s‖²·‖k‖²` | — `gdn2Write_value_bound`
+  | `gdn2StepE_nonexpansive` | **шаг забывания GDN-2 не expansive в ℓ²**: `‖F x − F y‖ ≤ ‖x − y‖` на EuclideanSpace — склейка с `window_error_accum` | — `gdn2StepE_nonexpansive`
 
 ## Hagi/Growth/
 
