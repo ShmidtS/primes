@@ -639,4 +639,21 @@ theorem bank_after_prune_nonneg {D : Type*} [Fintype D] (g : D → ℝ) :
     ∑ d, max 0 (g d) ≥ 0 :=
   Finset.sum_nonneg fun d _ => le_max_left 0 (g d)
 
+
+/-- **Линейная головка со связанными эмбеддингами склеивает скрытые состояния.** Логит класса
+`v`: `lg v = (h ⬝ᵥ E v)·s + b v`. Если `h₁ − h₂ ∈ ker Eᵀ` (ортогонален всем столбцам `E`),
+логиты совпадают для **всех** классов — головка не различает `h₁` и `h₂`, независимо от
+`s`, `b`. Нелинейная головка `(h + silu(h·A)·B) @ E` различает их, если `A` имеет строку в
+направлении `h₁ − h₂`: `silu` нарушает линейность. Это причина O42: общая нелинейность
+(≈ 10 К параметров) извлекает сигнал, который линейная проекция теряет. -/
+theorem linear_head_glues_along_kernel {d V : ℕ} (E : Matrix (Fin d) (Fin V) ℝ) (s : ℝ)
+    (b : Fin V → ℝ) (h₁ h₂ : Fin d → ℝ)
+    (hker : ∀ v, (h₁ - h₂) ⬝ᵥ (fun i => E i v) = 0) :
+    ∀ v, ((h₁ ⬝ᵥ (fun i => E i v)) * s + b v) = ((h₂ ⬝ᵥ (fun i => E i v)) * s + b v) := by
+  intro v
+  have : (h₁ - h₂) ⬝ᵥ (fun i => E i v) = (h₁ ⬝ᵥ (fun i => E i v)) - (h₂ ⬝ᵥ (fun i => E i v)) := by
+    simp [Pi.sub_apply, dotProduct_sub]
+  rw [hker v] at this
+  have hab : (h₁ ⬝ᵥ (fun i => E i v)) = (h₂ ⬝ᵥ (fun i => E i v)) := by linarith
+  rw [hab]
 end Hagi.Unified.RepairShare
