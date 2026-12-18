@@ -288,6 +288,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `gdn2_forget_rank_k_sq`, `gdn2_forget_rank_k_nonexpansive` | **Ранг-k сжатие GDN-2 при β∈[0,2]** (объединяет β=1 ранг-k и ранг-1 β∈[0,2]): ‖(I−βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖² | доказано |
   | `gdn2_forget_pow` | **Безцикловое ядро GDN-2:** (I − βUᵀU)^m = P + (1−β)^m Q (P, Q — ортогональные проекторы) ⇒ рекурсия T шагов = 2 matmul (h − β(hUᵀ)U), O(T·d·k) | доказано |
   | `window_error_accum` | **сумма TBPTT**: при не expansive шаге `‖S m − T m‖ ≤ ∑_{i<m} ‖e i‖` — возмущение растёт линейно по окну, не экспоненциально | — `window_error_accum`
+  | `gdn2Write_value_jvp` | **чувствительность шага записи к значению — точная и линейная**: `G (v+h) − G v = (h·s)·k`, остатка нет | — `gdn2Write_value_jvp`
+  | `gdn2Write_value_bound` | **граница по значению**: `‖(h·s)·k‖² ≤ ‖h‖²·‖s‖²·‖k‖²` | — `gdn2Write_value_bound`
 
 ## Hagi/Growth/
 

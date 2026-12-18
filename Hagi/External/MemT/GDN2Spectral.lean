@@ -505,4 +505,30 @@ theorem window_error_accum {X : Type*} [NormedAddCommGroup X] (F : X → X)
     rw [h1, Finset.sum_range_succ]
     exact (norm_add_le _ _).trans ((add_le_add (hF (S m) (T m)) (le_refl _)).trans (add_le_add_left ih _))
 
+
+/-- **Чувствительность шага записи GDN-2 к значению — точная и линейная.** Шаг записи
+`S ↦ S + v·kᵀ` (векторно: `y ↦ y + (v·s)·k` для читающего скаляра `s`) линеен по `v`:
+`G (v + h) − G v = (h·s)·k`, остатка второго порядка нет. Квадрат нормы —
+`(h·s)²·‖k‖² ≤ ‖h‖²·‖s‖²·‖k‖²` (Коши–Буняковский): вклад по матрице значений за шаг ограничен
+`‖h‖·‖s‖·‖k‖`, и по окну (`window_error_accum`) растёт линейно. -/
+theorem gdn2Write_value_jvp {d : Type} [Fintype d] (v h s k : d → ℝ) :
+    (fun i => (v + h) ⬝ᵥ s * k i) - (fun i => v ⬝ᵥ s * k i) = (h ⬝ᵥ s) • k := by
+  funext i
+  simp only [Pi.add_apply, dotProduct, Pi.sub_apply, Finset.sum_add_distrib, Pi.smul_apply,
+    smul_eq_mul, add_mul]
+  ring
+
+theorem gdn2Write_value_bound {d : Type} [Fintype d] (h s k : d → ℝ) :
+    ((h ⬝ᵥ s) • k) ⬝ᵥ ((h ⬝ᵥ s) • k) ≤ (h ⬝ᵥ h) * ((s ⬝ᵥ s) * (k ⬝ᵥ k)) := by
+  have hcs : (h ⬝ᵥ s) ^ 2 ≤ (h ⬝ᵥ h) * (s ⬝ᵥ s) := by
+    have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => h i) (fun i => s i)
+    simpa [dotProduct, sq] using this
+  have hid : ((h ⬝ᵥ s) • k) ⬝ᵥ ((h ⬝ᵥ s) • k) = (h ⬝ᵥ s) ^ 2 * (k ⬝ᵥ k) := by
+    have hstep : ((h ⬝ᵥ s) • k) ⬝ᵥ ((h ⬝ᵥ s) • k) = ∑ i, ((h ⬝ᵥ s) * k i) ^ 2 := by
+      simp [dotProduct, sq]
+    have hcomp : ∀ i, (h ⬝ᵥ s * k i) ^ 2 = (h ⬝ᵥ s) ^ 2 * (k i * k i) := fun i => by ring
+    rw [hstep, Finset.sum_congr rfl (fun i _ => hcomp i), ← Finset.mul_sum, ← dotProduct]
+  have hk : 0 ≤ k ⬝ᵥ k := Finset.sum_nonneg fun i _ => mul_self_nonneg (k i)
+  nlinarith [mul_le_mul_of_nonneg_left hcs hk]
+
 end Hagi.External.MemT
