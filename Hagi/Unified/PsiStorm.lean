@@ -1,6 +1,7 @@
 import Hagi.Unified.Psi4Composition
 import Hagi.State.StormTrajectory
 import Hagi.Model.CEJacobianMajorizer
+import Hagi.External.MemT.GDN2Spectral
 
 /-!
 # Ψ_S: потенциал Ляпунова–Парето с осью разрыва момента (STORM-композиция)
@@ -356,6 +357,22 @@ theorem ce_ray_majorant_is_storm_event
   have := hmajor
   simp only [K] at *
   nlinarith
+
+
+
+/-- **Сборка: окно + липшицев выход = ограниченная чувствительность выхода.** Если
+состояние по окну длины `m` накапливает возмущение `∑‖e i‖` (`GDN2Spectral.window_error_accum`,
+не expansive шаг GDN-2 — `gdn2StepE_nonexpansive`), а выход `g` липшицев с константой `L`,
+то выход меняется не более чем на `L·∑‖e i‖` — линейно по длине окна. В
+`ce_ray_majorant_is_storm_event` это входит в невязку `ρ` на луче: `ρ ∝ L·m`, и
+размер шага Bennett `η ∝ 1/m` покрывает рекуррентный стейт. -/
+theorem window_output_lipschitz {X Y : Type*} [NormedAddCommGroup X] [NormedAddCommGroup Y]
+    (F : X → X) (hF : ∀ x y, ‖F x - F y‖ ≤ ‖x - y‖) (e : ℕ → X) (S T : ℕ → X)
+    (hS0 : S 0 = T 0) (hS : ∀ i, S (i + 1) = F (S i) + e i) (hT : ∀ i, T (i + 1) = F (T i))
+    (g : X → Y) (L : ℝ) (hL : 0 ≤ L) (hg : ∀ x y, ‖g x - g y‖ ≤ L * ‖x - y‖) (m : ℕ) :
+    ‖g (S m) - g (T m)‖ ≤ L * ∑ i ∈ Finset.range m, ‖e i‖ :=
+  (hg _ _).trans (mul_le_mul_of_nonneg_left
+    (Hagi.External.MemT.window_error_accum F hF e S T hS0 hS hT m) hL)
 
 end CeBridge
 
