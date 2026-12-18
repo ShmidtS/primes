@@ -388,6 +388,22 @@ theorem recursive_gap_ne_zero_imp_init (n : ℕ) (g : ℕ → Fin n → ℝ) (β
   subst h0
   exact hne (recursive_det_degenerate n g β t)
 
+/-- **Инвариант `m₀ = 0` исключает вырождение.** Если первый градиент ненулевой и
+`β < 1`, то при старте из нуля момент отличим от градиента на каждом шаге:
+зазор `m t − g t = −(1−β)^t • g 0 ≠ 0`. Инициализация `m₀ = 0` — достаточное условие
+того, что рекурсивный STORM не превращается в `m t = g t` (ср. `recursive_det_degenerate`,
+где вырождение — следствие `m₀ = g 0`, то есть `opt->initialized = false` с `m_0 = g_0`). -/
+theorem recursive_gap_pos_of_zero_init (n : ℕ) (g : ℕ → Fin n → ℝ) (β : ℝ)
+    (hβ : β < 1) (hg0 : g 0 ≠ 0) (t : ℕ) : recursiveMomentum g β 0 t - g t ≠ 0 := by
+  have h : recursiveMomentum g β 0 t - g t = ((1 - β) ^ t) • (0 - g 0) :=
+    recursive_gap_decay n g β 0 t
+  intro h0
+  have hp : (1 - β) ^ t ≠ 0 := pow_ne_zero t (sub_ne_zero.2 (ne_of_lt hβ).symm)
+  have hz : ((1 - β) ^ t) • (0 - g 0) = 0 := by rw [← h]; exact h0
+  have h2 : (0 - g 0 : Fin n → ℝ) = 0 := (smul_eq_zero.1 hz).resolve_left hp
+  exact hg0 (by simpa using h2)
+
+
 /-- **Nesterov-антикогерентный шаг (векторно, `optimal_lm.py:338–343`).** Буфер
 сбрасывается в `g`, если `μ·⟨buf, g⟩ < −‖g‖²`; иначе `v = g + μ·buf`. -/
 noncomputable def nesterovDir (g buf : Fin n → ℝ) (μ : ℝ) : Fin n → ℝ :=
