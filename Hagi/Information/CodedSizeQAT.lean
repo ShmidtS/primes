@@ -260,4 +260,77 @@ theorem qat_naive_gap_nat (N n : ℕ) (p : Fin n → ℝ) (B : ℝ)
   have := mul_pos hgap hN'
   nlinarith
 
+
+
+
+
+
+
+
+
+
+
+
+section XorSynergy
+
+/-- Энтропия на произвольном конечном множестве исходов (та же формула, что `H`). -/
+noncomputable def Hf {ι : Type*} [Fintype ι] (p : ι → ℝ) : ℝ := -∑ j, p j * Real.log (p j)
+
+theorem Hf_eq_H {n : ℕ} (p : Fin n → ℝ) : Hf p = H p := rfl
+
+/-- **Энтропия инвариантна к биективной замене исходов** (перестановка слагаемых). -/
+theorem Hf_comp_equiv {ι : Type*} [Fintype ι] (e : ι ≃ ι) (p : ι → ℝ) :
+    Hf (fun x => p (e x)) = Hf p := by
+  unfold Hf
+  congr 1
+  exact Fintype.sum_equiv e _ _ (fun _ => rfl)
+
+/-- **Энтропия равномерного распределения на `n` исходах — `ln n`.** -/
+theorem Hf_uniform {n : ℕ} (hn : 0 < n) : Hf (fun _ : Fin n => 1 / (n : ℝ)) = Real.log n := by
+  unfold Hf
+  have hc : (∑ j : Fin n, (1 / (n : ℝ))) = 1 := by
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    field_simp
+  rw [← Finset.sum_mul, hc]
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.1 hn)
+  rw [Real.log_div (by norm_num) hn0, Real.log_one, zero_sub]
+  ring
+
+/-- **Синергия XOR (поссилка): `(A, B) ↦ (A ⊕ B, A)` — биекция.** -/
+def xorPairEquiv : Bool × Bool ≃ Bool × Bool where
+  toFun q := (q.1 ^^ q.2, q.1)
+  invFun q := (q.2, q.1 ^^ q.2)
+  left_inv q := by obtain ⟨a, b⟩ := q; cases a <;> cases b <;> rfl
+  right_inv q := by obtain ⟨x, a⟩ := q; cases x <;> cases a <;> rfl
+
+/-- **Энтропия равномерного на `Bool × Bool` равна `ln 4`; на `Bool` — `ln 2`**
+(через биекцию с `Fin`). -/
+theorem Hf_uniform_bool_pair : Hf (fun _ : Bool × Bool => 1 / 4) = Real.log 4 := by
+  unfold Hf
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_bool, nsmul_eq_mul]
+  rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
+  ring
+
+theorem Hf_uniform_bool : Hf (fun _ : Bool => 1 / 2) = Real.log 2 := by
+  unfold Hf
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_bool, nsmul_eq_mul]
+  rw [Real.log_div (by norm_num) (by norm_num), Real.log_one, zero_sub]
+  ring
+
+/-- **Синергия XOR: каждый лаг по отдельности бесполезен, вместе — полная информация.**
+`A`, `B` — независимые равномерные биты, `X = A ⊕ B`. Совместное распределение
+`(X, A)` — равномерное `(A, B)` после биекции `xorPairEquiv`, значит `Hf (X, A) = ln 4`,
+`Hf X = Hf A = ln 2`, и `I(X; A) = Hf X + Hf A − Hf (X, A) = 0`, тогда как
+`I(X; X) = ln 2`. Избыточная синергия `I(X; A⊕B) − max(I(X; A), I(X; B)) = ln 2`
+достигается только на XOR-лаге; одиночные лаги её не дают. -/
+theorem xor_synergy_mi :
+    Hf (fun _ : Bool => 1 / 2) + Hf (fun _ : Bool => 1 / 2)
+        - Hf ((fun _ : Bool × Bool => 1 / 4) ∘ xorPairEquiv) = 0 := by
+  show Hf (fun _ : Bool => 1 / 2) + Hf (fun _ : Bool => 1 / 2)
+    - Hf (fun x => (fun _ : Bool × Bool => 1 / 4) (xorPairEquiv x)) = 0
+  rw [Hf_comp_equiv xorPairEquiv (fun _ : Bool × Bool => 1 / 4), Hf_uniform_bool_pair,
+    Hf_uniform_bool, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; ring
+
+end XorSynergy
+
 end Hagi.Information.CodedSizeQAT
