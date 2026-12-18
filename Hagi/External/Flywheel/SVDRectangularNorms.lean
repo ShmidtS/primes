@@ -137,9 +137,10 @@ private theorem hermitian_spectralRadius_eq_sup_abs_eigenvalues [Nonempty n]
     rw [quasispectrum_eq_spectrum_union_zero, hH.spectrum_real_eq_range_eigenvalues]
   simp only [spectralRadius, h_spec]
   rw [iSup_union, iSup_range, iSup_singleton]
-  simp only [nnnorm_zero, ENNReal.coe_zero, max_zero]
+  rw [max_eq_left (by simp)]
   have h_ne_top : ∀ i, ((‖hH.eigenvalues i‖₊ : NNReal) : ENNReal) ≠ ⊤ := fun i => ENNReal.coe_ne_top
-  rw [ENNReal.toReal_iSup h_ne_top]
+  rw [show (⨆ i, ‖hH.eigenvalues i‖ₑ) = (⨆ i, (↑(‖hH.eigenvalues i‖₊ : NNReal) : ENNReal)) from rfl,
+    ENNReal.toReal_iSup h_ne_top]
   have h_eq : ∀ i, (↑(‖hH.eigenvalues i‖₊) : ENNReal).toReal = |hH.eigenvalues i| := fun i => by
     simp only [ENNReal.toReal, ENNReal.toNNReal_coe]
     rfl

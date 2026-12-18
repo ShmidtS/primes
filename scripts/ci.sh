@@ -4,6 +4,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.elan/bin:$PATH"
+# Lake 5.0 has no -j flag; unbounded Lean threads per worker exhaust
+# memory / stack on Windows ("Stack overflow detected. Aborting", rc=127).
+export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-2}"
 
 fail=0
 step() { echo; echo "=== $1 ==="; }
@@ -39,11 +42,16 @@ elif [ -z "$tc_pinned" ] || [ -z "$tc_actual" ]; then
   echo "MATHLIBPIN: FAIL (toolchain pin unreadable)"
   fail=1
 fi
-# Mathlib location comes from lake-manifest.json (path dependency),
-# overridable via MATHLIB_DIR — no personal paths in this script.
-ml_dir=$(python -c "import json;print([(p.get('dir','')) for p in json.load(open('lake-manifest.json',encoding='utf-8'))['packages'] if p.get('name')=='mathlib'][0])" 2>/dev/null)
+# Mathlib location: `.lake/packages/<name>` (git dependency) or the `dir`/
+# `path` entry of lake-manifest.json (path dependency), overridable via
+# MATHLIB_DIR — no personal paths in this script. The checked-out HEAD must
+# equal the pin; the manifest `rev` is the fallback when no clone exists.
+ml_dir=$(python -c "import json;p=[p for p in json.load(open('lake-manifest.json',encoding='utf-8'))['packages'] if p.get('name')=='mathlib'][0];print(p.get('path') or p.get('dir') or '.lake/packages/mathlib')" 2>/dev/null)
 ml_dir="${MATHLIB_DIR:-$ml_dir}"
 actual=$(git -C "$ml_dir" rev-parse HEAD 2>/dev/null)
+if [ -z "$actual" ] || [ "$actual" = "$(git rev-parse HEAD 2>/dev/null)" ]; then
+  actual=$(python -c "import json;print([p.get('rev','') for p in json.load(open('lake-manifest.json',encoding='utf-8'))['packages'] if p.get('name')=='mathlib'][0])" 2>/dev/null)
+fi
 if [ "$pinned" = "$actual" ] && [ -n "$pinned" ]; then
   echo "MATHLIBPIN: PASS ($pinned)"
 else

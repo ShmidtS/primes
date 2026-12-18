@@ -96,7 +96,7 @@ theorem rowStochastic_opNorm_le_one (M : Matrix n n ℝ)
       have h1 : ∀ j : n, ((‖M i j‖₊ : ℝ≥0) : ℝ) = |M i j| := fun j => by simp
       rw [NNReal.coe_sum, Finset.sum_congr rfl (fun j _ => h1 j),
         Finset.sum_congr rfl (fun j _ => abs_of_nonneg (hnn i j)), hrow i]
-    exact Subtype.ext hcoe
+    exact_mod_cast hcoe
   exact le_trans (by exact_mod_cast Finset.sup_le (fun i _ => le_of_eq (hsumN i)))
     (by norm_num)
 

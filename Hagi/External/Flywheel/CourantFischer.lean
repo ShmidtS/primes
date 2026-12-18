@@ -1194,7 +1194,8 @@ private lemma finrank_ker_toEuclideanLin_ge (C : Matrix n n ℂ) :
   -- is just mulVecLin composed with the WithLp equivalence, so their ranges
   -- have the same dimension.
   have h_rank_def : C.rank = Module.finrank ℂ (LinearMap.range (Matrix.toEuclideanLin C)) := by
-    unfold Matrix.rank
+    rw [C.rank_eq_finrank_range_toLin (Pi.basisFun ℂ n) (Pi.basisFun ℂ n),
+      Matrix.toLin_eq_toLin', Matrix.toLin'_apply']
     -- We need to show: finrank (range mulVecLin) = finrank (range toEuclideanLin)
     -- toEuclideanLin C = WithLp.toLp ∘ mulVecLin C ∘ WithLp.ofLp
     -- Since WithLp.toLp and WithLp.ofLp are bijective, the ranges have the same dimension

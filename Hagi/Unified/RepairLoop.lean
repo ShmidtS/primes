@@ -53,9 +53,10 @@ theorem loop_blocks_bounds (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k 
   | succ T ih =>
     rw [loop]
     have hb := step_k_bounds max k f (f' T) hk
-    split
-    · exact ⟨hb.1, hb.2⟩
-    · rcases ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2 with ⟨h1, h2⟩
+    by_cases hstop : (step max k f (f' T)).1 = k
+    · simp only [hstop, if_true]; exact ⟨le_refl k, hk⟩
+    · simp only [hstop, ite_false]
+      rcases ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2 with ⟨h1, h2⟩
       exact ⟨hb.1.trans h1, h2⟩
 theorem loop_f_le (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) : (loop T max k f f').2 ≤ f := by
   induction T generalizing k f with
@@ -63,9 +64,10 @@ theorem loop_f_le (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) : (loop T max k f
   | succ T ih =>
     rw [loop]
     have hf := step_f_le max k f (f' T)
-    split
-    · exact hf
-    · exact (ih _ _).trans hf
+    by_cases hstop : (step max k f (f' T)).1 = k
+    · simp only [hstop, if_true]; exact hf
+    · simp only [hstop, ite_false]
+      exact (ih _ _).trans hf
 
 /-- Цикл ремонта НЕ гарантирует достижения допуска: если наихудшая CE
 стагнирует выше `tol` (кандидат не лучше текущего), цикл завершается с
@@ -401,17 +403,12 @@ theorem loop_growth_le_fuel (T max k : ℕ) (f : ℝ) (f' : ℕ → ℝ) (hk : k
     rw [loop]
     have hb := step_k_bounds max k f (f' T) hk
     have h1 := step_k_le_succ max k f (f' T)
-    split
-    · rename_i hstop
-      have h : (step max k f (f' T)).1 = k := by
-        unfold step at hstop
-        split at hstop
-        · rename_i hc; simp at hstop
-        · rename_i hc
-          unfold step
-          rw [ite_eq_right hc]
+    by_cases hstop : (step max k f (f' T)).1 = k
+    · simp only [hstop, if_true]
+      have h := hstop
       omega
-    · have := ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2
+    · simp only [hstop, ite_false]
+      have := ih (step max k f (f' T)).1 (step max k f (f' T)).2 hb.2
       omega
 
 /-- **Стоимость ремонта за период ≤ `c_block·T`:** `loop` с топливом `T` добавляет не более

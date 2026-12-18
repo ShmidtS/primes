@@ -392,10 +392,18 @@ theorem rank_add_le' {m n : Type*} [Fintype m] [Fintype n]
   have hr : (A + B).mulVecLin.range ≤
       A.mulVecLin.range ⊔ B.mulVecLin.range := by
     rw [← h1]; exact LinearMap.range_add_le _ _
+  classical
+  haveI : DecidableEq n := Classical.decEq n
   have e1 : (A + B).rank =
-      Module.finrank ℝ ↥((A + B).mulVecLin).range := rfl
-  have e2 : A.rank = Module.finrank ℝ ↥(A.mulVecLin).range := rfl
-  have e3 : B.rank = Module.finrank ℝ ↥(B.mulVecLin).range := rfl
+      Module.finrank ℝ ↥((A + B).mulVecLin).range :=
+    (A + B).rank_eq_finrank_range_toLin (Pi.basisFun ℝ m) (Pi.basisFun ℝ n)
+      |>.trans (by rw [Matrix.toLin_eq_toLin', Matrix.toLin'_apply'])
+  have e2 : A.rank = Module.finrank ℝ ↥(A.mulVecLin).range :=
+    A.rank_eq_finrank_range_toLin (Pi.basisFun ℝ m) (Pi.basisFun ℝ n)
+      |>.trans (by rw [Matrix.toLin_eq_toLin', Matrix.toLin'_apply'])
+  have e3 : B.rank = Module.finrank ℝ ↥(B.mulVecLin).range :=
+    B.rank_eq_finrank_range_toLin (Pi.basisFun ℝ m) (Pi.basisFun ℝ n)
+      |>.trans (by rw [Matrix.toLin_eq_toLin', Matrix.toLin'_apply'])
   rw [e1, e2, e3]
   have hs := Submodule.finrank_mono (R := ℝ) hr
   have hsup := Submodule.finrank_add_le_finrank_add_finrank

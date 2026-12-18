@@ -5,7 +5,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Data.Matrix.Basic
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
 

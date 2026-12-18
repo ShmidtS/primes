@@ -126,13 +126,17 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 
 ## Работа с репозиторем
 
-- `C:\primes` — формализация (Lean 4.36 / Mathlib). Сборка:
+- `C:\primes` — формализация (Lean 4.37 / Mathlib). Сборка:
   `lake build` (цели по умолчанию `Hagi`, `Hagi.Benchmarks`); карантинная
   библиотека — `lake build Hagi.Research`.
 - Перед любой командой `lake` в этой машине:
-  `export PATH="/c/Users/shmid/lean-toolchains/lean-4.36.0-windows/bin:$PATH"`.
+  `export PATH="/c/Users/shmid/lean-toolchains/lean-4.37.1-windows/bin:$PATH"`.
   Без этого берётся другая версия toolchain и портятся артефакты сборки
   (ложный BUILD FAIL, «incompatible header»).
+- Там же: `export LEAN_NUM_THREADS=2`. Lake 5.0 не имеет флага `-j`; при
+  32 параллельных процессах Lean × 32 потока на Windows сборка падает по
+  памяти/стеку («failed to allocate», «Stack overflow detected. Aborting»,
+  rc=127).
 - Коммит только после `CI: PASS` полной батареи `bash scripts/ci.sh`.
   Черновики — в `.tmp/` (в `.gitignore`).
 - `C:\HAGI_v2` — эталонная реализация, только чтение (там работает другой агент).
@@ -182,7 +186,7 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 - Никогда `git stash -u` и `git clean` при работающих фоновых агентах — они
   забирают и удаляют чужие файлы. Для проверки HEAD — `git stash push -- <свои
   пути>`.
-- Типовые конструкции Lean 4.36 из этого проекта: `∑ i ∈ S`; field_simp закрывает
+- Типовые конструкции Lean 4.37 из этого проекта: `∑ i ∈ S`; field_simp закрывает
   молча; mul_le_mul_of_nonneg_right; Real.sqrt_le_iff (iff без аргументов);
   Finset.sum_range_add; div_lt_div_iff_of_pos_left.
 

@@ -138,7 +138,8 @@ theorem rank_pos_of_ne_zero (A : Matrix n n ℂ) (hA : A ≠ 0) : 0 < A.rank := 
   push Not at h_not_pos
   have h_rank_zero : A.rank = 0 := Nat.eq_zero_of_le_zero h_not_pos
   -- rank = 0 means the linear map A.mulVecLin has trivial range
-  rw [Matrix.rank] at h_rank_zero
+  rw [A.rank_eq_finrank_range_toLin (Pi.basisFun ℂ n) (Pi.basisFun ℂ n),
+    Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] at h_rank_zero
   have h_range_bot : LinearMap.range A.mulVecLin = ⊥ :=
     Submodule.finrank_eq_zero.mp h_rank_zero
   -- If range is ⊥, then A * v = 0 for all v, so A = 0

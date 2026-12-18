@@ -7,7 +7,7 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.Trace
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Complex.Norm
 import Hagi.External.Flywheel.SVD

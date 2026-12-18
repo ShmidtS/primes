@@ -52,21 +52,21 @@ open Real Hagi.Prelude
 /-- Основная нижняя оценка: для `0 < n` и `-n ≤ x`
 `(1 + x / n) ^ n ≤ Real.exp x`.  Посылка `-n ≤ x` сохраняет
 неотрицательность основания (при `x < -n` и чётном `n` утверждение неверно). -/
-theorem expLower_le_exp {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : -n ≤ x) :
-    (1 + x / n) ^ n ≤ Real.exp x := by
-  have hnR : (0 : ℝ) < n := by positivity
-  have hxn : (-1 : ℝ) ≤ x / n := by
-    have hmul : (-1 : ℝ) * n = -n := by ring
+theorem expLower_le_exp {n : ℕ} (hn : 0 < n) {x : ℝ} (hx : -(n : ℝ) ≤ x) :
+    (1 + x / (n : ℝ)) ^ n ≤ Real.exp x := by
+  have hnR : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
+  have hxn : (-1 : ℝ) ≤ x / (n : ℝ) := by
+    have hmul : (-1 : ℝ) * (n : ℝ) = -(n : ℝ) := by ring
     rw [le_div_iff₀ hnR, hmul]
-    linarith
-  have hbase : (0 : ℝ) ≤ 1 + x / n := by linarith
-  have h1 : 1 + x / n ≤ Real.exp (x / n) := by
+    exact hx
+  have hbase : (0 : ℝ) ≤ 1 + x / (n : ℝ) := by linarith
+  have h1 : 1 + x / (n : ℝ) ≤ Real.exp (x / (n : ℝ)) := by
     rw [add_comm]
     exact Real.add_one_le_exp _
-  have h2 : (1 + x / n) ^ n ≤ Real.exp (x / n) ^ n :=
+  have h2 : (1 + x / (n : ℝ)) ^ n ≤ Real.exp (x / (n : ℝ)) ^ n :=
     pow_le_pow_left₀ hbase h1 n
-  rw [← Real.exp_nat_mul (x / n) n] at h2
-  have hnx : n * (x / n) = x := by field_simp
+  rw [← Real.exp_natCast_mul n (x / (n : ℝ))] at h2
+  have hnx : (n : ℝ) * (x / (n : ℝ)) = x := by field_simp
   rwa [hnx] at h2
 
 /-- Форма нижней оценки с более слабой посылкой: для `0 ≤ x`

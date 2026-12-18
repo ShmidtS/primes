@@ -528,7 +528,7 @@ theorem wallclock_rate_from_cone (C : ℕ → ℝ) (s : ℕ → ℕ)
   have hpowexp : ∀ t, (1 + alpha) ^ (s t) = Real.exp ((s t : ℝ) * L) := by
     intro t
     have h1 : Real.exp ((s t : ℝ) * L) = Real.exp (L) ^ (s t) := by
-      rw [← Real.exp_nat_mul L (s t)]
+      rw [Real.exp_natCast_mul]
     rw [h1, Real.exp_log (by linarith : (0:ℝ) < 1 + alpha)]
   have hmul' : ∀ t, C (t + 1) ≥ C t * Real.exp (L * (s t : ℝ)) := by
     intro t
@@ -582,7 +582,7 @@ theorem wallclock_rate_avg_tau (C : ℕ → ℝ) (s : ℕ → ℕ) (tau : ℕ �
   have hpowexp : ∀ t, (1 + alpha) ^ (s t) = Real.exp ((s t : ℝ) * L) := by
     intro t
     have h1 : Real.exp ((s t : ℝ) * L) = Real.exp (L) ^ (s t) := by
-      rw [← Real.exp_nat_mul L (s t)]
+      rw [Real.exp_natCast_mul]
     rw [h1, Real.exp_log (by linarith : (0:ℝ) < 1 + alpha)]
   have hmul' : ∀ t, C (t + 1) ≥ C t * Real.exp (L * (s t : ℝ)) := by
     intro t

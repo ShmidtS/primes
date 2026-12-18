@@ -838,11 +838,13 @@ omit [Nonempty n] in
     This is the key dimension bound for Thompson interlacing. -/
 lemma finrank_ker_toEuclideanLin_ge' (C : Matrix n n ℂ) :
     Module.finrank ℂ (LinearMap.ker (Matrix.toEuclideanLin C)) ≥ Fintype.card n - C.rank := by
-  have h_rn := LinearMap.finrank_range_add_finrank_ker (Matrix.toEuclideanLin C)
+  have h_rn := LinearMap.finrank_range_add_finrank_ker
+    (Matrix.toEuclideanLin C : EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n)
   have h_domain : Module.finrank ℂ (EuclideanSpace ℂ n) = Fintype.card n := finrank_euclideanSpace
   rw [h_domain] at h_rn
   have h_rank_eq : C.rank = Module.finrank ℂ (LinearMap.range (Matrix.toEuclideanLin C)) := by
-    unfold Matrix.rank
+    rw [C.rank_eq_finrank_range_toLin (Pi.basisFun ℂ n) (Pi.basisFun ℂ n),
+      Matrix.toLin_eq_toLin', Matrix.toLin'_apply']
     let e : (n → ℂ) ≃ₗ[ℂ] EuclideanSpace ℂ n := (WithLp.linearEquiv 2 ℂ (n → ℂ)).symm
     have h_range : LinearMap.range (Matrix.toEuclideanLin C) =
         Submodule.map e.toLinearMap (LinearMap.range C.mulVecLin) := by
@@ -860,9 +862,12 @@ lemma finrank_ker_toEuclideanLin_ge' (C : Matrix n n ℂ) :
         rw [← hy, ← hw]
         rfl
     rw [h_range]
-    exact (Submodule.equivMapOfInjective e.toLinearMap e.injective _).finrank_eq
+    exact (Submodule.equivMapOfInjective e.toLinearMap e.injective
+      (LinearMap.range C.mulVecLin)).finrank_eq
   set a := Module.finrank ℂ (LinearMap.range (Matrix.toEuclideanLin C)) with ha
-  set b := Module.finrank ℂ (LinearMap.ker (Matrix.toEuclideanLin C)) with hb
+  set b := Module.finrank ℂ
+      (LinearMap.ker (Matrix.toEuclideanLin C : EuclideanSpace ℂ n →ₗ[ℂ] EuclideanSpace ℂ n))
+    with hb
   omega
 
 set_option maxRecDepth 10000 in
@@ -1134,15 +1139,11 @@ theorem interlacing_low_rank_subtraction (A C : Matrix n n ℂ) (k : ℕ)
   -- (-C).rank = C.rank because negation is a bijection
   have h_neg_rank : (-C).rank ≤ k := by
     have h : (-C).rank = C.rank := by
-      unfold Matrix.rank
-      -- Use that mulVecLin (-C) = -mulVecLin C and range(-f) = range(f)
-      have hmulvec : (-C).mulVecLin = -C.mulVecLin := by
-        apply LinearMap.ext
-        intro v
-        simp only [Matrix.mulVecLin_apply, Matrix.neg_mulVec, LinearMap.neg_apply]
-      rw [hmulvec, LinearMap.range_neg]
-    rw [h]
-    exact hC
+      have h1 : (-1 : ℂ) ∈ nonZeroDivisors ℂ := by
+        simp
+      rw [show (-C : Matrix n n ℂ) = (-1 : ℂ) • C by ext i j; simp [Matrix.smul_apply]]
+      exact rank_smul_of_mem_nonZeroDivisors C h1
+    exact h ▸ hC
   let i : Fin (Fintype.card n) := ⟨j.val - k, by omega⟩
   have h_i_plus_k : i.val + k = j.val := Nat.sub_add_cancel hj
   have hi : i.val + k < Fintype.card n := h_i_plus_k ▸ j.isLt

@@ -961,9 +961,9 @@ theorem hasFDerivAt_reluL {ι K : Type} [Fintype ι] [Fintype K] (w b : ι → �
       = fun x => reluL w x wo v from by ext x; simp [reluL]] at hs
     refine hs.congr_fderiv ?_
     ext d
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.sum_apply]
+    simp only [ContinuousLinearMap.comp_apply, sum_apply]
     exact Finset.sum_congr rfl fun i _ => by
-      simp only [ContinuousLinearMap.smul_apply, smul_eq_mul, ContinuousLinearMap.proj_apply]
+      simp
       ring
   refine hasFDerivAt_pi'.2 (fun v => ?_)
   simpa only [Function.comp_def] using hcoord v
