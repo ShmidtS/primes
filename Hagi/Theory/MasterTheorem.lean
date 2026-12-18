@@ -405,6 +405,34 @@ def master_accept_fullCert {s s' : CanonicalTrainState n a e q r c k}
   risk_split := hrsplit
   risk_nonneg := hrnn
 
+/-- **Penalty-aware мост (21zz-T, code-agent Б.3).** `master_accept_fullCert` требует
+`penalty = 0`. Сжатые шаги (EF21/QAT) несут `penalty = 2·L_lip·ε_q > 0`; их можно
+подключить к `FullStepCert`, **переопределив drop как чистый** `drop − penalty`:
+спуск `fullObjective s' ≤ fullObjective s − drop + penalty = fullObjective s − (drop − penalty)`.
+Условие `penalty < drop` — это и есть «сжатие окупается»: заявленное убывание
+покрывает штраф квантования. -/
+def master_accept_penaltyCert {s s' : CanonicalTrainState n a e q r c k}
+    (mstep : MasterStepCert s s') (hpen : 0 ≤ mstep.penalty) (hnet : mstep.penalty < mstep.drop)
+    (hbnb : 0 ≤ s'.core.res.budget)
+    (hbudget : s'.core.res.budget = s.core.res.budget - mstep.cost)
+    (rSpend rRem : ℝ) (hrnext : s'.core.saf.risk = rRem)
+    (hrsplit : s.core.saf.risk = rSpend + rRem)
+    (hrnn : 0 ≤ rRem) :
+    FullStepCert s s' where
+  drop := mstep.drop - mstep.penalty
+  drop_pos := sub_pos.2 hnet
+  descent := by
+    have h1 := mstep.descent
+    linarith
+  budgetSpend := mstep.cost
+  budget_next := hbudget
+  budget_nonneg := hbnb
+  riskSpend := rSpend
+  riskRem := rRem
+  risk_next := hrnext
+  risk_split := hrsplit
+  risk_nonneg := hrnn
+
 end Hagi.Theory
 
 /-! ## MasterBudget — compute budget as a premise channel (ns Hagi.Theory, section labels preserved) -/
