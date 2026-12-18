@@ -71,4 +71,77 @@ theorem gronwall_second_deriv (g g' : ℝ → ℝ) (M V₀ h : ℝ) (hM : 0 < M)
     _ ≤ V₀ * Real.exp (M * t) := by
       exact mul_le_mul_of_nonneg_right hwt (Real.exp_nonneg _)
 
+
+/-- **Тейлор–Лагранж (второй порядок) в явной форме.** Пусть `φ` непрерывна на `[0, h]`,
+дифференцируема на `(0, h)` с производной `φ'`, а `φ'` непрерывна на `[0, h]` и
+дифференцируема на `(0, h)` с производной `φ''`. Тогда найдётся `ζ ∈ (0, h)`:
+`φ h − φ 0 − h φ'(0) = h • ξ • φ''(ζ)` для некоторого `ξ ∈ (0, h)`; в частности
+`φ h − φ 0 − h φ'(0) ≤ h² • B`, если `φ'' ≤ B` на `(0, h)` и `B ≥ 0`. -/
+theorem taylor_second_le (φ φ' φ'' : ℝ → ℝ) (h B : ℝ) (hpos : 0 < h)
+    (hcφ : ContinuousOn φ (Set.Icc 0 h))
+    (hdφ : ∀ x ∈ Set.Ioo 0 h, HasDerivAt φ (φ' x) x)
+    (hcφ' : ContinuousOn φ' (Set.Icc 0 h))
+    (hdφ' : ∀ x ∈ Set.Ioo 0 h, HasDerivAt φ' (φ'' x) x)
+    (hB0 : 0 ≤ B) (hB : ∀ x ∈ Set.Ioo 0 h, φ'' x ≤ B) :
+    φ h - φ 0 - h * φ' 0 ≤ h ^ 2 * B := by
+  obtain ⟨ξ, hξ, hslope⟩ := exists_hasDerivAt_eq_slope φ φ' hpos hcφ hdφ
+  have hξle : ξ ≤ h := le_of_lt hξ.2
+  have hξpos : 0 < ξ := hξ.1
+  have hsub : Set.Icc 0 ξ ⊆ Set.Icc 0 h := fun x hx => ⟨hx.1, le_trans hx.2 hξle⟩
+  obtain ⟨ζ, hζ, hslope2⟩ :=
+    exists_hasDerivAt_eq_slope φ' φ'' hξpos (hcφ'.mono hsub)
+      (fun x hx => hdφ' x ⟨hx.1, lt_of_lt_of_le hx.2 hξle⟩)
+  have hζle : ζ ≤ h := le_trans (le_of_lt hζ.2) hξle
+  have hζin : ζ ∈ Set.Ioo 0 h := ⟨hζ.1, lt_of_lt_of_le hζ.2 hξle⟩
+  have hφ'ξ : φ' ξ - φ' 0 = ξ * φ'' ζ := by
+    have := hslope2
+    rw [this]
+    field_simp
+    ring
+  have hφh : φ h - φ 0 = h * φ' ξ := by
+    have := hslope
+    rw [this]
+    field_simp
+    ring
+  have e1 : ξ * φ'' ζ ≤ ξ * B := mul_le_mul_of_nonneg_left (hB ζ hζin) hξpos.le
+  have e2 : h * (ξ * φ'' ζ) ≤ h * (ξ * B) := mul_le_mul_of_nonneg_left e1 hpos.le
+  have e3 : h * (ξ * B) ≤ (h * h) * B := by
+    have := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hξle hpos.le) hB0
+    nlinarith
+  have hgoal : φ h - φ 0 - h * φ' 0 = h * (ξ * φ'' ζ) := by nlinarith [hφ'ξ, hφh]
+  rw [hgoal]
+  calc h * (ξ * φ'' ζ) ≤ h * (ξ * B) := e2
+    _ ≤ (h * h) * B := e3
+    _ = h ^ 2 * B := by ring
+
+
+/-- **Мажоранта Bennett (гронуолловская форма).** Если на `[0, h]` (`0 < h`):
+`φ'' ≥ 0`, `φ'' 0 = V₀ ≥ 0`, `φ''' ≤ M φ''` (`M > 0`), то
+`φ h − φ 0 − h φ'(0) ≤ h² • V₀ • e^{M h}`.
+Это ослабленная (не более чем в `2×` при больших `Mh`) форма точной
+`(V₀/M²)(e^{Mh} − 1 − Mh)`; сохраняет константу `V₀` при `h → 0` и
+экспоненциальную по `Mh` зависимость, что достаточно для сертифицированного шага. -/
+theorem bennett_majorant_gronwall (φ φ' φ'' φ''' : ℝ → ℝ) (M V₀ h : ℝ) (hM : 0 < M)
+    (hV : 0 ≤ V₀) (hpos : 0 < h)
+    (hcφ : ContinuousOn φ (Set.Icc 0 h))
+    (hdφ : ∀ x ∈ Set.Ioo 0 h, HasDerivAt φ (φ' x) x)
+    (hcφ' : ContinuousOn φ' (Set.Icc 0 h))
+    (hdφ' : ∀ x ∈ Set.Ioo 0 h, HasDerivAt φ' (φ'' x) x)
+    (hg0 : φ'' 0 = V₀)
+    (hg : ∀ t ∈ Set.Icc 0 h, 0 ≤ φ'' t)
+    (hcφ'' : ContinuousOn φ'' (Set.Icc 0 h))
+    (hdφ'' : ∀ t ∈ Set.Ico 0 h, HasDerivAt φ'' (φ''' t) t)
+    (h3 : ∀ t ∈ Set.Icc 0 h, φ''' t ≤ M * φ'' t) :
+    φ h - φ 0 - h * φ' 0 ≤ h ^ 2 * (V₀ * Real.exp (M * h)) := by
+  have hgron := gronwall_second_deriv φ'' φ''' M V₀ h hM hV hpos.le hg0 hg hcφ'' hdφ'' h3
+  apply taylor_second_le φ φ' φ'' h (V₀ * Real.exp (M * h)) hpos hcφ hdφ hcφ' hdφ'
+  · positivity
+  · intro x hx
+    have hx' : x ∈ Set.Icc 0 h := ⟨le_of_lt hx.1, le_of_lt hx.2⟩
+    have h1 := hgron x hx'
+    have h2 : Real.exp (M * x) ≤ Real.exp (M * h) :=
+      Real.exp_le_exp_of_le (mul_le_mul_of_nonneg_left hx'.2 hM.le)
+    have hV0 : 0 ≤ V₀ * Real.exp (M * x) := mul_nonneg hV (Real.exp_nonneg _)
+    nlinarith [mul_le_mul_of_nonneg_left h2 hV]
+
 end Hagi.Theory.BennettLogSumExp
