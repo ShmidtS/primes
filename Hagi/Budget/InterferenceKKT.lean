@@ -156,4 +156,82 @@ theorem interference_lowers_argmax {e : ℝ → ℝ} {xstar xS S : ℝ}
 
 end Interference
 
+section InterfOfGrad
+
+/-- **Матрица интерференции по градиентам:** `I_ij = max(0, −cos(g_i, g_j))` — доля
+конфликта между направлениями `i` и `j` (отчёт v10: ремонт памяти по измеренной
+интерференции). -/
+noncomputable def interfOfGrad {n : ℕ} {ι : Type*} (g : ι → Fin n → ℝ) (i j : ι) : ℝ :=
+    max 0 (-(∑ a, g i a * g j a) / (Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2)))
+
+theorem interfOfGrad_nonneg {n : ℕ} {ι : Type*} (g : ι → Fin n → ℝ) (i j : ι) :
+    0 ≤ interfOfGrad g i j := le_max_left _ _
+
+theorem interfOfGrad_symm {n : ℕ} {ι : Type*} (g : ι → Fin n → ℝ) (i j : ι) :
+    interfOfGrad g i j = interfOfGrad g j i := by
+  unfold interfOfGrad
+  congr 1
+  simp [mul_comm]
+
+/-- **Диагональ свободна:** `I_ii = 0` при ненулевом градиенте (угол с самим собой нулевой). -/
+theorem interfOfGrad_self_eq_zero {n : ℕ} {ι : Type*} (g : ι → Fin n → ℝ) (i : ι)
+    (hg : ∑ a, g i a ^ 2 ≠ 0) : interfOfGrad g i i = 0 := by
+  have hnn : 0 ≤ ∑ a, g i a ^ 2 := Finset.sum_nonneg fun a _ => sq_nonneg _
+  have hpos : 0 < ∑ a, g i a ^ 2 := lt_of_le_of_ne hnn (Ne.symm hg)
+  have hs : (0 : ℝ) < Real.sqrt (∑ a, g i a ^ 2) := Real.sqrt_pos.2 hpos
+  unfold interfOfGrad
+  rw [show (∑ a, g i a * g i a) = ∑ a, g i a ^ 2 by
+      exact Finset.sum_congr rfl fun a _ => by ring]
+  rw [show Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g i a ^ 2) = ∑ a, g i a ^ 2 by
+      rw [Real.mul_self_sqrt hnn], neg_div, div_self (ne_of_gt hpos), max_eq_left (by linarith)]
+
+/-- **Сумма интерференции ограничена числом направлений:** `∑_i I_ij ≤ card ι`
+(каждое слагаемое ≤ 1 по Коши–Буняковскому). В `shadow_price_law_with_interference`
+теневая цена `d_k − S_k` учитывает не более `card ι` конфликтов. -/
+theorem interfOfGrad_le_one {n : ℕ} {ι : Type*} (g : ι → Fin n → ℝ) (i j : ι) :
+    interfOfGrad g i j ≤ 1 := by
+  have hni : 0 ≤ Real.sqrt (∑ a, g i a ^ 2) := Real.sqrt_nonneg _
+  have hnj : 0 ≤ Real.sqrt (∑ a, g j a ^ 2) := Real.sqrt_nonneg _
+  by_cases hz : Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2) = 0
+  · unfold interfOfGrad
+    rw [hz]
+    simp
+  · have hnn : 0 < Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2) := lt_of_le_of_ne
+      (mul_nonneg hni hnj) (Ne.symm hz)
+    have hi : Real.sqrt (∑ a, g i a ^ 2) ^ 2 = ∑ a, g i a ^ 2 :=
+      Real.sq_sqrt (Finset.sum_nonneg (s := Finset.univ) fun a _ => sq_nonneg (g i a))
+    have hj : Real.sqrt (∑ a, g j a ^ 2) ^ 2 = ∑ a, g j a ^ 2 :=
+      Real.sq_sqrt (Finset.sum_nonneg (s := Finset.univ) fun a _ => sq_nonneg (g j a))
+    have hsq : (∑ a, g i a * g j a) ^ 2
+        ≤ (∑ a, g i a ^ 2) * (∑ a, g j a ^ 2) := by
+      have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun a => g i a) (fun a => g j a)
+      simpa [sq] using this
+    have hprod : (∑ a, g i a ^ 2) * (∑ a, g j a ^ 2)
+        = (Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2)) ^ 2 := by
+      rw [mul_pow, hi, hj]
+    have habs : |∑ a, g i a * g j a|
+        ≤ Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2) :=
+      (sq_le_sq₀ (abs_nonneg _) hnn.le).mp (by rw [← hprod, sq_abs]; exact hsq)
+    have hcs : (∑ a, g i a * g j a)
+        ≤ Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2) := (abs_le.1 habs).2
+    have hcs' : -(Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2))
+        ≤ ∑ a, g i a * g j a := (abs_le.1 habs).1
+    have h1 : (∑ a, g i a * g j a) / (Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2)) ≤ 1 :=
+      (div_le_one hnn).2 (by linarith [hcs])
+    have h2 : -1 ≤ (∑ a, g i a * g j a) / (Real.sqrt (∑ a, g i a ^ 2) * Real.sqrt (∑ a, g j a ^ 2)) :=
+      (le_div_iff₀ hnn).2 (by rw [neg_one_mul]; exact hcs')
+    unfold interfOfGrad
+    rw [neg_div]
+    exact max_le (by linarith) (by linarith [h2])
+
+/-- **Сумма интерференции ограничена числом направлений:** `∑_i I_ij ≤ card ι`. В
+`shadow_price_law_with_interference` теневая цена `d_k − S_k` учитывает не более
+`card ι` конфликтов. -/
+theorem interfOfGrad_sum_le_card {n : ℕ} {ι : Type*} [Fintype ι] (g : ι → Fin n → ℝ) (j : ι) :
+    Hagi.Budget.MarginalValueKKT.interfSum (interfOfGrad g) j ≤ Fintype.card ι := by
+  unfold Hagi.Budget.MarginalValueKKT.interfSum
+  calc ∑ i, interfOfGrad g i j ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ => interfOfGrad_le_one g i j
+    _ = Fintype.card ι := by simp
+
+end InterfOfGrad
 end Hagi.Budget.MarginalValueKKT
