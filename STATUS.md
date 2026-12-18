@@ -188,6 +188,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [FrobOuter.lean](Hagi/Core/FrobOuter.lean) — для ортонормальных семейств u, v квадрат фробениусовой нормы outerSum(s, σ, u, v) равен Σ_{i∈s} (σ_i)². — `frobSq_outerSum`
 - [Hadamard.lean](Hagi/Core/Hadamard.lean) — H_k·H_kᵀ = 2^k·1 для вещественной матрицы Адамара H_k. — `hadamardReal_mul_transpose`
   | `perRow_error_after_rotation_le` | **Per-row масштабы до вращения**: |E_ik| ≤ s_i, |H_kj| ≤ 1/√n ⇒ |(E·H)_ij| ≤ s_i·√n — строка собирает все n координат с равными весами; вращение помогает только при масштабе по вращённой строке (ccff82d) | доказано |
+  | `hadamardOrthonormal_energy_inv` | **вращение Адамара сохраняет энергию**: `(H x) ⬝ᵥ (H x) = x ⬝ᵥ x` — выигрыш только в перераспределении, гейт обязан смотреть на концентрацию | — `hadamardOrthonormal_energy_inv`
 - [Kronecker.lean](Hagi/Core/Kronecker.lean) — из Aᴴ·A = 1 и Bᴴ·B = 1 следует (A ⊗ₖ B)ᴴ·(A ⊗ₖ B) = 1. — `conjTranspose_kronecker_mul`
 - [Lift.lean](Hagi/Core/Lift.lean) — матрица parentPreservingQ ортогональна, то есть Q·Qᵀ = 1. — `parentPreservingQ_mul_transpose`
 - [Merge.lean](Hagi/Core/Merge.lean) — при Q·Qᵀ = 1 выполняется (W·Qᵀ)·(Q·x) = W·x. — `head_prerotation`

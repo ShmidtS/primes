@@ -266,5 +266,38 @@ theorem perRow_error_after_rotation_le (E : Matrix (Fin n) (Fin n) ℝ) (s : Fin
 
 end PerRowScales
 
+
+
+
+
+
+
+
+
+
+
+
+
+section EnergyInvariance
+
+/-- **Вращение Адамара сохраняет энергию:** `(H x) ⬝ᵥ (H x) = x ⬝ᵥ x`. Поэтому выигрыш
+от вращения перед квантованием — только в перераспределении энергии по координатам
+(выравнивание концентрированного вектора), а не в её величине: гейт cohSq обязан
+смотреть на концентрацию (квадрат когерентности), иначе он ничего не различает. -/
+theorem hadamardOrthonormal_energy_inv (x : (Fin k → ZMod 2) → ℝ) :
+    (hadamardOrthonormal k *ᵥ x) ⬝ᵥ (hadamardOrthonormal k *ᵥ x) = x ⬝ᵥ x := by
+  have hkey : ∀ (A : Matrix (Fin k → ZMod 2) (Fin k → ZMod 2) ℝ) (y z : (Fin k → ZMod 2) → ℝ),
+      (A *ᵥ y) ⬝ᵥ z = y ⬝ᵥ (Aᵀ *ᵥ z) := by
+    intro A y z
+    rw [dotProduct_comm (A *ᵥ y) z, Matrix.dotProduct_mulVec, Matrix.mulVec_transpose,
+      dotProduct_comm]
+  rw [hkey, Matrix.mulVec_mulVec]
+  have hHt : (hadamardOrthonormal k)ᵀ * hadamardOrthonormal k = 1 :=
+    (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl _)).2 (hadamardOrthonormal_mul_transpose (k := k))
+  rw [hHt, Matrix.one_mulVec]
+
+end EnergyInvariance
+
+
 end Hagi.Core
 
