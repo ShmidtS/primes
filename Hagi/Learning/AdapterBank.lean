@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Architecture.GpmBasisMerge
 import Hagi.Step.GPMFreeRatio
+import Hagi.Training.NewNeuronInit
 open Matrix
 
 /-!
@@ -111,18 +112,30 @@ variable {d r k : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)]
     (`adapter_init_identity`) — старые домены его не видят;
 (3) **свободное подпространство целиком доступно**: если градиент `g` нового домена
     ортогонален защищённому базису, сигнал шага после GPM-проекции равен `‖g‖²` —
-    заполнение остаточного подпространства до порога `θ` означает `ρ_free = θ`. -/
+    заполнение остаточного подпространства до порога `θ` означает `ρ_free = θ`.
+(4) **рост антиномической парой сохраняет выход FFN точно** (`new_pair_identity_two_input`)
+    — SwiGLU и билинейная доли, выходные веса ненулевые. -/
 theorem unified_growth_no_forget (W D : Matrix (Fin d) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ)
     (hU : U * Uᵀ = 1) (a : Fin k → ℝ) (A : Matrix (Fin r) (Fin d) ℝ) (h : Fin d → ℝ)
     {n : ℕ} (Uf : Fin k → (Fin n → ℝ)) (hUf : Hagi.Step.GPM.Orthonormal Uf) (g : Fin n → ℝ)
-    (hfree : ∀ j, Hagi.Step.GPM.dot (Uf j) g = 0) :
+    (hfree : ∀ j, Hagi.Step.GPM.dot (Uf j) g = 0)
+    {ι o : Type} [Fintype ι] [Fintype o] {d0 : ℕ}
+    (Wg Wu : Fin (d0 + 2) → ι → ℝ) (Wout : o → Fin (d0 + 2) → ℝ) (φ : ℝ → ℝ → ℝ)
+    (x : ι → ℝ) (v : o)
+    (hing : Wg (Fin.natAdd d0 0) = Wg (Fin.natAdd d0 1))
+    (hinu : Wu (Fin.natAdd d0 0) = Wu (Fin.natAdd d0 1))
+    (hout : Wout v (Fin.natAdd d0 1) = -Wout v (Fin.natAdd d0 0)) :
     ((W + D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = W *ᵥ (Uᵀ *ᵥ a)
       ∧ adapterOut A 0 (W *ᵥ h) = W *ᵥ h
-      ∧ Hagi.Step.GPM.dot g (Hagi.Step.GPM.projOut Uf g) = Hagi.Step.GPM.dot g g) := by
-  refine ⟨?_, adapter_init_identity A _, ?_⟩
+      ∧ Hagi.Step.GPM.dot g (Hagi.Step.GPM.projOut Uf g) = Hagi.Step.GPM.dot g g
+      ∧ Hagi.Training.NewNeuronInit.mlp2Out Wg Wu Wout φ x v
+        = Hagi.Training.NewNeuronInit.mlp2Out (fun j => Wg (Fin.castAdd 2 j))
+          (fun j => Wu (Fin.castAdd 2 j)) (fun v j => Wout v (Fin.castAdd 2 j)) φ x v) := by
+  refine ⟨?_, adapter_init_identity A _, ?_, ?_⟩
   · rw [Matrix.add_mulVec, Hagi.Architecture.GpmBasisMerge.gpm_step_invariant_on_span D U hU a,
       add_zero]
   · rw [Hagi.Step.GPM.dot_projOut_self Uf hUf g, Hagi.Step.GPM.projOut_of_orth Uf g hfree]
+  · exact Hagi.Training.NewNeuronInit.new_pair_identity_two_input Wg Wu Wout φ x v hing hinu hout
 
 end UnifiedGrowth
 
