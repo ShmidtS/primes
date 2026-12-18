@@ -87,5 +87,30 @@ theorem answer_none_of_contradiction (D : Dict α) (k : ℕ) (ctx : List α) (b 
   have h2 : c ∈ nexts D ctx := List.mem_map_of_mem (List.mem_filter_of_mem hc (by simp))
   refine answer_eq_none D k ctx fun d dmem ⟨dun, _⟩ => ?_
   exact hbc ((dun b h1).trans (dun c h2).symm)
+/-- **Потеря точного словарного эксперта**: ошибкой считается только уверенный ложный
+ответ; отказ (`none`) не штрафуется. -/
+def exactLoss (D : Dict α) (k : ℕ) (ctx : List α) (truth : α) : ℕ :=
+  match answer D k ctx with
+  | some b => if b = truth then 0 else 1
+  | none => 0
+
+/-- **Нулевой ложный риск на всех слотах потока.** На обучающем потоке точный эксперт
+не ошибается ни на чистых слотах (`answer_correct_on_fit`), ни на отравленных
+(`answer_none_of_contradiction`: два разных продолжения дают отказ). -/
+theorem exact_loss_zero_on_fit [DecidableEq α] (D : Dict α) (n k : ℕ) (xs : List α)
+    (hfit : FitsStream D n xs) (i : ℕ) (hi : n ≤ i) (hlt : i < xs.length) :
+    exactLoss D k ((xs.take i).drop (i - n)) (xs.get ⟨i, hlt⟩) = 0 := by
+  unfold exactLoss
+  rcases answer_correct_on_fit D n k xs hfit i hi hlt with h | h
+  · rw [h]; simp
+  · rw [h]
+
+/-- **На отравленном слоте эксперт отказывается, потери нет** — независимо от потока. -/
+theorem exact_loss_zero_of_contradiction [DecidableEq α] (D : Dict α) (k : ℕ)
+    (ctx : List α) (b c truth : α) (hb : (ctx, b) ∈ D) (hc : (ctx, c) ∈ D) (hbc : b ≠ c) :
+    exactLoss D k ctx truth = 0 := by
+  unfold exactLoss
+  rw [answer_none_of_contradiction D k ctx b c hb hc hbc]
+
 
 end Hagi.Runtime.ContextDictionary

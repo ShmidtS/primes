@@ -1593,4 +1593,49 @@ theorem mwu_small_of_clip {V : Type*} [Fintype V] (ℓ : V → ℝ) (η L : ℝ)
   have h3 : (1 / (2 * L)) * L = 1 / 2 := by field_simp
   rw [h3] at h2
   linarith
+
+/-- **Цена пятого эксперта в regret-границе MWU.** Граница `mwu_sqrt_bound` зависит
+от числа экспертов только через `√(η·L̄·ln N)`. Добавление одного точного эксперта
+(N = 4 → 5) увеличивает границу не более чем на `√(η·L̄)`: корень субаддитивен,
+а `ln(5/4) ≤ 1/4`. Если новый эксперт точен (его потери равны 0, как у словарного
+эксперта на обучающем потоке), regret относительно него ограничен этой величиной. -/
+theorem mwu_sqrt_bound_add_expert {η L : ℝ} (hη : 0 < η) (hL : 0 ≤ L) :
+    2 * Real.sqrt (η * L * Real.log 5)
+      ≤ 2 * Real.sqrt (η * L * Real.log 4) + Real.sqrt (η * L) := by
+  have hprod : 0 ≤ η * L := mul_nonneg hη.le hL
+  have hlog : Real.log 5 = Real.log 4 + Real.log (5 / 4) := by
+    rw [← Real.log_mul (by norm_num) (by norm_num)]; congr 1; field_simp
+  have hsmall : Real.log (5 / 4 : ℝ) ≤ 1 / 4 := by
+    have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 5 / 4 by norm_num)
+    rw [show (5 / 4 : ℝ) - 1 = 1 / 4 by norm_num] at this
+    exact this
+  have hlogpos : (0 : ℝ) ≤ Real.log (5 / 4) := Real.log_nonneg (by norm_num)
+  have h4 : (0 : ℝ) ≤ Real.log 4 := by positivity
+  have hadd : η * L * Real.log 5 = η * L * Real.log 4 + η * L * Real.log (5 / 4) := by
+    rw [hlog]; ring
+  have hsq1 := Real.sq_sqrt (mul_nonneg hprod h4)
+  have hsq2 := Real.sq_sqrt (mul_nonneg hprod hlogpos)
+  have hle : η * L * Real.log 4 + η * L * Real.log (5 / 4)
+      ≤ (Real.sqrt (η * L * Real.log 4) + Real.sqrt (η * L * Real.log (5 / 4))) ^ 2 := by
+    have hsquare : (Real.sqrt (η * L * Real.log 4) + Real.sqrt (η * L * Real.log (5 / 4))) ^ 2
+        = (Real.sqrt (η * L * Real.log 4)) ^ 2
+          + (Real.sqrt (η * L * Real.log (5 / 4))) ^ 2
+          + 2 * Real.sqrt (η * L * Real.log 4) * Real.sqrt (η * L * Real.log (5 / 4)) := by ring
+    rw [hsquare, hsq1, hsq2]
+    have hn : 0 ≤ 2 * Real.sqrt (η * L * Real.log 4) * Real.sqrt (η * L * Real.log (5 / 4)) :=
+      mul_nonneg (mul_nonneg (by norm_num) (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _)
+    linarith
+  have hs1 : Real.sqrt (η * L * Real.log 5)
+      ≤ Real.sqrt (η * L * Real.log 4) + Real.sqrt (η * L * Real.log (5 / 4)) := by
+    rw [hadd]
+    exact (Real.sqrt_le_sqrt hle).trans
+      (Real.sqrt_sq (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))).le
+  have hs2 : Real.sqrt (η * L * Real.log (5 / 4)) ≤ Real.sqrt (η * L) / 2 := by
+    have := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hsmall hprod)
+    have hsplit : η * L * (1 / 4) = (Real.sqrt (η * L) / 2) ^ 2 := by
+      have := Real.sq_sqrt hprod; nlinarith
+    rw [hsplit, Real.sqrt_sq (by positivity)] at this
+    exact this
+  linarith
+
 end Hagi.Probability
