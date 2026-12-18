@@ -344,7 +344,7 @@ theorem covariance_conj_of_orthogonal {m n : Type*} [Fintype m] [Fintype n]
 ковариация `(XQ)ᵀ(XQ)` та же. Следствие для гейта вращения (куртозис-условие):
 при изотропном спектре (`kurt < τ_k`) вращение Адамара/Пэли **не меняет** ковариацию —
 не даёт выигрыша по MSE квантования, но платит паддинг до `2^k` или `q + 1`
-(измерено code-agent: `UNROT` 2.72 bpw против `Pad→32` 4.17 bpw). Поэтому вращение
+(измерено code-agent: без вращения 2.72 bpw против паддинга до 32 — 4.17 bpw). Поэтому вращение
 обоих стадий RVQ включается только при анизотропии (`kurt ≥ τ_k`). -/
 theorem isotropic_cov_invariant {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
     (X : Matrix m n ℝ) (Q : Matrix n n ℝ) (σ : ℝ) (hQ : Q * Matrix.transpose Q = 1)
