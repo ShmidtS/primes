@@ -1,5 +1,6 @@
 import Hagi.Unified.Psi4Composition
 import Hagi.State.StormTrajectory
+import Hagi.Model.CEJacobianMajorizer
 
 /-!
 # Ψ_S: потенциал Ляпунова–Парето с осью разрыва момента (STORM-композиция)
@@ -306,5 +307,56 @@ theorem storm_step_recursive_event_gen {n a e q r c k : ℕ}
     exact storm_step_recursive_gen E s s' g g' β γ L lam hβ0 hβ1 hL hγ hlam hm' hshift hM
   · rw [hgs, hgs']
     exact hgap'
+
+end Hagi.Unified.PsiStorm
+
+/-! ### Мост: сертифицированный шаг Bennett по лучу — это `StormOptEvent` по настоящей CE -/
+
+namespace Hagi.Unified.PsiStorm
+
+section CeBridge
+
+variable {Θ : Type} [NormedAddCommGroup Θ] [NormedSpace ℝ Θ]
+  {V : Type} [Fintype V] [Nonempty V] {B : ℕ}
+
+/-- **Шаг с измеренной невязкой на луче — `StormOptEvent` по CE.** Посылки — в точности
+посылки `Hagi.Model.CEJacobianMajorizer.batch_line_majorize_remainder_endpoint`
+(мажоранта CE на луче: `CE(θ+ηd) ≤ CE(θ) − ηA + η²K`, `K = B·R²/8 + 2Bρ‖d‖²`).
+Если `η·K ≤ A`, то `dE := η·A − η²·K ≥ 0` и `CE(θ+ηd) + dE ≤ CE(θ)`: событие
+`StormOptEvent` с `E := CE`, прочие оси постоянны (они не участвуют в шаге). Это
+конструктивное заполнение слота ce_ledger_rel капстоуна по реальной целевой функции CE,
+а не по норме весов (`TrainState.energy`). -/
+theorem ce_ray_majorant_is_storm_event
+    (f : Θ → Fin B → V → ℝ) (J : Θ →L[ℝ] (Fin B → V → ℝ)) (θ d : Θ) (y : Fin B → V)
+    (R ρ A η : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(∑ b, fderiv ℝ (fun w => Hagi.ceOneHot (y b) (f w b)) θ d))
+    (hR : ∀ b u v, (J d b) u - (J d b) v ≤ R)
+    (hrem : ∀ b v, |f (θ + η • d) b v - f θ b v - η • J d b v| ≤ ρ * (η * ‖d‖) ^ 2)
+    (hη : 0 ≤ η) (hA0 : 0 ≤ A) (hρ : 0 ≤ ρ)
+    (hK : η * ((B : ℝ) * R ^ 2 / 8 + 2 * (B : ℝ) * ρ * ‖d‖ ^ 2) ≤ A) :
+    let K : ℝ := (B : ℝ) * R ^ 2 / 8 + 2 * (B : ℝ) * ρ * ‖d‖ ^ 2
+    let CE : Θ → ℝ := fun w => ∑ b, Hagi.ceOneHot (y b) (f w b)
+    StormOptEvent CE (fun _ => 0) (fun _ => 0) (fun _ => 0) (fun _ => 0) 0 (η * A - η ^ 2 * K) θ (θ + η • d) := by
+  classical
+  intro K CE
+  have hmajor := Hagi.Model.CEJacobianMajorizer.batch_line_majorize_remainder_endpoint f J θ d y R ρ A η hf hA hR hrem hη
+  have hB : (0 : ℝ) ≤ B := by exact_mod_cast Nat.zero_le B
+  have hK0 : 0 ≤ K := by
+    simp only [K]
+    have habs : (0 : ℝ) ≤ R ^ 2 + 16 * ρ * ‖d‖ ^ 2 := by nlinarith [sq_nonneg R, mul_nonneg hρ (sq_nonneg ‖d‖)]
+    rw [show ((B : ℝ) * R ^ 2 / 8 + 2 * (B : ℝ) * ρ * ‖d‖ ^ 2) = (B : ℝ) / 8 * (R ^ 2 + 16 * ρ * ‖d‖ ^ 2) by ring]
+    exact mul_nonneg (div_nonneg hB (by norm_num)) habs
+  have hdE : 0 ≤ η * A - η ^ 2 * K := by
+    have hs : η ^ 2 * K = η * (η * K) := by ring
+    rw [hs]
+    exact sub_nonneg.2 (mul_le_mul_of_nonneg_left hK hη)
+  refine ⟨hdE, ?_, le_refl _, le_refl _, le_refl _, le_refl _⟩
+  simp only [CE]
+  have := hmajor
+  simp only [K] at *
+  nlinarith
+
+end CeBridge
 
 end Hagi.Unified.PsiStorm
