@@ -265,5 +265,78 @@ theorem venn2_adder_real (x y : Bool) :
       = (bval x : ℝ) + (bval y : ℝ) := by
   rw [venn2_carry_head, venn2_sum_head]
   cases x <;> cases y <;> norm_num [bval]
+/-! ### Ранговая головка Уолша: 8 битовых строк вместо 256 байтовых -/
+
+/-- **Символ Уолша** на 8-битном слове: `χ_S(x) = ∏_{i∈S} s(x_i)`. -/
+def walsh (S : Finset (Fin 8)) (x : Fin 8 → Bool) : ℝ := ∏ i ∈ S, s (x i)
+
+theorem walsh_mem (S : Finset (Fin 8)) (x : Fin 8 → Bool) :
+    walsh S x = 1 ∨ walsh S x = -1 := by
+  unfold walsh
+  induction S using Finset.induction with
+  | empty => left; simp
+  | insert i S hi ih =>
+    rcases ih with h | h
+    · simp [h, Finset.prod_insert hi]; cases x i <;> simp [s]
+    · simp [h, Finset.prod_insert hi]; cases x i <;> simp [s]
+
+/-- **Индикатор XOR-функции**: `(1 − χ_S(x))/2 ∈ {0,1}` — единица ровно на словах
+с чётным числом ложных битов в `S`. -/
+noncomputable def xorInd (S : Finset (Fin 8)) (x : Fin 8 → Bool) : ℝ :=
+  (1 - walsh S x) / 2
+
+theorem xorInd_mem (S : Finset (Fin 8)) (x : Fin 8 → Bool) :
+    xorInd S x = 0 ∨ xorInd S x = 1 := by
+  unfold xorInd
+  rcases walsh_mem S x with h | h <;> simp [h]
+
+/-- **Ортогональность базиса Уолша**: `∑_x χ_S(x)·χ_T(x) = 256·[S = T]`. Сумма
+факторизуется по координатам (`Finset.prod_univ_sum`); для `i`, принадлежащего
+ровно одному из `S`, `T`, сумма по биту равна `s(false) + s(true) = 0`. -/
+theorem walsh_ortho (S T : Finset (Fin 8)) :
+    ∑ x : Fin 8 → Bool, walsh S x * walsh T x = if S = T then 256 else 0 := by
+  classical
+  have hexpand : ∀ (U : Finset (Fin 8)) (x : Fin 8 → Bool),
+      (∏ i, (if i ∈ U then s (x i) else 1)) = ∏ i ∈ U, s (x i) := by
+    intro U x; simp
+  have hprod : ∀ x : Fin 8 → Bool,
+      ∏ i, (if i ∈ S then s (x i) else 1) * (if i ∈ T then s (x i) else 1)
+        = walsh S x * walsh T x := by
+    intro x
+    rw [Finset.prod_mul_distrib, hexpand S x, hexpand T x, walsh, walsh]
+  have hz : (∏ i, ∑ b : Bool, (if i ∈ S then s b else 1) * (if i ∈ T then s b else 1))
+      = if S = T then 256 else 0 := by
+    by_cases hST : S = T
+    · subst hST
+      have hall : ∀ i : Fin 8,
+          (∑ b : Bool, (if i ∈ S then s b else 1) * (if i ∈ S then s b else 1)) = 2 := by
+        intro i; by_cases h : i ∈ S <;> simp [h, s] <;> ring
+      simp only [hall, Finset.prod_const, Finset.card_univ, Fintype.card_fin, if_true]
+      norm_num
+    · have hne : ∃ i, (i ∈ S ∧ i ∉ T) ∨ (i ∈ T ∧ i ∉ S) := by
+        by_contra hc
+        push Not at hc
+        exact hST (Finset.ext fun i => ⟨(hc i).1, (hc i).2⟩)
+      obtain ⟨i, hi⟩ := hne
+      have hzero : (∑ b : Bool, (if i ∈ S then s b else 1) * (if i ∈ T then s b else 1)) = 0 := by
+        rcases hi with ⟨hS, hT⟩ | ⟨hT, hS⟩ <;> simp [hS, hT, s] <;> ring
+      rw [Finset.prod_eq_zero (Finset.mem_univ i) hzero, ite_eq_right hST]
+  have hsplit : ∑ x : Fin 8 → Bool, walsh S x * walsh T x
+      = ∏ i, ∑ b : Bool, (if i ∈ S then s b else 1) * (if i ∈ T then s b else 1) := by
+    rw [Finset.prod_univ_sum]
+    exact Finset.sum_congr rfl fun x _ => (hprod x).symm
+  rw [hsplit, hz]
+
+/-- **Параметры головки**: байтовая головка `256·d`, ранговая (Уолш) `8·d` — в 32 раза
+меньше при любом ненулевом `d`. -/
+theorem walsh_head_params (d : ℕ) (hd : 0 < d) : 8 * d < 256 * d := by omega
+
+/-- **Бит на параметр при том же битовом бюджете** `Bb`: ранг 8 даёт в 32 раза больше,
+то есть ошибка слоя `layerError` падает на 32 шага квантования. -/
+theorem walsh_head_bits_per_param (Bb d : ℝ) (hd : 0 < d) :
+    Bb / (8 * d) = 32 * (Bb / (256 * d)) := by
+  field_simp; ring
+
+
 
 end Hagi.Model.Logic

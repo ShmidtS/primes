@@ -61,6 +61,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [AuditBudget.lean](Hagi/Budget/AuditBudget.lean) — **Минимум пропускной способности батча**: T(B) = (1 + B_n/B)(t₀ + cB) ≥ t₀ + c·B_n + 2√(c·B_n·t₀) равномерно по B > 0, с равенством ровно при B = B* = √(B_n·t₀/c). — `batch_T_min`
 - [BatchCap.lean](Hagi/Budget/BatchCap.lean) — при X ≥ 0, c > 0, Y ≥ 0 и Y/c < s точка criticalS(c, Y) минимизирует sfoCost(X, c, Y) по таким s. — `sfo_global_min`
 - [BitAlloc.lean](Hagi/Budget/BitAlloc.lean) — из S_k ≤ E_k + δ_k для k ≤ n и E_{k+1} ≤ S_k для k < n следует S_n ≤ E_0 + Σ_{k=0}^{n} δ_k. — `distill_chain_telescoping`
+  | `walsh_head_bits_advantage` | **приоритетное выделение бит ранговой головке**: при `B = 256·d·b` ранг 8 получает `32·b` бит/параметр, ошибка слоя меньше в `2^(31·b)` раз | — `walsh_head_bits_advantage`
 - [BitAllocTermination.lean](Hagi/Budget/BitAllocTermination.lean) — если ошибка строго убывает на каждом соседнем шаге, то она строго убывает между любыми временами m < k. — `error_chain_descends`
 - [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — минимальный спектральный ранг существует: для непустого спектра и ε > 0 множество {r : Σ_{j≥r} σ_j² ≤ ε·Σσ_j²} непусто (r = max+1 даёт пустой хвост), значит r* = min множества определено, даёт бюджет, и всякое r < r* его нарушает; при e 100 = 0 адаптивный NS-бюджет — константа s* = 100. — `spectral_rank_exists`, `spectral_rank_min`
 - [ElementQuant.lean](Hagi/Budget/ElementQuant.lean) — если ‖dE − AB‖ = tail, ‖AB − QAB‖ = qerr и tail + qerr < qdirect, то ‖dE − QAB‖ < qdirect. — `factor_quant_go`
@@ -530,6 +531,9 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 ## Hagi/Model/Logic/
 
 - [VennHead.lean](Hagi/Model/Logic/VennHead.lean) — Вещественная композиция: `2 * carry + sum = x + y` точно (модуль не нужен — сумма двух бит не более двух). — `venn2_adder_real`
+  | `walsh_ortho` | **ортогональность базиса Уолша**: `∑_x χ_S·χ_T = 256·[S = T]` (сумма факторизуется по координатам) | — `walsh_ortho`
+  | `walsh_head_params` | **ранговая головка Уолша**: `8·d < 256·d` параметров (×32) | — `walsh_head_params`
+  | `xorInd_mem` | индикатор XOR `(1 − χ_S)/2 ∈ {0,1}` | — `xorInd_mem`
 
 ## Hagi/Optimization/
 

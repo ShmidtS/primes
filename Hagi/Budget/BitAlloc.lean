@@ -771,4 +771,23 @@ theorem two_layer_clamped_corner (c1 c2 B x : ℝ)
     exact div_nonneg (mul_nonneg h1 h2) (le_of_lt h2pos)
   linarith
 
+/-- **Приоритетное выделение бит ранговой головке.** При бюджете `B = 256·d·b` бит на
+головку байтовая головка (`256·d` параметров) получает `b` бит на параметр, а ранговая
+головка Уолша (`8·d` параметров, `Hagi.Model.Logic.walsh_head_params`) — `32·b` бит;
+ошибка слоя меньше в `2^(31·b)` раз. -/
+theorem walsh_head_bits_advantage (c : ℝ) {d b : ℕ} (hd : 0 < d) (hb : 0 < b)
+    (B : ℕ) (hB : B = 256 * d * b) :
+    layerError c (B / (8 * d)) = layerError c (B / (256 * d)) / 2 ^ (31 * b) := by
+  have hd256 : (0 : ℕ) < 256 * d := by omega
+  rw [hB]
+  have h1 : 256 * d * b / (256 * d) = b := by
+    rw [Nat.mul_comm (256 * d) b]
+    exact Nat.mul_div_cancel _ hd256
+  have h2 : 256 * d * b / (8 * d) = 32 * b := by
+    rw [show 256 * d * b = 8 * d * (32 * b) by ring, Nat.mul_comm (8 * d) (32 * b)]
+    exact Nat.mul_div_cancel _ (by omega)
+  rw [h1, h2]
+  unfold layerError
+  rw [show (32 * b : ℕ) = b + 31 * b by omega, pow_add, div_div]
+
 end Hagi.Budget
