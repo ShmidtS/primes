@@ -437,6 +437,31 @@ theorem ceiling_overrejects_loss {gT gF h A : ℝ} (hlo : A < h) (hhi : h ≤ gF
   rw [if_neg (not_le.2 hlo)]
 
 
+/-- **A/B «до/после» на объектах, созданных до правки, неинформативен (O59).** Правка
+процедуры действует только на домены, принятые при ней: домен `d₀`, принятый до правки,
+при обеих процедурах даёт одно и то же (`Y d₀ p = Y d₀ q`). Тогда наблюдение над `d₀`
+совместимо с любым значением эффекта `δ` на домене `d₁`, принятом после правки: для
+любого `δ` существует поле `Z`, согласное с наблюдением. Следствие: эффект правки
+измерим только на доменах с `τ ≤ t d` (21zz-P add.1 (д)). -/
+theorem ab_pre_change_objects_uninformative {D : Type*} {p q : ℕ} (hpq : p ≠ q)
+    (d₀ d₁ : D) (h₀ : d₀ ≠ d₁) (Y : D → ℕ → ℝ) (hpre : Y d₀ p = Y d₀ q) (δ : ℝ) :
+    ∃ Z : D → ℕ → ℝ,
+      Z d₀ p = Y d₀ p ∧ Z d₀ q = Y d₀ q ∧ Z d₁ p - Z d₁ q = δ := by
+  classical
+  refine ⟨fun d p' => if (d, p') = (d₁, p) then Y d₁ q + δ else if (d, p') = (d₀, p) then Y d₀ p
+    else if (d, p') = (d₀, q) then Y d₀ q else Y d p', ?_, ?_, ?_⟩
+  · have e1 : ¬ ((d₀, p) = (d₁, p)) := fun h => h₀ (congrArg Prod.fst h)
+    have e2 : ¬ ((d₀, p) = (d₀, q)) := fun h => hpq (congrArg Prod.snd h)
+    simp only [e1, e2, ite_false, if_true]
+  · have e3 : ¬ ((d₀, q) = (d₁, p)) := fun h => h₀ (congrArg Prod.fst h)
+    have e4 : ¬ ((d₀, q) = (d₀, p)) := fun h => hpq (congrArg Prod.snd h).symm
+    simp only [e3, e4, ite_false, if_true]
+  · have f1 : ¬ ((d₁, p) = (d₀, p)) := fun h => h₀ (congrArg Prod.fst h).symm
+    have f2 : ¬ ((d₁, p) = (d₀, q)) := fun h => h₀ (congrArg Prod.fst h).symm
+    simp only [Prod.mk.injEq, f1, f2, ite_false, if_true, hpq.symm, h₀.symm, and_false,
+      false_and, if_false]
+    ring
+
 /-- **A/B с разными стартовыми состояниями неинформативен при любом шуме прогона.** Пусть
 база и флаг стартуют с разных снимков книги `s₀ ≠ s₁` (code-agent, аудит ab_journal: один флаг
 на одном rev дал CE 0.487 и 1.409 — разные стартовые книги; хронология цикла 305: книга
