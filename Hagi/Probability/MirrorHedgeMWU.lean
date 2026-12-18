@@ -1638,4 +1638,27 @@ theorem mwu_sqrt_bound_add_expert {η L : ℝ} (hη : 0 < η) (hL : 0 ≤ L) :
     exact this
   linarith
 
+/-- **Сертифицируемый шаг Mirror-Hedge.** Граница `mwu_sqrt_bound` требует `η·L ≤ 1/2`
+  (`hsmall`). Автотюнер code-agent выбрал `η = 0.25` при `L = 8` ради `−4 B`: `η·L = 2`,
+  шаг **вне сертификата** (граница регрета не применима). Сертифицированный максимум
+  при `L = 8` — `η = 1/16`. -/
+theorem hedge_eta_certified_spec (L : ℝ) (hL : 0 < L) (η : ℝ) :
+    η * L ≤ 1/2 ↔ η ≤ 1/2 / L := by
+  constructor
+  · intro h; rw [le_div_iff₀ hL]; linarith
+  · intro h; rw [le_div_iff₀ hL] at h; linarith
+
+/-- `(0.25, 8)` не сертифицирован: `0.25·8 = 2 > 1/2`. -/
+theorem hedge_eta_025_L8_not_certified : ¬ ((0.25 : ℝ) * 8 ≤ 1/2) := by norm_num
+
+/-- `(1/16, 8)` сертифицирован (граница достигается). -/
+theorem hedge_eta_1_16_L8_certified : ((1/16 : ℝ) * 8 ≤ 1/2) ∧
+    ∀ η : ℝ, 1/2 / 8 < η → ¬ (η * 8 ≤ 1/2) := by
+  refine ⟨by norm_num, fun η hη => ?_⟩
+  have h8 : (1/16 : ℝ) * 8 = 1/2 := by norm_num
+  have hη' : (1/16 : ℝ) < η := by
+    rw [show (1/16 : ℝ) = 1/2/8 by norm_num]; exact hη
+  intro hcontra
+  linarith
+
 end Hagi.Probability

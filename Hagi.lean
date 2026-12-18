@@ -182,6 +182,7 @@ import Hagi.Theory.BennettOneSided
 import Hagi.Theory.BennettJacobianMajorizer
 import Hagi.Theory.BennettClip
 import Hagi.Theory.BennettNonlinear
+import Hagi.Theory.BennettLogSumExp
 import Hagi.Theory.BennettBatchPerSample
 import Hagi.Theory.MOPDSafeConsolidation
 import Hagi.Theory.StackDepthLower
