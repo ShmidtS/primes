@@ -299,5 +299,46 @@ theorem hadamardOrthonormal_energy_inv (x : (Fin k → ZMod 2) → ℝ) :
 end EnergyInvariance
 
 
+
+/-- **Тождество Уолша–Адамара ↔ XOR (диадическая копия тензора `D₁₂₃`).**
+Тройная свёртка строк матрицы Сильвестра по столбцу — характер дизъюнктного
+объединения индексов: `∑_j H_{aj} H_{bj} H_{cj} = d·[a ⊕ b ⊕ c = 0]`, `d = 2^k`.
+Следствие для архитектуры: `√d·H (s ⊙ H x ⊙ H y)` вычисляет все парные
+XOR-взаимодействия за `O(d log d)` операций вместо `O(d³)` (диадический
+аналог свёртки с диагональным тензором `D₁₂₃(d) = ∑_j e_j⊗e_j⊗e_j`). -/
+theorem sylvester_triple_convolution (a b c : Fin k → ZMod 2) :
+    ∑ j : Fin k → ZMod 2,
+        sylvester k a j * sylvester k b j * sylvester k c j
+      = if a + b + c = 0 then (2 ^ k : ℤ) else 0 := by
+  have hterm : ∀ j : Fin k → ZMod 2,
+      sylvester k a j * sylvester k b j * sylvester k c j
+        = chi2 (∑ l, (a + b + c) l * j l) := by
+    intro j
+    rw [sylvester_apply, sylvester_apply, sylvester_apply, chi2_mul, chi2_mul]
+    congr 1
+    rw [← inner2_add_left, ← inner2_add_left, add_assoc]
+  rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+  by_cases h : a + b + c = 0
+  · rw [h]
+    have hz : ∀ j : Fin k → ZMod 2, chi2 (∑ l, (0 : Fin k → ZMod 2) l * j l) = 1 := by
+      intro j; simp [chi2]
+    simp_rw [hz, Finset.sum_const, Finset.card_univ, Fintype.card_fun]
+    simp
+  · rw [sum_chi2_eq_zero h]; simp [h]
+
+
+/-- **Ортогональное вращение сохраняет ковариацию (спектрально).** Для матрицы
+признаков `X : m×n` и ортогональной `Q` (`Q Qᵀ = 1`, например `hadamardOrthonormal`)
+ковариации `XᵀX` и `(XQ)ᵀ(XQ)` сопряжены (`Qᵀ (XᵀX) Q`), значит имеют одинаковый
+спектр и эффективный ранг. Следствие для регуляризации латента: вращение
+Адамара само по себе не лечит коллапс скрытого состояния (erank не меняется) —
+нужна неортогональная перенормировка (диагональная `D⁻¹`, CM-SADL) или изменение
+целевой функции, а не базиса. -/
+theorem covariance_conj_of_orthogonal {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq n] (X : Matrix m n ℝ) (Q : Matrix n n ℝ) :
+    (X * Q)ᵀ * (X * Q) = Qᵀ * (Xᵀ * X) * Q := by
+  rw [Matrix.transpose_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+
+
 end Hagi.Core
 
