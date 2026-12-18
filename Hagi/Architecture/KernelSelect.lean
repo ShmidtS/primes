@@ -97,4 +97,39 @@ theorem merge_cycle_flops_iff (Ta Tb Ts Δa Δb Δs : ℝ)
 
 end GainPerWall
 
+
+/-! ### Контракт безопасной самопереписывания -/
+
+/-- **Контракт приёма переписывания ядра.** Вариант `new` принимается вместо `cur`
+тогда и только тогда, когда (1) паритет: выход совпадает с эталоном (`parity new`),
+(2) время строго меньше. -/
+def RewriteAccept (parity : ι → Prop) (T : ι → ℝ) (cur new : ι) : Prop :=
+  parity new ∧ T new < T cur
+
+/-- **Звуковой приём не портит паритет.** -/
+theorem rewrite_accept_sound {parity : ι → Prop} {T : ι → ℝ} {cur new : ι}
+    (h : RewriteAccept parity T cur new) : parity new := h.1
+
+/-- **Принятая переписывание строго ускоряет.** -/
+theorem rewrite_accept_faster {parity : ι → Prop} {T : ι → ℝ} {cur new : ι}
+    (h : RewriteAccept parity T cur new) : T new < T cur := h.2
+
+/-- **Завершение самопереписывания при дискретном времени.** Пусть `v : ℕ → ι` —
+вариант после `k` приёмов, каждый по контракту, время в тактах `ℕ`. Тогда
+`T (v k) + k ≤ T (v 0)`: после `T (v 0)` приёмов время стало бы отрицательным, что
+невозможно; значит цепочка приёмов конечна (`≤ T (v 0)` шагов). -/
+theorem rewrite_chain_terminates {parity : ι → Prop} {T : ι → ℕ} (v : ℕ → ι)
+    (hstep : ∀ k, RewriteAccept parity (fun i => (T i : ℝ)) (v k) (v (k + 1))) :
+    ∀ k, (T (v k) : ℤ) + k ≤ T (v 0) := by
+  intro k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h := hstep k
+    have hlt : (T (v (k + 1)) : ℕ) < T (v k) := by
+      have := h.2
+      simpa using this
+    have hlt' : ((T (v (k + 1)) : ℕ) : ℤ) < (T (v k) : ℤ) := by exact_mod_cast hlt
+    omega
+
 end Hagi.Architecture.KernelSelect
