@@ -339,6 +339,20 @@ theorem covariance_conj_of_orthogonal {m n : Type*} [Fintype m] [Fintype n]
     (X * Q)ᵀ * (X * Q) = Qᵀ * (Xᵀ * X) * Q := by
   rw [Matrix.transpose_mul, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
 
+/-- **Изотропная ковариация инвариантна к любому вращению.** Если `XᵀX = σ² • 1`
+(столбцы равной нормы и попарно ортогональны), то для ортогональной `Q` (`Q Qᵀ = 1`)
+ковариация `(XQ)ᵀ(XQ)` та же. Следствие для гейта вращения (куртозис-условие):
+при изотропном спектре (`kurt < τ_k`) вращение Адамара/Пэли **не меняет** ковариацию —
+не даёт выигрыша по MSE квантования, но платит паддинг до `2^k` или `q + 1`
+(измерено code-agent: `UNROT` 2.72 bpw против `Pad→32` 4.17 bpw). Поэтому вращение
+обоих стадий RVQ включается только при анизотропии (`kurt ≥ τ_k`). -/
+theorem isotropic_cov_invariant {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+    (X : Matrix m n ℝ) (Q : Matrix n n ℝ) (σ : ℝ) (hQ : Q * Matrix.transpose Q = 1)
+    (hX : Matrix.transpose X * X = σ • 1) :
+    Matrix.transpose (X * Q) * (X * Q) = σ • 1 := by
+  rw [covariance_conj_of_orthogonal X Q, hX]
+  simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, smul_eq_mul]
+  rw [(Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).mp hQ]
 
 end Hagi.Core
 
