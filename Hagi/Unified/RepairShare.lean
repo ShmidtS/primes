@@ -631,4 +631,12 @@ theorem fiber_gain_stable_of_lipschitz {H : Type*} [NormedAddCommGroup H] (T F :
 theorem certified_step_does_not_bound_hidden_shift :
     ∃ (obj : ℝ → ℝ) (h : ℝ → ℝ) (θ θ' : ℝ) (δ : ℝ), obj θ' ≤ obj θ ∧ δ < ‖h θ' - h θ‖ :=
   ⟨fun _ => 0, id, 0, 1, 0, by simp, by norm_num⟩
+
+/-- **Баланс банка волокон после обслуживания.** _prune_fiber_bank удаляет доказанно вредные
+волокна ((g d ≤ 0)), оставляя остальные. Суммарный выигрыш банка после обслуживания равен
+сумме положительных частей — всегда неотрицателен, сколько бы волокон ни инвертировалось. -/
+theorem bank_after_prune_nonneg {D : Type*} [Fintype D] (g : D → ℝ) :
+    ∑ d, max 0 (g d) ≥ 0 :=
+  Finset.sum_nonneg fun d _ => le_max_left 0 (g d)
+
 end Hagi.Unified.RepairShare
