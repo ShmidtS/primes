@@ -311,4 +311,62 @@ theorem coh_flat_ratio (c : ℝ) (hc : 0 < c) (hn : 0 < n) : c ^ 2 / ((n : ℝ) 
 
 end CauchySchwarzGauge
 
+
+
+
+
+
+
+
+
+
+
+section FisherGauge
+
+/-- **Калибровка Фишера для квантования (отчёт v10: `d_j = (x_j / w_j)^{1/4}`).** При
+масштабе `d` ошибка веса растёт как `x / d²` (чувствительность выхода `x` к шагу сетки
+`1/d`), ошибка входа — как `w · d²` (вход, умноженный на масштаб). Сумма
+`f d = x / d² + w · d²` минимальна в `d* = (x / w)^{1/4}`, и `f d* = 2·√(x·w)`. -/
+theorem fisher_gauge_min {x w : ℝ} (hx : 0 < x) (hw : 0 < w) (d : ℝ) (hd : 0 < d) :
+    x / d ^ 2 + w * d ^ 2 ≥ 2 * Real.sqrt (x * w) := by
+  have h := sq_nonneg (Real.sqrt (x / d ^ 2) - Real.sqrt (w * d ^ 2))
+  have hs1 : (Real.sqrt (x / d ^ 2)) ^ 2 = x / d ^ 2 :=
+    Real.sq_sqrt (div_nonneg hx.le (sq_nonneg d))
+  have hs2 : (Real.sqrt (w * d ^ 2)) ^ 2 = w * d ^ 2 :=
+    Real.sq_sqrt (mul_nonneg hw.le (sq_nonneg d))
+  have hprod : Real.sqrt (x / d ^ 2) * Real.sqrt (w * d ^ 2) = Real.sqrt (x * w) := by
+    rw [← Real.sqrt_mul (div_nonneg hx.le (sq_nonneg d))]
+    congr 1
+    field_simp
+  nlinarith
+
+/-- **Оптимальный масштаб достигает границы:** `f ((x/w)^{1/4}) = 2·√(x·w)`. -/
+theorem fisher_gauge_opt {x w : ℝ} (hx : 0 < x) (hw : 0 < w) :
+    let d := (x / w) ^ (1 / 4 : ℝ)
+    x / d ^ 2 + w * d ^ 2 = 2 * Real.sqrt (x * w) := by
+  intro d
+  have hd : 0 < d := Real.rpow_pos_of_pos (div_pos hx hw) _
+  have hd2 : d ^ 2 = Real.sqrt (x / w) := by
+    dsimp [d]
+    rw [Real.sqrt_eq_rpow, show (1 / 2 : ℝ) = (1 / 4 : ℝ) * 2 by norm_num,
+      Real.rpow_mul (div_pos hx hw).le]
+    norm_num
+  have hsqrt : Real.sqrt (x / w) = Real.sqrt x / Real.sqrt w := Real.sqrt_div hx.le w
+  have hw' : w * Real.sqrt (x / w) = Real.sqrt x * Real.sqrt w := by
+    rw [hsqrt]
+    have hs := Real.sq_sqrt hw.le
+    field_simp
+    nlinarith
+  have hx' : x / Real.sqrt (x / w) = Real.sqrt x * Real.sqrt w := by
+    rw [hsqrt]
+    have hs := Real.sq_sqrt hx.le
+    have ht := Real.sq_sqrt hw.le
+    field_simp
+    nlinarith
+  rw [hd2, hx', hw', Real.sqrt_mul hx.le]
+  ring
+
+end FisherGauge
+
+
 end Hagi.Probability.FisherRowScore
