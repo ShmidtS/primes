@@ -222,6 +222,36 @@ theorem new_pair_identity {ι o : Type} [Fintype ι] [Fintype o] {d0 : ℕ} (Win
   rw [hin, hout]
   ring
 
+
+/-- FFN с парной нелинейностью (SwiGLU / билинейная): нейрон `j` имеет две входные строки
+`Wg j`, `Wu j`; вклад `Wout v j · φ (Wg j · x, Wu j · x)`. -/
+noncomputable def mlp2Out {ι o : Type} [Fintype ι] [Fintype o] {d : ℕ}
+    (Wg Wu : Fin d → ι → ℝ) (Wout : o → Fin d → ℝ) (φ : ℝ → ℝ → ℝ) (x : ι → ℝ) : o → ℝ :=
+  fun v => ∑ j, Wout v j * φ (∑ i, Wg j i * x i) (∑ i, Wu j i * x i)
+
+/-- **Антиномическая пара при парной нелинейности сохраняет функцию точно — для любой
+маски нелинейностей.** Два новых нейрона с равными входными строками (обе: `Wg` и `Wu`)
+и противоположными выходными столбцами дают `w·φ(z_g, z_u) − w·φ(z_g, z_u) = 0` независимо
+от `φ`: SwiGLU и билинейная доли (`(j & 7) >= 6`) сокращаются одной и той же теоремой.
+Выходные веса ненулевые ⇒ градиент по общим входным строкам `w·(φ_g' x, φ_u' x)` не
+обнуляется (ср. `new_out_zero_kills_input_grad`). -/
+theorem new_pair_identity_two_input {ι o : Type} [Fintype ι] [Fintype o] {d0 : ℕ}
+    (Wg Wu : Fin (d0 + 2) → ι → ℝ) (Wout : o → Fin (d0 + 2) → ℝ) (φ : ℝ → ℝ → ℝ)
+    (x : ι → ℝ) (v : o)
+    (hing : Wg (Fin.natAdd d0 0) = Wg (Fin.natAdd d0 1))
+    (hinu : Wu (Fin.natAdd d0 0) = Wu (Fin.natAdd d0 1))
+    (hout : Wout v (Fin.natAdd d0 1) = -Wout v (Fin.natAdd d0 0)) :
+    mlp2Out Wg Wu Wout φ x v = mlp2Out (fun j => Wg (Fin.castAdd 2 j))
+      (fun j => Wu (Fin.castAdd 2 j)) (fun v j => Wout v (Fin.castAdd 2 j)) φ x v := by
+  unfold mlp2Out
+  rw [Fin.sum_univ_add]
+  have hold : (∑ j : Fin d0, Wout v (Fin.castAdd 2 j) * φ (∑ i, Wg (Fin.castAdd 2 j) i * x i)
+      (∑ i, Wu (Fin.castAdd 2 j) i * x i))
+      = ∑ j, (fun v j => Wout v (Fin.castAdd 2 j)) v j
+        * φ (∑ i, (fun j => Wg (Fin.castAdd 2 j)) j i * x i) (∑ i, (fun j => Wu (Fin.castAdd 2 j)) j i * x i) := rfl
+  rw [hold]
+  rw [Fin.sum_univ_two, hing, hinu, hout]
+  ring
 /-- **Нулевая инициализация нового нейрона — мёртвый градиент по входным весам.**
 Если выходной столбец нового нейрона нулевой (`Wout v j = 0`), выход **не зависит** от
 входной строки этого нейрона: для любых `Win j`, `Win' j` значения совпадают. Значит

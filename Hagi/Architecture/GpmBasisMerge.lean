@@ -125,4 +125,15 @@ theorem gpm_step_cost_rank_k {m : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k
 
 end GpmStep
 
+/-- **Проекция ПОСЛЕ квантования сохраняет GPM-защиту.** Пусть шаг сначала квантуется
+поэлементно (`Q(D)`), затем проецируется: `ΔW = Q(D)·(I − UᵀU)`. Тогда `ΔW·x = 0` для
+любого `x ∈ span(U)` — в точности `gpm_step_invariant_on_span` с `D' = Q(D)`.
+Правило для QAT-STE: GPM-проекцию применять к квантованному обновлению, а не к исходному
+(обратный порядок — контрпример O64: поэлементное квантование не сохраняет сумму). -/
+theorem gpm_quant_then_project_invariant {m : ℕ} [DecidableEq (Fin d)] [DecidableEq (Fin k)]
+    [DecidableEq (Fin m)] (D : Matrix (Fin m) (Fin d) ℝ) (U : Matrix (Fin k) (Fin d) ℝ)
+    (hU : U * Uᵀ = 1) (a : Fin k → ℝ) (q : ℝ → ℝ) :
+    (Matrix.map D q * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = 0 :=
+  gpm_step_invariant_on_span (Matrix.map D q) U hU a
+
 end Hagi.Architecture.GpmBasisMerge
