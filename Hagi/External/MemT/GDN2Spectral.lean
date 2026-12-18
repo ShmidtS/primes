@@ -486,4 +486,23 @@ theorem gdn2Step_key_remainder_bound {d : Type} [Fintype d] (h y : d → ℝ) :
   have hhh : 0 ≤ h ⬝ᵥ h := Finset.sum_nonneg fun i _ => mul_self_nonneg (h i)
   nlinarith [mul_le_mul_of_nonneg_left hcs hhh]
 
+
+/-- **Накопление возмущения по окну (сумма TBPTT).** Траектория с аддитивной ошибкой
+`e` на каждом шаге (`S (i+1) = F (S i) + e i`) и точная (`T (i+1) = F (T i)`) стартуют
+из одного состояния; `F` не expansive. Тогда `‖S m − T m‖ ≤ ∑_{i<m} ‖e i‖`. Для GDN-2:
+`F` — шаг забывания (`gdn2_forget_nonexpansive`), `e i` — вклад `gdn2Step_key_jvp_decomp`
+с границей `|β|·(‖J‖ + ‖r‖)` из `gdn2Step_key_remainder_bound`; константа растёт линейно
+по длине окна `m`, а не экспоненциально. -/
+theorem window_error_accum {X : Type*} [NormedAddCommGroup X] (F : X → X)
+    (hF : ∀ x y, ‖F x - F y‖ ≤ ‖x - y‖) (e : ℕ → X) (S T : ℕ → X) (hS0 : S 0 = T 0)
+    (hS : ∀ i, S (i + 1) = F (S i) + e i) (hT : ∀ i, T (i + 1) = F (T i)) (m : ℕ) :
+    ‖S m - T m‖ ≤ ∑ i ∈ Finset.range m, ‖e i‖ := by
+  induction m with
+  | zero => rw [hS0, sub_self, norm_zero]; exact le_refl _
+  | succ m ih =>
+    have h1 : S (m + 1) - T (m + 1) = (F (S m) - F (T m)) + e m := by
+      rw [hS m, hT m]; abel
+    rw [h1, Finset.sum_range_succ]
+    exact (norm_add_le _ _).trans ((add_le_add (hF (S m) (T m)) (le_refl _)).trans (add_le_add_left ih _))
+
 end Hagi.External.MemT

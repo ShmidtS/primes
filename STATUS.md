@@ -287,6 +287,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `lyapunov_error_growth`/`lyapunov_horizon` | **Горизонт Ляпунова**: при ‖δx_{t+1}‖ ≤ e^λ‖δx_t‖ ошибка ≤ ε₀·e^{λt}; точечный прогноз возможен лишь до t ≤ ln(Δ/ε₀)/λ — удвоение бит даёт +ln 2/λ шагов; за горизонтом — только макро-прогноз | доказано |
   | `gdn2_forget_rank_k_sq`, `gdn2_forget_rank_k_nonexpansive` | **Ранг-k сжатие GDN-2 при β∈[0,2]** (объединяет β=1 ранг-k и ранг-1 β∈[0,2]): ‖(I−βUᵀU)y‖² = ‖Py‖² + (1−β)²‖Uy‖² ≤ ‖y‖² | доказано |
   | `gdn2_forget_pow` | **Безцикловое ядро GDN-2:** (I − βUᵀU)^m = P + (1−β)^m Q (P, Q — ортогональные проекторы) ⇒ рекурсия T шагов = 2 matmul (h − β(hUᵀ)U), O(T·d·k) | доказано |
+  | `window_error_accum` | **сумма TBPTT**: при не expansive шаге `‖S m − T m‖ ≤ ∑_{i<m} ‖e i‖` — возмущение растёт линейно по окну, не экспоненциально | — `window_error_accum`
 
 ## Hagi/Growth/
 
