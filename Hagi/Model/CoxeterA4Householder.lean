@@ -10,8 +10,9 @@ HAGI v14 (символьная проверка 4): четыре нормали 
 порядок группы ровно 120. Замечание: нормали граней 4-симплекса (cos = −1/3)
 этому НЕ удовлетворяют — вращение не 120°.
 
-Здесь — ядро, независимое от конкретных нормалей: для любых единичных `u, v` с
-`⟪u,v⟫ = −1/2` произведение отражений `sᵤsᵥ` имеет порядок ровно 3.
+Здесь — ядро, независимое от конкретных нормалей: для любых единичных `u, v`
+`⟪u,v⟫ = −1/2 ⟹ sᵤsᵥ` имеет порядок ровно 3; `⟪u,v⟫ = 0 ⟹ sᵤsᵥ = sᵥsᵤ`.
+Вместе это все соотношения диаграммы `A₄` (рёбра — порядок 3, прочие пары — коммутирование).
 -/
 
 namespace Hagi.Model.CoxeterA4Householder
@@ -48,5 +49,16 @@ theorem cox_order_three (u v : EuclideanSpace ℝ (Fin n)) (hu : inner ℝ u u =
   intro h
   rw [← h, hv] at huv
   norm_num at huv
+
+/-- Отражения с ортогональными нормалями коммутируют: `sᵤsᵥ = sᵥsᵤ` при `⟪u,v⟫ = 0`. -/
+theorem cox_comm {n : ℕ} (u v x : EuclideanSpace ℝ (Fin n)) (hu : inner ℝ u u = 1)
+    (hv : inner ℝ v v = 1) (huv : inner ℝ u v = 0) :
+    H u (H v x) = H v (H u x) := by
+  have hvuv : inner ℝ v u = 0 := by rw [real_inner_comm]; exact huv
+  unfold H
+  simp only [inner_sub_left, inner_sub_right, inner_add_left, inner_add_right, neg_smul, one_smul,
+    inner_neg_left, inner_neg_right, inner_smul_left, inner_smul_right, starRingEnd_apply,
+    smul_smul, smul_neg, neg_smul, smul_add, smul_sub, sub_eq_add_neg, hu, hv, huv, hvuv]
+  module
 
 end Hagi.Model.CoxeterA4Householder
