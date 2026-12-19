@@ -91,4 +91,43 @@ theorem livePE3_overshoots_one : 1 < p5Chain livePE3 (3 / 5 : ℝ) := by
 theorem livePE3_undershoots_one : p5Chain livePE3 (1 : ℝ) < 1 := by
   norm_num [p5Chain, p5, livePE3]
 
+/-- **Разложение шага по дефициту суммы.** Для квинтического шага `p5 a b c` с
+`s = a + b + c − 1` (дефицит суммы; `s = 0` у шагов, фиксирующих `1`):
+
+`p(x) − x = x·[s − (b + c)(1 − x²) − c·x²(1 − x²)]`.
+
+Член `s·x` — систематический сдвиг вниз при `s < 0`; остальные члены обращаются в ноль
+в `x = 1` (и в `x = 0`). -/
+theorem p5_sub_x_decomp (a b c x : ℝ) :
+    p5 a b c x - x = x * ((a + b + c - 1) - (b + c) * (1 - x ^ 2) - c * x ^ 2 * (1 - x ^ 2)) := by
+  unfold p5
+  ring
+
+/-- Недолёт в `x = 1` равен дефициту суммы: `p5 a b c 1 − 1 = a + b + c − 1`. -/
+theorem p5_one_sub_one (a b c : ℝ) : p5 a b c 1 - 1 = a + b + c - 1 := by
+  unfold p5
+  ring
+
+/-- Дефицит суммы живой 3-шаговой цепочки по шагам (точные коэффициенты): сумма
+дефицитов `≈ −0.1041` — произведение `(a+b+c)` по шагам равно `p5Chain` в `1`. -/
+theorem livePE3_sum_deficit :
+    (∀ s ∈ livePE3, (s.1 + s.2.1 + s.2.2 - 1) < 0) ∧
+      ((10151 / 2500 - 17483 / 2500 + 9623 / 2500 - 1 : ℝ) +
+      (5429 / 2000 - 25159 / 10000 + 1963 / 2500 - 1) +
+      (9473 / 5000 - 1119 / 1000 + 2201 / 10000 - 1)) < 0 := by
+  constructor
+  · intro s hs
+    simp only [livePE3, List.mem_cons, List.not_mem_nil, or_false] at hs
+    rcases hs with rfl | rfl | rfl
+    · norm_num
+    · norm_num
+    · norm_num
+  · have e : (10151 / 2500 - 17483 / 2500 + 9623 / 2500 - 1 : ℝ) +
+        (5429 / 2000 - 25159 / 10000 + 1963 / 2500 - 1) +
+        (9473 / 5000 - 1119 / 1000 + 2201 / 10000 - 1) = -1041 / 10000 := by norm_num
+    calc (10151 / 2500 - 17483 / 2500 + 9623 / 2500 - 1 : ℝ) +
+        (5429 / 2000 - 25159 / 10000 + 1963 / 2500 - 1) +
+        (9473 / 5000 - 1119 / 1000 + 2201 / 10000 - 1) = -1041 / 10000 := e
+      _ < 0 := by norm_num
+
 end Hagi.Optimization.NewtonSchulzCompose
