@@ -1,6 +1,21 @@
 import Mathlib.Tactic
 import Hagi.Probability.ZeroFailureCert
 
+/-!
+# Условная глубина стека: предиктор, видящий только `a`, не оптимален
+
+Распределение `p` на `A × B × Y` (действие `a`, контекст `b`, результат `y`).
+Предиктор `q` **видит только `a`** (`SeesOnlyA`: `q a b y = q a b' y`).
+
+* `condGap_eq_sum_kl`: `condHA − condHAB = Σ_a Σ_b p_ab·KL(p_{Y|ab} ‖ p_{Y|a})` —
+  выигрыш от знания `b` равен сумме условных расхождений;
+* `deficitA_eq_condGap_add_kl`: дефицит `a`-только предиктора равен `condGap p`
+  плюс `Σ_a p_a·KL(p_{Y|a} ‖ q_a)`;
+* `deficitA_ge_condGap`: `condGap p ≤ deficitA p q`;
+* **`no_optimal_a_only`**: если `0 < condGap p` (контекст `b` несёт информацию об `y`),
+  то `0 < deficitA p q` — никакой `a`-только предиктор не оптимален.
+-/
+
 namespace Hagi.Theory.StackDepthCond
 
 open Finset
