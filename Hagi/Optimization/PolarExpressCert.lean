@@ -442,6 +442,28 @@ theorem polar_3mm_gram {n : Type*} [Fintype n] [DecidableEq n] (X : Matrix n n �
     (Xᵀ * X) * (Xᵀ * X) = Xᵀ * (X * Xᵀ) * X := by
   simp only [Matrix.mul_assoc]
 
+/-- **symA2 = 3mm.** Правая граммова форма `X·(aI + bG + cG²)`, `G = XᵀX`
+(«symA2»: `A = XᵀX`, `P = aI + bA + cA²`, `X' = X·P`), — это в точности тот же шаг,
+что и `3mm` (`X₂ = X·Xᵀ`, `X₃ = X₂·X`, `X₅ = X₂·X₃`). Выбор между ними — только цена. -/
+theorem symA2_eq_3mm {m n : Type} [Fintype m] [Fintype n] [DecidableEq n] (X : Matrix m n ℝ)
+    (a b c : ℝ) :
+    X * (a • (1 : Matrix n n ℝ) + b • (Xᵀ * X) + c • ((Xᵀ * X) * (Xᵀ * X)))
+      = a • X + b • (X * Xᵀ * X) + c • (X * Xᵀ * (X * Xᵀ * X)) := by
+  simp only [Matrix.mul_add, add_smul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_one, one_smul, Matrix.mul_assoc, Matrix.transpose_mul, Matrix.transpose_transpose]
+
+
+/-- **Стоимость**: `symA2` (`3mn² + n³`) дешевле `3mm` (`5mn²`) ⟺ `n/2 < m`. -/
+theorem symA2_cheaper_iff (m n : ℝ) (hm : 0 < m) (hn : 0 < n) :
+    3 * m * n ^ 2 + n ^ 3 < 5 * m * n ^ 2 ↔ n / 2 < m := by
+  constructor
+  · intro h
+    by_contra hcon
+    have : 5 * m * n ^ 2 ≤ 3 * m * n ^ 2 + n ^ 3 := by nlinarith [sq_nonneg n, mul_nonneg hm.le (sq_nonneg n)]
+    linarith
+  · intro h
+    nlinarith [sq_nonneg n, mul_pos hm (sq_pos_of_pos hn)]
+
 end ThreeMM
 
 
