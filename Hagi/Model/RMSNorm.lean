@@ -151,7 +151,9 @@ theorem ms_padWiden {d0 d1 : ℕ} (h : d0 ≤ d1) (hd1 : 0 < d1) (x : Fin d0 →
 /-- **RMSNorm с ε-полом инвариантен при widen, если `ε' = ε·d₀/d₁` и гейн
 `g' = g·sqrt(d₀/d₁)`.** Тогда `g'·rnEpsVec ε' (padWiden x) (castLE i) = g i · rnEpsVec ε x i`:
 функция слоя сохраняется точно (OmniHAGI v2 `rms_eps *= d0/d1`, измеренный сдвиг
-логитов `1.78e-15`). Без масштабирования `ε` логиты сдвигаются на `sqrt(d₁/d₀)`. -/
+логитов `1.78e-15`). Без масштабирования `ε` логиты сдвигаются на `sqrt(d₁/d₀)`.
+Правая часть от `d₁` не зависит: выход слоя **не зависит от новой ширины**
+(в том числе при `ε ≠ 0`). -/
 theorem rnEps_padWiden_invariant {d0 d1 : ℕ} (h : d0 ≤ d1) (hd0 : 0 < d0) (hd1 : 0 < d1)
     (x : Fin d0 → ℝ) (ε : ℝ) (hpos : 0 < ms x + ε) (g : Fin d0 → ℝ) (i : Fin d0) :
     (sqrt (d0 / d1) * g i) * rnEpsVec (ε * (d0 / d1)) (padWiden h x) (Fin.castLE h i)

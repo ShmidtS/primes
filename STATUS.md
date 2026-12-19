@@ -350,6 +350,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `cache_ttl` | **TTL кэша**: CE_m невозрастающая, CE_m T ≤ CE_k + c/h ⇒ ∀t ≥ T h·(CE_m t − CE_k) ≤ c — кэш невыгоден после t* = inf{t : CE_m t ≤ CE_k + c/h} | доказано |
 - [SoftmaxLipschitz.lean](Hagi/Information/SoftmaxLipschitz.lean) — ℓ₂-следствие: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1). — `softDef_l2_lipschitz`
 - [SoftmaxTemp.lean](Hagi/Information/SoftmaxTemp.lean) — Вес лучшего из двух соседей с зазором g: `1 − e^{−g/T} < w < 1`. — `top_weight_bounds`
+- [TernaryPack.lean](Hagi/Information/TernaryPack.lean) — Мощность кода: 243 = 3⁵ — ровно 5 тритов в байте. — `card_243`
 
 ## Hagi/Learning/
 
@@ -433,11 +434,13 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [CycleCertificate.lean](Hagi/Model/CycleCertificate.lean) — один сертификат за T шагов для траекторий C, Φ, B даёт: C(T) = C(0) + Σ gain, Φ(T) ≤ Φ(0) − Σ drop + Σ risk, B(T) = B(0) − Σ spend. — `cycle_certificate_composition`
 - [DiffAttention.lean](Hagi/Model/DiffAttention.lean) — softmax(x + c) = softmax(x): общий аддитивный сдвиг логитов не меняет softmax-веса. — `sm_shift`
 - [DistillCert.lean](Hagi/Model/DistillCert.lean) — на векторах длины n: при δ > 0, lip ≥ 0, 0 ≤ dist2 ≤ dbound и dist2² = Σ(teacher − student)²: Σ(quantStudent − student)² ≤ n·(δ/2)². — `quant_L2`
+- [DoubleCoverSO3Readout.lean](Hagi/Model/DoubleCoverSO3Readout.lean) — **Антипод-инвариантность SO(3)-чтения.** R(−q) = R(q): квадратичная матрица вращения не различает q и −q (двойное накрытие SU(2) → SO(3)), тогда как линейное чтение W·q меняет знак. — `rotM_antipode`
+- [DyckProductDecomposition.lean](Hagi/Model/DyckProductDecomposition.lean) — **Нижняя граница состояния (pigeonhole).** Если S различает '('^k и '('^j для всех k, j ≤ n, то у S не менее n+1 значений. Эквивалентно: состояние, распознающее вложенность до глубины n, требует ≥ log₂(n+1) бит. — `states_lower_bound`
 - [FastArch3Transfer.lean](Hagi/Model/FastArch3Transfer.lean) — CE головы при тождественном отображении логитов и фиксированной метке `2`-липшицева на евклидовом носителе — честная константа считывания `Lc = 2` (оценка в sup-норме при `r = ‖x − y‖`). — `fastarch3_head_Lc`
+- [ForgetOperator.lean](Hagi/Model/ForgetOperator.lean) — Отражение Хаусхолдера `β = 2` не затухает, клип `β = 2−ε` затухает как `(1−ε)^N`; нерастяжимость `(1−β)² ≤ 1 ⟺ β ∈ [0,2]` — `forget_nonexpansive_iff`, `reflect_no_decay`, `clip_decays` — `clip_decays`
 - [GDNBridge.lean](Hagi/Model/GDNBridge.lean) — one-hot обновление Gated DeltaNet равно colInterp(S, i, v, g, β): записываемый столбец интерполируется между затухшим состоянием и v с коэффициентом β. — `gdn_onehot_interp`
   | `tbptt_tail_partial_le`, `tbptt_len_sufficient` | **Смещение усечённого BPTT:** при затухании γ<1 и чувствительности B/шаг вклад шагов ≥ L ≤ B·γ^L/(1−γ) (не зависит от N); для любого ε найдётся L; цена L ≈ log(ε(1−γ)/B)/log γ | доказано |
 - [GDNContraction.lean](Hagi/Model/GDNContraction.lean) — **Сходимость**: при `β ∈ (0,2)` итерированная запись сходится к v (ошибка → 0). — `gdn_beta_converges`
-- [GDNHouseholder.lean](Hagi/Model/GDNHouseholder.lean) — Гаусхолдерова голова `EXACT-HH`: замыкание полугруппы `H(g₁)H(g₂) = H(g₁+g₂−2g₁g₂)` для идемпотентного `P`, точная чётность (произведение бинарных отражений = `H(count mod 2)`), проективное чтение спинора инвариантно к антиподу.
 - [GDNMultikey.lean](Hagi/Model/GDNMultikey.lean) — **аудит §5.A.5**: gdn_beta_contrac — **аудит §5.A.5**: gdn_beta_contraction только для ‖k‖ = 1. Для произвольного k: rank1_norm_sq (‖x − βk(kᵀx)‖² = ‖x‖² − (2β − β²‖k‖²)(kᵀx)²), rank1_nonexpansive_of_le_two (0 ≤ β‖k‖² ≤ 2 ⇒ не расширяет; при k = 0 — тождествен), rank1_expands_of_large (β‖k‖² > 2 ⇒ расширяет на k — взрыв GDN_BETA2). TO-CODE 73.
   | `rank1_proj_residual` | `β = 1/‖k‖²`: `‖res‖² = ‖x‖² − (kᵀx)²/‖k‖²` (проекция на `k^⊥`) | доказано |
   | `rank1_proj_min` | `β = 1/‖k‖²` минимизирует `‖res(β)‖²` (разность `≥ 0`) | доказано |
@@ -460,6 +463,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [HNetD.lean](Hagi/Model/HNetD.lean) — D-уровневая иерархия (п.6.2 разбора arXiv:2603.20396)
   | `hierDFlops`/`two_stage_cheaper`/`hierDFlops_two_stage` | **HNet2 two-stage**: FLOPs стадии = узлы × stride; для r = r₁r₂, r₁,r₂ ≥ 2 стоимость T(r₁ + r₂/r₁) ≤ T·r₁r₂ (r₁=r₂=4: 5T vs 16T, 3.2×) при том же receptive field | доказано |
   | `gateSp`, `gateSp_lipschitz`, `gateSp_pos_iff`, `gateSp_mono`, `hard_gate_not_continuousAt` | **C⁰-гейт разреженности** `g = max 0 (2(p−½))`: Липшиц-2, знак ⇔ p > ½, монотонен; жёсткий порог 1[p ≥ ½] разрывен в ½ (O(1)-скачок) | доказано |
+- [HouseholderReflection.lean](Hagi/Model/HouseholderReflection.lean) — Отражение Хаусхолдера в матричной (`hh P g = I−2gP`: замыкание, точная чётность) и векторной форме (`refl u x = x−2⟪u,x⟫u`: инволюция, порядок 3 при `⟪u,v⟫=−1/2`, коммутирование при `⟪u,v⟫=0` — соотношения Кокстера `A₄`; остаток `x+refl u x` — удвоенная проекция) — `householder_closure`, `householder_parity`, `cox_order_three`, `cox_comm`, `cox_res` — `cox_res_orth`
 - [HypothesisCompetition.lean](Hagi/Model/HypothesisCompetition.lean) — Энтропийная граница: шаноновская энтропия DHC-весов выбора не превышает `log K` — следствие HAGI-гиббсовской леммы `kl_nonneg`, применённой к распределению весов и равномерному. — `dhcWeights_ent_le_logK`
 - [KronReduction.lean](Hagi/Model/KronReduction.lean) — **Редукция Крона**: если блочный лапласиан `[A B; C D]` PSD и `D` обратима, то Schur-дополнение `S = A − B D⁻¹ C` PSD — огрубление графа сохраняет форму Дирихле. — `schur_psd`
   | `fromBlocks_quad` | `vᵀ M v` для `fromBlocks A B C D` = `x₁ᵀ(A x₁ + B x₂) + x₂ᵀ(C x₁ + D x₂)` | доказано |
@@ -493,6 +497,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [MeasurementCert.lean](Hagi/Model/MeasurementCert.lean) — если в измерении claimed ∈ [measured − δ, measured + δ] и δ < measured, то claimed > 0. — `claimed_pos_of_signal`
 - [Memory.lean](Hagi/Model/Memory.lean) — для вещественных m, n с m·n > 0: wtParams(m, n) < untiedParams(m, n). — `wt_saving`
 - [MixMajorantTwoMinima.lean](Hagi/Model/MixMajorantTwoMinima.lean) — **Правая ветвь убывает до своего минимума.** Если правее склейки η₁ меньше квадратичная ветвь h(η) = −A·η + Q·η² (A, Q > 0), а в склейке h η₁ ≤ f η₁, то min(f, h) строго убывает на [η₁, A/(2Q)]. Вместе с возрастанием левой ветви (корень f′ левее склейки) эт… — `right_branch_decreases`
+- [MixPermutationContractive.lean](Hagi/Model/MixPermutationContractive.lean) — Перестановка координат — изометрия `ℓ²`; выпуклая смесь `k` перестановок (`Σwᵢ² = 1`) не растягивает; тождество параллелограмма — `perm_isometry`, `jensen_sq`, `mix_k_perms` — `mix_k_perms`
 - [Mixup.lean](Hagi/Model/Mixup.lean) — при 0 ≤ λ ≤ 1 и двух неотрицательных нормированных y₁, y₂: K → ℝ смесь также неотрицательна и нормирована. — `mixLabel_dist`
 - [ModeConnectivity.lean](Hagi/Model/ModeConnectivity.lean) — для квадратичной энергии energy(a, ·) на векторах длины n и 0 ≤ λ ≤ 1 энергия линейного пути ограничена величиной max(energy(a, w₁), energy(a, w₂)). — `linear_no_barrier`
 - [ModelSoup.lean](Hagi/Model/ModelSoup.lean) — на непустом конечном K при w_i ≥ 0, Σw = 1 и c ≤ x_i ≤ d: c ≤ soup(w, x) ≤ d. — `soup_mem`
@@ -506,6 +511,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [NormAct.lean](Hagi/Model/NormAct.lean) — PreNorm: шаг ограничен суммой норм; при ‖fs(t)‖ ≤ B: ‖x_L‖ ≤ ‖x₀‖ + L·B. — `preNorm_step_bound`, `preNorm_depth_bound`
 - [OrbitInvariant.lean](Hagi/Model/OrbitInvariant.lean) — Двухслойная функция потерь на любой точке одинакова вдоль орбиты. — `loss_invariant`
 - [Perceiver.lean](Hagi/Model/Perceiver.lean) — при n ≥ 1 и 2·m ≤ n: perceiverCost(n, m) / attnCost(n) < 1. — `perceiver_cost_ratio_lt`
+- [PoleFreeSU3Cayley.lean](Hagi/Model/PoleFreeSU3Cayley.lean) — **Полюс Кэли**: U + I = 2(I + K)⁻¹, когда I + K обратимо — значит −1 не является собственным значением U. — `cayley_plus_one`
 - [QuantizedAdvance.lean](Hagi/Model/QuantizedAdvance.lean) — для состояния S типа GrowthState(X): (advanceQ(S, u, q)).params = q(S.params − η • d), где η и d — поля stepDir входа u. — `advanceQ_quantized`
 - [RL.lean](Hagi/Model/RL.lean) — УРОВЕНЬ 2 No31: предпочтение монотонно по награде — p(y1 > y2) > 1/2 ⟺ r1 > r2 (Bradley-Terry link корректно кодирует порядок наград). — `bt_pref_iff`
 - [RMSNorm.lean](Hagi/Model/RMSNorm.lean) — RMSNorm инвариантен к масштабу: rnVec(c·x) = rnVec(x) при c > 0. — `rn_scale_invariant`
@@ -539,6 +545,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SpecDecoding.lean](Hagi/Model/SpecDecoding.lean) — anchorSeq(α, x, n) = ema(1−α, x, n); при 0 ≤ α ≤ 1 и всех x(t) ∈ [lo, hi] вся якорная траектория лежит в [lo, hi]. — `anchor_eq_ema`, `anchor_stable`
 - [SpecDecodingCost.lean](Hagi/Model/SpecDecodingCost.lean) — **аудит §5.A.5**: speculative_win игнорировал цену драфта. Честный критерий (Leviathan 2023): цикл стоит ρk + 1 (ρ = c_draft/c_target); spec_cost_win_iff (ρk < Σ_{i=1..k} α^i), spec_gain_eq (Σ(α^i − ρ)), spec_no_win_of_rho_ge_alpha (ρ ≥ α — выигрыша нет ни при каком k), spec_gain_step/_mono (вогнутость по k), spec_optimal_k_exists (k* = min{k : α^{k+1} ≤ ρ}).
 - [SpeculativeCorrect.lean](Hagi/Model/SpeculativeCorrect.lean) — **Корректность спекулятивного шага:** каждый байт выхода совпадает с жадной генерацией из того же состояния — приём только по совпадению не меняет вывод. — `specOut_get`
+- [SpinorAntipodeReadout.lean](Hagi/Model/SpinorAntipodeReadout.lean) — **Проективное чтение инвариантно к антиподу.** Квадратичная форма чтения (⟪w, q⟫)² не различает q и −q — это алгебраическая причина, по которой SO(3)-проективное чтение β·(W·q)² решает mod-2 (где линейное чтение даёт 0% из-за антипода -q), HAGI v11.0. — `quadratic_readout_antipode_invariant`
 - [StageSemantics.lean](Hagi/Model/StageSemantics.lean) — ЗНАКОВЫЙ МОСТ DREAM → advance (источник №15, уровень 1): при stepDir := (α/η)·g_{k−τ} − (β/η)·(x_k − x_{k−1}) (η > 0) обновление advance params⁺ = params − η·stepDir В ТОЧНОСТИ реализует DREAM-шаг x⁺ = x − α·g_{k−τ} + β·(x − x⁻): задержанный градиент и неза… — `dream_bridge`
 - [SubspaceConsolidation.lean](Hagi/Model/SubspaceConsolidation.lean) — Контракты consolidate_subspace: хвост энергии ≤ (1−θ)Σσ², остаток теряет ‖Uy‖² (Бессель), идемпотентность без новых направлений.
   | `cum_energy_tail` | cum_m ≥ θ·Σσ² ⇒ Σ_{i≥m} σ_i² ≤ (1−θ)·Σσ² (Eckart–Young) | доказано |

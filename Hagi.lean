@@ -424,6 +424,9 @@ import Hagi.Data.BoolVenn
 import Hagi.Data.AnfTransform
 import Hagi.Data.NandComplete
 import Hagi.Model.GDNBridge
+import Hagi.Model.ForgetOperator
+import Hagi.Model.HouseholderReflection
+import Hagi.Model.SpinorAntipodeReadout
 import Hagi.Model.GDNContraction
 import Hagi.Model.GDNMultikey
 import Hagi.Model.SoftmaxPerturb
@@ -543,13 +546,10 @@ import Hagi.State.ForgetTrajectory
 import Hagi.Probability.TailSampleSize
 import Hagi.Probability.HarmShareCert
 import Hagi.State.RollbackLoc
-import Hagi.Model.GDNHouseholder
 import Hagi.Model.DoubleCoverSO3Readout
 import Hagi.Model.PoleFreeSU3Cayley
 import Hagi.Model.DyckProductDecomposition
-import Hagi.Model.Net2WidenRMSNormExact
 import Hagi.Model.MixPermutationContractive
-import Hagi.Model.CoxeterA4Householder
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
