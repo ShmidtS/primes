@@ -10,11 +10,12 @@ import Mathlib.Tactic
 
 с базисом `h₀₀ = 2x³ − 3x² + 1`, `h₁₀ = x³ − 2x² + x`,
 `h₀₁ = −2x³ + 3x²`, `h₁₁ = x³ − x²` воспроизводит значения и производные в узлах.
-Это единственный кубический многочлен с этими четырьмя условиями (разность двух
-таких многочленов — кубический многочлен с двойным корнем в `0` и в `1`, т.е. `c·x²(x−1)²`;
-условия производных дают `c = 0` только при… — единственность не доказана).
+Единственность: разность двух таких многочленов имеет степень ≤ 3 и двойные корни
+в `0` и в `1`; ключевая лемма — `c·x²(x−1)²` имеет степень ≤ 3 только при `c = 0`
+(делимость разности на `x²(x−1)²`, т.е. теорема Ролля, здесь не формализована).
 
-Формализовано: условия интерполяции (значения и производные в `0` и `1`).
+Формализовано: условия интерполяции (значения и производные в `0` и `1`) и ключевая
+лемма единственности.
 -/
 
 namespace Hagi.Probability.HermiteCubic
@@ -90,5 +91,19 @@ theorem interp_one (y₀ d₀ y₁ d₁ : ℝ) :
       ((hasDerivAt_const 1 d₁).mul (h11_deriv 1))
     unfold interp
     convert h using 1 <;> simp [h00, h10, h01, h11] <;> ring
+
+/-- Единственность интерполянта (ключевая лемма): многочлен вида `c·x²(x−1)²`
+(двойные корни в `0` и в `1`) имеет степень ≤ 3 только при `c = 0`. -/
+theorem mul_x_sq_one_sub_sq_degree_le_three_iff (c : ℝ)
+    (h : ((Polynomial.C c : Polynomial ℝ) * (Polynomial.X ^ 2 * (Polynomial.X - 1) ^ 2)).natDegree ≤ 3) :
+    c = 0 := by
+  have hx : (((Polynomial.X : Polynomial ℝ) ^ 2 * (Polynomial.X - 1) ^ 2))
+      = Polynomial.X ^ 4 - 2 * Polynomial.X ^ 3 + Polynomial.X ^ 2 := by ring
+  have h4 : ((Polynomial.C c : Polynomial ℝ) * (Polynomial.X ^ 2 * (Polynomial.X - 1) ^ 2)).coeff 4 = c := by
+    rw [hx]
+    simp [Polynomial.coeff_X_pow]
+  have h0 : ((Polynomial.C c : Polynomial ℝ) * (Polynomial.X ^ 2 * (Polynomial.X - 1) ^ 2)).coeff 4 = 0 :=
+    Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+  linarith
 
 end Hagi.Probability.HermiteCubic
