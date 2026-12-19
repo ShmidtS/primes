@@ -19,6 +19,11 @@ HAGI v14/v15: для слова-проблемы `PSL(2, F₇)` (порядок 
 (`det_cayley_skew`) — для `SO(n)` проекция `det ≡ 1` не нужна, она выполняется
 автоматически. Для комплексного `SU(3)` (косоэрмитово `K`) определитель уже не равен `1` —
 там проекция необходима; это здесь не формализовано.
+
+**Доказано про комплексный случай** (косоэрмитово `K`, `Kᴴ = −K`, любое поле со звездой):
+`(1±K)ᴴ = 1∓K` и `C(K)·C(K)ᴴ = 1` (`cayley_skewHermitian_unitary`) — образ Кэли
+унитарен. Определитель при этом не обязан равняться `1`: численно `det U = e^{iθ}`,
+именно эту «осцилляцию `U(1)`» и снимает проекция `det ≡ 1`.
 -/
 
 namespace Hagi.Model.PoleFreeSU3Cayley
@@ -70,5 +75,40 @@ theorem det_cayley_skew {n : Type} [Fintype n] [DecidableEq n]
   rw [Matrix.det_mul, Matrix.det_nonsing_inv]
   rw [det_one_sub_skew_eq_det_one_add K hK, Ring.inverse_eq_inv]
   exact mul_inv_cancel₀ (isUnit_iff_ne_zero.1 ((Matrix.isUnit_iff_isUnit_det (1 + K)).1 hK1))
+
+variable {n : Type} [Fintype n] [DecidableEq n] {α : Type} [Field α] [StarRing α]
+
+/-- Сопряжение обратимой матрицы обратимо. -/
+theorem isUnit_conjTranspose {M : Matrix n n α} (hM : IsUnit M) : IsUnit Mᴴ :=
+  IsUnit.of_mul_eq_one (M⁻¹)ᴴ (by
+    rw [← Matrix.conjTranspose_mul, Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det M).1 hM),
+      Matrix.conjTranspose_one])
+/-- Косоэрмитова `K` (`Kᴴ = −K`): `(1−K)ᴴ = 1+K` и `(1+K)ᴴ = 1−K`. -/
+theorem one_sub_skewHermitian (K : Matrix n n α) (hK : Kᴴ = -K) : (1 - K)ᴴ = 1 + K := by
+  simp [Matrix.conjTranspose_one, hK, sub_eq_add_neg]
+theorem one_add_skewHermitian (K : Matrix n n α) (hK : Kᴴ = -K) : (1 + K)ᴴ = 1 - K := by
+  simp [Matrix.conjTranspose_add, Matrix.conjTranspose_one, hK, sub_eq_add_neg]
+/-- **Образ Кэли косоэрмитовой матрицы унитарен**: если `Kᴴ = −K` и `1+K` обратимо, то
+`C(K)·C(K)ᴴ = 1`. Определитель при этом — любое число с `|det| = 1` («осцилляция `U(1)`»),
+поэтому для `SU(3)` нужна отдельная проекция `det ≡ 1`. -/
+theorem cayley_skewHermitian_unitary (K : Matrix n n α) (hK : Kᴴ = -K) (hK1 : IsUnit (1 + K)) :
+    cayley K * (cayley K)ᴴ = 1 := by
+  have hneg : IsUnit (1 - K) := by
+    rw [← one_add_skewHermitian K hK]; exact isUnit_conjTranspose hK1
+  have hcomm : (1 - K) * (1 + K) = (1 + K) * (1 - K) := by
+    rw [sub_mul, add_mul]
+    noncomm_ring
+  have hswap : (1 + K)⁻¹ * (1 - K)⁻¹ = (1 - K)⁻¹ * (1 + K)⁻¹ := by
+    rw [← Matrix.mul_inv_rev, ← Matrix.mul_inv_rev, hcomm]
+  unfold cayley
+  rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_nonsing_inv, one_add_skewHermitian _ hK,
+    one_sub_skewHermitian _ hK]
+  calc (1 - K) * (1 + K)⁻¹ * ((1 - K)⁻¹ * (1 + K))
+      = (1 - K) * ((1 + K)⁻¹ * (1 - K)⁻¹) * (1 + K) := by simp only [mul_assoc]
+    _ = (1 - K) * ((1 - K)⁻¹ * (1 + K)⁻¹) * (1 + K) := by rw [hswap]
+    _ = (1 - K) * (1 - K)⁻¹ * ((1 + K)⁻¹ * (1 + K)) := by simp only [mul_assoc]
+    _ = 1 := by
+      rw [Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det (1 + K)).1 hK1), mul_one,
+        Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det (1 - K)).1 hneg)]
 
 end Hagi.Model.PoleFreeSU3Cayley
