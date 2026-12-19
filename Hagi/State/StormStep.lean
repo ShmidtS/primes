@@ -663,4 +663,45 @@ theorem storm_step_recursive_gen {n a e q r c k : ℕ}
     mul_le_mul_of_nonneg_left hgap' hlam
   nlinarith
 
+
+/-! ### Стационарный масштаб буфера Нестерова–Muon (живой код: `buf ← μ•buf + g`, `_v = g + μ•buf`) -/
+
+/-- Буфер момента Нестерова при постоянном градиенте `G`: `buf 0 = 0`,
+`buf (t+1) = μ • buf t + G`. -/
+def nesterovBuf {n : ℕ} (μ : ℝ) (G : Fin n → ℝ) : ℕ → Fin n → ℝ
+  | 0 => 0
+  | t + 1 => μ • nesterovBuf μ G t + G
+
+/-- **Замкнутая форма:** `buf t = ((1 − μ^t)/(1 − μ)) • G` при `μ ≠ 1`. -/
+theorem nesterovBuf_eq {n : ℕ} (G : Fin n → ℝ) (μ : ℝ) (hμ : μ ≠ 1) (t : ℕ) :
+    nesterovBuf μ G t = ((1 - μ ^ t) / (1 - μ)) • G := by
+  induction t with
+  | zero => simp [nesterovBuf]
+  | succ t ih =>
+    rw [nesterovBuf, ih]
+    have h1 : (1:ℝ) - μ ≠ 0 := sub_ne_zero.2 (Ne.symm hμ)
+    have hcoef : μ * ((1 - μ ^ t) / (1 - μ)) + 1 = (1 - μ ^ (t + 1)) / (1 - μ) := by
+      field_simp
+      rw [pow_succ]
+      ring
+    rw [smul_smul]
+    funext i
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    have hGi : G i = 1 * G i := (one_mul _).symm
+    rw [hGi, ← hcoef]
+    ring
+
+/-- **Усиление направления Нестерова.** `_v = G + μ • buf t = c_t • G`,
+`c_t = 1 + μ (1 − μ^t)/(1 − μ)`; при `t → ∞` (|μ| < 1) `c_t → 1/(1 − μ)`:
+стационарно направление усилено в `1/(1−μ)` раз (μ = 0.9 — в 10 раз). Ортогонализация
+Ортогонализация Muon убирает модуль, но сохраняет направление, поэтому быстрые (некогерентные)
+компоненты градиента подавляются, а медленный систематический дрейф — в том числе
+дрейф, затирающий хвосты старых доменов, — накапливается с весом `1/(1−μ)`. -/
+theorem nesterov_dir_scale {n : ℕ} (G : Fin n → ℝ) (μ : ℝ) (hμ : μ ≠ 1) (t : ℕ) :
+    G + μ • nesterovBuf μ G t = (1 + μ * (1 - μ ^ t) / (1 - μ)) • G := by
+  rw [nesterovBuf_eq G μ hμ t, smul_smul]
+  funext i
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  ring
+
 end Hagi.State.StormStep
