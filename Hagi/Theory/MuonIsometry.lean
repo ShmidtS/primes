@@ -151,6 +151,47 @@ lemma uv_transpose_isometry (U V : Matrix n n ℝ) (hUt : Uᵀ * U = 1)
   rw [Isometry, h1]
   simp only [Matrix.mul_one, hUt, hV]
 
+/-- **`isometry_diag_ge_neg_one`**: диагональ изометрии не ниже `−1` (двойственно к
+`isometry_diag_le_one`). -/
+theorem isometry_diag_ge_neg_one (Q : Matrix n n ℝ) (hQ : Isometry Q) (i : n) :
+    -1 ≤ Q i i := by
+  have h1 : ∑ j, Q j i ^ 2 = 1 := by
+    have h : ∑ j, Q j i * Q j i = 1 := by
+      have h' : ∑ j, Q j i * Q j i = (Qᵀ * Q) i i := by
+        simp [Matrix.mul_apply, Matrix.transpose_apply]
+      rw [h', hQ, Matrix.one_apply]
+      simp
+    rw [← h]
+    exact Finset.sum_congr rfl fun j _ => (sq (Q j i))
+  have h2 : Q i i ^ 2 ≤ 1 := by
+    calc Q i i ^ 2 ≤ ∑ j, Q j i ^ 2 :=
+        Finset.single_le_sum (f := fun j => Q j i ^ 2) (fun j _ => sq_nonneg _)
+          (Finset.mem_univ i)
+      _ = 1 := h1
+  have h3 : |Q i i| ≤ 1 := (sq_le_one_iff_abs_le_one _).1 h2
+  exact (abs_le.1 h3).1
+
+/-- **`isometry_inner_ge_neg_ssum`** (двойственная к `isometry_inner_le_ssum`):
+для всякой изометрии `Δ` имеем `−ssum G ≤ ⟨G, Δ⟩`. -/
+theorem isometry_inner_ge_neg_ssum (G Δ : Matrix n n ℝ) (hΔ : Isometry Δ) :
+    -ssum G ≤ Hagi.Theory.MuonSpectral.fdot G Δ := by
+  classical
+  obtain ⟨U, V, σ, hUo, hVo, hσdef, hG⟩ := Hagi.Theory.MuonSpectral.smax_svd G
+  have hUt : Uᵀ * U = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl n)).1
+    ((mem_orthogonalGroup_iff n ℝ).1 hUo)
+  have hU : U * Uᵀ = 1 := (mem_orthogonalGroup_iff n ℝ).1 hUo
+  have hVt : Vᵀ * V = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl n)).1
+    ((mem_orthogonalGroup_iff n ℝ).1 hVo)
+  have hV : V * Vᵀ = 1 := (mem_orthogonalGroup_iff n ℝ).1 hVo
+  rw [inner_eq_sigma_weighted_diag U V σ G Δ hG, ssum_eq G σ hσdef]
+  have hs : ∀ i, 0 ≤ σ i := fun i => by rw [hσdef]; exact Real.sqrt_nonneg _
+  have hstep : ∀ i, -σ i ≤ σ i * (Uᵀ * Δ * V) i i := fun i => by
+    have h := mul_le_mul_of_nonneg_left
+      (isometry_diag_ge_neg_one _ (isometry_conj U V Δ hU hVt hΔ) i) (hs i)
+    simpa using h
+  rw [← Finset.sum_neg_distrib]
+  exact Finset.sum_le_sum fun i _ => hstep i
+
 /-- **`uv_transpose_attains_ssum`** (T3): полярный фактор `U Vᵀ` —
 изометрия, дающая `⟨G, U Vᵀ⟩ = ssum G`. -/
 theorem uv_transpose_attains_ssum (G : Matrix n n ℝ) :
@@ -178,5 +219,39 @@ theorem muon_step_optimal_in_isometry_group (G : Matrix n n ℝ) :
       ∃ Δ : Matrix n n ℝ, Isometry Δ ∧
         Hagi.Theory.MuonSpectral.fdot G Δ = ssum G :=
   ⟨fun Δ hΔ => isometry_inner_le_ssum G Δ hΔ, uv_transpose_attains_ssum G⟩
+
+
+/-- **Граница тяги Muon в ядерной норме (фон Нейман, точная).** Если `O` — изометрия,
+достигающая ядерной нормы `m` (`⟨m, O⟩ = ‖m‖_*`, то есть `O` — полярный фактор `m`,
+см. `uv_transpose_attains_ssum`), то
+`⟨G, O⟩ ≥ ‖m‖_* − ‖G − m‖_*`.
+
+Следствие: `⟨G, O⟩ > 0`, как только `‖G − m‖_* < ‖m‖_*`. Это свободнее фробениусовой
+версии `Optimization.MuonVonNeumann.muon_pullback_pos` (`‖G − m‖_F < ‖m‖_*/√n`),
+поскольку `‖G − m‖_F ≤ √n·‖G − m‖_*`. -/
+theorem nuclear_pullback_lower (G m O : Matrix n n ℝ) (hO : Isometry O)
+    (hm : Hagi.Theory.MuonSpectral.fdot m O = ssum m) :
+    ssum m - ssum (G - m) ≤ Hagi.Theory.MuonSpectral.fdot G O := by
+  classical
+  have h1 := isometry_inner_ge_neg_ssum (G - m) O hO
+  have h2 : Hagi.Theory.MuonSpectral.fdot G O
+      = Hagi.Theory.MuonSpectral.fdot m O + Hagi.Theory.MuonSpectral.fdot (G - m) O := by
+    unfold Hagi.Theory.MuonSpectral.fdot
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    simp only [Matrix.sub_apply]
+    ring
+  rw [h2, hm]
+  linarith
+
+/-- Положительность тяги при малом возмущении в ядерной норме. -/
+theorem nuclear_pullback_pos (G m O : Matrix n n ℝ) (hO : Isometry O)
+    (hm : Hagi.Theory.MuonSpectral.fdot m O = ssum m)
+    (hsmall : ssum (G - m) < ssum m) :
+    0 < Hagi.Theory.MuonSpectral.fdot G O := by
+  have h := nuclear_pullback_lower G m O hO hm
+  linarith
 
 end Hagi.Theory.MuonIsometry
