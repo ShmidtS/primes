@@ -305,20 +305,6 @@ theorem l2_opNorm_hermitian_eq_sup_abs_eigenvalues [Nonempty n]
 
 /-! ### Main Theorem: Spectral norm equals max singular value -/
 
-/-- For nonneg values, sup(f²) = (sup f)². Helper lemma for spectral norm theorem. -/
-lemma Finset.sup'_sq_eq_sq_sup' {m : Type*} {s : Finset m} (hs : s.Nonempty) (f : m → ℝ) (hf : ∀ i ∈ s, 0 ≤ f i) :
-    s.sup' hs (fun i => (f i) ^ 2) = (s.sup' hs f) ^ 2 := by
-  obtain ⟨j, hjs, hj⟩ := s.exists_mem_eq_sup' hs f
-  rw [hj]
-  apply le_antisymm
-  · apply Finset.sup'_le
-    intro i hi
-    have : f i ≤ f j := by
-      calc f i ≤ s.sup' hs f := Finset.le_sup' f hi
-        _ = f j := hj
-    exact sq_le_sq' (by linarith [hf i hi]) this
-  · exact Finset.le_sup' (fun i => (f i) ^ 2) hjs
-
 /-- The largest singular value of a matrix. -/
 noncomputable def maxSingularValue [Nonempty n] (A : Matrix n n ℂ) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty (SVD.singularValues A)

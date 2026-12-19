@@ -118,6 +118,12 @@ local notation "‖" A "‖₂" => @Norm.norm _ Matrix.instL2OpNormedAddCommGrou
 
 /-! ### Helper Lemmas for Spectral Norm -/
 
+-- `l2_opNorm_hermitian_eq_*` and `hermitian_spectralRadius_eq_sup_abs_eigenvalues` below look like
+-- duplicates of the public lemmas in `MatrixNormRelations.lean`. They are not merged on
+-- purpose: those statements mention `‖H‖`, which here is the LOCAL L2 instance (section
+-- `attribute [local instance]`), and `MatrixNormRelations` imports this file, so the
+-- public versions are unreachable without an import cycle.
+
 /-- For a Hermitian matrix H, the L2 operator norm equals the spectral radius. -/
 private theorem l2_opNorm_hermitian_eq_spectralRadius
     (H : Matrix n n ℂ) (hH : Matrix.IsHermitian H) :
@@ -157,8 +163,9 @@ private theorem l2_opNorm_hermitian_eq_sup_abs_eigenvalues [Nonempty n]
   rw [l2_opNorm_hermitian_eq_spectralRadius H hH]
   exact hermitian_spectralRadius_eq_sup_abs_eigenvalues H hH
 
-/-- For nonneg values, sup(f²) = (sup f)². Helper lemma for spectral norm theorem. -/
-private lemma sup'_sq_eq_sq_sup' {α : Type*} {s : Finset α} (hs : s.Nonempty) (f : α → ℝ)
+/-- For nonneg values, sup(f²) = (sup f)². Pure `Finset` fact — the single home of this
+lemma; `MatrixNormRelations.lean` reuses it. -/
+lemma Finset.sup'_sq_eq_sq_sup' {α : Type*} {s : Finset α} (hs : s.Nonempty) (f : α → ℝ)
     (hf : ∀ i ∈ s, 0 ≤ f i) :
     s.sup' hs (fun i => (f i) ^ 2) = (s.sup' hs f) ^ 2 := by
   obtain ⟨j, hjs, hj⟩ := s.exists_mem_eq_sup' hs f
@@ -300,7 +307,7 @@ theorem Matrix.SVD.Rectangular.spectral_norm_eq_max_singularValue_rect
     rw [spectral_norm_sq_eq_max_singularValue_sq_rect h A]
     -- Goal: sup' (fun k => (σₖ)²) = (sup' σₖ)²
     -- Apply sup'_sq_eq_sq_sup' which gives: sup' (fun i => (f i)²) = (sup' f)²
-    rw [sup'_sq_eq_sq_sup' h_ne (singularValues A) (fun i _ => singularValues_nonneg A i)]
+    rw [Finset.sup'_sq_eq_sq_sup' h_ne (singularValues A) (fun i _ => singularValues_nonneg A i)]
   -- From x² = y² and x,y ≥ 0, conclude x = y
   have h_abs_eq : |‖A‖₂| = |Finset.sup' Finset.univ h_ne (singularValues A)| :=
     (sq_eq_sq_iff_abs_eq_abs ‖A‖₂ _).mp h_sq_eq

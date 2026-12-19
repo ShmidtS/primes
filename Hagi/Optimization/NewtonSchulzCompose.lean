@@ -363,8 +363,8 @@ theorem aeval_symm {n : Type*} [Fintype n] [DecidableEq n] (K : Matrix n n ℝ) 
 
 set_option maxHeartbeats 1000000 in
 open Polynomial in
-/-- **Цепочка = `X · Q(K)`**: `p5MatChain s X = X * aeval (XᵀX) (chainPoly s)` — матричная
-композиция Table 3 сведена к одному многочлену `chainPoly s` от правого грамма. -/
+/-- Коммутация степени: если `A·K = K·A`, то `K·A² = A²·K` (вспомогательная лемма
+для `p5MatChain_eq_right_poly`). -/
 theorem comm_sq {n : Type*} [Fintype n] [DecidableEq n] (K A : Matrix n n ℝ) (hA : A * K = K * A) :
     K * A * A = A ^ 2 * K := by
   rw [pow_two]
