@@ -7,6 +7,7 @@ import Hagi.Core.DyadTree
 import Hagi.Core.FrobOuter
 import Hagi.Core.Kronecker
 import Hagi.Core.Paley
+import Hagi.Core.BinaryIcosahedral
 import Hagi.Core.BlockDiag
 import Hagi.Core.Merge
 import Hagi.Energy.MetabolicHomeostasis
