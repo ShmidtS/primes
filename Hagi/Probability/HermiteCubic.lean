@@ -36,36 +36,35 @@ def h11 (x : ℝ) : ℝ := x ^ 3 - x ^ 2
 def interp (y₀ d₀ y₁ d₁ : ℝ) (x : ℝ) : ℝ :=
   y₀ * h00 x + d₀ * h10 x + y₁ * h01 x + d₁ * h11 x
 
+/-- `x³` и `x²` дифференцируемы с очевидными производными. -/
+theorem hasDerivAt_pow3 (x : ℝ) : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
+  convert (hasDerivAt_id x).pow 3 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Function.id_def] <;> ring))
+
+theorem hasDerivAt_pow2 (x : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
+  convert (hasDerivAt_id x).pow 2 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Function.id_def] <;> ring))
+
 theorem h00_deriv (x : ℝ) : HasDerivAt h00 (6 * x ^ 2 - 6 * x) x := by
   unfold h00
-  have h3 : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
-    convert (hasDerivAt_id x).pow 3 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
-  have h2 : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
-    convert (hasDerivAt_id x).pow 2 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
+  have h3 := hasDerivAt_pow3 x
+  have h2 := hasDerivAt_pow2 x
   convert (h3.const_mul 2).sub (h2.const_mul 3) |>.add_const 1 using 1 <;> (try (funext y <;> simp)) <;> ring
 
 theorem h10_deriv (x : ℝ) : HasDerivAt h10 (3 * x ^ 2 - 4 * x + 1) x := by
   unfold h10
-  have h3 : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
-    convert (hasDerivAt_id x).pow 3 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
-  have h2 : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
-    convert (hasDerivAt_id x).pow 2 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
+  have h3 := hasDerivAt_pow3 x
+  have h2 := hasDerivAt_pow2 x
   convert (h3.sub (h2.const_mul 2)).add (hasDerivAt_id x) using 1 <;> (try (funext y <;> simp)) <;> ring
 
 theorem h01_deriv (x : ℝ) : HasDerivAt h01 (-6 * x ^ 2 + 6 * x) x := by
   unfold h01
-  have h3 : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
-    convert (hasDerivAt_id x).pow 3 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
-  have h2 : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
-    convert (hasDerivAt_id x).pow 2 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
+  have h3 := hasDerivAt_pow3 x
+  have h2 := hasDerivAt_pow2 x
   convert (h3.const_mul (-2)).add (h2.const_mul 3) using 1 <;> (try (funext y <;> simp)) <;> ring
 
 theorem h11_deriv (x : ℝ) : HasDerivAt h11 (3 * x ^ 2 - 2 * x) x := by
   unfold h11
-  have h3 : HasDerivAt (fun x : ℝ => x ^ 3) (3 * x ^ 2) x := by
-    convert (hasDerivAt_id x).pow 3 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
-  have h2 : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
-    convert (hasDerivAt_id x).pow 2 using 1 <;> (try (ext y <;> simp [Pi.pow_apply, Function.id_def] <;> ring)) <;> (try (simp [Pi.pow_apply, Function.id_def] <;> ring))
+  have h3 := hasDerivAt_pow3 x
+  have h2 := hasDerivAt_pow2 x
   convert h3.sub (h2) using 1 <;> (try (funext y <;> simp)) <;> ring
 
 /-- Интерполянт воспроизводит значение и производную в `0`: `p(0) = y₀`, `p'(0) = d₀`. -/
