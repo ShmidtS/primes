@@ -532,6 +532,7 @@ import Hagi.Optimization.PolarExpressCert
 import Hagi.Optimization.NewtonSchulzCompose
 import Hagi.Optimization.LowRankPolar
 import Hagi.Optimization.GpmBeforePolar
+import Hagi.Optimization.FslPowerDecay
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
