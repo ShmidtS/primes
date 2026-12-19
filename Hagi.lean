@@ -548,6 +548,7 @@ import Hagi.Model.DoubleCoverSO3Readout
 import Hagi.Model.PoleFreeSU3Cayley
 import Hagi.Model.DyckProductDecomposition
 import Hagi.Model.Net2WidenRMSNormExact
+import Hagi.Model.MixPermutationContractive
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
