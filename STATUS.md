@@ -594,7 +594,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `opnorm_residual_lower` | **общий случай**: `‖XXᵀ−I‖₂ ≤ ε ⇒ (1−ε)‖v‖² ≤ ‖Xᵀv‖²` для всех v (через `specNorm`) | доказано |
 - [FslPowerDecay.lean](Hagi/Optimization/FslPowerDecay.lean) — Финальная фаза расписания (1−u)^p: ∫₀¹ = 1/(p+1) (FTC); при q ≤ p (1−u)^p ≤ (1−u)^q.
 - [GpmBeforePolar.lean](Hagi/Optimization/GpmBeforePolar.lean) — Контрпример 2×2: GPM-проекция, затем Polar, ломает защиту якоря (U ортогональна, (UᵀP)² = PᵀP, U₀₀ = −3√34/34 < 0).
-- [GradCentralization.lean](Hagi/Optimization/GradCentralization.lean) — Центрирование градиента строки: сумма по строке 0 (ортогонально 1), ‖gc g‖² = ‖g‖² − (Σg)²/n.
 - [GraphDistanceRouting.lean](Hagi/Optimization/GraphDistanceRouting.lean) — в конечном графе G, где каждая вершина достигает целевой, носитель строки ядра кратчайших путей — нецелевые вершины, имеющие соседа ближе к цели. — `shorterNeighborFinset`, `dist_add_one_eq_of_mem_support`
 - [IndivisibleSmooth.lean](Hagi/Optimization/IndivisibleSmooth.lean) — **Производная по ценности — вероятность выбора.** Смещение ценности v i на малую величину меняет Φ со скоростью ∑ x, P(x) · x i, и это число лежит в [0, 1], если все планы имеют координаты в [0, 1]. — `marginal_mem`
 - [InexactContraction.lean](Hagi/Optimization/InexactContraction.lean) — при 0 < q < 1, ε ≥ 0, x_{k+1} ≤ q·x_k + ε, B > 0, x₀ ≤ B и q^K < (τ − ε/(1−q))/B: x_K < τ. — `inexact_contraction_halt`

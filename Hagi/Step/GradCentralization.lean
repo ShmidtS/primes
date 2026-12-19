@@ -17,7 +17,8 @@ NoiseTemperature):
 3. `gc_norm_le`: ‖g'‖ ≤ ‖g‖ (центрирование НЕ увеличивает
    норму градиента — шаг не разрастается);
 4. `gc_const_zero`: константный градиент центрируется в
-   ноль (бесполезная общая компонента отбрасывается).
+   ноль (бесполезная общая компонента отбрасывается);
+5. `gc_sq_sub`: в форме `Fin n` — `‖g'‖² = ‖g‖² − (Σ g)²/n`.
 -/
 
 namespace Hagi.Step.GradCentralization
@@ -78,5 +79,18 @@ theorem gc_const_zero (c : ℝ) :
   funext v
   unfold gc centered
   simp [hmean]
+
+/-- **Тождество центра** (форма для `Fin n`): `‖gc g‖² = ‖g‖² − (Σ g)² / n`. -/
+theorem gc_sq_sub {n : ℕ} (g : Fin n → ℝ) (hn : 0 < n) :
+    (∑ i, (gc g i) ^ 2) = (∑ i, (g i) ^ 2) - (∑ i, g i) ^ 2 / (n : ℝ) := by
+  haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  have hpy := gc_pythagoras (V := Fin n) g
+  have hmean : popMean (V := Fin n) g = (∑ i, g i) / (n : ℝ) := by
+    unfold popMean
+    simp only [Fintype.card_fin, Finset.sum_const, nsmul_eq_mul]
+  rw [hmean, Fintype.card_fin] at hpy
+  have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  field_simp at hpy ⊢
+  linarith
 
 end Hagi.Step.GradCentralization
