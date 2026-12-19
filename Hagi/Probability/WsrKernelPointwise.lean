@@ -14,8 +14,13 @@ import Hagi.Probability.WsrKernel
 Доказательство: `f(ξ) = ln(1+λξ) − λξ + ψ ξ²`, `f(−1) = f(0) = 0`;
 `f'(ξ) = ξ·h(ξ)`, `h(ξ) = 2ψ − λ²/(1+λξ)`; знаковый анализ по единственному
 корню `h` в `(−1, 0)` даёт `f ≥ 0` на `[−1, ∞)`.
-Доказаны: (1) `h` строго возрастает на `(−1, ∞)`; (2) `h(0) ≥ 0` при `λ²/2 ≤ ψ_E(λ)`;
-(3) **правый хвост** `ξ ≥ 0`: `f ≥ 0`. Левый хвост `ξ ∈ [−1, 0)` требует IVT — не сделан.
+Доказаны: (1) `h` строго возрастает на `(−1, ∞)` и непрерывна; (2) `h(0) ≥ 0` при
+`λ²/2 ≤ ψ_E(λ)`; (3) **правый хвост** `ξ ≥ 0`: `f ≥ 0`; (4) граничные значения
+`f(−1) = f(0) = 0`, непрерывность и дифференцируемость `f` на `[−1, b]`;
+(5) **левый хвост через корень**: если `h(ξ₀) = 0` для `ξ₀ ∈ (−1, 0]`, то `f ≥ 0` на
+`[−1, 0]` (`h_sign_of_root`, `fPt_nonneg_left_of_root`).
+Осталось: существование корня `ξ₀` для `ψ = ψ_E(λ)` — IVT (`h → −∞` при `ξ → −1⁺`).
+Численно (numpy) корень существует при всех `λ ∈ [10⁻⁴, 0.9999]`.
 -/
 
 namespace Hagi.Probability.WsrKernelPointwise
@@ -144,6 +149,158 @@ theorem fPt_nonneg_right (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
   have hmono := monotoneOn_of_deriv_nonneg (convex_Icc 0 ξ) hcont hdiff hderiv
   have h := hmono (Set.mem_Icc.mpr ⟨le_refl 0, hξ⟩) (Set.mem_Icc.mpr ⟨hξ, le_refl ξ⟩) hξ
   simpa using h
+
+
+/-- `h` непрерывна на `(−1, ∞)`. -/
+theorem h_cont (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ContinuousOn (fun ξ : ℝ => 2 * psiE lam - lam ^ 2 / (1 + lam * ξ)) (Set.Ioi (-1)) := by
+  have hpos : ∀ ξ : ℝ, -1 < ξ → (0:ℝ) < 1 + lam * ξ := by
+    intro ξ hξ
+    have h1 : lam * ξ > lam * (-1) := mul_lt_mul_of_pos_left hξ hlam
+    rw [mul_neg_one] at h1
+    nlinarith
+  have hc : ContinuousOn (fun ξ : ℝ => (1 + lam * ξ : ℝ)) (Set.Ioi (-1)) := by fun_prop
+  exact continuousOn_const.sub (continuousOn_const.div hc (fun ξ hξ => (hpos ξ hξ).ne'))
+/-- `f(−1) = 0`. -/
+theorem fPt_neg_one (lam : ℝ) :
+    Real.log (1 + lam * (-1)) - lam * (-1) + psiE lam * (-1) ^ 2 = 0 := by
+  have h : (1:ℝ) + lam * (-1) = 1 - lam := by ring
+  rw [h]; simp [psiE]
+/-- `f(0) = 0`. -/
+theorem fPt_zero (lam : ℝ) : Real.log (1 + lam * 0) - lam * 0 + psiE lam * 0 ^ 2 = 0 := by simp
+/-- На `[a, b] ⊂ [−1, ∞)` функция `f` непрерывна. -/
+theorem fPt_cont (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {a b : ℝ} (ha : -1 ≤ a) :
+    ContinuousOn (fun η : ℝ => Real.log (1 + lam * η) - lam * η + psiE lam * η ^ 2)
+      (Set.Icc a b) := by
+  have hpos : ∀ η ∈ Set.Icc a b, (0:ℝ) < 1 + lam * η := by
+    intro η hη
+    have h1 : -1 ≤ η := le_trans ha (Set.mem_Icc.mp hη).1
+    rcases lt_or_eq_of_le h1 with h1' | h1'
+    · have h2 : lam * (-1) < lam * η := mul_lt_mul_of_pos_left h1' hlam
+      rw [mul_neg_one] at h2
+      linarith
+    · have : (1:ℝ) + lam * (-1) = 1 - lam := by ring
+      rw [← h1', this]; linarith
+  apply ContinuousOn.add
+  · apply ContinuousOn.sub
+    · apply ContinuousOn.log
+      · exact (continuousOn_const.add (continuousOn_const.mul continuousOn_id))
+      · exact fun η hη => (hpos η hη).ne'
+    · exact continuousOn_const.mul continuousOn_id
+  · exact (continuousOn_id.pow 2).const_mul (psiE lam)
+/-- На `[a, b] ⊂ (−1, ∞)` функция `f` дифференцируема внутри. -/
+
+theorem fPt_diff (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {a b : ℝ} (ha : -1 ≤ a) :
+    DifferentiableOn ℝ (fun η : ℝ => Real.log (1 + lam * η) - lam * η + psiE lam * η ^ 2)
+      (interior (Set.Icc a b)) := by
+  intro η hη
+  have hpos : 0 < 1 + lam * η := by
+    have h1 : -1 < η := lt_of_le_of_lt ha (Set.mem_Ioo.mp (by simpa [interior_Icc] using hη)).1
+    have h2 : lam * (-1) < lam * η := mul_lt_mul_of_pos_left h1 hlam
+    rw [mul_neg_one] at h2
+    linarith
+  have hd : DifferentiableAt ℝ (fun z : ℝ => Real.log (1 + lam * z) - lam * z + psiE lam * z ^ 2) η := by
+    apply DifferentiableAt.add
+    · apply DifferentiableAt.sub
+      · exact (hlog lam η hpos).differentiableAt
+      · exact (differentiableAt_id (x := η)).const_mul lam
+    · exact ((differentiableAt_id (x := η)).pow 2).const_mul (psiE lam)
+  exact hd.differentiableWithinAt
+
+/-- **Правая половина левого хвоста**: если `ξ ∈ [ξ₀, 0]`, `ξ₀ > −1` и `h ≥ 0` на `[ξ₀, 0]`,
+то `f(ξ) ≥ f(0) = 0`: `f' = ξ·h ≤ 0` (`ξ ≤ 0`), `f` не возрастает. -/
+theorem fPt_nonneg_of_h_nonneg (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
+    {ξ₀ : ℝ} (h₀ : -1 < ξ₀) {ξ : ℝ} (hξ₁ : ξ₀ ≤ ξ) (hξ₂ : ξ ≤ 0)
+    (hnn : ∀ η ∈ Set.Icc ξ₀ 0, 0 ≤ 2 * psiE lam - lam ^ 2 / (1 + lam * η)) :
+    0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
+  have hcont := fPt_cont lam hlam hlam1 (a := ξ₀) (b := 0) h₀.le
+  have hdiff := fPt_diff lam hlam hlam1 (a := ξ₀) (b := 0) h₀.le
+  have hderiv : ∀ η ∈ interior (Set.Icc ξ₀ 0),
+      deriv (fun η : ℝ => Real.log (1 + lam * η) - lam * η + psiE lam * η ^ 2) η ≤ 0 := by
+    intro η hη
+    have hη' := Set.mem_Icc.mp (interior_subset hη)
+    have hm : -1 < η := lt_of_lt_of_le h₀ hη'.1
+    rw [(fPt_deriv lam hlam hlam1 η hm).deriv]
+    exact mul_nonpos_of_nonpos_of_nonneg hη'.2 (hnn η (interior_subset hη))
+  have hanti := antitoneOn_of_deriv_nonpos (convex_Icc ξ₀ 0) hcont hdiff hderiv
+  have h := hanti (Set.mem_Icc.mpr ⟨hξ₁, hξ₂⟩) (Set.mem_Icc.mpr ⟨by linarith, le_refl 0⟩) hξ₂
+  change Real.log (1 + lam * 0) - lam * 0 + psiE lam * 0 ^ 2 ≤ _ at h
+  rw [fPt_zero lam] at h
+  simpa using h
+
+/-- **Левая половина левого хвоста**: если `ξ ∈ [−1, ξ₀]`, `ξ₀ > −1` и `h ≤ 0` на `[−1, ξ₀]`,
+то `f(ξ) ≥ f(−1) = 0`: `f' = ξ·h ≥ 0` (`ξ ≤ 0`), `f` не убывает. -/
+theorem fPt_nonneg_of_h_nonpos (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
+    {ξ₀ : ℝ} (h₀ : -1 < ξ₀) (h₀₂ : ξ₀ ≤ 0) {ξ : ℝ} (hξ₁ : -1 ≤ ξ) (hξ₂ : ξ ≤ ξ₀)
+    (hnp : ∀ η ∈ Set.Icc (-1) ξ₀, 2 * psiE lam - lam ^ 2 / (1 + lam * η) ≤ 0) :
+    0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
+  have hcont := fPt_cont lam hlam hlam1 (a := -1) (b := ξ₀) (le_refl (-1))
+  have hdiff := fPt_diff lam hlam hlam1 (a := -1) (b := ξ₀) (le_refl (-1))
+  have hderiv : ∀ η ∈ interior (Set.Icc (-1) ξ₀),
+      0 ≤ deriv (fun η : ℝ => Real.log (1 + lam * η) - lam * η + psiE lam * η ^ 2) η := by
+    intro η hη
+    have hη' := Set.mem_Icc.mp (interior_subset hη)
+    have hm : -1 < η := Set.mem_Iio.mp (Set.mem_Ioo.mp (by simpa [interior_Icc] using hη)).1
+    rw [(fPt_deriv lam hlam hlam1 η hm).deriv]
+    have : η ≤ 0 := le_trans hη'.2 h₀₂
+    exact mul_nonneg_of_nonpos_of_nonpos this (hnp η (interior_subset hη))
+  have hmono := monotoneOn_of_deriv_nonneg (convex_Icc (-1) ξ₀) hcont hdiff hderiv
+  have h := hmono (Set.mem_Icc.mpr ⟨le_refl (-1), by linarith⟩)
+    (Set.mem_Icc.mpr ⟨hξ₁, hξ₂⟩) (by linarith)
+  change Real.log (1 + lam * (-1)) - lam * (-1) + psiE lam * (-1) ^ 2 ≤ _ at h
+  rw [fPt_neg_one lam] at h
+  simpa using h
+
+/-- **Знак `h` относительно корня.** Если `h(ξ₀) = 0` и `ξ₀ > −1`, то на `[−1, ξ₀]`
+имеем `h ≤ 0`, а на `[ξ₀, ∞)` имеем `h ≥ 0` (строгая монотонность `h`). Точка `−1`
+не входит в область монотонности; там `h(−1) = 2ψ − λ²/(1−λ) < 0`, так как
+`1 − λ < 1 + λξ₀`. -/
+theorem h_sign_of_root (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
+    {ξ₀ : ℝ} (h₀ : -1 < ξ₀) (hroot : 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0) :
+    (∀ η ∈ Set.Icc (-1) ξ₀, 2 * psiE lam - lam ^ 2 / (1 + lam * η) ≤ 0) ∧
+      ∀ η ∈ Set.Icc ξ₀ 0, 0 ≤ 2 * psiE lam - lam ^ 2 / (1 + lam * η) := by
+  have hmono := h_strictMono lam hlam hlam1
+  have hm₀ : ξ₀ ∈ Set.Ioi (-1) := Set.mem_Ioi.mpr h₀
+  have hlt : 1 - lam < 1 + lam * ξ₀ := by
+    have hm := mul_lt_mul_of_pos_left h₀ hlam
+    rw [mul_neg_one] at hm
+    nlinarith
+  have hden : (0:ℝ) < 1 - lam := by linarith
+  refine ⟨?_, ?_⟩
+  · intro η hη
+    rcases Set.mem_Icc.mp hη with ⟨h1, h2⟩
+    rcases lt_or_eq_of_le h1 with hη1 | hη1
+    · rcases lt_or_eq_of_le h2 with h2' | h2'
+      · have hh := (hmono (Set.mem_Ioi.mpr hη1) hm₀ h2').le
+        simp only [] at hh
+        rw [hroot] at hh
+        exact hh
+      · rw [h2', hroot]
+    · have hneg : lam ^ 2 / (1 + lam * ξ₀) < lam ^ 2 / (1 - lam) :=
+        div_lt_div_of_pos_left (sq_pos_of_pos hlam) hden hlt
+      have e1 : (1:ℝ) + lam * (-1) = 1 - lam := by ring
+      rw [← hη1, e1, ← hroot]
+      linarith
+  · intro η hη
+    rcases Set.mem_Icc.mp hη with ⟨h1, _⟩
+    rw [← hroot]
+    rcases lt_or_eq_of_le h1 with h1' | h1'
+    · exact (hmono hm₀ (Set.mem_Ioi.mpr (lt_of_lt_of_le h₀ (le_of_lt h1'))) h1').le
+    · rw [h1']
+
+/-- **Левый хвост поточечного неравенства Фана–Грамы–Лю (через корень `h`).**
+Если `h(ξ₀) = 0` для некоторого `ξ₀ ∈ (−1, 0]`, то `f ≥ 0` на всём `[−1, 0]`:
+слева от корня `f` не убывает от `f(−1) = 0`, справа — не возрастает к `f(0) = 0`.
+Существование корня для `ψ = ψ_E(λ)` — отдельный факт (IVT: `h → −∞` при `ξ → −1⁺`,
+`h(0) ≥ 0`), здесь не доказан. -/
+theorem fPt_nonneg_left_of_root (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
+    (hpsi : lam ^ 2 / 2 ≤ psiE lam) {ξ₀ : ℝ} (h₀ : -1 < ξ₀) (h₀₂ : ξ₀ ≤ 0)
+    (hroot : 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0) {ξ : ℝ} (hξ₁ : -1 ≤ ξ) (hξ₂ : ξ ≤ 0) :
+    0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
+  obtain ⟨hnp, hnn⟩ := h_sign_of_root lam hlam hlam1 h₀ hroot
+  rcases le_or_gt ξ ξ₀ with h | h
+  · exact fPt_nonneg_of_h_nonpos lam hlam hlam1 h₀ h₀₂ hξ₁ h hnp
+  · exact fPt_nonneg_of_h_nonneg lam hlam hlam1 h₀ (le_of_lt h) hξ₂ hnn
 
 
 end Hagi.Probability.WsrKernelPointwise
