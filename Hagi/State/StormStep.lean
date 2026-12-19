@@ -727,4 +727,52 @@ theorem nesterov_compensated_le_one (μ : ℝ) (hμ0 : 0 ≤ μ) (hμ1 : μ < 1)
   have hsq : 0 ≤ μ * μ ^ t := mul_nonneg hμ0 (pow_nonneg hμ0 t)
   nlinarith
 
+
+/-! ### Устойчивость двухмасштабного Adam: критерий согласования временных масштабов -/
+
+/-- Двухмасштабный шаг после исчезновения градиента: `m_t = β₁^t • m₀`,
+`v_t = β₂^t • v₀` (при `g = 0`), нормированный шаг `|m_t|/√v_t` отличается от
+`t = 0` множителем `(β₁/√β₂)^t`. -/
+theorem dual_adam_step_ratio (β₁ β₂ m₀ v₀ : ℝ) (hβ₁ : 0 < β₁) (hβ₂ : 0 < β₂)
+    (hv₀ : 0 < v₀) (t : ℕ) :
+    (β₁ ^ t * |m₀|) / Real.sqrt (β₂ ^ t * v₀)
+      = (β₁ / Real.sqrt β₂) ^ t * (|m₀| / Real.sqrt v₀) := by
+  have hs2 : Real.sqrt (β₂ ^ t) = (Real.sqrt β₂) ^ t := by
+    induction t with
+    | zero => simp
+    | succ t ih =>
+      rw [pow_succ, Real.sqrt_mul (pow_nonneg hβ₂.le t), ih, ← pow_succ]
+  have hs1 : Real.sqrt (β₂ ^ t * v₀) = Real.sqrt (β₂ ^ t) * Real.sqrt v₀ :=
+    Real.sqrt_mul (pow_nonneg hβ₂.le t) v₀
+  rw [hs1, hs2]
+  have hsq : (Real.sqrt β₂ : ℝ) ^ t ≠ 0 := pow_ne_zero t (Real.sqrt_ne_zero'.2 hβ₂)
+  have hv0n : Real.sqrt v₀ ≠ 0 := Real.sqrt_ne_zero'.2 hv₀
+  rw [div_pow]
+  field_simp
+
+/-- **Критерий согласования временных масштабов (устойчивость двухмасштабного Adam).**
+После исчезновения градиента нормированный шаг `|m_t|/√v_t` ограничен величиной
+шага при `t = 0` тогда и только тогда, когда `β₁ ≤ √β₂` (то есть `β₁² ≤ β₂`).
+Если `β₁ > √β₂` — шаг растёт экспоненциально: `(β₁/√β₂)^t → ∞`
+(взрыв варианта `M2`: `β₁ = 0.995`, `β₂ = 0.92` даёт `39×` за 100 шагов).
+Правило из отчёта `β₂,ₛ ≥ βₛ` достаточно, но не необходимо; точное условие — `β₁² ≤ β₂`. -/
+theorem dual_adam_bounded_iff (β₁ β₂ : ℝ) (hβ₁ : 0 < β₁) (hβ₂ : 0 < β₂) :
+    (∀ t : ℕ, (β₁ / Real.sqrt β₂) ^ t ≤ 1) ↔ β₁ ^ 2 ≤ β₂ := by
+  have hsq : (Real.sqrt β₂ : ℝ) ^ 2 = β₂ := Real.sq_sqrt hβ₂.le
+  have hspos : 0 < Real.sqrt β₂ := Real.sqrt_pos.2 hβ₂
+  constructor
+  · intro h
+    by_contra hc
+    have hgt : β₂ < β₁ ^ 2 := lt_of_not_ge hc
+    have hs : Real.sqrt β₂ < β₁ := by nlinarith [sq_nonneg (β₁ - Real.sqrt β₂)]
+    have hratio : 1 < β₁ / Real.sqrt β₂ := by rw [lt_div_iff₀ hspos, one_mul]; exact hs
+    have h1 := h 1
+    rw [pow_one] at h1
+    linarith
+  · intro h t
+    have hle : β₁ / Real.sqrt β₂ ≤ 1 := by
+      rw [div_le_iff₀ hspos]
+      nlinarith [sq_nonneg (β₁ - Real.sqrt β₂), sq_nonneg (β₁ + Real.sqrt β₂)]
+    exact pow_le_one₀ (by positivity : (0:ℝ) ≤ β₁ / Real.sqrt β₂) hle
+
 end Hagi.State.StormStep
