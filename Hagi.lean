@@ -540,6 +540,7 @@ import Hagi.Optimization.PolarTightBound
 import Hagi.State.ForgetTrajectory
 import Hagi.Probability.TailSampleSize
 import Hagi.Probability.HarmShareCert
+import Hagi.State.RollbackLoc
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
