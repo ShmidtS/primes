@@ -84,4 +84,27 @@ theorem transient_final_neg_has_pos (c : ℕ → D → ℝ) (T : ℕ) (d : D)
   rw [max_lt_iff, sub_self] at hlt
   exact ⟨t, Nat.le_of_lt htT, hlt.1⟩
 
+/-- **Все домены улучшились ⇒ ни один не забывает монотонно.** Если после приёма
+каждый домен имеет `Δ_T < 0`, то ни для одного домена траектория не является
+монотонным забыванием: монотонность требует `Δ_T ≥ Δ_0 = 0`. Это точное описание
+таблицы 21zz-Z (к шагу 123 все девять ниже исходного): положительный worst на
+промежуточном шаге не может быть монотонным забыванием. -/
+theorem all_improved_no_monotone_forget (c : ℕ → D → ℝ) (T : ℕ)
+    (h : ∀ d, c T d - c 0 d < 0) : ∀ d, ¬ MonotoneForget c T d := by
+  intro d hd
+  have := monotoneForget_max_at_T c T d hd 0 (Nat.zero_le T)
+  simp only [sub_self] at this
+  linarith [h d]
+
+/-- Для конечного множества доменов: если хотя бы один улучшается строго, а никто
+не ухудшается, то суммарный вред отрицателен. -/
+theorem sum_neg_of_one_improved_none_worse {D : Type*} [Fintype D] (c : ℕ → D → ℝ) (T : ℕ)
+    (hone : ∃ d, c T d - c 0 d < 0) (hnone : ∀ d, c T d - c 0 d ≤ 0) :
+    ∑ d, (c T d - c 0 d) < 0 := by
+  have h : ∑ d, (c T d - c 0 d) < ∑ d : D, (0 : ℝ) :=
+    Finset.sum_lt_sum (fun d _ => hnone d) (by
+      obtain ⟨d0, h0⟩ := hone
+      exact ⟨d0, Finset.mem_univ d0, h0⟩)
+  simpa using h
+
 end Hagi.State.ForgetTrajectory
