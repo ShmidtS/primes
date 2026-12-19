@@ -215,6 +215,7 @@ import Hagi.Probability.ValCost
 import Hagi.Probability.WindowMajorant
 import Hagi.Probability.WsrKernel
 import Hagi.Probability.WsrKernelPointwise
+import Hagi.Probability.HermiteCubic
 import Hagi.Probability.BernoulliKLRadius
 import Hagi.Probability.NoiseTemperature
 import Hagi.Growth.PlasticityLedger
