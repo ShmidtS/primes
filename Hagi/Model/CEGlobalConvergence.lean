@@ -671,6 +671,46 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 noncomputable def plStep (grad : E → E) (L : ℝ) : E → E :=
   fun θ => θ - (1 / L) • grad θ
 
+/-- **Общая лемма спуска (общее ядро).** Шаг `θ ← θ − γ•grad θ` при гладкости `L`
+уменьшает `f` не менее чем на `γ (1 − Lγ/2)‖grad θ‖²`. Её частный случай `γ = 1/L` —
+`plStep_descent`; потребители: `pl_descent_step`, `Model.CEMarginPL.pl_descent_step_at`,
+`Theory.SafeStep.plStep_nonincreasing`, `gd_progress_convex`,
+`Theory.NegativeTransfer.nl_step_mono`. -/
+theorem gd_descent (f : E → ℝ) (grad : E → E) (L γ : ℝ)
+    (hγpos : 0 < γ) (θ : E)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
+      + L / 2 * ‖y - x‖ ^ 2) :
+    f (θ - γ • grad θ) ≤ f θ
+      - γ * (1 - L * γ / 2) * ‖grad θ‖ ^ 2 := by
+  have hstep := h_smooth θ (θ - γ • grad θ)
+  have hin : ⟪grad θ, θ - γ • grad θ - θ⟫_ℝ = -(γ) * ‖grad θ‖ ^ 2 := by
+    rw [show θ - γ • grad θ - θ = -(γ • grad θ) by module,
+      inner_neg_right, inner_smul_right, real_inner_self_eq_norm_sq]
+    ring
+  have hnorm : ‖θ - γ • grad θ - θ‖ ^ 2 = γ ^ 2 * ‖grad θ‖ ^ 2 := by
+    rw [show θ - γ • grad θ - θ = -(γ • grad θ) by module,
+      norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos hγpos, mul_pow]
+  rw [hin, hnorm] at hstep
+  have hcoef : L / 2 * (γ ^ 2 * ‖grad θ‖ ^ 2)
+      = γ * (L * γ / 2) * ‖grad θ‖ ^ 2 := by ring
+  rw [hcoef] at hstep
+  linarith
+
+/-- **Лемма спуска (общее ядро).** При гладкости `L` в форме посылки шаг `plStep`
+уменьшает `f` не менее чем на `‖grad θ‖² / (2L)`. Её используют `pl_descent_step`,
+`Model.CEMarginPL.pl_descent_step_at` и `Theory.SafeStep.plStep_nonincreasing`. -/
+theorem plStep_descent {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L : ℝ) (θ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :
+    f (plStep grad L θ) ≤ f θ - ‖grad θ‖ ^ 2 / (2 * L) := by
+  have h := gd_descent f grad L (1 / L) (by positivity) θ h_smooth
+  rw [plStep]
+  have hg : (1 / L : ℝ) * (1 - L * (1 / L) / 2) * ‖grad θ‖ ^ 2 = ‖grad θ‖ ^ 2 / (2 * L) := by
+    field_simp
+    ring
+  rw [hg] at h
+  exact h
+
 /-- Одношаговый спуск PL: при лемме спуска с константой
 гладкости `L` (форма посылки) и неравенстве PL в форме
 нормы градиента `2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2` один
@@ -684,27 +724,7 @@ theorem pl_descent_step (f : E → ℝ) (grad : E → E) (L μ fstar : ℝ)
     (h_floor : ∀ x : E, fstar ≤ f x) :
     f (plStep grad L θ) - fstar
       ≤ (1 - μ / L) * (f θ - fstar) := by
-  rw [plStep]
-  have hstep := h_smooth θ (θ - (1 / L) • grad θ)
-  have hin : ⟪grad θ, θ - (1 / L) • grad θ - θ⟫_ℝ
-      = -(1 / L) * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-  rw [hin] at hstep
-  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖grad θ‖ ^ 2)
-      = ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-  have hnorm : ‖θ - (1 / L) • grad θ - θ‖ ^ 2
-      = (1 / L) ^ 2 * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)]
-    ring
-  rw [hnorm, hcoef] at hstep
-  have hXY : f θ + -(1 / L) * ‖grad θ‖ ^ 2 + ‖grad θ‖ ^ 2 / (2 * L)
-      = f θ - ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  rw [hXY] at hstep
+  have h := plStep_descent f grad L θ hL h_smooth
   have hA : 0 ≤ f θ - fstar := sub_nonneg.2 (h_floor θ)
   have hg : 2 * μ * (f θ - fstar) ≤ ‖grad θ‖ ^ 2 := h_pl θ
   have hd : (1 - μ / L) * (f θ - fstar)
@@ -1061,28 +1081,8 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     f (plStep grad L θ) - fstar
       ≤ (f θ - fstar)
         - (f θ - fstar) ^ 2 / (2 * L * R ^ 2) := by
-  -- половина спуска (вычисление pl_descent_step)
-  have hstep := h_smooth θ (plStep grad L θ)
+  have hstep := plStep_descent f grad L θ hL h_smooth
   rw [plStep] at hstep
-  have hin : ⟪grad θ, θ - (1 / L) • grad θ - θ⟫_ℝ
-      = -(1 / L) * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-  rw [hin] at hstep
-  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖grad θ‖ ^ 2)
-      = ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-  have hnorm : ‖θ - (1 / L) • grad θ - θ‖ ^ 2
-      = (1 / L) ^ 2 * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)]
-    ring
-  rw [hnorm, hcoef] at hstep
-  have hXY : f θ + -(1 / L) * ‖grad θ‖ ^ 2 + ‖grad θ‖ ^ 2 / (2 * L)
-      = f θ - ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  rw [hXY] at hstep
   -- половина выпуклости
   have hcvx := h_convex θ θstar
   have hinner : ⟪grad θ, θstar - θ⟫_ℝ = -⟪grad θ, θ - θstar⟫_ℝ := by

@@ -994,28 +994,8 @@ theorem plStep_nonincreasing {E : Type} [NormedAddCommGroup E] [InnerProductSpac
     (f : E → ℝ) (grad : E → E) (L : ℝ) (θ : E) (hL : 0 < L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :
     f (Model.CEGlobalConvergence.plStep grad L θ) ≤ f θ := by
-  rw [Model.CEGlobalConvergence.plStep]
-  have hstep := h_smooth θ (θ - (1 / L) • grad θ)
-  have hin : ⟪grad θ, θ - (1 / L) • grad θ - θ⟫_ℝ
-      = -(1 / L) * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-  rw [hin] at hstep
-  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖grad θ‖ ^ 2)
-      = ‖grad θ‖ ^ 2 / (2 * L) := by field_simp
-  have hnorm : ‖θ - (1 / L) • grad θ - θ‖ ^ 2
-      = (1 / L) ^ 2 * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)]
-    ring
-  rw [hnorm, hcoef] at hstep
-  have hXY : f θ + -(1 / L) * ‖grad θ‖ ^ 2 + ‖grad θ‖ ^ 2 / (2 * L)
-      = f θ - ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  rw [hXY] at hstep
-  have hpos : (0:ℝ) ≤ ‖grad θ‖ ^ 2 / (2 * L) :=
-    div_nonneg (sq_nonneg _) (by positivity)
+  have h := Model.CEGlobalConvergence.plStep_descent f grad L θ hL h_smooth
+  have hnn : 0 ≤ ‖grad θ‖ ^ 2 / (2 * L) := by positivity
   linarith
 
 /-! ## Теорема о скорости: ограниченность разряжает посылку о шаре -/

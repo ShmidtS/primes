@@ -43,7 +43,7 @@ import Hagi.Unified.StochasticLoop
 
 ## Что доказано
 
-* `gd_drift_lemma` — детерминированная лемма спуска GD (посылка —
+* `Model.CEGlobalConvergence.gd_descent` — детерминированная лемма спуска GD (посылка —
   гладкость, множитель γ(1−Lγ/2)); детерминированный дрейф
   реальной модели.
 * `sgd_noise_descent` / `sgd_induced_noise_descent` — пошаговый
@@ -106,31 +106,6 @@ open Hagi.Probability Hagi.Model.CEGlobalConvergence
 section Descent
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- **Детерминированный дрейф градиентного спуска** (форма посылки): при
-лемме спуска с константой гладкости `L` шаг GD с размером шага
-`γ` уменьшает функционал минимум на
-`γ (1 − Lγ/2) ‖grad θ‖²` — детерминированный дрейф тренировочного
-цикла.  Чистая арифметика скалярного произведения. -/
-theorem gd_drift_lemma (f : E → ℝ) (grad : E → E) (L γ : ℝ)
-    (hγpos : 0 < γ) (θ : E)
-    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ
-      + L / 2 * ‖y - x‖ ^ 2) :
-    f (θ - γ • grad θ) ≤ f θ
-      - γ * (1 - L * γ / 2) * ‖grad θ‖ ^ 2 := by
-  have hstep := h_smooth θ (θ - γ • grad θ)
-  have hin : ⟪grad θ, θ - γ • grad θ - θ⟫_ℝ = -(γ) * ‖grad θ‖ ^ 2 := by
-    rw [show θ - γ • grad θ - θ = -(γ • grad θ) by module,
-      inner_neg_right, inner_smul_right, real_inner_self_eq_norm_sq]
-    ring
-  have hnorm : ‖θ - γ • grad θ - θ‖ ^ 2 = γ ^ 2 * ‖grad θ‖ ^ 2 := by
-    rw [show θ - γ • grad θ - θ = -(γ • grad θ) by module,
-      norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos hγpos, mul_pow]
-  rw [hin, hnorm] at hstep
-  have hcoef : L / 2 * (γ ^ 2 * ‖grad θ‖ ^ 2)
-      = γ * (L * γ / 2) * ‖grad θ‖ ^ 2 := by ring
-  rw [hcoef] at hstep
-  linarith
 
 /-- **Поточечный пошаговый спуск SGD** (форма со связкой шума): если
 следующее состояние `b = a − γ (grad a + n)` — градиентный шаг, испорченный

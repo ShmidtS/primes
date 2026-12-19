@@ -464,32 +464,15 @@ theorem pl_descent_step_at {E : Type} [NormedAddCommGroup E] [InnerProductSpace 
     (_h_floor : fstar ≤ f θ) :
     f (CEGlobalConvergence.plStep grad L θ) - fstar
       ≤ (1 - μ / L) * (f θ - fstar) := by
-  rw [CEGlobalConvergence.plStep]
-  have hstep := h_smooth θ (θ - (1 / L) • grad θ)
-  have hin : ⟪grad θ, θ - (1 / L) • grad θ - θ⟫_ℝ
-      = -(1 / L) * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      inner_smul_right, real_inner_self_eq_norm_sq]
-  rw [hin] at hstep
-  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖grad θ‖ ^ 2)
-      = ‖grad θ‖ ^ 2 / (2 * L) := by field_simp
-  have hnorm : ‖θ - (1 / L) • grad θ - θ‖ ^ 2
-      = (1 / L) ^ 2 * ‖grad θ‖ ^ 2 := by
-    rw [show θ - (1 / L) • grad θ - θ = -(1 / L) • grad θ by module,
-      norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)]
-    ring
-  rw [hnorm, hcoef] at hstep
-  have hXY : f θ + -(1 / L) * ‖grad θ‖ ^ 2 + ‖grad θ‖ ^ 2 / (2 * L)
-      = f θ - ‖grad θ‖ ^ 2 / (2 * L) := by
-    field_simp
-    ring
-  rw [hXY] at hstep
+  have h := CEGlobalConvergence.plStep_descent f grad L θ hL h_smooth
+  have hg : 2 * μ * (f θ - fstar) ≤ ‖grad θ‖ ^ 2 := h_pl
   have hd : (1 - μ / L) * (f θ - fstar)
-      = (f θ - fstar) - μ * (f θ - fstar) / L := by ring
+      = (f θ - fstar) - μ * (f θ - fstar) / L := by
+    ring
   rw [hd]
   have hmu : μ * (f θ - fstar) / L ≤ ‖grad θ‖ ^ 2 / (2 * L) := by
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [h_pl, hL]
+    nlinarith [hg, hL]
   linarith
 
 open scoped InnerProductSpace in
