@@ -703,4 +703,37 @@ theorem protection_complete_of_subset {X : Type*} (harm : X → ℝ) (S T : Fins
     (hsub : T ⊆ S) (hgate : ∀ x ∈ S, harm x ≤ tol) : ∀ x ∈ T, harm x ≤ tol :=
   fun x hxT => hgate x (hsub hxT)
 
+
+/-! ### Критерий валидности нулевого A/B-эффекта -/
+
+/-- **Нулевой эффект без воздействия не является эффектом.** Пусть `x : ℕ → S` — состояние
+(например, ствол модели по номеру снимка), `f : S → ℝ` — метрика (например, CE хвоста
+домена). Если между снимками `t₁ < t₂` состояние не менялось (`x t₁ = x t₂`, что
+гарантируется отсутствием обработанных шагов: `∀ k ∈ [t₁, t₂), x (k+1) = x k`), то
+`f (x t₂) − f (x t₁) = 0` — **независимо** от того, какое лечение применено. Такой ноль
+не несёт информации о лечении. -/
+theorem ab_zero_effect_vacuous_of_no_steps {S : Type*} (x : ℕ → S) (f : S → ℝ)
+    (t₁ t₂ : ℕ) (h₁ : t₁ ≤ t₂)
+    (hno : ∀ k, t₁ ≤ k → k < t₂ → x (k + 1) = x k) :
+    f (x t₂) - f (x t₁) = 0 := by
+  have hsame : ∀ t, t₁ ≤ t → t ≤ t₂ → x t = x t₁ := by
+    intro t ht₁ ht
+    induction t, ht₁ using Nat.le_induction with
+    | base => rfl
+    | succ t ht₁ ih =>
+      have hlt : t < t₂ := ht
+      rw [hno t ht₁ hlt, ih (Nat.le_of_succ_le ht)]
+  rw [hsame t₂ h₁ (le_refl t₂), sub_self]
+
+/-- **Ненулевой эффект доказывает наличие воздействия.** Контрапозиция: если
+`f (x t₂) ≠ f (x t₁)`, то между снимками был хотя бы один шаг, изменивший состояние. -/
+theorem ab_nonzero_imp_step {S : Type*} (x : ℕ → S) (f : S → ℝ) (t₁ t₂ : ℕ) (h₁ : t₁ ≤ t₂)
+    (hne : f (x t₂) ≠ f (x t₁)) :
+    ∃ k, t₁ ≤ k ∧ k < t₂ ∧ x (k + 1) ≠ x k := by
+  by_contra h
+  push Not at h
+  apply hne
+  have hz := ab_zero_effect_vacuous_of_no_steps x f t₁ t₂ h₁ h
+  linarith
+
 end Hagi.Unified.RepairShare
