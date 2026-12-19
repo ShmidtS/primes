@@ -354,5 +354,25 @@ theorem isotropic_cov_invariant {m n : Type*} [Fintype m] [Fintype n] [Decidable
   simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, smul_eq_mul]
   rw [(Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).mp hQ]
 
+
+/-- **Идеальное размазывание диагональной ковариации.** Если `Q` равномодульна
+(`Q j i ^ 2 = 1/d` для всех `i j` — нормированные Адамар `H/√d`, Пэли `H₁₂/√12`,
+`H₂₀/√20`, Сильвестр), то для диагональной ковариации `C = diag(s)` каждая
+диагональная запись `Qᵀ C Q` равна среднему `s̄ = (∑ s_j)/d`: после вращения все
+координаты имеют одинаковую дисперсию независимо от `s`. Это точное обоснование
+выгоды вращения при анизотропии: поэлементная ошибка равномерного квантования
+пропорциональна дисперсии координаты, и `max_i (QᵀCQ)_{ii} = s̄ ≤ max s`
+(с равенством только при изотропном `s`). -/
+theorem diag_smear_of_unimodular {d : Type*} [Fintype d] [DecidableEq d]
+    (Q : Matrix d d ℝ) (s : d → ℝ) (c : ℝ)
+    (hQ : ∀ j i, (Q j i) ^ 2 = c) :
+    ∀ i, ∑ j, Matrix.transpose Q i j * (s j * Q j i) = c * ∑ j, s j := by
+  intro i
+  have h : ∀ j, Matrix.transpose Q i j * (s j * Q j i) = c * s j := by
+    intro j
+    have hj := hQ j i
+    rw [Matrix.transpose_apply, mul_left_comm, ← sq, hj, mul_comm]
+  rw [Finset.sum_congr rfl (fun j _ => h j), ← Finset.mul_sum]
+
 end Hagi.Core
 
