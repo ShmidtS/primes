@@ -69,7 +69,12 @@ theorem frobInner_le (A B : Matrix n n ℝ) :
       mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     linarith
 
-/-- **Устойчивая форма неравенства фон Неймана для шага Muon.** -/
+/-- **Устойчивость тяги Muon (форма Коши–Буняковского, не фон Нейман).** Если
+`⟨m, O⟩ = s` (посылка: `s = ‖m‖_*` — ядровая норма — здесь НЕ доказывается, Mathlib не
+содержит ядерной нормы), `O` ортогональна, то `⟨G, O⟩ ≥ s − ‖G − m‖_F·‖O‖_F`.
+Аудит code-agent: точная ядрово-норменная граница `⟨G, O(m)⟩ ≥ ‖m‖_* − ‖G − m‖_*`
+(в `√rank` раз теснее, для прямоугольных матриц) выводится из
+`MuonIsometry.isometry_inner_le_ssum` и остаётся отдельной задачей. -/
 theorem polar_pullback_stability (G m O : Matrix n n ℝ) (s : ℝ)
     (hO : IsOrtho O) (hm : frobInner m O = s) :
     frobInner G O ≥ s - Real.sqrt (∑ i, ∑ j, (G - m) i j ^ 2) *

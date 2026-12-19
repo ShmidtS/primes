@@ -914,6 +914,37 @@ theorem floor_relax_fixed (q : ℕ → ℝ) (δ : ℝ) (T : ℕ)
   rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range] at h
   exact h
 
+
+/-- **Поправка к `risklim_optimum` (аудит code-agent, P0).** Стоимость сертификации по
+EB-окну пропорциональна `ln(2/r) / ε²`, а не `1/r`; поэтому целевая функция —
+`f r = A·r + B·ln(2/r)`, а не `A·r + B/r`. На `(0, 1]` (`r` — доля плохих шагов,
+не может превышать 1) минимум в `r* = min(1, B/A)`; при `B ≤ A` (`r* = B/A`) значение
+`f r* = B + B·ln(2A/B)`. Сравнение с чебышёвской моделью `A r + B/r`
+(`2√(A·B)`): при `A = n·D = 10⁵`, `B = 100` — `860` против `6325`
+(выигрыш `O(log n)` против `O(√n)`). -/
+theorem risklim_optimum_log (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr0 : 0 < r)
+    (hBA : B ≤ A) :
+    0 ≤ A * r + B * Real.log (2 / r) - (B + B * Real.log (2 * A / B)) := by
+  have hlog2 : Real.log (2 / r) = Real.log 2 - Real.log r := by
+    rw [Real.log_div (by norm_num : (2:ℝ) ≠ 0) hr0.ne']
+  have hlogA : Real.log (2 * A) = Real.log 2 + Real.log A := by
+    rw [Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hA.ne']
+  have hlogrstar : Real.log (2 * A / B) = Real.log 2 + Real.log A - Real.log B := by
+    rw [Real.log_div (x := 2 * A) (ne_of_gt (by positivity : (0:ℝ) < 2 * A)) hB.ne', hlogA]
+  have hArB : 0 < A * r / B := div_pos (mul_pos hA hr0) hB
+  have hstep : Real.log (A * r / B) ≤ A * r / B - 1 := Real.log_le_sub_one_of_pos hArB
+  have hlogArB : Real.log (A * r / B) = Real.log A + Real.log r - Real.log B := by
+    rw [Real.log_div (x := A * r) (mul_pos hA hr0).ne' hB.ne', Real.log_mul (x := A) hA.ne' hr0.ne']
+  have hstep' : Real.log A + Real.log r - Real.log B ≤ (A * r - B) / B := by
+    rw [hlogArB] at hstep
+    convert hstep using 1
+    field_simp
+  rw [hlog2, hlogrstar]
+  have hmul := mul_le_mul_of_nonneg_left hstep' hB.le
+  have hdiv : B * ((A * r - B) / B) = A * r - B := by field_simp
+  rw [hdiv] at hmul
+  nlinarith
+
 end RiskLimOptimum
 
 end Hagi.Unified.CertifiedLoopKernel
