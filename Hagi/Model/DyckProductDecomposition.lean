@@ -43,4 +43,19 @@ theorem paren_is_dyck_rparen_is_not : isDyck [Tok.L, Tok.R] ∧ ¬ isDyck [Tok.R
 theorem cannot_separate {α : Type} (f : ℤ → α) : f (depth [Tok.R, Tok.L]) = f (depth [Tok.L, Tok.R]) := by
   rw [same_depth_diff_minPrefix.1]
 
+/-- **Нижняя граница состояния (pigeonhole).** Если `S` различает `'('^k` и `'('^j`
+для всех `k, j ≤ n`, то у `S` не менее `n+1` значений. Эквивалентно: состояние,
+распознающее вложенность до глубины `n`, требует `≥ log₂(n+1)` бит. -/
+theorem states_lower_bound (n : ℕ) {α : Type} [DecidableEq α] (S : List Tok → α)
+    (hS : ∀ k ≤ n, ∀ j ≤ n, S (List.replicate k Tok.L) = S (List.replicate j Tok.L) → k = j) :
+    n + 1 ≤ ((List.range (n+1)).map (fun k => S (List.replicate k Tok.L))).toFinset.card := by
+  classical
+  calc n + 1 = (List.range (n+1)).toFinset.card := by
+        rw [List.toFinset_card_of_nodup (List.nodup_range (n := n+1)), List.length_range]
+    _ ≤ ((List.range (n+1)).map (fun k => S (List.replicate k Tok.L))).toFinset.card :=
+      Finset.card_le_card_of_injOn (fun k => S (List.replicate k Tok.L))
+        (fun k hk => List.mem_toFinset.2 (List.mem_map.2 ⟨k, List.mem_toFinset.mp hk, rfl⟩))
+        (fun a ha b hb h => hS a (by have := List.mem_range.mp (List.mem_toFinset.mp ha); omega)
+          b (by have := List.mem_range.mp (List.mem_toFinset.mp hb); omega) h)
+
 end Hagi.Model.DyckProductDecomposition
