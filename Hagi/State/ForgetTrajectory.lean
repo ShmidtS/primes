@@ -71,4 +71,17 @@ theorem transient_not_monotone (c : ℕ → D → ℝ) (T : ℕ) (d : D)
   rw [max_eq_right hT] at hlt
   linarith
 
+/-- **Ложноположительность метрики «worst за всё время».** Если траектория домена —
+переходный процесс (`Transient`) и конечный вред отрицателен (домен в итоге улучшился),
+то внутри траектории есть шаг с положительным вредом: метрика `max_t Δ_t` (worst по
+времени) сигнализирует о «забывании», которого нет. Именно это произошло в A/B HAGI_v2
+(21zz-Z): worst `+0.166` только на шаге 41, к шагу 123 все домены ниже исходного.
+Для решения «что лечить» нужен worst по плато, а не по времени. -/
+theorem transient_final_neg_has_pos (c : ℕ → D → ℝ) (T : ℕ) (d : D)
+    (h : Transient c T d) (hT : c T d - c 0 d < 0) :
+    ∃ t, t ≤ T ∧ 0 < c t d - c 0 d := by
+  obtain ⟨t, ht0, htT, hlt⟩ := h
+  rw [max_lt_iff, sub_self] at hlt
+  exact ⟨t, Nat.le_of_lt htT, hlt.1⟩
+
 end Hagi.State.ForgetTrajectory
