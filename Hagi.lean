@@ -116,6 +116,7 @@ import Hagi.Information.ErankKantorovich
 import Hagi.Information.ImportanceAlloc
 import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
+import Hagi.Information.TernaryPack
 import Hagi.Information.LabelCache
 import Hagi.Information.Capacity
 import Hagi.Information.MixWeights
