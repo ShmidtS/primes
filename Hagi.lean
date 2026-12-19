@@ -536,6 +536,7 @@ import Hagi.Optimization.GpmBeforePolar
 import Hagi.Optimization.FslPowerDecay
 import Hagi.Optimization.GradCentralization
 import Hagi.Optimization.EmaWeights
+import Hagi.Optimization.PolarTightBound
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
 import Hagi.Optimization.PolyOpSpectral
