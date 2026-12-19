@@ -8,6 +8,8 @@ import re
 import subprocess
 import sys
 
+from _shared import strip_comments
+
 TICK = re.compile(r"`[^`\n]+`")
 # «Токен» из одних слов и лёгкой пунктуации с пробелом — не формула, а текст
 # между бэктиками разорванной переносом формулы; при переводе связки не сравнивается.
@@ -25,17 +27,17 @@ DECL = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*"
     r"(?:theorem|lemma|def|structure|abbrev|instance|inductive|class|alias)\s+"
     r"([A-Za-z_][A-Za-z0-9_'′?]*)(?=\s*[(:\[\n{]|\s+where\b)", re.M)
-COMMENT = re.compile(r"/-.*?-/(?!\s*-/)|(?m:^[ \t]*--(?![-!])[^\n]*)|(?m:^[ \t]*--[^\n]*)", re.S)
+def code_only(text):
+    """Код вне комментариев: прокомментированное вырезано (с сохранением позиций,
+    поэтому переведённые docstring другой длины не меняют результат), пробельные
+    строки отброшены."""
+    return "\n".join(l for l in strip_comments(text).split("\n") if l.strip())
 
 
 def load(spec):
     if spec.startswith("HEAD:"):
         return subprocess.run(["git", "show", spec], capture_output=True).stdout.decode("utf-8")
     return open(spec, encoding="utf-8").read()
-
-
-def strip_comments(t):
-    return COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), t)
 
 
 def main():
@@ -48,10 +50,8 @@ def main():
         errs.append("числа в коде изменились")
     if DECL.findall(ca) != DECL.findall(cb):
         errs.append("объявления изменились")
-    if ca != cb:
+    if code_only(a) != code_only(b):
         errs.append("код вне комментариев изменился")
-    if ca.count("\n") != cb.count("\n"):
-        errs.append("число строк изменилось")
     for e in errs:
         print(f"DOCTRANS: FAIL — {e}")
     if not errs:
