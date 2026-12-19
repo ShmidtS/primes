@@ -27,6 +27,13 @@ namespace Hagi.Probability.WsrKernelPointwise
 
 open Hagi.Probability.WsrKernel
 
+/-- `1 + λ·η > 0` при `λ ∈ (0, 1)`, `η > −1` — область определения `ln(1+λη)`. -/
+theorem one_add_pos (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {η : ℝ} (hη : -1 < η) :
+    0 < 1 + lam * η := by
+  have h1 : lam * (-1) < lam * η := mul_lt_mul_of_pos_left hη hlam
+  rw [mul_neg_one] at h1
+  linarith
+
 /-- `h(0) = 2ψ − λ² ≥ 0` при `λ ∈ (0, 1)`; оценка второго порядка
 `λ²/2 ≤ ψ_E(λ)` (эквивалент `ln(1−λ) ≤ −λ − λ²/2`) взята посылкой. -/
 theorem h_zero_nonneg (lam : ℝ) (hpsi : lam ^ 2 / 2 ≤ psiE lam) :
@@ -36,10 +43,7 @@ theorem h_zero_nonneg (lam : ℝ) (hpsi : lam ^ 2 / 2 ≤ psiE lam) :
 theorem h_strictMono (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
     StrictMonoOn (fun ξ : ℝ => 2 * psiE lam - lam ^ 2 / (1 + lam * ξ))
       (Set.Ioi (-1)) := by
-  have hpos : ∀ ξ : ℝ, -1 < ξ → 0 < 1 + lam * ξ := by
-    intro ξ hξ
-    have h1 : lam * ξ > lam * (-1) := mul_lt_mul_of_pos_left hξ hlam
-    nlinarith
+  have hpos : ∀ ξ : ℝ, -1 < ξ → 0 < 1 + lam * ξ := fun ξ hξ => one_add_pos lam hlam hlam1 hξ
   apply strictMonoOn_of_deriv_pos (convex_Ioi (-1 : ℝ))
   · have hc : ContinuousOn (fun ξ : ℝ => (1 + lam * ξ : ℝ)) (Set.Ioi (-1)) := by fun_prop
     exact ContinuousOn.sub continuousOn_const
@@ -85,9 +89,7 @@ theorem hlog (lam η : ℝ) (hpos : 0 < 1 + lam * η) :
 theorem fPt_deriv (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (η : ℝ) (hη : -1 < η) :
     HasDerivAt (fun ξ => Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2)
       (η * (2 * psiE lam - lam ^ 2 / (1 + lam * η))) η := by
-  have hpos : 0 < 1 + lam * η := by
-    have h1 : lam * η > lam * (-1) := mul_lt_mul_of_pos_left hη hlam
-    nlinarith
+  have hpos : 0 < 1 + lam * η := one_add_pos lam hlam hlam1 hη
   have h1 : HasDerivAt (fun ξ : ℝ => 1 + lam * ξ) lam η := by
     simpa using (hasDerivAt_id η).const_mul lam
   have hl : HasDerivAt (fun ξ : ℝ => Real.log (1 + lam * ξ)) (lam / (1 + lam * η)) η := by
@@ -154,11 +156,7 @@ theorem fPt_nonneg_right (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
 /-- `h` непрерывна на `(−1, ∞)`. -/
 theorem h_cont (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
     ContinuousOn (fun ξ : ℝ => 2 * psiE lam - lam ^ 2 / (1 + lam * ξ)) (Set.Ioi (-1)) := by
-  have hpos : ∀ ξ : ℝ, -1 < ξ → (0:ℝ) < 1 + lam * ξ := by
-    intro ξ hξ
-    have h1 : lam * ξ > lam * (-1) := mul_lt_mul_of_pos_left hξ hlam
-    rw [mul_neg_one] at h1
-    nlinarith
+  have hpos : ∀ ξ : ℝ, -1 < ξ → (0:ℝ) < 1 + lam * ξ := fun ξ hξ => one_add_pos lam hlam hlam1 hξ
   have hc : ContinuousOn (fun ξ : ℝ => (1 + lam * ξ : ℝ)) (Set.Ioi (-1)) := by fun_prop
   exact continuousOn_const.sub (continuousOn_const.div hc (fun ξ hξ => (hpos ξ hξ).ne'))
 /-- `f(−1) = 0`. -/
@@ -174,13 +172,10 @@ theorem fPt_cont (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {a b : ℝ} (ha 
       (Set.Icc a b) := by
   have hpos : ∀ η ∈ Set.Icc a b, (0:ℝ) < 1 + lam * η := by
     intro η hη
-    have h1 : -1 ≤ η := le_trans ha (Set.mem_Icc.mp hη).1
-    rcases lt_or_eq_of_le h1 with h1' | h1'
-    · have h2 : lam * (-1) < lam * η := mul_lt_mul_of_pos_left h1' hlam
-      rw [mul_neg_one] at h2
-      linarith
-    · have : (1:ℝ) + lam * (-1) = 1 - lam := by ring
-      rw [← h1', this]; linarith
+    rcases lt_or_eq_of_le (le_trans ha (Set.mem_Icc.mp hη).1) with hη1 | hη1
+    · exact one_add_pos lam hlam hlam1 hη1
+    · have h1 : (1:ℝ) + lam * (-1) = 1 - lam := by ring
+      rw [← hη1, h1]; linarith
   apply ContinuousOn.add
   · apply ContinuousOn.sub
     · apply ContinuousOn.log
@@ -188,17 +183,15 @@ theorem fPt_cont (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {a b : ℝ} (ha 
       · exact fun η hη => (hpos η hη).ne'
     · exact continuousOn_const.mul continuousOn_id
   · exact (continuousOn_id.pow 2).const_mul (psiE lam)
+
 /-- На `[a, b] ⊂ (−1, ∞)` функция `f` дифференцируема внутри. -/
 
 theorem fPt_diff (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) {a b : ℝ} (ha : -1 ≤ a) :
     DifferentiableOn ℝ (fun η : ℝ => Real.log (1 + lam * η) - lam * η + psiE lam * η ^ 2)
       (interior (Set.Icc a b)) := by
   intro η hη
-  have hpos : 0 < 1 + lam * η := by
-    have h1 : -1 < η := lt_of_le_of_lt ha (Set.mem_Ioo.mp (by simpa [interior_Icc] using hη)).1
-    have h2 : lam * (-1) < lam * η := mul_lt_mul_of_pos_left h1 hlam
-    rw [mul_neg_one] at h2
-    linarith
+  have hpos : 0 < 1 + lam * η :=
+    one_add_pos lam hlam hlam1 (lt_of_le_of_lt ha (Set.mem_Ioo.mp (by simpa [interior_Icc] using hη)).1)
   have hd : DifferentiableAt ℝ (fun z : ℝ => Real.log (1 + lam * z) - lam * z + psiE lam * z ^ 2) η := by
     apply DifferentiableAt.add
     · apply DifferentiableAt.sub
