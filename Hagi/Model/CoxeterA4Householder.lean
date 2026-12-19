@@ -61,4 +61,23 @@ theorem cox_comm {n : ℕ} (u v x : EuclideanSpace ℝ (Fin n)) (hu : inner ℝ 
     smul_smul, smul_neg, neg_smul, smul_add, smul_sub, sub_eq_add_neg, hu, hv, huv, hvuv]
   module
 
+/-- Отражение Хаусхолдера — инволюция: `sᵤ² = e`. -/
+theorem cox_invol {n : ℕ} (u x : EuclideanSpace ℝ (Fin n)) (hu : inner ℝ u u = 1) :
+    H u (H u x) = x := by
+  unfold H
+  simp only [inner_sub_left, inner_sub_right, inner_add_left, inner_add_right, neg_smul, one_smul,
+    inner_neg_left, inner_neg_right, inner_smul_left, inner_smul_right, starRingEnd_apply,
+    smul_smul, smul_neg, neg_smul, smul_add, smul_sub, sub_eq_add_neg, hu]
+  module
+/-- **Остаток с отражением = удвоенная проекция на дополнение `u`.** -/
+theorem cox_res {n : ℕ} (u x : EuclideanSpace ℝ (Fin n)) :
+    x + H u x = (2 : ℝ) • (x - (inner ℝ u x) • u) := by
+  unfold H
+  module
+/-- **Компонента вдоль `u` безвозвратно теряется**: `⟪x + sᵤ(x), u⟫ = 0`. -/
+theorem cox_res_orth {n : ℕ} (u x : EuclideanSpace ℝ (Fin n)) (hu : inner ℝ u u = 1) :
+    inner ℝ (x + H u x) u = 0 := by
+  rw [cox_res u x, real_inner_smul_left, inner_sub_left, real_inner_smul_left, real_inner_comm, hu]
+  ring
+
 end Hagi.Model.CoxeterA4Householder
