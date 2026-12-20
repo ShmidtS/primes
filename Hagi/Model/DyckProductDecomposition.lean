@@ -16,7 +16,9 @@ HAGI v15: `SU(2)`-состояние (16 байт) решает слово-пр�
 не нужен, достаточно читать минимум из той же динамики.
 **Корректность**: `w` — слово Дика ⟺ сканер заканчивает в `(0,0)` (`isDyck_iff_scan`).
 **Зазор**: у любого отклонённого слова `|depth| + |minPrefix| ≥ 1` (`gap_one_of_not_isDyck`):
-чтение `(итог, минимум)` с ошибкой `< 1/2` в каждой координате сохраняет решение.
+чтение `(итог, минимум)` с ошибкой `< 1/2` в каждой координате сохраняет решение,
+если правило покоординатное: `принять ⟺ |d̂| < 1/2 ∧ |m̂| < 1/2` (`readout_robust`).
+Порог по сумме `|d̂| + |m̂|` с такими ошибками НЕ корректен (численно: 315 ошибок на 10220).
 -/
 
 namespace Hagi.Model.DyckProductDecomposition
@@ -247,5 +249,33 @@ theorem gap_one_of_not_isDyck (w : List Tok) (h : ¬ isDyck w) :
   · rw [hm, abs_zero]
     have hd : |depth w| > (0:ℤ) := abs_pos.2 (h hm.symm.le)
     omega
+
+/-- Целое `k` однозначно восстанавливается по вещественному `x` с ошибкой `< 1/2`:
+`|x| < 1/2 ⟺ k = 0`. -/
+theorem int_eq_zero_of_abs_lt_half {k : ℤ} {x : ℝ} (h : |x - k| < 1 / 2) : |x| < 1 / 2 ↔ k = 0 := by
+  constructor
+  · intro hx
+    have h1 : |(k:ℝ)| - |x| ≤ |(k:ℝ) - x| := abs_sub_abs_le_abs_sub _ _
+    have h2 : |(k:ℝ) - x| < 1 / 2 := by simpa [abs_sub_comm] using h
+    have hk : (|(k:ℝ)| : ℝ) < 1 := by linarith
+    rw [← Int.cast_abs] at hk
+    exact Int.abs_lt_one_iff.1 (by exact_mod_cast hk)
+  · rintro rfl
+    simpa using h
+namespace Hagi.Model.DyckProductDecomposition
+/-- **Устойчивость к ошибке чтения (покоординатно).** Если чтение `(d̂, m̂)` пары
+`(depth w, minPrefix w)` ошибается меньше чем на `1/2` в каждой координате, то правило
+«принять ⟺ `|d̂| < 1/2 ∧ |m̂| < 1/2`» совпадает с истинным `isDyck w`. -/
+theorem readout_robust (w : List Tok) (d m : ℝ) (hd : |d - depth w| < 1 / 2)
+    (hm : |m - minPrefix w| < 1 / 2) :
+    (|d| < 1 / 2 ∧ |m| < 1 / 2) ↔ isDyck w := by
+  rw [int_eq_zero_of_abs_lt_half hd, int_eq_zero_of_abs_lt_half hm]
+  unfold isDyck
+  have hmn : minPrefix w ≤ 0 := minPrefix_nonpos w
+  constructor
+  · intro h
+    rw [h.1]
+    exact ⟨by rw [h.2], rfl⟩
+  · rintro ⟨h1, h2⟩; exact ⟨h2, le_antisymm hmn h1⟩
 
 end Hagi.Model.DyckProductDecomposition
