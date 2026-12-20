@@ -150,4 +150,12 @@ theorem range_succ_map (n : ℕ) : List.range (n + 1) = 0 :: (List.range n).map 
       rw [List.range_succ, List.map_append, List.map_singleton]
       rfl
 
+/-- Карта глубин префиксов слова `t::w` — это `0` и сдвиги глубин префиксов `w`. -/
+theorem prefix_map_cons (t : Tok) (w : List Tok) :
+    List.map (fun k => depth (List.take k (t :: w))) (List.range (w.length + 2))
+      = 0 :: List.map (fun k => step t + depth (List.take k w)) (List.range (w.length + 1)) := by
+  rw [range_succ_map, List.map_cons, List.map_map]
+  have h0 : depth (List.take 0 (t :: w)) = 0 := by simp [depth]
+  congr 1
+
 end Hagi.Model.DyckProductDecomposition
