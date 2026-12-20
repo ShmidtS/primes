@@ -3,7 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
 import Hagi.Research.Legacy.TopLevel
-import Hagi.Growth.LinearCone
+import Hagi.Research.LinearCone
 import Mathlib.Tactic
 import Hagi.Energy.Quantizer
 import Hagi.Step.SignSGD

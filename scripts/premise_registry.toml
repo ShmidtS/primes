@@ -303,14 +303,10 @@ measured = "schedule parameter estimate, see STATUS.md Hagi/Generalization/ModeS
 # A19.1 (C448): Ceilings, RsiCriterion, RecursiveSelfDevelopment,
 # SeedOnly, ChainUnification, RoundViability moved to Hagi/Research/
 # (covered by research_prefixes below; status Speculative preserved).
-quarantine = [
-  "Hagi/Growth/Takeoff.lean",
-  "Hagi/Growth/LinearCone.lean",
-  "Hagi/Growth/Saturation.lean",
-  "Hagi/Growth/GainDecomposition.lean",
-  "Hagi/Growth/StateBinding.lean",
-  "Hagi/Dynamics/GrowthBridge.lean",
-]
+# A19.2: the remaining six (Takeoff, LinearCone, Saturation, GainDecomposition,
+# StateBinding, GrowthBridge) also moved to Hagi/Research/ — status Speculative
+# preserved via research_prefixes; the explicit quarantine list is empty.
+quarantine = []
 # research tree — Speculative
 research_prefixes = ["Hagi/Research/"]
 # legacy quarantine (C219, audit P0a) — Deprecated

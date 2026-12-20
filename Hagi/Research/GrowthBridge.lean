@@ -6,7 +6,7 @@ import Mathlib.Tactic
 import Hagi.System.GrowthState
 import Hagi.Probability.ConditionalSuccess
 import Hagi.Probability.CertifiedEstimator
-import Hagi.Growth.GainDecomposition
+import Hagi.Research.GainDecomposition
 
 
 /-!

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: HAGI_v2 formalization team
 -/
 import Hagi.System.ModeState
-import Hagi.Growth.LinearCone
-import Hagi.Dynamics.GrowthBridge
+import Hagi.Research.LinearCone
+import Hagi.Research.GrowthBridge
 import Hagi.Step.SafeQPStep
 import Hagi.Math.Foundations.Telescope
 import Hagi.Unified.CertifiedLoop

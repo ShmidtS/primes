@@ -1,8 +1,8 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Hagi.Growth.Takeoff
-import Hagi.Growth.StateBinding
+import Hagi.Research.Takeoff
+import Hagi.Research.StateBinding
 /-!
 # MergeCancellationIdentity — что именно гасит merge
 

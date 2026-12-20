@@ -5,7 +5,7 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Research.Legacy.MasterHAGI
 import Hagi.Unified.CertifiedLoop
-import Hagi.Growth.LinearCone
+import Hagi.Research.LinearCone
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.

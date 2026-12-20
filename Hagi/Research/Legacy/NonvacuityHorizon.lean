@@ -3,7 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Research.Legacy.ArchitectureTheorem
 import Hagi.Optimization.ComputeScaling
-import Hagi.Growth.LinearCone
+import Hagi.Research.LinearCone
 import Hagi.Dynamics.EndpointContraction
 import Hagi.Optimization.PLConvergence
 import Hagi.Pretraining.RobustnessLaw

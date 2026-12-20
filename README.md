@@ -245,7 +245,7 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 | ArtificialTheorems | сходимость SGD, Роббинс–Сигмунд | `Optimization/RobbinsMonro`, `Benchmarks/QuadraticEndToEnd` |
 | Qwenputer | точные вычисления в весах, состояние GDN как память | `Model/RVCore`, `Model/GDNBridge`, `Step/CPUFreeze` |
 | Cartesia (From Tokens to Bytes) | байтовые H-Net, многостадийная сегментация | `Model/HNet`, `Model/HNet2`, `Data/BytePatch` |
-| LeanForControl | Ляпунов, устойчивость | `Growth/LinearCone`, `Unified/StepContract` |
+| LeanForControl | Ляпунов, устойчивость | `Research/LinearCone`, `Unified/StepContract` |
 | lean4-mlir | Lean-спецификация → MLIR/StableHLO | `Model/ReferenceMachine`, `Model/MachineBridge` |
 
 Вклад в Mathlib: 22 модуля SVD в `Hagi/External/Flywheel/` подготовлены к

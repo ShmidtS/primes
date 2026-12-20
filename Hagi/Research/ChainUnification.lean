@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Hagi.Growth.GainDecomposition
+import Hagi.Research.GainDecomposition
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию.

@@ -3,7 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
 import Mathlib.Tactic
-import Hagi.Growth.LinearCone
+import Hagi.Research.LinearCone
 import Hagi.Math.Foundations.ConeTakeoff
 
 /-!
@@ -241,7 +241,7 @@ noncomputable def D_of (C : ℕ → ℝ) (γ : ℝ) : ℕ → ℝ := fun t => (C
 /-- **Закон роста ёмкости — определение, а не посылка (h_emp_step → def).** Если прирост
 определён как `D t := (C (t+1) − C t)/γ` (γ ≠ 0) — ровно то, что даёт `WidenEvent`
 с `δB = γ·D t`: `B s' = B s + δB` — то `h_emp_step : C (t+1) = C t + γ·D t` выполняется
-автоматически. 25 байнеров `h_emp_step` в Growth/Takeoff и Legacy/Assumptions —
+автоматически. 25 байнеров `h_emp_step` в Research/Takeoff и Research/Legacy/Assumptions —
 заменяются определением `D` из измеренного `δB` (coded_size_term). -/
 theorem step_law_of_growth_def (C : ℕ → ℝ) (γ : ℝ) (hγ : γ ≠ 0) :
     let D : ℕ → ℝ := fun t => (C (t + 1) - C t) / γ

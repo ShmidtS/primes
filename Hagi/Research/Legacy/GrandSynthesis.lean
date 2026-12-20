@@ -1,10 +1,10 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Hagi.Dynamics.GrowthBridge
+import Hagi.Research.GrowthBridge
 import Hagi.Research.Legacy.MasterHAGICoupled
 import Hagi.Unified.LinkedQVec
-import Hagi.Growth.LinearCone
+import Hagi.Research.LinearCone
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.

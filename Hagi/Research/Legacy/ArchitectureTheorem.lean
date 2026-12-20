@@ -3,9 +3,9 @@ Copyright (c) 2026 HAGI_v2 Project. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: HAGI_v2 formalization team
 -/
-import Hagi.Growth.Saturation
+import Hagi.Research.Saturation
 import Hagi.Step.SafeQP
-import Hagi.Growth.StateBinding
+import Hagi.Research.StateBinding
 import Hagi.Data.Distill
 import Hagi.Math.Foundations.ConeTakeoff
 /-!

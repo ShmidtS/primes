@@ -11,19 +11,17 @@ Structural/Math: all other parameter hypotheses
 
 [h_emp]
 Hagi/Autonomy/Insight.lean: h_emp_second
-Hagi/Dynamics/GrowthBridge.lean: h_emp_01 h_emp_indep h_emp_meas h_emp_p
 Hagi/Energy/Landauer.lean: h_emp_cooling h_emp_credit h_emp_finite_time h_emp_landauer h_emp_memwrite
 Hagi/Energy/STEStep.lean: h_emp_res
 Hagi/Ensemble/PolicyCompatibility.lean: h_emp_scaling
 Hagi/Growth/GainRenewal.lean: h_emp_frontier_scaling
 Hagi/Growth/Grow.lean: h_emp_pl
-Hagi/Growth/LinearCone.lean: h_emp_dyn h_emp_dyn_explicit h_emp_dyn_linear_growth h_emp_gain_geometric h_emp_takeoff_exponential
-Hagi/Growth/Takeoff.lean: h_emp_cone h_emp_cone0 h_emp_dyn h_emp_step
 Hagi/Math/Foundations/StageCalculus.lean: h_emp_dist h_emp_lip h_emp_merge h_emp_smooth
 Hagi/Pretraining/ProbeError.lean: h_emp_attsmooth
 Hagi/Pretraining/SyntheticPretrain.lean: h_emp_gate
 Hagi/Probability/ConditionalSuccess.lean: h_emp_01 h_emp_indep h_emp_meas h_emp_p
 Hagi/Probability/Freedman.lean: h_emp_var
+Hagi/Research/GrowthBridge.lean: h_emp_01 h_emp_indep h_emp_meas h_emp_p
 Hagi/Research/Legacy/AdvanceWitness.lean: h_emp_memwrite
 Hagi/Research/Legacy/ArchitectureTheorem.lean: h_emp_cone h_emp_cone0 h_emp_dyn h_emp_step
 Hagi/Research/Legacy/Assumptions.lean: h_emp_C_cap h_emp_beta h_emp_cone0 h_emp_dyn h_emp_gain_prod h_emp_step
@@ -35,8 +33,10 @@ Hagi/Research/Legacy/NonvacuityHorizon.lean: h_emp_takeoff_exponential
 Hagi/Research/Legacy/RecursiveGrowth.lean: h_emp_dist h_emp_lip h_emp_merge h_emp_quad h_emp_smooth
 Hagi/Research/Legacy/StateTakeoff.lean: h_emp_C_cap h_emp_beta h_emp_cone0 h_emp_dyn h_emp_gain_prod
 Hagi/Research/Legacy/TopLevel.lean: h_emp_conc h_emp_lip h_emp_smooth
+Hagi/Research/LinearCone.lean: h_emp_dyn h_emp_dyn_explicit h_emp_dyn_linear_growth h_emp_gain_geometric h_emp_takeoff_exponential
 Hagi/Research/PPT.lean: h_emp_dist h_emp_fiber
 Hagi/Research/SeedOnly.lean: h_emp_disp_step h_emp_lip
+Hagi/Research/Takeoff.lean: h_emp_cone h_emp_cone0 h_emp_dyn h_emp_step
 Hagi/Runtime/TernaryExact.lean: h_emp_lip
 Hagi/Step/Compound.lean: h_emp_c h_emp_decay h_emp_gap
 Hagi/Step/DirectionProvider.lean: h_emp_smooth

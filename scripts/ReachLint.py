@@ -22,20 +22,11 @@ HAGI_ROOT = ROOT / "Hagi.lean"
 # Legacy is archived under Hagi/Research/Legacy/ (covered by
 # RESEARCH_PREFIX); the legacy prefix is kept, its dir scan is a no-op.
 
-# Growth quarantine: speculative growth modules stay in repo at
-# their frozen FQNs (no dir move of DECLARATIONS), outside the root import
-# closure. Ceilings, ChainUnification,
-# RecursiveSelfDevelopment, RoundViability, RsiCriterion, SeedOnly moved
-# to Hagi/Research/ (Research-prefix quarantine; FQNs and namespaces
-# preserved, now compiled by the Hagi.Research target).
-QUARANTINED = {
-    "Hagi.Growth.Takeoff",
-    "Hagi.Growth.LinearCone",
-    "Hagi.Growth.Saturation",
-    "Hagi.Growth.GainDecomposition",
-    "Hagi.Growth.StateBinding",
-    "Hagi.Dynamics.GrowthBridge",
-}
+# Growth quarantine: every speculative growth module (Ceilings,
+# ChainUnification, RecursiveSelfDevelopment, RoundViability, RsiCriterion,
+# SeedOnly, Takeoff, LinearCone, Saturation, GainDecomposition,
+# StateBinding, GrowthBridge) lives under Hagi/Research/ — covered by the
+# Research prefix above, compiled by the Hagi.Research target.
 
 IMPORT = re.compile(rf"^\s*import\s+({HAGI_MODULE})", re.M)
 
@@ -80,7 +71,7 @@ def main() -> int:
         for m in leaked:
             print(f"  {m}")
         return 1
-    unreachable = sorted((all_modules - seen) - legacy - QUARANTINED)
+    unreachable = sorted((all_modules - seen) - legacy)
     if unreachable:
         print(f"REACHLINT: FAIL — {len(unreachable)} module(s) not "
               f"reachable from Hagi.lean (wire the import or delete):")
@@ -88,8 +79,7 @@ def main() -> int:
             print(f"  {m}")
         return 1
     print(f"REACHLINT: PASS — all {len(all_modules)} Hagi modules "
-          f"reachable ({len(legacy)} legacy/benchmark/research-exempt; "
-          f"{len(QUARANTINED)} growth-quarantine-exempt)")
+          f"reachable ({len(legacy)} legacy/benchmark/research-exempt)")
     return 0
 
 

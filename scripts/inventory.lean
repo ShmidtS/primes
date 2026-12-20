@@ -14,18 +14,18 @@ import Hagi.Benchmarks
 import Hagi.Research
 /- Quarantined speculative growth modules stay
 frozen-tracked though outside the root closure. -/
-import Hagi.Growth.Takeoff
-import Hagi.Growth.LinearCone
-import Hagi.Growth.Saturation
+import Hagi.Research.Takeoff
+import Hagi.Research.LinearCone
+import Hagi.Research.Saturation
 import Hagi.Research.Ceilings
 import Hagi.Research.RsiCriterion
 import Hagi.Research.RecursiveSelfDevelopment
 import Hagi.Research.SeedOnly
-import Hagi.Growth.GainDecomposition
-import Hagi.Growth.StateBinding
+import Hagi.Research.GainDecomposition
+import Hagi.Research.StateBinding
 import Hagi.Research.ChainUnification
 import Hagi.Research.RoundViability
-import Hagi.Dynamics.GrowthBridge
+import Hagi.Research.GrowthBridge
 import Batteries.Tactic.Alias
 open Lean
 
