@@ -262,7 +262,6 @@ theorem int_eq_zero_of_abs_lt_half {k : ℤ} {x : ℝ} (h : |x - k| < 1 / 2) : |
     exact Int.abs_lt_one_iff.1 (by exact_mod_cast hk)
   · rintro rfl
     simpa using h
-namespace Hagi.Model.DyckProductDecomposition
 /-- **Устойчивость к ошибке чтения (покоординатно).** Если чтение `(d̂, m̂)` пары
 `(depth w, minPrefix w)` ошибается меньше чем на `1/2` в каждой координате, то правило
 «принять ⟺ `|d̂| < 1/2 ∧ |m̂| < 1/2`» совпадает с истинным `isDyck w`. -/
@@ -278,4 +277,3 @@ theorem readout_robust (w : List Tok) (d m : ℝ) (hd : |d - depth w| < 1 / 2)
     exact ⟨by rw [h.2], rfl⟩
   · rintro ⟨h1, h2⟩; exact ⟨h2, le_antisymm hmn h1⟩
 
-end Hagi.Model.DyckProductDecomposition
