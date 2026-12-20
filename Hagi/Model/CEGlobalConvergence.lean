@@ -1690,6 +1690,37 @@ theorem sgd_optimal_step (D σ T γ : ℝ) (hD : 0 ≤ D) (hσ : 0 < σ) (hT : 0
       Real.sqrt_nonneg T]
 
 
+/-- **Шумовой пол SGD**: при шаге `γ = 1/L` усреднённый SGD с `‖gt‖² ≤ σ²` достигает
+`f(x̄_T) − f* ≤ ε` за `T ≥ L·D²/(2·(ε − σ²/(2L)))` шагов, если `σ²/(2L) < ε`; иначе
+(при `σ²/(2L) ≥ ε`) цель недостижима этой оценкой — пол `σ²/(2L)`. -/
+theorem sgd_noise_floor {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar L σ D ε : ℝ) (θstar : E) (x gt : ℕ → E) (T : ℕ)
+    (hL : 0 < L) (hσ : 0 ≤ σ) (hD : 0 < D) (hε : 0 < ε)
+    (hgap : σ ^ 2 / (2 * L) < ε)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - (1 / L) • gt t)
+    (hunb : ∀ t, gt t = grad (x t))
+    (hσb : ∀ t, ‖gt t‖ ^ 2 ≤ σ ^ 2) (hDb : ‖x 0 - θstar‖ ^ 2 ≤ D ^ 2)
+    (hT : 0 < T)
+    (hsteps : L * D ^ 2 / (2 * (ε - σ ^ 2 / (2 * L))) ≤ (T : ℝ)) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t) - fstar ≤ ε := by
+  have hγ : 0 < 1 / L := by positivity
+  have h := sgd_rate_averaged_bounded f grad fstar (1 / L) σ D θstar x gt hγ hσ hD.le
+    h_convex h_attains hstep hunb hσb hDb T hT
+  have hT0 : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hsplit : D ^ 2 / (2 * (1 / L) * (T : ℝ)) + (1 / L) * σ ^ 2 / 2
+      = L * D ^ 2 / (2 * (T : ℝ)) + σ ^ 2 / (2 * L) := by field_simp
+  rw [hsplit] at h
+  have hpos : 0 < ε - σ ^ 2 / (2 * L) := by linarith [hgap]
+  have hden : 0 < 2 * (ε - σ ^ 2 / (2 * L)) := by positivity
+  rw [div_le_iff₀ hden] at hsteps
+  have hmain : L * D ^ 2 / (2 * (T : ℝ)) ≤ ε - σ ^ 2 / (2 * L) := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * (T : ℝ))]
+    nlinarith [hsteps, sq_nonneg (L * D ^ 2 - 2), mul_pos hL (sq_pos_of_pos hD)]
+  linarith [h, hmain]
+
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
