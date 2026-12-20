@@ -1121,81 +1121,6 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     linarith [hstep, h2, hδ]
 
 /-- Нелинейный телескоп (форма без деления): из рекурсии
-/-- Разложение нормы после градиентного шага `x⁺ = x − (1/L)•g`. -/
-theorem step_norm_sq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (a g : E) (L : ℝ)
-    (hL : 0 < L) :
-    ‖a - (1/L : ℝ) • g‖^2 = ‖a‖^2 - (2/L) * ⟪g, a⟫_ℝ + ‖g‖^2 / L^2 := by
-  have h2 : (1 / L * ‖g‖) ^ 2 = ‖g‖ ^ 2 / L ^ 2 := by field_simp
-  rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, Real.norm_eq_abs,
-    abs_of_pos (by positivity), h2]
-  ring
-/-- **Сильная форма кокоэрцитивного шага (Ryu)**: для выпуклой `L`-гладкой `f`
-`f y ≥ f x + ⟪g x, y − x⟫ + (1/(2L))·‖g y − g x‖²`. -/
-theorem smooth_convex_tangent_gap {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
-    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
-    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
-    f x + ⟪grad x, y - x⟫_ℝ + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 ≤ f y := by
-  set e := grad y - grad x with he
-  set w := y - (1 / L : ℝ) • e with hw
-  have hw1 : w - y = (-(1 / L : ℝ)) • e := by simp [hw]
-  have hw2 : w - x = (y - x) - (1 / L : ℝ) • e := by simp [hw]; abel
-  have h1 := h_smooth y w
-  have h2 := h_convex x w
-  rw [hw1] at h1
-  rw [hw2] at h2
-  have hinn1 : ⟪grad y, (-(1 / L : ℝ)) • e⟫_ℝ = -(1 / L) * ⟪grad y, e⟫_ℝ := by
-    rw [real_inner_smul_right]
-  have hinn2 : ⟪grad x, (y - x) - (1 / L : ℝ) • e⟫_ℝ
-      = ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by
-    rw [inner_sub_right, real_inner_smul_right]
-  have hnorm : ‖-(1 / L : ℝ) • e‖ ^ 2 = (1 / L) ^ 2 * ‖e‖ ^ 2 := by
-    rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity), mul_pow]
-  rw [hinn1, hnorm] at h1
-  rw [hinn2] at h2
-  have key : f x + ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ
-      ≤ f y - (1 / L) * ⟪grad y, e⟫_ℝ + L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) := by
-    linarith [h1, h2]
-  have hee : ⟪grad y - grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
-    rw [he]; exact real_inner_self_eq_norm_sq _
-  have hee' : ⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
-    rw [← inner_sub_left, hee]
-  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) = (1 / (2 * L)) * ‖e‖ ^ 2 := by field_simp
-  rw [hcoef] at key
-  have hsplit : (1 / L) * ‖e‖ ^ 2 = (1 / (2 * L)) * ‖e‖ ^ 2 + (1 / (2 * L)) * ‖e‖ ^ 2 := by
-    field_simp
-    ring
-  have hd : (1 / L) * (⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ)
-      = (1 / L) * ⟪grad y, e⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by ring
-  rw [hee'] at hd
-  linarith [key, hd, hsplit]
-
-/-- **Кокоэрцитивность (Байон–Хаддад)**: `⟪g y − g x, y − x⟫ ≥ (1/L)·‖g y − g x‖²` —
-сумма сильной формы для `(x, y)` и `(y, x)`. -/
-theorem grad_cocoercive {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
-    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
-    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
-    (1 / L) * ‖grad y - grad x‖ ^ 2 ≤ ⟪grad y - grad x, y - x⟫_ℝ := by
-  have h1 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex x y
-  have h2 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex y x
-  have hn : ‖grad x - grad y‖ ^ 2 = ‖grad y - grad x‖ ^ 2 := by
-    rw [norm_sub_rev]
-  have hn2 : (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2
-      = (1 / L) * ‖grad y - grad x‖ ^ 2 := by field_simp; ring
-  -- атомы: a = ⟨g x, y − x⟩, b = ⟨g y, x − y⟩, c = ⟨g y − g x, y − x⟩;  c = − (a + b)
-  have hc : ⟪grad y - grad x, y - x⟫_ℝ = -(⟪grad x, y - x⟫_ℝ + ⟪grad y, x - y⟫_ℝ) := by
-    rw [inner_sub_left]
-    have h1 : ⟪grad x, y - x⟫_ℝ = -⟪grad x, x - y⟫_ℝ := by
-      rw [show y - x = -(x - y) by abel, inner_neg_right]
-    have h2 : ⟪grad y, y - x⟫_ℝ = -⟪grad y, x - y⟫_ℝ := by
-      rw [show y - x = -(x - y) by abel, inner_neg_right]
-    rw [h1, h2]; ring
-  rw [hn] at h2
-  rw [hc]
-  linarith
-
-
 `a (n+1) ≤ a n − c·(a n)²` с `a ≥ 0` и `c > 0` заключаем
 `c·(m+2)·a (m+1) ≤ 1`, т.е. `a (m+1) ≤ 1/(c·(m+2))`.  База через AM-GM
 (`x − c·x² ≤ 1/(4c)`); шаг через монотонность `x ↦ x·(1−c·x)` на
@@ -1353,6 +1278,114 @@ theorem ce_rate_no_pl (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     rw [hrw] at hfinal
     rw [show ((m + 1 : ℕ) : ℝ) + 1 = (m:ℝ) + 1 + 1 from by norm_num]
     exact hfinal
+
+/-- Разложение нормы после градиентного шага `x⁺ = x − (1/L)•g`. -/
+theorem step_norm_sq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (a g : E) (L : ℝ)
+    (hL : 0 < L) :
+    ‖a - (1/L : ℝ) • g‖^2 = ‖a‖^2 - (2/L) * ⟪g, a⟫_ℝ + ‖g‖^2 / L^2 := by
+  have h2 : (1 / L * ‖g‖) ^ 2 = ‖g‖ ^ 2 / L ^ 2 := by field_simp
+  rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (by positivity), h2]
+  ring
+
+/-- **Сильная форма кокоэрцитивного шага (Ryu)**: для выпуклой `L`-гладкой `f`
+`f y ≥ f x + ⟪g x, y − x⟫ + (1/(2L))·‖g y − g x‖²`. -/
+theorem smooth_convex_tangent_gap {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
+    f x + ⟪grad x, y - x⟫_ℝ + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 ≤ f y := by
+  set e := grad y - grad x with he
+  set w := y - (1 / L : ℝ) • e with hw
+  have hw1 : w - y = (-(1 / L : ℝ)) • e := by simp [hw]
+  have hw2 : w - x = (y - x) - (1 / L : ℝ) • e := by simp [hw]; abel
+  have h1 := h_smooth y w
+  have h2 := h_convex x w
+  rw [hw1] at h1
+  rw [hw2] at h2
+  have hinn1 : ⟪grad y, (-(1 / L : ℝ)) • e⟫_ℝ = -(1 / L) * ⟪grad y, e⟫_ℝ := by
+    rw [real_inner_smul_right]
+  have hinn2 : ⟪grad x, (y - x) - (1 / L : ℝ) • e⟫_ℝ
+      = ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by
+    rw [inner_sub_right, real_inner_smul_right]
+  have hnorm : ‖-(1 / L : ℝ) • e‖ ^ 2 = (1 / L) ^ 2 * ‖e‖ ^ 2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity), mul_pow]
+  rw [hinn1, hnorm] at h1
+  rw [hinn2] at h2
+  have key : f x + ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ
+      ≤ f y - (1 / L) * ⟪grad y, e⟫_ℝ + L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) := by
+    linarith [h1, h2]
+  have hee : ⟪grad y - grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
+    rw [he]; exact real_inner_self_eq_norm_sq _
+  have hee' : ⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
+    rw [← inner_sub_left, hee]
+  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) = (1 / (2 * L)) * ‖e‖ ^ 2 := by field_simp
+  rw [hcoef] at key
+  have hsplit : (1 / L) * ‖e‖ ^ 2 = (1 / (2 * L)) * ‖e‖ ^ 2 + (1 / (2 * L)) * ‖e‖ ^ 2 := by
+    field_simp
+    ring
+  have hd : (1 / L) * (⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ)
+      = (1 / L) * ⟪grad y, e⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by ring
+  rw [hee'] at hd
+  linarith [key, hd, hsplit]
+
+/-- **Кокоэрцитивность (Байон–Хаддад)**: `⟪g y − g x, y − x⟫ ≥ (1/L)·‖g y − g x‖²` —
+сумма сильной формы для `(x, y)` и `(y, x)`. -/
+theorem grad_cocoercive {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
+    (1 / L) * ‖grad y - grad x‖ ^ 2 ≤ ⟪grad y - grad x, y - x⟫_ℝ := by
+  have h1 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex x y
+  have h2 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex y x
+  have hn : ‖grad x - grad y‖ ^ 2 = ‖grad y - grad x‖ ^ 2 := by
+    rw [norm_sub_rev]
+  have hn2 : (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2
+      = (1 / L) * ‖grad y - grad x‖ ^ 2 := by field_simp; ring
+  -- атомы: a = ⟨g x, y − x⟩, b = ⟨g y, x − y⟩, c = ⟨g y − g x, y − x⟩;  c = − (a + b)
+  have hc : ⟪grad y - grad x, y - x⟫_ℝ = -(⟪grad x, y - x⟫_ℝ + ⟪grad y, x - y⟫_ℝ) := by
+    rw [inner_sub_left]
+    have h1 : ⟪grad x, y - x⟫_ℝ = -⟪grad x, x - y⟫_ℝ := by
+      rw [show y - x = -(x - y) by abel, inner_neg_right]
+    have h2 : ⟪grad y, y - x⟫_ℝ = -⟪grad y, x - y⟫_ℝ := by
+      rw [show y - x = -(x - y) by abel, inner_neg_right]
+    rw [h1, h2]; ring
+  rw [hn] at h2
+  rw [hc]
+  linarith
+
+/-- **Убывание расстояния до минимизатора**: один шаг `1/L` даёт
+`‖x⁺ − x*‖² ≤ ‖x − x*‖² − (2/L)·(f x⁺ − f*)` — ядро телескопа для средней итераты. -/
+theorem gd_dist_drop {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L fstar : ℝ) (θstar θ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) :
+    ‖(θ - (1 / L : ℝ) • grad θ) - θstar‖ ^ 2
+      ≤ ‖θ - θstar‖ ^ 2 - (2 / L) * (f (θ - (1 / L : ℝ) • grad θ) - fstar) := by
+  have hstep := plStep_descent f grad L θ hL h_smooth
+  rw [plStep] at hstep
+  have hcvx := h_convex θ θstar
+  have hinner : ⟪grad θ, θstar - θ⟫_ℝ = -⟪grad θ, θ - θstar⟫_ℝ := by
+    rw [show θstar - θ = -(θ - θstar) from (neg_sub θ θstar).symm, inner_neg_right]
+  rw [hinner] at hcvx
+  have hgap : f θ - fstar ≤ ⟪grad θ, θ - θstar⟫_ℝ := by
+    have h2 := sub_le_sub_right hcvx (f θ)
+    linarith [h2, h_attains]
+  have hexp := Hagi.Model.CEGlobalConvergence.step_norm_sq (θ - θstar) (grad θ) L hL
+  have hsub : (θ - θstar) - (1 / L : ℝ) • grad θ
+      = (θ - (1 / L : ℝ) • grad θ) - θstar := by abel
+  rw [hsub] at hexp
+  have hpos : (0 : ℝ) ≤ 2 / L := by positivity
+  have h1 : (2 / L) * (f θ - fstar) ≤ (2 / L) * ⟪grad θ, θ - θstar⟫_ℝ :=
+    mul_le_mul_of_nonneg_left hgap hpos
+  have h2 : ‖grad θ‖ ^ 2 / L ^ 2 = (2 / L) * (‖grad θ‖ ^ 2 / (2 * L)) := by field_simp
+  have h3 : (2 / L) * (‖grad θ‖ ^ 2 / (2 * L)) ≤ (2 / L) * (f θ - f (θ - (1 / L : ℝ) • grad θ)) :=
+    mul_le_mul_of_nonneg_left (show ‖grad θ‖ ^ 2 / (2 * L) ≤ f θ - f (θ - (1 / L : ℝ) • grad θ) by linarith [hstep]) hpos
+  have h4 : (2 / L) * (f θ - f (θ - (1 / L : ℝ) • grad θ))
+      = (2 / L) * (f θ - fstar) - (2 / L) * (f (θ - (1 / L : ℝ) • grad θ) - fstar) := by ring
+  rw [hexp, h2]
+  linarith
 
 end NoPL
 
