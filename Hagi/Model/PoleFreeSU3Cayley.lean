@@ -126,5 +126,15 @@ theorem isUnit_cayley_plus_one (K : Matrix n n 𝕜) (hK : IsUnit (1 + K)) (h2 :
   have h := hunit1.mul hinv
   rw [← hscalar] at h
   exact h
+/-- **Единственная инволюция без собственного значения `−1` — тождество**: если `U² = 1` и
+`U + 1` обратимо, то `U = 1`. Поэтому одиночный Кэли не может дать элемент порядка 2. -/
+theorem eq_one_of_sq_one_of_isUnit_add_one (U : Matrix n n 𝕜) (hsq : U * U = 1)
+    (h : IsUnit (U + 1)) : U = 1 := by
+  have hfactor : (U + 1) * (U - 1) = 0 := by
+    rw [add_mul, one_mul, mul_sub, hsq]
+    noncomm_ring
+  have h0 : U - 1 = 0 := h.mul_left_cancel (by rw [hfactor, mul_zero])
+  exact sub_eq_zero.1 h0
+
 end Hagi.Model.PoleFreeSU3Cayley
 
