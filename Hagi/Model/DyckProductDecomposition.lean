@@ -11,6 +11,9 @@ HAGI v15: `SU(2)`-состояние (16 байт) решает слово-пр�
 нужно два независимых счётчика (то же рассуждение на каждую пару).
 Граница состояния: один счётчик до глубины `n` — `≥ n+1` значений (`states_lower_bound`),
 два независимых — `≥ (n+1)²` (`states_lower_bound_two`).
+**Достаточность (сканер)**: один проход с состоянием из двух чисел `(глубина, минимум)`
+точно вычисляет `(depth, minPrefix)` (`scanStep`, `scan_eq`) — отдельный счётчик `min_prefix`
+не нужен, достаточно читать минимум из той же динамики.
 -/
 
 namespace Hagi.Model.DyckProductDecomposition
@@ -178,5 +181,34 @@ theorem minPrefix_cons (t : Tok) (w : List Tok) :
       simp only [Option.map_some, Option.getD_some, Option.elim]
       simp only [min_def]
       repeat' split <;> omega
+
+/-- Минимум глубины не положителен (пустой префикс имеет глубину `0`). -/
+theorem minPrefix_nonpos (w : List Tok) : minPrefix w ≤ 0 := by
+  unfold minPrefix
+  rw [List.foldl_min]
+  exact min_le_left _ _
+
+/-- Сканирующее состояние из двух чисел: `(глубина, минимум глубины)`. -/
+def scanStep (s : ℤ × ℤ) (t : Tok) : ℤ × ℤ :=
+  let d := s.1 + step t
+  (d, min s.2 d)
+/-- **Линейный проход с состоянием из двух чисел точно вычисляет `(глубина, минимум)`**:
+`foldl scanStep (d₀,m₀) w = (d₀ + depth w, min m₀ (d₀ + minPrefix w))` при `m₀ ≤ d₀`. -/
+theorem scan_eq (w : List Tok) (d0 m0 : ℤ) (hm : m0 ≤ d0) :
+    List.foldl scanStep (d0, m0) w = (d0 + depth w, min m0 (d0 + minPrefix w)) := by
+  induction w generalizing d0 m0 with
+  | nil => simp [minPrefix, depth, hm]
+  | cons t w ih =>
+      have hmn := minPrefix_nonpos w
+      rw [List.foldl_cons]
+      have hstep : scanStep (d0, m0) t = (d0 + step t, min m0 (d0 + step t)) := rfl
+      rw [hstep, ih (d0 + step t) (min m0 (d0 + step t)) (by simp), minPrefix_cons]
+      have hd : depth (t :: w) = step t + depth w := by
+        unfold depth; simp only [List.map_cons, List.sum_cons]
+      rw [hd]
+      apply Prod.ext
+      · ring
+      · simp only [min_def]
+        repeat' split <;> omega
 
 end Hagi.Model.DyckProductDecomposition
