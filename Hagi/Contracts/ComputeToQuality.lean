@@ -243,4 +243,36 @@ theorem averaged_time_to_quality {E : Type} [NormedAddCommGroup E] [InnerProduct
       (Nat.cast_nonneg N) hF hB hRc hRb).2 hcb
 
 
+open scoped InnerProductSpace in
+/-- **Шаги до точности `ε` для усреднённого SGD**: если `T ≥ (Dσ/ε)²`, то при
+`γ = D/(σ√T)` средняя итерата даёт `f(x̄_T) − f* ≤ ε`. -/
+theorem sgd_steps_to_quality {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar σ D ε : ℝ) (θstar : E) (x gt : ℕ → E) (T : ℕ)
+    (hσ : 0 < σ) (hD : 0 < D) (hε : 0 < ε)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - (D / (σ * Real.sqrt (T : ℝ))) • gt t)
+    (hunb : ∀ t, gt t = grad (x t))
+    (hσb : ∀ t, ‖gt t‖ ^ 2 ≤ σ ^ 2) (hDb : ‖x 0 - θstar‖ ^ 2 ≤ D ^ 2)
+    (hT : 0 < T) (hsteps : (D * σ / ε) ^ 2 ≤ (T : ℝ)) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t) - fstar ≤ ε := by
+  have hT0 : (T : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hT)
+  have hTr : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hs : 0 < Real.sqrt T := Real.sqrt_pos.mpr hTr
+  have hγ : 0 < D / (σ * Real.sqrt T) := div_pos hD (mul_pos hσ hs)
+  have h := Hagi.Model.CEGlobalConvergence.sgd_rate_averaged_bounded f grad fstar (D / (σ * Real.sqrt T)) σ D θstar x gt
+    hγ hσ.le hD.le h_convex h_attains hstep hunb hσb hDb T hT
+  have hopt := Hagi.Model.CEGlobalConvergence.sgd_optimal_step D σ (T : ℝ) (D / (σ * Real.sqrt T)) hD.le hσ
+    (Nat.cast_pos.mpr hT) rfl
+  have hε0 : 0 < ε * Real.sqrt T := mul_pos hε hs
+  have hsqT : (Real.sqrt T) ^ 2 = (T : ℝ) := Real.sq_sqrt (Nat.cast_nonneg T)
+  rw [← hsqT] at hsteps
+  rw [sq_le_sq₀ (div_nonneg (mul_nonneg hD.le hσ.le) hε.le) (by positivity)] at hsteps
+  rw [div_le_iff₀ hε] at hsteps
+  have hDσ : D * σ / Real.sqrt (T : ℝ) ≤ ε := by
+    rw [div_le_iff₀ hs]
+    nlinarith [hsteps]
+  linarith [h, hopt, hDσ]
+
+
 end Hagi.Contracts.ComputeToQuality
