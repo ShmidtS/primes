@@ -1283,6 +1283,25 @@ theorem eprocess_mixture_step_wsr {V K : Type} [Fintype V] [Fintype K]
           (eprocess_step_wsr p d (lam k) (hlam k) (hlam1 k) hp hsum hd hmean) (hw k)
     _ = 1 := by simp [hwsum]
 
+/-- **Anytime-гейт смеси WSR-экспертов**: масса `{v | Σ_k w_k·m_k(v) ≥ 1/δ}` ≤ δ. -/
+theorem eprocess_ville_mixture_wsr {V K : Type} [Fintype V] [Fintype K]
+    (p d : V → ℝ) (lam w : K → ℝ) (delta : ℝ)
+    (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1) (hmean : ∑ v, p v * d v = 0)
+    (hd : ∀ v, -1 ≤ d v)
+    (hlam : ∀ k, 0 < lam k) (hlam1 : ∀ k, lam k < 1)
+    (hw : ∀ k, 0 ≤ w k) (hwsum : ∑ k, w k = 1) (hdelta : 0 < delta) :
+    ∑ v ∈ Finset.univ.filter (fun v => 1 / delta ≤ ∑ k, w k * Real.exp (lam k * d v
+        - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2)), p v ≤ delta := by
+  have hM0 : ∀ v : V, 0 ≤ ∑ k, w k * Real.exp (lam k * d v
+      - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2) := fun v =>
+    Finset.sum_nonneg fun k _ => mul_nonneg (hw k) (Real.exp_pos _).le
+  have hv := eprocess_ville p (fun v => ∑ k, w k * Real.exp (lam k * d v
+      - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2)) (1 / delta)
+    hp hM0
+    (eprocess_mixture_step_wsr p d lam w hp hsum hmean hd hlam hlam1 hw hwsum)
+    (div_pos one_pos hdelta)
+  simpa using hv
+
 end Hagi.Ensemble
 
 namespace Hagi
