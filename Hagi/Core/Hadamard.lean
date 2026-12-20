@@ -477,5 +477,34 @@ theorem fwht_eq_mulVec (k : ℕ) (x : (Fin k → ZMod 2) → ℤ) :
     simp only [chi2_zero]
     ring
 
+/-- Строка `i` вещественной матрицы `A` с `A * Aᵀ = 1` имеет единичную
+евклидову норму: диагональный элемент `A * Aᵀ` — это скалярный квадрат строки. -/
+theorem row_norm_sq_eq_one {m : Type} [Fintype m] [DecidableEq m]
+    (A : Matrix m m ℝ) (hA : A * Aᵀ = 1) (i : m) :
+    ∑ j, A i j * A i j = 1 := by
+  have h : (A * Aᵀ) i i = (1 : Matrix m m ℝ) i i := by rw [hA]
+  simpa only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply, ite_true] using h
+
+/-- **Каждая координата ортогонального образа не превосходит нормы вектора.**
+Для вещественной ортогональной матрицы `A` (`A * Aᵀ = 1`) и любого `x`:
+`|(A *ᵥ x) i| ≤ ‖x‖₂` — неравенство Коши–Буняковского для строки единичной
+нормы. Безусловная некогерентность с `μ = 1` (без множителя `1/√d`:
+матрица Адамара не подавляет ∞-норму универсально, см.
+`hadamard_not_universally_incoherent`). -/
+theorem abs_mulVec_le_norm {m : Type} [Fintype m] [DecidableEq m]
+    (A : Matrix m m ℝ) (hA : A * Aᵀ = 1) (x : m → ℝ) (i : m) :
+    |(A *ᵥ x) i| ≤ Real.sqrt (∑ j, x j * x j) := by
+  have hrow : ∑ j, A i j * A i j = 1 := row_norm_sq_eq_one A hA i
+  have hcs : (∑ j, A i j * x j) * (∑ j, A i j * x j) ≤ ∑ j, x j * x j := by
+    have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset m) (A i) x
+    simpa only [sq, hrow, one_mul] using h
+  rw [Matrix.mulVec, dotProduct]
+  have e : Real.sqrt ((∑ j, A i j * x j) * (∑ j, A i j * x j)) = |∑ j, A i j * x j| := by
+    rw [← sq]
+    exact Real.sqrt_sq_eq_abs _
+  calc |∑ j, A i j * x j|
+      ≤ Real.sqrt ((∑ j, A i j * x j) * (∑ j, A i j * x j)) := le_of_eq e.symm
+    _ ≤ Real.sqrt (∑ j, x j * x j) := Real.sqrt_le_sqrt hcs
+
 end Hagi.Core
 

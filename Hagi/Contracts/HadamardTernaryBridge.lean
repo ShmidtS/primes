@@ -236,4 +236,30 @@ theorem hadamard_ce_blockPenalty_reduction {kk G : ℕ} {V : Type} [Fintype V]
       (dyadicLevel_pos k) hμ0 hμ hl2 hinc).1 (π i)
   exact blockPenalty_le_of_all_ternInRange e X w g k hall
 
+/-- **Безусловное исчезновение хвоста насыщения.** Для любой вещественной
+ортогональной матрицы `A` и шага `s > 0`: если `‖x‖₂ ≤ 3s/2`, то ВСЕ координаты
+образа `A *ᵥ x` лежат в тернарном диапазоне и хвост насыщения равен нулю.
+В отличие от `hadamard_satTail_zero_of_l2_bound`, посылка μ-некогерентности
+здесь не нужна: её роль играет неравенство Коши–Буняковского (`abs_mulVec_le_norm`).
+Цена — порог `3s/2` вместо `s·√d`: это тривиальная некогерентность `μ = 1`. -/
+theorem satTail_zero_of_norm_le {m : Type} [Fintype m] [DecidableEq m]
+    (A : Matrix m m ℝ) (hA : A * Aᵀ = 1) (s : ℝ) (_hs : 0 < s)
+    (x : m → ℝ) (hx : Real.sqrt (∑ j, x j * x j) ≤ 3 * s / 2) :
+    ∀ i, ternInRange s ((A *ᵥ x) i) := by
+  intro i
+  unfold ternInRange
+  exact (abs_mulVec_le_norm A hA x i).trans hx
+
+/-- Специализация для ортонормированного преобразования Адамара: хвост
+насыщения образа `H x` равен нулю, как только `‖x‖₂ ≤ 3s/2`. -/
+theorem hadamard_satTail_zero_of_norm_le {k : ℕ} (s : ℝ) (hs : 0 < s)
+    (x : (Fin k → ZMod 2) → ℝ) (hx : Real.sqrt (∑ j, x j * x j) ≤ 3 * s / 2) :
+    (∀ j, ternInRange s ((hadamardOrthonormal k *ᵥ x) j))
+      ∧ satTail s (hadamardImage x) = 0 := by
+  have hall := satTail_zero_of_norm_le (hadamardOrthonormal k) hadamardOrthonormal_mul_transpose s hs x hx
+  refine ⟨fun j => hall j, ?_⟩
+  exact satTail_eq_zero_of_forall_ternInRange s (hadamardImage x)
+    (fun i => hall
+      ((Fintype.equivFinOfCardEq (card_finPi_zmod k)).symm i))
+
 end Hagi.Contracts.HadamardTernaryBridge
