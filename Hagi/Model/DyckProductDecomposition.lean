@@ -88,4 +88,26 @@ theorem states_lower_bound_two (n : ℕ) {α : Type} [DecidableEq α] (S : List 
   rw [Nat.pow_succ, pow_one]
   convert key using 1
 
+/-- **Контрапозиция: если у `S` меньше `(n+1)²` значений, то две разные пары глубин
+`(k₁,k₂) ≠ (j₁,j₂)` с `k₁,k₂,j₁,j₂ ≤ n` склеиваются.** -/
+theorem two_counters_confused_of_card_lt (n : ℕ) {α : Type} [DecidableEq α] [Fintype α]
+    (S : List Tok × List Tok → α) (hcard : Fintype.card α < (n + 1) ^ 2) :
+    ∃ k1 k2 j1 j2 : ℕ, k1 ≤ n ∧ k2 ≤ n ∧ j1 ≤ n ∧ j2 ≤ n ∧ (k1, k2) ≠ (j1, j2) ∧
+      S (List.replicate k1 Tok.L, List.replicate k2 Tok.L)
+        = S (List.replicate j1 Tok.L, List.replicate j2 Tok.L) := by
+  classical
+  obtain ⟨p, hp, q, hq, hne, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
+    (t := (Finset.univ : Finset α))
+    (s := Finset.range (n+1) ×ˢ Finset.range (n+1))
+    (f := fun p : ℕ × ℕ => S (List.replicate p.1 Tok.L, List.replicate p.2 Tok.L))
+    (by rw [Finset.card_univ, Finset.card_product, Finset.card_range]; linarith)
+    (fun p _ => Finset.mem_univ _)
+  have hpa := Finset.mem_product.1 hp
+  have hqa := Finset.mem_product.1 hq
+  refine ⟨p.1, p.2, q.1, q.2, ?_, ?_, ?_, ?_, hne, heq⟩
+  · have := Finset.mem_range.1 hpa.1; omega
+  · have := Finset.mem_range.1 hpa.2; omega
+  · have := Finset.mem_range.1 hqa.1; omega
+  · have := Finset.mem_range.1 hqa.2; omega
+
 end Hagi.Model.DyckProductDecomposition
