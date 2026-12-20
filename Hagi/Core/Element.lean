@@ -20,9 +20,10 @@ import Mathlib.Tactic
 * `params_count` — арифметическое тождество, стоящее за бюджетом
     параметров `N + 1` листов с общей базой.
 
-Теория L2-аппроксимации (Эккарт–Янг) здесь не формализована;
-сертифицирована только точная представимость.
--/
+Теория L2-аппроксимации (Эккарт–Янг) формализована в слое External
+(`External/Flywheel/MatrixNormRelations.lean`: `eckart_young_frobenius`,
+`frobenius_error_truncatedSVD`); Core (слой 1) не может его импортировать
+(LayerLint), поэтому здесь сертифицирована только точная представимость. -/
 
 open scoped Matrix
 
