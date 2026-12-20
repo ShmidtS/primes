@@ -1,6 +1,8 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Hagi.Core.Hadamard
 import Hagi.Runtime.TernaryExact
 import Hagi.Model.CEGroupedScale
@@ -261,5 +263,20 @@ theorem hadamard_satTail_zero_of_norm_le {k : ℕ} (s : ℝ) (hs : 0 < s)
   exact satTail_eq_zero_of_forall_ternInRange s (hadamardImage x)
     (fun i => hall
       ((Fintype.equivFinOfCardEq (card_finPi_zmod k)).symm i))
+
+/-- **Второй момент ошибки равномерного квантователя — `s²/12`.** Ошибка
+округления до ближайшего узла сетки с шагом `s` равномерна на ячейке
+`[-s/2, s/2]`; её второй момент (на единицу длины ячейки) равен `s²/12`.
+Это точное среднее (не худший случай `s²/4` из `gridQ_error`): данные, для
+которых ошибка округления равномерна по ячейке, теряют ровно `s²/12` на
+координату независимо от распределения — вращение Адамара меняет лишь долю
+координат, попадающих в клиппинг, а не эту величину. -/
+theorem uniform_quant_second_moment (s : ℝ) (hs : 0 < s) :
+    (∫ t in (-s / 2)..(s / 2), t ^ 2) / s = s ^ 2 / 12 := by
+  rw [integral_pow]
+  have h2 : (2 : ℝ) + 1 ≠ 0 := by norm_num
+  have hs2 : s ^ 2 ≠ 0 := pow_ne_zero 2 hs.ne'
+  field_simp
+  ring_nf
 
 end Hagi.Contracts.HadamardTernaryBridge
