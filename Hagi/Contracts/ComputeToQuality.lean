@@ -3,6 +3,8 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Cert.StepGen
 import Hagi.Contracts.SparseInferenceCert
+import Hagi.Model.CEGlobalConvergence
+import Hagi.Budget.DesignOpt
 import Mathlib.Tactic
 
 
@@ -217,5 +219,28 @@ theorem anchor_total : totalComputeProduct 1 ((1 : ℝ) / 100) 1000 = 100000 := 
   unfold totalComputeProduct; norm_num
 
 end Anchor
+
+open scoped InnerProductSpace in
+/-- **Время-до-качества для усреднённого GD (мост Model × Budget)**: если до
+точности `ε` взято `N ≥ L·‖θ₀ − θ*‖²/(2ε)` шагов по `Fstep` FLOPs (compute-bound),
+то средняя итерата даёт `f(x̄_N) − f* ≤ ε`, а время по часам ≤ `Tl + N·Fstep/Rc`. -/
+theorem averaged_time_to_quality {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L fstar : ℝ) (θstar θ₀ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (ε : ℝ) (hε : 0 < ε)
+    (N : ℕ) (hN : 0 < N) (hsteps : L * ‖θ₀ - θstar‖ ^ 2 / (2 * ε) ≤ (N : ℝ))
+    (Fstep Bstep Rc Rb Tl : ℝ) (hF : 0 ≤ Fstep) (hB : 0 ≤ Bstep)
+    (hRc : 0 < Rc) (hRb : 0 < Rb) (hcb : Bstep / Rb ≤ Fstep / Rc) :
+    f ((1 / (N : ℝ)) • ∑ t ∈ Finset.range N,
+        (Hagi.Model.CEGlobalConvergence.plStep grad L)^[t + 1] θ₀) - fstar ≤ ε ∧
+      Hagi.Budget.wallClock ((N : ℝ) * Fstep) ((N : ℝ) * Bstep) Rc Rb Tl
+        ≤ Tl + (N : ℝ) * Fstep / Rc := by
+  refine ⟨?_, ?_⟩
+  · exact Hagi.Model.CEGlobalConvergence.ce_rate_averaged_steps f grad L fstar θstar θ₀ hL
+      h_smooth h_convex h_attains ε hε N hN hsteps
+  · exact (Hagi.Budget.wallClock_time_to_quality (N : ℝ) Fstep Bstep Rc Rb Tl
+      (Nat.cast_nonneg N) hF hB hRc hRb).2 hcb
+
 
 end Hagi.Contracts.ComputeToQuality
