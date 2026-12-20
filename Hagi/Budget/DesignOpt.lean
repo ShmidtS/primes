@@ -274,6 +274,23 @@ theorem quad_sum_concave (ι : Type) [Fintype ι] (a b x y : ι → ℝ) (hb : �
   linarith
 
 
+/-- **Оптимальный план FLOPs при бюджете времени (compute-bound)**: если суммарные
+FLOPs плана `x` ограничены roofline-бюджетом `Σx_j ≤ Rc·(T − Tl)` (что даёт
+`wallClock_ge_compute` при времени `≤ T`), а `c*` — план с выровненной теневой ценой
+(`c*_j b_j = a_j − λ`, `λ ≥ 0`, `b_j > 0`) суммой ровно `Rc·(T − Tl)`, то `c*` не хуже `x`. -/
+theorem quad_budget_time_opt (ι : Type) [Fintype ι] (a b x : ι → ℝ) (lam : ℝ)
+    (cs : ι → ℝ) (hlam : 0 ≤ lam) (hb : ∀ j, 0 < b j) (hcs : ∀ j, cs j * b j = a j - lam)
+    (Rc T Tl : ℝ) (hRc : 0 < Rc)
+    (hclock : (∑ j, x j) / Rc + Tl ≤ T)
+    (heq : ∑ j, cs j = Rc * (T - Tl)) :
+    ∑ j, (a j * x j - b j * x j ^ 2 / 2) ≤ ∑ j, (a j * cs j - b j * cs j ^ 2 / 2) := by
+  apply quad_budget_opt ι a b x lam cs hlam hb hcs
+  have hsum : (∑ j, x j) / Rc ≤ T - Tl := by linarith [hclock]
+  rw [div_le_iff₀ hRc] at hsum
+  rw [heq, mul_comm]
+  linarith
+
+
 end DesignOpt
 
 end Hagi.Budget
