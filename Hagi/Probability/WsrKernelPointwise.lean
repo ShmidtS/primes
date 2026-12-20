@@ -25,6 +25,9 @@ import Hagi.Probability.WsrKernel
 `[−1, 0]` (`h_sign_of_root`, `fPt_nonneg_left_of_root`).
 Существование корня ДОКАЗАНО: `h_root_exists` (IVT: `h(−1) < 0` по `psiE_root_condition` —
 `2(1−λ)·ψ_E(λ) < λ²` через FTC `psiE_integral`; `h(0) ≥ 0` по посылке `λ²/2 ≤ ψ_E`).
+Посылка снята: `psiE_lower` (`λ²/2 ≤ ψ_E`), `h_root_exists'` — безусловный корень.
+**ИТОГ: `fPt_nonneg_all`** — `f ≥ 0` на `[−1, ∞)` и **`exp_bound_all`** —
+`exp(λξ − ψ_E(λ)ξ²) ≤ 1 + λξ` для всех `ξ ≥ −1`, `0 < λ < 1`. Модуль ЗАМКНУТ.
 Численно (numpy) корень существует при всех `λ ∈ [10⁻⁴, 0.9999]`.
 -/
 
