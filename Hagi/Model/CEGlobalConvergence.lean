@@ -1063,6 +1063,72 @@ variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Одношаговый прогресс при выпуклости + гладкости (БЕЗ PL): один
 /-- Разложение нормы после градиентного шага `x⁺ = x − (1/L)•g`. -/
+/-- **Сильная форма кокоэрцитивного шага (Ryu)**: для выпуклой `L`-гладкой `f`
+`f y ≥ f x + ⟪g x, y − x⟫ + (1/(2L))·‖g y − g x‖²`. -/
+theorem smooth_convex_tangent_gap {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
+    f x + ⟪grad x, y - x⟫_ℝ + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 ≤ f y := by
+  set e := grad y - grad x with he
+  set w := y - (1 / L : ℝ) • e with hw
+  have hw1 : w - y = (-(1 / L : ℝ)) • e := by simp [hw]
+  have hw2 : w - x = (y - x) - (1 / L : ℝ) • e := by simp [hw]; abel
+  have h1 := h_smooth y w
+  have h2 := h_convex x w
+  rw [hw1] at h1
+  rw [hw2] at h2
+  have hinn1 : ⟪grad y, (-(1 / L : ℝ)) • e⟫_ℝ = -(1 / L) * ⟪grad y, e⟫_ℝ := by
+    rw [real_inner_smul_right]
+  have hinn2 : ⟪grad x, (y - x) - (1 / L : ℝ) • e⟫_ℝ
+      = ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by
+    rw [inner_sub_right, real_inner_smul_right]
+  have hnorm : ‖-(1 / L : ℝ) • e‖ ^ 2 = (1 / L) ^ 2 * ‖e‖ ^ 2 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity), mul_pow]
+  rw [hinn1, hnorm] at h1
+  rw [hinn2] at h2
+  have key : f x + ⟪grad x, y - x⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ
+      ≤ f y - (1 / L) * ⟪grad y, e⟫_ℝ + L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) := by
+    linarith [h1, h2]
+  have hee : ⟪grad y - grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
+    rw [he]; exact real_inner_self_eq_norm_sq _
+  have hee' : ⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ = ‖e‖ ^ 2 := by
+    rw [← inner_sub_left, hee]
+  have hcoef : L / 2 * ((1 / L) ^ 2 * ‖e‖ ^ 2) = (1 / (2 * L)) * ‖e‖ ^ 2 := by field_simp
+  rw [hcoef] at key
+  have hsplit : (1 / L) * ‖e‖ ^ 2 = (1 / (2 * L)) * ‖e‖ ^ 2 + (1 / (2 * L)) * ‖e‖ ^ 2 := by
+    field_simp
+    ring
+  have hd : (1 / L) * (⟪grad y, e⟫_ℝ - ⟪grad x, e⟫_ℝ)
+      = (1 / L) * ⟪grad y, e⟫_ℝ - (1 / L) * ⟪grad x, e⟫_ℝ := by ring
+  rw [hee'] at hd
+  linarith [key, hd, hsplit]
+/-- **Кокоэрцитивность (Байон–Хаддад)**: `⟪g y − g x, y − x⟫ ≥ (1/L)·‖g y − g x‖²` —
+сумма сильной формы для `(x, y)` и `(y, x)`. -/
+theorem grad_cocoercive {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L : ℝ) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) (x y : E) :
+    (1 / L) * ‖grad y - grad x‖ ^ 2 ≤ ⟪grad y - grad x, y - x⟫_ℝ := by
+  have h1 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex x y
+  have h2 := smooth_convex_tangent_gap f grad L hL h_smooth h_convex y x
+  have hn : ‖grad x - grad y‖ ^ 2 = ‖grad y - grad x‖ ^ 2 := by
+    rw [norm_sub_rev]
+  have hn2 : (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2 + (1 / (2 * L)) * ‖grad y - grad x‖ ^ 2
+      = (1 / L) * ‖grad y - grad x‖ ^ 2 := by field_simp; ring
+  -- атомы: a = ⟨g x, y − x⟩, b = ⟨g y, x − y⟩, c = ⟨g y − g x, y − x⟩;  c = − (a + b)
+  have hc : ⟪grad y - grad x, y - x⟫_ℝ = -(⟪grad x, y - x⟫_ℝ + ⟪grad y, x - y⟫_ℝ) := by
+    rw [inner_sub_left]
+    have h1 : ⟪grad x, y - x⟫_ℝ = -⟪grad x, x - y⟫_ℝ := by
+      rw [show y - x = -(x - y) by abel, inner_neg_right]
+    have h2 : ⟪grad y, y - x⟫_ℝ = -⟪grad y, x - y⟫_ℝ := by
+      rw [show y - x = -(x - y) by abel, inner_neg_right]
+    rw [h1, h2]; ring
+  rw [hn] at h2
+  rw [hc]
+  linarith
+
+
 theorem step_norm_sq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (a g : E) (L : ℝ)
     (hL : 0 < L) :
     ‖a - (1/L : ℝ) • g‖^2 = ‖a‖^2 - (2/L) * ⟪g, a⟫_ℝ + ‖g‖^2 / L^2 := by
