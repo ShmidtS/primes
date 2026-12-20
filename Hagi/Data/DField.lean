@@ -386,7 +386,8 @@ set_option linter.unusedDecidableInType false in
 маргиналов. Применённое по токенам вдоль документа, это показывает, что
 расходимость на уровне последовательности ограничивает снизу униграммную —
 закрывая разрыв D_L ≥ D_1 для моделей с независимыми позициями
-(зависимый случай не формализован). -/
+(зависимый двухшаговый случай доказан ниже: `KL_autoregressive_two_step`,
+`KL_autoregressive_ge_first`). -/
 theorem KL_product_ge_marginal {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 q2 : V → ℝ)
     (hp1 : ∀ v, 0 < p1 v) (hq1 : ∀ v, 0 < q1 v) (hp2 : ∀ v, 0 < p2 v) (hq2 : ∀ v, 0 < q2 v)
     (hsum1 : ∑ v, p1 v = 1) (hsum2 : ∑ v, p2 v = 1)
@@ -396,6 +397,65 @@ theorem KL_product_ge_marginal {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 
   rw [kl_product p1 q1 p2 q2 hp1 hq1 hp2 hq2 hsum1 hsum2]
   have h2 : 0 ≤ Hagi.Prelude.klDef p2 q2 := kl_nonneg p2 q2 hp2 hq2 hsum2 hsumq2
   linarith
+
+/-- **Цепное правило KL для зависимого двухшагового случая**: для авторегрессионной
+пары `P(a,b) = p₁(a)·c(b|a)`, `Q(a,b) = q₁(a)·d(b|a)` с полным носителем
+`KL(P‖Q) = KL(p₁‖q₁) + Σ_a p₁(a)·KL(c(·|a)‖d(·|a))`, в частности `KL(P‖Q) ≥ KL(p₁‖q₁)`
+— зависимый аналог `KL_product_ge_marginal`. -/
+theorem KL_autoregressive_two_step {V : Type} [Fintype V] [DecidableEq V]
+    (p1 q1 : V → ℝ) (c d : V → V → ℝ)
+    (hp1 : ∀ a, 0 < p1 a) (hq1 : ∀ a, 0 < q1 a)
+    (hc : ∀ a b, 0 < c a b) (hd : ∀ a b, 0 < d a b)
+    (hsum1 : ∑ a, p1 a = 1) (hsumq1 : ∑ a, q1 a = 1)
+    (hcsum : ∀ a, ∑ b, c a b = 1) (hdsum : ∀ a, ∑ b, d a b = 1) :
+    Hagi.Prelude.klDef (fun ab : V × V => p1 ab.1 * c ab.1 ab.2)
+        (fun ab : V × V => q1 ab.1 * d ab.1 ab.2)
+      = Hagi.Prelude.klDef p1 q1 + ∑ a, p1 a * Hagi.Prelude.klDef (c a) (d a) := by
+  classical
+  unfold Hagi.Prelude.klDef
+  rw [Fintype.sum_prod_type]
+  have hlog : ∀ a b : V, Real.log (p1 a * c a b / (q1 a * d a b))
+      = Real.log (p1 a / q1 a) + Real.log (c a b / d a b) := by
+    intro a b
+    rw [Real.log_div (mul_pos (hp1 a) (hc a b)).ne' (mul_pos (hq1 a) (hd a b)).ne',
+      Real.log_mul (hp1 a).ne' (hc a b).ne', Real.log_mul (hq1 a).ne' (hd a b).ne',
+      Real.log_div (hp1 a).ne' (hq1 a).ne', Real.log_div (hc a b).ne' (hd a b).ne']
+    ring
+  have hsplit : ∀ a : V, ∑ b, (p1 a * c a b) * Real.log (p1 a * c a b / (q1 a * d a b))
+      = p1 a * Real.log (p1 a / q1 a) + p1 a * ∑ b, c a b * Real.log (c a b / d a b) := by
+    intro a
+    rw [Finset.sum_congr rfl (fun b _ => by
+      show p1 a * c a b * Real.log (p1 a * c a b / (q1 a * d a b)) =
+        p1 a * c a b * (Real.log (p1 a / q1 a) + Real.log (c a b / d a b))
+      rw [hlog a b])]
+    simp only [mul_add]
+    rw [Finset.sum_add_distrib]
+    have h1 : ∑ x, p1 a * c a x * Real.log (p1 a / q1 a) = p1 a * Real.log (p1 a / q1 a) := by
+      rw [← Finset.sum_mul, ← Finset.mul_sum, hcsum a, mul_one]
+    have h2 : ∑ x, p1 a * c a x * Real.log (c a x / d a x)
+        = p1 a * ∑ x, c a x * Real.log (c a x / d a x) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro x _
+      ring
+    rw [h1, h2]
+  rw [Finset.sum_congr rfl (fun a _ => hsplit a), Finset.sum_add_distrib]
+
+/-- Следствие: расходимость зависимой пары доминирует над расходимостью первого
+шага (каждое слагаемое `Σ p₁(a)·KL(c(·|a)‖d(·|a))` неотрицательно). -/
+theorem KL_autoregressive_ge_first {V : Type} [Fintype V] [DecidableEq V]
+    (p1 q1 : V → ℝ) (c d : V → V → ℝ)
+    (hp1 : ∀ a, 0 < p1 a) (hq1 : ∀ a, 0 < q1 a)
+    (hc : ∀ a b, 0 < c a b) (hd : ∀ a b, 0 < d a b)
+    (hsum1 : ∑ a, p1 a = 1) (hsumq1 : ∑ a, q1 a = 1)
+    (hcsum : ∀ a, ∑ b, c a b = 1) (hdsum : ∀ a, ∑ b, d a b = 1) :
+    Hagi.Prelude.klDef p1 q1 ≤ Hagi.Prelude.klDef (fun ab : V × V => p1 ab.1 * c ab.1 ab.2)
+        (fun ab : V × V => q1 ab.1 * d ab.1 ab.2) := by
+  rw [KL_autoregressive_two_step p1 q1 c d hp1 hq1 hc hd hsum1 hsumq1 hcsum hdsum]
+  have : ∀ a, 0 ≤ p1 a * Hagi.Prelude.klDef (c a) (d a) := fun a =>
+    mul_nonneg (hp1 a).le (kl_nonneg (c a) (d a) (hc a) (hd a) (hcsum a) (hdsum a))
+  linarith [Finset.sum_nonneg (s := Finset.univ) (fun a _ => this a)]
+
 
 end Product
 
