@@ -9,6 +9,9 @@ import LayerLint as L  # noqa: E402
 
 
 def main() -> int:
+    if not any("unknown top-level folder" in v for v in
+                   L.check_source("Nope/A.lean", "import Hagi.Core.Y")):
+        bad.append("LayerLint silently skips an unknown top-level folder")
     bad = []
     # quarantine isolation: a live module importing a quarantined one must fail
     for tgt in ("Hagi.Benchmarks.X", "Hagi.Research.X", "Hagi.Research.Legacy.X"):

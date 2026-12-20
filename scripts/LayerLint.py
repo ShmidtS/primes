@@ -15,22 +15,12 @@ ROOT = Path(__file__).resolve().parent.parent / "Hagi"
 # layer assignment of Hagi/<Folder> (higher = later = may
 # import lower).
 LAYERS = {
-    # HagiCert/HagiModel/HagiLoop/HagiRecipes have no directory in the
-    # tree; their entries are inert until one is created.
     # Math is the canonical math carrier at layer 0 (Hagi/Math dir;
     # namespaces stay file-declared).
     "Math": 0,
-    "HagiCert": 1,
-    "HagiModel": 2,
-    "HagiLoop": 3,
-    "HagiRecipes": 4,
-    "Prelude": -1,
     "Cert": 2,        # canonical certification kernel
     "Information": 1,   # information-theoretic capacity layer
-    "Foundations": 0,
     "Core": 1,           # component algebra (Spec-to-be)
-    "Depth": 1,
-    "Percolation": 1,
     "Architecture": 2,
     "Data": 2,
     "Energy": 2,
@@ -49,12 +39,8 @@ LAYERS = {
     "Budget": 4,
     "Dynamics": 5,
     "Pretraining": 5,
-    "Discovery": 5,
     "Autonomy": 5,
-    "Omni": 5,
     "Unified": 6,
-    "Examples": 7,
-    # training layer — macro-loop certificates above
     # Contracts (7: EProcMonitor reuse) and Unified (6: Ville engine).
     "Training": 8,
     # semantics layer — independent ModelSpec/ObjectiveSpec
@@ -64,6 +50,13 @@ LAYERS = {
     # chain reusing pieces from Model(4)/Unified(6); nothing imports it
     # from below, so it caps the import DAG like Contracts/Challenge.
     "Theory": 7,
+    # StatMech and Learning sit above Model (4) and below Unified (6); System
+    # imports Learning.TrainingTransition, so Learning must stay <= System-correct in the
+    # import DAG — the two upward edges of Learning are pinned in LAYER_EXCEPTIONS.
+    "Learning": 4,
+    "StatMech": 5,
+    # causal-inference leaf: imports Core/External(2)/Probability(2), nothing imports it.
+    "Causality": 3,
 }
 
 # known violations, to be removed one by one:
@@ -72,12 +65,25 @@ LAYER_EXCEPTIONS = {
     # External/MemT/GDN2 -> Optimization.InexactContraction
     # (внешний остров MemT; кандидат на вынос из дерева после миграции)
     ("External/MemT/GDN2.lean", "Optimization/InexactContraction.lean"),
+    # Learning -> higher layers (found when Learning was added to the map):
+    # Learning/AdapterBank -> Training/NewNeuronInit (8),
+    # Learning/ContinualForgetting -> Contracts/AuditLedger (7). Candidates to move down.
+    ("Learning/AdapterBank.lean", "Training/NewNeuronInit.lean"),
+    ("Learning/ContinualForgetting.lean", "Contracts/AuditLedger.lean"),
+    # System(3) -> Learning(4). TrainingTransition imports Learning/ToyTrajectory, so
+    # moving it down into System needs ToyTrajectory moved too — pinned until then.
+    ("System/GrowthComputed.lean", "Learning/TrainingTransition.lean"),
+    ("System/GrowthState.lean", "Learning/TrainingTransition.lean"),
+    ("System/GrowthStateRecompute.lean", "Learning/TrainingTransition.lean"),
+    ("System/GrowthStateViews.lean", "Learning/TrainingTransition.lean"),
     
     
     
     
     
 }
+
+QUARANTINE = ("Benchmarks", "Research", "Legacy")
 
 IMPORT_RE = re.compile(rf"^import\s+Hagi\.({MODULE_SUFFIX})\s*$", re.M)
 
@@ -87,16 +93,23 @@ def rel(p: Path) -> str:
 def check_source(src: str, text: str) -> list:
     """Layer violations for one Hagi file (path relative to Hagi/)."""
     folder = src.split("/")[0]
+    if "/" not in src and src[:-5] in QUARANTINE:
+        return []  # umbrella file of a quarantine folder (Research.lean)
+    if folder in QUARANTINE:
+        # quarantine is not a layer: isolated by the quarantine-import rule below
+        return []
     my = LAYERS.get(folder)
     if my is None:
-        return []
+        # unknown top-level folder: refuse to guess a layer (silent skip hid
+        # Learning/StatMech/Causality for the whole project history)
+        return [f"{src} (unknown top-level folder '{folder}': add it to LAYERS)"]
     violations = []
     for m in IMPORT_RE.finditer(text):
         segs = m.group(1).split(".")
         tgt = "/".join(segs) + ".lean"
         tfolder = segs[0]
         tl = LAYERS.get(tfolder)
-        if tfolder in ("Benchmarks", "Research", "Legacy") and folder not in ("Benchmarks", "Research", "Legacy"):
+        if tfolder in QUARANTINE and folder not in QUARANTINE:
             # quarantine isolation: a live module must never import a quarantined one
             # (real incident: Theory/Compression -> Benchmarks/TernaryWitness)
             violations.append(f"{src} -> {tgt} (quarantine import from live module)")

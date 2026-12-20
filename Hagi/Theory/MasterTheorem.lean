@@ -478,11 +478,10 @@ end Hagi.Theory
 
 ## Layering note
 
-Theory (7) не может импортировать Contracts (7) — телескоп
-пере-доказан локально над ТЕМ ЖЕ kernel-полем
-`CertStepGen.budget_next` (паттерн `budget_telescope_gen`,
-цитируется; переиспользование доказательства, не результата —
-LayerLint-ограничение, не дублирование намерения).
+Theory (7) не может импортировать Contracts (7), поэтому бюджетный
+телескоп берётся из общего `Hagi.Cert.additive_ledger_telescope_eq`
+(слой 2) — тот же kernel-инстанс `CertStepGen.budget_next`; локальной
+копии `budget_ledger_telescope` больше нет.
 -/
 
 set_option relaxedAutoImplicit false
@@ -502,19 +501,6 @@ variable {S TaskId : Type*}
 variable (M : Hagi.Cert.SystemMetrics S TaskId)
 variable (obl : Hagi.Cert.StepObligations TaskId)
 
-/-- Телескоп ресурсного ledger-а над kernel-полем
-`CertStepGen.budget_next` (тот же паттерн
-`budget_telescope_gen`; one-line специализация
-обобщённого `additive_ledger_telescope_eq` через budget-инстанс
-`Hagi.Cert.ExactAdditiveLedger`). Терминальный бюджет = начальный минус
-ТОЧНАЯ сумма per-step трат — закон ресурсного учёта. -/
-theorem budget_ledger_telescope (deltaLevel : S → ℝ)
-    (T : ℕ) (traj : ℕ → S)
-    (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (traj j) (traj (j + 1))) :
-    M.budget (traj T) = M.budget (traj 0)
-      - ∑ j ∈ Finset.range T, (steps j).budgetSpend :=
-  Hagi.Cert.additive_ledger_telescope_eq (level := M.budget) T traj steps
-
 /-! ## Мост: master cost-канал ⟷ resource ledger -/
 
 /-- МОСТ: если per-step стоимости мастер-траектории — это в
@@ -531,7 +517,9 @@ theorem budget_from_resource_ledger (deltaLevel : S → ℝ)
     (hmatch : ∀ j < T, m.stepCost T j = (steps j).budgetSpend) :
     ∑ j ∈ Finset.range T, m.stepCost T j
       = M.budget (traj 0) - M.budget (traj T) := by
-  have htel := budget_ledger_telescope M obl deltaLevel T traj steps
+  have htel : M.budget (traj T) = M.budget (traj 0)
+      - ∑ j ∈ Finset.range T, (steps j).budgetSpend :=
+    Hagi.Cert.additive_ledger_telescope_eq (level := M.budget) T traj steps
   have hsum : ∑ j ∈ Finset.range T, (steps j).budgetSpend
       = ∑ j ∈ Finset.range T, m.stepCost T j :=
     Finset.sum_congr rfl

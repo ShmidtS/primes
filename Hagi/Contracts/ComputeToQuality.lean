@@ -74,13 +74,8 @@ theorem budget_telescope_gen (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1))) :
     M.budget (t n) = M.budget (t 0)
-      - ∑ j ∈ Finset.range n, (steps j).budgetSpend := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e := (steps n).budget_next
-    rw [e, ih, Finset.sum_range_succ]
-    ring
+      - ∑ j ∈ Finset.range n, (steps j).budgetSpend :=
+  Hagi.Cert.additive_ledger_telescope_eq (level := M.budget) n t steps
 
 /-! ## Steps to quality (the descent-rate side) -/
 
