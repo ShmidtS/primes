@@ -459,6 +459,53 @@ theorem h_root_exists' (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
     ∃ ξ₀ ∈ Set.Icc (-1) (0 : ℝ), 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0 :=
   h_root_exists lam hlam hlam1 (psiE_lower hlam hlam1)
 
+/-- Корень `h` строго внутри `(−1, 0]`: `h(−1) < 0`, поэтому `ξ₀ ≠ −1`. -/
+theorem h_root_exists_open (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∃ ξ₀ ∈ Set.Icc (-1) (0 : ℝ), 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0 ∧ -1 < ξ₀ := by
+  obtain ⟨ξ₀, hmem, hroot⟩ := h_root_exists' lam hlam hlam1
+  have hneg : 2 * psiE lam - lam ^ 2 / (1 + lam * (-1)) < 0 := by
+    have h := psiE_root_condition hlam hlam1
+    have hpl : (0 : ℝ) < 1 - lam := by linarith
+    have he : (1 : ℝ) + lam * (-1) = 1 - lam := by ring
+    rw [he, sub_lt_zero, lt_div_iff₀ hpl]
+    nlinarith [h]
+  refine ⟨ξ₀, hmem, hroot, ?_⟩
+  by_contra hcon
+  have : ξ₀ = -1 := by
+    have := Set.mem_Icc.mp hmem
+    linarith
+  subst ξ₀
+  linarith
+
+/-- **ГЛАВНАЯ ТЕОРЕМА МОДУЛЯ (поточечное ядро Фана–Грамы–Лю).** Для всех
+`0 < λ < 1` и всех `ξ ≥ −1`:
+`f(ξ) = ln(1 + λξ) − λξ + ψ_E(λ)·ξ² ≥ 0`, то есть
+`exp(λξ − ψ_E(λ)ξ²) ≤ 1 + λξ`.
+Безусловная (посылка `hpsi` снята через `psiE_lower`); левый хвост — через
+безусловный корень `h` в `(−1, 0]`. -/
+theorem fPt_nonneg_all (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (ξ : ℝ) (hξ : -1 ≤ ξ) :
+    0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
+  have hpsi := psiE_lower hlam hlam1
+  rcases le_or_gt 0 ξ with h | h
+  · exact fPt_nonneg_right lam hlam hlam1 hpsi ξ h
+  · obtain ⟨ξ₀, hmem, hroot, h₀⟩ := h_root_exists_open lam hlam hlam1
+    have h₀₂ : ξ₀ ≤ 0 := (Set.mem_Icc.mp hmem).2
+    exact fPt_nonneg_left_of_root lam hlam hlam1 hpsi h₀ h₀₂ hroot hξ (le_of_lt h)
+
+/-- Экспоненциальная форма: `exp(λξ − ψ_E(λ)ξ²) ≤ 1 + λξ` для `ξ ≥ −1`. -/
+theorem exp_bound_all (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (ξ : ℝ) (hξ : -1 ≤ ξ) :
+    Real.exp (lam * ξ - psiE lam * ξ ^ 2) ≤ 1 + lam * ξ := by
+  have hpos : (0 : ℝ) < 1 + lam * ξ := by
+    rcases lt_or_eq_of_le hξ with h | h
+    · exact one_add_pos lam hlam hlam1 h
+    · subst ξ
+      have : (0 : ℝ) < 1 - lam := by linarith
+      nlinarith
+  have h := fPt_nonneg_all lam hlam hlam1 ξ hξ
+  calc Real.exp (lam * ξ - psiE lam * ξ ^ 2)
+      ≤ Real.exp (Real.log (1 + lam * ξ)) := Real.exp_le_exp.mpr (by linarith)
+    _ = 1 + lam * ξ := Real.exp_log hpos
+
 end IntegralForm
 
 end Hagi.Probability.WsrKernelPointwise
