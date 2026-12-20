@@ -1059,6 +1059,24 @@ theorem eprocess_product_two_windows {V W : Type} [Fintype V] [Fintype W]
     _ ≤ 1 := h1
 
 
+/-- **Ставка Келли допустима**: `λ = μ/(μ+v) ∈ (0,1)` при `μ > 0`, `v > 0`. -/
+theorem kelly_stake_lt_one {μ v : ℝ} (hμ : 0 < μ) (hv : 0 < v) :
+    0 < μ / (μ + v) ∧ μ / (μ + v) < 1 := by
+  constructor
+  · exact div_pos hμ (by linarith)
+  · rw [div_lt_one (by linarith : (0 : ℝ) < μ + v)]
+    linarith
+/-- Шаг e-процесса с WSR-константой и ставкой Келли. -/
+theorem eprocess_step_kelly {V : Type} [Fintype V] (p d : V → ℝ) (μ v : ℝ)
+    (hμ : 0 < μ) (hv : 0 < v)
+    (hp : ∀ x, 0 ≤ p x) (hsum : ∑ x, p x = 1)
+    (hd : ∀ x, -1 ≤ d x) (hmean : ∑ x, p x * d x = 0) :
+    ∑ x, p x * Real.exp ((μ / (μ + v)) * d x
+        - Hagi.Probability.WsrKernel.psiE (μ / (μ + v)) * d x ^ 2) ≤ 1 := by
+  exact eprocess_step_wsr p d _ (kelly_stake_lt_one hμ hv).1 (kelly_stake_lt_one hμ hv).2
+    hp hsum hd hmean
+
+
 /-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
 ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
 `Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
