@@ -1077,6 +1077,52 @@ theorem eprocess_step_kelly {V : Type} [Fintype V] (p d : V → ℝ) (μ v : ℝ
     hp hsum hd hmean
 
 
+/-- **Вилль/Марков для неотрицательного множителя**: если `M ≥ 0` и `E_p[M] ≤ 1`, то
+масса путей с `M ≥ c` не превосходит `1/c` — anytime-валидный гейт
+(остановка по порогу `1/δ` даёт ошибку ≤ δ). -/
+theorem eprocess_ville {V : Type} [Fintype V] (p M : V → ℝ) (c : ℝ)
+    (hp : ∀ v, 0 ≤ p v) (hM : ∀ v, 0 ≤ M v) (hE : ∑ v, p v * M v ≤ 1) (hc : 0 < c) :
+    ∑ v ∈ Finset.univ.filter (fun v => c ≤ M v), p v ≤ 1 / c := by
+  have hsub : c * ∑ v ∈ Finset.univ.filter (fun v => c ≤ M v), p v
+      ≤ ∑ v ∈ Finset.univ.filter (fun v => c ≤ M v), p v * M v := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro v hv
+    calc c * p v ≤ M v * p v := mul_le_mul_of_nonneg_right (Finset.mem_filter.mp hv).2 (hp v)
+      _ = p v * M v := mul_comm _ _
+  have hle : ∑ v ∈ Finset.univ.filter (fun v => c ≤ M v), p v * M v ≤ ∑ v, p v * M v := by
+    apply Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+    intro v _ _
+    exact mul_nonneg (hp v) (hM v)
+  have : c * ∑ v ∈ Finset.univ.filter (fun v => c ≤ M v), p v ≤ 1 :=
+    hsub.trans (hle.trans hE)
+  rw [le_div_iff₀ hc, mul_comm]
+  exact this
+/-- **Anytime-гейт для двух независимых WSR-окон**: вероятность (масса) путей, где
+произведение множителей достигает `1/δ`, не превосходит `δ`. -/
+theorem eprocess_ville_two_windows {V W : Type} [Fintype V] [Fintype W]
+    (p : V → ℝ) (q : W → ℝ) (d1 : V → ℝ) (d2 : W → ℝ)
+    (lam1 lam2 delta : ℝ) (hlam1 : 0 < lam1) (hlam11 : lam1 < 1)
+    (hlam2 : 0 < lam2) (hlam21 : lam2 < 1) (hdelta : 0 < delta)
+    (hp : ∀ v, 0 ≤ p v) (hpsum : ∑ v, p v = 1)
+    (hq : ∀ w, 0 ≤ q w) (hqsum : ∑ w, q w = 1)
+    (hd1 : ∀ v, -1 ≤ d1 v) (hd2 : ∀ w, -1 ≤ d2 w)
+    (hm1 : ∑ v, p v * d1 v = 0) (hm2 : ∑ w, q w * d2 w = 0) :
+    ∑ z ∈ Finset.univ.filter (fun z : V × W => 1 / delta ≤
+        Real.exp (lam1 * d1 z.1 - Hagi.Probability.WsrKernel.psiE lam1 * d1 z.1 ^ 2) *
+          Real.exp (lam2 * d2 z.2 - Hagi.Probability.WsrKernel.psiE lam2 * d2 z.2 ^ 2)),
+        p z.1 * q z.2 ≤ delta := by
+  have hv := eprocess_ville (fun z : V × W => p z.1 * q z.2)
+    (fun z : V × W => Real.exp (lam1 * d1 z.1 - Hagi.Probability.WsrKernel.psiE lam1 * d1 z.1 ^ 2) *
+      Real.exp (lam2 * d2 z.2 - Hagi.Probability.WsrKernel.psiE lam2 * d2 z.2 ^ 2))
+    (1 / delta) (fun z => mul_nonneg (hp z.1) (hq z.2))
+    (fun z => mul_nonneg (Real.exp_pos _).le (Real.exp_pos _).le)
+    (eprocess_product_two_windows p q d1 d2 lam1 lam2 hlam1 hlam11 hlam2 hlam21 hp hpsum hq hqsum
+      hd1 hd2 hm1 hm2) (div_pos one_pos hdelta)
+  rw [one_div] at hv
+  simpa using hv
+
+
 /-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
 ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
 `Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
