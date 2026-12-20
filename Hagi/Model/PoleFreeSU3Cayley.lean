@@ -10,7 +10,7 @@ HAGI v14/v15: для слова-проблемы `PSL(2, F₇)` (порядок 
 **недостижим** одним Кэли.
 
 Алгебраическая причина — полюс в `λ = −1`: `U + I = 2(I + K)⁻¹` обратимо, значит `−1` не
-является собственным значением `U`. Лечение в модели — двойной Кэли `C(K₁)·C(K₂)` и точная
+является собственным значением `U` (`isUnit_cayley_plus_one`: `U + I` обратимо).
 проекция `det ≡ 1` (устраняет также осцилляцию центра `U(1)`); это и численные результаты
 (`100%` до `L = 4096`, `tr(U_T) = (−1 + i√7)/2`) здесь не формализуются.
 
@@ -39,7 +39,7 @@ noncomputable def cayley (K : Matrix n n 𝕜) : Matrix n n 𝕜 :=
 /-- **Полюс Кэли**: `U + I = 2(I + K)⁻¹`, когда `I + K` обратимо — значит `−1` не является
 собственным значением `U`. -/
 theorem cayley_plus_one (K : Matrix n n 𝕜) (hK : IsUnit (1 + K)) :
-    cayley K + (1 : Matrix n n 𝕜) = 2 • (1 + K)⁻¹ := by
+    cayley K + (1 : Matrix n n 𝕜) = (2 : 𝕜) • (1 + K)⁻¹ := by
   have h1 : (1 : Matrix n n 𝕜) = (1 + K) * (1 + K)⁻¹ :=
     (Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det (1 + K)).1 hK)).symm
   unfold cayley
@@ -49,12 +49,11 @@ theorem cayley_plus_one (K : Matrix n n 𝕜) (hK : IsUnit (1 + K)) :
   calc (1 - K) * (1 + K)⁻¹ + 1
       = (1 - K) * (1 + K)⁻¹ + (1 + K) * (1 + K)⁻¹ := step1
     _ = ((1 - K) + (1 + K)) * (1 + K)⁻¹ := (add_mul _ _ _).symm
-    _ = 2 • (1 + K)⁻¹ := by
-        have : ((1 - K) + (1 + K) : Matrix n n 𝕜) = 2 := by
-          abel_nf
-          simp
-        rw [this]
-        simp
+    _ = (2 : 𝕜) • (1 + K)⁻¹ := by
+        have h2 : ((1 - K) + (1 + K) : Matrix n n 𝕜) = (2 : 𝕜) • 1 := by
+          ext i j
+          by_cases h : i = j <;> simp [h, sub_self] <;> ring
+        rw [h2, smul_mul_assoc, one_mul]
 
 /-- У кососимметрической матрицы определители `1 − K` и `1 + K` совпадают:
 `det(1−K) = det((1−K)ᵀ) = det(1+K)`. -/
@@ -111,4 +110,21 @@ theorem cayley_skewHermitian_unitary (K : Matrix n n α) (hK : Kᴴ = -K) (hK1 :
       rw [Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det (1 + K)).1 hK1), mul_one,
         Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det (1 - K)).1 hneg)]
 
+variable {n : Type} [Fintype n] [DecidableEq n] {𝕜 : Type} [Field 𝕜]
+/-- **`−1` не является собственным значением Кэли-образа**: `U + I` обратимо, когда
+обратимы `1+K` и `2`. Поэтому одиночный Кэли не даёт элемент порядка 2. -/
+theorem isUnit_cayley_plus_one (K : Matrix n n 𝕜) (hK : IsUnit (1 + K)) (h2 : IsUnit (2 : 𝕜)) :
+    IsUnit (cayley K + (1 : Matrix n n 𝕜)) := by
+  rw [cayley_plus_one K hK]
+  have hscalar : (2 : 𝕜) • (1 + K)⁻¹ = (2 : 𝕜) • (1 : Matrix n n 𝕜) * (1 + K)⁻¹ := by
+    rw [smul_mul_assoc, one_mul]
+  have hunit1 : IsUnit ((2 : 𝕜) • (1 : Matrix n n 𝕜)) := by
+    rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_smul, Matrix.det_one, mul_one]
+    exact h2.pow _
+  have hinv : IsUnit ((1 + K)⁻¹) := IsUnit.of_mul_eq_one (1 + K)
+    (Matrix.nonsing_inv_mul _ ((Matrix.isUnit_iff_isUnit_det (1 + K)).1 hK))
+  have h := hunit1.mul hinv
+  rw [← hscalar] at h
+  exact h
 end Hagi.Model.PoleFreeSU3Cayley
+
