@@ -1547,6 +1547,38 @@ theorem ce_rate_averaged_steps {E : Type} [NormedAddCommGroup E] [InnerProductSp
     nlinarith [hsteps, hL, hD]
   linarith [h, hcmp]
 
+/-- **Один шумный шаг SGD (точная алгебра)**: для unbiased-оценки `gt = g + ξ`,
+шага `γ` и выпуклой `f`: `‖x⁺ − x*‖² ≤ ‖x − x*‖² − 2γ(f x − f*) + γ²‖gt‖²`
+(перекрёстный член `⟨g, d⟩ ≥ f x − f*`; шум входит только через `‖gt‖²`). -/
+theorem sgd_step_dist_drop {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar γ : ℝ) (θstar θ gt : E)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (hγ : 0 ≤ γ) (h_unbiased : gt = grad θ) :
+    ‖(θ - γ • gt) - θstar‖ ^ 2
+      ≤ ‖θ - θstar‖ ^ 2 - 2 * γ * (f θ - fstar) + γ ^ 2 * ‖gt‖ ^ 2 := by
+  rw [h_unbiased]
+  have hcvx := h_convex θ θstar
+  have hinner : ⟪grad θ, θstar - θ⟫_ℝ = -⟪grad θ, θ - θstar⟫_ℝ := by
+    rw [show θstar - θ = -(θ - θstar) from (neg_sub θ θstar).symm, inner_neg_right]
+  rw [hinner] at hcvx
+  have hgap : f θ - fstar ≤ ⟪grad θ, θ - θstar⟫_ℝ := by
+    have h2 := sub_le_sub_right hcvx (f θ)
+    linarith [h2, h_attains]
+  have hexp : ‖(θ - θstar) - γ • grad θ‖ ^ 2
+      = ‖θ - θstar‖ ^ 2 - 2 * γ * ⟪grad θ, θ - θstar⟫_ℝ + γ ^ 2 * ‖grad θ‖ ^ 2 := by
+    have hn : (‖γ‖ * ‖grad θ‖) ^ 2 = γ ^ 2 * ‖grad θ‖ ^ 2 := by
+      rw [mul_pow, ← sq_abs γ, Real.norm_eq_abs]
+    rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, hn]
+    ring
+  have hsub : (θ - θstar) - γ • grad θ = (θ - γ • grad θ) - θstar := by abel
+  rw [hsub] at hexp
+  rw [hexp]
+  have h5 : 2 * (γ * ⟪grad θ, θ - θstar⟫_ℝ) ≥ 2 * (γ * (f θ - fstar)) := by
+    have := mul_le_mul_of_nonneg_left hgap hγ
+    nlinarith [this]
+  linarith [h5]
+
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
