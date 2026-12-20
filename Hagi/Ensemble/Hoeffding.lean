@@ -1123,6 +1123,61 @@ theorem eprocess_ville_two_windows {V W : Type} [Fintype V] [Fintype W]
   simpa using hv
 
 
+/-- **Два окна с предсказуемой ставкой**: ставка второго окна `λ₂(v)` зависит только от
+первого окна (предсказуемость) и лежит в `(0,1)`; ожидание произведения множителей
+`e`-процесса WSR ≤ 1. -/
+theorem eprocess_product_predictable {V W : Type} [Fintype V] [Fintype W]
+    (p : V → ℝ) (q : W → ℝ) (d1 : V → ℝ) (d2 : W → ℝ) (lam1 : ℝ) (lam2 : V → ℝ)
+    (hlam1 : 0 < lam1) (hlam11 : lam1 < 1)
+    (hlam2 : ∀ v, 0 < lam2 v) (hlam21 : ∀ v, lam2 v < 1)
+    (hp : ∀ v, 0 ≤ p v) (hpsum : ∑ v, p v = 1)
+    (hq : ∀ w, 0 ≤ q w) (hqsum : ∑ w, q w = 1)
+    (hd1 : ∀ v, -1 ≤ d1 v) (hd2 : ∀ w, -1 ≤ d2 w)
+    (hm1 : ∑ v, p v * d1 v = 0) (hm2 : ∑ w, q w * d2 w = 0) :
+    ∑ z : V × W, (p z.1 * q z.2) *
+        (Real.exp (lam1 * d1 z.1 - Hagi.Probability.WsrKernel.psiE lam1 * d1 z.1 ^ 2) *
+          Real.exp (lam2 z.1 * d2 z.2 - Hagi.Probability.WsrKernel.psiE (lam2 z.1) * d2 z.2 ^ 2)) ≤ 1 := by
+  have h1 : ∑ v, p v * Real.exp (lam1 * d1 v
+      - Hagi.Probability.WsrKernel.psiE lam1 * d1 v ^ 2) ≤ 1 :=
+    eprocess_step_wsr p d1 lam1 hlam1 hlam11 hp hpsum hd1 hm1
+  have hsum2 : ∀ v : V, ∑ w, q w * (1 + lam2 v * d2 w) = 1 := by
+    intro v
+    rw [Finset.sum_congr rfl (fun w _ => show q w * (1 + lam2 v * d2 w)
+        = q w + lam2 v * (q w * d2 w) by ring), Finset.sum_add_distrib, ← Finset.mul_sum,
+      hm2, mul_zero, hqsum, add_zero]
+  have hpt : ∀ (v : V) (w : W), q w * Real.exp (lam2 v * d2 w
+      - Hagi.Probability.WsrKernel.psiE (lam2 v) * d2 w ^ 2) ≤ q w * (1 + lam2 v * d2 w) :=
+    fun v w => mul_le_mul_of_nonneg_left
+      (Hagi.Probability.WsrKernelPointwise.exp_bound_all (lam2 v) (hlam2 v) (hlam21 v) (d2 w) (hd2 w)) (hq w)
+  rw [Fintype.sum_prod_type]
+  calc ∑ v, ∑ w, p v * q w *
+          (Real.exp (lam1 * d1 v - Hagi.Probability.WsrKernel.psiE lam1 * d1 v ^ 2) *
+            Real.exp (lam2 v * d2 w - Hagi.Probability.WsrKernel.psiE (lam2 v) * d2 w ^ 2))
+      = ∑ v, ∑ w, (p v * Real.exp (lam1 * d1 v
+            - Hagi.Probability.WsrKernel.psiE lam1 * d1 v ^ 2)) *
+          (q w * Real.exp (lam2 v * d2 w
+            - Hagi.Probability.WsrKernel.psiE (lam2 v) * d2 w ^ 2)) := by
+        apply Finset.sum_congr rfl
+        intro v _
+        apply Finset.sum_congr rfl
+        intro w _
+        ring
+    _ ≤ ∑ v, ∑ w, (p v * Real.exp (lam1 * d1 v
+          - Hagi.Probability.WsrKernel.psiE lam1 * d1 v ^ 2)) * (q w * (1 + lam2 v * d2 w)) := by
+        apply Finset.sum_le_sum
+        intro v _
+        apply Finset.sum_le_sum
+        intro w _
+        exact mul_le_mul_of_nonneg_left (hpt v w)
+          (mul_nonneg (hp v) (Real.exp_pos _).le)
+    _ = ∑ v, p v * Real.exp (lam1 * d1 v
+          - Hagi.Probability.WsrKernel.psiE lam1 * d1 v ^ 2) := by
+        apply Finset.sum_congr rfl
+        intro v _
+        rw [← Finset.mul_sum, hsum2 v, mul_one]
+    _ ≤ 1 := h1
+
+
 /-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
 ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
 `Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
