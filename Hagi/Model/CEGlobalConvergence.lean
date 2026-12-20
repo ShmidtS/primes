@@ -1387,6 +1387,79 @@ theorem gd_dist_drop {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   rw [hexp, h2]
   linarith
 
+/-- **Телескоп расстояний (усиленная форма)**: для GD с шагом `1/L`
+`‖x_T − θ*‖² + (2/L)·Σ_{t=1}^{T} (f x_t − f*) ≤ ‖θ₀ − θ*‖²`, где `x_t = (plStep)^[t] θ₀`. -/
+theorem gd_dist_telescope {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (f : E → ℝ) (grad : E → E) (L fstar : ℝ)
+    (θstar θ₀ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (T : ℕ) :
+    ‖(plStep grad L)^[T] θ₀ - θstar‖ ^ 2
+        + (2 / L) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+      ≤ ‖θ₀ - θstar‖ ^ 2 := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [Finset.sum_range_succ]
+    have hstep := gd_dist_drop f grad L fstar θstar ((plStep grad L)^[T] θ₀) hL h_smooth
+      h_convex h_attains
+    have hit : (plStep grad L)^[T + 1] θ₀
+        = (plStep grad L)^[T] θ₀ - (1 / L : ℝ) • grad ((plStep grad L)^[T] θ₀) := by
+      rw [Function.iterate_succ_apply']
+      rfl
+    rw [← hit] at hstep
+    have hmul : (2 / L) * (∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+        + (f ((plStep grad L)^[T + 1] θ₀) - fstar))
+        = (2 / L) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+          + (2 / L) * (f ((plStep grad L)^[T + 1] θ₀) - fstar) := by ring
+    rw [hmul]
+    linarith
+/-- **Сумма зазоров ограничена**: `Σ_{t=1}^{T} (f x_t − f*) ≤ (L/2)·‖θ₀ − θ*‖²`. -/
+theorem gd_gap_sum_le {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L fstar : ℝ)
+    (θstar θ₀ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (T : ℕ) :
+    ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+      ≤ (L / 2) * ‖θ₀ - θstar‖ ^ 2 := by
+  have h := gd_dist_telescope f grad L fstar θstar θ₀ hL h_smooth h_convex h_attains T
+  have hn : 0 ≤ ‖(plStep grad L)^[T] θ₀ - θstar‖ ^ 2 := sq_nonneg _
+  have hpos : 0 < 2 / L := by positivity
+  have : (2 / L)⁻¹ * ((2 / L) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar))
+      = ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar) := by field_simp
+  have hinv : (2 / L)⁻¹ = L / 2 := by field_simp
+  calc ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+      = (2 / L)⁻¹ * ((2 / L) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)) := this.symm
+    _ ≤ (2 / L)⁻¹ * ‖θ₀ - θstar‖ ^ 2 := (mul_le_mul_of_nonneg_left (by linarith [h, hn]) (by positivity))
+    _ = (L / 2) * ‖θ₀ - θstar‖ ^ 2 := by rw [hinv]
+
+/-- Субградиентная выпуклость ⇒ `ConvexOn` на всём пространстве. -/
+theorem convexOn_of_subgrad {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y) :
+    ConvexOn ℝ (Set.univ : Set E) f := by
+  refine ⟨convex_univ, ?_⟩
+  intro x _ y _ a b ha hb hab
+  have h1 := h_convex (a • x + b • y) x
+  have h2 := h_convex (a • x + b • y) y
+  have hz : a • (x - (a • x + b • y)) + b • (y - (a • x + b • y)) = (0 : E) := by
+    calc a • (x - (a • x + b • y)) + b • (y - (a • x + b • y))
+        = (a • x + b • y) - (a + b) • (a • x + b • y) := by module
+      _ = (0 : E) := by rw [hab]; simp
+  have hcomb : a * ⟪grad (a • x + b • y), x - (a • x + b • y)⟫_ℝ
+      + b * ⟪grad (a • x + b • y), y - (a • x + b • y)⟫_ℝ = 0 := by
+    rw [← real_inner_smul_right, ← real_inner_smul_right, ← inner_add_right, hz,
+      inner_zero_right]
+  have hsm : a • f x + b • f y = a * f x + b * f y := by simp [smul_eq_mul]
+  rw [hsm]
+  have k1 : a * f (a • x + b • y) + a * ⟪grad (a • x + b • y), x - (a • x + b • y)⟫_ℝ
+      ≤ a * f x := by nlinarith [mul_le_mul_of_nonneg_left h1 ha]
+  have k2 : b * f (a • x + b • y) + b * ⟪grad (a • x + b • y), y - (a • x + b • y)⟫_ℝ
+      ≤ b * f y := by nlinarith [mul_le_mul_of_nonneg_left h2 hb]
+  have hab2 : a + b = 1 := hab
+  have hfm : (a + b) * f (a • x + b • y) = f (a • x + b • y) := by rw [hab2, one_mul]
+  nlinarith [k1, k2, hcomb, hfm]
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
