@@ -1606,6 +1606,25 @@ theorem ce_rate_no_pl_ident (X : Matrix V (Fin d) ℝ) (t : V)
     h_dist T hT
   exact main
 
+/-- **Скорость средней итераты для реального CE (без PL)**: для кросс-энтропии с
+признаками `X` и градиентом `ceGrad` с шагом `1/ceSmoothL` средняя итерата даёт
+`CE(x̄_T) − f* ≤ ceSmoothL·‖θ₀ − θ*‖²/(2T)`; нужна только дистанция начальной точки. -/
+theorem ce_rate_averaged_ident {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ} (X : Matrix V (Fin d) ℝ)
+    (t : V) (fstar : ℝ) (hne : X ≠ 0)
+    (θstar θ₀ : EuclideanSpace ℝ (Fin d))
+    (h_attains : Hagi.ceOneHot t (X *ᵥ θstar.ofLp) ≤ fstar)
+    (T : ℕ) (hT : 0 < T) :
+    Hagi.ceOneHot t (X *ᵥ ((1 / (T : ℝ)) • ∑ n ∈ Finset.range T,
+      (plStep (ceGrad X t) (ceSmoothL X))^[n + 1] θ₀).ofLp) - fstar
+      ≤ ceSmoothL X * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) := by
+  exact ce_rate_averaged
+    (E := EuclideanSpace ℝ (Fin d))
+    (fun θ => Hagi.ceOneHot t (X *ᵥ θ.ofLp))
+    (ceGrad X t) (ceSmoothL X) fstar θstar θ₀
+    (ceSmoothL_pos X hne)
+    (fun x y => ce_smooth_ident X t x y)
+    (fun x y => ce_convex_ident X t x y) h_attains T hT
+
 end IdentNoPL
 
 /-! ## Часть 5: PL закрыта через регуляризацию
