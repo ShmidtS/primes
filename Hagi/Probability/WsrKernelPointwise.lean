@@ -1,3 +1,7 @@
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Hagi.Probability.WsrKernel
 
 /-!
@@ -295,5 +299,100 @@ theorem fPt_nonneg_left_of_root (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
   · exact fPt_nonneg_of_h_nonpos lam hlam hlam1 h₀ h₀₂ hξ₁ h hnp
   · exact fPt_nonneg_of_h_nonneg lam hlam hlam1 h₀ (le_of_lt h) hξ₂ hnn
 
+
+section IntegralForm
+
+open Set MeasureTheory
+
+/-- **FTC для `ψ_E`:** `ψ_E(λ) = ∫₀^λ t/(1−t) dt` при `0 < λ < 1`. -/
+theorem psiE_integral {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∫ t in 0..lam, t / (1 - t) = psiE lam := by
+  have hzero : (0 : ℝ) ≤ lam := hlam.le
+  have hderiv : ∀ x ∈ uIcc 0 lam, HasDerivAt (fun t => -Real.log (1 - t)) (1 / (1 - x)) x := by
+    intro x hx
+    have h1 : (1 - x : ℝ) ≠ 0 := by
+      rcases Set.mem_uIcc.mp hx with ⟨h2, _⟩ | ⟨_, _⟩ <;> linarith
+    have hsub : HasDerivAt (fun t : ℝ => 1 - t) (-1) x :=
+      (((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).congr_of_eventuallyEq
+        (f₁ := fun t => (1 : ℝ) - t) (by filter_upwards [] with t; rfl)).congr_deriv (by ring)
+    have h := (Real.hasDerivAt_log h1).comp x hsub
+    rw [Function.comp_def] at h
+    exact h.neg.congr_deriv (by rw [one_div]; ring)
+  have hcont : ContinuousOn (fun t : ℝ => 1 - t) (uIcc 0 lam) :=
+    (continuousOn_const (c := (1 : ℝ)) (s := uIcc 0 lam)).sub continuousOn_id
+  have hinv : ContinuousOn (fun t : ℝ => (1 - t)⁻¹) (uIcc 0 lam) :=
+    hcont.inv₀ (fun x (hx : x ∈ uIcc 0 lam) =>
+      (by rcases Set.mem_uIcc.mp hx with ⟨h2, _⟩ | ⟨_, _⟩ <;> linarith : (1 - x : ℝ) ≠ 0))
+  have hint : IntervalIntegrable (fun t : ℝ => 1 / (1 - t)) volume 0 lam := by
+    simpa only [one_div] using hinv.intervalIntegrable
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := lam)
+    (f := fun t => -Real.log (1 - t)) (f' := fun t => 1 / (1 - t)) hderiv hint
+  have hsplit : ∫ t in 0..lam, (1 : ℝ) / (1 - t) - 1
+      = (∫ t in 0..lam, (1 : ℝ) / (1 - t)) - ∫ t in 0..lam, (1 : ℝ) :=
+    intervalIntegral.integral_sub hint intervalIntegrable_const
+  have hconst : ∫ t in 0..lam, (1 : ℝ) = lam := by
+    simp only [intervalIntegral.integral_const (c := (1 : ℝ)) (a := 0) (b := lam), sub_zero, smul_eq_mul, mul_one]
+  have hfun : Set.EqOn (fun t : ℝ => t / (1 - t)) (fun t => (1 : ℝ) / (1 - t) - 1)
+      (Set.Icc 0 lam) := by
+    intro t ht
+    simp only []
+    have ht1 : (1 - t : ℝ) ≠ 0 := by
+      have := Set.mem_Icc.mp ht
+      linarith
+    rw [div_eq_mul_inv, div_eq_mul_inv]
+    field_simp [ht1]
+    ring
+  rw [intervalIntegral.integral_congr (hfun.mono (by rw [Set.uIcc_of_le hzero])), hsplit, hconst, hftc]
+  simp only [psiE, sub_zero, Real.log_one]
+  ring
+
+/-- **(IN) — условие существования корня для `ψ = ψ_E(λ)`.** Для `0 < λ < 1`:
+`2(1−λ)·ψ_E(λ) < λ²`, то есть `h(−1) = 2ψ_E(λ) − λ²/(1−λ) < 0`. Доказательство:
+`ψ_E(λ) = ∫₀^λ t/(1−t) dt` строго меньше `∫₀^λ t/(1−λ) dt = λ²/(2(1−λ))`,
+так как `1/(1−t) < 1/(1−λ)` при `0 < t < λ`. -/
+theorem psiE_root_condition {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
+    2 * (1 - lam) * psiE lam < lam ^ 2 := by
+  have hpos : (0 : ℝ) < 1 - lam := by linarith
+  have hc1 : ContinuousOn (fun x : ℝ => x / (1 - x)) (Icc 0 lam) :=
+    (continuousOn_id (s := Icc 0 lam)).div
+      ((continuousOn_const (c := (1 : ℝ)) (s := Icc 0 lam)).sub (continuousOn_id (s := Icc 0 lam)))
+      (fun x hx => by have := Set.mem_Icc.mp hx; linarith)
+  have hc2 : ContinuousOn (fun x : ℝ => x / (1 - lam)) (Icc 0 lam) :=
+    (continuousOn_id (s := Icc 0 lam)).div (continuousOn_const (c := (1 - lam : ℝ)) (s := Icc 0 lam))
+      (fun _ _ => hpos.ne')
+  have hle : ∀ x ∈ Ioc 0 lam, x / (1 - x) ≤ x / (1 - lam) := by
+    intro x hx
+    have h0 := (Set.mem_Ioc.mp hx).1
+    have h1 := (Set.mem_Ioc.mp hx).2
+    have hxa : (0 : ℝ) < 1 - x := by linarith
+    have hla : (0 : ℝ) < 1 - lam := by linarith
+    have hinv : (1 - x : ℝ)⁻¹ ≤ (1 - lam)⁻¹ := (inv_le_inv₀ hxa hla).2 (by linarith)
+    calc x / (1 - x) = x * (1 - x)⁻¹ := div_eq_mul_inv x (1 - x)
+      _ ≤ x * (1 - lam)⁻¹ := mul_le_mul_of_nonneg_left hinv h0.le
+      _ = x / (1 - lam) := (div_eq_mul_inv x (1 - lam)).symm
+  have hpt : lam / 2 ∈ Icc 0 lam := by
+    constructor
+    · exact div_nonneg hlam.le (by norm_num : (0 : ℝ) ≤ 2)
+    · have := div_lt_self hlam (show (1 : ℝ) < 2 by norm_num)
+      linarith
+  have hlt : (∫ t in 0..lam, t / (1 - t)) < ∫ t in 0..lam, t / (1 - lam) :=
+    intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt hlam hc1 hc2 hle
+      ⟨lam / 2, hpt, by
+        have h0 : (0 : ℝ) < lam / 2 := by positivity
+        have h1 : (0 : ℝ) < 1 - lam / 2 := by linarith
+        rw [div_lt_div_iff₀ h1 hpos]
+        nlinarith⟩
+  have hg : ∫ t in 0..lam, t / (1 - lam) = lam ^ 2 / (2 * (1 - lam)) := by
+    rw [show (fun t : ℝ => t / (1 - lam)) = fun t => (1 / (1 - lam)) * t from by
+      funext t; rw [div_eq_mul_inv, mul_comm]; ring,
+      intervalIntegral.integral_const_mul, integral_id]
+    simp only [pow_two]
+    field_simp [hpos.ne']
+    ring
+  rw [psiE_integral hlam hlam1, hg] at hlt
+  rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * (1 - lam))] at hlt
+  nlinarith [hlt]
+
+end IntegralForm
 
 end Hagi.Probability.WsrKernelPointwise
