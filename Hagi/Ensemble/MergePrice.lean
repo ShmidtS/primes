@@ -213,7 +213,8 @@ end Hagi.Ensemble
 
 Тождество верно для геометрического пула с равномерными весами полных
 softmax-распределений; взвешенные варианты и варианты с температурой
-не доказаны; вариант с общей температурой доказан (`geometric_mean_logit_mean_temp`).
+не доказаны; варианты с общей температурой (`geometric_mean_logit_mean_temp`)
+и с весами (`geometric_weighted_logit_mean`) доказаны (`geometric_mean_logit_mean_temp`).
 -/
 
 open Finset
@@ -283,6 +284,42 @@ theorem geometric_mean_logit_mean_temp (V K : Type)
   have h := geometric_mean_logit_mean (V := V) (K := K) (fun i v => z i v / T) v
   simpa only [div_div, Finset.sum_div, mul_comm] using h
 
+
+/-- **Взвешенный вариант тождества слияния**: геометрический пул листьев с весами
+`w i ≥ 0`, `∑ w = 1`, равен (с точностью до константы по токену) softmax
+взвешенного среднего логитов. -/
+theorem geometric_weighted_logit_mean (V K : Type)
+    [Fintype V] [Fintype K] [Nonempty V] (z : K → V → ℝ) (w : K → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hwsum : ∑ i, w i = 1) (v : V) :
+    ∏ i, (Real.exp (z i v) / ∑ u, Real.exp (z i u)) ^ w i =
+      Real.exp (∑ i, w i * z i v) / ∏ i, (∑ u, Real.exp (z i u)) ^ w i := by
+  have hZ : ∀ i : K, 0 < ∑ u, Real.exp (z i u) := fun i =>
+    Finset.sum_pos (fun u _ => Real.exp_pos _) Finset.univ_nonempty
+  have hterm : ∀ i : K, (Real.exp (z i v) / ∑ u, Real.exp (z i u)) ^ w i
+      = Real.exp (w i * (z i v - Real.log (∑ u, Real.exp (z i u)))) := by
+    intro i
+    have h1 : Real.exp (z i v) / ∑ u, Real.exp (z i u)
+        = Real.exp (z i v - Real.log (∑ u, Real.exp (z i u))) := by
+      exact ((Real.exp_sub (z i v) (Real.log (∑ u, Real.exp (z i u)))).trans
+        (by rw [Real.exp_log (hZ i)])).symm
+    calc (Real.exp (z i v) / ∑ u, Real.exp (z i u)) ^ w i
+        = (Real.exp (z i v - Real.log (∑ u, Real.exp (z i u)))) ^ w i := by rw [h1]
+      _ = Real.exp (w i * (z i v - Real.log (∑ u, Real.exp (z i u)))) :=
+          (Real.exp_mul (z i v - Real.log (∑ u, Real.exp (z i u))) (w i)).symm.trans
+            (by rw [mul_comm])
+  rw [Finset.prod_congr rfl (fun i _ => hterm i), ← Real.exp_sum]
+  congr 1
+  have h2 : ∏ i, (∑ u, Real.exp (z i u)) ^ w i
+      = Real.exp (∑ i, w i * Real.log (∑ u, Real.exp (z i u))) := by
+    calc ∏ i, (∑ u, Real.exp (z i u)) ^ w i
+        = ∏ i, Real.exp (w i * Real.log (∑ u, Real.exp (z i u))) :=
+          Finset.prod_congr rfl fun i _ =>
+            ((congrArg (fun x : ℝ => x ^ w i) (Real.exp_log (hZ i))).symm.trans
+              (Real.exp_mul _ _).symm).trans (by rw [mul_comm])
+      _ = _ := (Real.exp_sum _ _).symm
+  rw [h2, ← Real.exp_sub]
+  congr 1
+  rw [Finset.sum_congr rfl (fun i _ => mul_sub (w i) _ _), Finset.sum_sub_distrib]
 
 end MergeIdentity
 
