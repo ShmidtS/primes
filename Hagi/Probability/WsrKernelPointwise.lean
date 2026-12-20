@@ -429,6 +429,36 @@ theorem h_root_exists (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
   obtain ⟨ξ₀, hξ₀, hval⟩ := hiv hmem
   exact ⟨ξ₀, hξ₀, by simpa using hval⟩
 
+/-- **Нижняя граница `ψ_E`:** `λ²/2 ≤ ψ_E(λ)` при `0 < λ < 1`. Из FTC
+(`psiE_integral`) и `t ≤ t/(1−t)` при `t ∈ [0, λ]`: `∫₀^λ t = λ²/2`.
+Снимает посылку `hpsi` из `h_zero_nonneg` и `h_root_exists`. -/
+theorem psiE_lower {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
+    lam ^ 2 / 2 ≤ psiE lam := by
+  rw [← psiE_integral hlam hlam1]
+  have hc : ContinuousOn (fun x : ℝ => x / (1 - x)) (uIcc 0 lam) :=
+    (continuousOn_id (s := uIcc 0 lam)).div
+      ((continuousOn_const (c := (1 : ℝ)) (s := uIcc 0 lam)).sub (continuousOn_id (s := uIcc 0 lam)))
+      (fun x hx => by
+        rcases Set.mem_uIcc.mp hx with ⟨h2, _⟩ | ⟨_, _⟩ <;> linarith)
+  have hle : ∫ t in 0..lam, t ≤ ∫ t in 0..lam, t / (1 - t) :=
+    intervalIntegral.integral_mono_on hlam.le (continuousOn_id (s := uIcc 0 lam)).intervalIntegrable
+      hc.intervalIntegrable (fun x hx => by
+        have h0 : (0 : ℝ) ≤ x := (Set.mem_Icc.mp hx).1
+        have hx2 := (Set.mem_Icc.mp hx).2
+        rw [le_div_iff₀ (by linarith : (0 : ℝ) < 1 - x)]
+        nlinarith)
+  have hid : ∫ t in 0..lam, t = lam ^ 2 / 2 := by
+    rw [integral_id]
+    simp only [pow_two]
+    ring
+  rw [hid] at hle
+  exact hle
+
+/-- **Существование корня `h` — безусловное** (при `0 < λ < 1`). -/
+theorem h_root_exists' (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∃ ξ₀ ∈ Set.Icc (-1) (0 : ℝ), 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0 :=
+  h_root_exists lam hlam hlam1 (psiE_lower hlam hlam1)
+
 end IntegralForm
 
 end Hagi.Probability.WsrKernelPointwise
