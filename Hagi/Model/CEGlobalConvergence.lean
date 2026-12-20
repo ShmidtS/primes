@@ -1460,6 +1460,74 @@ theorem convexOn_of_subgrad {E : Type} [NormedAddCommGroup E] [InnerProductSpace
   have hfm : (a + b) * f (a • x + b • y) = f (a • x + b • y) := by rw [hab2, one_mul]
   nlinarith [k1, k2, hcomb, hfm]
 
+/-- **Дженсен для конечного среднего**: для выпуклой `f` и `T ≥ 1`
+`f((1/T)·Σ_{t<T} g t) ≤ (1/T)·Σ_{t<T} f (g t)`. -/
+theorem convexOn_mean_le {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (hf : ConvexOn ℝ (Set.univ : Set E) f) (g : ℕ → E) {T : ℕ} (hT : 0 < T) :
+    f ((1 / T : ℝ) • ∑ t ∈ Finset.range T, g t)
+      ≤ (1 / T : ℝ) * ∑ t ∈ Finset.range T, f (g t) := by
+  induction T with
+  | zero => exact absurd hT (by omega)
+  | succ T ih =>
+    by_cases hT0 : T = 0
+    · simp [hT0]
+    · have hTpos : 0 < T := Nat.pos_of_ne_zero hT0
+      have ih' := ih hTpos
+      rw [Finset.sum_range_succ]
+      have hcast : ((T + 1 : ℕ) : ℝ) = (T : ℝ) + 1 := by norm_num
+      rw [Finset.sum_range_succ, hcast]
+      have e : (1 : ℝ) / ((T : ℝ) + 1) = (T : ℝ) / ((T : ℝ) + 1) * (1 / (T : ℝ)) := by
+        field_simp
+      have hsplit : (1 / ((T : ℝ) + 1)) • (∑ t ∈ Finset.range T, g t + g T)
+          = ((T : ℝ) / ((T : ℝ) + 1)) • ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, g t)
+            + (1 / ((T : ℝ) + 1)) • g T := by
+        rw [smul_add, e, smul_smul]
+      rw [hsplit]
+      have hw : (T : ℝ) / ((T : ℝ) + 1) + 1 / ((T : ℝ) + 1) = 1 := by field_simp
+      have hc : f (((T : ℝ) / ((T : ℝ) + 1)) • ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, g t)
+            + (1 / ((T : ℝ) + 1)) • g T)
+          ≤ ((T : ℝ) / ((T : ℝ) + 1)) * f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, g t)
+            + (1 / ((T : ℝ) + 1)) * f (g T) :=
+        hf.2 (Set.mem_univ _) (Set.mem_univ _) (by positivity) (by positivity) hw
+      calc f (((T : ℝ) / ((T : ℝ) + 1)) • ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, g t)
+            + (1 / ((T : ℝ) + 1)) • g T)
+          ≤ ((T : ℝ) / ((T : ℝ) + 1)) * f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, g t)
+            + (1 / ((T : ℝ) + 1)) * f (g T) := hc
+        _ ≤ ((T : ℝ) / ((T : ℝ) + 1)) * ((1 / (T : ℝ)) * ∑ t ∈ Finset.range T, f (g t))
+            + (1 / ((T : ℝ) + 1)) * f (g T) :=
+          add_le_add (mul_le_mul_of_nonneg_left ih' (div_nonneg (Nat.cast_nonneg T) (by positivity))) (le_refl _)
+        _ = (1 / ((T : ℝ) + 1)) * (∑ t ∈ Finset.range T, f (g t) + f (g T)) := by
+          rw [mul_add]; field_simp
+/-- **Оценка средней итераты O(1/T) без PL**: для выпуклой `L`-гладкой `f` и GD с
+шагом `1/L` средняя итерата `x̄_T = (1/T)·Σ_{t=1}^{T} x_t` удовлетворяет
+`f(x̄_T) − f* ≤ L·‖θ₀ − θ*‖² / (2T)` (Дженсен + сумма зазоров). -/
+theorem ce_rate_averaged {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L fstar : ℝ) (θstar θ₀ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (T : ℕ) (hT : 0 < T) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, (plStep grad L)^[t + 1] θ₀) - fstar
+      ≤ L * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) := by
+  have hconv := convexOn_of_subgrad f grad h_convex
+  have hj := convexOn_mean_le f hconv (fun t => (plStep grad L)^[t + 1] θ₀) hT
+  have hs := gd_gap_sum_le f grad L fstar θstar θ₀ hL h_smooth h_convex h_attains T
+  have hsum : ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+      = (∑ t ∈ Finset.range T, f ((plStep grad L)^[t + 1] θ₀)) - (T : ℝ) * fstar := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hT0 : (T : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hT)
+  have h1 : f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, (plStep grad L)^[t + 1] θ₀)
+      ≤ (1 / (T : ℝ)) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+        + fstar := by
+    rw [hsum]
+    have hf0 : (1 / (T : ℝ)) * ((T : ℝ) * fstar) = fstar := by field_simp
+    linarith [hj, hf0]
+  have h2 : (1 / (T : ℝ)) * ∑ t ∈ Finset.range T, (f ((plStep grad L)^[t + 1] θ₀) - fstar)
+      ≤ (1 / (T : ℝ)) * ((L / 2) * ‖θ₀ - θstar‖ ^ 2) :=
+    mul_le_mul_of_nonneg_left hs (by positivity)
+  have hlast : (1 / (T : ℝ)) * ((L / 2) * ‖θ₀ - θstar‖ ^ 2)
+      = L * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) := by field_simp
+  linarith
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
