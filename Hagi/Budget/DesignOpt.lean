@@ -242,6 +242,38 @@ theorem quad_budget_opt (ι : Type) [Fintype ι] (a b x : ι → ℝ) (lam : ℝ
   linarith
 
 
+/-- **Ценность бюджета вогнута (квадратичный случай)**: смесь двух планов затрат даёт
+не меньше смеси значений — при `b_j ≥ 0` сумма `Σ a_j c_j − b_j c_j²/2` вогнута по `c`,
+поэтому кривая «качество от бюджета вычислений» вогнута: убывающая отдача доказана. -/
+theorem quad_sum_concave (ι : Type) [Fintype ι] (a b x y : ι → ℝ) (hb : ∀ j, 0 ≤ b j)
+    (t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    (1 - t) * ∑ j, (a j * x j - b j * x j ^ 2 / 2)
+          + t * ∑ j, (a j * y j - b j * y j ^ 2 / 2)
+      ≤ ∑ j, (a j * ((1 - t) * x j + t * y j)
+          - b j * ((1 - t) * x j + t * y j) ^ 2 / 2) := by
+  have hterm : ∀ j, (a j * ((1 - t) * x j + t * y j)
+        - b j * ((1 - t) * x j + t * y j) ^ 2 / 2)
+      = ((1 - t) * (a j * x j - b j * x j ^ 2 / 2) + t * (a j * y j - b j * y j ^ 2 / 2))
+          + t * (1 - t) * b j * (x j - y j) ^ 2 / 2 := by
+    intro j
+    ring
+  have hnonneg : 0 ≤ ∑ j, t * (1 - t) * b j * (x j - y j) ^ 2 / 2 :=
+    Finset.sum_nonneg fun j _ => by
+      have h1 : 0 ≤ t * (1 - t) := mul_nonneg ht0 (sub_nonneg.mpr ht1)
+      have h2 : 0 ≤ b j * (x j - y j) ^ 2 := mul_nonneg (hb j) (sq_nonneg _)
+      have h3 : 0 ≤ t * (1 - t) * b j := mul_nonneg h1 (hb j)
+      exact div_nonneg (mul_nonneg h3 (sq_nonneg _)) (by norm_num)
+  have hsum : ∑ j, (a j * ((1 - t) * x j + t * y j)
+        - b j * ((1 - t) * x j + t * y j) ^ 2 / 2)
+      = (∑ j, (1 - t) * (a j * x j - b j * x j ^ 2 / 2)
+          + ∑ j, t * (a j * y j - b j * y j ^ 2 / 2))
+        + ∑ j, t * (1 - t) * b j * (x j - y j) ^ 2 / 2 := by
+    rw [Finset.sum_congr rfl (fun j _ => hterm j), Finset.sum_add_distrib,
+      Finset.sum_add_distrib]
+  rw [hsum, ← Finset.mul_sum, ← Finset.mul_sum]
+  linarith
+
+
 end DesignOpt
 
 end Hagi.Budget
