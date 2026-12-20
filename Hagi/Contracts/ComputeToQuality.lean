@@ -275,4 +275,29 @@ theorem sgd_steps_to_quality {E : Type} [NormedAddCommGroup E] [InnerProductSpac
   linarith [h, hopt, hDσ]
 
 
+open scoped InnerProductSpace in
+/-- **Время-до-качества для усреднённого SGD (мост SGD × roofline)**: если
+`T ≥ (Dσ/ε)²` шагов оптимального SGD по `Fstep` FLOPs (compute-bound), то `f(x̄_T) − f* ≤ ε`
+и время ≤ `Tl + T·Fstep/Rc`. -/
+theorem sgd_time_to_quality {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar σ D ε : ℝ) (θstar : E) (x gt : ℕ → E) (T : ℕ)
+    (hσ : 0 < σ) (hD : 0 < D) (hε : 0 < ε)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - (D / (σ * Real.sqrt (T : ℝ))) • gt t)
+    (hunb : ∀ t, gt t = grad (x t))
+    (hσb : ∀ t, ‖gt t‖ ^ 2 ≤ σ ^ 2) (hDb : ‖x 0 - θstar‖ ^ 2 ≤ D ^ 2)
+    (hT : 0 < T) (hsteps : (D * σ / ε) ^ 2 ≤ (T : ℝ))
+    (Fstep Bstep Rc Rb Tl : ℝ) (hF : 0 ≤ Fstep) (hB : 0 ≤ Bstep)
+    (hRc : 0 < Rc) (hRb : 0 < Rb) (hcb : Bstep / Rb ≤ Fstep / Rc) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t) - fstar ≤ ε ∧
+      Hagi.Budget.wallClock ((T : ℝ) * Fstep) ((T : ℝ) * Bstep) Rc Rb Tl
+        ≤ Tl + (T : ℝ) * Fstep / Rc := by
+  refine ⟨?_, ?_⟩
+  · exact sgd_steps_to_quality f grad fstar σ D ε θstar x gt T hσ hD hε h_convex h_attains
+      hstep hunb hσb hDb hT hsteps
+  · exact (Hagi.Budget.wallClock_time_to_quality (T : ℝ) Fstep Bstep Rc Rb Tl
+      (Nat.cast_nonneg T) hF hB hRc hRb).2 hcb
+
+
 end Hagi.Contracts.ComputeToQuality
