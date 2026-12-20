@@ -291,6 +291,38 @@ theorem quad_budget_time_opt (ι : Type) [Fintype ι] (a b x : ι → ℝ) (lam 
   linarith
 
 
+/-- **Время-до-качества**: если до точности `ε` нужно `N` шагов по `Fstep` FLOPs и
+`Bstep` байт каждый, то время по часам не превосходит `Tl + N·Fstep/Rc + N·Bstep/Rb`;
+в compute-bound (`Bstep/Rb ≤ Fstep/Rc`) — ровно не хуже `Tl + N·Fstep/Rc`. -/
+theorem wallClock_time_to_quality (N Fstep Bstep Rc Rb Tl : ℝ)
+    (hN : 0 ≤ N) (hF : 0 ≤ Fstep) (hB : 0 ≤ Bstep)
+    (hRc : 0 < Rc) (hRb : 0 < Rb) :
+    wallClock (N * Fstep) (N * Bstep) Rc Rb Tl
+      ≤ Tl + N * Fstep / Rc + N * Bstep / Rb ∧
+    (Bstep / Rb ≤ Fstep / Rc → wallClock (N * Fstep) (N * Bstep) Rc Rb Tl
+      ≤ Tl + N * Fstep / Rc) := by
+  constructor
+  · unfold wallClock
+    have ha : 0 ≤ (N * Fstep) / Rc := by positivity
+    have hb : 0 ≤ (N * Bstep) / Rb := by positivity
+    have : max ((N * Fstep) / Rc) ((N * Bstep) / Rb)
+        ≤ (N * Fstep) / Rc + (N * Bstep) / Rb := by
+      rcases le_total ((N * Fstep) / Rc) ((N * Bstep) / Rb) with h | h
+      · rw [max_eq_right h]; linarith [ha]
+      · rw [max_eq_left h]; linarith [hb]
+    have hsplit : (N * Fstep) / Rc + (N * Bstep) / Rb
+        = N * Fstep / Rc + N * Bstep / Rb := rfl
+    linarith [this, add_le_add_left this Tl]
+  · intro hcb
+    unfold wallClock
+    have hmul : (N * Bstep) / Rb ≤ (N * Fstep) / Rc := by
+      have h := mul_le_mul_of_nonneg_left hcb hN
+      rw [mul_div_assoc, mul_div_assoc]
+      exact h
+    rw [max_eq_left hmul]
+    linarith
+
+
 end DesignOpt
 
 end Hagi.Budget
