@@ -1,0 +1,13 @@
+# Repository stores text with LF; checkouts follow core.autocrlf.
+# Keeps the index uniform (12 files were committed with CRLF, one mixed).
+* text=auto eol=lf
+*.lean text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.olean binary
+*.ilean binary
+*.png binary
+*.pdf binary
