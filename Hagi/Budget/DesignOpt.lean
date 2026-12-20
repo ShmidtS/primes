@@ -207,6 +207,40 @@ theorem shadow_price_sum_identity (ι : Type) [Fintype ι]
     ∑ j, marg j = lam * ∑ j, c j := by
   rw [Finset.sum_congr rfl (fun j _ => hinterior j), Finset.mul_sum]
 
+/-- **Разложение квадратичной задачи с бюджетом**: для `q_j(c) = a_j·c − b_j·c²/2`
+и `c*_j` с `c*_j·b_j = a_j − λ` (предельная полезность в `c*` равна теневой цене λ)
+выполнено тождество
+`Σ q_j(x_j) = Σ (a_j−λ)c*_j/2 − Σ b_j (x_j − c*_j)²/2 + λ·Σ x_j`. -/
+theorem quad_budget_identity (ι : Type) [Fintype ι] (a b x : ι → ℝ) (lam : ℝ)
+    (cs : ι → ℝ) (hcs : ∀ j, cs j * b j = a j - lam) :
+    ∑ j, (a j * x j - b j * x j ^ 2 / 2)
+      = ∑ j, (a j - lam) * cs j / 2 - ∑ j, b j * (x j - cs j) ^ 2 / 2
+          + lam * ∑ j, x j := by
+  have hterm : ∀ j, (a j * x j - b j * x j ^ 2 / 2)
+      = (a j - lam) * cs j / 2 - b j * (x j - cs j) ^ 2 / 2 + lam * x j := by
+    intro j
+    have hb := hcs j
+    linear_combination (cs j / 2 - (x j - cs j)) * hb - cs j * hb
+  rw [Finset.sum_congr rfl (fun j _ => hterm j), Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    ← Finset.mul_sum]
+/-- **Оптимальность выравнивания предельных полезностей (квадратичный случай)**:
+если `b_j > 0` и `c*_j·b_j = a_j − λ`, то для любого `x` с `Σ x_j ≤ Σ c*_j`
+`Σ q_j(x_j) ≤ Σ q_j(c*_j)`: отклонение от `c*` теряет квадрат, а недобор суммы —
+`λ` за единицу. Закон теневых цен без посылки «внутренней оптимальности». -/
+theorem quad_budget_opt (ι : Type) [Fintype ι] (a b x : ι → ℝ) (lam : ℝ)
+    (cs : ι → ℝ) (hlam : 0 ≤ lam) (hb : ∀ j, 0 < b j) (hcs : ∀ j, cs j * b j = a j - lam)
+    (hsum : ∑ j, x j ≤ ∑ j, cs j) :
+    ∑ j, (a j * x j - b j * x j ^ 2 / 2) ≤ ∑ j, (a j * cs j - b j * cs j ^ 2 / 2) := by
+  have hx := quad_budget_identity ι a b x lam cs hcs
+  have hc := quad_budget_identity ι a b cs lam cs hcs
+  have hnonneg : 0 ≤ ∑ j, b j * (x j - cs j) ^ 2 / 2 :=
+    Finset.sum_nonneg fun j _ => div_nonneg (mul_nonneg (hb j).le (sq_nonneg _)) (by norm_num)
+  have hcz : ∑ j, b j * (cs j - cs j) ^ 2 / 2 = 0 := by simp
+  rw [hcz, sub_zero] at hc
+  have hlam : lam * ∑ j, x j ≤ lam * ∑ j, cs j := mul_le_mul_of_nonneg_left hsum hlam
+  linarith
+
+
 end DesignOpt
 
 end Hagi.Budget
