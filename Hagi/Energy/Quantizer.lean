@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 
 import Mathlib.Tactic
 import Mathlib.Algebra.Order.Round
+import Hagi.Core.Hadamard
 
 /-!
 # Квантователь
@@ -160,5 +161,41 @@ theorem gridQVec_norm_sq (Δ : ℝ) (hΔ : 0 < Δ)
           nlinarith [hle.1, hle.2]
     _ = (Fintype.card k : ℝ) * (Δ / 2) ^ 2 := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+open scoped Matrix in
+/-- **Квантование после вращения = квантование в повернутой решётке.** Для
+ортогональной матрицы `Q` (`Q * Qᵀ = 1`) квадрат покоординатной ошибки
+округления образа `Q x` равен квадрату расстояния от `x` до ОБРАТНОГО образа
+сетки `Qᵀ · gridQVec(Q x)`. Вращение не меняет метрику — оно лишь поворачивает
+решётку квантователя относительно данных, поэтому само по себе не ухудшает
+квантование; выигрыш даёт только уменьшение клиппинга. -/
+theorem gridQ_rotate_invariant {n : Type} [Fintype n] [DecidableEq n]
+    (Q : Matrix n n ℝ) (hQ : Q * Qᵀ = 1) (Δ : ℝ) (hΔ : 0 < Δ) (x : n → ℝ) :
+    ∑ i, (((Q *ᵥ x) i) - gridQVec Δ hΔ (Q *ᵥ x) i) ^ 2
+      = ∑ i, (x i - (Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x)) i) ^ 2 := by
+  have hkey : Q *ᵥ (x - Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x))
+      = (Q *ᵥ x) - gridQVec Δ hΔ (Q *ᵥ x) := by
+    rw [Matrix.mulVec_sub]
+    have hstep : Q *ᵥ Qᵀ *ᵥ (gridQVec Δ hΔ (Q *ᵥ x)) = gridQVec Δ hΔ (Q *ᵥ x) := by
+      rw [show Q *ᵥ Qᵀ *ᵥ (gridQVec Δ hΔ (Q *ᵥ x))
+          = (Q * Qᵀ) *ᵥ (gridQVec Δ hΔ (Q *ᵥ x)) from (Matrix.mulVec_mulVec _ Q Qᵀ),
+        hQ, Matrix.one_mulVec]
+    rw [hstep]
+  have he : ∀ y : n → ℝ,
+      ∑ i, ((Q *ᵥ y) i) * ((Q *ᵥ y) i) = ∑ i, (y i) * (y i) := by
+    intro y
+    have h := Hagi.Core.ortho_energy_inv Q hQ y
+    unfold dotProduct at h
+    exact h
+  have e : ∀ f : n → ℝ, ∑ i, (f i) ^ 2 = ∑ i, (f i) * (f i) := fun f =>
+    Finset.sum_congr rfl fun i _ => by ring
+  show ∑ i, (((Q *ᵥ x) i) - gridQVec Δ hΔ (Q *ᵥ x) i) ^ 2
+      = ∑ i, (x i - (Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x)) i) ^ 2
+  have hh : ∀ i, (((Q *ᵥ x) i) - gridQVec Δ hΔ (Q *ᵥ x) i) ^ 2
+      = ((Q *ᵥ (x - Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x))) i) ^ 2 := fun i => by
+    simp only [hkey, Pi.sub_apply]
+  rw [Finset.sum_congr rfl (fun i _ => hh i), e (Q *ᵥ (x - Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x))),
+    he (x - Qᵀ *ᵥ gridQVec Δ hΔ (Q *ᵥ x)), ← e]
+  simp only [Pi.sub_apply]
 
 end Hagi.Energy

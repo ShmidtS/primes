@@ -506,5 +506,16 @@ theorem abs_mulVec_le_norm {m : Type} [Fintype m] [DecidableEq m]
       ≤ Real.sqrt ((∑ j, A i j * x j) * (∑ j, A i j * x j)) := le_of_eq e.symm
     _ ≤ Real.sqrt (∑ j, x j * x j) := Real.sqrt_le_sqrt hcs
 
+/-- **Энергия при любой ортогональной матрице.** `‖Qy‖² = ‖y‖²` для `Q * Qᵀ = 1`
+(общая форма `hadamardOrthonormal_energy_inv`). -/
+theorem ortho_energy_inv {n : Type} [Fintype n] [DecidableEq n]
+    (Q : Matrix n n ℝ) (hQ : Q * Qᵀ = 1) (y : n → ℝ) :
+    (Q *ᵥ y) ⬝ᵥ (Q *ᵥ y) = y ⬝ᵥ y := by
+  have hkey : ∀ (A : Matrix n n ℝ) (y z : n → ℝ), (A *ᵥ y) ⬝ᵥ z = y ⬝ᵥ (Aᵀ *ᵥ z) := by
+    intro A y z
+    rw [dotProduct_comm (A *ᵥ y) z, Matrix.dotProduct_mulVec, Matrix.mulVec_transpose, dotProduct_comm]
+  rw [hkey, Matrix.mulVec_mulVec, show Qᵀ * Q = 1 from
+    (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl _)).2 hQ, Matrix.one_mulVec]
+
 end Hagi.Core
 
