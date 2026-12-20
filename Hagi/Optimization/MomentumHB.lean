@@ -109,7 +109,10 @@ V(e,v) = ‖e‖² + ‖v‖² на векторном носителе; оди�
 и 2(1+β²) по v. Это ЛЯПУНОВ-ИНВАРИАНТНОСТЬ МАЖОРАНТЫ:
 V' ≤ c_max·V при c_max = max(2((1−η)²+η²), 2(1+β²)).
 Сжатие V' ≤ ρV с ρ<1 требует спектральной структуры
-(см. `hb_stability`, `hb_rate_critical`) и
+(см. `hb_stability`, `hb_rate_critical`); корни точной пары по модулю < 1
+ДОКАЗАНЫ (`hb_pair_jury`, `hb_pair_complex_root_normSq`, `hb_pair_real_root_abs_lt_one`
+при `0 < η < 1`, `0 ≤ β < 1`), покоординатное тождество — `hb_pair_second_order_vec`;
+сама метрика сжатия для векторного носителя
 не доказано для векторного случая; честность важнее
 красоты claim'а. -/
 
@@ -1201,5 +1204,15 @@ theorem hb_pair_orthonormal_initial_gap_bound
   exact hb_pair_l2_initial_gap_bound (fun k => b.repr (e k))
     (fun k => b.repr (v k)) eta beta lam1 lam2 rho gap
     herr hvel hroot1 hroot2 hnorm1 hnorm2 hgap hsep n
+
+/-- Векторный аналог `hb_pair_second_order`: для координатных пар `(e i, v i)` та же
+рекуррентная формула выполняется покоординатно. -/
+theorem hb_pair_second_order_vec (e v : ℕ → k → ℝ) (eta beta : ℝ)
+    (herr : ∀ n i, e (n + 1) i = (1 - eta) * e n i + v n i)
+    (hvel : ∀ n i, v (n + 1) i = beta * v n i - eta * e n i) :
+    ∀ n i, e (n + 2) i = (1 + beta - eta) * e (n + 1) i - (beta + eta * (1 - beta)) * e n i :=
+  fun n i => Hagi.Optimization.HBRate.hb_pair_second_order (fun m => e m i) (fun m => v m i) eta beta
+    (fun m => herr m i) (fun m => hvel m i) n
+
 
 end Hagi.Optimization.HBRate
