@@ -1579,6 +1579,117 @@ theorem sgd_step_dist_drop {E : Type} [NormedAddCommGroup E] [InnerProductSpace 
   linarith [h5]
 
 
+/-- **Телескоп SGD (детерминированная форма)**: для траектории
+`x_{t+1} = x_t − γ•gt_t`, шага `γ ≥ 0`, выпуклой `f` с минимумом `f*` в `x*`:
+`‖x_T − x*‖² + 2γ·Σ_{t<T}(f x_t − f*) ≤ ‖x₀ − x*‖² + γ²·Σ_{t<T}‖gt_t‖²`. -/
+theorem sgd_dist_telescope {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar γ : ℝ) (θstar : E) (x : ℕ → E) (gt : ℕ → E)
+    (hγ : 0 ≤ γ)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - γ • gt t) (hunb : ∀ t, gt t = grad (x t))
+    (T : ℕ) :
+    ‖x T - θstar‖ ^ 2 + 2 * γ * ∑ t ∈ Finset.range T, (f (x t) - fstar)
+      ≤ ‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [Finset.sum_range_succ, Finset.sum_range_succ]
+    have h := sgd_step_dist_drop f grad fstar γ θstar (x T) (gt T) h_convex h_attains hγ
+      (hunb T)
+    rw [← hstep T] at h
+    have hm1 : 2 * γ * (∑ t ∈ Finset.range T, (f (x t) - fstar) + (f (x T) - fstar))
+        = 2 * γ * ∑ t ∈ Finset.range T, (f (x t) - fstar) + 2 * γ * (f (x T) - fstar) := by
+      rw [mul_add]
+    have hm2 : γ ^ 2 * (∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 + ‖gt T‖ ^ 2)
+        = γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 + γ ^ 2 * ‖gt T‖ ^ 2 := by
+      rw [mul_add]
+    rw [hm1, hm2]
+    linarith
+/-- **Усреднённый SGD (детерминированная форма)**: `f(x̄_T) − f* ≤ (‖x₀ − x*‖² +
+γ²·Σ_{t<T}‖gt_t‖²)/(2γT)` при `γ > 0`, `T ≥ 1`; с `‖gt_t‖² ≤ σ²` даёт
+`D²/(2γT) + γσ²/2`. -/
+theorem sgd_rate_averaged {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar γ : ℝ) (θstar : E) (x : ℕ → E) (gt : ℕ → E)
+    (hγ : 0 < γ)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - γ • gt t) (hunb : ∀ t, gt t = grad (x t))
+    (T : ℕ) (hT : 0 < T) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t) - fstar
+      ≤ (‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2) / (2 * γ * (T : ℝ)) := by
+  have htel := sgd_dist_telescope f grad fstar γ θstar x gt hγ.le h_convex h_attains hstep
+    hunb T
+  have hconv := convexOn_of_subgrad f grad h_convex
+  have hj := convexOn_mean_le f hconv x hT
+  have hnn : 0 ≤ ‖x T - θstar‖ ^ 2 := sq_nonneg _
+  have hsum : ∑ t ∈ Finset.range T, (f (x t) - fstar)
+      = (∑ t ∈ Finset.range T, f (x t)) - (T : ℝ) * fstar := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hT0 : (T : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hT)
+  have h1 : f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t)
+      ≤ (1 / (T : ℝ)) * ∑ t ∈ Finset.range T, (f (x t) - fstar) + fstar := by
+    rw [hsum]
+    have hf0 : (1 / (T : ℝ)) * ((T : ℝ) * fstar) = fstar := by field_simp
+    linarith [hj, hf0]
+  have hbound : 2 * γ * ∑ t ∈ Finset.range T, (f (x t) - fstar)
+      ≤ ‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 := by
+    linarith [htel, hnn]
+  have hdiv : (1 / (T : ℝ)) * ∑ t ∈ Finset.range T, (f (x t) - fstar)
+      ≤ (‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2) / (2 * γ * (T : ℝ)) := by
+    rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * γ * (T : ℝ))]
+    have hinv : (1 / (T : ℝ)) * (2 * γ * (T : ℝ)) = 2 * γ := by field_simp
+    calc ((1 / (T : ℝ)) * ∑ t ∈ Finset.range T, (f (x t) - fstar)) * (2 * γ * (T : ℝ))
+        = 2 * γ * ∑ t ∈ Finset.range T, (f (x t) - fstar) := by
+          field_simp
+      _ ≤ ‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 := hbound
+  linarith [h1, hdiv]
+/-- **Усреднённый SGD с ограниченной второй моментой градиента**: если
+`‖gt_t‖² ≤ σ²` и `‖x₀ − x*‖² ≤ D²`, то `f(x̄_T) − f* ≤ D²/(2γT) + γσ²/2`. -/
+theorem sgd_rate_averaged_bounded {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (fstar γ σ D : ℝ) (θstar : E) (x : ℕ → E) (gt : ℕ → E)
+    (hγ : 0 < γ) (hσ : 0 ≤ σ) (hD : 0 ≤ D)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar)
+    (hstep : ∀ t, x (t + 1) = x t - γ • gt t) (hunb : ∀ t, gt t = grad (x t))
+    (hσb : ∀ t, ‖gt t‖ ^ 2 ≤ σ ^ 2) (hDb : ‖x 0 - θstar‖ ^ 2 ≤ D ^ 2)
+    (T : ℕ) (hT : 0 < T) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, x t) - fstar
+      ≤ D ^ 2 / (2 * γ * (T : ℝ)) + γ * σ ^ 2 / 2 := by
+  have h := sgd_rate_averaged f grad fstar γ θstar x gt hγ h_convex h_attains hstep hunb T hT
+  have hsumσ : γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2 ≤ γ ^ 2 * ((T : ℝ) * σ ^ 2) := by
+    calc γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2
+        ≤ γ ^ 2 * ∑ t ∈ Finset.range T, σ ^ 2 :=
+          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun t _ => hσb t) (sq_nonneg γ)
+      _ = γ ^ 2 * ((T : ℝ) * σ ^ 2) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hT0 : (T : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hT)
+  have heq : (D ^ 2 + γ ^ 2 * ((T : ℝ) * σ ^ 2)) / (2 * γ * (T : ℝ))
+      = D ^ 2 / (2 * γ * (T : ℝ)) + γ * σ ^ 2 / 2 := by
+    field_simp
+  have hle : (‖x 0 - θstar‖ ^ 2 + γ ^ 2 * ∑ t ∈ Finset.range T, ‖gt t‖ ^ 2) / (2 * γ * (T : ℝ))
+      ≤ (D ^ 2 + γ ^ 2 * ((T : ℝ) * σ ^ 2)) / (2 * γ * (T : ℝ)) :=
+    div_le_div_of_nonneg_right (add_le_add hDb hsumσ) (by positivity)
+  rw [heq] at hle
+  linarith [h, hle]
+/-- **Оптимальный шаг SGD**: для `D ≥ 0`, `σ > 0` минимум по `γ > 0` выражения
+`D²/(2γT) + γσ²/2` равен `Dσ/√T` и достигается при `γ = D/(σ√T)`; в частности при
+`γ = D/(σ√T)` оценка не превосходит `Dσ/√T`. -/
+theorem sgd_optimal_step (D σ T γ : ℝ) (hD : 0 ≤ D) (hσ : 0 < σ) (hT : 0 < T)
+    (hγ : γ = D / (σ * Real.sqrt T)) :
+    D ^ 2 / (2 * γ * T) + γ * σ ^ 2 / 2 ≤ D * σ / Real.sqrt T := by
+  rw [hγ]
+  have hs : 0 < Real.sqrt T := Real.sqrt_pos.mpr hT
+  have hsq : Real.sqrt T ^ 2 = T := Real.sq_sqrt hT.le
+  have hsD : Real.sqrt T ≠ 0 := ne_of_gt hs
+  by_cases hD0 : D = 0
+  · simp [hD0]
+  · have hDpos : 0 < D := lt_of_le_of_ne hD (Ne.symm hD0)
+    field_simp
+    rw [hsq]
+    nlinarith [sq_nonneg (D - σ * 0), mul_pos hDpos hσ, sq_nonneg (Real.sqrt T - 1),
+      Real.sqrt_nonneg T]
+
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
