@@ -1307,4 +1307,89 @@ theorem gatedCurvatureUniformBound_pos (X : Matrix V (Fin d) ℝ) :
   unfold gatedCurvatureUniformBound
   nlinarith [sq_nonneg (2 * gatedFirstOrderFeatureMass X)]
 
+/-- Диагональное доминирование: `∑_j |a_j|·D_j² ≤ (∑_j |a_j|)·∑_j D_j²`. -/
+theorem gated_diag_sq_le (a : Fin d → ℝ) (D : EuclideanSpace ℝ (Fin d)) :
+    ∑ j, |a j| * (D.ofLp j) ^ 2 ≤ (∑ j, |a j|) * ∑ j, (D.ofLp j) ^ 2 := by
+  have h : ∀ j ∈ Finset.univ, |a j| * (D.ofLp j) ^ 2
+      ≤ (∑ k, |a k|) * (D.ofLp j) ^ 2 := by
+    intro j _
+    exact mul_le_mul_of_nonneg_right
+      (Finset.single_le_sum (fun k _ => abs_nonneg (a k)) (Finset.mem_univ j)) (sq_nonneg _)
+  calc ∑ j, |a j| * (D.ofLp j) ^ 2 ≤ ∑ j, (∑ k, |a k|) * (D.ofLp j) ^ 2 :=
+        Finset.sum_le_sum h
+    _ = (∑ k, |a k|) * ∑ j, (D.ofLp j) ^ 2 := by rw [Finset.mul_sum]
+
+/-- Коши–Буняковский: `∑_j |a_j·D_j| ≤ √(∑ a²)·√(∑ D²)`. -/
+theorem gated_abs_mul_le_sqrt (a : Fin d → ℝ) (D : EuclideanSpace ℝ (Fin d)) :
+    ∑ j, |a j * D.ofLp j| ≤ Real.sqrt (∑ j, a j ^ 2) * Real.sqrt (∑ j, (D.ofLp j) ^ 2) := by
+  have hA : (0 : ℝ) ≤ ∑ j, a j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg (a j)
+  have hB : (0 : ℝ) ≤ ∑ j, (D.ofLp j) ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+  have h' := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => |a j|) (fun j => |D.ofLp j|)
+  simp only [sq_abs] at h'
+  simp only [abs_mul]
+  have hprod : (Real.sqrt (∑ j, a j ^ 2) * Real.sqrt (∑ j, (D.ofLp j) ^ 2)) ^ 2
+      = (∑ j, a j ^ 2) * ∑ j, (D.ofLp j) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt hA, Real.sq_sqrt hB]
+  rw [← hprod] at h'
+  exact sq_le_sq₀ (Finset.sum_nonneg fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _))
+    (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) |>.mp h'
+
+/-- **Кривизна ограничена константой признаков, умноженной на согласование**
+(закрывает пункт «`gatedCurvature ≤ κ(X) * gatedAlignment` не доказана» из шапки
+`Hagi/Contracts/GatedCEGradientNorm.lean`): оба слагаемых кривизны квадратично
+однородны по направлению, `|остаток| ≤ 1`, и `D = −r` с `alignment = ‖r‖²`. -/
+theorem gated_curvature_le_alignment (X : Matrix V (Fin d) ℝ)
+    (θ : EuclideanSpace ℝ (Fin d)) (t : V) :
+    gatedCurvature X θ t ≤
+      (2 * (∑ v, ∑ j, |X v j|)
+        + (2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) ^ 2 / 8) * gatedAlignment X θ t := by
+  set D := gatedDirection X θ t with hD
+  have hDsq : ∑ j, (D.ofLp j) ^ 2 = gatedAlignment X θ t := by
+    unfold gatedAlignment
+    apply Finset.sum_congr rfl
+    intro j _
+    show (WithLp.toLp 2 (fun j => -gatedResidualTranspose X θ t j)).ofLp j ^ 2 = _
+    simp only [neg_sq]
+  have hM : gatedResidualSecondOrderMass X θ D t
+      ≤ (∑ v, ∑ j, |X v j|) * gatedAlignment X θ t := by
+    unfold gatedResidualSecondOrderMass gatedUnitSecondOrderMass
+    calc ∑ v, |gatedResidual X θ t v| * (∑ j, |X v j| * (D.ofLp j) ^ 2)
+        ≤ ∑ v, (1 : ℝ) * (∑ j, |X v j| * (D.ofLp j) ^ 2) := by
+          apply Finset.sum_le_sum
+          intro v _
+          exact mul_le_mul_of_nonneg_right (abs_gatedResidual_le_one X θ t v)
+            (Finset.sum_nonneg fun j _ => mul_nonneg (abs_nonneg _) (sq_nonneg _))
+      _ ≤ ∑ v, (∑ j, |X v j|) * gatedAlignment X θ t := by
+          apply Finset.sum_le_sum
+          intro v _
+          have := gated_diag_sq_le (fun j => X v j) D
+          rw [hDsq] at this
+          simpa only [one_mul] using this
+      _ = (∑ v, ∑ j, |X v j|) * gatedAlignment X θ t := by rw [← Finset.sum_mul]
+  have hsq0 : (0 : ℝ) ≤ gatedAlignment X θ t := by
+    unfold gatedAlignment
+    positivity
+  have hR : gatedStepRange X D
+      ≤ 2 * (∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) * Real.sqrt (gatedAlignment X θ t) := by
+    unfold gatedStepRange gatedUnitAbsLogit
+    calc 2 * ∑ v, ∑ j, |X v j * D.ofLp j|
+        ≤ 2 * ∑ v, (Real.sqrt (∑ j, (X v j) ^ 2)
+            * Real.sqrt (∑ j, (D.ofLp j) ^ 2)) := by
+          apply mul_le_mul_of_nonneg_left _ (by norm_num)
+          apply Finset.sum_le_sum
+          intro v _
+          exact gated_abs_mul_le_sqrt (fun j => X v j) D
+      _ = (2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) * Real.sqrt (gatedAlignment X θ t) := by
+          rw [hDsq, ← Finset.sum_mul]
+          ring
+  unfold gatedCurvature
+  have hRn : (0 : ℝ) ≤ 2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2) := by positivity
+  have hRn2 : (0 : ℝ) ≤ gatedStepRange X D := gatedStepRange_nonneg X D
+  have hmul : (2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) ^ 2 * gatedAlignment X θ t / 8
+      = (2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) ^ 2 / 8 * gatedAlignment X θ t := by ring
+  nlinarith [sq_nonneg (gatedStepRange X D), mul_le_mul hR (le_refl _) hsq0 (by positivity),
+    mul_pow (2 * ∑ v, Real.sqrt (∑ j, (X v j) ^ 2)) (Real.sqrt (gatedAlignment X θ t)),
+    Real.sq_sqrt hsq0, hM]
+
+
 end Hagi.Model.GatedCEUniformCurvature
