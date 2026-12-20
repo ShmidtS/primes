@@ -158,4 +158,25 @@ theorem prefix_map_cons (t : Tok) (w : List Tok) :
   have h0 : depth (List.take 0 (t :: w)) = 0 := by simp [depth]
   congr 1
 
+/-- **Рекуррентность минимума глубины по голове списка:**
+`minPrefix (t::w) = min 0 (step t + minPrefix w)`. -/
+theorem minPrefix_cons (t : Tok) (w : List Tok) :
+    minPrefix (t :: w) = min 0 (step t + minPrefix w) := by
+  unfold minPrefix
+  rw [List.length_cons, prefix_map_cons, List.foldl_cons, min_self]
+  rw [range_succ_map, List.map_cons, List.map_map, List.foldl_min, List.foldl_min, Function.comp_def]
+  have hz : depth (List.take 0 w) = 0 := by simp [depth]
+  rw [hz, add_zero, List.min?_cons, List.map_cons, List.min?_cons]
+  have e' : (fun (x : ℕ) => step t + depth (List.take (x + 1) w))
+      = (fun x : ℤ => step t + x) ∘ (fun x : ℕ => depth (List.take (x + 1) w)) := by
+    funext x; rfl
+  rw [e', ← List.map_map, minq_shift, List.map_map, Function.comp_def]
+  generalize hM : (List.map (fun (x : ℕ) => depth (List.take (x + 1) w)) (List.range w.length)).min? = M at *
+  cases M with
+  | none => simp [depth]
+  | some v =>
+      simp only [Option.map_some, Option.getD_some, Option.elim]
+      simp only [min_def]
+      repeat' split <;> omega
+
 end Hagi.Model.DyckProductDecomposition
