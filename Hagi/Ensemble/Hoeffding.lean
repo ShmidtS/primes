@@ -6,6 +6,7 @@ Authors: HAGI_v2 formalization team
 import Hagi.Ensemble.GapLaw
 import Hagi.Math.Foundations.Chord
 import Hagi.Math.Foundations.Hoeffding
+import Hagi.Probability.WsrKernelPointwise
 
 /-!
 # Ядро Хёфдинга (маршрут через хорду)
@@ -904,7 +905,8 @@ section EProcessStep
 (в т.ч. Келли `λ_t = Δ̂₊/(Δ̂₊ + v̂)`) имеет ожидание ≤ 1: хорда экспоненты даёт `cosh(λM)`,
 а `cosh(λM) ≤ exp(λ²M²/2)`. Сшивка таких экспертов и правило Вилля — `CountableStitching`.
 (Заявленная вовне WSR-константа ψ = −ln(1−λ) − λ сильнее, но её одноточечное неравенство
-в libre-форме не формализовано; Hoeffding-форма suficiente для гейта.) -/
+в libre-форме доказана ниже: `eprocess_step_wsr` (ψ = `psiE`, 0 < λ < 1,
+d ∈ [−1, ∞)); Hoeffding-форма остаётся для произвольных λ, M.) -/
 
 /-- **Шаг e-процесса:** `E_p[exp(λ·d)] ≤ cosh(λM) ≤ exp(λ²M²/2)` при `|d| ≤ M`, `E d = 0`. -/
 theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : ℝ)
@@ -980,6 +982,25 @@ theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : 
     _ = 1 := by rw [← Real.exp_add]; ring_nf; rw [Real.exp_zero]
 
 /-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
+/-- **Шаг e-процесса с WSR-константой** (сильнее Hoeffding-формы
+`eprocess_step_bounded`: `psiE λ` — точная свободная энергия, а не `λ²M²/2`).
+Для центрированной ограниченной разности `d ∈ [−1, M]` множитель
+`exp(λ·d − ψ_E(λ)·d²)` имеет ожидание ≤ 1 при любой ставке `0 < λ < 1`. -/
+theorem eprocess_step_wsr {V : Type} [Fintype V] (p d : V → ℝ) (lam : ℝ)
+    (hlam : 0 < lam) (hlam1 : lam < 1) (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1)
+    (hd : ∀ v, -1 ≤ d v) (hmean : ∑ v, p v * d v = 0) :
+    ∑ v, p v * Real.exp (lam * d v - Hagi.Probability.WsrKernel.psiE lam * d v ^ 2) ≤ 1 := by
+  calc ∑ v, p v * Real.exp (lam * d v - Hagi.Probability.WsrKernel.psiE lam * d v ^ 2)
+      ≤ ∑ v, p v * (1 + lam * d v) :=
+        Finset.sum_le_sum fun v _ =>
+          mul_le_mul_of_nonneg_left (Hagi.Probability.WsrKernelPointwise.exp_bound_all lam hlam hlam1 (d v) (hd v)) (hp v)
+    _ = 1 := by
+        rw [Finset.sum_congr rfl (fun v _ => by ring : ∀ v ∈ Finset.univ,
+            p v * (1 + lam * d v) = p v + lam * (p v * d v)),
+          Finset.sum_add_distrib, ← Finset.mul_sum, hmean, mul_zero, ← hsum]
+        ring
+
+
 ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
 `Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
 Это позволяет брать набор масштабов и ставок вместо одного априорного `c`: штраф
