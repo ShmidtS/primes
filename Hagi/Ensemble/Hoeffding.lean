@@ -906,7 +906,7 @@ section EProcessStep
 а `cosh(λM) ≤ exp(λ²M²/2)`. Сшивка таких экспертов и правило Вилля — `CountableStitching`.
 (Заявленная вовне WSR-константа ψ = −ln(1−λ) − λ сильнее, но её одноточечное неравенство
 в libre-форме доказана ниже: `eprocess_step_wsr` (ψ = `psiE`, 0 < λ < 1,
-d ∈ [−1, ∞)); Hoeffding-форма остаётся для произвольных λ, M.) -/
+ d ∈ [−1, ∞)); Hoeffding-форма остаётся для произвольных λ, M.) -/
 
 /-- **Шаг e-процесса:** `E_p[exp(λ·d)] ≤ cosh(λM) ≤ exp(λ²M²/2)` при `|d| ≤ M`, `E d = 0`. -/
 theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : ℝ)
@@ -981,7 +981,6 @@ theorem eprocess_step_bounded {V : Type} [Fintype V] (p d : V → ℝ) (M lam : 
         mul_le_mul_of_nonneg_left hquad hexp_pos
     _ = 1 := by rw [← Real.exp_add]; ring_nf; rw [Real.exp_zero]
 
-/-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
 /-- **Шаг e-процесса с WSR-константой** (сильнее Hoeffding-формы
 `eprocess_step_bounded`: `psiE λ` — точная свободная энергия, а не `λ²M²/2`).
 Для центрированной ограниченной разности `d ∈ [−1, M]` множитель
@@ -1001,6 +1000,7 @@ theorem eprocess_step_wsr {V : Type} [Fintype V] (p d : V → ℝ) (lam : ℝ)
         ring
 
 
+/-- **Смесь экспертов e-процесса (многомасштабная сшивка в один шаг):** для семейства
 ставок `λ k` и пределов `M k` с `|d v| ≤ M k` множитель
 `Σ_k w k · exp(λ_k·d − λ_k²M_k²/2)` имеет ожидание ≤ 1 при весах `Σ w = 1`.
 Это позволяет брать набор масштабов и ставок вместо одного априорного `c`: штраф
