@@ -1062,6 +1062,16 @@ section NoPL
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Одношаговый прогресс при выпуклости + гладкости (БЕЗ PL): один
+/-- Разложение нормы после градиентного шага `x⁺ = x − (1/L)•g`. -/
+theorem step_norm_sq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (a g : E) (L : ℝ)
+    (hL : 0 < L) :
+    ‖a - (1/L : ℝ) • g‖^2 = ‖a‖^2 - (2/L) * ⟪g, a⟫_ℝ + ‖g‖^2 / L^2 := by
+  have h2 : (1 / L * ‖g‖) ^ 2 = ‖g‖ ^ 2 / L ^ 2 := by field_simp
+  rw [norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, Real.norm_eq_abs,
+    abs_of_pos (by positivity), h2]
+  ring
+
+
 `plStep` (размер шага `1/L`) уменьшает зазор loss по крайней мере на
 квадрат зазора над `2LR²`.  Половина спуска — вычисление
 `pl_descent_step`; половина выпуклости — неравенство первого порядка
