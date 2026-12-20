@@ -397,6 +397,38 @@ theorem psiE_root_condition {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
   rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * (1 - lam))] at hlt
   nlinarith [hlt]
 
+/-- **Верхняя граница свободной энергии WSR**: `ψ_E(λ) ≤ λ²/(2(1−λ))` при `0<λ<1`
+(подынтегральная `t/(1−t) ≤ t/(1−λ)` на `[0,λ]`). Вместе с `psiE_lower` зажимает
+`ψ_E` между `λ²/2` и Hoeffding-подобной константой `λ²/(2(1−λ))`. -/
+theorem psiE_upper {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
+    psiE lam ≤ lam ^ 2 / (2 * (1 - lam)) := by
+  rw [← Hagi.Probability.WsrKernelPointwise.psiE_integral hlam hlam1]
+  have hc : ContinuousOn (fun x : ℝ => x / (1 - x)) (uIcc 0 lam) :=
+    (continuousOn_id (s := uIcc 0 lam)).div
+      ((continuousOn_const (c := (1 : ℝ)) (s := uIcc 0 lam)).sub (continuousOn_id (s := uIcc 0 lam)))
+      (fun x hx => by
+        rcases Set.mem_uIcc.mp hx with ⟨h2, _⟩ | ⟨_, _⟩ <;> linarith)
+  have hk : ContinuousOn (fun x : ℝ => x / (1 - lam)) (uIcc 0 lam) :=
+    (continuousOn_id (s := uIcc 0 lam)).div continuousOn_const
+      (fun x _ => by linarith)
+  have hle : ∫ t in 0..lam, t / (1 - t) ≤ ∫ t in 0..lam, t / (1 - lam) :=
+    intervalIntegral.integral_mono_on hlam.le hc.intervalIntegrable hk.intervalIntegrable
+      (fun x hx => by
+        have h0 : (0 : ℝ) ≤ x := (Set.mem_Icc.mp hx).1
+        have hx2 := (Set.mem_Icc.mp hx).2
+        rw [div_le_div_iff₀ (by linarith : (0 : ℝ) < 1 - x) (by linarith : (0 : ℝ) < 1 - lam)]
+        nlinarith)
+  have hid : ∫ t in 0..lam, t / (1 - lam) = lam ^ 2 / (2 * (1 - lam)) := by
+    rw [show (fun t : ℝ => t / (1 - lam)) = fun t => (1 / (1 - lam)) * t by
+      funext t; field_simp]
+    rw [intervalIntegral.integral_const_mul, integral_id]
+    have hl : (1 - lam : ℝ) ≠ 0 := by linarith
+    field_simp
+    ring
+  rw [hid] at hle
+  exact hle
+
+
 /-- **Существование корня `h`.** Для `0 < λ < 1` и `λ²/2 ≤ ψ_E(λ)` функция
 `h(ξ) = 2ψ_E(λ) − λ²/(1+λξ)` имеет корень в `[−1, 0]`: `h(−1) < 0` (это
 `psiE_root_condition`), `h(0) ≥ 0` (посылка `hpsi`), `h` непрерывна на `[−1, 0]`
