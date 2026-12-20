@@ -139,4 +139,15 @@ theorem foldl_min_shift_zero (s : ℤ) (L' : List ℤ) :
       simp only [min_def]
       repeat' split <;> omega
 
+/-- `range (n+1) = 0 :: map (·+1) (range n)`. -/
+theorem range_succ_map (n : ℕ) : List.range (n + 1) = 0 :: (List.range n).map (fun k => k + 1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [List.range_succ]
+      conv_lhs => rw [ih]
+      congr 1
+      rw [List.range_succ, List.map_append, List.map_singleton]
+      rfl
+
 end Hagi.Model.DyckProductDecomposition
