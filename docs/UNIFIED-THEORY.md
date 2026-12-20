@@ -379,7 +379,7 @@ L(m, n) = a/m + b/n и стоимости C = m + n доказано `compute_sc
 **Инвентаризация 2026-12-12 (замерено скриптом по строкам импорта).** 794 модуля, 8774
 теорем; из корневого агрегатора достижимы 743; недостижимы 51 — все вне default-сборки
 намеренно: 45 в карантине (Research 40 с Legacy, Benchmarks 5) и 6 в карантине роста
-(Growth 5, Dynamics 1: `Hagi.Research.Takeoff`, `Hagi.Research.LinearCone`, `Hagi.Research.Saturation`,
+(quarantine, Hagi/Research: `Hagi.Research.Takeoff`, `Hagi.Research.LinearCone`, `Hagi.Research.Saturation`,
 `Hagi.Research.GainDecomposition`, `Hagi.Research.StateBinding`, `Hagi.Research.GrowthBridge` —
 спекулятивные модули, импортируются только Research; `ReachLint` это исключение знает);
 ещё 214 модулей (≈80 тыс. строк) импортируются только внутри своей
