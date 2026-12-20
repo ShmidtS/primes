@@ -213,7 +213,7 @@ end Hagi.Ensemble
 
 Тождество верно для геометрического пула с равномерными весами полных
 softmax-распределений; взвешенные варианты и варианты с температурой
-не доказаны.
+не доказаны; вариант с общей температурой доказан (`geometric_mean_logit_mean_temp`).
 -/
 
 open Finset
@@ -269,6 +269,20 @@ theorem geometric_mean_logit_mean (V K : Type)
       = (∑ i, z i v) / (Fintype.card K : ℝ) := by
     field_simp
   rw [hdiv]
+
+/-- **Температурный вариант тождества слияния**: геометрический пул
+softmax-распределений листьев с общей температурой `T > 0` равен (с точностью
+до не зависящей от токена константы) softmax среднего логитов при той же
+температуре. Прямая специализация `geometric_mean_logit_mean` по `z i → z i / T`. -/
+theorem geometric_mean_logit_mean_temp (V K : Type)
+    [Fintype V] [Fintype K] [Nonempty V] [Nonempty K]
+    (z : K → V → ℝ) (T : ℝ) (v : V) :
+    (∏ i, (Real.exp (z i v / T) / ∑ u, Real.exp (z i u / T)))^(1 / (Fintype.card K : ℝ))
+      = Real.exp ((∑ i, z i v) / (Fintype.card K : ℝ) / T)
+          / (∏ i, (∑ u, Real.exp (z i u / T)))^(1 / (Fintype.card K : ℝ)) := by
+  have h := geometric_mean_logit_mean (V := V) (K := K) (fun i v => z i v / T) v
+  simpa only [div_div, Finset.sum_div, mul_comm] using h
+
 
 end MergeIdentity
 
