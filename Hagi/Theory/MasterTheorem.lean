@@ -746,5 +746,58 @@ theorem accuracy_for_budget_exact (e : ℕ → ℝ) (q sigma B0 c : ℝ)
     ring_nf
     exact le_rfl
 
+open Filter Topology in
+/-- **Оценка шумового члена при достаточном аннеалинге.** Если `q·c ≥ 1`
+(измерения растут быстрее, чем сжимается спуск), то `c^(−s) ≤ q^s`, и
+`∑_{s<t} q^(t−1−s)·c^(−s) ≤ t·q^(t−1)`: пол убывает как `t·q^t`. -/
+theorem noise_term_le (q c : ℝ) (hq : 0 < q) (hc : 0 < c) (hqc : 1 ≤ q * c) (t : ℕ) :
+    ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ) ≤ (t : ℝ) * q ^ (t - 1) := by
+  have hcs : ∀ s : ℕ, c ^ (-s : ℤ) ≤ q ^ s := by
+    intro s
+    have h1 : 1 ≤ (q * c) ^ s := by
+      have := pow_le_pow_left₀ (show 0 ≤ (1 : ℝ) by norm_num) hqc s
+      simpa using this
+    have h2 : (q * c) ^ s = q ^ s * c ^ s := mul_pow _ _ _
+    rw [zpow_neg, zpow_natCast, inv_le_iff_one_le_mul₀ (pow_pos hc s), ← h2]
+    exact h1
+  calc ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ)
+      ≤ ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * q ^ s :=
+        Finset.sum_le_sum fun s _ => mul_le_mul_of_nonneg_left (hcs s) (pow_nonneg hq.le _)
+    _ = ∑ s ∈ Finset.range t, q ^ (t - 1) := by
+        apply Finset.sum_congr rfl
+        intro s hs
+        have hlt := Finset.mem_range.mp hs
+        have he : t - 1 - s + s = t - 1 := by omega
+        rw [← pow_add, he]
+    _ = (t : ℝ) * q ^ (t - 1) := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+
+open Filter Topology in
+/-- **Предел: при `q·c ≥ 1` и `0 < q < 1` шумовой член стремится к нулю** —
+аннеалинг измерений полностью убирает пол (в отличие от постоянного
+`σ²/B0/(1−q)` в `accuracy_for_budget`). -/
+theorem noise_term_tendsto_zero (q c : ℝ) (hq : 0 < q) (hq1 : q < 1) (hc : 0 < c)
+    (hqc : 1 ≤ q * c) :
+    Tendsto (fun t : ℕ => ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ))
+      atTop (𝓝 0) := by
+  have hnonneg : ∀ t : ℕ, 0 ≤ ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ) :=
+    fun t => Finset.sum_nonneg fun s _ => mul_nonneg (pow_nonneg hq.le _) (by positivity)
+  have hbound : ∀ᶠ t in atTop,
+      ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ) ≤ q⁻¹ * ((t : ℝ) * q ^ t) := by
+    filter_upwards [] with t
+    refine le_trans (noise_term_le q c hq hc hqc t) ?_
+    have hs : (t : ℝ) * q ^ ((t : ℕ) - 1) = q⁻¹ * ((t : ℝ) * q ^ t) := by
+      cases t with
+      | zero => simp
+      | succ t =>
+        rw [Nat.cast_succ, Nat.add_sub_cancel, pow_succ]
+        field_simp [pow_ne_zero t hq.ne']
+    exact hs.le
+  have hlim : Tendsto (fun t : ℕ => q⁻¹ * ((t : ℝ) * q ^ t)) atTop (𝓝 (q⁻¹ * 0)) := by
+    have h := (tendsto_pow_const_mul_const_pow_of_lt_one 1 hq.le hq1).const_mul q⁻¹
+    simpa only [pow_one] using h
+  simp only [mul_zero] at hlim
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun _ : ℕ => (0 : ℝ))
+    tendsto_const_nhds hlim (Filter.Eventually.of_forall hnonneg) hbound
+
 end Hagi.Unified
 
