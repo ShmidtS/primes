@@ -40,7 +40,8 @@ import Hagi.Architecture.Configuration
 ранга r). Родительская модель плотная (маски внедиагонали в
 коде нет), поэтому закон описывает АЛЬТЕРНАТИВНУЮ
 структурированную параметризацию. Порог издержек запуска через
-`DesignOpt.wallClock` не формализован.
+через `DesignOpt.wallClock` формализован в roofline-законах
+(`wallClock_ge_compute`, `wallClock_compute_bound`, `wallClock_mono_div`).
 -/
 
 open Finset
