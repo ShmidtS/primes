@@ -10,6 +10,14 @@ export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-2}"
 
 fail=0
 step() { echo; echo "=== $1 ==="; }
+# gate <NAME> <cmd> <glob on the last output line>: one checker = one line.
+# FAIL sets the global flag; the pattern must match the checker's OWN last line.
+gate() {
+  local out
+  out=$(eval "$2" 2>&1 | tail -1)
+  echo "$out"
+  case "$out" in $3) ;; *) echo "$1: FAIL"; fail=1;; esac
+}
 
 step "lake build (default targets: Hagi, Hagi.Benchmarks)"
 LAKE_JOBS=32 lake build > .tmp/ci_build.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build.txt \
@@ -20,8 +28,7 @@ LAKE_JOBS=32 lake build Hagi.Research > .tmp/ci_build_research.txt 2>&1 && grep 
   || { echo "BUILD RESEARCH: FAIL"; tail -5 .tmp/ci_build_research.txt; fail=1; }
 
 step "ReachLint (every module reachable from Hagi.lean root)"
-out=$(python scripts/ReachLint.py 2>&1 | tail -1)
-echo "$out"; case "$out" in REACHLINT:\ PASS*) ;; *) echo "REACHLINT: FAIL"; fail=1;; esac
+gate REACHLINT "python scripts/ReachLint.py" "REACHLINT: PASS*"
 
 step "TrivialLint (kernel-level: rfl/A=A/premise=conclusion/axioms)"
 out=$(lake env lean --run scripts/TrivialLint.lean 2>&1 | tail -1)
@@ -64,27 +71,22 @@ out=$(python scripts/Inventory.py 2>&1 | tail -1)
 echo "$out"; case "$out" in INVENTORY:\ wrote*) ;; *) echo "INVENTORY: FAIL"; fail=1;; esac
 
 step "DupLint (exact-duplicate statements, shrinking delta-gate)"
-out=$(python scripts/DupLint.py 2>&1 | tail -1)
-echo "$out"; case "$out" in DUPLINT:\ PASS*) ;; *) echo "DUPLINT: FAIL"; fail=1;; esac
+gate DUPLINT "python scripts/DupLint.py" "DUPLINT: PASS*"
 
 step "NsLint (namespace matches folder, shrinking baseline)"
-out=$(python scripts/NsLint.py 2>&1 | tail -1)
-echo "$out"; case "$out" in NSLINT:\ PASS*) ;; *) echo "NSLINT: FAIL"; fail=1;; esac
+gate NSLINT "python scripts/NsLint.py" "NSLINT: PASS*"
 
 step "namepool (env names for DocLint)"
 [ -f scripts/namepool.txt ] || lake env lean --run scripts/NamePool.lean
 
 step "DocLint (docstring names + numbers)"
-out=$(python scripts/DocLint.py 2>&1 | tail -1)
-echo "$out"; [ "$out" = "DOCLINT: PASS" ] || { echo "DOCLINT: FAIL"; fail=1; }
+gate DOCLINT "python scripts/DocLint.py" "DOCLINT: PASS"
 
 step "LayerLint (imports only from lower layers)"
-out=$(python scripts/LayerLint.py 2>&1 | tail -1)
-echo "$out"; [ "$out" = "LAYERLINT: PASS" ] || { echo "LAYERLINT: FAIL"; fail=1; }
+gate LAYERLINT "python scripts/LayerLint.py" "LAYERLINT: PASS"
 
 step "SyntaxGuard (unclosed /-, nested namespace, sorry in live modules)"
-out=$(python scripts/SyntaxGuard.py 2>&1 | tail -1)
-echo "$out"; [ "$out" = "SYNTAXGUARD: PASS" ] || { echo "SYNTAXGUARD: FAIL"; fail=1; }
+gate SYNTAXGUARD "python scripts/SyntaxGuard.py" "SYNTAXGUARD: PASS"
 out=$(python scripts/TestSyntaxGuard.py 2>&1 | tail -1); echo "$out"
 case "$out" in *"SYNTAXGUARD-TESTS: PASS"*) ;; *) echo "SYNTAXGUARD-TESTS: FAIL"; fail=1;; esac
 out=$(python scripts/TestImportLints.py 2>&1 | tail -1); echo "$out"
@@ -105,16 +107,13 @@ elif ! printf '%s\n' "$out" | grep -Eq 'MERGEMODULE: PASS \([1-9][0-9]* tests; L
   fail=1
 fi
 
-out=$(python scripts/AssumptionScan.py 2>&1 | tail -1)
-echo "$out"; case "$out" in ASSUMPTIONSCAN:\ PASS*) ;; *) echo "ASSUMPTIONSCAN: FAIL"; fail=1;; esac
+gate ASSUMPTIONSCAN "python scripts/AssumptionScan.py" "ASSUMPTIONSCAN: PASS*"
 
 step "StatusLint (doc identifiers exist in code, baseline-gated)"
-out=$(python scripts/StatusLint.py 2>&1 | tail -1)
-echo "$out"; [ "$out" = "STATUSLINT: PASS" ] || { echo "STATUSLINT: FAIL"; fail=1; }
+gate STATUSLINT "python scripts/StatusLint.py" "STATUSLINT: PASS"
 
 step "DocAnchorCheck (docs' File.lean:N anchors still point at the locked declaration)"
-out=$(python scripts/DocAnchorCheck.py 2>&1 | tail -1)
-echo "$out"; case "$out" in DOCANCHORS:\ PASS*) ;; *) echo "DOCANCHORS: FAIL"; fail=1;; esac
+gate DOCANCHORS "python scripts/DocAnchorCheck.py" "DOCANCHORS: PASS*"
 python scripts/TestDocAnchorCheck.py -q 2>&1 | tail -1 | grep -q "OK" \
   || { echo "DOCANCHORS: regression FAIL"; fail=1; }
 
