@@ -14,6 +14,7 @@ HAGI v15: `SU(2)`-состояние (16 байт) решает слово-пр�
 **Достаточность (сканер)**: один проход с состоянием из двух чисел `(глубина, минимум)`
 точно вычисляет `(depth, minPrefix)` (`scanStep`, `scan_eq`) — отдельный счётчик `min_prefix`
 не нужен, достаточно читать минимум из той же динамики.
+**Корректность**: `w` — слово Дика ⟺ сканер заканчивает в `(0,0)` (`isDyck_iff_scan`).
 -/
 
 namespace Hagi.Model.DyckProductDecomposition
@@ -210,5 +211,22 @@ theorem scan_eq (w : List Tok) (d0 m0 : ℤ) (hm : m0 ≤ d0) :
       · ring
       · simp only [min_def]
         repeat' split <;> omega
+
+/-- **Распознаватель Дика**: слово `w` принадлежит языку тогда и только тогда, когда
+однопроходный сканер с состоянием из двух чисел заканчивает в `(0, 0)`. -/
+theorem isDyck_iff_scan (w : List Tok) :
+    isDyck w ↔ List.foldl scanStep (0, 0) w = (0, 0) := by
+  have h := scan_eq w 0 0 (le_refl 0)
+  have hmn := minPrefix_nonpos w
+  simp only [zero_add] at h
+  rw [min_eq_right hmn] at h
+  rw [h]
+  unfold isDyck
+  rw [Prod.ext_iff]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h2, le_antisymm hmn h1⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨by linarith [hmn], h1⟩
 
 end Hagi.Model.DyckProductDecomposition
