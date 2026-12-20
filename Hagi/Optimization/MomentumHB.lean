@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Math.Foundations.QuadEta
+import Hagi.Math.Foundations.Jury
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
@@ -365,6 +366,35 @@ theorem hb_root_modulus (beta t : ℝ) (hβ : 0 < beta)
 
 
 /-! ### Связка с CandidateConfig -/
+
+/-- **Комплексный корень точной пары heavy-ball**: при `0 < η < 1`, `0 ≤ β < 1` и
+дискриминанте `t² − 4c ≤ 0` корень `λ² − tλ + c = 0` имеет `|λ|² = c < 1`. -/
+theorem hb_pair_complex_root_normSq (eta beta : ℝ) (hη0 : 0 < eta) (hη1 : eta < 1)
+    (hβ0 : 0 ≤ beta) (hβ1 : beta < 1)
+    (hdiscr : (1 + beta - eta) ^ 2 - 4 * (beta + eta * (1 - beta)) ≤ 0) (lam : ℂ)
+    (hroot : lam ^ 2 - ((1 + beta - eta : ℝ) : ℂ) * lam
+      + ((beta + eta * (1 - beta) : ℝ) : ℂ) = 0) :
+    lam.normSq < 1 := by
+  have hc0 : 0 < beta + eta * (1 - beta) := by nlinarith
+  have hc1 : beta + eta * (1 - beta) < 1 := by nlinarith
+  have hm := hb_root_modulus (beta + eta * (1 - beta)) (1 + beta - eta) hc0 hdiscr lam hroot
+  linarith [hm]
+/-- **Вещественный корень точной пары heavy-ball**: при `0 < η < 1`, `0 ≤ β < 1`
+любой вещественный корень `r² − (1+β−η)r + (β + η(1−β)) = 0` имеет `|r| < 1`
+(критерий Жюри `jury_two` с `r₂ = t − r`, `r r₂ = c`). -/
+theorem hb_pair_real_root_abs_lt_one (eta beta r : ℝ) (hη0 : 0 < eta) (hη1 : eta < 1)
+    (hβ0 : 0 ≤ beta) (hβ1 : beta < 1)
+    (hroot : r ^ 2 - (1 + beta - eta) * r + (beta + eta * (1 - beta)) = 0) :
+    |r| < 1 := by
+  have hj := hb_pair_jury eta beta hη0 hη1 hβ0 hβ1
+  have hprod : r * ((1 + beta - eta) - r) = beta + eta * (1 - beta) := by nlinarith [hroot]
+  have hsum : r + ((1 + beta - eta) - r) = 1 + beta - eta := by ring
+  have h2 : |r + ((1 + beta - eta) - r)| < 1 + r * ((1 + beta - eta) - r) := by
+    rw [hsum, hprod]; exact hj.2
+  exact (Hagi.Math.Foundations.Jury.jury_two r ((1 + beta - eta) - r) |>.mpr
+    ⟨by rw [hprod]; exact hj.1, h2⟩).1
+
+
 
 /-- КРИТИЧЕСКИЙ РЕЖИМ CandidateConfig: выведенные параметры
 β = ρ², η = (1−ρ)² держат моду μ = 1 на НИЖНЕЙ границе
