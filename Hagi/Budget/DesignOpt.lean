@@ -155,12 +155,43 @@ theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
 интервале ⟹ ∃ t, e_t ≤ ε_NS, дающее по матрицам число s*)
 остаётся открытым и является
 честной версией этой теоремы. -/
--- The wall-clock model (two-cost structure), not a theorem: the
--- constrained program behind it is not formalized.
+-- The wall-clock model (two-cost structure). The constrained program behind it
+-- is not formalized; roofline laws below are proved.
 -- 
 -- wall-clock model; the two-cost structure is the object.
 noncomputable def wallClock (F B Rc Rb Tl : ℝ) : ℝ :=
     max (F / Rc) (B / Rb) + Tl
+
+/-- Roofline, нижние границы: время по часам не меньше каждого из ресурсных членов. -/
+theorem wallClock_ge_compute (F B Rc Rb Tl : ℝ) :
+    F / Rc + Tl ≤ wallClock F B Rc Rb Tl := by
+  unfold wallClock
+  exact add_le_add_left (le_max_left _ _) Tl
+theorem wallClock_ge_memory (F B Rc Rb Tl : ℝ) :
+    B / Rb + Tl ≤ wallClock F B Rc Rb Tl := by
+  unfold wallClock
+  exact add_le_add_left (le_max_right _ _) Tl
+/-- При analyze-bound (F/Rc ≥ B/Rb) время по часам равно F/Rc + Tl, и пропускная
+способность памяти Rb на него НЕ влияет — формальная форма «аномалии
+Адамар-против-матмульта»: оптимизация памяти в compute-bound режиме бесполезна. -/
+theorem wallClock_compute_bound (F B Rc Rb Tl : ℝ) (h : B / Rb ≤ F / Rc) :
+    wallClock F B Rc Rb Tl = F / Rc + Tl := by
+  unfold wallClock
+  rw [max_eq_left h]
+/-- В memory-bound (B/Rb ≥ F/Rc) время равно B/Rb + Tl: вычислительная скорость Rc
+на него не влияет. -/
+theorem wallClock_memory_bound (F B Rc Rb Tl : ℝ) (h : F / Rc ≤ B / Rb) :
+    wallClock F B Rc Rb Tl = B / Rb + Tl := by
+  unfold wallClock
+  rw [max_eq_right h]
+/-- **Порог запуска при положительных скоростях**: при `Rc, Rb > 0` вариант `A`
+не медленнее варианта `D` по часам, если он не хуже по обоим ресурсам. -/
+theorem wallClock_mono_div {F1 F2 B1 B2 : ℝ} (hF : F1 ≤ F2) (hB : B1 ≤ B2)
+    {Rc Rb : ℝ} (hRc : 0 < Rc) (hRb : 0 < Rb) (Tl : ℝ) :
+    wallClock F1 B1 Rc Rb Tl ≤ wallClock F2 B2 Rc Rb Tl := by
+  unfold wallClock
+  exact add_le_add_left (max_le_max (div_le_div_of_nonneg_right hF hRc.le)
+    (div_le_div_of_nonneg_right hB hRb.le)) Tl
 
 /-- **ГЛАВНАЯ теорема (внутренняя оптимальность
 вычислительно-оптимального проекта)**: в оптимуме задачи с
