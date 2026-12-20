@@ -1528,6 +1528,25 @@ theorem ce_rate_averaged {E : Type} [NormedAddCommGroup E] [InnerProductSpace �
       = L * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) := by field_simp
   linarith
 
+/-- **Число шагов до точности `ε` (средняя итерата)**: при `ε > 0` и
+`T ≥ L·D²/(2ε)` средняя итерата достигает `f(x̄_T) − f* ≤ ε`. -/
+theorem ce_rate_averaged_steps {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (f : E → ℝ) (grad : E → E) (L fstar : ℝ) (θstar θ₀ : E) (hL : 0 < L)
+    (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
+    (h_convex : ∀ x y : E, f x + ⟪grad x, y - x⟫_ℝ ≤ f y)
+    (h_attains : f θstar ≤ fstar) (ε : ℝ) (hε : 0 < ε)
+    (T : ℕ) (hT : 0 < T) (hsteps : L * ‖θ₀ - θstar‖ ^ 2 / (2 * ε) ≤ (T : ℝ)) :
+    f ((1 / (T : ℝ)) • ∑ t ∈ Finset.range T, (plStep grad L)^[t + 1] θ₀) - fstar
+      ≤ ε := by
+  have h := ce_rate_averaged f grad L fstar θstar θ₀ hL h_smooth h_convex h_attains T hT
+  have hD : 0 ≤ ‖θ₀ - θstar‖ ^ 2 := sq_nonneg _
+  have hT0 : (0 : ℝ) < T := Nat.cast_pos.mpr hT
+  have hcmp : L * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) ≤ ε := by
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * (T : ℝ))]
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * ε)] at hsteps
+    nlinarith [hsteps, hL, hD]
+  linarith [h, hcmp]
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
