@@ -9,6 +9,8 @@ HAGI v15: `SU(2)`-состояние (16 байт) решает слово-пр�
 итоговой глубины (проекция в `F₂`), неразличает эти два слова; их разделяет минимальная
 глубина префикса. Формулировка — в терминах однобуквенного алфавита скобок; для `Dyck-2`
 нужно два независимых счётчика (то же рассуждение на каждую пару).
+Граница состояния: один счётчик до глубины `n` — `≥ n+1` значений (`states_lower_bound`),
+два независимых — `≥ (n+1)²` (`states_lower_bound_two`).
 -/
 
 namespace Hagi.Model.DyckProductDecomposition
@@ -57,5 +59,33 @@ theorem states_lower_bound (n : ℕ) {α : Type} [DecidableEq α] (S : List Tok 
         (fun k hk => List.mem_toFinset.2 (List.mem_map.2 ⟨k, List.mem_toFinset.mp hk, rfl⟩))
         (fun a ha b hb h => hS a (by have := List.mem_range.mp (List.mem_toFinset.mp ha); omega)
           b (by have := List.mem_range.mp (List.mem_toFinset.mp hb); omega) h)
+
+/-- **Нижняя граница состояния для двух независимых счётчиков (Dyck-2).** Если `S` различает
+все пары глубин `(k₁, k₂)` с `k₁, k₂ ≤ n`, то у `S` не менее `(n+1)²` значений:
+`≥ 2·log₂(n+1)` бит состояния. -/
+theorem states_lower_bound_two (n : ℕ) {α : Type} [DecidableEq α] (S : List Tok × List Tok → α)
+    (hS : ∀ k1 ≤ n, ∀ k2 ≤ n, ∀ j1 ≤ n, ∀ j2 ≤ n,
+      S (List.replicate k1 Tok.L, List.replicate k2 Tok.L)
+        = S (List.replicate j1 Tok.L, List.replicate j2 Tok.L) → k1 = j1 ∧ k2 = j2) :
+    (n + 1) ^ 2 ≤ (((List.range (n+1)).product (List.range (n+1))).map
+      (fun p : ℕ × ℕ => S (List.replicate p.1 Tok.L, List.replicate p.2 Tok.L))).toFinset.card := by
+  classical
+  have htoset : ∀ p ∈ (Finset.range (n+1) ×ˢ Finset.range (n+1)), p.1 ≤ n ∧ p.2 ≤ n := by
+    intro p hp
+    have h := Finset.mem_product.1 hp
+    exact ⟨by have := Finset.mem_range.1 h.1; omega, by have := Finset.mem_range.1 h.2; omega⟩
+  have key := Finset.card_le_card_of_injOn
+    (fun p : ℕ × ℕ => S (List.replicate p.1 Tok.L, List.replicate p.2 Tok.L))
+    (fun p hp => List.mem_toFinset.2 (List.mem_map.2 ⟨p, List.mem_product.2
+      ⟨List.mem_range.2 (Finset.mem_range.1 (Finset.mem_product.1 hp).1),
+       List.mem_range.2 (Finset.mem_range.1 (Finset.mem_product.1 hp).2)⟩, rfl⟩))
+    (fun a ha b hb h => by
+      have ha' := htoset a ha
+      have hb' := htoset b hb
+      have := hS a.1 ha'.1 a.2 ha'.2 b.1 hb'.1 b.2 hb'.2 h
+      exact Prod.ext this.1 this.2)
+  rw [Finset.card_product, Finset.card_range] at key
+  rw [Nat.pow_succ, pow_one]
+  convert key using 1
 
 end Hagi.Model.DyckProductDecomposition
