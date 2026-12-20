@@ -463,6 +463,24 @@ theorem symA2_cheaper_iff (m n : ℝ) (hm : 0 < m) (hn : 0 < n) :
   · intro h
     nlinarith [sq_nonneg n, mul_pos hm (sq_pos_of_pos hn)]
 
+/-- **Прямоугольное правило (сжатие меньшей стороны).** Если всегда транспонировать
+к `L = max(m, n) ≥ s = min(m, n)` и считать граммову форму на малой стороне `s × s`,
+то стоимость `2L·s² + s³` (два умножения на `s × s` плюс симметричное `s³`)
+меньше `3L·s²` (три умножения `L × s`) УНИВЕРСАЛЬНО для любой прямоугольной
+матрицы `L > s`: после сокращения `L·s²` остаётся `s³ < L·s²`, то есть `s < L`.
+Без порога по `m/n` (в отличие от `symA2_cheaper_iff`). -/
+theorem symA2_cheaper_rect_iff (L s : ℝ) (hs : 0 < s) :
+    2 * L * s ^ 2 + s ^ 3 < 3 * L * s ^ 2 ↔ s < L := by
+  constructor
+  · intro h
+    by_contra hcon
+    have hle : L ≤ s := le_of_not_gt hcon
+    have : L * s ^ 2 ≤ s * s ^ 2 := mul_le_mul_of_nonneg_right hle (sq_nonneg s)
+    nlinarith
+  · intro h
+    have : s * s ^ 2 < L * s ^ 2 := mul_lt_mul_of_pos_right h (sq_pos_of_pos hs)
+    nlinarith
+
 end ThreeMM
 
 
