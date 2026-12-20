@@ -65,6 +65,21 @@ section Lyapunov
 
 variable {k : Type*} [Fintype k]
 
+/-- **Точные условия Жюри для пары heavy-ball** (свободный член `c = β + η(1−β)`,
+след `t = 1 + β − η`): при `0 < η < 1`, `0 ≤ β < 1` выполнено `|c| < 1` и
+`|t| < 1 + c` — критерий `jury_two` (Dynamics) даёт `|λᵢ| < 1` обоих корней
+характеристического многочлена ТОЧНОЙ пары `hb_pair_second_order`, без
+дополнительного ограничения `η ≤ 1 − β` из достаточного `hb_stability`. -/
+theorem hb_pair_jury (eta beta : ℝ) (hη0 : 0 < eta) (hη1 : eta < 1)
+    (hβ0 : 0 ≤ beta) (hβ1 : beta < 1) :
+    |beta + eta * (1 - beta)| < 1 ∧ |1 + beta - eta| < 1 + (beta + eta * (1 - beta)) := by
+  have hc0 : 0 < beta + eta * (1 - beta) := by nlinarith
+  have hc1 : beta + eta * (1 - beta) < 1 := by nlinarith
+  have ht1 : 1 + beta - eta < 1 + (beta + eta * (1 - beta)) := by nlinarith
+  have ht2 : -(1 + (beta + eta * (1 - beta))) < 1 + beta - eta := by nlinarith
+  exact ⟨abs_lt.mpr ⟨by linarith, hc1⟩, abs_lt.mpr ⟨ht2, ht1⟩⟩
+
+
 /-- Квадратичная функция Ляпунова heavy-ball (Кройт-инвариант):
 V_t = η·(η+1−β)/(2)·e_t² + ... канонический выбор
 V(e,v) = e² − (1+β)·e·v... Используем честную квадратичную
