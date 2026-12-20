@@ -374,5 +374,39 @@ theorem diag_smear_of_unimodular {d : Type*} [Fintype d] [DecidableEq d]
     rw [Matrix.transpose_apply, mul_left_comm, ← sq, hj, mul_comm]
   rw [Finset.sum_congr rfl (fun j _ => h j), ← Finset.mul_sum]
 
+/-- Скалярное произведение характеров расщепляется по `snoc`-координате. -/
+theorem snoc_dot (i : Fin k → ZMod 2) (b : ZMod 2) (j : Fin k → ZMod 2) (c : ZMod 2) :
+    (∑ l, Fin.snoc i b l * Fin.snoc j c l) = (∑ l, i l * j l) + b * c := by
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.snoc_castSucc, Fin.snoc_last]
+/-- `(Fin k → ZMod 2) × ZMod 2 ≃ (Fin (k+1) → ZMod 2)` через `Fin.snoc`. -/
+def snocEquiv (k : ℕ) : (Fin k → ZMod 2) × ZMod 2 ≃ (Fin (k + 1) → ZMod 2) :=
+  (Equiv.prodComm _ _).trans (Fin.snocEquiv (fun _ => ZMod 2))
+@[simp] theorem snocEquiv_apply (k : ℕ) (p : (Fin k → ZMod 2) × ZMod 2) :
+    snocEquiv k p = Fin.snoc p.1 p.2 := rfl
+theorem sum_snocEquiv {M : Type*} [AddCommMonoid M] (f : (Fin (k + 1) → ZMod 2) → M) :
+    (∑ x, f x) = ∑ p : (Fin k → ZMod 2) × ZMod 2, f (Fin.snoc p.1 p.2) :=
+  (Fintype.sum_equiv (snocEquiv k) (fun p => f (Fin.snoc p.1 p.2)) f (fun _ => rfl)).symm
+/-- **Рекурсия FWHT (бабочка).** Строка `(i, b)` матрицы Сильвестра порядка `k+1`,
+применённая к вектору `x`, равна сумме по `j` строки `i` порядка `k`, умноженной на
+`x (j, 0) + (−1)^b · x (j, 1)`: одна бабочка сводит преобразование порядка `2n`
+к двум порядка `n` (число операций `n log n` вместо `n²`). -/
+theorem sylvester_snoc_mulVec (x : (Fin (k + 1) → ZMod 2) → ℤ) (i : Fin k → ZMod 2) (b : ZMod 2) :
+    (sylvester (k + 1) *ᵥ x) (Fin.snoc i b)
+      = ∑ j, chi2 (∑ l, i l * j l)
+          * (chi2 (0 : ZMod 2) * x (Fin.snoc j 0) + chi2 b * x (Fin.snoc j 1)) := by
+  have hz : ({0, 1} : Finset (ZMod 2)) = Finset.univ := by
+    ext c
+    simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_univ, iff_true]
+    exact zmod2_cases c
+  rw [Matrix.mulVec, dotProduct, sum_snocEquiv, ← Finset.univ_product_univ, Finset.sum_product]
+  apply Finset.sum_congr rfl
+  intro j _
+  simp only []
+  rw [← hz, Finset.sum_pair (by simp : (0:ZMod 2) ≠ 1)]
+  simp only [sylvester_apply, snoc_dot, mul_add, mul_zero, mul_one, add_zero]
+  rw [← chi2_mul, chi2_zero]
+  ring
+
 end Hagi.Core
 
