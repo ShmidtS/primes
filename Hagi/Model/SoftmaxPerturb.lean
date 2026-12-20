@@ -474,4 +474,38 @@ theorem f_bias_const_inert {V : Type} [Fintype V] [Nonempty V] (z : V → ℝ) (
 
 end FBias
 
+variable {ι : Type}
+
+/-! ## Дедупликация контекстов батча: точная идентичность градиента -/
+
+/-- Вспомогательное тождество перегруппировки: для любой функции `g : C → V → M`
+выполнено `∑ i ∈ s, g (c i) (y i) = ∑ k, ∑_{i ∈ s, c i = k} g k (y i)`
+(пустые волокна дают ноль). -/
+theorem sum_context_fiberwise {V C M : Type} [Fintype C] [DecidableEq C] [AddCommMonoid M]
+    (s : Finset ι) (c : ι → C) (y : ι → V) (g : C → V → M) :
+    ∑ i ∈ s, g (c i) (y i) = ∑ k, ∑ i ∈ s with c i = k, g k (y i) := by
+  have h := Finset.sum_fiberwise (s := s) (g := c) (f := fun i => g (c i) (y i))
+  refine h.symm.trans ?_
+  exact Finset.sum_congr rfl fun k _ =>
+    Finset.sum_congr rfl fun i hi => by rw [(Finset.mem_filter.mp hi).2]
+
+/-- **Exact Identical-Table Gradient Fusion.** Батчевый градиент CE по логитам —
+сумма по образцам `softmax (z (c i)) − e_{y i}` (контекст `c i` задаёт логиты `z`,
+цель — `y i`). Логиты зависят только от контекста, поэтому сумма перегруппируется
+по контекстам: на каждый УНИКАЛЬНЫЙ контекст нужен один `softmax (z k)` и
+накопленные цели `∑_{i : c i = k} e_{y i}`. Градиент В ТОЧНОСТИ тот же (не
+приближение); число forward-проходов падает с `#s` до `#(s.image c)`. -/
+theorem batch_grad_fusion {V C : Type} [Fintype V] [Nonempty V] [Fintype C]
+    [DecidableEq C] [DecidableEq V] (s : Finset ι) (c : ι → C) (y : ι → V) (z : C → V → ℝ) :
+    (fun v => ∑ i ∈ s, (softmax (z (c i)) v - if y i = v then 1 else 0))
+      = fun v => ∑ k, ∑ i ∈ s with c i = k, (softmax (z k) v - if y i = v then 1 else 0) := by
+  funext v
+  exact sum_context_fiberwise s c y (fun k t => softmax (z k) v - if t = v then 1 else 0)
+
+/-- Число forward-проходов после дедупликации — число уникальных контекстов,
+оно не превосходит размера батча. -/
+theorem unique_contexts_card_le {C : Type} [DecidableEq C]
+    (s : Finset ι) (c : ι → C) : (s.image c).card ≤ s.card :=
+  Finset.card_image_le
+
 end Hagi.Model.SoftmaxPerturb
