@@ -121,4 +121,22 @@ theorem minq_shift (s : ℤ) (l : List ℤ) :
   | nil => rfl
   | cons a l ih => rw [List.map_cons, List.min?_cons, List.min?_cons, ih]; cases l.min? <;> simp [min_add_shift]
 
+/-- Чистый сдвиг: `foldl min (s + c) (map (·+s) L) = s + foldl min c L`. -/
+theorem foldl_min_add_shift (s c : ℤ) (L : List ℤ) :
+    List.foldl min (s + c) (List.map (fun x => s + x) L) = s + List.foldl min c L := by
+  induction L generalizing c with
+  | nil => simp
+  | cons a L ih => rw [List.map_cons, List.foldl_cons, List.foldl_cons, min_add_shift, ih]
+/-- Сдвиг под `foldl min 0`, когда первый элемент списка — `0`:
+`foldl min 0 (map (·+s) (0 :: L')) = min 0 (s + foldl min 0 L')`. -/
+theorem foldl_min_shift_zero (s : ℤ) (L' : List ℤ) :
+    List.foldl min 0 (List.map (fun x => s + x) (0 :: L')) = min 0 (s + List.foldl min 0 L') := by
+  rw [List.map_cons, List.foldl_cons, List.foldl_min, List.foldl_min, minq_shift]
+  cases L'.min? with
+  | none => simp
+  | some v =>
+      simp only [Option.map_some, Option.getD_some]
+      simp only [min_def]
+      repeat' split <;> omega
+
 end Hagi.Model.DyckProductDecomposition
