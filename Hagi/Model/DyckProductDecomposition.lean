@@ -110,4 +110,15 @@ theorem two_counters_confused_of_card_lt (n : ℕ) {α : Type} [DecidableEq α] 
   · have := Finset.mem_range.1 hqa.1; omega
   · have := Finset.mem_range.1 hqa.2; omega
 
+/-- Сдвиг минимума: `min (s + a) (s + b) = s + min a b`. -/
+theorem min_add_shift (s a b : ℤ) : min (s + a) (s + b) = s + min a b := by
+  rw [min_def, min_def]
+  split <;> split <;> omega
+/-- Сдвиг списка: минимум списка сдвигов равен сдвигу минимума. -/
+theorem minq_shift (s : ℤ) (l : List ℤ) :
+    (l.map (fun x => s + x)).min? = l.min?.map (fun x => s + x) := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => rw [List.map_cons, List.min?_cons, List.min?_cons, ih]; cases l.min? <;> simp [min_add_shift]
+
 end Hagi.Model.DyckProductDecomposition
