@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Ensemble.Hoeffding
 
-set_option linter.style.header false
 
 /-!
 # Uniform-certification block: the probabilistic method

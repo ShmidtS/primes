@@ -46,7 +46,6 @@ import Hagi.Model.BatchCEDescent
 голова остаётся `Model.SoftmaxHead` (`headCE`, `headLoss`).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model
 

@@ -15,7 +15,6 @@ import Hagi.Probability.FreedmanHistory
 принадлежать конечному носителю. Положительное свидетельство — явная посылка.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.FiniteBayes
 
@@ -161,7 +160,6 @@ end Hagi.Probability.FiniteBayes
 плоскости. Перебор и эффективность времени выполнения не утверждаются.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.FiniteHamming
 

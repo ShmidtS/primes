@@ -93,7 +93,6 @@ exp(−r²/(4(V+cr))) всегда (константы 4→2, cr→cr/3, рав�
 Посылки все явные, эмпирических констант (`h_emp_`) нет.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability
 

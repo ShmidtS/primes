@@ -62,8 +62,6 @@ machine-checked контрпримером (дорогой блок с нуле�
   gate на предъявленный кандидат, не теорема существования.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.BlockAdmission
 

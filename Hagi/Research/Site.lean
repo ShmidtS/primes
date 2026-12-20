@@ -8,7 +8,6 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
 open scoped Classical
 
-set_option linter.style.header false
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.

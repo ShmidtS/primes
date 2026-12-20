@@ -22,7 +22,6 @@ import Hagi.Probability.MarkovPathSupport
 утверждения об общем горизонте и о критическом пороге не делаются.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Optimization.PercolationPath
 

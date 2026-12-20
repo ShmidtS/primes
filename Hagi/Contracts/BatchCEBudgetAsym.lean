@@ -30,7 +30,6 @@ namespace Hagi.Contracts.BudgetedBatchCE
 Фикстуры для сравнения двухвыборочного асимметричного CE-guard..
 -/
 
-set_option relaxedAutoImplicit false
 
 
 open Hagi.State Hagi.Model Hagi.Model.BatchCEDescent Hagi.Contracts.CEStep

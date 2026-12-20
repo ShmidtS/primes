@@ -25,7 +25,6 @@ import Mathlib.Tactic
   окрестности нуля (Map ≠ Territory для «сглаживающего» штрафа).
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Topology
 open Filter

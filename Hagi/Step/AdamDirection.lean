@@ -32,8 +32,6 @@ import Mathlib
   MGDA ДО Адама (selfmodel.py:119-123).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 open scoped BigOperators
 

@@ -8,7 +8,6 @@ import Hagi.Probability.Azuma
 import Mathlib
 import Hagi.Probability.StochasticSafeStep
 
-set_option linter.style.header false
 
 /-!
 # Freedman для адаптированных дисперсий — история-зависимое q

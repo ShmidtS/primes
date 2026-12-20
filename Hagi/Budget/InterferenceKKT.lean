@@ -27,7 +27,6 @@ import Hagi.Budget.MarginalValueKKT
 `Σ_i I i j / c j` наравне с `d_j / c_j`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Budget.MarginalValueKKT
 

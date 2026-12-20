@@ -15,7 +15,6 @@ import Hagi.Probability.FiniteFamilyConfidenceEmpirical
 репрезентативна.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Finset Real
 

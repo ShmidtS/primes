@@ -23,7 +23,6 @@ import Hagi.Probability.FisherRowScore
 не просто «один из оптимальных», а единственный (по направлению).
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped BigOperators
 open Finset

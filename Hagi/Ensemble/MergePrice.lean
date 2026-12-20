@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # MergePrice Σ — цена слияния в единицах loss
@@ -199,7 +198,6 @@ end Hagi.Ensemble
 
 
 
-set_option linter.style.header false
 
 /-!
 # MergeIdentity: тождество «геометрический пул ≡ среднее логитов»
@@ -278,7 +276,6 @@ end Hagi.Ensemble
 
 
 
-set_option linter.style.header false
 
 /-!
 # MergeScaling: почему эффект слияния ускоряется с N —
@@ -333,7 +330,6 @@ end MergeScaling
 end Hagi.Ensemble
 
 
-set_option linter.style.header false
 
 /-!
 # PAC-Bayes compression

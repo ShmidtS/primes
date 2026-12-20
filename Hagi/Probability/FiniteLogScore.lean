@@ -27,7 +27,6 @@ import Hagi.Probability.FiniteBayes
 Определение loss, индексированное носителем, не вводится.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.FiniteLogScore
 
@@ -335,7 +334,6 @@ end Hagi.Probability.FiniteLogScore
 старая теорема только для положительных не импортируется и не применяется.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.FiniteJointLogScore
 

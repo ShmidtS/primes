@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.Unified.ParetoExecution.Selection
 import Hagi.Unified.ParetoExecution.Controller
 import Hagi.Unified.ParetoExecution.Trajectory
-set_option linter.style.header false
 /-!
 # ParetoExecution — исполнение парето-цикла
 

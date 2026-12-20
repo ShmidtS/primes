@@ -49,8 +49,6 @@ import Hagi.Probability.FreedmanAdaptive
 `grow-stop` через `Hagi.Theory.AnytimeHoldoutStop`.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 /-! ## Честный holdout на конечной популяции — `Hagi.Theory.HoldoutRisk` -/
 

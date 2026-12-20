@@ -16,7 +16,6 @@ import Hagi.Contracts.BatchCETrajectory.Core
 Абстракция пути по входам под guard `guardedBatchInputPath*`: антитонность по выборке
 и по цели, сходимость и учёт бюджета. -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -269,7 +268,6 @@ end Hagi.Contracts.BatchCETrajectory
 Семейство батчей с произвольным направлением `directionBatch*`: отступы, невозрастание
 и суммируемость. -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -590,7 +588,6 @@ end Hagi.Contracts.BatchCETrajectory
 Квадратичные отступы и отступы связывания на полупериоде, оценки квадрата бюджета
 при минимальной норме, стремление к нулю и наилучший индекс. -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory

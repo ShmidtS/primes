@@ -32,8 +32,6 @@ certified-цикл.
   cold-ветки не входит).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.AutoTransferGate
 

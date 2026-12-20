@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import Hagi.System.GrowthState
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic
-set_option linter.style.header false
 
 /-!
 # DerivedState — энергия/эффекты как ФУНКЦИИ весов

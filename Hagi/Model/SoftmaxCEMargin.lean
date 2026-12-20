@@ -421,7 +421,6 @@ theorem expTilt_uniform_is_softDef {V : Type*} [Fintype V]
 
 end Hagi.Model
 
-set_option linter.style.header false
 
 /-!
 # QuantSafeUpdate — квантованное безопасное обновление

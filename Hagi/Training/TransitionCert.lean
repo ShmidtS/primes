@@ -36,7 +36,6 @@ import Hagi.Training.MacroStatCert
 утверждается (`rollback_sound` применим без изменений).
  -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Training
 

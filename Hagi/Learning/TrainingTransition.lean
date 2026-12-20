@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Hagi.Math.Foundations.QuadEta
 import Hagi.Learning.ToyTrajectory
 
-set_option linter.style.header false
 
 /-!
 # TrainingTransition — обучение как реальный градиентный спуск

@@ -23,7 +23,6 @@ import Hagi.Research.Site
 ни критической точки, ни асимптотической компоненты, ни обучения, ни качества модели.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Optimization.SchellingPercolation
 

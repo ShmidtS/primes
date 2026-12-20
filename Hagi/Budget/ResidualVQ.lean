@@ -6,7 +6,6 @@ import Mathlib.Tactic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
-set_option linter.style.header false
 
 /-!
 # ResidualVQ: ошибка произведения квантованных сомножителей

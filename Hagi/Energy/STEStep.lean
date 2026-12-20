@@ -137,7 +137,6 @@ STE сходится к s-шару, никогда не к точке.
 -/
 
 
-set_option linter.style.header false
 open Real
 
 /-- **Остаток спуска STE** (моделирует оптимизатор,

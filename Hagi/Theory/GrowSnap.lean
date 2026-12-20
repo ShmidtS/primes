@@ -58,7 +58,6 @@ obj_final ≤ obj_cycle_start + Σ bounds.
   знаменателей на границе против 2366 у глубины 5), не теорема.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.GrowSnap
 

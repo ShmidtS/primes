@@ -5,7 +5,6 @@ import Hagi.Budget.ResidualVQ
 import Hagi.Cert.StepGen
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # RDAlloc: сертификат шага rate-distortion сжатия

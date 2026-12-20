@@ -23,7 +23,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 число итераций двойного логарифма, а не фикс 3/5/10.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Topology
 open Filter

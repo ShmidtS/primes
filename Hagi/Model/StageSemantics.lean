@@ -6,7 +6,6 @@ import Mathlib.Tactic
 import Hagi.System.GrowthState
 import Hagi.Optimization.Momentum
 import Hagi.Optimization.DREAM
-set_option linter.style.header false
 
 /-!
 # StageSemantics — входы стадий на каждый цикл

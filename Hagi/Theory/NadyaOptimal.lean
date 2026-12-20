@@ -8,7 +8,6 @@ import Hagi.Theory.Statistics
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic
 set_option linter.style.openClassical false
-set_option linter.style.header false
 
 /-!
 # NadyaOptimal — идеи «HAGI v2 Optimal» и их носители в primes
@@ -42,7 +41,6 @@ Byte Model». Формализованы только идеи с честным
 coherence_dust_filter — эвристика без certified-свойства (карточка).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.NadyaOptimal
 

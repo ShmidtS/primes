@@ -43,8 +43,6 @@ Nesterov-поправки нет, поправки смещения нет (`μ 
 -/
 
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MomentumAlign
 

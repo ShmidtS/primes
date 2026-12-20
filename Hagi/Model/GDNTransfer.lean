@@ -6,7 +6,6 @@ import Hagi.Model.AttentionTransfer
 import Hagi.Model.GatedCEDescent
 import Hagi.Architecture.ManifoldHyperConn
 
-set_option linter.style.header false
 
 /-!
 # Перенос блока GDN в композиции (гибридный выигрыш)

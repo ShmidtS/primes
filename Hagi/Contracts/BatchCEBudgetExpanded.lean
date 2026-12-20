@@ -28,7 +28,6 @@ namespace Hagi.Contracts.BudgetedBatchCE
 Expanded-state half-step descent and the computed five-task batch evaluation through the actual MGDA step.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 open Hagi.State Hagi.Model Hagi.Model.BatchCEDescent Hagi.Contracts.CEStep

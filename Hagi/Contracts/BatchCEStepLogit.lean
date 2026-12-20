@@ -9,7 +9,6 @@ import Hagi.Contracts.BatchCEStepCore
 строгое падение CE при 0 < R'². Поскольку R'² ≤ Q̄, η ≤ η' (drop ≤ drop').
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BatchCEStep
 

@@ -73,8 +73,6 @@ trunk+head certified fd-шаги (phase A), freeze trunk,
    (bench-измерение, новой теоремы нет).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.AdapterGrowth
 

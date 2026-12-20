@@ -15,7 +15,6 @@ import Hagi.Probability.Concentration
 import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 
-set_option linter.style.header false
 
 /-!
 # Псевдоправдоподобие как локальная условная перекрёстная энтропия
@@ -143,7 +142,6 @@ end Identities
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Латентное энергетическое поле: строгая выпуклость, ℓ∞-сжатие, двухфазный протокол
@@ -981,7 +979,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Ядро heat-bath, стационарность сфокусированной смеси
@@ -1465,7 +1462,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Сертифицированная остановка: порог энергии против сертификата корректности

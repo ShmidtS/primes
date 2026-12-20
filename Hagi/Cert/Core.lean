@@ -27,7 +27,6 @@ import Hagi.Cert.StepRecord
 начальной целевой функцией минус сумму сертифицированных снижений.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Cert
 

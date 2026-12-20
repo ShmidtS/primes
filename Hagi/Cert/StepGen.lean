@@ -30,7 +30,6 @@ import Hagi.Math.Foundations.Telescope
 законы ядра.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Cert
 

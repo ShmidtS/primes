@@ -65,8 +65,6 @@ Ville-стоп) — bench-измерение, не теорема.
   построению; польза — из последующего certified-обучения.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.GrowTrunkBlock
 

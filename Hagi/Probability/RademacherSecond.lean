@@ -5,7 +5,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Core.Hadamard
 
-set_option linter.style.header false
 
 /-!
 # Второй момент Радемахера

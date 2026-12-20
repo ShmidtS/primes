@@ -51,8 +51,6 @@ import Hagi.Model.BatchCEDescentLogitRange
 
 -/
 
-set_option linter.style.header false
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

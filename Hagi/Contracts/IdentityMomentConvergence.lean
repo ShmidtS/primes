@@ -11,7 +11,6 @@ import Hagi.Contracts.BatchCEAlignmentBudget
 на отдельном смешанном батче, ни обобщения на holdout, ни оптимальности архитектуры.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.IdentityMomentConvergence
 

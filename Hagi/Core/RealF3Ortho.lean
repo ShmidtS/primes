@@ -414,7 +414,6 @@ theorem reBlock_mul_transpose (c d : ℂ) :
 
 end Hagi.RealF3
 
-set_option linter.style.header false
 
 /-!
 # Entry-level orthogonality of the real 6×6 F₃ lift

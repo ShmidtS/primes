@@ -5,7 +5,6 @@ import Hagi.Step.GPM
 import Hagi.Optimization.RankGrowth
 import Mathlib.Tactic
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Continual — канон непрерывного обучения GPM (→)

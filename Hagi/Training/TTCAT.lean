@@ -107,7 +107,6 @@ import Hagi.Theory.MasterEF
 сертификаты и теорию.
 -/
 
-set_option relaxedAutoImplicit false
 
 open MeasureTheory ProbabilityTheory
 open Hagi.State Hagi.Theory Hagi.Training Hagi.Step.ErrorFeedback

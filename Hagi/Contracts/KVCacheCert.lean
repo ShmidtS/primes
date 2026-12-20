@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Cert.StepGen
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # KV-cache на инференсе: кэшированное внимание — это точный пересчёт
@@ -60,7 +59,6 @@ KV-cache — у кэшированного внимания (каждый нов
   утверждениях нет; числа живут только в числовых леммах `Anchor`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.KVCacheCert
 

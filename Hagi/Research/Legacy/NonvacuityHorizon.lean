@@ -7,7 +7,6 @@ import Hagi.Growth.LinearCone
 import Hagi.Dynamics.EndpointContraction
 import Hagi.Optimization.PLConvergence
 import Hagi.Pretraining.RobustnessLaw
-set_option linter.style.header false
 
 /-!
 Quarantine (provenance): archived research code, outside the default build; not live code.

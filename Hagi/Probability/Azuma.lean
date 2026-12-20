@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Probability.AdaptiveSuccess
 import Hagi.Math.Foundations.Hoeffding
-set_option linter.style.header false
 
 /-!
 # Azuma для истории-зависимых успехов

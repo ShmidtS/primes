@@ -69,7 +69,6 @@ end Hagi.Unified
 namespace Hagi
 
 end Hagi
-set_option linter.style.header false
 
 /-!
 # Мартингальный anytime-контроль (форма Вилля)

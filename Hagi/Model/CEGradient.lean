@@ -19,7 +19,6 @@ import Hagi.Core.Concat
 `ExpDeriv.lean` и `Log/Deriv.lean`.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

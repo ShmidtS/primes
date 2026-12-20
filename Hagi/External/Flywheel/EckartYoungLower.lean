@@ -29,7 +29,6 @@ every rank-`k` approximant.
 open Matrix
 open scoped BigOperators ComplexConjugate ComplexOrder MatrixOrder
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.External.Flywheel.Matrix.FrobeniusNorm
 

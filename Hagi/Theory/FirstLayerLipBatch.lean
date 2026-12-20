@@ -27,8 +27,6 @@ import Hagi.Theory.MuonDescentW1Rect
 Условие то же: маски активации каждого входа равны вдоль
 шага (relu-блок негладкий на kink). -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.FirstLayerLipBatch
 

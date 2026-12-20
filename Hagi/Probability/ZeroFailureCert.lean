@@ -3,7 +3,6 @@ import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.FannesPinsker
 import Hagi.Probability.EntropyConvexity
 
-set_option linter.style.header false
 
 /-!
 # Правило нуля отказов (сертификат счётчика словаря)

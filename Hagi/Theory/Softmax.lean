@@ -6,7 +6,6 @@ import Hagi.Cert.CertifiedArgmax
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Softmax — сертифицированный канон рациональных экспоненциальных интервалов

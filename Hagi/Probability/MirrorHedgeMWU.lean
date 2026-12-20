@@ -13,7 +13,6 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
 import Hagi.Probability.FreedmanMarkov
 
-set_option linter.style.header false
 
 /-!
 # MWU-канон
@@ -467,7 +466,6 @@ theorem mwu_sqrt_bound {V : Type*} [Fintype V]
 
 end Hagi.Probability
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeMWUSelectedLoss
@@ -1039,7 +1037,6 @@ theorem selectedLoss_optimalPropensity_mse_lt_uniform_iff
 
 end Hagi.Probability
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeMWUSelectedGradient
@@ -1378,7 +1375,6 @@ theorem selectedMeanGradientMSE_upperBoundPropensity_le {B I : Type*}
 
 end Hagi.Probability
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeCertificates

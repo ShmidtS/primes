@@ -11,7 +11,6 @@ import Hagi.Unified.TernaryWitness
 import Hagi.Optimization.EF21Quantizer
 import Mathlib.Tactic
 
-set_option linter.style.header false
 set_option linter.unusedSectionVars false
 
 /-!
@@ -725,7 +724,6 @@ end Hagi.Unified.QuantEnergyBridge
 
 /-! ## EF21InStep — квантованный цикл внутри шага (бенч: ef21-step) -/
 
-set_option relaxedAutoImplicit false
 set_option linter.unusedSectionVars false
 
 namespace Hagi.Theory.EF21InStep

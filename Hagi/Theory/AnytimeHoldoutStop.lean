@@ -60,8 +60,6 @@ admission-стоп по certified-доказательству holdout-дегр�
   порога не стопятся.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.AnytimeHoldoutStop
 

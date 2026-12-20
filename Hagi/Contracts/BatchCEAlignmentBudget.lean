@@ -16,7 +16,6 @@ import Hagi.Contracts.BatchCETrajectory
 что каждая невязка, параметры или фактический разрыв loss стремятся к нулю.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BatchCEAlignmentBudget
 

@@ -10,7 +10,6 @@ import Hagi.Model.SoftmaxStep
 import Hagi.Unified.LogitCert
 import Hagi.State.TrainState
 import Mathlib.Data.List.MinMax
-set_option linter.style.header false
 set_option linter.unusedFintypeInType false
 
 /-!
@@ -576,7 +575,6 @@ theorem stageFamily_capability (inputs : A → Hagi.Model.StageInput X) (a : A)
 end Stage
 
 end Hagi.Unified.ParetoExecution
-set_option linter.style.header false
 
 /-!
 # Устойчивый выбор с защитой и неотставанием от базовой линии

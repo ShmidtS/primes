@@ -26,7 +26,6 @@ namespace Hagi.Contracts.BudgetedBatchCE
 Батчевый CE с бюджетом: шаги половинного окна и минимальной нормы под guard.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 open Hagi.State Hagi.Model Hagi.Model.BatchCEDescent Hagi.Contracts.CEStep

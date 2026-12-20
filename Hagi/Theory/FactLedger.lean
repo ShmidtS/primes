@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
 
-set_option relaxedAutoImplicit false
 
 /-!
 # FactLedger — append-only факт-леджер memory store

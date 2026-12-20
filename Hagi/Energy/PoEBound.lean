@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 import Hagi.Math.Foundations.Hoeffding
 
-set_option linter.style.header false
 /-! # Устойчивость PoE logZ во втором порядке — точный закон (1/8)·ΣwR² на эксперта
 
 Для нормировщика произведения экспертов

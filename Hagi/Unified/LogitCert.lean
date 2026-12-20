@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Hagi.Model.SoftmaxStep
 import Hagi.Unified.CertifiedLoop
 
-set_option linter.style.header false
 
 /-!
 # LogitCert — сертифицированный логит-цикл

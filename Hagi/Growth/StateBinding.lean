@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.Growth.LinearCone
 import Hagi.Growth.SelfDevelopment
 import Hagi.System.GrowthState
-set_option linter.style.header false
 
 /-!
 # StateBinding — связывание процессов-теней с полями состояния + полнота кандидатов

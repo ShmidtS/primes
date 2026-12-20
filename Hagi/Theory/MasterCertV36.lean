@@ -12,7 +12,6 @@ import Hagi.Runtime.TwoCutoffAccum
 import Hagi.Theory.HoltzItems
 import Hagi.Optimization.PolarExpressCert
 
-set_option linter.style.header false
 
 /-!
 # MasterCertV36 — блок сертификации `hagi_master_v36`

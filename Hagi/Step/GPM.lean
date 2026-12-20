@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Step.SafeQP
 import Hagi.Core.FrobOuter
-set_option linter.style.header false
 
 /-!
 # GPM — SafeQP ↔ GPM мост: точная ортогональность шага

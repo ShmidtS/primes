@@ -21,7 +21,6 @@ softmax-логитах). Её ядро — факт о скалярной фун
 (`Hagi.Model.RangeThirdMoment`: `|φ'''| ≤ M·φ''`).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Set
 

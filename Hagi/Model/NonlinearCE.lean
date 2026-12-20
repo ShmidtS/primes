@@ -41,7 +41,6 @@ import Hagi.Model.GatedCEDescent
 утверждение о итеративной сходимости не делается.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.NonlinearCE
 

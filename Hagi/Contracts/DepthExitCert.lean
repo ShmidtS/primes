@@ -6,7 +6,6 @@ import Hagi.Model.BackboneTransfer
 import Hagi.Contracts.SparseInferenceCert
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Сертифицированная маршрутизация глубины с ранним выходом (mixture-of-depths)

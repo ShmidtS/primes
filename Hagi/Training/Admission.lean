@@ -61,7 +61,6 @@ import Hagi.Training.TransitionCert
    живого состояния; радиус никогда не является уровнем риска).
 -/
 
-set_option relaxedAutoImplicit false
 
 open MeasureTheory ProbabilityTheory
 open Hagi.Contracts.VilleMonitor Hagi.Cert Hagi.State

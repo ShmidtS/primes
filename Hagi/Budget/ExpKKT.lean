@@ -25,7 +25,6 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 (в лог-шкале: `κ_i x_i + ln(1 + S_i/(c_i e^{−κ_i x_i}))`).
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Topology
 open Filter Set

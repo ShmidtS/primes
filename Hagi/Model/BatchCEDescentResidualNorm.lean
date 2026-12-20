@@ -9,7 +9,6 @@ import Hagi.Model.BatchCEDescent
 Оценки нормы остаточного градиента через норму признаков: мажорирование `batchResidualGradient` величиной `featureNormSum` и носитель пропенсити selected-loss.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

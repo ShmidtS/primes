@@ -19,7 +19,6 @@ import Hagi.Runtime.TernaryExact
 оптимальной архитектуре модели.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

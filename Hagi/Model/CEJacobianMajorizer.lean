@@ -15,7 +15,6 @@ import Hagi.Model.CEQuantized
 линеаризованного сдвига логитов; оценка диапазона полного нелинейного приращения не предполагается.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

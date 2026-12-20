@@ -26,7 +26,6 @@ import Hagi.Unified.Psi5Composition
 `‖m − g‖²` (STORM, `storm_step_gen`), а не `‖m‖²`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Unified
 

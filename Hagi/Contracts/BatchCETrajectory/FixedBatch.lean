@@ -16,7 +16,6 @@ import Hagi.Contracts.BatchCETrajectory.Direction
 Конечные вычисленные траектории MGDA: двухшаговый свидетель, нижние границы, шаг минимальной нормы.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -267,7 +266,6 @@ end Hagi.Contracts.BatchCETrajectory
 Повторный батч CE в общем направлении на конечном батче: телеметрия loss, антитонность, сходимость.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -434,7 +432,6 @@ end Hagi.Contracts.BatchCETrajectory
 Конкретные фикстуры identity и sameZero с вычисленными положительными начальными падениями.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory

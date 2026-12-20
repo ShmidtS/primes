@@ -584,7 +584,6 @@ theorem admission_margin_sound (c : AdmissionChecks)
 
 end Hagi.Growth
 
-set_option linter.style.header false
 
 /-!
 # MemoryCycle — граница качества после консолидации памяти

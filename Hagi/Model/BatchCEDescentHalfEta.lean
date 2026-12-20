@@ -8,7 +8,6 @@ import Hagi.Model.BatchCEDescent
 Семейство окон половинного запаса: `batchDirectionHalfEta`, квадратичный запас, сертификаты.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

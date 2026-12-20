@@ -8,7 +8,6 @@ import Mathlib.Tactic
 import Hagi.Core.Hadamard
 import Hagi.Runtime.TernaryExact
 
-set_option linter.style.header false
 
 /-!
 # HadamardIncoherence — проверяемый когерентностный гейт для

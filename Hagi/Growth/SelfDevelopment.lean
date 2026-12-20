@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Cert.CertifiedArgmax
-set_option linter.style.header false
 
 /-!
 # SelfDevelopment — детерминированное ядро поиска upgrade и статистическая оболочка

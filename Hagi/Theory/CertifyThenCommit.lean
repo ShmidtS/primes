@@ -6,7 +6,6 @@ import Hagi.Runtime.CertChecker
 import Mathlib.Tactic
 import Mathlib.MeasureTheory.Measure.Real
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Certify-then-commit — сквозная теорема цикла

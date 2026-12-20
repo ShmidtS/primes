@@ -27,7 +27,6 @@ INSTANTIATED at `fullObjective` (weights + optimizer buffers), the
 objective the canonical carrier's certificates already carry.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.State
 

@@ -5,7 +5,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Architecture.Configuration
 
-set_option linter.style.header false
 
 /-!
 # JointCost: закон стоимости: плотная joint против блок+lowrank

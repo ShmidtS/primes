@@ -33,7 +33,6 @@ loss для параметров θ, архитектуры A, батча B — 
 State; Cert не может импортировать State).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Cert
 

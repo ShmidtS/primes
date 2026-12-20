@@ -105,7 +105,6 @@ e^{γ}/(e^{γ}+c)`).  Данные проб: численный разворот
 max(2μf − f'²) = −8.5e−19 ≤ 0).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Real
 

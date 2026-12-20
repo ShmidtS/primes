@@ -16,7 +16,6 @@ transition-weight product.  The support constructions use Mathlib's exact
 `PMF.mem_support_map_iff` and `PMF.mem_support_bind_iff` characterizations.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.MarkovPathSupport
 

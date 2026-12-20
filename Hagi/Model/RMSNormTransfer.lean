@@ -12,7 +12,6 @@ import Mathlib.Tactic
 import Hagi.Model.AttentionTransfer
 import Hagi.Model.RMSNorm
 
-set_option linter.style.header false
 
 /-!
 # Разрядка константы Липшица для RMSNorm

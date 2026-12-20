@@ -24,7 +24,6 @@ complete-CE.
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability
@@ -310,7 +309,6 @@ end Hagi.Contracts.ChangingEMTrajectory
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability
@@ -767,7 +765,6 @@ end Hagi.Contracts.MixtureEMTrajectory
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability
@@ -982,7 +979,6 @@ end Hagi.Contracts.FiniteEMTrajectory
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability

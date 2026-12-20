@@ -18,7 +18,6 @@ import Mathlib.Tactic
   (проигрыш `Ω(ln T / √T)`) — снимает прежнюю «ложную тревогу» об `eta_min = 0` (константа выводима).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Optimization.LastIterateConvex
 

@@ -23,7 +23,6 @@ Bachmann–Nemirovski) и глобальная граница `|ℓ'''| ≤ 1/(6
 * `second_nonneg_le` — `0 ≤ ℓ'' ≤ 1/4`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.LogitSelfConcord
 

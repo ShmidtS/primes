@@ -29,8 +29,6 @@ import Hagi.Theory.BatchRankOne
 в батче `G ≠ 0` — посылка; `η` только существует.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonDescentW1
 

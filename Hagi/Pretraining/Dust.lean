@@ -8,7 +8,6 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.Independence.Basic
 
-set_option linter.style.header false
 
 /-!
 # Dust: закон популяции для оценщиков градиента нулевого порядка
@@ -880,7 +879,6 @@ theorem dustUncorrPair (d : ℕ) (φ ψ : HC d → ℝ)
 
 end Hagi.Pretraining
 
-set_option linter.style.header false
 
 /-!
 # DustAlign: закон сонаправленности

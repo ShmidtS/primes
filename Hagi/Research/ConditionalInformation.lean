@@ -17,7 +17,6 @@ reference-mismatch KL is subtracted explicitly.  No continuous likelihood or
 independence claim is made.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Omni
 

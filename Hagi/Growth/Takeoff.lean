@@ -21,7 +21,6 @@ import Hagi.Math.Foundations.ConeTakeoff
 превышает 1 — вопрос измерения, не теоремы.
 -/
 
-set_option linter.style.header false
 
 open Finset Real
 
@@ -133,7 +132,6 @@ theorem elasticity_chain_horizon (x : ℕ → ℝ) (e : ℕ → ℝ) (T : ℕ)
 
 end Hagi.Growth
 
-set_option linter.style.header false
 
 /-!
 # RatioTakeoff

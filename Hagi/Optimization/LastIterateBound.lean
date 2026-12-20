@@ -15,8 +15,6 @@ import Hagi.Optimization.LastIterateConvex
   даёт `‖w₀−z‖·G/√t` — O(1/√T) без `ln T` (согласовано с `linear_decay_varTerm_le`).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Optimization.LastIterateBound
 

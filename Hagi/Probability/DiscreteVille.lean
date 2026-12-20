@@ -14,7 +14,6 @@ E_q e^X ≤ 1. Остановленный процесс S_t (заморозка
 отсюда Ville: P[∃t ≤ n: L_t ≥ a] ≤ 1/a. Потребитель: AnytimeHoldoutStop.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.DiscreteVille
 

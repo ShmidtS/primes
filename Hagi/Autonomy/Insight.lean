@@ -7,7 +7,6 @@ import Hagi.Data.Distill
 import Hagi.Step.ProjectionDescent
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Канал insight

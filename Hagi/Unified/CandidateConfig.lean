@@ -4,7 +4,6 @@ import Hagi.Learning.TrainingTransition
 import Hagi.Learning.TernaryPert
 import Hagi.Learning.FOOF
 
-set_option linter.style.header false
 
 /-!
 # CandidateConfig — замкнутый вывод конфигурации

@@ -7,7 +7,6 @@ Authors: HAGI_v2 formalization team
 import Mathlib
 
 
-set_option linter.style.header false
 
 /-!
 # Foundations.Chord — хорда exp и cosh-граница

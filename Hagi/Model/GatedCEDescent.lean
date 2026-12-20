@@ -18,7 +18,6 @@ import Hagi.Model.CEGradient
 просто перенести сюда.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.GatedCEGradient
 
@@ -144,7 +143,6 @@ end Hagi.Model.GatedCEGradient
 утверждений о безопасном шаге оптимизатора или сходимости не делается.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.TanhTaylor
 
@@ -290,7 +288,6 @@ end Hagi.Model.TanhTaylor
 https://leanprover-community.github.io/mathlib4_docs/Mathlib/Analysis/Calculus/Deriv/Basic.html .
 -/
 
-set_option relaxedAutoImplicit false
 
 open Filter
 
@@ -472,7 +469,6 @@ end Hagi.Model.GatedCEDescent
 оптимальной скорости.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.GatedCESafeStep
 
@@ -1004,7 +1000,6 @@ end Hagi.Model.GatedCESafeStep
 ненулевых признаках, равномерной кривизне или сходимости не используется.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.GatedCEPositiveCurvature
 
@@ -1088,7 +1083,6 @@ theorem gatedSafeStepSize_eq_div_of_alignment_pos
 
 end Hagi.Model.GatedCEPositiveCurvature
 
-set_option linter.style.header false
 
 /-!
 # Равномерная оценка только по признакам для гейтированной кривизны
@@ -1100,7 +1094,6 @@ Softmax-остаток по модулю не превосходит едини�
 Полученная положительная оценка кривизны зависит только от матрицы признаков.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.GatedCEUniformCurvature
 

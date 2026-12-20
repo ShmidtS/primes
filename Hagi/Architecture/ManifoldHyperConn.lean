@@ -37,7 +37,6 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
 поэтому посылка о суммах по столбцам
 несёт нагрузку. -/
 
-set_option linter.style.header false
 
 open scoped Matrix Matrix.Norms.Operator NNReal
 

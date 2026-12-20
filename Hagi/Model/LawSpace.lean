@@ -8,7 +8,6 @@ import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.Polynomial.Roots
 
-set_option linter.style.header false
 set_option linter.unusedSectionVars false
 
 /-!

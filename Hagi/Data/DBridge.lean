@@ -48,7 +48,6 @@ theorem dQuad_nonneg (pW : V → ℝ) (d : V → ℝ)
 
 end Hagi.Foundations
 
-set_option linter.style.header false
 
 /-!
 # DBridge: мост «количественное расхождение данных → зазор равновесия»

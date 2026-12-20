@@ -7,7 +7,6 @@ import Hagi.State.MemoryCycle
 
 open Matrix
 
-set_option linter.style.header false
 
 /-!
 # MemorySemantics — единая сертифицированная запись в память

@@ -7,7 +7,6 @@ import Hagi.Unified.HonestTransition
 import Hagi.Unified.StepContract
 import Hagi.Cert.StepGen
 
-set_option linter.style.header false
 
 /-!
 # TransitionCert — ЕДИНЫЙ сертификат перехода

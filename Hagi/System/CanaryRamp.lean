@@ -60,7 +60,6 @@ e-процесс следит за вредом — утечка ЛИНЕЙНА 
 годится, теоремы общи по рампе.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.System
 

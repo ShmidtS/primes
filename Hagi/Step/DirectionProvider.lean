@@ -80,7 +80,6 @@ SSOT):
 (KISS: унифицировать форму сертификата, а не решатели).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Step
 

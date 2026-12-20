@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Empirical — типизированная обёртка эмпирических посылок
@@ -21,7 +20,6 @@ cost-model гипотезы).
 ровно то, что было предъявлено.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Cert
 

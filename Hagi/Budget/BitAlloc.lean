@@ -342,7 +342,6 @@ theorem greedy_horizon_optimal {D h : ℕ → ℝ} {gamma : ℝ} (n : ℕ)
 
 end Hagi.Ensemble
 
-set_option linter.style.header false
 
 /-!
 # BitAlloc: оптимальное распределение битов при бюджете параметров

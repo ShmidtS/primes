@@ -34,8 +34,6 @@ sup-нормой Mathlib (на утверждение не влияет: диф�
 и оценка числа шагов — вне теории.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonDescent
 

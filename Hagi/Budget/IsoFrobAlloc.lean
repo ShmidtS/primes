@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Architecture.IsoFrobCascade
 import Hagi.Budget.WeightedExpAlloc
 
-set_option linter.style.header false
 
 open scoped BigOperators
 

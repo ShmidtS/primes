@@ -6,7 +6,6 @@ import Hagi.Optimization.MirrorHedge
 import Mathlib.Tactic
 import Hagi.Learning.HRCN
 
-set_option linter.style.header false
 
 /-!
 # SoftRouterMix — мягкая калиброванная смесь вместо жёстких ±10
@@ -270,7 +269,6 @@ end HardRouting
 
 end Hagi.Learning.SoftRouterMix
 
-set_option linter.style.header false
 
 /-!
 # SoftRouterTotal — сквозной regret-бандл мягкого роутера
@@ -506,7 +504,6 @@ end Anchor
 
 end Hagi.Learning.SoftRouterTotal
 
-set_option linter.style.header false
 
 /-!
 # SleepingRouter — sleeping-experts regret мягкого роутера
@@ -1141,7 +1138,6 @@ end Anchor
 
 end Hagi.Learning.SleepingRouter
 
-set_option linter.style.header false
 
 /-!
 # RouterMix — mirror-роутинг доменов HRCN

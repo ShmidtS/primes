@@ -5,7 +5,6 @@ import Hagi.Cert.StepGen
 import Hagi.Contracts.SparseInferenceCert
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Total compute to quality: descent rate × per-step work
@@ -54,7 +53,6 @@ Honest scope:
 
 open Hagi.Contracts.SparseInferenceCert
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.ComputeToQuality
 

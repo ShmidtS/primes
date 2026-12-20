@@ -113,8 +113,6 @@ Cycle-соответствие: `scripts/bench_bridge.py --mode grow` испол
   дословная унификация носителей — вне этого бита (KISS).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.FunctionPreservingGrowth
 

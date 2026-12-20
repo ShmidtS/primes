@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Math.Foundations.StageCalculus
 
-set_option linter.style.header false
 
 /-!
 # EmpiricalPremises — единый реестр эмпирических посылок

@@ -5,7 +5,6 @@ import Hagi.Data.DField
 import Hagi.Information.Capacity
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # MDLThreeCurrency — цель обучения в трёх валютах
@@ -162,7 +161,6 @@ theorem double_counting_identification_forced
 end Hagi.Step
 
 
-set_option linter.style.header false
 
 /-!
 # MDL-регуляризованная цель обучения

@@ -52,7 +52,6 @@ import Hagi.Model.Attention
   только через KV-счётчики (b), полная FLOP-модель не делается.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped BigOperators Matrix NNReal
 

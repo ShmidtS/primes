@@ -17,7 +17,6 @@ import Hagi.Probability.FiniteEM
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability

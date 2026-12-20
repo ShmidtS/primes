@@ -5,7 +5,6 @@ import Hagi.Budget.BitAlloc
 import Mathlib.Tactic
 import Hagi.Math.Foundations.Recurrence
 
-set_option linter.style.header false
 
 /-!
 # WaterFilling: сбалансированное распределение СУЩЕСТВУЕТ
@@ -150,7 +149,6 @@ theorem exists_balanced_allocation {m : ℕ} (c : Fin m → ℝ) (B : ℕ)
 
 end Hagi.Budget
 
-set_option linter.style.header false
 
 /-!
 # Заполнение водой для KV-пирамиды

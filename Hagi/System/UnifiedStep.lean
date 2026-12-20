@@ -3,7 +3,6 @@ import Hagi.Energy.Quantizer
 import Hagi.Probability.GibbsCore
 import Hagi.Math.Foundations.Telescope
 
-set_option linter.style.header false
 
 /-!
 # System.UnifiedStep — композитный шаг единой теории
@@ -66,7 +65,6 @@ theorem unified_step_budget (θ L : ι → ℝ) (g γ Δ Tt : ℝ)
 
 end Hagi.System
 
-set_option linter.style.header false
 
 /-!
 # System.DiscreteStep — квантованный шаг спуска

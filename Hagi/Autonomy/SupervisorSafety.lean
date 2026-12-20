@@ -68,7 +68,6 @@ theorem ternary_beats_binary (A N alpha : ℝ)
     (by norm_num)
 
 end Hagi.Data
-set_option linter.style.header false
 
 /-!
 # Безопасность супервизора — модель решений

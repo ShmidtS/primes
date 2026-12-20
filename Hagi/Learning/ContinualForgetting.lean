@@ -39,7 +39,6 @@ import Hagi.Cert.StepGen
   это мост радиуса, цитируется, а не доказывается заново).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Learning.ContinualForgetting
 

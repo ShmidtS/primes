@@ -11,7 +11,6 @@ L_{t+1} = L_t · e^{X_t(ω_{<t}, ω_t)} — супермартингал при 
 Делает законным адаптивный выбор λ по прошлым наблюдениям (TO-CODE 13e).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.DiscreteVilleConditional
 

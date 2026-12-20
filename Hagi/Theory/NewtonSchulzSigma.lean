@@ -30,8 +30,6 @@ import Hagi.Theory.MuonSpectral
 через дефект не формализованы.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.NewtonSchulzSigma
 

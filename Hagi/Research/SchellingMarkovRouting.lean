@@ -11,7 +11,6 @@ import Hagi.Research.MarkovPercolation
  Структурное допущение к точной поддержке марковской истории с независимыми
 горизонтами блужданий, без утверждений о краевых маргиналах, общем времени попадания и качестве. -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.SchellingMarkovRouting
 

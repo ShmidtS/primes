@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Math.Foundations.Telescope
 
-set_option linter.style.header false
 
 /-!
 # WarmupSchedule — почему растущий LR ускоряет сходимость

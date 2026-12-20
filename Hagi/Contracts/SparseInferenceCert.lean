@@ -5,7 +5,6 @@ import Hagi.Contracts.GradientBottleneckIdentification
 import Hagi.Cert.StepGen
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Инференс, сертифицированный по

@@ -25,7 +25,6 @@ import Mathlib.Tactic
 (контракт-обёртка двух каналов).
 -/
 
-set_option linter.style.header false
 
 open Finset
 

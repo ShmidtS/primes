@@ -6,7 +6,6 @@ import Hagi.Math.Info.InfoCore
 import Hagi.Energy.PairwiseCategorical
 import Hagi.Energy.EnergyCoordinateStep
 
-set_option linter.style.header false
 
 /-!
 # Непрерывный поток CRAM: алгебраическое тождество Ляпунова, заданная траектория

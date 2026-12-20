@@ -8,7 +8,6 @@ import Hagi.Optimization.SubspaceGrowth
 import Hagi.Optimization.DirectionPacking
 import Hagi.Probability.GibbsCore
 
-set_option linter.style.header false
 
 namespace Hagi.Optimization
 

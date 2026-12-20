@@ -21,8 +21,6 @@ import Mathlib.LinearAlgebra.Matrix.Permutation
   невязки через hub равна невязке прямого переноса (нулевой цикл-дрейф).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.ProcrustesTransfer
 

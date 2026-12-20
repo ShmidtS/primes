@@ -23,7 +23,6 @@ import Hagi.Cert.Core
 только с явными посылками.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Cert.Adapters
 

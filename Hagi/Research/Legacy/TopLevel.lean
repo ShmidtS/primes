@@ -472,7 +472,6 @@ end Hagi.Step
 
 namespace Hagi
 end Hagi
-set_option linter.style.header false
 
 /-!
 # Оценка цикла верхнего уровня на переменных пайплайна

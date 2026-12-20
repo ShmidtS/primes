@@ -66,7 +66,6 @@ cold-init 0 (нейтральный слот). Certified-шаги — GD с
   (vec), но statement векторное.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.NegativeTransfer
 
@@ -552,7 +551,6 @@ guaranteed per-step drop равен `G²/(2L)` при оптимальном ш�
   детерминизма).
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Theory.GrowthGate
 

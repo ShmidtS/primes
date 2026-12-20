@@ -58,7 +58,6 @@ import Mathlib.Tactic
   не формализован.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.Interpretability
 

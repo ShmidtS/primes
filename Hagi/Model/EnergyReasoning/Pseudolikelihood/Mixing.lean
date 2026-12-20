@@ -16,7 +16,6 @@ import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.LocalField
 
-set_option linter.style.header false
 /-!
 # Оценка перемешивания Дёблина для ядра heat-bath
 
@@ -709,7 +708,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Жадное конечное завершение и посылка инвариантности сфокусированной политики
@@ -923,7 +921,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Конкретное разделение допустимости для штрафных энергий
@@ -1283,7 +1280,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Чередующийся раунд (z, y): строгий спуск с неточным латентным блоком

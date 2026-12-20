@@ -13,7 +13,6 @@ import Mathlib.Tactic
 здесь продолжается, поэтому полное имя не меняется.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Finset Real
 

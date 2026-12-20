@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.Round
 векторный контракт gridQVec.
 -/
 
-set_option linter.style.header false
 
 /-!
 # Energy.Quantizer — единый оператор решётки `Q_Δ`

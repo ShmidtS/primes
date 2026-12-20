@@ -650,7 +650,6 @@ theorem inv_fact_mono (k : ℕ) :
   nlinarith [Nat.factorial_pos k]
 
 end Hagi.Budget
-set_option linter.style.header false
 
 /-!
 # Полный термодинамический сертификат конденсации

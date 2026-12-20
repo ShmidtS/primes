@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
-set_option linter.style.header false
 
 /-!
 # Ландауэр — термодинамическая цена отброшенной информации

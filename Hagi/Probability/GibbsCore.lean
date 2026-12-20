@@ -8,7 +8,6 @@ import Hagi.Core.Concat
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Topology.Algebra.Order.Field
 
-set_option linter.style.header false
 
 /-!
 # Каноническое распределение Гиббса

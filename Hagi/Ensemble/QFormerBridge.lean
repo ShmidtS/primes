@@ -95,7 +95,6 @@ theorem punctured_unbiased {n : ℕ} (x : Fin n → ℝ)
 
 
 end Hagi.Data
-set_option linter.style.header false
 
 /-!
 # Мост QFormer — тождество при нулевой инициализации (сохраняющее функцию)

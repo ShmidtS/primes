@@ -78,7 +78,6 @@ AM-GM для двух точек адаптирует паттерн норма�
 `lse_mean_le_mean_lse` из `Hagi.Core.Concat`.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix InnerProductSpace
 

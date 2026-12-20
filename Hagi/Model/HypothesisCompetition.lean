@@ -10,7 +10,6 @@ import Mathlib.Data.Matrix.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
-set_option linter.style.header false
 
 /-!
 # HypothesisCompetition — Dynamic Hypothesis Competition (DHC) ядро

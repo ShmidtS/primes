@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.Concentration
 import Hagi.Unified.StitchingEProcess
-set_option linter.style.header false
 
 /-!
 # Gate pipeline

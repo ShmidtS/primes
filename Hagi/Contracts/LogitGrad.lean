@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Energy.PoEBound
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Носитель градиента логитов и факты о его строках

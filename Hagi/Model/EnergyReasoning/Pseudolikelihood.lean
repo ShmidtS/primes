@@ -6,7 +6,6 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood.LocalField
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.CRAM
 
-set_option linter.style.header false
 
 /-!
 # Псевдовероятность (umbrella-модуль)

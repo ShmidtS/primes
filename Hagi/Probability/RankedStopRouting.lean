@@ -15,7 +15,6 @@ import Hagi.Probability.MarkovPathSupport
 каждой полной истории из носителя.  Посылка нулевого начального ранга не нужна.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.RankedStopRouting
 

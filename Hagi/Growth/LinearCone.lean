@@ -7,7 +7,6 @@ import Hagi.Math.Foundations.ConeTakeoff
 import Hagi.Math.Foundations.GrowthBand
 import Hagi.Growth.GainRenewal
 
-set_option linter.style.header false
 
 /-!
 # LinearCone — ядро семейства конусов
@@ -31,7 +30,6 @@ section perron
 это собственное значение; `elasticity_chain` его накапливает.
 -/
 
-set_option linter.style.header false
 
 open scoped Matrix
 

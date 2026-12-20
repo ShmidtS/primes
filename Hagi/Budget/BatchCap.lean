@@ -225,7 +225,6 @@ theorem optimal_split (A C B : ℝ) (hA : 0 < A) (hC : 0 < C)
 
 end Hagi.Budget
 
-set_option linter.style.header false
 
 /-!
 # BatchCap — сатурация оптимального батча на критическом

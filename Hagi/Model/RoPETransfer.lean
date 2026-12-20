@@ -7,7 +7,6 @@ import Hagi.Model.AttentionTransfer
 import Hagi.Core.RoPEMoments
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
-set_option linter.style.header false
 
 /-!
 # Композиция переноса изометрии вращения RoPE

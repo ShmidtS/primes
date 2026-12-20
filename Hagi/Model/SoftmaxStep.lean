@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib
 import Hagi.Math.Foundations.StageCalculus
-set_option linter.style.header false
 
 /-!
 # SoftmaxStep — learning-step мини-модели

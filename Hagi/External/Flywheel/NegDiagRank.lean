@@ -25,7 +25,6 @@ the constant vector; the weak/irreducible version is not claimed.
 open Matrix
 open scoped BigOperators
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.External.Flywheel.NegDiagRank
 

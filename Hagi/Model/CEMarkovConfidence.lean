@@ -17,7 +17,6 @@ import Hagi.Probability.FreedmanMarkov
 теоремы Фридмана для конечного семейства, а не об обучении и адаптивности.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.CEMarkovConfidence
 
@@ -298,7 +297,6 @@ end Hagi.Model.CEMarkovConfidence
 ограниченном законе истории. Это статистическая уверенность, а не прогресс обучения.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.CEMarkovMaximalConfidence
 
@@ -468,7 +466,6 @@ end Hagi.Model.CEMarkovMaximalConfidence
 
 /-! Прямая алгебра конечных префиксов для ограниченного разрыва сырого CE. -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.CEMarkovSelectedPrefix
 

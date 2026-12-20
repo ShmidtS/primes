@@ -117,7 +117,6 @@ def passiveCarrier (f f' : X → Y → ℝ) (Dv : Finset X) : Prop :=
   causalEffect f f' Dv = 0
 
 end Hagi.Unified.CausalEffect
-set_option linter.style.header false
 
 /-!
 # Интерпретируемостное ограничение на рост

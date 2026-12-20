@@ -103,7 +103,6 @@ end ChannelBudget
 
 end Hagi.Growth
 
-set_option linter.style.header false
 
 /-!
 # SeedOnly — ограничение разнообразия для seed-only siblings

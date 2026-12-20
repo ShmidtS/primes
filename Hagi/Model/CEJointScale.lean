@@ -31,7 +31,6 @@ import Hagi.Model.CEGroupedScale
 упакованные соглашения о преемнике из `CEPackedStep`.
 -/
 
-set_option relaxedAutoImplicit false
 set_option linter.style.openClassical false
 
 open scoped Matrix
@@ -536,7 +535,6 @@ theorem ceQuantWitness_decoded_packedCoupledScales_strict_descent :
 
 end Hagi.Model.CEJointScale
 
-set_option linter.style.header false
 
 /-!
 # Общий сертифицированный конечный интерфейс выбора шкалы
@@ -563,7 +561,6 @@ set_option linter.style.header false
 выборки или физическом хранении не делается.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

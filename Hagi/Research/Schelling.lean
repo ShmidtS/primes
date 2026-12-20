@@ -11,8 +11,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Tactic.FinCases
 
-set_option linter.style.header false
-set_option relaxedAutoImplicit false
 
 @[expose] public section
 /-!

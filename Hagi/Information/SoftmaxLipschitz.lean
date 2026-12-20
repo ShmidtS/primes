@@ -11,7 +11,6 @@ import Hagi.Math.Info.InfoCore
 В Mathlib готового нет (проверено 2026-11-30).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 namespace Hagi.Information.SoftmaxLipschitz

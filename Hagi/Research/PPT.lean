@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Probability.Moments.SubGaussian
 import Hagi.Math.Info.InfoCore
-set_option linter.style.header false
 
 /-!
 Quarantine (provenance): архивный исследовательский код вне сборки по умолчанию; не живой код.

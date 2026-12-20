@@ -8,7 +8,6 @@ import Hagi.Unified.StitchingEProcess
 import Hagi.Unified.CountableStitching
 import Hagi.System.CanaryRamp
 import Hagi.Probability.Concentration
-set_option linter.style.header false
 
 /-!
 # Мост монитора Ville

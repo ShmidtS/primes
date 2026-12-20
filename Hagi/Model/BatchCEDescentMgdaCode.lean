@@ -32,7 +32,6 @@ import Hagi.Model.BatchCEDescent
 никакого сертификата; оценка `2ε` — единственное приближённое утверждение.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.BatchCEDescent
 

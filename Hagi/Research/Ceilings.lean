@@ -88,7 +88,6 @@ theorem amplification_needs_expansion (Ts : List (V →L[ℝ] V))
 
 end Hagi.Growth
 
-set_option linter.style.header false
 
 /-!
 # GrowthCeiling — дихотомия стационарности для potential-петли

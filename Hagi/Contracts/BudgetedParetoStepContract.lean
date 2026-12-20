@@ -13,7 +13,6 @@ import Hagi.Contracts.BatchCEBudgetPareto
 параметров и не утверждает holdout/оптимальный результат обучения.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BudgetedParetoStepContract
 

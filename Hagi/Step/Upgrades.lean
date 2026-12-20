@@ -337,7 +337,6 @@ end SinkCost
 
 end Hagi.Data
 
-set_option linter.style.header false
 
 /-!
 # Upgrades — геометрическая оболочка NS-невязки

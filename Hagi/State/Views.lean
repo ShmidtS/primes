@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.State.TrainState
 import Hagi.Cert.Core
 
-set_option linter.style.header false
 
 /-!
 # Views — тонкие представления носителей состояния
@@ -30,7 +29,6 @@ VIEW (как `GrowthStateViews`): `TrainState` как
 бюджет = budgetOf, TaskId = Unit).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.State
 

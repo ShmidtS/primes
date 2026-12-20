@@ -6,7 +6,6 @@ import Hagi.State.Transition
 import Hagi.State.CanonicalTrainState
 import Hagi.Model.StageSemantics
 import Hagi.Semantics.Split
-set_option linter.style.header false
 
 /-!
 # StateUnification — единое состояние: связка трёх носителей
@@ -45,7 +44,6 @@ metrics одной цепочкой), а `StageSemantics`/`Transition` — пр�
 - Канал-специфичные датасеты (разные ds на канал) не формализованы.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Semantics
 

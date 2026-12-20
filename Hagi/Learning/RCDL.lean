@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Hagi.Core.FrobOuter
 
-set_option linter.style.header false
 
 /-!
 # RCDL — Retrieval-Centric Deep Learning: дуальность и gauge-инвариантность

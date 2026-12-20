@@ -16,7 +16,6 @@ import Hagi.Math.Foundations.Recurrence
 `(1 − (1−λ)^T)·|w|` массы строки за `T` шагов неактивности.
 -/
 
-set_option linter.style.header false
 
 /-!
 # LazyAdam — точная эквивалентность ленивого и плотного Adam (β₁ = 0)
@@ -123,7 +122,6 @@ namespace Hagi
 
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # LazyAdamMomentum — декей плотной первой момента при β₁ > 0

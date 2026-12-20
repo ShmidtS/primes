@@ -56,7 +56,6 @@ certified-loop гарантию, что и детерминированные, �
 Посылки все явные, эмпирических констант (`h_emp_`) нет.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Unified.StochasticLoop
 

@@ -8,7 +8,6 @@ import Hagi.Model.BatchCEDescent
 Пробы `mixedFeatures`/`sameZeroLabels`: сокращение, нулевое выравнивание, loss батча, спуск.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

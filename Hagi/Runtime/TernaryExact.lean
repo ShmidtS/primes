@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Energy.Ternary
 import Hagi.Architecture.LiveDelta
-set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
@@ -269,7 +268,6 @@ namespace Hagi
 export Hagi.Runtime (qTern ternInRange qTern_error_in)
 end Hagi
 
-set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!
@@ -391,8 +389,6 @@ little-endian ординал по основанию 3 `Hagi.Energy.tritEncode`,
 а не свидетельство о физическом хранении.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 set_option linter.style.openClassical false
 
 namespace Hagi.Runtime
@@ -594,7 +590,6 @@ theorem sixteen_lt_reference64BitCounter : 16 < reference64BitCounter := by
 
 end Hagi.Runtime
 
-set_option linter.style.header false
 
 /-!
 # Квантизация свёрнутых живых весов

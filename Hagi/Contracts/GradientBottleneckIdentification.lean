@@ -1,7 +1,6 @@
 import Hagi.Contracts.GradientBottleneck
 import Hagi.External.Flywheel.SVDRectangularOrdering
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Мост спектральной идентификации прямоугольных матриц

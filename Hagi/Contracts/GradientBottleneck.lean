@@ -5,7 +5,6 @@ import Hagi.Contracts.LogitGrad
 import Hagi.External.Flywheel.EckartYoungLower
 import Hagi.Architecture.LiveDelta
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Оценка градиентного узкого места через Эккарта–Юнга

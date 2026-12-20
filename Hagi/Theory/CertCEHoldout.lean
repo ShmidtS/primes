@@ -40,7 +40,6 @@ meaning-level bridge:
    decreases or is unbiased under data-dependent model selection.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Theory.CertCEHoldout
 

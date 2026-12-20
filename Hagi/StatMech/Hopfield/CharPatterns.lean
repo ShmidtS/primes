@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Hagi.StatMech.Hopfield.Model
 import Hagi.Learning.HadamardProjectors
 
-set_option linter.style.header false
 
 /-!
 # CharPatterns — память Хопфилда на характерах

@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Model.LawSpace
 
-set_option linter.style.header false
 
 /-!
 # 2-адическая инверсия: семейство законов `y = a·z + b (mod 2ⁿ)`

@@ -6,7 +6,6 @@ import Mathlib.Tactic
 import Hagi.Core.Hadamard
 
 open scoped Matrix
-set_option linter.style.header false
 
 /-!
 # Speedrun — точные тождества кредита считывания в бустинге только вперёд (forward-only)

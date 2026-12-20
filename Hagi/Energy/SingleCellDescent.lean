@@ -9,7 +9,6 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 import Hagi.Energy.PairwiseCategorical
 
-set_option linter.style.header false
 
 /-!
 # Спуск по одной ячейке на категориальной попарной энергии

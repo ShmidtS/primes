@@ -69,7 +69,6 @@ import Hagi.Model.SoftmaxHead
   а не оптимальность.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.BlockLipschitz
 
@@ -1072,7 +1071,6 @@ h_emp_lip»): квантование линейного блока с поком
    а не точная евклидова константа.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.BlockSmooth
 

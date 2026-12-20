@@ -44,7 +44,6 @@ import Hagi.Probability.Concentration
    `stitching_countable_ville`) монитора `EProcMonitor` при условной
    обоснованности по раундам. -/
 
-set_option relaxedAutoImplicit false
 
 open MeasureTheory ProbabilityTheory
 open Hagi.Contracts.VilleMonitor Hagi.Cert Hagi.State

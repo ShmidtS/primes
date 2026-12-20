@@ -8,7 +8,6 @@ import Hagi.Model.BatchCEDescent
 Семейство logit-диапазона, включая ГЛАВНЫЕ теоремы: `dirLogitRange`, `batchLogitRangeSquare`, `batchLogitSafeStep`/`Majorizer`/`NextParameters`, и сравнение с существующим движком.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

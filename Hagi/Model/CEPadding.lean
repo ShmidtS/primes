@@ -15,7 +15,6 @@ import Hagi.Model.CEHeldout
 Все утверждения с фиксированным кодбуком должны фиксировать число дополненных групп до выборки.
 -/
 
-set_option relaxedAutoImplicit false
 set_option linter.style.openClassical false
 
 open scoped Matrix

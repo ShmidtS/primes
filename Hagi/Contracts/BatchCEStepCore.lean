@@ -12,7 +12,6 @@ import Hagi.Model.BatchCEDescentLogitRange
 Входы батча CE, сертификаты спуска `trainStep`, сертифицированное падение, свидетель смеси
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BatchCEStep
 

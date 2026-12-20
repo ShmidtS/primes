@@ -37,7 +37,6 @@ end Hagi.Contracts.BatchCETrajectory
 Общие масштабированные защищённые траектории батчевого CE: средняя и посемпловая нерегрессия, счётчики прогресса, бюджеты и стабилизация.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 /-!
@@ -444,7 +443,6 @@ end Hagi.Contracts.BatchCETrajectory
 Каноническое семейство защищённых траекторий батч-контроллера `batchCEPath*`: нерегрессия, ledger и окончательная постоянность.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory
@@ -724,7 +722,6 @@ end Hagi.Contracts.BatchCETrajectory
 Семейство защищённых траекторий минимальной нормы `minimumNormBatchCEPath*`.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchCETrajectory

@@ -19,7 +19,6 @@ import Hagi.Probability.RankedStopRouting
 достижимость — явная посылка тотального ядра.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Optimization.GraphDistanceRouting
 

@@ -38,7 +38,6 @@ T ≥ 3, см. `master_ef_vs_naive`).
 - **Бюджет/whp-каналы** не затрагиваются (additions only).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory
 

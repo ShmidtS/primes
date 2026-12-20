@@ -7,7 +7,6 @@ import Hagi.Probability.EntropyConvexity
 import Hagi.Probability.GibbsCore
 import Hagi.Probability.GibbsCooling
 
-set_option linter.style.header false
 
 /-!
 # Fannes + Pinsker: канонические конечные формы

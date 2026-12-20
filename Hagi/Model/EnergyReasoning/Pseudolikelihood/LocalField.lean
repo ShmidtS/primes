@@ -16,7 +16,6 @@ import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Core
 
-set_option linter.style.header false
 /-!
 # Разреженное локальное поле: суммы по соседям и подсчёт операций
 
@@ -273,7 +272,6 @@ end Carrier
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Мосты числовой ошибки: защищённый спуск энергии при шуме локального поля
@@ -470,7 +468,6 @@ end LatentZero
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Носитель латентной неподвижной точки и достижимость
@@ -815,7 +812,6 @@ end Fixture
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Связь внимания: звено поля латентное-к-видимому L_ij(z)

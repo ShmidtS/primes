@@ -5,7 +5,6 @@ import Hagi.Model.EnergyReasoning.Pseudolikelihood
 import Hagi.Contracts.ComputeToQuality
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Эффективность данных: от образцов к качеству
@@ -59,7 +58,6 @@ set_option linter.style.header false
 числа живут только в числовой лемме `Anchor`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.DataToQuality
 

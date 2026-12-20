@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Research.Legacy.ArchitectureTheorem
 
-set_option linter.style.header false
 
 /-!
 Quarantine (provenance): archived research code, outside the default build; not live code.

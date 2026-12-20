@@ -78,7 +78,6 @@ import Mathlib.Tactic
 побеждает адаптивный.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.AdaptiveMajorizer
 

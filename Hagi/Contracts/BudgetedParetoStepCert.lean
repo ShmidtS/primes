@@ -10,7 +10,6 @@ import Hagi.Contracts.BatchCEBudgetPareto
 выводится, а не назначается.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BudgetedParetoStepCert
 

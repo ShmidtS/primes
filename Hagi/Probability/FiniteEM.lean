@@ -17,7 +17,6 @@ import Hagi.Probability.FiniteLogScore
 -/
 
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 open Hagi.Probability

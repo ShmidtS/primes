@@ -14,7 +14,6 @@ P(ΣX − Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M − 1 − M)).
 существен (Catoni n* в docs/TO-CODE-AGENT-constants.md).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.BennettHoldout
 

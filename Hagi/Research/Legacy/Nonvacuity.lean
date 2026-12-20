@@ -303,7 +303,6 @@ namespace Hagi
 
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # R263 (аудит §2.1): свидетель непустоты для `CorePremises`

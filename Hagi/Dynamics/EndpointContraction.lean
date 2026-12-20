@@ -208,7 +208,6 @@ theorem learning_time_lower_bound (E : ℕ → ℝ) (M : ℝ)
 
 end Hagi.Dynamics
 
-set_option linter.style.header false
 
 /-!
 # CapabilityGain — перенос внутреннего спуска во внешний прирост

@@ -80,7 +80,6 @@ import Hagi.State.TrainTrajectory
 носитель.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Semantics Hagi.Training Hagi.Theory Hagi.State
 open Hagi.Training.CRMSM

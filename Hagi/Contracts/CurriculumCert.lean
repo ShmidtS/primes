@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Contracts.ComputeToQuality
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Сертификаты учебной программы: фазовый учёт и цепочки зависимостей
@@ -50,7 +49,6 @@ residual` — no constant is baked in here) `Hagi.Cert.CertStepGen`
 `Anchor`.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Contracts.CurriculumCert
 

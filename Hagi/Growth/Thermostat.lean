@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Optimization.MirrorHedge
 import Hagi.Ensemble.UniformCert
-set_option linter.style.header false
 
 namespace Hagi.Growth
 

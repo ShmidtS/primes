@@ -42,7 +42,6 @@ import Hagi.Model.BatchCEDescentLogitRange
 These are formal one-step certificates, not runtime code.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

@@ -67,7 +67,6 @@ Flow Matching for Generative Modeling) и сертифицированным
 а не теорема.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.FlowMatching
 

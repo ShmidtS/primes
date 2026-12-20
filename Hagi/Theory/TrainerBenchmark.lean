@@ -48,7 +48,6 @@ ns_0019 точные рациональные границы сэндвича н
 этой модели.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Theory.TrainerBenchmark
 

@@ -15,7 +15,6 @@ import Hagi.Model.GatedCEDescent
 качества на holdout, нативных вычислений или универсальной оптимальности архитектуры.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

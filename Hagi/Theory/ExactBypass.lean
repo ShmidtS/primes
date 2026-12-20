@@ -39,7 +39,6 @@ FLOP на покрытых позициях), остаток — нейронн�
 позициях.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.ExactBypass
 

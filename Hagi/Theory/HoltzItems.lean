@@ -5,7 +5,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Probability.Optimality
 
-set_option linter.style.header false
 
 /-!
 # HoltzItems — формальные ядра из arXiv:2612.03144 (Хольц), перенесённые на HAGI

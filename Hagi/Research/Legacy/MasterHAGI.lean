@@ -9,7 +9,6 @@ import Hagi.Dynamics.GrowthBridge
 import Hagi.Step.SafeQPStep
 import Hagi.Math.Foundations.Telescope
 import Hagi.Unified.CertifiedLoop
-set_option linter.style.header false
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.

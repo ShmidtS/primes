@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Math.Info.InfoCore
 
-set_option linter.style.header false
 
 /-!
 # D-поле: как смесь корпусов восполняет разногласие
@@ -430,7 +429,6 @@ variable {V : Type*} [Fintype V]
 
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # Оптимизация DField: KKT смеси и вердикт по slimpajama
@@ -523,7 +521,6 @@ end DFieldKKT
 end Hagi.Data
 
 
-set_option linter.style.header false
 
 /-!
 # NessDissipation: детальное равновесие и зазор производства энтропии

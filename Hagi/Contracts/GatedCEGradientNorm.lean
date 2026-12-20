@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Contracts.GatedCETrajectory
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Идентификация нормы градиента для гейтированной траектории

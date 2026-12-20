@@ -31,7 +31,6 @@ import Hagi.Math.Info.InfoCore
 элементарная алгебра упорядоченного поля + `Real.exp`.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Prelude
 

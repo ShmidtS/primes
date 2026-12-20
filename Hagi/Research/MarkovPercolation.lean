@@ -21,7 +21,6 @@ import Hagi.Probability.MarkovPathSupport
 одноимённую мерозначную конструкцию из Mathlib.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Optimization.MarkovPercolation
 

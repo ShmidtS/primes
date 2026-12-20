@@ -21,7 +21,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
   выводится, а не постулируется.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.UniversalScaling
 

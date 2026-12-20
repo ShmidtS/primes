@@ -32,8 +32,6 @@ import Hagi.External.Flywheel.SVD
 (диагональный срез — `Hagi.Step.MuonAlign.muon_alignment_optimal`).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonSpectral
 

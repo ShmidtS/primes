@@ -7,7 +7,6 @@ import Mathlib
 import Hagi.Core.ErrorProp
 import Hagi.System.GrowthState
 import Hagi.Math.Foundations.Telescope
-set_option linter.style.header false
 
 /-!
 # ProbeError — теория прямых проб

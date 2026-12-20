@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Contracts.SparseInferenceCert
 
-set_option linter.style.header false
 
 /-!
 # Мост хвоста усечённого SVD: аппроксимант ДОСТИГАЕТ хвоста

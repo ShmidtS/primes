@@ -16,7 +16,6 @@ import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
 
-set_option linter.style.header false
 /-!
 # Псевдоправдоподобие как перекрёстная энтропия свободной клетки по локальному полю с β
 
@@ -442,7 +441,6 @@ end Gradient
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Типизированные контракты переходов CRAM с мостом к ядру Cert
@@ -928,7 +926,6 @@ noncomputable def CRAMEnergyDescentStep.toCertStepGen {TaskId : Type*}
 
 end Hagi.Model.EnergyReasoning
 
-set_option linter.style.header false
 
 /-!
 # Обобщение на конечном классе для обучаемых энергетических моделей

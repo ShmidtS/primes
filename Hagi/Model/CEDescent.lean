@@ -20,7 +20,6 @@ import Hagi.Model.CEGradient
 утверждения о итеративной сходимости не делается.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

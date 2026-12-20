@@ -10,7 +10,6 @@ import Natural
 import Hagi.Contracts.BatchCEBudgetExpanded
 import Hagi.Contracts.BatchCEBudgetHalf
 
-set_option linter.style.header false
 
 /-!
 # Сохраняющий функцию рост батчевого CE с точными счётчиками ёмкости
@@ -1295,8 +1294,6 @@ end Hagi.Contracts.BatchCEGrowth
 вычисление селектора и физическая память/время вне этого учёта.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Contracts.BatchCEGrowthSelection
 

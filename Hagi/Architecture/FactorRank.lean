@@ -9,7 +9,6 @@ import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.Tactic
 
 
-set_option linter.style.header false
 
 /-!
 # FactorRank — неотрицательный ранг vs обычный (gap-aware)

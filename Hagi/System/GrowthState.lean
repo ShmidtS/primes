@@ -16,7 +16,6 @@ import Hagi.Math.Foundations.Telescope
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic
 import Hagi.Learning.TrainingTransition
-set_option linter.style.header false
 
 /-!
 # Единая структура цикла роста
@@ -691,4 +690,3 @@ theorem potential_decrease_bridge (S S' : GrowthState X)
   linarith [hpen, mul_le_mul_of_nonneg_left hpen hnu]
 
 end Hagi
-set_option linter.style.header false

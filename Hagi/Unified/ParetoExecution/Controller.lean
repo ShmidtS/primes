@@ -11,9 +11,7 @@ import Hagi.Unified.LogitCert
 import Hagi.State.TrainState
 import Hagi.Unified.ParetoExecution.Selection
 import Mathlib.Data.List.MinMax
-set_option linter.style.header false
 
-set_option linter.style.header false
 
 /-!
 # ParetoLogit — конечный Pareto-контроллер на реальной
@@ -386,7 +384,6 @@ theorem logit_quadratic_bound (n : ℕ) (w eta : ℕ → ℝ)
     (fun t => 1 / (1 + Real.exp (w t))) hstep heta hdir
 
 end Hagi.Unified.ParetoLogit
-set_option linter.style.header false
 
 /-!
 # QualityResourceMin — точный минимум модельных ресурсов при
@@ -505,7 +502,6 @@ theorem minimumResource_safe (p : ControllerProblem A S) [Fintype A]
   (mem_feasible.mp (minimumResource_feasible p s M C qfloor a0 h0)).1
 
 end Hagi.Unified.QualityResourceMin
-set_option linter.style.header false
 
 /-!
 # Гейтированный робастный отбор для скалярного логистического контроллера
@@ -611,7 +607,6 @@ theorem logitCE_guardedLogitNext_lt_of_upgrade (eta : ℝ) (heta : 0 < eta)
   exact descent_step_strict w eta heta
 
 end Hagi.Unified.GuardedRobustLogit
-set_option linter.style.header false
 
 /-!
 # RobustResourceMin — минимальные объявленные ресурсы при нижней грани
@@ -722,7 +717,6 @@ theorem robustMinimumResource_zero_exact {p : ControllerProblem A S}
   simp [robustMinimumResource, withEstimatedValue, minimumResource]
 
 end Hagi.Unified.RobustResourceMin
-set_option linter.style.header false
 
 /-!
 # Гейтированный отбор минимальных ресурсов с защитой базовой линии
@@ -865,7 +859,6 @@ theorem guardedMinimumResource_cost_le (p : ControllerProblem A S)
   · exact h_up
 
 end Hagi.Unified.GuardedRobustResourceMin
-set_option linter.style.header false
 
 /-!
 # RobustCostSensitivity — радиус неопределённости и наименьшая
@@ -941,7 +934,6 @@ theorem robustMinimumResource_memory_mono {p : ControllerProblem A S}
   exact Prod.Lex.monotone_fst _ _ hcost
 
 end Hagi.Unified.RobustCostSensitivity
-set_option linter.style.header false
 
 /-!
 # RobustRadius — точная граница допустимости грани оценки
@@ -1027,7 +1019,6 @@ theorem no_robust_eligible_above_margin {p : ControllerProblem A S}
   linarith
 
 end Hagi.Unified.RobustRadius
-set_option linter.style.header false
 
 /-!
 # Исполняемый конечный отбор с логическим гвардом и счётчиками отношений
@@ -1334,7 +1325,6 @@ theorem finiteSelection_cost_eq_minimumResource {A : Type} {S : Type*} [Fintype 
     (hmin.2 a hquality)
 
 end Hagi.Unified.ExecutableController
-set_option linter.style.header false
 
 
 

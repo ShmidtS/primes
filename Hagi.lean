@@ -759,7 +759,6 @@ import Hagi.Theory.WidthGrowth
 import Hagi.Theory.ThermoFieldEcology
 import Hagi.Theory.MDLSearchOrder
 import Hagi.Theory.HoltzItems
-set_option linter.style.header false
 
 /-!
 # Formalization of HAGI_v2

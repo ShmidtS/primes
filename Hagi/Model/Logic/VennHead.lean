@@ -41,7 +41,6 @@ AND (`andMask`, rank one, the two-input majority), borrow =
 (`venn2_adder_correct`, `venn2_suber_correct`, `venn2_adder_real`).
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Model.Logic
 

@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.Freedman
 import Hagi.Probability.CertifiedEstimator
 import Mathlib.Tactic
-set_option linter.style.header false
 
 /-!
 # Empirical-Bernstein-граница

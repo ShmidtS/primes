@@ -7,7 +7,6 @@ import Hagi.Data.DField
 import Hagi.Math.Info.InfoCore
 import Hagi.Data.DField
 
-set_option linter.style.header false
 
 /-!
 # Distill: точные тождества CE/KL оси дистилляции
@@ -409,4 +408,3 @@ namespace Hagi
 export Hagi.Data (crossEntropy teacher_generated_identity)
 end Hagi
 
-set_option linter.style.header false

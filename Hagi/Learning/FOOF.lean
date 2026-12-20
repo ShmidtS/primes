@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.PosDef
 
-set_option linter.style.header false
 
 /-!
 # FOOF — Fast Online Objective Function: мост Mesa/FOOF
@@ -89,7 +88,6 @@ theorem foof_step_identity (W0 : Matrix (Fin d) (Fin d) ℝ)
 
 end Hagi.Learning.FOOF
 
-set_option linter.style.header false
 
 /-!
 # RegCovPD — положительная определённость XXᵀ + λI
@@ -209,7 +207,6 @@ theorem regCov_det_unit [DecidableEq (Fin d)]
 
 end Hagi.Learning.RegCovPD
 
-set_option linter.style.header false
 
 /-!
 # FOOFUnique — единственность решения Mesa/FOOF

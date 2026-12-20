@@ -25,7 +25,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 `(1/2)ℓ''(t)h²` занижает прирост не более чем на `ℓ''(t)(e^{|h|} − 1 − |h| − h²/2)`.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Set
 

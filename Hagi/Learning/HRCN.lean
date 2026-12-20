@@ -4,7 +4,6 @@ import Hagi.Learning.HadamardProjectors
 
 set_option maxHeartbeats 400000 in
 
-set_option linter.style.header false
 
 /-!
 # HRCN — Hybrid Retrieval-Cortex Network слой

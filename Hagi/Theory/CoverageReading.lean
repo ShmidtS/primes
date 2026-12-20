@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Theory.AdaptiveContext
 
-set_option relaxedAutoImplicit false
 
 /-!
 # CoverageReading — полное чтение входа окнами

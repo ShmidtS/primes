@@ -56,7 +56,6 @@ Frobenius² = 4 → ‖W‖_F = 2, `trunkLip = 6 · 9 · 2 = 108`
   доказано theorem'ом `witness_trunkLip`, не только вычислено.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.ProvenTrunk
 

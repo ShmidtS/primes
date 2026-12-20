@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.StatMech.Hopfield.CharPatterns
 
-set_option linter.style.header false
 
 /-!
 # SubMemory — память на подмножестве доменов

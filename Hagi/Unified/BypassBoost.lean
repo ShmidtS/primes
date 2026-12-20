@@ -18,8 +18,6 @@ import Hagi.Probability.ZeroFailureCert
 * `prob_S_strictMono` — `P(S)` строго возрастает по β (значит β* — минимальный буст под цель `≥ 1−ε`) при `Z_S > 0 ∧ Z_{¬S} > 0`.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Unified.BypassBoost
 

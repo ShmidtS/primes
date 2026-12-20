@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # CertifiedArgmax — канонический слой сертифицированного argmax

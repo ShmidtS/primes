@@ -8,7 +8,6 @@ import Hagi.Probability.PMFBridge
 import Hagi.Probability.FreedmanAdaptive
 import Hagi.Probability.FreedmanMarkov
 
-set_option linter.style.header false
 
 /-!
 # Substrate — единая PMF-подложка вероятностных словарей

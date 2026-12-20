@@ -57,7 +57,6 @@ end Hagi.Unified
 namespace Hagi
 
 end Hagi
-set_option linter.style.header false
 
 /-!
 # Рекурсивный рост: разреженный гейтинг, нуль-пространство Фишера,

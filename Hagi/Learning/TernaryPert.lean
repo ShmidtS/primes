@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Core.FrobOuter
 
-set_option linter.style.header false
 
 /-!
 # TernaryPert — возмущение выхода слоя при тернарном квантовании
@@ -163,7 +162,6 @@ theorem ternary_layer_pert (R QR : Matrix (Fin m) (Fin r) ℝ)
 
 end Hagi.Learning.TernaryPert
 
-set_option linter.style.header false
 
 /-!
 # PertTelescope — многослойный телескоп возмущений
@@ -378,7 +376,6 @@ theorem pert_telescope (L : ℝ) (hL1 : (1:ℝ) ≤ L)
 
 end Hagi.Learning.PertTelescope
 
-set_option linter.style.header false
 
 /-!
 # BitBudget — битовая граница ошибки тернарного слоя
@@ -451,7 +448,6 @@ theorem ternary_bit_error_bound (R QR : Matrix (Fin m) (Fin r) ℝ)
 
 end Hagi.Learning.BitBudget
 
-set_option linter.style.header false
 
 /-!
 # NetworkBudget — сетевой битовый бюджет

@@ -66,8 +66,6 @@ Upstream source-anchors (C:\HAGI_v2, read-only):
   если trunk обновляется — см. `trunk_update_needs_projection`.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.AdapterBank
 

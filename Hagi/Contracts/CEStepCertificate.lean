@@ -14,7 +14,6 @@ import Hagi.Probability.FiniteFamilyConfidence
 Не утверждается, что категориальная CE равна внешней телеметрии качества.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.CEStep
 

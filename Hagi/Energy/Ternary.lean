@@ -29,7 +29,6 @@ import Mathlib.Tactic
   симметричные пороги в `±1/2`.
 -/
 open scoped Matrix
-set_option linter.style.header false
 
 namespace Hagi.Energy
 

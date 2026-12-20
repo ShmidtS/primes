@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Math.Foundations.Hoeffding
 import Hagi.Probability.ChernoffCGF
-set_option linter.style.header false
 
 /-!
 # CertifiedEstimator — h_emp_* → confidence-certified

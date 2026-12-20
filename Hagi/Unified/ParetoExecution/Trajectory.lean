@@ -11,7 +11,6 @@ import Hagi.Unified.LogitCert
 import Hagi.State.TrainState
 import Hagi.Unified.ParetoExecution.Controller
 import Mathlib.Data.List.MinMax
-set_option linter.style.header false
 
 /-!
 # Защищённые робастные траектории со свежими оценками
@@ -236,7 +235,6 @@ theorem guardedRobustGain_tsum_le (p : ControllerProblem A S)
 
 end Hagi.Unified.GuardedRobustTrajectory
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Дискретный прогресс для защищённых путей с двумя действиями и фиксированным смещением
@@ -1137,5 +1135,4 @@ theorem scaledBiasBinaryTrainPath_flops_le_of_value_nonpos
     _ = s0.res.flops + (opCost / δ) * (-p.value s0) := by ring
 
 end Hagi.Unified.FixedBiasBinaryProgress
-set_option linter.style.header false
 

@@ -31,8 +31,6 @@ import Hagi.Theory.NewtonSchulzSigma
 `G`, обновление `W1` (core.py:1755) не формализованы.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonAlignment
 

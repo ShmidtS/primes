@@ -17,8 +17,6 @@ import Hagi.Probability.FannesPinsker
   (сумма ограничена независимо от глубины лестницы).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Probability.AnchorRelay
 

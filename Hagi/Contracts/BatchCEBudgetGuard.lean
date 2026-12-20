@@ -25,7 +25,6 @@ namespace Hagi.Contracts.BudgetedBatchCE
 общий охраняемый канонический переход и шаг в произвольном направлении.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 open Hagi.State Hagi.Model Hagi.Model.BatchCEDescent Hagi.Contracts.CEStep

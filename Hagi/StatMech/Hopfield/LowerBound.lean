@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.StatMech.Hopfield.Concentration
 
-set_option linter.style.header false
 
 /-!
 # LowerBound — двусторонний зажим партициона Хопфилда

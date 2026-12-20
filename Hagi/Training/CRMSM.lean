@@ -73,7 +73,6 @@ Semantics `ModelSpec`, Theory `UniversalSafeStep` (через
   нижняя оценка — связки, которые каждый экземпляр обязан разрядить.
 -/
 
-set_option relaxedAutoImplicit false
 
 open Hagi.Semantics Hagi.Training Hagi.Theory
 

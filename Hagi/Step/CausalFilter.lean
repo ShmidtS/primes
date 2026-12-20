@@ -164,7 +164,6 @@ end Hagi.Core
 namespace Hagi
 
 end Hagi
-set_option linter.style.header false
 
 /-!
 # CausalFilter — каузальная свёртка: нулевая утечка из будущего при левом паддинге

@@ -11,7 +11,6 @@ import Hagi.Model.CEGroupedScale
  стохастический R'-шаг по мини-батчу: `stochasticStepDraw`, ожидаемое убывание и бюджеты норм признаков.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

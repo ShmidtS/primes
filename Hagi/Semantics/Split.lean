@@ -49,7 +49,6 @@ import Hagi.Model.CEModel
   отсутствует).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Semantics
 

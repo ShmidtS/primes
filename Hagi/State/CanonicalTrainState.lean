@@ -27,7 +27,6 @@ import Hagi.Cert.StepGen
 Честный объём: это ОПРЕДЕЛЕНИЕ КОНТРАКТА + инвариант, НЕ миграция.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.State
 

@@ -769,7 +769,6 @@ end Hagi.Autonomy
 
 namespace Hagi
 end Hagi
-set_option linter.style.header false
 
 /-!
 # Синтез HAGI — завершающая теорема в форме горизонта

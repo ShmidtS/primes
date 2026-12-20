@@ -36,7 +36,6 @@ import Hagi.State.CanonicalTrainState
 для `fullObjective` (леммы Липшица для energy нет) и `rho`.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.State
 

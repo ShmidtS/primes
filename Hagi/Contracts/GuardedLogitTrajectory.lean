@@ -5,7 +5,6 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Unified.ParetoExecution
 import Hagi.Contracts.ObjectiveTrajectory
-set_option linter.style.header false
 
 /-!
 # Охраняемые скалярные траектории logistic-CE
@@ -197,7 +196,6 @@ theorem guardedLogitDrop_tsum_le (eta : ℝ) (M C : ℕ) (w : ℝ) :
 
 end Hagi.Contracts.GuardedLogitTrajectory
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Дискретный прогресс и конечная стабилизация охраняемых логистических путей

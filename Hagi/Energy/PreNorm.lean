@@ -165,7 +165,6 @@ end BranchScale
 -/
 
 
-set_option linter.style.header false
 open Finset
 
 section PreNorm

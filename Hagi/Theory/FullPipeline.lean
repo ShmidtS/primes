@@ -5,7 +5,6 @@ import Hagi.Runtime.CertChecker
 import Hagi.Theory.CertifyThenCommit
 import Mathlib.Tactic
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Полный конвейер — единый шестифазный цикл
@@ -212,7 +211,6 @@ end Hagi.Theory.FullPipeline
 
 /-! ## TrunkTrain — клей сертификации цикла ствола (ns Hagi.Theory.TrunkTrain сохранён) -/
 
-set_option relaxedAutoImplicit false
 
 /-!
 # Обучение ствола — сертифицированные совместные шаги ствол+head

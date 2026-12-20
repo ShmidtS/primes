@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Преобразование ANF/Мёбиуса (Жегалкина): ядро корректности компилятора
@@ -341,7 +340,6 @@ theorem anfFin2_xor_coeffs :
 
 end Hagi.Data.AnfTransform
 
-set_option linter.style.header false
 
 /-!
 # Композиция ANF (зародыш compose3) с защищённым носителем
@@ -472,7 +470,6 @@ theorem anfFin2_compose_spot :
 
 end Hagi.Data.AnfCompose
 
-set_option linter.style.header false
 
 /-!
 # Диспетчеризация ANF с воздержанием при коллизии

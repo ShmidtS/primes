@@ -109,4 +109,3 @@ theorem toParts_injective (S S' : GrowthState X)
 
 end Hagi.System
 
-set_option linter.style.header false

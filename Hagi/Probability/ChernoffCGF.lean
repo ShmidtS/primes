@@ -5,7 +5,6 @@ import Hagi.Probability.FannesPinsker
 import Hagi.Probability.EntropyConvexity
 import Hagi.Probability.GibbsCore
 import Hagi.Probability.GibbsCooling
-set_option linter.style.header false
 /-!
 # ChernoffCGF — производящие функции и точность Чернова
 

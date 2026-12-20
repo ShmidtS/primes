@@ -6,7 +6,6 @@ import Mathlib
 import Hagi.Core.Hadamard
 
 
-set_option linter.style.header false
 
 /-!
 # перенос при синтетическом пред-предобучении (arXiv 2609.39827)
@@ -437,7 +436,6 @@ end Hagi.Pretraining.Grokking
 
 open scoped Matrix
 
-set_option linter.style.header false
 
 /-!
 # Спектральная доверительная область — ортогонализованные шаги оптимизатора (Muon/ANVIL)

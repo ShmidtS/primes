@@ -5,7 +5,6 @@ import Hagi.Core.ErrorProp
 import Hagi.Core.FrobOuter
 import Hagi.Architecture.AlignedMerge
 
-set_option linter.style.header false
 
 /-!
 # Чувствительности изотропно-фробениусовой каскада

@@ -50,7 +50,6 @@ RationalSoftmax`. Сертифицированный CE-цикл обучени�
    скрипте бенча, а не здесь; этот модуль не зависит от n,m.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Theory.CertSandwichBench
 

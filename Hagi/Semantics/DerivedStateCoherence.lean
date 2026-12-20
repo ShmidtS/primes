@@ -4,7 +4,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 import Hagi.Semantics.StateUnification
 import Hagi.System.DerivedState
-set_option linter.style.header false
 
 /-!
 Согласованность производного состояния роста из `Hagi.System.DerivedState`.

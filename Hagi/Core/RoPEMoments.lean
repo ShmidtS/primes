@@ -150,7 +150,6 @@ theorem rope_limit_irreversible (delta M1 : ℝ)
 
 end Hagi.RoPELimit
 
-set_option linter.style.header false
 
 /-!
 # RoPEMoments — моменты высокочастотного счёта (Prop 1,

@@ -33,8 +33,6 @@ import Hagi.Theory.MuonAlignment
 обновление `W1` и мост к функциональному носителю `MuonDescentW1` не формализованы.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonWide
 

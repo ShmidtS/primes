@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Contracts.TruncatedSVDTail
 import Hagi.Architecture.FactorizedMerge
 
-set_option linter.style.header false
 
 /-!
 # ε_total: суммарная ошибка сжатия в выходном пространстве

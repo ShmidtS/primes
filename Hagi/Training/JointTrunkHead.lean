@@ -56,7 +56,6 @@ Layer decision: Training — модуль расширяет семейство
 AlternatingJoint и потребляет Theory + Model.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped BigOperators NNReal
 

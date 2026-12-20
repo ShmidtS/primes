@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Step.SafeQP
 
-set_option linter.style.header false
 
 /-!
 # Dominate — закон доминации: один корпус захватывает joint-шаг

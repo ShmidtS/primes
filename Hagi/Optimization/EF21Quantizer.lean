@@ -47,7 +47,6 @@ import Hagi.Math.Foundations.Recurrence
 не подключена к этому абстрактному контракту.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Optimization.EF21Markov
 
@@ -190,7 +189,6 @@ end Rate
 
 end Hagi.Optimization.EF21Markov
 
-set_option linter.style.header false
 set_option linter.style.openClassical false
 
 /-!

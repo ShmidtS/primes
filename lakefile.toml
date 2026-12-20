@@ -14,6 +14,9 @@ defaultTargets = ["Hagi", "Hagi.Benchmarks"]
 pp.unicode.fun = true                 # pretty-prints `fun a ↦ b`
 relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
+# no file-level license/author header linter; was repeated as a
+# `set_option` line in 377 modules
+weak.linter.style.header = false
 maxSynthPendingDepth = 3
 # Surface unused hypotheses as warnings. Named hypotheses stay in
 # signatures (documented API contract); the linter only highlights

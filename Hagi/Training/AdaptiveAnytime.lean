@@ -82,7 +82,6 @@ import Hagi.Training.MacroStatCert
    действия (без новой концентрации, соглашение репозитория).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Finset MeasureTheory ProbabilityTheory
 

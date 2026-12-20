@@ -93,7 +93,6 @@ import Hagi.Unified.StochasticLoop
   gradients from BELOW); it stays a binder.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Unified.StochasticCELearning
 

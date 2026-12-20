@@ -5,7 +5,6 @@ import Hagi.Probability.NoiseTemperature
 import Hagi.Probability.KLSBridge
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # ThermoBridge: один закон 1/B — два интерфейса
@@ -259,7 +258,6 @@ theorem gain_decreasing_past_critical
 
 end Hagi.Probability.BatchSNR
 
-set_option linter.style.header false
 
 /-!
 # ThermoAxes — эквивалентность осей охлаждения: LR-decay ⟺

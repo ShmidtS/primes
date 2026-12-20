@@ -14,7 +14,6 @@ import Mathlib.Probability.ProbabilityMassFunction.Constructions
 равномерного закона не означает ни равномерности эмпирических данных, ни перемешивания цепочки.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.LinkedFlip
 

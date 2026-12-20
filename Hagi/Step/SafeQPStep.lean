@@ -63,7 +63,6 @@ theorem safeqp_monotone_domain (inner slack L dnorm dL : ℝ)
   linarith
 end Hagi.Step
 
-set_option linter.style.header false
 set_option linter.unusedFintypeInType false
 set_option linter.unusedSectionVars false
 

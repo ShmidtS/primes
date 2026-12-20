@@ -16,7 +16,6 @@ import Hagi.Model.GatedCEDescent
 точное равенство фактического падения, общий оптимизатор или глобальная оптимальность обучения и архитектуры.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 

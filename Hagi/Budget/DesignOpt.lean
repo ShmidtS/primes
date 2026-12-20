@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Math.Foundations.StageCalculus
 
-set_option linter.style.header false
 
 /-!
 # DesignOpt: вычислительно-оптимальная конструкция — одна цель, все ручки выведены

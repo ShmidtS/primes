@@ -50,7 +50,6 @@ bounded-error посылки, липшицева константа L, поко�
 (`Hagi.Theory.Compression`, слой Theory) не дублируются.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Step.ErrorFeedback
 

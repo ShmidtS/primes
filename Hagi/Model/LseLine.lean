@@ -30,7 +30,6 @@ import Hagi.Core.Ambig
 (`bennett_majorant_line` с `M` — размахом `b`).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Set
 

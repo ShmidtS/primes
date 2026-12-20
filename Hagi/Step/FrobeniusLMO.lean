@@ -106,7 +106,6 @@ theorem muon_avg_not_max (m sigmaSum sigmaMax : ℝ)
 
 end Hagi.Step
 
-set_option linter.style.header false
 
 /-!
 # FrobeniusLMO — одна геометрия для SafeQP и Muon

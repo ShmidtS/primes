@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Learning.HadamardProjectors
 
-set_option linter.style.header false
 
 /-!
 # SpectralBudget — спектральное распределение бюджета

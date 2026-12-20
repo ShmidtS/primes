@@ -15,7 +15,6 @@ import Mathlib.Tactic
 с `E[d] ≤ 0`. Величина `(e^{λc} + e^{−λc})/2` — это `cosh(λc)` по определению.
 -/
 
-set_option linter.style.header false
 
 namespace Hagi.Probability.WindowMajorant
 

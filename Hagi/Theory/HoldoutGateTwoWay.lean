@@ -30,8 +30,6 @@ fresh-домена; НЕ пересемплируется), иначе точн�
 равномерных draws из конечной популяции Ω; потери ∈ [0, B].
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 open Hagi.Probability
 

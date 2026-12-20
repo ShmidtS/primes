@@ -17,7 +17,6 @@ import Hagi.Probability.FreedmanAdaptive
 для `g` и `-g`; оценка семейства — одна оценка объединения по заранее фиксированному finset.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Probability.FreedmanFamilyConfidence
 

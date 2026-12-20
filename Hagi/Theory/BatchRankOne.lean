@@ -33,8 +33,6 @@ Muon) НЕ доказан: нужна дуальность спектральн�
 (hbridge, см. `Hagi.Step.FrobeniusLMO`). Доказан только
 rank-one срез. -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.BatchRankOne
 

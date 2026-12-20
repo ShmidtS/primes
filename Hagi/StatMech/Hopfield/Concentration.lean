@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Hagi.StatMech.Hopfield.Model
 import Hagi.Learning.TernaryPert
 
-set_option linter.style.header false
 
 /-!
 # Concentration — оценка партициона Хопфилда

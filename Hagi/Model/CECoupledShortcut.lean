@@ -19,7 +19,6 @@ import Hagi.Model.CEJointScale
 Шаблоны доказательства и кодека взяты из `CEJointScale`; строгий спуск raw — из `CEDescent`.
 -/
 
-set_option relaxedAutoImplicit false
 set_option linter.style.openClassical false
 
 open scoped Matrix

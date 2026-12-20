@@ -426,4 +426,3 @@ namespace Hagi
 
 end Hagi
 
-set_option linter.style.header false

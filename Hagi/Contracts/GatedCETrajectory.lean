@@ -16,7 +16,6 @@ import Hagi.Model.CEHeldout
 (потребитель `Hagi.Contracts.GatedCEStepCertificate`, контракт не повторяется).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.GatedCETrajectory
 
@@ -174,7 +173,6 @@ theorem fixedGatedObjective_ciInf_nonneg [Nonempty V]
 
 end Hagi.Contracts.GatedCETrajectory
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.GatedCESummability
 
@@ -320,7 +318,6 @@ end InfiniteAccounting
 
 end Hagi.Contracts.GatedCESummability
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.GatedCEAlignmentBudget
 
@@ -509,7 +506,6 @@ theorem fixedGatedResidualTranspose_tendsto_zero [Nonempty V]
 
 end Hagi.Contracts.GatedCEAlignmentBudget
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.GatedCEUniformAlignmentBudget
 

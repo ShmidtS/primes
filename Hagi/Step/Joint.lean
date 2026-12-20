@@ -28,7 +28,6 @@ import Mathlib.Tactic
 -/
 open scoped Matrix
 
-set_option linter.style.header false
 
 
 namespace Hagi.Step

@@ -75,7 +75,6 @@ CrossEntropy ──▶ Gradient ──▶ Curvature ──▶ SafeStep ──▶
 
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.CEChain
 

@@ -36,8 +36,6 @@ import Hagi.Theory.NegativeTransfer
   `S` — ЯВНОЕ число из весов слоя и входа (внутри области
   активации шага). -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.FirstLayerLip
 

@@ -29,7 +29,6 @@ import Hagi.Model.BatchCEDescentHalfEta
 тип там вынудил бы перепроверять оценки штрафа для каждого конструктора.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.SoftmaxHead
 

@@ -202,7 +202,6 @@ export Hagi.Spectral (OrthProjPair proj_residual_identity proj_residual_nonneg p
 end Hagi
 
 
-set_option linter.style.header false
 
 open Finset InnerProductSpace Metric
 
@@ -445,7 +444,6 @@ namespace Hagi
 export Hagi.Step (safeSet safeQP_exists_unique)
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # StochasticSafeQP — минибатч-градиенты и допустимость с высокой вероятностью
@@ -971,7 +969,6 @@ namespace Hagi
 export Hagi.Step (noiseEps minibatch_inner_tail stochastic_safeQP_feasibility)
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # AdaptiveSafeQP — концентрация для адаптивно выбранного направления d*(ω)
@@ -1559,7 +1556,6 @@ end AdaptiveSafeQP
 end Hagi.Step
 
 
-set_option linter.style.header false
 
 /-!
 # SubspaceSafeQP — концентрация в подпространстве направлений
@@ -1754,7 +1750,6 @@ theorem mProject_exists_unique (A : X ≃L[ℝ] X)
 
 end Hagi.Step
 
-set_option linter.style.header false
 
 /-!
 # KLSSafeQP — композиция KLS/Poincaré-шума с SafeQP-запасом

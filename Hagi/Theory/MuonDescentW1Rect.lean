@@ -32,8 +32,6 @@ NS к momentum `m1`. Посылка размерности `card ι ≤ card δ`
 (prime-теоремы в конце файла).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.MuonDescentW1Rect
 

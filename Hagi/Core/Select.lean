@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Core.Concat
 
-set_option linter.style.header false
 
 /-!
 # Отбор листьев: когда ранжирование по отдельному CE помогает, а когда вредит

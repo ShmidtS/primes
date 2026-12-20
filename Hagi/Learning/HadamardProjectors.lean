@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Core.Hadamard
 
-set_option linter.style.header false
 
 /-!
 # HadamardProjectors — ортогональные проекторы характеров для
@@ -214,7 +213,6 @@ theorem charProjR_add (w : Fin k → ZMod 2) (v1 v2 : (Fin k → ZMod 2) → ℝ
 end Hagi.Learning.HadamardProjectors
 
 
-set_option linter.style.header false
 
 /-!
 # HadamardComplete — полнота характеров Адамара
@@ -373,7 +371,6 @@ theorem charProjR_sum_eq_self (v : (Fin k → ZMod 2) → ℝ) :
 
 end Hagi.Learning.HadamardComplete
 
-set_option linter.style.header false
 
 /-!
 # HadamardParseval — энергетическое разложение

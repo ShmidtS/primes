@@ -12,7 +12,6 @@ import Mathlib.Tactic
 исполняемая функция округления и не утверждение об аппаратном бэкенде.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Runtime.BF16Delta
 

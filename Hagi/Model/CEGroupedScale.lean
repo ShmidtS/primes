@@ -24,7 +24,6 @@ import Hagi.Runtime.TernaryExact
 не утверждение оптимальности архитектуры, оборудования или отложенных данных.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 
@@ -116,7 +115,6 @@ end Hagi.Model.CEPackedStep
 Слой Unified.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 
@@ -318,7 +316,6 @@ end Hagi.Model.CEScaleSelection
 общая часть батчевого спуска.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 
@@ -349,7 +346,6 @@ end Hagi.Model.CEGroupedScale
 Носитель состоит только из полных кратных пяти.
 -/
 
-set_option relaxedAutoImplicit false
 set_option linter.style.openClassical false
 
 open scoped Matrix

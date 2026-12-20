@@ -171,7 +171,6 @@ namespace Hagi
 
 end Hagi
 
-set_option linter.style.header false
 
 /-!
 # NCEExact — зазор sampled-оценки до точного CE

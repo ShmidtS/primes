@@ -203,7 +203,6 @@ theorem hb_rate_critical (beta : ℝ) (h0 : 0 ≤ beta)
 
 end Canonical
 
-set_option linter.style.header false
 set_option maxHeartbeats 400000
 
 /-!

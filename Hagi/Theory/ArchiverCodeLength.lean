@@ -21,7 +21,6 @@ range coder):
   выводится из Mathlib Kraft–McMillan для uniquely decodable кода.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.ArchiverCodeLength
 

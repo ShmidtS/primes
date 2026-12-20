@@ -6,7 +6,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # Сглаженная ценность над неделимыми допустимыми планами

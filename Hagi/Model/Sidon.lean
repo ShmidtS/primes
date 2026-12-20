@@ -1,7 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Model.StageSemantics
 
-set_option linter.style.header false
 
 /-!
 # Model.Sidon — Sidon-множества и бесконфликтная сериализация

@@ -32,7 +32,6 @@ lm.py:978-1005): `rng.choice(..., size=min(64, N), replace=False)` — до 64
 iid-модель ниже — КОНСЕРВАТИВНАЯ ИДЕАЛИЗАЦИЯ выборки без возвращения.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 namespace Hagi.Contracts.BatchGlobalTelescope

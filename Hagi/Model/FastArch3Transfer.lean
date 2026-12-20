@@ -6,7 +6,6 @@ import Hagi.Model.GDNTransfer
 import Hagi.Model.RoPETransfer
 import Hagi.Model.SoftmaxHead
 
-set_option linter.style.header false
 
 /-!
 # Сквозная сборка переноса FastArch3

@@ -5,7 +5,6 @@ import Mathlib
 import Hagi.Math.Info.InfoCore
 import Hagi.Energy.PairwiseCategorical
 
-set_option linter.style.header false
 
 /-!
 # Координатная минимизация как точный KL-сертификат

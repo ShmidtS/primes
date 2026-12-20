@@ -85,7 +85,6 @@ theorem mup_grad_invariant (m d : ℕ) (hm : 1 ≤ m)
   simp
   field_simp
 end Hagi.Step
-set_option linter.style.header false
 
 /-!
 # Muon — спектральный прекондиционер и совместимость с SafeQP

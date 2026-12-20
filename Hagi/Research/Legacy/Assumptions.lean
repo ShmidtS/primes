@@ -4,7 +4,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Research.Legacy.MasterHAGITrunc
 import Hagi.Growth.LinearCone
 
-set_option linter.style.header false
 
 /-!
 Quarantine (provenance): archived research code, outside the default build; not live code.

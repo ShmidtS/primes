@@ -31,7 +31,6 @@ import Hagi.Probability.FiniteFamilyConfidence
 представительности внешних IID-данных или точности развёртывания.
 Утверждений о битовой ширине, энтропии или физическом хранении нет. -/
 
-set_option relaxedAutoImplicit false
 
 open Finset Real
 
@@ -493,7 +492,6 @@ end Hagi.Model.CEHeldout
 или представительности внешних данных.
 -/
 
-set_option relaxedAutoImplicit false
 set_option linter.style.openClassical false
 
 open Finset Real

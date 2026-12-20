@@ -12,8 +12,6 @@ import Hagi.Probability.FiniteLogScore
 `I(X_j; X_{<j} | past, z)`, однопроходная дистилляция блока не может быть безубыточной.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Probability.TotalCorrelationGap
 

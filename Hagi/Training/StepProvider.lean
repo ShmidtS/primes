@@ -31,7 +31,6 @@ Compressor) живёт рядом с HagiCert: `StepProvider` — тонкая
 спуск (`cramDescentProvider`, оракул в форме посылки).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Unified.StepProvider
 

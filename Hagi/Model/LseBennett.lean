@@ -26,7 +26,6 @@ import Hagi.Math.Info.InfoCore
   остаток ствола `2b` (`b` — поточечная граница невязки логитов в конце шага).
 -/
 
-set_option relaxedAutoImplicit false
 
 open Set
 

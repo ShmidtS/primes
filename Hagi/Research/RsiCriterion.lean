@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 Quarantine (provenance): archived research code, outside the default build; not live code.

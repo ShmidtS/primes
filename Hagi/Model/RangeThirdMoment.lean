@@ -22,7 +22,6 @@ import Mathlib
 размах), проигрыш — при большом квадратичном члене остатка ствола.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Model.RangeThirdMoment
 

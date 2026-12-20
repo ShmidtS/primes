@@ -14,7 +14,6 @@ import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 namespace Hagi.Optimization
 end Hagi.Optimization
@@ -27,7 +26,6 @@ end Hagi.Optimization
 разнесено в тематические части ниже.
 -/
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeCore
@@ -309,7 +307,6 @@ theorem mirror_progress_identity {V : Type*} [Fintype V]
 
 end Hagi.Optimization
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeRegret
@@ -759,7 +756,6 @@ theorem mirrorIterate_energy_converges {V : Type*} [Fintype V]
 
 end Hagi.Optimization
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeEnergy
@@ -1035,7 +1031,6 @@ theorem stepNorm_compose {V : Type*} [Fintype V] [Nonempty V]
 
 end Hagi.Optimization
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeWealth
@@ -1431,7 +1426,6 @@ theorem mirrorIterate_partial_mono {V : Type*} [Fintype V]
 
 end Hagi.Optimization
 
-set_option linter.style.header false
 
 /-!
 # Маршрутизация экспоненциальными весами (Hedge)
@@ -1636,7 +1630,6 @@ end Hagi.Autonomy
 namespace Hagi.Optimization
 end Hagi.Optimization
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeSurvivor

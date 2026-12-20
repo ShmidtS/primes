@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # NonlinearStep0: нелинейная step-0 эквивалентность

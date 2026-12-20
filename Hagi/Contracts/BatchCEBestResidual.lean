@@ -9,7 +9,6 @@ import Hagi.Contracts.BatchCEAlignmentBudget
 `BatchCEAlignmentBudget`. Это не теорема сходимости последней итерации.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Contracts.BatchCEBestResidual
 

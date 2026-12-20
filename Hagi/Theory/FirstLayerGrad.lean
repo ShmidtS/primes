@@ -33,8 +33,6 @@ import Hagi.Theory.FunctionPreservingGrowth
   эквивалентно сдвигу bias на `c·‖x‖² • u`: первый слой вдоль
   входа — тот же b1-слой. -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Theory.FirstLayerGrad
 

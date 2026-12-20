@@ -6,7 +6,6 @@ import Hagi.System.GrowthState
 import Hagi.Model.CertifiedTransition
 import Mathlib.Tactic
 
-set_option linter.style.header false
 
 /-!
 # ProductiveTransition — отделяем инвариантность от прогресса
@@ -80,7 +79,6 @@ theorem productive_of_ctv3 {X : Type*} [NormedAddCommGroup X]
   Or.inr hdrop
 
 end Hagi.Unified.PT
-set_option linter.style.header false
 
 /-!
 # ControllerPolicy — выведенная оптимальная политика контроллера
@@ -151,7 +149,6 @@ theorem budget_allocation_dominance (Gam : ℕ → ℝ) (K : ℕ → ℝ) (ibest
 end Hagi.Dynamics
 
 
-set_option linter.style.header false
 
 /-!
 # ProxyDeploymentGap — self-shift в eps-бюджете

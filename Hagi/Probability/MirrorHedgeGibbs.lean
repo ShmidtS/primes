@@ -11,7 +11,6 @@ import Hagi.Probability.ChernoffCGF
 import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 
-set_option linter.style.header false
 
 /-!
 # MirrorHedgeGibbs

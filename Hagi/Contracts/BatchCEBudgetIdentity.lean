@@ -29,7 +29,6 @@ namespace Hagi.Contracts.BudgetedBatchCE
 Задачи выполнимости батчевого CE с бюджетом, стенд тождества и шаг минимальной нормы.
 -/
 
-set_option relaxedAutoImplicit false
 
 
 open Hagi.State Hagi.Model Hagi.Model.BatchCEDescent Hagi.Contracts.CEStep

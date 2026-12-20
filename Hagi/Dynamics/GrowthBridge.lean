@@ -8,7 +8,6 @@ import Hagi.Probability.ConditionalSuccess
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Growth.GainDecomposition
 
-set_option linter.style.header false
 
 /-!
 # GrowthBridge — мосты роста
@@ -60,7 +59,6 @@ theorem capability_exp_growth_counted (C : ℕ → ℝ) (s : ℕ → ℕ)
             ring
 
 end Hagi.Foundations
-set_option linter.style.header false
 
 /-!
 # FastGrowth — нормированный на compute закон прироста capability

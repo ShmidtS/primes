@@ -55,7 +55,6 @@ bounds.»
   наследуются без изменений.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory
 
@@ -484,7 +483,6 @@ Theory (7) не может импортировать Contracts (7), поэто�
 копии `budget_ledger_telescope` больше нет.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory
 
@@ -607,7 +605,6 @@ end Hagi.Theory
 
 /-! ## VerticalCapstone — accuracy for budget, the vertical capstone (ns Hagi.Unified preserved) -/
 
-set_option linter.style.header false
 
 /-!
 # VerticalCapstone — итоговая теорема вертикали: точность за бюджет

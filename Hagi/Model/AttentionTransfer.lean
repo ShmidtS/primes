@@ -5,7 +5,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Model.BackboneTransfer
 import Hagi.Core.Attention
 
-set_option linter.style.header false
 
 /-!
 # Attention block transfer composition

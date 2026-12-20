@@ -11,7 +11,6 @@ import Mathlib.Tactic
 import Hagi.Math.Foundations.Chord
 
 
-set_option linter.style.header false
 
 namespace Hagi.Probability
 

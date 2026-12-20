@@ -91,7 +91,6 @@ theorem audit_chain (tol : AuditTolerance)
 
 end Hagi.Runtime
 
-set_option linter.style.header false
 
 /-!
 # Сквозной цикл живых весов

@@ -14,8 +14,6 @@ import Hagi.Probability.TotalCorrelationGap
   микро-продолжения в одном волокне неразличимы для якоря уровня k (нижняя граница «бабочки»).
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 
 namespace Hagi.Probability.MacroButterfly
 

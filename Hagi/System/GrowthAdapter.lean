@@ -2,7 +2,6 @@ import Mathlib.Tactic
 import Hagi.Cert.Core
 import Hagi.System.GrowthState
 
-set_option relaxedAutoImplicit false
 
 /-!
 # GrowthAdapter — подключение `GrowthState` к каноническому ядру `Hagi.Cert.Core`

@@ -13,7 +13,6 @@ import Mathlib.Tactic
   `(((x ⊕ 37) + 253) mod 256) ⊕ 37`» ложно (i = 0: 90 ≠ 7).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Semantics.XorConjugate
 

@@ -37,8 +37,6 @@ import Hagi.Theory.MuonWide
 проверка `norm < 1e-12 → return X` (core.py:1355) и число итераций вне теории.
 -/
 
-set_option relaxedAutoImplicit false
-set_option linter.style.header false
 set_option linter.unusedSectionVars false
 
 namespace Hagi.Theory.WideSVD

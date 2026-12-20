@@ -9,7 +9,6 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
 
-set_option linter.style.header false
 
 /-!
 # Попарная энергия категорий и её свободная энергия среднего поля

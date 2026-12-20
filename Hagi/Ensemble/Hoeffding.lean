@@ -6,7 +6,6 @@ Authors: HAGI_v2 formalization team
 import Hagi.Ensemble.GapLaw
 import Hagi.Math.Foundations.Chord
 import Hagi.Math.Foundations.Hoeffding
-set_option linter.style.header false
 
 /-!
 # Ядро Хёфдинга (маршрут через хорду)

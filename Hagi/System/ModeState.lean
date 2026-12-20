@@ -6,7 +6,6 @@ import Hagi.Math.Foundations.Potential
 import Hagi.System.GrowthState
 import Hagi.System.GrowthComputed
 
-set_option linter.style.header false
 set_option linter.unusedFintypeInType false
 set_option linter.unusedSectionVars false
 

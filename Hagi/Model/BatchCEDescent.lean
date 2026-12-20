@@ -18,7 +18,6 @@ import Hagi.Model.CEGroupedScale
 Примитивы общего направления для спуска CE по арифметическому батчу: `alongNext`, `dirRange`, `dirAction`, `dirMajorizer` и верхние оценки CE one-hot.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace
@@ -254,7 +253,6 @@ end Hagi.Model.BatchCEDescent
 Семейство среднего направления арифметического батча: `batchMeanDirection`, `batchAlignment`, `batchCommonSafeWindow`/`SafeEta`/`NextParameters` и строгий спуск среднего loss батча.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace
@@ -836,7 +834,6 @@ end Hagi.Model.BatchCEDescent
 Безопасный батчевый шаг: `batchMeanAction`, `batchSafeStep`, `batchMajorizer`, `batchNextParameters` и их сертификаты спуска.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace
@@ -1135,7 +1132,6 @@ end Hagi.Model.BatchCEDescent
 Семейство безопасного шага в произвольном направлении: `batchDirectionSafeWindow`/`SafeEta`/`NextParameters`, маржи и сравнение с окном общего минимизатора.
 -/
 
-set_option relaxedAutoImplicit false
 
 open scoped Matrix
 open InnerProductSpace

@@ -32,7 +32,6 @@ rollback; он и формализуется.
 доменах, а не забывание по популяции.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.RepairForgetting
 

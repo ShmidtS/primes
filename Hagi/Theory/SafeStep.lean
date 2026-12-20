@@ -88,7 +88,6 @@ import Hagi.Unified.StochasticCELearning
   фактический контроллер может исполнить.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.StochasticSafeStep
 
@@ -487,7 +486,6 @@ end Hagi.Theory.StochasticSafeStep
    барьера остатка.
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.CompressedSafeStep
 
@@ -908,7 +906,6 @@ PL на шаре в режим PL, глобальный на подуровне,
   ограниченность использует лишь слабое неравенство (подуровни — множества `≤`).
 -/
 
-set_option relaxedAutoImplicit false
 
 namespace Hagi.Theory.Confinement
 

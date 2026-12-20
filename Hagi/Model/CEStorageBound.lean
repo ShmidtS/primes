@@ -3,7 +3,6 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Model.CEHeldout
 
-set_option linter.style.header false
 
 /-!
 # Логическая ширина кодовой книги вместе с выбранной границей упакованного CE
@@ -12,7 +11,6 @@ set_option linter.style.header false
 существующего совместного кодека; утверждений о физическом хранении или оптимальности нет.
 -/
 
-set_option relaxedAutoImplicit false
 set_option maxRecDepth 8192
 
 open scoped Matrix
