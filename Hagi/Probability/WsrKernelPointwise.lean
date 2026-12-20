@@ -393,6 +393,41 @@ theorem psiE_root_condition {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
   rw [lt_div_iff₀ (by positivity : (0 : ℝ) < 2 * (1 - lam))] at hlt
   nlinarith [hlt]
 
+/-- **Существование корня `h`.** Для `0 < λ < 1` и `λ²/2 ≤ ψ_E(λ)` функция
+`h(ξ) = 2ψ_E(λ) − λ²/(1+λξ)` имеет корень в `[−1, 0]`: `h(−1) < 0` (это
+`psiE_root_condition`), `h(0) ≥ 0` (посылка `hpsi`), `h` непрерывна на `[−1, 0]`
+(`1 + λξ ≥ 1 − λ > 0`). Замыкает пункт «существование корня» шапки модуля. -/
+theorem h_root_exists (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
+    (hpsi : lam ^ 2 / 2 ≤ psiE lam) :
+    ∃ ξ₀ ∈ Set.Icc (-1) 0, 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0 := by
+  have hpos : ∀ ξ ∈ Set.Icc (-1) (0 : ℝ), (1 + lam * ξ : ℝ) ≠ 0 := by
+    intro ξ hξ
+    have := Set.mem_Icc.mp hξ
+    have : (0 : ℝ) < 1 - lam := by linarith
+    have hlb : (0 : ℝ) ≤ lam * (ξ + 1) := mul_nonneg hlam.le (by linarith)
+    nlinarith
+  have hc : ContinuousOn (fun ξ : ℝ => 2 * psiE lam - lam ^ 2 / (1 + lam * ξ))
+      (Set.Icc (-1) (0 : ℝ)) :=
+    continuousOn_const.sub (continuousOn_const.div
+      ((continuousOn_const (c := (1 : ℝ)) (s := Set.Icc (-1) (0 : ℝ))).add
+        ((continuousOn_const (c := lam) (s := Set.Icc (-1) (0 : ℝ))).mul
+          (continuousOn_id (s := Set.Icc (-1) (0 : ℝ))))) hpos)
+  have hneg : 2 * psiE lam - lam ^ 2 / (1 + lam * (-1)) < 0 := by
+    have h := psiE_root_condition hlam hlam1
+    have hpl : (0 : ℝ) < 1 - lam := by linarith
+    have he : (1 : ℝ) + lam * (-1) = 1 - lam := by ring
+    rw [he, sub_lt_zero, lt_div_iff₀ hpl]
+    nlinarith [h]
+  have hzero : (0 : ℝ) ≤ 2 * psiE lam - lam ^ 2 / (1 + lam * 0) := by
+    have := h_zero_nonneg lam hpsi
+    simpa using this
+  have hiv := isPreconnected_Icc.intermediate_value (a := -1) (b := 0)
+    (by simp) (by simp) hc
+  have hmem : (0 : ℝ) ∈ Set.Icc (2 * psiE lam - lam ^ 2 / (1 + lam * (-1)))
+      (2 * psiE lam - lam ^ 2 / (1 + lam * 0)) := ⟨by linarith, by linarith⟩
+  obtain ⟨ξ₀, hξ₀, hval⟩ := hiv hmem
+  exact ⟨ξ₀, hξ₀, by simpa using hval⟩
+
 end IntegralForm
 
 end Hagi.Probability.WsrKernelPointwise
