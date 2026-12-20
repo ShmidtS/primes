@@ -1939,6 +1939,29 @@ theorem ce_global_convergence_reg_closed (X : Matrix V (Fin d) ℝ) (t : V)
   exact ⟨θstar, ce_global_convergence_reg X t lam (ceReg X t lam θstar) hlam
     (fun _ => hmin _) θstar θ₀ (le_refl _) T⟩
 
+/-- **Скорость средней итераты для регуляризованного CE**: `ceReg(x̄_T) − f* ≤
+(ceSmoothL + λ)·‖θ₀ − θ*‖²/(2T)` при `λ ≥ 0`; только начальная дистанция. -/
+theorem ceReg_rate_averaged_ident {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V) (lam fstar : ℝ)
+    (hlam : 0 ≤ lam) (hne : X ≠ 0)
+    (θstar θ₀ : EuclideanSpace ℝ (Fin d))
+    (h_att : ceReg X t lam θstar ≤ fstar) (T : ℕ) (hT : 0 < T) :
+    ceReg X t lam ((1 / (T : ℝ)) • ∑ n ∈ Finset.range T,
+      (plStep (ceGradReg X t lam) (ceSmoothL X + lam))^[n + 1] θ₀) - fstar
+      ≤ (ceSmoothL X + lam) * ‖θ₀ - θstar‖ ^ 2 / (2 * (T : ℝ)) := by
+  have hL : 0 < ceSmoothL X + lam := by have := ceSmoothL_pos X hne; linarith
+  have hconv : ∀ x y : EuclideanSpace ℝ (Fin d),
+      ceReg X t lam x + ⟪ceGradReg X t lam x, y - x⟫_ℝ ≤ ceReg X t lam y := by
+    intro x y
+    have h := ceReg_strong_convex_ident X t lam x y
+    have hn : 0 ≤ lam / 2 * ‖y - x‖ ^ 2 := mul_nonneg (div_nonneg hlam (by norm_num)) (sq_nonneg _)
+    linarith [h, hn]
+  exact ce_rate_averaged
+    (E := EuclideanSpace ℝ (Fin d))
+    (fun θ => ceReg X t lam θ)
+    (ceGradReg X t lam) (ceSmoothL X + lam) fstar θstar θ₀ hL
+    (fun x y => ceReg_smooth_ident X t lam x y) hconv h_att T hT
+
 end IdentReg
 
 end Hagi.Model.CEGlobalConvergence
