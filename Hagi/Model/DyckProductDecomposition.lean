@@ -15,6 +15,8 @@ HAGI v15: `SU(2)`-состояние (16 байт) решает слово-пр�
 точно вычисляет `(depth, minPrefix)` (`scanStep`, `scan_eq`) — отдельный счётчик `min_prefix`
 не нужен, достаточно читать минимум из той же динамики.
 **Корректность**: `w` — слово Дика ⟺ сканер заканчивает в `(0,0)` (`isDyck_iff_scan`).
+**Зазор**: у любого отклонённого слова `|depth| + |minPrefix| ≥ 1` (`gap_one_of_not_isDyck`):
+чтение `(итог, минимум)` с ошибкой `< 1/2` в каждой координате сохраняет решение.
 -/
 
 namespace Hagi.Model.DyckProductDecomposition
@@ -228,5 +230,22 @@ theorem isDyck_iff_scan (w : List Tok) :
     exact ⟨h2, le_antisymm hmn h1⟩
   · rintro ⟨h1, h2⟩
     exact ⟨by linarith [hmn], h1⟩
+
+/-- **Зазор между классами равен 1.** Для слова, не являющегося словом Дика,
+`1 ≤ |depth w| + |minPrefix w|`: в `ℓ¹`-норме пара `(глубина, минимум)` любого
+«отклонённого» слова отстоит от `(0, 0)` не меньше чем на `1`. Поэтому чтение с ошибкой
+меньше `1/2` в каждой координате сохраняет решение. -/
+theorem gap_one_of_not_isDyck (w : List Tok) (h : ¬ isDyck w) :
+    1 ≤ |depth w| + |minPrefix w| := by
+  have hmn : minPrefix w ≤ 0 := minPrefix_nonpos w
+  unfold isDyck at h
+  push Not at h
+  rcases lt_or_eq_of_le hmn with hm | hm
+  · rw [abs_of_nonpos (by omega : minPrefix w ≤ 0)]
+    have hd : (0:ℤ) ≤ |depth w| := abs_nonneg _
+    omega
+  · rw [hm, abs_zero]
+    have hd : |depth w| > (0:ℤ) := abs_pos.2 (h hm.symm.le)
+    omega
 
 end Hagi.Model.DyckProductDecomposition
