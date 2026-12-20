@@ -1255,6 +1255,34 @@ theorem drift_windows_sufficient {V K : Type} [Fintype V] [Fintype K] [Nonempty 
 
 end EProcessStep
 
+/-- **Смесь WSR-экспертов e-процесса**: множитель `Σ_k w_k·exp(λ_k d − ψ_E(λ_k)d²)`
+с весами `Σ w = 1` и ставками `0 < λ_k < 1` имеет ожидание ≤ 1. -/
+theorem eprocess_mixture_step_wsr {V K : Type} [Fintype V] [Fintype K]
+    (p d : V → ℝ) (lam w : K → ℝ)
+    (hp : ∀ v, 0 ≤ p v) (hsum : ∑ v, p v = 1) (hmean : ∑ v, p v * d v = 0)
+    (hd : ∀ v, -1 ≤ d v)
+    (hlam : ∀ k, 0 < lam k) (hlam1 : ∀ k, lam k < 1)
+    (hw : ∀ k, 0 ≤ w k) (hwsum : ∑ k, w k = 1) :
+    ∑ v, p v * ∑ k, w k * Real.exp (lam k * d v
+        - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2) ≤ 1 := by
+  have hswap : ∑ v, p v * ∑ k, w k * Real.exp (lam k * d v
+        - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2)
+      = ∑ k, w k * ∑ v, p v * Real.exp (lam k * d v
+        - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2) := by
+    simp only [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun v _ => ?_
+    ring
+  rw [hswap]
+  calc ∑ k, w k * ∑ v, p v * Real.exp (lam k * d v
+        - Hagi.Probability.WsrKernel.psiE (lam k) * d v ^ 2)
+      ≤ ∑ k, w k * 1 := by
+        apply Finset.sum_le_sum
+        intro k _
+        exact mul_le_mul_of_nonneg_left
+          (eprocess_step_wsr p d (lam k) (hlam k) (hlam1 k) hp hsum hd hmean) (hw k)
+    _ = 1 := by simp [hwsum]
+
 end Hagi.Ensemble
 
 namespace Hagi
