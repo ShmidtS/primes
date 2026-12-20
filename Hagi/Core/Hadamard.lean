@@ -350,7 +350,7 @@ theorem isotropic_cov_invariant {m n : Type*} [Fintype m] [Fintype n] [Decidable
     (hX : Matrix.transpose X * X = σ • 1) :
     Matrix.transpose (X * Q) * (X * Q) = σ • 1 := by
   rw [covariance_conj_of_orthogonal X Q, hX]
-  simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, smul_eq_mul]
+  simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
   rw [(Matrix.mul_eq_one_comm_of_card_eq n n ℝ rfl).mp hQ]
 
 
@@ -406,6 +406,76 @@ theorem sylvester_snoc_mulVec (x : (Fin (k + 1) → ZMod 2) → ℤ) (i : Fin k 
   simp only [sylvester_apply, snoc_dot, mul_add, mul_zero, mul_one, add_zero]
   rw [← chi2_mul, chi2_zero]
   ring
+
+/-! ## FWHT: рекурсивный алгоритм, его корректность и стоимость -/
+
+/-- **FWHT (быстрое преобразование Уолша–Адамара).** Рекурсия по числу бит `k`
+индекса: порядок `2n` раскладывается в два преобразования порядка `n` по
+чётности последней координаты входа. `fwht 0 x = x` (матрица 1×1);
+шаг: `fwht (k+1) x (p, b) = lo p + (−1)^b · hi p`, где
+`lo = fwht k (x ∘ (·, 0))`, `hi = fwht k (x ∘ (·, 1))`. -/
+def fwht : (k : ℕ) → ((Fin k → ZMod 2) → ℤ) → ((Fin k → ZMod 2) → ℤ)
+  | 0, x => x
+  | k + 1, x =>
+    fun i => fwht k (fun j => x (Fin.snoc j 0)) ((snocEquiv k).symm i).1
+      + chi2 ((snocEquiv k).symm i).2 * fwht k (fun j => x (Fin.snoc j 1)) ((snocEquiv k).symm i).1
+
+/-- Стоимость FWHT в «бабочках» (одна бабочка = одно сложение и одно вычитание):
+`k` уровней, на каждом уровне `2^(k−1)` бабочек. -/
+def fwhtCost : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => 2 * fwhtCost k + 2 ^ k
+
+theorem fwhtCost_zero : fwhtCost 0 = 0 := rfl
+
+theorem fwhtCost_succ (k : ℕ) : fwhtCost (k + 1) = 2 * fwhtCost k + 2 ^ k := rfl
+
+/-- Стоимость FWHT для входа длины `n = 2^k`: `k · n / 2` бабочек, тогда как
+прямое умножение на матрицу порядка `n` стоит `n²` умножений. При `k = 10`
+(`n = 1024`): `5120` против `1048576`, выигрыш 205×. -/
+theorem fwhtCost_eq (k : ℕ) : fwhtCost k = k * 2 ^ (k - 1) := by
+  match k with
+  | 0 => rfl
+  | k + 1 =>
+    have h : ∀ m : ℕ, fwhtCost (m + 1) = (m + 1) * 2 ^ m := by
+      intro m
+      induction m with
+      | zero => rfl
+      | succ m ih =>
+        rw [fwhtCost_succ, ih]
+        simp only [Nat.pow_succ]
+        ring
+    exact h k
+
+theorem fwhtCost_succ_eq (k : ℕ) : fwhtCost (k + 1) = (k + 1) * 2 ^ k := by
+  rw [fwhtCost_eq, Nat.add_sub_cancel]
+
+/-- **Корректность FWHT**: рекурсивный алгоритм в точности равен умножению
+на матрицу Сильвестра — та же бабочка `sylvester_snoc_mulVec`, прочитанная
+как программа. -/
+theorem fwht_eq_mulVec (k : ℕ) (x : (Fin k → ZMod 2) → ℤ) :
+    fwht k x = (sylvester k) *ᵥ x := by
+  induction k with
+  | zero =>
+    funext i
+    show x i = ∑ j, sylvester 0 i j * x j
+    rw [Fintype.sum_subsingleton _ i, sylvester_apply]
+    simp [chi2]
+  | succ k ih =>
+    funext i
+    obtain ⟨q, rfl⟩ : (∃ q, snocEquiv k q = i) := ⟨_, Equiv.apply_symm_apply _ _⟩
+    obtain ⟨p, b⟩ := q
+    rw [fwht]
+    simp only [-snocEquiv_apply, Equiv.symm_apply_apply]
+    simp only [ih]
+    rw [snocEquiv_apply, Matrix.mulVec, sylvester_snoc_mulVec]
+    simp only [Matrix.mulVec, dotProduct, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [sylvester_apply]
+    simp only [chi2_zero]
+    ring
 
 end Hagi.Core
 
