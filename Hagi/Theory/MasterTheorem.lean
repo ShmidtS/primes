@@ -698,5 +698,53 @@ theorem accuracy_for_budget (e : ℕ → ℝ) (Estar q sigma B0 c : ℝ)
             linarith [hdist, hA]
   linarith [hmain t]
 
+/-- **КАПСТОН: точная (не консервативная) граница точности за бюджет.** Для
+рекурренты `e (s+1) ≤ q·e s + σ²/(B0·c^s)` развертка индукции даёт ТОЧНУЮ сумму
+`e t ≤ q^t·e 0 + (σ²/B0)·∑_{s<t} q^(t−1−s)·c^(−s)`. В отличие от
+`accuracy_for_budget` (пол `σ²/B0/(1−q)` не зависит от `t`), здесь шумовой член
+зависит от `t`: отношение прогрессии равно `1/(q·c)`, и при `q·c > 1` член
+стремится к нулю — аннеалинг измерений действительно убирает пол. -/
+theorem accuracy_for_budget_exact (e : ℕ → ℝ) (q sigma B0 c : ℝ)
+    (hq : 0 ≤ q) (hB0 : 0 < B0) (hc : 0 < c)
+    (hstep : ∀ s, e (s + 1) ≤ q * e s + sigma ^ 2 / (B0 * c ^ s))
+    (t : ℕ) :
+    e t ≤ q ^ t * e 0
+      + (sigma ^ 2 / B0) * ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have hs : (sigma ^ 2 / B0) * (1 * c ^ (-t : ℤ)) = sigma ^ 2 / (B0 * c ^ t) := by
+      simp only [one_mul]
+      rw [div_eq_mul_inv, div_eq_mul_inv, ← zpow_natCast]
+      field_simp [pow_ne_zero t hc.ne']
+      have hz : c ^ (-t : ℤ) * c ^ t = 1 := by
+        rw [← zpow_natCast, zpow_neg]
+        exact inv_mul_cancel₀ (pow_ne_zero _ hc.ne')
+      rw [mul_assoc, hz, mul_one]
+    have hsh : q * ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ)
+        = ∑ s ∈ Finset.range t, q ^ (t - s) * c ^ (-s : ℤ) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro s hs'
+      have hlt := Finset.mem_range.mp hs'
+      have he : t - s = (t - 1 - s) + 1 := by omega
+      rw [he, pow_succ]
+      ring
+    have key : q * ((sigma ^ 2 / B0) * ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ))
+        = (sigma ^ 2 / B0) * ∑ s ∈ Finset.range t, q ^ (t - s) * c ^ (-s : ℤ) := by
+      rw [mul_left_comm, hsh]
+    refine le_trans (hstep t) ?_
+    have h1 : q * e t + sigma ^ 2 / (B0 * c ^ t)
+        ≤ q * (q ^ t * e 0 + (sigma ^ 2 / B0) * ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ))
+          + sigma ^ 2 / (B0 * c ^ t) :=
+      add_le_add (mul_le_mul_of_nonneg_left ih hq) (le_refl _)
+    refine h1.trans ?_
+    rw [mul_add, key, Finset.sum_range_succ]
+    simp only [Nat.add_sub_cancel, tsub_self, pow_zero]
+    have hq1 : q ^ (t + 1) = q ^ t * q := pow_succ q t
+    rw [hq1, mul_add, hs]
+    ring_nf
+    exact le_rfl
+
 end Hagi.Unified
 
