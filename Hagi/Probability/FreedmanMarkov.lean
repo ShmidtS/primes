@@ -2545,4 +2545,80 @@ theorem stormHist_bound_noise_drift_gen {α : Type} [Fintype α] [DecidableEq α
     (fun s _ => by simpa only [hmean s (Classical.arbitrary α), Pi.add_apply, Pi.smul_apply, smul_eq_mul] using hb j s (Classical.arbitrary α))
   exact hs
 
+/-- **STORM: last-iterate bound.** Шаг `w_{k+1} = w_k − η·d_k` по моменту `d_k`; descent-лемма
+с `L·η ≤ 1`; условная дисперсия разности батчей `≤ σ²`; дрейф `≤ β·D j`.
+Тогда `(η/2)·Σ_{k<K} E‖∇f(w_k)‖² ≤ (E f(w_0) − f*)·2/η + Σ_{k<K} B_k`, где `B_k` — башня. -/
+theorem storm_last_iterate {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (W : (k : ℕ) → (Fin k → α) → Fin n → ℝ)
+    (f : (Fin n → ℝ) → ℝ) (grad : (Fin n → ℝ) → Fin n → ℝ) (L η fstar β γ γ' σ : ℝ)
+    (D : ℕ → ℝ) (d₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hw : ∀ (k : ℕ) (s : Fin k → α) (a : α),
+      W (k + 1) (Fin.cons a s) = W k s - η • stormHist gNew gOld β d₀ k s)
+    (hL : 0 ≤ L) (hη : 0 < η) (hLη : L * η ≤ 1)
+    (hsm : ∀ (w v : Fin n → ℝ), f (w - η • v) ≤ f w - η * (∑ i, grad w i * v i)
+      + (L * η ^ 2 / 2) * (∑ i, (v i) ^ 2))
+    (hmin : ∀ w, fstar ≤ f w)
+    (hγ : 0 < γ) (hγ' : 0 < γ') (hσ : 0 ≤ σ)
+    (hz : ∀ (j : ℕ) (s : Fin j → α), pmfMean (κ j s) (fun a => ∑ i,
+        ((gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ (j : ℕ) (s : Fin j → α) (a : α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • grad (W j s) - grad (W (j + 1) (Fin.cons a s))) i) ^ 2 ≤ (β * D j) ^ 2)
+    (K : ℕ) :
+    ∑ k ∈ Finset.range K, pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2)
+      ≤ (pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)
+        + ∑ k ∈ Finset.range K, (((1 + γ) * (1 - β) ^ 2) ^ k
+            * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+          + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+              * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) := by
+  classical
+  -- независимость целевого градиента от нового батча
+  have hFa : ∀ (k : ℕ) (s : Fin k → α) (a b : α),
+      grad (W (k + 1) (Fin.cons a s)) = grad (W (k + 1) (Fin.cons b s)) := by
+    intro k s a b
+    show grad (W (k + 1) (Fin.cons a s)) = _
+    rw [hw k s a, hw k s b]
+  -- точечный шаг спуска
+  have hstep : ∀ (k : ℕ) (s : Fin k → α) (a : α),
+      f (W (k + 1) (Fin.cons a s)) ≤ f (W k s)
+        - (η / 2) * (∑ i, (grad (W k s) i) ^ 2)
+        + (η / 2) * (∑ i, (stormHist gNew gOld β d₀ k s - grad (W k s)) i ^ 2) := by
+    intro k s a
+    have hs := momentum_descent_step f grad L η (W k s) (stormHist gNew gOld β d₀ k s - grad (W k s))
+      hL hη.le hLη hsm
+    have hg : grad (W k s) + (stormHist gNew gOld β d₀ k s - grad (W k s))
+        = stormHist gNew gOld β d₀ k s := by
+      ext i
+      simp only [Pi.add_apply, Pi.sub_apply]
+      ring
+    rw [hg] at hs
+    show f (W (k + 1) (Fin.cons a s)) ≤ _
+    rw [hw k s a]
+    convert hs using 1 <;> ring
+  -- спуск в ожидании
+  have hed := expected_descent T κ (fun k s => f (W k s)) (fun k s => ∑ i, (grad (W k s) i) ^ 2)
+    (fun k s => ∑ i, (stormHist gNew gOld β d₀ k s - grad (W k s)) i ^ 2) (η / 2) fstar hT
+    (by positivity) (fun k s => hmin (W k s)) hstep K
+  -- башенная граница для каждого k
+  have hE0 : pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+      = ∑ i, (d₀ - grad (W 0 (Classical.arbitrary (Fin 0 → α)))) i ^ 2 := by
+    have hq : ∀ x : Fin 0 → α, (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2) x
+        = ∑ i, (d₀ - grad (W 0 (Classical.arbitrary (Fin 0 → α)))) i ^ 2 := by
+      intro x
+      rw [Subsingleton.elim x (Classical.arbitrary (Fin 0 → α))]
+      simp [stormHist]
+    simp only [hq, pmfMean_const]
+  have htw : ∀ k, pmfMean (T k) (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - grad (W k x)) i ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * pmfMean (T 0)
+          (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+        + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+            * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2) := by
+    intro k
+    have h := stormHist_bound_noise_drift_gen T κ gNew gOld (fun k s => grad (W k s)) β γ γ' σ D d₀
+      (Classical.arbitrary (Fin 0 → α)) hT hγ hγ' hσ hFa hz hb k
+    rw [← hE0] at h
+    exact h
+  refine le_trans hed (add_le_add le_rfl (Finset.sum_le_sum fun k _ => htw k))
+
 end Hagi.Probability
