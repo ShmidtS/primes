@@ -114,4 +114,14 @@ theorem cmsadl_coord_min (c lam ε : ℝ) (hc : 0 < c) (hlam : 0 < lam) (hε : 0
     nlinarith
 
 
+/-- Многомерная ККТ для CM-SADL: сепарабельная цель
+`Σ_i [c_i·s_i − λ·log(s_i + ε)]` на `s ≥ 0` минимизируется покоординатно:
+`s_i* = max(0, λ/c_i − ε)`. -/
+theorem cmsadl_kkt_min {ι : Type} [Fintype ι] (c : ι → ℝ) (lam ε : ℝ)
+    (hc : ∀ i, 0 < c i) (hlam : 0 < lam) (hε : 0 < ε) (s : ι → ℝ) (hs : ∀ i, 0 ≤ s i) :
+    (∑ i, (c i * max 0 (lam / c i - ε) - lam * Real.log (max 0 (lam / c i - ε) + ε)))
+      ≤ ∑ i, (c i * s i - lam * Real.log (s i + ε)) := by
+  exact Finset.sum_le_sum fun i _ => cmsadl_coord_min (c i) lam ε (hc i) hlam hε (s i) (hs i)
+
+
 end Hagi.Information.ErankKantorovich
