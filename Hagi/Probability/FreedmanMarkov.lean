@@ -187,6 +187,25 @@ open scoped ENNReal Classical in
   show (uniformOfFinset s _hs).val a = _
   rfl
 
+/-- Независимость двух выборок: центрированная ковариация iid-пары равна нулю. -/
+theorem pmfMean_pair_centered {α : Type} [Fintype α] (p : PMF α) (h : α → ℝ)
+    (m : ℝ) (hm : pmfMean p h = m) :
+    pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p)) (fun x => (h x.1 - m) * (h x.2 - m))
+      = 0 := by
+  classical
+  have hm' : ∑ a, (p a).toReal * h a = m := hm
+  have hzero : ∑ a, (p a).toReal * (h a - m) = 0 := by
+    have hs := pmf_weight_sum p
+    rw [Finset.sum_congr rfl (fun a _ => mul_sub _ _ _), Finset.sum_sub_distrib, hm',
+      ← Finset.sum_mul, hs, one_mul, sub_self]
+  rw [pmfMean_pair]
+  simp only
+  have hterm : ∀ a b : α, (p a).toReal * (p b).toReal * ((h a - m) * (h b - m))
+      = ((p a).toReal * (h a - m)) * ((p b).toReal * (h b - m)) := fun a b => by ring
+  rw [Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => hterm a b)),
+    ← Finset.sum_mul_sum, hzero, zero_mul]
+
+
 end PMF
 
 theorem pmfMean_uniformOfFinset {α : Type*} [Fintype α]
