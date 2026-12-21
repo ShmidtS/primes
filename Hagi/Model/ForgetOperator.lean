@@ -120,4 +120,53 @@ theorem reflector_orthogonal_iff {n : Type} [Fintype n] [DecidableEq n] [Nonempt
   · rintro (rfl | rfl)
     · simp
     · simp
+/-- Для `c = 1 − e^{iθ}`: `c̄·c = c + c̄` (т.е. `|c|² = 2·Re c`). -/
+theorem one_sub_exp_conj (θ : ℝ) :
+    (starRingEnd ℂ (1 - Complex.exp (Complex.I * θ))) * (1 - Complex.exp (Complex.I * θ))
+      = (1 - Complex.exp (Complex.I * θ)) + starRingEnd ℂ (1 - Complex.exp (Complex.I * θ)) := by
+  have hE : (starRingEnd ℂ (Complex.exp (Complex.I * θ))) * Complex.exp (Complex.I * θ) = 1 := by
+    rw [← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, ← Complex.exp_add]
+    have : -Complex.I * ↑θ + Complex.I * ↑θ = 0 := by ring
+    rw [this, Complex.exp_zero]
+  simp only [map_sub, map_one]
+  rw [mul_sub, sub_mul, sub_mul, one_mul, hE, mul_one]
+  ring
+/-- Комплексно-унитарный отражатель: `w = z − c·⟨k,z⟩·k` с `‖k‖² = 1` сохраняет
+эрмитову норму точно для любого `c` с `c̄·c = c + c̄` (в частности `c = 1 − e^{iθ}`:
+`θ = π` — вещественное отражение `β = 2`, `θ = 2π/m` — порядок `m`). -/
+theorem unitary_reflector_norm {n : Type} [Fintype n] (k z : n → ℂ) (c : ℂ)
+    (hk : ∑ i, (starRingEnd ℂ (k i)) * k i = 1)
+    (hc : (starRingEnd ℂ c) * c = c + starRingEnd ℂ c) :
+    ∑ i, (starRingEnd ℂ (z i - c * (∑ j, (starRingEnd ℂ (k j)) * z j) * k i))
+        * (z i - c * (∑ j, (starRingEnd ℂ (k j)) * z j) * k i)
+      = ∑ i, (starRingEnd ℂ (z i)) * z i := by
+  classical
+  set s : ℂ := ∑ j, (starRingEnd ℂ (k j)) * z j with hs
+  have hstar : ∀ i : n, (starRingEnd ℂ (z i - c * s * k i)) * (z i - c * s * k i)
+      = (starRingEnd ℂ (z i)) * z i - (starRingEnd ℂ (c * s)) * ((starRingEnd ℂ (k i)) * z i)
+        - c * s * ((starRingEnd ℂ (z i)) * k i)
+        + (starRingEnd ℂ (c * s)) * (c * s) * ((starRingEnd ℂ (k i)) * k i) := by
+    intro i
+    rw [map_sub, map_mul, map_mul]
+    ring
+  simp only [hstar, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  rw [show (∑ i, (starRingEnd ℂ (k i)) * z i) = s from rfl]
+  have hsk : (∑ i, (starRingEnd ℂ (z i)) * k i) = starRingEnd ℂ s := by
+    rw [hs, map_sum]
+    exact Finset.sum_congr rfl fun i _ => by simp only [map_mul]; rw [Complex.conj_conj]; ring
+  rw [hsk, hk]
+  have hcs : (starRingEnd ℂ (c * s)) * (c * s)
+      = (starRingEnd ℂ (c * s)) * s + c * s * (starRingEnd ℂ s) := by
+    rw [map_mul]
+    calc (starRingEnd ℂ c) * (starRingEnd ℂ s) * (c * s)
+        = ((starRingEnd ℂ c) * c) * ((starRingEnd ℂ s) * s) := by ring
+      _ = (c + starRingEnd ℂ c) * ((starRingEnd ℂ s) * s) := by rw [hc]
+      _ = (starRingEnd ℂ c) * (starRingEnd ℂ s) * s + c * s * (starRingEnd ℂ s) := by ring
+  rw [mul_one, mul_assoc, hcs]
+  ring
+/-- Умножение на `φ` в кольце золотых целых `ℤ[φ]` — одно сложение:
+`(a + bφ)·φ = b + (a + b)φ` (ни одного умножения, `φ² = φ + 1`). -/
+theorem golden_mul_add (a b φ : ℝ) (hφ : φ ^ 2 = φ + 1) : (a + b * φ) * φ = b + (a + b) * φ := by
+  rw [add_mul, mul_assoc, ← pow_two, hφ]
+  ring
 end Hagi.Model.ForgetOperator
