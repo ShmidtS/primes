@@ -1543,4 +1543,55 @@ theorem errD_step_avg_cond {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (
     exact Finset.sum_congr rfl fun i _ => by ring
   rw [hU', hW', hX']
 
+/-- **Граница шага с условным шумом (Юнг, параметр `γ > 0`).** При условном
+центрировании и `0 ≤ β ≤ 1`:
+`E‖e_{k+1}‖² ≤ (1+γ)(1−β)²·E‖E‖² + E_s‖z‖² + (1+1/γ)‖d‖²`,
+где `E_s‖z‖²` — средняя по историям мощность шума. -/
+theorem errD_step_bound_cond {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    {S : Type} [Fintype S] (p : PMF S)
+    (E : S → Fin n → ℝ) (z : α → S → Fin n → ℝ) (d : Fin n → ℝ) (β γ : ℝ)
+    (hz : ∀ (s : S) (i : Fin n), pmfMean q (fun a => z a s i) = 0)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
+    pmfMean p (fun s => pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)) ≤
+      (1 + γ) * (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)
+        + pmfMean p (fun s => pmfMean q (fun a => ∑ i, (z a s i) ^ 2))
+        + (1 + 1 / γ) * ∑ i, (d i) ^ 2 := by
+  classical
+  have hJ : ∑ i, (pmfMean p (fun s => E s i)) ^ 2 ≤ pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hw := pmfMean_weighted_sum p (fun _ : Fin n => (1 : ℝ)) (fun s i => (E s i) ^ 2)
+    simp only [one_mul] at hw
+    have hle : (∑ i, (pmfMean p (fun s => E s i)) ^ 2)
+        ≤ ∑ i, pmfMean p (fun s => (E s i) ^ 2) := Finset.sum_le_sum fun i _ => pmfMean_sq_le _ _
+    rw [← hw] at hle
+    exact hle
+  have hJ' : ∑ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+      ≤ (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hscale : ∀ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+        = (1 - β) ^ 2 * (pmfMean p (fun s => E s i)) ^ 2 := fun i => by ring
+    simp only [hscale]
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left hJ (sq_nonneg (1 - β))
+  have hyj := young_jensen_coord (fun i => (1 - β) * pmfMean p (fun s => E s i)) d
+    ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) γ 0 hJ' hγ (by norm_num) (by norm_num)
+  have hyj' : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+      ≤ γ * ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) + (∑ i, (d i) ^ 2) / γ := by
+    have heq : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+        = 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i)) := by
+      rw [Finset.mul_sum, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [heq]
+    convert hyj using 1 <;> ring
+  rw [errD_step_avg_cond q p E z d β hz]
+  set M : ℝ := pmfMean p (fun s => ∑ i, (E s i) ^ 2) with hM
+  set Ez : ℝ := pmfMean p (fun s => pmfMean q (fun a => ∑ i, (z a s i) ^ 2)) with hEz
+  set D : ℝ := ∑ i, (d i) ^ 2 with hD
+  set T : ℝ := 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) with hT
+  have hγ0 : 0 ≤ γ := hγ.le
+  have h1 : γ * ((1 - β) ^ 2 * M) = γ * (1 - β) ^ 2 * M := by ring
+  have h2 : (1 + γ) * (1 - β) ^ 2 * M = (1 - β) ^ 2 * M + γ * (1 - β) ^ 2 * M := by ring
+  have h3 : (1 + 1 / γ) * D = D + D / γ := by ring
+  rw [h1] at hyj'
+  rw [h2, h3]
+  linarith [hyj']
+
 end Hagi.Probability
