@@ -268,6 +268,37 @@ theorem pmfMean_piter {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n 
       rw [hcons, h1, h2]
 
 open scoped ENNReal in
+/-- Head-маргинализация: среднее по `piter q (n+1)` равно среднему по первой координате
+от условного среднего по хвосту (шаг башни для итерированного произведения PMF). -/
+theorem pmfMean_piter_succ {α : Type} [Fintype α] [DecidableEq α] (q : PMF α) (n : ℕ)
+    (F : (Fin (n + 1) → α) → ℝ) :
+    pmfMean (piter q (n + 1)) F
+      = pmfMean q (fun a => pmfMean (piter q n) (fun s => F (Fin.cons a s))) := by
+  classical
+  rw [pmfMean_piter]
+  unfold pmfMean
+  have hR : ∀ a : α, (∑ s : Fin n → α, (piter q n s).toReal * F (Fin.cons a s))
+      = ∑ s : Fin n → α, (∏ i, (q (s i)).toReal) * F (Fin.cons a s) := fun a => by
+    rw [show (∑ s : Fin n → α, (piter q n s).toReal * F (Fin.cons a s))
+        = pmfMean (piter q n) (fun s => F (Fin.cons a s)) from rfl]
+    exact pmfMean_piter q n _
+  simp only [hR, Finset.mul_sum]
+  rw [← Fintype.sum_prod_type (f := fun p : α × (Fin n → α) =>
+    (q p.1).toReal * ((∏ i, (q (p.2 i)).toReal) * F (Fin.cons p.1 p.2)))]
+  rw [← Fintype.sum_equiv (Fin.consEquiv (fun _ => α))
+      (fun p => (q p.1).toReal * ((∏ i, (q (p.2 i)).toReal) * F (Fin.cons p.1 p.2)))
+      (fun g => (∏ i, (q (g i)).toReal) * F g)
+      (fun p => by
+        rw [show ((Fin.consEquiv (fun _ => α)) p) = Fin.cons p.1 p.2 from rfl]
+        rw [show (∏ i : Fin (n + 1), (q ((Fin.cons p.1 p.2 : Fin (n + 1) → α) i)).toReal)
+            = (q ((Fin.cons p.1 p.2 : Fin (n + 1) → α) 0)).toReal
+              * ∏ i : Fin n, (q ((Fin.cons p.1 p.2 : Fin (n + 1) → α) i.succ)).toReal from
+            Fin.prod_univ_succ _]
+        simp only [Fin.cons_zero, Fin.cons_succ]
+        ring)]
+
+
+open scoped ENNReal in
 theorem pmfMean_piter_one {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ) :
     pmfMean (piter p n) (fun _ => (1 : ℝ)) = 1 := by
   classical
