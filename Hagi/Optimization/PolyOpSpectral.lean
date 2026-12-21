@@ -363,4 +363,45 @@ theorem spectral_truncation_identity {n : Type} [Fintype n] [DecidableEq n]
 
 
 
+/-- **Оптимальность Top-k.** Если `T` доминирует: каждый элемент `T` не меньше
+любого элемента вне `T` (`∀ i ∈ T, ∀ j ∉ T, e j ≤ e i`), то среди всех `S` той же
+мощности сумма `Σ_{i∈S} e i` максимальна на `T`. Вместе с `spectral_truncation_identity`
+это даёт: для сжатия с фиксированным `k` оптимально сохранять `k` мод с наибольшей
+энергией. -/
+theorem topk_optimal {n : Type} [Fintype n] [DecidableEq n] (e : n → ℝ)
+    (T S : Finset n) (hdom : ∀ i ∈ T, ∀ j ∉ T, e j ≤ e i) (hcard : S.card = T.card) :
+    ∑ i ∈ S, e i ≤ ∑ i ∈ T, e i := by
+  classical
+  have hcardAB : (S \ T).card = (T \ S).card := by
+    have h1 := Finset.card_sdiff_add_card_inter (s := S) (t := T)
+    have h2 := Finset.card_sdiff_add_card_inter (s := T) (t := S)
+    rw [Finset.inter_comm] at h2
+    omega
+  have hsplitS : (∑ i ∈ S, e i) = (∑ i ∈ S \ T, e i) + (∑ i ∈ S ∩ T, e i) := by
+    calc (∑ i ∈ S, e i) = (∑ i ∈ (S \ T) ∪ (S ∩ T), e i) :=
+          Finset.sum_congr (Finset.sdiff_union_inter S T).symm (fun _ _ => rfl)
+      _ = (∑ i ∈ S \ T, e i) + (∑ i ∈ S ∩ T, e i) :=
+          Finset.sum_union (Finset.disjoint_sdiff_inter S T)
+  have hsplitT : (∑ i ∈ T, e i) = (∑ i ∈ T \ S, e i) + (∑ i ∈ S ∩ T, e i) := by
+    calc (∑ i ∈ T, e i) = (∑ i ∈ (T \ S) ∪ (T ∩ S), e i) :=
+          Finset.sum_congr (Finset.sdiff_union_inter T S).symm (fun _ _ => rfl)
+      _ = (∑ i ∈ T \ S, e i) + (∑ i ∈ T ∩ S, e i) :=
+          Finset.sum_union (Finset.disjoint_sdiff_inter T S)
+      _ = (∑ i ∈ T \ S, e i) + (∑ i ∈ S ∩ T, e i) := by rw [Finset.inter_comm]
+  rw [hsplitS, hsplitT]
+  have hequiv : ((S \ T) : Finset n) ≃ ((T \ S) : Finset n) := Finset.equivOfCardEq hcardAB
+  have hle : (∑ j ∈ S \ T, e j) ≤ (∑ i ∈ T \ S, e i) := by
+    rw [← Finset.sum_coe_sort (S \ T) (fun i => e i), ← Finset.sum_coe_sort (T \ S) (fun i => e i)]
+    calc (∑ j : (S \ T : Finset n), e j.val)
+        ≤ (∑ j : (S \ T : Finset n), e (hequiv j).val) := by
+          refine Finset.sum_le_sum fun j _ => ?_
+          have hjS : j.val ∈ S \ T := j.property
+          have hσ : (hequiv j).val ∈ T \ S := (hequiv j).property
+          exact hdom _ (Finset.mem_sdiff.1 hσ).1 _ (Finset.mem_sdiff.1 hjS).2
+      _ = (∑ i : (T \ S : Finset n), e i.val) :=
+        Fintype.sum_equiv hequiv (fun j => e (hequiv j).val) (fun i => e i.val) (fun _ => rfl)
+  linarith
+
+
+
 end Hagi.Optimization.GershgorinRayleigh
