@@ -298,6 +298,8 @@ theorem pmfMean_piter_succ {α : Type} [Fintype α] [DecidableEq α] (q : PMF α
         ring)]
 
 
+
+
 open scoped ENNReal in
 theorem pmfMean_piter_one {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ) :
     pmfMean (piter p n) (fun _ => (1 : ℝ)) = 1 := by
@@ -690,6 +692,43 @@ theorem pmfMean_mono {α : Type*} [Fintype α] (p : PMF α) {f g : α → ℝ}
   have hh := pmfMean_nonneg p (fun a ha => sub_nonneg.mpr (h a ha))
   rwa [pmfMean_sub, sub_nonneg] at hh
 
+/-- Траектория длины `n` из состояния `x` по шагам `step` и выборке `s`
+(первая координата `s 0` — последний шаг, согласовано с `pmfMean_piter_succ`). -/
+noncomputable def traj {S : Type} {α : Type} (step : S → α → S) (x : S) :
+    (n : ℕ) → (Fin n → α) → S
+  | 0, _ => x
+  | n + 1, s => step (traj step x n (Fin.tail s)) (s 0)
+theorem traj_cons {S : Type} {α : Type} (step : S → α → S) (x : S) (n : ℕ) (a : α)
+    (s : Fin n → α) : traj step x (n + 1) (Fin.cons a s) = step (traj step x n s) a := by
+  simp [traj]
+open scoped ENNReal in
+/-- Многошаговый дрейф: если каждый шаг увеличивает потенциал не более чем на `w`,
+то ожидаемый потенциал после `T` шагов не превосходит `r x + T·w`
+(сумма стоимостей получается расширением состояния `S × ℝ`). -/
+theorem pmfMean_traj_drift {S : Type} {α : Type} [Fintype α] [DecidableEq α] (q : PMF α)
+    (step : S → α → S) (r : S → ℝ) (w : ℝ) (T : ℕ) (x : S)
+    (hstep : ∀ s a, r (step s a) ≤ r s + w) :
+    pmfMean (piter q T) (fun s => r (traj step x T s)) ≤ r x + T * w := by
+  classical
+  induction T generalizing x with
+  | zero =>
+      have h : (fun s : Fin 0 → α => r (traj step x 0 s)) = (fun _ : Fin 0 → α => r x) :=
+        funext fun s => rfl
+      rw [h, pmfMean_const]
+      simp
+  | succ n ih =>
+      rw [pmfMean_piter_succ q n (fun s : Fin (n + 1) → α => r (traj step x (n + 1) s))]
+      simp only [traj_cons]
+      have hmono := pmfMean_mono q (f := fun a : α =>
+        pmfMean (piter q n) (fun s => r (step (traj step x n s) a)))
+        (g := fun a : α => pmfMean (piter q n) (fun s => r (traj step x n s) + w))
+        (fun a _ => pmfMean_mono (piter q n) (fun s _ => hstep (traj step x n s) a))
+      rw [pmfMean_add] at hmono
+      rw [pmfMean_const, pmfMean_const] at hmono
+      refine hmono.trans ?_
+      rw [Nat.cast_add, Nat.cast_one]
+      have h := add_le_add_right (ih x) w
+      linarith
 theorem pmfMean_sq_sub {α : Type*} [Fintype α] (p : PMF α) (f : α → ℝ) (c : ℝ) :
     pmfMean p (fun a => (f a - c) ^ 2) =
       pmfMean p (fun a => f a ^ 2) - 2 * c * pmfMean p f + c ^ 2 := by
