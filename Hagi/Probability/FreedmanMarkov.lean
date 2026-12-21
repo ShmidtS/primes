@@ -2038,4 +2038,27 @@ theorem kernel_tower_bound_opt {α : Type} [Fintype α] [DecidableEq α] {n : �
   rw [hC] at h
   convert h using 1 <;> ring
 
+/-- Рекурсия с переменным источником: `V (k+1) ≤ ρ V k + C k` ⇒
+`V k ≤ ρ^k V 0 + Σ_{j<k} ρ^(k−1−j) · C j`. -/
+theorem geom_rec_bound_var (ρ : ℝ) (V C : ℕ → ℝ) (hρ : 0 ≤ ρ)
+    (hstep : ∀ k, V (k + 1) ≤ ρ * V k + C k) (k : ℕ) :
+    V k ≤ ρ ^ k * V 0 + ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      calc V (k + 1) ≤ ρ * V k + C k := hstep k
+        _ ≤ ρ * (ρ ^ k * V 0 + ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j) + C k :=
+          add_le_add (mul_le_mul_of_nonneg_left ih hρ) le_rfl
+        _ = ρ ^ (k + 1) * V 0 + ∑ j ∈ Finset.range (k + 1), ρ ^ (k - j) * C j := by
+          have hshift : ρ * ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j
+              = ∑ j ∈ Finset.range k, ρ ^ (k - j) * C j := by
+            rw [Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro j hj
+            have hj' : j < k := Finset.mem_range.mp hj
+            have e1 : k - 1 - j + 1 = k - j := by omega
+            rw [← mul_assoc, ← pow_succ', e1]
+          rw [Finset.sum_range_succ, mul_add, hshift, add_assoc, show ρ ^ (k - k : ℕ) = 1 by simp,
+            ← mul_assoc, ← pow_succ', one_mul]
+
 end Hagi.Probability
