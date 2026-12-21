@@ -1830,4 +1830,33 @@ theorem kernel_tower_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
   rw [hV0] at hmain
   exact hmain
 
+/-- sup-норма координат в квадрате не превосходит суммы квадратов. -/
+theorem sup_sq_le_sum_sq {n : ℕ} (x : Fin n → ℝ) : ‖x‖ ^ 2 ≤ ∑ i, (x i) ^ 2 := by
+  have hnn : 0 ≤ ∑ i, (x i) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hle : (‖x‖) ^ 2 ≤ (Real.sqrt (∑ i, (x i) ^ 2)) ^ 2 := by
+    rw [sq_le_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)]
+    refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr fun i => ?_
+    have h1 : (x i) ^ 2 ≤ ∑ j, (x j) ^ 2 :=
+      Finset.single_le_sum (f := fun j => (x j) ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+    rw [Real.le_sqrt (norm_nonneg _) hnn]
+    simpa using h1
+  nlinarith [Real.sq_sqrt hnn]
+
+/-- **Многошаговая условная башня, sup-норма.** Та же граница, что и `kernel_tower_bound`,
+но для квадрата sup-нормы ошибки (координатный максимум). -/
+theorem kernel_tower_bound_sup {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : Fin n → ℝ) (β γ σ : ℝ) (e₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hz : ∀ (k : ℕ) (s : Fin k → α) (i : Fin n), pmfMean (κ k s) (fun a => z a k s i) = 0)
+    (hσ : ∀ (k : ℕ) (s : Fin k → α), pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2) ≤ σ ^ 2)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (k : ℕ) :
+    pmfMean (T k) (fun x => ‖errK z d β e₀ k x‖ ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (e₀ i) ^ 2)
+        + (σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ j := by
+  have hm := pmfMean_mono (T k) (f := fun x => ‖errK z d β e₀ k x‖ ^ 2)
+    (g := fun x => ∑ i, (errK z d β e₀ k x i) ^ 2)
+    (fun x _ => sup_sq_le_sum_sq _)
+  exact le_trans hm (kernel_tower_bound T κ z d β γ σ e₀ hT hz hσ hγ hβ0 hβ1 k)
+
 end Hagi.Probability
