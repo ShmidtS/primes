@@ -2352,4 +2352,47 @@ theorem stormHist_bound_noise_drift {α : Type} [Fintype α] [DecidableEq α]
     (fun s _ => by simpa only [hmean] using hb j s)
   simpa only [Pi.add_apply] using hs
 
+/-- Раскрытие `‖u + v‖²` и `‖u − v‖²`. -/
+theorem sq_sum_add_sub (u v : Fin n → ℝ) :
+    (∑ i, (u i + v i) ^ 2) = (∑ i, (u i) ^ 2) + 2 * (∑ i, u i * v i) + (∑ i, (v i) ^ 2) ∧
+    (∑ i, (u i - v i) ^ 2) = (∑ i, (u i) ^ 2) - 2 * (∑ i, u i * v i) + (∑ i, (v i) ^ 2) := by
+  constructor
+  · conv_rhs => rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  · conv_rhs => rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+
+/-- **Спуск с ошибкой момента.** Если `f` удовлетворяет descent-лемме с константой `L`
+и `L·η ≤ 1`, то шаг вдоль `g w + e` (оценка градиента с ошибкой `e`) даёт
+`f(w − η(g+e)) ≤ f w − (η/2)‖g‖² + (η/2)‖e‖²`. -/
+theorem momentum_descent_step (f : (Fin n → ℝ) → ℝ) (g : (Fin n → ℝ) → Fin n → ℝ)
+    (L η : ℝ) (w e : Fin n → ℝ) (hL : 0 ≤ L) (hη : 0 ≤ η) (hLη : L * η ≤ 1)
+    (hsm : ∀ (w v : Fin n → ℝ), f (w - η • v) ≤ f w - η * (∑ i, g w i * v i)
+      + (L * η ^ 2 / 2) * (∑ i, (v i) ^ 2)) :
+    f (w - η • (g w + e)) ≤ f w - (η / 2) * (∑ i, (g w i) ^ 2) + (η / 2) * (∑ i, (e i) ^ 2) := by
+  have hs := hsm w (g w + e)
+  obtain ⟨h1, h2⟩ := sq_sum_add_sub (g w) e
+  have h1' : 0 ≤ (∑ i, (g w i) ^ 2) + 2 * (∑ i, g w i * e i) + (∑ i, (e i) ^ 2) := by
+    rw [← h1]
+    exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have h2' : 0 ≤ (∑ i, (g w i) ^ 2) - 2 * (∑ i, g w i * e i) + (∑ i, (e i) ^ 2) := by
+    rw [← h2]
+    exact Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hc : 0 ≤ η - L * η ^ 2 := by nlinarith
+  have hmul1 := mul_nonneg hc h1'
+  have hmul2 := mul_nonneg hc h2'
+  have hdotg : (∑ i, g w i * (g w i + e i)) = (∑ i, (g w i) ^ 2) + (∑ i, g w i * e i) := by
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    ring
+  simp only [Pi.add_apply] at hs
+  rw [hdotg, h1] at hs
+  have hnn : 0 ≤ L * η ^ 2 := mul_nonneg hL (sq_nonneg _)
+  nlinarith [hs, hmul1, hmul2]
+
 end Hagi.Probability
