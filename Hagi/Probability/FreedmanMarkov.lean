@@ -1968,4 +1968,74 @@ theorem tower_floor_opt {a A B g s : ℝ} (ha0 : 0 < a) (ha1 : a < 1) (hA : 0 < 
   rw [hr]
   exact (le_div_iff₀ hgs).2 (by nlinarith [hle2])
 
+/-- Положительный корень `A·a·s² + 2B·a·s + B(a−1) = 0` меньше `(1−a)/a`. -/
+theorem tower_floor_root_lt {a A B s : ℝ} (ha0 : 0 < a) (ha1 : a < 1) (hA : 0 < A) (hB : 0 < B)
+    (hs0 : 0 < s) (hs : A * a * s ^ 2 + 2 * B * a * s + B * (a - 1) = 0) :
+    s < (1 - a) / a := by
+  have hAa : 0 < A * a := mul_pos hA ha0
+  have hBa : 0 < B * a := mul_pos hB ha0
+  have hSa : a * ((1 - a) / a) = 1 - a := by field_simp
+  have hS0 : 0 < (1 - a) / a := div_pos (sub_pos.mpr ha1) ha0
+  have hmono : ∀ u v, 0 ≤ u → u ≤ v →
+      A * a * u ^ 2 + 2 * B * a * u + B * (a - 1)
+        ≤ A * a * v ^ 2 + 2 * B * a * v + B * (a - 1) := by
+    intro u v hu huv
+    have hv0 : 0 ≤ v := le_trans hu huv
+    have hvu0 : 0 ≤ v + u := add_nonneg hv0 hu
+    have hnn : 0 ≤ A * a * (v + u) + 2 * B * a :=
+      add_nonneg (mul_nonneg hAa.le hvu0) (mul_nonneg (mul_nonneg (by norm_num) hB.le) ha0.le)
+    have hprod := mul_nonneg (sub_nonneg.mpr huv) hnn
+    have hprod' : (v - u) * (A * a * (v + u) + 2 * B * a)
+        = A * a * v ^ 2 - A * a * u ^ 2 + 2 * B * a * v - 2 * B * a * u := by ring
+    nlinarith
+  have hPS : 0 < A * a * ((1 - a) / a) ^ 2 + 2 * B * a * ((1 - a) / a) + B * (a - 1) := by
+    have h1 : A * ((1 - a) / a) * (a * ((1 - a) / a)) = A * ((1 - a) / a) * (1 - a) :=
+      congrArg (fun t => A * ((1 - a) / a) * t) hSa
+    have h2 : 2 * B * (a * ((1 - a) / a)) = 2 * B * (1 - a) := congrArg (fun t => 2 * B * t) hSa
+    nlinarith
+  by_contra hcon
+  have hge : (1 - a) / a ≤ s := le_of_not_gt hcon
+  have := hmono ((1 - a) / a) s hS0.le hge
+  nlinarith
+
+/-- **Башня с оптимальным параметром Юнга.** `γ*` — положительный корень
+`A·a·γ² + 2B·a·γ + B(a−1) = 0`, где `a = (1−β)²`, `A = σ² + ‖d‖²`, `B = ‖d‖² > 0`:
+стационарный уровень башни не превосходит `(A + B/γ*)/(1 − a(1+γ*)) + ε`. -/
+theorem kernel_tower_bound_opt {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : Fin n → ℝ) (β σ γ : ℝ) (e₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hz : ∀ (k : ℕ) (s : Fin k → α) (i : Fin n), pmfMean (κ k s) (fun a => z a k s i) = 0)
+    (hσ : ∀ (k : ℕ) (s : Fin k → α), pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2) ≤ σ ^ 2)
+    (hγ : 0 < γ) (hβ0 : 0 < β) (hβ1 : β < 1) (hB : 0 < ∑ i, (d i) ^ 2)
+    (hopt : (σ ^ 2 + ∑ i, (d i) ^ 2) * (1 - β) ^ 2 * γ ^ 2
+      + 2 * (∑ i, (d i) ^ 2) * (1 - β) ^ 2 * γ + (∑ i, (d i) ^ 2) * ((1 - β) ^ 2 - 1) = 0)
+    (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ k in Filter.atTop,
+      pmfMean (T k) (fun x => ‖errK z d β e₀ k x‖ ^ 2)
+        ≤ (σ ^ 2 + ∑ i, (d i) ^ 2 + (∑ i, (d i) ^ 2) / γ)
+            / (1 - (1 - β) ^ 2 * (1 + γ)) + ε := by
+  classical
+  have hβ1' : β ≤ 1 := le_of_lt hβ1
+  have ha0 : 0 < (1 - β) ^ 2 := pow_pos (sub_pos.mpr hβ1) 2
+  have hprod : 0 < β * (2 - β) := mul_pos hβ0 (by linarith)
+  have ha1 : (1 - β) ^ 2 < 1 := by nlinarith [sq_nonneg (1 - β)]
+  have hA : 0 < σ ^ 2 + ∑ i, (d i) ^ 2 := lt_of_lt_of_le hB (by linarith [sq_nonneg σ])
+  have hβ1' : β ≤ 1 := le_of_lt hβ1
+  -- оптимальность γ: F γ ≤ F (1/γ') для сравнения не нужна; напрямую limit_bound
+  -- нужно только ρ < 1, что следует из tower_floor_opt-леммы о корне: γ < (1−a)/a
+  have hroot : (σ ^ 2 + ∑ i, (d i) ^ 2) * (1 - β) ^ 2 * γ ^ 2
+      + 2 * (∑ i, (d i) ^ 2) * (1 - β) ^ 2 * γ + (∑ i, (d i) ^ 2) * ((1 - β) ^ 2 - 1) = 0 := hopt
+  have hρ : (1 + γ) * (1 - β) ^ 2 < 1 := by
+    have := tower_floor_root_lt ha0 ha1 hA hB hγ hroot
+    have hd : (1 - β) ^ 2 ≠ 0 := ne_of_gt ha0
+    rw [lt_div_iff₀ ha0] at this
+    nlinarith
+  have h := kernel_tower_limit_bound T κ z d β γ σ e₀ hT hz hσ hγ hβ0.le hβ1' hρ ε hε
+  -- привести C/(1−ρ) к виду (A + B/γ)/(1 − a(1+γ))
+  have hC : σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2
+      = σ ^ 2 + ∑ i, (d i) ^ 2 + (∑ i, (d i) ^ 2) / γ := by ring
+  rw [hC] at h
+  convert h using 1 <;> ring
+
 end Hagi.Probability
