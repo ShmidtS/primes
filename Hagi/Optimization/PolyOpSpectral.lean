@@ -290,4 +290,17 @@ theorem polar_gershgorin_safe {m n : Type} [Fintype m] [Fintype n] [DecidableEq 
   rw [hsq, key x, inv_mul_eq_div, div_le_iff₀ hpos, mul_comm]
   exact hle
 
+/-- EuclideanSpace-форма гершгорин-ограждения: для `x : EuclideanSpace ℝ n`
+`Σ_i ((O/s)·x)_i² ≤ ‖x‖²`, если `s² ≥ max_i Σ_j |(OᵀO)_ij|`. -/
+theorem polar_gershgorin_safe_euclid {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (O : Matrix m n ℝ) (s : ℝ) (hs0 : 0 < s)
+    (hs : ∀ i, ∑ j, |(Oᵀ * O) i j| ≤ s ^ 2) (x : EuclideanSpace ℝ n) :
+    ∑ i, (((s : ℝ)⁻¹ • O) *ᵥ x.ofLp) i ^ 2 ≤ ‖x‖ ^ 2 := by
+  have hsq : ‖x‖ ^ 2 = ∑ i, (x.ofLp i) ^ 2 := by
+    rw [sq, EuclideanSpace.norm_eq, ← sq, Real.sq_sqrt (Finset.sum_nonneg (fun j _ => sq_nonneg _))]
+    exact Finset.sum_congr rfl (fun j _ => by rw [Real.norm_eq_abs, sq_abs])
+  rw [hsq]
+  exact polar_gershgorin_safe O s hs0 hs x.ofLp
+
+
 end Hagi.Optimization.GershgorinRayleigh
