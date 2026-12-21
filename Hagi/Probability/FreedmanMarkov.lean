@@ -1212,4 +1212,88 @@ theorem pmfMean_errT_sq {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q :
       rw [h1, h2, ← hs, mul_add]
       ring
 
+/-- Ошибка момента с аддитивным детерминированным дрейфом `d` (сдвиг истинного
+градиента между шагами): `e_{k+1} = (1−β)•e_k + z a + d`. -/
+def errD {α : Type} {n : ℕ} (z : α → Fin n → ℝ) (d : Fin n → ℝ) (β : ℝ) (e₀ : Fin n → ℝ) :
+    (k : ℕ) → (Fin k → α) → Fin n → ℝ
+  | 0, _ => e₀
+  | k + 1, x => (1 - β) • errD z d β e₀ k (x ∘ Fin.succ) + z (x 0) + d
+
+/-- Юнг + Йенсен (чистая алгебра): если `Σ m_i² ≤ M`, `γ > 0`, `0 ≤ β ≤ 1`, то
+`2(1−β)·Σ d_i m_i ≤ γ(1−β)·M + (1−β)·‖d‖²/γ`. -/
+theorem young_jensen_coord {n : ℕ} (m d : Fin n → ℝ) (M γ β : ℝ)
+    (hJ : ∑ i, (m i) ^ 2 ≤ M) (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
+    2 * (1 - β) * ∑ i, d i * m i ≤ γ * (1 - β) * M + (1 - β) * ((∑ i, (d i) ^ 2) / γ) := by
+  have hyoung : ∀ i, 2 * d i * m i ≤ γ * (m i) ^ 2 + (d i) ^ 2 / γ := by
+    intro i
+    have h : 0 ≤ (γ * m i - d i) ^ 2 / γ := by positivity
+    have hexp : (γ * m i - d i) ^ 2 / γ = γ * (m i) ^ 2 - 2 * d i * m i + (d i) ^ 2 / γ := by
+      field_simp
+      ring
+    rw [hexp] at h
+    linarith
+  have hyoungsum : 2 * ∑ i, d i * m i ≤ γ * ∑ i, (m i) ^ 2 + (∑ i, (d i) ^ 2) / γ := by
+    have h : (∑ i, 2 * d i * m i) ≤ ∑ i, (γ * (m i) ^ 2 + (d i) ^ 2 / γ) :=
+      Finset.sum_le_sum fun i _ => hyoung i
+    have hsplit : (∑ i, (γ * (m i) ^ 2 + (d i) ^ 2 / γ))
+        = γ * ∑ i, (m i) ^ 2 + (∑ i, (d i) ^ 2) / γ := by
+      rw [Finset.sum_add_distrib, Finset.mul_sum, ← Finset.sum_div]
+    rw [hsplit] at h
+    have h2 : (∑ i, 2 * d i * m i) = 2 * ∑ i, d i * m i := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h2] at h
+    exact h
+  have hβnn : 0 ≤ 1 - β := by linarith
+  have hJ' : (1 - β) * (γ * ∑ i, (m i) ^ 2) ≤ (1 - β) * (γ * M) :=
+    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hJ hγ.le) hβnn
+  have hd0 : 0 ≤ ∑ i, (d i) ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hlast : (1 - β) * ((∑ i, (d i) ^ 2) / γ) ≤ (1 - β) * ((∑ i, (d i) ^ 2) / γ) := le_rfl
+  calc 2 * (1 - β) * ∑ i, d i * m i = (1 - β) * (2 * ∑ i, d i * m i) := by ring
+    _ ≤ (1 - β) * (γ * ∑ i, (m i) ^ 2 + (∑ i, (d i) ^ 2) / γ) :=
+      mul_le_mul_of_nonneg_left hyoungsum hβnn
+    _ = (1 - β) * (γ * ∑ i, (m i) ^ 2) + (1 - β) * ((∑ i, (d i) ^ 2) / γ) := by ring
+    _ ≤ (1 - β) * (γ * M) + (1 - β) * ((∑ i, (d i) ^ 2) / γ) := add_le_add hJ' le_rfl
+    _ = γ * (1 - β) * M + (1 - β) * ((∑ i, (d i) ^ 2) / γ) := by ring
+
+
+/-- Разложение ошибки с дрейфом на одной истории (точное тождество, без центрирования):
+`E_s‖(1−β)•E s + z a + d‖² = (1−β)²·E_s‖E‖² + ‖z a‖² + 2(1−β)·Σ_i z a i·m_i
++ ‖d‖² + 2·Σ_i d i·((1−β)·m_i + z a i)`, где `m_i = E_s[E s i]`. -/
+theorem pmfMean_sq_expand_drift {α : Type} [Fintype α] {k n : ℕ} (p : PMF (Fin k → α))
+    (E : (Fin k → α) → Fin n → ℝ) (z : α → Fin n → ℝ) (a : α) (d : Fin n → ℝ) (β : ℝ) :
+    pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2) =
+      (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) + ∑ i, (z a i) ^ 2
+        + 2 * (1 - β) * ∑ i, z a i * pmfMean p (fun s => E s i)
+        + ∑ i, (d i) ^ 2
+        + 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i) + z a i) := by
+  classical
+  have hid : pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a) i) ^ 2)
+      = (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) + ∑ i, (z a i) ^ 2
+        + 2 * (1 - β) * ∑ i, z a i * pmfMean p (fun s => E s i) := by
+    rw [pmfMean_sq_split p (1 - β) E (fun _ => z a)]
+    have hcz : pmfMean p (fun s => ∑ i, z a i ^ 2) = ∑ i, (z a i) ^ 2 := pmfMean_const _ _
+    have hw := pmfMean_weighted_sum p (fun i => z a i) (fun s i => E s i)
+    have hzswap : (fun s : Fin k → α => ∑ i, z a i * E s i) = (fun s => ∑ i, E s i * z a i) :=
+      funext fun s => Finset.sum_congr rfl fun i _ => mul_comm _ _
+    rw [hzswap] at hw
+    rw [hcz, hw]
+  have hsplit : pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2)
+      = pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a) i) ^ 2) + ∑ i, (d i) ^ 2
+        + 2 * pmfMean p (fun s => ∑ i, ((1 - β) • E s + z a) i * d i) := by
+    simpa only [one_pow, one_mul, one_smul, mul_one, pmfMean_const] using
+      pmfMean_sq_split p 1 (fun s : Fin k → α => (1 - β) • E s + z a) (fun _ => d)
+  have hinner : pmfMean p (fun s => ∑ i, ((1 - β) • E s + z a) i * d i)
+      = ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i) + z a i) := by
+    have hw := pmfMean_weighted_sum p (fun i => d i) (fun s i => ((1 - β) • E s + z a) i)
+    have hzswap : (fun s : Fin k → α => ∑ i, d i * ((1 - β) • E s + z a) i)
+        = (fun s => ∑ i, ((1 - β) • E s + z a) i * d i) :=
+      funext fun s => Finset.sum_congr rfl fun i _ => mul_comm _ _
+    rw [hzswap] at hw
+    rw [hw]
+    exact Finset.sum_congr rfl fun i _ => by
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, pmfMean_add, pmfMean_const,
+        ← pmfMean_const_mul]
+  rw [hsplit, hid, hinner]
+
 end Hagi.Probability
