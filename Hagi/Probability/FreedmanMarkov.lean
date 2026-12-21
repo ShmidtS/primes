@@ -1619,4 +1619,215 @@ theorem tower_step {α : Type} [Fintype α] [DecidableEq α] (n : ℕ)
   rw [hT]
   exact @tower_step_gen (Fin n → α) α (Fin (n + 1) → α) _ _ _ Tn κ (fun a s => Fin.cons a s) F
 
+/-- **Геометрическая рекурсия.** Если `V (k+1) ≤ ρ·V k + C` при `ρ ≥ 0`, `C ≥ 0`,
+то `V k ≤ ρ^k·V 0 + C·Σ_{j<k} ρ^j`. Чистая индукция; вероятностные башни
+(iid и ядровая) — её частные случаи. -/
+theorem geom_rec_bound (ρ C : ℝ) (V : ℕ → ℝ) (hρ : 0 ≤ ρ) (hC : 0 ≤ C)
+    (hstep : ∀ k, V (k + 1) ≤ ρ * V k + C) (k : ℕ) :
+    V k ≤ ρ ^ k * V 0 + C * ∑ j ∈ Finset.range k, ρ ^ j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      have hs := geom_one_shift ρ k
+      calc V (k + 1) ≤ ρ * V k + C := hstep k
+        _ ≤ ρ * (ρ ^ k * V 0 + C * ∑ j ∈ Finset.range k, ρ ^ j) + C :=
+          add_le_add (mul_le_mul_of_nonneg_left ih hρ) le_rfl
+        _ = ρ ^ (k + 1) * V 0 + C * ∑ j ∈ Finset.range (k + 1), ρ ^ j := by
+          have hR : C * ∑ j ∈ Finset.range (k + 1), ρ ^ j
+              = ρ * (C * ∑ j ∈ Finset.range k, ρ ^ j) + C := by rw [← hs]; ring
+          have hsplit : ρ * (ρ ^ k * V 0 + C * ∑ j ∈ Finset.range k, ρ ^ j)
+              = ρ * ρ ^ k * V 0 + ρ * (C * ∑ j ∈ Finset.range k, ρ ^ j) := by ring
+          have hpow : ρ * ρ ^ k * V 0 = ρ ^ (k + 1) * V 0 := by
+            rw [show ρ * ρ ^ k = ρ ^ k * ρ from mul_comm _ _, ← pow_succ]
+          rw [hR, hsplit, hpow]
+          ring
+
+/-- Ядровые версии: шум центрирован относительно ядра `q s`, зависящего от истории `s`. -/
+theorem errD_step_avg_kernel {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    {S : Type} [Fintype S] (p : PMF S) (q : S → PMF α)
+    (E : S → Fin n → ℝ) (z : α → S → Fin n → ℝ) (d : Fin n → ℝ) (β : ℝ)
+    (hz : ∀ (s : S) (i : Fin n), pmfMean (q s) (fun a => z a s i) = 0) :
+    pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)) =
+      (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)
+        + pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2))
+        + ∑ i, (d i) ^ 2
+        + 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+  classical
+  -- pointwise in s
+  have hex : ∀ (s : S), pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)
+      = ((1 - β) ^ 2 * (∑ i, (E s i) ^ 2) + pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2))
+        + ∑ i, (d i) ^ 2 + 2 * (1 - β) * ∑ i, d i * (E s i) := by
+    intro s
+    have h1 : pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)
+        = pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s) i) ^ 2) + ∑ i, (d i) ^ 2
+          + 2 * pmfMean (q s) (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i) := by
+      simpa only [one_pow, one_mul, one_smul, mul_one, pmfMean_const] using
+        pmfMean_sq_split (q s) 1 (fun a => (1 - β) • E s + z a s) (fun _ => d)
+    have h2 : pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s) i) ^ 2)
+        = (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) + pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2)
+          + 2 * (1 - β) * pmfMean (q s) (fun a => ∑ i, (E s i) * z a s i) := by
+      have h := pmfMean_sq_split (q s) (1 - β) (fun _ => E s) (fun a => z a s)
+      simp only [pmfMean_const] at h
+      exact h
+    have hz1 : pmfMean (q s) (fun a => ∑ i, (E s i) * z a s i) = 0 := by
+      rw [pmfMean_weighted_sum]
+      simp only [hz s, mul_zero, Finset.sum_const_zero]
+    have hz2 : pmfMean (q s) (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i)
+        = 2 * 0 + ∑ i, (1 - β) * (E s i) * d i := by
+      have hw := pmfMean_weighted_sum (q s) (fun i => d i) (fun a i => ((1 - β) • E s + z a s) i)
+      have hzswap : (fun a : α => ∑ i, d i * ((1 - β) • E s + z a s) i)
+          = (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i) :=
+        funext fun a => Finset.sum_congr rfl fun i _ => mul_comm _ _
+      rw [hzswap] at hw
+      have hlin : ∀ i, pmfMean (q s) (fun a => ((1 - β) • E s + z a s) i)
+          = (1 - β) * E s i := by
+        intro i
+        have hz' : pmfMean (q s) (fun a => z a s i) = 0 := hz s i
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, pmfMean_add, hz', add_zero]
+        rw [show (fun a : α => (1 - β) * E s i) = (fun _ => (1 - β) * E s i) from rfl, pmfMean_const]
+      rw [hw]
+      simp only [hlin]
+      simp only [two_mul, zero_add]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h1, h2, hz1, mul_zero, add_zero, hz2]
+    have hT : (∑ i, (1 - β) * E s i * d i) = (1 - β) * ∑ i, d i * E s i := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [two_mul, zero_add, hT]
+    ring
+  -- assemble over s with named summands
+  set U : S → ℝ := fun s => (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) with hU
+  set V : S → ℝ := fun s => pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2) with hV
+  set W : S → ℝ := fun _ => ∑ i, (d i) ^ 2 with hW
+  set X : S → ℝ := fun s => 2 * (1 - β) * ∑ i, d i * (E s i) with hX
+  have he : (fun s => pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2))
+      = (fun s => ((U s + V s) + W s) + X s) := funext hex
+  rw [he, pmfMean_add p (fun s => (U s + V s) + W s) X,
+    pmfMean_add p (fun s => U s + V s) W, pmfMean_add p U V]
+  have hU' : pmfMean p U = (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) :=
+    pmfMean_const_mul p ((1 - β) ^ 2) (fun s => ∑ i, (E s i) ^ 2)
+  have hW' : pmfMean p W = ∑ i, (d i) ^ 2 := pmfMean_const p (∑ i, (d i) ^ 2)
+  have hX' : pmfMean p X = 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+    have hx : X = (fun s => ∑ i, (2 * (1 - β) * d i) * (E s i)) := by
+      funext s
+      show 2 * (1 - β) * ∑ i, d i * (E s i) = _
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [hx, pmfMean_weighted_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hU', hW', hX']
+
+
+theorem errD_step_bound_kernel {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    {S : Type} [Fintype S] (p : PMF S) (q : S → PMF α)
+    (E : S → Fin n → ℝ) (z : α → S → Fin n → ℝ) (d : Fin n → ℝ) (β γ : ℝ)
+    (hz : ∀ (s : S) (i : Fin n), pmfMean (q s) (fun a => z a s i) = 0)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
+    pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)) ≤
+      (1 + γ) * (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)
+        + pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2))
+        + (1 + 1 / γ) * ∑ i, (d i) ^ 2 := by
+  classical
+  have hJ : ∑ i, (pmfMean p (fun s => E s i)) ^ 2 ≤ pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hw := pmfMean_weighted_sum p (fun _ : Fin n => (1 : ℝ)) (fun s i => (E s i) ^ 2)
+    simp only [one_mul] at hw
+    have hle : (∑ i, (pmfMean p (fun s => E s i)) ^ 2)
+        ≤ ∑ i, pmfMean p (fun s => (E s i) ^ 2) := Finset.sum_le_sum fun i _ => pmfMean_sq_le _ _
+    rw [← hw] at hle
+    exact hle
+  have hJ' : ∑ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+      ≤ (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hscale : ∀ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+        = (1 - β) ^ 2 * (pmfMean p (fun s => E s i)) ^ 2 := fun i => by ring
+    simp only [hscale]
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left hJ (sq_nonneg (1 - β))
+  have hyj := young_jensen_coord (fun i => (1 - β) * pmfMean p (fun s => E s i)) d
+    ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) γ 0 hJ' hγ (by norm_num) (by norm_num)
+  have hyj' : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+      ≤ γ * ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) + (∑ i, (d i) ^ 2) / γ := by
+    have heq : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+        = 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i)) := by
+      rw [Finset.mul_sum, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [heq]
+    convert hyj using 1 <;> ring
+  rw [errD_step_avg_kernel p q E z d β hz]
+  set M : ℝ := pmfMean p (fun s => ∑ i, (E s i) ^ 2) with hM
+  set Ez : ℝ := pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2)) with hEz
+  set D : ℝ := ∑ i, (d i) ^ 2 with hD
+  set T : ℝ := 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) with hT
+  have hγ0 : 0 ≤ γ := hγ.le
+  have h1 : γ * ((1 - β) ^ 2 * M) = γ * (1 - β) ^ 2 * M := by ring
+  have h2 : (1 + γ) * (1 - β) ^ 2 * M = (1 - β) ^ 2 * M + γ * (1 - β) ^ 2 * M := by ring
+  have h3 : (1 + 1 / γ) * D = D + D / γ := by ring
+  rw [h1] at hyj'
+  rw [h2, h3]
+  linarith [hyj']
+
+/-- Ошибка момента в ядровой башне: шум на шаге `k+1` — `z (x 0) k (x ∘ succ)`,
+зависит от истории `x ∘ succ`. -/
+def errK {α : Type} {n : ℕ} (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : Fin n → ℝ)
+    (β : ℝ) (e₀ : Fin n → ℝ) : (k : ℕ) → (Fin k → α) → Fin n → ℝ
+  | 0, _ => e₀
+  | k + 1, x => (1 - β) • errK z d β e₀ k (x ∘ Fin.succ) + z (x 0) k (x ∘ Fin.succ) + d
+
+/-- **Многошаговая условная башня.** При условном центрировании `E_a[z a k s i] = 0`
+и равномерной границе мощности `E_a‖z a k s‖² ≤ σ²`:
+`E‖e_k‖² ≤ ρ^k‖e₀‖² + (σ² + (1+1/γ)‖d‖²)·Σρ^j`, `ρ = (1+γ)(1−β)²`. -/
+theorem kernel_tower_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : Fin n → ℝ) (β γ σ : ℝ) (e₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hz : ∀ (k : ℕ) (s : Fin k → α) (i : Fin n), pmfMean (κ k s) (fun a => z a k s i) = 0)
+    (hσ : ∀ (k : ℕ) (s : Fin k → α), pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2) ≤ σ ^ 2)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (k : ℕ) :
+    pmfMean (T k) (fun x => ∑ i, (errK z d β e₀ k x i) ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (e₀ i) ^ 2)
+        + (σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ j := by
+  classical
+  set ρ : ℝ := (1 + γ) * (1 - β) ^ 2 with hρ
+  set C : ℝ := σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2 with hC
+  have hρ0 : 0 ≤ ρ := mul_nonneg (by linarith) (sq_nonneg _)
+  have hC0 : 0 ≤ C := add_nonneg (sq_nonneg _) (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+  -- the step: V (k+1) ≤ ρ V k + C
+  have hstep : ∀ k, pmfMean (T (k + 1)) (fun x => ∑ i, (errK z d β e₀ (k + 1) x i) ^ 2)
+      ≤ ρ * pmfMean (T k) (fun s => ∑ i, (errK z d β e₀ k s i) ^ 2) + C := by
+    intro k
+    -- rewrite the error at step k+1 via its definition
+    have hdef : ∀ (a : α) (s : Fin k → α), errK z d β e₀ (k + 1) (Fin.cons a s)
+        = (1 - β) • errK z d β e₀ k s + z a k s + d := by
+      intro a s
+      simp only [errK, Fin.cons_zero, Fin.cons_comp_succ]
+    -- tower step
+    rw [hT k]
+    rw [show pmfMean ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+          (fun x => ∑ i, (errK z d β e₀ (k + 1) x i) ^ 2)
+        = pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => ∑ i, (errK z d β e₀ (k + 1) (Fin.cons a s) i) ^ 2)) from
+      tower_step k (T k) ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s))) (κ k) rfl _]
+    have hexp : (fun s : Fin k → α => pmfMean (κ k s) (fun a => ∑ i, (errK z d β e₀ (k + 1) (Fin.cons a s) i) ^ 2))
+        = (fun s => pmfMean (κ k s) (fun a => ∑ i, (((1 - β) • errK z d β e₀ k s + z a k s + d) i) ^ 2)) := by
+      funext s
+      exact congrArg _ (funext fun a => by rw [hdef a s])
+    rw [hexp]
+    have hb := errD_step_bound_kernel (T k) (κ k) (errK z d β e₀ k) (fun a s => z a k s) d β γ (fun s i => hz k s i) hγ hβ0 hβ1
+    rw [add_assoc] at hb
+    -- bound the noise power by σ²
+    have hnoise : pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) ≤ σ ^ 2 := by
+      have hle : ∀ s ∈ (T k).support,
+          (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) s ≤ (fun _ => σ ^ 2) s :=
+        fun s _ => hσ k s
+      have hm := pmfMean_mono (T k) hle
+      rw [pmfMean_const] at hm
+      exact hm
+    linarith
+  have hV0 : pmfMean (T 0) (fun x => ∑ i, (errK z d β e₀ 0 x i) ^ 2) = ∑ i, (e₀ i) ^ 2 := by
+    have he : (fun x : Fin 0 → α => ∑ i, (errK z d β e₀ 0 x i) ^ 2) = (fun _ => ∑ i, (e₀ i) ^ 2) := by
+      funext x
+      simp [errK]
+    rw [he, pmfMean_const]
+  have hmain := geom_rec_bound ρ C (fun k => pmfMean (T k) (fun x => ∑ i, (errK z d β e₀ k x i) ^ 2)) hρ0 hC0 hstep k
+  rw [hV0] at hmain
+  exact hmain
+
 end Hagi.Probability
