@@ -2266,4 +2266,46 @@ theorem stormHist_bound {α : Type} [Fintype α] [DecidableEq α]
   rw [heq] at h
   simpa only [Pi.add_apply] using h
 
+/-- **Разложение шум/смещение (bias–variance).** Для случайного вектора `w` со средним `m`:
+`E‖w‖² ≤ (1+γ)·E‖w − m‖² + (1+1/γ)·‖m‖²`. -/
+theorem pmfMean_bias_variance {α : Type} [Fintype α] (p : PMF α) (w : α → Fin n → ℝ) (γ : ℝ)
+    (hγ : 0 < γ) :
+    pmfMean p (fun a => ∑ i, (w a i) ^ 2)
+      ≤ (1 + γ) * pmfMean p (fun a => ∑ i, (w a i - pmfMean p (fun a => w a i)) ^ 2)
+        + (1 + 1 / γ) * ∑ i, (pmfMean p (fun a => w a i)) ^ 2 := by
+  classical
+  have hpt : ∀ a ∈ p.support,
+      (fun a => ∑ i, (w a i) ^ 2) a ≤ (fun a => (1 + γ) * (∑ i, (w a i - pmfMean p (fun a => w a i)) ^ 2)
+        + (1 + 1 / γ) * ∑ i, (pmfMean p (fun a => w a i)) ^ 2) a := by
+    intro a _
+    have h := sq_sum_young γ (fun i => w a i - pmfMean p (fun a => w a i))
+      (fun i => pmfMean p (fun a => w a i)) hγ
+    have he : ∀ i, (w a i - pmfMean p (fun a => w a i)) + pmfMean p (fun a => w a i) = w a i := by
+      intro i; ring
+    simp only [he] at h
+    exact h
+  have hm := pmfMean_mono p hpt
+  rw [pmfMean_add, pmfMean_const_mul, pmfMean_const_mul, pmfMean_const] at hm
+  exact hm
+
+/-- **Расщеплённый источник башни.** Если на шаге `j` возмущение `w` имеет условную
+дисперсию `≤ σ²` и условное среднее с нормой `≤ B`, то `E‖w‖² ≤ (1+γ')σ² + (1+1/γ')B`. -/
+theorem tower_source_split {α : Type} [Fintype α] [DecidableEq α] {S : Type} [Fintype S]
+    (p : PMF S) (q : S → PMF α) (w : α → S → Fin n → ℝ) (σ B γ : ℝ) (hγ : 0 < γ)
+    (hz : ∀ s ∈ p.support, pmfMean (q s) (fun a => ∑ i, (w a s i - pmfMean (q s) (fun a => w a s i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ s ∈ p.support, ∑ i, (pmfMean (q s) (fun a => w a s i)) ^ 2 ≤ B) :
+    pmfMean p (fun s => pmfMean (q s) (fun a => ∑ i, (w a s i) ^ 2))
+      ≤ (1 + γ) * σ ^ 2 + (1 + 1 / γ) * B := by
+  classical
+  have hpt : ∀ s ∈ p.support,
+      pmfMean (q s) (fun a => ∑ i, (w a s i) ^ 2)
+        ≤ (1 + γ) * σ ^ 2 + (1 + 1 / γ) * B := by
+    intro s hs
+    exact le_trans (pmfMean_bias_variance (q s) (fun a => w a s) γ hγ)
+      (add_le_add (mul_le_mul_of_nonneg_left (hz s hs) (by linarith))
+        (mul_le_mul_of_nonneg_left (hb s hs) (by positivity)))
+  have hm := pmfMean_mono p hpt
+  rw [pmfMean_const] at hm
+  exact hm
+
 end Hagi.Probability
