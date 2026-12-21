@@ -157,4 +157,40 @@ theorem erank_lower_of_support {ι : Type} [Fintype ι] (T : Finset ι) (s : ι 
     _ ≤ (∑ i ∈ T, s i) ^ 2 * b ^ 2 := mul_le_mul_of_nonneg_right h1sq hb2
 
 
+/-- Эффективный ранг KKT-решения CM-SADL: на носителе `T` (где `ε < λ/c_i`,
+так что `s_i* = λ/c_i − ε > 0`) при `cmin ≤ c_i ≤ cmax` выполнено
+`erank(s*) ≥ |T|·((λ/cmax − ε)/(λ/cmin − ε))²`. -/
+theorem erank_cmsadl_minimizer_lower {n : Type} [Fintype n]
+    (c : n → ℝ) (lam ε : ℝ) (hc : ∀ i, 0 < c i) (hlam : 0 < lam) (hε : 0 < ε)
+    (cmin cmax : ℝ) (hcmin : ∀ i, cmin ≤ c i) (hcmax : ∀ i, c i ≤ cmax)
+    (hcminpos : 0 < cmin) (T : Finset n)
+    (hεmax : ε < lam / cmax)
+    (hTmem : ∀ i, i ∈ T ↔ ε < lam / c i) (hT : T.Nonempty) :
+    (∑ i ∈ T, max 0 (lam / c i - ε)) ^ 2 /
+      (∑ i ∈ T, (max 0 (lam / c i - ε)) ^ 2) ≥
+      (T.card : ℝ) * (lam / cmax - ε) ^ 2 / (lam / cmin - ε) ^ 2 := by
+  classical
+  have hcmaxpos : 0 < cmax := by
+    obtain ⟨i, hi⟩ := hT
+    exact lt_of_lt_of_le hcminpos (hcmin i) |>.trans_le (hcmax i)
+  have hlo : ∀ i, lam / cmax ≤ lam / c i := fun i =>
+    (div_le_div_iff₀ hcmaxpos (hc i)).mpr (mul_le_mul_of_nonneg_left (hcmax i) hlam.le)
+  have hhi : ∀ i, lam / c i ≤ lam / cmin := fun i =>
+    (div_le_div_iff₀ (hc i) hcminpos).mpr (mul_le_mul_of_nonneg_left (hcmin i) hlam.le)
+  have hmem : ∀ i ∈ T, 0 < lam / c i - ε := by
+    intro i hi
+    have h : ε < lam / c i := (hTmem i).mp hi
+    exact sub_pos.mpr h
+  have hapos : 0 < lam / cmax - ε := sub_pos.mpr hεmax
+  have hs : ∀ i ∈ T, lam / cmax - ε ≤ max 0 (lam / c i - ε) ∧
+      max 0 (lam / c i - ε) ≤ lam / cmin - ε := by
+    intro i hi
+    rw [max_eq_right (hmem i hi).le]
+    exact ⟨sub_le_sub_right (hlo i) ε, sub_le_sub_right (hhi i) ε⟩
+  have hab : lam / cmax - ε ≤ lam / cmin - ε := by
+    obtain ⟨i, hi⟩ := hT
+    exact sub_le_sub_right (le_trans (hlo i) (hhi i)) ε
+  exact erank_lower_of_support T (fun i => max 0 (lam / c i - ε)) _ _ hapos hab hT hs
+
+
 end Hagi.Information.ErankKantorovich
