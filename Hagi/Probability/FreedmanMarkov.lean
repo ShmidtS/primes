@@ -439,6 +439,45 @@ theorem pmfMean_piter_avg_var {α : Type} [Fintype α] [DecidableEq α] (p : PMF
   rw [div_eq_inv_mul, div_eq_inv_mul]
   field_simp
 
+open scoped ENNReal InnerProductSpace in
+/-- Векторная версия (EuclideanSpace): дисперсия среднего `n` iid-выборок равна
+дисперсии одной, делённой на `n`; среднее задано покоординатно. -/
+theorem pmfMean_piter_avg_var_euclid {α : Type} [Fintype α] [DecidableEq α] {d : ℕ}
+    (p : PMF α) (n : ℕ) (hn : 0 < n) (g : α → EuclideanSpace ℝ (Fin d))
+    (m : EuclideanSpace ℝ (Fin d)) (hm : ∀ j, pmfMean p (fun a => g a j) = m j) :
+    pmfMean (piter p n) (fun x => ‖(n : ℝ)⁻¹ • ∑ i, (g (x i) - m)‖ ^ 2)
+      = pmfMean p (fun a => ‖g a - m‖ ^ 2) / n := by
+  classical
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
+  have hsq : ∀ v : EuclideanSpace ℝ (Fin d), ‖v‖ ^ 2 = ∑ j, (v.ofLp j) ^ 2 := by
+    intro v
+    rw [sq, EuclideanSpace.norm_eq, ← sq, Real.sq_sqrt (Finset.sum_nonneg (fun j _ => sq_nonneg _))]
+    exact Finset.sum_congr rfl (fun j _ => by rw [Real.norm_eq_abs, sq_abs])
+  have hcoord : ∀ (x : Fin n → α) (j : Fin d),
+      ((n : ℝ)⁻¹ • ∑ i, (g (x i) - m)).ofLp j = (∑ i, ((g (x i)).ofLp j - m.ofLp j)) / n := by
+    intro x j
+    simp [PiLp.smul_apply, inv_mul_eq_div]
+  have hfun : (fun (x : Fin n → α) => ‖(n : ℝ)⁻¹ • ∑ i, (g (x i) - m)‖ ^ 2)
+      = (fun (x : Fin n → α) => ∑ j, (((∑ i, ((g (x i)).ofLp j - m.ofLp j)) / n)) ^ 2) := by
+    funext x
+    rw [hsq]
+    exact Finset.sum_congr rfl (fun j _ => by rw [hcoord x j])
+  rw [hfun, pmfMean_piter_sum]
+  rw [Finset.sum_congr rfl (fun j _ => pmfMean_piter_avg_var p n hn
+    (fun a => (g a).ofLp j) (m.ofLp j) (hm j))]
+  rw [show (fun a => ‖g a - m‖ ^ 2) = (fun a => ∑ j, ((g a).ofLp j - m.ofLp j) ^ 2) from by
+    funext a
+    rw [hsq]
+    simp [PiLp.sub_apply]]
+  rw [← Finset.sum_div]
+  have hlin : pmfMean p (fun a => ∑ j, ((g a).ofLp j - m.ofLp j) ^ 2)
+      = ∑ j, pmfMean p (fun a => ((g a).ofLp j - m.ofLp j) ^ 2) := by
+    unfold pmfMean
+    rw [Finset.sum_congr rfl (fun a _ => Finset.mul_sum Finset.univ
+      (fun j => ((g a).ofLp j - m.ofLp j) ^ 2) ((p a).toReal)), Finset.sum_comm]
+  rw [hlin]
+
+
 
 
 
