@@ -62,4 +62,25 @@ theorem spiral_grow_function_preserving (D : ℕ) (Q : List (Fin D → ℝ)) (A 
   rw [hz, List.sum_append]
   simp
 
+/-- **Двухчастный MDL-кроссовер.** Символьный путь стоит `N·b_sym` бит; ствол
+(нейро-ядро + readout) стоит `N·(b_sym − Δ) + 8·B` бит, где `Δ > 0` — выигрыш
+в битах на байт, `B` — байты ствола (не выводятся декодером). Ствол принимается
+гейтом (`trunk_cost ≤ sym_cost`) ⟺ `N·Δ ≥ 8·B`; порог `N* = 8B/Δ`.
+Измерено code-agent: `Δ = 0.034`, `B = 1152` ⇒ `N* ≈ 271 000 B`. -/
+theorem trunk_mdl_crossover (N Δ B b : ℝ) (hΔ : 0 < Δ) (hB : 0 < B) (hN : 0 < N) :
+    (N * (b - Δ) + 8 * B ≤ N * b) ↔ 8 * B / Δ ≤ N := by
+  constructor
+  · intro h
+    apply (div_le_iff₀ hΔ).mpr
+    nlinarith
+  · intro h
+    have := (div_le_iff₀ hΔ).mp h
+    nlinarith
+
+/-- Порог кроссовера для измеренных значений: `N* = 8·1152/0.034 ≈ 271 059 B`
+(порядок величины code-agent: `≈ 270 000 B`). -/
+theorem trunk_mdl_threshold :
+    (271058 : ℝ) < 8 * (1152 : ℝ) / (0.034 : ℝ) ∧ 8 * (1152 : ℝ) / (0.034 : ℝ) < (271060 : ℝ) := by
+  norm_num
+
 end Hagi.Theory.Spiral
