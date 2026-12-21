@@ -267,6 +267,40 @@ theorem pmfMean_piter {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n 
       have h2 : (e.symm x).2 = (fun i => x i.succ) := rfl
       rw [hcons, h1, h2]
 
+open scoped ENNReal in
+theorem pmfMean_piter_one {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ) :
+    pmfMean (piter p n) (fun _ => (1 : ℝ)) = 1 := by
+  classical
+  rw [pmfMean_piter]
+  have hprod : (∑ g : Fin n → α, ∏ i, (p (g i)).toReal)
+      = ∏ i, ∑ a, (p a).toReal := (Fintype.prod_sum (fun i (a : α) => (p a).toReal)).symm
+  simp only [mul_one]
+  rw [hprod]
+  exact Finset.prod_eq_one (fun i _ => pmf_weight_sum p)
+theorem pmfMean_piter_smul {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (F : (Fin n → α) → ℝ) (c : ℝ) :
+    pmfMean (piter p n) (fun g => c * F g) = c * pmfMean (piter p n) F := by
+  classical
+  rw [pmfMean_piter, pmfMean_piter, Finset.mul_sum]
+  exact Finset.sum_congr rfl (fun g _ => by ring)
+theorem pmfMean_piter_const {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (c : ℝ) :
+    pmfMean (piter p n) (fun _ => c) = c := by
+  classical
+  have h := pmfMean_piter_smul p n (fun _ => (1 : ℝ)) c
+  rw [pmfMean_piter_one p n] at h
+  have hc : (fun _ => c : (Fin n → α) → ℝ) = (fun g => c * (fun _ => (1 : ℝ)) g) := by
+    funext g; simp
+  rw [hc, h, mul_one]
+theorem pmfMean_piter_add {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (F G : (Fin n → α) → ℝ) :
+    pmfMean (piter p n) (fun g => F g + G g)
+      = pmfMean (piter p n) F + pmfMean (piter p n) G := by
+  classical
+  rw [pmfMean_piter, pmfMean_piter, pmfMean_piter, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl (fun g _ => by ring)
+
+
 
 
 
