@@ -1721,6 +1721,25 @@ theorem sgd_noise_floor {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ
   linarith [h, hmain]
 
 
+/-- Поэлементная оценка минибатча для CE: `|V|·g_v` несмещена как оценка `ceGrad`
+(среднее по равномерному `v ∈ V`): `(1/|V|) Σ_v |V|·g_v = ceGrad`. -/
+theorem ce_minibatch_unbiased {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (θ : EuclideanSpace ℝ (Fin d)) :
+    (1 / (Fintype.card V : ℝ)) • ∑ v, (Fintype.card V : ℝ) •
+        (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+          - if v = t then 1 else 0) * X v j))
+      = ceGrad X t θ := by
+  classical
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by
+    have := Fintype.card_pos (α := V)
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt this)
+  rw [ceGrad]
+  ext j
+  simp only [Finset.smul_sum, smul_smul]
+  rw [Finset.sum_congr rfl (fun v _ => by rw [one_div, inv_mul_cancel₀ hN, one_smul])]
+  simp [Finset.sum_apply]
+
+
 end NoPL
 
 /-! ## Часть 4b: скорость без PL, конкретизированная на линейной head -/
