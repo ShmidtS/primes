@@ -1019,4 +1019,48 @@ theorem finite_freedman {α : Type*} [Fintype α]
 
 end
 
+/-- Линейность `pmfMean` по конечной сумме с постоянными коэффициентами:
+`E[Σ_i e_i·z_i] = Σ_i e_i·E[z_i]`. -/
+theorem pmfMean_weighted_sum {α : Type} [Fintype α] {n : ℕ} (p : PMF α)
+    (e : Fin n → ℝ) (z : α → Fin n → ℝ) :
+    pmfMean p (fun a => ∑ i, e i * z a i) = ∑ i, e i * pmfMean p (fun a => z a i) := by
+  classical
+  simp only [pmfMean, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun i _ => (Finset.sum_congr rfl fun a _ => by ring)
+
+/-- Один шаг квадратичной рекурсии: если шум `z` центрирован покоординатно
+(`E[z i] = 0`), то перекрёстный член исчезает и
+`E‖(1−β)e + z‖² = (1−β)²‖e‖² + E‖z‖²` (евклидов квадрат, покоординатно). -/
+theorem pmfMean_sq_rec {α : Type} [Fintype α] {n : ℕ} (p : PMF α) (β : ℝ)
+    (e : Fin n → ℝ) (z : α → Fin n → ℝ)
+    (hz : ∀ i, pmfMean p (fun a => z a i) = 0) :
+    pmfMean p (fun a => ∑ i, (((1 - β) • e + z a) i) ^ 2) =
+      (1 - β) ^ 2 * (∑ i, (e i) ^ 2) + pmfMean p (fun a => ∑ i, (z a i) ^ 2) := by
+  classical
+  have hpt : ∀ a : α, ∑ i, (((1 - β) • e + z a) i) ^ 2 =
+      (1 - β) ^ 2 * (∑ i, (e i) ^ 2) + 2 * ((1 - β) * ∑ i, e i * z a i) + ∑ i, (z a i) ^ 2 := by
+    intro a
+    have hterm : ∀ i, (((1 - β) • e + z a) i) ^ 2 =
+        (1 - β) ^ 2 * (e i) ^ 2 + 2 * ((1 - β) * (e i * z a i)) + (z a i) ^ 2 := by
+      intro i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
+    simp only [hterm, Finset.sum_add_distrib, Finset.mul_sum]
+  have hcross : pmfMean p (fun a => 2 * ((1 - β) * ∑ i, e i * z a i)) = 0 := by
+    have h := pmfMean_weighted_sum p e z
+    have hz0 : pmfMean p (fun a => ∑ i, e i * z a i) = 0 := by rw [h]; simp [hz]
+    have hmul := pmfMean_const_mul p (2 * (1 - β)) (fun a => ∑ i, e i * z a i)
+    rw [hz0] at hmul
+    rw [show (fun a : α => 2 * ((1 - β) * ∑ i, e i * z a i))
+        = (fun a => (2 * (1 - β)) * ∑ i, e i * z a i) from funext fun a => by ring]
+    simpa using hmul
+  have hsplit : pmfMean p (fun a => ∑ i, (((1 - β) • e + z a) i) ^ 2) =
+      pmfMean p (fun a => (1 - β) ^ 2 * (∑ i, (e i) ^ 2))
+      + pmfMean p (fun a => 2 * ((1 - β) * ∑ i, e i * z a i))
+      + pmfMean p (fun a => ∑ i, (z a i) ^ 2) := by
+    have he : (fun a => ∑ i, (((1 - β) • e + z a) i) ^ 2)
+        = (fun a => (1 - β) ^ 2 * (∑ i, (e i) ^ 2) + 2 * ((1 - β) * ∑ i, e i * z a i)
+            + ∑ i, (z a i) ^ 2) := funext hpt
+    rw [he, pmfMean_add, pmfMean_add]
+  rw [hsplit, hcross, add_zero, pmfMean_const]
+
 end Hagi.Probability
