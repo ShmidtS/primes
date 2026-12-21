@@ -1183,6 +1183,48 @@ theorem ce_minibatch_step_dist_bound {V : Type} [Fintype V] [Nonempty V] [Decida
   exact (h.trans (add_le_add_right (mul_le_mul_of_nonneg_left hkey hγ2) _))
 
 
+open scoped InnerProductSpace Matrix in
+/-- Оптимальный шаг минибатч-SGD на реальном CE: при `γ* = (fθ − fz)/σ_B²` ожидаемое
+расстояние убывает минимум на `(fθ − fz)²/σ_B²` (прогресс за шаг, шум `∝ 1/B`). -/
+theorem ce_minibatch_step_optimal {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (hlam : 0 ≤ lam)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (θ z : EuclideanSpace ℝ (Fin d)) (B : ℕ) (hB : 0 < B)
+    (R : ℝ)
+    (hrow : ∀ v, ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2)
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ)
+    (hσ : 0 < (1 + 2 / (B : ℝ)) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+      + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B)
+    (hG : 0 < Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+      - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) :
+    Hagi.Probability.pmfMean (Hagi.Probability.piter
+        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+      (fun s => ‖(θ - ((Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+          - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) /
+          ((1 + 2 / (B : ℝ)) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+            + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B)) •
+        ((B : ℝ)⁻¹ • ∑ i, g θ (s i))) - z‖ ^ 2)
+      ≤ ‖θ - z‖ ^ 2 - (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+          - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) ^ 2
+        / ((1 + 2 / (B : ℝ)) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+          + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B) := by
+  classical
+  have h := ce_minibatch_step_dist_bound X t lam hlam g θ z _ (div_nonneg hG.le hσ.le) B hB R hrow hg
+  generalize hSa : ((1 + 2 / (B : ℝ)) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+      + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B : ℝ) = s at h hσ ⊢
+  generalize hGa : (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+      - Hagi.Model.CEGlobalConvergence.ceReg X t lam z : ℝ) = a at h hG ⊢
+  have hkey : -2 * (a / s) * a + (a / s) ^ 2 * s = -a ^ 2 / s := by
+    field_simp
+    ring
+  rw [show ‖θ - z‖ ^ 2 - 2 * (a / s) * a + (a / s) ^ 2 * s
+      = ‖θ - z‖ ^ 2 + (-2 * (a / s) * a + (a / s) ^ 2 * s) from by ring, hkey] at h
+  rw [sub_eq_add_neg, ← neg_div]
+  exact h
+
+
 end Hagi.Unified.StochasticCELearning
 
 
