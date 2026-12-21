@@ -126,6 +126,70 @@ theorem pmfMean_pair_avg_var {α : Type} [Fintype α] (p : PMF α) (h : α → �
   rw [← add_div]
   ring
 
+open scoped InnerProductSpace in
+/-- Векторная версия: дисперсия среднего двух iid-векторных выборок равна половине
+дисперсии одной выборки (среднее `m` задано проекциями). -/
+theorem pmfMean_pair_avg_var_vec {α E : Type} [Fintype α] [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (p : PMF α) (g : α → E) (m : E)
+    (hm : ∀ u : E, pmfMean p (fun a => ⟪u, g a⟫_ℝ) = ⟪u, m⟫_ℝ) :
+    pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
+        (fun x => ‖(1 / (2 : ℝ)) • ((g x.1 - m) + (g x.2 - m))‖ ^ 2)
+      = pmfMean p (fun a => ‖g a - m‖ ^ 2) / 2 := by
+  classical
+  have hzero' : ∑ a, (p a).toReal • (g a - m) = 0 := by
+    have hW' := hm (∑ a, (p a).toReal • (g a - m))
+    unfold pmfMean at hW'
+    simp only [] at hW'
+    have hsplit : ∑ a, (p a).toReal * ⟪(∑ a, (p a).toReal • (g a - m)), g a - m⟫_ℝ
+        = ∑ a, (p a).toReal * ⟪(∑ a, (p a).toReal • (g a - m)), g a⟫_ℝ
+          - ⟪(∑ a, (p a).toReal • (g a - m)), m⟫_ℝ := by
+      rw [Finset.sum_congr rfl (fun a _ => by rw [inner_sub_right, mul_sub]),
+        Finset.sum_sub_distrib, ← Finset.sum_mul, pmf_weight_sum, one_mul]
+    have hself : ∑ a, (p a).toReal * ⟪(∑ a, (p a).toReal • (g a - m)), g a - m⟫_ℝ
+        = ‖(∑ a, (p a).toReal • (g a - m))‖ ^ 2 := by
+      simp only [← real_inner_smul_right, ← inner_sum, real_inner_self_eq_norm_sq]
+    have hz0 : (∑ a, (p a).toReal * ⟪(∑ a, (p a).toReal • (g a - m)), g a⟫_ℝ
+        - ⟪(∑ a, (p a).toReal • (g a - m)), m⟫_ℝ) = 0 := sub_eq_zero.mpr hW'
+    have hz : ‖(∑ a, (p a).toReal • (g a - m))‖ ^ 2 = 0 :=
+      hself.symm.trans (hsplit.trans hz0)
+    have := norm_eq_zero.mp (sq_eq_zero_iff.mp hz)
+    exact this
+  have hkey : ∀ a b : α, ‖(1 / (2 : ℝ)) • ((g a - m) + (g b - m))‖ ^ 2
+      = ‖g a - m‖ ^ 2 / (2 : ℝ) ^ 2 + ⟪g a - m, g b - m⟫_ℝ / (2 : ℝ)
+        + ‖g b - m‖ ^ 2 / (2 : ℝ) ^ 2 := by
+    intro a b
+    rw [norm_smul, one_div, Real.norm_eq_abs, abs_inv, abs_of_pos, mul_pow, norm_add_sq_real]
+    · norm_num
+      ring
+    · norm_num
+  rw [pmfMean_pair]
+  unfold pmfMean
+  simp only
+  simp only [hkey, mul_add, Finset.sum_add_distrib]
+  have e1 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * (‖g a - m‖ ^ 2 / (2 : ℝ) ^ 2)
+      = (∑ a, (p a).toReal * (‖g a - m‖ ^ 2 / (2 : ℝ) ^ 2)) * (∑ b, (p b).toReal) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
+  have e2 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * (‖g b - m‖ ^ 2 / (2 : ℝ) ^ 2)
+      = (∑ a, (p a).toReal) * (∑ b, (p b).toReal * (‖g b - m‖ ^ 2 / (2 : ℝ) ^ 2)) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
+  have e3 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * (⟪g a - m, g b - m⟫_ℝ / (2 : ℝ)) = 0 := by
+    have hdd : ∀ a b : α, (p a).toReal * (p b).toReal * (⟪g a - m, g b - m⟫_ℝ / (2 : ℝ))
+        = ⟪(p a).toReal • (g a - m), (p b).toReal • (g b - m)⟫_ℝ / (2 : ℝ) := by
+      intro a b
+      rw [real_inner_smul_left, real_inner_smul_right, mul_div_assoc]
+      ring
+    simp only [hdd, ← Finset.sum_div, ← inner_sum, hzero']
+    simp
+  rw [e1, e2, e3, pmf_weight_sum, mul_one, one_mul, add_zero]
+  have hd : ∀ a : α, (p a).toReal * (‖g a - m‖ ^ 2 / (2 : ℝ) ^ 2)
+      = ((p a).toReal * ‖g a - m‖ ^ 2) / (2 : ℝ) ^ 2 := fun a => by ring
+  simp only [hd, ← Finset.sum_div]
+  rw [← add_div]
+  ring
+
+
 
 
 
