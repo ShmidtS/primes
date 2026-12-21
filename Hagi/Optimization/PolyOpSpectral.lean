@@ -324,4 +324,43 @@ theorem unitary_preserves_energy {n : Type} [Fintype n] [DecidableEq n]
 
 
 
+/-- **Тождество усечения спектра.** Пусть `y = U x` — спектр (`U` унитарна),
+`y'` — спектр с обнулёнными модами вне `T`, `x' = Uᴴ y'` — восстановленный сигнал.
+Тогда ошибка восстановления равна энергии отброшенных мод, а энергия
+восстановленного сигнала — энергии сохранённых. Отсюда оптимальность
+«Top-k по энергии» при сжатии: минимум ошибки при `|T| = k` — `k` наибольших мод. -/
+theorem spectral_truncation_identity {n : Type} [Fintype n] [DecidableEq n]
+    (U : Matrix n n ℂ) (hU : Uᴴ * U = 1) (x : n → ℂ) (T : Finset n) :
+    (∑ i, (starRingEnd ℂ (x i - (Uᴴ *ᵥ (fun i => if i ∈ T then (U *ᵥ x) i else 0)) i))
+        * (x i - (Uᴴ *ᵥ (fun i => if i ∈ T then (U *ᵥ x) i else 0)) i)
+        = ∑ i, (if i ∈ T then (0:ℂ) else (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i))
+    ∧ (∑ i, (starRingEnd ℂ ((Uᴴ *ᵥ (fun i => if i ∈ T then (U *ᵥ x) i else 0)) i))
+        * ((Uᴴ *ᵥ (fun i => if i ∈ T then (U *ᵥ x) i else 0)) i)
+        = ∑ i, (if i ∈ T then (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i else (0:ℂ))) := by
+  classical
+  have hU' : U * Uᴴ = 1 := (Matrix.mul_eq_one_comm_of_card_eq n n ℂ rfl).mp hU
+  have hUh : (Uᴴ)ᴴ * Uᴴ = 1 := by rw [Matrix.conjTranspose_conjTranspose]; exact hU'
+  have hback : Uᴴ *ᵥ (U *ᵥ x) = x := by rw [Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
+  have hdiff : (fun i => x i - (Uᴴ *ᵥ (fun i => if i ∈ T then (U *ᵥ x) i else 0)) i)
+      = Uᴴ *ᵥ ((U *ᵥ x) - (fun i => if i ∈ T then (U *ᵥ x) i else 0)) := by
+    rw [Matrix.mulVec_sub, hback]
+    rfl
+  constructor
+  · have hP := unitary_preserves_energy Uᴴ hUh
+      ((U *ᵥ x) - (fun i => if i ∈ T then (U *ᵥ x) i else 0))
+    rw [← hdiff] at hP
+    simp only [Pi.sub_apply] at hP ⊢
+    rw [hP]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h : i ∈ T
+    · rw [if_pos h, if_pos h, sub_self]; ring
+    · rw [if_neg h, if_neg h, sub_zero]
+  · rw [unitary_preserves_energy Uᴴ hUh]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    by_cases h : i ∈ T
+    · rw [if_pos h, if_pos h]
+    · rw [if_neg h, if_neg h]; ring
+
+
+
 end Hagi.Optimization.GershgorinRayleigh
