@@ -2224,6 +2224,37 @@ theorem ce_row_grad_norm_sq_le {V : Type} [Fintype V] [Nonempty V] [DecidableEq 
   nlinarith [hR]
 
 
+/-- Усреднение минибатча не увеличивает шум: если каждая строка `B` имеет норму ≤ R,
+то среднее строчных градиентов по `B` имеет квадрат нормы ≤ R². -/
+theorem ce_batch_avg_norm_sq_le {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (θ : EuclideanSpace ℝ (Fin d)) (B : Finset V)
+    (R : ℝ) (hR0 : 0 ≤ R) (hB : B.Nonempty)
+    (hrow : ∀ v ∈ B, ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2) :
+    ‖(1 / (B.card : ℝ)) • ∑ v ∈ B, (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2 := by
+  classical
+  have hcard : (0 : ℝ) < B.card := Nat.cast_pos.mpr (Finset.card_pos.mpr hB)
+  have hgv : ∀ v ∈ B, ‖(WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d))‖ ≤ R := by
+    intro v hv
+    have := ce_row_grad_norm_sq_le X t θ v R (hrow v hv)
+    nlinarith [sq_nonneg (‖(WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d))‖ - R), hR0]
+  set g : V → EuclideanSpace ℝ (Fin d) := fun v => (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d)) with hg
+  have hsum : ‖∑ v ∈ B, g v‖ ≤ ∑ v ∈ B, R :=
+    le_trans (norm_sum_le B (fun v => g v)) (Finset.sum_le_sum (fun v hv => hgv v hv))
+  rw [Finset.sum_const, nsmul_eq_mul] at hsum
+  rw [norm_smul, one_div, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.mpr hcard.le), sq]
+  have hinv : (B.card : ℝ)⁻¹ * (B.card : ℝ) = 1 := inv_mul_cancel₀ (ne_of_gt hcard)
+  have hkey : ‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ ≤ R := by
+    have := mul_le_mul_of_nonneg_right hsum (inv_nonneg.mpr hcard.le)
+    rw [show (B.card : ℝ) * R * (B.card : ℝ)⁻¹ = (B.card : ℝ) * (B.card : ℝ)⁻¹ * R from by ring,
+      mul_inv_cancel₀ (ne_of_gt hcard), one_mul] at this
+    exact this
+  have hxn : 0 ≤ ‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ := mul_nonneg (norm_nonneg _) (inv_nonneg.mpr hcard.le)
+  nlinarith [sq_nonneg (‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ - R), sq_nonneg (‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ + R)]
+
+
 end IdentReg
 
 end Hagi.Model.CEGlobalConvergence
