@@ -197,3 +197,55 @@ theorem trace_polyOp_eq_sum (hT : T.IsSymmetric) :
 end Trace
 
 end Hagi.Optimization.PolyOpSpectral
+namespace Hagi.Optimization.GershgorinRayleigh
+
+open scoped Matrix
+
+/-- Граница Рэлея–Гершгорина: для симметричной вещественной `A` с row-суммами
+`∑ j, |A i j| ≤ r` выполнено `xᵀ A x ≤ r·∑ x i²` (в частности `λ_max ≤ r`). -/
+theorem rayleigh_le_rowsum {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℝ)
+    (hA : A.IsSymm) (r : ℝ) (hr : ∀ i, ∑ j, |A i j| ≤ r) (x : n → ℝ) :
+    x ⬝ᵥ (A *ᵥ x) ≤ r * ∑ i, x i ^ 2 := by
+  classical
+  have habs : ∀ i j : n, |A i j| = |A j i| := fun i j => by rw [hA.apply]
+  have hx : x ⬝ᵥ (A *ᵥ x) = ∑ i, ∑ j, x i * A i j * x j := by
+    simp only [Matrix.mulVec, dotProduct, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  have hle1 : (∑ i, ∑ j, x i * A i j * x j) ≤ ∑ i, ∑ j, |x i| * |A i j| * |x j| := by
+    refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => le_trans (le_abs_self _) ?_
+    rw [abs_mul, abs_mul]
+  have hle2 : (∑ i, ∑ j, |x i| * |A i j| * |x j|)
+      ≤ ∑ i, ∑ j, (x i ^ 2 + x j ^ 2) / 2 * |A i j| := by
+    refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
+    have hij : |x i| * |x j| ≤ (x i ^ 2 + x j ^ 2) / 2 := by
+      have h1 : |x i| ^ 2 = x i ^ 2 := sq_abs _
+      have h2 : |x j| ^ 2 = x j ^ 2 := sq_abs _
+      nlinarith [sq_nonneg (|x i| - |x j|), abs_nonneg (x i), abs_nonneg (x j)]
+    nlinarith [abs_nonneg (A i j)]
+  have hsplit : (∑ i, ∑ j, (x i ^ 2 + x j ^ 2) / 2 * |A i j|)
+      = ∑ i, x i ^ 2 * (∑ j, |A i j|) := by
+    have e0 : (∑ i, ∑ j, (x i ^ 2 + x j ^ 2) / 2 * |A i j|)
+        = (∑ i, ∑ j, x i ^ 2 * (|A i j| / 2)) + (∑ i, ∑ j, x j ^ 2 * (|A i j| / 2)) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    have e1 : (∑ i, ∑ j, x i ^ 2 * (|A i j| / 2)) = ∑ i, x i ^ 2 * ((∑ j, |A i j|) / 2) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.sum_div, ← Finset.mul_sum]
+    have e2 : (∑ i, ∑ j, x j ^ 2 * (|A i j| / 2)) = ∑ j, x j ^ 2 * ((∑ i, |A i j|) / 2) := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [Finset.sum_div, ← Finset.mul_sum]
+    rw [e0, e1, e2, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [show (∑ i_1, |A i_1 i|) = ∑ j, |A i j| from Finset.sum_congr rfl fun j _ => habs j i]
+    ring
+  have hfin : (∑ i, x i ^ 2 * (∑ j, |A i j|)) ≤ r * ∑ i, x i ^ 2 := by
+    calc (∑ i, x i ^ 2 * (∑ j, |A i j|)) ≤ ∑ i, x i ^ 2 * r :=
+          Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (hr i) (sq_nonneg _)
+      _ = (∑ i, x i ^ 2) * r := by rw [Finset.sum_mul]
+      _ = r * ∑ i, x i ^ 2 := mul_comm _ _
+  rw [hx]
+  exact hle1.trans (hle2.trans (hsplit.trans_le hfin))
+end Hagi.Optimization.GershgorinRayleigh
