@@ -1113,6 +1113,76 @@ theorem ce_minibatch_step_dist {V : Type} [Fintype V] [Nonempty V] [DecidableEq 
   linarith
 
 
+open scoped InnerProductSpace Matrix in
+set_option maxHeartbeats 1500000 in
+/-- Явная верхняя граница шага минибатч-SGD на реальном CE: шум
+`‖m‖² + Var/B ≤ (1 + 2/B)‖m‖² + 4σ_row²/B` при нормах строк `‖X_v‖² ≤ R²`. -/
+theorem ce_minibatch_step_dist_bound {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (hlam : 0 ≤ lam)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (θ z : EuclideanSpace ℝ (Fin d)) (γ : ℝ) (hγ : 0 ≤ γ) (B : ℕ) (hB : 0 < B)
+    (R : ℝ)
+    (hrow : ∀ v, ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2)
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ) :
+    Hagi.Probability.pmfMean (Hagi.Probability.piter
+        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+      (fun s => ‖(θ - γ • ((B : ℝ)⁻¹ • ∑ i, g θ (s i))) - z‖ ^ 2)
+      ≤ ‖θ - z‖ ^ 2
+        - 2 * γ * (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+          - Hagi.Model.CEGlobalConvergence.ceReg X t lam z)
+        + γ ^ 2 * ((1 + 2 / B) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+          + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B) := by
+  classical
+  have h := ce_minibatch_step_dist X t lam hlam g θ z γ hγ B hB hg
+  have hsq : ∀ (a b : EuclideanSpace ℝ (Fin d)), ‖a - b‖ ^ 2 ≤ 2 * ‖a‖ ^ 2 + 2 * ‖b‖ ^ 2 := by
+    intro a b
+    have h3 : 2 * ‖a‖ * ‖b‖ ≤ ‖a‖ ^ 2 + ‖b‖ ^ 2 := by nlinarith [sq_nonneg (‖a‖ - ‖b‖)]
+    have hi := abs_real_inner_le_norm a b
+    have hi2 : -‖a‖ * ‖b‖ ≤ ⟪a, b⟫_ℝ := by
+      have h5 := neg_abs_le (⟪a, b⟫_ℝ)
+      have h6 := neg_le_neg hi
+      linarith
+    have h4 : -2 * ⟪a, b⟫_ℝ ≤ 2 * ‖a‖ * ‖b‖ := by
+      have := mul_le_mul_of_nonneg_left hi2 (by norm_num : (0 : ℝ) ≤ 2)
+      linarith
+    rw [norm_sub_sq_real]
+    linarith
+  have hrowb : ∀ v, ‖g θ v‖ ^ 2
+      ≤ 2 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) := by
+    intro v
+    rw [hg θ v]
+    exact Hagi.Model.CEGlobalConvergence.ceReg_row_estimate_norm_sq_le X t lam θ v R (hrow v)
+  have hV : Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+        (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
+      ≤ 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 := by
+    have hmono := Hagi.Probability.pmfMean_mono (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) (f := fun v =>
+      ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
+      (g := fun _ => 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
+      (fun v _ => (hsq _ _).trans (by
+        have h1 : 2 * ‖g θ v‖ ^ 2 ≤ 2 * (2 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2)) :=
+          mul_le_mul_of_nonneg_left (hrowb v) (by norm_num : (0 : ℝ) ≤ 2)
+        linarith))
+    rw [Hagi.Probability.pmfMean_add, Hagi.Probability.pmfMean_const,
+      Hagi.Probability.pmfMean_const] at hmono
+    exact hmono
+  have hγ2 : 0 ≤ γ ^ 2 := sq_nonneg γ
+  have hb : (0 : ℝ) < B := by exact_mod_cast hB
+  have hkey : ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+        (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B
+      ≤ (1 + 2 / B) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B := by
+    have hdiv : Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+          (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B
+        ≤ (4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B := div_le_div_of_nonneg_right hV hb.le
+    have heq : (4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B = 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 / B := by ring
+    rw [heq] at hdiv
+    have hsplit : (1 + 2 / B) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 = ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 / B := by ring
+    rw [hsplit]
+    nlinarith [hdiv]
+  exact (h.trans (add_le_add_right (mul_le_mul_of_nonneg_left hkey hγ2) _))
+
+
 end Hagi.Unified.StochasticCELearning
 
 
