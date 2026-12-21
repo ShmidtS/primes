@@ -1910,4 +1910,62 @@ theorem kernel_tower_limit_bound {α : Type} [Fintype α] [DecidableEq α] {n : 
   rw [Real.dist_eq, sub_zero, abs_lt] at hk'
   exact le_trans (hb k) (by nlinarith [hle k])
 
+/-- **Оптимальный параметр Юнга для стационарного уровня башни.**
+`F g = (A + B/g)/(1 − a(1+g))`, `a = (1−β)²`, `A = σ²+‖d‖²`, `B = ‖d‖²`.
+Если `g*` — положительный корень `A·a·g² + 2·B·a·g + B(a−1) = 0`, то `F g* ≤ F g`
+для всех `g > 0` с `a(1+g) < 1`. -/
+theorem tower_floor_opt {a A B g s : ℝ} (ha0 : 0 < a) (ha1 : a < 1) (hA : 0 < A) (hB : 0 < B)
+    (hs0 : 0 < s) (hs : A * a * s ^ 2 + 2 * B * a * s + B * (a - 1) = 0)
+    (hg0 : 0 < g) (hg : a * (1 + g) < 1) :
+    (A + B / s) / (1 - a * (1 + s)) ≤ (A + B / g) / (1 - a * (1 + g)) := by
+  have ha1' : 0 < 1 - a := sub_pos.mpr ha1
+  have hAa : 0 < A * a := mul_pos hA ha0
+  have hBa : 0 < B * a := mul_pos hB ha0
+  have hSa : a * ((1 - a) / a) = 1 - a := by field_simp
+  have hS0 : 0 < (1 - a) / a := div_pos ha1' ha0
+  have hmono : ∀ u v, 0 ≤ u → u ≤ v →
+      A * a * u ^ 2 + 2 * B * a * u + B * (a - 1)
+        ≤ A * a * v ^ 2 + 2 * B * a * v + B * (a - 1) := by
+    intro u v hu huv
+    have hvu : 0 ≤ v - u := sub_nonneg.mpr huv
+    have hv0 : 0 ≤ v := le_trans hu huv
+    have hvu0 : 0 ≤ v + u := add_nonneg hv0 hu
+    have hnn : 0 ≤ A * a * (v + u) + 2 * B * a :=
+      add_nonneg (mul_nonneg hAa.le hvu0) (mul_nonneg (mul_nonneg (by norm_num) hB.le) ha0.le)
+    have hprod := mul_nonneg hvu hnn
+    have hprod' : (v - u) * (A * a * (v + u) + 2 * B * a)
+        = A * a * v ^ 2 - A * a * u ^ 2 + 2 * B * a * v - 2 * B * a * u := by ring
+    nlinarith
+  have hPS : 0 < A * a * ((1 - a) / a) ^ 2 + 2 * B * a * ((1 - a) / a) + B * (a - 1) := by
+    have h1 : A * ((1 - a) / a) * (a * ((1 - a) / a)) = A * ((1 - a) / a) * (1 - a) :=
+      congrArg (fun t => A * ((1 - a) / a) * t) hSa
+    have h2 : 2 * B * (a * ((1 - a) / a)) = 2 * B * (1 - a) := congrArg (fun t => 2 * B * t) hSa
+    nlinarith
+  -- s < S, иначе P s ≥ P S > 0
+  have hlt : s < (1 - a) / a := by
+    by_contra hcon
+    have hge : (1 - a) / a ≤ s := le_of_not_gt hcon
+    have := hmono ((1 - a) / a) s hS0.le hge
+    nlinarith
+  have hs1 : a * (1 + s) < 1 := by nlinarith [hSa]
+  have hgs : 0 < 1 - a * (1 + g) := by linarith
+  have hss : 0 < 1 - a * (1 + s) := by linarith
+  have hkey : (A + B / s) * (1 - a * (1 + g)) * (g * s)
+      = (A + B / g) * (1 - a * (1 + s)) * (g * s) - (g - s) ^ 2 * (A * a * s + B * a) := by
+    have hgs0 : g * s ≠ 0 := mul_ne_zero (ne_of_gt hg0) (ne_of_gt hs0)
+    field_simp
+    nlinarith [hs]
+  have hsq : 0 ≤ (g - s) ^ 2 * (A * a * s + B * a) :=
+    mul_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg hAa.le hs0.le) hBa.le)
+  have hgs0 : 0 < g * s := mul_pos hg0 hs0
+  have hle : (A + B / s) * (1 - a * (1 + g)) * (g * s)
+      ≤ (A + B / g) * (1 - a * (1 + s)) * (g * s) := by linarith
+  have hle2 : (A + B / s) * (1 - a * (1 + g)) ≤ (A + B / g) * (1 - a * (1 + s)) :=
+    le_of_mul_le_mul_left (by linarith [hle]) hgs0
+  have hr : (A + B / g) / (1 - a * (1 + g)) * (1 - a * (1 + s))
+      = (A + B / g) * (1 - a * (1 + s)) / (1 - a * (1 + g)) := div_mul_eq_mul_div _ _ _
+  refine (div_le_iff₀ hss).2 ?_
+  rw [hr]
+  exact (le_div_iff₀ hgs).2 (by nlinarith [hle2])
+
 end Hagi.Probability
