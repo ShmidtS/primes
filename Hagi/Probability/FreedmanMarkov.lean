@@ -2216,4 +2216,54 @@ theorem kernel_tower_bound_gen {α : Type} [Fintype α] [DecidableEq α] {n : �
   intro j _
   exact le_of_eq (by rw [hC]; ring)
 
+/-- Момент STORM на истории батчей: `d (t+1) = gNew (x 0) + (1−β)(d t − gOld (x 0))`. -/
+def stormHist {α : Type} (gNew gOld : α → Fin n → ℝ) (β : ℝ) (d₀ : Fin n → ℝ) :
+    (k : ℕ) → (Fin k → α) → Fin n → ℝ
+  | 0, _ => d₀
+  | k + 1, x => gNew (x 0) + (1 - β) • (stormHist gNew gOld β d₀ k (x ∘ Fin.succ) - gOld (x 0))
+
+/-- **Мост STORM ↔ башня.** Ошибка момента относительно `F k` — это `errKv` с
+`z a = gNew a − (1−β)•gOld a` и `d k = (1−β)•F k − F (k+1)`. -/
+theorem stormHist_eq_errKv {α : Type} (gNew gOld : α → Fin n → ℝ) (F : ℕ → Fin n → ℝ)
+    (β : ℝ) (d₀ : Fin n → ℝ) (k : ℕ) (x : Fin k → α) :
+    stormHist gNew gOld β d₀ k x - F k
+      = errKv (fun a _ _ => gNew a - (1 - β) • gOld a) (fun k => (1 - β) • F k - F (k + 1))
+          β (d₀ - F 0) k x := by
+  induction k with
+  | zero => simp [stormHist, errKv]
+  | succ k ih =>
+      refine Fin.consCases ?_ x
+      clear x
+      intro a s
+      simp only [stormHist, errKv, Fin.cons_zero, Fin.cons_comp_succ]
+      rw [← ih s]
+      ext i
+      simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+
+
+/-- **Стохастическая граница STORM.** В ядровой башне батчей:
+`E‖d_k − F k‖² ≤ ρ^k‖d₀ − F 0‖² + (1+1/γ)·Σ_{j<k} ρ^(k−1−j)·E‖gNew − (1−β)gOld + (1−β)F j − F (j+1)‖²`,
+`ρ = (1+γ)(1−β)²`. -/
+theorem stormHist_bound {α : Type} [Fintype α] [DecidableEq α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (F : ℕ → Fin n → ℝ) (β γ : ℝ) (d₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hγ : 0 < γ) (k : ℕ) :
+    pmfMean (T k) (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - F k) i ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (d₀ - F 0) i ^ 2)
+        + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+            * pmfMean (T j) (fun s => pmfMean (κ j s) (fun a => ∑ i,
+                (gNew a - (1 - β) • gOld a + ((1 - β) • F j - F (j + 1))) i ^ 2)) := by
+  classical
+  have h := kernel_tower_bound_gen T κ (fun a _ _ => gNew a - (1 - β) • gOld a)
+    (fun j => (1 - β) • F j - F (j + 1)) β γ (d₀ - F 0) hT hγ k
+  have heq : (fun x => ∑ i, (errKv (fun a _ _ => gNew a - (1 - β) • gOld a)
+      (fun j => (1 - β) • F j - F (j + 1)) β (d₀ - F 0) k x) i ^ 2)
+      = (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - F k) i ^ 2) := by
+    funext x
+    rw [stormHist_eq_errKv gNew gOld F β d₀ k x]
+  rw [heq] at h
+  simpa only [Pi.add_apply] using h
+
 end Hagi.Probability
