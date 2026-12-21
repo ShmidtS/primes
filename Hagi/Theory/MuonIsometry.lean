@@ -252,4 +252,29 @@ theorem nuclear_pullback_pos (G m O : Matrix n n ℝ) (hO : Isometry O)
   have h := nuclear_pullback_lower G m O hO hm
   linarith
 
+/-- Неравенство треугольника для ядерной нормы `‖G‖_* ≤ ‖G − m‖_* + ‖m‖_*`
+(через оптимальную изометрию `uvᵀ(G)` и `isometry_inner_le_ssum`). -/
+theorem ssum_triangle (G m : Matrix n n ℝ) : ssum G ≤ ssum (G - m) + ssum m := by
+  classical
+  obtain ⟨Δ, hΔ, hG⟩ := uv_transpose_attains_ssum G
+  have h1 := isometry_inner_le_ssum (G - m) Δ hΔ
+  have h2 := isometry_inner_le_ssum m Δ hΔ
+  have hadd : Hagi.Theory.MuonSpectral.fdot (G - m) Δ + Hagi.Theory.MuonSpectral.fdot m Δ
+      = Hagi.Theory.MuonSpectral.fdot G Δ := by
+    unfold Hagi.Theory.MuonSpectral.fdot
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => by simp only [Matrix.sub_apply]; ring
+  rw [← hG, ← hadd]
+  linarith
+/-- Двойная граница спуска: `⟨G, O(m)⟩ ≥ ‖G‖_* − 2‖G − m‖_*` для любой изометрии `O`. -/
+theorem nuclear_pullback_lower_two (G m O : Matrix n n ℝ) (hO : Isometry O)
+    (hm : Hagi.Theory.MuonSpectral.fdot m O = ssum m) :
+    ssum G - 2 * ssum (G - m) ≤ Hagi.Theory.MuonSpectral.fdot G O := by
+  have h := nuclear_pullback_lower G m O hO hm
+  have htri := ssum_triangle G m
+  linarith
+
+
 end Hagi.Theory.MuonIsometry
