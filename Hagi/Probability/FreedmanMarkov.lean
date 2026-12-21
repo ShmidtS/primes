@@ -2621,4 +2621,83 @@ theorem storm_last_iterate {α : Type} [Fintype α] [DecidableEq α] [Nonempty �
     exact h
   refine le_trans hed (add_le_add le_rfl (Finset.sum_le_sum fun k _ => htw k))
 
+/-- **Сворачивание двойной суммы башни.** При `0 ≤ ρ < 1`, `c_j ≥ 0`, `c, E₀ ≥ 0`:
+`Σ_{k<K} [ρ^k E₀ + c·Σ_{j<k} ρ^(k−1−j) c_j] ≤ K·E₀ + c·(Σ_{j<K} c_j)/(1−ρ)`. -/
+theorem tower_sum_bound (ρ E₀ c : ℝ) (C : ℕ → ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1)
+    (hE₀ : 0 ≤ E₀) (hc : 0 ≤ c) (hC : ∀ j, 0 ≤ C j) (K : ℕ) :
+    ∑ k ∈ Finset.range K, (ρ ^ k * E₀ + c * ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j)
+      ≤ (K : ℝ) * E₀ + c * (∑ j ∈ Finset.range K, C j) / (1 - ρ) := by
+  classical
+  have hne : ρ ≠ 1 := ne_of_lt hρ1
+  -- геометрическая сумма
+  have hgeom : ∀ m : ℕ, (∑ i ∈ Finset.range m, ρ ^ i) ≤ 1 / (1 - ρ) := by
+    intro m
+    have heq : (∑ i ∈ Finset.range m, ρ ^ i) = (1 - ρ ^ m) / (1 - ρ) := by
+      rw [geom_sum_eq hne]
+      field_simp
+      ring
+    rw [heq]
+    exact div_le_div_of_nonneg_right (by have hp : 0 ≤ ρ ^ m := pow_nonneg hρ0 m; linarith) (by linarith)
+  -- вклад фиксированного j: c·Σ_{k ∈ Ico (j+1) K} ρ^(k−1−j)·C j ≤ c·(C j/(1−ρ))
+  have hin : ∀ j : ℕ, c * (∑ k ∈ Finset.Ico (j + 1) K, ρ ^ (k - 1 - j) * C j) ≤ c * (C j / (1 - ρ)) := by
+    intro j
+    by_cases hj : j < K
+    · rw [Finset.sum_Ico_eq_sum_range, Finset.mul_sum]
+      have hterm : ∀ i ∈ Finset.range (K - (j + 1)),
+          c * (ρ ^ (j + 1 + i - 1 - j) * C j) = c * (ρ ^ i * C j) := by
+        intro i hi
+        have := Finset.mem_range.mp hi
+        rw [show j + 1 + i - 1 - j = i from by omega]
+      rw [Finset.sum_congr rfl hterm]
+      calc (∑ i ∈ Finset.range (K - (j + 1)), c * (ρ ^ i * C j))
+          = c * (C j * (∑ i ∈ Finset.range (K - (j + 1)), ρ ^ i)) := by
+            rw [Finset.mul_sum, Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro i _
+            ring
+        _ ≤ c * (C j * (1 / (1 - ρ))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hgeom _) (hC j)) hc
+        _ = c * (C j / (1 - ρ)) := by rw [div_eq_mul_inv, div_eq_mul_inv]; ring
+    · have hle : K ≤ j + 1 := by
+        have := not_lt.mp hj
+        omega
+      have hempty : Finset.Ico (j + 1) K = ∅ := by rw [Finset.Ico_eq_empty_iff]; omega
+      rw [hempty, Finset.sum_empty, mul_zero]
+      exact mul_nonneg hc (div_nonneg (hC j) (by linarith))
+  -- обмен порядков
+  have hsplit : ∑ k ∈ Finset.range K, (ρ ^ k * E₀ + c * ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j)
+      ≤ (∑ k ∈ Finset.range K, ρ ^ k * E₀) + c * (∑ j ∈ Finset.range K, C j) / (1 - ρ) := by
+    rw [Finset.sum_add_distrib]
+    have hstep1 : (∑ k ∈ Finset.range K, c * ∑ j ∈ Finset.range k, ρ ^ (k - 1 - j) * C j)
+        = ∑ j ∈ Finset.range K, c * (∑ k ∈ Finset.Ico (j + 1) K, ρ ^ (k - 1 - j) * C j) := by
+      simp only [Finset.range_eq_Ico, Finset.mul_sum]
+      rw [← Finset.sum_Ico_Ico_comm' 0 K (fun j k => c * (ρ ^ (k - 1 - j) * C j))]
+    rw [hstep1]
+    conv_rhs => rw [Finset.mul_sum, Finset.sum_div]
+    apply add_le_add le_rfl
+    apply Finset.sum_le_sum
+    intro j _
+    convert hin j using 1
+    ring
+  -- степень затухает
+  have hpow : ∀ k ∈ Finset.range K, ρ ^ k * E₀ ≤ E₀ := by
+    intro k _
+    have hle : ∀ k, ρ ^ k ≤ 1 := by
+      intro k
+      induction k with
+      | zero => simp
+      | succ k ih =>
+          calc ρ ^ (k + 1) = ρ ^ k * ρ := pow_succ _ _
+            _ ≤ 1 * ρ := by have := mul_le_mul_of_nonneg_left ih hρ0; nlinarith [this]
+            _ ≤ 1 := by simp; linarith
+    have h := mul_le_mul_of_nonneg_right (hle k) hE₀
+    exact (mul_le_mul_of_nonneg_right (hle k) hE₀).trans_eq (one_mul _)
+  have h1 : (∑ k ∈ Finset.range K, ρ ^ k * E₀) ≤ (K : ℝ) * E₀ := by
+    have h := Finset.sum_le_sum (s := Finset.range K) (fun k hk => hpow k hk)
+    have hsumE : Finset.sum (Finset.range K) (fun _ => E₀) = (K : ℝ) * E₀ := by
+      simp [Finset.sum_const, nsmul_eq_mul]
+    rw [hsumE] at h
+    exact h
+  exact le_trans hsplit (add_le_add h1 le_rfl)
+
 end Hagi.Probability
