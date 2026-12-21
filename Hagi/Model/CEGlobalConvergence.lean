@@ -2194,6 +2194,36 @@ theorem ceReg_minibatch_unbiased {V : Type} [Fintype V] [Nonempty V] [DecidableE
   rw [show ∑ x : V, (1 / (Fintype.card V : ℝ)) • lam • θ = (1 / (Fintype.card V : ℝ)) • ∑ x : V, lam • θ from (Finset.smul_sum).symm, hreg, Finset.smul_sum]
 
 
+/-- Количественная оценка шума CE-строчного градиента: `‖g_v(θ)‖² ≤ ‖X_v‖²`
+(коэффициент `softmax_v − onehot_v` по модулю ≤ 1). -/
+theorem ce_row_grad_norm_sq_le {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (θ : EuclideanSpace ℝ (Fin d)) (v : V)
+    (R : ℝ) (hR : ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2) :
+    ‖(WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2 := by
+  classical
+  set c : ℝ := (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v - if v = t then 1 else 0) with hc
+  have hn : Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v ≥ 0 := Hagi.Prelude.softDef_nonneg _ v
+  have h1 : Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v ≤ 1 := Hagi.Model.GatedCEUniformCurvature.softDef_le_one _ v
+  have habs : |c| ≤ 1 := by
+    rw [hc]
+    split <;> rw [abs_le] <;> constructor <;> linarith
+  have hsmul : (WithLp.toLp 2 (fun j => c * X v j) : EuclideanSpace ℝ (Fin d))
+      = c • (WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d)) := by
+    ext j
+    simp
+  have heq : (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d))
+      = WithLp.toLp 2 (fun j => c * X v j) := rfl
+  rw [heq, hsmul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hx : 0 ≤ ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 := sq_nonneg _
+  have hc2 : c ^ 2 ≤ 1 := by
+    obtain ⟨h1, h2⟩ := abs_le.mp habs
+    nlinarith
+  have := mul_le_mul_of_nonneg_right hc2 hx
+  nlinarith [hR]
+
+
 end IdentReg
 
 end Hagi.Model.CEGlobalConvergence
