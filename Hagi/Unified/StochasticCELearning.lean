@@ -1017,6 +1017,43 @@ theorem ceReg_pair_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {
     (ceReg_row_estimate_unbiased X t lam g hg θ)
 
 
+open scoped InnerProductSpace Matrix in
+/-- Для РЕАЛЬНОГО CE-градиента: дисперсия среднего по минибатчу из `B` строк
+(с возвращением, `uniformOfFinset univ`) равна дисперсии одной строки, делённой на `B`. -/
+theorem ceReg_batch_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (θ : EuclideanSpace ℝ (Fin d)) (B : ℕ) (hB : 0 < B)
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ) :
+    Hagi.Probability.pmfMean (Hagi.Probability.piter
+        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+        (fun x => ‖(B : ℝ)⁻¹ • ∑ i, (g θ (x i)
+          - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ)‖ ^ 2)
+      = Hagi.Probability.pmfMean
+          (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+          (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B := by
+  classical
+  have hm : ∀ j : Fin d, Hagi.Probability.pmfMean
+      (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+      (fun v => (g θ v).ofLp j) = (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ).ofLp j := by
+    intro j
+    have h := ceReg_row_estimate_unbiased X t lam g hg θ
+      (WithLp.toLp 2 (fun k => if k = j then (1 : ℝ) else 0))
+    have hcoord : ∀ x : EuclideanSpace ℝ (Fin d),
+        ⟪(WithLp.toLp 2 (fun k => if k = j then (1 : ℝ) else 0)), x⟫_ℝ = x.ofLp j := by
+      intro x
+      rw [EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct]
+    unfold Hagi.Probability.pmfMean at h
+    simp only [] at h
+    rw [Finset.sum_congr rfl (fun v _ => by rw [hcoord (g θ v)]), hcoord] at h
+    unfold Hagi.Probability.pmfMean
+    exact h
+  exact Hagi.Probability.pmfMean_piter_avg_var_euclid _ B hB (g θ) _ hm
+
+
 end Hagi.Unified.StochasticCELearning
 
 
