@@ -700,6 +700,35 @@ theorem ce_shift_bounded {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z h : 
   rw [hz] at h
   exact h.trans (mul_le_mul_of_nonneg_left hnorm (by norm_num : (0:ℝ) ≤ 2))
 
+/-- CE инвариантна к общему сдвигу логитов. -/
+theorem ceOneHot_add_const {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z : κ → ℝ) (c : ℝ) :
+    Hagi.Core.ceOneHot t (fun a => z a + c) = Hagi.Core.ceOneHot t z := by
+  have hsum : ∑ b, Real.exp (z b + c) = Real.exp c * ∑ b, Real.exp (z b) := by
+    rw [Finset.sum_congr rfl (fun b _ => Real.exp_add (z b) c), Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ => mul_comm _ _
+  have hpos : 0 < ∑ b, Real.exp (z b) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hlse : Hagi.Core.lse (fun a => z a + c) = c + Hagi.Core.lse z := by
+    unfold Hagi.Core.lse
+    rw [hsum, Real.log_mul (Real.exp_pos _).ne' (ne_of_gt hpos), Real.log_exp]
+  unfold Hagi.Core.ceOneHot
+  rw [hlse]
+  ring
+/-- Сдвиг-инвариантная граница возмущения CE: остаток зависит только от разброса
+`h i − h t`, а не от общего уровня `h` (при общем сдвиге `c` даёт `0`, а не `2c`). -/
+theorem ce_shift_bounded_centered {κ : Type} [Fintype κ] [Nonempty κ] (t : κ) (z h : κ → ℝ)
+    (b : ℝ) (hb : ∀ i, |h i - h t| ≤ b) :
+    |Hagi.Core.ceOneHot t (z + h) - Hagi.Core.ceOneHot t z| ≤ 2 * b := by
+  have hc : (z + fun a => h a) = ((z + fun a => h a - h t) + fun _ => h t) := by
+    funext i
+    simp only [Pi.add_apply, Pi.sub_apply]
+    ring
+  rw [hc, show ((z + fun a => h a - h t) + fun _ => h t) =
+    (fun a => (z + fun a => h a - h t) a + h t) from rfl,
+    ceOneHot_add_const]
+  exact ce_shift_bounded t z (fun a => h a - h t) b hb
+
+
 /-- **Бюджет якоря:** цепочка блоков — каждый добавляет к логитам `h` с sup-нормой ≤ `c` —
 сдвигает CE любого окна не более чем на `2·Σ c`. Вето роста по старым доменам
 (`post − pre > tol`) невозможно, пока `2·Σ c ≤ tol`, при любом числе блоков. -/
