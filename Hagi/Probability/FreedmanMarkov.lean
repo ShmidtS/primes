@@ -1296,4 +1296,122 @@ theorem pmfMean_sq_expand_drift {α : Type} [Fintype α] {k n : ℕ} (p : PMF (F
         ← pmfMean_const_mul]
   rw [hsplit, hid, hinner]
 
+/-- Шаг с дрейфом — усреднение по атому: центрирование по `q` убивает оба
+перекрёстных члена с шумом, остаётся `2(1−β)·Σ_i d_i·E[e_k i]`. -/
+theorem errD_step_avg {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    (p : PMF (Fin k → α))
+    (E : (Fin k → α) → Fin n → ℝ) (z : α → Fin n → ℝ) (d : Fin n → ℝ) (β : ℝ)
+    (hz : ∀ i, pmfMean q (fun a => z a i) = 0) :
+    pmfMean q (fun a => pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2)) =
+      (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) + pmfMean q (fun a => ∑ i, (z a i) ^ 2)
+        + ∑ i, (d i) ^ 2
+        + 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+  classical
+  -- five summands as named functions of a
+  set U : α → ℝ := fun a => (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) with hU
+  set V : α → ℝ := fun a => ∑ i, (z a i) ^ 2 with hV
+  set W : α → ℝ := fun a => 2 * (1 - β) * ∑ i, z a i * pmfMean p (fun s => E s i) with hW
+  set Dd : α → ℝ := fun _ => ∑ i, (d i) ^ 2 with hD
+  set X : α → ℝ := fun a => 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i) + z a i) with hX
+  have hex : ∀ a : α, pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2)
+      = ((U a + V a) + W a) + Dd a + X a := fun a => pmfMean_sq_expand_drift p E z a d β
+  -- linearity, one explicit step at a time
+  have hlin1 : pmfMean q (fun a => ((U a + V a) + W a) + Dd a + X a)
+      = pmfMean q (fun a => (U a + V a) + W a + Dd a) + pmfMean q X :=
+    pmfMean_add q (fun a => (U a + V a) + W a + Dd a) X
+  have hlin2 : pmfMean q (fun a => (U a + V a) + W a + Dd a)
+      = pmfMean q (fun a => (U a + V a) + W a) + pmfMean q Dd :=
+    pmfMean_add q (fun a => (U a + V a) + W a) Dd
+  have hlin3 : pmfMean q (fun a => (U a + V a) + W a)
+      = pmfMean q (fun a => U a + V a) + pmfMean q W :=
+    pmfMean_add q (fun a => U a + V a) W
+  have hlin4 : pmfMean q (fun a => U a + V a) = pmfMean q U + pmfMean q V :=
+    pmfMean_add q U V
+  rw [show (fun a => pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2))
+      = (fun a => ((U a + V a) + W a) + Dd a + X a) from funext hex]
+  rw [hlin1, hlin2, hlin3, hlin4]
+  have hU' : pmfMean q U = (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) := pmfMean_const _ _
+  have hD' : pmfMean q Dd = ∑ i, (d i) ^ 2 := pmfMean_const _ _
+  have hW' : pmfMean q W = 0 := by
+    have hw : pmfMean q (fun a => ∑ i, (2 * (1 - β) * pmfMean p (fun s => E s i)) * z a i) = 0 := by
+      rw [pmfMean_weighted_sum]
+      simp only [hz, mul_zero, Finset.sum_const_zero]
+    have heq : W = (fun a => ∑ i, (2 * (1 - β) * pmfMean p (fun s => E s i)) * z a i) := by
+      funext a
+      show 2 * (1 - β) * ∑ i, z a i * pmfMean p (fun s => E s i) = _
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [heq]
+    exact hw
+  have hX' : pmfMean q X = 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+    have hsplit : X = (fun a => 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+        + 2 * ∑ i, d i * z a i) := by
+      funext a
+      symm
+      simp only [Finset.mul_sum, ← Finset.sum_add_distrib, hX]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [hsplit, pmfMean_add q _ _, pmfMean_const_mul q (2 * (1 - β)) _, pmfMean_const]
+    have hcross : pmfMean q (fun a => 2 * ∑ i, d i * z a i) = 0 := by
+      have hw : pmfMean q (fun a => ∑ i, (2 * d i) * z a i) = 0 := by
+        rw [pmfMean_weighted_sum]
+        simp only [hz, mul_zero, Finset.sum_const_zero]
+      have heq : (fun a => 2 * ∑ i, d i * z a i) = (fun a => ∑ i, (2 * d i) * z a i) := by
+        funext a
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ => by ring
+      rw [heq]
+      exact hw
+    rw [hcross, add_zero]
+  rw [hU', hD', hW', hX']
+  ring
+
+/-- Шаг с дрейфом (неравенство Юнга с параметром `γ > 0`):
+`E‖e_{k+1}‖² ≤ (1+γ)(1−β)²·E‖e_k‖² + E‖z‖² + (1+1/γ)‖d‖²` (при `0 ≤ β ≤ 1`). -/
+theorem errD_step_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    (p : PMF (Fin k → α))
+    (E : (Fin k → α) → Fin n → ℝ) (z : α → Fin n → ℝ) (d : Fin n → ℝ) (β γ : ℝ)
+    (hz : ∀ i, pmfMean q (fun a => z a i) = 0) (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) :
+    pmfMean q (fun a => pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2)) ≤
+      (1 + γ) * (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)
+        + pmfMean q (fun a => ∑ i, (z a i) ^ 2) + (1 + 1 / γ) * ∑ i, (d i) ^ 2 := by
+  classical
+  have hJ : ∑ i, (pmfMean p (fun s => E s i)) ^ 2 ≤ pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hw := pmfMean_weighted_sum p (fun _ : Fin n => (1 : ℝ)) (fun s i => (E s i) ^ 2)
+    simp only [one_mul] at hw
+    have hle : (∑ i, (pmfMean p (fun s => E s i)) ^ 2)
+        ≤ ∑ i, pmfMean p (fun s => (E s i) ^ 2) := Finset.sum_le_sum fun i _ => pmfMean_sq_le _ _
+    rw [← hw] at hle
+    exact hle
+  have hJ' : ∑ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+      ≤ (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) := by
+    have hscale : ∀ i, ((1 - β) * pmfMean p (fun s => E s i)) ^ 2
+        = (1 - β) ^ 2 * (pmfMean p (fun s => E s i)) ^ 2 := fun i => by ring
+    simp only [hscale]
+    rw [← Finset.mul_sum]
+    exact mul_le_mul_of_nonneg_left hJ (sq_nonneg (1 - β))
+  have hyj := young_jensen_coord (fun i => (1 - β) * pmfMean p (fun s => E s i)) d
+    ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) γ 0 hJ' hγ (by norm_num) (by norm_num)
+  have hyj' : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+      ≤ γ * ((1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)) + (∑ i, (d i) ^ 2) / γ := by
+    have heq : 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i)
+        = 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i)) := by
+      rw [Finset.mul_sum, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [heq]
+    convert hyj using 1 <;> ring
+  rw [errD_step_avg q p E z d β hz]
+  set M : ℝ := pmfMean p (fun s => ∑ i, (E s i) ^ 2) with hM
+  set Ez : ℝ := pmfMean q (fun a => ∑ i, (z a i) ^ 2) with hEz
+  set D : ℝ := ∑ i, (d i) ^ 2 with hD
+  set T : ℝ := 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) with hT
+  have hM0 : 0 ≤ M := pmfMean_nonneg p (fun s _ => Finset.sum_nonneg fun i _ => sq_nonneg _)
+  have hD0 : 0 ≤ D := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hγ0 : 0 ≤ γ := hγ.le
+  have h1 : γ * ((1 - β) ^ 2 * M) = γ * (1 - β) ^ 2 * M := by ring
+  have h2 : (1 + γ) * (1 - β) ^ 2 * M = (1 - β) ^ 2 * M + γ * (1 - β) ^ 2 * M := by ring
+  have h3 : (1 + 1 / γ) * D = D + D / γ := by ring
+  rw [h1] at hyj'
+  rw [h2, h3]
+  linarith [hyj']
+
 end Hagi.Probability
