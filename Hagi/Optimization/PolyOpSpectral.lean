@@ -248,4 +248,46 @@ theorem rayleigh_le_rowsum {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n 
       _ = r * ∑ i, x i ^ 2 := mul_comm _ _
   rw [hx]
   exact hle1.trans (hle2.trans (hsplit.trans_le hfin))
+/-- Гершгорин-ограждение полярной итерации: если `s² ≥ max_i Σ_j |(OᵀO)_ij|`,
+то `O/s` — сжатие в евклидовой норме (`Σ ((O/s)·x)_i² ≤ Σ x_i²` для всех `x`);
+спектр гарантированно в области сходимости `3×PE3 + k×NS5`. -/
+theorem polar_gershgorin_safe {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (O : Matrix m n ℝ) (s : ℝ) (hs0 : 0 < s)
+    (hs : ∀ i, ∑ j, |(Oᵀ * O) i j| ≤ s ^ 2) (x : n → ℝ) :
+    ∑ i, (((s : ℝ)⁻¹ • O) *ᵥ x) i ^ 2 ≤ ∑ i, x i ^ 2 := by
+  classical
+  have key : ∀ v : n → ℝ, ∑ i, (O *ᵥ v) i ^ 2 = v ⬝ᵥ ((Oᵀ * O) *ᵥ v) := by
+    intro v
+    have h0 : ∑ i, (O *ᵥ v) i ^ 2 = (O *ᵥ v) ⬝ᵥ (O *ᵥ v) := by simp [sq, dotProduct]
+    have h1 : v ⬝ᵥ (Oᵀ *ᵥ (O *ᵥ v)) = (v ᵥ* Oᵀ) ⬝ᵥ (O *ᵥ v) :=
+      Matrix.dotProduct_mulVec v Oᵀ (O *ᵥ v)
+    rw [Matrix.vecMul_transpose] at h1
+    rw [h0, ← h1, ← Matrix.mulVec_mulVec]
+  have hsq : ∑ i, (((s : ℝ)⁻¹ • O) *ᵥ x) i ^ 2 = ((s ^ 2)⁻¹) * ∑ i, (O *ᵥ x) i ^ 2 := by
+    have hmul : ∀ i, (((s : ℝ)⁻¹ • O) *ᵥ x) i = (s : ℝ)⁻¹ * (O *ᵥ x) i := by
+      intro i
+      simp only [Matrix.mulVec, Matrix.smul_apply, smul_eq_mul, dotProduct]
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    have e : ((s : ℝ)⁻¹ * (s : ℝ)⁻¹) = (s ^ 2)⁻¹ := by rw [← sq, inv_pow]
+    calc (∑ i, (((s : ℝ)⁻¹ • O) *ᵥ x) i ^ 2)
+        = ∑ i, ((s : ℝ)⁻¹ * (O *ᵥ x) i) ^ 2 := by
+            congr 1
+            ext i
+            simp only [Matrix.mulVec, Matrix.smul_apply, smul_eq_mul, dotProduct, sq,
+              Finset.mul_sum, ← Finset.sum_mul]
+            exact Finset.sum_congr rfl fun j _ => by ring
+      _ = ((s : ℝ)⁻¹ * (s : ℝ)⁻¹) * ∑ i, (O *ᵥ x) i ^ 2 := by
+            rw [Finset.mul_sum]
+            exact Finset.sum_congr rfl fun i _ => by rw [sq, sq]; ring
+      _ = (s ^ 2)⁻¹ * ∑ i, (O *ᵥ x) i ^ 2 := by rw [e]
+  have hsymm : (Oᵀ * O)ᵀ = Oᵀ * O := by
+    rw [Matrix.transpose_mul]
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.transpose_apply]
+  have hle : x ⬝ᵥ ((Oᵀ * O) *ᵥ x) ≤ s ^ 2 * ∑ i, x i ^ 2 := rayleigh_le_rowsum _ hsymm _ hs x
+  have hpos : 0 < s ^ 2 := sq_pos_of_pos hs0
+  rw [hsq, key x, inv_mul_eq_div, div_le_iff₀ hpos, mul_comm]
+  exact hle
+
 end Hagi.Optimization.GershgorinRayleigh
