@@ -1464,4 +1464,83 @@ theorem pmfMean_errD_sq_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ
       rw [hsplit, hpow] at hmono
       linarith [hmono]
 
+/-- **Условный дрейф (шум зависит от истории).** Шум `z a s` на шаге зависит от
+истории `s`; центрирование условное: `E_a[z a s i] = 0` для каждой истории `s`.
+Тогда усреднение по атому даёт то же разложение, что и в iid-случае:
+`E_s‖e_{k+1}‖² = (1−β)²E_s‖E‖² + E_s‖z‖² + ‖d‖² + 2(1−β)Σ d_i E_s[E i]`,
+где средняя мощность шума берётся по `s`. -/
+theorem errD_step_avg_cond {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    {S : Type} [Fintype S] (p : PMF S)
+    (E : S → Fin n → ℝ) (z : α → S → Fin n → ℝ) (d : Fin n → ℝ) (β : ℝ)
+    (hz : ∀ (s : S) (i : Fin n), pmfMean q (fun a => z a s i) = 0) :
+    pmfMean p (fun s => pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)) =
+      (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2)
+        + pmfMean p (fun s => pmfMean q (fun a => ∑ i, (z a s i) ^ 2))
+        + ∑ i, (d i) ^ 2
+        + 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+  classical
+  -- pointwise in s
+  have hex : ∀ (s : S), pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)
+      = ((1 - β) ^ 2 * (∑ i, (E s i) ^ 2) + pmfMean q (fun a => ∑ i, (z a s i) ^ 2))
+        + ∑ i, (d i) ^ 2 + 2 * (1 - β) * ∑ i, d i * (E s i) := by
+    intro s
+    have h1 : pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2)
+        = pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s) i) ^ 2) + ∑ i, (d i) ^ 2
+          + 2 * pmfMean q (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i) := by
+      simpa only [one_pow, one_mul, one_smul, mul_one, pmfMean_const] using
+        pmfMean_sq_split q 1 (fun a => (1 - β) • E s + z a s) (fun _ => d)
+    have h2 : pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s) i) ^ 2)
+        = (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) + pmfMean q (fun a => ∑ i, (z a s i) ^ 2)
+          + 2 * (1 - β) * pmfMean q (fun a => ∑ i, (E s i) * z a s i) := by
+      have h := pmfMean_sq_split q (1 - β) (fun _ => E s) (fun a => z a s)
+      simp only [pmfMean_const] at h
+      exact h
+    have hz1 : pmfMean q (fun a => ∑ i, (E s i) * z a s i) = 0 := by
+      rw [pmfMean_weighted_sum]
+      simp only [hz s, mul_zero, Finset.sum_const_zero]
+    have hz2 : pmfMean q (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i)
+        = 2 * 0 + ∑ i, (1 - β) * (E s i) * d i := by
+      have hw := pmfMean_weighted_sum q (fun i => d i) (fun a i => ((1 - β) • E s + z a s) i)
+      have hzswap : (fun a : α => ∑ i, d i * ((1 - β) • E s + z a s) i)
+          = (fun a => ∑ i, ((1 - β) • E s + z a s) i * d i) :=
+        funext fun a => Finset.sum_congr rfl fun i _ => mul_comm _ _
+      rw [hzswap] at hw
+      have hlin : ∀ i, pmfMean q (fun a => ((1 - β) • E s + z a s) i)
+          = (1 - β) * E s i := by
+        intro i
+        have hz' : pmfMean q (fun a => z a s i) = 0 := hz s i
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, pmfMean_add, hz', add_zero]
+        rw [show (fun a : α => (1 - β) * E s i) = (fun _ => (1 - β) * E s i) from rfl, pmfMean_const]
+      rw [hw]
+      simp only [hlin]
+      simp only [two_mul, zero_add]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [h1, h2, hz1, mul_zero, add_zero, hz2]
+    have hT : (∑ i, (1 - β) * E s i * d i) = (1 - β) * ∑ i, d i * E s i := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [two_mul, zero_add, hT]
+    ring
+  -- assemble over s with named summands
+  set U : S → ℝ := fun s => (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) with hU
+  set V : S → ℝ := fun s => pmfMean q (fun a => ∑ i, (z a s i) ^ 2) with hV
+  set W : S → ℝ := fun _ => ∑ i, (d i) ^ 2 with hW
+  set X : S → ℝ := fun s => 2 * (1 - β) * ∑ i, d i * (E s i) with hX
+  have he : (fun s => pmfMean q (fun a => ∑ i, (((1 - β) • E s + z a s + d) i) ^ 2))
+      = (fun s => ((U s + V s) + W s) + X s) := funext hex
+  rw [he, pmfMean_add p (fun s => (U s + V s) + W s) X,
+    pmfMean_add p (fun s => U s + V s) W, pmfMean_add p U V]
+  have hU' : pmfMean p U = (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) :=
+    pmfMean_const_mul p ((1 - β) ^ 2) (fun s => ∑ i, (E s i) ^ 2)
+  have hW' : pmfMean p W = ∑ i, (d i) ^ 2 := pmfMean_const p (∑ i, (d i) ^ 2)
+  have hX' : pmfMean p X = 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
+    have hx : X = (fun s => ∑ i, (2 * (1 - β) * d i) * (E s i)) := by
+      funext s
+      show 2 * (1 - β) * ∑ i, d i * (E s i) = _
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    rw [hx, pmfMean_weighted_sum, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  rw [hU', hW', hX']
+
 end Hagi.Probability
