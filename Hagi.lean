@@ -425,6 +425,7 @@ import Hagi.Data.AnfTransform
 import Hagi.Data.NandComplete
 import Hagi.Model.GDNBridge
 import Hagi.Model.ForgetOperator
+import Hagi.Model.FactorizedDict
 import Hagi.Model.HouseholderReflection
 import Hagi.Model.SpinorAntipodeReadout
 import Hagi.Model.GDNContraction
