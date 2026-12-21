@@ -2395,4 +2395,29 @@ theorem momentum_descent_step (f : (Fin n → ℝ) → ℝ) (g : (Fin n → ℝ)
   have hnn : 0 ≤ L * η ^ 2 := mul_nonneg hL (sq_nonneg _)
   nlinarith [hs, hmul1, hmul2]
 
+/-- **Телескоп спуска.** Если `V (k+1) + c·G k ≤ V k + c·E k`, `V K ≥ 0`, `c > 0`, то
+`Σ_{k<K} G k ≤ V 0 / c + Σ_{k<K} E k`. -/
+theorem descent_telescope (V G E : ℕ → ℝ) (c : ℝ) (hc : 0 < c)
+    (hstep : ∀ k, V (k + 1) + c * G k ≤ V k + c * E k) (hV : ∀ k, 0 ≤ V k) (K : ℕ) :
+    ∑ k ∈ Finset.range K, G k ≤ V 0 / c + ∑ k ∈ Finset.range K, E k := by
+  have key : ∀ K, c * (∑ k ∈ Finset.range K, G k) + V K ≤ V 0 + c * (∑ k ∈ Finset.range K, E k) := by
+    intro K
+    induction K with
+    | zero => simp
+    | succ K ih =>
+        have hs := hstep K
+        simp only [Finset.sum_range_succ] at ⊢ ih
+        have := hstep K
+        nlinarith [this]
+  have hk := key K
+  have hV0 := hV K
+  rw [← sub_le_iff_le_add]
+  have h1 : c * ((∑ k ∈ Finset.range K, G k) - (∑ k ∈ Finset.range K, E k)) ≤ V 0 := by
+    have : c * ((∑ k ∈ Finset.range K, G k) - (∑ k ∈ Finset.range K, E k))
+        = c * (∑ k ∈ Finset.range K, G k) - c * (∑ k ∈ Finset.range K, E k) := by ring
+    rw [this]
+    nlinarith
+  have hdiv : V 0 / c * c = V 0 := by field_simp
+  nlinarith
+
 end Hagi.Probability
