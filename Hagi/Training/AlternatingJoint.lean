@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
+import Hagi.Model.CEJacobianMajorizer
 import Hagi.Training.CRMSM
 import Hagi.Theory.MasterTheorem
 import Hagi.State.TrainTrajectory
@@ -937,5 +938,128 @@ theorem mask_cost_stationary_requires (c a k : ℝ) (hc : 0 < c) (ha : 0 < a)
   have hnonneg : 0 ≤ a ^ 2 - 3 * a * c ^ 2 := by linarith [sq_nonneg (c * k - a)]
   have : 3 * a * c ^ 2 ≤ a * a := by nlinarith
   exact le_of_mul_le_mul_left (by nlinarith [this]) ha
+
+/-- Сдвиг-инвариантная версия: достаточно односторонней центрированной ошибки
+`e v − e y ≤ ρ·(η‖d‖)²` (где `e = f(θ+ηd) − fθ − ηJd`), и в границе стоит `ρ` вместо
+`2ρ` (общий дрейф логитов `c` даёт `0`, а не `2c`). -/
+theorem ceOneHot_line_majorize_of_remainder_at_endpoint_centered
+    {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Fintype V] [Nonempty V]
+    (f : E → V → ℝ) (J : E →L[ℝ] (V → ℝ)) (θ d : E) (y : V)
+    (R ρ A η : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(fderiv ℝ (fun w => Hagi.ceOneHot y (f w)) θ d))
+    (hR : ∀ u v, (J d) u - (J d) v ≤ R)
+    (hremc : ∀ v, (f (θ + η • d) v - f θ v - η * J d v)
+        - (f (θ + η • d) y - f θ y - η * J d y) ≤ ρ * (η * ‖d‖) ^ 2)
+    (hη : 0 ≤ η) :
+    Hagi.ceOneHot y (f (θ + η • d)) ≤
+      Hagi.ceOneHot y (f θ) - η * A +
+        η ^ 2 * (R ^ 2 / 8 + ρ * ‖d‖ ^ 2) := by
+  classical
+  let q : V → ℝ := η • J d
+  let ey : ℝ := f (θ + η • d) y - f θ y - q y
+  let ρ' : ℝ := ρ * (η * ‖d‖) ^ 2
+  have hgy : (f (θ + η • d) y - ey) = f θ y + q y := by simp only [ey]; ring
+  have hsup : ∀ v : V, ((f (θ + η • d) v - ey) - (f θ v + q v)) ≤ ρ' := by
+    intro v
+    have h1 : (f (θ + η • d) v - ey) - (f θ v + q v)
+        = (f (θ + η • d) v - f θ v - η * J d v)
+          - (f (θ + η • d) y - f θ y - η * J d y) := by
+      simp only [q, Pi.smul_apply, smul_eq_mul, ey]
+      ring
+    rw [h1]
+    exact hremc v
+  have hE : 0 < ∑ v, Real.exp (f θ v + q v) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hX : 0 < ∑ v, Real.exp (f (θ + η • d) v - ey) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hterm : ∀ v : V, Real.exp (f (θ + η • d) v - ey)
+      ≤ Real.exp ρ' * Real.exp (f θ v + q v) := by
+    intro v
+    have h1 : f (θ + η • d) v - ey ≤ f θ v + q v + ρ' := by have := hsup v; linarith
+    have h2 : Real.exp (f (θ + η • d) v - ey) ≤ Real.exp (f θ v + q v + ρ') := by
+      apply Real.exp_le_exp.mpr h1
+    calc Real.exp (f (θ + η • d) v - ey)
+        ≤ Real.exp (f θ v + q v + ρ') := h2
+      _ = Real.exp ρ' * Real.exp (f θ v + q v) := by rw [Real.exp_add]; ring
+  have hsum : (∑ v, Real.exp (f (θ + η • d) v - ey))
+      ≤ Real.exp ρ' * ∑ v, Real.exp (f θ v + q v) := by
+    calc (∑ v, Real.exp (f (θ + η • d) v - ey))
+        ≤ ∑ v, Real.exp ρ' * Real.exp (f θ v + q v) := Finset.sum_le_sum (fun v _ => hterm v)
+      _ = Real.exp ρ' * ∑ v, Real.exp (f θ v + q v) := by rw [Finset.mul_sum]
+  have hlse_le : Real.log (∑ v, Real.exp (f (θ + η • d) v - ey))
+      ≤ Real.log (∑ v, Real.exp (f θ v + q v)) + ρ' := by
+    have hratio : 0 < (∑ v, Real.exp (f (θ + η • d) v - ey))
+        / (Real.exp ρ' * ∑ v, Real.exp (f θ v + q v)) := by positivity
+    have h1 := Real.log_le_sub_one_of_pos hratio
+    rw [Real.log_div (ne_of_gt hX) (by positivity : (Real.exp ρ' * ∑ v, Real.exp (f θ v + q v)) ≠ 0),
+      Real.log_mul (Real.exp_pos ρ').ne' (ne_of_gt hE), Real.log_exp] at h1
+    have h2 : (∑ v, Real.exp (f (θ + η • d) v - ey))
+        / (Real.exp ρ' * ∑ v, Real.exp (f θ v + q v)) ≤ 1 :=
+      (div_le_one (by positivity)).mpr hsum
+    linarith
+  -- сдвиг: CE(f(θ+ηd)) = CE(f(θ+ηd) − ey)
+  have hshift : Hagi.ceOneHot y (f (θ + η • d))
+      = Hagi.ceOneHot y (fun v => f (θ + η • d) v - ey) := by
+    have h := (Hagi.Training.AlternatingJoint.ceOneHot_add_const y (f (θ + η • d)) (-ey)).symm
+    rw [show (fun a => f (θ + η • d) a + -ey) = (fun (v : V) => f (θ + η • d) v - ey) from rfl] at h
+    exact h
+  have hperturb :
+      Hagi.ceOneHot y (f (θ + η • d)) ≤
+        Hagi.ceOneHot y (fun v => f θ v + q v) + ρ' := by
+    have h' := hshift
+    simp only [Hagi.ceOneHot, Hagi.Core.ceOneHot] at h'
+    rw [hgy] at h'
+    simp only [Hagi.ceOneHot, Hagi.Core.ceOneHot]
+    show Hagi.Core.lse (f (θ + η • d)) - f (θ + η • d) y
+        ≤ Hagi.Core.lse (fun v => f θ v + q v) - (f θ y + q y) + ρ'
+    unfold Hagi.Core.lse at h' hlse_le ⊢
+    simp only [] at h' ⊢
+    linarith
+  have hrange : ∀ u v,
+      ((f θ u + q u) - f θ u) - ((f θ v + q v) - f θ v) ≤ η * R := by
+    intro u v
+    calc
+      ((f θ u + q u) - f θ u) - ((f θ v + q v) - f θ v) =
+          η * ((J d) u - (J d) v) := by
+        simp only [q, Pi.smul_apply, smul_eq_mul]
+        ring
+      _ ≤ η * R := mul_le_mul_of_nonneg_left (hR u v) hη
+  have hlse := Hagi.Energy.lse_shift_upper (f θ)
+    (fun v => f θ v + q v) (η * R) hrange
+  have hmid :
+      Hagi.ceOneHot y (fun v => f θ v + q v) ≤
+        Hagi.ceOneHot y (f θ) +
+          (∑ v, (Hagi.Prelude.softDef (f θ) v -
+            if v = y then 1 else 0) * q v) + (η * R) ^ 2 / 8 := by
+    have hone : (∑ v, (if v = y then (1 : ℝ) else 0) * q v) = q y := by
+      simp
+    simp only [Hagi.ceOneHot, Hagi.Core.ceOneHot, Hagi.Core.lse,
+      sub_mul, Finset.sum_sub_distrib, hone]
+    change Real.log (∑ v, Real.exp (f θ v + q v)) ≤ _ at hlse
+    rw [Hagi.Energy.smax_eq_softDef (f θ)] at hlse
+    simp only [add_sub_cancel_left] at hlse
+    linarith
+  have hlinear :
+      (∑ v, (Hagi.Prelude.softDef (f θ) v -
+        if v = y then 1 else 0) * q v) = -η * A := by
+    calc
+      (∑ v, (Hagi.Prelude.softDef (f θ) v -
+          if v = y then 1 else 0) * q v) =
+          η * ∑ v, (Hagi.Prelude.softDef (f θ) v -
+            if v = y then 1 else 0) * (J d) v := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro v _hv
+        simp only [q, Pi.smul_apply, smul_eq_mul]
+        ring
+      _ = η * fderiv ℝ (fun w => Hagi.ceOneHot y (f w)) θ d := by
+        rw [Hagi.Model.CEGradient.fderiv_ceOneHot_comp_apply f J θ d y hf]
+      _ = -η * A := by rw [hA]; ring
+  have hp' := hperturb
+  simp only [ρ', mul_pow] at hp'
+  linarith [hp', hmid, hlinear]
+
 
 end Hagi.Training.AlternatingJoint
