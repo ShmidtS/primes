@@ -1414,4 +1414,54 @@ theorem errD_step_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q :
   rw [h2, h3]
   linarith [hyj']
 
+/-- Квадратичная скорость с дрейфом: при центрированном iid-шуме и постоянном сдвиге `d`
+`E‖e_k‖² ≤ ρ^k·‖e₀‖² + C·Σ_{j<k} ρ^j`, где `ρ = (1+γ)(1−β)²`, `C = E‖z‖² + (1+1/γ)‖d‖²`. -/
+theorem pmfMean_errD_sq_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    (z : α → Fin n → ℝ) (d : Fin n → ℝ) (β γ : ℝ) (e₀ : Fin n → ℝ)
+    (hz : ∀ i, pmfMean q (fun a => z a i) = 0) (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1)
+    (k : ℕ) :
+    pmfMean (piter q k) (fun x => ∑ i, errD z d β e₀ k x i ^ 2) ≤
+      ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (e₀ i) ^ 2)
+        + (pmfMean q (fun a => ∑ i, z a i ^ 2) + (1 + 1 / γ) * ∑ i, (d i) ^ 2)
+          * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ j := by
+  classical
+  set ρ : ℝ := (1 + γ) * (1 - β) ^ 2 with hρ
+  set C : ℝ := pmfMean q (fun a => ∑ i, z a i ^ 2) + (1 + 1 / γ) * ∑ i, (d i) ^ 2 with hC
+  have hρ0 : 0 ≤ ρ := mul_nonneg (by linarith) (sq_nonneg _)
+  induction k with
+  | zero =>
+      unfold pmfMean
+      simp only [piter, PMF.pure_apply, errD]
+      have hsub : ∀ a : Fin 0 → α, a = Fin.elim0 := fun a => Subsingleton.elim a _
+      simp [hsub]
+  | succ k ih =>
+      rw [pmfMean_piter_succ q k (fun x => ∑ i, errD z d β e₀ (k + 1) x i ^ 2)]
+      have hE : (fun a : α => pmfMean (piter q k)
+          (fun s => ∑ i, errD z d β e₀ (k + 1) (Fin.cons a s) i ^ 2))
+          = (fun a => pmfMean (piter q k)
+            (fun s => ∑ i, (((1 - β) • errD z d β e₀ k s + z a + d) i) ^ 2)) := by
+        funext a
+        exact congrArg _ (funext fun s => by rw [show errD z d β e₀ (k + 1) (Fin.cons a s)
+          = (1 - β) • errD z d β e₀ k s + z a + d from by simp [errD]])
+      rw [hE]
+      have hs := geom_one_shift ρ k
+      have hmono : ρ * pmfMean (piter q k) (fun s => ∑ i, errD z d β e₀ k s i ^ 2)
+          ≤ ρ * (ρ ^ k * (∑ i, (e₀ i) ^ 2) + C * ∑ j ∈ Finset.range k, ρ ^ j) :=
+        mul_le_mul_of_nonneg_left ih hρ0
+      apply le_trans (errD_step_bound q (piter q k) (errD z d β e₀ k) z d β γ hz hγ hβ0 hβ1)
+      have hR : (1 + γ) * (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, errD z d β e₀ k s i ^ 2)
+          + pmfMean q (fun a => ∑ i, z a i ^ 2) + (1 + 1 / γ) * ∑ i, (d i) ^ 2
+          = ρ * pmfMean (piter q k) (fun s => ∑ i, errD z d β e₀ k s i ^ 2) + C := by
+        rw [hρ, hC]; ring
+      rw [hR, ← hs]
+      have hpow : ρ * ρ ^ k * (∑ i, (e₀ i) ^ 2) = ρ ^ (k + 1) * (∑ i, (e₀ i) ^ 2) := by
+        rw [show ρ * ρ ^ k = ρ ^ k * ρ from mul_comm _ _, ← pow_succ]
+      have hd : C * (ρ * ∑ j ∈ Finset.range k, ρ ^ j + 1)
+          = ρ * (C * ∑ j ∈ Finset.range k, ρ ^ j) + C := by ring
+      rw [hd]
+      have hsplit : ρ * (ρ ^ k * (∑ i, (e₀ i) ^ 2) + C * ∑ j ∈ Finset.range k, ρ ^ j)
+          = ρ * ρ ^ k * (∑ i, (e₀ i) ^ 2) + ρ * (C * ∑ j ∈ Finset.range k, ρ ^ j) := by ring
+      rw [hsplit, hpow] at hmono
+      linarith [hmono]
+
 end Hagi.Probability
