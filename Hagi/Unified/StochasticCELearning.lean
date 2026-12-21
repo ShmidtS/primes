@@ -995,6 +995,28 @@ theorem ceReg_row_estimate_unbiased {V : Type} [Fintype V] [Nonempty V] [Decidab
   rw [key, ← Hagi.Model.CEGlobalConvergence.ceReg_minibatch_unbiased X t lam θ]
 
 
+open scoped InnerProductSpace Matrix in
+/-- Батч из двух строк вдвое уменьшает дисперсию для РЕАЛЬНОГО CE-градиента: при
+`v₁, v₂ ~ uniformOfFinset univ` (с возвращением) центрированная дисперсия среднего двух
+построчных оценок равна половине дисперсии одной. -/
+theorem ceReg_pair_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (θ : EuclideanSpace ℝ (Fin d))
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ) :
+    let p := Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty
+    let m := Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ
+    Hagi.Probability.pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
+        (fun x => ‖(1 / (2 : ℝ)) • ((g θ x.1 - m) + (g θ x.2 - m))‖ ^ 2)
+      = Hagi.Probability.pmfMean p (fun v => ‖g θ v - m‖ ^ 2) / 2 := by
+  intro p m
+  exact Hagi.Probability.pmfMean_pair_avg_var_vec p (g θ)
+    (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ)
+    (ceReg_row_estimate_unbiased X t lam g hg θ)
+
+
 end Hagi.Unified.StochasticCELearning
 
 
