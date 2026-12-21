@@ -477,6 +477,69 @@ theorem pmfMean_piter_avg_var_euclid {α : Type} [Fintype α] [DecidableEq α] {
       (fun j => ((g a).ofLp j - m.ofLp j) ^ 2) ((p a).toReal)), Finset.sum_comm]
   rw [hlin]
 
+open scoped ENNReal InnerProductSpace in
+/-- Второй момент среднего `n` iid-выборок: `E‖avg‖² = ‖m‖² + Var/n`
+(среднее `m` задано покоординатно). -/
+theorem pmfMean_piter_avg_sq_euclid {α : Type} [Fintype α] [DecidableEq α] {d : ℕ}
+    (p : PMF α) (n : ℕ) (hn : 0 < n) (g : α → EuclideanSpace ℝ (Fin d))
+    (m : EuclideanSpace ℝ (Fin d)) (hm : ∀ j, pmfMean p (fun a => (g a).ofLp j) = m.ofLp j) :
+    pmfMean (piter p n) (fun x => ‖(n : ℝ)⁻¹ • ∑ i, g (x i)‖ ^ 2)
+      = ‖m‖ ^ 2 + pmfMean p (fun a => ‖g a - m‖ ^ 2) / n := by
+  classical
+  have h0 : ∀ j : Fin d, pmfMean p (fun a => (g a).ofLp j - m.ofLp j) = 0 := by
+    intro j
+    have h := hm j
+    unfold pmfMean at h ⊢
+    simp only [mul_sub, Finset.sum_sub_distrib, h, ← Finset.sum_mul, pmf_weight_sum, one_mul,
+      sub_self]
+  have hE0 : ∀ j : Fin d, pmfMean (piter p n)
+      (fun x : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, (g (x i) - m)).ofLp j) = 0 := by
+    intro j
+    rw [show (fun x : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, (g (x i) - m)).ofLp j)
+        = (fun x : Fin n → α => (n : ℝ)⁻¹ * ∑ i, ((g (x i)).ofLp j - m.ofLp j)) from by
+      funext x; simp [PiLp.smul_apply, PiLp.sub_apply]]
+    rw [pmfMean_piter_smul, pmfMean_piter_sum]
+    rw [Finset.sum_congr rfl (fun i _ =>
+      pmfMean_piter_coord p n i (fun a => (g a).ofLp j - m.ofLp j))]
+    simp only [h0 j, Finset.sum_const_zero, mul_zero]
+  have hCross : pmfMean (piter p n) (fun x : Fin n → α => ⟪(n : ℝ)⁻¹ • ∑ i, (g (x i) - m), m⟫_ℝ)
+      = 0 := by
+    have hin : ∀ x : Fin n → α,
+        ⟪((n : ℝ)⁻¹ • ∑ i, (g (x i) - m) : EuclideanSpace ℝ (Fin d)), m⟫_ℝ
+          = ∑ j, ((n : ℝ)⁻¹ • ∑ i, (g (x i) - m)).ofLp j * m.ofLp j := by
+      intro x
+      rw [EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct, mul_comm]
+    rw [funext hin, pmfMean_piter_sum]
+    exact Finset.sum_eq_zero (fun j _ => by
+      rw [show (fun y : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, (g (y i) - m)).ofLp j * m.ofLp j)
+          = (fun y => m.ofLp j * ((n : ℝ)⁻¹ • ∑ i, (g (y i) - m)).ofLp j)
+          from funext fun y => mul_comm _ _]
+      rw [pmfMean_piter_smul p n
+        (fun z : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, (g (z i) - m)).ofLp j), hE0 j, mul_zero])
+  have hCross2 : pmfMean (piter p n)
+      (fun x : Fin n → α => 2 * ⟪(n : ℝ)⁻¹ • ∑ i, (g (x i) - m), m⟫_ℝ) = 0 := by
+    rw [pmfMean_piter_smul p n
+      (fun z : Fin n → α => ⟪(n : ℝ)⁻¹ • ∑ i, (g (z i) - m), m⟫_ℝ), hCross, mul_zero]
+  have hAc : ∀ x : Fin n → α, (n : ℝ)⁻¹ • ∑ i, g (x i)
+      = (n : ℝ)⁻¹ • ∑ i, (g (x i) - m) + m := by
+    intro x
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
+    ext j
+    simp only [PiLp.smul_apply, PiLp.sub_apply, PiLp.add_apply, smul_eq_mul,
+      WithLp.ofLp_sum, Finset.sum_apply, PiLp.sub_apply]
+    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+    field_simp
+    ring
+  have hnorm : ∀ x : Fin n → α, ‖(n : ℝ)⁻¹ • ∑ i, g (x i)‖ ^ 2
+      = ‖(n : ℝ)⁻¹ • ∑ i, (g (x i) - m)‖ ^ 2
+        + 2 * ⟪(n : ℝ)⁻¹ • ∑ i, (g (x i) - m), m⟫_ℝ + ‖m‖ ^ 2 := by
+    intro x
+    rw [hAc x, norm_add_sq_real]
+  rw [funext hnorm, pmfMean_piter_add, pmfMean_piter_add,
+    pmfMean_piter_avg_var_euclid p n hn g m hm, hCross2, pmfMean_piter_const, add_zero, add_comm]
+
+
 
 
 
