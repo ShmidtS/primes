@@ -300,6 +300,67 @@ theorem pmfMean_piter_add {α : Type} [Fintype α] [DecidableEq α] (p : PMF α)
   rw [pmfMean_piter, pmfMean_piter, pmfMean_piter, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun g _ => by ring)
 
+open scoped ENNReal in
+/-- Произведение с двумя неединичными множителями (`j` и `k`, `j ≠ k`) равно их произведению. -/
+theorem prod_two_ite {n : ℕ} {M : Type} [CommMonoid M] (j k : Fin n) (hjk : j ≠ k)
+    (A B : Fin n → M) :
+    (∏ i, (if j = i then A i else if k = i then B i else 1)) = A j * B k := by
+  classical
+  rw [(Finset.prod_erase_mul Finset.univ (fun i => if j = i then A i else if k = i then B i else 1)
+    (Finset.mem_univ j)).symm, if_pos rfl, mul_comm]
+  congr 1
+  have hmem : k ∈ Finset.univ.erase j := Finset.mem_erase.mpr ⟨fun e => hjk e.symm, Finset.mem_univ k⟩
+  rw [Finset.prod_eq_single_of_mem k hmem]
+  · rw [if_neg hjk, if_pos rfl]
+  · intro i hi hne
+    rw [if_neg (fun e => (Finset.mem_erase.mp hi).1 e.symm), if_neg (fun e => hne e.symm)]
+/-- Координаты `piter p n` независимы: матожидание произведения координатных функций
+равно произведению матожиданий. -/
+theorem pmfMean_piter_prod {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (f : Fin n → α → ℝ) :
+    pmfMean (piter p n) (fun g => ∏ i, f i (g i))
+      = ∏ i, pmfMean p (f i) := by
+  classical
+  rw [pmfMean_piter]
+  have hterm : ∀ g : Fin n → α, (∏ i, (p (g i)).toReal) * ∏ i, f i (g i)
+      = ∏ i, (p (g i)).toReal * f i (g i) := fun g => (Finset.prod_mul_distrib).symm
+  simp only [hterm]
+  rw [← Fintype.prod_sum (fun i (a : α) => (p a).toReal * f i a)]
+  unfold pmfMean
+  exact Finset.prod_congr rfl (fun i _ => Finset.sum_congr rfl (fun g _ => rfl))
+/-- Центрированная ковариация двух различных координат под `piter` равна нулю. -/
+theorem pmfMean_piter_pair_centered {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (h : α → ℝ) (m : ℝ) (hm : pmfMean p h = m) (j k : Fin n) (hjk : j ≠ k) :
+    pmfMean (piter p n) (fun g => (h (g j) - m) * (h (g k) - m)) = 0 := by
+  classical
+  let w : Fin n → α → ℝ := fun i a =>
+    (p a).toReal * (if j = i then h a - m else if k = i then h a - m else 1)
+  have hw : ∀ g : Fin n → α, ∏ i, w i (g i)
+      = (∏ i, (p (g i)).toReal) * ((h (g j) - m) * (h (g k) - m)) := by
+    intro g
+    have hterm : ∀ i, w i (g i)
+        = (p (g i)).toReal * (if j = i then h (g i) - m else if k = i then h (g i) - m else 1) :=
+      fun i => rfl
+    simp only [hterm]
+    rw [Finset.prod_mul_distrib, prod_two_ite j k hjk (fun i => h (g i) - m) (fun i => h (g i) - m)]
+  have hsum : (∑ g : Fin n → α, ∏ i, w i (g i)) = ∏ i, ∑ a, w i a :=
+    (Fintype.prod_sum (fun i (a : α) => w i a)).symm
+  have hj : (∑ a, w j a) = 0 := by
+    have hz : ∑ a, (p a).toReal * (h a - m) = 0 := by
+      have hs := pmf_weight_sum p
+      rw [← hm]
+      unfold pmfMean at *
+      rw [Finset.sum_congr rfl (fun a _ => mul_sub _ _ _), Finset.sum_sub_distrib,
+        ← Finset.sum_mul, hs, one_mul, sub_self]
+    have hterm : ∀ a, w j a = (p a).toReal * (h a - m) := by
+      intro a
+      simp only [w]
+      simp
+    rw [Finset.sum_congr rfl (fun a _ => hterm a), hz]
+  rw [pmfMean_piter, Finset.sum_congr rfl (fun g _ => (hw g).symm), hsum]
+  exact Finset.prod_eq_zero (i := j) (f := fun i => ∑ a, w i a) (Finset.mem_univ j) hj
+
+
 
 
 
