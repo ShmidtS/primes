@@ -65,4 +65,53 @@ theorem erank_ge_kappa_one (hm : 0 < m) (hmi : ∀ i, m ≤ s i) (hMi : ∀ i, s
   field_simp
   ring
 
+/-- `log x − log y ≤ (x − y)/y` при `0 < x`, `0 < y`. -/
+theorem log_sub_log_le (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
+    Real.log x - Real.log y ≤ (x - y) / y := by
+  calc Real.log x - Real.log y = Real.log (x / y) := by rw [Real.log_div (ne_of_gt hx) (ne_of_gt hy)]
+    _ ≤ x / y - 1 := Real.log_le_sub_one_of_pos (div_pos hx hy)
+    _ = (x - y) / y := by field_simp
+/-- Одномерная ККТ-лемма CM-SADL: `f(s) = c·s − λ·log(s + ε)` на `s ≥ 0` (`c, λ, ε > 0`)
+минимизируется в `s* = max(0, λ/c − ε)` (нулевой порог: при `λ ≤ cε` оптимум на границе). -/
+theorem cmsadl_coord_min (c lam ε : ℝ) (hc : 0 < c) (hlam : 0 < lam) (hε : 0 < ε) (s : ℝ)
+    (hs : 0 ≤ s) :
+    c * max 0 (lam / c - ε) - lam * Real.log (max 0 (lam / c - ε) + ε)
+      ≤ c * s - lam * Real.log (s + ε) := by
+  classical
+  -- общий шаг: для t ≥ 0, lam*(log(s+ε) − log(t+ε)) ≤ (lam/(t+ε))·(s − t)
+  have hstep : ∀ t : ℝ, 0 ≤ t →
+      lam * (Real.log (s + ε) - Real.log (t + ε)) ≤ (lam / (t + ε)) * (s - t) := by
+    intro t ht
+    have hpos : 0 < t + ε := by linarith
+    have hlog := log_sub_log_le (s + ε) (t + ε) (by linarith) hpos
+    have h2 : ((s + ε) - (t + ε)) / (t + ε) = (s - t) / (t + ε) := by ring
+    rw [h2] at hlog
+    have h3 : lam * ((s - t) / (t + ε)) = (lam / (t + ε)) * (s - t) := by field_simp
+    have h1 := mul_le_mul_of_nonneg_left hlog hlam.le
+    rw [h3] at h1
+    exact h1
+  by_cases h : lam / c - ε ≤ 0
+  · rw [max_eq_left h]
+    have hce : lam / ε ≤ c := by
+      rw [div_le_iff₀ hε]
+      calc lam = c * (lam / c) := by field_simp
+        _ ≤ c * ε := mul_le_mul_of_nonneg_left (by linarith) hc.le
+    have hX : (lam / (0 + ε)) * (s - 0) ≤ c * (s - 0) := by
+      have : lam / (0 + ε) = lam / ε := by ring
+      rw [this]
+      have := mul_le_mul_of_nonneg_left hce hs
+      nlinarith
+    have h1 := hstep 0 (by norm_num)
+    simp only [zero_add, sub_zero] at h1 hX ⊢
+    nlinarith [h1, hX]
+  · rw [max_eq_right (le_of_not_ge h)]
+    have hsc : lam / c - ε + ε = lam / c := by ring
+    have hstar : lam / (lam / c - ε + ε) = c := by rw [hsc]; field_simp
+    have hX : (lam / (lam / c - ε + ε)) * (s - (lam / c - ε))
+        = c * (s - (lam / c - ε)) := by rw [hstar]
+    have h1 := hstep (lam / c - ε) (by linarith [le_of_not_ge h])
+    rw [hX] at h1
+    nlinarith
+
+
 end Hagi.Information.ErankKantorovich
