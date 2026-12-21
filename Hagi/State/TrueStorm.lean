@@ -51,8 +51,9 @@ theorem trueStorm_err_decomp (gNew gOld F : ℕ → Fin n → ℝ) (β : ℝ) (d
 /-- **Чистая форма разностей (детерминированная посылка).** При `gOld (t+1) = F t`
 в точности (а не по условному ожиданию — шум выборки здесь нулевой) ошибка момента
 удовлетворяет `e (t+1) = (1−β) e t + (gNew (t+1) − gOld (t+1)) − (F (t+1) − F t)`.
-Стохастическая версия Cutkosky–Orabona (`E‖e‖²`-рекурсия с `σ²` и `L²‖Δw‖²`,
-скорость `O(T^{-1/3})`) требует вероятностного носителя и остаётся отдельной задачей. -/
+Стохастическая версия Cutkosky–Orabona (`E‖e‖²`-рекурсия с `σ²` и дрейфом `β·D`)
+формализована на истории батчей: `Hagi.Probability.stormHist_bound_noise_drift`.
+Скорость `O(T^{-1/3})` для last-iterate — следующий шаг (спуск + descent-лемма). -/
 theorem trueStorm_err_rec (gNew gOld F : ℕ → Fin n → ℝ) (β : ℝ) (d₀ : Fin n → ℝ)
     (hOld : ∀ t, gOld t = F (t - 1)) (t : ℕ) :
     trueStorm gNew gOld β d₀ (t + 1) - F (t + 1) =
