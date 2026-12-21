@@ -189,6 +189,85 @@ theorem pmfMean_pair_avg_var_vec {α E : Type} [Fintype α] [NormedAddCommGroup 
   rw [← add_div]
   ring
 
+open scoped ENNReal in
+/-- Итерированное (с возвращением) произведение конечного PMF: закон `n` iid-выборок. -/
+noncomputable def piter {α : Type} (p : PMF α) : (n : ℕ) → PMF (Fin n → α)
+  | 0 => PMF.pure Fin.elim0
+  | n + 1 => (piter p n).bind (fun f => PMF.map (fun a => Fin.cons a f) p)
+theorem piter_apply {α : Type} [Fintype α] (p : PMF α) (n : ℕ) (g : Fin (n + 1) → α) :
+    piter p (n + 1) g = piter p n (fun i => g i.succ) * p (g 0) := by
+  classical
+  have heta : Fin.cons (g 0) (fun i => g i.succ) = g := by
+    funext i
+    cases i using Fin.cases <;> simp
+  simp only [piter, PMF.bind_apply, PMF.map_apply,
+    tsum_eq_sum (fun b hb => absurd (Finset.mem_univ b) hb)]
+  rw [Finset.sum_eq_single (fun i => g i.succ)]
+  · rw [Finset.sum_eq_single (g 0)]
+    · rw [if_pos heta.symm]
+    · intro a _ ha
+      exact if_neg (fun e => ha (by simpa using congrFun e 0 |>.symm))
+    · intro h; exact absurd (Finset.mem_univ _) h
+  · intro f _ hf
+    rw [Finset.sum_eq_zero, mul_zero]
+    intro a _
+    exact if_neg (fun e => hf (funext (fun i => by rw [congrFun e i.succ]; rfl)))
+  · intro h; exact absurd (Finset.mem_univ _) h
+/-- Матожидание под `n`-кратным произведением: `Σ_g (∏ p(g i)).toReal · F g`. -/
+theorem pmfMean_piter {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (F : (Fin n → α) → ℝ) :
+    pmfMean (piter p n) F
+      = ∑ g, (∏ i, (p (g i)).toReal) * F g := by
+  classical
+  induction n with
+  | zero =>
+    have hd : (default : Fin 0 → α) = Fin.elim0 := Subsingleton.elim _ _
+    simp [piter, pmfMean, hd]
+  | succ n ih =>
+    unfold pmfMean at ih ⊢
+    rw [Finset.sum_congr rfl (fun g _ => by rw [piter_apply, ENNReal.toReal_mul])]
+    let e : α × (Fin n → α) ≃ (Fin (n + 1) → α) :=
+      { toFun := fun x => Fin.cons x.1 x.2
+        invFun := fun g => (g 0, fun i => g i.succ)
+        left_inv := fun x => by
+          ext i
+          · rfl
+          · rfl
+        right_inv := fun g => by
+          funext i
+          cases i using Fin.cases <;> simp }
+    have hto : ∀ x : α × (Fin n → α), e x = Fin.cons x.1 x.2 := fun x => rfl
+    have hfrom : ∀ g : Fin (n + 1) → α, e.symm g = (g 0, fun i => g i.succ) := fun g => rfl
+    rw [Fintype.sum_equiv e.symm
+      (fun g => ((piter p n) fun i => g i.succ).toReal * (p (g 0)).toReal * F g)
+      (fun x => ((piter p n) x.2).toReal * (p x.1).toReal * F (Fin.cons x.1 x.2))]
+    rw [Fintype.sum_prod_type, Fintype.sum_equiv e.symm
+      (fun g => (∏ i, (p (g i)).toReal) * F g)
+      (fun x => ((p x.1).toReal * ∏ i, (p (x.2 i)).toReal) * F (Fin.cons x.1 x.2))]
+    · rw [Fintype.sum_prod_type]
+      apply Finset.sum_congr rfl
+      intro a _
+      change ∑ f, ((piter p n) f).toReal * (p a).toReal * F (Fin.cons a f) =
+        ∑ f, ((p a).toReal * ∏ i, (p (f i)).toReal) * F (Fin.cons a f)
+      have hre : ∀ f : Fin n → α, ((piter p n) f).toReal * (p a).toReal * F (Fin.cons a f)
+          = ((piter p n) f).toReal * ((p a).toReal * F (Fin.cons a f)) := fun f => by ring
+      simp only [hre]
+      have hre2 : ∀ f : Fin n → α, ((p a).toReal * ∏ i, (p (f i)).toReal) * F (Fin.cons a f)
+          = (∏ i, (p (f i)).toReal) * ((p a).toReal * F (Fin.cons a f)) := fun f => by ring
+      simp only [hre2]
+      exact ih (fun f => (p a).toReal * F (Fin.cons a f))
+    · intro x
+      have hcons : Fin.cons (e.symm x).1 (e.symm x).2 = x := e.apply_symm_apply x
+      have h1 : (e.symm x).1 = x 0 := rfl
+      have h2 : (e.symm x).2 = (fun i => x i.succ) := rfl
+      rw [hcons, h1, h2, Fin.prod_univ_succ]
+    · intro x
+      have hcons : Fin.cons (e.symm x).1 (e.symm x).2 = x := e.apply_symm_apply x
+      have h1 : (e.symm x).1 = x 0 := rfl
+      have h2 : (e.symm x).2 = (fun i => x i.succ) := rfl
+      rw [hcons, h1, h2]
+
+
 
 
 
