@@ -1063,4 +1063,153 @@ theorem pmfMean_sq_rec {α : Type} [Fintype α] {n : ℕ} (p : PMF α) (β : ℝ
     rw [he, pmfMean_add, pmfMean_add]
   rw [hsplit, hcross, add_zero, pmfMean_const]
 
+/-- Ошибка момента по траектории iid-шума `z`: новейший шум — голова `Fin.cons a s`;
+`e_{k+1} = (1−β)•e_k + z a`, `e_0 = e₀`. -/
+def errT {α : Type} {n : ℕ} (z : α → Fin n → ℝ) (β : ℝ) (e₀ : Fin n → ℝ) :
+    (k : ℕ) → (Fin k → α) → Fin n → ℝ
+  | 0, _ => e₀
+  | k + 1, x => (1 - β) • errT z β e₀ k (x ∘ Fin.succ) + z (x 0)
+
+/-- Разложение квадрата без предположений о центрировании:
+`E‖c•u + v‖² = c²·E‖u‖² + E‖v‖² + 2c·E[Σ_i u_i v_i]`. -/
+theorem pmfMean_sq_split {α : Type} [Fintype α] {n : ℕ} (p : PMF α) (c : ℝ)
+    (u v : α → Fin n → ℝ) :
+    pmfMean p (fun b => ∑ i, ((c • u b + v b) i) ^ 2) =
+      c ^ 2 * pmfMean p (fun b => ∑ i, (u b i) ^ 2) + pmfMean p (fun b => ∑ i, (v b i) ^ 2)
+        + 2 * c * pmfMean p (fun b => ∑ i, u b i * v b i) := by
+  classical
+  have hpt : ∀ b : α, ∑ i, ((c • u b + v b) i) ^ 2 =
+      c ^ 2 * (∑ i, (u b i) ^ 2) + (∑ i, (v b i) ^ 2) + 2 * c * (∑ i, u b i * v b i) := by
+    intro b
+    have hterm : ∀ i, ((c • u b + v b) i) ^ 2 =
+        c ^ 2 * (u b i) ^ 2 + (v b i) ^ 2 + 2 * c * (u b i * v b i) := by
+      intro i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
+    simp only [hterm, Finset.sum_add_distrib, Finset.mul_sum]
+  have he : (fun b => ∑ i, ((c • u b + v b) i) ^ 2)
+      = (fun b => c ^ 2 * (∑ i, (u b i) ^ 2) + (∑ i, (v b i) ^ 2) + 2 * c * (∑ i, u b i * v b i)) :=
+    funext hpt
+  rw [he, pmfMean_add, pmfMean_add]
+  simp only [← pmfMean_mul_const, ← pmfMean_const_mul]
+
+/-- Шаг башни для квадрата ошибки: при центрированном iid-шуме
+`E‖e_{k+1}‖² = (1−β)²·E‖e_k‖² + E‖z‖²`. -/
+theorem pmfMean_errT_sq_succ {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    (z : α → Fin n → ℝ) (β : ℝ) (e₀ : Fin n → ℝ)
+    (hz : ∀ i, pmfMean q (fun a => z a i) = 0) (k : ℕ) :
+    pmfMean (piter q (k + 1)) (fun x => ∑ i, errT z β e₀ (k + 1) x i ^ 2) =
+      (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, errT z β e₀ k s i ^ 2)
+        + pmfMean q (fun a => ∑ i, z a i ^ 2) := by
+  classical
+  have key : ∀ E : (Fin k → α) → Fin n → ℝ,
+      (∀ (a : α) (s : Fin k → α), errT z β e₀ (k + 1) (Fin.cons a s) = (1 - β) • E s + z a) →
+      pmfMean (piter q (k + 1)) (fun x => ∑ i, errT z β e₀ (k + 1) x i ^ 2) =
+        (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2)
+          + pmfMean q (fun a => ∑ i, z a i ^ 2) := by
+    intro E hdef
+    rw [pmfMean_piter_succ q k (fun x => ∑ i, errT z β e₀ (k + 1) x i ^ 2)]
+    have hsp : ∀ a : α, pmfMean (piter q k) (fun s => ∑ i, errT z β e₀ (k + 1) (Fin.cons a s) i ^ 2)
+        = (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2) + ∑ i, (z a i) ^ 2
+          + 2 * (1 - β) * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i) := by
+      intro a
+      have hE : pmfMean (piter q k) (fun s => ∑ i, errT z β e₀ (k + 1) (Fin.cons a s) i ^ 2)
+          = pmfMean (piter q k) (fun s => ∑ i, (((1 - β) • E s + z a) i) ^ 2) :=
+        congrArg _ (funext fun s => by rw [hdef a s])
+      rw [hE, pmfMean_sq_split]
+      have hinner : pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)
+          = ∑ i, z a i * pmfMean (piter q k) (fun s => E s i) := by
+        have hw := pmfMean_weighted_sum (piter q k) (fun i => z a i) (fun s i => E s i)
+        have hzswap : (fun s : Fin k → α => ∑ i, z a i * E s i)
+            = (fun s => ∑ i, E s i * z a i) :=
+          funext fun s => Finset.sum_congr rfl fun i _ => mul_comm _ _
+        rw [hzswap] at hw
+        exact hw
+      rw [hinner, pmfMean_const]
+    have hcross : pmfMean q (fun a => 2 * (1 - β)
+        * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)) = 0 := by
+      have hM : ∀ a : α, pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)
+          = ∑ i, (fun i => pmfMean (piter q k) (fun s => E s i)) i * z a i := by
+        intro a
+        have hw := pmfMean_weighted_sum (piter q k) (fun i => z a i) (fun s i => E s i)
+        have hzswap : (fun s : Fin k → α => ∑ i, z a i * E s i)
+            = (fun s => ∑ i, E s i * z a i) :=
+          funext fun s => Finset.sum_congr rfl fun i _ => mul_comm _ _
+        rw [hzswap] at hw
+        rw [hw]
+        exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+      have hgoal : (fun a : α => 2 * (1 - β) * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i))
+          = (fun a => ∑ i, (2 * (1 - β) * pmfMean (piter q k) (fun s => E s i)) * z a i) := by
+        funext a
+        rw [hM a, Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ => by ring
+      rw [hgoal, pmfMean_weighted_sum]
+      simp only [hz, mul_zero, Finset.sum_const_zero]
+    have h1 : pmfMean q (fun a => pmfMean (piter q k)
+        (fun s => ∑ i, errT z β e₀ (k + 1) (Fin.cons a s) i ^ 2))
+        = pmfMean q (fun a => (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2)
+            + ∑ i, (z a i) ^ 2
+            + 2 * (1 - β) * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)) :=
+      congrArg _ (funext hsp)
+    calc pmfMean q (fun a => pmfMean (piter q k)
+          (fun s => ∑ i, errT z β e₀ (k + 1) (Fin.cons a s) i ^ 2))
+        = pmfMean q (fun a => (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2)
+            + ∑ i, (z a i) ^ 2
+            + 2 * (1 - β) * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)) := h1
+      _ = pmfMean q (fun a => (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2)
+            + ∑ i, (z a i) ^ 2)
+          + pmfMean q (fun a => 2 * (1 - β)
+              * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)) :=
+            pmfMean_add q _ _
+      _ = (pmfMean q (fun a => (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2))
+            + pmfMean q (fun a => ∑ i, (z a i) ^ 2))
+          + pmfMean q (fun a => 2 * (1 - β)
+              * pmfMean (piter q k) (fun s => ∑ i, E s i * z a i)) := by
+            rw [pmfMean_add]
+      _ = (1 - β) ^ 2 * pmfMean (piter q k) (fun s => ∑ i, E s i ^ 2)
+          + pmfMean q (fun a => ∑ i, (z a i) ^ 2) := by
+            rw [hcross, add_zero, pmfMean_const]
+  exact key (errT z β e₀ k) (fun a s => by simp [errT])
+
+/-- Сдвиг геометрической суммы: `r·Σ_{j<k} r^j + 1 = Σ_{j<k+1} r^j`. -/
+theorem geom_one_shift (r : ℝ) (k : ℕ) :
+    r * ∑ j ∈ Finset.range k, r ^ j + 1 = ∑ j ∈ Finset.range (k + 1), r ^ j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      simp only [Finset.sum_range_succ] at ih ⊢
+      rw [mul_add, pow_succ]
+      linarith [ih]
+
+/-- Квадратичная скорость по башне iid-шума: при центрированном шуме
+`E‖e_k‖² = (1−β)^{2k}‖e₀‖² + E‖z‖²·Σ_{j<k} (1−β)^{2j}`. -/
+theorem pmfMean_errT_sq {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : PMF α)
+    (z : α → Fin n → ℝ) (β : ℝ) (e₀ : Fin n → ℝ)
+    (hz : ∀ i, pmfMean q (fun a => z a i) = 0) (k : ℕ) :
+    pmfMean (piter q k) (fun x => ∑ i, errT z β e₀ k x i ^ 2) =
+      (1 - β) ^ (2 * k) * (∑ i, (e₀ i) ^ 2)
+        + pmfMean q (fun a => ∑ i, z a i ^ 2) * ∑ j ∈ Finset.range k, (1 - β) ^ (2 * j) := by
+  induction k with
+  | zero =>
+      unfold pmfMean
+      simp only [piter, PMF.pure_apply, errT]
+      have hsub : ∀ a : Fin 0 → α, a = Fin.elim0 := fun a => Subsingleton.elim a _
+      simp [hsub]
+  | succ k ih =>
+      rw [pmfMean_errT_sq_succ q z β e₀ hz k, ih]
+      have hs := geom_one_shift ((1 - β) ^ 2) k
+      have hsum : ∀ m : ℕ, ∑ j ∈ Finset.range m, ((1 - β) ^ 2) ^ j
+          = ∑ j ∈ Finset.range m, (1 - β) ^ (2 * j) := fun m =>
+        Finset.sum_congr rfl fun j _ => by rw [pow_mul]
+      rw [hsum k, hsum (k + 1)] at hs
+      have hpow : (1 - β) ^ 2 * (1 - β) ^ (2 * k) = (1 - β) ^ (2 * (k + 1)) := by
+        rw [← pow_add, show 2 + 2 * k = 2 * (k + 1) by ring]
+      rw [mul_add]
+      have h1 : (1 - β) ^ 2 * ((1 - β) ^ (2 * k) * ∑ i, (e₀ i) ^ 2)
+          = (1 - β) ^ (2 * (k + 1)) * ∑ i, (e₀ i) ^ 2 := by rw [← mul_assoc, hpow]
+      have h2 : (1 - β) ^ 2 * (pmfMean q (fun a => ∑ i, z a i ^ 2)
+            * ∑ j ∈ Finset.range k, (1 - β) ^ (2 * j))
+          = pmfMean q (fun a => ∑ i, z a i ^ 2)
+            * ((1 - β) ^ 2 * ∑ j ∈ Finset.range k, (1 - β) ^ (2 * j)) := by ring
+      rw [h1, h2, ← hs, mul_add]
+      ring
+
 end Hagi.Probability
