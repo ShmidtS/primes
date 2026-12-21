@@ -360,6 +360,86 @@ theorem pmfMean_piter_pair_centered {α : Type} [Fintype α] [DecidableEq α] (p
   rw [pmfMean_piter, Finset.sum_congr rfl (fun g _ => (hw g).symm), hsum]
   exact Finset.prod_eq_zero (i := j) (f := fun i => ∑ a, w i a) (Finset.mem_univ j) hj
 
+open scoped ENNReal in
+/-- Маргинал одной координаты под `piter` равен матожиданию под `p`. -/
+theorem pmfMean_piter_coord {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (i : Fin n) (f : α → ℝ) :
+    pmfMean (piter p n) (fun g => f (g i)) = pmfMean p f := by
+  classical
+  let w : Fin n → α → ℝ := fun j a => (p a).toReal * (if i = j then f a else 1)
+  have hw : ∀ g : Fin n → α, ∏ j, w j (g j) = (∏ j, (p (g j)).toReal) * f (g i) := by
+    intro g
+    have hterm : ∀ j, w j (g j) = (p (g j)).toReal * (if i = j then f (g j) else 1) := fun j => rfl
+    simp only [hterm]
+    rw [Finset.prod_mul_distrib, Finset.prod_ite_eq_of_mem Finset.univ i _ (Finset.mem_univ i)]
+  have hsum : (∑ g : Fin n → α, ∏ j, w j (g j)) = ∏ j, ∑ a, w j a :=
+    (Fintype.prod_sum (fun j (a : α) => w j a)).symm
+  have hi : (∑ a, w i a) = pmfMean p f := by
+    have hterm : ∀ a, w i a = (p a).toReal * f a := by
+      intro a
+      simp only [w]
+      simp
+    rw [Finset.sum_congr rfl (fun a _ => hterm a)]
+    rfl
+  have hone : ∀ j, i ≠ j → (∑ a, w j a) = 1 := by
+    intro j hj
+    have hterm : ∀ a, w j a = (p a).toReal := by
+      intro a
+      simp only [w, if_neg hj]
+      simp
+    rw [Finset.sum_congr rfl (fun a _ => hterm a)]
+    exact pmf_weight_sum p
+  rw [pmfMean_piter, Finset.sum_congr rfl (fun g _ => (hw g).symm), hsum]
+  rw [Finset.prod_eq_single_of_mem i (Finset.mem_univ i)]
+  · exact hi
+  · intro j _ hj
+    exact hone j (fun e => hj e.symm)
+/-- Линейность матожидания под `piter` по конечной сумме. -/
+theorem pmfMean_piter_sum {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    {ι : Type} [Fintype ι] (F : ι → (Fin n → α) → ℝ) :
+    pmfMean (piter p n) (fun g => ∑ k, F k g)
+      = ∑ k, pmfMean (piter p n) (fun g => F k g) := by
+  classical
+  simp only [pmfMean_piter]
+  rw [Finset.sum_congr rfl (fun g _ => Finset.mul_sum Finset.univ (fun k => F k g) (∏ i, (p (g i)).toReal)),
+    Finset.sum_comm]
+/-- Дисперсия среднего `n` iid-выборок равна дисперсии одной, делённой на `n`. -/
+theorem pmfMean_piter_avg_var {α : Type} [Fintype α] [DecidableEq α] (p : PMF α) (n : ℕ)
+    (hn : 0 < n) (h : α → ℝ) (m : ℝ) (hm : pmfMean p h = m) :
+    pmfMean (piter p n) (fun g => ((∑ i, (h (g i) - m)) / n) ^ 2)
+      = pmfMean p (fun a => (h a - m) ^ 2) / n := by
+  classical
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
+  have hfun : (fun (g : Fin n → α) => ((∑ i, (h (g i) - m)) / n) ^ 2)
+      = (fun (g : Fin n → α) => (1 / (n : ℝ) ^ 2) * ∑ i, ∑ j, (h (g i) - m) * (h (g j) - m)) := by
+    funext g
+    rw [div_pow, sq, ← Finset.sum_mul_sum]
+    ring
+  rw [hfun, pmfMean_piter_smul]
+  simp only [pmfMean_piter_sum]
+  have hij : ∀ i j : Fin n, pmfMean (piter p n) (fun (g : Fin n → α) => (h (g i) - m) * (h (g j) - m))
+      = if i = j then pmfMean p (fun a => (h a - m) ^ 2) else 0 := by
+    intro i j
+    by_cases e : i = j
+    · subst e
+      rw [if_pos rfl]
+      have hsq : (fun (g : Fin n → α) => (h (g i) - m) * (h (g i) - m))
+          = (fun (g : Fin n → α) => ((h (g i) - m)) ^ 2) := by funext g; rw [sq]
+      rw [hsq]
+      have hc : (fun (g : Fin n → α) => ((h (g i) - m)) ^ 2)
+          = (fun (g : Fin n → α) => (fun a => (h a - m) ^ 2) (g i)) := rfl
+      rw [hc]
+      exact pmfMean_piter_coord p n i (fun a => (h a - m) ^ 2)
+    · rw [if_neg e]
+      exact pmfMean_piter_pair_centered p n h m hm i j e
+  rw [Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => hij i j))]
+  rw [Finset.sum_congr rfl (fun i _ => Finset.sum_ite_eq Finset.univ i (fun _ => pmfMean p (fun a => (h a - m) ^ 2)))]
+  simp only [Finset.mem_univ, if_true]
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Fintype.card_fin]
+  rw [div_eq_inv_mul, div_eq_inv_mul]
+  field_simp
+
+
 
 
 
