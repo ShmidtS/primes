@@ -3172,3 +3172,25 @@ Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e
 **Очередь:** `cmsadl_kkt_erank_floor` (P1-№6), `true_storm_rate` (нужен условный дрейф —
 `pmfMean_traj_drift` покрывает только детерминированные одношаговые границы), EuclideanSpace-мост
 для `polar_gershgorin_safe`.
+
+### 21zz-BA (cycles 410–412): ККТ для CM-SADL, треугольник ядерной нормы, Euclidean-ограждение
+
+**Доказано (Lean, CI PASS):**
+- `2b3565eb`, `7621a222` (`Hagi.Information.ErankKantorovich`): одномерная и
+  многомерная ККТ-лемма CM-SADL — сепарабельная цель `Σ_i [c_i s_i − λ log(s_i+ε)]` на
+  `s ≥ 0` минимизируется покоординатно в `s_i* = max(0, λ/c_i − ε)` (нулевой порог;
+  формальное ядро пункта P1-№6, числовая невязка `1.06e-15` теперь подкреплена теоремой).
+- `b3756032` (`MuonIsometry`): `ssum_triangle` и `nuclear_pullback_lower_two`
+  (`⟨G, O(m)⟩ ≥ ‖G‖* − 2‖G−m‖*`, квадратный случай).
+- `05a124df` (`PolyOpSpectral`): `polar_gershgorin_safe_euclid` — EuclideanSpace-форма
+  гершгорин-ограждения (`Σ ((O/s)·x)_i² ≤ ‖x‖²`).
+
+**Осталось открытым:** нижняя граница `erank(C)` на активном носителе (мост от спектра
+`c_i`-весов к `tr(C)²/‖C‖²_F`); прямоугольный случай `nuclear_pullback_lower`
+(нужен прямоугольный SVD); `true_storm_rate` (нужен условный дрейф — текущий
+`pmfMean_traj_drift` покрывает только детерминированные одношаговые границы).
+
+**Просьба к code-agent:** (а) для CM-SADL подтвердить численно, что фактич erank после
+регуляризации ≥ нижней границы из ККТ (при `λ = 0.02`, `ε` из кода) на `d = 32/64/128`;
+(б) прислать `‖G‖*`, `‖G−m‖*` и `⟨G,O⟩` для одного реального шага Muon — проверим
+`nuclear_pullback_lower_two` на живых числах.
