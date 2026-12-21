@@ -167,4 +167,27 @@ theorem bennett_majorant (t h : ℝ) :
     have hs : Real.sigmoid (-(t + h)) = 1 - Real.sigmoid (t + h) := Real.sigmoid_neg _
     nlinarith [hb]
 
+/-- Масштабная инвариантность квадратичной (Popoviciu) мажоранты: `U_c(η) = c²·U(η)`,
+поэтому оптимальный шаг `η* = 4V/R²` (`R ≠ 0`) не зависит от масштаба входа `c`.
+(Для гибридной мажоранты с Bennett-членом `ψ(ηM)` такой инвариантности нет — проверено
+численно: argmin меняется с `c`.) -/
+theorem popov_majorant_scale_invariant (V R c η : ℝ) :
+    -(η) * (c ^ 2 * V) + η ^ 2 * (c * R) ^ 2 / 8 = c ^ 2 * (-η * V + η ^ 2 * R ^ 2 / 8) := by
+  ring
+theorem popov_optimal_step_scale_invariant (V R c : ℝ) (hR : R ≠ 0) :
+    ∀ η : ℝ, -((4 * V / R ^ 2)) * (c ^ 2 * V) + (4 * V / R ^ 2) ^ 2 * (c * R) ^ 2 / 8
+      ≤ -η * (c ^ 2 * V) + η ^ 2 * (c * R) ^ 2 / 8 := by
+  intro η
+  rw [popov_majorant_scale_invariant, popov_majorant_scale_invariant]
+  have hc2 : 0 ≤ c ^ 2 := sq_nonneg c
+  refine mul_le_mul_of_nonneg_left ?_ hc2
+  have key : (-η * V + η ^ 2 * R ^ 2 / 8)
+      - (-(4 * V / R ^ 2) * V + (4 * V / R ^ 2) ^ 2 * R ^ 2 / 8)
+      = (R ^ 2 / 8) * (η - 4 * V / R ^ 2) ^ 2 := by
+    field_simp
+    ring
+  have hnn : 0 ≤ (R ^ 2 / 8) * (η - 4 * V / R ^ 2) ^ 2 := by positivity
+  linarith
+
+
 end Hagi.Model.LogitBennett
