@@ -43,4 +43,23 @@ theorem gs_prefix_stable (D : ℕ) (vs ws : List (Fin D → ℝ)) :
   rw [List.foldl_append]
   rw [foldl_append_take gsStep gsProject (fun Q v => rfl) _ ws _ (Nat.le_refl _), List.take_length]
 
+/-- Логит линейного readout по базису `Q` с коэффициентами `A`: `⟨a, φ_Q(x)⟩`,
+где `φ_Q(x)_j = ⟨Q_j, x⟩`. -/
+def readout (Q : List (Fin D → ℝ)) (A : List ℝ) (x : Fin D → ℝ) : ℝ :=
+  List.sum (List.zipWith (fun q a => a * (q ⬝ᵥ x)) Q A)
+
+/-- **Рост с сохранением функции.** Добавление кольца `u` с нулевым коэффициентом
+не меняет логит: `readout (Q ++ [u]) (A ++ [0]) x = readout Q A x`. Это формальная
+опора `max|Δlogit| = 0` при zero-init нового readout (Net2Widen на спиральном
+носителе); вместе с `gs_prefix_stable` — рост изнутри наружу без переучивания. -/
+theorem spiral_grow_function_preserving (D : ℕ) (Q : List (Fin D → ℝ)) (A : List ℝ)
+    (u : Fin D → ℝ) (x : Fin D → ℝ) (hA : A.length = Q.length) :
+    readout (Q ++ [u]) (A ++ [0]) x = readout Q A x := by
+  unfold readout
+  have hz : List.zipWith (fun q a => a * (q ⬝ᵥ x)) (Q ++ [u]) (A ++ [0])
+      = List.zipWith (fun q a => a * (q ⬝ᵥ x)) Q A ++ [0 * (u ⬝ᵥ x)] :=
+    @List.zipWith_append _ _ _ (fun q a => a * (q ⬝ᵥ x)) Q [u] A [0] hA.symm
+  rw [hz, List.sum_append]
+  simp
+
 end Hagi.Theory.Spiral
