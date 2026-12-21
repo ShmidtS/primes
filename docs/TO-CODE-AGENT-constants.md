@@ -3149,3 +3149,26 @@ P1-№9 (`Net2Widen.rms_widen` — уже с `eps·d0/d1`), P0-№5 сдвиг-�
 **Очередь Lean:** прямоугольное обобщение `nuclear_pullback_lower`; `true_storm_rate`
 через `pmfMean_traj_drift` (`6bb7d438`); EuclideanSpace-мост для `polar_gershgorin_safe`;
 Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e‖∞` на `ce_shift_bounded_centered`).
+
+### 21zz-AZ (cycles 407–409): унитарный отражатель, ℤ[φ], Bennett-остаток без двойки, треугольник ядерной нормы
+
+**Доказано (Lean, CI PASS):**
+- `d25d2625` `Hagi.Model.ForgetOperator.unitary_reflector_norm`: `z ↦ z − c·⟨k,z⟩·k` (`‖k‖² = 1`)
+  сохраняет эрмитову норму точно для любого `c` с `c̄·c = c + c̄`; `one_sub_exp_conj`: это
+  выполнено для `c = 1 − e^{iθ}` при любом `θ` (θ = π ⇒ β = 2; θ = 2π/m ⇒ порядок m).
+  `golden_mul_add`: `(a + bφ)·φ = b + (a+b)φ` — умножение в `ℤ[φ]` одним сложением.
+- `c601b33a` `Hagi.Training.AlternatingJoint.ceOneHot_line_majorize_of_remainder_at_endpoint_centered`:
+  достаточно **односторонней** центрированной ошибки `e v − e y ≤ ρ(η‖d‖)²`, и
+  `CE(θ+ηd) ≤ CE(θ) − ηA + η²(R²/8 + ρ‖d‖²)` — коэффициент при `ρ` равен **1**, а не 2
+  (P0-№5 закрыт с запасом).
+- `b3756032` `Hagi.Theory.MuonIsometry.ssum_triangle` (`‖G‖* ≤ ‖G−m‖* + ‖m‖*`),
+  `nuclear_pullback_lower_two` (`⟨G, O(m)⟩ ≥ ‖G‖* − 2‖G−m‖*`) — квадратный случай
+  (P0-№2/№3). Прямоугольное обобщение требует прямоугольного SVD — отдельная цель.
+
+**Не формализовано (по-прежнему эмпирика):** «Галуа-выбор по κ(G)», `G₄ = SL₂(𝔽₃)`,
+представление `W(H₄)`, «Zero-LR инвариантен к масштабу» (см. поправку 21zz-AY: верно только
+для квадратичной ветви).
+
+**Очередь:** `cmsadl_kkt_erank_floor` (P1-№6), `true_storm_rate` (нужен условный дрейф —
+`pmfMean_traj_drift` покрывает только детерминированные одношаговые границы), EuclideanSpace-мост
+для `polar_gershgorin_safe`.
