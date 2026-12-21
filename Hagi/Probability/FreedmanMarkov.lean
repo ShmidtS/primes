@@ -1594,4 +1594,29 @@ theorem errD_step_bound_cond {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
   rw [h2, h3]
   linarith [hyj']
 
+/-- **Шаг башни (общая форма).** Усреднение по `Tn.bind (κ · map f)` равно
+усреднению по истории условного среднего. Типы произвольные — `Fin.cons`-версия
+получается подстановкой (на зависимом типе `Fin n → α` сам statement вызывает
+whnf-таймаут, поэтому общая форма вынесена отдельно). -/
+theorem tower_step_gen {S α S' : Type} [Fintype S] [Fintype α] [Fintype S']
+    (Tn : PMF S) (κ : S → PMF α) (f : α → S → S') (F : S' → ℝ) :
+    pmfMean (Tn.bind (fun s => PMF.map (fun a => f a s) (κ s))) F
+      = pmfMean Tn (fun s => pmfMean (κ s) (fun a => F (f a s))) := by
+  rw [pmfMean_bind]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  have hm : pmfMean (PMF.map (fun a => f a s) (κ s)) F = pmfMean (κ s) (fun a => F (f a s)) :=
+    pmfMean_map (κ s) (fun a => f a s) F
+  dsimp only
+  rw [hm]
+
+/-- **Шаг ядровой башни** (условная маргинализация): `Tnext = Tn.bind (κ · cons)`
+равносильно усреднению по истории `s` условного среднего по следующему атому. -/
+theorem tower_step {α : Type} [Fintype α] [DecidableEq α] (n : ℕ)
+    (Tn : PMF (Fin n → α)) (Tnext : PMF (Fin (n + 1) → α)) (κ : (Fin n → α) → PMF α)
+    (hT : Tnext = Tn.bind (fun s => PMF.map (fun a => Fin.cons a s) (κ s)))
+    (F : (Fin (n + 1) → α) → ℝ) :
+    pmfMean Tnext F = pmfMean Tn (fun s => pmfMean (κ s) (fun a => F (Fin.cons a s))) := by
+  rw [hT]
+  exact @tower_step_gen (Fin n → α) α (Fin (n + 1) → α) _ _ _ Tn κ (fun a s => Fin.cons a s) F
+
 end Hagi.Probability
