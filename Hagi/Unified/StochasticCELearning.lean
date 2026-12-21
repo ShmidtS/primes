@@ -1225,6 +1225,33 @@ theorem ce_minibatch_step_optimal {V : Type} [Fintype V] [Nonempty V] [Decidable
   exact h
 
 
+open scoped InnerProductSpace Matrix in
+/-- Чистая лемма о стоимости батча: при шуме шага `σ_b² = s + c/b` (`s, c ≥ 0`)
+стоимость единицы прогресса (шагов `σ_b²/G²` × строк `b` на шаг) равна `b·s + c`
+и не убывает по `b`. -/
+theorem batch_cost_monotone (s c b1 b2 : ℝ) (hs : 0 ≤ s) (hb1 : 0 < b1) (hb2 : 0 < b2)
+    (hle : b1 ≤ b2) :
+    b1 * (s + c / b1) ≤ b2 * (s + c / b2) := by
+  have h1 : b1 * (s + c / b1) = b1 * s + c := by field_simp
+  have h2 : b2 * (s + c / b2) = b2 * s + c := by field_simp
+  rw [h1, h2]
+  nlinarith [mul_le_mul_of_nonneg_right hle hs]
+/-- Для реального CE: стоимость единицы ожидаемого прогресса минибатч-SGD
+(`B·σ_B²`, `σ_B²` из `ce_minibatch_step_optimal`) не убывает по размеру батча;
+строго растёт при `‖∇f‖ ≠ 0`. -/
+theorem ce_minibatch_cost_monotone (m2 S : ℝ) (hm2 : 0 ≤ m2) (b1 b2 : ℝ) (hb1 : 0 < b1)
+    (hb2 : 0 < b2) (hle : b1 ≤ b2) :
+    b1 * ((1 + 2 / b1) * m2 + 4 * S / b1) ≤ b2 * ((1 + 2 / b2) * m2 + 4 * S / b2) := by
+  have h1 : b1 * ((1 + 2 / b1) * m2 + 4 * S / b1) = b1 * m2 + (2 * m2 + 4 * S) := by
+    field_simp
+    <;> ring
+  have h2 : b2 * ((1 + 2 / b2) * m2 + 4 * S / b2) = b2 * m2 + (2 * m2 + 4 * S) := by
+    field_simp
+    <;> ring
+  rw [h1, h2]
+  nlinarith [mul_le_mul_of_nonneg_right hle hm2]
+
+
 end Hagi.Unified.StochasticCELearning
 
 
