@@ -539,6 +539,73 @@ theorem pmfMean_piter_avg_sq_euclid {α : Type} [Fintype α] [DecidableEq α] {d
   rw [funext hnorm, pmfMean_piter_add, pmfMean_piter_add,
     pmfMean_piter_avg_var_euclid p n hn g m hm, hCross2, pmfMean_piter_const, add_zero, add_comm]
 
+open scoped ENNReal InnerProductSpace in
+/-- Один шаг SGD с минибатчем из `n` iid-выборок: ожидаемое квадратичное расстояние
+до опорной точки `z` распадается на детерминированную часть и второй момент градиента. -/
+theorem pmfMean_piter_step_dist_sq {α : Type} [Fintype α] [DecidableEq α] {d : ℕ}
+    (p : PMF α) (n : ℕ) (hn : 0 < n) (g : α → EuclideanSpace ℝ (Fin d))
+    (m x z : EuclideanSpace ℝ (Fin d)) (γ : ℝ)
+    (hm : ∀ j, pmfMean p (fun a => (g a).ofLp j) = m.ofLp j) :
+    pmfMean (piter p n) (fun s => ‖(x - γ • ((n : ℝ)⁻¹ • ∑ i, g (s i))) - z‖ ^ 2)
+      = ‖x - z‖ ^ 2 - 2 * γ * ⟪m, x - z⟫_ℝ
+        + γ ^ 2 * (‖m‖ ^ 2 + pmfMean p (fun a => ‖g a - m‖ ^ 2) / n) := by
+  classical
+  have hnorm : ∀ s : Fin n → α, ‖(x - γ • ((n : ℝ)⁻¹ • ∑ i, g (s i))) - z‖ ^ 2
+      = ‖x - z‖ ^ 2 + (-2 * γ * ⟪(n : ℝ)⁻¹ • ∑ i, g (s i), x - z⟫_ℝ
+        + γ ^ 2 * ‖(n : ℝ)⁻¹ • ∑ i, g (s i)‖ ^ 2) := by
+    intro s
+    have hsub : x - γ • ((n : ℝ)⁻¹ • ∑ i, g (s i)) - z
+        = (x - z) - γ • ((n : ℝ)⁻¹ • ∑ i, g (s i)) := by abel
+    rw [hsub, norm_sub_sq_real]
+    have hs : ‖γ • ((n : ℝ)⁻¹ • ∑ i, g (s i))‖ ^ 2
+        = γ ^ 2 * ‖(n : ℝ)⁻¹ • ∑ i, g (s i)‖ ^ 2 := by
+      rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    have hc : ⟪x - z, γ • ((n : ℝ)⁻¹ • ∑ i, g (s i))⟫_ℝ
+        = γ * ⟪(n : ℝ)⁻¹ • ∑ i, g (s i), x - z⟫_ℝ := by
+      rw [real_inner_smul_right, real_inner_comm]
+    rw [hs, hc]
+    ring
+  have hE : ∀ j : Fin d, pmfMean (piter p n)
+      (fun s : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp j) = m.ofLp j := by
+    intro j
+    have hf : (fun s : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp j)
+        = (fun s : Fin n → α => (n : ℝ)⁻¹ * ∑ i, (g (s i)).ofLp j) := by
+      funext s; simp [PiLp.smul_apply]
+    rw [hf, pmfMean_piter_smul, pmfMean_piter_sum]
+    rw [Finset.sum_congr rfl (fun i _ => pmfMean_piter_coord p n i (fun a => (g a).ofLp j))]
+    simp only [hm j, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn)
+    rw [← mul_assoc, inv_mul_cancel₀ hn0, one_mul]
+  have hCross : pmfMean (piter p n) (fun s : Fin n → α =>
+      ⟪(n : ℝ)⁻¹ • ∑ i, g (s i), x - z⟫_ℝ) = ⟪m, x - z⟫_ℝ := by
+    have hin : ∀ s : Fin n → α,
+        ⟪((n : ℝ)⁻¹ • ∑ i, g (s i) : EuclideanSpace ℝ (Fin d)), x - z⟫_ℝ
+          = ∑ j, ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp j * (x - z).ofLp j := by
+      intro s
+      rw [EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct, mul_comm]
+    have hmin : ⟪(m : EuclideanSpace ℝ (Fin d)), x - z⟫_ℝ = ∑ k, m.ofLp k * (x - z).ofLp k := by
+      rw [EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct, mul_comm]
+    have hcoord : ∀ k : Fin d, pmfMean (piter p n)
+        (fun s : Fin n → α => (x - z).ofLp k * ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp k)
+        = (x - z).ofLp k * m.ofLp k := by
+      intro k
+      rw [show (fun s : Fin n → α => (x - z).ofLp k * ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp k)
+          = (fun s : Fin n → α => (x - z).ofLp k * (fun (y : Fin n → α) => ((n : ℝ)⁻¹ • ∑ i, g (y i)).ofLp k) s)
+          from funext fun s => rfl]
+      rw [pmfMean_piter_smul p n (fun s : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp k), hE k]
+    rw [funext hin, pmfMean_piter_sum, hmin]
+    exact Finset.sum_congr rfl (fun k _ => by
+      rw [show (fun s : Fin n → α => ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp k * (x - z).ofLp k)
+          = (fun s : Fin n → α => (x - z).ofLp k * ((n : ℝ)⁻¹ • ∑ i, g (s i)).ofLp k)
+          from funext fun s => mul_comm _ _, hcoord k, mul_comm])
+  rw [funext hnorm, pmfMean_piter_add, pmfMean_piter_add, pmfMean_piter_const]
+  rw [pmfMean_piter_smul p n _ (-2 * γ), hCross, pmfMean_piter_smul p n _ (γ ^ 2),
+    pmfMean_piter_avg_sq_euclid p n hn g m hm]
+  ring
+
+
 
 
 
