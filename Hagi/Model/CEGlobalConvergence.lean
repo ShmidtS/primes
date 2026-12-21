@@ -2174,6 +2174,26 @@ theorem ceReg_rate_averaged_ident {V : Type} [Fintype V] [Nonempty V] [Decidable
     (ceGradReg X t lam) (ceSmoothL X + lam) fstar θstar θ₀ hL
     (fun x y => ceReg_smooth_ident X t lam x y) hconv h_att T hT
 
+/-- Несмещённость построчной оценки для `ceGradReg` при равномерном однострочном
+минибатче: `(1/|V|)·Σ_v (|V|·g_v + λ•θ) = ceGradReg X t λ θ`. -/
+theorem ceReg_minibatch_unbiased {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (θ : EuclideanSpace ℝ (Fin d)) :
+    (1 / (Fintype.card V : ℝ)) • ∑ v, ((Fintype.card V : ℝ) •
+        (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+          - if v = t then 1 else 0) * X v j)) + lam • θ)
+      = ceGradReg X t lam θ := by
+  classical
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by
+    have := Fintype.card_pos (α := V)
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt this)
+  rw [ceGradReg, ← ce_minibatch_unbiased X t θ, Finset.smul_sum]
+  simp only [smul_add, Finset.sum_add_distrib]
+  have hreg : (1 / (Fintype.card V : ℝ)) • ∑ v : V, lam • θ = lam • θ := by
+    rw [Finset.sum_const, Finset.card_univ (α := V), ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+      one_div, inv_mul_cancel₀ hN, one_smul]
+  rw [show ∑ x : V, (1 / (Fintype.card V : ℝ)) • lam • θ = (1 / (Fintype.card V : ℝ)) • ∑ x : V, lam • θ from (Finset.smul_sum).symm, hreg, Finset.smul_sum]
+
+
 end IdentReg
 
 end Hagi.Model.CEGlobalConvergence
