@@ -404,4 +404,78 @@ theorem topk_optimal {n : Type} [Fintype n] [DecidableEq n] (e : n → ℝ)
 
 
 
+/-- **Усечение + квантование.** Если сохранённые моды спектра квантованы с ошибкой
+`δ` (`δ i = 0` вне `T`), то полная ошибка восстановления `x' = Uᴴ (y' + δ)` равна
+энергии отброшенных мод плюс сумма `|δ i|²` по `T`; при `|δ i| ≤ ε` она не превосходит
+`Σ_{i∉T}|y i|² + |T|·ε²`. Энергия записана как вещественная часть `Σ conj·`. -/
+theorem spectral_truncation_quant {n : Type} [Fintype n] [DecidableEq n]
+    (U : Matrix n n ℂ) (hU : Uᴴ * U = 1) (x : n → ℂ) (T : Finset n)
+    (δ : n → ℂ) (hδ : ∀ i, i ∉ T → δ i = 0) (ε : ℝ) (hε : ∀ i ∈ T, ‖δ i‖ ≤ ε) :
+    (∑ i, (starRingEnd ℂ (x i - (Uᴴ *ᵥ (fun i => (if i ∈ T then (U *ᵥ x) i else 0) + δ i)) i))
+        * (x i - (Uᴴ *ᵥ (fun i => (if i ∈ T then (U *ᵥ x) i else 0) + δ i)) i)).re
+      ≤ (∑ i, (if i ∈ T then (0:ℝ) else ‖(U *ᵥ x) i‖ ^ 2)) + (T.card : ℝ) * ε ^ 2 := by
+  classical
+  have hU' : U * Uᴴ = 1 := (Matrix.mul_eq_one_comm_of_card_eq n n ℂ rfl).mp hU
+  have hUh : (Uᴴ)ᴴ * Uᴴ = 1 := by rw [Matrix.conjTranspose_conjTranspose]; exact hU'
+  have hback : Uᴴ *ᵥ (U *ᵥ x) = x := by rw [Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
+  have hn2 : ∀ z : ℂ, ‖z‖ ^ 2 = (starRingEnd ℂ z) * z := fun z => (Complex.conj_mul' z).symm
+  set v : n → ℂ := (U *ᵥ x) - (fun i => (if i ∈ T then (U *ᵥ x) i else 0) + δ i) with hv
+  have hdiff : (fun i => x i - (Uᴴ *ᵥ (fun i => (if i ∈ T then (U *ᵥ x) i else 0) + δ i)) i)
+      = Uᴴ *ᵥ v := by
+    rw [hv, Matrix.mulVec_sub, hback]
+    rfl
+  have hP := unitary_preserves_energy Uᴴ hUh v
+  rw [← hdiff] at hP
+  simp only [Pi.sub_apply] at hP
+  rw [hP]
+  simp only [hv, Pi.sub_apply]
+  have hpt : ∀ i, (starRingEnd ℂ ((U *ᵥ x) i - ((if i ∈ T then (U *ᵥ x) i else 0) + δ i)))
+      * ((U *ᵥ x) i - ((if i ∈ T then (U *ᵥ x) i else 0) + δ i))
+      = (if i ∈ T then (starRingEnd ℂ (δ i)) * δ i
+          else (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i) := by
+    intro i
+    simp only [map_sub, map_add]
+    by_cases h : i ∈ T
+    · rw [if_pos h, if_pos h]
+      ring
+    · rw [if_neg h, if_neg h, hδ i h, map_zero]
+      ring
+  rw [Finset.sum_congr rfl fun i _ => hpt i, Complex.re_sum]
+  have hre : ∀ z : ℂ, ((starRingEnd ℂ z) * z).re = ‖z‖ ^ 2 := by
+    intro z
+    rw [Complex.sq_norm, ← Complex.normSq_eq_conj_mul_self]
+    exact Complex.ofReal_re _
+  -- distribute re over the if, pointwise
+  have hreif : ∀ i, (if i ∈ T then (starRingEnd ℂ (δ i)) * δ i
+        else (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i).re
+      = (if i ∈ T then ‖δ i‖ ^ 2 else ‖(U *ᵥ x) i‖ ^ 2) := by
+    intro i
+    by_cases h : i ∈ T
+    · rw [if_pos h, if_pos h, hre]
+    · rw [if_neg h, if_neg h, hre]
+  rw [Finset.sum_congr rfl fun i _ => hreif i]
+  -- Σ (if i∈T then ‖δ i‖² else ‖y i‖²) ≤ Σ (if i∈T then ε² else ‖y i‖²) = Σ_{i∉T}‖y i‖² + |T|·ε²
+  calc (∑ i, (if i ∈ T then ‖δ i‖ ^ 2 else ‖(U *ᵥ x) i‖ ^ 2))
+      ≤ (∑ i, (if i ∈ T then ε ^ 2 else ‖(U *ᵥ x) i‖ ^ 2)) := by
+        refine Finset.sum_le_sum fun i _ => ?_
+        by_cases h : i ∈ T
+        · rw [if_pos h, if_pos h]
+          have ha : 0 ≤ ‖δ i‖ := norm_nonneg _
+          have hab : ‖δ i‖ ≤ ε := hε i h
+          have hmul : 0 ≤ ‖δ i‖ * (ε - ‖δ i‖) := mul_nonneg ha (sub_nonneg.mpr hab)
+          nlinarith
+        · rw [if_neg h, if_neg h]
+    _ = (∑ i, (if i ∈ T then (0:ℝ) else ‖(U *ᵥ x) i‖ ^ 2)) + (T.card : ℝ) * ε ^ 2 := by
+      rw [Finset.sum_ite (fun i => ε ^ 2) (fun i => ‖(U *ᵥ x) i‖ ^ 2),
+        Finset.sum_ite (fun i => (0:ℝ)) (fun i => ‖(U *ᵥ x) i‖ ^ 2)]
+      have hfeq : Finset.univ.filter (fun i => i ∈ T) = T := by ext i; simp
+      have hT : (∑ i ∈ Finset.univ.filter (fun i => i ∈ T), ε ^ 2) = (T.card : ℝ) * ε ^ 2 := by
+        rw [hfeq, Finset.sum_const, nsmul_eq_mul]
+      rw [hT]
+      have h0 : (∑ i ∈ Finset.univ.filter (fun i => i ∈ T), (0:ℝ)) = 0 := by simp
+      rw [h0, zero_add]
+      ring
+
+
+
 end Hagi.Optimization.GershgorinRayleigh
