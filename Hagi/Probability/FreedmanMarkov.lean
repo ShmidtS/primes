@@ -2061,4 +2061,65 @@ theorem geom_rec_bound_var (ρ : ℝ) (V C : ℕ → ℝ) (hρ : 0 ≤ ρ)
           rw [Finset.sum_range_succ, mul_add, hshift, add_assoc, show ρ ^ (k - k : ℕ) = 1 by simp,
             ← mul_assoc, ← pow_succ', one_mul]
 
+/-- Ядровая башня с переменным по шагам смещением `d k`. -/
+def errKv {α : Type} {n : ℕ} (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : ℕ → Fin n → ℝ)
+    (β : ℝ) (e₀ : Fin n → ℝ) : (k : ℕ) → (Fin k → α) → Fin n → ℝ
+  | 0, _ => e₀
+  | k + 1, x => (1 - β) • errKv z d β e₀ k (x ∘ Fin.succ) + z (x 0) k (x ∘ Fin.succ) + d k
+
+/-- **Многошаговая условная башня с переменным смещением.** -/
+theorem kernel_tower_bound_var {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : ℕ → Fin n → ℝ) (β γ : ℝ)
+    (σ : ℕ → ℝ) (e₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hz : ∀ (k : ℕ) (s : Fin k → α) (i : Fin n), pmfMean (κ k s) (fun a => z a k s i) = 0)
+    (hσ : ∀ (k : ℕ) (s : Fin k → α), pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2) ≤ (σ k) ^ 2)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (k : ℕ) :
+    pmfMean (T k) (fun x => ∑ i, (errKv z d β e₀ k x i) ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (e₀ i) ^ 2)
+        + ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+            * ((σ j) ^ 2 + (1 + 1 / γ) * ∑ i, (d j i) ^ 2) := by
+  classical
+  set ρ : ℝ := (1 + γ) * (1 - β) ^ 2 with hρ
+  set C : ℕ → ℝ := fun j => (σ j) ^ 2 + (1 + 1 / γ) * ∑ i, (d j i) ^ 2 with hC
+  have hρ0 : 0 ≤ ρ := mul_nonneg (by linarith) (sq_nonneg _)
+  have hstep : ∀ k, pmfMean (T (k + 1)) (fun x => ∑ i, (errKv z d β e₀ (k + 1) x i) ^ 2)
+      ≤ ρ * pmfMean (T k) (fun s => ∑ i, (errKv z d β e₀ k s i) ^ 2) + C k := by
+    intro k
+    have hdef : ∀ (a : α) (s : Fin k → α), errKv z d β e₀ (k + 1) (Fin.cons a s)
+        = (1 - β) • errKv z d β e₀ k s + z a k s + d k := by
+      intro a s
+      simp only [errKv, Fin.cons_zero, Fin.cons_comp_succ]
+    rw [hT k]
+    rw [show pmfMean ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+          (fun x => ∑ i, (errKv z d β e₀ (k + 1) x i) ^ 2)
+        = pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => ∑ i, (errKv z d β e₀ (k + 1) (Fin.cons a s) i) ^ 2)) from
+      tower_step k (T k) ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s))) (κ k) rfl _]
+    have hexp : (fun s : Fin k → α => pmfMean (κ k s) (fun a => ∑ i, (errKv z d β e₀ (k + 1) (Fin.cons a s) i) ^ 2))
+        = (fun s => pmfMean (κ k s) (fun a => ∑ i, (((1 - β) • errKv z d β e₀ k s + z a k s + d k) i) ^ 2)) := by
+      funext s
+      exact congrArg _ (funext fun a => by rw [hdef a s])
+    rw [hexp]
+    have hb := errD_step_bound_kernel (T k) (κ k) (errKv z d β e₀ k) (fun a s => z a k s) (d k) β γ
+      (fun s i => hz k s i) hγ hβ0 hβ1
+    rw [add_assoc] at hb
+    have hnoise : pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) ≤ (σ k) ^ 2 := by
+      have hle : ∀ s ∈ (T k).support,
+          (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) s ≤ (fun _ => (σ k) ^ 2) s :=
+        fun s _ => hσ k s
+      have hm := pmfMean_mono (T k) hle
+      rw [pmfMean_const] at hm
+      exact hm
+    linarith
+  have hV0 : pmfMean (T 0) (fun x => ∑ i, (errKv z d β e₀ 0 x i) ^ 2) = ∑ i, (e₀ i) ^ 2 := by
+    have he : (fun x : Fin 0 → α => ∑ i, (errKv z d β e₀ 0 x i) ^ 2) = (fun _ => ∑ i, (e₀ i) ^ 2) := by
+      funext x
+      simp [errKv]
+    rw [he, pmfMean_const]
+  have hmain := geom_rec_bound_var ρ (fun k => pmfMean (T k) (fun x => ∑ i, (errKv z d β e₀ k x i) ^ 2)) C
+    hρ0 hstep k
+  rw [hV0] at hmain
+  convert hmain using 1 <;> ring
+
 end Hagi.Probability
