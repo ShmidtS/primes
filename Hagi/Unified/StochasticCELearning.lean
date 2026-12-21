@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib
 import Hagi.Model.CEGlobalConvergence
 import Hagi.Probability.Freedman
+import Hagi.Probability.FreedmanMarkov
 import Hagi.Unified.StochasticLoop
 
 /-!
@@ -64,13 +65,12 @@ import Hagi.Unified.StochasticLoop
 * `stochastic_ce_loop_whp_pl` — нижняя граница дрейфа ВЫВЕДЕНА из PL
   (`μ = λ` через `strong_convex_pl` + `ceReg_attains`) плюс посылка
   глобальной нижней границы зазора.
-* Здесь не доказано: покомпонентная формализация РЕАЛЬНОЙ
-  построчной оценки однородного минибатча (`card V • (softmax−onehot)_v X_v +
-  λθ`) and its unbiasedness for `ceGradReg` under `uniformOfFinset`
-  (связка `hbias` остаётся абстрактной); проведение композиции
-  через `stochastic_loop_certified` с пошаговыми сертификатами `CertStochasticStep`
-  по пространству шума-произведения (нужна лемма о маргинализации
-  префиксов `historyLaw`, которой нет в API).
+* ДОКАЗАНО (`ceReg_row_estimate_unbiased`): построчная оценка однородного
+  минибатча `|V|•(softmax−onehot)_v X_v + λθ` несмещена для `ceGradReg` под
+  `uniformOfFinset univ` в каждом направлении (`hbias` разряжена).
+* Здесь не доказано: проведение композиции через `stochastic_loop_certified`
+  с пошаговыми сертификатами `CertStochasticStep` по пространству шума-произведения
+  (нужна лемма о маргинализации префиксов `historyLaw`, которой нет в API).
 
 ## Честные ограничения (закреплены)
 
@@ -945,6 +945,55 @@ theorem stochastic_ce_loop_whp_pl
 
 
 end Main
+
+open scoped InnerProductSpace Matrix in
+/-- Разрядка абстрактной посылки `hbias` для РЕАЛЬНОЙ построчной оценки: при
+равномерном однострочном минибатче `v ~ uniformOfFinset univ` стохастический градиент
+`g θ v = |V|•(softmax_v − onehot_v)·X_v + λ•θ` несмещён для `ceGradReg` в каждом
+направлении `u`. -/
+theorem ceReg_row_estimate_unbiased {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ) :
+    ∀ θ u : EuclideanSpace ℝ (Fin d),
+      Hagi.Probability.pmfMean
+          (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+          (fun v => ⟪u, g θ v⟫_ℝ) = ⟪u, Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ⟫_ℝ := by
+  classical
+  intro θ u
+  have hN : (Fintype.card V : ℝ) ≠ 0 := by
+    have := Fintype.card_pos (α := V)
+    exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt this)
+  have htoReal : ∀ v : V,
+      ((Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) v).toReal
+        = 1 / (Fintype.card V : ℝ) := by
+    intro v
+    rw [Hagi.Probability.PMF.uniformOfFinset_apply, if_pos (Finset.mem_univ v)]
+    rw [Finset.card_univ]
+    simp only [ENNReal.toReal_inv, ENNReal.toReal_natCast, one_div]
+  unfold Hagi.Probability.pmfMean
+  simp only [htoReal, hg]
+  have hlin : ∀ v : V, (1 / (Fintype.card V : ℝ)) * ⟪u, ((Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ)⟫_ℝ
+      = ⟪(1 / (Fintype.card V : ℝ)) • u, ((Fintype.card V : ℝ) •
+        (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+          - if v = t then 1 else 0) * X v j)) + lam • θ)⟫_ℝ := by
+    intro v
+    rw [real_inner_smul_left]
+  rw [Finset.sum_congr rfl (fun v _ => hlin v), ← inner_sum, real_inner_smul_left]
+  have key : (1 / (Fintype.card V : ℝ)) *
+      ⟪u, ∑ v : V, ((Fintype.card V : ℝ) •
+          (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+            - if v = t then 1 else 0) * X v j)) + lam • θ)⟫_ℝ
+      = ⟪u, (1 / (Fintype.card V : ℝ)) • ∑ v : V, ((Fintype.card V : ℝ) •
+          (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+            - if v = t then 1 else 0) * X v j)) + lam • θ)⟫_ℝ := by
+    rw [real_inner_smul_right]
+  rw [key, ← Hagi.Model.CEGlobalConvergence.ceReg_minibatch_unbiased X t lam θ]
+
 
 end Hagi.Unified.StochasticCELearning
 
