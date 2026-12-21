@@ -2420,4 +2420,47 @@ theorem descent_telescope (V G E : ℕ → ℝ) (c : ℝ) (hc : 0 < c)
   have hdiv : V 0 / c * c = V 0 := by field_simp
   nlinarith
 
+/-- **Спуск в ожидании по историям.** Если на каждой истории точечно
+`F_{k+1}(a·s) ≤ F_k(s) − c·G k s + c·E k s`, `F ≥ f*`, `c > 0`, то в ядровой башне
+`Σ_{k<K} E[G k] ≤ (E[F 0] − f*)/c + Σ_{k<K} E[E k]`. -/
+theorem expected_descent {α : Type} [Fintype α] [DecidableEq α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (F G E : (k : ℕ) → (Fin k → α) → ℝ) (c fstar : ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hc : 0 < c) (hmin : ∀ (k : ℕ) (s : Fin k → α), fstar ≤ F k s)
+    (hstep : ∀ (k : ℕ) (s : Fin k → α) (a : α), F (k + 1) (Fin.cons a s) ≤ F k s - c * G k s + c * E k s)
+    (K : ℕ) :
+    ∑ k ∈ Finset.range K, pmfMean (T k) (G k)
+      ≤ (pmfMean (T 0) (F 0) - fstar) / c + ∑ k ∈ Finset.range K, pmfMean (T k) (E k) := by
+  classical
+  set V : ℕ → ℝ := fun k => pmfMean (T k) (F k) - fstar with hV
+  have hV0 : ∀ k, 0 ≤ V k := by
+    intro k
+    have hm := pmfMean_mono (T k) (f := fun _ => fstar) (g := F k) (fun s _ => hmin k s)
+    rw [pmfMean_const] at hm
+    exact sub_nonneg.mpr hm
+  have hs : ∀ k, V (k + 1) + c * pmfMean (T k) (G k) ≤ V k + c * pmfMean (T k) (E k) := by
+    intro k
+    dsimp only [V] at ⊢
+    have hlin : pmfMean (T k) (fun s => F k s - c * G k s + c * E k s)
+        = pmfMean (T k) (F k) - c * pmfMean (T k) (G k) + c * pmfMean (T k) (E k) := by
+      rw [pmfMean_add, pmfMean_sub, pmfMean_const_mul, pmfMean_const_mul]
+    have hpt : ∀ s ∈ (T k).support,
+        pmfMean (κ k s) (fun a => F (k + 1) (Fin.cons a s)) ≤ F k s - c * G k s + c * E k s := by
+      intro s _
+      have hm := pmfMean_mono (κ k s) (f := fun a => F (k + 1) (Fin.cons a s))
+        (g := fun a => F k s - c * G k s + c * E k s) (fun a _ => hstep k s a)
+      rw [pmfMean_const] at hm
+      exact hm
+    have hm := pmfMean_mono (T k) hpt
+    rw [hlin] at hm
+    rw [hT k]
+    rw [show pmfMean ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s))) (F (k + 1))
+        = pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => F (k + 1) (Fin.cons a s))) from
+      tower_step k (T k) ((T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s))) (κ k) rfl _]
+    nlinarith
+  have ht := descent_telescope V (fun k => pmfMean (T k) (G k)) (fun k => pmfMean (T k) (E k)) c hc hs hV0 K
+  dsimp only [V] at ht
+  exact ht
+
 end Hagi.Probability
