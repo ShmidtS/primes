@@ -1859,4 +1859,55 @@ theorem kernel_tower_bound_sup {α : Type} [Fintype α] [DecidableEq α] {n : �
     (fun x _ => sup_sq_le_sum_sq _)
   exact le_trans hm (kernel_tower_bound T κ z d β γ σ e₀ hT hz hσ hγ hβ0 hβ1 k)
 
+open Filter Topology in
+/-- **Стационарный уровень шума башни.** При `ρ = (1+γ)(1−β)² < 1` и `k → ∞`
+квадрат ошибки башни в среднем не превосходит `C/(1−ρ)` — `ε`:
+`C = σ² + (1+1/γ)‖d‖²`. -/
+theorem kernel_tower_limit_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (z : α → (k : ℕ) → (Fin k → α) → Fin n → ℝ) (d : Fin n → ℝ) (β γ σ : ℝ) (e₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hz : ∀ (k : ℕ) (s : Fin k → α) (i : Fin n), pmfMean (κ k s) (fun a => z a k s i) = 0)
+    (hσ : ∀ (k : ℕ) (s : Fin k → α), pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2) ≤ σ ^ 2)
+    (hγ : 0 < γ) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1) (hρ : (1 + γ) * (1 - β) ^ 2 < 1) (ε : ℝ) (hε : 0 < ε) :
+    ∀ᶠ k in Filter.atTop,
+      pmfMean (T k) (fun x => ‖errK z d β e₀ k x‖ ^ 2)
+        ≤ (σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2) / (1 - (1 + γ) * (1 - β) ^ 2) + ε := by
+  classical
+  set ρ : ℝ := (1 + γ) * (1 - β) ^ 2 with hρdef
+  set C : ℝ := σ ^ 2 + (1 + 1 / γ) * ∑ i, (d i) ^ 2 with hCdef
+  have hρ0 : 0 ≤ ρ := mul_nonneg (by linarith) (sq_nonneg _)
+  have hρ1 : ρ < 1 := hρ
+  have hne : ρ ≠ 1 := ne_of_lt hρ1
+  have hE0 : 0 ≤ ∑ i, (e₀ i) ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  -- точное значение суммы
+  have hsum : ∀ k, ∑ j ∈ Finset.range k, ρ ^ j = (1 - ρ ^ k) / (1 - ρ) := by
+    intro k
+    rw [geom_sum_eq hne]
+    field_simp
+    ring
+  -- суммарная граница
+  have hb : ∀ k, pmfMean (T k) (fun x => ‖errK z d β e₀ k x‖ ^ 2)
+      ≤ ρ ^ k * (∑ i, (e₀ i) ^ 2) + C * ((1 - ρ ^ k) / (1 - ρ)) := by
+    intro k
+    have h := kernel_tower_bound_sup T κ z d β γ σ e₀ hT hz hσ hγ hβ0 hβ1 k
+    rw [hsum] at h
+    convert h using 1
+  -- C * (1 − ρ^k)/(1 − ρ) ≤ C/(1 − ρ)
+  have hle : ∀ k, C * ((1 - ρ ^ k) / (1 - ρ)) ≤ C / (1 - ρ) := fun k => by
+    have h1 : 0 ≤ ρ ^ k := pow_nonneg hρ0 k
+    have h2 : 0 < 1 - ρ := by linarith
+    have : 0 ≤ C := add_nonneg (sq_nonneg _) (mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => sq_nonneg _))
+    rw [← mul_div_assoc]
+    exact div_le_div_of_nonneg_right (by nlinarith) h2.le
+  -- ρ^k → 0, значит ρ^k * E₀ < ε в остатке
+  have htend : Tendsto (fun k => ρ ^ k * (∑ i, (e₀ i) ^ 2)) atTop (𝓝 0) := by
+    have h1 := tendsto_pow_atTop_nhds_zero_of_abs_lt_one (by rw [abs_of_nonneg hρ0]; exact hρ1)
+    simpa using h1.mul_const (∑ i, (e₀ i) ^ 2)
+  obtain ⟨K, hK⟩ := (Metric.tendsto_atTop.1 htend) ε hε
+  filter_upwards [Filter.eventually_ge_atTop K] with k hk
+  have hk' := hK k hk
+  rw [Real.dist_eq, sub_zero, abs_lt] at hk'
+  exact le_trans (hb k) (by nlinarith [hle k])
+
 end Hagi.Probability
