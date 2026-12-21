@@ -2255,6 +2255,34 @@ theorem ce_batch_avg_norm_sq_le {V : Type} [Fintype V] [Nonempty V] [DecidableEq
   nlinarith [sq_nonneg (‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ - R), sq_nonneg (‖∑ v ∈ B, g v‖ * (B.card : ℝ)⁻¹ + R)]
 
 
+/-- Явная граница второй момента регуляризованной построчной оценки:
+`‖|V|•g_v + λ•θ‖² ≤ 2(|V|²R² + λ²‖θ‖²)` — константа `σ²` для SGD-каркаса. -/
+theorem ceReg_row_estimate_norm_sq_le {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    {d : ℕ} (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (θ : EuclideanSpace ℝ (Fin d)) (v : V)
+    (R : ℝ)
+    (hrow : ‖(WithLp.toLp 2 (X v) : EuclideanSpace ℝ (Fin d))‖ ^ 2 ≤ R ^ 2) :
+    ‖((Fintype.card V : ℝ) • (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+      - if v = t then 1 else 0) * X v j) : EuclideanSpace ℝ (Fin d)) + lam • θ)‖ ^ 2
+      ≤ 2 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) := by
+  classical
+  set a : EuclideanSpace ℝ (Fin d) := (Fintype.card V : ℝ) • (WithLp.toLp 2 (fun j =>
+    (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v - if v = t then 1 else 0) * X v j)) with ha
+  have hpara : ‖a + lam • θ‖ ^ 2 + ‖a - lam • θ‖ ^ 2 = 2 * ‖a‖ ^ 2 + 2 * ‖lam • θ‖ ^ 2 := by
+    rw [norm_add_sq_real, norm_sub_sq_real]
+    ring
+  have ha2 : ‖a‖ ^ 2 ≤ (Fintype.card V : ℝ) ^ 2 * R ^ 2 := by
+    have hrow' := ce_row_grad_norm_sq_le X t θ v R hrow
+    rw [ha, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    have := mul_le_mul_of_nonneg_right hrow' (sq_nonneg (Fintype.card V : ℝ))
+    nlinarith [sq_nonneg ((Fintype.card V : ℝ) ^ 2 * ‖(WithLp.toLp 2 (fun j =>
+      (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v - if v = t then 1 else 0) * X v j)
+      : EuclideanSpace ℝ (Fin d))‖)]
+  have hb2 : ‖lam • θ‖ ^ 2 = lam ^ 2 * ‖θ‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hnn : 0 ≤ ‖a - lam • θ‖ ^ 2 := sq_nonneg _
+  nlinarith [hpara, ha2, hb2, hnn]
+
+
 end IdentReg
 
 end Hagi.Model.CEGlobalConvergence
