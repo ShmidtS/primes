@@ -555,4 +555,22 @@ theorem admitOption_isSome {thr : ℝ} {x : Option ℝ} (h : admitOption thr x =
   | some v => rfl
 
 end PolarExpressCert
+/-- **symA2 по меньшей стороне.** При `k = min(m, n)`, `ℓ = max(m, n)` стоимость
+`2ℓk² + k³` строго меньше стоимости `3mm` (`5ℓk²`) и не превосходит
+`3ℓk²` — для всех `(m, n)`, без порога по `m/n`. -/
+theorem symA2_small_side_cost (m n : ℝ) (hm : 0 < m) (hn : 0 < n) :
+    let k := min m n
+    let ℓ := max m n
+    2 * ℓ * k ^ 2 + k ^ 3 < 5 * ℓ * k ^ 2 ∧ 2 * ℓ * k ^ 2 + k ^ 3 ≤ 3 * ℓ * k ^ 2 := by
+  dsimp
+  rcases le_total m n with h | h
+  · rw [min_eq_left h, max_eq_right h]
+    have hk : 0 < m ^ 2 := sq_pos_of_pos hm
+    constructor <;> nlinarith [sq_nonneg m, sq_nonneg n, hm, hn, mul_pos hn hk]
+  · rw [min_eq_right h, max_eq_left h]
+    have hk : 0 < n ^ 2 := sq_pos_of_pos hn
+    constructor <;> nlinarith [sq_nonneg m, sq_nonneg n, hm, hn, mul_pos hm hk]
+
+
+
 end Hagi.Optimization
