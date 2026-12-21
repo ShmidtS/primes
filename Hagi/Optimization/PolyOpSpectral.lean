@@ -303,4 +303,25 @@ theorem polar_gershgorin_safe_euclid {m n : Type} [Fintype m] [Fintype n] [Decid
   exact polar_gershgorin_safe O s hs0 hs x.ofLp
 
 
+/-- **Парсеваль для унитарной матрицы (координатная форма).** Если `U` унитарна
+(`Uᴴ * U = I`), то она сохраняет энергию: `Σ_i |(U x)_i|² = Σ_i |x_i|²`.
+На этом опирается спектральное сжатие (FFT → Top-k мод): энергия спектра
+равна энергии сигнала. -/
+theorem unitary_preserves_energy {n : Type} [Fintype n] [DecidableEq n]
+    (U : Matrix n n ℂ) (hU : Uᴴ * U = 1) (x : n → ℂ) :
+    ∑ i, (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i
+      = ∑ i, (starRingEnd ℂ (x i)) * x i := by
+  classical
+  have hsum : ∀ v : n → ℂ, (∑ i, (starRingEnd ℂ (v i)) * v i) = (star v) ⬝ᵥ v := by
+    intro v
+    show (∑ i, (starRingEnd ℂ (v i)) * v i) = (∑ i, (star v) i * v i)
+    rfl
+  have hstar : star (U *ᵥ x) = (star x) ᵥ* Uᴴ := by
+    have h := Matrix.vecMul_conjTranspose U (star x)
+    simp only [star_star] at h
+    exact h.symm
+  rw [hsum, hsum, hstar, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, hU, Matrix.vecMul_one]
+
+
+
 end Hagi.Optimization.GershgorinRayleigh
