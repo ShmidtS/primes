@@ -79,6 +79,54 @@ theorem pmfMean_pair_centered {α : Type} [Fintype α] (p : PMF α) (h : α → 
   rw [Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => hterm a b)),
     ← Finset.sum_mul_sum, hzero, zero_mul]
 
+/-- Маргинал произведения: первая координата `p ⊗ p` распределена как `p`. -/
+theorem pmfMean_pair_fst {α : Type} [Fintype α] (p : PMF α) (f : α → ℝ) :
+    pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p)) (fun x => f x.1) = pmfMean p f := by
+  classical
+  rw [pmfMean_pair]
+  unfold pmfMean
+  simp only
+  have ht : ∀ a b : α, (p a).toReal * (p b).toReal * f a
+      = ((p a).toReal * f a) * (p b).toReal := fun a b => by ring
+  simp only [ht]
+  rw [Finset.sum_congr rfl (fun a _ => by rw [← Finset.mul_sum, show ∑ b, (p b).toReal = 1 from pmf_weight_sum p, mul_one])]
+/-- Дисперсия среднего двух iid-выборок равна половине дисперсии одной выборки. -/
+theorem pmfMean_pair_avg_var {α : Type} [Fintype α] (p : PMF α) (h : α → ℝ) (m : ℝ)
+    (hm : pmfMean p h = m) :
+    pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
+        (fun x => (((h x.1 - m) + (h x.2 - m)) / 2) ^ 2)
+      = pmfMean p (fun a => (h a - m) ^ 2) / 2 := by
+  classical
+  have hc : pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
+      (fun x => (h x.1 - m) * (h x.2 - m)) = 0 := pmfMean_pair_centered p h m hm
+  rw [pmfMean_pair] at hc ⊢
+  simp only at hc ⊢
+  unfold pmfMean
+  have hkey : ∀ a b : α, (((h a - m) + (h b - m)) / (2 : ℝ)) ^ 2
+      = (h a - m) ^ 2 / (2 : ℝ) ^ 2 + (h a - m) * (h b - m) / (2 : ℝ)
+        + (h b - m) ^ 2 / (2 : ℝ) ^ 2 := fun a b => by ring
+  simp only [hkey, mul_add, Finset.sum_add_distrib]
+  have e1 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * ((h a - m) ^ 2 / (2 : ℝ) ^ 2)
+      = (∑ a, (p a).toReal * ((h a - m) ^ 2 / (2 : ℝ) ^ 2)) * (∑ b, (p b).toReal) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
+  have e2 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * ((h b - m) ^ 2 / (2 : ℝ) ^ 2)
+      = (∑ a, (p a).toReal) * (∑ b, (p b).toReal * ((h b - m) ^ 2 / (2 : ℝ) ^ 2)) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl (fun a _ => Finset.sum_congr rfl (fun b _ => by ring))
+  have e3 : ∑ a, ∑ b, (p a).toReal * (p b).toReal * ((h a - m) * (h b - m) / (2 : ℝ)) = 0 := by
+    have hdd : ∀ a b : α, (p a).toReal * (p b).toReal * ((h a - m) * (h b - m) / (2 : ℝ))
+        = ((p a).toReal * (p b).toReal * ((h a - m) * (h b - m))) / (2 : ℝ) := fun a b => by ring
+    simp only [hdd, ← Finset.sum_div]
+    rw [show (∑ a, ∑ b, (p a).toReal * (p b).toReal * ((h a - m) * (h b - m))) = 0 from hc, zero_div]
+  rw [e1, e2, e3, pmf_weight_sum, mul_one, one_mul, add_zero]
+  have hd : ∀ a : α, (p a).toReal * ((h a - m) ^ 2 / (2 : ℝ) ^ 2)
+      = ((p a).toReal * (h a - m) ^ 2) / (2 : ℝ) ^ 2 := fun a => by ring
+  simp only [hd, ← Finset.sum_div]
+  rw [← add_div]
+  ring
+
+
 
 
 @[simp] theorem pmfMean_const {α : Type*} [Fintype α] (p : PMF α) (c : ℝ) :
