@@ -52,4 +52,72 @@ theorem clip_decays (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε ≤ 1) {N : ℕ} (hN :
   · rw [h1, abs_pow, abs_neg, abs_of_nonneg hnn]
   · exact pow_lt_one₀ hnn (by linarith) hN.ne'
 
+open scoped Matrix in
+/-- Матричный отражатель `R i j = δ_ij − β·k_i·k_j` (`‖k‖² = 1`): `RᵀR = I + β(β−2)·kkᵀ`. -/
+theorem reflector_gram {n : Type} [Fintype n] [DecidableEq n] (k : n → ℝ)
+    (hk : ∑ i, k i * k i = 1) (β : ℝ) :
+    (Matrix.of fun (i j : n) => (if i = j then (1 : ℝ) else 0) - β * k i * k j)ᵀ *
+        (Matrix.of fun (i j : n) => (if i = j then (1 : ℝ) else 0) - β * k i * k j)
+      = (1 : Matrix n n ℝ) + (β * (β - 2)) • Matrix.of fun (i j : n) => k i * k j := by
+  classical
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply, Matrix.one_apply,
+    Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  have expand : ∀ l : n, ((if l = i then (1 : ℝ) else 0) - β * k l * k i)
+        * ((if l = j then (1 : ℝ) else 0) - β * k l * k j)
+      = (if l = i then (1 : ℝ) else 0) * (if l = j then (1 : ℝ) else 0)
+        - β * (if l = i then (1 : ℝ) else 0) * k l * k j
+        - β * k l * k i * (if l = j then (1 : ℝ) else 0)
+        + β ^ 2 * (k l * k l) * k i * k j := fun l => by ring
+  rw [Finset.sum_congr rfl (fun l _ => expand l), Finset.sum_add_distrib, Finset.sum_sub_distrib]
+  simp only [Finset.sum_sub_distrib, Finset.mul_sum, hk]
+  have h2 : (∑ l, β * k l * k i * (if l = j then (1 : ℝ) else 0)) = β * k j * k i := by
+    simp
+  have h1 : (∑ l, β * (if l = i then (1 : ℝ) else 0) * k l * k j) = β * k i * k j := by
+    simp
+  rw [h1, h2]
+  have hs1 : (∑ x, (if x = i then (1 : ℝ) else 0) * (if x = j then (1 : ℝ) else 0))
+      = if i = j then (1 : ℝ) else 0 := by
+    by_cases hij : i = j
+    · simp [hij]
+    · simp [fun h : j = i => hij h.symm, eq_comm]
+  have hs2 : (∑ x, β ^ 2 * (k x * k x) * k i * k j) = β ^ 2 * k i * k j := by
+    rw [show (∑ x, β ^ 2 * (k x * k x) * k i * k j) = ∑ x, (β ^ 2 * k i * k j) * (k x * k x) from
+      Finset.sum_congr rfl fun x _ => by ring]
+    rw [← Finset.mul_sum, hk, mul_one]
+  rw [hs1, hs2]
+  ring
+open scoped Matrix in
+/-- Фазовый переход при `β = 2`: отражатель (`‖k‖² = 1`) ортогонален тогда и только
+тогда, когда `β = 0` или `β = 2` (в частности `β = 1.9` — не ортогонален). -/
+theorem reflector_orthogonal_iff {n : Type} [Fintype n] [DecidableEq n] [Nonempty n] (k : n → ℝ)
+    (hk : ∑ i, k i * k i = 1) (β : ℝ) :
+    (Matrix.of fun (i j : n) => (if i = j then (1 : ℝ) else 0) - β * k i * k j)ᵀ *
+        (Matrix.of fun (i j : n) => (if i = j then (1 : ℝ) else 0) - β * k i * k j)
+      = (1 : Matrix n n ℝ) ↔ β = 0 ∨ β = 2 := by
+  classical
+  rw [reflector_gram k hk β]
+  constructor
+  · intro h
+    have hne : ∃ i : n, k i ≠ 0 := by
+      by_contra hc
+      push_neg at hc
+      have h0 : (∑ i, k i * k i) = 0 :=
+        Finset.sum_eq_zero fun i _ => by rw [hc i]; ring
+      linarith [hk, h0]
+    obtain ⟨i, hi⟩ := hne
+    have e1 := congrArg (fun M : Matrix n n ℝ => M i i) h
+    simp only [Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply,
+      smul_eq_mul] at e1
+    have : β * (β - 2) = 0 := by
+      have h1 : β * (β - 2) * (k i * k i) = 0 := by linarith [e1]
+      have h2 : k i * k i ≠ 0 := mul_ne_zero hi hi
+      exact (mul_eq_zero.mp h1).resolve_right h2
+    have := sq_eq_sq_iff_eq_or_eq_neg.mp (by nlinarith : (β - 1) ^ 2 = (1 : ℝ) ^ 2)
+    rcases this with h | h
+    · exact Or.inr (by linarith)
+    · exact Or.inl (by linarith)
+  · rintro (rfl | rfl)
+    · simp
+    · simp
 end Hagi.Model.ForgetOperator
