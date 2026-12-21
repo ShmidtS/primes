@@ -1054,6 +1054,65 @@ theorem ceReg_batch_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] 
   exact Hagi.Probability.pmfMean_piter_avg_var_euclid _ B hB (g θ) _ hm
 
 
+open scoped InnerProductSpace Matrix in
+/-- Один шаг минибатч-SGD на реальном регуляризованном CE: ожидаемое квадратичное
+расстояние до `z` убывает на `2γ(f θ − f z)` с шумом `‖m‖² + Var/B`. -/
+theorem ce_minibatch_step_dist {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {d : ℕ}
+    (X : Matrix V (Fin d) ℝ) (t : V) (lam : ℝ) (hlam : 0 ≤ lam)
+    (g : EuclideanSpace ℝ (Fin d) → V → EuclideanSpace ℝ (Fin d))
+    (θ z : EuclideanSpace ℝ (Fin d)) (γ : ℝ) (hγ : 0 ≤ γ) (B : ℕ) (hB : 0 < B)
+    (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
+      (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
+        - if v = t then 1 else 0) * X v j)) + lam • θ) :
+    Hagi.Probability.pmfMean (Hagi.Probability.piter
+        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+      (fun s => ‖(θ - γ • ((B : ℝ)⁻¹ • ∑ i, g θ (s i))) - z‖ ^ 2)
+      ≤ ‖θ - z‖ ^ 2
+        - 2 * γ * (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+          - Hagi.Model.CEGlobalConvergence.ceReg X t lam z)
+        + γ ^ 2 * (‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
+          + Hagi.Probability.pmfMean
+              (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+              (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B) := by
+  classical
+  have hm : ∀ j : Fin d, Hagi.Probability.pmfMean
+      (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+      (fun v => (g θ v).ofLp j)
+      = (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ).ofLp j := by
+    intro j
+    have h := ceReg_row_estimate_unbiased X t lam g hg θ
+      (WithLp.toLp 2 (fun k => if k = j then (1 : ℝ) else 0))
+    have hcoord : ∀ x : EuclideanSpace ℝ (Fin d),
+        ⟪(WithLp.toLp 2 (fun k => if k = j then (1 : ℝ) else 0)), x⟫_ℝ = x.ofLp j := by
+      intro x
+      rw [EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct]
+    unfold Hagi.Probability.pmfMean at h
+    simp only [] at h
+    rw [Finset.sum_congr rfl (fun v _ => by rw [hcoord (g θ v)]), hcoord] at h
+    unfold Hagi.Probability.pmfMean
+    exact h
+  rw [Hagi.Probability.pmfMean_piter_step_dist_sq _ B hB (g θ) _ θ z γ hm]
+  have hcvx := Hagi.Model.CEGlobalConvergence.ceReg_strong_convex_ident X t lam θ z
+  have hnn : 0 ≤ lam / 2 * ‖z - θ‖ ^ 2 := by positivity
+  have hinner : Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+        - Hagi.Model.CEGlobalConvergence.ceReg X t lam z
+      ≤ ⟪Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ, θ - z⟫_ℝ := by
+    have hneg : ⟪Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ, θ - z⟫_ℝ
+        = -⟪Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ, z - θ⟫_ℝ := by
+      rw [show θ - z = -(z - θ) from by abel, inner_neg_right]
+    rw [hneg]
+    linarith
+  have hmul := mul_le_mul_of_nonneg_left hinner (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hγ)
+  have hsub : -2 * γ * ⟪Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ, θ - z⟫_ℝ
+      ≤ -2 * γ * (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
+        - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) := by
+    have hpos : 0 ≤ 2 * γ := by positivity
+    have := mul_le_mul_of_nonneg_left hinner hpos
+    nlinarith
+  linarith
+
+
 end Hagi.Unified.StochasticCELearning
 
 
