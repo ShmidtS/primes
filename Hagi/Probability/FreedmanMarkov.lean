@@ -2463,4 +2463,86 @@ theorem expected_descent {α : Type} [Fintype α] [DecidableEq α]
   dsimp only [V] at ht
   exact ht
 
+/-- Возмущение момента STORM относительно историей-зависимого `F`. -/
+def stormW {α : Type} (gNew gOld : α → Fin n → ℝ) (F : (k : ℕ) → (Fin k → α) → Fin n → ℝ)
+    (β : ℝ) : (a : α) → (k : ℕ) → (Fin k → α) → Fin n → ℝ :=
+  fun a k s => gNew a - (1 - β) • gOld a + (1 - β) • F k s - F (k + 1) (Fin.cons a s)
+
+/-- **Мост STORM ↔ башня (общий `F` по историям).** -/
+theorem stormHist_eq_errKv_gen {α : Type} (gNew gOld : α → Fin n → ℝ)
+    (F : (k : ℕ) → (Fin k → α) → Fin n → ℝ) (β : ℝ) (d₀ : Fin n → ℝ) (k : ℕ) (x : Fin k → α)
+    (x₀ : Fin 0 → α) :
+    stormHist gNew gOld β d₀ k x - F k x
+      = errKv (stormW gNew gOld F β) (fun _ => 0) β (d₀ - F 0 x₀) k x := by
+  induction k with
+  | zero =>
+      simp [stormHist, errKv, Subsingleton.elim x x₀]
+  | succ k ih =>
+      refine Fin.consCases ?_ x
+      clear x
+      intro a s
+      simp only [stormHist, errKv, stormW, Fin.cons_zero, Fin.cons_comp_succ]
+      rw [← ih s]
+      ext i
+      simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, add_zero]
+      ring
+
+/-- **STORM с шумом и дрейфом, `F` по историям.** -/
+theorem stormHist_bound_noise_drift_gen {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (F : (k : ℕ) → (Fin k → α) → Fin n → ℝ)
+    (β γ γ' σ : ℝ) (D : ℕ → ℝ) (d₀ : Fin n → ℝ) (x₀ : Fin 0 → α)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hγ : 0 < γ) (hγ' : 0 < γ') (hσ : 0 ≤ σ)
+    (hFa : ∀ (k : ℕ) (s : Fin k → α) (a b : α), F (k + 1) (Fin.cons a s) = F (k + 1) (Fin.cons b s))
+    (hz : ∀ (j : ℕ) (s : Fin j → α), pmfMean (κ j s) (fun a => ∑ i,
+        ((gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ (j : ℕ) (s : Fin j → α) (a : α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • F j s - F (j + 1) (Fin.cons a s)) i) ^ 2 ≤ (β * D j) ^ 2) (k : ℕ) :
+    pmfMean (T k) (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - F k x) i ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (d₀ - F 0 (x₀)) i ^ 2)
+        + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+            * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2) := by
+  classical
+  have h := kernel_tower_bound_gen T κ (stormW gNew gOld F β) (fun _ => 0) β γ (d₀ - F 0 (x₀)) hT hγ k
+  have heq : (fun x => ∑ i, (errKv (stormW gNew gOld F β) (fun _ => 0) β (d₀ - F 0 (x₀)) k x) i ^ 2)
+      = (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - F k x) i ^ 2) := by
+    funext x
+    rw [stormHist_eq_errKv_gen gNew gOld F β d₀ k x x₀]
+  rw [heq] at h
+  simp only [Pi.zero_apply, add_zero] at h
+  refine le_trans h ?_
+  apply add_le_add le_rfl
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  apply Finset.sum_le_sum
+  intro j _
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  have hmean : ∀ (s : Fin j → α) (a : α) (i : Fin n),
+      pmfMean (κ j s) (fun b => (stormW gNew gOld F β b j s) i)
+        = pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+          + ((1 - β) • F j s - F (j + 1) (Fin.cons a s)) i := by
+    intro s a i
+    simp only [stormW, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [show (fun b : α => gNew b i - (1 - β) * gOld b i + (1 - β) * F j s i - F (j + 1) (Fin.cons b s) i)
+        = (fun b => gNew b i - (1 - β) * gOld b i + (1 - β) * F j s i) - (fun _ => F (j + 1) (Fin.cons a s) i) from by
+      funext b
+      rw [hFa j s b a]
+      simp]
+    show pmfMean (κ j s) (fun b => gNew b i - (1 - β) * gOld b i + (1 - β) * F j s i
+        - F (j + 1) (Fin.cons a s) i) = _
+    simp only [pmfMean_sub, pmfMean_const, pmfMean_add, pmfMean_const_mul]
+    ring
+  have hcent : ∀ (s : Fin j → α) (b : α) (i : Fin n),
+      stormW gNew gOld F β b j s i
+          - pmfMean (κ j s) (fun c => stormW gNew gOld F β c j s i)
+        = (gNew b - (1 - β) • gOld b) i - pmfMean (κ j s) (fun c => (gNew c - (1 - β) • gOld c) i) := by
+    intro s b i
+    rw [hmean s b i]
+    simp only [stormW, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hs := tower_source_split (T j) (κ j) (fun b s => stormW gNew gOld F β b j s) σ ((β * D j) ^ 2) γ' hγ'
+    (fun s _ => by simpa only [hcent, Pi.add_apply, Pi.smul_apply, smul_eq_mul] using hz j s)
+    (fun s _ => by simpa only [hmean s (Classical.arbitrary α), Pi.add_apply, Pi.smul_apply, smul_eq_mul] using hb j s (Classical.arbitrary α))
+  exact hs
+
 end Hagi.Probability
