@@ -1,4 +1,5 @@
 import Hagi.State.StormStep
+import Mathlib.Algebra.Field.GeomSum
 
 /-!
 # Истинный STORM (Cutkosky–Orabona 2019) vs вырожденная рекурсия
@@ -83,5 +84,60 @@ theorem trueStorm_exact_on_consistent (F : ℕ → Fin n → ℝ) (β : ℝ) (hF
   | zero => rfl
   | succ t ih =>
     rw [trueStorm, ih, hF, sub_self, smul_zero, add_zero]
+
+/-- Норма шага momentum: `‖(1−β)•a + z‖ ≤ (1−β)‖a‖ + σ` при `β ≤ 1`, `‖z‖ ≤ σ`. -/
+theorem norm_step_bound {n : ℕ} (β σ : ℝ) (a z : Fin n → ℝ) (hβ : β ≤ 1) (hz : ‖z‖ ≤ σ) :
+    ‖(1 - β) • a + z‖ ≤ (1 - β) * ‖a‖ + σ := by
+  have h : 0 ≤ 1 - β := by linarith
+  calc ‖(1 - β) • a + z‖ ≤ ‖(1 - β) • a‖ + ‖z‖ := norm_add_le _ _
+    _ = ‖(1 - β : ℝ)‖ * ‖a‖ + ‖z‖ := by rw [norm_smul]
+    _ = (1 - β) * ‖a‖ + ‖z‖ := by rw [Real.norm_eq_abs, abs_of_nonneg h]
+    _ ≤ (1 - β) * ‖a‖ + σ := add_le_add_right hz _
+
+/-- Сдвиг геометрической суммы с аффинным членом: `r·(r^T·c + σ·Σ_{k<T} r^k) + σ
+= r^(T+1)·c + σ·Σ_{k<T+1} r^k` (включая `r = 1`). -/
+theorem geom_shift_affine (r σ c : ℝ) (T : ℕ) :
+    r * (r ^ T * c + σ * ∑ k ∈ Finset.range T, r ^ k) + σ =
+      r ^ (T + 1) * c + σ * ∑ k ∈ Finset.range (T + 1), r ^ k := by
+  rcases eq_or_ne r 1 with hr | hr
+  · subst hr
+    have hT : (∑ k ∈ Finset.range T, (1 : ℝ) ^ k) = T := by simp
+    have hT1 : (∑ k ∈ Finset.range (T + 1), (1 : ℝ) ^ k) = T + 1 := by simp
+    rw [hT, hT1]
+    simp
+    ring
+  · rw [geom_sum_eq hr, geom_sum_eq hr]
+    have hd : r - 1 ≠ 0 := sub_ne_zero.mpr hr
+    field_simp
+    ring
+
+/-- Детерминированная скорость истинного STORM: если разность
+`(gNew − gOld)(t+1) − (F(t+1) − F t)` ограничена по норме величиной `σ` (шум батча),
+то ошибка момента убывает как геометрическая прогрессия с знаменателем `1−β`
+плюс накопленный шум: `‖e T‖ ≤ (1−β)^T‖e 0‖ + σ·Σ_{k<T} (1−β)^k`
+(при `β ≤ 1`, `σ ≥ 0`). -/
+theorem trueStorm_rate_bound (gNew gOld F : ℕ → Fin n → ℝ) (β σ : ℝ) (d₀ : Fin n → ℝ)
+    (hβ : β ≤ 1) (hσ : 0 ≤ σ) (hOld : ∀ t, gOld t = F (t - 1))
+    (hnoise : ∀ t, ‖(gNew (t + 1) - gOld (t + 1)) - (F (t + 1) - F t)‖ ≤ σ) :
+    ∀ T,
+    ‖trueStorm gNew gOld β d₀ T - F T‖ ≤
+      (1 - β) ^ T * ‖d₀ - F 0‖ + σ * ∑ k ∈ Finset.range T, (1 - β) ^ k := by
+  intro T
+  induction T with
+  | zero => simp [trueStorm]
+  | succ T ih =>
+      rw [trueStorm_err_rec gNew gOld F β d₀ hOld T]
+      generalize he : trueStorm gNew gOld β d₀ T - F T = e at ih ⊢
+      have hz : ‖gNew (T + 1) - gOld (T + 1) - (F (T + 1) - F T)‖ ≤ σ := hnoise T
+      have hstep : ‖(1 - β) • e + (gNew (T + 1) - gOld (T + 1)) - (F (T + 1) - F T)‖
+          ≤ (1 - β) * ‖e‖ + σ := by
+        have := norm_step_bound (n := n) β σ e
+          (gNew (T + 1) - gOld (T + 1) - (F (T + 1) - F T)) hβ hz
+        convert this using 1 <;> ring
+      have h1 : (1 - β) * ‖e‖
+          ≤ (1 - β) * ((1 - β) ^ T * ‖d₀ - F 0‖ + σ * ∑ k ∈ Finset.range T, (1 - β) ^ k) :=
+        mul_le_mul_of_nonneg_left ih (by linarith)
+      show ‖(1 - β) • e + (gNew (T + 1) - gOld (T + 1)) - (F (T + 1) - F T)‖ ≤ _
+      linarith [geom_shift_affine (1 - β) σ ‖d₀ - F 0‖ T]
 
 end Hagi.State.TrueStorm
