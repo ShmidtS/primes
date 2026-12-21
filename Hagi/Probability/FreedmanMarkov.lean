@@ -33,6 +33,35 @@ theorem pmf_weight_sum {α : Type*} [Fintype α] (p : PMF α) :
   have h : ∑ a, p a = 1 := by simpa only [tsum_fintype] using p.tsum_coe
   rw [h, ENNReal.toReal_one]
 
+/-- Матожидание под произведением двух конечных PMF (с возвращением): `E_{(a,b)} f = Σ_a Σ_b p a · q b · f (a,b)`. -/
+theorem pmfMean_pair {α β : Type} [Fintype α] [Fintype β] (p : PMF α) (q : PMF β)
+    (f : α × β → ℝ) :
+    pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) q)) f
+      = ∑ a, ∑ b, (p a).toReal * (q b).toReal * f (a, b) := by
+  classical
+  unfold pmfMean
+  have hval : ∀ x : α × β, (p.bind (fun a => PMF.map (fun b => (a, b)) q)) x
+      = p x.1 * q x.2 := by
+    intro x
+    simp only [PMF.bind_apply, PMF.map_apply, Finset.mul_sum,
+      tsum_eq_sum (fun b hb => absurd (Finset.mem_univ b) hb)]
+    rw [Finset.sum_eq_single_of_mem x.1 (Finset.mem_univ _)]
+    · rw [Finset.sum_eq_single_of_mem x.2 (Finset.mem_univ _)]
+      · simp
+      · intro i _ hi; rw [if_neg (show ¬ x = (x.1, i) from fun e => hi (congrArg Prod.snd e).symm), mul_zero]
+    · intro a _ ha
+      rw [Finset.sum_eq_zero]
+      intro i _
+      rw [if_neg (show ¬ x = (a, i) from fun e => ha (congrArg Prod.fst e).symm), mul_zero]
+  rw [Finset.sum_congr rfl (fun x _ => by rw [hval x]), Fintype.sum_prod_type]
+  apply Finset.sum_congr rfl
+  intro a _
+  apply Finset.sum_congr rfl
+  intro b _
+  simp only
+  rw [ENNReal.toReal_mul, mul_assoc]
+
+
 @[simp] theorem pmfMean_const {α : Type*} [Fintype α] (p : PMF α) (c : ℝ) :
     pmfMean p (fun _ => c) = c := by
   simp only [pmfMean, ← Finset.sum_mul, pmf_weight_sum, one_mul]
