@@ -124,4 +124,37 @@ theorem cmsadl_kkt_min {ι : Type} [Fintype ι] (c : ι → ℝ) (lam ε : ℝ)
   exact Finset.sum_le_sum fun i _ => cmsadl_coord_min (c i) lam ε (hc i) hlam hε (s i) (hs i)
 
 
+/-- Нижняя граница эффективного ранга через носитель: если на `T` (размера `k`)
+выполнено `a ≤ s i ≤ b` (`0 < a ≤ b`), то `(Σ s)² / Σ s² ≥ k·a²/b²`. -/
+theorem erank_lower_of_support {ι : Type} [Fintype ι] (T : Finset ι) (s : ι → ℝ)
+    (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) (hT : T.Nonempty)
+    (hs : ∀ i ∈ T, a ≤ s i ∧ s i ≤ b) :
+    (∑ i ∈ T, s i) ^ 2 / (∑ i ∈ T, s i ^ 2) ≥ (T.card : ℝ) * a ^ 2 / b ^ 2 := by
+  classical
+  have hcard : (0 : ℝ) ≤ (T.card : ℝ) := by exact_mod_cast Nat.zero_le _
+  have h1 : (T.card : ℝ) * a ≤ ∑ i ∈ T, s i := by
+    calc (T.card : ℝ) * a = ∑ i ∈ T, a := by rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ i ∈ T, s i := Finset.sum_le_sum fun i hi => (hs i hi).1
+  have hb2 : 0 ≤ b ^ 2 := sq_nonneg b
+  have hb : 0 ≤ b := le_trans ha.le hab
+  have h2 : (∑ i ∈ T, s i ^ 2) ≤ (T.card : ℝ) * b ^ 2 := by
+    calc (∑ i ∈ T, s i ^ 2) ≤ ∑ i ∈ T, b ^ 2 :=
+        Finset.sum_le_sum fun i hi => (sq_le_sq₀ (le_trans ha.le (hs i hi).1) hb).mpr (hs i hi).2
+      _ = (T.card : ℝ) * b ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul]
+  have hsnn : 0 ≤ ∑ i ∈ T, s i := Finset.sum_nonneg fun i hi => le_trans ha.le (hs i hi).1
+  have hs2nn : 0 ≤ ∑ i ∈ T, s i ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  obtain ⟨i, hi⟩ := hT
+  have hsi : 0 < s i ^ 2 := sq_pos_of_pos (lt_of_lt_of_le ha (hs i hi).1)
+  have hs2pos : 0 < ∑ i ∈ T, s i ^ 2 :=
+    lt_of_lt_of_le hsi (Finset.single_le_sum (fun j _ => sq_nonneg _) hi)
+  have h1sq : ((T.card : ℝ) * a) ^ 2 ≤ (∑ i ∈ T, s i) ^ 2 := by
+    exact (sq_le_sq₀ (mul_nonneg hcard ha.le) hsnn).mpr h1
+  have hca : 0 ≤ (T.card : ℝ) * a ^ 2 := mul_nonneg hcard (sq_nonneg a)
+  rw [ge_iff_le, div_le_div_iff₀ (sq_pos_of_pos (lt_of_lt_of_le ha hab)) hs2pos]
+  calc ((T.card : ℝ) * a ^ 2) * (∑ i ∈ T, s i ^ 2)
+      ≤ ((T.card : ℝ) * a ^ 2) * ((T.card : ℝ) * b ^ 2) := mul_le_mul_of_nonneg_left h2 hca
+    _ = ((T.card : ℝ) * a) ^ 2 * b ^ 2 := by ring
+    _ ≤ (∑ i ∈ T, s i) ^ 2 * b ^ 2 := mul_le_mul_of_nonneg_right h1sq hb2
+
+
 end Hagi.Information.ErankKantorovich
