@@ -2308,4 +2308,48 @@ theorem tower_source_split {α : Type} [Fintype α] [DecidableEq α] {S : Type} 
   rw [pmfMean_const] at hm
   exact hm
 
+/-- **STORM: шум + дрейф.** Если условная дисперсия разности батчей `≤ σ²`, а условное среднее
+возмущения `w = (gNew − (1−β)gOld) + (1−β)F j − F (j+1)` имеет норму `≤ β·D j`, то
+`E‖d_k − F k‖² ≤ ρ^k‖d₀ − F 0‖² + (1+1/γ)·Σ ρ^(k−1−j)·[(1+γ')σ² + (1+1/γ')β²D j²]`. -/
+theorem stormHist_bound_noise_drift {α : Type} [Fintype α] [DecidableEq α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (F : ℕ → Fin n → ℝ) (β γ γ' σ : ℝ) (D : ℕ → ℝ) (d₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hγ : 0 < γ) (hγ' : 0 < γ') (hσ : 0 ≤ σ) (hβ0 : 0 ≤ β)
+    (hz : ∀ (j : ℕ) (s : Fin j → α), pmfMean (κ j s) (fun a => ∑ i,
+        ((gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ (j : ℕ) (s : Fin j → α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • F j - F (j + 1)) i) ^ 2 ≤ (β * D j) ^ 2) (k : ℕ) :
+    pmfMean (T k) (fun x => ∑ i, (stormHist gNew gOld β d₀ k x - F k) i ^ 2)
+      ≤ ((1 + γ) * (1 - β) ^ 2) ^ k * (∑ i, (d₀ - F 0) i ^ 2)
+        + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+            * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2) := by
+  classical
+  refine le_trans (stormHist_bound T κ gNew gOld F β γ d₀ hT hγ k) ?_
+  apply add_le_add le_rfl
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  apply Finset.sum_le_sum
+  intro j _
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  -- источник шага j: w = Δ + c, Δ = gNew − (1−β)gOld, c = (1−β)F j − F(j+1) (константа по a)
+  have hmean : ∀ (s : Fin j → α) (i : Fin n),
+      pmfMean (κ j s) (fun a => ((gNew a - (1 - β) • gOld a) + ((1 - β) • F j - F (j + 1))) i)
+        = pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i) + ((1 - β) • F j - F (j + 1)) i := by
+    intro s i
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [pmfMean_add, pmfMean_const]
+  have hcent : ∀ (s : Fin j → α) (a : α) (i : Fin n),
+      ((gNew a - (1 - β) • gOld a) + ((1 - β) • F j - F (j + 1))) i
+          - pmfMean (κ j s) (fun b => ((gNew b - (1 - β) • gOld b) + ((1 - β) • F j - F (j + 1))) i)
+        = (gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i) := by
+    intro s a i
+    rw [hmean s i]
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hs := tower_source_split (T j) (κ j)
+    (fun a s => (gNew a - (1 - β) • gOld a) + ((1 - β) • F j - F (j + 1))) σ ((β * D j) ^ 2) γ' hγ'
+    (fun s _ => by simpa only [hcent] using hz j s)
+    (fun s _ => by simpa only [hmean] using hb j s)
+  simpa only [Pi.add_apply] using hs
+
 end Hagi.Probability
