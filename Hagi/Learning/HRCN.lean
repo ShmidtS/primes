@@ -20,6 +20,7 @@ y(x) = W_base x + Σ_m P_m (s_{D_m}(x)).
 
 open Finset
 
+open Hagi.Learning.RCDL
 namespace Hagi.Learning.HRCN
 
 open Hagi.Learning.RCDL Hagi.Learning.HadamardProjectors

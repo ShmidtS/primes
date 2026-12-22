@@ -72,7 +72,6 @@ theorem dual_apply (W0 : Matrix (Fin d) (Fin d) ℝ)
   exact Finset.sum_congr rfl (fun t _ => by
     rw [Finset.sum_mul])
 
-end Hagi.Learning.RCDL
 
 /-! ### Взвешенный софтмакс и gauge-инвариантность -/
 
@@ -135,3 +134,5 @@ theorem gauge_exists (s g : Fin d → ℝ) (hg : g ≠ 0)
       div_mul_cancel₀ _ (ne_of_gt hgg)]
     ring
   rw [hkey]
+
+end Hagi.Learning.RCDL
