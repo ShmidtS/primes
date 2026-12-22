@@ -3560,3 +3560,11 @@ Mirror-Hedge без посылки `ηℓ ≤ 1/2`: `F(γ) ≤ ⟨ℓ⟩_w` (к�
 безусловный `MirrorHedgeMWU.mwu_potential_jensen`. Отказ `HAGI_OPT_HEDGE_ETA = 0.25` при
 `L = 8` был следствием слабой `mwu_potential_step`; `η = 0.25, L = 8` корректен (ограничение
 остаётся только для односторонних `sqrt`-границ, где `ηℓ` входит в порядок).
+
+**Точный регрет байесовской смеси (BayesMixtureLogLoss).** `Hagi/Probability/BayesMixture.lean`:
+`mixZ_step` — точное телескопирование `Z(h++[x]) = Z(h)·Σ_k w_k(h)p_k(x)` (веса — Байес),
+`mixZ_ge_expert` — `K·Z(h) = Σ_k Π_h p_k ≥ Π_h p_{k*}`: лог-потеря смеси ≤ лог-потеря любого
+эксперта + `ln K`, без `ηL ≤ 1/2` (O86 / `hedge_eta_025_L8_not_certified` закрыт полностью:
+`hedge_free_energy_step'` + этот факт). Живое: Fixed-Share(η=1) регрет `24.08` против
+`BoundedMWU(η=0.167)` `1684.19` (4 режима, T=800); BayesMix `EN 2.003, RU 1.509, C 0.706,
+PY 1.285` (−0.72..−2.61 к pure GDN). Fixed-Share с переключениями — следующий шаг.

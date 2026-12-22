@@ -516,6 +516,7 @@ import Hagi.Optimization.SphericalDamping
 import Hagi.Optimization.InexactContraction
 import Hagi.Optimization.RobbinsMonro
 import Hagi.Probability.MirrorHedgeMWU
+import Hagi.Probability.BayesMixture
 import Hagi.Optimization.MirrorHedge
 import Hagi.Ensemble.UniformCert
 import Hagi.Model.ConsolidationMirror
