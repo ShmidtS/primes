@@ -3562,4 +3562,190 @@ theorem geom_rec_schedule_bound {c : ℝ} (hc : 0 < c) (hc1 : c ≤ (2 : ℝ) ^ 
       ≤ (∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * V 0
         + Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) :=
           add_le_add le_rfl hs
+/-- **Убывание обратного куба.** `x^{−2/3} − (x+1)^{−2/3} ≤ (2/3)·(x^{−2/3})²` при `1 ≤ x`
+(разность квадратов + верхняя оценка шага кубического корня). -/
+theorem rpow_neg_two_thirds_step_le {x : ℝ} (hx : 1 ≤ x) :
+    x ^ (-((2 : ℝ) / 3)) - (x + 1) ^ (-((2 : ℝ) / 3)) ≤ (2 / 3 : ℝ) * (x ^ (-((2 : ℝ) / 3))) ^ (2 : ℕ) := by
+  have hx0 : 0 < x := lt_of_lt_of_le (by norm_num) hx
+  have hx1 : 0 < x + 1 := by linarith
+  set q := x ^ ((1 : ℝ) / 3) with hqdef
+  set p := (x + 1) ^ ((1 : ℝ) / 3) with hpdef
+  have hq : 0 < q := Real.rpow_pos_of_pos hx0 _
+  have hp : 0 < p := Real.rpow_pos_of_pos hx1 _
+  have hq2 : q ^ (2 : ℕ) = x ^ ((2 : ℝ) / 3) := by
+    rw [hqdef, ← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
+    norm_num
+  have hp2 : p ^ (2 : ℕ) = (x + 1) ^ ((2 : ℝ) / 3) := by
+    rw [hpdef, ← Real.rpow_natCast, ← Real.rpow_mul hx1.le]
+    norm_num
+  have hxq : x ^ (-((2 : ℝ) / 3)) = 1 / q ^ (2 : ℕ) := by
+    rw [eq_div_iff (pow_ne_zero 2 hq.ne')]
+    rw [hq2, ← Real.rpow_add hx0]
+    norm_num
+  have hxp : (x + 1) ^ (-((2 : ℝ) / 3)) = 1 / p ^ (2 : ℕ) := by
+    rw [eq_div_iff (pow_ne_zero 2 hp.ne')]
+    rw [hp2, ← Real.rpow_add hx1]
+    norm_num
+  have hstep := rpow_third_step (a := x) hx
+  rw [← hqdef, ← hpdef, ← hq2] at hstep
+  have h1 : 1 ≤ p := le_trans (le_of_eq (Real.one_rpow _).symm)
+    (Real.rpow_le_rpow (by norm_num) (by linarith) (by norm_num))
+  have hqp : q ≤ p := Real.rpow_le_rpow hx0.le (by linarith) (by norm_num)
+  rw [hxq, hxp]
+  have hdiff : 1 / q ^ (2 : ℕ) - 1 / p ^ (2 : ℕ) = (p - q) * (p + q) / (p ^ (2 : ℕ) * q ^ (2 : ℕ)) := by
+    field_simp
+    ring
+  rw [hdiff]
+  calc (p - q) * (p + q) / (p ^ (2 : ℕ) * q ^ (2 : ℕ))
+      ≤ ((1 / (3 * q ^ (2 : ℕ))) * (p + q)) / (p ^ (2 : ℕ) * q ^ (2 : ℕ)) := by
+        exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by linarith) (by linarith))
+          (by positivity)
+    _ ≤ ((1 / (3 * q ^ (2 : ℕ))) * (2 * p)) / (p ^ (2 : ℕ) * q ^ (2 : ℕ)) := by
+        exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+          (by positivity)
+    _ = 2 / (3 * p * q ^ (4 : ℕ)) := by
+        field_simp
+    _ ≤ 2 / (3 * q ^ (4 : ℕ)) := by
+        have he : 2 / (3 * p * q ^ (4 : ℕ)) = (2 / (3 * q ^ (4 : ℕ))) / p := by
+          field_simp
+        rw [he]
+        exact div_le_self (by positivity) h1
+    _ = (2 / 3 : ℝ) * (1 / q ^ (2 : ℕ)) ^ (2 : ℕ) := by
+        field_simp
+
+/-- **Рекурсия со степенной скоростью (общий вид).** Если `u_k` убывает с
+`u_k − u_{k+1} ≤ (2/3)·u_k²`, `0 < u_k`, `c·u_k ≤ 1`, `C_k ≤ B·u_k²`, `c > 2/3`, то
+`V_k ≤ P_k·V_0 + (B/(c − 2/3))·u_k`, `P_k = Π_{i<k}(1 − c·u_i)` — чистая `O(u_k)`
+без разбиения на окна (при `(c − 2/3)·u_0² ≤ u_1` для базы). -/
+theorem geom_rec_power_bound (u : ℕ → ℝ) (c B : ℝ) (hc : 2 / 3 < c) (hB : 0 ≤ B)
+    (hu : ∀ k, 0 < u k) (hu1 : ∀ k, c * u k ≤ 1)
+    (hdrop : ∀ k, u k - u (k + 1) ≤ (2 / 3 : ℝ) * (u k) ^ (2 : ℕ))
+    (hbase : (c - 2 / 3 : ℝ) * (u 0) ^ (2 : ℕ) ≤ u 1)
+    (V : ℕ → ℝ) (hV : ∀ k, 0 ≤ V k)
+    (hstep : ∀ k, V (k + 1) ≤ (1 - c * u k) * V k + B * (u k) ^ (2 : ℕ)) (k : ℕ) :
+    V k ≤ (∏ i ∈ Finset.range k, (1 - c * u i)) * V 0 + (B / (c - 2 / 3 : ℝ)) * u k := by
+  have hA : 0 ≤ B / (c - 2 / 3 : ℝ) := div_nonneg hB (by linarith)
+  have hne : (c - 2 / 3 : ℝ) ≠ 0 := by linarith
+  have hkey : B / (c - 2 / 3 : ℝ) * (c - 2 / 3 : ℝ) = B := div_mul_cancel₀ B hne
+  have hfac : ∀ k, 0 ≤ 1 - c * u k := fun k => sub_nonneg.mpr (hu1 k)
+  have main : ∀ m : ℕ,
+      V (m + 1) ≤ (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0 + (B / (c - 2 / 3 : ℝ)) * u (m + 1) := by
+    intro m
+    induction m with
+    | zero =>
+        have h0 := hstep 0
+        have e1 : (∏ i ∈ Finset.range (0 + 1), (1 - c * u i)) = 1 - c * u 0 := by simp
+        rw [e1]
+        refine le_trans h0 ?_
+        have hB1 : B * (u 0) ^ (2 : ℕ)
+            = (B / (c - 2 / 3 : ℝ)) * ((c - 2 / 3 : ℝ) * (u 0) ^ (2 : ℕ)) := by
+          calc B * (u 0) ^ (2 : ℕ)
+              = ((B / (c - 2 / 3 : ℝ)) * (c - 2 / 3 : ℝ)) * (u 0) ^ (2 : ℕ) := by rw [hkey]
+            _ = _ := by ring
+        rw [hB1]
+        exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hbase hA)
+    | succ m ih =>
+        have hs := hstep (m + 1)
+        have hP : (∏ i ∈ Finset.range (m + 1 + 1), (1 - c * u i))
+            = (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * (1 - c * u (m + 1)) := by
+          rw [Finset.prod_range_succ]
+        rw [hP]
+        have h1 : (1 - c * u (m + 1)) * V (m + 1)
+            ≤ (1 - c * u (m + 1)) * ((∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)) :=
+            mul_le_mul_of_nonneg_left ih (hfac (m + 1))
+        have h2 : (1 - c * u (m + 1)) * ((∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)) + B * (u (m + 1)) ^ (2 : ℕ)
+            = (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0 * (1 - c * u (m + 1))
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)
+              - (B / (c - 2 / 3 : ℝ)) * ((2 / 3 : ℝ) * (u (m + 1)) ^ (2 : ℕ)) := by
+            have hB' : B * (u (m + 1)) ^ (2 : ℕ)
+                = (B / (c - 2 / 3 : ℝ)) * ((c - 2 / 3 : ℝ) * (u (m + 1)) ^ (2 : ℕ)) := by
+              calc B * (u (m + 1)) ^ (2 : ℕ)
+                  = ((B / (c - 2 / 3 : ℝ)) * (c - 2 / 3 : ℝ)) * (u (m + 1)) ^ (2 : ℕ) := by rw [hkey]
+                _ = (B / (c - 2 / 3 : ℝ)) * ((c - 2 / 3 : ℝ) * (u (m + 1)) ^ (2 : ℕ)) := by ring
+            rw [hB']
+            ring
+        have h3 : (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0 * (1 - c * u (m + 1))
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)
+              - (B / (c - 2 / 3 : ℝ)) * ((2 / 3 : ℝ) * (u (m + 1)) ^ (2 : ℕ))
+            ≤ (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * (1 - c * u (m + 1)) * V 0
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1 + 1) := by
+            have hcomm : (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0 * (1 - c * u (m + 1))
+                = (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * (1 - c * u (m + 1)) * V 0 := by ring
+            rw [hcomm]
+            have hd := hdrop (m + 1)
+            have hmul := mul_le_mul_of_nonneg_left hd hA
+            nlinarith [hmul]
+        calc V (m + 1 + 1) ≤ (1 - c * u (m + 1)) * V (m + 1) + B * (u (m + 1)) ^ (2 : ℕ) := hs
+          _ ≤ (1 - c * u (m + 1)) * ((∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)) + B * (u (m + 1)) ^ (2 : ℕ) :=
+              add_le_add h1 le_rfl
+          _ = (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * V 0 * (1 - c * u (m + 1))
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1)
+              - (B / (c - 2 / 3 : ℝ)) * ((2 / 3 : ℝ) * (u (m + 1)) ^ (2 : ℕ)) := h2
+          _ ≤ (∏ i ∈ Finset.range (m + 1), (1 - c * u i)) * (1 - c * u (m + 1)) * V 0
+              + (B / (c - 2 / 3 : ℝ)) * u (m + 1 + 1) := h3
+  by_cases hk0 : k = 0
+  · subst k
+    simp only [Finset.range_zero, Finset.prod_empty, one_mul]
+    linarith [mul_nonneg hA (hu 0).le]
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
+    exact main m
+
+set_option maxHeartbeats 1600000 in
+/-- **Скорость STORM при расписании.** Для `V(k+1) ≤ (1 − c(k+2)^(−2/3))·V k + B·(k+2)^(−4/3)`,
+`2/3 < c ≤ 2^(2/3)`, `B ≥ 0`, `V ≥ 0`: `V_k ≤ P_k·V_0 + (B/(c − 2/3))·(k+2)^(−2/3)` —
+чистая `O(k^{−2/3})`-оценка без разбиения на окна и без переходного режима. -/
+theorem geom_rec_schedule_power_bound {c B : ℝ} (hc : 2 / 3 < c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+    (hB : 0 ≤ B) (V : ℕ → ℝ) (hV : ∀ k, 0 ≤ V k)
+    (hstep : ∀ k, V (k + 1) ≤ (1 - c * (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) * V k + B * ((((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) ^ (2 : ℕ)) (k : ℕ) :
+    V k ≤ (∏ i ∈ Finset.range k, (1 - c * (((i : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * V 0 + (B / (c - 2 / 3 : ℝ)) * (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) := by
+  have hu : ∀ k, 0 < (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) := fun k => Real.rpow_pos_of_pos (by positivity) _
+  have hu1 : ∀ k, c * (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) ≤ 1 :=
+    fun k => c_rpow_neg_two_thirds_le_one hc1 (by exact_mod_cast (Nat.le_add_left 2 k))
+  have hdrop : ∀ k, (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) - (((k + 1 : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) ≤ (2 / 3 : ℝ) * ((((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) ^ (2 : ℕ) := by
+    intro k
+    have h := rpow_neg_two_thirds_step_le (x := ((k : ℕ) : ℝ) + 2) (by exact_mod_cast (show (1 : ℕ) ≤ k + 2 by omega))
+    convert h using 1 <;> push_cast <;> ring
+  have hbase : (c - 2 / 3 : ℝ) * ((((0 : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) ^ (2 : ℕ)
+      ≤ (((1 : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) := by
+    have e2 : (((2 : ℝ)) ^ ((2 : ℝ) / 3)) ^ (3 : ℕ) = 4 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      norm_num
+    have e3 : (((3 : ℝ)) ^ ((2 : ℝ) / 3)) ^ (3 : ℕ) = 9 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 3)]
+      norm_num
+    have e4 : (((2 : ℝ)) ^ ((4 : ℝ) / 3)) ^ (3 : ℕ) = 16 := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+      norm_num
+    have hpow := pow_le_pow_iff_left₀ (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+      (by positivity : (0 : ℝ) ≤ 5 / 3) (by norm_num : (3 : ℕ) ≠ 0)
+    have t1 : ((2 : ℝ)) ^ ((2 : ℝ) / 3) ≤ 5 / 3 := by
+      apply hpow.mp
+      rw [e2]
+      norm_num
+    have hc' : c - 2 / 3 ≤ 1 := by linarith
+    have hpow2 := pow_le_pow_iff_left₀ (by positivity : (0 : ℝ) ≤ (3 : ℝ) ^ ((2 : ℝ) / 3))
+      (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ ((4 : ℝ) / 3)) (by norm_num : (3 : ℕ) ≠ 0)
+    have hle : ((3 : ℝ)) ^ ((2 : ℝ) / 3) ≤ ((2 : ℝ)) ^ ((4 : ℝ) / 3) := by
+      apply hpow2.mp
+      rw [e3, e4]
+      norm_num
+    simp only [Nat.cast_zero, zero_add, Nat.cast_one]
+    rw [show ((1 : ℝ) + 2) = ((3 : ℝ)) from by norm_num]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2),
+      show (-((2 : ℝ) / 3) * ((2 : ℕ) : ℝ)) = (-((4 : ℝ) / 3)) from by norm_num,
+      Real.rpow_neg (by norm_num), Real.rpow_neg (by norm_num), ← one_div, ← one_div]
+    calc (c - 2 / 3 : ℝ) * (1 / ((2 : ℝ)) ^ ((4 : ℝ) / 3))
+        ≤ (1 : ℝ) * (1 / ((2 : ℝ)) ^ ((4 : ℝ) / 3)) :=
+          mul_le_mul_of_nonneg_right hc' (by positivity)
+      _ ≤ 1 / ((3 : ℝ)) ^ ((2 : ℝ) / 3) := by
+          rw [one_mul]
+          exact one_div_le_one_div_of_le (by positivity) hle
+
+  have hs : ∀ k, V (k + 1) ≤ (1 - c * (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) * V k + B * ((((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) ^ (2 : ℕ) := by
+    intro k
+    convert hstep k using 1 <;> ring
+  exact geom_rec_power_bound (fun k => (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) c B hc hB hu hu1 hdrop hbase V hV hs k
 end Hagi.Probability
