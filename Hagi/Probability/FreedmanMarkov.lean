@@ -2944,4 +2944,41 @@ theorem sum_pow_two_thirds_lower (k : ℕ) :
       rw [hcast, hneg]
       linarith
 
+/-- **Затухание расписания.** При `0 ≤ c ≤ 2^(2/3)`:
+`Π_{i<k}(1 − c·(i+2)^(−2/3)) ≤ exp(−3c·((k+2)^(1/3) − 2^(1/3)))`. -/
+theorem prod_schedule_le_exp {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3)) (k : ℕ) :
+    (∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))))
+      ≤ Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (2 : ℝ) ^ ((1 : ℝ) / 3))) := by
+  have hx : ∀ i : ℕ, 0 ≤ c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)) ∧ c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)) ≤ 1 := by
+    intro i
+    constructor
+    · exact mul_nonneg hc0 (Real.rpow_nonneg (by positivity) _)
+    · calc c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))
+        ≤ (2 : ℝ) ^ ((2 : ℝ) / 3) * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)) :=
+          mul_le_mul_of_nonneg_right hc1 (Real.rpow_nonneg (by positivity) _)
+        _ ≤ 1 := by
+          have hi2 : (0 : ℝ) < (i : ℝ) + 2 := by positivity
+          have hle : (2 : ℝ) / ((i : ℝ) + 2) ≤ 1 := by
+            rw [div_le_one hi2]
+            exact_mod_cast Nat.le_add_left 2 i
+          calc (2 : ℝ) ^ ((2 : ℝ) / 3) * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))
+              = ((2 : ℝ) / ((i : ℝ) + 2)) ^ ((2 : ℝ) / 3) := by
+                rw [Real.div_rpow (by norm_num) (by positivity), Real.rpow_neg (by positivity), ← one_div, div_eq_mul_inv]
+                ring
+            _ ≤ (1 : ℝ) ^ ((2 : ℝ) / 3) := Real.rpow_le_rpow (by positivity) hle (by norm_num)
+            _ = 1 := Real.one_rpow _
+  have h := @prod_one_sub_le_exp k (fun i => c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) hx
+  have hs := sum_pow_two_thirds_lower k
+  have hs' := mul_le_mul_of_nonneg_left hs hc0
+  rw [Finset.mul_sum] at hs'
+  refine le_trans h ?_
+  have hmono : Real.exp (-∑ i ∈ Finset.range k, c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))
+      ≤ Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (2 : ℝ) ^ ((1 : ℝ) / 3))) := by
+    apply Real.exp_le_exp.mpr
+    have heq : (-3 : ℝ) * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (2 : ℝ) ^ ((1 : ℝ) / 3))
+        = -(c * (3 * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (2 : ℝ) ^ ((1 : ℝ) / 3)))) := by ring
+    rw [heq]
+    linarith
+  exact hmono
+
 end Hagi.Probability
