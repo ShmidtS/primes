@@ -1031,4 +1031,45 @@ theorem radius_split_cost (sig b n α : ℝ) (K : ℝ) (hsig : 0 ≤ sig)
       Real.sqrt_mul hsn]
   rw [hs2]; ring
 
+/-- **ADOPT-гейт с MDL-штрафом.** Кандидат принимается, если парный выигрыш CE минус
+`lam·(прирост закодированных байтов на символ)` превышает радиус: `gain − lam·c − r > g₀`. -/
+def adoptMDL (gain c lam r g₀ : ℝ) : Prop := gain - lam * c - r > g₀
+
+open Classical in
+/-- **Ложный ADOPT маловероятен.** Если истинный выигрыш CE не превосходит `g₀ + lam·c`
+(кандидат не окупает свои байты), то вероятность приёма не выше `α`. Штраф за байты —
+постоянный сдвиг парной разности, поэтому центрение, диапазон и дисперсия не меняются. -/
+theorem adoptMDL_false_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : V → ℝ) (b : ℝ) (hb : 0 ≤ b)
+    (hbnd : ∀ v, |D v - ∑ v' : V, q v' * D v'| ≤ b)
+    (sig : ℝ) (hsig : 0 < sig) (hvar : ∑ v, q v * (D v - ∑ v' : V, q v' * D v') ^ 2 ≤ sig)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (g₀ c lam : ℝ)
+    (hμ : ∑ v, q v * D v ≤ g₀ + lam * c) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ¬ adoptMDL ((∑ i, D (ω i)) / n) c lam (radius sig b n α) g₀) ≥ 1 - α := by
+  have hmean : ∑ v, q v * (lam * c) = lam * c := by rw [← Finset.sum_mul, hq1, one_mul]
+  have eD : ∀ v : V, D v - lam * c - ∑ v' : V, q v' * (D v' - lam * c)
+      = D v - ∑ v' : V, q v' * D v' := by
+    intro v
+    simp only [mul_sub, Finset.sum_sub_distrib, hmean]
+    ring
+  have hvar' : ∑ v, q v * ((D v - lam * c) - ∑ v' : V, q v' * (D v' - lam * c)) ^ 2 ≤ sig := by
+    calc ∑ v, q v * ((D v - lam * c) - ∑ v' : V, q v' * (D v' - lam * c)) ^ 2
+        = ∑ v, q v * (D v - ∑ v' : V, q v' * D v') ^ 2 :=
+          Finset.sum_congr rfl fun v _ => by rw [eD v]
+      _ ≤ sig := hvar
+  have hμ' : ∑ v, q v * (D v - lam * c) ≤ g₀ := by
+    simp only [mul_sub, Finset.sum_sub_distrib, hmean]
+    linarith [hμ]
+  have eavg : ∀ ω : Fin n → V, (∑ i, (D (ω i) - lam * c)) / (n : ℝ)
+      = (∑ i, D (ω i)) / (n : ℝ) - lam * c := by
+    intro ω
+    rw [Finset.sum_sub_distrib]
+    have hc : (∑ _i : Fin n, lam * c) = (n : ℝ) * (lam * c) := by
+      rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+    rw [hc]
+    field_simp
+  simp only [adoptMDL, ← eavg]
+  exact admit_false_le_shifted q hq0 hq1 (fun v => D v - lam * c) b hb
+    (fun v => by rw [eD v]; exact hbnd v) sig hsig hvar' n hn α hα hα2 g₀ hμ'
 end Hagi.Probability.PairedGain
