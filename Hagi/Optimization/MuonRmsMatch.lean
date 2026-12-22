@@ -479,6 +479,25 @@ theorem bcrit_naive_halves_at_noise_floor (G s B : ℝ) (_hG : 0 < G) (hs : 0 < 
   rw [h]
   field_simp
   ring
+/-- **Поправка из наивной оценки:** если `b₀ = s/q` (наивное `B_crit`), то точное
+`B_crit = b₀ / (1 − b₀/B)`. Это форма `bcrit_corrected_exact` для случая, когда известна
+только наивная оценка (запасной путь `optimal_lm.py`, «pairs»), — без восстановления `s`, `G`. -/
+theorem bcrit_corrected_from_naive (G s B : ℝ) (hG : 0 < G) (hs : 0 < s) (hB : 0 < B) :
+    (s / (G + s / B)) / (1 - (s / (G + s / B)) / B) = s / G := by
+  have hq : 0 < G + s / B := add_pos hG (div_pos hs hB)
+  field_simp
+  ring_nf
+
+/-- **Наивная оценка всегда меньше батча:** `s/q < B` при `G > 0` (супремум `B` при `G → 0`).
+Следствие для кода: условие запуска `bn0 > batch` недостижимо при положительном сигнале. -/
+theorem bcrit_naive_lt_batch (G s B : ℝ) (hG : 0 < G) (hs : 0 < s) (hB : 0 < B) :
+    s / (G + s / B) < B := by
+  have hq : 0 < G + s / B := add_pos hG (div_pos hs hB)
+  have hBq : B * (G + s / B) = B * G + s := by
+    field_simp
+  rw [div_lt_iff₀ hq, hBq]
+  have hBG : 0 < B * G := mul_pos hB hG
+  linarith
 
 /-- **Поправка верна только в согласованной шкале:** если энергия `q` ошибочно
 масштабирована в `c` раз, оценка `s / (c·q − s / B)` равна `s / G` лишь при `c = 1`;
