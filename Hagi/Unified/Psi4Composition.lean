@@ -556,4 +556,29 @@ theorem iter_telescope (φ : S → ℝ) (step : S → S × ℝ) (s0 : S) (T : �
     rw [h1]
     ring
 
+/-! ### Оплата widen по новому домену против суммарной энергии -/
+/-- widen_paid в коде меряет `dE_new` (только новый домен); энергия потенциала —
+`E_old + E_new`. Если забывание `dE_old` по модулю больше превышения порога новым доменом,
+тест «оплачен» проходит, а истинное снижение энергии ниже порога. -/
+theorem widen_paid_false_of_forgetting (dE_new dE_old thr : ℝ)
+    (hnew : thr ≤ dE_new) (hgap : dE_old < thr - dE_new) :
+    dE_new + dE_old < thr := by
+  linarith
+
+/-- С учётом гейта забывания кода: принятым оказывается приём только с
+`−τ·E_old ≤ dE_old` (`old_ce_post ≤ 1.25·old_ce_pre`, `τ = 0.25`). Тогда истинное снижение
+не ниже `dE_new − τ·E_old`; тест «оплачен» (`dE_new ≥ thr`) остаётся ложным, только если
+`τ·E_old` больше запаса над порогом: `dE_new − thr < τ·E_old`. -/
+theorem widen_paid_true_bound (dE_new dE_old E_old tau : ℝ)
+    (htau : 0 ≤ tau) (hgate : -tau * E_old ≤ dE_old) :
+    dE_new - tau * E_old ≤ dE_new + dE_old := by
+  linarith
+
+/-- Достаточное условие честной оплаты при принятом приёме: новый выигрыш превышает порог
+на величину забывания, допущенного гейтом. -/
+theorem widen_paid_sufficient (dE_new dE_old thr E_old tau : ℝ)
+    (htau : 0 ≤ tau) (hgate : -tau * E_old ≤ dE_old)
+    (hmargin : thr + tau * E_old ≤ dE_new) :
+    thr ≤ dE_new + dE_old := by
+  linarith
 end Hagi.Unified.Psi4Composition
