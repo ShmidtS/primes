@@ -12,6 +12,7 @@ import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
 import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.Foundations.Hoeffding
 
 
 /-!
@@ -463,6 +464,50 @@ theorem mwu_sqrt_bound {V : Type*} [Fintype V]
 
 
 
+
+/-- **Йенсен для потенциала MWU (безусловная нижняя грань).** Для любых `η`, `ℓ`:
+`ln Σ_v w_v e^{−ηℓ_v} ≥ −η·⟨w, ℓ⟩`. Усиливает `mwu_potential_step` (там `−2η⟨ℓ⟩` и `ηℓ ≤ 1/2`). -/
+theorem mwu_potential_jensen {V : Type} [Fintype V] [Nonempty V] (w : V → ℝ) (ℓ : V → ℝ) (η : ℝ)
+    (hw : ∀ v, 0 ≤ w v) (hw1 : ∑ v, w v = 1) :
+    -η * (∑ v, w v * ℓ v) ≤ Real.log (∑ v, w v * Real.exp (-(η * ℓ v))) := by
+  have hnn : ∀ v ∈ Finset.univ, 0 ≤ w v * Real.exp (-(η * ℓ v)) := fun v _ =>
+    mul_nonneg (hw v) (Real.exp_pos _).le
+  obtain ⟨v₀, -, hv₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (f := w)
+    (by rw [hw1]; exact one_ne_zero)
+  have hw₀ : 0 < w v₀ := lt_of_le_of_ne (hw v₀) (Ne.symm hv₀)
+  have hZ : 0 < ∑ v, w v * Real.exp (-(η * ℓ v)) :=
+    Finset.sum_pos' hnn ⟨v₀, Finset.mem_univ v₀, mul_pos hw₀ (Real.exp_pos _)⟩
+  have hj := convexOn_exp.map_sum_le (t := Finset.univ) (w := w) (p := fun v => -(η * ℓ v))
+    (fun v _ => hw v) (by simpa using hw1) (fun v _ => Set.mem_univ _)
+  simp only [smul_eq_mul] at hj
+  have hlog := Real.log_le_log (Real.exp_pos _) hj
+  rw [Real.exp_sum, Real.log_prod (fun x _ => (Real.exp_pos _).ne')] at hlog
+  simp only [Real.log_exp] at hlog
+  have hsum : (∑ x ∈ Finset.univ, w x * -(η * ℓ x)) = -η * ∑ v, w v * ℓ v := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro v _
+    ring
+  rw [hsum] at hlog
+  exact hlog
+/-- **Хёфдинг для потенциала MWU (верхняя грань).** Для любых `η > 0`, `ℓ ∈ [m, M]`:
+`ln Σ_v w_v e^{−ηℓ_v} ≤ −η·⟨w, ℓ⟩ + η²(M − m)²/8`. Вместе с Йенсеном — двусторонняя оценка. -/
+theorem mwu_potential_hoeffding {V : Type} [Fintype V] [Nonempty V] (w : V → ℝ) (ℓ : V → ℝ) (η m M : ℝ)
+    (hη : 0 ≤ η) (hw : ∀ v, 0 ≤ w v) (hw1 : ∑ v, w v = 1)
+    (hlo : ∀ v, m ≤ ℓ v) (hhi : ∀ v, ℓ v ≤ M) :
+    Real.log (∑ v, w v * Real.exp (-(η * ℓ v))) ≤ -η * (∑ v, w v * ℓ v) + (η * (M - m)) ^ 2 / 8 := by
+  have h := Hagi.Foundations.mgf_hoeffding_ab w (fun v => -(η * ℓ v)) hw hw1 (-(η * M)) (-(η * m))
+    (fun v => by nlinarith [mul_le_mul_of_nonneg_left (hhi v) hη])
+    (fun v => by nlinarith [mul_le_mul_of_nonneg_left (hlo v) hη])
+  have hsum : (∑ v, w v * -(η * ℓ v)) = -η * ∑ v, w v * ℓ v := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro v _
+    ring
+  rw [hsum] at h
+  have hsq : (-(η * m) - -(η * M)) ^ 2 = (η * (M - m)) ^ 2 := by ring
+  rw [hsq] at h
+  exact h
 
 end Hagi.Probability
 
