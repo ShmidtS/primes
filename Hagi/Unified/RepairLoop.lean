@@ -1372,4 +1372,27 @@ end ReplayPigeonhole
 
 end ReplayPeriod
 
+
+/-- Отбор кода: без замера — защищаем; с замером — только доказанный прирост > tol. -/
+noncomputable def gpmProtect {D : Type*} (cert : D → Option ℝ) (tol : ℝ) (x : D) : Bool :=
+  match cert x with
+  | none => true
+  | some c => tol < c
+
+/-- Снять защиту можно только по замеру. -/
+theorem gpmProtect_false_implies_measured {D : Type*} (cert : D → Option ℝ) (tol : ℝ) (x : D)
+    (h : gpmProtect cert tol x = false) : ∃ c, cert x = some c := by
+  rcases hcert : cert x with _ | c
+  · simp [gpmProtect, hcert] at h
+  · exact ⟨c, rfl⟩
+
+/-- Отбор по нижней границе не ограничивает истинный вред незащищённых: при любом пороге и
+любом `M` найдутся вред `≥ M` и радиус, при которых домен остаётся без защиты. -/
+theorem gpmProtect_unbounded_unprotected (tol M : ℝ) :
+    ∃ harm radius : ℝ, M ≤ harm ∧ harm - radius ≤ tol ∧
+      ∀ x : Unit, gpmProtect (fun _ => some (harm - radius)) tol x = false := by
+  have hprot : ∀ x : Unit,
+      gpmProtect (fun _ => some (M + |tol| + 1 - (M + |tol| + 1 - tol))) tol x = false := by
+    intro x; unfold gpmProtect; simp
+  exact ⟨M + |tol| + 1, M + |tol| + 1 - tol, by linarith [abs_nonneg tol], by linarith, hprot⟩
 end Hagi.Unified.RepairLoop
