@@ -193,4 +193,91 @@ theorem erank_cmsadl_minimizer_lower {n : Type} [Fintype n]
   exact erank_lower_of_support T (fun i => max 0 (lam / c i - ε)) _ _ hapos hab hT hs
 
 
+/-- Канторович на произвольном носителе: при `0 < m ≤ s_i ≤ M` (на `t`)
+`(∑_{i∈t} s_i)²·(M+m)² ≥ |t|·4Mm·∑_{i∈t} s_i²`. -/
+theorem sum_sq_kantorovich_finset {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (s : ι → ℝ) (m M : ℝ) (t : Finset ι) (hm : 0 < m) (hM : m ≤ M)
+    (hmi : ∀ i ∈ t, m ≤ s i) (hMi : ∀ i ∈ t, s i ≤ M) :
+    (∑ i ∈ t, s i) ^ 2 * (M + m) ^ 2 ≥
+      ((t.card : ℝ) * 4 * M * m) * ∑ i ∈ t, (s i) ^ 2 := by
+  classical
+  have h : ∀ i ∈ t, (M - s i) * (s i - m) ≥ 0 := by
+    intro i hi; nlinarith [hmi i hi, hMi i hi]
+  have hs : (∑ i ∈ t, (M - s i) * (s i - m)) ≥ 0 := Finset.sum_nonneg fun i hi => h i hi
+  simp only [mul_sub, sub_mul, Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
+    Finset.sum_const, nsmul_eq_mul] at hs
+  have hs2 : ∑ i ∈ t, (s i) ^ 2 = ∑ i ∈ t, s i * s i :=
+    Finset.sum_congr rfl fun i _ => (sq (s i))
+  have hQ : (∑ i ∈ t, s i * s i) ≤ (M + m) * (∑ i ∈ t, s i) - (t.card : ℝ) * (M * m) := by
+    nlinarith
+  have hMm : 0 ≤ M * m := mul_nonneg (le_trans hm.le hM) hm.le
+  have hc0 : (0 : ℝ) ≤ (t.card : ℝ) := Nat.cast_nonneg _
+  have hsq : 0 ≤ ((M + m) * (∑ i ∈ t, s i) - 2 * ((t.card : ℝ) * (M * m))) ^ 2 := sq_nonneg _
+  have hstep2 : ((t.card : ℝ) *
+      ((M + m) * (∑ i ∈ t, s i) - (t.card : ℝ) * (M * m)))
+      ≥ (t.card : ℝ) * (∑ i ∈ t, s i * s i) := by nlinarith
+  have hmul := mul_le_mul_of_nonneg_left hstep2 (show 0 ≤ 4 * (M * m) by nlinarith [hMm])
+  rw [hs2]
+  nlinarith [hmul, mul_nonneg hc0 hMm]
+/-- Эффективный ранг KKT-решения CM-SADL на носителе `T` — канторовичская форма:
+`erank(s*) ≥ |T|·4ab/(a+b)²`, `a = λ/cmax − ε`, `b = λ/cmin − ε` (при контрасте
+`κ = b/a` это `|T|·4κ/(1+κ)²` против `|T|/κ²` в `erank_cmsadl_minimizer_lower`). -/
+theorem erank_cmsadl_minimizer_lower_kantorovich {n : Type} [Fintype n]
+    (c : n → ℝ) (lam ε : ℝ) (hc : ∀ i, 0 < c i) (hlam : 0 < lam) (hε : 0 < ε)
+    (cmin cmax : ℝ) (hcmin : ∀ i, cmin ≤ c i) (hcmax : ∀ i, c i ≤ cmax)
+    (hcminpos : 0 < cmin) (T : Finset n)
+    (hεmax : ε < lam / cmax)
+    (hTmem : ∀ i, i ∈ T ↔ ε < lam / c i) (hT : T.Nonempty) :
+    (∑ i ∈ T, max 0 (lam / c i - ε)) ^ 2 /
+      (∑ i ∈ T, (max 0 (lam / c i - ε)) ^ 2) ≥
+      (T.card : ℝ) * 4 * (lam / cmax - ε) * (lam / cmin - ε) /
+        ((lam / cmin - ε) + (lam / cmax - ε)) ^ 2 := by
+  classical
+  have hcmaxpos : 0 < cmax := by
+    obtain ⟨i, hi⟩ := hT
+    exact lt_of_lt_of_le hcminpos (hcmin i) |>.trans_le (hcmax i)
+  have hlo : ∀ i, lam / cmax ≤ lam / c i := fun i =>
+    (div_le_div_iff₀ hcmaxpos (hc i)).mpr (mul_le_mul_of_nonneg_left (hcmax i) hlam.le)
+  have hhi : ∀ i, lam / c i ≤ lam / cmin := fun i =>
+    (div_le_div_iff₀ (hc i) hcminpos).mpr (mul_le_mul_of_nonneg_left (hcmin i) hlam.le)
+  have hmem : ∀ i ∈ T, max 0 (lam / c i - ε) = lam / c i - ε := by
+    intro i hi
+    have h := (hTmem i).mp hi
+    exact max_eq_right (by linarith)
+  have hapos : 0 < lam / cmax - ε := by linarith
+  have hba : lam / cmax - ε ≤ lam / cmin - ε := by
+    obtain ⟨i, hi⟩ := hT
+    linarith [hlo i, hhi i]
+  have hmi : ∀ i ∈ T, lam / cmax - ε ≤ max 0 (lam / c i - ε) := by
+    intro i hi; rw [hmem i hi]; linarith [hlo i]
+  have hMi : ∀ i ∈ T, max 0 (lam / c i - ε) ≤ lam / cmin - ε := by
+    intro i hi; rw [hmem i hi]; linarith [hhi i]
+  have hk := sum_sq_kantorovich_finset (fun i => max 0 (lam / c i - ε))
+    (lam / cmax - ε) (lam / cmin - ε) T hapos hba hmi hMi
+  have hsumpos : 0 < ∑ i ∈ T, max 0 (lam / c i - ε) := by
+    apply Finset.sum_pos
+    · intro j hj; rw [hmem j hj]; have := (hTmem j).mp hj; linarith
+    · exact hT
+  have hbpos : 0 < lam / cmin - ε := lt_of_lt_of_le hapos hba
+  have hQ2 : 0 < ∑ i ∈ T, (max 0 (lam / c i - ε)) ^ 2 := by
+    obtain ⟨i, hi⟩ := hT
+    have h1 : 0 < max 0 (lam / c i - ε) := by
+      apply lt_of_lt_of_le _ (le_max_right _ _)
+      have := (hTmem i).mp hi; linarith
+    exact Finset.sum_pos
+      (fun j hj => sq_pos_of_pos
+        (lt_of_lt_of_le (by have := (hTmem j).mp hj; linarith) (le_max_right _ _))) ⟨i, hi⟩
+  have hsumpos : 0 < ∑ i ∈ T, max 0 (lam / c i - ε) := by
+    obtain ⟨i, hi⟩ := hT
+    have h1 : 0 < max 0 (lam / c i - ε) := by
+      apply lt_of_lt_of_le _ (le_max_right _ _)
+      have := (hTmem i).mp hi; linarith
+    exact Finset.sum_pos (fun j hj => by rw [hmem j hj]; have := (hTmem j).mp hj; linarith) ⟨i, hi⟩
+  have hden : 0 < ((lam / cmin - ε) + (lam / cmax - ε)) ^ 2 :=
+    sq_pos_of_pos (by linarith)
+  have hknn : 0 ≤ (T.card : ℝ) * 4 * (lam / cmax - ε) * (lam / cmin - ε) := by
+    positivity
+  apply (div_le_div_iff₀ hden hQ2).2
+  nlinarith [hk, mul_nonneg hden.le hknn]
+
 end Hagi.Information.ErankKantorovich
