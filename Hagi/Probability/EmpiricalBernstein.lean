@@ -433,6 +433,42 @@ theorem repair_accept_sound (μ μhat ε : ℝ) (hε : 0 < ε) (hbound : |μhat 
     (hμ : μ ≤ 0) (hd : ε < μhat) : False := by
   nlinarith [lt_of_abs_lt hbound, hε]
 
+variable {n : ℕ} [NeZero n]
+
+/-- Доля катастрофических окон и среднее клипнутого в `[-1,1]` прироста — как в коде. -/
+noncomputable def catFrac (x : Fin n → ℝ) (D : ℝ) : ℝ := (∑ i, if D < x i then 1 else 0) / n
+noncomputable def clippedMean (x : Fin n → ℝ) : ℝ := (∑ i, max (-1) (min 1 (x i))) / n
+/-- **Маскировка катастрофы.** Пусть `S` — окна с приростом `X > 1` (катастрофа: `X > D`), `T` —
+окна с улучшением `Y ∈ [-1, 0)`, `S ∪ T = univ`, `S ∩ T = ∅`. Тогда доля катастроф равна
+`|S|/n`, а среднее клипнутого прироста равно `(|S| − |T|·|Y|)/n`: достаточно `|T|·|Y| > |S|`,
+чтобы среднее стало отрицательным при любой доле катастроф. -/
+theorem cat_masked (S T : Finset (Fin n)) (hU : S ∪ T = Finset.univ) (hd : Disjoint S T)
+    (X Y : ℝ) (hX : 1 < X) (hY : -1 ≤ Y) (hY0 : Y < 0) (D : ℝ) (hDX : D < X) (hDY : Y ≤ D)
+    (x : Fin n → ℝ) (hxS : ∀ i ∈ S, x i = X) (hxT : ∀ i ∈ T, x i = Y)
+    (hmask : (T.card : ℝ) * |Y| > S.card) :
+    catFrac x D = S.card / n ∧ clippedMean x < 0 := by
+  have hsumU : ∀ f : Fin n → ℝ, (∑ i, f i) = (∑ i ∈ S, f i) + (∑ i ∈ T, f i) := by
+    intro f; rw [← hU, Finset.sum_union hd]
+  have hclipS : ∀ i ∈ S, max (-1 : ℝ) (min 1 (x i)) = 1 := by
+    intro i hi; rw [hxS i hi, min_eq_left hX.le]; norm_num
+  have hclipT : ∀ i ∈ T, max (-1 : ℝ) (min 1 (x i)) = Y := by
+    intro i hi; rw [hxT i hi, min_eq_right (hY0.le.trans (by norm_num)), max_eq_right hY]
+  have hindS : ∀ i ∈ S, (if D < x i then (1 : ℝ) else 0) = 1 := by
+    intro i hi; rw [hxS i hi]; simp [hDX]
+  have hindT : ∀ i ∈ T, (if D < x i then (1 : ℝ) else 0) = 0 := by
+    intro i hi; rw [hxT i hi]; simp [not_lt.mpr hDY]
+  constructor
+  · rw [catFrac, hsumU _, Finset.sum_congr rfl hindS, Finset.sum_congr rfl hindT]
+    simp
+  · rw [clippedMean, div_lt_iff₀ (by have := NeZero.pos n; exact_mod_cast this)]
+    rw [hsumU _, Finset.sum_congr rfl hclipS, Finset.sum_congr rfl hclipT]
+    simp only [Finset.sum_const, nsmul_eq_mul]
+    simp only [mul_one, zero_mul]
+    have hYc : ((T.card : ℕ) : ℝ) * Y = -(((T.card : ℕ) : ℝ) * |Y|) := by
+      rw [abs_of_neg hY0]; ring
+    rw [hYc]
+    have hTn : ((T.card : ℕ) : ℝ) * |Y| > ((S.card : ℕ) : ℝ) := by exact_mod_cast hmask
+    nlinarith
 /-- **Односторонняя версия для гейта `gain > margin`** (unified.py): код использует
 двустороннюю границу `ε` как порог для выигрыша `d > ε` — это консервативно:
 `P(μ̂ − μ < ε) ≥ P(|μ̂ − μ| < ε) ≥ 1 − α`. Односторонняя Бернштейновская граница дала бы
