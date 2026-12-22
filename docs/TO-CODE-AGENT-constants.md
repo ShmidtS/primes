@@ -3590,3 +3590,10 @@ CauchySchwarzEquilibrium.lean`: `cs_quant_lower_bound` (`(Σ σX²/d²)(Σ d²σ
 Naive Hadamard `3.286`, Fisher `D_x` `0.0298`, **CS `√(D_x/D_w)` + Dual-Hadamard `0.0255`
 (`129×` к Naive, `28×` к unrot); RC bit-exact. Обязательно с энтропийным кодером
 (`CodedSizeQAT`).
+
+**UTF-8 автомат (символьный слой, 0 параметров).** `Hagi/Runtime/UTF8Automaton.lean`: `leadExpect`
+(`0xC2..DF→1`, `0xE0..EF→2`, `0xF0..F4→3`), `isCont` (`b >>> 6 = 0b10`), `leadExpect_classify`,
+`isCont_iff` (continuation = `0x80..0xBF`), `leadExpect_pos_iff` (`0xC2..0xF4`). Живое: экономит
+`0.72 bpb` (RU), `1.02` (JA), `0.93` (ZH); удваивает энергию GDN-2 на битах `b0..5`; правило кода:
+обновлять `lead` **до** проверки текущего байта. Биекция дерева префиксов
+(`pfx = (1 << (7−b)) | (tgt >> (b+1)) ∈ [1..255]`) и типы `Nats`/`Bits` — backlog.

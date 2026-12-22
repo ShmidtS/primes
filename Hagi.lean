@@ -114,6 +114,7 @@ import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
 import Hagi.Information.ErankKantorovich
 import Hagi.Information.WreathCapacity
+import Hagi.Runtime.UTF8Automaton
 import Hagi.Information.ImportanceAlloc
 import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
