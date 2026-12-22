@@ -166,4 +166,112 @@ theorem wd_leak_closed_by_proj_decay (U : Fin k → (Fin n → ℝ)) (hU : Ortho
     dot (stepProjDecay U eta lam w upd) (U j) = dot w (U j) := by
   unfold stepProjDecay
   rw [dot_sub_left, dot_smul_left', projOut_orth U hU j, mul_zero, sub_zero]
+/-! ### Noise estimate via batch halves (deterministic) -/
+
+variable {ι : Type*} {d : ℕ}
+theorem core_sub_eq (m : ℕ) (hm : 0 < m) (g1 g2 : Fin d → ℝ)
+    (a : Fin d → ℝ)
+    (ha : a = (m : ℝ) • (g1 - (1/2 : ℝ) • (g1 + g2))) :
+    g1 - g2 = (2 / (m : ℝ)) • a := by
+  rw [ha, smul_smul]
+  congr 1
+  ext i
+  simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, one_div]
+  field_simp
+  ring
+
+-- Коши для суммы векторов: ||sum_{i in A} v i||^2 <= |A| * sum ||v i||^2
+theorem l2_sum_sq_le_card (A : Finset ι) (v : ι → Fin d → ℝ) :
+    l2 (∑ i ∈ A, v i) ^ 2 ≤ (A.card : ℝ) * ∑ i ∈ A, l2 (v i) ^ 2 := by
+  have hdot : dot (∑ i ∈ A, v i) (∑ i ∈ A, v i) = ∑ j, (∑ i ∈ A, v i j) ^ 2 := by
+    rw [dot]; apply Finset.sum_congr rfl; intro j _
+    rw [Finset.sum_apply, sq]
+  have hrhs : (A.card : ℝ) * ∑ i ∈ A, l2 (v i) ^ 2 = ∑ j, ((A.card : ℝ) * ∑ i ∈ A, v i j ^ 2) := by
+    have e : ∀ i ∈ A, l2 (v i) ^ 2 = ∑ j, v i j ^ 2 :=
+      fun i _ => by rw [l2_sq]; simp only [dot, sq]
+    rw [Finset.mul_sum]
+    calc ∑ i ∈ A, (A.card : ℝ) * l2 (v i) ^ 2
+        = ∑ i ∈ A, ∑ j, (A.card : ℝ) * v i j ^ 2 := by
+          apply Finset.sum_congr rfl; intro i hi
+          rw [e i hi, Finset.mul_sum]
+    _ = ∑ j, (A.card : ℝ) * ∑ i ∈ A, v i j ^ 2 := by
+      rw [Finset.sum_comm]; apply Finset.sum_congr rfl; intro j _
+      rw [← Finset.mul_sum]
+  rw [l2_sq, hdot, hrhs]
+  calc (∑ j, (∑ i ∈ A, v i j) ^ 2)
+      = ∑ j, (∑ i ∈ A, v i j * (1:ℝ)) ^ 2 := by
+        apply Finset.sum_congr rfl; intro j _; simp
+    _ ≤ ∑ j, ((∑ i ∈ A, v i j ^ 2) * (∑ i ∈ A, (1:ℝ) ^ 2)) :=
+        Finset.sum_le_sum fun j _ => Finset.sum_mul_sq_le_sq_mul_sq A (v · j) (fun _ => 1)
+    _ = ∑ j, ((A.card : ℝ) * ∑ i ∈ A, v i j ^ 2) := by
+        apply Finset.sum_congr rfl; intro j _
+        rw [Finset.sum_const, nsmul_eq_mul]; ring
+
+theorem sum_centered (A : Finset ι) (h : ι → Fin d → ℝ) (gbar : Fin d → ℝ) :
+    ∑ i ∈ A, (h i - gbar) = (∑ i ∈ A, h i) - (A.card : ℝ) • gbar := by
+  rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul]
+  ext j
+  simp [sub_eq_add_neg, add_comm]
+
+-- pure algebra: l2 (c • x) ^ 2 = c^2 * l2 x ^ 2
+theorem l2_smul_sq (c : ℝ) (x : Fin d → ℝ) : l2 (c • x) ^ 2 = c ^ 2 * l2 x ^ 2 := by
+  rw [l2_sq, l2_sq]
+  simp only [dot, sq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum]
+  rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro j _; ring
+
+/-- Сумма центрированных по `C` — минус сумма по `A`. -/
+theorem sum_centered_neg (A C : Finset ι) (h : ι → Fin d → ℝ)
+    (gbar g1 g2 : Fin d → ℝ) (m : ℕ) (hm : 0 < m)
+    (hA : A.card = m) (hC : C.card = m) (hdj : Disjoint A C)
+    (h1 : g1 = (1 / (m : ℝ)) • ∑ i ∈ A, h i) (h2 : g2 = (1 / (m : ℝ)) • ∑ i ∈ C, h i)
+    (hb : gbar = (1 / 2 : ℝ) • (g1 + g2)) :
+    ∑ i ∈ C, (h i - gbar) = -(∑ i ∈ A, (h i - gbar)) := by
+  have hsumC : (m : ℝ) • g2 = ∑ i ∈ C, h i := by rw [h2, smul_smul]; congr 1; field_simp; simp
+  have hsumA : (m : ℝ) • g1 = ∑ i ∈ A, h i := by rw [h1, smul_smul]; congr 1; field_simp; simp
+  rw [sum_centered, sum_centered, hC, hA, ← hsumC, ← hsumA, hb]
+  ext j
+  simp only [Pi.neg_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Pi.add_apply]
+  field_simp
+  ring
+
+/-- `l2` чётна. -/
+theorem l2_neg (x : Fin d → ℝ) : l2 (-x) = l2 x := by
+  rw [← neg_one_smul ℝ x, l2_smul]; simp
+
+/-- **MAIN: оценка шума по половинам ограничена выборочной дисперсией.**
+`s = (m/2)·‖g₁ − g₂‖² ≤ Σ_{A∪C} ‖h_i − ḡ‖²`. -/
+theorem half_split_noise_le_var [DecidableEq ι] (A C : Finset ι) (h : ι → Fin d → ℝ)
+    (gbar g1 g2 : Fin d → ℝ) (m : ℕ) (hm : 0 < m)
+    (hA : A.card = m) (hC : C.card = m) (hdj : Disjoint A C)
+    (h1 : g1 = (1 / (m : ℝ)) • ∑ i ∈ A, h i) (h2 : g2 = (1 / (m : ℝ)) • ∑ i ∈ C, h i)
+    (hb : gbar = (1 / 2 : ℝ) • (g1 + g2)) :
+    (m : ℝ) / 2 * l2 (g1 - g2) ^ 2 ≤ ∑ i ∈ A ∪ C, l2 (h i - gbar) ^ 2 := by
+  -- a := Σ_A (h - gbar); diff = (2/m) • a
+  have hsumA : (m : ℝ) • g1 = ∑ i ∈ A, h i := by rw [h1, smul_smul]; congr 1; field_simp; simp
+  have hlink : (m : ℝ) • (g1 - gbar) = ∑ i ∈ A, (h i - gbar) := by
+    rw [sum_centered, hA, ← hsumA, smul_sub]
+  have hdiff : g1 - g2 = (2 / (m : ℝ)) • ∑ i ∈ A, (h i - gbar) := by
+    have ha : ∑ i ∈ A, (h i - gbar) = (m : ℝ) • (g1 - (1 / 2 : ℝ) • (g1 + g2)) := by
+      rw [← hlink, hb]
+    rw [core_sub_eq m hm g1 g2 _ ha]
+  -- ||a||² ≤ m · S_A  and  ||a||² ≤ m · S_C  (a_C = -a, same norm)
+  have hcaA : l2 (∑ i ∈ A, (h i - gbar)) ^ 2
+      ≤ (m : ℝ) * ∑ i ∈ A, l2 (h i - gbar) ^ 2 := by
+    have := l2_sum_sq_le_card (d := d) A (fun i => h i - gbar)
+    rwa [hA] at this
+  have hcaC : l2 (∑ i ∈ A, (h i - gbar)) ^ 2
+      ≤ (m : ℝ) * ∑ i ∈ C, l2 (h i - gbar) ^ 2 := by
+    have hneg := sum_centered_neg A C h gbar g1 g2 m hm hA hC hdj h1 h2 hb
+    have := l2_sum_sq_le_card (d := d) C (fun i => h i - gbar)
+    rw [hneg, l2_neg, hC] at this
+    exact this
+  -- combine
+  rw [hdiff, l2_smul_sq]
+  have hsplit : ∑ i ∈ A ∪ C, l2 (h i - gbar) ^ 2
+      = ∑ i ∈ A, l2 (h i - gbar) ^ 2 + ∑ i ∈ C, l2 (h i - gbar) ^ 2 :=
+    Finset.sum_union hdj
+  rw [hsplit]
+  have hm2 : (0:ℝ) < m ^ 2 := sq_pos_of_pos (Nat.cast_pos.mpr hm)
+  field_simp
+  nlinarith [hcaA, hcaC, hm2]
 end Hagi.Unified.StormCompose
