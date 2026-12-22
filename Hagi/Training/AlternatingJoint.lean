@@ -1063,6 +1063,28 @@ theorem ceOneHot_line_majorize_of_remainder_at_endpoint_centered
 
 
 
+/-- **Перенос остатка с точки измерения на весь отрезок.** Мажоризация по остатку в конечной
+точке (`ceOneHot_line_majorize_of_remainder_at_endpoint_centered`) — точечное утверждение: `ρ`
+должен быть измерен в той точке шага, где применяется мажоранта. Если `ρ` измерен один раз в
+`η₀`, то для шага `η ≤ η₀` нужно, чтобы остаток всюду на `[0, η₀]` не превосходил остатка в `η₀`
+(монотонность ρ вдоль луча) — код переставляет шаг с `η₀` на `η_cert < η₀`, сохраняя `ρ(η₀)`. -/
+theorem line_majorize_uniform_of_mono
+    {E V : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype V] [Nonempty V]
+    (f : E → V → ℝ) (J : E →L[ℝ] (V → ℝ)) (θ d : E) (y : V) (R ρ A η₀ : ℝ)
+    (hf : HasFDerivAt f J θ)
+    (hA : A = -(fderiv ℝ (fun w => Hagi.ceOneHot y (f w)) θ d))
+    (hR : ∀ u v, (J d) u - (J d) v ≤ R)
+    (hmono : ∀ η v, 0 ≤ η → η ≤ η₀ →
+      (f (θ + η • d) v - f θ v - η * J d v)
+        - (f (θ + η • d) y - f θ y - η * J d y) ≤ ρ * (η * ‖d‖) ^ 2)
+    (hη₀ : 0 ≤ η₀) :
+    ∀ η : ℝ, 0 ≤ η → η ≤ η₀ →
+      Hagi.ceOneHot y (f (θ + η • d)) ≤
+        Hagi.ceOneHot y (f θ) - η * A + η ^ 2 * (R ^ 2 / 8 + ρ * ‖d‖ ^ 2) := by
+  intro η hη hη₀
+  exact ceOneHot_line_majorize_of_remainder_at_endpoint_centered f J θ d y R ρ A η hf hA hR
+    (fun v => hmono η v hη hη₀) hη
+
 set_option maxHeartbeats 1000000 in
 open Filter in
 /-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
