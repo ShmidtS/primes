@@ -736,4 +736,37 @@ theorem ab_nonzero_imp_step {S : Type*} (x : ℕ → S) (f : S → ℝ) (t₁ t�
   have hz := ab_zero_effect_vacuous_of_no_steps x f t₁ t₂ h₁ h
   linarith
 
+
+/-- Счётчик доказанных вредов подряд: доказанный вред увеличивает, недоказанный обнуляет. -/
+def harmStreak (proved : List Bool) : ℕ :=
+  (proved.foldl (fun n b => if b then n + 1 else 0) 0)
+
+/-- Отзыв по счётчику `≥ k` значит: последние `k` замеров — доказанные вреды. -/
+theorem last_proved_of_streak (proved : List Bool) :
+    ∀ k ≤ harmStreak proved, ∀ i < k, (proved[proved.length - 1 - i]?) = some true := by
+  induction proved using List.reverseRecOn
+  · intro k hk; simp [harmStreak] at hk; omega
+  case append_singleton xs x ih =>
+    simp only [harmStreak, List.foldl_append]
+    intro k hk i hi
+    by_cases hx : x = true
+    · subst hx
+      simp only [List.foldl_cons, List.foldl_nil, ite_eq_left] at hk
+      have hS : harmStreak xs = List.foldl (fun n b => if b = true then n + 1 else 0) 0 xs := rfl
+      rw [← hS] at hk
+      by_cases h0 : i = 0
+      · subst h0; simp
+      · have hi0 : 0 < i := Nat.pos_of_ne_zero h0
+        have hi1 : i - 1 < k - 1 := Nat.sub_lt_sub_right hi0 hi
+        have hk1 : k - 1 ≤ harmStreak xs := by
+          have := Nat.sub_le_sub_right hk 1; simpa using this
+        have hlast := ih (k - 1) hk1 (i - 1) hi1
+        have hj : xs.length - 1 - (i - 1) = xs.length - i := by omega
+        rw [hj] at hlast
+        have hlt : xs.length - i < xs.length := (List.getElem?_eq_some_iff.mp hlast).choose
+        simp only [List.length_append, List.length_singleton, Nat.add_sub_cancel]
+        exact List.getElem?_append_left hlt |>.trans hlast
+    · have hxf : x = false := Bool.not_eq_true _ |>.mp hx
+      simp only [List.foldl_cons, List.foldl_nil, hxf, Bool.false_eq_true, ite_false] at hk
+      omega
 end Hagi.Unified.RepairShare
