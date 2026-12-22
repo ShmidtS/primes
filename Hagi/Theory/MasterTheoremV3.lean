@@ -548,16 +548,16 @@ theorem hagi_master_v35
             - parNorm (w1BatchDescentDir yO bO woO xO W1O) ^ 2 / (2 * S_batch woO xO) ∧
         f (z + (-⟪grad z, dO⟫_ℝ / (L * ‖dO‖ ^ 2)) • dO)
           ≤ f z - ⟪grad z, dO⟫_ℝ ^ 2 / (2 * L * ‖dO‖ ^ 2)) ∧
-      (((∀ Δ : Matrix nO nO ℝ, Hagi.Theory.MuonIsometry.Isometry Δ →
-           Hagi.Theory.MuonSpectral.fdot Gm Δ ≤ Hagi.Theory.MuonIsometry.ssum Gm) ∧
-         ∃ Δ : Matrix nO nO ℝ, Hagi.Theory.MuonIsometry.Isometry Δ ∧
-           Hagi.Theory.MuonSpectral.fdot Gm Δ = Hagi.Theory.MuonIsometry.ssum Gm) ∧
+      (((∀ Δ : Matrix nO nO ℝ, Hagi.External.MuonIsometry.Isometry Δ →
+           Hagi.External.MuonSpectral.fdot Gm Δ ≤ Hagi.External.MuonIsometry.ssum Gm) ∧
+         ∃ Δ : Matrix nO nO ℝ, Hagi.External.MuonIsometry.Isometry Δ ∧
+           Hagi.External.MuonSpectral.fdot Gm Δ = Hagi.External.MuonIsometry.ssum Gm) ∧
         ∃ (σw : mO → ℝ) (Pw : Matrix mO nW ℝ),
           (∀ i, 0 ≤ σw i) ∧ Pw * Pw.transpose = 1 ∧
           MuonWide.fdot_wide Gw Pw = ∑ i, σw i ∧
           ∀ Δ : Matrix mO nW ℝ, Δ * Δ.transpose = 1 → MuonWide.fdot_wide Gw Δ ≤ ∑ i, σw i) ∧
       (39 / 40 ≤ Hagi.Theory.NewtonSchulzSigma.ns_seq 3 σ ∧
-        Hagi.Theory.MuonSpectral.fdot Gm (Hagi.Theory.MuonAlignment.ns_iter kO Gm)
+        Hagi.External.MuonSpectral.fdot Gm (Hagi.Theory.MuonAlignment.ns_iter kO Gm)
           = ∑ i, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues Gm i
               * Hagi.Theory.NewtonSchulzSigma.ns_seq kO
                 (Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues Gm i) ∧
@@ -591,7 +591,7 @@ theorem hagi_master_v35
         Hagi.Theory.BatchRankOne.batch_directional_derivative xO bO woO W1O Δ p q⟩,
     ⟨w1BatchCE_optimal_step_drop yO bO woO xO W1O hP.hS hP.hsame,
       Hagi.Theory.MomentumAlign.dir_drop_optimal f grad L z dO hL hdO hsm⟩,
-    ⟨Hagi.Theory.MuonIsometry.muon_step_optimal_in_isometry_group Gm,
+    ⟨Hagi.External.MuonIsometry.muon_step_optimal_in_isometry_group Gm,
       Hagi.Theory.WideSVD.wide_step_optimal' Gw hwO⟩,
     ⟨Hagi.Theory.NewtonSchulzSigma.ns_sigma_min_three hσ0 hσ1,
       Hagi.Theory.MuonAlignment.muon_alignment_exact Gm kO,

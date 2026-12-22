@@ -2,7 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
-import Hagi.Theory.MuonIsometry
+import Hagi.External.Flywheel.MuonIsometry
 import Hagi.Theory.NewtonSchulzSigma
 
 /-!
@@ -100,12 +100,12 @@ theorem ns_iter_svd (U V : Matrix n n ℝ) (σ : n → ℝ)
       simpa [NewtonSchulzSigma.ns_seq] using h1
 /-- (T2) Точное выравнивание: `⟨G, X_k⟩ = Σ_i σ i·ns_seq k (σ i)`. -/
 theorem muon_alignment_exact (G : Matrix n n ℝ) (k : ℕ) :
-    Hagi.Theory.MuonSpectral.fdot G (ns_iter k G)
+    Hagi.External.MuonSpectral.fdot G (ns_iter k G)
       = ∑ i, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i
           * NewtonSchulzSigma.ns_seq k
             (Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i) := by
   classical
-  obtain ⟨U, V, σ, hUo, hVo, hσdef, hG⟩ := Hagi.Theory.MuonSpectral.smax_svd G
+  obtain ⟨U, V, σ, hUo, hVo, hσdef, hG⟩ := Hagi.External.MuonSpectral.smax_svd G
   have hUt : Uᵀ * U = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl n)).1
     ((mem_orthogonalGroup_iff n ℝ).1 hUo)
   have hVt : Vᵀ * V = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl n)).1
@@ -115,7 +115,7 @@ theorem muon_alignment_exact (G : Matrix n n ℝ) (k : ℕ) :
   have hQ : Uᵀ * (ns_iter k G) * V = Matrix.diagonal (fun i => NewtonSchulzSigma.ns_seq k (σ i)) := by
     simp only [hX, ← Matrix.mul_assoc, hUt, Matrix.one_mul]
     rw [Matrix.mul_assoc, hVt, Matrix.mul_one]
-  rw [Hagi.Theory.MuonIsometry.inner_eq_sigma_weighted_diag U V σ G (ns_iter k G) hG, hQ]
+  rw [Hagi.External.MuonIsometry.inner_eq_sigma_weighted_diag U V σ G (ns_iter k G) hG, hQ]
   simp only [Matrix.diagonal_apply, ite_true]
   rw [← hσdef]
 
@@ -129,7 +129,7 @@ Frobenius даёт `σ i ≤ 1`): `⟨G, X₃⟩ ≥ (39/40)·Σ_{i ∈ kept} σ
 theorem muon_near_optimal (G : Matrix n n ℝ)
     (hnorm : ∀ i, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i ≤ 1) :
     39 / 40 * ∑ i ∈ kept G, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i
-      ≤ Hagi.Theory.MuonSpectral.fdot G (ns_iter 3 G) := by
+      ≤ Hagi.External.MuonSpectral.fdot G (ns_iter 3 G) := by
   classical
   rw [muon_alignment_exact]
   have hn : ∀ i, 0 ≤ Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i :=
@@ -159,14 +159,14 @@ theorem muon_near_optimal (G : Matrix n n ℝ)
 /-- (T4) Шаг NS не хуже градиентного: при `σ i ∈ [0, 1]` `⟨G, X_k⟩ ≥ ⟨G, G⟩ = Σ σ i²`. -/
 theorem muon_alignment_ge_gradient (G : Matrix n n ℝ) (k : ℕ)
     (hnorm : ∀ i, Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i ≤ 1) :
-    Hagi.Theory.MuonSpectral.fdot G G
-      ≤ Hagi.Theory.MuonSpectral.fdot G (ns_iter k G) := by
+    Hagi.External.MuonSpectral.fdot G G
+      ≤ Hagi.External.MuonSpectral.fdot G (ns_iter k G) := by
   classical
   have hn : ∀ i, 0 ≤ Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i :=
     fun i => Real.sqrt_nonneg _
   have h0 := muon_alignment_exact G 0
   simp only [NewtonSchulzSigma.ns_seq] at h0
-  change Hagi.Theory.MuonSpectral.fdot G (ns_iter 0 G) ≤ Hagi.Theory.MuonSpectral.fdot G (ns_iter k G)
+  change Hagi.External.MuonSpectral.fdot G (ns_iter 0 G) ≤ Hagi.External.MuonSpectral.fdot G (ns_iter k G)
   rw [h0, muon_alignment_exact G k]
   refine Finset.sum_le_sum fun i _ => ?_
   have h1 := NewtonSchulzSigma.ns_seq_bounds (hn i) (hnorm i) k

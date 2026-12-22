@@ -52,9 +52,9 @@ noncomputable def w1Grad (x : n → ℝ) (b : n → ℝ) (wo : n → K → ℝ) 
 omit [DecidableEq n] [Nonempty K] in
 /-- Спаривание: `⟨−A, Δ⟩` равно минус сумме `Σ A i j·Δ i j`. -/
 theorem fdot_neg_of (A : n → n → ℝ) (Δ : n → n → ℝ) :
-    Hagi.Theory.MuonSpectral.fdot (-(Matrix.of A)) (Matrix.of Δ)
+    Hagi.External.MuonSpectral.fdot (-(Matrix.of A)) (Matrix.of Δ)
       = -∑ i, ∑ j, A i j * Δ i j := by
-  simp [Hagi.Theory.MuonSpectral.fdot, Matrix.neg_apply, Finset.sum_neg_distrib]
+  simp [Hagi.External.MuonSpectral.fdot, Matrix.neg_apply, Finset.sum_neg_distrib]
 
 omit [DecidableEq n] in
 /-- **`w1_fderiv_apply`**: значение дифференциала слоя в направлении `Δ`:
@@ -63,7 +63,7 @@ omit [DecidableEq n] in
 theorem w1_fderiv_apply (x : n → ℝ) (b : n → ℝ) (wo : n → K → ℝ) (W1 Δ : n → n → ℝ)
     (t : K) (hact : ∀ i, w1Pre x W1 i + b i ≠ 0) :
     fderiv ℝ (fun c => Hagi.ceOneHot t (w1L c b wo x)) W1 Δ
-      = Hagi.Theory.MuonSpectral.fdot (w1Grad x b wo W1 t) (Matrix.of Δ) := by
+      = Hagi.External.MuonSpectral.fdot (w1Grad x b wo W1 t) (Matrix.of Δ) := by
   have hL := hasFDerivAt_w1L b wo x W1 hact
   rw [Hagi.Model.CEGradient.fderiv_ceOneHot_comp_apply _ _ _ Δ t hL]
   have hsoft : ∀ v, Hagi.Prelude.softDef (w1L W1 b wo x) v
@@ -111,7 +111,7 @@ theorem muon_step_useful_w1 [Nonempty n] (x : n → ℝ) (b : n → ℝ) (wo : n
     Hagi.Model.CEGradient.differentiableAt_ceOneHot_comp _ _ t
       (hasFDerivAt_w1L b wo x W1 hact).differentiableAt
   have hne : G ≠ 0 := w1Grad_ne hg hx b wo W1 t rfl
-  have hpos : 0 < Hagi.Theory.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) :=
+  have hpos : 0 < Hagi.External.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) :=
     lt_of_lt_of_le (Real.sqrt_pos.2 (Hagi.Theory.MuonDescent.frobSq_pos hne))
       (Hagi.Theory.MuonDescent.muon_step_inner_ge_frob hne k).2
   set d : n → n → ℝ := fun i j => Hagi.Theory.MuonDescent.muonStep G k i j with hd
@@ -120,8 +120,8 @@ theorem muon_step_useful_w1 [Nonempty n] (x : n → ℝ) (b : n → ℝ) (wo : n
     rfl
   have hneg : (fderiv ℝ (fun c : n → n → ℝ => Hagi.ceOneHot t (w1L c b wo x)) W1) (-d) < 0 := by
     have hm := map_neg (fderiv ℝ (fun c : n → n → ℝ => Hagi.ceOneHot t (w1L c b wo x)) W1) d
-    have hf : Hagi.Theory.MuonSpectral.fdot G (Matrix.of d)
-        = Hagi.Theory.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) := by
+    have hf : Hagi.External.MuonSpectral.fdot G (Matrix.of d)
+        = Hagi.External.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) := by
       rw [← hdeq]
     have hfd := w1_fderiv_apply x b wo W1 d t hact
     rw [hf] at hfd
@@ -154,7 +154,7 @@ omit [DecidableEq n] in
 theorem w1Batch_fderiv_apply (x : τ → n → ℝ) (y : τ → K) (b : n → ℝ) (wo : n → K → ℝ)
     (W1 Δ : n → n → ℝ) (hact : ∀ t i, w1Pre (x t) W1 i + b i ≠ 0) :
     fderiv ℝ (fun c => w1BatchObj x y b wo c) W1 Δ
-      = Hagi.Theory.MuonSpectral.fdot (w1BatchGrad x y b wo W1) (Matrix.of Δ) := by
+      = Hagi.External.MuonSpectral.fdot (w1BatchGrad x y b wo W1) (Matrix.of Δ) := by
   have hterm (t : τ) : HasFDerivAt
       (fun c : n → n → ℝ => Hagi.ceOneHot (y t) (w1L c b wo (x t)))
       (fderiv ℝ (fun c : n → n → ℝ => Hagi.ceOneHot (y t) (w1L c b wo (x t))) W1) W1 :=
@@ -206,7 +206,7 @@ theorem muon_step_useful_w1_batch [Nonempty n] (x : τ → n → ℝ) (y : τ �
         = fun c => ∑ t, Hagi.ceOneHot (y t) (w1L c b wo (x t)) := by funext c; simp
     rw [e] at this
     simpa [w1BatchObj] using this
-  have hpos : 0 < Hagi.Theory.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) :=
+  have hpos : 0 < Hagi.External.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) :=
     lt_of_lt_of_le (Real.sqrt_pos.2 (Hagi.Theory.MuonDescent.frobSq_pos hG))
       (Hagi.Theory.MuonDescent.muon_step_inner_ge_frob hG k).2
   set d : n → n → ℝ := fun i j => Hagi.Theory.MuonDescent.muonStep G k i j with hd
@@ -215,8 +215,8 @@ theorem muon_step_useful_w1_batch [Nonempty n] (x : τ → n → ℝ) (y : τ �
     rfl
   have hneg : (fderiv ℝ (fun c : n → n → ℝ => w1BatchObj x y b wo c) W1) (-d) < 0 := by
     have hm := map_neg (fderiv ℝ (fun c : n → n → ℝ => w1BatchObj x y b wo c) W1) d
-    have hf : Hagi.Theory.MuonSpectral.fdot G (Matrix.of d)
-        = Hagi.Theory.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) := by
+    have hf : Hagi.External.MuonSpectral.fdot G (Matrix.of d)
+        = Hagi.External.MuonSpectral.fdot G (Hagi.Theory.MuonDescent.muonStep G k) := by
       rw [← hdeq]
     have hfd := w1Batch_fderiv_apply x y b wo W1 d hact
     rw [hf] at hfd

@@ -62,8 +62,8 @@ noncomputable def sgn (G : Matrix n n ℝ) : Matrix n n ℝ :=
 
 omit [DecidableEq n] in
 lemma fdot_smul_left (G Δ : Matrix n n ℝ) (c : ℝ) :
-    Hagi.Theory.MuonSpectral.fdot (c • G) Δ = c * Hagi.Theory.MuonSpectral.fdot G Δ := by
-  simp only [Hagi.Theory.MuonSpectral.fdot, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
+    Hagi.External.MuonSpectral.fdot (c • G) Δ = c * Hagi.External.MuonSpectral.fdot G Δ := by
+  simp only [Hagi.External.MuonSpectral.fdot, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 omit [DecidableEq n] in
@@ -87,9 +87,9 @@ lemma frobSq_pos {G : Matrix n n ℝ} (hG : G ≠ 0) : 0 < frobSq G := by
 
 
 lemma fdot_normed_self {G : Matrix n n ℝ} (hG : G ≠ 0) :
-    Hagi.Theory.MuonSpectral.fdot (normed G) (normed G) = 1 := by
+    Hagi.External.MuonSpectral.fdot (normed G) (normed G) = 1 := by
   have hs : Real.sqrt (frobSq G) ^ 2 = frobSq G := Real.sq_sqrt (frobSq_nonneg G)
-  rw [Hagi.Theory.MuonSpectral.fdot, normed]
+  rw [Hagi.External.MuonSpectral.fdot, normed]
   simp only [Matrix.smul_apply, smul_eq_mul]
   have e : ∑ i, ∑ j, (1 / Real.sqrt (frobSq G)) * G i j * ((1 / Real.sqrt (frobSq G)) * G i j)
       = (1 / Real.sqrt (frobSq G)) ^ 2 * ∑ i, ∑ j, G i j ^ 2 := by
@@ -102,8 +102,8 @@ lemma fdot_normed_self {G : Matrix n n ℝ} (hG : G ≠ 0) :
 
 /-- **(S1)** `smax` однороден: `smax (c • G) = |c|·smax G`. -/
 theorem smax_smul [Nonempty n] (G : Matrix n n ℝ) (c : ℝ) :
-    Hagi.Theory.MuonSpectral.smax (c • G) = |c| * Hagi.Theory.MuonSpectral.smax G := by
-  rw [Hagi.Theory.MuonSpectral.smax_eq_opNorm, Hagi.Theory.MuonSpectral.smax_eq_opNorm,
+    Hagi.External.MuonSpectral.smax (c • G) = |c| * Hagi.External.MuonSpectral.smax G := by
+  rw [Hagi.External.MuonSpectral.smax_eq_opNorm, Hagi.External.MuonSpectral.smax_eq_opNorm,
     Matrix.l2_opNorm_def, Matrix.l2_opNorm_def]
   have h : (Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) (c • G)
       = c • (Matrix.toEuclideanLin ≪≫ₗ LinearMap.toContinuousLinearMap) G := by
@@ -113,7 +113,7 @@ theorem smax_smul [Nonempty n] (G : Matrix n n ℝ) (c : ℝ) :
 /-- Каждое сингулярное значение не превосходит `smax`. -/
 theorem sigma_le_smax [Nonempty n] (G : Matrix n n ℝ) (i : n) :
     Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues G i
-      ≤ Hagi.Theory.MuonSpectral.smax G :=
+      ≤ Hagi.External.MuonSpectral.smax G :=
   Finset.le_sup' _ (Finset.mem_univ i)
 
 /-- **(S1) `normed_sigma_le_one`**: для `G ≠ 0` все сингулярные значения
@@ -122,26 +122,26 @@ theorem normed_sigma_le_one [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0) (i 
     Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues (normed G) i ≤ 1 := by
   have hs : 0 < Real.sqrt (frobSq G) := Real.sqrt_pos.2 (frobSq_pos hG)
   calc Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues (normed G) i
-      ≤ Hagi.Theory.MuonSpectral.smax (normed G) := sigma_le_smax _ i
-    _ = |(1 / Real.sqrt (frobSq G))| * Hagi.Theory.MuonSpectral.smax G := smax_smul _ _
+      ≤ Hagi.External.MuonSpectral.smax (normed G) := sigma_le_smax _ i
+    _ = |(1 / Real.sqrt (frobSq G))| * Hagi.External.MuonSpectral.smax G := smax_smul _ _
     _ ≤ 1 / Real.sqrt (frobSq G) * Real.sqrt (frobSq G) := by
         rw [abs_of_pos (one_div_pos.2 hs)]
-        exact mul_le_mul_of_nonneg_left (Hagi.Theory.MuonSpectral.smax_le_frobenius G)
+        exact mul_le_mul_of_nonneg_left (Hagi.External.MuonSpectral.smax_le_frobenius G)
           (one_div_pos.2 hs).le
     _ = 1 := div_mul_cancel₀ _ (ne_of_gt hs)
 
 /-- **(S1) `muon_step_inner_ge_frob`**: `1 ≤ ⟨Ĝ, ns_iter k Ĝ⟩ = ⟨Ĝ,Ĝ⟩`;
 в единицах `G`: `‖G‖_F ≤ ⟨G, ns_iter k Ĝ⟩`. -/
 theorem muon_step_inner_ge_frob [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0) (k : ℕ) :
-    1 ≤ Hagi.Theory.MuonSpectral.fdot (normed G) (muonStep G k) ∧
-      Real.sqrt (frobSq G) ≤ Hagi.Theory.MuonSpectral.fdot G (muonStep G k) := by
+    1 ≤ Hagi.External.MuonSpectral.fdot (normed G) (muonStep G k) ∧
+      Real.sqrt (frobSq G) ≤ Hagi.External.MuonSpectral.fdot G (muonStep G k) := by
   have hσ := normed_sigma_le_one hG
   have h1 := Hagi.Theory.MuonAlignment.muon_alignment_ge_gradient (normed G) k hσ
   rw [fdot_normed_self hG] at h1
   refine ⟨h1, ?_⟩
   have hs : 0 < Real.sqrt (frobSq G) := Real.sqrt_pos.2 (frobSq_pos hG)
-  have he : Hagi.Theory.MuonSpectral.fdot (normed G) (Hagi.Theory.MuonAlignment.ns_iter k (normed G))
-      = (1 / Real.sqrt (frobSq G)) * Hagi.Theory.MuonSpectral.fdot G (muonStep G k) :=
+  have he : Hagi.External.MuonSpectral.fdot (normed G) (Hagi.Theory.MuonAlignment.ns_iter k (normed G))
+      = (1 / Real.sqrt (frobSq G)) * Hagi.External.MuonSpectral.fdot G (muonStep G k) :=
     fdot_smul_left G _ _
   rw [he] at h1
   have hu := mul_le_mul_of_nonneg_left h1 hs.le
@@ -155,7 +155,7 @@ theorem muon_step_inner_ge_frob [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0)
 theorem normed_near_optimal [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0) :
     39 / 40 * ∑ i ∈ Hagi.Theory.MuonAlignment.kept (normed G),
         Hagi.External.Flywheel.Matrix.SVD.Real.realSingularValues (normed G) i
-      ≤ Hagi.Theory.MuonSpectral.fdot (normed G) (muonStep G 3) :=
+      ≤ Hagi.External.MuonSpectral.fdot (normed G) (muonStep G 3) :=
   Hagi.Theory.MuonAlignment.muon_near_optimal (normed G) (normed_sigma_le_one hG)
 
 /-- **(S2) `useful_of_neg_fderiv`**: `f` дифференцируема в `x`, дифференциал
@@ -174,10 +174,10 @@ theorem useful_of_neg_fderiv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 то для малого `η` шаг кода `W ← W − η·X₃` строго убывает `f`. -/
 theorem muon_step_useful [Nonempty n] (G W : Matrix n n ℝ) (f : Matrix n n ℝ → ℝ)
     (φ : Matrix n n ℝ →L[ℝ] ℝ) (hL : HasFDerivAt f φ W)
-    (hφ : ∀ Δ, φ Δ = Hagi.Theory.MuonSpectral.fdot G Δ) (hG : G ≠ 0) (k : ℕ) :
+    (hφ : ∀ Δ, φ Δ = Hagi.External.MuonSpectral.fdot G Δ) (hG : G ≠ 0) (k : ℕ) :
     ∃ η : ℝ, 0 < η ∧ f (W - η • muonStep G k) < f W := by
   have h1 := (muon_step_inner_ge_frob hG k).2
-  have hpos : 0 < Hagi.Theory.MuonSpectral.fdot G (muonStep G k) :=
+  have hpos : 0 < Hagi.External.MuonSpectral.fdot G (muonStep G k) :=
     lt_of_lt_of_le (Real.sqrt_pos.2 (frobSq_pos hG)) h1
   have hneg : φ (-(muonStep G k)) < 0 := by
     have hm : φ (-(muonStep G k)) = -φ (muonStep G k) := map_neg φ _
@@ -193,8 +193,8 @@ theorem muon_step_useful [Nonempty n] (G W : Matrix n n ℝ) (f : Matrix n n ℝ
 меньше `‖G‖_F`: Muon — `⟨G, ns_iter k Ĝ⟩ ≥ ‖G‖_F`; sign —
 `⟨G, sign G⟩ = Σ|G i j| ≥ ‖G‖_F`. -/
 theorem muon_vs_sign_first_order [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0) (k : ℕ) :
-    Real.sqrt (frobSq G) ≤ Hagi.Theory.MuonSpectral.fdot G (muonStep G k) ∧
-      Real.sqrt (frobSq G) ≤ Hagi.Theory.MuonSpectral.fdot G (sgn G) := by
+    Real.sqrt (frobSq G) ≤ Hagi.External.MuonSpectral.fdot G (muonStep G k) ∧
+      Real.sqrt (frobSq G) ≤ Hagi.External.MuonSpectral.fdot G (sgn G) := by
   refine ⟨(muon_step_inner_ge_frob hG k).2, ?_⟩
   have habs : frobSq G = ∑ q : n × n, (|G q.1 q.2| ^ 2) := by
     simp [frobSq, Fintype.sum_prod_type]
@@ -210,7 +210,7 @@ theorem muon_vs_sign_first_order [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0
       Finset.sum_nonneg fun _ _ => abs_nonneg _
     exact (Real.sqrt_le_iff).2 ⟨hn, hsq⟩
   apply le_trans h4
-  simp only [Hagi.Theory.MuonSpectral.fdot, sgn, Fintype.sum_prod_type]
+  simp only [Hagi.External.MuonSpectral.fdot, sgn, Fintype.sum_prod_type]
   refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
   by_cases h : 0 < G i j
   · simp [h, abs_of_pos h]

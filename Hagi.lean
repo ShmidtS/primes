@@ -702,8 +702,8 @@ import Hagi.Theory.FirstLayerGrad
 import Hagi.Theory.FirstLayerLip
 import Hagi.Theory.FirstLayerLipBatch
 import Hagi.Theory.BatchRankOne
-import Hagi.Theory.MuonSpectral
-import Hagi.Theory.MuonIsometry
+import Hagi.External.Flywheel.MuonSpectral
+import Hagi.External.Flywheel.MuonIsometry
 import Hagi.Theory.NewtonSchulzSigma
 import Hagi.Theory.MuonAlignment
 import Hagi.Theory.MuonDescent

@@ -33,7 +33,7 @@ import Hagi.External.Flywheel.SVD
 -/
 
 
-namespace Hagi.Theory.MuonSpectral
+namespace Hagi.External.MuonSpectral
 
 open scoped BigOperators Matrix.Norms.L2Operator
 open Matrix
@@ -383,4 +383,4 @@ theorem opNorm_mulVec_le [Nonempty n] (G : Matrix n n ‚Ñù) (x : EuclideanSpace ‚
   rw [smax_eq_opNorm G]
   exact Matrix.l2_opNorm_mulVec G x
 
-end Hagi.Theory.MuonSpectral
+end Hagi.External.MuonSpectral

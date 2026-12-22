@@ -2,7 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
-import Hagi.Theory.MuonSpectral
+import Hagi.External.Flywheel.MuonSpectral
 
 /-!
 # NewtonSchulzSigma — скалярная динамика Ньютона–Шульца и граница `σ_min` после k итераций

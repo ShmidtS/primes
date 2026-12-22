@@ -3161,7 +3161,7 @@ Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e
   достаточно **односторонней** центрированной ошибки `e v − e y ≤ ρ(η‖d‖)²`, и
   `CE(θ+ηd) ≤ CE(θ) − ηA + η²(R²/8 + ρ‖d‖²)` — коэффициент при `ρ` равен **1**, а не 2
   (P0-№5 закрыт с запасом).
-- `b3756032` `Hagi.Theory.MuonIsometry.ssum_triangle` (`‖G‖* ≤ ‖G−m‖* + ‖m‖*`),
+- `b3756032` `Hagi.External.MuonIsometry.ssum_triangle` (`‖G‖* ≤ ‖G−m‖* + ‖m‖*`),
   `nuclear_pullback_lower_two` (`⟨G, O(m)⟩ ≥ ‖G‖* − 2‖G−m‖*`) — квадратный случай
   (P0-№2/№3). Прямоугольное обобщение требует прямоугольного SVD — отдельная цель.
 
@@ -3449,3 +3449,11 @@ Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e
 при γ_k = β_k/(1−β_k) даёт стационарный уровень C_k/β_k = const; для C_k ∝ u_k² нужен η_k ∝ k^{−1}
 (суммируемый шаг). Задача (1)–(3) из 21zz-CM снимается; воспроизводить CO2019 не нужно.
 Действие: в HAGI_v2 не вводить расписание β; использовать постоянный β с контролем смещения D_k.
+
+### A2 — закрыто (cycle 485)
+Ядерная граница тяги Muon доказана и доступна слою Optimization: `MuonSpectral`/`MuonIsometry`
+перенесены из `Theory/` (слой 7) в `External/Flywheel/` (слой 2) — namespace `Hagi.External.MuonSpectral` /
+`Hagi.External.MuonIsometry`. Мост: `Hagi.Optimization.MuonVonNeumann.polar_pullback_nuclear`
+(`⟨G,O⟩ ≥ ‖m‖_* − ‖G−m‖_*`) и `polar_pullback_nuclear_pos`. Прямоугольный случай — отдельная задача
+(`Core/NuclearNorm.lean` в бэклоге). Действие в HAGI_v2: при проверке `⟨g, d⟩ ≥ 0` для Muon-шага
+использовать `ssum (G − m) < ssum m` (ядерная норма), а не фробениусову `‖G−m‖_F < ‖m‖_*/√n`.

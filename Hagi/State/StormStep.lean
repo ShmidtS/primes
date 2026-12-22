@@ -175,7 +175,7 @@ theorem storm_step_gen {n a e q r c k : ℕ}
 `hd` — нижняя оценка спуска `⟨g, d⟩` (для `d = m′` это `dotP_g_momentum_lower`;
 для Muon полярная лемма `⟨g, O(m′)⟩ ≥ ⟨g, m′⟩/σ_max(m′)` ОПРОВЕРГНУТА
 (`Hagi.Optimization.PolarLemmaCounterexample`); корректная нижняя оценка —
-ядро фон Неймана `Hagi.Theory.MuonIsometry.nuclear_pullback_lower`:
+ядро фон Неймана `Hagi.External.MuonIsometry.nuclear_pullback_lower`:
 `⟨g, O(m′)⟩ ≥ ‖m′‖_* − ‖g − m′‖_*`, т.е. `hd` нужно поставлять из `nuclear_pullback_pos`
 (при `‖g − m′‖_* < ‖m′‖_*`), а не из полярной леммы). -/
 theorem storm_step_dir {n a e q r c k : ℕ}

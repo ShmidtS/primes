@@ -499,7 +499,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 | 15 | Первый шаг Adam — шаг спуска; последующие — не обязательно | `Hagi.Step.adam_first_step_dot_pos` |
 | 16 | Длина кода ↔ перекрёстная энтропия через Крафта | `Hagi.Theory.ArchiverCodeLength.codelength_ge_entropy_of_uniquelyDecodable` |
 | 17 | Полезный первый шаг прогрева: новый блок окупается с первого шага iff есть остаточный сигнал | `Hagi.Theory.FunctionPreservingGrowth.useful_eta_le` |
-| 18 | Оптимальность шага Muon без фон Неймана | `Hagi.Theory.MuonIsometry.muon_step_optimal_in_isometry_group` |
+| 18 | Оптимальность шага Muon без фон Неймана | `Hagi.External.MuonIsometry.muon_step_optimal_in_isometry_group` |
 | 19 | Квадратичный дефект Ньютона–Шульца 39/40 | `Hagi.Theory.NewtonSchulzSigma.ns_defect_bound` |
 | Требования к отправке (что нужно для реальной отправки) | Требования к отправке (что нужно для реальной отправки) | `?` |
 | Проверка ниши | Проверка ниши | `?` |
@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 812 модулей, 9616 теорем, 2908 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 812 модулей, 9618 теорем, 2908 определений;
 `h_emp_*` — 112 вхождений по 36 файлам, из них доказаны как теоремы 6 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 

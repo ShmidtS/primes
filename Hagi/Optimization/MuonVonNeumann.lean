@@ -1,4 +1,5 @@
 import Hagi.Optimization.LowRankPolar
+import Hagi.External.Flywheel.MuonIsometry
 
 /-!
 # Устойчивость полярного сертификата Muon (фон Нейман, устойчивая форма)
@@ -73,8 +74,9 @@ theorem frobInner_le (A B : Matrix n n ℝ) :
 `⟨m, O⟩ = s` (посылка: `s = ‖m‖_*` — ядровая норма — здесь НЕ доказывается, Mathlib не
 содержит ядерной нормы), `O` ортогональна, то `⟨G, O⟩ ≥ s − ‖G − m‖_F·‖O‖_F`.
 Аудит code-agent: точная ядрово-норменная граница `⟨G, O(m)⟩ ≥ ‖m‖_* − ‖G − m‖_*`
-(в `√rank` раз теснее, для прямоугольных матриц) выводится из
-`MuonIsometry.isometry_inner_le_ssum` и остаётся отдельной задачей. -/
+(в `√rank` раз теснее, для прямоугольных матриц) доказана в
+`Hagi.External.MuonIsometry.nuclear_pullback_lower` (перенесена в слой External, чтобы
+была доступна Optimization); мост — `polar_pullback_nuclear` ниже. -/
 theorem polar_pullback_stability (G m O : Matrix n n ℝ) (s : ℝ)
     (hO : IsOrtho O) (hm : frobInner m O = s) :
     frobInner G O ≥ s - Real.sqrt (∑ i, ∑ j, (G - m) i j ^ 2) *
@@ -116,4 +118,23 @@ theorem muon_pullback_pos (G m O : Matrix n n ℝ) (s : ℝ) (hO : IsOrtho O)
   rw [frobSq_of_ortho O hO] at h
   linarith
 
+
+variable {n : Type} [Fintype n] [DecidableEq n]
+open Hagi.External.MuonIsometry
+
+/-- **Тяга Muon в ядерной норме (фон Нейман) — мост к `MuonIsometry` (аудит 2.4, TO-CODE A2).**
+`frobInner` = `fdot`, `IsOrtho` = `Isometry`; если `O` — полярный фактор `m`
+(`⟨m, O⟩ = ‖m‖_*`), то `⟨G, O⟩ ≥ ‖m‖_* − ‖G − m‖_*`. Закрывает «отдельную задачу»
+из docstring `polar_pullback_stability`; в `√rank` раз теснее фробениусовой формы. -/
+theorem polar_pullback_nuclear (G m O : Matrix n n ℝ) (hO : IsOrtho O)
+    (hm : frobInner m O = ssum m) :
+    ssum m - ssum (G - m) ≤ frobInner G O := by
+  have h := Hagi.External.MuonIsometry.nuclear_pullback_lower G m O hO hm
+  exact h
+/-- Положительность тяги при малом возмущении в ядерной норме. -/
+theorem polar_pullback_nuclear_pos (G m O : Matrix n n ℝ) (hO : IsOrtho O)
+    (hm : frobInner m O = ssum m) (hsmall : ssum (G - m) < ssum m) :
+    0 < frobInner G O := by
+  have h := polar_pullback_nuclear G m O hO hm
+  linarith
 end Hagi.Optimization.MuonVonNeumann
