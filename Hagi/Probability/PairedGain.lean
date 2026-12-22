@@ -1117,4 +1117,42 @@ theorem forget_gate_false_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑
       linarith)
   simp only [radius] at hmono
   exact hEB.trans hmono
+/-! ### Правило кода paired_gain_lcb безопасно (хвост в правиле — строже теоремы) -/
+theorem code_rule_implies_theorem_rule (c : ℝ) (n : ℕ) (d : Fin n → ℝ) (sig r g₀ α : ℝ)
+    (h : (∑ i, clip c (d i)) / n - (∑ i, max 0 (-c - d i)) / n - radius sig r n α > g₀) :
+    (∑ i, clip c (d i)) / n - radius sig r n α > g₀ := by
+  have htail : 0 ≤ (∑ i, max 0 (-c - d i)) / n := by positivity
+  linarith
+
+/-- **Правило кода paired_gain_lcb безопасно.** Код принимает по
+`mean(clip c d) − mean((−c−d)₊) − radius > g₀` — это **строже**, чем правило теоремы
+`admit_false_le_clipped_one_sided` (`mean(clip c d) − radius > g₀`): событие кода —
+подмножество события теоремы, значит его вероятность ≤ α при тех же посылках. -/
+theorem admit_false_le_code_rule {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (D : V → ℝ) (c : ℝ) (hc : 0 ≤ c)
+    (sig : ℝ) (hsig : 0 < sig)
+    (hvar : ∑ v, q v * (clip c (D v) - ∑ v', q v' * clip c (D v'))^2 ≤ sig)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (g₀ : ℝ)
+    (hμ : ∑ v, q v * D v + ∑ v, q v * max 0 (-c - D v) ≤ g₀) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω : Fin n → V =>
+        ¬ ((∑ i, clip c (D (ω i))) / n - (∑ i, max 0 (-c - D (ω i))) / n
+            - radius sig (2 * c) n α > g₀)) ≥ 1 - α := by
+  have himpl : ∀ ω : Fin n → V,
+      ((∑ i, clip c (D (ω i))) / n - (∑ i, max 0 (-c - D (ω i))) / n
+          - radius sig (2 * c) n α > g₀) →
+      ((∑ i, clip c (D (ω i))) / n - radius sig (2 * c) n α > g₀) :=
+    fun ω h => code_rule_implies_theorem_rule c n (fun i => D (ω i)) sig (2 * c) g₀ α h
+  have hgood : ∀ ω : Fin n → V,
+      (¬ ((∑ i, clip c (D (ω i))) / n - radius sig (2 * c) n α > g₀)) →
+      (¬ ((∑ i, clip c (D (ω i))) / n - (∑ i, max 0 (-c - D (ω i))) / n
+            - radius sig (2 * c) n α > g₀)) :=
+    fun ω h hcode => h (himpl ω hcode)
+  have hmain := admit_false_le_clipped_one_sided q hq0 hq1 D c hc sig hsig hvar n hn α hα hα2 g₀ hμ
+  have hsys : IsProbSys (fun _ : Fin n => q) := fun _ => ⟨hq0, hq1⟩
+  have hmono := prodPq_mono (fun _ : Fin n => q) hsys
+    (fun ω : Fin n → V => ¬ ((∑ i, clip c (D (ω i))) / n - radius sig (2 * c) n α > g₀))
+    (fun ω : Fin n → V => ¬ ((∑ i, clip c (D (ω i))) / n - (∑ i, max 0 (-c - D (ω i))) / n
+        - radius sig (2 * c) n α > g₀)) hgood
+  linarith
 end Hagi.Probability.PairedGain
