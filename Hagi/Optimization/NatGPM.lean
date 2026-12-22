@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Optimization.MuonVonNeumann
+import Hagi.Optimization.MuonEpsGain
 open scoped BigOperators
 open Matrix
 
@@ -94,5 +95,21 @@ theorem natgpm_step_optimal (A : Matrix n n ℝ) (hA : IsUnit A)
     rw [div_pow, hd2, hn]
     have hS0 : (0 : ℝ) < ∑ i, ((Aᵀ)⁻¹ *ᵥ g) i ^ 2 := hg
     field_simp
+
+/-- **Плоский хвост: SGD оптимален среди изотропных фильтров.** При равном выигрыше
+`Σ σ_i w_i = 1` забывание `Σ c_i w_i²` не меньше `1/Σ(σ_i²/c_i)`; равенство при
+`w_i ∝ σ_i/c_i` (чистый градиент). Следствие `MuonEpsGain.weighted_cs_ratio`; Tik-Polar
+(`w ∝ σ/√(σ²+λ²)`, конечное `λ`) сжимает спектр и строго хуже. -/
+theorem isotropic_filter_forget_floor {ι : Type} [Fintype ι] (σ c w : ι → ℝ)
+    (hc : ∀ i, 0 < c i) (hS : 0 < ∑ i, σ i ^ 2 / c i) (hw : ∑ i, σ i * w i = 1) :
+    1 / (∑ i, σ i ^ 2 / c i) ≤ ∑ i, c i * w i ^ 2 := by
+  have h := MuonEpsGain.weighted_cs_ratio ι σ c w hc
+  rw [hw, one_pow] at h
+  have h1 : (0 : ℝ) < (∑ i, σ i ^ 2 / c i) * (∑ i, c i * w i ^ 2) := by
+    have hn : 0 ≤ ∑ i, c i * w i ^ 2 :=
+      Finset.sum_nonneg fun i _ => mul_nonneg (hc i).le (sq_nonneg _)
+    nlinarith [h]
+  apply (div_le_iff₀ hS).2
+  nlinarith [h]
 
 end Hagi.Optimization.NatGPM
