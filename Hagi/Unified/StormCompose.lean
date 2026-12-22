@@ -120,4 +120,37 @@ theorem storm_gpm_rate_bound_l2 (U : Fin k → (Fin n → ℝ)) (hU : Orthonorma
       ≤ (1 - β) ^ T * l2 (d₀ - F 0) + σ * ∑ j ∈ Finset.range T, (1 - β) ^ j :=
   fun T => storm_gpm_compose U hU (trueStorm gNew gOld β d₀) F T _
     (trueStorm_rate_bound_l2 gNew gOld F β σ d₀ hβ hOld hnoise T)
+theorem dot_smul_left' (c : ℝ) (x y : Fin n → ℝ) : dot (c • x) y = c * dot x y := by
+  simp [dot, Finset.mul_sum, mul_assoc]
+
+/-- Шаг decoupled AdamW с GPM-проекцией: `w' = (1−λη)w − η·P d`. -/
+noncomputable def adamwGpmStep (U : Fin k → (Fin n → ℝ)) (lam eta : ℝ)
+    (w d : Fin n → ℝ) : Fin n → ℝ := (1 - lam * eta) • w - eta • projOut U d
+
+/-- **Утечка weight decay.** В защищённом подпространстве градиент отсутствует
+(`⟨P d, u_j⟩ = 0`), но decoupled weight decay всё равно действует: за шаг защищённая
+компонента сжимается на `(1−λη)`. Без WD (`lam = 0`) она инвариантна. -/
+theorem wd_leak_in_protected (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : Fin k)
+    (lam eta : ℝ) (w d : Fin n → ℝ) :
+    dot (adamwGpmStep U lam eta w d) (U j) = (1 - lam * eta) * dot w (U j) := by
+  unfold adamwGpmStep
+  rw [dot_sub_left, dot_smul_left', dot_smul_left', projOut_orth U hU j, mul_zero, sub_zero]
+
+/-- Итерация шага AdamW+GPM с фиксированным направлением `d`: `w_{t+1} = step w_t d`. -/
+noncomputable def adamwGpmIter (U : Fin k → (Fin n → ℝ)) (lam eta : ℝ) (d : Fin n → ℝ) :
+    ℕ → (Fin n → ℝ) → (Fin n → ℝ)
+  | 0, w => w
+  | t + 1, w => adamwGpmStep U lam eta (adamwGpmIter U lam eta d t w) d
+
+/-- **Накопленная утечка.** После `T` шагов защищённая компонента равна `(1−λη)^T⟨w₀,u_j⟩`:
+экспоненциальное затухание защищённого выхода. Это и есть утечка weight decay через GPM. -/
+theorem wd_leak_accumulated (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : Fin k)
+    (lam eta : ℝ) (d w₀ : Fin n → ℝ) (T : ℕ) :
+    dot (adamwGpmIter U lam eta d T w₀) (U j)
+      = (1 - lam * eta) ^ T * dot w₀ (U j) := by
+  induction T with
+  | zero => simp [adamwGpmIter]
+  | succ T ih =>
+      rw [adamwGpmIter, wd_leak_in_protected U hU j lam eta _ d, ih, pow_succ]
+      ring
 end Hagi.Unified.StormCompose
