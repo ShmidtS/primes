@@ -3748,4 +3748,50 @@ theorem geom_rec_schedule_power_bound {c B : ℝ} (hc : 2 / 3 < c) (hc1 : c ≤ 
     intro k
     convert hstep k using 1 <;> ring
   exact geom_rec_power_bound (fun k => (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) c B hc hB hu hu1 hdrop hbase V hV hs k
+-- Строки шире 100: утверждение дословно повторяет форму `storm_rate_bound` (атомы pmfMean).
+set_option maxHeartbeats 1600000 in
+set_option linter.style.longLine false in
+/-- **Явная скорость STORM при равномерной границе смещения.** Если `D j ≤ D` при всех `j`,
+то `∃ k < K`: `E‖∇f(W_k)‖² ≤ (A + K·E₀)/K + (1+1/γ)·((1+γ')σ² + (1+1/γ')β²D²)/(1−ρ)`,
+`ρ = (1+γ)(1−β)² < 1`. Уровень `O(A/K + E₀ + σ²/(β²K) + β D²)` — компромисс шума и
+смещения по `β` (Cutkosky–Orabona). -/
+theorem storm_rate_uniform {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+    {n : ℕ}
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (W : (k : ℕ) → (Fin k → α) → Fin n → ℝ)
+    (f : (Fin n → ℝ) → ℝ) (grad : (Fin n → ℝ) → Fin n → ℝ) (L η fstar β γ γ' σ D : ℝ)
+    (d₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hw : ∀ (k : ℕ) (s : Fin k → α) (a : α),
+      W (k + 1) (Fin.cons a s) = W k s - η • stormHist gNew gOld β d₀ k s)
+    (hL : 0 ≤ L) (hη : 0 < η) (hLη : L * η ≤ 1)
+    (hsm : ∀ (w v : Fin n → ℝ), f (w - η • v) ≤ f w - η * (∑ i, grad w i * v i)
+      + (L * η ^ 2 / 2) * (∑ i, (v i) ^ 2))
+    (hmin : ∀ w, fstar ≤ f w)
+    (hγ : 0 < γ) (hγ' : 0 < γ') (hσ : 0 ≤ σ) (hρ : (1 + γ) * (1 - β) ^ 2 < 1)
+    (hz : ∀ (j : ℕ) (s : Fin j → α), pmfMean (κ j s) (fun a => ∑ i,
+        ((gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ (j : ℕ) (s : Fin j → α) (a : α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • grad (W j s) - grad (W (j + 1) (Fin.cons a s))) i) ^ 2 ≤ (β * D) ^ 2)
+    {K : ℕ} (hK : 0 < K) :
+    ∃ k < K, pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2)
+      ≤ ((((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)) + ((K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2))) / (K : ℝ)) + ((1 + 1 / γ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2) / (1 - (1 + γ) * (1 - β) ^ 2)) := by
+  classical
+  have hb' : ∀ (j : ℕ) (s : Fin j → α) (a : α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • grad (W j s) - grad (W (j + 1) (Fin.cons a s))) i) ^ 2 ≤ (β * (fun _ => D) j) ^ 2 := hb
+  have h := storm_rate_bound T κ gNew gOld W f grad L η fstar β γ γ' σ (fun _ => D) d₀
+    hT hw hL hη hLη hsm hmin hγ hγ' hσ hρ hz hb' hK
+  obtain ⟨k, hk, hle⟩ := h
+  refine ⟨k, hk, ?_⟩
+  have hsum : ∑ j ∈ Finset.range K, ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * (fun _ => D) j) ^ 2)
+      = (K : ℝ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2) := by
+    rw [show (∑ j ∈ Finset.range K, ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * (fun _ => D) j) ^ 2))
+        = ∑ _j ∈ Finset.range K, ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2) from
+      Finset.sum_congr rfl (fun j _ => rfl)]
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range]
+  rw [hsum] at hle
+  calc pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2)
+      ≤ ((((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)) + ((K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)) + ((1 + 1 / γ) * ((K : ℝ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2))) / (K : ℝ)) := hle
+    _ = ((((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)) + ((K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2))) / (K : ℝ)) + ((1 + 1 / γ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2) / (1 - (1 + γ) * (1 - β) ^ 2)) := by
+          field_simp
 end Hagi.Probability
