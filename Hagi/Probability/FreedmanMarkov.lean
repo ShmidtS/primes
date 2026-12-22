@@ -2870,4 +2870,23 @@ theorem tower_floor_opt_storm {c β : ℝ} (hc : 0 < c) (hβ0 : 0 < β) (hβ1 : 
     (by nlinarith [sq_nonneg (1 - β), mul_pos hβ0 hβ']) hc hc (by positivity) hs (by positivity) hg1
   convert h using 1 <;> ring
 
+/-- **Произведение с затуханием.** Для `x_i ∈ [0,1]`: `Π_{i<k}(1 − x_i) ≤ exp(−Σ_{i<k} x_i)`. -/
+theorem prod_one_sub_le_exp {k : ℕ} (x : ℕ → ℝ) (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) :
+    (∏ i ∈ Finset.range k, (1 - x i)) ≤ Real.exp (-∑ i ∈ Finset.range k, x i) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      rw [Finset.prod_range_succ, Finset.sum_range_succ]
+      have h1 : 0 ≤ ∏ i ∈ Finset.range k, (1 - x i) := by
+        exact Finset.prod_nonneg (fun i _ => sub_nonneg.mpr (hx i).2)
+      have h2 : 1 - x k ≤ Real.exp (-(x k)) := by
+        have := Real.add_one_le_exp (-x k)
+        linarith [this]
+      calc (∏ i ∈ Finset.range k, (1 - x i)) * (1 - x k)
+          ≤ Real.exp (-∑ i ∈ Finset.range k, x i) * (1 - x k) :=
+            mul_le_mul_of_nonneg_right ih (sub_nonneg.mpr (hx k).2)
+        _ ≤ Real.exp (-∑ i ∈ Finset.range k, x i) * Real.exp (-(x k)) :=
+            mul_le_mul_of_nonneg_left h2 (by positivity)
+        _ = Real.exp (-(∑ i ∈ Finset.range k, x i + x k)) := by rw [← Real.exp_add]; ring_nf
+
 end Hagi.Probability
