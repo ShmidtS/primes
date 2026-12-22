@@ -132,4 +132,45 @@ theorem ce_ledger_rel_storm {S : Type*} (E gap B F R : S → ℝ) (lam lamB lamF
   Hagi.Unified.PsiStorm.storm_ledger_rel_drop E gap B F R lam lamB lamF lamR dE
     hlam hlamB hlamF hlamR s s' h
 
+/-- **Proof-carrying капстоун.** Каждая линия несёт не статус-флаг, а терм-свидетель
+своего утверждения. `allProven` статусного капстоуна — следствие (Goodhart: флаг
+`proven` без свидетеля ничего не гарантирует; здесь свидетель обязателен). -/
+structure PCapstone (StmtCE StmtAcc StmtK StmtS StmtG StmtP : Type) where
+  batchCE : StmtCE
+  accounting : StmtAcc
+  kernel_soundness : StmtK
+  state_coherence : StmtS
+  statistical_gates : StmtG
+  pareto_bytes : StmtP
+
+/-- Из proof-carrying капстоуна строится статусный капстоун, все линии которого `proven`,
+и это доказано теоремой (а не заявлено флагом). -/
+def PCapstone.toCapstone (StmtCE StmtAcc StmtK StmtS StmtG StmtP : Type)
+    (p : PCapstone StmtCE StmtAcc StmtK StmtS StmtG StmtP) :
+    Capstone Unit StmtCE Unit StmtAcc Unit StmtK Unit StmtS Unit StmtG Unit StmtP Unit :=
+  Capstone.mk (Lane.mk () LaneStatus.proven p.batchCE)
+    (Lane.mk () LaneStatus.proven p.accounting)
+    (Lane.mk () LaneStatus.proven p.kernel_soundness)
+    (Lane.mk () LaneStatus.proven p.state_coherence)
+    (Lane.mk () LaneStatus.proven p.statistical_gates)
+    (Lane.mk () LaneStatus.proven p.pareto_bytes) (none : Option Unit)
+
+theorem PCapstone.allProven_toCapstone (StmtCE StmtAcc StmtK StmtS StmtG StmtP : Type)
+    (p : PCapstone StmtCE StmtAcc StmtK StmtS StmtG StmtP) :
+    allProven (PCapstone.toCapstone StmtCE StmtAcc StmtK StmtS StmtG StmtP p) := by
+  unfold allProven PCapstone.toCapstone
+  exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- Статус `proven` статусного капстоуна ничего не говорит об утверждении линии:
+существует капстоун с `allProven` и произвольными (в т.ч. пустыми) утверждениями. -/
+theorem allProven_carries_no_witness
+    (StmtCE StmtAcc StmtK StmtS StmtG StmtP : Type) [Inhabited StmtCE] [Inhabited StmtAcc]
+    [Inhabited StmtK] [Inhabited StmtS] [Inhabited StmtG] [Inhabited StmtP] :
+    ∃ c : Capstone Unit StmtCE Unit StmtAcc Unit StmtK Unit StmtS Unit StmtG Unit StmtP Unit,
+      allProven c :=
+  ⟨Capstone.mk (Lane.mk () LaneStatus.proven default) (Lane.mk () LaneStatus.proven default)
+    (Lane.mk () LaneStatus.proven default) (Lane.mk () LaneStatus.proven default)
+    (Lane.mk () LaneStatus.proven default) (Lane.mk () LaneStatus.proven default)
+    (none : Option Unit),
+    by unfold allProven; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 end Hagi.Unified.UnifiedCapstone
