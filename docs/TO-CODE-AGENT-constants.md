@@ -3415,3 +3415,16 @@ Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e
 С σ²≈0: min_k E‖∇f‖² ≈ K^{-1/2} (0.089 / 0.032 / 0.012 / 0.0038 при K=10²/10³/10⁴/10⁵),
 оптимум η_k ∝ k^{-1/2}. Оставшаяся задача: сопоставить постановку CO2019 (O(T^{-1/3})) с нашей
 и подтвердить наклон log-log по K.
+
+## 21zz-CN (cycle 459): результаты внешнего аудита — что делать в HAGI_v2
+Источник: пользовательский аудит репозитория primes + Lean. Пункты ниже НЕ проверены по живому коду
+(он недоступен из primes); Lean-часть проверена и исправлена (см. коммиты ed368c6f…dfa301b3).
+- **O86 / HAGI_OPT_HEDGE_ETA**: запрет `η = 0.25 при L = 8` был следствием слабой леммы
+  (`mwu_potential_step`: `ln Z' ≥ −2η⟨ℓ⟩` при `ηℓ ≤ 1/2`). Теперь доказаны `mwu_potential_jensen`
+  (`≥ −η⟨ℓ⟩`, безусловно) и `mwu_potential_hoeffding` (`≤ −η⟨ℓ⟩ + η²(M−m)²/8`), а также причинный
+  регрет `HedgeRegret.hedge_causal_regret`: `Σ(⟨w_k,ℓ_k⟩−⟨ρ,ℓ_k⟩) ≤ KL(ρ‖w₀)/η + η·n(M−m)²/8`.
+  Действие: пересчитать порог η для Hedge/MWU по `η* = sqrt(2·ln K·8/(n(M−m)²))`-типу, обновить ALGORITHMS §3.12d (η ≤ 1/(2L) → снят) и §9.2 (ηT/2 → η(M−m)²/8).
+- **mirror_regret / HAGI regret-оценки**: старая формула — Be-The-Leader (веса `w_{k+1}` подсматривают `ℓ_k`). В коде/доках использовать причинную версию.
+- **ALGORITHMS §3.16**: решение «не включать STORM» принято на A/B **багованного** EMA/diff-batch кода (21zz-0, 21zz-S), не TrueStorm. Формально: стохастическая CO-рекурсия на историях батчей (`FreedmanMarkov.stormHist_bound_noise_drift`, `storm_last_iterate`, `storm_rate_bound`) корректна; численно (σ² = дисперсия центрированной разности на одном батче) уровень `min_k E‖∇f‖² ~ K^{-1/2}` при `η_k ∝ k^{-1/2}`. Действие: A/B TrueStorm (2× backward на одном батче) против EMA на честном коде.
+- **bernoulli_excess_radius**: в Lean `kl_tail_upper` — точная Чернова `≤ e^{-nc}` (без `(n+1)`); код платит лишний множитель (−21…−27% радиуса). Перевести на `c = ln(m/δ)/n`.
+- **Требуют проверки в коде** (по аудиту, не подтверждено из primes): `muon_orth` без `max(1, r/c)^{1/2}` и без выбора `symA2` vs `3mm` (SYRK vs GEMM — см. `PolarExpressCert.symA2_cheaper_iff`); `Psi5Tracker` (`λ_F = λ_m = 0`, нет `deltaB` от `_maybe_widen`); `certified_step` (`(1−δ)·min(η_cert, η_b)` вместо 2 кандидатов `MixMajorantTwoMinima`; `R_max` вместо pointwise `batch_line_majorize_remainder_endpoint_pointwise`); `TAIL_MEAN_SLACK = inf`; `Checkpoint` без `ckpt_sqrt_opt`; `GDN_BETA_MAX = 1.9` vs контракт `2.0`/`(0,2)`; `RepairForgetting` replay vs блочный ремонт; `dual_adam_bounded_iff` без ε-стабилизации; `storm_step_dir_smul` (`1 ≤ c`); `guardedBlock` fallback без нормировки.
