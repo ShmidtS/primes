@@ -3105,4 +3105,145 @@ theorem prod_schedule_Ico_le_exp {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ (2 : ℝ
     rw [hf]
   rw [← hprod'] at hkey
   exact le_trans hkey hmono
+/-- **Сумма с затуханием.** Если каждый шаг `S (i+1) − S i` (при `i < k`) переносит
+вес `≥ u` (`u ≤ c·ΔS`), то `Σ_{j<k} exp(−c(S k − S j)) ≤ 1/(1 − e^{−u})` — равномерно
+по `k`. -/
+theorem decay_step_sum_bound (S : ℕ → ℝ) (c u : ℝ) (hc : 0 < c) (hu : 0 < u)
+    (k : ℕ) (hstep : ∀ i, i < k → u ≤ c * (S (i + 1) - S i)) :
+    (∑ j ∈ Finset.range k, Real.exp (-c * (S k - S j)))
+      ≤ 1 / (1 - Real.exp (-u)) := by
+  have he1 : Real.exp (-u) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+  have hd : 0 < 1 - Real.exp (-u) := by linarith
+  have hB : (1 - Real.exp (-u)) * (1 / (1 - Real.exp (-u))) = 1 := by
+    rw [mul_div_cancel₀ _ hd.ne']
+  have hB2 : Real.exp (-u) * (1 / (1 - Real.exp (-u))) + Real.exp (-u)
+      ≤ 1 / (1 - Real.exp (-u)) := by
+    have h1 : Real.exp (-u) * (1 / (1 - Real.exp (-u))) = Real.exp (-u) / (1 - Real.exp (-u)) :=
+      mul_one_div _ _
+    nlinarith
+  -- индукция по `m`: утверждение для `k = m + 1`
+  have main : ∀ m : ℕ, (∀ i, i < m + 1 → u ≤ c * (S (i + 1) - S i))
+      → (∑ j ∈ Finset.range (m + 1), Real.exp (-c * (S (m + 1) - S j)))
+      ≤ 1 / (1 - Real.exp (-u)) := by
+    intro m
+    induction m with
+    | zero =>
+        intro hstep'
+        rw [Nat.zero_add]
+        simp only [Finset.range_one, Finset.sum_singleton]
+        have h0 := hstep' 0 (by omega)
+        have hB' : 1 / (1 - Real.exp (-u)) - Real.exp (-u) * (1 / (1 - Real.exp (-u))) = 1 := by
+          calc _ = (1 - Real.exp (-u)) * (1 - Real.exp (-u))⁻¹ := by ring
+            _ = 1 := by rw [← one_div]; exact hB
+        calc Real.exp (-c * (S (0 + 1) - S 0)) ≤ Real.exp (-u) := Real.exp_le_exp.mpr (by linarith)
+          _ ≤ 1 / (1 - Real.exp (-u)) := by
+            have heB : 0 ≤ Real.exp (-u) * (1 / (1 - Real.exp (-u))) :=
+              mul_nonneg (Real.exp_pos _).le (by positivity)
+            linarith
+    | succ m ih =>
+        intro hstep'
+        rw [Finset.sum_range_succ]
+        have hk : u ≤ c * (S (m + 1 + 1) - S (m + 1)) := hstep' (m + 1) (by omega)
+        have ih' := ih (fun i hi => hstep' i (by omega))
+        have hterm : ∀ j ∈ Finset.range (m + 1),
+            Real.exp (-c * (S (m + 1 + 1) - S j))
+              = Real.exp (-c * (S (m + 1) - S j)) * Real.exp (-c * (S (m + 1 + 1) - S (m + 1))) := by
+          intro j _
+          rw [← Real.exp_add]
+          congr 1
+          ring
+        rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul]
+        have hlast : Real.exp (-c * (S (m + 1 + 1) - S (m + 1))) ≤ Real.exp (-u) :=
+          Real.exp_le_exp.mpr (by linarith)
+        have hA : (∑ j ∈ Finset.range (m + 1), Real.exp (-c * (S (m + 1) - S j)))
+            * Real.exp (-c * (S (m + 1 + 1) - S (m + 1)))
+            ≤ (1 / (1 - Real.exp (-u))) * Real.exp (-u) := by
+          calc (∑ j ∈ Finset.range (m + 1), Real.exp (-c * (S (m + 1) - S j)))
+              * Real.exp (-c * (S (m + 1 + 1) - S (m + 1)))
+              ≤ (∑ j ∈ Finset.range (m + 1), Real.exp (-c * (S (m + 1) - S j))) * Real.exp (-u) :=
+                mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith))
+                  (Finset.sum_nonneg (fun j _ => (Real.exp_pos _).le))
+            _ ≤ (1 / (1 - Real.exp (-u))) * Real.exp (-u) :=
+                mul_le_mul_of_nonneg_right ih' (Real.exp_pos _).le
+        have hcomm : (1 / (1 - Real.exp (-u))) * Real.exp (-u)
+            = Real.exp (-u) * (1 / (1 - Real.exp (-u))) := mul_comm _ _
+        linarith
+  by_cases hk0 : k = 0
+  · subst k; simp [hu.le]
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
+    exact main m hstep
+
+/-- **Нижняя граница шага кубического корня.** При `1 ≤ a`:
+`(a+1)^(1/3) − a^(1/3) ≥ 1/(3·(a+1)^(2/3))` (разность кубов). -/
+theorem rpow_third_step_lower {a : ℝ} (ha : 1 ≤ a) :
+    1 / (3 * (a + 1) ^ ((2 : ℝ) / 3)) ≤ (a + 1) ^ ((1 : ℝ) / 3) - a ^ ((1 : ℝ) / 3) := by
+  have ha0 : 0 < a := by linarith
+  have ha1 : 0 < a + 1 := by linarith
+  set X := (a + 1) ^ ((1 : ℝ) / 3) with hX
+  set Y := a ^ ((1 : ℝ) / 3) with hY
+  have hy0 : 0 ≤ Y := Real.rpow_nonneg ha0.le _
+  have hX0 : 0 ≤ X := Real.rpow_nonneg ha1.le _
+  have hxy : Y ≤ X := Real.rpow_le_rpow ha0.le (by linarith) (by norm_num)
+  have hx3 : X ^ (3 : ℕ) = a + 1 := by
+    rw [hX, ← Real.rpow_natCast, ← Real.rpow_mul ha1.le]
+    norm_num
+  have hy3 : Y ^ (3 : ℕ) = a := by
+    rw [hY, ← Real.rpow_natCast, ← Real.rpow_mul ha0.le]
+    norm_num
+  have hx2 : X ^ (2 : ℕ) = (a + 1) ^ ((2 : ℝ) / 3) := by
+    rw [hX, ← Real.rpow_natCast, ← Real.rpow_mul ha1.le]
+    norm_num
+  have hkey : (X - Y) * (X ^ (2 : ℕ) + X * Y + Y ^ (2 : ℕ)) = 1 := by
+    have h : ∀ x y : ℝ, x ^ (3 : ℕ) - y ^ (3 : ℕ)
+        = (x - y) * (x ^ (2 : ℕ) + x * y + y ^ (2 : ℕ)) := fun x y => by ring
+    rw [← h, hx3, hy3]
+    ring
+  have hle : X ^ (2 : ℕ) + X * Y + Y ^ (2 : ℕ) ≤ 3 * X ^ (2 : ℕ) := by
+    nlinarith [mul_le_mul_of_nonneg_left hxy hy0,
+      mul_le_mul hxy le_rfl hy0 hX0, sq_nonneg (X - Y)]
+  have hd : 0 < X - Y := by
+    have h : a ^ ((1 : ℝ) / 3) < (a + 1) ^ ((1 : ℝ) / 3) :=
+      Real.rpow_lt_rpow ha0.le (by linarith) (by norm_num)
+    linarith [h]
+  rw [div_le_iff₀ (by positivity : 0 < 3 * (a + 1) ^ ((2 : ℝ) / 3)), ← hx2]
+  nlinarith
+
+/-- **Сумма с затуханием для расписания.** `S i = (i+2)^(1/3)`, `u = c/(3·(K+3)^(2/3))`:
+при `k ≤ K` имеем `Σ_{j<k} exp(−c(S k − S j)) ≤ 1/(1 − e^{−u})` — равномерная по `k ≤ K`
+оценка (ряд сравним с геометрическим). -/
+theorem decay_step_sum_bound_schedule {c : ℝ} (hc : 0 < c) (K k : ℕ) (hk : k ≤ K) :
+    (∑ j ∈ Finset.range k,
+        Real.exp (-c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))))
+      ≤ 1 / (1 - Real.exp (-c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)))) := by
+  have hstep : ∀ i : ℕ, i < k → c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))
+      ≤ c * ((((((i + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((i : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := by
+    intro i hi'
+    have hi : (1 : ℝ) ≤ (i : ℝ) + 2 := by
+      have : (1 : ℕ) ≤ i + 2 := by omega
+      exact_mod_cast this
+    have h1 := rpow_third_step_lower (a := (i : ℝ) + 2) hi
+    have hK : ((i : ℝ) + 3) ^ ((2 : ℝ) / 3) ≤ ((K : ℝ) + 3) ^ ((2 : ℝ) / 3) := by
+      apply Real.rpow_le_rpow (by positivity)
+      · exact_mod_cast (by omega : i + 3 ≤ K + 3)
+      · norm_num
+    have h2 : 1 / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))
+        ≤ 1 / (3 * ((i : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by
+      apply one_div_le_one_div_of_le
+      · positivity
+      · exact mul_le_mul_of_nonneg_left hK (by norm_num)
+    have h1' : 1 / (3 * ((i : ℝ) + 3) ^ ((2 : ℝ) / 3))
+        ≤ ((i : ℝ) + 3) ^ ((1 : ℝ) / 3) - ((i : ℝ) + 2) ^ ((1 : ℝ) / 3) := by
+      convert h1 using 1 <;> ring
+    have key := mul_le_mul_of_nonneg_left (le_trans h2 h1') hc.le
+    have hcdiv : c * (1 / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)))
+        = c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by rw [div_eq_mul_inv]; ring
+    rw [hcdiv] at key
+    push_cast
+    convert key using 1 <;> ring
+  have h := decay_step_sum_bound (fun i => ((i : ℝ) + 2) ^ ((1 : ℝ) / 3)) c
+    (c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))) hc (by positivity) k hstep
+  have hu : -(c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))) = -c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by
+    ring
+  rw [hu] at h
+  convert h using 1 <;> simp <;> push_cast <;> ring
 end Hagi.Probability
