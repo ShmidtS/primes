@@ -997,4 +997,19 @@ theorem gdn3_inverse_pair {d : Type} [Fintype d] (β : ℝ) (u v w : d → ℝ) 
   · show (w - ((-β) * (v ⬝ᵥ w)) • u) - (β * (v ⬝ᵥ gdn3Step (-β) u v w)) • u = w
     rw [hvw']
     module
+/-- Базисные матричные единицы (E с индексами i, j). -/
+def E (i j : Fin 3) : Matrix (Fin 3) (Fin 3) ℝ :=
+  Matrix.of fun a b => if a = i ∧ b = j then 1 else 0
+
+/-- **Гейзенберг: `[X, Y] = Z`, двухшаговая нильпотентность.** Для X = E12, Y = E23, Z = E13:
+`XY − YX = Z`, `XZ = ZX = YZ = ZY = 0` (т.е. `[X,[X,Y]] = [Y,[X,Y]] = 0`) — кристаллизация этих
+тождеств даёт нулевой дрейф на нильпотентной группе. -/
+theorem heisenberg_jacobi :
+    E 0 1 * E 1 2 - E 1 2 * E 0 1 = E 0 2 ∧ E 0 1 * E 0 2 = 0 ∧ E 0 2 * E 0 1 = 0
+      ∧ E 1 2 * E 0 2 = 0 ∧ E 0 2 * E 1 2 = 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  all_goals
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      norm_num [Matrix.mul_apply, E, Fin.sum_univ_three]
 end Hagi.External.MemT
