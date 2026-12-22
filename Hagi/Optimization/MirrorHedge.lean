@@ -1943,3 +1943,89 @@ variable {V : Type*} [Fintype V] [Nonempty V]
 
 
 end Hagi.Optimization.InfoPreservation
+
+/-!
+# Причинный онлайн-регрет Hedge
+
+`mirror_regret` выше — это FTL (веса `w_{k+1}` подсматривают текущую потерю).
+Здесь — честный причинный регрет: `w_k` играет на `ℓ_k` до обновления.
+-/
+
+namespace Hagi.Optimization.HedgeRegret
+
+/-- **Одношаговый причинный регрет Hedge.** Если `w' = mirrorStep w ℓ T` и `m ≤ ℓ ≤ M`, то
+`⟨w,ℓ⟩ − ⟨ρ,ℓ⟩ ≤ T·(KL(ρ‖w) − KL(ρ‖w')) + (M−m)²/(8T)`. -/
+theorem hedge_one_step {V : Type} [Fintype V] [Nonempty V]
+    (w ρ : V → ℝ) (ℓ : V → ℝ) (T m M : ℝ) (hT : 0 < T)
+    (hw : ∀ v, 0 < w v) (hw1 : ∑ v, w v = 1)
+    (hρ : ∀ v, 0 < ρ v) (hρ1 : ∑ v, ρ v = 1)
+    (hlo : ∀ v, m ≤ ℓ v) (hhi : ∀ v, ℓ v ≤ M) :
+    (∑ v, w v * ℓ v) - (∑ v, ρ v * ℓ v)
+      ≤ T * ((∑ v, ρ v * Real.log (ρ v / w v))
+            - (∑ v, ρ v * Real.log (ρ v / mirrorStep w ℓ T v))) + (M - m) ^ 2 / (8 * T) := by
+  classical
+  have hid := Hagi.Optimization.mirror_descent_identity w ℓ T hT hw ρ hρ hρ1
+  have hh := Hagi.Probability.mwu_potential_hoeffding w ℓ (1 / T) m M (by positivity)
+    (fun v => (hw v).le) hw1 hlo hhi
+  have hT1 : T * (1 / T) = 1 := by field_simp
+  have hT2 : T * (((1 / T) * (M - m)) ^ 2 / 8) = (M - m) ^ 2 / (8 * T) := by
+    field_simp
+  have hh' : T * Real.log (∑ v, w v * Real.exp (-(1 / T * ℓ v)))
+      ≤ -(∑ v, w v * ℓ v) + (M - m) ^ 2 / (8 * T) := by
+    have hm := mul_le_mul_of_nonneg_left hh hT.le
+    rw [mul_add] at hm
+    calc T * Real.log (∑ v, w v * Real.exp (-(1 / T * ℓ v))) ≤ T * (-(1 / T) * (∑ v, w v * ℓ v)) + T * (((1 / T) * (M - m)) ^ 2 / 8) := hm
+      _ = _ := by
+          have e1 : T * (-(1 / T) * (∑ v, w v * ℓ v)) = -(∑ v, w v * ℓ v) := by
+            linear_combination (-(∑ v, w v * ℓ v)) * hT1
+          rw [e1, hT2]
+  rw [mul_sub]
+  have heq : (∑ v, w v * Real.exp (-ℓ v / T)) = (∑ v, w v * Real.exp (-(1 / T * ℓ v))) := by
+    apply Finset.sum_congr rfl
+    intro v _
+    congr 1
+    ring
+  rw [heq] at hid
+  nlinarith [hid, hh']
+
+set_option maxHeartbeats 1600000 in
+/-- **Причинный онлайн-регрет Hedge.** Веса `w_k = mirrorIterate ρ₀ ℓs T k` (шаг по `ℓ_k`
+`Σ_{k<n}(⟨w_k,ℓ_k⟩ − ⟨ρ,ℓ_k⟩) ≤ T·KL(ρ‖w₀) + n·(M−m)²/(8T)`. -/
+theorem hedge_causal_regret {V : Type} [Fintype V] [Nonempty V]
+    (ρ₀ : V → ℝ) (ℓs : ℕ → V → ℝ) (T m M : ℝ) (hT : 0 < T)
+    (hρ₀ : ∀ v, 0 < ρ₀ v) (hρ₀1 : ∑ v, ρ₀ v = 1)
+    (hlo : ∀ k v, m ≤ ℓs k v) (hhi : ∀ k v, ℓs k v ≤ M)
+    (ρ : V → ℝ) (hρ : ∀ v, 0 < ρ v) (hρ1 : ∑ v, ρ v = 1) (n : ℕ) :
+    ∑ k ∈ Finset.range n, ((∑ v, Hagi.Optimization.mirrorIterate ρ₀ ℓs T k v * ℓs k v) - (∑ v, ρ v * ℓs k v))
+      ≤ T * (∑ v, ρ v * Real.log (ρ v / ρ₀ v)) + (n : ℝ) * ((M - m) ^ 2 / (8 * T)) := by
+  classical
+  have hpos : ∀ k, ∀ v, 0 < Hagi.Optimization.mirrorIterate ρ₀ ℓs T k v := fun k =>
+    Hagi.Optimization.mirrorIterate_pos ρ₀ ℓs T hT hρ₀ k
+  have hone : ∀ k, ∑ v, Hagi.Optimization.mirrorIterate ρ₀ ℓs T k v = 1 := fun k =>
+    Hagi.Optimization.mirrorIterate_sum_one ρ₀ ℓs T hT hρ₀ hρ₀1 k
+  have main : ∀ n, (∑ k ∈ Finset.range n, ((∑ v, Hagi.Optimization.mirrorIterate ρ₀ ℓs T k v * ℓs k v) - (∑ v, ρ v * ℓs k v)))
+      + T * (∑ v, ρ v * Real.log (ρ v / Hagi.Optimization.mirrorIterate ρ₀ ℓs T n v))
+      ≤ T * (∑ v, ρ v * Real.log (ρ v / ρ₀ v)) + (n : ℝ) * ((M - m) ^ 2 / (8 * T)) := by
+    intro n
+    induction n with
+    | zero => simp [Hagi.Optimization.mirrorIterate]
+    | succ n ih =>
+        rw [Finset.sum_range_succ]
+        have hs := hedge_one_step (Hagi.Optimization.mirrorIterate ρ₀ ℓs T n) ρ (ℓs n) T m M hT (hpos n) (hone n) hρ hρ1
+          (hlo n) (hhi n)
+        have hwn : Hagi.Optimization.mirrorIterate ρ₀ ℓs T (n + 1)
+            = Hagi.Optimization.mirrorStep (Hagi.Optimization.mirrorIterate ρ₀ ℓs T n) (ℓs n) T := rfl
+        rw [hwn]
+        rw [mul_sub] at hs
+        have hc : (((n + 1 : ℕ) : ℝ)) * ((M - m) ^ 2 / (8 * T))
+            = ((n : ℝ)) * ((M - m) ^ 2 / (8 * T)) + (M - m) ^ 2 / (8 * T) := by
+          push_cast
+          ring
+        rw [hc]
+        linarith
+  have hkl : (0 : ℝ) ≤ ∑ v, ρ v * Real.log (ρ v / Hagi.Optimization.mirrorIterate ρ₀ ℓs T n v) :=
+    Hagi.Probability.finite_kl_nonneg ρ (Hagi.Optimization.mirrorIterate ρ₀ ℓs T n) hρ hρ1 (hpos n) (hone n)
+  have := main n
+  nlinarith
+
+end Hagi.Optimization.HedgeRegret
