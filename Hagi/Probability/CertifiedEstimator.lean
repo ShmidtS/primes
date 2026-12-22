@@ -1087,4 +1087,52 @@ theorem centeredSum_mean_zero {n : ℕ} (p : Fin n → V → ℝ)
     rw [← Finset.sum_mul, hnorm, one_mul]
   rw [h1, h2, sub_self]
 
+/-! ### Тензоризация CGF: суб-гауссовские координаты => CGF суммы по произведению -/
+/-- Произведение `n` одинаковых экспонент. -/
+theorem prod_exp_const (n : ℕ) (x : ℝ) : ∏ i : Fin n, Real.exp x = Real.exp ((n : ℝ) * x) := by
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← Real.exp_nsmul, nsmul_eq_mul]
+
+/-- **Тензоризация CGF.** Если каждая координата суб-гауссовская
+(`Σ p v·e^{c·g v} ≤ e^{c²σ²/2}`), то MGF суммы по произведению ограничена `e^{n·c²σ²/2}`. -/
+-- brick: pointwise bound on exponents => bound on product of exps
+theorem prod_exp_mono (n : ℕ) (x y : Fin n → ℝ) (h : ∀ i, x i ≤ y i) :
+    ∏ i, Real.exp (x i) ≤ ∏ i, Real.exp (y i) := by
+  rw [← Real.exp_sum, ← Real.exp_sum]
+  exact Real.exp_le_exp.mpr (Finset.sum_le_sum (fun i _ => h i))
+
+/-- **Тензоризация CGF.** Если каждая координата суб-гауссовская
+(`Σ p v·e^{c·g v} ≤ e^{c²σ²/2}`), то MGF суммы по произведению ограничена `e^{n·c²σ²/2}`. -/
+theorem subgauss_tensor {V : Type} [Fintype V] [Nonempty V] {n : ℕ} (p : Fin n → V → ℝ)
+    (g : Fin n → V → ℝ) (sig2 c : ℝ) (hq : ∀ i v, 0 < p i v)
+    (hcoord : ∀ i, ∑ v, p i v * Real.exp (c * g i v) ≤ Real.exp (c ^ 2 * sig2 / 2)) :
+    prodE p (fun ω => Real.exp (∑ i, c * g i (ω i)))
+      ≤ Real.exp ((n : ℝ) * (c ^ 2 * sig2 / 2)) := by
+  have h := prodE_exp_sum p (fun i v => c * g i v)
+  have heta : prodE p (fun ω => Real.exp (∑ i, c * g i (ω i)))
+      = prodE p (fun ω => Real.exp (∑ i, (fun i v => c * g i v) i (ω i))) := rfl
+  rw [heta, h]
+  have hpos : ∀ i, 0 < ∑ v, p i v * Real.exp (c * g i v) :=
+    fun i => Finset.sum_pos (fun v _ => mul_pos (hq i v) (Real.exp_pos _))
+      ⟨Classical.arbitrary V, Finset.mem_univ _⟩
+  have hb : 0 < Real.exp (c ^ 2 * sig2 / 2) := Real.exp_pos _
+  have hA : 0 < ∏ i : Fin n, ∑ v, p i v * Real.exp (c * g i v) :=
+    Finset.prod_pos (fun i _ => hpos i)
+  have hprod : ∏ i : Fin n, Real.exp (c ^ 2 * sig2 / 2)
+      = Real.exp ((n : ℝ) * (c ^ 2 * sig2 / 2)) := prod_exp_const n (c ^ 2 * sig2 / 2)
+  have hprod : ∏ i : Fin n, Real.exp (c ^ 2 * sig2 / 2)
+      = Real.exp ((n : ℝ) * (c ^ 2 * sig2 / 2)) := prod_exp_const n (c ^ 2 * sig2 / 2)
+  have hlog : Real.log (∏ i : Fin n, ∑ v, p i v * Real.exp (c * g i v))
+      ≤ Real.log (∏ i : Fin n, Real.exp (c ^ 2 * sig2 / 2)) := by
+    rw [Real.log_prod (fun i _ => ne_of_gt (hpos i)), hprod, Real.log_exp]
+    calc ∑ i : Fin n, Real.log (∑ v, p i v * Real.exp (c * g i v))
+        ≤ ∑ i : Fin n, (c ^ 2 * sig2 / 2) :=
+          Finset.sum_le_sum (fun i _ =>
+            (Real.log_le_log (hpos i) (hcoord i)).trans_eq (Real.log_exp _))
+      _ = (n : ℝ) * (c ^ 2 * sig2 / 2) := by simp
+  calc ∏ i, ∑ v, p i v * Real.exp (c * g i v)
+      = Real.exp (Real.log (∏ i, ∑ v, p i v * Real.exp (c * g i v))) :=
+        (Real.exp_log hA).symm
+    _ ≤ Real.exp (Real.log (∏ i, Real.exp (c ^ 2 * sig2 / 2))) := Real.exp_le_exp.mpr hlog
+    _ = Real.exp ((n : ℝ) * (c ^ 2 * sig2 / 2)) := by
+        rw [hprod, Real.log_exp]
 end Hagi.Probability
