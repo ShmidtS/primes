@@ -560,6 +560,7 @@ import Hagi.Optimization.PolarRT3Cert
 import Hagi.Optimization.MuonEpsGain
 import Hagi.Optimization.MuonVonNeumann
 import Hagi.Optimization.NatGPM
+import Hagi.Optimization.AdamInvariance
 import Hagi.Optimization.MuonRmsMatch
 import Hagi.Optimization.StepLaw
 import Hagi.Optimization.AdaptiveNS
