@@ -233,4 +233,56 @@ theorem interfOfGrad_sum_le_card {n : ℕ} {ι : Type*} [Fintype ι] (g : ι →
     _ = Fintype.card ι := by simp
 
 end InterfOfGrad
+/-- **Билинейная (парная) цель интерференции:** `Σ e_i(x_i) − Σ_i Σ_j I_ij·x_i·x_j` —
+интерференция механизма `i` на `j` пропорциональна обеим долям. -/
+noncomputable def pairObjective (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (x : ι → ℝ) : ℝ :=
+  ∑ i, e i (x i) - ∑ i, ∑ j, I i j * x i * x j
+
+omit [DecidableEq ι] in
+/-- **Rank-one интерференция `I_ij = c_i·w_j`:** билинейная цель —
+`Σ e_i(x_i) − (Σ_i c_i x_i)·(Σ_j w_j x_j)`; линейная `trueObjective` совпадает с ней только
+при `Σ c_i x_i = Σ c_i`, вообще же `trueObjective` — касательная модель. -/
+theorem pairObjective_rank_one (e : ι → ℝ → ℝ) (c w x : ι → ℝ) :
+    pairObjective e (fun i j => c i * w j) x
+      = (∑ i, e i (x i)) - (∑ i, c i * x i) * (∑ j, w j * x j) := by
+  have h : (∑ i, ∑ j, c i * w j * x i * x j)
+      = (∑ i, c i * x i) * (∑ j, w j * x j) := by
+    rw [Finset.sum_mul_sum]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  show (∑ i, e i (x i)) - (∑ i, ∑ j, c i * w j * x i * x j) = _
+  rw [h]
+
+omit [DecidableEq ι] in
+/-- **Стягивание перекрёстного члена:** `Σ_j (Σ_i I_ij y_i)·δ_j = Σ_i Σ_j I_ij y_i δ_j`. -/
+theorem cross_term_pull (I : ι → ι → ℝ) (y δ : ι → ℝ) :
+    (∑ j, (∑ i, I i j * y i) * δ j) = (∑ i, ∑ j, I i j * y i * δ j) := by
+  simp only [Finset.sum_mul]
+  rw [Finset.sum_comm]
+
+omit [DecidableEq ι] in
+/-- **Касательная модель.** В точке `y + δ` билинейная цель равна цели с линейной
+интерференцией `S_j(y) = Σ_i I_ij y_i` (действующей и на `y_j`, и на `δ_j`), минус
+перекрёстный член `Σ I_ij δ_i y_j` и квадратичную поправку `Σ I_ij δ_i δ_j`. Итак,
+`trueObjective` (линейная по `x` с `S_j = Σ_i I_ij`) — первая производная парной цели по `x`
+при `I`-весах, зафиксированных в `y`, а не «истинная несепарабельная» цель. -/
+theorem pairObjective_tangent (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (y δ : ι → ℝ) :
+    pairObjective e I (fun i => y i + δ i)
+      = (∑ i, e i (y i + δ i)) - ∑ j, (∑ i, I i j * y i) * (y j + δ j)
+        - (∑ i, ∑ j, I i j * δ i * y j) - (∑ i, ∑ j, I i j * δ i * δ j) := by
+  have hpull : (∑ j, (∑ i, I i j * y i) * (y j + δ j))
+      = (∑ i, ∑ j, I i j * y i * y j) + (∑ i, ∑ j, I i j * y i * δ j) := by
+    simp only [mul_add, Finset.sum_add_distrib]
+    rw [cross_term_pull I y y, cross_term_pull I y δ]
+  simp only [pairObjective]
+  have h : (∑ i, ∑ j, I i j * (y i + δ i) * (y j + δ j))
+      = (∑ i, ∑ j, I i j * y i * y j) + (∑ i, ∑ j, I i j * y i * δ j)
+        + (∑ i, ∑ j, I i j * δ i * y j) + (∑ i, ∑ j, I i j * δ i * δ j) := by
+    have hp : ∀ i j, I i j * (y i + δ i) * (y j + δ j)
+        = I i j * y i * y j + I i j * y i * δ j + I i j * δ i * y j + I i j * δ i * δ j := by
+      intro i j; ring
+    rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hp i j]
+    simp only [Finset.sum_add_distrib]
+  rw [h, hpull]
+  ring
+
 end Hagi.Budget.MarginalValueKKT

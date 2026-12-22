@@ -258,7 +258,12 @@ section Interference
 бюджет `x j` ухудшает ценность домена `i ≠ j`. -/
 noncomputable def interfSum (I : ι → ι → ℝ) (j : ι) : ℝ := ∑ i, I i j
 
-/-- **Истинная (несепарабельная) цель:** `Σ e_i(x_i) − Σ_j (Σ_i I i j) x_j`. -/
+/-- **Линейная (касательная) цель интерференции:** `Σ e_i(x_i) − Σ_j (Σ_i I i j) x_j` —
+сепарабельна.
+Аудит: билинейная цель `Σ e_i(x_i) − Σ_i Σ_j I_ij x_i x_j`
+несепарабельна;
+эта модель —
+её первая производная в точке (см. `InterferenceKKT.pairObjective_tangent`). -/
 noncomputable def trueObjective (e : ι → ℝ → ℝ) (I : ι → ι → ℝ) (x : ι → ℝ) : ℝ :=
   ∑ i, e i (x i) - ∑ j, interfSum I j * x j
 
