@@ -3536,4 +3536,30 @@ theorem geom_rec_schedule_sum {c : ℝ} (hc : 0 < c) (hc1 : c ≤ (2 : ℝ) ^ ((
       ≤ Real.exp 1 * ∑ j ∈ Finset.range k, (C j * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := h1
     _ ≤ Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) :=
         mul_le_mul_of_nonneg_left h3' (Real.exp_pos _).le
+set_option maxHeartbeats 1600000 in
+/-- **Рекурсия с расписанием.** `V (k+1) ≤ (1 − c(k+2)^(−2/3))·V k + C k`, `0 < c ≤ 2^(2/3)`,
+`V 0 ≥ 0`, `C ≥ 0` не возрастает, `m ≤ k`:
+`V k ≤ P_k·V 0 + e·(C 0·m·e^{−3c(S_k − S_m)} + C m·(1 + (k+3)^(2/3)/c))`, `P_k = Π_{i<k}(1 − c(i+2)^(−2/3))`. -/
+theorem geom_rec_schedule_bound {c : ℝ} (hc : 0 < c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+    (V C : ℕ → ℝ) (hV0 : 0 ≤ V 0) (hC : ∀ i, 0 ≤ C i) (hmono : ∀ i j : ℕ, i ≤ j → C j ≤ C i)
+    (m k : ℕ) (hmk : m ≤ k)
+    (hstep : ∀ k, V (k + 1) ≤ (1 - c * (((k : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3))) * V k + C k) :
+    V k ≤ (∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * V 0
+      + Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) := by
+  have hρ : ∀ i : ℕ, 0 ≤ (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) :=
+    fun i => sub_nonneg.mpr (c_rpow_neg_two_thirds_le_one hc1 (a := (i : ℝ) + 2) (by norm_num))
+  have h := geom_rec_bound_prod (fun i => 1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) V C hρ
+    (fun k => by
+      have hk := hstep k
+      push_cast at hk
+      exact hk) k
+  have hs := geom_rec_schedule_sum hc hc1 C hC hmono m k hmk
+  refine le_trans h ?_
+  have hP : 0 ≤ ∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) :=
+    Finset.prod_nonneg (fun i _ => hρ i)
+  calc (∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * V 0
+        + ∑ j ∈ Finset.range k, ((∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j)
+      ≤ (∏ i ∈ Finset.range k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * V 0
+        + Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) :=
+          add_le_add le_rfl hs
 end Hagi.Probability
