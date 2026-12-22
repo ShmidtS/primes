@@ -226,4 +226,44 @@ theorem global_le_bucket_K {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp 
     field_simp
   rw [eL, eR]
   exact diag_le (fun k => (h₁.map (p k)).prod) (fun k => (h₂.map (p k)).prod) hn1 hn2
+/-- `K·Z(h₁ ++ h₂)` — сумма диагональных произведений. -/
+theorem mixZ_append_mul {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (h₁ h₂ : List ℝ) :
+    (K : ℝ) * mixZ p (h₁ ++ h₂) = ∑ k, (h₁.map (p k)).prod * (h₂.map (p k)).prod := by
+  have hK : (K : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne K
+  unfold mixZ
+  rw [Finset.sum_div]
+  simp only [List.map_append, List.prod_append]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  exact mul_div_cancel₀ _ hK
+
+/-- `K²·Z(h₁)·Z(h₂)` — произведение сумм. -/
+theorem mixZ_two_mul {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (h₁ h₂ : List ℝ) :
+    ((K : ℝ) ^ 2) * mixZ p h₁ * mixZ p h₂
+      = (∑ k, (h₁.map (p k)).prod) * (∑ k, (h₂.map (p k)).prod) := by
+  have e2 : (K : ℝ) * mixZ p h₁ = ∑ k, (h₁.map (p k)).prod := by
+    simpa using mixZ_append_mul p h₁ []
+  have e3 : (K : ℝ) * mixZ p h₂ = ∑ k, (h₂.map (p k)).prod := by
+    simpa using mixZ_append_mul p h₂ []
+  calc ((K : ℝ) ^ 2) * mixZ p h₁ * mixZ p h₂
+      = ((K : ℝ) * mixZ p h₁) * ((K : ℝ) * mixZ p h₂) := by ring
+    _ = (∑ k, (h₁.map (p k)).prod) * (∑ k, (h₂.map (p k)).prod) := by rw [e2, e3]
+
+/-- **Достаточное условие строгого доминирования бакетов.** Если произведение сумм
+превосходит `K`-кратную сумму диагональных произведений, то произведение двух независимых
+бакетных смесей строго лучше глобальной смеси: `Z(h₁ ++ h₂) < Z(h₁)·Z(h₂)`. -/
+theorem bucket_dominates_global_of_cond {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ)
+    (hp : ∀ k s, 0 < p k s) (h₁ h₂ : List ℝ)
+    (hcond : (K : ℝ) * (∑ k, (h₁.map (p k)).prod * (h₂.map (p k)).prod)
+      < (∑ k, (h₁.map (p k)).prod) * (∑ k, (h₂.map (p k)).prod)) :
+    mixZ p (h₁ ++ h₂) < mixZ p h₁ * mixZ p h₂ := by
+  have hK : (0 : ℝ) < K := cast_K_pos
+  have h1 : 0 < mixZ p h₁ := mixZ_pos p hp h₁
+  have h2 : 0 < mixZ p h₂ := mixZ_pos p hp h₂
+  have hK2 : (K : ℝ) ^ 2 = (K : ℝ) * (K : ℝ) := by ring
+  have e1 := mixZ_append_mul p h₁ h₂
+  have e2 := mixZ_two_mul p h₁ h₂
+  rw [← e1] at hcond
+  rw [← e2, hK2, mul_assoc, mul_assoc] at hcond
+  exact (mul_lt_mul_iff_of_pos_left hK).mp ((mul_lt_mul_iff_of_pos_left hK).mp hcond)
 end Hagi.Probability.BayesMixture
