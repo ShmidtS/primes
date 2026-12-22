@@ -122,4 +122,23 @@ theorem fiber_injection_norm_split {d c r : ℕ}
   simp only [dotProduct_add, add_dotProduct, hint, hint2]
   ring
 
+/-! ### Изоляция волокон: банк по имени домена -/
+
+variable {State Domain : Type*}
+/-- Модель с банком волокон `F`: для домена `d` применяется ствол,
+затем волокно `F d`, если оно есть. -/
+noncomputable def applyBank (trunk : State → State) (F : Domain → Option (State → State))
+    (d : Domain) (s : State) : State :=
+  match F d with
+  | none => trunk s
+  | some f => f (trunk s)
+
+/-- **Изоляция волокон (TO-CODE 21zz).** Волокно подгоняется для откатанного домена `x`;
+«вред старым = 0 по построению»: на любом другом домене `d ≠ x` выход не меняется. -/
+theorem fiber_isolation [DecidableEq Domain] (trunk : State → State)
+    (F : Domain → Option (State → State)) (x : Domain) (f : State → State)
+    (d : Domain) (hd : d ≠ x) (s : State) :
+    applyBank trunk (Function.update F x (some f)) d s = applyBank trunk F d s := by
+  unfold applyBank
+  rw [Function.update_of_ne hd]
 end Hagi.Architecture
