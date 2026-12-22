@@ -2025,4 +2025,34 @@ theorem hedge_causal_regret {V : Type} [Fintype V] [Nonempty V]
   have := main n
   nlinarith
 
+/-- **Безусловный шаг Mirror-Hedge (снимает ложный отказ O86).** Без посылки `ηℓ ≤ 1/2`:
+свободная энергия обновлённой смеси не более текущей средней потери (константа `1` вместо
+`2`). Опирается на `mwu_potential_jensen`; `η = 0.25, L = 8` (`ηL = 2`) допустимо. -/
+theorem hedge_free_energy_step' {V : Type} [Fintype V]
+    [Nonempty V] (w ℓ : V → ℝ) (η : ℝ) (hw : ∀ v, 0 < w v) (hw1 : ∑ v, w v = 1)
+    (hη : 0 < η) :
+    (∑ v, mirrorStep w ℓ (1/η) v * ℓ v)
+      + (1/η) * (∑ v, mirrorStep w ℓ (1/η) v
+          * Real.log (mirrorStep w ℓ (1/η) v / w v))
+      ≤ ∑ v, w v * ℓ v := by
+  have hT : (0:ℝ) < 1/η := one_div_pos.mpr hη
+  have hatt := mirror_descent_attainment w ℓ (1/η) hT hw
+  have hmwu := Hagi.Probability.mwu_potential_jensen w ℓ η (fun v => (hw v).le) hw1
+  have hZeq : (∑ v, w v * Real.exp (-(ℓ v)/(1/η)))
+      = ∑ v, w v * Real.exp (-(η * ℓ v)) := by
+    refine Finset.sum_congr rfl fun v _ => ?_
+    congr 1
+    field_simp
+  rw [hZeq] at hatt
+  have hsplit : (∑ v, mirrorStep w ℓ (1/η) v * ℓ v)
+      + (1/η) * (∑ v, mirrorStep w ℓ (1/η) v
+          * Real.log (mirrorStep w ℓ (1/η) v / w v))
+      = (1/η) * (-Real.log (∑ v, w v * Real.exp (-(η * ℓ v)))) := by
+    rw [hatt]
+    ring
+  rw [hsplit]
+  calc (1/η) * (-Real.log (∑ v, w v * Real.exp (-(η * ℓ v))))
+      ≤ (1/η) * (η * (∑ v, w v * ℓ v)) := by nlinarith [hmwu]
+    _ = ∑ v, w v * ℓ v := by field_simp
+
 end Hagi.Optimization.HedgeRegret
