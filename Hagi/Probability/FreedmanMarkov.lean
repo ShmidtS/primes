@@ -3246,4 +3246,186 @@ theorem decay_step_sum_bound_schedule {c : ℝ} (hc : 0 < c) (K k : ℕ) (hk : k
     ring
   rw [hu] at h
   convert h using 1 <;> simp <;> push_cast <;> ring
+/-- **Шаг расписания.** `S i = (i+2)^(1/3)`: при `i < K`
+`c/(3(K+3)^(2/3)) ≤ c·(S(i+1) − S i)`. -/
+theorem schedule_step_lower {c : ℝ} (hc : 0 < c) (K i : ℕ) (hi : i < K) :
+    c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))
+      ≤ c * ((((i : ℝ) + 3) ^ ((1 : ℝ) / 3)) - (((i : ℝ) + 2) ^ ((1 : ℝ) / 3))) := by
+  have h1 : (1 : ℝ) ≤ (i : ℝ) + 2 := by
+    have : (1 : ℕ) ≤ i + 2 := by omega
+    exact_mod_cast this
+  have hstep := rpow_third_step_lower (a := (i : ℝ) + 2) h1
+  have hK : ((i : ℝ) + 3) ^ ((2 : ℝ) / 3) ≤ ((K : ℝ) + 3) ^ ((2 : ℝ) / 3) := by
+    apply Real.rpow_le_rpow (by positivity)
+    · exact_mod_cast (by omega : i + 3 ≤ K + 3)
+    · norm_num
+  have h2 : 1 / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3))
+      ≤ 1 / (3 * ((i : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by
+    apply one_div_le_one_div_of_le
+    · positivity
+    · exact mul_le_mul_of_nonneg_left hK (by norm_num)
+  have h1' : 1 / (3 * ((i : ℝ) + 3) ^ ((2 : ℝ) / 3))
+      ≤ ((i : ℝ) + 3) ^ ((1 : ℝ) / 3) - ((i : ℝ) + 2) ^ ((1 : ℝ) / 3) := by
+    convert hstep using 1 <;> ring
+  have key := mul_le_mul_of_nonneg_left (le_trans h2 h1') hc.le
+  have hcdiv : c * (1 / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)))
+      = c / (3 * ((K : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by rw [div_eq_mul_inv]; ring
+  rw [hcdiv] at key
+  exact key
+
+/-- **Константа геометрического ряда.** `1/(1 − e^{−u}) ≤ 1 + 1/u` при `u > 0`. -/
+theorem geom_sum_const_le (u : ℝ) (hu : 0 < u) :
+    1 / (1 - Real.exp (-u)) ≤ 1 + 1 / u := by
+  have he : Real.exp (-u) = (Real.exp u)⁻¹ := Real.exp_neg u
+  have h1 : 1 - (Real.exp u)⁻¹ = (Real.exp u - 1) / Real.exp u := by
+    rw [div_eq_mul_inv]
+    field_simp
+  have h3 : 0 < Real.exp u - 1 := by
+    have := Real.add_one_le_exp u
+    linarith
+  have h4 : Real.exp u / (Real.exp u - 1) = 1 + 1 / (Real.exp u - 1) := by
+    rw [div_eq_iff h3.ne']
+    field_simp
+    ring
+  rw [he, h1, one_div_div, h4]
+  refine add_le_add le_rfl ?_
+  apply one_div_le_one_div_of_le hu
+  have := Real.add_one_le_exp u
+  linarith
+
+/-- **Окно с убывающими весами.** Если `w` не возрастает и шаги `S` на окне
+`[m, m + d)` переносят вес `≥ u`, то
+`Σ_{m ≤ j < m+d} w j · exp(−c(S(m+d) − S j)) ≤ w m /(1 − e^{−u})`. -/
+theorem decay_step_sum_window (S : ℕ → ℝ) (w : ℕ → ℝ) (c u : ℝ) (hc : 0 < c) (hu : 0 < u)
+    (hw : ∀ i, 0 ≤ w i) (hmono : ∀ i j : ℕ, i ≤ j → w j ≤ w i) (m d : ℕ)
+    (hstep : ∀ i, m ≤ i → i < m + d → u ≤ c * (S (i + 1) - S i)) :
+    (∑ j ∈ Finset.Ico m (m + d), (w j * Real.exp (-c * (S (m + d) - S j))))
+      ≤ w m / (1 - Real.exp (-u)) := by
+  have hstep' : ∀ i, i < d → u ≤ c * ((fun i => S (m + i)) (i + 1) - (fun i => S (m + i)) i) := by
+    intro i hi
+    exact hstep (m + i) (Nat.le_add_right m i) (by omega)
+  have key := decay_step_sum_bound (fun i => S (m + i)) c u hc hu d hstep'
+  have hw0 : 0 ≤ w m := hw m
+  have hIco : (∑ j ∈ Finset.Ico m (m + d), (w j * Real.exp (-c * (S (m + d) - S j))))
+      = ∑ i ∈ Finset.range (m + d - m), w (m + i) * Real.exp (-c * (S (m + d) - S (m + i))) :=
+    sum_Ico_eq_range_add m (m + d) (fun j => w j * Real.exp (-c * (S (m + d) - S j)))
+      (Nat.le_add_right m d)
+  rw [hIco, Nat.add_sub_cancel_left]
+  calc (∑ i ∈ Finset.range d, w (m + i) * Real.exp (-c * (S (m + d) - S (m + i))))
+      ≤ ∑ i ∈ Finset.range d, w m * Real.exp (-c * (S (m + d) - S (m + i))) := by
+        apply Finset.sum_le_sum
+        intro i _
+        exact mul_le_mul_of_nonneg_right (hmono m (m + i) (Nat.le_add_right m i))
+          (Real.exp_pos _).le
+    _ = w m * ∑ i ∈ Finset.range d, Real.exp (-c * (S (m + d) - S (m + i))) := (Finset.mul_sum _ _ _).symm
+    _ ≤ w m * (1 / (1 - Real.exp (-u))) := mul_le_mul_of_nonneg_left key hw0
+    _ = w m / (1 - Real.exp (-u)) := mul_one_div _ _
+
+/-- **Окно расписания.** Вклад окна `[m, m + d)` с убывающими весами:
+`Σ_{m ≤ j < m+d} w j·exp(−c(S(m+d) − S j)) ≤ w m·(1 + 3·(m+d+3)^(2/3)/c)`. -/
+theorem decay_window_schedule {c : ℝ} (hc : 0 < c) (w : ℕ → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hmono : ∀ i j : ℕ, i ≤ j → w j ≤ w i) (m d : ℕ) :
+    (∑ j ∈ Finset.Ico m (m + d), (w j
+        * Real.exp (-c * (((((m + d : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))))
+      ≤ w m * (1 + 3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c) := by
+  have hu : 0 < c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by positivity
+  have hstep : ∀ i, m ≤ i → i < m + d →
+      c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3))
+        ≤ c * (((((i + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((i : ℝ) + 2) ^ ((1 : ℝ) / 3))) := by
+    intro i _ hi
+    have h := schedule_step_lower hc (m + d) i hi
+    convert h using 1 <;> push_cast <;> ring
+  have key := decay_step_sum_window (fun i => ((i : ℝ) + 2) ^ ((1 : ℝ) / 3)) w c
+    (c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3))) hc hu hw hmono m d hstep
+  have hconst := geom_sum_const_le _ hu
+  have hw0 : 0 ≤ w m := hw m
+  have huinv : 1 / (c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))
+      = 3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c := by
+    rw [one_div_div]
+  calc (∑ j ∈ Finset.Ico m (m + d), (w j
+        * Real.exp (-c * (((((m + d : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))))
+      ≤ w m / (1 - Real.exp (-(c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3))))) := key
+    _ = w m * (1 / (1 - Real.exp (-(c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))))) :=
+        (mul_one_div _ _).symm
+    _ ≤ w m * (1 + 1 / (c / (3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))) :=
+        mul_le_mul_of_nonneg_left hconst hw0
+    _ = w m * (1 + 3 * (((m + d : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c) := by rw [huinv]
+
+/-- **Разбиение диапазона.** `Σ_{j<k} f j = Σ_{j<m} f j + Σ_{m ≤ j < k} f j` при `m ≤ k`. -/
+theorem sum_range_split_Ico (m k : ℕ) (h : m ≤ k) (f : ℕ → ℝ) :
+    (∑ j ∈ Finset.range k, (f j)) = (∑ j ∈ Finset.Ico 0 m, (f j)) + ∑ j ∈ Finset.Ico m k, (f j) := by
+  rw [Finset.range_eq_Ico, ← Finset.sum_union]
+  · congr 1
+    exact (Finset.Ico_union_Ico_eq_Ico (a := 0) (b := m) (c := k) (by omega) h).symm
+  · rw [Finset.disjoint_left]
+    intro a ha hb
+    simp only [Finset.mem_Ico] at ha hb
+    omega
+
+/-- **Полная сумма с убывающими весами (общий вид).** `S m ≤ S k`, шаги окна `[m, k)`
+переносят вес `≥ u`: `Σ_{j<k} w j·exp(−c(S k − S j)) ≤ w 0·m·exp(−c(S k − S m)) + w m/(1 − e^{−u})`. -/
+theorem decay_split (S : ℕ → ℝ) (w : ℕ → ℝ) (c u : ℝ) (hc : 0 < c) (hu : 0 < u)
+    (hw : ∀ i, 0 ≤ w i) (hmono : ∀ i j : ℕ, i ≤ j → w j ≤ w i) (m k : ℕ) (hmk : m ≤ k)
+    (hSj : ∀ j, j ≤ m → S j ≤ S m)
+    (hstep : ∀ i, m ≤ i → i < k → u ≤ c * (S (i + 1) - S i)) :
+    (∑ j ∈ Finset.range k, (w j * Real.exp (-c * (S k - S j))))
+      ≤ w 0 * (m : ℝ) * Real.exp (-c * (S k - S m)) + w m / (1 - Real.exp (-u)) := by
+  have hcard : (Finset.Ico 0 m : Finset ℕ).card = m := by rw [← Finset.range_eq_Ico, Finset.card_range]
+  have hfar : (∑ j ∈ Finset.Ico 0 m, (w j * Real.exp (-c * (S k - S j))))
+      ≤ w 0 * (m : ℝ) * Real.exp (-c * (S k - S m)) := by
+    calc (∑ j ∈ Finset.Ico 0 m, (w j * Real.exp (-c * (S k - S j))))
+        ≤ ∑ j ∈ Finset.Ico 0 m, (w 0 * Real.exp (-c * (S k - S m))) := by
+          apply Finset.sum_le_sum
+          intro j hj
+          simp only [Finset.mem_Ico] at hj
+          have h1 : S k - S m ≤ S k - S j := sub_le_sub_left (hSj j (Nat.le_of_lt hj.2)) (S k)
+          have hexp : Real.exp (-c * (S k - S j)) ≤ Real.exp (-c * (S k - S m)) :=
+            Real.exp_le_exp.mpr (by linarith [mul_le_mul_of_nonneg_left h1 hc.le])
+          exact le_trans (mul_le_mul_of_nonneg_right (hmono 0 j (Nat.zero_le j)) (Real.exp_pos _).le)
+            (mul_le_mul_of_nonneg_left hexp (hw 0))
+      _ = w 0 * (m : ℝ) * Real.exp (-c * (S k - S m)) := by
+          rw [Finset.sum_const, hcard, nsmul_eq_mul]
+          push_cast
+          ring
+  have hnear : (∑ j ∈ Finset.Ico m k, (w j * Real.exp (-c * (S k - S j))))
+      ≤ w m / (1 - Real.exp (-u)) := by
+    have h := decay_step_sum_window S w c u hc hu hw hmono m (k - m)
+      (fun i hi1 hi2 => hstep i hi1 (by
+        rw [Nat.add_sub_cancel' hmk] at hi2
+        exact hi2))
+    rw [Nat.add_sub_cancel' hmk] at h
+    exact h
+  have hsplit := sum_range_split_Ico m k hmk (fun j => w j * Real.exp (-c * (S k - S j)))
+  rw [hsplit]
+  exact add_le_add hfar hnear
+
+/-- **Полная сумма с убывающими весами (расписание).** `S i = (i+2)^(1/3)`, `m ≤ k`:
+`Σ_{j<k} w j·exp(−c(S k − S j)) ≤ w 0·m·exp(−c(S k − S m)) + w m·(1 + 3(k+3)^(2/3)/c)`. -/
+theorem decay_split_schedule {c : ℝ} (hc : 0 < c) (w : ℕ → ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hmono : ∀ i j : ℕ, i ≤ j → w j ≤ w i) (m k : ℕ) (hmk : m ≤ k) :
+    (∑ j ∈ Finset.range k, (w j
+        * Real.exp (-c * ((((k : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))))
+      ≤ w 0 * (m : ℝ) * Real.exp (-c * ((((k : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)))
+        + w m * (1 + 3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) := by
+  have hu : 0 < c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)) := by positivity
+  have hS : ∀ i j : ℕ, i ≤ j →
+      (((i : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3) ≤ (((j : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3) :=
+    fun i j h => Real.rpow_le_rpow (by positivity) (by exact_mod_cast (by omega : i + 2 ≤ j + 2)) (by norm_num)
+  have h := decay_split (fun i => (((i : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) w c
+    (c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3))) hc hu hw hmono m k hmk
+    (fun j hj => hS j m hj)
+    (fun i _ hi => by
+      have h := schedule_step_lower hc k i hi
+      convert h using 1 <;> push_cast <;> ring)
+  have hconst := geom_sum_const_le _ hu
+  have huinv : 1 / (c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))
+      = 3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c := by
+    rw [one_div_div]
+  refine le_trans h (add_le_add le_rfl ?_)
+  calc w m / (1 - Real.exp (-(c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))))
+      = w m * (1 / (1 - Real.exp (-(c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))))) :=
+        (mul_one_div _ _).symm
+    _ ≤ w m * (1 + 1 / (c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))) :=
+        mul_le_mul_of_nonneg_left hconst (hw m)
+    _ = w m * (1 + 3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c) := by rw [huinv]
 end Hagi.Probability
