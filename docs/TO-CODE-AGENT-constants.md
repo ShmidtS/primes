@@ -3428,3 +3428,17 @@ Shift-invariant остаток в `CEJacobianMajorizer` (заменить `2‖e
 - **ALGORITHMS §3.16**: решение «не включать STORM» принято на A/B **багованного** EMA/diff-batch кода (21zz-0, 21zz-S), не TrueStorm. Формально: стохастическая CO-рекурсия на историях батчей (`FreedmanMarkov.stormHist_bound_noise_drift`, `storm_last_iterate`, `storm_rate_bound`) корректна; численно (σ² = дисперсия центрированной разности на одном батче) уровень `min_k E‖∇f‖² ~ K^{-1/2}` при `η_k ∝ k^{-1/2}`. Действие: A/B TrueStorm (2× backward на одном батче) против EMA на честном коде.
 - **bernoulli_excess_radius**: в Lean `kl_tail_upper` — точная Чернова `≤ e^{-nc}` (без `(n+1)`); код платит лишний множитель (−21…−27% радиуса). Перевести на `c = ln(m/δ)/n`.
 - **Требуют проверки в коде** (по аудиту, не подтверждено из primes): `muon_orth` без `max(1, r/c)^{1/2}` и без выбора `symA2` vs `3mm` (SYRK vs GEMM — см. `PolarExpressCert.symA2_cheaper_iff`); `Psi5Tracker` (`λ_F = λ_m = 0`, нет `deltaB` от `_maybe_widen`); `certified_step` (`(1−δ)·min(η_cert, η_b)` вместо 2 кандидатов `MixMajorantTwoMinima`; `R_max` вместо pointwise `batch_line_majorize_remainder_endpoint_pointwise`); `TAIL_MEAN_SLACK = inf`; `Checkpoint` без `ckpt_sqrt_opt`; `GDN_BETA_MAX = 1.9` vs контракт `2.0`/`(0,2)`; `RepairForgetting` replay vs блочный ремонт; `dual_adam_bounded_iff` без ε-стабилизации; `storm_step_dir_smul` (`1 ≤ c`); `guardedBlock` fallback без нормировки.
+
+## 21zz-CO (cycle 473): переходный режим STORM при малом затухании β₀
+Источник: Lean `geom_rec_schedule_bound` (Hagi/Probability/FreedmanMarkov.lean) + численный
+анализ (.tmp, notes цикл 473). Проверено в Lean; числа — python.
+- Для расписания `β_k = 1 − (1−β₀)(k+2)^{-2/3}` (ρ_k = 1 − c·(k+2)^{-2/3}, `c = (1−β₀)`):
+  доказано `V_k ≤ P_k·V_0 + e·(C_0·m·e^{−3c(S_k−S_m)} + C_m·(1 + 3(k+3)^{2/3}/c))`, любое `m ≤ k`.
+- Численно: ближний член ведёт себя как `k^{-2/3}` (константа `∝ 1/c`), дальний член
+  `k·e^{−3c(S_k−S_m)}` при `m = k/2` **растёт** на `k ≤ 10^4` для `c ≤ 0.3` (37→270→1320 при
+  c=0.1) и suppressed лишь при `0.62·c·k^{1/3} > ln k`, т.е. `k ≳ (ln k / c)^3`.
+- Действие (HAGI_v2): (1) выбирать `β₀` так, чтобы `3c ≥ ~1`, иначе длинный переходный режим
+  (для c=0.1 — до k ~ 10^6); (2) в логах A/B STORM различать переходный режим
+  (`k < (ln k/c)^3`) и стационарный — сравнивать скорости только в стационарном;
+  (3) подтвердить наклон log-log `k^{-2/3}` для `E‖∇f‖²` взвешенного выходного шага при
+  `C_j ∝ (j+2)^{-4/3}` и `β₀` с `3c ≥ 1`; (4) сообщить измеренные `k_transition(c)`.
