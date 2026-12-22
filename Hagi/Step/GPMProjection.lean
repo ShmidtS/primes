@@ -508,4 +508,49 @@ theorem regCov_commute (U : Fin k → (Fin n → ℝ)) (T : ℕ) (X : Matrix (Fi
     exact this
 
 end FoofKernel
+/-- **Объединённый базис защиты:** конкатенация ортонормированных `U₁`, `U₂` с взаимной
+ортогональностью ортонормирована. Проекция `projOut (Fin.append U₁ U₂)` тогда ортогональна
+и строкам `U₁`, и строкам `U₂` — Joint-GPM защищает оба домена одновременно. -/
+theorem orthonormal_append {n k₁ k₂ : ℕ} (U₁ : Fin k₁ → (Fin n → ℝ)) (U₂ : Fin k₂ → (Fin n → ℝ))
+    (h₁ : Orthonormal U₁) (h₂ : Orthonormal U₂) (h₁₂ : ∀ i j, dot (U₁ i) (U₂ j) = 0) :
+    Orthonormal (Fin.append U₁ U₂) := by
+  constructor
+  · intro i
+    refine Fin.addCases ?_ ?_ i
+    · intro i; rw [Fin.append_left]; exact h₁.1 i
+    · intro i; rw [Fin.append_right]; exact h₂.1 i
+  · intro i
+    refine Fin.addCases ?_ ?_ i
+    · intro i
+      intro j
+      refine Fin.addCases ?_ ?_ j
+      · intro j hij
+        rw [Fin.append_left, Fin.append_left]
+        exact h₁.2 i j (fun h => hij (congrArg (Fin.castAdd k₂) h))
+      · intro j _
+        rw [Fin.append_left, Fin.append_right]; exact h₁₂ i j
+    · intro i
+      intro j
+      refine Fin.addCases ?_ ?_ j
+      · intro j _
+        rw [Fin.append_right, Fin.append_left, dot_comm]; exact h₁₂ j i
+      · intro j hij
+        rw [Fin.append_right, Fin.append_right]
+        exact h₂.2 i j (fun h => hij (congrArg (Fin.natAdd k₁) h))
+
+/-- **Joint-GPM защищает оба домена:** проекция на дополнение объединённого базиса
+ортогональна каждой строке `U₁` и каждой строке `U₂`. -/
+theorem joint_gpm_protects {n k₁ k₂ : ℕ} (U₁ : Fin k₁ → (Fin n → ℝ)) (U₂ : Fin k₂ → (Fin n → ℝ))
+    (g : Fin n → ℝ) (h₁ : Orthonormal U₁) (h₂ : Orthonormal U₂)
+    (h₁₂ : ∀ i j, dot (U₁ i) (U₂ j) = 0) (i : Fin k₁) (j : Fin k₂) :
+    dot (U₁ i) (projOut (Fin.append U₁ U₂) g) = 0
+      ∧ dot (U₂ j) (projOut (Fin.append U₁ U₂) g) = 0 := by
+  have h := projOut_orth (Fin.append U₁ U₂) (orthonormal_append U₁ U₂ h₁ h₂ h₁₂)
+  constructor
+  · have := h (Fin.castAdd k₂ i)
+    rw [Fin.append_left] at this
+    exact (dot_comm _ _).trans (this g)
+  · have := h (Fin.natAdd k₁ j)
+    rw [Fin.append_right] at this
+    exact (dot_comm _ _).trans (this g)
 end Hagi.Step.GPM
