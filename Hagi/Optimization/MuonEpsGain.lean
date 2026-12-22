@@ -1261,4 +1261,24 @@ theorem proj_energy_split {m k : Type} [Fintype m] [Fintype k] [DecidableEq k] (
   simp only [sub_dotProduct, dotProduct_sub]
   linarith
 
+/-! ### Завышенный gain: критическое смещение -/
+/-- Нижняя граница убывания при шаге `η = c_eff/L` с завышенным gain (`c_eff = c + d`,
+истинный gain `c`): `(c+d)(c−d)·‖Δ‖²/(2L)`. -/
+theorem descent_lower_biased_gain (c d L dn2 : ℝ) (hc : 0 < c) (hL : 0 < L) (hdn : 0 ≤ dn2) :
+    ((c + d) / L) * dn2 * (c - ((c + d) / L) * L / 2) = (c + d) * (c - d) * dn2 / (2 * L) := by
+  field_simp
+  ring
+
+/-- **Критическое смещение.** При `d ≥ c` (завышенный gain вдвое и больше истинного) нижняя
+граница убывания неположительна: гарантии спуска нет. -/
+theorem no_descent_guarantee_of_bias (c d L dn2 : ℝ) (hc : 0 < c) (hL : 0 < L)
+    (hdn : 0 ≤ dn2) (hd0 : 0 ≤ d) (hd : c ≤ d) :
+    ((c + d) / L) * dn2 * (c - ((c + d) / L) * L / 2) ≤ 0 := by
+  rw [descent_lower_biased_gain c d L dn2 hc hL hdn]
+  have h1 : 0 ≤ (c + d) * dn2 / (2 * L) := by positivity
+  have h2 : c - d ≤ 0 := by linarith
+  have hE : (c + d) * (c - d) * dn2 / (2 * L) = ((c + d) * dn2 / (2 * L)) * (c - d) := by
+    field_simp
+  rw [hE]
+  exact mul_nonpos_of_nonneg_of_nonpos h1 h2
 end Hagi.Optimization.MuonEpsGain
