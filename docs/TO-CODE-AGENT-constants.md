@@ -3719,3 +3719,10 @@ GPM-проекция не ухудшает STORM-границу. **Важная 
 усиливает вектор до 1.42×), а существующий `trueStorm_rate_bound` — в sup-норме; напрямую скомпоновать его с GPM
 нельзя, нужен ℓ₂-аналог. Не формализовано: ℓ₂-версия `trueStorm_rate_bound` (рекурсия ошибки в `ℓ₂`), связка с
 Bennett и с утечкой weight decay (`WeightDecayLeak`), поправка на append-only Gram-Schmidt (`gpm_orth ≠ 0`).
+
+**Композит STORM → GPM, полный (формально).** `Unified.StormCompose.l2_smul`, `l2_rec_bound` (рекурсия ошибки в `ℓ₂`),
+`trueStorm_rate_bound_l2`: `‖trueStorm T − F T‖₂ ≤ (1−β)^T‖d₀ − F 0‖₂ + σ·Σ(1−β)^k` при шуме батча в `ℓ₂`;
+**`storm_gpm_rate_bound_l2`**: `‖P·trueStorm T − P·F T‖₂ ≤` та же граница — GPM-проекция не ухудшает
+STORM-границу (константа сохраняется). Это закрывает стык (i)↔(ii) композитной теоремы шага в `ℓ₂`.
+Осталось: связка с Bennett (спуск по мажоранту), с утечкой weight decay (`WeightDecayLeak`), поправка на
+append-only Gram-Schmidt (`gpm_orth` не ноль).

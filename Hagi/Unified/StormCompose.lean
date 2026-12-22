@@ -7,7 +7,7 @@ import Hagi.Step.GPMFreeRatio
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.InnerProductSpace.PiL2
 open scoped BigOperators
-open Hagi.State.StormStep Hagi.Step.GPM
+open Hagi.State.StormStep Hagi.State.TrueStorm Hagi.Step.GPM
 namespace Hagi.Unified.StormCompose
 /-!
 # Композит: STORM-направление + GPM-проекция в `ℓ₂`
@@ -77,4 +77,47 @@ theorem storm_gpm_compose (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
   rw [← Hagi.Step.GPM.projOut_sub]
   exact le_trans (projOut_l2_le U hU (d T - F T)) hB
 
+theorem l2_smul (c : ℝ) (x : Fin n → ℝ) : l2 (c • x) = |c| * l2 x := by
+  rw [l2_eq_norm, l2_eq_norm]
+  rw [WithLp.toLp_smul, norm_smul, Real.norm_eq_abs]
+
+/-- **Рекурсия в `ℓ₂`.** -/
+theorem l2_rec_bound (e z : ℕ → Fin n → ℝ) (β σ : ℝ)
+    (hrec : ∀ t, e (t + 1) = (1 - β) • e t + z t) (hz : ∀ t, l2 (z t) ≤ σ) (hβ : β ≤ 1) :
+    ∀ T, l2 (e T) ≤ (1 - β) ^ T * l2 (e 0) + σ * ∑ j ∈ Finset.range T, (1 - β) ^ j := by
+  intro T
+  induction T with
+  | zero => simp
+  | succ T ih =>
+      have h0 : 0 ≤ 1 - β := by linarith
+      rw [hrec T]
+      calc l2 ((1 - β) • e T + z T) ≤ l2 ((1 - β) • e T) + l2 (z T) := l2_add_le _ _
+        _ = (1 - β) * l2 (e T) + l2 (z T) := by rw [l2_smul, abs_of_nonneg h0]
+        _ ≤ (1 - β) * l2 (e T) + σ := add_le_add le_rfl (hz T)
+        _ ≤ (1 - β) * ((1 - β) ^ T * l2 (e 0) + σ * ∑ j ∈ Finset.range T, (1 - β) ^ j) + σ :=
+          add_le_add (mul_le_mul_of_nonneg_left ih h0) le_rfl
+        _ = (1 - β) ^ (T + 1) * l2 (e 0) + σ * ∑ j ∈ Finset.range (T + 1), (1 - β) ^ j :=
+          Hagi.State.TrueStorm.geom_shift_affine (1 - β) σ (l2 (e 0)) T
+
+/-- **STORM в `ℓ₂`.** Ошибка момента `trueStorm … T − F T` ограничена в евклидовой норме:
+`(1−β)^T‖d₀ − F 0‖₂ + σ·Σ(1−β)^k`, если шум батча ограничен в `ℓ₂`. -/
+theorem trueStorm_rate_bound_l2 (gNew gOld F : ℕ → Fin n → ℝ) (β σ : ℝ) (d₀ : Fin n → ℝ)
+    (hβ : β ≤ 1) (hOld : ∀ t, gOld t = F (t - 1))
+    (hnoise : ∀ t, l2 ((gNew (t + 1) - gOld (t + 1)) - (F (t + 1) - F t)) ≤ σ) :
+    ∀ T, l2 (trueStorm gNew gOld β d₀ T - F T)
+      ≤ (1 - β) ^ T * l2 (d₀ - F 0) + σ * ∑ j ∈ Finset.range T, (1 - β) ^ j :=
+  l2_rec_bound (fun t => trueStorm gNew gOld β d₀ t - F t)
+    (fun t => (gNew (t + 1) - gOld (t + 1)) - (F (t + 1) - F t)) β σ
+    (fun t => by rw [trueStorm_err_rec gNew gOld F β d₀ hOld t]; module) hnoise hβ
+
+/-- **Полный композит STORM → GPM (в `ℓ₂`).** GPM-проекция STORM-направления отстоит от
+проектированного истинного градиента не более чем на STORM-границу: константа не ухудшается. -/
+theorem storm_gpm_rate_bound_l2 (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (gNew gOld F : ℕ → Fin n → ℝ) (β σ : ℝ) (d₀ : Fin n → ℝ)
+    (hβ : β ≤ 1) (hOld : ∀ t, gOld t = F (t - 1))
+    (hnoise : ∀ t, l2 ((gNew (t + 1) - gOld (t + 1)) - (F (t + 1) - F t)) ≤ σ) :
+    ∀ T, l2 (projOut U (trueStorm gNew gOld β d₀ T) - projOut U (F T))
+      ≤ (1 - β) ^ T * l2 (d₀ - F 0) + σ * ∑ j ∈ Finset.range T, (1 - β) ^ j :=
+  fun T => storm_gpm_compose U hU (trueStorm gNew gOld β d₀) F T _
+    (trueStorm_rate_bound_l2 gNew gOld F β σ d₀ hβ hOld hnoise T)
 end Hagi.Unified.StormCompose
