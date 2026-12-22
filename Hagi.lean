@@ -566,6 +566,7 @@ import Hagi.Optimization.MuonEpsGain
 import Hagi.Optimization.MuonVonNeumann
 import Hagi.Optimization.NatGPM
 import Hagi.Optimization.CauchySchwarzEquilibrium
+import Hagi.Optimization.PolarGramOpt
 import Hagi.Optimization.AdamInvariance
 import Hagi.Optimization.MuonRmsMatch
 import Hagi.Optimization.StepLaw
