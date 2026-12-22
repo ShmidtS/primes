@@ -131,4 +131,44 @@ theorem catoni_n_star_gradnorm (G s alpha tol : ℝ) (hG : 0 < G) (hs : 0 < s) (
 
 end GradNormVariance
 
+/-! ### Крамер при суб-гауссовской посылке: кодовый радиус (мост к вероятностной границе) -/
+theorem cramer_witness_subgauss (sig r : ℝ) (hsig : 0 < sig) (hr : 0 < r) :
+    r * (r / sig ^ 2) - (r / sig ^ 2) ^ 2 * sig ^ 2 / 2 = r ^ 2 / (2 * sig ^ 2) := by
+  field_simp
+  ring
+
+-- brick 2: sub-Gaussian MGF premise => Cramer rate at lam = r/sig^2 is >= r^2/(2 sig^2)
+theorem cramer_rate_subgauss (sig r L : ℝ) (hsig : 0 < sig) (hr : 0 < r)
+    (hmgf : L ≤ (r / sig ^ 2) ^ 2 * sig ^ 2 / 2) :
+    r ^ 2 / (2 * sig ^ 2) ≤ r * (r / sig ^ 2) - L := by
+  have h1 : r * (r / sig ^ 2) - (r / sig ^ 2) ^ 2 * sig ^ 2 / 2 = r ^ 2 / (2 * sig ^ 2) := by
+    field_simp
+    ring
+  linarith
+
+/-- **Кодовый радиус точен при суб-гауссовской посылке.** При
+`r = σ·√(2·ln(1/α)/n)` экспоненциальная граница Крамера `exp(−n·r²/(2σ²))` равна `α`. -/
+theorem code_radius_chernoff_tail (sig alpha : ℝ) (n : ℕ) (hsig : 0 < sig)
+    (halpha : 0 < alpha) (halpha1 : alpha ≤ 1) (hn : 0 < n) :
+    Real.exp (-(n : ℝ) * (sig * Real.sqrt (2 * Real.log (1 / alpha) / n)) ^ 2 / (2 * sig ^ 2))
+      = alpha := by
+  have hnR : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
+  have halpha0 : alpha ≠ 0 := ne_of_gt halpha
+  have hlog : 0 ≤ Real.log (1 / alpha) := by
+    apply Real.log_nonneg
+    rw [le_div_iff₀ halpha]
+    simp
+    linarith [halpha1]
+  have hinner : 0 ≤ 2 * Real.log (1 / alpha) / n := by positivity
+  have hsq : (sig * Real.sqrt (2 * Real.log (1 / alpha) / n)) ^ 2
+      = sig ^ 2 * (2 * Real.log (1 / alpha) / n) := by
+    rw [mul_pow, Real.sq_sqrt hinner]
+  rw [hsq]
+  have hs2 : sig ^ 2 ≠ 0 := ne_of_gt (sq_pos_of_pos hsig)
+  have hn0 : (n : ℝ) ≠ 0 := ne_of_gt hnR
+  have hE : -(n : ℝ) * (sig ^ 2 * (2 * Real.log (1 / alpha) / n)) / (2 * sig ^ 2)
+      = -Real.log (1 / alpha) := by
+    field_simp
+  rw [hE, Real.exp_neg, Real.exp_log (by positivity : 0 < 1 / alpha)]
+  exact (one_div alpha).symm ▸ inv_inv alpha
 end Hagi.Probability.Catoni
