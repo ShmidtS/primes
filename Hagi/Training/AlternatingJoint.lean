@@ -1102,4 +1102,11 @@ theorem ce_shift_bound_sharp (b : ℝ) :
     convert h7 using 1 <;> ring
   exact Tendsto.congr' key.symm h7'
 
+
+/-- **Равномерный сдвиг сохраняет `ΔCE`**: одна и та же константа до и после шага ствола. -/
+theorem ceOneHot_delta_shift_invariant {κ : Type} [Fintype κ] [Nonempty κ]
+    (z₀ z₁ : κ → ℝ) (c : ℝ) (t : κ) :
+    Hagi.Core.ceOneHot t (fun v => z₁ v + c) - Hagi.Core.ceOneHot t (fun v => z₀ v + c)
+      = Hagi.Core.ceOneHot t z₁ - Hagi.Core.ceOneHot t z₀ := by
+  rw [ceOneHot_add_const, ceOneHot_add_const]
 end Hagi.Training.AlternatingJoint
