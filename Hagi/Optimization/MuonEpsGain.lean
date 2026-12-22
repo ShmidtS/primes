@@ -1268,6 +1268,16 @@ theorem descent_lower_biased_gain (c d L dn2 : ℝ) (hc : 0 < c) (hL : 0 < L) (h
     ((c + d) / L) * dn2 * (c - ((c + d) / L) * L / 2) = (c + d) * (c - d) * dn2 / (2 * L) := by
   field_simp
   ring
+/-- **Матричная (суммарная) версия `momentum_gain_kappa`** — как в коде: условие сброса
+проверяется по сумме `(buf·g).sum()` и `(g·g).sum()`; граница gain переносится на сумму. -/
+theorem momentum_gain_kappa_sum (n : ℕ) (g buf : Fin n → ℝ) (μ κ : ℝ) (hκ : 0 ≤ κ) (hκ1 : κ ≤ 1)
+    (hcoh : -(1 - κ) * (∑ i, g i ^ 2) ≤ μ * ∑ i, (buf i * g i)) :
+    κ * (∑ i, g i ^ 2) ≤ ∑ i, (g i + μ * buf i) * g i := by
+  have hexp : ∑ i, (g i + μ * buf i) * g i = (∑ i, g i ^ 2) + μ * ∑ i, (buf i * g i) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl; intro i _; ring
+  rw [hexp]
+  nlinarith [Finset.sum_nonneg (s := Finset.univ) (fun i _ => sq_nonneg (g i))]
 
 /-- **Критическое смещение.** При `d ≥ c` (завышенный gain вдвое и больше истинного) нижняя
 граница убывания неположительна: гарантии спуска нет. -/
