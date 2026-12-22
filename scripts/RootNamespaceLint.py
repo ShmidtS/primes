@@ -48,14 +48,20 @@ def violations():
             m = END_RE.match(line)
             if m:
                 name = m.group(1)
-                # close the innermost matching namespace (tolerates `end X` after nested)
+                # `end X` closes the innermost namespace whose full name is X
+                # or whose last component is X; never a namespace that merely
+                # *ends with* the string X (e.g. `end Gap` must not close
+                # `Hagi.Probability.TotalCorrelationGap`).
+                hit = None
                 for i in range(len(stack) - 1, -1, -1):
-                    if stack[i] == name or name.startswith(stack[i] + ".") or stack[i].endswith(name):
-                        del stack[i:]
+                    if stack[i] == name or stack[i].endswith("." + name):
+                        hit = i
                         break
+                if hit is not None:
+                    del stack[hit:]
                 continue
             d = KW_RE.match(line)
-            if d and not any(s.startswith("Hagi.") for s in stack):
+            if d and not any(s == "Hagi" or s.startswith("Hagi.") for s in stack):
                 out.append(f"{rel}:{n} {d.group(1)} {d.group(2)} ns={stack[-1] if stack else 'ROOT'}")
     return out
 
