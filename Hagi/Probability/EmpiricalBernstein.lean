@@ -435,6 +435,27 @@ theorem repair_accept_sound (μ μhat ε : ℝ) (hε : 0 < ε) (hbound : |μhat 
 
 variable {n : ℕ} [NeZero n]
 
+/-- Радиус кода (`trunk_ops.py:235`, `177`): `√(2σ̂²L/n) + 2bL/n`. -/
+noncomputable def codeEbRadius (sig2 b L : ℝ) (n : ℕ) : ℝ :=
+  Real.sqrt (2 * sig2 * L / n) + 2 * b * L / n
+
+/-- Радиус Maurer–Pontil (2009, Thm 4), масштабированный с диапазона ширины 1 на ширину `2b`:
+`√(2σ̂²L/n) + 14bL/(3(n−1))` — валидная граница при выборочной дисперсии. -/
+noncomputable def mpRadius (sig2 b L : ℝ) (n : ℕ) : ℝ :=
+  Real.sqrt (2 * sig2 * L / n) + 14 * b * L / (3 * (n - 1))
+
+/-- **Радиус кода не превосходит радиуса Maurer–Pontил** при любом `n ≥ 2`, `b ≥ 0`, `L ≥ 0`:
+свободный член кода меньше в `7n/(3(n−1)) ≥ 7/3` раза, корневой член совпадает. Значит
+подстановка выборочной дисперсии в формулу с константой для истинной дисперсии занижает радиус. -/
+theorem code_radius_le_mp (sig2 b L : ℝ) (hb : 0 ≤ b) (hL : 0 ≤ L) (n : ℕ) (hn : 2 ≤ n) :
+    codeEbRadius sig2 b L n ≤ mpRadius sig2 b L n := by
+  unfold codeEbRadius mpRadius
+  have hn2 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by nlinarith
+  have hfree : 2 * b * L / n ≤ 14 * b * L / (3 * ((n : ℝ) - 1)) := by
+    rw [div_le_div_iff₀ hn0 (by nlinarith : (0 : ℝ) < 3 * ((n : ℝ) - 1))]
+    nlinarith [mul_nonneg hb hL]
+  linarith
 /-- Доля катастрофических окон и среднее клипнутого в `[-1,1]` прироста — как в коде. -/
 noncomputable def catFrac (x : Fin n → ℝ) (D : ℝ) : ℝ := (∑ i, if D < x i then 1 else 0) / n
 noncomputable def clippedMean (x : Fin n → ℝ) : ℝ := (∑ i, max (-1) (min 1 (x i))) / n
