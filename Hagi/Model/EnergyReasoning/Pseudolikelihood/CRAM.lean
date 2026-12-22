@@ -108,8 +108,7 @@ structure CRAMProblem (ι : Type*) [Fintype ι] [DecidableEq ι]
   hnonempty : ∀ i, (allowed i).Nonempty
 
 /-- Маска свободных клеток `{i : P.given i = none}` — клетки без
-данности; по ним функционал псевдоправдоподобия и усредняется.
- -/
+данности; по ним функционал псевдоправдоподобия и усредняется. -/
 def CRAMProblem.freeCells (P : CRAMProblem ι α) : Finset ι :=
   Finset.univ.filter (fun i => P.givens i = none)
 

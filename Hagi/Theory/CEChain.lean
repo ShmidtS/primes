@@ -84,8 +84,7 @@ variable {Θ : Type}
 
 /-- Универсальные данные квадратичной мажоранты шага CE: loss, обновление, параметризованное `η`,
 согласование первого порядка `A` и кривизна `C`, с единственным законом, который каждый зрелый транш
-CE доказывает для всех неотрицательных шагов: `L(step θ η) ≤ L θ - η * A + η ^ 2 * C`.
- -/
+CE доказывает для всех неотрицательных шагов: `L(step θ η) ≤ L θ - η * A + η ^ 2 * C`. -/
 structure UniversalSafeStep (Θ : Type) where
   /-- Оптимизируемый loss. -/
   loss : Θ → ℝ
@@ -100,13 +99,11 @@ structure UniversalSafeStep (Θ : Type) where
   /-- Кривизна неотрицательна. -/
   curvature_nonneg : ∀ θ : Θ, 0 ≤ curvature θ
   /-- Закон квадратичной мажоранты: для каждого неотрицательного размера шага loss после шага
-  ограничен сверху `L θ - η * A + η ^ 2 * C`.
- -/
+  ограничен сверху `L θ - η * A + η ^ 2 * C`. -/
   majorizes : ∀ θ : Θ, ∀ η : ℝ, 0 ≤ η →
     loss (step θ η) ≤ loss θ - η * alignment θ + η ^ 2 * curvature θ
 
-/-- Универсальный безопасный размер шага `A / (2 * C)`: стационарная точка квадратичной мажоранты.
- -/
+/-- Универсальный безопасный размер шага `A / (2 * C)`: стационарная точка квадратичной мажоранты. -/
 noncomputable def universalStepSize (U : UniversalSafeStep Θ)
     (θ : Θ) : ℝ :=
   U.alignment θ / (2 * U.curvature θ)
@@ -119,8 +116,7 @@ noncomputable def universalDrop (U : UniversalSafeStep Θ)
 
 /-- ТЕОРЕМА о безопасном шаге, один раз для всего семейства CE: при положительной кривизне шаг
 `A / (2 * C)` уменьшает loss не менее чем на `A ^ 2 / (4 * C)`. Три повторных доказательства этой
-квадратичной минимизации по траншам становятся ниже однострочными экземплярами.
- -/
+квадратичной минимизации по траншам становятся ниже однострочными экземплярами. -/
 theorem universal_descent (U : UniversalSafeStep Θ) (θ : Θ)
     (hC : 0 < U.curvature θ) :
     U.loss (U.step θ (universalStepSize U θ))
@@ -137,8 +133,7 @@ theorem universal_descent (U : UniversalSafeStep Θ) (θ : Θ)
   linarith [h, key]
 
 /-- Сертифицированное снижение монотонно по односторонним оценкам: если истинное согласование не
-меньше `Al > 0`, а истинная кривизна не больше `Cu > 0`, снижение не меньше `Al ^ 2 / (4 * Cu)`.
- -/
+меньше `Al > 0`, а истинная кривизна не больше `Cu > 0`, снижение не меньше `Al ^ 2 / (4 * Cu)`. -/
 theorem universalDrop_ge_of_bounds (U : UniversalSafeStep Θ) (θ : Θ)
     {Al Cu : ℝ} (hCpos : 0 < U.curvature θ)
     (hAl : Al ≤ U.alignment θ) (hCu : U.curvature θ ≤ Cu)
@@ -155,9 +150,7 @@ theorem universalDrop_ge_of_bounds (U : UniversalSafeStep Θ) (θ : Θ)
 неотрицательной неопределённостью `r` и оценке кривизны `Ĉ` с неопределённостью `u` условие принятия
 `0 < Â - r ∧ 0 < Ĉ + u` сертифицирует, исходя только из универсальной формы, нижнюю оценку снижения
 `(Â - r) ^ 2 / (4 * (Ĉ + u))`. Вероятностей здесь нет; теорема о радиусе Фридмана —
-`Hagi.Unified.StochasticCELearning`.
-
- -/
+`Hagi.Unified.StochasticCELearning`. -/
 theorem universal_accept_form (U : UniversalSafeStep Θ) (θ : Θ)
     {Â Ĉ r u : ℝ} (hCpos : 0 < U.curvature θ)
     (hA : Â - r ≤ U.alignment θ) (hC : U.curvature θ ≤ Ĉ + u) :
@@ -175,9 +168,7 @@ variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
 /-- Модель CE на одном образце как `UniversalSafeStep`: носитель `Model.CEDescent`, кривизна
 `(ceStepRange) ^ 2 / 8`. Поле `majorizes` — это мажоранта, обобщённая по η,
-`ceOneHot_next_le_majorizer`: заключение о безопасном шаге выводится, а не импортируется.
-
- -/
+`ceOneHot_next_le_majorizer`: заключение о безопасном шаге выводится, а не импортируется. -/
 noncomputable def singleSampleStep (X : Matrix V (Fin d) ℝ) (t : V) :
     UniversalSafeStep (EuclideanSpace ℝ (Fin d)) where
   loss θ := Hagi.ceOneHot t (Hagi.Model.ceLogits X θ)
@@ -240,8 +231,7 @@ theorem singleSample_descent (X : Matrix V (Fin d) ℝ) (t : V)
 
 /-- Модель CE батча со средним арифметическим как `UniversalSafeStep`: носитель
 `Model.BatchCEDescentSafeStep`, кривизна `batchRangeSquare / 8` — та же конструкция, что для одного
-образца, на усреднённой мажоранте.
- -/
+образца, на усреднённой мажоранте. -/
 noncomputable def batchStep {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (y : Fin B → V) :
     UniversalSafeStep (EuclideanSpace ℝ (Fin d)) where
@@ -286,8 +276,7 @@ theorem batch_stepSize_ident {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
   ring_nf
 
 /-- Специализация 2 (одна строка): спуск по безопасному шагу батча из `Model.BatchCEDescentSafeStep`
-— экземпляр `universal_descent`.
- -/
+— экземпляр `universal_descent`. -/
 theorem batch_descent {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
     (y : Fin B → V) (θ : EuclideanSpace ℝ (Fin d))
     (hC : 0 < (batchStep X y).curvature θ) :
@@ -300,8 +289,7 @@ theorem batch_descent {B : ℕ} (X : Fin B → Matrix V (Fin d) ℝ)
 
 /-- Гейтированная модель CE как `UniversalSafeStep`: носитель
 `Model.GatedCEDescent`/`Model.GatedCESafeStep`, кривизна `gatedCurvature` — ветвь семейства с
-мажорантой `taylor`; её правило `η = A / 2C` — универсальная форма дословно.
- -/
+мажорантой `taylor`; её правило `η = A / 2C` — универсальная форма дословно. -/
 noncomputable def gatedStep (X : Matrix V (Fin d) ℝ) (t : V) :
     UniversalSafeStep (EuclideanSpace ℝ (Fin d)) where
   loss θ := Hagi.ceOneHot t (Hagi.Model.GatedCEGradient.gatedForward X θ)
@@ -327,8 +315,7 @@ theorem gated_stepSize_ident (X : Matrix V (Fin d) ℝ)
 
 /-- Специализация 3 (одна строка): спуск по гейтированному безопасному шагу из
 `Model.GatedCESafeStep` — экземпляр `universal_descent` (ветвь положительной кривизны; откат на юнит
-при нулевой кривизне остаётся посылкой модуля-источника).
- -/
+при нулевой кривизне остаётся посылкой модуля-источника). -/
 theorem gated_descent (X : Matrix V (Fin d) ℝ) (t : V)
     (θ : EuclideanSpace ℝ (Fin d))
     (hC : 0 < (gatedStep X t).curvature θ) :
@@ -343,16 +330,14 @@ theorem gated_descent (X : Matrix V (Fin d) ℝ) (t : V)
 
 /-- Указатель цепочки на сквозную теорему стохастического обучения: спуск whp настоящей
 регуляризованной головы при SGD на свежих выборках с радиусом Фридмана. Алгебра формы принятия выше
-— её интерфейс.
- -/
+— её интерфейс. -/
 alias stochasticLearning :=
   Hagi.Unified.StochasticCELearning.stochastic_ce_loop_whp_pl
 
 /-! ## Этап 5 — голова сходимости -/
 
 /-- Указатель цепочки на замкнутую теорему сходимости с геометрической скоростью PL для
-регуляризованной головы CE (цепочка: выпуклость → гладкость → PL → скорость, достижение выведено).
- -/
+регуляризованной головы CE (цепочка: выпуклость → гладкость → PL → скорость, достижение выведено). -/
 alias convergenceRegClosed :=
   Hagi.Model.CEGlobalConvergence.ce_global_convergence_reg_closed
 

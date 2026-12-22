@@ -127,8 +127,7 @@ theorem sum_smax_exp {V : Type} [Fintype V] [Nonempty V] {x : V → ℝ}
   rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.sum_div]
 
 /-- **Оценка опорной гиперплоскости (первого порядка) для lse**: `lse(x) + ⟨σ(x), y − x⟩ ≤ lse(y)` —
-exp-Йенсен в мере softmax `x`.
- -/
+exp-Йенсен в мере softmax `x`. -/
 theorem lse_shift_lower {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ) :
     Real.log (∑ v, Real.exp (x v)) + ∑ v, smax x v * (y v - x v)
       ≤ Real.log (∑ v, Real.exp (y v)) := by
@@ -155,8 +154,7 @@ theorem lse_shift_lower {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ) :
   linarith
 
 /-- **Оценка второго порядка (Хёфдинга) для lse**: отклонение `lse(y) − lse(x)` превосходит член
-первого порядка не более чем на `r²/8`, коль скоро размах `y − x` доминируется величиной r.
- -/
+первого порядка не более чем на `r²/8`, коль скоро размах `y − x` доминируется величиной r. -/
 theorem lse_shift_upper {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ)
     (r : ℝ) (hr : ∀ u v, (y u - x u) - (y v - x v) ≤ r) :
     Real.log (∑ v, Real.exp (y v)) ≤ Real.log (∑ v, Real.exp (x v))
@@ -180,8 +178,7 @@ theorem lse_shift_upper {V : Type} [Fintype V] [Nonempty V] (x y : V → ℝ)
 /-! ## Столп 3: лемма сборки со взвешенным центром -/
 
 /-- Если каждое `c + ⟨q, d x⟩ ≤ F x` и `d` центрированы по весам ρ (`∑ ρ d = 0` поточечно), то
-`c ≤ ∑ ρ F` — паттерн Йенсена в центре, дважды используемый в основной теореме.
- -/
+`c ≤ ∑ ρ F` — паттерн Йенсена в центре, дважды используемый в основной теореме. -/
 theorem weighted_center_le {X V : Type} [Fintype X] [Fintype V] [Nonempty V]
     (F : X → ℝ) (c : ℝ) (ρ : X → ℝ)
     (hρ0 : ∀ x, 0 ≤ ρ x) (hρ1 : ∑ x, ρ x = 1)
@@ -260,13 +257,7 @@ theorem sum_w_center {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → �
 Точность: два эксперта z₁ = (A,−A), z₂ = (−A,A), равные веса, R = 2A: разрыв равен
 `log cosh A ~ A²/2 = R²/8` — асимптотически точная. ЗАМЕЧАНИЕ: попарная форма
 `(1/8)·∑_{ij} w_i w_j D_ij²` ЛОЖНА (см. `poe_logZ_pairwise` и заголовок модуля); корректный точный
-закон — форма с размахом на эксперта выше, а ½ — доказуемая попарная константа.
-
-
-
-
-
- -/
+закон — форма с размахом на эксперта выше, а ½ — доказуемая попарная константа. -/
 theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
     [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
@@ -359,9 +350,7 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
 от усреднённого среднего имеет размах ≤ M, ошибка нормировщика на токен у пула PoE со скоростью
 softmax ≤ M²/8 — вычислять логиты усреднённого среднего плюс поправку M²/8, без произведений длинных
 экспонент. (Здесь разброс каждого эксперта вокруг μ ≤ M — случай K = 2 имеет μ = середина, что
-восстанавливает попарное утверждение.)
-
- -/
+восстанавливает попарное утверждение.) -/
 theorem poe_softmax_speed {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (M : ℝ)
@@ -390,8 +379,7 @@ theorem sum_w_decomp {K V : Type} [Fintype K] (z : K → V → ℝ) (w : K → �
 
 /-- **Взвешенная оценка Коши–Буняковского / дисперсии**: для вероятностных весов `w`
 `(∑_j w_j d_j)² ≤ ∑_j w_j d_j²`. Маршрут: раскрытие двойной суммы плюс `(d_j − d_k)² ≥ 0` (то есть
-2ab ≤ a² + b²), затем веса в сумме дают 1 с каждой стороны.
- -/
+2ab ≤ a² + b²), затем веса в сумме дают 1 с каждой стороны. -/
 theorem weighted_var_bound {K : Type} [Fintype K] (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1) (d : K → ℝ) :
     (∑ j, w j * d j) ^ 2 ≤ ∑ j, w j * (d j) ^ 2 := by
@@ -470,13 +458,7 @@ theorem weighted_var_bound {K : Type} [Fintype K] (w : K → ℝ)
 **Попарная константа 1/8 ЛОЖНА**: для z₁ = (1,−1), z₂ = (0,0), w = (½,½) истинный разрыв равен
 `½·log[cosh(1)/cosh²(½)] ≈ 0.0968`, тогда как `⅛·∑_{ij} w_i w_j D_ij² = 0.0625` (при D = 1) — оценка
 1/8 НЕ ВЫПОЛНЯЕТСЯ. Точный закон — форма с размахом на эксперта (`poe_logZ_second_order`, константа
-1/8); ½ — доказуемая попарная константа.
-
-
-
-
-
- -/
+1/8); ½ — доказуемая попарная константа. -/
 theorem poe_logZ_pairwise {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
     (z : K → V → ℝ) (w : K → ℝ)
     (hw : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)

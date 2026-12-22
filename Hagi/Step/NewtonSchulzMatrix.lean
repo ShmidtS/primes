@@ -239,8 +239,7 @@ theorem nsStep_nonneg (t : ℝ) (ht0 : 0 ≤ t) (_ht3 : t ^ 2 ≤ 3) :
   unfold nsStep
   positivity
 
-/-- `φ` переводит `[0, √3]` в `[0, 1]`: дефицит — в точности `(1 − t)² (t + 2) / 2 ≥ 0`.
- -/
+/-- `φ` переводит `[0, √3]` в `[0, 1]`: дефицит — в точности `(1 − t)² (t + 2) / 2 ≥ 0`. -/
 theorem nsStep_le_one (t : ℝ) (ht0 : 0 ≤ t) (_ht3 : t ^ 2 ≤ 3) :
     nsStep t ≤ 1 := by
   have h := one_sub_nsStep t
@@ -350,8 +349,7 @@ open Matrix
 namespace Hagi.Step
 
 /-- Матричная полярная итерация Ньютона–Шульца `X ← X(3I − XᵀX)/2` в почленно сокращённой форме
-(defeq к форме со скалярным множителем, см. `nsMatrixStep_eq_smul`).
- -/
+(defeq к форме со скалярным множителем, см. `nsMatrixStep_eq_smul`). -/
 noncomputable def nsMatrixStep {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n ℝ) : Matrix n n ℝ :=
   Matrix.of fun i j => (A * ((3 : ℝ) • (1 : Matrix n n ℝ) - Aᵀ * A)) i j / 2
@@ -367,8 +365,7 @@ theorem nsMatrixStep_eq_smul {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- ДЕЙСТВИЕ НА ДИАГОНАЛИ: на диагональном входе итерация NS диагональна с элементами, равными
 скалярному отображению `Hagi.Step.nsStep` от диагональных элементов — подъём скаляр→матрица как
-вычисление матричного умножения.
- -/
+вычисление матричного умножения. -/
 theorem nsMatrixStep_diagonal {n : Type*} [Fintype n] [DecidableEq n]
     (d : n → ℝ) :
     nsMatrixStep (Matrix.diagonal d)
@@ -385,8 +382,7 @@ theorem nsMatrixStep_diagonal {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- СЖАТИЕ НА ДИАГОНАЛИ: для диагонального входа с элементами в скалярной скобке `[0, 1]` итерация
 NS является сжатием на `(n → ℝ)` с sup-нормой — гипотеза `hP` оценок Muon, снятая для диагонального
-случая NS.
- -/
+случая NS. -/
 theorem nsMatrixStep_diagonal_contraction {n : Type*} [Fintype n]
     [DecidableEq n] (d : n → ℝ) (hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1)
     (z : n → ℝ) :
@@ -423,8 +419,7 @@ theorem nsMatrixStep_diagonal_contraction {n : Type*} [Fintype n]
 множителями — итерация `U A Vᵀ` есть `U (iterate A) Vᵀ`. Чистая кольцевая бухгалтерия (произведение
 с транспонированием сворачивается к `V (AᵀA) Vᵀ`; скалярная единичная матрица проходит через
 ортогональную `V`). Транспортный ингредиент общего спектрального маршрута; никаких утверждений о
-существовании здесь нет.
- -/
+существовании здесь нет. -/
 theorem nsMatrixStep_orth {n : Type*} [Fintype n] [DecidableEq n]
     (A U V : Matrix n n ℝ) (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) :
     nsMatrixStep (U * A * Vᵀ) = U * nsMatrixStep A * Vᵀ := by
@@ -451,8 +446,7 @@ theorem nsMatrixStep_orth {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- ПОТРЕБИТЕЛЬ: оценка шага Muon с `P` — итерацией NS диагонального входа с элементами в скалярной
 скобке `[0, 1]` — гипотеза `hP` снята леммой `nsMatrixStep_diagonal_contraction` (утверждение в
-sup-норме).
- -/
+sup-норме). -/
 theorem muon_step_bound_ns_diagonal {n : Type} [Fintype n]
     [DecidableEq n] (d : n → ℝ) (hd : ∀ i, 0 ≤ d i ∧ d i ≤ 1)
     (g : n → ℝ) :
@@ -497,8 +491,7 @@ namespace Hagi.Step
 variable {n : Type} [Fintype n] [DecidableEq n]
 
 /-- ОРТОГОНАЛЬНЫЙ СПУТНИК: `Vᵀ V = 1` влечёт `V Vᵀ = 1` (учёт через определитель/единицу, маршрут
-`nsMatrixStep_orth`).
- -/
+`nsMatrixStep_orth`). -/
 theorem nsOrthogonal_mul_star_self (V : Matrix n n ℝ) (hV : Vᵀ * V = 1) :
     V * Vᵀ = 1 := by
   have hdet : IsUnit V.det := Matrix.isUnit_det_of_left_inverse hV
@@ -508,9 +501,7 @@ theorem nsOrthogonal_mul_star_self (V : Matrix n n ℝ) (hV : Vᵀ * V = 1) :
 /-- ОРТОГОНАЛЬНАЯ ИНВАРИАНТНОСТЬ (недостающий кусок): спектральная (операторная L2) норма
 инвариантна относительно ортогональных левых и правых множителей — `‖U A Vᵀ‖₂ = ‖A‖₂` при
 `UᵀU = VᵀV = 1`. Маршрут: C*-тождество `‖XᴴX‖ = ‖X‖²` (снятие левого множителя, сокращение квадрата)
-+ симметрия сопряжения `‖Aᴴ‖ = ‖A‖` (снятие правого множителя).
-
- -/
++ симметрия сопряжения `‖Aᴴ‖ = ‖A‖` (снятие правого множителя). -/
 theorem nsSpectralNorm_orth_inv (A U V : Matrix n n ℝ)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1) :
     ‖U * A * Vᵀ‖ = ‖A‖ := by
@@ -543,9 +534,7 @@ theorem nsSpectralNorm_orth_inv (A U V : Matrix n n ℝ)
 диагональна с элементами в скалярной скобке `[0,1]`) итерация NS имеет спектральную норму ≤ 1.
 Композиция: сначала эквивариантность `nsMatrixStep_orth`, затем снятие `Vᵀ` (справа), затем снятие
 `U` (слева), затем свёртка через `nsMatrixStep_diagonal` + `l2_opNorm_diagonal` (правая часть в
-sup-норме) + скалярная скобка.
-
- -/
+sup-норме) + скалярная скобка. -/
 theorem ns_contraction_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
     (hσ : ∀ i, 0 ≤ σ i ∧ σ i ≤ 1)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)
@@ -565,9 +554,7 @@ theorem ns_contraction_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
 /-- ПОТРЕБИТЕЛЬ: оценка шага Muon на `EuclideanSpace ℝ n` со СНЯТОЙ `hP` при посылке SVD — честная
 спектральная оценка Muon. `P` — итерация NS как непрерывное линейное отображение; сжатие следует из
 оценки операторной нормы `ns_contraction_svd` (один шаг; общие утверждения Muon с `hP` как явной
-гипотезой не затронуты).
-
- -/
+гипотезой не затронуты). -/
 theorem muon_step_bound_ns_svd (A U V : Matrix n n ℝ) (σ : n → ℝ)
     (hσ : ∀ i, 0 ≤ σ i ∧ σ i ≤ 1)
     (hU : Uᵀ * U = 1) (hV : Vᵀ * V = 1)

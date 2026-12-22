@@ -478,8 +478,7 @@ theorem gatedCEValueEstimate_error (X : Matrix V (Fin n) ℝ) (t : V)
   norm_num
 
 /-- Точная оценка ошибки допустимого преемника в интерфейсе, используемом
-`Hagi.Unified.GuardedRobustSelection.guardedRobustNext`; допустимость явна, вероятности нет.
- -/
+`Hagi.Unified.GuardedRobustSelection.guardedRobustNext`; допустимость явна, вероятности нет. -/
 theorem gatedCEValueEstimate_error_le (X : Matrix V (Fin n) ℝ) (t : V)
     (opCost opRisk : ℝ) (write : Option (Σ _ : ℕ, Fin c → ℝ))
     (S : TrainState n a r c k) (M C : ℕ) (action : Fin 2)
