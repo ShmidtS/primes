@@ -3581,3 +3581,12 @@ PY 1.285` (−0.72..−2.61 к pure GDN). Fixed-Share с переключени�
 кристалл `100/100` на `L=10⁵`); гиперболическая `(2,3,7)` (`v ≠ u`, `β(u·v) = 2.009`,
 `det G = −0.074` — сигнатура `(+,+,−)` выведена из 3D-луча). `det(I−βuvᵀ)` — follows from
 eigenvalue + fixed hyperplane (rank-one), formal det lemma = backlog.
+
+**CauchySchwarzEquilibrium (квантование двух стадий).** `Hagi/Optimization/
+CauchySchwarzEquilibrium.lean`: `cs_quant_lower_bound` (`(Σ σX²/d²)(Σ d²σW²) ≥ (Σ σX σW)²`),
+`cs_quant_optimum` (равенство при `d_j* = √(σX_j/σW_j)`, `σX, σW > 0`) — обобщение
+`FisherRowScore` (`D_j = RMS(X_j)` деградирует при квантовании активаций и выбросах `W`).
+Живое (`W = 256×32`, ternary 2-stage + Range Coder, `8.08×`): MSE логитов unrot `0.7196`,
+Naive Hadamard `3.286`, Fisher `D_x` `0.0298`, **CS `√(D_x/D_w)` + Dual-Hadamard `0.0255`
+(`129×` к Naive, `28×` к unrot); RC bit-exact. Обязательно с энтропийным кодером
+(`CodedSizeQAT`).
