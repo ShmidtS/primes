@@ -114,6 +114,7 @@ import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
 import Hagi.Information.ErankKantorovich
 import Hagi.Information.CohSqGate
+import Hagi.Information.ChiSpec
 import Hagi.Information.WreathCapacity
 import Hagi.Information.CollageBound
 import Hagi.Runtime.UTF8Automaton
