@@ -311,4 +311,36 @@ theorem return_step_underestimates (b1 b2 m v : ℝ) (hb1 : 0 ≤ b1) (hb2 : 0 <
     _ = |m| / Real.sqrt v := one_mul _
 end LazyAdam
 
+-- Ядро: `(s0+e)/(sq·s0+e)·sq ≤ 1` при `0 < sq ≤ 1`, `e ≥ 0`.
+theorem touch_step_ratio_core (s0 e sq : ℝ) (hs0 : 0 < s0) (he : 0 ≤ e)
+    (hsq : 0 < sq) (hsq1 : sq ≤ 1) :
+    ((s0 + e) / (sq * s0 + e)) * sq ≤ 1 := by
+  have hden : 0 < sq * s0 + e := add_pos_of_pos_of_nonneg (mul_pos hsq hs0) he
+  have hnum : (s0 + e) * sq ≤ sq * s0 + e := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hsq1) he]
+  calc ((s0 + e) / (sq * s0 + e)) * sq = ((s0 + e) * sq) / (sq * s0 + e) := by
+        rw [div_mul_eq_mul_div]
+    _ ≤ 1 := (div_le_one hden).mpr hnum
+
+/-- Количественная граница: плотный decay второго момента увеличивает шаг касания
+не более чем в `1/√(β₂^d)` раз: `touchStep(b2^d·v0) ≤ touchStep(v0)/√(b2^d)`. -/
+theorem touchStep_dense_ratio_bound (lr eps g v0 b2 : ℝ) (h : 0 < lr * g) (hε : 0 ≤ eps)
+    (hv : 0 < v0) (hb0 : 0 < b2) (hb1 : b2 ≤ 1) (d : ℕ) :
+    touchStep lr eps g (b2 ^ d * v0) ≤ touchStep lr eps g v0 / Real.sqrt (b2 ^ d) := by
+  simp only [touchStep]
+  have hq : 0 < b2 ^ d := pow_pos hb0 d
+  have hsq : Real.sqrt (b2 ^ d) ≤ 1 := by
+    rw [Real.sqrt_le_one]; exact pow_le_one₀ hb0.le hb1
+  have hs0 : 0 < Real.sqrt v0 := Real.sqrt_pos.2 hv
+  have hpos : 0 < Real.sqrt (b2 ^ d) := Real.sqrt_pos.2 hq
+  have hsd : Real.sqrt (b2 ^ d * v0) = Real.sqrt (b2 ^ d) * Real.sqrt v0 :=
+    Real.sqrt_mul (le_of_lt hq) v0
+  rw [hsd]
+  have hA : 0 < Real.sqrt (b2 ^ d) * Real.sqrt v0 + eps := by positivity
+  have hB : 0 < Real.sqrt v0 + eps := by positivity
+  rw [le_div_iff₀ hpos, div_mul_eq_mul_div, div_le_div_iff₀ hA hB]
+  have hcore := touch_step_ratio_core (Real.sqrt v0) eps (Real.sqrt (b2 ^ d)) hs0 hε hpos hsq
+  rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity : 0 < Real.sqrt (b2 ^ d) * Real.sqrt v0 + eps)]
+    at hcore
+  nlinarith [mul_pos h (Real.sqrt_pos.2 hq)]
 end Hagi.Step
