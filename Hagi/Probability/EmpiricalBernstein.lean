@@ -517,4 +517,30 @@ theorem multidomain_log_understated (e d : ℕ) (alpha : ℝ) (he : 0 < e) (hd :
     Real.log_mul hea (ne_of_gt hd'), Real.log_mul (by norm_num : (2:ℝ) ≠ 0) hea]
   ring
 
+/-! ### Диагностический радиус Катони против доказанного EB-радиуса -/
+/-- Diagnostic (Catoni-style) radius is the EB radius with the `max|d|` term dropped. -/
+theorem catoni_radius_le_eb (sig L n b : ℝ) (hsig : 0 ≤ sig) (hL : 0 ≤ L) (hn : 0 < n)
+    (hb : 0 ≤ b) :
+    Real.sqrt (2 * sig * L / n) ≤ Real.sqrt (2 * sig * L / n) + 2 * b * L / n := by
+  have h : 0 ≤ 2 * b * L / n := by positivity
+  linarith
+
+/-- **Strict gap**: with `b > 0` and `L > 0` the diagnostic radius is strictly below the
+provable EB radius, hence is NOT a valid `(1−α)`-radius for the mean. -/
+theorem catoni_radius_lt_eb (sig L n b : ℝ) (hL : 0 < L) (hn : 0 < n) (hb : 0 < b) :
+    Real.sqrt (2 * sig * L / n) < Real.sqrt (2 * sig * L / n) + 2 * b * L / n := by
+  have h : 0 < 2 * b * L / n := by positivity
+  linarith
+
+/-- Only with a zero range bound (`b = 0`) do the two radii coincide. -/
+theorem catoni_radius_eq_eb_iff (sig L n b : ℝ) (hL : 0 < L) (hn : 0 < n) (hb : 0 ≤ b) :
+    Real.sqrt (2 * sig * L / n) + 2 * b * L / n = Real.sqrt (2 * sig * L / n) ↔ b = 0 := by
+  constructor
+  · intro h
+    have hnn : 0 ≤ 2 * b * L / n := by positivity
+    by_contra hb0
+    have hpos : 0 < b := lt_of_le_of_ne hb (Ne.symm hb0)
+    have : 0 < 2 * b * L / n := by positivity
+    linarith
+  · intro h; rw [h]; ring
 end Hagi.Probability
