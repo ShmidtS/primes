@@ -467,6 +467,52 @@ theorem cautiousZero (u g : ℝ) (h : u * g ≤ 0) :
     unfold cautiousMask
     rw [ite_eq_right (by linarith)]
 
+/-- Вариант кода `optimal_lm.py:494`: занулять только при `u·g < 0`. -/
+noncomputable def cautiousMaskCode (u g : ℝ) : ℝ := if u * g < 0 then 0 else u
+
+-- Расхождение кода с теорией ровно на границе from theory exactly on the boundary u*g = 0, u ≠ 0
+example : cautiousMaskCode (1:ℝ) 0 = 1 ∧ cautiousMask (1:ℝ) 0 = 0 := by
+  simp [cautiousMaskCode, cautiousMask]
+
+-- (2) alignment survives for the code variant
+/-- Согласованность сохраняется и для варианта кода. -/
+theorem cautiousMaskCode_aligned (u g : ℝ) : 0 ≤ cautiousMaskCode u g * g := by
+  unfold cautiousMaskCode
+  by_cases h : u * g < 0
+  · rw [ite_eq_left h]; simp
+  · rw [ite_eq_right h]; exact le_of_not_gt h
+
+-- (3) the code variant keeps a momentum step on a dead coordinate
+/-- Вариант кода сохраняет шаг по мёртвой координате (`g = 0`). -/
+theorem cautiousMaskCode_dead (u : ℝ) : cautiousMaskCode u 0 = u := by
+  unfold cautiousMaskCode; simp
+
+-- (4) energy split: code step energy = theory step energy + energy on the dead boundary
+/-- **Разложение энергии.** Энергия шага варианта кода = энергия теоретической маски +
+энергия по мёртвой границе `u·g = 0, u ≠ 0`. -/
+theorem cautiousMaskCode_energy_split (n : ℕ) (u g : Fin n → ℝ) :
+    (∑ i, cautiousMaskCode (u i) (g i) ^ 2)
+      = (∑ i, cautiousMask (u i) (g i) ^ 2)
+        + ∑ i ∈ Finset.univ.filter (fun i => u i * g i = 0 ∧ u i ≠ 0), u i ^ 2 := by
+  have h1 : ∀ i, cautiousMaskCode (u i) (g i) ^ 2
+      = cautiousMask (u i) (g i) ^ 2
+        + (if u i * g i = 0 ∧ u i ≠ 0 then u i ^ 2 else 0) := by
+    intro i
+    unfold cautiousMaskCode cautiousMask
+    by_cases hp : 0 < u i * g i
+    · have hn : ¬ u i * g i < 0 := not_lt.mpr hp.le
+      have hb : ¬ (u i * g i = 0 ∧ u i ≠ 0) := fun h => hp.ne' h.1
+      rw [ite_eq_right hn, ite_eq_left hp, ite_eq_right hb, add_zero]
+    · by_cases hn : u i * g i < 0
+      · have hb : ¬ (u i * g i = 0 ∧ u i ≠ 0) := fun h => hn.ne h.1
+        rw [ite_eq_left hn, ite_eq_right hp, ite_eq_right hb]; ring
+      · have hz : u i * g i = 0 := le_antisymm (not_lt.mp hp) (not_lt.mp hn)
+        by_cases hu : u i = 0
+        · simp [hu]
+        · rw [ite_eq_right hn, ite_eq_right hp, ite_eq_left ⟨hz, hu⟩]; ring
+  rw [Finset.sum_congr rfl (fun i _ => h1 i), Finset.sum_add_distrib]
+  congr 1
+  rw [← Finset.sum_filter]
 end Hagi.Optimization.CautiousOptimizer
 
 /-!
