@@ -27,6 +27,9 @@ step "lake build Hagi.Research (quarantine: outside default targets, inventory i
 LAKE_JOBS=32 lake build Hagi.Research > .tmp/ci_build_research.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build_research.txt \
   || { echo "BUILD RESEARCH: FAIL"; tail -5 .tmp/ci_build_research.txt; fail=1; }
 
+step "AxiomPrintLint (no #print axioms in library code; use scripts/AllAxiomCheck)"
+gate AXIOMPRINTLINT "if rg -n '^#print axioms' Hagi; then echo AXIOMPRINTLINT: FAIL; else echo AXIOMPRINTLINT: PASS; fi" "AXIOMPRINTLINT: PASS"
+
 step "WarnLint (compiler-warning budget over the build log: docstring 0, shrinking unused/linewidth)"
 gate WARNLINT "python scripts/WarnLint.py" "WARNLINT: PASS*"
 

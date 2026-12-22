@@ -173,7 +173,11 @@ theorem storm_step_gen {n a e q r c k : ℕ}
 (`m′ = (1−β)·m + β·g′`, сжатие разрыва — по сырому буферу), а шаг идёт вдоль
 `d`; посылки о направлении (`hM`, `hd`) — через `d`.
 `hd` — нижняя оценка спуска `⟨g, d⟩` (для `d = m′` это `dotP_g_momentum_lower`;
-для Muon её даёт полярная лемма `⟨g, O(m′)⟩ ≥ ⟨g, m′⟩/σ_max(m′)`). -/
+для Muon полярная лемма `⟨g, O(m′)⟩ ≥ ⟨g, m′⟩/σ_max(m′)` ОПРОВЕРГНУТА
+(`Hagi.Optimization.PolarLemmaCounterexample`); корректная нижняя оценка —
+ядро фон Неймана `Hagi.Theory.MuonIsometry.nuclear_pullback_lower`:
+`⟨g, O(m′)⟩ ≥ ‖m′‖_* − ‖g − m′‖_*`, т.е. `hd` нужно поставлять из `nuclear_pullback_pos`
+(при `‖g − m′‖_* < ‖m′‖_*`), а не из полярной леммы). -/
 theorem storm_step_dir {n a e q r c k : ℕ}
     (E : TrainState n a r c k → ℝ) (s s' : CanonicalTrainState n a e q r c k) (g g' d : Fin n → ℝ)
     (β κ γ L lam : ℝ)
@@ -588,7 +592,14 @@ theorem storm_rel_gain_strict (s₁ s₂ lam : ℝ) (h₁ : 0 < s₁) (h₂ : s�
 при изменчивом градиенте разница включает ещё `‖g − g_prev‖`, что на трудных доменах только усиливает эффект). Разность пропорциональна зазору `‖m − g‖²`:
 на лёгком домене (момент совпал с градиентом) — нуль, на трудном — растёт с зазором. -/
 
-/-- **Разность квадратов зазоров EMA и рекурсивного моментов** — `(2β − 1)·‖m − g‖²`:
+/-- **DEPRECATED (аудит 1.1.2): верно как тождество, неверна модель.**
+Коэффициент `β²` приписан EMA-зазору ошибочно: по
+`Hagi.State.StormPhi.momentum_gap_contract` зазор EMA-момента `m' = (1−β)m + βg'`
+равен `((1−β)(1+κ))²·‖m − g‖²`, а не `β²`. С корректным коэффициентом EMA-зазор
+**не короче** рекурсивного: `((1+κ)² − 1)·(1−β)²·‖m − g‖² ≥ 0` (`storm_gap_gain_ema_correct`).
+Теоремы `storm_gap_gain_*` ниже сохранены как алгебраические тождества и как контрпример
+к рассуждению «меньший зазор ⇒ меньше вред» (см. TO-CODE 21zz add.51).
+Исходная формулировка: разность `β² − (1−β)² = 2β − 1`:
 при `β ≥ 1/2` рекурсивный момент не длиннее, и выигрыш пропорционален зазору. -/
 theorem storm_gap_gain_eq (n : ℕ) (m g : Fin n → ℝ) (β : ℝ) :
     β ^ 2 * diffSq m g - (1 - β) ^ 2 * diffSq m g = (2 * β - 1) * diffSq m g := by
@@ -618,6 +629,22 @@ theorem storm_gap_gain_zero (n : ℕ) (m : Fin n → ℝ) (β : ℝ) :
     simp
   rw [this]
   ring
+
+/-- **Корректное сравнение зазоров (аудит 1.1.2).** Зазор EMA-момента ограничен
+`((1−β)(1+κ))²·‖m − g‖²` (`momentum_gap_contract`), зазор рекурсивного равен
+`(1−β)²·‖m − g‖²` (`momentum_gap_recursive`); разность upper-bound'ов —
+`((1+κ)² − 1)·(1−β)²·‖m − g‖² ≥ 0` при `κ ≥ 0`, `β ≤ 1`: EMA-зазор **не короче**. -/
+theorem storm_gap_gain_ema_correct (n : ℕ) (m g : Fin n → ℝ) (β κ : ℝ)
+    (hβ : β ≤ 1) (hκ : 0 ≤ κ) :
+    ((1 - β) * (1 + κ)) ^ 2 * diffSq m g - (1 - β) ^ 2 * diffSq m g
+      = ((1 + κ) ^ 2 - 1) * ((1 - β) ^ 2 * diffSq m g) ∧
+    0 ≤ ((1 - β) * (1 + κ)) ^ 2 * diffSq m g - (1 - β) ^ 2 * diffSq m g := by
+  constructor
+  · ring
+  · have h1 : 0 ≤ (1 - β) ^ 2 * diffSq m g := mul_nonneg (sq_nonneg _) (diffSq_nonneg _ _)
+    have h2 : 0 ≤ (1 + κ) ^ 2 - 1 := by nlinarith
+    have := mul_nonneg h2 h1
+    convert this using 1 <;> ring
 
 
 /-- **Recursive-STORM для произвольной целевой `E`** (не только `energy`): доказательство не

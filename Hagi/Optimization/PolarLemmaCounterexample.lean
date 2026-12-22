@@ -52,4 +52,22 @@ theorem polar_lemma_counterexample :
   ring_nf
   norm_num
 
+/-- **Сильный контрпример (аудит 1.1.2).** Даже при **положительном** выравнивании
+сырого момента с градиентом ортогонализация меняет знак шага: `m = diag(2, 1)`,
+`O(m) = 1`, `g = diag(1, −3/2)`: `⟨g, m⟩ = 1/2 > 0` (и `⟨g, m⟩/σ_max = 1/4 > 0`),
+но `⟨g, O⟩ = −1/2 < 0`. Значит посылку `hd : 0 ≤ ⟨g, d⟩` нельзя выводить ни из
+`⟨g, m⟩ ≥ 0`, ни из ортогональности `O`; годится только ядерная оценка
+`nuclear_pullback_pos` (при `‖g − m‖_* < ‖m‖_*`). -/
+theorem polar_lemma_counterexample_pos_aligned :
+    let m : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal (fun i : Fin 2 => if i = 0 then 2 else 1)
+    let O : Matrix (Fin 2) (Fin 2) ℝ := 1
+    let g : Matrix (Fin 2) (Fin 2) ℝ :=
+      Matrix.diagonal (fun i : Fin 2 => if i = 0 then 1 else -(3 / 2 : ℝ))
+    (∑ i, ∑ j, g i j * m i j) = 1 / 2
+    ∧ (∑ i, ∑ j, g i j * m i j) / 2 = 1 / 4
+    ∧ (∑ i, ∑ j, g i j * O i j) = -(1 / 2)
+    ∧ 0 < ∑ i, ∑ j, g i j * m i j ∧ ∑ i, ∑ j, g i j * O i j < 0 := by
+  simp only [Matrix.diagonal_apply, Matrix.one_apply, Fin.sum_univ_two, Fin.isValue]
+  ring_nf
+  norm_num
 end Hagi.Optimization

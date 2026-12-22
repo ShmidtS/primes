@@ -359,17 +359,18 @@ theorem latQ_corrupt_bound (Δ : ℝ) (hΔ : 0 < Δ)
         ring
 /-! ### Уровень 3b: композиция коррупции вдоль иерархии
 
-Квантование СТИРАЕТ историю: новый остаток — только ошибка
-квантования возмущённого значения; возмущения предыдущих уровней
-НЕ накапливаются (само-коррекция решётки): каждый уровень отвечает
-только за СВОЁ ξ_k и Δ_k. -/
+Уточнение (аудит 1.1.3): новый остаток — только ошибка квантования
+возмущённого значения, поэтому **локальная** граница `‖resid_{k+1}‖ ≤ √n·Δ_k/2`
+относит ошибку к **испорченному** входу `resid_k + ξ_k`. Относительно
+**неискажённого** `resid_0` возмущения НЕ стираются: они вшиваются в коды и
+накапливаются — см. `lattice_corrupt_true_error`
+(`‖resid_0 − Σ q_j‖ ≤ √n·Δ_{K−1}/2 + Σ‖ξ_j‖`). -/
 
 /-- КОРРУПИРОВАННАЯ ИЕРАРХИЯ БЕЗ НАКОПЛЕНИЯ: если каждый уровень k
 квантует свой возмущённый остаток (resid_k + ξ_k), ошибка уровня
-k+1 ограничена ТОЛЬКО локальным возмущением и шагом:
-‖resid_{k+1}‖ ≤ ‖ξ_k‖ + √n·Δ_k/2.
-Возмущения предыдущих уровней
-исчезают при квантовании. -/
+k+1 ограничена шагом решётки: ‖resid_{k+1}‖ ≤ √n·Δ_k/2
+— но это ошибка относительно **испорченного** входа `resid_k + ξ_k`.
+Накопленная ошибка относительно неискажённого `resid_0` — `lattice_corrupt_true_error`. -/
 theorem lattice_corrupt_hierarchy (Δ : ℕ → ℝ)
     (hΔ : ∀ k, 0 < Δ k) (K : ℕ)
     (resid xi : ℕ → EuclideanSpace ℝ (Fin n))
@@ -569,4 +570,37 @@ theorem two_level_optimal_depth (E : ℕ → ℝ) (q eps E0 δ
   rw [hsame] at hkey
   linarith [hkey]
 
+/-- **Истинная ошибка коррумпированной иерархии (аудит 1.1.3).** В отличие от
+`lattice_corrupt_hierarchy` (где `‖resid_{k+1}‖ ≤ √n·Δ_k/2` — ошибка только относительно
+**испорченного** входа `resid_k + ξ_k`), реконструкция `ẑ = Σ q_j` относительно
+**неискажённого** `resid_0` ошибается на `‖resid_K − Σ_{j<K} ξ_j‖ ≤ √n·Δ_{K−1}/2 + Σ‖ξ_j‖`:
+возмущения НЕ стираются квантованием, а вшиваются в коды и накапливаются. -/
+theorem lattice_corrupt_true_error {n : ℕ} (Δ : ℕ → ℝ) (hΔ : ∀ k, 0 < Δ k) (K : ℕ)
+    (resid xi : ℕ → EuclideanSpace ℝ (Fin n))
+    (hstep : ∀ k : ℕ, resid (k + 1) = (resid k + xi k) - latQ (Δ k) (hΔ k) (resid k + xi k))
+    (hK : 0 < K) :
+    ‖resid 0 - ∑ j ∈ Finset.range K, latQ (Δ j) (hΔ j) (resid j + xi j)‖
+      ≤ Real.sqrt ((n : ℝ)) * Δ (K - 1) / 2 + ∑ j ∈ Finset.range K, ‖xi j‖ := by
+  classical
+  obtain ⟨M, rfl⟩ : ∃ M, K = M + 1 := ⟨K - 1, by omega⟩
+  -- телескоп: resid K = resid 0 + Σ xi − Σ q
+  have htele : ∀ K : ℕ, resid K = resid 0 + (∑ j ∈ Finset.range K, xi j)
+      - ∑ j ∈ Finset.range K, latQ (Δ j) (hΔ j) (resid j + xi j) := by
+    intro K
+    induction K with
+    | zero => simp
+    | succ K ih =>
+        rw [Finset.sum_range_succ, Finset.sum_range_succ, hstep K, ih]
+        abel
+  have hloc := lattice_corrupt_hierarchy Δ hΔ (M + 1) resid xi (fun k hk => hstep k)
+    M (Nat.lt_succ_self M)
+  have hlast : ‖resid (M + 1)‖ ≤ Real.sqrt ((n : ℝ)) * Δ M / 2 := by simpa [Nat.add_sub_cancel] using hloc
+  have hkey : resid 0 - ∑ j ∈ Finset.range (M + 1), latQ (Δ j) (hΔ j) (resid j + xi j)
+      = resid (M + 1) - ∑ j ∈ Finset.range (M + 1), xi j := by rw [htele (M + 1)]; abel
+  rw [hkey]
+  calc ‖resid (M + 1) - ∑ j ∈ Finset.range (M + 1), xi j‖
+      ≤ ‖resid (M + 1)‖ + ‖∑ j ∈ Finset.range (M + 1), xi j‖ := norm_sub_le _ _
+    _ ≤ Real.sqrt ((n : ℝ)) * Δ M / 2 + ∑ j ∈ Finset.range (M + 1), ‖xi j‖ := by
+        refine add_le_add hlast ?_
+        exact norm_sum_le _ _
 end Hagi.Model.ResidualVQ

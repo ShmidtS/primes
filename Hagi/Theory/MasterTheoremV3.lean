@@ -110,7 +110,6 @@ theorem master_theorem_v3
     iterative_loop_sound CovP n st hAdd 0 (Nat.zero_le n) i h0c,
     neg_transfer_char θ tB⟩
 
-#print axioms master_theorem_v3
 
 end Hagi.Theory.MasterTheoremV3
 
@@ -169,7 +168,6 @@ theorem hagi_master_v31
     covStarts_covers nc kc hkc,
     smooth_obj_transfer_bound f grad L γ G hγ hγL hL nE z hsm hG⟩
 
-#print axioms hagi_master_v31
 
 end Hagi.Theory.MasterTheoremV31
 
@@ -233,7 +231,6 @@ theorem hagi_master_v32
     hV31.2.2.2.2.2.2.2, nl_drop_optimal L G hL,
     hier_covers_any_n nB B w s' hB hs hsw⟩
 
-#print axioms hagi_master_v32
 
 end Hagi.Theory.MasterTheoremV32
 
@@ -302,7 +299,6 @@ theorem hagi_master_v33
     hV32.2.2.2.2.2.2.2.1, hV32.2.2.2.2.2.2.2.2.1,
     hV32.2.2.2.2.2.2.2.2.2, hier_optimal nB B w hw hB hdiv⟩
 
-#print axioms hagi_master_v33
 
 end Hagi.Theory.MasterTheoremV33
 
@@ -402,7 +398,6 @@ theorem hagi_master_v34
     holdout_gate_two_way_delta hkh ℓ hBh hℓ old cand margin epsH hepsH
       N delta hN hdelta hcardΘ hbudget⟩
 
-#print axioms hagi_master_v34
 
 end Hagi.Theory.MasterTheoremV34
 
@@ -607,6 +602,5 @@ theorem hagi_master_v35
       Hagi.Theory.MomentumAlign.momentum_align_ge_grad (grad z) mPrev μ hμ0 hagr,
       Hagi.Theory.MomentumAlign.muon_momentum_bound Gp mm hmm kO⟩⟩
 
-#print axioms hagi_master_v35
 
 end Hagi.Theory.MasterTheoremV35

@@ -130,6 +130,14 @@ theorem widen_min_rho_step_bound (U : Fin k → (Fin n → ℝ)) (g : Fin n → 
 
 section Payback
 
+/-! **DEPRECATED (аудит 1.1.7).** `widen_payback_iff`, `widen_payback_dB_upper`,
+`widen_payback_selfconsistent` — квадратичный порог `ρ_min ≥ (2λ_B δB/(kη gmin²))²`.
+Они смешивают **верхнюю** оценку нормы шага `‖Pg‖ ≤ √ρ‖g‖` с **нижней** границей спуска:
+реальное снижение `≥ η·ρ·‖g‖²/2` линейно по `ρ` (`gpm_step_descent_linear`), поэтому
+квадратичный порог занижен и окупаемость не гарантирована. Корректная версия —
+`widen_payback_linear` (`ρ ≥ 4λ_B δB/(kη gmin²)`). Теоремы сохранены как
+условные тождества и как контрпример к рассуждению; использовать `widen_payback_linear`. -/
+
 /-- **Окупаемость widen'а за k шагов (WIDEN_MIN_RHO × budget gate 14p).** После widen с
 `ρ_free ≥ ρ_min` GPM-шаг имеет норму `≤ √ρ_min·‖g‖` (`widen_min_rho_step_bound`); при
 шаге вдоль проекции градиента и L-гладкой CE снижение `ΔE_t ≈ η·√ρ_min·‖g_t‖²`.

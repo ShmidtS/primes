@@ -119,7 +119,7 @@ theorem unlearned_loss_le (h1 ce ce' κ : ℝ)
 (`K' ≥ 0`). Если после шага `K' < 0` (модель хуже равномерной), прирост доходит до
 `κ + |K'|`. -/
 theorem unlearned_ce_growth_le (h1 ce ce' κ : ℝ)
-    (hk0 : knowledge h1 ce ≤ κ) (_hk : κ ≤ knowledge h1 ce) :
+    (hk0 : knowledge h1 ce ≤ κ) :
     ce' - ce ≤ κ + max 0 (-knowledge h1 ce') := by
   have h0 : knowledge h1 ce - knowledge h1 ce' = ce' - ce := knowledge_loss_eq_ce_growth h1 ce ce'
   unfold knowledge at *
@@ -182,8 +182,10 @@ theorem rollback_share_after (p u : ℝ) (hp0 : 0 < p) (hp1 : p < 1) (hu0 : 0 �
 
 
 
-/-- Среднее время на один поступивший домен: доля приёмов `p`, стоимость отката `tr`,
-стоимость принятого домена `ta`. -/
+/-- Среднее время на один поступивший домен: доля приёмов `p` (стоимость `ta`),
+доля откатов `1 − p` (стоимость `tr`). В `retrain_breakeven` вызывается как
+`timePerIngest (1 − p)`, где `p` — уже доля **откатов** (в `acceptRate` та же буква
+означает долю приёмов — разные величины; уточнено по аудиту 1.1.6). -/
 noncomputable def timePerIngest (p tr ta : ℝ) : ℝ := (1 - p) * tr + p * ta
 
 /-- Доля времени, уходящая в откаты. -/
@@ -217,7 +219,8 @@ theorem time_saved_eq (p tr ta u : ℝ) (hp0 : 0 < p) (hp1 : p ≤ 1) (htr : 0 �
 theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p₂) (hta : ta ≤ tr) (_hr : 0 ≤ r)
     (h : (m : ℝ) * r ≤ N * (p₂ - p₁) * (tr - ta)) :
     (m : ℝ) * r ≤ N * (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) := by
-  have h1 : (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) = (p₂ - p₁) * (tr - ta) := by
+  have h1 : (timePerIngest (1 - p₂) tr ta - timePerIngest (1 - p₁) tr ta) = (p₂ - p₁) * (tr -
+  ta) := by
     unfold timePerIngest; ring
   rw [h1]
   have hnn := mul_nonneg (sub_nonneg.mpr hp) (sub_nonneg.mpr hta)
@@ -229,7 +232,6 @@ theorem retrain_breakeven (N m : ℕ) (p₁ p₂ tr ta r : ℝ) (hp : p₁ ≤ p
 theorem streak_prob_le_exp (p : ℝ) (L : ℕ) (hp0 : 0 < p) :
     p ^ L ≤ Real.exp (-(L : ℝ) * (1 - p)) := by
   have hlog : Real.log p ≤ p - 1 := Real.log_le_sub_one_of_pos hp0
-  have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
   have hL : (0 : ℝ) ≤ L := Nat.cast_nonneg L
   have hpow : p ^ L = Real.exp ((L : ℝ) * Real.log p) := by
     rw [← Real.log_pow, Real.exp_log (pow_pos hp0 L)]
