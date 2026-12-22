@@ -740,4 +740,28 @@ theorem identityTwoClass_residual_comparison_test :
   rw [identityTwoClass_alignment_test,
     identityTwoClass_range_test, identityTwoClass_logitRange_test]
   norm_num
+/-! ### Минимизатор мажоранты и условие безопасности масштабированного шага -/
+theorem majorant_minimizer (C a R eta : ℝ) (hR : R ≠ 0) :
+    C - (4 * a / R ^ 2) * a + (4 * a / R) ^ 2 / 8
+      ≤ C - eta * a + (eta * R) ^ 2 / 8 := by
+  have h : C - eta * a + (eta * R) ^ 2 / 8
+      = (C - (4 * a / R ^ 2) * a + (4 * a / R) ^ 2 / 8)
+        + ((eta - 4 * a / R ^ 2) * R) ^ 2 / 8 := by
+    field_simp
+    ring
+  rw [h]
+  exact le_add_of_nonneg_right (div_nonneg (sq_nonneg _) (by norm_num : (0:ℝ) ≤ 8))
+
+/-- **Условие безопасности шага `k·η*`.** Если реальная функция вдоль направления квадратична
+с кривизной `L` (`f(η) = C − ηa + η²L/2`), `η = k·(4a/R²) ≥ 0` и `η ≤ 2a/L`, то шаг не
+увеличивает `f`. При `a > 0`, `L > 0`: `L ≤ R²/(2k)`; для `k = 2` — `L ≤ R²/4`. -/
+theorem scaled_step_safe_of_curvature (C a R L k η : ℝ) (hL : 0 < L)
+    (heta : η = k * (4 * a / R ^ 2)) (hη : 0 ≤ η) (hk : η ≤ 2 * a / L) :
+    C - η * a + η ^ 2 * L / 2 ≤ C := by
+  have h1 : η * L - 2 * a ≤ 0 := by
+    have : η * L ≤ (2 * a / L) * L := mul_le_mul_of_nonneg_right hk hL.le
+    rw [div_mul_cancel₀ _ (ne_of_gt hL)] at this
+    nlinarith
+  have h2 : η * (η * L - 2 * a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hη h1
+  nlinarith
 end Hagi.Model
