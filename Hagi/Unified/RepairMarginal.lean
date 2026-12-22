@@ -69,4 +69,16 @@ theorem margYield_share_eq_iff (c Δ₁ Δ₂ r : ℝ) (hc : 0 < c) (h₁ : 0 < 
     apply (div_eq_div_iff hz1 hz2).2
     nlinarith [hkey]
 
+/-- **Обращение `margYield_share`**: по измеренной предельной отдаче `m` и профилю
+`(Δ, r)` восстанавливается `c`. Формула калибровки `c` в коде ремонта (TO-CODE 52). -/
+theorem c_hat_of_marginal_yield (c Δ r m : ℝ) (hc : 0 < c) (hΔ : 0 < Δ) (hr : r < Δ)
+    (hm : m = c ^ 2 * Δ ^ 2 / (2 * (Δ - r))) :
+    Real.sqrt (2 * m * (Δ - r)) / Δ = c := by
+  rw [hm]
+  have hpos : 0 < 2 * (Δ - r) := by linarith
+  have h1 : 2 * (c ^ 2 * Δ ^ 2 / (2 * (Δ - r))) * (Δ - r) = c ^ 2 * Δ ^ 2 := by
+    field_simp
+  rw [h1, show c ^ 2 * Δ ^ 2 = (c * Δ) ^ 2 by ring,
+    Real.sqrt_sq (mul_nonneg hc.le hΔ.le)]
+  exact mul_div_cancel_right₀ _ (ne_of_gt hΔ)
 end Hagi.Unified.RepairMarginal
