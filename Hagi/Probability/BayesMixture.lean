@@ -155,4 +155,41 @@ theorem bucket_mix_regret_B {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp
                 mul_le_mul_of_nonneg_left e2
                   (mul_nonneg (mixProd_nonneg p hp h) (cast_K_pos (K := K)).le)
             _ = _ := by ring
+theorem mixProd_pos {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s) :
+    ∀ h : List ℝ, 0 < mixProd p h := by
+  intro h
+  induction h with
+  | nil => simp [mixProd]
+  | cons x t ih =>
+      rw [mixProd]
+      exact mul_pos ih (Finset.sum_pos (fun k _ => mul_pos (div_pos
+        (List.prod_pos (List.forall_mem_map.mpr fun s _ => hp k s))
+        (Finset.sum_pos (fun j _ => List.prod_pos (List.forall_mem_map.mpr fun s _ => hp j s))
+          Finset.univ_nonempty)) (hp k x)) Finset.univ_nonempty)
+
+theorem log_prod_list {l : List ℝ} (hl : ∀ x ∈ l, 0 < x) :
+    Real.log l.prod = (l.map Real.log).sum := by
+  induction l with
+  | nil => simp
+  | cons x t ih =>
+      rw [List.prod_cons, Real.log_mul (hl x List.mem_cons_self).ne'
+        (List.prod_pos (fun (y : ℝ) hy => hl y (List.mem_cons_of_mem x hy))).ne', ih
+        (fun (y : ℝ) hy => hl y (List.mem_cons_of_mem x hy)), List.map_cons, List.sum_cons]
+
+/-- **Лог-доменная форма:** `Σ_b ln best_b ≤ Σ_b ln mixProd_b + B·ln K`. -/
+theorem bucket_mix_regret_B_log {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s)
+    (hs : List (List ℝ)) (ks : List (Fin K)) (hlen : hs.length = ks.length) :
+    (((hs.zip ks).map (fun q => Real.log ((q.1.reverse.map (p q.2)).prod))).sum)
+      ≤ ((hs.map (fun h => Real.log (mixProd p h))).sum)
+        + (hs.length : ℝ) * Real.log (K : ℝ) := by
+  have hbp : ∀ q ∈ (hs.zip ks).map (fun q => (q.1.reverse.map (p q.2)).prod), 0 < q :=
+    List.forall_mem_map.mpr fun q _ =>
+      List.prod_pos (List.forall_mem_map.mpr fun s _ => hp q.2 s)
+  have hmp : ∀ m ∈ hs.map (mixProd p), 0 < m :=
+    List.forall_mem_map.mpr fun h _ => mixProd_pos p hp h
+  have hK : (0 : ℝ) < K := cast_K_pos
+  have g := Real.log_le_log (List.prod_pos hbp) (bucket_mix_regret_B p hp hs ks hlen)
+  rw [Real.log_mul (List.prod_pos hmp).ne'
+    (pow_ne_zero _ hK.ne'), Real.log_pow, log_prod_list hbp, log_prod_list hmp] at g
+  simpa only [List.map_map, Function.comp_def] using g
 end Hagi.Probability.BayesMixture

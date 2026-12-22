@@ -3668,3 +3668,8 @@ padding-раздутие кодового объёма.
 `bucket_mix_regret_B`: для списков бакетов `hs` и лучших экспертов `ks` одинаковой длины `B`:
 `Π_b best_b(hs_b) ≤ (Π_b mixProd_b)·K^B` — регрет `≤ B·ln K` (3 бакета: `3·ln K`).
 Константа переключения `γ` и shrinkage-априор не формализованы.
+
+**Бакетная смесь, лог-домен (формально).** `BayesMixture.log_prod_list`, `mixProd_pos`,
+`bucket_mix_regret_B_log`: `Σ_b ln best_b ≤ Σ_b ln mixProd_b + B·ln K` — прямое следствие
+`bucket_mix_regret_B` (логарифм монотонен на положительных). Регрет в нат/байт —
+`B·ln K / T`, где `T` — длина истории.
