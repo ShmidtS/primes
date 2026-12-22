@@ -203,6 +203,34 @@ theorem runtime_certs_imply_success_floor {n : ℕ} (p : Fin n → V → ℝ) (h
       exact mul_le_mul_of_nonneg_left hnn ((hp i).1 v)
   exact le_trans (hrate i) hmono
 
+/-- Число применённых неуспешных шагов в истории. -/
+def failedAppliedCount (h : List (Option Bool)) : ℕ :=
+  (h.filter (· = some false)).length
+
+/-- **Soundness (принят ⇒ успешен) ⇔ нет применённых неуспешных шагов.**
+Диагностика acc_rate кода (TO-CODE 17p: счётчик применённых и применённых с gain > 0)
+измеряет именно это: acc_rate = 1 ⇔ сертификат sound на истории; любой применённый шаг
+с gain ≤ 0 опровергает soundness. Мосту runtime_certs_imply_success_floor нужна посылка
+hsound, то есть acc_rate = 1, а не высокое значение acc_rate. -/
+theorem no_failed_iff_sound (h : List (Option Bool)) :
+    failedAppliedCount h = 0 ↔ ∀ x ∈ h, x ≠ none → x = some true := by
+  simp only [failedAppliedCount, List.length_eq_zero_iff, List.filter_eq_nil_iff,
+    Bool.not_eq_true, decide_eq_false_iff_not]
+  constructor
+  · intro h x hx hxn
+    by_contra hne
+    exact h x hx (by cases x with
+      | none => exact (hxn rfl).elim
+      | some b => cases b with
+        | true => exact (hne rfl).elim
+        | false => rfl)
+  · intro h x hxf
+    cases hx : x with
+    | none => simp
+    | some b =>
+      cases b with
+      | true => simp
+      | false => have ht := h x hxf (by simp [hx]); rw [hx] at ht; simp at ht
 end RuntimeBridge
 
 end Hagi.Growth
