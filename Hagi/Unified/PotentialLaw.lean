@@ -116,29 +116,30 @@ theorem rollback_restores (Φ : σ → ℝ) (f r : σ → σ) (hr : ∀ s, r (f 
 
 /-! ### Приём по нижней доверительной границе (аудит §4.2)
 
-Абстрактно: `G ω` — истинный выигрыш, `lcb ω` — его нижняя граница,
+Абстрактно: `G t ω` — истинный выигрыш на шаге `t`, `lcb t ω` — его нижняя граница,
 `dc ω` — цена ресурсов. Правило приёма: `lcb > λ·dc`. -/
 
 open scoped ENNReal NNReal
 section LCB
 open MeasureTheory
-variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (G lcb : Ω → ℝ)
+variable {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (G lcb : ℕ → Ω → ℝ)
 
-/-- **Корректность приёма.** Если граница валидна (`lcb ≤ G` п.в.), то каждый
-принятый шаг (`λ·dc < lcb`) имеет истинный выигрыш больше цены. -/
-theorem accept_sound (lam : ℝ) (dc : Ω → ℝ) (hvalid : ∀ᵐ ω ∂μ, lcb ω ≤ G ω) :
-    ∀ᵐ ω ∂μ, lam * dc ω < lcb ω → lam * dc ω < G ω := by
+/-- **Корректность приёма.** Если на шаге `t` граница валидна (`lcb t ≤ G t` п.в.), то
+каждый принятый шаг (`λ·dc < lcb t`) имеет истинный выигрыш больше цены. -/
+theorem accept_sound (t : ℕ) (lam : ℝ) (dc : Ω → ℝ)
+    (hvalid : ∀ᵐ ω ∂μ, lcb t ω ≤ G t ω) :
+    ∀ᵐ ω ∂μ, lam * dc ω < lcb t ω → lam * dc ω < G t ω := by
   filter_upwards [hvalid] with ω h
   exact fun hacc => hacc.trans_le h
 
-/-- **Бюджет ошибок (union bound).** Если на шаге `t` неверная граница
-(`lcb > G`) имеет вероятность ≤ `α t`, то среди первых `n` шагов неверная
-граница встретится с вероятностью ≤ `Σ_{t<n} α t`. -/
+/-- **Бюджет ошибок (union bound).** События нарушений индексированы по шагу `t`;
+если `μ {lcb t > G t} ≤ α t`, то среди первых `n` шагов неверная граница
+встретится с вероятностью ≤ `Σ_{t<n} α t` (сумма нетривиальна по `t`). -/
 theorem false_accept_bound (α : ℕ → ℝ≥0∞) (n : ℕ)
-    (hα : ∀ t, μ {ω | lcb ω > G ω} ≤ α t) :
-    μ {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} ≤ ∑ t ∈ Finset.range n, α t := by
-  have h : {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
-      = ⋃ t ∈ Finset.range n, {ω | lcb ω > G ω} := by
+    (hα : ∀ t, μ {ω | lcb t ω > G t ω} ≤ α t) :
+    μ {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω} ≤ ∑ t ∈ Finset.range n, α t := by
+  have h : {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω}
+      = ⋃ t ∈ Finset.range n, {ω | lcb t ω > G t ω} := by
     ext ω; simp
   rw [h]
   exact measure_biUnion_finset_le (Finset.range n) _ |>.trans
@@ -148,23 +149,26 @@ theorem false_accept_bound (α : ℕ → ℝ≥0∞) (n : ℕ)
 «хоть раз граница неверна» не больше `δ`; на дополнении все принятые шаги
 (по `accept_sound`) истинны. Измеримость множеств-нарушений — предпосылка. -/
 theorem anytime_valid (α : ℕ → ℝ≥0∞) (δ : ℝ≥0∞)
-    (hmeas : MeasurableSet {ω | lcb ω > G ω})
-    (hα : ∀ t, μ {ω | lcb ω > G ω} ≤ α t)
+    (hmeas : ∀ t, MeasurableSet {ω | lcb t ω > G t ω})
+    (hα : ∀ t, μ {ω | lcb t ω > G t ω} ≤ α t)
     (hsum : ∑' t, α t ≤ δ) :
-    μ {ω | ∃ _t : ℕ, lcb ω > G ω} ≤ δ := by
-  have hset (n : ℕ) : MeasurableSet {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} := by
-    have h : {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
-        = ⋃ t ∈ Finset.range n, {ω | lcb ω > G ω} := by ext ω; simp
-    rw [h]; exact MeasurableSet.biUnion ((Finset.range n).finite_toSet.countable : {b | b ∈ Finset.range n}.Countable) fun t _ => hmeas
-  have hmono : Monotone (fun n => {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}) :=
+    μ {ω | ∃ t : ℕ, lcb t ω > G t ω} ≤ δ := by
+  have hset (n : ℕ) : MeasurableSet {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω} := by
+    have h : {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω}
+        = ⋃ t ∈ Finset.range n, {ω | lcb t ω > G t ω} := by ext ω; simp
+    rw [h]
+    exact MeasurableSet.biUnion
+      ((Finset.range n).finite_toSet.countable : {b | b ∈ Finset.range n}.Countable)
+      fun t _ => hmeas t
+  have hmono : Monotone (fun n => {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω}) :=
     fun a b hab ω hω => by
       obtain ⟨t, ht, hlt⟩ := hω
       exact ⟨t, Finset.mem_range.2 (lt_of_lt_of_le (Finset.mem_range.1 ht) hab), hlt⟩
-  have hbound : ∀ n, μ {ω | ∃ t ∈ Finset.range n, lcb ω > G ω}
+  have hbound : ∀ n, μ {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω}
       ≤ ∑ t ∈ Finset.range n, α t :=
     fun n => false_accept_bound μ G lcb α n hα
-  have hU : {ω | ∃ t : ℕ, lcb ω > G ω}
-      = ⋃ n, {ω | ∃ t ∈ Finset.range n, lcb ω > G ω} := by
+  have hU : {ω | ∃ t : ℕ, lcb t ω > G t ω}
+      = ⋃ n, {ω | ∃ t ∈ Finset.range n, lcb t ω > G t ω} := by
     ext ω
     simp only [Set.mem_iUnion]
     constructor
