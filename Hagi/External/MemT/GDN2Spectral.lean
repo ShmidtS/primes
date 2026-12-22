@@ -758,4 +758,89 @@ theorem gdn2_worst_case_norm_bound (α v r0 : ℝ) (hα0 : 0 ≤ α) (hα1 : α 
   rw [heq2, heq3]
   linarith
 
+
+/-- Треугольник в Σ-форме: `√(Σ(a+b)²) ≤ √(Σa²) + √(Σb²)` (Коши–Буняковский). -/
+theorem sum_sq_add_le {d : Type} [Fintype d] (a b : d → ℝ) :
+    Real.sqrt (∑ i, (a i + b i) ^ 2)
+      ≤ Real.sqrt (∑ i, (a i) ^ 2) + Real.sqrt (∑ i, (b i) ^ 2) := by
+  have hA : 0 ≤ Real.sqrt (∑ i, (a i) ^ 2) := Real.sqrt_nonneg _
+  have hB : 0 ≤ Real.sqrt (∑ i, (b i) ^ 2) := Real.sqrt_nonneg _
+  have hA2 : Real.sqrt (∑ i, (a i) ^ 2) ^ 2 = ∑ i, (a i) ^ 2 :=
+    Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg (a i))
+  have hB2 : Real.sqrt (∑ i, (b i) ^ 2) ^ 2 = ∑ i, (b i) ^ 2 :=
+    Real.sq_sqrt (Finset.sum_nonneg fun i _ => sq_nonneg (b i))
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ a b
+  rw [Real.sqrt_le_iff]
+  refine ⟨add_nonneg hA hB, ?_⟩
+  have hsq : ∀ i, (a i + b i) ^ 2 = (a i) ^ 2 + 2 * (a i * b i) + (b i) ^ 2 := by
+    intro i; ring
+  rw [Finset.sum_congr rfl fun i _ => hsq i, Finset.sum_add_distrib, Finset.sum_add_distrib,
+    ← Finset.mul_sum]
+  nlinarith [hcs, hA2, hB2, mul_nonneg hA hB]
+
+/-- **TOGGLE (α = 1, β = 2, `‖k‖ = 1`): точное отражение.** Координата чётности
+`k·s` меняет знак: `k·F(s) = −(k·s)`; норма сохранена; `F∘F = id`. -/
+theorem gdn2_toggle_reflection {d : Type} [Fintype d] (k s : d → ℝ) (hk : k ⬝ᵥ k = 1) :
+    (k ⬝ᵥ gdn2Step 2 k s = -(k ⬝ᵥ s))
+      ∧ (∑ i, (gdn2Step 2 k s i) ^ 2 = ∑ i, s i ^ 2)
+      ∧ (∀ i, gdn2Step 2 k (gdn2Step 2 k s) i = s i) := by
+  have hdot : k ⬝ᵥ gdn2Step 2 k s = -(k ⬝ᵥ s) := by
+    have e : ∀ i, k i * gdn2Step 2 k s i = s i * k i - 2 * (k ⬝ᵥ s) * k i ^ 2 := by
+      intro i
+      simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+      ring
+    have hk' : ∑ i, k i ^ 2 = 1 := by rw [← hk]; exact Finset.sum_congr rfl fun i _ => (sq (k i))
+    show (∑ i, k i * gdn2Step 2 k s i) = -(∑ i, k i * s i)
+    have hsum : (∑ i, 2 * (k ⬝ᵥ s) * k i ^ 2) = (2 * (k ⬝ᵥ s)) * ∑ i, k i ^ 2 :=
+      (Finset.mul_sum _ _ _).symm
+    rw [Finset.sum_congr rfl fun i _ => e i, Finset.sum_sub_distrib, hsum]
+    have h2 : ∑ i, s i * k i = ∑ i, k i * s i :=
+      Finset.sum_congr rfl fun i _ => mul_comm (s i) (k i)
+    rw [h2, hk', show k ⬝ᵥ s = ∑ x, k x * s x from rfl]
+    ring
+  refine ⟨hdot, ?_, ?_⟩
+  · rw [gdn2_forget_row_identity 2 k s hk]; ring
+  · intro i
+    simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    rw [show k ⬝ᵥ (s - (2 * (k ⬝ᵥ s)) • k) = k ⬝ᵥ gdn2Step 2 k s from rfl, hdot]
+    ring
+
+/-- **NO-OP (β = 0): идеальное удержание.** `F(s) = s` — дистракторы с `β = 0` (или `k = 0`)
+не трогают память. -/
+theorem gdn2_noop_hold {d : Type} [Fintype d] (s : d → ℝ) (k : d → ℝ) :
+    (∀ i, gdn2Step 0 k s i = s i) := by
+  intro i
+  simp [gdn2Step]
+
+/-- **RESET (α < 1): затухание старого состояния.** Для строки `s`, `‖k‖ = 1`, `0 ≤ β ≤ 2`:
+`‖α·F(s) + β v k‖ ≤ α·‖s‖ + β·|v|` — старое состояние гасится за `O(1/(1−α))` шагов. -/
+theorem gdn2_reset_decay {d : Type} [Fintype d] (α β v : ℝ) (k s : d → ℝ)
+    (hk : k ⬝ᵥ k = 1) (hα : 0 ≤ α) (hβ0 : 0 ≤ β) (hβ2 : β ≤ 2) :
+    Real.sqrt (∑ i, (α * gdn2Step β k s i + β * v * k i) ^ 2)
+      ≤ α * Real.sqrt (∑ i, s i ^ 2) + β * |v| := by
+  have hF : Real.sqrt (∑ i, (gdn2Step β k s i) ^ 2) ≤ Real.sqrt (∑ i, s i ^ 2) := by
+    rw [gdn2_forget_row_identity β k s hk, Real.sqrt_le_iff]
+    refine ⟨Real.sqrt_nonneg _, ?_⟩
+    have hn : 0 ≤ β * (2 - β) * (k ⬝ᵥ s) ^ 2 := by positivity
+    have hnn : 0 ≤ Real.sqrt (∑ i, s i ^ 2) := Real.sqrt_nonneg _
+    nlinarith [Real.sq_sqrt (Finset.sum_nonneg (s := Finset.univ) fun i _ => sq_nonneg (s i))]
+  have hk' : ∑ i, k i ^ 2 = 1 := by rw [← hk]; exact Finset.sum_congr rfl fun i _ => (sq (k i))
+  calc Real.sqrt (∑ i, (α * gdn2Step β k s i + β * v * k i) ^ 2)
+      ≤ Real.sqrt (∑ i, (α * gdn2Step β k s i) ^ 2)
+          + Real.sqrt (∑ i, (β * v * k i) ^ 2) := sum_sq_add_le _ _
+    _ = α * Real.sqrt (∑ i, (gdn2Step β k s i) ^ 2) + β * |v| := by
+        have e1 : Real.sqrt (∑ i, (α * gdn2Step β k s i) ^ 2)
+            = α * Real.sqrt (∑ i, (gdn2Step β k s i) ^ 2) := by
+          rw [Finset.sum_congr rfl fun i _ => show
+            (α * gdn2Step β k s i) ^ 2 = α ^ 2 * (gdn2Step β k s i) ^ 2 by ring, ← Finset.mul_sum]
+          rw [Real.sqrt_mul (pow_nonneg hα 2), Real.sqrt_sq hα]
+        have e2 : Real.sqrt (∑ i, (β * v * k i) ^ 2) = β * |v| := by
+          rw [Finset.sum_congr rfl fun i _ => show
+            (β * v * k i) ^ 2 = (β * v) ^ 2 * k i ^ 2 by ring, ← Finset.mul_sum, hk']
+          rw [show ((β * v) ^ 2 * 1) = (β * |v|) ^ 2 by rw [mul_pow, mul_pow, sq_abs]; ring,
+            Real.sqrt_sq (mul_nonneg hβ0 (abs_nonneg v))]
+        rw [e1, e2]
+    _ ≤ α * Real.sqrt (∑ i, s i ^ 2) + β * |v| :=
+        add_le_add (mul_le_mul_of_nonneg_left hF hα) le_rfl
+
 end Hagi.External.MemT
