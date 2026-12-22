@@ -24,18 +24,17 @@ open Finset
 `e^t ≤ ((A−t)·e^{−A} + (A+t)·e^{A})/(2A)`. -/
 theorem exp_le_chord (A t : ℝ) (hA : 0 < A) (ht : |t| ≤ A) :
     Real.exp t ≤ ((A - t) * Real.exp (-A) + (A + t) * Real.exp A) / (2 * A) := by
-  have hta := abs_le.mp ht
-  set x := (A - t) / (2 * A) with hx
-  set y := (A + t) / (2 * A) with hy
-  have hx0 : 0 ≤ x := by rw [hx]; exact div_nonneg (by linarith) (by linarith)
-  have hy0 : 0 ≤ y := by rw [hy]; exact div_nonneg (by linarith) (by linarith)
-  have hxy : x + y = 1 := by rw [hx, hy]; field_simp; ring
-  have hcomb : x * (-A) + y * A = t := by rw [hx, hy]; field_simp; ring
-  have h := strictConvexOn_exp.convexOn.2 (Set.mem_univ (-A)) (Set.mem_univ A) hx0 hy0 hxy
-  rw [smul_eq_mul, smul_eq_mul, hcomb] at h
-  have hcosh : ((A - t) * Real.exp (-A) + (A + t) * Real.exp A) / (2 * A)
-      = x * Real.exp (-A) + y * Real.exp A := by rw [hx, hy]; field_simp
-  rw [hcosh]
+  -- weight form of the cosh/sinh chord: delegate to `DiscreteVille.exp_le_chord`
+  have h := Hagi.Probability.DiscreteVille.exp_le_chord (lam := 1) (c := A) (x := t) hA
+    (abs_le.mp ht).1 (abs_le.mp ht).2
+  simp only [one_mul] at h
+  rw [Real.cosh_eq, Real.sinh_eq] at h
+  have hEq : ((A - t) * Real.exp (-A) + (A + t) * Real.exp A) / (2 * A)
+      = (Real.exp A + Real.exp (-A)) / 2 + t / A * ((Real.exp A - Real.exp (-A)) / 2) := by
+    have hA0 : (2 : ℝ) * A ≠ 0 := by positivity
+    field_simp
+    ring
+  rw [hEq]
   exact h
 
 /-- **Мажоранта экспоненты среднего по окну.** Если `d ∈ [−c, c]` и среднее `d`
