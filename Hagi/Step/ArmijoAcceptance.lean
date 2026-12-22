@@ -141,4 +141,15 @@ theorem noisy_armijo_select (D Dhat r : ℕ → ℝ) (k : ℕ) (σ : ℝ) (hσ :
     _ ≤ Dhat k - r k := hrule
     _ ≤ D k := hcertk
 
+
+/-- **Условие содержательности удлинения (Armijo вверх).** Правило отбора даёт положительный
+гарантированный выигрыш только когда `σ·k·(D 1 − 2·r 1) > 0`: удвоенный радиус единичного замера
+не съедает его выигрыш. Иначе теорема гарантирует лишь неотрицательную снизу величину, и выбор
+масштаба ничем не обоснован (unified.py ETA_ARMIJO такой проверки не делает; приём затем решает
+holdout, так что риск ограничен лишней ценой шага). -/
+theorem noisy_armijo_select_pos (D Dhat r : ℕ → ℝ) (k : ℕ) (σ : ℝ) (hσ : 0 < σ)
+    (hcert1hi : D 1 ≤ Dhat 1 + r 1) (hcertk : Dhat k - r k ≤ D k)
+    (hrule : σ * k * (Dhat 1 - r 1) ≤ Dhat k - r k)
+    (hpos : 0 < σ * k * (D 1 - 2 * r 1)) : 0 < D k :=
+  lt_of_lt_of_le hpos (noisy_armijo_select D Dhat r k σ hσ.le hcert1hi hcertk hrule)
 end Hagi.Step
