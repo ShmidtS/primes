@@ -82,6 +82,9 @@ step "namepool (env names for DocLint)"
 step "DocLint (docstring names + numbers)"
 gate DOCLINT "python scripts/DocLint.py" "DOCLINT: PASS"
 
+step "RootNamespaceLint (no declarations outside Hagi.*, shrinking baseline)"
+gate ROOTNSLINT "python scripts/RootNamespaceLint.py" "ROOTNSLINT: PASS*"
+
 step "LayerLint (imports only from lower layers)"
 gate LAYERLINT "python scripts/LayerLint.py" "LAYERLINT: PASS"
 
