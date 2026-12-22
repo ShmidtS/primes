@@ -1072,4 +1072,49 @@ theorem adoptMDL_false_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v,
   simp only [adoptMDL, ← eavg]
   exact admit_false_le_shifted q hq0 hq1 (fun v => D v - lam * c) b hb
     (fun v => by rw [eD v]; exact hbnd v) sig hsig hvar' n hn α hα hα2 g₀ hμ'
+/-- **Гейт забывания.** Шаг принимается, только если измеренный прирост CE на старых данных
+`D` не превосходит `ε − r`. Если истинное забывание `μ = E[D] > ε`, вероятность принять
+шаг ≤ `α`: EB на центрированной разности `D − μ` даёт нижний хвост. -/
+theorem forget_gate_false_le (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (D : V → ℝ) (b : ℝ) (hb : 0 ≤ b)
+    (hbnd : ∀ v, |D v - ∑ v' : V, q v' * D v'| ≤ b)
+    (sig : ℝ) (hsig : 0 < sig) (hvar : ∑ v, q v * (D v - ∑ v' : V, q v' * D v') ^ 2 ≤ sig)
+    (n : ℕ) (hn : 0 < n) (α : ℝ) (hα : 0 < α) (hα2 : α < 1) (ε : ℝ)
+    (hμ : ε < ∑ v, q v * D v) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ¬ ((∑ i, D (ω i)) / (n : ℝ) ≤ ε - radius sig b n α)) ≥ 1 - α := by
+  set μ : ℝ := ∑ v, q v * D v with hμdef
+  have hsum : (∑ v, q v * (D v - μ)) = 0 := by
+    simp only [mul_sub, Finset.sum_sub_distrib, hμdef, ← Finset.sum_mul, hq1, one_mul, sub_self]
+  have hXm : ∀ t pref, ∑ v, q v * diffX (fun v => D v - μ) (t+1) (Fin.snoc pref v) = 0 := by
+    intro t pref; simp only [diffX, Fin.snoc_last, hsum]
+  have hbnd' : ∀ v : V, |D v - μ| ≤ b := hbnd
+  have hXb : ∀ t pref, |diffX (fun v => D v - μ) t pref| ≤ b := by
+    intro t pref
+    match t, pref with
+    | 0, _ => simp [diffX]; exact hb
+    | k+1, p => simp only [diffX]; exact hbnd' _
+  have hvar' : ∀ t pref, ∑ v, q v * (diffX (fun v => D v - μ) (t+1) (Fin.snoc pref v)) ^ 2
+      ≤ sig := by
+    intro t pref; simp only [diffX, Fin.snoc_last]; exact hvar
+  have hEB := empirical_bernstein_mean_bound q hq0 hq1 (diffX (fun v => D v - μ)) b hb hXb
+    sig hsig hXm hvar' n hn α hα hα2
+  have hsumD : ∀ ω : Fin n → V, azumaSum (diffX (fun v => D v - μ)) n ω = ∑ i, (D (ω i) - μ) := by
+    intro ω; exact diffX_sum (fun v => D v - μ) n ω
+  have hmono := prodPq_mono (fun _ : Fin n => q) (fun i => ⟨fun v => hq0 v, hq1⟩)
+    (fun ω => |azumaSum (diffX (fun v => D v - μ)) n ω / (n : ℝ)| < radius sig b n α)
+    (fun ω => ¬ ((∑ i, D (ω i)) / (n : ℝ) ≤ ε - radius sig b n α))
+    (by
+      intro ω habs hac
+      rw [hsumD ω] at habs
+      have hle := (abs_lt.1 habs).1
+      have havg : (∑ i, (D (ω i) - μ)) / (n : ℝ) = (∑ i, D (ω i)) / (n : ℝ) - μ := by
+        have hc : (∑ _i : Fin n, μ) = (n : ℝ) * μ := by
+          rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+        rw [Finset.sum_sub_distrib, hc]; field_simp
+      rw [havg] at hle
+      have hμ' : ε < μ := hμ
+      linarith)
+  simp only [radius] at hmono
+  exact hEB.trans hmono
 end Hagi.Probability.PairedGain
