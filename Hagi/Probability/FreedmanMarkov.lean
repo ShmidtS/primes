@@ -2889,4 +2889,38 @@ theorem prod_one_sub_le_exp {k : ℕ} (x : ℕ → ℝ) (hx : ∀ i, 0 ≤ x i �
             mul_le_mul_of_nonneg_left h2 (by positivity)
         _ = Real.exp (-(∑ i ∈ Finset.range k, x i + x k)) := by rw [← Real.exp_add]; ring_nf
 
+/-- **Шаг вогнутости кубического корня.** При `a ≥ 1`:
+`(a+1)^(1/3) ≤ a^(1/3) + 1/(3·a^(2/3))`. -/
+theorem rpow_third_step {a : ℝ} (ha : 1 ≤ a) :
+    (a + 1) ^ ((1 : ℝ) / 3) ≤ a ^ ((1 : ℝ) / 3) + 1 / (3 * a ^ ((2 : ℝ) / 3)) := by
+  have ha0 : 0 < a := by linarith
+  set u : ℝ := a ^ ((1 : ℝ) / 3) with hu
+  set v : ℝ := a ^ ((2 : ℝ) / 3) with hv
+  have hu0 : 0 < u := Real.rpow_pos_of_pos ha0 _
+  have hv0 : 0 < v := Real.rpow_pos_of_pos ha0 _
+  have hu3 : u ^ 3 = a := by
+    rw [hu, ← Real.rpow_natCast, ← Real.rpow_mul ha0.le]
+    norm_num
+  have hv3 : v ^ 3 = a ^ 2 := by
+    rw [hv, ← Real.rpow_natCast, ← Real.rpow_mul ha0.le]
+    norm_num
+  have huv : u * u = v := by
+    rw [hu, hv, ← Real.rpow_add ha0]
+    norm_num
+  have hw0 : 0 < (a + 1) ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos (by linarith) _
+  have hw3 : ((a + 1) ^ ((1 : ℝ) / 3)) ^ 3 = a + 1 := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
+    norm_num
+  have hcub : ((a + 1) ^ ((1 : ℝ) / 3)) ^ 3 ≤ (u + 1 / (3 * v)) ^ 3 := by
+    rw [hw3]
+    have hkey : (u + 1 / (3 * v)) ^ 3 = a + 1 + u / (3 * v ^ 2) + 1 / (27 * v ^ 3) := by
+      field_simp
+      nlinarith [huv, hu3, mul_pos hu0 hu0]
+    rw [hkey]
+    have hnn : 0 ≤ u / (3 * v ^ 2) + 1 / (27 * v ^ 3) := by positivity
+    linarith
+  by_contra h
+  have hlt := pow_lt_pow_left₀ (not_le.mp h) (by positivity) (by decide : (3 : ℕ) ≠ 0)
+  linarith
+
 end Hagi.Probability
