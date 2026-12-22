@@ -151,12 +151,9 @@ theorem thermostat_var_stop {V : Type*} [Fintype V] [DecidableEq V]
 /-- Явный температурный порог: при T <= δ / ln(Δ²(n−1)/eps)
 гейт выполнен (eps > 0, Δ²(n−1) > eps-ветка). -/
 theorem thermostat_threshold {V : Type*} [Fintype V] [DecidableEq V]
-    [Nonempty V] (E : V → ℝ) (δ T eps : ℝ)
+    [Nonempty V] (δ T eps : ℝ)
     (hδ : 0 < δ) (hT : 0 < T) (heps : 0 < eps)
     (vstar : V) (Δ : ℝ)
-    (_hmin : ∀ v, E vstar ≤ E v)
-    (_hgap : ∀ v, v ≠ vstar → E vstar + δ ≤ E v)
-    (_hΔ : ∀ v, E v - E vstar ≤ Δ)
     (hΔpos : 0 < Δ)
     (hcard : 0 < (((Finset.univ.erase vstar).card : ℕ) : ℝ))
     (hTle : T ≤ δ / Real.log (Δ ^ 2
@@ -397,10 +394,6 @@ theorem gibbs_excess_mean_bound {V : Type*} [Fintype V] [DecidableEq V]
     refine Finset.sum_congr rfl (fun v _ => ?_)
     rw [show p v * E v = (E v * Real.exp (-(E v) / T)) / Z from by
       rw [div_mul_eq_mul_div, mul_comm]]
-  have hmean := gibbs_expected_energy_bound E δ T hT vstar Δ hmin hgap hΔ
-  have hconst : ∑ v : V, p v * E vstar = E vstar := by
-    rw [Finset.sum_congr rfl (fun v _ => mul_comm (p v) (E vstar)),
-      ← Finset.mul_sum, hp1, mul_one]
   -- is already in P-form: ⟨E⟩ ≤ E* + Δ(n−1)e^{−δ/T}
   have hR := gibbs_expected_energy_bound E δ T hT vstar Δ hmin hgap hΔ
   -- hR : (∑ E e)/Z ≤ E* + Δ(n−1)e^{−δ/T}; goal: (∑ E e)/Z − E* ≤ Δ(n−1)e^{−δ/T}
