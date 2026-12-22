@@ -79,7 +79,7 @@ theorem quant_L2 {n : ℕ} (c : DistillCert (n := n)) :
     _ = n * (c.delta / 2)^2 := hsum
 
 /-- ВСПОМОГАТЕЛЬНОЕ: (a+b)² ≤ 2a² + 2b² (поточечно). -/
-alias two_sq := _root_.hb_lyap_elementwise
+alias two_sq := Hagi.Optimization.MomentumHB.hb_lyap_elementwise
 
 /-- ПОЛНАЯ ГАРАНТИЯ КОНСОЛИДАЦИИ: при липшиц-контракте
 (|ΔL| ≤ Λ·Σ(Δw)² — квадратичная форма) лосс квантованного

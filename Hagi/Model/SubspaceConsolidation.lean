@@ -39,8 +39,6 @@ theorem consolidation_idempotent (U : Matrix k d ℝ) (hU : U * Uᵀ = 1) (y : d
   rw [Hagi.External.MemT.projector_dot_sq U hU y, hres]
   ring
 
-end Hagi.Model.SubspaceConsolidation
-
 section EckartYoung
 
 /-! **Усечение базиса по бюджету `k` (Eckart–Young в скалярной форме).**
@@ -124,3 +122,5 @@ theorem tail_energy_zero_iff_rank_le {n : ℕ} (σ : ℕ → ℝ) (r k : ℕ) (h
     ring
 
 end EckartYoung
+
+end Hagi.Model.SubspaceConsolidation

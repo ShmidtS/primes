@@ -91,8 +91,6 @@ theorem deq_within_eps {X : Type*} [PseudoMetricSpace X] (T : X → X) (p : X) (
     nlinarith
   linarith [deq_noise_bound_uniform T p σ κ hκ0 hκ hσ hfix hcontr s hs t, ht, hs']
 
-end Hagi.Dynamics.DEQContraction
-
 /-! ### Итерация не расширяет рецептивное поле
 
 Утверждение внешнего синтеза: «равновесная петля с динамической глубиной остановки
@@ -118,3 +116,5 @@ theorem iter_seesOnlyA {A B Y : Type*} (T : A → B → Y → (Y → ℝ) → �
       simp only [hs k]
       rw [hT a b b' y (iter k a b)]
       exact congrArg (T a b' y) (funext (ih a b b'))
+
+end Hagi.Dynamics.DEQContraction

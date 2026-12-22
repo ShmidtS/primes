@@ -60,8 +60,6 @@ theorem hb_stability (eta beta : ℝ) (hβ0 : 0 ≤ beta) (hβ1 : beta < 1)
     exact this
   · exact hβ1
 
-end Hagi.Optimization.MomentumHB
-
 section Lyapunov
 
 variable {k : Type*} [Fintype k]
@@ -272,6 +270,8 @@ set_option maxHeartbeats 400000
 (`hb_two_root_l2_*`, `hb_pair_l2_*`); открыт кратный корень
 в векторном случае.
 -/
+
+end Hagi.Optimization.MomentumHB
 
 namespace Hagi.Optimization.HBRate
 
