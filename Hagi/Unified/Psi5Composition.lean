@@ -281,6 +281,17 @@ theorem widen_payback_cost_iff (K η gmin ρ : ℝ) (k : ℕ)
     exact h1
 
 
+/-- **Правило приёма домена (HAGI_v2 `record`: `slack ≤ 0`) выводится из `OptEvent5`
+при любом `λ_R ≥ 0`. Посылка `λ_R ≥ ½` нужна только `repair_event_drop` (другое событие):
+для приёма она избыточна. -/
+theorem admission_slack_of_optEvent5 {S : Type*} (E mN B F R : S → ℝ)
+    (lamM lamB lamF lamR dE epsK : ℝ)
+    (hlamB : 0 ≤ lamB) (hlamF : 0 ≤ lamF) (hlamR : 0 ≤ lamR)
+    (s s' : S) (hdE : 0 ≤ dE) (hev : OptEvent5 E mN B F R lamM dE epsK s s') :
+    psi5 E mN B F R lamM lamB lamF lamR s' - psi5 E mN B F R lamM lamB lamF lamR s
+      - lamR * epsK ≤ 0 := by
+  have h := opt_event5_drop E mN B F R lamM lamB lamF lamR hlamB hlamF hlamR dE epsK s s' hev
+  linarith
 
 /-- **Окупаемость widen с учётом вычислений — линейная по ρ (исправление `widen_payback_cost_iff`
 по 15o).** Спуск GPM-шага линеен по `ρ_free` (`Hagi.Step.gpm_step_descent_linear`), а не по
