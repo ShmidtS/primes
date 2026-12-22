@@ -520,6 +520,7 @@ import Hagi.Optimization.InexactContraction
 import Hagi.Optimization.RobbinsMonro
 import Hagi.Probability.MirrorHedgeMWU
 import Hagi.Probability.BayesMixture
+import Hagi.Probability.BlockDependence
 import Hagi.Optimization.MirrorHedge
 import Hagi.Ensemble.UniformCert
 import Hagi.Model.ConsolidationMirror
