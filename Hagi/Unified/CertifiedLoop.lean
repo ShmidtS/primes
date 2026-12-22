@@ -947,4 +947,36 @@ theorem risklim_optimum_log (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr0 : 0 < r
 
 end RiskLimOptimum
 
+/-- **Поправка к `risklim_optimum_log`: случай `A < B`.** На `(0, 1]` минимум `f r = A·r + B·ln(2/r)`
+при `A < B` достигается на границе `r* = 1` со значением `f(1) = A + B·ln 2`
+(`f' = A − B/r < 0` на `(0,1)`); доказательство через `ln r ≤ r − 1`. -/
+theorem risklim_optimum_log' (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr0 : 0 < r) (hr1 : r ≤ 1)
+    (hAB : A < B) :
+    0 ≤ A * r + B * Real.log (2 / r) - (A + B * Real.log 2) := by
+  have hlog2 : Real.log (2 / r) = Real.log 2 - Real.log r := by
+    rw [Real.log_div (by norm_num : (2:ℝ) ≠ 0) hr0.ne']
+  rw [hlog2]
+  have hstep : Real.log r ≤ r - 1 := Real.log_le_sub_one_of_pos hr0
+  have hBstep : B * (r - 1) ≥ B * Real.log r := by
+    exact mul_le_mul_of_nonneg_left hstep hB.le
+  have hdiff : A * r + B * (Real.log 2 - Real.log r) - (A + B * Real.log 2)
+      = (A - B) * (r - 1) + B * ((r - 1) - Real.log r) := by ring
+  rw [hdiff]
+  have h1 : 0 ≤ (B - A) * (1 - r) := mul_nonneg (sub_pos.mpr hAB).le (sub_nonneg.mpr hr1)
+  have h2 : 0 ≤ B * ((r - 1) - Real.log r) := by
+    have : B * (r - 1) - B * Real.log r ≥ 0 := sub_nonneg.mpr hBstep
+    nlinarith
+  nlinarith [h1, h2]
+
+/-- **Объединённый оптимум.** При любом соотношении `A, B`: `f r ≥ f(r*)`,
+`r* = min(1, B/A)`: значение `B + B·ln(2A/B)` при `B ≤ A`, иначе `A + B·ln 2`. -/
+theorem risklim_optimum_log_all (A B r : ℝ) (hA : 0 < A) (hB : 0 < B) (hr0 : 0 < r) (hr1 : r ≤ 1) :
+    0 ≤ A * r + B * Real.log (2 / r)
+      - (if B ≤ A then B + B * Real.log (2 * A / B) else A + B * Real.log 2) := by
+  by_cases h : B ≤ A
+  · rw [if_pos h]
+    exact risklim_optimum_log A B r hA hB hr0 h
+  · rw [if_neg h]
+    exact risklim_optimum_log' A B r hA hB hr0 hr1 (lt_of_not_ge h)
+
 end Hagi.Unified.CertifiedLoopKernel
