@@ -2855,4 +2855,19 @@ theorem kernel_tower_bound_genβ {α : Type} [Fintype α] [DecidableEq α] {n : 
   rw [hV0] at hmain
   exact hmain
 
+/-- **Оптимум при равных шуме и дрейфе.** Если `A = B`, корень уравнения башни —
+`γ* = β/(1−β)` (для `0 < β < 1`, `a = (1−β)²`); тогда `ρ = (1+γ*)(1−β)² = 1−β`. -/
+theorem tower_floor_opt_storm {c β : ℝ} (hc : 0 < c) (hβ0 : 0 < β) (hβ1 : β < 1)
+    (g : ℝ) (hg : 0 < g) (hg1 : (1 - β) ^ 2 * (1 + g) < 1) :
+    (c + c / (β / (1 - β))) / (1 - (1 + β / (1 - β)) * (1 - β) ^ 2)
+      ≤ (c + c / g) / (1 - (1 + g) * (1 - β) ^ 2) := by
+  have hβ' : 0 < 1 - β := sub_pos.mpr hβ1
+  have hs : c * (1 - β) ^ 2 * (β / (1 - β)) ^ 2 + 2 * c * (1 - β) ^ 2 * (β / (1 - β))
+      + c * ((1 - β) ^ 2 - 1) = 0 := by
+    field_simp
+    ring
+  have h := @tower_floor_opt ((1 - β) ^ 2) c c g (β / (1 - β)) (pow_pos hβ' 2)
+    (by nlinarith [sq_nonneg (1 - β), mul_pos hβ0 hβ']) hc hc (by positivity) hs (by positivity) hg1
+  convert h using 1 <;> ring
+
 end Hagi.Probability
