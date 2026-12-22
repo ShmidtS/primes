@@ -541,6 +541,24 @@ theorem exp_bound_all (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (ξ : ℝ) 
       ≤ Real.exp (Real.log (1 + lam * ξ)) := Real.exp_le_exp.mpr (by linarith)
     _ = 1 + lam * ξ := Real.exp_log hpos
 
+/-- **Ядро WSR для Бернулли (пункт 20i, замкнут).** `Y ∈ {0,1}`, `P(Y=1) = μ`, `μ ∈ [0,1]`:
+`E[exp(λ(Y−μ) − ψ_E(λ)(Y−μ)²)] ≤ 1` для `λ ∈ (0,1)`. -/
+theorem wsrF_le_one (mu lam : ℝ) (hmu0 : 0 ≤ mu) (hmu1 : mu ≤ 1)
+    (hlam : 0 < lam) (hlam1 : lam < 1) :
+    Hagi.Probability.WsrKernel.wsrF mu lam ≤ 1 := by
+  have h0 : -1 ≤ -mu := by linarith
+  have h1 : -1 ≤ 1 - mu := by linarith
+  have e0 := exp_bound_all lam hlam hlam1 (-mu) h0
+  have e1 := exp_bound_all lam hlam hlam1 (1 - mu) h1
+  unfold Hagi.Probability.WsrKernel.wsrF
+  calc (1 - mu) * Real.exp (-lam * mu - Hagi.Probability.WsrKernel.psiE lam * mu ^ 2)
+        + mu * Real.exp (lam * (1 - mu) - Hagi.Probability.WsrKernel.psiE lam * (1 - mu) ^ 2)
+      = (1 - mu) * Real.exp (lam * (-mu) - Hagi.Probability.WsrKernel.psiE lam * (-mu) ^ 2)
+        + mu * Real.exp (lam * (1 - mu) - Hagi.Probability.WsrKernel.psiE lam * (1 - mu) ^ 2) := by ring_nf
+    _ ≤ (1 - mu) * (1 + lam * (-mu)) + mu * (1 + lam * (1 - mu)) :=
+        add_le_add (mul_le_mul_of_nonneg_left e0 (by linarith)) (mul_le_mul_of_nonneg_left e1 hmu0)
+    _ = 1 := by ring
+
 end IntegralForm
 
 end Hagi.Probability.WsrKernelPointwise
