@@ -671,4 +671,65 @@ theorem gdn2_pareto_refl_vs_damp (ρ d : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (h
     ring
   · field_simp
 
+
+/-- **Точная identity полного шага GDN-2 (детерминированная).** При `‖k‖ = 1`,
+строка `y` (одна строка `S`), `d = y·k`:
+`‖α(y − βd·k) + βv·k‖² = α²‖y‖² − α²β(2−β)d² + 2αβ(1−β)d·v + β²v²`. -/
+theorem gdn2_step_row_identity {d : Type} [Fintype d] (α β v : ℝ) (k y : d → ℝ)
+    (hk : k ⬝ᵥ k = 1) :
+    ∑ i, (α * gdn2Step β k y i + β * v * k i) ^ 2
+      = α ^ 2 * (∑ i, y i ^ 2) - α ^ 2 * β * (2 - β) * (k ⬝ᵥ y) ^ 2
+        + 2 * α * β * (1 - β) * (k ⬝ᵥ y) * v + β ^ 2 * v ^ 2 := by
+  have hrow := gdn2_forget_row_identity β k y hk
+  have hcross : ∑ i, gdn2Step β k y i * k i = (1 - β) * (k ⬝ᵥ y) := by
+    have e : ∀ i, gdn2Step β k y i * k i = y i * k i - β * (k ⬝ᵥ y) * k i ^ 2 := by
+      intro i
+      simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sq]
+      ring
+    have hk' : ∑ i, k i ^ 2 = 1 := by
+      rw [← hk]; exact Finset.sum_congr rfl fun i _ => (sq (k i))
+    rw [Finset.sum_congr rfl fun i _ => e i]
+    have h1 : ∑ i, (y i * k i - β * (k ⬝ᵥ y) * k i ^ 2)
+        = (∑ i, y i * k i) - β * (k ⬝ᵥ y) * ∑ i, k i ^ 2 := by
+      rw [Finset.sum_sub_distrib, Finset.mul_sum]
+    rw [h1, hk']
+    have h2 : ∑ i, y i * k i = k ⬝ᵥ y :=
+      Finset.sum_congr rfl fun i _ => mul_comm (y i) (k i)
+    rw [h2]
+    ring
+  have hsq : ∀ i, (α * gdn2Step β k y i + β * v * k i) ^ 2
+      = α ^ 2 * (gdn2Step β k y i) ^ 2
+        + 2 * (α * gdn2Step β k y i) * (β * v * k i) + (β * v * k i) ^ 2 := by
+    intro i; ring
+  rw [Finset.sum_congr rfl fun i _ => hsq i, Finset.sum_add_distrib, Finset.sum_add_distrib]
+  have e1 : ∑ i, α ^ 2 * (gdn2Step β k y i) ^ 2 = α ^ 2 * ∑ i, (gdn2Step β k y i) ^ 2 :=
+    (Finset.mul_sum _ _ _).symm
+  have e2 : ∑ i, 2 * (α * gdn2Step β k y i) * (β * v * k i)
+      = 2 * α * β * v * ((1 - β) * (k ⬝ᵥ y)) := by
+    calc ∑ i, 2 * (α * gdn2Step β k y i) * (β * v * k i)
+        = (2 * α * β * v) * ∑ i, gdn2Step β k y i * k i := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl fun i _ => by ring
+      _ = 2 * α * β * v * ((1 - β) * (k ⬝ᵥ y)) := by rw [hcross]
+  have e3 : ∑ i, (β * v * k i) ^ 2 = β ^ 2 * v ^ 2 := by
+    have hk' : ∑ i, k i ^ 2 = 1 := by
+      rw [← hk]; exact Finset.sum_congr rfl fun i _ => (sq (k i))
+    calc ∑ i, (β * v * k i) ^ 2 = (β * v) ^ 2 * ∑ i, k i ^ 2 := by
+          rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+      _ = β ^ 2 * v ^ 2 := by rw [hk']; ring
+  rw [e1, e2, e3, hrow]
+  ring
+
+/-- **Стохастическая оценка против детерминированного потолка.** При `β = 2`
+energy-рекурсия: `E_t = α²E_{t−1} − 4α⟨S_{t−1}k, v⟩ + 4‖v‖²`.
+Если перекрёстный член нулевой в среднем — стационарно `4‖v‖²/(1−α²)`;
+если он всегда `≤ −|c|`… (резонанс `v_t = (−1)^t v₀`, `⟨d,v⟩ = −‖v‖²` при знаке
+отражения) — потолок `4‖v‖²/(1−α)²`. Разрыв `(1+α)/(1−α)`. -/
+theorem gdn2_stoch_vs_worst_case (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (V : ℝ) (hV : 0 < V) :
+    (4 * V / (1 - α) ^ 2) / (4 * V / (1 - α ^ 2)) = (1 + α) / (1 - α) := by
+  have h1 : 1 - α ≠ 0 := by linarith
+  have h2 : 1 - α ^ 2 ≠ 0 := by nlinarith
+  field_simp
+  nlinarith
+
 end Hagi.External.MemT
