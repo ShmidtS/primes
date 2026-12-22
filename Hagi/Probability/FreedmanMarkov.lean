@@ -3428,4 +3428,112 @@ theorem decay_split_schedule {c : ℝ} (hc : 0 < c) (w : ℕ → ℝ) (hw : ∀ 
     _ ≤ w m * (1 + 1 / (c / (3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3)))) :=
         mul_le_mul_of_nonneg_left hconst (hw m)
     _ = w m * (1 + 3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c) := by rw [huinv]
+/-- `c·a^(−2/3) ≤ 1` при `c ≤ 2^(2/3)`, `2 ≤ a`. -/
+theorem c_rpow_neg_two_thirds_le_one {c a : ℝ} (hc : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3)) (ha : (2 : ℝ) ≤ a) :
+    c * a ^ (-((2 : ℝ) / 3)) ≤ 1 := by
+  have ha0 : 0 < a := lt_of_lt_of_le (by norm_num) ha
+  refine le_trans (mul_le_mul_of_nonneg_right hc (Real.rpow_nonneg ha0.le _)) ?_
+  calc (2 : ℝ) ^ ((2 : ℝ) / 3) * a ^ (-((2 : ℝ) / 3))
+      = ((2 : ℝ) / a) ^ ((2 : ℝ) / 3) := by
+        rw [Real.div_rpow (by norm_num) ha0.le, Real.rpow_neg ha0.le, ← one_div, div_eq_mul_inv]
+        ring
+    _ ≤ (1 : ℝ) ^ ((2 : ℝ) / 3) := Real.rpow_le_rpow (by positivity) (div_le_one ha0 |>.mpr ha) (by norm_num)
+    _ = 1 := Real.one_rpow _
+
+/-- **Член расписания.** При `0 < c ≤ 2^(2/3)`, `j < k`, `C j ≥ 0`:
+`Π_{j < i < k}(1 − c(i+2)^(−2/3))·C j ≤ C j·e·exp(−3c(S k − S j))`, `S i = (i+2)^(1/3)`
+(сдвиг на один шаг стоит множитель `≤ e`, т.к. `3c(S_{j+1} − S_j) ≤ c(j+2)^(−2/3) ≤ 1`). -/
+theorem geom_rec_schedule_term {c : ℝ} (hc : 0 < c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+    (C : ℕ → ℝ) (hC : ∀ i, 0 ≤ C i) (j k : ℕ) (hjk : j < k) :
+    (∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j
+      ≤ C j * (Real.exp 1 * Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - ((((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))))) := by
+  have hprod := prod_schedule_Ico_le_exp hc.le hc1 (j + 1) k (Nat.succ_le_of_lt hjk)
+  have h1 : (1 : ℝ) ≤ (j : ℝ) + 2 := by
+    have : (1 : ℕ) ≤ j + 2 := by omega
+    exact_mod_cast this
+  have hstepU := rpow_third_step (a := (j : ℝ) + 2) h1
+  have hB1 : ((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) = (((j : ℝ) + 2 + 1) ^ ((1 : ℝ) / 3)) := by
+    push_cast
+    congr 1
+    ring
+  have hB1le : ((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))
+      ≤ (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)) + 1 / (3 * ((j : ℝ) + 2) ^ ((2 : ℝ) / 3)) := by
+    rw [hB1]
+    exact hstepU
+  have hsmall := c_rpow_neg_two_thirds_le_one hc1 (a := (j : ℝ) + 2) (by norm_num)
+  have heq : 3 * c * (1 / (3 * ((j : ℝ) + 2) ^ ((2 : ℝ) / 3)))
+      = c * ((j : ℝ) + 2) ^ (-((2 : ℝ) / 3)) := by
+    rw [Real.rpow_neg (le_of_lt (by positivity : (0 : ℝ) < (j : ℝ) + 2)), one_div]
+    field_simp
+  have hfac : 3 * c * (((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))) ≤ 1 := by
+    have hB1' : (((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))
+        ≤ 1 / (3 * ((j : ℝ) + 2) ^ ((2 : ℝ) / 3)) := by
+      have h := sub_le_sub_right hB1le (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))
+      rw [add_sub_cancel_left] at h
+      exact h
+    have h := mul_le_mul_of_nonneg_left hB1' (mul_nonneg (by norm_num : (0 : ℝ) ≤ 3) hc.le)
+    rw [heq] at h
+    linarith
+  have hexp : Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - ((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))))
+      ≤ Real.exp 1 * Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := by
+    have hsplit : -3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - ((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)))
+        = (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))
+          + 3 * c * (((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))) := by
+      ring
+    rw [hsplit, Real.exp_add]
+    calc Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))
+        * Real.exp (3 * c * (((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))
+      ≤ Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) * Real.exp 1 :=
+          mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hfac) (Real.exp_pos _).le
+      _ = Real.exp 1 * Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) :=
+          mul_comm _ _
+  have hprod0 : 0 ≤ ∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) := by
+    apply Finset.prod_nonneg
+    intro i _
+    exact sub_nonneg.mpr (c_rpow_neg_two_thirds_le_one hc1 (a := (i : ℝ) + 2) (by norm_num))
+  calc (∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j
+      ≤ Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - ((((j + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)))) * C j :=
+        mul_le_mul_of_nonneg_right hprod (hC j)
+    _ ≤ (Real.exp 1 * Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))) * C j :=
+        mul_le_mul_of_nonneg_right hexp (hC j)
+    _ = C j * (Real.exp 1 * Real.exp (-3 * c * ((((k : ℝ) + 2) ^ ((1 : ℝ) / 3)) - (((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))) :=
+        by ring
+
+set_option maxHeartbeats 1600000 in
+/-- **Сумма по расписанию.** При `0 < c ≤ 2^(2/3)`, `m ≤ k`, `C ≥ 0` не возрастает:
+`Σ_{j<k} Π_{j<i<k}(1 − c(i+2)^(−2/3))·C j ≤ e·(C 0·m·exp(−3c(S k − S m)) + C m·(1 + (k+3)^(2/3)/c))`.
+Вместе с `geom_rec_bound_prod`: `V k ≤ P k·V 0 + O(1)·(…)` — вклад старых шагов
+ограничен константой·`C m·k^(2/3)` при `m ~ k/2` и экспоненциально малым хвостом. -/
+theorem geom_rec_schedule_sum {c : ℝ} (hc : 0 < c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+    (C : ℕ → ℝ) (hC : ∀ i, 0 ≤ C i) (hmono : ∀ i j : ℕ, i ≤ j → C j ≤ C i) (m k : ℕ) (hmk : m ≤ k) :
+    (∑ j ∈ Finset.range k, ((∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j))
+      ≤ Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) := by
+  have hterm : ∀ j ∈ Finset.range k,
+      ((∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j)
+        ≤ C j * (Real.exp 1 * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := by
+    intro j hj
+    simp only [Finset.mem_range] at hj
+    exact geom_rec_schedule_term hc hc1 C hC j k hj
+  have h1 : (∑ j ∈ Finset.range k, ((∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j))
+      ≤ ∑ j ∈ Finset.range k, (C j * (Real.exp 1 * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))) :=
+    Finset.sum_le_sum hterm
+  have h2 : (∑ j ∈ Finset.range k, (C j * (Real.exp 1 * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3))))))
+      = Real.exp 1 * ∑ j ∈ Finset.range k, (C j * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  have h3 := decay_split_schedule (c := 3 * c) (by positivity) C hC hmono m k hmk
+  have huinv : 3 * (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / (3 * c) = (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c := by
+    field_simp
+  rw [huinv] at h3
+  rw [h2] at h1
+  have h3' : (∑ j ∈ Finset.range k, (C j * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))))
+      ≤ C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3)))
+        + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c) := by
+    convert h3 using 1 <;> ring
+  calc (∑ j ∈ Finset.range k, ((∏ i ∈ Finset.Ico (j + 1) k, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))) * C j))
+      ≤ Real.exp 1 * ∑ j ∈ Finset.range k, (C j * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((j : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := h1
+    _ ≤ Real.exp 1 * (C 0 * (m : ℝ) * Real.exp (-3 * c * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (((m : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3))) + C m * (1 + (((k : ℕ) : ℝ) + 3) ^ ((2 : ℝ) / 3) / c)) :=
+        mul_le_mul_of_nonneg_left h3' (Real.exp_pos _).le
 end Hagi.Probability
