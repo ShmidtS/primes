@@ -1155,4 +1155,45 @@ theorem admit_false_le_code_rule {V : Type} [Fintype V] [Nonempty V] (q : V → 
     (fun ω : Fin n → V => ¬ ((∑ i, clip c (D (ω i))) / n - (∑ i, max 0 (-c - D (ω i))) / n
         - radius sig (2 * c) n α > g₀)) hgood
   linarith
+/-! ### Anytime-распределение против δ/t при остановке по данным -/
+/-- **Телескопирующее anytime-распределение**: сумма `1/(t(t+1))` по `t = 1..n+1`
+равна `1 − 1/(n+2) ≤ 1`. Корректная замена кодовому `δ/t` при остановке по данным. -/
+theorem telescoping_inv_succ (n : ℕ) :
+    (∑ t ∈ Finset.Icc 1 (n + 1), (1 : ℝ) / ((t : ℝ) * ((t : ℝ) + 1))) = 1 - 1 / ((n : ℝ) + 2) := by
+  induction n with
+  | zero => norm_num
+  | succ n ih =>
+      rw [Finset.sum_Icc_succ_top (by omega), ih]
+      push_cast
+      field_simp
+      ring
+
+/-- **Кодовое распределение `δ/t` не суммируемо** (блоки степеней двойки): сумма `1/t` по
+`t ∈ [2^k, 2^{k+1})` не меньше `1/2`. Поэтому union bound с радиусом `δ/t` **не** покрывает
+остановку по данным (stall < 3 в коде): для любого порога сумма его превосходит. -/
+theorem dyadic_block_lower (k : ℕ) :
+    (1 / 2 : ℝ) ≤ ∑ t ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1) : ℕ), (1 : ℝ) / (t : ℝ) := by
+  have hcard : (Finset.Ico (2 ^ k) (2 ^ (k + 1) : ℕ)).card = 2 ^ k := by
+    rw [Nat.card_Ico, pow_succ]
+    have h1 : (1 : ℕ) ≤ 2 ^ k := Nat.one_le_two_pow
+    omega
+  have hpow : (0 : ℝ) < (2 ^ (k + 1) : ℕ) := by positivity
+  calc (1 / 2 : ℝ) = ((Finset.Ico (2 ^ k) (2 ^ (k + 1) : ℕ)).card : ℝ) / (2 ^ (k + 1) : ℕ) := by
+        rw [hcard, pow_succ]; push_cast; field_simp
+    _ ≤ ∑ t ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1) : ℕ), (1 : ℝ) / ((2 ^ (k + 1) : ℕ) : ℝ) := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        field_simp
+        exact le_refl _
+    _ ≤ ∑ t ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1) : ℕ), (1 : ℝ) / (t : ℝ) := by
+        apply Finset.sum_le_sum
+        intro t ht
+        have ht2 : (t : ℕ) ≤ (2 ^ (k + 1) : ℕ) := le_of_lt (Finset.mem_Ico.mp ht).2
+        have htpos : (0 : ℝ) < (t : ℕ) := by
+          have hlo := (Finset.mem_Ico.mp ht).1
+          have h1 : (1 : ℕ) ≤ 2 ^ k := Nat.one_le_two_pow
+          have : (1 : ℕ) ≤ t := by omega
+          exact_mod_cast this
+        refine (div_le_div_iff₀ hpow htpos).mpr ?_
+        rw [one_mul, one_mul]
+        exact Nat.cast_le.mpr ht2
 end Hagi.Probability.PairedGain
