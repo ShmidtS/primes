@@ -27,6 +27,9 @@ step "lake build Hagi.Research (quarantine: outside default targets, inventory i
 LAKE_JOBS=32 lake build Hagi.Research > .tmp/ci_build_research.txt 2>&1 && grep -q "Build completed successfully" .tmp/ci_build_research.txt \
   || { echo "BUILD RESEARCH: FAIL"; tail -5 .tmp/ci_build_research.txt; fail=1; }
 
+step "WarnLint (compiler-warning budget over the build log: docstring 0, shrinking unused/linewidth)"
+gate WARNLINT "python scripts/WarnLint.py" "WARNLINT: PASS*"
+
 step "ReachLint (every module reachable from Hagi.lean root)"
 gate REACHLINT "python scripts/ReachLint.py" "REACHLINT: PASS*"
 
