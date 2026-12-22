@@ -73,4 +73,40 @@ theorem mixZ_ge_expert (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 ≤ p k s)
       symm
       exact div_mul_cancel₀ _ (ne_of_gt (cast_K_pos (K := K)))
 
+/-- Произведение вероятностей смеси по истории (список в обратном порядке: голова —
+последний наблюдённый символ, `h` — предшествующая история; веса — байесовские после `h`). -/
+noncomputable def mixProd {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) : List ℝ → ℝ
+  | [] => 1
+  | x :: h => mixProd p h * (∑ k : Fin K,
+      ((h.reverse.map (p k)).prod / (∑ j : Fin K, (h.reverse.map (p j)).prod)) * p k x)
+
+/-- **Телескопирование:** `mixProd p h = Z(h.reverse)` — произведение вероятностей смеси
+равно нормировке `Z`. -/
+theorem mixProd_eq {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s) :
+    ∀ h : List ℝ, mixProd p h = mixZ p (h.reverse) := by
+  intro h
+  induction h with
+  | nil => simp [mixProd, mixZ]
+  | cons x h ih =>
+      rw [mixProd, ih, List.reverse_cons, mixZ_step p hp h.reverse x]
+
+/-- **Регрет бакетной смеси ≤ 2·ln K.** Две независимые байесовские смеси на `h₁`, `h₂`
+(напр., бакеты `ord < 4` и `ord ≥ 4`) дают произведение вероятностей не меньше, чем
+`(1/K²)·(лучший эксперт на h₁)·(лучший эксперт на h₂)` — доминирует глобальную смесь
+(один эксперт на обеих частях, `1/K`), когда в бакетах выигрывают разные эксперты. -/
+theorem bucket_mix_regret {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s)
+    (h₁ h₂ : List ℝ) (k₁ k₂ : Fin K) :
+    (h₁.reverse.map (p k₁)).prod * (h₂.reverse.map (p k₂)).prod
+      ≤ mixProd p h₁ * mixProd p h₂ * ((K : ℝ) ^ 2) := by
+  rw [mixProd_eq p hp h₁, mixProd_eq p hp h₂]
+  have e1 := mixZ_ge_expert p (fun k s => (hp k s).le) k₁ h₁.reverse
+  have e2 := mixZ_ge_expert p (fun k s => (hp k s).le) k₂ h₂.reverse
+  have hn2 : 0 ≤ (h₂.reverse.map (p k₂)).prod :=
+    List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp k₂ s).le)
+  have hZ1 : 0 ≤ mixZ p h₁.reverse * (K : ℝ) :=
+    mul_nonneg (mixZ_pos p hp _).le (cast_K_pos (K := K)).le
+  calc (h₁.reverse.map (p k₁)).prod * (h₂.reverse.map (p k₂)).prod
+      ≤ (mixZ p h₁.reverse * (K : ℝ)) * (mixZ p h₂.reverse * (K : ℝ)) :=
+        mul_le_mul e1 e2 hn2 hZ1
+    _ = mixZ p h₁.reverse * mixZ p h₂.reverse * ((K : ℝ) ^ 2) := by ring
 end Hagi.Probability.BayesMixture
