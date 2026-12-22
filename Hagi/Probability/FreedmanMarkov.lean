@@ -2775,4 +2775,34 @@ theorem storm_rate_bound {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
     exact h1
   linarith
 
+/-- **Рекурсия с переменным коэффициентом.** `V (k+1) ≤ ρ k · V k + C k` ⇒
+`V k ≤ (Π_{i<k} ρ i)·V 0 + Σ_{j<k} (Π_{j < i < k} ρ i)·C j`. -/
+theorem geom_rec_bound_prod (ρ : ℕ → ℝ) (V C : ℕ → ℝ) (hρ : ∀ k, 0 ≤ ρ k)
+    (hstep : ∀ k, V (k + 1) ≤ ρ k * V k + C k) (k : ℕ) :
+    V k ≤ (∏ i ∈ Finset.range k, ρ i) * V 0
+      + ∑ j ∈ Finset.range k, (∏ i ∈ Finset.Ico (j + 1) k, ρ i) * C j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      calc V (k + 1) ≤ ρ k * V k + C k := hstep k
+        _ ≤ ρ k * ((∏ i ∈ Finset.range k, ρ i) * V 0
+            + ∑ j ∈ Finset.range k, (∏ i ∈ Finset.Ico (j + 1) k, ρ i) * C j) + C k :=
+          add_le_add (mul_le_mul_of_nonneg_left ih (hρ k)) le_rfl
+        _ = (∏ i ∈ Finset.range (k + 1), ρ i) * V 0
+            + ∑ j ∈ Finset.range (k + 1), (∏ i ∈ Finset.Ico (j + 1) (k + 1), ρ i) * C j := by
+          rw [Finset.prod_range_succ, Finset.sum_range_succ]
+          have hlast : (∏ i ∈ Finset.Ico (k + 1) (k + 1), ρ i) = 1 := by
+            simp
+          rw [hlast, one_mul]
+          have hsum : ρ k * (∑ j ∈ Finset.range k, (∏ i ∈ Finset.Ico (j + 1) k, ρ i) * C j)
+              = ∑ j ∈ Finset.range k, (∏ i ∈ Finset.Ico (j + 1) (k + 1), ρ i) * C j := by
+            rw [Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro j hj
+            have hj' : j + 1 ≤ k := by have := Finset.mem_range.mp hj; omega
+            rw [Finset.prod_Ico_succ_top hj']
+            ring
+          rw [mul_add, hsum]
+          ring
+
 end Hagi.Probability
