@@ -478,6 +478,7 @@ import Hagi.Unified.RepairSumOpt
 import Hagi.Unified.BellmanPlan
 import Hagi.Unified.CertifiedStepPotential
 import Hagi.Unified.CertifiedStepCompose
+import Hagi.Unified.StormCompose
 import Hagi.Unified.IdealModel
 import Hagi.Unified.IdealModel4
 import Hagi.Unified.Nondominance
