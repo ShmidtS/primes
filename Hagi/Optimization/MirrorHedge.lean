@@ -375,12 +375,9 @@ theorem mirror_step_regret {V : Type*} [Fintype V] [Nonempty V]
   have hprog := mirror_progress_identity ρ₀ ℓ T hT hρ₀ ρ hρ hρ1
   linarith
 
-/-- ТЕЛЕСКОПИРОВАННЫЙ РЕГРЕТ HEDGE/MWU: суммарное превышение
-потерь обновляемых весов w_{k+1} = mirrorStep w_k ℓ_k T над
-любой фиксированной целью ρ* ≤ T·KL(ρ*‖w₀) — KL-убыль
-телескопирует, регрет ограничен начальным расстоянием
-Брегмана: полная формализация regret-границы зеркального
-спуска (база MWU/Hedge-анализа). -/
+/-- **Be-The-Leader (FTL), НЕ причинный регрет.** Веса `mirrorIterate ρ₀ ℓs T (k+1)` подсматривают
+текущую потерю `ℓ_k`; причинный онлайн-регрет — `Hagi.Optimization.HedgeRegret.hedge_causal_regret`.
+-/
 theorem mirror_regret {V : Type*} [Fintype V] [Nonempty V]
     (ρ₀ : V → ℝ) (ℓs : ℕ → V → ℝ) (T : ℝ) (hT : 0 < T)
     (hρ₀ : ∀ v, 0 < ρ₀ v) (hρ₀1 : ∑ v, ρ₀ v = 1)
