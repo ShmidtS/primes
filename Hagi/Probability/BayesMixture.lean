@@ -192,4 +192,38 @@ theorem bucket_mix_regret_B_log {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ)
   rw [Real.log_mul (List.prod_pos hmp).ne'
     (pow_ne_zero _ hK.ne'), Real.log_pow, log_prod_list hbp, log_prod_list hmp] at g
   simpa only [List.map_map, Function.comp_def] using g
+/-- **Диагональ ≤ произведение сумм.** Для неотрицательных `a`, `b`. -/
+theorem diag_le {ι : Type} [Fintype ι] (a b : ι → ℝ) (ha : ∀ k, 0 ≤ a k) (hb : ∀ k, 0 ≤ b k) :
+    (∑ k, a k * b k) ≤ (∑ k, a k) * (∑ k, b k) := by
+  have key : ∀ k : ι, a k * b k ≤ ∑ j, a k * b j := by
+    intro k
+    exact Finset.single_le_sum (fun j _ => mul_nonneg (ha k) (hb j)) (Finset.mem_univ k)
+  calc (∑ k, a k * b k) ≤ ∑ k, ∑ j, a k * b j := Finset.sum_le_sum fun k _ => key k
+    _ = (∑ k, a k) * (∑ k, b k) := by simp only [← Finset.mul_sum, Finset.sum_mul]
+
+/-- **Точная связь глобальной и бакетной смесей (два бакета).** `K·Z(h₁ ++ h₂)` — это сумма
+диагональных произведений `Σ_k Π_k(h₁)·Π_k(h₂)`, а `K²·Z(h₁)·Z(h₂)` — произведение сумм.
+Отсюда `Z(h₁ ++ h₂) ≤ K·Z(h₁)·Z(h₂)`: глобальная смесь проигрывает произведению двух
+независимых бакетных смесей не более чем в `K` раз. Это оценка сверху, а не доминирование. -/
+theorem global_le_bucket_K {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s)
+    (h₁ h₂ : List ℝ) :
+    (K : ℝ) * mixZ p (h₁ ++ h₂) ≤ ((K : ℝ) ^ 2) * mixZ p h₁ * mixZ p h₂ := by
+  have hK : (K : ℝ) ≠ 0 := by exact_mod_cast NeZero.ne K
+  have hn1 : ∀ k : Fin K, 0 ≤ (h₁.map (p k)).prod :=
+    fun k => List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp k s).le)
+  have hn2 : ∀ k : Fin K, 0 ≤ (h₂.map (p k)).prod :=
+    fun k => List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp k s).le)
+  have eL : (K : ℝ) * mixZ p (h₁ ++ h₂) = ∑ k, (h₁.map (p k)).prod * (h₂.map (p k)).prod := by
+    unfold mixZ
+    rw [Finset.sum_div]
+    simp only [List.map_append, List.prod_append]
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    exact mul_div_cancel₀ _ hK
+  have eR : ((K : ℝ) ^ 2) * mixZ p h₁ * mixZ p h₂
+      = (∑ k, (h₁.map (p k)).prod) * (∑ k, (h₂.map (p k)).prod) := by
+    unfold mixZ
+    field_simp
+  rw [eL, eR]
+  exact diag_le (fun k => (h₁.map (p k)).prod) (fun k => (h₂.map (p k)).prod) hn1 hn2
 end Hagi.Probability.BayesMixture
