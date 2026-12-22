@@ -3794,4 +3794,38 @@ theorem storm_rate_uniform {α : Type} [Fintype α] [DecidableEq α] [Nonempty �
       ≤ ((((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)) + ((K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)) + ((1 + 1 / γ) * ((K : ℝ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2))) / (K : ℝ)) := hle
     _ = ((((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)) + ((K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2))) / (K : ℝ)) + ((1 + 1 / γ) * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D) ^ 2) / (1 - (1 + γ) * (1 - β) ^ 2)) := by
           field_simp
+/-- Оптимальный постоянный β для члена смещения `β²D²/(1−ρ)`,
+`ρ = (1+γ)(1−β)²`: минимум при `β* = γ/(1+γ)` и равен `γ/(1+γ)`.
+Следствие: при постоянном β граница `storm_rate_uniform` имеет пол
+`E₀ + C·γ/(1+γ)·D²`, не зависящий от K — сходимость требует расписания β_k → 0. -/
+theorem bias_term_min_const_beta (γ β : ℝ) (hγ : 0 < γ)
+    (hρ : (1 + γ) * (1 - β) ^ 2 < 1) :
+    γ / (1 + γ) ≤ β ^ 2 / (1 - (1 + γ) * (1 - β) ^ 2) := by
+  have ha : 0 < 1 + γ := by linarith
+  have hden : 0 < 1 - (1 + γ) * (1 - β) ^ 2 := by linarith
+  have hid : (1 + γ) * β ^ 2 + (1 + γ) * γ * (1 - β) ^ 2 - γ
+      = ((1 + γ) * β - γ) ^ 2 := by ring
+  have hk : γ * (1 - (1 + γ) * (1 - β) ^ 2) ≤ (1 + γ) * β ^ 2 := by
+    have hn : 0 ≤ ((1 + γ) * β - γ) ^ 2 := sq_nonneg _
+    linarith
+  rw [le_div_iff₀ hden]
+  have e3 : (1 + γ) * β ^ 2 / (1 + γ) = β ^ 2 := by field_simp
+  calc γ / (1 + γ) * (1 - (1 + γ) * (1 - β) ^ 2)
+      = γ * (1 - (1 + γ) * (1 - β) ^ 2) / (1 + γ) := by ring
+    _ ≤ (1 + γ) * β ^ 2 / (1 + γ) := by
+      apply (div_le_div_iff₀ ha ha).2
+      have := mul_le_mul_of_nonneg_right hk ha.le
+      nlinarith
+    _ = β ^ 2 := e3
+
+/-- Значение в точке минимума: `β*²/(1−(1+γ)(1−β*)²) = γ/(1+γ)`. -/
+theorem bias_term_at_opt (γ : ℝ) (hγ : 0 < γ) :
+    (γ / (1 + γ)) ^ 2 / (1 - (1 + γ) * (1 - γ / (1 + γ)) ^ 2) = γ / (1 + γ) := by
+  have ha : 1 + γ ≠ 0 := by linarith
+  have hg : γ ≠ 0 := by linarith
+  field_simp
+  have : 1 + γ - (1 + γ - γ) ^ 2 = γ := by ring
+  rw [this, div_self hg]
+
+
 end Hagi.Probability
