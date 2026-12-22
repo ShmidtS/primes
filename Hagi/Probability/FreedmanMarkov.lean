@@ -2923,4 +2923,25 @@ theorem rpow_third_step {a : ℝ} (ha : 1 ≤ a) :
   have hlt := pow_lt_pow_left₀ (not_le.mp h) (by positivity) (by decide : (3 : ℕ) ≠ 0)
   linarith
 
+/-- **Телескоп для расписания.** `Σ_{i<k}(i+2)^(−2/3) ≥ 3·((k+2)^(1/3) − 2^(1/3))`. -/
+theorem sum_pow_two_thirds_lower (k : ℕ) :
+    (∑ i ∈ Finset.range k, ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))
+      ≥ 3 * (((k : ℝ) + 2) ^ ((1 : ℝ) / 3) - (2 : ℝ) ^ ((1 : ℝ) / 3)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+      rw [Finset.sum_range_succ]
+      have hk1 : (1 : ℝ) ≤ (k : ℝ) + 2 := by
+        rw [← Nat.cast_one]
+        exact_mod_cast Nat.succ_le_succ (Nat.zero_le (k + 1))
+      have hstep := rpow_third_step (a := (k : ℝ) + 2) hk1
+      have hneg : ((k : ℝ) + 2) ^ (-((2 : ℝ) / 3)) = 1 / (3 * ((k : ℝ) + 2) ^ ((2 : ℝ) / 3)) * 3 := by
+        rw [Real.rpow_neg (by linarith), one_div, mul_inv_rev, mul_assoc, inv_mul_cancel₀ (by norm_num), mul_one]
+      have hpos : 0 < ((k : ℝ) + 2) ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos (by positivity) _
+      have hcast : (((k + 1 : ℕ) : ℝ) + 2) ^ ((1 : ℝ) / 3) = ((k : ℝ) + 2 + 1) ^ ((1 : ℝ) / 3) := by
+        push_cast
+        ring_nf
+      rw [hcast, hneg]
+      linarith
+
 end Hagi.Probability
