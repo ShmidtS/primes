@@ -799,5 +799,68 @@ theorem noise_term_tendsto_zero (q c : ℝ) (hq : 0 < q) (hq1 : q < 1) (hc : 0 <
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (g := fun _ : ℕ => (0 : ℝ))
     tendsto_const_nhds hlim (Filter.Eventually.of_forall hnonneg) hbound
 
+/-- **Точная замкнутая форма шумового члена.** При `q ≠ c⁻¹`:
+`Σ_{s<t} q^(t−1−s)·c^(−s) = (q^t − c^(−t))/(q − c^(−1))`. -/
+theorem noise_term_closed (q c : ℝ) (hc : c ≠ 0) (t : ℕ)
+    (hne : q ≠ c ⁻¹) :
+    ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ)
+      = (q ^ t - c ^ (-t : ℤ)) / (q - c ⁻¹) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+      rw [Finset.sum_range_succ]
+      have hlast : (t + 1 - 1 - t : ℕ) = 0 := by omega
+      rw [hlast, pow_zero, one_mul]
+      have hfirst : (∑ s ∈ Finset.range t, q ^ (t + 1 - 1 - s) * c ^ (-s : ℤ))
+          = q * ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ) := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_congr rfl
+        intro s hs
+        have hs' := Finset.mem_range.mp hs
+        rw [show (t + 1 - 1 - s : ℕ) = (t - 1 - s) + 1 from by omega, pow_succ]
+        ring
+      rw [hfirst, ih]
+      have hq : q - c⁻¹ ≠ 0 := sub_ne_zero.mpr hne
+      have hz : c ^ (-(t + 1 : ℤ)) = c ^ (-t : ℤ) * c⁻¹ := by
+        rw [show (-(t + 1 : ℤ)) = -(t : ℤ) - (1 : ℤ) from by omega, zpow_sub_one₀ hc]
+      have hp : q ^ (t + 1) = q * q ^ t := (pow_succ q t).trans (mul_comm _ _)
+      rw [show c ^ (-((t + 1 : ℕ) : ℤ)) = c ^ (-(t : ℕ) : ℤ) * c⁻¹ from hz, hp]
+      have hqc : q * c - 1 ≠ 0 := by
+        intro h
+        apply hne
+        have h1 : q * c = 1 := by linarith
+        calc q = q * (c * c⁻¹) := by rw [mul_inv_cancel₀ hc, mul_one]
+          _ = (q * c) * c⁻¹ := by ring
+          _ = c⁻¹ := by rw [h1, one_mul]
+      field_simp [hqc]
+      ring
+
+/-- **Шумовой член стремится к нулю без условия `1 ≤ q·c`.** При `0 < q < 1`, `c > 1`:
+`Σ_{s<t} q^(t−1−s)·c^(−s) → 0` со скоростью `O(max(q, c⁻¹)^t)` (множитель `t` — только
+на резонансе `q·c = 1`). -/
+theorem noise_term_tendsto_zero' (q c : ℝ) (hq : 0 < q) (hq1 : q < 1) (hc : 1 < c) :
+    Filter.Tendsto (fun t : ℕ => ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ))
+      Filter.atTop (nhds 0) := by
+  by_cases hne : q = c⁻¹
+  · have hqc : 1 ≤ q * c := by
+      rw [hne, inv_mul_cancel₀ (ne_of_gt (lt_trans zero_lt_one hc))]
+    exact noise_term_tendsto_zero q c hq hq1 (lt_trans zero_lt_one hc) hqc
+  · have hc0 : c ≠ 0 := ne_of_gt (lt_trans zero_lt_one hc)
+    have hfun : ∀ᶠ t in Filter.atTop,
+        (fun t : ℕ => ∑ s ∈ Finset.range t, q ^ (t - 1 - s) * c ^ (-s : ℤ)) t
+          = (fun t : ℕ => (q ^ t - c ^ (-t : ℤ)) / (q - c⁻¹)) t :=
+      Filter.Eventually.of_forall fun t => noise_term_closed q c hc0 t hne
+    rw [Filter.tendsto_congr' hfun]
+    have hq0 : Filter.Tendsto (fun t : ℕ => q ^ t) Filter.atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_abs_lt_one (by rw [abs_of_nonneg hq.le]; exact hq1)
+    have hci : Filter.Tendsto (fun t : ℕ => (c⁻¹) ^ t) Filter.atTop (nhds 0) :=
+      tendsto_pow_atTop_nhds_zero_of_abs_lt_one
+        (by rw [abs_of_pos (inv_pos.mpr (lt_trans zero_lt_one hc))]
+            exact (inv_lt_one₀ (lt_trans zero_lt_one hc)).mpr hc)
+    have hc0' : Filter.Tendsto (fun t : ℕ => c ^ (-t : ℤ)) Filter.atTop (nhds 0) := by
+      simpa [zpow_neg, one_div, inv_pow] using hci
+    have hd := (Filter.Tendsto.sub hq0 hc0').div_const (q - c⁻¹)
+    simpa using hd
+
 end Hagi.Unified
 
