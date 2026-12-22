@@ -111,6 +111,7 @@ elif ! printf '%s\n' "$out" | grep -Eq 'MERGEMODULE: PASS \([1-9][0-9]* tests; L
 fi
 
 gate ASSUMPTIONSCAN "python scripts/AssumptionScan.py" "ASSUMPTIONSCAN: PASS*"
+gate DOCSSTATS "python scripts/DocStatsSync.py" "DOCSSTATS: PASS*"
 
 step "StatusLint (doc identifiers exist in code, baseline-gated)"
 gate STATUSLINT "python scripts/StatusLint.py" "STATUSLINT: PASS"
