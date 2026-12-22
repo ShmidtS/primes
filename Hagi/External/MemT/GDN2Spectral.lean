@@ -732,4 +732,30 @@ theorem gdn2_stoch_vs_worst_case (α : ℝ) (hα0 : 0 < α) (hα1 : α < 1) (V :
   field_simp
   nlinarith
 
+
+/-- **Детерминированный worst-case сертификат GDN-2 (β = 2).** Если последовательность
+неотрицательных энергий удовлетворяет `√E_t ≤ α·√E_{t−1} + 2‖v‖` (следует из
+`gdn2_step_row_identity` и Коши–Буняковского `|⟨d,v⟩| ≤ √E·‖v‖`), то при `0 ≤ α < 1`
+`√E_t ≤ α^t·√E₀ + 2‖v‖/(1−α)` — потолок `E_∞ ≤ 4‖v‖²/(1−α)²` без предположений о
+корреляции записей (резонанс `v_t = (−1)^t v₀` достигает его). -/
+theorem gdn2_worst_case_norm_bound (α v r0 : ℝ) (hα0 : 0 ≤ α) (hα1 : α < 1) (hv : 0 ≤ v)
+    (t : ℕ) :
+    (fun r => α * r + 2 * v)^[t] r0 ≤ α ^ t * r0 + 2 * v / (1 - α) := by
+  have hα1' : α ≠ 1 := by linarith
+  rw [affine_rec_closed α (2 * v) r0 hα1' t]
+  have hc : α ^ t ≤ 1 := by
+    calc α ^ t ≤ (1 : ℝ) ^ t := by gcongr
+      _ = 1 := one_pow t
+  have hd : 1 - α ≠ 0 := by linarith
+  have hnn : 0 ≤ α ^ t / (1 - α) := div_nonneg (pow_nonneg hα0 t) (by linarith)
+  have heq : (1 - α ^ t) / (1 - α) = 1 / (1 - α) - α ^ t / (1 - α) := by
+    rw [div_sub_div_same]
+  
+  have hstep : (1 - α ^ t) / (1 - α) ≤ 1 / (1 - α) := by rw [heq]; linarith
+  have hmul := mul_le_mul_of_nonneg_left hstep hv
+  have heq2 : 2 * v * (1 - α ^ t) / (1 - α) = 2 * (v * ((1 - α ^ t) / (1 - α))) := by ring
+  have heq3 : 2 * v / (1 - α) = 2 * (v * (1 / (1 - α))) := by ring
+  rw [heq2, heq3]
+  linarith
+
 end Hagi.External.MemT
