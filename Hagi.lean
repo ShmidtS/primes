@@ -225,6 +225,7 @@ import Hagi.Growth.PlasticityLedger
 import Hagi.Model.SoftmaxCEMargin
 import Hagi.Model.SmoothValConvex
 import Hagi.Model.SoftmaxRangeMajorant
+import Hagi.Model.PauliHead
 import Hagi.Model.SoftmaxStep
 import Hagi.Model.TwoAdicInversion
 import Hagi.Model.UniversalScaling
