@@ -347,6 +347,7 @@ theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (_hρ : 0 < ρ₁) (hB : 0 < B) :
 end AdamBeta2
 
 end Hagi.Optimization.MuonRmsMatch
+namespace Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay
 
@@ -506,3 +507,5 @@ theorem bcrit_corrected_scale_sensitive (G s B c : ℝ) (hG : 0 < G) (hs : 0 < s
   linarith [hc1]
 
 end HalfBatchNoise
+
+end Hagi.Optimization.MuonRmsMatch
