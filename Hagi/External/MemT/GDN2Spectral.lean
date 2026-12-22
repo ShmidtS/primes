@@ -898,4 +898,27 @@ theorem gdn2_pair_fixes_complement {d : Type} [Fintype d] (j k s : d → ℝ)
   rw [hjs, mul_zero, zero_smul, sub_zero, hks]
   ring
 
+/-- **Мёртвая зона и знак собственного значения.** Скалярная координата чётности
+`p ↦ (1 − βk²)·p` (запись `βvk` вдоль ключа): при `β ≤ 1`, `|k| ≤ 1` множитель
+`1 − βk² ≥ 0` — знак не меняется, чётность невыучиваема; при `β = 2`, `|k| = 1` множитель
+`−1` — точное отражение; при `k² = 1/β` — неподвижная нулевая точка (`k* = 1/√β`):
+`p ↦ 0` независимо от входа — притягивающая мёртвая зона прямого старта. -/
+theorem gdn2_parity_sign_regimes (β k : ℝ)
+    (h2 : β ≤ 1) (hk : |k| ≤ 1) : 0 ≤ 1 - β * k ^ 2 := by
+  have ha := abs_le.mp hk
+  have habs : |k| ^ 2 ≤ 1 := by nlinarith [abs_nonneg k]
+  have hk2 : k ^ 2 ≤ 1 := by rw [← sq_abs k]; exact habs
+  have : β * k ^ 2 ≤ k ^ 2 := by
+    simpa using mul_le_mul_of_nonneg_right h2 (sq_nonneg k)
+  nlinarith
+
+/-- При `β = 2`, `|k| = 1`: множитель чётности равен `−1` (точное отражение). -/
+theorem gdn2_parity_reflect (k : ℝ) (hk : |k| = 1) : 1 - (2 : ℝ) * k ^ 2 = -1 := by
+  have : k ^ 2 = 1 := by rw [← sq_abs k, hk]; ring
+  rw [this]; ring
+
+/-- Неподвижная нулевая точка: при `k² = 1/β` (`β ≠ 0`) множитель равен `0`. -/
+theorem gdn2_dead_zone (β k : ℝ) (hβ : β ≠ 0) (hk : k ^ 2 = 1 / β) : 1 - β * k ^ 2 = 0 := by
+  rw [hk, one_div, mul_inv_cancel₀ hβ]; ring
+
 end Hagi.External.MemT
