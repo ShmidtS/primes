@@ -109,4 +109,50 @@ theorem bucket_mix_regret {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp :
       ≤ (mixZ p h₁.reverse * (K : ℝ)) * (mixZ p h₂.reverse * (K : ℝ)) :=
         mul_le_mul e1 e2 hn2 hZ1
     _ = mixZ p h₁.reverse * mixZ p h₂.reverse * ((K : ℝ) ^ 2) := by ring
+theorem mixProd_nonneg {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s) :
+    ∀ h : List ℝ, 0 ≤ mixProd p h := by
+  intro h
+  induction h with
+  | nil => simp [mixProd]
+  | cons x t ih =>
+      rw [mixProd]
+      exact mul_nonneg ih (Finset.sum_nonneg fun k _ => mul_nonneg (div_nonneg
+        (List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp k s).le))
+        (Finset.sum_nonneg fun j _ =>
+          List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp j s).le))) (hp k x).le)
+
+/-- **Регрет `B` независимых бакетных смесей ≤ B·ln K.** Для списков бакетов `hs` и лучших
+экспертов `ks` (одинаковой длины `B`): произведение лучших экспертов по бакетам
+≤ (Π_b mixProd_b)·K^B. -/
+theorem bucket_mix_regret_B {K : ℕ} [NeZero K] (p : Fin K → ℝ → ℝ) (hp : ∀ k s, 0 < p k s) :
+    ∀ (hs : List (List ℝ)) (ks : List (Fin K)), hs.length = ks.length →
+      ((hs.zip ks).map (fun q => (q.1.reverse.map (p q.2)).prod)).prod
+        ≤ (hs.map (mixProd p)).prod * ((K : ℝ) ^ hs.length) := by
+  intro hs
+  induction hs with
+  | nil => intro ks hlen; cases ks with
+    | cons k kt => simp at hlen
+    | nil => simp
+  | cons h t ih =>
+      intro ks hlen
+      cases ks with
+      | nil => simp at hlen
+      | cons k kt =>
+          simp only [List.length_cons] at hlen
+          simp only [List.zip_cons_cons, List.map_cons, List.prod_cons, List.length_cons, pow_succ]
+          have e1 : (h.reverse.map (p k)).prod ≤ mixProd p h * (K : ℝ) := by
+            rw [mixProd_eq p hp h]; exact mixZ_ge_expert p (fun j s => (hp j s).le) k h.reverse
+          have e2 := ih kt (by omega)
+          have hn3 : 0 ≤ ((t.zip kt).map (fun q => (q.1.reverse.map (p q.2)).prod)).prod :=
+            List.prod_nonneg (List.forall_mem_map.mpr fun q _ =>
+              List.prod_nonneg (List.forall_mem_map.mpr fun s _ => (hp q.2 s).le))
+          calc (h.reverse.map (p k)).prod
+                * ((t.zip kt).map (fun q => (q.1.reverse.map (p q.2)).prod)).prod
+              ≤ (mixProd p h * (K : ℝ))
+                * ((t.zip kt).map (fun q => (q.1.reverse.map (p q.2)).prod)).prod :=
+                mul_le_mul_of_nonneg_right e1 hn3
+            _ ≤ (mixProd p h * (K : ℝ)) * ((t.map (mixProd p)).prod * (K : ℝ) ^ t.length) :=
+                mul_le_mul_of_nonneg_left e2
+                  (mul_nonneg (mixProd_nonneg p hp h) (cast_K_pos (K := K)).le)
+            _ = _ := by ring
 end Hagi.Probability.BayesMixture
