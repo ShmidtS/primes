@@ -119,7 +119,8 @@ theorem fPt_deriv (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (η : ℝ) (hη
 
 Левый хвост `ξ ∈ [−1, 0)`: `h` меняет знак ровно один раз (численно корень
 `ξ₀ ≈ −0.67 … −0.87` при `λ ∈ [0.1, 0.99]`), `f` растёт от `f(−1) = 0` и убывает к
-`f(0) = 0`; формализация требует IVT для `h` на `(−1, 0]` — не сделано. -/
+`f(0) = 0`. Левый хвост доказан: существование корня — `h_root_exists_open` (IVT на
+`(−1, 0]`), неотрицательность — `fPt_nonneg_left_of_root`; итог `fPt_nonneg_all`. -/
 theorem fPt_nonneg_right (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
     (hpsi : lam ^ 2 / 2 ≤ psiE lam) (ξ : ℝ) (hξ : 0 ≤ ξ) :
     0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
@@ -295,7 +296,7 @@ theorem h_sign_of_root (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
 Существование корня для `ψ = ψ_E(λ)` — отдельный факт (IVT: `h → −∞` при `ξ → −1⁺`,
 `h(0) ≥ 0`) доказано ниже безусловно: `h_root_exists'` (IVT). -/
 theorem fPt_nonneg_left_of_root (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1)
-    (hpsi : lam ^ 2 / 2 ≤ psiE lam) {ξ₀ : ℝ} (h₀ : -1 < ξ₀) (h₀₂ : ξ₀ ≤ 0)
+    {ξ₀ : ℝ} (h₀ : -1 < ξ₀) (h₀₂ : ξ₀ ≤ 0)
     (hroot : 2 * psiE lam - lam ^ 2 / (1 + lam * ξ₀) = 0) {ξ : ℝ} (hξ₁ : -1 ≤ ξ) (hξ₂ : ξ ≤ 0) :
     0 ≤ Real.log (1 + lam * ξ) - lam * ξ + psiE lam * ξ ^ 2 := by
   obtain ⟨hnp, hnn⟩ := h_sign_of_root lam hlam hlam1 h₀ hroot
@@ -402,7 +403,7 @@ theorem psiE_root_condition {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
 `ψ_E` между `λ²/2` и Hoeffding-подобной константой `λ²/(2(1−λ))`. -/
 theorem psiE_upper {lam : ℝ} (hlam : 0 < lam) (hlam1 : lam < 1) :
     psiE lam ≤ lam ^ 2 / (2 * (1 - lam)) := by
-  rw [← Hagi.Probability.WsrKernelPointwise.psiE_integral hlam hlam1]
+  rw [← psiE_integral hlam hlam1]
   have hc : ContinuousOn (fun x : ℝ => x / (1 - x)) (uIcc 0 lam) :=
     (continuousOn_id (s := uIcc 0 lam)).div
       ((continuousOn_const (c := (1 : ℝ)) (s := uIcc 0 lam)).sub (continuousOn_id (s := uIcc 0 lam)))
@@ -525,7 +526,7 @@ theorem fPt_nonneg_all (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (ξ : ℝ)
   · exact fPt_nonneg_right lam hlam hlam1 hpsi ξ h
   · obtain ⟨ξ₀, hmem, hroot, h₀⟩ := h_root_exists_open lam hlam hlam1
     have h₀₂ : ξ₀ ≤ 0 := (Set.mem_Icc.mp hmem).2
-    exact fPt_nonneg_left_of_root lam hlam hlam1 hpsi h₀ h₀₂ hroot hξ (le_of_lt h)
+    exact fPt_nonneg_left_of_root lam hlam hlam1 h₀ h₀₂ hroot hξ (le_of_lt h)
 
 /-- Экспоненциальная форма: `exp(λξ − ψ_E(λ)ξ²) ≤ 1 + λξ` для `ξ ≥ −1`. -/
 theorem exp_bound_all (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) (ξ : ℝ) (hξ : -1 ≤ ξ) :
@@ -560,5 +561,38 @@ theorem wsrF_le_one (mu lam : ℝ) (hmu0 : 0 ≤ mu) (hmu1 : mu ≤ 1)
     _ = 1 := by ring
 
 end IntegralForm
+
+/-- **Ядро WSR для произвольного `Y ∈ [0,1]`** (аудит 1.2: мост от `exp_bound_all`).
+Для весов `w ≥ 0`, `∑ w = 1`, `Y` со значениями в `[0,1]`, `μ = ∑ w·Y`:
+`∑ w·exp(λ(Y−μ) − ψ_E(λ)(Y−μ)²) ≤ 1` при `λ ∈ (0,1)` — через наблюдаемую дисперсию,
+без априорного `hvar`. -/
+theorem wsr_kernel_general_Y {α : Type} [Fintype α] (w Y : α → ℝ) (hw : ∀ a, 0 ≤ w a)
+    (hw1 : ∑ a, w a = 1) (hY : ∀ a, 0 ≤ Y a) (hY1 : ∀ a, Y a ≤ 1)
+    (lam : ℝ) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    let mu := ∑ a, w a * Y a
+    ∑ a, w a * Real.exp (lam * (Y a - mu) - psiE lam * (Y a - mu) ^ 2) ≤ 1 := by
+  intro mu
+  have hm : ∑ a, w a * Y a = mu := rfl
+  have hmu : 0 ≤ mu ∧ mu ≤ 1 := by
+    constructor
+    · calc 0 = ∑ a, 0 := by simp
+        _ ≤ ∑ a, w a * Y a := Finset.sum_le_sum fun a _ => mul_nonneg (hw a) (hY a)
+    · calc mu = ∑ a, w a * Y a := rfl
+        _ ≤ ∑ a, w a * 1 := Finset.sum_le_sum fun a _ =>
+          mul_le_mul_of_nonneg_left (hY1 a) (hw a)
+        _ = 1 := by simp [hw1]
+  have hsum : ∑ a, w a * (1 + lam * (Y a - mu)) = 1 := by
+    have e : ∑ a, w a * (1 + lam * (Y a - mu))
+        = (∑ a, w a) + lam * (∑ a, w a * Y a) - lam * mu * (∑ a, w a) := by
+      rw [Finset.sum_congr rfl fun a _ => show
+        w a * (1 + lam * (Y a - mu)) = w a + lam * (w a * Y a) - lam * mu * w a by ring]
+      simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+    rw [e, hw1, hm]
+    ring
+  calc ∑ a, w a * Real.exp (lam * (Y a - mu) - psiE lam * (Y a - mu) ^ 2)
+      ≤ ∑ a, w a * (1 + lam * (Y a - mu)) := Finset.sum_le_sum fun a _ =>
+        mul_le_mul_of_nonneg_left (exp_bound_all lam hlam hlam1 (Y a - mu)
+          (by linarith [hY a, hmu.2])) (hw a)
+    _ = 1 := hsum
 
 end Hagi.Probability.WsrKernelPointwise
