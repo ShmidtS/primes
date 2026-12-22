@@ -312,4 +312,11 @@ theorem widen_payback_cost_linear (K η gmin ρ : ℝ) (k : ℕ)
   · intro h
     have h1 : 4 * K ≤ ρ * ((k : ℝ) * η * gmin ^ 2) := (div_le_iff₀ hA).mp h
     nlinarith
+/-- **Условие события по оси риска для кода (TO-CODE 17n/20cd).** Код ставит бюджет
+`ε_K = drift`, риск после приёма — `drift + a_spent`, риск до — `0`. Условие `hR`
+структуры `OptEvent5` выполнено тогда и только тогда, когда anytime-бюджет не потрачен:
+при `a_spent > 0` шаг, помеченный кодом как in_theorem, событием теоремы не является
+(консервативно: slack штрафует `a_spent` ещё раз). Корректный бюджет — `drift + a_spent`. -/
+theorem opt_event5_hR_iff (drift a_spent : ℝ) :
+    (0 + drift + a_spent ≤ 0 + drift) ↔ a_spent ≤ 0 := by constructor <;> intro h <;> linarith
 end Hagi.Unified.Psi5Composition
