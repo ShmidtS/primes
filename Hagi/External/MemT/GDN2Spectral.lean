@@ -1012,4 +1012,24 @@ theorem heisenberg_jacobi :
     ext a b
     fin_cases a <;> fin_cases b <;>
       norm_num [Matrix.mul_apply, E, Fin.sum_univ_three]
+/-- **Лемма Дьёдонне–Стейнберга для голов 2×2 и 3×3 (GDN-3):**
+`det(I − βuvᵀ) = 1 − β(u·v)`. -/
+theorem det_rank_one_two (u v : Fin 2 → ℝ) (β : ℝ) :
+    (Matrix.of fun i j => (if i = j then (1 : ℝ) else 0) - β * u i * v j).det
+      = 1 - β * (∑ i, u i * v i) := by
+  rw [Matrix.det_fin_two]
+  norm_num [Matrix.of_apply]
+  have hdot : (∑ i, u i * v i) = u 0 * v 0 + u 1 * v 1 := by
+    rw [Fin.sum_univ_two]
+  ring
+
+theorem det_rank_one_three (u v : Fin 3 → ℝ) (β : ℝ) :
+    (Matrix.of fun i j => (if i = j then (1 : ℝ) else 0) - β * u i * v j).det
+      = 1 - β * (∑ i, u i * v i) := by
+  rw [Matrix.det_fin_three]
+  norm_num [Matrix.of_apply]
+  have hdot : (∑ i, u i * v i) = u 0 * v 0 + u 1 * v 1 + u 2 * v 2 := by
+    rw [Fin.sum_univ_three]
+  rw [Fin.sum_univ_three]
+  ring
 end Hagi.External.MemT
