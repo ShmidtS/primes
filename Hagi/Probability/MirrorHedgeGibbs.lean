@@ -406,4 +406,57 @@ theorem gibbs_excess_mean_bound {V : Type*} [Fintype V] [DecidableEq V]
   -- hR : (∑ E e)/Z ≤ E* + Δ(n−1)e^{−δ/T}; goal: (∑ E e)/Z − E* ≤ Δ(n−1)e^{−δ/T}
   linarith
 
+/-- Шаг 1: для вероятностных весов `Σ p (E − μ)² ≤ Σ p (E − c)²` для любого `c`. -/
+theorem var_le_sq_dist_point {V : Type*} [Fintype V] (p E : V → ℝ) (c : ℝ)
+    (hp0 : ∀ v, 0 ≤ p v) (hps : ∑ v, p v = 1) :
+    ∑ v, p v * (E v - ∑ u, p u * E u) ^ 2 ≤ ∑ v, p v * (E v - c) ^ 2 := by
+  set μ : ℝ := ∑ u, p u * E u with hmu
+  have hid : ∀ v, p v * (E v - c) ^ 2
+      = p v * (E v - μ) ^ 2 + p v * (μ - c) ^ 2 + 2 * p v * (E v - μ) * (μ - c) := by
+    intro v; ring
+  have hs : ∑ v, p v * (E v - μ) = 0 := by
+    have h1 : ∀ v, p v * (E v - μ) = p v * E v - μ * p v := by intro v; ring
+    rw [Finset.sum_congr rfl (fun v _ => h1 v), Finset.sum_sub_distrib, ← Finset.mul_sum]
+    rw [hmu, hps]; ring
+  have hcross : ∑ v, 2 * p v * (E v - μ) * (μ - c) = 0 := by
+    rw [Finset.sum_congr rfl (fun v _ => show
+      2 * p v * (E v - μ) * (μ - c) = (2 * (μ - c)) * (p v * (E v - μ)) by ring),
+      ← Finset.mul_sum, hs, mul_zero]
+  have hn : 0 ≤ ∑ v, p v * (μ - c) ^ 2 :=
+    Finset.sum_nonneg fun v _ => mul_nonneg (hp0 v) (sq_nonneg _)
+  rw [Finset.sum_congr rfl (fun v _ => hid v), Finset.sum_add_distrib, Finset.sum_add_distrib,
+    hcross, add_zero]
+  linarith
+
+/-- **Спектральная граница дисперсии энергии Гиббса (аудит 1.3).**
+`Var_{p_T}(E) ≤ Σ_v Δ_v²·e^{−Δ_v/T}`, `Δ_v = E v − E v*`: без `(n−1)`, без общего `Δ`,
+без зазора `δ` (на неоднородном спектре в 50–75× точнее `gibbs_energy_variance_bound`). -/
+theorem gibbs_variance_spectral {V : Type*} [Fintype V] [Nonempty V]
+    (E : V → ℝ) (T : ℝ) (hT : 0 < T) (vstar : V) :
+    ∑ v, (gibbsW E T v / gibbsZ E T) * (E v - ∑ u, (gibbsW E T u / gibbsZ E T) * E u) ^ 2
+      ≤ ∑ v, (E v - E vstar) ^ 2 * Real.exp (-(E v - E vstar) / T) := by
+  have hZ : 0 < gibbsZ E T := gibbsZ_pos E T hT
+  have hps : ∑ v, gibbsW E T v / gibbsZ E T = 1 := gibbs_normalize E T hT
+  have hp0 : ∀ v, 0 ≤ gibbsW E T v / gibbsZ E T :=
+    fun v => div_nonneg (gibbsW_pos E T hT v).le hZ.le
+  have hfactor : ∀ v, gibbsW E T v = Real.exp (-(E v - E vstar) / T) * gibbsW E T vstar := by
+    intro v
+    unfold gibbsW
+    rw [show -(E v) / T = -(E v - E vstar) / T + -(E vstar) / T by ring, Real.exp_add]
+  have hdom : gibbsW E T vstar / gibbsZ E T ≤ 1 := by
+    rw [div_le_one hZ]
+    exact Finset.single_le_sum (f := gibbsW E T)
+      (fun u _ => (gibbsW_pos E T hT u).le) (Finset.mem_univ vstar)
+  have hle : ∀ v, (gibbsW E T v / gibbsZ E T) * (E v - E vstar) ^ 2
+      ≤ (E v - E vstar) ^ 2 * Real.exp (-(E v - E vstar) / T) := by
+    intro v
+    rw [hfactor v]
+    calc Real.exp (-(E v - E vstar) / T) * gibbsW E T vstar / gibbsZ E T * (E v - E vstar) ^ 2
+        = (gibbsW E T vstar / gibbsZ E T) * ((E v - E vstar) ^ 2
+            * Real.exp (-(E v - E vstar) / T)) := by ring
+      _ ≤ 1 * ((E v - E vstar) ^ 2 * Real.exp (-(E v - E vstar) / T)) :=
+        mul_le_mul_of_nonneg_right hdom (by positivity)
+      _ = (E v - E vstar) ^ 2 * Real.exp (-(E v - E vstar) / T) := one_mul _
+  exact le_trans (var_le_sq_dist_point _ _ _ hp0 hps) (Finset.sum_le_sum fun v _ => hle v)
+
 end Hagi.Probability
