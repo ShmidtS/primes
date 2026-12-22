@@ -886,4 +886,16 @@ theorem gdn2_reflection_commute_iff {d : Type} [Fintype d] (j k s : d → ℝ)
   rw [ek, ej, ejk]
   ring_nf
 
+/-- **Пара отражений фиксирует общее ортогональное дополнение.** Если `j·s = k·s = 0`,
+то `(R_k R_j) s = s`: группа Кокстера, порождённая отражениями, действует
+только на `span{j, k}`; для H3 достаточно `|k_i·k_j| = cos(2π/5) = (√5−1)/4`
+(`BinaryIcosahedral.cos_two_pi_div_five`). -/
+theorem gdn2_pair_fixes_complement {d : Type} [Fintype d] (j k s : d → ℝ)
+    (hjs : j ⬝ᵥ s = 0) (hks : k ⬝ᵥ s = 0) :
+    (∀ i, gdn2Step 2 k (gdn2Step 2 j s) i = s i) := by
+  intro i
+  simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  rw [hjs, mul_zero, zero_smul, sub_zero, hks]
+  ring
+
 end Hagi.External.MemT
