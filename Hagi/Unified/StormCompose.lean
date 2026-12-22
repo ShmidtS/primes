@@ -274,4 +274,25 @@ theorem half_split_noise_le_var [DecidableEq ι] (A C : Finset ι) (h : ι → F
   have hm2 : (0:ℝ) < m ^ 2 := sq_pos_of_pos (Nat.cast_pos.mpr hm)
   field_simp
   nlinarith [hcaA, hcaC, hm2]
+/-! ### Exact widening under RMSNorm -/
+/-- Нормировка «как если бы вектор имел ширину `m`»: `x j / sqrt(Σx²/m + eps) · g j`. -/
+noncomputable def rmsAt (m : ℕ) (x g : Fin d1 → ℝ) (eps : ℝ) : Fin d1 → ℝ :=
+  fun j => x j / Real.sqrt ((∑ i, x i ^ 2) / m + eps) * g j
+
+/-- **Точный widen при RMSNorm.** Переход `(d0, g, eps) → (d1, g·√r, eps·r)`, `r = d0/d1`,
+сохраняет выход RMSNorm ТОЧНО при любом `eps` (не только «при малых активациях»). -/
+theorem rmsNorm_widen_exact (d0 d1 : ℕ) (hd0 : 0 < d0) (hd1 : d0 ≤ d1)
+    (x g : Fin d1 → ℝ) (eps : ℝ) :
+    rmsAt d1 x (fun j => Real.sqrt ((d0 : ℝ) / d1) * g j) (eps * ((d0 : ℝ) / d1))
+      = rmsAt d0 x g eps := by
+  have hd1' : 0 < d1 := by omega
+  have hr : 0 < (d0 : ℝ) / d1 := div_pos (Nat.cast_pos.mpr hd0) (Nat.cast_pos.mpr hd1')
+  have hsq : Real.sqrt ((d0 : ℝ) / d1) ≠ 0 := ne_of_gt (Real.sqrt_pos_of_pos hr)
+  have hkey : (∑ i, x i ^ 2) / d1 + eps * ((d0 : ℝ) / d1)
+      = ((d0 : ℝ) / d1) * ((∑ i, x i ^ 2) / d0 + eps) := by
+    field_simp
+  funext j
+  simp only [rmsAt]
+  rw [hkey, Real.sqrt_mul (le_of_lt hr)]
+  field_simp
 end Hagi.Unified.StormCompose
