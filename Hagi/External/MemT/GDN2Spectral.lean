@@ -843,4 +843,47 @@ theorem gdn2_reset_decay {d : Type} [Fintype d] (α β v : ℝ) (k s : d → ℝ
     _ ≤ α * Real.sqrt (∑ i, s i ^ 2) + β * |v| :=
         add_le_add (mul_le_mul_of_nonneg_left hF hα) le_rfl
 
+/-- **Фаза `0 < β < 2`: строгое сжатие вдоль ключа.** `F(k)s = s − β(k·s)k`, `‖k‖=1`:
+`k·F(k)s = (1−β)(k·s)`, поэтому после `L` повторов одного ключа координата вдоль `k`
+затухает как `|1−β|^L`. (`β = 0` — тождественный, `β = 2` — отражение: `|1−β| = 1`.) -/
+theorem gdn2_subcritical_contract (β : ℝ) (hβ0 : 0 < β) (hβ2 : β < 2) : |1 - β| < 1 := by
+  rw [abs_lt]; constructor <;> linarith
+
+/-- **Композиция отражений (`β = 2`) — изометрия:** для любых `j`, `k` единичной нормы
+`‖F(k)(F(j)s)‖ = ‖s‖`. Замыкание `GDN-2 (β=2)` по словам — подмножество `O(d)`
+(Картан–Дьёдонне: порождается всеми такими отражениями). -/
+theorem gdn2_reflection_comp_isometry {d : Type} [Fintype d] (j k s : d → ℝ)
+    (hj : j ⬝ᵥ j = 1) (hk : k ⬝ᵥ k = 1) :
+    (∑ i, (gdn2Step 2 k (gdn2Step 2 j s) i) ^ 2) = ∑ i, s i ^ 2 := by
+  rw [gdn2_forget_row_identity 2 k _ hk, gdn2_forget_row_identity 2 j s hj]
+  ring
+
+/-- **Некоммутативность двух отражений:** для `‖j‖=‖k‖=1`
+`(R_k R_j − R_j R_k) s = 4(j·k)·[(j·s)k − (k·s)j]` — обращается в нуль только при
+`j·k = 0` или `j = ±k`; иначе слово из отражений не коммутирует (основа групп
+перестановок S3, S5). -/
+theorem gdn2_reflection_commute_iff {d : Type} [Fintype d] (j k s : d → ℝ)
+    (hj : j ⬝ᵥ j = 1) (hk : k ⬝ᵥ k = 1) :
+    (∀ i, gdn2Step 2 k (gdn2Step 2 j s) i - gdn2Step 2 j (gdn2Step 2 k s) i
+        = 4 * (j ⬝ᵥ k) * ((j ⬝ᵥ s) * k i - (k ⬝ᵥ s) * j i)) := by
+  intro i
+  have ek : k ⬝ᵥ (s - (2 * (j ⬝ᵥ s)) • j) = (k ⬝ᵥ s) - 2 * (j ⬝ᵥ s) * (k ⬝ᵥ j) := by
+    show (∑ i, k i * (s i - 2 * (j ⬝ᵥ s) * j i))
+        = (∑ i, k i * s i) - 2 * (j ⬝ᵥ s) * (∑ i, k i * j i)
+    simp only [mul_sub, Finset.sum_sub_distrib]
+    rw [Finset.mul_sum]
+    exact congrArg _ (Finset.sum_congr rfl fun i _ => by ring)
+  have ej : j ⬝ᵥ (s - (2 * (k ⬝ᵥ s)) • k) = (j ⬝ᵥ s) - 2 * (k ⬝ᵥ s) * (j ⬝ᵥ k) := by
+    show (∑ i, j i * (s i - 2 * (k ⬝ᵥ s) * k i))
+        = (∑ i, j i * s i) - 2 * (k ⬝ᵥ s) * (∑ i, j i * k i)
+    simp only [mul_sub, Finset.sum_sub_distrib]
+    rw [Finset.mul_sum]
+    exact congrArg _ (Finset.sum_congr rfl fun i _ => by ring)
+  have ejk : k ⬝ᵥ j = j ⬝ᵥ k := by
+    show (∑ i, k i * j i) = (∑ i, j i * k i)
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+  rw [ek, ej, ejk]
+  ring_nf
+
 end Hagi.External.MemT
