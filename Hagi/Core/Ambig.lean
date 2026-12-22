@@ -64,6 +64,22 @@ theorem consensus_no_gain {N : ℕ} [NeZero N] (z₀ : k → ℝ)
 
 end Ambiguity
 
+/-- **Инвариантность one-hot CE по равномерному сдвигу логитов.** -/
+theorem ceOneHot_shift_invariant {k : Type*} [Fintype k] [Nonempty k] (z : k → ℝ) (c : ℝ) (t : k) :
+    ceOneHot t (fun v => z v + c) = ceOneHot t z := by
+  unfold ceOneHot
+  rw [lse_shift]
+  ring
+
+/-- **Равномерный сдвиг сохраняет `ΔCE`**: если словарь действует на логиты как одна и та же
+константа до и после шага ствола, разность CE «после − до» совпадает со стволовой —
+trunk_div (TO-CODE 54) тогда корректный прокси забывания. При **неравномерном** сдвиге это
+не так (численный контрпример, `docs/TO-CODE-AGENT-constants.md`). -/
+theorem ceOneHot_delta_shift_invariant {k : Type*} [Fintype k] [Nonempty k]
+    (z₀ z₁ : k → ℝ) (c : ℝ) (t : k) :
+    ceOneHot t (fun v => z₁ v + c) - ceOneHot t (fun v => z₀ v + c)
+      = ceOneHot t z₁ - ceOneHot t z₀ := by
+  rw [ceOneHot_shift_invariant, ceOneHot_shift_invariant]
 end Hagi.Core
 
 namespace Hagi
