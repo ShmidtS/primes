@@ -153,4 +153,17 @@ theorem wd_leak_accumulated (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
   | succ T ih =>
       rw [adamwGpmIter, wd_leak_in_protected U hU j lam eta _ d, ih, pow_succ]
       ring
+/-- Шаг с проецируемым weight decay (как в `optimal_lm.py`: `delta = upd + λw`,
+затем одна проекция): `w' = w − η•P(upd + λ•w)`. -/
+noncomputable def stepProjDecay (U : Fin k → (Fin n → ℝ)) (eta lam : ℝ)
+    (w upd : Fin n → ℝ) : Fin n → ℝ := w - eta • projOut U (upd + lam • w)
+
+/-- **Утечка закрыта.** Проекция линейной комбинации «шаг + затухание» аннулирует
+утечку: защищённая компонента инвариантна ТОЧНО, при любом `upd` и любом `λ`.
+Векторная форма `wd_proj_preserves` в базисе `U`. -/
+theorem wd_leak_closed_by_proj_decay (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : Fin k)
+    (eta lam : ℝ) (w upd : Fin n → ℝ) :
+    dot (stepProjDecay U eta lam w upd) (U j) = dot w (U j) := by
+  unfold stepProjDecay
+  rw [dot_sub_left, dot_smul_left', projOut_orth U hU j, mul_zero, sub_zero]
 end Hagi.Unified.StormCompose
