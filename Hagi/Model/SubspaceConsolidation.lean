@@ -123,4 +123,55 @@ theorem tail_energy_zero_iff_rank_le {n : ℕ} (σ : ℕ → ℝ) (r k : ℕ) (h
 
 end EckartYoung
 
+/-! ### Точный откат блока роста и инвариант синхронизации блоков с базисами -/
+
+namespace BlockSlot
+noncomputable def pushBlockSlot (a : α) (B : List β) (s : List α × List (List β)) :
+    List α × List (List β) :=
+  (s.1 ++ [a], s.2 ++ [B])
+
+noncomputable def popBlockSlot (s : List α × List (List β)) : List α × List (List β) :=
+  (s.1.dropLast, s.2.dropLast)
+
+/-- **Точный откат роста блока**: снять только что добавленный блок — тождество. -/
+theorem pop_push (a : α) (B : List β) (s : List α × List (List β)) :
+    popBlockSlot (pushBlockSlot a B s) = s := by
+  simp [pushBlockSlot, popBlockSlot, List.dropLast_append]
+
+/-- Инвариант синхронизации: у каждого блока ровно один слот базиса. -/
+def Synced (s : List α × List (List β)) : Prop := s.1.length = s.2.length
+
+theorem synced_grow (a : α) (B : List β) {s : List α × List (List β)} (h : Synced s) :
+    Synced (pushBlockSlot a B s) := by
+  unfold Synced at h ⊢
+  simp [pushBlockSlot, h]
+
+theorem synced_drop {s : List α × List (List β)} (h : Synced s) : Synced (popBlockSlot s) := by
+  unfold Synced at h ⊢
+  simp [popBlockSlot, h]
+
+/-- **Модель бага 21zw**: снять базисы, не сняв блок, — синхронизация ломается
+(при непустом списке блоков). -/
+theorem desync_pop_basis_only {s : List α × List (List β)} (h : Synced s) :
+    Synced (s.1, s.2.dropLast) ↔ s.1 = [] := by
+  unfold Synced at h ⊢
+  rw [List.length_dropLast]
+  constructor
+  · intro he
+    cases hs : s.1 with
+    | nil => rfl
+    | cons x xs =>
+        exfalso
+        rw [hs] at he
+        simp only [List.length_cons] at he
+        rw [hs, List.length_cons] at h
+        omega
+  · intro he
+    rw [he] at h
+    simp only [List.length_nil] at h
+    show s.1.length = s.2.length - 1
+    rw [he]
+    simp only [List.length_nil]
+    omega
+end BlockSlot
 end Hagi.Model.SubspaceConsolidation
