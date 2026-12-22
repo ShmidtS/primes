@@ -557,6 +557,7 @@ import Hagi.State.RollbackLoc
 import Hagi.Model.DoubleCoverSO3Readout
 import Hagi.Model.PoleFreeSU3Cayley
 import Hagi.Model.DyckProductDecomposition
+import Hagi.Model.Dyck2Stack
 import Hagi.Model.MixPermutationContractive
 import Hagi.Optimization.Table3Cert
 import Hagi.Optimization.Table3Matrix
