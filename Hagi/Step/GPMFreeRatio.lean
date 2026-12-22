@@ -600,4 +600,48 @@ theorem apriori_cert_smooth (g x : Fin n → ℝ) (y lam L τ : ℝ) (m : ℕ)
 
 
 
+/-! ### Чувствительность rho_hat (агрегат по окнам) к одному окну -/
+theorem rho_hat_expand (n : ℕ) (s rho : Fin n → ℝ) (j : Fin n) :
+    (∑ i, s i * rho i) - rho j * ∑ i, s i = ∑ i, s i * (rho i - rho j) := by
+  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl; intro i _; ring
+
+-- brick 2: |sum s_i (rho_i - rho_j)| <= sum s_i - s_j   (s >= 0, rho in [0,1])
+theorem rho_hat_abs_bound (n : ℕ) (s rho : Fin n → ℝ) (hs : ∀ i, 0 ≤ s i)
+    (hr : ∀ i, 0 ≤ rho i ∧ rho i ≤ 1) (j : Fin n) :
+    |∑ i, s i * (rho i - rho j)| ≤ ∑ i, s i - s j := by
+  calc |∑ i, s i * (rho i - rho j)|
+      ≤ ∑ i, |s i * (rho i - rho j)| := Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ i, s i * |rho i - rho j| := by
+        apply Finset.sum_congr rfl; intro i _
+        rw [abs_mul, abs_of_nonneg (hs i)]
+    _ = s j * |rho j - rho j| + ∑ i ∈ Finset.univ.erase j, s i * |rho i - rho j| :=
+        (Finset.add_sum_erase Finset.univ (fun i => s i * |rho i - rho j|) (Finset.mem_univ j)).symm
+    _ ≤ ∑ i ∈ Finset.univ.erase j, s i := by
+        rw [sub_self, abs_zero, mul_zero, zero_add]
+        apply Finset.sum_le_sum; intro i _
+        have h1 : |rho i - rho j| ≤ 1 := by
+          have hi := hr i; have hj := hr j
+          rw [abs_sub_le_iff]; constructor <;> linarith
+        simpa using mul_le_mul_of_nonneg_left h1 (hs i)
+    _ = ∑ i, s i - s j := by
+        have h := Finset.add_sum_erase Finset.univ (fun i => s i) (Finset.mem_univ j)
+        linarith
+
+/-- **Чувствительность `ρ̂` к одному окну.** `ρ̂ = Σ s_i ρ_i / Σ s_i` — взвешенное среднее
+пооконных `ρ_i ∈ [0,1]`; отклонение от значения любого окна `j` не превосходит суммарного
+веса остальных окон: `|ρ̂ − ρ_j| ≤ 1 − s_j/Σ s_i`. Одно окно с весом `w` определяет `ρ̂`
+с точностью `1 − w`. -/
+theorem rho_hat_single_window (n : ℕ) (s rho : Fin n → ℝ)
+    (hs : ∀ i, 0 ≤ s i)
+    (hsum : 0 < ∑ i, s i) (hr : ∀ i, 0 ≤ rho i ∧ rho i ≤ 1) (j : Fin n) :
+    |(∑ i, s i * rho i) / ∑ i, s i - rho j| ≤ 1 - s j / ∑ i, s i := by
+  have hE : (∑ i, s i * rho i) / ∑ i, s i - rho j
+      = ((∑ i, s i * rho i) - rho j * ∑ i, s i) / ∑ i, s i := by
+    field_simp
+  have habs : |∑ i, s i| = ∑ i, s i := abs_of_nonneg (Finset.sum_nonneg (fun i _ => hs i))
+  have hR : (1 - s j / ∑ i, s i) * ∑ i, s i = ∑ i, s i - s j := by
+    rw [sub_mul, div_mul_cancel₀ _ (ne_of_gt hsum)]; simp
+  rw [hE, abs_div, habs, rho_hat_expand, div_le_iff₀ hsum, hR]
+  exact rho_hat_abs_bound n s rho hs hr j
 end Hagi.Step.GPM
