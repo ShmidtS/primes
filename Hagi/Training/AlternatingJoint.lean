@@ -1062,4 +1062,44 @@ theorem ceOneHot_line_majorize_of_remainder_at_endpoint_centered
   linarith [hp', hmid, hlinear]
 
 
+
+set_option maxHeartbeats 1000000 in
+open Filter in
+/-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
+`x → -∞`) возмущение `h` с `|h i − h t| ≤ b` даёт вред, стремящийся к `2b`. -/
+theorem ce_shift_bound_sharp (b : ℝ) :
+    Tendsto (fun x : ℝ =>
+      Hagi.Core.ceOneHot 0 (![x, 0] + ![b, 0 - b]) - Hagi.Core.ceOneHot 0 (![x, 0]))
+      atBot (nhds (0 - 2 * b)) := by
+  have key : (fun x : ℝ =>
+      Hagi.Core.ceOneHot 0 (![x, 0] + ![b, 0 - b]) - Hagi.Core.ceOneHot 0 (![x, 0]))
+      =ᶠ[atBot] fun x : ℝ =>
+      Real.log (Real.exp (x + b) + Real.exp (0 - b)) - Real.log (Real.exp x + 1) + (0 - b) := by
+    filter_upwards with x
+    unfold Hagi.Core.ceOneHot Hagi.Core.lse
+    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.add_apply,
+      Matrix.cons_val_fin_one, Real.exp_zero]
+    ring
+  have e0 : Tendsto (fun x : ℝ => Real.exp x) atBot (nhds 0) := Real.tendsto_exp_atBot
+  have e1 : Tendsto (fun x : ℝ => Real.exp (x + b)) atBot (nhds 0) := by
+    have h := e0.mul_const (Real.exp b)
+    have h' : Tendsto (fun x : ℝ => Real.exp (x + b)) atBot (nhds (0 * Real.exp b)) := by
+      simpa [mul_comm, Real.exp_add] using h
+    simpa [zero_mul] using h'
+  have h3 : Tendsto (fun x : ℝ => Real.log (Real.exp (x + b) + Real.exp (0 - b))) atBot
+      (nhds (Real.log (Real.exp (0 - b)))) := by
+    have h := (e1.add (tendsto_const_nhds (x := Real.exp (0 - b)))).log (by positivity)
+    simpa [zero_add] using h
+  have h5 : Tendsto (fun x : ℝ => Real.log (Real.exp x + 1)) atBot (nhds 0) := by
+    have h := (e0.add (tendsto_const_nhds (x := 1))).log (by norm_num)
+    simpa [Real.log_one] using h
+  have h6 := h3.sub h5
+  rw [Real.log_exp] at h6
+  have h7 := h6.add (tendsto_const_nhds (x := 0 - b))
+  have h7' : Tendsto (fun x : ℝ =>
+      Real.log (Real.exp (x + b) + Real.exp (0 - b)) - Real.log (Real.exp x + 1) + (0 - b))
+      atBot (nhds (0 - 2 * b)) := by
+    convert h7 using 1 <;> ring
+  exact Tendsto.congr' key.symm h7'
+
 end Hagi.Training.AlternatingJoint
