@@ -572,4 +572,103 @@ theorem gdn2StepE_nonexpansive {d : Type} [Fintype d] [DecidableEq d] (β : ℝ)
   rw [hu, hu]
   exact h'
 
+
+/-- **Точная identity распада строки (GDN-2, аудит «Открытие 1»).** При `‖k‖ = 1`:
+`‖y − β(k·y)k‖² = ‖y‖² − β(2−β)(k·y)²`. -/
+theorem gdn2_forget_row_identity {d : Type} [Fintype d] (β : ℝ) (k y : d → ℝ)
+    (hk : k ⬝ᵥ k = 1) :
+    ∑ i, (gdn2Step β k y i) ^ 2 = (∑ i, y i ^ 2) - β * (2 - β) * (k ⬝ᵥ y) ^ 2 := by
+  have hexp : ∀ i, (gdn2Step β k y i) ^ 2
+      = y i ^ 2 - 2 * β * (k ⬝ᵥ y) * y i * k i + β ^ 2 * (k ⬝ᵥ y) ^ 2 * k i ^ 2 := by
+    intro i
+    simp only [gdn2Step, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [Finset.sum_congr rfl fun i _ => hexp i]
+  have h1 : ∑ i, 2 * β * (k ⬝ᵥ y) * y i * k i = 2 * β * (k ⬝ᵥ y) ^ 2 := by
+    calc ∑ i, 2 * β * (k ⬝ᵥ y) * y i * k i
+        = ∑ i, (2 * β * (k ⬝ᵥ y)) * (y i * k i) :=
+          Finset.sum_congr rfl fun i _ => by ring
+      _ = (2 * β * (k ⬝ᵥ y)) * ∑ i, y i * k i := (Finset.mul_sum _ _ _).symm
+      _ = 2 * β * (k ⬝ᵥ y) ^ 2 := by
+        rw [show ∑ i, y i * k i = k ⬝ᵥ y from Finset.sum_congr rfl fun i _ => mul_comm (y i) (k i)]
+        ring
+  have hk' : ∑ i, k i ^ 2 = 1 := by
+    rw [← hk]; exact Finset.sum_congr rfl fun i _ => (sq (k i))
+  have h3 : ∑ i, β ^ 2 * (k ⬝ᵥ y) ^ 2 * k i ^ 2 = β ^ 2 * (k ⬝ᵥ y) ^ 2 := by
+    have e1 : ∑ i, β ^ 2 * (k ⬝ᵥ y) ^ 2 * k i ^ 2
+        = (β ^ 2 * (k ⬝ᵥ y) ^ 2) * ∑ i, k i ^ 2 := (Finset.mul_sum _ _ _).symm
+    rw [e1, hk']
+    ring
+  rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, h1, h3]
+  ring
+
+/-- **Суммарная identity по матрице состояний.** Сумма квадратов всех строк после
+забывания: `Σ_i ‖S_i(I − βkkᵀ)‖² = ‖S‖_F² − β(2−β)·Σ_i (S_i·k)²`. -/
+theorem gdn2_forget_frob_identity {d : Type} [Fintype d] (β : ℝ) (k : d → ℝ)
+    (hk : k ⬝ᵥ k = 1) (S : d → d → ℝ) :
+    ∑ i, ∑ j, (gdn2Step β k (S i) j) ^ 2
+      = (∑ i, ∑ j, S i j ^ 2) - β * (2 - β) * ∑ i, (k ⬝ᵥ S i) ^ 2 := by
+  rw [Finset.sum_congr rfl fun i _ => gdn2_forget_row_identity β k (S i) hk]
+  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum]
+
+/-- Замкнутая форма аффинной рекурсии: `E_t = c^t·E₀ + b·(1 − c^t)/(1 − c)`. -/
+theorem affine_rec_closed (c b E0 : ℝ) (hc1 : c ≠ 1) (t : ℕ) :
+    (fun e => c * e + b)^[t] E0 = c ^ t * E0 + b * (1 - c ^ t) / (1 - c) := by
+  induction t generalizing E0 with
+  | zero => simp
+  | succ n ih =>
+      rw [Function.iterate_succ_apply, ih, pow_succ]
+      field_simp
+      ring
+
+/-- Неподвижная точка аффинной рекурсии: `c·x + b = x` ⇒ `x = b/(1−c)` и итерации
+не уходят из неё. -/
+theorem affine_fix_iter (c b x : ℝ) (hc1 : c ≠ 1) (hfix : c * x + b = x) (t : ℕ) :
+    (fun e => c * e + b)^[t] x = b / (1 - c) := by
+  have h1c : 1 - c ≠ 0 := sub_ne_zero.mpr (Ne.symm hc1)
+  have hxb : x * (1 - c) = b := by nlinarith [hfix]
+  have hx : x = b / (1 - c) := by
+    calc x = (x * (1 - c)) / (1 - c) := by field_simp
+      _ = b / (1 - c) := by rw [hxb]
+  subst x
+  induction t with
+  | zero => rfl
+  | succ n ih =>
+      have hstep : c * (b / (1 - c)) + b = b / (1 - c) := hfix
+      rw [Function.iterate_succ_apply, hstep, ih]
+
+/-- **Стационарная норма записи GDN-2** (аудит «Открытие 1»). Если энергия состояния
+удовлетворяет `E_t = c·E_{t−1} + b` с `c = α²(1 − β(2−β)/d)`, `b = β²‖v‖²`, `0 ≤ c < 1`,
+и старт `E₀ ≤ b/(1−c)` (напр. `E₀ = 0`), то `E_t ≤ b/(1−c)` при всех `t`, и из
+стационарного старта `E_t = b/(1−c)` — то есть
+`E‖S‖_F² → β²‖v‖²/(1 − α²(1 − β(2−β)/d))`. При `α = 1, β = 2`: `c = 1` — полюс
+(`E_t = 4t`, `‖S‖_F = 2√t`). -/
+theorem affine_rec_bounded (c b E0 : ℝ) (hc0 : 0 ≤ c) (hc1 : c < 1)
+    (hE0 : E0 ≤ b / (1 - c)) (t : ℕ) :
+    (fun e => c * e + b)^[t] E0 ≤ b / (1 - c) := by
+  have hc1' : c ≠ 1 := by linarith
+  rw [affine_rec_closed c b E0 hc1' t]
+  have hnonneg : 0 ≤ c ^ t * (b / (1 - c) - E0) := by positivity
+  have : c ^ t * E0 = c ^ t * (b / (1 - c)) - c ^ t * (b / (1 - c) - E0) := by ring
+  rw [this]
+  have hfix : c * (b / (1 - c)) + b = b / (1 - c) := by field_simp; ring
+  have hfixt := affine_rec_closed c b (b / (1 - c)) hc1' t
+  rw [affine_fix_iter c b (b / (1 - c)) hc1' hfix t] at hfixt
+  have hfixt' : c ^ t * (b / (1 - c)) + b * (1 - c ^ t) / (1 - c) = b / (1 - c) := hfixt.symm
+  linarith
+
+/-- **Парето-доминирование `(α = ρ, β = 2)` над `(α = 1, β = 1 + ρ)`** при равной
+выживаемости чётности `ρ = α(β−1)`: стационарная энергия относится как
+`((1+ρ)/2)²·d` (норма — `((1+ρ)/2)·√d`), время релаксации — как `d`. -/
+theorem gdn2_pareto_refl_vs_damp (ρ d : ℝ) (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hd : 0 < d) :
+    ((1 + ρ) * d / (1 - ρ)) / (4 / (1 - ρ ^ 2)) = ((1 + ρ) / 2) ^ 2 * d
+      ∧ (d / (1 - ρ ^ 2)) / (1 / (1 - ρ ^ 2)) = d := by
+  have h1 : 1 - ρ ≠ 0 := by linarith
+  have h2 : 1 - ρ ^ 2 ≠ 0 := by nlinarith
+  have h3 : (0 : ℝ) < 1 - ρ ^ 2 := by nlinarith
+  constructor
+  · field_simp
+    ring
+  · field_simp
+
 end Hagi.External.MemT
