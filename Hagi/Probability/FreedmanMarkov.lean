@@ -2981,4 +2981,128 @@ theorem prod_schedule_le_exp {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ (2 : ℝ) ^ 
     linarith
   exact hmono
 
+/-- **Телескоп для расписания со сдвигом.** При `1 ≤ t`:
+`Σ_{j<m}(t+j)^(−2/3) ≥ 3·((t+m)^(1/3) − t^(1/3))`. -/
+theorem sum_pow_two_thirds_lower_shift (t : ℕ) (ht : 1 ≤ t) (m : ℕ) :
+    (∑ j ∈ Finset.range m, ((t : ℝ) + (j : ℝ)) ^ (-((2 : ℝ) / 3)))
+      ≥ 3 * (((t : ℝ) + (m : ℝ)) ^ ((1 : ℝ) / 3) - (t : ℝ) ^ ((1 : ℝ) / 3)) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+      rw [Finset.sum_range_succ]
+      have hk1 : (1 : ℝ) ≤ (t : ℝ) + (m : ℝ) := by
+        have : (1 : ℝ) ≤ (t : ℝ) := by exact_mod_cast ht
+        linarith
+      have hstep := rpow_third_step (a := (t : ℝ) + (m : ℝ)) hk1
+      have hneg : ((t : ℝ) + (m : ℝ)) ^ (-((2 : ℝ) / 3))
+          = 1 / (3 * ((t : ℝ) + (m : ℝ)) ^ ((2 : ℝ) / 3)) * 3 := by
+        rw [Real.rpow_neg (by linarith), one_div, mul_inv_rev, mul_assoc,
+          inv_mul_cancel₀ (by norm_num), mul_one]
+      have hpos : 0 < ((t : ℝ) + (m : ℝ)) ^ ((1 : ℝ) / 3) := Real.rpow_pos_of_pos (by linarith) _
+      have hcast : ((t : ℝ) + ((m + 1 : ℕ) : ℝ)) = (t : ℝ) + (m : ℝ) + 1 := by push_cast; ring
+      rw [hcast, hneg]
+      linarith
+
+/-- `Ico a b` — сдвиг `range (b − a)` (сумма). -/
+theorem sum_Ico_eq_range_add (a b : ℕ) (f : ℕ → ℝ) (hab : a ≤ b) :
+    (∑ i ∈ Finset.Ico a b, f i) = ∑ j ∈ Finset.range (b - a), f (a + j) := by
+  have hIco : (Finset.Ico a b : Finset ℕ) = (Finset.range (b - a)).image (a + ·) := by
+    apply Finset.ext
+    intro x
+    simp only [Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨x - a, by omega, by omega⟩
+    · rintro ⟨y, hy, rfl⟩
+      omega
+  rw [hIco, Finset.sum_image (fun x _ y _ h => add_left_cancel h)]
+
+/-- `Ico a b` — сдвиг `range (b − a)` (произведение). -/
+theorem prod_Ico_eq_range_add (a b : ℕ) (f : ℕ → ℝ) (hab : a ≤ b) :
+    (∏ i ∈ Finset.Ico a b, f i) = ∏ j ∈ Finset.range (b - a), f (a + j) := by
+  have hIco : (Finset.Ico a b : Finset ℕ) = (Finset.range (b - a)).image (a + ·) := by
+    apply Finset.ext
+    intro x
+    simp only [Finset.mem_Ico, Finset.mem_image, Finset.mem_range]
+    constructor
+    · rintro ⟨h1, h2⟩
+      exact ⟨x - a, by omega, by omega⟩
+    · rintro ⟨y, hy, rfl⟩
+      omega
+  rw [hIco, Finset.prod_image (fun x _ y _ h => add_left_cancel h)]
+
+/-- **Затухание расписания на отрезке.** При `0 ≤ c ≤ 2^(2/3)`, `a ≤ b`:
+`Π_{a ≤ i < b}(1 − c·(i+2)^(−2/3)) ≤ exp(−3c·((b+2)^(1/3) − (a+2)^(1/3)))`. -/
+theorem prod_schedule_Ico_le_exp {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ (2 : ℝ) ^ ((2 : ℝ) / 3))
+    (a b : ℕ) (hab : a ≤ b) :
+    (∏ i ∈ Finset.Ico a b, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))))
+      ≤ Real.exp (-3 * c * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3))) := by
+  -- функция отрезка
+  set f : ℕ → ℝ := fun i => c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)) with hf
+  have hx : ∀ i : ℕ, 0 ≤ f i ∧ f i ≤ 1 := by
+    intro i
+    constructor
+    · exact mul_nonneg hc0 (Real.rpow_nonneg (by positivity) _)
+    · refine le_trans (mul_le_mul_of_nonneg_right hc1 (Real.rpow_nonneg (by positivity) _)) ?_
+      have hi2 : (0 : ℝ) < (i : ℝ) + 2 := by positivity
+      have hle : (2 : ℝ) / ((i : ℝ) + 2) ≤ 1 := by
+        rw [div_le_one hi2]
+        exact_mod_cast Nat.le_add_left 2 i
+      calc (2 : ℝ) ^ ((2 : ℝ) / 3) * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))
+          = ((2 : ℝ) / ((i : ℝ) + 2)) ^ ((2 : ℝ) / 3) := by
+            rw [Real.div_rpow (by norm_num) (by positivity), Real.rpow_neg (by positivity),
+              ← one_div, div_eq_mul_inv]
+            ring
+        _ ≤ (1 : ℝ) ^ ((2 : ℝ) / 3) := Real.rpow_le_rpow (by positivity) hle (by norm_num)
+        _ = 1 := Real.one_rpow _
+  -- ключ: произведение ≤ exp(−Σ f)
+  have hkey := prod_one_sub_le_exp (k := b - a) (x := fun j => f (a + j)) (hx := fun j => hx (a + j))
+  have hsum := sum_Ico_eq_range_add a b f hab
+  have hprod := prod_Ico_eq_range_add a b (fun i => 1 - f i) hab
+  rw [← hsum, ← hprod] at hkey
+  -- нижняя оценка суммы
+  have hs := sum_pow_two_thirds_lower_shift (a + 2) (by omega) (b - a)
+  have hab' : ((a + 2 : ℕ) : ℝ) + ((b - a : ℕ) : ℝ) = (b : ℝ) + 2 := by
+    push_cast
+    rw [Nat.cast_sub hab]
+    ring
+  rw [hab'] at hs
+  have ha2 : ((a + 2 : ℕ) : ℝ) = (a : ℝ) + 2 := by push_cast; ring
+  rw [ha2] at hs
+  -- Σ_{Ico} f = c · Σ (i+2)^(−2/3)
+  have e : (∑ i ∈ Finset.Ico a b, f i)
+      = c * (∑ i ∈ Finset.Ico a b, ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) := by
+    rw [hf]
+    rw [Finset.mul_sum]
+  have ha2' : (((a + 2 : ℕ) : ℝ)) = ((a : ℝ) + 2) := ha2
+  have hsIco : (∑ i ∈ Finset.Ico a b, ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))
+      ≥ 3 * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3)) := by
+    have hc : ∀ j : ℕ, (((a + j : ℕ) : ℝ) + 2) = ((a + 2 : ℕ) : ℝ) + (j : ℝ) := by
+      intro j
+      push_cast
+      ring
+    calc (∑ i ∈ Finset.Ico a b, ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))
+        = ∑ j ∈ Finset.range (b - a), (((a + j : ℕ) : ℝ) + 2) ^ (-((2 : ℝ) / 3)) :=
+          sum_Ico_eq_range_add a b (fun i => ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) hab
+      _ = ∑ j ∈ Finset.range (b - a), (((a : ℝ) + 2) + (j : ℝ)) ^ (-((2 : ℝ) / 3)) := by
+          apply Finset.sum_congr rfl
+          intro j _
+          rw [hc j, ha2]
+      _ ≥ 3 * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3)) := hs
+  have hs' := mul_le_mul_of_nonneg_left hsIco hc0
+  have hs'' : c * (∑ i ∈ Finset.Ico a b, ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3)))
+      ≥ c * (3 * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3))) := hs'
+  rw [← e] at hs''
+  -- монотонность экспоненты
+  have hmono : Real.exp (-∑ i ∈ Finset.Ico a b, f i)
+      ≤ Real.exp (-3 * c * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3))) := by
+    apply Real.exp_le_exp.mpr
+    have he : (-3 : ℝ) * c * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3))
+        = -(c * (3 * (((b : ℝ) + 2) ^ ((1 : ℝ) / 3) - ((a : ℝ) + 2) ^ ((1 : ℝ) / 3)))) := by ring
+    rw [he]
+    linarith
+  have hprod' : (∏ i ∈ Finset.Ico a b, (1 - f i)) = ∏ i ∈ Finset.Ico a b, (1 - c * ((i : ℝ) + 2) ^ (-((2 : ℝ) / 3))) := by
+    rw [hf]
+  rw [← hprod'] at hkey
+  exact le_trans hkey hmono
 end Hagi.Probability
