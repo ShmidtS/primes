@@ -2700,4 +2700,79 @@ theorem tower_sum_bound (ρ E₀ c : ℝ) (C : ℕ → ℝ) (hρ0 : 0 ≤ ρ) (h
     exact h
   exact le_trans hsplit (add_le_add h1 le_rfl)
 
+/-- **Явная скорость STORM.** (Повышенный лимит heartbeats: унификация `pmfMean`-термов башни.) -/
+theorem storm_rate_bound {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
+    (T : (k : ℕ) → PMF (Fin k → α)) (κ : (k : ℕ) → (Fin k → α) → PMF α)
+    (gNew gOld : α → Fin n → ℝ) (W : (k : ℕ) → (Fin k → α) → Fin n → ℝ)
+    (f : (Fin n → ℝ) → ℝ) (grad : (Fin n → ℝ) → Fin n → ℝ) (L η fstar β γ γ' σ : ℝ)
+    (D : ℕ → ℝ) (d₀ : Fin n → ℝ)
+    (hT : ∀ k, T (k + 1) = (T k).bind (fun s => PMF.map (fun a => Fin.cons a s) (κ k s)))
+    (hw : ∀ (k : ℕ) (s : Fin k → α) (a : α),
+      W (k + 1) (Fin.cons a s) = W k s - η • stormHist gNew gOld β d₀ k s)
+    (hL : 0 ≤ L) (hη : 0 < η) (hLη : L * η ≤ 1)
+    (hsm : ∀ (w v : Fin n → ℝ), f (w - η • v) ≤ f w - η * (∑ i, grad w i * v i)
+      + (L * η ^ 2 / 2) * (∑ i, (v i) ^ 2))
+    (hmin : ∀ w, fstar ≤ f w)
+    (hγ : 0 < γ) (hγ' : 0 < γ') (hσ : 0 ≤ σ) (hρ : (1 + γ) * (1 - β) ^ 2 < 1)
+    (hz : ∀ (j : ℕ) (s : Fin j → α), pmfMean (κ j s) (fun a => ∑ i,
+        ((gNew a - (1 - β) • gOld a) i - pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)) ^ 2) ≤ σ ^ 2)
+    (hb : ∀ (j : ℕ) (s : Fin j → α) (a : α), ∑ i, (pmfMean (κ j s) (fun b => (gNew b - (1 - β) • gOld b) i)
+        + ((1 - β) • grad (W j s) - grad (W (j + 1) (Fin.cons a s))) i) ^ 2 ≤ (β * D j) ^ 2)
+    {K : ℕ} (hK : 0 < K) :
+    ∃ k < K, pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2)
+      ≤ ((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)
+        + (K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2) + ((1 + 1 / γ) * ∑ j ∈ Finset.range K,
+            ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2)) / K := by
+  classical
+  have h := storm_last_iterate T κ gNew gOld W f grad L η fstar β γ γ' σ D d₀ hT hw hL hη hLη hsm hmin
+    hγ hγ' hσ hz hb K
+  -- Σ_k B_k ≤ K·E₀ + (1+1/γ)(Σ c_j)/(1−ρ)
+  set S : ℝ := ((pmfMean (T 0) (fun x => f (W 0 x)) - fstar) / (η / 2)
+        + (K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2) + ((1 + 1 / γ) * ∑ j ∈ Finset.range K,
+            ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2)) with hS
+  have hsum : ∑ k ∈ Finset.range K, (((1 + γ) * (1 - β) ^ 2) ^ k
+            * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+          + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+              * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2))
+      ≤ (K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2) + ((1 + 1 / γ) * ∑ j ∈ Finset.range K,
+            ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2) := by
+    have hb := tower_sum_bound ((1 + γ) * (1 - β) ^ 2)
+      (pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)) (1 + 1 / γ)
+      (fun j => (1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2) (by positivity) hρ
+      (pmfMean_nonneg _ fun a _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (by positivity)
+      (fun j => by positivity) K
+    calc ∑ k ∈ Finset.range K, (((1 + γ) * (1 - β) ^ 2) ^ k
+            * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+          + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+              * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2))
+        = ∑ k ∈ Finset.range K, (((1 + γ) * (1 - β) ^ 2) ^ k
+            * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2)
+          + (1 + 1 / γ) * ∑ j ∈ Finset.range k, ((1 + γ) * (1 - β) ^ 2) ^ (k - 1 - j)
+              * ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) := by
+          apply Finset.sum_congr rfl
+          intro k _
+          ring_nf
+      _ ≤ (K : ℝ) * pmfMean (T 0) (fun x => ∑ i, (stormHist gNew gOld β d₀ 0 x - grad (W 0 x)) i ^ 2) + ((1 + 1 / γ) * ∑ j ∈ Finset.range K,
+            ((1 + γ') * σ ^ 2 + (1 + 1 / γ') * (β * D j) ^ 2)) / (1 - (1 + γ) * (1 - β) ^ 2) := hb
+  have htot : ∑ k ∈ Finset.range K, pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2)
+      ≤ S := by
+    have := le_trans h (add_le_add le_rfl hsum)
+    convert this using 1
+    ring
+  by_contra hcon
+  push Not at hcon
+  have hlt : ∀ k ∈ Finset.range K, S / K < pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2) := by
+    intro k hk
+    exact hcon k (Finset.mem_range.mp hk)
+  have hsumlt : S < ∑ k ∈ Finset.range K, pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2) := by
+    have hne : (Finset.range K).Nonempty := ⟨0, by simp; omega⟩
+    have hex : ∃ k ∈ Finset.range K, S / K < pmfMean (T k) (fun x => ∑ i, (grad (W k x) i) ^ 2) :=
+      ⟨0, by simp; omega, by simpa using hlt 0 (by simp; omega)⟩
+    have h1 := Finset.sum_lt_sum (fun k hk => (hlt k hk).le) hex
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_range] at h1
+    have h2 : (K : ℝ) * (S / K) = S := by field_simp
+    rw [h2] at h1
+    exact h1
+  linarith
+
 end Hagi.Probability
