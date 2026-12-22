@@ -280,4 +280,25 @@ theorem erank_cmsadl_minimizer_lower_kantorovich {n : Type} [Fintype n]
   apply (div_le_div_iff₀ hden hQ2).2
   nlinarith [hk, mul_nonneg hden.le hknn]
 
+/-- **Нижняя граница ранга из штрафа `−λ·log det`.** Если среднее геометрическое спектра не
+меньше `m` (эквивалент `log det(C) ≥ 2d·log m`; AM-GM задан посылкой `d·m ≤ Σ s`) и `s ≤ M`,
+то `erank = (Σ s)²/Σ s² ≥ d·(m/M)²`: штраф за `log det` не даёт спектру схлопнуться. -/
+theorem erank_ge_of_logdet_bound {ι : Type} [Fintype ι] [DecidableEq ι] (s : ι → ℝ) (d m M : ℝ)
+    (hd : d = Fintype.card ι) (hd0 : 0 ≤ d) (hm : 0 ≤ m) (hM : 0 < M)
+    (ham : d * m ≤ ∑ i, s i) (hsM : ∀ i, s i ≤ M) (hs0 : ∀ i, 0 ≤ s i) :
+    d * (m / M) ^ 2 * (∑ i, (s i) ^ 2) ≤ (∑ i, s i) ^ 2 := by
+  have hsum : (∑ i, s i ^ 2) ≤ d * M ^ 2 := by
+    rw [hd]
+    calc (∑ i, s i ^ 2) ≤ ∑ i, M ^ 2 := Finset.sum_le_sum fun i _ =>
+          (sq_le_sq₀ (hs0 i) hM.le).2 (hsM i)
+      _ = (Fintype.card ι : ℝ) * M ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+  have hS : d * m ≤ ∑ i, s i := ham
+  have hnn : 0 ≤ ∑ i, s i := Finset.sum_nonneg fun i _ => hs0 i
+  have hsq : (d * m) ^ 2 ≤ (∑ i, s i) ^ 2 := (sq_le_sq₀ (mul_nonneg hd0 hm) hnn).2 hS
+  have hM2 : 0 < M ^ 2 := sq_pos_of_pos hM
+  calc d * (m / M) ^ 2 * (∑ i, (s i) ^ 2)
+      ≤ d * (m / M) ^ 2 * (d * M ^ 2) := mul_le_mul_of_nonneg_left hsum
+        (mul_nonneg hd0 (sq_nonneg _))
+    _ = (d * m) ^ 2 := by field_simp
+    _ ≤ (∑ i, s i) ^ 2 := hsq
 end Hagi.Information.ErankKantorovich
