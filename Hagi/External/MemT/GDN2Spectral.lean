@@ -971,4 +971,30 @@ theorem gdn3_unipotent {d : Type} [Fintype d] (β : ℝ) (u v : d → ℝ) (huv 
   rw [hvw]
   module
 
+/-- **Обратные пары (Гейзенберг):** при `v·u = 0` шаги `+β` и `−β` взаимно обратны:
+`T_{−β}(T_β w) = w` и `T_β(T_{−β} w) = w` — авто-блокировка пар `(X, X⁻¹)` даёт нулевой дрейф. -/
+theorem gdn3_inverse_pair {d : Type} [Fintype d] (β : ℝ) (u v w : d → ℝ) (huv : v ⬝ᵥ u = 0) :
+    gdn3Step (-β) u v (gdn3Step β u v w) = w
+      ∧ gdn3Step β u v (gdn3Step (-β) u v w) = w := by
+  have hvw : v ⬝ᵥ gdn3Step β u v w = v ⬝ᵥ w := by
+    have hsum : (∑ i, v i * u i) = 0 := huv
+    show (∑ i, v i * (w i - (β * (v ⬝ᵥ w)) * u i)) = ∑ i, v i * w i
+    have hp : ∀ i, v i * (w i - (β * (v ⬝ᵥ w)) * u i)
+        = v i * w i - (β * (v ⬝ᵥ w)) * (v i * u i) := by intro i; ring
+    rw [Finset.sum_congr rfl fun i _ => hp i, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      hsum, mul_zero, sub_zero]
+  have hvw' : v ⬝ᵥ gdn3Step (-β) u v w = v ⬝ᵥ w := by
+    have hsum : (∑ i, v i * u i) = 0 := huv
+    show (∑ i, v i * (w i - (-β * (v ⬝ᵥ w)) * u i)) = ∑ i, v i * w i
+    have hp : ∀ i, v i * (w i - (-β * (v ⬝ᵥ w)) * u i)
+        = v i * w i - (-β * (v ⬝ᵥ w)) * (v i * u i) := by intro i; ring
+    rw [Finset.sum_congr rfl fun i _ => hp i, Finset.sum_sub_distrib, ← Finset.mul_sum,
+      hsum, mul_zero, sub_zero]
+  constructor
+  · show (w - (β * (v ⬝ᵥ w)) • u) - ((-β) * (v ⬝ᵥ gdn3Step β u v w)) • u = w
+    rw [hvw]
+    module
+  · show (w - ((-β) * (v ⬝ᵥ w)) • u) - (β * (v ⬝ᵥ gdn3Step (-β) u v w)) • u = w
+    rw [hvw']
+    module
 end Hagi.External.MemT
