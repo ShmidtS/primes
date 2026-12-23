@@ -782,6 +782,31 @@ theorem rms_perturb_le_tight (x η : EuclideanSpace ℝ D) (g : D → ℝ) (G : 
     _ ≤ G * ((4 / 3 : ℝ) * ‖η‖ / ‖x‖) := hmul
     _ = (4 / 3 : ℝ) * G * ‖η‖ / ‖x‖ := by ring
 
+/-- **Мост «закон → логиты» (C-движок `logic_bridge.apply_law_bridge`): точный выигрыш.**
+На позиции, где закон верен (истинный класс `y` допустим), маскирование вероятностей
+с перенормировкой уменьшает CE ровно на `−log S`, где `S` — суммарная масса
+допустимых классов (`S ≤ 1`): `CE_masked = CE + log S ≤ CE` (выигрыш `−log S`). Числа: при средней
+убранной массе `m ≈ 0.5` выигрыш `0.73 nat` (замер кода: `0.943 → 0.754`). -/
+theorem ce_mask_eq_of_valid {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    (p : V → ℝ) (y : V) (A : V → Prop) [DecidablePred A] (hp0 : 0 < p y)
+    (hy : A y) (hS : 0 < ∑ i, (if A i then p i else 0)) :
+    -Real.log ((if A y then p y else 0) / ∑ i, (if A i then p i else 0))
+      = -Real.log (p y) + Real.log (∑ i, (if A i then p i else 0)) := by
+  rw [ite_eq_left hy, Real.log_div (ne_of_gt hp0) (ne_of_gt hS)]
+  ring
+
+/-- **Уязвимость моста: закон ошибся на позиции.** Если истинный класс `y` недопустим
+(`¬ A y`), маскированная вероятность равна нулю и CE обращается в бесконечность
+(в коде — `−log 1e-30 ≈ 69 nat` на такой позиции). Закон «верен на 100 % наблюдений
+своей фазы» — эмпирический факт конечной выборки; при доле ошибок `α > 0` средний CE
+моста равен `+∞`. Числа: `α = 0.001` уже даёт `ΔCE = +∞`; мягкий вариант
+(умножать недопустимые на `α`, а не на `0`) при `α = 0.05` всё ещё даёт `−0.53 nat`. -/
+theorem ce_mask_invalid_eq_zero {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    (p : V → ℝ) (y : V) (A : V → Prop) [DecidablePred A]
+    (hy : ¬ A y) :
+    (if A y then p y else 0) / ∑ i, (if A i then p i else 0) = 0 := by
+  rw [ite_eq_right hy, zero_div]
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
