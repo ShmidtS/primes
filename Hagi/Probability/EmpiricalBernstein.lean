@@ -469,6 +469,34 @@ theorem sum_sq_sub_mean_eq (n : ℕ) (hn : 0 < n) (z : Fin n → ℝ) :
   field_simp
   ring
 
+/-- **Замена центра (кирпич 2 Maurer–Pontil Thm 4).** Для `z : Fin n → ℝ`, выборочного
+среднего `z̄` и произвольного `μ`: `Σ (z i − μ)² = Σ (z i − z̄)² + n·(z̄ − μ)²`. Истинная
+дисперсия вокруг `μ` распадается на выборочную (вокруг `z̄`) и квадрат смещения центра. -/
+theorem sum_sq_center_shift {n : ℕ} (z : Fin n → ℝ) (μ : ℝ) (hn : 0 < n) :
+    let zbar : ℝ := (∑ i, z i) / n
+    (∑ i : Fin n, (z i - μ) ^ 2) = (∑ i, (z i - zbar) ^ 2) + n * (zbar - μ) ^ 2 := by
+  intro zbar
+  have hsum0 : (∑ i, (z i - zbar)) = 0 := by
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    unfold zbar
+    rw [nsmul_eq_mul]
+    field_simp
+    ring
+  have hterm : ∀ i, (z i - μ) ^ 2
+      = (z i - zbar) ^ 2 + 2 * (z i - zbar) * (zbar - μ) + (zbar - μ) ^ 2 := by
+    intro i; ring
+  rw [Finset.sum_congr rfl (fun i _ => hterm i)]
+  simp only [Finset.sum_add_distrib]
+  have hcross : (∑ i, 2 * (z i - zbar) * (zbar - μ)) = 0 := by
+    calc (∑ i, 2 * (z i - zbar) * (zbar - μ))
+        = 2 * (zbar - μ) * (∑ i, (z i - zbar)) := by
+          rw [Finset.mul_sum]
+          exact Finset.sum_congr rfl (fun i _ => by ring)
+      _ = 0 := by rw [hsum0, mul_zero]
+  have hconst : (∑ i : Fin n, (zbar - μ) ^ 2) = n * (zbar - μ) ^ 2 := by
+    simp
+  rw [show (∑ i, 2 * (z i - zbar) * (zbar - μ)) = 0 from hcross, add_zero, hconst]
+
 /-- **V_n Maurer–Pontil равна несмещённой выборочной дисперсии** (`ddof=1`):
 `Σ_{i,j}(Z_i−Z_j)²/(2n(n−1)) = (1/(n−1))·Σ(Z_i−Z̄)²`. Код подставляет d.var(ddof=1)
 именно как `V_n` — теперь это доказано. -/
