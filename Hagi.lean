@@ -113,6 +113,7 @@ import Hagi.Learning.TrainingTransition
 import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
 import Hagi.Information.ErankKantorovich
+import Hagi.Information.EmbeddingCollapse
 import Hagi.Information.CohSqGate
 import Hagi.Information.ChiSpec
 import Hagi.Information.WreathCapacity
