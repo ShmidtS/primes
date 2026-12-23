@@ -314,6 +314,45 @@ theorem ce_hessian_rayleigh_nonneg {V : Type} [Fintype V] (p d : V → ℝ)
   simp only [e1, e2, e3] at h
   rw [hps, one_mul] at h
   exact sub_nonneg.2 h
+
+/-- **Разложение дефекта гессиана.** Для двух позиций с распределениями `p q` на `V`
+и направлений `d e`: «произведение сумм» `E₂ - (m_p d + m_q d)(m_p e + m_q e)` равно
+сумме ковариаций по позициям **минус перекрёстный член** `m_p d · m_q e + m_q d · m_p e`.
+Перекрёстный член — единственное отличие формулы кода от гессиана; он обращается
+в ноль при одной позиции или при нулевых средних. -/
+theorem cov_split_two_positions {V : Type} [Fintype V] (p q d e : V → ℝ) :
+    (∑ v, p v * d v * e v + ∑ v, q v * d v * e v)
+        - ((∑ v, p v * d v) + ∑ v, q v * d v) * ((∑ v, p v * e v) + ∑ v, q v * e v)
+      = ((∑ v, p v * d v * e v) - (∑ v, p v * d v) * (∑ v, p v * e v))
+        + ((∑ v, q v * d v * e v) - (∑ v, q v * d v) * (∑ v, q v * e v))
+        - ((∑ v, p v * d v) * (∑ v, q v * e v) + (∑ v, q v * d v) * (∑ v, p v * e v)) := by
+  set A := ∑ v, p v * d v
+  set B := ∑ v, q v * d v
+  set C := ∑ v, p v * e v
+  set D := ∑ v, q v * e v
+  set P := ∑ v, p v * d v * e v
+  set Q := ∑ v, q v * d v * e v
+  ring
+
+
+/-- **Следствие: гессиан кода занижен.** Если в обеих позициях средние `d` и `e` строго
+положительны, то «произведение сумм» строго меньше суммы ковариаций — матрица кода
+систематически сдвинута вниз (и потому не PSD, когда ковариации малы). -/
+theorem cov_code_lt_true {V : Type} [Fintype V] (p q d e : V → ℝ)
+    (hd1 : 0 < ∑ v, p v * d v) (hd2 : 0 < ∑ v, q v * d v)
+    (he1 : 0 < ∑ v, p v * e v) (he2 : 0 < ∑ v, q v * e v) :
+    (∑ v, p v * d v * e v + ∑ v, q v * d v * e v)
+        - ((∑ v, p v * d v) + ∑ v, q v * d v) * ((∑ v, p v * e v) + ∑ v, q v * e v)
+      < ((∑ v, p v * d v * e v) - (∑ v, p v * d v) * (∑ v, p v * e v))
+        + ((∑ v, q v * d v * e v) - (∑ v, q v * d v) * (∑ v, q v * e v)) := by
+  have h := cov_split_two_positions (V := V) p q d e
+  set A := ∑ v, p v * d v
+  set B := ∑ v, q v * d v
+  set C := ∑ v, p v * e v
+  set D := ∑ v, q v * e v
+  rw [h]
+  have : 0 < A * D + B * C := add_pos (mul_pos hd1 he2) (mul_pos hd2 he1)
+  linarith
 /-- **PriorInit: лог-униграммный prior даёт ровно униграммное распределение.**
 `softmax (log π) = π` для вероятностного `π > 0` — поэтому инициализация смещения
 выходного слоя `b_out = log π` (при нулевых весах) стартует с модели, предсказывающей
