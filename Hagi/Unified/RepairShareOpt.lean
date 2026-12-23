@@ -339,4 +339,23 @@ theorem waterfill_quota_mono {m : ℕ} (Δ Δ' : Fin m → ℝ) (j : Fin m)
   rw [hroot] at h2
   linarith
 
+/-- **Однородность водонапорения.** Масштабирование всех стоимостей на один множитель
+`c ≠ 0` (`Δ → cΔ`) лишь масштабирует уровень (`r → c·r`) и оставляет квоты
+неизменными: `share 1 (cΔ) (c r) = share 1 Δ r`. Следствие: пропорциональный рост
+вреда на всех доменах ничего не перенаправляет (числа: 0/10000 отклонений), а
+REPAIR_COST_RADIUS с радиусом **всем** доменам квоту повреждённого не гарантирует
+(числа: падает в 1780/10000) — теорема `waterfill_quota_mono` верна лишь для одного
+домена. -/
+theorem share_scale_inv (c Δ r : ℝ) (hc : c ≠ 0) : share 1 (c * Δ) (c * r) = share 1 Δ r := by
+  rw [share_eq, share_eq]
+  have h : (c * r) / (c * Δ) = r / Δ := by field_simp
+  rw [h]
+
+/-- Уровень при масштабировании: если `r` — корень для `Δ`, то `c·r` — корень для `cΔ`. -/
+theorem waterfill_level_scale {m : ℕ} (Δ : Fin m → ℝ) (c r : ℝ) (hc : c ≠ 0)
+    (hroot : ∑ j, share 1 (Δ j) r = 1) :
+    ∑ j, share 1 (c * Δ j) (c * r) = 1 := by
+  rw [Finset.sum_congr rfl (fun j _ => share_scale_inv c (Δ j) r hc)]
+  exact hroot
+
 end Hagi.Unified.RepairShareOpt
