@@ -74,4 +74,57 @@ theorem ns_step_equivariant (QA : Matrix D r ℝ) (QC : Matrix r D ℝ) (Z : Mat
   simp only [Matrix.mul_add, Matrix.add_mul]
   simp only [Matrix.mul_smul, Matrix.smul_mul, mul_assoc, Matrix.mul_assoc]
 
+variable {rA rC : Type} [Fintype rA] [Fintype rC] [DecidableEq rA] [DecidableEq rC]
+
+omit [DecidableEq D] in
+/-- **Прямоугольное ядро (`rA ≠ rC`, C-движок дополняет нулями):** для `Z : rA×rC`,
+`Q_A : D×rA` с ортонормальными столбцами, `Q_C : rC×D` с ортонормальными строками
+шаг `X ↦ aX + b·XXᵀX + c·X(XᵀX)²` эквивариантен: `step (Q_A Z Q_C) = Q_A·step Z·Q_C`.
+Паддинг нулеми до `r×r` в коде корректен именно поэтому: у дополненной `Q_A` нулевой
+столбец и посылка ортонормальности нарушена, но носитель `step Z` остаётся в `rA×rC`. -/
+theorem ns_step_equivariant_rect (QA : Matrix D rA ℝ) (QC : Matrix rC D ℝ) (Z : Matrix rA rC ℝ)
+    (a b c : ℝ) (hA : Matrix.transpose QA * QA = 1) (hC : QC * Matrix.transpose QC = 1) :
+    a • (QA * Z * QC) + b • ((QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC))
+      + c • ((QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+            * Matrix.transpose (QA * Z * QC) * (QA * Z * QC))
+      = QA * (a • Z + b • (Z * Matrix.transpose Z * Z)
+            + c • (Z * Matrix.transpose Z * Z * Matrix.transpose Z * Z)) * QC := by
+  have hR : (QA * Z * QC) * Matrix.transpose (QA * Z * QC)
+      = QA * (Z * Matrix.transpose Z) * Matrix.transpose QA := by
+    rw [Matrix.transpose_mul, Matrix.transpose_mul]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (QC) (Matrix.transpose QC)
+        (Matrix.transpose Z * Matrix.transpose QA), hC, Matrix.one_mul]
+  have hL : Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+      = Matrix.transpose QC * (Matrix.transpose Z * Z) * QC := by
+    rw [Matrix.transpose_mul, Matrix.transpose_mul]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (Matrix.transpose QA) QA (Z * QC), hA, Matrix.one_mul]
+  have hR2 : (QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+      = QA * (Z * Matrix.transpose Z * Z) * QC := by
+    rw [← Matrix.mul_assoc, hR]
+    simp only [Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc (Matrix.transpose QA) QA (Z * QC), hA, Matrix.one_mul]
+  have hR3 : (QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+        * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+      = QA * (Z * Matrix.transpose Z * Z * Matrix.transpose Z * Z) * QC := by
+    calc (QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+          * Matrix.transpose (QA * Z * QC) * (QA * Z * QC)
+        = ((QA * Z * QC) * Matrix.transpose (QA * Z * QC) * (QA * Z * QC))
+            * (Matrix.transpose (QA * Z * QC) * (QA * Z * QC)) := by
+          simp only [Matrix.mul_assoc]
+      _ = (QA * (Z * Matrix.transpose Z * Z) * QC)
+            * (Matrix.transpose (QA * Z * QC) * (QA * Z * QC)) := by rw [hR2]
+      _ = (QA * (Z * Matrix.transpose Z * Z) * QC)
+            * (Matrix.transpose QC * (Matrix.transpose Z * Z) * QC) := by rw [hL]
+      _ = QA * ((Z * Matrix.transpose Z * Z) * (QC * Matrix.transpose QC)
+            * (Matrix.transpose Z * Z)) * QC := by
+          simp only [Matrix.mul_assoc]
+      _ = QA * (Z * Matrix.transpose Z * Z * Matrix.transpose Z * Z) * QC := by
+          rw [hC, Matrix.mul_one]
+          simp only [Matrix.mul_assoc]
+  rw [hR3, hR2]
+  simp only [Matrix.mul_add, Matrix.add_mul]
+  simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+
 end Hagi.Optimization.PolarSubspaceEquivariance
