@@ -1053,4 +1053,55 @@ theorem mgf_chord_bound_neg {V : Type*} [Fintype V] (q : V → ℝ) (Z : V → �
         rw [e]
         ring
 
+/-- **Посылка Вилье для anytime-верхней границы среднего ограниченной величины.**
+Процесс `X t ω v = −λ·Z(v) + log(1 − m·h⁻)` (`h⁻ = (1 − e^{−λB})/B`, `m = E Z`,
+`m·h⁻ < 1`) удовлетворяет условной посылке Вилье `E_q e^{X} ≤ 1` независимо от
+истории: по `mgf_chord_bound_neg` `E e^{−λZ} ≤ 1 − m·h⁻`, и множитель
+`e^{log(1 − m·h⁻)} = 1 − m·h⁻` восстанавливает единицу. С `ville_conditional_log`
+это даёт: `P(∃ t: −λ·S_t + t·log(1 − m·h⁻) ≥ log(1/δ)) ≤ δ`, то есть
+`m ≤ U_t(λ) = (1 − e^{−(λ S_t + log(1/δ))/t})/h⁻` с вероятностью `≥ 1 − δ` для всех `t`. -/
+theorem ville_upper_mean_premise {V : Type*} [Fintype V] (q : V → ℝ) (Z : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (B : ℝ) (hB : 0 < B)
+    (hZ : ∀ v, 0 ≤ Z v ∧ Z v ≤ B) (lam : ℝ) (hlam : 0 ≤ lam)
+    (hm : (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) < 1)
+    (t : ℕ) (_ω : Fin t → V) :
+    ∑ v, q v * Real.exp (-lam * Z v
+        + Real.log (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))) ≤ 1 := by
+  classical
+  have hle := mgf_chord_bound_neg q Z hq0 hq1 B hB hZ lam
+  have hpos : 0 < 1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) := by linarith [hm]
+  have hsplit : ∑ v, q v * Real.exp (-lam * Z v
+        + Real.log (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B)))
+      = (∑ v, q v * Real.exp (-lam * Z v))
+        * Real.exp (Real.log (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))) := by
+    rw [Finset.sum_mul (s := Finset.univ) (f := fun v : V => q v * Real.exp (-lam * Z v))
+      (a := Real.exp (Real.log (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))))]
+    refine Finset.sum_congr rfl fun (v : V) (_ : v ∈ Finset.univ) => ?_
+    rw [Real.exp_add]
+    ring
+  rw [hsplit, Real.exp_log hpos]
+  have hnn : 0 ≤ ∑ v, q v * Real.exp (-lam * Z v) :=
+    Finset.sum_nonneg fun v _ => mul_nonneg (hq0 v) (Real.exp_pos _).le
+  have h1 : 0 ≤ 1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) := hpos.le
+  calc (∑ v, q v * Real.exp (-lam * Z v))
+        * (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))
+      ≤ (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))
+        * (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B)) :=
+        mul_le_mul_of_nonneg_right hle h1
+    _ ≤ 1 := by
+      have hmn : 0 ≤ ∑ v, q v * Z v := Finset.sum_nonneg fun v _ => mul_nonneg (hq0 v) (hZ v).1
+      have hhn : 0 ≤ (1 - Real.exp (-lam * B)) / B :=
+        div_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr
+          (by linarith [mul_nonneg hlam hB.le]))) hB.le
+      have hmh : 0 ≤ (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) := mul_nonneg hmn hhn
+      have hprod : 0 ≤ (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))
+          * (1 - (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))) :=
+        mul_nonneg h1 (by linarith [hmh])
+      have hAx : (∑ v, q v * Real.exp (-lam * Z v))
+          * (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))
+          ≤ (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B))
+          * (1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B)) :=
+        mul_le_mul_of_nonneg_right hle h1
+      nlinarith [hAx, hprod]
+
 end Hagi.Probability
