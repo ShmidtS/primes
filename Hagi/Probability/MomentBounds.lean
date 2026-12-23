@@ -148,6 +148,79 @@ theorem half_clip_var_not_bound (c : ℝ) (hc : 0 < c) :
   simp [q, d]
   linarith [sq_pos_of_pos hc]
 
+/-- **Устойчивость дисперсии к одностороннему сдвигу.** Если `−h ≤ y i − x i ≤ 0` для всех
+`i` (величина `y` — сеточное округление `x` вниз с шагом `h`), то `Var(y) ≤ (√Var(x) + h)²`:
+среднее сдвига лежит в `[−h, 0]`, поэтому `|(y − ȳ) − (x − x̄)| ≤ h` поточечно, и остаётся
+Коши–Буняковский `Σq|x − x̄| ≤ √Var(x)`. Симметричная форма для округления вверх — заменой
+`x ↔ y`. Это lifting вещественных окон на конечную сетку для `mr_upper_cs`. -/
+theorem var_le_of_floor_grid {n : ℕ} (q x y : Fin n → ℝ) (h : ℝ) (hh : 0 ≤ h)
+    (hq : ∀ i, 0 ≤ q i) (hq1 : ∑ i, q i = 1)
+    (hclose : ∀ i, -h ≤ y i - x i ∧ y i - x i ≤ 0) :
+    ∑ i, q i * (y i - ∑ j, q j * y j) ^ 2
+      ≤ (Real.sqrt (∑ i, q i * (x i - ∑ j, q j * x j) ^ 2) + h) ^ 2 := by
+  set mx : ℝ := ∑ j, q j * x j with hmx
+  set my : ℝ := ∑ j, q j * y j with hmy
+  set Vx : ℝ := ∑ i, q i * (x i - mx) ^ 2 with hVx
+  have hr : -h ≤ my - mx ∧ my - mx ≤ 0 := by
+    have hsplit : my - mx = ∑ i, q i * (y i - x i) := by
+      simp only [hmy, hmx, mul_sub, Finset.sum_sub_distrib]
+    rw [hsplit]
+    constructor
+    · calc -h = ∑ i, q i * (-h) := by rw [← Finset.sum_mul, hq1, one_mul]
+        _ ≤ ∑ i, q i * (y i - x i) := Finset.sum_le_sum
+            (fun i _ => mul_le_mul_of_nonneg_left (hclose i).1 (hq i))
+    · calc ∑ i, q i * (y i - x i) ≤ ∑ i, q i * 0 := Finset.sum_le_sum
+            (fun i _ => mul_le_mul_of_nonneg_left (hclose i).2 (hq i))
+        _ = 0 := by simp
+  have hpt : ∀ i, (y i - my) ^ 2 ≤ (|x i - mx| + h) ^ 2 := by
+    intro i
+    have hsplit : y i - my = (x i - mx) + ((y i - x i) - (my - mx)) := by ring
+    have hb : |(y i - x i) - (my - mx)| ≤ h := by
+      apply abs_le.mpr
+      constructor <;> linarith [(hclose i).1, (hclose i).2, hr.1, hr.2]
+    have habs : |y i - my| ≤ |x i - mx| + h := by
+      rw [hsplit]
+      refine le_trans (abs_add_le (x i - mx) _) ?_
+      linarith
+    calc (y i - my) ^ 2 = |y i - my| ^ 2 := (sq_abs (y i - my)).symm
+      _ ≤ (|x i - mx| + h) ^ 2 := (sq_le_sq₀ (abs_nonneg _) (add_nonneg (abs_nonneg _) hh)).mpr habs
+  set M : ℝ := ∑ i, q i * |x i - mx| with hM
+  have hexpand : (∑ i, q i * (y i - my) ^ 2) ≤ Vx + 2 * h * M + h ^ 2 := by
+    calc (∑ i, q i * (y i - my) ^ 2) ≤ ∑ i, q i * (|x i - mx| + h) ^ 2 :=
+          Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left (hpt i) (hq i))
+      _ = ∑ i, (q i * (x i - mx) ^ 2 + (2 * h) * (q i * |x i - mx|) + q i * h ^ 2) := by
+          refine Finset.sum_congr rfl ?_
+          intro i _
+          have : (x i - mx) ^ 2 = |x i - mx| ^ 2 := (sq_abs _).symm
+          rw [this]
+          ring
+      _ = Vx + 2 * h * M + h ^ 2 := by
+          simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hq1,
+            hVx, hM, one_mul]
+  have hcs : M ^ 2 ≤ Vx := by
+    have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun i => Real.sqrt (q i))
+      (fun i => Real.sqrt (q i) * |x i - mx|)
+    have hsqrt : ∀ i, Real.sqrt (q i) * (Real.sqrt (q i) * |x i - mx|) = q i * |x i - mx| := by
+      intro i
+      calc Real.sqrt (q i) * (Real.sqrt (q i) * |x i - mx|)
+          = (Real.sqrt (q i) * Real.sqrt (q i)) * |x i - mx| := by ring
+        _ = q i * |x i - mx| := by rw [← sq, Real.sq_sqrt (hq i)]
+    have hsqrt2 : ∀ i, (Real.sqrt (q i) * |x i - mx|) ^ 2 = q i * (x i - mx) ^ 2 := by
+      intro i
+      calc (Real.sqrt (q i) * |x i - mx|) ^ 2 = (Real.sqrt (q i)) ^ 2 * |x i - mx| ^ 2 :=
+            mul_pow _ _ _
+        _ = q i * (x i - mx) ^ 2 := by
+            rw [Real.sq_sqrt (hq i), sq_abs]
+    have hsumsqrt : (∑ i, (Real.sqrt (q i)) ^ 2) = 1 := by
+      rw [Finset.sum_congr rfl (fun i _ => Real.sq_sqrt (hq i)), hq1]
+    rw [Finset.sum_congr rfl (fun i _ => hsqrt i), Finset.sum_congr rfl (fun i _ => hsqrt2 i),
+      hsumsqrt, one_mul] at h
+    exact h
+  have hM0 : 0 ≤ M := Finset.sum_nonneg (fun i _ => mul_nonneg (hq i) (abs_nonneg _))
+  have hVx0 : 0 ≤ Vx := Finset.sum_nonneg (fun i _ => mul_nonneg (hq i) (sq_nonneg _))
+  have hs : Real.sqrt Vx ^ 2 = Vx := Real.sq_sqrt hVx0
+  have hs0 : 0 ≤ Real.sqrt Vx := Real.sqrt_nonneg Vx
+  nlinarith [hexpand, hcs, hs, mul_nonneg hs0 hh, sq_nonneg (M - Real.sqrt Vx)]
 /-- Чебышёв-Поповичи: для g в [a,b] с весами q двусторонний
 хвост отклонения удовлетворяет q{|g-mu| >= t} <= (b-a)^2/(4t^2). Цепочка:
 неравенство Маркова для квадратичного отклонения + оценка дисперсии Поповичи. -/
