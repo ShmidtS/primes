@@ -1103,6 +1103,79 @@ theorem two_measurements_insufficient :
   refine ⟨fun x => 4 * x * (1 - x), 1 / 2, Set.mem_Icc.mpr (by norm_num), ?_⟩
   norm_num
 
+open scoped BigOperators
+theorem derivWithin_Icc_zero (g : ℝ → ℝ) (η : ℝ) (hη : 0 < η) (h2 : ContDiff ℝ 2 g) :
+    derivWithin g (Set.Icc 0 η) 0 = deriv g 0 := by
+  have hinter : (interior (Set.Icc 0 η)).Nonempty := by
+    rw [interior_Icc]
+    refine ⟨η / 2, ?_⟩
+    constructor
+    · positivity
+    · linarith
+  exact ((h2.differentiable (by norm_num)).differentiableAt.hasDerivAt.hasDerivWithinAt).derivWithin
+    (uniqueDiffWithinAt_convex (convex_Icc 0 η) hinter (by simpa using hη.le))
+
+/-- Остаток первого порядка — весовой интеграл второй производной. -/
+theorem remainder_eq_integral (g : ℝ → ℝ) (η : ℝ) (hη : 0 < η) (h2 : ContDiff ℝ 2 g) :
+    g η - g 0 - η * deriv g 0 = ∫ t in 0..η, (η - t) * iteratedDeriv 2 g t := by
+  have key := taylor_integral_remainder (f := g) (x := η) (x₀ := 0) (n := 1)
+    (h2.contDiffOn)
+  rw [Set.uIcc_of_le hη.le] at key
+  norm_num [taylorWithinEval_succ, derivWithin_Icc_zero g η hη h2] at key
+  have hwithin : ∀ t ∈ Set.Icc 0 η,
+      iteratedDerivWithin 2 g (Set.Icc 0 η) t = iteratedDeriv 2 g t := fun t ht =>
+    iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hη) (h2.contDiffAt) ht
+  have hint : (∫ t in 0..η, (η - t) * iteratedDerivWithin 2 g (Set.Icc 0 η) t)
+      = ∫ t in 0..η, (η - t) * iteratedDeriv 2 g t := by
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards with t ht
+    rw [Set.uIoc_of_le hη.le] at ht
+    exact congrArg _ (hwithin t (Set.mem_Icc_of_Ioc ht))
+  rw [hint] at key
+  linarith [key]
+
+/-- Остаток в нормированном виде: `e(η)/η² = ∫₀^1 (1−s)·g″(ηs) ds` — весовое среднее второй
+производной по отрезку `[0, η]` с весом, убывающим к концу. -/
+theorem remainder_div_sq_eq (g : ℝ → ℝ) (η : ℝ) (hη : 0 < η) (h2 : ContDiff ℝ 2 g) :
+    (g η - g 0 - η * deriv g 0) / η ^ 2 = ∫ s in 0..1, (1 - s) * iteratedDeriv 2 g (η * s) := by
+  rw [remainder_eq_integral g η hη h2]
+  have hsub : (∫ t in 0..η, (η - t) * iteratedDeriv 2 g t)
+      = η * ∫ s in 0..1, (η - η * s) * iteratedDeriv 2 g (η * s) := by
+    have h := intervalIntegral.smul_integral_comp_mul_right
+      (fun t => (η - t) * iteratedDeriv 2 g t) (a := 0) (b := 1) η
+    simp only [smul_eq_mul, zero_mul, one_mul] at h
+    simpa [mul_comm] using h.symm
+  rw [hsub]
+  have hint : (∫ s in 0..1, (η - η * s) * iteratedDeriv 2 g (η * s))
+      = η * ∫ s in 0..1, (1 - s) * iteratedDeriv 2 g (η * s) := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr_ae ?_
+    filter_upwards with s hs
+    ring_nf
+  rw [hint]
+  field_simp
+
+/-- **Монотонная вторая производная даёт монотонную норму остатка.** Если `g″` не убывает на
+луче, то `e(η)/η²` не убывает по `η`: весовое среднее `g″` по `[0, η]` с весом `(1−s)`
+сравнивается поточечно после замены `t = ηs`. -/
+theorem rho_mono_of_deriv2_mono (g : ℝ → ℝ) (η₁ η₂ : ℝ) (h₁ : 0 < η₁) (h₂ : η₁ ≤ η₂)
+    (h2 : ContDiff ℝ 2 g) (hmono : Monotone (iteratedDeriv 2 g)) :
+    (g η₁ - g 0 - η₁ * deriv g 0) / η₁ ^ 2
+      ≤ (g η₂ - g 0 - η₂ * deriv g 0) / η₂ ^ 2 := by
+  rw [remainder_div_sq_eq g η₁ h₁ h2, remainder_div_sq_eq g η₂ (by linarith) h2]
+  have hcont : ∀ η : ℝ, Continuous (fun s => (1 - s) * iteratedDeriv 2 g (η * s)) :=
+    fun η => (continuous_const (y := (1 : ℝ))).sub continuous_id |>.mul
+      ((h2.continuous_iteratedDeriv 2 le_rfl).comp
+        ((continuous_const (y := η)).mul continuous_id))
+  have hi₁ : IntervalIntegrable (fun s => (1 - s) * iteratedDeriv 2 g (η₁ * s))
+      MeasureTheory.volume 0 1 := (hcont η₁).intervalIntegrable 0 1
+  have hi₂ : IntervalIntegrable (fun s => (1 - s) * iteratedDeriv 2 g (η₂ * s))
+      MeasureTheory.volume 0 1 := (hcont η₂).intervalIntegrable 0 1
+  refine intervalIntegral.integral_mono_on (by norm_num : (0:ℝ) ≤ 1) hi₁ hi₂ ?_
+  intro s hs
+  have hs0 : (0 : ℝ) ≤ 1 - s := by simp [Set.mem_Icc] at hs; linarith
+  exact mul_le_mul_of_nonneg_left (hmono (mul_le_mul_of_nonneg_right h₂ (Set.mem_Icc.mp hs).1)) hs0
+
 set_option maxHeartbeats 1000000 in
 open Filter in
 /-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
