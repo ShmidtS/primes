@@ -1176,6 +1176,40 @@ theorem rho_mono_of_deriv2_mono (g : ℝ → ℝ) (η₁ η₂ : ℝ) (h₁ : 0 
   have hs0 : (0 : ℝ) ≤ 1 - s := by simp [Set.mem_Icc] at hs; linarith
   exact mul_le_mul_of_nonneg_left (hmono (mul_le_mul_of_nonneg_right h₂ (Set.mem_Icc.mp hs).1)) hs0
 
+/-- **Норма остатка ограничена половиной супремума второй производной.** Если на луче `[0, η]`
+вторая производная не превосходит `M`, то `e(η)/η² ≤ M/2`: вес `(1 − s)` суммируется к `½`. -/
+theorem rho_le_half_sup_deriv2 (g : ℝ → ℝ) (η M : ℝ) (hη : 0 < η) (h2 : ContDiff ℝ 2 g)
+    (hM : ∀ x ∈ Set.Icc 0 η, iteratedDeriv 2 g x ≤ M) :
+    (g η - g 0 - η * deriv g 0) / η ^ 2 ≤ M / 2 := by
+  rw [remainder_div_sq_eq g η hη h2]
+  have hcont : Continuous (fun s => (1 - s) * iteratedDeriv 2 g (η * s)) :=
+    ((continuous_const (y := (1 : ℝ))).sub continuous_id).mul
+      ((h2.continuous_iteratedDeriv 2 le_rfl).comp (continuous_const.mul continuous_id))
+  have hcM : Continuous (fun s : ℝ => (1 - s) * M) :=
+    ((continuous_const (y := (1 : ℝ))).sub continuous_id).mul continuous_const
+  have hi₁ : IntervalIntegrable (fun s => (1 - s) * iteratedDeriv 2 g (η * s))
+      MeasureTheory.volume 0 1 := hcont.intervalIntegrable 0 1
+  have hi₂ : IntervalIntegrable (fun s : ℝ => (1 - s) * M) MeasureTheory.volume 0 1 :=
+    hcM.intervalIntegrable 0 1
+  have hpt : ∀ s ∈ Set.Icc (0:ℝ) 1, (1 - s) * iteratedDeriv 2 g (η * s) ≤ (1 - s) * M := by
+    intro s hs
+    have hs0 : (0 : ℝ) ≤ 1 - s := by simp [Set.mem_Icc] at hs; linarith
+    have hin : η * s ∈ Set.Icc 0 η := by
+      simp only [Set.mem_Icc]; constructor <;> nlinarith [Set.mem_Icc.mp hs]
+    exact mul_le_mul_of_nonneg_left (hM _ hin) hs0
+  calc (∫ s in 0..1, (1 - s) * iteratedDeriv 2 g (η * s))
+      ≤ ∫ s in 0..1, (1 - s) * M :=
+        intervalIntegral.integral_mono_on (by norm_num : (0:ℝ) ≤ 1) hi₁ hi₂ hpt
+    _ = M / 2 := by
+      have h : (∫ x : ℝ in 0..1, (1:ℝ) - x) = (∫ x : ℝ in 0..1, (1:ℝ)) - (∫ x : ℝ in 0..1, x) :=
+        intervalIntegral.integral_sub (f := fun x : ℝ => (1:ℝ)) (g := fun x : ℝ => x)
+          (continuous_const.intervalIntegrable 0 1) (continuous_id.intervalIntegrable 0 1)
+      have hcm : (∫ s in 0..1, (1 - s) * M) = M * ∫ s in 0..1, (1 - s) := by
+        rw [intervalIntegral.integral_congr (fun s _ => mul_comm (1 - s) M)]
+        rw [intervalIntegral.integral_const_mul]
+      simp [h, hcm]
+      ring
+
 set_option maxHeartbeats 1000000 in
 open Filter in
 /-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
