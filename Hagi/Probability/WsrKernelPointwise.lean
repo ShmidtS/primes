@@ -663,4 +663,40 @@ theorem mr_step_full {V : Type*} [Fintype V] (q Y : V → ℝ) (lam δ : ℝ)
   rw [hZm, mul_neg]
   simpa [sub_eq_add_neg] using exp_mul_one_sub_le_one (lam * δ)
 
+open Hagi.Probability.WsrKernel Real in
+/-- **Среднее с константой остаётся в `[0,1]`** (plug-in'ы Martinez-Taboada, Ramdas:
+`μ̄_t = (c₄ + Σx_i)/t`, `σ̂_t² = (c₃ + Σe_i)/t`): `c ∈ [0,1]` и `t − 1` слагаемых из `[0,1]`
+дают выпуклую комбинацию `t` точек отрезка. -/
+theorem unit_mean_mem_unit {n : ℕ} (x : Fin n → ℝ) (c : ℝ) (hc0 : 0 ≤ c) (hc1 : c ≤ 1)
+    (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) :
+    0 ≤ (c + ∑ i, x i) / (n + 1) ∧ (c + ∑ i, x i) / (n + 1) ≤ 1 := by
+  have hs0 : 0 ≤ ∑ i, x i := Finset.sum_nonneg (fun i _ => (hx i).1)
+  have hs1 : ∑ i, x i ≤ n := by
+    calc ∑ i, x i ≤ ∑ _i : Fin n, (1:ℝ) := Finset.sum_le_sum (fun i _ => (hx i).2)
+      _ = n := by simp
+  constructor
+  · positivity
+  · rw [div_le_one (by positivity : (0:ℝ) < n + 1)]
+    linarith
+
+
+/-- **Предсказуемый plug-in `λ_t` положителен.** `λ_t = min(√(2ln(1/α)/(m̂₄·t·ln(1+t))), c₁)`:
+корень положителен при `α < 1`, `m̂₄ > 0`, `t ≥ 1`; кэп `c₁ > 0`. -/
+theorem lam_plugin_pos (m4 t α c1 : ℝ) (hm4 : 0 < m4) (ht : 1 ≤ t)
+    (hα0 : 0 < α) (hα1 : α < 1) (hc1 : 0 < c1) :
+    0 < min (Real.sqrt (2 * Real.log (1 / α) / (m4 * t * Real.log (1 + t)))) c1 := by
+  have hinv : 1 < 1 / α := by
+    rw [one_div, one_lt_inv_iff₀]
+    exact ⟨hα0, hα1⟩
+  have hlog : 0 < Real.log (1 / α) := Real.log_pos hinv
+  have hroot : 0 < Real.sqrt (2 * Real.log (1 / α) / (m4 * t * Real.log (1 + t))) := by
+    apply Real.sqrt_pos.2
+    have hlogt : 0 < Real.log (1 + t) := Real.log_pos (by linarith)
+    positivity
+  exact lt_min hroot hc1
+
+/-- **Предсказуемый plug-in `λ_t` меньше единицы** — кэп `c₁ < 1` (в статье `c₁ ∈ (0,1)`). -/
+theorem lam_plugin_lt_one (m4 t α c1 : ℝ) (hc1lt : c1 < 1) :
+    min (Real.sqrt (2 * Real.log (1 / α) / (m4 * t * Real.log (1 + t)))) c1 < (1:ℝ) :=
+  lt_of_le_of_lt (min_le_right _ _) hc1lt
 end Hagi.Probability.WsrKernelPointwise
