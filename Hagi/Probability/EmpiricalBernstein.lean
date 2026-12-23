@@ -5,6 +5,7 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Probability.Freedman
 import Hagi.Probability.CertifiedEstimator
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Tactic
 
 /-!
@@ -985,5 +986,51 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
         _ ≤ ((↑n : ℝ) * (∑ k, ∑ j, (x k - x j) ^ 2)) * (↑n * ↑n) :=
             mul_le_mul_of_nonneg_right hmul (by positivity)
         _ = (∑ k, ∑ j, (x k - x j) ^ 2) * (↑n * ↑n * ↑n) := by ring
+
+
+/-- **Хорда экспоненты на `[0, B]`.** Для `z ∈ [0, B]`, `B > 0` и любого `λ`:
+`exp(λ·z) ≤ 1 + (z/B)·(exp(λB) − 1)` — секущая выпуклой функции лежит выше
+графика между узлами `0` и `λB`. -/
+theorem exp_chord_nonneg {B z lam : ℝ} (hB : 0 < B) (hz0 : 0 ≤ z) (hzB : z ≤ B)
+    : Real.exp (lam * z) ≤ 1 + (z / B) * (Real.exp (lam * B) - 1) := by
+  have hconv : Real.exp ((z / B) • (lam * B : ℝ) + (1 - z / B) • (0 : ℝ))
+      ≤ (z / B) • Real.exp (lam * B) + (1 - z / B) • Real.exp (0 : ℝ) :=
+    convexOn_exp.2 (Set.mem_univ (lam * B)) (Set.mem_univ (0 : ℝ))
+      (show (0:ℝ) ≤ z / B from div_nonneg hz0 hB.le)
+      (show (0:ℝ) ≤ 1 - z / B by linarith [div_le_one hB |>.2 hzB]) (by field_simp; ring)
+  have hsplit : (z / B) • (lam * B : ℝ) + (1 - z / B) • (0 : ℝ) = lam * z := by
+    simp only [smul_eq_mul]
+    field_simp
+    ring
+  rw [hsplit] at hconv
+  have := hconv
+  rw [smul_eq_mul] at this
+  have e0 : Real.exp (0 : ℝ) = 1 := Real.exp_zero
+  rw [smul_eq_mul, e0] at this
+  ring_nf at this ⊢
+  linarith [this]
+
+/-- **Mgf-граница для `[0,B]`-величины с известным средним (Беннетт, хордовая форма).**
+`E e^{λZ} ≤ 1 + m·(e^{λB} − 1)/B` при `Z ∈ [0,B]`, `E Z = m`, `λ ≥ 0`. -/
+theorem mgf_chord_bound {V : Type*} [Fintype V] (q : V → ℝ) (Z : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (B : ℝ) (hB : 0 < B)
+    (hZ : ∀ v, 0 ≤ Z v ∧ Z v ≤ B) (lam : ℝ) :
+    ∑ v, q v * Real.exp (lam * Z v) ≤ 1 + (∑ v, q v * Z v) * ((Real.exp (lam * B) - 1) / B) := by
+  classical
+  calc ∑ v, q v * Real.exp (lam * Z v)
+      ≤ ∑ v, q v * (1 + (Z v / B) * (Real.exp (lam * B) - 1)) :=
+        Finset.sum_le_sum fun v _ => mul_le_mul_of_nonneg_left
+          (exp_chord_nonneg hB (hZ v).1 (hZ v).2) (hq0 v)
+    _ = 1 + (∑ v, q v * Z v) * ((Real.exp (lam * B) - 1) / B) := by
+        simp only [mul_add, Finset.sum_add_distrib, mul_one, hq1]
+        have h2 : (∑ v, q v * ((Z v / B) * (Real.exp (lam * B) - 1)))
+            = (∑ v, q v * Z v) * ((Real.exp (lam * B) - 1) / B) := by
+          have e : ∀ v, q v * ((Z v / B) * (Real.exp (lam * B) - 1))
+              = ((Real.exp (lam * B) - 1) / B) * (q v * Z v) := fun v => by
+            field_simp
+          simp only [e]
+          rw [← Finset.mul_sum]
+          ring
+        rw [h2]
 
 end Hagi.Probability
