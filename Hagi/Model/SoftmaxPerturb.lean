@@ -454,6 +454,39 @@ theorem ce_lipschitz_width [Nonempty V] (y : V) (z h : V → ℝ) :
   · unfold ceOneHot
     linarith [hup, hlo, hy1, hy2]
 
+/-- **Сертификат INT-квантования связанной головы (weight tying).** Если каждая строка
+матрицы ошибки `E = W − W'` имеет `ℓ₂`-норму `≤ ρ`, то возмущение логитов `δ = E·h`
+имеет ширину `≤ 2ρ·‖h‖₂` и `CE(z + E·h) ≤ CE(z) + 2ρ·‖h‖₂`. -/
+theorem ce_quant_le_of_row_err {V D : Type} [Fintype V] [Nonempty V] [Fintype D] (y : V)
+    (z : V → ℝ) (E : V → D → ℝ) (h : D → ℝ) (ρ : ℝ) (hρ0 : 0 ≤ ρ)
+    (hρ : ∀ i, ∑ j, E i j ^ 2 ≤ ρ ^ 2) :
+    ceOneHot y (fun i => z i + ∑ j, E i j * h j)
+      ≤ ceOneHot y z + 2 * ρ * Real.sqrt (∑ j, h j ^ 2) := by
+  have hpt : ∀ i, |∑ j, E i j * h j| ≤ ρ * Real.sqrt (∑ j, h j ^ 2) := by
+    intro i
+    have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (E i) h
+    have hE : (∑ j, E i j ^ 2) ≤ ρ ^ 2 := hρ i
+    have hhs : 0 ≤ ∑ j, h j ^ 2 := Finset.sum_nonneg fun j _ => sq_nonneg _
+    have h2 : (∑ j, E i j * h j) ^ 2 ≤ ρ ^ 2 * ∑ j, h j ^ 2 :=
+      hcs.trans (mul_le_mul_of_nonneg_right hE hhs)
+    have h3 : Real.sqrt ((∑ j, E i j * h j) ^ 2) ≤ Real.sqrt (ρ ^ 2 * ∑ j, h j ^ 2) :=
+      Real.sqrt_le_sqrt h2
+    rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (sq_nonneg ρ), Real.sqrt_sq hρ0] at h3
+    exact h3
+  have hw := ce_lipschitz_width y z (fun i => ∑ j, E i j * h j)
+  have hlo : -(ρ * Real.sqrt (∑ j, h j ^ 2))
+      ≤ Finset.inf' Finset.univ Finset.univ_nonempty (fun i => ∑ j, E i j * h j) :=
+    Finset.le_inf' (s := Finset.univ) (H := Finset.univ_nonempty)
+      (f := fun i => ∑ j, E i j * h j) (a := -(ρ * Real.sqrt (∑ j, h j ^ 2)))
+      (fun i _ => neg_le_of_abs_le (hpt i))
+  have hup : Finset.sup' Finset.univ Finset.univ_nonempty (fun i => ∑ j, E i j * h j)
+      ≤ ρ * Real.sqrt (∑ j, h j ^ 2) :=
+    Finset.sup'_le (s := Finset.univ) (H := Finset.univ_nonempty)
+      (f := fun i => ∑ j, E i j * h j) (a := ρ * Real.sqrt (∑ j, h j ^ 2))
+      (fun i _ => le_of_abs_le (hpt i))
+  rw [abs_le] at hw
+  linarith
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
