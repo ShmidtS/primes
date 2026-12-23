@@ -1135,4 +1135,102 @@ theorem subgauss_tensor {V : Type} [Fintype V] [Nonempty V] {n : ℕ} (p : Fin n
     _ ≤ Real.exp (Real.log (∏ i, Real.exp (c ^ 2 * sig2 / 2))) := Real.exp_le_exp.mpr hlog
     _ = Real.exp ((n : ℝ) * (c ^ 2 * sig2 / 2)) := by
         rw [hprod, Real.log_exp]
+/-- Ожидание функции одной координаты произведения — это ожидание по этой координате. -/
+theorem prodE_coord {n : ℕ} (q : V → ℝ) (hq1 : ∑ v, q v = 1) (i : Fin n) (f : V → ℝ) :
+    prodE (fun _ => q) (fun ω => f (ω i)) = ∑ v, q v * f v := by
+  classical
+  unfold prodE prodDens
+  have key : (fun ω : Fin n → V => (∏ k, q (ω k)) * f (ω i))
+      = fun ω => ∏ k, (fun v => q v * (if k = i then f v else 1)) (ω k) := by
+    funext ω
+    rw [← Finset.mul_prod_erase (Finset.univ) (fun k => q (ω k)) (Finset.mem_univ i),
+      ← Finset.mul_prod_erase (Finset.univ)
+        (fun k => (fun v => q v * (if k = i then f v else 1)) (ω k)) (Finset.mem_univ i)]
+    have : (∏ x ∈ Finset.univ.erase i, (fun v => q v * (if x = i then f v else 1)) (ω x))
+        = ∏ x ∈ Finset.univ.erase i, q (ω x) :=
+      Finset.prod_congr rfl fun x hx => by simp [Finset.ne_of_mem_erase hx]
+    rw [this]; simp; ring
+  rw [key]
+  have hf := (sum_prod_factor (fun k : Fin n => fun v => q v * (if k = i then f v else 1))).symm
+  have hcoord : ∀ k : Fin n, (∑ v, q v * (if k = i then f v else 1))
+      = if k = i then ∑ v, q v * f v else 1 := by
+    intro k
+    by_cases hk : k = i
+    · subst hk; simp
+    · simp only [hk, ite_false, mul_one]; exact hq1
+  calc (∑ ω : Fin n → V, ∏ k, (fun v => q v * (if k = i then f v else 1)) (ω k))
+      = ∏ k, ∑ v, q v * (if k = i then f v else 1) := by simpa only using hf.symm
+    _ = ∏ k, (if k = i then ∑ v, q v * f v else 1) := Finset.prod_congr rfl fun k _ => hcoord k
+    _ = ∑ v, q v * f v := by rw [Finset.prod_ite_eq']; simp
+
+/-- Ожидание произведения функций двух **разных** координат — произведение ожиданий
+(независимость координат произведения). -/
+theorem prodE_two_coords {n : ℕ} (q : V → ℝ) (hq1 : ∑ v, q v = 1) (i j : Fin n) (hij : i ≠ j)
+    (f g : V → ℝ) :
+    prodE (fun _ => q) (fun ω => f (ω i) * g (ω j))
+      = (∑ v, q v * f v) * (∑ v, q v * g v) := by
+  classical
+  unfold prodE prodDens
+  have hji : j ≠ i := Ne.symm hij
+  have key : (fun ω : Fin n → V => (∏ k, q (ω k)) * (f (ω i) * g (ω j)))
+      = fun ω => ∏ k, (fun v => q v * (if k = i then f v else 1)
+          * (if k = j then g v else 1)) (ω k) := by
+    funext ω
+    rw [← Finset.mul_prod_erase (Finset.univ) (fun k => q (ω k)) (Finset.mem_univ i)]
+    have hq2 : (∏ x ∈ Finset.univ.erase i, q (ω x))
+        = q (ω j) * ∏ x ∈ (Finset.univ.erase i).erase j, q (ω x) :=
+      (Finset.mul_prod_erase _ _ (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)).symm
+    rw [hq2, ← Finset.mul_prod_erase (Finset.univ)
+        (fun k => (fun v => q v * (if k = i then f v else 1) * (if k = j then g v else 1)) (ω k))
+        (Finset.mem_univ i)]
+    rw [← Finset.mul_prod_erase (Finset.univ.erase i)
+        (fun k => (fun v => q v * (if k = i then f v else 1) * (if k = j then g v else 1)) (ω k))
+        (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)]
+    have hrest : (∏ x ∈ (Finset.univ.erase i).erase j,
+          (fun v => q v * (if x = i then f v else 1) * (if x = j then g v else 1)) (ω x))
+        = ∏ x ∈ (Finset.univ.erase i).erase j, q (ω x) :=
+      Finset.prod_congr rfl fun x hx => by
+        have h1 : x ≠ j := (Finset.mem_erase.mp hx).1
+        have h2 : x ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1
+        simp [h1, h2]
+    rw [hrest]; simp [hij, hji]; ring
+  rw [key]
+  have hf := (sum_prod_factor (fun k : Fin n => fun v => q v * (if k = i then f v else 1)
+      * (if k = j then g v else 1))).symm
+  have hcoord : ∀ k : Fin n, (∑ v, q v * (if k = i then f v else 1) * (if k = j then g v else 1))
+      = if k = i then ∑ v, q v * f v else if k = j then ∑ v, q v * g v else 1 := by
+    intro k
+    by_cases hki : k = i
+    · subst hki; simp [hij]
+    · by_cases hkj : k = j
+      · subst hkj; simp [hji]
+      · simp only [hki, hkj, ite_false, mul_one]; exact hq1
+  calc (∑ ω : Fin n → V, ∏ k, (fun v => q v * (if k = i then f v else 1)
+        * (if k = j then g v else 1)) (ω k))
+      = ∏ k, ∑ v, q v * (if k = i then f v else 1) * (if k = j then g v else 1) := by
+        simpa only using hf.symm
+    _ = ∏ k, (if k = i then ∑ v, q v * f v else if k = j then ∑ v, q v * g v else 1) :=
+        Finset.prod_congr rfl fun k _ => hcoord k
+    _ = (∑ v, q v * f v) * (∑ v, q v * g v) := by
+        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j)]
+        have hi : i ∈ Finset.univ.erase j := Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩
+        rw [← Finset.mul_prod_erase (Finset.univ.erase j) _ hi]
+        have hrest : (∏ x ∈ (Finset.univ.erase j).erase i,
+              (if x = i then ∑ v, q v * f v else if x = j then ∑ v, q v * g v else 1)) = 1 := by
+          rw [Finset.prod_eq_one]
+          intro x hx
+          have h1 : x ≠ i := (Finset.mem_erase.mp hx).1
+          have h2 : x ≠ j := (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1
+          simp [h1, h2]
+        rw [hrest]
+        simp [hji, mul_comm]
+
+omit [Nonempty V] in
+/-- Линейность ожидания по конечной сумме слагаемых. -/
+theorem prodE_sum {n : ℕ} (q : V → ℝ) {ι : Type*} [Fintype ι] (f : ι → (Fin n → V) → ℝ) :
+    prodE (fun _ => q) (fun ω => ∑ i, f i ω) = ∑ i, prodE (fun _ => q) (fun ω => f i ω) := by
+  classical
+  unfold prodE
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun ω _ => by rw [Finset.mul_sum]
 end Hagi.Probability
