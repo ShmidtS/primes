@@ -505,6 +505,34 @@ theorem ce_quant_tied_le {V D : Type} [Fintype V] [Nonempty V] [Fintype D] (y : 
   rw [hsplit] at key
   linarith
 
+/-- **Рост входной ошибки по глубине.** Если возмущение скрытого состояния на слое `l`
+растёт не более чем в `s l > 0` раз (оп-норма веса × липшицева константа активации),
+то после `n` слоёв `η_n ≤ (∏ s) · η_0`. Весы с `σ_max > 1` усиливают ошибку
+квантования `emb` экспоненциально; с `σ_max < 1` — гасят. -/
+theorem err_grow_prod {n : ℕ} (s : ℕ → ℝ) (η : ℕ → ℝ)
+    (hs : ∀ l, 0 < s l) (hstep : ∀ l, η (l + 1) ≤ s l * η l) :
+    η n ≤ (∏ l ∈ Finset.range n, s l) * η 0 := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    have h1 : η (k + 1) ≤ s k * η k := hstep k
+    have h2 : s k * η k ≤ s k * ((∏ l ∈ Finset.range k, s l) * η 0) :=
+      mul_le_mul_of_nonneg_left ih (le_of_lt (hs k))
+    have h3 : s k * ((∏ l ∈ Finset.range k, s l) * η 0)
+        = (∏ l ∈ Finset.range (k + 1), s l) * η 0 := by
+      rw [Finset.prod_range_succ]
+      ring
+    exact h1.trans (h2.trans_eq h3)
+
+/-- **Следствие: одинаковые слои.** При `s l = s` для всех `l` усиление за `n` слоёв
+равно `s ^ n`: контракция (`s < 1`) гасит ошибку квантования, `s > 1` — усиливает
+экспоненциально (числа: `1.1 ^ 16 = 4.6`, `1.25 ^ 16 = 36`). -/
+theorem err_grow_const {n : ℕ} {s : ℝ} (η : ℕ → ℝ) (hs : 0 < s)
+    (hstep : ∀ l, η (l + 1) ≤ s * η l) :
+    η n ≤ s ^ n * η 0 := by
+  have h := err_grow_prod (n := n) (fun _ => s) η (fun l => hs) (fun l => by simpa using hstep l)
+  rwa [Finset.prod_const, Finset.card_range] at h
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
