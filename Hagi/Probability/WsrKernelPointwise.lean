@@ -699,4 +699,42 @@ theorem lam_plugin_pos (m4 t α c1 : ℝ) (hm4 : 0 < m4) (ht : 1 ≤ t)
 theorem lam_plugin_lt_one (m4 t α c1 : ℝ) (hc1lt : c1 < 1) :
     min (Real.sqrt (2 * Real.log (1 / α) / (m4 * t * Real.log (1 + t)))) c1 < (1:ℝ) :=
   lt_of_le_of_lt (min_le_right _ _) hc1lt
+open Hagi.Probability.WsrKernel in
+/-- **mgf центрированной ограниченной переменной (шаг симметризации Maurer–Pontil).**
+Для `Z ∈ [0,1]` с весами `q` и `μ = ΣqZ`, при `λ ∈ (0,1)`:
+`Σq·e^{λ(Z−μ) − ψ_E(λ)(Z−μ)²} ≤ 1`. -/
+theorem mgf_centered_bounded {V : Type*} [Fintype V] (q Z : V → ℝ) (lam : ℝ)
+    (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (hZ : ∀ v, 0 ≤ Z v ∧ Z v ≤ 1)
+    (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∑ v, q v * Real.exp (lam * (Z v - ∑ w, q w * Z w) - psiE lam * (Z v - ∑ w, q w * Z w) ^ 2)
+      ≤ 1 := by
+  set μ : ℝ := ∑ w, q w * Z w with hμ
+  have hμ0 : 0 ≤ μ := Finset.sum_nonneg (fun v _ => mul_nonneg (hq v) (hZ v).1)
+  have hμ1 : μ ≤ 1 := by
+    calc μ ≤ ∑ v, q v * 1 :=
+          Finset.sum_le_sum (fun v _ => mul_le_mul_of_nonneg_left (hZ v).2 (hq v))
+      _ = 1 := by simp [hq1]
+  have hxi : ∀ v, -1 ≤ Z v - μ := fun v => by linarith [(hZ v).1, hμ1]
+  have hterm : ∀ v, q v * Real.exp (lam * (Z v - μ) - psiE lam * (Z v - μ) ^ 2)
+      ≤ q v * (1 + lam * (Z v - μ)) :=
+    fun v => mul_le_mul_of_nonneg_left
+      (Hagi.Probability.WsrKernelPointwise.exp_bound_all lam hlam hlam1 (Z v - μ) (hxi v)) (hq v)
+  calc ∑ v, q v * Real.exp (lam * (Z v - ∑ w, q w * Z w) - psiE lam * (Z v - ∑ w, q w * Z w) ^ 2)
+      = ∑ v, q v * Real.exp (lam * (Z v - μ) - psiE lam * (Z v - μ) ^ 2) := rfl
+    _ ≤ ∑ v, q v * (1 + lam * (Z v - μ)) := Finset.sum_le_sum (fun v _ => hterm v)
+    _ = 1 := by
+        have hS1 : (∑ v, q v * (lam * Z v)) = lam * μ := by
+          rw [hμ, Finset.mul_sum]
+          exact Finset.sum_congr rfl (fun v _ => by ring)
+        have hS2 : (∑ v, q v * (lam * μ)) = lam * μ := by
+          rw [mul_comm, ← Finset.sum_mul, hq1, one_mul]
+        have hsplit : (∑ v, q v * (1 + lam * (Z v - μ)))
+            = (∑ v, q v) + (∑ v, q v * (lam * Z v)) - (∑ v, q v * (lam * μ)) := by
+          have hterm : ∀ v, q v * (1 + lam * (Z v - μ))
+              = q v + (q v * (lam * Z v) - q v * (lam * μ)) := fun v => by ring
+          rw [Finset.sum_congr rfl (fun v _ => hterm v)]
+          simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, add_sub]
+        rw [hsplit, hq1, hS1, hS2]
+        ring
+
 end Hagi.Probability.WsrKernelPointwise
