@@ -60,4 +60,35 @@ theorem wsr_K_identity (mu lam : ℝ) (hlam : lam < 1) :
   unfold psiE
   ring
 
+/-- `ψ_E` неотрицательна на `[0, 1)`. -/
+theorem psiE_nonneg (lam : ℝ) (_h0 : 0 ≤ lam) (h1 : lam < 1) : 0 ≤ psiE lam := by
+  have h := Real.log_le_sub_one_of_pos (sub_pos.mpr h1)
+  have h2 : Real.log (1 - lam) ≤ -lam := by
+    convert h using 1
+    ring
+  unfold psiE
+  linarith
+/-- **Центр квадрата отклонения от предсказуемого среднего** (Martinez-Taboada, Ramdas
+2025, Thm 4.1): при `E X = μ` и `Var X = σ²` для любой предсказуемой точки `μ̂` выполнено
+`E[(X − μ̂)²] = σ² + (μ̂ − μ)²`. Отсюда член Et в их Cor. 4.2. -/
+theorem sq_center_shift {n : ℕ} (q : Fin n → ℝ) (X : Fin n → ℝ) (μ μhat σ2 : ℝ)
+    (hq1 : ∑ i, q i = 1) (hmean : ∑ i, q i * X i = μ)
+    (hvar : ∑ i, q i * (X i - μ) ^ 2 = σ2) :
+    ∑ i, q i * (X i - μhat) ^ 2 = σ2 + (μhat - μ) ^ 2 := by
+  have h : ∀ i, q i * (X i - μhat) ^ 2
+      = q i * (X i - μ) ^ 2 + 2 * q i * (X i - μ) * (μ - μhat) + q i * (μ - μhat) ^ 2 := by
+    intro i; ring
+  rw [Finset.sum_congr rfl (fun i _ => h i), Finset.sum_add_distrib, Finset.sum_add_distrib, hvar]
+  have hS2 : ∑ x, q x * (μ - μhat) ^ 2 = (μ - μhat) ^ 2 := by
+    rw [← Finset.sum_mul, hq1, one_mul]
+  have hS1 : ∑ x, 2 * q x * (X x - μ) * (μ - μhat) = 0 := by
+    have : ∀ x, 2 * q x * (X x - μ) * (μ - μhat)
+        = (2 * (μ - μhat)) * (q x * X x) - (2 * (μ - μhat) * μ) * q x := by
+      intro x; ring
+    rw [Finset.sum_congr rfl (fun x _ => this x)]
+    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, hmean, hq1]
+    ring
+  rw [hS1, hS2]
+  ring
+
 end Hagi.Probability.WsrKernel
