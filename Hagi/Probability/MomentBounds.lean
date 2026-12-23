@@ -126,6 +126,28 @@ theorem popoviciu_var {V : Type*} [Fintype V] [Nonempty V]
     exact h1
   exact le_trans hvarmin havg
 
+/-- **Дисперсия ограниченной разности с клипом `c`.** Для `d ∈ [−c, c]` (ширина `2c`)
+дисперсия не превосходит `c²` — Popoviciu. Потолок `c²/4` из OmniHAGI §А.2 верен только для
+ширины `c`, а не `2c`, и **не** является верхней границей здесь (см. `half_clip_var_not_bound`). -/
+theorem variance_le_sq_clip {V : Type*} [Fintype V] [Nonempty V]
+    (q d : V → ℝ) (c : ℝ) (hq : ∀ v, 0 < q v) (hq1 : ∑ v : V, q v = 1)
+    (hd : ∀ v, -c ≤ d v ∧ d v ≤ c) :
+    ∑ v : V, q v * (d v - ∑ x : V, q x * d x) ^ 2 ≤ c ^ 2 := by
+  have h := popoviciu_var q d (-c) c hq hq1 (fun v => (hd v).1) (fun v => (hd v).2)
+  have hc2 : (c - -c) ^ 2 / 4 = c ^ 2 := by ring
+  rw [hc2] at h
+  exact h
+/-- **Потолок `c²/4` не является верхней границей дисперсии для `d ∈ [−c, c]`.** На
+симметричных `±c` (худший случай бюджета `ln cosh(λc)`) дисперсия равна `c²` — вчетверо
+больше. Поэтому правило «`σ̂²` не выше `c²/4`» в anytime-стопе занижает `κ_t` на шумных окнах. -/
+theorem half_clip_var_not_bound (c : ℝ) (hc : 0 < c) :
+    let q : Bool → ℝ := fun _ => 1 / 2
+    let d : Bool → ℝ := fun b => if b then c else -c
+    (∑ v : Bool, q v * (d v - ∑ x : Bool, q x * d x) ^ 2) = c ^ 2 ∧ c ^ 2 / 4 < c ^ 2 := by
+  intro q d
+  simp [q, d]
+  linarith [sq_pos_of_pos hc]
+
 /-- Чебышёв-Поповичи: для g в [a,b] с весами q двусторонний
 хвост отклонения удовлетворяет q{|g-mu| >= t} <= (b-a)^2/(4t^2). Цепочка:
 неравенство Маркова для квадратичного отклонения + оценка дисперсии Поповичи. -/
