@@ -1,4 +1,5 @@
 import Hagi.Contracts.TotalError
+import Hagi.Model.SoftmaxPerturb
 import Hagi.Contracts.TruncatedSVDTail
 import Hagi.External.Flywheel.NormSupport
 
@@ -127,6 +128,27 @@ section Tail
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 open Hagi.Contracts.GradientBottleneckIdentification (rectangularTail)
 
+/-- **Евклидова норма ⇒ равномерная поточечная.** В `EuclideanSpace 𝕜 n` (ортонормальный
+базис) каждая координата не превосходит нормы: `‖x − y‖ ≤ ε ⇒ ∀ i, ‖y i − x i‖ ≤ ε`.
+Мост от `compressed_head_logit_error` (евклидова ошибка логитов) к
+`SoftmaxPerturb.ce_lipschitz_inf_two` (равномерная). -/
+theorem euclid_pointwise_inf {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n]
+    (x y : EuclideanSpace 𝕜 n) (ε : ℝ)
+    (h : ‖x - y‖ ≤ ε) (i : n) : ‖y i - x i‖ ≤ ε := by
+  have hε : 0 ≤ ε := le_trans (norm_nonneg _) h
+  have hcoord : ‖(y - x) i‖ ^ 2 ≤ ∑ j, ‖(y - x) j‖ ^ 2 :=
+    (Finset.single_le_sum (f := fun j => ‖(y - x) j‖ ^ 2)
+      (fun j _ => sq_nonneg _) (Finset.mem_univ i))
+  have hn : ‖y - x‖ ^ 2 = ∑ j, ‖(y - x) j‖ ^ 2 := by
+    rw [EuclideanSpace.norm_eq, Real.sq_sqrt]
+    exact Finset.sum_nonneg fun j _ => sq_nonneg _
+  rw [← hn] at hcoord
+  have hyx : ‖y - x‖ ≤ ε := (norm_sub_rev x y) ▸ h
+  have hsq : ‖(y - x) i‖ ^ 2 ≤ ε ^ 2 :=
+    hcoord.trans ((sq_le_sq₀ (norm_nonneg _) hε).mpr hyx)
+  have hi : ‖(y - x) i‖ = ‖y i - x i‖ := by simp
+  exact (sq_le_sq₀ (norm_nonneg _) hε).mp (hi ▸ hsq)
+
 /-- Норма Фробениуса как корень из двойной суммы квадратов модулей. -/
 theorem frobenius_norm_eq_sqrt_sum {m n : Type*} [Fintype m] [Fintype n] (A : Matrix m n ℂ) :
     ‖A‖ = Real.sqrt (∑ i, ∑ j, ‖A i j‖ ^ 2) := by
@@ -166,5 +188,29 @@ theorem compressed_head_svd_quant_error (n : Type) [Fintype n] [DecidableEq n]
     (svd_tail_stage_opNorm n A Aq k e_svd he hsum h) (quant_stage_opNorm Aq Aqq ε hε hq) hL h3
 
 end Tail
+
+end Hagi.Contracts.TotalErrorMatrix
+
+namespace Hagi.Contracts.TotalErrorMatrix
+open Hagi.Model.SoftmaxPerturb
+
+variable {n : Type} [Fintype n] [Nonempty n]
+
+open scoped Classical in
+/-- **Сертификат CE сжатой головы.** Если евклидова ошибка логитов `‖x − y‖₂ ≤ ε`, то
+`CE(y) ≤ CE(x) + 2ε`: мост `euclid_pointwise_inf` → `SoftmaxPerturb.ce_lipschitz_inf_two`. -/
+theorem ce_packed_le_of_logit_err (r : n) (x y : EuclideanSpace ℝ n) (ε : ℝ)
+    (h : ‖x - y‖ ≤ ε) :
+    Hagi.Model.SoftmaxPerturb.ceOneHot r (fun i => y i)
+      ≤ Hagi.Model.SoftmaxPerturb.ceOneHot r (fun i => x i) + 2 * ε := by
+  have hp : ∀ i, |(fun i => y i) i - (fun i => x i) i| ≤ ε := fun i =>
+    (by simpa using euclid_pointwise_inf x y ε h i)
+  have hh := Hagi.Model.SoftmaxPerturb.ce_lipschitz_inf_two (V := n) r (fun i => x i)
+    (fun i => y i - x i) ε hp
+  have hb : Hagi.Model.SoftmaxPerturb.ceOneHot r (fun i => x i + (y i - x i))
+      = Hagi.Model.SoftmaxPerturb.ceOneHot r (fun i => y i) := by
+    congr 1; funext i; simp
+  rw [hb, abs_le] at hh
+  linarith [hh.2]
 
 end Hagi.Contracts.TotalErrorMatrix
