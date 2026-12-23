@@ -664,6 +664,28 @@ theorem rms_perturb_le (x η : EuclideanSpace ℝ D) (g : D → ℝ) (G : ℝ)
     nlinarith [mul_nonneg hG0 (norm_nonneg η)]
   exact hle.trans hlt
 
+/-- **Сертификат CE при квантовании связанного `emb`, `L`-слойный ствол.** Ошибка `E`
+(`‖E_i‖₂ ≤ ρ`) входит на выходе (`E·h`) и через входное возмущение скрытого состояния
+`η_L`, распространённое по глубине: `η_{l+1} ≤ c_l·η_l` (`rms_perturb_le` даёт
+`c_l = (11/2)·G_l·σ_max(W_l)`). Тогда
+`CE_q ≤ CE + 2ρ·‖h‖₂ + 2ρ·(∏ c_l)·η_0`. -/
+theorem ce_quant_cert_depth {V D : Type} [Fintype V] [Nonempty V] [Fintype D] {L : ℕ}
+    (y : V) (z : V → ℝ) (E : V → D → ℝ) (h η : D → ℝ) (ρ : ℝ) (hρ0 : 0 ≤ ρ)
+    (hρ : ∀ i, ∑ j, E i j ^ 2 ≤ ρ ^ 2) (c : ℕ → ℝ) (ηn : ℕ → ℝ)
+    (hs : ∀ l, 0 < c l) (hstep : ∀ l, ηn (l + 1) ≤ c l * ηn l)
+    (heta : Real.sqrt (∑ j, η j ^ 2) ≤ ηn L) :
+    ceOneHot y (fun i => z i + ∑ j, E i j * (h j + η j))
+      ≤ ceOneHot y z + 2 * ρ * Real.sqrt (∑ j, h j ^ 2)
+        + 2 * ρ * ((∏ l ∈ Finset.range L, c l) * ηn 0) := by
+  have hmain := ce_quant_tied_le y z E h η ρ hρ0 hρ
+  have hprod := err_grow_prod (n := L) c ηn hs hstep
+  have hη : Real.sqrt (∑ j, η j ^ 2) ≤ (∏ l ∈ Finset.range L, c l) * ηn 0 :=
+    heta.trans hprod
+  have hmul : 2 * ρ * Real.sqrt (∑ j, η j ^ 2)
+      ≤ 2 * ρ * ((∏ l ∈ Finset.range L, c l) * ηn 0) :=
+    mul_le_mul_of_nonneg_left hη (mul_nonneg (by norm_num) hρ0)
+  linarith
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
