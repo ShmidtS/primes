@@ -1033,4 +1033,24 @@ theorem mgf_chord_bound {V : Type*} [Fintype V] (q : V → ℝ) (Z : V → ℝ)
           ring
         rw [h2]
 
+/-- **Mgf-граница с отрицательным показателем для `[0,B]`-величины** (нижняя хорда,
+узлы `−λB` и `0`): `E e^{−λZ} ≤ 1 − m·(1 − e^{−λB})/B` при `m = E Z`. Вместе с
+`ville_conditional` даёт anytime-верхнюю границу для `m`: остановка процесса
+`−λ·Z_t + log(1 − m·h⁻)` не происходит для истинного `m` с вероятностью `≥ 1 − δ`. -/
+theorem mgf_chord_bound_neg {V : Type*} [Fintype V] (q : V → ℝ) (Z : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (B : ℝ) (hB : 0 < B)
+    (hZ : ∀ v, 0 ≤ Z v ∧ Z v ≤ B) (lam : ℝ) :
+    ∑ v, q v * Real.exp (-lam * Z v)
+      ≤ 1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) := by
+  classical
+  have hexp : ∀ v, Real.exp (-lam * Z v) = Real.exp ((-lam) * Z v) := fun v => by ring_nf
+  calc ∑ v, q v * Real.exp (-lam * Z v)
+      = ∑ v, q v * Real.exp ((-lam) * Z v) := Finset.sum_congr rfl fun v _ => by rw [hexp v]
+    _ ≤ 1 + (∑ v, q v * Z v) * ((Real.exp ((-lam) * B) - 1) / B) :=
+      mgf_chord_bound q Z hq0 hq1 B hB hZ (-lam)
+    _ = 1 - (∑ v, q v * Z v) * ((1 - Real.exp (-lam * B)) / B) := by
+        have e : Real.exp (-lam * B) = Real.exp ((-lam) * B) := by ring_nf
+        rw [e]
+        ring
+
 end Hagi.Probability
