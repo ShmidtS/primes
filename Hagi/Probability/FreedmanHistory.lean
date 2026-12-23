@@ -408,7 +408,7 @@ OAI.Combinatorics.TriangleRemoval.Process.HistoryAdditive:
   хвостов по горизонту (двусторонняя форма |S| получается
   применением к S и −S и удвоением, 2(T+1)·exp(...)).
 
-0 sorry в источнике, 0 здесь; аксиомы стандартные.
+полное доказательство, как в источнике; аксиомы стандартные.
 -/
 
 namespace Hagi.Probability

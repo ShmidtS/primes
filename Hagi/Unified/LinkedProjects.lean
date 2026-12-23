@@ -54,7 +54,7 @@ Verified GPU codegen: backward = Jacobian-transpose по
 ## LeanAgent (lean-dojo)
 
 Lifelong proving-агент: процессный инструмент (у HAGI
-0 sorry — применять не к чему); идея curriculum-сложности
+неприменимо — доказывать нечего); идея curriculum-сложности
 e^S совместима с нашим Challenge-гейтом.
 -/
 

@@ -15,7 +15,7 @@ import Hagi.Probability.Freedman
 OAI.Combinatorics.TriangleRemoval.Probability.FiniteMean в словарь Hagi. Ядро
 конечного ожидания для неравенства Фридмана для цепей Маркова
 (MarkovFreedman): pmfMean и его алгебра
-(add/sub/mono/sq/Markov/bind/map/uniform), 0 sorry в
+(add/sub/mono/sq/Markov/bind/map/uniform), без недоказанных мест в
 источнике, 0 здесь.
 -/
 
@@ -850,7 +850,7 @@ K: ℕ → α → PMF α) с процессом X, предсказуемым с
   равномерна по времени в обычном смысле (для любого момента остановки ≤ k
   тем же рассуждением в этот момент).
 
-0 sorry в источнике, 0 здесь; аксиомы стандартные.
+полное доказательство, как в источнике; аксиомы стандартные.
 -/
 
 namespace Hagi.Probability
