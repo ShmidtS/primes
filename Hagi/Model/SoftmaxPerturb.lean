@@ -533,6 +533,32 @@ theorem err_grow_const {n : ℕ} {s : ℝ} (η : ℕ → ℝ) (hs : 0 < s)
   have h := err_grow_prod (n := n) (fun _ => s) η (fun l => hs) (fun l => by simpa using hstep l)
   rwa [Finset.prod_const, Finset.card_range] at h
 
+/-- **Чувствительность нормировки к возмущению.** Для `x/s − y/t` (выход слоя с
+нормировкой `·/s` при возмущении входа `y = x + η` и возмущении нормы `t`):
+`‖x/s − y/t‖ ≤ ‖x − y‖/t + ‖x‖·|s − t|/(s·t)` при `s, t > 0`. Ядро оценки входной
+ошибки квантования через RMSNorm: нормировка не даёт ей расти по глубине. -/
+theorem div_perturb_le {D : Type} [Fintype D] (x y : D → ℝ) (s t : ℝ)
+    (hs : 0 < s) (ht : 0 < t) :
+    ‖s⁻¹ • x - t⁻¹ • y‖ ≤ ‖x - y‖ / t + ‖x‖ * |s - t| / (s * t) := by
+  have hsplit : s⁻¹ • x - t⁻¹ • y = t⁻¹ • (x - y) + (s⁻¹ - t⁻¹) • x := by
+    simp only [smul_sub, sub_smul]; ring
+  rw [hsplit]
+  refine le_trans (norm_add_le _ _) ?_
+  have h1 : ‖t⁻¹ • (x - y)‖ ≤ ‖x - y‖ / t := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.2 ht), div_eq_mul_inv]
+    ring_nf
+    exact le_rfl
+  have hinv : |s⁻¹ - t⁻¹| = |s - t| / (s * t) := by
+    rw [show s⁻¹ - t⁻¹ = -(s - t) / (s * t) from by field_simp; ring]
+    rw [abs_div, abs_neg, abs_of_pos (mul_pos hs ht)]
+  have h2 : ‖(s⁻¹ - t⁻¹) • x‖ ≤ ‖x‖ * |s - t| / (s * t) := by
+    rw [norm_smul, Real.norm_eq_abs, hinv, div_eq_mul_inv]
+    ring_nf
+    exact le_rfl
+  have := add_le_add h1 h2
+  ring_nf at this ⊢
+  linarith
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
