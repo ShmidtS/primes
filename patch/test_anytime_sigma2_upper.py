@@ -78,8 +78,8 @@ def test_lag1_autocorr_estimate():
 
 
 def test_ac_variant_restores_coverage_on_ar1():
-    """Эмпирический факт (теоремы нет): на AR(1) ρ = 0.9 без поправки нарушения
-    ~9–11 %, с поправкой — 0 % при ширине ~2×."""
+    """Эмпирический факт (теоремы нет): на AR(1) ρ = 0.9 с поправкой нарушения
+    0 % при ширине ~2× (без поправки 0–1.3 %)."""
     rng = np.random.default_rng(5)
     rho, n, N = 0.9, 512, 150
     e = rng.standard_normal((N, n))
