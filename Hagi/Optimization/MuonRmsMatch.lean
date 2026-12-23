@@ -338,6 +338,48 @@ theorem beta2Min_increases_with_noise (ε₀ ρ₁ ρ₂ : ℝ) (hε : 0 < ε₀
   apply (div_lt_div_iff₀ (by positivity) (by positivity)).2
   nlinarith
 
+/-- **Оптимальная скорость EMA при дрейфе и шуме.** Стационарная ошибка экспоненциального
+среднего, отслеживающего случайное блуждание с шагом `σ_d` (лаг) при шуме наблюдения с
+дисперсией `s²`, в переменной `u = (1 − β₂)/(1 + β₂) ∈ (0, 1]` равна
+`f u = σ_d²·(1 − u)²/(4u) + s²·u`. Её минимум достигается в
+`u* = 1/√(1 + 4s²/σ_d²)` — глобальный минимум на `(0, ∞)`, без посылки `u ≤ 1`. -/
+theorem ema_drift_noise_min (a s u : ℝ) (ha : 0 < a) (hs : 0 < s) (hu : 0 < u)
+    (h1 : 0 < 1 + 4 * s ^ 2 / a) :
+    let ustar : ℝ := 1 / Real.sqrt (1 + 4 * s ^ 2 / a)
+    a * (1 - ustar) ^ 2 / (4 * ustar) + s ^ 2 * ustar
+      ≤ a * (1 - u) ^ 2 / (4 * u) + s ^ 2 * u := by
+  intro ustar
+  have hus : 0 < ustar := by
+    unfold ustar
+    apply one_div_pos.2
+    apply Real.sqrt_pos.2
+    linarith
+  have hsq : ustar ^ 2 * (1 + 4 * s ^ 2 / a) = 1 := by
+    unfold ustar
+    rw [div_pow, one_pow, Real.sq_sqrt (by linarith : (0:ℝ) ≤ 1 + 4 * s ^ 2 / a), one_div]
+    exact inv_mul_cancel₀ (by linarith : (1 + 4 * s ^ 2 / a : ℝ) ≠ 0)
+  have hf : ∀ v : ℝ, 0 < v → a * (1 - v) ^ 2 / (4 * v) + s ^ 2 * v
+      = a / (4 * v) + (a / 4 + s ^ 2) * v - a / 2 := by
+    intro v hv
+    have hv0 : v ≠ 0 := ne_of_gt hv
+    field_simp
+    ring
+  have hkey : a / 4 + s ^ 2 = (a / 4) / ustar ^ 2 := by
+    rw [div_div]
+    have hsq' : (a + 4 * s ^ 2) * ustar ^ 2 = a := by
+      have : (a + 4 * s ^ 2 : ℝ) = a * (1 + 4 * s ^ 2 / a) := by
+        field_simp
+      have hsq2 : (1 + 4 * s ^ 2 / a : ℝ) * ustar ^ 2 = 1 := by rw [mul_comm]; exact hsq
+      rw [this, mul_assoc, hsq2, mul_one]
+    have hpos : (0:ℝ) < 1 + 4 * s ^ 2 / a := h1
+    field_simp
+    nlinarith [hsq']
+  rw [hf ustar hus, hf u hu, hkey]
+  have hden : (4 * u * ustar) ≠ 0 := by positivity
+  rw [div_eq_mul_inv]
+  field_simp
+  nlinarith [sq_nonneg (u - ustar), mul_pos hu hus, mul_pos hus hus]
+
 /-- **Шум `ρ` растёт при малом batch:** для i.i.d. градиентов `ρ² ∝ 1/B`:
 `ρ(B) = ρ₁/√B`. -/
 theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (_hρ : 0 < ρ₁) (hB : 0 < B) :
