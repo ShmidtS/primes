@@ -373,4 +373,31 @@ theorem mr_upper_cs {X : ∀ t : ℕ, (Fin t → V) → V → ℝ}
   refine le_trans h ?_
   rw [one_div_div, div_one]
 
+omit [Fintype V] [Nonempty V] in
+/-- `Lsum` для процесса, не зависящего от прошлого, — сумма по координатам. -/
+theorem Lsum_eq_sum_of_const (g : V → ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V),
+      Lsum (fun _ _ v => g v) t ω = ∑ i, g (ω i) := by
+  intro t
+  induction t with
+  | zero => intro ω; simp [Lsum]
+  | succ t ih =>
+      intro ω
+      simp only [Lsum]
+      rw [ih (fun j => ω j.castSucc), Fin.sum_univ_castSucc]
+
+open Hagi.Probability.WsrKernel in
+omit [Fintype V] [Nonempty V] in
+/-- Разложение `Lsum` для шага `X v = λ(f v − μ) − ψ_E(λ)(f v − μ)²`. -/
+theorem Lsum_mp_decomp (f : V → ℝ) (μ lam : ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V),
+      Lsum (fun _ _ v => lam * (f v - μ) - psiE lam * (f v - μ) ^ 2) t ω
+        = lam * (∑ i, (f (ω i) - μ)) - psiE lam * (∑ i, (f (ω i) - μ) ^ 2) := by
+  intro t ω
+  rw [Lsum_eq_sum_of_const (fun v => lam * (f v - μ) - psiE lam * (f v - μ) ^ 2) t ω]
+  have hterm : ∀ i, lam * (f (ω i) - μ) - psiE lam * (f (ω i) - μ) ^ 2
+      = lam * (f (ω i) - μ) - psiE lam * ((f (ω i) - μ) ^ 2) := fun i => by ring
+  rw [Finset.sum_congr rfl (fun i _ => hterm i), Finset.sum_sub_distrib, ← Finset.mul_sum,
+    ← Finset.mul_sum]
+
 end Hagi.Probability.DiscreteVilleConditional
