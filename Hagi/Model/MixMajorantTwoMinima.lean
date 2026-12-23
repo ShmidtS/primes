@@ -117,4 +117,37 @@ theorem grid_lipschitz_bound {g : ℝ → ℝ} {K : NNReal} {s es x : ℝ} (_hs 
       _ ≤ (K : ℝ) * (s / 2) := mul_le_mul_of_nonneg_left hnear K.2
   linarith
 
+/-- **Глобальный минимум min-мажоранты — минимум двух ветвей, без сетки и бисекции.**
+Пусть `h(η) = −Aη + Qη²` (`Q > 0`) с глобальным минимумом в `η_h = A/(2Q)`,
+`η_f` — аргминимум `f` на рассматриваемой области (`∀η, f η_f ≤ f η`). Тогда
+`g(η) = min(f η, h η)` для любого `η` не меньше `min(g η_f, g η_h)`: достаточно
+сравнить **два** кандидата. Бисекция по знаку `g′` (предполагающая унимодальность)
+может сойтись к левому минимуму (`right_branch_decreases`) — эта теорема даёт
+точную замену: выбор из двух ветвей. -/
+theorem two_branch_min {f : ℝ → ℝ} {A Q ef : ℝ} (hQ : 0 < Q)
+    (hf : ∀ η, f ef ≤ f η) :
+    ∀ η, min (min (f ef) (-A * ef + Q * ef ^ 2))
+        (min (f (A / (2 * Q))) (-A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2))
+      ≤ min (f η) (-A * η + Q * η ^ 2) := by
+  intro η
+  have hh : -A ^ 2 / (4 * Q) ≤ -A * η + Q * η ^ 2 := by
+    have h1 : 0 ≤ Q * (η - A / (2 * Q)) ^ 2 := mul_nonneg hQ.le (sq_nonneg _)
+    have h2 : -A * η + Q * η ^ 2 - -A ^ 2 / (4 * Q) = Q * (η - A / (2 * Q)) ^ 2 := by
+      field_simp
+      ring
+    linarith
+  have hstar : -A ^ 2 / (4 * Q) = -A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2 := by
+    field_simp
+    ring
+  have hlef : min (min (f ef) (-A * ef + Q * ef ^ 2))
+        (min (f (A / (2 * Q))) (-A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2)) ≤ f η :=
+    le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (hf η))
+  have hleh : min (min (f ef) (-A * ef + Q * ef ^ 2))
+        (min (f (A / (2 * Q))) (-A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2))
+      ≤ -A * η + Q * η ^ 2 :=
+    le_trans (min_le_right _ _) (le_trans (min_le_right _ _) (le_trans (le_of_eq hstar.symm) hh))
+  refine le_min ?_ ?_
+  · exact hlef
+  · exact hleh
+
 end Hagi.Model.MixMajorantTwoMinima
