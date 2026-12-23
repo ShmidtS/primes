@@ -1,5 +1,6 @@
 import Hagi.Probability.DiscreteVille
 import Hagi.Probability.Azuma
+import Hagi.Probability.WsrKernelPointwise
 
 /-!
 # DiscreteVilleConditional — anytime-стоп с приращениями, зависящими от истории
@@ -222,5 +223,61 @@ theorem ville_grid_conditional (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q
       simp only [h, ite_false, mul_zero]
       exact mul_nonneg hn hi
   exact hle.trans (ville_conditional X q hq0 hq1 hX a ha n)
+
+set_option maxHeartbeats 1000000 in
+/-- **Условный супермартингал с логарифмическими приращениями** (шаг Thm 4.1,
+Martinez-Taboada, Ramdas 2025): если на каждом прошлом `ω` шаговой множитель имеет среднее
+не выше единицы (`Σ v, q v · e^{X t ω v} ≤ 1`), то `E[L_n] ≤ 1` для всех `n`.
+Нормировка весов не нужна. -/
+theorem LC_prodE_le_one (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v)
+    (hX : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X t ω v) ≤ 1) :
+    ∀ (n : ℕ), prodE (fun _ : Fin n => q) (LC X n) ≤ 1 := by
+  intro n
+  induction n with
+  | zero =>
+      have : (LC X 0) = (fun _ : Fin 0 → V => (1:ℝ)) := by funext ω; rfl
+      rw [this]
+      exact le_of_eq (prodE_zero _ 1)
+  | succ n ih =>
+      have hsnoc := prodE_snoc (fun _ : Fin (n + 1) => q) (LC X (n + 1))
+      rw [hsnoc]
+      calc (∑ ω : Fin n → V, (∏ i, q (ω i))
+              * ∑ v, q v * LC X (n + 1) (Fin.snoc (α := fun _ => V) ω v))
+          ≤ ∑ ω : Fin n → V, (∏ i, q (ω i)) * LC X n ω := by
+            refine Finset.sum_le_sum fun ω _ =>
+              mul_le_mul_of_nonneg_left ?_ (Finset.prod_nonneg fun i _ => hq0 _)
+            simp only [LC, Fin.snoc_castSucc, Fin.snoc_last]
+            have hid : (fun j : Fin n => ω j) = ω := rfl
+            rw [hid]
+            have hterm : ∀ x, q x * (LC X n ω * Real.exp (X n ω x))
+                = LC X n ω * (q x * Real.exp (X n ω x)) := fun x => by ring
+            rw [Finset.sum_congr rfl (fun x _ => hterm x), ← Finset.mul_sum]
+            refine le_trans (mul_le_mul_of_nonneg_left (hX n ω) (LC_nonneg X n ω)) ?_
+            rw [mul_one]
+        _ = prodE (fun _ : Fin n => q) (LC X n) := rfl
+        _ ≤ 1 := ih
+
+open Hagi.Probability.WsrKernel Hagi.Probability.WsrKernelPointwise in
+/-- **Thm 4.1 + Ville** (Martinez-Taboada, Ramdas 2025). На шаге `t` по прошлому `ω` заданы
+предсказуемые `lam`, `del` и величина `Y t ω v` (зависит от нового наблюдения `v`), причём
+`Y` центрирована (`Σ q Y = 0`) и `Y − del ≥ −1`. Тогда для логарифма шагового множителя
+`X t ω v = lam·Y − ψ_E(lam)·(Y − del)²` выполнено `P[∃ t ≤ n: a ≤ L_t] ≤ 1/a`. -/
+theorem mr_ville {Y : ∀ t : ℕ, (Fin t → V) → V → ℝ}
+    (lam del : ∀ t : ℕ, (Fin t → V) → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hmean : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Y t ω v = 0)
+    (hZ : ∀ (t : ℕ) (ω : Fin t → V) (v : V), -1 ≤ Y t ω v - del t ω)
+    (hlam : ∀ (t : ℕ) (ω : Fin t → V), 0 < lam t ω) (hlam1 : ∀ (t : ℕ) (ω : Fin t → V), lam t ω < 1)
+    (a : ℝ) (ha : 1 < a) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+        (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n, a ≤
+          LC (fun t ω v => lam t ω * Y t ω v - psiE (lam t ω) * (Y t ω v - del t ω) ^ 2) t
+            (Hagi.Probability.DiscreteVille.pref ω t ht))
+      ≤ 1 / a := by
+  refine ville_conditional _ q hq0 hq1 ?_ a ha n
+  intro t ω
+  exact mr_step_full q (Y t ω) (lam t ω) (del t ω) hq0 hq1 (hmean t ω) (hZ t ω)
+    (hlam t ω) (hlam1 t ω)
 
 end Hagi.Probability.DiscreteVilleConditional
