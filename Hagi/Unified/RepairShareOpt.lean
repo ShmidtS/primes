@@ -210,4 +210,72 @@ theorem acceptedVeto_subset_acceptedGate (τ : ℝ) (n m : ℕ) (d : ℕ → ℕ
   rw [acceptedGate, Finset.mem_filter]
   exact ⟨hk.1, fun i hi _ => hk.2 i hi⟩
 
+theorem share_nonneg (c Δ r : ℝ) : 0 ≤ share c Δ r := by
+  unfold share
+  positivity
+
+/-- **Квота анти-тонна по уровню**: `r ≤ r'` ⇒ `share c Δ r' ≤ share c Δ r`
+(`Δ, c > 0`). Вместе с `share_mono_Δ` даёт монотонность уровня ремонта. -/
+theorem share_antitone_r (c : ℝ) (hc : 0 < c) (Δ r r' : ℝ) (hΔ : 0 < Δ) (_hr : 0 ≤ r')
+    (h : r ≤ r') : share c Δ r' ≤ share c Δ r := by
+  rw [share_eq, share_eq]
+  have hdiv : r / Δ ≤ r' / Δ := (div_le_div_of_nonneg_right h hΔ.le)
+  have h1 : max 0 (1 - r' / Δ) ≤ max 0 (1 - r / Δ) := max_le_max (by linarith) (by linarith)
+  have h2 : max 0 (1 - r' / Δ) / c ≤ max 0 (1 - r / Δ) / c := div_le_div_of_nonneg_right h1 hc.le
+  exact pow_le_pow_left₀ (div_nonneg (le_max_left _ _) hc.le) h2 2
+
+/-- **Строгая анти-тонность на живом домене**: если `0 ≤ r' < r`, `r' < Δ` (доля
+на уровне `r'` положительна), то `share c Δ r < share c Δ r'` (посылка `0 ≤ r'` не нужна). -/
+theorem share_antitone_r_strict (c : ℝ) (hc : 0 < c) (Δ r r' : ℝ) (hΔ : 0 < Δ)
+    (hlt : r' < r) (hlive : r' < Δ) : share c Δ r < share c Δ r' := by
+  rw [share_eq, share_eq]
+  have hlo : 0 < 1 - r' / Δ := sub_pos.2 ((div_lt_one hΔ).2 hlive)
+  have hd : r' / Δ < r / Δ := (div_lt_div_of_pos_right hlt hΔ)
+  have h1 : max 0 (1 - r / Δ) < 1 - r' / Δ := by
+    rw [max_lt_iff]
+    exact ⟨hlo, sub_lt_sub_left hd 1⟩
+  have hmax : max 0 (1 - r' / Δ) = 1 - r' / Δ := max_eq_right hlo.le
+  rw [hmax]
+  have h2 : max 0 (1 - r / Δ) / c < (1 - r' / Δ) / c := div_lt_div_of_pos_right h1 hc
+  have hnn : 0 ≤ max 0 (1 - r / Δ) / c := div_nonneg (le_max_left _ _) hc.le
+  have hnn' : 0 ≤ (1 - r' / Δ) / c := div_nonneg hlo.le hc.le
+  exact (sq_lt_sq₀ hnn hnn').2 h2
+
+/-- **Мост O16 ↔ клип-радиус вреда: уровень водонапорения не убывает по стоимости
+домена.** Если стоимости доменов растут (`Δ ≤ Δ'` поточечно — например, к остатку
+добавлен клип-радиус вреда по EB-сертификату), то корень `r` уравнения
+`∑ share 1 Δ r = 1` не превосходит корня `r'` для `Δ'`: потребность в ремонте
+не может уменьшиться от роста измеренного вреда. -/
+theorem waterfill_level_mono {m : ℕ} (Δ Δ' : Fin m → ℝ) (hΔ : ∀ j, 0 < Δ j)
+    (hΔ' : ∀ j, 0 < Δ' j) (h : ∀ j, Δ j ≤ Δ' j) (r r' : ℝ) (hr : 0 ≤ r)
+    (hroot : ∑ j, share 1 (Δ j) r = 1) (hroot' : ∑ j, share 1 (Δ' j) r' = 1) : r ≤ r' := by
+  by_contra hcon
+  have hlt : r' < r := lt_of_not_ge hcon
+  have h1 : 1 ≤ ∑ j, share 1 (Δ' j) r :=
+    le_of_eq_of_le hroot.symm (Finset.sum_le_sum (fun j _ =>
+      share_mono_Δ 1 (by norm_num) (Δ j) (Δ' j) r (hΔ j) (hΔ' j) hr (h j)))
+  have h2 : ∑ j, share 1 (Δ' j) r < ∑ j, share 1 (Δ' j) r' := by
+    obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (s := Finset.univ) (by
+      rw [hroot']; exact one_ne_zero)
+    have hjp : 0 < share 1 (Δ' j) r' :=
+      lt_of_le_of_ne (share_nonneg 1 (Δ' j) r') (Ne.symm hj)
+    have hlive : r' < Δ' j := by
+      by_contra hnot
+      have hz : share 1 (Δ' j) r' = 0 := by
+        have hge : 1 ≤ r' / Δ' j := (le_div_iff₀ (hΔ' j)).2 (by simpa using le_of_not_gt hnot)
+        rw [share_eq, max_eq_left (sub_nonpos.2 hge)]
+        norm_num
+      rw [hz] at hjp
+      exact lt_irrefl _ hjp
+    classical
+    rw [← Finset.sum_erase_add (s := Finset.univ) (f := fun k => share 1 (Δ' k) r)
+        (Finset.mem_univ j),
+      ← Finset.sum_erase_add (s := Finset.univ) (f := fun k => share 1 (Δ' k) r')
+        (Finset.mem_univ j)]
+    exact add_lt_add_of_le_of_lt
+      (Finset.sum_le_sum (fun k _ =>
+        share_antitone_r 1 (by norm_num) (Δ' k) r' r (hΔ' k) hr hlt.le))
+      (share_antitone_r_strict 1 (by norm_num) (Δ' j) r r' (hΔ' j) hlt hlive)
+  linarith
+
 end Hagi.Unified.RepairShareOpt
