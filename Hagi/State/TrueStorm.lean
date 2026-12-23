@@ -141,4 +141,35 @@ theorem trueStorm_rate_bound (gNew gOld F : ℕ → Fin n → ℝ) (β σ : ℝ)
       show ‖(1 - β) • e + (gNew (T + 1) - gOld (T + 1)) - (F (T + 1) - F T)‖ ≤ _
       linarith [geom_shift_affine (1 - β) σ ‖d₀ - F 0‖ T]
 
+open Finset in
+/-- **Потолок накопленного шума при постоянном `β`.** В `trueStorm_rate_bound` ошибка
+момента ограничена геометрическим членом `(1−β)^T‖e₀‖` и накопленным шумом
+`σ·Σ_{k<T}(1−β)^k`; для `0 < β ≤ 1` шум не превышает `σ/β` — стационарный уровень, от
+которого постоянный `β` не избавляет (числа: `β = 0.9, σ = 0.1` → средняя `‖e_T‖ ≈ 0.28`
+не убывается). Значит для сходимости при пакетном шуме нужно `β_T → 1`
+(Cutkosky–Orabona) или однобатчевая пара с малым `σ`. -/
+theorem geom_noise_le (σ β : ℝ) (hσ : 0 ≤ σ) (hβ : 0 < β) (hβ1 : β ≤ 1) (T : ℕ) :
+    σ * ∑ k ∈ range T, (1 - β) ^ k ≤ σ / β := by
+  rcases eq_or_ne β 1 with h | h
+  · subst h
+    have h0 : ∀ k : ℕ, ((1 : ℝ) - 1) ^ k = if k = 0 then 1 else 0 := by
+      intro k; cases k <;> simp
+    rw [sum_congr rfl (fun k _ => h0 k)]
+    cases T <;> simp [hσ]
+  · have hlt : (1 : ℝ) - β < 1 := by linarith
+    have hnn : 0 ≤ 1 - β := by linarith
+    have hsum : ∑ k ∈ range T, (1 - β) ^ k = (1 - (1 - β) ^ T) / β := by
+      rw [(geom_sum_eq (x := (1 : ℝ) - β) (ne_of_lt hlt)) T]
+      have h1 : (1 : ℝ) - β - 1 = -β := by ring
+      rw [h1]
+      field_simp
+      ring
+    rw [hsum]
+    have hpow : 0 ≤ (1 - β) ^ T := pow_nonneg hnn T
+    have hnum : 1 - (1 - β) ^ T ≤ 1 := by linarith
+    calc σ * ((1 - (1 - β) ^ T) / β) = (σ / β) * (1 - (1 - β) ^ T) := by
+          field_simp
+      _ ≤ (σ / β) * 1 := mul_le_mul_of_nonneg_left hnum (div_nonneg hσ hβ.le)
+      _ = σ / β := mul_one _
+
 end Hagi.State.TrueStorm
