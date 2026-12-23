@@ -1210,6 +1210,24 @@ theorem rho_le_half_sup_deriv2 (g : ℝ → ℝ) (η M : ℝ) (hη : 0 < η) (h2
       simp [h, hcm]
       ring
 
+/-- **Схема концов не мажорирует убывающую нелинейность.** Для `g η = c·η·√η` норма остатка
+`ρ(η) = e(η)/η² = c/√η` строго убывает, поэтому для любого `η* > 0` найдётся `η ≤ η*` с
+`ρ(η*) < ρ(η)`: значение в правом конце (и в любой конечной сетке концов) не является верхней
+оценкой `ρ` на `[0, η*]`. -/
+theorem endpoint_scheme_fails_decreasing (c : ℝ) (hc : 0 < c) :
+    ∀ ηstar : ℝ, 0 < ηstar →
+    (c * (ηstar / 4) * Real.sqrt (ηstar / 4)) / (ηstar / 4) ^ 2
+      > (c * ηstar * Real.sqrt ηstar) / ηstar ^ 2 := by
+  intro ηstar hηstar
+  have hsq : Real.sqrt (ηstar / 4) = Real.sqrt ηstar / 2 := by
+    rw [div_eq_mul_inv, Real.sqrt_mul (by positivity : (0:ℝ) ≤ ηstar)]
+    norm_num [one_mul]
+    ring
+  rw [hsq, div_pow, show (4:ℝ) ^ 2 = 16 by norm_num]
+  have hsqrt : 0 < Real.sqrt ηstar := Real.sqrt_pos.2 hηstar
+  field_simp
+  nlinarith [sq_nonneg (Real.sqrt ηstar), mul_pos hsqrt hsqrt]
+
 set_option maxHeartbeats 1000000 in
 open Filter in
 /-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
