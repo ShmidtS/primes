@@ -278,4 +278,65 @@ theorem waterfill_level_mono {m : ℕ} (Δ Δ' : Fin m → ℝ) (hΔ : ∀ j, 0 
       (share_antitone_r_strict 1 (by norm_num) (Δ' j) r r' (hΔ' j) hlt hlive)
   linarith
 
+/-- **Уровень водонапорения неотрицателен:** если `Δ > 0` и `∑ share 1 Δ r = 1`, то `0 ≤ r` —
+при `r < 0` каждое слагаемое больше `1` (при `m = 0` сумма пуста и посылка ложна). -/
+theorem waterfill_level_nonneg {m : ℕ} (Δ : Fin m → ℝ) (hΔ : ∀ i, 0 < Δ i) (r : ℝ)
+    (hroot : ∑ k, share 1 (Δ k) r = 1) : 0 ≤ r := by
+  by_contra hn
+  have hrneg : r < 0 := by linarith
+  have hm : 0 < m := by
+    by_contra hm0
+    have hm0' : m = 0 := by omega
+    subst hm0'
+    rw [Finset.univ_eq_empty, Finset.sum_empty] at hroot
+    exact zero_ne_one hroot
+  have i : Fin m := ⟨0, hm⟩
+  have hneg : r / Δ i < 0 := by
+    have h0 : r < 0 * Δ i := by rw [zero_mul]; exact hrneg
+    exact (div_lt_iff₀ (hΔ i)).2 h0
+  have hpos : 0 < 1 - r / Δ i := by linarith
+  have h1 : 1 < share 1 (Δ i) r := by
+    rw [share_eq]
+    simp only [max_eq_right hpos.le, div_one]
+    have hs : (1 - r / Δ i) ^ 2 = 1 - 2 * (r / Δ i) + (r / Δ i) ^ 2 := by ring
+    rw [hs]
+    nlinarith [sq_nonneg (r / Δ i)]
+  have h2 : share 1 (Δ i) r ≤ ∑ k, share 1 (Δ k) r :=
+    Finset.single_le_sum (fun k _ => share_nonneg 1 (Δ k) r) (Finset.mem_univ i)
+  rw [hroot] at h2
+  linarith
+
+/-- **Квота домена не убывает при росте его стоимости.** Если только стоимость домена `j`
+ выросла (`Δ j ≤ Δ' j`, остальные равны), то на своём уровне водонапорения квота домена
+ `j` не меньше исходной: ремонт перенаправляется на повреждённый домен. Это то, чего не
+ давала `waterfill_level_mono` (только уровень). Числа: 0/20000 падений квоты. -/
+theorem waterfill_quota_mono {m : ℕ} (Δ Δ' : Fin m → ℝ) (j : Fin m)
+    (hΔ : ∀ i, 0 < Δ i) (hΔ' : ∀ i, 0 < Δ' i) (hsame : ∀ i, i ≠ j → Δ' i = Δ i)
+    (hj : Δ j ≤ Δ' j) (r r' : ℝ) (hr : 0 ≤ r)
+    (hroot : ∑ i, share 1 (Δ i) r = 1) (hroot' : ∑ i, share 1 (Δ' i) r' = 1) :
+    share 1 (Δ j) r ≤ share 1 (Δ' j) r' := by
+  classical
+  have hΔ'j : Δ' j ≤ Δ' j := le_rfl
+  have hle : ∀ i, Δ i ≤ Δ' i := by
+    intro i
+    by_cases h : i = j
+    · subst h; exact hj
+    · rw [hsame i h]
+  have hr' : 0 ≤ r' := waterfill_level_nonneg Δ' hΔ' r' hroot'
+  have hlev : r ≤ r' := waterfill_level_mono Δ Δ' hΔ hΔ' hle r r' hr hroot hroot'
+  have _ := hr'
+  have hrest : ∑ i ∈ Finset.univ.erase j, share 1 (Δ' i) r'
+      ≤ ∑ i ∈ Finset.univ.erase j, share 1 (Δ i) r := by
+    refine Finset.sum_le_sum (fun i hi => ?_)
+    have hne : i ≠ j := (Finset.mem_erase.mp hi).1
+    rw [hsame i hne]
+    exact share_antitone_r 1 (by norm_num) (Δ i) r r' (hΔ i) hr' hlev
+  have h1 := Finset.sum_erase_add (s := Finset.univ) (f := fun i => share 1 (Δ' i) r')
+    (Finset.mem_univ j)
+  have h2 := Finset.sum_erase_add (s := Finset.univ) (f := fun i => share 1 (Δ i) r)
+    (Finset.mem_univ j)
+  rw [hroot'] at h1
+  rw [hroot] at h2
+  linarith
+
 end Hagi.Unified.RepairShareOpt
