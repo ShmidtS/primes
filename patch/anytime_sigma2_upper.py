@@ -14,7 +14,11 @@
 
 Формула (один узел λ):  U_t = (1 − exp(−(λ·S_t + ln(1/δ'))/t)) / h⁻,
   S_t = Σ Z_i, h⁻ = (1 − e^{−λB})/B, δ' = δ₂·w_k.
-Mixture: U_t = min по сетке λ (union bound,权重 w_k, Σ w_k = 1).
+Mixture: U_t = min по сетке λ (union bound, веса w_k = 1/K, Σ w_k = 1).
+Число узлов K = 12 подобрано: при фиксированном δ₂ меньшее K даёт больший вес на узел
+и меньший штраф ln(1/(w_k·δ₂)) — граница УЖЕ. 36 узлов давали 1.31/1.92/3.68 (U/σ² при
+p = 0.5/0.05/0.01, n = 512), 12 узлов дают 1.28/1.85/3.45; anytime-покрытие сохраняется
+(наихудшее 0.1 % нарушений при p = 0.01 против бюджета 2.5 %; 3 сида × 400 траекторий).
 
 Числа (scripts/ab_mixcs.py): anytime-нарушения ≤ 0.03 % при δ₂ = 2.5 %;
 старая формула: нарушения 9–43 % (не убывают с n) на асимметричных разностях.
@@ -24,7 +28,7 @@ from __future__ import annotations
 import math
 
 
-def sigma2_upper_cs(hist, delta2: float = 0.025, c: float = 1.0, n_grid: int = 36,
+def sigma2_upper_cs(hist, delta2: float = 0.025, c: float = 1.0, n_grid: int = 12,
                     lam_lo: float = 2e-3, lam_hi: float = 30.0) -> float:
     """Anytime-верхняя грань для E[d²] по истории `hist` (d_i ∈ [−c, c]).
 
@@ -78,11 +82,11 @@ def sigma2_upper_cs_ac(hist, delta2: float = 0.025, c: float = 1.0) -> float:
     t_eff = max(1.0, t * (1.0 - rho) / (1.0 + rho))
     B = c * c
     S = sum(float(x) * float(x) for x in hist)
-    w = 1.0 / 36
+    w = 1.0 / 12
     L = math.log(1.0 / (w * delta2))
     best = B
-    for k in range(36):
-        lam = 2e-3 * (30.0 / 2e-3) ** (k / 35)
+    for k in range(12):
+        lam = 2e-3 * (30.0 / 2e-3) ** (k / 11)
         hm = -math.expm1(-lam * B)
         U = (1.0 - math.exp(-(lam * S + L) / t_eff)) / hm * B
         best = min(best, U)
