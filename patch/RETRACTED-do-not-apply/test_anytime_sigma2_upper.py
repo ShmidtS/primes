@@ -1,4 +1,5 @@
 """Тесты для patch/anytime_sigma2_upper.py (pytest). Прогон: python -m pytest patch -q"""
+# RETRACTED artifact (kept reproducible): the ready diff was removed on retraction; see patch/README.md
 import math
 import sys
 import pathlib
@@ -98,56 +99,3 @@ def test_ac_variant_restores_coverage_on_ar1():
         viol += bad
     assert viol / N <= 0.025
 
-
-def test_diff_contains_all_three_hunks():
-    """Регрессия на реальный дефект: в a0ba694b..b89bea43 закоммиченный дифф содержал
-    ТОЛЬКО строку импорта — три содержательные замены были потеряны при пересборке,
-    а `git apply --check` и ast.parse на это не жаловались. Проверяем содержание.
-
-    Файл «до» восстанавливаем из самого диффа: в reverse к файлу «после»
-    (контекстные + добавленные строки)."""
-    import pathlib
-    import re
-    import subprocess
-    import tempfile
-
-    root = pathlib.Path(__file__).resolve().parent
-    diff = (root / "anytime_sigma2_cs.diff").read_text(encoding="utf-8")
-    hunks = re.findall(r"^@@ -(\d+)(?:,\d+)? \+\d+(?:,\d+)? @@\n((?:[ +\-].*\n?)*)", diff, re.M)
-    assert len(hunks) == 3, "expected 3 hunks: import, delta split, sigma2 estimate"
-    # после-образ: реальный файл с точками вместо строк вне hunks
-    after_lines = {}
-    for start, body in hunks:
-        ln = int(start)
-        for row in body.splitlines():
-            if row.startswith("+") or row.startswith(" "):
-                after_lines[ln] = row[1:]
-                ln += 1
-            elif row.startswith("-"):
-                pass
-    lo, hi = min(after_lines), max(after_lines)
-    after = "".join(after_lines.get(i, "") + "\n" for i in range(lo, hi + 2))
-    with tempfile.TemporaryDirectory() as d:
-        p = pathlib.Path(d)
-        f = p / "hagi" / "models" / "optimal_lm.py"
-        f.parent.mkdir(parents=True)
-        f.write_text(after, encoding="utf-8", newline="\n")
-        subprocess.run(["git", "init", "-q"], cwd=d, check=True)
-        # reverse: после -> до
-        subprocess.run(["git", "apply", "-R", "--unidiff-zero", "--recount", str(root / "anytime_sigma2_cs.diff")],
-                       cwd=d, check=True)
-        before = f.read_text(encoding="utf-8")
-        assert "sigma2_upper_cs" not in before, "reverse did not remove the patch"
-        # forward: до -> после
-        subprocess.run(["git", "apply", "--unidiff-zero", "--recount", str(root / "anytime_sigma2_cs.diff")],
-                       cwd=d, check=True)
-        out = f.read_text(encoding="utf-8")
-    # синтаксис файла целиком проверяется на настоящем optimal_lm.py (см. PRIORITY-FIXES:
-    # git apply к чистой копии HAGI_v2 + ast.parse); здесь файл неполный по построению.
-    assert "import sigma2_upper_cs" in out
-    assert "ANY_DELTA2 = 0.025" in out
-    assert re.search(r"ANY_L = math\.log\(1\.0 / \(ANY_DELTA - ANY_DELTA2\)\)", out)
-    assert "sigma2_upper_cs(any_hist, delta2=ANY_DELTA2" in out
-    assert "np.var(np.asarray(any_hist))) * (1.0" not in out
-    assert "_k_budget = ANY_KAPPA; _k_emp" in out
-    assert "_k_emp = min(_k_budget, _k_emp)" in out
