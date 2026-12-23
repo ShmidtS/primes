@@ -93,6 +93,7 @@ import Hagi.Optimization.RankGrowth
 import Hagi.Optimization.NSIteration
 import Hagi.Optimization.EF21Quantizer
 import Hagi.Optimization.TwnScale
+import Hagi.Optimization.PolarSubspaceEquivariance
 import Hagi.Optimization.EF21Scale
 import Hagi.Optimization.SigmaBatchEstimator
 import Hagi.Optimization.MuonDual
