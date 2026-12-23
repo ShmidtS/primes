@@ -427,6 +427,33 @@ section ScalarResidual
 мажорантой `ρ_sup` из `BennettNonlinear` и сам по себе шаг не сертифицирует.
 -/
 
+open scoped Classical in
+/-- **CE-Липшиц по ширине возмущения (точнее `2·‖h‖∞`).** CE инвариантен к общему сдвигу
+логитов, поэтому ошибка зависит только от ширины `max h − min h`:
+`|CE(z + h) − CE(z)| ≤ max h − min h`, и `max h − min h ≤ 2·‖h‖∞`. -/
+theorem ce_lipschitz_width [Nonempty V] (y : V) (z h : V → ℝ) :
+    |ceOneHot y (fun i => z i + h i) - ceOneHot y z|
+      ≤ Finset.sup' Finset.univ Finset.univ_nonempty h
+        - Finset.inf' Finset.univ Finset.univ_nonempty h := by
+  have hup : lse (fun i => z i + h i) - lse z
+      ≤ Finset.sup' Finset.univ Finset.univ_nonempty h :=
+    lse_sub_le_of_bound z (fun i => z i + h i) _ (fun i => by
+      linarith [Finset.le_sup' h (b := i) (Finset.mem_univ i)])
+  have hlo : lse z - lse (fun i => z i + h i)
+      ≤ -Finset.inf' Finset.univ Finset.univ_nonempty h :=
+    lse_sub_le_of_bound (fun i => z i + h i) z _ (fun i => by
+      linarith [Finset.inf'_le h (b := i) (Finset.mem_univ i)])
+  have hy1 : -h y ≤ -Finset.inf' Finset.univ Finset.univ_nonempty h :=
+    neg_le_neg (Finset.inf'_le h (b := y) (Finset.mem_univ y))
+  have hy2 : h y ≤ Finset.sup' Finset.univ Finset.univ_nonempty h :=
+    Finset.le_sup' h (b := y) (Finset.mem_univ y)
+  rw [abs_le]
+  constructor
+  · unfold ceOneHot
+    linarith [hup, hlo, hy1, hy2]
+  · unfold ceOneHot
+    linarith [hup, hlo, hy1, hy2]
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
