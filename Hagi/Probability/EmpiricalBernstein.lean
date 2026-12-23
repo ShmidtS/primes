@@ -456,6 +456,41 @@ theorem code_radius_le_mp (sig2 b L : ℝ) (hb : 0 ≤ b) (hL : 0 ≤ L) (n : �
     rw [div_le_div_iff₀ hn0 (by nlinarith : (0 : ℝ) < 3 * ((n : ℝ) - 1))]
     nlinarith [mul_nonneg hb hL]
   linarith
+/-- Разложение суммы квадратов отклонений от среднего. -/
+theorem sum_sq_sub_mean_eq (n : ℕ) (hn : 0 < n) (z : Fin n → ℝ) :
+    (∑ i, (z i - (∑ k, z k) / n) ^ 2)
+      = (∑ i, (z i) ^ 2) - (∑ k, z k) ^ 2 / n := by
+  have hexp : ∀ i, (z i - (∑ k, z k) / n) ^ 2
+      = (z i) ^ 2 - 2 * z i * ((∑ k, z k) / n) + ((∑ k, z k) / n) ^ 2 := fun i => by ring
+  rw [Finset.sum_congr rfl (fun i _ => hexp i)]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_const,
+    nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
+  simp only [mul_assoc, ← Finset.mul_sum, ← Finset.sum_mul]
+  field_simp
+  ring
+
+/-- **V_n Maurer–Pontil равна несмещённой выборочной дисперсии** (`ddof=1`):
+`Σ_{i,j}(Z_i−Z_j)²/(2n(n−1)) = (1/(n−1))·Σ(Z_i−Z̄)²`. Код подставляет d.var(ddof=1)
+именно как `V_n` — теперь это доказано. -/
+theorem sum_sq_sub_eq (n : ℕ) (z : Fin n → ℝ) :
+    (∑ i, ∑ j, (z i - z j) ^ 2) = 2 * n * (∑ i, (z i) ^ 2) - 2 * (∑ i, z i) ^ 2 := by
+  have h : ∀ i j, (z i - z j) ^ 2 = (z i) ^ 2 - 2 * z i * z j + (z j) ^ 2 := fun i j => by ring
+  rw [Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun j _ => h i j))]
+  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.mul_sum,
+    Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Fintype.card_fin, sq, Finset.sum_mul]
+  simp only [mul_assoc, ← Finset.mul_sum]
+  simp only [← Finset.mul_sum, ← Finset.sum_mul]
+  ring
+
+theorem mp_Vn_eq_unbiased_var (n : ℕ) (hn : 1 < n) (z : Fin n → ℝ) :
+    (∑ i, ∑ j, (z i - z j) ^ 2) / (2 * n * (n - 1))
+      = (∑ i, (z i - (∑ k, z k) / n) ^ 2) / (n - 1) := by
+  rw [sum_sq_sub_eq n z, sum_sq_sub_mean_eq n (Nat.pos_of_ne_zero (Nat.ne_zero_of_lt hn)) z]
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (Nat.ne_zero_of_lt hn)
+  have hn2 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by linarith
+  field_simp
+
 /-- Доля катастрофических окон и среднее клипнутого в `[-1,1]` прироста — как в коде. -/
 noncomputable def catFrac (x : Fin n → ℝ) (D : ℝ) : ℝ := (∑ i, if D < x i then 1 else 0) / n
 noncomputable def clippedMean (x : Fin n → ℝ) : ℝ := (∑ i, max (-1) (min 1 (x i))) / n
