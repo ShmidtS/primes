@@ -6,7 +6,7 @@ import pathlib
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from anytime_sigma2_upper import sigma2_upper_cs, kappa_from_sigma2  # noqa: E402
+from anytime_sigma2_upper import sigma2_upper_cs, sigma2_upper_cs_ac, kappa_from_sigma2  # noqa: E402
 
 
 def test_empty_history_gives_popoviciu_bound():
@@ -66,3 +66,34 @@ def test_old_formula_fails_coverage_on_asymmetric():
     x = np.where(rng.random((3000, 512)) < p, 1 - p, -p)
     old = np.minimum(x.var(axis=1) * (1 + 2 / math.sqrt(512)) + 1.0 / 512, 1.0)
     assert (old < sig2).mean() > 0.10
+
+def test_lag1_autocorr_estimate():
+    rng = np.random.default_rng(1)
+    x = np.zeros(4000)
+    e = rng.standard_normal(4000)
+    for t in range(1, 4000):
+        x[t] = 0.8 * x[t - 1] + e[t]
+    from anytime_sigma2_upper import _lag1_autocorr
+    assert abs(_lag1_autocorr(list(x)) - 0.8) < 0.05
+
+
+def test_ac_variant_restores_coverage_on_ar1():
+    """Эмпирический факт (теоремы нет): на AR(1) ρ = 0.9 без поправки нарушения
+    ~9–11 %, с поправкой — 0 % при ширине ~2×."""
+    rng = np.random.default_rng(5)
+    rho, n, N = 0.9, 512, 150
+    e = rng.standard_normal((N, n))
+    d = np.zeros((N, n))
+    for t in range(1, n):
+        d[:, t] = rho * d[:, t - 1] + e[:, t]
+    d = np.clip(d / math.sqrt(1 - rho ** 2), -1, 1)
+    z = d * d
+    sig2 = z.mean()
+    viol = 0
+    for r in d:
+        bad = False
+        for t in range(128, n + 1, 128):
+            if sigma2_upper_cs_ac(list(r[:t])) < sig2 - 1e-9:
+                bad = True
+        viol += bad
+    assert viol / N <= 0.025

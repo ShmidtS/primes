@@ -50,6 +50,47 @@ def sigma2_upper_cs(hist, delta2: float = 0.025, c: float = 1.0, n_grid: int = 3
     return min(best, B)
 
 
+def _lag1_autocorr(hist) -> float:
+    x = [float(v) for v in hist]
+    n = len(x)
+    if n < 8:
+        return 0.0
+    m = sum(x) / n
+    num = sum((x[i] - m) * (i and (x[i - 1] - m) or 0.0) for i in range(1, n))
+    den = sum((v - m) * (v - m) for v in x)
+    if den <= 0.0:
+        return 0.0
+    return num / den
+
+
+def sigma2_upper_cs_ac(hist, delta2: float = 0.025, c: float = 1.0) -> float:
+    """Та же граница с поправкой на автокорреляцию окон: t → t_eff = t(1−|ρ̂|)/(1+|ρ̂|).
+
+    ВНИМАНИЕ: эмпирическая поправка, ТЕОРЕМЫ НЕТ. Без неё на AR(1)-потоке с ρ = 0.9
+    anytime-покрытие нарушается в ~9–11 % траекторий, при ρ = 0.99 — в ~65 %
+    (зависимые окна = медленное перемешивание). С поправкой: 0 % нарушений,
+    ширина ~2×. Использовать, если окна контроля автокоррелированы.
+    """
+    t = len(hist)
+    if t == 0:
+        return c * c
+    rho = min(abs(_lag1_autocorr(hist)), 0.999)
+    t_eff = max(1.0, t * (1.0 - rho) / (1.0 + rho))
+    B = c * c
+    S = sum(float(x) * float(x) for x in hist)
+    w = 1.0 / 36
+    L = math.log(1.0 / (w * delta2))
+    best = B
+    for k in range(36):
+        lam = 2e-3 * (30.0 / 2e-3) ** (k / 35)
+        hm = -math.expm1(-lam * B)
+        U = (1.0 - math.exp(-(lam * S + L) / t_eff)) / hm * B
+        best = min(best, U)
+        if U <= 0.0:
+            return 0.0
+    return min(best, B)
+
+
 def kappa_from_sigma2(sig2: float, lam: float, c: float = 1.0) -> float:
     """ψ-Бернстайн κ для верхней грани σ² (формула кода, строка 1498)."""
     return lam * lam * sig2 / (2.0 * (1.0 - lam * c / 3.0))
