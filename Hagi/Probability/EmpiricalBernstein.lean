@@ -775,4 +775,215 @@ theorem prodE_Vn_eq_var {n : ℕ} (hn : 1 < n) (q : V → ℝ) (hq1 : ∑ v, q v
   have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by nlinarith
   field_simp
   ring
+/-- **Ядро Lemma 8 Maurer–Pontil (arXiv:0907.3740): тождество симметрии.** Для
+`g x y = x² − x·y − x⁴ − 3x²y² + 4x³y` на `[0,1]`:
+`g x y + g y x = (x − y + 1)(y − x + 1)(y − x)²`. Числа: 0 нарушений на 200000
+точек; оба множителя `≥ 0` на `[0,1]²`, поэтому `E[g(X,Y) + g(Y,X)] ≥ 0`, а при
+iid `X, Y` это даёт `2·E[g(X,Y)] ≥ 0` — Lemma 8
+(`E_X[(E_Y (X−Y)²)²] ≤ ½ E (X−Y)²`). Константа `½` точна: Bernoulli(½) даёт
+отношение `0.9968`. -/
+theorem mp_lemma8_symmetry_identity (x y : ℝ) :
+    (x ^ 2 - x * y - x ^ 4 - 3 * x ^ 2 * y ^ 2 + 4 * x ^ 3 * y)
+      + (y ^ 2 - y * x - y ^ 4 - 3 * y ^ 2 * x ^ 2 + 4 * y ^ 3 * x)
+      = (x - y + 1) * (y - x + 1) * (y - x) ^ 2 := by
+  ring
+
+/-- **Неотрицательность ядра на квадрате.** При `x, y ∈ [0,1]`:
+`g x y + g y x ≥ 0`. -/
+theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
+    0 ≤ (x ^ 2 - x * y - x ^ 4 - 3 * x ^ 2 * y ^ 2 + 4 * x ^ 3 * y)
+      + (y ^ 2 - y * x - y ^ 4 - 3 * y ^ 2 * x ^ 2 + 4 * y ^ 3 * x) := by
+  rw [mp_lemma8_symmetry_identity]
+  have h1 : 0 ≤ x - y + 1 := by linarith
+  have h2 : 0 ≤ y - x + 1 := by linarith
+  exact mul_nonneg (mul_nonneg h1 h2) (sq_nonneg _)
+
+  /-- **Тождество сумм для Corollary 9 Maurer–Pontil.** Для `g` из Lemma 8 и любых `x`:
+  `Σ_{k,j} g(x_k, x_j) = (1/2)·Σ_{k,j}(x_k − x_j)² − (1/n)·Σ_k (Σ_j (x_k − x_j)²)²`
+  (проверено числами для `n = 2, 3, 7`; множитель `1/n` существенен: при `n ≥ 3`
+  без него тождество ложно). Вместе с `mp_lemma8_symmetry_nonneg` (поэлементная
+  симметризация даёт `Σ g ≥ 0`) это даёт Corollary 9:
+  `(1/n)Σ_k((1/n)Σ_j d_kj)² ≤ (1/(2n²))Σ_{k,j} d_kj`. -/
+  theorem mp_lemma8_sum_identity {n : ℕ} (x : Fin n → ℝ) :
+      (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2 + 4 * x k ^ 3 * x j))
+        = (∑ k, ∑ j, (x k - x j) ^ 2) / 2
+          - (∑ k : Fin n, (∑ j, (x k - x j) ^ 2) ^ 2) / n := by
+    classical
+    set S : ℕ → ℝ := fun r => ∑ i, x i ^ r with hS
+    -- a double sum of a product x_k^a * x_j^b is a product of moments
+    have hpair : ∀ (a b : ℕ), (∑ k, ∑ j, x k ^ a * x j ^ b) = S a * S b := by
+      intro a b
+      rw [Finset.sum_mul_sum]
+    -- a summand that does not depend on the inner index
+    have hconst : ∀ (c : Fin n → ℝ), (∑ k, ∑ j : Fin n, c k) = n * (∑ k, c k) := by
+      intro c
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Finset.mul_sum]
+    have hsquare : ∀ k : Fin n, (∑ j, (x k - x j) ^ 2) ^ 2
+        = ∑ j, ∑ j', (x k - x j) ^ 2 * (x k - x j') ^ 2 := fun k => by
+      rw [sq, ← Finset.sum_mul_sum]
+    rw [Finset.sum_congr rfl fun k _ => hsquare k]
+    -- pointwise expansion of a double sum into moments
+    have hL : (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2 + 4 * x k ^ 3
+      * x j))
+        = (∑ k, ∑ j : Fin n, x k ^ 2) - (∑ k, ∑ j, x k ^ 1 * x j ^ 1) - (∑ k, ∑ j : Fin n, x k ^ 4)
+          - 3 * (∑ k, ∑ j, x k ^ 2 * x j ^ 2) + 4 * (∑ k, ∑ j, x k ^ 3 * x j ^ 1) := by
+      simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib]
+      have e1 : ∀ (k j : Fin n), x k * x j = x k ^ 1 * x j ^ 1 :=
+        fun k j => by ring
+      simp only [e1, Finset.mul_sum, pow_one, hconst]
+      ring
+    have hR1 : (∑ k, ∑ j, (x k - x j) ^ 2) = (∑ k, ∑ j : Fin n, x k ^ 2)
+        - 2 * (∑ k, ∑ j, x k ^ 1 * x j ^ 1) + (∑ k : Fin n, ∑ j, x j ^ 2) := by
+      have e : ∀ (k j : Fin n), (x k - x j) ^ 2 = x k ^ 2 - 2 * (x k * x j) + x j ^ 2 :=
+        fun k j => by ring
+      have e1 : ∀ (k j : Fin n), x k * x j = x k ^ 1 * x j ^ 1 := fun k j => by
+        ring
+      simp only [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, e1, Finset.mul_sum]
+    -- the triple sum collapses for fixed k (the inner sum is a square of a linear form)
+    have hT : (∑ k, ∑ j, ∑ j', (x k - x j) ^ 2 * (x k - x j') ^ 2)
+        = ∑ k, (x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2) ^ 2 := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      have ein : ∀ j : Fin n, (x k - x j) ^ 2 = x k ^ 2 - 2 * x k * x j + x j ^ 2 := fun j =>
+        by ring
+      -- the inner double sum is  sum_j d_j * sum_j' d_j'  with d_j = (x k - x j)^2
+      rw [← Finset.sum_mul_sum]
+      have hin : (∑ j : Fin n, (x k - x j) ^ 2) = x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2 := by
+        simp only [ein, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        have hfold : (∑ i, x i) = S 1 := by rw [hS]; simp
+        have hfold2 : (∑ i, x i ^ 2) = S 2 := by rw [hS]
+        rw [← Finset.mul_sum, hfold, hfold2]
+        ring
+      rw [hin]
+      exact (sq _).symm
+    rw [hT, hL, hR1]
+    have hS0 : S 0 = (↑n : ℝ) := by simp [hS]
+    have hS1 : (∑ k, ∑ j, x k ^ 1 * x j ^ 1) = S 1 * S 1 := hpair 1 1
+    have hS2 : (∑ k, ∑ j : Fin n, x k ^ 2) = S 2 * (↑n : ℝ) := by rw [hconst]; ring
+    have hS4 : (∑ k, ∑ j : Fin n, x k ^ 4) = S 4 * (↑n : ℝ) := by rw [hconst]; ring
+    have hS22 : (∑ k, ∑ j, x k ^ 2 * x j ^ 2) = S 2 * S 2 := hpair 2 2
+    have hS31 : (∑ k, ∑ j, x k ^ 3 * x j ^ 1) = S 3 * S 1 := hpair 3 1
+    have hS02 : (∑ k : Fin n, ∑ j, x j ^ 2) = (↑n : ℝ) * S 2 := by
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hS]
+    rw [hS1, hS2, hS4, hS22, hS31, hS02]
+    have hQ : (∑ k, (x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2) ^ 2)
+        = (∑ k, x k ^ 4) * (↑n : ℝ) ^ 2 - (4 * (↑n : ℝ) * S 1) * (∑ k, x k ^ 3)
+          + (4 * S 1 ^ 2) * (∑ k, x k ^ 2) + (2 * (↑n : ℝ) * S 2) * (∑ k, x k ^ 2)
+          - (4 * S 1 * S 2) * (∑ k, x k) + (↑n : ℝ) * S 2 ^ 2 := by
+      have e : ∀ k : Fin n, (x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2) ^ 2
+          = (↑n : ℝ) ^ 2 * x k ^ 4 - (4 * (↑n : ℝ) * S 1) * x k ^ 3 + (4 * S 1 ^ 2) * x k ^ 2
+            + (2 * (↑n : ℝ) * S 2) * x k ^ 2 - (4 * S 1 * S 2) * x k + S 2 ^ 2 :=
+        fun k => by ring
+      rw [Finset.sum_congr rfl fun k _ => e k]
+      simp only [sub_eq_add_neg, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+      have hc : (∑ k : Fin n, S 2 ^ 2) = (↑n : ℝ) * S 2 ^ 2 := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      have m4 : (∑ k : Fin n, (↑n : ℝ) ^ 2 * x k ^ 4) = (↑n : ℝ) ^ 2 * (∑ k, x k ^ 4) :=
+        (Finset.mul_sum Finset.univ (fun k => x k ^ 4) ((↑n : ℝ) ^ 2)).symm
+      have m3 : (∑ k : Fin n, (4 * (↑n : ℝ) * S 1) * x k ^ 3)
+          = (4 * (↑n : ℝ) * S 1) * (∑ k, x k ^ 3) :=
+        (Finset.mul_sum Finset.univ (fun k => x k ^ 3) (4 * (↑n : ℝ) * S 1)).symm
+      have m2a : (∑ k : Fin n, (4 * S 1 ^ 2) * x k ^ 2) = (4 * S 1 ^ 2) * (∑ k, x k ^ 2) :=
+        (Finset.mul_sum Finset.univ (fun k => x k ^ 2) (4 * S 1 ^ 2)).symm
+      have m2b : (∑ k : Fin n, (2 * (↑n : ℝ) * S 2) * x k ^ 2)
+          = (2 * (↑n : ℝ) * S 2) * (∑ k, x k ^ 2) :=
+        (Finset.mul_sum Finset.univ (fun k => x k ^ 2) (2 * (↑n : ℝ) * S 2)).symm
+      have m1 : (∑ k : Fin n, (4 * S 1 * S 2) * x k) = (4 * S 1 * S 2) * (∑ k, x k) :=
+        (Finset.mul_sum Finset.univ (fun k => x k) (4 * S 1 * S 2)).symm
+      have f1 : (∑ k, x k) = S 1 := by rw [hS]; simp
+      have f2 : (∑ k, x k ^ 2) = S 2 := by rw [hS]
+      have f3 : (∑ k, x k ^ 3) = S 3 := by rw [hS]
+      have f4 : (∑ k, x k ^ 4) = S 4 := by rw [hS]
+      rw [m4, m3, m2a, m2b, m1, hc, f1, f2, f3, f4]
+      ring
+    rw [hQ]
+    rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+    · subst hn0
+      simp [hS]
+    · have hN : (n : ℝ) ≠ 0 := by
+        intro h
+        exact hnpos.ne' (by exact_mod_cast h)
+      have g1 : (∑ x_1, x x_1 ^ 2) = S 2 := by rw [hS]
+      have g2 : (∑ x_1, x x_1 ^ 3) = S 3 := by rw [hS]
+      have g3 : (∑ x_1, x x_1 ^ 4) = S 4 := by rw [hS]
+      have g4 : (∑ k, x k) = S 1 := by rw [hS]; simp
+      rw [g1, g2, g3, g4]
+      field_simp
+      ring
+
+
+  /-- **Corollary 9 Maurer–Pontil (конечная форма, самосглаживание выборочной дисперсии).**
+  Для `x_k ∈ [0,1]`:
+  `(1/n)Σ_k ((1/n)Σ_j (x_k − x_j)²)² ≤ (1/(2n²))Σ_{k,j}(x_k − x_j)²`.
+  Это кирпич, которым в HAGI_v2 оправдана подстановка измеренной `σ̂²` в EB-границу
+  (`empirical_bernstein_bound` принимает её как runtime-посылку `hvar`). Числа: max
+  отношения `1.0000` на 4000 выборках — константа точна. -/
+  theorem mp_corollary9 {n : ℕ} (x : Fin n → ℝ) (hx : ∀ k, 0 ≤ x k ∧ x k ≤ 1) :
+      (∑ k, ((∑ j, (x k - x j) ^ 2) / n) ^ 2) / n
+        ≤ (∑ k, ∑ j, (x k - x j) ^ 2)
+        / (2 * n * n) := by
+    classical
+  -- the double sum of g is symmetric under swapping the two indices
+    have hcomm : (∑ k, ∑ j, (x j ^ 2 - x j * x k - x j ^ 4 - 3 * x j ^ 2 * x k ^ 2
+          + 4 * x j ^ 3 * x k))
+        = ∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2 + 4 * x k ^ 3 * x
+          j) := by
+      rw [Finset.sum_comm]
+    -- therefore  2 * sum g = sum (g + g^T) >= 0
+    have hsym : 0 ≤ ∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
+        + 4 * x k ^ 3 * x j) := by
+      have h2 : (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
+            + 4 * x k ^ 3 * x j))
+          + (∑ k, ∑ j, (x j ^ 2 - x j * x k - x j ^ 4 - 3 * x j ^ 2 * x k ^ 2
+                + 4 * x j ^ 3 * x k))
+          = 2 * (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
+              + 4 * x k ^ 3 * x j)) := by rw [hcomm]; ring
+      have hnn : 0 ≤ (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
+            + 4 * x k ^ 3 * x j))
+          + (∑ k, ∑ j, (x j ^ 2 - x j * x k - x j ^ 4 - 3 * x j ^ 2 * x k ^ 2 + 4 * x j ^ 3 *
+            x k)) :=
+      by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_nonneg fun k _ => ?_
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_nonneg fun j _ => ?_
+        have hk := hx k; have hj := hx j
+        exact mp_lemma8_symmetry_nonneg (x k) (x j) hk.1 hk.2 hj.1 hj.2
+      linarith
+    rw [mp_lemma8_sum_identity] at hsym
+    rcases Nat.eq_zero_or_pos n with hn0 | hnpos
+    · subst hn0
+      simp
+    · have hN : (n : ℝ) ≠ 0 := by
+        intro h
+        exact hnpos.ne' (by exact_mod_cast h)
+      have hnpos' : (0 : ℝ) < n := by exact_mod_cast hnpos
+      have hA : (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2) / ↑n ≤ (∑ k, ∑ j, (x k - x j) ^ 2) / 2 := by
+        linarith [hsym]
+      have hkey : (∑ k, ((∑ j, (x k - x j) ^ 2) / ↑n) ^ 2) / ↑n
+          = (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2) / (↑n * ↑n * ↑n) := by
+        rw [Finset.sum_div, Finset.sum_div]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [div_pow]
+        ring
+      -- hsym gives  2 * sum (sum d)^2 <= n * sum d
+      have hmul : 2 * (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2)
+          ≤ (↑n : ℝ) * (∑ k, ∑ j, (x k - x j) ^ 2) := by
+        have h1 := mul_le_mul_of_nonneg_left hA (show 0 ≤ 2 * ↑n by positivity)
+        have e1 : 2 * (↑n : ℝ) * ((∑ k, ∑ j, (x k - x j) ^ 2) / 2)
+            = (↑n : ℝ) * (∑ k, ∑ j, (x k - x j) ^ 2) := by
+          field_simp
+        have e2 : 2 * (↑n : ℝ) * ((∑ k, (∑ j, (x k - x j) ^ 2) ^ 2) / ↑n)
+            = 2 * (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2) := by
+          field_simp
+        rw [e1, e2] at h1
+        linarith
+      rw [hkey, div_le_div_iff₀ (by positivity) (by positivity)]
+      calc (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2) * (2 * ↑n * ↑n)
+          = (2 * (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2)) * (↑n * ↑n) := by ring
+        _ ≤ ((↑n : ℝ) * (∑ k, ∑ j, (x k - x j) ^ 2)) * (↑n * ↑n) :=
+            mul_le_mul_of_nonneg_right hmul (by positivity)
+        _ = (∑ k, ∑ j, (x k - x j) ^ 2) * (↑n * ↑n * ↑n) := by ring
+
 end Hagi.Probability
