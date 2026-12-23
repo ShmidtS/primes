@@ -487,6 +487,24 @@ theorem ce_quant_le_of_row_err {V D : Type} [Fintype V] [Nonempty V] [Fintype D]
   rw [abs_le] at hw
   linarith
 
+/-- **Полный сертификат weight tying (вход + выход).** Ошибка `E` входит в логиты дважды:
+на выходе (`E·h`) и через возмущение скрытого состояния `η`, внесённое квантованием
+эмбеддинга на входе и распространённое стволом. Если `‖E_i‖₂ ≤ ρ`, то
+`CE(z + E·(h + η)) ≤ CE(z) + 2ρ·(‖h‖₂ + ‖η‖₂)`: ширина аддитивна,
+`width(E h + E η) ≤ 2ρ‖h‖ + 2ρ‖η‖`. -/
+theorem ce_quant_tied_le {V D : Type} [Fintype V] [Nonempty V] [Fintype D] (y : V)
+    (z : V → ℝ) (E : V → D → ℝ) (h η : D → ℝ) (ρ : ℝ) (hρ0 : 0 ≤ ρ)
+    (hρ : ∀ i, ∑ j, E i j ^ 2 ≤ ρ ^ 2) :
+    ceOneHot y (fun i => z i + ∑ j, E i j * (h j + η j))
+      ≤ ceOneHot y z + 2 * ρ * Real.sqrt (∑ j, h j ^ 2) + 2 * ρ * Real.sqrt (∑ j, η j ^ 2) := by
+  have key := ce_quant_le_of_row_err y (fun i => z i + ∑ j, E i j * h j) E η ρ hρ0 hρ
+  have base := ce_quant_le_of_row_err y z E h ρ hρ0 hρ
+  have hsplit : (fun i => (z i + ∑ j, E i j * h j) + ∑ j, E i j * η j)
+      = (fun i => z i + ∑ j, E i j * (h j + η j)) := by
+    funext i; simp only [mul_add, Finset.sum_add_distrib, add_assoc]
+  rw [hsplit] at key
+  linarith
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
