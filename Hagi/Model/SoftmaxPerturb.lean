@@ -765,6 +765,80 @@ theorem scaleMap_smul (g : D → ℝ) (c : ℝ) (v : EuclideanSpace ℝ D) :
   ext i
   simp [scaleMap, smul_eq_mul, mul_left_comm]
 
+open scoped RealInnerProductSpace in
+omit [Fintype D] [Nonempty D] in
+/-- **Кирпич свидетеля:** при константном весе `g ≡ G` масштаб `scaleMap g` — это
+умножение на `G`. -/
+theorem scaleMap_const [DecidableEq D] (G : ℝ) (g : D → ℝ) (hg : ∀ i, g i = G)
+    (v : EuclideanSpace ℝ D) :
+    scaleMap g v = G • v := by
+  ext i
+  simp only [scaleMap, PiLp.continuousLinearEquiv_symm_apply, hg i]
+  simp
+
+omit [Nonempty D] in
+/-- **Свидетель: множитель ошибки нормированного слоя не содержит `σ_max` весов.**
+Для `x = e_a`, возмущения `η = ε • e_b` (`b ≠ a`), константного веса `g ≡ G` и
+нормированного слоя `N(x) = scaleMap g (x / ‖x‖)` квадрат разности
+`‖N(x + η) - N(x)‖²` равен `G² (2 - 2/√(1 + ε²))`, а относительная ошибка
+`‖N(x+η) - N(x)‖ / ‖N(x)‖` равна `√(2 - 2/√(1 + ε²)) ≈ ε` и **не зависит от `G`**.
+Масштаб весов сокращается: ошибка этого шага от `σ_max` не зависит, поэтому
+«`σ_max < 1` гасит ошибку» и множитель `K • G • σ_max` в относительной ошибке — неверно. -/
+theorem rms_rel_err_witness [DecidableEq D] (a b : D) (hab : a ≠ b) (G ε : ℝ) (g : D → ℝ)
+    (hg : ∀ i, g i = G) :
+    ‖scaleMap g ((‖EuclideanSpace.single a (1 : ℝ) + ε • EuclideanSpace.single b (1 : ℝ)‖ ⁻¹) •
+        (EuclideanSpace.single a (1 : ℝ) + ε • EuclideanSpace.single b (1 : ℝ)))
+      - scaleMap g ((‖(EuclideanSpace.single a (1 : ℝ) : EuclideanSpace ℝ D)‖ ⁻¹) •
+        EuclideanSpace.single a (1 : ℝ))‖ ^ 2
+      = G ^ 2 * (2 - 2 / Real.sqrt (1 + ε ^ 2)) := by
+  have h1 : ‖(EuclideanSpace.single a (1 : ℝ) : EuclideanSpace ℝ D)‖ = 1 := by simp
+  have hsq : ‖(EuclideanSpace.single a (1 : ℝ) + ε • EuclideanSpace.single b (1 : ℝ) :
+      EuclideanSpace ℝ D)‖ ^ 2 = 1 + ε ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, real_inner_smul_right,
+      EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right]
+    simp [hab]
+    ring
+  have hnorm : ‖(EuclideanSpace.single a (1 : ℝ) + ε • EuclideanSpace.single b (1 : ℝ) :
+      EuclideanSpace ℝ D)‖ = Real.sqrt (1 + ε ^ 2) := by
+    rw [← hsq]
+    exact (Real.sqrt_sq (norm_nonneg _)).symm
+  rw [← scaleMap_smul, ← scaleMap_smul, h1, inv_one, one_smul, scaleMap_const G g hg,
+    scaleMap_const G g hg, hnorm]
+  set c : ℝ := G * (Real.sqrt (1 + ε ^ 2))⁻¹ with hc
+  rw [smul_smul, mul_comm]
+  set v : EuclideanSpace ℝ D :=
+    EuclideanSpace.single a (1 : ℝ) + ε • EuclideanSpace.single b (1 : ℝ) with hv
+  have hv2 : ‖v‖ ^ 2 = 1 + ε ^ 2 := by
+    rw [hv]
+    rw [← real_inner_self_eq_norm_sq]
+    simp only [inner_add_left, inner_add_right, real_inner_smul_right,
+      EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right]
+    simp [hab]
+    ring
+  have hs : Real.sqrt (1 + ε ^ 2) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 (by positivity))
+  rw [norm_sub_sq_real]
+  rw [show ‖c • v‖ ^ 2 = c ^ 2 * ‖v‖ ^ 2 by rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]]
+  rw [hv2]
+  rw [show ‖G • EuclideanSpace.single a (1:ℝ)‖ ^ 2 = G ^ 2 by
+    simp [norm_smul, Real.norm_eq_abs, sq_abs]]
+  simp only [inner_smul_right, EuclideanSpace.inner_single_right]
+  have hco : v.ofLp a = 1 := by
+    rw [hv]
+    simp [hab]
+  have hco2 : (c • v).ofLp a = c := by
+    simp [hco]
+  rw [hco2]
+  rw [hc]
+  simp only [starRingEnd_apply, one_mul]
+  have hs2 : Real.sqrt (1 + ε ^ 2) ^ 2 = 1 + ε ^ 2 := Real.sq_sqrt (by positivity)
+  field_simp
+  simp only [star_trivial]
+  rw [hs2]
+  field_simp [hs]
+  rw [hs2]
+  ring
+
 /-- **Точная чувствительность масштабированной нормировки (RMSNorm).** Для
 `N(x) = g ⊙ (x/‖x‖₂)` при `‖η‖₂ ≤ ‖x‖₂/2` и `|g_i| ≤ G`:
 `‖N(x+η) − N(x)‖₂ ≤ (4/3)·G·‖η‖₂/‖x‖₂` — в `4.1` раза точнее `rms_perturb_le`
