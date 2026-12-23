@@ -44,6 +44,40 @@ DerivAlong](STATUS.md#hagiunified).
 held-out данных относятся к отдельным моделям и не следуют из сертификата одного шага. Точные
 формулировки, носители и предпосылки — в исходниках `Hagi/**/*.lean`; README их не заменяет.
 
+Мосты, добавленные после 2026-12-20 (кратко, по темам):
+
+- **Сертификат квантованной weight-tied головки.** CE сдвигоинвариантна, поэтому
+  естественная величина — ширина возмущения логитов: `Hagi.Model.SoftmaxPerturb.ce_lipschitz_width`.
+  Ошибка по строкам связанного эмбеддинга `ρ` даёт прибавку `2ρ‖h‖`
+  (`ce_quant_le_of_row_err`), вход и выход складываются (`ce_quant_tied_le`), по глубине
+  ствола ошибка растёт как произведение `σ_max` слоёв (`ce_quant_cert_depth`);
+  чувствительность RMSNorm — `rms_perturb_le_tight` на точной лемме
+  `norm_div_two_over_sum_sq`. Мост норм: евклидова ошибка логитов `ε` даёт
+  `CE(y) ≤ CE(x) + 2ε` (`Hagi.Contracts.TotalErrorMatrix.ce_packed_le_of_logit_err`).
+  Отзыв (там же): спектральный клип `σ_max ≤ 1` вреден.
+- **Мост «закон → логиты» и его уязвимость.** Где закон верен, маскирование с
+  перенормировкой даёт выигрыш ровно `−log S` (`ce_mask_eq_of_valid`); где истинный класс
+  недопустим, masked-вероятность нулевая и CE обращается в бесконечность
+  (`ce_mask_invalid_eq_zero`). Отсюда в TO-CODE — требование мягкой маски.
+- **Эквивариантность Newton–Schulz** (`Hagi.Optimization.PolarSubspaceEquivariance`):
+  шаг в базисе подпространства равен проекции шага в исходном базисе
+  (`ns_step_equivariant`, `ns_step_equivariant_rect` для прямоугольного ядра).
+- **Anytime Maurer–Pontil.** Радиус эмпирического Бернштейна кода не превосходит
+  радиуса Maurer–Pontil (`Hagi.Probability.EmpiricalBernstein.code_radius_le_mp`, то есть
+  занижает его); anytime-верхняя доверительная последовательность для дисперсии —
+  `Hagi.Probability.DiscreteVilleConditional.mr_upper_cs` (Cor 4.3
+  Martinez-Taboada/Ramdas). **Отрицательный результат:** anytime Maurer–Pontil с бегущей
+  выборочной дисперсией не является следствием Ville (модуль `DiscreteVilleConditional`).
+- **Ремонт water-filling.** Уровень и квота одного домена монотонны по его цене
+  (`Hagi.Unified.RepairShareOpt.waterfill_level_mono`, `waterfill_quota_mono`);
+  обобщение на несколько доменов опровергнуто числово — теоремы нет.
+- **Разное.** `Hagi.Information.TernaryPack.div3_mul171` — деление на 3 умножением на
+  171 для `v < 243` (исчерпывающая проверка); `Hagi.Optimization.TwnScale.twn_optimal_scale`;
+  `Hagi.Core.Paley.isHadamard_orthonormal_of_real`; `Hagi.Information.EmbeddingCollapse.embIter_collapse`
+  и `Hagi.Model.DeadAxes.dead_axes_stay_dead` — механизмы коллапса скрытого состояния.
+  Итоговая формулировка — STATUS.md; числа из прогонов HAGI_v2 и отклонённые гипотезы —
+  TO-CODE.
+
 ## Рецепт одного цикла
 
 Порядок и граница результата — [ALGORITHMS §10](ALGORITHMS.md#10-сборка-рецепта-и-граница-результата).
@@ -91,6 +125,9 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 
 Что нужно знать контрибьютору:
 
+- Масштаб на HEAD (подсчёт `rg` по `Hagi/`): 854 модуля `.lean`, 9705 объявлений
+  теорем и лемм, недоказанных утверждений нет. Числа ориентировочные: считаются
+  по строке объявления, а не по реестру.
 - `Hagi/External/` и `upstream/` — зеркала внешних источников; не редактировать
   (правка воспроизводится при sync).
 - `Hagi/Research` (с `Legacy`) и `Hagi/Benchmarks` — карантин; `Research` вне
@@ -128,7 +165,9 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 `WORST_LONE`) — это имена деклараций Lean или объектов кода HAGI_v2, они не
 переводятся. Статус «в коде» означает «подключено в основном пути», «принято,
 не вызывается» — код есть, но не в основном пути. Числа с пометкой «измерено» —
-результаты прогонов на HAGI_v2, а не теоремы.
+результаты прогонов на HAGI_v2, а не теоремы. Отзыв и отрицательный результат
+помечаются явно и остаются в тексте; опровержение «числово» — не теорема.
+
 
 ## Работа с репозиторем
 
@@ -194,7 +233,16 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
   пути>`.
 - Типовые конструкции Lean 4.37 из этого проекта: `∑ i ∈ S`; field_simp закрывает
   молча; mul_le_mul_of_nonneg_right; Real.sqrt_le_iff (iff без аргументов);
-  Finset.sum_range_add; div_lt_div_iff_of_pos_left.
+    Finset.sum_range_add; div_lt_div_iff_of_pos_left.
+- Огромное расхождение числовой проверки с доказанной алгеброй — баг в проверке,
+  а не в теореме: искать ошибку в эталоне, доказательство не трогать.
+- «В коде нет X» — сначала прочитать определение X в коде; неудачный поиск по имени
+  не доказательство (отзыв «головка не сжата»).
+- `omit … in` и `open … in` ставятся до docstring, иначе попадают внутрь неё.
+- Нормы: из `A^2 ≤ B^2` при `A, B ≥ 0` получать `A ≤ B` через `(sq_le_sq₀ …).mp`,
+  без цепочки `Real.sqrt_*`; spaghetti с выдуманными леммами — стоп после двух
+  комбинаторов, `have h : … := by linarith [имя]`, имя проверять `#check`.
+
 
 ## Глоссарий
 

@@ -807,6 +807,72 @@ theorem ce_mask_invalid_eq_zero {V : Type} [Fintype V] [Nonempty V] [DecidableEq
     (if A y then p y else 0) / ∑ i, (if A i then p i else 0) = 0 := by
   rw [ite_eq_right hy, zero_div]
 
+/-- **Мягкий мост «закон → логиты»: точная формула (общий случай).** Недопустимые классы умножаются
+на `α > 0` вместо `0`, затем перенормировка (`S` — масса допустимых). Формула
+верна и при верном, и при ошибочном законе: множитель `if A y then 1 else α`
+попадает в CE как `−log` от него. При верном законе: `CE_soft = CE + log (S + α·(1−S))`;
+при ошибочном закон конечен: `CE_soft = CE − log α + log (…)`. При `α = 1` мост
+ничего не меняет. Числа (`S ≈ 0.5`):
+`α = 10⁻⁴` даёт `−0.732 nat` против `−0.733` у жёсткого моста. -/
+theorem ce_soft_mask_eq_of_valid {V : Type} [Fintype V] [Nonempty V] [DecidableEq V]
+    (p : V → ℝ) (y : V) (A : V → Prop) [DecidablePred A] (α : ℝ)
+    (hp : ∀ i, 0 < p i) (hsum : ∑ i, p i = 1) (hα : 0 < α)
+    (hS : 0 < ∑ i, (if A i then p i else 0)) :
+    -Real.log ((p y * (if A y then 1 else α)) / (∑ i, p i * (if A i then 1 else α)))
+      = -Real.log (p y) - Real.log (if A y then 1 else α)
+        + Real.log (∑ i, (if A i then p i else 0) + α * (1 - ∑ i, (if A i then p i else 0))) := by
+  have hsplit : ∑ i, p i * (if A i then 1 else α)
+      = (∑ i, (if A i then p i else 0)) + α * (1 - ∑ i, (if A i then p i else 0)) := by
+    have h1 : ∑ i, p i * (if A i then 1 else α)
+        = (∑ i, (if A i then p i else 0)) + α * ∑ i, (if A i then 0 else p i) := by
+      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ => by split <;> ring
+    have h2 : (∑ i, (if A i then 0 else p i)) = 1 - ∑ i, (if A i then p i else 0) := by
+      have h3 : (∑ i, (if A i then p i else 0)) + (∑ i, (if A i then 0 else p i)) = 1 := by
+        rw [← Finset.sum_add_distrib]
+        calc ∑ i, ((if A i then p i else 0) + (if A i then 0 else p i)) = ∑ i, p i :=
+              Finset.sum_congr rfl fun i _ => by split <;> simp
+          _ = 1 := hsum
+      linarith [h3]
+    rw [h1, h2]
+  have hS1 : ∑ i, (if A i then p i else 0) ≤ 1 := by
+    have h3 : (∑ i, (if A i then p i else 0)) + (∑ i, (if A i then 0 else p i)) = 1 := by
+      rw [← Finset.sum_add_distrib]
+      calc ∑ i, ((if A i then p i else 0) + (if A i then 0 else p i)) = ∑ i, p i :=
+            Finset.sum_congr rfl fun i _ => by split <;> simp
+        _ = 1 := hsum
+    have hnn : 0 ≤ ∑ i, (if A i then 0 else p i) :=
+      Finset.sum_nonneg fun i _ => by split <;> [exact le_refl 0; exact (hp i).le]
+    linarith [h3]
+  have hden : 0 < (∑ i, (if A i then p i else 0)) + α * (1 - ∑ i, (if A i then p i else 0)) := by
+    have hnn : 0 ≤ α * (1 - ∑ i, (if A i then p i else 0)) :=
+      mul_nonneg hα.le (by linarith [hS1])
+    linarith [hS]
+  rw [hsplit, Real.log_div (mul_pos (hp y) (by split <;> positivity)).ne' (ne_of_gt hden)]
+  rw [Real.log_mul (hp y).ne' (by split <;> positivity)]
+  ring
+
+/-- `log (1 + x) ≤ x` для `x ≥ 0` (через `log y ≤ y − 1`). -/
+theorem log_one_add_le (x : ℝ) (hx : 0 ≤ x) : Real.log (1 + x) ≤ x := by
+  have h := Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + x)
+  linarith
+
+/-- **Цена мягкости моста.** При верном законе мягкий мост проигрывает жёсткому
+ровно `log (S + α(1−S)) − log S = log (1 + α(1−S)/S) ≤ α·(1−S)/S`. Числа
+(`α = 10⁻⁴`): максимум `2.92·10⁻³ nat`, граница `2.93·10⁻³` — точна. -/
+theorem ce_soft_mask_price_le (S α : ℝ) (hS0 : 0 < S) (hS1 : S ≤ 1) (hα : 0 ≤ α) :
+    Real.log (S + α * (1 - S)) - Real.log S ≤ α * (1 - S) / S := by
+  have hnum : 0 ≤ α * (1 - S) := mul_nonneg hα (by linarith)
+  have hratio : (S + α * (1 - S)) / S = 1 + α * (1 - S) / S := by
+    field_simp
+  have hstep1 : Real.log (S + α * (1 - S)) - Real.log S = Real.log ((S + α * (1 - S)) / S) :=
+    (Real.log_div (by linarith) (ne_of_gt hS0)).symm
+  have hstep2 : Real.log ((S + α * (1 - S)) / S) = Real.log (1 + α * (1 - S) / S) := by
+    rw [hratio]
+  have hstep3 : Real.log (1 + α * (1 - S) / S) ≤ α * (1 - S) / S :=
+    log_one_add_le _ (div_nonneg hnum hS0.le)
+  linarith
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.

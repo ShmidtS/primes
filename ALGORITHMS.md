@@ -456,6 +456,8 @@ R' = sup_v z_D(v) − inf_v z_D(v)  ≤  R = 2·Σ_v |z_D(v)|.
 2. Факторизация: X₂X₂X = X₂·(X₂X) — ассоциативность; 3 matmul вместо 4 (−25 % FLOPs),
    расхождение float64 ≤ 4·10⁻¹⁶ (порядок суммирования).
 3. Контроль: a=b=c=1, X скаляр ⇒ x + x³ + x⁵ одинаково в обоих порядках.
+   Обновление 2026-12-23: точное тождество и цена доказаны — `symA2_eq_3mm`,
+   `ns_step_equivariant_rect`, см. §30.
 Не следует: сходимость полярной итерации, численная устойчивость при больших n.
 
 ### 3.12d Hedge-смесь экспертов: шаг из клика потерь
@@ -548,6 +550,9 @@ code_rev (b1e02ee и 49af93b, 5 пар): вред старым с MR **боль�
 Правила: (1) A/B-выводы только внутри одного code_rev — между ревизиями worst одного домена
 меняется в разы (ns_1606: 1.64 против 3.35); (2) STORM default 0; (3) для объяснения нужна норма сдвига параметров step_norm
 (‖Δθ‖ за приём) в журнале.
+Обновление 2026-12-23: вывод «не включать» не меняется; формальная сторона пополнена
+(§31): `storm_last_iterate`, `geom_rec_schedule_power_bound`, `bias_term_min_const_beta`
+(постоянный β даёт пол — сходимость требует β_k → 0), `dual_adam_bounded_iff`.
 
 ### 3.17 Допуск приёма = 2 × ремонтная способность (21zz add.54)
 
@@ -986,6 +991,8 @@ Progress: гейт активен и риск-остаток − операци�
 4. Anytime-гейт: если ∀t F_t ⊆ {δ⁻¹ ≤ M_t}, то P(∃t ≤ n, F_t) ≤ δ для всех n.
 5. Фиксированный радиус негоден: n = 512, δ = 1/20, k = 10, m = 8 ⇒ r > 0.14.
 Рекомендация: anytime-гейт с адаптивным n и эмпирической дисперсией вместо фиксированного n.
+Уточнение 2026-12-23 (§31.4): «эмпирическая дисперсия» без нижней гарантии даёт ложный стоп —
+`half_clip_var_not_bound`; в HAGI_v2 cap c²/4 исправлен на c² (e2f0312).
 
 ### 14.3 Audit ledger
 
@@ -1349,8 +1356,8 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 10 | выводимая конфигурация | только теория | Каждый параметр обучения ВЫВЕДЕН (формула + число) или ЧЕСТНЫЙ ПРОБЕЛ |
 | 11 | `PROPOSAL-smoothness-logging.md` | не проверено | Только телеметрия: ‖w_o‖_F² на блок, max/Σ‖x_t‖² на батч |
 | 12 | `PROPOSAL-ef21-adaptive-scale.md`; модуль EF21Scale | только теория | Тернарный масштаб EF21 s = ‖m‖_∞/2 на каждый шаг вместо замороженного 0.2·max |
-| 13 | `PROPOSAL-paired-gain-eb.md`; модуль PairedGain | в коде | Нижняя оценка парного выигрыша mean − r_EB вместо mean − 2.4·SE в обоих местах вызова ; `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol на домен, ложный откат ≤ m·α — совпадает с гипотезой `WORST_GATE_MARGIN`) ; 42b8998 HAGI_PAIRED_ANCH (по умолчанию выкл) = сдвинутый гейт худшего домена — точечный якорь измерен слепым (0.25 на всех 397 доменах) ; `worst_gate_weighted_shifted` (α_r = w_r·α, Σw ≤ 1 ⇒ ложный откат ≤ α — законная альтернатива α/397) |
-| 14 | `PROPOSAL-lazy-second-moment.md`; модуль LazyAdam | в коде (ленивый Adam) | Ленивый второй момент для двумерных таблиц: плотное затухание гонит редкие строки байтов к нулю |
+| 13 | `PROPOSAL-paired-gain-eb.md`; модуль PairedGain | в коде (2026-12-23: радиус EB в коде занижал радиус Maurer–Pontil — `code_radius_le_mp`; дефект закрыт в HAGI_v2 ebc1f84) | Нижняя оценка парного выигрыша mean − r_EB вместо mean − 2.4·SE в обоих местах вызова ; `worst_gate_certified_false_rollback_shifted` (μ_r ≤ tol на домен, ложный откат ≤ m·α — совпадает с гипотезой `WORST_GATE_MARGIN`) ; 42b8998 HAGI_PAIRED_ANCH (по умолчанию выкл) = сдвинутый гейт худшего домена — точечный якорь измерен слепым (0.25 на всех 397 доменах) ; `worst_gate_weighted_shifted` (α_r = w_r·α, Σw ≤ 1 ⇒ ложный откат ≤ α — законная альтернатива α/397) |
+| 14 | `PROPOSAL-lazy-second-moment.md`; модуль LazyAdam | в коде (ленивый Adam; 2026-12-22: риск плотного затухания ограничен — `touchStep_dense_ratio_bound`, шаг растёт не более чем на 1/√(b2^d), при b2 = 0.999 безопасно) | Ленивый второй момент для двумерных таблиц: плотное затухание гонит редкие строки байтов к нулю |
 | 15 | `PROPOSAL-snr-table-lr.md`; модуль AdamSNR | не проверено | Стационарный фактор Adam для табличного оптимизатора (μ/σ)/√(1+(μ/σ)²) |
 | 16 | `PROPOSAL-adam-rel-reset.md`; модуль AdamRel | принято, не вызывается | Сброс step_count и моментов Adam в начале каждого нового домена |
 | 17 | `PROPOSAL-val-windows-step.md`; модуль ValWindows | принято, не вызывается | Шаг окна max(1, n//256) (`ValWindows.lean`, комментарий к `_old_domains_ce_vec`), чтобы соседние окна никогда не делили байты |
@@ -1377,15 +1384,15 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 36 | `PROPOSAL-semcache-calibrated.md` | в коде (f97971d; v4 λ=0.35 → −0.163 nat) | Память kNN по скрытым состояниям на стороне декодера с самокалибруемым весом |
 | 37 | `PROPOSAL-qat-coded-size.md` | откат (+0.32 nat, байты без изменений; повторно одобрять только с энтропийным кодером) | Слагаемое QAT за кодовый размер на охлаждении |
 | 38 | `PROPOSAL-thresholds-as-formulas.md` | в коде (b39c910, 49f0136) | Три константы → формулы: якорные окна = n*(0.25), радиус Бернштейна, λ = 8ln2/N |
-| 39 | —; модуль GDNBridge | в коде, opt-in (d6db7e0, HAGI_GDN_BETA2=1) | Запись GDN с β = 2σ ∈ (0,2): нет сжатия при β = 2 |
+| 39 | —; модуль GDNBridge | в коде, opt-in (d6db7e0, HAGI_GDN_BETA2=1); 2026-12-22: уточнение — β = 2 даёт изометрию без затухания, поэтому β = 2.0 допустим только при α < 1 (TO-CODE 21zz-AD′); оператор I − β·kkᵀ не expansive ⟺ β ∈ [0, 2] (GDNHouseholder) | Запись GDN с β = 2σ ∈ (0,2): нет сжатия при β = 2 |
 | 41 | `PROPOSAL-f16-scales.md` | в коде, только в бенчмарке (19ce2fe, HAGI_F16_SCALES=1: −24 %) | Масштабы — 47 % экспорта; масштабы в float16 |
 | 42 | `PROPOSAL-quantised-save.md` | готово к коду | Квантованное сохранение как рабочий путь (MDL платит только ниже явного бюджета объёма) |
 | 43 | `PROPOSAL-clipped-eb-radius.md` | готово к коду | Клиппировать парные разности на c = 3 nat: полный Бонферрони 0.67 → 0.39 nat |
-| 44 | `PROPOSAL-catoni-radius.md`; модуль Catoni | готово к коду (оценка внешняя, не формализована) | Радиус Catoni σ√(2ln(1/α)/n) без max |
+| 44 | `PROPOSAL-catoni-radius.md`; модуль Catoni | готово к коду (2026-12-22: формализовано с посылкой — `code_radius_chernoff_tail`: при субгауссовой MGF радиус σ√(2ln(1/α)/n) — точный (1−α)-радиус; `catoni_radius_le_eb`: без этой посылки радиус = EB-радиус без диапазонного члена и не является (1−α)-радиусом при b > 0, код прав, что не пускает его в правило решения) | Радиус Catoni σ√(2ln(1/α)/n) без max |
 | 45 | —; модуль SpikeQuant | в коде (spike_k = 3, ad8b41a) | Спайкинг входа SwiGLU: ‖q−h‖₂ ≤ ‖h‖₁/(2k√d); spike_k остаётся ОГРАНИЧЕННЫМ |
 | 46 | —; модуль SemCache | примечание (только суррогат; нужны их A/B) | Логарифмическая против линейной интерполяции SemCache; поточечное утверждение опровергнуто |
 | 47 | — | внешняя ссылка (только для справки) | Оценка последней итерации SGD (Palomar; выпуклая β-гладкая); неприменима к невыпуклой сети |
-| 48 | —; модуль Net2Widen | в коде (grow_width) | Ядро Net2Net: дополнение нулями сохраняет энергию, инвариант RMSNorm при g·√(d0/d1), eps·d0/d1 |
+| 48 | —; модуль Net2Widen | в коде (grow_width; 2026-12-22: `rmsNorm_widen_exact` — выход RMSNorm сохраняется ТОЧНО при любом eps) | Ядро Net2Net: дополнение нулями сохраняет энергию, инвариант RMSNorm при g·√(d0/d1), eps·d0/d1 |
 | 49 | —; модуль Net2Widen | ошибка (готово к коду, исправление в одну строку) | optimal_lm grow_width: вызовы rms_norm игнорируют масштабированный rms_eps (Δlogit 8.4e-4; 9.5e-7 исправлено) |
 | 50 | —; модуль SoftmaxTemp | в коде (T = 0.02) | Вес соседа 1/(1+e^{−g/T}) ∈ (1−e^{−g/T}, 1): T бесплатна |
 | 51 | —; модуль Optimizer | отклонено (измерено) | Второй момент AdamMAD: CE 2.470 против 2.249 у AdamW на игрушке |
@@ -1398,3 +1405,330 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 58 | [Hagi/Theory/JVPStep.lean](Hagi/Theory/JVPStep.lean); модуль JVPStep | готово к коду для HAGI_v2 | Закрыто для линейных логитов: `BatchCEDescent.hasDerivAt_ce_along` (A = −dirAction — производная loss вдоль u); мост от шага Bennett по логитам (55) к весам ствола: `direction_deriv` — логиты вдоль `θ + ε•u` имеют производную `f' u` в 0; `direction_tendsto` — `(f(θ+εu) − f θ)/ε → f' u` при `ε → 0⁺`, поэтому один лишний прямой проход даёт `d = J u`, и `θ ← θ + clip(γ·η*(A,V,M₊ on d))·u` переносит гарантию Bennett с точностью `o(ε)`; `direction_fd_error` — `‖f(θ+εu) − fθ − ε•f'u‖ ≤ L·ε²·‖u‖²`, если `f'` L-липшицево вдоль луча (hagi_opt: γ ∈ [0.08, 0.20] на мини-батчах) |
 | 59 | [Hagi/Unified/DecisionRule.lean](Hagi/Unified/DecisionRule.lean); модуль DecisionRule | готово к коду для HAGI_v2 | COMMIT по `J₃` — это `certified_decision` с `lam * dB := 0` на парных `D = J₃(old) − J₃(new)` по окнам (μ ≤ 0 ⇒ ложный COMMIT ≤ α, `admit_false_le_shifted`); то же правило, что приёмка домена, откат по худшему домену, вторая ступень строк, MDL — одно пороговое правило, без отдельного гейта на 3 валюты |
 | 60 | [TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) | в коде 6c90bda (переопределение HAGI_MOMENTUM, по умолчанию выкл) + теория: сброс импульса при смене домена | Импульс Muon переносит старый домен через чередующийся реплей (cos 0.08–0.43): `momentum_cross_domain`, `momentum_anticoh_of_strong`, `momentum_reset_full_signal` |
+
+## 29. Сертификат квантования weight-tied головы и мост «закон → логиты» (2026-12-23)
+
+Формализация: [SoftmaxPerturb.lean](Hagi/Model/SoftmaxPerturb.lean),
+[TotalErrorMatrix.lean](Hagi/Contracts/TotalErrorMatrix.lean).
+
+### 29.1 Сертификат квантования привязанной головы
+
+1. `ce_quant_le_of_row_err`: посылка — построчная ошибка ρ (ℓ₂) у привязанной головы;
+   следствие `CE(z + E·h) ≤ CE(z) + 2·ρ·‖h‖`.
+2. `ce_quant_tied_le`: ошибки входа и выхода квантованного эмбеддинга складываются:
+   `CE(z + E(h+η)) ≤ CE(z) + 2ρ‖h‖ + 2ρ‖η‖`.
+3. `ce_quant_cert_depth`: для L-слойного ствола
+   `CE_q ≤ CE + 2ρ‖h‖ + 2ρ·(∏ c_l)·η₀`. Посылки: `err_grow_prod` — ошибка входа растёт
+   как ∏ σ_max(W_l) по глубине; `rms_perturb_le_tight` — `‖N(x+η) − N(x)‖ ≤ (4/3)·G‖η‖/‖x‖`
+   (в 4.1× острее `rms_perturb_le`, 11/2). Расчётный факт: σ_max = 1.1 на 16 слоях даёт 4.6×,
+   1.25 — 36× (сертификат рвётся); weight decay ограничивает ‖W‖_F, но не σ_max.
+4. ОТЗЫВ (c28d2f04): заметка «голова не сжата, ×8» была неверной — голова HAGI_v2 привязана
+   к эмбеддингу. ОТЗЫВ (66e0b2f7): спектральный клип σ_max ≤ 1 вреден (σ_max сходится к σ_max цели
+   под Muon); RMSNorm (`div_perturb_le`) ограничивает входную часть ошибки независимо от σ_max.
+5. `ce_lipschitz_width`: `|CE(z+h) − CE(z)| ≤ max h − min h` — CE сдвигово-инвариантна,
+   острее, чем `ce_lipschitz_inf_two`. Расчётный факт: связка op/Frobenius eps_total даёт
+   331 nat против истинных 0.18 — для CE негодна, размах точен.
+   `ce_packed_le_of_logit_err`: евклидова ошибка логитов ε ⇒ `CE(y) ≤ CE(x) + 2ε`.
+6. Слияние градиентов одинаковых контекстов (`SoftmaxPerturb`, 6a2b6381): батчевой градиент CE
+   регруппируется по уникальному контексту — один softmax на контекст; тождественно, не приближённо.
+
+### 29.2 Мост «закон → логиты» и его уязвимость
+
+1. `ce_mask_eq_of_valid`: на позиции, где закон верен (истинный класс допустим), маскирование
+   вероятностей с перенормировкой даёт `CE_masked = CE + log S` (S ≤ 1 — масса допустимых классов),
+   выигрыш ровно −log S.
+2. `ce_mask_invalid_eq_zero`: если закон ошибся и истинный класс недопустим, вероятность истинного
+   класса обнуляется — `dCE = +∞` при любом α > 0. Мост без проверки закона опасен;
+   TO-CODE (5a85bb35): мягкая маска `p·(1 на допустимых, α на остальных)`.
+
+### 29.3 Мажоранта шага CE: минимум, кривизна, перенос ρ
+
+Формализация: [AlternatingJoint.lean](Hagi/Training/AlternatingJoint.lean),
+[MixMajorantTwoMinima.lean](Hagi/Model/MixMajorantTwoMinima.lean),
+[CEDescent.lean](Hagi/Model/CEDescent.lean), [MuonEpsGain.lean](Hagi/Optimization/MuonEpsGain.lean).
+
+1. `two_branch_min`: глобальный минимум min-мажоранты — минимум ровно двух кандидатов
+   (η_f, A/(2Q)); бисекция и посылка унимодальности не нужны; `two_branch_min_clipped` — верно и
+   на [0, c] с клипом кода `η_Q ← min η_Q η_cert`.
+2. `majorant_minimizer`: `safeStepSize = 4a/R²` — точка минимума мажоранты, `M(η*) = CE − 2a²/R²`.
+   `scaled_step_safe_of_curvature`: `k·η*` безопасен ⟺ L ≤ R²/(2k); `CERT_ETA_MULT = 2` безопасен
+   ⟺ истинная кривизна ≤ R²/4 — в коде не проверяется.
+3. `no_descent_guarantee_of_bias`: для смещённого выигрыша `c_eff = c + d` критично `d = c`
+   (`c_eff = 2c_true` убивает гарантию); `descent_true_half_step`: запас ×2 (`η = c_eff/(2L)`)
+   сохраняет ≥ 3/4 гарантии при любом смещении `d ≤ c`, без запаса — ноль при `d = c`.
+4. Перос остатка ρ в certified_step: `line_majorize_uniform_of_mono` — перенос `ρ(η₀)` на
+   `η_cert < η₀` требует ограниченности ρ на всём отрезке; `two_measurements_suffice_of_monotone`
+   (монотонная ρ ⇒ interior ≤ max концов) и `two_measurements_insufficient` (контрпример 4x(1−x));
+   `rho_le_half_sup_deriv2`: при `g'' ≤ M` — `e/η² ≤ M/2`, перенос без посылки монотонности:
+   `C = R²/8 + 2·max(ρ(η₀), M/2)·D²`. ОПРОВЕРГНУТО (`endpoint_scheme_fails_decreasing`): для
+   `g = c·η·√η` остаток ρ = c/√η строго убывает, поэтому схема HAGI_v2 29b3e83 с повторным замером
+   на конце никогда не мажорирует ρ на [0, η*] при убывающей нелинейности сети.
+5. `ce_shift_bounded_centered`, `ce_shift_bound_sharp` (оценка 2b остра: насыщенный softmax),
+   `ceOneHot_line_majorize_of_remainder_at_endpoint_centered` (ρ вместо 2ρ),
+   `ceOneHot_add_const`, `ceOneHot_delta_shift_invariant` (равномерный сдвиг логитов сохраняет dCE).
+
+## 30. Newton–Schulz / Polar-Express: эквивариантность, цена, живой PE3 (2026-12-19…23)
+
+Формализация: [PolarSubspaceEquivariance.lean](Hagi/Optimization/PolarSubspaceEquivariance.lean),
+[PolarExpressCert.lean](Hagi/Optimization/PolarExpressCert.lean), [PolarGramOpt.lean](Hagi/Optimization/PolarGramOpt.lean),
+[PolarTightBound.lean](Hagi/Optimization/PolarTightBound.lean).
+
+1. `ns_step_equivariant`: шаг Newton–Schulz эквивариантен ортонормированным базисам,
+   `step(Q_A·Z·Q_C) = Q_A·step(Z)·Q_C`; `ns_step_equivariant_rect`: верно для прямоугольного
+   ядра `Z : rA × rC` — нулевое дополнение при `rA ≠ rC` в C-движке корректно, опора шага остаётся
+   в блоке. Расчётный факт: факторизованный subspace Polar-Express `3D³ → 3r³`.
+2. `symA2_eq_3mm`: правый Gram `X·(aI + bG + cG²)`, `G = XᵀX`, равен шагу 3mm точно;
+   цена `3mn² + n³ < 5mn² ⟺ n/2 < m`; `symA2_cheaper_rect_iff`: при `L = max(m,n) ≥ s = min(m,n)`
+   `2L·s² + s³ < 3L·s² ⟺ s < L` (порог по m/n исчезает, если Gram брать на малой стороне);
+   `symA2_small_side_cost`, `gram_cost_le_3mm`. TO-CODE (c5d2dd01): sympoly Polar-Express совпал
+   с доказанным шагом (diff 2e-11).
+3. `polar_step_upper_bound_tight`, `polar_step_tight_at_hi`: шаг Muon (3.4445, −4.775, 2.0315)
+   перелетает 1 в x = 3/5 (1.1933); Polar Express K = 3, проход 1 — ровно 1.
+4. `livePE3_overshoots_one`, `livePE3_undershoots_one` (точные коэффициенты POLAR_EXPRESS): в x = 3/5
+   выход `1.021178 > 1`, в x = 1 — `0.970638 < 1`; дефициты всех шагов живой цепи PE3 отрицательны,
+   сумма −1041/10000. Каждый шаг Muon при `HAGI_POLAR_STEPS = 3` систематически сжимает спектр.
+5. `GpmBeforePolar` (b1e14227): контрпример 2×2 — «GPM-проекция, затем Polar» ломает защиту якоря
+   (`U00 = −3√34/34 < 0`, U ортогональна); защита — гейт на стороне кода.
+6. `polar_gershgorin_safe`, `polar_gershgorin_safe_euclid`, `GershgorinRayleigh.rayleigh_le_rowsum`:
+   `O/s` — евклидово сжатие, если `s²` доминирует над каждой строчной суммой `|OᵀO|` (гард для
+   спектральной оценки степенной итерацией).
+
+## 31. STORM, Adam, anytime-границы (2026-12-21…23)
+
+### 31.1 Стохастический импульс: скорость, пол, расписание
+
+Формализация: [FreedmanMarkov.lean](Hagi/Probability/FreedmanMarkov.lean), [TrueStorm.lean](Hagi/State/TrueStorm.lean),
+[StormCompose.lean](Hagi/Unified/StormCompose.lean).
+
+1. `storm_last_iterate`, `storm_rate_bound`, `storm_rate_uniform`: явная скорость STORM по
+   last-iterate на историях батчей (шум σ², дрейф β·D); `pmfMean_traj_drift` — многозвенный дрейф через
+   лемму о башне (`E[r(x_T)] ≤ r·x + T·w`).
+2. `geom_rec_schedule_power_bound`: `V_k ≤ P_k·V_0 + (B/(c − 2/3))·(k+2)^(−2/3)` при
+   `2/3 < c ≤ 2^(2/3)` — чистый O(k^(−2/3)) без разбиения на окна (TO-CODE 21zz-CM).
+3. `bias_term_min_const_beta`: при постоянном β минимум члена смещения равен `g/(1+g)` — это пол;
+   сходимость требует `β_k → 0`.
+4. `trueStorm_rate_bound` (`‖e_T‖ ≤ (1−β)^T‖e_0‖ + σ·Σ(1−β)^k`), `trueStorm_rate_bound_l2`;
+   `storm_gpm_compose`: GPM-проекция не ухудшает ℓ₂-границу STORM (`storm_gpm_rate_bound_l2`).
+   `half_split_noise_le_var`: оценка шума half-split `(m/2)·‖g1 − g2‖²` ≤ выборочная дисперсия (детерминированно).
+5. `wd_leak_in_protected`, `wd_leak_accumulated`: decoupled WD сжимает защищённую компоненту на
+   `(1 − λη)^T`, хотя градиент туда не течёт; `wd_leak_closed_by_proj_decay`: проекционный decay
+   `P(upd + λw)` сохраняет её точно.
+6. `no_descent_guarantee_of_bias`, `momentum_gain_kappa_sum` — см. §29.3.
+
+### 31.2 Двухмасштабный Adam, Nesterov, EMA
+
+Формализация: [StormStep.lean](Hagi/State/StormStep.lean), [MuonRmsMatch.lean](Hagi/Optimization/MuonRmsMatch.lean).
+
+1. `dual_adam_step_ratio`: после исчезновения градиента шаг Adam меняется множителем `(β₁/√β₂)^t`;
+   `dual_adam_bounded_iff`: ограничен ⟺ `β₁² ≤ β₂`. Расчётный факт: `β₁ = 0.995, β₂ = 0.92` — рост 39×
+   за 100 шагов (механизм M2).
+2. `nesterov_dir_scale`: импульс усиливает медленный когерентный дрейф в `1/(1−μ)`;
+   `nesterov_compensated_le_one`: множитель `(1−μ)` на шаге Muon ограничивает усиленный шаг
+   импульсом безымпульсным. ОТЗЫВ (аудит 821482ce): `(1−μ)`-масштабирование не является средством
+   при ортогонализации.
+3. `ema_drift_noise_min`: EMA, следящая за случайным блужданием с шагом σ_d при шуме наблюдения s²,
+   имеет стационарную MSE `f(u) = σ_d²(1−u)²/(4u) + s²·u`, `u = (1−b2)/(1+b2)`, с глобальным минимумом
+   в `u* = 1/√(1 + 4s²/σ_d²)`; правило кода `max(0.9, 1 − 2/B)` игнорирует σ_d и теряет до 8.8×
+   по MSE. TO-CODE «строка → замена» (18i, `optimal_lm.py:2318`): формула `u*`; там же: правило кода —
+   линеаризация `beta2Min` (отклонение ≤ 0.0019 при B ≥ 32), HAGI_v2 e5e8664 по измеренному дрейфу
+   — точно, менять не нужно.
+4. `bcrit_corrected_from_naive` (`b0/(1−b0/B) = s/G` точно), `bcrit_naive_lt_batch`: ветвь резерва
+   B_crit в `optimal_lm.py` была недостижима; дефект закрыт в HAGI_v2 d094878.
+5. `cautiousMaskCode_aligned`, `cautiousMaskCode_dead`, `cautiousMaskCode_energy_split`: вариант кода
+   (обнулять только при `u·g < 0`) отличается от канонической `cautiousMask` (`cautiousMask_abs_le`) на границе `u·g = 0`; HAGI_v2 CAUTIOUS
+   закрывает границу (TO-CODE 77f6372d).
+6. `adam_update_invariant`: PreAdam-маска вырождается (`m/sqrt(v)` инвариантен к d > 0).
+
+### 31.3 Anytime-дисперсия: Maurer–Pontil, Martinez-Taboada–Ramdas
+
+Формализация: [EmpiricalBernstein.lean](Hagi/Probability/EmpiricalBernstein.lean),
+[DiscreteVilleConditional.lean](Hagi/Probability/DiscreteVilleConditional.lean),
+[WsrKernel.lean](Hagi/Probability/WsrKernel.lean), [WsrKernelPointwise.lean](Hagi/Probability/WsrKernelPointwise.lean),
+[MomentBounds.lean](Hagi/Probability/MomentBounds.lean).
+
+1. `mp_Vn_eq_unbiased_var`, `prodE_Vn_eq_var`: V_n Maurer–Pontil равна несмещённой выборочной
+   дисперсии (ddof = 1), которую код подставляет в EB-радиус; `sum_sq_center_shift` — замена центра.
+2. `code_radius_le_mp`: радиус кода с выборочной дисперсией `√(2·s2·L/n) + 2bL/n` не превосходит
+   радиуса Maurer–Pontil (свободный член `14bL/(3(n−1))`), то есть занижает его на 34–69 % при
+   n = 32…256 и в 2.3× по свободному члену — дефект всех EB-гейтов; закрыт в HAGI_v2 ebc1f84.
+3. `cat_masked`: улучшения в других окнах маскируют катастрофический хвост — клипированное среднее
+   < 0, как только `|T|·|Y| > |S|`, независимо от доли катастрофы (TO-CODE 21zh).
+4. Martinez-Taboada–Ramdas: `psiE_mul_le_sq_mul`, `sq_center_shift`, `mr_step_full` (ядро Thm 4.1;
+   посылка статьи `λ·δ ≤ 1` избыточна — `exp_mul_one_sub_le_one`), `mr_ville`,
+   `ville_conditional_log`, `LC_prodE_le_one`, `mgf_centered_bounded`; `mr_upper_cs` — Cor 4.3,
+   anytime-верхняя confidence-последовательность для дисперсии (`mr_sum_decomp`); `unit_mean_mem_unit`,
+   `lam_plugin_lt_one` — посылки потока для plug-in'ов статьи; `var_le_of_floor_grid` — подъём
+   клипированных окон на сетку.
+5. `catoni_radius_le_eb`, `code_radius_chernoff_tail` — см. §28, строка 44.
+
+### 31.4 ОПРОВЕРГНУТО и дефекты anytime-стопа
+
+1. ОПРОВЕРГНУТО (1757013c): anytime Maurer–Pontil с бегущей выборочной дисперсией НЕ является
+   следствием Ville — квадратура n = 2: смещённая V_n даёт `E > 1`; требуется несмещённая ddof = 1.
+2. `variance_le_sq_clip` (Popoviciu на [−c, c]: `Var ≤ c²`) и `half_clip_var_not_bound` (симметричные ±c:
+   `Var = c² > c²/4`): дефект HAGI_v2 anytime-stop (`optimal_lm.py` 1495–1496) — `σ̂²` ограничен
+   сверху c²/4 вместо c²; расчётный факт: ложный стоп 10.8 % против номинальных 5 %, ремонт
+   (cap c² + верхняя полоса) — 0.8 % при мощности 99.4 %. Закрыто в HAGI_v2 e2f0312.
+   TO-CODE 450215d5: проверка против arXiv:2505.01987; replay — ложный стоп 0.13 %, покрытие 0.963.
+3. `dyadic_block_lower`, `telescoping_inv_succ`: `δ/t` не суммируемо; HAGI_v2 использует радиус
+   `δ/n_eval` при зависящей от данных остановке — union bound расходится; рецепт `α_t = δ/(t(t+1))`
+   (принят в HAGI_v2 ebc1f84).
+4. `geom_noise_le`: накопленный шум батча при постоянном β ограничен σ/β — стационарный пол ошибки
+   момента (поправка TO-CODE к пункту «постоянный β против расписания STORM»).
+5. E-процессы WSR: `exp_bound_all` (ядро Fan–Grama–Liu: `exp(λξ − ψ_E·ξ²) ≤ 1 + λξ`),
+   `psiE_lower`/`psiE_upper` (сэндвич свободной энергии), `wsrF_le_one`, `eprocess_ville`,
+   `eprocess_product_two_windows`, `eprocess_product_predictable`, `eprocess_ville_mixture_wsr` —
+   anytime-гейт уровня δ для смеси WSR-экспертов; `kelly_stake_lt_one` — ставка Келли допустима.
+
+## 32. Ремонт, защита, забывание (2026-12-17…23)
+
+Формализация: [RepairShare.lean](Hagi/Unified/RepairShare.lean), [RepairShareOpt.lean](Hagi/Unified/RepairShareOpt.lean),
+[RepairMarginal.lean](Hagi/Unified/RepairMarginal.lean), [ForgetTrajectory.lean](Hagi/State/ForgetTrajectory.lean),
+[RollbackLoc.lean](Hagi/State/RollbackLoc.lean), [HarmShareCert.lean](Hagi/Probability/HarmShareCert.lean),
+[TailSampleSize.lean](Hagi/Probability/TailSampleSize.lean).
+
+### 32.1 Информативность A/B
+
+1. `ab_sign_of_large_gap`, `ab_small_gap_uninformative`: A/B различим только при зазоре больше шума прогона.
+2. `ab_diff_snapshot_uninformative`: A/B с разными стартовыми снимками неинформативен при любом шуме;
+   `ab_pre_change_objects_uninformative`: сравнение «до/после» на объектах, созданных до правки, тоже;
+   `ab_zero_effect_vacuous_of_no_steps`: нулевая разность A/B без промежуточных шагов не несёт
+   информации (формализация отзыва O90).
+
+### 32.2 Допуск, потолок худшего домена, гейт
+
+1. Универсального порога допуска нет: `admit_trunk_total_le`, `ceiling_overaccepts_loss`,
+   `ceiling_overrejects_loss`; `admit_trunk_eq_min` — оптимально сравнение с fallback.
+   `admit_est_upper_overaccepts`, `admit_est_lower_never_overaccepts`, `admit_est_lower_overrejects`;
+   `twoPass_iff_optimal` — двухпроходный гейт с интервальной оценкой fallback.
+2. `ceilingCost_mono`, `ceilingCost_zero_of_le`: цена потолка наихудшего домена монотонна по A и
+   равна 0 ⟺ отклоняются только невыгодные шаги (21zz-J сужен: WORST_ACCEPT держать 0).
+3. `last_proved_of_streak`: счётчик «отзывать после k доказанных вредов» корректен — `counter ≥ k`
+   значит, каждое из последних k измерений доказало вред; гарантии `α^k` нет (оба измерения делят
+   одну сетку; расчётный факт: 0.5 % против 0.25 %).
+
+### 32.3 Волокно, защита, доля вреда
+
+1. `certified_fiber_gain_pos`: правило сертификата волокна влечёт истинный выигрыш > 0 с вероятностью
+   ≥ 1 − α; `fiber_gain_stable_of_lipschitz` (выигрыш ≤ 2L·‖Δh‖), `fiber_params_affine` ((3d+256)r+2304);
+   `certified_step_does_not_bound_hidden_shift`: сертификат шага по выходу не ограничивает сдвиг активаций.
+2. `harm_split_by_protection`, `protected_ce_growth_zero`, `worst_zero_of_all_protected`: защищённый
+   домен не жертва; `protection_complete_of_subset`: защита полна, если измеряемые окна покрывают
+   защищаемое; `repair_tail_share`: ремонт равномерными окнами даёт хвосту ≈10 из 256 окон.
+3. `interference_lowers_argmax`: интерференция сдвигает оптимальную долю вниз (мост к InterferenceKKT).
+   `fiber_isolation` (OrthoInjection): банк волокон по имени домена — обновление волокна x не меняет
+   выход других доменов; `unified_growth_no_forget`, `joint_gpm_protects`.
+4. Контрпримеры: `gpm_project_then_quant_counterexample` (квантование после GPM-проекции ломает
+   защиту), `dead_axes_stay_dead` (ось, рожденная нулевой, остаётся нулевой — причина коллапса
+   скрытых состояний O77/21zz-R).
+
+### 32.4 Water-filling
+
+1. `waterfill_quota_mono`: повышение цены ОДНОГО домена не уменьшает его квоту — ремонт перенаправляется
+   к пострадавшему; `waterfill_level_mono` (только уровень), `share_scale_inv`, `waterfill_level_scale`
+   (однородность по ценам). `c_hat_of_marginal_yield` — калибровочная формула ремонта.
+2. ОПРОВЕРГНУТО (8ae6459d): обобщение на несколько доменов — квота выросшего домена падает в 23 % случаев
+   (численно). TO-CODE c482b5d8: стоимость `_replay_quotas` = `max(gate_ce − gate_anchor, tail_harm)`
+   для всех доменов не гарантирует квоту пострадавшему; замена — tail_harm только для худшего домена.
+
+### 32.5 Траектория забывания, доля вреда, rollback
+
+1. `all_improved_no_monotone_forget`, `sum_neg_of_one_improved_none_worse`, `monotoneForget_max_at_T`,
+   `pos_end_not_burst`, `transient_not_monotone`; `transient_final_neg_has_pos`: траектория с
+   отрицательным суммарным вредом всё равно имеет положительный промежуточный шаг — метрика
+   «худшее по времени» даёт ложную тревогу забывания (совпадает с 21zz-Z: worst +0.166 только на шаге 41).
+2. `harm_share_lower`: нижняя граница доли вреда по одностороннему Hoeffding. Расчётные факты
+   (`nine_domains_coin_flip`, `forty_five_sees_tail_95`): 9 доменов видят вред p = 0.066 с вероятностью
+   всего 0.46; n = 45 даёт 95 % (live: 117/1784 доменов > 0.3 nat).
+3. `rollback_zero_delta`, `nonzero_delta_not_trunk_only`: вред зависит только от неоткатанного хвоста;
+   ненулевой вред локализуется вне отката (совпадает с HAGI_v2 fa69f2f: `REPLAY_FRAC 4.0` побитово
+   равен базе). `pop_push`, `desync_pop_basis_only` (BlockSlot): точный откат выросшего блока;
+   выбрасывание базиса без блока ломает синхронизацию.
+
+## 33. MDL трёх валют, допустимость словаря, недоминирование (2026-12-16…17)
+
+Формализация: [MDLThreeCurrency.lean](Hagi/Step/MDLThreeCurrency.lean), [Capacity.lean](Hagi/Information/Capacity.lean),
+[Nondominance.lean](Hagi/Unified/Nondominance.lean).
+
+1. Словарь: `ce_eq_entropy_add_kl`, `dict_error_strict_of_miss` — избыток над энтропией равен KL
+   непокрытых; `dict_entry_worth_iff`, `skip_best_when_entry_unprofitable`: при цене λ·c запись
+   окупается ⟺ KL ≥ λ·c, иначе строго лучше не принимать вовсе; `entry_optimal_iff_exact` (запись оптимальна
+   на домене ⟺ точна), `dictExcess_greedy_min` (жадный максимум KL оптимален на одну запись).
+2. Ствол: `trunk_step_justified_iff` — шаг оправдан, если снятая на новом контексте KL ≥ добавленной на всех
+   старых; `trunk_step_ok_with_repair` — вред шага ограничен ёмкостью ремонта R; `selective_repair_dominates`.
+3. `fallback_mean_minimizes_kl`: оптимальный запасный ответ — средняя цель; `remember_only_is_pure_gain`,
+   `remember_only_never_harms`: запись без шага ствола — чистый выигрыш, ноль побочного вреда;
+   `kl_to_uniform_eq_entropy_gap`: у высокоэнтропийного домена нечему учиться у равномерного ответа.
+4. `params_lower_bound_of_separation`, `trunk_bound_exact_pow_two`: K разделённых задач ⇒ `K ≤ B^P`
+   (O1 для ствола). ОТЗЫВ (2689b20a): пустые coverage_required, uncov_ce_lower,
+   total_bytes_lower_bound отозваны — для равномерной цели CE ≥ log K на любой позиции
+   (`uniform_target_forces_ce_ge_log`); часть O1 про словарь требует неравномерной цели.
+5. `pos_le_selector`, `pos_lt_selector_of_mistake`, `selector_eq_pos_of_le`: жёсткий селектор = top-1 MoE,
+   равен pos только при идеальном роутере; `pos_incomparable_with_cheaper`,
+   `pos_le_any_positional_mixture`: пер-позиционная смесь не доминируется и не лучше pos по качеству.
+6. `adoptMDL_false_le`, `forget_gate_false_le`: байтовый штраф — сдвиг парной разности, ложный приём ≤ α.
+
+## 34. Оператор забывания GDN-2 / GDN-3 (2026-12-17…22)
+
+Формализация: [GDN2Spectral.lean](Hagi/External/MemT/GDN2Spectral.lean),
+[ForgetOperator.lean](Hagi/Model/ForgetOperator.lean).
+
+1. Якобиана и окно (TBPTT): `gdn2Step_key_jvp_decomp` (точное разложение по ключу),
+   `gdn2Step_key_remainder_bound`, `gdn2Write_value_bound`; `gdn2StepE_nonexpansive` — шаг забывания
+   не expansive в ℓ²; `window_error_accum`: `‖S·m − T·m‖ ≤ ∑‖e_i‖`, линейно по окну.
+2. Фазовый переход при β = 2 для отражателя `R = I − β·kkᵀ`: `reflector_gram` (`RᵀR = I + β(β−2)kkᵀ`),
+   `reflector_orthogonal_iff` (ортогонален ⟺ β ∈ {0, 2}); `forget_nonexpansive_iff` — не expansive
+   ⟺ β ∈ [0, 2]; β = 2 — отражение без затухания, β = 2 − ε затухает как (1−ε)^N (почему
+   `GDN_BETA_MAX = 1.9` убивает чётность). `gdn2_subcritical_contract`, `gdn2_reflection_comp_isometry`,
+   `gdn2_reflection_commute_iff`, `gdn2_pair_fixes_complement`, `gdn2_parity_sign_regimes`.
+3. `unitary_reflector_norm`: `z − c⟨k,z⟩k` сохраняет эрмитову норму при `c̄c = c + c̄` (например,
+   `c = 1 − e^{iθ}`).
+4. Детерминированные сертификаты: `gdn2_forget_row_identity`, `gdn2_step_row_identity`,
+   `gdn2_worst_case_norm_bound` (`√E_t ≤ a^t·√E₀ + 2|v|/(1−a)` без предположений о корреляциях),
+   `gdn2_stoch_vs_worst_case` (резонансный зазор `(1+a)/(1−a)`), `gdn2_pareto_refl_vs_damp`.
+5. GDN-3 (rank-one Dieudonné–Steinberg `T = I − b·u·vᵀ`): `gdn3_eigenvector` (`Tu = (1 − b(u·v))u`),
+   `gdn3_fixes_complement`, `gdn3_lambda_reflection`, `gdn3_unipotent` (`(T−I)² = 0` при `u·v = 0`),
+   `gdn3_inverse_pair` (`T₋ᵦ·Tᵦ = id` при `v·u = 0`), `det_rank_one_two`, `det_rank_one_three`,
+   `heisenberg_jacobi`.
+
+## 35. Кирпичи: Адамар/Paley/Уолш, Страссен–Ладерман, эрмитов куб, erank, выпуклый SGD
+
+1. Вращения вне 2^k: `paleyW14_orthonormal` (конференс-матрица W(14,13), √13),
+   `hadamard12_orthonormal` (q = 11), `isHadamard_orthonormal_of_real` (любая вещественная IsHadamard
+   с 1/√n) — мост к типам I/II Пейли: ширины q+1 и 2(q+1).
+2. `fwht_eq_mulVec`, `fwhtCost_eq`: FWHT как программа равен умножению на матрицу Сильвестра, цена
+   `k·2^(k−1)` «бабочек» против n². `diag_smear_of_unimodular`: для унимодулярной Q диагональ
+   `Qᵀ·diag(s)·Q` равна среднему — точное выравнивание анизотропии; `isotropic_cov_invariant`;
+   `uniform_quant_second_moment`: внутриячеечная ошибка равна s²/12 против s²/4 в худшем случае и не
+   зависит от данных — вращение Адамара только перемещает массу клипа; `walsh_ortho`,
+   `walsh_head_bits_advantage`.
+3. `strassen_ternary_mul` (`<2,2,2>`, ранг 7), `laderman_ternary_mul` (`<3,3,3>` за 23 умножения).
+4. `hermite_cubic_unique`: единственность кубической интерполяции Эрмита прямым линейным алгеброй.
+5. erank: `erank_ge_of_logdet_bound` (`erank ≥ d·(m/M)²` — log-det штраф не даёт спектру схлопнуться),
+   `erank_lower_of_support`, `cmsadl_coord_min` (1-D KKT: `c·s − λ·log(s+ε)` минимизировано в
+   `max(0, λ/c − ε)`), `cmsadl_kkt_min`, `erank_cmsadl_minimizer_lower` (расчётный факт: в 33× острее
+   `1/κ²` при κ = 10). `embIter_collapse`: привязанные эмбеддинги под weight decay + rank-1 градиентом
+   сходятся к одному вектору. Поправка TO-CODE dc0a3f5f: при реальном lr weight decay НЕ схлопывает erank
+   (период полураспада ~7e6 шагов при `lr·wd = 1e-7`); наблюдённый коллапс 5.97 → 1.63 этим механизмом
+   не объясняется.
+6. Выпуклый SGD: `sgd_rate_averaged`, `sgd_optimal_step` (`γ = D/(σ√T)` даёт `Dσ/√T`),
+   `sgd_noise_floor` (пол σ²/(2L)); `ce_rate_averaged_ident`, `ceReg_rate_averaged_ident` — O(1/T) по
+   усреднённой итерации для настоящей CE; `ce_minibatch_step_optimal`, `batch_cost_monotone` (большие
+   минибатчи не оптимальны по вычислениям в этой границе); `quad_budget_opt` (равенство теневых цен),
+   `quad_sum_concave` (убывающая отдача вычислений), `wallClock_time_to_quality`,
+   `sgd_time_to_quality`, `risklim_optimum_log_all` (`r* = min(1, B/A)`).
+
+## 36. Тернарная упаковка, шкала, грубые контрпримеры (2026-12-19…23)
+
+Формализация: [TernaryPack.lean](Hagi/Information/TernaryPack.lean), [TwnScale.lean](Hagi/Optimization/TwnScale.lean),
+[LazyAdam.lean](Hagi/Step/LazyAdam.lean).
+
+1. `div3_mul171`: `(v·171) >>> 9 = v/3` и остаток точны для всех `v < 243` (исчерпывающе) — 5 тритов на
+   байт, распаковка без деления. Аудит TO-CODE 0ec3b7f2: совпадает с pack/unpack trunk_ops точно,
+   дефекта нет.
+2. `twn_optimal_scale`: на фиксированном активном множестве тернарная шкала `γ* = mean_S |w|` минимизирует
+   L2-ошибку (мост к `EF21Quantizer.msTop_optimal_scale`).
+3. `touchStep_dense_ratio_bound` — см. §28, строка 14.
+4. Границы выразительности: `xor_not_additive` (аддитивные словари не подгоняют XOR лучше 1/2),
+   `counters_insufficient` (Dyck-2 требует стек порядка), `isDyck_iff_scan`, `readout_robust`,
+   `states_lower_bound_two` (два счётчика до n стоят ≥ (n+1)² состояний).
