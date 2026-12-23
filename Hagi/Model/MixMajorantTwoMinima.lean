@@ -150,4 +150,65 @@ theorem two_branch_min {f : ℝ → ℝ} {A Q ef : ℝ} (hQ : 0 < Q)
   · exact hlef
   · exact hleh
 
+/-- **Квадратичная ветвь убывает до своего минимума:** `x ≤ y ≤ A/(2Q)` ⇒
+`h(y) ≤ h(x)` для `h(η) = −Aη + Qη²` (неотрицательность `x` не нужна). -/
+theorem quad_branch_antitone {A Q x y : ℝ} (hQ : 0 < Q) (hxy : x ≤ y)
+    (hy : y ≤ A / (2 * Q)) : -A * y + Q * y ^ 2 ≤ -A * x + Q * x ^ 2 := by
+  have hy2 : Q * (2 * y) ≤ A := by
+    have h1 : y * (2 * Q) ≤ A := (le_div_iff₀ (show (0:ℝ) < 2 * Q by linarith)).1 hy
+    have h2 : Q * (2 * y) = y * (2 * Q) := by ring
+    rw [h2]
+    exact h1
+  have hq : Q * (x + y) ≤ A := by
+    calc Q * (x + y) ≤ Q * (2 * y) := by
+          have h2 : x + y ≤ 2 * y := by linarith
+          exact mul_le_mul_of_nonneg_left h2 hQ.le
+      _ ≤ A := hy2
+  have hdiff : (-A * x + Q * x ^ 2) - (-A * y + Q * y ^ 2) = (y - x) * (A - Q * (x + y)) := by
+    ring
+  have hpos : 0 ≤ (y - x) * (A - Q * (x + y)) := mul_nonneg (sub_nonneg.2 hxy) (sub_nonneg.2 hq)
+  linarith
+
+/-- **Квадратичная ветвь не меньше своего глобального минимума** в `A/(2Q)`. -/
+theorem quad_branch_ge_min {A Q η : ℝ} (hQ : 0 < Q) :
+    -A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2 ≤ -A * η + Q * η ^ 2 := by
+  have h1 : 0 ≤ Q * (η - A / (2 * Q)) ^ 2 := mul_nonneg hQ.le (sq_nonneg _)
+  have h2 : -A * η + Q * η ^ 2 - -A ^ 2 / (4 * Q) = Q * (η - A / (2 * Q)) ^ 2 := by
+    field_simp
+    ring
+  have hstar : -A * (A / (2 * Q)) + Q * (A / (2 * Q)) ^ 2 = -A ^ 2 / (4 * Q) := by
+    field_simp
+    ring
+  rw [hstar]
+  linarith
+
+/-- **Ограниченная версия с клипом (как в коде: `η_Q ← min η_Q η_cert`).** На
+допустимой области `[0, c]` глобальный минимум `min(f, h)` — минимум двух
+кандидатов: `ef` (лучший локальный спуск по `f` на области) и клипутый явный
+минимум квадратичной ветви `min (A/(2Q)) c`. Клип безопасен в обоих случаях:
+если `c ≤ A/(2Q)`, то `e_Q = c ≥ η` и `h` убывает; если `A/(2Q) ≤ c`, то
+`e_Q = A/(2Q)` — глобальный минимум `h`. -/
+theorem two_branch_min_clipped {f : ℝ → ℝ} {A Q ef c : ℝ} (hQ : 0 < Q)
+    (hf : ∀ η ∈ Set.Icc 0 c, f ef ≤ f η) (η : ℝ) (hη : η ∈ Set.Icc 0 c) :
+    min (min (f ef) (-A * ef + Q * ef ^ 2))
+      (min (f (min (A / (2 * Q)) c))
+        (-A * (min (A / (2 * Q)) c) + Q * (min (A / (2 * Q)) c) ^ 2))
+      ≤ min (f η) (-A * η + Q * η ^ 2) := by
+  have hηc : η ≤ c := hη.2
+  have hle1 : min (min (f ef) (-A * ef + Q * ef ^ 2))
+      (min (f (min (A / (2 * Q)) c))
+        (-A * (min (A / (2 * Q)) c) + Q * (min (A / (2 * Q)) c) ^ 2)) ≤ f η :=
+    le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (hf η hη))
+  have hle2 : min (min (f ef) (-A * ef + Q * ef ^ 2))
+      (min (f (min (A / (2 * Q)) c))
+        (-A * (min (A / (2 * Q)) c) + Q * (min (A / (2 * Q)) c) ^ 2))
+      ≤ -A * η + Q * η ^ 2 := by
+    refine le_trans (min_le_right _ _) (le_trans (min_le_right _ _) ?_)
+    rcases le_total c (A / (2 * Q)) with h | h
+    · rw [min_eq_right h]
+      exact quad_branch_antitone hQ hηc h
+    · rw [min_eq_left h]
+      exact le_trans (quad_branch_ge_min hQ (η := η)) le_rfl
+  exact le_min hle1 hle2
+
 end Hagi.Model.MixMajorantTwoMinima
