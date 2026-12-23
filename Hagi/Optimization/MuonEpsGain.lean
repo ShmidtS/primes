@@ -1268,6 +1268,23 @@ theorem descent_lower_biased_gain (c d L dn2 : ℝ) (hc : 0 < c) (hL : 0 < L) (h
     ((c + d) / L) * dn2 * (c - ((c + d) / L) * L / 2) = (c + d) * (c - d) * dn2 / (2 * L) := by
   field_simp
   ring
+/-- **Истинное убывание при половинном шаге.** Клип `η = (c + d)/(2L)` (запас ×2 к `c_eff/L̂`),
+где `c_eff = c + d` — gain, измеренный на своём батче со смещением `d`, а `c` — истинный gain.
+Истинное убывание `η·(c − ηL/2)` равно `(c + d)(3c − d)/(8L)`. -/
+theorem descent_true_half_step (c d L : ℝ) (hL : L ≠ 0) :
+    ((c + d) / (2 * L)) * (c - ((c + d) / (2 * L)) * L / 2) = (c + d) * (3 * c - d) / (8 * L) := by
+  field_simp
+  ring
+/-- **Половинный шаг устойчив к смещению gain.** При любом смещении `0 ≤ d ≤ c` истинное
+убывание не меньше `¾` гарантии `precond_descent` (`c²/(2L)`), тогда как клип без запаса при
+`d = c` даёт нуль (`no_descent_guarantee_of_bias`). -/
+theorem half_step_robust_to_bias (c d L : ℝ) (hc : 0 < c) (hL : 0 < L) (hd0 : 0 ≤ d) (hd : d ≤ c) :
+    (3 / 4) * (c ^ 2 / (2 * L)) ≤ (c + d) * (3 * c - d) / (8 * L) := by
+  have hL8 : (0 : ℝ) < 8 * L := by positivity
+  rw [le_div_iff₀ hL8]
+  field_simp
+  nlinarith [mul_nonneg hd0 (sub_nonneg.mpr hd), mul_pos hc hc]
+
 /-- **Матричная (суммарная) версия `momentum_gain_kappa`** — как в коде: условие сброса
 проверяется по сумме `(buf·g).sum()` и `(g·g).sum()`; граница gain переносится на сумму. -/
 theorem momentum_gain_kappa_sum (n : ℕ) (g buf : Fin n → ℝ) (μ κ : ℝ) (hκ : 0 ≤ κ) (hκ1 : κ ≤ 1)
