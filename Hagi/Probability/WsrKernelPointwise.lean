@@ -595,4 +595,72 @@ theorem wsr_kernel_general_Y {α : Type} [Fintype α] (w Y : α → ℝ) (hw : �
           (by linarith [hY a, hmu.2])) (hw a)
     _ = 1 := hsum
 
+open Hagi.Probability.WsrKernel Real in
+/-- **Шаг (ii) из D.2:** `e^{u}(1 − u) ≤ 1` для любого `u` (без посылки). -/
+theorem exp_mul_one_sub_le_one (u : ℝ) : Real.exp u * (1 - u) ≤ 1 := by
+  have h := Real.one_sub_le_exp_neg u
+  have he : (0:ℝ) < Real.exp u := Real.exp_pos u
+  calc Real.exp u * (1 - u) ≤ Real.exp u * Real.exp (-u) :=
+        mul_le_mul_of_nonneg_left h he.le
+    _ = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+
+open Real
+/-- **Одношаговое ядро суперmartingale Thm 4.1** (Martinez-Taboada, Ramdas 2025, D.2):
+для центрированной `Z` (`Σ q Z = 0`) с `Z ≥ −1` и `λ ∈ (0, 1)` выполнено
+`Σ q·e^{λZ − ψ_E(λ)Z²} ≤ 1`. -/
+theorem mr_step_kernel {V : Type*} [Fintype V] (q Z : V → ℝ) (lam : ℝ)
+    (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (hmean : ∑ v, q v * Z v = 0)
+    (hZ : ∀ v, -1 ≤ Z v) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∑ v, q v * Real.exp (lam * Z v - psiE lam * Z v ^ 2) ≤ 1 := by
+  have hterm : ∀ v, q v * Real.exp (lam * Z v - psiE lam * Z v ^ 2) ≤ q v * (1 + lam * Z v) :=
+    fun v => mul_le_mul_of_nonneg_left
+      (exp_bound_all lam hlam hlam1 (Z v) (hZ v)) (hq v)
+  have hsum : (∑ v, q v * (1 + lam * Z v)) = (∑ v, q v) + lam * (∑ v, q v * Z v) := by
+    simp [mul_add, Finset.sum_add_distrib, mul_one, mul_left_comm, ← Finset.mul_sum]
+  calc ∑ v, q v * Real.exp (lam * Z v - psiE lam * Z v ^ 2)
+      ≤ ∑ v, q v * (1 + lam * Z v) :=
+        Finset.sum_le_sum (fun v _ => hterm v)
+    _ = (∑ v, q v) + lam * (∑ v, q v * Z v) := hsum
+    _ = 1 := by rw [hq1, hmean, mul_zero, add_zero]
+
+open Hagi.Probability.WsrKernel Real in
+/-- **Ядро с ненулевым средним:** `Σ q·e^{λZ − ψ_E(λ)Z²} ≤ 1 + λ·Σ q Z` для `Z ≥ −1`. -/
+theorem mr_step_kernel_gen {V : Type*} [Fintype V] (q Z : V → ℝ) (lam : ℝ)
+    (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (hZ : ∀ v, -1 ≤ Z v)
+    (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∑ v, q v * Real.exp (lam * Z v - psiE lam * Z v ^ 2) ≤ 1 + lam * ∑ v, q v * Z v := by
+  have hterm : ∀ v, q v * Real.exp (lam * Z v - psiE lam * Z v ^ 2) ≤ q v * (1 + lam * Z v) :=
+    fun v => mul_le_mul_of_nonneg_left (exp_bound_all lam hlam hlam1 (Z v) (hZ v)) (hq v)
+  have hsum : (∑ v, q v * (1 + lam * Z v)) = 1 + lam * ∑ v, q v * Z v := by
+    simp [mul_add, Finset.sum_add_distrib, mul_one, mul_left_comm, ← Finset.mul_sum, hq1]
+  exact (Finset.sum_le_sum (fun v _ => hterm v)).trans_eq hsum
+
+/-- **Полный шаг D.2 (Thm 4.1, Martinez-Taboada, Ramdas 2025).** `Y` с `Σ q Y = 0`,
+`Y − δ ≥ −1`, `λ ∈ (0,1)`: `Σ q·e^{λY − ψ_E(λ)(Y − δ)²} ≤ 1`. Посылка `λδ ≤ 1` из статьи
+избыточна: `e^{u}(1 − u) ≤ 1` верно при любом `u`. -/
+theorem mr_step_full {V : Type*} [Fintype V] (q Y : V → ℝ) (lam δ : ℝ)
+    (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) (hmean : ∑ v, q v * Y v = 0)
+    (hZ : ∀ v, -1 ≤ Y v - δ) (hlam : 0 < lam) (hlam1 : lam < 1) :
+    ∑ v, q v * Real.exp (lam * Y v - psiE lam * (Y v - δ) ^ 2) ≤ 1 := by
+  have hZm : ∑ v, q v * (Y v - δ) = -δ := by
+    have : (∑ v, q v * (Y v - δ)) = (∑ v, q v * Y v) - δ * (∑ v, q v) := by
+      simp [mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum, mul_comm]
+    rw [this, hmean, hq1, mul_one, zero_sub]
+  have hker := mr_step_kernel_gen q (fun v => Y v - δ) lam hq hq1 hZ hlam hlam1
+  have hsplit : ∀ v, lam * Y v - psiE lam * (Y v - δ) ^ 2
+      = lam * δ + (lam * (Y v - δ) - psiE lam * (Y v - δ) ^ 2) := by
+    intro v; ring
+  have hE : (∑ v, q v * Real.exp (lam * Y v - psiE lam * (Y v - δ) ^ 2))
+      = Real.exp (lam * δ)
+          * (∑ v, q v * Real.exp (lam * (Y v - δ) - psiE lam * (Y v - δ) ^ 2)) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro v _
+    rw [hsplit v, Real.exp_add]
+    ring
+  rw [hE]
+  refine le_trans (mul_le_mul_of_nonneg_left hker (Real.exp_pos _).le) ?_
+  rw [hZm, mul_neg]
+  simpa [sub_eq_add_neg] using exp_mul_one_sub_le_one (lam * δ)
+
 end Hagi.Probability.WsrKernelPointwise
