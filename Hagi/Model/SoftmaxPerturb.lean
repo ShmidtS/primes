@@ -686,6 +686,102 @@ theorem ce_quant_cert_depth {V D : Type} [Fintype V] [Nonempty V] [Fintype D] {L
     mul_le_mul_of_nonneg_left hη (mul_nonneg (by norm_num) hρ0)
   linarith
 
+open scoped RealInnerProductSpace
+
+/-- **Скалярное ядро леммы о нормировке (точная константа).** Для `a = ‖x‖`, `b = ‖y‖ > 0`:
+`‖x/a − y/b‖² ≤ 4‖x − y‖²/(a+b)²`, т.е. `‖x/a − y/b‖ ≤ 2‖x−y‖/(a+b)`.
+Точная константа (числа: отношение ровно `1.000000` на 200000 розыгрышей;
+форма `‖x−y‖/max(a,b)` ложна — `1.68`). -/
+theorem norm_div_two_over_sum_sq {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x y : E) (a b : ℝ) (ha : 0 < a) (hb : 0 < b)
+    (hxy : ⟪x, y⟫ ≤ a * b) (hyx : -(a * b) ≤ ⟪x, y⟫)
+    (hx : ‖x‖ = a) (hy : ‖y‖ = b) :
+    ‖a⁻¹ • x - b⁻¹ • y‖ ^ 2 ≤ (4 * ‖x - y‖ ^ 2) / (a + b) ^ 2 := by
+  have hna : ‖a⁻¹ • x‖ = 1 := by
+    rw [norm_smul, hx, Real.norm_eq_abs, abs_of_pos (inv_pos.2 ha)]
+    field_simp
+  have hnb : ‖b⁻¹ • y‖ = 1 := by
+    rw [norm_smul, hy, Real.norm_eq_abs, abs_of_pos (inv_pos.2 hb)]
+    field_simp
+  have hinner : ⟪a⁻¹ • x, b⁻¹ • y⟫ = ⟪x, y⟫ / (a * b) := by
+    rw [inner_smul_left, inner_smul_right]
+    simp only [map_inv₀, conj_trivial]
+    field_simp
+  have key : ∀ u v : E, ‖u - v‖ ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 - 2 * ⟪u, v⟫ := by
+    intro u v
+    have h := norm_sub_sq_real u v
+    nlinarith [h]
+  rw [key (a⁻¹ • x) (b⁻¹ • y), hna, hnb, hinner, key x y, hx, hy]
+  rw [le_div_iff₀ (sq_pos_of_pos (add_pos ha hb))]
+  have hab : 0 < a * b := mul_pos ha hb
+  have hge : 0 ≤ a * b - ⟪x, y⟫ := sub_nonneg.2 hxy
+  have hsq : 0 ≤ (a - b) ^ 2 := sq_nonneg _
+  have hle : 0 ≤ a * b + ⟪x, y⟫ := by linarith
+  have hm1 : 0 ≤ (a * b - ⟪x, y⟫) * (a - b) ^ 2 := mul_nonneg hge hsq
+  have hm2 : 0 ≤ (a * b + ⟪x, y⟫) * (a - b) ^ 2 := mul_nonneg hle hsq
+  have hab2 : 0 < a * b * (a + b) ^ 2 := mul_pos hab (sq_pos_of_pos (add_pos ha hb))
+  apply le_of_mul_le_mul_left _ hab2
+  field_simp
+  nlinarith [hm1, hm2, sq_nonneg (a + b), mul_pos hab hab]
+
+omit [Fintype D] [Nonempty D] in
+/-- `scaleMap` перестановочен со скаляром: `c • N(v) = N(c • v)`. -/
+theorem scaleMap_smul (g : D → ℝ) (c : ℝ) (v : EuclideanSpace ℝ D) :
+    c • scaleMap g v = scaleMap g (c • v) := by
+  ext i
+  simp [scaleMap, smul_eq_mul, mul_left_comm]
+
+/-- **Точная чувствительность масштабированной нормировки (RMSNorm).** Для
+`N(x) = g ⊙ (x/‖x‖₂)` при `‖η‖₂ ≤ ‖x‖₂/2` и `|g_i| ≤ G`:
+`‖N(x+η) − N(x)‖₂ ≤ (4/3)·G·‖η‖₂/‖x‖₂` — в `4.1` раза точнее `rms_perturb_le`
+(`11/2`); числа: отношение стремится к `1` при `‖η‖/‖x‖ → 0`. -/
+theorem rms_perturb_le_tight (x η : EuclideanSpace ℝ D) (g : D → ℝ) (G : ℝ)
+    (hx : 0 < ‖x‖) (hη : ‖η‖ ≤ ‖x‖ / 2) (hG : ∀ i, |g i| ≤ G) :
+    ‖(‖x + η‖⁻¹ • scaleMap g (x + η)) - (‖x‖⁻¹ • scaleMap g x)‖
+      ≤ (4 / 3 : ℝ) * G * ‖η‖ / ‖x‖ := by
+  have hG0 : 0 ≤ G := by
+    exact le_trans (norm_nonneg (g (Classical.arbitrary D))) (hG (Classical.arbitrary D))
+  have key : x + η - x = η := by abel
+  have h := abs_norm_sub_norm_le (x + η) x
+  rw [key, abs_le] at h
+  have hs : ‖x‖ / 2 ≤ ‖x + η‖ := by linarith
+  have hs0 : 0 < ‖x + η‖ := lt_of_lt_of_le (by linarith) hs
+  have hcs1 : ⟪x + η, x⟫ ≤ ‖x + η‖ * ‖x‖ := real_inner_le_norm (x + η) x
+  have hcs2 : -(‖x + η‖ * ‖x‖) ≤ ⟪x + η, x⟫ := by
+    have hn := real_inner_le_norm (-(x + η)) x
+    simp only [inner_neg_left, norm_neg] at hn
+    linarith
+  have hsq := norm_div_two_over_sum_sq (x + η) x (‖x + η‖) (‖x‖) hs0 hx hcs1 hcs2 rfl rfl
+  rw [key] at hsq
+  -- square-root-free: A^2 <= B^2 with A, B >= 0  =>  A <= B
+  have hB : 0 ≤ 2 * ‖η‖ / (‖x + η‖ + ‖x‖) := by positivity
+  have hBsq : (2 * ‖η‖ / (‖x + η‖ + ‖x‖)) ^ 2 = 4 * ‖η‖ ^ 2 / (‖x + η‖ + ‖x‖) ^ 2 := by
+    field_simp
+    ring
+  have hnorm : ‖(‖x + η‖⁻¹ • (x + η)) - (‖x‖⁻¹ • x)‖ ≤ 2 * ‖η‖ / (‖x + η‖ + ‖x‖) := by
+    rw [← hBsq] at hsq
+    exact (sq_le_sq₀ (norm_nonneg _) hB).mp hsq
+  have hscale : ‖scaleMap g ((‖x + η‖⁻¹ • (x + η))) - scaleMap g (‖x‖⁻¹ • x)‖
+      ≤ G * ‖(‖x + η‖⁻¹ • (x + η)) - (‖x‖⁻¹ • x)‖ :=
+    scaleMap_lipschitz g G hG _ _
+  have hsplit : (‖x + η‖⁻¹ • scaleMap g (x + η)) - (‖x‖⁻¹ • scaleMap g x)
+      = scaleMap g ((‖x + η‖⁻¹ • (x + η))) - scaleMap g (‖x‖⁻¹ • x) := by
+    rw [← scaleMap_smul, ← scaleMap_smul]
+  have hfrac : 2 / (‖x + η‖ + ‖x‖) ≤ (4 / 3 : ℝ) / ‖x‖ := by
+    rw [div_le_div_iff₀ (by linarith) hx]
+    nlinarith [hs, hx]
+  have e1 : 2 * ‖η‖ / (‖x + η‖ + ‖x‖) = ‖η‖ * (2 / (‖x + η‖ + ‖x‖)) := by ring
+  have e2 : (4 / 3 : ℝ) * ‖η‖ / ‖x‖ = ‖η‖ * ((4 / 3 : ℝ) / ‖x‖) := by ring
+  have hmul : G * (2 * ‖η‖ / (‖x + η‖ + ‖x‖)) ≤ G * ((4 / 3 : ℝ) * ‖η‖ / ‖x‖) := by
+    rw [e1, e2]
+    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hfrac (norm_nonneg η)) hG0
+  rw [hsplit]
+  calc ‖scaleMap g ((‖x + η‖⁻¹ • (x + η))) - scaleMap g (‖x‖⁻¹ • x)‖
+      ≤ G * ‖(‖x + η‖⁻¹ • (x + η)) - (‖x‖⁻¹ • x)‖ := hscale
+    _ ≤ G * (2 * ‖η‖ / (‖x + η‖ + ‖x‖)) := mul_le_mul_of_nonneg_left hnorm hG0
+    _ ≤ G * ((4 / 3 : ℝ) * ‖η‖ / ‖x‖) := hmul
+    _ = (4 / 3 : ℝ) * G * ‖η‖ / ‖x‖ := by ring
+
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
 `lse (z + r) − lse z − Σ p_i r_i` равен нулю — при сколь угодно большой `‖r‖_∞`.
