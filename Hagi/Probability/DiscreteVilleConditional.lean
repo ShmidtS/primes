@@ -280,4 +280,39 @@ theorem mr_ville {Y : ∀ t : ℕ, (Fin t → V) → V → ℝ}
   exact mr_step_full q (Y t ω) (lam t ω) (del t ω) hq0 hq1 (hmean t ω) (hZ t ω)
     (hlam t ω) (hlam1 t ω)
 
+/-- **Логарифм процесса:** `L_t = exp(Σ_{i<t} X_i(ω_{<i}, ω_i))`. -/
+def Lsum (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) : (t : ℕ) → (Fin t → V) → ℝ
+  | 0, _ => 0
+  | (t + 1), ω => Lsum X t (fun j => ω j.castSucc) + X t (fun j => ω j.castSucc) (ω (Fin.last t))
+
+omit [Fintype V] [Nonempty V] in
+theorem LC_eq_exp_Lsum (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) :
+    ∀ (t : ℕ) (ω : Fin t → V), LC X t ω = Real.exp (Lsum X t ω) := by
+  intro t
+  induction t with
+  | zero => intro ω; simp [LC, Lsum]
+  | succ t ih =>
+      intro ω
+      simp only [LC, Lsum]
+      rw [ih (fun j => ω j.castSucc), Real.exp_add]
+
+
+open Hagi.Probability in
+/-- **Ville в форме логарифма:** `P[∃ t ≤ n: ln a ≤ Σ_{i<t} X_i] ≤ 1/a`. -/
+theorem ville_conditional_log (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X t ω v) ≤ 1) (a : ℝ) (ha : 1 < a)
+    (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        Real.log a ≤ Lsum X t (Hagi.Probability.DiscreteVille.pref ω t ht)) ≤ 1 / a := by
+  refine le_trans ?_ (ville_conditional X q hq0 hq1 hX a ha n)
+  exact prodPq_mono (fun _ : Fin n => q) (fun i => ⟨hq0, hq1⟩) _ _ (fun ω h => by
+    obtain ⟨t, ht, hle⟩ := h
+    refine ⟨t, ht, ?_⟩
+    have : a ≤ LC X t (Hagi.Probability.DiscreteVille.pref ω t ht) := by
+      rw [LC_eq_exp_Lsum]
+      exact (Real.log_le_iff_le_exp (lt_trans zero_lt_one ha)).mp hle
+    exact this)
+
 end Hagi.Probability.DiscreteVilleConditional
