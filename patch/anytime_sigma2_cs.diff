@@ -1,0 +1,10 @@
+--- a/hagi/models/optimal_lm.py
++++ b/hagi/models/optimal_lm.py
+@@ -8,6 +8,7 @@
+ AdamW для векторов; опционально проекция на дополнение подпространства GPM."""
+ from __future__ import annotations  # аннотации не вычисляются при импорте
+ 
++from hagi.models.anytime_sigma2_upper import sigma2_upper_cs  # anytime-грань σ² (patch)
+ import math  # квадратный корень, косинус, число пи
+ import time  # отметки времени журнала сертификатов
+ import os  # переменные окружения
