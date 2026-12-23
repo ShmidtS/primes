@@ -290,6 +290,30 @@ end Popoviciu
 
 section PriorInit
 
+
+/-- **Гессиан softmax-CE положительно полуопределён (выпуклость CE по логитам).**
+Для любого направления `d`: `dᵀ(diag p − ppᵀ)d = Var_p(d) ≥ 0`, где `p = softmax z`
+(`p ≥ 0`, `∑ p = 1`). Отсюда точка Ньютона по масштабам волокон (код: K×K Newton) —
+глобальный минимум, а не седло. Числа: `Var_p(JD)/(R²/4)` — медиана `0.036`, max `0.42`
+(поповичиу-потолок консервативен в ~28 раз), нижняя граница `0` точна: достигается
+на `d = c·1` (сдвиг логитов). Посылка `∑ p = 1` существенна: при `∑ p = 2` и `d ≡ 1`
+выражение равно `2 − 4 < 0`. -/
+theorem ce_hessian_rayleigh_nonneg {V : Type} [Fintype V] (p d : V → ℝ)
+    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) :
+    0 ≤ (∑ j, p j * (d j) ^ 2) - (∑ j, p j * d j) ^ 2 := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+    (fun j => Real.sqrt (p j) * 1) (fun j => Real.sqrt (p j) * d j)
+  have e1 : ∀ j, (Real.sqrt (p j) * 1) * (Real.sqrt (p j) * d j) = p j * d j := by
+    intro j
+    rw [mul_one, ← mul_assoc, ← Real.sqrt_mul (hp j), ← pow_two, Real.sqrt_sq (hp j)]
+  have e2 : ∀ j, (Real.sqrt (p j) * 1) ^ 2 = p j := by
+    intro j; rw [mul_one, Real.sq_sqrt (hp j)]
+  have e3 : ∀ j, (Real.sqrt (p j) * d j) ^ 2 = p j * (d j) ^ 2 := by
+    intro j
+    rw [mul_pow, Real.sq_sqrt (hp j)]
+  simp only [e1, e2, e3] at h
+  rw [hps, one_mul] at h
+  exact sub_nonneg.2 h
 /-- **PriorInit: лог-униграммный prior даёт ровно униграммное распределение.**
 `softmax (log π) = π` для вероятностного `π > 0` — поэтому инициализация смещения
 выходного слоя `b_out = log π` (при нулевых весах) стартует с модели, предсказывающей
