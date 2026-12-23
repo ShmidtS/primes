@@ -635,4 +635,116 @@ theorem catoni_radius_eq_eb_iff (sig L n b : ℝ) (hL : 0 < L) (hn : 0 < n) (hb 
     have : 0 < 2 * b * L / n := by positivity
     linarith
   · intro h; rw [h]; ring
+/-- Ожидание суммы квадратов координат: `n·E[Z²]`. -/
+theorem prodE_sum_sq {n : ℕ} (q : V → ℝ) (hq1 : ∑ v, q v = 1) (Z : V → ℝ) :
+    prodE (fun _ => q) (fun ω : Fin n → V => ∑ i, (Z (ω i)) ^ 2) = n * (∑ v, q v * (Z v) ^ 2) := by
+  rw [prodE_sum (n := n) q]
+  rw [Finset.sum_congr rfl fun i _ => prodE_coord (n := n) q hq1 i (fun v => (Z v) ^ 2)]
+  simp
+
+omit [Nonempty V] in
+/-- Линейность ожидания по сумме двух слагаемых. -/
+theorem prodE_add {n : ℕ} (q : V → ℝ) (f g : (Fin n → V) → ℝ) :
+    prodE (fun _ => q) (fun ω => f ω + g ω)
+      = prodE (fun _ => q) f + prodE (fun _ => q) g := by
+  unfold prodE
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun ω _ => by ring
+
+omit [Nonempty V] in
+/-- Линейность ожидания по сумме по конечному множеству. -/
+theorem prodE_sum_finset {n : ℕ} (q : V → ℝ) {ι : Type*} [Fintype ι] (s : Finset ι)
+    (f : ι → (Fin n → V) → ℝ) :
+    prodE (fun _ => q) (fun ω => ∑ j ∈ s, f j ω)
+      = ∑ j ∈ s, prodE (fun _ => q) (fun ω => f j ω) := by
+  classical
+  unfold prodE
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun ω _ => by rw [Finset.mul_sum]
+
+/-- Ожидание квадрата суммы координат: `n·E[Z²] + n(n−1)·(E Z)²`. -/
+theorem prodE_sq_sum {n : ℕ} (q : V → ℝ) (hq1 : ∑ v, q v = 1) (Z : V → ℝ) :
+    prodE (fun _ => q) (fun ω : Fin n → V => (∑ k, Z (ω k)) ^ 2)
+      = n * (∑ v, q v * (Z v) ^ 2)
+        + (n * (n - 1)) * (∑ u, q u * Z u) ^ 2 := by
+  have hexp : (fun ω : Fin n → V => (∑ k, Z (ω k)) ^ 2)
+      = fun ω => ∑ i, ((Z (ω i)) ^ 2 + ∑ j ∈ Finset.univ.erase i, Z (ω i) * Z (ω j)) := by
+    funext ω
+    rw [sq, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [mul_comm, Finset.mul_sum, ← Finset.sum_erase_add _ _ (Finset.mem_univ i), add_comm]
+    simp only [← sq]
+  rw [hexp, prodE_sum (n := n) q]
+  rw [Finset.sum_congr rfl fun i _ => prodE_add (n := n) q _ _]
+  rw [Finset.sum_add_distrib]
+  rw [Finset.sum_congr rfl fun i _ => prodE_coord (n := n) q hq1 i (fun v => (Z v) ^ 2),
+    Finset.sum_congr rfl fun i _ => prodE_sum_finset (n := n) q (Finset.univ.erase i)
+      (fun j : Fin n => fun ω => Z (ω i) * Z (ω j))]
+  have htwo : ∀ i : Fin n, ∀ j ∈ Finset.univ.erase i,
+      prodE (fun _ => q) (fun ω => Z (ω i) * Z (ω j))
+        = (∑ v, q v * Z v) * (∑ v, q v * Z v) :=
+    fun i j hj => prodE_two_coords (n := n) q hq1 i j (Ne.symm (Finset.ne_of_mem_erase hj)) Z Z
+  rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j hj => htwo i j hj]
+  simp only [Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  rcases Nat.eq_zero_or_pos n with h | h
+  · subst h; simp
+  · rw [Nat.cast_sub (by omega : (1:ℕ) ≤ n)]
+    simp only [Nat.cast_one, ← pow_two]
+    ring
+
+/-- **Несмещённость `V_n`**: ожидание выборочной дисперсии Maurer–Pontil равно дисперсии
+распределения координат. Код подставляет V_n в радиус как оценку дисперсии — несмещённую. -/
+theorem prodE_Vn_eq_var {n : ℕ} (hn : 1 < n) (q : V → ℝ) (hq1 : ∑ v, q v = 1) (Z : V → ℝ) :
+    prodE (fun _ => q) (fun ω : Fin n → V => (∑ i, (Z (ω i) - (∑ k, Z (ω k)) / n) ^ 2) / (n - 1))
+      = ∑ v, q v * (Z v - (∑ u, q u * Z u)) ^ 2 := by
+  have hdiv : prodE (fun _ => q) (fun ω : Fin n → V =>
+        (∑ i, (Z (ω i) - (∑ k, Z (ω k)) / n) ^ 2) / (n - 1))
+      = prodE (fun _ => q)
+          (fun ω : Fin n → V => ∑ i, (Z (ω i) - (∑ k, Z (ω k)) / n) ^ 2) / (n - 1) := by
+    unfold prodE
+    rw [Finset.sum_div]
+    exact Finset.sum_congr rfl fun ω _ => by ring
+  rw [hdiv]
+  have hsq : (fun ω : Fin n → V => ∑ i, (Z (ω i) - (∑ k, Z (ω k)) / n) ^ 2)
+      = fun ω => (∑ i, (Z (ω i)) ^ 2) - (∑ k, Z (ω k)) ^ 2 / n :=
+    funext fun ω =>
+      sum_sq_sub_mean_eq n (Nat.pos_of_ne_zero (Nat.ne_zero_of_lt hn)) (fun i => Z (ω i))
+  rw [hsq]
+  have hsub : (fun ω : Fin n → V => (∑ i, (Z (ω i)) ^ 2) - (∑ k, Z (ω k)) ^ 2 / n)
+      = fun ω => (∑ i, (Z (ω i)) ^ 2) + (-(∑ k, Z (ω k)) ^ 2 / n) := funext fun ω => by ring
+  rw [hsub, prodE_add]
+  rw [prodE_sum_sq (n := n) q hq1 Z]
+  have hscale : prodE (fun _ => q) (fun ω : Fin n → V => -((∑ k, Z (ω k)) ^ 2) / n)
+      = -(prodE (fun _ => q) (fun ω : Fin n → V => (∑ k, Z (ω k)) ^ 2)) / n := by
+    unfold prodE
+    symm
+    rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun ω _ => by ring
+  rw [hscale, prodE_sq_sum (n := n) q hq1 Z]
+  have hRHS : (∑ v, q v * (Z v - (∑ u, q u * Z u)) ^ 2)
+      = (∑ v, q v * (Z v) ^ 2) - (∑ u, q u * Z u) ^ 2 := by
+    have hexp : ∀ v, q v * (Z v - (∑ u, q u * Z u)) ^ 2
+        = q v * (Z v) ^ 2 - 2 * (∑ u, q u * Z u) * (q v * Z v)
+          + (∑ u, q u * Z u) ^ 2 * q v := by
+      intro v; ring
+    rw [Finset.sum_congr rfl (fun v _ => hexp v)]
+    have hmu : (∑ x, (∑ i, 2 * (q i * Z i)) * (q x * Z x)) = 2 * (∑ u, q u * Z u) ^ 2 := by
+      simp only [← Finset.mul_sum]
+      ring
+    have hlast : (∑ x, (∑ u, q u * Z u) ^ 2 * q x) = (∑ u, q u * Z u) ^ 2 := by
+      simp only [← Finset.mul_sum, hq1, mul_one]
+    have hmu2 : (∑ x, (2 * (∑ u, q u * Z u)) * (q x * Z x))
+        = 2 * ((∑ u, q u * Z u) * (∑ u, q u * Z u)) := by
+      rw [← Finset.mul_sum]
+      ring
+    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, hmu2, hlast]
+    rw [← sq]
+    ring
+  rw [hRHS]
+  have hn2 : (1 : ℝ) < n := by exact_mod_cast hn
+  have hn0 : (0 : ℝ) < n := by nlinarith
+  have hn1 : (0 : ℝ) < (n : ℝ) - 1 := by nlinarith
+  field_simp
+  ring
 end Hagi.Probability
