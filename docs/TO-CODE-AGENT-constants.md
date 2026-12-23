@@ -4228,3 +4228,22 @@ e(η)/η² не убывает). Вместе с `two_measurements_suffice_of_mo
 ρ_eff = max(ρ(η_cert), ρ(η₀)) покрывает интерьер. Перегиб внутри отрезка — единственный механизм
 отказа (численно 7–13% при знакопеременной g″).
 (нужен интегральный остаток Тейлора `taylor_integral_remainder` — кандидат на следующий шаг).
+
+**ЗАКРЫТО В КОДЕ — HAGI_v2 `ebc1f84` (по каналу primes): сверено на живых функциях, принято.**
+(1) **EB-радиус с выборочной дисперсией** (`trunk_ops.py:177`, `246`): свободный член `2bL/n → 14bL/(3(n−1))`
+(Maurer–Pontil 2009, Thm 4) в обеих `paired_margin_eb_clipped` и `paired_margin_eb`. Проверено импортом их
+живых функций: совпадение с формулой MP до 1e-12 при `n = 8, 64, 256`; guard `n < 2 → inf` сохранён.
+Формализация: `Probability.EmpiricalBernstein.code_radius_le_mp`, `mp_Vn_eq_unbiased_var`, `prodE_Vn_eq_var`.
+(2) **Anytime-бюджет**: новая `anytime_delta(t) = δ/(t(t+1))` (`trunk_ops.py:190`), вызов в `unified.py:1899`.
+Сумма по `t = 1…10000` равна `0.049995` — телескопируется к `δ` (теорема `PairedGain.telescoping_inv_succ`);
+прежняя `δ/t` давала `0.146` уже при `t ≤ 10` (`dyadic_block_lower`).
+(3) **CAUTIOUS-граница** (`optimal_lm.py`, оба сайта `upd` и `upd_v`): зануление при `u·g ≤ 0` вместо
+`< 0` — по `CautiousOptimizer`-теореме (дефект d3e3821d, был латентным при `HAGI_CAUTIOUS=0`).
+(4) **`rms_eps` при widen** (`optimal_lm.py`): комментарий исправлен — выход RMSNorm сохраняется **точно**
+(`MuonRmsMatch.rmsNorm_widen_exact`); код был прав, комментарий занижал.
+Добавлены тесты `tests/test_anchor_gate.py`, `tests/test_bernoulli_radius.py`. Осталось открытым в коде:
+`c_eff/c_true < 2` (нет контроля), `trunk_stalled` (мёртвый гейт, 485/747), маскировка катастроф (21zh,
+первая ветка 2572–2576), ложный отказ `λ_R ≥ ½` (жёсткий `cert_check`), `ε_K` в `Psi5Tracker` (291),
+смещение `acc_rate` (1888/1889), ложный veto 21zl (радиус `_arho` только в логе), отбор 17j,
+`D1 > 2r1` для Armijo, `ρ`-перенос в `certified_step` (правило двух замеров теперь формализовано —
+`rho_mono_of_deriv2_mono`).
