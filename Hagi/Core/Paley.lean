@@ -1,4 +1,5 @@
 import Hagi.Core.Hadamard
+import Mathlib.LinearAlgebra.Matrix.HadamardMatrix
 
 /-!
 # Матрицы Пэли вне `2^k`: точные тернарные ортогональные вращения
@@ -102,5 +103,41 @@ theorem hadamard12_orthonormal :
     (Real.sqrt 12)⁻¹ • (hadamard12.map (algebraMap ℤ ℝ))
       * Matrix.transpose ((Real.sqrt 12)⁻¹ • (hadamard12.map (algebraMap ℤ ℝ))) = 1 :=
   scaled_orthonormal_of_smul_transpose hadamard12 12 (by norm_num) hadamard12_mul_transpose
+
+/-- **Любая вещественная матрица Адамара — ортонормальное вращение после нормировки
+`1/√n`.** `Matrix.IsHadamard` (Mathlib: `A Aᴴ = n • 1`, элементы обратимы) над `ℝ` —
+это `A Aᵀ = n • 1`; умножение на `(√n)⁻¹` даёт `Q Qᵀ = 1`. Мост: конструкции Палея
+Type I/II (formal-papers `PaperLib/.../Hadamard/Paley.lean`, ширины `q + 1` и `2(q+1)`)
+и `hadamard12` сразу дают сертифицированные вращения на не-степенях двойки. -/
+theorem isHadamard_orthonormal_of_real {A : Matrix n n ℝ} (hA : A.IsHadamard)
+    (hn : 0 < Fintype.card n) :
+    (Real.sqrt (Fintype.card n : ℝ))⁻¹ • A
+      * Matrix.transpose ((Real.sqrt (Fintype.card n : ℝ))⁻¹ • A) = 1 := by
+  have hAT : A * Matrix.transpose A = (Fintype.card n : ℝ) • 1 := by
+    have h := hA.mul_conjTranspose
+    rw [Matrix.conjTranspose_eq_transpose_of_trivial] at h
+    exact h
+  have hnn : 0 ≤ (Fintype.card n : ℝ) := by exact_mod_cast hn.le
+  have hs : (Real.sqrt (Fintype.card n : ℝ) * Real.sqrt (Fintype.card n : ℝ) : ℝ)
+      = (Fintype.card n : ℝ) := by rw [← pow_two, Real.sq_sqrt hnn]
+  have key : ∀ (c : ℝ) (M : Matrix n n ℝ),
+      c • M * Matrix.transpose (c • M) = (c * c) • (M * Matrix.transpose M) := by
+    intro c M
+    ext i j
+    simp [Matrix.mul_apply, Matrix.transpose_apply, Finset.mul_sum, mul_comm, mul_left_comm]
+  have hpos : 0 < Real.sqrt (Fintype.card n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
+  have hcs : (Real.sqrt (Fintype.card n : ℝ))⁻¹ * (Real.sqrt (Fintype.card n : ℝ))⁻¹
+      * (Fintype.card n : ℝ) = 1 := by
+    calc (Real.sqrt (Fintype.card n : ℝ))⁻¹ * (Real.sqrt (Fintype.card n : ℝ))⁻¹
+          * (Fintype.card n : ℝ)
+        = (Real.sqrt (Fintype.card n : ℝ))⁻¹ * (Real.sqrt (Fintype.card n : ℝ))⁻¹
+          * (Real.sqrt (Fintype.card n : ℝ) * Real.sqrt (Fintype.card n : ℝ)) := by rw [hs]
+      _ = ((Real.sqrt (Fintype.card n : ℝ))⁻¹ * Real.sqrt (Fintype.card n : ℝ))
+          * ((Real.sqrt (Fintype.card n : ℝ))⁻¹ * Real.sqrt (Fintype.card n : ℝ)) := by ring
+      _ = 1 := by rw [inv_mul_cancel₀ hpos.ne', mul_one]
+  rw [key, hAT]
+  ext i j
+  simp only [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+  rw [← mul_assoc, hcs, one_mul]
 
 end Hagi.Core.Paley
