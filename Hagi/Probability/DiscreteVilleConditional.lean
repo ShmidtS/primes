@@ -315,4 +315,62 @@ theorem ville_conditional_log (X : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q 
       exact (Real.log_le_iff_le_exp (lt_trans zero_lt_one ha)).mp hle
     exact this)
 
+open Hagi.Probability in
+/-- **Разложение взвешенной суммы остатков (Cor 4.3).** Для наблюдений `x i ∈ [0,1]`,
+предсказуемых точек `mh i`, весов `w i` и констант `μ, σ²`:
+`Σ w i·[(x i − mh i)² − σ² − (mh i − μ)²] = W·(D − E − σ²)`, где `W = Σ w`,
+`D = Σw(x−mh)²/W`, `E = Σw(mh−μ)²/W`. -/
+theorem mr_sum_decomp {n : ℕ} (x mh w : Fin n → ℝ) (μ σ2 : ℝ) (hW : 0 < ∑ i, w i) :
+    (∑ i, w i * ((x i - mh i) ^ 2 - σ2 - (mh i - μ) ^ 2))
+      = (∑ i, w i) * ((∑ i, w i * (x i - mh i) ^ 2) / (∑ i, w i)
+          - (∑ i, w i * (mh i - μ) ^ 2) / (∑ i, w i) - σ2) := by
+  have hW0 : (∑ i, w i) ≠ 0 := ne_of_gt hW
+  have hsq : ∀ i, w i * ((x i - mh i) ^ 2 - σ2 - (mh i - μ) ^ 2)
+      = w i * (x i - mh i) ^ 2 - w i * (mh i - μ) ^ 2 - w i * σ2 := by intro i; ring
+  rw [Finset.sum_congr rfl (fun i _ => hsq i), Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+  have hconst : (∑ i, w i * σ2) = (∑ i, w i) * σ2 := by rw [Finset.sum_mul]
+  rw [hconst]
+  field_simp
+
+open Hagi.Probability Hagi.Probability.WsrKernel in
+/-- **Cor 4.3 — верхняя anytime-граница для дисперсии** (Martinez-Taboada, Ramdas 2025).
+Наблюдение `X t ω v ∈ [0,1]` (границы входят в посылки через `Y`), `mh`, `lam`, `del`
+предсказуемы; на каждом прошлом остаток `Y = (X − mh)² − σ² − (mh − μ)²` центрирован и
+`Y − del ≥ −1`. Тогда `P[∃t ≤ n: ln(1/α) ≤ Σ_{i<t}(λY − ψ_E(λ)(Y − δ)²)] ≤ α`; на
+дополнении по `mr_sum_decomp` выполнено `σ² < D_t − E_t + R_t ≤ D_t + R_t`. -/
+theorem mr_upper_cs {X : ∀ t : ℕ, (Fin t → V) → V → ℝ}
+    (mh lam del : ∀ t : ℕ, (Fin t → V) → ℝ) (μ σ2 : ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hmean : ∀ (t : ℕ) (ω : Fin t → V),
+      ∑ v, q v * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2) = 0)
+    (hZ : ∀ (t : ℕ) (ω : Fin t → V) (v : V),
+      -1 ≤ (X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2 - del t ω)
+    (hlam : ∀ (t : ℕ) (ω : Fin t → V), 0 < lam t ω)
+    (hlam1 : ∀ (t : ℕ) (ω : Fin t → V), lam t ω < 1)
+    (α : ℝ) (hα : 0 < α) (hα1 : α < 1) (n : ℕ) :
+    prodPq (fun _ : Fin n => q)
+        (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+          Real.log (1 / α) ≤ Lsum (fun t ω v =>
+            lam t ω * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2)
+              - psiE (lam t ω) * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2
+                - del t ω) ^ 2) t (Hagi.Probability.DiscreteVille.pref ω t ht))
+      ≤ α := by
+  have ha : 1 < 1 / α := by
+    rw [one_div, one_lt_inv_iff₀]
+    exact ⟨hα, hα1⟩
+  set_option maxHeartbeats 1000000 in
+  have hstep : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp
+      (lam t ω * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2)
+        - psiE (lam t ω) * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2 - del t ω) ^ 2) ≤ 1 := by
+    intro t ω
+    exact Hagi.Probability.WsrKernelPointwise.mr_step_full q
+      (fun v => (X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2) (lam t ω) (del t ω)
+      hq0 hq1 (hmean t ω) (hZ t ω) (hlam t ω) (hlam1 t ω)
+  have h := ville_conditional_log (fun t ω v =>
+    lam t ω * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2)
+      - psiE (lam t ω) * ((X t ω v - mh t ω) ^ 2 - σ2 - (mh t ω - μ) ^ 2 - del t ω) ^ 2)
+    q hq0 hq1 hstep (1 / α) ha n
+  refine le_trans h ?_
+  rw [one_div_div, div_one]
+
 end Hagi.Probability.DiscreteVilleConditional
