@@ -1085,6 +1085,24 @@ theorem line_majorize_uniform_of_mono
   exact ceOneHot_line_majorize_of_remainder_at_endpoint_centered f J θ d y R ρ A η hf hA hR
     (fun v => hmono η v hη hη₀) hη
 
+/-- **Двух замеров остатка достаточно, если `ρ` монотонна на отрезке шага.** При монотонной
+`ρ` на `[a, b]` внутренние значения не превосходят `max(ρ a, ρ b)`. -/
+theorem two_measurements_suffice_of_monotone (ρ : ℝ → ℝ) (a b : ℝ) (hab : a ≤ b)
+    (hmono : MonotoneOn ρ (Set.Icc a b)) :
+    ∀ η ∈ Set.Icc a b, ρ η ≤ max (ρ a) (ρ b) := by
+  intro η hη
+  have h2 : η ≤ b := (Set.mem_Icc.mp hη).2
+  by_cases hb : η ≤ b
+  · have hb' : b ∈ Set.Icc a b := Set.mem_Icc.mpr ⟨hab, le_rfl⟩
+    exact (hmono hη hb' hb).trans (le_max_right _ _)
+  · exact absurd h2 hb
+
+/-- **Без монотонности — недостаточно:** `ρ` с внутренним пиком над обоими концами. -/
+theorem two_measurements_insufficient :
+    ∃ ρ : ℝ → ℝ, ∃ η ∈ Set.Icc (0 : ℝ) 1, max (ρ 0) (ρ 1) < ρ η := by
+  refine ⟨fun x => 4 * x * (1 - x), 1 / 2, Set.mem_Icc.mpr (by norm_num), ?_⟩
+  norm_num
+
 set_option maxHeartbeats 1000000 in
 open Filter in
 /-- Точность границы `ce_shift_bounded`: на насыщенной softmax (истинный класс отстаёт,
