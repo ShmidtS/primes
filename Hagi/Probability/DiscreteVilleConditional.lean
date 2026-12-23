@@ -400,4 +400,54 @@ theorem Lsum_mp_decomp (f : V → ℝ) (μ lam : ℝ) :
   rw [Finset.sum_congr rfl (fun i _ => hterm i), Finset.sum_sub_distrib, ← Finset.mul_sum,
     ← Finset.mul_sum]
 
+open scoped Classical in
+-- decidable instances over paths + two prodPq unfolds exceed the default budget
+set_option maxHeartbeats 1000000 in
+/-- **Anytime-стоп с эмпирическим κ: разделение δ.** Пусть процесс остановки `X`
+(напр. `λ·d − κ_t`, где `κ_t` — по эмпирической дисперсии прошлых окон) на событии
+`G` («все прошлые оценки дисперсии консервативны») совпадает с процессом `X'`,
+удовлетворяющим условной посылке Вилье. Тогда вероятность остановки
+`≤ 1/a + P(Gᶜ)`: уровень `δ` обязан быть разделён между порогом и оценкой
+дисперсии. Без этого разделения anytime-стоп с эмпирической `κ_t` не валиден. -/
+theorem ville_stop_on_good {V : Type} [Fintype V] [Nonempty V]
+    (X X' : ∀ t : ℕ, (Fin t → V) → V → ℝ) (q : V → ℝ)
+    (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX' : ∀ (t : ℕ) (ω : Fin t → V), ∑ v, q v * Real.exp (X' t ω v) ≤ 1)
+    (n : ℕ) (G : (Fin n → V) → Prop)
+    (hG : ∀ (ω : Fin n → V), G ω → ∀ (t : ℕ) (ht : t ≤ n),
+      Lsum X t (Hagi.Probability.DiscreteVille.pref ω t ht)
+        = Lsum X' t (Hagi.Probability.DiscreteVille.pref ω t ht))
+    (a : ℝ) (ha : 1 < a) :
+    prodPq (fun _ : Fin n => q)
+      (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        Real.log a ≤ Lsum X t (Hagi.Probability.DiscreteVille.pref ω t ht))
+      ≤ 1 / a + prodPq (fun _ : Fin n => q) (fun ω => ¬ G ω) := by
+  classical
+  have hsub : ∀ ω : Fin n → V, (∃ t : ℕ, ∃ ht : t ≤ n,
+        Real.log a ≤ Lsum X t (DiscreteVille.pref ω t ht)) →
+      (∃ t : ℕ, ∃ ht : t ≤ n, Real.log a ≤ Lsum X' t (DiscreteVille.pref ω t ht)) ∨ ¬ G ω := by
+    intro ω hS
+    by_cases hGω : G ω
+    · left
+      obtain ⟨t, ht, hle⟩ := hS
+      exact ⟨t, ht, by rw [← hG ω hGω t ht]; exact hle⟩
+    · right; exact hGω
+  have hv : prodPq (fun _ : Fin n => q) (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+      Real.log a ≤ Lsum X' t (DiscreteVille.pref ω t ht)) ≤ 1 / a :=
+    ville_conditional_log X' q hq0 hq1 hX' a ha n
+  have hU : prodPq (fun _ : Fin n => q) (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        Real.log a ≤ Lsum X t (DiscreteVille.pref ω t ht))
+      ≤ prodPq (fun _ : Fin n => q) (fun ω =>
+          (∃ t : ℕ, ∃ ht : t ≤ n, Real.log a ≤ Lsum X' t (DiscreteVille.pref ω t ht)) ∨ ¬ G ω) :=
+    prodPq_mono (fun _ : Fin n => q) (fun i => ⟨fun v => hq0 v, hq1⟩) _ _ hsub
+  calc prodPq (fun _ : Fin n => q) (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+        Real.log a ≤ Lsum X t (DiscreteVille.pref ω t ht))
+      ≤ prodPq (fun _ : Fin n => q) (fun ω =>
+          (∃ t : ℕ, ∃ ht : t ≤ n, Real.log a ≤ Lsum X' t (DiscreteVille.pref ω t ht)) ∨ ¬ G ω) := hU
+    _ ≤ prodPq (fun _ : Fin n => q) (fun ω => ∃ t : ℕ, ∃ ht : t ≤ n,
+          Real.log a ≤ Lsum X' t (DiscreteVille.pref ω t ht))
+        + prodPq (fun _ : Fin n => q) (fun ω => ¬ G ω) :=
+      prodPq_union_le _ (fun i => ⟨fun v => hq0 v, hq1⟩) _ _
+    _ ≤ 1 / a + prodPq (fun _ : Fin n => q) (fun ω => ¬ G ω) := add_le_add hv (le_refl _)
+
 end Hagi.Probability.DiscreteVilleConditional
