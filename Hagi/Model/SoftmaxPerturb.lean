@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!
 # SoftmaxPerturb — T-независимая устойчивость softmax (разряжение посылки P1 `FastArch3Transfer`)
@@ -537,11 +538,11 @@ theorem err_grow_const {n : ℕ} {s : ℝ} (η : ℕ → ℝ) (hs : 0 < s)
 нормировкой `·/s` при возмущении входа `y = x + η` и возмущении нормы `t`):
 `‖x/s − y/t‖ ≤ ‖x − y‖/t + ‖x‖·|s − t|/(s·t)` при `s, t > 0`. Ядро оценки входной
 ошибки квантования через RMSNorm: нормировка не даёт ей расти по глубине. -/
-theorem div_perturb_le {D : Type} [Fintype D] (x y : D → ℝ) (s t : ℝ)
+theorem div_perturb_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x y : E) (s t : ℝ)
     (hs : 0 < s) (ht : 0 < t) :
     ‖s⁻¹ • x - t⁻¹ • y‖ ≤ ‖x - y‖ / t + ‖x‖ * |s - t| / (s * t) := by
   have hsplit : s⁻¹ • x - t⁻¹ • y = t⁻¹ • (x - y) + (s⁻¹ - t⁻¹) • x := by
-    simp only [smul_sub, sub_smul]; ring
+    simp only [smul_sub, sub_smul]; abel
   rw [hsplit]
   refine le_trans (norm_add_le _ _) ?_
   have h1 : ‖t⁻¹ • (x - y)‖ ≤ ‖x - y‖ / t := by
@@ -558,6 +559,110 @@ theorem div_perturb_le {D : Type} [Fintype D] (x y : D → ℝ) (s t : ℝ)
   have := add_le_add h1 h2
   ring_nf at this ⊢
   linarith
+
+variable {D : Type} [Fintype D] [Nonempty D]
+
+/-- Поточечный масштаб как отображение `N(x)_i = g_i · x_i` на `EuclideanSpace`. -/
+noncomputable def scaleMap (g : D → ℝ) (x : EuclideanSpace ℝ D) : EuclideanSpace ℝ D :=
+  (EuclideanSpace.equiv D ℝ).symm (fun i => g i * x i)
+
+omit [Fintype D] [Nonempty D] in
+theorem scaleMap_zero (g : D → ℝ) : scaleMap g 0 = 0 := by
+  unfold scaleMap
+  have h : (fun i => g i * (0 : EuclideanSpace ℝ D) i) = 0 := by
+    funext i; simp
+  rw [h]; exact map_zero _
+
+/-- **`N` — `G`-Липшиц при `|g_i| ≤ G`** (в `ℓ₂`: `Σ g_i² (a_i−b_i)² ≤ G² Σ (a_i−b_i)²`). -/
+theorem scaleMap_lipschitz (g : D → ℝ) (G : ℝ) (hG : ∀ i, |g i| ≤ G)
+    (a b : EuclideanSpace ℝ D) : ‖scaleMap g a - scaleMap g b‖
+      ≤ G * ‖a - b‖ := by
+  have hG0 : 0 ≤ G := by
+    exact le_trans (norm_nonneg (g (Classical.arbitrary D))) (hG (Classical.arbitrary D))
+  have hc : ∀ i, (scaleMap g a - scaleMap g b) i = g i * a i - g i * b i := fun i => rfl
+  have hd : ∀ i, (a - b) i = a i - b i := fun i => rfl
+  simp only [EuclideanSpace.norm_eq, Real.norm_eq_abs, hc, hd, sq_abs]
+  have hsq : ∀ i, (g i * a i - g i * b i) ^ 2 ≤ G ^ 2 * (a i - b i) ^ 2 := by
+    intro i
+    have hab := abs_le.1 (hG i)
+    have hg : (g i) ^ 2 ≤ G ^ 2 := by nlinarith [sq_nonneg (g i - G), sq_nonneg (g i + G)]
+    have hv := sq_nonneg (a i - b i)
+    have e1 : g i * a i - g i * b i = g i * (a i - b i) := by ring
+    rw [e1, sq]
+    nlinarith [mul_le_mul_of_nonneg_right hg hv]
+  have hsum : (∑ i, (g i * a i - g i * b i) ^ 2) ≤ G ^ 2 * ∑ i, (a i - b i) ^ 2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ => by nlinarith [hsq i, sq_nonneg (a i - b i)]
+  have h1 : Real.sqrt (∑ i, (g i * a i - g i * b i) ^ 2)
+      ≤ Real.sqrt (G ^ 2 * ∑ i, (a i - b i) ^ 2) := Real.sqrt_le_sqrt hsum
+  rw [Real.sqrt_mul (sq_nonneg G), Real.sqrt_sq hG0] at h1
+  exact h1
+
+/-- Скалярное ядро оценки: `A·d/(s·t) ≤ 3·G·e/t` при `A ≤ (3/2)G t`, `d ≤ e`,
+`e ≤ t/2`, `t/2 ≤ s`. Точна (равенство при `s = t/2`). -/
+theorem scalar_t2 (A G s t e d : ℝ) (hG : 0 ≤ G) (hA : A ≤ (3 / 2 : ℝ) * G * t)
+    (hd : d ≤ e) (_he : e ≤ t / 2) (hs : t / 2 ≤ s) (ht : 0 < t) (hd0 : 0 ≤ d) (he0 : 0 ≤ e) :
+    A * d / (s * t) ≤ 3 * G * e / t := by
+  rw [div_le_div_iff₀ (by nlinarith [hs, ht]) ht]
+  have hb : 0 ≤ (3 / 2 : ℝ) * G * t := by nlinarith [hG, ht]
+  have h1 : A * d ≤ (3 / 2 : ℝ) * G * t * e := mul_le_mul hA hd hd0 hb
+  have h2 : A * d * t ≤ ((3 / 2 : ℝ) * G * t * e) * t :=
+    mul_le_mul_of_nonneg_right h1 (le_of_lt ht)
+  have hge : 0 ≤ G * e := mul_nonneg hG he0
+  have h3 : (3 / 2 : ℝ) * G * t * e * t ≤ 3 * G * e * (s * t) := by
+    have hk : ((3 / 2 : ℝ) * G * t * e * t) = ((3 : ℝ) * G * e * t) * (t / 2) := by ring
+    have hk2 : 3 * G * e * (s * t) = ((3 : ℝ) * G * e * t) * s := by ring
+    rw [hk, hk2]
+    exact mul_le_mul_of_nonneg_left hs (by nlinarith [hge, ht])
+  linarith
+
+/-- **Возмущение масштабированной нормировки (ядро RMSNorm).** `N(x) = g ⊙ (x/‖x‖₂)`
+(код: `rms_norm(x, g) = x·rsqrt(mean(x²)+ε)·g`). При `‖η‖₂ ≤ ‖x‖₂/2` и
+`|g_i| ≤ G`:
+`‖N(x+η)/‖x+η‖ − N(x)/‖x‖‖₂ ≤ (11/2)·G·‖η‖₂/‖x‖₂` — нормированный вход связывает
+относительную ошибку константой независимо от масштаба `x`; константа зависит от
+`‖g‖∞`. Отсюда входная ошибка квантования `emb` растёт по глубине как
+`∏ (G_l·σ_max(W_l)/√d)·(11/2)`, а не как `∏ σ_max`. -/
+theorem rms_perturb_le (x η : EuclideanSpace ℝ D) (g : D → ℝ) (G : ℝ)
+    (hx : 0 < ‖x‖) (hη : ‖η‖ ≤ ‖x‖ / 2) (hG : ∀ i, |g i| ≤ G) :
+    ‖(‖x + η‖⁻¹ • scaleMap g (x + η)) - (‖x‖⁻¹ • scaleMap g x)‖
+      ≤ (11 / 2 : ℝ) * G * ‖η‖ / ‖x‖ := by
+  have hG0 : 0 ≤ G := by
+    exact le_trans (norm_nonneg (g (Classical.arbitrary D))) (hG (Classical.arbitrary D))
+  have key : x + η - x = η := by abel
+  have h := abs_norm_sub_norm_le (x + η) x
+  rw [key, abs_le] at h
+  have hsn : -‖η‖ ≤ ‖x + η‖ - ‖x‖ := h.1
+  have hns : ‖x + η‖ - ‖x‖ ≤ ‖η‖ := h.2
+  have hs : ‖x‖ / 2 ≤ ‖x + η‖ := by linarith
+  have hs0 : 0 < ‖x + η‖ := lt_of_lt_of_le (by linarith) hs
+  have hlip := scaleMap_lipschitz g G hG (x + η) x
+  rw [key] at hlip
+  have hA : ‖scaleMap g (x + η)‖ ≤ (3 / 2 : ℝ) * G * ‖x‖ := by
+    have h1 := scaleMap_lipschitz g G hG (x + η) 0
+    rw [scaleMap_zero] at h1
+    have h1' : ‖scaleMap g (x + η)‖ ≤ G * ‖x + η‖ := by simpa using h1
+    have hm := mul_le_mul_of_nonneg_left (show ‖x + η‖ ≤ (3 / 2 : ℝ) * ‖x‖ by linarith) hG0
+    nlinarith [h1', hm]
+  have h0 := div_perturb_le (scaleMap g (x + η)) (scaleMap g x) (‖x + η‖) (‖x‖) hs0 hx
+  have hab : |‖x + η‖ - ‖x‖| ≤ ‖η‖ := abs_le.2 ⟨hsn, hns⟩
+  have ht1 : ‖scaleMap g (x + η) - scaleMap g x‖ / ‖x‖ ≤ 2 * G * ‖η‖ / ‖x‖ := by
+    rw [div_le_div_iff₀ hx hx]
+    have hm : G * ‖η‖ ≤ 2 * (G * ‖η‖) := by nlinarith [mul_nonneg hG0 (norm_nonneg η)]
+    nlinarith [hlip, hm]
+  have ht2 : ‖scaleMap g (x + η)‖ * |‖x + η‖ - ‖x‖| / (‖x + η‖ * ‖x‖)
+      ≤ 3 * G * ‖η‖ / ‖x‖ :=
+    scalar_t2 (‖scaleMap g (x + η)‖) G (‖x + η‖) (‖x‖) (‖η‖) (|‖x + η‖ - ‖x‖|)
+      hG0 hA hab (show ‖η‖ ≤ ‖x‖ / 2 from hη) hs hx (abs_nonneg _)
+      (norm_nonneg η)
+  have hle : ‖(‖x + η‖⁻¹ • scaleMap g (x + η)) - (‖x‖⁻¹ • scaleMap g x)‖
+      ≤ (2 * G * ‖η‖ + 3 * G * ‖η‖) / ‖x‖ := by
+    rw [add_div]
+    exact h0.trans (add_le_add ht1 ht2)
+  have hlt : (2 * G * ‖η‖ + 3 * G * ‖η‖) / ‖x‖ ≤ (11 / 2 : ℝ) * G * ‖η‖ / ‖x‖ := by
+    rw [div_le_div_iff₀ hx hx]
+    nlinarith [mul_nonneg hG0 (norm_nonneg η)]
+  exact hle.trans hlt
 
 /-- **Сдвиг всех логитов на константу невидим для скалярной невязки.** Линейная часть
 остатка CE по `softmax` равна `Σ p_i·r_i`; при `r = const` точный остаток
