@@ -944,7 +944,7 @@ theorem growth_pays_budget (tr : Trajectory X) (c : ℝ) (hc : 0 < c)
     (tr.state k).capability
       ≤ (tr.state 0).capability + (tr.state 0).budget / c := by
   obtain ⟨hbud, hcap⟩ := trajectory_cycle_ledgers tr k hk
-  -- Σ gain ≤ Σ spend / c ≤ budget0 / c (бюджет k ≥ 0 ⟹ Σ spend ≤ budget0)
+  -- Σ gain ≤ Σ spend / c ≤ budget0 / c (бюджет на шаге k ≥ 0 ⟹ Σ spend ≤ budget0)
   have hsum : ∑ t ∈ Finset.range k, (tr.input t).eff.growGain
       ≤ (∑ t ∈ Finset.range k,
           (verify (tr.state (t+1))).budgetSpend) / c := by

@@ -313,7 +313,7 @@ theorem floorBoundaryChunks_adaptive_lt_of_strict {α : Type*} (c : k → ℝ)
     (fun _ => floorBoundaryChunks_length_le L r hL hr hSuccess)
     l₀ hc₀ hstrict
 
--- C214_ADJACENT_BLOCK_END
+-- C214_ADJACENT_BLOCK_END: конец смежного блока
 /-! ## Смежные метки предыдущий/текущий с проекцией простым стиранием -/
 
 /-- Снабжает каждое значение его предшественником; затравка — фиктивная пара. -/

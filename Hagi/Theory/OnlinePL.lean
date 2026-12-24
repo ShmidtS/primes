@@ -316,8 +316,8 @@ theorem online_tracking (f : ℕ → E → ℝ) (grad : ℕ → E → E) (L μ �
     rw [h_step t] at htri
     rw [← hqdef] at hcontr
     linarith
-  -- affine tracking recursion bound is
-  -- Hagi.Dynamics.contraction_limit (α-duplicate restatement removed).
+  -- оценка рекурсии аффинного слежения — это
+  -- Hagi.Dynamics.contraction_limit (повтор с параметром α удалён).
   have hmain := Hagi.Dynamics.contraction_limit
     (fun t => ‖θ t - θs t‖) q Δ hq hq1 hΔ hrec n
   have hconv : Δ / (1 - q) = Δ * L / μ := by

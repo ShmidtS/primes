@@ -254,7 +254,7 @@ theorem descent_step (w eta : ℝ)
   -- подстановка шага в лемму
   have hq : (0:ℝ) < 1 + Real.exp w := by positivity
   have hq2 : (0:ℝ) < (1/(1 + Real.exp w))^2 := by positivity
-  -- hlem: CE y <= CE w + (-1/(1+e^w))*(eta/(1+e^w)) + (1/4)*(eta/(1+e^w))^2
+  -- hlem гласит: CE y <= CE w + (-1/(1+e^w))*(eta/(1+e^w)) + (1/4)*(eta/(1+e^w))^2
   rw [hstep] at hlem
   -- арифметика: -eta*q^2 + (1/4)eta^2*q^2 <= -(eta/2)q^2 при eta <= 2
   have hsq : (eta / (1 + Real.exp w))^2

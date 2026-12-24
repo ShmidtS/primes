@@ -271,7 +271,8 @@ theorem uniform_target_ce_ge (K : ℕ) (hK : Fintype.card V = K) (q : V → ℝ)
 `средний CE ≤ ε` выполнима лишь при ε ≥ log K, и любой вывод вида «доля непокрытых ≤ ε/log K»
 тривиален (при непустом `s`: средний CE ≥ log K). Словарная нижняя граница объёма через
 покрытие пуста и удалена; содержательная
-часть — `uniform_target_ce_ge`: равномерные данные несжимаемы, ошибка любой модели на них ≥ log K. -/
+часть — `uniform_target_ce_ge`: равномерные данные несжимаемы; ошибка любой модели
+на них ≥ log K. -/
 theorem uniform_target_forces_ce_ge_log {ι : Type} (s : Finset ι)
     (K : ℕ) (hK : Fintype.card V = K) (hK2 : 2 ≤ K) (q : ι → V → ℝ)
     (hq : ∀ i v, 0 < q i v) (hqsum : ∀ i, ∑ v, q i v = 1) {ε : ℝ}
@@ -301,17 +302,17 @@ theorem trunk_bound_attained {A : Type} (tasks : Finset A) (hne : tasks.Nonempty
   rw [Nat.cast_pow, Real.log_pow] at hlog
   exact hlog
 
-/-- B = 2, M = 2^P tasks: the bound holds with equality `log₂ M = P`, so a
-binary-parameter model of `P` bits distinguishes exactly `2^P` tasks. -/
+/-- B = 2, M = 2^P задач: граница достигается, `log₂ M = P`, значит модель с `P`
+двоичными параметрами различает ровно `2^P` задач. -/
 theorem trunk_bound_exact_pow_two (P : ℕ) :
     Real.log ((2 ^ P : ℕ) : ℝ) / Real.log 2 = (P : ℝ) := by
   rw [Nat.cast_pow, Real.log_pow]
   norm_num
 
 
-/-! ### Dictionary bound with a non-uniform target -/
+/-! ### Граница словаря при неравномерной цели -/
 
-/-- Entropy plus KL: cross-entropy decomposes on every position. -/
+/-- Энтропия плюс KL: кросс-энтропия разлагается на каждой позиции. -/
 theorem ce_eq_entropy_add_kl (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v)
     (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1) :
@@ -329,10 +330,10 @@ theorem ce_eq_entropy_add_kl (p q : V → ℝ)
     ring
   linarith
 
-/-- **Dictionary bound (O1, dictionary part, non-uniform target).** A dictionary with entries for
-the contexts in `C` answers exactly `p i` there; every other context gets one shared fallback
-answer `q`. Then the total error is the entropy of the data plus the KL the dictionary failed to
-store: `Σ CE = Σ H(p i) + Σ_{i ∉ C} KL(p i ‖ q)`. -/
+/-- **Граница словаря (O1, словарная часть, неравномерная цель).** Словарь с записями для
+контекстов из `C` отвечает там точно `p i`; каждый прочий контекст получает один общий
+запасной ответ `q`. Тогда суммарная ошибка — это энтропия данных плюс KL, который словарь не
+сумел хранить: `Σ CE = Σ H(p i) + Σ_{i ∉ C} KL(p i ‖ q)`. -/
 theorem dict_error_eq_entropy_plus_missed_kl {ι : Type} [DecidableEq ι] (s : Finset ι)
     (C : Finset ι) (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -354,7 +355,7 @@ theorem dict_error_eq_entropy_plus_missed_kl {ι : Type} [DecidableEq ι] (s : F
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_ite,
     Finset.sum_const_zero, zero_add]
 
-/-- The missed KL is nonnegative: a dictionary cannot beat the entropy of the data. -/
+/-- Пропущенный KL неотрицателен: словарь не может обыграть энтропию данных. -/
 theorem dict_error_ge_entropy {ι : Type} (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -367,9 +368,9 @@ theorem dict_error_ge_entropy {ι : Type} (s : Finset ι) (C : Finset ι)
     Finset.sum_nonneg fun i _ => Hagi.Data.kl_nonneg (p i) q (hp i) hq (hpsum i) hqsum
   linarith
 
-/-- **Nontriviality: an uncovered context with a target different from the fallback costs
-strictly.** Hence two uncovered contexts with different targets cannot both be free for any
-shared `q`: the dictionary must grow. -/
+/-- **Нетривиальность: непокрытый контекст с целью, отличной от запасного ответа, стоит
+строго.** Значит, два непокрытых контекста с разными целями не могут оба быть бесплатными ни
+для какого общего `q`: словарь обязан расти. -/
 theorem dict_error_strict_of_miss {ι : Type} (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -397,13 +398,14 @@ theorem dict_error_strict_of_miss {ι : Type} (s : Finset ι) (C : Finset ι)
 
 
 
-/-- Excess over the entropy for a dictionary `C` with fallback `q`: the KL of every context
-the dictionary does not store. -/
+/-- Превышение над энтропией для словаря `C` с запасным ответом `q`: KL каждого контекста,
+которого словарь не хранит. -/
 noncomputable def dictExcess {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (q : V → ℝ) : ℝ :=
   ∑ i ∈ s, if i ∈ C then (0:ℝ) else Hagi.Prelude.klDef (p i) q
 
-/-- **Value of one entry.** Adding the context `j` lowers the excess by exactly `KL(p j ‖ q)`. -/
+/-- **Ценность одной записи.** Добавление контекста `j` снижает превышение ровно на
+`KL(p j ‖ q)`. -/
 theorem dictExcess_insert {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (q : V → ℝ) (j : ι) (hjs : j ∈ s) (hjC : j ∉ C) :
     dictExcess s (insert j C) p q + Hagi.Prelude.klDef (p j) q = dictExcess s C p q := by
@@ -421,8 +423,9 @@ theorem dictExcess_insert {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Fins
   simp [hjC]
   ring
 
-/-- **Greedy choice is the best single entry.** If `j` is an uncovered context with the largest
-KL to the fallback, then adding `j` leaves the smallest excess among all uncovered `k`. -/
+/-- **Жадный выбор — лучшая одиночная запись.** Если `j` — непокрытый контекст с наибольшим
+KL до запасного ответа, то добавление `j` оставляет наименьшее превышение среди всех
+непокрытых `k`. -/
 theorem dictExcess_greedy_min {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (q : V → ℝ) {j k : ι} (hjs : j ∈ s) (hjC : j ∉ C)
     (hks : k ∈ s) (hkC : k ∉ C)
@@ -442,7 +445,7 @@ theorem dictExcess_greedy_min {ι : Type} [DecidableEq ι] (s : Finset ι) (C : 
 
 
 
-/-- Mean target over a finite set of contexts. -/
+/-- Средняя цель по конечному набору контекстов. -/
 noncomputable def meanTarget {ι : Type} (U : Finset ι) (p : ι → V → ℝ) (v : V) : ℝ :=
   (∑ i ∈ U, p i v) / U.card
 
@@ -454,8 +457,8 @@ theorem meanTarget_sum {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
   have hc : (U.card : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_iff_ne_zero.mp hU)
   field_simp
 
-/-- Cross-entropy is linear in the target: the total CE of the targets over `U` against one
-answer `q` equals `|U|` times the CE of the mean target. -/
+/-- Кросс-энтропия линейна по цели: суммарная CE целей по `U` против одного ответа `q`
+равна `|U|`, умноженному на CE средней цели. -/
 theorem sum_ce_eq_card_mul_ce_mean {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
     (q : V → ℝ) (hU : 0 < U.card) :
     ∑ i ∈ U, dataCodeLen (p i) q = U.card * dataCodeLen (meanTarget U p) q := by
@@ -467,8 +470,8 @@ theorem sum_ce_eq_card_mul_ce_mean {ι : Type} (U : Finset ι) (p : ι → V →
   rw [← Finset.sum_mul]
   field_simp
 
-/-- **The best fallback is the mean target.** Summing over the uncovered contexts `U`, the total
-KL to any fallback `q` is at least the total KL to the mean target `p̄`. -/
+/-- **Лучший запасной ответ — средняя цель.** Суммируя по непокрытым контекстам `U`,
+суммарный KL до любого запасного ответа `q` не меньше суммарного KL до средней цели `p̄`. -/
 theorem fallback_mean_minimizes_kl {ι : Type} (U : Finset ι) (p : ι → V → ℝ)
     (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1) (hU : 0 < U.card)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) :
@@ -513,11 +516,11 @@ theorem fallback_mean_minimizes_kl {ι : Type} (U : Finset ι) (p : ι → V →
 
 
 
-/-- **Remembering without touching the trunk is harmless elsewhere.** Before: every context
-gets the fallback `q`. After: the context `j` is answered exactly by a dictionary entry, all
-other contexts still get the same `q`. Then the error on every other context is unchanged and
-the error on `j` drops by exactly `KL(p j ‖ q)`: a pure gain, no side effects. This is the
-"dictionary only, no trunk step" admission. -/
+/-- **Запоминание без трогания ствола для остального безвредно.** До: каждый контекст
+получает запасной ответ `q`. После: контекст `j` отвечает точно из записи словаря, все
+остальные контексты получают ту же `q`. Тогда ошибка на всех остальных контекстах не меняется,
+а ошибка на `j` падает ровно на `KL(p j ‖ q)`: чистый выигрыш, без побочных эффектов. Это
+допуск вида «только словарь, без шага ствола». -/
 theorem remember_only_is_pure_gain {ι : Type} [DecidableEq ι] (s : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -545,8 +548,8 @@ theorem remember_only_is_pure_gain {ι : Type} [DecidableEq ι] (s : Finset ι)
   rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, hite]
   linarith
 
-/-- The remembered error is never larger than the fallback error, and strictly smaller
-whenever the context differed from the fallback. -/
+/-- Запомненная ошибка никогда не больше ошибки запасного ответа и строго меньше всюду, где
+контекст отличался от запасного ответа. -/
 theorem remember_only_never_harms {ι : Type} [DecidableEq ι] (s : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1) (j : ι) (hjs : j ∈ s) :
@@ -561,11 +564,11 @@ theorem remember_only_never_harms {ι : Type} [DecidableEq ι] (s : Finset ι)
 
 
 
-/-- **Trunk step accounting.** A trunk step changes the fallback from `q` to `q'`. For the new
-context `j` the gain is `KL(p j ‖ q) − KL(p j ‖ q')`; for every old context `i` the harm is
-`KL(p i ‖ q') − KL(p i ‖ q)`. The total change of the error is exactly the sum of these, so
-the step is justified (does not raise the total error) iff the gain on the new context covers
-the total harm on the old ones. -/
+/-- **Учёт шага ствола.** Шаг ствола меняет запасной ответ с `q` на `q'`. Для нового
+контекста `j` выигрыш равен `KL(p j ‖ q) − KL(p j ‖ q')`; для каждого старого контекста `i`
+вред равен `KL(p i ‖ q') − KL(p i ‖ q)`. Суммарное изменение ошибки — в точности сумма этих
+величин, так что шаг оправдан (не повышает суммарную ошибку) тогда и только тогда, когда
+выигрыш на новом контексте покрывает суммарный вред на старых. -/
 theorem trunk_step_change_eq {ι : Type} (s : Finset ι) (p : ι → V → ℝ)
     (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -580,9 +583,9 @@ theorem trunk_step_change_eq {ι : Type} (s : Finset ι) (p : ι → V → ℝ)
     linarith
   rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl h]
 
-/-- **When the trunk step is justified.** Split the contexts into the new one `j` and the rest.
-The step does not raise the total error iff the KL removed on `j` is at least the KL added on
-all old contexts. -/
+/-- **Когда шаг ствола оправдан.** Разобьём контексты на новый `j` и остальные. Шаг не
+повышает суммарную ошибку тогда и только тогда, когда KL, снятый на `j`, не меньше KL,
+добавленного на всех старых контекстах. -/
 theorem trunk_step_justified_iff {ι : Type} [DecidableEq ι] (s : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -605,11 +608,11 @@ theorem trunk_step_justified_iff {ι : Type} [DecidableEq ι] (s : Finset ι)
   rw [h1, h2, h3] at hchg
   constructor <;> intro h <;> linarith
 
-/-- **Trunk step with repair capacity.** After the trunk step the added KL on the old contexts
-can be partly undone by a repair round of capacity `R` (repair removes at most `R` of the added
-KL). If the total added KL on the old contexts is at most `R`, the step never raises the total
-error, whatever happens on the new context `j` (its KL never increases there, which is the
-"new context is explained better or equal" assumption). -/
+/-- **Шаг ствола с запасом на ремонт.** После шага ствола добавленный KL на старых
+контекстах можно частично снять раундом ремонта мощности `R` (ремонт убирает не более `R`
+добавленного KL). Если суммарный добавленный KL на старых контекстах не больше `R`, шаг
+никогда не повышает суммарную ошибку, что бы ни происходило на новом контексте `j` (там KL
+не растёт никогда — это предпосылка «новый контекст объясняется не хуже»). -/
 theorem trunk_step_ok_with_repair {ι : Type} [DecidableEq ι] (s : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -626,11 +629,12 @@ theorem trunk_step_ok_with_repair {ι : Type} [DecidableEq ι] (s : Finset ι)
   rw [h3] at hchg
   linarith
 
-/-- **Selective repair dominates unconditional repair.** Repair rounds have signed gains `g i`
-(positive: helped, negative: harmed). Running every round yields `Σ g i`; running only the
-rounds predicted to help (`g i > 0`) yields `Σ_{g i > 0} g i`, which is never smaller and is
-strictly larger as soon as some round harms. The book shows the unconditional sum negative
-(−427 vs +267 nat), so an always-on repair loses by construction. -/
+/-- **Выборочный ремонт доминирует над безусловным.** У раундов ремонта есть знаковые
+эффекты `g i` (плюс: помог, минус: навредил). Запуск всех раундов даёт `Σ g i`; запуск только
+раундов, для которых предсказана помощь (`g i > 0`), даёт `Σ_{g i > 0} g i`, что никогда не
+меньше и строго больше, как только хоть один раунд вредит. В книге безусловная сумма
+отрицательна (−427 против +267 nat), так что всегда включённый ремонт проиграет по
+построению. -/
 theorem selective_repair_dominates {ι : Type} (s : Finset ι) (g : ι → ℝ) :
     (∑ i ∈ s, g i) ≤ ∑ i ∈ s.filter (fun i => 0 < g i), g i
       ∧ ((∃ i ∈ s, g i < 0) → (∑ i ∈ s, g i) < ∑ i ∈ s.filter (fun i => 0 < g i), g i) := by
@@ -653,10 +657,10 @@ theorem selective_repair_dominates {ι : Type} (s : Finset ι) (g : ι → ℝ) 
     (Finset.sum_erase_add _ _ hjneg).symm
   rw [hpart, hsplit]; linarith
 
-/-- **Selective repair with an imperfect forecast.** The forecast `m i` need not equal the true
-gain `g i`. Running only the rounds with `m i > 0` beats running everything iff the rounds the
-forecast dismissed carry no net benefit: `Σ_{m i ≤ 0} g i ≤ 0`. So the forecast must be right
-only in aggregate over the dismissed rounds, not round by round. -/
+/-- **Выборочный ремонт при неточном прогнозе.** Прогноз `m i` не обязан равняться
+истинному эффекту `g i`. Запуск только раундов с `m i > 0` лучше запуска всего тогда и только
+тогда, когда отвергнутые прогнозом раунды не несут чистой пользы: `Σ_{m i ≤ 0} g i ≤ 0`.
+Значит, прогноз должен быть прав лишь в сумме по отвергнутым раундам, а не раунд за раундом. -/
 theorem selective_repair_iff_missed_nonpos {ι : Type} (s : Finset ι) (g m : ι → ℝ) :
     (∑ i ∈ s, g i) ≤ ∑ i ∈ s.filter (fun i => 0 < m i), g i
       ↔ ∑ i ∈ s.filter (fun i => ¬ 0 < m i), g i ≤ 0 := by
@@ -664,8 +668,8 @@ theorem selective_repair_iff_missed_nonpos {ι : Type} (s : Finset ι) (g m : ι
   rw [← Finset.sum_filter_add_sum_filter_not s (fun i => 0 < m i)]
   constructor <;> intro h <;> linarith
 
-/-- If the forecast is right about the sign on every round, the condition holds and selection is
-optimal per round. -/
+/-- Если прогноз прав по знаку в каждом раунде, условие выполнено и отбор оптимален
+по раундам. -/
 theorem selective_repair_of_sign_correct {ι : Type} (s : Finset ι) (g m : ι → ℝ)
     (hsgn : ∀ i ∈ s, 0 < m i ↔ 0 < g i) :
     ∑ i ∈ s.filter (fun i => ¬ 0 < m i), g i ≤ 0 := by
@@ -676,11 +680,11 @@ theorem selective_repair_of_sign_correct {ι : Type} (s : Finset ι) (g m : ι �
   exact not_lt.mp (h2.not.mp h1)
 
 
-/-- Clipped round effect: a loss of the round is capped at `c`, gains are kept as is. -/
+/-- Эффект раунда со срезкой: потеря раунда ограничена `c`, выигрыши сохраняются как есть. -/
 noncomputable def clipGain (c : ℝ) (g : ℝ) : ℝ := max g (-c)
 
-/-- **Clipping never lowers the total.** Σ max(g, −c) ≥ Σ g, with equality iff no round lost
-more than `c`. -/
+/-- **Срезка никогда не понижает сумму.** Σ max(g, −c) ≥ Σ g, с равенством тогда и только
+тогда, когда ни один раунд не потерял больше `c`. -/
 theorem clip_sum_ge {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
     (∑ i ∈ s, g i) ≤ ∑ i ∈ s, clipGain c (g i) := by
   apply Finset.sum_le_sum
@@ -688,9 +692,9 @@ theorem clip_sum_ge {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
   unfold clipGain
   exact le_max_left _ _
 
-/-- **Clipping turns a heavy-tailed loss into a bounded one.** The total of clipped rounds is
-the raw total plus the part of each loss beyond the cap. If some round lost more than `c`, the
-clipped total is strictly larger. -/
+/-- **Срезка превращает тяжелохвостую потерю в ограниченную.** Сумма срезанных раундов —
+это исходная сумма плюс часть каждой потери сверх предела. Если хоть один раунд потерял
+больше `c`, срезанная сумма строго больше. -/
 theorem clip_sum_eq {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
     (∑ i ∈ s, clipGain c (g i))
       = (∑ i ∈ s, g i) + ∑ i ∈ s.filter (fun i => g i < -c), (-c - g i) := by
@@ -704,16 +708,16 @@ theorem clip_sum_eq {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) :
   congr 1
   simp only [Finset.sum_ite, Finset.sum_const_zero, add_zero]
 
-/-- **Clipped repair is nonnegative when the tail beyond the cap outweighs the raw deficit.**
-If the raw total is `D < 0`, the clipped total is ≥ 0 as soon as the losses beyond the cap sum
-to at least `−D`. -/
+/-- **Срезанный ремонт неотрицателен, когда хвост за пределом перевешивает исходный
+дефицит.** Если исходная сумма `D < 0`, срезанная сумма ≥ 0, как только потери сверх предела
+в сумме дают не менее `−D`. -/
 theorem clip_nonneg_of_tail {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) (D : ℝ)
     (hD : (∑ i ∈ s, g i) = D)
     (htail : -D ≤ ∑ i ∈ s.filter (fun i => g i < -c), (-c - g i)) :
     0 ≤ ∑ i ∈ s, clipGain c (g i) := by
   rw [clip_sum_eq s g c, hD]; linarith
 
-/-- Strict improvement when a heavy round exists. -/
+/-- Строгое улучшение, когда есть тяжёлый раунд. -/
 theorem clip_strict_of_heavy {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : ℝ) (j : ι)
     (hjs : j ∈ s) (hj : g j < -c) :
     (∑ i ∈ s, g i) < ∑ i ∈ s, clipGain c (g i) := by
@@ -731,9 +735,9 @@ theorem clip_strict_of_heavy {ι : Type} (s : Finset ι) (g : ι → ℝ) (c : �
 
 
 
-/-- **A dictionary entry is optimal on its own context.** After the entry is stored the context
-`j` is answered exactly, so its error is the entropy of its target — the smallest possible
-error for any answer, in particular no larger than the fallback's. -/
+/-- **Запись словаря оптимальна на своём контексте.** После того как запись сохранена,
+контекст `j` получает точный ответ, и его ошибка — энтропия его цели: наименьшая возможная
+ошибка для любого ответа, в частности не больше ошибки запасного ответа. -/
 theorem remember_domain_ce_le {p q : V → ℝ}
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hsump : ∑ v, p v = 1) (hsumq : ∑ v, q v = 1) :
     dataCodeLen p p ≤ dataCodeLen p q := by
@@ -747,12 +751,13 @@ theorem remember_domain_ce_le {p q : V → ℝ}
 
 
 
-/-! ### Cost-quality trade-off: dictionary entry versus trunk step -/
+/-! ### Компромисс цена-качество: запись словаря против шага ствола -/
 
-/-- **Marginal return rule.** An admission has two parts: a dictionary entry (time `td`, gain
-`gd`) and a trunk step (extra time `ts`, extra gain `gs`). The rate "gain per unit time" of the
-dictionary-only admission is at least the rate of the full one iff the marginal return of the
-trunk step `gs / ts` does not exceed the average return of the entry `gd / td`. -/
+/-- **Правило предельной отдачи.** Допуск состоит из двух частей: запись словаря (время
+`td`, выигрыш `gd`) и шаг ствола (дополнительное время `ts`, дополнительный выигрыш `gs`).
+«Выигрыш на единицу времени» у допуска только-словарь не меньше, чем у полного, тогда и
+только тогда, когда предельная отдача шага ствола `gs / ts` не превышает среднюю отдачу
+записи `gd / td`. -/
 theorem dict_only_rate_ge_iff (td ts gd gs : ℝ) (htd : 0 < td) (hts : 0 < ts) (hgd : 0 < gd)
     (hgs : 0 < gs) :
     (gd + gs) / (td + ts) ≤ gd / td ↔ gs / ts ≤ gd / td := by
@@ -761,26 +766,26 @@ theorem dict_only_rate_ge_iff (td ts gd gs : ℝ) (htd : 0 < td) (hts : 0 < ts) 
   · nlinarith [mul_pos hgs htd, mul_pos hgs hts]
   · nlinarith [mul_pos hgs htd, mul_pos hgs hts]
 
-/-- **Net effect rule.** If the trunk step also harms other domains by `h ≥ 0`, the
-dictionary-only admission is better in net error whenever the trunk's own gain does not cover
-the harm it causes. -/
+/-- **Правило чистого эффекта.** Если шаг ствола к тому же вредит другим доменам на `h ≥ 0`,
+допуск только-словарь лучше по чистой ошибке всякий раз, когда собственный выигрыш ствола не
+покрывает причинённого вреда. -/
 theorem dict_only_net_ge_of_harm (gd gs h : ℝ) (hh : 0 ≤ h) (hgs : gs ≤ h) :
     gd + gs - h ≤ gd := by linarith
 
-/-- Combined: dictionary-only is better in net error and at least as good per unit time when the
-trunk's marginal return is below the entry's average return and its gain does not cover its
-harm. This is the measured regime of the book: entry 2.68 → 1.30 in seconds, trunk 1.30 → 0.80
-in ~40 minutes with harm 0.3–1.9 on other domains. -/
+/-- Вместе: только-словарь лучше по чистой ошибке и не хуже на единицу времени, когда
+предельная отдача ствола ниже средней отдачи записи и его выигрыш не покрывает его вреда.
+Это измеренный режим книги: запись 2.68 → 1.30 за секунды, ствол 1.30 → 0.80 за ~40 минут
+с вредом 0.3–1.9 на других доменах. -/
 theorem dict_only_dominates_trunk (td ts gd gs h : ℝ) (htd : 0 < td) (hts : 0 < ts) (hgd : 0 < gd)
     (hgsp : 0 < gs) (hh : 0 ≤ h) (hgs : gs ≤ h) (hrate : gs / ts ≤ gd / td) :
     (gd + gs) / (td + ts) ≤ gd / td ∧ gd + gs - h ≤ gd :=
   ⟨(dict_only_rate_ge_iff td ts gd gs htd hts hgd hgsp).2 hrate, dict_only_net_ge_of_harm gd gs h hh hgs⟩
 
 
-/-- **A high-entropy domain has nothing to learn from a uniform fallback.** The KL from `p` to
-the uniform answer is exactly the entropy gap `log K − H(p)`: the closer the domain is to
-uniform (`h1 ≈ log K`), the less any step can remove. This is why domains with `h1` near
-`log 256 ≈ 5.5` gain little from an admission, whatever the trunk does. -/
+/-- **Высокоэнтропийному домену нечему учиться у равномерного запасного ответа.** KL от `p`
+до равномерного ответа — в точности энтропийный зазор `log K − H(p)`: чем ближе домен к
+равномерному (`h1 ≈ log K`), тем меньше может снять любой шаг. Поэтому домены с `h1` около
+`log 256 ≈ 5.5` мало выигрывают от допуска, что бы ни делал ствол. -/
 theorem kl_to_uniform_eq_entropy_gap (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
     (p : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1) :
     Hagi.Prelude.klDef p (fun _ => 1 / K) = Real.log K - sourceEntropy p := by
@@ -801,12 +806,13 @@ theorem kl_to_uniform_eq_entropy_gap (K : ℕ) (hK : Fintype.card V = K) (hK0 : 
   unfold sourceEntropy at *
   linarith
 
-/-- **What a uniform fallback can still learn is monotone in the target's entropy.** With the
-uniform fallback, the removable KL is `log K − H(p)`: it decreases as the target's entropy
-grows. A near-uniform domain (`H(p) ≈ log K`) has nothing to remove; a low-entropy domain has a
-lot. So `h1` (an entropy) is a valid proxy for the *upper* end only — for high-entropy domains
-it correctly says "little to gain", while for low-entropy domains the gain is bounded by
-`log K − h1` and is realised only if the trunk actually reaches `p`. -/
+/-- **Тому, чему равномерный запасной ответ ещё может научиться, монотонно по энтропии
+цели.** При равномерном запасном ответе снимаемый KL равен `log K − H(p)`: он убывает с
+ростом энтропии цели. Почти равномерному домену (`H(p) ≈ log K`) снимать нечего;
+низкоэнтропийному домену есть что. Значит, `h1` (энтропия) — корректный прокси только для
+*верхнего* конца: для высокоэнтропийных доменов он верно говорит «выигрыш мал», а для
+низкоэнтропийных выигрыш ограничен величиной `log K − h1` и реализуется, только если ствол
+действительно достигает `p`. -/
 theorem kl_to_uniform_anti_mono (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
     (p p' : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1)
     (hp' : ∀ v, 0 < p' v) (hp'sum : ∑ v, p' v = 1)
@@ -816,14 +822,14 @@ theorem kl_to_uniform_anti_mono (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K
   have h2 := kl_to_uniform_eq_entropy_gap K hK hK0 p' hp' hp'sum
   linarith
 
-/-- **Splitting the admission rule by entropy.** Two thresholds: below `τ` the removable KL is
-small only if the trunk is already near `p`; for a near-uniform target the removable KL is at
-most `log K − h1`, which vanishes at `h1 → log K`. Hence the *high* end (`h1 ≥ τhi`) admits a
-domain-independent bound **for the uniform fallback**: it cannot remove more than `log K − τhi`.
-This bound does not extend to a general fallback: an overconfident trunk can be worse than
-uniform on a domain (measured: model CE 7.5–8.2 nats against `log 256 ≈ 5.55`), and then the
-removable KL `CE(p, q) − H(p)` is far larger. The correct admission signal is the KL to the
-*current* fallback, `ce_before − h1`, not `log K − h1`. -/
+/-- **Разделение правила допуска по энтропии.** Два порога: ниже `τ` снимаемый KL мал,
+только если ствол уже близок к `p`; для почти равномерной цели снимаемый KL не более
+`log K − h1`, что исчезает при `h1 → log K`. Значит, *верхний* конец (`h1 ≥ τhi`) даёт
+не зависящую от домена границу **для равномерного запасного ответа**: он не может снять
+больше `log K − τhi`. Эта граница не переносится на общий запасной ответ: самоуверенный
+ствол может быть хуже равномерного на домене (измерено: CE модели 7.5–8.2 nat против
+`log 256 ≈ 5.55`), и тогда снимаемый KL `CE(p, q) − H(p)` много больше. Верный сигнал
+допуска — KL до *текущего* запасного ответа, `ce_before − h1`, а не `log K − h1`. -/
 theorem gain_bound_high_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K)
     (p : V → ℝ) (hp : ∀ v, 0 < p v) (hpsum : ∑ v, p v = 1) (τhi : ℝ)
     (hτ : τhi ≤ sourceEntropy p) :
@@ -834,11 +840,12 @@ theorem gain_bound_high_entropy (K : ℕ) (hK : Fintype.card V = K) (hK0 : 0 < K
 
 
 
-/-- **A-priori ban on the trunk step.** The best a trunk step can gain on the new context is
-bounded by the KL of its target to the *current* fallback: after the step the KL is still
-nonnegative. So if that current KL is below the harm the step causes on the old contexts, the
-step is unjustified whatever the new fallback turns out to be. This needs only the state
-*before* the step (`ce_before − h1`), so it is an admission test, not a post-mortem. -/
+/-- **Априорный запрет шага ствола.** Лучшее, что шаг ствола может выиграть на новом
+контексте, ограничено KL его цели до *текущего* запасного ответа: после шага KL всё ещё
+неотрицателен. Значит, если этот текущий KL меньше вреда, который шаг причиняет старым
+контекстам, шаг неоправдан, каким бы ни вышел новый запасной ответ. Для этого нужно только
+состояние *до* шага (`ce_before − h1`), так что это проверка допуска, а не разбор задним
+числом. -/
 theorem trunk_step_banned_of_small_kl {ι : Type} [DecidableEq ι] (s : Finset ι)
     (p : ι → V → ℝ) (hp : ∀ i v, 0 < p i v) (hpsum : ∀ i, ∑ v, p i v = 1)
     (q q' : V → ℝ) (hq : ∀ v, 0 < q v) (hqsum : ∑ v, q v = 1)
@@ -853,7 +860,7 @@ theorem trunk_step_banned_of_small_kl {ι : Type} [DecidableEq ι] (s : Finset �
     Hagi.Data.kl_nonneg (p j) q' (hp j) hq' (hpsum j) hq'sum
   linarith
 
-/-- The gain of any trunk step on the new context is at most the current KL. -/
+/-- Выигрыш любого шага ствола на новом контексте не больше текущего KL. -/
 theorem trunk_gain_le_current_kl (p q q' : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hq' : ∀ v, 0 < q' v)
     (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1) (hq'sum : ∑ v, q' v = 1) :
@@ -863,11 +870,11 @@ theorem trunk_gain_le_current_kl (p q q' : V → ℝ)
 
 
 
-/-- **When a dictionary entry pays off.** An entry for context `j` costs `c > 0` units of volume
-and removes exactly `KL(p j ‖ q)` of error (in nats). With the exchange rate `lam > 0` (nats per
-unit of volume) the three-currency objective `error + lam · volume` decreases iff
-`KL(p j ‖ q) ≥ lam · c`. Below that the entry is a net loss: it is harmless for the error but
-buys less than it costs. -/
+/-- **Когда запись словаря окупается.** Запись для контекста `j` стоит `c > 0` единиц объёма
+и снимает ровно `KL(p j ‖ q)` ошибки (в nat). При курсе `lam > 0` (nat на единицу объёма)
+трёхвалютная цель `error + lam · volume` убывает тогда и только тогда, когда
+`KL(p j ‖ q) ≥ lam · c`. Ниже этого запись — чистый убыток: ошибке она не вредит, но
+приносит меньше, чем стоит. -/
 theorem dict_entry_worth_iff (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1)
     (c lam : ℝ) (hc : 0 < c) (hlam : 0 < lam) :
@@ -881,10 +888,10 @@ theorem dict_entry_worth_iff (p q : V → ℝ)
     linarith
   rw [hk]
 
-/-- **Not admitting at all is optimal when the entry cannot pay.** If `KL(p j ‖ q) < lam · c`,
-then neither the trunk step (banned by `trunk_step_banned_of_small_kl` when the KL is below the
-harm) nor the dictionary entry lowers the three-currency objective: skipping the domain is the
-strictly best action. -/
+/-- **Вообще не допускать оптимально, когда запись не может окупиться.** Если
+`KL(p j ‖ q) < lam · c`, то ни шаг ствола (запрещён по `trunk_step_banned_of_small_kl`,
+когда KL меньше вреда), ни запись словаря не понижают трёхвалютную цель: пропустить домен —
+строго лучшее действие. -/
 theorem skip_best_when_entry_unprofitable (p q : V → ℝ)
     (hp : ∀ v, 0 < p v) (hq : ∀ v, 0 < q v) (hpsum : ∑ v, p v = 1) (hqsum : ∑ v, q v = 1)
     (c lam : ℝ) (hc : 0 < c) (hlam : 0 < lam)
@@ -899,12 +906,12 @@ theorem skip_best_when_entry_unprofitable (p q : V → ℝ)
     linarith
   linarith
 
-/-- **An inexact entry is not optimal on its own domain.** A real dictionary answers with a
-mixture `mix`: partly the stored target, partly the trunk's fallback (`w > 0`). The error on the
-domain is `H(p) + KL(p ‖ mix)`, strictly above the entropy whenever `p ≠ mix`. So the entry is
-optimal (`remember_domain_ce_le`) only in the limit of an exact answer; a noisy entry costs
-exactly `KL(p ‖ mix)` and may be worse than the untouched fallback when that already predicts
-the domain well (measured: 1.96 → 2.10 on a domain with `kl_before < 0`). -/
+/-- **Неточная запись не оптимальна на своём домене.** Настоящий словарь отвечает смесью
+`mix`: частично хранимой целью, частично запасным ответом ствола (`w > 0`). Ошибка на
+домене равна `H(p) + KL(p ‖ mix)`, строго выше энтропии, как только `p ≠ mix`. Значит, запись
+оптимальна (`remember_domain_ce_le`) только в пределе точного ответа; шумная запись стоит
+ровно `KL(p ‖ mix)` и может быть хуже нетронутого запасного ответа, если тот уже хорошо
+предсказывает домен (измерено: 1.96 → 2.10 на домене с `kl_before < 0`). -/
 theorem inexact_entry_cost (p mix : V → ℝ)
     (hp : ∀ v, 0 < p v) (hmix : ∀ v, 0 < mix v) (hpsum : ∑ v, p v = 1) (hmixsum : ∑ v, mix v = 1)
     (hne : p ≠ mix) : sourceEntropy p < dataCodeLen p mix := by
@@ -917,7 +924,7 @@ theorem inexact_entry_cost (p mix : V → ℝ)
     exact hne (funext (Hagi.Data.kl_zero_iff_eq p mix hp hmix hpsum hmixsum h0))
   linarith
 
-/-- Hence an entry is optimal on its domain iff it is exact. -/
+/-- Значит, запись оптимальна на своём домене тогда и только тогда, когда она точна. -/
 theorem entry_optimal_iff_exact (p mix : V → ℝ)
     (hp : ∀ v, 0 < p v) (hmix : ∀ v, 0 < mix v) (hpsum : ∑ v, p v = 1) (hmixsum : ∑ v, mix v = 1) :
     dataCodeLen p mix = sourceEntropy p ↔ p = mix := by
@@ -936,20 +943,20 @@ theorem entry_optimal_iff_exact (p mix : V → ℝ)
 
 
 
-/-! ### Optimal dictionary size at a given price -/
+/-! ### Оптимальный размер словаря при заданной цене -/
 
-/-- Total three-currency cost of a dictionary `C`: excess over the entropy plus the price of
-its entries (each stored context costs `lam · c`). -/
+/-- Полная трёхвалютная стоимость словаря `C`: превышение над энтропией плюс цена его
+записей (каждый сохранённый контекст стоит `lam · c`). -/
 noncomputable def dictCost {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (q : V → ℝ) (lam c : ℝ) : ℝ :=
   dictExcess s C p q + lam * c * (C.filter (· ∈ s)).card
 
-/-- **The optimal dictionary at price `lam · c` is a threshold rule.** Among all dictionaries
-that agree on the entries above the price, storing exactly the uncovered contexts whose KL is at
-least the price minimises the cost: every entry with `KL ≥ lam · c` lowers the cost by
-`KL − lam · c ≥ 0`, every entry with `KL < lam · c` raises it. So the dictionary has a
-well-defined optimal size at each price — it is the number of "surprising enough" contexts,
-and it shrinks as the price grows. -/
+/-- **Оптимальный словарь при цене `lam · c` — пороговое правило.** Среди всех словарей,
+совпадающих на записях дороже цены, наименьшую стоимость даёт хранение ровно тех
+непокрытых контекстов, чей KL не меньше цены: каждая запись с `KL ≥ lam · c` понижает
+стоимость на `KL − lam · c ≥ 0`, каждая запись с `KL < lam · c` повышает её. Значит, у
+словаря есть вполне определённый оптимальный размер при каждой цене — это число
+«достаточно удивительных» контекстов, и он уменьшается с ростом цены. -/
 theorem dict_entry_lowers_cost_iff {ι : Type} [DecidableEq ι] (s : Finset ι) (C : Finset ι)
     (p : ι → V → ℝ) (q : V → ℝ) (lam c : ℝ) (j : ι) (hjs : j ∈ s) (hjC : j ∉ C) :
     dictCost s (insert j C) p q lam c ≤ dictCost s C p q lam c

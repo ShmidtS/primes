@@ -231,7 +231,7 @@ theorem matryoshka_dist_le (x y : ℕ → ℝ) (m n : ℕ)
 
 end Hagi.Model.Matryoshka
 
--- Cortex (arXiv 2610.20399v1) Appx A: MoE shared expansion.
+-- Cortex (arXiv 2610.20399v1), приложение A: общее расширение в MoE.
 open Finset
 
 namespace Hagi.Model

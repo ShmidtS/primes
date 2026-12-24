@@ -98,7 +98,7 @@ theorem hnet_cost_floor (a b T r : ℝ) (ha : 0 < a) (hb : 0 < b)
 noncomputable def hnetOptRatio (a b T : ℝ) : ℝ :=
   (2*b*T/a) ^ ((3:ℝ)⁻¹)
 
--- Exact rpow API reference: Mathlib/Analysis/SpecialFunctions/Pow/Real.lean.
+-- Точная ссылка на API функции rpow: Mathlib/Analysis/SpecialFunctions/Pow/Real.lean.
 private theorem hnetOptRatio_pos (a b T : ℝ)
     (ha : 0 < a) (hb : 0 < b) (hT : 0 < T) :
     0 < hnetOptRatio a b T := by

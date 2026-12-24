@@ -118,7 +118,7 @@ theorem sum_padWiden_aux {d0 : ℕ} (f : Fin d0 → ℝ) (k : ℕ) :
     rw [dite_eq_right hlast]
     exact add_zero _
 
-/-- Zero-pad widening `d₀ → d₁` (`d₀ ≤ d₁`). -/
+/-- Расширение нулевой дополнкой `d₀ → d₁` (`d₀ ≤ d₁`). -/
 def padWiden {d0 d1 : ℕ} (_h : d0 ≤ d1) (x : Fin d0 → ℝ) : Fin d1 → ℝ :=
   fun i => if hi : (i : ℕ) < d0 then x ⟨i, hi⟩ else 0
 

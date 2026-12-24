@@ -57,14 +57,14 @@ continual-фаза убывает каноническую цель с
 
 namespace Hagi.Theory.MiniHagi2
 
-/-- The canonical objective: mean MSE over the 3 live tasks. -/
+/-- Каноническая цель: среднее MSE по 3 живым задачам. -/
 noncomputable def miniHagi2Canonical (a b c : ℝ) : ℝ :=
   (a + b + c) / 3
 
-/-- **mini_hagi2_canonical_drop**: if no task loss grows
-and at least one strictly decreases, the 3-task canonical
-objective strictly decreases — the admission contract every
-mini-hagi2 phase satisfies on the shared chain. -/
+/-- **mini_hagi2_canonical_drop**: если потери ни по одной задаче
+не растут и хотя бы по одной строго убывают, каноническая цель
+для 3 задач строго убывает — контракт допуска, который каждая
+фаза mini-hagi2 выполняет на общей цепочке. -/
 theorem mini_hagi2_canonical_drop {a a' b b' c c' : ℝ}
     (ha : a' ≤ a) (hb : b' ≤ b) (hc : c' ≤ c)
     (h : a' < a ∨ b' < b ∨ c' < c) :
@@ -72,15 +72,14 @@ theorem mini_hagi2_canonical_drop {a a' b b' c c' : ℝ}
   unfold miniHagi2Canonical
   rcases h with h | h | h <;> linarith
 
-/-- **mini_hagi2_gpm_descent**: the accumulated-GPM
-bridge for the third continual phase. A step (each row of `ΔW`
-orthogonal to every past-task input) leaves the bench losses of
-BOTH past tasks EXACTLY invariant
-(`Hagi.Theory.ContinualBench.gpm_bench_bridge`); a
-measured current-task loss decrease then forces a strict
-3-task canonical-objective decrease — continual training
-descends the chain with certified zero forgetting on tasks 1
-and 2. -/
+/-- **mini_hagi2_gpm_descent**: мост с накопленным GPM
+для третьей фазы непрерывного обучения. Шаг (каждая строка `ΔW`
+ортогональна каждому входу прошлой задачи) оставляет потери бенча
+по ОБЕИМ прошлым задачам РОВНО инвариантными
+(`Hagi.Theory.ContinualBench.gpm_bench_bridge`); тогда измеренное
+убывание потерь на текущей задаче влечёт строгое убывание
+канонической цели для 3 задач — непрерывное обучение убывает
+вдоль цепочки с сертифицированным нулевым забыванием задач 1 и 2. -/
 theorem mini_hagi2_gpm_descent
     {n K1 K2 K3 : ℕ} (W ΔW : Matrix (Fin 1) (Fin n) ℝ)
     (xs1 : Fin K1 → (Fin n → ℝ)) (ys1 : Fin K1 → ℝ)

@@ -220,17 +220,17 @@ theorem touchStep_dense_mono (lr eps g v0 b2 : ℝ) (h : 0 ≤ lr * g) (hε : 0 
     linarith
   exact div_le_div₀ h (le_refl _) hpos hd
 
-/-- Bias-corrected second moment after `d` skipped steps at global step `t`. -/
+/-- Второй момент после bias-correction: пропущено `d` шагов на глобальном шаге `t`. -/
 noncomputable def vh (b2 v0 : ℝ) (d t : ℕ) : ℝ := b2^d * v0 / (1 - b2^t)
-/-- Lazy decay (`v_d = v0`) dominates dense decay (`v_d = b2^d v0`) after
-bias correction whenever `b2^(t-d) <= 1`, i.e. always for `b2 <= 1`. -/
+/-- Ленивый декей (`v_d = v0`) доминирует плотный декей (`v_d = b2^d v0`) после
+bias correction всегда, когда `b2^(t-d) <= 1`, то есть при любом `b2 <= 1`. -/
 theorem vh_lazy_ge_dense (b2 v0 : ℝ) (h : 0 ≤ v0) (hb0 : 0 ≤ b2) (hb1 : b2 ≤ 1)
     (d t : ℕ) (_hd : d ≤ t) (hden : 0 < 1 - b2^t) :
     b2^d * v0 / (1 - b2^t) ≤ v0 / (1 - b2^t) := by
   apply div_le_div_of_nonneg_right _ hden.le
   rw [mul_comm]
   exact mul_le_of_le_one_right h (pow_le_one₀ hb0 hb1)
-/-- The admissible touch step is bounded by `lr*|g|/eps` for any staleness. -/
+/-- Допустимый шаг касания ограничен величиной `lr*|g|/eps` при любом запаздывании. -/
 theorem touchStep_le_eps (lr eps g v : ℝ) (hg : |g| ≤ 1) (hl : 0 ≤ lr) (hε : 0 < eps) :
     |touchStep lr eps g v| ≤ lr / eps := by
   unfold touchStep

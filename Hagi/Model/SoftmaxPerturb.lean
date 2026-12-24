@@ -939,7 +939,7 @@ theorem rms_perturb_le_tight (x η : EuclideanSpace ℝ D) (g : D → ℝ) (G : 
     linarith
   have hsq := norm_div_two_over_sum_sq (x + η) x (‖x + η‖) (‖x‖) hs0 hx hcs1 hcs2 rfl rfl
   rw [key] at hsq
-  -- square-root-free: A^2 <= B^2 with A, B >= 0  =>  A <= B
+  -- без извлечения корня: A^2 <= B^2 при A, B >= 0  =>  A <= B
   have hB : 0 ≤ 2 * ‖η‖ / (‖x + η‖ + ‖x‖) := by positivity
   have hBsq : (2 * ‖η‖ / (‖x + η‖ + ‖x‖)) ^ 2 = 4 * ‖η‖ ^ 2 / (‖x + η‖ + ‖x‖) ^ 2 := by
     field_simp

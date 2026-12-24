@@ -119,7 +119,7 @@ theorem swa_cost_bound (T W : ℕ) (_hW : 1 ≤ W) (hTW : W ≤ T) :
     (T - W) * W ≤ ∑ t ∈ Finset.range T, min (t + 1) W
       ∧ ∑ t ∈ Finset.range T, min (t + 1) W ≤ T * W := by
   constructor
-  · -- split: range T = range W ∪ Ico W T (disjoint)
+  · -- разбиение: range T = range W ∪ Ico W T (непересекающиеся)
     have hsplit : Finset.range T
         = Finset.range W ∪ Finset.Ico W T := by
       ext t
@@ -131,7 +131,7 @@ theorem swa_cost_bound (T W : ℕ) (_hW : 1 ≤ W) (hTW : W ≤ T) :
       simp only [Finset.mem_range] at ha
       simp only [Finset.mem_Ico] at hb
       omega
-    -- on Ico W T each term is exactly W
+    -- на Ico W T каждое слагаемое равно в точности W
     have hico : ∑ t ∈ Finset.Ico W T, min (t + 1) W
         = (T - W) * W := by
       have h1 : ∑ t ∈ Finset.Ico W T, min (t + 1) W
@@ -143,7 +143,7 @@ theorem swa_cost_bound (T W : ℕ) (_hW : 1 ≤ W) (hTW : W ≤ T) :
       rw [h1, Finset.sum_Ico_eq_sum_range (fun _ => W),
         Finset.sum_const, Finset.card_range]
       simp
-    -- head sum is nonnegative (Nat)
+    -- сумма по началу неотрицательна (Nat)
     have hle : (T - W) * W
         ≤ ∑ t ∈ Finset.range W, min (t + 1) W
           + ∑ t ∈ Finset.Ico W T, min (t + 1) W := by

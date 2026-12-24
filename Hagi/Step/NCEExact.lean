@@ -31,7 +31,7 @@ section NCE
 variable {V : Type*} [Fintype V]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: документированная посылка API
 /-- При `0 < p v → 0 < q v` для всех v и `0 < p v`:
 `log (p v) = log (q v) + log (p v / q v)` — точное
 разложение на носителе p. -/
@@ -45,7 +45,7 @@ theorem nce_decomposition (p q : V → ℝ)
   ring
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: документированная посылка API
 /-- При `0 < p v → 0 < q v` для всех v и `0 < p v`:
 `0 < p v / q v` (позитивная коррекция — сэмплирующий вес). -/
 theorem nce_correction_pos (p q : V → ℝ)
@@ -93,7 +93,7 @@ noncomputable def secondMoment (q : V → ℝ) (f : V → ℝ) : ℝ :=
 noncomputable def qMean (q : V → ℝ) (f : V → ℝ) : ℝ :=
   ∑ v, q v * f v
 
-/-- `(secondMoment q f − (qMean q f)²)/K
+/-- Тождество: `(secondMoment q f − (qMean q f)²)/K
 = (1/K)·(secondMoment q f − (qMean q f)²)`. -/
 theorem nce_var_identity (q f : V → ℝ) (K : ℕ) (hK : 0 < K) :
     (secondMoment q f - (qMean q f)^2) / K
@@ -105,7 +105,7 @@ theorem nce_var_identity (q f : V → ℝ) (K : ℕ) (hK : 0 < K) :
 theorem secondMoment_ge_mean_sq (q f : V → ℝ)
     (hq : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1) :
     (qMean q f)^2 ≤ secondMoment q f := by
-  -- Cauchy-Schwarz with a := √q, b := √q·f:
+  -- неравенство Коши с a := √q, b := √q·f:
   -- (Σ q·f)² ≤ (Σ q)(Σ q·f²) = Σ q·f²
   have hsq : ∀ v : V, (Real.sqrt (q v))^2 = q v :=
     fun v => Real.sq_sqrt (hq v)
@@ -114,18 +114,18 @@ theorem secondMoment_ge_mean_sq (q f : V → ℝ)
           * ∑ v, (Real.sqrt (q v) * f v)^2 :=
     sum_mul_sq_le_sq_mul_sq Finset.univ
       (fun v => Real.sqrt (q v)) (fun v => Real.sqrt (q v) * f v)
-  -- LHS = (Σ q·f)² = μ²
+  -- левая часть = (Σ q·f)² = μ²
   have hL : ∑ v, Real.sqrt (q v) * (Real.sqrt (q v) * f v)
       = ∑ v, q v * f v := by
     refine Finset.sum_congr rfl fun v _ => ?_
     have h2 : Real.sqrt (q v) * Real.sqrt (q v) = q v :=
       Real.mul_self_sqrt (hq v)
     linear_combination f v * h2
-  -- first factor RHS = Σ q = 1
+  -- первый множитель справа = Σ q = 1
   have hR1 : ∑ v, (Real.sqrt (q v))^2 = 1 := by
     rw [Finset.sum_congr rfl fun v _ => hsq v]
     exact hq1
-  -- second factor RHS = Σ q·f²
+  -- второй множитель справа = Σ q·f²
   have hR2 : ∑ v, (Real.sqrt (q v) * f v)^2
       = ∑ v, q v * f v^2 := by
     refine Finset.sum_congr rfl fun v _ => ?_
@@ -276,7 +276,7 @@ theorem secondMomentW_ge_sq (z q : V → ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
     (partZ z)^2 ≤ secondMomentW z q := by
   have hunb := partEst_unbiased z q hq hq1
-  -- Cauchy with sqrt q
+  -- Коши с √q
   have hcs : (∑ v, Real.sqrt (q v)
       * (Real.sqrt (q v) * impW z q v))^2
       ≤ (∑ v, (Real.sqrt (q v))^2)
@@ -304,7 +304,7 @@ theorem secondMomentW_ge_sq (z q : V → ℝ)
     linear_combination (impW z q v)^2 * h2
   rw [hL, hR1, hR2, one_mul] at hcs
   rw [hunb] at hcs
-  -- hcs : partZ^2 <= secondMomentW
+  -- итог по неравенству Коши: hcs : partZ^2 ≤ secondMomentW
   unfold secondMomentW
   exact hcs
 
@@ -314,12 +314,12 @@ theorem secondMomentW_ge_sq (z q : V → ℝ)
 theorem partEst_gap_jensen (z q : V → ℝ)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
     ∑ v, q v * Real.log (impW z q v) ≤ Real.log (partZ z) := by
-  -- jensen_log with W := impW: E_q[log W] <= log E_q[W] = log Z
+  -- применяем jensen_log с W := impW: E_q[log W] ≤ log E_q[W] = log Z
   have hW : ∀ v, 0 < impW z q v := fun v => div_pos (Real.exp_pos _) (hq v)
   have hunb := partEst_unbiased z q hq hq1
   unfold impW at hW ⊢
   rw [← hunb]
-  -- now: Σ q * log(exp z / q) <= log (Σ q * (exp z / q))
+  -- осталось: Σ q·log(exp z / q) ≤ log (Σ q * (exp z / q))
   refine jensen_log (V := V) q (fun v => Real.exp (z v) / q v) hq hq1 hW
 
 /-- При `0 < K`, `0 < q v`, `Σ q = 1`:
@@ -332,8 +332,8 @@ theorem partEst_gap_jensen (z q : V → ℝ)
 не теоремы. -/
 theorem relative_second_moment_floor (z q : V → ℝ) (K : ℕ) (hK : 0 < K)
     (hq : ∀ v, 0 < q v) (hq1 : ∑ v, q v = 1) :
-    -- the noise-explainable gap is AT MOST the per-sample
-    -- relative second moment over 2K
+    -- зазор, объяснимый шумом, НЕ БОЛЬШЕ относительной
+    -- второй момента одного примера, делённой на 2K
     (1 / (2 * (K : ℝ))) * (secondMomentW z q / (partZ z)^2)
       ≥ (1 / (2 * (K : ℝ))) * (1 / 1) := by
   have hge := secondMomentW_ge_sq z q hq hq1
@@ -345,7 +345,7 @@ theorem relative_second_moment_floor (z q : V → ℝ) (K : ℕ) (hK : 0 < K)
       simp at hq1
     unfold partZ
     exact Finset.sum_pos (fun v _ => Real.exp_pos (z v)) hne
-  -- E[W²]/Z² >= 1 from Cauchy; divide by 2K
+  -- E[W²]/Z² ≥ 1 по Коши; делим на 2K
   have hdiv : 1 ≤ secondMomentW z q / (partZ z)^2 := by
     rw [le_div_iff₀ (by positivity)]
     rw [one_mul]

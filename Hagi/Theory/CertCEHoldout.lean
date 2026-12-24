@@ -5,39 +5,41 @@ import Hagi.Runtime.CertChecker
 import Hagi.Theory.Statistics
 
 /-!
-# Certified CE training: the holdout-risk interpretation bridge
+# Сертифицированное обучение CE: мост к риску на отложенной выборке
 
-The certified CE training loop (scripts/bench_bridge.py `--mode
-cert-ce`) feeds `Hagi.Runtime.CertChecker` with trajectories of a
-rational-softmax cross-entropy surrogate: exact `Fraction` gradient
-descent with `η = 1/L` (`L` the Frobenius smoothness estimate of the
-linear block, the BlockSmooth pattern), per-step executable
-admission, and holdout risk telemetry.  This module is the
-meaning-level bridge:
+Цикл обучения CE с сертификацией (scripts/bench_bridge.py `--mode
+cert-ce`) feeds `Hagi.Runtime.CertChecker` траекториями суррогата
+на рациональном softmax с перекрёстной энтропией: точный градиентный
+спуск на `Fraction` с `η = 1/L` (`L` — оценка гладкости по Фробениусу
+линейного блока, паттерн BlockSmooth), исполняемая проверка допуска
+на каждом шаге и телеметрия риска на отложенной выборке.
+Этот модуль — мост на уровне смысла:
 
-* `RiskChannel` — the accuracy contract for the risk fields: the
-  `risk`/`risk'` readouts of a step equal the `holdoutMean` of the
-  model's loss table on the holdout sample, before/after the update
-  (the tie: holdout telemetry on a finite dataset, honest in
-  the sense that it is NOT required to decrease);
-* `cert_ce_interpretation` — a passing executable trajectory check
-  whose data describes the real transitions and whose risk fields
-  ride the risk channel yields BOTH (a) the certified train-objective
-  telescope (via `Hagi.Runtime.checkTrajectory_sound` — the train CE
-  decreases by the declared drops) AND (b) the terminal risk readout
-  equals the holdout mean of the final model — the end-to-end reading
-  of a certified training run.
+* `RiskChannel` — контракт точности для полей риска: показания
+  `risk`/`risk'` шага равны `holdoutMean` таблицы потерь модели
+  на отложенной выборке до и после обновления
+  (оговорка: это телеметрия на конечной выборке, честная в том
+  смысле, что её убывание НЕ требуется);
+* `cert_ce_interpretation` — если исполняемая проверка траектории
+  проходит, её данные описывают реальные переходы, а поля риска
+  идут по каналу риска, то получаем ОБА вывода: (a) сертифицированную
+  телескопическую оценку обучающей цели (через
+  `Hagi.Runtime.checkTrajectory_sound` — обучающая CE убывает на
+  объявленные величины) И (b) итоговое показание риска равно среднему
+  на отложенной выборке для конечной модели — сквозное прочтение
+  сертифицированного прогона обучения.
 
-## Honest boundaries
+## Честные границы
 
-1. The Python trainer's `L` is a Frobenius ESTIMATE (as the
-   `BlockSmooth` empirical smoothness premise), not a certified
-   Hessian bound for the surrogate; what is certified is each step's
-   exact admission (`checkStep`), not the a priori smoothness claim.
-2. The holdout sample here is a fixed `k`-point draw; the risk
-   channel is exact equality of readouts, and
-   selection-bias results — nothing here claims the holdout estimate
-   decreases or is unbiased under data-dependent model selection.
+1. `L` у Python-тренера — это ОЦЕНКА по Фробениусу (эмпирическая
+   посылка гладкости из `BlockSmooth`), а не сертифицированная
+   оценка гессиана суррогата; сертифицируется точный допуск каждого
+   шага (`checkStep`), а не априорное утверждение о гладкости.
+2. Отложенная выборка здесь — фиксированная выборка из `k` точек;
+   канал риска — это точное равенство показаний, а результаты о
+   смещении отбора остаются за рамками: здесь нигде не утверждается,
+   что оценка на отложенной выборке убывает или несмещена при
+   выборе модели, зависящем от данных.
 -/
 
 
@@ -48,26 +50,27 @@ open Hagi.Cert (SystemMetrics StepObligations FloorsKept)
 
 variable {Ω Θ : Type}
 
-/-! ## The risk telemetry channel -/
+/-! ## Канал телеметрии риска -/
 
-/-- Accuracy contract for the risk fields: the `risk`/`risk'`
-readouts of one certificate step equal the holdout mean of the
-model's loss table on the holdout sample `ωs`, at the pre-state
-model `θ` and the post-state model `θ'` respectively. -/
+/-- Контракт точности для полей риска: показания `risk`/`risk'`
+одного шага сертификата равны среднему на отложенной выборке
+таблицы потерь модели на отложенной выборке `ωs` —
+для модели `θ` до шага и модели `θ'` после шага соответственно. -/
 def RiskChannel (ℓ : Θ → Ω → ℝ) (θ θ' : Θ) {k : ℕ} (ωs : Fin k → Ω)
     (d : CertStepData) : Prop :=
   (d.risk : ℝ) = holdoutMean (ℓ θ) ωs
     ∧ (d.risk' : ℝ) = holdoutMean (ℓ θ') ωs
 
-/-! ## The interpretation theorem -/
+/-! ## Теорема интерпретации -/
 
-/-- **Certified CE interpretation**: if the executable trajectory
-check passes, every step describes the real system transitions, and
-the risk fields ride the holdout risk channel, then (a) the
-certified telescope applies — the train objective at the terminal
-state is bounded by the initial objective minus the sum of declared
-drops (the train CE decreases), and (b) the terminal risk readout is
-exactly the holdout mean of the final model on the holdout sample. -/
+/-- **Интерпретация сертифицированного CE**: если исполняемая проверка
+траектории проходит, каждый шаг описывает реальные переходы системы,
+а поля риска идут по каналу риска на отложенной выборке, то
+(a) применима сертифицированная телескопическая оценка — цель обучения
+в конечном состоянии не превосходит начальную цель минус сумма
+объявленных снижений (обучающая CE убывает), и (b) итоговое показание
+риска в точности равно среднему на отложенной выборке для конечной
+модели. -/
 theorem cert_ce_interpretation {S TaskId : Type}
     {M : SystemMetrics S TaskId} {obl : StepObligations TaskId}
     (t : ℕ → S) (θ : ℕ → Θ) (ℓ : Θ → Ω → ℝ) {k : ℕ} (ωs : Fin k → Ω)

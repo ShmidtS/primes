@@ -434,7 +434,7 @@ def master_accept_penaltyCert {s s' : CanonicalTrainState n a e q r c k}
 
 end Hagi.Theory
 
-/-! ## MasterBudget — compute budget as a premise channel (ns Hagi.Theory, section labels preserved) -/
+/-! ## MasterBudget — бюджет вычислений как канал посылок (пространство имён сохранено) -/
 
 /-!
 # MasterBudget — resource-ledger bridge for the budget clause
@@ -603,7 +603,7 @@ theorem master_budget_kv_cached (T : ℕ)
 end Hagi.Theory
 
 
-/-! ## VerticalCapstone — accuracy for budget, the vertical capstone (ns Hagi.Unified preserved) -/
+/-! ## VerticalCapstone — точность за бюджет, завершающая теорема вертикали (имена сохранены) -/
 
 
 /-!

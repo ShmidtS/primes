@@ -603,7 +603,7 @@ theorem bernoulliLower_mono {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
   have hmR : (0 : ℝ) < m :=
     Nat.cast_pos.mpr (Nat.lt_of_lt_of_le hn hnm)
   rcases eq_or_lt_of_le hx with hx | hx
-  · -- degenerate wall: x = -n, left side 0
+  · -- вырожденная граница: x = -n, левая часть 0
     subst hx
     have hn1 : (1 : ℝ) + -(n : ℝ) / n = 0 := by
       rw [neg_div, div_self hnR.ne']

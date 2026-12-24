@@ -39,7 +39,7 @@ noncomputable def cosS (u v : k → ℝ) : ℝ :=
   if qnorm u = 0 ∨ qnorm v = 0 then 0
   else dsum u v / (Real.sqrt (qnorm u) * Real.sqrt (qnorm v))
 
-/-- BYOL-loss: 1 − cos. -/
+/-- Функция потерь BYOL: 1 − cos. -/
 noncomputable def bl (u v : k → ℝ) : ℝ := 1 - cosS u v
 
 /-- CS-контракт: |cos| ≤ 1. -/

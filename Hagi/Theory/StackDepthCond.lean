@@ -173,7 +173,8 @@ theorem sum_log_linear (p : A × B × Y → ℝ) (hp : ∀ z, 0 < p z) (a : A) (
         = ((∑ b, ∑ y', p (a, b, y')) * ((∑ b, p (a, b, y)) / (∑ b, ∑ y', p (a, b, y')))) * Real.log (pYa p a y / r y) := by
           rw [← mul_assoc]
       _ = (∑ b, p (a, b, y)) * Real.log (pYa p a y / r y) := by rw [hpab]
-  -- LHS: swap, then pull the y-only factor out of Σ_b
+  -- Левая часть: меняем порядок сумм, затем выносим множитель,
+  -- зависящий только от y, из Σ_b
   rw [hR]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun y _ => ?_

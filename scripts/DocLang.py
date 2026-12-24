@@ -30,7 +30,8 @@ LAT = re.compile(r"[A-Za-z]")
 # Слово из латиницы длиной >= 3, не внутри обратных кавычек, - признак английской фразы.
 # Одно- и двухбуквенные (x, ys, A, to) не считаем: это обозначения.
 WORD = re.compile(r"(?<![A-Za-z`])[A-Za-z]{3,}(?![A-Za-z`])")
-TICKS = re.compile(r"`[^`\n]*`")
+TICKS = re.compile(r"`[^`]*`")  # формулы в кавычках, в том числе разорванные переносом
+MARKER = re.compile(r"\b[A-Z]{1,3}\d{2,}_[A-Z0-9_]+\b")  # технические маркеры-якоря (C214_...)
 
 
 def extract_comments(text: str) -> list[tuple[int, str]]:
@@ -87,12 +88,13 @@ def is_english(comment: str) -> bool:
         return False  # юридическая шапка - не переводится
     """Английский, если латинских слов >= 3 заметно больше, чем кириллицы."""
     body = TICKS.sub(" ", comment)
+    body = MARKER.sub(" ", body)
     body = re.sub(r"^/--|^/-!|^/-|^--|-\/$", " ", body)
     cyr = len(CYR.findall(body))
     words = WORD.findall(body)
     lat = sum(len(w) for w in words)
     if cyr == 0:
-        return len(words) >= 3
+        return len(words) >= 3 and lat >= 12
     return lat > 3 * cyr and len(words) >= 4
 
 

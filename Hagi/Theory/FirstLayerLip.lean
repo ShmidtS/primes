@@ -288,7 +288,7 @@ theorem w1CE_descent_lemma (t : K) (b : ι → ℝ) (wo : ι → K → ℝ) (x :
       Finset.sum_congr rfl (fun v _ => by rw [hjac v])
     rw [h1]
     exact hdd
-  -- pairing softmax минус one-hot
+  -- спариваем softmax минус one-hot
   have hpair : (∑ v, Hagi.Prelude.softDef (w1L W1 b wo x) v * d v) - d t
       = ∑ v, (p v - y v) * d v := by
     have hty : ∑ v, (if v = t then 1 else 0) * d v = d t := by simp

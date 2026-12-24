@@ -50,8 +50,8 @@ structure OrthProjPair where
 theorem proj_residual_identity (h : OrthProjPair P) (x : E) :
     ‖x - P x‖ ^ 2 = ‖x‖ ^ 2 - ‖P x‖ ^ 2 := by
   have hexp := norm_sub_sq_real x (P x)
-  -- the cross term collapses: ⟪x, P x⟫ = ⟪P x, P x⟫ by
-  -- self-adjointness applied at (P x, x) plus real symmetry
+  -- перекрёстный член схлопывается: ⟪x, P x⟫ = ⟪P x, P x⟫,
+  -- самосопряжённость в точке (P x, x) плюс вещественная симметрия
   have hcross : ⟪x, P x⟫_ℝ = ‖P x‖ ^ 2 := by
     have h1 : ⟪P (P x), x⟫_ℝ = ⟪P x, P x⟫_ℝ := h.hSelfAdj (P x) x
     rw [h.hProj x] at h1
@@ -92,7 +92,7 @@ def spectralProj (s : Finset ι) (x : E) : E :=
 variable {s : Finset ι}
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Спектральный проектор идемпотентен.** Двойное проектирование
 сохраняет те же координаты — коэффициенты P x по сохранённым
 направлениям не меняются (семейство ортонормировано). -/
@@ -105,7 +105,7 @@ theorem spectralProj_idempotent (hv : Orthonormal ℝ v) (x : E) :
     hv.inner_right_sum (fun j => ⟪x, v j⟫_ℝ) hi]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Спектральный проектор самосопряжён** — конечная
 перестановка суммирования в двух скалярных произведениях коэффициентов. -/
 theorem spectralProj_selfAdj (_hv : Orthonormal ℝ v) (x y : E) :
@@ -117,7 +117,7 @@ theorem spectralProj_selfAdj (_hv : Orthonormal ℝ v) (x y : E) :
   ring
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Спектральный проектор несёт структуру `OrthProjPair`
 (идемпотентный + самосопряжённый) — абстрактные леммы об остатке
 применимы к нему дословно. -/
@@ -134,13 +134,13 @@ theorem spectral_tail_energy (hv : Orthonormal ℝ v) (x : E)
     (hfull : ∑ i : ι, ⟪x, v i⟫_ℝ • v i = x) :
     ‖x - spectralProj (v := v) s x‖ ^ 2
       = ∑ i ∈ sᶜ, ⟪x, v i⟫_ℝ ^ 2 := by
-  -- the coefficient-split core: x − P_s x = the complementary sum
+  -- ядро расщепления коэффициентов: x − P_s x = дополнительная сумма
   have hcore : ∀ c : ι → ℝ, ∑ i : ι, c i • v i = x →
       x - ∑ i ∈ s, c i • v i = ∑ i ∈ sᶜ, c i • v i := by
     intro c hc
     rw [← hc, ← Finset.sum_add_sum_compl s (fun i => c i • v i),
       add_sub_cancel_left]
-  -- norm squared of the complementary sum = sum of squared coefficients
+  -- квадрат нормы дополнительной суммы = сумма квадратов коэффициентов
   have hnorm : ∀ c : ι → ℝ,
       ‖∑ i ∈ sᶜ, c i • v i‖ ^ 2 = ∑ i ∈ sᶜ, c i ^ 2 :=
     fun c => Hagi.Foundations.ortho_norm_sq_finset hv c sᶜ
@@ -239,7 +239,7 @@ theorem halfspace_convex (g : X) (eps : ℝ) :
   linarith [h1, h2]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- При `0 ≤ eps i` для всех i: `0 ∈ safeSet g eps`. -/
 theorem safeSet_nonempty (g : K → X) (eps : K → ℝ)
     (heps : ∀ i, 0 ≤ eps i) :
@@ -321,7 +321,7 @@ theorem halfspace_closed (g : X) (eps : ℝ) :
   exact IsClosed.preimage hcont (isClosed_Ici : IsClosed (Set.Ici (-eps)))
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- `safeSet g eps` замкнуто (конечное пересечение
 замкнутых полупространств). -/
 theorem safeSet_closed (g : K → X) (eps : K → ℝ) :
@@ -335,7 +335,7 @@ theorem safeSet_closed (g : K → X) (eps : K → ℝ) :
     (fun i => halfspace_closed (g i) (eps i))
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- При `0 ≤ eps i` и конечномерном X существует
 единственный `ds ∈ safeSet g eps`, минимизирующий
 расстояние до g0 (существование — компактификация,
@@ -345,7 +345,7 @@ theorem safeQP_exists_unique (g : K → X) (g0 : X) (eps : K → ℝ)
     ∃! ds : X, ds ∈ safeSet g eps ∧
       ∀ d ∈ safeSet g eps,
         dist ds g0 ≤ dist d g0 := by
-  -- existence: compact minimization over S ∩ ball
+  -- существование: компактная минимизация по S ∩ ball
   have hs0 : (0:X) ∈ safeSet g eps := safeSet_nonempty g eps heps
   set R := dist (0:X) g0 with hR
   have hTne : (safeSet g eps ∩ Metric.closedBall g0 R).Nonempty :=
@@ -363,7 +363,7 @@ theorem safeQP_exists_unique (g : K → X) (g0 : X) (eps : K → ℝ)
       (continuous_id.prodMk continuous_const)).continuousOn)
   have helim : ∀ b ∈ (safeSet g eps ∩ Metric.closedBall g0 R),
       dist m g0 ≤ dist b g0 := hmin
-  -- m is the global minimizer over the safe set
+  -- m — глобальный минимизатор по безопасному множеству
   have hglobal : ∀ d ∈ safeSet g eps, dist m g0 ≤ dist d g0 := by
     intro d hd
     by_cases hdR : dist d g0 ≤ R
@@ -371,7 +371,7 @@ theorem safeQP_exists_unique (g : K → X) (g0 : X) (eps : K → ℝ)
     · have hmR : dist m g0 ≤ R :=
         helim (0:X) ⟨hs0, Metric.mem_closedBall.mpr le_rfl⟩
       exact le_trans hmR (by linarith)
-  -- uniqueness: the convex_min_unique engine
+  -- единственность: движок convex_min_unique
   have hconv : Convex ℝ (safeSet g eps) := by
     intro x hx y hy a b ha hb hab
     intro i
@@ -387,7 +387,7 @@ theorem safeQP_exists_unique (g : K → X) (g0 : X) (eps : K → ℝ)
 end SafeQP
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Если `ds` — минимизатор проекции и `g0 ∈ safeSet g eps`,
 то `ds = g0` (расстояние 0 — абсолютный минимум). -/
 theorem safeqp_inactive {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
@@ -418,7 +418,7 @@ theorem filtered_step_cost (dstar g0 : X) (P : X → X) :
   exact (norm_add_le _ _).trans (add_le_add le_rfl (norm_sub_rev _ _).le)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Существует шаг `dstar` в безопасном множестве `safeSet g eps`,
 который является проекцией (в смысле `safeQP_exists_unique`)
 отфильтрованной цели `P g0`, и его расстояние до исходного `g0`
@@ -499,10 +499,10 @@ theorem minibatch_inner_tail {m : ℕ} (hm : 0 < m)
     μ.real {ω | (m : ℝ) * ε ≤ ∑ j, -N j ω}
       ≤ Real.exp (- (m : ℝ) * ε ^ 2 / (2 * R ^ 2)) := by
   classical
-  -- the negated family is still independent
+  -- семейство с отрицанием всё ещё независимо
   have hindep' : iIndepFun (fun j : Fin m => -N j) μ :=
     h_indep.comp _ (fun _ => measurable_id.neg)
-  -- each -N_j is sub-Gaussian (Hoeffding's lemma), parameter (2R/2)² = R²
+  -- каждое -N_j суб-гауссово (лемма Хёфдинга), параметр (2R/2)² = R²
   have hc : ∀ j, HasSubgaussianMGF (-N j) ((‖R - (-R)‖₊ / 2) ^ 2) μ := by
     intro j
     have hmem : ∀ᵐ ω ∂μ, (-N j) ω ∈ Set.Icc (-R) R := by
@@ -517,7 +517,7 @@ theorem minibatch_inner_tail {m : ℕ} (hm : 0 < m)
     exact hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero
       (a := -R) (b := R) (X := -N j)
       (hm := (h_meas j).neg.aemeasurable) (hb := hmem) (hc := hzero')
-  -- the parameter simplifies to R^2
+  -- параметр упрощается до R^2
   have habs : |2 * R| = 2 * R := abs_of_nonneg (by linarith [hR])
   have h2 : ((‖R - (-R)‖₊ : ℝ)) = 2 * R := by
     have hrw : (R : ℝ) - (-R) = 2 * R := by ring
@@ -527,13 +527,13 @@ theorem minibatch_inner_tail {m : ℕ} (hm : 0 < m)
   have hRabs : (((‖R - (-R)‖₊ : ℝ)) / 2) ^ 2 = R ^ 2 := by
     rw [h2]
     field_simp
-  -- the Hoeffding inequality over the m independent terms, at level m·ε
+  -- неравенство Хёфдинга по m независимым слагаемым на уровне m·ε
   have hεm : 0 ≤ (m : ℝ) * ε := by positivity
   have htail := ProbabilityTheory.HasSubgaussianMGF.measure_sum_ge_le_of_iIndepFun
     (ι := Fin m)
     (X := fun j => -N j) (c := fun _ => ((‖R - (-R)‖₊ / 2) ^ 2))
     hindep' (s := Finset.univ) (fun j _ => hc j) (ε := (m : ℝ) * ε) hεm
-  -- per-term parameter cast: each c_j = R² (as a real)
+  -- приведение параметра по слагаемым: каждое c_j = R² (как вещественное)
   have hpt : ∀ j : Fin m, (((‖R - (-R)‖₊ / 2) ^ 2 : ℝ≥0) : ℝ) = R ^ 2 := by
     intro j
     push_cast
@@ -541,7 +541,7 @@ theorem minibatch_inner_tail {m : ℕ} (hm : 0 < m)
   rw [NNReal.coe_sum, Finset.sum_congr rfl (fun j _ => hpt j),
     Finset.sum_const, Finset.card_univ, Fintype.card_fin] at htail
   simp at htail
-  -- exponent arithmetic: (m·ε)² / (2·(m·R²)) = m·ε²/(2·R²)
+  -- арифметика показателя: (m·ε)² / (2·(m·R²)) = m·ε²/(2·R²)
   have hpos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
   have htail' : μ.real {ω | (m : ℝ) * ε ≤ ∑ j, -N j ω}
       ≤ Real.exp (- ((m : ℝ) * ε) ^ 2 / (2 * ((m : ℝ) * R ^ 2))) := by
@@ -616,12 +616,12 @@ theorem minibatch_inner_concentration {m : ℕ} (hm : 0 < m)
   have hR : 0 < R := by
     rw [hRdef]
     exact mul_pos hsigma (norm_pos_iff.mpr hd)
-  -- the noise projections are bounded by R = σ‖d‖ (Cauchy-Schwarz)
+  -- проекции шума ограничены величиной R = σ‖d‖ (Коши–Шварц)
   have hB : ∀ i j ω, |⟪xi i j ω, d⟫_ℝ| ≤ R := by
     intro i j ω
     rw [hRdef]
     exact noise_proj_abs_le d sigma xi h_emp_noise_bound hsigma i j ω
-  -- ε_noise ≥ 0 (the log is nonnegative: |K| ≥ 1 > δ)
+  -- ε_noise ≥ 0 (логарифм неотрицателен: |K| ≥ 1 > δ)
   have hcard : (1 : ℝ) ≤ (Fintype.card K : ℝ) := by exact_mod_cast Fintype.card_pos
   obtain ⟨hd1, hd2⟩ := Set.mem_Ioo.mp hdelta
   have hLpos : 0 < Real.log ((Fintype.card K : ℝ) / delta) := by
@@ -631,12 +631,12 @@ theorem minibatch_inner_concentration {m : ℕ} (hm : 0 < m)
   have heps : 0 ≤ noiseEps K sigma d m delta := by
     unfold noiseEps
     positivity
-  -- the exponent identity: m·ε_noise² / (2R²) = log(|K|/δ)
+  -- тождество показателя: m·ε_noise² / (2R²) = log(|K|/δ)
   have hsq : m * (noiseEps K sigma d m delta) ^ 2
       = 2 * R ^ 2 * Real.log ((Fintype.card K : ℝ) / delta) := by
     rw [hRdef]
     exact noiseEps_sq_identity hm d hd sigma hsigma delta hdelta
-  -- the per-domain tail equals exactly δ/|K|
+  -- хвост на один домен равен в точности δ/|K|
   have htailval : ∀ i : K,
       μ.real {ω | (m : ℝ) * noiseEps K sigma d m delta
         ≤ ∑ j, -(⟪xi i j ω, d⟫_ℝ)}
@@ -656,7 +656,7 @@ theorem minibatch_inner_concentration {m : ℕ} (hm : 0 < m)
       rw [hrw, Real.exp_neg, Real.exp_log hcd, inv_div]
     rw [hex] at ht
     exact ht
-  -- the union bound over the K protected domains
+  -- объединённая оценка (union bound) по K защищённым доменам
   have hcardne : (Fintype.card K : ℝ) ≠ 0 := by
     have : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast Fintype.card_pos
     linarith
@@ -680,7 +680,7 @@ theorem minibatch_inner_concentration {m : ℕ} (hm : 0 < m)
             (fun i => {ω | (m : ℝ) * noiseEps K sigma d m delta
               ≤ ∑ j, -(⟪xi i j ω, d⟫_ℝ)})
       _ ≤ delta := hsum
-  -- the failure events are measurable
+  -- события отказа измеримы
   have hE : ∀ i : K, MeasurableSet {ω | (m : ℝ) * noiseEps K sigma d m delta
       ≤ ∑ j, -(⟪xi i j ω, d⟫_ℝ)} := by
     intro i
@@ -693,7 +693,7 @@ theorem minibatch_inner_concentration {m : ℕ} (hm : 0 < m)
       ≤ ∑ j, -(⟪xi i j ω, d⟫_ℝ)})ᶜ := by
     rw [measureReal_compl huniMeas, probReal_univ]
     linarith
-  -- the good event contains the complement of the failure event
+  -- хорошее событие содержит дополнение события отказа
   have hinner : ∀ (i : K) (ω : Ω),
       ⟪g i + (m : ℝ)⁻¹ • ∑ j, xi i j ω, d⟫_ℝ
         = ⟪g i, d⟫_ℝ + (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, d⟫_ℝ := by
@@ -743,12 +743,12 @@ theorem minibatch_inner_concentration_upper {m : ℕ} (hm : 0 < m)
   have hR : 0 < R := by
     rw [hRdef]
     exact mul_pos hsigma (norm_pos_iff.mpr hd)
-  -- the noise projections are bounded by R = σ‖d‖ (Cauchy-Schwarz)
+  -- проекции шума ограничены величиной R = σ‖d‖ (Коши–Шварц)
   have hB : ∀ i j ω, |⟪xi i j ω, d⟫_ℝ| ≤ R := by
     intro i j ω
     rw [hRdef]
     exact noise_proj_abs_le d sigma xi h_emp_noise_bound hsigma i j ω
-  -- ε_noise ≥ 0 (the log is nonnegative: |K| ≥ 1 > δ)
+  -- ε_noise ≥ 0 (логарифм неотрицателен: |K| ≥ 1 > δ)
   have hcard : (1 : ℝ) ≤ (Fintype.card K : ℝ) := by exact_mod_cast Fintype.card_pos
   obtain ⟨hd1, hd2⟩ := Set.mem_Ioo.mp hdelta
   have hLpos : 0 < Real.log ((Fintype.card K : ℝ) / delta) := by
@@ -758,12 +758,12 @@ theorem minibatch_inner_concentration_upper {m : ℕ} (hm : 0 < m)
   have heps : 0 ≤ noiseEps K sigma d m delta := by
     unfold noiseEps
     positivity
-  -- the exponent identity: m·ε_noise² / (2R²) = log(|K|/δ)
+  -- тождество показателя: m·ε_noise² / (2R²) = log(|K|/δ)
   have hsq : m * (noiseEps K sigma d m delta) ^ 2
       = 2 * R ^ 2 * Real.log ((Fintype.card K : ℝ) / delta) := by
     rw [hRdef]
     exact noiseEps_sq_identity hm d hd sigma hsigma delta hdelta
-  -- the per-domain tail equals exactly δ/|K|
+  -- хвост на один домен равен в точности δ/|K|
   have htailval : ∀ i : K,
       μ.real {ω | (m : ℝ) * noiseEps K sigma d m delta
         ≤ ∑ j, ⟪xi i j ω, d⟫_ℝ}
@@ -790,7 +790,7 @@ theorem minibatch_inner_concentration_upper {m : ℕ} (hm : 0 < m)
       rw [hrw, Real.exp_neg, Real.exp_log hcd, inv_div]
     rw [hex] at ht
     exact ht
-  -- the union bound over the K protected domains
+  -- объединённая оценка (union bound) по K защищённым доменам
   have hcardne : (Fintype.card K : ℝ) ≠ 0 := by
     have : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast Fintype.card_pos
     linarith
@@ -814,7 +814,7 @@ theorem minibatch_inner_concentration_upper {m : ℕ} (hm : 0 < m)
             (fun i => {ω | (m : ℝ) * noiseEps K sigma d m delta
               ≤ ∑ j, ⟪xi i j ω, d⟫_ℝ})
       _ ≤ delta := hsum
-  -- the failure events are measurable
+  -- события отказа измеримы
   have hE : ∀ i : K, MeasurableSet {ω | (m : ℝ) * noiseEps K sigma d m delta
       ≤ ∑ j, ⟪xi i j ω, d⟫_ℝ} := by
     intro i
@@ -827,7 +827,7 @@ theorem minibatch_inner_concentration_upper {m : ℕ} (hm : 0 < m)
       ≤ ∑ j, ⟪xi i j ω, d⟫_ℝ})ᶜ := by
     rw [measureReal_compl huniMeas, probReal_univ]
     linarith
-  -- the good event contains the complement of the failure event
+  -- хорошее событие содержит дополнение события отказа
   have hinner : ∀ (i : K) (ω : Ω),
       ⟪g i + (m : ℝ)⁻¹ • ∑ j, xi i j ω, d⟫_ℝ
         = ⟪g i, d⟫_ℝ + (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, d⟫_ℝ := by
@@ -1060,19 +1060,19 @@ theorem latticeNet_covers {n : ℕ} (hn : 0 < n) {D epsDir : ℝ} (hD : 0 ≤ D)
   have hh : 0 < epsDir / Real.sqrt n := div_pos hepsDir hnpos
   have hsqn : (epsDir / Real.sqrt n) ^ 2 * (n : ℝ) = epsDir ^ 2 := by
     rw [div_pow, Real.sq_sqrt hnneg, div_mul_cancel₀ (epsDir ^ 2) hnne]
-  -- coordinate bound: |x k| ≤ ‖x‖ ≤ D (Euclidean norm dominates coordinates)
+  -- оценка координаты: |x k| ≤ ‖x‖ ≤ D (евклидова норма мажорирует координаты)
   have hxk : ∀ k, |x k| ≤ D := by
     intro k
     have h1 : (x k) ^ 2 ≤ ∑ i, (x i) ^ 2 :=
       Finset.single_le_sum (f := fun i => (x i) ^ 2) (fun i _ => sq_nonneg _) (mem_univ k)
     rw [← EuclideanSpace.real_norm_sq_eq] at h1
     exact le_trans (abs_le_of_sq_le_sq h1 (norm_nonneg x)) hx
-  -- the rounded lattice vector
+  -- округлённый решётчатый вектор
   set z : Fin n → ℤ := fun k => Int.floor (x k / (epsDir / Real.sqrt n)) with hzdef
   set v : EuclideanSpace ℝ (Fin n) :=
     WithLp.toLp 2 fun k => (epsDir / Real.sqrt n) * (z k : ℝ) with hvdef
   have hvk : ∀ k, v k = (epsDir / Real.sqrt n) * (z k : ℝ) := fun k => rfl
-  -- per-coordinate rounding error in [0, h]
+  -- погрешность округления по координате лежит в [0, h]
   have hround : ∀ k, 0 ≤ x k - (epsDir / Real.sqrt n) * (z k : ℝ)
       ∧ x k - (epsDir / Real.sqrt n) * (z k : ℝ) ≤ epsDir / Real.sqrt n := by
     intro k
@@ -1109,7 +1109,7 @@ theorem latticeNet_covers {n : ℕ} (hn : 0 < n) {D epsDir : ℝ} (hD : 0 ≤ D)
       exact hsumle
     have habs := abs_le_of_sq_le_sq hsq hepsDir.le
     rwa [abs_of_nonneg (norm_nonneg _)] at habs
-  -- ‖v‖ ≤ D + epsDir (triangle inequality)
+  -- ‖v‖ ≤ D + epsDir (неравенство треугольника)
   have hvnorm : ‖v‖ ≤ D + epsDir := by
     have hvx : ‖v‖ = ‖x - (x - v)‖ := by
       have : x - (x - v) = v := by abel
@@ -1121,7 +1121,7 @@ theorem latticeNet_covers {n : ℕ} (hn : 0 < n) {D epsDir : ℝ} (hD : 0 ≤ D)
   rw [latticeNet]
   refine Finset.mem_image.mpr ⟨z, ?_, rfl⟩
   refine Finset.mem_filter.mpr ⟨?_, ?_⟩
-  · -- z in the integer box
+  · -- z лежит в целочисленном параллелепипеде
     have hDh : D / (epsDir / Real.sqrt n) = D * Real.sqrt n / epsDir := by
       rw [div_eq_inv_mul, inv_div, mul_div_assoc, mul_comm]
     refine Fintype.mem_piFinset.mpr fun k => Finset.mem_Icc.mpr ⟨?_, ?_⟩
@@ -1150,7 +1150,7 @@ theorem latticeNet_covers {n : ℕ} (hn : 0 < n) {D epsDir : ℝ} (hD : 0 ≤ D)
         push_cast
         linarith
       exact_mod_cast hz
-  · -- filter predicate: ∑ (h·z_k)² ≤ (D + epsDir)²
+  · -- предикат фильтра: ∑ (h·z_k)² ≤ (D + epsDir)²
     have hvv : ∀ k, (epsDir / Real.sqrt n) * (z k : ℝ) = v k := fun k => (hvk k).symm
     have hcalc : ∑ k, ((epsDir / Real.sqrt n) * (z k : ℝ)) ^ 2 = ‖v‖ ^ 2 := by
       rw [EuclideanSpace.real_norm_sq_eq]
@@ -1183,7 +1183,7 @@ theorem latticeNet_card_le (n : ℕ) (D epsDir : ℝ) (M : ℕ) :
         exact Finset.card_filter_le _ _
     _ = (2 * M + 1) ^ n := hbox
 
-/-! ### Uniform concentration over the net -/
+/-! ### Равномерная концентрация по сети -/
 
 /-- Явный сетевой шумовой порог
 `ε_net = σ(D+epsDir)√(2·log(2|K|·(2M+1)^n/δ)/m)`. -/
@@ -1232,7 +1232,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
     have : (0 : ℝ) < N := by linarith
     linarith
   have hDE : 0 ≤ D + epsDir := by linarith
-  -- the log argument exceeds 1, so the log is positive and A ≥ 0
+  -- аргумент логарифма больше 1, логарифм положителен и A ≥ 0
   have harg : (1 : ℝ) < 2 * (Fintype.card K : ℝ) * N / delta := by
     rw [lt_div_iff₀ hd1]
     nlinarith [hcardK, hNpos]
@@ -1243,13 +1243,13 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
   have hAnn : 0 ≤ A := by
     rw [hA]
     exact mul_nonneg (mul_nonneg hsigma.le hDE) (Real.sqrt_nonneg _)
-  -- the definition unfolds to σ(D+eps)·√(L/m)
+  -- определение раскрывается в σ(D+eps)·√(L/m)
   have hAdef : A = Rmax * Real.sqrt (L / (m : ℝ)) := rfl
-  -- the exponent identity: m·A² = Rmax²·L
+  -- тождество показателя: m·A² = Rmax²·L
   have hsq : (m : ℝ) * A ^ 2 = Rmax ^ 2 * L := by
     rw [hAdef, hRmax, mul_pow, Real.sq_sqrt (div_nonneg hLpos.le hmp.le)]
     field_simp
-  -- the exp identity: exp(−m·A²/(2·Rmax²)) = δ/(2|K|N)
+  -- тождество экспоненты: exp(−m·A²/(2·Rmax²)) = δ/(2|K|N)
   have hRne : Rmax ≠ 0 := by
     rw [hRmax]
     positivity
@@ -1268,7 +1268,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
       rw [hLdef]
       ring
     rw [hstep, hL2, Real.exp_neg, Real.exp_log hpos, inv_div]
-  -- the per-(i, v) two-sided tail bound: ≤ δ/(|K|·N)
+  -- двусторонняя оценка хвоста для пары (i, v): ≤ δ/(|K|·N)
   have hpair : ∀ (i : K) (v : EuclideanSpace ℝ (Fin n)), v ∈ latticeNet n D epsDir M →
       μ.real {ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|}
         ≤ delta / ((Fintype.card K : ℝ) * N) := by
@@ -1292,7 +1292,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
       have hRvle : Rv ≤ Rmax := by
         rw [hRv, hRmax]
         exact mul_le_mul_of_nonneg_left hvnorm hsigma.le
-      -- the projections are bounded by Rv = σ‖v‖ (Cauchy–Schwarz)
+      -- проекции ограничены величиной Rv = σ‖v‖ (Коши–Шварц)
       have hB : ∀ j ω, |⟪xi i j ω, v⟫_ℝ| ≤ Rv := by
         intro j ω
         calc |⟪xi i j ω, v⟫_ℝ| = ‖⟪xi i j ω, v⟫_ℝ‖ := (Real.norm_eq_abs _).symm
@@ -1300,7 +1300,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
           _ ≤ Rv := by
               rw [hRv]
               exact mul_le_mul_of_nonneg_right (h_emp_noise_bound i j ω) (norm_nonneg v)
-      -- both one-sided Hoeffding tails (`minibatch_inner_tail`)
+      -- оба односторонних хвоста Хёфдинга (`minibatch_inner_tail`)
       have htail_down := minibatch_inner_tail hm (fun j ω => ⟪xi i j ω, v⟫_ℝ) Rv hRvpos
         (fun j => h_emp_noise_meas i j v hvnorm) (h_emp_noise_indep i v hvnorm)
         (fun j => h_emp_noise_zero i j v hvnorm) hB hAnn
@@ -1320,7 +1320,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
           simp only [Set.mem_ofPred_eq, neg_neg]
         rw [← hseteq]
         exact htail_up0
-      -- weaken the exponent from Rv to Rmax (Rv ≤ Rmax)
+      -- ослабляем показатель с Rv до Rmax (Rv ≤ Rmax)
       have hex : Real.exp (- (m : ℝ) * A ^ 2 / (2 * Rv ^ 2))
           ≤ delta / (2 * (Fintype.card K : ℝ) * N) := by
         have h2 : 2 * Rv ^ 2 ≤ 2 * Rmax ^ 2 := by nlinarith [hRvle, hRvpos.le]
@@ -1331,7 +1331,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
         have hnege : (-(m : ℝ)) * A ^ 2 = -((m : ℝ) * A ^ 2) := by ring
         rw [hnege, neg_div, neg_div]
         linarith [hfrac]
-      -- the failure event is contained in the union of the two tails
+      -- событие отказа содержится в объединении двух хвостов
       have hsub : {ω : Ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|}
           ⊆ {ω : Ω | (m : ℝ) * A ≤ ∑ j, ⟪xi i j ω, v⟫_ℝ}
             ∪ {ω : Ω | (m : ℝ) * A ≤ ∑ j, -(⟪xi i j ω, v⟫_ℝ)} := by
@@ -1376,7 +1376,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
             have hEq : (2 : ℝ) * (delta / (2 * (Fintype.card K : ℝ) * N))
                 = delta / ((Fintype.card K : ℝ) * N) := by ring
             nlinarith [hex, hsumle, hEq]
-  -- the per-domain bad event over the net
+  -- плохое событие одного домена по сети
   have hBadNet : ∀ i, μ.real (⋃ v ∈ latticeNet n D epsDir M,
       {ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|}) ≤ delta / ((Fintype.card K : ℝ)) := by
     intro i
@@ -1394,7 +1394,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
           rw [hN]
           exact_mod_cast latticeNet_card_le n D epsDir M
       _ = delta / ((Fintype.card K : ℝ)) := by field_simp
-  -- the total bad event over all domains
+  -- полное плохое событие по всем доменам
   have hBad : μ.real (⋃ i : K, ⋃ v ∈ latticeNet n D epsDir M,
       {ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|}) ≤ delta := by
     calc μ.real (⋃ i : K, ⋃ v ∈ latticeNet n D epsDir M,
@@ -1406,7 +1406,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
       _ = delta := by
           rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
           exact mul_div_cancel₀ delta hcardKne
-  -- measurability of the total bad event
+  -- измеримость полного плохого события
   have hBadMeas : MeasurableSet (⋃ i : K, ⋃ v ∈ latticeNet n D epsDir M,
       {ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|}) := by
     refine MeasurableSet.iUnion fun i => Finset.measurableSet_biUnion _ fun v hv => ?_
@@ -1415,7 +1415,7 @@ theorem adaptive_net_concentration {m : ℕ} (hm : 0 < m) {n : ℕ}
       Finset.measurable_sum Finset.univ fun j _ => h_emp_noise_meas i j v hvnorm
     exact measurableSet_lt measurable_const
       (Measurable.abs (measurable_const.mul havg))
-  -- the good event: complement of the bad, pointwise containment
+  -- хорошее событие: дополнение плохого, поточечное вложение
   have hcomp : 1 - delta
       ≤ μ.real (⋃ i : K, ⋃ v ∈ latticeNet n D epsDir M,
           {ω | A < |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ|})ᶜ := by
@@ -1455,18 +1455,18 @@ theorem adaptive_direction_concentration {m : ℕ} (hm : 0 < m) {n : ℕ} (hn : 
   classical
   have hDE : 0 ≤ D + epsDir := by linarith
   have hmp : (0 : ℝ) < (m : ℝ) := by exact_mod_cast hm
-  -- the net event, with probability ≥ 1 − δ
+  -- сетевое событие, с вероятностью ≥ 1 − δ
   have hE := adaptive_net_concentration (M := M) hm sigma hsigma D hD epsDir hepsDir xi
     h_emp_noise_meas h_emp_noise_zero h_emp_noise_indep h_emp_noise_bound delta hdelta
-  -- pointwise transfer: net uniformity + Lipschitz ⟪ξ_avg, ·⟫
+  -- поточечный перенос: равномерность по сети + липшицевость ⟪ξ_avg, ·⟫
   refine le_trans hE (measureReal_mono ?_)
   intro ω hω i
-  -- cover d*(ω) by a net point
+  -- покрываем d*(ω) точкой сети
   obtain ⟨v, hvnet, hdist⟩ :=
     latticeNet_covers hn hD hepsDir hM (dstar ω) (h_dstar_norm ω)
-  -- the net bound at v
+  -- сетевая оценка в точке v
   have hv := hω i v hvnet
-  -- split off the transfer term
+  -- выделяем слагаемое переноса
   have hsplit : (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, dstar ω⟫_ℝ
       = (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, v⟫_ℝ
         + (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, dstar ω - v⟫_ℝ := by
@@ -1477,7 +1477,7 @@ theorem adaptive_direction_concentration {m : ℕ} (hm : 0 < m) {n : ℕ} (hn : 
       rw [← inner_add_right, hvv]
     rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ => by rw [hterm j]; ring
-  -- |average of the transfer terms| ≤ σ·epsDir (σ-Lipschitz)
+  -- |среднее слагаемых переноса| ≤ σ·epsDir (σ-липшицевость)
   have htransfer : |(m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, dstar ω - v⟫_ℝ| ≤ sigma * epsDir := by
     have hbound : ∀ j, |⟪xi i j ω, dstar ω - v⟫_ℝ| ≤ sigma * epsDir := by
       intro j
@@ -1531,13 +1531,13 @@ theorem adaptive_safeQP_feasibility {m : ℕ} (hm : 0 < m) {n : ℕ} (hn : 0 < n
         → (∀ i, -(eps i + adaptiveNoiseEps K n D epsDir M sigma m delta + sigma * epsDir)
             ≤ ⟪g i, dstar ω⟫_ℝ)} ≥ 1 - delta := by
   classical
-  -- the adaptive-direction concentration event
+  -- событие концентрации для адаптивного направления
   have hG := adaptive_direction_concentration hm hn sigma hsigma D hD epsDir hepsDir hM xi
     h_emp_noise_meas h_emp_noise_zero h_emp_noise_indep h_emp_noise_bound dstar h_dstar_norm
     delta hdelta
   refine le_trans hG (measureReal_mono ?_)
   rintro ω hω hcert i
-  -- split the stochastic inner product
+  -- расщепляем стохастическое скалярное произведение
   have hinner : ⟪g i + (m : ℝ)⁻¹ • ∑ j, xi i j ω, dstar ω⟫_ℝ
       = ⟪g i, dstar ω⟫_ℝ + (m : ℝ)⁻¹ * ∑ j, ⟪xi i j ω, dstar ω⟫_ℝ := by
     rw [inner_add_left, inner_smul_left, sum_inner]
@@ -1793,18 +1793,18 @@ theorem klsSafeQP_certified {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     (htrue : ∀ x, eps + |gd| * t ≤ gd * trueInner x) :
     (∑ x ∈ Finset.univ.filter (fun x => eps ≤ gd * estInner x), q x)
       ≥ 1 - (C * L ^ 2 * Probability.sqN a / B) / t ^ 2 := by
-  -- the deviation field
+  -- поле девиации
   set dev : Ω → ℝ := fun x => ∑ i, Probability.proj a (g i x) / B
     - (∑ i, Probability.expQ q (fun y => Probability.proj a (g i y))) / B with hdevdef
-  -- the KLS chain bounds its second moment
+  -- цепочка KLS ограничивает его второй момент
   set V := C * L ^ 2 * Probability.sqN a / B with hVdef
   have hnoise : Probability.expQ q (fun x => (dev x) ^ 2) ≤ V :=
     Probability.klsBatchNoise q hq0 hq1 C L hC sens hpoincare hop hB g a huncorr
-  -- Chebyshev: the bad set has q-mass at most V / t^2
+  -- Чебышёв: плохое множество имеет q-массу не более V / t^2
   have hbad : (∑ x ∈ Finset.univ.filter (fun x => t ≤ |dev x|), q x)
       ≤ V / t ^ 2 :=
     Probability.klsChebyshev q hq0 V t ht dev hnoise
-  -- the certified set contains the complement of the bad set
+  -- сертифицированное множество содержит дополнение плохого множества
   have hmono : (Finset.univ.filter (fun x => ¬(t ≤ |dev x|)))
       ⊆ Finset.univ.filter (fun x => eps ≤ gd * estInner x) := by
     intro x hx
@@ -1816,12 +1816,12 @@ theorem klsSafeQP_certified {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     have hest : estInner x = trueInner x + dev x := by
       have h1 := hdev x
       linarith [h1]
-    -- |dev x| <= t (non-strict is enough with a strict margin)
+    -- |dev x| <= t (нестрогого неравенства достаточно при строгом запасе)
     have habsdev : |dev x| ≤ t := le_of_lt hlt
     -- |gd| * |dev x| <= |gd| * t
     have hbnd : |gd| * |dev x| ≤ |gd| * t :=
       mul_le_mul_of_nonneg_left habsdev (abs_nonneg gd)
-    -- chain
+    -- цепочка
     rw [hest]
     have htr := htrue x
     have hkey : |gd| * |dev x| ≤ |gd| * t := hbnd
@@ -1830,12 +1830,12 @@ theorem klsSafeQP_certified {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
       have h0 := neg_le_abs (gd * dev x)
       linarith [hkey, h0, hEq]
     nlinarith [htr, hsplit, abs_nonneg gd]
-  -- the two filters partition the mass
+  -- два фильтра разбивают массу
   have hpart : (∑ x ∈ Finset.univ.filter (fun x => t ≤ |dev x|), q x)
       + (∑ x ∈ Finset.univ.filter (fun x => ¬(t ≤ |dev x|)), q x)
       = ∑ x, q x := by
     rw [Finset.sum_filter_add_sum_filter_not]
-  -- the certified mass dominates the complement's mass
+  -- сертифицированная масса мажорирует массу дополнения
   have hdom : (∑ x ∈ Finset.univ.filter (fun x => ¬(t ≤ |dev x|)), q x)
       ≤ (∑ x ∈ Finset.univ.filter (fun x => eps ≤ gd * estInner x), q x) := by
     rw [Finset.sum_filter, Finset.sum_filter]
@@ -1850,7 +1850,7 @@ theorem klsSafeQP_certified {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
       · rw [ite_eq_right h1, ite_eq_left h2]
         exact hq0 x
       · rw [ite_eq_right h1, ite_eq_right h2]
-  -- assemble
+  -- собираем воедино
   calc (∑ x ∈ Finset.univ.filter (fun x => eps ≤ gd * estInner x), q x)
       ≥ (∑ x ∈ Finset.univ.filter (fun x => ¬(t ≤ |dev x|)), q x) := hdom
     _ = 1 - (∑ x ∈ Finset.univ.filter (fun x => t ≤ |dev x|), q x) := by

@@ -332,18 +332,18 @@ theorem certify_then_commit_sound {M : SystemMetrics S TaskId}
     (hFalse : ∀ i : Fin T, μ.real {ω | falseCommit i ω} ≤ δ i)
     {δtotal : ℝ} (hsumd : ∑ i : Fin T, δ i ≤ δtotal)
     {ε : ℝ} (hε : ∑ i : Fin T, cyc.e i ≤ ε) :
-    -- (b) objective telescope against the committed drops
+    -- (б) телескоп цели по принятым падениям
     M.objective (cyc.t T) ≤ M.objective (cyc.t 0)
       - ∑ i : Fin T, cyc.dropV i
-    -- (c) with high probability no commit is false
+    -- (в) с высокой вероятностью ни одна фиксация не ложна
     ∧ μ.real {ω | ∃ i : Fin T,
         cyc.commit i = true ∧ falseCommit i ω} ≤ δtotal
-    -- (d) holdout risk grows by at most ε
+    -- (г) риск на отложенной выборке растёт не более чем на ε
     ∧ M.risk (cyc.t T) ≤ M.risk (cyc.t 0) + ε
-    -- (e) budget balance + nonnegativity + floors
+    -- (д) баланс бюджета + неотрицательность + нижние границы
     ∧ M.budget (cyc.t T) + ∑ i : Fin T, cyc.spendV i = M.budget (cyc.t 0)
     ∧ 0 ≤ M.budget (cyc.t T) ∧ FloorsKept M obl (cyc.t T) := by
-  -- the lifted ℕ-indexed supply (pure plumbing)
+  -- поднятая до индексов ℕ поставка (чистая прокладка)
   have hcom : ∀ j (hj : j < T) (h : liftCommit cyc.commit j = true),
       cyc.commit ⟨j, hj⟩ = true := by
     intro j hj h

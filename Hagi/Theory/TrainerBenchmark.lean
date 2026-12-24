@@ -82,8 +82,8 @@ theorem certified_forecast_sound {z lo hi : V → ℝ} {b : V}
   obtain ⟨hla, hha⟩ := hband a
   obtain ⟨hlb, hhb⟩ := hband b
   have hsep' := hsep a ha
-  -- surrogate: mid a ≤ hi a / ∑ lo < lo b / ∑ hi ≤ mid b,
-  -- where the endpoint orderings come from the band itself
+  -- суррогат: mid a ≤ hi a / ∑ lo < lo b / ∑ hi ≤ mid b,
+  -- где упорядочение концов следует из самой полосы
   have hmid_le : lo a / ∑ w, hi w ≤ hi a / ∑ w, lo w :=
     le_trans hla hha
   have hmid_ge : lo b / ∑ w, hi w ≤ hi b / ∑ w, lo w :=

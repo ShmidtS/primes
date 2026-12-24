@@ -157,19 +157,19 @@ theorem full_pipeline_sound {M : SystemMetrics S TaskId}
     (hFalse : ∀ i : Fin 6, μ.real {ω | falseCommit i ω} ≤ δ i)
     {δtotal : ℝ} (hsumd : ∑ i : Fin 6, δ i ≤ δtotal)
     {ε : ℝ} (hε : ∑ i : Fin 6, cyc.e i ≤ ε) :
-    -- (b) objective telescope against the committed drops
+    -- (б) телескоп цели по принятым падениям
     M.objective (cyc.t 6) ≤ M.objective (cyc.t 0)
       - ∑ i : Fin 6, cyc.dropV i
-    -- (c) with high probability no commit is false
+    -- (в) с высокой вероятностью ни одна фиксация не ложна
     ∧ μ.real {ω | ∃ i : Fin 6,
         cyc.commit i = true ∧ falseCommit i ω} ≤ δtotal
-    -- (d) holdout risk grows by at most ε
+    -- (г) риск на отложенной выборке растёт не более чем на ε
     ∧ M.risk (cyc.t 6) ≤ M.risk (cyc.t 0) + ε
-    -- (e) budget balance + nonnegativity + floors
+    -- (д) баланс бюджета + неотрицательность + нижние границы
     ∧ M.budget (cyc.t 6) + ∑ i : Fin 6, cyc.spendV i
         = M.budget (cyc.t 0)
     ∧ 0 ≤ M.budget (cyc.t 6) ∧ FloorsKept M obl (cyc.t 6)
-    -- (f) the terminal stop round is owned by the growth gate
+    -- (е) последний раунд остановки относится к гейту роста
     ∧ cyc.kind ⟨5, by omega⟩ = CTCRound.growBlock := by
   obtain ⟨hb, hc, hd, he, hnn, hfl⟩ :=
     certify_then_commit_sound cyc falseCommit δ hFalse hsumd hε
@@ -331,19 +331,19 @@ theorem trunk_cycle_sound {M : SystemMetrics S TaskId}
     (hFalse : ∀ i : Fin 2, μ.real {ω | falseCommit i ω} ≤ δ i)
     {δtotal : ℝ} (hsumd : ∑ i : Fin 2, δ i ≤ δtotal)
     {ε : ℝ} (hε : ∑ i : Fin 2, cyc.e i ≤ ε) :
-    -- (b) objective telescope against the committed drops
+    -- (б) телескоп цели по принятым падениям
     M.objective (cyc.t 2) ≤ M.objective (cyc.t 0)
       - ∑ i : Fin 2, cyc.dropV i
-    -- (c) with high probability no commit is false
+    -- (в) с высокой вероятностью ни одна фиксация не ложна
     ∧ μ.real {ω | ∃ i : Fin 2,
         cyc.commit i = true ∧ falseCommit i ω} ≤ δtotal
-    -- (d) holdout risk grows by at most ε
+    -- (г) риск на отложенной выборке растёт не более чем на ε
     ∧ M.risk (cyc.t 2) ≤ M.risk (cyc.t 0) + ε
-    -- (e) budget balance + nonnegativity + floors
+    -- (д) баланс бюджета + неотрицательность + нижние границы
     ∧ M.budget (cyc.t 2) + ∑ i : Fin 2, cyc.spendV i
         = M.budget (cyc.t 0)
     ∧ 0 ≤ M.budget (cyc.t 2) ∧ FloorsKept M obl (cyc.t 2)
-    -- (f) both rounds are owned by the head gate
+    -- (е) оба раунда относятся к гейту головы
     ∧ ∀ i : Fin 2, cyc.kind i = CTCRound.headStep := by
   obtain ⟨hb, hc, hd, he, hnn, hfl⟩ :=
     certify_then_commit_sound cyc falseCommit δ hFalse hsumd hε

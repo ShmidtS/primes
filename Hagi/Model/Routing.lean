@@ -162,13 +162,13 @@ theorem dw_att1 : softDef dwScores 1 = 9 / 20 := by
   unfold softDef dwScores
   norm_num [Fin.sum_univ_three, Real.exp_log]
 
-/-- DEADLOCK WITNESS (negative). Key 0 is the
-useful key (advantage scale `M`), but its attention is exactly
-ε = 1/10. The query-gradient contribution of key 0 — the
-term `a j • (A j • k j)` — has norm at most ε·M whenever every key
-coordinate is bounded by 1: however large the advantage, the query
-learns from this key at speed at most ε·M. (A per-coordinate /√d
-rescaling is absorbed by the coordinate bound `|k0 i| ≤ 1`.) -/
+/-- СВИДЕТЕЛЬСТВО ВЗАИМНОЙ БЛОКИРОВКИ (отрицательное). Ключ 0 — полезный
+ключ (масштаб преимущества `M`), но его внимание равно ровно
+ε = 1/10. Вклад ключа 0 в градиент запроса — слагаемое
+`a j • (A j • k j)` — имеет норму не больше ε·M, когда каждая координата ключа
+ограничена 1: как велико ни было преимущество, запрос учится по этому ключу
+со скоростью не выше ε·M. (Масштабирование на координату /√d поглощается
+оценкой координат `|k0 i| ≤ 1`.) -/
 theorem deadlock_witness (M : ℝ) (hM : 0 ≤ M) (A0 : ℝ) (hA0 : |A0| ≤ M)
     (k0 : Fin d → ℝ) (hk0 : ∀ i, |k0 i| ≤ 1) :
     ‖(fun i => softDef dwScores 0 * (A0 * k0 i))‖ ≤ (1/10) * M := by

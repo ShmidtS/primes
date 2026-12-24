@@ -196,7 +196,7 @@ theorem machine_energy_bound (a w : Fin n → ℝ) (eta Delta : ℝ)
     ring
   set Sd : ℝ := ∑ i, d i ^ 2 with hSd
   set Se : ℝ := ∑ i, e i ^ 2 with hSe
-  -- Se ≤ n·(Δ/2)² (per-coordinate, как в quant_err_bound)
+  -- Se ≤ n·(Δ/2)² (для каждой координаты, как в quant_err_bound)
   have hSe_le : Se ≤ ((n:ℝ)) * (Delta / 2) ^ 2 := by
     have hper : ∀ i, e i ^ 2 ≤ (Delta / 2) ^ 2 := by
       intro i

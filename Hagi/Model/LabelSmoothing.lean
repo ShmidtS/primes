@@ -130,7 +130,7 @@ theorem ls_entropy_ge (q : K → ℝ) (hq : ∀ i, 0 < q i)
     have := Hagi.Probability.xlogx_convex (a := q i)
       (b := 1 / (Fintype.card K : ℝ)) (lam := 1 - ε) (hq i) (hu i)
       (by linarith) (by linarith)
-    -- форма: (lam*a + (1-lam)*b)*log(...) ≤ lam*a*log a + (1-lam)*b*log b
+    -- форма записи: (lam*a + (1-lam)*b)*log(...) ≤ lam*a*log a + (1-lam)*b*log b
     have hform : (1 - ε) * q i + ε * (1 / (Fintype.card K : ℝ))
         = lsTarget q ε i := by
       unfold lsTarget

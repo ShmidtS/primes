@@ -76,7 +76,7 @@ open scoped BigOperators NNReal
 
 variable {V : Type} [Fintype V]
 
-/-! ## Norm helpers (ℓ2/ℓ1 bridge, reverse triangle) -/
+/-! ## Вспомогательные леммы о нормах (мост ℓ2/ℓ1, обратный треугольник) -/
 
 /-- ℓ2 ≤ ℓ1: норма суммы корней доминируется суммой абсолютных
 значений (диагональное доминирование квадрата суммы ℓ1). -/
@@ -144,7 +144,7 @@ theorem sqrt_le_sqrt_add (a b : V → ℝ) :
   have := Real.sqrt_le_sqrt hle
   rwa [Real.sqrt_sq hs] at this
 
-/-- Reverse triangle for the sqrt-sum norm. -/
+/-- Обратный треугольник для нормы суммы корней. -/
 theorem abs_sqrt_sub_sqrt_le (a b : V → ℝ) :
     |Real.sqrt (∑ v, a v ^ 2) - Real.sqrt (∑ v, b v ^ 2)|
       ≤ Real.sqrt (∑ v, (a v - b v) ^ 2) := by
@@ -168,7 +168,7 @@ theorem coord_abs_le_l2 (r : V → ℝ) (v : V) :
   calc |r v| = Real.sqrt (r v ^ 2) := (Real.sqrt_sq_eq_abs _).symm
     _ ≤ Real.sqrt (∑ w, r w ^ 2) := Real.sqrt_le_sqrt h1
 
-/-! ## (a) RMSNorm atom: unconditional G·(n+1)/ε -/
+/-! ## (a) Атом RMSNorm: безусловная константа G·(n+1)/ε -/
 
 /-- Общая оценка координаты для нормализации с ε-полом:
 `|a/dx − b/dy| ≤ |a−b|/ε + S/ε` при данном тождестве разбиения координат,
@@ -213,7 +213,7 @@ variable [Nonempty V]
 noncomputable def rmsDen (ε : ℝ) (x : V → ℝ) : ℝ :=
   Real.sqrt (∑ v, x v ^ 2) / Real.sqrt (Fintype.card V) + ε
 
-/-- RMSNorm atom output (gain applied by the caller). -/
+/-- Выход атома RMSNorm (усиление применяет вызывающая сторона). -/
 noncomputable def rmsN (ε : ℝ) (x : V → ℝ) (v : V) : ℝ :=
   x v / rmsDen ε x
 
@@ -239,7 +239,7 @@ theorem rmsN_l1_lip (ε : ℝ) (hε : 0 < ε) (x y : V → ℝ) :
     have h1 : (0:ℝ) ≤ Real.sqrt (∑ v, x v ^ 2) := Real.sqrt_nonneg _
     have hd := div_nonneg h1 hnn
     unfold rmsDen; linarith
-  -- coordinate split identity
+  -- тождество разбиения координат
   have hsplit : ∀ v : V, rmsN ε x v - rmsN ε y v
       = (x v - y v) / rmsDen ε x
         + y v * (rmsDen ε y - rmsDen ε x)
@@ -248,7 +248,7 @@ theorem rmsN_l1_lip (ε : ℝ) (hε : 0 < ε) (x y : V → ℝ) :
     unfold rmsN
     field_simp [hdx.ne', hdy.ne']
     ring
-  -- denominator shift via reverse triangle
+  -- сдвиг знаменателя через обратный треугольник
   have hsub : |rmsDen ε y - rmsDen ε x|
       ≤ Real.sqrt (∑ w, (x w - y w) ^ 2) / Real.sqrt (Fintype.card V) := by
     have hrw : rmsDen ε x - rmsDen ε y
@@ -276,7 +276,7 @@ theorem rmsN_l1_lip (ε : ℝ) (hε : 0 < ε) (x y : V → ℝ) :
     have hprod : (0:ℝ) ≤ Real.sqrt (Fintype.card V) * ε :=
       mul_nonneg hnn hε.le
     linarith
-  -- per-coordinate application
+  -- применение покоординатно
   set Δ : ℝ := ∑ w, (x w - y w) ^ 2 with hΔ
   have hcoord : ∀ v : V, |rmsN ε x v - rmsN ε y v|
       ≤ |x v - y v| / ε + Real.sqrt Δ / ε := fun v =>
@@ -318,7 +318,7 @@ noncomputable def certifiedRMSNorm (g : V → ℝ) (G : ℝ≥0) (ε : ℝ)
     by positivity⟩
   hLip := by
     intro x y t
-    -- per-coordinate residual + gain split
+    -- покоординатно: остаток + разбиение усиления
     have hcoord : ∀ i : ℕ, ∀ v : V,
         |(x i v + g v * rmsN ε (x i) v)
           - (y i v + g v * rmsN ε (y i) v)|
@@ -339,7 +339,7 @@ noncomputable def certifiedRMSNorm (g : V → ℝ) (G : ℝ≥0) (ε : ℝ)
           _ ≤ (G : ℝ) * |rmsN ε (x i) v - rmsN ε (y i) v| :=
               mul_le_mul_of_nonneg_right (hg v) (abs_nonneg _)
       exact add_le_add le_rfl hgain
-    -- per-position ℓ1 bound via the derived RMSNorm constant
+    -- позиционная оценка ℓ1 через выведенную константу RMSNorm
     have hpos : ∀ i : ℕ,
         (∑ v, |(x i v + g v * rmsN ε (x i) v)
           - (y i v + g v * rmsN ε (y i) v)|)
@@ -362,7 +362,7 @@ noncomputable def certifiedRMSNorm (g : V → ℝ) (G : ℝ≥0) (ε : ℝ)
               (NNReal.coe_nonneg _))
         _ = (1 + (G : ℝ) * (((Fintype.card V : ℝ) + 1) / ε))
             * ∑ v, |x i v - y i v| := by ring
-    -- assemble dPre
+    -- собираем dPre
     show (∑ i ∈ Finset.range (t + 1),
             ∑ v, |x i v + g v * rmsN ε (x i) v
               - (y i v + g v * rmsN ε (y i) v)|)
@@ -385,9 +385,9 @@ noncomputable def certifiedRMSNorm (g : V → ℝ) (G : ℝ≥0) (ε : ℝ)
 
 end RMS
 
-/-! ## (b) MLP atom: relu + two linear layers, √n·‖W₂‖_F·‖W₁‖_F -/
+/-! ## (b) атом MLP: relu + два линейных слоя, √n·‖W₂‖_F·‖W₁‖_F -/
 
-/-- ReLU activation (explicit branch). -/
+/-- Активация ReLU (явная развилка). -/
 noncomputable def relu (z : ℝ) : ℝ := if 0 ≤ z then z else 0
 
 /-- ReLU 1-Липшиц покоординатно (разбор 4 случаев; леммы о ReLU
@@ -427,14 +427,14 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
         * ∑ k, |x k - y k| := by
   classical
   set d : V → ℝ := fun k => |x k - y k| with hd
-  -- first-layer difference is a plain linear difference
+  -- разность на первом слое — обычная линейная разность
   have hlin : ∀ j : V,
       (∑ k, W₁ j k * x k) - ∑ k, W₁ j k * y k
         = ∑ k, W₁ j k * (x k - y k) := by
     intro j
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ => by ring
-  -- relu difference bound
+  -- оценка разности relu
   have hmid : ∀ j : V,
       |relu (∑ k, W₁ j k * x k) - relu (∑ k, W₁ j k * y k)|
         ≤ ∑ k, |W₁ j k| * d k := by
@@ -443,7 +443,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
     rw [hlin j]
     refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
     exact Finset.sum_le_sum fun k _ => le_of_eq (abs_mul _ _)
-  -- coordinate pull-through
+  -- пронос по координатам
   have hpt : ∀ v : V, |mlpApply W₁ W₂ x v - mlpApply W₁ W₂ y v|
       ≤ ∑ j, ∑ k, |W₂ v j| * |W₁ j k| * d k := by
     intro v
@@ -476,7 +476,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
   have hFAsq : FA ^ 2 = ∑ j, ∑ k, W₁ j k ^ 2 :=
     Real.sq_sqrt (Finset.sum_nonneg fun j _ =>
       Finset.sum_nonneg fun k _ => sq_nonneg _)
-  -- leg 1: ℓ1 ≤ √n·ℓ2 per column of W₂
+  -- звено 1: ℓ1 ≤ √n·ℓ2 для каждого столбца W₂
   have hleg1 : ∀ j : V, (∑ v, |W₂ v j|)
       ≤ Real.sqrt (Fintype.card V)
         * Real.sqrt (∑ v, W₂ v j ^ 2) := by
@@ -514,7 +514,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
       Real.sqrt_sq hp
     rw [h5, h4] at h3
     exact h3
-  -- per-column inner-product bound via C-S over j
+  -- оценка скалярного произведения по столбцу через К-Б по j
   have hI : ∀ k : V, (∑ v, ∑ j, |W₂ v j| * |W₁ j k|)
       ≤ Real.sqrt (Fintype.card V) * FB * FA := by
     intro k
@@ -527,7 +527,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun v _ => mul_comm _ _
-    -- column of W₁ inside the Frobenius ball
+    -- столбец W₁ внутри шара Фробениуса
     have hcolA : (∑ j, |W₁ j k| ^ 2) ≤ FA ^ 2 := by
       have h1 : (∑ j, |W₁ j k| ^ 2) = ∑ j, W₁ j k ^ 2 :=
         Finset.sum_congr rfl fun j _ => by rw [sq_abs]
@@ -537,7 +537,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
             (fun k' _ => sq_nonneg _) (Finset.mem_univ k)
       rw [h1, hFAsq]
       exact h2
-    -- squared column sums of W₂
+    -- суммы квадратов по столбцам W₂
     have hswap : (∑ j, ∑ v, W₂ v j ^ 2) = ∑ v, ∑ j, W₂ v j ^ 2 :=
       Finset.sum_comm
     have hper : ∀ j : V, (∑ v, |W₂ v j|) ^ 2
@@ -569,7 +569,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
         _ = (Fintype.card V : ℝ) * ∑ j, ∑ v, W₂ v j ^ 2 := by
             rw [← Finset.mul_sum]
         _ = (Fintype.card V : ℝ) * FB ^ 2 := by rw [h4]
-    -- explicit multiplicative chain (no nlinarith on squares)
+    -- явная мультипликативная цепочка (без nlinarith на квадратах)
     have hnA : (0:ℝ) ≤ ∑ j, |W₁ j k| ^ 2 :=
       Finset.sum_nonneg fun j _ => sq_nonneg _
     have hnB : (0:ℝ) ≤ ∑ j, (∑ v, |W₂ v j|) ^ 2 :=
@@ -609,7 +609,7 @@ theorem mlp_l1_lip (W₁ W₂ : V → V → ℝ) (x y : V → ℝ) :
       _ ≤ Real.sqrt ((Real.sqrt (Fintype.card V) * FB * FA) ^ 2) :=
           Real.sqrt_le_sqrt hgoal2
       _ = Real.sqrt (Fintype.card V) * FB * FA := Real.sqrt_sq hprod
-  -- interchange the k-sum to the outside and assemble
+  -- выносим сумму по k наружу и собираем
   have hcomm1 : (∑ v, ∑ j, ∑ k, |W₂ v j| * |W₁ j k| * d k)
       = ∑ v, ∑ k, ∑ j, |W₂ v j| * |W₁ j k| * d k :=
     Finset.sum_congr rfl fun v _ => Finset.sum_comm
@@ -712,13 +712,13 @@ noncomputable def certifiedMLP (W₁ W₂ : V → V → ℝ) :
     have hfun : x t = y t := funext (hagree t (Nat.le_refl t))
     simp only [Hagi.Model.LMCompose.blockApply, hfun]
 
-/-! ## (c) Bounded-weight causal attention atom: lip = 2 -/
+/-! ## (в) атом причинного внимания с ограниченными весами: lip = 2 -/
 
 /-- Вес внимания с геометрическим затуханием `w k = (1/2)^(k+1)` (сумма строк
 ≤ 1 — выпуклая комбинация; сумма столбцов ≤ 1 — геометрический хвост). -/
 noncomputable def attW (k : ℕ) : ℝ := (2:ℝ)⁻¹ ^ (k + 1)
 
-/-- Exact geometric partial sum for the decay weights. -/
+/-- Точная частичная сумма геометрической прогрессии для весов затухания. -/
 theorem attW_sum_eq (m : ℕ) :
     ∑ k ∈ Finset.range m, attW k = 1 - (2:ℝ)⁻¹ ^ m := by
   induction m with
@@ -768,7 +768,7 @@ theorem attAgg_tri (D : ℕ → ℝ) (hD : ∀ i, 0 ≤ D i) (t : ℕ) :
   have h1 : (∑ s ∈ Finset.range (t + 1),
       (if i ≤ s then attW (s - i) else 0)) ≤ 1 := by
     by_cases hi : i ≤ t
-    · -- tail: filter to Ico, shift, geometric sum ≤ 1
+    · -- хвост: срез на Ico, сдвиг, геометрическая сумма ≤ 1
       have hfilter : ∑ s ∈ Finset.range (t + 1),
           (if i ≤ s then attW (s - i) else 0)
           = ∑ s ∈ (Finset.range (t + 1)).filter (fun s => i ≤ s),
@@ -790,7 +790,7 @@ theorem attAgg_tri (D : ℕ → ℝ) (hD : ∀ i, 0 ≤ D i) (t : ℕ) :
       rw [hshift, attW_sum_eq]
       have hpw : (0:ℝ) ≤ (2:ℝ)⁻¹ ^ (t + 1 - i) := by positivity
       linarith
-    · -- i > t: every term is zero
+    · -- i > t: каждое слагаемое равно нулю
       have hz : ∀ s ∈ Finset.range (t + 1), ¬ i ≤ s := by
         intro s hs
         have := Finset.mem_range.mp hs
@@ -954,7 +954,7 @@ theorem attn_xdep_lipschitz
     intro p
     unfold attnXDepVal
     simp
-  -- magnitude leg: |A • u| via hop at z = 0
+  -- звено модуля: |A • u| через hop в точке z = 0
   have hmag : ∀ i : Fin n,
       ∑ p, |attnXDepVal A (x i) p| ≤ Bv * Rx := by
     intro i
@@ -962,18 +962,18 @@ theorem attn_xdep_lipschitz
     have h0' : ∑ p, |attnXDepVal A (x i) p| ≤ Bv * ∑ q, |x i q| := by
       simpa only [hzero, sub_zero, Pi.zero_apply] using h0
     exact h0'.trans (mul_le_mul_of_nonneg_left (hradx i) hBv)
-  -- value-shift leg via hop
+  -- звено сдвига значений через hop
   have hvshift : ∀ i : Fin n,
       ∑ p, |attnXDepVal A (x i) p - attnXDepVal A (y i) p|
         ≤ Bv * ∑ q, |x i q - y i q| :=
     fun i => hop (x i) (y i)
-  -- per-context-position distance is a summand of d
+  -- расстояние по позиции контекста — слагаемое d
   have hgd : ∀ i : Fin n, ∑ q, |x i q - y i q| ≤ d := fun i =>
     Finset.single_le_sum
       (f := fun j => ∑ v, |x j v - y j v|)
       (fun j _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)
       (Finset.mem_univ i)
-  -- convex weights concentrate the value-shift leg on d
+  -- выпуклые веса собирают звено сдвига значений на d
   have hwg : ∑ i, w y i * ∑ q, |x i q - y i q| ≤ d := by
     have h1 : ∑ i, w y i * ∑ q, |x i q - y i q|
         ≤ ∑ i, w y i * d :=
@@ -1029,7 +1029,7 @@ theorem attn_xdep_lipschitz
 
 end Hagi.Theory.BlockLipschitz
 
-/-! ## BlockSmooth — coordinate/L2 geometry aux (ns Hagi.Theory.BlockSmooth preserved) -/
+/-! ## BlockSmooth — вспомогательная геометрия (координаты и L2); пространство имён сохранено -/
 
 /-!
 # BlockSmooth — выведенные константы Липшица для head softmax-CE
@@ -1089,7 +1089,7 @@ theorem coord_le_l2 (z y : V → ℝ) (v : V) :
         (Real.sqrt_sq_eq_abs _).symm
     _ ≤ Real.sqrt (∑ w, (z w - y w) ^ 2) := Real.sqrt_le_sqrt h1
 
-/-! ## (a) The linear block: Lipschitz = (Frobenius) matrix norm -/
+/-! ## (a) линейный блок: константа Липшица = матричная норма Фробениуса -/
 
 /-- Линейный блок `W.mulVec ·` Липшиц с константой
 Фробениуса: `‖W.mulVec x − W.mulVec y‖₂ ≤ ‖W‖_F · ‖x − y‖₂` в явном
@@ -1136,7 +1136,7 @@ theorem linear_lipschitz_frobenius
 
 variable [Nonempty V] {n : ℕ}
 
-/-! ## (b) The softmax-CE head: L_soft = 2 -/
+/-! ## (b) голова softmax-CE: L_soft = 2 -/
 
 /-- Head softmax-CE 2-Липшиц в норме ℓ2 логитов:
 `|headCE .ident t z − headCE .ident t y| ≤ 2·‖z − y‖₂`.  Это
@@ -1158,7 +1158,7 @@ theorem headCE_abs_sub_le_of_l2 (t : V) (z y : V → ℝ) :
   rw [abs_le]
   constructor <;> linarith
 
-/-! ## (c) The composition bound: L = L_soft · ‖W‖_F -/
+/-! ## (c) оценка композиции: L = L_soft · ‖W‖_F -/
 
 /-- Оценка композиции (правило цепочки в форме констант): CE выхода
 линейного блока `2·‖W‖_F`-Липшиц по входу блока —
@@ -1183,7 +1183,7 @@ theorem blockCE_lipschitz (t : V) (W : Matrix V (Fin n) ℝ)
     _ = 2 * Real.sqrt (∑ i : V, ∑ j : Fin n, W i j ^ 2)
         * Real.sqrt (∑ j : Fin n, (x j - y j) ^ 2) := by ring
 
-/-! ## (d) The weight-space constant: kappa = 2·‖x‖₂ -/
+/-! ## (d) константа в пространстве весов: kappa = 2·‖x‖₂ -/
 
 /-- CE выхода линейного блока Липшиц по ВЕСАМ с
 явной константой `kappa = 2·‖x‖₂`:
@@ -1235,7 +1235,7 @@ theorem blockCE_weight_lipschitz (t : V) (W V' : Matrix V (Fin n) ℝ)
   rw [abs_le]
   constructor <;> nlinarith
 
-/-! ## (e) Consumption: the derived quantization-loss bridge -/
+/-! ## (e) применение: выведенный мост потерь квантования -/
 
 /-- **Выведенный мост квантование→loss**: если
 каждый вес `m×n` линейного блока, питающего head CE, округлён

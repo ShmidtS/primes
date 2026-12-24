@@ -295,7 +295,7 @@ theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
         (fun ωs => ∃ θ : Θ,
           eps ≤ |holdoutMean (ℓ θ) ωs - popMean (ℓ θ)|)
       ≤ (Fintype.card Θ : ℝ) * concConfidenceTwoSided (eps / B) k := by
-  -- mono: the raw exist-event implies the scaled exist-event
+  -- монотонность: исходное событие существования влечёт масштабированное
   have himp : ∀ ωs : Fin k → Ω,
       (∃ θ : Θ, eps ≤ |holdoutMean (ℓ θ) ωs - popMean (ℓ θ)|)
         → ∃ θ : Θ, eps / B ≤ |holdoutMean (fun ω => ℓ θ ω / B) ωs
@@ -306,7 +306,7 @@ theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
     (fun ωs => ∃ θ : Θ, eps / B ≤ |holdoutMean (fun ω => ℓ θ ω / B) ωs
         - popMean (fun ω => ℓ θ ω / B)|)
     himp
-  -- bridge to the ∃ ∈ univ form of the union bound
+  -- мост к форме ∃ ∈ univ для оценки объединения
   have hmono2 := prodPq_mono (fun _ : Fin k => popDens (Ω := Ω)) popIsProb
     (fun ωs => ∃ θ : Θ, eps / B ≤ |holdoutMean (fun ω => ℓ θ ω / B) ωs
         - popMean (fun ω => ℓ θ ω / B)|)
@@ -319,7 +319,7 @@ theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
     (fun θ ωs => eps / B
       ≤ |holdoutMean (fun ω => ℓ θ ω / B) ωs
           - popMean (fun ω => ℓ θ ω / B)|)
-  -- per-model concentration at the scaled radius
+  -- концентрация по каждой модели на масштабированном радиусе
   have hbound : ∀ θ : Θ,
       prodPq (fun _ : Fin k => popDens (Ω := Ω))
           (fun ωs => eps / B
@@ -357,7 +357,7 @@ theorem holdout_uniform_codebook {Θ : Type} [Fintype Θ] {k : ℕ} (hk : 0 < k)
 
 end Hagi.Theory.HoldoutRisk
 
-/-! ## Anytime PAC-Bayes / Ville e-process (источник #71) — `Hagi.Unified.AnytimePACBayes` -/
+/-! ## PAC-Bayes в любой момент / e-процесс Вилля (источник #71) — `Hagi.Unified.AnytimePACBayes` -/
 
 namespace Hagi.Unified.AnytimePACBayes
 
@@ -401,12 +401,12 @@ theorem anytime_catoni {S : ℕ → Ω → ℝ} {lam ψ : ℝ}
       (ψ * t + Real.log (1/δ)) / lam < S t ω} ≤ δ := by
   have hcpos : 0 < 1 / δ := by positivity
   have hcross := ville_supermartingale hL hLnn n hcpos
-  -- Markov/Ville: Pr[cross] ≤ E[L₀]/(1/δ) ≤ δ
+  -- Марков/Вилль: Pr[cross] ≤ E[L₀]/(1/δ) ≤ δ
   have hbound : (∫ x, L 0 x ∂μ) / (1 / δ) ≤ δ := by
     rw [div_le_iff₀ hcpos]
     have hdd : δ * (1 / δ) = 1 := by field_simp
     linarith [hL0, hdd]
-  -- {S_t > threshold} ⊆ {L_t ≥ 1/δ} via strict monotonicity of exp
+  -- {S_t > threshold} ⊆ {L_t ≥ 1/δ} через строгую монотонность exp
   have hsub : {ω | ∃ t ∈ Finset.range (n + 1),
       (ψ * ↑t + Real.log (1/δ)) / lam < S t ω}
       ⊆ {ω | ∃ t ∈ Finset.range (n + 1), 1 / δ ≤ L t ω} := by

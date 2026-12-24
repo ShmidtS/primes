@@ -346,10 +346,10 @@ theorem block_admission_sound {Ω Θ : Type}
     (grown_trunk_mechanics m.blocks b x y t hagree).2⟩
   have h1 : (p.lamM * p.Δcost + p.lamR * p.Δrisk
       + p.ε_cert : ℝ) ≤ (dstep.drop : ℝ) := by exact_mod_cast hmargin
-  -- the risk part of the margin rides the VALID holdout channel
-  -- (hchan): the declared Δrisk equals the exact readout delta
-  -- (hrisk), and hchan certifies those readouts are the holdout
-  -- means of the pre-/post-admission models
+  -- часть запаса, отвечающая за риск, идёт по каналу ВАЛИДНОЙ отложенной выборки
+  -- (hchan): объявленный Δrisk равен точной разности считанных значений
+  -- (hrisk), а hchan удостоверяет, что эти считанные значения — средние
+  -- на отложенной выборке для моделей до/после допуска
   have hchan' : (dstep.risk' : ℝ) - (dstep.risk : ℝ)
       = holdoutMean (ℓ θ') ωs - holdoutMean (ℓ θ) ωs := by
     rw [← hchan.1, ← hchan.2]

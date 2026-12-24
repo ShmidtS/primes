@@ -44,7 +44,7 @@ noncomputable def encodedWord : Fin 5 → Fin 3 := fun j =>
 noncomputable def packedStep : BitVec 16 :=
   Hagi.Runtime.dyadicBlock Hagi.Runtime.knownSampleScale encodedWord
 
-/-- Decode a payload, preserving invalid-input rejection. -/
+/-- Декодирование полезной нагрузки; неверный вход по-прежнему отвергается. -/
 noncomputable def decodeStep (block : BitVec 16) :
     Option (EuclideanSpace ℝ (Fin 5)) :=
   (Hagi.Runtime.dyadicBlockDecode block).map fun p =>

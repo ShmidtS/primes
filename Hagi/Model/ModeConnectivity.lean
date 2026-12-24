@@ -119,7 +119,7 @@ theorem swa_average_bound (a : Fin n → ℝ) (T : ℕ) (hT : 0 < T)
         rw [Finset.sum_sub_distrib, Finset.sum_const,
           Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       rw [h1, sub_div, mul_div_cancel_left₀ (a i) hTpos.ne']]
-  -- per-i Cauchy–Schwarz: (Σ_t d_t)² ≤ T·Σ_t d_t²
+  -- неравенство Коши–Буняковского для каждого i: (Σ_t d_t)² ≤ T·Σ_t d_t²
   have hcs : ∀ i : Fin n, (∑ t, (ws t i - a i)) ^ 2
       ≤ T * ∑ t, (ws t i - a i) ^ 2 := by
     intro i

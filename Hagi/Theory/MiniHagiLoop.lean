@@ -63,16 +63,16 @@ variable {ι V : Type} [Fintype V] [Nonempty V]
 гипотез и ничего не ослабляет. -/
 theorem full_loop_sound {p : ι → ℝ} {cov : List ι}
     (hGate : ExactGate p cov)
-    -- P2/P3: a committed certified adapter step
+    -- П2/П3: принятый сертифицированный шаг адаптера
     {S : Type*} {obj : S → ℝ} {s s' : S}
     (hStep : obj s' < obj s)
-    -- P4: task A frozen across task B's training
+    -- П4: задача A заморожена во время обучения задачи B
     {r d : Type*} [Fintype r] [Fintype d]
     (sA sA' : ι → AdaptState r d) (a : ι)
     (hFrozen : sA' a = sA a) (x : d → ℝ)
-    -- P5: OE search completeness hypothesis
+    -- П5: гипотеза полноты поиска OE
     {pP : Prog} {space : List Prog} (hIn : pP ∈ space)
-    -- P5: EB mean bound hypotheses
+    -- П5: гипотезы оценки среднего по EB
     (q : V → ℝ) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
     (X : ∀ t, (Fin t → V) → ℝ)
     (b : ℝ) (hb : 0 ≤ b) (hbnd : ∀ t pref, |X t pref| ≤ b)
@@ -84,16 +84,16 @@ theorem full_loop_sound {p : ι → ℝ} {cov : List ι}
         ≤ sig)
     (n : ℕ) (hn : 0 < n)
     (alpha : ℝ) (halpha1 : 0 < alpha) (halpha2 : alpha < 1) :
-    -- P1: covered positions contribute EXACTLY zero CE
+    -- П1: покрытые позиции дают РОВНО нулевой CE
     ceSum p cov = 0 ∧
-    -- P2/P3: the committed step updates and strictly descends
+    -- П2/П3: принятый шаг обновляет и строго убывает
     adapterStep obj s s' = s' ∧
       obj (adapterStep obj s s') < obj s ∧
-    -- P4: task A's output is IDENTICAL (zero forgetting)
+    -- П4: выход задачи A ИДЕНТИЧЕН (нулевое забывание)
     perTaskVec sA' a x = perTaskVec sA a x ∧
-    -- P5a: the OE-dedup search finds an obs-equivalent program
+    -- П5a: поиск OE с дедупликацией находит программу, эквивалентную по obs
     (∃ qw ∈ oeFirsts obsV space, obsV qw = obsV pP) ∧
-    -- P5b: the EB mean radius bounds the validation mean
+    -- П5b: радиус среднего по EB ограничивает среднее по валидации
     1 - alpha ≤ Hagi.Probability.prodPq (fun _ => q)
       (fun ω => |Hagi.Probability.azumaSum X n ω / (n : ℝ)| <
         Real.sqrt (2 * sig * Real.log (2 / alpha) / (n : ℝ))

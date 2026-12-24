@@ -112,7 +112,7 @@ theorem libObjective_eq_J3 (Lpred : Library N → ℝ) (bits : N → ℝ)
   unfold libObjective Hagi.Step.J3
   ring
 
-/-! ### One-step prune: code-стоимость (source: keep-shortest) -/
+/-! ### Отсечение за один шаг: код-стоимость (источник: keep-shortest) -/
 
 /-- Удаление эксперта неотрицательной стоимости не увеличивает
 код-стоимость библиотеки. source: hagi/mdl.py:98-99 — дубликаты
@@ -152,7 +152,7 @@ theorem prune_negative_experts_improve_sum {M : ℕ} (g : Fin M → ℝ)
     ∑ x ∈ s, g x < ∑ x ∈ s.erase i, g x :=
   Hagi.Growth.positive_selection_dominates g s i hi hg
 
-/-! ### Нога (a): one-step objective (MDLThreeCurrency) -/
+/-! ### Нога (a): цель за один шаг (MDLThreeCurrency) -/
 
 /-- СОСТАВНАЯ НОГА (a): MDL-цель (Lpred + λ·Lcode) НЕ РАСТЁТ на
 шаге prune — композиция `Hagi.Step.J3_nonincreasing` (λ_R = 0

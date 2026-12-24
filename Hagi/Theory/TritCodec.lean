@@ -5,26 +5,26 @@ import Mathlib.Tactic
 set_option linter.style.openClassical false
 
 /-!
-# The trit codec bridge — 5 trits per byte
+# Мост для кодека тритов — 5 тритов на байт
 
-The codec (`hagi/trunk_ops.py:375`:
-packed 5-trit/byte, «3^5=243<=2^8») packs a group of
-five ternary digits into one byte:
+Кодек (`hagi/trunk_ops.py:375`:
+упаковка по 5 тритов в байт, «3^5=243<=2^8») упаковывает группу
+из пяти троичных цифр в один байт:
 
-* code: `tritPack t = Σ tᵢ · 3^i` (pack_trits5, trunk_ops.py:386);
-* decode: digit `i = (v / 3^i) % 3` (unpack_trits5,
+* код: `tritPack t = Σ tᵢ · 3^i` (pack_trits5, trunk_ops.py:386);
+* декодирование: цифра `i = (v / 3^i) % 3` (unpack_trits5,
   trunk_ops.py:404-408).
 
-Since `3^5 = 243 ≤ 256 = 2^8`, every 5-trit group fits in one byte.
-This module proves the codec core only:
+Так как `3^5 = 243 ≤ 256 = 2^8`, каждая группа из 5 тритов
+помещается в один байт. Этот модуль доказывает только ядро кодека:
 
-* `tritPack_lt_243` — the `code < 243` guard (trunk_ops.py:391)
-  always holds;
+* `tritPack_lt_243` — предохранитель `code < 243` (trunk_ops.py:391)
+  выполняется всегда;
 * `trit_roundtrip` — decode ∘ encode = id (unpack (pack t) = t);
-* `tritPack_injective` — distinct groups get distinct codes
-  (a free corollary of the round-trip).
+* `tritPack_injective` — разные группы получают разные коды
+  (бесплатное следствие обратного преобразования).
 
-Adaptive context is out of scope here (see AdaptiveContext).
+Адаптивный контекст здесь вне рамок (см. AdaptiveContext).
 -/
 
 namespace Hagi.Theory.TritCodec
@@ -35,7 +35,8 @@ def tritPack (t : Fin 5 → Fin 3) : ℕ :=
   ∑ j ∈ Finset.range 5,
     (t ⟨j % 5, Nat.mod_lt j (by norm_num : (0 : ℕ) < 5)⟩ : ℕ) * 3 ^ j
 
-/-- unpack_trits5 (trunk_ops.py:404-408): цифра i = `(v / 3^i) % 3`. -/
+/-- unpack_trits5 (trunk_ops.py:404-408): цифра i = `(v / 3^i) % 3`,
+остаток от деления — старшие триты отбрасываются. -/
 def tritUnpack (v : ℕ) : Fin 5 → Fin 3 := fun i =>
   ⟨v / 3 ^ (i : ℕ) % 3, by
     have h := Nat.mod_lt (v / 3 ^ (i : ℕ)) (by norm_num : (0 : ℕ) < 3)

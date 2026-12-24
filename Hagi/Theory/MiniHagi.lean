@@ -6,61 +6,61 @@ import Hagi.Theory.Continual
 import Mathlib.Tactic
 
 /-!
-# Mini-HAGI bench bridge
+# Мост к бенчу Mini-HAGI
 
-The consumption bit tying the five certified bench
-components into ONE run on the real corpus
-(`scripts/bench_bridge.py`, `--mode mini-hagi`): trunk training
-(admission form), fiber grow (margin), continual GPM
-(span projection), ternary quantization (gate)
-and the Ville holdout stop.
+Бит потребления, связывающий пять сертифицированных компонент бенча
+в ОДИН запуск на реальном корпусе
+(`scripts/bench_bridge.py`, `--mode mini-hagi`): обучение ствола
+(форма допуска), рост волокон (запас), непрерывный GPM
+(проекция на оболочку), тернарное квантование (гейт)
+и остановка Ville по отложенной выборке.
 
-## The canonical objective rule
+## Правило канонической цели
 
-Heterogeneous phases are chained on ONE metric — the canonical
-objective `miniHagiCanonical a b = (a + b) / 2`, the mean MSE of
-all live tasks. Every trajectory step records obj = the
-canonical objective of the CURRENT model state, is admitted only
-by a measured canonical drop > 0, and the executable checker
-`Hagi.Runtime.CertChecker.checkTrajectory` re-verifies the whole
-chain.
+Неоднородные фазы связаны ОДНИМ показателем — канонической целью
+`miniHagiCanonical a b = (a + b) / 2`, средним MSE по всем живым
+задачам. Каждый шаг траектории записывает obj = каноническую цель
+ТЕКУЩЕГО состояния модели, допускается только по измеренному
+каноническому падению > 0, а исполняемая проверка
+`Hagi.Runtime.CertChecker.checkTrajectory` перепроверяет всю цепочку.
 
-## The bridges
+## Мосты
 
-`mini_hagi_canonical_drop`: per-task nonincrease with at least
-one strict decrease forces a strict canonical drop — why each
-phase's admission (measured on its own task surface) is valid on
-the canonical chain whenever the other task losses do not grow.
+`mini_hagi_canonical_drop`: невозрастание по каждой задаче хотя бы
+с одним строгим убыванием влечёт строгое каноническое падение —
+поэтому допуск каждой фазы (измеренный на её собственной задаче)
+законен на канонической цепочке, если потери по остальным задачам
+не растут.
 
-`mini_hagi_gpm_canonical_descent`: the phase-C bridge —
-`Hagi.Theory.ContinualBench.gpm_bench_bridge` makes the task-A loss EXACTLY
-invariant under a GPM step, so a measured task-B decrease is a
-canonical decrease: continual training descends the canonical
-objective with zero forgetting, certified.
+`mini_hagi_gpm_canonical_descent`: мост фазы C —
+`Hagi.Theory.ContinualBench.gpm_bench_bridge` делает потери на задаче A
+РОВНО инвариантными при шаге GPM, поэтому измеренное убывание на
+задаче B есть каноническое убывание: непрерывное обучение убывает
+каноническую цель с нулевым забыванием, сертифицированно.
 
-## Limits
+## Ограничения
 
-1. The model is a linear head over the FIXED byte-feature trunk
-   (family): GPM zero-forgetting and the grow mechanics
-   are linear-readout statements; a nonlinear trunk (mode)
-   stays its own certified bench.
-2. η = 1/10 fixed with snap-to-grid candidates; the admission is
-   the guarded measured drop (provable minimum).
-3. The corpus is LIVE and prunes across sessions (185 → ~31
-   usable); the bench asserts N > 0 and reports the run-time N.
-4. A rejected grow/quant and a never-firing stop are honest
-   OUTCOMES (telemetry), not failures.
+1. Модель — линейная голова над ФИКСИРОВАННЫМ стволом байтовых
+   признаков (семейство): нулевое забывание GPM и механика роста
+   — утверждения о линейном выходном слое; нелинейный ствол (режим)
+   остаётся своим отдельным сертифицированным бенчем.
+2. η = 1/10 фиксировано с кандидатами, привязанными к сетке; допуск —
+   охраняемое измеренное падение (доказуемый минимум).
+3. Корпус ЖИВОЙ и отсекается между сессиями (185 → ~31
+   пригодных); бенч требует N > 0 и сообщает N во время выполнения.
+4. Отвергнутые рост/квантование и ни разу не сработавшая остановка —
+   честные ИСХОДЫ (телеметрия), а не сбои.
 -/
 
 namespace Hagi.Theory.MiniHagi
 
-/-- The canonical objective: mean MSE over the live tasks. -/
+/-- Каноническая цель: среднее MSE по живым задачам. -/
 noncomputable def miniHagiCanonical (a b : ℝ) : ℝ := (a + b) / 2
 
-/-- **mini_hagi_canonical_drop**: if neither task loss
-grows and at least one strictly decreases, the canonical
-objective strictly decreases — the admission contract every
-mini-HAGI phase satisfies on the shared chain. -/
+/-- **mini_hagi_canonical_drop**: если потери ни по одной задаче не
+растут и хотя бы по одной строго убывают, каноническая цель
+строго убывает — контракт допуска, который каждая фаза mini-HAGI
+выполняет на общей цепочке. -/
 theorem mini_hagi_canonical_drop {a a' b b' : ℝ}
     (ha : a' ≤ a) (hb : b' ≤ b)
     (h : a' < a ∨ b' < b) :
@@ -68,12 +68,13 @@ theorem mini_hagi_canonical_drop {a a' b b' : ℝ}
   unfold miniHagiCanonical
   rcases h with h | h <;> linarith
 
-/-- **mini_hagi_gpm_canonical_descent**: the phase-C
-bridge. A GPM step (each row of `ΔW` orthogonal to every task-A
-input) leaves the task-A bench loss EXACTLY invariant
-(`Hagi.Theory.ContinualBench.gpm_bench_bridge`); a measured task-B loss decrease then
-forces a strict canonical-objective decrease — continual
-training descends the chain with certified zero forgetting. -/
+/-- **mini_hagi_gpm_canonical_descent**: мост фазы C.
+Шаг GPM (каждая строка `ΔW` ортогональна каждому входу задачи A)
+оставляет потери бенча на задаче A РОВНО инвариантными
+(`Hagi.Theory.ContinualBench.gpm_bench_bridge`); тогда измеренное убывание
+потерь на задаче B влечёт строгое убывание канонической цели —
+непрерывное обучение убывает вдоль цепочки с сертифицированным
+нулевым забыванием. -/
 theorem mini_hagi_gpm_canonical_descent
     {n KA KB : ℕ} (W ΔW : Matrix (Fin 1) (Fin n) ℝ)
     (xsA : Fin KA → (Fin n → ℝ)) (ysA : Fin KA → ℝ)
