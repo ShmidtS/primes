@@ -21,6 +21,7 @@ Caution learned here: in `N * q ^ (N - 1)` the subtraction is in `ℝ` (elaborat
 open scoped BigOperators
 open Filter Topology intervalIntegral MeasureTheory
 open MeasureTheory ProbabilityTheory
+open Set
 
 namespace Hagi.Research.NumberTheory
 
@@ -198,5 +199,58 @@ theorem variance_add_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {
   have heq : (fun ω => a * X ω + b * Y ω) = (fun ω => a * X ω) + (fun ω => b * Y ω) := by
     funext ω; simp only [Pi.add_apply]
   rw [heq, IndepFun.variance_add hX' hY' h', variance_const_mul, variance_const_mul]
+
+/-!
+## The decrease condition, now proved
+
+The engine's tail bound needs `f x = (log x)^2 x^(-beta)` nonincreasing on `[P, ∞)`. Write
+`f = exp ∘ g` with `g x = 2 log (log x) - beta log x` on `x > 1`. `hasDerivAt_logF`: `g` has
+derivative `2 (log x)⁻¹ x⁻¹ - beta x⁻¹`, whose sign is the sign of `2 - beta log x`.
+`antitoneOn_logF`: for `beta > 0`, `g` is nonincreasing on `[exp(2 / beta), ∞)`. So the bound is
+valid for `P >= exp(2 / beta)` - `P >= 7` at `beta = 1.05`, `P >= 4` at 1.5, `P >= 3` for
+`beta >= 2` - which is what `tail_I` enforces. (`f` decreases with `g`; lifting the statement
+from `g` to `f = exp ∘ g` is not written out here.) -/
+
+/-- Derivative of `g x = 2 log (log x) - beta log x`, the logarithm of `f x = (log x)^2 x^(-beta)`:
+`g' x = (log x)⁻¹ * x⁻¹ * 2 - beta * x⁻¹`, which is `<= 0` exactly from `x >= exp(2 / beta)` on. -/
+theorem hasDerivAt_logF {β : ℝ} {x : ℝ} (hx : 1 < x) :
+    HasDerivAt (fun y : ℝ => 2 * Real.log (Real.log y) - β * Real.log y)
+      (2 * ((Real.log x)⁻¹ * x⁻¹) - β * x⁻¹) x := by
+  have hl : HasDerivAt Real.log x⁻¹ x := Real.hasDerivAt_log (ne_of_gt (lt_trans zero_lt_one hx))
+  have hll : HasDerivAt (fun y => Real.log (Real.log y)) ((Real.log x)⁻¹ * x⁻¹) x := by
+    have := (Real.hasDerivAt_log (ne_of_gt (Real.log_pos hx))).comp x hl
+    exact this
+  exact (hll.const_mul 2).sub (hl.const_mul β)
+/-- `g x = 2 log (log x) - beta log x` is nonincreasing on `[exp(2/beta), ∞)` for `beta > 0`. -/
+theorem antitoneOn_logF {β : ℝ} (hβ : 0 < β) :
+    AntitoneOn (fun y : ℝ => 2 * Real.log (Real.log y) - β * Real.log y)
+      (Set.Ici (Real.exp (2 / β))) := by
+  have h1 : 1 < Real.exp (2 / β) := Real.one_lt_exp_iff.mpr (by positivity)
+  have hdiff : ∀ y, 1 < y → DifferentiableAt ℝ
+      (fun y : ℝ => 2 * Real.log (Real.log y) - β * Real.log y) y :=
+    fun y hy => (hasDerivAt_logF hy).differentiableAt
+  refine antitoneOn_of_deriv_nonpos (convex_Ici _)
+    (fun y hy => (hdiff y (lt_of_lt_of_le h1 hy)).continuousAt.continuousWithinAt) ?_ ?_
+  · intro y hy
+    rw [interior_Ici] at hy
+    exact (hdiff y (lt_trans h1 hy)).differentiableWithinAt
+  · intro y hy
+    rw [interior_Ici] at hy
+    have hy1 : 1 < y := lt_trans h1 hy
+    have hlogy : 2 / β ≤ Real.log y := by
+      have hpos : 0 < Real.exp (2 / β) := Real.exp_pos _
+      have h := Real.log_le_log hpos hy.le
+      rw [Real.log_exp] at h
+      exact h
+    have hL : 0 < Real.log y := Real.log_pos hy1
+    rw [(hasDerivAt_logF hy1).deriv]
+    have h2 : 2 / Real.log y ≤ β := (div_le_iff₀ hL).mpr (by
+      have hb : β * (2 / β) = 2 := by field_simp
+      calc 2 = β * (2 / β) := hb.symm
+        _ ≤ β * Real.log y := mul_le_mul_of_nonneg_left hlogy hβ.le)
+    have : 2 * ((Real.log y)⁻¹ * y⁻¹) - β * y⁻¹ = y⁻¹ * (2 / Real.log y - β) := by
+      field_simp
+    rw [this]
+    exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr h2)
 
 end Hagi.Research.NumberTheory
