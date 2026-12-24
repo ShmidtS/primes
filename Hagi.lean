@@ -573,6 +573,7 @@ import Hagi.Optimization.NakatsukasaHighamPolar
 import Hagi.Optimization.PolarRT3Cert
 import Hagi.Optimization.MuonEpsGain
 import Hagi.Optimization.MuonVonNeumann
+import Hagi.Optimization.NewtonQuadratic
 import Hagi.Optimization.NatGPM
 import Hagi.Optimization.CauchySchwarzEquilibrium
 import Hagi.Optimization.PolarGramOpt
