@@ -478,6 +478,45 @@ theorem ce_lipschitz_inf_two (y : V) (z h : V → ℝ) (b : ℝ) (hb : ∀ i, |h
 
 end CELipschitz
 
+/-- **Редкая строка всё же вредит: точная нижняя граница.** Если логит класса `j` сдвинут
+вверх на `d ≥ 0` при неизменных прочих логитах, `lse` растёт не меньше чем на
+`log (1 + p_j (e^d − 1))`, где `p_j` — вероятность класса `j` до сдвига. Рост
+экспоненциален по `d`: при `d = 10` даже `p_j = 10⁻⁴` даёт `Δlse ≥ 1.16` nat. Поэтому
+«редкая строка не даёт вклада» верно лишь пока остаток её логита мал. -/
+theorem lse_shift_lower_bound {V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
+    (z : V → ℝ) (j : V) (d : ℝ) (hd : 0 ≤ d) :
+    lse z + Real.log (1 + softmax z j * (Real.exp d - 1))
+      ≤ lse (fun i => if i = j then z j + d else z i) := by
+  have hS : 0 < ∑ i, Real.exp (z i) :=
+    Finset.sum_pos (fun i _ => Real.exp_pos _) Finset.univ_nonempty
+  have hed : 1 ≤ Real.exp d := Real.one_le_exp_iff.mpr hd
+  set S : ℝ := ∑ i, Real.exp (z i) with hSdef
+  have hform : Real.exp (z j) / S * (Real.exp d - 1)
+      = Real.exp (z j) * (Real.exp d - 1) / S := by rw [div_eq_mul_inv]; ring
+  have hsplit : S + Real.exp (z j) * (Real.exp d - 1)
+      = S * (1 + Real.exp (z j) * (Real.exp d - 1) / S) := by
+    field_simp [ne_of_gt hS]
+  have hsum : ∑ i, Real.exp (if i = j then z j + d else z i)
+      = (∑ i, Real.exp (z i)) + Real.exp (z j) * (Real.exp d - 1) := by
+    have hsplit : ∀ i, Real.exp (if i = j then z j + d else z i)
+        = (if i = j then Real.exp (z j + d) - Real.exp (z j) else 0) + Real.exp (z i) := by
+      intro i; by_cases h : i = j
+      · subst h; simp
+      · simp [h]
+    simp only [hsplit, Finset.sum_add_distrib, Real.exp_add]
+    simp
+    ring
+  have hp : 0 ≤ softmax z j * (Real.exp d - 1) :=
+    mul_nonneg (div_nonneg (Real.exp_pos _).le hS.le) (sub_nonneg.mpr hed)
+  have h1 : 0 < 1 + softmax z j * (Real.exp d - 1) := by positivity
+  unfold lse softmax
+  rw [hsum]
+  have h1' : 0 < 1 + Real.exp (z j) * (Real.exp d - 1) / S := by
+    unfold softmax at h1
+    rw [hform] at h1; exact h1
+  rw [hform, hsplit, Real.log_mul (ne_of_gt hS) (ne_of_gt h1')]
+
+
 
 section ScalarResidual
 
