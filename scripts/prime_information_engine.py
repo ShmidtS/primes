@@ -57,12 +57,19 @@ def tail_I(P: int, beta: mp.mpf) -> mp.mpf:
 
     For p > P: (1 - p^-beta)^-2 <= (1 - 2^-beta)^-2, and primes are a subset of integers, so the
     dropped part is at most (1 - 2^-beta)^-2 * sum_{n > P} (log n)^2 n^-beta.  The summand
-    decreases for n >= P >= 3 and beta > 1, so the sum is at most the integral from P on:
-        integral_P^inf (log x)^2 x^-beta dx
-          = P^(1-beta) [ (log P)^2 / (b-1) + 2 log P / (b-1)^2 + 2 / (b-1)^3 ],  b = beta.
-    Valid for P >= 3 and beta > 1 (checked in the doc test at the bottom).
+    f(x) = (log x)^2 x^-beta DECREASES only from x >= exp(2 / beta) on:
+        f'(x) = x^(-beta-1) log x (2 - beta log x),
+    so the integral comparison needs P >= exp(2 / beta) (e.g. P >= 7 at beta = 1.05, P >= 4 at
+    1.5, P >= 3 at beta >= 2).  With that:
+        integral_P^inf f = P^(1-beta) [ (log P)^2 / (b-1) + 2 log P / (b-1)^2 + 2 / (b-1)^3 ].
+    Raises if P is below the decreasing range: the bound would then be invalid.
+    NOT covered here: explicit tail bounds for S, U and log Z - the script reports them from
+    the Euler product only, without a certified remainder.
     """
     b = mp.mpf(beta)
+    if mp.log(P) * b < 2:
+        raise ValueError(f"tail_I: P={P} is below exp(2/beta)={mp.nstr(mp.e ** (2 / b), 4)}; "
+                         "f(x)=(log x)^2 x^-beta is not decreasing on [P, inf)")
     lp = mp.log(P)
     d = b - 1
     integral = mp.mpf(P) ** (1 - b) * (lp**2 / d + 2 * lp / d**2 + 2 / d**3)
@@ -92,8 +99,9 @@ def engine(beta: float, P: int) -> dict:
         "C": b**2 * i_zeta,
         "share_first10": mp.fsum(top) / i_zeta,
         "top": sorted(zip(primes, t["I"]), key=lambda kv: -kv[1])[: len(FIRST_PRIMES)],
-        "tail_I": tail_I(P, b),
-        "tail_rel": tail_I(P, b) / i_zeta,
+        # The bound is valid only for P >= exp(2/beta); report it as unavailable otherwise.
+        "tail_I": tail_I(P, b) if mp.log(P) * b >= 2 else None,
+        "tail_rel": (tail_I(P, b) / i_zeta) if mp.log(P) * b >= 2 else None,
     }
 
 
@@ -104,7 +112,8 @@ def _fmt(x: mp.mpf, w: int = 10) -> str:
 def report(betas: list[float], P: int, top: int) -> None:
     print(f"Prime Information Engine  (primes <= {P:,}; mpmath {mp.__version__}; not interval-certified)")
     print("beta    logZ(E)   logZ(z)     U(E)     U(z)      S       I(E)      I(z)      C      "
-          "first10%   tail(I)   tail/I")
+          "first10%   tail(I)   tail/I   (tail: bound valid only for P >= exp(2/beta); "
+          "S, U, logZ have no certified remainder)")
     for beta in betas:
         r = engine(beta, P)
         print(f"{beta:<6} {_fmt(r['logZ'][0])} {_fmt(r['logZ'][1])} {_fmt(r['U'][0])} {_fmt(r['U'][1])} "

@@ -111,8 +111,13 @@ is the wrong tool; the von Mangoldt sum or analytic continuation is needed.
 
 `step_le_integral`: one cell - the right-end value of `f` is at most the integral over the
 cell. `sum_le_integral_cells`: summing the cells, the integers beyond `P` contribute at most
-`integral_P^(P+k) f`. Applied to `f x = (log x)^2 x^(-beta)` (decreasing for `x >= 3`,
-`beta > 1`) this bounds the Fisher information of all primes above `P`, after dividing by
+`integral_P^(P+k) f`. Applied to `f x = (log x)^2 x^(-beta)` this bounds the Fisher
+information of all primes above
+`P`, after dividing by `(1 - 2^(-beta))^2` - PROVIDED `f` is decreasing on `[P, ∞)`. CORRECTION
+(an earlier header said `x >= 3`): `f'(x) = x^(-beta-1) log x (2 - beta log x)`, so `f`
+decreases only from `x >= exp(2 / beta)` on: `P >= 7` at `beta = 1.05`, `P >= 4` at 1.5, `P >= 3`
+for `beta >= 2`. The engine now refuses the bound below that range. Proving the decrease in
+Lean is not done; the engine's `tail_I` is the only place the condition is enforced.
 `(1 - 2^(-beta))^2`.
 -/
 
