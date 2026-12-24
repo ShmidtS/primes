@@ -112,4 +112,28 @@ theorem dictBytes_linear_bound (c B : ℝ) (n : ℕ) (hdens : (n : ℝ) ≤ c * 
     exact mul_le_mul_of_nonneg_right hdens (by norm_num)
   linarith
 
+/-! CORRECTION of the constant-density reading (P2-22). Third point, 18:43: 1 170 196 entries
+for a 61.0 MB book - cumulative 19.2 K per MB, and the INCREMENTAL density jumped from 10.8
+K/MB (14:31-16:02) to 75.7 K/MB (16:02-18:43), one new entry per 13.9 new bytes. No code change
+in the dictionary since 16:00 and ordinary trunk ingests only. What changed is the DATA: the
+per-byte entropy `h1` of the ingested chunks rose from ~2.13 to ~2.58 nat/B over the last two
+20-ingest windows. High-entropy data repeats 24-byte keys less within a chunk but makes almost
+every position a NEW key. So the density is a property of the data, not a constant:
+`dictBytes_var_density` bounds the dictionary by a weighted sum `Σ c i · B i` over domains, and
+`dictBytes_linear_bound` is the special case `c i = c`. A per-ingest entry count is not on the
+ledger, so the density-vs-entropy link is a hypothesis with two time points, not a measurement. -/
+
+/-- Variable-density growth: if the book is a list of domains, the `i`-th of `B i` bytes yielding
+at most `c i · B i` entries, the dictionary is bounded by `7 + 28·Σ c i·B i` - a weighted sum
+in which high-entropy domains (large `c`) dominate. -/
+theorem dictBytes_var_density (doms : Finset ℕ) (B : ℕ → ℕ) (c : ℕ → ℝ) (n : ℕ)
+    (hdens : (n : ℝ) ≤ ∑ i ∈ doms, c i * (B i : ℝ)) :
+    (dictBytes 24 n : ℝ) ≤ 7 + 28 * ∑ i ∈ doms, c i * (B i : ℝ) := by
+  have h1 : (dictBytes 24 n : ℝ) = 7 + (n : ℝ) * 28 := by
+    unfold dictBytes; push_cast; ring
+  rw [h1]
+  have h2 : ((n : ℝ)) * 28 ≤ (∑ i ∈ doms, c i * (B i : ℝ)) * 28 := by
+    exact mul_le_mul_of_nonneg_right hdens (by norm_num)
+  linarith
+
 end Hagi.Model
