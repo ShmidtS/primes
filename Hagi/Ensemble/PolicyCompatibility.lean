@@ -78,6 +78,24 @@ theorem mopd_kl_scaling_warning {Dbase Dpolicy : ℝ}
   rw [le_div_iff₀ heps]
   linarith
 
+/-- **Условное масштабирование при произвольном lam.** Если расхождение политик в `lam ≥ 1` раз
+выше опорного уровня (далёкий учитель), то допуск ε на траектории KL сжимает бюджет
+расхождения в то же число раз: `Dbase ≤ 1/(ε·lam)`. В отличие от `mopd_kl_scaling_warning`,
+где lam было вшито как ровно 5 (точное равенство с измеренной величиной), здесь lam — любое
+измеренное не меньше единицы: теорема применима и к lam = 4.9, и к lam = 5.1. Измеренное
+значение нельзя формализовать точным равенством — только неравенством или диапазоном. -/
+theorem mopd_kl_scaling_general {Dbase Dpolicy lam : ℝ}
+    (hscale : Dpolicy = lam * Dbase) (hlam : 1 ≤ lam)
+    (hbase : 0 < Dbase)
+    {ε : ℝ} (heps : 0 < ε)
+    (hsafe : Dpolicy * ε ≤ 1) :
+    Dbase ≤ 1 / ε / lam := by
+  have h1 : lam * Dbase * ε ≤ 1 := by
+    rw [← hscale]; exact hsafe
+  rw [le_div_iff₀ (by linarith : (0:ℝ) < lam)]
+  rw [le_div_iff₀ heps]
+  nlinarith
+
 
 end Hagi.Ensemble
 

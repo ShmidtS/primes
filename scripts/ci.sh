@@ -135,11 +135,11 @@ if [ "$fail" -ne 0 ]; then echo "CI: FAIL (early)"; exit 1; fi
 
 step "StatementDupCheck (no two decls share statement hash)"
 out=$(python scripts/StatementDupCheck.py 2>&1 | tail -1)
-echo "$out"; case "$out" in STMDUP:\ PASS*) ;; *) fail=1;; esac
+echo "$out"; case "$out" in STMDUP:\ PASS*) ;; *) echo "STMDUP: FAIL"; fail=1;; esac
 
 step "MachineDiffTest (reference machine differential tests)"
 out=$(python scripts/MachineDiffTest.py 2>&1 | tail -1)
-echo "$out"; case "$out" in MACHINEDIFF:\ PASS*) ;; *) fail=1;; esac
+echo "$out"; case "$out" in MACHINEDIFF:\ PASS*) ;; *) echo "MACHINEDIFF: FAIL"; fail=1;; esac
 
 
 step "AllAxiomCheck (axioms of ALL Hagi.* theorems)"
