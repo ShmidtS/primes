@@ -52,4 +52,26 @@ theorem totalGrowth_le_totalEvidence (g dE : ℕ → ℝ) (κ : ℝ) (n : ℕ) (
   split
   · exact (le_div_iff₀' hκ).2 (by simpa using ‹dE t ≥ (fun t => κ * g t) t ›)
   · exact (le_div_iff₀' hκ).2 (by linarith [hdE t])
+/-! Underpriced growth. The price of volume in HAGI_v2 is `numel` of the weights, and the weights
+are 87 KB of a 26.1 MB model (P2-21): the true price of stored model is ~300× the priced one.
+`underpriced_admits_r_times_more`: with the same evidence the underpriced test admits a gain `r`
+times as large as the true-price test does. `true_price_bound_smaller`: the bound a given
+evidence puts on the kept gain is `r` times smaller at the true price. -/
+
+theorem underpriced_admits_r_times_more (dE κ r g : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r)
+    (hg : 0 ≤ g) (htrue : r * κ * g ≤ dE) :
+    keptGain (r * g) dE (κ * (r * g)) = r * g := by
+  unfold keptGain
+  split
+  · rfl
+  · have : κ * (r * g) = r * κ * g := by ring
+    linarith
+/-- Evidence `dE ≥ 0` bounds the kept gain by `dE / κ` at the priced cost and by `dE / (r·κ)` at
+the true one; the second bound is the smaller. -/
+theorem true_price_bound_smaller (dE κ r : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r) (hdE : 0 ≤ dE) :
+    dE / (r * κ) ≤ dE / κ := by
+  have hpos : 0 < r * κ := by nlinarith
+  rw [div_le_div_iff₀ hpos hκ]
+  nlinarith [mul_nonneg hdE (sub_nonneg.mpr hr)]
+
 end Hagi.System
