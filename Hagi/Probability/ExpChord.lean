@@ -43,12 +43,12 @@ theorem hoeffding_chord_mgf {V : Type*} [Fintype V] [Nonempty V]
         + (∑ x : V, q x * g x - a) / (b - a)
           * Real.exp (r * (b - ∑ x : V, q x * g x)) := by
   set μ := ∑ x : V, q x * g x with hμd
-  -- per-vertex chord on [a - mu, b - mu]
+  -- хорда в каждой вершине на [a - mu, b - mu]
   have hdev : ∀ v : V, (a - μ) ≤ (g v - μ) ∧ (g v - μ) ≤ (b - μ) := by
     intro v
     constructor <;> linarith [hlo v, hhi v]
   have hlt : a - μ < b - μ := by linarith
-  -- sum the chord with weights
+  -- суммируем хорду с весами
   have hchord : ∀ v : V, q v * Real.exp (r * (g v - μ))
       ≤ q v * ((b - μ - (g v - μ)) / (b - μ - (a - μ)) * Real.exp (r * (a - μ))
         + (g v - μ - (a - μ)) / (b - μ - (a - μ)) * Real.exp (r * (b - μ))) :=
@@ -56,7 +56,7 @@ theorem hoeffding_chord_mgf {V : Type*} [Fintype V] [Nonempty V]
       (Hagi.Foundations.exp_chord_r (a := a - μ) (b := b - μ) hlt (hdev v).1 (hdev v).2 r)
       (le_of_lt (hq v))
   refine le_trans (Finset.sum_le_sum (fun v _ => hchord v)) ?_
-  · -- sum of weights times chord = RHS (weights sum to 1)
+  · -- сумма весов, умноженных на хорду, = правая часть (сумма весов равна 1)
     have h1 : ∑ v : V, q v * (((b - μ) - (g v - μ)) / (b - μ - (a - μ))
           * Real.exp (r * (a - μ))
         + ((g v - μ) - (a - μ)) / (b - μ - (a - μ)) * Real.exp (r * (b - μ)))
@@ -67,7 +67,7 @@ theorem hoeffding_chord_mgf {V : Type*} [Fintype V] [Nonempty V]
       rw [hden]
       ring
     rw [h1]
-    -- now average the affine weights
+    -- теперь усредняем аффинные веса
     have hwavg1 : ∑ v : V, q v * ((b - g v) / (b - a))
         = (b - μ) / (b - a) := by
       have : ∀ v : V, q v * ((b - g v) / (b - a))
@@ -100,7 +100,7 @@ theorem hoeffding_chord_mgf {V : Type*} [Fintype V] [Nonempty V]
           rw [← Finset.mul_sum, hq1, mul_one]
         rw [hqa]
       rw [hga]
-    -- distribute the sum over the two terms
+    -- распределяем сумму по двум слагаемым
     have hsplit : ∑ v : V, q v * ((b - g v) / (b - a) * Real.exp (r * (a - μ))
         + (g v - a) / (b - a) * Real.exp (r * (b - μ)))
         = ∑ v : V, q v * ((b - g v) / (b - a)) * Real.exp (r * (a - μ))
@@ -499,7 +499,7 @@ theorem minkowski_finite {V : Type*} [Fintype V] (a b : V → ℝ) {p q : ℝ}
         rw [hpq]; norm_num : (1:ℝ) / p + 1 / q ≠ 0), hpq, Real.rpow_one]
     have hXqpos : (0:ℝ) < X ^ (1 / q) := Real.rpow_pos_of_pos hXpos _
     -- cancel: X^{1/p} * X^{1/q} <= C * X^{1/q}  =>  X^{1/p} <= C
-    -- hchain : X <= C * X^{1/q}; write X = X^{1/p} * X^{1/q} on the left only
+    -- hchain : X <= C * X^{1/q}; слева пишем X = X^{1/p} * X^{1/q}
     have hstep : X ^ (1 / p) * X ^ (1 / q)
         ≤ (((∑ v : V, |a v| ^ p) ^ (1 / p)
             + (∑ v : V, |b v| ^ p) ^ (1 / p)) * X ^ (1 / q)) := by
@@ -518,7 +518,7 @@ theorem lp_one_le_card {V : Type*} [Fintype V] (g : V → ℝ) {p q : ℝ}
       ≤ (∑ v : V, |g v| ^ p) ^ (1 / p)
         * (Fintype.card V : ℝ) ^ (1 / q) := by
   have h := hoelder_finite (V := V) g (fun _ : V => (1:ℝ)) hp hpq
-  -- RHS second factor: (sum 1^q)^{1/q} = card^{1/q}
+  -- второй множитель справа: (sum 1^q)^{1/q} = card^{1/q}
   have hone : (∑ v : V, (|(1:ℝ)| ^ q)) = (Fintype.card V : ℝ) := by
     have h1 : ∀ v : V, (|(1:ℝ)| ^ q) = 1 := by
       intro v
@@ -580,10 +580,10 @@ theorem hoelder_weighted {V : Type*} [Fintype V] (w a b : V → ℝ) {p q : ℝ}
         rw [← Real.rpow_add hwvpos, hpq, Real.rpow_one]
     linear_combination (|b v| * |a v|) * hkey.symm
   rw [Finset.sum_congr rfl (fun v _ => habsorb v)]
-  -- apply unweighted Hoelder to the absorbed functions
+  -- применяем невзвешенный Гёльдера к поглощённым функциям
   have h := hoelder_finite (fun v => w v ^ (1 / p) * |a v|)
     (fun v => w v ^ (1 / q) * |b v|) hp hpq
-  -- simplify RHS factors: (w^{1/p}|a|)^p = w |a|^p
+  -- упрощаем множители справа: (w^{1/p}|a|)^p = w |a|^p
   have hfac1 : ∀ v : V, abs (w v ^ (1 / p) * |a v|) ^ p = w v * |a v| ^ p := by
     intro v
     rw [abs_of_nonneg (mul_nonneg (Real.rpow_nonneg (hw v) (1 / p)) (abs_nonneg _))]
@@ -626,14 +626,14 @@ theorem lp_mean_le_rms {V : Type*} [Fintype V] (w g : V → ℝ) {p q : ℝ}
     ∑ v : V, w v * |g v|
       ≤ (∑ v : V, w v * |g v| ^ p) ^ (1 / p) := by
   have h := hoelder_weighted w g (fun _ => (1:ℝ)) hw hp hpq
-  -- second factor: (sum w * |1|^q)^{1/q} = (sum w)^{1/q} = 1
+  -- второй множитель: (sum w * |1|^q)^{1/q} = (sum w)^{1/q} = 1
   have hone : (∑ v : V, w v * |(1:ℝ)| ^ q) = 1 := by
     have h1 : ∀ v : V, w v * |(1:ℝ)| ^ q = w v := by
       intro v
       rw [abs_one, one_rpow, mul_one]
     rw [Finset.sum_congr rfl (fun v _ => h1 v), hw1]
   rw [hone] at h
-  -- second factor becomes 1^{1/q} = 1
+  -- второй множитель превращается в 1^{1/q} = 1
   rw [one_rpow, mul_one] at h
   -- LHS: |g v * 1| = |g v|
   have hL : ∑ v : V, w v * |g v * (1:ℝ)| = ∑ v : V, w v * |g v| := by
@@ -718,7 +718,7 @@ theorem minkowski_weighted {V : Type*} [Fintype V] (w a b : V → ℝ) {p q : �
         = (fun v => |a v + b v| ^ p) := by
       funext v
       rw [← Real.rpow_mul (abs_nonneg _) (p - 1) q, hp1q]
-    -- weighted Hoelder both
+    -- взвешенный Гёльдер с обеих сторон
     have hH1 : ∑ v : V, w v * (|a v| * |a v + b v| ^ (p - 1))
         ≤ (∑ v : V, w v * |a v| ^ p) ^ (1 / p) * X ^ (1 / q) := by
       have h := hoelder_weighted w (fun v => a v)
@@ -777,7 +777,7 @@ theorem minkowski_weighted {V : Type*} [Fintype V] (w a b : V → ℝ) {p q : �
           add_le_add hH1 hH2
         _ = ((∑ v : V, w v * |a v| ^ p) ^ (1 / p)
             + (∑ v : V, w v * |b v| ^ p) ^ (1 / p)) * X ^ (1 / q) := by ring
-    -- factor and cancel
+    -- раскладываем на множители и сокращаем
     have hXsplit : X ^ (1 / p) * X ^ (1 / q) = X := by
       rw [← Real.rpow_add' hXnn (by
         rw [hpq]; norm_num : (1:ℝ) / p + 1 / q ≠ 0), hpq, Real.rpow_one]
@@ -813,7 +813,7 @@ theorem lyapunov_moment_mono {V : Type*} [Fintype V] (w g : V → ℝ)
     ring
   have h := lp_mean_le_rms (p := p) (q := p / (p - 1)) w
     (fun v => |g v| ^ r) hw hw1 hp1 hpq
-  -- unwrap abs and collapse powers inside h
+  -- раскрываем abs и сворачиваем степени внутри h
   have habs : ∀ v : V, w v * abs (|g v| ^ r) = w v * |g v| ^ r := by
     intro v
     rw [abs_of_nonneg (Real.rpow_nonneg (abs_nonneg _) r)]
@@ -834,13 +834,13 @@ theorem lyapunov_moment_mono {V : Type*} [Fintype V] (w g : V → ℝ)
   have hsnn : (0:ℝ) ≤ ∑ v : V, w v * |g v| ^ s :=
     Finset.sum_nonneg (fun v _ => mul_nonneg (hw v)
       (Real.rpow_nonneg (abs_nonneg _) s))
-  -- raise h to power 1/r (monotone for nonneg base)
+  -- возводим h в степень 1/r (монотонно при неотрицательном основании)
   have hstep : (∑ v : V, w v * |g v| ^ r) ^ (1 / r)
       ≤ ((∑ v : V, w v * |g v| ^ s) ^ (r / s)) ^ (1 / r) :=
     Real.rpow_le_rpow (x := ∑ v : V, w v * |g v| ^ r)
       (y := (∑ v : V, w v * |g v| ^ s) ^ (r / s)) (z := 1 / r) hnn h
       (by positivity : (0:ℝ) ≤ 1 / r)
-  -- collapse the double power
+  -- сворачиваем двойную степень
   have hcollapse : ((∑ v : V, w v * |g v| ^ s) ^ (r / s)) ^ (1 / r)
       = (∑ v : V, w v * |g v| ^ s) ^ (1 / s) := by
     rw [← Real.rpow_mul hsnn]

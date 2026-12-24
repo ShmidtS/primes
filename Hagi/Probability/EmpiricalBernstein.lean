@@ -663,21 +663,21 @@ theorem multidomain_log_understated (e d : ℕ) (alpha : ℝ) (he : 0 < e) (hd :
   ring
 
 /-! ### Диагностический радиус Катони против доказанного EB-радиуса -/
-/-- Diagnostic (Catoni-style) radius is the EB radius with the `max|d|` term dropped. -/
+/-- Диагностический радиус (в стиле Катони) — это радиус EB без слагаемого `max|d|`. -/
 theorem catoni_radius_le_eb (sig L n b : ℝ) (hsig : 0 ≤ sig) (hL : 0 ≤ L) (hn : 0 < n)
     (hb : 0 ≤ b) :
     Real.sqrt (2 * sig * L / n) ≤ Real.sqrt (2 * sig * L / n) + 2 * b * L / n := by
   have h : 0 ≤ 2 * b * L / n := by positivity
   linarith
 
-/-- **Strict gap**: with `b > 0` and `L > 0` the diagnostic radius is strictly below the
-provable EB radius, hence is NOT a valid `(1−α)`-radius for the mean. -/
+/-- **Строгий зазор**: при `b > 0` и `L > 0` диагностический радиус строго меньше
+доказуемого радиуса EB, поэтому НЕ является корректным `(1−α)`-радиусом для среднего. -/
 theorem catoni_radius_lt_eb (sig L n b : ℝ) (hL : 0 < L) (hn : 0 < n) (hb : 0 < b) :
     Real.sqrt (2 * sig * L / n) < Real.sqrt (2 * sig * L / n) + 2 * b * L / n := by
   have h : 0 < 2 * b * L / n := by positivity
   linarith
 
-/-- Only with a zero range bound (`b = 0`) do the two radii coincide. -/
+/-- Только при нулевой границе размаха (`b = 0`) оба радиуса совпадают. -/
 theorem catoni_radius_eq_eb_iff (sig L n b : ℝ) (hL : 0 < L) (hn : 0 < n) (hb : 0 ≤ b) :
     Real.sqrt (2 * sig * L / n) + 2 * b * L / n = Real.sqrt (2 * sig * L / n) ↔ b = 0 := by
   constructor
@@ -836,11 +836,11 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
           - (∑ k : Fin n, (∑ j, (x k - x j) ^ 2) ^ 2) / n := by
     classical
     set S : ℕ → ℝ := fun r => ∑ i, x i ^ r with hS
-    -- a double sum of a product x_k^a * x_j^b is a product of moments
+    -- двойная сумма произведения x_k^a * x_j^b — это произведение моментов
     have hpair : ∀ (a b : ℕ), (∑ k, ∑ j, x k ^ a * x j ^ b) = S a * S b := by
       intro a b
       rw [Finset.sum_mul_sum]
-    -- a summand that does not depend on the inner index
+    -- слагаемое, не зависящее от внутреннего индекса
     have hconst : ∀ (c : Fin n → ℝ), (∑ k, ∑ j : Fin n, c k) = n * (∑ k, c k) := by
       intro c
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Finset.mul_sum]
@@ -848,7 +848,7 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
         = ∑ j, ∑ j', (x k - x j) ^ 2 * (x k - x j') ^ 2 := fun k => by
       rw [sq, ← Finset.sum_mul_sum]
     rw [Finset.sum_congr rfl fun k _ => hsquare k]
-    -- pointwise expansion of a double sum into moments
+    -- поточечное разложение двойной суммы в моменты
     have hL : (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2 + 4 * x k ^ 3
       * x j))
         = (∑ k, ∑ j : Fin n, x k ^ 2) - (∑ k, ∑ j, x k ^ 1 * x j ^ 1) - (∑ k, ∑ j : Fin n, x k ^ 4)
@@ -865,13 +865,13 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
       have e1 : ∀ (k j : Fin n), x k * x j = x k ^ 1 * x j ^ 1 := fun k j => by
         ring
       simp only [e, Finset.sum_sub_distrib, Finset.sum_add_distrib, e1, Finset.mul_sum]
-    -- the triple sum collapses for fixed k (the inner sum is a square of a linear form)
+    -- тройная сумма сворачивается при фиксированном k (внутренняя сумма — квадрат линейной формы)
     have hT : (∑ k, ∑ j, ∑ j', (x k - x j) ^ 2 * (x k - x j') ^ 2)
         = ∑ k, (x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2) ^ 2 := by
       refine Finset.sum_congr rfl fun k _ => ?_
       have ein : ∀ j : Fin n, (x k - x j) ^ 2 = x k ^ 2 - 2 * x k * x j + x j ^ 2 := fun j =>
         by ring
-      -- the inner double sum is  sum_j d_j * sum_j' d_j'  with d_j = (x k - x j)^2
+      -- внутренняя двойная сумма — это sum_j d_j * sum_j' d_j', где d_j = (x k - x j)^2
       rw [← Finset.sum_mul_sum]
       have hin : (∑ j : Fin n, (x k - x j) ^ 2) = x k ^ 2 * (↑n : ℝ) - 2 * x k * S 1 + S 2 := by
         simp only [ein, Finset.sum_add_distrib, Finset.sum_sub_distrib]
@@ -949,13 +949,13 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
         ≤ (∑ k, ∑ j, (x k - x j) ^ 2)
         / (2 * n * n) := by
     classical
-  -- the double sum of g is symmetric under swapping the two indices
+  -- двойная сумма g симметрична относительно перестановки двух индексов
     have hcomm : (∑ k, ∑ j, (x j ^ 2 - x j * x k - x j ^ 4 - 3 * x j ^ 2 * x k ^ 2
           + 4 * x j ^ 3 * x k))
         = ∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2 + 4 * x k ^ 3 * x
           j) := by
       rw [Finset.sum_comm]
-    -- therefore  2 * sum g = sum (g + g^T) >= 0
+    -- поэтому 2 * sum g = sum (g + g^T) >= 0
     have hsym : 0 ≤ ∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
         + 4 * x k ^ 3 * x j) := by
       have h2 : (∑ k, ∑ j, (x k ^ 2 - x k * x j - x k ^ 4 - 3 * x k ^ 2 * x j ^ 2
@@ -992,7 +992,7 @@ theorem mp_lemma8_symmetry_nonneg (x y : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
         refine Finset.sum_congr rfl fun k _ => ?_
         rw [div_pow]
         ring
-      -- hsym gives  2 * sum (sum d)^2 <= n * sum d
+      -- по hsym получаем 2 * sum (sum d)^2 <= n * sum d
       have hmul : 2 * (∑ k, (∑ j, (x k - x j) ^ 2) ^ 2)
           ≤ (↑n : ℝ) * (∑ k, ∑ j, (x k - x j) ^ 2) := by
         have h1 := mul_le_mul_of_nonneg_left hA (show 0 ≤ 2 * ↑n by positivity)

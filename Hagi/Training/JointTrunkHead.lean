@@ -221,7 +221,7 @@ theorem mlp_param_lip (W₁ W₂ W₁' W₂' : V → V → ℝ) (z : V → ℝ) 
         (fun j' _ => Finset.sum_nonneg fun k _ => sq_nonneg _)
         (Finset.mem_univ j)
     exact Real.sqrt_le_sqrt hrow
-  -- per-v pointwise: two-leg split
+  -- поточечно по v: разбиение на два звена
   have hpt : ∀ v : V,
       |mlpApply W₁ W₂ z v - mlpApply W₁' W₂' z v|
       ≤ (∑ j, |W₂ v j - W₂' v j|) * F1 * Z
@@ -276,7 +276,7 @@ theorem mlp_param_lip (W₁ W₂ W₁' W₂' : V → V → ℝ) (z : V → ℝ) 
             simp only [Finset.sum_mul]
     rw [Finset.sum_add_distrib]
     exact add_le_add hleg1 hleg2
-  -- assemble over v: product-type l1 bridge (n^2 entries, l1 <= n * F)
+  -- собираем по v: мост l1 произведения (n^2 записей, l1 <= n * F)
   have hcardn : (0:ℝ) ≤ (Fintype.card V : ℝ) := by positivity
   have hprodA : (∑ v, ∑ j, |W₂ v j - W₂' v j|)
       ≤ (Fintype.card V : ℝ) * F2 := by
@@ -320,7 +320,7 @@ theorem mlp_param_lip (W₁ W₂ W₁' W₂' : V → V → ℝ) (z : V → ℝ) 
     have hn : (0:ℝ) ≤ (Fintype.card V : ℝ)
         * (Fintype.card V : ℝ) := by positivity
     rw [hcardprod, Real.sqrt_mul_self hcardn, hG2, ← hconv2]
-  -- factor the two legs out of the v-sum
+  -- выносим оба звена за знак суммы по v
   have e1 : (∑ v, (∑ j, |W₂ v j - W₂' v j|) * F1 * Z)
       = ((∑ v, ∑ j, |W₂ v j - W₂' v j|) * F1 * Z) := by
     rw [← Finset.sum_mul, ← Finset.sum_mul]

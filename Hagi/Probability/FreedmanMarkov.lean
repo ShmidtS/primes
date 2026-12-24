@@ -1307,7 +1307,7 @@ theorem errD_step_avg {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : P
         + ∑ i, (d i) ^ 2
         + 2 * (1 - β) * ∑ i, d i * pmfMean p (fun s => E s i) := by
   classical
-  -- five summands as named functions of a
+  -- пять слагаемых как именованные функции от a
   set U : α → ℝ := fun a => (1 - β) ^ 2 * pmfMean p (fun s => ∑ i, (E s i) ^ 2) with hU
   set V : α → ℝ := fun a => ∑ i, (z a i) ^ 2 with hV
   set W : α → ℝ := fun a => 2 * (1 - β) * ∑ i, z a i * pmfMean p (fun s => E s i) with hW
@@ -1315,7 +1315,7 @@ theorem errD_step_avg {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (q : P
   set X : α → ℝ := fun a => 2 * ∑ i, d i * ((1 - β) * pmfMean p (fun s => E s i) + z a i) with hX
   have hex : ∀ a : α, pmfMean p (fun s => ∑ i, (((1 - β) • E s + z a + d) i) ^ 2)
       = ((U a + V a) + W a) + Dd a + X a := fun a => pmfMean_sq_expand_drift p E z a d β
-  -- linearity, one explicit step at a time
+  -- линейность, один явный шаг за раз
   have hlin1 : pmfMean q (fun a => ((U a + V a) + W a) + Dd a + X a)
       = pmfMean q (fun a => (U a + V a) + W a + Dd a) + pmfMean q X :=
     pmfMean_add q (fun a => (U a + V a) + W a + Dd a) X
@@ -1521,7 +1521,7 @@ theorem errD_step_avg_cond {α : Type} [Fintype α] [DecidableEq α] {n : ℕ} (
       exact Finset.sum_congr rfl fun i _ => by ring
     simp only [two_mul, zero_add, hT]
     ring
-  -- assemble over s with named summands
+  -- собрать по s с именованными слагаемыми
   set U : S → ℝ := fun s => (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) with hU
   set V : S → ℝ := fun s => pmfMean q (fun a => ∑ i, (z a s i) ^ 2) with hV
   set W : S → ℝ := fun _ => ∑ i, (d i) ^ 2 with hW
@@ -1695,7 +1695,7 @@ theorem errD_step_avg_kernel {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
       exact Finset.sum_congr rfl fun i _ => by ring
     simp only [two_mul, zero_add, hT]
     ring
-  -- assemble over s with named summands
+  -- собрать по s с именованными слагаемыми
   set U : S → ℝ := fun s => (1 - β) ^ 2 * (∑ i, (E s i) ^ 2) with hU
   set V : S → ℝ := fun s => pmfMean (q s) (fun a => ∑ i, (z a s i) ^ 2) with hV
   set W : S → ℝ := fun _ => ∑ i, (d i) ^ 2 with hW
@@ -1794,7 +1794,7 @@ theorem kernel_tower_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
   have hstep : ∀ k, pmfMean (T (k + 1)) (fun x => ∑ i, (errK z d β e₀ (k + 1) x i) ^ 2)
       ≤ ρ * pmfMean (T k) (fun s => ∑ i, (errK z d β e₀ k s i) ^ 2) + C := by
     intro k
-    -- rewrite the error at step k+1 via its definition
+    -- переписать ошибку на шаге k+1 через её определение
     have hdef : ∀ (a : α) (s : Fin k → α), errK z d β e₀ (k + 1) (Fin.cons a s)
         = (1 - β) • errK z d β e₀ k s + z a k s + d := by
       intro a s
@@ -1812,7 +1812,7 @@ theorem kernel_tower_bound {α : Type} [Fintype α] [DecidableEq α] {n : ℕ}
     rw [hexp]
     have hb := errD_step_bound_kernel (T k) (κ k) (errK z d β e₀ k) (fun a s => z a k s) d β γ (fun s i => hz k s i) hγ hβ0 hβ1
     rw [add_assoc] at hb
-    -- bound the noise power by σ²
+    -- ограничить мощность шума через σ²
     have hnoise : pmfMean (T k) (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) ≤ σ ^ 2 := by
       have hle : ∀ s ∈ (T k).support,
           (fun s => pmfMean (κ k s) (fun a => ∑ i, (z a k s i) ^ 2)) s ≤ (fun _ => σ ^ 2) s :=

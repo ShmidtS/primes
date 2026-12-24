@@ -75,7 +75,17 @@ def main() -> int:
         print(f"ROOTNSLINT: wrote baseline ({len(v)} violations)")
         return 0
     base = read_baseline(BASELINE)
-    new_extra = sorted(set(v) - base)
+    # номер строки в ключе не учитывается: перевод комментариев сдвигает строки,
+    # а та же декларация в корневом пространстве — не новое нарушение.
+    # формат записи: "<файл>:<строка> <вид> <имя> ns=<пространство>"
+    def stable_key(rec):
+        head, ns = rec.rsplit(" ", 1)
+        where, decl = head.split(" ", 1)
+        fname = where.rsplit(":", 1)[0]
+        return (fname, decl, ns)
+
+    base_keys = {stable_key(b) for b in base}
+    new_extra = sorted(x for x in v if stable_key(x) not in base_keys)
     if new_extra:
         print(f"ROOTNSLINT: FAIL ({len(v)} violations, baseline {len(base)}, +{len(new_extra)} new)")
         for x in new_extra[:20]:

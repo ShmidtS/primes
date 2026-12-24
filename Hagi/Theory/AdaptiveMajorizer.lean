@@ -83,14 +83,14 @@ namespace Hagi.Theory.AdaptiveMajorizer
 
 open Finset Real
 
-/-! ## The weighted variance functional -/
+/-! ## Функционал взвешенной дисперсии -/
 
 /-- Взвешенная дисперсия `f` под весами `q` (конечные суммы, без
 теории меры): `varWeight q f = ∑ v, q v * (f v − ∑ w, q w * f w) ^ 2`. -/
 noncomputable def varWeight {V : Type} [Fintype V] (q f : V → ℝ) : ℝ :=
   ∑ v, q v * (f v - ∑ w, q w * f w) ^ 2
 
-/-- The weighted variance is nonnegative for nonnegative weights. -/
+/-- Взвешенная дисперсия неотрицательна при неотрицательных весах. -/
 theorem varWeight_nonneg {V : Type} [Fintype V] {q : V → ℝ}
     (hq : ∀ v, 0 ≤ q v) (f : V → ℝ) :
     0 ≤ varWeight q f := by
@@ -123,7 +123,7 @@ theorem varWeight_scale {V : Type} [Fintype V] (q : V → ℝ)
       (fun v => q v * (f v - ∑ w, q w * f w) ^ 2) (η ^ 2)).symm
   rw [h3, h4]
 
-/-! ## The pointwise quadratic majorant of `exp` (series-free) -/
+/-! ## Поточечная квадратичная мажоранта `exp` (без рядов) -/
 
 /-- Тейлор–Лагранж второго порядка для `exp` через два применения
 MVT Лагранжа: `exp y = 1 + y + y * ξ1 * exp ξ2`, где
@@ -358,7 +358,7 @@ theorem varWeight_eq_zero_of_range_le_zero {V : Type} [Fintype V]
   rw [hμ]
   simp [hconst]
 
-/-! ## The variance-sensitive CGF bound (tight, weak follows) -/
+/-! ## Граница CGF, чувствительная к дисперсии (точная; слабая — следствие) -/
 
 /-- Оценка CGF, чувствительная к дисперсии, с ТОЧНЫМ множителем
 Беннетта `kappa R = (e ^ R - 1 - R) / R ^ 2`: для весов `q` полной массой единица
@@ -545,7 +545,7 @@ theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
     Real.log (∑ v, q v * Real.exp (g v))
       ≤ (∑ v, q v * g v) + Real.exp R * varWeight q g := by
   rcases eq_or_lt_of_le hR with hR0 | hR'
-  · -- R = 0: g is constant, variance zero, log-mgf = mean
+  · -- R = 0: g постоянна, дисперсия нулевая, log-mgf = среднее
     have hg : ∀ u v, g u - g v ≤ 0 := by
       intro u v
       have h2 := hr u v
@@ -570,7 +570,7 @@ theorem varMgf_le {V : Type} [Fintype V] [Nonempty V] (q : V → ℝ)
       rw [hc, ← Finset.sum_mul, hq1, one_mul]
     rw [hvw, hsume, hsumg]
     simp
-  · -- R > 0: the tight twin dominates coefficient-wise
+  · -- R > 0: точный двойник доминирует покоэффициентно
     have h := varMgf_le_tight q hq0 hq1 g hR' hr
     have hk := kappa_le_expR hR'
     have hvw0 : 0 ≤ varWeight q g := varWeight_nonneg hq0 g
@@ -605,7 +605,7 @@ theorem lse_shift_upper_var_tight {V : Type} [Fintype V] [Nonempty V]
   rw [hμ] at hmgf ⊢
   linarith
 
-/-! ## The adaptive lse majorant -/
+/-! ## Адаптивная мажоранта lse -/
 
 /-- **Оценка lse, адаптивная по дисперсии**: адаптивный двойник
 `Hagi.Energy.lse_shift_upper`.  Отклонение `lse(y) − lse(x)`
@@ -638,7 +638,7 @@ theorem lse_shift_upper_var {V : Type} [Fintype V] [Nonempty V]
   rw [hμ] at hmgf ⊢
   linarith
 
-/-! ## The CE consumer: adaptive safe step -/
+/-! ## Потребитель CE: адаптивный безопасный шаг -/
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
@@ -701,7 +701,7 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
         - η * Hagi.Model.ceAlignment X θ t
         + η ^ 2 * ceAdaptiveCurvTight X θ t := by
   rcases eq_or_lt_of_le hη0 with rfl | hη'
-  · -- eta = 0: the step is the identity; the bound is an equality
+  · -- eta = 0: шаг тождественен; граница — равенство
     have hstep : Hagi.Model.ceNextLogits X θ t 0 = Hagi.Model.ceLogits X θ := by
       funext v
       rw [Hagi.Model.ceNextLogits_apply X θ t 0 v]
@@ -711,7 +711,7 @@ theorem ceOneHot_next_le_adaptive_tight (X : Matrix V (Fin d) ℝ)
   have hR : 0 ≤ Hagi.Model.ceStepRange X θ t :=
     Hagi.Model.ceStepRange_nonneg X θ t
   rcases eq_or_lt_of_le hR with hR0 | hR'
-  · -- zero step range: the displacement is constant, variance zero
+  · -- нулевой размах шага: смещение постоянно, дисперсия нулевая
     have hvar : varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
       = 0 := by
@@ -945,7 +945,7 @@ theorem ce_adaptive_descent_tight (X : Matrix V (Fin d) ℝ)
     (Hagi.Model.ceAlignment X θ t) (ceAdaptiveCurvTight X θ t)
     hA hC (fun _η h0 h1 => ceOneHot_next_le_adaptive_tight X θ t h0 h1) hstar
 
-/-! ## Dominance over the range bound -/
+/-! ## Доминирование над границей по размаху -/
 
 omit [Nonempty V] in
 /-- Доминирование кривизны: если направленная дисперсия под мягкой
@@ -1068,7 +1068,7 @@ theorem ce_adaptive_drop_dominates_tight (X : Matrix V (Fin d) ℝ)
     (by positivity : (0:ℝ) < 4 * ceAdaptiveCurvTight X θ t)]
   nlinarith [hcurv, hA2]
 
-/-! ## The concentrated-target limit -/
+/-! ## Предел сосредоточенной цели -/
 
 /-- **Нулевая дисперсия убивает кривизну**: если направленное смещение
 логитов имеет нулевую дисперсию под мягкой целью (концентрированный
@@ -1117,7 +1117,7 @@ HAGI_v2 `hagi/lm.py` (`CertifiedStepLM._adaptive_step`)
 
 variable {V : Type} [Fintype V] [Nonempty V] {d : ℕ}
 
-/-- The exact range of the directional logit displacement. -/
+/-- Точный размах смещения логитов по направлению. -/
 noncomputable def ceDispRange (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   Finset.sup' Finset.univ Finset.univ_nonempty
@@ -1125,7 +1125,7 @@ noncomputable def ceDispRange (X : Matrix V (Fin d) ℝ)
     - Finset.inf' Finset.univ Finset.univ_nonempty
       (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
 
-/-- The exact range is nonnegative. -/
+/-- Точный размах неотрицателен. -/
 theorem ceDispRange_nonneg (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : 0 ≤ ceDispRange X θ t := by
   obtain ⟨w⟩ := ‹Nonempty V›
@@ -1180,7 +1180,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
         - η * Hagi.Model.ceAlignment X θ t
         + η ^ 2 * ceAdaptiveCurvRange X θ t := by
   rcases eq_or_lt_of_le hη0 with rfl | hη'
-  · -- eta = 0: the step is the identity; the bound is an equality
+  · -- eta = 0: шаг тождественен; граница — равенство
     have hstep : Hagi.Model.ceNextLogits X θ t 0 = Hagi.Model.ceLogits X θ := by
       funext v
       rw [Hagi.Model.ceNextLogits_apply X θ t 0 v]
@@ -1190,7 +1190,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
   have hR : 0 ≤ ceDispRange X θ t :=
     ceDispRange_nonneg X θ t
   rcases eq_or_lt_of_le hR with hR0 | hR'
-  · -- zero step range: the displacement is constant, variance zero
+  · -- нулевой размах шага: смещение постоянно, дисперсия нулевая
     have hvar : varWeight (Hagi.Energy.smax (Hagi.Model.ceLogits X θ))
         (fun v => Hagi.Model.ceLogits X (Hagi.Model.ceDirection X θ t) v)
       = 0 := by
@@ -1355,7 +1355,7 @@ theorem ceOneHot_next_le_adaptive_range (X : Matrix V (Fin d) ℝ)
 noncomputable def kappaClamp (R : ℝ) : ℝ :=
   if R ≤ 10 ^ (-5 : ℤ) then 1 / 2 else kappa (min R 50)
 
-/-- The adaptive curvature AS COMPUTED by the implementation. -/
+/-- Адаптивная кривизна ТАК, КАК её вычисляет реализация. -/
 noncomputable def ceAdaptiveCurvCode (X : Matrix V (Fin d) ℝ)
     (θ : EuclideanSpace ℝ (Fin d)) (t : V) : ℝ :=
   kappaClamp (ceDispRange X θ t)

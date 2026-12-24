@@ -54,7 +54,7 @@ theorem safeqp_monotone_domain (inner slack L dnorm dL : ℝ)
     (h_emp_smooth : dL ≤ -inner + L * dnorm ^ 2 / 2)
     (hrad : dnorm ^ 2 ≤ 2 * slack / L) (hslack : slack ≤ 0) :
     dL ≤ 0 := by
-  -- direct: dL ≤ −inner + (L/2)‖d‖² ≤ 0 + slack ≤ 0
+  -- напрямую: dL ≤ −inner + (L/2)‖d‖² ≤ 0 + slack ≤ 0
   have h4 : L * dnorm ^ 2 / 2 ≤ slack := by
     calc L * dnorm ^ 2 / 2 = (L / 2) * dnorm ^ 2 := by ring
       _ ≤ (L / 2) * (2 * slack / L) := by
@@ -127,16 +127,16 @@ theorem safeqp_eta_max_domain (inner eps L dsq eta dL : ℝ)
   have hpos : 0 < L * dsq := by positivity
   have hmul : eta * (L * dsq) ≤ 2 * (eps + inner) := by
     rwa [le_div_iff₀ hpos] at h_eta
-  -- the margin is nonnegative (forced by the window itself)
+  -- запас неотрицателен (этого требует само окно)
   have hm : 0 ≤ eps + inner := by
     have h0 : (0:ℝ) ≤ eta * (L * dsq) := mul_nonneg heta hpos.le
     linarith
-  -- the quadratic bracket is nonpositive: (L/2)·η·dsq ≤ m
+  -- квадратная скобка неположительна: (L/2)·η·dsq ≤ m
   have hkey : L * eta * eta * dsq / 2 ≤ eta * (eps + inner) := by
     have h2 : eta * (eta * (L * dsq)) ≤ eta * (2 * (eps + inner)) :=
       mul_le_mul_of_nonneg_left hmul heta
     nlinarith [h2]
-  -- η·ε ≤ ε (unit step, nonnegative budget)
+  -- η·ε ≤ ε (единичный шаг, неотрицательный бюджет)
   have hee : eta * eps ≤ eps := by
     have : eta * eps ≤ 1 * eps :=
       mul_le_mul_of_nonneg_right hone heps
@@ -201,14 +201,14 @@ theorem safeqpEtaMaxConflictFree_pos (eps L : K → ℝ) (d : X)
   have hdsq : 0 < ‖d‖ ^ 2 := by
     have hn : (0:ℝ) < ‖d‖ := norm_pos_iff.mpr hd
     nlinarith [hn]
-  -- every per-domain threshold is strictly positive
+  -- каждый порог по домену строго положителен
   have hthr : ∀ i : K, (0:ℝ) < 2 * eps i / (L i * ‖d‖ ^ 2) := by
     intro i
     have hp : (0:ℝ) < L i * ‖d‖ ^ 2 := by nlinarith [hL i, hdsq]
     exact div_pos (mul_pos two_pos (heps i)) hp
-  -- the iInf over a nonempty finite type is attained (the min'
-  -- of the image finset); a finite infimum of strictly positive
-  -- thresholds is strictly positive
+  -- iInf по непустому конечному типу достигается (min'
+  -- на образе-финсете); конечный инфимум строго положительных
+  -- порогов строго положителен
   have hEq : (⨅ i, 2 * eps i / (L i * ‖d‖ ^ 2) : ℝ)
       = ((Finset.univ.image
           fun i => 2 * eps i / (L i * ‖d‖ ^ 2)).min'
@@ -259,7 +259,7 @@ theorem safeqp_eta_max_conflict_free (g : K → X) (eps L : K → ℝ)
     nlinarith [hn]
   obtain ⟨hone, hthr⟩ :=
     (le_safeqpEtaMaxConflictFree_iff eps L d).mp h_eta
-  -- every conflict-free threshold implies the margin threshold
+  -- каждый порог без конфликтов влечёт порог по запасу
   have hmargin : ∀ i, eta ≤ 2 * (eps i + ⟪g i, d⟫_ℝ)
       / (L i * ‖d‖ ^ 2) := by
     intro i

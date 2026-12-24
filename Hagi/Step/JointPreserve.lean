@@ -65,7 +65,7 @@ theorem diversity_floor (D : ℕ → ℝ) (rho inj xi : ℝ)
       nlinarith [h1, h2, hrho]
     have hgs := geom_shift rho T
     set S := ∑ i ∈ Finset.range T, rho^i with hS
-    -- target algebra: rho*(rho^T*D0 + (inj-xi)*S) + (inj-xi) = rho^(T+1)*D0 + (inj-xi)*(S + rho^T)
+    -- итоговая алгебра: rho*(rho^T*D0 + (inj-xi)*S) + (inj-xi) = rho^(T+1)*D0 + (inj-xi)*(S + rho^T)
     have halg : rho * (rho^T * D 0 + (inj - xi) * S) + (inj - xi)
         = rho^(T+1) * D 0 + (inj - xi) * (S + rho^T) := by
       have hexp : rho * rho^T = rho^(T+1) := by ring

@@ -42,8 +42,8 @@ theorem gibbs_concentration {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     Real.exp (-(E vstar) / T) / ∑ v, Real.exp (-(E v) / T)
       ≥ 1 - ((Finset.univ.erase vstar).card : ℝ)
           * Real.exp (-δ / T) := by
-  -- shift energies: numerator/denominator divided by e^{-E*/T}
-  -- card bridge: erase-card = card V - 1
+  -- сдвигаем энергии: числитель и знаменатель делим на e^{-E*/T}
+  -- мостик по мощности: мощность erase = card V - 1
   have hcard : ((Finset.univ.erase vstar).card : ℝ)
       = (Fintype.card V : ℝ) - 1 := by
     have h1 : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ‹Nonempty V›
@@ -51,15 +51,15 @@ theorem gibbs_concentration {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
       Nat.cast_sub h1]
     push_cast
     ring
-  -- canonical concentration instantiated
+  -- каноническая концентрация в применённом виде
   have hcanon := gibbs_concentration_canon E T hT δ vstar hgap
-  -- tail bound nonneg
+  -- граница хвоста неотрицательна
   have hcn : (1:ℝ) ≤ (Fintype.card V : ℝ) := by
     exact_mod_cast Fintype.card_pos_iff.mpr ‹Nonempty V›
   have hx : (0:ℝ) ≤ ((Fintype.card V : ℝ) - 1)
       * Real.exp (-δ / T) :=
     mul_nonneg (sub_nonneg.mpr hcn) (le_of_lt (exp_pos _))
-  -- target LHS is canon's RHS definitionally
+  -- левая часть цели — это правая часть канонической по определению
   have hlhs : Real.exp (-(E vstar) / T) / ∑ v, Real.exp (-(E v) / T)
       = gibbsW E T vstar / gibbsZ E T := by
     simp only [gibbsW, gibbsZ]
@@ -86,7 +86,7 @@ theorem gibbs_concentration_tendsto {V : Type*} [Fintype V]
   have hδT : ∀ n, -δ / (δ/((n+1 : ℕ) : ℝ)) = -((n+1 : ℕ) : ℝ) := by
     intro n
     field_simp
-  -- per-n bound from
+  -- граница для каждого n из
   have hbound : ∀ n, (1:ℝ)
       - ((Finset.univ.erase vstar).card : ℝ) * Real.exp (-((n+1 : ℕ) : ℝ))
       ≤ Real.exp (-(E vstar)/(δ/((n+1 : ℕ) : ℝ)))
@@ -241,7 +241,7 @@ theorem gibbs_excess_energy_bound {V : Type*} [Fintype V]
     ∑ v, (E v - E vstar) * Real.exp (-(E v)/T)
       ≤ Δ * (∑ v, Real.exp (-(E v)/T)
         - Real.exp (-(E vstar)/T)) := by
-  -- LHS: star term zero
+  -- левая часть: слагаемое со star равно нулю
   have hsplit : ∑ v, (E v - E vstar) * Real.exp (-(E v)/T)
       = ∑ v ∈ Finset.univ.erase vstar,
           (E v - E vstar) * Real.exp (-(E v)/T) := by
@@ -252,7 +252,7 @@ theorem gibbs_excess_energy_bound {V : Type*} [Fintype V]
         * Real.exp (-(E vstar)/T) = 0 := by
       rw [sub_self, zero_mul]
     rw [hz, add_zero]
-  -- RHS: univ = erase + star
+  -- правая часть: univ = erase + star
   have hR : Δ * (∑ v, Real.exp (-(E v)/T)
         - Real.exp (-(E vstar)/T))
       = Δ * ∑ v ∈ Finset.univ.erase vstar,
@@ -297,7 +297,7 @@ theorem gibbs_expected_energy_bound {V : Type*} [Fintype V]
   have hshare := gibbs_concentration E δ vstar hgap T hT
   -- excess
   have hexcess := gibbs_excess_energy_bound E T hT vstar Δ hmin hΔ
-  -- decompose A = sum E v w = E* Z + sum (Ev-E*) w
+  -- раскладываем A = sum E v w = E* Z + sum (Ev-E*) w
   have hA : ∑ v, E v * Real.exp (-(E v)/T)
       = E vstar * Z + ∑ v, (E v - E vstar)
           * Real.exp (-(E v)/T) := by
@@ -312,7 +312,7 @@ theorem gibbs_expected_energy_bound {V : Type*} [Fintype V]
   rw [hA, add_div]
   have hzcancel : E vstar * Z / Z = E vstar := by field_simp
   rw [hzcancel]
-  -- chain: excess/Z <= Delta*(Z-wstar)/Z <= Delta*C*e
+  -- цепочка: excess/Z <= Delta*(Z-wstar)/Z <= Delta*C*e
   have hstep1 : (∑ v, (E v - E vstar) * Real.exp (-(E v)/T)) / Z
       ≤ Δ * ((Z - wstar) / Z) := by
     have hassoc : Δ * ((Z - wstar) / Z) = Δ * (Z - wstar) / Z := by ring
@@ -336,7 +336,7 @@ theorem gibbs_expected_energy_bound {V : Type*} [Fintype V]
       ≤ Δ * ((((Finset.univ.erase vstar).card : ℕ) : ℝ)
         * Real.exp (-δ/T)) :=
     mul_le_mul_of_nonneg_left hstep2 hΔ0
-  -- excess/Z <= Delta (Z-w)/Z: reassociate
+  -- excess/Z <= Delta (Z-w)/Z: перегруппировка
   have hfin : (∑ v, (E v - E vstar) * Real.exp (-(E v)/T)) / Z
       ≤ Δ * ((((Finset.univ.erase vstar).card : ℕ) : ℝ)
         * Real.exp (-δ/T)) := hstep1.trans hstep3
@@ -410,7 +410,7 @@ theorem gibbs_expected_energy_tendsto {V : Type*} [Fintype V]
     simpa using (tendsto_const_nhds :
       Tendsto (fun _ : ℕ => Δ * (((Finset.univ.erase vstar).card : ℕ) : ℝ))
         atTop (nhds (Δ * (((Finset.univ.erase vstar).card : ℕ) : ℝ)))).mul h1
-  -- combine via squeeze
+  -- объединяем через теорему о двух милиционерах
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le
     (g := fun n => E vstar) (f := fun n => (∑ v, E v * Real.exp (-(E v)/Tn n))
       / (∑ v, Real.exp (-(E v)/Tn n)))
@@ -440,7 +440,7 @@ theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
   have hZpos : (0:ℝ) < Z :=
     Finset.sum_pos (fun v _ => exp_pos _)
       ⟨Classical.arbitrary V, Finset.mem_univ _⟩
-  -- split the sum: star + competitors
+  -- разбиваем сумму: star + конкуренты
   have hsplit : ∑ v, |Real.exp (-(E v)/T) / Z
         - if v = vstar then (1:ℝ) else 0|
       = ∑ v ∈ Finset.univ.erase vstar,
@@ -474,7 +474,7 @@ theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
       exact abs_of_nonneg (div_nonneg
         (le_of_lt (exp_pos _)) (le_of_lt hZpos))
     rw [hcong]
-  -- star abs = 1 - share
+  -- модуль star = 1 - share
   have hsharele : Real.exp (-(E vstar)/T) / Z ≤ 1 := by
     have hge : Real.exp (-(E vstar)/T) ≤ Z :=
       Finset.single_le_sum (f := fun v => Real.exp (-(E v)/T))
@@ -482,7 +482,7 @@ theorem gibbs_tv_eq {V : Type*} [Fintype V] [DecidableEq V]
     rw [div_le_one hZpos]
     exact hge
   rw [hsplit, abs_of_nonpos (by nlinarith [hsharele])]
-  -- goal: 1/2 * ((share - 1) + Sum_erase w/Z) = 1 - share
+  -- цель: 1/2 * ((share - 1) + Sum_erase w/Z) = 1 - share
   have hsumerase : ∑ v ∈ Finset.univ.erase vstar, Real.exp (-(E v)/T)
       = Z - Real.exp (-(E vstar)/T) := by
     have hsum : ∑ v ∈ Finset.univ.erase vstar, Real.exp (-(E v)/T)
@@ -539,7 +539,7 @@ theorem gibbs_tv_mutual {V : Type*} [Fintype V] [DecidableEq V]
         - Real.exp (-(E v)/S) / (∑ v, Real.exp (-(E v)/S))|
       ≤ (1 - Real.exp (-(E vstar)/T) / (∑ v, Real.exp (-(E v)/T)))
         + (1 - Real.exp (-(E vstar)/S) / (∑ v, Real.exp (-(E v)/S))) := by
-  -- pointwise triangle through the point mass
+  -- поточечное неравенство треугольника через точечную массу
   have htri : ∀ v : V,
       |Real.exp (-(E v)/T) / (∑ v, Real.exp (-(E v)/T))
           - Real.exp (-(E v)/S) / (∑ v, Real.exp (-(E v)/S))|
@@ -567,7 +567,7 @@ theorem gibbs_tv_mutual {V : Type*} [Fintype V] [DecidableEq V]
       (Finset.sum_le_sum (fun v _ => htri v)) (by positivity)
   refine hsum.trans ?_
   rw [Finset.sum_add_distrib]
-  -- identify via gibbs_tv_eq (second with if-flip)
+  -- опознаём через gibbs_tv_eq (во втором — с if-flip)
   have heq1 := gibbs_tv_eq E T hT vstar
   have hflip : ∀ v : V,
       |(if v = vstar then (1:ℝ) else 0)
@@ -614,7 +614,7 @@ theorem gibbs_tv_mutual_bound {V : Type*} [Fintype V]
     field_simp
   -- triangle
   have htri := gibbs_tv_mutual E _ _ hTn hTm vstar
-  -- share bounds from
+  -- границы доли из
   have hb1 := gibbs_concentration E δ vstar hgap _ hTn
   have hb2 := gibbs_concentration E δ vstar hgap _ hTm
   rw [hδTn] at hb1
@@ -666,7 +666,7 @@ theorem free_energy_sharp_lower {V : Type*} [Fintype V]
   have hZpos : (0:ℝ) < Z :=
     Finset.sum_pos (fun v _ => exp_pos _)
       ⟨Classical.arbitrary V, Finset.mem_univ _⟩
-  -- per-competitor weight bound
+  -- граница веса каждого конкурента
   have hterm : ∀ v ∈ Finset.univ.erase vstar,
       Real.exp (-(E v)/T) ≤ Real.exp (-δ/T) * wstar := by
     intro v hv
@@ -763,7 +763,7 @@ theorem free_energy_tendsto {V : Type*} [Fintype V]
   have hδT : ∀ n, -δ / (δ/((n+1 : ℕ) : ℝ)) = -((n+1 : ℕ) : ℝ) := by
     intro n
     field_simp
-  -- upper: F <= E* (upper part with vstar)
+  -- сверху: F <= E* (верхняя часть с vstar)
   have hupper : ∀ n, -(δ/((n+1 : ℕ) : ℝ))
         * Real.log (∑ v, Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ))))
       ≤ E vstar := by
@@ -782,7 +782,7 @@ theorem free_energy_tendsto {V : Type*} [Fintype V]
       (hTnpos n) vstar hgap
     rw [hδT n] at hR
     exact hR
-  -- error bound -> 0: T_n * ln(1+Ce) <= T_n * C * e <= delta*C/(n+1)
+  -- граница ошибки -> 0: T_n * ln(1+Ce) <= T_n * C * e <= delta*C/(n+1)
   have hlnle : ∀ n, Real.log (1 + (((Finset.univ.erase vstar).card : ℕ) : ℝ)
         * Real.exp (-((n+1 : ℕ) : ℝ)))
       ≤ (((Finset.univ.erase vstar).card : ℕ) : ℝ)
@@ -956,7 +956,7 @@ theorem gibbs_entropy_tendsto_zero {V : Type*} [Fintype V]
   have hTnpos : ∀ n, (0:ℝ) < δ/((n+1 : ℕ) : ℝ) := fun n =>
     div_pos hδ (Nat.cast_pos.mpr n.succ_pos)
   set C : ℝ := (((Finset.univ.erase vstar).card : ℕ) : ℝ) with hC
-  -- 0 <= <E> - E*  (weighted mean >= min)
+  -- 0 <= <E> - E* (взвешенное среднее >= минимума)
   have hlower : ∀ n, (0:ℝ) ≤ (∑ v, E v * Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ))))
         / (∑ v, Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ)))) - E vstar := by
     intro n
@@ -1003,7 +1003,7 @@ theorem gibbs_entropy_tendsto_zero {V : Type*} [Fintype V]
     have hhi := (free_energy_sandwich E (δ/((n+1 : ℕ) : ℝ))
       (hTnpos n) vstar hmin).2
     exact ⟨by linarith, by linarith⟩
-  -- bound the ratio
+  -- ограничиваем отношение
   have hcomb : ∀ n, (0:ℝ) ≤ ( (∑ v, E v * Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ))))
         / (∑ v, Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ))))
         - (-(δ/((n+1 : ℕ) : ℝ))
@@ -1111,8 +1111,8 @@ theorem gibbs_entropy_tendsto_zero {V : Type*} [Fintype V]
       congr 1
       ring
     exact squeeze_zero hge hbound hhalf
-  -- final: ratio -> 0 by squeeze with hcomb parts
-  -- part 1: Delta*C*e^{-(n+1)} / T_n = Delta*C/δ * (n+1) e^{-(n+1)} -> 0
+  -- итог: ratio -> 0 по теореме о двух милиционерах из частей hcomb
+  -- часть 1: Delta*C*e^{-(n+1)} / T_n = Delta*C/δ * (n+1) e^{-(n+1)} -> 0
   have hpart1 : Tendsto (fun n => Δ * C * Real.exp (-((n+1 : ℕ) : ℝ))
       / (δ/((n+1 : ℕ) : ℝ))) atTop (nhds 0) := by
     have hform : (fun n => Δ * C * Real.exp (-((n+1 : ℕ) : ℝ))

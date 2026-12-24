@@ -1265,7 +1265,7 @@ theorem discrete_fannes_coupling [Nonempty ι] (p q : ι → ℝ)
       simp
     rw [hrw, hself, hbin]
     simp
-  · -- positive case: t > 0, transport through the coupling
+  · -- положительный случай: t > 0, перенос через связь
     obtain ⟨heqmass, hsumabs⟩ := pos_neg_sums p q hps hqs
     have htpos : 0 < tvHalf p q := by
       simp only [tvHalf]
@@ -1663,7 +1663,7 @@ theorem lse_mean_le_mean_lse (z : Fin N → k → ℝ) :
     ne_of_gt (Real.rpow_pos_of_pos (hSpos a) _)),
     Finset.sum_congr rfl fun a _ => Real.log_rpow (hSpos a) _] at hlog
   -- -- hlog : log (∑ exp zMean) ≤ ∑ (1/N) * log (S a)
-  -- -- goal : log (∑ exp zMean) ≤ (∑ lse (z a)) / N
+  -- -- цель : log (∑ exp zMean) ≤ ∑ (1/N) * log (S a)
   -- -- (1/N) * log (S a) = lse (z a) / N, так как log (S a) = lse (z a)
   have hconv : ∑ a, (1/(N:ℝ)) * Real.log (S a)
       = (∑ a, lse (z a)) / N := by
@@ -1828,7 +1828,7 @@ theorem softmax_gap_mass_ratio (z : k → ℝ) (a b : k) (g : ℝ)
   have hA : Real.exp (z b + g) ≤ Real.exp (z a) :=
     Real.exp_le_exp.mpr hz
   rw [Real.exp_add] at hA
-  -- -- goal: exp(za)/S ≥ exp g * exp(zb)/S
+  -- -- цель: exp(za)/S ≥ exp g * exp(zb)/S
   field_simp
   linarith
 

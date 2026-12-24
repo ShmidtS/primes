@@ -57,7 +57,7 @@ theorem wd_norm_bound (w g : ℕ → X) (eta lam G : ℝ)
               gcongr
               exact hG t
       rcases lt_or_ge (lam * M) G with hGM | hGM
-      · -- the ball IS the budget: lam * M < G
+      · -- шар и есть бюджет: lam * M < G
         have hMle : M ≤ G / lam := by
           rw [le_div_iff₀ hlam]
           nlinarith

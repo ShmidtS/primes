@@ -114,7 +114,7 @@ theorem uncorrMeanVar {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
       simp only [Finset.mul_sum],
       Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_comm
-  -- kill the off-diagonal terms
+  -- убрать внедиагональные слагаемые
   have hdiag : ∑ i, ∑ j, expQ q (fun x => h i x * h j x)
       = ∑ i, expQ q (fun x => (h i x) ^ 2) := by
     have hite : ∀ i j : Fin B, expQ q (fun x => h i x * h j x)
@@ -139,7 +139,7 @@ theorem uncorrMeanVar {Ω : Type*} [Fintype Ω] (q : Ω → ℝ)
                   · subst hj; rfl
                   · rw [ite_eq_right hj, ite_eq_right (Ne.symm hj)]),
             Fintype.sum_ite_eq]]]
-  -- assemble with the division
+  -- собрать вместе с делением
   have hstep1 : expQ q (fun x => (∑ i, h i x / B) ^ 2)
       = expQ q (fun x => ((∑ i, h i x) ^ 2) / B ^ 2) :=
     Finset.sum_congr rfl fun x _ => by
@@ -208,7 +208,7 @@ theorem klsBatchNoise {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
   set mu : Fin B → ℝ := fun i => expQ q (fun y => proj a (g i y)) with hmu
   set h : Fin B → Ω → ℝ :=
     fun i x => proj a (g i x) - mu i with hh
-  -- per-sample second central moment = gradVar, bounded by gradCovBound
+  -- второй центральный момент на выборку = gradVar, ограничен gradCovBound
   have hvar : ∀ i, expQ q (fun x => (h i x) ^ 2) ≤ C * L ^ 2 * sqN a := by
     intro i
     have heq : expQ q (fun x => (h i x) ^ 2)
@@ -218,7 +218,7 @@ theorem klsBatchNoise {n : ℕ} {Ω : Type*} [Fintype Ω] [Nonempty Ω]
     rw [heq]
     exact gradCovBound q hq0 hq1 (g i) C L hC sens
       (fun a' => hpoincare (g i) a') hop a
-  -- the target average is the average of the centered deviations
+  -- целевое среднее — это среднее центрированных отклонений
   rw [show expQ q (fun x => (∑ i, proj a (g i x) / B
         - (∑ i, mu i) / B) ^ 2)
       = expQ q (fun x => (∑ i, h i x / B) ^ 2) from by

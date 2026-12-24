@@ -222,7 +222,7 @@ theorem sparse_support_of_symmetric (N : ι → Finset ι)
 
 end SymmetricStorage
 
-/-! ## Fin 4 anchor (2 of 3 neighbours; sparse = dense; 8 < 12) -/
+/-! ## Якорь Fin 4 (2 из 3 соседей; разреженное = плотное; 8 < 12) -/
 
 section Carrier
 
@@ -338,7 +338,7 @@ namespace Hagi.Model.EnergyReasoning
 
 open Hagi.Energy (localField pairwiseEnergy strict_drop_of_positive_margin)
 
-/-! ## Guarded local-field margins -/
+/-! ## Запасы локального поля под гейтом -/
 section Guard
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -398,7 +398,7 @@ example : ∃ lhatHi lhatLo lHi lLo ε : ℝ, 0 ≤ ε ∧ 0 < lHi - lLo ∧
 
 end Guard
 
-/-! ## Frozen-z composition (two-phase protocol) -/
+/-! ## Композиция с замороженным z (двухфазный протокол) -/
 section FrozenZ
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -435,7 +435,7 @@ theorem guarded_greedy_strict_drop (B : ι → α → ℝ)
 
 end FrozenZ
 
-/-! ## Latent Δ = 0 degenerate case -/
+/-! ## Вырожденный случай латентной части Δ = 0 -/
 section LatentZero
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -526,7 +526,7 @@ namespace Hagi.Model.EnergyReasoning
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-! ## Uniqueness and nonnegativity -/
+/-! ## Единственность и неотрицательность -/
 section Support
 
 /-- **`latent_fixed_unique`** — две неподвижные точки латентного обновления
@@ -608,7 +608,7 @@ theorem latent_fixed_goal_pos (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Support
 
-/-! ## Neighbour propagation and reachability -/
+/-! ## Распространение по соседям и достижимость -/
 section Reach
 
 /-- **`latent_fixed_ge_of_neighbour`** — распространение через ребро:
@@ -710,7 +710,7 @@ theorem latent_fixed_upper_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Reach
 
-/-! ## Zero on neighbour-closed goal-free regions -/
+/-! ## Ноль на замкнутых по соседям областях без цели -/
 section Closed
 
 /-- **`latent_fixed_zero_off_closed`** — если `C'` замкнуто
@@ -758,7 +758,7 @@ theorem latent_fixed_zero_off_closed (N : ι → Finset ι) (m : ℝ) (G : ι)
 
 end Closed
 
-/-! ## Fixtures and numeric anchors -/
+/-! ## Фикстуры и числовые якоря -/
 section Fixture
 
 /-- Числовой якорь: каждый элемент замороженной неподвижной точки графа-пути
@@ -783,7 +783,7 @@ def emptyN2 : Fin 2 → Finset (Fin 2) := fun _ => ∅
 замкнутой области без цели `{1}`). -/
 noncomputable def zstar2 : Fin 2 → ℝ := fun i => if i = 0 then (1:ℝ)/3 else 0
 
-/-- Numeric anchor: `zstar2` solves the fixed-point equation. -/
+/-- Числовой якорь: `zstar2` удовлетворяет уравнению неподвижной точки. -/
 example : latentUpdate emptyN2 3 0 zstar2 = zstar2 := by
   funext i; fin_cases i <;> simp [latentUpdate, emptyN2, zstar2]
 
@@ -880,7 +880,7 @@ namespace Hagi.Model.EnergyReasoning
 
 open Hagi.Energy (localField pairwiseEnergy greedy_single_cell_nonincreasing)
 
-/-! ## Softmax attention weights (z frozen in the scores s) -/
+/-! ## Веса внимания softmax (z заморожено в скорах s) -/
 section Weights
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
@@ -928,7 +928,7 @@ theorem attentionWeights_sum (s : ι → ι → ℝ) (i : ι) :
 
 end Weights
 
-/-! ## The attention coupling and its constructive symmetry -/
+/-! ## Связь через внимание и её конструктивная симметрия -/
 section Coupling
 
 variable {ι : Type*}
@@ -985,7 +985,7 @@ theorem attention_coupling_bounded (κ w : ι → ι → ℝ) (f : α → α →
 
 end Coupling
 
-/-! ## The kernel K(z) and the frozen-z visible field -/
+/-! ## Ядро K(z) и видимое поле при замороженном z -/
 section Kernel
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1024,7 +1024,7 @@ theorem frozen_z_field_with_attention (B : ι → α → ℝ)
 
 end Kernel
 
-/-! ## Weight drift ⇒ local-field perturbation -/
+/-! ## Дрейф весов ⇒ возмущение локального поля -/
 section FieldDiff
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1101,7 +1101,7 @@ theorem attention_coupling_field_diff (B : ι → α → ℝ) (κ w1 w2 : ι →
 
 end FieldDiff
 
-/-! ## The composed latent-error contract and the guarded drop -/
+/-! ## Составной контракт латентной ошибки и спуск под гейтом -/
 section LatentLink
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -1165,17 +1165,17 @@ theorem latent_attention_guarded_drop [Nonempty α] (B : ι → α → ℝ)
 
 end LatentLink
 
-/-! ## Fixtures and witnesses -/
+/-! ## Фикстуры и свидетели -/
 section Fixture
 
 /-- **`κa3`** — намеренно АСИММЕТРИЧНОЕ ядро расстояния на `Fin 3`
 (якорь: конструктивная симметрия должна выжить при асимметричном `κ`). -/
 noncomputable def κa3 : Fin 3 → Fin 3 → ℝ := fun i j => (i.val + 2 * j.val : ℝ) / 4 + 1
 
-/-- **`wa3`** — nonconstant weight fixture on `Fin 3`. -/
+/-- **`wa3`** — фикстура непостоянного веса на `Fin 3`. -/
 noncomputable def wa3 : Fin 3 → Fin 3 → ℝ := fun i j => (i.val * j.val : ℝ) / 8 + 1 / 8
 
-/-- **`fa3`** — value-coupling fixture on `Bool`. -/
+/-- **`fa3`** — фикстура связи значений на `Bool`. -/
 def fa3 : Bool → Bool → ℝ := fun a b => if a then (if b then 3 else 1) else -2
 
 /-- Числовой якорь (Fin 3): `L_02(tt, ff) = L_20(ff, tt)` на

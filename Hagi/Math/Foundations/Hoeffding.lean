@@ -271,7 +271,7 @@ theorem mgf_hoeffding_ab {V : Type} [Fintype V] [Nonempty V]
   have hab : a ≤ b :=
     le_trans (hlo (Classical.arbitrary V)) (hhi (Classical.arbitrary V))
   rcases lt_or_eq_of_le hab with hablt | habeq
-  · -- a < b: the chord route
+  · -- a < b: путь через хорду
     have hne : (b - a : ℝ) ≠ 0 := sub_ne_zero.mpr (ne_of_gt hablt)
     have hμlo : a ≤ μ := by
       have h1 : ∑ v, q v * a ≤ ∑ v, q v * h v :=

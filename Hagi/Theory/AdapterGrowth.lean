@@ -471,7 +471,7 @@ theorem adapter_merge_error_bound {n : ℕ} (obj : (Fin n → ℝ) → ℝ)
       obj (fun i => f i + (D *ᵥ f) i) + Lc * n * eps * B := by
   have hmulvec : ∀ (M : Matrix (Fin n) (Fin n) ℝ),
       ∀ i, (M *ᵥ f) i = ∑ j, M i j * f j := fun M i => rfl
-  -- per-row Frobenius tail
+  -- фробениусов хвост по строкам
   have hrow : ∀ i, (∑ j, (D i j - Dk i j) ^ 2) ≤ eps ^ 2 := fun i =>
     le_trans
       (Finset.single_le_sum
@@ -479,7 +479,7 @@ theorem adapter_merge_error_bound {n : ℕ} (obj : (Fin n → ℝ) → ℝ)
         (fun p _ => Finset.sum_nonneg fun j _ => sq_nonneg _)
         (Finset.mem_univ i))
       hF
-  -- per-row Cauchy-Schwarz: |((D - Dk) *ᵥ f) i| ≤ eps * B
+  -- Коши-Шварц по строкам: |((D - Dk) *ᵥ f) i| ≤ eps * B
   have hper : ∀ i, |((D - Dk) *ᵥ f) i| ≤ eps * B := by
     intro i
     have hcs := cs_row (fun j => D i j - Dk i j) f
@@ -491,7 +491,7 @@ theorem adapter_merge_error_bound {n : ℕ} (obj : (Fin n → ℝ) → ℝ)
       Real.sqrt_le_iff.mpr ⟨hB0, hf⟩
     exact le_trans hcs
       (mul_le_mul h1s h2s (Real.sqrt_nonneg _) heps)
-  -- obj transfer via the ℓ¹-Lipschitz premise
+  -- перенос целевой функции через посылку ℓ¹-Липшица
   have h2 : (∑ i : Fin n,
       |f i + (Dk *ᵥ f) i - (f i + (D *ᵥ f) i)|) ≤ n * (eps * B) := by
     have h2a : ∀ i : Fin n,
@@ -626,8 +626,8 @@ theorem trunk_update_needs_projection {m n : ℕ}
       (((1 - c) • W) *ᵥ x) i ≠ (W *ᵥ x) i := by
   have hnz : (W * P) i ≠ 0 := fun h0 => hne (by
     unfold Hagi.Theory.GPMRelaxed.nrm; rw [h0]; simp)
-  -- naive decay shrinks the protected row EXACTLY by (1 - c):
-  -- Δ * P = -(c) • (W * P) ≠ 0, so some column j differs.
+  -- наивное затухание сжимает защищённую строку РОВНО на (1 - c):
+  -- Δ * P = -(c) • (W * P) ≠ 0, значит некоторый столбец j отличается.
   set Δ : Matrix (Fin m) (Fin n) ℝ := (1 - c) • W - W with hΔ
   have hsmul : ((1 - c) • W) * P = (1 - c) • (W * P) :=
     Matrix.smul_mul _ _ _

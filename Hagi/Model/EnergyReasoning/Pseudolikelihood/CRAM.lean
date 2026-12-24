@@ -338,14 +338,14 @@ theorem pseudolikelihood_freeCell_B_gradient {α : Type} [Fintype α]
           (softDef (localFieldLogit β B K y i) a
             - if a = y i then 1 else 0) * (-β * h i a))
         / (P.freeCells.card : ℝ) := by
-  -- reduce to the local-field form (constants cancel, termwise)
+  -- сводим к форме локального поля (константы сокращаются, почленно)
   have hfun : (fun B' => freeCellPseudolikelihood β B' K P y)
       = fun B' => (∑ i ∈ P.freeCells,
           ceOneHot (y i) (localFieldLogit β B' K y i))
           / (P.freeCells.card : ℝ) :=
     funext fun B' => pseudolikelihood_eq_local_CE_beta β B' K hK P y
   rw [hfun]
-  -- the local-field map of cell i is affine in B: deriv = proj i
+  -- отображение локального поля ячейки i аффинно по B: deriv = proj i
   have hL : ∀ i : ι,
       HasFDerivAt (fun B' : ι → α → ℝ => localField B' K y i)
         (ContinuousLinearMap.proj i :
@@ -366,7 +366,7 @@ theorem pseudolikelihood_freeCell_B_gradient {α : Type} [Fintype α]
     rw [add_zero] at h3
     convert h3 using 1
     rfl
-  -- per-cell derivative applied to a direction (residual · proj pairs)
+  -- производная по ячейке, применённая к направлению (пары residual · proj)
   have hLcell : ∀ (i : ι) (u : ι → α → ℝ),
       (∑ a, (softDef (localFieldLogit β B K y i) a
             - if a = y i then 1 else 0)
@@ -409,7 +409,7 @@ theorem pseudolikelihood_freeCell_B_gradient {α : Type} [Fintype α]
       ceOneHot (y i) (fun a => -β * localField B' K y i a)) B) u = _
     rw [hval, hLcell i]
     rfl
-  -- sum over free cells, then scale by the constant cardinality
+  -- сумма по свободным ячейкам, затем умножение на постоянную мощность
   have hsum : HasFDerivAt
       (fun B' => ∑ i ∈ P.freeCells,
         ceOneHot (y i) (localFieldLogit β B' K y i))

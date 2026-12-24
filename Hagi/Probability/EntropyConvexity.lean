@@ -97,7 +97,7 @@ theorem log_sum_ineq_on {V : Type*} [Fintype V] [DecidableEq V]
   have hsub := @log_sum_ineq {v // v ∈ s} _ _ hne
     (fun v => a v.val) (fun v => b v.val)
     (fun v => ha v.1 v.2) (fun v => hb v.1 v.2)
-  -- convert coe-sort sums to Finset sums
+  -- переводим суммы по coe-sort в суммы по Finset
   rw [Finset.sum_coe_sort, Finset.sum_coe_sort] at hsub
   have hlast : ∑ v : {v // v ∈ s}, a v.val * Real.log (a v.val / b v.val)
       = ∑ v ∈ s, a v * Real.log (a v / b v) :=
@@ -120,13 +120,13 @@ theorem kl_data_processing {V W : Type*} [Fintype V] [Fintype W]
         * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
           / (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v)))
     ≤ ∑ v : V, ρ v * Real.log (ρ v / γ v) := by
-  -- fiber decomposition: RHS = sum over W of fiber sums
+  -- разложение по слоям: правая часть = сумма по W из сумм по слоям
   have hdecomp : (∑ v : V, ρ v * Real.log (ρ v / γ v))
       = ∑ w : W, ∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ,
           ρ v * Real.log (ρ v / γ v) :=
     (Finset.sum_fiberwise Finset.univ T
       (fun v => ρ v * Real.log (ρ v / γ v))).symm
-  -- per-fiber log-sum (case split on fiber emptiness)
+  -- логарифмическая сумма по слою (разбор случаев: слой пуст или нет)
   have hper : ∀ w : W,
       (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
         * Real.log ((∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
@@ -137,7 +137,7 @@ theorem kl_data_processing {V W : Type*} [Fintype V] [Fintype W]
     by_cases hfib : (Finset.filter (fun v => T v = w) Finset.univ).Nonempty
     · exact log_sum_ineq_on _ hfib ρ γ
         (fun v hv => hρ v) (fun v hv => hγ v)
-    · -- empty fiber: both sides 0
+    · -- пустой слой: обе части равны 0
       have he : Finset.filter (fun v => T v = w) Finset.univ = ∅ :=
         Finset.not_nonempty_iff_eq_empty.mp hfib
       rw [he]
@@ -216,7 +216,7 @@ theorem xlog_div_convex {a b y lam : ℝ} (ha : 0 < a) (hb : 0 < b)
   -- expand logs: ln(x/y) = ln x - ln y
   rw [Real.log_div hz.ne' hy.ne', Real.log_div ha.ne' hy.ne',
     Real.log_div hb.ne' hy.ne']
-  -- z * (ln z - ln y) = z*ln z - z*ln y; split linear term
+  -- z * (ln z - ln y) = z*ln z - z*ln y; выделяем линейное слагаемое
   have hsplit : (lam * a + (1 - lam) * b) * Real.log y
       = lam * a * Real.log y + (1 - lam) * b * Real.log y := by
     ring
@@ -277,7 +277,7 @@ theorem kl_product_additive {V W : Type*} [Fintype V] [Fintype W]
     rw [Real.log_mul (hρ₁ p.1).ne' (hρ₂ p.2).ne',
       Real.log_mul (hγ₁ p.1).ne' (hγ₂ p.2).ne']
     ring
-  -- expand the summand algebraically
+  -- раскрываем слагаемое алгебраически
   have hterm : ∀ p : V × W, (ρ₁ p.1 * ρ₂ p.2)
       * Real.log ((ρ₁ p.1 * ρ₂ p.2) / (γ₁ p.1 * γ₂ p.2))
       = ρ₁ p.1 * ρ₂ p.2 * Real.log (ρ₁ p.1)
@@ -318,7 +318,7 @@ theorem kl_product_additive {V W : Type*} [Fintype V] [Fintype W]
     rw [← Finset.mul_sum, hρ₁s, mul_one]
   rw [hfibV (fun v => Real.log (ρ₁ v)), hfibV (fun v => Real.log (γ₁ v)),
     hfibW (fun w => Real.log (ρ₂ w)), hfibW (fun w => Real.log (γ₂ w))]
-  -- split log-div sums
+  -- расщепляем суммы log-div
   have hsplit2 : ∀ (f g : V → ℝ), (∀ v, 0 < f v) → (∀ v, 0 < g v) →
       (∑ v : V, f v * Real.log (f v / g v))
       = (∑ v : V, f v * Real.log (f v))
@@ -366,7 +366,7 @@ theorem entropy_subadditive {V W : Type*} [Fintype V] [Fintype W]
     have := Finset.sum_pos (fun v _ => hρ (v, w))
       ⟨Classical.arbitrary V, Finset.mem_univ _⟩
     rw [hμ₂]; exact this
-  -- product of marginals is a distribution
+  -- произведение маргиналов является распределением
   set γ : V × W → ℝ := fun p => μ₁ p.1 * μ₂ p.2 with hγ
   have hγpos : ∀ p, 0 < γ p := fun p => by
     rw [hγ]; exact mul_pos (hμ₁pos p.1) (hμ₂pos p.2)
@@ -401,7 +401,7 @@ theorem entropy_subadditive {V W : Type*} [Fintype V] [Fintype W]
       ring
     rw [Finset.sum_congr rfl (fun p _ => hpt p), Finset.sum_sub_distrib,
       Finset.sum_sub_distrib]
-  -- Fubini collapse of cross terms
+  -- коллапс Фубини для перекрёстных членов
   have hfibV : ∀ f : V → ℝ, (∑ p : V × W, ρ p * f p.1)
       = (∑ v : V, μ₁ v * f v) := by
     intro f
@@ -449,7 +449,7 @@ theorem entropy_chain {V W : Type*} [Fintype V] [Fintype W]
     have := Finset.sum_pos (fun w _ => hρ (v, w))
       ⟨Classical.arbitrary W, Finset.mem_univ _⟩
     rw [hμ₁]; exact this
-  -- per-term split: rho ln rho = rho ln mu1 + rho ln(rho/mu1)
+  -- почленное расщепление: rho ln rho = rho ln mu1 + rho ln(rho/mu1)
   have hpt : ∀ p : V × W, ρ p * Real.log (ρ p)
       = ρ p * Real.log (μ₁ p.1)
         + μ₁ p.1 * ((ρ p / μ₁ p.1) * Real.log (ρ p / μ₁ p.1)) := by
@@ -458,7 +458,7 @@ theorem entropy_chain {V W : Type*} [Fintype V] [Fintype W]
     field_simp [(hμ₁pos p.1).ne']
     ring
   rw [Finset.sum_congr rfl (fun p _ => hpt p), Finset.sum_add_distrib]
-  -- first sum: Fubini collapse
+  -- первая сумма: коллапс Фубини
   have hA : (∑ p : V × W, ρ p * Real.log (μ₁ p.1))
       = (∑ v : V, μ₁ v * Real.log (μ₁ v)) := by
     rw [Fintype.sum_prod_type]
@@ -468,7 +468,7 @@ theorem entropy_chain {V W : Type*} [Fintype V] [Fintype W]
       show ρ (v, w) * Real.log (μ₁ (v, w).1) = ρ (v, w) * Real.log (μ₁ v)
       simp only)]
     rw [Finset.sum_mul]
-  -- second sum: row-collapse with cond kernel
+  -- вторая сумма: сворачивание по строкам с условным ядром
   have hB : (∑ p : V × W, μ₁ p.1
       * ((ρ p / μ₁ p.1) * Real.log (ρ p / μ₁ p.1)))
       = (∑ v : V, μ₁ v
@@ -516,7 +516,7 @@ theorem joint_entropy_ge_marginal {V W : Type*} [Fintype V]
     ≤ (∑ v : V, (∑ w : W, ρ (v, w))
         * Real.log (∑ w : W, ρ (v, w))) := by
   rw [entropy_chain ρ hρ hρ1]
-  -- row conditionals are distributions; each row log-sum <= 0
+  -- условные распределения по строкам являются распределениями; каждая лог-сумма <= 0
   have hrow : ∀ v : V,
       (∑ w : W, ρ (v, w))
         * (∑ w : W, (ρ (v, w) / (∑ w : W, ρ (v, w)))
@@ -563,13 +563,13 @@ theorem gibbs_free_energy_identity {V : Type*} [Fintype V]
     rw [hγ]; exact div_pos (exp_pos _) hZpos
   have hγ1 : ∑ v : V, γ v = 1 := by
     rw [hγ]; simp only; rw [← Finset.sum_div]; exact div_self hZpos.ne'
-  -- per-term: T * gamma * ln gamma = - gamma * E - gamma * (T ln Z)
+  -- почленно: T * gamma * ln gamma = - gamma * E - gamma * (T ln Z)
   have hpt : ∀ v : V, T * (γ v * Real.log (γ v))
       = -(γ v * E v) - γ v * (T * Real.log Z) := by
     intro v
     rw [hγ, Real.log_div (exp_pos _).ne' hZpos.ne', Real.log_exp]
     field_simp [(hγpos v).ne', hZpos.ne']
-  -- sum the identity
+  -- суммируем тождество
   have hsum : T * (∑ v : V, γ v * Real.log (γ v))
       = -(∑ v : V, γ v * E v)
         - (∑ v : V, γ v) * (T * Real.log Z) := by

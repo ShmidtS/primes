@@ -57,14 +57,14 @@ theorem jointStep_conflict_regression (g : n → ℝ) (L : ℝ)
     {lr : ℝ} (hlr0 : 0 < lr)
     (hlr1 : lr < 2 * |gc ⬝ᵥ g| / (L * (g ⬝ᵥ g))) :
     0 < quadIncr gc Hc (fun i => -lr * g i) := by
-  -- the norm identity: ||-lr*g||² = lr²||g||²
+  -- тождество для нормы: ||-lr*g||² = lr²||g||²
   have hnorm : (fun i => -lr * g i) ⬝ᵥ (fun i => -lr * g i)
       = lr * lr * (g ⬝ᵥ g) := by
     simp only [dotProduct]
     have hmem : ∀ i : n, -lr * g i * (-lr * g i)
         = (lr * lr) * (g i * g i) := fun i => by ring
     rw [Finset.sum_congr rfl fun i _ => hmem i, ← Finset.mul_sum]
-  -- the linear term: -lr*<gc,g> = lr*|<gc,g>| > 0
+  -- линейный член: -lr*<gc,g> = lr*|<gc,g>| > 0
   have hlin : gc ⬝ᵥ (fun i => -lr * g i) = lr * |gc ⬝ᵥ g| := by
     have hsplit : gc ⬝ᵥ (fun i => -lr * g i)
         = (-lr) * (gc ⬝ᵥ g) := by
@@ -84,17 +84,17 @@ theorem jointStep_conflict_regression (g : n → ℝ) (L : ℝ)
     rcases lt_or_eq_of_le h2 with h | h
     · exact h
     · exact (hg ((dotProduct_self_eq_zero (v := g)).mp h.symm)).elim
-  -- the window condition, multiplied through
+  -- условие окна, умноженное почленно
   have hwindow : lr * (L * (g ⬝ᵥ g)) < 2 * |gc ⬝ᵥ g| := by
     rw [lt_div_iff₀ (by positivity : (0:ℝ) < L * (g ⬝ᵥ g))] at hlr1
     exact hlr1
-  -- the quadratic term bounded below by -(L/2)lr²||g||²
+  -- квадратичный член ограничен снизу через -(L/2)lr²||g||²
   have hqlo : -(L * lr * lr * (g ⬝ᵥ g))
       ≤ (fun i => -lr * g i) ⬝ᵥ (Hc *ᵥ (fun i => -lr * g i)) := by
     have hstep := hsmoothLo (fun i => -lr * g i)
     rw [hnorm] at hstep
     linarith [hstep]
-  -- half the window: (L/2)lr²||g||² < lr|<gc,g>|
+  -- половина окна: (L/2)lr²||g||² < lr|<gc,g>|
   have hhalf : (1/2) * (L * lr * lr * (g ⬝ᵥ g)) < lr * |gc ⬝ᵥ g| := by
     have h1 : lr * (lr * (L * (g ⬝ᵥ g))) < lr * (2 * |gc ⬝ᵥ g|) :=
       mul_lt_mul_of_pos_left hwindow hlr0
@@ -139,7 +139,7 @@ theorem jointStep_regression_bound (g : n → ℝ) (L : ℝ)
       simp only [dotProduct]
       exact Finset.sum_nonneg fun i _ => mul_self_nonneg _)] at h4
     exact h4
-  -- the linear term: -lr*<gc,g>, abs = |lr|*|<gc,g>|
+  -- линейный член: -lr*<gc,g>, abs = |lr|*|<gc,g>|
   have hlinabs : |gc ⬝ᵥ (fun i => -lr * g i)| = |lr| * |gc ⬝ᵥ g| := by
     have hsplit : gc ⬝ᵥ (fun i => -lr * g i) = (-lr) * (gc ⬝ᵥ g) := by
       simp only [dotProduct]
@@ -147,7 +147,7 @@ theorem jointStep_regression_bound (g : n → ℝ) (L : ℝ)
           = (-lr) * (gc i * g i) := fun i => by ring
       rw [Finset.sum_congr rfl fun i _ => hmem i, Finset.mul_sum]
     rw [hsplit, abs_mul, abs_neg]
-  -- the quadratic term bounded by L*lr²*(g⬝ᵥg)
+  -- квадратичный член ограничен через L*lr²*(g⬝ᵥg)
   have hnorm : (fun i => -lr * g i) ⬝ᵥ (fun i => -lr * g i)
       = lr * lr * (g ⬝ᵥ g) := by
     simp only [dotProduct]
@@ -178,7 +178,7 @@ theorem trustRegion_bound (L R : ℝ) (hL : 0 ≤ L)
     (δ : n → ℝ) (hδ : Real.sqrt (δ ⬝ᵥ δ) ≤ R) :
     quadIncr gc Hc δ
       ≤ Real.sqrt (gc ⬝ᵥ gc) * R + (1/2) * L * R * R := by
-  -- Cauchy-Schwarz: <gc,δ> <= sqrt(gc⬝ᵥgc)*sqrt(δ⬝ᵥδ) <= sqrt(gc⬝ᵥgc)*R
+  -- Коши-Шварц: <gc,δ> <= sqrt(gc⬝ᵥgc)*sqrt(δ⬝ᵥδ) <= sqrt(gc⬝ᵥgc)*R
   have hcauchy : (gc ⬝ᵥ δ)^2 ≤ (gc ⬝ᵥ gc) * (δ ⬝ᵥ δ) := by
     have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ gc δ
     have hconv : (∑ i, gc i ^ 2) = ∑ i, gc i * gc i :=
@@ -215,7 +215,7 @@ theorem trustRegion_bound (L R : ℝ) (hL : 0 ≤ L)
         ≤ Real.sqrt (gc ⬝ᵥ gc) * Real.sqrt (δ ⬝ᵥ δ) := hcs
       _ ≤ Real.sqrt (gc ⬝ᵥ gc) * R :=
           mul_le_mul_of_nonneg_left hδ (by positivity)
-  -- the quadratic term: δ⬝ᵥδ <= R² (squaring the trust radius)
+  -- квадратичный член: δ⬝ᵥδ <= R² (возведение радиуса доверия в квадрат)
   have hquad : δ ⬝ᵥ (Hc *ᵥ δ) ≤ L * (δ ⬝ᵥ δ) := hsmooth δ
   have hR2 : δ ⬝ᵥ δ ≤ R * R := by
     have hnn : 0 ≤ δ ⬝ᵥ δ := by
@@ -226,7 +226,7 @@ theorem trustRegion_bound (L R : ℝ) (hL : 0 ≤ L)
       mul_le_mul hδ hδ (Real.sqrt_nonneg _) hR
     rw [← Real.sqrt_mul hnn, Real.sqrt_mul_self hnn] at h2
     exact h2
-  -- assemble: quadIncr = <gc,δ> + (1/2)quad <= sqrt(gc⬝ᵥgc)*R + (L/2)*R²
+  -- собираем: quadIncr = <gc,δ> + (1/2)quad <= sqrt(gc⬝ᵥgc)*R + (L/2)*R²
   unfold quadIncr
   have hfin : (1/2) * (δ ⬝ᵥ (Hc *ᵥ δ)) ≤ (1/2) * L * (R * R) := by
     have hle : δ ⬝ᵥ (Hc *ᵥ δ) ≤ L * (R * R) :=

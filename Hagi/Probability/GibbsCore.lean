@@ -357,7 +357,7 @@ theorem gibbs_expected_energy_lower {V : Type*} [Fintype V]
     apply Finset.sum_le_sum
     intro v _
     exact mul_le_mul_of_nonneg_right (hmin v) (le_of_lt (exp_pos _))
-  -- rewrite numerator: sum E* * e = E* * Z
+  -- переписываем числитель: sum E* * e = E* * Z
   have hsplit : ∑ v, E vstar * Real.exp (-(E v)/T)
       = E vstar * Z := by
     rw [hZ, Finset.mul_sum]
@@ -432,7 +432,7 @@ theorem gibbs_kl_uniform_split {V : Type*} [Fintype V]
   have hcard : (0:ℝ) < (Fintype.card V : ℝ) :=
     Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr
       ⟨Classical.arbitrary V⟩)
-  -- per-term: log (w * n) = log w + log n
+  -- почленно: log (w * n) = log w + log n
   have hterm : ∀ v ∈ Finset.univ,
       w v * Real.log (w v * (Fintype.card V : ℝ))
         = w v * Real.log (w v)
@@ -487,7 +487,7 @@ theorem gibbs_energy_gap_crude {V : Type*} [Fintype V]
         ← Finset.mul_sum]
     rw [hsumEq, sub_div, mul_div_cancel_right₀ (E vmin) (ne_of_gt hZpos)]
   rw [hnum]
-  -- per-point exponential identity (folded form)
+  -- поточечное экспоненциальное тождество (свёрнутая форма)
   have hident : ∀ v : V, Real.exp (-(E v)/T)
       * Real.exp ((E v - E vmin)/T) = Real.exp (-(E vmin)/T) := by
     intro v
@@ -495,7 +495,7 @@ theorem gibbs_energy_gap_crude {V : Type*} [Fintype V]
     congr 1
     field_simp
     ring
-  -- per-point bound: x <= T*exp(x/T) - T... via add_one_le_exp
+  -- поточечная граница: x <= T*exp(x/T) - T... через add_one_le_exp
   have hpt : ∀ v : V, Real.exp (-(E v)/T) * (E v - E vmin)
       ≤ Real.exp (-(E v)/T) * (T * Real.exp ((E v - E vmin)/T)) := by
     intro v
@@ -616,7 +616,7 @@ theorem gibbs_katoni_kl {V : Type*} [Fintype V]
     simp only
     rw [← Finset.sum_div]
     exact div_self hZpos.ne'
-  -- per-term split
+  -- почленное расщепление
   have hterm : ∀ v : V, ρ v * Real.log (ρ v * n)
       = ρ v * (Real.log n - Real.log Z)
         - (ρ v * E v)/T := by
@@ -626,7 +626,7 @@ theorem gibbs_katoni_kl {V : Type*} [Fintype V]
   -- part 1: sum(rho * c) = c
   rw [Finset.sum_congr rfl (fun v _ => mul_comm (ρ v)
       (Real.log n - Real.log Z)), ← Finset.mul_sum, hρsum, mul_one]
-  -- part 2: sum (rho E / T) = (sum rho E)/T
+  -- часть 2: sum (rho E / T) = (sum rho E)/T
   rw [← Finset.sum_div]
   ring
 
@@ -1494,16 +1494,16 @@ theorem free_energy_variational (q p U : V → ℝ)
     (∑ v, q v * U v) - Hagi.Prelude.klDef (V := V) q p
       ≤ Real.log (∑ w, p w * Real.exp (U w)) := by
   have hdecomp := kl_tilted_decompose q p U hq hp hq1 hp1
-  -- KL(q‖p̃) ≥ 0 (Cauchy on the tilted — the kl_nonneg engine)
+  -- KL(q‖p̃) ≥ 0 (Коши на наклонённом — механизм kl_nonneg)
   have hZpos : 0 < ∑ w, p w * Real.exp (U w) :=
     Finset.sum_pos (fun w _ => mul_pos (hp w) (Real.exp_pos _))
       Finset.univ_nonempty
   have hklT : 0 ≤ Hagi.Prelude.klDef (V := V) q (tilted (V := V) p U) :=
-    -- delegates to the canon Hagi.Prelude.kl_nonneg
+    -- передаётся каноническому Hagi.Prelude.kl_nonneg
     -- (kldiv' IS klDef by rfl)
     Hagi.Prelude.kl_nonneg q (tilted (V := V) p U)
       hq (tilted_pos p U hp) hq1 (tilted_sum_one p U hp hp1)
-  -- the finish: from KL(q‖p̃) = KL(q‖p) − E_q[U] + log Z ≥ 0
+  -- завершение: из KL(q‖p̃) = KL(q‖p) − E_q[U] + log Z ≥ 0
   --            ⟹ E_q[U] − KL(q‖p) ≤ log Z
   have hZ := hdecomp
   linarith [hklT, hdecomp]
@@ -1529,7 +1529,7 @@ theorem gibbs_optimal_bound (q L : V → ℝ) {T : ℝ} (hT : 0 < T)
   set n := ((Fintype.card V : ℕ) : ℝ) with hn
   have hnpos : 0 < n := by
     have hc : (0 : ℕ) < Fintype.card V := Fintype.card_pos
-    rw [hn]  -- no-op for goal; cast positivity:
+    rw [hn]  -- ничего не меняем в цели; приводим положительность:
     exact Nat.cast_pos.mpr hc
   have hu1 : ∑ v : V, ((1 : ℝ) / n) = 1 := by
     simp [Finset.sum_const, hn]
@@ -1570,10 +1570,10 @@ theorem gibbs_optimal_bound (q L : V → ℝ) {T : ℝ} (hT : 0 < T)
       exact hpre.symm
     rw [hlast]
   rw [hEu, hkl] at hmain
-  -- exponent sum positivity (in Uloss-terms, as in hmain)
+  -- положительность суммы экспонент (в терминах Uloss, как в hmain)
   have hsumeposU : (0 : ℝ) < ∑ w, Real.exp (Uloss w) :=
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  -- normalize the partition-function log: log(Σe / n) = log Σe − log n
+  -- нормализуем логарифм статистической суммы: log(Σe / n) = log Σe − log n
   have hZeq : Real.log ((∑ w, ((1 : ℝ) / n) * Real.exp (Uloss w)))
       = Real.log (∑ w, Real.exp (Uloss w)) - Real.log n := by
     have hsplit : ∑ w, ((1 : ℝ) / n) * Real.exp (Uloss w)
@@ -1589,7 +1589,7 @@ theorem gibbs_optimal_bound (q L : V → ℝ) {T : ℝ} (hT : 0 < T)
       Real.log_div (ne_of_gt hsumeposU) (ne_of_gt hnpos)
     rw [hld]
   rw [hZeq] at hmain
-  -- multiply the inequality by T > 0 and finish linearly
+  -- умножаем неравенство на T > 0 и завершаем линейно
   have hmult := mul_le_mul_of_nonneg_right hmain (le_of_lt hT)
   have hcancel : (-(∑ v, q v * L v)) / T * T
       = -(∑ v, q v * L v) :=

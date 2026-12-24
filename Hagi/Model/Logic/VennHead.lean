@@ -5,39 +5,41 @@ import Hagi.Cert.CertifiedArgmax
 import Hagi.Data.BoolVenn
 
 /-!
-# Exact Boolean Venn head: atoms as ReLU neurons
+# Точная булева голова Венна: атомы как ReLU-нейроны
 
-The four Venn atoms of
-`Hagi.Data.BoolVenn` are realized by ReLU threshold neurons
-`vAtom sA sB A B = relu (sA*A + sB*B - 1)` on `{−1,+1}` inputs
-(exactly-one-hot: `vAtoms_sum_one`, `vAtoms_mem`), and the 16 boolean
-functions of two variables become a LINEAR head `vennHead m` over the
-atoms with `{0,1}` mask weights.
+Четыре атома Венна из
+`Hagi.Data.BoolVenn` реализованы пороговыми ReLU-нейронами
+`vAtom sA sB A B = relu (sA*A + sB*B - 1)` на входах `{−1,+1}`
+(ровно один активный: `vAtoms_sum_one`, `vAtoms_mem`), а 16 булевых
+функций двух переменных становятся ЛИНЕЙНОЙ головой `vennHead m` над
+атомами с весами-масками из `{0,1}`.
 
-Exactness is end-to-end and certified:
+Точность подтверждена сертификатом от начала до конца:
 
-- `vennHead_exact` — the 64-case bridge: on sign inputs the head
-  computes the truth value of the `Hagi.Data.BoolVenn` mask
-  (16 masks × 4 inputs).
-- `venn_pair_win` / `venn_certified` — the head emits the logit pair
-  `![f, 1 - f]` over `Fin 2` with eps-gap exactly 1, composing with
-  `Hagi.Data.CertifiedArgmax.certified_argmax_strict` at zero
-  estimation error: for any `ε` with `2 * ε < 1` the certified argmax
-  index IS the truth value of the boolean function.
-- `venn_mask_ternary` — ternary representability: the ACTUAL quantizer
-  `Hagi.Runtime.qTern` at scale 1 is the identity on `{0,1}`, i.e. the
-  quantization penalty of every head row is exactly 0 (not merely
-  bounded; cf. the in-range bound `Hagi.Energy.roundTern_error`).
+- `vennHead_exact` — мост на 64 случаях: на знаковых входах голова
+  вычисляет истинностное значение маски `Hagi.Data.BoolVenn`
+  (16 масок × 4 входа).
+- `venn_pair_win` / `venn_certified` — голова выдаёт пару логитов
+  `![f, 1 - f]` над `Fin 2` с зазором eps ровно 1; в композиции с
+  `Hagi.Data.CertifiedArgmax.certified_argmax_strict` при нулевой
+  ошибке оценки: для любого `ε` с `2 * ε < 1` сертифицированный
+  индекс аргмакса ЕСТЬ истинностное значение булевой функции.
+- `venn_mask_ternary` — представимость в троичной системе: реальный
+  квантователь `Hagi.Runtime.qTern` при масштабе 1 тождественен на
+  `{0,1}`, то есть штраф за квантование у каждой строки головы ровно 0
+  (не просто ограничен; ср. границу внутри диапазона
+  `Hagi.Energy.roundTern_error`).
 
-Boundary, honestly: this is exactness for two-variable boolean logic
-(the 16-function Venn lattice), not logic in general; the honest
-scalability boundary of mask-linear heads is `n ≤ 4-5` inputs.
+Граница, честно: это точность для булевой логики двух переменных
+(решётка Венна из 16 функций), а не для логики вообще; честная
+граница масштабируемости линейных голов с масками — `n ≤ 4-5` входов.
 
- additions (A8 F4): the two-layer Hasse composition — the 2-bit
-adder/subtractor built from two 1-layer heads over bit-split
-channels (`venn2Head`): sum = XOR (`xorMask`, rank two), carry =
-AND (`andMask`, rank one, the two-input majority), borrow =
-`¬x ∧ y` (`borrowMask`, rank one), with exact two-bit arithmetic
+ additions (A8 F4): двухслойная композиция Хассе — двухбитный
+сумматор/вычитатель, собранный из двух однослойных голов над
+разделёнными по битам каналами (`venn2Head`): сумма = XOR (`xorMask`,
+ранг два), перенос = AND (`andMask`, ранг один, мажоритарный элемент
+двух входов), заём = `¬x ∧ y` (`borrowMask`, ранг один), с точной
+двухбитной арифметикой
 (`venn2_adder_correct`, `venn2_suber_correct`, `venn2_adder_real`).
 -/
 
@@ -46,11 +48,11 @@ namespace Hagi.Model.Logic
 
 open Hagi.Energy Hagi.Data.CertifiedArgmax Hagi.Runtime Hagi.Data.BoolVenn
 
-/-- ReLU (if-form of `max 0 ·`; the if-form makes `norm_num` automation
-robust on numeric goals). -/
+/-- ReLU (в форме if вместо `max 0 ·`; форма if делает автоматизацию `norm_num`
+надёжной на числовых целях). -/
 noncomputable def relu (x : ℝ) : ℝ := if 0 < x then x else 0
 
-/-- The ReLU if-form agrees with `max 0 ·`. -/
+/-- Форма if для ReLU совпадает с `max 0 ·`. -/
 theorem relu_max (x : ℝ) : relu x = max 0 x := by
   unfold relu
   by_cases h : 0 < x
@@ -58,15 +60,15 @@ theorem relu_max (x : ℝ) : relu x = max 0 x := by
   · rw [ite_eq_right h, max_eq_left]
     linarith
 
-/-- Venn atom: ReLU threshold on a `±A ±B - 1` sign form. -/
+/-- Атом Венна: порог ReLU на знаковой форме `±A ±B - 1`. -/
 noncomputable def vAtom (sA sB A B : ℝ) : ℝ := relu (sA * A + sB * B - 1)
 
-/-- The 4 atoms as a `Fin 4` family (order `++`, `+-`, `-+`, `--`,
-matching `Hagi.Data.BoolVenn.atomIdx`). -/
+/-- Четыре атома как семейство над `Fin 4` (порядок `++`, `+-`, `-+`, `--`,
+как в `Hagi.Data.BoolVenn.atomIdx`). -/
 noncomputable def vAtoms (A B : ℝ) : Fin 4 → ℝ :=
   ![vAtom 1 1 A B, vAtom 1 (-1) A B, vAtom (-1) 1 A B, vAtom (-1) (-1) A B]
 
-/-- Exactly-one-hot: the four atoms sum to 1 on `{−1,+1}` inputs. -/
+/-- Ровно один активный: на входах `{−1,+1}` четыре атома в сумме дают 1. -/
 theorem vAtoms_sum_one {A B : ℝ} (hA : A = 1 ∨ A = -1)
     (hB : B = 1 ∨ B = -1) :
     ∑ k, vAtoms A B k = 1 := by
@@ -74,7 +76,7 @@ theorem vAtoms_sum_one {A B : ℝ} (hA : A = 1 ∨ A = -1)
     subst hA <;> subst hB <;>
     norm_num [vAtoms, vAtom, relu, Fin.sum_univ_four]
 
-/-- Each atom is 0 or 1 on `{−1,+1}` inputs. -/
+/-- На входах `{−1,+1}` каждый атом равен 0 или 1. -/
 theorem vAtoms_mem {A B : ℝ} (hA : A = 1 ∨ A = -1)
     (hB : B = 1 ∨ B = -1) (k : Fin 4) :
     vAtoms A B k = 0 ∨ vAtoms A B k = 1 := by
@@ -83,10 +85,10 @@ theorem vAtoms_mem {A B : ℝ} (hA : A = 1 ∨ A = -1)
     subst hA <;> subst hB <;>
     norm_num [vAtoms, vAtom, relu]
 
-/-- Linear head over the atoms: `vennHead m A B = ∑ k, m k * atom k`. -/
+/-- Линейная голова над атомами: `vennHead m A B = ∑ k, m k * atom k`. -/
 noncomputable def vennHead (m : Fin 4 → ℝ) (A B : ℝ) : ℝ := ∑ k, m k * vAtoms A B k
 
-/-- Head output is boolean (0 or 1) for a `{0,1}` mask. -/
+/-- Для маски из `{0,1}` выход головы булев (0 или 1). -/
 theorem vennHead_mem {m : Fin 4 → ℝ} {A B : ℝ}
     (hm : ∀ k, m k = 0 ∨ m k = 1)
     (hA : A = 1 ∨ A = -1) (hB : B = 1 ∨ B = -1) :
@@ -112,8 +114,8 @@ def s (a : Bool) : ℝ := if a then 1 else -1
 /-- Mask embedding `(Fin 4 → Bool) → {0,1}`. -/
 def maskReal (m : Fin 4 → Bool) : Fin 4 → ℝ := fun k => if m k then 1 else 0
 
-/-- The 64-case bridge: on sign inputs the linear head computes the
-truth value of the Venn mask (16 masks × 4 inputs, `vennHead_exact`). -/
+/-- Мост на 64 случаях: на знаковых входах линейная голова вычисляет
+истинностное значение маски Венна (16 масок × 4 входа, `vennHead_exact`). -/
 theorem vennHead_exact (m : Fin 4 → Bool) (a b : Bool) :
     vennHead (maskReal m) (s a) (s b)
       = (if vennBool m a b then (1:ℝ) else 0) := by
@@ -122,8 +124,8 @@ theorem vennHead_exact (m : Fin 4 → Bool) (a b : Bool) :
     norm_num [Fin.sum_univ_four] <;>
     (cases m 0 <;> cases m 1 <;> cases m 2 <;> cases m 3 <;> norm_num)
 
-/-- The winning logit of the pair `![f, 1 - f]` at the truth index is
-exactly 1. -/
+/-- Победный логит пары `![f, 1 - f]` на истинностном индексе
+ровно 1. -/
 theorem venn_pair_win (m : Fin 4 → Bool) (a b : Bool) :
     (![vennHead (maskReal m) (s a) (s b),
        1 - vennHead (maskReal m) (s a) (s b)] : Fin 2 → ℝ)
@@ -131,10 +133,10 @@ theorem venn_pair_win (m : Fin 4 → Bool) (a b : Bool) :
   have hb := vennHead_exact m a b
   cases hbv : vennBool m a b <;> simp [hb, hbv]
 
-/-- Certified composition: `Hagi.Data.CertifiedArgmax.certified_argmax_strict`
-with `est = v` (zero estimation error ≤ ε) and truth gap 1 > 2ε. The
-certified argmax index of the head's logit pair IS the truth value of
-the boolean function, for any `ε` with `2 * ε < 1`. -/
+/-- Сертифицированная композиция: `Hagi.Data.CertifiedArgmax.certified_argmax_strict`
+с `est = v` (нулевая ошибка оценки ≤ ε) и истинностным зазором 1 > 2ε.
+Сертифицированный индекс аргмакса пары логитов головы ЕСТЬ истинностное
+значение булевой функции для любого `ε` с `2 * ε < 1`. -/
 theorem venn_certified (m : Fin 4 → Bool) (a b : Bool) {ε : ℝ}
     (hε : 0 ≤ ε) (hε2 : 2 * ε < 1) :
     ∀ i, i ≠ (if vennBool m a b then 0 else 1) →
@@ -167,24 +169,24 @@ theorem venn_certified (m : Fin 4 → Bool) (a b : Bool) {ε : ℝ}
       rw [hlose, hwin]
       linarith)
 
-/-- Ternary representability: the ACTUAL quantizer `Hagi.Runtime.qTern`
-at scale 1 is the identity on `{0,1}` — the quantization penalty of a
-`{0,1}` head weight is exactly 0 (not merely bounded; the in-range
-bound `Hagi.Energy.roundTern_error` gives error ≤ s/2, here it is 0). -/
+/-- Представимость в троичной системе: РЕАЛЬНЫЙ квантователь `Hagi.Runtime.qTern`
+при масштабе 1 тождественен на `{0,1}` — штраф за квантование веса
+головы из `{0,1}` ровно 0 (не просто ограничен; граница внутри диапазона
+`Hagi.Energy.roundTern_error` даёт ошибку ≤ s/2, здесь она 0). -/
 theorem venn_mask_ternary {w : ℝ} (hw : w = 0 ∨ w = 1) :
     qTern 1 w = w := by
   rcases hw with hw | hw <;> subst hw <;>
     unfold qTern roundTern <;> norm_num
 
-/-! ## 2-layer Hasse composition (ADD4 / SUB4 grounding) -/
+/-! ## Двухслойная композиция Хассе (обоснование ADD4 / SUB4) -/
 
-/-- The XOR mask (rank two). -/
+/-- Маска XOR (ранг два). -/
 def xorMask : Fin 4 → Bool := ![false, true, true, false]
 
-/-- The AND mask (rank one). -/
+/-- Маска AND (ранг один). -/
 def andMask : Fin 4 → Bool := ![true, false, false, false]
 
-/-- The borrow mask `¬x ∧ y` (rank one). -/
+/-- Маска заёма `¬x ∧ y` (ранг один). -/
 def borrowMask : Fin 4 → Bool := ![false, false, true, false]
 
 theorem vennBool_xor : ∀ (a b : Bool), vennBool xorMask a b = xor a b := by
@@ -203,61 +205,61 @@ theorem maskRank_and : maskRank andMask = 1 := by decide
 
 theorem maskRank_borrow : maskRank borrowMask = 1 := by decide
 
-/-- The two-channel head: two 1-layer Venn heads over bit-split
-outputs (channel zero = the carry/borrow head, channel one = the
-sum/diff head). -/
+/-- Голова на два канала: две однослойные головы Венна над выходами
+с разделёнными битами (канал ноль = голова переноса/заёма, канал один =
+голова суммы/разности). -/
 noncomputable def venn2Head (mo mc : Fin 4 → Bool) (A B : ℝ) : Fin 2 → ℝ :=
   ![vennHead (maskReal mo) A B, vennHead (maskReal mc) A B]
 
 /-- `{0,1}` value of a Bool. -/
 def bval (a : Bool) : ℕ := if a then 1 else 0
 
-/-- ADD composition: sum bit = XOR, carry = AND (the two-input
-majority); the two-channel head computes two-bit addition exactly
-(`ADD4` modulo four). -/
+/-- Композиция ADD: бит суммы = XOR, перенос = AND (мажоритарный элемент
+двух входов); голова на два канала точно вычисляет двухбитное сложение
+(`ADD4` по модулю четыре). -/
 theorem venn2_adder_correct (x y : Bool) :
     (2 * bval (x && y) + bval (xor x y)) % 4
       = (bval x + bval y) % 4 := by
   cases x <;> cases y <;> norm_num [bval]
 
-/-- SUB composition: diff bit = XOR, borrow = `¬x ∧ y`; two-bit
-subtraction modulo four (`SUB4`). -/
+/-- Композиция SUB: бит разности = XOR, заём = `¬x ∧ y`; двухбитное
+вычитание по модулю четыре (`SUB4`). -/
 theorem venn2_suber_correct (x y : Bool) :
     (2 * bval (!x && y) + bval (xor x y)) % 4
       = (bval x + (4 - bval y)) % 4 := by
   cases x <;> cases y <;> norm_num [bval]
 
-/-- The executed sum channel equals the XOR truth value (
-bridge `vennHead_exact` on the XOR mask). -/
+/-- Исполняемый канал суммы равен истинностному значению XOR (
+мост `vennHead_exact` на маске XOR). -/
 theorem venn2_sum_head (x y : Bool) :
     vennHead (maskReal xorMask) (s x) (s y)
       = (if xor x y then (1 : ℝ) else 0) := by
   rw [vennHead_exact]
   rw [vennBool_xor]
 
-/-- The executed carry channel equals the AND truth value. -/
+/-- Исполняемый канал переноса равен истинностному значению AND. -/
 theorem venn2_carry_head (x y : Bool) :
     vennHead (maskReal andMask) (s x) (s y)
       = (if x && y then (1 : ℝ) else 0) := by
   rw [vennHead_exact]
   rw [vennBool_and]
 
-/-- The executed borrow channel equals the `¬x ∧ y` truth value. -/
+/-- Исполняемый канал заёма равен истинностному значению `¬x ∧ y`. -/
 theorem venn2_borrow_head (x y : Bool) :
     vennHead (maskReal borrowMask) (s x) (s y)
       = (if !x && y then (1 : ℝ) else 0) := by
   rw [vennHead_exact]
   rw [vennBool_borrow]
 
-/-- The two-channel adder head on sign inputs produces exactly the
-`(carry, sum)` pair of truth values. -/
+/-- Голова двухканального сумматора на знаковых входах даёт ровно пару
+истинностных значений `(carry, sum)`. -/
 theorem venn2Head_add (x y : Bool) :
     venn2Head andMask xorMask (s x) (s y)
       = ![if x && y then (1 : ℝ) else 0, if xor x y then (1 : ℝ) else 0] := by
   rw [venn2Head, venn2_carry_head, venn2_sum_head]
 
-/-- Real-valued composition: `2 * carry + sum = x + y` on the nose
-(no modulus needed — the two-bit sum is at most two). -/
+/-- Композиция в вещественных числах: `2 * carry + sum = x + y` точно
+(модуль не нужен — двухбитная сумма не больше двух). -/
 theorem venn2_adder_real (x y : Bool) :
     2 * vennHead (maskReal andMask) (s x) (s y)
       + vennHead (maskReal xorMask) (s x) (s y)

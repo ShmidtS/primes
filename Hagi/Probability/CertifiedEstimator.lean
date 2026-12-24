@@ -709,7 +709,7 @@ theorem union_bound_finite {V : Type*} [Fintype V]
     ∑ v ∈ Finset.filter (fun v => ∃ t < T, S t v) Finset.univ, q v
       ≤ ∑ t ∈ Finset.range T, ∑ v ∈ Finset.filter (S t) Finset.univ, q v := by
   classical
-  -- pointwise indicator inequality
+  -- поточечное неравенство индикаторов
   have hpoint : ∀ v : V,
       (if ∃ t < T, S t v then (1:ℝ) else 0)
         ≤ ∑ t ∈ Finset.range T, (if S t v then (1:ℝ) else 0) := by
@@ -725,7 +725,7 @@ theorem union_bound_finite {V : Type*} [Fintype V]
       rwa [h1] at hs
     · rw [ite_eq_right hE]
       positivity
-  -- LHS = sum over v of (if exists then q(1) else 0)
+  -- левая часть = сумма по v из (if exists then q(1) else 0)
   have hLHS : ∑ v ∈ Finset.filter (fun v => ∃ t < T, S t v) Finset.univ, q v
       = ∑ v : V, (if ∃ t < T, S t v then q v else 0) := by
     rw [Finset.sum_filter]
@@ -733,7 +733,8 @@ theorem union_bound_finite {V : Type*} [Fintype V]
       = ∑ t ∈ Finset.range T, ∑ v : V, (if S t v then q v else 0) := by
     refine Finset.sum_congr rfl (fun t _ => ?_)
     rw [Finset.sum_filter]
-  -- after swap: sum_v sum_t (if S t v then q v) = sum_v (q v * count) — compare with hpoint-weighted
+  -- после перестановки: sum_v sum_t (if S t v then q v) = sum_v (q v * count)
+-- сравнить с вариантом, взвешенным через hpoint
   have hstep : ∀ v : V,
       (if ∃ t < T, S t v then q v else 0)
         ≤ q v * ∑ t ∈ Finset.range T, (if S t v then (1:ℝ) else 0) := by
@@ -821,7 +822,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
         + (∑ t ∈ Finset.range T, ∑ v ∈ Finset.filter
           (fun v => u ≤ mu t - g t v) Finset.univ, q v) := by
   classical
-  -- 1-form pointwise inequality
+  -- поточечное неравенство для 1-формы
   have hpoint1 : ∀ v : V,
       (if ∃ t < T, u ≤ |g t v - mu t| then (1:ℝ) else 0)
         ≤ (∑ t ∈ Finset.range T, (if u ≤ g t v - mu t then (1:ℝ) else 0))
@@ -836,7 +837,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
         · exact Or.inr (by linarith)
         · exact Or.inl hx
       rcases hcases with hc | hc
-      · -- g-branch: first sum >= 1
+      · -- ветка g: первая сумма >= 1
         have hs := Finset.single_le_sum (f := fun t' : ℕ =>
             (if u ≤ g t' v - mu t' then (1:ℝ) else 0))
             (fun x _ => by split <;> norm_num) hmem
@@ -846,7 +847,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
             (if u ≤ mu t' - g t' v then (1:ℝ) else 0) :=
           Finset.sum_nonneg (fun t' _ => by split <;> simp)
         exact le_trans hs (le_add_of_nonneg_right hz)
-      · -- mu-branch: second sum >= 1
+      · -- ветка mu: вторая сумма >= 1
         have hs := Finset.single_le_sum (f := fun t' : ℕ =>
             (if u ≤ mu t' - g t' v then (1:ℝ) else 0))
             (fun x _ => by split <;> norm_num) hmem
@@ -863,7 +864,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
       refine add_nonneg ?_ ?_
       · exact Finset.sum_nonneg (fun t _ => by split <;> norm_num)
       · exact Finset.sum_nonneg (fun t _ => by split <;> norm_num)
-  -- weighted pointwise inequality by scaling
+  -- взвешенное поточечное неравенство через масштабирование
   have hqpos : ∀ v : V, (0:ℝ) ≤ q v := fun v => le_of_lt (hq v)
   have hpointw : ∀ v : V,
       (if ∃ t < T, u ≤ |g t v - mu t| then q v else 0)
@@ -884,7 +885,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
       u ≤ |g t v - mu t|) Finset.univ, q v
       = ∑ v : V, (if ∃ t < T, u ≤ |g t v - mu t| then q v else 0) := by
     rw [Finset.sum_filter]
-  -- RHS unfolding (weighted indicator form)
+  -- раскрытие правой части (взвешенная форма индикатора)
   have hR1 : ∀ t : ℕ, ∑ v ∈ Finset.filter (fun v => u ≤ g t v - mu t)
       Finset.univ, q v
       = ∑ v : V, q v * (if u ≤ g t v - mu t then (1:ℝ) else 0) := by
@@ -897,7 +898,7 @@ theorem max_bound_abs_union {V : Type*} [Fintype V]
     intro t
     rw [Finset.sum_filter]
     exact Finset.sum_congr rfl (fun v _ => by rw [mul_ite, mul_one, mul_zero])
-  -- per-v inner swap: q·(Σ1) + q·(Σ2) = Σ_t (q·if1 + q·if2)
+  -- внутренняя перестановка для каждого v: q·(Σ1) + q·(Σ2) = Σ_t (q·if1 + q·if2)
   have hinner : ∀ v : V,
       (q v * (∑ t ∈ Finset.range T, (if u ≤ g t v - mu t then (1:ℝ) else 0))
         + q v * (∑ t ∈ Finset.range T, (if u ≤ mu t - g t v then (1:ℝ) else 0)))
@@ -1094,7 +1095,7 @@ theorem prod_exp_const (n : ℕ) (x : ℝ) : ∏ i : Fin n, Real.exp x = Real.ex
 
 /-- **Тензоризация CGF.** Если каждая координата суб-гауссовская
 (`Σ p v·e^{c·g v} ≤ e^{c²σ²/2}`), то MGF суммы по произведению ограничена `e^{n·c²σ²/2}`. -/
--- brick: pointwise bound on exponents => bound on product of exps
+-- кирпич: поточечная граница на экспоненты => граница на произведение exp
 theorem prod_exp_mono (n : ℕ) (x y : Fin n → ℝ) (h : ∀ i, x i ≤ y i) :
     ∏ i, Real.exp (x i) ≤ ∏ i, Real.exp (y i) := by
   rw [← Real.exp_sum, ← Real.exp_sum]

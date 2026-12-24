@@ -653,7 +653,7 @@ theorem history_additive_freedman_two_sided
         historyCounter v T j ω ≤ V then 1 else 0) ≤
       2 * ((T : ℝ) + 1) * Real.exp (-r^2/(4*(V+c*r))) := by
   classical
-  -- the negated functional satisfies the same conditions
+  -- отрицание функционала удовлетворяет тем же условиям
   have hbounded' : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       ∀ b ∈ (K k a).support, |(-g) k a b| ≤ c := by
     intro k hk a ha b hb
@@ -680,12 +680,12 @@ theorem history_additive_freedman_two_sided
       pmfMean_congr (K k a) (fun b _ => neg_sq (g k a b))
     rw [hsq]
     exact hvar k hk a ha
-  -- the two one-sided maximal bounds
+  -- две односторонние максимальные границы
   have h1 := history_additive_freedman_maximal initial K g v T c hc
     hbounded hmean hvar r V hr hV
   have h2 := history_additive_freedman_maximal initial K
     (fun k a b => -g k a b) v T c hc hbounded' hmean' hvar' r V hr hV
-  -- negated-functional sums: pointwise identity under funext
+  -- суммы с отрицанием функционала: поточечное тождество через funext
   have hnegfun : ∀ ω : History α T,
       (fun (j : ℕ) => historyAdditive (fun k a b => -g k a b) T j ω)
       = fun (j : ℕ) => -historyAdditive g T j ω := by
@@ -693,7 +693,7 @@ theorem history_additive_freedman_two_sided
     funext j
     unfold historyAdditive
     rw [← Finset.sum_neg_distrib]
-  -- the two-sided mean splits via the ADDITIVE indicator bound
+  -- двустороннее среднее расщепляется через АДДИТИВНУЮ границу индикатора
   have hsplit : pmfMean (historyLaw initial K T T)
       (fun ω => if ∃ j ≤ T, r ≤ |historyAdditive g T j ω| ∧
         historyCounter v T j ω ≤ V then 1 else 0)
@@ -713,7 +713,7 @@ theorem history_additive_freedman_two_sided
             historyCounter v T j ω ≤ V then 1 else 0) :=
           ite_nonneg (by norm_num) (by norm_num)
         linarith
-      · -- S never reaches r upward, but |S| does: so -S does
+      · -- S не достигает r сверху, но |S| достигает: значит, это делает -S
         obtain ⟨j, hj, habs, hctr⟩ := hex
         have hnegup : r ≤ -historyAdditive g T j ω := by
           by_contra hcon
@@ -734,7 +734,7 @@ theorem history_additive_freedman_two_sided
           historyCounter v T j ω ≤ V then 1 else 0) :=
         ite_nonneg (by norm_num) (by norm_num)
       linarith
-  -- mean of the sum = sum of the means; rewrite the negated part
+  -- среднее суммы = сумма средних; переписываем часть с отрицанием
   have hsum : pmfMean (historyLaw initial K T T)
       (fun ω => (if ∃ j ≤ T, r ≤ historyAdditive g T j ω ∧
             historyCounter v T j ω ≤ V then (1:ℝ) else 0)
@@ -797,7 +797,7 @@ theorem anytime_freedman_thresholds_two_sided
       2 * ∑ j ∈ Finset.range (T+1),
         Real.exp (-(r j)^2/(4*(V j + c * r j))) := by
   classical
-  -- negated functional: same conditions
+  -- отрицание функционала: те же условия
   have hbounded' : ∀ k < T, ∀ a ∈ (markovLaw initial K k).support,
       ∀ b ∈ (K k a).support, |(-g) k a b| ≤ c := by
     intro k hk a ha b hb
@@ -825,7 +825,7 @@ theorem anytime_freedman_thresholds_two_sided
       pmfMean_congr (K k a) (fun b _ => neg_sq (g k a b))
     rw [hsq]
     exact hvar k hk a ha
-  -- additive indicator split: |S| event ⊆ S-event + (−S)-event
+  -- аддитивное расщепление индикатора: событие |S| ⊆ событие S + событие (−S)
   have hsplit : pmfMean (historyLaw initial K T T)
       (fun ω => if ∃ j ≤ T, r j ≤ |historyAdditive g T j ω| ∧
         historyCounter v T j ω ≤ V j then 1 else 0)
@@ -865,7 +865,7 @@ theorem anytime_freedman_thresholds_two_sided
           historyCounter v T j ω ≤ V j then 1 else 0) :=
         ite_nonneg (by norm_num) (by norm_num)
       linarith
-  -- second summand: rewrite −S additive as negated functional
+  -- второе слагаемое: переписываем −S аддитивно как отрицание функционала
   have hsum : pmfMean (historyLaw initial K T T)
       (fun ω => (if ∃ j ≤ T, r j ≤ historyAdditive g T j ω ∧
             historyCounter v T j ω ≤ V j then (1:ℝ) else 0)

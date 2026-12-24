@@ -3,28 +3,28 @@ import Hagi.State.CanonicalTrainState
 import Hagi.Cert.EvalBinding
 
 /-!
-# EvalBindingCert — demo theorem on the canonical carrier 
+# EvalBindingCert — демонстрационная теорема на каноническом носителе 
 
-The demo: a full certificate on `CanonicalTrainState` carrying
-`Hagi.Cert.EvalBinding`, where the certificate's `L_before`/`L_after`
-are the SAME values the descent theorem talks about:
+Демонстрация: полный сертификат на `CanonicalTrainState`, несущий
+`Hagi.Cert.EvalBinding`, где `L_before`/`L_after` сертификата — это
+ТЕ ЖЕ САМЫЕ значения, о которых говорит теорема спуска:
 
-* `FullEvalCert` — a `FullStepCert` PLUS an `EvalBinding` at
-  `evalFn := fun st _ _ => fullObjective st` on the recorded
-  before/after states (θ carried BY the canonical state itself);
-* `fullEvalCert_descent` — the descent restated on the BOUND
-  numbers: `L_after ≤ L_before − drop`.  The descent theorem's
-  objective values and the certificate's reported losses coincide BY
-  PROOF (`hbefore`/`hafter` of the binding, definitionally equal to
-  `fullObjective s`/`fullObjective s'`), not by convention;
-* `fullEvalCert_machine_drop` — the machine-side drop differs from
-  the bound `L_before − L_after` by at most `2·eps_eval` (the
-  `MachineEvalBridge` rounding premise, instantiated by consumers
-  from Runtime rounding lemmas).
+* `FullEvalCert` — `FullStepCert` ПЛЮС `EvalBinding` при
+  `evalFn := fun st _ _ => fullObjective st` на записанных
+  состояниях до/после (θ несёт сам канонический носитель);
+* `fullEvalCert_descent` — спуск, переформулированный на числах
+  сертификата: `L_after ≤ L_before − drop`. Значения целевой функции
+  из теоремы спуска и отчётные потери сертификата совпадают
+  ПО ДОКАЗАТЕЛЬСТВУ (`hbefore`/`hafter` из привязки, равные по
+  определению `fullObjective s`/`fullObjective s'`), а не по договорённости;
+* `fullEvalCert_machine_drop` — машинное падение отличается от
+  границы `L_before − L_after` не более чем на `2·eps_eval` (посылка
+  округления `MachineEvalBridge`, конкретизируемая потребителями
+  леммами округления из Runtime).
 
-Honest pin: `evalFn` abstracts the real evaluation; here it is
-INSTANTIATED at `fullObjective` (weights + optimizer buffers), the
-objective the canonical carrier's certificates already carry.
+Честная фиксация: `evalFn` абстрагирует реальную оценку; здесь она
+КОНКРЕТИЗИРОВАНА как `fullObjective` (веса + буферы оптимизатора) —
+целевая функция, которую сертификаты канонического носителя уже несут.
 -/
 
 
@@ -33,32 +33,30 @@ namespace Hagi.State
 variable {n a e q r c k : ℕ}
 variable {Arch Batch : Type*}
 
-/-- The evaluation function of the canonical carrier: parameters ARE
-the canonical state, evaluated by the FULL objective (weights plus
-optimizer buffers — buffer drift cannot hide behind weight descent,
-).  Architecture and batch are abstract parameters. -/
+/-- Функция оценки канонического носителя: параметры ЕСТЬ
+каноническое состояние, оцениваемое ПОЛНОЙ целевой функцией (веса плюс
+буферы оптимизатора — дрейф буферов не может спрятаться за спуском весов
+).  Архитектура и батч — абстрактные параметры. -/
 noncomputable def canonicalEval (st : CanonicalTrainState n a e q r c k)
     (_a : Arch) (_b : Batch) : ℝ := fullObjective st
 
-/-- Full certificate on the canonical carrier WITH the evaluation
-binding: the step certificate plus the binding of the
-reported numbers to the evaluation of the recorded states. -/
+/-- Полный сертификат на каноническом носителе С привязкой оценки:
+сертификат шага плюс привязка отчётных чисел к оценке записанных
+состояний. -/
 structure FullEvalCert (s s' : CanonicalTrainState n a e q r c k) where
-  /-- The certified progress step (full objective, budget/risk
-  ledger laws). -/
+  /-- Сертифицированный шаг прогресса (полная целевая функция, законы
+  бухгалтерии бюджета/риска). -/
   cert : FullStepCert s s'
-  /-- The evaluation binding on the same states. -/
+  /-- Привязка оценки на тех же состояниях. -/
   binding : Hagi.Cert.EvalBinding
     (CanonicalTrainState n a e q r c k) Arch Batch canonicalEval
-  /-- The binding's before-parameters ARE the certificate's
-  pre-state. -/
+  /-- Параметры «до» из привязки ЕСТЬ предсостояние сертификата. -/
   thetaBefore_eq : binding.thetaBefore = s
-  /-- The binding's after-parameters ARE the certificate's
-  post-state. -/
+  /-- Параметры «после» из привязки ЕСТЬ постсостояние сертификата. -/
   thetaAfter_eq : binding.thetaAfter = s'
 
-/-- The reported after-loss IS the full objective of the post-state
-(unfolds the binding through the state identification). -/
+/-- Отчётная потеря «после» ЕСТЬ полная целевая функция постсостояния
+(раскрывает привязку через отождествление состояний). -/
 theorem FullEvalCert.lafter_eq
     (fc : FullEvalCert (Arch := Arch) (Batch := Batch) s s') :
     fc.binding.Lafter = fullObjective s' := by
@@ -66,8 +64,7 @@ theorem FullEvalCert.lafter_eq
   rw [fc.thetaAfter_eq] at h
   exact h
 
-/-- The reported before-loss IS the full objective of the
-pre-state. -/
+/-- Отчётная потеря «до» ЕСТЬ полная целевая функция предсостояния. -/
 theorem FullEvalCert.lbefore_eq
     (fc : FullEvalCert (Arch := Arch) (Batch := Batch) s s') :
     fc.binding.Lbefore = fullObjective s := by
@@ -75,11 +72,11 @@ theorem FullEvalCert.lbefore_eq
   rw [fc.thetaBefore_eq] at h
   exact h
 
-/-- DEMO THEOREM (detachment closed): the descent law
-certificate, stated ENTIRELY on the bound certificate numbers —
-`L_after ≤ L_before − drop`.  The values the descent theorem talks
-about and the numbers the certificate reports are the SAME values,
-by the binding proofs above. -/
+/-- ДЕМОНСТРАЦИОННАЯ ТЕОРЕМА (отсоединение закрыто): закон спуска,
+сертификат, сформулированный ЦЕЛИКОМ на числах сертификата границы —
+`L_after ≤ L_before − drop`. Значения, о которых говорит теорема спуска,
+и числа, которые отчётает сертификат, — ОДНИ И ТЕ ЖЕ, по доказательствам
+привязки выше. -/
 theorem fullEvalCert_descent (s s' : CanonicalTrainState n a e q r c k)
     (fc : FullEvalCert (Arch := Arch) (Batch := Batch) s s') :
     fc.binding.Lafter ≤ fc.binding.Lbefore - fc.cert.drop := by
@@ -87,10 +84,10 @@ theorem fullEvalCert_descent (s s' : CanonicalTrainState n a e q r c k)
   rw [← fc.lbefore_eq, ← fc.lafter_eq] at hd
   exact hd
 
-/-- Machine-side drop honesty: with a rounding bridge over the
-canonical evaluation, the machine-reported drop differs from the
-certified bound `L_before − L_after` by at most `2·eps_eval` (no
-`machine = real` pretense). -/
+/-- Честность машинного падения: при наличии моста округления над
+канонической оценкой отчётное машиной падение отличается от
+сертифицированной границы `L_before − L_after` не более чем на `2·eps_eval`
+(никакого притворства `machine = real`). -/
 theorem fullEvalCert_machine_drop (s s' : CanonicalTrainState n a e q r c k)
     (fc : FullEvalCert (Arch := Arch) (Batch := Batch) s s')
     (br : Hagi.Cert.MachineEvalBridge

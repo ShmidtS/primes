@@ -135,7 +135,7 @@ lemma nml_mul (c x : ℝ) (hc : 0 ≤ c) (hx : 0 ≤ x) :
   rw [hlog]
   ring_nf
 
--- superadditivity of x·log x (Jensen against 0 = log monotonicity)
+-- супераддитивность x·log x (неравенство Йенсена против 0 = монотонность log)
 lemma xlogx_superadd (s t : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) :
     s * Real.log s + t * Real.log t ≤ (s + t) * Real.log (s + t) := by
   have hkey : ∀ x y : ℝ, 0 ≤ x → 0 ≤ y →
@@ -165,7 +165,7 @@ lemma mix_point (x y a b : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) (ha : 0 ≤ a) (hb
   have hnp : ∀ z : ℝ, z * Real.log z = -(Real.negMulLog z) := by
     intro z; unfold Real.negMulLog; ring
   rw [hnp, hnp, hnp] at h1
-  -- LHS: (ax+by)·log(ax+by) = -negMulLog(ax+by) — expand the two summands
+  -- левая часть: (ax+by)·log(ax+by) = -negMulLog(ax+by) — раскрываем два слагаемых
   rw [nml_mul a x ha hx, nml_mul b y hb hy] at h1
   linarith
 
@@ -184,7 +184,7 @@ theorem mix_entropy_upper {ι : Type*} [Fintype ι] [DecidableEq ι]
         + q i * Real.negMulLog a + u i * Real.negMulLog b) :=
     Finset.sum_le_sum (fun i _ =>
       mix_point (q i) (u i) a b (hq i) (hu i) ha hb)
-  -- distribute the four sums
+  -- распределяем четыре суммы
   have hs1 : ∑ i, a * Real.negMulLog (q i) = a * ∑ i, Real.negMulLog (q i) :=
     (Finset.mul_sum Finset.univ (fun i => Real.negMulLog (q i)) a).symm
   have hs2 : ∑ i, b * Real.negMulLog (u i) = b * ∑ i, Real.negMulLog (u i) :=
@@ -983,7 +983,7 @@ theorem pinsker_sqrt_kl {V : Type*} [Fintype V]
     have h5 : 4 * ((1 - BC) * (1 + BC)) ≤ 4 * (2 * (1 - BC)) := by
       exact mul_le_mul_of_nonneg_left h4 (by norm_num)
     linarith [hc, h5, i1]
-  -- final sqrt step
+  -- заключительный шаг с корнем
   have hS : (0:ℝ) ≤ ∑ v : V, |p v - q v| := by
     apply Finset.sum_nonneg
     intro v _
@@ -1039,7 +1039,7 @@ theorem tv_dual_abs {V : Type*} [Fintype V] [DecidableEq V]
       Finset.sum_congr rfl (fun v hv => habsC v hv)]
     rw [Finset.sum_neg_distrib, hcompl]
     ring
-  -- upper bound for any 0<=f<=1
+  -- верхняя граница для любого 0<=f<=1
   have hupper : ∀ g : V → ℝ, (∀ v, 0 ≤ g v) → (∀ v, g v ≤ 1) →
       ∑ v : V, p v * g v - ∑ v : V, q v * g v
         ≤ (1/2) * ∑ v : V, |p v - q v| := by
@@ -1076,7 +1076,7 @@ theorem tv_dual_abs {V : Type*} [Fintype V] [DecidableEq V]
       _ = (1/2) * ∑ v : V, |p v - q v| := by
           rw [add_zero]; exact hT.symm
   have hup := hupper f hf0 hf1
-  -- lower bound via 1 - f
+  -- нижняя граница через 1 - f
   have hf0' : ∀ v, 0 ≤ 1 - f v := by intro v; linarith [hf1 v]
   have hf1' : ∀ v, 1 - f v ≤ 1 := by intro v; linarith [hf0 v]
   have hneg := hupper (fun v => 1 - f v) hf0' hf1'
@@ -1453,7 +1453,7 @@ theorem pinsker4_fin (q p f : V → ℝ)
         = Real.sqrt ((q v * Real.sqrt (p v / q v)) ^ 2) :=
           (Real.sqrt_sq hL).symm
       _ = Real.sqrt (q v * p v) := by rw [hsq]
-  -- Jensen-free: Σ q ln t ≤ ln A  where Σ q t = A
+  -- без Йенсена: Σ q ln t ≤ ln A, где Σ q t = A
   have hjensen : ∑ v, q v * Real.log (Real.sqrt (p v / q v)) ≤ Real.log A := by
     have h1 : ∀ v : V, Real.log (Real.sqrt (p v / q v) / A)
         ≤ Real.sqrt (p v / q v) / A - 1 :=
@@ -1533,7 +1533,7 @@ theorem pinsker4_fin (q p f : V → ℝ)
   have hdiff : ∑ v, q v * f v - ∑ v, p v * f v = ∑ v, (q v - p v) * f v := by
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun v _ => by ring
-  -- TV machinery: F = up-set, split, bound
+  -- техника TV: F = верхнее множество, расщепление, граница
   letI : DecidablePred (fun v : V => p v ≤ q v) := fun v => Classical.dec _
   set F : Finset V := Finset.univ.filter (fun v => p v ≤ q v) with hF
   have hsplit : ∑ v, (q v - p v) * f v
@@ -1558,10 +1558,10 @@ theorem pinsker4_fin (q p f : V → ℝ)
       _ ≤ (∑ v ∈ F, (q v - p v)) + 0 := by
           refine add_le_add (Finset.sum_le_sum hterm) hcomplsum
       _ = ∑ v ∈ F, (q v - p v) := by ring
-  -- lower bound: -Σ d f ≤ Σ_F d  (by symmetry, using Σ d = 0)
+  -- нижняя граница: -Σ d f ≤ Σ_F d (по симметрии, используя Σ d = 0)
   have hsumzero : ∑ v, (q v - p v) = 0 := by
     rw [Finset.sum_sub_distrib, hsumq, hsump, sub_self]
-  -- δ := Σ_F (q - p) equals Σ_{Fᶜ} (p - q), both nonneg
+  -- δ := Σ_F (q - p) равно Σ_{Fᶜ} (p - q), обе величины неотрицательны
   have hdelta_pos : (0:ℝ) ≤ ∑ v ∈ F, (q v - p v) := by
     have hterm : ∀ v ∈ F, (0:ℝ) ≤ q v - p v := by
       intro v hv
@@ -1571,7 +1571,7 @@ theorem pinsker4_fin (q p f : V → ℝ)
   have hsplit0 : (∑ v ∈ F, (q v - p v)) + (∑ v ∈ Fᶜ, (q v - p v)) = 0 := by
     have := Finset.sum_add_sum_compl F (fun v => q v - p v)
     linarith [this, hsumzero]
-  -- |Σ d f| ≤ δ: upper via hupper, lower via complement side
+  -- |Σ d f| ≤ δ: сверху через hupper, снизу через дополнение
   have hlower : -(∑ v, (q v - p v) * f v) ≤ ∑ v ∈ F, (q v - p v) := by
     -- -Σ df = Σ_{Fᶜ}(p-q)f - Σ_F (q-p)f  ≤ Σ_{Fᶜ}(p-q)
     have hterm : ∀ v : V, (p v - q v) * f v = -((q v - p v) * f v) := by
@@ -1802,7 +1802,7 @@ theorem cmi_iteration (n : ℕ) (hn : 0 < n) (stab KL Δ : Fin n → ℝ)
     (hΔ : ∀ i, Δ i ≤ stab i + 2 * Real.sqrt (KL i)) :
     (∑ i, Δ i) / n
       ≤ (∑ i, stab i) / n + 2 * Real.sqrt ((∑ i, KL i) / n) := by
-  -- step 1: sum the per-pair bounds
+  -- шаг 1: складываем попарные границы
   have hsum : ∑ i, Δ i ≤ ∑ i, stab i + 2 * ∑ i, Real.sqrt (KL i) := by
     calc ∑ i, Δ i
         ≤ ∑ i, (stab i + 2 * Real.sqrt (KL i)) := Finset.sum_le_sum (fun i _ => hΔ i)

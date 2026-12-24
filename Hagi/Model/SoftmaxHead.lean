@@ -32,7 +32,7 @@ import Hagi.Model.BatchCEDescentHalfEta
 
 namespace Hagi.Model.SoftmaxHead
 
-/-! ## Axis (a): the pointwise logit transform -/
+/-! ## Ось (a): поточечное преобразование логитов -/
 
 /-- Поточечное преобразование, применяемое к сырым логитам перед softmax.
 `ident` — классический линейный head; `tanh` — насыщающий head
@@ -48,7 +48,7 @@ noncomputable def LogitMap.apply : LogitMap → ℝ → ℝ
   | .ident, x => x
   | .tanh, x => Real.tanh x
 
-/-! ## Axis (b): the batch aggregation -/
+/-! ## Ось (b): агрегация по батчу -/
 
 /-- Агрегация по примерам батчевого редуцирования: равномерные
 веса или явный вектор весов. -/
@@ -62,14 +62,14 @@ def Reduction.weight : Reduction ι → ι → ℝ
   | .uniform => fun _ => 1
   | .weighted w => w
 
-/-- The full head configuration: a logit map and a reduction. -/
+/-- Полная конфигурация головы: отображение логитов и редукция. -/
 structure HeadConfig (ι : Type) where
-  /-- Pointwise logit transform. -/
+  /-- Поточечное преобразование логитов. -/
   logitMap : LogitMap
-  /-- Batch aggregation. -/
+  /-- Агрегация по батчу. -/
   reduction : Reduction ι
 
-/-! ## The CE functional by recursion on the configuration -/
+/-! ## Функционал CE через рекурсию по конфигурации -/
 
 variable {V : Type} [Fintype V] [Nonempty V] {ι : Type} [Fintype ι]
 
@@ -84,14 +84,14 @@ noncomputable def headLoss (cfg : HeadConfig ι) (t : ι → V)
     (z : ι → V → ℝ) : ℝ :=
   ∑ i, cfg.reduction.weight i * headCE cfg.logitMap (t i) (z i)
 
-/-! ## The definitional bridge to the existing machinery -/
+/-! ## Мост по определению к существующему аппарату -/
 
 /-- При тождественном отображении логитов `headCE` — буквально `Hagi.ceOneHot`:
 каждое существующее утверждение о CE — экземпляр `LogitMap.ident`. -/
 theorem headCE_ident (t : V) (z : V → ℝ) :
     headCE .ident t z = Hagi.ceOneHot t z := rfl
 
-/-! ## P-FLOOR: the parametric floor -/
+/-! ## P-FLOOR: параметрический пол -/
 
 /-- Неотрицательность параметрического CE для каждого отображения логитов.  Это
 конфигурационно-общая форма утверждений о поле семейств holdout
@@ -100,7 +100,7 @@ theorem headCE_nonneg (m : LogitMap) (t : V) (z : V → ℝ) :
     0 ≤ headCE m t z :=
   Hagi.Model.CEHeldout.ceOneHot_nonneg t _
 
-/-! ## P-LIPSCHITZ: the parametric two-Lipschitz estimate -/
+/-! ## P-LIPSCHITZ: параметрическая оценка 2-Липшица -/
 
 /-- Равномерная оценка изменения отображённых логитов ограничивает
 параметрический CE удвоенной этой оценкой для каждого отображения логитов.  Экземпляр
@@ -112,7 +112,7 @@ theorem headCE_le_of_abs_sub_le (m : LogitMap) (t : V) (y z : V → ℝ)
     headCE m t y ≤ headCE m t z + 2 * r :=
   Hagi.Model.CEQuantized.ceOneHot_le_of_abs_sub_le t _ _ r h
 
-/-! ## Bridge demo: a variant as a one-line instantiation -/
+/-! ## Демонстрация моста: вариант как однострочный частный случай -/
 
 /-- Вариант tanh оценки 2-Липшица в одну строку из
 параметрической формы. -/
@@ -136,7 +136,7 @@ theorem headCE_tanh_le_add_four (t : V) (y z : V → ℝ) :
     linarith
   linarith
 
-/-! ## The reduction-agnostic floor -/
+/-! ## Пол, не зависящий от редукции -/
 
 /-- Пол батча: неотрицательные веса дают неотрицательный
 `headLoss` для каждого отображения логитов и каждого редуцирования. -/

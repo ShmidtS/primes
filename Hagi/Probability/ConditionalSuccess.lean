@@ -106,36 +106,36 @@ theorem success_count_lower {S : ℕ → Ω → ℝ} {T : ℕ} {delta : ℝ}
   · simp only [Finset.sum_range_zero, concDelta]
     norm_num
     linarith
-  -- the centered process X_t = μ[S t] − S t ω
+  -- центрированный процесс X_t = μ[S t] − S t ω
   set X : ℕ → Ω → ℝ := fun t ω => μ[S t] - S t ω with hXdef
   have hXmeas : ∀ t, Measurable (X t) := fun t => measurable_const.sub (h_emp_meas t)
   have hSint : ∀ t, Integrable (S t) μ := fun t =>
     Integrable.of_bound (h_emp_meas t).aestronglyMeasurable 1
       (ae_of_all μ fun ω => abs_le.mpr
         ⟨le_trans (by norm_num) (h_emp_01 t ω).1, (h_emp_01 t ω).2⟩)
-  -- mean zero of the centered process
+  -- нулевое среднее центрированного процесса
   have hmean0 : ∀ t, μ[X t] = 0 := by
     intro t
     have hXeq : X t = fun ω => μ[S t] - S t ω := rfl
     rw [hXeq, integral_sub (integrable_const _) (hSint t), integral_const,
       smul_eq_mul, probReal_univ, one_mul, sub_self]
-  -- the means live in [0,1]
+  -- средние лежат в [0,1]
   have hSlow : ∀ t, 0 ≤ μ[S t] := fun t =>
     integral_nonneg fun _ => (h_emp_01 t _).1
   have hShigh : ∀ t, μ[S t] ≤ 1 := fun t =>
     (integral_mono (hSint t) (integrable_const 1) fun ω => (h_emp_01 t ω).2).trans_eq
       (by simp)
-  -- the centered process is [−1,1]-valued
+  -- центрированный процесс принимает значения из [−1,1]
   have hX01 : ∀ t, ∀ᵐ ω ∂μ, X t ω ∈ Set.Icc (-1) 1 := by
     intro t
     refine MeasureTheory.ae_of_all μ fun ω => ?_
     simp only [Set.mem_Icc]
     constructor <;> simp only [hXdef] <;> linarith [hSlow t, hShigh t,
       (h_emp_01 t ω).1, (h_emp_01 t ω).2]
-  -- independence of the centered process
+  -- независимость центрированного процесса
   have hXindep : iIndepFun X μ :=
     h_emp_indep.comp _ fun t => measurable_const.sub measurable_id
-  -- sub-Gaussian parameter ((1 − (−1))/2)² = 1
+  -- субгауссовский параметр ((1 − (−1))/2)² = 1
   have hc1 : ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2 : ℝ≥0) = 1 := by
     have h2 : ((1 : ℝ) - (-1)) = 2 := by ring
     rw [h2, Real.nnnorm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
@@ -144,16 +144,16 @@ theorem success_count_lower {S : ℕ → Ω → ℝ} {T : ℕ} {delta : ℝ}
   have hsubG : ∀ t, HasSubgaussianMGF (X t) ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2) μ :=
     fun t => hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero
       (a := -1) (b := 1) (hm := (hXmeas t).aemeasurable) (hb := hX01 t) (hc := hmean0 t)
-  -- measurability of the summed process
+  -- измеримость суммарного процесса
   have hsummeas : Measurable fun ω => ∑ t ∈ Finset.range T, X t ω :=
     Finset.measurable_fun_sum _ fun t _ => hXmeas t
-  -- the Hoeffding tail bound
+  -- граница хвоста Хёфдинга
   have hΔnonneg : 0 ≤ concDelta T delta := concDelta_nonneg T delta
   have htail := ProbabilityTheory.HasSubgaussianMGF.measure_sum_range_ge_le_of_iIndepFun
     (X := X) (c := ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2)) (n := T) hXindep
     (fun i _ => hsubG i) (ε := concDelta T delta) hΔnonneg
   rw [hc1] at htail
-  -- the exponent evaluates to δ (T ≥ 1 here)
+  -- показатель экспоненты равен δ (здесь T ≥ 1)
   have hlogpos : (0 : ℝ) ≤ Real.log (1 / delta) :=
     Real.log_nonneg (by field_simp; linarith)
   have hsq : concDelta T delta ^ 2 = 2 * (T : ℝ) * Real.log (1 / delta) := by
@@ -174,7 +174,7 @@ theorem success_count_lower {S : ℕ → Ω → ℝ} {T : ℕ} {delta : ℝ}
     rw [probReal_compl_eq_one_sub₀ hAmeas.nullMeasurableSet]
     have h1 : μ.real A ≤ delta := le_trans htail (le_of_eq hexpδ)
     linarith
-  -- the complement of the tail set is contained in the good set
+  -- дополнение хвостового множества содержится в хорошем множестве
   refine le_trans hAcompl ?_
   apply measureReal_mono _ (measure_ne_top μ _)
   intro ω hω
@@ -268,9 +268,9 @@ theorem log_growth {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : ℝ} {eps : 
         + a * (p0 * (T : ℝ) - concDelta T delta) - ∑ t ∈ Finset.range T, eps t} := by
     intro ω hω
     simp only [Set.mem_ofPred_eq] at hω ⊢
-    -- telescope the log differences
+    -- сворачиваем логарифмические разности (телескоп)
     have htele := sum_range_succ_sub_eq (fun t => Real.log (C t ω)) T
-    -- sum the bridge inequalities
+    -- складываем неравенства-мостики
     have hstep : a * ∑ t ∈ Finset.range T, S t ω - ∑ t ∈ Finset.range T, eps t
         ≤ ∑ t ∈ Finset.range T, (Real.log (C (t + 1) ω) - Real.log (C t ω)) := by
       have hle : ∑ t ∈ Finset.range T, (a * S t ω - eps t)
@@ -278,7 +278,7 @@ theorem log_growth {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : ℝ} {eps : 
         Finset.sum_le_sum fun t _ => hbridge t ω
       rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
       exact hle
-    -- monotone rescale of the count bound
+    -- монотонное пересчёт границы для счёта
     have hcount' : a * (p0 * (T : ℝ) - concDelta T delta)
         ≤ a * ∑ t ∈ Finset.range T, S t ω :=
       mul_le_mul_of_nonneg_left hω ha
@@ -314,7 +314,7 @@ theorem exp_growth_prob_form {S : ℕ → Ω → ℝ} {T : ℕ} {delta p0 a : �
         (a * (p0 * (T : ℝ) - concDelta T delta) - ∑ t ∈ Finset.range T, eps t)} := by
     intro ω hω
     simp only [Set.mem_ofPred_eq] at hω ⊢
-    -- the log-form bound on this sample point
+    -- граница в логарифмической форме в этой точке выборки
     have htele := sum_range_succ_sub_eq (fun t => Real.log (C t ω)) T
     have hstep : a * ∑ t ∈ Finset.range T, S t ω - ∑ t ∈ Finset.range T, eps t
         ≤ ∑ t ∈ Finset.range T, (Real.log (C (t + 1) ω) - Real.log (C t ω)) := by

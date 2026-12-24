@@ -606,7 +606,7 @@ theorem rho_hat_expand (n : ℕ) (s rho : Fin n → ℝ) (j : Fin n) :
   rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl; intro i _; ring
 
--- brick 2: |sum s_i (rho_i - rho_j)| <= sum s_i - s_j   (s >= 0, rho in [0,1])
+-- кирпич 2: |sum s_i (rho_i - rho_j)| <= sum s_i - s_j   (s >= 0, rho in [0,1])
 theorem rho_hat_abs_bound (n : ℕ) (s rho : Fin n → ℝ) (hs : ∀ i, 0 ≤ s i)
     (hr : ∀ i, 0 ≤ rho i ∧ rho i ≤ 1) (j : Fin n) :
     |∑ i, s i * (rho i - rho j)| ≤ ∑ i, s i - s j := by

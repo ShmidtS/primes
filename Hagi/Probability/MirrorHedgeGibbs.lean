@@ -61,7 +61,7 @@ theorem gibbs_energy_variance_bound
       (Finset.sum_div Finset.univ (fun v => Real.exp (-(E v) / T)) Z).symm
     rw [hsd]
     exact div_self hZpos.ne'
-  -- Convert the normalized Gibbs mean into the partition-function form.
+  -- Переводим нормированное среднее Гиббса в форму со статистической суммой.
   have hμeq : μ =
       (∑ v : V, E v * Real.exp (-(E v) / T)) / Z := by
     calc
@@ -108,7 +108,7 @@ theorem gibbs_energy_variance_bound
       ≤ Δ * (((Finset.univ.erase vstar).card : ℕ) : ℝ)
         * Real.exp (-δ / T) := by
     linarith [hμupper]
-  -- Apply the sharper Bhatia-Davis variance inequality.
+  -- Применяем более точное неравенство Бхатии–Дэвиса для дисперсии.
   have hbd := bhatia_davis p E (E vstar) (E vstar + Δ) hp hp1
     hmin (fun v => by linarith [hΔ v])
   have hvar : ∑ v : V, p v * (E v - μ) ^ 2
@@ -164,7 +164,7 @@ theorem thermostat_threshold {V : Type*} [Fintype V] [DecidableEq V]
   have hcpos : (0:ℝ) < c := by
     rw [hc]
     positivity
-  -- log(c/eps) > 0 since T > 0 and T <= delta/log(c/eps) implies log(c/eps) > 0
+  -- log(c/eps) > 0, так как T > 0 и T <= delta/log(c/eps) влечёт log(c/eps) > 0
   have hlogpos : (0:ℝ) < Real.log (c / eps) := by
     by_contra hlog
     push Not at hlog
@@ -189,19 +189,19 @@ theorem thermostat_threshold {V : Type*} [Fintype V] [DecidableEq V]
     rw [le_div_iff₀ heps] at h1
     rcases lt_or_eq_of_le h1 with h | h
     · linarith
-    · -- c = eps contradicts log(c/eps) > 0
+    · -- c = eps противоречит log(c/eps) > 0
       rw [one_mul] at h
       rw [← h] at hlogpos
       rw [div_self heps.ne'] at hlogpos
       rw [Real.log_one] at hlogpos
       linarith
   have hdTpos : (0:ℝ) < δ / T := div_pos hδ hT
-  -- key: log(c/eps) <= delta/T from T <= delta/L
+  -- ключевое: log(c/eps) <= delta/T из T <= delta/L
   have hkey : Real.log (c / eps) ≤ δ / T := by
     rw [le_div_iff₀ hT]
     have := hTle
     rw [le_div_iff₀ hlogpos] at this
-    -- this : T * log(c/eps) <= delta
+    -- это даёт: T * log(c/eps) <= delta
     linarith [this]
   -- exp(-L) = (c/eps)^{-1} = eps/c; c * eps/c = eps
   have hexplog : Real.exp (-(Real.log (c / eps))) = eps / c := by
@@ -231,7 +231,7 @@ theorem gibbs_var_tendsto_zero {V : Type*} [Fintype V] [DecidableEq V]
   -- temperature schedule
   have hTn : ∀ n, (0:ℝ) < δ/((n+1 : ℕ) : ℝ) := fun n =>
     div_pos hδ (Nat.cast_pos.mpr n.succ_pos)
-  -- per-n bound from gibbs_energy_variance_bound
+  -- граница для каждого n из gibbs_energy_variance_bound
   have hbd : ∀ n : ℕ, ∑ v, (Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ)))
         / ∑ w, Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ))))
       * (E v - ∑ w, (Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ)))
@@ -246,7 +246,7 @@ theorem gibbs_var_tendsto_zero {V : Type*} [Fintype V] [DecidableEq V]
       = -((n+1 : ℕ) : ℝ) := by
     intro n
     field_simp
-  -- the bound tends to 0: const * (const * exp(-(n+1)))
+  -- граница стремится к 0: const * (const * exp(-(n+1)))
   have hzero : Tendsto (fun n => Δ ^ 2
       * (((Finset.univ.erase vstar).card : ℕ) : ℝ)
       * Real.exp (-((n+1 : ℕ) : ℝ))) atTop (nhds 0) := by
@@ -272,7 +272,7 @@ theorem gibbs_var_tendsto_zero {V : Type*} [Fintype V] [DecidableEq V]
         ⟨Classical.arbitrary V, Finset.mem_univ (Classical.arbitrary V)⟩
     exact mul_nonneg
       (div_pos (Real.exp_pos _) hZpos).le (sq_nonneg _)
-  -- rewrite the bound into the exp(-(n+1)) form for the squeeze
+  -- приводим границу к виду с exp(-(n+1)) для теоремы о двух милиционерах
   have hbd2 : ∀ n : ℕ, ∑ v, (Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ)))
         / ∑ w, Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ))))
       * (E v - ∑ w, (Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ)))
@@ -305,7 +305,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
       * (E v - ∑ w, (Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ)))
         / ∑ u, Real.exp (-(E u)/(δ/((n+1 : ℕ) : ℝ)))) * E w) ^ 2
       ≤ eps := by
-  -- everything in explicit form (no set)
+  -- всё в явном виде (без set)
   have hcpos : (0:ℝ) < (Δ ^ 2
       * (((Finset.univ.erase vstar).card : ℕ) : ℝ)) :=
     mul_pos (sq_pos_of_pos hΔpos) hcard
@@ -317,7 +317,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
     field_simp
   rw [hkey] at hbd
   by_cases hce : (Δ ^ 2 * (((Finset.univ.erase vstar).card : ℕ) : ℝ)) ≤ eps
-  · -- degenerate: bound <= c * 1 <= eps
+  · -- вырожденный случай: bound <= c * 1 <= eps
     have hexp1 : Real.exp (-((n+1 : ℕ) : ℝ)) ≤ 1 :=
       Real.exp_le_one_iff.mpr (by linarith)
     calc ∑ v, (Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ)))
@@ -329,7 +329,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
       _ ≤ (Δ ^ 2 * (((Finset.univ.erase vstar).card : ℕ) : ℝ)) * 1 :=
           mul_le_mul_of_nonneg_left hexp1 (le_of_lt hcpos)
       _ ≤ eps := by rwa [mul_one]
-  · -- main: log(c/eps) > 0 and exp(-(n+1)) <= eps/c
+  · -- основной случай: log(c/eps) > 0 и exp(-(n+1)) <= eps/c
     have hlogpos : (0:ℝ) < Real.log (Δ ^ 2
         * (((Finset.univ.erase vstar).card : ℕ) : ℝ) / eps) := by
       by_contra hlog
@@ -349,7 +349,7 @@ theorem gibbs_var_steps_bound {V : Type*} [Fintype V] [DecidableEq V]
     have hexp : Real.exp (-((n+1 : ℕ) : ℝ))
         ≤ eps / (Δ ^ 2 * (((Finset.univ.erase vstar).card : ℕ) : ℝ)) :=
       le_trans (Real.exp_le_exp.mpr (neg_le_neg hn)) (le_of_eq hexplog)
-    -- final chain: Var <= c*exp(-(n+1)) <= c*(eps/c) = eps
+    -- заключительная цепочка: Var <= c*exp(-(n+1)) <= c*(eps/c) = eps
     calc ∑ v, (Real.exp (-(E v)/(δ/((n+1 : ℕ) : ℝ)))
           / ∑ w, Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ))))
         * (E v - ∑ w, (Real.exp (-(E w)/(δ/((n+1 : ℕ) : ℝ)))

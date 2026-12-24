@@ -9,11 +9,11 @@ import Mathlib
 
 
 /-!
-# Freedman-канон
+# Канон Фридмана
 
-Canonical Freedman concentration family in one file: variance-adapted
-Freedman inequality, two-sided confidence forms, step/history-additive
-analysis, adaptive martingale forms, finite-family simultaneous confidence.
+Семейство концентрации Фридмана в одном файле: дисперсионно-адаптированное
+неравенство Фридмана, двусторонние формы доверия, анализ с аддитивностью по шагам/истории,
+адаптивные мартингальные формы, одновременная доверительность для конечного семейства.
 -/
 
 /-!

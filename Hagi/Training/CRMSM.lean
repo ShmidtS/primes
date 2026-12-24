@@ -221,9 +221,9 @@ b'.extractor` ЯВНА), если loss на стороне head допускае
 theorem crmsm_head_step_safe {Θ X V F : Type} [NormedAddCommGroup X]
     [NormedAddCommGroup F] {m r d : ℕ}
     (b b' : CRMSMBlock Θ X V F m r d)
-    -- The fixed-extractor premise: the extractor does not move.
+    -- посылка фиксированного экстрактора: экстрактор не двигается.
     (hfix : b.extractor = b'.extractor)
-    -- The head-side loss admits the carrier (premise).
+    -- потеря со стороны головы допускает носитель (посылка).
     (U : Hagi.Theory.CEChain.UniversalSafeStep Θ) (θ : Θ)
     (hC : 0 < U.curvature θ) :
     HeadControl b b' U θ :=

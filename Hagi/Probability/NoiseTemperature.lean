@@ -140,7 +140,7 @@ theorem sum_coord (f : V → ℝ) (i : Fin b) :
   rw [Finset.sum_congr rfl (fun ω _ => hprod ω)] at hsplit
   rw [hsplit]
   simp only [hcoord]
-  -- remaining: ∏ (if j = i then Σf else N) = Σf·N^(b−1)
+  -- остаётся: ∏ (if j = i then Σf else N) = Σf·N^(b−1)
   have h1 : (∏ j : Fin b, (if j = i then (∑ v, f v) else N))
       = ∏ j : Fin b, (N * (if j = i then ((∑ v, f v) / N) else 1)) := by
     refine Finset.prod_congr rfl fun j _ => ?_
@@ -199,7 +199,7 @@ theorem sum_pair (f h : V → ℝ) (i k : Fin b) (hik : i ≠ k) :
   rw [Finset.sum_congr rfl (fun ω _ => hprod ω)] at hsplit
   rw [hsplit]
   simp only [hcoord]
-  -- remaining: the three-way selector product
+  -- остаётся: произведение с тройным выбором
   have h1 : ∀ j : Fin b,
       (if j = i then (∑ v, f v) else if j = k then (∑ v, h v) else N)
         = N * ((if j = i then ((∑ v, f v) / N) else 1)
@@ -292,7 +292,7 @@ theorem batch_variance_eq (g : V → ℝ) :
   have hbpos : (0 : ℝ) < b := Nat.cast_pos.mpr hb0
   set X := centered g with hX
   have hX0 : ∑ v, X v = 0 := sum_centered g
-  -- the centered batch mean
+  -- центрированное среднее по батчу
   have hshift : ∀ ω : Fin b → V,
       batchMean g ω - popMean g = (∑ i, X (ω i)) / b := by
     intro ω
@@ -307,7 +307,7 @@ theorem batch_variance_eq (g : V → ℝ) :
       Fintype.card_fin, nsmul_eq_mul]
     field_simp
     ring
-  -- expand the square over pairs, prefactor pulled out
+  -- раскрываем квадрат по парам, выносим множитель
   have hsq : ∀ ω : Fin b → V,
       (batchMean g ω - popMean g) ^ 2
         = (((b : ℝ) * (b : ℝ)) ⁻¹)
@@ -318,7 +318,7 @@ theorem batch_variance_eq (g : V → ℝ) :
   unfold prodE
   simp only [uniP_dens b]
   rw [Finset.sum_congr rfl (fun ω _ => by rw [hsq ω])]
-  -- the inner coordinate sums: diagonal vs off-diagonal
+  -- внутренние суммы по координатам: диагональ и вне диагонали
   have hinner : ∀ i k : Fin b, ∑ ω : Fin b → V, X (ω i) * X (ω k)
       = if i = k then N ^ (b - 1) * (∑ v, X v * X v) else 0 := by
     intro i k
@@ -328,7 +328,7 @@ theorem batch_variance_eq (g : V → ℝ) :
       exact sum_coord (fun v => X v * X v) i
     · rw [ite_eq_right hik, sum_pair X X i k hik, hX0]
       ring
-  -- exchange the outer sum with the pair sums
+  -- меняем местами внешнюю сумму и суммы по парам
   have hswap2 : ∑ ω : Fin b → V, (∑ i, X (ω i)) * (∑ k, X (ω k))
       = ∑ i : Fin b, ∑ k : Fin b, ∑ ω : Fin b → V, X (ω i) * X (ω k) := by
     have hstep : ∀ ω : Fin b → V, (∑ i, X (ω i)) * (∑ k, X (ω k))
@@ -340,7 +340,7 @@ theorem batch_variance_eq (g : V → ℝ) :
     refine Finset.sum_congr rfl fun i _ => ?_
     exact Finset.sum_comm (s := (Finset.univ : Finset (Fin b → V)))
       (t := (Finset.univ : Finset (Fin b)))
-  -- collapse the pair sum to the diagonal
+  -- сворачиваем сумму по парам к диагонали
   have hsingle : ∀ i : Fin b, ∑ k : Fin b,
       (if i = k then N ^ (b - 1) * (∑ v, X v * X v) else (0:ℝ))
         = N ^ (b - 1) * (∑ v, X v * X v) := by
@@ -354,7 +354,7 @@ theorem batch_variance_eq (g : V → ℝ) :
     rw [Finset.sum_congr rfl (fun i _ => hsingle i), Finset.sum_const,
       nsmul_eq_mul, Finset.card_univ, Fintype.card_fin]
     ring
-  -- pull the constant out and finish
+  -- выносим константу и завершаем
   rw [← Finset.mul_sum, ← Finset.mul_sum, hswap2, hpairsum]
   have hb1 : 1 ≤ b := by omega
   have hNsplit : N ^ b = N ^ (b - 1) * N := by
@@ -391,7 +391,7 @@ theorem anneal_by_batch {sigma c : ℝ} (B : ℕ → ℝ) (n : ℕ)
     (hgrow : ∀ t < n, B (t + 1) = c * B t) :
     ∑ t ∈ Finset.range n, sigma ^ 2 / B t
       ≤ sigma ^ 2 * c / (B 0 * (c - 1)) := by
-  -- geometric batch growth: B t = B 0 * c ^ t
+  -- геометрический рост батча: B t = B 0 * c ^ t
   have hB : ∀ t ≤ n, B t = B 0 * c ^ t := by
     intro t ht
     induction t with
@@ -401,13 +401,13 @@ theorem anneal_by_batch {sigma c : ℝ} (B : ℕ → ℝ) (n : ℕ)
         rw [iht (Nat.le_of_succ_le ht)]
         rw [pow_succ]
         ring
-  -- termwise bound: sigma^2 / B t = (sigma^2 / B 0) * (1/c)^t
+  -- почленная граница: sigma^2 / B t = (sigma^2 / B 0) * (1/c)^t
   have hterm : ∀ t < n, sigma ^ 2 / B t
       = (sigma ^ 2 / B 0) * ((1 / c) ^ t) := by
     intro t ht
     rw [hB t (Nat.le_of_lt ht), one_div_pow]
     field_simp
-  -- the geometric budget
+  -- геометрический бюджет
   have hgeo : ∑ t ∈ Finset.range n, (1 / c) ^ t ≤ 1 / (1 - 1 / c) := by
     have hrc : 0 ≤ 1 / c := by positivity
     have hrc1 : (1:ℝ) / c < 1 := by

@@ -121,7 +121,7 @@ theorem mwu_potential_lower {V : Type*} [Fintype V]
       Finset.univ_nonempty
     exact ⟨a, fun v => ha v (Finset.mem_univ v)⟩
   refine ⟨vmin, ?_⟩
-  -- per-v: exp(-(η ℓ v)) <= exp(-(η ℓ vmin))
+  -- для каждого v: exp(-(η ℓ v)) <= exp(-(η ℓ vmin))
   have hper : ∀ v : V, Real.exp (-(η * ℓ v)) ≤ Real.exp (-(η * ℓ vmin)) := by
     intro v
     apply Real.exp_le_exp.mpr
@@ -131,7 +131,7 @@ theorem mwu_potential_lower {V : Type*} [Fintype V]
         mul_le_mul_of_nonneg_left h1 (le_of_lt hη)
       linarith
     exact h2
-  -- weighted sum bound
+  -- граница взвешенной суммы
   have hsum : ∑ v, w v * Real.exp (-(η * ℓ v))
       ≤ ∑ v, w v * Real.exp (-(η * ℓ vmin)) :=
     Finset.sum_le_sum (fun v _ => mul_le_mul_of_nonneg_left (hper v) (le_of_lt (hw v)))
@@ -341,7 +341,7 @@ theorem mwu_sqrt_bound {V : Type*} [Fintype V]
     exact ⟨a, fun v => ha v (Finset.mem_univ v)⟩
   have hLnn : (0:ℝ) ≤ Lbar :=
     Finset.sum_nonneg (fun v _ => mul_nonneg (by positivity) (hℓ v))
-  -- direct bound: -log W <= log n + eta * Lbar
+  -- прямая граница: -log W <= log n + eta * Lbar
   have hminle : ℓ v0 ≤ Lbar := by
     have hsumle : (Fintype.card V : ℝ)
         * ((1/(Fintype.card V : ℝ)) * ℓ v0)
@@ -422,7 +422,7 @@ theorem mwu_sqrt_bound {V : Type*} [Fintype V]
     rw [hsplit] at hlog
     simp only [hfdef] at hlog ⊢
     linarith
-  -- geometric combination: f^2 <= X * Y with X = 2 eta Lbar, Y = log n + eta Lbar
+  -- геометрическая комбинация: f^2 <= X * Y, где X = 2 eta Lbar, Y = log n + eta Lbar
   have hXY : f * f ≤ (2 * η * Lbar) * (Real.log (Fintype.card V : ℝ)
       + η * Lbar) :=
     mul_le_mul h2 hupper2 hf
@@ -1590,7 +1590,7 @@ theorem mutual_info_nonneg {V W : Type*} [Fintype V]
       rw [← Finset.mul_sum, hμ₂s, mul_one]
     rw [Finset.sum_congr rfl (fun v _ => hrow v)]
     exact hμ₁s
-  -- the KL expression is definitionally the one in
+  -- KL-выражение по определению совпадает с выражением в
   have hKL := finite_kl_nonneg ρ γ hρ hρ1 hγpos hγ1
   exact hKL
 

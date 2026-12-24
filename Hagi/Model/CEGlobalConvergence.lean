@@ -1101,7 +1101,7 @@ theorem gd_progress_convex (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
   have hδnn : 0 ≤ δ := sub_nonneg.2 (h_floor θ)
   have hgnn : (0:ℝ) ≤ ‖grad θ‖ := norm_nonneg _
   rcases eq_or_lt_of_le hR with rfl | hRpos
-  · -- R = 0: δ ≤ 0, the division degenerates to 0
+  · -- R = 0: δ ≤ 0, деление вырождается в 0
     have h0 : δ ≤ 0 := by
       have hm0 : ‖grad θ‖ * 0 = 0 := mul_zero _
       linarith [hdelta, hm0]
@@ -1171,7 +1171,7 @@ theorem nonlin_rec_bound {a : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
       rw [e]
       exact ih
     rcases lt_or_ge 1 ((((m:ℝ) + 1) + 2) * (c * a (m + 1))) with hA' | hB
-    · -- 1 < u: the u·(c·a) product dominates the c·a term
+    · -- 1 < u: произведение u·(c·a) доминирует над членом c·a
       have hA : (1:ℝ) ≤ (((m:ℝ) + 1 + 2)) * (c * a (m + 1)) :=
         le_of_lt hA'
       have step : (((m:ℝ) + 1 + 2)) * (c * a (m + 1))
@@ -1182,7 +1182,7 @@ theorem nonlin_rec_bound {a : ℕ → ℝ} {c : ℝ} (hc : 0 < c)
       show c * (((m + 1 : ℕ) : ℝ) + 2) * a (m + 1 + 1) ≤ 1
       rw [show ((m + 1 : ℕ) : ℝ) = (m:ℝ) + 1 from by norm_num]
       linarith [key, step]
-    · -- u ≤ 1: the product term is nonnegative
+    · -- u ≤ 1: член с произведением неотрицателен
       have step : (((m:ℝ) + 1 + 2)) * (c * a (m + 1))
           - (((m:ℝ) + 1 + 2)) * (c * a (m + 1)) * (c * a (m + 1)) ≤ 1 := by
         nlinarith [hB, hcz]
@@ -1211,7 +1211,7 @@ theorem ce_rate_no_pl (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
     f ((plStep grad L)^[T] θ₀) - fstar
       ≤ 2 * L * R ^ 2 / (T + 1) := by
   rcases eq_or_lt_of_le hR with rfl | hRpos
-  · -- R = 0: convexity + attainment force zero gap at every iterate
+  · -- R = 0: выпуклость + достижимость дают нулевой зазор на каждой итерате
     have hzero : ∀ t : ℕ,
         f ((plStep grad L)^[t] θ₀) - fstar ≤ 0 := by
       intro t
@@ -1231,7 +1231,7 @@ theorem ce_rate_no_pl (f : E → ℝ) (grad : E → E) (L fstar R : ℝ)
       exact Or.inl (by ring)
     rw [hrw]
     exact hzero T
-  · -- R > 0: nonlinear recursion with c = 1/(2LR²)
+  · -- R > 0: нелинейная рекурсия с c = 1/(2LR²)
     set c : ℝ := 1 / (2 * L * R ^ 2) with hc
     have hcpos : 0 < c := by
       rw [hc]

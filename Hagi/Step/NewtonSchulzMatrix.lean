@@ -95,7 +95,7 @@ theorem newton_polar_convergence (x₀ : ℝ) (hx₀ : 1 ≤ x₀) (T : ℕ) :
           Hagi.Step.newton_polar_scalar_error x₀ hx0]
         field_simp
         nlinarith [sq_nonneg (x₀ - 1), sq_nonneg (x₀ + 1)]
-      -- final pow composition
+      -- финальная композиция степеней
       have hnn : (0:ℝ) ≤ (newtonStep x₀ - 1) / 2 := by
         have := newtonStep_ge_one x₀ hx0
         positivity
@@ -150,7 +150,7 @@ theorem newton_polar_tendsto_one (x₀ : ℝ) (hx₀ : 1 ≤ x₀)
   have hlim : Tendsto (fun T => 2 * ((x₀ - 1) / 2) ^ T)
       atTop (nhds 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul 2
-  -- two-sided squeeze: -g T <= e T <= g T
+  -- двустороннее сжатие: -g T <= e T <= g T
   have hkey : Tendsto (fun T => newtonIter x₀ T - 1)
       atTop (nhds 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le
@@ -518,13 +518,13 @@ theorem nsSpectralNorm_orth_inv (A U V : Matrix n n ℝ)
     have h1 : 0 ≤ ‖Y * X‖ := norm_nonneg _
     have h2 : 0 ≤ ‖X‖ := norm_nonneg _
     nlinarith [h1, h2, sq_nonneg (‖Y * X‖ - ‖X‖), hkey]
-  -- right peeling: ‖X * W‖ = ‖X‖ from W * Wᴴ = 1
+  -- отщепление справа: ‖X * W‖ = ‖X‖ из W * Wᴴ = 1
   have hright : ∀ X W : Matrix n n ℝ, W * Wᴴ = 1 → ‖X * W‖ = ‖X‖ := by
     intro X W hW
     rw [← Matrix.l2_opNorm_conjTranspose, Matrix.conjTranspose_mul,
       hleft Wᴴ Xᴴ (by rw [Matrix.conjTranspose_conjTranspose]; exact hW),
       Matrix.l2_opNorm_conjTranspose]
-  -- the right factor here is Vᵀ, whose companion is VᵀV = 1 itself
+  -- правый множитель здесь — Vᵀ, его спутник — само VᵀV = 1
   have hW : Vᵀ * (Vᵀ)ᴴ = 1 := by
     rw [Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.transpose_transpose]
     exact hV

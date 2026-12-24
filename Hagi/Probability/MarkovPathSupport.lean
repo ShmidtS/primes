@@ -7,13 +7,13 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanHistory
 
 /-!
-# Positive support for finite Markov paths
+# Положительный носитель конечных путей Маркова
 
-This isolated candidate uses the existing `historyInitial`, `historyKernel`,
-and `historyLaw` from `Hagi.Probability.Freedman`.  The induction is on
-`k ≤ T` inside one ambient `History α T`; it introduces no new path law or
-transition-weight product.  The support constructions use Mathlib's exact
-`PMF.mem_support_map_iff` and `PMF.mem_support_bind_iff` characterizations.
+Этот изолированный кандидат использует уже имеющиеся `historyInitial`, `historyKernel`
+и `historyLaw` из `Hagi.Probability.Freedman`.  Индукция ведётся по
+`k ≤ T` внутри одного объёмлющего `History α T`; новый закон пути или
+произведение весов переходов не вводится.  Конструкции носителя используют
+точные характеризационные леммы `PMF.mem_support_map_iff` и `PMF.mem_support_bind_iff` из Mathlib.
 -/
 
 
@@ -25,13 +25,13 @@ universe u
 
 variable {α : Type u}
 
-/-- Equality of two ambient histories on the recorded finite prefix. -/
+/-- Равенство двух объёмлющих историй на записанном конечном префиксе. -/
 private def prefixAgree {T : ℕ} (k : ℕ) (π ω : History α T) : Prop :=
   ∀ i : Fin (T + 1), i.val ≤ k → π i = ω i
 
-/-- A supported start and supported transitions up to `k` produce a supported
-history agreeing with the requested path on its prefix.  No statement is made
-about coordinates after `k`. -/
+/-- Поддерживаемый старт и поддерживаемые переходы до `k` дают поддерживаемую
+историю, совпадающую с запрошенным путём на его префиксе.  О координатах
+после `k` ничего не утверждается. -/
 theorem historyLaw_support_of_path (initial : PMF α) (K : ℕ → α → PMF α)
     {T k : ℕ} (hk : k ≤ T) (ω : History α T)
     (hstart : ω (historyIndex T 0) ∈ initial.support)
@@ -91,8 +91,8 @@ theorem historyLaw_support_of_path (initial : PMF α) (K : ℕ → α → PMF α
           exact hi_val
       exact ⟨π', hπ', hagree'⟩
 
-/-- At the full horizon, the supported prefix witness is the requested history
-itself. -/
+/-- На полном горизонте свидетель для поддерживаемого префикса — сама
+запрошенная история. -/
 theorem historyLaw_full_support (initial : PMF α) (K : ℕ → α → PMF α)
     {T : ℕ} (ω : History α T)
     (hstart : ω (historyIndex T 0) ∈ initial.support)
@@ -105,7 +105,7 @@ theorem historyLaw_full_support (initial : PMF α) (K : ℕ → α → PMF α)
     exact hagree i (by omega)
   rwa [hπω] at hπ
 
-/-- Positive point-mass form of full-history support. -/
+/-- Форма носителя полной истории с положительной точечной массой. -/
 theorem historyLaw_full_apply_pos (initial : PMF α) (K : ℕ → α → PMF α)
     {T : ℕ} (ω : History α T)
     (hstart : ω (historyIndex T 0) ∈ initial.support)

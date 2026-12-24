@@ -81,8 +81,8 @@ theorem popoviciu_var {V : Type*} [Fintype V] [Nonempty V]
       · linarith [he2, hlo v, hhi v]
       · linarith [he2, hlo v, hhi v]
     exact sq_le_sq.mpr (he3.trans (by rw [abs_of_nonneg (by linarith : (0:ℝ) ≤ (b - a) / 2)]))
-  -- variance minimal at mean: sum q(g-mu)^2 <= sum q(g-m)^2
-  -- variance minimal at mean: sum q(g-mu)^2 <= sum q(g-m)^2
+  -- дисперсия минимальна в среднем: sum q(g-mu)^2 <= sum q(g-m)^2
+  -- дисперсия минимальна в среднем: sum q(g-mu)^2 <= sum q(g-m)^2
   have hvarmin : ∑ v : V, q v * (g v - ∑ x : V, q x * g x) ^ 2
       ≤ ∑ v : V, q v * (g v - (a + b) / 2) ^ 2 := by
     set μ := ∑ x : V, q x * g x with hμd
@@ -108,7 +108,7 @@ theorem popoviciu_var {V : Type*} [Fintype V] [Nonempty V]
     have hspec := hΔ ((a + b) / 2)
     have hnonneg : (0:ℝ) ≤ ((a + b) / 2 - μ) ^ 2 := sq_nonneg _
     linarith [hspec, hnonneg]
-  -- bound each term by (b-a)^2/4
+  -- ограничиваем каждое слагаемое величиной (b-a)^2/4
   have havg : ∑ v : V, q v * (g v - (a + b) / 2) ^ 2
       ≤ (b - a) ^ 2 / 4 := by
     have h1 : ∑ v : V, q v * (g v - (a + b) / 2) ^ 2
@@ -255,7 +255,7 @@ theorem chebyshev_popoviciu {V : Type*} [Fintype V] [DecidableEq V]
     rw [hsplit]
     exact le_add_of_nonneg_right
       (Finset.sum_nonneg (fun v _ => le_of_lt (hq v)))
-  -- chain: t^2 * prob(S1) <= Var <= (b-a)^2/4
+  -- цепочка: t^2 * prob(S1) <= Var <= (b-a)^2/4
   have hpop := popoviciu_var q g a b hq hq1 hlo hhi
   have hVar : ∑ v : V, q v * (g v - μ) ^ 2 ≤ (b - a) ^ 2 / 4 := hpop
   have hchain : t ^ 2 * ∑ v ∈ S1, q v ≤ (b - a) ^ 2 / 4 := by
@@ -284,7 +284,7 @@ theorem cantelli_one_side {V : Type*} [Fintype V] [DecidableEq V]
   set σ2 := (b - a) ^ 2 / 4 with hσ2def
   have hσ2 : (0:ℝ) ≤ σ2 := by unfold σ2; positivity
   rcases lt_or_eq_of_le hσ2 with hσ2pos | hσ2zero
-  · -- main case: sigma2 > 0
+  · -- основной случай: sigma2 > 0
     have hpop := popoviciu_var q g a b hq hq1 hlo hhi
     have hVar : ∑ v : V, q v * (g v - μ) ^ 2 ≤ σ2 := hpop
     set c := σ2 / t with hc
@@ -357,7 +357,7 @@ theorem cantelli_one_side {V : Type*} [Fintype V] [DecidableEq V]
       linarith [this]
     rw [le_div_iff₀ (by positivity : (0:ℝ) < 4 * t ^ 2 + (b - a) ^ 2)]
     nlinarith [hchain, htc, h4]
-  · -- degenerate: sigma2 = 0, so a = b, g constant, event empty
+  · -- вырожденный случай: sigma2 = 0, значит a = b, g постоянна, событие пусто
     have hab : (b - a) ^ 2 = 0 := by
       have : σ2 = (b - a) ^ 2 / 4 := rfl
       rw [hσ2def] at hσ2zero
@@ -402,19 +402,19 @@ theorem popoviciu_abs_dev {V : Type*} [Fintype V] [Nonempty V]
     ∑ v : V, q v * |g v - ∑ x : V, q x * g x| ≤ (b - a) / 2 := by
   set μ := ∑ x : V, q x * g x with hμd
   have hpop := popoviciu_var q g a b hq hq1 hlo hhi
-  -- per-term: q v * |g v - mu| = sqrt(q v) * (sqrt(q v) * |g v - mu|)
+  -- почленно: q v * |g v - mu| = sqrt(q v) * (sqrt(q v) * |g v - mu|)
   have hterm : ∀ v : V, Real.sqrt (q v) * (Real.sqrt (q v) * |g v - μ|)
       = q v * |g v - μ| := by
     intro v
     have h : Real.sqrt (q v) * Real.sqrt (q v) = q v :=
       Real.mul_self_sqrt (le_of_lt (hq v))
     linear_combination |g v - μ| * h
-  -- Cauchy-Schwarz on sqrt q and sqrt q * |g - mu|
+  -- Коши–Буняковского для sqrt q и sqrt q * |g - mu|
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq
     (s := Finset.univ) (f := fun v => Real.sqrt (q v))
     (g := fun v => Real.sqrt (q v) * |g v - μ|)
   rw [Finset.sum_congr rfl (fun v _ => hterm v)] at hcs
-  -- first factor: sum q = 1; second: sum q * (g-mu)^2
+  -- первый множитель: sum q = 1; второй: sum q * (g-mu)^2
   have hf1 : ∑ v : V, Real.sqrt (q v) ^ 2 = 1 := by
     rw [Finset.sum_congr rfl
       (fun v _ => Real.sq_sqrt (le_of_lt (hq v))), hq1]
@@ -432,7 +432,7 @@ theorem popoviciu_abs_dev {V : Type*} [Fintype V] [Nonempty V]
   have hba : (0:ℝ) ≤ b - a := by
     have := Classical.arbitrary V
     linarith [hlo ‹V›, hhi ‹V›]
-  -- sqrt both sides
+  -- извлекаем корень из обеих частей
   have hs1 : Real.sqrt ((∑ v : V, q v * |g v - μ|) ^ 2)
       ≤ Real.sqrt ((b - a) ^ 2 / 4) := by
     apply Real.sqrt_le_sqrt hsq
@@ -463,7 +463,7 @@ theorem bhatia_davis {V : Type*} [Fintype V] [Nonempty V]
   have hper : ∀ v : V, (0:ℝ) ≤ (b - g v) * (g v - a) := by
     intro v
     exact mul_nonneg (by linarith [hhi v]) (by linarith [hlo v])
-  -- sum with weights: E[(b-g)(g-a)] >= 0
+  -- сумма с весами: E[(b-g)(g-a)] >= 0
   have hsum : (0:ℝ) ≤ ∑ v : V, q v * ((b - g v) * (g v - a)) :=
     Finset.sum_nonneg (fun v _ => mul_nonneg (le_of_lt (hq v)) (hper v))
   -- expand: E[(b-g)(g-a)] = b*mu - ab - (E g^2 - a*b) ... compute:
@@ -492,7 +492,7 @@ theorem bhatia_davis {V : Type*} [Fintype V] [Nonempty V]
     rw [hbg, hba, hag]
     ring
   rw [hexp, hsum'] at hsum
-  -- variance identity: Var = E g^2 - mu^2
+  -- тождество дисперсии: Var = E g^2 - mu^2
   have hvar : ∑ v : V, q v * (g v - μ) ^ 2
       = ∑ v : V, q v * g v ^ 2 - μ ^ 2 := by
     have hterm : ∀ v : V, q v * (g v - μ) ^ 2

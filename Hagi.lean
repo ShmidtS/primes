@@ -790,29 +790,41 @@ import Hagi.Theory.MDLSearchOrder
 import Hagi.Theory.HoltzItems
 
 /-!
-# Formalization of HAGI_v2
+# Формализация HAGI_v2
 
-This library formalizes the mathematical core of the HAGI_v2 project
-(E:/HAGI_v2) — a "ternary RD-channel causal language model" grown from
-small domain experts instead of being trained from scratch.
+Эта библиотека формализует математическое ядро проекта HAGI_v2
+(E:/HAGI_v2) — «троичной RD-канальной причинной языковой модели», выращенной из
+малых доменных экспертов, а не обучаемой с нуля.
 
-The modules correspond to the mathematical constructions of the project:
+Модули соответствуют математическим построениям проекта:
 
-* `Hagi.Core/Hadamard` — Sylvester (Walsh) Hadamard orthonormal mixer matrices `H_n / √n` (`H * Hᵀ = n • 1`).
-* `Hagi.Core/Kronecker` — the Kronecker product preserves (conjugate-)orthonormality; underlies the recursive Hadamard mixer.
-* `Hagi.Core/RealF3Ortho` — the ternary DFT-3 (`F₃`) mixer: unitary with every entry of modulus `1/√3`, so the Kronecker powers `F₃ᵏ` mix uniformly with no blind channels.
-* `Hagi.Core/BlockDiag` — block-diagonal merge: at step 0 the merged model computes *exactly* the N independent experts.
-* `Hagi.Core/Merge` — step-0 equivalence of the mixer merge: with head pre-rotation `W' = W * Qᵀ` the mixer path reproduces `W *ᵥ x`; an orthonormal mixer is information-neutral.
-* `Hagi.Energy/Ternary` — ternary quantization: 5 trits pack injectively into a byte (`3⁵ = 243 ≤ 256`); nearest-grid rounding on the ternary/int4 grids has error at most half a step.
-* `Hagi.Core/ErrorProp` — telescopic error accumulation: `δ_{l+1} = J_l δ_l + r_l` with `‖J_l‖ ≤ α` gives `‖δ_L‖ ≤ α^L ‖δ₀‖ + ρ Σ αⁱ`.
-* `Hagi.Core/Attention` — softmax-weighted error damping: an error entering the attention output weighted by `pᵢ` contributes at most `max ‖eᵢ‖` (KV precision pyramid).
-* `Hagi.Core/Lift` — parent-preserving ternary lift `Q(π/2)`: orthogonal, fixes the diagonal `(1,1,1)` pointwise, leaf subspace invariant.
-* `Hagi.Core/Concat` — concat==child invariant and temperature correction: the identity scale is forced to `1/n`; a CE change from a temperature rescale is an artifact.
+* `Hagi.Core/Hadamard` — ортонормированные смесители Адамара Сильвестра (Уолша) `H_n / √n`
+  (`H * Hᵀ = n • 1`).
+* `Hagi.Core/Kronecker` — произведение Кронекера сохраняет (сопряжённую) ортонормированность;
+  лежит в основе рекурсивного смесителя Адамара.
+* `Hagi.Core/RealF3Ortho` — троичный смеситель DFT-3 (`F₃`): унитарен, каждый элемент по модулю
+  `1/√3`, поэтому степени Кронекера `F₃ᵏ` смешивают равномерно, без слепых каналов.
+* `Hagi.Core/BlockDiag` — блочно-диагональное слияние: на шаге 0 слитая модель вычисляет *точно*
+  N независимых экспертов.
+* `Hagi.Core/Merge` — эквивалентность слияния через смеситель на шаге 0: при предповороте головы
+  `W' = W * Qᵀ` путь через смеситель воспроизводит `W *ᵥ x`; ортонормированный смеситель нейтрален
+  к информации.
+* `Hagi.Energy/Ternary` — троичное квантование: 5 тритов инъективно упаковываются в байт
+  (`3⁵ = 243 ≤ 256`); округление до ближайшего узла троичной/int4 сетки даёт ошибку не больше
+  половины шага.
+* `Hagi.Core/ErrorProp` — телескопическое накопление ошибки: `δ_{l+1} = J_l δ_l + r_l` при
+  `‖J_l‖ ≤ α` даёт `‖δ_L‖ ≤ α^L ‖δ₀‖ + ρ Σ αⁱ`.
+* `Hagi.Core/Attention` — гашение ошибки весами softmax: ошибка, входящая в выход внимания с весом
+  `pᵢ`, вносит не более `max ‖eᵢ‖` (пирамида точности KV).
+* `Hagi.Core/Lift` — троичный подъём с сохранением родителя `Q(π/2)`: ортогонален, фиксирует
+  диагональ `(1,1,1)` поточечно, листовое подпространство инвариантно.
+* `Hagi.Core/Concat` — инвариант concat==child и температурная поправка: тождественный масштаб
+  принудительно равен `1/n`; изменение CE от температурного перемасштабирования — артефакт.
 
-Empirical measurements (RMS errors, benchmark scores, saturation
-curves) are not mathematical statements and are intentionally out of
-scope.
+Эмпирические измерения (ошибки RMS, оценки на бенчмарках, кривые
+насыщения) не являются математическими утверждениями и сознательно
+остаются за рамками.
 
-The family-level theory lives in `Hagi/Theory`; this root module is the
-import map of the whole closure.
+Теория уровня семейства живёт в `Hagi/Theory`; этот корневой модуль —
+карта импортов всего замыкания.
 -/
