@@ -364,6 +364,7 @@ import Hagi.Probability.FiniteBayes
 import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.TotalCorrelationGap
 import Hagi.Probability.AnchorRelay
+import Hagi.Probability.BernoulliWitness
 import Hagi.Probability.RademacherSecond
 import Hagi.Probability.RademacherFourth
 import Hagi.Probability.RademacherKhinchin
