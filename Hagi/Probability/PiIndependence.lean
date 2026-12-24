@@ -143,5 +143,45 @@ theorem success_count_witness_nat (p : unitInterval) (p0 : ℝ) (hp0 : p0 ≤ (p
   refine ⟨bernoulliProc, bernoulliProc_measurable, bernoulliProc_mem, bernoulliProc_indep p, ?_⟩
   intro t
   rw [bernoulliProc_mean p t]; exact hp0
+/-! Rademacher noise on `ℕ → Bool` - the witness family for the `h_emp_noise_*` premises of
+`Hagi.Step.SafeQP` and `Hagi.Unified.AnytimeMartingale` (centred, independent, bounded noise).
+`bern_integral`: the integral over a Bernoulli measure in closed form (no integrability side
+goal on a finite space). `radMeasure`: the fair-coin product. `radCoord`: `+1 / −1` by the
+coordinate value; mean `0` (`radCoord_mean`), measurable, `|r| ≤ 1`, independent. -/
+
+/-- Integral over a Bernoulli measure in closed form
+(no integrability side goal on a finite space). -/
+theorem bern_integral (p : unitInterval) (f : Bool → ℝ) :
+    (∫ b, f b ∂(bernoulliMeasure true false p)) = (p : ℝ) * f true + (1 - (p:ℝ)) * f false := by
+  rw [bernoulliMeasure]
+  simp [integral_add_measure, smul_apply, mul_one, mul_comm, NNReal.smul_def]
+/-- The fair-coin product measure on `ℕ → Bool`. -/
+noncomputable def radMeasure : Measure (ℕ → Bool) :=
+  Measure.infinitePi fun _ => bernoulliMeasure true false (⟨1/2, by norm_num⟩ : unitInterval)
+/-- The Rademacher coordinate: `+1` on `true`, `−1` on `false`. -/
+noncomputable def radCoord (i : ℕ) (ω : ℕ → Bool) : ℝ := if ω i then 1 else -1
+theorem radCoord_mean (i : ℕ) : ∫ ω, radCoord i ω ∂radMeasure = 0 := by
+  have key : ∫ ω, radCoord i ω ∂radMeasure
+      = ∫ b, radCoord i (fun _ => b) ∂(radMeasure.map (fun ω => ω i)) := by
+    refine (integral_map (μ := radMeasure) (φ := fun ω : ℕ → Bool => ω i)
+      (f := fun b : Bool => radCoord i (fun _ => b)) (measurable_pi_apply i).aemeasurable ?_).symm
+    exact AEStronglyMeasurable.of_discrete
+  have hm : (radMeasure.map (fun ω : ℕ → Bool => ω i))
+      = bernoulliMeasure true false (⟨1/2, by norm_num⟩ : unitInterval) := by
+    unfold radMeasure
+    exact Measure.infinitePi_map_eval _ i
+  rw [key, hm, bern_integral]
+  simp [radCoord]
+  norm_num
+theorem radCoord_measurable (i : ℕ) : Measurable (radCoord i) :=
+  (Measurable.of_discrete : Measurable (fun b : Bool => if b then (1:ℝ) else -1)).comp
+    (measurable_pi_apply i)
+theorem radCoord_abs_le (i : ℕ) (ω : ℕ → Bool) : |radCoord i ω| ≤ 1 := by
+  unfold radCoord; split <;> norm_num
+/-- The Rademacher coordinates are independent. -/
+theorem radCoord_indep : iIndepFun radCoord radMeasure :=
+  (iIndepFun_eval_infinitePi _).comp (fun _ => fun b : Bool => if b then (1:ℝ) else -1)
+    (fun _ => Measurable.of_discrete)
+
 end Hagi.Probability
 
