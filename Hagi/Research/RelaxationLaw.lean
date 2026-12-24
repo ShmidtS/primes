@@ -246,6 +246,19 @@ correlation on observational data: it does not say that raising the share lowers
 `t + r (d - t)`, linear in the answering share. `cost_split_mono`: if the trunk is the dearer
 part, more coverage never costs more. -/
 
+/-! REFUTED (HAGI_v2 3dc8754, 20:49; P2-24 closed by the theory's own criterion). On the LIVE
+dictionary (entries with n >= 3, the only ones that vote) the answering share is 0.411 / 0.396
+on OLD domains against 0.273 on fresh ones: the dictionary answers on old domains MORE, not
+less. The gain from the dictionary: old -0.583, middle -0.416, fresh -0.305 nat. The intervention
+written into P2-24 (one pass of the dictionary over three old domains, successes counted) moved
+their CE 0.844 / 1.187 / 0.811 -> 0.803 / 1.157 / 0.781, i.e. -0.034 nat, not "~1 nat per unit
+share". The corr -0.69 above was an artefact of counting inactive entries (n = 1, 2) in
+bypass_l.bin. "Old domains are worse" is the trunk (old 1.73 vs middle 1.33 at HIGHER coverage)
+and the under-training of fresh domains - not the dictionary. The two theorems below are true
+bookkeeping and stay; their application to HAGI_v2 is withdrawn. Lesson, now paid for: a
+correlation computed over a store is not a correlation over the active part of the store, and
+the frozen prediction (> 0.25 nat fails) is what caught it. -/
+
 /-- A domain's cost splits by who answers: the dictionary on a share `r` of positions (at cost
 `d` each), the trunk on the rest (at cost `t` each). So the cost is linear in the answering share
 with slope `d - t`, and when the trunk is the dearer part (`d ≤ t`) every point of coverage

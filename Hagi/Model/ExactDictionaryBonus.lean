@@ -258,6 +258,18 @@ On a trunk that already knows the second byte the gain is 0. So the gain of a se
 lies in `[0, (1 - p) log 255]` and the files cannot locate it: that needs the trunk's cost on
 the fork positions, i.e. an ablation run. -/
 
+/-! OUTCOME of that ablation (HAGI_v2 29dddbf and 7c1d04b, 20:34-20:42). Step 1: the trunk does
+NOT know the second branch - its CE on fork positions is higher by +0.555 nat on fresh domains
+(1.70 vs 1.14), +0.789 on old (2.45 vs 1.66), +1.010 on middle (2.32 vs 1.31): the "< 0.3 =>
+closed" threshold is exceeded everywhere, so step 2 was justified. Step 2, measured on 6
+held-out domains before any model change: forks are strictly binary (93 % of failures go to
+one alternative) but occupy 1.12 % of positions (1 075 of 96 000); the dictionary already helps
+on them (-0.216 nat per position against -0.307 elsewhere); their share of the dictionary's
+total gain is 0.8 % (-0.0024 nat). Upper bound of a second branch: about 0.01 nat, against a
+new two-target boost formula with no formalisation. NOT adopted (YAGNI); the alternative byte
+is accumulated for the future. So the interval [0, (1 - p) log 255] above is resolved at its
+lower end - not because the trunk knows the branch, but because forks are rare. -/
+
 /-- Bernoulli cross-entropy is minimised by the true probability: `CE p r - h p` is
 `p·D(r/p) + (1-p)·D((1-r)/(1-p))` with `D x = x - 1 - Real.log x ≥ 0`. -/
 theorem crossEntropy_ge_entropy {p r : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈ Set.Ioo 0 1) :
