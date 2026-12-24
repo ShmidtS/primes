@@ -27,11 +27,11 @@ FA, yA, wA = task(); FB, yB, wB = task()
 def run(name, basis_of):
     W = np.zeros((16,1)); V = np.zeros((16,1))
     W, V, _ = train(W, V, np.zeros((16,0)), FA, yA, steps=15, lr=0.15); a0 = mse(FA, yA, W)
+    W_afterA = W.copy()
     U = basis_of(FA, yA, W)
     W, V, _ = train(W, V, U, FB, yB, steps=15, lr=0.15)
     print("  %-28s | A: %.3f -> %.3f | B: %.3f -> %.3f | rank U %2d" % (name, a0, mse(FA,yA,W), mse(FB,yB,W) + 0, mse(FB,yB,W), U.shape[1]) if False else
-          "  %-28s | A after: %.3f (was %.3f) | B after: %.3f (start ~%.1f) | rank U %2d" % (name, mse(FA,yA,W), a0, mse(FB,yB,W), mse(FB,yB,np.zeros((16,1))), U.shape[1]))
-b0 = mse(FB, yB, np.zeros((16,1)))
+          "  %-28s | A after: %.3f (was %.3f) | B after: %.3f (before B-training: %.3f) | rank U %2d" % (name, mse(FA,yA,W), a0, mse(FB,yB,W), mse(FB,yB,W_afterA), U.shape[1]))
 print("MSE on B before any B-training (after A):")
 W = np.zeros((16,1)); V = np.zeros((16,1)); W, V, _ = train(W, V, np.zeros((16,0)), FA, yA, steps=15, lr=0.15); print("  %.3f" % mse(FB, yB, W))
 run("(v) no consolidation", lambda F, y, W: np.zeros((16,0)))
