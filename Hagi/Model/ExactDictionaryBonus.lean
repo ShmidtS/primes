@@ -325,4 +325,40 @@ theorem truncation_loses_coverage {ι : Type*} [DecidableEq ι] (K D : Finset ι
   rw [e, div_lt_one (by linarith)]
   linarith
 
+/-! P2-24 follow-up, with the prediction written down BEFORE measuring. Hypothesis (b) "replay
+does not count successes, so old domains keep n = 1 entries": PREDICTED n = 1 share at least
+5 points higher on the oldest quartile; MEASURED 11.5 / 5.1 / 3.8 / 11.7 % by age quartile -
+REJECTED, replay does count successes (optimal_lm.py:780). The keys of the middle quartiles are
+simply absent from the dictionary (0.27-0.33 of distinct keys vs 0.52 on the newest), not dead.
+Then the mechanism that matters: BYPASS_L_MIN = 3 - an entry votes only at n >= 3, so my earlier
+answering shares counted entries that do not answer. FROZEN prediction: shares fall by about a
+fifth with the quartile order kept; MEASURED 0.38 / 0.31 / 0.41 / 0.49 (were 0.45 / 0.34 /
+0.43 / 0.58): order kept, the oldest barely moved, the newest lost a sixth. The old/new gap
+narrows to 0.49 vs 0.38. `threshold_shrinks_coverage`: raising the threshold never answers on
+more positions. `threshold_drops_the_marginal`: it answers on strictly fewer as soon as one
+entry sits exactly at the old threshold. Neither says accuracy rises. -/
+
+/-- A vote-count threshold trades coverage for confidence. Raising the threshold from `k` to
+`k + 1` never answers on more positions, and answers on strictly fewer as soon as some entry sits
+exactly at `k`. Nothing here says accuracy rises - that is a separate claim. (HAGI_v2:
+BYPASS_L_MIN = 3; by domain-age quartile the answering share at n >= 1 is 0.45/0.34/0.43/0.58,
+at n >= 3 it is 0.38/0.31/0.41/0.49 - oldest barely moved, newest lost a sixth.) -/
+theorem threshold_shrinks_coverage {ι : Type*} (E : Finset ι) (s : ι → ℕ) (k : ℕ) :
+    (E.filter (fun i => k + 1 ≤ s i) : Finset ι) ⊆ E.filter (fun i => k ≤ s i) := by
+  intro i hi
+  rw [Finset.mem_filter] at hi
+  obtain ⟨_, hi⟩ := hi
+  exact Finset.mem_filter.mpr ⟨by assumption, le_trans (Nat.le_succ k) hi⟩
+theorem threshold_drops_the_marginal {ι : Type*} [DecidableEq ι] (E : Finset ι) (s : ι → ℕ) (k : ℕ)
+    (h : ∃ i ∈ E, s i = k) :
+    (E.filter (fun i => k + 1 ≤ s i) : Finset ι) ≠ E.filter (fun i => k ≤ s i) := by
+  obtain ⟨i, hiE, hi⟩ := h
+  intro heq
+  have hm : i ∈ E.filter (fun j => k ≤ s j) := by simp [hiE, hi]
+  have : i ∈ E.filter (fun j => k + 1 ≤ s j) := by rw [heq]; exact hm
+  rw [Finset.mem_filter] at this
+  obtain ⟨_, h2⟩ := this
+  rw [hi] at h2
+  exact Nat.not_succ_le_self k h2
+
 end Hagi.Model
