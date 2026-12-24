@@ -6,6 +6,7 @@ import Hagi.Energy.Quantizer
 import Hagi.System.GrowthState
 import Hagi.Model.CEJacobianMajorizer
 import Hagi.Model.BatchCEDescent
+import Hagi.Runtime.TernaryExact
 import Mathlib
 open InnerProductSpace
 /-!
@@ -68,6 +69,23 @@ theorem discharge_premise_h_emp_lip_euclidean
   rw [EuclideanSpace.norm_eq] at h
   simpa [Real.norm_eq_abs] using h
 
+
+/-- **`quant_energy_bridge_saturation` без предпосылки `h_emp_lip`**: липшицевость энергии
+выведена из градиентной модели (`discharge_premise_h_emp_lip_euclidean`), а не принята как
+условие. `dE` — искажение энергии квантованных весов. Внешние данные здесь только
+дифференцируемость `E` и измеренная константа `κ = sup‖∇E‖`. -/
+theorem quant_energy_bridge_from_gradient {n : ℕ}
+    (E : EuclideanSpace ℝ (Fin n) → ℝ) (kappa s : ℝ)
+    (hdiff : ∀ v, HasFDerivAt E (fderiv ℝ E v) v) (hnorm : ∀ v, ‖fderiv ℝ E v‖ ≤ kappa)
+    (w : Fin n → ℝ) (hs : 0 < s) (hkappa : 0 ≤ kappa) :
+    |E (WithLp.toLp 2 w) - E (WithLp.toLp 2 (fun i => Hagi.Runtime.qTern s (w i)))|
+      ≤ kappa * (Real.sqrt (n : ℝ) * s / 2 + Real.sqrt (Hagi.Runtime.satTail s w)) := by
+  have hlip : |E (WithLp.toLp 2 w) - E (WithLp.toLp 2 (fun i => Hagi.Runtime.qTern s (w i)))|
+      ≤ kappa * Real.sqrt (∑ i, (w i - Hagi.Runtime.qTern s (w i)) ^ 2) := by
+    have h := discharge_premise_h_emp_lip_euclidean E kappa hdiff hnorm
+      (WithLp.toLp 2 w) (WithLp.toLp 2 (fun i => Hagi.Runtime.qTern s (w i)))
+    simpa using h
+  exact Hagi.Runtime.quant_energy_bridge_saturation w s kappa _ hs hkappa hlip
 
 /-- **h_emp_grow из certified descent**: энергетический
 учёт grow-стадии (growEnergy ≤ energy − growGain) — точная
