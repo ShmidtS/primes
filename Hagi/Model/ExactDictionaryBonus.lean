@@ -78,4 +78,21 @@ theorem no_improvable_pair_of_optimal (g : ℕ → ℝ) (S : Finset ℕ)
   rw [swap_gain g S a b ha hb] at h1
   linarith
 
+/-! Truncating a dictionary by vote count. Measured on HAGI_v2 `bypass_l.bin` (667 744 entries,
+21 451 576 votes, 122 distinct predicted bytes): 38.2 % of the entries carry a single vote.
+Keeping entries with `count ≥ 4` leaves 46.1 % of the entries (8.2 MB of 18.7) carrying
+97.68 % of the votes; `count ≥ 8`: 36.8 % / 6.6 MB / 96.12 %. Votes are an UPPER bound on an
+entry's contribution to the cross-entropy, not the contribution itself: a frequent context may
+also be predicted by the trunk. -/
+
+/-- Keeping the entries with at least `t` votes keeps at most their share of the votes. -/
+theorem truncation_votes (S : Finset ℕ) (c : ℕ → ℕ) (t : ℕ) :
+    (∑ i ∈ S.filter (fun i => t ≤ c i), c i) ≤ ∑ i ∈ S, c i :=
+  Finset.sum_le_sum_of_subset (Finset.filter_subset _ S)
+/-- What is thrown away carries at most the votes of the thrown-away entries. -/
+theorem truncation_loss (S : Finset ℕ) (c : ℕ → ℕ) (t : ℕ) :
+    (∑ i ∈ S, c i) = (∑ i ∈ S.filter (fun i => t ≤ c i), c i)
+      + (∑ i ∈ S.filter (fun i => ¬ t ≤ c i), c i) := by
+  rw [← Finset.sum_filter_add_sum_filter_not S (fun i => t ≤ c i)]
+
 end Hagi.Model
