@@ -20,6 +20,7 @@ Caution learned here: in `N * q ^ (N - 1)` the subtraction is in `ℝ` (elaborat
 
 open scoped BigOperators
 open Filter Topology intervalIntegral MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace Hagi.Research.NumberTheory
 
@@ -163,5 +164,34 @@ theorem sum_le_integral_cells {f : ℝ → ℝ} {P : ℕ} (k : ℕ)
         ≤ ∫ x in ((P + k : ℕ) : ℝ)..(((P + k : ℕ) : ℝ) + 1), f x := by
       simpa using hstep
     linarith
+
+/-!
+## The independence step
+
+`log n = ∑ K_p log p` with independent geometric exponents. The per-prime split of the Fisher
+information `I = Var(log n) = ∑ (log p)^2 Var(K_p)` needs exactly one probability fact:
+the variance of a sum of INDEPENDENT weighted terms adds with squared weights.
+`variance_add_const` is that fact (from `IndepFun.variance_add` and `variance_const_mul`).
+
+Still open, and not faked here: `Var(K) = q / (1 - q)^2` for the geometric law. The closed form
+of the second factorial moment `∑ k (k - 1) q^k` was GUESSED three times and was wrong each
+time (caught numerically before any tactic ran); the elementary finite induction needs the
+right closed form, the derivative route needs term-by-term differentiation of series. Neither
+is done. Without it the split above is a statement about variances, not yet about primes.
+-/
+
+
+/-- Two independent terms with constant weights: the variance adds with squared weights. This is
+the step behind "Fisher information = sum of per-prime terms" for `log n = ∑ K_p log p`. -/
+theorem variance_add_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X Y : Ω → ℝ}
+    (a b : ℝ) (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) (h : X ⟂ᵢ[μ] Y) :
+    variance (fun ω => a * X ω + b * Y ω) μ = a ^ 2 * variance X μ + b ^ 2 * variance Y μ := by
+  have hX' : MemLp (fun ω => a * X ω) 2 μ := hX.const_mul a
+  have hY' : MemLp (fun ω => b * Y ω) 2 μ := hY.const_mul b
+  have h' : (fun ω => a * X ω) ⟂ᵢ[μ] (fun ω => b * Y ω) :=
+    h.comp (measurable_const_mul a) (measurable_const_mul b)
+  have heq : (fun ω => a * X ω + b * Y ω) = (fun ω => a * X ω) + (fun ω => b * Y ω) := by
+    funext ω; simp only [Pi.add_apply]
+  rw [heq, IndepFun.variance_add hX' hY' h', variance_const_mul, variance_const_mul]
 
 end Hagi.Research.NumberTheory
