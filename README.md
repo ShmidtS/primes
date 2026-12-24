@@ -140,8 +140,8 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 - Масштаб на HEAD (подсчёт `rg` по `Hagi/`): 854 модуля `.lean`, 9705 объявлений
   теорем и лемм, недоказанных утверждений нет. Числа ориентировочные: считаются
   по строке объявления, а не по реестру.
-- `Hagi/External/` и `upstream/` — зеркала внешних источников; не редактировать
-  (правка воспроизводится при sync).
+- `Hagi/External/` — портированные внешние источники (Flywheel SVD, MemT);
+  обычные модули проекта, правятся как все остальные.
 - `Hagi/Research` (с `Legacy`) и `Hagi/Benchmarks` — карантин; `Research` вне
   `lake build` по умолчанию (`lake build Hagi.Research`), `Benchmarks` входит в цели
   по умолчанию.
@@ -315,7 +315,8 @@ Semantics(5) → Unified(6) → Contracts, Challenge, Theory(7) → Training(8).
 | lean4-mlir | Lean-спецификация → MLIR/StableHLO | `Model/ReferenceMachine`, `Model/MachineBridge` |
 
 Вклад в Mathlib: 22 модуля SVD в `Hagi/External/Flywheel/` подготовлены к
-вынесению; паспорта кандидатов и порядок шагов — в `upstream/svd/README.md`.
+вынесению (кандидат на вынесение — `Matrix.SVD.svd_decomposition` из
+`Hagi/External/Flywheel/SVDCore.lean`).
 
 ## Сборка и CI
 

@@ -9,11 +9,12 @@ import Hagi.External.Flywheel.SVDRectangularNorms
 import Hagi.External.Flywheel.SVDRectangularDecomposition
 import Hagi.External.Flywheel.SVDRectangularCoherence
 /-!
-# SVD — внешнее зеркало Flywheel
+# SVD — корневой re-export SVD-модулей Flywheel
 
-Корневой re-export зеркала внешней библиотеки Flywheel по сингулярным
-разложениям; канон описан в исходном зеркале ниже. Правка зеркала
-ограничена: внешний sync может откатить docstring-уровень.
+Собирает под одним импортом модули сингулярных разложений, портированные
+из библиотеки Flywheel (SVDCore, SVDEigenvalues, SVDDiagonal, SVDTruncated,
+SVDReal, SVDRectangular и их развитие). Это обычные модули проекта:
+правятся и удаляются как любые другие, внешней синхронизации нет.
 -/
 
 /-
