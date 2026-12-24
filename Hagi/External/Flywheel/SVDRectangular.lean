@@ -15,7 +15,8 @@ import Hagi.External.Flywheel.SVDReal
 /-!
 # SVDRectangular
 
-Rectangular SVD setup: singular values of `m × n` matrices, shared nonzero eigenvalues, column norms, and left singular vectors.
+Прямоугольное SVD: сингулярные значения матриц `m × n`, общие ненулевые собственные значения,
+нормы столбцов и левые сингулярные векторы.
 -/
 
 open Matrix Polynomial
@@ -23,28 +24,28 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Hagi.External.Flywheel
 
-/-! ## Rectangular SVD
+/-! ## Прямоугольное SVD
 
-Extension of SVD to m × n matrices (not necessarily square).
+Расширение SVD на матрицы m × n (не обязательно квадратные).
 
-### Mathematical Background
+### Математическая основа
 
-For an m × n matrix A:
-- **Aᴴ*A** is an n × n positive semidefinite matrix
-- **A*Aᴴ** is an m × m positive semidefinite matrix
-- The nonzero eigenvalues of Aᴴ*A and A*Aᴴ are identical (by `Matrix.charpoly_mul_comm'`)
-- Singular values σᵢ = √λᵢ where λᵢ are eigenvalues of the smaller Gram matrix
+Для матрицы A размера m × n:
+- **Aᴴ*A** — положительно полуопределённая матрица n × n
+- **A*Aᴴ** — положительно полуопределённая матрица m × m
+- Ненулевые собственные значения Aᴴ*A и A*Aᴴ совпадают (по `Matrix.charpoly_mul_comm'`)
+- Сингулярные значения σᵢ = √λᵢ, где λᵢ — собственные значения меньшей матрицы Грама
 
-### Goal Statement
+### Постановка цели
 
-For any m × n complex matrix A, there exist:
-- U ∈ unitaryGroup m ℂ (m × m unitary)
-- V ∈ unitaryGroup n ℂ (n × n unitary)
-- S : Matrix m n ℂ (rectangular "diagonal" with singular values)
+Для любой комплексной матрицы A размера m × n существуют:
+- U ∈ unitaryGroup m ℂ (унитарная m × m)
+- V ∈ unitaryGroup n ℂ (унитарная n × n)
+- S : Matrix m n ℂ (прямоугольная «диагональная» с сингулярными значениями)
 
-Such that: **A = U * S * Vᴴ**
+Такие, что: **A = U * S * Vᴴ**
 
-### References
+### Литература
 - Horn & Johnson, *Matrix Analysis*, Chapter 7
 -/
 
@@ -52,17 +53,17 @@ namespace Matrix.SVD.Rectangular
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-! ### Eigenvalue Index Relationship -/
+/-! ### Связь индексов собственных значений -/
 
-/-- Card of nonzero eigenvalues equals card of nonzero eigenvalues₀ via bijection. -/
+/-- Мощность ненулевых собственных значений равна мощности ненулевых eigenvalues₀ через биекцию. -/
 lemma card_nonzero_eigenvalues₀_eq_card_nonzero_eigenvalues
     {A : Matrix n n ℂ} (hA : A.IsHermitian) :
     Fintype.card {i : Fin (Fintype.card n) // hA.eigenvalues₀ i ≠ 0} =
     Fintype.card {j : n // hA.eigenvalues j ≠ 0} := by
-  -- eigenvalues j = eigenvalues₀ (equiv.symm j), so use equiv for subtype
+  -- eigenvalues j = eigenvalues₀ (equiv.symm j), поэтому используем equiv для подтипа
   let e := (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).symm
   have h_eq : ∀ j : n, hA.eigenvalues j = hA.eigenvalues₀ (e j) := fun j => rfl
-  -- Build equivalence between the subtypes
+  -- Строим эквивалентность между подтипами
   let f : {i : Fin (Fintype.card n) // hA.eigenvalues₀ i ≠ 0} →
           {j : n // hA.eigenvalues j ≠ 0} :=
     fun ⟨i, hi⟩ => ⟨e.symm i, by
@@ -73,7 +74,7 @@ lemma card_nonzero_eigenvalues₀_eq_card_nonzero_eigenvalues
     fun ⟨j, hj⟩ => ⟨e j, by rwa [h_eq] at hj⟩
   have hfg : ∀ x, f (g x) = x := fun ⟨j, _⟩ => by simp [f, g]
   have hgf : ∀ x, g (f x) = x := fun ⟨i, _⟩ => by simp [f, g]
-  -- Use the equivalence to show equal cardinality
+  -- Используем эквивалентность, чтобы показать равенство мощностей
   exact Fintype.card_eq.mpr ⟨{
     toFun := f
     invFun := g
@@ -82,11 +83,12 @@ lemma card_nonzero_eigenvalues₀_eq_card_nonzero_eigenvalues
   }⟩
 
 set_option linter.unusedSectionVars false in
-/-- Eigenvalues₀ of Aᴴ*A at indices beyond rank(A) are zero.
+/-- eigenvalues₀ матрицы Aᴴ*A на индексах за пределами rank(A) равны нулю.
 
-For a matrix A : m × n, rank(Aᴴ*A) = rank(A) ≤ min(m,n).
-Since eigenvalues₀ is antitone (sorted decreasing), eigenvalues at index ≥ rank are 0.
-When i.val ≥ card m and card m < card n, eigenvalues₀ i = 0. -/
+Для матрицы A : m × n rank(Aᴴ*A) = rank(A) ≤ min(m,n).
+Так как eigenvalues₀ антитонна (отсортирована по убыванию), собственные значения
+на индексах ≥ rank равны 0.
+Когда i.val ≥ card m и card m < card n, eigenvalues₀ i = 0. -/
 lemma eigenvalues₀_zero_beyond_rank (A : Matrix m n ℂ) (i : Fin (Fintype.card n))
     (h_idx : i.val ≥ Fintype.card m)
     (_h_card : Fintype.card m < Fintype.card n) :
@@ -94,17 +96,17 @@ lemma eigenvalues₀_zero_beyond_rank (A : Matrix m n ℂ) (i : Fin (Fintype.car
   let hAHA := posSemidef_conjTranspose_mul_self A
   let hermAHA := hAHA.isHermitian
 
-  -- Step 1: eigenvalues₀ is nonneg
+  -- Шаг 1: eigenvalues₀ неотрицательна
   have h_nonneg : ∀ j, 0 ≤ hermAHA.eigenvalues₀ j := PosSemidef_eigenvalues₀_nonneg hAHA
 
-  -- Step 2: eigenvalues₀ is antitone
+  -- Шаг 2: eigenvalues₀ антитонна
   have h_anti : Antitone hermAHA.eigenvalues₀ := hermAHA.eigenvalues₀_antitone
 
-  -- Step 3: Rank bound: rank(Aᴴ*A) = rank(A) ≤ card m
+  -- Шаг 3: граница ранга: rank(Aᴴ*A) = rank(A) ≤ card m
   have h_rank_eq : (Aᴴ * A).rank = A.rank := rank_conjTranspose_mul_self A
   have h_rank_le : A.rank ≤ Fintype.card m := rank_le_card_height A
 
-  -- Step 4: Transfer rank to card of nonzero eigenvalues₀
+  -- Шаг 4: переносим ранг на мощность ненулевых eigenvalues₀
   have h_rank_eigs : Fintype.card {j : n // hermAHA.eigenvalues j ≠ 0} = (Aᴴ * A).rank :=
     (hermAHA.rank_eq_card_non_zero_eigs).symm
 
@@ -116,77 +118,77 @@ lemma eigenvalues₀_zero_beyond_rank (A : Matrix m n ℂ) (i : Fin (Fintype.car
       _ = A.rank := h_rank_eq
       _ ≤ Fintype.card m := h_rank_le
 
-  -- Step 5: Apply antitone_nonneg_zeros_after_rank
+  -- Шаг 5: применяем antitone_nonneg_zeros_after_rank
   exact antitone_nonneg_zeros_after_rank hermAHA.eigenvalues₀ h_anti h_nonneg h_card_eigs₀ i h_idx
 
-/-! ### Singular Values for Rectangular Matrices -/
+/-! ### Сингулярные значения прямоугольных матриц -/
 
-/-- Singular values for rectangular m × n matrices, indexed by `Fin (min (#m) (#n))`.
+/-- Сингулярные значения прямоугольных матриц m × n, индексированные `Fin (min (#m) (#n))`.
 
-These are the square roots of eigenvalues of Aᴴ*A (the n×n Gram matrix), taking
-the first `min(m,n)` eigenvalues (sorted in decreasing order by `eigenvalues₀`).
+Это квадратные корни из собственных значений Aᴴ*A (грамовой матрицы n×n);
+берутся первые `min(m,n)` собственных значений (в порядке убывания по `eigenvalues₀`).
 
-**Design choice**: We always use Aᴴ*A rather than switching between Aᴴ*A and A*Aᴴ.
-This ensures consistency with `rightUnitary` (which uses eigenvectors of Aᴴ*A) and
-avoids bijection mismatch issues between `equivFin` and `equivOfCardEq` when proving
-the SVD equation A*V = U*S.
+**Проектное решение**: всегда используем Aᴴ*A, а не переключаемся между Aᴴ*A и A*Aᴴ.
+Это согласуется с `rightUnitary` (которая использует собственные векторы Aᴴ*A) и
+избегает рассогласования биекций между `equivFin` и `equivOfCardEq` при доказательстве
+уравнения SVD A*V = U*S.
 
-Mathematical justification: For A ∈ ℂ^{m×n}:
-- Aᴴ*A has n eigenvalues, of which at most r = rank(A) ≤ min(m,n) are nonzero
-- A*Aᴴ has the same nonzero eigenvalues (by spectrum.nonzero_mul_comm)
-- Taking the first min(m,n) eigenvalues from either matrix gives the same values -/
+Математическое обоснование: для A ∈ ℂ^{m×n}:
+- Aᴴ*A имеет n собственных значений, из которых не более r = rank(A) ≤ min(m,n) ненулевых
+- A*Aᴴ имеет те же ненулевые собственные значения (по spectrum.nonzero_mul_comm)
+- Первые min(m,n) собственных значений любой из матриц дают одинаковые значения -/
 noncomputable def singularValues (A : Matrix m n ℂ) :
     Fin (min (Fintype.card m) (Fintype.card n)) → ℝ := fun k =>
-  -- Always use Aᴴ*A (n×n), consistent with rightUnitary
+  -- Всегда используем Aᴴ*A (n×n), в согласии с rightUnitary
   let hermAHA := (posSemidef_conjTranspose_mul_self A).isHermitian
   let j : Fin (Fintype.card n) := Fin.castLE (Nat.min_le_right _ _) k
   Real.sqrt (hermAHA.eigenvalues₀ j)
 
 set_option linter.unusedSectionVars false in
-/-- Singular values are non-negative. -/
+/-- Сингулярные значения неотрицательны. -/
 theorem singularValues_nonneg (A : Matrix m n ℂ) (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     0 ≤ singularValues A k := by
   unfold singularValues
   exact Real.sqrt_nonneg _
 
-/-! ### Right and Left Singular Vector Matrices -/
+/-! ### Матрицы правых и левых сингулярных векторов -/
 
 
-/-- Right singular vectors V: the eigenvector unitary of Aᴴ*A (n×n matrix).
+/-- Правые сингулярные векторы V: унитарная матрица собственных векторов Aᴴ*A (n×n).
 
-The columns of V form an orthonormal basis of eigenvectors of Aᴴ*A,
-ordered by decreasing eigenvalue (and thus decreasing singular value).
-This is an n×n unitary matrix. -/
+Столбцы V образуют ортонормированный базис из собственных векторов Aᴴ*A,
+упорядоченный по убыванию собственного значения (а значит, и сингулярного значения).
+Это унитарная матрица n×n. -/
 noncomputable def rightUnitary (A : Matrix m n ℂ) : unitaryGroup n ℂ :=
   (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvectorUnitary
 
-/-- Left singular vectors U: the eigenvector unitary of A*Aᴴ (m×m matrix).
+/-- Левые сингулярные векторы U: унитарная матрица собственных векторов A*Aᴴ (m×m).
 
-The columns of U form an orthonormal basis of eigenvectors of A*Aᴴ,
-ordered by decreasing eigenvalue (and thus decreasing singular value).
-This is an m×m unitary matrix. -/
+Столбцы U образуют ортонормированный базис из собственных векторов A*Aᴴ,
+упорядоченный по убыванию собственного значения (а значит, и сингулярного значения).
+Это унитарная матрица m×m. -/
 noncomputable def leftUnitary (A : Matrix m n ℂ) : unitaryGroup m ℂ :=
   (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvectorUnitary
 
-/-- The bijection used by eigenvalues to map a Fintype to `Fin (card α)`.
-    This is equivalent to `Fintype.equivFin` and matches how Mathlib's
-    `eigenvalues` is defined in terms of `eigenvalues₀`.
-    We define this directly as `equivFin` for better proof interaction. -/
+/-- Биекция, используемая eigenvalues для отображения Fintype в `Fin (card α)`.
+    Она эквивалентна `Fintype.equivFin` и согласована с тем, как в Mathlib
+    `eigenvalues` определяется через `eigenvalues₀`.
+    Определяем её прямо как `equivFin` для удобства доказательств. -/
 noncomputable def eigenvaluesBijection (α : Type*) [Fintype α] : α ≃ Fin (Fintype.card α) :=
   (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card α))).symm
 
-/-! ### Rectangular "Diagonal" Matrix -/
+/-! ### Прямоугольная «диагональная» матрица -/
 
-/-- The rectangular "diagonal" matrix S : Matrix m n ℂ containing singular values.
+/-- Прямоугольная «диагональная» матрица S : Matrix m n ℂ с сингулярными значениями.
 
-For a rectangular m×n matrix, S has the structure:
-- `S(i, j) = σₖ` if both i and j correspond to the same diagonal index k < min(m,n)
-- `S(i, j) = 0` otherwise
+Для прямоугольной матрицы m×n матрица S имеет структуру:
+- `S(i, j) = σₖ`, если i и j соответствуют одному диагональному индексу k < min(m,n)
+- `S(i, j) = 0` иначе
 
-This uses `eigenvaluesBijection` to establish canonical orderings of the abstract
-index types m and n, consistent with how Mathlib's eigenvalues are indexed.
-This ensures that the singular value at diagonal position (i, j) corresponds
-to the correct eigenvector column in the unitary matrices. -/
+Здесь `eigenvaluesBijection` задаёт канонические порядки абстрактных
+индексных типов m и n, согласованные с индексацией собственных значений в Mathlib.
+Это гарантирует, что сингулярное значение на диагональной позиции (i, j) соответствует
+нужному столбцу собственных векторов в унитарных матрицах. -/
 noncomputable def singularDiagonal (A : Matrix m n ℂ) : Matrix m n ℂ := fun i j =>
   let fi : Fin (Fintype.card m) := eigenvaluesBijection m i
   let fj : Fin (Fintype.card n) := eigenvaluesBijection n j
@@ -195,30 +197,30 @@ noncomputable def singularDiagonal (A : Matrix m n ℂ) : Matrix m n ℂ := fun 
   else
     0
 
-/-! ### Key Lemmas for Rectangular SVD
+/-! ### Ключевые леммы для прямоугольного SVD
 
-These lemmas bridge the definitions to the main SVD construction.
-The core challenge is relating eigenvalues of AᴴA (n×n) and AAᴴ (m×m) when m ≠ n,
-plus adapting square-case column norm proofs to rectangular index types.
+Эти леммы связывают определения с основной конструкцией SVD.
+Главная трудность — связать собственные значения AᴴA (n×n) и AAᴴ (m×m) при m ≠ n,
+а также адаптировать доказательства норм столбцов квадратного случая к прямоугольным типам индексов.
 -/
 
-/-! #### Index Embedding Helpers
+/-! #### Вспомогательные функции вложения индексов
 
-These functions cleanly map indices from `Fin (min #m #n)` to the abstract types m and n.
-They compose `Fin.castLE` with `Fintype.equivFin` for canonical bijections. -/
+Эти функции корректно отображают индексы из `Fin (min #m #n)` в абстрактные типы m и n.
+Они компонуют `Fin.castLE` с `Fintype.equivFin` для канонических биекций. -/
 
-/-- Embed an index from `Fin (min #m #n)` into the type `m`.
-    This uses the canonical bijection `Fintype.equivFin m` and `Fin.castLE`. -/
+/-- Вкладывает индекс из `Fin (min #m #n)` в тип `m`.
+    Использует каноническую биекцию `Fintype.equivFin m` и `Fin.castLE`. -/
 noncomputable def embedMinToM (k : Fin (min (Fintype.card m) (Fintype.card n))) : m :=
   (Fintype.equivFin m).symm (Fin.castLE (Nat.min_le_left _ _) k)
 
-/-- Embed an index from `Fin (min #m #n)` into the type `n`.
-    This uses the canonical bijection `Fintype.equivFin n` and `Fin.castLE`. -/
+/-- Вкладывает индекс из `Fin (min #m #n)` в тип `n`.
+    Использует каноническую биекцию `Fintype.equivFin n` и `Fin.castLE`. -/
 noncomputable def embedMinToN (k : Fin (min (Fintype.card m) (Fintype.card n))) : n :=
   (eigenvaluesBijection n).symm (Fin.castLE (Nat.min_le_right _ _) k)
 
 set_option linter.unusedSectionVars false in
-/-- The embedding `embedMinToM` is injective. -/
+/-- Вложение `embedMinToM` инъективно. -/
 theorem embedMinToM_injective : Function.Injective (embedMinToM (m := m) (n := n)) := by
   intro k₁ k₂ h
   simp only [embedMinToM] at h
@@ -228,74 +230,74 @@ theorem embedMinToM_injective : Function.Injective (embedMinToM (m := m) (n := n
   exact Fin.castLE_injective _ h2
 
 set_option linter.unusedSectionVars false in
-/-- The embedding `embedMinToN` is injective. -/
+/-- Вложение `embedMinToN` инъективно. -/
 theorem embedMinToN_injective : Function.Injective (embedMinToN (m := m) (n := n)) := by
   intro k₁ k₂ h
   simp only [embedMinToN] at h
   have h2 := (eigenvaluesBijection n).symm.injective h
   exact Fin.castLE_injective _ h2
 
-/-! #### Type Coercion Bridge Lemmas -/
+/-! #### Леммы-мосты для приведения типов -/
 
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- The eigenvalues bijection composed with embedMinToN recovers castLE.
-    This is the fundamental bridge: `eigenvaluesBijection n' (embedMinToN k) = castLE k`.
-
-    Mathematical insight: Both `eigenvaluesBijection` (via equivOfCardEq.symm) and
-    `embedMinToN` (via equivFin.symm) are noncomputable bijections chosen via Trunc.out.
-    This lemma states they compose to give the expected castLE result. -/
+/-- Биекция собственных значений в композиции с embedMinToN возвращает castLE.
+    Это фундаментальный мост: `eigenvaluesBijection n' (embedMinToN k) = castLE k`.
+    
+    Математическое замечание: и `eigenvaluesBijection` (через equivOfCardEq.symm), и
+    `embedMinToN` (через equivFin.symm) — невычислимые биекции, выбранные через Trunc.out.
+    Лемма утверждает, что их композиция даёт ожидаемый результат castLE. -/
 theorem eigenvaluesBijection_embedMinToN (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     eigenvaluesBijection n (embedMinToN k) = Fin.castLE (Nat.min_le_right _ _) k := by
   unfold embedMinToN eigenvaluesBijection
   -- eigenvaluesBijection = equivFin, embedMinToN uses equivFin.symm
-  -- So: equivFin ((equivFin).symm (castLE k)) = castLE k by apply/symm cancel
+  -- Значит: equivFin ((equivFin).symm (castLE k)) = castLE k по apply/symm сокращению
   simp only [Equiv.apply_symm_apply]
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- Inverse direction: from a Fin index in range, we can find the corresponding
-    element of n' that maps back to it. -/
+/-- Обратное направление: по индексу Fin в диапазоне можно найти соответствующий
+    элемент n', который отображается обратно в него. -/
 theorem embedMinToN_eigenvaluesBijection_inverse
     (i : Fin (Fintype.card n)) (hi : i.val < min (Fintype.card m) (Fintype.card n)) :
     embedMinToN (m := m) ⟨i.val, hi⟩ = (eigenvaluesBijection n).symm i := by
   unfold embedMinToN eigenvaluesBijection
-  -- Goal: (equivFin n).symm (castLE ⟨i.val, hi⟩) = (equivFin n).symm i
-  -- castLE ⟨i.val, hi⟩ = i (both have the same val), so congr closes it
+  -- Цель: (equivFin n).symm (castLE ⟨i.val, hi⟩) = (equivFin n).symm i
+  -- castLE ⟨i.val, hi⟩ = i (одинаковое val), поэтому congr закрывает цель
   congr 1
 
 omit [DecidableEq m] in
-/-- The eigenvalue at embedMinToN(k) equals the eigenvalue at castLE(k).
-    This is the key lemma for bridging singular value proofs to eigenvalue proofs. -/
+/-- Собственное значение в embedMinToN(k) равно собственному значению в castLE(k).
+    Это ключевой мост от доказательств о сингулярных значениях к доказательствам о собственных. -/
 theorem eigenvalues_at_embedMinToN_eq_eigenvalues₀_castLE
     (A : Matrix m n ℂ) (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     let hermAHA := (posSemidef_conjTranspose_mul_self A).isHermitian
     hermAHA.eigenvalues (embedMinToN k) = hermAHA.eigenvalues₀ (Fin.castLE (Nat.min_le_right _ _) k) := by
   intro hermAHA
-  -- eigenvalues j = eigenvalues₀ ((equivOfCardEq ...).symm j) by Mathlib definition
-  -- So we need: (equivOfCardEq ...).symm (embedMinToN k) = castLE k
+  -- eigenvalues j = eigenvalues₀ ((equivOfCardEq ...).symm j) по определению Mathlib
+  -- Значит, нужно: (equivOfCardEq ...).symm (embedMinToN k) = castLE k
   simp only [Matrix.IsHermitian.eigenvalues]
   congr 1
   -- eigenvaluesBijection = equivFin = (equivOfCardEq ...).symm by equivFin_eq_equivOfCardEq_symm
   have h := eigenvaluesBijection_embedMinToN (m := m) k
   unfold eigenvaluesBijection at h
   -- h : equivFin n (embedMinToN k) = castLE k
-  -- Need: (equivOfCardEq ...).symm (embedMinToN k) = castLE k
+  -- Нужно: (equivOfCardEq ...).symm (embedMinToN k) = castLE k
   exact h
 
-/-- For j : n' with eigenvaluesBijection(j).val < min, we can convert j to a Fin min index. -/
+/-- Для j : n' с eigenvaluesBijection(j).val < min можно перевести j в индекс Fin min. -/
 noncomputable def finMinOfAbstract (j : n)
     (hj : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n)) :
     Fin (min (Fintype.card m) (Fintype.card n)) :=
   ⟨(eigenvaluesBijection n j).val, hj⟩
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- The conversion finMinOfAbstract is inverse to embedMinToN when applied appropriately. -/
+/-- Преобразование finMinOfAbstract обратно к embedMinToN при подходящем применении. -/
 theorem embedMinToN_finMinOfAbstract (j : n)
     (hj : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n)) :
     embedMinToN (m := m) (finMinOfAbstract j hj) = j := by
   unfold finMinOfAbstract embedMinToN eigenvaluesBijection
-  -- Goal: (equivOfCardEq ..) (castLE ⟨(equivOfCardEq ..).symm j, hj⟩) = j
-  -- Key: castLE preserves value, and equivOfCardEq (equivOfCardEq.symm j) = j
+  -- Цель — доказать: (equivOfCardEq ..) (castLE ⟨(equivOfCardEq ..).symm j, hj⟩) = j
+  -- Ключ: castLE сохраняет значение, а equivOfCardEq (equivOfCardEq.symm j) = j
   simp only [Equiv.symm_symm, Fin.val_mk]
   have hfin : Fin.castLE (Nat.min_le_right _ _)
       ⟨((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).symm j).val, hj⟩
@@ -310,36 +312,38 @@ theorem eigenvaluesBijection_finMinOfAbstract (j : n)
     (eigenvaluesBijection n j).val = (finMinOfAbstract (m := m) j hj).val := rfl
 
 omit [DecidableEq m] in
-/-- Key bridge for proofs: singularValues at k equals sqrt of eigenvalue at embedMinToN k. -/
+/-- Ключевой мост для доказательств: singularValues в k равен корню
+из собственного значения в embedMinToN k. -/
 theorem singularValues_eq_sqrt_eigenvalues_at_embedMinToN
     (A : Matrix m n ℂ) (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     singularValues A k =
     Real.sqrt ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues (embedMinToN k)) := by
   simp only [singularValues]
-  -- Goal: sqrt(hermAHA.eigenvalues₀ (castLE k)) = sqrt(hermAHA.eigenvalues (embedMinToN k))
-  -- We need to show the arguments to sqrt are equal
+  -- Цель — доказать равенство:
+  -- sqrt(hermAHA.eigenvalues₀ (castLE k)) = sqrt(hermAHA.eigenvalues (embedMinToN k))
+  -- Нужно показать, что аргументы sqrt равны
   rw [eigenvalues_at_embedMinToN_eq_eigenvalues₀_castLE]
 
-/-! #### Shared Nonzero Eigenvalues -/
+/-! #### Общие ненулевые собственные значения -/
 
-/-- The characteristic polynomials of AᴴA and AAᴴ are related by powers of X.
+/-- Характеристические многочлены AᴴA и AAᴴ связаны степенями X.
     X^n · charpoly(A * B) = X^m · charpoly(B * A)
-    i.e., X^n · charpoly(A * Aᴴ) = X^m · charpoly(Aᴴ * A)
-    Rearranging: X^m · charpoly(AᴴA) = X^n · charpoly(AAᴴ) -/
+    то есть X^n · charpoly(A * Aᴴ) = X^m · charpoly(Aᴴ * A)
+    После перестановки: X^m · charpoly(AᴴA) = X^n · charpoly(AAᴴ) -/
 theorem charpoly_conjTranspose_mul_self_mul_comm (A : Matrix m n ℂ) :
     Polynomial.X ^ Fintype.card m * (Aᴴ * A).charpoly =
     Polynomial.X ^ Fintype.card n * (A * Aᴴ).charpoly := by
-  -- Apply charpoly_mul_comm' with first matrix = A, second = Aᴴ
+  -- Применяем charpoly_mul_comm' с первой матрицей = A, второй = Aᴴ
   have h := Matrix.charpoly_mul_comm' A Aᴴ
   -- h : X^n * (A * Aᴴ).charpoly = X^m * (Aᴴ * A).charpoly
   exact h.symm
 
-/-- Helper: X^k * p ≠ 0 when p ≠ 0 over ℂ[X]. -/
+/-- Вспомогательное: X^k * p ≠ 0, когда p ≠ 0 над ℂ[X]. -/
 private lemma X_pow_mul_ne_zero {k : ℕ} {p : ℂ[X]} (hp : p ≠ 0) : Polynomial.X ^ k * p ≠ 0 :=
   mul_ne_zero (pow_ne_zero k Polynomial.X_ne_zero) hp
 
-/-- Helper: For μ ≠ 0, μ ∈ roots(X^k * p) ↔ μ ∈ roots(p).
-    The X^k factor only adds zeros as roots. -/
+/-- Вспомогательное: для μ ≠ 0 μ ∈ roots(X^k * p) ↔ μ ∈ roots(p).
+    Множитель X^k добавляет лишь нули в качестве корней. -/
 private lemma mem_roots_X_pow_mul_iff_of_ne_zero {k : ℕ} {p : ℂ[X]} {μ : ℂ}
     (hp : p ≠ 0) (hμ : μ ≠ 0) : μ ∈ (Polynomial.X ^ k * p).roots ↔ μ ∈ p.roots := by
   have hne : Polynomial.X ^ k * p ≠ 0 := X_pow_mul_ne_zero hp
@@ -355,24 +359,24 @@ private lemma mem_roots_X_pow_mul_iff_of_ne_zero {k : ℕ} {p : ℂ[X]} {μ : �
     right
     exact h
 
-/-- The nonzero eigenvalues of AᴴA and AAᴴ match.
+/-- Ненулевые собственные значения AᴴA и AAᴴ совпадают.
 
-    This is a consequence of the characteristic polynomial relation:
-    X^m · charpoly(AᴴA) = X^n · charpoly(AAᴴ)
+Это следствие связи характеристических многочленов:
+X^m · charpoly(AᴴA) = X^n · charpoly(AAᴴ)
 
-    For any nonzero μ, being an eigenvalue means being a root of the charpoly.
-    Since X^k only adds zeros as roots, the nonzero roots of both sides match. -/
+Для любого ненулевого μ быть собственным значением означает быть корнем charpoly.
+Так как X^k добавляет лишь нули в качестве корней, ненулевые корни обеих частей совпадают. -/
 theorem eigenvalues_shared_rectangular_aux (A : Matrix m n ℂ) (μ : ℝ) (hμ : μ ≠ 0) :
     (∃ i : n, (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i = μ) ↔
     (∃ j : m, (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvalues j = μ) := by
   let hAHA := (posSemidef_conjTranspose_mul_self A).isHermitian
   let hAAH := (posSemidef_self_mul_conjTranspose A).isHermitian
-  -- The characteristic polynomial equality: X^n * (AAᴴ).charpoly = X^m * (AᴴA).charpoly
+  -- Равенство характеристических многочленов: X^n * (AAᴴ).charpoly = X^m * (AᴴA).charpoly
   have h_charpoly := charpoly_mul_comm' A Aᴴ
-  -- Roots of charpoly = eigenvalues mapped to ℂ
+  -- Корни charpoly = собственные значения, отображённые в ℂ
   have h_roots_AHA := hAHA.roots_charpoly_eq_eigenvalues
   have h_roots_AAH := hAAH.roots_charpoly_eq_eigenvalues
-  -- Convert eigenvalue existence to root membership in charpoly
+  -- Преобразуем существование собственного значения в принадлежность корню charpoly
   have h_mem_iff_AHA : (∃ i : n, hAHA.eigenvalues i = μ) ↔ (↑μ : ℂ) ∈ (Aᴴ * A).charpoly.roots := by
     rw [h_roots_AHA, Multiset.mem_map]
     constructor
@@ -392,43 +396,43 @@ theorem eigenvalues_shared_rectangular_aux (A : Matrix m n ℂ) (μ : ℝ) (hμ 
     · intro ⟨j, _, hj⟩
       exact ⟨j, Complex.ofReal_injective hj⟩
   rw [h_mem_iff_AHA, h_mem_iff_AAH]
-  -- Now use the polynomial equality to show nonzero root membership is equivalent
+  -- Теперь из равенства многочленов выводим эквивалентность принадлежности ненулевому корню
   have hp_AHA : (Aᴴ * A).charpoly ≠ 0 := Matrix.charpoly_monic _ |>.ne_zero
   have hp_AAH : (A * Aᴴ).charpoly ≠ 0 := Matrix.charpoly_monic _ |>.ne_zero
   have hμ' : (↑μ : ℂ) ≠ 0 := by simp [hμ]
-  -- μ ∈ (AᴴA).charpoly.roots ↔ μ ∈ (X^m * AᴴA.charpoly).roots  (since μ ≠ 0)
+  -- μ ∈ (AᴴA).charpoly.roots ↔ μ ∈ (X^m * AᴴA.charpoly).roots  (μ ≠ 0, множитель X^m не влияет)
   --                          ↔ μ ∈ (X^n * AAᴴ.charpoly).roots  (by h_charpoly)
-  --                          ↔ μ ∈ (AAᴴ).charpoly.roots        (since μ ≠ 0)
+  --                          ↔ μ ∈ (AAᴴ).charpoly.roots        (так как μ ≠ 0)
   rw [← mem_roots_X_pow_mul_iff_of_ne_zero hp_AHA hμ',
       ← mem_roots_X_pow_mul_iff_of_ne_zero hp_AAH hμ',
       h_charpoly.symm]
 
 
-/-! #### Column Norms for Rectangular A*V
+/-! #### Нормы столбцов для прямоугольного A*V
 
-For a rectangular m×n matrix A with V = rightUnitary A (n×n), the product A*V is m×n.
-The key lemma: the squared norm of column j of A*V equals the j-th eigenvalue of AᴴA,
-which equals (singularValues A k)² when j corresponds to index k.
+Для прямоугольной матрицы m×n A с V = rightUnitary A (n×n) произведение A*V имеет размер m×n.
+Ключевая лемма: квадрат нормы столбца j матрицы A*V равен j-му собственному значению AᴴA,
+то есть (singularValues A k)², когда j соответствует индексу k.
 -/
 
 set_option linter.unusedSectionVars false in
-/-- Key computational lemma: (A*V)ᴴ * (A*V) = diag(eigenvalues of AᴴA)
-    where V is the eigenvector matrix of AᴴA.
-
-    This is the rectangular analogue of `conjTranspose_AV_mul_AV` from the square case.
-    Note: A*V is m×n, so (A*V)ᴴ*(A*V) is n×n. -/
+/-- Ключевая вычислительная лемма: (A*V)ᴴ * (A*V) = diag(собственные значения AᴴA),
+    где V — матрица собственных векторов AᴴA.
+    
+    Это прямоугольный аналог `conjTranspose_AV_mul_AV` из квадратного случая.
+    Замечание: A*V имеет размер m×n, поэтому (A*V)ᴴ*(A*V) — n×n. -/
 theorem conjTranspose_AV_mul_AV_rectangular (A : Matrix m n ℂ) :
     let V : Matrix n n ℂ := rightUnitary A
     let eig := (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues
     (A * V)ᴴ * (A * V) = diagonal (Complex.ofReal ∘ eig) := by
   intro V eig
-  -- The proof follows the same structure as the square case
+  -- Доказательство повторяет структуру квадратного случая
   rw [conjTranspose_mul]
   -- Vᴴ * Aᴴ * (A * V) = Vᴴ * (Aᴴ * A) * V
   have h_assoc : Vᴴ * Aᴴ * (A * V) = Vᴴ * (Aᴴ * A) * V := by
     simp only [Matrix.mul_assoc]
   rw [h_assoc]
-  -- Apply spectral theorem: Aᴴ * A = V * diag(eig) * Vᴴ
+  -- Применяем спектральную теорему: Aᴴ * A = V * diag(eig) * Vᴴ
   have h_spectral : Aᴴ * A = V * diagonal (Complex.ofReal ∘ eig) * Vᴴ :=
     (posSemidef_conjTranspose_mul_self A).isHermitian.spectral_theorem
   have hVV : Vᴴ * V = 1 := mem_unitaryGroup_iff'.mp (rightUnitary A).2
@@ -441,9 +445,9 @@ theorem conjTranspose_AV_mul_AV_rectangular (A : Matrix m n ℂ) :
     _ = diagonal (Complex.ofReal ∘ eig) * 1 := by rw [hVV]
     _ = diagonal (Complex.ofReal ∘ eig) := by rw [mul_one]
 
-/-- Squared norm of column j of A*V equals σⱼ² (eigenvalue of AᴴA).
+/-- Квадрат нормы столбца j матрицы A*V равен σⱼ² (собственному значению AᴴA).
 
-    This is the rectangular analogue of `AV_column_norm_sq` from the square case. -/
+Это прямоугольный аналог `AV_column_norm_sq` из квадратного случая. -/
 lemma AV_column_norm_sq_rectangular (A : Matrix m n ℂ) (j : n) :
     let V : Matrix n n ℂ := rightUnitary A
     let AV := A * V
@@ -458,8 +462,8 @@ lemma AV_column_norm_sq_rectangular (A : Matrix m n ℂ) (j : n) :
     simp only [conjTranspose_apply]
   rw [← h_entry, h_diag, diagonal_apply_eq, Function.comp_apply]
 
-/-- Columns of A*V are orthogonal (rectangular case).
-    For j ≠ j', the inner product of columns j and j' is 0. -/
+/-- Столбцы A*V ортогональны (прямоугольный случай).
+    Для j ≠ j' скалярное произведение столбцов j и j' равно 0. -/
 lemma AV_columns_orthogonal_rectangular (A : Matrix m n ℂ) (j j' : n) (hjj' : j ≠ j') :
     let V : Matrix n n ℂ := rightUnitary A
     let AV := A * V
@@ -472,49 +476,50 @@ lemma AV_columns_orthogonal_rectangular (A : Matrix m n ℂ) (j j' : n) (hjj' : 
     simp only [conjTranspose_apply]
   rw [← h_entry, h_diag, diagonal_apply, ite_eq_right hjj']
 
-/-! #### Left Singular Vectors for Rectangular Matrices
+/-! #### Левые сингулярные векторы прямоугольных матриц
 
-For rectangular m×n matrix A with singular value σⱼ ≠ 0, the j-th left singular vector is:
-  uⱼ = (1/σⱼ) · (column j of A*V)
+Для прямоугольной матрицы m×n A с сингулярным значением σⱼ ≠ 0 j-й левый сингулярный вектор:
+  uⱼ = (1/σⱼ) · (столбец j матрицы A*V)
 
-This is an m-dimensional vector (unlike the square case which gives n-dimensional).
-The vectors are orthonormal: ⟨uᵢ, uⱼ⟩ = δᵢⱼ for all i, j with σᵢ, σⱼ ≠ 0.
+Это вектор размерности m (в отличие от квадратного случая, где получается n-мерный).
+Векторы ортонормированы: ⟨uᵢ, uⱼ⟩ = δᵢⱼ для всех i, j с σᵢ, σⱼ ≠ 0.
 -/
 
-/-- Helper: convert eigenvalue of AᴴA to singular value.
-    For rectangular matrices, we use `eigenvalues j` directly (indexed by the matrix column type n)
-    rather than `eigenvalues₀` to avoid bijection mismatch issues between `equivFin` and
-    `equivOfCardEq`. The `eigenvalues_nonneg` lemma applies directly to this definition. -/
+/-- Вспомогательное: преобразование собственного значения AᴴA в сингулярное значение.
+    Для прямоугольных матриц используем `eigenvalues j` напрямую (с индексом по типу столбцов n),
+    а не `eigenvalues₀`, чтобы избежать рассогласования биекций `equivFin` и `equivOfCardEq`.
+    Лемма `eigenvalues_nonneg` применима к этому определению напрямую. -/
 noncomputable def singularValueFromEigenvalue (A : Matrix m n ℂ) (j : n) : ℝ :=
   Real.sqrt ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues j)
 
 set_option linter.unusedSectionVars false in
-/-- Relates the Fin-indexed `singularValues` to the n-indexed `singularValueFromEigenvalue`.
+/-- Связывает индексируемые через Fin `singularValues`
+с индексируемым по n `singularValueFromEigenvalue`.
 
-Since both `singularValues` and `singularValueFromEigenvalue` use eigenvalues of Aᴴ*A,
-and we use `eigenvaluesBijection` (same as `equivOfCardEq.symm`) for indexing,
-the equality follows from the definition of `eigenvalues` in Mathlib. -/
+Так как и `singularValues`, и `singularValueFromEigenvalue` используют собственные значения Aᴴ*A,
+а для индексации мы применяем `eigenvaluesBijection` (то же, что `equivOfCardEq.symm`),
+равенство следует из определения `eigenvalues` в Mathlib. -/
 lemma singularValues_eq_singularValueFromEigenvalue (A : Matrix m n ℂ) (j : n)
     (h_in_min : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n)) :
     singularValues A ⟨(eigenvaluesBijection n j).val, h_in_min⟩ = singularValueFromEigenvalue A j := by
-  -- After architectural change: both singularValues and singularValueFromEigenvalue use Aᴴ*A
-  -- Since eigenvaluesBijection = equivFin and eigenvalues uses equivOfCardEq.symm bijection,
-  -- we need to bridge via our equivFin_eq_equivOfCardEq_symm lemma
+  -- После изменения архитектуры: и singularValues, и singularValueFromEigenvalue используют Aᴴ*A
+  -- Так как eigenvaluesBijection = equivFin, а eigenvalues использует биекцию equivOfCardEq.symm,
+  -- нужно перейти через нашу лемму equivFin_eq_equivOfCardEq_symm
   simp only [singularValues, singularValueFromEigenvalue]
   congr 1
 
 
-/-- The j-th left singular vector for rectangular A (when σⱼ ≠ 0).
-    Output type is m → ℂ (m-dimensional vector).
-
-    Definition: uⱼ = (1/σⱼ) · (column j of A*V) -/
+/-- j-й левый сингулярный вектор для прямоугольной A (когда σⱼ ≠ 0).
+    Тип результата m → ℂ (вектор размерности m).
+    
+    Определение: uⱼ = (1/σⱼ) · (столбец j матрицы A*V) -/
 noncomputable def leftSingularVectorNonzero_rectangular (A : Matrix m n ℂ) (j : n)
     (_ : singularValueFromEigenvalue A j ≠ 0) : m → ℂ :=
   let AV := A * (rightUnitary A : Matrix n n ℂ)
   fun i => (Complex.ofReal (singularValueFromEigenvalue A j))⁻¹ * AV i j
 
-/-- The squared norm of a left singular vector is 1 (rectangular case).
-    Uses: ‖uⱼ‖² = (1/σⱼ)² · ‖(A*V)[:,j]‖² = (1/σⱼ)² · σⱼ² = 1 -/
+/-- Квадрат нормы левого сингулярного вектора равен 1 (прямоугольный случай).
+    Используем: ‖uⱼ‖² = (1/σⱼ)² · ‖(A*V)[:,j]‖² = (1/σⱼ)² · σⱼ² = 1 -/
 theorem leftSingularVectorNonzero_rectangular_inner_self (A : Matrix m n ℂ) (j : n)
     (hj : singularValueFromEigenvalue A j ≠ 0) :
     ∑ i, star (leftSingularVectorNonzero_rectangular A j hj i) *
@@ -522,7 +527,7 @@ theorem leftSingularVectorNonzero_rectangular_inner_self (A : Matrix m n ℂ) (j
   unfold leftSingularVectorNonzero_rectangular
   have h_norm := AV_column_norm_sq_rectangular A j
   simp only [star_mul', RCLike.star_def, map_inv₀, Complex.conj_ofReal]
-  -- Factor out (σ⁻¹)² from the sum
+  -- Выносим (σ⁻¹)² из суммы
   have factor : ∀ i : m,
       ((Complex.ofReal (singularValueFromEigenvalue A j) : ℂ))⁻¹ *
         (starRingEnd ℂ) ((A * (rightUnitary A : Matrix n n ℂ)) i j) *
@@ -538,9 +543,9 @@ theorem leftSingularVectorNonzero_rectangular_inner_self (A : Matrix m n ℂ) (j
   have h_star_eq : ∀ i : m, (starRingEnd ℂ) ((A * (rightUnitary A : Matrix n n ℂ)) i j) =
       star ((A * (rightUnitary A : Matrix n n ℂ)) i j) := fun _ => rfl
   simp_rw [h_star_eq]
-  -- The sum is now ∑ᵢ star(AV i j) * (AV i j), which equals the eigenvalue
+  -- Сумма теперь ∑ᵢ star(AV i j) * (AV i j), а это равно собственному значению
   simp only at h_norm
-  -- Need to show the eigenvalue equals σ²
+  -- Нужно показать, что собственное значение равно σ²
   have h_eig_eq_sq : Complex.ofReal ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues j) =
       Complex.ofReal ((singularValueFromEigenvalue A j) ^ 2) := by
     unfold singularValueFromEigenvalue
@@ -559,8 +564,8 @@ theorem leftSingularVectorNonzero_rectangular_inner_self (A : Matrix m n ℂ) (j
   rw [h_sq_eq]
   field_simp
 
-/-- Left singular vectors for different indices are orthogonal (rectangular case).
-    For j ≠ j' with both σⱼ, σⱼ' ≠ 0, we have ⟨uⱼ, uⱼ'⟩ = 0. -/
+/-- Левые сингулярные векторы с разными индексами ортогональны (прямоугольный случай).
+    Для j ≠ j' при σⱼ, σⱼ' ≠ 0 имеем ⟨uⱼ, uⱼ'⟩ = 0. -/
 theorem leftSingularVectorNonzero_rectangular_orthogonal (A : Matrix m n ℂ) (j j' : n)
     (hj : singularValueFromEigenvalue A j ≠ 0) (hj' : singularValueFromEigenvalue A j' ≠ 0)
     (hjj' : j ≠ j') :

@@ -15,7 +15,8 @@ import Hagi.External.Flywheel.SVDTruncated
 /-!
 # SVDReal
 
-Real matrix SVD (`Matrix.SVD.Real`) plus `eigenvalues₀` helper lemmas for positive-semidefinite spectra.
+SVD для вещественных матриц (`Matrix.SVD.Real`) и вспомогательные леммы для `eigenvalues₀`
+на спектрах положительно полуопределённых матриц.
 -/
 
 open Matrix Polynomial
@@ -23,18 +24,20 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Hagi.External.Flywheel
 
-/-! ## Real Matrix SVD -/
+/-! ## SVD вещественной матрицы -/
 
 namespace Matrix.SVD.Real
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The singular values of a real matrix A are the square roots of the eigenvalues of Aᵀ * A. -/
+/-- Сингулярные значения вещественной матрицы A — квадратные корни
+из собственных значений Aᵀ * A. -/
 noncomputable def singularValues (A : Matrix n n ℝ) : n → ℝ :=
   Matrix.SVD.singularValues (A.map Complex.ofReal)
 
 omit [Fintype n] [DecidableEq n] in
-/-- A real matrix mapped to ℂ has Hermitian = Symmetric (transpose equals conjTranspose). -/
+/-- Вещественная матрица, отображённая в ℂ: эрмитовость = симметричность
+(транспонирование равно conjTranspose). -/
 lemma real_matrix_conjTranspose_eq_transpose (A : Matrix n n ℝ) :
     (A.map Complex.ofReal)ᴴ = (Aᵀ).map Complex.ofReal := by
   ext i j
@@ -42,7 +45,7 @@ lemma real_matrix_conjTranspose_eq_transpose (A : Matrix n n ℝ) :
   exact Complex.conj_ofReal (A j i)
 
 omit [DecidableEq n] in
-/-- For real A, Aᴴ * A = Aᵀ * A (as complex matrices). -/
+/-- Для вещественной A: Aᴴ * A = Aᵀ * A (как комплексные матрицы). -/
 lemma real_conjTranspose_mul_self (A : Matrix n n ℝ) :
     (A.map Complex.ofReal)ᴴ * (A.map Complex.ofReal) = (Aᵀ * A).map Complex.ofReal := by
   rw [real_matrix_conjTranspose_eq_transpose]
@@ -57,7 +60,7 @@ lemma real_conjTranspose_mul_self (A : Matrix n n ℝ) :
   rw [← Complex.ofReal_sum]
 
 omit [Fintype n] [DecidableEq n] in
-/-- A real symmetric matrix is Hermitian when viewed as complex. -/
+/-- Вещественная симметричная матрица эрмитова, если смотреть на неё как на комплексную. -/
 lemma real_symmetric_isHermitian {A : Matrix n n ℝ} (hA : A.IsSymm) :
     (A.map Complex.ofReal).IsHermitian := by
   ext i j
@@ -68,12 +71,12 @@ lemma real_symmetric_isHermitian {A : Matrix n n ℝ} (hA : A.IsSymm) :
   rw [h_star, hA.apply j i]
 
 omit [DecidableEq n] in
-/-- Aᵀ * A is symmetric for any real matrix A. -/
+/-- Aᵀ * A симметрична для любой вещественной матрицы A. -/
 lemma transpose_mul_self_isSymm (A : Matrix n n ℝ) : (Aᵀ * A).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_transpose]
 
 omit [Fintype n] [DecidableEq n] in
-/-- For real matrices, transpose = conjTranspose. -/
+/-- Для вещественных матриц транспонирование = conjTranspose. -/
 private lemma transpose_eq_conjTranspose (A : Matrix n n ℝ) :
     A.transpose = A.conjTranspose := by
   ext i j
@@ -81,13 +84,13 @@ private lemma transpose_eq_conjTranspose (A : Matrix n n ℝ) :
   exact (starRingEnd_self_apply (A j i)).symm
 
 omit [DecidableEq n] in
-/-- Aᵀ * A is Hermitian for real A (since transpose = conjTranspose). -/
+/-- Aᵀ * A эрмитова для вещественной A (так как транспонирование = conjTranspose). -/
 private lemma transpose_mul_self_isHermitian' (A : Matrix n n ℝ) :
     (A.transpose * A).IsHermitian := by
   rw [transpose_eq_conjTranspose]
   exact (posSemidef_conjTranspose_mul_self A).isHermitian
 
-/-- Eigenvalues of Aᵀ*A are nonnegative for real A. -/
+/-- Собственные значения Aᵀ*A неотрицательны для вещественной A. -/
 lemma eigenvalues_transpose_mul_self_nonneg (A : Matrix n n ℝ) :
     let hATA := transpose_mul_self_isHermitian' A
     ∀ i, 0 ≤ hATA.eigenvalues i := by
@@ -101,27 +104,27 @@ lemma eigenvalues_transpose_mul_self_nonneg (A : Matrix n n ℝ) :
   rw [h_eig_eq]
   exact h i
 
-/-! ### Real SVD Construction
+/-! ### Построение вещественного SVD
 
-We construct the real SVD by adapting the complex construction pattern.
-Key insight: Over ℝ, `unitaryGroup = orthogonalGroup` and `star = transpose`.
+Строим вещественный SVD, адаптируя схему комплексного построения.
+Ключевое наблюдение: над ℝ `unitaryGroup = orthogonalGroup` и `star = transpose`.
 -/
 
-/-- The right orthogonal matrix V for SVD, obtained from eigenvectors of Aᵀ * A. -/
+/-- Правая ортогональная матрица V для SVD, полученная из собственных векторов Aᵀ * A. -/
 noncomputable def rightOrthogonal (A : Matrix n n ℝ) : orthogonalGroup n ℝ :=
   let hHerm := transpose_mul_self_isHermitian' A
   hHerm.eigenvectorUnitary
 
-/-- A * V, the key intermediate matrix for SVD construction. -/
+/-- A * V — ключевая промежуточная матрица для построения SVD. -/
 noncomputable def realAV (A : Matrix n n ℝ) : Matrix n n ℝ :=
   A * (rightOrthogonal A : Matrix n n ℝ)
 
-/-- Real singular values: σᵢ = √(eigenvalues of Aᵀ*A). -/
+/-- Вещественные сингулярные значения: σᵢ = √(собственные значения Aᵀ*A). -/
 noncomputable def realSingularValues (A : Matrix n n ℝ) : n → ℝ :=
   let hHerm := transpose_mul_self_isHermitian' A
   fun i => Real.sqrt (hHerm.eigenvalues i)
 
-/-- Key property: (A*V)ᵀ * (A*V) = diagonal of eigenvalues of Aᵀ*A. -/
+/-- Ключевое свойство: (A*V)ᵀ * (A*V) = диагональная матрица из собственных значений Aᵀ*A. -/
 lemma transpose_realAV_mul_realAV (A : Matrix n n ℝ) :
     (realAV A).transpose * realAV A =
     diagonal (transpose_mul_self_isHermitian' A).eigenvalues := by
@@ -129,11 +132,11 @@ lemma transpose_realAV_mul_realAV (A : Matrix n n ℝ) :
   let V : Matrix n n ℝ := hHerm.eigenvectorUnitary
   have h := hHerm.spectral_theorem
   simp only [Unitary.conjStarAlgAut_apply] at h
-  -- Over ℝ: RCLike.ofReal is identity
+  -- над ℝ: RCLike.ofReal — тождественное отображение
   have h_real_diag : diagonal (RCLike.ofReal ∘ hHerm.eigenvalues) = diagonal hHerm.eigenvalues := by
     ext i j; simp only [diagonal, of_apply, Function.comp_apply]
     split_ifs <;> simp [RCLike.ofReal]
-  -- Over ℝ: star = transpose
+  -- над ℝ: star = transpose
   have h_star_eq_trans : star V = V.transpose := by ext i j; simp [star]
   have h_Vstar_V : star V * V = 1 := mem_unitaryGroup_iff'.mp (hHerm.eigenvectorUnitary).2
   simp only [realAV, rightOrthogonal]
@@ -152,7 +155,7 @@ lemma transpose_realAV_mul_realAV (A : Matrix n n ℝ) :
     rw [h_Vstar_V]; simp
   rw [step1, step2, step3, step4, step5, h_real_diag]
 
-/-- Columns of A*V are orthogonal. -/
+/-- Столбцы A*V ортогональны. -/
 lemma realAV_columns_orthogonal (A : Matrix n n ℝ) (i j : n) (hij : i ≠ j) :
     ∑ k, (realAV A) k i * (realAV A) k j = 0 := by
   have h := transpose_realAV_mul_realAV A
@@ -163,7 +166,7 @@ lemma realAV_columns_orthogonal (A : Matrix n n ℝ) (i j : n) (hij : i ≠ j) :
     simp only [diagonal_apply, hij, ↓reduceIte]
   rw [← h_entry, h, h_diag]
 
-/-- Squared norm of column i of A*V equals σᵢ². -/
+/-- Квадрат нормы столбца i матрицы A*V равен σᵢ². -/
 lemma realAV_column_norm_sq (A : Matrix n n ℝ) (i : n) :
     ∑ k, (realAV A) k i * (realAV A) k i = (realSingularValues A i) ^ 2 := by
   have h := transpose_realAV_mul_realAV A
@@ -175,35 +178,35 @@ lemma realAV_column_norm_sq (A : Matrix n n ℝ) (i : n) :
   rw [Real.sq_sqrt]
   exact eigenvalues_transpose_mul_self_nonneg A i
 
-/-- Left singular vector for nonzero σᵢ: uᵢ = (1/σᵢ) * (A*V)[:,i]. -/
+/-- Левый сингулярный вектор для ненулевого σᵢ: uᵢ = (1/σᵢ) * (A*V)[:,i]. -/
 noncomputable def leftSingularVectorNonzero_real (A : Matrix n n ℝ) (i : n)
     (_ : realSingularValues A i ≠ 0) : n → ℝ :=
   fun k => (realSingularValues A i)⁻¹ * realAV A k i
 
-/-- Left singular vector as EuclideanSpace element. -/
+/-- Левый сингулярный вектор как элемент EuclideanSpace. -/
 noncomputable def leftSingularVectorEuclidean_real (A : Matrix n n ℝ) (i : n)
     (hi : realSingularValues A i ≠ 0) : EuclideanSpace ℝ n :=
   (WithLp.equiv 2 (n → ℝ)).symm (leftSingularVectorNonzero_real A i hi)
 
-/-- Extended function: left singular vector for nonzero σ, 0 for zero σ. -/
+/-- Расширенная функция: левый сингулярный вектор для ненулевого σ, 0 для нулевого σ. -/
 noncomputable def leftSingularVectorExtended_real (A : Matrix n n ℝ) : n → EuclideanSpace ℝ n :=
   fun i => if h : realSingularValues A i ≠ 0
            then leftSingularVectorEuclidean_real A i h
            else 0
 
-/-- Set of indices with nonzero singular values. -/
+/-- Множество индексов с ненулевыми сингулярными значениями. -/
 def nonzeroSingularIndices_real (A : Matrix n n ℝ) : Set n :=
   {i | realSingularValues A i ≠ 0}
 
 set_option linter.unusedSectionVars false in
-/-- Inner product on EuclideanSpace ℝ n equals sum formula. -/
+/-- Скалярное произведение в EuclideanSpace ℝ n равно формуле суммы. -/
 private lemma inner_euclidean_eq_sum_real (x y : EuclideanSpace ℝ n) :
     @inner ℝ (EuclideanSpace ℝ n) _ x y = ∑ i, x i * y i := by
   rw [PiLp.inner_apply]
   simp only [RCLike.inner_apply, conj_trivial]
   congr 1; ext i; ring
 
-/-- Left singular vectors (on nonzero singular value indices) are orthonormal. -/
+/-- Левые сингулярные векторы (на индексах с ненулевыми значениями) ортонормированы. -/
 theorem leftSingularVectorExtended_orthonormal_on_nonzero_real (A : Matrix n n ℝ) :
     Orthonormal ℝ ((nonzeroSingularIndices_real A).domRestrict (leftSingularVectorExtended_real A)) := by
   rw [orthonormal_iff_ite]
@@ -220,7 +223,7 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_real (A : Matrix n n �
   simp only [leftSingularVectorEuclidean_real, leftSingularVectorNonzero_real,
              WithLp.equiv_symm_apply]
   by_cases h : i = j
-  · -- Case i = j: inner product = 1
+  · -- случай i = j: скалярное произведение = 1
     subst h
     simp only [ite_true]
     have h_norm := realAV_column_norm_sq A i
@@ -232,7 +235,7 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_real (A : Matrix n n �
     have h_sq : (realSingularValues A i)⁻¹ * (realSingularValues A i)⁻¹ * (realSingularValues A i) ^ 2 =
                 ((realSingularValues A i)⁻¹ * (realSingularValues A i)) ^ 2 := by ring
     rw [h_sq, inv_mul_cancel₀ hi, one_pow]
-  · -- Case i ≠ j: inner product = 0
+  · -- случай i ≠ j: скалярное произведение = 0
     split
     · next heq => exact absurd (Subtype.ext_iff.mp heq) h
     · have h_orth := realAV_columns_orthogonal A i j h
@@ -242,7 +245,7 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_real (A : Matrix n n �
         intro k; ring
       simp_rw [factor, ← Finset.mul_sum, h_orth, mul_zero]
 
-/-- Extend orthonormal left singular vectors to a full orthonormal basis. -/
+/-- Расширяем ортонормированные левые сингулярные векторы до полного ортонормированного базиса. -/
 noncomputable def extendedONB_real (A : Matrix n n ℝ) :
     OrthonormalBasis n ℝ (EuclideanSpace ℝ n) :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -251,7 +254,7 @@ noncomputable def extendedONB_real (A : Matrix n n ℝ) :
     finrank_euclideanSpace
     (leftSingularVectorExtended_orthonormal_on_nonzero_real A)).choose
 
-/-- The extended ONB agrees with left singular vectors on nonzero singular value indices. -/
+/-- Расширенный ONB совпадает с левыми сингулярными векторами на индексах ненулевых значений. -/
 theorem extendedONB_real_spec (A : Matrix n n ℝ) :
     ∀ i, i ∈ nonzeroSingularIndices_real A → (extendedONB_real A) i = leftSingularVectorExtended_real A i :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -260,11 +263,11 @@ theorem extendedONB_real_spec (A : Matrix n n ℝ) :
     finrank_euclideanSpace
     (leftSingularVectorExtended_orthonormal_on_nonzero_real A)).choose_spec
 
-/-- Convert an orthonormal basis of EuclideanSpace ℝ n to a matrix (column j = basis vector j). -/
+/-- Преобразуем ортонормированный базис EuclideanSpace ℝ n в матрицу (столбец j = вектор j). -/
 noncomputable def onbToMatrix_real (b : OrthonormalBasis n ℝ (EuclideanSpace ℝ n)) : Matrix n n ℝ :=
   fun i j => (b j) i
 
-/-- A matrix built from an orthonormal basis is orthogonal. -/
+/-- Матрица, построенная из ортонормированного базиса, ортогональна. -/
 theorem onbToMatrix_real_mem_orthogonalGroup (b : OrthonormalBasis n ℝ (EuclideanSpace ℝ n)) :
     onbToMatrix_real b ∈ orthogonalGroup n ℝ := by
   rw [mem_orthogonalGroup_iff']
@@ -278,11 +281,11 @@ theorem onbToMatrix_real_mem_orthogonalGroup (b : OrthonormalBasis n ℝ (Euclid
     exact h_on i j
   rw [← h_inner, inner_euclidean_eq_sum_real]
 
-/-- The constructed orthogonal matrix U for real SVD. -/
+/-- Построенная ортогональная матрица U для вещественного SVD. -/
 noncomputable def constructedU_real (A : Matrix n n ℝ) : orthogonalGroup n ℝ :=
   ⟨onbToMatrix_real (extendedONB_real A), onbToMatrix_real_mem_orthogonalGroup _⟩
 
-/-- Column j of constructed U equals the left singular vector when σⱼ ≠ 0. -/
+/-- Столбец j построенной U равен левому сингулярному вектору при σⱼ ≠ 0. -/
 theorem constructedU_real_column_eq (A : Matrix n n ℝ) (j : n) (hj : realSingularValues A j ≠ 0) :
     (fun i => (constructedU_real A : Matrix n n ℝ) i j) = leftSingularVectorNonzero_real A j hj := by
   ext i
@@ -294,7 +297,7 @@ theorem constructedU_real_column_eq (A : Matrix n n ℝ) (j : n) (hj : realSingu
   simp only [leftSingularVectorEuclidean_real]
   rfl
 
-/-- When σᵢ = 0, column i of A*V is zero. -/
+/-- Когда σᵢ = 0, столбец i матрицы A*V нулевой. -/
 lemma realAV_column_zero_of_singularValue_zero (A : Matrix n n ℝ) (i : n)
     (hi : realSingularValues A i = 0) :
     ∀ k, (realAV A) k i = 0 := by
@@ -302,14 +305,14 @@ lemma realAV_column_zero_of_singularValue_zero (A : Matrix n n ℝ) (i : n)
   have h_sum := realAV_column_norm_sq A i
   rw [hi] at h_sum
   simp only [sq, mul_zero] at h_sum
-  -- Sum of squares = 0 implies each term = 0
+  -- сумма квадратов = 0 влечёт, что каждое слагаемое = 0
   have h_each_nonneg : ∀ m, m ∈ Finset.univ → 0 ≤ (realAV A) m i * (realAV A) m i :=
     fun m _ => mul_self_nonneg _
   have h_each_zero := (Finset.sum_eq_zero_iff_of_nonneg h_each_nonneg).mp h_sum
   have hk := h_each_zero k (Finset.mem_univ k)
   exact mul_self_eq_zero.mp hk
 
-/-- Key relationship: A * V = U * Σ for real matrices. -/
+/-- Ключевое соотношение: A * V = U * Σ для вещественных матриц. -/
 theorem realAV_eq_constructedU_real_mul_sigma (A : Matrix n n ℝ) :
     realAV A = (constructedU_real A : Matrix n n ℝ) * diagonal (realSingularValues A) := by
   ext i j
@@ -334,34 +337,34 @@ theorem realAV_eq_constructedU_real_mul_sigma (A : Matrix n n ℝ) :
     simp only [leftSingularVectorNonzero_real, realAV]
     -- Uᵢⱼ = (1/σⱼ) * (A*V)ᵢⱼ, so σⱼ * Uᵢⱼ = (A*V)ᵢⱼ
     field_simp
-  · -- Case σⱼ = 0: both sides are 0
+  · -- случай σⱼ = 0: обе стороны равны 0
     push Not at hj
     have h_AV_zero := realAV_column_zero_of_singularValue_zero A j hj
     simp only [hj, mul_zero, h_AV_zero i]
 
-/-- **Real SVD Theorem**: Any square real matrix A can be decomposed as A = U * Σ * Vᵀ
-    where U and V are orthogonal matrices and Σ is diagonal with non-negative entries.
+/-- **Теорема вещественного SVD**: любую квадратную вещественную матрицу A можно разложить как
+    A = U * Σ * Vᵀ, где U и V ортогональны, а Σ диагональна с неотрицательными элементами.
 
-    **Proof:**
-    1. V = eigenvectors of Aᵀ * A (from spectral theorem, automatically orthogonal)
-    2. σᵢ = √(eigenvalues of Aᵀ * A) (nonnegative since Aᵀ * A is positive semidefinite)
-    3. U is constructed by:
-       - For σᵢ ≠ 0: column i = (1/σᵢ) * A * vᵢ (normalized left singular vector)
-       - For σᵢ = 0: extend orthonormally to complete the basis
-    4. The equation A = U * Σ * Vᵀ follows from A * V = U * Σ and V * Vᵀ = I -/
+    **Доказательство:**
+    1. V = собственные векторы Aᵀ * A (по спектральной теореме, автоматически ортогональны)
+    2. σᵢ = √(собственные значения Aᵀ * A) (неотрицательны, так как Aᵀ * A положительно полуопределена)
+    3. U строится так:
+       - для σᵢ ≠ 0: столбец i = (1/σᵢ) * A * vᵢ (нормированный левый сингулярный вектор)
+       - для σᵢ = 0: ортонормально дополняем до базиса
+    4. Уравнение A = U * Σ * Vᵀ следует из A * V = U * Σ и V * Vᵀ = I -/
 theorem svd_decomposition (A : Matrix n n ℝ) :
     ∃ (U V : Matrix.orthogonalGroup n ℝ) (σ : n → ℝ),
       (∀ i, 0 ≤ σ i) ∧
       A = (U : Matrix n n ℝ) * diagonal σ * (V : Matrix n n ℝ)ᵀ := by
-  -- Use constructed U and V
+  -- берём построенные U и V
   use constructedU_real A, rightOrthogonal A, realSingularValues A
   constructor
-  · -- Singular values are nonnegative
+  · -- сингулярные значения неотрицательны
     intro i
     exact Real.sqrt_nonneg _
   · -- Main equation: A = U * Σ * Vᵀ
     -- From realAV_eq_constructedU_real_mul_sigma: A * V = U * Σ
-    -- Multiply both sides by Vᵀ: A * V * Vᵀ = U * Σ * Vᵀ
+    -- умножаем обе стороны на Vᵀ: A * V * Vᵀ = U * Σ * Vᵀ
     -- Since V is orthogonal: V * Vᵀ = I, so A = U * Σ * Vᵀ
     have h_AV := realAV_eq_constructedU_real_mul_sigma A
     have hV := (rightOrthogonal A).2
@@ -379,10 +382,10 @@ theorem svd_decomposition (A : Matrix n n ℝ) :
 
 end Matrix.SVD.Real
 
-/-! ### Helper lemmas for eigenvalues₀ -/
+/-! ### Вспомогательные леммы для eigenvalues₀ -/
 
-/-- eigenvalues₀ are nonneg for PosSemidef matrices.
-    Transfer from `PosSemidef.eigenvalues_nonneg` via the bijection
+/-- eigenvalues₀ неотрицательны для PosSemidef-матриц.
+    Переносится из `PosSemidef.eigenvalues_nonneg` через биекцию
     `eigenvalues j = eigenvalues₀ (equivOfCardEq.symm j)`. -/
 lemma PosSemidef_eigenvalues₀_nonneg {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : Fin (Fintype.card n)) :
@@ -392,21 +395,21 @@ lemma PosSemidef_eigenvalues₀_nonneg {n : Type*} [Fintype n] [DecidableEq n]
   simp only [Equiv.symm_apply_apply] at h
   exact h
 
-/-- For an antitone nonneg function on Fin n, if only the first k values can be nonzero,
-    then values at indices ≥ k are 0.
-    Used to prove `eigenvalues₀_zero_beyond_rank`. -/
+/-- Для антитонной неотрицательной функции на Fin n: если ненулевыми могут быть только
+    первые k значений, то значения с индексами ≥ k равны 0.
+    Используется для доказательства `eigenvalues₀_zero_beyond_rank`. -/
 lemma antitone_nonneg_zeros_after_rank {n k : ℕ} (f : Fin n → ℝ)
     (h_anti : Antitone f) (h_nonneg : ∀ i, 0 ≤ f i)
     (h_card : Fintype.card {i : Fin n // f i ≠ 0} ≤ k)
     (i : Fin n) (hi : k ≤ i.val) : f i = 0 := by
   by_contra h_ne
-  -- If f i ≠ 0, then all f j for j ≤ i are also ≠ 0 (by antitone + nonneg)
+  -- если f i ≠ 0, то все f j для j ≤ i тоже ≠ 0 (антитонность + неотрицательность)
   have h_all_nonzero : ∀ j : Fin n, j ≤ i → f j ≠ 0 := by
     intro j hji h_fj_zero
     have h_fi_pos : 0 < f i := (h_nonneg i).lt_of_ne' h_ne
     have h_fj_ge : f j ≥ f i := h_anti hji
     linarith [h_fj_zero.symm ▸ h_fj_ge]
-  -- So {j | f j ≠ 0} ⊇ {j | j ≤ i}, which has at least i.val + 1 elements
+  -- значит, {j | f j ≠ 0} ⊇ {j | j ≤ i}, а там не менее i.val + 1 элементов
   have h_count : i.val + 1 ≤ Fintype.card {j : Fin n // f j ≠ 0} := by
     have h_iic : (Finset.Iic i).card = i.val + 1 := by simp [Fin.card_Iic]
     calc i.val + 1 = (Finset.Iic i).card := h_iic.symm
@@ -416,7 +419,7 @@ lemma antitone_nonneg_zeros_after_rank {n k : ℕ} (f : Fin n → ℝ)
           simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           exact h_all_nonzero j (Finset.mem_Iic.mp hj)
       _ = Fintype.card {j : Fin n // f j ≠ 0} := by rw [Fintype.card_subtype]
-  -- But i.val + 1 > k ≥ card {j | f j ≠ 0}, contradiction
+  -- но i.val + 1 > k ≥ card {j | f j ≠ 0}, противоречие
   omega
 
 

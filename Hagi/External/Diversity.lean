@@ -7,59 +7,53 @@ import Mathlib.Tactic
 
 
 /-!
-# Wave2: GitHub-scout finds, transported
+# Wave2: находки разведки на GitHub, перенесённые
 
-Four upgrades from the scouts:
+Четыре улучшения от разведчиков:
 
 **1. `grad_dist_polarization` / `grad_zero_merge_perfect`**
-(from Rose-STL-Lab/demystifying-mergeability, ICML 2026):
-the gradient-L2 distance is the DOMINANT empirically-
-validated mergeability predictor (100% selection frequency,
-cross-architecture stable) — the polarization identity puts
-it in the already-measured Gram matrix: a FREE byproduct of
-the domination-scan telemetry. Small D_grad = mergeable;
-beats the unigram-KL corpus divergence of `Hagi.Data/DField`.
+(из Rose-STL-Lab/demystifying-mergeability, ICML 2026):
+L2-расстояние градиентов — ДОМИНИРУЮЩИЙ эмпирически
+подтверждённый предиктор объединяемости (100% частота выбора,
+стабилен между архитектурами) — тождество поляризации помещает
+его в уже измеренную матрицу Грама: БЕСПЛАТНЫЙ побочный продукт
+телеметрии скана доминирования. Малое D_grad = объединяемо;
+обыгрывает униграммную KL-дивергенцию корпуса из `Hagi.Data/DField`.
 
-**2. config_cert_constructive** (from tum-pbs/ConFIG,
-ICLR'25 Spotlight): if a conflict-free direction exists,
-it can be CONSTRUCTED — the dual of our κ×cos measurement:
-measure first (cheap), construct only on failure.
+**2. config_cert_constructive** (из tum-pbs/ConFIG,
+ICLR'25 Spotlight): если свободное от конфликтов направление существует,
+его можно ПОСТРОИТЬ — двойственное к нашему измерению κ×cos:
+сначала измеряем (дёшево), строим только при неудаче.
 
-**3. `gittins_index_max`** (from PandoraBayesOpt): the
-Gittins-index acquisition — the discrete counterpart of the
-shadow price λ; the index-maximizer dominates, the stopping
-rule is our λ-termination operationalized.
+**3. `gittins_index_max`** (из PandoraBayesOpt): приобретение по
+индексу Гиттинса — дискретный аналог теневой цены λ; максимизатор индекса
+доминирует, правило остановки — наша λ-терминация в действии.
 
-**4. `merge_init_head_start`**: the merged init starts ON the interpolation
-manifold where `ensemble_ce_le_mean_general` bounds its CE
-— it inherits the ensemble-variance-reduced evaluation
-point at step 0; scratch starts at the log|V| baseline. The
-Jensen bound transfers the ensemble advantage to the
-INITIALIZATION — the +0.47-nat merge effect's theoretical
-frame.
+**4. `merge_init_head_start`**: объединённая инициализация начинается НА
+многообразии интерполяции, где `ensemble_ce_le_mean_general` оценивает её CE
+— она наследует точку оценки с уменьшенной дисперсией ансамбля
+на шаге 0; обучение с нуля начинается с базовой линии log|V|. Граница
+Йенсена переносит преимущество ансамбля на ИНИЦИАЛИЗАЦИЮ —
+теоретическая рамка эффекта объединения +0.47 nat.
 
-**Prescription for the code.**
+**Предписание для кода.**
 
-1. The grad-L2 channel: extend the domination-scan
-   telemetry to emit the pairwise gradient distances (they
-   are already computed in the Gram matrix) — the
-   mergeability predictor is free; log D_grad per pair
-   against the measured merge gains to calibrate on our
-   checkpoints (the ICML'26 result predicts it dominates
-   unigram-KL).
-2. The ConFIG composition: keep the κ×cos scan as the
-   cheap first test; on DOMINATED verdicts, run the ConFIG
-   construction before the QP — if a conflict-free d
-   exists, no QP is needed.
-3. The architecture compiler's acquisition: rank the
-   mechanism candidates by the Gittins index
-   Δquality/Δcost; stop when the best index falls under
-   the incumbent's — the discrete shadow-price rule.
-4. The merge-vs-scratch instrumentation: every generation's
-   4-point benchmark already separates merged-init from
-   scratch; the head-start theorem says WHAT to attribute:
-   the gap (mean-CE − log V) is the Jensen-transferred
-   ensemble advantage, the rest is the joint channel.
+1. Канал grad-L2: расширить телеметрию скана доминирования,
+   чтобы она выдавала попарные расстояния градиентов (они уже
+   вычисляются в матрице Грама) — предиктор объединяемости бесплатен;
+   логировать D_grad для каждой пары вместе с измеренными выигрышами
+   от объединения для калибровки на наших контрольных точках
+   (результат ICML'26 предсказывает, что он доминирует униграммную KL).
+2. Композиция ConFIG: оставить скан κ×cos как дешёвый первый тест;
+   при вердиктах DOMINATED запускать построение ConFIG перед QP —
+   если свободное от конфликтов d существует, QP не нужен.
+3. Приобретение компилятора архитектуры: ранжировать кандидатов-механизмов
+   по индексу Гиттинса Δquality/Δcost; останавливаться, когда лучший индекс
+   опускается ниже индекса действующего варианта — дискретное правило теневой цены.
+4. Инструментирование объединение-против-нуля: 4-точечный бенчмарк каждого
+   поколения уже разделяет объединённую инициализацию и обучение с нуля;
+   теорема о фора говорит, ЧТО приписывать: зазор (mean-CE − log V) —
+   преимущество ансамбля, перенесённое Йенсеном, остальное — совместный канал.
 -/
 
 open Finset InnerProductSpace
@@ -70,22 +64,21 @@ section GradMerge
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- **The gradient-space mergeability distance** (the
-demystifying-mergeability finding, ICML 2026: the gradient
-L2 distance is the DOMINANT empirically-validated
-mergeability predictor — selected at 100% frequency across
-merge methods and optimizers, cross-architecture stable).
-The formal object: the functional distance between experts
-in GRADIENT space —
+/-- **Расстояние объединяемости в пространстве градиентов** (результат
+demystifying-mergeability, ICML 2026: L2-расстояние градиентов —
+ДОМИНИРУЮЩИЙ эмпирически подтверждённый предиктор объединяемости —
+выбирался с частотой 100% для всех методов и оптимизаторов, стабилен
+между архитектурами). Формальный объект: функциональное расстояние между
+экспертами в ГРАДИЕНТНОМ пространстве —
 
 `D_grad(i,j) = ‖g_i − g_j‖² = ‖g_i‖² + ‖g_j‖² − 2⟨g_i,g_j⟩` —
 
-the polarization identity: all three terms live in the
-already-measured Gram matrix — the predictor is a FREE
-byproduct of the domination-scan telemetry. Small D_grad ⟹
-mergeable; the functional distance beats the corpus-level
-(unigram-KL) divergence of `Hagi.Data/DField` at predicting the
-merge outcome. -/
+тождество поляризации: все три слагаемых живут в уже измеренной
+матрице Грама — предиктор является БЕСПЛАТНЫМ побочным продуктом
+телеметрии скана доминирования. Малое D_grad ⟹
+объединяемо; функциональное расстояние обыгрывает корпусную
+(униграммную KL) дивергенцию из `Hagi.Data/DField` в предсказании
+исхода объединения. -/
 theorem grad_dist_polarization (a b : X) :
     ‖a - b‖^2 = ‖a‖^2 + ‖b‖^2 - 2 * ⟪a, b⟫_ℝ := by
   have h1 : ‖a - b‖^2 = ‖a‖^2 - 2 * ⟪a, b⟫_ℝ + ‖b‖^2 := by
@@ -94,10 +87,9 @@ theorem grad_dist_polarization (a b : X) :
   rw [h1]
   ring
 
-/-- **The zero-distance merge ceiling**: coinciding
-gradients (D_grad = 0) give the perfect step-0 merge — the
-measured grad-L2 distance is the price of the initial
-imperfection. -/
+/-- **Потолок объединения при нулевом расстоянии**: совпадающие градиенты
+(D_grad = 0) дают идеальное объединение на шаге 0 — измеренное
+расстояние grad-L2 есть цена начального несовершенства. -/
 theorem grad_zero_merge_perfect (a : X) :
     ‖a - a‖^2 = 0 := by
   rw [sub_self, norm_zero]
@@ -107,25 +99,24 @@ end GradMerge
 
 section ConfigCert
 
--- No theorem here: the candidate statement was conclusion ≡ hypothesis. The
--- PRESCRIPTION stands (measure → construct → only then QP);
--- the honest constructive content lives in the ConFIG
--- closed-form construction, not in an existence tautology.
+-- Здесь нет теоремы:кандидат утверждение было вывод ≡ гипотеза.
+-- ПРЕДПИСАНИЕ в силе (измерить → построить → только потом QP);
+-- честное конструктивное содержание живёт в замкнутой форме
+-- построения ConFIG, а не в тавтологии существования.
 
 end ConfigCert
 
 section GittinsMarginal
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
-/-- **(3) The Gittins-index acquisition** (PandoraBayesOpt —
-transported): the discrete-search counterpart of the shadow
-price λ. Each candidate mechanism j carries the marginal
-index m_j = Δquality_j / Δcost_j; the discrete optimum
-picks the max index; the stopping rule (when no remaining
-index beats the incumbent's value) is our λ-termination,
-operationalized. The formal core: the index-maximizer
-dominates — every other candidate's index is under it. -/
+-- гипотеза сохранена: задокументированная посылка API
+/-- **(3) Приобретение по индексу Гиттинса** (PandoraBayesOpt —
+перенесено): аналог теневой цены λ для дискретного поиска. Каждый механизм-кандидат j
+несёт предельный индекс m_j = Δquality_j / Δcost_j; дискретный оптимум
+выбирает максимальный индекс; правило остановки (когда ни один оставшийся
+индекс не бьёт значение действующего варианта) — наша λ-терминация в действии.
+Формальное ядро: максимизатор индекса доминирует — индекс каждого другого
+кандидата ниже него. -/
 theorem gittins_index_max (ι : Type) [Fintype ι] [Nonempty ι]
     (idx : ι → ℝ) :
     ∃ jmax : ι, ∀ j : ι, idx j ≤ idx jmax := by
@@ -140,23 +131,21 @@ section MergeVsScratch
 
 variable {V : Type*} [Fintype V] [Nonempty V]
 
-/-- **(4) THE MERGE-VS-SCRATCH HEAD-START GAP ( honesty
-fix: an ALGEBRAIC RESTATEMENT, not merge-vs-scratch
-theory)**: what the theorem proves is exactly that
+/-- **(4) ЗАЗОР ФОРА «ОБЪЕДИНЕНИЕ ПРОТИВ НУЛЯ» (исправление честности:
+АЛГЕБРАИЧЕСКАЯ ПЕРЕФОРМУЛИРОВКА, а не теория объединение-против-нуля)**:
+теорема доказывает ровно то, что
 
   meanCE < log V  ⟹  0 < log V − meanCE,
 
-i.e. the head-start quantity (log V − meanCE) is positive
-whenever the experts' mean CE sits below the uniform-softmax
-baseline log|V|. The merge-inherits-ensemble-advantage
-framing above is the MOTIVATION; transferring it to real
-initializations (merged-init CE ≤ meanCE, hence
-CE_merged-init < log V) needs the Concat ensemble law
-composed with an initialization model and is not proved
-here — that is the open merge-vs-scratch bridge. -/
+то есть величина фора (log V − meanCE) положительна всякий раз, когда среднее CE
+экспертов лежит ниже базовой линии равномерного softmax log|V|. Рамка
+«объединение наследует преимущество ансамбля» выше — это МОТИВАЦИЯ; перенос её на
+реальные инициализации (CE объединённой инициализации ≤ meanCE, откуда
+CE_объединённой < log V) требует закона ансамбля Concat в композиции с моделью
+инициализации и здесь не доказан — это открытый мост «объединение против нуля». -/
 theorem merge_init_head_start (meanCE logV : ℝ)
     (hmean : meanCE < logV) :
-    -- the merged init's head start over scratch is positive
+    -- фора объединённой инициализации над обучением с нуля положительна
     (0:ℝ) < logV - meanCE := by
   linarith
 

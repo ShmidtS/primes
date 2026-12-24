@@ -6,20 +6,19 @@ Authors: Aleksandar Markovski
 import Hagi.External.Flywheel.FrobeniusNorm
 
 /-!
-# General Eckart-Young Frobenius lower bound
+# Общая нижняя граница Эккарта–Юнга по Фробениусу
 
-For any target `B` of rank at most `k`, the Frobenius error to `A` is at
-least the squared tail of the singular values of `A`:
+Для любой цели `B` ранга не выше `k` ошибка по Фробениусу относительно `A` не меньше
+квадрата хвоста сингулярных значений `A`:
 
 `∑ i, (truncatedSingularValues_tail A k i)^2 ≤ ‖A - B‖^2`.
 
-This is the matching LOWER bound for the optimality statement
-`eckart_young_frobenius`: since the error of the truncated SVD itself is
-exactly the tail sum (`frobenius_error_truncatedSVD`), optimality of
-`truncatedSVD` is equivalent to this tail-sum lower bound holding for
-every rank-`k` approximant.
+Это парная НИЖНЯЯ граница для утверждения оптимальности `eckart_young_frobenius`:
+поскольку ошибка самого усечённого SVD — в точности хвостовая сумма
+(`frobenius_error_truncatedSVD`), оптимальность `truncatedSVD` равносильна тому,
+что эта нижняя граница хвостовой суммы выполняется для каждого приближения ранга `k`.
 
-## References
+## Литература
 
 [1] Eckart, C. & Young, G. (1936). The approximation of one matrix by
     another of lower rank. Psychometrika 1(3), 211–218.
@@ -36,10 +35,10 @@ attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- General Eckart-Young lower bound (tail-sum form): any matrix `B`
-with `B.rank ≤ k` leaves Frobenius error at least the squared tail of
-the singular values of `A`. Closes the rank-one gap of
-`truncatedSVD_rank1_identity` in full generality. -/
+/-- Общая нижняя граница Эккарта–Юнга (в форме хвостовой суммы): любая матрица `B`
+с `B.rank ≤ k` оставляет ошибку по Фробениусу не меньше квадрата хвоста
+сингулярных значений `A`. Полностью закрывает пробел ранга один
+из `truncatedSVD_rank1_identity`. -/
 theorem eckart_young_lower_bound (A : Matrix n n ℂ) (k : ℕ)
     (B : Matrix n n ℂ) (hB : B.rank ≤ k) :
     ∑ i, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 ≤ ‖A - B‖^2 := by

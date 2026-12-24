@@ -15,7 +15,7 @@ import Hagi.External.Flywheel.SVDRectangularOrdering
 /-!
 # SVDRectangularNorms
 
-Frobenius and spectral norm sections for rectangular matrices: `‖A‖ ² = ∑ σᵢ²` and `‖A‖ = sup σᵢ`.
+Разделы о нормах Фробениуса и спектральной для прямоугольных матриц: `‖A‖ ² = ∑ σᵢ²` и `‖A‖ = sup σᵢ`.
 -/
 
 open Matrix Polynomial
@@ -23,7 +23,7 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Hagi.External.Flywheel
 
-/-! ## Frobenius Norm - Singular Values Connection for Rectangular Matrices -/
+/-! ## Связь нормы Фробениуса с сингулярными значениями для прямоугольных матриц -/
 
 section FrobeniusNormRectangular
 
@@ -33,8 +33,9 @@ variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- **Frobenius norm squared equals sum of squared singular values** for rectangular matrices.
-    This connects to the trace identity via trace(Aᴴ*A) = ‖A‖_F². -/
+/-- **Квадрат нормы Фробениуса равен сумме квадратов сингулярных значений**
+    для прямоугольных матриц.
+    Связывается с тождеством следа через trace(Aᴴ*A) = ‖A‖_F². -/
 theorem Matrix.SVD.Rectangular.frobeniusNorm_sq_eq_sum_singularValues_sq_rect (A : Matrix m n ℂ) :
     ‖A‖ ^ 2 = ∑ k, (singularValues A k) ^ 2 := by
   rw [sum_sq_singularValues_rect_eq_trace]
@@ -68,10 +69,10 @@ theorem Matrix.SVD.Rectangular.frobeniusNorm_sq_eq_sum_singularValues_sq_rect (A
   rw [Complex.conj_mul']
   -- Goal: ‖A i j‖ ^ 2 = (↑‖A i j‖ ^ 2).re
   simp only [← Complex.ofReal_pow, Complex.ofReal_re]
-  -- Need to convert ℝ power to ℕ power: x ^ (2:ℝ) = x ^ (2:ℕ)
+  -- нужно перевести степень ℝ в степень ℕ: x ^ (2:ℝ) = x ^ (2:ℕ)
   norm_cast
 
-/-- **Frobenius norm equals square root of sum of squared singular values** for rectangular matrices. -/
+/-- **Норма Фробениуса равна корню из суммы квадратов сингулярных значений** (прямоугольные). -/
 theorem Matrix.SVD.Rectangular.frobeniusNorm_eq_sqrt_sum_singularValues_sq_rect (A : Matrix m n ℂ) :
     ‖A‖ = Real.sqrt (∑ k, (singularValues A k) ^ 2) := by
   have h_sq := frobeniusNorm_sq_eq_sum_singularValues_sq_rect A
@@ -80,19 +81,19 @@ theorem Matrix.SVD.Rectangular.frobeniusNorm_eq_sqrt_sum_singularValues_sq_rect 
 
 end FrobeniusNormRectangular
 
-/-! ## Spectral Norm for Rectangular Matrices
+/-! ## Спектральная норма прямоугольных матриц
 
-This section establishes that for rectangular matrices `A : Matrix m n ℂ`:
-- `‖A‖² = ‖Aᴴ*A‖ = λ_max(Aᴴ*A)` (spectral norm squared equals max eigenvalue of Gram matrix)
-- `‖A‖ = max{σₖ}` where σₖ are the singular values
+Этот раздел устанавливает, что для прямоугольных матриц `A : Matrix m n ℂ`:
+- `‖A‖² = ‖Aᴴ*A‖ = λ_max(Aᴴ*A)` (квадрат спектральной нормы равен максимальному собственному значению матрицы Грама)
+- `‖A‖ = max{σₖ}`, где σₖ — сингулярные значения
 
-These connect the L2 operator norm to singular values, generalizing the square case
-in `MatrixNormRelations.lean` to rectangular matrices.
+Это связывает операторную L2-норму с сингулярными значениями, обобщая квадратный случай
+из `MatrixNormRelations.lean` на прямоугольные матрицы.
 
-**Key insight:** The fundamental identity `‖A‖² = ‖Aᴴ*A‖` holds for all rectangular A
-(from `Matrix.l2_opNorm_conjTranspose_mul_self` in Mathlib). Since Aᴴ*A is a square
-Hermitian positive semidefinite n×n matrix, its spectral norm equals its max eigenvalue,
-which equals the max squared singular value of A.
+**Ключевое наблюдение:** фундаментальное тождество `‖A‖² = ‖Aᴴ*A‖` выполняется для
+прямоугольных A (из `Matrix.l2_opNorm_conjTranspose_mul_self` в Mathlib). Так как Aᴴ*A —
+квадратная эрмитова положительно полуопределённая n×n матрица, её спектральная норма равна
+её максимальному собственному значению, которое равно максимальному квадрату сингулярного значения A.
 -/
 
 section SpectralNormRectangular
@@ -101,7 +102,7 @@ open Matrix.SVD.Rectangular
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
--- Enable L2 operator norm instances locally for this section (needed for CStarAlgebra)
+-- локально включаем инстансы операторной L2-нормы для этого раздела (нужно для CStarAlgebra)
 attribute [local instance] Matrix.instL2OpNormedAddCommGroup
 attribute [local instance] Matrix.instL2OpNormedSpace
 attribute [local instance] Matrix.instL2OpNormedRing
@@ -109,33 +110,33 @@ attribute [local instance] Matrix.instL2OpNormedAlgebra
 attribute [local instance] Matrix.instL2OpMetricSpace
 attribute [local instance] Matrix.instCStarRing
 
-/-- The CStarAlgebra instance for complex matrices with L2 operator norm. -/
+/-- Инстанс CStarAlgebra для комплексных матриц с операторной L2-нормой. -/
 private noncomputable def instCStarAlgebraMatrixLocal : CStarAlgebra (Matrix n n ℂ) :=
   CStarAlgebra.mk
 
-/-- Notation for L2 operator norm of rectangular matrices. -/
+/-- Обозначение операторной L2-нормы прямоугольных матриц. -/
 local notation "‖" A "‖₂" => @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm A
 
-/-! ### Helper Lemmas for Spectral Norm -/
+/-! ### Вспомогательные леммы для спектральной нормы -/
 
--- `l2_opNorm_hermitian_eq_*` and `hermitian_spectralRadius_eq_sup_abs_eigenvalues` below look like
--- duplicates of the public lemmas in `MatrixNormRelations.lean`. They are not merged on
--- purpose: those statements mention `‖H‖`, which here is the LOCAL L2 instance (section
--- `attribute [local instance]`), and `MatrixNormRelations` imports this file, so the
--- public versions are unreachable without an import cycle.
+-- `l2_opNorm_hermitian_eq_*` и `hermitian_spectralRadius_eq_sup_abs_eigenvalues` ниже выглядят как
+-- дубликаты публичных лемм из `MatrixNormRelations.lean`. Они намеренно не слиты:
+-- те утверждения упоминают `‖H‖`, что здесь есть ЛОКАЛЬНЫЙ инстанс L2 (section
+-- `attribute [local instance]`), а `MatrixNormRelations` импортирует этот файл, поэтому
+-- публичные версии недостижимы без цикла импортов.
 
-/-- For a Hermitian matrix H, the L2 operator norm equals the spectral radius. -/
+/-- Для эрмитовой матрицы H операторная L2-норма равна спектральному радиусу. -/
 private theorem l2_opNorm_hermitian_eq_spectralRadius
     (H : Matrix n n ℂ) (hH : Matrix.IsHermitian H) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm H = (spectralRadius ℝ H).toReal := by
-  -- Use the CStarAlgebra instance for matrices with L2 norm
+  -- используем инстанс CStarAlgebra для матриц с L2-нормой
   have h_sa : IsSelfAdjoint H := hH.isSelfAdjoint
-  -- The L2 norm of matrices forms a C*-algebra, so we can use the spectral radius formula
+  -- матрицы с L2-нормой образуют C*-алгебру, поэтому можно применить формулу спектрального радиуса
   have := @IsSelfAdjoint.toReal_spectralRadius_eq_norm (Matrix n n ℂ)
     instCStarAlgebraMatrixLocal H h_sa
   exact this.symm
 
-/-- The spectral radius of a Hermitian matrix equals the supremum of absolute eigenvalues. -/
+/-- Спектральный радиус эрмитовой матрицы равен супремуму модулей собственных значений. -/
 private theorem hermitian_spectralRadius_eq_sup_abs_eigenvalues [Nonempty n]
     (H : Matrix n n ℂ) (hH : Matrix.IsHermitian H) :
     (spectralRadius ℝ H).toReal = Finset.sup' Finset.univ Finset.univ_nonempty (|hH.eigenvalues ·|) := by
@@ -155,7 +156,7 @@ private theorem hermitian_spectralRadius_eq_sup_abs_eigenvalues [Nonempty n]
   rw [Finset.sup'_eq_csSup_image]
   simp only [Finset.coe_univ, Set.image_univ, sSup_range]
 
-/-- For a Hermitian matrix, ‖H‖ = max |λᵢ| where λᵢ are eigenvalues. -/
+/-- Для эрмитовой матрицы ‖H‖ = max |λᵢ|, где λᵢ — собственные значения. -/
 private theorem l2_opNorm_hermitian_eq_sup_abs_eigenvalues [Nonempty n]
     (H : Matrix n n ℂ) (hH : Matrix.IsHermitian H) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm H =
@@ -163,8 +164,8 @@ private theorem l2_opNorm_hermitian_eq_sup_abs_eigenvalues [Nonempty n]
   rw [l2_opNorm_hermitian_eq_spectralRadius H hH]
   exact hermitian_spectralRadius_eq_sup_abs_eigenvalues H hH
 
-/-- For nonneg values, sup(f²) = (sup f)². Pure `Finset` fact — the single home of this
-lemma; `MatrixNormRelations.lean` reuses it. -/
+/-- Для неотрицательных значений sup(f²) = (sup f)². Чистый факт о `Finset` — единственное место,
+где он живёт; `MatrixNormRelations.lean` его переиспользует. -/
 lemma Finset.sup'_sq_eq_sq_sup' {α : Type*} {s : Finset α} (hs : s.Nonempty) (f : α → ℝ)
     (hf : ∀ i ∈ s, 0 ≤ f i) :
     s.sup' hs (fun i => (f i) ^ 2) = (s.sup' hs f) ^ 2 := by
@@ -181,30 +182,30 @@ lemma Finset.sup'_sq_eq_sq_sup' {α : Type*} {s : Finset α} (hs : s.Nonempty) (
 
 /-! ### Main Theorems -/
 
-/-- The largest singular value of a rectangular matrix. -/
+/-- Наибольшее сингулярное значение прямоугольной матрицы. -/
 noncomputable def Matrix.SVD.Rectangular.maxSingularValue
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) : ℝ :=
   Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩) (singularValues A)
 
-/-- **Spectral norm squared equals max eigenvalue of Aᴴ*A** for rectangular matrices.
+/-- **Квадрат спектральной нормы равен максимальному собственному значению Aᴴ*A** (прямоугольные).
 
-This is the key intermediate result connecting operator norm to eigenvalues. -/
+Это ключевой промежуточный результат, связывающий операторную норму с собственными значениями. -/
 theorem Matrix.SVD.Rectangular.spectral_norm_sq_eq_max_eigenvalue_rect
     {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm A ^ 2 = Finset.sup' Finset.univ
       (Finset.univ_nonempty_iff.mpr (⟨⟨0, Nat.lt_of_lt_of_le h (Nat.min_le_right _ _)⟩⟩ : Nonempty (Fin (Fintype.card n))))
       (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀ := by
-  -- Step 1: ‖A‖² = ‖Aᴴ*A‖ (fundamental C*-algebra identity)
+  -- шаг 1: ‖A‖² = ‖Aᴴ*A‖ (фундаментальное тождество C*-алгебры)
   have h1 : @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm A ^ 2 =
       @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (Aᴴ * A) := by
     have := Matrix.l2_opNorm_conjTranspose_mul_self A
     linarith [sq_nonneg ‖A‖₂]
   rw [h1]
-  -- Step 2: Aᴴ*A is Hermitian positive semidefinite
+  -- шаг 2: Aᴴ*A эрмитова и положительно полуопределена
   let h_psd := posSemidef_conjTranspose_mul_self A
   let h_herm := h_psd.isHermitian
-  -- Step 3: For Hermitian PSD matrices, ‖H‖ = max eigenvalue = max |eigenvalue| = max eigenvalue (since ≥ 0)
+  -- шаг 3: для эрмитовых PSD-матриц ‖H‖ = max собств. = max |собств.| = max собств. (≥ 0)
   have h_nonempty_n : Nonempty n := by
     have : 0 < Fintype.card n := Nat.lt_of_lt_of_le h (Nat.min_le_right _ _)
     exact Fintype.card_pos_iff.mp this
@@ -212,17 +213,17 @@ theorem Matrix.SVD.Rectangular.spectral_norm_sq_eq_max_eigenvalue_rect
   have h2 : @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (Aᴴ * A) =
       Finset.sup' Finset.univ Finset.univ_nonempty (|h_herm.eigenvalues ·|) :=
     l2_opNorm_hermitian_eq_sup_abs_eigenvalues (Aᴴ * A) h_herm
-  -- For PSD, eigenvalues ≥ 0 so |λ| = λ
+  -- для PSD собственные значения ≥ 0, поэтому |λ| = λ
   have h3 : ∀ i, |h_herm.eigenvalues i| = h_herm.eigenvalues i := fun i =>
     abs_of_nonneg (h_psd.eigenvalues_nonneg i)
   rw [h2]
-  -- Convert: sup over unsorted eigenvalues = sup over sorted eigenvalues₀
+  -- преобразование: sup по неотсортированным eigenvalues = sup по отсортированным eigenvalues₀
   -- For PSD, |λ| = λ
   conv_lhs => rw [show (fun x => |h_herm.eigenvalues x|) = (fun x => h_herm.eigenvalues x) from
     funext h3]
-  -- eigenvalues and eigenvalues₀ have the same image (one is a sorted reindexing of the other)
-  -- eigenvalues₀ k = eigenvalues ((Fintype.equivOfCardEq _) k) by Mathlib's definition
-  -- So their sups are equal. We prove this by showing each is ≤ the other.
+  -- eigenvalues и eigenvalues₀ имеют один образ (одно — отсортированная переиндексация другого)
+  -- eigenvalues₀ k = eigenvalues ((Fintype.equivOfCardEq _) k) по определению Mathlib
+  -- значит, их супремумы равны. Доказываем, показывая, что каждый не больше другого.
   let equiv := (Fintype.equivOfCardEq (Fintype.card_fin _) : Fin (Fintype.card n) ≃ n)
   apply le_antisymm
   · -- sup eigenvalues ≤ sup eigenvalues₀
@@ -242,22 +243,23 @@ theorem Matrix.SVD.Rectangular.spectral_norm_sq_eq_max_eigenvalue_rect
     rw [h_eq]
     exact Finset.le_sup' h_herm.eigenvalues (Finset.mem_univ _)
 
-/-- **Spectral norm squared equals max squared singular value** for rectangular matrices.
+/-- **Квадрат спектральной нормы равен максимальному квадрату сингулярного
+    значения** (прямоугольные).
 
-This converts from eigenvalues to singular values using σₖ² = λₖ. -/
+Здесь осуществляется переход от собственных значений к сингулярным через σₖ² = λₖ. -/
 theorem Matrix.SVD.Rectangular.spectral_norm_sq_eq_max_singularValue_sq_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     ‖A‖₂ ^ 2 = Finset.sup' Finset.univ
       (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
       (fun k => (singularValues A k) ^ 2) := by
-  -- First establish the eigenvalue version
+  -- сначала получаем версию для собственных значений
   have h_eig := spectral_norm_sq_eq_max_eigenvalue_rect h A
   rw [h_eig]
-  -- Now we need: sup_{j : Fin #n} eigenvalues₀ j = sup_{k : Fin min} (singularValues A k)²
+  -- теперь нужно: sup_{j : Fin #n} eigenvalues₀ j = sup_{k : Fin min} (singularValues A k)²
   let h_psd := posSemidef_conjTranspose_mul_self A
   let h_herm := h_psd.isHermitian
-  -- Key: eigenvalues beyond min are 0, and singularValues k² = eigenvalues₀ (castLE k)
-  -- So the sup over all eigenvalues₀ equals the sup over singular values²
+  -- ключ: собственные значения после min равны 0, и singularValues k² = eigenvalues₀ (castLE k)
+  -- значит, sup по всем eigenvalues₀ равен sup по squares of singular values
   apply le_antisymm
   · -- sup eigenvalues₀ ≤ sup singularValues²
     apply Finset.sup'_le
@@ -284,18 +286,17 @@ theorem Matrix.SVD.Rectangular.spectral_norm_sq_eq_max_singularValue_sq_rect
     apply Finset.le_sup'
     exact Finset.mem_univ _
 
-/-- **The spectral norm of a rectangular matrix equals its largest singular value.**
+/-- **Спектральная норма прямоугольной матрицы равна её наибольшему сингулярному значению.**
 
-For any matrix A, ‖A‖₂ = σ₁(A) = √(λ_max(Aᴴ A)).
+Для любой матрицы A: ‖A‖₂ = σ₁(A) = √(λ_max(Aᴴ A)).
 
-This is the main result of this section, generalizing the square-matrix
-spectral_norm_eq_max_singularValue
-from square matrices to rectangular matrices. -/
+Это главный результат раздела, обобщающий spectral_norm_eq_max_singularValue
+для квадратных матриц на прямоугольные. -/
 theorem Matrix.SVD.Rectangular.spectral_norm_eq_max_singularValue_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     ‖A‖₂ = maxSingularValue h A := by
   unfold maxSingularValue
-  -- Nonemptiness proof for Finset.sup'
+  -- доказательство непустоты для Finset.sup'
   have h_ne : (Finset.univ : Finset (Fin (min (Fintype.card m) (Fintype.card n)))).Nonempty :=
     Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩
   have h_norm_nonneg : 0 ≤ ‖A‖₂ := @norm_nonneg (Matrix m n ℂ) _ A
@@ -305,15 +306,15 @@ theorem Matrix.SVD.Rectangular.spectral_norm_eq_max_singularValue_rect
   -- We have ‖A‖² = (max σₖ)² from spectral_norm_sq_eq_max_singularValue_sq_rect
   have h_sq_eq : ‖A‖₂ ^ 2 = (Finset.sup' Finset.univ h_ne (singularValues A)) ^ 2 := by
     rw [spectral_norm_sq_eq_max_singularValue_sq_rect h A]
-    -- Goal: sup' (fun k => (σₖ)²) = (sup' σₖ)²
-    -- Apply sup'_sq_eq_sq_sup' which gives: sup' (fun i => (f i)²) = (sup' f)²
+    -- цель: sup' (fun k => (σₖ)²) = (sup' σₖ)²
+    -- применяем sup'_sq_eq_sq_sup', что даёт: sup' (fun i => (f i)²) = (sup' f)²
     rw [Finset.sup'_sq_eq_sq_sup' h_ne (singularValues A) (fun i _ => singularValues_nonneg A i)]
-  -- From x² = y² and x,y ≥ 0, conclude x = y
+  -- из x² = y² и x,y ≥ 0 заключаем x = y
   have h_abs_eq : |‖A‖₂| = |Finset.sup' Finset.univ h_ne (singularValues A)| :=
     (sq_eq_sq_iff_abs_eq_abs ‖A‖₂ _).mp h_sq_eq
   rwa [abs_of_nonneg h_norm_nonneg, abs_of_nonneg h_maxSV_nonneg] at h_abs_eq
 
-/-- Spectral norm squared is bounded by sum of squared singular values (rectangular). -/
+/-- Квадрат спектральной нормы ограничен суммой квадратов сингулярных значений (прямоугольные). -/
 theorem Matrix.SVD.Rectangular.spectral_norm_sq_le_sum_singularValues_sq_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     ‖A‖₂ ^ 2 ≤ ∑ k, (singularValues A k) ^ 2 := by
@@ -322,10 +323,9 @@ theorem Matrix.SVD.Rectangular.spectral_norm_sq_le_sum_singularValues_sq_rect
   intro k _
   exact Finset.single_le_sum (fun j _ => sq_nonneg _) (Finset.mem_univ k)
 
-/-- **Spectral norm is bounded by Frobenius norm** for rectangular matrices: ‖A‖₂ ≤ ‖A‖_F.
+/-- **Спектральная норма ограничена нормой Фробениуса** для прямоугольных матриц: ‖A‖₂ ≤ ‖A‖_F.
 
-This generalizes the square-matrix spectral_norm_le_frobenius_norm
-to rectangular matrices. -/
+Это обобщает spectral_norm_le_frobenius_norm для квадратных матриц на прямоугольные. -/
 theorem Matrix.SVD.Rectangular.spectral_norm_le_frobenius_norm_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     ‖A‖₂ ≤ Real.sqrt (∑ k, (singularValues A k) ^ 2) := by

@@ -15,7 +15,8 @@ import Hagi.External.Flywheel.SVDRectangularNorms
 /-!
 # SVDRectangularDecomposition
 
-Rectangular main construction: unitary `U`, `V`, rectangular diagonal `S` with `A * V = U * S` and `A = U * S * Vᴴ`.
+Основная конструкция для прямоугольного случая: унитарные `U`, `V`,
+прямоугольная диагональная `S` с `A * V = U * S` и `A = U * S * Vᴴ`.
 -/
 
 open Matrix Polynomial
@@ -27,30 +28,30 @@ namespace Matrix.SVD.Rectangular
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-! ### Main Construction -/
+/-! ### Основная конструкция -/
 
 set_option linter.unusedSectionVars false in
-/-- Left singular vector as EuclideanSpace ℂ m element (rectangular case).
-    For j : n with σⱼ ≠ 0, this is the normalized column j of A*V. -/
+/-- Левый сингулярный вектор как элемент EuclideanSpace ℂ m (прямоугольный случай).
+    Для j : n с σⱼ ≠ 0 это нормированный столбец j матрицы A*V. -/
 noncomputable def leftSingularVectorEuclidean_rectangular (A : Matrix m n ℂ) (j : n)
     (hj : singularValueFromEigenvalue A j ≠ 0) : EuclideanSpace ℂ m :=
   (WithLp.equiv 2 (m → ℂ)).symm (leftSingularVectorNonzero_rectangular A j hj)
 
-/-- The set of column indices with nonzero singular values (rectangular case).
-    These are the indices j : n for which σⱼ ≠ 0. -/
+/-- Множество индексов столбцов с ненулевыми сингулярными значениями (прямоугольный случай).
+    Это индексы j : n, для которых σⱼ ≠ 0. -/
 def nonzeroSingularIndices_rectangular (A : Matrix m n ℂ) : Set n :=
   {j | singularValueFromEigenvalue A j ≠ 0}
 
-/-- Extended function for all column indices: uses left singular vector when σⱼ ≠ 0, else 0.
-    This maps n → EuclideanSpace ℂ m (columns to m-dimensional vectors). -/
+/-- Расширенная функция для всех индексов столбцов: левый сингулярный вектор при σⱼ ≠ 0, иначе 0.
+    Отображает n → EuclideanSpace ℂ m (столбцы в m-мерные векторы). -/
 noncomputable def leftSingularVectorExtended_rectangular (A : Matrix m n ℂ) :
     n → EuclideanSpace ℂ m :=
   fun j => if h : singularValueFromEigenvalue A j ≠ 0
            then leftSingularVectorEuclidean_rectangular A j h
            else 0
 
-/-- The left singular vectors (restricted to nonzero σⱼ) form an orthonormal set.
-    This is the key lemma enabling ONB extension. -/
+/-- Левые сингулярные векторы (ограниченные на ненулевые σⱼ) образуют ортонормированное множество.
+    Это ключевая лемма, позволяющая продолжить до ОНБ. -/
 theorem leftSingularVectorExtended_orthonormal_on_nonzero_rectangular (A : Matrix m n ℂ) :
     Orthonormal ℂ ((nonzeroSingularIndices_rectangular A).domRestrict
                    (leftSingularVectorExtended_rectangular A)) := by
@@ -78,9 +79,9 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero_rectangular (A : Matri
     · next heq => exact absurd (Subtype.ext_iff.mp heq) h
     · exact leftSingularVectorNonzero_rectangular_orthogonal A j j' hj hj' h
 
-/-! #### Orthonormal Basis Extension -/
+/-! #### Продолжение до ортонормированного базиса -/
 
-/-- For k : m, find the corresponding j : n on the diagonal. -/
+/-- Для k : m находим соответствующий j : n на диагонали. -/
 noncomputable def correspondingN (k : m) : Option n :=
   if h : (eigenvaluesBijection m k).val < Fintype.card n then
     some ((eigenvaluesBijection n).symm ⟨(eigenvaluesBijection m k).val, h⟩)
@@ -88,7 +89,7 @@ noncomputable def correspondingN (k : m) : Option n :=
     none
 
 set_option linter.unusedSectionVars false in
-/-- When correspondingN returns Some j, the indices align on the diagonal. -/
+/-- Когда correspondingN возвращает Some j, индексы совпадают на диагонали. -/
 lemma correspondingN_spec (k : m) (j : n) (hj : correspondingN k = some j) :
     (eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val := by
   unfold correspondingN at hj
@@ -96,7 +97,7 @@ lemma correspondingN_spec (k : m) (j : n) (hj : correspondingN k = some j) :
   · simp only [Option.some.injEq] at hj
     subst hj; simp only [Equiv.apply_symm_apply]
 
-/-- The correspondence is injective: different k give different j. -/
+/-- Соответствие инъективно: разным k соответствуют разные j. -/
 lemma correspondingN_injective (k k' : m) (j : n)
     (hk : correspondingN k = some j) (hk' : correspondingN k' = some j) : k = k' := by
   have h1 := correspondingN_spec k j hk
@@ -106,7 +107,8 @@ lemma correspondingN_injective (k k' : m) (j : n)
   have h4 : eigenvaluesBijection m k = eigenvaluesBijection m k' := Fin.ext h3
   exact (eigenvaluesBijection m).injective h4
 
-/-- Left singular vectors indexed by m: for k : m, use uⱼ if k corresponds to j with σⱼ ≠ 0, else 0. -/
+/-- Левые сингулярные векторы, индексированные m: для k : m берём uⱼ,
+если k соответствует j с σⱼ ≠ 0, иначе 0. -/
 noncomputable def leftSingularVectorByM (A : Matrix m n ℂ) (k : m) : EuclideanSpace ℂ m :=
   match correspondingN k with
   | some j => if h : singularValueFromEigenvalue A j ≠ 0
@@ -114,19 +116,20 @@ noncomputable def leftSingularVectorByM (A : Matrix m n ℂ) (k : m) : Euclidean
               else 0
   | none => 0
 
-/-- The set of m-indices that correspond to nonzero singular values. -/
+/-- Множество индексов из m, соответствующих ненулевым сингулярным значениям. -/
 def nonzeroSingularIndicesM (A : Matrix m n ℂ) : Set m :=
   {k | ∃ j, correspondingN k = some j ∧ singularValueFromEigenvalue A j ≠ 0}
 
 set_option linter.unusedSectionVars false in
-/-- Helper: when k ∈ nonzeroSingularIndicesM, leftSingularVectorByM equals the corresponding left singular vector. -/
+/-- Вспомогательная лемма: при k ∈ nonzeroSingularIndicesM
+leftSingularVectorByM равен соответствующему левому сингулярному вектору. -/
 lemma leftSingularVectorByM_eq (A : Matrix m n ℂ) (k : m) (j : n)
     (hcorr : correspondingN k = some j) (hj : singularValueFromEigenvalue A j ≠ 0) :
     leftSingularVectorByM A k = leftSingularVectorEuclidean_rectangular A j hj := by
   unfold leftSingularVectorByM
   simp only [hcorr, dite_eq_left hj]
 
-/-- The left singular vectors indexed by m are orthonormal on the nonzero set. -/
+/-- Левые сингулярные векторы, индексированные m, ортонормированы на множестве ненулевых. -/
 theorem leftSingularVectorByM_orthonormal_on_nonzero (A : Matrix m n ℂ) :
     Orthonormal ℂ ((nonzeroSingularIndicesM A).domRestrict (leftSingularVectorByM A)) := by
   rw [orthonormal_iff_ite]
@@ -139,7 +142,7 @@ theorem leftSingularVectorByM_orthonormal_on_nonzero (A : Matrix m n ℂ) :
   unfold leftSingularVectorEuclidean_rectangular
   rw [inner_euclidean_eq_sum]
   by_cases h : k = k'
-  · -- Same index k = k', so j = j' by injectivity
+  · -- Один и тот же индекс k = k', значит j = j' по инъективности
     subst h
     have hj_eq : j = j' := by
       have h_eq : some j = some j' := hcorr.symm.trans hcorr'
@@ -147,7 +150,7 @@ theorem leftSingularVectorByM_orthonormal_on_nonzero (A : Matrix m n ℂ) :
     subst hj_eq
     simp only [↓reduceIte]
     exact leftSingularVectorNonzero_rectangular_inner_self A j hj
-  · -- Different k ≠ k', need to show j ≠ j' or inner product is 0
+  · -- Разные k ≠ k', нужно показать j ≠ j' или что скалярное произведение равно 0
     have hjj' : j ≠ j' := by
       intro heq
       subst heq
@@ -156,9 +159,10 @@ theorem leftSingularVectorByM_orthonormal_on_nonzero (A : Matrix m n ℂ) :
     · next heq => exact absurd (Subtype.ext_iff.mp heq) h
     · exact leftSingularVectorNonzero_rectangular_orthogonal A j j' hj hj' hjj'
 
-/-- Extend the m-indexed left singular vectors to a full orthonormal basis.
-    This uses `exists_orthonormalBasis_extension_of_card_eq` to get an ONB indexed by m
-    that agrees with the left singular vectors on the diagonal nonzero positions. -/
+/-- Продолжаем левые сингулярные векторы, индексированные m, до полного ортонормированного базиса.
+    Используем `exists_orthonormalBasis_extension_of_card_eq`, чтобы получить ОНБ,
+    индексированный m,
+    совпадающий с левыми сингулярными векторами на диагональных ненулевых позициях. -/
 noncomputable def extendedONB_rectangular_v2 (A : Matrix m n ℂ) :
     OrthonormalBasis m ℂ (EuclideanSpace ℂ m) :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -167,7 +171,8 @@ noncomputable def extendedONB_rectangular_v2 (A : Matrix m n ℂ) :
     finrank_euclideanSpace
     (leftSingularVectorByM_orthonormal_on_nonzero A)).choose
 
-/-- The extended ONB agrees with left singular vectors on the nonzero diagonal positions. -/
+/-- Продолженный ОНБ совпадает с левыми сингулярными векторами
+на ненулевых диагональных позициях. -/
 theorem extendedONB_rectangular_v2_spec (A : Matrix m n ℂ) (k : m) (hk : k ∈ nonzeroSingularIndicesM A) :
     (extendedONB_rectangular_v2 A) k = leftSingularVectorByM A k :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -176,31 +181,32 @@ theorem extendedONB_rectangular_v2_spec (A : Matrix m n ℂ) (k : m) (hk : k ∈
     finrank_euclideanSpace
     (leftSingularVectorByM_orthonormal_on_nonzero A)).choose_spec k hk
 
-/-! ##### Alternative orthonormal basis extension -/
+/-! ##### Альтернативное продолжение до ортонормированного базиса -/
 
-/-- Extend the orthonormal left singular vectors to a full orthonormal basis of EuclideanSpace ℂ m.
+/-- Продолжаем ортонормированные левые сингулярные векторы
+    до полного ортонормированного базиса EuclideanSpace ℂ m.
 
-    The partial set is indexed by a subset of n (columns with σⱼ ≠ 0) while the
-    full basis is indexed by m. -/
+    Частичное множество индексировано подмножеством n (столбцы с σⱼ ≠ 0),
+    а полный базис индексирован m. -/
 noncomputable def extendedONB_rectangular (A : Matrix m n ℂ) :
     OrthonormalBasis m ℂ (EuclideanSpace ℂ m) := by
   let s := nonzeroSingularIndices_rectangular A
   let v := leftSingularVectorExtended_rectangular A
   have h_on := leftSingularVectorExtended_orthonormal_on_nonzero_rectangular A
-  -- The range of the restricted function forms an orthonormal set
+  -- Образ ограничения функции образует ортонормированное множество
   let restricted_v := s.domRestrict v
   have h_inj : Function.Injective restricted_v := h_on.linearIndependent.injective
-  -- Convert to orthonormal on the range (as a set)
+  -- Переходим к ортонормированности на образе (как множестве)
   have h_img_on : Orthonormal ℂ ((↑) : Set.range restricted_v → EuclideanSpace ℂ m) :=
     (orthonormal_subtype_range h_inj).mpr h_on
-  -- Get extension - use Classical.choose to extract the witnesses
+  -- Получаем продолжение — извлекаем свидетели через Classical.choose
   let ext_proof := h_img_on.exists_orthonormalBasis_extension
   let u : Finset (EuclideanSpace ℂ m) := ext_proof.choose
   let b : OrthonormalBasis u ℂ (EuclideanSpace ℂ m) := ext_proof.choose_spec.choose
-  -- Reindex to m using cardinality equality
-  -- Fintype.card u = u.card by Fintype.card_coe
-  -- u.card = finrank by Module.finrank_eq_card_finset_basis
-  -- finrank = Fintype.card m by finrank_euclideanSpace
+  -- Переиндексируем на m через равенство мощностей
+  -- Fintype.card u = u.card по Fintype.card_coe
+  -- u.card = finrank по Module.finrank_eq_card_finset_basis
+  -- finrank = Fintype.card m по finrank_euclideanSpace
   have h_card : Fintype.card u = Fintype.card m := by
     rw [Fintype.card_coe, (Module.finrank_eq_card_finset_basis b.toBasis).symm,
         finrank_euclideanSpace]
@@ -208,17 +214,17 @@ noncomputable def extendedONB_rectangular (A : Matrix m n ℂ) :
 
 /-! #### Unitary Matrix Construction
 
-Convert the orthonormal basis to a unitary matrix in unitaryGroup m ℂ.
+Превращаем ортонормированный базис в унитарную матрицу из unitaryGroup m ℂ.
 -/
 
-/-- The constructed unitary matrix U for rectangular SVD.
-    Columns are the extended orthonormal basis, aligned on the diagonal. -/
+/-- Построенная унитарная матрица U для прямоугольного SVD.
+    Столбцы — продолженный ортонормированный базис, выровненный по диагонали. -/
 noncomputable def constructedU_rectangular (A : Matrix m n ℂ) : unitaryGroup m ℂ :=
   ⟨onbToMatrix (extendedONB_rectangular_v2 A),
    onbToMatrix_mem_unitaryGroup _⟩
 
-/-- Column k of constructedU_rectangular equals the left singular vector uⱼ
-    when k corresponds to j (via diagonal correspondence) and σⱼ ≠ 0. -/
+/-- Столбец k матрицы constructedU_rectangular равен левому сингулярному вектору uⱼ,
+    когда k соответствует j (через диагональное соответствие) и σⱼ ≠ 0. -/
 theorem constructedU_rectangular_column_spec (A : Matrix m n ℂ) (k : m) (j : n)
     (hcorr : correspondingN k = some j) (hj : singularValueFromEigenvalue A j ≠ 0) :
     (fun i => (constructedU_rectangular A : Matrix m m ℂ) i k) =
@@ -233,13 +239,15 @@ theorem constructedU_rectangular_column_spec (A : Matrix m n ℂ) (k : m) (j : n
 
 /-! #### Diagonal Correspondence Helpers
 
-For the rectangular SVD equation A*V = U*S, we need to track which row index k : m
-corresponds to which column index j : n on the "diagonal" of the rectangular matrix S.
+Для уравнения прямоугольного SVD A*V = U*S нужно отслеживать, какой индекс строки k : m
+соответствует какому индексу столбца j : n на «диагонали» прямоугольной матрицы S.
 -/
 
-/-- Given j : n, find the corresponding k : m on the diagonal of S (if it exists).
-    Returns Some k when (eigenvaluesBijection n j).val < #m, i.e., when j is in the "diagonal range".
-    Uses eigenvaluesBijection to be consistent with eigenvalue/eigenvector indexing. -/
+/-- Для j : n находим соответствующий k : m на диагонали S (если он есть).
+    Возвращает Some k, когда (eigenvaluesBijection n j).val < #m,
+    то есть когда j в «диагональном диапазоне».
+    Использует eigenvaluesBijection для согласованности с индексацией
+    собственных значений и векторов. -/
 noncomputable def diagonalK (j : n) : Option m :=
   if h : (eigenvaluesBijection n j).val < Fintype.card m then
     some ((eigenvaluesBijection m).symm ⟨(eigenvaluesBijection n j).val, h⟩)
@@ -247,7 +255,7 @@ noncomputable def diagonalK (j : n) : Option m :=
     none
 
 set_option linter.unusedSectionVars false in
-/-- When diagonalK returns Some k, the indices align on the diagonal. -/
+/-- Когда diagonalK возвращает Some k, индексы совпадают на диагонали. -/
 lemma diagonalK_spec (j : n) (k : m) (hk : diagonalK j = some k) :
     (eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val := by
   unfold diagonalK at hk
@@ -256,7 +264,7 @@ lemma diagonalK_spec (j : n) (k : m) (hk : diagonalK j = some k) :
     subst hk; simp only [Equiv.apply_symm_apply]
 
 set_option linter.unusedSectionVars false in
-/-- When #n ≤ #m, every j has a corresponding k on the diagonal. -/
+/-- Когда #n ≤ #m, у каждого j есть соответствующий k на диагонали. -/
 lemma diagonalK_isSome_of_card_le (hn : Fintype.card n ≤ Fintype.card m) (j : n) :
     (diagonalK (m := m) (n := n) j).isSome = true := by
   unfold diagonalK
@@ -266,18 +274,20 @@ lemma diagonalK_isSome_of_card_le (hn : Fintype.card n ≤ Fintype.card m) (j : 
   simp only [h, ↓reduceDIte, Option.isSome_some]
 
 set_option linter.unusedSectionVars false in
-/-- The singular diagonal entry S(k,j) is nonzero only at the diagonal position for j. -/
+/-- Сингулярный диагональный элемент S(k,j) ненулевой только на диагональной позиции для j. -/
 lemma singularDiagonal_eq_zero_of_ne_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
     (hk : diagonalK j ≠ some k) : singularDiagonal A k j = 0 := by
   unfold singularDiagonal
-  -- After unfolding, we have: if h : ... then ... else 0
-  -- S k j ≠ 0 requires (eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val ∧ ... < min(#m, #n)
-  -- If k is not the diagonal match for j, then the first condition fails
+  -- После раскрытия имеем: if h : ... then ... else 0
+  -- S k j ≠ 0 требует (eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val
+  -- и ... < min(#m, #n)
+  -- Если k — не диагональное соответствие для j, первое условие не выполняется
   by_cases h_in_range : (eigenvaluesBijection n j).val < Fintype.card m
-  · -- j is in diagonal range, so diagonalK j = some k₀ for some k₀
+  · -- j в диагональном диапазоне, значит diagonalK j = some k₀ для некоторого k₀
     have h_some : diagonalK (m := m) (n := n) j = some ((eigenvaluesBijection m).symm ⟨(eigenvaluesBijection n j).val, h_in_range⟩) := by
       unfold diagonalK; simp only [h_in_range, ↓reduceDIte]
-    -- Since hk says k ≠ that k₀, we have (eigenvaluesBijection m k).val ≠ (eigenvaluesBijection n j).val
+    -- Так как hk говорит k ≠ этот k₀,
+    -- имеем (eigenvaluesBijection m k).val ≠ (eigenvaluesBijection n j).val
     have h_ne : (eigenvaluesBijection m k).val ≠ (eigenvaluesBijection n j).val := by
       intro heq
       apply hk
@@ -288,16 +298,17 @@ lemma singularDiagonal_eq_zero_of_ne_diagonalK (A : Matrix m n ℂ) (j : n) (k :
       have h_apply : (eigenvaluesBijection m).symm (eigenvaluesBijection m k) = k := (eigenvaluesBijection m).symm_apply_apply k
       rw [h_fin_eq] at h_apply
       exact h_apply
-    -- Now the dif_pos condition fails: need to show ¬(fi.val = fj.val ∧ fi.val < min)
+    -- Теперь условие dif_pos не выполняется: нужно показать ¬(fi.val = fj.val ∧ fi.val < min)
     have h_cond_false : ¬((eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val ∧
         (eigenvaluesBijection m k).val < min (Fintype.card m) (Fintype.card n)) := by
       intro ⟨h_eq, _⟩
       exact h_ne h_eq
     simp only [dite_eq_right h_cond_false]
-  · -- j is out of diagonal range, so S k j = 0 for all k
+  · -- j вне диагонального диапазона, значит S k j = 0 для всех k
     have h_none : diagonalK (m := m) (n := n) j = none := by
       unfold diagonalK; simp only [h_in_range, ↓reduceDIte]
-    -- (eigenvaluesBijection n j).val ≥ #m, so (eigenvaluesBijection m k).val < #m ≤ (eigenvaluesBijection n j).val
+    -- (eigenvaluesBijection n j).val ≥ #m, поэтому
+    -- (eigenvaluesBijection m k).val < #m ≤ (eigenvaluesBijection n j).val
     have h_cond_false : ¬((eigenvaluesBijection m k).val = (eigenvaluesBijection n j).val ∧
         (eigenvaluesBijection m k).val < min (Fintype.card m) (Fintype.card n)) := by
       intro ⟨h_eq, _⟩
@@ -306,7 +317,8 @@ lemma singularDiagonal_eq_zero_of_ne_diagonalK (A : Matrix m n ℂ) (j : n) (k :
       exact h_in_range h_lt_m
     simp only [dite_eq_right h_cond_false]
 
-/-- When diagonalK j = some k, the singular diagonal value at (k,j) equals the singular value. -/
+/-- Когда diagonalK j = some k, сингулярное диагональное значение в (k,j)
+равно сингулярному значению. -/
 lemma singularDiagonal_at_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
     (hk : diagonalK j = some k)
     (h_in_min : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n)) :
@@ -319,7 +331,7 @@ lemma singularDiagonal_at_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
     · exact h_eq
     · rw [h_eq]; exact h_in_min
   simp only [dite_eq_left h_cond]
-  -- The two Fin values have same underlying nat value by h_eq
+  -- У двух значений Fin одинаковые натуральные значения по h_eq
   have h_fin_eq : (⟨(eigenvaluesBijection m k).val, h_cond.2⟩ : Fin (min (Fintype.card m) (Fintype.card n))) =
                   ⟨(eigenvaluesBijection n j).val, h_in_min⟩ := by
     ext
@@ -328,31 +340,33 @@ lemma singularDiagonal_at_diagonalK (A : Matrix m n ℂ) (j : n) (k : m)
 
 /-! #### Core Equation: A*V = U*S
 
-A*V equals U*S column by column.
+A*V равно U*S столбец за столбцом.
 
-For column j (with j : n):
-- If σⱼ ≠ 0: (A*V)[:,j] = σⱼ · uⱼ by construction of left singular vectors
-- If σⱼ = 0: (A*V)[:,j] = 0 and (U*S)[:,j] = 0 (since S has zero in that diagonal position)
+Для столбца j (с j : n):
+- Если σⱼ ≠ 0: (A*V)[:,j] = σⱼ · uⱼ по построению левых сингулярных векторов
+- Если σⱼ = 0: (A*V)[:,j] = 0 и (U*S)[:,j] = 0 (так как S имеет нуль на этой диагональной позиции)
 
-Note: S is m×n, so we need to handle the case where j corresponds to a diagonal
-position (j < min(m,n)) vs an off-diagonal zero.
+Замечание: S имеет размер m×n, поэтому нужно разобрать случай, когда j соответствует
+диагональной позиции (j < min(m,n)), и случай внедиагонального нуля.
 -/
 
-/-- Column j of A*V is zero when the corresponding eigenvalue (and hence singular value) is zero. -/
+/-- Столбец j матрицы A*V нулевой, когда соответствующее собственное значение
+(а значит и сингулярное) равно нулю. -/
 lemma AV_column_zero_of_eigenvalue_zero_rectangular (A : Matrix m n ℂ) (j : n)
     (hj : singularValueFromEigenvalue A j = 0) :
     ∀ i, (A * (rightUnitary A : Matrix n n ℂ)) i j = 0 := by
   intro i
-  -- The sum ∑ k, star(AV k j) * (AV k j) = eigenvalue j = 0 when hj holds
+  -- Сумма ∑ k, star(AV k j) * (AV k j) = eigenvalue j = 0 при hj
   have h_sum := AV_column_norm_sq_rectangular A j
   simp only at h_sum
-  -- singularValueFromEigenvalue A j = 0 means eigenvalues j = 0 (since it's sqrt of eigenvalue)
+  -- singularValueFromEigenvalue A j = 0 означает eigenvalues j = 0
+  -- (это корень из собственного значения)
   unfold singularValueFromEigenvalue at hj
   have h_eig_zero : (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues j = 0 := by
     have h_nonneg := (posSemidef_conjTranspose_mul_self A).eigenvalues_nonneg j
     exact Real.sqrt_eq_zero h_nonneg |>.mp hj
   rw [h_eig_zero, Complex.ofReal_zero] at h_sum
-  -- Each term star(z) * z = |z|² ≥ 0
+  -- Каждое слагаемое star(z) * z = |z|² ≥ 0
   let AV := (A * (rightUnitary A : Matrix n n ℂ))
   have h_eq_normSq : ∀ k, star (AV k j) * AV k j = Complex.normSq (AV k j) := by
     intro k
@@ -375,35 +389,35 @@ lemma AV_column_zero_of_eigenvalue_zero_rectangular (A : Matrix m n ℂ) (j : n)
   have hi := h_sum_normSq i (Finset.mem_univ i)
   exact Complex.normSq_eq_zero.mp hi
 
-/-- **Core equation for rectangular SVD**: A * V = U * S
+/-- **Основное уравнение прямоугольного SVD**: A * V = U * S
 
-    This is the central identity that makes SVD work:
-    - A is m × n
-    - V = rightUnitary A is n × n unitary
-    - U = constructedU_rectangular A is m × m unitary
-    - S = singularDiagonal A is m × n with singular values on the "diagonal"
+    Это центральное тождество, благодаря которому работает SVD:
+    - A имеет размер m × n
+    - V = rightUnitary A — унитарная n × n
+    - U = constructedU_rectangular A — унитарная m × m
+    - S = singularDiagonal A имеет размер m × n, сингулярные значения на «диагонали»
 
-    The proof proceeds entry by entry:
-    - Find the unique diagonal k (if it exists) where S k j ≠ 0
-    - When σⱼ ≠ 0: use constructedU_rectangular_column_spec to relate U[:,k] to uⱼ
-    - When σⱼ = 0 or off-diagonal: both sides are zero -/
+    Доказательство идёт поэлементно:
+    - Находим единственную диагональную позицию k (если она есть), где S k j ≠ 0
+    - При σⱼ ≠ 0: используем constructedU_rectangular_column_spec, связывая U[:,k] с uⱼ
+    - При σⱼ = 0 или вне диагонали: обе части равны нулю -/
 theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
     A * (rightUnitary A : Matrix n n ℂ) =
     (constructedU_rectangular A : Matrix m m ℂ) * singularDiagonal A := by
   ext i j
   show ∑ x, A i x * (rightUnitary A : Matrix n n ℂ) x j
     = ∑ x, (constructedU_rectangular A : Matrix m m ℂ) i x * singularDiagonal A x j
-  -- RHS: ∑ k, U i k * S k j
-  -- S k j is nonzero only when k = diagonalK j (the diagonal position for j)
+  -- Правая часть: ∑ k, U i k * S k j
+  -- S k j ненулевой только при k = diagonalK j (диагональная позиция для j)
 
-  -- Case split: is j in the "diagonal range" (has corresponding k)?
+  -- Разбор случаев: j в «диагональном диапазоне» (есть соответствующий k)?
   by_cases h_in_range : (eigenvaluesBijection n j).val < Fintype.card m
-  · -- j has a corresponding k on the diagonal
+  · -- у j есть соответствующий k на диагонали
     let k₀ := (eigenvaluesBijection m).symm ⟨(eigenvaluesBijection n j).val, h_in_range⟩
     have h_diagonalK : diagonalK j = some k₀ := by
       unfold diagonalK; simp only [h_in_range, ↓reduceDIte]; rfl
 
-    -- The sum collapses to just the k₀ term
+    -- Сумма схлопывается до одного слагаемого k₀
     have h_sum_eq : ∑ k, (constructedU_rectangular A : Matrix m m ℂ) i k * singularDiagonal A k j =
                    (constructedU_rectangular A : Matrix m m ℂ) i k₀ * singularDiagonal A k₀ j := by
       apply Finset.sum_eq_single k₀
@@ -415,10 +429,10 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
         exact absurd (Finset.mem_univ k₀) h_not_mem
     rw [h_sum_eq]
 
-    -- Case split on whether σⱼ ≠ 0
+    -- Разбор случаев: σⱼ ≠ 0 или нет
     by_cases hj : singularValueFromEigenvalue A j ≠ 0
-    · -- Case 1a: σⱼ ≠ 0 - use the column spec
-      -- First, establish correspondingN k₀ = some j
+    · -- Случай 1a: σⱼ ≠ 0 — используем спецификацию столбца
+      -- Сначала устанавливаем correspondingN k₀ = some j
       have h_corr : correspondingN k₀ = some j := by
         unfold correspondingN
         have h_lt : (eigenvaluesBijection m k₀).val < Fintype.card n := by
@@ -431,23 +445,23 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
                        eigenvaluesBijection n j := by ext; exact h_eq
         rw [h_fin_eq]; simp only [Equiv.symm_apply_apply]
 
-      -- Get the column spec: U[:,k₀] = uⱼ
+      -- Получаем спецификацию столбца: U[:,k₀] = uⱼ
       have h_col := constructedU_rectangular_column_spec A k₀ j h_corr hj
       have h_U_eq : (constructedU_rectangular A : Matrix m m ℂ) i k₀ =
                    leftSingularVectorNonzero_rectangular A j hj i := congrFun h_col i
 
-      -- The singular diagonal value at (k₀, j)
+      -- Сингулярное диагональное значение в (k₀, j)
       have h_in_min : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n) := by
         apply Nat.lt_min.mpr ⟨h_in_range, (eigenvaluesBijection n j).isLt⟩
       have h_S_val := singularDiagonal_at_diagonalK A j k₀ h_diagonalK h_in_min
       rw [h_S_val, h_U_eq]
 
       -- uⱼ i * σ_from_singularValues = (A*V) i j
-      -- where uⱼ i = (1/σⱼ) * (A*V) i j (by definition)
+      -- где uⱼ i = (1/σⱼ) * (A*V) i j (по определению)
       simp only [leftSingularVectorNonzero_rectangular]
 
-      -- Need: singularValues A ⟨idx, _⟩ = singularValueFromEigenvalue A j
-      -- Both sides use eigenvalues of Aᴴ*A
+      -- Нужно: singularValues A ⟨idx, _⟩ = singularValueFromEigenvalue A j
+      -- Обе части используют собственные значения Aᴴ*A
       have h_sv_eq : singularValues A ⟨(eigenvaluesBijection n j).val, h_in_min⟩ =
                     singularValueFromEigenvalue A j :=
         singularValues_eq_singularValueFromEigenvalue A j h_in_min
@@ -457,40 +471,41 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
         simp only [ne_eq, Complex.ofReal_eq_zero]; exact hj
       field_simp
       ring_nf
-      rfl  -- Goal: ∑ x, A i x * ↑(rightUnitary A) x j = (A * ↑(rightUnitary A)) i j
+      rfl  -- Цель: ∑ x, A i x * ↑(rightUnitary A) x j = (A * ↑(rightUnitary A)) i j
 
-    · -- Case 1b: σⱼ = 0 - both sides are zero
+    · -- Случай 1b: σⱼ = 0 — обе части равны нулю
       push Not at hj
-      -- LHS: (A*V) i j = 0 when σⱼ = 0
+      -- Левая часть: (A*V) i j = 0 при σⱼ = 0
       have h_AV_zero := AV_column_zero_of_eigenvalue_zero_rectangular A j hj
 
-      -- RHS: U i k₀ * S k₀ j, need to show S k₀ j = 0 when σⱼ = 0
+      -- Правая часть: U i k₀ * S k₀ j, нужно показать S k₀ j = 0 при σⱼ = 0
       have h_S_zero : singularDiagonal A k₀ j = 0 := by
         unfold singularDiagonal
         simp only
         split_ifs with h_diag
-        · -- At diagonal position, the value is singularValues A ⟨idx, _⟩
+        · -- На диагональной позиции значение равно singularValues A ⟨idx, _⟩
           have h_eq := h_diag.1
           have h_lt := h_diag.2
-          -- Convert h_lt from (eigenvaluesBijection m k₀).val < min ... to (eigenvaluesBijection n j).val < min ...
+          -- Переводим h_lt из (eigenvaluesBijection m k₀).val < min ...
+          -- в (eigenvaluesBijection n j).val < min ...
           have h_in_min_j : (eigenvaluesBijection n j).val < min (Fintype.card m) (Fintype.card n) := by
             rw [← h_eq]; exact h_lt
           have h_sv_eq : singularValues A ⟨(eigenvaluesBijection n j).val, h_in_min_j⟩ =
                         singularValueFromEigenvalue A j :=
             singularValues_eq_singularValueFromEigenvalue A j h_in_min_j
-          -- The Fin index h_lt vs h_in_min_j: they have the same .val (via h_eq)
+          -- Индексы Fin h_lt и h_in_min_j имеют одинаковый .val (через h_eq)
           have h_idx_eq : (⟨(eigenvaluesBijection m k₀).val, h_lt⟩ : Fin (min (Fintype.card m) (Fintype.card n))) =
                          ⟨(eigenvaluesBijection n j).val, h_in_min_j⟩ := by
             ext; exact h_eq
           rw [h_idx_eq, h_sv_eq, hj, Complex.ofReal_zero]
         · rfl
-      -- The goal is: (A*V) i j = U i k₀ * S k₀ j
-      -- LHS = 0 by h_AV_zero, RHS = 0 by h_S_zero
+      -- Цель: (A*V) i j = U i k₀ * S k₀ j
+      -- Левая часть = 0 по h_AV_zero, правая = 0 по h_S_zero
       rw [h_S_zero, mul_zero]
-      -- Now goal is: (A*V) i j = 0
+      -- Теперь цель: (A*V) i j = 0
       exact h_AV_zero i
 
-  · -- Case 2: j outside diagonal range - all S k j = 0, need (A*V) i j = 0
+  · -- Случай 2: j вне диагонального диапазона — все S k j = 0, нужно (A*V) i j = 0
     have h_all_zero : ∀ k, singularDiagonal A k j = 0 := by
       intro k
       unfold singularDiagonal
@@ -502,46 +517,46 @@ theorem AV_eq_US_rectangular (A : Matrix m n ℂ) :
       · rfl
     simp only [h_all_zero, mul_zero, Finset.sum_const_zero]
 
-    -- Need: (A*V) i j = 0 when j is outside diagonal range
-    -- This requires: singularValueFromEigenvalue A j = 0 for such j
-    -- Which follows from rank considerations: rank(AᴴA) ≤ min(m,n) = m
-    -- For j with index ≥ m, the eigenvalue is 0
+    -- Нужно: (A*V) i j = 0, когда j вне диагонального диапазона
+    -- Для этого нужно: singularValueFromEigenvalue A j = 0 для таких j
+    -- Это следует из соображений ранга: rank(AᴴA) ≤ min(m,n) = m
+    -- Для j с индексом ≥ m собственное значение равно 0
     have h_sigma_zero : singularValueFromEigenvalue A j = 0 := by
-      -- When idx(j) ≥ m and m < n, the j-th eigenvalue of AᴴA is 0
-      -- because AᴴA has at most m nonzero eigenvalues
+      -- Когда idx(j) ≥ m и m < n, j-е собственное значение AᴴA равно 0,
+      -- так как у AᴴA не более m ненулевых собственных значений
       unfold singularValueFromEigenvalue
-      -- eigenvalues j = eigenvalues₀ (equivOfCardEq.symm j) by Mathlib definition
-      -- eigenvaluesBijection = equivFin = equivOfCardEq.symm by our bridge lemma
+      -- eigenvalues j = eigenvalues₀ (equivOfCardEq.symm j) по определению из Mathlib
+      -- eigenvaluesBijection = equivFin = equivOfCardEq.symm по нашей связующей лемме
       have h_eq : (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues j =
                   (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀
                     (eigenvaluesBijection n j) := by
         rfl
       rw [h_eq]
-      -- Use eigenvalues₀_zero_beyond_rank since (eigenvaluesBijection n j).val ≥ card m
+      -- Используем eigenvalues₀_zero_beyond_rank, так как (eigenvaluesBijection n j).val ≥ card m
       have h_ge_m : (eigenvaluesBijection n j).val ≥ Fintype.card m := le_of_not_gt h_in_range
       have h_card_lt : Fintype.card m < Fintype.card n := by
-        -- Since j exists and its index ≥ card m, we must have card m < card n
+        -- Так как j существует и его индекс ≥ card m, должно быть card m < card n
         exact Nat.lt_of_le_of_lt h_ge_m (eigenvaluesBijection n j).isLt
       have h_eig_zero := eigenvalues₀_zero_beyond_rank A (eigenvaluesBijection n j) h_ge_m h_card_lt
       rw [h_eig_zero]
       exact Real.sqrt_zero
     exact AV_column_zero_of_eigenvalue_zero_rectangular A j h_sigma_zero i
 
-/-! #### Main Decomposition Theorem -/
+/-! #### Основная теорема разложения -/
 
-/-- **Rectangular SVD Decomposition (Existence Form)**:
-    Any m × n complex matrix A can be decomposed as A = U * S * Vᴴ
-    where:
-    - U ∈ unitaryGroup m ℂ (m × m unitary matrix of left singular vectors)
-    - V ∈ unitaryGroup n ℂ (n × n unitary matrix of right singular vectors)
-    - S : Matrix m n ℂ (rectangular "diagonal" with non-negative singular values)
+/-- **Разложение SVD для прямоугольных матриц (форма существования)**:
+    Любую комплексную матрицу A размера m × n можно разложить как A = U * S * Vᴴ,
+    где:
+    - U ∈ unitaryGroup m ℂ (унитарная m × m матрица левых сингулярных векторов)
+    - V ∈ unitaryGroup n ℂ (унитарная n × n матрица правых сингулярных векторов)
+    - S : Matrix m n ℂ (прямоугольная «диагональная» с неотрицательными сингулярными значениями)
 
-    This is the natural extension of SVD to non-square matrices. -/
+    Это естественное обобщение SVD на неквадратные матрицы. -/
 theorem svd_decomposition_rectangular (A : Matrix m n ℂ) :
     ∃ (U : unitaryGroup m ℂ) (V : unitaryGroup n ℂ) (S : Matrix m n ℂ),
       A = (U : Matrix m m ℂ) * S * star (V : Matrix n n ℂ) := by
   use constructedU_rectangular A, rightUnitary A, singularDiagonal A
-  -- Main equation: A = U * S * Vᴴ
+  -- Основное уравнение: A = U * S * Vᴴ
   have h_AV := AV_eq_US_rectangular A
   have h_V_unitary := mem_unitaryGroup_iff.mp (rightUnitary A).2
   calc A = A * (1 : Matrix n n ℂ) := by rw [Matrix.mul_one]

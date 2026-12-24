@@ -6,19 +6,19 @@ Authors: Aleksandar Markovski
 import Hagi.External.Flywheel.FrobeniusNorm
 
 /-!
-# Strict diagonal-dominance rank lemma for sign-pattern matrices
+# Строгая лемма о ранге для матриц со знаковым шаблоном и диагональным преобладанием
 
-A real square matrix with negative diagonal, nonnegative off-diagonal
-entries and STRICTLY negative row sums acts injectively: the kernel of
-`Matrix.mulVecLin` is trivial. The proof is the max-|x| argument and is
-self-contained; Mathlib's Gershgorin lemmas
-(`Matrix.det_ne_zero_of_sum_row_lt_diag`) require strict norm dominance
-and do not cover this sign-aware, non-strict-off-diagonal form.
+Вещественная квадратная матрица с отрицательной диагональю, неотрицательными
+внедиагональными элементами и СТРОГО отрицательными строчными суммами действует
+инъективно: ядро `Matrix.mulVecLin` тривиально. Доказательство — аргумент максимума |x|,
+самодостаточный; леммы Гершгорина в Mathlib (`Matrix.det_ne_zero_of_sum_row_lt_diag`)
+требуют строгого преобладания по норме и не покрывают эту форму со знаками
+и нестрогой внедиагональю.
 
-WHY STRICT ROW SUMS: with weak row sums (`≤ 0`) the statement is FALSE.
-The graph Laplacian (`example` at the end of the file) has negative
-diagonal, nonnegative off-diagonal entries and zero row sums, yet kills
-the constant vector; the weak/irreducible version is not claimed.
+ПОЧЕМУ СТРОГИЕ СТРОЧНЫЕ СУММЫ: при слабых суммах (`≤ 0`) утверждение ЛОЖНО.
+Лапласиан графа (`example` в конце файла) имеет отрицательную диагональ,
+неотрицательную внедиагональ и нулевые строчные суммы, но убивает
+постоянный вектор; слабая/неприводимая версия не утверждается.
 
 -/
 
@@ -30,8 +30,7 @@ namespace Hagi.External.Flywheel.NegDiagRank
 
 variable {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
 
-/-- Max-|x| kernel argument: strict row sums force the kernel of `M` to
-be trivial. -/
+/-- Аргумент максимума |x|: строгие строчные суммы делают ядро `M` тривиальным. -/
 theorem neg_diag_pos_off_diag_kernel_trivial (M : Matrix n n ℝ)
     (hd : ∀ i, M i i < 0) (ho : ∀ i j, i ≠ j → 0 ≤ M i j)
     (hr : ∀ i, ∑ j, M i j < 0) :
@@ -41,7 +40,7 @@ theorem neg_diag_pos_off_diag_kernel_trivial (M : Matrix n n ℝ)
   -- argmax of |x|
   obtain ⟨i, _, himax⟩ := Finset.exists_max_image (Finset.univ) (fun j => |x j|)
     Finset.univ_nonempty
-  -- off-diagonal entries of row i are nonneg
+  -- внедиагональные элементы строки i неотрицательны
   have hoe : ∀ j ∈ Finset.univ.erase i, 0 ≤ M i j := by
     intro j hj
     exact ho i j (Ne.symm (fun h => (Finset.mem_erase.mp hj).1 h))
@@ -55,7 +54,7 @@ theorem neg_diag_pos_off_diag_kernel_trivial (M : Matrix n n ℝ)
   have hsum_erase' : ∑ j ∈ Finset.univ.erase i, M i j * x j = -M i i * x i := by
     have := Finset.add_sum_erase Finset.univ (fun j => M i j * x j) (Finset.mem_univ i)
     linarith [this, hrow]
-  -- off-diagonal row sum strictly below |M i i|
+  -- внедиагональная строчная сумма строго меньше |M i i|
   have hS : ∑ j ∈ Finset.univ.erase i, M i j < -M i i := by
     rw [hsum_erase]; linarith [hr i]
   -- triangle chain: |M i i| * |x i| ≤ |x i| * S
@@ -98,8 +97,8 @@ theorem neg_diag_pos_off_diag_kernel_trivial (M : Matrix n n ℝ)
     have hcomm : |x i| * (-M i i) = (-M i i) * |x i| := mul_comm _ _
     linarith
 
-/-- Injectivity of multiplication by `M` under the strict sign-pattern
-hypotheses of `neg_diag_pos_off_diag_kernel_trivial`. -/
+/-- Инъективность умножения на `M` при строгих гипотезах знакового шаблона
+из `neg_diag_pos_off_diag_kernel_trivial`. -/
 theorem neg_diag_pos_off_diag_injective (M : Matrix n n ℝ)
     (hd : ∀ i, M i i < 0) (ho : ∀ i j, i ≠ j → 0 ≤ M i j)
     (hr : ∀ i, ∑ j, M i j < 0) :
@@ -112,10 +111,10 @@ theorem neg_diag_pos_off_diag_injective (M : Matrix n n ℝ)
 
 end Hagi.External.Flywheel.NegDiagRank
 
-/-- The laplacian matrix (here on `Fin 2`) kills the constant vector
-while meeting every weak (non-strict) row-sum hypothesis — negative
-diagonal, nonnegative off-diagonal entries, row sums equal to zero.
-Hence no injectivity lemma can hold under weak row sums. -/
+/-- Лапласиан (здесь на `Fin 2`) убивает постоянный вектор, удовлетворяя при этом
+каждой слабой (нестрогой) гипотезе о строчных суммах — отрицательная диагональ,
+неотрицательная внедиагональ, нулевые строчные суммы.
+Значит, ни одна лемма об инъективности не может выполняться при слабых суммах. -/
 example :
     (Matrix.of fun i j : Fin 2 => if i = j then (-1 : ℝ) else 1) *ᵥ
       (fun _ => (1 : ℝ)) = fun _ => (0 : ℝ) := by

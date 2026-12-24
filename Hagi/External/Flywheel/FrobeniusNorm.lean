@@ -14,11 +14,11 @@ import Hagi.External.Flywheel.SVD
 import Hagi.External.Flywheel.WeylInequality
 
 /-!
-# Frobenius Norm and Eckart-Young
+# Норма Фробениуса и Эккарт–Юнг
 
-‖A‖_F² = tr(Aᴴ A) = Σᵢ σᵢ². Unitary invariance from trace cyclicity.
+‖A‖_F² = tr(Aᴴ A) = Σᵢ σᵢ². Унитарная инвариантность следует из цикличности следа.
 
-## References
+## Литература
 
 [1] Eckart, C. & Young, G. (1936). The approximation of one matrix by
     another of lower rank. Psychometrika 1(3), 211–218.
@@ -26,7 +26,7 @@ import Hagi.External.Flywheel.WeylInequality
     Quart. J. Math. 11, 50–59.
 [3] Horn & Johnson (2012), §5.6 (Unitarily Invariant Norms).
 
-Implementation via `Matrix.frobeniusSeminormedAddCommGroup` instance.
+Реализовано через экземпляр `Matrix.frobeniusSeminormedAddCommGroup`.
 -/
 
 open Matrix
@@ -40,7 +40,7 @@ variable {n m : Type*} [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m]
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
--- Not found in Mathlib; replace if an upstream lemma appears.
+-- В Mathlib не найдено; заменить, если появится upstream-лемма.
 lemma Complex.norm_sq_eq_star_mul_self (z : ℂ) : ‖z‖^2 = (star z * z).re := by
   have key : star z * z = z.normSq := by
     simp only [Complex.star_def]
@@ -57,7 +57,7 @@ omit [DecidableEq n] in
 /-- ‖A‖_F² = Re tr(Aᴴ A). Standard identity. -/
 theorem frobenius_norm_sq_eq_trace (A : Matrix n n ℂ) :
     ‖A‖^2 = (trace (Aᴴ * A)).re := by
-  -- Show the sum part directly using ℝ powers
+  -- Показываем часть с суммой напрямую, используя степени ℝ
   have key : ∑ i : n, ∑ j : n, ‖A i j‖ ^ (2:ℝ) = (trace (Aᴴ * A)).re := by
     show ∑ i : n, ∑ j : n, ‖A i j‖ ^ (2:ℝ) = (∑ j : n, (Aᴴ * A) j j).re
     have h_entry : ∀ j, (Aᴴ * A) j j = ∑ i, star (A i j) * A i j := by
@@ -73,7 +73,7 @@ theorem frobenius_norm_sq_eq_trace (A : Matrix n n ℂ) :
     apply Finset.sum_congr rfl
     intro i _
     exact Complex.norm_rpow_two_eq_star_mul_self (A i j)
-  -- Now the goal is to show ‖A‖^2 = ...
+  -- Теперь нужно показать ‖A‖^2 = ...
   rw [frobenius_norm_def]
   have h_nonneg : 0 ≤ ∑ i : n, ∑ j : n, ‖A i j‖ ^ (2:ℝ) :=
     Finset.sum_nonneg (fun i _ => Finset.sum_nonneg (fun j _ => Real.rpow_nonneg (norm_nonneg _) _))
@@ -89,10 +89,10 @@ theorem frobenius_norm_sq_eq_trace (A : Matrix n n ℂ) :
     norm_num
   exact rpow_half_mul_self.trans key
 
-/-! ### Unitary Invariance of Trace -/
+/-! ### Унитарная инвариантность следа -/
 
-/-- Left multiplication by a unitary matrix preserves trace(Aᴴ * A).
-Uses: (U*A)ᴴ*(U*A) = Aᴴ*Uᴴ*U*A = Aᴴ*A since Uᴴ*U = 1. -/
+/-- Умножение слева на унитарную матрицу сохраняет trace(Aᴴ * A).
+Используем: (U*A)ᴴ*(U*A) = Aᴴ*Uᴴ*U*A = Aᴴ*A, так как Uᴴ*U = 1. -/
 lemma trace_conjTranspose_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) :
     trace (((U : Matrix n n ℂ) * A)ᴴ * ((U : Matrix n n ℂ) * A)) = trace (Aᴴ * A) := by
   have h_unitary : (U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ) = 1 := by
@@ -100,14 +100,14 @@ lemma trace_conjTranspose_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n �
     simp only [star_eq_conjTranspose] at h
     exact h
   simp only [conjTranspose_mul]
-  -- Goal: (Aᴴ * Uᴴ * (U * A)).trace = (Aᴴ * A).trace
+  -- Цель: (Aᴴ * Uᴴ * (U * A)).trace = (Aᴴ * A).trace
   have h1 : Aᴴ * (U : Matrix n n ℂ)ᴴ * ((U : Matrix n n ℂ) * A) =
             Aᴴ * ((U : Matrix n n ℂ)ᴴ * (U : Matrix n n ℂ)) * A := by
     rw [mul_assoc, mul_assoc, mul_assoc]
   rw [h1, h_unitary, mul_one]
 
-/-- Right multiplication by a unitary matrix preserves trace(Aᴴ * A).
-Uses trace cyclicity: trace(VᴴAᴴAV) = trace(VVᴴAᴴA) = trace(AᴴA) since VVᴴ = 1. -/
+/-- Умножение справа на унитарную матрицу сохраняет trace(Aᴴ * A).
+Используем цикличность следа: trace(VᴴAᴴAV) = trace(VVᴴAᴴA) = trace(AᴴA), так как VVᴴ = 1. -/
 lemma trace_conjTranspose_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
     trace ((A * (V : Matrix n n ℂ))ᴴ * (A * (V : Matrix n n ℂ))) = trace (Aᴴ * A) := by
   have h_unitary : (V : Matrix n n ℂ) * (V : Matrix n n ℂ)ᴴ = 1 := by
@@ -115,7 +115,7 @@ lemma trace_conjTranspose_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n �
     simp only [star_eq_conjTranspose] at h
     exact h
   simp only [conjTranspose_mul]
-  -- Goal: ((↑V)ᴴ * Aᴴ * (A * ↑V)).trace = (Aᴴ * A).trace
+  -- Цель: ((↑V)ᴴ * Aᴴ * (A * ↑V)).trace = (Aᴴ * A).trace
   have step1 : (V : Matrix n n ℂ)ᴴ * Aᴴ * (A * (V : Matrix n n ℂ)) =
                (V : Matrix n n ℂ)ᴴ * (Aᴴ * A) * (V : Matrix n n ℂ) := by
     rw [mul_assoc, mul_assoc, mul_assoc]
@@ -124,9 +124,9 @@ lemma trace_conjTranspose_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n �
   -- (↑V * (↑V)ᴴ * (Aᴴ * A)).trace = (Aᴴ * A).trace
   rw [← mul_assoc, h_unitary, one_mul]
 
-/-! ### Unitary Invariance of Frobenius Norm -/
+/-! ### Унитарная инвариантность нормы Фробениуса -/
 
-/-- Left multiplication by unitary preserves Frobenius norm. -/
+/-- Умножение слева на унитарную матрицу сохраняет норму Фробениуса. -/
 theorem frobenius_norm_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) :
     ‖(U : Matrix n n ℂ) * A‖ = ‖A‖ := by
   have h_sq : ‖(U : Matrix n n ℂ) * A‖^2 = ‖A‖^2 := by
@@ -136,7 +136,7 @@ theorem frobenius_norm_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ)
   have h2 : 0 ≤ ‖A‖ := norm_nonneg _
   rw [← Real.sqrt_sq h1, ← Real.sqrt_sq h2, h_sq]
 
-/-- Right multiplication by unitary preserves Frobenius norm. -/
+/-- Умножение справа на унитарную матрицу сохраняет норму Фробениуса. -/
 theorem frobenius_norm_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
     ‖A * (V : Matrix n n ℂ)‖ = ‖A‖ := by
   have h_sq : ‖A * (V : Matrix n n ℂ)‖^2 = ‖A‖^2 := by
@@ -146,9 +146,9 @@ theorem frobenius_norm_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ)
   have h2 : 0 ≤ ‖A‖ := norm_nonneg _
   rw [← Real.sqrt_sq h1, ← Real.sqrt_sq h2, h_sq]
 
-/-! ### Diagonal Matrix Norm -/
+/-! ### Норма диагональной матрицы -/
 
-/-- The Frobenius norm squared of a diagonal matrix equals the sum of squared entries. -/
+/-- Квадрат нормы Фробениуса диагональной матрицы равен сумме квадратов элементов. -/
 theorem frobenius_norm_sq_diagonal (d : n → ℂ) :
     ‖diagonal d‖^2 = ∑ i : n, ‖d i‖^2 := by
   rw [frobenius_norm_sq_eq_trace]
@@ -158,7 +158,7 @@ theorem frobenius_norm_sq_diagonal (d : n → ℂ) :
     intro i
     show ∑ j, (diagonal d)ᴴ i j * diagonal d j i = _
     simp only [conjTranspose_apply, diagonal_apply]
-  -- Simplify inner sums: only j = i contributes
+  -- Упрощаем внутренние суммы: ненулевой вклад даёт только j = i
   have inner_sum_eq : ∀ i : n, ∑ j : n, star (if j = i then d j else 0) * (if j = i then d j else 0) =
                                 star (d i) * d i := by
     intro i
@@ -168,7 +168,7 @@ theorem frobenius_norm_sq_diagonal (d : n → ℂ) :
       simp [hji]
     · intro hi
       exact absurd (Finset.mem_univ i) hi
-  -- Apply to convert double sum to single sum
+  -- Применяем, чтобы превратить двойную сумму в одиночную
   have sum_eq : ∑ i : n, ∑ j : n, star (if j = i then d j else 0) * (if j = i then d j else 0) =
                 ∑ i : n, star (d i) * d i := by
     apply Finset.sum_congr rfl
@@ -186,9 +186,9 @@ theorem frobenius_norm_sq_diagonal (d : n → ℂ) :
   simp only [Complex.ofReal_re]
   rw [Complex.normSq_eq_norm_sq]
 
-/-! ### Main Theorem: Frobenius Error Formula -/
+/-! ### Основная теорема: формула ошибки Фробениуса -/
 
-/-- Tail singular values are non-negative. -/
+/-- Хвостовые сингулярные значения неотрицательны. -/
 theorem truncatedSingularValues_tail_nonneg (A : Matrix n n ℂ) (k : ℕ) (i : n) :
     0 ≤ Matrix.SVD.truncatedSingularValues_tail A k i := by
   unfold Matrix.SVD.truncatedSingularValues_tail
@@ -197,45 +197,45 @@ theorem truncatedSingularValues_tail_nonneg (A : Matrix n n ℂ) (k : ℕ) (i : 
   · exact Matrix.SVD.singularValues₀_nonneg A _
   · rfl
 
-/-- Helper: star of a unitary matrix is also unitary. -/
+/-- Вспомогательное: star унитарной матрицы тоже унитарна. -/
 private lemma star_unitary_mem (V : unitaryGroup n ℂ) :
     (star (V : Matrix n n ℂ)) ∈ unitaryGroup n ℂ := by
   rw [mem_unitaryGroup_iff']
   simp only [star_star]
   exact mem_unitaryGroup_iff.mp V.2
 
-/-- Helper for converting |r|² to r² when r ≥ 0. -/
+/-- Вспомогательное: преобразование |r|² в r² при r ≥ 0. -/
 private lemma sq_abs_eq_sq_of_nonneg {r : ℝ} (h : 0 ≤ r) : |r|^2 = r^2 := by
   rw [abs_of_nonneg h]
 
 set_option maxHeartbeats 400000 in
-/-- The Frobenius norm squared of A - Aₖ equals the sum of squared tail singular values.
-    This is the key formula for the Eckart-Young theorem.
-
-    Proof strategy:
-    1. Use `truncatedSVD_add_tail`: A - Aₖ = truncatedSVD_tail A k = U * Σ_tail * Vᴴ
-    2. Apply unitary invariance: ‖U * Σ_tail * Vᴴ‖_F = ‖Σ_tail‖_F
-    3. Apply diagonal norm formula: ‖Σ_tail‖_F² = Σᵢ |σ_tail(i)|² -/
+/-- Квадрат нормы Фробениуса A - Aₖ равен сумме квадратов хвостовых сингулярных значений.
+    Это ключевая формула для теоремы Эккарта–Юнга.
+    
+    План доказательства:
+    1. Используем `truncatedSVD_add_tail`: A - Aₖ = truncatedSVD_tail A k = U * Σ_tail * Vᴴ
+    2. Применяем унитарную инвариантность: ‖U * Σ_tail * Vᴴ‖_F = ‖Σ_tail‖_F
+    3. Применяем формулу для диагональной нормы: ‖Σ_tail‖_F² = Σᵢ |σ_tail(i)|² -/
 theorem frobenius_error_truncatedSVD (A : Matrix n n ℂ) (k : ℕ) :
     ‖A - Matrix.SVD.truncatedSVD A k‖^2 =
       ∑ i : n, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 := by
-  -- Abbreviations for readability
+  -- Сокращения для читаемости
   set U := Matrix.SVD.constructedU A with hU_def
   set V := Matrix.SVD.rightUnitary A with hV_def
   set d := Matrix.SVD.truncatedSingularValues_tail A k with hd_def
   set D := diagonal (Complex.ofReal ∘ d) with hD_def
   set Vstar : unitaryGroup n ℂ := ⟨star (V : Matrix n n ℂ), star_unitary_mem V⟩ with hVstar_def
 
-  -- Step 1: A - Aₖ = truncatedSVD_tail by truncatedSVD_add_tail
+  -- Шаг 1: A - Aₖ = truncatedSVD_tail by truncatedSVD_add_tail
   have h_sub : A - Matrix.SVD.truncatedSVD A k = Matrix.SVD.truncatedSVD_tail A k :=
     sub_eq_of_eq_add' (Matrix.SVD.truncatedSVD_add_tail A k)
 
-  -- Step 2: truncatedSVD_tail = U * D * Vᴴ
+  -- Шаг 2: truncatedSVD_tail = U * D * Vᴴ
   have h_tail_eq : Matrix.SVD.truncatedSVD_tail A k = (U : Matrix n n ℂ) * D * star (V : Matrix n n ℂ) := by
     simp only [hU_def, hV_def, hD_def, hd_def]
     rfl
 
-  -- Step 3: Compute the norm via unitary invariance
+  -- Шаг 3: вычисляем норму через унитарную инвариантность
   have h_norm_tail : ‖Matrix.SVD.truncatedSVD_tail A k‖ = ‖D‖ := by
     rw [h_tail_eq]
     -- ‖U * D * Vᴴ‖ = ‖U * D‖ (right unitary)
@@ -250,42 +250,42 @@ theorem frobenius_error_truncatedSVD (A : Matrix n n ℂ) (k : ℕ) :
     have h2 : ‖(U : Matrix n n ℂ) * D‖ = ‖D‖ := frobenius_norm_unitary_mul U D
     rw [h1, h2]
 
-  -- Step 4: Compute ‖D‖² using diagonal formula
+  -- Шаг 4: вычисляем ‖D‖² по формуле для диагональной матрицы
   have h_D_sq : ‖D‖^2 = ∑ i : n, ‖(Complex.ofReal ∘ d) i‖^2 := frobenius_norm_sq_diagonal (Complex.ofReal ∘ d)
 
-  -- Step 5: Simplify ‖Complex.ofReal r‖^2 = r^2 for r ≥ 0
+  -- Шаг 5: упрощаем ‖Complex.ofReal r‖^2 = r^2 при r ≥ 0
   have h_sum_eq : ∑ i : n, ‖(Complex.ofReal ∘ d) i‖^2 = ∑ i : n, d i ^ 2 := by
     apply Finset.sum_congr rfl
     intro i _
     simp only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs]
     exact sq_abs_eq_sq_of_nonneg (by simp only [hd_def]; exact truncatedSingularValues_tail_nonneg A k i)
 
-  -- Combine all steps
+  -- Объединяем все шаги
   calc ‖A - Matrix.SVD.truncatedSVD A k‖^2
       = ‖Matrix.SVD.truncatedSVD_tail A k‖^2 := by rw [h_sub]
     _ = ‖D‖^2 := by rw [h_norm_tail]
     _ = ∑ i : n, ‖(Complex.ofReal ∘ d) i‖^2 := h_D_sq
     _ = ∑ i : n, d i ^ 2 := h_sum_eq
 
-/-! ### Eckart-Young Theorem (Frobenius Norm) -/
+/-! ### Теорема Эккарта–Юнга (норма Фробениуса) -/
 
 section EckartYoung
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Unitary transformation from the left preserves matrix rank. -/
+/-- Унитарное преобразование слева сохраняет ранг матрицы. -/
 lemma rank_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) :
     ((U : Matrix n n ℂ) * A).rank = A.rank := by
   have hU : IsUnit (U : Matrix n n ℂ).det := Matrix.UnitaryGroup.det_isUnit U
   exact Matrix.rank_mul_eq_right_of_isUnit_det (U : Matrix n n ℂ) A hU
 
-/-- Unitary transformation from the right preserves matrix rank. -/
+/-- Унитарное преобразование справа сохраняет ранг матрицы. -/
 lemma rank_mul_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
     (A * (V : Matrix n n ℂ)).rank = A.rank := by
   have hV : IsUnit (V : Matrix n n ℂ).det := Matrix.UnitaryGroup.det_isUnit V
   exact Matrix.rank_mul_eq_left_of_isUnit_det (V : Matrix n n ℂ) A hV
 
-/-- Star of unitary matrix preserves matrix rank under left multiplication. -/
+/-- Star унитарной матрицы сохраняет ранг матрицы при умножении слева. -/
 lemma rank_star_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) :
     (star (U : Matrix n n ℂ) * A).rank = A.rank := by
   have h_mem : star (U : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
@@ -295,7 +295,7 @@ lemma rank_star_unitary_mul (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) :
   let Ustar : unitaryGroup n ℂ := ⟨star (U : Matrix n n ℂ), h_mem⟩
   exact rank_unitary_mul Ustar A
 
-/-- Star of unitary matrix preserves matrix rank under right multiplication. -/
+/-- Star унитарной матрицы сохраняет ранг матрицы при умножении справа. -/
 lemma rank_mul_star_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
     (A * star (V : Matrix n n ℂ)).rank = A.rank := by
   have h_mem : star (V : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
@@ -305,7 +305,7 @@ lemma rank_mul_star_unitary (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
   let Vstar : unitaryGroup n ℂ := ⟨star (V : Matrix n n ℂ), h_mem⟩
   exact rank_mul_unitary A Vstar
 
-/-- Sandwich between unitary matrices preserves rank: rank(U* * A * V) = rank(A). -/
+/-- «Сэндвич» между унитарными матрицами сохраняет ранг: rank(U* * A * V) = rank(A). -/
 lemma rank_star_unitary_mul_unitary (U : unitaryGroup n ℂ) (A : Matrix n n ℂ) (V : unitaryGroup n ℂ) :
     (star (U : Matrix n n ℂ) * A * (V : Matrix n n ℂ)).rank = A.rank := by
   calc (star (U : Matrix n n ℂ) * A * (V : Matrix n n ℂ)).rank
@@ -313,15 +313,15 @@ lemma rank_star_unitary_mul_unitary (U : unitaryGroup n ℂ) (A : Matrix n n ℂ
     _ = (A * (V : Matrix n n ℂ)).rank := rank_star_unitary_mul U (A * (V : Matrix n n ℂ))
     _ = A.rank := rank_mul_unitary A V
 
-/-- The error ‖A - B‖_F equals ‖Sig - U* B V‖_F in the SVD basis.
-    This transforms the optimization problem to diagonal form. -/
+/-- Ошибка ‖A - B‖_F равна ‖Sig - U* B V‖_F в базисе SVD.
+    Это приводит задачу оптимизации к диагональному виду. -/
 lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
     ‖A - B‖ = ‖diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A) -
                star (Matrix.SVD.constructedU A : Matrix n n ℂ) * B * (Matrix.SVD.rightUnitary A : Matrix n n ℂ)‖ := by
   let U := Matrix.SVD.constructedU A
   let V := Matrix.SVD.rightUnitary A
   let Sig := diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A)
-  -- The SVD: A = U * Sig * V*
+  -- SVD: A = U * Sig * V*
   have h_svd : A = (U : Matrix n n ℂ) * Sig * star (V : Matrix n n ℂ) := by
     have h_AV := Matrix.SVD.AV_eq_constructedU_mul_sigma A
     have h_V_unitary : (V : Matrix n n ℂ) * star (V : Matrix n n ℂ) = 1 :=
@@ -354,7 +354,7 @@ lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
         _ = Sig * 1 := by rw [h_V_unitary]
         _ = Sig := by rw [mul_one]
     rw [step1, step2]
-  -- Use unitary invariance of Frobenius norm
+  -- Используем унитарную инвариантность нормы Фробениуса
   have h_mem_U : star (U : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
     rw [mem_unitaryGroup_iff']
     simp only [star_star]
@@ -366,14 +366,14 @@ lemma frobenius_error_in_svd_basis (A B : Matrix n n ℂ) :
     _ = ‖star (U : Matrix n n ℂ) * (A - B) * (V : Matrix n n ℂ)‖ := rfl
     _ = ‖Sig - star (U : Matrix n n ℂ) * B * (V : Matrix n n ℂ)‖ := by rw [h_transform]
 
-/-- The Frobenius norm squared of the difference between a diagonal and an arbitrary matrix
-    can be decomposed into diagonal and off-diagonal contributions. -/
+/-- Квадрат нормы Фробениуса разности диагональной и произвольной матрицы
+    раскладывается на диагональный и внедиагональный вклады. -/
 lemma frobenius_sq_diagonal_minus_matrix (d : n → ℂ) (C : Matrix n n ℂ) :
     ‖diagonal d - C‖^2 = ∑ i, ‖d i - C i i‖^2 + ∑ i, ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) := by
   rw [frobenius_norm_sq_eq_trace]
   -- Expand trace(Aᴴ * A) = Σᵢⱼ |Aᵢⱼ|²
   -- trace((Aᴴ * A)) = Σᵢ (Aᴴ * A)ᵢᵢ = Σᵢ Σⱼ (Aᴴ)ᵢⱼ * Aⱼᵢ = Σᵢ Σⱼ |Aⱼᵢ|²
-  -- By commutativity of sum = Σⱼ Σᵢ |Aⱼᵢ|² = Σᵢ Σⱼ |Aᵢⱼ|² (relabeling)
+  -- По коммутативности суммы = Σⱼ Σᵢ |Aⱼᵢ|² = Σᵢ Σⱼ |Aᵢⱼ|² (переименование индексов)
   have h_expand : (trace ((diagonal d - C)ᴴ * (diagonal d - C))).re =
                   ∑ i, ∑ j, ‖(diagonal d - C) i j‖^2 := by
     show (∑ i, ((diagonal d - C)ᴴ * (diagonal d - C)) i i).re =
@@ -385,7 +385,7 @@ lemma frobenius_sq_diagonal_minus_matrix (d : n → ℂ) (C : Matrix n n ℂ) :
       simp only [conjTranspose_apply]
     simp only [h_entry]
     rw [Complex.re_sum]
-    -- Swap the sum order: Σᵢ Σⱼ |Mⱼᵢ|² = Σⱼ Σᵢ |Mⱼᵢ|² = Σᵢ Σⱼ |Mᵢⱼ|²
+    -- Меняем порядок суммирования: Σᵢ Σⱼ |Mⱼᵢ|² = Σⱼ Σᵢ |Mⱼᵢ|² = Σᵢ Σⱼ |Mᵢⱼ|²
     rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro i _
@@ -394,7 +394,7 @@ lemma frobenius_sq_diagonal_minus_matrix (d : n → ℂ) (C : Matrix n n ℂ) :
     intro j _
     rw [Complex.norm_sq_eq_star_mul_self]
   rw [h_expand]
-  -- Split each inner sum into the diagonal term and off-diagonal terms
+  -- Разбиваем каждую внутреннюю сумму на диагональное слагаемое и внедиагональные
   have h_rewrite : ∀ i : n, ∑ j, ‖(diagonal d - C) i j‖^2 =
       ‖d i - C i i‖^2 + ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) := by
     intro i
@@ -412,16 +412,16 @@ lemma frobenius_sq_diagonal_minus_matrix (d : n → ℂ) (C : Matrix n n ℂ) :
           apply Finset.sum_congr rfl
           intro j hj
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, ne_eq] at hj
-          -- hj : ¬j = i, we need to show (if i = j then d i else 0) = 0
+          -- hj : ¬j = i, нужно показать (if i = j then d i else 0) = 0
           have hij : ¬i = j := fun h => hj h.symm
           simp only [Matrix.sub_apply, diagonal_apply, if_neg hij, zero_sub, norm_neg]
       _ = ‖d i - C i i‖^2 + ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) := by
           congr 1
-          -- Need to show Σ_{j ≠ i} ‖C i j‖² = Σⱼ (if i ≠ j then ‖C i j‖² else 0)
+          -- Нужно показать Σ_{j ≠ i} ‖C i j‖² = Σⱼ (if i ≠ j then ‖C i j‖² else 0)
           rw [Finset.sum_filter]
           apply Finset.sum_congr rfl
           intro j _
-          -- When j ≠ i, need i ≠ j; when ¬(j ≠ i), both sides are 0
+          -- Когда j ≠ i, нужно i ≠ j; когда ¬(j ≠ i), обе части равны 0
           by_cases h : j = i
           · simp only [h, ne_eq, not_true_eq_false, ↓reduceIte]
           · have h' : i ≠ j := fun h' => h h'.symm
@@ -429,13 +429,13 @@ lemma frobenius_sq_diagonal_minus_matrix (d : n → ℂ) (C : Matrix n n ℂ) :
   simp_rw [h_rewrite]
   rw [Finset.sum_add_distrib]
 
-/-- Key insight: For the truncated singular value diagonal matrix,
-    the Frobenius squared error is the sum of squared tail singular values. -/
+/-- Ключевое наблюдение: для диагональной матрицы усечённых сингулярных значений
+    квадрат ошибки Фробениуса равен сумме квадратов хвостовых сингулярных значений. -/
 lemma frobenius_sq_truncated_diagonal (A : Matrix n n ℂ) (k : ℕ) :
     ‖diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A) -
      diagonal (Complex.ofReal ∘ Matrix.SVD.truncatedSingularValues A k)‖^2 =
     ∑ i : n, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 := by
-  -- The difference of diagonals is diagonal(singularValues - truncated) = diagonal(tail)
+  -- Разность диагональных матриц — это diagonal(singularValues - truncated) = diagonal(tail)
   have h_diff : diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A) -
                 diagonal (Complex.ofReal ∘ Matrix.SVD.truncatedSingularValues A k) =
                 diagonal (Complex.ofReal ∘ Matrix.SVD.truncatedSingularValues_tail A k) := by
@@ -454,70 +454,70 @@ lemma frobenius_sq_truncated_diagonal (A : Matrix n n ℂ) (k : ℕ) :
   simp only [Function.comp_apply, Complex.norm_real, Real.norm_eq_abs]
   rw [sq_abs_eq_sq_of_nonneg (truncatedSingularValues_tail_nonneg A k i)]
 
-/-! ### Eckart-Young Core Lemma
+/-! ### Основная лемма Эккарта–Юнга
 
-The following lemma is the essential mathematical content of the Eckart-Young theorem.
-It states that for sorted singular values σ₁ ≥ σ₂ ≥ ... ≥ σₙ ≥ 0 and any matrix C
-with rank(C) ≤ k, the tail sum of squared singular values is bounded:
+Следующая лемма — математическое ядро теоремы Эккарта–Юнга.
+Она утверждает, что для отсортированных сингулярных значений σ₁ ≥ σ₂ ≥ ... ≥ σₙ ≥ 0
+и любой матрицы C с rank(C) ≤ k сумма квадратов хвостовых сингулярных значений ограничена:
 
   σₖ₊₁² + σₖ₊₂² + ... + σₙ² ≤ Σᵢ |σᵢ - Cᵢᵢ|²
 
-**Proof Strategy:**
+**Стратегия доказательства:**
 
-The Eckart-Young theorem states that the truncated SVD minimizes the Frobenius norm
-error among all rank-k approximations. The proof works in the SVD basis where:
-- A becomes the diagonal matrix Σ = diag(σ₁, ..., σₙ)
-- The truncated SVD becomes Σₖ = diag(σ₁, ..., σₖ, 0, ..., 0)
-- Any rank-k approximation B becomes C = U*BV with rank(C) ≤ k
+Теорема Эккарта–Юнга утверждает, что усечённое SVD минимизирует ошибку
+по норме Фробениуса среди всех аппроксимаций ранга k. Доказательство идёт в базисе SVD, где:
+- A становится диагональной матрицей Σ = diag(σ₁, ..., σₙ)
+- Усечённое SVD становится Σₖ = diag(σ₁, ..., σₖ, 0, ..., 0)
+- Любая аппроксимация ранга k B становится C = U*BV с rank(C) ≤ k
 
-The full Frobenius error decomposes as:
+Полная ошибка Фробениуса раскладывается так:
   ‖Σ - C‖² = Σᵢ |σᵢ - Cᵢᵢ|² + Σᵢ≠ⱼ |Cᵢⱼ|²
 
-The key insight is that:
-1. Off-diagonal terms are always ≥ 0
-2. For the truncated diagonal Σₖ, off-diagonal terms are 0
-3. The diagonal terms of Σₖ give error Σᵢ≥ₖ σᵢ²
+Ключевые наблюдения:
+1. Внедиагональные слагаемые всегда ≥ 0
+2. Для усечённой диагональной Σₖ внедиагональные слагаемые равны 0
+3. Диагональные слагаемые Σₖ дают ошибку Σᵢ≥ₖ σᵢ²
 
-A diagonal-only bound is FALSE: n=2, k=1, σ=(2,1), C=[[2,1],[2,1]] has rank 1
-but diag(C) = σ. The proof therefore uses the full Frobenius norm (off-diagonal
-terms included), via Thompson interlacing from WeylInequality.lean.
+Граница только по диагонали ЛОЖНА: n=2, k=1, σ=(2,1), C=[[2,1],[2,1]] имеет ранг 1,
+но diag(C) = σ. Поэтому доказательство использует полную норму Фробениуса
+(с внедиагональными слагаемыми) через перемежение Томпсона из WeylInequality.lean.
 
-Reference: Horn & Johnson, "Matrix Analysis" (2012), Theorem 7.4.9.
+Ссылка: Horn & Johnson, "Matrix Analysis" (2012), Theorem 7.4.9.
 -/
 
-/-! ### Eckart-Young Theorem -/
+/-! ### Теорема Эккарта–Юнга -/
 
-/-- The Eckart-Young theorem (Frobenius norm): The truncated SVD is the
-    optimal rank-k approximation in Frobenius norm.
-
-    For any matrix B with rank(B) ≤ k:
+/-- Теорема Эккарта–Юнга (норма Фробениуса): усечённое SVD —
+    оптимальная аппроксимация ранга k по норме Фробениуса.
+    
+    Для любой матрицы B с rank(B) ≤ k:
     ‖A - truncatedSVD A k‖_F ≤ ‖A - B‖_F
-
-    Proof strategy (Horn & Johnson):
-    1. Transform to SVD basis using unitary invariance
-    2. In SVD basis, A becomes diagonal Σ
-    3. Any rank-k approximation C = U* B V also has rank ≤ k
-    4. Thompson interlacing bounds the tail sum by the full Frobenius error
-       (diagonal deviations alone do not suffice; see the section note) -/
+    
+    Стратегия доказательства (Horn & Johnson):
+    1. Переходим в базис SVD, используя унитарную инвариантность
+    2. В базисе SVD матрица A становится диагональной Σ
+    3. Любая аппроксимация ранга k C = U* B V также имеет ранг ≤ k
+    4. Перемежение Томпсона ограничивает сумму хвоста полной ошибкой Фробениуса
+       (одних отклонений по диагонали недостаточно; см. замечание раздела) -/
 theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
     (B : Matrix n n ℂ) (hB : B.rank ≤ k) :
     ‖A - Matrix.SVD.truncatedSVD A k‖ ≤ ‖A - B‖ := by
-  -- Abbreviations for SVD components
+  -- Сокращения для компонент SVD
   let U := Matrix.SVD.constructedU A
   let V := Matrix.SVD.rightUnitary A
   let Sig := diagonal (Complex.ofReal ∘ Matrix.SVD.singularValues A)
   let Sigk := diagonal (Complex.ofReal ∘ Matrix.SVD.truncatedSingularValues A k)
   let C := star (U : Matrix n n ℂ) * B * (V : Matrix n n ℂ)
 
-  -- Step 1: rank(C) = rank(B) ≤ k
+  -- Шаг 1: rank(C) = rank(B) ≤ k
   have _hC : C.rank ≤ k := by
     calc C.rank = B.rank := rank_star_unitary_mul_unitary U B V
       _ ≤ k := hB
 
-  -- Step 2: Transform both errors to SVD basis using unitary invariance
+  -- Шаг 2: переводим обе ошибки в базис SVD через унитарную инвариантность
   have h_error_svd_basis : ‖A - B‖ = ‖Sig - C‖ := frobenius_error_in_svd_basis A B
 
-  -- Step 3: The truncated SVD error in SVD basis equals diagonal truncation error
+  -- Шаг 3: ошибка усечённого SVD в базисе SVD равна ошибке диагонального усечения
   have h_truncated_in_basis : ‖A - Matrix.SVD.truncatedSVD A k‖ = ‖Sig - Sigk‖ := by
     have h1 := frobenius_error_truncatedSVD A k
     have h2 := frobenius_sq_truncated_diagonal A k
@@ -526,8 +526,8 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
     have h_nonneg2 : 0 ≤ ‖Sig - Sigk‖ := norm_nonneg _
     exact (sq_eq_sq₀ h_nonneg1 h_nonneg2).mp h_sq_eq
 
-  -- Step 4: Main inequality ‖Sig - Sigk‖ ≤ ‖Sig - C‖
-  -- We prove ‖Sig - Sigk‖² ≤ ‖Sig - C‖² for any rank-k matrix C.
+  -- Шаг 4: основное неравенство ‖Sig - Sigk‖ ≤ ‖Sig - C‖
+  -- Доказываем ‖Sig - Sigk‖² ≤ ‖Sig - C‖² для любой матрицы C ранга k.
 
   suffices h_key : ‖Sig - Sigk‖^2 ≤ ‖Sig - C‖^2 by
     rw [h_truncated_in_basis, h_error_svd_basis]
@@ -537,8 +537,8 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
     rw [Real.sqrt_sq h_nonneg1, Real.sqrt_sq h_nonneg2] at h_le
     exact h_le
 
-  -- Use the Frobenius decomposition: ‖Σ - C‖² = diagonal part + off-diagonal part
-  -- The off-diagonal part is ≥ 0, so it suffices to show:
+  -- Используем разложение Фробениуса: ‖Σ - C‖² = диагональная часть + внедиагональная
+  -- Внедиагональная часть ≥ 0, поэтому достаточно показать:
   -- ‖Σ - Σₖ‖² ≤ ∑ᵢ |σᵢ - Cᵢᵢ|² + (off-diagonal ≥ 0)
 
   let σ := Matrix.SVD.singularValues A
@@ -548,12 +548,12 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
   have h_lhs : ‖Sig - Sigk‖^2 = ∑ i : n, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 :=
     frobenius_sq_truncated_diagonal A k
 
-  -- RHS decomposition using frobenius_sq_diagonal_minus_matrix
+  -- Разложение правой части через frobenius_sq_diagonal_minus_matrix
   have h_rhs : ‖Sig - C‖^2 = ∑ i, ‖(Complex.ofReal ∘ σ) i - C i i‖^2 +
       ∑ i, ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) :=
     frobenius_sq_diagonal_minus_matrix (Complex.ofReal ∘ σ) C
 
-  -- The off-diagonal sum is nonnegative
+  -- Внедиагональная сумма неотрицательна
   have h_offdiag_nonneg : 0 ≤ ∑ i, ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) := by
     apply Finset.sum_nonneg
     intro i _
@@ -563,145 +563,149 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
 
   rw [h_lhs, h_rhs]
 
-  -- It suffices to show: ∑ᵢ (tail σᵢ)² ≤ ∑ᵢ |σᵢ - Cᵢᵢ|² + off-diagonal
-  -- This is NOT true for diagonal terms alone (the bug we found).
-  -- However, the full inequality including off-diagonal terms IS true.
+  -- Достаточно показать: ∑ᵢ (tail σᵢ)² ≤ ∑ᵢ |σᵢ - Cᵢᵢ|² + внедиагональная часть
+  -- Для одних диагональных слагаемых это НЕ верно (найденная ошибка).
+  -- Однако полное неравенство с внедиагональными слагаемыми верно.
 
-  -- MATHEMATICAL PROOF OUTLINE (Eckart-Young-Mirsky via singular value interlacing):
+  -- СХЕМА МАТЕМАТИЧЕСКОГО ДОКАЗАТЕЛЬСТВА (Эккарт–Юнг–Мирский через перемежение):
   --
-  -- Let s₁ ≥ s₂ ≥ ... ≥ sₙ be the singular values of (Σ - C).
-  -- Then: ‖Σ - C‖² = ∑ⱼ sⱼ² (Frobenius norm = sum of squared singular values)
+  -- Пусть s₁ ≥ s₂ ≥ ... ≥ sₙ — сингулярные значения (Σ - C).
+  -- Тогда: ‖Σ - C‖² = ∑ⱼ sⱼ² (норма Фробениуса = сумма квадратов сингулярных значений)
   --
-  -- Key fact (Weyl's inequality): For any matrices A, B:
+  -- Ключевой факт (неравенство Вейля): для любых матриц A, B:
   --   σⱼ(A + B) ≤ σ₁(A) + σⱼ(B) for all j
-  --   σⱼ(A) ≤ σⱼ₊ₖ(A + B) + σₖ₊₁(B) for appropriate indices
+  --   σⱼ(A) ≤ σⱼ₊ₖ(A + B) + σₖ₊₁(B) для подходящих индексов
   --
   -- Applied to A = Σ - C and B = C (so A + B = Σ):
-  -- Since rank(C) ≤ k, C has at most k nonzero singular values.
-  -- Therefore σⱼ(C) = 0 for j > k.
+  -- Так как rank(C) ≤ k, матрица C имеет не более k ненулевых сингулярных значений.
+  -- Поэтому σⱼ(C) = 0 for j > k.
   --
-  -- By Weyl: σⱼ(Σ) ≤ σⱼ(Σ - C) + σ₁(C) for all j
+  -- По Вейлю: σⱼ(Σ) ≤ σⱼ(Σ - C) + σ₁(C) для всех j
   --          σⱼ(Σ - C) ≥ σⱼ(Σ) - σ₁(C)
   --
   -- For j > k: σⱼ(Σ) ≤ σⱼ(Σ - C) + σⱼ(C) = σⱼ(Σ - C) + 0 = σⱼ(Σ - C)
-  --            (using the interlacing variant)
+  --            (используем вариант с перемежением)
   --
-  -- Therefore: ∑_{j>k} σⱼ(Σ)² ≤ ∑_{j>k} σⱼ(Σ - C)² ≤ ∑ⱼ σⱼ(Σ - C)² = ‖Σ - C‖²
+  -- Поэтому: ∑_{j>k} σⱼ(Σ)² ≤ ∑_{j>k} σⱼ(Σ - C)² ≤ ∑ⱼ σⱼ(Σ - C)² = ‖Σ - C‖²
   --
-  -- The statement is mathematically correct per Horn & Johnson Theorem 7.4.9.
-  -- Now proved using Thompson interlacing from WeylInequality.lean
+  -- Утверждение математически верно по Horn & Johnson, Theorem 7.4.9.
+  -- Теперь доказано через перемежение Томпсона из WeylInequality.lean
 
-  -- Handle the empty case first
+  -- Сначала разбираем пустой случай
   by_cases hn : Nonempty n
   case neg =>
-    -- If n is empty, all sums are trivially 0
+    -- Если n пусто, все суммы тривиально равны 0
     have h_empty : IsEmpty n := not_nonempty_iff.mp hn
     simp only [@Finset.univ_eq_empty n _ h_empty, Finset.sum_empty, le_refl, add_zero]
 
   case pos =>
-    -- Main proof using Thompson interlacing
-    -- Key insight: For j ≥ k, singularValues₀ Sig j ≤ singularValues₀ (Sig - C) (j-k)
-    -- Since Sig = diagonal(singularValues A), we have singularValues₀ Sig = singularValues₀ A
-    -- (diagonal matrix with non-negative entries has those entries as singular values)
+    -- Основное доказательство через перемежение Томпсона
+    -- Ключевое наблюдение: при j ≥ k singularValues₀ Sig j ≤ singularValues₀ (Sig - C) (j-k)
+    -- Так как Sig = diagonal(singularValues A), имеем равенство
+    -- singularValues₀ Sig = singularValues₀ A
+    -- (сингулярные значения диагональной матрицы с неотрицательными элементами — сами элементы)
 
-    -- The RHS = ‖Sig - C‖² = ∑ (singularValues (Sig - C))² by Frobenius norm identity
+    -- Правая часть = ‖Sig - C‖² = ∑ (singularValues (Sig - C))² по тождеству нормы Фробениуса
     have h_frob_sv : ‖Sig - C‖^2 = ∑ i, (Matrix.SVD.singularValues (Sig - C) i)^2 := by
       rw [frobenius_norm_sq_eq_trace]
       exact (Matrix.SVD.sum_sq_singularValues_eq_trace (Sig - C)).symm
 
-    -- Use h_rhs to get the RHS = ‖Sig - C‖²
+    -- Используем h_rhs, чтобы получить правую часть = ‖Sig - C‖²
     have h_rhs' : ∑ i, ‖(Complex.ofReal ∘ σ) i - C i i‖^2 +
         ∑ i, ∑ j, (if i ≠ j then ‖C i j‖^2 else 0) = ‖Sig - C‖^2 := h_rhs.symm
 
-    -- Convert singularValues to singularValues₀ on RHS using reindexing
+    -- Преобразуем singularValues в singularValues₀ справа через перенумерацию
     have h_sv_sum : ∑ i : n, (Matrix.SVD.singularValues (Sig - C) i)^2 =
         ∑ j : Fin (Fintype.card n), (Matrix.SVD.singularValues₀ (Sig - C) j)^2 := by
-      -- singularValues_eq_singularValues₀: sv i = sv₀ (equivOfCardEq.symm i)
-      -- So we need to sum using equivOfCardEq: Fin (card n) ≃ n
+      -- Формула singularValues_eq_singularValues₀: sv i = sv₀ (equivOfCardEq.symm i)
+      -- Значит, нужно суммировать через equivOfCardEq: Fin (card n) ≃ n
       have h : ∀ i : n, (Matrix.SVD.singularValues (Sig - C) i)^2 =
           (Matrix.SVD.singularValues₀ (Sig - C)
             ((Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).symm i))^2 := by
         intro i
         rw [Matrix.SVD.singularValues_eq_singularValues₀]
       simp_rw [h]
-      -- Now: ∑ i : n, sv₀ (e.symm i)^2 = ∑ j : Fin n, sv₀ j^2
-      -- Use Fintype.sum_equiv with e.symm : n ≃ Fin (card n)
+      -- Теперь: ∑ i : n, sv₀ (e.symm i)^2 = ∑ j : Fin n, sv₀ j^2
+      -- Используем Fintype.sum_equiv с e.symm : n ≃ Fin (card n)
       let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
       exact Fintype.sum_equiv e.symm
         (fun i => (Matrix.SVD.singularValues₀ (Sig - C) (e.symm i))^2)
         (fun j => (Matrix.SVD.singularValues₀ (Sig - C) j)^2)
         (fun i => rfl)
 
-    -- Key lemma: singularValues₀ Sig = singularValues₀ A
-    -- This is because Sig = diagonal(σ) where σ = singularValues A
-    -- For a diagonal matrix with non-negative entries, the singular values
-    -- are exactly those entries (possibly reordered for sorting)
-    -- Here, both use the same sorted ordering via eigenvalues₀
+    -- Ключевая лемма: singularValues₀ Sig = singularValues₀ A
+    -- Потому что Sig = diagonal(σ), где σ = singularValues A
+    -- Для диагональной матрицы с неотрицательными элементами сингулярные значения — это
+    -- в точности эти элементы (возможно, в другом порядке после сортировки)
+    -- Здесь обе стороны используют одинаковый порядок сортировки через eigenvalues₀
     have h_sv_eq : ∀ j, Matrix.SVD.singularValues₀ Sig j = Matrix.SVD.singularValues₀ A j := by
       intro j
-      -- Strategy: Sig = diagonal(singularValues A) has the same singular values as A
-      -- because singularValues of a diagonal matrix with nonneg sorted entries are those entries.
+      -- План: Sig = diagonal(singularValues A) имеет те же сингулярные значения, что и A,
+      -- так как сингулярные значения диагональной матрицы с неотриц. отсорт. элементами —
+      -- сами эти элементы
       --
-      -- Key facts:
+      -- Ключевые факты:
       -- 1. singularValues₀ M k = √(eigenvalues₀ (MᴴM) k)
-      -- 2. For Sig = diagonal(d) with d = singularValues A:
-      --    Sigᴴ * Sig = diagonal(d²) since Sig is real diagonal
-      -- 3. eigenvalues₀ of diagonal(d²) = d² (entries already sorted since d is antitone)
+      -- 2. Для Sig = diagonal(d) с d = singularValues A:
+      --    Sigᴴ * Sig = diagonal(d²), так как Sig — вещественная диагональная
+      -- 3. eigenvalues₀ матрицы diagonal(d²) = d² (элементы уже отсортированы, так как d антитонна)
       -- 4. √(d²) = d since d ≥ 0
-      -- 5. Therefore singularValues₀ Sig = d = singularValues₀ A
+      -- 5. Значит, singularValues₀ Sig = d = singularValues₀ A
 
-      -- Use the SVD relationship: A = U * Sig * V* implies Sigᴴ Sig and Aᴴ A have same eigenvalues
-      -- More directly: Sig = diagonal(singularValues A) and singularValues A = singularValues₀ A ∘ e
-      -- where e is the canonical equivalence.
+      -- Связь SVD: из A = U * Sig * V* следует, что у Sigᴴ Sig и Aᴴ A одинаковые
+      -- собственные значения
+      -- Точнее: Sig = diagonal(singularValues A) и singularValues A = singularValues₀ A ∘ e,
+      -- где e — каноническая эквивалентность.
 
-      -- The singular values of diagonal(Complex.ofReal ∘ sv) are |sv| = sv (since sv ≥ 0)
-      -- This follows from: (diagonal d)ᴴ * (diagonal d) = diagonal(|d|²)
-      -- eigenvalues of diagonal(r²) = {r²} for r ≥ 0
-      -- So singularValues = √eigenvalues = |r| = r
+      -- Сингулярные значения diagonal(Complex.ofReal ∘ sv) равны |sv| = sv (так как sv ≥ 0)
+      -- Это следует из: (diagonal d)ᴴ * (diagonal d) = diagonal(|d|²)
+      -- собственные значения diagonal(r²) = {r²} при r ≥ 0
+      -- Значит, singularValues = √eigenvalues = |r| = r
 
-      -- We prove this by showing:
-      -- singularValues₀ Sig j = singularValues₀ A j
-      -- Both equal √(eigenvalues₀ (Aᴴ A) j) by definition
+      -- Доказываем это, показывая:
+      -- Доказываем равенство: singularValues₀ Sig j = singularValues₀ A j
+      -- Обе равны √(eigenvalues₀ (Aᴴ A) j) по определению
 
-      -- Key: Sigᴴ * Sig = diagonal((singularValues A)²) since Sig is real diagonal
+      -- Ключ: Sigᴴ * Sig = diagonal((singularValues A)²), так как Sig — вещественная диагональная
       have h_SigH_Sig : Sigᴴ * Sig = diagonal (fun i => (Complex.ofReal (Matrix.SVD.singularValues A i))^2) := by
         simp only [Sig, diagonal_conjTranspose]
         rw [diagonal_mul_diagonal]
         congr 1
         ext i
         simp only [Function.comp_apply, Pi.star_apply]
-        -- Goal: star (↑(singularValues A i)) * ↑(singularValues A i) = ↑(singularValues A i) ^ 2
-        -- Since ofReal σ is real, star(ofReal σ) = ofReal σ
+        -- Цель: star (↑(singularValues A i)) * ↑(singularValues A i) = ↑(singularValues A i) ^ 2
+        -- Так как ofReal σ вещественно, star(ofReal σ) = ofReal σ
         simp only [Complex.star_def, Complex.conj_ofReal, sq]
 
-      -- And Aᴴ * A has eigenvalues (singularValues A)² = (singularValues₀ A ∘ e)²
-      -- where e : Fin (card n) ≃ n
+      -- А Aᴴ * A имеет собственные значения (singularValues A)² = (singularValues₀ A ∘ e)²,
+      -- где e : Fin (card n) ≃ n
 
-      -- The eigenvalues₀ of Sigᴴ * Sig equal those of Aᴴ * A
-      -- because they have the same characteristic polynomial (both = ∏(X - σᵢ²))
+      -- eigenvalues₀ матрицы Sigᴴ * Sig равны таковым для Aᴴ * A,
+      -- потому что у них одинаковый характеристический многочлен (оба = ∏(X - σᵢ²))
 
-      -- For diagonal matrices: eigenvalues₀ = sorted diagonal entries
-      -- singularValues A are already sorted (antitone) via eigenvalues₀
-      -- So eigenvalues₀(Sigᴴ Sig) = (singularValues A)² = eigenvalues₀(Aᴴ A)
+      -- Для диагональных матриц: eigenvalues₀ = отсортированные диагональные элементы
+      -- singularValues A уже отсортированы (антитонны) через eigenvalues₀
+      -- Отсюда получаем: eigenvalues₀(Sigᴴ Sig) = (singularValues A)² = eigenvalues₀(Aᴴ A)
 
-      -- Therefore singularValues₀ Sig = √eigenvalues₀(Sigᴴ Sig) = √eigenvalues₀(Aᴴ A) = singularValues₀ A
+      -- Поэтому получаем singularValues₀ Sig = √eigenvalues₀(Sigᴴ Sig) =
+      --   √eigenvalues₀(Aᴴ A) = singularValues₀ A
 
-      -- We need to show: √(eigenvalues₀ (Sigᴴ*Sig) j) = √(eigenvalues₀ (Aᴴ*A) j)
-      -- This follows from showing eigenvalues₀ (Sigᴴ*Sig) j = eigenvalues₀ (Aᴴ*A) j
+      -- Нужно показать: √(eigenvalues₀ (Sigᴴ*Sig) j) = √(eigenvalues₀ (Aᴴ*A) j)
+      -- Это следует из eigenvalues₀ (Sigᴴ*Sig) j = eigenvalues₀ (Aᴴ*A) j
 
-      -- Use that both Hermitian matrices have the same characteristic polynomial
+      -- Используем то, что обе эрмитовы матрицы имеют одинаковый характеристический многочлен
       have h_AHA : (Aᴴ * A).PosSemidef := Matrix.posSemidef_conjTranspose_mul_self A
       have h_SigHSig : (Sigᴴ * Sig).PosSemidef := Matrix.posSemidef_conjTranspose_mul_self Sig
 
       have h_charpoly_eq : (Sigᴴ * Sig).charpoly = (Aᴴ * A).charpoly := by
-        -- charpoly of diagonal = product of (X - entries)
+        -- charpoly диагональной = произведение (X - элементы)
         rw [h_SigH_Sig, charpoly_diagonal]
 
-        -- Use that IsHermitian.charpoly_eq
+        -- Используем IsHermitian.charpoly_eq
         have h_AHA_charpoly := h_AHA.isHermitian.charpoly_eq
         rw [h_AHA_charpoly]
 
-        -- Need: ∏ i, (X - C(σᵢ²)) = ∏ i, (X - C(eigenvalues(Aᴴ A) i))
+        -- Нужно: ∏ i, (X - C(σᵢ²)) = ∏ i, (X - C(eigenvalues(Aᴴ A) i))
         apply Finset.prod_congr rfl
         intro i _
         have h_sv_sq := Matrix.SVD.singularValues_sq A i
@@ -710,11 +714,11 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
         congr 2
         exact congrArg Complex.ofReal h_sv_sq
 
-      -- Now use eigenvalues_eq_eigenvalues_iff to get eigenvalues equality
+      -- Теперь применяем eigenvalues_eq_eigenvalues_iff и получаем равенство собственных значений
       have h_eig_eq := (h_SigHSig.isHermitian.eigenvalues_eq_eigenvalues_iff h_AHA.isHermitian).mpr h_charpoly_eq
-      -- h_eig_eq : eigenvalues (Sigᴴ Sig) = eigenvalues (Aᴴ A)
+      -- h_eig_eq : равенство собственных значений: eigenvalues (Sigᴴ Sig) = eigenvalues (Aᴴ A)
 
-      -- Get eigenvalues₀ equality at index j
+      -- Получаем равенство eigenvalues₀ в индексе j
       have h_at_j : h_SigHSig.isHermitian.eigenvalues₀ j = h_AHA.isHermitian.eigenvalues₀ j := by
         have := congrFun h_eig_eq
         unfold Matrix.IsHermitian.eigenvalues at this
@@ -723,13 +727,13 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
         simp only [e, Equiv.symm_apply_apply] at h
         exact h
 
-      -- Now show singularValues₀ equality via sqrt
+      -- Теперь показываем равенство singularValues₀ через sqrt
       simp only [Matrix.SVD.singularValues₀]
-      -- Apply congrArg to √ to transfer eigenvalues₀ equality
+      -- Применяем congrArg к √, чтобы перенести равенство eigenvalues₀
       apply congrArg Real.sqrt
       -- h_at_j : h_SigHSig.isHermitian.eigenvalues₀ j = h_AHA.isHermitian.eigenvalues₀ j
-      -- The goal is: (psd Sig).isHermitian.eigenvalues₀ j = (psd A).isHermitian.eigenvalues₀ j
-      -- Both proofs are definitionally equal (both are `posSemidef_conjTranspose_mul_self _`)
+      -- Цель — равенство: (psd Sig).isHermitian.eigenvalues₀ j = (psd A).isHermitian.eigenvalues₀ j
+      -- Оба доказательства по определению равны (оба — `posSemidef_conjTranspose_mul_self _`)
       have h_eig_SigH : h_SigHSig.isHermitian.eigenvalues₀ j =
           (posSemidef_conjTranspose_mul_self Sig).isHermitian.eigenvalues₀ j := rfl
       have h_eig_AH : h_AHA.isHermitian.eigenvalues₀ j =
@@ -737,11 +741,11 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
       rw [← h_eig_SigH, ← h_eig_AH]
       exact h_at_j
 
-    -- Apply the bounds using a two-step inequality chain:
-    -- Step 1: Termwise interlacing on the tail (j ≥ k)
-    -- Step 2: Reindexed sum ≤ full sum
+    -- Применяем границы цепочкой из двух неравенств:
+    -- Шаг 1: поэлементное перемежение на хвосте (j ≥ k)
+    -- Шаг 2: перенумерованная сумма ≤ полная сумма
 
-    -- Reindex LHS to filter form
+    -- Перенумеровываем левую часть к форме с фильтром
     have h_lhs_reindex : ∑ i : n, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 =
         ∑ j : Fin (Fintype.card n), (if k ≤ j.val then (Matrix.SVD.singularValues₀ A j)^2 else 0) := by
       let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
@@ -756,13 +760,13 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
       simp_rw [h]
       exact Fintype.sum_equiv e.symm _ _ (fun _ => rfl)
 
-    -- Convert to filter sum
+    -- Преобразуем к сумме по фильтру
     have h_filter_eq : ∑ j : Fin (Fintype.card n), (if k ≤ j.val then (Matrix.SVD.singularValues₀ A j)^2 else 0) =
         (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum
           (fun j => (Matrix.SVD.singularValues₀ A j)^2) := by
       rw [← Finset.sum_filter]
 
-    -- Step 1: Termwise interlacing on the filtered set
+    -- Шаг 1: поэлементное перемежение на отфильтрованном множестве
     -- For j ≥ k: (sv₀ A j)² ≤ (sv₀ (Sig-C) (j-k))²
     have h_interlacing_sum :
         (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum
@@ -787,32 +791,32 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
                        sq_nonneg (Matrix.SVD.singularValues₀ (Sig - C) ⟨j.val - k, by omega⟩),
                        h_interlace, h_nonneg_Sig, h_nonneg_SigC, h_sv_eq j]
 
-    -- Step 2: The reindexed sum is ≤ the full sum
-    -- Key insight: For j ≥ k, the index (j - k) ranges over 0..(card n - k - 1)
-    -- This is an injective map into 0..(card n - 1), so the sum is ≤ full sum
+    -- Шаг 2: перенумерованная сумма ≤ полной суммы
+    -- Ключевое наблюдение: при j ≥ k индекс (j - k) пробегает 0..(card n - k - 1)
+    -- Это инъективное отображение в 0..(card n - 1), поэтому сумма ≤ полной суммы
     have h_subset_sum :
         (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum
           (fun j => (Matrix.SVD.singularValues₀ (Sig - C) ⟨j.val - k, by omega⟩)^2) ≤
         ∑ j : Fin (Fintype.card n), (Matrix.SVD.singularValues₀ (Sig - C) j)^2 := by
-      -- All terms are nonneg
+      -- Все слагаемые неотрицательны
       have h_term_nonneg : ∀ j, 0 ≤ (Matrix.SVD.singularValues₀ (Sig - C) j)^2 := fun j => sq_nonneg _
 
-      -- The shifted indices {j - k : j ≥ k} form a subset of {0, ..., card n - 1}
-      -- We can bound by the sum over all indices since all terms are nonneg
+      -- Сдвинутые индексы {j - k : j ≥ k} — подмножество {0, ..., card n - 1}
+      -- Можно оценить суммой по всем индексам, так как все слагаемые неотрицательны
 
-      -- Use a transitivity argument:
-      -- LHS = sum over filter of f(j-k)
-      -- Show this equals sum over image of shift function
-      -- The image is a subset, so sum ≤ full sum
+      -- Рассуждение через транзитивность:
+      -- Левая часть = сумма по фильтру от f(j-k)
+      -- Показываем, что она равна сумме по образу сдвига
+      -- Образ — подмножество, значит сумма ≤ полной суммы
 
-      -- Define the shift function
+      -- Определяем функцию сдвига
       let shift : Fin (Fintype.card n) → Fin (Fintype.card n) :=
         fun j => if h : k ≤ j.val then ⟨j.val - k, by omega⟩ else ⟨0, by omega⟩
 
-      -- The function applied with shift
+      -- Функция, применённая со сдвигом
       let g : Fin (Fintype.card n) → ℝ := fun j => (Matrix.SVD.singularValues₀ (Sig - C) j)^2
 
-      -- Show LHS = sum of g over image of shift restricted to filter
+      -- Показываем: левая часть = сумма g по образу сдвига, ограниченного на фильтр
       have h_sum_eq : (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum
             (fun j => (Matrix.SVD.singularValues₀ (Sig - C) ⟨j.val - k, by omega⟩)^2) =
           (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum
@@ -825,13 +829,13 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
 
       rw [h_sum_eq]
 
-      -- The image of shift on the filter is a subset of univ
-      -- Use sum_le_sum_of_subset
+      -- Образ сдвига на фильтре — подмножество univ
+      -- Используем sum_le_sum_of_subset
       have h_image_subset : (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).image shift ⊆ Finset.univ := by
         intro x _
         exact Finset.mem_univ x
 
-      -- shift is injective on the filter
+      -- сдвиг инъективен на фильтре
       have h_shift_inj : Set.InjOn shift (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ : Set _) := by
         intro j₁ hj₁ j₂ hj₂ heq
         simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hj₁ hj₂
@@ -841,7 +845,7 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
         ext
         omega
 
-      -- Use sum_image to convert: filter.sum (g ∘ shift) = image.sum g
+      -- Используем sum_image для преобразования: filter.sum (g ∘ shift) = image.sum g
       have h_sum_image := Finset.sum_image h_shift_inj (f := g)
 
       calc (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum (fun j => g (shift j))
@@ -852,7 +856,7 @@ theorem eckart_young_frobenius (A : Matrix n n ℂ) (k : ℕ)
             exact h_term_nonneg i
         _ = ∑ j : Fin (Fintype.card n), (Matrix.SVD.singularValues₀ (Sig - C) j)^2 := rfl
 
-    -- Chain the inequalities
+    -- Сцепляем неравенства
     calc ∑ i : n, (Matrix.SVD.truncatedSingularValues_tail A k i)^2
         = ∑ j : Fin (Fintype.card n), (if k ≤ j.val then (Matrix.SVD.singularValues₀ A j)^2 else 0) := h_lhs_reindex
       _ = (Finset.filter (fun j : Fin (Fintype.card n) => k ≤ j.val) Finset.univ).sum

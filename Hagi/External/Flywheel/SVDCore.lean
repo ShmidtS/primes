@@ -14,7 +14,9 @@ import Mathlib.LinearAlgebra.UnitaryGroup
 /-!
 # SVDCore
 
-Core square SVD: `singularValues`, zero-matrix spectra, singular vectors, the EuclideanSpace orthonormal-extension bridge, and the main decomposition theorem `A = U * S * Vᴴ`.
+Квадратный SVD в ядре: `singularValues`, спектр нулевой матрицы, сингулярные векторы,
+мост к ортонормированному расширению в EuclideanSpace и главная теорема разложения
+`A = U * S * Vᴴ`.
 -/
 
 open Matrix Polynomial
@@ -27,7 +29,7 @@ namespace Matrix.SVD
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 
-/-- σᵢ(A) := √λᵢ(Aᴴ A). Well-defined since Aᴴ A ≽ 0. -/
+/-- σᵢ(A) := √λᵢ(Aᴴ A). Определено корректно, так как Aᴴ A ≽ 0. -/
 noncomputable def singularValues (A : Matrix n n ℂ) : n → ℝ :=
   fun i => Real.sqrt ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i)
 
@@ -40,55 +42,59 @@ theorem singularValues_sq (A : Matrix n n ℂ) (i : n) :
   rw [Real.sq_sqrt]
   exact PosSemidef.eigenvalues_nonneg (posSemidef_conjTranspose_mul_self A) i
 
-/-! ### Sorted Values
+/-! ### Отсортированные значения
 
-Antitone ordering σ₀ ≥ σ₁ ≥ ... via eigenvalues₀ from Mathlib.
+Антитонный порядок σ₀ ≥ σ₁ ≥ ... через eigenvalues₀ из Mathlib.
 -/
 
-/-- Sorted singular values. Index 0 is largest (cf. Horn & Johnson Thm 7.3.5). -/
+/-- Отсортированные сингулярные значения. Индекс 0 — наибольший
+(ср. Horn & Johnson, теорема 7.3.5). -/
 noncomputable def singularValues₀ (A : Matrix n n ℂ) : Fin (Fintype.card n) → ℝ :=
   fun k => Real.sqrt ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀ k)
 
-/-- Sorted singular values are non-negative. -/
+/-- Отсортированные сингулярные значения неотрицательны. -/
 theorem singularValues₀_nonneg (A : Matrix n n ℂ) (k : Fin (Fintype.card n)) :
     0 ≤ singularValues₀ A k :=
   Real.sqrt_nonneg _
 
-/-- Sorted singular values are antitone (decreasing): σ₀ ≥ σ₁ ≥ ⋯ ≥ σₙ₋₁. -/
+/-- Отсортированные сингулярные значения антитонны (убывают): σ₀ ≥ σ₁ ≥ ⋯ ≥ σₙ₋₁. -/
 theorem singularValues₀_antitone (A : Matrix n n ℂ) : Antitone (singularValues₀ A) := by
   intro k₁ k₂ hk
   unfold singularValues₀
   apply Real.sqrt_le_sqrt
   exact (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀_antitone hk
 
-/-- Equivalence between sorted and unsorted singular values via the canonical bijection.
-    singularValues A i = singularValues₀ A ((Fintype.equivOfCardEq ...).symm i) -/
+/-- Эквивалентность отсортированных и неотсортированных сингулярных значений через
+каноническую биекцию: singularValues A i = singularValues₀ A ((Fintype.equivOfCardEq ...).symm i) -/
 theorem singularValues_eq_singularValues₀ (A : Matrix n n ℂ) (i : n) :
     singularValues A i =
       singularValues₀ A ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm i) := by
   unfold singularValues singularValues₀
-  -- eigenvalues i = eigenvalues₀ ((Fintype.equivOfCardEq ...).symm i) by Mathlib definition
+  -- собственные значения: eigenvalues i = eigenvalues₀ ((Fintype.equivOfCardEq ...).symm i)
+  -- по определению Mathlib
   rfl
 
-/-- The squared sorted singular values equal the sorted eigenvalues of Aᴴ * A. -/
+/-- Квадраты отсортированных сингулярных значений равны
+отсортированным собственным значениям Aᴴ * A. -/
 theorem singularValues₀_sq (A : Matrix n n ℂ) (k : Fin (Fintype.card n)) :
     (singularValues₀ A k) ^ 2 = (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀ k := by
   unfold singularValues₀
   rw [Real.sq_sqrt]
-  -- Use eigenvalues_nonneg via the equivalence: eigenvalues i = eigenvalues₀ (equiv.symm i)
-  -- So eigenvalues₀ k = eigenvalues (equiv k)
+  -- используем eigenvalues_nonneg через эквивалентность:
+  -- eigenvalues i = eigenvalues₀ (equiv.symm i)
+  -- значит eigenvalues₀ k = eigenvalues (equiv k)
   have h_psd := posSemidef_conjTranspose_mul_self A
   have h_herm := h_psd.isHermitian
-  -- eigenvalues₀ k ≥ 0 follows from eigenvalues being nonneg at equiv k
+  -- eigenvalues₀ k ≥ 0 следует из неотрицательности eigenvalues в equiv k
   let i := (Fintype.equivOfCardEq (Fintype.card_fin _) : Fin (Fintype.card n) ≃ n) k
   have hi : h_herm.eigenvalues₀ k = h_herm.eigenvalues i := by
     simp only [i, Matrix.IsHermitian.eigenvalues, Equiv.symm_apply_apply]
   rw [hi]
   exact h_psd.eigenvalues_nonneg i
 
-/-! ### Singular Values of Zero Matrix -/
+/-! ### Сингулярные значения нулевой матрицы -/
 
-/-- Helper: The characteristic polynomial of the zero matrix is X^n. -/
+/-- Вспомогательное: характеристический многочлен нулевой матрицы равен X^n. -/
 private lemma matrix_charpoly_zero : (0 : Matrix n n ℂ).charpoly = X ^ Fintype.card n := by
   rw [charpoly, charmatrix]
   simp only [map_zero, sub_zero]
@@ -96,8 +102,8 @@ private lemma matrix_charpoly_zero : (0 : Matrix n n ℂ).charpoly = X ^ Fintype
   rw [h_scalar, det_diagonal]
   simp only [Finset.prod_const, Finset.card_univ]
 
-/-- Helper: The eigenvalues₀ of the zero matrix are all zero.
-    Proof: charpoly(0) = X^n, whose roots are all 0. -/
+/-- Вспомогательное: все eigenvalues₀ нулевой матрицы равны нулю.
+Доказательство: charpoly(0) = X^n, и все его корни равны 0. -/
 private theorem eigenvalues₀_zero (hZ : IsHermitian (0 : Matrix n n ℂ)) : hZ.eigenvalues₀ = 0 := by
   funext k
   have h_roots := hZ.roots_charpoly_eq_eigenvalues₀
@@ -119,15 +125,15 @@ private theorem eigenvalues₀_zero (hZ : IsHermitian (0 : Matrix n n ℂ)) : hZ
   simp only [Pi.zero_apply]
   exact RCLike.ofReal_injective h_k_zero
 
-/-- Singular values of zero matrix are all zero. -/
+/-- Сингулярные значения нулевой матрицы все равны нулю. -/
 theorem singularValues₀_zero : singularValues₀ (0 : Matrix n n ℂ) = 0 := by
   unfold singularValues₀
   funext k
   simp only [Pi.zero_apply]
-  -- 0ᴴ * 0 = 0, so we need eigenvalues₀ of zero matrix
+  -- 0ᴴ * 0 = 0, поэтому нужны eigenvalues₀ нулевой матрицы
   have h_psd := posSemidef_conjTranspose_mul_self (0 : Matrix n n ℂ)
   have h_herm_zero : IsHermitian (0 : Matrix n n ℂ) := isHermitian_zero
-  -- Use eigenvalues_eq_eigenvalues_iff to relate eigenvalues via charpoly
+  -- используем eigenvalues_eq_eigenvalues_iff, чтобы связать eigenvalues через charpoly
   have h_eig_eq := IsHermitian.eigenvalues_eq_eigenvalues_iff h_psd.isHermitian h_herm_zero
   have h_eig_rel : h_psd.isHermitian.eigenvalues = h_herm_zero.eigenvalues := by
     rw [h_eig_eq]
@@ -148,34 +154,34 @@ theorem singularValues₀_zero : singularValues₀ (0 : Matrix n n ℂ) = 0 := b
 
 /-! ### Singular Vectors -/
 
-/-- The right singular vectors V: an orthonormal basis of eigenvectors of Aᴴ * A.
-    These form a unitary matrix where column i is the eigenvector for σᵢ². -/
+/-- Правые сингулярные векторы V: ортонормированный базис из собственных векторов Aᴴ * A.
+Они образуют унитарную матрицу, где столбец i — собственный вектор для σᵢ². -/
 noncomputable def rightUnitary (A : Matrix n n ℂ) : unitaryGroup n ℂ :=
   (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvectorUnitary
 
-/-- The left singular vectors U: an orthonormal basis of eigenvectors of A * Aᴴ.
-    These form a unitary matrix where column i is the eigenvector for σᵢ². -/
+/-- Левые сингулярные векторы U: ортонормированный базис из собственных векторов A * Aᴴ.
+Они образуют унитарную матрицу, где столбец i — собственный вектор для σᵢ². -/
 noncomputable def leftUnitary (A : Matrix n n ℂ) : unitaryGroup n ℂ :=
   (posSemidef_self_mul_conjTranspose A).isHermitian.eigenvectorUnitary
 
-/-- The diagonal matrix Σ containing the singular values along its diagonal. -/
+/-- Диагональная матрица Σ с сингулярными значениями на диагонали. -/
 noncomputable def singularDiagonal (A : Matrix n n ℂ) : Matrix n n ℂ :=
   diagonal (Complex.ofReal ∘ singularValues A)
 
--- CFC = continuous functional calculus.
+-- CFC = continuous functional calculus (непрерывное функциональное исчисление).
 
-/-- The square root of Aᴴ*A, which is positive semidefinite by construction.
-    This matrix P = √(Aᴴ*A) is central to polar decomposition: A = U*P. -/
+/-- Квадратный корень из Aᴴ*A, положительно полуопределённый по построению.
+Эта матрица P = √(Aᴴ*A) центральная в полярном разложении: A = U*P. -/
 noncomputable def sqrtConjTransposeMulSelf (A : Matrix n n ℂ) : Matrix n n ℂ :=
   CFC.sqrt (conjTranspose A * A)
 
-/-- The square root of Aᴴ*A is positive semidefinite. -/
+/-- Квадратный корень из Aᴴ*A положительно полуопределён. -/
 theorem sqrtConjTransposeMulSelf_isPosSemidef (A : Matrix n n ℂ) :
     (sqrtConjTransposeMulSelf A).PosSemidef := by
   unfold sqrtConjTransposeMulSelf
   exact (CFC.sqrt_nonneg (Aᴴ * A)).posSemidef
 
-/-- The square root of Aᴴ*A is Hermitian (since it's PosSemidef). -/
+/-- Квадратный корень из Aᴴ*A эрмитов (так как он PosSemidef). -/
 theorem sqrtConjTransposeMulSelf_isHermitian (A : Matrix n n ℂ) :
     (sqrtConjTransposeMulSelf A).IsHermitian :=
   (sqrtConjTransposeMulSelf_isPosSemidef A).isHermitian
@@ -194,9 +200,9 @@ theorem sqrtConjTransposeMulSelf_mul_self (A : Matrix n n ℂ) :
   have h : (0 : Matrix n n ℂ) ≤ Aᴴ * A := (posSemidef_conjTranspose_mul_self A).nonneg
   exact CFC.sqrt_mul_sqrt_self (Aᴴ * A) h
 
--- Polar decomposition: A = U·P where P = √(A*A) is psd and U unitary
+-- Полярное разложение: A = U·P, где P = √(A*A) положительно полуопределена, а U унитарна
 
-/-- Key computational lemma: Vᴴ * (Aᴴ * A) * V = diag(eigenvalues). -/
+/-- Ключевая вычислительная лемма: Vᴴ * (Aᴴ * A) * V = diag(eigenvalues). -/
 theorem svd_action (A : Matrix n n ℂ) :
     let V : Matrix n n ℂ := rightUnitary A
     let eig := (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues
@@ -225,9 +231,9 @@ theorem conjTranspose_AV_mul_AV (A : Matrix n n ℂ) :
       = Vᴴ * (Aᴴ * A) * V := by simp only [Matrix.mul_assoc]
     _ = diagonal (Complex.ofReal ∘ eig) := svd_action A
 
--- For σᵢ ≠ 0, left singular vector uᵢ = (1/σᵢ)(A·vᵢ)
+-- Для σᵢ ≠ 0 левый сингулярный вектор uᵢ = (1/σᵢ)(A·vᵢ)
 
-/-- The (i,j) entry of (A*V)ᴴ*(A*V) equals inner product of cols i and j. -/
+/-- Элемент (i,j) матрицы (A*V)ᴴ*(A*V) равен скалярному произведению столбцов i и j. -/
 lemma AV_conjTranspose_mul_AV_apply (A : Matrix n n ℂ) (i j : n) :
     let V : Matrix n n ℂ := rightUnitary A
     let AV := A * V
@@ -236,7 +242,7 @@ lemma AV_conjTranspose_mul_AV_apply (A : Matrix n n ℂ) (i j : n) :
   show ∑ k, AVᴴ i k * AV k j = _
   simp only [conjTranspose_apply]
 
-/-- Columns of A*V are orthogonal: for i ≠ j, the inner product is 0. -/
+/-- Столбцы A*V ортогональны: при i ≠ j скалярное произведение равно 0. -/
 lemma AV_columns_orthogonal (A : Matrix n n ℂ) (i j : n) (hij : i ≠ j) :
     let V : Matrix n n ℂ := rightUnitary A
     let AV := A * V
@@ -249,7 +255,7 @@ lemma AV_columns_orthogonal (A : Matrix n n ℂ) (i j : n) (hij : i ≠ j) :
     simp only [conjTranspose_apply]
   rw [h1.symm, h2, diagonal_apply, Function.comp_apply, ite_eq_right hij]
 
-/-- Squared norm of column i of A*V equals σᵢ² (using singularValues). -/
+/-- Квадрат нормы столбца i матрицы A*V равен σᵢ² (через singularValues). -/
 lemma AV_column_norm_sq (A : Matrix n n ℂ) (i : n) :
     let V : Matrix n n ℂ := rightUnitary A
     let AV := A * V
@@ -266,14 +272,14 @@ lemma AV_column_norm_sq (A : Matrix n n ℂ) (i : n) :
   rw [Real.sq_sqrt]
   exact (posSemidef_conjTranspose_mul_self A).eigenvalues_nonneg i
 
-/-- For σᵢ ≠ 0, the i-th left singular vector is (1/σᵢ) · (column i of A·V).
-    This vector has unit norm and is orthogonal to other left singular vectors. -/
+/-- Для σᵢ ≠ 0 i-й левый сингулярный вектор равен (1/σᵢ) · (столбец i матрицы A·V).
+Этот вектор имеет единичную норму и ортогонален другим левым сингулярным векторам. -/
 noncomputable def leftSingularVectorNonzero (A : Matrix n n ℂ) (i : n)
     (_ : singularValues A i ≠ 0) : n → ℂ :=
   let AV := A * (rightUnitary A : Matrix n n ℂ)
   fun k => (Complex.ofReal (singularValues A i))⁻¹ * AV k i
 
-/-- The inner product of left singular vectors for i ≠ j is 0. -/
+/-- Скалярное произведение левых сингулярных векторов при i ≠ j равно 0. -/
 theorem leftSingularVectorNonzero_orthogonal (A : Matrix n n ℂ) (i j : n)
     (hi : singularValues A i ≠ 0) (hj : singularValues A j ≠ 0) (hij : i ≠ j) :
     ∑ k, star (leftSingularVectorNonzero A i hi k) * (leftSingularVectorNonzero A j hj k) = 0 := by
@@ -293,8 +299,8 @@ theorem leftSingularVectorNonzero_orthogonal (A : Matrix n n ℂ) (i j : n)
       star ((A * (rightUnitary A : Matrix n n ℂ)) k i) := fun _ => rfl
   simp_rw [h_star_eq, h_orth, mul_zero]
 
-/-- The squared norm (inner product with self) of a left singular vector is 1.
-    This uses: ‖uᵢ‖² = (1/σᵢ)² · ‖column i of A*V‖² = (1/σᵢ)² · σᵢ² = 1 -/
+/-- Квадрат нормы (скалярное произведение с собой) левого сингулярного вектора равен 1.
+Используется: ‖uᵢ‖² = (1/σᵢ)² · ‖столбец i матрицы A*V‖² = (1/σᵢ)² · σᵢ² = 1 -/
 theorem leftSingularVectorNonzero_inner_self (A : Matrix n n ℂ) (i : n)
     (hi : singularValues A i ≠ 0) :
     ∑ k, star (leftSingularVectorNonzero A i hi k) * (leftSingularVectorNonzero A i hi k) = 1 := by
@@ -323,8 +329,8 @@ theorem leftSingularVectorNonzero_inner_self (A : Matrix n n ℂ) (i : n)
   rw [h_sq_eq]
   field_simp
 
-/-- When σᵢ = 0, column i of A*V is the zero vector.
-    This follows from ||(A*V)[:,i]||² = σᵢ² = 0. -/
+/-- Когда σᵢ = 0, столбец i матрицы A*V — нулевой вектор.
+Это следует из ||(A*V)[:,i]||² = σᵢ² = 0. -/
 lemma AV_column_zero_of_singularValue_zero (A : Matrix n n ℂ) (i : n)
     (hi : singularValues A i = 0) :
     ∀ k, (A * (rightUnitary A : Matrix n n ℂ)) k i = 0 := by
@@ -334,9 +340,9 @@ lemma AV_column_zero_of_singularValue_zero (A : Matrix n n ℂ) (i : n)
   simp only at h_sum
   rw [hi] at h_sum
   simp only [sq, mul_zero, Complex.ofReal_zero] at h_sum
-  -- Each term star(z) * z = |z|² ≥ 0
+  -- каждое слагаемое star(z) * z = |z|² ≥ 0
   let AV := (A * (rightUnitary A : Matrix n n ℂ))
-  -- star(z) * z = normSq(z) for complex numbers
+  -- star(z) * z = normSq(z) для комплексных чисел
   have h_eq_normSq : ∀ j, star (AV j i) * AV j i = Complex.normSq (AV j i) := by
     intro j
     have h1 : star (AV j i) = (starRingEnd ℂ) (AV j i) := rfl
@@ -345,17 +351,17 @@ lemma AV_column_zero_of_singularValue_zero (A : Matrix n n ℂ) (i : n)
     rw [h2]
     rw [mul_comm]
     exact Complex.normSq_eq_conj_mul_self.symm
-  -- The sum of normSq values = 0
+  -- сумма значений normSq = 0
   have h_sum_normSq_complex : ∑ j, (Complex.normSq (AV j i) : ℂ) = 0 := by
     conv_lhs => rw [← Finset.sum_congr rfl (fun j _ => h_eq_normSq j)]
     exact h_sum
-  -- Extract as a real sum
+  -- извлекаем как вещественную сумму
   have h_sum_normSq : ∑ j, Complex.normSq (AV j i) = 0 := by
     have h_real : (∑ j, Complex.normSq (AV j i) : ℂ) = (∑ j, Complex.normSq (AV j i) : ℝ) := by
       rw [Complex.ofReal_sum]
     rw [h_real] at h_sum_normSq_complex
     exact Complex.ofReal_injective h_sum_normSq_complex
-  -- Sum of nonneg = 0 implies each = 0
+  -- сумма неотрицательных = 0 влечёт, что каждое равно 0
   have h_each_zero := @Finset.sum_eq_zero_iff_of_nonneg n ℝ _ _ (fun j => Complex.normSq (AV j i))
     Finset.univ _ (fun j _ => Complex.normSq_nonneg _)
   rw [h_each_zero] at h_sum_normSq
@@ -363,13 +369,13 @@ lemma AV_column_zero_of_singularValue_zero (A : Matrix n n ℂ) (i : n)
   change Complex.normSq (AV k i) = 0 at hk
   exact Complex.normSq_eq_zero.mp hk
 
-/-! ### EuclideanSpace Bridge for Orthonormal Basis Extension
+/-! ### Мост к EuclideanSpace для ортонормированного расширения базиса
 
-Constructing the unitary U for full SVD.
+Построение унитарной U для полного SVD.
 -/
 
 set_option linter.unusedSectionVars false in
-/-- Inner product on EuclideanSpace matches our sum formula for star-multiplication. -/
+/-- Скалярное произведение в EuclideanSpace совпадает с нашей формулой суммы для star-умножения. -/
 lemma inner_euclidean_eq_sum {ι : Type*} [Fintype ι] (x y : ι → ℂ) :
     @inner ℂ (EuclideanSpace ℂ ι) _
       ((WithLp.equiv 2 (ι → ℂ)).symm x)
@@ -381,23 +387,24 @@ lemma inner_euclidean_eq_sum {ι : Type*} [Fintype ι] (x y : ι → ℂ) :
   have h2 : ∀ i, ((WithLp.equiv 2 (ι → ℂ)).symm y).ofLp i = y i := fun _ => rfl
   simp_rw [h1, h2, ← Complex.star_def, mul_comm]
 
-/-- Left singular vector as EuclideanSpace element. -/
+/-- Левый сингулярный вектор как элемент EuclideanSpace. -/
 noncomputable def leftSingularVectorEuclidean (A : Matrix n n ℂ) (i : n)
     (hi : singularValues A i ≠ 0) : EuclideanSpace ℂ n :=
   (WithLp.equiv 2 (n → ℂ)).symm (leftSingularVectorNonzero A i hi)
 
-/-- Extended function for all indices: uses left singular vector when σᵢ ≠ 0, else 0.
-    The 0 values will be replaced by the orthonormal basis extension. -/
+/-- Расширенная функция для всех индексов: левый сингулярный вектор при σᵢ ≠ 0, иначе 0.
+Нулевые значения будут заменены ортонормированным расширением базиса. -/
 noncomputable def leftSingularVectorExtended (A : Matrix n n ℂ) : n → EuclideanSpace ℂ n :=
   fun i => if h : singularValues A i ≠ 0
            then leftSingularVectorEuclidean A i h
            else 0
 
-/-- The set of indices with nonzero singular values. -/
+/-- Множество индексов с ненулевыми сингулярными значениями. -/
 def nonzeroSingularIndices (A : Matrix n n ℂ) : Set n :=
   {i | singularValues A i ≠ 0}
 
-/-- The left singular vectors restricted to nonzero singular value indices form an orthonormal set. -/
+/-- Левые сингулярные векторы на индексах с ненулевыми сингулярными
+значениями образуют ортонормированное множество. -/
 theorem leftSingularVectorExtended_orthonormal_on_nonzero (A : Matrix n n ℂ) :
     Orthonormal ℂ ((nonzeroSingularIndices A).domRestrict (leftSingularVectorExtended A)) := by
   rw [orthonormal_iff_ite]
@@ -423,7 +430,7 @@ theorem leftSingularVectorExtended_orthonormal_on_nonzero (A : Matrix n n ℂ) :
     · exact leftSingularVectorNonzero_orthogonal A i j hi hj h
 
 set_option maxHeartbeats 400000 in
-/-- Extend the orthonormal left singular vectors to a full orthonormal basis. -/
+/-- Расширяем ортонормированные левые сингулярные векторы до полного ортонормированного базиса. -/
 noncomputable def extendedONB (A : Matrix n n ℂ) :
     OrthonormalBasis n ℂ (EuclideanSpace ℂ n) :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -433,7 +440,8 @@ noncomputable def extendedONB (A : Matrix n n ℂ) :
     (leftSingularVectorExtended_orthonormal_on_nonzero A)).choose
 
 set_option maxHeartbeats 400000 in
-/-- The extended ONB agrees with left singular vectors on nonzero singular value indices. -/
+/-- Расширенный ONB совпадает с левыми сингулярными векторами
+на индексах с ненулевыми сингулярными значениями. -/
 theorem extendedONB_spec (A : Matrix n n ℂ) :
     ∀ i, i ∈ nonzeroSingularIndices A → (extendedONB A) i = leftSingularVectorExtended A i :=
   (Orthonormal.exists_orthonormalBasis_extension_of_card_eq
@@ -442,15 +450,16 @@ theorem extendedONB_spec (A : Matrix n n ℂ) :
     finrank_euclideanSpace
     (leftSingularVectorExtended_orthonormal_on_nonzero A)).choose_spec
 
-/-- Convert an orthonormal basis of EuclideanSpace ℂ ι to a matrix
-(column j = basis vector j). General form: covers both square and
-rectangular constructions (the rectangular copies were merged). -/
+/-- Преобразуем ортонормированный базис EuclideanSpace ℂ ι в матрицу
+(столбец j = базисный вектор j). Общая форма: покрывает и квадратное, и
+прямоугольное построения (прямоугольные копии слиты).
+-/
 noncomputable def onbToMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ (EuclideanSpace ℂ ι)) : Matrix ι ι ℂ :=
   fun i j => (b j) i
 
 set_option linter.unusedSectionVars false in
-/-- The inner product of columns equals the inner product of basis vectors. -/
+/-- Скалярное произведение столбцов равно скалярному произведению базисных векторов. -/
 lemma onbToMatrix_inner {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ (EuclideanSpace ℂ ι)) (i j : ι) :
     (star (onbToMatrix b) * onbToMatrix b) i j =
@@ -463,7 +472,7 @@ lemma onbToMatrix_inner {ι : Type*} [Fintype ι] [DecidableEq ι]
   ext k
   simp only [star, ← Complex.star_def, mul_comm]
 
-/-- A matrix built from an orthonormal basis is unitary. -/
+/-- Матрица, построенная из ортонормированного базиса, унитарна. -/
 theorem onbToMatrix_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ (EuclideanSpace ℂ ι)) :
     onbToMatrix b ∈ unitaryGroup ι ℂ := by
@@ -475,12 +484,12 @@ theorem onbToMatrix_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
   rw [orthonormal_iff_ite] at h_on
   exact h_on i j
 
-/-- The constructed unitary matrix U for SVD.
-    Columns are: left singular vectors for σᵢ ≠ 0, orthonormal extension for σᵢ = 0. -/
+/-- Построенная унитарная матрица U для SVD.
+Столбцы: левые сингулярные векторы при σᵢ ≠ 0, ортонормированное расширение при σᵢ = 0. -/
 noncomputable def constructedU (A : Matrix n n ℂ) : unitaryGroup n ℂ :=
   ⟨onbToMatrix (extendedONB A), onbToMatrix_mem_unitaryGroup _⟩
 
-/-- Column j of constructed U equals the left singular vector when σⱼ ≠ 0. -/
+/-- Столбец j построенной U равен левому сингулярному вектору при σⱼ ≠ 0. -/
 theorem constructedU_column_eq (A : Matrix n n ℂ) (j : n) (hj : singularValues A j ≠ 0) :
     (fun i => (constructedU A : Matrix n n ℂ) i j) = leftSingularVectorNonzero A j hj := by
   ext i
@@ -492,10 +501,10 @@ theorem constructedU_column_eq (A : Matrix n n ℂ) (j : n) (hj : singularValues
   simp only [leftSingularVectorEuclidean]
   rfl
 
-/-- Key relationship: A * V = U * Σ (where U = constructedU).
-    This is the core equation that makes SVD work:
-    - For σⱼ ≠ 0: column j of A*V equals σⱼ times column j of U (by definition of U)
-    - For σⱼ = 0: column j of A*V is zero, and σⱼ * column j of U is also zero -/
+/-- Ключевое соотношение: A * V = U * Σ (где U = constructedU).
+Это основное уравнение, благодаря которому работает SVD:
+- для σⱼ ≠ 0 столбец j матрицы A*V равен σⱼ, умноженному на столбец j матрицы U (по определению U);
+- для σⱼ = 0 столбец j матрицы A*V нулевой, и σⱼ * столбец j матрицы U тоже нулевой -/
 theorem AV_eq_constructedU_mul_sigma (A : Matrix n n ℂ) :
     A * (rightUnitary A : Matrix n n ℂ) =
     (constructedU A : Matrix n n ℂ) * diagonal (Complex.ofReal ∘ singularValues A) := by
@@ -524,7 +533,7 @@ theorem AV_eq_constructedU_mul_sigma (A : Matrix n n ℂ) :
     -- LHS is (A * V) i j by definition
     rw [Matrix.mul_apply]
     field_simp
-  · -- Case σⱼ = 0: both sides are 0
+  · -- Случай σⱼ = 0: обе стороны равны 0
     push Not at hj
     have h_AV_zero := AV_column_zero_of_singularValue_zero A j hj
     simp only [hj, Complex.ofReal_zero, mul_zero]
@@ -533,37 +542,36 @@ theorem AV_eq_constructedU_mul_sigma (A : Matrix n n ℂ) :
                  (A * (rightUnitary A : Matrix n n ℂ)) i j := rfl
     rw [h_lhs, h_AV_zero i]
 
-/-! ### Main Decomposition Theorem -/
+/-! ### Главная теорема разложения -/
 
-/-- **Singular Value Decomposition (Existence Form)**:
-    Any square complex matrix A can be decomposed as A = U * Σ * Vᴴ
-    where:
-    - U is unitary (the left singular vectors)
-    - V is unitary (the right singular vectors)
-    - Σ is diagonal with non-negative real entries (the singular values)
+/-- **Сингулярное разложение (форма существования)**:
+любую квадратную комплексную матрицу A можно разложить как A = U * Σ * Vᴴ, где:
+- U унитарна (левые сингулярные векторы);
+- V унитарна (правые сингулярные векторы);
+- Σ диагональна с неотрицательными вещественными элементами (сингулярные значения).
 
-    This follows from the spectral theorem applied to the positive semidefinite
-    matrices Aᴴ * A and A * Aᴴ.
+Следует из спектральной теоремы, применённой к положительно полуопределённым
+матрицам Aᴴ * A и A * Aᴴ.
 
-    **Proof Strategy:**
-    1. V = eigenvectors of Aᴴ*A (rightUnitary)
-    2. σᵢ = √(eigenvalues of Aᴴ*A) (singularValues)
-    3. Construct U such that A*V = U*Σ
-       - For σᵢ ≠ 0: uᵢ = (1/σᵢ)*A*vᵢ
-       - For σᵢ = 0: uᵢ is any orthonormal extension
-    4. Verify A = U*Σ*Vᴴ -/
+**Стратегия доказательства:**
+1. V = собственные векторы Aᴴ*A (rightUnitary)
+2. σᵢ = √(собственные значения Aᴴ*A) (singularValues)
+3. Строим U так, чтобы A*V = U*Σ
+   - для σᵢ ≠ 0: uᵢ = (1/σᵢ)*A*vᵢ
+   - для σᵢ = 0: uᵢ — любое ортонормированное расширение
+4. Проверяем A = U*Σ*Vᴴ -/
 theorem svd_decomposition (A : Matrix n n ℂ) :
     ∃ (U V : unitaryGroup n ℂ) (σ : n → ℝ),
       (∀ i, 0 ≤ σ i) ∧
       A = (U : Matrix n n ℂ) * diagonal (Complex.ofReal ∘ σ) * star (V : Matrix n n ℂ) := by
-  -- Use V from spectral decomposition of Aᴴ*A
-  -- Use U constructed by extending orthonormal left singular vectors
+  -- берём V из спектрального разложения Aᴴ*A
+  -- берём U, построенную расширением ортонормированных левых сингулярных векторов
   use constructedU A, rightUnitary A, singularValues A
   constructor
   · intro i; exact Real.sqrt_nonneg _
   · -- Main equation: A = U * Σ * Vᴴ
     -- From AV_eq_constructedU_mul_sigma: A * V = U * Σ
-    -- Multiply both sides by Vᴴ: A * V * Vᴴ = U * Σ * Vᴴ
+    -- умножаем обе стороны на Vᴴ: A * V * Vᴴ = U * Σ * Vᴴ
     -- Since V is unitary: V * Vᴴ = I, so A = U * Σ * Vᴴ
     have h_AV := AV_eq_constructedU_mul_sigma A
     have h_V_unitary : (rightUnitary A : Matrix n n ℂ) * star (rightUnitary A : Matrix n n ℂ) = 1 :=

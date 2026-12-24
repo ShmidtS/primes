@@ -32,70 +32,71 @@ variable {m n p q : Type*}
 variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 variable [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
-/-! ## Part A: Outer Product Norms
+/-! ## Часть A: нормы внешних произведений
 
-We establish the basic facts about norms of rank-1 matrices (outer products).
+Устанавливаем базовые факты о нормах матриц ранга 1 (внешних произведений).
 -/
 
 section OuterProductNorms
 
--- Use Frobenius norm instance for matrices
+-- Используем экземпляр нормы Фробениуса для матриц
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- Helper: sum of squared norms equals inner product with self for EuclideanSpace. -/
+/-- Вспомогательное: сумма квадратов норм равна скалярному произведению с самим собой
+для EuclideanSpace. -/
 lemma sum_norm_sq_eq_norm_sq_euclidean (u : EuclideanSpace ℂ m) :
     ∑ i, ‖u i‖ ^ 2 = ‖u‖ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
 
-/-- The Frobenius norm squared of an outer product of EuclideanSpace vectors.
+/-- Квадрат нормы Фробениуса внешнего произведения векторов EuclideanSpace.
     ‖uv*‖_F² = (Σᵢ Σⱼ |u(i)v(j)|²) = (Σᵢ |u(i)|²)(Σⱼ |v(j)|²) = ‖u‖² ‖v‖²
-
-    **Proof:** Use NNReal/nnnorm approach to avoid Real rpow issues. -/
+    
+    **Доказательство:** используем подход NNReal/nnnorm, чтобы избежать проблем с Real rpow. -/
 lemma outerProduct_frobenius_norm_sq' (u : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) :
     ‖KroneckerRearrangement.outerProduct u v‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-  -- Use nnnorm version to avoid Real.rpow issues
+  -- Используем версию с nnnorm, чтобы избежать проблем с Real.rpow
   have h : ‖KroneckerRearrangement.outerProduct u v‖₊ ^ 2 = ‖u‖₊ ^ 2 * ‖v‖₊ ^ 2 := by
     rw [frobenius_nnnorm_def]
     simp only [NNReal.rpow_two, KroneckerRearrangement.outerProduct]
-    -- Convert rpow (1/2) to sqrt
+    -- Преобразуем rpow (1/2) в sqrt
     rw [← NNReal.sqrt_eq_rpow, NNReal.sq_sqrt]
     simp_rw [nnnorm_mul, mul_pow]
     rw [← Fintype.sum_mul_sum]
     congr 1 <;> rw [EuclideanSpace.nnnorm_eq, NNReal.sq_sqrt]
-  -- Convert NNReal to Real
+  -- Преобразуем NNReal в Real
   have h1 : (‖KroneckerRearrangement.outerProduct u v‖₊ : ℝ) ^ 2 = (‖u‖₊ : ℝ) ^ 2 * (‖v‖₊ : ℝ) ^ 2 := by
     simp only [← NNReal.coe_pow, ← NNReal.coe_mul, h]
   simp only [coe_nnnorm] at h1
   exact h1
 
-/-- The Frobenius norm of an outer product equals the product of Euclidean vector norms.
+/-- Норма Фробениуса внешнего произведения равна произведению евклидовых норм векторов.
     ‖u ⊗ v‖_F = ‖u‖ · ‖v‖ -/
 lemma outerProduct_frobenius_norm' (u : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) :
     ‖KroneckerRearrangement.outerProduct u v‖ = ‖u‖ * ‖v‖ := by
   have h := outerProduct_frobenius_norm_sq' u v
   have h_nonneg_lhs : 0 ≤ ‖KroneckerRearrangement.outerProduct u v‖ := norm_nonneg _
   have h_nonneg_rhs : 0 ≤ ‖u‖ * ‖v‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
-  -- HACK: nlinarith is magic here. I don't fully understand why it works but it does.
-  -- I think it's doing: (a - b)^2 >= 0 and (a + b)^2 >= 0 implies a = b when a^2 = b^2
-  -- and both are nonneg. But there should be a cleaner way...
+  -- КОСТЫЛЬ: здесь nlinarith — магия. Я не до конца понимаю, почему это работает, но работает.
+  -- Думаю, он использует: (a - b)^2 ≥ 0 и (a + b)^2 ≥ 0 влечёт a = b, когда a^2 = b^2
+  -- и оба неотрицательны. Но должен быть более чистый способ...
   nlinarith [sq_nonneg (‖KroneckerRearrangement.outerProduct u v‖ - ‖u‖ * ‖v‖),
              sq_nonneg (‖KroneckerRearrangement.outerProduct u v‖ + ‖u‖ * ‖v‖)]
 
 end OuterProductNorms
 
-/-! ## Part B: R⁻¹ Frobenius Isometry
+/-! ## Часть B: R⁻¹ — изометрия Фробениуса
 
-We prove that R_inv also preserves Frobenius norm (by composing with R).
+Доказываем, что R_inv тоже сохраняет норму Фробениуса (композицией с R).
 -/
 
 section RInvIsometry
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- R_inv is a Frobenius isometry: ‖R_inv M‖_F = ‖M‖_F -/
+/-- R_inv — изометрия Фробениуса: ‖R_inv M‖_F = ‖M‖_F -/
 lemma R_inv_frobenius_norm_eq (M : Matrix (m × p) (n × q) ℂ) :
     ‖KroneckerRearrangement.R_inv M‖ = ‖M‖ := by
-  -- Use R ∘ R_inv = id and R is an isometry
+  -- Используем R ∘ R_inv = id и то, что R — изометрия
   have h : KroneckerRearrangement.R (KroneckerRearrangement.R_inv M) = M :=
     KroneckerRearrangement.R_R_inv M
   calc ‖KroneckerRearrangement.R_inv M‖
@@ -105,41 +106,41 @@ lemma R_inv_frobenius_norm_eq (M : Matrix (m × p) (n × q) ℂ) :
 
 end RInvIsometry
 
-/-! ## Part C: Rank-1 Spectral Bound (THE CRUX)
+/-! ## Часть C: спектральная граница для ранга 1 (КЛЮЧЕВОЕ МЕСТО)
 
-This is the key result: when R⁻¹ acts on a rank-1 matrix (outer product),
-the spectral norm can be bounded tightly using the Frobenius isometry property.
+Это ключевой результат: когда R⁻¹ действует на матрицу ранга 1 (внешнее произведение),
+спектральную норму можно точно ограничить через свойство изометрии Фробениуса.
 
-**The Key Mathematical Insight:**
+**Ключевая математическая идея:**
 ‖R⁻¹(uv*)‖₂ ≤ ‖R⁻¹(uv*)‖_F = ‖uv*‖_F = ‖u‖·‖v‖
 
-This bound of 1 for unit vectors is MUCH tighter than the √(min dims) bound!
+Эта граница 1 для единичных векторов НАМНОГО точнее границы √(min dims)!
 -/
 
 section Rank1SpectralBound
 
--- We need both norm instances available
--- L2 operator norm (spectral norm) uses Matrix.instL2OpNormedAddCommGroup
--- Frobenius norm uses Matrix.frobeniusSeminormedAddCommGroup
+-- Нужно, чтобы были доступны оба экземпляра нормы
+-- Норма оператора L2 (спектральная) использует Matrix.instL2OpNormedAddCommGroup
+-- Норма Фробениуса использует Matrix.frobeniusSeminormedAddCommGroup
 
-/-! ### Main theorems -/
+/-! ### Основные теоремы -/
 
-/-- **Main theorem**: spectral norm of R⁻¹ on matrices is bounded by Frobenius norm.
-    Since R is a Frobenius isometry and spectral ≤ Frobenius, we get:
+/-- **Основная теорема**: спектральная норма R⁻¹ на матрицах ограничена нормой Фробениуса.
+    Так как R — изометрия Фробениуса и спектральная ≤ Фробениуса, получаем:
     ‖R⁻¹(M)‖₂ ≤ ‖M‖_F
-
-    The proof uses:
-    1. ‖R⁻¹(M)‖₂ ≤ ‖R⁻¹(M)‖_F (spectral ≤ Frobenius)
-    2. ‖R⁻¹(M)‖_F = ‖M‖_F (R isometry) -/
+    
+    Доказательство использует:
+    1. ‖R⁻¹(M)‖₂ ≤ ‖R⁻¹(M)‖_F (спектральная ≤ Фробениуса)
+    2. ‖R⁻¹(M)‖_F = ‖M‖_F (R — изометрия) -/
 theorem R_inv_spectral_le_frobenius
     (M : Matrix (m × p) (n × q) ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (KroneckerRearrangement.R_inv M) ≤
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm M := by
-  -- Step 1: spectral norm ≤ Frobenius norm
+  -- Шаг 1: спектральная норма ≤ норма Фробениуса
   have h1 : @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (KroneckerRearrangement.R_inv M) ≤
             @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (KroneckerRearrangement.R_inv M) :=
     Matrix.KroneckerRearrangement.l2_opNorm_le_frobenius_norm_rect _
-  -- Step 2: R_inv is a Frobenius isometry
+  -- Шаг 2: R_inv — изометрия Фробениуса
   have h2 : @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (KroneckerRearrangement.R_inv M) =
             @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm M :=
     R_inv_frobenius_norm_eq M
@@ -147,19 +148,19 @@ theorem R_inv_spectral_le_frobenius
       ≤ @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (KroneckerRearrangement.R_inv M) := h1
     _ = @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm M := h2
 
-/-- **Main theorem for outer products**: spectral norm of R⁻¹(uv*) is bounded by ‖u‖·‖v‖.
+/-- **Основная теорема для внешних произведений**: спектральная норма R⁻¹(uv*) ограничена ‖u‖·‖v‖.
     ‖R⁻¹(uv*)‖₂ ≤ ‖uv*‖_F = ‖u‖·‖v‖
-
-    NOTE: Uses EuclideanSpace (L2 norm) on vectors, which is required for the identity
-    ‖uv*‖_F = ‖u‖·‖v‖ to hold. -/
+    
+    ЗАМЕЧАНИЕ: используется EuclideanSpace (норма L2) на векторах — она нужна,
+    чтобы выполнялось тождество ‖uv*‖_F = ‖u‖·‖v‖. -/
 theorem R_inv_outerProduct_spectral_bound
     (u : EuclideanSpace ℂ (m × p)) (v : EuclideanSpace ℂ (n × q)) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm
       (KroneckerRearrangement.R_inv (KroneckerRearrangement.outerProduct u v)) ≤
     ‖u‖ * ‖v‖ := by
-  -- Use the general bound
+  -- Используем общую границу
   have h := R_inv_spectral_le_frobenius (KroneckerRearrangement.outerProduct u v)
-  -- The Frobenius norm of outer product = product of norms
+  -- Норма Фробениуса внешнего произведения = произведение норм
   have h_frob : @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm
       (KroneckerRearrangement.outerProduct u v) = ‖u‖ * ‖v‖ :=
     outerProduct_frobenius_norm' u v
@@ -169,7 +170,7 @@ theorem R_inv_outerProduct_spectral_bound
           (KroneckerRearrangement.outerProduct u v) := h
     _ = ‖u‖ * ‖v‖ := h_frob
 
-/-- Corollary: For unit vectors in EuclideanSpace, ‖R⁻¹(uv*)‖₂ ≤ 1 -/
+/-- Следствие: для единичных векторов в EuclideanSpace ‖R⁻¹(uv*)‖₂ ≤ 1 -/
 theorem R_inv_outerProduct_spectral_bound_unit
     (u : EuclideanSpace ℂ (m × p)) (v : EuclideanSpace ℂ (n × q))
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
@@ -181,9 +182,9 @@ theorem R_inv_outerProduct_spectral_bound_unit
 
 end Rank1SpectralBound
 
-/-! ## Upper Bound for Spectral Norm of Kronecker Approximation Error
+/-! ## Верхняя граница спектральной нормы ошибки кронекеровской аппроксимации
 
-‖C - A_F ⊗ B_F‖₂ ≤ √(Σᵢ≥2 σ̃ᵢ²) where σ̃ᵢ are singular values of R(C).
+‖C - A_F ⊗ B_F‖₂ ≤ √(Σᵢ≥2 σ̃ᵢ²), где σ̃ᵢ — сингулярные значения R(C).
 -/
 
 section UpperBound
@@ -192,55 +193,55 @@ variable {m n p q : Type*}
 variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 variable [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
-/-! ### R linearity lemmas -/
+/-! ### Леммы о линейности R -/
 
-/-- R distributes over subtraction. -/
+/-- R дистрибутивно относительно вычитания. -/
 lemma R_sub (M N : Matrix (m × n) (p × q) ℂ) :
     KroneckerRearrangement.R (M - N) = KroneckerRearrangement.R M - KroneckerRearrangement.R N := by
   ext ⟨i, k⟩ ⟨j, l⟩
   simp only [KroneckerRearrangement.R, Matrix.sub_apply]
 
-/-- R_inv distributes over subtraction. -/
+/-- R_inv дистрибутивно относительно вычитания. -/
 lemma R_inv_sub (M N : Matrix (m × p) (n × q) ℂ) :
     KroneckerRearrangement.R_inv (M - N) =
     KroneckerRearrangement.R_inv M - KroneckerRearrangement.R_inv N := by
   ext ⟨i, j⟩ ⟨k, l⟩
   simp only [KroneckerRearrangement.R_inv, Matrix.sub_apply]
 
-/-! ### Spectral norm bound for general matrix differences via R⁻¹ -/
+/-! ### Граница спектральной нормы для разностей произвольных матриц через R⁻¹ -/
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-! ### Main Upper Bound Theorem -/
+/-! ### Основная теорема о верхней границе -/
 
-/-- **Main Upper Bound Theorem (Main):**
-    For a matrix C and any matrix M in the rearranged space, the spectral norm
-    of C - R⁻¹(M) is bounded by the Frobenius norm of R(C) - M.
-
-    This is the core inequality that connects:
-    - Spectral norm approximation quality of Kronecker decomposition
-    - Frobenius norm error in the rearranged SVD space
-
-    In particular, when M = truncatedSVD (R C) 1 (the rank-1 truncated SVD of R(C)),
-    we get the Frobenius-optimal Kronecker approximation bound.
-
-    Proof:
+/-- **Основная теорема о верхней границе (главная):**
+    Для матрицы C и любой матрицы M в переставленном пространстве спектральная норма
+    разности C - R⁻¹(M) ограничена нормой Фробениуса R(C) - M.
+    
+    Это основное неравенство, связывающее:
+    - качество аппроксимации по спектральной норме кронекеровского разложения
+    - ошибку по норме Фробениуса в переставленном пространстве SVD
+    
+    В частности, при M = truncatedSVD (R C) 1 (усечённое SVD ранга 1 матрицы R(C))
+    получаем границу оптимальной по Фробениусу кронекеровской аппроксимации.
+    
+    Доказательство:
     ‖C - R⁻¹(M)‖₂ = ‖R⁻¹(R(C)) - R⁻¹(M)‖₂      [R⁻¹ ∘ R = id]
-                  = ‖R⁻¹(R(C) - M)‖₂            [R⁻¹ is linear]
-                  ≤ ‖R(C) - M‖_F                [bound] -/
+                      = ‖R⁻¹(R(C) - M)‖₂            [R⁻¹ линейна]
+                      ≤ ‖R(C) - M‖_F                [граница] -/
 theorem spectral_error_bound_via_R
     (C : Matrix (m × n) (p × q) ℂ) (M : Matrix (m × p) (n × q) ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (C - KroneckerRearrangement.R_inv M) ≤
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (KroneckerRearrangement.R C - M) := by
-  -- Step 1: C = R⁻¹(R(C)), so C - R⁻¹(M) = R⁻¹(R(C)) - R⁻¹(M)
+  -- Шаг 1: C = R⁻¹(R(C)), значит C - R⁻¹(M) = R⁻¹(R(C)) - R⁻¹(M)
   have h_R_inv_R : KroneckerRearrangement.R_inv (KroneckerRearrangement.R C) = C :=
     KroneckerRearrangement.R_inv_R C
-  -- Step 2: R⁻¹(R(C)) - R⁻¹(M) = R⁻¹(R(C) - M) by linearity
+  -- Шаг 2: R⁻¹(R(C)) - R⁻¹(M) = R⁻¹(R(C) - M) по линейности
   have h_linear : KroneckerRearrangement.R_inv (KroneckerRearrangement.R C) -
                   KroneckerRearrangement.R_inv M =
                   KroneckerRearrangement.R_inv (KroneckerRearrangement.R C - M) := by
     rw [← R_inv_sub]
-  -- Step 3: Apply bound
+  -- Шаг 3: применяем границу
   calc @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (C - KroneckerRearrangement.R_inv M)
       = @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm
           (KroneckerRearrangement.R_inv (KroneckerRearrangement.R C) - KroneckerRearrangement.R_inv M) := by
@@ -251,23 +252,23 @@ theorem spectral_error_bound_via_R
     _ ≤ @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (KroneckerRearrangement.R C - M) :=
         R_inv_spectral_le_frobenius _
 
-/-! ### Kronecker Approximation Upper Bound
+/-! ### Верхняя граница кронекеровской аппроксимации
 
-The Frobenius-optimal Kronecker approximation in the rearranged space is the
-rank-1 truncated SVD of R(C). We define the spectral error bound using this.
+Оптимальная по Фробениусу кронекеровская аппроксимация в переставленном пространстве — это
+усечённое SVD ранга 1 матрицы R(C). Определяем границу спектральной ошибки через неё.
 
-R(C) : Matrix (m × p) (n × q) ℂ; when mp = nq the square SVD theorems
-apply directly. Here the bound is stated for an arbitrary M in the
-rearranged space.
+R(C) : Matrix (m × p) (n × q) ℂ; при mp = nq теоремы квадратного SVD
+применимы напрямую. Здесь граница сформулирована для произвольной M в
+переставленном пространстве.
 -/
 
 end UpperBound
 
-/-! ## Square Matrix Specialization
+/-! ## Частный случай квадратной матрицы
 
-When the rearranged matrix R(C) is square (i.e., Fintype.card (m × p) = Fintype.card (n × q)),
-we can apply the full SVD machinery and Eckart-Young theorem to get explicit bounds
-in terms of singular values.
+Когда переставленная матрица R(C) квадратная (то есть Fintype.card (m × p) = Fintype.card (n × q)),
+можно применить весь аппарат SVD и теорему Эккарта–Юнга и получить явные границы
+через сингулярные значения.
 -/
 
 section SquareCase
@@ -276,34 +277,35 @@ variable {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonempty n']
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- **Kronecker Spectral Error with Explicit Singular Value Bound (Square Case):**
-    For a square rearranged matrix R(C) : Matrix n' n' ℂ, the spectral error of
-    the rank-k Kronecker approximation equals the Frobenius tail error.
-
+/-- **Спектральная ошибка Кронекера с явной границей через сингулярные значения (квадратный
+    случай):**
+    Для квадратной переставленной матрицы R(C) : Matrix n' n' ℂ спектральная ошибка
+    кронекеровской аппроксимации ранга k равна хвостовой ошибке Фробениуса.
+    
     ‖C - R⁻¹(truncatedSVD (R C) k)‖₂ ≤ √(Σᵢ≥ₖ σ̃ᵢ²)
-
-    where σ̃ᵢ are the singular values of R(C).
-
-    Note: This requires C to have index structure such that R(C) is square,
-    which happens when Fintype.card (m × p) = Fintype.card (n × q).
-    We state this for a direct square matrix input. -/
+    
+    где σ̃ᵢ — сингулярные значения R(C).
+    
+    Замечание: требуется, чтобы структура индексов C делала R(C) квадратной,
+    что выполняется, когда Fintype.card (m × p) = Fintype.card (n × q).
+    Формулируем это для прямой квадратной матрицы на входе. -/
 theorem kronecker_spectral_error_truncatedSVD
     (C : Matrix n' n' ℂ) (k : ℕ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (C - Matrix.SVD.truncatedSVD C k) ≤
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (C - Matrix.SVD.truncatedSVD C k) :=
   Matrix.KroneckerRearrangement.l2_opNorm_le_frobenius_norm_rect _
 
-/-- **The Frobenius error of truncated SVD equals sum of squared tail singular values.**
-    Re-exported from FrobeniusNorm.lean for convenience. -/
+/-- **Ошибка Фробениуса усечённого SVD равна сумме квадратов хвостовых сингулярных значений.**
+    Переэкспортировано из FrobeniusNorm.lean для удобства. -/
 theorem frobenius_error_truncatedSVD_sq (A : Matrix n' n' ℂ) (k : ℕ) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm (A - Matrix.SVD.truncatedSVD A k) ^ 2 =
     ∑ i : n', (Matrix.SVD.truncatedSingularValues_tail A k i) ^ 2 :=
   FrobeniusNorm.frobenius_error_truncatedSVD A k
 
-/-- **Combined Spectral-Frobenius Bound:**
-    The spectral norm of the truncated SVD error is bounded by the square root of
-    the sum of squared tail singular values.
-
+/-- **Объединённая граница спектральная–Фробениус:**
+    Спектральная норма ошибки усечённого SVD ограничена квадратным корнем из
+    суммы квадратов хвостовых сингулярных значений.
+    
     ‖A - truncatedSVD A k‖₂ ≤ √(Σᵢ≥ₖ σᵢ²) -/
 theorem spectral_error_le_sqrt_sum_tail_sq (A : Matrix n' n' ℂ) (k : ℕ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (A - Matrix.SVD.truncatedSVD A k) ≤
@@ -323,8 +325,8 @@ theorem spectral_error_le_sqrt_sum_tail_sq (A : Matrix n' n' ℂ) (k : ℕ) :
         h_spectral_le_frob
     _ = Real.sqrt (∑ i : n', (Matrix.SVD.truncatedSingularValues_tail A k i) ^ 2) := h_frob_eq
 
-/-- **Rank-1 Approximation Bound:**
-    For k = 1 (rank-1 approximation), the spectral error is bounded by
+/-- **Граница аппроксимации ранга 1:**
+    Для k = 1 (аппроксимация ранга 1) спектральная ошибка ограничена
     √(σ₂² + σ₃² + ⋯ + σₙ²). -/
 theorem spectral_error_rank1_bound (A : Matrix n' n' ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (A - Matrix.SVD.truncatedSVD A 1) ≤
@@ -333,30 +335,30 @@ theorem spectral_error_rank1_bound (A : Matrix n' n' ℂ) :
 
 end SquareCase
 
-/-! ## Summary
+/-! ## Итоги
 
-1. `spectral_error_bound_via_R`: The general bound
+1. `spectral_error_bound_via_R`: общая граница
    ‖C - R⁻¹(M)‖₂ ≤ ‖R(C) - M‖_F
 
-2. `kronecker_spectral_error_le_frobenius_error`: The Kronecker-specific version
+2. `kronecker_spectral_error_le_frobenius_error`: версия специально для Кронекера
 
-3. `spectral_error_le_sqrt_sum_tail_sq`: For square matrices with SVD,
+3. `spectral_error_le_sqrt_sum_tail_sq`: для квадратных матриц с SVD
    ‖A - truncatedSVD A k‖₂ ≤ √(Σᵢ≥ₖ σᵢ²)
 
-4. `spectral_error_rank1_bound`: The rank-1 case specialization
+4. `spectral_error_rank1_bound`: частный случай ранга 1
 
-These results establish that the Frobenius-optimal Kronecker approximation
-(obtained via SVD of the rearranged matrix) has spectral error bounded by
-the Frobenius tail error √(Σᵢ≥₂ σ̃ᵢ²).
+Эти результаты устанавливают, что оптимальная по Фробениусу кронекеровская аппроксимация
+(полученная через SVD переставленной матрицы) имеет спектральную ошибку, ограниченную
+хвостовой ошибкой Фробениуса √(Σᵢ≥₂ σ̃ᵢ²).
 
-This is the key result for the Spectral Norm Gap attack, showing that while
-the Frobenius-optimal approximation may not be spectrally optimal, its
-spectral error is explicitly bounded.
+Это ключевой результат для атаки «Spectral Norm Gap»: он показывает, что хотя
+оптимальная по Фробениусу аппроксимация может не быть оптимальной по спектру, её
+спектральная ошибка явно ограничена.
 -/
 
-/-! ## Tightness Analysis
+/-! ## Анализ точности
 
-For rank-1 M: ‖M‖₂ = σ₁ = ‖M‖_F, so bound is tight.
+Для M ранга 1: ‖M‖₂ = σ₁ = ‖M‖_F, поэтому граница точная.
 -/
 
 section Tightness
@@ -365,26 +367,26 @@ variable {m n p q : Type*}
 variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 variable [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
-/-! ### Part A: Rank-1 Matrix Norm Bounds
+/-! ### Часть A: границы норм для матриц ранга 1
 
-For rank-1 matrices M = uv*, the spectral norm is bounded by the Frobenius norm,
-with equality achieved. This shows the bound ‖A‖₂ ≤ ‖A‖_F is tight for rank-1 matrices.
+Для матриц ранга 1 M = uv* спектральная норма ограничена нормой Фробениуса,
+причём достигается равенство. Это показывает, что граница ‖A‖₂ ≤ ‖A‖_F точна для матриц ранга 1.
 -/
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- Helper: outerProduct of zero vector is zero matrix. -/
+/-- Вспомогательное: outerProduct с нулевым вектором — нулевая матрица. -/
 lemma outerProduct_zero_left (v : EuclideanSpace ℂ n) :
     KroneckerRearrangement.outerProduct (0 : EuclideanSpace ℂ m) v = 0 := by
   ext i j; simp [KroneckerRearrangement.outerProduct]
 
-/-- Helper: outerProduct with zero vector on right is zero matrix. -/
+/-- Вспомогательное: outerProduct с нулевым вектором справа — нулевая матрица. -/
 lemma outerProduct_zero_right (u : EuclideanSpace ℂ m) :
     KroneckerRearrangement.outerProduct u (0 : EuclideanSpace ℂ n) = 0 := by
   ext i j; simp [KroneckerRearrangement.outerProduct]
 
-/-- The spectral norm of an outer product is bounded above by the product of vector norms.
-    Upper bound: ‖uv*‖₂ ≤ ‖u‖ · ‖v‖ -/
+/-- Спектральная норма внешнего произведения ограничена сверху произведением норм векторов.
+    Верхняя граница: ‖uv*‖₂ ≤ ‖u‖ · ‖v‖ -/
 theorem outerProduct_spectral_norm_le (u : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm
       (KroneckerRearrangement.outerProduct u v) ≤ ‖u‖ * ‖v‖ := by
@@ -394,7 +396,8 @@ theorem outerProduct_spectral_norm_le (u : EuclideanSpace ℂ m) (v : EuclideanS
           (KroneckerRearrangement.outerProduct u v) := Matrix.KroneckerRearrangement.l2_opNorm_le_frobenius_norm_rect _
     _ = ‖u‖ * ‖v‖ := outerProduct_frobenius_norm' u v
 
-/-- Tightness bound: spectral ≤ Frobenius for outer products, with equality in Frobenius case. -/
+/-- Граница точности: спектральная ≤ Фробениуса для внешних произведений,
+с равенством в случае Фробениуса. -/
 theorem outerProduct_spectral_le_frobenius (u : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm
       (KroneckerRearrangement.outerProduct u v) ≤
@@ -402,14 +405,14 @@ theorem outerProduct_spectral_le_frobenius (u : EuclideanSpace ℂ m) (v : Eucli
       (KroneckerRearrangement.outerProduct u v) :=
   Matrix.KroneckerRearrangement.l2_opNorm_le_frobenius_norm_rect _
 
-/-! ### Part B: R⁻¹ Bound Tightness for Kronecker Products
+/-! ### Часть B: точность границы R⁻¹ для кронекеровских произведений
 
-The bound ‖R⁻¹(M)‖₂ ≤ ‖M‖_F is tight when M is a Kronecker product of
-outer products, since R⁻¹ acts as an "inverse shuffle" that preserves
-Kronecker structure.
+Граница ‖R⁻¹(M)‖₂ ≤ ‖M‖_F точна, когда M — кронекеровское произведение
+внешних произведений, так как R⁻¹ действует как «обратная перетасовка», сохраняющая
+кронекеровскую структуру.
 -/
 
-/-- The R⁻¹ bound compared to outer product spectral norm. -/
+/-- Граница R⁻¹ по сравнению со спектральной нормой внешнего произведения. -/
 theorem R_inv_outerProduct_le_outerProduct_frobenius
     (u : EuclideanSpace ℂ (m × p)) (v : EuclideanSpace ℂ (n × q)) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm
@@ -425,21 +428,21 @@ theorem R_inv_outerProduct_le_outerProduct_frobenius
           (KroneckerRearrangement.outerProduct u v) :=
         R_inv_frobenius_norm_eq _
 
-/-! ### Part C: Coherence and Gap Characterization
+/-! ### Часть C: характеризация через когерентность и зазор
 
-The "gap" between spectral and Frobenius norms for a matrix A is characterized by:
+«Зазор» между спектральной нормой и нормой Фробениуса матрицы A характеризуется так:
   gap(A) = ‖A‖_F / ‖A‖₂ = √(Σᵢ σᵢ²) / σ₁
 
-This ratio is always ≥ 1, with equality iff A has rank 1.
-For matrices with "flat" singular value spectrum, the gap is large.
+Это отношение всегда ≥ 1, с равенством тогда и только тогда, когда A имеет ранг 1.
+Для матриц с «плоским» спектром сингулярных значений зазор велик.
 -/
 
-/-- The ratio ‖A‖_F / ‖A‖₂ is always at least 1 (for nonzero A).
-    This is the "effective rank" or "coherence ratio" of A.
-
+/-- Отношение ‖A‖_F / ‖A‖₂ всегда не меньше 1 (для ненулевой A).
+    Это «эффективный ранг» или «отношение когерентности» матрицы A.
+    
     gap(A) = ‖A‖_F / ‖A‖₂ ≥ 1
-
-    with equality iff rank(A) = 1. -/
+    
+    с равенством тогда и только тогда, когда rank(A) = 1. -/
 theorem frobenius_spectral_ratio_ge_one {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonempty n']
     (A : Matrix n' n' ℂ) (hA : A ≠ 0) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A /
@@ -453,16 +456,16 @@ theorem frobenius_spectral_ratio_ge_one {n' : Type*} [Fintype n'] [DecidableEq n
   rw [ge_iff_le, one_le_div h_spectral_pos]
   exact h_le
 
-/-- For rank-1 matrices (outer products), the coherence ratio equals 1 when computed
-    using the Frobenius norm identity. -/
+/-- Для матриц ранга 1 (внешних произведений) отношение когерентности равно 1,
+    если вычислять его через тождество для нормы Фробениуса. -/
 theorem coherence_ratio_outerProduct_frobenius (u : EuclideanSpace ℂ m) (v : EuclideanSpace ℂ n) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm
       (KroneckerRearrangement.outerProduct u v) = ‖u‖ * ‖v‖ :=
   outerProduct_frobenius_norm' u v
 
-/-- The spectral-to-Frobenius gap for the Kronecker approximation error.
-    When the error has many nonzero singular values, the gap is large.
-    When the error is nearly rank-1, the gap approaches 1. -/
+/-- Зазор спектральная–Фробениус для ошибки кронекеровской аппроксимации.
+    Когда ошибка имеет много ненулевых сингулярных значений, зазор велик.
+    Когда ошибка почти ранга 1, зазор стремится к 1. -/
 theorem kronecker_error_gap_bound {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonempty n']
     (C M : Matrix n' n' ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm (C - M) ≤
@@ -471,50 +474,50 @@ theorem kronecker_error_gap_bound {n' : Type*} [Fintype n'] [DecidableEq n'] [No
 
 end Tightness
 
-/-! ## Summary
+/-! ## Итоги
 
-1. `outerProduct_spectral_norm_le`: ‖uv*‖₂ ≤ ‖u‖·‖v‖ (upper bound on spectral norm of rank-1)
+1. `outerProduct_spectral_norm_le`: ‖uv*‖₂ ≤ ‖u‖·‖v‖ (верхняя граница спектральной нормы ранга 1)
 
-2. `outerProduct_spectral_le_frobenius`: Spectral ≤ Frobenius for outer products
+2. `outerProduct_spectral_le_frobenius`: спектральная ≤ Фробениуса для внешних произведений
 
-3. `R_inv_bound_achievable_rank1`: ‖R⁻¹(uv*)‖₂ ≤ ‖u‖·‖v‖ (the bound)
+3. `R_inv_bound_achievable_rank1`: ‖R⁻¹(uv*)‖₂ ≤ ‖u‖·‖v‖ (граница)
 
-4. `R_inv_outerProduct_le_outerProduct_frobenius`: R⁻¹ preserves the spectral-Frobenius bound
+4. `R_inv_outerProduct_le_outerProduct_frobenius`: R⁻¹ сохраняет границу спектральная–Фробениус
 
-5. `frobenius_spectral_ratio_ge_one`: The coherence ratio is always ≥ 1
+5. `frobenius_spectral_ratio_ge_one`: отношение когерентности всегда ≥ 1
 
-6. `bound_tight_rank1`: The bound is tight for rank-1 matrices
+6. `bound_tight_rank1`: граница точна для матриц ранга 1
 
-These results establish that:
-- The bounds from prior sections are tight (achieved by rank-1 matrices)
-- The gap between spectral and Frobenius norms characterizes the "spread" of singular values
-- For Kronecker approximation, the error bound quality depends on the effective rank of the error
+Эти результаты устанавливают, что:
+- границы из предыдущих разделов точны (достигаются на матрицах ранга 1)
+- зазор между спектральной нормой и нормой Фробениуса характеризует «разброс» сингулярных значений
+- для кронекеровской аппроксимации качество границы ошибки зависит от эффективного ранга ошибки
 -/
 
 end Matrix.Kronecker.SpectralGap
 
-/-! ## Spectral vs Frobenius Gap Characterization
+/-! ## Характеризация зазора спектральная vs Фробениус
 
-This section establishes bounds on the gap between Frobenius-optimal and spectral-optimal
-Kronecker approximations, addressing the question: when does VLP (Van Loan-Pitsianis)
-fail to find the spectral-optimal approximation?
+Этот раздел устанавливает границы зазора между оптимальной по Фробениусу и оптимальной по спектру
+кронекеровскими аппроксимациями, отвечая на вопрос: когда VLP (Van Loan–Pitsianis)
+не находит оптимальную по спектру аппроксимацию?
 
-**Key insight from Paper 1 (Spectral Norm Optimization):**
-The Frobenius-optimal rank-1 approximation may not be spectrally optimal.
-The gap is characterized by the distribution of singular values.
+**Ключевая идея из статьи 1 (Spectral Norm Optimization):**
+Оптимальная по Фробениусу аппроксимация ранга 1 может не быть оптимальной по спектру.
+Зазор характеризуется распределением сингулярных значений.
 
-### Main Results
+### Основные результаты
 
-* `spectral_error_eq_next_singularValue`: ‖A - Aₖ‖₂ = σₖ (spectral error is exact)
-* `frobenius_optimal_spectral_gap`: The gap between Frobenius-optimal and spectral-optimal
+* `spectral_error_eq_next_singularValue`: ‖A - Aₖ‖₂ = σₖ (спектральная ошибка точная)
+* `frobenius_optimal_spectral_gap`: зазор между оптимальной по Фробениусу и оптимальной по спектру
 
-**Mathematical Background:**
-For a matrix A with singular values σ₀ ≥ σ₁ ≥ ... ≥ σₙ₋₁:
-- Frobenius error of rank-k approx: √(Σᵢ≥ₖ σᵢ²)
-- Spectral error of rank-k approx: σₖ
+**Математическая основа:**
+Для матрицы A с сингулярными значениями σ₀ ≥ σ₁ ≥ ... ≥ σₙ₋₁:
+- ошибка Фробениуса аппроксимации ранга k: √(Σᵢ≥ₖ σᵢ²)
+- спектральная ошибка аппроксимации ранга k: σₖ
 
-The Frobenius-optimal may differ from spectral-optimal when the tail singular values
-have different distributions. The ratio ‖A‖_F / ‖A‖₂ = √(Σσᵢ²)/σ₀ characterizes this.
+Оптимальная по Фробениусу может отличаться от оптимальной по спектру, когда хвостовые сингулярные
+значения имеют разные распределения. Это характеризуется отношением ‖A‖_F / ‖A‖₂ = √(Σσᵢ²)/σ₀.
 -/
 
 namespace Matrix.Kronecker.SpectralGapCharacterization
@@ -525,21 +528,21 @@ variable [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
 
 section RankBounds
 
-/-- Rank of an outer product is ≤ 1. -/
+/-- Ранг внешнего произведения ≤ 1. -/
 lemma rank_outerProduct_le_one {I J : Type*} [Fintype I] [Fintype J]
     [DecidableEq I] [DecidableEq J]
     (u : I → ℂ) (v : J → ℂ) :
     (KroneckerRearrangement.outerProduct u v).rank ≤ 1 := by
-  -- KroneckerRearrangement.outerProduct is essentially vecMulVec
-  -- Convert to Matrix.vecMulVec and use the existing Mathlib theorem
+  -- KroneckerRearrangement.outerProduct по сути vecMulVec
+  -- Преобразуем к Matrix.vecMulVec и используем существующую теорему Mathlib
   have h_eq : KroneckerRearrangement.outerProduct u v = Matrix.vecMulVec u v := by
     ext i j
     simp [KroneckerRearrangement.outerProduct, Matrix.vecMulVec]
   rw [h_eq]
   exact Matrix.rank_vecMulVec_le u v
 
-/-- The rank of R(A ⊗ B) is at most 1.
-    This follows from R_kronecker: R(A ⊗ B) = outerProduct (vec A) (vec B). -/
+/-- Ранг R(A ⊗ B) не превосходит 1.
+    Следует из R_kronecker: R(A ⊗ B) = outerProduct (vec A) (vec B). -/
 theorem rank_R_kronecker_le_one (A : Matrix m p ℂ) (B : Matrix n q ℂ) :
     (KroneckerRearrangement.R (kroneckerMap (· * ·) A B)).rank ≤ 1 := by
   rw [KroneckerRearrangement.R_kronecker]
@@ -547,31 +550,31 @@ theorem rank_R_kronecker_le_one (A : Matrix m p ℂ) (B : Matrix n q ℂ) :
 
 end RankBounds
 
-/-! ### Part B: Spectral-Frobenius Gap for General Matrices
+/-! ### Часть B: зазор спектральная–Фробениус для произвольных матриц
 
-For any matrix, the spectral norm is bounded by the Frobenius norm.
-The gap between them characterizes the "spread" of singular values.
+Для любой матрицы спектральная норма ограничена нормой Фробениуса.
+Зазор между ними характеризует «разброс» сингулярных значений.
 -/
 
 section GapCharacterization
 
 attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
-/-- The Frobenius norm squared equals the sum of squared singular values.
-    This is a fundamental identity connecting norms and singular values. -/
+/-- Квадрат нормы Фробениуса равен сумме квадратов сингулярных значений.
+    Это фундаментальное тождество, связывающее нормы и сингулярные значения. -/
 theorem frobenius_norm_sq_eq_sum_singularValues_sq {n' : Type*} [Fintype n'] [DecidableEq n']
     [Nonempty n'] (A : Matrix n' n' ℂ) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A ^ 2 =
     ∑ i, SVD.singularValues A i ^ 2 := by
-  -- The proof connects:
-  -- 1. Frobenius norm² = ∑ᵢⱼ |Aᵢⱼ|² (by frobenius_norm_def)
-  -- 2. trace(AᴴA) = ∑ᵢ σᵢ² (by sum_sq_singularValues_eq_trace)
+  -- Доказательство связывает:
+  -- 1. Норма Фробениуса² = ∑ᵢⱼ |Aᵢⱼ|² (по frobenius_norm_def)
+  -- 2. trace(AᴴA) = ∑ᵢ σᵢ² (по sum_sq_singularValues_eq_trace)
   -- 3. ∑ᵢⱼ |Aᵢⱼ|² = trace(AᴴA)
   rw [SVD.sum_sq_singularValues_eq_trace]
-  -- Goal: ‖A‖² = Complex.re (trace (Aᴴ * A))
-  -- Frobenius norm squared from definition
+  -- Цель — доказать: ‖A‖² = Complex.re (trace (Aᴴ * A))
+  -- Квадрат нормы Фробениуса из определения
   have h_frob := @Matrix.frobenius_norm_def n' n' ℂ _ _ _ A
-  -- ‖A‖ = (∑ᵢⱼ ‖Aᵢⱼ‖²)^(1/2), so ‖A‖² = ∑ᵢⱼ ‖Aᵢⱼ‖² = ∑ᵢⱼ Complex.normSq (Aᵢⱼ)
+  -- ‖A‖ = (∑ᵢⱼ ‖Aᵢⱼ‖²)^(1/2), значит ‖A‖² = ∑ᵢⱼ ‖Aᵢⱼ‖² = ∑ᵢⱼ Complex.normSq (Aᵢⱼ)
   have h_norm_sq : @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A ^ 2 =
       ∑ i, ∑ j, Complex.normSq (A i j) := by
     rw [h_frob]
@@ -585,7 +588,7 @@ theorem frobenius_norm_sq_eq_sum_singularValues_sq {n' : Type*} [Fintype n'] [De
     apply Finset.sum_congr rfl; intro j _
     rw [← Complex.normSq_eq_norm_sq]
   rw [h_norm_sq]
-  -- Now show: ∑ᵢⱼ Complex.normSq (A i j) = Complex.re (trace (Aᴴ * A))
+  -- Теперь показываем: ∑ᵢⱼ Complex.normSq (A i j) = Complex.re (trace (Aᴴ * A))
   show ∑ i, ∑ j, Complex.normSq (A i j) = (∑ i, (Aᴴ * A) i i).re
   have h_entry : ∀ i, (Aᴴ * A) i i = ∑ j, star (A j i) * A j i := by
     intro i
@@ -595,31 +598,31 @@ theorem frobenius_norm_sq_eq_sum_singularValues_sq {n' : Type*} [Fintype n'] [De
   simp only [h_entry, Complex.re_sum]
   apply Finset.sum_congr rfl; intro i _
   apply Finset.sum_congr rfl; intro j _
-  -- Goal: Complex.normSq (A j i) = (star (A j i) * A j i).re
-  -- Use: normSq z = (conj z * z).re = (star z * z).re for complex z
+  -- Цель — доказать: Complex.normSq (A j i) = (star (A j i) * A j i).re
+  -- Используем: normSq z = (conj z * z).re = (star z * z).re для комплексного z
   rw [Complex.normSq_apply]
   simp only [Complex.star_def, Complex.mul_re, Complex.conj_re, Complex.conj_im]
   ring
 
-/-- **Frobenius-to-Spectral Gap Bound:**
-    The spectral norm of a matrix is at most its Frobenius norm, with the gap
-    determined by the distribution of singular values.
-
+/-- **Граница зазора Фробениус–спектральная:**
+    Спектральная норма матрицы не превосходит её нормы Фробениуса, а зазор
+    определяется распределением сингулярных значений.
+    
     ‖A‖₂ = σ₀ ≤ √(Σᵢ σᵢ²) = ‖A‖_F
-
-    The ratio ‖A‖_F / ‖A‖₂ = √(1 + Σᵢ≥₁ (σᵢ/σ₀)²) measures the "effective rank".
-    For rank-1 matrices, the ratio is exactly 1. -/
+    
+    Отношение ‖A‖_F / ‖A‖₂ = √(1 + Σᵢ≥₁ (σᵢ/σ₀)²) измеряет «эффективный ранг».
+    Для матриц ранга 1 отношение равно ровно 1. -/
 theorem spectral_le_frobenius_with_gap {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonempty n']
     (A : Matrix n' n' ℂ) :
     @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm A ≤
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A :=
   Matrix.KroneckerRearrangement.l2_opNorm_le_frobenius_norm_rect A
 
-/-- **Coherence Ratio Bound:**
-    For any nonzero matrix, the ratio of Frobenius to spectral norm is at least 1,
-    with equality if and only if the matrix has rank 1.
-
-    This ratio is sometimes called the "stable rank" or "effective rank". -/
+/-- **Граница отношения когерентности:**
+    Для любой ненулевой матрицы отношение нормы Фробениуса к спектральной не меньше 1,
+    с равенством тогда и только тогда, когда матрица имеет ранг 1.
+    
+    Это отношение иногда называют «устойчивым рангом» или «эффективным рангом». -/
 theorem coherence_ratio_ge_one {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonempty n']
     (A : Matrix n' n' ℂ) (hA : A ≠ 0) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A /
@@ -628,10 +631,10 @@ theorem coherence_ratio_ge_one {n' : Type*} [Fintype n'] [DecidableEq n'] [Nonem
 
 end GapCharacterization
 
-/-! ### Part C: Frobenius-Optimal vs Spectral-Optimal Kronecker Approximation
+/-! ### Часть C: оптимальная по Фробениусу vs оптимальная по спектру кронекеровская аппроксимация
 
-The key theorem: the spectral error of the Frobenius-optimal Kronecker approximation
-is bounded by the Frobenius error, with the gap characterized by effective rank.
+Ключевая теорема: спектральная ошибка оптимальной по Фробениусу кронекеровской аппроксимации
+ограничена ошибкой Фробениуса, а зазор характеризуется эффективным рангом.
 -/
 
 section KroneckerOptimality
@@ -640,19 +643,19 @@ attribute [local instance] Matrix.frobeniusSeminormedAddCommGroup
 
 end KroneckerOptimality
 
-/-! ### Part D: Application to Best Rank-1 Kronecker Approximation
+/-! ### Часть D: применение к наилучшей кронекеровской аппроксимации ранга 1
 
-Combining the above results, we characterize when the Frobenius-optimal
-rank-1 Kronecker approximation is also spectrally optimal (or near-optimal).
+Объединяя приведённые результаты, описываем, когда оптимальная по Фробениусу
+кронекеровская аппроксимация ранга 1 также оптимальна по спектру (или почти оптимальна).
 -/
 
 section Rank1Application
 
-/-- For rank-1 approximations, the Frobenius-optimal choice via SVD of R(C) gives:
-    - Frobenius error = √(σ₂² + σ₃² + ⋯ + σₙ²) where σᵢ are singular values of R(C)
-    - Spectral error ≤ Frobenius error, with gap depending on σ₁ vs tail ratio
-
-    This theorem provides the explicit bound for the rank-1 case. -/
+/-- Для аппроксимаций ранга 1 оптимальный по Фробениусу выбор через SVD матрицы R(C) даёт:
+    - Ошибка Фробениуса = √(σ₂² + σ₃² + ⋯ + σₙ²), где σᵢ — сингулярные значения R(C)
+    - Спектральная ошибка ≤ ошибки Фробениуса, зазор зависит от отношения σ₁ к хвосту
+    
+    Эта теорема даёт явную границу для случая ранга 1. -/
 alias rank1_kronecker_spectral_bound := _root_.Hagi.External.Flywheel.Matrix.Kronecker.SpectralGap.spectral_error_rank1_bound
 
 end Rank1Application

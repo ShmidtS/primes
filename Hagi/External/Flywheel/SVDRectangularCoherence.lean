@@ -15,7 +15,7 @@ import Hagi.External.Flywheel.SVDRectangularDecomposition
 /-!
 # SVDRectangularCoherence
 
-Rectangular coherence factor `μ(E) ∈ [1/√rank, 1]`, its bounds, and application theorems.
+Прямоугольный фактор когерентности `μ(E) ∈ [1/√rank, 1]`, его границы и теоремы применения.
 -/
 
 open Matrix Polynomial
@@ -23,29 +23,29 @@ open scoped ComplexOrder MatrixOrder
 
 namespace Hagi.External.Flywheel
 
-/-! ## Rectangular Coherence Factor
+/-! ## Прямоугольный фактор когерентности
 
-This section defines the coherence factor for **rectangular** matrices `Matrix m n ℂ`.
-The coherence factor μ(E) measures how concentrated the singular values are:
+Этот раздел определяет фактор когерентности для **прямоугольных** матриц `Matrix m n ℂ`.
+Фактор когерентности μ(E) измеряет, насколько сконцентрированы сингулярные значения:
 
   μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) ∈ [1/√r, 1]
 
-- μ ≈ 1: Incoherent (flat spectrum, singular values roughly equal)
-- μ ≈ 1/√r: Coherent (dominated by top singular value)
+- μ ≈ 1: некогерентна (плоский спектр, сингулярные значения примерно равны)
+- μ ≈ 1/√r: когерентна (доминирует старшее сингулярное значение)
 
-The rectangular analogue of the square-matrix `coherenceFactor`
-(CoherenceCharacterization); needed because the rearrangement R
-produces non-square matrices.
+Прямоугольный аналог `coherenceFactor` для квадратных матриц
+(CoherenceCharacterization); нужен потому, что перестановка R
+даёт неквадратные матрицы.
 
-### Main definitions
+### Основные определения
 
-* `coherenceFactorRect`: μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) for rectangular matrices
+* `coherenceFactorRect`: μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) для прямоугольных матриц
 
-### Main results
+### Основные результаты
 
 * `coherenceFactorRect_zero`: μ(0) = 1
 * `coherenceFactorRect_pos_of_ne_zero`: E ≠ 0 → μ(E) > 0
-* `coherenceFactorRect_eq_formula`: μ(E) on the square case
+* `coherenceFactorRect_eq_formula`: μ(E) в квадратном случае
 -/
 
 section RectangularCoherenceFactor
@@ -54,29 +54,29 @@ open Matrix.SVD.Rectangular
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
--- Enable L2 operator norm instances locally
+-- Локально включаем инстансы операторной L2-нормы
 attribute [local instance] Matrix.instL2OpNormedAddCommGroup
 attribute [local instance] Matrix.instL2OpNormedSpace
 attribute [local instance] Matrix.instL2OpNormedRing
 attribute [local instance] Matrix.instL2OpNormedAlgebra
 attribute [local instance] Matrix.instL2OpMetricSpace
 
-/-- Notation for L2 operator norm of rectangular matrices. -/
+/-- Обозначение операторной L2-нормы прямоугольных матриц. -/
 local notation "‖" A "‖₂" => @Norm.norm _ Matrix.instL2OpNormedAddCommGroup.toNorm A
 
-/-- Frobenius norm for rectangular matrices as an explicit function.
-    Avoids instance conflicts with the L2 operator norm. -/
+/-- Норма Фробениуса прямоугольных матриц как явная функция.
+    Избегает конфликтов инстансов с операторной L2-нормой. -/
 noncomputable def frobeniusNormRect (A : Matrix m n ℂ) : ℝ :=
   @Norm.norm _ Matrix.frobeniusNormedAddCommGroup.toNorm A
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- Frobenius norm is non-negative. -/
+/-- Норма Фробениуса неотрицательна. -/
 theorem frobeniusNormRect_nonneg (A : Matrix m n ℂ) : 0 ≤ frobeniusNormRect A :=
   @norm_nonneg _ (@SeminormedAddCommGroup.toSeminormedAddGroup _
     Matrix.frobeniusSeminormedAddCommGroup) A
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- The squared Frobenius norm equals the sum of squared entry norms. -/
+/-- Квадрат нормы Фробениуса равен сумме квадратов норм элементов. -/
 theorem frobeniusNormRect_sq (A : Matrix m n ℂ) :
     frobeniusNormRect A ^ 2 = ∑ i, ∑ j, Complex.normSq (A i j) := by
   unfold frobeniusNormRect
@@ -90,14 +90,14 @@ theorem frobeniusNormRect_sq (A : Matrix m n ℂ) :
   rw [← Complex.normSq_eq_norm_sq]
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- For zero matrix, Frobenius norm is 0. -/
+/-- Для нулевой матрицы норма Фробениуса равна 0. -/
 theorem frobeniusNormRect_zero : frobeniusNormRect (0 : Matrix m n ℂ) = 0 := by
   unfold frobeniusNormRect
   exact @norm_zero _ (@SeminormedAddCommGroup.toSeminormedAddGroup _
     Matrix.frobeniusSeminormedAddCommGroup)
 
 omit [DecidableEq m] [DecidableEq n] in
-/-- For nonzero matrix, Frobenius norm is positive. -/
+/-- Для ненулевой матрицы норма Фробениуса положительна. -/
 theorem frobeniusNormRect_pos_of_ne_zero (A : Matrix m n ℂ) (hA : A ≠ 0) :
     0 < frobeniusNormRect A := by
   have h : frobeniusNormRect A ≠ 0 := by
@@ -110,21 +110,21 @@ theorem frobeniusNormRect_pos_of_ne_zero (A : Matrix m n ℂ) (hA : A ≠ 0) :
     exact hA h_eq
   exact (frobeniusNormRect_nonneg A).lt_of_ne' h
 
-/-! ### Rank Properties for Rectangular Matrices -/
+/-! ### Свойства ранга прямоугольных матриц -/
 
 omit [DecidableEq m] in
-/-- A nonzero matrix has positive rank.
-    Proved by contrapositive: rank = 0 implies the matrix is zero. -/
+/-- Ненулевая матрица имеет положительный ранг.
+    Доказано от противного: ранг = 0 влечёт, что матрица нулевая. -/
 theorem rank_pos_of_ne_zero_rect (A : Matrix m n ℂ) (hA : A ≠ 0) : 0 < A.rank := by
   by_contra h_not_pos
   push Not at h_not_pos
   have h_rank_zero : A.rank = 0 := Nat.eq_zero_of_le_zero h_not_pos
-  -- rank = 0 means the linear map A.mulVecLin has trivial range
+  -- ранг = 0 означает, что линейное отображение A.mulVecLin имеет тривиальный образ
   rw [A.rank_eq_finrank_range_toLin (Pi.basisFun ℂ m) (Pi.basisFun ℂ n),
     Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] at h_rank_zero
   have h_range_bot : LinearMap.range A.mulVecLin = ⊥ :=
     Submodule.finrank_eq_zero.mp h_rank_zero
-  -- If range is ⊥, then A * v = 0 for all v, so A = 0
+  -- если образ есть ⊥, то A * v = 0 для всех v, значит A = 0
   have h_zero : A = 0 := by
     ext i j
     have h_col : A.mulVecLin (Pi.single j 1) = 0 := by
@@ -139,16 +139,16 @@ theorem rank_pos_of_ne_zero_rect (A : Matrix m n ℂ) (hA : A ≠ 0) : 0 < A.ran
     exact this
   exact hA h_zero
 
-/-! ### Main Definition: Rectangular Coherence Factor -/
+/-! ### Основное определение: прямоугольный фактор когерентности -/
 
-/-- **Coherence factor for rectangular matrices.**
+/-- **Фактор когерентности прямоугольных матриц.**
 
 μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) ∈ [1/√r, 1]
 
-- μ ≈ 1: Incoherent (flat spectrum, singular values roughly equal)
-- μ ≈ 1/√r: Coherent (dominated by top singular value)
+- μ ≈ 1: некогерентна (плоский спектр, сингулярные значения примерно равны)
+- μ ≈ 1/√r: когерентна (доминирует старшее сингулярное значение)
 
-For the zero matrix, we define μ(0) = 1 by convention. -/
+Для нулевой матрицы по соглашению полагаем μ(0) = 1. -/
 noncomputable def coherenceFactorRect (E : Matrix m n ℂ) : ℝ :=
   if E = 0 then 1
   else frobeniusNormRect E / (Real.sqrt E.rank * ‖E‖₂)
@@ -156,13 +156,13 @@ noncomputable def coherenceFactorRect (E : Matrix m n ℂ) : ℝ :=
 /-! ### Basic Properties -/
 
 omit [DecidableEq m] in
-/-- For the zero matrix, coherence factor is 1 by definition. -/
+/-- Для нулевой матрицы фактор когерентности равен 1 по определению. -/
 theorem coherenceFactorRect_zero : coherenceFactorRect (0 : Matrix m n ℂ) = 1 := by
   simp [coherenceFactorRect]
 
 omit [DecidableEq m] in
-/-- For nonzero matrices, the coherence factor is positive.
-    This follows from the positivity of ‖E‖_F, √rank(E), and ‖E‖₂. -/
+/-- Для ненулевых матриц фактор когерентности положителен.
+    Это следует из положительности ‖E‖_F, √rank(E) и ‖E‖₂. -/
 theorem coherenceFactorRect_pos_of_ne_zero (E : Matrix m n ℂ) (hE : E ≠ 0) :
     0 < coherenceFactorRect E := by
   unfold coherenceFactorRect
@@ -177,38 +177,38 @@ theorem coherenceFactorRect_pos_of_ne_zero (E : Matrix m n ℂ) (hE : E ≠ 0) :
   exact div_pos h_frob_pos h_denom_pos
 
 omit [DecidableEq m] in
-/-- The coherence factor is non-negative. -/
+/-- Фактор когерентности неотрицателен. -/
 theorem coherenceFactorRect_nonneg (E : Matrix m n ℂ) : 0 ≤ coherenceFactorRect E := by
   by_cases hE : E = 0
   · rw [hE, coherenceFactorRect_zero]; exact zero_le_one
   · exact le_of_lt (coherenceFactorRect_pos_of_ne_zero E hE)
 
-/-! ### Square Case Equivalence -/
+/-! ### Эквивалентность в квадратном случае -/
 
-/-- For square matrices, `coherenceFactorRect` is compatible with the definition pattern
-    used in `CoherenceCharacterization.lean`. Both use the same formula:
+/-- Для квадратных матриц `coherenceFactorRect` согласован с шаблоном определения,
+    используемым в `CoherenceCharacterization.lean`. Оба используют одну формулу:
     μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂)
 
-    Only a formula restatement: equality with `coherenceFactor` itself is not proved. -/
+    Только переформулировка формулы: равенство с самим `coherenceFactor` не доказано. -/
 theorem coherenceFactorRect_eq_formula (E : Matrix n n ℂ) (hE : E ≠ 0) :
     coherenceFactorRect E = frobeniusNormRect E / (Real.sqrt E.rank * ‖E‖₂) := by
   unfold coherenceFactorRect
   simp only [hE, ↓reduceIte]
 
-/-! ## Upper Bound — μ ≤ 1
+/-! ## Верхняя граница — μ ≤ 1
 
-The coherence factor is bounded above by 1. This follows from:
+Фактор когерентности ограничен сверху единицей. Это следует из:
   ‖E‖_F² = ∑ σₖ² ≤ rank(E) · max(σₖ)² = rank(E) · ‖E‖₂²
 
-Taking square roots: ‖E‖_F ≤ √rank(E) · ‖E‖₂
-Therefore: μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) ≤ 1
+Извлекая квадратный корень: ‖E‖_F ≤ √rank(E) · ‖E‖₂
+Отсюда: μ(E) = ‖E‖_F / (√rank(E) · ‖E‖₂) ≤ 1
 -/
 
-/-- The sum of squared singular values is bounded by rank(A) times the max squared.
-    Key insight: only rank(A) singular values are nonzero, and each is ≤ max.
+/-- Сумма квадратов сингулярных значений ограничена рангом(A), умноженным на максимум квадратов.
+    Ключевое наблюдение: ненулевых сингулярных значений ровно rank(A), и каждое ≤ max.
 
-    This is the rectangular analogue of sum_singularValues_sq_le_rank_mul_max_sq
-    from CoherenceCharacterization.lean. -/
+    Это прямоугольный аналог sum_singularValues_sq_le_rank_mul_max_sq
+    из CoherenceCharacterization.lean. -/
 theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 ≤
@@ -222,7 +222,7 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
   have h_le_M : ∀ k, Matrix.SVD.Rectangular.singularValues A k ≤ M := fun k =>
     Finset.le_sup' (Matrix.SVD.Rectangular.singularValues A) (Finset.mem_univ k)
 
-  -- Bound each term by M²
+  -- оцениваем каждое слагаемое через M²
   have h_each_le : ∀ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 ≤ M ^ 2 := fun k => by
     apply sq_le_sq'
     · calc -M ≤ 0 := neg_nonpos.mpr hM_nonneg
@@ -230,10 +230,10 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
             Matrix.SVD.Rectangular.singularValues_nonneg A k
     · exact h_le_M k
 
-  -- The key insight: only rank(A) singular values are nonzero
+  -- ключевое наблюдение: ненулевых сингулярных значений ровно rank(A)
   have h_rank := Matrix.SVD.Rectangular.rank_eq_card_nonzero_singularValues_rect A
 
-  -- Split into nonzero and zero contributions
+  -- разбиваем на ненулевой и нулевой вклады
   let S := {k : Fin (min (Fintype.card m) (Fintype.card n)) |
             Matrix.SVD.Rectangular.singularValues A k ≠ 0}.toFinset
   have hS_card : S.card = A.rank := by
@@ -241,7 +241,7 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
     simp only [S, Set.toFinset_card]
     rfl
 
-  -- Sum over nonzero equals original sum (zero terms contribute 0)
+  -- сумма по ненулевым равна исходной сумме (нулевые слагаемые дают 0)
   have h_sum_eq : ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 =
                   ∑ k ∈ S, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 := by
     rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ) (p := fun k => k ∈ S)]
@@ -266,9 +266,9 @@ theorem sum_singularValues_sq_le_rank_mul_max_sq_rect
     _ = S.card * M ^ 2 := by rw [Finset.sum_const, nsmul_eq_mul]
     _ = A.rank * M ^ 2 := by rw [hS_card]
 
-/-- **The coherence factor is at most 1.**
+/-- **Фактор когерентности не превосходит 1.**
 
-This is the main upper bound for coherence factor. It follows from:
+Это главная верхняя граница фактора когерентности. Она следует из:
   ‖E‖_F² = ∑ σₖ² ≤ rank(E) · max(σₖ)² = rank(E) · ‖E‖₂² -/
 theorem coherenceFactorRect_le_one
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) :
@@ -286,20 +286,20 @@ theorem coherenceFactorRect_le_one
     rw [div_le_one h_denom_pos]
     -- Goal: frobeniusNormRect E ≤ √rank(E) · ‖E‖₂
 
-    -- The maximum singular value
+    -- максимальное сингулярное значение
     let M := Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
               (Matrix.SVD.Rectangular.singularValues E)
 
-    -- Spectral norm equals max singular value
+    -- спектральная норма равна максимальному сингулярному значению
     have h_spec_eq : ‖E‖₂ = M :=
       Matrix.SVD.Rectangular.spectral_norm_eq_max_singularValue_rect h E
 
-    -- Square bound: frobeniusNormRect E² ≤ rank(E) · ‖E‖₂²
+    -- оценка квадрата: frobeniusNormRect E² ≤ rank(E) · ‖E‖₂²
     have h_sq : frobeniusNormRect E ^ 2 ≤ E.rank * ‖E‖₂ ^ 2 := by
-      -- Use Frobenius norm = sqrt(sum of squared singular values)
+      -- используем норму Фробениуса = sqrt(сумма квадратов сингулярных значений)
       have h_frob_sq :=
         Matrix.SVD.Rectangular.frobeniusNorm_sq_eq_sum_singularValues_sq_rect E
-      -- frobeniusNormRect uses the same norm instance
+      -- frobeniusNormRect использует тот же инстанс нормы
       have h_frob_eq : frobeniusNormRect E ^ 2 =
           @Norm.norm _ Matrix.frobeniusNormedAddCommGroup.toNorm E ^ 2 := by
         unfold frobeniusNormRect
@@ -309,7 +309,7 @@ theorem coherenceFactorRect_le_one
           ≤ E.rank * M ^ 2 := sum_singularValues_sq_le_rank_mul_max_sq_rect h E
         _ = E.rank * ‖E‖₂ ^ 2 := by rw [h_spec_eq]
 
-    -- Take square roots
+    -- извлекаем квадратные корни
     have h_frob_nonneg : 0 ≤ frobeniusNormRect E := frobeniusNormRect_nonneg E
     have h_rank_nonneg : (0 : ℝ) ≤ E.rank := Nat.cast_nonneg _
     have h_rhs_nonneg : 0 ≤ Real.sqrt E.rank * ‖E‖₂ :=
@@ -324,22 +324,21 @@ theorem coherenceFactorRect_le_one
       _ ≤ Real.sqrt ((Real.sqrt E.rank * ‖E‖₂) ^ 2) := Real.sqrt_le_sqrt h_sq'
       _ = Real.sqrt E.rank * ‖E‖₂ := Real.sqrt_sq h_rhs_nonneg
 
-/-! ## Lower Bound — μ ≥ 1/√rank
+/-! ## Нижняя граница — μ ≥ 1/√rank
 
-The coherence factor is bounded below by 1/√rank. This is the tight lower bound,
-achieved when all nonzero singular values are equal (i.e., when E is "maximally incoherent").
+Фактор когерентности ограничен снизу величиной 1/√rank. Это точная нижняя граница,
+она достигается, когда все ненулевые сингулярные значения равны (E «максимально некогерентна»).
 
-**Proof strategy:**
+**Стратегия доказательства:**
   σ₁² ≤ ∑_{k=1}^{r} σₖ² = ‖E‖_F²
 
-So ‖E‖ = σ₁ ≤ ‖E‖_F, and:
+Значит ‖E‖ = σ₁ ≤ ‖E‖_F, и:
   μ(E) = ‖E‖_F / (√r · ‖E‖) ≥ ‖E‖ / (√r · ‖E‖) = 1/√r
 -/
 
 omit [DecidableEq m] in
-/-- The maximum singular value squared is at most the sum of all squared singular values.
-
-This is the key lemma for proving ‖E‖ ≤ ‖E‖_F (spectral ≤ Frobenius). -/
+/-- Квадрат максимального сингулярного значения не превосходит суммы квадратов всех
+сингулярных значений. Это ключевая лемма для доказательства ‖E‖ ≤ ‖E‖_F (спектральная ≤ Фробениуса). -/
 theorem max_singularValue_sq_le_sum_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (A : Matrix m n ℂ) :
     (Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
@@ -347,30 +346,30 @@ theorem max_singularValue_sq_le_sum_rect
     ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 := by
   let M := Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
               (Matrix.SVD.Rectangular.singularValues A)
-  -- M = max singular value, which is achieved at some index i₀
+  -- M = максимальное сингулярное значение, оно достигается на некотором индексе i₀
   have h_ne : (Finset.univ : Finset (Fin (min (Fintype.card m) (Fintype.card n)))).Nonempty :=
     Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩
   obtain ⟨i₀, _, hi₀⟩ := Finset.exists_mem_eq_sup' h_ne (Matrix.SVD.Rectangular.singularValues A)
-  -- M² = σᵢ₀² is one term in the sum
+  -- M² = σᵢ₀² — одно из слагаемых суммы
   calc M ^ 2
       = (Matrix.SVD.Rectangular.singularValues A i₀) ^ 2 := by congr 1
     _ ≤ ∑ k, (Matrix.SVD.Rectangular.singularValues A k) ^ 2 :=
         Finset.single_le_sum (fun j _ => sq_nonneg _) (Finset.mem_univ i₀)
 
-/-- **Spectral norm is bounded by Frobenius norm**: ‖E‖ ≤ ‖E‖_F for rectangular matrices.
+/-- **Спектральная норма ограничена нормой Фробениуса**: ‖E‖ ≤ ‖E‖_F для прямоугольных матриц.
 
-This uses the Frobenius norm defined via `frobeniusNormRect` which matches the
-`Matrix.frobeniusSeminormedAddCommGroup` instance. -/
+Здесь используется норма Фробениуса, определённая через `frobeniusNormRect`; она совпадает
+с инстансом `Matrix.frobeniusSeminormedAddCommGroup`. -/
 theorem spectral_le_frobenius_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) :
     ‖E‖₂ ≤ frobeniusNormRect E := by
   have h_spec_sq : ‖E‖₂ ^ 2 ≤ frobeniusNormRect E ^ 2 := by
-    -- Spectral norm = max singular value
+    -- спектральная норма = максимальное сингулярное значение
     let M := Finset.sup' Finset.univ (Finset.univ_nonempty_iff.mpr ⟨⟨0, h⟩⟩)
               (Matrix.SVD.Rectangular.singularValues E)
     have h_spec_eq : ‖E‖₂ = M :=
       Matrix.SVD.Rectangular.spectral_norm_eq_max_singularValue_rect h E
-    -- Frobenius² = sum of singular values²
+    -- Фробениус² = сумма квадратов сингулярных значений
     have h_frob_sq_eq : frobeniusNormRect E ^ 2 =
         ∑ k, (Matrix.SVD.Rectangular.singularValues E k) ^ 2 := by
       unfold frobeniusNormRect
@@ -383,9 +382,9 @@ theorem spectral_le_frobenius_rect
     _ ≤ Real.sqrt (frobeniusNormRect E ^ 2) := Real.sqrt_le_sqrt h_spec_sq
     _ = frobeniusNormRect E := Real.sqrt_sq h_frob_nonneg
 
-/-- The ratio of Frobenius norm to spectral norm is at least 1: 1 ≤ ‖E‖_F / ‖E‖.
+/-- Отношение нормы Фробениуса к спектральной не меньше 1: 1 ≤ ‖E‖_F / ‖E‖.
 
-This is a reformulation of `spectral_le_frobenius_rect` as a ratio bound. -/
+Это переформулировка `spectral_le_frobenius_rect` в виде границы отношения. -/
 theorem frobenius_spectral_ratio_ge_one_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     1 ≤ frobeniusNormRect E / ‖E‖₂ := by
@@ -393,15 +392,15 @@ theorem frobenius_spectral_ratio_ge_one_rect
   rw [one_le_div h_spec_pos]
   exact spectral_le_frobenius_rect h E
 
-/-- **The coherence factor is at least 1/√rank.**
+/-- **Фактор когерентности не меньше 1/√rank.**
 
-This is the tight lower bound for coherence factor. It follows from:
-  ‖E‖ ≤ ‖E‖_F (spectral ≤ Frobenius)
+Это точная нижняя граница фактора когерентности. Она следует из:
+  ‖E‖ ≤ ‖E‖_F (спектральная ≤ Фробениуса)
 
-Therefore:
+Значит:
   μ(E) = ‖E‖_F / (√rank · ‖E‖) ≥ ‖E‖ / (√rank · ‖E‖) = 1/√rank
 
-The bound is tight when all nonzero singular values are equal (maximally incoherent). -/
+Граница точная, когда все ненулевые сингулярные значения равны (максимально некогерентная). -/
 theorem coherenceFactorRect_ge_inv_sqrt_rank
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     1 / Real.sqrt E.rank ≤ coherenceFactorRect E := by
@@ -412,39 +411,39 @@ theorem coherenceFactorRect_ge_inv_sqrt_rank
   have h_sqrt_rank_pos : 0 < Real.sqrt E.rank :=
     Real.sqrt_pos.mpr (Nat.cast_pos.mpr h_rank_pos)
   have h_denom_pos : 0 < Real.sqrt E.rank * ‖E‖₂ := mul_pos h_sqrt_rank_pos h_spectral_pos
-  -- Goal: 1 / √rank ≤ ‖E‖_F / (√rank · ‖E‖)
+  -- цель: 1 / √rank ≤ ‖E‖_F / (√rank · ‖E‖)
   rw [div_le_div_iff₀ h_sqrt_rank_pos h_denom_pos]
-  -- Goal: 1 * (√rank · ‖E‖) ≤ ‖E‖_F * √rank
+  -- цель: 1 * (√rank · ‖E‖) ≤ ‖E‖_F * √rank
   rw [one_mul, mul_comm (frobeniusNormRect E) (Real.sqrt E.rank)]
-  -- Goal: √rank · ‖E‖ ≤ √rank · ‖E‖_F
+  -- цель: √rank · ‖E‖ ≤ √rank · ‖E‖_F
   exact mul_le_mul_of_nonneg_left (spectral_le_frobenius_rect h E) (le_of_lt h_sqrt_rank_pos)
 
-/-- Combined bounds: the coherence factor lies in [1/√rank, 1].
+/-- Обе границы вместе: фактор когерентности лежит в [1/√rank, 1].
 
-This combines `coherenceFactorRect_ge_inv_sqrt_rank` and `coherenceFactorRect_le_one`. -/
+Объединяет `coherenceFactorRect_ge_inv_sqrt_rank` и `coherenceFactorRect_le_one`. -/
 theorem coherenceFactorRect_bounds
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     1 / Real.sqrt E.rank ≤ coherenceFactorRect E ∧ coherenceFactorRect E ≤ 1 :=
   ⟨coherenceFactorRect_ge_inv_sqrt_rank h E hE, coherenceFactorRect_le_one h E⟩
 
-/-! ### Application Theorems
+/-! ### Теоремы применения
 
-These theorems connect coherence factor bounds to spectral norm bounds.
-The key insight is that coherence μ characterizes how "spread out" the singular values are:
-- μ = 1 means the matrix is maximally coherent (rank-1 structure, one dominant singular value)
-- μ = 1/√rank means maximally incoherent (all nonzero singular values equal)
+Эти теоремы связывают границы фактора когерентности с границами спектральной нормы.
+Ключевое наблюдение: когерентность μ характеризует, насколько «размазаны» сингулярные значения:
+- μ = 1 означает максимальную когерентность (структура ранга 1, одно доминирующее значение)
+- μ = 1/√rank означает максимальную некогерентность (все ненулевые значения равны)
 
-When μ is bounded away from 1/√rank, we get improved spectral bounds beyond the naive
-‖E‖ ≤ ‖E‖_F relationship.
+Когда μ отделена от 1/√rank, получаем улучшенные спектральные границы сверх наивного
+соотношения ‖E‖ ≤ ‖E‖_F.
 -/
 
 omit [DecidableEq m] in
-/-- **Spectral bound via coherence factor.**
+/-- **Спектральная граница через фактор когерентности.**
 
-From μ(E) = ‖E‖_F / (√rank · ‖E‖), we can solve for ‖E‖:
+Из μ(E) = ‖E‖_F / (√rank · ‖E‖) можно выразить ‖E‖:
   ‖E‖ = ‖E‖_F / (√rank · μ(E))
 
-This gives a way to bound the spectral norm using Frobenius norm and coherence. -/
+Это даёт способ оценивать спектральную норму через норму Фробениуса и когерентность. -/
 theorem spectral_bound_via_coherence_rect
     (_h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     ‖E‖₂ = frobeniusNormRect E / (Real.sqrt E.rank * coherenceFactorRect E) := by
@@ -471,13 +470,13 @@ theorem spectral_bound_via_coherence_rect
   field_simp
 
 omit [DecidableEq m] in
-/-- **Improved spectral bound for incoherent matrices.**
+/-- **Улучшенная спектральная граница для некогерентных матриц.**
 
-If the coherence factor is bounded below by α (i.e., α ≤ μ(E)), then:
+Если фактор когерентности ограничен снизу величиной α (т.е. α ≤ μ(E)), то:
   ‖E‖ ≤ ‖E‖_F / (α · √rank)
 
-This is useful when we know E is "incoherent" (μ bounded away from 1/√rank).
-The smaller α is, the weaker the bound; α = 1/√rank gives the trivial bound ‖E‖ ≤ ‖E‖_F. -/
+Это полезно, когда известно, что E «некогерентна» (μ отделена от 1/√rank).
+Чем меньше α, тем слабее граница; α = 1/√rank даёт тривиальную границу ‖E‖ ≤ ‖E‖_F. -/
 theorem incoherent_improved_bound_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0)
     (α : ℝ) (hα_pos : 0 < α) (hα_bound : α ≤ coherenceFactorRect E) :
@@ -490,24 +489,24 @@ theorem incoherent_improved_bound_rect
   have h_frob_pos : 0 < frobeniusNormRect E := frobeniusNormRect_pos_of_ne_zero E hE
   -- From spectral_bound_via_coherence_rect: ‖E‖ = ‖E‖_F / (√rank · μ)
   rw [spectral_bound_via_coherence_rect h E hE]
-  -- Goal: ‖E‖_F / (√rank · μ) ≤ ‖E‖_F / (α · √rank)
+  -- цель: ‖E‖_F / (√rank · μ) ≤ ‖E‖_F / (α · √rank)
   rw [mul_comm α (Real.sqrt E.rank)]
-  -- Goal: ‖E‖_F / (√rank · μ) ≤ ‖E‖_F / (√rank · α)
+  -- цель: ‖E‖_F / (√rank · μ) ≤ ‖E‖_F / (√rank · α)
   apply div_le_div_of_nonneg_left h_frob_pos.le
   · exact mul_pos h_sqrt_rank_pos hα_pos
   · exact mul_le_mul_of_nonneg_left hα_bound (le_of_lt h_sqrt_rank_pos)
 
 omit [DecidableEq m] in
-/-- **Coherence determines the spectral-to-Frobenius ratio.**
+/-- **Когерентность определяет отношение спектральной нормы к фробениусовой.**
 
-The coherence factor equals the Frobenius-to-spectral norm ratio divided by √rank:
+Фактор когерентности равен отношению нормы Фробениуса к спектральной, делённому на √rank:
   μ(E) = (‖E‖_F / ‖E‖) / √rank
 
-Equivalently:
+Эквивалентно:
   ‖E‖_F / ‖E‖ = √rank · μ(E)
 
-This shows that coherence captures exactly how much the spectral norm differs
-from the "averaged" Frobenius norm per rank dimension. -/
+Это показывает, что когерентность точно отражает, насколько спектральная норма отличается
+от «усреднённой» нормы Фробениуса на единицу ранга. -/
 theorem coherence_eq_norm_ratio_rect
     (_h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     coherenceFactorRect E = (frobeniusNormRect E / ‖E‖₂) / Real.sqrt E.rank := by
@@ -516,11 +515,11 @@ theorem coherence_eq_norm_ratio_rect
   rw [div_div, mul_comm]
 
 omit [DecidableEq m] in
-/-- **Frobenius-to-spectral ratio via coherence.**
+/-- **Отношение Фробениуса к спектральной через когерентность.**
 
-The ratio ‖E‖_F / ‖E‖ = √rank · μ(E).
+Отношение ‖E‖_F / ‖E‖ = √rank · μ(E).
 
-This is useful for estimating how far the spectral norm is from the Frobenius norm. -/
+Это полезно для оценки того, насколько спектральная норма далека от нормы Фробениуса. -/
 theorem frobenius_spectral_ratio_eq_sqrt_rank_mul_coherence_rect
     (h : 0 < min (Fintype.card m) (Fintype.card n)) (E : Matrix m n ℂ) (hE : E ≠ 0) :
     frobeniusNormRect E / ‖E‖₂ = Real.sqrt E.rank * coherenceFactorRect E := by

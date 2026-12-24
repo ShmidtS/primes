@@ -15,7 +15,8 @@ import Hagi.External.Flywheel.SVDRectangular
 /-!
 # SVDRectangularOrdering
 
-Singular-value ordering for rectangular matrices, rectangular coherence infrastructure, and the Frobenius-singular-value connection.
+Упорядочение сингулярных значений прямоугольных матриц, инфраструктура прямоугольной
+когерентности и связь Фробениус–сингулярные значения.
 -/
 
 open Matrix Polynomial
@@ -27,24 +28,24 @@ namespace Matrix.SVD.Rectangular
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-! #### Singular Values Ordering
+/-! #### Упорядочение сингулярных значений
 
-The singular values inherit the decreasing order from `IsHermitian.eigenvalues`.
-This is important for truncated SVD and Eckart-Young theorem.
+Сингулярные значения наследуют убывающий порядок из `IsHermitian.eigenvalues`.
+Это важно для усечённого SVD и теоремы Эккарта–Юнга.
 
-Note: `Matrix.IsHermitian.eigenvalues` are sorted in decreasing order by construction
-(via `LinearMap.IsSymmetric.eigenvalues` which uses a sorted list).
-The antitone property follows from this ordering.
+Замечание: `Matrix.IsHermitian.eigenvalues` по построению упорядочены по убыванию
+(через `LinearMap.IsSymmetric.eigenvalues`, использующий отсортированный список).
+Свойство антитонности следует из этого порядка.
 -/
 
 set_option linter.unusedSectionVars false in
-/-- Singular values are non-increasing (antitone).
-    This follows from the eigenvalue ordering of Hermitian matrices.
+/-- Сингулярные значения не возрастают (антитонны).
+    Это следует из упорядочения собственных значений эрмитовых матриц.
 
-    The eigenvalues of a Hermitian matrix are sorted in decreasing order by construction
-    (via `eigenvalues₀_antitone`), so larger indices give smaller eigenvalues.
-    Since singular values are square roots of eigenvalues (which are nonneg), the ordering
-    is preserved by `Real.sqrt_le_sqrt`. -/
+    Собственные значения эрмитовой матрицы по построению упорядочены по убыванию
+    (через `eigenvalues₀_antitone`), поэтому больший индекс даёт меньшее значение.
+    Так как сингулярные значения — квадратные корни из собственных (неотрицательных),
+    порядок сохраняется `Real.sqrt_le_sqrt`. -/
 theorem singularValues_antitone (A : Matrix m n ℂ) :
     Antitone (singularValues A) := by
   intro k₁ k₂ hk
@@ -58,19 +59,19 @@ theorem singularValues_antitone (A : Matrix m n ℂ) :
     exact hk
   exact (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀_antitone h_cast
 
-/-! ### Rectangular Coherence Infrastructure
+/-! ### Инфраструктура прямоугольной когерентности
 
-These lemmas connect rank to singular values for rectangular matrices,
-enabling the coherence factor extension in CoherenceCharacterization.lean.
+Эти леммы связывают ранг с сингулярными значениями для прямоугольных матриц,
+позволяя расширить фактор когерентности в CoherenceCharacterization.lean.
 
-For A : Matrix m n ℂ:
+Для A : Matrix m n ℂ:
 - rank(A) ≤ min(#m, #n)
-- rank(A) = |{k : σₖ ≠ 0}| where σₖ are singular values
+- rank(A) = |{k : σₖ ≠ 0}|, где σₖ — сингулярные значения
 -/
 
 set_option linter.unusedSectionVars false in
-/-- The rank of a rectangular matrix is at most the minimum of its dimensions.
-    This follows from Mathlib's `rank_le_card_height` and `rank_le_card_width`. -/
+/-- Ранг прямоугольной матрицы не превосходит минимума её размерностей.
+    Следует из `rank_le_card_height` и `rank_le_card_width` в Mathlib. -/
 theorem rank_le_min_card (A : Matrix m n ℂ) :
     A.rank ≤ min (Fintype.card m) (Fintype.card n) := by
   apply Nat.le_min.mpr
@@ -79,12 +80,11 @@ theorem rank_le_min_card (A : Matrix m n ℂ) :
   · exact rank_le_card_width A
 
 set_option linter.unusedSectionVars false in
-/-- Nonzero singular values (for rectangular matrices) correspond to nonzero eigenvalues of Aᴴ*A.
-    Since σₖ = √(λₖ) where λₖ ≥ 0, we have σₖ ≠ 0 ↔ λₖ ≠ 0.
+/-- Ненулевые сингулярные значения (для прямоугольных матриц) соответствуют ненулевым
+    собственным значениям Aᴴ*A. Так как σₖ = √(λₖ), где λₖ ≥ 0, имеем σₖ ≠ 0 ↔ λₖ ≠ 0.
 
-    This is the rectangular analogue of the square-matrix
-    singularValues_ne_zero_iff_eigenvalues_ne_zero
-    from the square case in CoherenceCharacterization.lean. -/
+    Это прямоугольный аналог singularValues_ne_zero_iff_eigenvalues_ne_zero
+    для квадратного случая из CoherenceCharacterization.lean. -/
 theorem singularValues_ne_zero_iff_eigenvalues₀_ne_zero (A : Matrix m n ℂ)
     (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     singularValues A k ≠ 0 ↔
@@ -106,56 +106,56 @@ theorem singularValues_ne_zero_iff_eigenvalues₀_ne_zero (A : Matrix m n ℂ)
     have h_pos : 0 < hermAHA.eigenvalues₀ j := lt_of_le_of_ne h_eig_nonneg (ne_comm.mpr h_eig_ne)
     exact ne_of_gt (Real.sqrt_pos.mpr h_pos)
 
-/-- The rank of a rectangular matrix equals the number of nonzero singular values.
+/-- Ранг прямоугольной матрицы равен числу ненулевых сингулярных значений.
 
-    For A : Matrix m n ℂ, we have:
+    Для A : Matrix m n ℂ:
       rank(A) = rank(Aᴴ*A) = |{k : eigenvalues₀ k ≠ 0}| = |{k : singularValues A k ≠ 0}|
 
-    Key insight: The singular values are indexed by Fin (min #m #n), and
-    rank(A) ≤ min(#m, #n), so all nonzero singular values fit within this index range. -/
+    Ключевое наблюдение: сингулярные значения индексируются Fin (min #m #n) и
+    rank(A) ≤ min(#m, #n), поэтому все ненулевые значения помещаются в этот диапазон. -/
 theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
     A.rank = Fintype.card {k : Fin (min (Fintype.card m) (Fintype.card n)) // singularValues A k ≠ 0} := by
   let hermAHA := (posSemidef_conjTranspose_mul_self A).isHermitian
   let h_psd := posSemidef_conjTranspose_mul_self A
 
-  -- Step 1: rank(A) = rank(Aᴴ*A)
+  -- шаг 1: rank(A) = rank(Aᴴ*A)
   have h_rank_eq : A.rank = (Aᴴ * A).rank := (rank_conjTranspose_mul_self A).symm
 
-  -- Step 2: rank(Aᴴ*A) = |{j : n // eigenvalues j ≠ 0}| by Hermitian characterization
+  -- шаг 2: rank(Aᴴ*A) = |{j : n // eigenvalues j ≠ 0}| по эрмитовой характеристике
   have h_herm_rank : (Aᴴ * A).rank = Fintype.card {j : n // hermAHA.eigenvalues j ≠ 0} :=
     hermAHA.rank_eq_card_non_zero_eigs
 
-  -- Step 3: Convert to eigenvalues₀ (indexed by Fin (card n))
+  -- шаг 3: переходим к eigenvalues₀ (индексируются Fin (card n))
   have h_card_eig₀_eq_eig : Fintype.card {i : Fin (Fintype.card n) // hermAHA.eigenvalues₀ i ≠ 0} =
                             Fintype.card {j : n // hermAHA.eigenvalues j ≠ 0} :=
     card_nonzero_eigenvalues₀_eq_card_nonzero_eigenvalues hermAHA
 
-  -- Step 4: Show nonzero eigenvalues₀ only occur for indices < min(#m, #n)
-  -- Since rank(A) ≤ min(#m, #n) and eigenvalues₀ is antitone with nonneg values,
-  -- indices ≥ min(#m, #n) have eigenvalue 0
+  -- шаг 4: показываем, что ненулевые eigenvalues₀ встречаются только для индексов < min(#m, #n)
+  -- так как rank(A) ≤ min(#m, #n), а eigenvalues₀ антитонно с неотрицательными значениями,
+  -- индексы ≥ min(#m, #n) имеют собственное значение 0
 
-  -- Build bijection between {k : Fin (min ..) | σₖ ≠ 0} and {i : Fin (card n) | λᵢ ≠ 0}
-  -- The key is that for i with i.val ≥ min(#m, #n), we have λᵢ = 0
+  -- строим биекцию между {k : Fin (min ..) | σₖ ≠ 0} и {i : Fin (card n) | λᵢ ≠ 0}
+  -- ключ в том, что при i.val ≥ min(#m, #n) имеем λᵢ = 0
 
-  -- Helper: eigenvalues₀ at index ≥ rank are 0
+  -- вспомогательное: eigenvalues₀ с индексом ≥ rank равны 0
   have h_rank_le : A.rank ≤ min (Fintype.card m) (Fintype.card n) := rank_le_min_card A
 
-  -- The nonzero eigenvalues₀ are exactly those at indices < rank(A) ≤ min(#m, #n)
-  -- Due to antitone property and rank = card of nonzero eigenvalues
+  -- ненулевые eigenvalues₀ — в точности те, что с индексами < rank(A) ≤ min(#m, #n)
+  -- из-за антитонности и того, что rank = число ненулевых собственных значений
 
-  -- Build the bijection via restriction
+  -- строим биекцию через ограничение
   have h_card_eq : Fintype.card {k : Fin (min (Fintype.card m) (Fintype.card n)) // singularValues A k ≠ 0} =
                    Fintype.card {i : Fin (Fintype.card n) // hermAHA.eigenvalues₀ i ≠ 0} := by
-    -- Forward: k ↦ castLE k (since singularValues uses eigenvalues₀ ∘ castLE)
-    -- Backward: i ↦ ⟨i.val, ...⟩ when i.val < min ...
+    -- вперёд: k ↦ castLE k (так как singularValues использует eigenvalues₀ ∘ castLE)
+    -- назад: i ↦ ⟨i.val, ...⟩ при i.val < min ...
     apply Fintype.card_eq.mpr
     let cast_to_n := fun (k : Fin (min (Fintype.card m) (Fintype.card n))) =>
                        Fin.castLE (Nat.min_le_right _ _) k
     refine ⟨{
       toFun := fun ⟨k, hk⟩ => ⟨cast_to_n k, (singularValues_ne_zero_iff_eigenvalues₀_ne_zero A k).mp hk⟩
       invFun := fun ⟨i, hi⟩ => by
-        -- Need to show i.val < min(#m, #n) when eigenvalues₀ i ≠ 0
-        -- This follows from: at indices ≥ rank(A), eigenvalues₀ = 0 (by antitonicity)
+        -- нужно показать i.val < min(#m, #n), когда eigenvalues₀ i ≠ 0
+        -- это следует из: при индексах ≥ rank(A) eigenvalues₀ = 0 (по антитонности)
         -- and rank(A) ≤ min(#m, #n)
         by_cases h_lt : i.val < min (Fintype.card m) (Fintype.card n)
         · refine ⟨⟨i.val, h_lt⟩, ?_⟩
@@ -164,12 +164,12 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
           rw [singularValues_ne_zero_iff_eigenvalues₀_ne_zero]
           simp only [h_eq]
           exact hi
-        · -- Contradiction: if i.val ≥ min(#m, #n), then eigenvalues₀ i = 0
+        · -- противоречие: если i.val ≥ min(#m, #n), то eigenvalues₀ i = 0
           exfalso
           push Not at h_lt
-          -- Since card_nonzero_eigenvalues₀ ≤ rank(A) ≤ min(#m, #n) ≤ i.val,
-          -- and eigenvalues₀ is antitone with nonzero entries only for indices < card_nonzero,
-          -- we must have eigenvalues₀ i = 0
+          -- так как card_nonzero_eigenvalues₀ ≤ rank(A) ≤ min(#m, #n) ≤ i.val,
+          -- а eigenvalues₀ антитонно и ненулевые элементы только при индексах < card_nonzero,
+          -- должно быть eigenvalues₀ i = 0
           -- Use antitone_nonneg_zeros_after_rank
           have h_card_le : Fintype.card {j : Fin (Fintype.card n) // hermAHA.eigenvalues₀ j ≠ 0} ≤
                            min (Fintype.card m) (Fintype.card n) := by
@@ -185,15 +185,15 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
           exact hi h_zero
       left_inv := fun ⟨k, hk⟩ => by
         simp only [cast_to_n]
-        -- The invFun at cast_to_n k = ⟨k.val, ...⟩ should give back k
-        -- Since k : Fin (min #m #n), we have k.val < min(#m, #n)
+        -- invFun на cast_to_n k = ⟨k.val, ...⟩ должен вернуть k
+        -- так как k : Fin (min #m #n), имеем k.val < min(#m, #n)
         have h_k_lt : k.val < min (Fintype.card m) (Fintype.card n) := k.isLt
         simp only [Fin.val_castLE, h_k_lt, ↓reduceDIte]
       right_inv := fun ⟨i, hi⟩ => by
         simp only [cast_to_n]
-        -- Need: the inverse gives back i
-        -- The inverse picks ⟨i.val, h_lt⟩ and castLE gives back i
-        -- This requires showing i.val < min(#m, #n)
+        -- нужно: обратное отображение возвращает i
+        -- обратное выбирает ⟨i.val, h_lt⟩ и castLE возвращает i
+        -- для этого нужно показать i.val < min(#m, #n)
         have h_lt : i.val < min (Fintype.card m) (Fintype.card n) := by
           by_contra h_not_lt
           push Not at h_not_lt
@@ -214,24 +214,24 @@ theorem rank_eq_card_nonzero_singularValues_rect (A : Matrix m n ℂ) :
 
   rw [h_rank_eq, h_herm_rank, ← h_card_eig₀_eq_eig, h_card_eq]
 
-/-! ### Frobenius-Singular Value Connection for Rectangular Matrices
+/-! ### Связь Фробениус–сингулярные значения для прямоугольных матриц
 
-This section establishes that for rectangular matrices A : Matrix m n ℂ,
-the Frobenius norm squared equals the sum of squared singular values:
+Этот раздел устанавливает, что для прямоугольных матриц A : Matrix m n ℂ
+квадрат нормы Фробениуса равен сумме квадратов сингулярных значений:
   ‖A‖_F² = ∑ k, (singularValues A k)²
 
-**Key insight:**
-- trace(Aᴴ*A) = ∑ j:n, eigenvalues j (for the n×n Hermitian matrix Aᴴ*A)
-- singularValues A k = √(eigenvalues₀ (Fin.castLE k)) for k < min(#m, #n)
-- Eigenvalues for indices ≥ min(#m, #n) are zero (by rank constraint)
+**Ключевое наблюдение:**
+- trace(Aᴴ*A) = ∑ j:n, eigenvalues j (для эрмитовой n×n матрицы Aᴴ*A)
+- singularValues A k = √(eigenvalues₀ (Fin.castLE k)) для k < min(#m, #n)
+- собственные значения при индексах ≥ min(#m, #n) равны нулю (из ограничения на ранг)
 
-Therefore the sum over singular values (indexed by Fin (min #m #n)) captures
-all nonzero eigenvalues, and equals the trace.
+Поэтому сумма по сингулярным значениям (индексируемым Fin (min #m #n)) охватывает
+все ненулевые собственные значения и равна следу.
 -/
 
 omit [DecidableEq m] in
-/-- Singular values squared equal the corresponding eigenvalues₀ for rectangular matrices.
-    This is the rectangular analogue of `singularValues_sq`. -/
+/-- Квадраты сингулярных значений равны соответствующим eigenvalues₀ для прямоугольных матриц.
+    Это прямоугольный аналог `singularValues_sq`. -/
 theorem singularValues_sq_rect (A : Matrix m n ℂ) (k : Fin (min (Fintype.card m) (Fintype.card n))) :
     (singularValues A k) ^ 2 =
     (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀
@@ -242,8 +242,8 @@ theorem singularValues_sq_rect (A : Matrix m n ℂ) (k : Fin (min (Fintype.card 
   rw [Real.sq_sqrt h_nonneg]
 
 set_option linter.unusedSectionVars false in
-/-- Eigenvalues beyond index min(#m, #n) are zero.
-    This follows from rank(A) ≤ min(#m, #n) and the eigenvalue structure. -/
+/-- Собственные значения с индексами больше min(#m, #n) равны нулю.
+    Следует из rank(A) ≤ min(#m, #n) и структуры собственных значений. -/
 theorem eigenvalues₀_zero_beyond_min (A : Matrix m n ℂ) (j : Fin (Fintype.card n))
     (hj : j.val ≥ min (Fintype.card m) (Fintype.card n)) :
     (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀ j = 0 := by
@@ -266,38 +266,38 @@ theorem eigenvalues₀_zero_beyond_min (A : Matrix m n ℂ) (j : Fin (Fintype.ca
     (fun i => PosSemidef_eigenvalues₀_nonneg h_psd i)
     h_card_nonzero j hj
 
-/-- **Sum of squared singular values equals trace** for rectangular matrices.
-    For A : Matrix m n ℂ, ∑ k, (singularValues A k)² = Re(trace(Aᴴ * A)).
+/-- **Сумма квадратов сингулярных значений равна следу** для прямоугольных матриц.
+    Для A : Matrix m n ℂ: ∑ k, (singularValues A k)² = Re(trace(Aᴴ * A)).
 
-    This is the rectangular analogue of `sum_sq_singularValues_eq_trace`. -/
+    Это прямоугольный аналог `sum_sq_singularValues_eq_trace`. -/
 theorem sum_sq_singularValues_rect_eq_trace (A : Matrix m n ℂ) :
     ∑ k, (singularValues A k) ^ 2 = Complex.re (Matrix.trace (Aᴴ * A)) := by
   let hermAHA := (posSemidef_conjTranspose_mul_self A).isHermitian
-  -- trace(Aᴴ*A) = ∑ j:n, eigenvalues j (as complex numbers)
+  -- trace(Aᴴ*A) = ∑ j:n, eigenvalues j (как комплексные числа)
   have h_trace := hermAHA.trace_eq_sum_eigenvalues
   rw [h_trace, Complex.re_sum]
   -- eigenvalues j = eigenvalues₀ (bijection j)
-  -- Note: eigenvalues are ℝ, cast to ℂ, then we take .re which recovers the original ℝ value
+  -- замечание: eigenvalues вещественны, приводятся к ℂ, затем .re восстанавливает исходное ℝ
   have h_eig_eq : ∀ j : n, hermAHA.eigenvalues j =
       hermAHA.eigenvalues₀ ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm j) := fun _ => rfl
-  -- Convert RHS: .re of (ℝ : ℂ) back to ℝ, then eigenvalues to eigenvalues₀
+  -- преобразуем правую часть: .re от (ℝ : ℂ) обратно в ℝ, затем eigenvalues в eigenvalues₀
   trans (∑ i : n, hermAHA.eigenvalues i)
   swap
   · apply Finset.sum_congr rfl
     intro j _
     exact (Complex.ofReal_re _).symm
-  -- Sum equivalence via bijection n ≃ Fin (card n)
+  -- эквивалентность сумм через биекцию n ≃ Fin (card n)
   let e := (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).symm
   have h_sum_bij : ∑ j : n, hermAHA.eigenvalues j = ∑ i : Fin (Fintype.card n), hermAHA.eigenvalues₀ i := by
     simp_rw [h_eig_eq]
     exact Finset.sum_equiv e (fun _ => by simp [Finset.mem_univ]) (fun _ _ => rfl)
   rw [h_sum_bij]
-  -- Now sum over Fin (card n), but only indices < min(#m, #n) contribute (rest are 0)
-  -- Use singular values squared = eigenvalues₀ ∘ castLE
+  -- теперь сумма по Fin (card n), но вклад дают только индексы < min(#m, #n) (остальные 0)
+  -- используем: квадраты сингулярных значений = eigenvalues₀ ∘ castLE
   conv_lhs =>
     arg 2; ext k
     rw [singularValues_sq_rect]
-  -- Partition Fin (card n) into {i | i.val < min} and {i | i.val ≥ min}
+  -- разбиваем Fin (card n) на {i | i.val < min} и {i | i.val ≥ min}
   have h_sum_split : ∑ i : Fin (Fintype.card n), hermAHA.eigenvalues₀ i =
       ∑ i ∈ Finset.univ.filter (fun i : Fin (Fintype.card n) => i.val < min (Fintype.card m) (Fintype.card n)),
         hermAHA.eigenvalues₀ i +
@@ -306,12 +306,12 @@ theorem sum_sq_singularValues_rect_eq_trace (A : Matrix m n ℂ) :
     rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
           (p := fun i => i.val < min (Fintype.card m) (Fintype.card n))]
     congr 1
-    -- Show filter (not (< min)) = filter (≥ min)
+    -- показываем filter (not(< min)) = filter (≥ min)
     apply Finset.sum_congr _ (fun _ _ => rfl)
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, ge_iff_le, le_iff_lt_or_eq]
   rw [h_sum_split]
-  -- The second sum is 0 (eigenvalues beyond min are 0)
+  -- вторая сумма равна 0 (собственные значения после min равны 0)
   have h_tail_zero : ∑ i ∈ Finset.univ.filter
       (fun i : Fin (Fintype.card n) => i.val ≥ min (Fintype.card m) (Fintype.card n)),
         hermAHA.eigenvalues₀ i = 0 := by
@@ -320,11 +320,11 @@ theorem sum_sq_singularValues_rect_eq_trace (A : Matrix m n ℂ) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     exact eigenvalues₀_zero_beyond_min A i hi
   rw [h_tail_zero, add_zero]
-  -- Now show: ∑ k : Fin (min ..), eigenvalues₀ (castLE k) =
+  -- теперь показываем: ∑ k : Fin (min ..), eigenvalues₀ (castLE k) =
   --           ∑ i ∈ filter (< min), eigenvalues₀ i
   symm
-  -- The LHS sums over i : Fin (card n) with i.val < min, the RHS sums over k : Fin (min ...)
-  -- We establish a bijection: i ↦ ⟨i.val, hi⟩ and k ↦ ⟨k.val, k.isLt_min_right⟩
+  -- левая часть суммирует по i : Fin (card n) с i.val < min, правая — по k : Fin (min ...)
+  -- устанавливаем биекцию: i ↦ ⟨i.val, hi⟩ и k ↦ ⟨k.val, k.isLt_min_right⟩
   refine Finset.sum_bij'
     (fun i hi => ⟨i.val, by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi; exact hi⟩)
     (fun k _ => ⟨k.val, Nat.lt_of_lt_of_le k.isLt (Nat.min_le_right _ _)⟩) ?_ ?_ ?_ ?_ ?_

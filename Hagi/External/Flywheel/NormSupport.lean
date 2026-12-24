@@ -13,19 +13,19 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
-/-! ### Shared helper lemmas -/
+/-! ### Общие вспомогательные леммы -/
 
 namespace Hagi.External.Flywheel
 
 open scoped Complex BigOperators
 open Matrix
 
-/-- `Matrix.toEuclideanLin_apply` (absent from Mathlib): definitional. -/
+/-- `Matrix.toEuclideanLin_apply` (отсутствует в Mathlib): по определению. -/
 lemma toEuclideanLin_apply {m : Type*} [Fintype m] [DecidableEq m]
     {𝕜 : Type*} [RCLike 𝕜] (A : Matrix m m 𝕜) (x : EuclideanSpace 𝕜 m) :
     Matrix.toEuclideanLin A x = A.mulVec x := rfl
 
-/-- Cauchy-Schwarz for complex sums: |∑ⱼ aⱼ bⱼ| ≤ √(∑ⱼ |aⱼ|²) · √(∑ⱼ |bⱼ|²) -/
+/-- Коши–Шварц для комплексных сумм: |∑ⱼ aⱼ bⱼ| ≤ √(∑ⱼ |aⱼ|²) · √(∑ⱼ |bⱼ|²) -/
 lemma complex_sum_cauchy_schwarz {ι : Type*} [Fintype ι] (a b : ι → ℂ) :
     ‖∑ j, a j * b j‖ ≤ Real.sqrt (∑ j, ‖a j‖^2) * Real.sqrt (∑ j, ‖b j‖^2) := by
   let a' : EuclideanSpace ℂ ι := WithLp.toLp 2 (star a)
@@ -43,7 +43,7 @@ lemma complex_sum_cauchy_schwarz {ι : Type*} [Fintype ι] (a b : ι → ℂ) :
         · congr 1; apply Finset.sum_congr rfl; intro j _
           simp only [Pi.star_apply, Complex.star_def, Complex.norm_conj]
 
-/-- Matrix-vector multiplication bound: ‖A *ᵥ x‖² ≤ ‖A‖_F² · ‖x‖² -/
+/-- Оценка умножения матрицы на вектор: ‖A *ᵥ x‖² ≤ ‖A‖_F² · ‖x‖² -/
 lemma mulVec_eucl_norm_sq_le {m' n' : Type*} [Fintype m'] [Fintype n']
     (A : Matrix m' n' ℂ) (x : EuclideanSpace ℂ n') :
     ‖(EuclideanSpace.equiv m' ℂ).symm (A *ᵥ x.ofLp)‖^2 ≤
@@ -66,7 +66,7 @@ lemma mulVec_eucl_norm_sq_le {m' n' : Type*} [Fintype m'] [Fintype n']
     _ = (∑ i, ∑ j, ‖A i j‖^2) * (∑ j, ‖x.ofLp j‖^2) := by rw [Finset.sum_mul]
     _ = (∑ i, ∑ j, ‖A i j‖^2) * ‖x‖^2 := by rw [EuclideanSpace.norm_sq_eq]
 
-/-- Matrix-vector multiplication bound: ‖A *ᵥ x‖ ≤ √(∑ᵢⱼ |Aᵢⱼ|²) · ‖x‖ -/
+/-- Оценка умножения матрицы на вектор: ‖A *ᵥ x‖ ≤ √(∑ᵢⱼ |Aᵢⱼ|²) · ‖x‖ -/
 lemma mulVec_eucl_norm_le {m' n' : Type*} [Fintype m'] [Fintype n']
     (A : Matrix m' n' ℂ) (x : EuclideanSpace ℂ n') :
     ‖(EuclideanSpace.equiv m' ℂ).symm (A *ᵥ x.ofLp)‖ ≤
@@ -84,7 +84,7 @@ lemma mulVec_eucl_norm_le {m' n' : Type*} [Fintype m'] [Fintype n']
         exact sq_nonneg _
     _ = (Real.sqrt (∑ i, ∑ j, ‖A i j‖^2) * ‖x‖)^2 := by ring
 
-/-- Frobenius norm expressed as square root of sum of squared entries. -/
+/-- Норма Фробениуса как квадратный корень из суммы квадратов элементов. -/
 lemma frobenius_norm_eq_sqrt {m' n' : Type*} [Fintype m'] [Fintype n']
     (A : Matrix m' n' ℂ) :
     @Norm.norm _ Matrix.frobeniusSeminormedAddCommGroup.toNorm A =

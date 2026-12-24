@@ -15,7 +15,8 @@ import Hagi.External.Flywheel.SVDEigenvalues
 /-!
 # SVDDiagonal
 
-Eigenvalues of diagonal matrices, product and sum properties of singular values, and `det A = ∏ σᵢ`.
+Собственные значения диагональных матриц, свойства произведения и суммы сингулярных значений,
+а также `det A = ∏ σᵢ`.
 -/
 
 open Matrix Polynomial
@@ -27,56 +28,58 @@ namespace Matrix.SVD
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-! ### Eigenvalues of diagonal matrices -/
+/-! ### Собственные значения диагональных матриц -/
 
-/-- For a diagonal matrix with real entries sorted decreasingly, eigenvalues equal the entries.
+/-- Для диагональной матрицы с вещественными элементами, отсортированными по убыванию,
+собственные значения равны элементам.
 
-    The key insight is that `eigenvalues` is defined via sorting the roots of charpoly,
-    and for a diagonal matrix `diagonal(d)`, the roots are exactly `{d_i | i}`.
-    If `d` is already sorted decreasingly (via `eigenvalues₀_antitone`), then
-    sorting is the identity, so `eigenvalues = d` pointwise.
+Ключевое наблюдение: `eigenvalues` определяется через сортировку корней charpoly,
+а для диагональной матрицы `diagonal(d)` корни — это в точности `{d_i | i}`.
+Если `d` уже отсортирована по убыванию (через `eigenvalues₀_antitone`), то
+сортировка — тождественное преобразование, поэтому `eigenvalues = d` поточечно.
 
-    The formal proof uses:
-    1. `charpoly_diagonal`: charpoly(diagonal(d)) = ∏(X - d_i)
-    2. `sort_roots_charpoly_eq_eigenvalues₀`: sorted roots = eigenvalues₀
-    3. `Antitone.ofFn_sorted`: antitone function gives sorted list
-    4. `List.eq_of_perm_of_sorted`: two sorted lists with same elements are equal -/
+Формальное доказательство использует:
+1. `charpoly_diagonal`: charpoly(diagonal(d)) = ∏(X - d_i)
+2. `sort_roots_charpoly_eq_eigenvalues₀`: отсортированные корни = eigenvalues₀
+3. `Antitone.ofFn_sorted`: антитонная функция даёт отсортированный список
+4. `List.eq_of_perm_of_sorted`: два отсортированных списка с одинаковыми элементами равны -/
 private lemma eigenvalues_diagonal_of_sorted (f : Fin (Fintype.card n) → ℝ) (h_antitone : Antitone f) :
     let equiv := (Fintype.equivOfCardEq (Fintype.card_fin _) : Fin (Fintype.card n) ≃ n)
     let D := diagonal (Complex.ofReal ∘ f ∘ equiv.symm)
     ∀ (hD : D.IsHermitian), hD.eigenvalues₀ = f := by
   intro equiv D hD
-  -- Strategy: Use that eigenvalues₀ = sorted roots of charpoly, and for diagonal matrices
-  -- with antitone entries, sorting is the identity.
+  -- План: используем то, что eigenvalues₀ = отсортированные корни charpoly, а для диагональных
+  -- матриц с антитонными элементами сортировка — тождественная.
   --
-  -- Key chain of equalities:
-  -- 1. D.charpoly = ∏ i, (X - C (ofReal (f (equiv.symm i))))  [charpoly_diagonal]
-  -- 2. D.charpoly.roots = multiset of {ofReal (f (equiv.symm i)) | i}
-  -- 3. After mapping re and sorting by ≥: List.ofFn f
-  -- 4. But sorted roots = List.ofFn eigenvalues₀  [sort_roots_charpoly_eq_eigenvalues₀]
+  -- Ключевая цепочка равенств:
+  -- 1. По лемме charpoly_diagonal: D.charpoly = ∏ i, (X - C (ofReal (f (equiv.symm i))))
+  -- 2. D.charpoly.roots = мультимножество {ofReal (f (equiv.symm i)) | i}
+  -- 3. После применения re и сортировки по ≥: List.ofFn f
+  -- 4. Но отсортированные корни = List.ofFn eigenvalues₀  [sort_roots_charpoly_eq_eigenvalues₀]
+  -- 5. По List.ofFn_inj: eigenvalues₀ = f
   -- 5. By List.ofFn_inj: eigenvalues₀ = f
 
-  -- Use sort_roots_charpoly_eq_eigenvalues₀ from Mathlib
+  -- Используем sort_roots_charpoly_eq_eigenvalues₀ из Mathlib
   have h_sort_eq := hD.sort_roots_charpoly_eq_eigenvalues₀
-  -- The charpoly of diagonal is product of (X - entries)
+  -- charpoly диагональной матрицы — произведение (X - элементы)
   have h_charpoly := charpoly_diagonal (Complex.ofReal ∘ f ∘ equiv.symm)
-  -- Compute roots of the diagonal charpoly
+  -- Вычисляем корни charpoly диагональной матрицы
   have h_roots : D.charpoly.roots = Finset.univ.val.map (fun i => Complex.ofReal (f (equiv.symm i))) := by
     rw [h_charpoly, Polynomial.roots_prod]
     simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton, Function.comp_apply]
     rw [Finset.prod_ne_zero_iff]
     exact fun i _ => Polynomial.X_sub_C_ne_zero _
-  -- Map re over the roots gives values in the range of f ∘ equiv.symm
+  -- Применение re к корням даёт значения из образа f ∘ equiv.symm
   have h_roots_re : D.charpoly.roots.map Complex.re = (Finset.univ : Finset n).val.map (f ∘ equiv.symm) := by
     rw [h_roots]
     simp only [Multiset.map_map, Function.comp_apply, Complex.ofReal_re]
-  -- Convert to Fin indexing using the equivalence
+  -- Переходим к индексации через Fin, используя эквивалентность
   have h_multiset_eq : (Finset.univ : Finset n).val.map (f ∘ equiv.symm) = (Finset.univ : Finset (Fin (Fintype.card n))).val.map f := by
     rw [← Multiset.map_map]
     congr 1
     ext x
     simp
-  -- v4.34 port: List.Sorted / Antitone.ofFn_sorted removed
+  -- Портация на v4.34: List.Sorted / Antitone.ofFn_sorted удалены
   have h_f_sorted : List.Pairwise (fun a b => decide (a ≥ b) = true) (List.ofFn f) := by
     rw [List.pairwise_iff_get]
     intro i j hij
@@ -85,47 +88,49 @@ private lemma eigenvalues_diagonal_of_sorted (f : Fin (Fintype.card n) → ℝ) 
         ≥ f (Fin.cast (by simp [List.length_ofFn]) j) :=
       h_antitone (by simpa [List.length_ofFn] using hij.le)
     exact decide_eq_true h1
-  -- Sort of an already-sorted list is itself
+  -- Сортировка уже отсортированного списка — сам список
   have h_sort_id : (D.charpoly.roots.map Complex.re).sort (· ≥ ·) = List.ofFn f := by
     rw [h_roots_re, h_multiset_eq]
-    -- Finset.univ.val.map f = List.ofFn f as a Multiset
+    -- Известное тождество: Finset.univ.val.map f = List.ofFn f как Multiset
     have h_eq : ((Finset.univ : Finset (Fin (Fintype.card n))).val.map f : Multiset ℝ) = ↑(List.ofFn f) := by
       simp only [Fin.univ_val_map]
     rw [h_eq, Multiset.coe_sort]
-    -- Sorting a sorted list returns itself
+    -- Сортировка отсортированного списка возвращает его же
     have h_pw : List.Pairwise (fun a b => decide (a ≥ b) = true) (List.ofFn f) := h_f_sorted
     exact (List.ofFn f).mergeSort_of_pairwise h_pw
-  -- Combine with sort_roots_charpoly_eq_eigenvalues₀
+  -- Объединяем с sort_roots_charpoly_eq_eigenvalues₀
   have h_eq_lists : List.ofFn hD.eigenvalues₀ = List.ofFn f := by
     simp only [RCLike.re_eq_complex_re] at h_sort_eq
     rw [← h_sort_eq, h_sort_id]
-  -- Extract function equality from list equality
+  -- Извлекаем равенство функций из равенства списков
   exact List.ofFn_injective h_eq_lists
 
 set_option maxHeartbeats 400000 in
 lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
     (hA.isHermitian.pow 2).eigenvalues i = (hA.isHermitian.eigenvalues i) ^ 2 := by
-  /-
-  Proof for PSD matrices using spectral theorem:
-  1. A = U * diag(λ) * U* where U = eigenvectorUnitary, λ = eigenvalues
+    /-
+  Доказательство для PSD-матриц через спектральную теорему:
+  1. A = U * diag(λ) * U*, где U = eigenvectorUnitary, λ = eigenvalues
   2. A² = U * diag(λ²) * U*
-  3. By charpoly_unitary_conj: charpoly(A²) = charpoly(diag(λ²))
+  3. По charpoly_unitary_conj: charpoly(A²) = charpoly(diag(λ²))
   4. charpoly(diag(λ²)) = ∏ i, (X - C(λᵢ²))
-  5. For PSD: λᵢ ≥ 0, sorted decreasingly, so λᵢ² are also sorted decreasingly
-  6. By eigenvalues_eq_of_charpoly_eq: eigenvalues match pointwise
+  5. Для PSD: λᵢ ≥ 0, отсортированы по убыванию, поэтому λᵢ² тоже отсортированы по убыванию
+  6. По eigenvalues_eq_of_charpoly_eq: собственные значения совпадают поточечно
   -/
-  -- Get the eigenvector unitary from spectral theorem
+  -- Берём унитарную матрицу собственных векторов из спектральной теоремы
   let U := hA.isHermitian.eigenvectorUnitary
   let eig := hA.isHermitian.eigenvalues
 
-  -- Step 1: Express A using spectral theorem
+  -- Шаг 1: выражаем A через спектральную теорему
+  -- Шаг 2: A² = U * D² * U*
+  -- (U * D * U*) * (U * D * U*) = U * D * (U* * U) * D * U* = U * D * D * U* = U * D² * U*
   have h_spectral : A = (U : Matrix n n ℂ) *
       diagonal (Complex.ofReal ∘ eig) * star (U : Matrix n n ℂ) := by
     have := hA.isHermitian.spectral_theorem
     simp only [Unitary.conjStarAlgAut_apply] at this
     exact this
 
-  -- Step 2: A² = U * D² * U*
+  -- Шаг 2: A² = U * D² * U*
   have h_sq : A ^ 2 = (U : Matrix n n ℂ) *
       diagonal (fun j => (Complex.ofReal (eig j)) ^ 2) * star (U : Matrix n n ℂ) := by
     rw [pow_two, h_spectral]
@@ -151,25 +156,25 @@ lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
         ext j
         simp only [Function.comp_apply, sq]
 
-  -- Step 3: charpoly(A²) = charpoly(D²) by unitary conjugation invariance
+  -- Шаг 3: charpoly(A²) = charpoly(D²) по инвариантности к унитарному сопряжению
   have h_charpoly_eq : (A ^ 2).charpoly =
       (diagonal (fun j => (Complex.ofReal (eig j)) ^ 2)).charpoly := by
     rw [h_sq]
     exact charpoly_unitary_conj _ U
 
-  -- Step 4: charpoly of diagonal = product of (X - entries)
+  -- Шаг 4: charpoly диагональной = произведение (X - элементы)
   have h_charpoly_diag : (diagonal (fun j => (Complex.ofReal (eig j)) ^ 2)).charpoly =
       ∏ j, (Polynomial.X - Polynomial.C ((Complex.ofReal (eig j)) ^ 2)) := by
     exact charpoly_diagonal _
 
-  -- Step 5: Relate to real diagonal for eigenvalues
-  -- The eigenvalues of D² (as a Hermitian matrix) are eig²
-  -- Need to show (A²).eigenvalues i = eigᵢ² using charpoly equality
+  -- Шаг 5: сводим к вещественной диагональной матрице для собственных значений
+  -- Собственные значения D² (как эрмитовой матрицы) — это eig²
+  -- Нужно показать (A²).eigenvalues i = eigᵢ² через равенство charpoly
 
-  -- For PSD matrices, eigenvalues are non-negative and sorted decreasingly
+  -- Для PSD-матриц собственные значения неотрицательны и отсортированы по убыванию
   have h_nonneg : ∀ j, 0 ≤ eig j := fun j => PosSemidef.eigenvalues_nonneg hA j
 
-  -- The diagonal matrix with entries eig² is Hermitian
+  -- Диагональная матрица с элементами eig² эрмитова
   let D_sq := diagonal (fun j => (Complex.ofReal (eig j)) ^ 2)
   have h_D_herm : D_sq.IsHermitian := by
     rw [IsHermitian, diagonal_conjTranspose]
@@ -180,19 +185,20 @@ lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
     congr 1
     try exact Complex.conj_ofReal _
 
-  -- By eigenvalues_eq_eigenvalues_iff: matrices with same charpoly have same eigenvalues
+  -- По eigenvalues_eq_eigenvalues_iff: при одинаковом charpoly собственные значения совпадают
   have h_eigenvalues_eq : (hA.isHermitian.pow 2).eigenvalues = h_D_herm.eigenvalues := by
     rw [IsHermitian.eigenvalues_eq_eigenvalues_iff]
     exact h_charpoly_eq
 
-  -- Now we need: h_D_herm.eigenvalues i = (eig i)²
-  -- Use eigenvalues_diagonal_of_sorted: for diagonal with sorted entries, eigenvalues₀ = entries
+  -- Теперь нужно: h_D_herm.eigenvalues i = (eig i)²
+  -- Используем eigenvalues_diagonal_of_sorted: для диагональной матрицы с отсортированными
+  -- элементами eigenvalues₀ = элементы
   have h_D_eigenvalues : h_D_herm.eigenvalues i = (eig i) ^ 2 := by
-    -- eig₀ = eigenvalues₀ is antitone
+    -- eig₀ = eigenvalues₀ антитонна
     let eig₀ := hA.isHermitian.eigenvalues₀
     have h_eig₀_antitone := hA.isHermitian.eigenvalues₀_antitone
 
-    -- eig₀² is also antitone (since eig₀ ≥ 0 from PSD)
+    -- eig₀² тоже антитонна (так как eig₀ ≥ 0 из PSD)
     have h_eig₀_nonneg : ∀ j, 0 ≤ eig₀ j := by
       intro j
       have := hA.eigenvalues_nonneg ((Fintype.equivOfCardEq (Fintype.card_fin _)) j)
@@ -204,23 +210,29 @@ lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
       rw [sq_le_sq, abs_of_nonneg (h_eig₀_nonneg y), abs_of_nonneg (h_eig₀_nonneg x)]
       exact h_eig₀_antitone hxy
 
-    -- The diagonal matrix D_sq = diagonal(ofReal ∘ eig²) matches diagonal(ofReal ∘ eig₀² ∘ equiv.symm)
-    -- where eig i = eig₀ (equiv.symm i), so (eig i)² = (eig₀ (equiv.symm i))²
+    -- Диагональная матрица D_sq = diagonal(ofReal ∘ eig²) совпадает с
+    -- diagonal(ofReal ∘ eig₀² ∘ equiv.symm)
+    -- здесь eig i = eig₀ (equiv.symm i), отсюда следует равенство
+    -- (eig i)² = (eig₀ (equiv.symm i))²
+    -- По eigenvalues_diagonal_of_sorted: eigenvalues₀ матрицы D_sq = eig₀²
 
-    -- By eigenvalues_diagonal_of_sorted: eigenvalues₀ of D_sq = eig₀²
-    -- And eigenvalues i = eigenvalues₀ (equiv.symm i) = (eig₀ (equiv.symm i))² = (eig i)²
+    -- По eigenvalues_diagonal_of_sorted: eigenvalues₀ матрицы D_sq = eig₀²
+    -- Итого получаем: eigenvalues i = eigenvalues₀ (equiv.symm i) =
+    -- (eig₀ (equiv.symm i))² = (eig i)²
 
-    -- The key step uses that D_sq matches the structure expected by eigenvalues_diagonal_of_sorted
+    -- Ключевой шаг: D_sq подходит под структуру, ожидаемую eigenvalues_diagonal_of_sorted
     -- D_sq = diagonal (fun j => (ofReal (eig j))²)
-    --      = diagonal (fun j => ofReal ((eig j)²))  -- since (ofReal x)² = ofReal (x²)
+    --      = diagonal (fun j => ofReal ((eig j)²))  -- так как (ofReal x)² = ofReal (x²)
     --      = diagonal (ofReal ∘ (fun j => (eig j)²))
     --      = diagonal (ofReal ∘ (fun j => (eig₀ (equiv.symm j))²))
     --      = diagonal (ofReal ∘ (fun j => (eig₀)² (equiv.symm j)))
     --      = diagonal (ofReal ∘ (eig₀)² ∘ equiv.symm)
 
-    -- This matches eigenvalues_diagonal_of_sorted with f = (eig₀)²
-    -- So h_D_herm.eigenvalues₀ = (eig₀)²
-    -- And h_D_herm.eigenvalues i = h_D_herm.eigenvalues₀ (equiv.symm i) = (eig₀ (equiv.symm i))² = (eig i)²
+    -- Это соответствует eigenvalues_diagonal_of_sorted с f = (eig₀)²
+    -- Значит, h_D_herm.eigenvalues₀ = (eig₀)²
+    -- Значит, h_D_herm.eigenvalues₀ = (eig₀)²
+    -- Отсюда получаем равенство h_D_herm.eigenvalues i = h_D_herm.eigenvalues₀ (equiv.symm i) =
+    -- (eig₀ (equiv.symm i))² = (eig i)²
 
     have h_D_eq : D_sq = diagonal (Complex.ofReal ∘ (fun j => (eig₀ j)^2) ∘
         (Fintype.equivOfCardEq (Fintype.card_fin _)).symm) := by
@@ -235,21 +247,22 @@ lemma eigenvalues_sq {A : Matrix n n ℂ} (hA : A.PosSemidef) (i : n) :
     -- h_eigval₀ : (h_D_eq ▸ h_D_herm).eigenvalues₀ = fun j => (eig₀ j)²
 
     simp only [IsHermitian.eigenvalues]
-    -- Goal: eigenvalues₀ (equiv.symm i) = (eig₀ (equiv.symm i))²
-    -- Use h_eigval₀ after handling the dependent type rewrite
+    -- Цель — доказать равенство: eigenvalues₀ (equiv.symm i) = (eig₀ (equiv.symm i))²
+    -- Используем h_eigval₀ после обработки зависимой переписывающей записи
 
-    -- Key insight: h_D_eq is essentially a definitional equality after unfolding let bindings
-    -- The eigenvalues₀ only depends on the matrix, and the matrices are definitionally equal
+    -- Ключевое наблюдение: h_D_eq по сути равенство по определению после разворачивания let
+    -- eigenvalues₀ зависит только от матрицы, а матрицы равны по определению
     have key : h_D_herm.eigenvalues₀ = fun j => (eig₀ j)^2 := by
       convert h_eigval₀ using 2
     rw [key]
-    -- Goal: (fun j => eig₀ j ^ 2) (equiv.symm i) = eig i ^ 2
-    -- Since eig i = eig₀ (equiv.symm i), this is eig₀ (equiv.symm i) ^ 2 = eig₀ (equiv.symm i) ^ 2
+    -- Цель — доказать равенство: (fun j => eig₀ j ^ 2) (equiv.symm i) = eig i ^ 2
+    -- Так как по условию eig i = eig₀ (equiv.symm i), это то же самое, что
+    -- eig₀ (equiv.symm i) ^ 2 = eig₀ (equiv.symm i) ^ 2
     simp only [eig, eig₀, IsHermitian.eigenvalues]
 
   rw [h_eigenvalues_eq, h_D_eigenvalues]
 
-/-- For a positive semidefinite matrix, singular values equal eigenvalues. -/
+/-- Для положительно полуопределённой матрицы сингулярные значения равны собственным. -/
 theorem singularValues_posSemidef (A : Matrix n n ℂ) (hA : A.PosSemidef) (i : n) :
     singularValues A i = hA.isHermitian.eigenvalues i := by
   dsimp [singularValues]
@@ -265,32 +278,33 @@ theorem singularValues_posSemidef (A : Matrix n n ℂ) (hA : A.PosSemidef) (i : 
   rw [Real.sqrt_sq]
   exact PosSemidef.eigenvalues_nonneg hA i
 
-/-- The eigenvalues of √(Aᴴ*A) are the singular values of A.
-    This follows from the spectral theorem: if Aᴴ*A has eigenvalues λᵢ ≥ 0,
-    then √(Aᴴ*A) has eigenvalues √λᵢ, which are exactly the singular values.
-
-    **Proof strategy:**
-    1. Let B = √(Aᴴ*A), which is PosSemidef
-    2. B² = Aᴴ*A (by CFC.sq_sqrt)
-    3. eigenvalues(B²) = eigenvalues(Aᴴ*A) (same matrix, same eigenvalues)
-    4. For PSD B: eigenvalues(B²) i = (eigenvalues(B) i)² (by eigenvalues_sq)
-    5. Therefore: (eigenvalues(B) i)² = eigenvalues(Aᴴ*A) i
-    6. Taking sqrt: eigenvalues(B) i = √(eigenvalues(Aᴴ*A) i) = singularValues A i
-       (using eigenvalues(B) i ≥ 0 for PSD B)
--/
+/-- Собственные значения √(Aᴴ*A) — это сингулярные значения A.
+    Следует из спектральной теоремы: если Aᴴ*A имеет собственные значения λᵢ ≥ 0,
+    то √(Aᴴ*A) имеет собственные значения √λᵢ, а это в точности сингулярные значения.
+    
+    **Стратегия доказательства:**
+    1. Пусть B = √(Aᴴ*A), она PosSemidef
+    2. B² = Aᴴ*A (по CFC.sq_sqrt)
+    3. eigenvalues(B²) = eigenvalues(Aᴴ*A) (одна матрица — одни собственные значения)
+    4. Для PSD B: eigenvalues(B²) i = (eigenvalues(B) i)² (по eigenvalues_sq)
+    5. Значит: (eigenvalues(B) i)² = eigenvalues(Aᴴ*A) i
+    6. Извлекаем корень: eigenvalues(B) i = √(eigenvalues(Aᴴ*A) i) = singularValues A i
+       (используем eigenvalues(B) i ≥ 0 для PSD B) -/
 theorem sqrtConjTransposeMulSelf_eigenvalues (A : Matrix n n ℂ) (i : n) :
     (sqrtConjTransposeMulSelf_isHermitian A).eigenvalues i = singularValues A i := by
-  -- Let B = sqrt(Aᴴ*A) and let hB be the proof that B is PosSemidef
+  -- Пусть B = sqrt(Aᴴ*A), а hB — доказательство того, что B PosSemidef
+  -- B² = Aᴴ*A
   let B := sqrtConjTransposeMulSelf A
   let hB := sqrtConjTransposeMulSelf_isPosSemidef A
   -- B² = Aᴴ*A
   have h_sq : B ^ 2 = Aᴴ * A := sqrtConjTransposeMulSelf_sq A
-  -- eigenvalues(B²) = eigenvalues(Aᴴ*A) because they're the same matrix
+  -- eigenvalues(B²) = eigenvalues(Aᴴ*A), так как это одна и та же матрица
   have h_eig_sq : (hB.isHermitian.pow 2).eigenvalues =
                   (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues := by
     rw [IsHermitian.eigenvalues_eq_eigenvalues_iff]
     rw [h_sq]
-  -- For PSD B: eigenvalues(B²) i = (eigenvalues(B) i)²
+  -- Для PSD B: eigenvalues(B²) i = (eigenvalues(B) i)²
+  -- eigenvalues(Aᴴ*A) i = (eigenvalues(B) i)²
   have h_sq_eig : (hB.isHermitian.pow 2).eigenvalues i = (hB.isHermitian.eigenvalues i) ^ 2 :=
     eigenvalues_sq hB i
   -- eigenvalues(Aᴴ*A) i = (eigenvalues(B) i)²
@@ -298,15 +312,15 @@ theorem sqrtConjTransposeMulSelf_eigenvalues (A : Matrix n n ℂ) (i : n) :
               (hB.isHermitian.eigenvalues i) ^ 2 := by
     rw [← h_eig_sq, h_sq_eig]
   -- singularValues A i = sqrt((eigenvalues(B) i)²) = eigenvalues(B) i
-  -- (since B is PSD, eigenvalues are non-negative)
+  -- (так как B PSD, её собственные значения неотрицательны)
   unfold singularValues
   rw [h_eq]
   rw [Real.sqrt_sq]
   exact PosSemidef.eigenvalues_nonneg hB i
 
-/-! ### Product and Sum Properties -/
+/-! ### Свойства произведения и суммы -/
 
-/-- Product of square roots equals square root of product for nonnegative functions. -/
+/-- Произведение квадратных корней равно корню из произведения для неотрицательных функций. -/
 private lemma prod_sqrt_eq_sqrt_prod {ι : Type*} [Fintype ι] (f : ι → ℝ) (hf : ∀ i, 0 ≤ f i) :
     ∏ i, Real.sqrt (f i) = Real.sqrt (∏ i, f i) := by
   have h_prod_nonneg : 0 ≤ ∏ i, f i := Finset.prod_nonneg fun i _ => hf i
@@ -319,31 +333,31 @@ private lemma prod_sqrt_eq_sqrt_prod {ι : Type*} [Fintype ι] (f : ι → ℝ) 
   ext i
   rw [Real.sq_sqrt (hf i)]
 
-/-- The determinant of Aᴴ * A equals the squared norm of det A. -/
+/-- Определитель Aᴴ * A равен квадрату нормы det A. -/
 private lemma det_conjTranspose_mul_self (A : Matrix n n ℂ) :
     (Aᴴ * A).det = Complex.normSq A.det := by
   rw [det_mul, det_conjTranspose]
   rw [Complex.normSq_eq_conj_mul_self]
   rfl
 
-/-- The product of singular values equals the absolute value of the determinant. -/
+/-- Произведение сингулярных значений равно модулю определителя. -/
 theorem prod_singularValues_eq_abs_det (A : Matrix n n ℂ) :
     ∏ i, singularValues A i = Real.sqrt (Complex.normSq (A.det)) := by
   unfold singularValues
   rw [prod_sqrt_eq_sqrt_prod _ (fun i =>
     PosSemidef.eigenvalues_nonneg (posSemidef_conjTranspose_mul_self A) i)]
   congr 1
-  -- Goal: ∏ eigenvalues (Aᴴ*A) = Complex.normSq (det A) at ℝ level
+  -- Цель: ∏ eigenvalues (Aᴴ*A) = Complex.normSq (det A) на уровне ℝ
   have h1 := (posSemidef_conjTranspose_mul_self A).isHermitian.det_eq_prod_eigenvalues
   have h2 : (Aᴴ * A).det = Complex.normSq A.det := det_conjTranspose_mul_self A
-  -- h1 : det(Aᴴ*A) = ∏ i, ↑(eigenvalues i) as complex numbers
-  -- h2 : det(Aᴴ*A) = normSq(det A) as complex numbers
+  -- h1 : det(Aᴴ*A) = ∏ i, ↑(eigenvalues i) как комплексные числа
+  -- h2 : det(Aᴴ*A) = normSq(det A) как комплексные числа
   have h3 : ∏ i, ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i : ℂ) =
             (Complex.normSq A.det : ℂ) := by
     calc ∏ i, ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i : ℂ)
         = (Aᴴ * A).det := h1.symm
       _ = Complex.normSq A.det := h2
-  -- Convert from complex product to real product using Complex.ofReal_prod
+  -- Переходим от комплексного произведения к вещественному через Complex.ofReal_prod
   have h4 : (↑(∏ i, (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i) : ℂ) =
             ∏ i, ((posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues i : ℂ) :=
     Complex.ofReal_prod _ _
@@ -351,15 +365,15 @@ theorem prod_singularValues_eq_abs_det (A : Matrix n n ℂ) :
             (Complex.normSq A.det : ℂ) := h4.trans h3
   exact Complex.ofReal_injective h5
 
-/-- The sum of squared singular values equals the squared Frobenius norm.
-    (i.e., trace(Aᴴ * A)) -/
+/-- Сумма квадратов сингулярных значений равна квадрату нормы Фробениуса
+    (то есть trace(Aᴴ * A)) -/
 theorem sum_sq_singularValues_eq_trace (A : Matrix n n ℂ) :
     ∑ i, (singularValues A i) ^ 2 = Complex.re (Matrix.trace (conjTranspose A * A)) := by
-  -- Singular values squared = eigenvalues of Aᴴ * A
+  -- Квадраты сингулярных значений = собственные значения Aᴴ * A
   simp_rw [singularValues_sq]
-  -- trace(Aᴴ * A) = sum of eigenvalues (spectral theorem)
+  -- trace(Aᴴ * A) = сумма собственных значений (спектральная теорема)
   have h := (posSemidef_conjTranspose_mul_self A).isHermitian.trace_eq_sum_eigenvalues
-  -- The RHS simplifies to Re(∑ (λᵢ : ℂ)) = ∑ Re(λᵢ) = ∑ λᵢ (since λᵢ are real)
+  -- Правая часть упрощается до Re(∑ (λᵢ : ℂ)) = ∑ Re(λᵢ) = ∑ λᵢ (так как λᵢ вещественны)
   rw [h, Complex.re_sum]
   rfl
 
