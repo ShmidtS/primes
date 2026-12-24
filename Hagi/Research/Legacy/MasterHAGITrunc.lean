@@ -374,6 +374,70 @@ theorem h_emp_step_frontier_cone_trunc (C D : ℕ → ℝ) (alpha gamma rho beta
     h_emp_cone0 (fun t _ => by ring) (fun t ht => by simpa using hgain t ht) h_emp_dyn
     h_emp_C_cap h_emp_beta
 
+/-- `sustained_takeoff_trunc` БЕЗ посылки `h_emp_step`: `G t = C (t + 1) − C t`. -/
+theorem h_emp_step_sustained_takeoff_trunc (C D : ℕ → ℝ) (alpha gamma rho beta : ℝ)
+    (xi : ℕ → ℝ) (T : ℕ)
+    (hα : 0 < alpha) (hγ : 0 < gamma) (hρ : 0 ≤ rho) (hC0 : 0 < C 0)
+    (h_emp_cone0 : alpha / gamma * C 0 ≤ D 0)
+    (hgain : ∀ t < T, gamma * D t ≤ C (t + 1) - C t)
+    (h_emp_dyn : ∀ t < T, rho * D t + beta * C t - xi t ≤ D (t + 1))
+    (h_emp_C_cap : ∀ t < T, C (t + 1) ≤ (1 + alpha) * C t)
+    (h_emp_beta : ∀ t < T, alpha / gamma * ((1 + alpha) - rho) + xi t / C t ≤ beta) :
+    C 0 * (1 + alpha) ^ T ≤ C T :=
+  sustained_takeoff_trunc C (fun t => C (t + 1) - C t) D alpha gamma rho beta xi T hα hγ hρ hC0
+    h_emp_cone0 (fun t _ => by ring) (fun t ht => by simpa using hgain t ht) h_emp_dyn
+    h_emp_C_cap h_emp_beta
+
+/-- `MasterHAGI_trunc` без посылки `h_emp_step`: `G t = C (t + 1) − C t`. -/
+theorem h_emp_step_MasterHAGI_trunc {K : Type*} [Fintype K] [Nonempty K]
+    (S : ℕ → GenState X) (lam nu Qtarget Emin : ℝ) (w : Fin 5 → ℝ)
+    (hlam : 0 ≤ lam) (hnu : 0 < nu)
+    (epsQ : ℕ → ℝ) (h_epsQ : ∀ t, 0 ≤ epsQ t)
+    (T : ℕ)
+    (g : ℕ → K → X) (dL eps L : ℕ → K → ℝ) (etaq : ℕ → ℝ)
+    (hLq : ∀ t i, 0 < L t i) (hepsq : ∀ t i, 0 ≤ eps t i)
+    (hetaq : ∀ t, 0 ≤ etaq t)
+    (hd : ∀ t < T, (S t).toGrowthState.stepDir ≠ 0)
+    (h_lipline : ∀ t < T, ∀ i, dL t i ≤ -etaq t
+        * ⟪g t i, (S t).toGrowthState.stepDir⟫_ℝ
+        + L t i * etaq t * etaq t * ‖(S t).toGrowthState.stepDir‖ ^ 2 / 2)
+    (h_eta : ∀ t < T, etaq t
+        ≤ safeqpEtaMax (g t) (eps t) (L t) (S t).toGrowthState.stepDir)
+    (h_sumdL : ∀ t < T, (S (t + 1)).toGrowthState.protectedRisk
+        = (S t).toGrowthState.protectedRisk + ∑ i, dL t i)
+    (h_core : ∀ t < T, CorePremises (S t) (S (t + 1)) (epsQ t) w)
+    (h_net : ∀ t < T, lam * (verify (S t).toGrowthState).riskSpend
+        + nu * epsQ t ≤ (verify (S t).toGrowthState).decrease)
+    (h_budget0 : ∑ t ∈ Finset.range T,
+        (verify (S t).toGrowthState).budgetSpend
+      ≤ (S 0).toGrowthState.budget)
+    (h_risk_nn : ∀ t, 0 ≤ (S t).toGrowthState.protectedRisk)
+    (h_Emin : Emin ≤ (S T).toGrowthState.energy)
+    (C D xi : ℕ → ℝ) (alpha gamma rho beta : ℝ)
+    (hα : 0 < alpha) (hγ : 0 < gamma) (hρ : 0 ≤ rho)
+    (hC0 : 0 < C 0)
+    (h_emp_cone0 : alpha / gamma * C 0 ≤ D 0)
+    (h_emp_gain_prod : ∀ t < T, gamma * D t ≤ C (t + 1) - C t)
+    (h_emp_dyn : ∀ t < T, rho * D t + beta * C t - xi t ≤ D (t + 1))
+    (h_emp_C_cap : ∀ t < T, C (t + 1) ≤ (1 + alpha) * C t)
+    (h_emp_beta : ∀ t < T,
+      alpha / gamma * ((1 + alpha) - rho) + xi t / C t ≤ beta) :
+    CertifiedHAGIInvariant T
+      (fun t => (S t).toGrowthState.protectedRisk)
+      (fun t => hagiPotential (S t) lam nu Qtarget w)
+      C
+      (fun t => (S t).toGrowthState.budget)
+      (fun t => (verify (S t).toGrowthState).budgetSpend)
+      (fun t => Qgen (S t).gen w)
+      (fun t => ∑ i, eps t i)
+      alpha
+      (Qtarget - (hagiPotential (S 0) lam nu Qtarget w - Emin) / nu) := by
+  exact MasterHAGI_trunc S lam nu Qtarget Emin w hlam hnu epsQ h_epsQ T g dL eps L etaq hLq hepsq
+    hetaq hd h_lipline h_eta h_sumdL h_core h_net h_budget0 h_risk_nn h_Emin
+    C (fun t => C (t + 1) - C t) D xi alpha gamma rho beta hα hγ hρ hC0 h_emp_cone0
+    (fun t _ => by ring) (fun t ht => by simpa using h_emp_gain_prod t ht) h_emp_dyn
+    h_emp_C_cap h_emp_beta
+
 end Trunc
 end Hagi.Unified
 

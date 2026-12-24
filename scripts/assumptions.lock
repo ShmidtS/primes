@@ -1,6 +1,6 @@
 h_emp files: 35
 h_emp identifiers: 99
-h_emp proven theorems: 8
+h_emp proven theorems: 10
 primitive defs: 24
 operational premise names: 11
 
@@ -53,7 +53,9 @@ h_emp_gain_geometric
 h_emp_lip_quant_energy_bridge
 h_emp_merge_of_bridge
 h_emp_merge_of_bridgeW
+h_emp_step_MasterHAGI_trunc
 h_emp_step_frontier_cone_trunc
+h_emp_step_sustained_takeoff_trunc
 h_emp_takeoff_exponential
 
 [primitives]
