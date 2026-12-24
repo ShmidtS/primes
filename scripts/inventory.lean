@@ -16,6 +16,7 @@ import Hagi.Research
 frozen-tracked though outside the root closure. -/
 import Hagi.Research.Takeoff
 import Hagi.Research.GrowthByData
+import Hagi.Research.PLBoundedRegion
 import Hagi.Research.LinearCone
 import Hagi.Research.Saturation
 import Hagi.Research.Ceilings
