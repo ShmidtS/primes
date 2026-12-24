@@ -450,6 +450,7 @@ import Hagi.Model.SoftmaxPerturb
 import Hagi.Model.SubspaceConsolidation
 import Hagi.Model.VocabScaling
 import Hagi.Model.GraphTikhonov
+import Hagi.Model.GpmProjectionIdentity
 import Hagi.Model.KronReduction
 import Hagi.Model.OrbitInvariant
 import Hagi.Model.RamProtocol
