@@ -115,7 +115,8 @@ theorem fixed_pad_fails_beyond (a : List α) (pad tag : List α) (b : List α) {
     (hk : a.length + (pad.length + tag.length + pad.length) < k)
     (hfit : k ≤ a.length + (pad.length + tag.length + pad.length) + b.length) :
     (a ++ (pad ++ tag ++ pad) ++ b).extract 0 k ≠ (a ++ (pad ++ tag ++ pad)).extract 0 k := by
-  have hlen : (pad ++ tag ++ pad).length = pad.length + tag.length + pad.length := by simp [Nat.add_assoc]
+  have hlen : (pad ++ tag ++ pad).length
+      = pad.length + tag.length + pad.length := by simp [Nat.add_assoc]
   have hk' : a.length + (pad ++ tag ++ pad).length < k := by rw [hlen]; exact hk
   have hfit' : k ≤ a.length + (pad ++ tag ++ pad).length + b.length := by rw [hlen]; exact hfit
   have := seam_short_mixed (a := a) (sep := pad ++ tag ++ pad) (b := b) hk' hfit'
