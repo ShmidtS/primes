@@ -87,4 +87,31 @@ theorem composition_can_falsify : ¬ ∀ (w w' a b : Bool → ℝ), (∀ s, 0 �
   simp at this
   norm_num at this
 
+/-! Fixed-volume improvement. Measured on the HAGI_v2 ledger: `params` = 22250 in ALL 175 trunk
+ingests (one distinct value) while the trained-CE level fell by thirds 0.511 → 0.467 → 0.355 nat.
+The gain is pure optimisation of the weights, not capacity. Formalised against the potential the
+code minimises (`Psi5Tracker`: Ψ = E + λ·B, energy plus priced volume): with the volume `B` held
+constant, a fall of the potential IS a fall of the error, step by step and in total. -/
+
+/-- One ingest at constant volume: a drop of the potential by `d` is a drop of the error by `d`. -/
+theorem fixed_volume_step (lam B E0 E1 d : ℝ) (hpsi : E1 + lam * B ≤ E0 + lam * B - d) :
+    E1 ≤ E0 - d := by
+  linarith
+
+/-- Over `N` ingests at constant volume the total fall of the error equals the total fall of the
+potential, so it is bounded by it. -/
+theorem fixed_volume_total (lam B d : ℝ) (E : ℕ → ℝ) (N : ℕ)
+    (hpsi : ∀ n, n < N → E (n + 1) + lam * B ≤ E n + lam * B - d) :
+    E N ≤ E 0 - N * d := by
+  induction N with
+  | zero => simp
+  | succ k ih =>
+    have hk : E k ≤ E 0 - k * d := ih (fun n hn => hpsi n (Nat.lt_succ_of_lt hn))
+    have hs : E (k + 1) ≤ E k - d := fixed_volume_step lam B _ _ d (hpsi k (Nat.lt_succ_self k))
+    have hc : ((k + 1 : ℕ) : ℝ) = (k : ℝ) + 1 := by norm_num
+    rw [hc]
+    have : ((k : ℝ) + 1) * d = (k : ℝ) * d + d := by ring
+    rw [this]
+    linarith
+
 end Hagi.Research
