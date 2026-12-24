@@ -183,5 +183,57 @@ theorem radCoord_indep : iIndepFun radCoord radMeasure :=
   (iIndepFun_eval_infinitePi _).comp (fun _ => fun b : Bool => if b then (1:ℝ) else -1)
     (fun _ => Measurable.of_discrete)
 
+/-! `noise_witness`: the four `h_emp_noise_*` premises of `Hagi.Step.SafeQP` and
+`Hagi.Unified.AnytimeMartingale` are jointly satisfiable - for a unit vector `e` and `σ > 0`,
+the noise `(σ · radCoord (i + j)) • e` is measurable in the `e` direction, centred, independent
+over `j`, and at most `σ` in norm. A witness does not remove the binders (they stay conditions
+of the theorems); it shows they are not vacuous. -/
+
+open MeasureTheory ProbabilityTheory InnerProductSpace
+/-- Witness for the four `h_emp_noise_*` premises of `Hagi.Step.SafeQP` and
+`Hagi.Unified.AnytimeMartingale`: for every unit vector `e` and `σ > 0` there is noise that is
+measurable in the `e` direction, centred, independent, and `σ`-bounded in norm. -/
+theorem noise_witness {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (e : E) (he : ‖e‖ = 1) (σ : ℝ) (hσ : 0 < σ) :
+    ∃ xi : ℕ → ℕ → (ℕ → Bool) → E,
+      (∀ i j, Measurable (fun ω => ⟪xi i j ω, e⟫_ℝ)) ∧
+      (∀ i j, ∫ ω, ⟪xi i j ω, e⟫_ℝ ∂radMeasure = 0) ∧
+      (∀ i, iIndepFun (fun j => fun ω => ⟪xi i j ω, e⟫_ℝ) radMeasure) ∧
+      (∀ i j ω, ‖xi i j ω‖ ≤ σ) := by
+  have hproj : ∀ i j (ω : ℕ → Bool),
+      ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ = σ * radCoord (i + j) ω := by
+    intro i j ω
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, he, one_pow, mul_one]
+  have hfn : ∀ i, (fun (j : ℕ) => fun ω : ℕ → Bool => ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ)
+      = fun j => fun ω => σ * radCoord (i + j) ω :=
+    fun i => funext fun j => funext fun ω => hproj i j ω
+  refine ⟨fun i j ω => (σ * radCoord (i + j) ω) • e, ?_, ?_, ?_, ?_⟩
+  · intro i j
+    show Measurable (fun ω : ℕ → Bool => ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ)
+    have h := hfn i
+    have h2 : (fun ω : ℕ → Bool => ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ)
+        = fun ω => σ * radCoord (i + j) ω := funext fun ω => hproj i j ω
+    rw [h2]
+    exact (radCoord_measurable _).const_mul σ
+  · intro i j
+    show ∫ ω : ℕ → Bool, ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ ∂radMeasure = 0
+    have h2 : (fun ω : ℕ → Bool => ⟪(σ * radCoord (i + j) ω) • e, e⟫_ℝ)
+        = fun ω => σ * radCoord (i + j) ω := funext fun ω => hproj i j ω
+    rw [h2, integral_const_mul, radCoord_mean]
+    ring
+  · intro i
+    show iIndepFun (fun (j : ℕ) (ω : ℕ → Bool) =>
+        ⟪((σ * radCoord (i + j) ω) • e : E), e⟫_ℝ) radMeasure
+    rw [hfn i]
+    have hshift : iIndepFun (fun j : ℕ => radCoord (i + j)) radMeasure :=
+      (radCoord_indep.precomp (g := fun j : ℕ => i + j) (fun a b h => Nat.add_left_cancel h))
+    exact hshift.comp (fun _ r => σ * r) (fun _ => measurable_const.mul measurable_id)
+  · intro i j ω
+    show ‖(σ * radCoord (i + j) ω) • e‖ ≤ σ
+    rw [norm_smul, Real.norm_eq_abs, he, mul_one, abs_mul]
+    have h1 := radCoord_abs_le (i + j) ω
+    rw [abs_of_pos hσ]
+    exact mul_le_of_le_one_right hσ.le h1
+
 end Hagi.Probability
 
