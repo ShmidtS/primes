@@ -196,4 +196,42 @@ theorem mean_reversion_gap (c lam : ℝ) (x y : ℕ → ℝ)
       _ = lam * (lam ^ k * (x 0 - y 0)) := by rw [ih]
       _ = lam ^ (k + 1) * (x 0 - y 0) := by rw [pow_succ]; ring
 
+/-! Forgetting, read off the ledger (19:50; 211 ingests, 14 code revs; 44 clean anchor pairs on one
+rev). `gate_anchor` is a domain's CE on the stable window grid right after its ingest, `gate_ce`
+the same grid later. 79-100 % of domains are HIGHER later (median +0.06 nat, mean +0.07), at every
+age up to 60 ingests. Three readings were tested, not assumed: (1) an overfit anchor - rejected,
+the rise does NOT track the step's own CE drop (corr -0.31; larger drop, smaller rise);
+(2) different grids - rejected, `_domain_gate_ce_vec` uses the same stable grid; (3) drift of the
+trunk - stands, and is a lower bound since the dictionary only grew in between.
+`overfit_anchor_fakes_harm` records why (1) had to be checked: a post-step anchor makes a model
+with NO forgetting look harmful by exactly its overfit term.
+But the drift does NOT accumulate: `old_ce` is flat at ~1.2 nat over 250 ingests (1.25, 1.19,
+1.26, 1.30, 1.28), dropping to ~1.0 on the last revs, while fresh domains sit at 0.40. The
+replay quotas hold it. So `forgetting_quadratic` (total rise `d (n+1)(n+2)/2` at a fixed rate)
+is the counterfactual - what unrestrained drift would cost - not the observed law. What IS
+observed: a stationary 2.5-3x gap between old and fresh domains at 22 250 parameters. -/
+
+/-- A post-step anchor makes a healthy model look forgetful. `c1` is the anchor taken right
+after the step on the domain, `c2` the same domain later, `c0` the domain's level before the
+step. If there is NO forgetting (`c2 = c0`) but the anchor was overfit (`c1 < c0`), the ledger
+still reports a positive "harm" `c2 - c1`, equal to the overfit term `c0 - c1`. -/
+theorem overfit_anchor_fakes_harm {c0 c1 c2 : ℝ} (hno : c2 = c0) (hof : c1 < c0) :
+    0 < c2 - c1 ∧ c2 - c1 = c0 - c1 ∧ c2 - c0 = 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;> linarith
+
+/-- Forgetting at a fixed rate: if every ingest moves each old domain up by `d` nats, after `n`
+ingests the total rise of the book is `d · (n + 1) (n + 2) / 2` - quadratic, hence unbounded,
+unless something anchors the old domains. (HAGI_v2, 44 clean pairs, one code rev: 79-100 % of
+domains rise, median +0.06 nat, at 22 250 parameters.) -/
+theorem forgetting_quadratic {d : ℝ} (n : ℕ) :
+    ∑ i ∈ Finset.range (n + 1), (i + 1) * d = d * (n + 1) * (n + 2) / 2 := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, ih]
+    have : (k : ℝ) + 1 ≠ 0 := by positivity
+    simp only [Nat.cast_add, Nat.cast_one]
+    field_simp
+    ring
+
 end Hagi.Research
