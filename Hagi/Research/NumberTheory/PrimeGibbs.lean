@@ -19,7 +19,7 @@ Caution learned here: in `N * q ^ (N - 1)` the subtraction is in `ℝ` (elaborat
 -/
 
 open scoped BigOperators
-open Filter Topology
+open Filter Topology intervalIntegral MeasureTheory
 
 namespace Hagi.Research.NumberTheory
 
@@ -94,5 +94,74 @@ theorem tendsto_sum_mul_pow_atTop {q : ℝ} (hq : |q| < 1) :
       / (1 - q) ^ 2) atTop (𝓝 0) := by
     simpa using htail'.div_const ((1 - q) ^ 2)
   convert tendsto_const_nhds.sub this using 1 <;> ring
+
+/-!
+## The error bound of the Prime Information Engine
+
+`scripts/prime_information_engine.py` computes, for a `beta`, the quantities of the zeta Gibbs
+law twice - by the Euler product over primes `<= P` and by `mpmath.zeta` - and compares them.
+Reproduced the figures of the proposal exactly: the first ten primes carry 5.05 / 51.18 / 84.59 /
+98.85 % of the Fisher information at `beta` = 1.1 / 1.5 / 2 / 3. What the table also shows is
+where cutting the primes stops working (`P = 10^6`): the two routes agree to 6-10 digits at
+`beta >= 2`, to 4 at 1.5, and at 1.1 the product gives only 40.0 of `I = 99.82`; at 1.05,
+60.9 of 399.8. The bound below covers those gaps (59 I at 1.1, 145 I at 1.05) but is uselessly
+loose near 1: it diverges like `(beta - 1)^-3` itself. Near the critical point the prime cut
+is the wrong tool; the von Mangoldt sum or analytic continuation is needed.
+
+`step_le_integral`: one cell - the right-end value of `f` is at most the integral over the
+cell. `sum_le_integral_cells`: summing the cells, the integers beyond `P` contribute at most
+`integral_P^(P+k) f`. Applied to `f x = (log x)^2 x^(-beta)` (decreasing for `x >= 3`,
+`beta > 1`) this bounds the Fisher information of all primes above `P`, after dividing by
+`(1 - 2^(-beta))^2`.
+-/
+
+
+/-- One step of the sum-integral comparison: if `f` is above its right-end value on `[n, n+1]`,
+that value is at most the integral over the cell. -/
+theorem step_le_integral {f : ℝ → ℝ} {n : ℕ} (hc : ContinuousOn f (Set.uIcc (n : ℝ) (n + 1)))
+    (h : ∀ x ∈ Set.Icc (n : ℝ) (n + 1), f (n + 1) ≤ f x) :
+    (f (n + 1) : ℝ) ≤ ∫ x in n..(n + 1 : ℕ), f x := by
+  have hi : ∫ x in (n : ℝ)..(n + 1 : ℝ), f (n + 1) ≤ ∫ x in (n : ℝ)..(n + 1 : ℝ), f x :=
+    integral_mono_on (by simp) intervalIntegrable_const (ContinuousOn.intervalIntegrable hc) h
+  rw [intervalIntegral.integral_const] at hi
+  simpa using hi
+
+/-- Sum-integral comparison, finite form. For every `k`, the sum over `P < n ≤ P + k` is at most
+the integral from `P` to `P + k`, provided `f` is continuous on each cell and not below its
+right-end value there. This is the error bound of the Prime Information Engine. -/
+theorem sum_le_integral_cells {f : ℝ → ℝ} {P : ℕ} (k : ℕ)
+    (hc : ContinuousOn f (Set.Ici (P : ℝ)))
+    (hcell : ∀ n, P ≤ n → ∀ x ∈ Set.Icc (n : ℝ) (n + 1), f (n + 1) ≤ f x) :
+    ∑ n ∈ Finset.Ico (P + 1) (P + k + 1), f n
+      ≤ ∫ x in (P : ℝ)..((P + k : ℕ) : ℝ), f x := by
+  have hsub : ∀ n : ℕ, P ≤ n → (Set.uIcc (n : ℝ) (n + 1)) ⊆ Set.Ici (P : ℝ) := by
+    intro n hn x hx
+    have h1 : x ∈ Set.Icc (n : ℝ) (n + 1) := by rwa [Set.uIcc_of_le (by simp)] at hx
+    exact le_trans (by exact_mod_cast hn : (P : ℝ) ≤ (n : ℝ)) h1.1
+  have hcellC : ∀ n, P ≤ n → ContinuousOn f (Set.uIcc (n : ℝ) (n + 1)) :=
+    fun n hn => hc.mono (hsub n hn)
+  have hseg : ∀ m : ℕ, P ≤ m → IntervalIntegrable f MeasureTheory.volume (P : ℝ) (m : ℝ) := by
+    intro m hm
+    refine (hc.mono ?_).intervalIntegrable
+    intro x hx
+    rw [Set.uIcc_of_le (by exact_mod_cast hm)] at hx
+    exact hx.1
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hc' := hcellC (P + k) (Nat.le_add_right P k)
+    have hstep := step_le_integral hc' (hcell (P + k) (Nat.le_add_right P k))
+    have hsplit : (∫ x in (P : ℝ)..(((P + k : ℕ) : ℝ) + 1), f x)
+        = (∫ x in (P : ℝ)..((P + k : ℕ) : ℝ), f x)
+          + ∫ x in ((P + k : ℕ) : ℝ)..(((P + k : ℕ) : ℝ) + 1), f x :=
+      (intervalIntegral.integral_add_adjacent_intervals (hseg (P + k) (Nat.le_add_right P k))
+        hc'.intervalIntegrable).symm
+    have hcast : (((P + k + 1 : ℕ) : ℝ)) = ((P + k : ℕ) : ℝ) + 1 := by push_cast; ring
+    rw [show (P + (k + 1) : ℕ) = P + k + 1 by omega, hcast, hsplit]
+    rw [Finset.sum_Ico_succ_top (by omega)]
+    have hstep' : f ((P + k + 1 : ℕ) : ℝ)
+        ≤ ∫ x in ((P + k : ℕ) : ℝ)..(((P + k : ℕ) : ℝ) + 1), f x := by
+      simpa using hstep
+    linarith
 
 end Hagi.Research.NumberTheory
