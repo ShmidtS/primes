@@ -6,10 +6,14 @@ and the GPM basis `U`; `rho_free = ‖G − (GU)Uᵀ‖² / ‖G‖²`, the shar
 the protected subspace. The training step (`optimal_lm.py`, `_proj_out`) moves along the projected
 gradient. `frob_proj_self`: for a symmetric idempotent `Q`, `⟨G, QG⟩ = ‖QG‖²`. Hence
 `rho_free_is_realised_descent`: the projected step realises exactly the `rho_free` share of the
-unprojected first-order decrease. So `rho_free ≈ 0.39` measured on the ledger means ~39 % of the
-available descent is reachable without touching protected knowledge - a prediction, not a
-description. One-sided here (left projection, as `_rho_free` computes); the step itself projects
-on both sides, so the realised share is at most this. -/
+unprojected first-order decrease. Measured on the ledger (172 trunk ingests): `rho_free` lies in
+a narrow band 0.29-0.46 and does NOT
+predict the per-ingest CE gain (Pearson 0.030; the gain is explained by the starting CE,
+0.896).
+The identity is a statement about ONE gradient step; an ingest is many nonlinear steps. Use
+`rho_free` as a saturation gauge (how much descent is reachable without touching protected
+knowledge), not as a forecast of the gain. 
+-/
 namespace Hagi.Model
 variable {m n : ℕ}
 /-- Frobenius pairing `⟨A, B⟩ = ∑ i j, A i j * B i j`. -/
