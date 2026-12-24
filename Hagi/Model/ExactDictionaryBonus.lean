@@ -217,4 +217,33 @@ theorem truncation_keeps_accuracy {ι : Type*} [DecidableEq ι] (K D : Finset ι
             * (∑ i ∈ D, (s i + f i)) := by ring
   nlinarith
 
+/-! What the failures ARE (19:00; 1 226 450 entries, 526 743 failures). The code already weights a
+vote by the Clopper-Pearson lower bound (`bypass_rel`) and marks an entry dead at `f >= n`, so
+a "demote failing entries" rule would duplicate it. The failures are not noise: 97.7 % of the
+entries have none (78.7 % of the votes); 58.4 % of all failures come from 6 048 contexts whose
+failure share is 25-50 % - a key followed by TWO roughly equiprobable bytes (the top one:
+19 359 successes vs 13 732 failures). An entry stores one byte, so the fork keeps one branch
+and pays `-log p` on the other. `branch_gain`: for a stored byte of probability `p` the gain of
+storing both branches is `h p + log p = (1 - p) log (p / (1 - p))`; `branch_gain_pos`: strictly
+positive exactly when the stored byte is the mode (`p > 1/2`) - a correction of my first
+arithmetic, which claimed positivity for every `p`. Measured over the files: 0.0139 nat per
+vote (2.5 % of the book's 0.556), 0.186 nat per vote on the strictly ambiguous contexts. -/
+
+/-- Gain of storing both branches of a fork whose stored byte has probability `p`: the
+one-guess entry pays `-log p` per symbol, a two-branch entry pays the entropy `h p`. -/
+theorem branch_gain {p : ℝ} (h0 : 0 < p) (h1 : p < 1) :
+    -p * Real.log p - (1 - p) * Real.log (1 - p) + Real.log p
+      = (1 - p) * Real.log (p / (1 - p)) := by
+  have hp : p ≠ 0 := ne_of_gt h0
+  have hq : 1 - p ≠ 0 := sub_ne_zero.mpr h1.ne.symm
+  rw [Real.log_div hp hq]
+  ring
+theorem branch_gain_pos {p : ℝ} (h0 : 0 < p) (h1 : p < 1) (hm : 1 / 2 < p) :
+    0 < -p * Real.log p - (1 - p) * Real.log (1 - p) + Real.log p := by
+  rw [branch_gain h0 h1]
+  have hq : 0 < 1 - p := by linarith
+  have hr : 1 < p / (1 - p) := (one_lt_div hq).mpr (by linarith)
+  have hlog : 0 < Real.log (p / (1 - p)) := (Real.log_pos_iff (by positivity)).mpr hr
+  exact mul_pos (by linarith) hlog
+
 end Hagi.Model
