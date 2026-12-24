@@ -246,4 +246,60 @@ theorem branch_gain_pos {p : ℝ} (h0 : 0 < p) (h1 : p < 1) (hm : 1 / 2 < p) :
   have hlog : 0 < Real.log (p / (1 - p)) := (Real.log_pos_iff (by positivity)).mpr hr
   exact mul_pos (by linarith) hlog
 
+/-! CORRECTION of the paragraph above (P2-23). `h p + log p = (1 - p) log (p / (1 - p))` is a
+true identity, but it is NOT the gain of a second branch: its premise "a one-guess entry pays
+`-log p` per symbol" is undefined (a guess with weight 1 pays 0 or infinity). The numbers
+0.0139 and 0.186 nat per vote derived from it are withdrawn. Book scan of the 39 largest
+ambiguous contexts confirms the forks (third candidate: 4 % of the mass on average, but
+several have 5-20 continuations). The correct statement: a vote for ONE byte cannot tell the
+alternatives apart, so on a trunk that knows nothing it costs at least `h p + (1 - p) log (m - 1)`
+(`oneByteVote_cost_floor`, 3.0 nat at p = 0.585, m = 256) where a two-branch entry pays `h p`.
+On a trunk that already knows the second byte the gain is 0. So the gain of a second branch
+lies in `[0, (1 - p) log 255]` and the files cannot locate it: that needs the trunk's cost on
+the fork positions, i.e. an ablation run. -/
+
+/-- Bernoulli cross-entropy is minimised by the true probability: `CE p r - h p` is
+`p·D(r/p) + (1-p)·D((1-r)/(1-p))` with `D x = x - 1 - Real.log x ≥ 0`. -/
+theorem crossEntropy_ge_entropy {p r : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈ Set.Ioo 0 1) :
+    -p * Real.log p - (1 - p) * Real.log (1 - p)
+      ≤ -p * Real.log r - (1 - p) * Real.log (1 - r) := by
+  have key : ∀ x > 0, (0:ℝ) ≤ x - 1 - Real.log x := fun x hx => by
+    linarith [Real.log_le_sub_one_of_pos hx]
+  have hrp : 0 < r / p := div_pos hr.1 hp.1
+  have hq : 0 < (1 - r) / (1 - p) := div_pos (sub_pos.mpr hr.2) (sub_pos.mpr hp.2)
+  have d1 := key _ hrp
+  have d2 := key _ hq
+  rw [Real.log_div (ne_of_gt hr.1) (ne_of_gt hp.1)] at d1
+  rw [Real.log_div (sub_ne_zero.mpr hr.2.ne.symm)
+      (sub_ne_zero.mpr hp.2.ne.symm)] at d2
+  have hpnn : (0:ℝ) ≤ p := hp.1.le
+  have hqnn : (0:ℝ) ≤ 1 - p := (sub_pos.mpr hp.2).le
+  have s1 := mul_nonneg hpnn d1
+  have s2 := mul_nonneg hqnn d2
+  have e : (-p * Real.log r - (1 - p) * Real.log (1 - r))
+      - (-p * Real.log p - (1 - p) * Real.log (1 - p))
+      = p * (r / p - 1 - (Real.log r - Real.log p)) + (1 - p) * ((1 - r) / (1 - p) - 1
+          - (Real.log (1 - r) - Real.log (1 - p))) := by
+    have h1p : 1 - p ≠ 0 := sub_ne_zero.mpr hp.2.ne.symm
+    field_simp [ne_of_gt hp.1, h1p]
+    ring
+  have hsub : (-p * Real.log r - (1 - p) * Real.log (1 - r))
+      - (-p * Real.log p - (1 - p) * Real.log (1 - p)) ≥ 0 := by
+    rw [e]
+    exact add_nonneg s1 s2
+  have := sub_nonneg.mp hsub
+  linarith
+/-- A vote for ONE byte cannot tell the alternatives apart: whatever probability `r` it puts
+on its byte, the rest is spread uniformly over the other `m - 1` bytes, so its expected cost is
+`CE p r + (1 - p) Real.log (m - 1)`, at least `h p + (1 - p) Real.log (m - 1)`. -/
+theorem oneByteVote_cost_floor {p r m : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈ Set.Ioo 0 1)
+    (hm : 1 < m) :
+    -p * Real.log r - (1 - p) * Real.log ((1 - r) / (m - 1))
+      ≥ -p * Real.log p - (1 - p) * Real.log (1 - p) + (1 - p) * Real.log (m - 1) := by
+  have hrp : 0 < 1 - r := sub_pos.mpr hr.2
+  have hm1 : m - 1 ≠ 0 := sub_ne_zero.mpr hm.ne.symm
+  rw [Real.log_div hrp.ne' hm1]
+  have h := crossEntropy_ge_entropy hp hr
+  linarith
+
 end Hagi.Model
