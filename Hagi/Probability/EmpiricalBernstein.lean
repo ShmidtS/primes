@@ -361,6 +361,30 @@ theorem union_bound_complement (m : ℕ) (alpha : ℝ) (hm : 0 < m) (p : ℕ →
     _ = (m : ℝ) * (alpha / m) := by simp
     _ = alpha := by field_simp
 
+/-- **Недосчёт числа проверок ослабляет Бонферрони до `m·α/K`.** Если радиус на домен строится
+по `K` проверкам (`p i ≤ α/K`), а реально проверок `m ≥ K`, то union bound даёт не `α`,
+а `m·α/K`: при `K = 16`, `α = 0.05` — 0.312 при `m = 100`, 0.5 при `m = 160`, 1.0 при
+`m = 320` (поправка исчезает; само неравенство верно при любых `K, m > 0`, недосчёт важен
+для следующей теоремы). Это формула `unified.py:2659–2661`: `_K = WORST_GATE_BONF`
+(16), а список доменов с опорой собирает **все** такие домены. -/
+theorem union_bound_undercounted (K m : ℕ) (alpha : ℝ) (hK : 0 < K) (hα : 0 < alpha)
+    (p : ℕ → ℝ) (hp : ∀ i, i < m → p i ≤ alpha / K) :
+    (∑ i ∈ Finset.range m, p i) ≤ (m : ℝ) * alpha / K := by
+  calc (∑ i ∈ Finset.range m, p i) ≤ ∑ _i ∈ Finset.range m, alpha / K :=
+        Finset.sum_le_sum fun i hi => hp i (Finset.mem_range.1 hi)
+    _ = (m : ℝ) * (alpha / K) := by simp
+    _ = (m : ℝ) * alpha / K := by field_simp
+
+/-- При строгом недосчёте (`K < m`) и положительном уровне полученная граница **строго хуже**
+номинала `alpha`: уровень гарантии не держится. -/
+theorem union_undercounted_exceeds_nominal (K m : ℕ) (alpha : ℝ) (hK : 0 < K)
+    (hα : 0 < alpha) (hKm : K < m) : alpha < (m : ℝ) * alpha / K := by
+  have hm' : (K : ℝ) < m := by exact_mod_cast hKm
+  have : alpha * K < alpha * m := mul_lt_mul_of_pos_left hm' hα
+  rw [lt_div_iff₀ (Nat.cast_pos.2 hK)]
+  calc alpha * K < alpha * m := this
+    _ = (m : ℝ) * alpha := by ring
+
 /-- **Сквозная EB-граница для `m` оценённых состояний**: если для каждого `i < m` процесс `Xᵢ`
 удовлетворяет посылкам `empirical_bernstein_mean_bound` (центрирование, дисперсия ≤ sig, ограничение
 `b`), то с вероятностью ≥ 1 − α **все** `m` средних внутри `ε = √(2σ²L/n) + 2bL/n`, `L = ln(2m/α)`
