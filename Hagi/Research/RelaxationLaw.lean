@@ -48,4 +48,43 @@ theorem total_gain_tracks_start (a lam : ℝ) (y x : ℕ → ℝ) (N : ℕ)
     _ = (1 - lam) * (∑ n ∈ Finset.range N, y n) - N * a := by
         simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const,
           Finset.card_range, nsmul_eq_mul]
+/-! Stratified descent of the level. Measured on the HAGI_v2 ledger (175 trunk ingests): the
+trained CE level falls with ingest order (thirds 0.511 → 0.467 → 0.355 nat), but so does the
+starting CE (1.566 → 1.481 → 1.258) - the data get easier. The descent is NOT a composition
+effect: within both difficulty strata the level still falls (easy 0.526 → 0.353, hard 0.500 →
+0.397). `stratified_descent`: a drop of `d` in every stratum is a drop of `d` in the weighted
+mean, for FIXED weights. `composition_can_falsify`: with weights that change between the two
+moments the conclusion fails - two strata each falling by 1, mean taken on the easy one early
+and on the hard one late: 5 → 9. -/
+/-- Mean level under weights `w`. -/
+noncomputable def wmean {α : Type*} [Fintype α] (w a : α → ℝ) : ℝ := ∑ s, w s * a s
+
+/-- A drop of `d` in every stratum is a drop of `d` in the weighted mean. -/
+theorem stratified_descent (d : ℝ) {α : Type*} [Fintype α] (w a b : α → ℝ)
+    (hw : ∀ s, 0 ≤ w s) (hw1 : ∑ s, w s = 1) (hd : ∀ s, b s ≤ a s - d) :
+    wmean w b ≤ wmean w a - d := by
+  unfold wmean
+  calc (∑ s, w s * b s) ≤ ∑ s, w s * (a s - d) :=
+        Finset.sum_le_sum (fun s _ => mul_le_mul_of_nonneg_left (hd s) (hw s))
+    _ = (∑ s, w s * a s) - d := by simp [mul_sub, ← Finset.sum_mul, hw1]
+/-- The boundary: with weights that CHANGE between the two moments the conclusion fails.
+Two strata, levels `10` and `5` dropping by `1` each; the early mean is taken on the easy
+stratum (level 5), the late mean on the hard one (falls 10 to 9): the mean rises although
+every stratum fell by 1. -/
+theorem composition_can_falsify : ¬ ∀ (w w' a b : Bool → ℝ), (∀ s, 0 ≤ w s) →
+    (∑ s, w s = 1) → (∀ s, 0 ≤ w' s) →
+    (∑ s, w' s = 1) → (∀ s, b s ≤ a s - 1) → wmean w' b ≤ wmean w a - 1 := by
+  intro h
+  have hw : ∀ s : Bool, (0 ≤ (if s then (0:ℝ) else 1)) := by intro s; cases s <;> simp
+  have hw1 : (∑ s : Bool, (if s then (0:ℝ) else 1)) = 1 := by simp
+  have hw' : ∀ s : Bool, (0 ≤ (if s then (1:ℝ) else 0)) := by intro s; cases s <;> simp
+  have hw1' : (∑ s : Bool, (if s then (1:ℝ) else 0)) = 1 := by simp
+  have hd : ∀ s : Bool, (if s then (9:ℝ) else 4) ≤ (if s then (10:ℝ) else 5) - 1 := by
+    intro s; cases s <;> norm_num
+  have := h (fun s => if s then (0:ℝ) else 1) (fun s => if s then (1:ℝ) else 0)
+    (fun s => if s then (10:ℝ) else 5) (fun s => if s then (9:ℝ) else 4) hw hw1 hw' hw1' hd
+  unfold wmean at this
+  simp at this
+  norm_num at this
+
 end Hagi.Research
