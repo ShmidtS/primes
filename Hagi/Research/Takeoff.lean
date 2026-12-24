@@ -284,4 +284,48 @@ theorem gain_prod_of_budget_gate (C : ℕ → ℝ) (γ G : ℝ) (t : ℕ) (hγ :
   field_simp [hγ]
   exact hgate
 
+/-! ## Потолок ёмкости при росте блоками фиксированного размера
+
+Сопоставление теории взлёта с кодом HAGI_v2: `_maybe_grow` добавляет на свежий
+домен блок-тождество фиксированного размера, только если запас допуска положителен.
+Прирост ёмкости там — константа `Δ`, а не доля данных. -/
+
+/-- **Потолок ёмкости при блочном росте.** Если данные удерживаются в конусе
+(`k·C t ≤ D t`) и на текущем шаге посылка взлёта «прирост не меньше доли данных»
+(`γ·D t ≤ Δ`) верна, то `k·C t ≤ Δ / γ`. -/
+theorem fixed_block_ceiling (C D : ℕ → ℝ) (γ k Δ : ℝ)
+    (hγ : 0 < γ) (hk : 0 < k)
+    (hcone : ∀ t, k * C t ≤ D t)
+    (t : ℕ) (ht : ∀ s, s ≤ t → γ * D s ≤ Δ) :
+    k * C t ≤ Δ / γ := by
+  have h := hcone t
+  have hg := ht t le_rfl
+  have hmul : γ * (k * C t) ≤ γ * D t :=
+    mul_le_mul_of_nonneg_left h hγ.le
+  have hkey : γ * (k * C t) ≤ Δ := le_trans hmul hg
+  rw [le_div_iff₀ hγ]
+  nlinarith
+
+/-- **За потолком посылка взлёта ложна.** Как только ёмкость превышает `Δ/(γk)`,
+посылка `γ·D t ≤ Δ` несовместима с конусом `k·C t ≤ D t`. Экспоненциальный взлёт
+`h_emp_takeoff_exponential` требует этой посылки на каждом шаге, значит при блочном
+росте фиксированного размера он невозможен выше потолка `Δ/(γk)`. -/
+theorem fixed_block_gain_fails (C D : ℕ → ℝ) (γ k Δ : ℝ)
+    (hγ : 0 < γ) (hk : 0 < k)
+    (hcone : ∀ t, k * C t ≤ D t)
+    (t : ℕ) (habove : Δ / (γ * k) < C t) :
+    ¬ (γ * D t ≤ Δ) := by
+  intro hgain
+  have h := hcone t
+  have hmul : γ * (k * C t) ≤ γ * D t := mul_le_mul_of_nonneg_left h hγ.le
+  have hkey : γ * (k * C t) ≤ Δ := le_trans hmul hgain
+  rw [div_lt_iff₀ (mul_pos hγ hk)] at habove
+  have hab' : Δ < γ * k * C t := by
+    have hEq : γ * k * C t = C t * (γ * k) := by ring
+    rw [hEq]; exact habove
+  have hkey' : γ * k * C t ≤ Δ := by
+    have hEq : γ * k * C t = γ * (k * C t) := by ring
+    rw [hEq]; exact hkey
+  linarith
+
 end Hagi
