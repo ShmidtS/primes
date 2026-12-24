@@ -302,4 +302,27 @@ theorem oneByteVote_cost_floor {p r m : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r �
   have h := crossEntropy_ge_entropy hp hr
   linarith
 
+/-! The code agent's answer to P2-20/21/22 (b18ee9f, 19:08) and what it changes here. (a) Truncation
+by vote count is REJECTED by measurement: held-out accuracy does not depend on the counter
+(0.968 at n~10, 0.972 at n~20, 0.976 at n~30); 88 % of single-vote entries are met again
+across domains and 50 315 of 438 796 (11.5 %) came alive in four ingests.
+`truncation_keeps_accuracy`
+was true but answered the wrong question: dropping entries costs COVERAGE, not accuracy.
+At 19:38, dropping n = 1 would free 14.22 MB (40 % of the file) and with it every future hit
+of those keys. (b) `bypass_stat` is now written (an is_new defect suppressed it in 208 of 208
+ingests): on fresh domains the far dictionary answers 27-39 % of positions at 0.96-0.98. -/
+
+/-- Coverage of the answering set: the share of all votes it casts. Dropping entries that
+carry votes lowers coverage, whatever their accuracy - the lever `truncation_keeps_accuracy`
+says nothing about. (HAGI_v2: 88 % of single-vote entries are met again; 11.5 % came alive.) -/
+theorem truncation_loses_coverage {ι : Type*} [DecidableEq ι] (K D : Finset ι) (s f : ι → ℝ)
+    (hdj : Disjoint K D) (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
+    (hD : 0 < ∑ i ∈ D, (s i + f i)) :
+    (∑ i ∈ K, (s i + f i)) / (∑ i ∈ K ∪ D, (s i + f i)) < 1 := by
+  have e : (∑ i ∈ K ∪ D, (s i + f i)) = (∑ i ∈ K, (s i + f i)) + ∑ i ∈ D, (s i + f i) :=
+    Finset.sum_union hdj
+  have hk : 0 ≤ ∑ i ∈ K, (s i + f i) := Finset.sum_nonneg (fun i _ => add_nonneg (hnn i) (hfn i))
+  rw [e, div_lt_one (by linarith)]
+  linarith
+
 end Hagi.Model
