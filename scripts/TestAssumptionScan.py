@@ -37,7 +37,8 @@ theorem h_emp_documented (h_emp_fake : True) : True := by trivial
 -/
 theorem h_emp_proved (h_emp_input : True) : True := by trivial
 ''')
-        self.assertEqual(names, ["h_emp_input", "h_emp_proved"])
+        # a declared h_emp-named theorem is PROVEN, not a premise of its own file
+        self.assertEqual(names, ["h_emp_input"])
         self.assertEqual(proven, {"h_emp_proved"})
 
 

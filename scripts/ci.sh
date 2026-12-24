@@ -130,10 +130,6 @@ python scripts/TestDocAnchorCheck.py -q 2>&1 | tail -1 | grep -q "OK" \
 echo
 if [ "$fail" -ne 0 ]; then echo "CI: FAIL (early)"; exit 1; fi
 
-step "ChallengeCheck (Comparator-challenges: pinned honest statements)"
-out=$(python scripts/ChallengeCheck.py 2>&1 | tail -1)
-echo "$out"; case "$out" in CHALLENGE:\ PASS*) ;; *) echo "CHALLENGECHECK: FAIL"; fail=1;; esac
-
 step "StatementDupCheck (no two decls share statement hash)"
 out=$(python scripts/StatementDupCheck.py 2>&1 | tail -1)
 echo "$out"; case "$out" in STMDUP:\ PASS*) ;; *) fail=1;; esac

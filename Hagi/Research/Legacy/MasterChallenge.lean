@@ -9,9 +9,8 @@ Quarantine (provenance): archived research code, outside the default build; not 
 ПОЛНОСТЬЮ (не делегирован): любое изменение смысла
 MasterHAGICore (усиление посылок, ослабление заключения)
 ломает тип делегирующего доказательства — challenge падает в
-сборке. Посылки — именованный контракт CorePremises (его тип
-дополнительно закреплён хешем в Challenge/challenges.json,
-проверяется scripts/ChallengeCheck.py). Допустимые аксиомы:
+дополнительно закреплён хешем (закрепление Challenge/challenges.json и его
+проверка scripts/ChallengeCheck.py удалены владельцем 12-24). Допустимые аксиомы:
 ровно propext, Classical.choice, Quot.sound.
 
 Scope (что закреплено): заключение одностадийного

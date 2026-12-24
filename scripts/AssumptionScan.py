@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCK = Path(__file__).resolve().parent / "assumptions.lock"
 
 IDENT = re.compile(r"\bh_emp_[A-Za-z0-9_]+")
+# A PREMISE is a binder `(h_emp_X :` / `{h_emp_X :` / `⦃h_emp_X :`. A name that is
+# DECLARED in the file (theorem/lemma/def h_emp_X) is proven, not a premise, and a bare
+# reference to a proven h_emp-named theorem is not a premise of the using file either.
+BINDER = re.compile(r"[(\{⦃]\s*(h_emp_[A-Za-z0-9_]+)\s*:(?!:)")
 # Premise classes: Empirical = h_emp_* binders;
 # Operational = execution-link binders (exec/descent/sample);
 # Structural/Math = all other parameter hypotheses.
@@ -95,7 +99,7 @@ def scan():
         # "analytic derivation of h_emp_dist" is documentation OF the
         # elimination, not a premise. Strip comments before scanning.
         code = strip_comments(text)
-        names = sorted(set(IDENT.findall(code)))
+        names = sorted(set(BINDER.findall(code)))
         # distinguish PROVEN h_emp-named theorems/defs
         # (derived results with a historical empirical name, e.g.
         # PerronCone.h_emp_takeoff_exponential) from genuine premise
