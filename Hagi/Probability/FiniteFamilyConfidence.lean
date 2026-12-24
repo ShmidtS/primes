@@ -29,8 +29,8 @@ noncomputable def populationMean {n : ℕ} (p : Fin n → V → ℝ)
     (X : Fin n → V → ℝ) : ℝ :=
   (∑ i, coordMean p X i) / (n : ℝ)
 
-/- `empiricalMean` lives in `Hagi.Probability.FiniteFamilyConfidenceEmpirical`
-(same namespace). -/
+/- `empiricalMean` находится в `Hagi.Probability.FiniteFamilyConfidenceEmpirical`
+(то же пространство имён). -/
 
 omit [Nonempty V] in
 /-- Популяционные средние переставочны с умножением на произвольную

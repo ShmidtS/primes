@@ -20,7 +20,7 @@ namespace Hagi.Probability.LinkedFlip
 /-- Сырое булево семейство; его конечный индекс предоставляет любую выбранную геометрию. -/
 abbrev Plane (I : Type*) := I → Bool
 
--- Mathlib has no automatic Bool or pointwise Xor instances here.
+-- В Mathlib здесь нет автоматических инстансов Bool или поточечного Xor.
 local instance : XorOp Bool := ⟨Bool.xor⟩
 local instance : Zero Bool := ⟨false⟩
 local instance : LawfulXor Bool where

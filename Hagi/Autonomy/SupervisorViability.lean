@@ -156,7 +156,7 @@ theorem mistakesAux_bound (H : Finset (X → Bool)) :
       intro acc
       simp only [mistakesAux]
       by_cases hmist : halvingVerdict H acc p.1 != p.2
-      · -- mistake at p: the version space at least halves
+      · -- ошибка на p: пространство версий уменьшается хотя бы вдвое
         have hm : IsMistake H acc (p.1, p.2) := by
           simpa [IsMistake] using hmist
         have hsplit : 2 * (versionSpace H (acc ++ [p])).card
@@ -173,7 +173,7 @@ theorem mistakesAux_bound (H : Finset (X → Bool)) :
             _ ≤ 2 * (versionSpace H (acc ++ [p])).card :=
                 Nat.mul_le_mul_left _ hih
             _ ≤ (versionSpace H acc).card := hsplit
-      · -- no mistake: the version space only shrinks
+      · -- без ошибки: пространство версий лишь сжимается
         rw [ite_eq_right hmist, Nat.zero_add]
         have hih := ih (acc ++ [p])
         rw [List.append_assoc, List.singleton_append] at hih

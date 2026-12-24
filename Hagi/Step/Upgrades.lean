@@ -63,10 +63,9 @@ section VoI
 
 variable {B : Type*} [Fintype B]
 
-/- Model: scores s : B → ℝ; the full softmax weights `softmaxW`;
-the reading policy reads the complement of unread and
-renormalizes (the conditional softmax). The skipped mass is
-the decision variable of the policy. -/
+/- Модель: оценки s : B → ℝ; полные веса softmax `softmaxW`; политика чтения
+читает дополнение непрочитанного и перенормирует (условный softmax). Пропущенная масса —
+решающая переменная политики. -/
 
 /-- Полные веса softmax. -/
 noncomputable def softmaxW (s : B → ℝ) (b : B) : ℝ :=
@@ -159,7 +158,7 @@ theorem skip_bound (s : B → ℝ) (unread : B → Prop) [DecidablePred unread]
   linarith
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Оптимальная политика чтения существует** (конечный argmax).
 На конечном множестве кандидатов из читаемых блоков
 функционал ценности информации (ожидаемое снижение loss

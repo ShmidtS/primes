@@ -24,7 +24,7 @@ open Finset
 `e^t ≤ ((A−t)·e^{−A} + (A+t)·e^{A})/(2A)`. -/
 theorem exp_le_chord (A t : ℝ) (hA : 0 < A) (ht : |t| ≤ A) :
     Real.exp t ≤ ((A - t) * Real.exp (-A) + (A + t) * Real.exp A) / (2 * A) := by
-  -- weight form of the cosh/sinh chord: delegate to `DiscreteVille.exp_le_chord`
+  -- весовая форма хорды cosh/sinh: сводим к `DiscreteVille.exp_le_chord`
   have h := Hagi.Probability.DiscreteVille.exp_le_chord (lam := 1) (c := A) (x := t) hA
     (abs_le.mp ht).1 (abs_le.mp ht).2
   simp only [one_mul] at h

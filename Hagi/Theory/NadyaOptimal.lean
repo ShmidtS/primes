@@ -47,7 +47,7 @@ namespace Hagi.Theory.NadyaOptimal
 open Hagi.Theory.TritCodec Hagi.Theory.ArchiverCodeLength Hagi.Prelude
 open scoped BigOperators
 
-/-! ## §BitAlloc — trit5 / int4 round-trip и лучший MSE scale -/
+/-! ## §BitAlloc — трит5 / int4 туда-обратно и лучший масштаб MSE -/
 
 section BitAlloc
 

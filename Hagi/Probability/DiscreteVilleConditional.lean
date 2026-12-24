@@ -401,7 +401,7 @@ theorem Lsum_mp_decomp (f : V → ℝ) (μ lam : ℝ) :
     ← Finset.mul_sum]
 
 open scoped Classical in
--- decidable instances over paths + two prodPq unfolds exceed the default budget
+-- разрешимые инстансы по путям + два развёртывания prodPq превышают бюджет по умолчанию
 set_option maxHeartbeats 1000000 in
 /-- **Anytime-стоп с эмпирическим κ: разделение δ.** Пусть процесс остановки `X`
 (напр. `λ·d − κ_t`, где `κ_t` — по эмпирической дисперсии прошлых окон) на событии

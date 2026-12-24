@@ -151,10 +151,10 @@ theorem exists_good_not_reachable {Θ Sig : Type} [Fintype Θ]
     ∃ x : Θ, loss x ≤ loss θ + ε ∧ ∀ d : Fin B → Sig, R d ≠ x := by
   by_contra hcon
   push Not at hcon
-  -- every ε-good model is reachable: build a right inverse.
+  -- каждая ε-хорошая модель достижима: строим правый обратный.
   choose! g hg using fun (x : GoodSet loss θ ε) =>
     hcon x.1 x.2
-  -- g is injective because R ∘ g = id on the good subtype.
+  -- g инъективно, потому что R ∘ g = id на хорошем подтипе.
   have hinj : Function.Injective g := by
     intro a b hab
     have : (R (g a) : Θ) = (R (g b) : Θ) := by rw [hab]

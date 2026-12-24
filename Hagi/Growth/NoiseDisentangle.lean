@@ -115,7 +115,7 @@ theorem fiber_merge_denoise {N : ℕ} [NeZero N]
   constructor
   · simp only [avgVec]
     abel
-  · -- inner cross term: <n-bar, n i> = sigma^2 / N
+  · -- внутренний перекрёстный член: <n-bar, n i> = sigma^2 / N
     have hcross : ⟪avgVec n, n i⟫_ℝ = σ ^ 2 / (N : ℝ) := by
       simp only [avgVec, inner_smul_left, smul_eq_mul, map_inv,
         RCLike.conj_to_real]

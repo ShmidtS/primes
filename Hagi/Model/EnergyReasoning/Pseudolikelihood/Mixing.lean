@@ -1120,7 +1120,7 @@ theorem graph_coloring_separation (givens : ι → Option α)
     fun i => Finset.sum_nonneg fun j _ => hKnn i j
   rw [pairwiseEnergy] at h
   constructor
-  · -- unary given penalties via the core lemma, pmin = 1
+  · -- унарные члены при штрафах через основную лемму, pmin = 1
     have hBlt : ∑ i, coloringField givens i (y i) < 1 := by
       have hnn' : (0 : ℝ) ≤ pairwiseInteractionSum (coloringCoupling edges) y :=
         Finset.sum_nonneg fun i _ => hintnn i
@@ -1144,7 +1144,7 @@ theorem graph_coloring_separation (givens : ι → Option α)
         rw [hz i] at h1
         norm_num at h1)
       hBlt
-  · -- pairwise conflicts: each violated (symmetric) edge costs ≥ 1
+  · -- парные конфликты: каждое нарушенное (симметричное) ребро стоит ≥ 1
     by_contra hpr
     obtain ⟨p, hp0⟩ := not_forall.mp hpr
     obtain ⟨hp, hpne⟩ := not_imp.mp hp0

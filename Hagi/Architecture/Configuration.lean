@@ -42,8 +42,8 @@ theorem selector_never_flips_verdict (d r N B : ℕ)
     (N * r) * d < d * d ∧ N ≤ 2 ^ B :=
   ⟨config_storage_beats_dense d r N h hd, hcap⟩
 
-/-- If `r ≤ d`, the fiber family costs at most the naive
-dense family: `N * r * d ≤ N * d * d`. -/
+/-- Если `r ≤ d`, семейство волокон стоит не больше наивного
+плотного семейства: `N * r * d ≤ N * d * d`. -/
 theorem switchable_beats_naive_dense (d r N : ℕ)
     (hrd : r ≤ d) :
     N * r * d ≤ N * d * d := by

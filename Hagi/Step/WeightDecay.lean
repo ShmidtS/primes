@@ -73,7 +73,7 @@ theorem wd_norm_bound (w g : ℕ → X) (eta lam G : ℝ)
           nlinarith [hkey]
         refine hstep.trans
           (hsplit.trans (le_of_eq hcancel) |>.trans (le_max_right _ _))
-      · -- gradient budget fits inside the invariant ball
+      · -- бюджет градиента помещается в инвариантный шар
         have h2 : eta * G ≤ eta * (lam * M) :=
           mul_le_mul_of_nonneg_left hGM heta
         have h3 : eta * (lam * M) = eta * lam * M := by ring

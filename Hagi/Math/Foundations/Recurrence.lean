@@ -320,7 +320,7 @@ theorem one_sub_pow_le_exp (x : ℝ) (T : ℕ) (hx : 0 ≤ x) (hx1 : x ≤ 1) :
           norm_num
         rw [hz]
         exact Real.exp_nonneg _
-  · -- 0 ≤ x < 1: strict base, take logs
+  · -- 0 ≤ x < 1: строгая база, логарифмируем
     have hbase : 0 < 1 - x := by linarith
     have hlog1 : Real.log (1 - x) ≤ -x := by
       have h := Real.log_le_sub_one_of_pos hbase

@@ -96,8 +96,8 @@ structure DirectionProvider (S D : Type) [NormedAddCommGroup D] where
   /-- Направление, которое оптимизатор предлагает в состоянии. -/
   dir : S → D
 
-/- Certificate predicates for a direction provider: each optimizer
-claims the subset it can honestly prove. -/
+/- Предикаты сертификата для поставщика направления: каждый оптимизатор
+заявляет то подмножество, которое честно может доказать. -/
 namespace DirectionCertificate
 
 variable [InnerProductSpace ℝ D]

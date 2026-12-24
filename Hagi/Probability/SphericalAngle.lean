@@ -169,9 +169,9 @@ theorem sphericalAngle_tendsto_zero :
       · rw [ho]
         exact le_trans (sphericalAngle_odd_geo j)
           (mul_le_mul_of_nonneg_left (le_max_right _ _) (by positivity))
-  -- unfold the tendsto of the geometric envelope via Membership
+  -- раскрываем предел геометрической оболочки через Membership
   have hgeoMem := Metric.tendsto_nhds.mp hgeo ε hε
-  -- extract J from the eventually-statement via mem_atTop_sets
+  -- извлекаем J из eventually-утверждения через mem_atTop_sets
   have hEv : ∀ᶠ j in atTop,
       (π/4)^(j:ℕ) * max (sphericalAngle 8) (sphericalAngle 9) < ε :=
     Filter.Eventually.mono hgeoMem (fun j hj => by

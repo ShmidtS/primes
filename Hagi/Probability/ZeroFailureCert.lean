@@ -906,7 +906,7 @@ theorem fiber_le {V W : Type*} [Fintype V] [Fintype W] [DecidableEq V] [Decidabl
       have := Finset.sum_nonneg (s := Finset.filter (fun v => T v = w) Finset.univ \ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v))) (fun v _ => hγ v)
       linarith
     have hB' : (0 : ℝ) < ∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, γ v := lt_of_lt_of_le hposγ hγle
-    -- LHS fiber sums of ρ over univ = over s (ρ = 0 outside s)
+    -- слева суммы ρ по волокнам по univ = по s (ρ = 0 вне s)
     have hLρ : (∑ v ∈ Finset.filter (fun v => T v = w) Finset.univ, ρ v)
         = ∑ v ∈ Finset.filter (fun v => T v = w) (Finset.univ.filter (fun v => 0 < ρ v)), ρ v := by
       rw [← Finset.sum_sdiff hsub]

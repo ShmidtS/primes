@@ -450,7 +450,7 @@ theorem chernoff_subgauss_tail {V : Type*} [Fintype V] [DecidableEq V]
       ≤ Real.exp (-(u ^ 2) / (2 * σ2)) := by
   have lam0 : (0:ℝ) < u / σ2 := div_pos hu hs2
   have hq' := chernoff_event q g (u / σ2) (μ + u) hq lam0
-  -- CGF upper at lam = u/σ2 after centering
+  -- верхняя граница CGF при lam = u/σ2 после центрирования
   have hC := hcgf (u / σ2) lam0
   have hZ2 : Real.log (∑ v : V, q v * Real.exp ((u / σ2) * g v))
       ≤ (u / σ2) * μ + (u / σ2) ^ 2 * σ2 / 2 :=

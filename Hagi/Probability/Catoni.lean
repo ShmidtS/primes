@@ -137,7 +137,7 @@ theorem cramer_witness_subgauss (sig r : ℝ) (hsig : 0 < sig) (hr : 0 < r) :
   field_simp
   ring
 
--- brick 2: sub-Gaussian MGF premise => Cramer rate at lam = r/sig^2 is >= r^2/(2 sig^2)
+-- кирпич 2: посылка субгауссова MGF => скорость Крамера при lam = r/sig^2 не меньше r^2/(2 sig^2)
 theorem cramer_rate_subgauss (sig r L : ℝ) (hsig : 0 < sig) (hr : 0 < r)
     (hmgf : L ≤ (r / sig ^ 2) ^ 2 * sig ^ 2 / 2) :
     r ^ 2 / (2 * sig ^ 2) ≤ r * (r / sig ^ 2) - L := by
