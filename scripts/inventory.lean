@@ -28,6 +28,7 @@ import Hagi.Research.RoundViability
 import Hagi.Research.GrowthBridge
 import Hagi.Research.FixedGainBridgeLimit
 import Hagi.Research.RelaxationLaw
+import Hagi.Research.NumberTheory.PrimeGibbs
 import Batteries.Tactic.Alias
 open Lean
 
