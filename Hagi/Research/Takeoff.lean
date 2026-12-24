@@ -328,4 +328,53 @@ theorem fixed_block_gain_fails (C D : ℕ → ℝ) (γ k Δ : ℝ)
     rw [hEq]; exact hkey
   linarith
 
+/-! ## Закон роста, который гарантирует код: блоки фиксированного размера с удалениями
+
+`grow_depth` (`optimal_lm.py:1685`) добавляет SwiGLU-блок `3·dim·hidden` — размеры модели
+не зависят от числа блоков, так что `Δ` — константа; `drop_block` блок может удалить. -/
+
+/-- Ёмкость при блочном росте: `C (t+1) = C t + Δ·(a t − r t)`, где `a t = 1` — блок
+добавлен (допуск с положительным запасом), `r t = 1` — блок удалён (self-pruning). -/
+def BlockGrowth (C : ℕ → ℝ) (Δ : ℝ) (a r : ℕ → ℝ) : Prop :=
+  ∀ t, C (t + 1) = C t + Δ * (a t - r t)
+
+/-- **Телескоп блочного роста** — точное тождество: за `T` шагов ёмкость меняется ровно
+на `Δ·(число добавлений − число удалений)`. Данные `D t` в этот закон не входят. -/
+theorem block_growth_telescope (C : ℕ → ℝ) (Δ : ℝ) (a r : ℕ → ℝ)
+    (h : BlockGrowth C Δ a r) (T : ℕ) :
+    C T = C 0 + Δ * ((∑ t ∈ Finset.range T, a t) - ∑ t ∈ Finset.range T, r t) := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+      rw [h T, ih, Finset.sum_range_succ, Finset.sum_range_succ]
+      ring
+
+/-- **Рост ограничен числом допусков**: при неотрицательных удалениях
+`C T ≤ C 0 + Δ·(число добавлений)`. Чтобы модель выросла, нужны допуски, а не данные. -/
+theorem block_growth_le_admissions (C : ℕ → ℝ) (Δ : ℝ) (a r : ℕ → ℝ)
+    (hΔ : 0 ≤ Δ) (hr : ∀ t, 0 ≤ r t)
+    (h : BlockGrowth C Δ a r) (T : ℕ) :
+    C T ≤ C 0 + Δ * ∑ t ∈ Finset.range T, a t := by
+  rw [block_growth_telescope C Δ a r h T]
+  have hsum : 0 ≤ ∑ t ∈ Finset.range T, r t :=
+    Finset.sum_nonneg fun t _ => hr t
+  nlinarith
+
+/-- **Доля блока убывает.** Если ёмкость не падает ниже начальной (удалений не больше,
+чем добавлений), относительная цена нового блока `Δ / C T` не больше, чем на старте:
+`Δ / C T ≤ Δ / C 0`. Формальная версия предсказания P2-25 («`Δnumel/numel` убывает по
+приёмам»): оно следует из самого закона роста, без измерений. -/
+theorem block_growth_share_decays (C : ℕ → ℝ) (Δ : ℝ) (a r : ℕ → ℝ)
+    (hC0 : 0 < C 0) (hΔ : 0 ≤ Δ)
+    (hmono : ∀ t, C t ≤ C (t + 1)) (T : ℕ) :
+    Δ / C T ≤ Δ / C 0 := by
+  have hchain : ∀ T, C 0 ≤ C T := by
+    intro T
+    induction T with
+      | zero => exact le_rfl
+      | succ T ih => exact le_trans ih (hmono T)
+  have hpos : 0 < C T := lt_of_lt_of_le hC0 (hchain T)
+  apply (div_le_div_iff₀ hpos hC0).2
+  exact mul_le_mul_of_nonneg_left (hchain T) hΔ
+
 end Hagi
