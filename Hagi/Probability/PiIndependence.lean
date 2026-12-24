@@ -3,22 +3,24 @@ import Mathlib.Probability.ProductMeasure
 import Mathlib.Probability.Distributions.Bernoulli
 
 /-!
-# PiIndependence — координаты произведения вероятностных мер независимы
+# PiIndependence — координаты произведения вероятностных мер независимы; i.i.d.-свидетель
 
 `iIndepFun_eval_infinitePi`: координаты `eval i` под `Measure.infinitePi μ` независимы на
-ЛЮБОМ типе индекса, в том числе счётном (`ℕ`). В `Mathlib` прямой теоремы нет (только
-обращение — `iIndepFun_iff_map_fun_eq_pi_map` при `Fintype`). Доказательство: критерий
-`iIndepFun_iff_measure_inter_preimage_eq_mul` + формула цилиндра `infinitePi_pi`;
-маргинал координаты — `infinitePi_map_eval` (`infinitePi_eval_preimage`).
+любом типе индекса, в том числе счётном. В Mathlib прямой теоремы нет (только обращение и
+конечный случай). Доказательство: критерий `iIndepFun_iff_measure_inter_preimage_eq_mul` и
+формула цилиндра `infinitePi_pi`; маргинал координаты — `infinitePi_map_eval`.
 
-Для конечного индекса — `iIndepFun_eval_pi_fin`, `map_eval_pi`. `bern_bool_mean` — среднее
+Для конечного индекса — `iIndepFun_eval_pi_fin`, `map_eval_pi`. `bern_bool_mean`: среднее
 индикатора `true` под `Ber(true, false, p)` равно `p`.
 
-Зачем: вероятностные предпосылки `h_emp_01 / h_emp_meas / h_emp_p / h_emp_indep`
+Свидетель. Вероятностные предпосылки `h_emp_01`, `h_emp_meas`, `h_emp_p`, `h_emp_indep`
 (`ConditionalSuccess`, `GrowthBridge`, `MasterHAGI`) — условия на произвольный процесс
-`S : ℕ → Ω → ℝ`. Со `infinitePi` i.i.d.-свидетель строится прямо на `ℕ → Bool`, без
-конечного куба. Замечание для `BernoulliWitness`: там процесс живёт на `Fin n → Bool` и
-вырожден после `n` — это ограничение того свидетеля, а не Mathlib.
+`S : ℕ → Ω → ℝ`. Процесс `bernoulliProc` — индикатор координаты `t` на `ℕ → Bool` под
+произведением мер Бернулли `bernoulliMeasureNat`; для него все четыре свойства доказаны
+(`bernoulliProc_mem`, `bernoulliProc_measurable`, `bernoulliProc_indep`, `bernoulliProc_mean`),
+и `success_count_witness_nat` собирает их в непустоту предпосылок теоремы
+`success_count_lower_p0`. Свидетель не снимает binder'ы из теорем — они остаются условиями.
+`Hagi.Probability.BernoulliWitness` — конечномерный вариант того же свидетеля.
 -/
 
 namespace Hagi.Probability
@@ -98,4 +100,48 @@ theorem iIndepFun_eval_infinitePi {ι : Type*} [DecidableEq ι] {X : ι → Type
   · intro i hi
     simpa [hi] using hsets i hi
 
+open Classical in
+/-- The i.i.d. Bernoulli process on ℕ → Bool: the indicator of coordinate t. -/
+noncomputable def bernoulliProc (t : ℕ) : (ℕ → Bool) → ℝ :=
+  fun ω => if ω t then (1 : ℝ) else 0
+/-- The Bernoulli product measure on ℕ → Bool with success probability p. -/
+noncomputable def bernoulliMeasureNat (p : unitInterval) : Measure (ℕ → Bool) :=
+  Measure.infinitePi fun _ => bernoulliMeasure true false p
+theorem bernoulliProc_mem (t : ℕ) (ω : ℕ → Bool) : bernoulliProc t ω ∈ Set.Icc (0 : ℝ) 1 := by
+  unfold bernoulliProc; split <;> norm_num
+theorem bernoulliProc_measurable (t : ℕ) : Measurable (bernoulliProc t) :=
+  (Measurable.of_discrete : Measurable (fun b : Bool => if b then (1 : ℝ) else 0)).comp
+    (measurable_pi_apply t)
+/-- The process is i.i.d.: the indicators of the coordinates are independent. -/
+theorem bernoulliProc_indep (p : unitInterval) :
+    iIndepFun bernoulliProc (bernoulliMeasureNat p) :=
+  (iIndepFun_eval_infinitePi _).comp (fun _ => fun b : Bool => if b then (1 : ℝ) else 0)
+    (fun _ => Measurable.of_discrete)
+/-- The mean of the process is p at every t. -/
+theorem bernoulliProc_mean (p : unitInterval) (t : ℕ) :
+    ∫ ω, bernoulliProc t ω ∂(bernoulliMeasureNat p) = (p : ℝ) := by
+  unfold bernoulliProc
+  have key : ∫ ω, (if ω t then (1 : ℝ) else 0) ∂(bernoulliMeasureNat p)
+      = ∫ b, (if b then (1:ℝ) else 0) ∂((bernoulliMeasureNat p).map (fun ω => ω t)) := by
+    refine (integral_map (μ := bernoulliMeasureNat p)
+      (φ := fun ω : ℕ → Bool => ω t) (f := fun b : Bool => if b then (1:ℝ) else 0)
+      (measurable_pi_apply t).aemeasurable ?_).symm
+    exact AEStronglyMeasurable.of_discrete
+  show _ = (p : ℝ)
+  have hm : ((bernoulliMeasureNat p).map (fun ω => ω t)) = bernoulliMeasure true false p := by
+    unfold bernoulliMeasureNat
+    exact Measure.infinitePi_map_eval _ t
+  rw [key, hm, bern_bool_mean]
+
+/-- The witness on ℕ: for any p0 ≤ p the four probabilistic premises of
+`success_count_lower_p0` hold for one concrete i.i.d. process - no finite cube, no constant tail. -/
+theorem success_count_witness_nat (p : unitInterval) (p0 : ℝ) (hp0 : p0 ≤ (p : ℝ)) :
+    ∃ Sc : ℕ → (ℕ → Bool) → ℝ,
+      (∀ t, Measurable (Sc t)) ∧ (∀ t ω, Sc t ω ∈ Set.Icc 0 1) ∧
+      iIndepFun Sc (bernoulliMeasureNat p) ∧
+      ∀ t, p0 ≤ ∫ ω, Sc t ω ∂(bernoulliMeasureNat p) := by
+  refine ⟨bernoulliProc, bernoulliProc_measurable, bernoulliProc_mem, bernoulliProc_indep p, ?_⟩
+  intro t
+  rw [bernoulliProc_mean p t]; exact hp0
 end Hagi.Probability
+
