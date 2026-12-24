@@ -74,4 +74,32 @@ theorem true_price_bound_smaller (dE κ r : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r) (
   rw [div_le_div_iff₀ hpos hκ]
   nlinarith [mul_nonneg hdE (sub_nonneg.mpr hr)]
 
+/-!
+## What fills the model file (P2-21.2, closed by the code agent otherwise than proposed)
+
+My P2-21.2 blamed the pickle TEXT protocol (~3.3 KB per object) and proposed a binary protocol
+or one fused tensor, "up to 3.5 MB". HAGI_v2 ec2d048 found the real source: `law_registry` -
+84 entries, all REFUTED, each carrying 256 witnesses of ~160 bytes (41 KB an entry; 3.5 MB =
+72 % of unified.pt). Witnesses of refuted laws are now stored truncated to
+`LAW_EVIDENCE_REFUTED = 16` (unified.py:149, 3237): unified.pt 6.21 -> 2.51 MB (-60 %), pickle
+4.16 -> 0.46 MB; records and weights equal after load. The lever was CONTENT, not encoding.
+`evidence_trim_keeps_head`: trimming an evidence list to `k >= 1` keeps its head witness.
+`evidence_trim_length`: the stored evidence is bounded by `k`. What trimming preserves for the
+refutation itself depends on which witness carries the counterexample - not stated here. -/
+
+/-- A refuted law needs ONE counterexample to stay refuted. Trimming its evidence list to the
+first `k` witnesses keeps the head witness for any `k ≥ 1` and bounds the stored evidence by
+`k` entries - the cost lever used in HAGI_v2 (LAW_EVIDENCE_REFUTED = 16 instead of 256; the
+witnesses of refuted laws were 72 % of unified.pt). The theorem says what trimming preserves
+and what it bounds; it does not say the head witness IS the counterexample. -/
+theorem evidence_trim_keeps_head {α : Type*} (e : List α) (k : ℕ) (hk : 1 ≤ k) :
+    (e.take k).head? = e.head? := by
+  cases e with
+  | nil => simp
+  | cons a t => cases k with
+    | zero => simp at hk
+    | succ k => simp
+theorem evidence_trim_length {α : Type*} (e : List α) (k : ℕ) :
+    (e.take k).length ≤ k := List.length_take_le k e
+
 end Hagi.System
