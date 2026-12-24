@@ -20,6 +20,11 @@ import Mathlib.Tactic
 разделитель фиксированной длины вместо `k` даёт ложные переходы при
 `k > a.length + sep.length`.
 
+Следствие для кода: `fixed_pad_fails_beyond` — паддинг фиксированной длины `q` по обе
+стороны метки длины `m` (`scripts/neuro_symbolic_cycle.py`: `q = 64`, метка 7 байт) закрывает
+стыки только пока `k ≤ 2·q + m = 135`; при `k ≥ 136` окно у начала второй части захватывает
+разделитель и метку. Текущая модель (`k = 64`) в запасе, растущий контекст — нет.
+
 Измерено на настоящих байтах доменов (до удаления измерительных скриптов):
 метка длины 7 давала 14/110/238/494 смешивающих окон на стык при
 k = 16/64/128/256, разделитель длины `k` — 0.
@@ -102,5 +107,18 @@ theorem seam_short_mixed (a sep b : List α) {k : ℕ}
   have hlen := congrArg List.length h
   rw [hl, hr] at hlen
   omega
+
+/-- A pad of fixed length `q` on both sides of a tag of length `m` closes seams only while
+`k ≤ 2q + m`: once the window is longer, the window at the start of the second part reaches
+back into the pad and tag (and a fortiori a window starting in the pad reaches into the part). -/
+theorem fixed_pad_fails_beyond (a : List α) (pad tag : List α) (b : List α) {k : ℕ}
+    (hk : a.length + (pad.length + tag.length + pad.length) < k)
+    (hfit : k ≤ a.length + (pad.length + tag.length + pad.length) + b.length) :
+    (a ++ (pad ++ tag ++ pad) ++ b).extract 0 k ≠ (a ++ (pad ++ tag ++ pad)).extract 0 k := by
+  have hlen : (pad ++ tag ++ pad).length = pad.length + tag.length + pad.length := by simp [Nat.add_assoc]
+  have hk' : a.length + (pad ++ tag ++ pad).length < k := by rw [hlen]; exact hk
+  have hfit' : k ≤ a.length + (pad ++ tag ++ pad).length + b.length := by rw [hlen]; exact hfit
+  have := seam_short_mixed (a := a) (sep := pad ++ tag ++ pad) (b := b) hk' hfit'
+  simpa [List.append_assoc] using this
 
 end Hagi.Architecture
