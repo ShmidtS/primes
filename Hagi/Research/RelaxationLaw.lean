@@ -150,4 +150,29 @@ theorem book_mean_floor (N : ℕ) (e : ℕ → ℝ) (b : ℝ) (he0 : 0 ≤ e 0) 
     · simp only [hn, ite_false]; exact hb n hn
   exact div_le_div_of_nonneg_right h (by positivity)
 
+/-! The book DOES improve, slowly: gain per ingest minus inflow. Measured on the HAGI_v2 ledger
+(185 ingests with `tail_mean_pre/post`, the mean CE on the tails of ALL domains of the book):
+each ingest lowers the book on average (median −0.014 nat; 110 helpful, 27 neutral, 39 harmful;
+paired gains sum to 5.18 nat), but in 85 % of the gaps between ingests the book rises (new data
+enters with high error; gaps sum to 3.29 nat). Net over the run: −1.89 nat (pre 1.091 → post
+1.005 by thirds). This softens the turn-166 claim: `old_ce` (old domains only, fixed windows) is
+flat, the whole-book tail mean falls. `book_telescope` is the identity behind the numbers. -/
+
+/-- Telescoping bookkeeping of a growing book. Ingest `n` starts at `p n` and ends at `q n`
+(gain `p n − q n`); between ingests new data enters: `p (n + 1) = q n + g n` (inflow `g n`).
+Over `N` ingests the book moves by the total inflow minus the total gain. -/
+theorem book_telescope (N : ℕ) (p q : ℕ → ℝ) (g : ℕ → ℝ)
+    (h : ∀ n, n < N → p (n + 1) = q n + g n) :
+    p N - p 0 = -(∑ n ∈ Finset.range N, (p n - q n)) + (∑ n ∈ Finset.range N, g n) := by
+  induction N with
+  | zero => simp
+  | succ k ih =>
+    have hlt : ∀ n, n < k → p (n + 1) = q n + g n := fun n hn => h n (Nat.lt_succ_of_lt hn)
+    have hk := ih hlt
+    have hlast := h k (Nat.lt_succ_self k)
+    have : p (k + 1) - p 0 = (p k - p 0) + ((q k - p k) + g k) := by rw [hlast]; ring
+    rw [this, hk, Finset.sum_range_succ, Finset.sum_range_succ]
+    ring
+
+
 end Hagi.Research
