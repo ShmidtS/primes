@@ -359,6 +359,7 @@ import Hagi.Probability.EntropyConvexity
 import Hagi.Probability.ExpChord
 import Hagi.Probability.GibbsCooling
 import Hagi.Probability.LinkedFlip
+import Hagi.Probability.PiIndependence
 import Hagi.Probability.FiniteBayes
 import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.TotalCorrelationGap
