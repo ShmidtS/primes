@@ -1661,4 +1661,41 @@ theorem hasDerivAt_ce_along (V : Type) [Fintype V] [Nonempty V] [DecidableEq V] 
   ext η
   simp only [ContinuousLinearMap.toSpanSingleton_apply, ContinuousLinearMap.comp_apply]
   rw [hfd', hlin', one_mul, one_smul]
+
+/-! ## Оптимальный шаг квадратичного мажоризатора
+
+То, что реализует certified_step в HAGI_v2: `η* = −4·dirAction/dirRange²` и гарантированное
+убытие `2·dirAction²/dirRange²`. -/
+
+/-- **Значение параболы в оптимуме.** Квадратичный мажоризатор `a·η + (R·η)²/8`
+(первый член `CE` опущен) в точке `η* = −4a/R²` равен `−2a²/R²`. -/
+theorem majorizer_parabola_value (a R : ℝ) (hR : R ≠ 0) :
+    (-4 * a / R ^ 2) * a + ((-4 * a / R ^ 2) * R) ^ 2 / 8 = -2 * a ^ 2 / R ^ 2 := by
+  field_simp
+  ring
+
+/-- **Оптимум — глобальный минимум.** Для любого `η` значение параболы не меньше
+`−2a²/R²`: разность равна `(4a + η·R²)²/(8R²) ≥ 0`. При `R = 0` парабола вырождена
+(линейна), минимума нет — поэтому `R ≠ 0` существенно. -/
+theorem majorizer_parabola_min (a R η : ℝ) (hR : R ≠ 0) :
+    -2 * a ^ 2 / R ^ 2 ≤ η * a + (η * R) ^ 2 / 8 := by
+  have key : η * a + (η * R) ^ 2 / 8 - (-2 * a ^ 2 / R ^ 2)
+      = (4 * a + η * R ^ 2) ^ 2 / (8 * R ^ 2) := by
+    field_simp
+    ring
+  have h : 0 ≤ (4 * a + η * R ^ 2) ^ 2 / (8 * R ^ 2) := by positivity
+  linarith
+
+/-- **Гарантированное убывание.** Если CE после шага мажорируется параболой, то шаг
+`η* = −4a/R²` даёт `CE_after ≤ CE0 − 2a²/R²`. Вместе с `ceOneHot_alongNext_le`
+(парабола мажорирует CE вдоль направления) это замыкает цепочку: мажоризатор →
+оптимальный шаг → гарантированное убывание. -/
+theorem majorizer_guaranteed_drop (CE0 CE_after a R : ℝ) (hR : R ≠ 0)
+    (hmaj : CE_after ≤ CE0 + ((-4 * a / R ^ 2) * a + ((-4 * a / R ^ 2) * R) ^ 2 / 8)) :
+    CE_after ≤ CE0 - 2 * a ^ 2 / R ^ 2 := by
+  rw [majorizer_parabola_value a R hR] at hmaj
+  have h : CE0 + -2 * a ^ 2 / R ^ 2 = CE0 - 2 * a ^ 2 / R ^ 2 := by ring
+  rw [h] at hmaj
+  exact hmaj
+
 end Hagi.Model.BatchCEDescent
