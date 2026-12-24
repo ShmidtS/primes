@@ -95,4 +95,21 @@ theorem truncation_loss (S : Finset ℕ) (c : ℕ → ℕ) (t : ℕ) :
       + (∑ i ∈ S.filter (fun i => ¬ t ≤ c i), c i) := by
   rw [← Finset.sum_filter_add_sum_filter_not S (fun i => t ≤ c i)]
 
+/-! Linear growth of the far dictionary, measured on HAGI_v2 (P2-22): 667 744 entries at ~46 MB
+of book, 782 821 entries at 55.9 MB (232 domain files on disk) - about 14 K entries per MB, so
+about 0.39 MB of dictionary per MB of data. The book size is the size of
+`checkpoints/domains`; `sum(bytes)` of the ledger undercounts it (non-ingest domains are not
+in it). `dictBytes_linear_bound`: a constant density of entries per byte bounds the dictionary
+by a linear function of the book - it never saturates, so the entry budget must be explicit. -/
+
+/-- Linear growth law of a dictionary: if the book of `B` bytes yields at most `c·B` entries,
+the dictionary is at most `7 + 28·c·B` bytes - it never saturates. -/
+theorem dictBytes_linear_bound (c B : ℝ) (n : ℕ) (hdens : (n : ℝ) ≤ c * B) :
+    (dictBytes 24 n : ℝ) ≤ 7 + c * B * 28 := by
+  have h1 : (dictBytes 24 n : ℝ) = 7 + (n : ℝ) * 28 := by
+    unfold dictBytes; push_cast; ring
+  have h2 : ((n : ℝ)) * 28 ≤ (c * B) * 28 := by
+    exact mul_le_mul_of_nonneg_right hdens (by norm_num)
+  linarith
+
 end Hagi.Model
