@@ -1,6 +1,6 @@
 h_emp files: 35
 h_emp identifiers: 99
-h_emp proven theorems: 6
+h_emp proven theorems: 7
 primitive defs: 24
 operational premise names: 11
 
@@ -50,6 +50,7 @@ Hagi/Unified/AnytimeMartingale.lean: h_emp_noise_bound h_emp_noise_indep h_emp_n
 h_emp_dyn_explicit
 h_emp_dyn_linear_growth
 h_emp_gain_geometric
+h_emp_lip_quant_energy_bridge
 h_emp_merge_of_bridge
 h_emp_merge_of_bridgeW
 h_emp_takeoff_exponential

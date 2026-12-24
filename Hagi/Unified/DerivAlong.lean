@@ -74,7 +74,7 @@ theorem discharge_premise_h_emp_lip_euclidean
 выведена из градиентной модели (`discharge_premise_h_emp_lip_euclidean`), а не принята как
 условие. `dE` — искажение энергии квантованных весов. Внешние данные здесь только
 дифференцируемость `E` и измеренная константа `κ = sup‖∇E‖`. -/
-theorem quant_energy_bridge_from_gradient {n : ℕ}
+theorem h_emp_lip_quant_energy_bridge {n : ℕ}
     (E : EuclideanSpace ℝ (Fin n) → ℝ) (kappa s : ℝ)
     (hdiff : ∀ v, HasFDerivAt E (fderiv ℝ E v) v) (hnorm : ∀ v, ‖fderiv ℝ E v‖ ≤ kappa)
     (w : Fin n → ℝ) (hs : 0 < s) (hkappa : 0 ≤ kappa) :
