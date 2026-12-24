@@ -145,6 +145,7 @@ import Hagi.Unified.EnergySemantics
 import Hagi.Probability.KLSBridge
 import Hagi.Probability.ThermoBridge
 import Hagi.Architecture.CortexFiber
+import Hagi.Architecture.DomainSeamPadding
 import Hagi.Architecture.ManifoldHyperConn
 import Hagi.Architecture.AlignedMerge
 import Hagi.Architecture.OrthoInjection
