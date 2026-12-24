@@ -114,4 +114,40 @@ theorem fixed_volume_total (lam B d : ℝ) (E : ℕ → ℝ) (N : ℕ)
     rw [this]
     linarith
 
+/-! Fresh-fit speed-up does not raise the book. Measured on the HAGI_v2 ledger (175 trunk
+ingests): the CE on the FRESH domain falls with ingest order (0.511 → 0.467 → 0.355 by thirds)
+while the CE on the OLD domains does not (1.218 → 1.252 → 1.243, corr with order −0.004; on
+20-ingest windows 1.05–1.69, no downward trend). The model fits each new chunk faster, its
+accumulated knowledge does not improve. `book_mean_floor`: a book of `N + 1` domains with all
+but the fresh one at error ≥ `b` has mean error ≥ `b·N/(N + 1)`, whatever the fresh error is. -/
+
+theorem sum_if_zero_else (b : ℝ) : ∀ N : ℕ,
+    (∑ n ∈ Finset.range (N + 1), if n = 0 then (0:ℝ) else b) = b * N := by
+  intro N
+  induction N with
+  | zero => simp
+  | succ k ih =>
+    rw [Finset.sum_range_succ, ih]
+    by_cases hk : k = 0
+    · simp [hk]
+    · have : (if (k + 1 : ℕ) = 0 then (0:ℝ) else b) = b := by
+        split
+        · exact absurd (by omega) (by omega)
+        · rfl
+      rw [this]
+      push_cast
+      ring
+
+/-- All but the fresh domain at error ≥ `b`: the book mean is ≥ `b·N/(N+1)`, whatever the
+fresh error is (it only needs to be a nonnegative error). -/
+theorem book_mean_floor (N : ℕ) (e : ℕ → ℝ) (b : ℝ) (he0 : 0 ≤ e 0) (hb : ∀ n ≠ 0, b ≤ e n) :
+    b * N / (N + 1) ≤ (∑ n ∈ Finset.range (N + 1), e n) / (N + 1) := by
+  have h : b * N ≤ ∑ n ∈ Finset.range (N + 1), e n := by
+    rw [← sum_if_zero_else b N]
+    refine Finset.sum_le_sum (fun n _ => ?_)
+    by_cases hn : n = 0
+    · simp [hn, he0]
+    · simp only [hn, ite_false]; exact hb n hn
+  exact div_le_div_of_nonneg_right h (by positivity)
+
 end Hagi.Research
