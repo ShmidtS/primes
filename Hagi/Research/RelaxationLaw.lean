@@ -274,4 +274,32 @@ theorem cost_split_mono {r₁ r₂ d t : ℝ} (hr₁ : r₁ ∈ Set.Icc 0 1) (hr
   have h2 : 0 ≤ t - d := sub_nonneg.mpr hdt
   nlinarith [mul_nonneg h1 h2]
 
+/-!
+## A relaxation model that the data REJECT
+
+The simplest story about a post-step anchor: the step lowers the energy, the system then keeps a
+fraction `theta` of the gain, and the ledger's apparent harm is the unkept part.
+`relaxation_apparent_harm` is that story as arithmetic (true). As a model of HAGI_v2 it is
+FALSE: on the 44 clean anchor pairs of turn 199 the apparent harm did not grow with the step's
+gain, it SHRANK (corr -0.31; larger gain, smaller harm). Keep-the-fraction relaxation predicts
+the opposite sign. So the drift read off the ledger is not unkept gain. What it is remained
+open (trunk drift was the standing hypothesis). The pairs are no longer on the ledger (anchor
+resets), so this cannot be re-measured today. Recorded as a rejected model, not a law. -/
+
+/-- A step lowers the energy from `E₀` to `E₁`; the system then relaxes and KEEPS a fraction
+`θ ∈ [0, 1]` of the gain, ending at `E₂`. The post-step anchor `E₁` is then optimistic by the
+unkept part `(1 - θ)(E₀ - E₁)`: that is exactly the "harm" a ledger reads between the anchor
+and the later measurement, with no forgetting at all. `θ = 1` keeps everything (no apparent
+harm); `θ = 0` keeps nothing (the whole gain was overfit). -/
+theorem relaxation_apparent_harm {E₀ E₁ θ : ℝ} (h1 : E₁ ≤ E₀) (hθ : θ ∈ Set.Icc 0 1) :
+    let E₂ := E₀ - θ * (E₀ - E₁)
+    0 ≤ E₂ - E₁ ∧ E₂ - E₁ = (1 - θ) * (E₀ - E₁) ∧ E₁ ≤ E₂ ∧ E₂ ≤ E₀ := by
+  intro E₂
+  have hg : 0 ≤ E₀ - E₁ := sub_nonneg.mpr h1
+  have hle : θ * (E₀ - E₁) ≤ 1 * (E₀ - E₁) := mul_le_mul_of_nonneg_right hθ.2 hg
+  rw [one_mul] at hle
+  have h0 : 0 ≤ E₀ - θ * (E₀ - E₁) - E₁ := by linarith
+  have hn : 0 ≤ θ * (E₀ - E₁) := mul_nonneg hθ.1 hg
+  refine ⟨h0, by ring, by linarith, by linarith⟩
+
 end Hagi.Research
