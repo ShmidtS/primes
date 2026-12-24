@@ -234,4 +234,31 @@ theorem forgetting_quadratic {d : ℝ} (n : ℕ) :
     field_simp
     ring
 
+/-! WHO answers on an old domain (20:10; 200 domains joined ledger-to-file by unique byte size; hit
+rate = share of sampled 24-byte contexts present in bypass_l.bin, 1 336 125 entries). Answering
+share by domain age quartile: 0.39 / 0.32 / 0.38 / 0.64 - the dictionary answers on OLD domains
+too, less than on the newest. The domain's current CE tracks the answering share: corr -0.69
+(CE 0.67 at 54 % answered, 0.95 at 35 %, 1.23 at 27 %). Partial correlations: on the share given
+age -0.71, given the data's entropy -0.72; age given the share only -0.25. So "old domains are
+worse" is mostly "the dictionary answers less on them", not "the trunk forgot". This is a
+correlation on observational data: it does not say that raising the share lowers the CE.
+`cost_split_linear` is the bookkeeping behind the slope: a domain's cost is
+`t + r (d - t)`, linear in the answering share. `cost_split_mono`: if the trunk is the dearer
+part, more coverage never costs more. -/
+
+/-- A domain's cost splits by who answers: the dictionary on a share `r` of positions (at cost
+`d` each), the trunk on the rest (at cost `t` each). So the cost is linear in the answering share
+with slope `d - t`, and when the trunk is the dearer part (`d ≤ t`) every point of coverage
+removed is paid in full. (HAGI_v2, 200 domains: corr(answering share, domain CE) = -0.69;
+partial on age -0.71, on the data's entropy -0.72; age itself partial on the share -0.25.) -/
+theorem cost_split_linear {r d t : ℝ} (hr : r ∈ Set.Icc 0 1) :
+    r * d + (1 - r) * t = t + r * (d - t) := by ring
+theorem cost_split_mono {r₁ r₂ d t : ℝ} (hr₁ : r₁ ∈ Set.Icc 0 1) (hr₂ : r₂ ∈ Set.Icc 0 1)
+    (hdt : d ≤ t) (h : r₁ ≤ r₂) :
+    r₂ * d + (1 - r₂) * t ≤ r₁ * d + (1 - r₁) * t := by
+  rw [cost_split_linear hr₁, cost_split_linear hr₂]
+  have h1 : 0 ≤ r₂ - r₁ := sub_nonneg.mpr h
+  have h2 : 0 ≤ t - d := sub_nonneg.mpr hdt
+  nlinarith [mul_nonneg h1 h2]
+
 end Hagi.Research
