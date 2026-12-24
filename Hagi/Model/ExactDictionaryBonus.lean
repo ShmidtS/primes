@@ -41,4 +41,41 @@ theorem dictBytes_strict_mono (L : ℕ) (hL : 0 < L) : StrictMono (dictBytes L) 
   have h1 : a * (L + 4) < b * (L + 4) := Nat.mul_lt_mul_of_pos_right hab (by omega)
   linarith
 
+/-! Equal-cost budget rule for dictionary entries (every record costs `key + 4` bytes, by
+`dictBytes`). A set `S` of kept entries that is optimal among sets of its own size cannot
+contain a kept entry `a` gaining less than a dropped entry `b`: the swap keeps the size
+(`swap_card`, hence the cost: `swap_keeps_cost`) and raises the total gain by `g b − g a`
+(`swap_gain`). So the optimal set of size `N` is a top-`N` set by gain. On the HAGI_v2 ledger
+the per-entry gain is NOT recorded (`bypass_stat` in 1 of 188 entries): the rule cannot be
+applied yet - it states what has to be measured. -/
+
+theorem swap_card (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) (hb : b ∉ S) :
+    (S.erase a ∪ {b}).card = S.card := by
+  have hnb : b ∉ S.erase a := fun h => hb (Finset.erase_subset a S h)
+  have hdj : Disjoint (S.erase a) {b} := Finset.disjoint_singleton_right.2 hnb
+  rw [Finset.card_union_of_disjoint hdj, Finset.card_singleton, Finset.card_erase_of_mem ha]
+  exact Nat.sub_add_cancel (Finset.card_pos.mpr ⟨a, ha⟩)
+theorem swap_gain (g : ℕ → ℝ) (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) (hb : b ∉ S) :
+    (∑ i ∈ S.erase a ∪ {b}, g i) = (∑ i ∈ S, g i) - g a + g b := by
+  have hnb : b ∉ S.erase a := fun h => hb (Finset.erase_subset a S h)
+  have hdj : Disjoint (S.erase a) {b} := Finset.disjoint_singleton_right.2 hnb
+  rw [Finset.sum_union hdj, Finset.sum_singleton, ← Finset.insert_erase ha]
+  have hna : a ∉ S.erase a := by simp
+  rw [Finset.sum_insert hna, Finset.erase_insert hna]
+  ring
+/-- Equal cost `c` per entry: the swap keeps the cost exactly. -/
+theorem swap_keeps_cost (c : ℝ) (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) (hb : b ∉ S) :
+    (∑ _i ∈ S.erase a ∪ {b}, c) = (∑ _i ∈ S, c) := by
+  rw [Finset.sum_const, Finset.sum_const, swap_card S a b ha hb]
+/-- Budget rule: a set of kept entries with a strictly improvable pair is not optimal among
+sets of the same size. -/
+theorem no_improvable_pair_of_optimal (g : ℕ → ℝ) (S : Finset ℕ)
+    (hopt : ∀ T, T.card = S.card → (∑ i ∈ S, g i) ≥ ∑ i ∈ T, g i) (a b : ℕ)
+    (ha : a ∈ S) (hb : b ∉ S) : g b ≤ g a := by
+  by_contra h
+  have hlt : g a < g b := lt_of_not_ge h
+  have h1 := hopt (S.erase a ∪ {b}) (swap_card S a b ha hb)
+  rw [swap_gain g S a b ha hb] at h1
+  linarith
+
 end Hagi.Model
