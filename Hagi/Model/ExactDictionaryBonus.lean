@@ -136,4 +136,85 @@ theorem dictBytes_var_density (doms : Finset ℕ) (B : ℕ → ℕ) (c : ℕ →
     exact mul_le_mul_of_nonneg_right hdens (by norm_num)
   linarith
 
+/-! Accuracy of the far dictionary, measured from the files (18:51; `bypass_l.bin` gives the
+successes per key, `bypass_fail.bin` the failures: 4-byte count, then key length + key + 2-byte
+failure count). 1 187 529 entries, 40 816 182 successes, 3 726 135 failures: vote accuracy
+0.9878; entries with at least one failure 2.2 %. Accuracy barely depends on the vote count
+(0.9941 for single-vote entries, 0.9864 for 64+), while 88.3 % of all failures sit in the 9.6 %
+most frequent entries - because they cast 79.1 % of the votes. So truncating by vote count
+loses no accuracy (the dropped entries are, if anything, more accurate) but removes no failures
+either. `kept_accuracy_num`: the successes of a set are the vote-weighted sum of its per-entry
+accuracies. `dropped_le_kept_acc`: a dropped entry is at most the kept accuracy when it is at
+most every kept entry's accuracy. `truncation_keeps_accuracy`: dropping such entries cannot
+lower the accuracy. -/
+
+/-- The numerator of the accuracy is the vote-weighted sum of per-entry accuracies. -/
+theorem kept_accuracy_num {ι : Type*} (S : Finset ι) (s f : ι → ℝ)
+    (hpos : ∀ i ∈ S, 0 < s i + f i) :
+    (∑ i ∈ S, s i) = ∑ i ∈ S, (s i + f i) * (s i / (s i + f i)) := by
+  refine Finset.sum_congr rfl (fun i hi => ?_)
+  have hp : s i + f i ≠ 0 := ne_of_gt (hpos i hi)
+  field_simp
+/-- Atom: every dropped entry is at most the kept accuracy - because it is at most every KEPT
+entry's accuracy and the kept accuracy is a weighted mean of those. -/
+theorem dropped_le_kept_acc {ι : Type*} (K : Finset ι) (s f : ι → ℝ) (hne : K.Nonempty)
+    (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
+    (hK : ∀ i ∈ K, 0 < s i + f i) (b : ι)
+    (hord : ∀ a ∈ K, s b / (s b + f b) ≤ s a / (s a + f a)) :
+    s b / (s b + f b) ≤ (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) := by
+  classical
+  have hW : 0 < ∑ i ∈ K, (s i + f i) := Finset.sum_pos (fun i hi => hK i hi) hne
+  rw [le_div_iff₀ hW]
+  have hnum : (∑ i ∈ K, s i) = ∑ i ∈ K, (s i + f i) * (s i / (s i + f i)) := by
+    refine Finset.sum_congr rfl (fun i hi => ?_)
+    have hp : s i + f i ≠ 0 := ne_of_gt (hK i hi); field_simp
+  rw [hnum]
+  calc s b / (s b + f b) * ∑ i ∈ K, (s i + f i)
+      = ∑ i ∈ K, (s i + f i) * (s b / (s b + f b)) := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl (fun i _ => by ring)
+    _ ≤ ∑ i ∈ K, (s i + f i) * (s i / (s i + f i)) := by
+        refine Finset.sum_le_sum (fun i hi => ?_)
+        exact mul_le_mul_of_nonneg_left (hord i hi) (add_nonneg (hnn i) (hfn i))
+/-- Dropping the entries of `D` cannot lower the vote accuracy when every dropped entry is at
+most as accurate as every kept one: the full accuracy is the weighted mean of `acc K` and the
+dropped accuracies, and each dropped accuracy is at most `acc K`. -/
+theorem truncation_keeps_accuracy {ι : Type*} [DecidableEq ι] (K D : Finset ι) (s f : ι → ℝ)
+    (hdj : Disjoint K D) (hne : K.Nonempty)
+    (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
+    (hK : ∀ i ∈ K, 0 < s i + f i) (hD : ∀ i ∈ D, 0 < s i + f i)
+    (hord : ∀ a ∈ K, ∀ b ∈ D, s b / (s b + f b) ≤ s a / (s a + f a)) :
+    (∑ i ∈ K ∪ D, s i) / (∑ i ∈ K ∪ D, (s i + f i))
+      ≤ (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) := by
+  have hWK : 0 < ∑ i ∈ K, (s i + f i) := Finset.sum_pos hK hne
+  have hWD : 0 ≤ ∑ i ∈ D, (s i + f i) := Finset.sum_nonneg (fun i _ => le_of_lt (hD i ‹i ∈ D›))
+  have hsplitS : (∑ i ∈ K ∪ D, s i) = (∑ i ∈ K, s i) + (∑ i ∈ D, s i) := Finset.sum_union hdj
+  have hsplitW : (∑ i ∈ K ∪ D, (s i + f i))
+      = (∑ i ∈ K, (s i + f i)) + (∑ i ∈ D, (s i + f i)) := Finset.sum_union hdj
+  have hDnum : (∑ i ∈ D, s i) = ∑ i ∈ D, (s i + f i) * (s i / (s i + f i)) :=
+    kept_accuracy_num D s f hD
+  have hDle : (∑ i ∈ D, s i)
+      ≤ (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) * (∑ i ∈ D, (s i + f i)) := by
+    rw [hDnum]
+    have hmul : (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) * (∑ i ∈ D, (s i + f i))
+        = ∑ i ∈ D, (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) * (s i + f i) := by rw [Finset.mul_sum]
+    rw [hmul]
+    refine Finset.sum_le_sum (fun b hb => ?_)
+    rw [mul_comm]
+    refine mul_le_mul_of_nonneg_right ?_ (add_nonneg (hnn b) (hfn b))
+    exact dropped_le_kept_acc K s f hne hnn hfn hK b (fun a ha => hord a ha b hb)
+  rw [hsplitS, hsplitW, le_div_iff₀ (by linarith), div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
+  have hDle' : (∑ i ∈ D, s i) * (∑ i ∈ K, (s i + f i))
+      ≤ (∑ i ∈ K, s i) * (∑ i ∈ D, (s i + f i)) := by
+    have hacc := hDle
+    have hmul : (∑ i ∈ K, s i) = (∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i))
+        * (∑ i ∈ K, (s i + f i)) := by field_simp
+    rw [hmul]
+    calc (∑ i ∈ D, s i) * (∑ i ∈ K, (s i + f i))
+      ≤ ((∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) * (∑ i ∈ D, (s i + f i)))
+            * (∑ i ∈ K, (s i + f i)) := mul_le_mul_of_nonneg_right hacc hWK.le
+      _ = ((∑ i ∈ K, s i) / (∑ i ∈ K, (s i + f i)) * (∑ i ∈ K, (s i + f i)))
+            * (∑ i ∈ D, (s i + f i)) := by ring
+  nlinarith
+
 end Hagi.Model
