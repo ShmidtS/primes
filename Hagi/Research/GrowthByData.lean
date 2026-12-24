@@ -90,4 +90,42 @@ theorem growth_stalls_on_short_domains (C a g : ℕ → ℝ) (n : ℕ → ℕ)
   rw [hs]
   simp
 
+/-! ## Радиус кода не меньше Lean-радиуса: формальная граница оптимистична -/
+
+/-- Радиус кода (paired_margin_eb_clipped в HAGI_v2, `trunk_ops.py:160`):
+`√(2σL/n) + 14·b·L/(3(n−1))`, где `L = ln(2/α)`, `b = 2c`. Отличается от `radius`
+в `PairedGain.lean` только аддитивным членом: `2b·L/n` в Lean против `14·b·L/(3(n−1))`. -/
+noncomputable def radiusCode (sig b : ℝ) (n : ℕ) (α : ℝ) : ℝ :=
+  Real.sqrt (2 * sig * Real.log (2 / α) / n) + 14 * b * Real.log (2 / α) / (3 * (n - 1))
+
+/-- **Lean-радиус не превосходит радиус кода.** При `n ≥ 2`, `b ≥ 0`, `0 < α < 1`: формальная
+граница `radius` оптимистична относительно кода — она не больше настоящей. Числа: при
+`σ² = 0.25`, `c = 1`, `α = 0.05` код/Lean = 2.1 (n = 16) … 1.1 (n = 16384). Значит перенос
+утверждений о допуске с Lean на код идёт только в консервативную сторону. -/
+theorem radius_le_radiusCode (sig b α : ℝ) (hb : 0 ≤ b) (n : ℕ) (hn : 2 ≤ n)
+    (hα : 0 < α) (hα2 : α < 1) :
+    radius sig b n α ≤ radiusCode sig b n α := by
+  have hL : 0 ≤ Real.log (2 / α) := Real.log_nonneg (by rw [le_div_iff₀ hα]; linarith)
+  -- аддитивный член: 2/n ≤ 14/(3(n−1)) при n ≥ 2  ⟺  6(n−1) ≤ 14n  ⟺  6n − 6 ≤ 14n, верно
+  have hadd : 2 * b * Real.log (2 / α) / n ≤ 14 * b * Real.log (2 / α) / (3 * (n - 1)) := by
+    have hpos : (0:ℝ) < 3 * ((n:ℝ) - 1) := by
+      have : (1:ℝ) < n := by exact_mod_cast hn
+      linarith
+    have hnum : 0 ≤ 2 * b * Real.log (2 / α) := by positivity
+    rw [div_le_div_iff₀ (by positivity) hpos]
+    have hnR : (2:ℝ) ≤ n := by exact_mod_cast hn
+    have hbl : b * Real.log (2 / α) ≥ 0 := by positivity
+    nlinarith
+  unfold radius radiusCode
+  linarith
+
+/-- **Перенос с кода на Lean — в безопасную сторону.** Если запас больше радиуса **кода**
+(настоящая граница), то он больше и Lean-радиуса: допуск, данный по коду, допустим и по
+формальной границе. Обратно неверно — Lean-радиус меньше. -/
+theorem admitted_code_implies_lean (sig b α g : ℝ) (n : ℕ) (hn : 2 ≤ n) (hb : 0 ≤ b)
+    (hα : 0 < α) (hα2 : α < 1)
+    (hcode : radiusCode sig b n α < g) :
+    radius sig b n α < g :=
+  lt_of_le_of_lt (radius_le_radiusCode sig b α hb n hn hα hα2) hcode
+
 end Hagi
