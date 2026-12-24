@@ -20,4 +20,25 @@ theorem exact_bonus_lowers_ce (A B d : ℝ) (hA : 0 < A) (hB : 0 < B) (hd : 0 �
   have : B * Real.exp (-d) ≤ B * 1 := mul_le_mul_of_nonneg_left he hB.le
   nlinarith
 
+/-! Price of the exact dictionary (`CompactDict`, `optimal_lm.bypass_save`). Format, read from the
+code: a 7-byte header, then one record per entry: key (`L` bytes) + prediction (1) + count (2) +
+failure flag (1). Measured on disk 12-24 14:28, format checked to the byte: bypass_l.bin
+18 696 839 B = 7 + 667 744 · 28; t5 2 236 894 B = 7 + 248 543 · 9; t3 275 429 B = 7 + 39 346 · 7;
+fail ledger 2 139 169 B. Total 22.27 MB against 22 250 parameters · 4 B = 87 KB: the dictionaries
+weigh 262× the weights. The halving of the book's CE (1.56 → 0.58 nat) was bought with memory.
+`dictBytes_ge_entries`: every entry costs at least key + 4 bytes. `dictBytes_strict_mono`: more
+entries always cost more. -/
+
+/-- Bytes of a dictionary file: the header plus `n` records of `L + 4` bytes. -/
+def dictBytes (L n : ℕ) : ℕ := 7 + n * (L + 4)
+/-- The header is a fixed cost; every entry costs at least its key plus the 4 bookkeeping bytes. -/
+theorem dictBytes_ge_entries (L n : ℕ) : n * (L + 4) ≤ dictBytes L n := by
+  unfold dictBytes; omega
+/-- More entries cost strictly more bytes (for a nonempty key). -/
+theorem dictBytes_strict_mono (L : ℕ) (hL : 0 < L) : StrictMono (dictBytes L) := by
+  unfold dictBytes
+  intro a b hab
+  have h1 : a * (L + 4) < b * (L + 4) := Nat.mul_lt_mul_of_pos_right hab (by omega)
+  linarith
+
 end Hagi.Model
