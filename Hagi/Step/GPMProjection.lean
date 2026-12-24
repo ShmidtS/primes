@@ -79,6 +79,34 @@ theorem projOut_orth (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : F
     Finset.sum_congr rfl (fun i _ => hterm i)]
   rw [Finset.sum_ite_eq' (Finset.univ) j (fun _ => dot (U j) g)]
   simp
+/-- Скалярное произведение строки ортонормированного базиса с вектором из его линейной оболочки
+равно соответствующему коэффициенту. -/
+theorem dot_orthonormal_span {k n : ℕ} (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (c : Fin k → ℝ) (i : Fin k) : dot (U i) (∑ j, c j • U j) = c i := by
+  rw [dot_sum_right]
+  rw [Finset.sum_eq_single i]
+  · rw [hU.1 i, mul_one]
+  · intro j _ hj
+    have h := hU.2 i j (Ne.symm hj)
+    rw [h, mul_zero]
+  · intro h; exact absurd (Finset.mem_univ i) h
+
+/-- **Градиент из оболочки памяти не проходит GPM-проекцию.** Если `g` лежит в линейной
+оболочке ортонормированного базиса `U`, то `projOut U g = 0`: защищённое подпространство
+забирает весь вектор. Это то, что происходит в `hagi/core/neural/neural.py:667–674`:
+базис строится SVD тех же полиномиальных признаков `F`, по которым считается градиент
+`g = Fᵀe`, поэтому `g ∈ span U` для любых данных и обучение гейта после первой
+консолидации останавливается (исполнением настоящей `train_task_ef21_muon_gpu`:
+MSE 21.9067 → 21.9067 за 15 шагов; без базиса → 1.3638). -/
+theorem projOut_span_eq_zero {k n : ℕ} (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U)
+    (c : Fin k → ℝ) : projOut U (∑ j, c j • U j) = 0 := by
+  have hP : projOut U (∑ j, c j • U j)
+      = (∑ j, c j • U j) - ∑ i, dot (U i) (∑ j, c j • U j) • U i := by
+    funext a; simp [projOut, Finset.sum_apply]
+  rw [hP]
+  simp only [dot_orthonormal_span U hU c]
+  simp [sub_self]
+
 /-- Шаг GPM `w' = w − projOut U g` сохраняет выходы строки на памяти. -/
 theorem gpm_outputs_preserved (U : Fin k → (Fin n → ℝ)) (hU : Orthonormal U) (j : Fin k)
     (w g : Fin n → ℝ) : dot (w - projOut U g) (U j) = dot w (U j) := by
