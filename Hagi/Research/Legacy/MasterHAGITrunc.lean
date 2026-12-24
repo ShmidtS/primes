@@ -357,6 +357,23 @@ theorem cone_premises_force_exact (C G D : ℕ → ℝ)
   rw [hstep] at hcap ⊢
   exact le_antisymm hcap hlow
 
+/-- `frontier_cone_trunc` БЕЗ посылки `h_emp_step`: выигрыш `G` есть приращение
+способности по определению, `G t = C (t + 1) − C t`, поэтому `C (t + 1) = C t + G t`
+выполнено тождественно, а `γ·D t ≤ G t` читается как `γ·D t ≤ C (t + 1) − C t`. -/
+theorem h_emp_step_frontier_cone_trunc (C D : ℕ → ℝ) (alpha gamma rho beta : ℝ)
+    (xi : ℕ → ℝ) (T : ℕ)
+    (hα : 0 < alpha) (hγ : 0 < gamma) (hρ : 0 ≤ rho) (hC0 : 0 < C 0)
+    (h_emp_cone0 : alpha / gamma * C 0 ≤ D 0)
+    (hgain : ∀ t < T, gamma * D t ≤ C (t + 1) - C t)
+    (h_emp_dyn : ∀ t < T, rho * D t + beta * C t - xi t ≤ D (t + 1))
+    (h_emp_C_cap : ∀ t < T, C (t + 1) ≤ (1 + alpha) * C t)
+    (h_emp_beta : ∀ t < T,
+      alpha / gamma * ((1 + alpha) - rho) + xi t / C t ≤ beta) :
+    ∀ t, t ≤ T → 0 < C t ∧ alpha / gamma * C t ≤ D t :=
+  frontier_cone_trunc C (fun t => C (t + 1) - C t) D alpha gamma rho beta xi T hα hγ hρ hC0
+    h_emp_cone0 (fun t _ => by ring) (fun t ht => by simpa using hgain t ht) h_emp_dyn
+    h_emp_C_cap h_emp_beta
+
 end Trunc
 end Hagi.Unified
 
