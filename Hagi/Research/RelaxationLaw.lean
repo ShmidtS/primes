@@ -175,4 +175,25 @@ theorem book_telescope (N : ℕ) (p q : ℕ → ℝ) (g : ℕ → ℝ)
     ring
 
 
+/-! Mean reversion of the book. Measured on the HAGI_v2 ledger (185 ingests): the level of the
+book BEFORE an ingest correlates −0.496 with the change over it - the higher the book, the
+harder the next ingest pulls it down. Fit `post = 0.30 + 0.69·pre` (R² 0.61), fixed point 0.976
+nat; with the inflow between ingests `next = 0.27 + 0.73·pre`, fixed point 1.030 nat. The
+strength CHANGED: within the first half corr(pre, change) = −0.91, within the second −0.14
+(λ ≈ 0.97, the level became inertial). Harmful and helpful ingests differ on no ledger field
+(medians equal within a few percent) and alternate more than randomly (runs 115 vs 63, z 10.5). -/
+
+/-- Two books under the same mean-reverting law `x_{n+1} = c + lam·x_n`, `0 ≤ lam < 1`: the gap
+between them shrinks geometrically, whatever the starting gap. -/
+theorem mean_reversion_gap (c lam : ℝ) (x y : ℕ → ℝ)
+    (hx : ∀ n, x (n + 1) = c + lam * x n) (hy : ∀ n, y (n + 1) = c + lam * y n) (n : ℕ) :
+    x n - y n = lam ^ n * (x 0 - y 0) := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    rw [hx k, hy k]
+    calc c + lam * x k - (c + lam * y k) = lam * (x k - y k) := by ring
+      _ = lam * (lam ^ k * (x 0 - y 0)) := by rw [ih]
+      _ = lam ^ (k + 1) * (x 0 - y 0) := by rw [pow_succ]; ring
+
 end Hagi.Research
