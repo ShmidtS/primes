@@ -26,6 +26,7 @@ import Hagi.Research.StateBinding
 import Hagi.Research.ChainUnification
 import Hagi.Research.RoundViability
 import Hagi.Research.GrowthBridge
+import Hagi.Research.FixedGainBridgeLimit
 import Batteries.Tactic.Alias
 open Lean
 
