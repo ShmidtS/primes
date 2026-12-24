@@ -31,10 +31,10 @@ namespace Witness
 
 variable {X : Type*}
 
-/-! Step A (no measure): the process, membership in [0,1], measurability, and the
-splitting identities for intersections and products over a filtered Finset. -/
+/-! Шаг A (без меры): сам процесс, принадлежность [0,1], измеримость и
+тождества разбиения для пересечений и произведений по фильтруемому Finset. -/
 
-/-- Indicators of the coordinates of the finite cube, indexed by all of ℕ; constant 0 past n. -/
+/-- Индикаторы координат конечного куба, занумерованные всеми ℕ; после n константа 0. -/
 def bernProc (n : ℕ) (c : ℝ) (t : ℕ) : (Fin n → Bool) → ℝ :=
   fun ω => if h : t < n then (if ω ⟨t, h⟩ then (1 : ℝ) else 0) else c
 
@@ -71,7 +71,7 @@ theorem prod_filter_split {ι : Type*} (T : Finset ι) (P : ι → Prop) [Decida
   classical
   exact Finset.prod_apply_ite a b id
 
-/-- Mean of a coordinate indicator on the cube equals p. -/
+/-- Среднее индикатора координаты на кубе равно p. -/
 theorem cube_indicator_mean (n : ℕ) (p : unitInterval) (i : Fin n) :
     ∫ ω, (if ω i then (1 : ℝ) else 0) ∂(Measure.pi fun _ : Fin n => bernoulliMeasure true false p)
       = (p : ℝ) := by
@@ -84,7 +84,7 @@ theorem cube_indicator_mean (n : ℕ) (p : unitInterval) (i : Fin n) :
       (measurable_pi_apply i).aemeasurable ?_).symm
     exact AEStronglyMeasurable.of_discrete
   rw [key, map_eval_pi _ i, bern_bool_mean]
-/-- Mean of the witness process: p before n, 0 after. -/
+/-- Среднее процесса-свидетеля: p до n, 0 после. -/
 theorem bernProc_mean (n : ℕ) (c : ℝ) (p : unitInterval) (t : ℕ) (ht : t < n) :
     ∫ ω, bernProc n c t ω ∂(Measure.pi fun _ : Fin n => bernoulliMeasure true false p)
       = (p : ℝ) := by
@@ -93,15 +93,15 @@ theorem bernProc_mean (n : ℕ) (c : ℝ) (p : unitInterval) (t : ℕ) (ht : t <
   rw [this]; exact cube_indicator_mean n p ⟨t, ht⟩
 
 variable (n : ℕ) (p : unitInterval)
-/-- Coordinates through an injection, as indicators: independent. -/
+/-- Координаты через инъекцию, как индикаторы: независимы. -/
 theorem iIndepFun_coord_ind (n : ℕ) (p : unitInterval) {ι : Type*} (g : ι → Fin n)
     (hg : Function.Injective g) :
     iIndepFun (fun x : ι => fun ω : Fin n → Bool => if ω (g x) then (1 : ℝ) else 0)
       (Measure.pi fun _ : Fin n => bernoulliMeasure true false p) :=
   ((iIndepFun_eval_pi_fin (fun _ : Fin n => bernoulliMeasure true false p)).precomp hg).comp
     (fun _ => fun b : Bool => if b then (1 : ℝ) else 0) (fun x => Measurable.of_discrete)
-/-- A finite-cylinder identity: for an independent family of coordinate indicators the
-measure of an intersection of preimages is the product. -/
+/-- Тождество для конечного цилиндра: для независимого семейства индикаторов координат
+мера пересечения прообразов равна произведению мер. -/
 theorem coord_inter_preimage {ι : Type*} (g : ι → Fin n)
     (hg : Function.Injective g) (U : Finset ι) (A : ι → Set ℝ) (hA : ∀ x, MeasurableSet (A x)) :
     (Measure.pi fun _ : Fin n => bernoulliMeasure true false p)
@@ -110,7 +110,7 @@ theorem coord_inter_preimage {ι : Type*} (g : ι → Fin n)
           ((fun ω : Fin n → Bool => if ω (g x) then (1 : ℝ) else 0) ⁻¹' A x) :=
   (iIndepFun_coord_ind n p g hg).measure_inter_preimage_eq_mul U (fun x _ => hA x)
 
-/-- Intersection over a Finset equals the intersection over its attached subtype. -/
+/-- Пересечение по Finset равно пересечению по его прикреплённому подтипу. -/
 theorem biInter_attach_eq {ι : Type*} (T : Finset ι) {X : Type*} (G : ι → Set X) :
     ⋂ t ∈ T, G t = ⋂ x ∈ T.attach, G x.val := by
   ext a
@@ -118,7 +118,7 @@ theorem biInter_attach_eq {ι : Type*} (T : Finset ι) {X : Type*} (G : ι → S
   constructor
   · intro h x _; exact h x.val x.property
   · intro h t ht; exact h ⟨t, ht⟩ (by simp)
-/-- Intersection over the image of an injective map on a Finset, reindexed back. -/
+/-- Пересечение по образу инъективного отображения Finset, переиндексированное обратно. -/
 theorem biInter_image_eq {ι κ : Type*} [DecidableEq κ] (T : Finset ι) (e : ι → κ)
     {X : Type*} (H : κ → Set X) :
     ⋂ y ∈ T.image e, H y = ⋂ t ∈ T, H (e t) := by
@@ -131,7 +131,7 @@ theorem biInter_image_eq {ι κ : Type*} [DecidableEq κ] (T : Finset ι) (e : �
     exact h t ht
 
 open Classical in
-/-- The constant coordinate after n: its preimage is `univ` or `∅`. -/
+/-- Константная координата после n: её прообраз - это `univ` или `∅`. -/
 theorem bernProc_const_preimage (n : ℕ) (c : ℝ) {t : ℕ} (ht : ¬ t < n) (A : Set ℝ) :
     bernProc n c t ⁻¹' A = if c ∈ A then univ else ∅ := by
   classical
@@ -142,7 +142,7 @@ theorem bernProc_const_preimage (n : ℕ) (c : ℝ) {t : ℕ} (ht : ¬ t < n) (A
   · rename_i h; exact iff_of_true h (by simp)
   · rename_i h; exact iff_of_false h (by simp)
 
-/-- The witness process on ℕ is independent: coordinates before n, constants after. -/
+/-- Процесс-свидетель на ℕ независим: до n координаты, после - константы. -/
 theorem bernProc_indep (n : ℕ) (c : ℝ) (p : unitInterval) :
     iIndepFun (bernProc n c) (Measure.pi fun _ : Fin n => bernoulliMeasure true false p) := by
   classical
@@ -155,12 +155,12 @@ theorem bernProc_indep (n : ℕ) (c : ℝ) (p : unitInterval) :
   have he : Function.Injective e := fun a b hab => Subtype.ext (congrArg Fin.val hab)
   set ind : Fin n → (Fin n → Bool) → ℝ :=
     fun i ω => if ω i then (1 : ℝ) else 0 with hind
-  -- the cylinder before n
+  -- цилиндр до n
   have hT₁cyl : μ (⋂ t ∈ T₁, bernProc n c t ⁻¹' sets t)
       = ∏ t ∈ T₁, μ (bernProc n c t ⁻¹' sets t) := by
     set e' : T₁ → Fin n := fun y => ⟨y.val, (Finset.mem_filter.mp y.property).2⟩ with he'def
     have he' : Function.Injective e' := fun a b hab => Subtype.ext (congrArg Fin.val hab)
-    -- the index type is ↥T₁; U = all of it
+    -- тип индекса - это ↥T₁; U = весь он
     have hkey := coord_inter_preimage n p e' he' Finset.univ (fun i => sets i.val)
       (fun i => hsets i.val (Finset.mem_filter.mp i.property).1)
     have hI : (⋂ x ∈ (Finset.univ : Finset ↥T₁), (ind (e' x)) ⁻¹' sets x.val)
@@ -188,11 +188,11 @@ theorem bernProc_indep (n : ℕ) (c : ℝ) (p : unitInterval) :
       rfl
     rw [← hP, ← hI]
     exact hkey
-  -- split by the filter
+  -- разбиваем по фильтру
   rw [iInter_filter_split T (· < n) (fun t => bernProc n c t ⁻¹' sets t),
     ← Finset.prod_filter_mul_prod_filter_not T (· < n) (fun t => μ (bernProc n c t ⁻¹' sets t))]
   by_cases h0 : ∀ t ∈ T₀, c ∈ sets t
-  · -- all constants are univ: drop them
+  · -- все константы - это univ: убираем
     have hT₀ : (⋂ t ∈ T₀, bernProc n c t ⁻¹' sets t) = univ := by
       refine Set.eq_univ_iff_forall.mpr fun ω => ?_
       simp only [Set.mem_iInter]
@@ -206,7 +206,7 @@ theorem bernProc_indep (n : ℕ) (c : ℝ) (p : unitInterval) :
       have ht' : ¬ t < n := (Finset.mem_filter.mp ht).2
       rw [bernProc_const_preimage n c ht', if_pos (h0 t ht), measure_univ]
     rw [hT₀, Set.inter_univ, hprod₀, mul_one, hT₁cyl]
-  · -- some constant is empty: both sides are 0
+  · -- одна константа пуста: обе части станут 0
     push_neg at h0
     obtain ⟨t₀, ht₀, h0t⟩ := h0
     have ht₀T : t₀ ∈ T := (Finset.mem_filter.mp ht₀).1
@@ -226,10 +226,10 @@ theorem bernProc_indep (n : ℕ) (c : ℝ) (p : unitInterval) :
     ring
 
 
-/-- The witness: every probabilistic premise of `success_count_lower_p0` holds for a
-concrete process - coordinate indicators of the finite cube, the constant `p` past `n`
-(the constant must be `p`: the premise is `∀ t, p0 ≤ μ[S t]`). Nonvacuity of the
-theorem: the four h_emp binders are consistent. -/
+/-- Свидетель: все вероятностные предпосылки `success_count_lower_p0` выполнены для
+конкретного процесса - индикаторов координат конечного куба, после `n` константа `p`
+(константа обязана быть `p`: предпосылка - `∀ t, p0 ≤ μ[S t]`). Непустота теоремы:
+четыре связки h_emp непротиворечивы. -/
 theorem success_count_witness (n : ℕ) (hn : 0 < n) (p : unitInterval) (p0 : ℝ)
     (hp0 : p0 ≤ (p : ℝ)) :
     ∃ Sc : ℕ → (Fin n → Bool) → ℝ,

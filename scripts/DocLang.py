@@ -1,61 +1,151 @@
 #!/usr/bin/env python3
-"""DocLang: доля русскоязычных docstring-блоков в Hagi (без External/Research/Benchmarks).
+"""DocLang: проверка языка комментариев в Lean-файлах.
 
-Правило R6 (report-only, порог настраивается): docstring `/-- … -/` считается
-русскоязычным, если ≥ 30 % букв — кириллица. Модульные комментарии `/-! … -/`
-учитываются наравне с docstring (это тоже документация).
-Run `python scripts/DocLang.py [--fail-below PCT] [--list]`: DOCLANG: PASS/FAIL.
-"""
+Правило проекта: ВСЕ docstrings и комментарии — на простом понятном русском.
+Док-блоки с английским текстом (в том числе вперемешку) — ошибка, если файла
+нет в `scripts/doclang.lock` (список файлов-долгов с числом английских блоков;
+долг может только уменьшаться).
+
+Как считается: из файла извлекаются комментарии (`/-- -/`, `/-! -/`, `/- -/`,
+`--`), с учётом вложенности и строковых литералов. Блок считается английским,
+если латинских букв в нём заметно больше, чем кириллических. Обратные кавычки
+и всё, что внутри формул, остаются в тексте — они почти не влияют на счёт,
+потому что в русском блоке кириллицы обычно больше.
+
+Run:  python scripts/DocLang.py              # проверка
+      python scripts/DocLang.py --update     # зафиксировать текущие долги
+      python scripts/DocLang.py --list       # показать английские блоки файла
+Выход: DOCLANG: PASS | DOCLANG: FAIL <причины>; exit 0/1."""
+from __future__ import annotations
+
+import json
+import pathlib
 import re
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "Hagi"
-SKIP = ("External", "Research", "Benchmarks")
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+LOCK = ROOT / "scripts" / "doclang.lock"
 CYR = re.compile(r"[А-Яа-яЁё]")
 LAT = re.compile(r"[A-Za-z]")
+# Слово из латиницы длиной >= 3, не внутри обратных кавычек, - признак английской фразы.
+# Одно- и двухбуквенные (x, ys, A, to) не считаем: это обозначения.
+WORD = re.compile(r"(?<![A-Za-z`])[A-Za-z]{3,}(?![A-Za-z`])")
+TICKS = re.compile(r"`[^`\n]*`")
 
 
-def blocks(text):
-    for m in re.finditer(r"/--(.*?)-/|/-!(.*?)-/", text, re.S):
-        yield m.group(1) if m.group(1) is not None else m.group(2)
+def extract_comments(text: str) -> list[tuple[int, str]]:
+    """Вернуть (номер_строки, текст) для каждого комментария. Строковые литералы
+    пропускаются; вложенность `/- -/` учитывается; позиции строк сохраняются."""
+    out: list[tuple[int, str]] = []
+    i, n, line = 0, len(text), 1
+    while i < n:
+        two = text[i:i + 2]
+        ch = text[i]
+        if ch == "\n":
+            line += 1
+            i += 1
+        elif ch == '"':
+            # строковый литерал (без экранирования концовки)
+            i += 1
+            while i < n and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+        elif two == "/-" or two == "--":
+            start_line = line
+            if two == "/-":
+                depth, j = 1, i + 2
+                while j < n and depth:
+                    if text[j] == '"':  # строка внутри комментария - пропустить
+                        j += 1
+                        while j < n and text[j] != '"':
+                            j += 2 if text[j] == "\\" else 1
+                    elif text[j:j + 2] == "/-":
+                        depth += 1
+                        j += 2
+                        continue
+                    elif text[j:j + 2] == "-/":
+                        depth -= 1
+                        j += 2
+                        continue
+                    if j < n and text[j] == "\n":
+                        line += 1
+                    j += 1
+                out.append((start_line, text[i:j]))
+                i = j
+            else:
+                j = text.find("\n", i)
+                j = n if j == -1 else j
+                out.append((start_line, text[i:j]))
+                i = j
+        else:
+            i += 1
+    return out
 
 
-def is_russian(b):
-    c, l = len(CYR.findall(b)), len(LAT.findall(b))
-    letters = c + l
-    if letters < 4:
-        return True  # формулы/имена — нейтральны
-    return c / letters >= 0.3
+def is_english(comment: str) -> bool:
+    if re.search(r"Copyright|licen[cs]e|All rights reserved|Authors:", comment):
+        return False  # юридическая шапка - не переводится
+    """Английский, если латинских слов >= 3 заметно больше, чем кириллицы."""
+    body = TICKS.sub(" ", comment)
+    body = re.sub(r"^/--|^/-!|^/-|^--|-\/$", " ", body)
+    cyr = len(CYR.findall(body))
+    words = WORD.findall(body)
+    lat = sum(len(w) for w in words)
+    if cyr == 0:
+        return len(words) >= 3
+    return lat > 3 * cyr and len(words) >= 4
 
 
-def main():
-    pct = 0.0
-    files = []
-    if "--fail-below" in sys.argv:
-        pct = float(sys.argv[sys.argv.index("--fail-below") + 1])
-    total = ru = 0
-    bad = []
-    for f in sorted(ROOT.rglob("*.lean")):
-        rel = f.relative_to(ROOT)
-        if rel.parts[0] in SKIP:
-            continue
-        text = f.read_text(encoding="utf-8", errors="ignore")
-        b = list(blocks(text))
-        r = sum(1 for x in b if is_russian(x))
-        total += len(b)
-        ru += r
-        if len(b) - r:
-            bad.append((len(b) - r, str(rel).replace("\\", "/")))
-    share = 100.0 * ru / total if total else 100.0
-    print(f"DOCLANG: docstring-блоки {ru}/{total} русскоязычны ({share:.1f} %)")
-    if "--list" in sys.argv:
-        for n, f in sorted(bad, reverse=True):
-            print(f"  {n:4d}  {f}")
-    if pct and share < pct:
-        print("DOCLANG: FAIL")
+def lean_files() -> list[pathlib.Path]:
+    skip = {".lake", ".git", "node_modules", ".omc", ".tmp"}
+    return sorted(p for p in ROOT.rglob("*.lean") if not (set(p.parts) & skip))
+
+
+def english_blocks(path: pathlib.Path) -> list[tuple[int, str]]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    rel = str(path.relative_to(ROOT)).replace("\\", "/")
+    if rel.startswith("scripts/") or rel.startswith("patch/"):
+        return []
+    return [(ln, c) for ln, c in extract_comments(text) if is_english(c)]
+
+
+def load_lock() -> dict:
+    return json.loads(LOCK.read_text(encoding="utf-8")) if LOCK.exists() else {}
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    files = lean_files()
+    counts = {str(p.relative_to(ROOT)).replace("\\", "/"): len(english_blocks(p)) for p in files}
+    bad = {k: v for k, v in counts.items() if v}
+    if "--list" in args:
+        target = args[args.index("--list") + 1]
+        for ln, c in english_blocks(ROOT / target):
+            first = c.strip().splitlines()[0][:100] if c.strip() else ""
+            print(f"{target}:{ln}: {first}")
+        return 0
+    lock = load_lock()
+    if "--update" in args:
+        LOCK.write_text(json.dumps(dict(sorted(bad.items())), ensure_ascii=False, indent=1) + "\n",
+                        encoding="utf-8")
+        print(f"DOCLANG: wrote baseline ({len(bad)} files, {sum(bad.values())} English blocks)")
+        return 0
+    problems = []
+    for f, c in bad.items():
+        allowed = lock.get(f, 0)
+        if c > allowed:
+            problems.append(f"{f}: {c} English doc blocks (allowed {allowed})")
+    relaxed = [f for f in lock if not bad.get(f)]
+    if problems:
+        print("DOCLANG: FAIL " + "; ".join(problems[:8])
+              + (" ..." if len(problems) > 8 else ""))
+        print("  переводить на русский; переведённые файлы убрать из scripts/doclang.lock (--update)")
         return 1
-    print("DOCLANG: PASS")
+    if relaxed:
+        print(f"DOCLANG: PASS ({len(bad)} debt files) - обнови scripts/doclang.lock (--update): "
+              f"переведено {', '.join(relaxed[:5])}")
+        return 0
+    print(f"DOCLANG: PASS (English blocks {sum(bad.values())} in {len(bad)} debt files)")
     return 0
 
 

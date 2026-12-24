@@ -33,6 +33,9 @@ gate AXIOMPRINTLINT "if rg -n '^#print axioms' Hagi; then echo AXIOMPRINTLINT: F
 step "WarnLint (compiler-warning budget over the build log: docstring 0, shrinking unused/linewidth)"
 gate WARNLINT "python scripts/WarnLint.py" "WARNLINT: PASS*"
 
+step "DocLang (все комментарии Lean-файлов на русском; долг в scripts/doclang.lock только уменьшается)"
+gate DOCLANG "python scripts/DocLang.py" "DOCLANG: PASS*"
+
 step "ReachLint (every module reachable from Hagi.lean root)"
 gate REACHLINT "python scripts/ReachLint.py" "REACHLINT: PASS*"
 

@@ -1,21 +1,22 @@
 import Mathlib
 
 /-!
-# Gibbs weights on the natural numbers: the geometric bricks
+# Вес Гиббса на натуральных числах: геометрические кирпичи
 
-A statistical system on `ℕ` with `Z β = ζ β` and energies `E n = log n` puts
-`p_β n = n ^ (-β) / ζ β` on `n`. By the Euler product this is the law of the random integer
-`∏ p ^ K p` whose exponents `K p` are independent geometric variables with
-`P (K p = k) = (1 - q) q ^ k`, `q = p ^ (-β)`. So `log n = ∑ K p log p` and the information
-geometry splits into one term per prime. This file builds the geometric bricks only:
-moments of `K` as identities of series. No probability measure is involved yet.
+Статистическая система на `ℕ` со статсуммой `Z β = ζ β` и энергиями `E n = log n` даёт
+распределение `p_β n = n ^ (-β) / ζ β` по `n`. По эйлерову произведению это закон случайного
+целого числа `∏ p ^ K p`, чьи показатели `K p` — независимые геометрические величины с
+`P (K p = k) = (1 - q) q ^ k`, `q = p ^ (-β)`. Значит, `log n = ∑ K p log p`, и
+информационная геометрия распадается на отдельные слагаемые, по одному на простое число.
+Этот файл строит только геометрические кирпичи: моменты `K` как тождества для рядов.
+Вероятностная мера пока не участвует.
 
-* `sum_mul_pow_lt`: closed form of `∑ k < N, k * q ^ k` (`q ≠ 1`).
-* `tendsto_mul_pow_sub_one_atTop_zero`: the tail `N * q ^ (N - 1)` vanishes for `|q| < 1`.
-* `tendsto_sum_mul_pow_atTop`: the first moment `∑' k * q ^ k = q / (1 - q) ^ 2`.
+* `sum_mul_pow_lt`: явная формула для `∑ k < N, k * q ^ k` (`q ≠ 1`).
+* `tendsto_mul_pow_sub_one_atTop_zero`: хвост `N * q ^ (N - 1)` стремится к нулю при `|q| < 1`.
+* `tendsto_sum_mul_pow_atTop`: первый момент `∑' k * q ^ k = q / (1 - q) ^ 2`.
 
-Caution learned here: in `N * q ^ (N - 1)` the subtraction is in `ℝ` (elaborated from the
-`ℝ` factor); `((N - 1 : ℕ) : ℝ)` is the truncated one and differs at `N = 0`.
+Предостережение, полученное здесь: в `N * q ^ (N - 1)` вычитание идёт в `ℝ` (так выводится
+из множителя `ℝ`); `((N - 1 : ℕ) : ℝ)` — это усечённое вычитание, и при `N = 0` они разные.
 -/
 
 open scoped BigOperators
@@ -25,7 +26,7 @@ open Set
 
 namespace Hagi.Research.NumberTheory
 
-/-- Partial sum of a geometric first moment, `q ≠ 1`. -/
+/-- Частичная сумма первого момента геометрического распределения, `q ≠ 1`. -/
 theorem sum_mul_pow_lt {q : ℝ} (N : ℕ) (hq : q ≠ 1) :
     ∑ k ∈ Finset.range N, (k : ℝ) * q ^ k
       = q * (1 - N * q ^ (N - 1) + (N - 1) * q ^ N) / (1 - q) ^ 2 := by
@@ -43,7 +44,8 @@ theorem sum_mul_pow_lt {q : ℝ} (N : ℕ) (hq : q ≠ 1) :
       push_cast
       rw [hp2, hp3]
       ring
-/-- The tail of the geometric first moment vanishes: `N * q ^ (N - 1) → 0` for `|q| < 1`. -/
+/-- Хвост первого момента геометрического распределения стремится к нулю: `N * q ^ (N - 1) → 0`
+при `|q| < 1`. -/
 theorem tendsto_mul_pow_sub_one_atTop_zero {q : ℝ} (hq : |q| < 1) :
     Tendsto (fun N : ℕ => (N : ℝ) * q ^ (N - 1)) atTop (𝓝 0) := by
   rcases eq_or_ne q 0 with rfl | hq0
@@ -63,7 +65,8 @@ theorem tendsto_mul_pow_sub_one_atTop_zero {q : ℝ} (hq : |q| < 1) :
         field_simp
     rw [heq]
     simpa using h.div_const q
-/-- The geometric first moment: the partial sums tend to `q / (1 - q) ^ 2` for `|q| < 1`. -/
+/-- Первый момент геометрического распределения: частичные суммы стремятся к `q / (1 - q) ^ 2`
+при `|q| < 1`. -/
 theorem tendsto_sum_mul_pow_atTop {q : ℝ} (hq : |q| < 1) :
     Tendsto (fun N : ℕ => ∑ k ∈ Finset.range N, (k : ℝ) * q ^ k) atTop
       (𝓝 (q / (1 - q) ^ 2)) := by
@@ -98,33 +101,35 @@ theorem tendsto_sum_mul_pow_atTop {q : ℝ} (hq : |q| < 1) :
   convert tendsto_const_nhds.sub this using 1 <;> ring
 
 /-!
-## The error bound of the Prime Information Engine
+## Оценка ошибки Prime Information Engine
 
-`scripts/prime_information_engine.py` computes, for a `beta`, the quantities of the zeta Gibbs
-law twice - by the Euler product over primes `<= P` and by `mpmath.zeta` - and compares them.
-Reproduced the figures of the proposal exactly: the first ten primes carry 5.05 / 51.18 / 84.59 /
-98.85 % of the Fisher information at `beta` = 1.1 / 1.5 / 2 / 3. What the table also shows is
-where cutting the primes stops working (`P = 10^6`): the two routes agree to 6-10 digits at
-`beta >= 2`, to 4 at 1.5, and at 1.1 the product gives only 40.0 of `I = 99.82`; at 1.05,
-60.9 of 399.8. The bound below covers those gaps (59 I at 1.1, 145 I at 1.05) but is uselessly
-loose near 1: it diverges like `(beta - 1)^-3` itself. Near the critical point the prime cut
-is the wrong tool; the von Mangoldt sum or analytic continuation is needed.
+`scripts/prime_information_engine.py` считает для заданного `beta` величины дзета-закона
+Гиббса дважды — через эйлерово произведение по простым `<= P` и через `mpmath.zeta` —
+и сравнивает их. Цифры из предложения воспроизведены точно: первые десять простых дают
+5.05 / 51.18 / 84.59 / 98.85 % информации Фишера при `beta` = 1.1 / 1.5 / 2 / 3. Таблица
+показывает и то, где обрезание по простым перестаёт работать (`P = 10^6`): два пути совпадают
+до 6-10 знаков при `beta >= 2`, до 4 знаков при 1.5, а при 1.1 произведение даёт только
+40.0 из `I = 99.82`; при 1.05 — 60.9 из 399.8. Оценка ниже покрывает эти разрывы
+(59 I при 1.1, 145 I при 1.05), но близ 1 она бесполезно слабая: сама расходится как
+`(beta - 1)^-3`. Вблизи критической точки обрезание по простым — неподходящий инструмент;
+нужна сумма фон Мангольдта или аналитическое продолжение.
 
-`step_le_integral`: one cell - the right-end value of `f` is at most the integral over the
-cell. `sum_le_integral_cells`: summing the cells, the integers beyond `P` contribute at most
-`integral_P^(P+k) f`. Applied to `f x = (log x)^2 x^(-beta)` this bounds the Fisher
-information of all primes above
-`P`, after dividing by `(1 - 2^(-beta))^2` - PROVIDED `f` is decreasing on `[P, ∞)`. CORRECTION
-(an earlier header said `x >= 3`): `f'(x) = x^(-beta-1) log x (2 - beta log x)`, so `f`
-decreases only from `x >= exp(2 / beta)` on: `P >= 7` at `beta = 1.05`, `P >= 4` at 1.5, `P >= 3`
-for `beta >= 2`. The engine now refuses the bound below that range. Proving the decrease in
-Lean is not done; the engine's `tail_I` is the only place the condition is enforced.
+`step_le_integral`: одна ячейка — значение `f` в правом конце не превосходит интеграла по
+ячейке. `sum_le_integral_cells`: суммируя ячейки, целые числа больше `P` дают в сумме не
+более `integral_P^(P+k) f`. Для `f x = (log x)^2 x^(-beta)` это оценивает сверху информацию
+Фишера всех простых больше
+`P` после деления на `(1 - 2^(-beta))^2` — ПРИ УСЛОВИИ, что `f` убывает на `[P, ∞)`.
+ИСПРАВЛЕНИЕ (в ранней шапке было `x >= 3`): `f'(x) = x^(-beta-1) log x (2 - beta log x)`,
+поэтому `f` убывает только начиная с `x >= exp(2 / beta)`: `P >= 7` при `beta = 1.05`,
+`P >= 4` при 1.5, `P >= 3` при `beta >= 2`. Теперь движок отказывается применять оценку
+ниже этого диапазона. Доказательство убывания в Lean не сделано; `tail_I` движка —
+единственное место, где это условие проверяется.
 `(1 - 2^(-beta))^2`.
 -/
 
 
-/-- One step of the sum-integral comparison: if `f` is above its right-end value on `[n, n+1]`,
-that value is at most the integral over the cell. -/
+/-- Один шаг сравнения суммы и интеграла: если на `[n, n+1]` функция `f` не меньше своего
+значения в правом конце, то это значение не превосходит интеграла по ячейке. -/
 theorem step_le_integral {f : ℝ → ℝ} {n : ℕ} (hc : ContinuousOn f (Set.uIcc (n : ℝ) (n + 1)))
     (h : ∀ x ∈ Set.Icc (n : ℝ) (n + 1), f (n + 1) ≤ f x) :
     (f (n + 1) : ℝ) ≤ ∫ x in n..(n + 1 : ℕ), f x := by
@@ -133,9 +138,9 @@ theorem step_le_integral {f : ℝ → ℝ} {n : ℕ} (hc : ContinuousOn f (Set.u
   rw [intervalIntegral.integral_const] at hi
   simpa using hi
 
-/-- Sum-integral comparison, finite form. For every `k`, the sum over `P < n ≤ P + k` is at most
-the integral from `P` to `P + k`, provided `f` is continuous on each cell and not below its
-right-end value there. This is the error bound of the Prime Information Engine. -/
+/-- Сравнение суммы и интеграла, конечная форма. Для каждого `k` сумма по `P < n ≤ P + k` не
+превосходит интеграла от `P` до `P + k`, если `f` непрерывна на каждой ячейке и не меньше
+своего значения в правом конце этой ячейки. Это оценка ошибки Prime Information Engine. -/
 theorem sum_le_integral_cells {f : ℝ → ℝ} {P : ℕ} (k : ℕ)
     (hc : ContinuousOn f (Set.Ici (P : ℝ)))
     (hcell : ∀ n, P ≤ n → ∀ x ∈ Set.Icc (n : ℝ) (n + 1), f (n + 1) ≤ f x) :
@@ -172,23 +177,26 @@ theorem sum_le_integral_cells {f : ℝ → ℝ} {P : ℕ} (k : ℕ)
     linarith
 
 /-!
-## The independence step
+## Шаг с независимостью
 
-`log n = ∑ K_p log p` with independent geometric exponents. The per-prime split of the Fisher
-information `I = Var(log n) = ∑ (log p)^2 Var(K_p)` needs exactly one probability fact:
-the variance of a sum of INDEPENDENT weighted terms adds with squared weights.
-`variance_add_const` is that fact (from `IndepFun.variance_add` and `variance_const_mul`).
+`log n = ∑ K_p log p` с независимыми геометрическими показателями. Чтобы разбить информацию
+Фишера `I = Var(log n) = ∑ (log p)^2 Var(K_p)` по простым, нужен ровно один факт из теории
+вероятностей: дисперсия суммы НЕЗАВИСИМЫХ слагаемых с постоянными весами складывается
+с квадратами весов. `variance_add_const` — это он (из `IndepFun.variance_add` и
+`variance_const_mul`).
 
-Still open, and not faked here: `Var(K) = q / (1 - q)^2` for the geometric law. The closed form
-of the second factorial moment `∑ k (k - 1) q^k` was GUESSED three times and was wrong each
-time (caught numerically before any tactic ran); the elementary finite induction needs the
-right closed form, the derivative route needs term-by-term differentiation of series. Neither
-is done. Without it the split above is a statement about variances, not yet about primes.
+По-прежнему открыто и здесь не подделано: `Var(K) = q / (1 - q)^2` для геометрического закона.
+Явную формулу второго факториального момента `∑ k (k - 1) q^k` УГАДЫВАЛИ три раза, и все три
+раза она была неверной (ошибку ловили численно, до запуска какой-либо тактики); простой
+конечной индукции нужна правильная формула, а пути через производную — почленное
+дифференцирование ряда. Не сделано ни то, ни другое. Без этого разбиение выше — утверждение
+о дисперсиях, а о простых числах — пока нет.
 -/
 
 
-/-- Two independent terms with constant weights: the variance adds with squared weights. This is
-the step behind "Fisher information = sum of per-prime terms" for `log n = ∑ K_p log p`. -/
+/-- Два независимых слагаемых с постоянными весами: дисперсия складывается с квадратами весов.
+Это шаг за утверждением «информация Фишера = сумма слагаемых по простым»
+для `log n = ∑ K_p log p`. -/
 theorem variance_add_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X Y : Ω → ℝ}
     (a b : ℝ) (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) (h : X ⟂ᵢ[μ] Y) :
     variance (fun ω => a * X ω + b * Y ω) μ = a ^ 2 * variance X μ + b ^ 2 * variance Y μ := by
@@ -201,18 +209,18 @@ theorem variance_add_const {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {
   rw [heq, IndepFun.variance_add hX' hY' h', variance_const_mul, variance_const_mul]
 
 /-!
-## The decrease condition, now proved
+## Условие убывания — теперь доказано
 
-The engine's tail bound needs `f x = (log x)^2 x^(-beta)` nonincreasing on `[P, ∞)`. Write
-`f = exp ∘ g` with `g x = 2 log (log x) - beta log x` on `x > 1`. `hasDerivAt_logF`: `g` has
-derivative `2 (log x)⁻¹ x⁻¹ - beta x⁻¹`, whose sign is the sign of `2 - beta log x`.
-`antitoneOn_logF`: for `beta > 0`, `g` is nonincreasing on `[exp(2 / beta), ∞)`. So the bound is
-valid for `P >= exp(2 / beta)` - `P >= 7` at `beta = 1.05`, `P >= 4` at 1.5, `P >= 3` for
-`beta >= 2` - which is what `tail_I` enforces. (`f` decreases with `g`; lifting the statement
-from `g` to `f = exp ∘ g` is not written out here.) -/
+Хвостовая оценка движка требует, чтобы `f x = (log x)^2 x^(-beta)` не возрастала на `[P, ∞)`.
+Запишем `f = exp ∘ g`, где `g x = 2 log (log x) - beta log x` при `x > 1`. `hasDerivAt_logF`:
+`g` имеет производную `2 (log x)⁻¹ x⁻¹ - beta x⁻¹`, её знак — это знак `2 - beta log x`.
+`antitoneOn_logF`: при `beta > 0` функция `g` не возрастает на `[exp(2 / beta), ∞)`. Значит,
+оценка верна при `P >= exp(2 / beta)` — `P >= 7` при `beta = 1.05`, `P >= 4` при 1.5,
+`P >= 3` при `beta >= 2` — и именно это проверяет `tail_I`. (`f` убывает вместе с `g`;
+перенос утверждения с `g` на `f = exp ∘ g` здесь не выписан.) -/
 
-/-- Derivative of `g x = 2 log (log x) - beta log x`, the logarithm of `f x = (log x)^2 x^(-beta)`:
-`g' x = (log x)⁻¹ * x⁻¹ * 2 - beta * x⁻¹`, which is `<= 0` exactly from `x >= exp(2 / beta)` on. -/
+/-- Производная `g x = 2 log (log x) - beta log x` — логарифма `f x = (log x)^2 x^(-beta)`:
+`g' x = (log x)⁻¹ * x⁻¹ * 2 - beta * x⁻¹`; она `<= 0` ровно начиная с `x >= exp(2 / beta)`. -/
 theorem hasDerivAt_logF {β : ℝ} {x : ℝ} (hx : 1 < x) :
     HasDerivAt (fun y : ℝ => 2 * Real.log (Real.log y) - β * Real.log y)
       (2 * ((Real.log x)⁻¹ * x⁻¹) - β * x⁻¹) x := by
@@ -221,7 +229,7 @@ theorem hasDerivAt_logF {β : ℝ} {x : ℝ} (hx : 1 < x) :
     have := (Real.hasDerivAt_log (ne_of_gt (Real.log_pos hx))).comp x hl
     exact this
   exact (hll.const_mul 2).sub (hl.const_mul β)
-/-- `g x = 2 log (log x) - beta log x` is nonincreasing on `[exp(2/beta), ∞)` for `beta > 0`. -/
+/-- `g x = 2 log (log x) - beta log x` не возрастает на `[exp(2/beta), ∞)` при `beta > 0`. -/
 theorem antitoneOn_logF {β : ℝ} (hβ : 0 < β) :
     AntitoneOn (fun y : ℝ => 2 * Real.log (Real.log y) - β * Real.log y)
       (Set.Ici (Real.exp (2 / β))) := by

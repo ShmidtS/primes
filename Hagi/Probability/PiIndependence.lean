@@ -61,7 +61,7 @@ theorem bern_bool_mean (p : unitInterval) :
   rw [h1, h0, add_zero]
 
 open Classical in
-/-- Intersection of coordinate preimages = cylinder with `univ` outside the Finset. -/
+/-- Пересечение прообразов координат = цилиндр с `univ` вне Finset. -/
 theorem iInter_eval_preimage_eq_cylinder {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
     (S : Finset ι) (sets : ∀ i, Set (X i)) :
     (⋂ i ∈ S, (fun x : ∀ j, X j => x i) ⁻¹' sets i)
@@ -77,7 +77,7 @@ theorem iInter_eval_preimage_eq_cylinder {ι : Type*} {X : ι → Type*} [∀ i,
     have := h i (Finset.mem_coe.mpr hi)
     simpa [Finset.mem_coe.mp hi] using this
 
-/-- Marginal of one coordinate: `infinitePi (eval i ⁻¹' A) = μ i A`. -/
+/-- Маргинал одной координаты: `infinitePi (eval i ⁻¹' A) = μ i A`. -/
 theorem infinitePi_eval_preimage {ι : Type*} [DecidableEq ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)]
     (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] (i : ι) {A : Set (X i)}
@@ -85,8 +85,8 @@ theorem infinitePi_eval_preimage {ι : Type*} [DecidableEq ι] {X : ι → Type*
     Measure.infinitePi μ ((fun x : ∀ j, X j => x i) ⁻¹' A) = μ i A := by
   rw [← Measure.infinitePi_map_eval μ i, Measure.map_apply (measurable_pi_apply i) hA]
 
-/-- Coordinates of an infinite product of probability measures are independent - on ANY index
-type (Mathlib proves the finite case only). -/
+/-- Координаты бесконечного произведения вероятностных мер независимы - на ЛЮБОМ типе
+индекса (в Mathlib доказан только конечный случай). -/
 theorem iIndepFun_eval_infinitePi {ι : Type*} [DecidableEq ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)]
     (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] :
@@ -101,10 +101,10 @@ theorem iIndepFun_eval_infinitePi {ι : Type*} [DecidableEq ι] {X : ι → Type
     simpa [hi] using hsets i hi
 
 open Classical in
-/-- The i.i.d. Bernoulli process on ℕ → Bool: the indicator of coordinate t. -/
+/-- Процесс Бернулли i.i.d. на ℕ → Bool: индикатор координаты t. -/
 noncomputable def bernoulliProc (t : ℕ) : (ℕ → Bool) → ℝ :=
   fun ω => if ω t then (1 : ℝ) else 0
-/-- The Bernoulli product measure on ℕ → Bool with success probability p. -/
+/-- Произведение мер Бернулли на ℕ → Bool с вероятностью успеха p. -/
 noncomputable def bernoulliMeasureNat (p : unitInterval) : Measure (ℕ → Bool) :=
   Measure.infinitePi fun _ => bernoulliMeasure true false p
 theorem bernoulliProc_mem (t : ℕ) (ω : ℕ → Bool) : bernoulliProc t ω ∈ Set.Icc (0 : ℝ) 1 := by
@@ -112,12 +112,12 @@ theorem bernoulliProc_mem (t : ℕ) (ω : ℕ → Bool) : bernoulliProc t ω ∈
 theorem bernoulliProc_measurable (t : ℕ) : Measurable (bernoulliProc t) :=
   (Measurable.of_discrete : Measurable (fun b : Bool => if b then (1 : ℝ) else 0)).comp
     (measurable_pi_apply t)
-/-- The process is i.i.d.: the indicators of the coordinates are independent. -/
+/-- Процесс i.i.d.: индикаторы координат независимы. -/
 theorem bernoulliProc_indep (p : unitInterval) :
     iIndepFun bernoulliProc (bernoulliMeasureNat p) :=
   (iIndepFun_eval_infinitePi _).comp (fun _ => fun b : Bool => if b then (1 : ℝ) else 0)
     (fun _ => Measurable.of_discrete)
-/-- The mean of the process is p at every t. -/
+/-- Среднее процесса равно p при любом t. -/
 theorem bernoulliProc_mean (p : unitInterval) (t : ℕ) :
     ∫ ω, bernoulliProc t ω ∂(bernoulliMeasureNat p) = (p : ℝ) := by
   unfold bernoulliProc
@@ -133,8 +133,9 @@ theorem bernoulliProc_mean (p : unitInterval) (t : ℕ) :
     exact Measure.infinitePi_map_eval _ t
   rw [key, hm, bern_bool_mean]
 
-/-- The witness on ℕ: for any p0 ≤ p the four probabilistic premises of
-`success_count_lower_p0` hold for one concrete i.i.d. process - no finite cube, no constant tail. -/
+/-- Свидетель на ℕ: для любого p0 ≤ p все четыре вероятностные предпосылки
+`success_count_lower_p0` выполнены для одного конкретного процесса i.i.d. - без конечного куба,
+без константного хвоста. -/
 theorem success_count_witness_nat (p : unitInterval) (p0 : ℝ) (hp0 : p0 ≤ (p : ℝ)) :
     ∃ Sc : ℕ → (ℕ → Bool) → ℝ,
       (∀ t, Measurable (Sc t)) ∧ (∀ t ω, Sc t ω ∈ Set.Icc 0 1) ∧
@@ -143,22 +144,23 @@ theorem success_count_witness_nat (p : unitInterval) (p0 : ℝ) (hp0 : p0 ≤ (p
   refine ⟨bernoulliProc, bernoulliProc_measurable, bernoulliProc_mem, bernoulliProc_indep p, ?_⟩
   intro t
   rw [bernoulliProc_mean p t]; exact hp0
-/-! Rademacher noise on `ℕ → Bool` - the witness family for the `h_emp_noise_*` premises of
-`Hagi.Step.SafeQP` and `Hagi.Unified.AnytimeMartingale` (centred, independent, bounded noise).
-`bern_integral`: the integral over a Bernoulli measure in closed form (no integrability side
-goal on a finite space). `radMeasure`: the fair-coin product. `radCoord`: `+1 / −1` by the
-coordinate value; mean `0` (`radCoord_mean`), measurable, `|r| ≤ 1`, independent. -/
+/-! Шум Радемахера на `ℕ → Bool` - семейство свидетелей для предпосылок `h_emp_noise_*`
+модулей `Hagi.Step.SafeQP` и `Hagi.Unified.AnytimeMartingale` (центрированный, независимый,
+ограниченный шум). `bern_integral`: интеграл по мере Бернулли в замкнутой форме (на конечном
+пространстве нет побочной цели интегрируемости). `radMeasure`: произведение честных монет.
+`radCoord`: `+1 / −1` по значению координаты; среднее `0` (`radCoord_mean`), измеримо,
+`|r| ≤ 1`, независимо. -/
 
-/-- Integral over a Bernoulli measure in closed form
-(no integrability side goal on a finite space). -/
+/-- Интеграл по мере Бернулли в замкнутой форме
+(на конечном пространстве нет побочной цели интегрируемости). -/
 theorem bern_integral (p : unitInterval) (f : Bool → ℝ) :
     (∫ b, f b ∂(bernoulliMeasure true false p)) = (p : ℝ) * f true + (1 - (p:ℝ)) * f false := by
   rw [bernoulliMeasure]
   simp [integral_add_measure, smul_apply, mul_one, mul_comm, NNReal.smul_def]
-/-- The fair-coin product measure on `ℕ → Bool`. -/
+/-- Произведение мер честной монеты на `ℕ → Bool`. -/
 noncomputable def radMeasure : Measure (ℕ → Bool) :=
   Measure.infinitePi fun _ => bernoulliMeasure true false (⟨1/2, by norm_num⟩ : unitInterval)
-/-- The Rademacher coordinate: `+1` on `true`, `−1` on `false`. -/
+/-- Координата Радемахера: `+1` на `true`, `−1` на `false`. -/
 noncomputable def radCoord (i : ℕ) (ω : ℕ → Bool) : ℝ := if ω i then 1 else -1
 theorem radCoord_mean (i : ℕ) : ∫ ω, radCoord i ω ∂radMeasure = 0 := by
   have key : ∫ ω, radCoord i ω ∂radMeasure
@@ -178,21 +180,21 @@ theorem radCoord_measurable (i : ℕ) : Measurable (radCoord i) :=
     (measurable_pi_apply i)
 theorem radCoord_abs_le (i : ℕ) (ω : ℕ → Bool) : |radCoord i ω| ≤ 1 := by
   unfold radCoord; split <;> norm_num
-/-- The Rademacher coordinates are independent. -/
+/-- Координаты Радемахера независимы. -/
 theorem radCoord_indep : iIndepFun radCoord radMeasure :=
   (iIndepFun_eval_infinitePi _).comp (fun _ => fun b : Bool => if b then (1:ℝ) else -1)
     (fun _ => Measurable.of_discrete)
 
-/-! `noise_witness`: the four `h_emp_noise_*` premises of `Hagi.Step.SafeQP` and
-`Hagi.Unified.AnytimeMartingale` are jointly satisfiable - for a unit vector `e` and `σ > 0`,
-the noise `(σ · radCoord (i + j)) • e` is measurable in the `e` direction, centred, independent
-over `j`, and at most `σ` in norm. A witness does not remove the binders (they stay conditions
-of the theorems); it shows they are not vacuous. -/
+/-! `noise_witness`: четыре предпосылки `h_emp_noise_*` модулей `Hagi.Step.SafeQP` и
+`Hagi.Unified.AnytimeMartingale` совместно выполнимы - для единичного вектора `e` и `σ > 0`
+шум `(σ · radCoord (i + j)) • e` измерим по направлению `e`, центрирован, независим по `j`
+и ограничен по норме величиной `σ`. Свидетель не снимает связки (они остаются условиями
+теорем); он показывает, что они не пусты. -/
 
 open MeasureTheory ProbabilityTheory InnerProductSpace
-/-- Witness for the four `h_emp_noise_*` premises of `Hagi.Step.SafeQP` and
-`Hagi.Unified.AnytimeMartingale`: for every unit vector `e` and `σ > 0` there is noise that is
-measurable in the `e` direction, centred, independent, and `σ`-bounded in norm. -/
+/-- Свидетель для четырёх предпосылок `h_emp_noise_*` модулей `Hagi.Step.SafeQP` и
+`Hagi.Unified.AnytimeMartingale`: для всякого единичного вектора `e` и `σ > 0` найдётся шум,
+измеримый по направлению `e`, центрированный, независимый и ограниченный по норме величиной `σ`. -/
 theorem noise_witness {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (e : E) (he : ‖e‖ = 1) (σ : ℝ) (hσ : 0 < σ) :
     ∃ xi : ℕ → ℕ → (ℕ → Bool) → E,

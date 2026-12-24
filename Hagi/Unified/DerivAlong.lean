@@ -526,7 +526,7 @@ theorem potential_joint_of_ceLinear_residualDirection
         S.sp.L * S.sp.eta ^ 2 * ‖S.stepDir‖ ^ 2 / 2 := by
       rw [← hCEold, hLdef, hnormStep]
 
-/-! ## Sharp-range wiring -/
+/-! ## Связка точного диапазона -/
 
 /-- Квадрат точного диапазона логитов одного примера оценивается той же
 константой массы признаков, что и `ceStepRange`: транзитивность

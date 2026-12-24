@@ -31,7 +31,7 @@ def code_only(text):
     """Код вне комментариев: прокомментированное вырезано (с сохранением позиций,
     поэтому переведённые docstring другой длины не меняют результат), пробельные
     строки отброшены."""
-    return "\n".join(l for l in strip_comments(text).split("\n") if l.strip())
+    return "\n".join(l.rstrip() for l in strip_comments(text).split("\n") if l.strip())
 
 
 def load(spec):

@@ -1,17 +1,18 @@
 import Mathlib
-/-! Paid-growth ledger - the shape of the HAGI_v2 widen gate (`hagi/selfdev/unified.py`, the
-`widen_paid` block): a proposed gain `g t` is kept only if its evidence `dE t` clears a threshold,
-otherwise it is dropped to 0 (unpaid growth is rolled back). Three facts: kept gains are bounded by
-the proposals; every positive kept gain cleared its threshold; and when the threshold is
-proportional to the gain (`thr t = κ · g t`), total growth is bounded by total evidence over `κ` -
-volume grows by at most what was paid for. -/
+/-! Журнал платного роста - форма порога расширения в HAGI_v2 (`hagi/selfdev/unified.py`, блок
+`widen_paid`): предложенный прирост `g t` сохраняется, только если его подтверждение `dE t`
+проходит порог, иначе он сбрасывается в 0 (неплатный рост откатывается). Три факта: сохранённые
+приросты не превосходят предложенные; каждый положительный сохранённый прирост прошёл свой порог;
+а если порог пропорционален приросту (`thr t = κ · g t`), суммарный рост не превосходит сумму
+подтверждений, делённую на `κ` - объём растёт не больше, чем было оплачено. -/
 namespace Hagi.System
 open Classical
 
-/-- The kept part of a proposed gain: `g` if the evidence `dE` clears `thr`, else `0`. -/
+/-- Сохранённая часть предложенного прироста: `g`, если подтверждение `dE`
+прошло порог `thr`, иначе `0`. -/
 noncomputable def keptGain (g dE thr : ℝ) : ℝ := if dE ≥ thr then g else 0
 
-/-- Total growth after `n` steps: the sum of kept gains. -/
+/-- Суммарный рост после `n` шагов: сумма сохранённых приростов. -/
 noncomputable def totalGrowth (g dE thr : ℕ → ℝ) (n : ℕ) : ℝ :=
   ((List.range n).map (fun t => keptGain (g t) (dE t) (thr t))).sum
 
@@ -21,12 +22,12 @@ theorem keptGain_le (g dE thr : ℝ) (hg : 0 ≤ g) : keptGain g dE thr ≤ g :=
   · exact le_rfl
   · linarith
 
-/-- Growth is never more than what was proposed. -/
+/-- Рост никогда не больше предложенного. -/
 theorem totalGrowth_le_sum (g dE thr : ℕ → ℝ) (n : ℕ) (hg : ∀ t, 0 ≤ g t) :
     totalGrowth g dE thr n ≤ ((List.range n).map g).sum :=
   List.sum_le_sum (fun t _ => keptGain_le _ _ _ (hg t))
 
-/-- Every unit of growth was paid: a kept step cleared its threshold. -/
+/-- Каждая единица роста оплачена: сохранённый шаг прошёл свой порог. -/
 theorem kept_implies_paid (g dE thr : ℕ → ℝ) (t : ℕ) (h : 0 < keptGain (g t) (dE t) (thr t)) :
     dE t ≥ thr t := by
   unfold keptGain at h
@@ -40,8 +41,8 @@ theorem list_sum_range (f : ℕ → ℝ) (n : ℕ) :
   | zero => simp
   | succ k ih => simp [List.range_succ, Finset.sum_range_succ, ih]
 
-/-- Threshold proportional to the gain: volume grows by at most what was paid for.
-Needs nonnegative evidence: a negative `dE` (growth that hurt) is not counted as a credit. -/
+/-- Порог пропорционален приросту: объём растёт не больше, чем было оплачено.
+Нужно неотрицательное подтверждение: отрицательное `dE` (рост, который повредил) в зачёт не идёт. -/
 theorem totalGrowth_le_totalEvidence (g dE : ℕ → ℝ) (κ : ℝ) (n : ℕ) (hκ : 0 < κ)
     (hg : ∀ t, 0 ≤ g t) (hdE : ∀ t, 0 ≤ dE t) :
     totalGrowth g dE (fun t => κ * g t) n ≤ (∑ t ∈ Finset.range n, dE t) / κ := by
@@ -52,11 +53,11 @@ theorem totalGrowth_le_totalEvidence (g dE : ℕ → ℝ) (κ : ℝ) (n : ℕ) (
   split
   · exact (le_div_iff₀' hκ).2 (by simpa using ‹dE t ≥ (fun t => κ * g t) t ›)
   · exact (le_div_iff₀' hκ).2 (by linarith [hdE t])
-/-! Underpriced growth. The price of volume in HAGI_v2 is `numel` of the weights, and the weights
-are 87 KB of a 26.1 MB model (P2-21): the true price of stored model is ~300× the priced one.
-`underpriced_admits_r_times_more`: with the same evidence the underpriced test admits a gain `r`
-times as large as the true-price test does. `true_price_bound_smaller`: the bound a given
-evidence puts on the kept gain is `r` times smaller at the true price. -/
+/-! Недооценённый рост. Цена объёма в HAGI_v2 - это `numel` весов, а веса занимают 87 KB из
+26.1 MB модели (P2-21): истинная цена хранимой модели примерно в 300 раз выше учтённой.
+`underpriced_admits_r_times_more`: при том же подтверждении недооценённый тест пропускает
+прирост в `r` раз больше, чем тест по истинной цене. `true_price_bound_smaller`: оценка, которую
+dанное подтверждение даёт сохранённому приросту, при истинной цене меньше в `r` раз. -/
 
 theorem underpriced_admits_r_times_more (dE κ r g : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r)
     (hg : 0 ≤ g) (htrue : r * κ * g ≤ dE) :
@@ -66,8 +67,8 @@ theorem underpriced_admits_r_times_more (dE κ r g : ℝ) (hκ : 0 < κ) (hr : 1
   · rfl
   · have : κ * (r * g) = r * κ * g := by ring
     linarith
-/-- Evidence `dE ≥ 0` bounds the kept gain by `dE / κ` at the priced cost and by `dE / (r·κ)` at
-the true one; the second bound is the smaller. -/
+/-- Подтверждение `dE ≥ 0` ограничивает сохранённый прирост величиной `dE / κ` при учтённой цене
+и `dE / (r·κ)` при истинной; вторая оценка меньше. -/
 theorem true_price_bound_smaller (dE κ r : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r) (hdE : 0 ≤ dE) :
     dE / (r * κ) ≤ dE / κ := by
   have hpos : 0 < r * κ := by nlinarith
@@ -75,23 +76,25 @@ theorem true_price_bound_smaller (dE κ r : ℝ) (hκ : 0 < κ) (hr : 1 ≤ r) (
   nlinarith [mul_nonneg hdE (sub_nonneg.mpr hr)]
 
 /-!
-## What fills the model file (P2-21.2, closed by the code agent otherwise than proposed)
+## Что заполняет файл модели (P2-21.2, закрыт кодовым агентом иначе, чем предлагалось)
 
-My P2-21.2 blamed the pickle TEXT protocol (~3.3 KB per object) and proposed a binary protocol
-or one fused tensor, "up to 3.5 MB". HAGI_v2 ec2d048 found the real source: `law_registry` -
-84 entries, all REFUTED, each carrying 256 witnesses of ~160 bytes (41 KB an entry; 3.5 MB =
-72 % of unified.pt). Witnesses of refuted laws are now stored truncated to
+Мой P2-21.2 винил текстовый протокол pickle (~3.3 KB на объект) и предлагал бинарный протокол
+или один слитый тензор, "до 3.5 MB". HAGI_v2 ec2d048 нашёл настоящий источник: `law_registry` -
+84 записи, все опровергнуты, каждая несёт 256 свидетелей по ~160 байт (41 KB на запись; 3.5 MB =
+72 % от unified.pt). Свидетели опровергнутых законов теперь хранятся усечёнными до
 `LAW_EVIDENCE_REFUTED = 16` (unified.py:149, 3237): unified.pt 6.21 -> 2.51 MB (-60 %), pickle
-4.16 -> 0.46 MB; records and weights equal after load. The lever was CONTENT, not encoding.
-`evidence_trim_keeps_head`: trimming an evidence list to `k >= 1` keeps its head witness.
-`evidence_trim_length`: the stored evidence is bounded by `k`. What trimming preserves for the
-refutation itself depends on which witness carries the counterexample - not stated here. -/
+4.16 -> 0.46 MB; записи и веса после загрузки равны. Рычагом было СОДЕРЖИМОЕ, а не кодировка.
+`evidence_trim_keeps_head`: усечение списка свидетельств до `k >= 1` сохраняет его головного
+свидетеля. `evidence_trim_length`: хранимое подтверждение ограничено `k`. Что именно усечение
+сохраняет для самого опровержения, зависит от того, какой свидетель несёт контрпример - здесь
+не утверждается. -/
 
-/-- A refuted law needs ONE counterexample to stay refuted. Trimming its evidence list to the
-first `k` witnesses keeps the head witness for any `k ≥ 1` and bounds the stored evidence by
-`k` entries - the cost lever used in HAGI_v2 (LAW_EVIDENCE_REFUTED = 16 instead of 256; the
-witnesses of refuted laws were 72 % of unified.pt). The theorem says what trimming preserves
-and what it bounds; it does not say the head witness IS the counterexample. -/
+/-- Опровергнутому закону нужен ОДИН контрпример, чтобы оставаться опровергнутым. Усечение его
+списка свидетельств до первых `k` сохраняет головного свидетеля при любом `k ≥ 1` и ограничивает
+хранимое подтверждение `k` записями - именно этот рычаг стоимости применён в HAGI_v2
+(LAW_EVIDENCE_REFUTED = 16 вместо 256; свидетели опровергнутых законов были 72 % от unified.pt).
+Теорема говорит, что усечение сохраняет и что оно ограничивает; она не говорит, что головной
+свидетель - это и есть контрпример. -/
 theorem evidence_trim_keeps_head {α : Type*} (e : List α) (k : ℕ) (hk : 1 ≤ k) :
     (e.take k).head? = e.head? := by
   cases e with

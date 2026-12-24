@@ -1,15 +1,15 @@
 import Mathlib
-/-! Exact-dictionary bonus and cross-entropy. Measured on the HAGI_v2 ledger (12-24): the book's
-mean CE fell in STEPS at code revisions - 1.56 → 0.95 (10:23) → 0.70 (11:10) → 0.67, then a steady
-decline to 0.58 over 19 consecutive ingests - right after the code agent made the far dictionary
-visible to the output (`dc18684`: logits now get `BYPASS_L = 24` bytes; `b6793b6` for the fiber
-gate). The book did not shrink (161 → 168 domains) and `params` stayed 22250: `bypass_l` is a
-`CompactDict`, not in `params()`. `exact_bonus_lowers_ce`: a nonnegative bonus to the true-class
-logit never raises the cross-entropy. Reduced form with `A = e^{z_j}`, `B = Σ_{k≠j} e^{z_k}`:
-`log (A + B·e^{−d}) ≤ log (A + B)`. -/
+/-! Бонус точного словаря и кросс-энтропия. Измерено на журнале HAGI_v2 (12-24): средняя CE
+книги падала СТУПЕНЯМИ по версиям кода - 1.56 → 0.95 (10:23) → 0.70 (11:10) → 0.67, затем ровный
+спад до 0.58 за 19 подряд идущих загрузок - сразу после того, как кодовый агент сделал дальний
+словарь видимым для выхода (`dc18684`: логиты теперь получают `BYPASS_L = 24` байта; `b6793b6`
+для вентиля по волокну). Книга не уменьшилась (161 → 168 доменов), а `params` остались 22250:
+`bypass_l` - это `CompactDict`, его нет в `params()`. `exact_bonus_lowers_ce`: неотрицательный
+бонус к логиту истинного класса никогда не повышает кросс-энтропию. Свёрнутый вид с
+`A = e^{z_j}`, `B = Σ_{k≠j} e^{z_k}`: `log (A + B·e^{−d}) ≤ log (A + B)`. -/
 namespace Hagi.Model
-/-- The exact-dictionary correction: a nonnegative bonus `d` to the true-class logit cannot
-raise the cross-entropy. Written in reduced form with `A = e^{z_j}`, `B = Σ_{k≠j} e^{z_k}`. -/
+/-- Поправка точного словаря: неотрицательный бонус `d` к логиту истинного класса не может
+повысить кросс-энтропию. Записано в свёрнутом виде с `A = e^{z_j}`, `B = Σ_{k≠j} e^{z_k}`. -/
 theorem exact_bonus_lowers_ce (A B d : ℝ) (hA : 0 < A) (hB : 0 < B) (hd : 0 ≤ d) :
     Real.log (A + B * Real.exp (-d)) ≤ Real.log (A + B) := by
   have he0 : 0 < Real.exp (-d) := Real.exp_pos (-d)
@@ -20,34 +20,34 @@ theorem exact_bonus_lowers_ce (A B d : ℝ) (hA : 0 < A) (hB : 0 < B) (hd : 0 �
   have : B * Real.exp (-d) ≤ B * 1 := mul_le_mul_of_nonneg_left he hB.le
   nlinarith
 
-/-! Price of the exact dictionary (`CompactDict`, `optimal_lm.bypass_save`). Format, read from the
-code: a 7-byte header, then one record per entry: key (`L` bytes) + prediction (1) + count (2) +
-failure flag (1). Measured on disk 12-24 14:28, format checked to the byte: bypass_l.bin
+/-! Цена точного словаря (`CompactDict`, `optimal_lm.bypass_save`). Формат, прочитанный по коду:
+шапка из 7 байтов, затем одна запись на элемент: ключ (`L` байтов) + предсказание (1) + счётчик
+(2) + флаг отказа (1). Измерено на диске 12-24 14:28, формат сверен до байта: bypass_l.bin
 18 696 839 B = 7 + 667 744 · 28; t5 2 236 894 B = 7 + 248 543 · 9; t3 275 429 B = 7 + 39 346 · 7;
-fail ledger 2 139 169 B. Total 22.27 MB against 22 250 parameters · 4 B = 87 KB: the dictionaries
-weigh 262× the weights. The halving of the book's CE (1.56 → 0.58 nat) was bought with memory.
-`dictBytes_ge_entries`: every entry costs at least key + 4 bytes. `dictBytes_strict_mono`: more
-entries always cost more. -/
+журнал отказов 2 139 169 B. Итого 22.27 MB против 22 250 параметров · 4 B = 87 KB: словари весят
+в 262 раза больше, чем веса. Уменьшение вдвое CE книги (1.56 → 0.58 nat) куплено памятью.
+`dictBytes_ge_entries`: каждая запись стоит минимум ключ + 4 байта. `dictBytes_strict_mono`:
+больше записей - всегда дороже. -/
 
-/-- Bytes of a dictionary file: the header plus `n` records of `L + 4` bytes. -/
+/-- Байтов в файле словаря: шапка плюс `n` записей по `L + 4` байта. -/
 def dictBytes (L n : ℕ) : ℕ := 7 + n * (L + 4)
-/-- The header is a fixed cost; every entry costs at least its key plus the 4 bookkeeping bytes. -/
+/-- Шапка - фиксированная цена; каждая запись стоит минимум свой ключ плюс 4 служебных байта. -/
 theorem dictBytes_ge_entries (L n : ℕ) : n * (L + 4) ≤ dictBytes L n := by
   unfold dictBytes; omega
-/-- More entries cost strictly more bytes (for a nonempty key). -/
+/-- Больше записей стоят строго больше байтов (при непустом ключе). -/
 theorem dictBytes_strict_mono (L : ℕ) (hL : 0 < L) : StrictMono (dictBytes L) := by
   unfold dictBytes
   intro a b hab
   have h1 : a * (L + 4) < b * (L + 4) := Nat.mul_lt_mul_of_pos_right hab (by omega)
   linarith
 
-/-! Equal-cost budget rule for dictionary entries (every record costs `key + 4` bytes, by
-`dictBytes`). A set `S` of kept entries that is optimal among sets of its own size cannot
-contain a kept entry `a` gaining less than a dropped entry `b`: the swap keeps the size
-(`swap_card`, hence the cost: `swap_keeps_cost`) and raises the total gain by `g b − g a`
-(`swap_gain`). So the optimal set of size `N` is a top-`N` set by gain. On the HAGI_v2 ledger
-the per-entry gain is NOT recorded (`bypass_stat` in 1 of 188 entries): the rule cannot be
-applied yet - it states what has to be measured. -/
+/-! Правило равной цены для записей словаря (каждая запись стоит `key + 4` байтов, см.
+`dictBytes`). Множество `S` оставленных записей, оптимальное среди множеств своего размера, не
+может содержать оставленную запись `a` с выигрышем меньше, чем у отброшенной записи `b`: обмен
+сохраняет размер (`swap_card`, а значит и цену: `swap_keeps_cost`) и повышает общий выигрыш на
+`g b − g a` (`swap_gain`). Значит, оптимальное множество размера `N` - это топ-`N` по выигрышу.
+В журнале HAGI_v2 выигрыш на запись НЕ записан (`bypass_stat` в 1 из 188 загрузок): применить
+правило пока нельзя - оно говорит, что именно нужно измерить. -/
 
 theorem swap_card (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) (hb : b ∉ S) :
     (S.erase a ∪ {b}).card = S.card := by
@@ -63,12 +63,12 @@ theorem swap_gain (g : ℕ → ℝ) (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) 
   have hna : a ∉ S.erase a := by simp
   rw [Finset.sum_insert hna, Finset.erase_insert hna]
   ring
-/-- Equal cost `c` per entry: the swap keeps the cost exactly. -/
+/-- Одинаковая цена `c` на запись: обмен сохраняет цену в точности. -/
 theorem swap_keeps_cost (c : ℝ) (S : Finset ℕ) (a b : ℕ) (ha : a ∈ S) (hb : b ∉ S) :
     (∑ _i ∈ S.erase a ∪ {b}, c) = (∑ _i ∈ S, c) := by
   rw [Finset.sum_const, Finset.sum_const, swap_card S a b ha hb]
-/-- Budget rule: a set of kept entries with a strictly improvable pair is not optimal among
-sets of the same size. -/
+/-- Правило бюджета: множество оставленных записей с парой, которую можно строго улучшить,
+не оптимально среди множеств того же размера. -/
 theorem no_improvable_pair_of_optimal (g : ℕ → ℝ) (S : Finset ℕ)
     (hopt : ∀ T, T.card = S.card → (∑ i ∈ S, g i) ≥ ∑ i ∈ T, g i) (a b : ℕ)
     (ha : a ∈ S) (hb : b ∉ S) : g b ≤ g a := by
@@ -78,32 +78,31 @@ theorem no_improvable_pair_of_optimal (g : ℕ → ℝ) (S : Finset ℕ)
   rw [swap_gain g S a b ha hb] at h1
   linarith
 
-/-! Truncating a dictionary by vote count. Measured on HAGI_v2 `bypass_l.bin` (667 744 entries,
-21 451 576 votes, 122 distinct predicted bytes): 38.2 % of the entries carry a single vote.
-Keeping entries with `count ≥ 4` leaves 46.1 % of the entries (8.2 MB of 18.7) carrying
-97.68 % of the votes; `count ≥ 8`: 36.8 % / 6.6 MB / 96.12 %. Votes are an UPPER bound on an
-entry's contribution to the cross-entropy, not the contribution itself: a frequent context may
-also be predicted by the trunk. -/
+/-! Усечение словаря по числу голосов. Измерено на HAGI_v2 `bypass_l.bin` (667 744 записи,
+21 451 576 голосов, 122 разных предсказанных байта): у 38.2 % записей всего один голос.
+Если оставить записи с `count ≥ 4`, останется 46.1 % записей (8.2 MB из 18.7), на которые
+приходится 97.68 % голосов; `count ≥ 8`: 36.8 % / 6.6 MB / 96.12 %. Голоса - ВЕРХНЯЯ граница
+вклада записи в кросс-энтропию, а не сам вклад: частый контекст может предсказывать и ствол. -/
 
-/-- Keeping the entries with at least `t` votes keeps at most their share of the votes. -/
+/-- Если оставить записи минимум с `t` голосами, останется не больше их доли голосов. -/
 theorem truncation_votes (S : Finset ℕ) (c : ℕ → ℕ) (t : ℕ) :
     (∑ i ∈ S.filter (fun i => t ≤ c i), c i) ≤ ∑ i ∈ S, c i :=
   Finset.sum_le_sum_of_subset (Finset.filter_subset _ S)
-/-- What is thrown away carries at most the votes of the thrown-away entries. -/
+/-- Отброшенное несёт не больше голосов отброшенных записей. -/
 theorem truncation_loss (S : Finset ℕ) (c : ℕ → ℕ) (t : ℕ) :
     (∑ i ∈ S, c i) = (∑ i ∈ S.filter (fun i => t ≤ c i), c i)
       + (∑ i ∈ S.filter (fun i => ¬ t ≤ c i), c i) := by
   rw [← Finset.sum_filter_add_sum_filter_not S (fun i => t ≤ c i)]
 
-/-! Linear growth of the far dictionary, measured on HAGI_v2 (P2-22): 667 744 entries at ~46 MB
-of book, 782 821 entries at 55.9 MB (232 domain files on disk) - about 14 K entries per MB, so
-about 0.39 MB of dictionary per MB of data. The book size is the size of
-`checkpoints/domains`; `sum(bytes)` of the ledger undercounts it (non-ingest domains are not
-in it). `dictBytes_linear_bound`: a constant density of entries per byte bounds the dictionary
-by a linear function of the book - it never saturates, so the entry budget must be explicit. -/
+/-! Линейный рост дальнего словаря, измерено на HAGI_v2 (P2-22): 667 744 записи при ~46 MB
+книги, 782 821 запись при 55.9 MB (232 файла доменов на диске) - около 14 K записей на MB, то
+есть около 0.39 MB словаря на MB данных. Размер книги - это размер
+`checkpoints/domains`; `sum(bytes)` журнала его занижает (незагруженные домены в него не входят).
+`dictBytes_linear_bound`: постоянная плотность записей на байт ограничивает словарь линейной
+функцией книги - он никогда не насыщается, значит бюджет записей должен быть задан явно. -/
 
-/-- Linear growth law of a dictionary: if the book of `B` bytes yields at most `c·B` entries,
-the dictionary is at most `7 + 28·c·B` bytes - it never saturates. -/
+/-- Закон линейного роста словаря: если книга из `B` байтов даёт не более `c·B` записей,
+словарь занимает не более `7 + 28·c·B` байтов - он никогда не насыщается. -/
 theorem dictBytes_linear_bound (c B : ℝ) (n : ℕ) (hdens : (n : ℝ) ≤ c * B) :
     (dictBytes 24 n : ℝ) ≤ 7 + c * B * 28 := by
   have h1 : (dictBytes 24 n : ℝ) = 7 + (n : ℝ) * 28 := by
@@ -112,20 +111,20 @@ theorem dictBytes_linear_bound (c B : ℝ) (n : ℕ) (hdens : (n : ℝ) ≤ c * 
     exact mul_le_mul_of_nonneg_right hdens (by norm_num)
   linarith
 
-/-! CORRECTION of the constant-density reading (P2-22). Third point, 18:43: 1 170 196 entries
-for a 61.0 MB book - cumulative 19.2 K per MB, and the INCREMENTAL density jumped from 10.8
-K/MB (14:31-16:02) to 75.7 K/MB (16:02-18:43), one new entry per 13.9 new bytes. No code change
-in the dictionary since 16:00 and ordinary trunk ingests only. What changed is the DATA: the
-per-byte entropy `h1` of the ingested chunks rose from ~2.13 to ~2.58 nat/B over the last two
-20-ingest windows. High-entropy data repeats 24-byte keys less within a chunk but makes almost
-every position a NEW key. So the density is a property of the data, not a constant:
-`dictBytes_var_density` bounds the dictionary by a weighted sum `Σ c i · B i` over domains, and
-`dictBytes_linear_bound` is the special case `c i = c`. A per-ingest entry count is not on the
-ledger, so the density-vs-entropy link is a hypothesis with two time points, not a measurement. -/
+/-! ПОПРАВКА к чтению о постоянной плотности (P2-22). Третья точка, 18:43: 1 170 196 записей
+на книгу 61.0 MB - накопленно 19.2 K на MB, а ПРИРОСТНАЯ плотность скакнула с 10.8 K/MB
+(14:31-16:02) до 75.7 K/MB (16:02-18:43) - одна новая запись на 13.9 новых байтов. Код словаря
+не менялся с 16:00, загрузки только обычные, через ствол. Изменились сами ДАННЫЕ: байтовая
+энтропия `h1` загруженных кусков выросла с ~2.13 до ~2.58 nat/B за последние два окна по 20
+загрузок. Данные с высокой энтропией реже повторяют 24-байтовые ключи внутри куска, зато почти
+каждая позиция становится НОВЫМ ключом. Значит, плотность - свойство данных, а не константа:
+`dictBytes_var_density` ограничивает словарь взвешенной суммой `Σ c i · B i` по доменам, а
+`dictBytes_linear_bound` - частный случай `c i = c`. Числа записей на загрузку в журнале нет,
+поэтому связь плотности с энтропией - гипотеза с двумя точками во времени, а не измерение. -/
 
-/-- Variable-density growth: if the book is a list of domains, the `i`-th of `B i` bytes yielding
-at most `c i · B i` entries, the dictionary is bounded by `7 + 28·Σ c i·B i` - a weighted sum
-in which high-entropy domains (large `c`) dominate. -/
+/-- Рост при переменной плотности: если книга - это список доменов и `i`-й из `B i` байтов даёт
+не более `c i · B i` записей, словарь ограничен величиной `7 + 28·Σ c i·B i` - взвешенной
+суммой, в которой доминируют домены с высокой энтропией (большое `c`). -/
 theorem dictBytes_var_density (doms : Finset ℕ) (B : ℕ → ℕ) (c : ℕ → ℝ) (n : ℕ)
     (hdens : (n : ℝ) ≤ ∑ i ∈ doms, c i * (B i : ℝ)) :
     (dictBytes 24 n : ℝ) ≤ 7 + 28 * ∑ i ∈ doms, c i * (B i : ℝ) := by
@@ -136,27 +135,26 @@ theorem dictBytes_var_density (doms : Finset ℕ) (B : ℕ → ℕ) (c : ℕ →
     exact mul_le_mul_of_nonneg_right hdens (by norm_num)
   linarith
 
-/-! Accuracy of the far dictionary, measured from the files (18:51; `bypass_l.bin` gives the
-successes per key, `bypass_fail.bin` the failures: 4-byte count, then key length + key + 2-byte
-failure count). 1 187 529 entries, 40 816 182 successes, 3 726 135 failures: vote accuracy
-0.9878; entries with at least one failure 2.2 %. Accuracy barely depends on the vote count
-(0.9941 for single-vote entries, 0.9864 for 64+), while 88.3 % of all failures sit in the 9.6 %
-most frequent entries - because they cast 79.1 % of the votes. So truncating by vote count
-loses no accuracy (the dropped entries are, if anything, more accurate) but removes no failures
-either. `kept_accuracy_num`: the successes of a set are the vote-weighted sum of its per-entry
-accuracies. `dropped_le_kept_acc`: a dropped entry is at most the kept accuracy when it is at
-most every kept entry's accuracy. `truncation_keeps_accuracy`: dropping such entries cannot
-lower the accuracy. -/
+/-! Точность дальнего словаря, измерено по файлам (18:51; `bypass_l.bin` даёт успехи на ключ,
+`bypass_fail.bin` - отказы: счётчик 4 байта, затем длина ключа + ключ + счётчик отказов 2 байта).
+1 187 529 записей, 40 816 182 успеха, 3 726 135 отказов: точность по голосам 0.9878; записи
+хотя бы с одним отказом - 2.2 %. Точность слабо зависит от числа голосов (0.9941 у записей с
+одним голосом, 0.9864 у 64+), при этом 88.3 % всех отказов сидят в 9.6 % самых частых записей -
+потому что они отдают 79.1 % голосов. Значит, усечение по числу голосов не теряет точности
+(отброшенные записи, если что, точнее), но и отказы не убирает. `kept_accuracy_num`: успехи
+множества - сумма точностей его записей с весами по голосам. `dropped_le_kept_acc`: отброшенная
+запись не точнее оставленной точности, если она не точнее каждой оставленной записи.
+`truncation_keeps_accuracy`: отбрасывание таких записей не может понизить точность. -/
 
-/-- The numerator of the accuracy is the vote-weighted sum of per-entry accuracies. -/
+/-- Числитель точности - сумма точностей записей с весами по голосам. -/
 theorem kept_accuracy_num {ι : Type*} (S : Finset ι) (s f : ι → ℝ)
     (hpos : ∀ i ∈ S, 0 < s i + f i) :
     (∑ i ∈ S, s i) = ∑ i ∈ S, (s i + f i) * (s i / (s i + f i)) := by
   refine Finset.sum_congr rfl (fun i hi => ?_)
   have hp : s i + f i ≠ 0 := ne_of_gt (hpos i hi)
   field_simp
-/-- Atom: every dropped entry is at most the kept accuracy - because it is at most every KEPT
-entry's accuracy and the kept accuracy is a weighted mean of those. -/
+/-- Атом: каждая отброшенная запись не точнее оставленной точности - потому что она не точнее
+каждой ОСТАВЛЕННОЙ записи, а оставленная точность - взвешенное среднее их точностей. -/
 theorem dropped_le_kept_acc {ι : Type*} (K : Finset ι) (s f : ι → ℝ) (hne : K.Nonempty)
     (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
     (hK : ∀ i ∈ K, 0 < s i + f i) (b : ι)
@@ -176,9 +174,9 @@ theorem dropped_le_kept_acc {ι : Type*} (K : Finset ι) (s f : ι → ℝ) (hne
     _ ≤ ∑ i ∈ K, (s i + f i) * (s i / (s i + f i)) := by
         refine Finset.sum_le_sum (fun i hi => ?_)
         exact mul_le_mul_of_nonneg_left (hord i hi) (add_nonneg (hnn i) (hfn i))
-/-- Dropping the entries of `D` cannot lower the vote accuracy when every dropped entry is at
-most as accurate as every kept one: the full accuracy is the weighted mean of `acc K` and the
-dropped accuracies, and each dropped accuracy is at most `acc K`. -/
+/-- Отбрасывание записей из `D` не может понизить точность по голосам, если каждая отброшенная
+запись не точнее каждой оставленной: полная точность - взвешенное среднее `acc K` и точностей
+отброшенных, а каждая отброшенная точность не больше `acc K`. -/
 theorem truncation_keeps_accuracy {ι : Type*} [DecidableEq ι] (K D : Finset ι) (s f : ι → ℝ)
     (hdj : Disjoint K D) (hne : K.Nonempty)
     (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
@@ -217,20 +215,20 @@ theorem truncation_keeps_accuracy {ι : Type*} [DecidableEq ι] (K D : Finset ι
             * (∑ i ∈ D, (s i + f i)) := by ring
   nlinarith
 
-/-! What the failures ARE (19:00; 1 226 450 entries, 526 743 failures). The code already weights a
-vote by the Clopper-Pearson lower bound (`bypass_rel`) and marks an entry dead at `f >= n`, so
-a "demote failing entries" rule would duplicate it. The failures are not noise: 97.7 % of the
-entries have none (78.7 % of the votes); 58.4 % of all failures come from 6 048 contexts whose
-failure share is 25-50 % - a key followed by TWO roughly equiprobable bytes (the top one:
-19 359 successes vs 13 732 failures). An entry stores one byte, so the fork keeps one branch
-and pays `-log p` on the other. `branch_gain`: for a stored byte of probability `p` the gain of
-storing both branches is `h p + log p = (1 - p) log (p / (1 - p))`; `branch_gain_pos`: strictly
-positive exactly when the stored byte is the mode (`p > 1/2`) - a correction of my first
-arithmetic, which claimed positivity for every `p`. Measured over the files: 0.0139 nat per
-vote (2.5 % of the book's 0.556), 0.186 nat per vote on the strictly ambiguous contexts. -/
+/-! Чем ЯВЛЯЮТСЯ отказы (19:00; 1 226 450 записей, 526 743 отказа). Код уже взвешивает голос по
+нижней границе Клоппера-Пирсона (`bypass_rel`) и помечает запись мёртвой при `f >= n`, так что
+правило «понижать отказные записи» дублировало бы его. Отказы - не шум: у 97.7 % записей их нет
+(78.7 % голосов); 58.4 % всех отказов дают 6 048 контекстов с долей отказов 25-50 % - ключ, за
+которым идут ДВА примерно равновероятных байта (первый из них: 19 359 успехов против 13 732
+отказов). Запись хранит один байт, поэтому развилка оставляет одну ветвь и платит `-log p` на
+другой. `branch_gain`: для хранимого байта вероятности `p` выигрыш от хранения обеих ветвей равен
+`h p + log p = (1 - p) log (p / (1 - p))`; `branch_gain_pos`: строго положителен тогда и только
+тогда, когда хранимый байт - мода (`p > 1/2`) - поправка к моей первой арифметике, где
+положительность заявлялась при любом `p`. Измерено по файлам: 0.0139 nat на голос (2.5 % от 0.556
+книги), 0.186 nat на голос на строго неоднозначных контекстах. -/
 
-/-- Gain of storing both branches of a fork whose stored byte has probability `p`: the
-one-guess entry pays `-log p` per symbol, a two-branch entry pays the entropy `h p`. -/
+/-- Выигрыш от хранения обеих ветвей развилки, у которой хранимый байт имеет вероятность `p`:
+запись с одной догадкой платит `-log p` на символ, запись с двумя ветвями платит энтропию `h p`. -/
 theorem branch_gain {p : ℝ} (h0 : 0 < p) (h1 : p < 1) :
     -p * Real.log p - (1 - p) * Real.log (1 - p) + Real.log p
       = (1 - p) * Real.log (p / (1 - p)) := by
@@ -246,32 +244,31 @@ theorem branch_gain_pos {p : ℝ} (h0 : 0 < p) (h1 : p < 1) (hm : 1 / 2 < p) :
   have hlog : 0 < Real.log (p / (1 - p)) := (Real.log_pos_iff (by positivity)).mpr hr
   exact mul_pos (by linarith) hlog
 
-/-! CORRECTION of the paragraph above (P2-23). `h p + log p = (1 - p) log (p / (1 - p))` is a
-true identity, but it is NOT the gain of a second branch: its premise "a one-guess entry pays
-`-log p` per symbol" is undefined (a guess with weight 1 pays 0 or infinity). The numbers
-0.0139 and 0.186 nat per vote derived from it are withdrawn. Book scan of the 39 largest
-ambiguous contexts confirms the forks (third candidate: 4 % of the mass on average, but
-several have 5-20 continuations). The correct statement: a vote for ONE byte cannot tell the
-alternatives apart, so on a trunk that knows nothing it costs at least `h p + (1 - p) log (m - 1)`
-(`oneByteVote_cost_floor`, 3.0 nat at p = 0.585, m = 256) where a two-branch entry pays `h p`.
-On a trunk that already knows the second byte the gain is 0. So the gain of a second branch
-lies in `[0, (1 - p) log 255]` and the files cannot locate it: that needs the trunk's cost on
-the fork positions, i.e. an ablation run. -/
+/-! ПОПРАВКА к абзацу выше (P2-23). `h p + log p = (1 - p) log (p / (1 - p))` - верное
+тождество, но это НЕ выигрыш второй ветви: его посылка «запись с одной догадкой платит `-log p` на
+символ» не определена (догадка с весом 1 платит 0 или бесконечность). Числа 0.0139 и 0.186 nat на
+голос, выведенные из него, сняты. Просмотр книги на 39 крупнейших неоднозначных контекстов
+подтверждает развилки (третий кандидат: в среднем 4 % массы, но у нескольких по 5-20 продолжений).
+Верное утверждение: голос за ОДИН байт не различает альтернативы, поэтому на стволе, который
+ничего не знает, он стоит минимум `h p + (1 - p) log (m - 1)` (`oneByteVote_cost_floor`, 3.0 nat
+при p = 0.585, m = 256), где запись с двумя ветвями платит `h p`. На стволе, который уже знает
+второй байт, выигрыш равен 0. Значит, выигрыш второй ветви лежит в `[0, (1 - p) log 255]`, и файлы
+его не локализуют: для этого нужна цена ствола на позициях развилок, то есть прогон с абляцией. -/
 
-/-! OUTCOME of that ablation (HAGI_v2 29dddbf and 7c1d04b, 20:34-20:42). Step 1: the trunk does
-NOT know the second branch - its CE on fork positions is higher by +0.555 nat on fresh domains
-(1.70 vs 1.14), +0.789 on old (2.45 vs 1.66), +1.010 on middle (2.32 vs 1.31): the "< 0.3 =>
-closed" threshold is exceeded everywhere, so step 2 was justified. Step 2, measured on 6
-held-out domains before any model change: forks are strictly binary (93 % of failures go to
-one alternative) but occupy 1.12 % of positions (1 075 of 96 000); the dictionary already helps
-on them (-0.216 nat per position against -0.307 elsewhere); their share of the dictionary's
-total gain is 0.8 % (-0.0024 nat). Upper bound of a second branch: about 0.01 nat, against a
-new two-target boost formula with no formalisation. NOT adopted (YAGNI); the alternative byte
-is accumulated for the future. So the interval [0, (1 - p) log 255] above is resolved at its
-lower end - not because the trunk knows the branch, but because forks are rare. -/
+/-! ИТОГ этой абляции (HAGI_v2 29dddbf и 7c1d04b, 20:34-20:42). Шаг 1: ствол НЕ знает вторую
+ветвь - его CE на позициях развилок выше на +0.555 nat на свежих доменах (1.70 против 1.14),
+на +0.789 на старых (2.45 против 1.66), на +1.010 на средних (2.32 против 1.31): порог «< 0.3 =>
+закрыто» превышен везде, так что шаг 2 был обоснован. Шаг 2, измерено на 6 отложенных доменах до
+всяких изменений модели: развилки строго бинарны (93 % отказов уходят в одну альтернативу), но
+занимают 1.12 % позиций (1 075 из 96 000); словарь на них уже помогает (-0.216 nat на позицию
+против -0.307 в остальных местах); их доля общего выигрыша словаря - 0.8 % (-0.0024 nat). Верхняя
+граница второй ветви: около 0.01 nat, против новой формулы усиления с двумя целями, для которой
+нет формализации. НЕ принято (YAGNI); альтернативный байт накапливается на будущее. Итак, интервал
+[0, (1 - p) log 255] выше решён на нижнем конце - не потому, что ствол знает ветвь, а потому что
+развилки редки. -/
 
-/-- Bernoulli cross-entropy is minimised by the true probability: `CE p r - h p` is
-`p·D(r/p) + (1-p)·D((1-r)/(1-p))` with `D x = x - 1 - Real.log x ≥ 0`. -/
+/-- Кросс-энтропия Бернулли минимальна при истинной вероятности: `CE p r - h p` равно
+`p·D(r/p) + (1-p)·D((1-r)/(1-p))`, где `D x = x - 1 - Real.log x ≥ 0`. -/
 theorem crossEntropy_ge_entropy {p r : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈ Set.Ioo 0 1) :
     -p * Real.log p - (1 - p) * Real.log (1 - p)
       ≤ -p * Real.log r - (1 - p) * Real.log (1 - r) := by
@@ -301,9 +298,9 @@ theorem crossEntropy_ge_entropy {p r : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈
     exact add_nonneg s1 s2
   have := sub_nonneg.mp hsub
   linarith
-/-- A vote for ONE byte cannot tell the alternatives apart: whatever probability `r` it puts
-on its byte, the rest is spread uniformly over the other `m - 1` bytes, so its expected cost is
-`CE p r + (1 - p) Real.log (m - 1)`, at least `h p + (1 - p) Real.log (m - 1)`. -/
+/-- Голос за ОДИН байт не различает альтернативы: какую вероятность `r` он ни ставит на свой
+байт, остальное равномерно размазывается по другим `m - 1` байтам, так что его ожидаемая цена
+равна `CE p r + (1 - p) Real.log (m - 1)` и не меньше `h p + (1 - p) Real.log (m - 1)`. -/
 theorem oneByteVote_cost_floor {p r m : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r ∈ Set.Ioo 0 1)
     (hm : 1 < m) :
     -p * Real.log r - (1 - p) * Real.log ((1 - r) / (m - 1))
@@ -314,19 +311,20 @@ theorem oneByteVote_cost_floor {p r m : ℝ} (hp : p ∈ Set.Ioo 0 1) (hr : r �
   have h := crossEntropy_ge_entropy hp hr
   linarith
 
-/-! The code agent's answer to P2-20/21/22 (b18ee9f, 19:08) and what it changes here. (a) Truncation
-by vote count is REJECTED by measurement: held-out accuracy does not depend on the counter
-(0.968 at n~10, 0.972 at n~20, 0.976 at n~30); 88 % of single-vote entries are met again
-across domains and 50 315 of 438 796 (11.5 %) came alive in four ingests.
-`truncation_keeps_accuracy`
-was true but answered the wrong question: dropping entries costs COVERAGE, not accuracy.
-At 19:38, dropping n = 1 would free 14.22 MB (40 % of the file) and with it every future hit
-of those keys. (b) `bypass_stat` is now written (an is_new defect suppressed it in 208 of 208
-ingests): on fresh domains the far dictionary answers 27-39 % of positions at 0.96-0.98. -/
+/-! Ответ кодового агента на P2-20/21/22 (b18ee9f, 19:08) и что он меняет здесь. (а) Усечение
+по числу голосов ОТВЕРГНУТО измерением: точность на отложенных данных не зависит от счётчика
+(0.968 при n~10, 0.972 при n~20, 0.976 при n~30); 88 % записей с одним голосом встречаются снова
+в других доменах, а 50 315 из 438 796 (11.5 %) ожили за четыре загрузки. `truncation_keeps_accuracy`
+была верна, но отвечала не на тот вопрос: отбрасывание записей стоит ПОКРЫТИЯ, а не точности.
+На 19:38 отбрасывание n = 1 освободило бы 14.22 MB (40 % файла), а с ним и каждое будущее
+попадание по этим ключам. (б) `bypass_stat` теперь пишется (дефект is_new глушил его во всех
+208 из 208 загрузок): на свежих доменах дальний словарь отвечает на 27-39 % позиций с точностью
+0.96-0.98. -/
 
-/-- Coverage of the answering set: the share of all votes it casts. Dropping entries that
-carry votes lowers coverage, whatever their accuracy - the lever `truncation_keeps_accuracy`
-says nothing about. (HAGI_v2: 88 % of single-vote entries are met again; 11.5 % came alive.) -/
+/-- Покрытие отвечающего множества: доля всех голосов, которую оно отдаёт. Отбрасывание записей,
+несущих голоса, понижает покрытие, какова бы ни была их точность, - о рычаге
+`truncation_keeps_accuracy` здесь ничего не сказано. (HAGI_v2: 88 % записей с одним голосом
+встречаются снова; 11.5 % ожили.) -/
 theorem truncation_loses_coverage {ι : Type*} [DecidableEq ι] (K D : Finset ι) (s f : ι → ℝ)
     (hdj : Disjoint K D) (hnn : ∀ i, 0 ≤ s i) (hfn : ∀ i, 0 ≤ f i)
     (hD : 0 < ∑ i ∈ D, (s i + f i)) :
@@ -337,24 +335,26 @@ theorem truncation_loses_coverage {ι : Type*} [DecidableEq ι] (K D : Finset ι
   rw [e, div_lt_one (by linarith)]
   linarith
 
-/-! P2-24 follow-up, with the prediction written down BEFORE measuring. Hypothesis (b) "replay
-does not count successes, so old domains keep n = 1 entries": PREDICTED n = 1 share at least
-5 points higher on the oldest quartile; MEASURED 11.5 / 5.1 / 3.8 / 11.7 % by age quartile -
-REJECTED, replay does count successes (optimal_lm.py:780). The keys of the middle quartiles are
-simply absent from the dictionary (0.27-0.33 of distinct keys vs 0.52 on the newest), not dead.
-Then the mechanism that matters: BYPASS_L_MIN = 3 - an entry votes only at n >= 3, so my earlier
-answering shares counted entries that do not answer. FROZEN prediction: shares fall by about a
-fifth with the quartile order kept; MEASURED 0.38 / 0.31 / 0.41 / 0.49 (were 0.45 / 0.34 /
-0.43 / 0.58): order kept, the oldest barely moved, the newest lost a sixth. The old/new gap
-narrows to 0.49 vs 0.38. `threshold_shrinks_coverage`: raising the threshold never answers on
-more positions. `threshold_drops_the_marginal`: it answers on strictly fewer as soon as one
-entry sits exactly at the old threshold. Neither says accuracy rises. -/
+/-! Продолжение по P2-24, с прогнозом, записанным ДО измерения. Гипотеза (б) «повтор не считает
+успехи, поэтому старые домены сохраняют записи с n = 1»: ПРОГНОЗ - доля n = 1 минимум на 5
+пунктов выше на старшем квартиле; ИЗМЕРЕНО 11.5 / 5.1 / 3.8 / 11.7 % по квартилям возраста -
+ОТВЕРГНУТО, повтор считает успехи (optimal_lm.py:780). Ключи средних квартилей просто
+отсутствуют в словаре (0.27-0.33 от разных ключей против 0.52 на новейших), а не мертвы.
+Далее механизм, который важен: BYPASS_L_MIN = 3 - запись голосует только при n >= 3, поэтому
+мои прежние доли ответов считали и записи, которые не отвечают. ЗАМОРОЖЕННЫЙ прогноз: доли
+падают примерно на пятую часть с сохранением порядка квартилей; ИЗМЕРЕНО 0.38 / 0.31 / 0.41 /
+0.49 (было 0.45 / 0.34 / 0.43 / 0.58): порядок сохранён, старший почти не сдвинулся, новейший
+потерял шестую часть. Разрыв старых и новых сужается до 0.49 против 0.38.
+`threshold_shrinks_coverage`: повышение порога никогда не отвечает на большем числе позиций.
+`threshold_drops_the_marginal`: оно отвечает на строго меньшем, как только одна запись стоит
+ровно на старом пороге. Ничто из этого не говорит, что точность растёт. -/
 
-/-- A vote-count threshold trades coverage for confidence. Raising the threshold from `k` to
-`k + 1` never answers on more positions, and answers on strictly fewer as soon as some entry sits
-exactly at `k`. Nothing here says accuracy rises - that is a separate claim. (HAGI_v2:
-BYPASS_L_MIN = 3; by domain-age quartile the answering share at n >= 1 is 0.45/0.34/0.43/0.58,
-at n >= 3 it is 0.38/0.31/0.41/0.49 - oldest barely moved, newest lost a sixth.) -/
+/-- Порог по числу голосов меняет покрытие на уверенность. Повышение порога с `k` до `k + 1`
+никогда не отвечает на большем числе позиций, а на строго меньшем - как только какая-то запись
+стоит ровно на `k`. Здесь ничего не сказано, что точность растёт, - это отдельное утверждение.
+(HAGI_v2: BYPASS_L_MIN = 3; по квартилям возраста доменов доля отвечающих при n >= 1 равна
+0.45/0.34/0.43/0.58, при n >= 3 равна 0.38/0.31/0.41/0.49 - старший почти не сдвинулся, новейший
+потерял шестую часть.) -/
 theorem threshold_shrinks_coverage {ι : Type*} (E : Finset ι) (s : ι → ℕ) (k : ℕ) :
     (E.filter (fun i => k + 1 ≤ s i) : Finset ι) ⊆ E.filter (fun i => k ≤ s i) := by
   intro i hi

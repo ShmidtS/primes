@@ -1,38 +1,39 @@
 import Mathlib
-/-! Minimal model of the HAGI_v2 message inbox (`checkpoints/inbox`).
-Producer (`hagi/data/law_critique.py`): `tmp + os.replace`, never removes an existing file.
-Consumer (`scripts/neuro_symbolic_cycle.py:200-230`): list, then per file: long work, read, delete.
-Fact proved here: a message that is `present` stays `present` for as long as no consumer acts
-on it, however many producer steps happen in between. Hence with ONE consumer a listed file is
-always still there when its turn comes; losses need a second consumer. -/
+/-! Минимальная модель входной очереди сообщений HAGI_v2 (`checkpoints/inbox`).
+Продюсер (`hagi/data/law_critique.py`): `tmp + os.replace`, никогда не удаляет существующий файл.
+Потребитель (`scripts/neuro_symbolic_cycle.py:200-230`): получает список, затем для каждого файла:
+долгая работа, чтение, удаление. Доказанный здесь факт: сообщение в состоянии `present` остаётся
+`present`, пока ни один потребитель на него не подействовал, сколько бы шагов продюсера ни
+произошло за это время. Значит, при ОДНОМ потребителе файл из списка всегда ещё на месте, когда
+подходит его очередь; для потери нужен второй потребитель. -/
 namespace Hagi.System.Inbox
-/-- State of one message file. -/
+/-- Состояние одного файла сообщения. -/
 inductive St where
   | absent : St
   | present : St
   | consumed : St
   deriving DecidableEq
 
-/-- One actor's action on this file. -/
+/-- Действие одного участника над этим файлом. -/
 inductive Act where
   | produce : Act
   | consume : Act
   deriving DecidableEq
 
-/-- Producer creates only from `absent`; a consumer deletes only from `present`. -/
+/-- Продюсер создаёт файл только из `absent`; потребитель удаляет только из `present`. -/
 def step : St → Act → St
   | .absent, .produce => .present
   | s, .produce => s
   | .present, .consume => .consumed
   | s, .consume => s
 
-/-- The producer is the identity on a message that already exists
-(it never overwrites, never removes). -/
+/-- Продюсер не меняет сообщение, которое уже существует
+(не перезаписывает и не удаляет его). -/
 theorem produce_id (s : St) (h : s ≠ .absent) : step s .produce = s := by
   cases s <;> simp_all [step]
 
-/-- A run without a `consume` leaves a present message present: a listed file is still there
-when its turn comes, however long the earlier work took. -/
+/-- Прогон без `consume` оставляет присутствующее сообщение присутствующим: файл из списка
+всё ещё на месте, когда подходит его очередь, как бы долго ни шла прежняя работа. -/
 theorem listed_file_survives (s : St) (r : List Act) (h : s = .present)
     (hc : ∀ a ∈ r, a = .produce) : r.foldl step s = .present := by
   subst h

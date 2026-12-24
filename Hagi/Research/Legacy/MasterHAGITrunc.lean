@@ -207,8 +207,8 @@ theorem MasterHAGI_trunc {K : Type*} [Fintype K] [Nonempty K]
       (fun t => ∑ i, eps t i)
       alpha
       (Qtarget - (hagiPotential (S 0) lam nu Qtarget w - Emin) / nu) := by
-  -- identical body to MasterHAGI, with the growth block from
-  -- the TRUNCATED premises (sustained_takeoff_trunc)
+  -- тело то же, что у MasterHAGI, но блок роста — из
+  -- УСЕЧЁННЫХ предпосылок (sustained_takeoff_trunc)
   have hcore : ∀ t < T,
       hagiPotential (S (t + 1)) lam nu Qtarget w
         ≤ hagiPotential (S t) lam nu Qtarget w

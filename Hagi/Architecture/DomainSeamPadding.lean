@@ -34,14 +34,14 @@ namespace Hagi.Architecture
 
 variable {α : Type*}
 
-/-- `drop` past the end of `a` in `a ++ r` is `drop` of the tail; induction on `a`. -/
+/-- `drop` за концом `a` в `a ++ r` - это `drop` хвоста; индукция по `a`. -/
 theorem drop_add_length (n : ℕ) : ∀ (a r : List α),
     List.drop (n + a.length) (a ++ r) = List.drop n r
   | [], _ => by simp
   | _ :: a, r => by simp only [List.length_cons, List.cons_append, List.drop_succ_cons,
       ← Nat.add_assoc, drop_add_length n a r]
 
-/-- A window that starts not before the end of `a` is a window of the tail `sep ++ b`. -/
+/-- Окно, начинающееся не раньше конца `a`, - это окно хвоста `sep ++ b`. -/
 theorem window_disjoint_left (a sep b : List α) {i k : ℕ}
     (hi : a.length ≤ i) :
     (a ++ sep ++ b).extract i (i + k) = (sep ++ b).extract (i - a.length) (i - a.length + k) := by
@@ -51,7 +51,7 @@ theorem window_disjoint_left (a sep b : List α) {i k : ℕ}
     exact drop_add_length (i - a.length) a (sep ++ b)
   rw [h1, show i + k - i = k by omega, show i - a.length + k - (i - a.length) = k by omega]
 
-/-- A window that ends within `a` is a window of `a` alone. -/
+/-- Окно, целиком лежащее в `a`, - это окно одного `a`. -/
 theorem window_in_left (a sep b : List α) {i k : ℕ}
     (hi : i + k ≤ a.length) :
     (a ++ sep ++ b).extract i (i + k) = a.extract i (i + k) := by
@@ -62,17 +62,17 @@ theorem window_in_left (a sep b : List α) {i k : ℕ}
   have hge : k ≤ (List.drop i a).length := by rw [hl]; omega
   rw [show k - (List.drop i a).length = 0 by omega, List.take_zero, List.append_nil]
 
-/-- MAIN: with a separator at least as long as the window, every window of the seam
-`a ++ sep ++ b` either avoids `b` (it is a window of `a ++ sep`) or avoids `a` (it is a
-window of `sep ++ b`). No window spans both parts, so the transition "end of a -> start of b",
-which is absent from the data, never appears in a training window. -/
+/-- ГЛАВНАЯ: если разделитель не короче окна, то каждое окно стыка
+`a ++ sep ++ b` либо не задевает `b` (это окно `a ++ sep`), либо не задевает `a` (это окно
+`sep ++ b`). Ни одно окно не накрывает обе части сразу, поэтому переход "конец a -> начало b",
+которого в данных нет, никогда не попадает в обучающее окно. -/
 theorem seam_window_cases (a sep b : List α) {k : ℕ} (hk : k ≤ sep.length) (i : ℕ) :
     (a ++ sep ++ b).extract i (i + k) = (a ++ sep).extract i (i + k) ∨
       (a ++ sep ++ b).extract i (i + k) = (sep ++ b).extract (i - a.length) (i - a.length + k) := by
   by_cases hi : a.length ≤ i
   · exact Or.inr (window_disjoint_left a sep b hi)
   · left
-    -- the window starts inside a and is too short to reach b
+    -- окно начинается внутри a и слишком коротко, чтобы дотянуться до b
     have hib : i + k ≤ a.length + sep.length := by omega
     simp only [List.extract_eq_take_drop, List.append_assoc]
     rw [List.drop_append_of_le_length (by omega : i ≤ a.length), List.take_append]
@@ -85,15 +85,16 @@ theorem seam_window_cases (a sep b : List α) {k : ℕ} (hk : k ≤ sep.length) 
     · have htail : k - (List.drop i a).length - sep.length = 0 := by omega
       rw [htail, List.take_zero, List.append_nil]
 
-/-- No window of length at most `sep.length` both starts inside `a` and reaches `b`. -/
+/-- Ни одно окно длины не больше `sep.length` не начинается внутри `a`
+и одновременно не доходит до `b`. -/
 theorem seam_no_mixed_window (a sep : List α) {k : ℕ} (hk : k ≤ sep.length) (i : ℕ)
     (hia : i < a.length) (hib : a.length + sep.length ≤ i + k) : False := by
   have hpos : 1 ≤ a.length - i := by omega
   have h1 : a.length - i + sep.length ≤ k := by omega
   omega
 
-/-- Sharpness: when the window is longer than `a ++ sep` but fits in the whole seam, the
-window at zero is not a window of `a ++ sep` - it reaches into `b`. -/
+/-- Точность границы: если окно длиннее `a ++ sep`, но помещается во весь стык,
+окно с началом в нуле - не окно `a ++ sep`: оно заходит в `b`. -/
 theorem seam_short_mixed (a sep b : List α) {k : ℕ}
     (hk : a.length + sep.length < k) (hfit : k ≤ a.length + sep.length + b.length) :
     (a ++ sep ++ b).extract 0 k ≠ (a ++ sep).extract 0 k := by
@@ -108,9 +109,9 @@ theorem seam_short_mixed (a sep b : List α) {k : ℕ}
   rw [hl, hr] at hlen
   omega
 
-/-- A pad of fixed length `q` on both sides of a tag of length `m` closes seams only while
-`k ≤ 2q + m`: once the window is longer, the window at the start of the second part reaches
-back into the pad and tag (and a fortiori a window starting in the pad reaches into the part). -/
+/-- Паддинг фиксированной длины `q` с обеих сторон метки длины `m` закрывает стыки, только пока
+`k ≤ 2q + m`: как только окно длиннее, окно у начала второй части дотягивается назад до паддинга
+и метки (и тем более окно, начинающееся в паддинге, заходит в часть). -/
 theorem fixed_pad_fails_beyond (a : List α) (pad tag : List α) (b : List α) {k : ℕ}
     (hk : a.length + (pad.length + tag.length + pad.length) < k)
     (hfit : k ≤ a.length + (pad.length + tag.length + pad.length) + b.length) :

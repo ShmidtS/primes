@@ -1,13 +1,13 @@
 import Mathlib
 open scoped BigOperators
-/-! Relaxation law measured on the HAGI_v2 ledger (`checkpoints/unified_ledger.json`, 174 trunk
-ingests): the trained CE after an ingest is almost independent of the starting CE
-(`ce_trained ≈ 0.39 + 0.035·ce_before`, R² 0.008; no ingest made a domain worse). Formalised:
-a recurrence `x_{n+1} ≤ a + lam·x_n` with `0 ≤ lam < 1` relaxes geometrically to the domain level
-`a/(1−lam)` whatever the start, and the total gain over N fresh ingests is at least
-`(1−lam)·Σ y − N·a`. -/
+/-! Закон релаксации, измеренный на журнале HAGI_v2 (`checkpoints/unified_ledger.json`, 174 загрузки
+в ствол): обученный CE после загрузки почти не зависит от начального CE
+(`ce_trained ≈ 0.39 + 0.035·ce_before`, R² 0.008; ни одна загрузка не ухудшила домен).
+В формальном виде: рекуррентность `x_{n+1} ≤ a + lam·x_n` при `0 ≤ lam < 1` геометрически
+релаксирует к уровню домена `a/(1−lam)` при любом старте, а суммарный выигрыш за N свежих
+загрузок не меньше `(1−lam)·Σ y − N·a`. -/
 namespace Hagi.Research
-/-- Geometric relaxation: `x_{n+1} ≤ a + lam·x_n`, `0 ≤ lam < 1` gives
+/-- Геометрическая релаксация: `x_{n+1} ≤ a + lam·x_n`, `0 ≤ lam < 1` даёт
 `x_n ≤ a/(1−lam) + lamⁿ·x_0`. -/
 theorem relax_bound (a lam x0 : ℝ) (ha : 0 ≤ a) (hl0 : 0 ≤ lam) (hl1 : lam < 1) (x : ℕ → ℝ)
     (hx0 : x 0 = x0)
@@ -28,9 +28,9 @@ theorem relax_bound (a lam x0 : ℝ) (ha : 0 ≤ a) (hl0 : 0 ≤ lam) (hl1 : lam
         add_le_add (le_refl a) (mul_le_mul_of_nonneg_left ih hl0)
       _ = a / (1 - lam) + lam ^ (k + 1) * x0 := by
         rw [mul_add, ← add_assoc, hfp, pow_succ, mul_assoc]; ring
-/-- Why the per-ingest gain tracks the starting error (ledger correlation 0.896): if after each
-fresh ingest the error is at most `a + lam·y_n`, the total gain over `N` ingests is at least
-`(1−lam)·Σ y − N·a`, i.e. essentially the sum of the starting errors. -/
+/-- Почему выигрыш на одну загрузку повторяет стартовую ошибку (корреляция в журнале 0.896):
+если после каждой свежей загрузки ошибка не больше `a + lam·y_n`, то суммарный выигрыш
+за `N` загрузок не меньше `(1−lam)·Σ y − N·a`, то есть по сути равен сумме стартовых ошибок. -/
 theorem total_gain_tracks_start (a lam : ℝ) (y x : ℕ → ℝ) (N : ℕ)
     (hrec : ∀ n, x (n + 1) ≤ a + lam * y n) :
     (∑ n ∈ Finset.range N, (y n - x (n + 1)))
@@ -48,18 +48,18 @@ theorem total_gain_tracks_start (a lam : ℝ) (y x : ℕ → ℝ) (N : ℕ)
     _ = (1 - lam) * (∑ n ∈ Finset.range N, y n) - N * a := by
         simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const,
           Finset.card_range, nsmul_eq_mul]
-/-! Stratified descent of the level. Measured on the HAGI_v2 ledger (175 trunk ingests): the
-trained CE level falls with ingest order (thirds 0.511 → 0.467 → 0.355 nat), but so does the
-starting CE (1.566 → 1.481 → 1.258) - the data get easier. The descent is NOT a composition
-effect: within both difficulty strata the level still falls (easy 0.526 → 0.353, hard 0.500 →
-0.397). `stratified_descent`: a drop of `d` in every stratum is a drop of `d` in the weighted
-mean, for FIXED weights. `composition_can_falsify`: with weights that change between the two
-moments the conclusion fails - two strata each falling by 1, mean taken on the easy one early
-and on the hard one late: 5 → 9. -/
-/-- Mean level under weights `w`. -/
+/-! Стратифицированное снижение уровня. Измерено на журнале HAGI_v2 (175 загрузок в ствол):
+уровень обученного CE падает с порядком загрузки (трети 0.511 → 0.467 → 0.355 nat), но падает
+и стартовый CE (1.566 → 1.481 → 1.258) - данные становятся легче. Снижение НЕ является эффектом
+состава: внутри обоих слоёв сложности уровень тоже падает (лёгкий 0.526 → 0.353, трудный
+0.500 → 0.397). `stratified_descent`: падение на `d` в каждом слое - это падение на `d`
+в среднем взвешенном при ФИКСИРОВАННЫХ весах. `composition_can_falsify`: при весах, которые
+меняются между двумя моментами, вывод ломается - два слоя, каждый падает на 1, среднее взято
+по лёгкому раньше и по трудному позже: 5 → 9. -/
+/-- Средний уровень при весах `w`. -/
 noncomputable def wmean {α : Type*} [Fintype α] (w a : α → ℝ) : ℝ := ∑ s, w s * a s
 
-/-- A drop of `d` in every stratum is a drop of `d` in the weighted mean. -/
+/-- Падение на `d` в каждом слое - это падение на `d` во взвешенном среднем. -/
 theorem stratified_descent (d : ℝ) {α : Type*} [Fintype α] (w a b : α → ℝ)
     (hw : ∀ s, 0 ≤ w s) (hw1 : ∑ s, w s = 1) (hd : ∀ s, b s ≤ a s - d) :
     wmean w b ≤ wmean w a - d := by
@@ -67,10 +67,10 @@ theorem stratified_descent (d : ℝ) {α : Type*} [Fintype α] (w a b : α → �
   calc (∑ s, w s * b s) ≤ ∑ s, w s * (a s - d) :=
         Finset.sum_le_sum (fun s _ => mul_le_mul_of_nonneg_left (hd s) (hw s))
     _ = (∑ s, w s * a s) - d := by simp [mul_sub, ← Finset.sum_mul, hw1]
-/-- The boundary: with weights that CHANGE between the two moments the conclusion fails.
-Two strata, levels `10` and `5` dropping by `1` each; the early mean is taken on the easy
-stratum (level 5), the late mean on the hard one (falls 10 to 9): the mean rises although
-every stratum fell by 1. -/
+/-- Граница: при весах, которые МЕНЯЮТСЯ между двумя моментами, вывод ломается.
+Два слоя, уровни `10` и `5`, каждый падает на `1`; раннее среднее взято по лёгкому слою
+(уровень 5), позднее - по трудному (падает с 10 до 9): среднее растёт, хотя каждый слой упал
+на 1. -/
 theorem composition_can_falsify : ¬ ∀ (w w' a b : Bool → ℝ), (∀ s, 0 ≤ w s) →
     (∑ s, w s = 1) → (∀ s, 0 ≤ w' s) →
     (∑ s, w' s = 1) → (∀ s, b s ≤ a s - 1) → wmean w' b ≤ wmean w a - 1 := by
@@ -87,19 +87,20 @@ theorem composition_can_falsify : ¬ ∀ (w w' a b : Bool → ℝ), (∀ s, 0 �
   simp at this
   norm_num at this
 
-/-! Fixed-volume improvement. Measured on the HAGI_v2 ledger: `params` = 22250 in ALL 175 trunk
-ingests (one distinct value) while the trained-CE level fell by thirds 0.511 → 0.467 → 0.355 nat.
-The gain is pure optimisation of the weights, not capacity. Formalised against the potential the
-code minimises (`Psi5Tracker`: Ψ = E + λ·B, energy plus priced volume): with the volume `B` held
-constant, a fall of the potential IS a fall of the error, step by step and in total. -/
+/-! Улучшение при фиксированном объёме. Измерено на журнале HAGI_v2: `params` = 22250 во ВСЕХ
+175 загрузках в ствол (одно значение), а уровень обученного CE по третям упал 0.511 → 0.467 →
+0.355 nat. Выигрыш - чистая оптимизация весов, а не ёмкость. В формальном виде - относительно
+потенциала, который минимизирует код (`Psi5Tracker`: Ψ = E + λ·B, энергия плюс объём с ценой):
+при объёме `B`, который держится постоянным, падение потенциала ЕСТЬ падение ошибки -
+шаг за шагом и в сумме. -/
 
-/-- One ingest at constant volume: a drop of the potential by `d` is a drop of the error by `d`. -/
+/-- Одна загрузка при постоянном объёме: падение потенциала на `d` - это падение ошибки на `d`. -/
 theorem fixed_volume_step (lam B E0 E1 d : ℝ) (hpsi : E1 + lam * B ≤ E0 + lam * B - d) :
     E1 ≤ E0 - d := by
   linarith
 
-/-- Over `N` ingests at constant volume the total fall of the error equals the total fall of the
-potential, so it is bounded by it. -/
+/-- За `N` загрузок при постоянном объёме полное падение ошибки равно полному падению
+потенциала, а значит, ограничено им. -/
 theorem fixed_volume_total (lam B d : ℝ) (E : ℕ → ℝ) (N : ℕ)
     (hpsi : ∀ n, n < N → E (n + 1) + lam * B ≤ E n + lam * B - d) :
     E N ≤ E 0 - N * d := by
@@ -114,12 +115,13 @@ theorem fixed_volume_total (lam B d : ℝ) (E : ℕ → ℝ) (N : ℕ)
     rw [this]
     linarith
 
-/-! Fresh-fit speed-up does not raise the book. Measured on the HAGI_v2 ledger (175 trunk
-ingests): the CE on the FRESH domain falls with ingest order (0.511 → 0.467 → 0.355 by thirds)
-while the CE on the OLD domains does not (1.218 → 1.252 → 1.243, corr with order −0.004; on
-20-ingest windows 1.05–1.69, no downward trend). The model fits each new chunk faster, its
-accumulated knowledge does not improve. `book_mean_floor`: a book of `N + 1` domains with all
-but the fresh one at error ≥ `b` has mean error ≥ `b·N/(N + 1)`, whatever the fresh error is. -/
+/-! Ускорение свежей подгонки не поднимает книгу. Измерено на журнале HAGI_v2 (175 загрузок
+в ствол): CE на СВЕЖЕМ домене падает с порядком загрузки (0.511 → 0.467 → 0.355 по третям),
+а CE на СТАРЫХ доменах нет (1.218 → 1.252 → 1.243, corr с порядком −0.004; на окнах
+из 20 загрузок 1.05–1.69, нисходящего тренда нет). Модель подгоняет каждый новый кусок
+быстрее, а её накопленные знания не улучшаются. `book_mean_floor`: книга из `N + 1` доменов,
+где все, кроме свежего, имеют ошибку ≥ `b`, имеет среднюю ошибку не меньше `b·N/(N + 1)`
+при любой ошибке на свежем. -/
 
 theorem sum_if_zero_else (b : ℝ) : ∀ N : ℕ,
     (∑ n ∈ Finset.range (N + 1), if n = 0 then (0:ℝ) else b) = b * N := by
@@ -138,8 +140,8 @@ theorem sum_if_zero_else (b : ℝ) : ∀ N : ℕ,
       push_cast
       ring
 
-/-- All but the fresh domain at error ≥ `b`: the book mean is ≥ `b·N/(N+1)`, whatever the
-fresh error is (it only needs to be a nonnegative error). -/
+/-- Все домены, кроме свежего, имеют ошибку ≥ `b`: среднее по книге не меньше `b·N/(N+1)`
+при любой ошибке на свежем (нужно лишь, чтобы она была неотрицательной ошибкой). -/
 theorem book_mean_floor (N : ℕ) (e : ℕ → ℝ) (b : ℝ) (he0 : 0 ≤ e 0) (hb : ∀ n ≠ 0, b ≤ e n) :
     b * N / (N + 1) ≤ (∑ n ∈ Finset.range (N + 1), e n) / (N + 1) := by
   have h : b * N ≤ ∑ n ∈ Finset.range (N + 1), e n := by
@@ -150,17 +152,19 @@ theorem book_mean_floor (N : ℕ) (e : ℕ → ℝ) (b : ℝ) (he0 : 0 ≤ e 0) 
     · simp only [hn, ite_false]; exact hb n hn
   exact div_le_div_of_nonneg_right h (by positivity)
 
-/-! The book DOES improve, slowly: gain per ingest minus inflow. Measured on the HAGI_v2 ledger
-(185 ingests with `tail_mean_pre/post`, the mean CE on the tails of ALL domains of the book):
-each ingest lowers the book on average (median −0.014 nat; 110 helpful, 27 neutral, 39 harmful;
-paired gains sum to 5.18 nat), but in 85 % of the gaps between ingests the book rises (new data
-enters with high error; gaps sum to 3.29 nat). Net over the run: −1.89 nat (pre 1.091 → post
-1.005 by thirds). This softens the turn-166 claim: `old_ce` (old domains only, fixed windows) is
-flat, the whole-book tail mean falls. `book_telescope` is the identity behind the numbers. -/
+/-! Книга ДЕЙСТВИТЕЛЬНО улучшается, но медленно: выигрыш на загрузку минус приток. Измерено
+на журнале HAGI_v2 (185 загрузок с `tail_mean_pre/post`, среднее CE на хвостах ВСЕХ доменов
+книги): каждая загрузка в среднем снижает книгу (медиана −0.014 nat; 110 полезных, 27
+нейтральных, 39 вредных; сумма парных выигрышей 5.18 nat), но в 85 % промежутков между
+загрузками книга растёт (новые данные входят с высокой ошибкой; сумма промежутков 3.29 nat).
+Итог за прогон: −1.89 nat (до 1.091 → после 1.005 по третям). Это смягчает утверждение
+хода 166: `old_ce` (только старые домены, фиксированные окна) идёт ровно, а среднее по хвостам
+всей книги падает. `book_telescope` - тождество за этими числами. -/
 
-/-- Telescoping bookkeeping of a growing book. Ingest `n` starts at `p n` and ends at `q n`
-(gain `p n − q n`); between ingests new data enters: `p (n + 1) = q n + g n` (inflow `g n`).
-Over `N` ingests the book moves by the total inflow minus the total gain. -/
+/-- Телескопическая бухгалтерия растущей книги. Загрузка `n` начинается с `p n` и кончается
+на `q n` (выигрыш `p n − q n`); между загрузками входят новые данные:
+`p (n + 1) = q n + g n` (приток `g n`). За `N` загрузок книга сдвигается на полный приток
+минус полный выигрыш. -/
 theorem book_telescope (N : ℕ) (p q : ℕ → ℝ) (g : ℕ → ℝ)
     (h : ∀ n, n < N → p (n + 1) = q n + g n) :
     p N - p 0 = -(∑ n ∈ Finset.range N, (p n - q n)) + (∑ n ∈ Finset.range N, g n) := by
@@ -175,16 +179,17 @@ theorem book_telescope (N : ℕ) (p q : ℕ → ℝ) (g : ℕ → ℝ)
     ring
 
 
-/-! Mean reversion of the book. Measured on the HAGI_v2 ledger (185 ingests): the level of the
-book BEFORE an ingest correlates −0.496 with the change over it - the higher the book, the
-harder the next ingest pulls it down. Fit `post = 0.30 + 0.69·pre` (R² 0.61), fixed point 0.976
-nat; with the inflow between ingests `next = 0.27 + 0.73·pre`, fixed point 1.030 nat. The
-strength CHANGED: within the first half corr(pre, change) = −0.91, within the second −0.14
-(λ ≈ 0.97, the level became inertial). Harmful and helpful ingests differ on no ledger field
-(medians equal within a few percent) and alternate more than randomly (runs 115 vs 63, z 10.5). -/
+/-! Возврат книги к среднему. Измерено на журнале HAGI_v2 (185 загрузок): уровень книги
+ДО загрузки коррелирует с изменением за неё как −0.496 - чем выше книга, тем сильнее
+следующая загрузка тянет её вниз. Подгонка `post = 0.30 + 0.69·pre` (R² 0.61), неподвижная
+точка 0.976 nat; с притоком между загрузками `next = 0.27 + 0.73·pre`, неподвижная точка
+1.030 nat. Сила ИЗМЕНИЛАСЬ: внутри первой половины corr(pre, change) = −0.91, внутри второй
+−0.14 (λ ≈ 0.97, уровень стал инерционным). Вредные и полезные загрузки не различаются
+ни по одному полю журнала (медианы равны с точностью до нескольких процентов) и чередуются
+чаще случайного (серии 115 против 63, z 10.5). -/
 
-/-- Two books under the same mean-reverting law `x_{n+1} = c + lam·x_n`, `0 ≤ lam < 1`: the gap
-between them shrinks geometrically, whatever the starting gap. -/
+/-- Две книги при одном законе возврата к среднему `x_{n+1} = c + lam·x_n`, `0 ≤ lam < 1`:
+разрыв между ними геометрически сжимается при любом стартовом разрыве. -/
 theorem mean_reversion_gap (c lam : ℝ) (x y : ℕ → ℝ)
     (hx : ∀ n, x (n + 1) = c + lam * x n) (hy : ∀ n, y (n + 1) = c + lam * y n) (n : ℕ) :
     x n - y n = lam ^ n * (x 0 - y 0) := by
@@ -196,33 +201,35 @@ theorem mean_reversion_gap (c lam : ℝ) (x y : ℕ → ℝ)
       _ = lam * (lam ^ k * (x 0 - y 0)) := by rw [ih]
       _ = lam ^ (k + 1) * (x 0 - y 0) := by rw [pow_succ]; ring
 
-/-! Forgetting, read off the ledger (19:50; 211 ingests, 14 code revs; 44 clean anchor pairs on one
-rev). `gate_anchor` is a domain's CE on the stable window grid right after its ingest, `gate_ce`
-the same grid later. 79-100 % of domains are HIGHER later (median +0.06 nat, mean +0.07), at every
-age up to 60 ingests. Three readings were tested, not assumed: (1) an overfit anchor - rejected,
-the rise does NOT track the step's own CE drop (corr -0.31; larger drop, smaller rise);
-(2) different grids - rejected, `_domain_gate_ce_vec` uses the same stable grid; (3) drift of the
-trunk - stands, and is a lower bound since the dictionary only grew in between.
-`overfit_anchor_fakes_harm` records why (1) had to be checked: a post-step anchor makes a model
-with NO forgetting look harmful by exactly its overfit term.
-But the drift does NOT accumulate: `old_ce` is flat at ~1.2 nat over 250 ingests (1.25, 1.19,
-1.26, 1.30, 1.28), dropping to ~1.0 on the last revs, while fresh domains sit at 0.40. The
-replay quotas hold it. So `forgetting_quadratic` (total rise `d (n+1)(n+2)/2` at a fixed rate)
-is the counterfactual - what unrestrained drift would cost - not the observed law. What IS
-observed: a stationary 2.5-3x gap between old and fresh domains at 22 250 parameters. -/
+/-! Забывание, считанное с журнала (19:50; 211 загрузок, 14 ревизий кода; 44 чистых пары
+якорей на одной ревизии). `gate_anchor` - это CE домена на стабильной сетке окон сразу после
+его загрузки, `gate_ce` - та же сетка позже. У 79-100 % доменов CE позже ВЫШЕ (медиана +0.06 nat,
+среднее +0.07), в любом возрасте до 60 загрузок. Три прочтения проверены, а не приняты на веру:
+(1) переобученный якорь - отвергнуто, рост НЕ следует за собственным падением CE шага
+(corr -0.31; больше падение - меньше рост); (2) разные сетки - отвергнуто,
+`_domain_gate_ce_vec` использует ту же стабильную сетку; (3) дрейф ствола - держится,
+и это нижняя граница, потому что словарь за это время только рос.
+`overfit_anchor_fakes_harm` записывает, почему (1) надо было проверить: якорь после шага
+делает модель БЕЗ забывания вредной ровно на свой член переобучения.
+Но дрейф НЕ накапливается: `old_ce` идёт ровно на ~1.2 nat в течение 250 загрузок (1.25, 1.19,
+1.26, 1.30, 1.28), падая до ~1.0 на последних ревизиях, а свежие домены сидят на 0.40.
+Квоты повтора его удерживают. Значит, `forgetting_quadratic` (полный рост `d (n+1)(n+2)/2`
+при фиксированной скорости) - это контрфактический сценарий, цена неограниченного дрейфа,
+а не наблюдаемый закон. Что наблюдается на самом деле: стационарный разрыв в 2.5-3 раза
+между старыми и свежими доменами при 22 250 параметрах. -/
 
-/-- A post-step anchor makes a healthy model look forgetful. `c1` is the anchor taken right
-after the step on the domain, `c2` the same domain later, `c0` the domain's level before the
-step. If there is NO forgetting (`c2 = c0`) but the anchor was overfit (`c1 < c0`), the ledger
-still reports a positive "harm" `c2 - c1`, equal to the overfit term `c0 - c1`. -/
+/-- Якорь после шага делает здоровую модель забывчивой. `c1` - якорь, взятый сразу после шага
+на домене, `c2` - тот же домен позже, `c0` - уровень домена до шага. Если забывания НЕТ
+(`c2 = c0`), но якорь переобучен (`c1 < c0`), журнал всё равно показывает положительный
+«вред» `c2 - c1`, равный члену переобучения `c0 - c1`. -/
 theorem overfit_anchor_fakes_harm {c0 c1 c2 : ℝ} (hno : c2 = c0) (hof : c1 < c0) :
     0 < c2 - c1 ∧ c2 - c1 = c0 - c1 ∧ c2 - c0 = 0 := by
   refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-/-- Forgetting at a fixed rate: if every ingest moves each old domain up by `d` nats, after `n`
-ingests the total rise of the book is `d · (n + 1) (n + 2) / 2` - quadratic, hence unbounded,
-unless something anchors the old domains. (HAGI_v2, 44 clean pairs, one code rev: 79-100 % of
-domains rise, median +0.06 nat, at 22 250 parameters.) -/
+/-- Забывание с фиксированной скоростью: если каждая загрузка поднимает каждый старый домен
+на `d` нат, то после `n` загрузок полный рост книги равен `d · (n + 1) (n + 2) / 2` -
+квадрат, а значит, неограничен, если ничто не удерживает старые домены. (HAGI_v2, 44 чистых
+пар, одна ревизия кода: у 79-100 % доменов рост, медиана +0.06 nat, при 22 250 параметрах.) -/
 theorem forgetting_quadratic {d : ℝ} (n : ℕ) :
     ∑ i ∈ Finset.range (n + 1), (i + 1) * d = d * (n + 1) * (n + 2) / 2 := by
   induction n with
@@ -234,36 +241,37 @@ theorem forgetting_quadratic {d : ℝ} (n : ℕ) :
     field_simp
     ring
 
-/-! WHO answers on an old domain (20:10; 200 domains joined ledger-to-file by unique byte size; hit
-rate = share of sampled 24-byte contexts present in bypass_l.bin, 1 336 125 entries). Answering
-share by domain age quartile: 0.39 / 0.32 / 0.38 / 0.64 - the dictionary answers on OLD domains
-too, less than on the newest. The domain's current CE tracks the answering share: corr -0.69
-(CE 0.67 at 54 % answered, 0.95 at 35 %, 1.23 at 27 %). Partial correlations: on the share given
-age -0.71, given the data's entropy -0.72; age given the share only -0.25. So "old domains are
-worse" is mostly "the dictionary answers less on them", not "the trunk forgot". This is a
-correlation on observational data: it does not say that raising the share lowers the CE.
-`cost_split_linear` is the bookkeeping behind the slope: a domain's cost is
-`t + r (d - t)`, linear in the answering share. `cost_split_mono`: if the trunk is the dearer
-part, more coverage never costs more. -/
+/-! КТО отвечает на старом домене (20:10; 200 доменов сопоставлены журналу с файлом по
+уникальному размеру в байтах; попадаемость = доля выбранных 24-байтовых контекстов,
+которые есть в bypass_l.bin, 1 336 125 записей). Доля ответов по квартилям возраста домена:
+0.39 / 0.32 / 0.38 / 0.64 - словарь отвечает и на СТАРЫХ доменах, но меньше, чем на новейших.
+Текущий CE домена следует за долей ответов: corr -0.69 (CE 0.67 при 54 % ответов, 0.95 при
+35 %, 1.23 при 27 %). Частные корреляции: доля при фиксированном возрасте -0.71, при
+фиксированной энтропии данных -0.72; возраст при фиксированной доле только -0.25. Значит,
+«старые домены хуже» - это в основном «словарь меньше отвечает на них», а не «ствол забыл».
+Это корреляция на наблюдаемых данных: она не говорит, что повышение доли снижает CE.
+`cost_split_linear` - бухгалтерия за наклоном: стоимость домена равна `t + r (d - t)`,
+линейна по доле ответов. `cost_split_mono`: если ствол - дорогая часть, больший охват
+никогда не стоит дороже. -/
 
-/-! REFUTED (HAGI_v2 3dc8754, 20:49; P2-24 closed by the theory's own criterion). On the LIVE
-dictionary (entries with n >= 3, the only ones that vote) the answering share is 0.411 / 0.396
-on OLD domains against 0.273 on fresh ones: the dictionary answers on old domains MORE, not
-less. The gain from the dictionary: old -0.583, middle -0.416, fresh -0.305 nat. The intervention
-written into P2-24 (one pass of the dictionary over three old domains, successes counted) moved
-their CE 0.844 / 1.187 / 0.811 -> 0.803 / 1.157 / 0.781, i.e. -0.034 nat, not "~1 nat per unit
-share". The corr -0.69 above was an artefact of counting inactive entries (n = 1, 2) in
-bypass_l.bin. "Old domains are worse" is the trunk (old 1.73 vs middle 1.33 at HIGHER coverage)
-and the under-training of fresh domains - not the dictionary. The two theorems below are true
-bookkeeping and stay; their application to HAGI_v2 is withdrawn. Lesson, now paid for: a
-correlation computed over a store is not a correlation over the active part of the store, and
-the frozen prediction (> 0.25 nat fails) is what caught it. -/
+/-! ОПРОВЕРГНУТО (HAGI_v2 3dc8754, 20:49; P2-24 закрыт по собственному критерию теории).
+На ЖИВОМ словаре (записи с n >= 3, только они голосуют) доля ответов на СТАРЫХ доменах
+0.411 / 0.396 против 0.273 на свежих: словарь отвечает на старых доменах БОЛЬШЕ, а не меньше.
+Выигрыш от словаря: старые -0.583, средние -0.416, свежие -0.305 nat. Вмешательство,
+записанное в P2-24 (один проход словаря по трём старым доменам, успехи посчитаны), сдвинуло
+их CE 0.844 / 1.187 / 0.811 -> 0.803 / 1.157 / 0.781, то есть на -0.034 nat, а не
+«~1 nat на единицу доли». Корреляция -0.69 выше была артефактом подсчёта неактивных записей
+(n = 1, 2) в bypass_l.bin. «Старые домены хуже» - это ствол (старые 1.73 против средних 1.33
+при БОЛЬШЕМ охвате) и недообучение свежих доменов, а не словарь. Две теоремы ниже - верная
+бухгалтерия и остаются; их применение к HAGI_v2 снято. Урок, уже оплаченный: корреляция,
+посчитанная по всему хранилищу, - не корреляция по его активной части, и именно замороженный
+прогноз (провал при > 0.25 nat) это поймал. -/
 
-/-- A domain's cost splits by who answers: the dictionary on a share `r` of positions (at cost
-`d` each), the trunk on the rest (at cost `t` each). So the cost is linear in the answering share
-with slope `d - t`, and when the trunk is the dearer part (`d ≤ t`) every point of coverage
-removed is paid in full. (HAGI_v2, 200 domains: corr(answering share, domain CE) = -0.69;
-partial on age -0.71, on the data's entropy -0.72; age itself partial on the share -0.25.) -/
+/-- Стоимость домена делится по тому, кто отвечает: словарь на доле `r` позиций (по цене `d`
+каждая), ствол на остальных (по цене `t` каждая). Поэтому стоимость линейна по доле ответов
+с наклоном `d - t`, а когда ствол - дорогая часть (`d ≤ t`), каждая снятая точка охвата
+оплачивается полностью. (HAGI_v2, 200 доменов: corr(доля ответов, CE домена) = -0.69;
+частная по возрасту -0.71, по энтропии данных -0.72; сам возраст при фиксированной доле -0.25.) -/
 theorem cost_split_linear {r d t : ℝ} (hr : r ∈ Set.Icc 0 1) :
     r * d + (1 - r) * t = t + r * (d - t) := by ring
 theorem cost_split_mono {r₁ r₂ d t : ℝ} (hr₁ : r₁ ∈ Set.Icc 0 1) (hr₂ : r₂ ∈ Set.Icc 0 1)
@@ -275,22 +283,22 @@ theorem cost_split_mono {r₁ r₂ d t : ℝ} (hr₁ : r₁ ∈ Set.Icc 0 1) (hr
   nlinarith [mul_nonneg h1 h2]
 
 /-!
-## A relaxation model that the data REJECT
+## Модель релаксации, которую данные ОТВЕРГАЮТ
 
-The simplest story about a post-step anchor: the step lowers the energy, the system then keeps a
-fraction `theta` of the gain, and the ledger's apparent harm is the unkept part.
-`relaxation_apparent_harm` is that story as arithmetic (true). As a model of HAGI_v2 it is
-FALSE: on the 44 clean anchor pairs of turn 199 the apparent harm did not grow with the step's
-gain, it SHRANK (corr -0.31; larger gain, smaller harm). Keep-the-fraction relaxation predicts
-the opposite sign. So the drift read off the ledger is not unkept gain. What it is remained
-open (trunk drift was the standing hypothesis). The pairs are no longer on the ledger (anchor
-resets), so this cannot be re-measured today. Recorded as a rejected model, not a law. -/
+Простейшая история про якорь после шага: шаг снижает энергию, система затем сохраняет долю
+`theta` выигрыша, а видимый вред в журнале - это несохранённая часть.
+`relaxation_apparent_harm` - эта история как арифметика (верна). Как модель HAGI_v2 она
+ЛОЖНА: на 44 чистых парах якорей хода 199 видимый вред не рос с выигрышем шага, а УМЕНЬШАЛСЯ
+(corr -0.31; больше выигрыш - меньше вред). Релаксация с сохранением доли предсказывает
+противоположный знак. Значит, дрейф, считанный с журнала, - не несохранённый выигрыш. Чем он
+является, осталось открытым (рабочей гипотезой был дрейф ствола). Пар на журнале больше нет
+(сброс якорей), так что сегодня это не перемерить. Записано как отвергнутая модель, а не закон. -/
 
-/-- A step lowers the energy from `E₀` to `E₁`; the system then relaxes and KEEPS a fraction
-`θ ∈ [0, 1]` of the gain, ending at `E₂`. The post-step anchor `E₁` is then optimistic by the
-unkept part `(1 - θ)(E₀ - E₁)`: that is exactly the "harm" a ledger reads between the anchor
-and the later measurement, with no forgetting at all. `θ = 1` keeps everything (no apparent
-harm); `θ = 0` keeps nothing (the whole gain was overfit). -/
+/-- Шаг снижает энергию с `E₀` до `E₁`; затем система релаксирует и СОХРАНЯЕТ долю `θ ∈ [0, 1]`
+выигрыша, останавливаясь на `E₂`. Якорь после шага `E₁` тогда оптимистичен на несохранённую
+часть `(1 - θ)(E₀ - E₁)`: это в точности «вред», который журнал читает между якорем и поздним
+замером, вообще без забывания. `θ = 1` сохраняет всё (видимого вреда нет); `θ = 0` не сохраняет
+ничего (весь выигрыш был переобучением). -/
 theorem relaxation_apparent_harm {E₀ E₁ θ : ℝ} (h1 : E₁ ≤ E₀) (hθ : θ ∈ Set.Icc 0 1) :
     let E₂ := E₀ - θ * (E₀ - E₁)
     0 ≤ E₂ - E₁ ∧ E₂ - E₁ = (1 - θ) * (E₀ - E₁) ∧ E₁ ≤ E₂ ∧ E₂ ≤ E₀ := by
