@@ -851,7 +851,7 @@ theorem stochastic_ce_loop_whp
     (fun k a =>
       stepDrift_ge_floor X t lam γr hlam hγpos hγL g νp cGsq σ₂max hGsq
         hvar θ₀ T k a)
-  -- rewrite the additive functional as the exact endpoint telescope
+  -- переписываем аддитивный функционал как точную телескопическую сумму по концам
   have htele : ∀ ω : History (NoiseState T ι) T,
       historyAdditive (fun k a b => stepRealized X t lam γr g θ₀ T k a b)
         T T ω

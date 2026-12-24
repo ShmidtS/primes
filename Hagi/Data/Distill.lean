@@ -287,7 +287,7 @@ theorem topk_distill_budget_tv (q p : V → ℝ) (S : Finset V) (Z : ℝ)
     Hagi.Prelude.klDef q p ≤ α + (1 - Z) / Z := by
   have hexp : Real.exp (-((1 - Z) / Z)) ≤ Z := by
     have h1 := topk_tail_bound Z hZ0 hZ1
-    -- −log Z ≤ (1−Z)/Z ⟹ exp(−(1−Z)/Z) ≤ exp(log Z) = Z
+    -- отсюда: −log Z ≤ (1−Z)/Z ⟹ exp(−(1−Z)/Z) ≤ exp(log Z) = Z
     have h3 : -((1 - Z) / Z) ≤ Real.log Z := neg_le.mp h1
     have h2 : Real.exp (-((1 - Z) / Z)) ≤ Real.exp (Real.log Z) :=
       Real.exp_le_exp.mpr h3

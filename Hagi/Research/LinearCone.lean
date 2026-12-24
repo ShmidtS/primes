@@ -113,7 +113,7 @@ theorem cone_perron_growth (C D : ℕ → ℝ) (γ β ρ k : ℝ)
       · rw [hstepC T, ihD, ihC]
         rw [hstepD T, ihD, ihC]
         -- D(T+1) = ρ·k·C_T + β·C_T must equal k·C_{T+1}
-        --         = k·((1+γk)·C_T): the eigenvector identity
+        --         = k·((1+γk)·C_T): тождество для собственного вектора
         have hc0 := congrFun heig 0
         have hc1 := congrFun heig 1
         simp only [coneVec, Pi.smul_apply, smul_eq_mul,
@@ -1029,7 +1029,7 @@ theorem sqrt_gain_step (γ k x : ℝ) (hγ : 0 < γ) (hk : 0 < k)
       Real.sqrt_sq hnonneg
     rw [← hsq']
     exact Real.sqrt_le_sqrt hle
-  -- factorization and division
+  -- факторизация и деление
   have hfac : (Real.sqrt (x + γ * Real.sqrt (k * x))
       + Real.sqrt x) * (Real.sqrt (x + γ * Real.sqrt (k * x))
       - Real.sqrt x) = c * Real.sqrt x := by
@@ -1064,7 +1064,7 @@ theorem sqrt_gain_step (γ k x : ℝ) (hγ : 0 < γ) (hk : 0 < k)
     linarith
   have hdiv : c * Real.sqrt x / (2 * Real.sqrt x + c)
       ≤ Real.sqrt (x + γ * Real.sqrt (k * x)) - Real.sqrt x := by
-    -- the denominator bound and the factorization give the
+    -- оценка знаменателя и факторизация дают
     -- increment directly
     have hstepkey : (Real.sqrt (x + γ * Real.sqrt (k * x))
         - Real.sqrt x) * (2 * Real.sqrt x + c) ≥ c * Real.sqrt x := by
@@ -1109,7 +1109,7 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
       ≤ C T := by
   set c0 : ℝ := γ * Real.sqrt k / (2 + γ * Real.sqrt k / Real.sqrt (C 0))
     with hc0
-  -- the sequence is increasing (the gain is positive)
+  -- последовательность возрастает (прирост положителен)
   have hge : ∀ t, C 0 ≤ C t := by
     intro t
     induction t with
@@ -1119,7 +1119,7 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
         have hg : 0 ≤ γ * Real.sqrt (k * C t) :=
           mul_nonneg hγ.le (Real.sqrt_nonneg _)
         linarith
-  -- c(x) is minimized at x = C 0 (denominator shrinks with x)
+  -- c(x) минимизируется при x = C 0 (знаменатель убывает с ростом x)
   have hcmono : ∀ t, c0 ≤ γ * Real.sqrt k
       / (2 + γ * Real.sqrt k / Real.sqrt (C t)) := by
     intro t
@@ -1130,7 +1130,7 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
     have hst : (0:ℝ) < Real.sqrt (C t) :=
       Real.sqrt_pos.mpr (hmono t)
     have hgk : (0:ℝ) < γ * Real.sqrt k := by positivity
-    -- n_x <= n_0 (the inner quotient shrinks)
+    -- n_x <= n_0 (внутреннее частное убывает)
     have h1 : γ * Real.sqrt k / Real.sqrt (C t)
         ≤ γ * Real.sqrt k / Real.sqrt (C 0) := by
       rw [le_div_iff₀ hs0]
@@ -1142,23 +1142,23 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
     have hden0 : (0:ℝ) < 2 + γ * Real.sqrt k / Real.sqrt (C 0) := by
       have := div_nonneg hgk.le hs0.le
       linarith
-    -- cross-multiply: A/n0 <= A/n1 iff n1 <= n0
+    -- перемножаем крест-накрест: A/n0 <= A/n1 тогда и только тогда, когда n1 <= n0
     unfold c0
     rw [le_div_iff₀ hden1]
     field_simp
     nlinarith [hsq, hgk]
-  -- induction on the sqrt scale
+  -- индукция по шкале корня
   have hmain : ∀ T : ℕ,
       Real.sqrt (C 0) + c0 * T ≤ Real.sqrt (C T) := by
     intro T
     induction T with
     | zero => simp
     | succ T ih =>
-        -- the step law in raw form
+        -- закон шага в сыром виде
         have hraw : C (T + 1)
             = C T + γ * Real.sqrt (k * C T) := by
           rw [hstep T, sqrtGain]
-        -- apply the per-step lemma
+        -- применяем лемму для шага
         have hstep' := sqrt_gain_step γ k (C T) hγ hk (hmono T)
         have hc' := hcmono T
         rw [hraw]
@@ -1182,7 +1182,7 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
         rw [show ((T + 1 : ℕ) : ℝ) = ((T : ℕ) : ℝ) + 1 from by
           push_cast; ring]
         exact hgoal
-  -- square both sides
+  -- возводим обе части в квадрат
   intro T
   have h := hmain T
   have hsq : (Real.sqrt (C 0) + c0 * T) * (Real.sqrt (C 0) + c0 * T)
@@ -1199,7 +1199,7 @@ theorem sqrt_gain_geometric_growth (C : ℕ → ℝ) (γ k : ℝ)
       have := mul_nonneg hc0' (by positivity)
       positivity
     exact mul_self_le_mul_self hnn h
-  -- convert the product form back to the square form
+  -- переводим произведение обратно в форму квадрата
   -- (a)^2 = a*a; (√x)^2 = x
   have h1 : (Real.sqrt (C 0) + c0 * ((T : ℕ) : ℝ)) ^ 2
       = (Real.sqrt (C 0) + c0 * ((T : ℕ) : ℝ))
@@ -1323,7 +1323,7 @@ private theorem cone_and_pos (C G D ξ : ℕ → ℝ) (α γ ρ β : ℝ)
   | zero => exact ⟨hC0, h_cone0⟩
   | succ t ih =>
       obtain ⟨hpos, hcone⟩ := ih
-      -- the gate at t from the cone: α·C_t = γ·(k·C_t) ≤ γ·D_t ≤ G_t
+      -- вентиль при t из конуса: α·C_t = γ·(k·C_t) ≤ γ·D_t ≤ G_t
       have hg : γ * (α / γ * C t) ≤ G t :=
         le_trans (mul_le_mul_of_nonneg_left hcone hγ.le) (h_gain_prod t)
       have e : γ * (α / γ * C t) = α * C t := by
@@ -1360,7 +1360,7 @@ theorem sustained_geometric_growth_from_production (C G D ξ : ℕ → ℝ)
   have hCpos : ∀ t, 0 < C t := fun t => (hcp t).1
   have hcone := Hagi.Foundations.frontier_cone_invariant C D ξ α γ ρ β hα hγ hρ hCpos
     h_cone0 h_dyn h_C_cap hβ
-  -- the gate, DERIVED from the cone: α·C_t = γ·((α/γ)·C_t) ≤ γ·D_t
+  -- вентиль, ВЫВЕДЕННЫЙ из конуса: α·C_t = γ·((α/γ)·C_t) ≤ γ·D_t
   have hgate : ∀ t, α * C t ≤ γ * D t := by
     intro t
     have h1 : γ * (α / γ * C t) ≤ γ * D t :=

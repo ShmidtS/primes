@@ -76,13 +76,13 @@ theorem separated_needs_capacity {A S : Type} [Fintype S] [DecidableEq S]
   classical
   rcases Finset.eq_empty_or_nonempty tasks with hempty | hne
   · rw [hempty]; simp
-  -- tasks nonempty: extract a witness, giving Nonempty S
+  -- задачи непусты: извлекаем свидетеля, получаем Nonempty S
   obtain ⟨x₀, hx₀⟩ := hne
   obtain ⟨s₀, _⟩ := hcover x₀ hx₀
   have : Nonempty S := ⟨s₀⟩
-  -- choose for every task a state that answers it
+  -- для каждой задачи выбираем состояние, которое на неё отвечает
   choose! f hf using hcover
-  -- separation makes the task-to-state map injective on tasks
+  -- разделимость делает отображение задачи → состояние инъективным
   have hinj : ∀ x ∈ tasks, ∀ y ∈ tasks, f x = f y → x = y := by
     intro x hx y hy hxy
     by_contra hne
@@ -90,7 +90,7 @@ theorem separated_needs_capacity {A S : Type} [Fintype S] [DecidableEq S]
     have h2 : good (decode (f y)) y := hf y hy
     rw [← hxy] at h2
     exact hsep x hx y hy hne (decode (f x)) h1 h2
-  -- image has the same cardinality, and lives inside S
+  -- образ имеет ту же мощность и лежит внутри S
   have himg : (tasks.image f).card = tasks.card :=
     Finset.card_image_of_injOn
       (fun x hx y hy hxy => hinj x hx y hy hxy)
@@ -184,7 +184,7 @@ theorem quantized_separation_needs_range
     (encode : A → Q) (decode : Q → A)
     (hcover : ∀ x ∈ tasks, ∃ w : A, good (decode (encode w)) x) :
     tasks.card ≤ Fintype.card Q := by
-  -- every task is answered by SOME compressed state
+  -- каждая задача отвечается некоторым сжатым состоянием
   have hcover' : ∀ x ∈ tasks, ∃ q : Q, good (decode q) x := by
     intro x hx
     obtain ⟨w, hw⟩ := hcover x hx

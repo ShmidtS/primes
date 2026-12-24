@@ -95,16 +95,16 @@ theorem no_infinite_improving_chain {n : ℕ} (c : Fin n → ℝ)
     (hsum : ∀ t, ∑ i, seq t i = B)
     (hdec : ∀ t, totalError c (seq (t + 1)) < totalError c (seq t)) :
     False := by
-  -- encode each allocation into the finite pi type
-  -- (entries bounded by the budget via alloc_entry_le)
+  -- кодируем каждое распределение в конечный тип pi
+  -- (элементы ограничены бюджетом через alloc_entry_le)
   have henc : ∀ t : ℕ, ∀ i : Fin n,
       (⟨seq t i, Nat.lt_succ_of_le
         (alloc_entry_le (seq t) B (hsum t) i)⟩ : Fin (B + 1))
       = (⟨seq t i, Nat.lt_succ_of_le
         (alloc_entry_le (seq t) B (hsum t) i)⟩ : Fin (B + 1)) :=
     fun t i => rfl
-  -- the encoded chain is injective: equal encodings give
-  -- equal entries (Fin.ext), and the raw chain is injective
+  -- кодированная цепочка инъективна: равные кодировки дают
+  -- равные элементы (Fin.ext), а исходная цепочка инъективна
   have hcodeinj : ∀ t t' : ℕ,
       (∀ i : Fin n,
         (⟨seq t i, Nat.lt_succ_of_le
@@ -115,7 +115,7 @@ theorem no_infinite_improving_chain {n : ℕ} (c : Fin n → ℝ)
     intro t t' hall
     funext i
     exact congrArg Fin.val (hall i)
-  -- injective ℕ-chain into the Fintype is impossible
+  -- инъективная ℕ-цепочка в Fintype невозможна
   set g : ℕ → (Fin n → Fin (B + 1)) := fun t i =>
     ⟨seq t i, Nat.lt_succ_of_le
       (alloc_entry_le (seq t) B (hsum t) i)⟩ with hg

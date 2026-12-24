@@ -35,7 +35,7 @@ namespace Hagi.Ensemble
 theorem exp_chord (x M : ℝ) (hM : 0 < M) (hx : -M ≤ x) (hx2 : x ≤ M) :
     Real.exp x ≤ (M - x) / (2 * M) * Real.exp (-M)
       + (x + M) / (2 * M) * Real.exp M :=
-  -- symmetric special case of Chord.exp_chord_ab at a = -M
+  -- симметричный частный случай Chord.exp_chord_ab при a = -M
   by
     have hlt : (-M:ℝ) < M := by linarith
     have h := Hagi.Foundations.exp_chord_ab (-M) M x hlt hx hx2
@@ -52,7 +52,7 @@ theorem sum_pair_weights {V : Type} [Fintype V] (p : V → ℝ) (hsum : ∑ v, p
   simp only [hsum, mul_one]
 theorem sum_pair_diff_zero {V : Type} [Fintype V] (p d : V → ℝ) (hsum : ∑ v, p v = 1) :
     ∑ u, ∑ v, p u * p v * (d u - d v) = 0 := by
-  -- expand inner: A·p_v − B·p_v split, then factor each double sum
+  -- раскрываем внутреннюю сумму: разбиваем A·p_v − B·p_v, затем выносим в каждой двойной сумме
   have h1 : ∑ u, ∑ v, p u * p v * (d u - d v)
       = ∑ u, ∑ v, (p u * d u) * p v - ∑ u, ∑ v, (p v * d v) * p u := by
     have hsplit : ∀ u v : V, p u * p v * (d u - d v)
@@ -113,13 +113,13 @@ theorem exp_prod_le_cosh {V : Type} [Fintype V] (p d : V → ℝ) (M : ℝ)
       (by have := hD u v; rw [abs_le] at this; linarith)
       (by have := hD u v; rw [abs_le] at this; linarith)
   have hzero := sum_pair_diff_zero p d hsum
-  -- chord-sum = e^{-M}/2 + e^{M}/2 = cosh M via the three sum identities
+  -- сумма хорд = e^{-M}/2 + e^{M}/2 = cosh M по трём тождествам для сумм
   have hlhs : ∑ u, ∑ v, p u * p v * Real.exp (d u - d v)
       ≤ ∑ u, ∑ v, p u * p v * ((M - (d u - d v)) / (2 * M) * Real.exp (-M)
           + ((d u - d v) + M) / (2 * M) * Real.exp M) :=
     Finset.sum_le_sum (fun u _ => Finset.sum_le_sum (fun v _ =>
       mul_le_mul_of_nonneg_left (hchord u v) (mul_nonneg (hp u) (hp v))))
-  -- split chord-sum into two scaled double sums
+  -- разбиваем сумму хорд на две двойные суммы с множителями
   have hsplit : ∀ u v : V, p u * p v * ((M - (d u - d v)) / (2 * M) * Real.exp (-M)
           + ((d u - d v) + M) / (2 * M) * Real.exp M)
       = (p u * p v * (M - (d u - d v))) / (2 * M) * Real.exp (-M)
@@ -149,12 +149,12 @@ theorem exp_prod_le_cosh {V : Type} [Fintype V] (p d : V → ℝ) (M : ℝ)
     rw [hzero, sum_pair_const p M hsum, zero_add]
   -- scaled: (ΣΣ…)/(2M) = M/(2M) = 1/2
   have hhalf : (1/2) * M / M = 1/2 := by field_simp
-  -- final: chord-sum = (M/(2M))e^{−M} + (M/(2M))e^{M} = (e^{−M}+e^{M})/2
+  -- итог: сумма хорд = (M/(2M))e^{−M} + (M/(2M))e^{M} = (e^{−M}+e^{M})/2
   -- chord-sum = e^{-M}·(1/2) + e^{M}·(1/2)
   have hfinal : ∑ u, ∑ v, p u * p v * ((M - (d u - d v)) / (2 * M) * Real.exp (-M)
           + ((d u - d v) + M) / (2 * M) * Real.exp M)
       = (Real.exp (-M) + Real.exp M) / 2 := by
-    -- write the summand as A•x + B•y with constants A = e^{-M}/(2M), B = e^{M}/(2M)
+    -- слагаемое имеет вид A•x + B•y с константами A = e^{-M}/(2M), B = e^{M}/(2M)
     have hterm : ∀ u v : V, p u * p v * ((M - (d u - d v)) / (2 * M) * Real.exp (-M)
           + ((d u - d v) + M) / (2 * M) * Real.exp M)
         = ((1 / (2 * M)) * Real.exp (-M)) * (p u * p v * (M - (d u - d v)))
@@ -162,9 +162,9 @@ theorem exp_prod_le_cosh {V : Type} [Fintype V] (p d : V → ℝ) (M : ℝ)
       fun u v => by
         rw [div_eq_inv_mul]
         field_simp
-    -- step 1: rewrite the double sum termwise
+    -- шаг 1: переписываем двойную сумму почленно
     rw [Finset.sum_congr rfl (fun u _ => Finset.sum_congr rfl (fun v _ => hterm u v))]
-    -- step 2: split the inner add
+    -- шаг 2: разбиваем внутреннее сложение
     have hsplit : ∀ u : V, ∑ v, (((1 / (2 * M)) * Real.exp (-M)) * (p u * p v * (M - (d u - d v)))
             + ((1 / (2 * M)) * Real.exp M) * (p u * p v * ((d u - d v) + M)))
         = ((1 / (2 * M)) * Real.exp (-M)) * (∑ v, (p u * p v * (M - (d u - d v))))
@@ -172,7 +172,7 @@ theorem exp_prod_le_cosh {V : Type} [Fintype V] (p d : V → ℝ) (M : ℝ)
       intro u
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
     rw [Finset.sum_congr rfl (fun u _ => hsplit u)]
-    -- step 3: factor constants out of both outer sums (sum2_mul pattern)
+    -- шаг 3: выносим константы из обеих внешних сумм (шаблон sum2_mul)
     have hout : (∑ u, ((1 / (2 * M)) * Real.exp (-M)) * (∑ v, (p u * p v * (M - (d u - d v))))
           + (∑ u, ((1 / (2 * M)) * Real.exp M) * (∑ v, (p u * p v * ((d u - d v) + M)))))
         = ((1 / (2 * M)) * Real.exp (-M)) * (∑ u, ∑ v, p u * p v * (M - (d u - d v)))
@@ -228,9 +228,9 @@ theorem twoGap_bounded (V : Type) [Fintype V] (p d : V → ℝ) (M : ℝ)
   have hquad : Real.cosh M ≤ Real.exp (M ^ 2 / 2) := cosh_le_exp_half_sq M
   have hle : ∑ u, ∑ v, p u * p v * Real.exp (d u - d v) ≤ Real.exp (M ^ 2 / 2) :=
     le_trans hcosh hquad
-  -- twoGap = ½ log (sum) ≤ ½ log (exp(M²/2)) = M²/4
+  -- twoGap = ½ log(сумма) ≤ ½ log(exp(M²/2)) = M²/4
   have hpos : 0 < ∑ u, ∑ v, p u * p v * Real.exp (d u - d v) := by
-    -- every term ≥ p_u p_v · e^{−M}, so the sum ≥ e^{−M}·ΣΣ p p = e^{−M} > 0
+    -- каждое слагаемое ≥ p_u p_v · e^{−M}, значит сумма ≥ e^{−M}·ΣΣ p p = e^{−M} > 0
     have hone : ∑ u, ∑ v, p u * p v = 1 := sum_pair_weights p hsum
     have hge : ∀ (u : V) (v : V),
         p u * p v * Real.exp (-M) ≤ p u * p v * Real.exp (d u - d v) := by
@@ -329,7 +329,7 @@ theorem chord_weighted {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
 variable {k : Type} [Fintype k] [Nonempty k] [DecidableEq k]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- Ортогональность доменов гарантирует зазор ансамбля: если некоторая
 пара токенов (u,v) несёт попарное расхождение |d_u − d_v| ≥ δ
 с положительной softmax-массой q = p_u·p_v, зазор Йенсена
@@ -345,13 +345,13 @@ theorem domain_disagreement_floor (p d : k → ℝ)
     (hdis : delta ≤ abs (d u - d v)) :
     Real.log (1 + p u * p v * (Real.cosh delta - 1)) / 2
       ≤ Hagi.twoGap p d := by
-  -- cosh lower bound on the (u,v) term
+  -- нижняя граница cosh для члена (u,v)
   have hdeltaabs : abs delta = delta := abs_of_nonneg hdelta
   have hmono : Real.cosh delta ≤ Real.cosh (d u - d v) := by
     apply Real.cosh_le_cosh.mpr
     rw [hdeltaabs]
     exact hdis
-  -- isolate the (u,v) term inside the double cosh-sum
+  -- выделяем член (u,v) внутри двойной суммы cosh
   have hinner : p u * p v * Real.cosh (d u - d v)
       ≤ ∑ b, p u * p b * Real.cosh (d u - d b) :=
     Finset.single_le_sum (f := fun b => p u * p b * Real.cosh (d u - d b))
@@ -367,12 +367,12 @@ theorem domain_disagreement_floor (p d : k → ℝ)
             (fun a _ => Finset.sum_nonneg fun b _ =>
               mul_nonneg (mul_nonneg (hp a).le (hp b).le) (Real.cosh_pos _).le)
             (Finset.mem_univ u)
-  -- the total sum ≥ 1 + q(cosh δ − 1):  split off the (u,v) mass
+  -- полная сумма ≥ 1 + q(cosh δ − 1): отделяем массу пары (u,v)
   have hsum1 : ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b)
       = (p u * p v * Real.cosh (d u - d v))
         + (∑ a, ∑ b, p a * p b * Real.cosh (d a - d b)
             - p u * p v * Real.cosh (d u - d v)) := by ring
-  -- split the double sum into the (u,v) term and the rest
+  -- разбиваем двойную сумму на член (u,v) и остаток
   have hsplituv : ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b)
       = p u * p v * Real.cosh (d u - d v)
         + (∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b * Real.cosh (d a - d b))
@@ -385,7 +385,7 @@ theorem domain_disagreement_floor (p d : k → ℝ)
       rw [← Finset.sum_erase_add Finset.univ
         (fun b => p u * p b * Real.cosh (d u - d b)) (Finset.mem_univ v)]]
     ring
-  -- the rest terms: cosh ≥ 1 everywhere
+  -- остальные члены: всюду cosh ≥ 1
   have hrest1 : ∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b
       ≤ ∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b * Real.cosh (d a - d b) := by
     refine Finset.sum_le_sum (fun a _ => Finset.sum_le_sum (fun b _ => ?_))
@@ -398,7 +398,7 @@ theorem domain_disagreement_floor (p d : k → ℝ)
     calc p u * p b = p u * p b * 1 := by ring
       _ ≤ p u * p b * Real.cosh (d u - d b) :=
           mul_le_mul_of_nonneg_left (one_le_cosh _) (mul_nonneg (hp u).le (hp b).le)
-  -- the total weight identity split the same way
+  -- тождество для полного веса разбиваем тем же способом
   have hwsplit : ∑ a, ∑ b, p a * p b
       = p u * p v
         + (∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b)
@@ -411,7 +411,7 @@ theorem domain_disagreement_floor (p d : k → ℝ)
         (fun b => p u * p b) (Finset.mem_univ v)]]
     ring
   have hpairsum : ∑ a, ∑ b, p a * p b = 1 := sum_pair_weights p hsum
-  -- assemble: sum ≥ q·coshδ + (1 − q), purely by linear arithmetic on atoms
+  -- собираем: sum ≥ q·coshδ + (1 − q), чисто линейной арифметикой по атомам
   have hlower : 1 + p u * p v * (Real.cosh delta - 1)
       ≤ ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b) := by
     have huv' : p u * p v * Real.cosh delta ≤ p u * p v * Real.cosh (d u - d v) :=
@@ -420,17 +420,17 @@ theorem domain_disagreement_floor (p d : k → ℝ)
         + (∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b)
         + ∑ b ∈ Finset.univ.erase v, p u * p b := by
       rw [← hpairsum, ← hwsplit]
-    -- normalize hsplituv into the same shape and finish by linear arithmetic
+    -- приводим hsplituv к тому же виду и завершаем линейной арифметикой
     have hsplit' : ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b)
         = p u * p v * Real.cosh (d u - d v)
         + (∑ a ∈ Finset.univ.erase u, ∑ b, p a * p b * Real.cosh (d a - d b))
         + ∑ b ∈ Finset.univ.erase v, p u * p b * Real.cosh (d u - d b) := by
       rw [← hsplituv]
     nlinarith [huv', hrest1, hrest2, hw, hsplit']
-  -- convert to twoGap via the cosh identity
+  -- переходим к twoGap через тождество cosh
   have hcosh := Hagi.twoGap_cosh (p := p) (d := d)
   unfold Hagi.twoGap
-  -- log monotone + positivity, then halve
+  -- логарифм монотонен + положительность, затем делим пополам
   have hpossum : (0:ℝ) < ∑ a, ∑ b, p a * p b * Real.exp (d a - d b) := by
     obtain ⟨w⟩ := ‹Nonempty k›
     have hge : (0:ℝ) < p w * p w * Real.exp (d w - d w) := by
@@ -450,13 +450,13 @@ theorem domain_disagreement_floor (p d : k → ℝ)
                 mul_nonneg (mul_nonneg (hp a).le (hp b).le) (Real.exp_pos _).le)
               (Finset.mem_univ w)
     linarith
-  -- back to exp form via hcosh
+  -- возвращаемся к форме exp через hcosh
   have hposarg : (0:ℝ) < 1 + p u * p v * (Real.cosh delta - 1) := by
     have h1 : (0:ℝ) ≤ Real.cosh delta - 1 := by linarith [one_le_cosh delta]
     have h2 : (0:ℝ) ≤ p u * p v * (Real.cosh delta - 1) :=
       mul_nonneg (mul_nonneg (hp u).le (hp v).le) h1
     linarith
-  -- chain in cosh form then convert
+  -- цепочка в форме cosh, затем преобразуем
   have hcosheq : ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b)
       = ∑ a, ∑ b, p a * p b * Real.exp (d a - d b) := hcosh.symm
   have hposcosh : (0:ℝ) < ∑ a, ∑ b, p a * p b * Real.cosh (d a - d b) := by
@@ -473,7 +473,7 @@ theorem domain_disagreement_floor (p d : k → ℝ)
     _ = Real.log (∑ a, ∑ b, p a * p b * Real.exp (d a - d b)) / 2 := by
         rw [hcosheq]
         ring
-  -- the calc chain lands in a,b-binders; the goal is the u,v-spelling:
+  -- цепочка calc даёт связыватели a,b; цель записана через u,v:
   rw [show 1 / 2 * Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v))
       = Real.log (∑ u, ∑ v, p u * p v * Real.exp (d u - d v)) / 2 from by ring]
 
@@ -503,7 +503,7 @@ theorem twoGap_ce_identity {k : Type} [Fintype k] (m d : k → ℝ) (t : k) :
       have harg : m v + -(d v) = m v - d v := by ring
       rw [hpdef, div_mul_eq_mul_div, ← Real.exp_add, harg]
     rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.sum_div]
-  -- logs: log(Σ e^{m±d}/S) = lse(m±d) − log S
+  -- логарифмы: log(Σ e^{m±d}/S) = lse(m±d) − log S
   have hsum1pos : (0:ℝ) < ∑ v, Real.exp (m v + d v) := by
     have hge : Real.exp (m t + d t) ≤ ∑ v, Real.exp (m v + d v) :=
       Finset.single_le_sum (f := fun v => Real.exp (m v + d v))
@@ -524,7 +524,7 @@ theorem twoGap_ce_identity {k : Type} [Fintype k] (m d : k → ℝ) (t : k) :
       = Hagi.lse (fun v => m v - d v) - Real.log S := by
     rw [hf2, Real.log_div (ne_of_gt hsum2pos) (ne_of_gt hSpos)]
     rfl
-  -- twoGap unfolds to ½·log(ΣΣ pp e^{d_u−d_v}); factor + log_mul
+  -- twoGap раскрывается в ½·log(ΣΣ pp e^{d_u−d_v}); вынос + log_mul
   have hposf1 : 0 < ∑ v, p v * Real.exp (d v) := by
     rw [hf1]
     exact div_pos hsum1pos hSpos
@@ -534,15 +534,15 @@ theorem twoGap_ce_identity {k : Type} [Fintype k] (m d : k → ℝ) (t : k) :
   have hpair := pair_factor p d
   unfold Hagi.twoGap
   rw [hpair, Real.log_mul (ne_of_gt hposf1) (ne_of_gt hposf2), hlog1, hlog2]
-  -- RHS: (ceOneHot t (m+d) + ceOneHot t (m−d))/2 − ceOneHot t m
-  --    = (lse(m+d) + lse(m−d) − 2·log S + 2·log S)/2... assemble:
+  -- правая часть: (ceOneHot t (m+d) + ceOneHot t (m−d))/2 − ceOneHot t m
+  --       = (lse(m+d) + lse(m−d) − 2·log S + 2·log S)/2... собираем:
   unfold Hagi.ceOneHot Hagi.lse
   have hcancel : (fun v => m v + d v) t + (fun v => m v - d v) t = 2 * m t := by ring_nf
-  -- targets: z1 t + z2 t = 2 m t, cancels with −m t twice
+  -- цепи: z1 t + z2 t = 2 m t, сокращается с −m t дважды
   rw [show (fun v => m v + d v) t = m t + d t from rfl]
   rw [show (fun v => m v - d v) t = m t - d t from rfl]
   rw [show m t = m t from rfl]
-  -- now pure log arithmetic:
+  -- теперь чистая арифметика логарифмов:
   have hlogS : Real.log S = Real.log (∑ v, Real.exp (m v)) := rfl
   rw [hlogS]
   ring_nf
@@ -597,7 +597,7 @@ theorem chord_factor1 {V : Type} [Fintype V] (p d : V → ℝ) (D : ℝ)
           mul_le_mul_of_nonneg_left hc (hp v)
       _ = p v * ((D - d v) / (2 * D)) * Real.exp (-D)
           + p v * ((d v + D) / (2 * D)) * Real.exp D := by ring
-  -- distribute the exp constants out of the sum
+  -- выносим константы-экспоненты из суммы
   have hsumle : ∑ v, p v * Real.exp (d v)
       ≤ ∑ v, (p v * ((D - d v) / (2 * D)) * Real.exp (-D)
         + p v * ((d v + D) / (2 * D)) * Real.exp D) :=
@@ -724,7 +724,7 @@ theorem hoeffding_fin (w d : V → ℝ) (a b : ℝ)
           PMF.integral_eq_sum p _
       _ = ∑ v, w v * Real.exp (t * d v) :=
           Finset.sum_congr rfl fun v _ => hconv2 v
-  -- final assembly: mgf ≤ exp(σ²t²/2) with σ² = (b-a)²/4
+  -- итоговая сборка: mgf ≤ exp(σ²t²/2), где σ² = (b-a)²/4
   have hle := hsg.mgf_le t
   have hkey : Real.exp (((((‖(b - a : ℝ)‖₊ / 2) ^ 2 : ℝ≥0) : ℝ)) * t ^ 2 / 2)
       = Real.exp (t ^ 2 * (b - a) ^ 2 / 8) := by
@@ -809,7 +809,7 @@ theorem hoeffding_tail (w d : V → ℝ) (a b : ℝ)
               exact mul_nonneg (hw v)
                 (Real.exp_nonneg (t * d v))
             exact Finset.sum_le_sum_of_subset_of_nonneg hsub hf
-  -- step 3: mgf bound + exponent optimization
+  -- шаг 3: граница mgf + оптимизация показателя
   have hmgf := hoeffding_fin w d a b hw hw1 (le_of_lt hlt) hbd hc t
   have hstep2 : Finset.sum s (fun v => w v)
       ≤ Real.exp (t ^ 2 * (b - a) ^ 2 / 8 - t * ε) := by
@@ -857,7 +857,7 @@ theorem hoeffding_union_tail (w : V → ℝ) (d : K → V → ℝ)
   have hper : ∀ k : K,
       ∑ v ∈ Finset.univ.filter (fun v => ε ≤ d k v), w v ≤ c :=
     fun k => hoeffding_tail w (d k) a b hw hw1 hlt (hbd k) (hc k) hε
-  -- pointwise indicator domination
+  -- поточечная мажорация индикатором
   have hpt : ∀ v : V, (if ∃ k, ε ≤ d k v then w v else 0)
       ≤ ∑ k : K, (if ε ≤ d k v then w v else 0) := by
     intro v

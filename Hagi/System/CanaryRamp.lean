@@ -356,8 +356,8 @@ theorem canary_ramp_acceptance {S TaskId : Type*}
   · obtain ⟨j, hjmem, hjc⟩ := hcross
     exact Or.inl ⟨j, hjmem, hjc, hmon j hjc⟩
   · right
-    -- the embedding `certStep_to_gen` has no delta channel, so the
-    -- acceptance trajectory runs at the zero delta level
+    -- вложение `certStep_to_gen` не имеет дельта-канала, поэтому
+    -- траектория приёма идёт на нулевом уровне дельты
     have noalarm : ∀ j (hj : j < T), ¬ (thresh ≤ eProc j) := by
       intro j hj hcontr
       exact absurd ⟨j, Finset.mem_range.mpr hj, hcontr⟩ hcross

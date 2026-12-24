@@ -61,7 +61,7 @@ theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
     (horth : OrthRows M R) :
     (stackRows M R).rank = M.rank + Fintype.card k := by
   classical
-  -- the row range of the stack is the union of the two ranges
+  -- области значений строк стека — объединение двух областей
   have hrange : Set.range (stackRows M R).row
       = Set.range M.row ∪ Set.range R.row := by
     ext x
@@ -73,7 +73,7 @@ theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
     · rintro (⟨i, rfl⟩ | ⟨j, rfl⟩)
       · exact ⟨Sum.inl i, rfl⟩
       · exact ⟨Sum.inr j, rfl⟩
-  -- orthogonality of the two row spans (double span induction)
+  -- ортогональность оболочек строк (индукция по обеим оболочкам)
   have hdotgen : ∀ v ∈ Submodule.span ℝ (Set.range M.row),
       ∀ w ∈ Submodule.span ℝ (Set.range R.row),
       ∑ c, v c * w c = 0 := by
@@ -115,7 +115,7 @@ theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
           exact Finset.sum_congr rfl fun c _ => by rw [Pi.smul_apply, smul_eq_mul]; ring]
         rw [ihx w hw]
         ring
-  -- hence their infimum is trivial (a self-orthogonal vector is 0)
+  -- значит, пересечение тривиально (ортогональный себе вектор равен 0)
   have hinf : Submodule.span ℝ (Set.range M.row)
       ⊓ Submodule.span ℝ (Set.range R.row) = ⊥ := by
     refine Submodule.ext fun v => ⟨fun hv => ?_, fun hv => ?_⟩
@@ -130,7 +130,7 @@ theorem rank_orthogonal_growth {k : Type*} [Fintype k] [DecidableEq k]
     · rw [Submodule.mem_bot] at hv
       rw [hv]
       simp
-  -- rank = finrank of the row span; the span splits as a sup
+  -- ранг = finrank оболочки строк; оболочка распадается в объединение
   rw [Matrix.rank_eq_finrank_span_row, hrange, Submodule.span_union]
   rw [Matrix.rank_eq_finrank_span_row M]
   have hfs := Submodule.finrank_sup_add_finrank_inf_eq

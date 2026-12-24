@@ -144,7 +144,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
     (hLnn : 0 ≤ L) (n : ℕ) {c : ℝ} (hc : 0 < c) :
     μ.real {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω} ≤ μ[L 0] / c := by
   classical
-  -- the crossing predicate and the (bounded) first-crossing stopping time
+  -- предикат пересечения и (ограниченное) время остановки первого пересечения
   set P : Ω → ℕ → Prop := fun ω t => t ≤ n ∧ c ≤ L t ω with hPdef
   set τ : Ω → ℕ∞ := fun ω =>
     if h : ∃ t, P ω t then ((Nat.find h : ℕ) : ℕ∞) else (n : ℕ∞) with hτdef
@@ -155,11 +155,11 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
     split
     · next h => exact_mod_cast (Nat.find_spec h).1
     · exact le_rfl
-  -- τ is a stopping time: {τ ≤ k} splits into the (≤ k)-crossage union
-  -- and the no-crossage ∩ {n ≤ k} corner
+  -- τ — время остановки: {τ ≤ k} распадается на объединение (≤ k)-пересечений
+  -- и угол без пересечения ∩ {n ≤ k}
   have hτstop : IsStoppingTime 𝒢 τ := by
     intro k
-    -- the (≤ k)-crossage union: finite union of filtration-measurable sets
+    -- объединение (≤ k)-пересечений: конечное объединение измеримых по фильтрации множеств
     have hmeasfirst : MeasurableSet[𝒢 k] {ω | ∃ t, t ≤ k ∧ P ω t} := by
       have hrw : {ω | ∃ t, t ≤ k ∧ P ω t}
           = ⋃ t ∈ Finset.range (k + 1), {ω | P ω t} := by
@@ -179,7 +179,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
       · have hset : {ω | P ω t} = ∅ := by ext ω; simp [hPdef, htn]
         rw [hset]
         exact @MeasurableSet.empty Ω (𝒢 k)
-    -- the no-crossage corner: in 𝒢 n ⊆ 𝒢 k, or the intersection is empty
+    -- угол без пересечения: в 𝒢 n ⊆ 𝒢 k, или пересечение пусто
     have hmeassecond :
         MeasurableSet[𝒢 k] ({ω | ¬ ∃ t, P ω t} ∩ {ω | (n : ℕ∞) ≤ (k : ℕ∞)}) := by
       by_cases hnk : n ≤ k
@@ -218,7 +218,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
           · exact absurd ⟨t, ht⟩ hex
           · exact hnk
     exact hmem ▸ hmeasfirst.union hmeassecond
-  -- on the crossing event the stopped value is at least c
+  -- на событии пересечения остановленное значение не меньше c
   have hcross : ∀ ω ∈ {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω},
       c ≤ stoppedValue L τ ω := by
     rintro ω ⟨t, htmem, ht⟩
@@ -230,7 +230,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
       untopD_coe_enat (Classical.arbitrary ℕ) _
     rw [hun]
     exact (Nat.find_spec hex).2
-  -- the stopped value is nonnegative and integrable
+  -- остановленное значение неотрицательно и интегрируемо
   have hSVnn : ∀ ω, 0 ≤ stoppedValue L τ ω := fun ω => hLnn _ _
   have hint : Integrable (stoppedValue L τ) μ := by
     have hsub : Submartingale (-L) 𝒢 μ := hL.neg
@@ -238,7 +238,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
       funext ω; simp only [stoppedValue, Pi.neg_apply, neg_neg]
     rw [heq]
     exact (hsub.integrable_stoppedValue hτstop hτbdd).neg
-  -- Markov on the crossing set: c · Pr[cross] ≤ ∫_cross L_τ
+  -- Марков на множестве пересечения: c · Pr[cross] ≤ ∫_cross L_τ
   have hMeasA : MeasurableSet {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω} := by
     have hE : {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω}
         = ⋃ t ∈ Finset.range (n + 1), {ω | c ≤ L t ω} := by
@@ -250,7 +250,7 @@ theorem ville_supermartingale {L : ℕ → Ω → ℝ} (hL : Supermartingale L �
   have hM := setIntegral_ge_of_const_le_real
     (s := {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω})
     hMeasA (measure_ne_top _ _) hcross hint.integrableOn
-  -- ∫_cross L_τ ≤ ∫ L_τ ≤ E[L_0] (optional stopping)
+  -- ∫_cross L_τ ≤ ∫ L_τ ≤ E[L_0] (опциональная остановка)
   have hMono : ∫ ω in {ω | ∃ t ∈ Finset.range (n + 1), c ≤ L t ω}, stoppedValue L τ ω ∂μ
       ≤ μ[stoppedValue L τ] :=
     setIntegral_le_integral hint (ae_of_all μ hSVnn)
@@ -357,12 +357,12 @@ theorem anytime_safety_stochastic (m : ℕ → ℕ) (hm : ∀ t, 0 < m t)
         → (∀ i, -(eps t i + noiseEps K sigma (d t) (m t) (delta0 * rho ^ t))
             ≤ ⟪g t i, d t⟫_ℝ)} ≥ 1 - delta := by
   classical
-  -- the per-step certificate event
+  -- событие пошагового сертификата
   set Good : ℕ → Set Ω := fun t =>
     {ω | (∀ i, -eps t i ≤ ⟪g t i + (m t : ℝ)⁻¹ • ∑ j, xi t i j ω, d t⟫_ℝ)
         → (∀ i, -(eps t i + noiseEps K sigma (d t) (m t) (delta0 * rho ^ t))
             ≤ ⟪g t i, d t⟫_ℝ)} with hGooddef
-  -- per-step concentration: δₜ = δ₀·ρᵗ ∈ (0,1) and the SafeQP transfer
+  -- пошаговая концентрация: δₜ = δ₀·ρᵗ ∈ (0,1) и перенос SafeQP
   have hdelta_t : ∀ t, delta0 * rho ^ t ∈ Set.Ioo 0 1 := by
     intro t
     obtain ⟨hd1, hd2⟩ := Set.mem_Ioo.mp hdelta
@@ -372,7 +372,7 @@ theorem anytime_safety_stochastic (m : ℕ → ℕ) (hm : ∀ t, 0 < m t)
     rw [div_le_iff₀ hpos] at h_budget
     have h3 : delta * (1 - rho) < 1 := by nlinarith
     nlinarith
-  -- measurability of the certificate events
+  -- измеримость событий сертификата
   have hinner : ∀ t i (ω : Ω),
       ⟪g t i + (m t : ℝ)⁻¹ • ∑ j, xi t i j ω, d t⟫_ℝ
         = ⟪g t i, d t⟫_ℝ + (m t : ℝ)⁻¹ * ∑ j, ⟪xi t i j ω, d t⟫_ℝ := by
@@ -413,7 +413,7 @@ theorem anytime_safety_stochastic (m : ℕ → ℕ) (hm : ∀ t, 0 < m t)
     rw [hEq2]
     refine MeasurableSet.union ?_ (MeasurableSet.iInter fun i => hMargin t i)
     exact MeasurableSet.compl (MeasurableSet.iInter fun i => hCert t i)
-  -- per-step concentration: the SafeQP transfer at δₜ = δ₀·ρᵗ
+  -- пошаговая концентрация: перенос SafeQP при δₜ = δ₀·ρᵗ
   have h_step : ∀ t, μ.real ((Good t)ᶜ) ≤ delta0 * rho ^ t := by
     intro t
     have hgood := stochastic_safeQP_feasibility (m := m t) (hm t) (g := g t)

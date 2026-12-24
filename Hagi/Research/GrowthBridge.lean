@@ -956,7 +956,7 @@ theorem geometric_growth_from_certificate
     hstep hlow hup hdyn hrhogk hbeta' hcone0
   -- takeoff через ствол упругости: ручная
   -- индукция сворачивается к
-  -- TakeoffElasticity.elasticity_chain_horizon с постоянной
+  -- утверждение TakeoffElasticity.elasticity_chain_horizon с постоянной
   -- цепочечной упругостью e t = (beta^4 * kappa) * k
   -- (конус даёт пер-шаговую нижнюю оценку упругости
   -- только внутри горизонта — отсюда горизонтная форма).
@@ -1209,7 +1209,7 @@ theorem growth_state_geometric_growth (S : GrowthState X) (sigma : ℕ → ℕ)
         have hs0 : sigma t = 0 := by omega
         rw [hs0, pow_zero, mul_one, growCycle_capability_succ]
         linarith
-      · -- success: σ t = 1, the multiplicative law
+      · -- успех: σ t = 1, мультипликативный закон
         have hs1 : sigma t = 1 := by omega
         have hm := growMul_step_multiplicative (growCycle t S) alpha
           (hCpos t)

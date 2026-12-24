@@ -9,48 +9,48 @@ import Mathlib.Tactic
 
 
 /-!
-# Total compute to quality: descent rate × per-step work
+# Суммарные вычисления до качества: скорость спуска × работа на шаг
 
-The GOAL's «минимизация вычислений» end-to-end: how many certified
-steps does it take to reach quality ε (the descent rate), and what
-is the TOTAL certified compute (steps × per-step FLOP). Both
-carriers already landed; only the COMPOSITION is new:
+Сквозное воплощение «минимизация вычислений» из ЦЕЛИ: сколько
+сертифицированных шагов нужно, чтобы достичь качества ε (скорость спуска), и каков
+СУММАРНЫЙ сертифицированный объём вычислений (шаги × FLOP на шаг). Оба
+носителя уже есть; новым является только их КОМПОЗИЦИЯ:
 
-* the descent-rate carrier is (`Hagi.Model.CEDescent`): the
-  one-step certificate `ceOneHot_next_le`
-  `next ≤ cur − η·A + (η·R)²/8`, which at the safe step
-  `safeStepSize = 4A/R²` (`ceMajorizer_safeStep_eq`) certifies the
-  EXACT drop `d = 2·A²/R²` (`ceOneHot_safeStep_le_residual`).
-  CITED IN DOCSTRINGS ONLY — the composition takes the uniform
-  drop as a PREMISE over the kernel's `CertStepGen.drop`
-  field; no rate constants are invented or re-derived here.
-* the per-step FLOP carrier is
-  (`Hagi.Contracts.SparseInferenceCert`): the work model
+* носитель скорости спуска — (`Hagi.Model.CEDescent`): пошаговый
+  сертификат `ceOneHot_next_le`
+  `next ≤ cur − η·A + (η·R)²/8`, который на безопасном шаге
+  `safeStepSize = 4A/R²` (`ceMajorizer_safeStep_eq`) сертифицирует
+  ТОЧНОЕ падение `d = 2·A²/R²` (`ceOneHot_safeStep_le_residual`).
+  ЦИТИРУЕТСЯ ТОЛЬКО В СТРОКАХ ДОКУМЕНТАЦИИ — композиция берёт равномерное
+  падение как ПОСЫЛКУ над полем `CertStepGen.drop`
+  ядра; никакие константы скорости здесь не изобретаются и не выводятся заново.
+* носитель FLOP на шаг —
+  (`Hagi.Contracts.SparseInferenceCert`): модель работы
   `denseMatVecWork n = n²`, `lowRankMatVecWork k n = 2kn`,
-  `lowrank_op_ratio` — cited verbatim, not re-proved.
-* the kernel is (`Hagi.Cert.CertStepGen`): the drop telescope
-  `trajectory_telescope_gen` is the engine; this module adds the
-  missing BUDGET telescope (the exact ledger identity) and the
-  step-count / total-compute / tradeoff / packaging theorems on
-  top.
+  `lowrank_op_ratio` — цитируется дословно, не доказывается заново.
+* ядро — (`Hagi.Cert.CertStepGen`): телескоп падения
+  `trajectory_telescope_gen` — это двигатель; этот модуль добавляет
+  недостающий БЮДЖЕТНЫЙ телескоп (точное тождество реестра) и теоремы
+  о числе шагов / суммарных вычислениях / компромиссе / упаковке
+  поверх него.
 
-Honest scope:
+Честная область действия:
 
-* DETERMINISTIC descent premise only: the uniform-drop hypothesis
-  is the honest interface to the carrier; no adaptivity, no
-  SGD noise, no stochastic rates are claimed.
-* The (d, W) frontier is EMPIRICAL: whether the compressed
-  configuration's descent constant survives (`d ≤ d'` in
-  `lowrank_total_compute_le`) is a PREMISE — no claim that
-  compression preserves the descent rate; the tradeoff is
-  explicit: total(d, W) = (Δ₀/d)·W is minimized over the frontier.
-* The step-count minimality premise (`hceil` in
-  `total_compute_to_quality`) is honest ceiling arithmetic: only
-  `Δ₀ ≤ n·d` follows from descent (a trajectory may overrun); the
-  minimal witness n = ⌈Δ₀/d⌉ satisfies BOTH premises.
-* Work measured in the entry-read model; no asymptotics, no
-  hardware model, no probability; numbers live in the numeric
-  `Anchor` lemmas only.
+* только детерминированная посылка спуска: гипотеза равномерного падения —
+  честный интерфейс к носителю; адаптивность, шум
+  SGD и стохастические скорости не утверждаются.
+* Граница (d, W) ЭМПИРИЧЕСКАЯ: сохраняется ли константа спуска у сжатой
+  конфигурации (`d ≤ d'` в
+  `lowrank_total_compute_le`) — это ПОСЫЛКА; не утверждается, что
+  сжатие сохраняет скорость спуска; компромисс явный:
+  total(d, W) = (Δ₀/d)·W минимизируется по границе.
+* Посылка минимальности числа шагов (`hceil` в
+  `total_compute_to_quality`) — честная арифметика округления вверх: из
+  спуска следует только `Δ₀ ≤ n·d` (траектория может пробежать дальше);
+  минимальный свидетель n = ⌈Δ₀/d⌉ удовлетворяет ОБЕИМ посылкам.
+* Работа измеряется в модели чтения элементов; никакой асимптотики, никакой
+  аппаратной модели, никакой вероятности; числа живут только в числовых
+  леммах `Anchor`.
 -/
 
 open Hagi.Contracts.SparseInferenceCert
@@ -61,15 +61,15 @@ namespace Hagi.Contracts.ComputeToQuality
 variable {S TaskId : Type*}
 variable (M : Hagi.Cert.SystemMetrics S TaskId) (obl : Hagi.Cert.StepObligations TaskId)
 
-/-! ## The budget telescope (the fourth channel) -/
+/-! ## Бюджетный телескоп (четвёртый канал) -/
 
-/-- **Budget telescope** — the missing fourth telescope
-kernel (drop, delta and risk already telescope): the terminal
-compute budget is the initial budget minus the EXACT sum of
-per-step spends (induction on `CertStepGen.budget_next`; the
-identity form, stronger than the pointwise `CertStepGen.budgetBound`).
-This is the resource-ledger law the budget pattern demanded
-for compute. -/
+/-- **Бюджетный телескоп** — недостающий четвёртый телескоп
+ядра (падение, дельта и риск уже телескопируются): конечный
+бюджет вычислений равен начальному бюджету минус ТОЧНАЯ сумма
+расходов по шагам (индукция по `CertStepGen.budget_next`; форма
+тождества, более сильная, чем поточечный `CertStepGen.budgetBound`).
+Это закон реестра ресурсов, которого бюджетный паттерн требовал
+для вычислений. -/
 theorem budget_telescope_gen (deltaLevel : S → ℝ)
     (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1))) :
@@ -77,18 +77,19 @@ theorem budget_telescope_gen (deltaLevel : S → ℝ)
       - ∑ j ∈ Finset.range n, (steps j).budgetSpend :=
   Hagi.Cert.additive_ledger_telescope_eq (level := M.budget) n t steps
 
-/-! ## Steps to quality (the descent-rate side) -/
+/-! ## Шаги до качества (сторона скорости спуска) -/
 
-/-- **MAIN 1 — steps to quality**: if every certified step drops
-the objective by at least `d` (the uniform-drop premise — the
-honest interface to the carrier: at the safe step the
-certified drop is exactly `2·A²/R²` per `ceOneHot_safeStep_le_
-residual`, but NO constant is baked in here), and the initial gap
-`Δ₀ = objective (t 0) − ε` fits in `n` drops (`Δ₀ ≤ n·d`), then
-after `n` steps the quality floor ε is met: `objective (t n) ≤ ε`.
-Pure telescoping
-(the engine is `trajectory_telescope_gen`; the sum bound is
-`Finset.sum_le_sum`). No upper bound on n is claimed or needed. -/
+/-- **ГЛАВНЫЙ 1 — шаги до качества**: если каждый сертифицированный шаг понижает
+целевую функцию не менее чем на `d` (посылка равномерного падения — честный
+интерфейс к носителю: на безопасном шаге сертифицированное
+падение равно ровно `2·A²/R²` согласно
+`ceOneHot_safeStep_le_
+residual`, но здесь не вшита НИКАКАЯ константа), и начальный зазор
+`Δ₀ = objective (t 0) − ε` помещается в `n` падений (`Δ₀ ≤ n·d`), то
+после `n` шагов пол качества ε достигнут: `objective (t n) ≤ ε`.
+Чистое телескопирование
+(двигатель — `trajectory_telescope_gen`; оценка суммы —
+`Finset.sum_le_sum`). Верхняя граница на n не утверждается и не нужна. -/
 theorem steps_to_quality (deltaLevel : S → ℝ)
     (ε d : ℝ) (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -102,17 +103,17 @@ theorem steps_to_quality (deltaLevel : S → ℝ)
       _ ≤ ∑ j ∈ Finset.range n, (steps j).drop := Finset.sum_le_sum hd
   linarith
 
-/-! ## Total compute to quality (steps × per-step FLOP) -/
+/-! ## Суммарные вычисления до качества (шаги × FLOP на шаг) -/
 
-/-- **MAIN 2 — total compute to quality**: the ceiling arithmetic
-of steps × per-step FLOP — with every step spending ≤ W of compute
-budget and the step count being the MINIMAL witness (the honest
-ceiling premise `n·d ≤ Δ₀ + d`, satisfied by n = ⌈Δ₀/d⌉ where Δ₀ =
-`objective (t 0) − ε` is the initial gap and d the uniform
-certified drop of MAIN 1; minimality does NOT follow from descent
-alone — a trajectory may overrun), the total certified compute is at most
-`(Δ₀ + d)/d · W ≤ (Δ₀/d + 1)·W`: the end-to-end statement of
-«минимизация вычислений». -/
+/-- **ГЛАВНЫЙ 2 — суммарные вычисления до качества**: арифметика округления вверх
+для произведения «шаги × FLOP на шаг» — если каждый шаг тратит ≤ W
+бюджета вычислений и число шагов является МИНИМАЛЬНЫМ свидетелем (честная
+посылка округления вверх `n·d ≤ Δ₀ + d`, выполненная для n = ⌈Δ₀/d⌉, где Δ₀ =
+`objective (t 0) − ε` — начальный зазор, а d — равномерное
+сертифицированное падение из ГЛАВНОГО 1; минимальность НЕ следует из одного
+лишь спуска — траектория может пробежать дальше), то суммарные сертифицированные
+вычисления не превосходят `(Δ₀ + d)/d · W ≤ (Δ₀/d + 1)·W`: сквозное
+утверждение «минимизация вычислений». -/
 theorem total_compute_to_quality (deltaLevel : S → ℝ)
     (ε d W : ℝ) (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -133,23 +134,23 @@ theorem total_compute_to_quality (deltaLevel : S → ℝ)
   calc ∑ j ∈ Finset.range n, (steps j).budgetSpend ≤ (n : ℝ) * W := hsum
     _ ≤ (M.objective (t 0) - ε + d) / d * W := hstep
 
-/-- The idealized total-compute product `(Δ₀/d)·W`: the budget-to-
-quality functional minimized over the empirical (d, W) frontier
-(the DEFINITION the tradeoff theorem and the anchors speak about;
-noncomputable — ℝ division). -/
+/-- Идеализированное произведение суммарных вычислений `(Δ₀/d)·W`: функционал
+«бюджет → качество», минимизируемый по эмпирической границе (d, W)
+(ОПРЕДЕЛЕНИЕ, о котором говорят теорема о компромиссе и якоря;
+невычислимо — деление в ℝ). -/
 noncomputable def totalComputeProduct (Δ d W : ℝ) : ℝ := Δ / d * W
 
-/-- **The sparsity tradeoff, honest premise-form**: if the
-COMPRESSED configuration's per-step descent constant is no better
-than the dense one (`hdd : d ≤ d'` — a PREMISE; no claim that
-compression preserves the descent rate), the gap is nonnegative,
-and the rank is low enough for the per-step advantage (`2k ≤ n`,
- making the `lowrank_op_ratio` work fraction ≤ 1), then the idealized
-low-rank total compute `(Δ₀/d')·2kn` beats the dense `(Δ₀/d)·n²`:
-on the (d, W) frontier the cheaper per-step work wins exactly when
-the descent constant does not degrade. The work products are CITED
-(`denseMatVecWork`, `lowRankMatVecWork`, `lowrank_op_ratio`), the
-comparison is the only new content. -/
+/-- **Компромисс за счёт разреженности, в честной форме посылки**: если
+константа спуска на шаг у СЖАТОЙ конфигурации не лучше, чем у
+плотной (`hdd : d ≤ d'` — ПОСЫЛКА; не утверждается, что
+сжатие сохраняет скорость спуска), зазор неотрицателен,
+и ранг достаточно мал для преимущества на шаге (`2k ≤ n`,
+ что делает долю работы `lowrank_op_ratio` ≤ 1), то идеализированные
+суммарные вычисления низкого ранга `(Δ₀/d')·2kn` выигрывают у плотных `(Δ₀/d)·n²`:
+на границе (d, W) более дешёвая работа на шаг выигрывает ровно тогда,
+когда константа спуска не ухудшается. Произведения работы ЦИТИРУЮТСЯ
+(`denseMatVecWork`, `lowRankMatVecWork`, `lowrank_op_ratio`), сравнение —
+единственное новое содержание. -/
 theorem lowrank_total_compute_le (Δ d d' : ℝ) {k n : ℕ}
     (hΔ : 0 ≤ Δ) (hd : 0 < d) (hd' : 0 < d') (hdd : d ≤ d')
     (hn : 0 < n) (h2k : 2 * k ≤ n) :
@@ -177,16 +178,16 @@ theorem lowrank_total_compute_le (Δ d d' : ℝ) {k n : ℕ}
           exact mul_le_mul_of_nonneg_left key (mul_nonneg hΔ hD)
     _ = Δ / d * (denseMatVecWork n : ℝ) := by field_simp
 
-/-! ## The resource-ledger packaging -/
+/-! ## Упаковка реестра ресурсов -/
 
-/-- **MAIN 3 — the compute budget certificate**: a trajectory of uniform certified drop d
-and EXACT per-step compute spend W satisfies the three ledger
-obligations simultaneously — the quality floor is met
-(`steps_to_quality`), the budget channel closes exactly
-(`budget_telescope_gen`: `budget (t n) = budget (t 0) − n·W`, the
-nonnegative remainder being the kernel's own `budget_nonneg`), and
-the total-compute ledger is the exact sum `Σ spends = n·W`. The
-end-to-end import for a consumer: one certificate, three books. -/
+/-- **ГЛАВНЫЙ 3 — сертификат бюджета вычислений**: траектория с равномерным
+сертифицированным падением d и ТОЧНЫМ расходом вычислений W на шаг
+одновременно выполняет три обязательства реестра — пол качества достигнут
+(`steps_to_quality`), бюджетный канал замыкается точно
+(`budget_telescope_gen`: `budget (t n) = budget (t 0) − n·W`,
+неотрицательный остаток — это собственный `budget_nonneg` ядра), и
+реестр суммарных вычислений — точная сумма `Σ spends = n·W`.
+Итог для потребителя: один сертификат, три книги. -/
 theorem compute_budget_certificate (deltaLevel : S → ℝ)
     (ε d W : ℝ) (n : ℕ) (t : ℕ → S)
     (steps : ∀ j : ℕ, Hagi.Cert.CertStepGen M obl deltaLevel (t j) (t (j + 1)))
@@ -203,18 +204,18 @@ theorem compute_budget_certificate (deltaLevel : S → ℝ)
   · rw [Finset.sum_congr rfl (fun j hj => hW j hj),
       Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
-/-! ## Numeric anchors: Δ₀ = 1, d = 0.01, W = 1000 -/
+/-! ## Числовые якоря: Δ₀ = 1, d = 0.01, W = 1000 -/
 
 namespace Anchor
 
-/-- The anchor gap closes in exactly 100 certified drops of 1/100:
-`Δ₀ = 1`, `d = 1/100` — the premise `hgap` of
-`steps_to_quality` instantiated (norm_num). -/
+/-- Якорный зазор закрывается ровно за 100 сертифицированных падений по 1/100:
+`Δ₀ = 1`, `d = 1/100` — посылка `hgap` теоремы
+`steps_to_quality` с подставленными значениями (norm_num). -/
 theorem anchor_gap : (1 : ℝ) - (1 : ℝ) / 100 ≤ 100 * ((1 : ℝ) / 100) := by norm_num
 
-/-- The anchor total compute: `totalComputeProduct 1 (1/100) 1000
-= 100000` — 100 certified steps at 1000 FLOPs of per-step work:
-100000 total certified FLOPs to quality (norm_num). -/
+/-- Якорные суммарные вычисления: `totalComputeProduct 1 (1/100) 1000
+= 100000` — 100 сертифицированных шагов по 1000 FLOPs работы на шаг:
+100000 суммарных сертифицированных FLOPs до качества (norm_num). -/
 theorem anchor_total : totalComputeProduct 1 ((1 : ℝ) / 100) 1000 = 100000 := by
   unfold totalComputeProduct; norm_num
 

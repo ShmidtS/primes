@@ -347,7 +347,7 @@ terni4 чередует `q → snap` (обновление шаблона) и
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Форма Грама функционального LS-масштаба: для функциональной
 ошибки `‖X w − s • (X q)‖²` оптимальный масштаб — это `s* =
 (qᵀ H w)/(qᵀ H q)`, где `H = Xᵀ X`, при `qᵀ H q > 0`.
@@ -367,7 +367,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
   set v : m → ℝ := X *ᵥ q with hv
   set A : ℝ := ∑ i, u i * v i with hA
   set B : ℝ := ∑ i, v i * v i with hB
-  -- the Gram quantities are the coordinate sums (adjointness)
+  -- величины Грама — это суммы координат (сопряжённость)
   have hAeq : A = ∑ j, q j * ((Xᵀ *ᵥ (X *ᵥ w)) j) := by
     have h1 : (X *ᵥ w) ⬝ᵥ (X *ᵥ q)
         = (Xᵀ *ᵥ (X *ᵥ w)) ⬝ᵥ q := by
@@ -387,7 +387,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
     change (X *ᵥ q) ⬝ᵥ (X *ᵥ q) = ∑ j, q j * ((Xᵀ *ᵥ (X *ᵥ q)) j)
     rw [h1, dotProduct]
     exact Finset.sum_congr rfl fun j _ => mul_comm _ _
-  -- the cross term vanishes at the optimal scale
+  -- перекрёстный член исчезает при оптимальном масштабе
   have hBpos : 0 < B := hBeq ▸ hqHq
   have hBne : B ≠ 0 := ne_of_gt hBpos
   set s₀ : ℝ := A / B with hs₀
@@ -398,7 +398,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
     rw [h1, Finset.sum_sub_distrib, ← hA]
     rw [← Finset.mul_sum, ← hB, hs₀, div_mul_cancel₀ _ hBne,
       sub_eq_zero]
-  -- complete the square
+  -- выделяем полный квадрат
   have hexp : ∀ i : m,
       (u i - v i * s) ^ 2
         = ((u i - v i * s₀) + v i * (s₀ - s)) ^ 2 := by
@@ -412,7 +412,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
     ring
   rw [Finset.sum_congr rfl fun i _ => (hexp i).trans (hsplit i)]
   rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
-  -- the goal's LHS optimal scale is s₀ = A/B by the identities
+  -- оптимальный масштаб левой части цели: s₀ = A/B по тождествам
   have hs : (∑ j, q j * ((Xᵀ *ᵥ X *ᵥ w) j))
       / (∑ j, q j * ((Xᵀ *ᵥ X *ᵥ q) j)) = s₀ := by
     rw [← hAeq, ← hBeq, hs₀]
@@ -423,7 +423,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
     intro i
     rw [hs]
   rw [Finset.sum_congr rfl fun i _ => hgoal i]
-  -- the cross term: 2(s₀-s)·∑(u-vs₀)v = 0
+  -- перекрёстный член: 2(s₀-s)·∑(u-vs₀)v = 0
   have hcross' : ∑ i, (u i - v i * s₀) * v i = 0 := by
     have hmem : ∀ i : m, (u i - v i * s₀) * v i
         = (u i - s₀ * v i) * v i := by
@@ -439,7 +439,7 @@ theorem lsScale_gram {m : Type*} [Fintype m]
       ring
     rw [Finset.sum_congr rfl fun i _ => hmem i, Finset.mul_sum]
   rw [hcrossterm2, hcross', mul_zero, add_zero]
-  -- the square term is nonnegative
+  -- квадратичный член неотрицателен
   have hsq : 0 ≤ ∑ i, (v i * (s₀ - s)) ^ 2 :=
     Finset.sum_nonneg fun i _ => by positivity
   linarith

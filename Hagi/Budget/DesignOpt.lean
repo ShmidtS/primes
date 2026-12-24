@@ -116,7 +116,7 @@ theorem spectral_rank_exists (sigma : ℕ → ℝ) (eps : ℝ)
     (heps : 0 < eps) (s : Finset ℕ) (hs : s.Nonempty) :
     ∃ r : ℕ, ∑ j ∈ s.filter (fun j => j ≥ r), (sigma j)^2
       ≤ eps * ∑ j ∈ s, (sigma j)^2 := by
-  -- take r = max s + 1: the tail set is empty, the sum is 0
+  -- берём r = max s + 1: хвостовое множество пусто, сумма равна 0
   obtain ⟨j0, hj0⟩ := hs
   set m := s.max' ⟨j0, hj0⟩ with hm
   refine ⟨m + 1, ?_⟩
@@ -156,10 +156,10 @@ theorem spectral_rank_min (sigma : ℕ → ℝ) (eps : ℝ)
 интервале ⟹ ∃ t, e_t ≤ ε_NS, дающее по матрицам число s*)
 остаётся открытым и является
 честной версией этой теоремы. -/
--- The wall-clock model (two-cost structure). The constrained program behind it
--- is not formalized; roofline laws below are proved.
+-- Модель реального времени (структура двух затрат). Связанная с ней ограниченная
+-- программа не формализована; законы roofline ниже доказаны.
 -- 
--- wall-clock model; the two-cost structure is the object.
+-- модель реального времени; объект — структура двух затрат
 noncomputable def wallClock (F B Rc Rb Tl : ℝ) : ℝ :=
     max (F / Rc) (B / Rb) + Tl
 

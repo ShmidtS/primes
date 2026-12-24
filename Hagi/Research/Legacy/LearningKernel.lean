@@ -56,7 +56,7 @@ theorem grow_premise_derived (S S' : GenState X)
     have h3 : S.toGrowthState.effects.growGain
         ≤ S'.toGrowthState.capability := by linarith
     linarith
-  -- итог: growEnergy = energy − E' ≤ energy − gain
+  -- итог выкладки: growEnergy = energy − E' ≤ energy − gain
   linarith [hspent, hgain2]
 
 

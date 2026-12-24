@@ -107,7 +107,7 @@ theorem frobSq_outerSum (s : Finset n) (σ : n → ℝ)
   -- hu/hv: ортонормальность → if c = d
   rw [Finset.sum_congr rfl (fun c _ => Finset.sum_congr rfl
     (fun d _ => by rw [hu c d, hv c d]))]
-  -- Kronecker: (if c = d then 1 else 0)² → ite-форма
+  -- Кронекер: (if c = d then 1 else 0)² → ite-форма
   have hkr : ∀ c d : n, σ c * σ d
       * (if c = d then 1 else 0) * (if c = d then 1 else 0)
       = if c = d then σ c * σ c else 0 := by

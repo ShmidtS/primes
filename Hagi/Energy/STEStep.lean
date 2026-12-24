@@ -113,10 +113,10 @@ theorem tern_scale_invariance (w c s : ℝ) (hc : 0 < c) (hs : 0 < s) :
   rw [hdiv]
 
 -- Not a theorem (`A = A` by `rfl`):
--- The storage rate log2(3) = 1.5849625007211565 bits/trit
--- («измерено» via #eval) is an evaluable constant, not a
--- theorem; the 16/log2(3) ≈ 10.09x compression factor is
--- arithmetic on that constant.
+-- Скорость хранения log2(3) = 1.5849625007211565 бит/трит
+-- («измерено» через #eval) — вычислимая константа, а не
+-- теорема; коэффициент сжатия 16/log2(3) ≈ 10.09x — это
+-- арифметика на этой константе.
 
 end Ternary
 
@@ -180,7 +180,7 @@ theorem ste_residual_of_tern (gradStep s : ℝ)
   nlinarith [h, hs]
 
 
--- content lives in ste_step_residual's docstring and bound.)
+-- содержание находится в docstring и границе ste_step_residual.)
 
 open scoped RealInnerProductSpace in
 /-- **Условие пригодности STE-шага (векторный аналог `ste_step_residual`).** Пусть функция

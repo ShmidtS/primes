@@ -25,7 +25,8 @@ namespace Hagi.Contracts.BudgetedBatchCE
 /-!
 # BatchCEBudgetExpanded
 
-Expanded-state half-step descent and the computed five-task batch evaluation through the actual MGDA step.
+Полушаг спуска в расширенном состоянии и вычислимая пакетная оценка по пяти задачам
+через фактический шаг MGDA.
 -/
 
 
@@ -36,12 +37,12 @@ open Hagi.Contracts.BatchCEStep Hagi.Model.CEExpansion
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- One new backbone coordinate and two new optimizer moments are the
-incremental persistent state coefficients, not a byte or RAM measurement. -/
+/-- Одна новая координата остова и два новых момента оптимизатора — это коэффициенты
+прироста постоянного состояния, а не измерение в байтах или ОЗУ. -/
 def expandedStateCoefficients : ℕ := 3
 
-/-- Construct the genuinely one-coordinate-wider state.  All dependent-width
-fields are freshly constructed; independent state and old prefixes are kept. -/
+/-- Строим состояние, реально шире на одну координату. Все поля, зависящие от ширины,
+строятся заново; независимое состояние и старые префиксы сохраняются. -/
 noncomputable def expandedTrainState {n a r c k : ℕ}
     (S : TrainState n a r c k) : TrainState (n + 1) a r c k where
   model := {
@@ -57,14 +58,14 @@ noncomputable def expandedTrainState {n a r c k : ℕ}
   saf := S.saf
   qual := S.qual
 
-/-- The actual expanded state has zero in the new readout coordinate. -/
+/-- В фактическом расширенном состоянии новая координата считывания равна нулю. -/
 theorem coreParameters_expandedTrainState {n a r c k : ℕ}
     (S : TrainState n a r c k) :
     coreParameters (expandedTrainState S) =
       expandedParameters (coreParameters S) 0 := rfl
 
-/-- Entry into the widened state preserves each supplied sample's actual CE,
-even when the appended latent feature is nonzero. -/
+/-- Переход в расширенное состояние сохраняет фактическую CE каждого предъявленного
+образца, даже если добавленный латентный признак ненулевой. -/
 theorem batchSampleCE_expandedTrainState
     (X : Fin B → Matrix V (Fin n) ℝ) (Z : Fin B → V → ℝ)
     (y : Fin B → V) (S : TrainState n a r c k) (b : Fin B) :
@@ -76,8 +77,8 @@ theorem batchSampleCE_expandedTrainState
   rw [coreParameters_expandedTrainState]
   exact ceOneHot_expandedParameters_zero (X b) (coreParameters S) (Z b) (y b)
 
-/-- Construct one wider zero-initialized state, then run the existing guarded
-half-window training step at a supplied direction in the enlarged space. -/
+/-- Строим одно расширенное состояние с нулевой инициализацией, затем выполняем существующий
+охраняемый полушаг обучения по заданному направлению в расширенном пространстве. -/
 noncomputable def expandedHalfTrainStep
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -87,8 +88,8 @@ noncomputable def expandedHalfTrainStep
     (fun _ => D) (expandedTrainState S)
     (expandedFeatureEvaluationCount B V + trainingCost) opRisk write
 
-/-- Growth into the zero-initialized wider state composes with ordinary guarded
-training to give actual samplewise nonregression against the original model. -/
+/-- Рост в расширенное состояние с нулевой инициализацией вместе с обычным охраняемым
+обучением даёт фактическое неотрицание по каждому образцу относительно исходной модели. -/
 theorem batchSampleCE_expandedHalfTrainStep_le
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -110,8 +111,8 @@ theorem batchSampleCE_expandedHalfTrainStep_le
     _ = batchSampleCE X y b S :=
       batchSampleCE_expandedTrainState X Z y S b
 
-/-- The legal enlarged half-step dominates the certified minimum quadratic
-residual and transports its bound to the original model's CE. -/
+/-- Допустимый расширенный полушаг не хуже сертифицированного минимального квадратичного
+остатка и переносит его границу на CE исходной модели. -/
 theorem batchSampleCE_expandedHalfTrainStep_le_minQuadraticMargin
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -175,8 +176,8 @@ theorem batchSampleCE_expandedHalfTrainStep_le_minQuadraticMargin
             (coreParameters (expandedTrainState S)) y D) := by
       rw [batchSampleCE_expandedTrainState X Z y S b]
 
-/-- An affordable, fully certified enlarged step strictly improves every
-sample's actual CE relative to the original narrow model. -/
+/-- Доступный по бюджету и полностью сертифицированный расширенный шаг строго улучшает
+фактическую CE каждого образца относительно исходной узкой модели. -/
 theorem batchSampleCE_expandedHalfTrainStep_lt
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -217,8 +218,8 @@ theorem batchSampleCE_expandedHalfTrainStep_lt
     _ = batchSampleCE X y b S :=
       batchSampleCE_expandedTrainState X Z y S b
 
-/-- The accepted step can actually learn the appended readout coordinate; its
-last coefficient is the old zero plus the half-window times its direction. -/
+/-- Принятый шаг действительно может обучать добавленную координату считывания: её
+последний коэффициент равен старому нулю плюс полуокно, умноженное на направление. -/
 theorem coreParameters_expandedHalfTrainStep_last
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -249,8 +250,8 @@ theorem coreParameters_expandedHalfTrainStep_last
     (coreParameters S).ofLp 0) (Fin.last n) = 0
   simp
 
-/-- An affordable combined operation-cell cost leaves nonnegative budget
-after expansion and the guarded training step, including fallback branches. -/
+/-- Доступная суммарная стоимость в ячейках операций оставляет неотрицательный бюджет
+после расширения и охраняемого шага обучения, включая запасные ветки. -/
 theorem expandedHalfTrainStep_budget_nonneg
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -267,8 +268,8 @@ theorem expandedHalfTrainStep_budget_nonneg
     opRisk write (by simpa only [expandedTrainState] using hbudget)
   simpa only [expandedHalfTrainStep] using h
 
-/-- Under the complete certificate, accepted enlarged training has exact
-declared cost accounting from the original state's accumulated flops. -/
+/-- При полном сертификате принятое расширенное обучение точно учитывает объявленную
+стоимость от накопленных flops исходного состояния. -/
 theorem expandedHalfTrainStep_flops_of_active
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (Z : Fin B → V → ℝ) (D : EuclideanSpace ℝ (Fin (n + 1)))
@@ -294,21 +295,22 @@ theorem expandedHalfTrainStep_flops_of_active
 
 /-! ## Computed five-task batch evaluation through the actual MGDA step
 
-`batchCEMeasured` is a mathematical, parameter-computed evaluation of named
-supervised tasks.  It does not read stored `TrainState.qual`, make those five
-sample indices into external task categories, or assert fresh-data confidence.
-The negative-CE orientation matches `FloorKept`: higher evaluation is better.
+`batchCEMeasured` — это математическая, вычисляемая по параметрам оценка именованных
+задач с учителем. Она не читает сохранённое `TrainState.qual`, не превращает эти пять
+индексов образцов во внешние категории задач и не утверждает уверенность на новых данных.
+Ориентация через отрицательную CE согласована с `FloorKept`: чем выше оценка, тем лучше.
 -/
 open Hagi.Unified.HonestTransition Hagi.Unified.CertifiedLoop
   Hagi.Unified.LinkedQVec
 
-/-- Actual per-task CE, negated for the higher-is-better quality-floor API. -/
+/-- Фактическая CE по задаче со знаком минус: интерфейс пола качества устроен так, что
+больше — лучше. -/
 noncomputable def batchCEMeasured (X : Fin 5 → Matrix V (Fin n) ℝ)
     (y : Fin 5 → V) : MeasuredState (TrainState n a r c k) where
   evaluate := fun S i => -batchSampleCE X y i S
 
-/-- Any supplied-batch computed quality floor survives the existing guarded
-minimum-norm transition, including a rejected update that returns `S`. -/
+/-- Любой вычисленный по предъявленному пакету пол качества выдерживает существующий
+охраняемый переход минимальной нормы, включая отвергнутое обновление, возвращающее `S`. -/
 theorem floor_kept_batchMinimumNormTrainStep
     (X : Fin 5 → Matrix V (Fin n) ℝ) (y : Fin 5 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -321,8 +323,8 @@ theorem floor_kept_batchMinimumNormTrainStep
     X y S opCost opRisk write i
   exact (hfloor i).trans (neg_le_neg hle)
 
-/-- Strict mean-CE descent on the admitted nonzero-minimizer MGDA successor,
-using the exact old-minus-new objective gap rather than an assigned effect. -/
+/-- Строгое убывание средней CE на допущенном ненулевом минимизаторе-наследнике MGDA:
+используется точная разность старой и новой целевой функции, а не назначенный эффект. -/
 noncomputable def batchMinimumNormMinimalCert
     (X : Fin 5 → Matrix V (Fin n) ℝ) (y : Fin 5 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -343,10 +345,10 @@ noncomputable def batchMinimumNormMinimalCert
   riskSpend := 0
   delta := 0
 
-/-- A full certificate for the actually executed nonzero-minimizer update:
-strict supplied-batch mean-CE descent and preservation of all five computed
-per-task evaluation floors.  Costs and risk are logical inputs, not runtime
-measurements; this says nothing about external quality or generalization. -/
+/-- Полный сертификат фактически выполненного обновления с ненулевым минимизатором:
+строгое убывание средней CE на предъявленном пакете и сохранение всех пяти вычисленных
+полов оценки по задачам. Стоимость и риск — логические входы, а не замеры времени
+работы; о внешнем качестве или обобщающей способности здесь ничего не говорится. -/
 noncomputable def evaluatedBatchMinimumNormCert
     (X : Fin 5 → Matrix V (Fin n) ℝ) (y : Fin 5 → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)

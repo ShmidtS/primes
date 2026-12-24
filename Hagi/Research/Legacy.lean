@@ -20,17 +20,17 @@ import Hagi.Research.Legacy.TernaryGrad
 import Hagi.Research.Legacy.TopLevel
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
 
-# Hagi.Research.Legacy — archived legacy modules (quarantine, archive move)
+# Hagi.Research.Legacy — архивные устаревшие модули (карантин, перенос в архив)
 
-Legacy vacuous-stack modules (quarantine), physically archived
-under `Hagi/Research/Legacy/` (A19.1, Growth→Research
-precedent). Module names changed `Hagi.Legacy.X` →
-`Hagi.Research.Legacy.X`; original declaration namespaces
-(Hagi.Unified / Hagi.Examples / Hagi.Data / Hagi.Challenge /
-Hagi.Energy) are unchanged, so all FQNs are preserved. Modules stay
-OUTSIDE the root `Hagi` import closure, buildable and CI-covered via
-the `Hagi.Research` lean_lib. The synthetic Nonvacuity witnesses are
-archived here (kept, not deleted).
+Устаревшие модули пустого стека (карантин) физически архивированы
+в `Hagi/Research/Legacy/` (A19.1, прецедент Growth→Research). Имена модулей
+изменены `Hagi.Legacy.X` → `Hagi.Research.Legacy.X`; исходные пространства имён
+(Hagi.Unified / Hagi.Examples / Hagi.Data / Hagi.Challenge / Hagi.Energy)
+не изменились, поэтому все FQN сохранены. Модули остаются ВНЕ корневого
+импорт-замыкания `Hagi`, собираемы и покрыты CI через lean_lib `Hagi.Research`.
+Синтетические свидетели нетривиальности архивированы здесь (сохранены, а не
+удалены).
 -/

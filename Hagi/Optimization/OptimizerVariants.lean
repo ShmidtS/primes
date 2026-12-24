@@ -474,7 +474,7 @@ noncomputable def cautiousMaskCode (u g : ℝ) : ℝ := if u * g < 0 then 0 else
 example : cautiousMaskCode (1:ℝ) 0 = 1 ∧ cautiousMask (1:ℝ) 0 = 0 := by
   simp [cautiousMaskCode, cautiousMask]
 
--- (2) alignment survives for the code variant
+-- (2) согласованность сохраняется и для варианта кода
 /-- Согласованность сохраняется и для варианта кода. -/
 theorem cautiousMaskCode_aligned (u g : ℝ) : 0 ≤ cautiousMaskCode u g * g := by
   unfold cautiousMaskCode
@@ -482,12 +482,12 @@ theorem cautiousMaskCode_aligned (u g : ℝ) : 0 ≤ cautiousMaskCode u g * g :=
   · rw [ite_eq_left h]; simp
   · rw [ite_eq_right h]; exact le_of_not_gt h
 
--- (3) the code variant keeps a momentum step on a dead coordinate
+-- (3) вариант кода сохраняет шаг по мёртвой координате
 /-- Вариант кода сохраняет шаг по мёртвой координате (`g = 0`). -/
 theorem cautiousMaskCode_dead (u : ℝ) : cautiousMaskCode u 0 = u := by
   unfold cautiousMaskCode; simp
 
--- (4) energy split: code step energy = theory step energy + energy on the dead boundary
+-- (4) разложение энергии: шаг кода = шаг теории + энергия на мёртвой границе
 /-- **Разложение энергии.** Энергия шага варианта кода = энергия теоретической маски +
 энергия по мёртвой границе `u·g = 0, u ≠ 0`. -/
 theorem cautiousMaskCode_energy_split (n : ℕ) (u g : Fin n → ℝ) :

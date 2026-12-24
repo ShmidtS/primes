@@ -67,12 +67,12 @@ theorem exists_balanced_allocation {m : ℕ} (c : Fin m → ℝ) (B : ℕ)
       (∀ j k : Fin m, f k ≠ 0 →
         layerError (c j) (f j) ≤ 2 * layerError (c k) (f k)) := by
   classical
-  -- the finite budget-feasible set, in truncated bit widths
+  -- конечное бюджетно-допустимое множество в усечённых битовых ширинах
   set S : Finset (Fin m → Fin (B + 1)) :=
     Finset.univ.filter (fun f => ∑ l, (f l : ℕ) ≤ B) with hS
   have hSne : S.Nonempty :=
     ⟨fun _ => 0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
-  -- the minimizer of the total error
+  -- минимизатор полной ошибки
   obtain ⟨fstar, hfS, hmin⟩ :=
     Finset.exists_min_image S (fun f => totalErrorFin c f) hSne
   have hbudget : ∑ l, (fstar l : ℕ) ≤ B := by
@@ -89,7 +89,7 @@ theorem exists_balanced_allocation {m : ℕ} (c : Fin m → ℝ) (B : ℕ)
       unfold layerError
       exact div_nonneg (hc j) (by positivity)
     linarith
-  -- the improving transfer, as a truncated allocation
+  -- улучшающий перенос как усечённое распределение
   have hglt : totalError c
       (fun l => if l = j then (fstar j : ℕ) + 1
         else if l = k then (fstar k : ℕ) - 1 else (fstar l : ℕ))
@@ -123,7 +123,7 @@ theorem exists_balanced_allocation {m : ℕ} (c : Fin m → ℝ) (B : ℕ)
         Finset.sum_congr rfl (fun l hl => hrest l hl)
     rw [hsumG, hsumF, hrest2, hj', hk']
     omega
-  -- the transfer stays inside the truncated feasible set
+  -- перенос остаётся в усечённом допустимом множестве
   have hgle : ∀ l, gNat l ≤ B := by
     intro l
     refine le_trans
@@ -227,7 +227,7 @@ theorem waterfilling_bound (c : ι → ℝ) (kappa : ℝ)
     simp only [hd]
     rw [Finset.sum_sub_distrib]
     exact sub_eq_zero_of_eq hbudget
-  -- per-position: c i * exp (-κ b i) ≥ λ * (1 - κ d i)
+  -- поточечно: c i * exp (-κ b i) ≥ λ * (1 - κ d i)
   have hper : ∀ i, lam * (1 - kappa * d i)
       ≤ c i * Real.exp (-kappa * b i) := by
     intro i
@@ -248,7 +248,7 @@ theorem waterfilling_bound (c : ι → ℝ) (kappa : ℝ)
       mul_le_mul_of_nonneg_left htan (le_of_lt hlam)
     have hconv : lam * (1 - kappa * d i)
         = lam * (1 + (-kappa * d i)) := by ring
-    -- goal: lam * (1 - κ d i) ≤ c i * exp (-κ b i) = [hterm] λ * exp (-κ d i)
+    -- цель: lam * (1 - κ d i) ≤ c i * exp (-κ b i) = [по hterm] λ * exp (-κ d i)
     rw [hconv, hterm]
     exact hstep
   -- b* residual = N * λ
@@ -288,7 +288,7 @@ theorem waterfilling_inactive_clamp (c_i lam kappa : ℝ)
     (hinactive : c_i ≤ lam) :
     max 0 ((1/kappa) * Real.log (c_i / lam)) = 0 := by
   have hratio : c_i / lam ≤ 1 := (div_le_one₀ hlam).mpr hinactive
-  -- log(c/λ) ≤ 0 ⟸ c/λ ≤ 1 (log monotone at 1)
+  -- log(c/λ) ≤ 0 ⟸ c/λ ≤ 1 (логарифм монотонен в точке 1)
   have hlog : Real.log (c_i / lam) ≤ 0 := by
     have h1 : Real.log (c_i / lam) ≤ Real.log 1 :=
       Real.log_le_log (div_pos hcpos hlam) hratio
@@ -394,7 +394,7 @@ theorem genMean_assoc {ι κ : Type*} [Fintype ι] [Fintype κ]
     rw [Fintype.card_prod]
   have hsum : ∑ p, ce p = ∑ i, ∑ j, ce (i, j) := by
     rw [Fintype.sum_prod_type]
-  -- per-i term equality: (Σⱼ/κ)/ι = Σⱼ/(ικ)
+  -- равенство почленных слагаемых: (Σⱼ/κ)/ι = Σⱼ/(ικ)
   have hterm : ∀ i : ι,
       (∑ j, ce (i, j)) / ((Fintype.card κ : ℝ))
         / ((Fintype.card ι : ℝ))

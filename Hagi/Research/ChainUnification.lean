@@ -33,14 +33,14 @@ theorem training_core_is_measurement_tail (s : DisagreementStages)
     η_p * η_o * η_s = s.α_trunc * s.α_safe * s.α_cap := by
   have hchain := disagreement_chain s
   have h1 : s.E_aligned = s.α_align * s.E_raw := s.h1
-  -- substitute both G_cap expressions
+  -- подставляем оба выражения для G_cap
   rw [hp, hdev, h1] at hchain
-  -- hchain : ηηη · (αa · E_raw) = αa·αt·αs·αc · E_raw
+  -- посылка hchain : ηηη · (αa · E_raw) = αa·αt·αs·αc · E_raw
   have hkey : (η_p * η_o * η_s) * (s.α_align * s.E_raw)
       = (s.α_trunc * s.α_safe * s.α_cap)
         * (s.α_align * s.E_raw) := by
     linarith [hchain]
-  -- cancel the nonzero factor
+  -- сокращаем ненулевой множитель
   have hnz : s.α_align * s.E_raw ≠ 0 := by
     intro hcon
     apply hE

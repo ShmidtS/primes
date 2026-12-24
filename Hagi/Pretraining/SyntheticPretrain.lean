@@ -141,16 +141,16 @@ theorem synth_investment_dominates (τ cstep Csyt Tp Ts : ℝ)
     (hTsCast : (TimeToCapability τ Cs hs : ℝ) = Ts)
     (h_emp_gate : synthGain τ Cp Cs hp hs * cstep > Csyt) :
     τ / (Csyt + Ts * cstep) > τ / (Tp * cstep) := by
-  -- unpack the measured saving into the two crossing times
+  -- раскладываем измеренную экономию в два времени пересечения
   have hgain : synthGain τ Cp Cs hp hs = Tp - Ts := by
     unfold synthGain
     rw [hTp, hTsCast]
   rw [hgain] at h_emp_gate
-  -- the gate says the composite cost is strictly smaller
+  -- ворота говорят, что составная цена строго меньше
   have hcmp : Csyt + Ts * cstep < Tp * cstep := by
     have hring : (Tp - Ts) * cstep = Tp * cstep - Ts * cstep := by ring
     linarith
-  -- both denominators are strictly positive
+  -- оба знаменателя строго положительны
   have hpos1 : 0 < Csyt + Ts * cstep := by
     have hTc : 0 ≤ Ts * cstep := mul_nonneg hTs (le_of_lt hcstep)
     linarith
@@ -162,7 +162,7 @@ theorem synth_investment_dominates (τ cstep Csyt Tp Ts : ℝ)
       linarith
     have hTp3 : 0 < Tp := lt_of_le_of_lt hTs hTp2
     exact mul_pos hTp3 hcstep
-  -- the efficiency comparison, re-denominated
+  -- сравнение эффективности, приведённое к общему знаменателю
   rw [gt_iff_lt, div_lt_div_iff₀ hpos2 hpos1]
   have key : τ * (Tp * cstep) - τ * (Csyt + Ts * cstep)
       = τ * ((Tp - Ts) * cstep - Csyt) := by ring

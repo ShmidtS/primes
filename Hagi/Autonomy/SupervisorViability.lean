@@ -111,7 +111,7 @@ theorem halving_mistake_halves (H : Finset (X → Bool))
     Finset.card_filter_add_card_filter_not (s := versionSpace H L) (p := fun h => h x)
   cases y with
   | true =>
-      -- the verdict came out false: the true-voters are a minority
+      -- вердикт «ложь»: голосовавшие за истину — меньшинство
       have hfilter : (versionSpace H L).filter (fun h => h x = true)
           = (versionSpace H L).filter (fun h => h x) := by
         ext h; simp
@@ -121,7 +121,7 @@ theorem halving_mistake_halves (H : Finset (X → Bool))
       rw [hfilter]
       omega
   | false =>
-      -- the verdict came out true: the false-voters survive
+      -- вердикт «истина»: голосовавшие за ложь выживают
       have hfilter : (versionSpace H L).filter (fun h => h x = false)
           = (versionSpace H L).filter (fun h => ¬h x) := by
         ext h; simp
@@ -225,7 +225,7 @@ theorem majority_wrong_verdict (H : Finset (X → Bool)) (x : X) (y : Bool)
     Finset.card_filter_add_card_filter_not (s := H) (p := fun h => h x)
   cases y with
   | true =>
-      -- wrong on x means answering false: the wrong side is the ¬-side
+      -- ошибка на x означает ответ «ложь»; неверная сторона — сторона ¬
       have hset : H.filter (fun h => h x ≠ true)
           = H.filter (fun h => ¬h x) := by
         ext h; simp
@@ -234,7 +234,7 @@ theorem majority_wrong_verdict (H : Finset (X → Bool)) (x : X) (y : Bool)
       simp [halvingVerdict, hVS] at hcontra
       omega
   | false =>
-      -- wrong on x means answering true: the wrong side is the yes-side
+      -- ошибка на x означает ответ «истина»: неверная сторона — сторона «да»
       have hset : H.filter (fun h => h x ≠ false)
           = H.filter (fun h => h x) := by
         ext h; simp

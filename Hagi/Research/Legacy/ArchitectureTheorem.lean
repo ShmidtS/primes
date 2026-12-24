@@ -327,7 +327,7 @@ theorem distill_kl_bridge (q pE pθ : V → ℝ)
     exact Real.log_div (hE v).ne' (hθ v).ne'
   -- ключевая перегруппировка:
   -- CE_q(θ) − CE_q(E) = Σ q·(log pE − log pθ)
-  --   = Σ pE·(log pE − log pθ) + Σ (q−pE)·(log pE − log pθ)
+  --   = Σ pE·(log pE − log pθ) + Σ (q−pE)·(log pE − log pθ), итого
   --   = KL(pE‖pθ) + Σ (q−pE)·(log pE − log pθ)
   have hmain : crossEntropy q pθ - crossEntropy q pE
       = ∑ v, q v * (Real.log (pE v) - Real.log (pθ v)) := by
@@ -1003,7 +1003,7 @@ theorem band_witness :
     have hC100 : 100 - 99 * (1/2 : ℝ) ^ t ≤ 100 := by linarith
     linarith
   · intro t _
-    -- PL window: EXACT equality at sigma = 1/2
+    -- окно PL: ТОЧНОЕ равенство при sigma = 1/2
     constructor
     · rw [pow_succ]
       field_simp

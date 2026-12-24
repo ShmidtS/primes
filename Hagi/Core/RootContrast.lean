@@ -74,7 +74,7 @@ theorem contrast_zero_sum {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     ∑ i, contrastPart x i = 0 := by
   simp only [contrastPart, Finset.sum_sub_distrib, root_sum_eq hn, sub_self]
 
-/-- **T1c — contrast убивает root**: contrast(root x) = 0. -/
+/-- **T1c — контраст убивает корень**: contrast(root x) = 0. -/
 theorem contrast_of_root {n : ℕ} (hn : 0 < n) (x : Fin n → V) :
     contrastPart (rootPart x) = 0 := by
   have h := root_idem hn x
@@ -152,7 +152,7 @@ theorem filter_partition_sum (m : ℕ) (s : ℕ → ℝ) (r : ℕ) :
 энергии contrast `∑_{j < r_c} s j ^ 2`. -/
 theorem highway_gain_identity (m : ℕ) (s : ℕ → ℝ) (E_root : ℕ → ℝ)
     (r_root r_c : ℕ)
-    -- E_root: the root block's own best-approx error (measured input)
+    -- -- E_root: собственная ошибка наилучшего приближения блока корня (измеренный вход)
     :
     (E_root r_root + ∑ j ∈ Finset.range m, s j^2)
       - (E_root r_root

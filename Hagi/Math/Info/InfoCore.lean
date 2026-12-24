@@ -1541,7 +1541,7 @@ theorem lse_midpoint_le (z₁ z₂ : k → ℝ) :
       = ∑ v, Real.exp ((z₁ v + z₂ v) / 2) :=
     Finset.sum_congr rfl fun v _ => hfg v
   rw [hlhs] at hcauchy
-  -- -- hcauchy : (∑ exp mid) ^ 2 ≤ (∑ exp z₁) * (∑ exp z₂)
+  -- -- hcauchy: (∑ exp mid) ^ 2 ≤ (∑ exp z₁) * (∑ exp z₂)
   set P := ∑ v, Real.exp (z₁ v) with hP
   set Q := ∑ v, Real.exp (z₂ v) with hQ
   set A := ∑ v, Real.exp ((z₁ v + z₂ v) / 2) with hA

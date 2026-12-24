@@ -127,10 +127,10 @@ theorem frontier_cone_inductive (C D ξ : ℕ → ℝ) (α γ ρ β : ℝ)
     (h_C_cap : C (t + 1) ≤ (1 + α) * C t)
     (hβ : α / γ * ((1 + α) - ρ) + ξ t / C t ≤ β) :
     α / γ * C (t + 1) ≤ D (t + 1) := by
-  -- the cone lower-bounds the retained part
+  -- конус ограничивает снизу удержанную часть
   have h1 : ρ * (α / γ * C t) ≤ ρ * D t :=
     mul_le_mul_of_nonneg_left hcone hρ
-  -- the threshold, cleared of denominators (C_t > 0)
+  -- порог, очищенный от знаменателей (C_t > 0)
   have h2 : (α / γ * ((1 + α) - ρ)) * C t + ξ t ≤ β * C t := by
     have hm := mul_le_mul_of_nonneg_right hβ hCpos.le
     have e : (α / γ * ((1 + α) - ρ) + ξ t / C t) * C t
@@ -138,7 +138,7 @@ theorem frontier_cone_inductive (C D ξ : ℕ → ℝ) (α γ ρ β : ℝ)
       field_simp
     rw [← e]
     exact hm
-  -- the cap upper-bounds the demand by k·(1+α)·C_t
+  -- потолок ограничивает спрос сверху величиной k·(1+α)·C_t
   have hk : 0 ≤ α / γ := div_nonneg hα.le hγ.le
   have h3 : α / γ * C (t + 1) ≤ α / γ * ((1 + α) * C t) :=
     mul_le_mul_of_nonneg_left h_C_cap hk
@@ -148,7 +148,7 @@ theorem frontier_cone_inductive (C D ξ : ℕ → ℝ) (α γ ρ β : ℝ)
     ring
   linarith
 
-/-! ## The cone invariant -/
+/-! ## Инвариант конуса -/
 
 /-- Индукция шага: если конус выполнен при `t = 0`, `0 < C t`
 при всех t и посылки `frontier_cone_inductive` выполнены при

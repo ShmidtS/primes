@@ -422,13 +422,13 @@ theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → 
     rw [sum_split (fun k u => ∑ a, u a * Real.log (u a)) p i r hr, hri,
       sum_split (fun k u => ∑ a, u a * Real.log (u a)) p i p (fun k _ => rfl)]
     ring
-  -- unary field difference
+  -- разность унарного поля
   have hB : (∑ k, ∑ a, B k a * r k a) - (∑ k, ∑ a, B k a * p k a)
       = (∑ a, B i a * q a) - (∑ a, B i a * p i a) := by
     rw [sum_split (fun k u => ∑ a, B k a * u a) p i r hr, hri,
       sum_split (fun k u => ∑ a, B k a * u a) p i p (fun k _ => rfl)]
     ring
-  -- interaction difference: row form
+  -- разность взаимодействия: по строкам
   have hSrow : (∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b, K i j a b * (q a * p j b))
         - (∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b, K i j a b * (p i a * p j b))
       = ∑ a, (q a - p i a)
@@ -444,7 +444,7 @@ theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → 
     rw [Finset.sum_congr rfl hj, Finset.sum_add_distrib,
       pull1 _ (fun a => q a - p i a) (fun j a b => K i j a b * p j b)]
     ring
-  -- interaction difference: column form
+  -- разность взаимодействия: по столбцам
   have hScol : (∑ k ∈ Finset.univ \ {i}, ∑ a, ∑ b, K k i a b * (p k a * q b))
         - (∑ k ∈ Finset.univ \ {i}, ∑ a, ∑ b, K k i a b * (p k a * p i b))
       = ∑ a, (q a - p i a)
@@ -460,7 +460,7 @@ theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → 
     rw [Finset.sum_congr rfl hk, Finset.sum_add_distrib,
       pull2 _ (fun b => q b - p i b) (fun k a b => K k i a b * p k a)]
     ring
-  -- interaction difference: invariant rest cancels (interact_split ×2)
+  -- разность взаимодействия: инвариантный остаток сокращается (interact_split ×2)
   have hS : (∑ k, ∑ j ∈ Finset.univ \ {k}, ∑ a, ∑ b, K k j a b * (r k a * r j b))
         - (∑ k, ∑ j ∈ Finset.univ \ {k}, ∑ a, ∑ b, K k j a b * (p k a * p j b))
       = ((∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b, K i j a b * (q a * p j b))
@@ -470,7 +470,7 @@ theorem meanField_coordinate_update_eq_singleCell (β : ℝ) (B : ι → α → 
     rw [interact_split K p i r hr, hri, interact_split K p i p (fun k _ => rfl)]
     ring
   rw [hSrow, hScol] at hS
-  -- the cross-term bookkeeping: unary + (1/2)·(row + column) = hz
+  -- баланс перекрёстного члена: unary + (1/2)·(row + column) = hz
   have hcross : ((∑ a, B i a * q a) - (∑ a, B i a * p i a))
         + (1 / 2) * ((∑ a, (q a - p i a)
               * (∑ j ∈ Finset.univ \ {i}, ∑ b, K i j a b * p j b))

@@ -53,7 +53,7 @@ theorem rsi_cone_criterion (D C : ℕ → ℝ) (rho beta alpha gamma : ℝ)
       < beta * gamma) :
     D t < D (t + 1) := by
   have hrho0 : (0:ℝ) ≤ 1 - rho := by linarith
-  -- конус ⟹ (1-rho)*D ≤ (1-rho)*(alpha/gamma)*C
+  -- по конусу ⟹ (1-rho)*D ≤ (1-rho)*(alpha/gamma)*C
   have h1 : (1 - rho) * D t
       ≤ (1 - rho) * (alpha / gamma * C t) :=
     mul_le_mul_of_nonneg_left hcone hrho0

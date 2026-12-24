@@ -111,9 +111,9 @@ theorem embedded_eigenvalues₀_eq (inj : m → n) (hinj : Function.Injective in
       (posSemidef_conjTranspose_mul_self A).isHermitian.eigenvalues₀ j := by
   have hgram : (selP inj * A)ᴴ * (selP inj * A) = Aᴴ * A :=
     embedded_gram_eq inj hinj A
-  -- congruence route: equal matrices have equal charpolys, and
-  -- `sort_roots_charpoly_eq_eigenvalues₀` determines the sorted
-  -- eigenvalue list from the charpoly (pinned Mathlib)
+  -- путь конгруэнтности: равные матрицы имеют равные характеристические многочлены, а
+  -- `sort_roots_charpoly_eq_eigenvalues₀` определяет отсортированный
+  -- список собственных значений по характеристическому многочлену (закреплённый Mathlib)
   have hcp : ((selP inj * A)ᴴ * (selP inj * A)).charpoly = (Aᴴ * A).charpoly :=
     congrArg Matrix.charpoly hgram
   have hlist : List.ofFn
@@ -157,14 +157,14 @@ theorem singularValues_pos_of_lt_rank_rect (A : Matrix m n ℂ)
   by_contra hcon
   push Not at hcon
   have hσ := Matrix.SVD.Rectangular.singularValues_antitone A
-  -- a zero at k zeroes the whole tail (antitone + nonneg)
+  -- нуль в k обращает весь хвост в нуль (антитон + неотрицательность)
   have htail : ∀ i : Fin (min (Fintype.card m) (Fintype.card n)),
       k ≤ i → Matrix.SVD.Rectangular.singularValues A i = 0 := by
     intro i hi
     exact le_antisymm
       (le_trans (hσ hi) hcon)
       (Matrix.SVD.Rectangular.singularValues_nonneg A i)
-  -- so nonzero singular values live below k: card ≤ k.val, contradicting rank
+  -- значит, ненулевые сингулярные значения лежат ниже k: card ≤ k.val, что противоречит рангу
   classical
   have hsub : ∀ i : Fin (min (Fintype.card m) (Fintype.card n)),
       Matrix.SVD.Rectangular.singularValues A i ≠ 0 → i.val < k.val := by
@@ -214,7 +214,7 @@ theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
         (selP inj * A) k j)^2 =
       ∑ i, (rectangularTail A k i)^2 := by
   classical
-  -- Step 1: reindex the embedded sum from `n` to `Fin (card n)`
+  -- Шаг 1: перенумеровываем вложенную сумму с `n` на `Fin (card n)`
   set e : n ≃ Fin (Fintype.card n) :=
     (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))).symm
   have hstep1 : ∑ j : n, (Hagi.External.Flywheel.Matrix.SVD.truncatedSingularValues_tail
@@ -223,7 +223,7 @@ theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
           (if k ≤ j.val then Matrix.SVD.singularValues₀ (selP inj * A) j else 0)^2 :=
     Finset.sum_equiv e (fun _ => by simp [Finset.mem_univ]) (fun _ _ => rfl)
   rw [hstep1]
-  -- Step 2: split at min
+  -- Шаг 2: разбиваем в точке min
   have h_split : ∑ j : Fin (Fintype.card n),
       (if k ≤ j.val then Matrix.SVD.singularValues₀ (selP inj * A) j else 0)^2
       = (∑ j ∈ Finset.univ.filter
@@ -240,7 +240,7 @@ theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, ge_iff_le,
       le_iff_lt_or_eq]
   rw [h_split]
-  -- Step 4: the ≥ min part is zero
+  -- Шаг 4: часть ≥ min равна нулю
   have h_tail_zero : (∑ j ∈ Finset.univ.filter
       (fun j : Fin (Fintype.card n) => j.val ≥ min (Fintype.card m) (Fintype.card n)),
     (if k ≤ j.val then Matrix.SVD.singularValues₀ (selP inj * A) j else 0)^2) = 0 := by
@@ -254,7 +254,7 @@ theorem tail_sum_sq_truncatedSingularValues_tail_eq (inj : m → n)
     rw [h0]
     simp
   rw [h_tail_zero, add_zero]
-  -- Step 5: bijection from filter (< min) to Fin (min)
+  -- Шаг 5: биекция между filter (< min) и Fin (min)
   symm
   have hidcast : ∀ k' : Fin (min (Fintype.card m) (Fintype.card n)),
       Matrix.SVD.singularValues₀ (selP inj * A)

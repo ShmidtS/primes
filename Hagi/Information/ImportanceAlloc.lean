@@ -19,9 +19,8 @@ namespace Hagi.Information
 
 section NCEUnbiased
 
-/-- **The importance-weighted NCE estimator is unbiased**:
-Σ_v q(v)·(f(v)/q(v)) = Σ_v f(v) for q > 0 — the expectation of the
-per-sample estimator f(v)/q(v) under v ~ q is exactly Σ f. -/
+/-- **Оценка NCE с важностными весами несмещённая**:
+при v ~ q равно в точности Σ f. -/
 theorem nce_estimator_unbiased {V : Type} [Fintype V]
     (q f : V → ℝ) (hq : ∀ v, q v ≠ 0) :
     ∑ v, q v * (f v / q v) = ∑ v, f v := by
@@ -32,10 +31,9 @@ end NCEUnbiased
 
 section LogJensen
 
-/-- **The ceGap Jensen direction**: the mean of the logs never exceeds
-the log of the mean — (1/K)Σ log Z_j ≤ log((1/K)Σ Z_j) — via weighted
-AM-GM and log monotonicity. The reverse delta estimate requires an
-explicit small-χ² condition (not claimed). -/
+/-- **Направление Йенсена для ceGap**: среднее логарифмов не превосходит логарифм
+среднего — (1/K)Σ log Z_j ≤ log((1/K)Σ Z_j) — через взвешенное AM-GM и монотонность log.
+Обратная оценка дельты требует явного условия малости χ² (не утверждается). -/
 theorem log_jensen_uniform {K : Type} [Fintype K] [Nonempty K] (Z : K → ℝ)
     (hpos : ∀ j, 0 < Z j) :
     (∑ j, Real.log (Z j)) / (Fintype.card K)
@@ -82,7 +80,7 @@ end LogJensen
 
 section Waterfilling
 
-/-- The tangent line of exp: e^a + e^a·(y−a) ≤ e^y. -/
+/-- Касательная к exp: e^a + e^a·(y−a) ≤ e^y. -/
 theorem exp_tangent (a y : ℝ) : Real.exp a + Real.exp a * (y - a) ≤ Real.exp y := by
   have hd : y - a + 1 ≤ Real.exp (y - a) := Real.add_one_le_exp (y - a)
   have hmul : Real.exp a * (y - a + 1) ≤ Real.exp a * Real.exp (y - a) :=
@@ -96,11 +94,10 @@ theorem exp_tangent (a y : ℝ) : Real.exp a + Real.exp a * (y - a) ≤ Real.exp
   rw [hexp] at hmul
   exact hmul
 
-/-- **Water-filling optimality** (KKT): for min Σ_i c_i·e^{−κ_i·b_i}
-subject to Σ b_i = B, if the marginals equalize at a feasible b*
-(c_i·κ_i·e^{−κ_i·b_i*} = λ), then every feasible b' satisfies
-Σ c_i e^{−κ_i b'_i} ≥ Σ c_i e^{−κ_i·b_i*}. `hmarg` and `hfeas` are
-hypotheses; such a `b*` is not constructed. -/
+/-- **Оптимальность заполнения водой** (ККТ): для min Σ_i c_i·e^{−κ_i·b_i}
+при Σ b_i = B, если предельные величины выравниваются в допустимой точке b*
+(c_i·κ_i·e^{−κ_i·b_i*} = λ), то любая допустимая b' удовлетворяет
+Σ c_i e^{−κ_i b'_i} ≥ Σ c_i e^{−κ_i·b_i*}. `hmarg` и `hfeas` — гипотезы; такая `b*` не строится. -/
 theorem waterfilling_optimal {I : Type} [Fintype I]
     (c k : I → ℝ) (bstar b' : I → ℝ) (lam : ℝ)
     (hc : ∀ i, 0 ≤ c i)

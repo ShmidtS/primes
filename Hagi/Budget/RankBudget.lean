@@ -58,7 +58,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 noncomputable def rankResidual (c κ r : ℝ) : ℝ := c * Real.exp (-κ * r)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Оптимальность по выравниванию предельных величин (оценка
 касательной, область рангов).** Если распределения-кандидаты `(r*)`
 выравнивают предельные величины на единицу стоимости
@@ -76,7 +76,7 @@ theorem rankResidual_equalized
       = ∑ j, r j * (m j + n j)) :
     ∑ j, rankResidual (c j) (κ j) (rstar j)
       ≤ ∑ j, rankResidual (c j) (κ j) (r j) := by
-  -- the tangent bound per tensor: exp is convex, the tangent at r* lies below
+  -- касательная граница на тензор: exp выпукла, касательная в r* лежит ниже
   have htan : ∀ j : ι,
       rankResidual (c j) (κ j) (rstar j)
         + (lam * (m j + n j)) * (rstar j - r j)
@@ -87,7 +87,7 @@ theorem rankResidual_equalized
         ≤ Real.exp (-κ j * (r j - rstar j)) := by
       have := Real.add_one_le_exp (-κ j * (r j - rstar j))
       linarith [this]
-    -- scale by the positive rstar-residual
+    -- масштабируем положительным остатком rstar
     have hpos : 0 < rankResidual (c j) (κ j) (rstar j) := by
       unfold rankResidual
       exact mul_pos (hc j) (Real.exp_pos _)
@@ -104,17 +104,17 @@ theorem rankResidual_equalized
         rw [mul_add, mul_one]
       rw [h2]
       exact mul_le_mul_of_nonneg_left hexp hpos.le
-    -- the product collapses to the r-residual
+    -- произведение сворачивается в r-остаток
     have hprod : rankResidual (c j) (κ j) (rstar j)
         * Real.exp (-κ j * (r j - rstar j))
       = rankResidual (c j) (κ j) (r j) := by
       unfold rankResidual
-      -- RHS exp argument: -κ r = -κ r* + (-κ (r - r*))
+      -- показатель exp справа: -κ r = -κ r* + (-κ (r - r*))
       have harg : (-κ j * r j)
           = (-κ j * rstar j) + (-κ j * (r j - rstar j)) := by ring
       rw [harg, Real.exp_add]
       ring
-    -- the cross term equals λ(m+n)(r* - r) via heq
+    -- перекрёстный член равен λ(m+n)(r* - r) через heq
     have hcross : rankResidual (c j) (κ j) (rstar j)
         * (-κ j * (r j - rstar j))
       = (lam * (m j + n j)) * (rstar j - r j) := by
@@ -123,7 +123,7 @@ theorem rankResidual_equalized
       rw [← heq j]
       field_simp
       ring
-    -- assemble via hcross: rewrite the goal's cross term, then the two-step chain
+    -- собираем через hcross: переписываем перекрёстный член цели, затем двухшаговая цепочка
     rw [← hcross]
     calc rankResidual (c j) (κ j) (rstar j)
         + rankResidual (c j) (κ j) (rstar j)
@@ -131,15 +131,15 @@ theorem rankResidual_equalized
         ≤ rankResidual (c j) (κ j) (rstar j)
             * Real.exp (-κ j * (r j - rstar j)) := hscale
       _ = rankResidual (c j) (κ j) (r j) := hprod
-  -- sum the tangent bounds; the linear parts cancel by the budget
+  -- суммируем касательные границы; линейные части сокращаются по бюджету
   have hsum : ∑ j, (rankResidual (c j) (κ j) (rstar j)
       + (lam * (m j + n j)) * (rstar j - r j))
     ≤ ∑ j, rankResidual (c j) (κ j) (r j) :=
     Finset.sum_le_sum fun j _ => htan j
   rw [Finset.sum_add_distrib] at hsum
-  -- the linear sum: λ Σ (m+n) r* - λ Σ (m+n) r = 0 by the budget
+  -- линейная сумма: λ Σ (m+n) r* - λ Σ (m+n) r = 0 по бюджету
   have hlin : ∑ j, (lam * (m j + n j)) * (rstar j - r j) = 0 := by
-    -- pull lam out, then split each term into rstar/r parts
+    -- выносим lam, затем разбиваем каждое слагаемое на части rstar/r
     have hmem : ∀ j : ι, (lam * (m j + n j)) * (rstar j - r j)
         = lam * (rstar j * (m j + n j))
           - lam * (r j * (m j + n j)) := fun j => by ring
@@ -151,7 +151,7 @@ theorem rankResidual_equalized
   exact hsum
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Явное распределение (замкнутая форма).**
 
 В точке выравнивания оптимальный ранг тензора j равен
@@ -173,7 +173,7 @@ theorem rankResidual_allocation
     ∀ j, (Real.log (c j * κ j) - Real.log L) / κ j
       = -(1/(κ j)) * Real.log (L / (c j * κ j)) := by
   intro j
-  -- log(cκ) - log L = log(cκ/L) = -log(L/(cκ))
+  -- итак: log(cκ) - log L = log(cκ/L) = -log(L/(cκ))
   have hck : 0 < c j * κ j := mul_pos (hc j) (hk j)
   have h1 : Real.log (c j * κ j / L)
       = Real.log (c j * κ j) - Real.log L :=
@@ -181,7 +181,7 @@ theorem rankResidual_allocation
   have h2 : Real.log (L / (c j * κ j))
       = Real.log L - Real.log (c j * κ j) :=
     Real.log_div (by exact ne_of_gt hL) (by exact ne_of_gt hck)
-  -- both sides: (log(cκ) - log L)/κ = -(1/κ)(log L - log(cκ))
+  -- обе части: (log(cκ) - log L)/κ = -(1/κ)(log L - log(cκ))
   rw [h2]
   field_simp
   ring

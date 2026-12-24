@@ -78,7 +78,7 @@ theorem thermostat_stop (α T0 δ θ : ℝ) (hα1 : 0 < α)
       field_simp
     rw [hsimp] at hmul
     exact hmul
-  -- final: -δ/(T0 α^t) <= ln θ, then exp <= θ
+  -- финал: -δ/(T0 α^t) <= ln θ, отсюда exp <= θ
   have hstep : Real.log (1/θ) ≤ δ / (T0 * α ^ t) := by
     rw [le_div_iff₀ hTt]
     have hmul := (le_div_iff₀ hlθ).mp hTle
@@ -134,11 +134,11 @@ theorem thermostat_phase_point (α T0 δ J θ : ℝ)
         ∧ θ * (T0 * α ^ t) ≤ J := by
   -- stopping horizon
   have hstop := thermostat_stop α T0 δ θ hα1 hα2 hT0 hδ hθ1 hθ2
-  -- merge gate eventually: extract concrete bound
+  -- ворота слияния в конце: извлекаем конкретную границу
   have hgate := merge_gate_eventually α T0 J θ hα1 hα2 hT0 hJ hθ1
   rw [eventually_iff] at hgate
   obtain ⟨N2, hN2⟩ := mem_atTop_sets.mp hgate
-  -- take N = max of the two bounds
+  -- берём N = максимум из двух границ
   set N : ℕ := max (Nat.ceil (Real.log (δ/(T0 * Real.log (1/θ)))
       / Real.log α)) N2 with hNdef
   refine ⟨N, fun t ht => ?_⟩
@@ -207,7 +207,7 @@ theorem consolidation_certificate {V : Type*} [Fintype V]
   -- phase point (J := θ)
   obtain ⟨N, hN⟩ := thermostat_phase_point α T0 δ θ θ hα1 hα2 hT0 hδ
     hθ1 hθ1 hθ2
-  -- concentration after phase point
+  -- концентрация после фазовой точки
   obtain ⟨N2, hN2⟩ := phase_concentration E vstar α T0 δ hα1 hα2 hT0 hδ
     hgap θ hθ1 hθ2
   refine ⟨max N N2, fun t ht => ?_⟩
@@ -278,10 +278,10 @@ theorem hagi_certified_state {V K : Type*} [Fintype V]
             / (∑ v, Real.exp (-(E v)/(T0 * α ^ t)))
         ∧ ∃ v : V, ∀ k : K,
             |d k v| < (b - a) * Real.sqrt (Real.log (1/θ)/2) := by
-  -- the good point does not depend on t: obtain once
+  -- хорошая точка не зависит от t: получаем один раз
   have hpt : ∃ v : V, ∀ k : K,
       |d k v| < (b - a) * Real.sqrt (Real.log (1/θ)/2) := by
-    -- at t = 0 the Gibbs measure is a probability measure
+    -- при t = 0 мера Гиббса является вероятностной мерой
     have hTpos : (0:ℝ) < T0 * α ^ 0 := by
       rw [pow_zero, mul_one]; exact hT0
     exact gibbs_representative E (T0 * α ^ 0) hTpos d a b hlt hbd
@@ -348,7 +348,7 @@ theorem certified_state_energy {V : Type*} [Fintype V]
   -- ожидаемая энергия Гиббса
   have hb := gibbs_expected_energy_bound E δ (T0 * α ^ t) hTpos
     vstar Δ hmin hgap hΔ
-  -- scale the exp by theta
+  -- масштабируем exp на theta
   have hC : (0:ℝ) ≤ (((Finset.univ.erase vstar).card : ℕ) : ℝ) :=
     Nat.cast_nonneg _
   have hscale : (((Finset.univ.erase vstar).card : ℕ) : ℝ)
@@ -406,7 +406,7 @@ theorem certified_state_excess {V : Type*} [Fintype V]
     have hp := pow_le_one₀ (n := t) hα1.le (le_of_lt hα2)
     calc T0 * α ^ t ≤ T0 * 1 := mul_le_mul_of_nonneg_left hp hT0.le
       _ = T0 := by ring
-  -- F sharp lower, log term scaled by theta
+  -- точная нижняя граница F, логарифм масштабирован на theta
   have hF := free_energy_sharp_lower E δ T hTpos vstar hgap
   have hC0 : (0:ℝ) ≤ C := Nat.cast_nonneg _
   have hln : Real.log (1 + C * Real.exp (-δ/T)) ≤ C * θ := by
@@ -459,7 +459,7 @@ theorem certified_state_tv_tendsto {V : Type*} [Fintype V]
   have hTpos : ∀ t : ℕ, (0:ℝ) < T0 * α ^ t :=
     fun t => mul_pos hT0 (pow_pos hα1 t)
   set C : ℝ := (((Finset.univ.erase vstar).card : ℕ) : ℝ) with hC
-  -- exp tail bound: e^{-x} <= 1/(1+x)
+  -- оценка хвоста exp: e^{-x} <= 1/(1+x)
   have hexpb : ∀ t : ℕ, Real.exp (-δ/(T0 * α ^ t))
       ≤ 1/(1 + δ/(T0 * α ^ t)) := by
     intro t
@@ -470,7 +470,7 @@ theorem certified_state_tv_tendsto {V : Type*} [Fintype V]
       rw [neg_div, Real.exp_neg]
     rw [hinv, one_div, inv_le_inv₀ (by linarith) (by linarith)]
     linarith
-  -- fraction equals schedule/(schedule+delta)
+  -- дробь равна schedule/(schedule+delta)
   have hfrac : ∀ t : ℕ, 1/(1 + δ/(T0 * α ^ t))
       = (T0 * α ^ t)/(T0 * α ^ t + δ) := by
     intro t
@@ -496,7 +496,7 @@ theorem certified_state_tv_tendsto {V : Type*} [Fintype V]
       _ ≤ C * ((T0*α^t)/(T0*α^t+δ)) := by
           rw [hf]
           exact mul_le_mul_of_nonneg_left (hexpb t) (Nat.cast_nonneg _)
-  -- fraction tends to 0 (schedule -> 0, denom -> delta > 0)
+  -- дробь стремится к 0 (schedule -> 0, знаменатель -> delta > 0)
   have hA := thermostat_tendsto_zero α T0 hα1 hα2
   have hB : Tendsto (fun t : ℕ => T0 * α ^ t + δ) atTop (nhds δ) := by
     simpa using hA.add tendsto_const_nhds
@@ -628,7 +628,7 @@ theorem certified_state_free_energy_tendsto {V : Type*} [Fintype V]
     fun t => mul_pos hT0 (pow_pos hα1 t)
   set C : ℝ := (((Finset.univ.erase vstar).card : ℕ) : ℝ) with hC
   have hC0 : (0:ℝ) ≤ C := Nat.cast_nonneg _
-  -- exp tail bound (TV-style)
+  -- оценка хвоста exp (в стиле ТВ)
   have hexpb : ∀ t : ℕ, Real.exp (-δ/(T0 * α ^ t))
       ≤ (T0 * α ^ t)/(T0 * α ^ t + δ) := by
     intro t
@@ -654,7 +654,7 @@ theorem certified_state_free_energy_tendsto {V : Type*} [Fintype V]
       have h2 := Real.log_le_sub_one_of_pos hpos
       linarith
     exact le_trans h1 (mul_le_mul_of_nonneg_left (hexpb t) hC0)
-  -- sharp lower bound scaled
+  -- точная нижняя граница, промасштабированная
   have hFge : ∀ t : ℕ, E vstar - (T0 * α ^ t)
       * (C * ((T0 * α ^ t)/(T0 * α ^ t + δ)))
       ≤ -(T0 * α ^ t)
@@ -788,7 +788,7 @@ theorem certified_state_entropy_tendsto {V : Type*} [Fintype V]
       ring
     rw [hsplit]
     exact mul_self_le_mul_self (le_of_lt (exp_pos _)) (hhalf t)
-  -- F lower with log(1+x) <= x
+  -- нижняя граница F через log(1+x) <= x
   have hFge : ∀ t : ℕ, E vstar - (T0 * α ^ t)
       * ((((Finset.univ.erase vstar).card : ℕ) : ℝ)
         * Real.exp (-δ/(T0 * α ^ t)))
@@ -831,7 +831,7 @@ theorem certified_state_entropy_tendsto {V : Type*} [Fintype V]
       * Real.log (∑ v, Real.exp (-(E v)/(T0 * α ^ t)))
       ≤ E vstar :=
     fun t => free_energy_upper E (T0 * α ^ t) (hTpos t) vstar
-  -- numerator bound: 0 <= num <= (ΔC + T0C)*exp
+  -- оценка числителя: 0 <= num <= (ΔC + T0C)*exp
   have hnum : ∀ t : ℕ,
       (∑ v, E v * Real.exp (-(E v)/(T0 * α ^ t)))
         / (∑ v, Real.exp (-(E v)/(T0 * α ^ t)))
@@ -869,7 +869,7 @@ theorem certified_state_entropy_tendsto {V : Type*} [Fintype V]
       apply mul_nonneg _ (mul_nonneg hCnn (le_of_lt (exp_pos _)))
       linarith
     linarith
-  -- pointwise bound via scalar lemma
+  -- поточечная оценка через скалярную лемму
   have hS : ∀ t : ℕ,
       ((∑ v, E v * Real.exp (-(E v)/(T0 * α ^ t)))
         / (∑ v, Real.exp (-(E v)/(T0 * α ^ t)))

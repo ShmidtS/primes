@@ -7,19 +7,18 @@ import Mathlib.Tactic
 
 
 /-!
-# F3Root: the tree-vs-flat tradeoff
+# F3Root: компромисс «дерево против плоской структуры»
 
-Two formal cores of the depth-vs-flat tradeoff:
+Два формальных ядра компромисса «глубина против плоского»:
 
-* `root_invariance` — adding the same scalar to two leaf
-  values shifts their second-moment difference by exactly
+* `root_invariance` — добавление одного и того же скаляра к двум листовым
+  значениям сдвигает разность их вторых моментов ровно на
   `2 * u * (vi - vj)`.
-* `root_no_leaf_signal` — the leaf-mean operator factors
-  through the mean: configurations with equal leaf-mean have
-  equal root signal (the leaf differences are invisible to
-  the root).
-* `anova_split` — the two-leaf ANOVA identity: the
-  within-leaf variance equals `(a - b) ^ 2 / 2`.
+* `root_no_leaf_signal` — оператор среднего по листьям пропускается
+  через среднее: конфигурации с равным средним по листьям дают
+  равный сигнал корня (разности листьев для корня невидимы).
+* `anova_split` — тождество ANOVA для двух листьев: внутрилистовая
+  дисперсия равна `(a - b) ^ 2 / 2`.
 -/
 
 open Finset
@@ -28,25 +27,25 @@ namespace Hagi.Core
 
 section F3Root
 
-/-- Second moments after a common addend:
+/-- Вторые моменты после общего слагаемого:
 `(vi + u)^2 - (vj + u)^2 = (vi^2 - vj^2) + 2 * u * (vi - vj)`. -/
 theorem root_invariance (vi vj u : ℝ) :
-    -- the second moments after the common addend:
+    -- -- вторые моменты после общего слагаемого:
     (vi + u)^2 - (vj + u)^2 = (vi^2 - vj^2) + 2 * u * (vi - vj) := by
   ring
 
-/-- Configurations with equal leaf-sum have equal
-leaf-mean: if `a + b = c + d`, then `(a + b) / 2 = (c + d) / 2`
-(the root signal factors through the mean). -/
+/-- Конфигурации с равной суммой листьев имеют равное
+среднее по листьям: если `a + b = c + d`, то `(a + b) / 2 = (c + d) / 2`
+(сигнал корня пропускается через среднее). -/
 theorem root_no_leaf_signal (a b c d : ℝ) (h : a + b = c + d) :
-    -- the leaf-mean of (a,b) equals the leaf-mean of (c,d)
+    -- -- среднее по листьям (a,b) равно среднему по листьям (c,d)
     (a + b) / 2 = (c + d) / 2 := by
   rw [h]
 
-/-- The two-leaf ANOVA identity: the within-leaf variance
-`(a - (a + b)/2)^2 + (b - (a + b)/2)^2` equals `(a - b)^2 / 2`. -/
+/-- Тождество ANOVA для двух листьев: внутрилистовая дисперсия
+`(a - (a + b)/2)^2 + (b - (a + b)/2)^2` равна `(a - b)^2 / 2`. -/
 theorem anova_split (a b : ℝ) :
-    -- E[(x_i − x̄)²] ≥ 0: the within-leaf variance of the two leaves
+    -- -- E[(x_i − x̄)²] ≥ 0: внутрилистовая дисперсия двух листьев
     (a - (a + b)/2)^2 + (b - (a + b)/2)^2
       = (a - b)^2 / 2 := by
   have hmid : (a + b)/2 = (a + b)/2 := rfl

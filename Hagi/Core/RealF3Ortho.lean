@@ -3,22 +3,22 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
 /-!
-# The ternary DFT-3 (F₃) mixer
+# Тернарный смеситель DFT-3 (F₃)
 
-Character form of the k-fold DFT-3 mixer on the index type
-`Fin k → ZMod 3` (the flattening of the Kronecker recursion
-`F₃ ⊗ₖ F₃ᵏ⁻¹`; the binary Kronecker algebra is in
+В форме характеров k-кратный смеситель DFT-3 на типе индексов
+`Fin k → ZMod 3` (разворачивание кронекеровой рекурсии
+`F₃ ⊗ₖ F₃ᵏ⁻¹`; двоичная алгебра Кронекера лежит в
 `Hagi.Core.Kronecker`):
 
 * `omega` = e^{2πi/3}: `omega ^ 3 = 1`, `omega ≠ 1`,
   `omega ^ 2 + omega + 1 = 0`, `‖omega‖ = 1`;
-* `chi3 : ZMod 3 → ℂ` the multiplicative character:
+* `chi3 : ZMod 3 → ℂ` — мультипликативный характер:
   `chi3 a * chi3 b = chi3 (a + b)`, `conj (chi3 x) = chi3 (-x)`,
   `‖chi3 x‖ = 1`;
-* `sum_chi3_eq_zero` — orthogonality of the nontrivial character on
+* `sum_chi3_eq_zero` — ортогональность нетривиального характера на
   `(ZMod 3)^k`;
-* `dftPow_mul_conjTranspose` — `dftPow k` is unitary;
-  `dftPow_entry_modulus` — every entry has modulus `1 / √(3^k)`.
+* `dftPow_mul_conjTranspose` — `dftPow k` унитарен;
+  `dftPow_entry_modulus` — каждый элемент имеет модуль `1 / √(3^k)`.
 -/
 
 open scoped Matrix
@@ -26,10 +26,9 @@ open scoped ComplexConjugate
 
 namespace Hagi.Core
 
-/-! ## The primitive cube root of unity -/
+/-! ## Примитивный кубический корень из единицы -/
 
-/-- `ω = e^{2π i/3} = -½ + (√3/2) i`, the generator of the DFT-3 mixer
-entries. -/
+/-- `ω = e^{2π i/3} = -½ + (√3/2) i`, образующая элементов смесителя DFT-3. -/
 noncomputable def omega : ℂ := Real.sqrt 3 / 2 * Complex.I - 1 / 2
 
 theorem sq3 : Real.sqrt 3 * Real.sqrt 3 = 3 := by
@@ -65,7 +64,7 @@ theorem omega_ne_one : omega ≠ 1 := by
   rw [h] at h2
   norm_num at h2
 
-/-- `ω` lies on the unit circle: `‖ω‖ = 1`. -/
+/-- `ω` лежит на единичной окружности: `‖ω‖ = 1`. -/
 theorem norm_omega : ‖omega‖ = 1 := by
   have h0 : omega * omega ^ 2 = 1 := by
     rw [show omega * omega ^ 2 = omega ^ 3 from by ring, omega_cubed]
@@ -86,10 +85,10 @@ theorem omega_pow_mod (n : ℕ) : omega ^ n = omega ^ (n % 3) := by
   conv_lhs => rw [← Nat.div_add_mod n 3]
   rw [pow_add, pow_mul, omega_cubed, one_pow, one_mul]
 
-/-! ## The multiplicative character `χ₃` -/
+/-! ## Мультипликативный характер `χ₃` -/
 
-/-- The multiplicative character `χ₃ : ZMod 3 → ℂ`, `a ↦ ω ^ a.val`.
-Multiplicative: `χ₃ a * χ₃ b = χ₃ (a + b)`; unimodular: `‖χ₃ a‖ = 1`. -/
+/-- Мультипликативный характер `χ₃ : ZMod 3 → ℂ`, `a ↦ ω ^ a.val`.
+Мультипликативность: `χ₃ a * χ₃ b = χ₃ (a + b)`; одномодульность: `‖χ₃ a‖ = 1`. -/
 noncomputable def chi3 (a : ZMod 3) : ℂ := omega ^ (a.val : ℕ)
 
 theorem chi3_zero : chi3 0 = 1 := by
@@ -115,7 +114,7 @@ theorem conj_chi3 (x : ZMod 3) : conj (chi3 x) = chi3 (-x) := by
     rw [map_pow (starRingEnd ℂ), conj_omega, ← pow_mul, two_mul, ← pow_add]
   rw [h1, chi3_sq_neg]
 
-/-- The character is unimodular. -/
+/-- Характер одномодулен. -/
 theorem chi3_norm (x : ZMod 3) : ‖chi3 x‖ = 1 := by
   rw [chi3, norm_pow, norm_omega, one_pow]
 
@@ -133,14 +132,14 @@ theorem chi3_ne_one {a : ZMod 3} (ha : a ≠ 0) : chi3 a ≠ 1 := by
     rw [h, mul_one] at h2
     exact absurd h2 omega_ne_one
 
-/-! ## Orthogonality of nontrivial characters on `(ZMod 3)^k` -/
+/-! ## Ортогональность нетривиальных характеров на `(ZMod 3)^k` -/
 
 variable {k : ℕ}
 
-/-- **Orthogonality of the nontrivial character.** For `w ≠ 0` on
-`(ZMod 3)^k`, the character sum `∑ c, χ₃ ⟨w, c⟩` vanishes: translating
-`c` by `e_{l₀} · (w l₀)⁻¹` at a coordinate where `w` is nonzero
-multiplies every term by `ω ≠ 1`. -/
+/-- **Ортогональность нетривиального характера.** Для `w ≠ 0` на
+`(ZMod 3)^k` сумма характеров `∑ c, χ₃ ⟨w, c⟩` обращается в нуль:
+сдвиг `c` на `e_{l₀} · (w l₀)⁻¹` по координате, где `w` ненулевой,
+умножает каждое слагаемое на `ω ≠ 1`. -/
 theorem sum_chi3_eq_zero {w : Fin k → ZMod 3} (hw : w ≠ 0) :
     ∑ c : Fin k → ZMod 3, chi3 (∑ l, w l * c l) = 0 := by
   obtain ⟨l₀, hl₀⟩ : ∃ l₀, w l₀ ≠ 0 := by
@@ -191,17 +190,17 @@ theorem sum_chi3_eq_zero {w : Fin k → ZMod 3} (hw : w ≠ 0) :
     exact (sub_eq_zero.mp h1).symm
   · exact h2
 
-/-! ## The k-fold DFT-3 mixer `F₃ᵏ` -/
+/-! ## k-кратный смеситель DFT-3 `F₃ᵏ` -/
 
 variable (k)
 
-/-- The unscaled character matrix `M i j = χ₃ ⟨i, j⟩` on `(ZMod 3)^k`. -/
+/-- Немасштабированная матрица характеров `M i j = χ₃ ⟨i, j⟩` на `(ZMod 3)^k`. -/
 noncomputable def charMat : Matrix (Fin k → ZMod 3) (Fin k → ZMod 3) ℂ :=
   fun i j => chi3 (∑ l, i l * j l)
 
-/-- The k-fold ternary DFT-3 mixer `F₃ᵏ` (character form on
-`Fin k → ZMod 3`, the canonical flattening of `F₃ ⊗ₖ F₃ᵏ⁻¹`):
-entries `χ₃ ⟨i, j⟩ / √(3^k)`. -/
+/-- k-кратный тернарный смеситель DFT-3 `F₃ᵏ` (в форме характеров на
+`Fin k → ZMod 3`, каноническое разворачивание `F₃ ⊗ₖ F₃ᵏ⁻¹`):
+элементы `χ₃ ⟨i, j⟩ / √(3^k)`. -/
 noncomputable def dftPow : Matrix (Fin k → ZMod 3) (Fin k → ZMod 3) ℂ :=
   ((Real.sqrt (3 ^ k : ℝ)) : ℂ)⁻¹ • charMat k
 
@@ -212,8 +211,8 @@ theorem dftPow_apply (i j : Fin k → ZMod 3) :
       = ((Real.sqrt (3 ^ k : ℝ)) : ℂ)⁻¹ * chi3 (∑ l, i l * j l) := by
   simp [dftPow, Matrix.smul_apply, smul_eq_mul, charMat]
 
-/-- The unscaled character matrix satisfies `M * Mᴴ = 3^k • 1`
-(the orthogonality of the characters `χ₃ ⟨i, ·⟩`). -/
+/-- Немасштабированная матрица характеров удовлетворяет `M * Mᴴ = 3^k • 1`
+(ортогональность характеров `χ₃ ⟨i, ·⟩`). -/
 theorem charMat_mul_conjTranspose :
     charMat k * (charMat k)ᴴ = ((3 ^ k : ℕ) : ℂ) • 1 := by
   ext i j
@@ -249,7 +248,7 @@ theorem charMat_mul_conjTranspose :
   · rw [sum_chi3_eq_zero (fun hcon => h (sub_eq_zero.mp hcon))]
     simp [Matrix.smul_apply, h]
 
-/-- The k-fold mixer is unitary: `dftPow k * (dftPow k)ᴴ = 1`. -/
+/-- k-кратный смеситель унитарен: `dftPow k * (dftPow k)ᴴ = 1`. -/
 theorem dftPow_mul_conjTranspose : dftPow k * (dftPow k)ᴴ = 1 := by
   set c : ℂ := ((Real.sqrt (3 ^ k : ℝ)) : ℂ)⁻¹ with hc
   have hconj : conj c = c := by
@@ -270,7 +269,7 @@ theorem dftPow_mul_conjTranspose : dftPow k * (dftPow k)ᴴ = 1 := by
   rw [hdft, hconjT, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
     charMat_mul_conjTranspose, smul_smul, hd, one_smul]
 
-/-- Every entry of `dftPow k` has modulus `(Real.sqrt (3 ^ k : ℝ))⁻¹`. -/
+/-- Каждый элемент `dftPow k` имеет модуль `(Real.sqrt (3 ^ k : ℝ))⁻¹`. -/
 theorem dftPow_entry_modulus (i j : Fin k → ZMod 3) :
     ‖dftPow k i j‖ = (Real.sqrt (3 ^ k : ℝ))⁻¹ := by
   rw [dftPow_apply, norm_mul, chi3_norm, mul_one, norm_inv,
@@ -283,23 +282,23 @@ namespace Hagi
 export Hagi.Core (omega sq3 sq3c omega_sq_add_add omega_cubed conj_omega omega_ne_one norm_omega omega_pow_mod chi3 chi3_zero chi3_one chi3_mul zmod3_two_add_eq_neg chi3_sq_neg conj_chi3 chi3_norm chi3_ne_one sum_chi3_eq_zero charMat dftPow dftPow_apply charMat_mul_conjTranspose dftPow_mul_conjTranspose dftPow_entry_modulus)
 end Hagi
 /-!
-# The real 6x6 lift of the F3 transform: the interleaving isometry
+# Вещественный подъём 6x6 преобразования F3: изометрия чередования
 
-The complex F₃ transform `dftPow` transported to real
-(re, im)-interleaved coordinates: `interleave z = ![z.re, z.im]`,
-lifted branch-major to `interleave3 : (Fin 3 → ℂ) → (Fin 3 × Fin 2 → ℝ)`.
+Комплексное преобразование F₃ `dftPow`, перенесённое в вещественные
+координаты с чередованием (re, im): `interleave z = ![z.re, z.im]`,
+поднятое по ветвям к `interleave3 : (Fin 3 → ℂ) → (Fin 3 × Fin 2 → ℝ)`.
 
-* `interleave_norm` — the lift is an isometry: the real inner
-  product of the interleaved images equals `∑ a, ‖z a‖ ^ 2`.
-* `reCharMat` — the 6×6 real character matrix built
-  from `chi3`, with the conjugation identity `interleave_char_mul`:
-  the interleaved image of the character multiplication equals
-  `reCharMat *ᵥ interleave3 z`; `reUnitMat` is its scaling by
+* `interleave_norm` — подъём является изометрией: вещественное скалярное
+  произведение чередующихся образов равно `∑ a, ‖z a‖ ^ 2`.
+* `reCharMat` — вещественная матрица характеров 6×6, построенная
+  из `chi3`, с тождеством сопряжения `interleave_char_mul`:
+  чередующийся образ умножения на характер равен
+  `reCharMat *ᵥ interleave3 z`; `reUnitMat` — её масштабирование на
   `1 / Real.sqrt 3`.
-* `reBlock_mul_transpose` — block algebra
+* `reBlock_mul_transpose` — блочная алгебра
   `reBlock c * (reBlock d)ᵀ = reBlock (c * star d)`.
 
-* `reUnitMat_mul_transpose` — the lift is orthogonal: `R Rᵀ = 1`.
+* `reUnitMat_mul_transpose` — подъём ортогонален: `R Rᵀ = 1`.
 -/
 
 open scoped Matrix
@@ -308,17 +307,16 @@ namespace Hagi.RealF3
 
 open Hagi
 
-/-- The interleaving of a complex number as a real pair. -/
+/-- Чередование комплексного числа как вещественная пара. -/
 def interleave (z : ℂ) : Fin 2 → ℝ := ![z.re, z.im]
 
-/-- The branch-major, pair-interleaved lift of a complex 3-vector
-to ℝ⁶: coordinate `(a, p)` is `p = 0 → re`, `p = 1 → im` of branch
-`a`. -/
+/-- Поднятие комплексного 3-вектора в ℝ⁶ по ветвям с чередованием пар:
+координата `(a, p)` — это `p = 0 → re`, `p = 1 → im` ветки `a`. -/
 def interleave3 (z : Fin 3 → ℂ) : Fin 3 × Fin 2 → ℝ :=
   fun ab => interleave (z ab.1) ab.2
 
-/-- The isometry: the real inner product of the interleaved
-vectors is the real part of the complex inner product. -/
+/-- Изометрия: вещественное скалярное произведение чередующихся
+векторов равно вещественной части комплексного скалярного произведения. -/
 theorem interleave_norm (z : Fin 3 → ℂ) :
     (∑ ab : Fin 3 × Fin 2, interleave3 z ab * interleave3 z ab)
       = ∑ a, ‖z a‖ ^ 2 := by
@@ -337,31 +335,31 @@ theorem interleave_norm (z : Fin 3 → ℂ) :
       Real.mul_self_sqrt hnnsq]
   rw [hmod]
 
-/-- The canonical real 6×6 block for one character value: the
-2×2 block `c.re • (1 0; 0 1) + c.im • (0 -1; 1 0)` — the real
-representation of multiplication by the complex number `c`. -/
+/-- Канонический вещественный блок 6×6 для одного значения характера:
+блок 2×2 `c.re • (1 0; 0 1) + c.im • (0 -1; 1 0)` — вещественное
+представление умножения на комплексное число `c`. -/
 noncomputable def reBlock (c : ℂ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![c.re, -c.im; c.im, c.re]
 
-/-- The coercion of a branch index into the character domain. -/
+/-- Коэрция индекса ветки в область характеров. -/
 def branchZ (a : Fin 3) : ZMod 3 := (a.val : ZMod 3)
 
-/-- The real 6×6 *character* matrix (no F₃ normalization): the
-branch-major blocks `reBlock (chi3 (a - b))`. -/
+/-- Вещественная 6×6 матрица *характеров* (без нормировки F₃):
+блоки по веткам `reBlock (chi3 (a - b))`. -/
 noncomputable def reCharMat : Matrix (Fin 3 × Fin 2) (Fin 3 × Fin 2) ℝ :=
   fun ab cd =>
     reBlock (chi3 (-(branchZ ab.1 * branchZ cd.1))) ab.2 cd.2
 
-/-- The real 6×6 matrix scaled by the F₃ normalization
+/-- Вещественная матрица 6×6, масштабированная нормировкой F₃
 `1 / Real.sqrt 3`. -/
 noncomputable def reUnitMat : Matrix (Fin 3 × Fin 2) (Fin 3 × Fin 2) ℝ :=
   (1 / Real.sqrt 3) • reCharMat
 
-/-- **The conjugation identity.**
-The interleaved image of the full character multiplication
-`w a = ∑_c chi3 (a - c) * z c` equals the real character matrix
-applied to the interleaved input — the real matrix realizes the
-complex character action. -/
+/-- **Тождество сопряжения.**
+Чередующийся образ полного умножения на характер
+`w a = ∑_c chi3 (a - c) * z c` равен вещественной матрице характеров,
+применённой к чередующемуся входу — вещественная матрица реализует
+комплексное действие характера. -/
 theorem interleave_char_mul (z : Fin 3 → ℂ) :
     interleave3 (fun a => ∑ c, chi3 (-(branchZ a * branchZ c)) * z c)
       = reCharMat *ᵥ interleave3 z := by
@@ -402,8 +400,8 @@ theorem interleave_char_mul (z : Fin 3 → ℂ) :
     simp [reBlock]
     ring
 
-/-- Block algebra: `reBlock c * (reBlock d)ᵀ = reBlock (c * star d)`
-— the 2×2 real blocks compose under complex multiplication. -/
+/-- Блочная алгебра: `reBlock c * (reBlock d)ᵀ = reBlock (c * star d)`
+— вещественные блоки 2×2 перемножаются как комплексные числа. -/
 theorem reBlock_mul_transpose (c d : ℂ) :
     (reBlock c : Matrix (Fin 2) (Fin 2) ℝ) * (reBlock d)ᵀ = reBlock (c * star d) := by
   ext i j
@@ -416,10 +414,10 @@ end Hagi.RealF3
 
 
 /-!
-# Entry-level orthogonality of the real 6×6 F₃ lift
+# Поэлементная ортогональность вещественного подъёма F₃ 6×6
 
-`reUnitMat_mul_transpose`: the block algebra `reBlock_mul_transpose`
-plus the character orthogonality collapse to
+`reUnitMat_mul_transpose`: блочная алгебра `reBlock_mul_transpose`
+вместе с ортогональностью характеров сворачиваются в
 `reUnitMat * reUnitMatᵀ = 1`.
 -/
 
@@ -436,8 +434,8 @@ theorem chi3_two : chi3 (2 : ZMod 3) = omega ^ 2 := by
 theorem chi3_four : chi3 (4 : ZMod 3) = omega := by
   rw [chi3, show ((4 : ZMod 3).val = 1) from rfl, pow_one]
 
-/-- The character sum over the three branches vanishes for a
-nonzero frequency `w`. -/
+/-- Сумма характеров по трём веткам обращается в нуль для
+ненулевой частоты `w`. -/
 theorem sum_chi3_branch_eq_zero {w : ZMod 3} (hw : w ≠ 0) :
     ∑ e : Fin 3, chi3 (w * branchZ e) = 0 := by
   have hv : w.val < 3 := ZMod.val_lt w
@@ -468,14 +466,14 @@ theorem branchZ_inj (a b : Fin 3) (h : branchZ a = branchZ b) : a = b := by
     Nat.mod_eq_of_lt hb] at h2
   exact Fin.ext h2
 
-/-- `reBlock` is additive under finite sums of scalars. -/
+/-- `reBlock` аддитивен по конечным суммам скаляров. -/
 theorem reBlock_sum {α : Type*} [Fintype α] (f : α → ℂ) :
     ∑ e, reBlock (f e) = reBlock (∑ e, f e) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [reBlock, Matrix.sum_apply]
 
-/-- The real 6×6 F₃ lift is orthogonal:
+/-- Вещественный подъём F₃ 6×6 ортогонален:
 `reUnitMat * reUnitMatᵀ = 1`. -/
 theorem reUnitMat_mul_transpose :
     reUnitMat * reUnitMatᵀ

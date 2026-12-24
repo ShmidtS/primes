@@ -127,11 +127,11 @@ D_data = Σ w_i · negEntropy(p_i) − negEntropy(p_w)
 Тело определяет ОТРИЦАНИЕ стандартной энтропии, что заявлено
 явно. -/
 noncomputable def negEntropy (p : V → ℝ) : ℝ :=
-  --: = -Prelude.entDef (historical name kept)
+  --: = -Prelude.entDef (историческое имя сохранено)
   -Hagi.Prelude.entDef p
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Тождество энтропии (Span 1, теорема)**. Поле расхождения данных
 равно энтропии смеси минус
 взвешенные энтропии корпусов:
@@ -149,7 +149,7 @@ theorem dfield_entropy_identity (p : K → Corpus V) (w : K → ℝ)
     divField p w
       = ∑ i, w i * ∑ v, (p i).dist v * Real.log ((p i).dist v)
           - ∑ v, mixtureCorpus p w v * Real.log (mixtureCorpus p w v) := by
-  -- the entropy_id engine (proved in full generality)
+  -- движок entropy_id (доказан в полной общности)
   have hpmix : ∀ v, 0 < ∑ j, w j * (p j).dist v := fun v =>
     Finset.sum_pos (fun j _ => mul_pos (hw j) (hp j v)) hne
   have hterm : ∀ i : K, ∀ v : V,
@@ -212,7 +212,7 @@ theorem dfield_entropy_identity (p : K → Corpus V) (w : K → ℝ)
       (fun v : V => ∑ i, w i * (p i).dist v * Real.log ((p i).dist v))
       (fun v : V => ∑ i, w i * (p i).dist v
         * Real.log (∑ j, w j * (p j).dist v))]
-  -- assemble: unfold everything to the log-sum form
+  -- собираем: раскрываем всё до формы логарифма суммы
   unfold divField mixtureCorpus Hagi.Prelude.klDef
   rw [hL, hR]
 

@@ -129,7 +129,7 @@ theorem headstart_pays_iff (dM dS c kappa C0 : ℝ)
   have hln1c : 0 < Real.log (1/c) := by linarith
   have hB : 0 < Real.log (dS / dM) :=
     Real.log_pos ((one_lt_div hdM).mpr hdSdM)
-  -- core: c^{−t} < dS/dM ↔ t·ln(1/c) < B  [log mono, both ways by contraposition]
+  -- ядро: c^{−t} < dS/dM ↔ t·ln(1/c) < B  [логарифм монотонен, в обе стороны через контрапозицию]
   have key : c^(-(C0/kappa)) < dS / dM ↔ C0/kappa * Real.log (1/c) < Real.log (dS/dM) := by
     constructor
     · intro h
@@ -165,7 +165,7 @@ theorem headstart_pays_iff (dM dS c kappa C0 : ℝ)
         = Real.log (dS/dM) * kappa / Real.log (1/c) := by
       rw [div_mul_eq_mul_div]
     rw [hrew, lt_div_iff₀ hln1c]
-    -- now: C0*L < B*κ; from h2: (C0/κ)·L < B multiply by κ
+    -- теперь: C0*L < B*κ; из h2: (C0/κ)·L < B умножаем на κ
     have hkey : C0 / kappa * Real.log (1/c) * kappa = C0 * Real.log (1/c) := by
       rw [div_mul_eq_mul_div]
       rw [show C0 * Real.log (1/c) / kappa * kappa = C0 * Real.log (1/c) from by

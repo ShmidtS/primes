@@ -41,7 +41,7 @@ theorem consensus_no_gain {N : ℕ} [NeZero N] (z₀ : k → ℝ)
     (const : Fin N → ℝ) (t : k) :
     ceOneHot t (fun v => (∑ a, (z₀ v + const a)) / N)
       = lse z₀ - z₀ t := by
-  -- the mean logit = z₀ + mean const
+  -- средний логит = z₀ + средняя константа
   have hmean : ∀ v : k,
       (∑ a, (z₀ v + const a)) / N = z₀ v + (∑ a, const a) / N := by
     intro v

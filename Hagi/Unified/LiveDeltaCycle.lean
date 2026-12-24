@@ -128,7 +128,7 @@ variable {K : Type*} [Fintype K] [Nonempty K]
 допуске, упаковочная ошибка ≤ mn(s/2)². -/
 theorem live_delta_cycle (s : LiveDelta m n r)
     (B' : Matrix r n ℝ)
-    -- SafeQP window in the factor space
+    -- окно SafeQP в пространстве факторов
     (g : K → X) (eps L : K → ℝ) (d : X) (dL : K → ℝ) (eta : ℝ)
     (hL : ∀ i, 0 < L i) (heps : ∀ i, 0 ≤ eps i) (heta : 0 ≤ eta)
     (hd : d ≠ 0)
@@ -138,24 +138,24 @@ theorem live_delta_cycle (s : LiveDelta m n r)
     -- dynamic audit
     (tol : AuditTolerance) (tel tel' : DynTelemetry)
     (haudit : auditAccept tol tel tel')
-    -- packaging: the folded base is in ternary range
+    -- упаковка: свёрнутое основание лежит в троичном диапазоне
     (sPack : ℝ) (hs : 0 < sPack)
     (hin : ∀ i j, ternInRange sPack (effectiveWeights s i j)) :
-    -- 1. protected losses within budgets
+    -- 1. защищённые потери в пределах бюджетов
     (∀ i, dL i ≤ eps i)
     -- 2. state isolation
     ∧ (updateNewest B' s).base = s.base
       ∧ (updateNewest B' s).blocks.length = s.blocks.length
-    -- 3. memory cost unchanged
+    -- 3. цена памяти не изменилась
     ∧ (updateNewest B' s).blocks.length
         * (Fintype.card r * (Fintype.card m + Fintype.card n))
       = s.blocks.length
         * (Fintype.card r * (Fintype.card m + Fintype.card n))
-    -- 4. dynamic audit within tolerance
+    -- 4. динамический аудит в пределах допуска
     ∧ (|tel'.lamMax - tel.lamMax| ≤ tol.tolLam
       ∧ |tel'.pPlus - tel.pPlus| ≤ tol.tolP
       ∧ |tel'.partRatio - tel.partRatio| ≤ tol.tolPR)
-    -- 5. packaging quantization error bound
+    -- 5. граница ошибки квантования упаковки
     ∧ ∑ i, ∑ j, (effectiveWeights s i j
         - quantMat sPack (effectiveWeights s) i j) ^ 2
       ≤ (Fintype.card m * Fintype.card n) * (sPack / 2) ^ 2 :=

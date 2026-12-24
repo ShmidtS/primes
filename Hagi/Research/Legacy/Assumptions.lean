@@ -6,28 +6,27 @@ import Hagi.Research.LinearCone
 
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
 
-# R263 (audit §7.2): the consolidated assumption record
+# R263 (аудит §7.2): сводная запись предпосылок
 
-The audit's complaint: the capstones take their measured
-premises as a SCATTER of positional hypotheses (`h_emp_grow`,
-`h_emp_merge`, ..., 24 hypothesis binders on `MasterHAGI_trunc`) with no
-single named home.
+Претензия аудита: капстоуны принимают свои измеренные посылки как РАЗБРОС
+позиционных гипотез (`h_emp_grow`, `h_emp_merge`, ..., 24 биндера-гипотезы на
+`MasterHAGI_trunc`) без единого именованного дома.
 
-This module collects the horizon premises of
-`MasterHAGI_trunc` into ONE structure with named fields:
+Этот модуль собирает посылки горизонта `MasterHAGI_trunc` в ОДНУ структуру
+с именованными полями:
 
-* `Assumptions.Trunc` — the truncated-horizon premise set
-  (stage cores, net cover, budget, risk nonnegativity, energy
-  floor), parameterized over the state sequence;
-* `masterhagi_trunc_of_assumptions` — the capstone invariant
-  from the record: `MasterHAGI_trunc` with ALL positional
-  binders supplied from the named fields.
+* `Assumptions.Trunc` — набор посылок усечённого горизонта
+  (ядра стадий, сетевая оболочка, бюджет, неотрицательность риска, нижняя
+  граница энергии), параметризованный последовательностью состояний;
+* `masterhagi_trunc_of_assumptions` — инвариант капстоуна из записи:
+  `MasterHAGI_trunc` со ВСЕМИ позиционными биндерами, подставленными из
+  именованных полей.
 
-Nothing here is new mathematics — this is the audit's
-"Assumptions.lean" plumbing: the same premises, one named
-home, one bridge theorem.
+Здесь нет новой математики — это связка «Assumptions.lean» из аудита:
+те же посылки, один именованный дом, одна теорема-мост.
 -/
 
 open Real Finset InnerProductSpace Hagi Hagi.Foundations
@@ -36,12 +35,11 @@ namespace Hagi.Unified
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- The truncated-horizon premise record (audit stage 7.2):
-every `h_emp_*` binder of `MasterHAGI_trunc` as a named
-field. -/
+/-- Запись посылок усечённого горизонта (аудит, этап 7.2):
+каждый биндер `h_emp_*` из `MasterHAGI_trunc` как именованное поле. -/
 structure Trunc (S : ℕ → Hagi.GenState X) (lam nu Qtarget Emin : ℝ)
     (T : ℕ) where
-  /-- Weights of the Qgen scalarization (fixed over the run). -/
+  /-- Веса скаляризации Qgen (фиксированы на протяжении прогона). -/
   w : Fin 5 → ℝ
   hlam : 0 ≤ lam
   hnu : 0 < nu
@@ -56,10 +54,9 @@ structure Trunc (S : ℕ → Hagi.GenState X) (lam nu Qtarget Emin : ℝ)
   h_risk_nn : ∀ t, 0 ≤ (S t).toGrowthState.protectedRisk
   h_Emin : Emin ≤ (S T).toGrowthState.energy
 
-/-- The capstone invariant from the consolidated record:
-`MasterHAGI_trunc` with every positional binder supplied from
-the named fields of `Assumptions.Trunc` plus the growth-block
-telemetry. -/
+/-- Инвариант капстоуна из сводной записи:
+`MasterHAGI_trunc`, где каждый позиционный биндер подставлен из
+именованных полей `Assumptions.Trunc` плюс телеметрия блока роста. -/
 theorem masterhagi_trunc_of_assumptions
     {K : Type*} [Fintype K] [Nonempty K]
     (S : ℕ → Hagi.GenState X) (lam nu Qtarget Emin : ℝ) (T : ℕ)
@@ -102,30 +99,30 @@ theorem masterhagi_trunc_of_assumptions
     C G D xi alpha gamma rho beta hα hγ hρ hC0 h_emp_cone0
     h_emp_step h_emp_gain_prod h_emp_dyn h_emp_C_cap h_emp_beta
 
-/-! ## Nonvacuity: a concrete idle-trajectory witness (R336, audit v3 Phase 6)
+/-! ## Нетривиальность: конкретный свидетель простаивающей траектории (R336, аудит v3,
+фаза 6)
 
-`trunc_nonvacuous`: the `Trunc` premise structure is inhabited
-by a constant idle trajectory — every stage at equality
-(zero gain/gap/risk/cost, `stepDir = 0`, `quantErr = 0`,
-`sp = {eta := 0, L := 1, kappa := 0, s := 0}`), all stage
-energies equal to `E0`, budget 1. On this trajectory the
-composed cycle fixes energy/protectedRisk/budget, so every
-`CorePremises` conjunct holds with `epsQ = 0`, `h_net` at
-equality, and the budget sum is 0. This is the
-structure-level companion of the arithmetic witnesses
-(`masterhagi_growth_witness`, `cert_horizon_witness`): a
-nondegenerate (T arbitrary, E0 arbitrary) admissible
-trajectory of the formalized system. -/
+`trunc_nonvacuous`: структура посылок `Trunc` населена постоянной
+простаивающей траекторией — каждая стадия на равенстве
+(нулевые усиление/зазор/риск/стоимость, `stepDir = 0`, `quantErr = 0`,
+`sp = {eta := 0, L := 1, kappa := 0, s := 0}`), все энергии стадий
+равны `E0`, бюджет 1. На этой траектории составной цикл оставляет
+неизменными energy/protectedRisk/budget, поэтому каждая конъюнкция
+`CorePremises` выполняется с `epsQ = 0`, `h_net` на равенстве, а сумма по
+бюджету равна 0. Это структурный спутник арифметических свидетелей
+(`masterhagi_growth_witness`, `cert_horizon_witness`): невырожденная
+(T произвольно, E0 произвольно) допустимая траектория формализованной
+системы. -/
 
-/-- The idle stage constants: `eta = 0`, `L = 1`, `kappa = 0`, `s = 0`. -/
+/-- Константы простаивающей стадии: `eta = 0`, `L = 1`, `kappa = 0`, `s = 0`. -/
 def idleSp : Hagi.StageParams where
   eta := 0
   L := 1
   kappa := 0
   s := 0
 
-/-- The idle growth state: all stage energies `E0`, all
-gains/gaps/risks/costs zero, `stepDir = 0`, budget 1. -/
+/-- Простаивающее состояние роста: все энергии стадий `E0`, все
+усиления/зазоры/риски/стоимости нулевые, `stepDir = 0`, бюджет 1. -/
 def idleGrowth {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (E0 : ℝ) : Hagi.GrowthState X where
   weightDim := 0
@@ -160,16 +157,16 @@ def idleGrowth {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     compressCost := 0
   }
 
-/-- The idle GenState: the idle growth state with the zero
-probe vector (all `Qvec` components 0, so `Qgen · w = 0` for
-any `w`). -/
+/-- Простаивающий GenState: простаивающее состояние роста с нулевым
+вектором проб (все компоненты `Qvec` равны 0, значит `Qgen · w = 0` для
+любого `w`). -/
 def idleGen {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (E0 : ℝ) : Hagi.GenState X where
   toGrowthState := idleGrowth x0 E0
   gen := ⟨0, 0, 0, 0, 0⟩
 
-/-- On the idle state the composed cycle fixes the three
-accounting carriers. -/
+/-- На простаивающем состоянии составной цикл оставляет неизменными три
+носителя учёта. -/
 theorem idle_cycle_fixed {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (E0 : ℝ) :
     (Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (idleGrowth x0 E0))))).energy
@@ -180,7 +177,7 @@ theorem idle_cycle_fixed {X : Type*} [NormedAddCommGroup X] [InnerProductSpace �
       = (idleGrowth x0 E0).budget := by
   simp [Hagi.grow, Hagi.merge, Hagi.joint, Hagi.compress, idleGrowth, idleSp]
 
-/-- The zero probe vector scalarizes to 0 for any weights. -/
+/-- Нулевой вектор проб скаляризуется в 0 при любых весах. -/
 theorem idle_Qgen_zero (w : Fin 5 → ℝ) :
     Hagi.Qgen (⟨0, 0, 0, 0, 0⟩ : Hagi.GenMetrics) w = 0 := by
   unfold Hagi.Qgen Hagi.Qvec
@@ -188,11 +185,11 @@ theorem idle_Qgen_zero (w : Fin 5 → ℝ) :
   intro i _
   fin_cases i <;> simp
 
-/-- The IDLE ORBIT trajectory (audit v8 §2.3): the full
-transition contract binds `S'` to the composed cycle as a whole
-record, and the cycle increments `experts` — so the honest idle
-trajectory is the orbit `experts := t` with every measured
-carrier pinned at its idle value. -/
+/-- Траектория ПРОСТАИВАЮЩЕЙ ОРБИТЫ (аудит v8 §2.3): полный контракт
+перехода привязывает `S'` к составному циклу как к целой записи, и цикл
+увеличивает `experts` — поэтому честная простаивающая траектория — это
+орбита `experts := t`, где каждый измеренный носитель закреплён на своём
+простаивающем значении. -/
 noncomputable def idleTraj {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (x0 : X) (E0 : ℝ) (t : ℕ) : Hagi.GenState X :=
   { idleGen x0 E0 with
@@ -234,10 +231,10 @@ noncomputable def trunc_idle_witness {X : Type*} [NormedAddCommGroup X]
   h_risk_nn := fun _ => by simp [idleTraj, idleGen, idleGrowth]
   h_Emin := le_refl E0
 
-/-- **`Trunc` is inhabited** (R336, audit v3 Phase 6): the idle
-orbit trajectory is an admissible premise set for any horizon
-`T` and any idle energy `E0` — the structure-level companion of
-the arithmetic witnesses. -/
+/-- **`Trunc` населена** (R336, аудит v3, фаза 6): траектория простаивающей
+орбиты — допустимый набор посылок для любого горизонта `T` и любой
+простаивающей энергии `E0` — структурный спутник арифметических
+свидетелей. -/
 theorem trunc_nonvacuous {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (x0 : X) (E0 : ℝ) (T : ℕ) :
     Nonempty (Trunc (fun t => idleTraj x0 E0 t) 1 1 0 E0 T) :=

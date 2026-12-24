@@ -101,13 +101,13 @@ theorem topk_routing_optimal {ι : Type*} [Fintype ι] [DecidableEq ι]
     (htop : ∀ i ∈ s, ∀ j ∉ s, c j ^ 2 ≤ c i ^ 2) :
     ∑ i ∈ sᶜ, c i ^ 2 ≤ ∑ i ∈ s'ᶜ, c i ^ 2 := by
   classical
-  -- cardinalities of the exchange parts agree
+  -- мощности обмениваемых частей согласованы
   have hcc : s.card = s'.card := by rw [hcard, hcard']
   have hcs : (s \ s').card = (s' \ s).card := by
     rw [Finset.card_sdiff, Finset.card_sdiff,
       Finset.inter_comm s s']
     omega
-  -- exchange: sum over s' \ s ≤ sum over s \ s'
+  -- обмен: сумма по s' \ s ≤ сумма по s \ s'
   have key : ∑ i ∈ s' \ s, c i ^ 2 ≤ ∑ i ∈ s \ s', c i ^ 2 := by
     rcases Finset.eq_empty_or_nonempty (s \ s') with hne | hne
     · -- s \ s' = ∅ ⟹ s = s ∩ s' ⟹ s' \ s = ∅
@@ -126,7 +126,7 @@ theorem topk_routing_optimal {ι : Type*} [Fintype ι] [DecidableEq ι]
         _ = (s \ s').card • (c m ^ 2) := by rw [hcs]
         _ = ∑ i ∈ s \ s', c m ^ 2 := (Finset.sum_const _).symm
         _ ≤ ∑ i ∈ s \ s', c i ^ 2 := Finset.sum_le_sum hm.2
-  -- split off the common intersection and conclude via complements
+  -- выделяем общее пересечение и завершаем через дополнения
   have hsdi : s \ (s ∩ s') = s \ s' := by
     ext i; simp [Finset.mem_sdiff]
   have hsdi' : s' \ (s' ∩ s) = s' \ s := by
@@ -223,7 +223,7 @@ theorem optimal_step_unconstrained (L dn2 inner : ℝ)
     ∀ η' : ℝ, η' * inner - L * dn2 * η' ^ 2 / 2
       ≤ inner ^ 2 / (2 * L * dn2) := by
   intro η'
-  -- completing the square: inner²/(2Ldn2) − g(η') = (L·dn2/2)·(η' − inner/(L·dn2))²
+  -- выделяем полный квадрат: inner²/(2Ldn2) − g(η') = (L·dn2/2)·(η' − inner/(L·dn2))²
   have hsq : inner ^ 2 / (2 * L * dn2) - (η' * inner - L * dn2 * η' ^ 2 / 2)
       = (L * dn2 / 2) * (η' - inner / (L * dn2)) ^ 2 := by
     field_simp

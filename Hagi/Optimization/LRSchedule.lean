@@ -152,7 +152,7 @@ theorem cos_anti (s t : ℝ) (hs : 0 ≤ s) (hst : s ≤ t)
   have h3 : 0 ≤ Real.cos s - Real.cos t := by rw [h2]; positivity
   linarith
 
-/-- Cosine LR: η_max/2 · (1 + cos(π·t/T)). -/
+/-- Косинусный LR: η_max/2 · (1 + cos(π·t/T)). -/
 noncomputable def cosLR (etaMax T t : ℝ) : ℝ :=
   etaMax / 2 * (1 + Real.cos (Real.pi * t / T))
 

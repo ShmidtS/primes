@@ -412,7 +412,7 @@ theorem robust_feasibility (g d gdhat : ℝ) (eps m : ℝ)
   nlinarith [abs_le.mp hpert]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Если для всех i выполнено `eps i + m i ≤ g i * d i` и
 `|g i * d i − gdhat i| ≤ m i`, то `eps i ≤ gdhat i` для
 всех i. -/
@@ -511,12 +511,12 @@ theorem top_level_cycle_bound {X : Type*} [NormedAddCommGroup X] [InnerProductSp
     (hs0 : 0 ≤ s) (hres : ∀ i, |w i - q i| ≤ s / 2) (hkappa : 0 ≤ kappa)
     (h_emp_lip : E4 - E3 ≤ kappa * Real.sqrt (∑ i, (w i - q i) ^ 2)) :
     E4 ≤ Emean - (G + eta * ‖ds‖ ^ 2 / 2 - kappa * Real.sqrt (n : ℝ) * s / 2) := by
-  -- the joint stage with REAL descent quantities (derived from safeQP_descent)
+  -- совместная стадия с РЕАЛЬНЫМИ величинами спуска (выведена из safeQP_descent)
   have hjoint := Hagi.joint_stage_linked C hconv h0 g0 ds hs hmin L eta E2 E3
     hL heta heta0 h_emp_smooth
-  -- the quant stage DERIVED through quant_energy_bridge (not an assumed final bound)
+  -- стадия квантования ВЫВЕДЕНА через quant_energy_bridge (а не принятая оценка)
   have hquant := Hagi.Energy.quant_energy_bridge w q s kappa (E4 - E3) hs0 hres hkappa h_emp_lip
-  -- assemble the three real stages: merge law, joint descent, quant cost
+  -- квантования
   linarith
 
 /-- **Терминация из телескопа с риск-бюджетом (R529)**:
@@ -543,7 +543,7 @@ theorem risk_budget_termination (cs : ℕ → Hagi.StageCertificate)
     (T : ℝ) ≤ (Φ₀ - Emin + R) / eps := by
   have htel := Hagi.stage_certificate_telescope cs hT hcontig hsound
   rw [h0] at htel
-  -- sum of decreases ≥ T * eps
+  -- сумма убываний ≥ T * eps
   have hsumdec : ∑ t ∈ Finset.range T, ((cs t).cert).decrease ≥ eps * (T:ℝ) := by
     calc eps * (T:ℝ) = ∑ t ∈ Finset.range T, eps := by
           rw [Finset.sum_const]; simp; ring
@@ -555,7 +555,7 @@ theorem risk_budget_termination (cs : ℕ → Hagi.StageCertificate)
         ≤ Φ₀ - ∑ t ∈ Finset.range T, ((cs t).cert).decrease
           + ∑ t ∈ Finset.range T, ((cs t).cert).riskSpend := htel
       _ ≤ Φ₀ - eps * (T:ℝ) + R := by linarith
-  -- close: Emin − R ≤ after ≤ Φ₀ − Tε + R
+  -- замыкаем: Emin − R ≤ after ≤ Φ₀ − Tε + R
   have hcomm : eps * (T:ℝ) = (T:ℝ) * eps := mul_comm _ _
   rw [le_div_iff₀ heps]
   linarith
@@ -597,7 +597,7 @@ theorem merge_stage_concat_adapter {Tok : Type} [Fintype Tok]
         - ∑ t, w t * (cmean t - cmerged t))
     ∧ 0 ≤ ∑ t, w t * (cmean t - cmerged t) := by
   constructor
-  · -- the definitional identity: per-term w·cmean − w·(diff) = w·cmerged
+  · -- тождество по определению: почленно w·cmean − w·(diff) = w·cmerged
     have hterm : ∀ t : Tok, w t * cmean t - w t * (cmean t - cmerged t)
         = w t * cmerged t := by
       intro t
@@ -611,7 +611,7 @@ theorem merge_stage_concat_adapter {Tok : Type} [Fintype Tok]
       rw [← e1]
       exact Finset.sum_congr rfl (fun t _ => (hterm t).symm)
     exact hsplit
-  · -- G >= 0: a sum of nonneg terms (w >= 0, mean - merged >= 0 by Concat)
+  · -- G >= 0: сумма неотрицательных слагаемых (w >= 0, mean - merged >= 0 по Concat)
     apply Finset.sum_nonneg
     intro t _
     exact mul_nonneg (hw t) (by

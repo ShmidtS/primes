@@ -33,8 +33,7 @@ b = log2(3) превосходит бинарную b = 1 в параметри�
 
 namespace Hagi.Data
 
-/-- The capacity-scaled parameter member of the Chinchilla
-law: A / (b * N)^alpha. -/
+/-- Член закона Чинчиллы, промасштабированный ёмкостью: A / (b * N)^alpha. -/
 noncomputable def capMember (A b N alpha : ℝ) : ℝ :=
   A / (b * N)^alpha
 
@@ -54,8 +53,7 @@ theorem capacity_member_mono (A N alpha b1 b2 : ℝ)
   rw [div_lt_div_iff₀ hpow2 hpow1]
   exact mul_lt_mul_of_pos_left hkey hA
 
-/-- Instantiated: ternary capacity b = log2(3) beats
-binary b = 1 in the parameter term. -/
+/-- В числах: троичная ёмкость b = log2(3) выигрывает у двоичной b = 1 в члене параметров. -/
 theorem ternary_beats_binary (A N alpha : ℝ)
     (hA : 0 < A) (hN : 0 < N) (halpha : 0 < alpha) :
     capMember A (Real.log 3 / Real.log 2) N alpha

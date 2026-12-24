@@ -121,11 +121,11 @@ private lemma countable_strict_alarm_le [IsProbabilityMeasure μ]
     {c : ℝ} (hc : 0 < c) (n : ℕ) :
     μ.real {ω | ∃ t ∈ Finset.range (n + 1),
         c < stitchedMasterCountable w E t ω} ≤ c⁻¹ := by
-  -- finite-prefix alarm sets (non-strict threshold, the finite
+  -- множества тревоги конечных префиксов (нестрогий порог, конечная
   -- theorem's shape)
   set C : ℕ → Set Ω := fun K => {ω | ∃ t ∈ Finset.range (n + 1),
     c ≤ ∑ k ∈ Finset.range (K + 1), w k * E k t ω} with hC
-  -- each C K is bounded by the finite theorem on Fin (K+1)
+  -- каждое C K ограничено конечной теоремой на Fin (K+1)
   have hCK : ∀ K, μ (C K) ≤ ENNReal.ofReal (c⁻¹) := by
     intro K
     have hfin := stitching_eprocess_anytime
@@ -159,11 +159,11 @@ private lemma countable_strict_alarm_le [IsProbabilityMeasure μ]
     intro K K' hKK ω hω
     obtain ⟨t, ht, hle⟩ := hω
     exact ⟨t, ht, le_trans hle (rangeSum_mono w E hw hEnn hKK t ω)⟩
-  -- union measure is the supremum
+  -- мера объединения равна супремуму
   have hU : μ (⋃ K, C K) ≤ ENNReal.ofReal (c⁻¹) := by
     rw [hmono.measure_iUnion]
     exact iSup_le hCK
-  -- strict alarm set is inside the union
+  -- строгое множество тревоги лежит в объединении
   have hsub : {ω | ∃ t ∈ Finset.range (n + 1),
       c < stitchedMasterCountable w E t ω} ⊆ ⋃ K, C K := by
     rintro ω ⟨t, ht, hlt⟩

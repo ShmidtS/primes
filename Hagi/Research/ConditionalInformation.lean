@@ -7,14 +7,16 @@ import Hagi.Research.CrossModalGap
 import Hagi.Probability.FiniteLogScore
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
 
-Bounded finite conditional mutual information.
+Ограниченная конечная условная взаимная информация.
 
-The reference-ratio identity is stated for strictly positive normalized joints.
-Its external reference need not match the joint's outcome marginal; the
-reference-mismatch KL is subtracted explicitly.  No continuous likelihood or
-independence claim is made.
+Тождество отношением к референсу формулируется для строго положительных
+нормированных совместных законов. Внешний референс не обязан совпадать
+с маргиналом совместного закона по исходу; KL за несовпадение с референсом
+вычитается явно. Никаких утверждений о непрерывной правдоподобности или
+независимости не делается.
 -/
 
 
@@ -65,13 +67,13 @@ private theorem klDef_self_of_pos {Y : Type*} [Fintype Y]
   intro y _
   rw [div_self (hp y).ne', Real.log_one, mul_zero]
 
-/-- Conditional mutual information of a finite joint on `X × (Z × Y)`. -/
+/-- Условная взаимная информация конечного совместного закона на `X × (Z × Y)`. -/
 noncomputable def conditionalMutualInformation {X Z Y : Type}
     [Fintype X] [Fintype Z] [Fintype Y] (p : X × (Z × Y) → ℝ) : ℝ :=
   ∑ x, leftMarginal p x * crossModalGap (conditionalRow p x)
 
-/-- Conditional mutual information is the expected log reference ratio minus
-exactly the reference-mismatch KL. -/
+/-- Условная взаимная информация — это ожидаемый логарифм отношения к референсу
+минус ровно KL за несовпадение с референсом. -/
 theorem conditionalMutualInformation_eq_expected_log_ratio_sub_reference_kl
     {X Z Y : Type} [Fintype X] [Fintype Z] [Fintype Y]
     (p : X × (Z × Y) → ℝ) (q : X → Y → ℝ)
@@ -211,9 +213,9 @@ private theorem conditionalMutualInformation_eq_matched_log_ratio
     rw [klDef_self_of_pos _ (hmy x), mul_zero]
   rw [hzero, sub_zero]
 
-/-- The finite conditional mutual-information chain rule, with the prefix
-latent obtained by summing out exactly `W` and the extension conditioned on
-exactly `(X, Z)`. -/
+/-- Конечное правило цепочки для условной взаимной информации: латент префикса
+получается суммированием ровно по `W`, а расширение обусловлено ровно на
+`(X, Z)`. -/
 theorem conditionalMutualInformation_pair_eq_prefix_add_extension
     {X Z W Y : Type} [Fintype X] [Fintype Z] [Fintype W] [Fintype Y]
     (p : X × ((Z × W) × Y) → ℝ)

@@ -445,7 +445,7 @@ theorem spectral_truncation_quant {n : Type} [Fintype n] [DecidableEq n]
     intro z
     rw [Complex.sq_norm, ← Complex.normSq_eq_conj_mul_self]
     exact Complex.ofReal_re _
-  -- distribute re over the if, pointwise
+  -- раскрываем re по развилке if по точкам
   have hreif : ∀ i, (if i ∈ T then (starRingEnd ℂ (δ i)) * δ i
         else (starRingEnd ℂ ((U *ᵥ x) i)) * (U *ᵥ x) i).re
       = (if i ∈ T then ‖δ i‖ ^ 2 else ‖(U *ᵥ x) i‖ ^ 2) := by

@@ -56,7 +56,7 @@ theorem punctured_unbiased {n : ℕ} (x : Fin n → ℝ)
         Finset.sum_comm (β := ℝ)
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
-  -- split the mask sum by the value of b i
+  -- разбиваем сумму по маске по значению b i
   have hsplit : (Finset.univ : Finset (Fin n → Bool))
       = Finset.univ.filter (fun (c : Fin n → Bool) => c i = true)
         ∪ Finset.univ.filter (fun (c : Fin n → Bool) => c i = false) := by

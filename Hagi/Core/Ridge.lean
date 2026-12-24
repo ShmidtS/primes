@@ -56,7 +56,7 @@ theorem ridge_optimal (hlam : 0 ≤ lam) {w₀ : n → ℝ}
   intro w
   set δ : n → ℝ := w - w₀ with hδ
   have hw : w = w₀ + δ := by rw [hδ]; abel
-  -- pointwise square expansion of the residual
+  -- поточечное раскрытие квадрата остатка
   have key : ∀ i : m,
       ((X *ᵥ (w₀ + δ)) i - y i) ^ 2
         = ((X *ᵥ w₀) i - y i) ^ 2
@@ -65,26 +65,26 @@ theorem ridge_optimal (hlam : 0 ≤ lam) {w₀ : n → ℝ}
     intro i
     rw [Matrix.mulVec_add, Pi.add_apply]
     ring
-  -- pointwise square expansion of the weight
+  -- поточечное раскрытие квадрата веса
   have keyw : ∀ j : n,
       (w₀ + δ) j * (w₀ + δ) j
         = w₀ j * w₀ j + 2 * (w₀ j * δ j) + δ j * δ j := by
     intro j
     rw [Pi.add_apply]
     ring
-  -- the residual sum, split
+  -- сумма остатков, разбитая
   have hres : ∑ i, ((X *ᵥ (w₀ + δ)) i - y i) ^ 2
       = ∑ i, ((X *ᵥ w₀) i - y i) ^ 2
         + 2 * ∑ i, ((X *ᵥ w₀) i - y i) * (X *ᵥ δ) i
         + ∑ i, (X *ᵥ δ) i * (X *ᵥ δ) i := by
     simp_rw [key]
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.mul_sum]
-  -- the weight sum, split
+  -- сумма весов, разбитая
   have hwsum : ∑ j, (w₀ + δ) j * (w₀ + δ) j
       = ∑ j, w₀ j * w₀ j + 2 * ∑ j, w₀ j * δ j + ∑ j, δ j * δ j := by
     simp_rw [keyw]
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.mul_sum]
-  -- the cross term is the dot of the normal-equation residual with δ
+  -- перекрёстный член — скалярное произведение остатка нормального уравнения с δ
   have hcross : ∑ i, ((X *ᵥ w₀) i - y i) * (X *ᵥ δ) i
       = (Xᵀ *ᵥ ((X *ᵥ w₀) - y)) ⬝ᵥ δ := by
     change ((X *ᵥ w₀) - y) ⬝ᵥ (X *ᵥ δ)
@@ -92,7 +92,7 @@ theorem ridge_optimal (hlam : 0 ≤ lam) {w₀ : n → ℝ}
     rw [Matrix.dotProduct_mulVec,
       ← Matrix.vecMul_transpose (A := Xᵀ) (x := ((X *ᵥ w₀) - y)),
       Matrix.transpose_transpose]
-  -- the normal equation, dotted with δ
+  -- нормальное уравнение, скалярно умноженное на δ
   have hdot : (Xᵀ *ᵥ ((X *ᵥ w₀) - y)) ⬝ᵥ δ + lam * ∑ j, w₀ j * δ j = 0 := by
     have h1 : (Xᵀ *ᵥ ((X *ᵥ w₀) - y) + lam • w₀) ⬝ᵥ δ = 0 := by
       rw [hne, zero_dotProduct]
@@ -116,7 +116,7 @@ theorem ridge_optimal (hlam : 0 ≤ lam) {w₀ : n → ℝ}
     mul_nonneg hlam (Finset.sum_nonneg fun j _ => mul_self_nonneg _)
   unfold ridge
   rw [hw, hres, hwsum, hcross]
-  -- goal: big sum ≥ small sum; cancel via hdot
+  -- цель: большая сумма ≥ малой суммы; сокращаем через hdot
   have hdots : (w₀ : n → ℝ) ⬝ᵥ δ = ∑ j, w₀ j * δ j := rfl
   rw [← hdots] at hdot ⊢
   linarith

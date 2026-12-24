@@ -61,7 +61,7 @@ AUDIT v4 §3.1 — прозрачность посылок: конъюнкты �
 * ПЕРЕДАН (hqvec): поточечная нижняя грань качества.
 Переданные конъюнкты — ИЗМЕРЯЕМЫЕ посылки, а не следствия
 механизма обучения; их источник — стадия сертификации. -/
--- flat-premise form; prefer `grand_synthesis_weak`
+-- форма с плоскими посылками; предпочитайте `grand_synthesis_weak`
 theorem grand_synthesis
     (C D G : ℕ → ℝ) (stages : ℕ → DisagreementStages)
     (T : ℕ) (beta kappa gbar rho cbeta k : ℝ)
@@ -83,18 +83,18 @@ theorem grand_synthesis
     (hrhogk : gbar * k ≤ rho)
     (hbeta' : gbar * k ^ 2 + (1 - rho) * k ≤ cbeta)
     (hcone0 : k * C 0 ≤ D 0)
-    -- the contract-side inputs; the budget is its OWN sequence
-    -- (R265 audit fix: using C for both capability growth and
-    -- the spend ledger made the premises contradictory —
+    -- входы со стороны контракта; бюджет — СОБСТВЕННАЯ последовательность
+    -- (исправление по аудиту R265: использование одной C и для роста
+    -- capability, и для реестра трат делало посылки противоречивыми —
     -- C T ≥ C 0 (1+r)^T with r > 0 vs C T = C 0 − Σ spend ≤ C 0)
     (spend : ℕ → ℝ)
     (budget : ℕ → ℝ)
     (hspend : ∀ t ∈ Finset.range T, 0 ≤ spend t)
     (hbudget : budget T = budget 0 - ∑ t ∈ Finset.range T, spend t
       ∧ 0 ≤ budget T) :
-    -- 1. takeoff on the trajectory (REAL mathematical content)
+    -- 1. взлёт на траектории (РЕАЛЬНОЕ математическое содержание)
     C 0 * (1 + (beta^4 * kappa) * k) ^ T ≤ C T
-    -- 2. budget nonincreasing (derived from the exact ledger)
+    -- 2. бюджет не возрастает (выводится из точного реестра)
     ∧ budget T ≤ budget 0 := by
   constructor
   · exact Hagi.Growth.geometric_growth_from_certificate C D G stages T

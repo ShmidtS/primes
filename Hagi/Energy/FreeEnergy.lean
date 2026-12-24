@@ -89,8 +89,8 @@ section FreeEnergy
 
 variable {V : Type*} [Fintype V]
 
-/- The cross-entropy of q against p in the +log convention:
-reused from `Hagi.Distill.crossEntropy`. -/
+/- Кросс-энтропия q против p в соглашении +log:
+используется из `Hagi.Distill.crossEntropy`. -/
 
 /-- **(P1a) Тождество зазора свободной энергии** — точное: при
 потенциале U = −τ·log p + C свободная энергия
@@ -281,8 +281,9 @@ theorem geometric_pool_identity_nonneg (K : Type) [Fintype K] [Nonempty V]
         - Real.log (∑ u, ∏ i, (p i u)^(w i)) :=
   geometric_pool_identity K q p w hq hp hq1 hw1
 
--- The per-token KL total (a definition, not a theorem): the honest
--- boundary is documented above.
+-- Суммарный KL на токен (определение, а не теорема): честная
+-- граница описана выше.
+-- Граница описана выше.
 def tokenKLTotal {T : Type} [Fintype T] (kl : T → ℝ) : ℝ := ∑ t, kl t
 
 end FreeEnergy

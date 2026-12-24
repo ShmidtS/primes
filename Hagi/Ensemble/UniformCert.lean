@@ -36,17 +36,17 @@ theorem uniform_good_point {V K : Type*} [Fintype V]
     ∃ v : V, ∀ k : K, d k v < ε := by
   by_contra hcon
   push Not at hcon
-  -- the bad filter is everything
+  -- плохой фильтр — это всё множество
   have hsub : (Finset.univ : Finset V)
       ⊆ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v) :=
     fun v _ => Finset.mem_filter.mpr ⟨Finset.mem_univ v, hcon v⟩
-  -- mass of bad set = 1 (weights nonneg, univ covered)
+  -- масса плохого множества = 1 (веса неотрицательны, univ покрыт)
   have h1le : (1:ℝ) ≤ ∑ v ∈ Finset.univ.filter
       (fun v => ∃ k, ε ≤ d k v), w v := by
     rw [← hw1]
     exact Finset.sum_le_sum_of_subset_of_nonneg hsub
       (fun v _ _ => le_of_lt (hw v))
-  -- `hoeffding_union_tail`: mass of the bad set
+  -- `hoeffding_union_tail`: масса плохого множества
   have hunion := hoeffding_union_tail w d a b (fun v => (hw v).le) hw1 hlt hbd hc hε
   linarith
 
@@ -60,7 +60,7 @@ theorem uniform_good_mass {V K : Type*} [Fintype V]
     1 - (Fintype.card K : ℝ) * Real.exp (-2 * ε ^ 2 / (b - a) ^ 2)
       ≤ ∑ v ∈ Finset.univ.filter (fun v => ∀ k, d k v < ε), w v := by
   have hunion := hoeffding_union_tail w d a b (fun v => (hw v).le) hw1 hlt hbd hc hε
-  -- bad set = filter (exists k) equals filter (not good)
+  -- плохое множество = filter (exists k) совпадает с filter (not good)
   classical
   have hsplit : ∑ v ∈ Finset.univ.filter (fun v => ∀ k, d k v < ε), w v
       + ∑ v ∈ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v), w v
@@ -143,22 +143,22 @@ theorem two_sided_union_tail {V K : Type*} [Fintype V]
             linarith
       rw [hstart]
       exact hnn v
-  -- now sum of indicators splits into A + B sums
+  -- теперь сумма индикаторов разбивается на суммы A + B
   have hsplit : ∑ v : V, ((if ∃ k, ε ≤ d k v then w v else 0)
         + (if ∃ k, ε ≤ -(d k v) then w v else 0))
       = ∑ v : V, (if ∃ k, ε ≤ d k v then w v else 0)
         + ∑ v : V, (if ∃ k, ε ≤ -(d k v) then w v else 0) :=
     Finset.sum_add_distrib
-  -- rewrite each as filter sums and apply `hoeffding_union_tail`
+  -- переписываем каждую как сумму по фильтру и применяем `hoeffding_union_tail`
   have hup : ∑ v : V, (if ∃ k, ε ≤ d k v then w v else 0)
       = ∑ v ∈ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v), w v :=
     (Finset.sum_filter (fun v => ∃ k, ε ≤ d k v) w).symm
   have hdown : ∑ v : V, (if ∃ k, ε ≤ -(d k v) then w v else 0)
       = ∑ v ∈ Finset.univ.filter (fun v => ∃ k, ε ≤ -(d k v)), w v :=
     (Finset.sum_filter (fun v => ∃ k, ε ≤ -(d k v)) w).symm
-  -- `hoeffding_union_tail` up (direct) and down (apply to -d)
+  -- `hoeffding_union_tail` вверх (прямо) и вниз (применяем к -d)
   have hRup := hoeffding_union_tail w d a b (fun v => (hw v).le) hw1 hlt hbd hc hε
-  -- for -d: bounds negated, mean negated
+  -- для -d: границы меняют знак, среднее меняет знак
   have hneg_bd : ∀ k v, -(d k v) ∈ Set.Icc (-b) (-a) := by
     intro k v
     obtain ⟨h1, h2⟩ := Set.mem_Icc.mp (hbd k v)
@@ -240,7 +240,7 @@ theorem class_size_lower {V K : Type*} [Fintype V]
       ≤ (Fintype.card K : ℝ) := by
   -- `hoeffding_union_tail` gives |K| * c >= 1
   have hunion := hoeffding_union_tail w d a b (fun v => (hw v).le) hw1 hlt hbd hc hε
-  -- the bad filter covers everything: mass = 1
+  -- плохой фильтр покрывает всё: масса = 1
   have hsub : (Finset.univ : Finset V)
       ⊆ Finset.univ.filter (fun v => ∃ k, ε ≤ d k v) :=
     fun v _ => Finset.mem_filter.mpr ⟨Finset.mem_univ v, hcover v⟩
@@ -280,7 +280,7 @@ theorem tolerance_calibration (b θ : ℝ) (hb : 0 < b) (hθ1 : 0 < θ)
     apply Real.log_pos
     rw [lt_div_iff₀ hθ1]
     linarith
-  -- expand the square: (b * sqrt(L/2))^2 = b^2 * L/2
+  -- раскрываем квадрат: (b * sqrt(L/2))^2 = b^2 * L/2
   have hsq : (b * Real.sqrt (Real.log (1/θ)/2)) ^ 2
       = b ^ 2 * (Real.log (1/θ)/2) := by
     rw [mul_pow, Real.sq_sqrt (by linarith)]
@@ -318,7 +318,7 @@ theorem calibrated_two_sided_mass {V K : Type*} [Fintype V]
     · exact hR
     · exact Real.sqrt_nonneg _
   have hmass := two_sided_good_mass w d a b hw hw1 hlt hbd hc hεpos
-  -- rewrite the exp factor via `tolerance_calibration`
+  -- переписываем множитель exp через `tolerance_calibration`
   have hcal := tolerance_calibration (b - a) θ (by linarith) hθ1 hθ2
   rw [hcal] at hmass
   exact hmass
@@ -360,7 +360,7 @@ theorem calibrated_good_point {V K : Type*} [Fintype V]
     (hsmall : 2 * (Fintype.card K : ℝ) * θ < 1) :
     ∃ v : V, ∀ k : K,
       |d k v| < (b - a) * Real.sqrt (Real.log (1/θ)/2) := by
-  -- `uniform_good_point` with calibrated eps
+  -- `uniform_good_point` с калиброванным eps
   have hεpos : (0:ℝ) ≤ (b - a) * Real.sqrt (Real.log (1/θ)/2) := by
     have hR : (0:ℝ) ≤ b - a := by linarith
     have hone : (1:ℝ) < 1/θ := by

@@ -584,7 +584,7 @@ theorem stable_factor_two {n : ℕ} (c : Fin n → ℝ)
   intro j k hk
   by_cases hjk : j = k
   · subst hjk
-    -- diagonal: e_j ≤ 2·e_j reduces to layerError nonneg
+    -- диагональ: e_j ≤ 2·e_j сводится к неотрицательности layerError
     have hnn : 0 ≤ layerError (c j) (f j) := by
       unfold layerError
       apply div_nonneg (hc j)
@@ -671,9 +671,9 @@ theorem water_filling_inner_optimum {n : ℕ} (hn : 0 < n) (c : Fin n → ℝ)
     (hsumf : ∑ i, f i = B) (hsumg : ∑ i, g i = B)
     (halign : ∀ i j, c i / 2 ^ (f i) = c j / 2 ^ (f j)) :
     totalErrorCont c f ≤ totalErrorCont c g := by
-  -- reduced to the shared exponential water-filling core
-  -- `RankBudget.rankResidual_equalized` with κ = log 2 and unit
-  -- budget weights (the dictionary 2^x = exp (x log 2)).
+  -- сведено к общему ядру экспоненциального заполнения водой
+  -- `RankBudget.rankResidual_equalized` с κ = log 2 и единичными
+  -- весами бюджета (словарь 2^x = exp (x log 2)).
   have hlogtwo : (0:ℝ) < Real.log 2 := Real.log_pos one_lt_two
   have hkey : ∀ (hh : Fin n → ℝ) (i : Fin n),
       c i / 2 ^ (hh i) = c i * Real.exp (-(Real.log 2) * hh i) := by
@@ -740,7 +740,7 @@ theorem two_layer_clamped_corner (c1 c2 B x : ℝ)
     ring
   rw [hsub, div_div_eq_mul_div]
   -- goal: c1/2^x + (c2 * 2^x)/2^B ≥ c1 + c2/2^B
-  -- exact factorization: diff = (u-1)*(b*u - a)/u
+  -- точная факторизация: diff = (u-1)*(b*u - a)/u
   have hge1 : (1:ℝ) ≤ (2:ℝ) ^ x := by
     exact Real.one_le_rpow (by norm_num) hx0
   have hb : (0:ℝ) < c2 / (2:ℝ) ^ B := div_pos hc2 h2B
@@ -754,7 +754,7 @@ theorem two_layer_clamped_corner (c1 c2 B x : ℝ)
     exact hcorner.trans hmono
   have hu : (0:ℝ) < (2:ℝ) ^ x := h2pos
   have hb : (0:ℝ) < c2 / (2:ℝ) ^ B := div_pos hc2 h2B
-  -- key inequality via exact identity
+  -- ключевое неравенство через точное тождество
   have hid : c1 / (2:ℝ) ^ x + c2 * (2:ℝ) ^ x / (2:ℝ) ^ B
       - (c1 + c2 / (2:ℝ) ^ B)
       = ((2:ℝ) ^ x - 1)

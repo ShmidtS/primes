@@ -54,7 +54,7 @@ theorem ttt_chain_bounded (W : ℕ → ℝ) (hW : ∀ t, abs (W t) ≤ 1)
             apply mul_le_mul_of_nonneg_right (hW T) (abs_nonneg _)
         _ = abs ((List.map W (List.range T)).foldr (· * ·) 1 * x) := by ring
         _ ≤ abs x := ih
-    -- goal: |foldr (·*·) (W T) rest * x| ≤ |x|; foldr (·*·) (W T) rest = rest.foldr(·*·)1 * W T
+    -- цель: |foldr (·*·) (W T) rest * x| ≤ |x|; foldr (·*·) (W T) rest = rest.foldr(·*·)1 * W T
     have hfoldr : List.foldr (· * ·) (W T) (List.map W (List.range T))
         = (List.map W (List.range T)).foldr (· * ·) 1 * W T := by
       induction (List.map W (List.range T)) with

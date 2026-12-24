@@ -1516,7 +1516,7 @@ theorem hedge_step {ι : Type} [Fintype ι] (p l : ι → ℝ) (eta : ℝ)
       rw [sum_sub_distrib]
       rw [Finset.mul_sum (s := Finset.univ) (f := fun i => p i * l i) (a := eta)]
     rw [e2, e3]
-  -- last term ≤ η²/2 · Σp = η²/2 (since l ≤ 1)
+  -- последнее слагаемое ≤ η²/2 · Σp = η²/2 (так как l ≤ 1)
   have hsq : ∀ i, p i * ((eta * l i) ^ 2 / 2) ≤ p i * (eta ^ 2 / 2) := by
     intro i
     have h1 : (eta * l i) ^ 2 ≤ eta ^ 2 := by
@@ -1583,7 +1583,7 @@ theorem router_regret_bound (K T : ℕ) (eta A Lstar : ℝ)
     rw [Real.log_div (by norm_num) (by positivity)]
     norm_num
   rw [hlog1] at hlogle
-  -- now: -log K - eta*Lstar <= -eta*A + T*eta^2/2; divide by eta and finish
+  -- осталось: -log K - eta*Lstar <= -eta*A + T*eta^2/2; делим на eta и готово
   field_simp
   linarith
 

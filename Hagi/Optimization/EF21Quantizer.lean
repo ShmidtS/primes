@@ -458,7 +458,7 @@ theorem ef21_inexact_descent (C : (n → ℝ) → (n → ℝ)) (α ε L η f f' 
   have hsn : (0:ℝ) ≤ Real.sqrt (∑ i, g i ^ 2) := Real.sqrt_nonneg _
   have hαn : 0 ≤ 1 - α := by linarith
   have hδ : 0 ≤ (1 - α) * Real.sqrt (∑ i, g i ^ 2) + ε := by positivity
-  -- the residual r = C g − g and its norm bound
+  -- невязка r = C g − g и оценка её нормы
   have hr : ∑ i, (C g i - g i) ^ 2
       ≤ ((1 - α) * Real.sqrt (∑ i, g i ^ 2) + ε) ^ 2 := hC g
   -- Cauchy–Schwarz: ⟪g, r⟫ ≤ ‖g‖·‖r‖

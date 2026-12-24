@@ -100,7 +100,7 @@ def freshMix (ν : ℝ) (p d : V → ℝ) : V → ℝ :=
 /-! ### Смесь: положительность и нормировка -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 theorem freshMix_pos (ν : ℝ) (p d : V → ℝ) (hν : 0 ≤ ν) (hν1 : ν ≤ 1)
     (hp : ∀ v, 0 < p v) (hd : ∀ v, 0 < d v) :
     ∀ v, 0 < freshMix ν p d v := by
@@ -114,7 +114,7 @@ theorem freshMix_pos (ν : ℝ) (p d : V → ℝ) (hν : 0 ≤ ν) (hν1 : ν �
     exact hp v
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 theorem freshMix_sum_one (ν : ℝ) (p d : V → ℝ)
     (hsp : ∑ v, p v = 1) (hsd : ∑ v, d v = 1) :
     ∑ v, freshMix ν p d v = 1 := by
@@ -125,7 +125,7 @@ theorem freshMix_sum_one (ν : ℝ) (p d : V → ℝ)
 /-! ### УТВЕРЖДЕНИЕ 1: вогнутость энтропии смеси -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Вогнутость энтропии (УТВЕРЖДЕНИЕ 1, теорема).** Энтропия обучающей цели не меньше взвешенных
 энтропий: `H((1−ν)p + νd) ≥ (1−ν)·H(p) + ν·H(d)`. Энтропия выигрывается смешиванием: примесь свежих
 данных ПОДНИМАЕТ энтропию цели выше энтропии модели — в этом весь механизм против коллапса.
@@ -140,8 +140,8 @@ theorem entropy_mix_ge (ν : ℝ) (p d : V → ℝ)
   have hmp : ∀ v, 0 < freshMix ν p d v :=
     freshMix_pos ν p d hν hν1 hp hd
   have hms : ∑ v, freshMix ν p d v = 1 := freshMix_sum_one ν p d hsp hsd
-  -- the Jensen–Shannon identity: weighted KLs to the mixture
-  -- = mixture entropy − weighted entropies
+  -- тождество Йенсена–Шеннона: взвешенные KL до смеси
+  -- = энтропия смеси − взвешенные энтропии
   have hfold : (1 - ν) * (∑ v, p v * Real.log (freshMix ν p d v))
         + ν * (∑ v, d v * Real.log (freshMix ν p d v))
       = ∑ v, freshMix ν p d v * Real.log (freshMix ν p d v) := by
@@ -170,12 +170,12 @@ theorem entropy_mix_ge (ν : ℝ) (p d : V → ℝ)
         - ∑ v, d v * Real.log (freshMix ν p d v) := by
     unfold Hagi.Prelude.klDef
     rw [Finset.sum_congr rfl (fun v _ => htermd v), ← Finset.sum_sub_distrib]
-  -- each KL is nonneg (the repo's DField toolkit)
+  -- каждый KL неотрицателен (инструментарий DField этого репозитория)
   have hkl1 : 0 ≤ Hagi.Prelude.klDef p (freshMix ν p d) :=
     kl_nonneg p _ hp hmp hsp hms
   have hkl2 : 0 ≤ Hagi.Prelude.klDef d (freshMix ν p d) :=
     kl_nonneg d _ hd hmp hsd hms
-  -- weighted-sum the two nonneg KLs, fold, and read off H
+  -- берём взвешенную сумму двух неотрицательных KL, сворачиваем и читаем H
   have hcomb : (1 - ν) * Hagi.Prelude.klDef p (freshMix ν p d)
         + ν * Hagi.Prelude.klDef d (freshMix ν p d)
       = Hagi.Prelude.entDef (freshMix ν p d)
@@ -196,7 +196,7 @@ theorem entropy_mix_ge (ν : ℝ) (p d : V → ℝ)
 /-! ### УТВЕРЖДЕНИЕ 2 (честная форма): истинное тождество энтропия–KL -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Истинное тождество энтропия–KL (УТВЕРЖДЕНИЕ 2, честная форма).** Перекрёстная энтропия ученика
 относительно цели — В ТОЧНОСТИ энтропия цели плюс дивергенция: `CE_m(q) = H(m) + KL(m‖q)` —
 мастер-тождество `Hagi.Data/Distill` `teacher_generated_identity`, переформулированное с
@@ -216,7 +216,7 @@ theorem entropy_kl_ce_identity (m q : V → ℝ)
 /-! ### Сертифицированный шаг -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Неравенство энтропии на поколение (УТВЕРЖДЕНИЕ 1 + сертифицированный шаг).** Если энтропия
 поколения k+1 сертифицирована в пределах δ от энтропии его обучающей цели (гипотеза hcert — честное
 усиление KL-гарантии h_emp_; почему одного KL недостаточно, см. `entropy_kl_ce_identity`), то
@@ -239,7 +239,7 @@ theorem distill_step_entropy (pNext pK d : V → ℝ) (ν δ : ℝ)
 /-! ### УТВЕРЖДЕНИЕ 3: замкнутая форма рекурсивного пола -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Рекурсивный энтропийный пол (УТВЕРЖДЕНИЕ 3, основная теорема).** Для последовательности
 поколений p_k, где каждый шаг сертифицирован (энтропия каждого поколения в пределах δ от его цели со
 свежей смесью), для любого горизонта T верна точная замкнутая форма:
@@ -287,7 +287,7 @@ theorem distill_entropy_recurrence (p : ℕ → V → ℝ) (d : V → ℝ) (ν �
     linarith
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Энтропийный пол, асимптотическая форма (УТВЕРЖДЕНИЕ 3).** Та же замкнутая форма, переписанная
 как «пол минус экспоненциально исчезающая поправка»:
 
@@ -316,7 +316,7 @@ theorem entropy_floor (p : ℕ → V → ℝ) (d : V → ℝ) (ν δ : ℝ)
 /-! ### УТВЕРЖДЕНИЕ 4: свежие данные предотвращают коллапс -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Свежие данные предотвращают коллапс (УТВЕРЖДЕНИЕ 4, инвариантная форма).** Если начальная
 энтропия не ниже пола `H(p_0) ≥ H(p_data) − δ/ν`, то энтропия остаётся выше пола на каждом поколении
 — навсегда, равномерно по T. Поправка в `entropy_floor` тогда неположительна и выпадает. При малом δ
@@ -341,7 +341,7 @@ theorem fresh_data_prevents_collapse (p : ℕ → V → ℝ) (d : V → ℝ) (ν
   linarith
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Свежие данные предотвращают коллапс, равномерная ε-форма (УТВЕРЖДЕНИЕ 4).** При
 сертифицированной ошибке δ не более ν·ε и начальной энтропии не меньше H(p_data) − ε энтропия
 никогда не падает ниже H(p_data) − ε — РАВНОМЕРНЫЙ пол для всех поколений. Так как δ/ν ≤ ε, пол
@@ -361,8 +361,8 @@ theorem fresh_data_prevents_collapse_uniform (p : ℕ → V → ℝ) (d : V → 
   have hdn : δ / ν ≤ ε := by
     rw [div_le_iff₀ hν, mul_comm]
     exact hδε
-  -- direct: the floor correction is at most ε − δ/ν (initial entropy
-  -- within ε of the data, contraction factor ≤ 1)
+  -- напрямую: поправка на округление вниз не превосходит ε − δ/ν
+  -- (начальная энтропия в пределах ε от данных, коэффициент сжатия ≤ 1)
   have hc : (0:ℝ) ≤ 1 - ν := by linarith
   have hX : (1 - ν)^T ≤ 1 := by
     induction T with

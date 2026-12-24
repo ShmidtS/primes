@@ -166,7 +166,7 @@ theorem wd_leak_closed_by_proj_decay (U : Fin k → (Fin n → ℝ)) (hU : Ortho
     dot (stepProjDecay U eta lam w upd) (U j) = dot w (U j) := by
   unfold stepProjDecay
   rw [dot_sub_left, dot_smul_left', projOut_orth U hU j, mul_zero, sub_zero]
-/-! ### Noise estimate via batch halves (deterministic) -/
+/-! ### Оценка шума по половинам батча (детерминированная) -/
 
 variable {ι : Type*} {d : ℕ}
 theorem core_sub_eq (m : ℕ) (hm : 0 < m) (g1 g2 : Fin d → ℝ)
@@ -274,7 +274,7 @@ theorem half_split_noise_le_var [DecidableEq ι] (A C : Finset ι) (h : ι → F
   have hm2 : (0:ℝ) < m ^ 2 := sq_pos_of_pos (Nat.cast_pos.mpr hm)
   field_simp
   nlinarith [hcaA, hcaC, hm2]
-/-! ### Exact widening under RMSNorm -/
+/-! ### Точное расширение при RMSNorm -/
 /-- Нормировка «как если бы вектор имел ширину `m`»: `x j / sqrt(Σx²/m + eps) · g j`. -/
 noncomputable def rmsAt (m : ℕ) (x g : Fin d1 → ℝ) (eps : ℝ) : Fin d1 → ℝ :=
   fun j => x j / Real.sqrt ((∑ i, x i ^ 2) / m + eps) * g j

@@ -25,7 +25,7 @@ namespace Hagi.Unified
 open Hagi.System
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- Exact form of the logarithmic increment along a growCycle. -/
+/-- Точный вид логарифмического приращения вдоль growCycle. -/
 theorem growCycle_log_increment (S : GrowthState X) (t : ℕ)
     (hC : 0 < (growCycle t S).capability) (hg : 0 ≤ S.effects.growGain) :
     Real.log ((growCycle (t + 1) S).capability) - Real.log ((growCycle t S).capability)
@@ -37,7 +37,7 @@ theorem growCycle_log_increment (S : GrowthState X) (t : ℕ)
     Real.log_mul (ne_of_gt hC) hne]
   abel
 
-/-- For a fixed gain g > 0 and C > 0: log (1 + g/(C + t g)) ≤ 1/t. -/
+/-- Для фиксированного усиления g > 0 и C > 0: log (1 + g/(C + t g)) ≤ 1/t. -/
 theorem log_increment_le (C g : ℝ) (hC : 0 < C) (hg : 0 < g) (t : ℕ) (ht : 0 < t) :
     Real.log (1 + g / (C + (t : ℝ) * g)) ≤ 1 / (t : ℝ) := by
   calc Real.log (1 + g / (C + (t : ℝ) * g)) ≤ g / (C + (t : ℝ) * g) :=
@@ -49,9 +49,10 @@ theorem log_increment_le (C g : ℝ) (hC : 0 < C) (hg : 0 < g) (t : ℕ) (ht : 0
         have : (C + (t : ℝ) * g) = C + (t : ℝ) * g := rfl
         nlinarith [mul_pos ht' hg, sq_nonneg C]
 
-/-- The limit of the growth bridge under a FIXED gain: positive start, positive gain,
-`a > 0`, `p0 > 0`, success bounded below by `p0` - the bridge with `eps = 0` fails at
-some step. A fixed-gain growCycle cannot support a persistent success. -/
+/-- Предел моста роста при ФИКСИРОВАННОМ усилении: положительный старт,
+положительное усиление, `a > 0`, `p0 > 0`, успех ограничен снизу через `p0` —
+мост с `eps = 0` терпит неудачу на некотором шаге. growCycle с фиксированным
+усилением не может поддерживать устойчивый успех. -/
 theorem fixed_gain_bridge_fails (S : GrowthState X) (s : ℕ → ℝ) (a p0 : ℝ)
     (hC0 : 0 < S.capability) (hg : 0 < S.effects.growGain) (ha : 0 < a) (hp0 : 0 < p0)
     (hs : ∀ t, p0 ≤ s t) :

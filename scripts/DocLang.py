@@ -31,6 +31,8 @@ LAT = re.compile(r"[A-Za-z]")
 # Одно- и двухбуквенные (x, ys, A, to) не считаем: это обозначения.
 WORD = re.compile(r"(?<![A-Za-z`])[A-Za-z]{3,}(?![A-Za-z`])")
 TICKS = re.compile(r"`[^`]*`")  # формулы в кавычках, в том числе разорванные переносом
+IDENT = re.compile(r"\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b")
+OPS = re.compile(r"[−+*/=<>≤≥⇐⇒→∑∫¬∈∉∧∨|()\[\]{}₀-₉⁰-⁹_ᵀ·×]+")
 MARKER = re.compile(r"\b[A-Z]{1,3}\d{2,}_[A-Z0-9_]+\b")  # технические маркеры-якоря (C214_...)
 
 
@@ -89,6 +91,8 @@ def is_english(comment: str) -> bool:
     """Английский, если латинских слов >= 3 заметно больше, чем кириллицы."""
     body = TICKS.sub(" ", comment)
     body = MARKER.sub(" ", body)
+    body = IDENT.sub(" ", body)  # имена Lean: с подчёркиванием или camelCase — не проза
+    body = OPS.sub(" ", body)  # чистая формула: знаки, индексы, скобки — не проза
     body = re.sub(r"^/--|^/-!|^/-|^--|-\/$", " ", body)
     cyr = len(CYR.findall(body))
     words = WORD.findall(body)

@@ -120,12 +120,12 @@ theorem cycle_certificate_sound
         cert.generalization.q' lam
       ≤ Hagi.Foundations.hagiPotential cert.grow.preEnergy R nu qTarget
         cert.generalization.q lam := by
-  -- the certified net decrease
+  -- сертифицированное чистое убывание
   set dec : ℝ := cert.merge.drop + cert.joint.eta
       * cert.joint.inner - cert.joint.lip * cert.joint.eta
       * cert.joint.eta * cert.joint.dnorm2 / 2
       - cert.compress.kappa * cert.compress.qerr with hdec
-  -- energy bookkeeping: E' <= E0 - dec
+  -- баланс энергии: E' <= E0 - dec
   have hE : cert.compress.energy ≤ cert.grow.preEnergy - dec := by
     have h1 := cert.compress.hslack
     have h2 := cert.joint.hquad
@@ -135,8 +135,8 @@ theorem cycle_certificate_sound
     rw [cert.chain_mj] at h2
     rw [cert.chain_gm] at h3
     linarith [cert.grow.hdrop]
-  -- penalty bookkeeping (multiplicative wrap: nu*M'
-  -- is an atom, so lift the bound through nu >= 0)
+  -- баланс штрафа (мультипликативная упаковка: nu*M'
+  -- атом, поэтому поднимаем оценку через nu >= 0)
   have hpen := penalty_drop_bound qTarget
     cert.generalization.q cert.generalization.q'
     cert.generalization.epsQ cert.generalization.heps
@@ -150,7 +150,7 @@ theorem cycle_certificate_sound
           mul_le_mul_of_nonneg_left hpen hnu
     _ = nu * max 0 (qTarget - cert.generalization.q)
         + nu * cert.generalization.epsQ := by ring
-  -- combine (all products are atoms now; pure linear algebra)
+  -- собираем (все произведения теперь атомы; чистая линейная алгебра)
   unfold Hagi.Foundations.hagiPotential
   have hs : lam * (R + cert.grow.risk + cert.merge.risk
       + cert.joint.risk) = lam * R

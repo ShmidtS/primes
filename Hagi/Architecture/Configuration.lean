@@ -5,23 +5,23 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Architecture.CortexFiber
 
 /-!
-# Configuration: storage and selector bills
+# Конфигурация: счета за хранение и за селектор
 
-Parameter bills for `N` experts stored as rank-`r` fibers over a
-shared `d`-dim cortex.
-* `config_storage_beats_dense` — if `N * r < d` and `0 < d`,
-  the family `(N * r) * d` is cheaper than one dense `d * d` expert.
-* `selector_never_flips_verdict` — the bill is unchanged by a
-  selector with capacity `N ≤ 2 ^ B`.
-* `switchable_beats_naive_dense` — if `r ≤ d`, the fiber family
-  `N * r * d` costs at most the naive dense family `N * d * d`.
+Счета параметров для `N` экспертов, хранимых как волокна ранга `r` над общей
+кортой размерности `d`.
+* `config_storage_beats_dense` — если `N * r < d` и `0 < d`,
+  семейство `(N * r) * d` дешевле одного плотного эксперта `d * d`.
+* `selector_never_flips_verdict` — счёт не меняется селектором
+  с ёмкостью `N ≤ 2 ^ B`.
+* `switchable_beats_naive_dense` — если `r ≤ d`, семейство волокон
+  `N * r * d` стоит не больше наивного плотного семейства `N * d * d`.
 -/
 
 namespace Hagi.Architecture
 
-/-- If `N * r < d` and `0 < d`, the family of N
-configurations costs fewer parameters than one dense `d × d`
-expert. -/
+/-- Если `N * r < d` и `0 < d`, семейство из N
+конфигураций стоит меньше параметров, чем один плотный `d × d`
+эксперт. -/
 theorem config_storage_beats_dense (d r N : ℕ)
     (h : N * r < d) (hd : 0 < d) :
     (N * r) * d < d * d :=

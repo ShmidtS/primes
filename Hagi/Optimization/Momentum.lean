@@ -266,9 +266,9 @@ theorem momentum_entry_horizon (C ρ ε : ℝ) (hC : 0 < C)
     have hlogT : Real.log (ρ ^ T) < Real.log (ε / C) :=
       Real.log_lt_log (pow_pos hρ0 T) hTT
     rw [Real.log_pow ρ T, Real.log_div (ne_of_gt hε) (ne_of_gt hC)] at hlogT
-    -- T·log ρ < log ε − log C ⟺ T ≥ (log C − log ε)/log(1/ρ)
+    -- условие: T·log ρ < log ε − log C ⟺ T ≥ (log C − log ε)/log(1/ρ)
     rw [div_le_iff₀ hlog1ρ]
-    -- hlogT: T·log ρ < log ε − log C; log ρ = −log(1/ρ)
+    -- hlogT даёт: T·log ρ < log ε − log C; log ρ = −log(1/ρ)
     have hlinv : Real.log (1 / ρ) = -Real.log ρ := by
       rw [one_div, Real.log_inv ρ]
     rw [hlinv]
@@ -630,7 +630,7 @@ theorem nesterov_entry_horizon (e : ℕ → ℝ) (q β δ : ℝ)
   rw [Filter.eventually_atTop] at hev
   obtain ⟨T, hT⟩ := hev
   refine ⟨T, ?_, fun s hs => ?_⟩
-  · -- T ≥ log(e0/ε)/log((1+β)/(q+β)) = log(e0/ε)/log(1/q')
+  · -- оценка: T ≥ log(e0/ε)/log((1+β)/(q+β)) = log(e0/ε)/log(1/q')
     have hTT : q' ^ T * e 0 < ε := hT T (le_refl T)
     have hlogT : Real.log (q' ^ T * e 0) < Real.log ε :=
       Real.log_lt_log (mul_pos (pow_pos hq'0 T) he0) hTT

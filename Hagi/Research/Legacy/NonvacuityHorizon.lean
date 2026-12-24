@@ -126,7 +126,7 @@ end Hagi.Examples
 
 namespace Hagi.Examples
 
-/-! ## compute_scaling (Jeon–Van Roy) -/
+/-! ## вычисление масштаба: compute_scaling (Jeon–Van Roy) -/
 
 /-- ГРАНИЧНЫЙ: симметричный случай a=b=1, m=n=1 — граница
 точная, равенство 2 = 2. -/

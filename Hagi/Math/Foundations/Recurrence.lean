@@ -352,7 +352,7 @@ theorem grokking_threshold_time (eta lam r0 eps : ℝ)
     (T : ℕ) (hT : Real.log (r0 / eps) / (eta * lam) ≤ T) :
     r T ≤ eps := by
   have hprod0 : 0 ≤ eta * lam := by positivity
-  -- closed form: r T = r0 * (1 - eta*lam)^T
+  -- замкнутая форма: r T = r0 * (1 - eta*lam)^T
   have hform : ∀ t, r t = r0 * (1 - eta * lam) ^ t := by
     intro t
     induction t with
@@ -459,7 +459,7 @@ theorem growing_batch_stabilized (E : ℕ → ℝ)
         / (1 - (rho * delta)⁻¹) := by
   set c : ℝ := eta ^ 2 * sigma2 / b0 with hc
   have hc0 : (0:ℝ) ≤ c := by positivity
-  -- exact majorant: E t ≤ rho^t E0 + c * sum_{j<t} rho^(t-1-j) * delta^(-j)
+  -- точная мажоранта: E t ≤ rho^t E0 + c * sum_{j<t} rho^(t-1-j) * delta^(-j)
   have hmain : ∀ t : ℕ, E t ≤ rho ^ t * E 0
       + c * (∑ j ∈ Finset.range t,
           rho ^ (t - 1 - j) * (delta ^ (j:ℕ))⁻¹) := by
@@ -508,7 +508,7 @@ theorem growing_batch_stabilized (E : ℕ → ℝ)
               + c * ∑ j ∈ Finset.range (t + 1),
                   rho ^ (t + 1 - 1 - j) * (delta ^ (j:ℕ))⁻¹ := by
               rw [hsplit]
-  -- the exact tail sums as rho^(t-1) * sum (rho*delta)^(-j)
+  -- точные хвостовые суммы: rho^(t-1) * sum (rho*delta)^(-j)
   have hrpdinv : (0:ℝ) ≤ (rho * delta)⁻¹ := by positivity
   have hrpd1 : (rho * delta)⁻¹ < 1 := by
     rw [inv_lt_one₀ (mul_pos hrho (by linarith : (0:ℝ) < delta))]

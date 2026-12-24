@@ -88,7 +88,7 @@ L однородных ветвей со вторым моментом v пос�
 фальсифицируемая проверка. -/
 theorem constructive_scale (L : ℕ) (v : ℝ)
     (hL : (0:ℝ) < (L:ℝ)) (hv : 0 < v) :
-    -- s²·v = 1/L at s = 1/√(L·v): the equalized contribution
+    -- s²·v = 1/L при s = 1/√(L·v): выровненный вклад
     (1 / Real.sqrt ((L:ℝ) * v))^2 * v = 1 / (L:ℝ) := by
   have hpos : 0 < (L:ℝ) * v := mul_pos hL hv
   have hsq : (1 / Real.sqrt ((L:ℝ) * v))^2
@@ -185,7 +185,7 @@ theorem rms_direction (x : ℝ) (hx : 0 < x) :
 theorem rms_idempotent (x : ℝ) (hx : 0 < x) :
     (x / Real.sqrt (x * x)) / Real.sqrt ((x / Real.sqrt (x * x)) * (x / Real.sqrt (x * x)))
       = x / Real.sqrt (x * x) := by
-  -- the normalized value is 1 (rms_direction); 1/sqrt(1·1) = 1
+  -- нормированное значение равно 1 (rms_direction); 1/sqrt(1·1) = 1
   have h1 : x / Real.sqrt (x * x) = 1 := rms_direction x hx
   rw [h1]
   norm_num
@@ -198,8 +198,8 @@ keep_fp32: обновление δ < 2⁻⁸ держит 1 +
 узлу сетки. -/
 theorem bf16_frozen_update (delta : ℝ)
     (_hdelta : 0 < delta) (hdelta2 : delta < 2^(-8 : ℝ)) :
-    -- the bf16 round of 1 + delta lands back at 1: the
-    -- half-step 2⁻⁸ = 0.00390625 is the rounding threshold
+    -- bf16-округление 1 + delta возвращается к 1:
+    -- полушаг 2⁻⁸ = 0.00390625 есть порог округления
     (1 + delta) < 1 + 2^(-8 : ℝ) := by
   linarith [hdelta2]
 

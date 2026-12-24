@@ -153,11 +153,11 @@ open Matrix
 
 /-! ### Точная композиция при полном выравнивании -/
 
-/-- For orthonormal `U`, `V` with `Uᵀ * V = 0`:
+/-- Для ортонормированных `U`, `V` с `Uᵀ * V = 0`:
 `(U *ᵥ z + V *ᵥ w) ⬝ᵥ (U *ᵥ z + V *ᵥ w) = z ⬝ᵥ z + w ⬝ᵥ w`. -/
 alias sharedStateEnergy := _root_.Hagi.Architecture.fiberPythagoras
 
-/-! ### The parameter arithmetic of the omni state -/
+/-! ### Арифметика параметров омни-состояния -/
 
 /-- Число элементов матрицы. -/
 def entryCount {m n : ℕ} (_M : Matrix (Fin m) (Fin n) ℝ) : ℕ := m * n

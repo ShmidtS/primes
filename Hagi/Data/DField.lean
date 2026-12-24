@@ -121,7 +121,7 @@ noncomputable def divField {K : Type*} [Fintype K] (p : K → Corpus V)
   ∑ i, w i * Hagi.Prelude.klDef ((p i).dist) (mixtureCorpus p w)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **KL ≥ 0 с условием равенства** (поточечная логарифмическая
 оценка `log x ≤ x − 1` и её строгость). Строительный блок D-поля:
 взвешенная KL между двумя векторами вероятностей
@@ -145,7 +145,7 @@ theorem log_eq_sub_one_iff_one {x : ℝ} (hx : 0 < x)
   linarith [h1, h2]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- Смесь строго положительна (каждый корпус положителен,
 веса положительны; носитель непуст по гипотезе —
 зафиксировано один раз, используется обеими леммами о смеси). -/
@@ -158,7 +158,7 @@ theorem mixtureCorpus_pos (p : K → Corpus V) (w : K → ℝ)
   exact Finset.sum_pos (fun i _ => mul_pos (hw i) (hp i v)) hne
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- Сумма по смеси равна 1 (вектор вероятностей). -/
 theorem mixtureCorpus_sum_one (p : K → Corpus V) (w : K → ℝ)
     (hsum : ∀ i, ∑ v, (p i).dist v = 1) (hw1 : ∑ i, w i = 1) :
@@ -183,7 +183,7 @@ theorem log_lt_sub_one' {x : ℝ} (hx : 0 < x) (hne : x ≠ 1) :
   exact (Real.exp_lt_exp).mp h3
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **KL = 0 принуждает распределения совпасть** (строгость
 логарифмической оценки в каждой точке): случай равенства
 для `kl_nonneg`. -/
@@ -251,7 +251,7 @@ theorem kl_zero_iff_eq (p q : V → ℝ)
   linarith [hgv0, hstrict2]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **D = 0 тогда и только тогда, когда все корпуса смеси тождественны**
 (каждый равен смеси — значит, попарно тождественны). Смерть
 вырожденной смеси: смесь клонов ничего не восполняет —
@@ -264,7 +264,7 @@ theorem divField_zero_iff (p : K → Corpus V) (w : K → ℝ)
     (hne : (Finset.univ : Finset K).Nonempty) :
     divField p w = 0 ↔ ∀ i v, (p i).dist v = mixtureCorpus p w v := by
   constructor
-  · -- D = 0 => each weighted KL = 0 => each KL = 0 => identical
+  · -- D = 0 => каждый взвешенный KL = 0 => каждый KL = 0 => совпадают
     intro hz
     have hmixpos := mixtureCorpus_pos p w hp hw hne
     have hmix1 := mixtureCorpus_sum_one p w hsum hw1
@@ -307,7 +307,7 @@ theorem divField_zero_iff (p : K → Corpus V) (w : K → ℝ)
     have hmix1 := mixtureCorpus_sum_one p w hsum hw1
     exact kl_zero_iff_eq ((p i).dist) (mixtureCorpus p w)
       (fun v => hp i v) hmixpos (hsum i) hmix1 (hKL0 i) v
-  · -- identical corpora => each KL = 0 => D = 0
+  · -- одинаковые корпуса => каждый KL = 0 => D = 0
     intro h
     unfold divField
     apply Finset.sum_eq_zero
@@ -317,7 +317,7 @@ theorem divField_zero_iff (p : K → Corpus V) (w : K → ℝ)
       apply Finset.sum_eq_zero
       intro v _
       have hmixpos := mixtureCorpus_pos p w hp hw hne
-      -- log(p v / mix v) = log 1 = 0 when p v = mix v
+      -- log(p v / mix v) = log 1 = 0, когда p v = mix v
       rw [h i v, div_self (ne_of_gt (hmixpos v)), Real.log_one, mul_zero]
     rw [this, mul_zero]
 
@@ -331,13 +331,13 @@ theorem log_ratio_add (a b c d : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd
   rw [h1, Real.log_mul (by positivity) (by positivity)]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 theorem kl_product {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 q2 : V → ℝ)
     (hp1 : ∀ v, 0 < p1 v) (hq1 : ∀ v, 0 < q1 v) (hp2 : ∀ v, 0 < p2 v) (hq2 : ∀ v, 0 < q2 v)
     (hsum1 : ∑ v, p1 v = 1) (hsum2 : ∑ v, p2 v = 1) :
     Hagi.Prelude.klDef (fun uv : V × V => p1 uv.1 * p2 uv.2) (fun uv : V × V => q1 uv.1 * q2 uv.2)
       = Hagi.Prelude.klDef p1 q1 + Hagi.Prelude.klDef p2 q2 := by
-  -- term-level split
+  -- разбиение по слагаемым
   have hsplit : ∀ x y : V,
       (p1 x * p2 y) * Real.log ((p1 x * p2 y) / (q1 x * q2 y))
       = (p1 x * p2 y) * Real.log (p1 x / q1 x)
@@ -380,7 +380,7 @@ theorem kl_product {V : Type} [Fintype V] [DecidableEq V] (p1 q1 p2 q2 : V → �
 
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Следствие (D_L ≥ D_1, случай произведения)**: KL-расходимость
 распределения произведения доминирует над расходимостью его
 маргиналов. Применённое по токенам вдоль документа, это показывает, что
@@ -460,7 +460,7 @@ theorem KL_autoregressive_ge_first {V : Type} [Fintype V] [DecidableEq V]
 end Product
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Сглаживание DField (исправление пробела носителя)**: смешение любой
 неотрицательной функции массы p с равномерной u со скоростью
 α ∈ (0,1) даёт СТРОГО положительное распределение —
@@ -543,7 +543,7 @@ noncomputable def divField_marginal (p : K → Corpus V)
   Hagi.Prelude.klDef ((p i).dist) (mixtureCorpus p w)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Тест переноса первого порядка** (честная половина
 KKT): если у корпуса i СТРОГО БОЛЬШАЯ маржинальная расходимость
 от смеси, чем у корпуса j, то перенос малого веса
@@ -562,17 +562,17 @@ theorem dfield_ascent_transfer (p : K → Corpus V) (w : K → ℝ)
     (_hne : (Finset.univ : Finset K).Nonempty)
     (i j : K) (_hij : i ≠ j)
     (hgt : divField_marginal p w j < divField_marginal p w i) :
-    -- the transfer of ε from j to i is an ascent direction:
-    -- the D-field of the perturbed weights exceeds D at w
-    -- for small ε (the linear term dominates)
-    -- the first-order ascent: the linear model of D around w
-    -- in the (i, −j) transfer direction is the marginal gap;
-    -- the honest statement is the LINEAR FIRST-ORDER MODEL:
+    -- перенос ε от j к i — направление подъёма:
+    -- D-поле возмущённых весов превосходит D в точке w
+    -- при малых ε (линейный член доминирует)
+    -- подъём первого порядка: линейная модель D около w
+    -- в направлении переноса (i, −j) равна предельному зазору;
+    -- честная формулировка — ЛИНЕЙНАЯ МОДЕЛЬ ПЕРВОГО ПОРЯДКА:
     -- D(w + ε(e_i − e_j)) = D(w) + ε(marg_i − marg_j) + o(ε),
-    -- recorded as the ascent-direction theorem on the linear
-    -- model (the exact Taylor remainder is out of the
-    -- algebraic scope; the prescription uses the measured
-    -- KL-matrix directly)
+    -- записана как теорема о направлении подъёма на линейной
+    -- модели (точный остаток Тейлора вне
+    -- алгебраической области; предписание использует измеренную
+    -- KL-матрицу напрямую)
     0 < divField_marginal p w i - divField_marginal p w j := by
   exact sub_pos.mpr hgt
 
@@ -685,7 +685,7 @@ theorem ep_zero_implies_db (P : V → V → ℝ) (pi : V → ℝ)
     (hz : epRate P pi = 0) :
     ∀ i j, pi i * P i j = pi j * P j i := by
   classical
-  -- both edge flows are probability vectors on V × V
+  -- оба потока по рёбрам — векторы вероятностей на V × V
   have hsumF : ∑ e : V × V, flowMap P pi e.1 e.2 = 1 := by
     rw [Fintype.sum_prod_type]
     unfold flowMap

@@ -148,7 +148,7 @@ theorem trust_region_nearest (x y : E) {R : ℝ} (hR : 0 < R)
     (hxR : R ≤ ‖x‖) (hy : ‖y‖ ≤ R) :
     ‖x - (R / ‖x‖) • x‖ ≤ ‖x - y‖ := by
   have hx0 : (0:ℝ) < ‖x‖ := lt_of_lt_of_le hR hxR
-  -- the projection distance is exactly ‖x‖ - R
+  -- расстояние до проекции равно в точности ‖x‖ - R
   have hcoef : (1:ℝ) - R / ‖x‖ = (‖x‖ - R) / ‖x‖ := by
     field_simp
   have hsplit : x - (R / ‖x‖) • x = ((‖x‖ - R) / ‖x‖) • x := by
@@ -167,7 +167,7 @@ theorem trust_region_nearest (x y : E) {R : ℝ} (hR : 0 < R)
   have hdist : ‖x - (R / ‖x‖) • x‖ = ‖x‖ - R := by
     rw [hsplit, norm_smul, Real.norm_eq_abs, abs_of_nonneg hc,
       div_mul_cancel₀ _ (ne_of_gt hx0)]
-  -- the reverse triangle inequality finishes
+  -- обратное неравенство треугольника завершает
   rw [hdist]
   have hrev := norm_sub_norm_le x y
   have hle : ‖x‖ - ‖y‖ ≥ ‖x‖ - R := by

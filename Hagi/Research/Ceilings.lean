@@ -36,7 +36,7 @@ theorem gain_product_bound (T₁ T₂ : V →L[ℝ] V) :
     ‖T₂.comp T₁‖ ≤ ‖T₂‖ * ‖T₁‖ :=
   opNorm_comp_le T₂ T₁
 
-/-- The composite of a stack of layers, head applied last:
+/-- Композиция стека слоёв, голова применяется последней:
 stackComp [T₁, T₂] = T₁.comp T₂; stackComp [] = id. -/
 def stackComp (Ts : List (V →L[ℝ] V)) : V →L[ℝ] V :=
   Ts.foldr (fun A B => A.comp B) (ContinuousLinearMap.id ℝ V)

@@ -54,7 +54,7 @@ transform is the GF(2) butterfly.
 
 namespace Hagi.Data.AnfTransform
 
-/-! ## The butterfly definition and its computation rules -/
+/-! ## Определение бабочки и правила вычисления -/
 
 /-- Преобразование Жегалкина (Мёбиуса/ANF) как рекурсивная бабочка:
 разделить таблицу истинности на половину `last = false` `f₀` и
@@ -108,7 +108,7 @@ theorem anf_xor4 (a b c d : Bool) :
     ((a ^^ b) ^^ (c ^^ d)) = ((a ^^ c) ^^ (b ^^ d)) := by
   cases a <;> cases b <;> cases c <;> cases d <;> rfl
 
-/-! ## Linearity and the involution -/
+/-! ## Линейность и инволюция -/
 
 /-- Линейность: преобразование аддитивно относительно поточечного xor —
 GF(2)-линейность бабочки. -/
@@ -164,7 +164,7 @@ theorem anf_inversion {n : ℕ} (f : (Fin n → Bool) → Bool) :
         Bool.xor_self]
       simp
 
-/-! ## The subcube parity characterization -/
+/-! ## Характеризация чётности подкуба -/
 
 /-- Подкуб под `S`: точки таблицы истинности `x ⊆ S`
 (поточечная импликация). -/
@@ -230,7 +230,7 @@ theorem subcube_snoc_true {n : ℕ} (t : Fin n → Bool) :
         simpa [Fin.snoc_castSucc] using hx' j hj
       | last => simp [Fin.snoc_last]
 
-/-- The two snoc maps are injective (for `Finset.sum_image`). -/
+/-- Оба отображения snoc инъективны (для `Finset.sum_image`). -/
 theorem anfSnocInjOn {n : ℕ} (c : Bool) (s : Finset (Fin n → Bool)) :
     Set.InjOn (fun x : Fin n → Bool => (Fin.snoc x c : Fin (n + 1) → Bool))
       (s : Set _) := by
@@ -250,7 +250,7 @@ theorem anfDisjointSnocImages {n : ℕ} (t : Fin n → Bool) :
   rcases Finset.mem_image.1 hy with ⟨b, _, rfl⟩
   exact absurd (congrFun hcon (Fin.last n)) (by simp)
 
-/-- The Bool → GF(2) coercion for parity sums. -/
+/-- Коэрция Bool → GF(2) для сумм чётности. -/
 def anfBit (b : Bool) : ZMod 2 := if b then 1 else 0
 
 /-- XOR is addition in GF(2). -/
@@ -293,7 +293,7 @@ theorem anf_subcube : ∀ {n : ℕ} (f : (Fin n → Bool) → Bool)
         ← ih (fun s => f (Fin.snoc s true)) t,
         ← anfBit_xor, anf_snoc_true f t]
 
-/-! ## Evaluation and the compile roundtrip -/
+/-! ## Вычисление и круговая компиляция -/
 
 /-- Вычисление ANF: полином `⊕_S c_S · ∧_{i ∈ S} xᵢ`. Моном
 в `x` выживает ровно при `S ⊆ x`, поэтому сумма вычисления
@@ -310,7 +310,7 @@ theorem anf_eval_eq {n : ℕ} (f : (Fin n → Bool) → Bool) :
   intro x
   rw [anfEval, anf_inversion f]
 
-/-! ## Numeric anchors on the two-variable (Fin 2) truth tables -/
+/-! ## Числовые якоря на таблицах истинности двух переменных (Fin 2) -/
 
 /-- Якорь (XOR): преобразование → вычисление → оригинал на таблице истинности XOR `Fin 2`
 — канонический носитель линейной ANF. -/
@@ -390,7 +390,7 @@ namespace Hagi.Data.AnfCompose
 
 open Hagi.Data.AnfTransform
 
-/-! ## The compose3 seed at the truth-table level -/
+/-! ## Затравка compose3 на уровне таблицы истинности -/
 
 /-- Гнездо Python `compose3(f, g, h) = f(g(x), h(x))` на носителях
 AnfTransform: внешняя `f` на `Bool × Bool`, внутренние `g`, `h`
@@ -419,9 +419,9 @@ theorem anfCompose_eval {n : ℕ} (f : Bool → Bool → Bool)
       = f (g x) (h x) :=
   fun x => anf_eval_eq _ x
 
-/-! ## Context-guard (support) soundness -/
+/-! ## Корректность защиты контекста (носителя) -/
 
-/-- Agreement of two truth-table points on an index support `S`. -/
+/-- Совпадение двух точек таблицы истинности на носителе индексов `S`. -/
 def anfAgreeOn {n : ℕ} (S : Finset (Fin n)) (x y : Fin n → Bool) :
     Prop := ∀ i ∈ S, x i = y i
 
@@ -446,7 +446,7 @@ theorem stencil_guard_sound {n : ℕ} (S : Finset (Fin n))
   show f (g x) (h x) = f (g y) (h y)
   rw [hg x y hxy, hh x y hxy]
 
-/-! ## Fin 2 anchor: f = OR, g = AND, h = XOR -/
+/-! ## Якорь Fin 2: f = OR, g = AND, h = XOR -/
 
 /-- Якорь: круговой проход композиция → преобразование → вычисление на гнезде
 OR∘(AND, XOR) для Fin 2 — двухпеременная постановка по аналогии с Python. -/
@@ -560,13 +560,13 @@ AnfTransform:
 
 namespace Hagi.Data.AnfDispatch
 
-/-! ## Candidates, ranges, collisions -/
+/-! ## Кандидаты, диапазоны, коллизии -/
 
 /-- Кандидат на диспетчеризацию: булев стенсил на конечном множестве
 переменных плюс его `argRanges` — данные диапазонов контекстной сигнатуры,
 `Finset` позиций аргументов, для которых кандидат объявлен. -/
 structure AnfCand (n : ℕ) where
-  /-- The stencil function (truth table over `Fin n → Bool`). -/
+  /-- Функция-трафарет (таблица истинности над `Fin n → Bool`). -/
   stencil : (Fin n → Bool) → Bool
   /-- Позиции аргументов кандидата (данные диапазонов
    контекстной сигнатуры). -/
@@ -588,7 +588,7 @@ instance {n : ℕ} (R : Finset (Fin n)) (x : Fin n → Bool) :
 def collides {n : ℕ} (a b : AnfCand n) (x : Fin n → Bool) : Prop :=
   inRange a.argRanges x ∧ inRange b.argRanges x ∧ a.stencil x ≠ b.stencil x
 
-/-! ## The dispatch-or-abstain policy -/
+/-! ## Политика «диспетчеризация или воздержание» -/
 
 /-- Политика диспетчеризации Python V3, сертифицированная форма: ровно один
 кандидат в диапазоне → его значение; ни одного в диапазоне → значение по умолчанию;
@@ -720,7 +720,7 @@ theorem anfFin2_dispatch_ok :
   decide
 
 
-/-! ## Priority dispatch (list order = priority order) -/
+/-! ## Диспетчеризация по приоритету (порядок списка = порядок приоритета) -/
 
 /-- Приоритетная диспетчеризация по диапазонам аргументов Python V3, сертифицированная форма:
 обходить кандидатов в порядке списка (приоритет); вернуть значение ПЕРВОГО
@@ -872,7 +872,7 @@ theorem dispatch_two_eq_priority {n : ℕ} (dflt : Bool) (a b : AnfCand n)
       simp [dispatchPriority, dispatchOrAbstain, ha', hb, heq]
     · simp [dispatchPriority, dispatchOrAbstain, ha', hb]
 
-/-! ## Fin 2 anchors: three candidates -/
+/-! ## Якоря Fin 2: три кандидата -/
 
 /-- Якорь (затенение срабатывает): три кандидата Fin 2; первые
 два ОБА объявлены для `{0}` (порядок приоритета!) со стенсилами

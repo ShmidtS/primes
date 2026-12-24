@@ -5,23 +5,25 @@ import Hagi.Research.PPT
 import Hagi.Probability.PMFBridge
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
-# A canonical finite carrier for `discovery_prob_stationary`
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
+# Канонический конечный носитель для `discovery_prob_stationary`
 
-Given an actual finite probability vector, identity sampling is measured
-by its singleton masses. The two empirical inputs of the general theorem
-therefore become proved facts on this constructed carrier. This says
-nothing about how a runtime PPT chain is initialized or how it mixes.
+Для заданного конечного вероятностного вектора сэмплирование тождества
+измеряется его массами на одноэлементных множествах. Два эмпирических входа
+общей теоремы тем самым становятся доказанными фактами на этом построенном
+носителе. Это ничего не говорит о том, как инициализируется рабочая цепь PPT
+или как она перемешивается.
 -/
 
 namespace Hagi.Discovery
 
 open Finset Real MeasureTheory
 
-/-- For a finite normalized law, the identity sampler from the
-corresponding PMF has exactly the stated good-set probability. The
-proof discharges the general theorem's fiber and distribution premises
-rather than postulating them. -/
+/-- Для конечного нормированного закона тождественный сэмплер по
+соответствующей PMF имеет ровно указанную вероятность хорошего множества.
+Доказательство выводит посылки общей теоремы о слое и о распределении, а не
+постулирует их. -/
 theorem discovery_prob_stationary_identity
     {Seq : Type} [Fintype Seq] [Nonempty Seq]
     [MeasurableSpace Seq] [MeasurableSingletonClass Seq]

@@ -80,7 +80,7 @@ noncomputable def pptNorm (p : Seq → ℝ) (α : ℝ) : ℝ :=
   ∑ x, (p x) ^ α
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptNorm_pos (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p x) :
     0 < pptNorm p α :=
   Finset.sum_pos (fun x _ => Real.rpow_pos_of_pos (hp x) α)
@@ -93,7 +93,7 @@ noncomputable def pptTarget (p : Seq → ℝ) (α : ℝ) (x : Seq) : ℝ :=
   (p x) ^ α / pptNorm p α
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Степенная цель — вектор вероятностей: неотрицательный и с суммой
 единица по конечному пространству последовательностей. -/
 theorem pptTarget_isProbability (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p x) :
@@ -105,7 +105,7 @@ theorem pptTarget_isProbability (p : Seq → ℝ) (α : ℝ) (hp : ∀ x, 0 < p 
       exact div_self (pptNorm_pos p α hp).ne'⟩
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Степенная цель везде строго положительна (степень α положительной
 базы, нормированная на положительную константу) — невырожденность,
 нужная ядрам MH и обмена. -/
@@ -122,7 +122,7 @@ def pptKernel (K : Seq → Seq → ℝ) : Prop :=
   (∀ x y, 0 ≤ K x y) ∧ (∀ x, ∑ y, K x y = 1)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptKernel_nonneg {K : Seq → Seq → ℝ} (hK : pptKernel K) (x y : Seq) :
     0 ≤ K x y := hK.1 x y
 
@@ -135,7 +135,7 @@ def pptDetailedBalance (pi : Seq → ℝ) (K : Seq → Seq → ℝ) : Prop :=
   ∀ x y, pi x * K x y = pi y * K y x
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Сохранение цели в MH**: стохастическое ядро в детальном балансе
 с pi имеет стационарную pi — Σ_x pi(x)·K(x,y) = pi(y). Это половина
 сохранения цикла PPT: шаги уточнения не уводят со степенной цели.
@@ -160,7 +160,7 @@ noncomputable def pptSwapAccept (pi1 pi2 : Seq → ℝ) (x : Seq × Seq) : ℝ :
   min 1 (pi1 x.2 * pi2 x.1 / (pi1 x.1 * pi2 x.2))
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptSwapAccept_nonneg (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x) (x : Seq × Seq) :
     0 ≤ pptSwapAccept pi1 pi2 x :=
@@ -169,19 +169,19 @@ theorem pptSwapAccept_nonneg (pi1 pi2 : Seq → ℝ)
       (mul_nonneg (h1 x.1).le (h2 x.2).le))
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptSwapAccept_le_one (pi1 pi2 : Seq → ℝ) (x : Seq × Seq) :
     pptSwapAccept pi1 pi2 x ≤ 1 := min_le_left _ _
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptSwapAccept_mem (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x) (x : Seq × Seq) :
     pptSwapAccept pi1 pi2 x ∈ Set.Icc (0 : ℝ) 1 :=
   ⟨pptSwapAccept_nonneg pi1 pi2 h1 h2 x, pptSwapAccept_le_one pi1 pi2 x⟩
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Тождество баланса приёма обмена**: обменянная масса симметрична —
 Π(x)·A(x) = Π(swap x)·A(swap x), где Π(x) = pi1(x₁)·pi2(x₂).
 Это в точности содержание детального баланса приёма с минимумом:
@@ -213,7 +213,7 @@ noncomputable def pptSwapKernel (pi1 pi2 : Seq → ℝ) (x y : Seq × Seq) : ℝ
     + (1 - pptSwapAccept pi1 pi2 x) * (if y = x then (1 : ℝ) else 0)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem pptSwapKernel_nonneg (pi1 pi2 : Seq → ℝ)
     (h1 : ∀ x, 0 < pi1 x) (h2 : ∀ x, 0 < pi2 x) (x y : Seq × Seq) :
     0 ≤ pptSwapKernel pi1 pi2 x y := by
@@ -246,7 +246,7 @@ theorem pptSwapKernel_isKernel (pi1 pi2 : Seq → ℝ)
   ⟨pptSwapKernel_nonneg pi1 pi2 h1 h2, pptSwapKernel_sum pi1 pi2 h1 h2⟩
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Ядро обмена в детальном балансе относительно цели на произведении**
 Π(x₁,x₂) = π₁(x₁)·π₂(x₂): недиагональный шаг обмена меняет ровно
 компенсирующие массы (`pptSwap_balance` — здесь и работает форма приёма с
@@ -288,7 +288,7 @@ theorem pptSwap_detailedBalance (pi1 pi2 : Seq → ℝ)
     ring
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Цель на произведении — вероятность на пространстве пар.** -/
 theorem pptSwap_productProb (pi1 pi2 : Seq → ℝ)
     (hs1 : ∑ x, pi1 x = 1) (hs2 : ∑ x, pi2 x = 1) :
@@ -313,7 +313,7 @@ theorem pptSwap_stationary (pi1 pi2 : Seq → ℝ)
 /-! ## 4. Смещение усечения: предупреждающая теорема -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Пол структурного смещения (односторонний провал усечения)**: если
 ядро ЗАПЕРТО в подмножестве S (переходы в состояния вне S имеют
 нулевую вероятность — режим replay / сжатия памяти опыта),
@@ -336,7 +336,7 @@ theorem truncation_bias (K : Seq → Seq → ℝ) (pi : Seq → ℝ) (S : Set Se
 /- TV: канонический Prelude.tvDef. -/
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem tvDist_nonneg (mu pi : Seq → ℝ) : 0 ≤ Hagi.Prelude.tvDef mu pi :=
   div_nonneg (Finset.sum_nonneg fun y _ => abs_nonneg _) (by norm_num)
 
@@ -360,12 +360,12 @@ def chainAt (mu : Seq → ℝ) (K : Seq → Seq → ℝ) : ℕ → Seq → ℝ
   | n + 1 => vecMul (chainAt mu K n) K
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem chainAt_succ (mu : Seq → ℝ) (K : Seq → Seq → ℝ) (n : ℕ) :
     chainAt mu K (n + 1) = vecMul (chainAt mu K n) K := rfl
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem vecMul_sum (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq → ℝ)
     (hmu : ∑ x, mu x = 1) : ∑ y, vecMul mu K y = 1 := by
   have h : ∑ y, vecMul mu K y = ∑ y, ∑ x, mu x * K x y := rfl
@@ -375,13 +375,13 @@ theorem vecMul_sum (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq → �
     hmu]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem vecMul_nonneg (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq → ℝ)
     (hnn : ∀ x, 0 ≤ mu x) (y : Seq) : 0 ≤ vecMul mu K y :=
   Finset.sum_nonneg fun x _ => mul_nonneg (hnn x) (hK.1 x y)
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- Пол Дёблина не превосходит 1/|Seq|: этого требуют суммы по строкам. -/
 theorem ppt_card_eps_le_one (K : Seq → Seq → ℝ) (hK : pptKernel K)
     (eps : ℝ) (heps : ∀ x y, eps ≤ K x y) :
@@ -395,7 +395,7 @@ theorem ppt_card_eps_le_one (K : Seq → Seq → ℝ) (hK : pptKernel K)
   exact h1
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Одношаговое сжатие Дёблина**: если каждый элемент ядра ≥ ε и
 π стационарна, то TV(μK, π) ≤ (1 − |Seq|·ε)·TV(μ, π). Точная константа —
 1 − |Seq|·ε ≥ 1 − ε (`ppt_card_eps_le_one`); учебниковое «1 − ε» — более
@@ -437,7 +437,7 @@ theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
   set Q : Seq → ℝ := fun y => -∑ x ∈ B, (mu x - pi x) * K x y with hQdef
   have hPy : ∀ y, P y = ∑ x ∈ A, (mu x - pi x) * K x y := fun _ => rfl
   have hQy : ∀ y, Q y = -∑ x ∈ B, (mu x - pi x) * K x y := fun _ => rfl
-  -- the pushed-through signed difference
+  -- протолкнутая знаковая разность
   have hdiff : ∀ y, vecMul mu K y - pi y = P y - Q y := by
     intro y
     have hstaty : pi y = ∑ x : Seq, pi x * K x y := (hstat y).symm
@@ -456,7 +456,7 @@ theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
       _ = (∑ x ∈ A, (mu x - pi x) * K x y)
           + (∑ x ∈ B, (mu x - pi x) * K x y) := hsplitA.symm
       _ = P y - Q y := by rw [hPy y, hQy y]; ring
-  -- both halves stay above the Doeblin floor
+  -- обе половины остаются выше нижней границы Дёблина
   have hPge : ∀ y, eps * delta ≤ P y := by
     intro y
     rw [hPy y]
@@ -497,7 +497,7 @@ theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
           rw [← Finset.sum_neg_distrib]
       _ = -∑ x ∈ B, (mu x - pi x) := by rw [hstep]
       _ = delta := by rw [hBdelta]; ring
-  -- the L1 mass of the signed difference
+  -- L1-масса знаковой разности
   have hL1d : ∑ x : Seq, |mu x - pi x| = 2 * delta := by
     have hAabs : ∑ x ∈ A, |mu x - pi x| = ∑ x ∈ A, (mu x - pi x) :=
       Finset.sum_congr rfl fun x hx => abs_of_nonneg (hAnn x hx)
@@ -512,7 +512,7 @@ theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
       simp
     rw [← hsplit, hAabs, hBabs, hneg, hBdelta]
     ring
-  -- the min-overlap floor
+  -- нижняя граница минимального перекрытия
   have hsummin : (Fintype.card Seq : ℝ) * (eps * delta) ≤ ∑ y, min (P y) (Q y) := by
     calc (Fintype.card Seq : ℝ) * (eps * delta)
         = ∑ y : Seq, eps * delta := by simp
@@ -536,7 +536,7 @@ theorem ppt_tvContraction (K : Seq → Seq → ℝ) (hK : pptKernel K)
         rw [hL1d]; ring
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem chainAt_isProb (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq → ℝ)
     (hmu : ∑ x, mu x = 1) (hnn : ∀ x, 0 ≤ mu x) (n : ℕ) :
     ∑ y, chainAt mu K n y = 1 ∧ ∀ y, 0 ≤ chainAt mu K n y := by
@@ -547,7 +547,7 @@ theorem chainAt_isProb (K : Seq → Seq → ℝ) (hK : pptKernel K) (mu : Seq �
       exact ⟨vecMul_sum K hK _ ih.1, fun y => vecMul_nonneg K hK _ ih.2 y⟩
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Геометрическое перемешивание при поле Дёблина** (точная константа):
 TV(μKⁿ, π) ≤ (1 − |Seq|·ε)ⁿ · TV(μ, π) для любого старта μ, если каждый
 элемент ядра ≥ ε и π стационарна. Индукция по n с одношаговым сжатием
@@ -578,7 +578,7 @@ theorem pptMixing (K : Seq → Seq → ℝ) (hK : pptKernel K)
         _ = (1 - (Fintype.card Seq : ℝ) * eps) ^ (n + 1) * Hagi.Prelude.tvDef mu pi := by ring
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 theorem tvDist_le_one (mu pi : Seq → ℝ)
     (hmu : ∑ x, mu x = 1) (hpi : ∑ x, pi x = 1)
     (hmunn : ∀ x, 0 ≤ mu x) (hpinn : ∀ x, 0 ≤ pi x) :
@@ -591,7 +591,7 @@ theorem tvDist_le_one (mu pi : Seq → ℝ)
   linarith
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Геометрическое перемешивание при поле Дёблина** (константа в стиле статьи):
 если каждый элемент ядра ≥ ε и π стационарна, то ЛЮБОЙ старт μ
 удовлетворяет TV(μKⁿ, π) ≤ (1 − ε)ⁿ. Точная оценка — версия |Seq|·ε
@@ -641,7 +641,7 @@ noncomputable def goodSet (V : Seq → ℝ) (gamma : ℝ) : Finset Seq :=
   Finset.univ.filter fun x => gamma ≤ V x
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Вероятность обнаружения в стационарности**: если сэмплер извлекает
 `sample` из степенной цели π (h_emp_dist: точечные массы совпадают с π;
 h_emp_meas: измеримость; h_emp_single: одноточечные множества измеримы на
@@ -690,7 +690,7 @@ theorem discovery_prob_stationary (V : Seq → ℝ) (gamma : ℝ)
   rw [hgood, hpreim (goodSet V gamma)]
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Оценка стационарной массы**: если хорошее множество несёт
 стационарную массу ≥ p, то цепь, сэмплированная в стационарности, находит
 γ-хорошего кандидата с вероятностью ≥ p. -/
@@ -705,7 +705,7 @@ theorem discovery_prob_lower (V : Seq → ℝ) (gamma : ℝ)
   exact hmass
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Пол γ для стационарного ожидания**: при неотрицательных
 измеренных значениях стационарное ожидание V не меньше γ, умноженного на
 вероятность обнаружения — выигрыш обнаружения в точности равен массе хорошего
@@ -765,7 +765,7 @@ def pptOverrun (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → Seq)
   {ω | gamma ≤ V (sample ω)} ∩ budOKᶜ
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Разложение составного успеха оценкой объединения**: событие
 обнаружения (хорошей выборки) содержится в объединении события успеха,
 события «верификатор отклоняет хорошее» и события превышения бюджета —
@@ -810,7 +810,7 @@ theorem pptSuccess_union_bound (V : Seq → ℝ) (gamma : ℝ) (sample : Ω → 
   linarith
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза сохранена: задокументированная посылка API
 /-- **Оценка снизу составного успеха через оценку объединения** (честная
 составная форма): если хорошее множество несёт стационарную массу ≥ p, то
 Pr[S_t = 1] ≥ p − Pr[верификатор отклоняет хорошую выборку]

@@ -72,7 +72,7 @@ theorem state_capability_takeoff (S : ℕ → Hagi.GenState X) (epsG : ℕ → �
         + xi t / (S t).toGrowthState.capability ≤ beta) :
     (S 0).toGrowthState.capability * (1 + alpha) ^ T
       ≤ (S T).toGrowthState.capability := by
-  -- the step premise is DERIVED, not assumed
+  -- посылка шага ВЫВЕДЕНА, а не принята как предпосылка
   have hstep : ∀ t < T, (S (t + 1)).toGrowthState.capability
       = (S t).toGrowthState.capability
         + (S t).toGrowthState.effects.growGain :=

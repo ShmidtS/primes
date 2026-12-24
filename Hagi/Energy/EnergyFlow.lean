@@ -304,7 +304,7 @@ theorem cram_energy_hasDerivAt
   set P : ℝ → ι → α → ℝ := fun s i => softDef (fun a => β * v s i a) with hP
   set dp : ι → α → ℝ := fun i a => β * (P t i a
     * (u t i a - ∑ b, P t i b * u t i b)) with hdp
-  -- softmax belief derivative (per cell)
+  -- производная убеждения-распределения softmax (по ячейкам)
   have hdP : ∀ i a, HasDerivAt (fun s => P s i a) (dp i a) t := by
     intro i a
     have h := soft_curve_deriv β (fun s => v s i) (fun s => u s i) t
@@ -349,7 +349,7 @@ theorem cram_energy_hasDerivAt
     ∑ j ∈ Finset.univ \ {i}, ∑ b, K i j a b * P t j b with hMFp
   set ci : ι → ℝ := fun i => 1 / β
     - (1 / β) * Real.log (∑ b, Real.exp (β * v t i b)) with hci
-  -- (P1) the transpose half of the pairwise derivative equals the direct half
+  -- (P1) транспонированная половина попарной производной равна прямой половине
   have hA2eqA1 : (∑ i, ∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b,
         K i j a b * (P t i a * dp j b))
       = (∑ i, ∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b,
@@ -361,7 +361,7 @@ theorem cram_energy_hasDerivAt
     refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
     rw [hK j i b a]
     ring
-  -- (P2) the collapsed pairwise derivative is dp · MFp
+  -- (P2) свёрнутая попарная производная равна dp · MFp
   have hPairColl : (1 / 2) * (∑ i, ∑ j ∈ Finset.univ \ {i}, ∑ a, ∑ b,
         K i j a b * (dp i a * P t j b + P t i a * dp j b))
       = (∑ i, ∑ a, dp i a * MFp i a) := by
@@ -395,7 +395,7 @@ theorem cram_energy_hasDerivAt
         exact Finset.sum_congr rfl fun b _ => by ring
       rw [Finset.sum_congr rfl (fun j hj => hc j hj), ← Finset.mul_sum]
     rw [hre]
-  -- (P3) entropy+gauge: (1/β)·(log P + 1) = v + ci
+  -- (P3) энтропия+калибровка: (1/β)·(log P + 1) = v + ci
   have hlog : ∀ i a, (1 / β) * (Real.log (P t i a) + 1)
       = v t i a + ci i := by
     intro i a
@@ -428,7 +428,7 @@ theorem cram_energy_hasDerivAt
           = -(τ * u t i a)
     rw [hode i a]
     field_simp
-  -- (P6) per-cell mean absorption: ∑ₐ P·(u − Ub) = 0
+  -- (P6) поглощение среднего по ячейкам: ∑ₐ P·(u − Ub) = 0
   have hAbs : ∀ i, (∑ a, P t i a * (u t i a - Ub i)) = 0 := by
     intro i
     have hsum : ∑ a, P t i a = 1 := softDef_sum_one (fun a => β * v t i a)
@@ -442,7 +442,7 @@ theorem cram_energy_hasDerivAt
         Finset.mul_sum]
       ring
     rw [expand, hsum, mul_one, sub_self]
-  -- (P7) the gauge part vanishes: ∑ᵢₐ dp·ci = 0
+  -- (P7) калибровочная часть исчезает: ∑ᵢₐ dp·ci = 0
   have hGauge : (∑ i, ∑ a, dp i a * ci i) = 0 := by
     have hterm : ∀ i a, dp i a * ci i
         = (P t i a * (u t i a - Ub i)) * (β * ci i) := by
@@ -458,7 +458,7 @@ theorem cram_energy_hasDerivAt
       exact Finset.sum_congr rfl fun i _ => by ring
     rw [h1, h2]
     simp only [hAbs, mul_zero, Finset.sum_const_zero]
-  -- (P8) the drift part is the variance sum
+  -- (P8) дрейфовая часть — это сумма дисперсий
   have hDrift : (∑ i, ∑ a, dp i a * u t i a)
       = β * (∑ i, quadraticVar (P t i) (fun a => u t i a)) := by
     have hterm : ∀ i a, dp i a * u t i a
@@ -479,7 +479,7 @@ theorem cram_energy_hasDerivAt
     exact congrArg (fun x => β * x) (Finset.sum_congr rfl fun i _ =>
       sum_dev_mul (P t i) (fun a => u t i a)
         (softDef_sum_one (fun a => β * v t i a)))
-  -- (P9) mean-field def: localMeanField = B + MFp
+  -- (P9) определение среднего поля: localMeanField = B + MFp
   have hMFdef : ∀ i a, localMeanField B K (fun i => P t i) i a
       = B i a + MFp i a := by
     intro i a
@@ -505,7 +505,7 @@ theorem cram_energy_hasDerivAt
         simp only [← Finset.sum_add_distrib]]
     exact Finset.sum_congr rfl fun i _ =>
       Finset.sum_congr rfl fun a _ => hterm i a
-  -- final numeric identity
+  -- финальное числовое тождество
   have hODErep : (∑ i, ∑ a, dp i a * (v t i a
         + localMeanField B K (fun i => P t i) i a + ci i))
       = -(τ * β) * ∑ i, quadraticVar (P t i) (fun a => u t i a) := by

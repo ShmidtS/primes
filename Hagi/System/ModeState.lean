@@ -110,11 +110,11 @@ structure GenState (X : Type*) [NormedAddCommGroup X]
   /-- Измеренный вектор проб обобщения. -/
   gen : GenMetrics
 
-/-- The Lyapunov potential `energy + lam * protectedRisk +
+/-- Потенциал Ляпунова `energy + lam * protectedRisk +
 nu * max(0, Qtarget - Qgen S.gen w)`. -/
 noncomputable def hagiPotential (S : GenState X) (lam nu Qtarget : ℝ) (w : Fin 5 → ℝ) : ℝ :=
-  -- the canonical scalar potential (Foundations.Potential)
-  -- applied to the projected state fields.
+  -- канонический скалярный потенциал (Foundations.Potential)
+  -- применённый к спроецированным полям состояния.
   Hagi.Foundations.hagiPotential S.toGrowthState.energy
     S.toGrowthState.protectedRisk nu Qtarget (Qgen S.gen w) lam
 
@@ -162,7 +162,7 @@ theorem generalization_safe_step (S S' : GenState X)
     (h_emp_G : Qgen S.gen w - ε_Q ≤ Qgen S'.gen w) :
     hagiPotential S' lam nu Qtarget w
       ≤ hagiPotential S lam nu Qtarget w - ε_E + lam * budget + nu * ε_Q := by
-  -- the penalty can GROW by at most ν·ε_Q (never assumed down)
+  -- штраф может ВЫРАСТИ не более чем на ν·ε_Q (убывание не предполагается)
   have hpen : max 0 (Qtarget - Qgen S'.gen w)
       ≤ max 0 (Qtarget - Qgen S.gen w) + ε_Q :=
     relu_shift_le Qtarget (Qgen S.gen w) (Qgen S'.gen w) ε_Q
@@ -214,7 +214,7 @@ theorem generalization_safe_step_at_target (S S' : GenState X)
 динамике обучения или телеметрии проб. -/
 noncomputable def computedGenStep (S : GenState X) (eta : ℝ) : GenState X where
   toGrowthState :=
-    -- Structure update: FP in Lean, "Structures" (field-preserving update).
+    -- обновление структуры: ФП в Lean, «Structures» (обновление с сохранением полей).
     { S.toGrowthState with
       weights := Hagi.System.GrowthComputed.growthStep S.weights eta
       energy := Hagi.System.GrowthComputed.growthQuad
@@ -328,7 +328,7 @@ theorem scalarized_argmin_pareto (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
     IsPareto E Q cost x := by
   intro y hy
   obtain ⟨h1, h2, h3⟩ := hy
-  -- dominance forces σ y ≤ σ x; minimality forces equality
+  -- доминирование даёт σ y ≤ σ x; минимальность даёт равенство
   have hσy : scalarScore E Q cost wE wQ wC y
       ≤ scalarScore E Q cost wE wQ wC x := by
     unfold scalarScore
@@ -337,8 +337,8 @@ theorem scalarized_argmin_pareto (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
       mul_le_mul_of_nonneg_left h3 hwC.le]
   have hσx : scalarScore E Q cost wE wQ wC x
       ≤ scalarScore E Q cost wE wQ wC y := hmin y
-  -- σ y = σ x forces the weighted-gap sum to zero; each gap
-  -- is nonpositive by dominance, hence each is exactly zero
+  -- σ y = σ x обращает взвешенную сумму зазоров в нуль; каждый зазор
+  -- неположителен из-за доминирования, значит, каждый равен нулю
   have hd : wE * (E y - E x) + wQ * (Q x - Q y) + wC * (cost y - cost x)
       = (wE * E y - wQ * Q y + wC * cost y)
         - (wE * E x - wQ * Q x + wC * cost x) := by ring
@@ -346,7 +346,7 @@ theorem scalarized_argmin_pareto (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
       + wC * (cost y - cost x) = 0 := by
     unfold scalarScore at hσy hσx
     linarith
-  -- extraction helper: multiplying by a positive weight is
+  -- вспомогательное извлечение: умножение на положительный вес есть
   -- injective
   have hext : ∀ u v : ℝ, 0 < v → v * u = 0 → u = 0 := by
     intro u v hv hvu
@@ -392,7 +392,7 @@ theorem selector_skips_dominated (E Q cost : Ck → ℝ) (wE wQ wC : ℝ)
     x ≠ last := by
   intro heq
   obtain ⟨h1, h2, h3⟩ := hdom
-  -- strict dominance with positive weights is a strict score drop
+  -- строгое доминирование с положительными весами есть строгое падение оценки
   have hstrict' : scalarScore E Q cost wE wQ wC y
       < scalarScore E Q cost wE wQ wC last := by
     unfold scalarScore
@@ -429,18 +429,18 @@ theorem qgen_frontier_bridge (C D ξ ΔQ : ℕ → ℝ) (α γ ρ β ηQ : ℝ)
     (hβ_eased : α / γ * ((1 + α) - ρ)
       + (ξ t - ηQ * max 0 (ΔQ t)) / C t ≤ β) :
     α / γ * C (t + 1) ≤ D (t + 1) := by
-  -- the effective production rate and its two identities
+  -- эффективная скорость производства и два её тождества
   have hmul : (β + ηQ * max 0 (ΔQ t) / C t) * C t
       = β * C t + ηQ * max 0 (ΔQ t) := by
     field_simp
   have hdiv : (ξ t - ηQ * max 0 (ΔQ t)) / C t
       = ξ t / C t - ηQ * max 0 (ΔQ t) / C t :=
     sub_div _ _ _
-  -- dynamics with β_eff
+  -- динамика с β_eff
   have h_dyn_eff : ρ * D t + (β + ηQ * max 0 (ΔQ t) / C t) * C t - ξ t
       ≤ D (t + 1) := by
     rw [hmul]; linarith
-  -- the threshold holds for β_eff
+  -- порог выполнен для β_eff
   have hβ_eff : α / γ * ((1 + α) - ρ) + ξ t / C t
       ≤ β + ηQ * max 0 (ΔQ t) / C t := by
     rw [hdiv] at hβ_eased

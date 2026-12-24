@@ -43,7 +43,7 @@ theorem crossModalGap_eq_kl (p : X × Y → ℝ)
     (_hsum : ∑ z : X × Y, p z = 1) :
     crossModalGap p
       = Hagi.Prelude.klDef p (fun z => margX p z.1 * margY p z.2) := by
-  -- marginals are strictly positive and normalized
+  -- маргиналы строго положительны и нормированы
   have hmx : ∀ x, 0 < margX p x := by
     intro x
     unfold margX
@@ -54,7 +54,7 @@ theorem crossModalGap_eq_kl (p : X × Y → ℝ)
     unfold margY
     exact Finset.sum_pos (fun x _ => hp (x, y))
       Finset.univ_nonempty
-  -- the cross re-associations
+  -- перекрёстные переассоциации
   have hA : (∑ z : X × Y, p z * Real.log (margX p z.1))
       = ∑ x, margX p x * Real.log (margX p x) := by
     rw [Fintype.sum_prod_type]
@@ -69,9 +69,9 @@ theorem crossModalGap_eq_kl (p : X × Y → ℝ)
     intro y _
     have hpair : ∀ x : X, (x, y).2 = y := fun _ => rfl
     rw [Finset.sum_congr rfl (fun x _ => by rw [hpair x]), ← Finset.sum_mul, margY]
-  -- unfold both sides and match
+  -- раскрываем обе части и сопоставляем
   unfold crossModalGap Hagi.Prelude.entDef Hagi.Prelude.klDef
-  -- split the log of the ratio
+  -- разбиваем логарифм отношения
   have hsplit : ∀ z : X × Y,
       Real.log (p z / (margX p z.1 * margY p z.2))
         = Real.log (p z) - Real.log (margX p z.1)

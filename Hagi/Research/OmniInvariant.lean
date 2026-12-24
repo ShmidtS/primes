@@ -4,23 +4,25 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Step.Dominate
 import Hagi.Research.CrossModalGap
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
 
-# Omni capability growth
+# Рост омни-способности
 
-The one-step capability update `omniStep C gIntra gCross cComp
-cRisk = C + gIntra + gCross - cComp - cRisk` with admission
-gates: nonnegative net gain preserves capability, strict net
-gain strictly increases it, and a strictly dependent modality
-pair (non-product joint law) with nonnegative intra gain and
-costs bounded by the gains strictly grows capability.
+Одношаговое обновление способности `omniStep C gIntra gCross cComp
+cRisk = C + gIntra + gCross - cComp - cRisk` с вентилями допуска:
+неотрицательный чистый прирост сохраняет способность, строгий чистый
+прирост строго увеличивает её, а строго зависимая пара модальностей
+(непроизведённый совместный закон) с неотрицательным внутримодальным
+приростом и стоимостями, ограниченными приростами, строго растит
+способность.
 -/
 
 namespace Hagi.Omni
 
-/-- The one-step omni capability update:
-C + intra-modal gain + cross-modal gain − compression cost −
-risk cost. -/
+/-- Одношаговое обновление омни-способности:
+C + внутримодальный прирост + межмодальный прирост − стоимость сжатия −
+стоимость риска. -/
 def omniStep (C gIntra gCross cComp cRisk : ℝ) : ℝ :=
   C + gIntra + gCross - cComp - cRisk
 
@@ -40,9 +42,9 @@ theorem omniGrowth_positive (C gIntra gCross cComp cRisk : ℝ)
   unfold omniStep
   linarith
 
-/-- If the joint law `p` is not a product of its marginals
-(so `crossModalGap p > 0` by `crossModalGap_zero_iff_indep`),
-`0 ≤ gIntra`, and `cComp + cRisk ≤ gIntra`, then
+/-- Если совместный закон `p` не является произведением своих маргиналов
+(значит `crossModalGap p > 0` по `crossModalGap_zero_iff_indep`),
+`0 ≤ gIntra` и `cComp + cRisk ≤ gIntra`, то
 `C < omniStep C gIntra (crossModalGap p) cComp cRisk`. -/
 theorem omniGate_crossModal {X Y : Type} [Fintype X] [DecidableEq X]
     [Nonempty X] [Fintype Y] [DecidableEq Y] [Nonempty Y]
@@ -52,7 +54,7 @@ theorem omniGate_crossModal {X Y : Type} [Fintype X] [DecidableEq X]
     (hdep : ¬ ∀ x y, p (x, y) = margX p x * margY p y)
     (hcost : cComp + cRisk ≤ gIntra) :
     C < omniStep C gIntra (crossModalGap p) cComp cRisk := by
-  -- strict dependence ⟹ strictly positive gap
+  -- строгая зависимость ⟹ строго положительный зазор
   have hpos : 0 < crossModalGap p := by
     by_contra hle
     have h0 : crossModalGap p = 0 := by
@@ -65,13 +67,13 @@ theorem omniGate_crossModal {X Y : Type} [Fintype X] [DecidableEq X]
 end Hagi.Omni
 
 /-!
-# OmniSafeStep — protecting acquired modalities under joint training
+# OmniSafeStep — защита приобретённых модальностей при совместном обучении
 
-If every modality gradient `gi` has nonnegative alignment with
-the consensus direction `gs` and `d = c • gs` with `c ≥ 0`, then
-every modality descends along `d` (`omniSafeStep`) and so does
-their sum (`omniSafeStep_sum`); `omniGate_complete` combines
-this with the strict capability growth of `omniGate_crossModal`.
+Если каждый градиент модальности `gi` имеет неотрицательное выравнивание
+с консенсусным направлением `gs` и `d = c • gs` с `c ≥ 0`, то каждая
+модальность спускается вдоль `d` (`omniSafeStep`), как и их сумма
+(`omniSafeStep_sum`); `omniGate_complete` сочетает это со строгим ростом
+способности из `omniGate_crossModal`.
 -/
 
 namespace Hagi.Omni
@@ -80,10 +82,10 @@ open Finset InnerProductSpace
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-! ### Harmlessness of the consensus step -/
+/-! ### Безвредность шага консенсуса -/
 
-/-- If `d = c • gs` with `c ≥ 0` and `0 ≤ ⟪gis i, gs⟫` for
-every `i`, then `0 ≤ ⟪gis i, d⟫` for every `i`. -/
+/-- Если `d = c • gs` с `c ≥ 0` и `0 ≤ ⟪gis i, gs⟫` для
+каждого `i`, то `0 ≤ ⟪gis i, d⟫` для каждого `i`. -/
 theorem omniSafeStep (d gs : X) (c : ℝ) (hc : 0 ≤ c)
     (hd : d = c • gs) {k : ℕ} (gis : Fin k → X)
     (halign : ∀ i, 0 ≤ ⟪gis i, gs⟫_ℝ) :
@@ -92,7 +94,7 @@ theorem omniSafeStep (d gs : X) (c : ℝ) (hc : 0 ≤ c)
   exact Hagi.safe_consensus_harmless d gs (gis i) (halign i)
     ⟨c, hc, hd⟩
 
-/-- Under the hypotheses of `omniSafeStep`:
+/-- При гипотезах `omniSafeStep`:
 `0 ≤ ⟪∑ i, gis i, d⟫`. -/
 theorem omniSafeStep_sum (d gs : X) (c : ℝ) (hc : 0 ≤ c)
     (hd : d = c • gs) {k : ℕ} (gis : Fin k → X)
@@ -103,13 +105,13 @@ theorem omniSafeStep_sum (d gs : X) (c : ℝ) (hc : 0 ≤ c)
   rw [sum_inner]
   exact Finset.sum_nonneg fun i _ => hterm i
 
-/-! ### The complete omni admission cycle -/
+/-! ### Полный цикл омни-допуска -/
 
-/-- Combines `omniGate_crossModal` with `omniSafeStep` and
-`omniSafeStep_sum`: under a dependent `p`, nonnegative
-`gIntra`, costs covered by `gIntra`, and nonnegative alignments
-with the consensus, capability strictly grows and every modality
-gradient (and their sum) has nonnegative alignment with `d`. -/
+/-- Сочетает `omniGate_crossModal` с `omniSafeStep` и
+`omniSafeStep_sum`: при зависимом `p`, неотрицательном `gIntra`,
+стоимостях, покрытых `gIntra`, и неотрицательных выравниваниях
+с консенсусом способность строго растёт, а каждый градиент модальности
+(и их сумма) имеет неотрицательное выравнивание с `d`. -/
 theorem omniGate_complete {X' : Type*} [NormedAddCommGroup X']
     [InnerProductSpace ℝ X']
     (d gs : X') (c : ℝ) (hc : 0 ≤ c) {k : ℕ} (gis : Fin k → X')
@@ -131,27 +133,25 @@ theorem omniGate_complete {X' : Type*} [NormedAddCommGroup X']
 end Hagi.Omni
 
 /-!
-# OmniInvariant — Φ-monotonicity of the omni cycle
+# OmniInvariant — Φ-монотонность омни-цикла
 
-The potential `omniPhi risk cap = risk - cap`. Results: the
-potential is nonincreasing (`omniPhi_step`) / strictly
-decreasing (`omniPhi_strict`) across an admitted-modality cycle
-when the risk increment `eps` is covered by the net capability
-gain; `omniInvariant_preserved` combines this with strict
-capability growth and a nonnegative remaining budget.
+Потенциал `omniPhi risk cap = risk - cap`. Результаты: потенциал не
+возрастает (`omniPhi_step`) / строго убывает (`omniPhi_strict`) за цикл с
+допущенной модальностью, когда прирост риска `eps` покрыт чистым
+приростом способности; `omniInvariant_preserved` сочетает это со строгим
+ростом способности и неотрицательным остатком бюджета.
 -/
 
 namespace Hagi.Omni
 
-/-! ### The omni potential -/
+/-! ### Омни-потенциал -/
 
-/-- The omni potential: Φ_omni = risk − capability (lower is
-better; growth of capability pushes Φ down, risk pushes it up;
-the capability cost of the cycle is paid inside omniStep, the
-budget account is tracked separately). -/
+/-- Омни-потенциал: Φ_omni = риск − способность (меньше — лучше; рост
+способности толкает Φ вниз, риск — вверх; стоимость способности цикла
+платится внутри omniStep, бюджетный учёт ведётся отдельно). -/
 def omniPhi (risk cap : ℝ) : ℝ := risk - cap
 
-/-- If `p` is not the product of its marginals then
+/-- Если `p` не является произведением своих маргиналов, то
 `0 < crossModalGap p`. -/
 theorem crossModalGap_pos_of_dep {Y1 Y2 : Type} [Fintype Y1]
     [DecidableEq Y1] [Nonempty Y1] [Fintype Y2] [DecidableEq Y2]
@@ -165,8 +165,8 @@ theorem crossModalGap_pos_of_dep {Y1 Y2 : Type} [Fintype Y1]
     linarith [this, hle]
   exact hdep ((crossModalGap_zero_iff_indep p hp hsum).mp h0)
 
-/-- If `p` is dependent and
-`eps ≤ gIntra + crossModalGap p - cComp - cRisk`, then
+/-- Если `p` зависим и
+`eps ≤ gIntra + crossModalGap p - cComp - cRisk`, то
 `omniPhi (risk + eps) (omniStep cap gIntra (crossModalGap p) cComp cRisk) ≤ omniPhi risk cap`. -/
 theorem omniPhi_step {Y1 Y2 : Type} [Fintype Y1] [DecidableEq Y1]
     [Nonempty Y1] [Fintype Y2] [DecidableEq Y2] [Nonempty Y2]
@@ -181,9 +181,9 @@ theorem omniPhi_step {Y1 Y2 : Type} [Fintype Y1] [DecidableEq Y1]
   unfold omniPhi omniStep
   linarith
 
-/-- As `omniPhi_step` with strict coverage
-`eps < gIntra + crossModalGap p - cComp - cRisk`: the potential
-strictly decreases. -/
+/-- Как `omniPhi_step`, но со строгим покрытием
+`eps < gIntra + crossModalGap p - cComp - cRisk`: потенциал
+строго убывает. -/
 theorem omniPhi_strict {Y1 Y2 : Type} [Fintype Y1] [DecidableEq Y1]
     [Nonempty Y1] [Fintype Y2] [DecidableEq Y2] [Nonempty Y2]
     (p : Y1 × Y2 → ℝ) (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1)
@@ -197,10 +197,10 @@ theorem omniPhi_strict {Y1 Y2 : Type} [Fintype Y1] [DecidableEq Y1]
   unfold omniPhi omniStep
   linarith
 
-/-- Under the stated hypotheses (dependent `p`, nonnegative
-`gIntra`, covered costs, covered `eps`, nonnegative remaining
-budget): Φ is nonincreasing, capability strictly grows, the
-coverage bound holds, and the budget remainder is nonnegative. -/
+/-- При указанных гипотезах (зависимый `p`, неотрицательный `gIntra`,
+покрытые стоимости, покрытый `eps`, неотрицательный остаток бюджета):
+Φ не возрастает, способность строго растёт, оценка покрытия выполнена,
+а остаток бюджета неотрицателен. -/
 theorem omniInvariant_preserved {Y1 Y2 : Type} [Fintype Y1]
     [DecidableEq Y1] [Nonempty Y1] [Fintype Y2] [DecidableEq Y2]
     [Nonempty Y2] (p : Y1 × Y2 → ℝ) (hp : ∀ z, 0 < p z)

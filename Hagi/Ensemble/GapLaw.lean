@@ -96,7 +96,7 @@ theorem twoGap_pos_measure (hp : ∀ u, 0 < p u) :
       0 ≤ ∑ v, p u * p v * Real.exp (d u - d v) :=
     fun u _ => Finset.sum_nonneg fun v _ =>
       le_of_lt (mul_pos (mul_pos (hp u) (hp v)) (Real.exp_pos _))
-  -- a witness row: pick any u₀ via Nonempty
+  -- строка-свидетель: берём любой u₀ через Nonempty
   have hwit : ∃ u₀ : k, 0 < ∑ v, p u₀ * p v * Real.exp (d u₀ - d v) := by
     have hne : Nonempty k := inferInstance
     obtain ⟨u₀⟩ := hne
@@ -187,12 +187,12 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
     (hsum : ∑ u, p u = 1) :
     twoGap p d = 0 ↔ ∃ c : ℝ, ∀ u, d u = c := by
   constructor
-  · -- gap = 0 forces every pair deviation to vanish
+  · -- зазор = 0 заставляет каждое парное отклонение обратиться в нуль
     intro h0
     unfold twoGap at h0
     rw [twoGap_cosh] at h0
     set S := ∑ u, ∑ v, p u * p v * Real.cosh (d u - d v) with hSdef
-    -- S >= 1 (weighted cosh >= weighted 1)
+    -- S >= 1 (взвешенный cosh >= взвешенная 1)
     have hc : ∀ u v : k, p u * p v * 1
         ≤ p u * p v * Real.cosh (d u - d v) :=
       fun u v => mul_le_mul_of_nonneg_left (Real.one_le_cosh _)
@@ -209,7 +209,7 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
       calc (1:ℝ) = ∑ u, ∑ v, p u * p v * 1 := h11.symm
         _ ≤ S := Finset.sum_le_sum fun u _ =>
             Finset.sum_le_sum fun v _ => hc u v
-    -- ½ log S = 0 with S >= 1 forces S = 1
+    -- ½ log S = 0 и S >= 1 дают S = 1
     have hlog0 : Real.log S = 0 := by
       have hmul : (1/2 : ℝ) * Real.log S = 0 := by
         rw [← h0]
@@ -226,8 +226,8 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
         Real.log_lt_log (by norm_num : (0:ℝ) < 1) hSgt
       rw [Real.log_one] at hloggt
       linarith
-    -- S = 1 and every weighted (cosh - 1) >= 0, sum of pp(cosh-1) = S - 1 = 0
-    -- hence every cosh term = 1, hence every d u - d v = 0
+    -- S = 1, каждое взвешенное (cosh - 1) >= 0, сумма pp(cosh-1) = S - 1 = 0
+    -- значит каждое слагаемое cosh = 1, значит каждое d u - d v = 0
     have hdecomp : ∑ u, ∑ v, p u * p v * (Real.cosh (d u - d v) - 1) = 0 := by
       have hexpand : ∀ u v : k,
           p u * p v * (Real.cosh (d u - d v) - 1)
@@ -243,7 +243,7 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
           refine Finset.sum_congr rfl fun u _ => ?_
           exact Finset.sum_congr rfl fun v _ => mul_one _
         rw [this, hsumpp]
-      -- split the double sum: ∑(A + B) = ∑A + ∑B (outer + inner)
+      -- разбиваем двойную сумму: ∑(A + B) = ∑A + ∑B (внешняя + внутренняя)
       have hinner : ∀ u : k, ∑ v, (p u * p v * (Real.cosh (d u - d v) - 1)
           + p u * p v * 1)
           = ∑ v, p u * p v * (Real.cosh (d u - d v) - 1)
@@ -251,10 +251,10 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
       rw [Finset.sum_congr rfl fun u _ => hinner u,
         Finset.sum_add_distrib] at hsplit
       rw [h11] at hsplit
-      -- hsplit: ∑∑(cosh-1) + 1 = S; with S = 1 this gives ∑∑(cosh-1) = 0
+      -- hsplit: ∑∑(cosh-1) + 1 = S; при S = 1 это даёт ∑∑(cosh-1) = 0
       rw [hS] at hsplit
       linarith
-    -- nonneg terms summing to 0: each is 0
+    -- неотрицательные слагаемые с суммой 0: каждое равно 0
     have hterm0 : ∀ u v : k,
         p u * p v * (Real.cosh (d u - d v) - 1) = 0 := by
       intro u v
@@ -269,16 +269,16 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
       have := Finset.sum_eq_zero_iff_of_nonneg
         (fun y _ => hnn u y) |>.mp hx
       exact this v (Finset.mem_univ v)
-    -- cosh = 1 hence d u = d v for all u v: pick any w, d u = d w
+    -- cosh = 1, значит d u = d v для всех u v: берём любое w, d u = d w
     obtain ⟨w⟩ : Nonempty k := inferInstance
     refine ⟨d w, fun u => ?_⟩
-    -- from hterm0 u w: p u * p w * (cosh (d u - d w) - 1) = 0
+    -- из hterm0 u w: p u * p w * (cosh (d u - d w) - 1) = 0
     have h1 := hterm0 u w
     have hppos : p u * p w ≠ 0 :=
       mul_ne_zero (ne_of_gt (hp u)) (ne_of_gt (hp w))
     have hcosh1 : Real.cosh (d u - d w) - 1 = 0 := by
       by_contra hne
-      -- p u * p w ≠ 0 and the product is 0 forces the factor to 0
+      -- p u * p w ≠ 0 и произведение равно 0 — значит множитель равен 0
       have : p u * p w * (Real.cosh (d u - d w) - 1) ≠ 0 :=
         mul_ne_zero hppos hne
       rw [h1] at this
@@ -286,7 +286,7 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
     have hcosheq : Real.cosh (d u - d w) = 1 := by
       have := hterm0 u w
       linarith [hcosh1]
-    -- cosh x = 1 → x = 0 (via cosh_le_cosh)
+    -- cosh x = 1 → x = 0 (через cosh_le_cosh)
     have hzero : d u - d w = 0 := by
       have hle : Real.cosh (d u - d w) ≤ Real.cosh 0 := by
         rw [hcosheq]
@@ -294,7 +294,7 @@ theorem twoGap_zero_iff (hp : ∀ u, 0 < p u)
       have h2 := (Real.cosh_le_cosh).mp hle
       simpa using h2
     linarith
-  · -- a constant deviation is a shift: cosh 0 = 1 → S = 1 → gap = 0
+  · -- постоянное отклонение — это сдвиг: cosh 0 = 1 → S = 1 → зазор = 0
     intro ⟨c, hc⟩
     unfold twoGap
     rw [twoGap_cosh]

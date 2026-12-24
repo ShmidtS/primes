@@ -26,7 +26,7 @@ theorem sum_perm_inv {ι : Type} [Fintype ι] (f : ι → ℝ) (σ : ι ≃ ι) 
 /-- Число перестановок `n` элементов — `n!`. -/
 theorem card_perm (n : ℕ) : Fintype.card (Fin n ≃ Fin n) = n.factorial := by
   rw [Fintype.card_perm, Fintype.card_fin]
--- (lower bound needs n ≥ 2 for the logarithm; see bits_back)
+-- (нижней границе нужно n ≥ 2 из-за логарифма; см. bits_back)
 
 /-- Нижняя граница: `n! ≥ (n/2)^(n/2)` — из `(n/2)!·(n/2)^(n − n/2) ≤ n!`
 и `(n/2)! ≥ 1`. Даёт не менее `(n/2)·log₂(n/2)` возвращённых бит. -/

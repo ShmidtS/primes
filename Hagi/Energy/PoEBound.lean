@@ -268,7 +268,7 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
     abs (Real.log (∑ v, Real.exp (∑ i, w i * z i v))
          - ∑ i, w i * Real.log (∑ v, Real.exp (z i v)))
       ≤ (1 / 8) * ∑ i, w i * (R i) ^ 2 := by
-  -- Step 1: the gap is nonnegative (Jensen at the pooled mean).
+  -- Шаг 1: зазор неотрицателен (Йенсен в усреднённой точке).
   have hgap0 : Real.log (∑ v, Real.exp (∑ l, w l * z l v))
       ≤ ∑ i, w i * Real.log (∑ v, Real.exp (z i v)) := by
     refine weighted_center_le
@@ -279,21 +279,21 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
       (fun i v => z i v - ∑ l, w l * z l v)
       (fun v => sum_w_center z w hw1 v)
       (fun i => lse_shift_lower (fun v => ∑ l, w l * z l v) (z i))
-  -- Step 2: per-expert second-order bound at the pooled mean.
+  -- Шаг 2: оценка второго порядка по каждому эксперту в усреднённой точке.
   have hper : ∀ i : K, Real.log (∑ v, Real.exp (z i v))
       ≤ Real.log (∑ v, Real.exp (∑ l, w l * z l v))
         + ∑ v, smax (fun u => ∑ l, w l * z l u) v
             * (z i v - ∑ l, w l * z l v)
         + (R i) ^ 2 / 8 := fun i =>
     lse_shift_upper (fun u => ∑ l, w l * z l u) (z i) (R i) (hR i)
-  -- Step 3: weight and sum.
+  -- Шаг 3: взвешиваем и суммируем.
   have hsum : ∑ i, w i * Real.log (∑ v, Real.exp (z i v))
       ≤ ∑ i, w i * (Real.log (∑ v, Real.exp (∑ l, w l * z l v))
         + ∑ v, smax (fun u => ∑ l, w l * z l u) v
             * (z i v - ∑ l, w l * z l v)
         + (R i) ^ 2 / 8) :=
     Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left (hper i) (hw i))
-  -- Step 4: the linear term vanishes (swap sums, factor σ(μ),
+  -- Шаг 4: линейный член исчезает (меняем суммы местами, выносим σ(μ),
   -- centering identity).
   have hlin : ∑ i, w i * ∑ v, smax (fun u => ∑ l, w l * z l u) v
       * (z i v - ∑ l, w l * z l v) = 0 := by
@@ -320,7 +320,7 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
       rw [sum_w_center z w hw1 v, mul_zero]
     rw [Finset.sum_congr rfl (fun v _ => hterm v)]
     simp
-  -- Step 5: flatten the weighted constant and tail.
+  -- Шаг 5: раскрываем взвешенную константу и хвост.
   have hterm : ∀ i : K, w i * (Real.log (∑ v, Real.exp (∑ l, w l * z l v))
       + ∑ v, smax (fun u => ∑ l, w l * z l u) v
           * (z i v - ∑ l, w l * z l v)
@@ -340,7 +340,7 @@ theorem poe_logZ_second_order {V K : Type} [Fintype V] [Nonempty V]
         = (1 / 8) * (w i * (R i) ^ 2) := fun i => by ring
     rw [Finset.sum_congr rfl (fun i _ => hsplit i), ← Finset.mul_sum]
   rw [hA, hlin, hRt] at hsum
-  -- Step 6: assemble the absolute value (the gap is ≥ 0).
+  -- Шаг 6: собираем модуль (зазор ≥ 0).
   rw [abs_of_nonpos (by linarith)]
   linarith
 
@@ -466,7 +466,7 @@ theorem poe_logZ_pairwise {V K : Type} [Fintype V] [Nonempty V] [Fintype K]
     abs (Real.log (∑ v, Real.exp (∑ i, w i * z i v))
          - ∑ i, w i * Real.log (∑ v, Real.exp (z i v)))
       ≤ (1 / 2) * ∑ i, ∑ j, w i * w j * (D i j) ^ 2 := by
-  -- the per-expert range is dominated by 2·Σ_j w_j D_ij
+  -- разброс по эксперту ограничен величиной 2·Σ_j w_j D_ij
   have hR : ∀ i u v,
       (z i u - ∑ l, w l * z l u) - (z i v - ∑ l, w l * z l v)
         ≤ 2 * ∑ j, w j * D i j := by

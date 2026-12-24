@@ -7,38 +7,36 @@ import Hagi.Model.StageSemantics
 import Hagi.Model.CertifiedTransition
 
 /-!
-Quarantine (provenance): archived research code, outside the default build; not live code.
+Карантин (происхождение): архивный исследовательский код, вне сборки по
+умолчанию; не живой код.
 
-# MasterHAGICoupled — closing the three structural gaps of the
-capstone flagged by the external audit (R246)
+# MasterHAGICoupled — закрытие трёх структурных прорех капстоуна,
+отмеченных внешним аудитом (R246)
 
-The external static audit of the whole `Hagi` tree found the
-capstone contract honest but weaker than it reads in three
-specific places. This module adds the strengthened forms;
-each fix is a REAL hypothesis added, so the old theorems
-remain valid — these are the versions a runtime certificate
-should target:
+Внешний статический аудит всего дерева `Hagi` нашёл контракт капстоуна
+честным, но слабее, чем он читается, в трёх конкретных местах. Этот модуль
+добавляет усиленные формы; каждое исправление — РЕАЛЬНАЯ добавленная
+гипотеза, поэтому старые теоремы остаются верными; именно на эти версии
+должен целиться рабочий сертификат:
 
-1. **State-capability coupling** (audit §22): in
-`CertifiedHAGIInvariant` the capability channel `cap t` is a
-free sequence — the growth claim `cap 0 (1+α)^T ≤ cap T`
-says nothing about the STATES. `CoupledHAGIInvariant` adds
-`cap t = (S t).toGrowthState.capability`: the exponential
-bound is now a bound on the actual state trajectory.
+1. **Связь состояния и способности** (аудит §22): в
+`CertifiedHAGIInvariant` канал способности `cap t` — свободная
+последовательность; утверждение роста `cap 0 (1+α)^T ≤ cap T` ничего не
+говорит о СОСТОЯНИЯХ. `CoupledHAGIInvariant` добавляет
+`cap t = (S t).toGrowthState.capability`: теперь экспоненциальная оценка
+есть оценка на реальной траектории состояний.
 
-2. **Nonnegative ledger** (audit §23): `spend t ≥ 0` and
-per-stage risks ≥ 0 are now hypotheses — without them
-`budget T = budget 0 − ∑ spend` permits a budget that
-GROWS, and the risk account is not a physical ledger.
-`budget_no_growth`: under nonneg spends the budget is
-nonincreasing.
+2. **Неотрицательный реестр** (аудит §23): `spend t ≥ 0` и риски по
+стадиям ≥ 0 теперь гипотезы — без них `budget T = budget 0 − ∑ spend`
+допускает РАСТУЩИЙ бюджет, а рискный учёт не является физическим реестром.
+`budget_no_growth`: при неотрицательных тратах бюджет не возрастает.
 
-3. **Vector generalization floor** (audit §24): a scalar
-`Qfloor ≤ Qgen` can hide a catastrophic collapse of one
-probe behind growth of others. `qvec_floor` keeps EVERY
-component above its floor; `qvec_floor_implies_scalar`:
-the vector floor implies any nonneg-weighted scalar floor —
-the scalar version is derived, not primary.
+3. **Покомпонентная нижняя граница обобщения** (аудит §24): скалярная
+`Qfloor ≤ Qgen` может скрыть катастрофический коллапс одной пробы за
+ростом других. `qvec_floor` держит КАЖДУЮ компоненту выше её нижней
+границы; `qvec_floor_implies_scalar`: векторная нижняя граница влечёт любую
+скалярную с неотрицательными весами — скалярная версия выводима, а не
+первична.
 -/
 
 open scoped BigOperators
@@ -47,41 +45,40 @@ namespace Hagi.Unified
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
-/-- The capability channel read off the states. -/
+/-- Канал способности, считываемый из состояний. -/
 def capChannel (S : ℕ → GrowthState X) (t : ℕ) : ℝ :=
   (S t).capability
 
-/-- **The coupled capstone contract**: the audit-§22 fix —
-capability channel IS the state trajectory's capability,
-spends and risks are a physical (nonnegative) ledger, and
-the generalization floor is componentwise. -/
+/-- **Связанный контракт капстоуна**: исправление по аудиту §22 — канал
+способности и ЕСТЬ способность траектории состояний, траты и риски —
+физический (неотрицательный) реестр, а нижняя граница обобщения
+покомпонентная. -/
 structure CoupledHAGIInvariant (T : ℕ)
     (S : ℕ → GrowthState X)
     (risk spend : ℕ → ℝ)
     (qvec : ℕ → Fin 5 → ℝ)
     (qfloor : Fin 5 → ℝ)
     (alpha : ℝ) where
-  /-- The capability channel is the STATE's capability
-  (audit §22 coupling). -/
+  /-- Канал способности — это способность СОСТОЯНИЯ
+  (связь по аудиту §22). -/
   cap_is_state : ∀ t ≤ T, (S t).capability = capChannel S t
-  /-- Safety telescoped, as before. -/
+  /-- Безопасность, свёрнутая телескопом, как и прежде. -/
   risk_bound : (S T).protectedRisk - (S 0).protectedRisk
     ≤ ∑ t ∈ Finset.range T, risk t
-  /-- Physical ledger: spends are nonnegative (audit §23). -/
+  /-- Физический реестр: траты неотрицательны (аудит §23). -/
   spend_nonneg : ∀ t ∈ Finset.range T, 0 ≤ spend t
   risk_nonneg : ∀ t ∈ Finset.range T, 0 ≤ risk t
-  /-- Budget account with a physical direction. -/
+  /-- Бюджетный учёт с физическим направлением. -/
   budget_account : (S T).budget = (S 0).budget
     - ∑ t ∈ Finset.range T, spend t ∧ 0 ≤ (S T).budget
-  /-- Growth on the STATE trajectory (not a free channel). -/
+  /-- Рост на траектории СОСТОЯНИЙ (а не на свободном канале). -/
   capability_growth :
     (S 0).capability * (1 + alpha) ^ T ≤ (S T).capability
-  /-- Componentwise generalization floor (audit §24). -/
+  /-- Покомпонентная нижняя граница обобщения (аудит §24). -/
   qvec_floor : ∀ i, qfloor i ≤ qvec T i
 
-/-- **Budget never grows under a physical ledger** (audit
-§23 consequence): with nonnegative spends, the terminal
-budget is at most the initial one. -/
+/-- **Бюджет никогда не растёт при физическом реестре** (следствие аудита
+§23): при неотрицательных тратах конечный бюджет не больше начального. -/
 theorem budget_no_growth (T : ℕ) (S : ℕ → GrowthState X)
     (spend : ℕ → ℝ)
     (hacc : (S T).budget = (S 0).budget
@@ -93,11 +90,11 @@ theorem budget_no_growth (T : ℕ) (S : ℕ → GrowthState X)
   rw [hacc]
   linarith
 
-/-- **The vector floor implies any nonnegative-weighted
-scalar floor** (audit §24: scalar is derived, vector is
-primary): if every probe component stays above its floor
-then every convex (nonneg weights) scalar aggregate stays
-above the aggregated floor. -/
+/-- **Векторная нижняя граница влечёт любую скалярную нижнюю границу с
+неотрицательными весами** (аудит §24: скаляр выводится, вектор
+первичен): если каждая компонента пробы остаётся выше своей нижней
+границы, то каждая выпуклая (неотрицательные веса) скалярная свёртка
+остаётся выше агрегированной нижней границы. -/
 theorem qvec_floor_implies_scalar (T : ℕ)
     (qvec : ℕ → Fin 5 → ℝ) (qfloor : Fin 5 → ℝ)
     (w : Fin 5 → ℝ) (hw : ∀ i, 0 ≤ w i)
@@ -107,11 +104,11 @@ theorem qvec_floor_implies_scalar (T : ℕ)
   intro i _
   exact mul_le_mul_of_nonneg_left (hvec i) (hw i)
 
-/-- **No single-component rescue**: if component j sits
-BELOW its floor by δ yet the scalar floor still holds, the
-other components must overcompensate by at least w j · δ —
-the exact mechanism by which a scalar Qgen hides a
-component collapse (audit §24), now quantified. -/
+/-- **Ни одна компонента не спасает**: если компонента j находится
+НИЖЕ своей нижней границы на δ, но скалярная нижняя граница всё же
+выполняется, остальные компоненты должны с избытком компенсировать не
+менее чем w j · δ — точный механизм, которым скалярный Qgen скрывает
+коллапс компоненты (аудит §24), теперь квантифицированный. -/
 theorem scalar_hides_deficit (T : ℕ)
     (qvec : ℕ → Fin 5 → ℝ) (qfloor : Fin 5 → ℝ)
     (w : Fin 5 → ℝ) (j : Fin 5) (delta : ℝ)
@@ -141,10 +138,10 @@ theorem scalar_hides_deficit (T : ℕ)
   linarith [hscalar]
 
 
-/-- **`CoupledHAGIInvariant` is inhabited** (R337, audit v3
-Phase 6): the idle state trajectory (all fields zero, budget
-1) with zero risk/spend ledgers, zero qvec floor and `alpha =
-0` satisfies every conjunct at any horizon `T`. -/
+/-- **`CoupledHAGIInvariant` населена** (R337, аудит v3, фаза 6):
+простаивающая траектория состояний (все поля нулевые, бюджет 1) с
+нулевыми реестрами риска/трат, нулевой нижней границей qvec и `alpha =
+0` удовлетворяет каждой конъюнкции на любом горизонте `T`. -/
 theorem coupledHAGI_nonvacuous {X : Type*} [NormedAddCommGroup X]
     [InnerProductSpace ℝ X] (x0 : X) (T : ℕ) :
     CoupledHAGIInvariant T
@@ -163,10 +160,10 @@ theorem coupledHAGI_nonvacuous {X : Type*} [NormedAddCommGroup X]
     simp [Hagi.Unified.idleGrowth]
   qvec_floor := fun _ => le_refl 0
 
-/-- The growing-state trajectory for the non-idle witness:
-capability `c₀(1+α)^t` (real compound growth, α > 0), budget
-`B − t·s` with a strictly positive per-step spend `s`, risk
-pinned at zero. -/
+/-- Растущая траектория состояний для непростаивающего свидетеля:
+способность `c₀(1+α)^t` (реальный сложный рост, α > 0), бюджет
+`B − t·s` со строго положительной тратой на шаг `s`, риск закреплён
+на нуле. -/
 noncomputable def coupledGrowthTraj {X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (alpha c0 s B : ℝ) : ℕ → GrowthState X :=
@@ -175,13 +172,12 @@ noncomputable def coupledGrowthTraj {X : Type*}
       capability := c0 * (1 + alpha) ^ t
       budget := B - t * s }
 
-/-- **The coupled capstone is inhabited NON-IDLE** (R358):
-with `α > 0`, `c₀ > 0`, spend `s > 0` and budget
-`B = T·s + 1` (enough for T steps), the growing trajectory
-satisfies every conjunct of `CoupledHAGIInvariant` —
-compound capability growth `(1+α)^T`, strictly positive
-spends, a budget that genuinely decreases but stays
-nonnegative at the horizon. -/
+/-- **Связанный капстоун населён НЕПРОСТАИВАЮЩЕ** (R358): при `α > 0`,
+`c₀ > 0`, трате `s > 0` и бюджете `B = T·s + 1` (достаточно для T шагов)
+растущая траектория удовлетворяет каждой конъюнкции
+`CoupledHAGIInvariant` — сложный рост способности `(1+α)^T`, строго
+положительные траты, бюджет, который действительно убывает, но остаётся
+неотрицательным на горизонте. -/
 theorem coupledHAGI_nonvacuous_strict {X : Type*}
     [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     (x0 : X) (T : ℕ) (alpha c0 s : ℝ)

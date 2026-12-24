@@ -515,7 +515,7 @@ ledger (`kappa = 0`): законы стадий на СЛЕДУЮЩЕМ шаге
 продуктивные траектории. -/
 
 set_option maxHeartbeats 800000 in
--- the 16-conjunct full-contract record proof chokes whnf at default heartbeats
+-- запись полного контракта с 16 конъюнкциями душит whnf при стандартных сердцебиениях
 /-- **Препятствие одного шага**: при полном контракте перехода два
 последовательных шага `CorePremises` вынуждают строго
 положительную суммарную потерю журнала `gap + c + growGain` при
@@ -533,19 +533,19 @@ theorem corePremises_single_step_obstruction {X : Type*} [NormedAddCommGroup X]
   obtain ⟨_, hgrow1, hmerge, hL, heta, heta0, hdesc, hsmooth, _, _,
     _, _, hlip, heq, _, _⟩ := h1
   obtain ⟨_, hgrow2, _, _, _, _, _, _, _, _, _, _, _, _, _, _⟩ := h2
-  -- the full transition copies the measured effects verbatim
+  -- полный переход копирует измеренные эффекты дословно
   have heff : S'.toGrowthState.effects = S.toGrowthState.effects := by
     rw [heq]; simp [Hagi.grow, Hagi.merge, Hagi.joint, Hagi.compress]
   have hEn : S'.toGrowthState.energy
       = S.toGrowthState.effects.compressEnergy := by
     rw [heq]; simp [Hagi.grow, Hagi.merge, Hagi.joint, Hagi.compress]
   rw [hEn, heff] at hgrow2
-  -- the honest compression ledger: compress cannot gain (kappa = 0)
+  -- честный реестр сжатия: сжатие не может давать прирост (kappa = 0)
   have hlip0 : S.toGrowthState.effects.compressEnergy
       ≤ S.toGrowthState.effects.jointEnergy := by
     rw [hkappa] at hlip
     simpa using hlip
-  -- c := η⟪g,d⟫ − Lη²‖d‖²/2 ≥ 0 from the SafeQP window (η ≤ 1/L)
+  -- c := η⟪g,d⟫ − Lη²‖d‖²/2 ≥ 0 из окна SafeQP (η ≤ 1/L)
   set eta := S.toGrowthState.sp.eta with hetaE
   set L := S.toGrowthState.sp.L with hLE
   set I := ⟪S.toGrowthState.grad, S.toGrowthState.stepDir⟫_ℝ with hIE
@@ -564,7 +564,7 @@ theorem corePremises_single_step_obstruction {X : Type*} [NormedAddCommGroup X]
   have hcpos : 0 ≤ eta * I - L * eta ^ 2 * N / 2 := by
     have h2b : (0 : ℝ) ≤ eta * N / 2 := by nlinarith [hA0]
     linarith
-  -- the stranglehold: gap + c + growGain must fit a nonnegative budget
+  -- удавка: gap + c + growGain должны уложиться в неотрицательный бюджет
   linarith
 
 /-!
@@ -617,26 +617,26 @@ theorem corePremises_two_step_decrease_nonpos {X : Type*} [NormedAddCommGroup X]
   set jE := S.toGrowthState.effects.jointEnergy with hjE
   set cE := S.toGrowthState.effects.compressEnergy with hcE
   set gapv := S.toGrowthState.gap with hgapE
-  -- SafeQP window: eta*L <= 1
+  -- окно SafeQP: eta*L <= 1
   have hetaL : eta * L <= 1 := by
     calc eta * L <= (1 / L) * L := mul_le_mul_of_nonneg_right heta hL.le
       _ = 1 := by field_simp
   have hGN0 : 0 <= eta * N := mul_nonneg heta0 (sq_nonneg _)
-  -- cone-side: eta*N <= eta*I (from ||d||^2 <= <grad,d>)
+  -- со стороны конуса: eta*N <= eta*I (из ||d||^2 <= <grad,d>)
   have h1a : eta * N <= eta * I := mul_le_mul_of_nonneg_left hdesc heta0
-  -- saturation of the smoothness window: L*eta^2*N <= eta*N
+  -- насыщение окна гладкости: L*eta^2*N <= eta*N
   have h1b : L * eta ^ 2 * N <= eta * N := by
     nlinarith [hetaL, hGN0]
-  -- honest quantization ledger bound: kappa*s*q <= kappa*s*(1/2)
+  -- честная оценка реестра квантования: kappa*s*q <= kappa*s*(1/2)
   have hKQ : S.toGrowthState.sp.kappa * S.toGrowthState.sp.s
       * S.toGrowthState.effects.quantErr
       <= S.toGrowthState.sp.kappa * S.toGrowthState.sp.s * (1 / 2) :=
     mul_le_mul_of_nonneg_left hq2 (mul_nonneg hkap0 hs0)
-  -- /2 vs *(1/2): ring-bridge atom
+  -- /2 против *(1/2): атом моста через ring
   have hdiv : S.toGrowthState.sp.kappa * S.toGrowthState.sp.s / 2
       = S.toGrowthState.sp.kappa * S.toGrowthState.sp.s * (1 / 2) := by
     ring
-  -- the four stage inequalities + the second cycle's grow premise
+  -- четыре неравенства стадий + посылка роста второго цикла
   have hchain0 : gain + gapv + eta * I - L * eta ^ 2 * N / 2
       - S.toGrowthState.sp.kappa * S.toGrowthState.sp.s
         * S.toGrowthState.effects.quantErr <= 0 := by
@@ -664,14 +664,14 @@ theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup 
       = Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (S 0).toGrowthState))))
     (_h12 : (S 2).toGrowthState
       = Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (S 1).toGrowthState))))
-    -- cone + production + cap, collapsed to the forced bound
+    -- конус + производство + колпак, свёрнутые к вынужденной оценке
     -- alpha * C t <= growGain_t (cone_edge_geometric_growth, t < 2)
     (hgain : ∀ t < 2, alpha * (S t).toGrowthState.capability
       <= (S t).toGrowthState.effects.growGain)
     (hcap : ∀ t < 2, (S (t + 1)).toGrowthState.capability
       <= (1 + alpha) * (S t).toGrowthState.capability) :
     False := by
-  -- additive capability step, same measured gain each cycle
+  -- аддитивный шаг способности, один и тот же измеренный прирост каждый цикл
   have hstep1 : (S 1).toGrowthState.capability
       = (S 0).toGrowthState.capability
         + (S 0).toGrowthState.effects.growGain := by
@@ -681,7 +681,7 @@ theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup 
     rw [h01]; simp [Hagi.grow, Hagi.merge, Hagi.joint, Hagi.compress]
   have hg1 : (S 1).toGrowthState.effects.growGain
       = (S 0).toGrowthState.effects.growGain := by rw [heff1]
-  -- cycle 0: the gain is squeezed to exactly alpha * C0
+  -- цикл 0: прирост сжат ровно до alpha * C0
   have hgain0 := hgain 0 (by omega)
   have hcap0 := hcap 0 (by omega)
   rw [hstep1] at hcap0
@@ -691,10 +691,10 @@ theorem full_cycle_two_step_growth_inconsistent {X : Type*} [NormedAddCommGroup 
   have hge0 : (S 0).toGrowthState.effects.growGain
       = alpha * (S 0).toGrowthState.capability := by
     linarith [hgain0, hcap0, hr]
-  -- cycle 1: the SAME gain must now cover alpha * C1
+  -- цикл 1: ТОТ ЖЕ прирост должен теперь покрыть alpha * C1
   have hgain1 := hgain 1 (by omega)
   rw [hg1, hge0] at hgain1
-  -- alpha * C1 <= alpha * C0 with alpha > 0 forces C1 <= C0
+  -- alpha * C1 <= alpha * C0 при alpha > 0 принуждает C1 <= C0
   have hcontra : (S 1).toGrowthState.capability
       <= (S 0).toGrowthState.capability := by
     exact le_of_mul_le_mul_left hgain1 hα
@@ -938,7 +938,7 @@ theorem masterhagi_productive_witness (E : ℝ) :
   · rw [Mw1_cap, Mw0_cap]
     try ring
   · exact Mw1_risk E
-  · -- the capstone itself, on the full-cycle orbit
+  · -- сам капстоун на орбите полного цикла
     have hd : ∀ t < 1, (Mw E t).toGrowthState.stepDir ≠ 0 := by
       intro t ht
       have h0 : t = 0 := by omega
@@ -1101,7 +1101,7 @@ theorem state_capability_two_step_inconsistent {X : Type*}
     (h_emp_beta : ∀ t < T, alpha / gamma * ((1 + alpha) - rho)
         + xi t / (S t).toGrowthState.capability ≤ beta) :
     False := by
-  -- one inductive cone step: t = 0 only
+  -- один шаг индукции по конусу: только t = 0
   have hcone1 : alpha / gamma * (S 1).toGrowthState.capability
       ≤ D 1 :=
     Hagi.Foundations.frontier_cone_inductive
@@ -1109,7 +1109,7 @@ theorem state_capability_two_step_inconsistent {X : Type*}
       alpha gamma rho beta hα hγ hρ 0 hC0 h_emp_cone0
       (h_emp_dyn 0 (by omega)) (h_emp_C_cap 0 (by omega))
       (h_emp_beta 0 (by omega))
-  -- cone (t < 2) clears gamma and meets production
+  -- конус (t < 2) снимает гамму и выполняет производство
   have hgain : ∀ t < 2, alpha * (S t).toGrowthState.capability
       ≤ (S t).toGrowthState.effects.growGain := by
     intro t ht
@@ -1118,14 +1118,14 @@ theorem state_capability_two_step_inconsistent {X : Type*}
       rcases (show t = 0 ∨ t = 1 by omega) with rfl | rfl
       · exact h_emp_cone0
       · exact hcone1
-    -- alpha * C t = gamma * (alpha / gamma * C t), gamma ≠ 0
+    -- тождество alpha * C t = gamma * (alpha / gamma * C t), gamma ≠ 0
     have hrw : alpha * (S t).toGrowthState.capability
         = gamma * (alpha / gamma * (S t).toGrowthState.capability) := by
       field_simp
     rw [hrw]
     exact le_trans (mul_le_mul_of_nonneg_left hcone hγ.le)
       (h_emp_gain_prod t (by omega))
-  -- full-cycle transitions expose the copied effects equations
+  -- переходы полного цикла выставляют уравнения скопированных эффектов
   have h01 : (S 1).toGrowthState
       = Hagi.compress (Hagi.joint (Hagi.merge (Hagi.grow (S 0).toGrowthState))) :=
     (hfull 0 (by omega)).1

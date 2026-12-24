@@ -71,7 +71,7 @@ theorem selection_hurts :
     ceOneHot t₁ zB < ceOneHot t₁ zC ∧
     ceOneHot t₂ (ens zA zB) > ceOneHot t₂ (ens zA zC) := by
   constructor
-  · -- standalone, position 1: CE(B) = log(65/64) < log(5/4) = CE(C)
+  · -- -- отдельно, позиция 1: CE(B) = log(65/64) < log(5/4) = CE(C)
     have hB : ceOneHot 0 zB = Real.log (65/64) := by
       have e1 : Real.exp (Real.log 8) = 8 := Real.exp_log (by norm_num)
       have e2 : Real.exp (-(Real.log 8)) = 1/8 := by
@@ -100,7 +100,7 @@ theorem selection_hurts :
       norm_num
     rw [hB, hC]
     exact Real.log_lt_log (by norm_num) (by norm_num)
-  · -- ensemble, position 2: CE(A,B) = log 17 > log 5 = CE(A,C)
+  · -- -- ансамбль, позиция 2: CE(A,B) = log 17 > log 5 = CE(A,C)
     have h8 : (8:ℝ) ≠ 0 := by norm_num
     have h2 : (2:ℝ) ≠ 0 := by norm_num
     have h4 : (4:ℝ) ≠ 0 := by norm_num
@@ -114,7 +114,7 @@ theorem selection_hurts :
       rw [Real.exp_neg, e2]; norm_num
     have e4n : Real.exp (-(Real.log 4)) = 1/4 := by
       rw [Real.exp_neg, e4]; norm_num
-    -- midpoints: (log 2 + log 8)/2 = log 4 and friends
+    -- -- середины: (log 2 + log 8)/2 = log 4 и аналогичные
     have mABp : (Real.log 2 + Real.log 8) / 2 = Real.log 4 := by
       rw [← Real.log_mul h2 h8,
         show (2:ℝ) * 8 = 4^2 from by norm_num, Real.log_pow]

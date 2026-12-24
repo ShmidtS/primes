@@ -227,7 +227,7 @@ theorem MasterHAGICore (S S' : GenState X) (lam nu Qtarget epsQ : ℝ)
   have hcB : S'.toGrowthState.budget
       = (compress (joint (merge (grow S.toGrowthState)))).budget := by
     rw [heq]
-  -- R91: the real potential decrease dominates the certificate
+  -- R91: реальное убывание потенциала доминирует над сертификатом
   have hcs := certificate_sound S.toGrowthState hgap h_emp_grow h_emp_merge
     hL heta heta0 hdescent h_emp_smooth hkappa hs hdn h_emp_dist h_emp_lip
   have hp1 : potential (compress (joint (merge (grow S.toGrowthState))))
@@ -241,7 +241,7 @@ theorem MasterHAGICore (S S' : GenState X) (lam nu Qtarget epsQ : ℝ)
     simp [verify, grow, merge, joint, compress]
     ring
   rw [hp1, hp2, hrsc] at hcs
-  -- the certified energy decrease (R91's output feeds R109's h_emp_fit)
+  -- сертифицированное убывание энергии (выход R91 питает h_emp_fit из R109)
   have hcompE : (compress (joint (merge (grow S.toGrowthState)))).energy
       ≤ S.toGrowthState.energy - (verify S.toGrowthState).decrease := by
     linarith
@@ -250,7 +250,7 @@ theorem MasterHAGICore (S S' : GenState X) (lam nu Qtarget epsQ : ℝ)
   have hfit_derived : S'.toGrowthState.energy
       ≤ S.toGrowthState.energy - (verify S.toGrowthState).decrease := by
     rw [hcE]; exact hcompE
-  -- the risk increment IS the declared riskSpend (R91's account)
+  -- прирост риска и ЕСТЬ объявленный riskSpend (учёт R91)
   have h_risk : S'.toGrowthState.protectedRisk - S.toGrowthState.protectedRisk
       ≤ (verify S.toGrowthState).riskSpend := by
     rw [hcR, hrsc]
@@ -398,7 +398,7 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
       (fun t => ∑ i, eps t i)
       alpha
       (Qtarget - (hagiPotential (S 0) lam nu Qtarget w - Emin) / nu) := by
-  -- ### Progress+gen+budget: the per-cycle Core composition
+  -- ### Прогресс+gen+бюджет: композиция Core на цикл
   have hcore : ∀ t < T,
       hagiPotential (S (t + 1)) lam nu Qtarget w
         ≤ hagiPotential (S t) lam nu Qtarget w
@@ -409,7 +409,7 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
           - (verify (S t).toGrowthState).budgetSpend :=
     fun t ht => MasterHAGICore (S t) (S (t + 1)) lam nu Qtarget (epsQ t) w
       hlam hnu.le (h_epsQ t) (h_core t ht)
-  -- ### Φ_HAGI telescope (the net premise absorbs the costs)
+  -- ### Телескоп Φ_HAGI (посылка сети поглощает стоимости)
   have hphi_step : ∀ t < T,
       hagiPotential (S (t + 1)) lam nu Qtarget w
         ≤ hagiPotential (S t) lam nu Qtarget w := by
@@ -419,7 +419,7 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
   have hphi_T : hagiPotential (S T) lam nu Qtarget w
       ≤ hagiPotential (S 0) lam nu Qtarget w :=
     telescope_le (f := fun t => hagiPotential (S t) lam nu Qtarget w) hphi_step
-  -- ### Safety: R105 per-domain budgets, aggregated (R109 compose)
+  -- ### Безопасность: бюджеты R105 по доменам, агрегированные (композиция R109)
   have hdLb : ∀ t < T, ∀ i, dL t i ≤ eps t i := by
     intro t ht i
     exact safeqp_eta_max (g t) (eps t) (L t) (S t).toGrowthState.stepDir
@@ -431,7 +431,7 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
     intro t ht
     exact safeqp_risk_bound_compose (S t) (S (t + 1)) (dL t) (eps t)
       (h_sumdL t ht) (hdLb t ht)
-  -- ### Budget: the exact account telescoped
+  -- ### Бюджет: точный учёт, свёрнутый телескопом
   have hbud_step : ∀ t < T, (S (t + 1)).toGrowthState.budget
       = (S t).toGrowthState.budget
         - (verify (S t).toGrowthState).budgetSpend :=
@@ -442,14 +442,14 @@ theorem MasterHAGI {K : Type*} [Fintype K] [Nonempty K]
     telescope_sub_sum
       (f := fun t => (S t).toGrowthState.budget)
       (c := fun t => (verify (S t).toGrowthState).budgetSpend) hbud_step
-  -- ### Growth: the R107 derived takeoff
+  -- ### Рост: выведенный взлёт R107
   have hcap := sustained_geometric_growth_from_production C G D xi alpha gamma rho beta
     hα hγ hρ hC0 h_cone0 h_step h_gain_prod h_dyn h_C_cap hβ T
-  -- ### Gen floor: extract from the Φ_HAGI bound
+  -- ### Нижняя граница gen: извлекаем из оценки Φ_HAGI
   have hfloor := hagi_gen_floor (S T) lam nu Qtarget
     (hagiPotential (S 0) lam nu Qtarget w) Emin w hlam hnu h_Emin
     (h_risk_nn T) hphi_T
-  -- ### assemble the invariant
+  -- ### собираем инвариант
   refine ⟨?_, hphi_T, hcap, ⟨hbud_T, ?_⟩, hfloor⟩
   · exact telescope_sum_le
       (f := fun t => (S t).toGrowthState.protectedRisk)
@@ -494,8 +494,8 @@ theorem gate_success_multiplier (C G : ℕ → ℝ) (alpha : ℝ) (t : ℕ)
 `wallclock_rate_from_cone` (R110). -/
 theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : ℝ)
     (s : ℕ → ℕ)
-    (hα : 0 < alpha) (_hγ : 0 < gamma')  -- hγ: uniform cone-gate signature; the
-      -- gate's positivity is already inside h_gate (linter notes hγ unused)
+    (hα : 0 < alpha) (_hγ : 0 < gamma')  -- hγ: равномерная сигнатура конусного вентиля; положительность
+      -- вентиля уже внутри h_gate (линтер отмечает hγ как неиспользуемый)
     (hC0 : 0 < C 0) (hCpos : ∀ t, 0 < C t)
     (h_step : ∀ t, C (t + 1) = C t + G t)
     (h_gain_prod : ∀ t, gamma' * D t ≤ G t)
@@ -507,7 +507,7 @@ theorem MasterHAGI_wallclock (C G D : ℕ → ℝ) (gamma' alpha tau p0 Delta : 
     C T ≥ C 0 * Real.exp
       ((p0 * Real.log (1 + alpha) / tau) * ((T : ℝ) * tau)
         - Real.log (1 + alpha) * Delta) := by
-  -- G_t ≥ 0: the gate and positivity of C_t, α force it
+  -- G_t ≥ 0: вентиль и положительность C_t, α обеспечивают это
   have hG0 : ∀ t, 0 ≤ G t := by
     intro t
     have h1 : 0 < alpha * C t := mul_pos hα (hCpos t)
@@ -579,7 +579,7 @@ theorem MasterHAGI_probability {Om : Type*} [MeasurableSpace Om]
     mu.real {om | C T om ≥ C 0 om * Real.exp
       (Real.log (1 + alpha) * (p0 * (T : ℝ) - concDelta T delta))} ≥ 1 - delta := by
   have ha : 0 ≤ Real.log (1 + alpha) := Real.log_nonneg (by linarith)
-  -- the log-form bridge from the multiplier law (per sample point)
+  -- мост в логарифмической форме из мультипликативного закона (по точке выборки)
   have hbridge : ∀ t om, Real.log (C (t + 1) om) - Real.log (C t om)
       ≥ Real.log (1 + alpha) * Sc t om := by
     intro t om

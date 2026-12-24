@@ -62,8 +62,8 @@ structure ControllerProblem (A S : Type*) where
   memory : A → ℕ
   /-- Стоимость действия по числу операций, в модельных единицах. -/
   operations : A → ℕ
-  /-- Model-safety predicate (conditional on its model, not physical
-  safety). -/
+  /-- Предикат безопасности модели (условный по своей модели, а не физическая
+  безопасность). -/
   safe : A → Prop
 
 section Finite

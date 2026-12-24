@@ -18,7 +18,7 @@ open Hagi.Contracts.CEStep Hagi.Unified.CertifiedLoop Hagi.Unified.HonestTransit
 variable {V : Type} [Fintype V]
 variable {B n a r c k : ℕ}
 
-/-- Logit-range step as a raw subtraction of the mean residual. -/
+/-- Шаг по logit-диапазону — чистое вычитание среднего остатка. -/
 theorem batchLogitNextParameters_eq_sub [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (θ : EuclideanSpace ℝ (Fin n)) (y : Fin B → V) :
     batchLogitNextParameters X θ y =
@@ -69,7 +69,7 @@ theorem qual_batchTrainStepLogit [Nonempty V]
     (write : Option (Σ _ : ℕ, Fin c → ℝ)) :
     (batchTrainStepLogit X y S opCost opRisk write).qual = S.qual := rfl
 
-/-- Sharp certificate: drop' = 2A²/R'² (R'² the logit range-square). -/
+/-- Точный сертификат: drop' = 2A²/R'² (R'² — квадрат logit-диапазона). -/
 noncomputable def batchTrainStepLogitCert [Nonempty V]
     (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (opCost opRisk : ℝ)
@@ -105,7 +105,7 @@ noncomputable def batchTrainStepLogitCert [Nonempty V]
     rw [qual_batchTrainStepLogit]
     exact hfloor i
 
-/-- The sharp step is never smaller than the vocabulary-wide one: drop' ≥ drop. -/
+/-- Точный шаг никогда не меньше шага по всему словарю: drop' ≥ drop. -/
 theorem batchTrainStepLogit_ge [Nonempty V] (X : Fin B → Matrix V (Fin n) ℝ) (y : Fin B → V)
     (S : TrainState n a r c k) (hR : 0 < batchLogitRangeSquare X (coreParameters S) y) :
     batchSafeStep X (coreParameters S) y ≤ batchLogitSafeStep X (coreParameters S) y :=

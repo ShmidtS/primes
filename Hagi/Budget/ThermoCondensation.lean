@@ -141,8 +141,8 @@ end Orthogonal
 
 section HeadStart
 
--- The equal-rate head start is constant in time (`head_start_persists`);
--- under geometric decay it is a time shift
+-- Равное по скорости опережение старта постоянно во времени (`head_start_persists`);
+-- при геометрическом затухании это сдвиг по времени
 -- (`Hagi.Budget.head_start_timeshift`).
 
 end HeadStart
@@ -351,7 +351,7 @@ namespace Hagi.External
 section Admission
 
 set_option linter.unusedDecidableInType false in
--- hypothesis kept: documented API premise
+-- гипотеза оставлена: задокументированная посылка API
 /-- **Критерий допуска по дисперсии**: при квадратичном
 законе зазора (эмпирический h_quad: прирост выигрыша от слияния
 каждого кандидата равен половине его новой дисперсии логитов — режим малых
