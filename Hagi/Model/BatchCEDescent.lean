@@ -1698,4 +1698,17 @@ theorem majorizer_guaranteed_drop (CE0 CE_after a R : ℝ) (hR : R ≠ 0)
   rw [h] at hmaj
   exact hmaj
 
+/-! ## Спуск по мажоризатору без L-гладкости -/
+
+
+/-- **Гарантия спуска не нуждается в L-гладкости.** Если посылка мажоризатора выполнена и
+`a ≠ 0`, то `CE_after < CE0` — строгое убывание. В посылке нет ни `L`, ни нормы шага:
+вся гладкость уже «съедена» неравенством мажоризатора. -/
+theorem majorizer_strict_drop (CE0 CE_after a R : ℝ) (hR : R ≠ 0) (ha : a ≠ 0)
+    (hmaj : CE_after ≤ CE0 + ((-4 * a / R ^ 2) * a + ((-4 * a / R ^ 2) * R) ^ 2 / 8)) :
+    CE_after < CE0 := by
+  have h := majorizer_guaranteed_drop CE0 CE_after a R hR hmaj
+  have hpos : 0 < 2 * a ^ 2 / R ^ 2 := by positivity
+  linarith
+
 end Hagi.Model.BatchCEDescent
