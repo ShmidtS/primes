@@ -210,4 +210,62 @@ theorem affine_inputs_lower (obs : L → ι → α) (S : Finset ι) (n : ℕ)
   have := Nat.pow_lt_pow_right (a := 2) (by decide) hlt
   omega
 
+omit [Fintype L] in
+/-! ## Пропуск пары законов случайным окном — точная постановка в ℕ
+
+Дефект v11: «окно = 2 не видит `xorshift(13,5)`». Механизм: два закона совпадают на
+`a` входах из `n`; окно из `d` независимых равномерных входов целиком попадает в зону
+совпадения с вероятностью `(a/n) ^ d = a ^ d / n ^ d`. Численно для `id` против `<<13`
+на байтах: `a = 32`, `n = 256`, пропуск при `d = 1,2,3,4` равен `0.125, 0.0156,
+0.0020, 0.0002` (моделирование: `0.119, 0.0155, 0.0015, 0.0000`). Всё в ℕ, без делений. -/
+
+variable {L ι : Type} [Fintype L] [Fintype ι] {α : Type} [DecidableEq α]
+
+/-- Входы, на которых два закона совпадают. -/
+def agreeSet (obs : L → ι → α) (L₁ L₂ : L) : Finset ι :=
+  Finset.univ.filter fun i => obs L₁ i = obs L₂ i
+
+/-- Численный вес пропуска окна из `d` входов: `a ^ d` при полном весе `n ^ d`. -/
+def missNum (obs : L → ι → α) (L₁ L₂ : L) (d : ℕ) : ℕ := (agreeSet obs L₁ L₂).card ^ d
+def missDen (ι : Type) [Fintype ι] (d : ℕ) : ℕ := (Fintype.card ι) ^ d
+
+/-- **Различные законы совпадают не всюду.** Если `obs L₁ ≠ obs L₂` как функции,
+то число совпадающих входов строго меньше общего числа входов. -/
+theorem agreeCard_lt (obs : L → ι → α) (L₁ L₂ : L) (h : obs L₁ ≠ obs L₂) :
+    (agreeSet obs L₁ L₂).card < Fintype.card ι := by
+  by_contra hge
+  apply h
+  funext i
+  have heq : agreeSet obs L₁ L₂ = Finset.univ :=
+    Finset.eq_univ_of_card _ (le_antisymm (Finset.card_le_univ _) (not_lt.mp hge))
+  have hi : i ∈ agreeSet obs L₁ L₂ := by rw [heq]; exact Finset.mem_univ i
+  simpa [agreeSet] using hi
+
+/-- **Пропуск строго убывает с окном.** Для различных законов, совпадающих хотя бы
+на одном входе (`0 < a < n`): вес пропуска при окне `d+1` меньше, чем при `d`.
+Увеличение окна строго уменьшает пропуск — но по `miss_pos_of_agree` он остаётся
+положительным при любом `d`. -/
+theorem miss_strict_decrease (obs : L → ι → α) (L₁ L₂ : L) (d : ℕ)
+    (h : obs L₁ ≠ obs L₂) (hpos : 0 < (agreeSet obs L₁ L₂).card) :
+    missNum obs L₁ L₂ (d + 1) * missDen ι d < missNum obs L₁ L₂ d * missDen ι (d + 1) := by
+  have ha := agreeCard_lt obs L₁ L₂ h
+  have hnpos : 0 < Fintype.card ι := by omega
+  have hppow : 0 < (Fintype.card ι) ^ d := Nat.pow_pos hnpos
+  have hapow : 0 < (agreeSet obs L₁ L₂).card ^ d := Nat.pow_pos hpos
+  have key : (agreeSet obs L₁ L₂).card ^ d * (Fintype.card ι) ^ d > 0 := mul_pos hapow hppow
+  unfold missNum missDen
+  rw [pow_succ, pow_succ]
+  calc (agreeSet obs L₁ L₂).card ^ d * (agreeSet obs L₁ L₂).card * (Fintype.card ι) ^ d
+      = ((agreeSet obs L₁ L₂).card ^ d * (Fintype.card ι) ^ d) * (agreeSet obs L₁ L₂).card := by ac_rfl
+    _ < ((agreeSet obs L₁ L₂).card ^ d * (Fintype.card ι) ^ d) * Fintype.card ι :=
+      mul_lt_mul_of_pos_left ha key
+    _ = (agreeSet obs L₁ L₂).card ^ d * (Fintype.card ι ^ d * Fintype.card ι) := by ac_rfl
+
+/-- **Пропуск не исчезает при конечном окне.** Если законы совпадают хотя бы на одном
+входе (`a > 0`), то при любом `d` числитель пропуска положителен: окно конечного
+размера не гарантирует различения. Это точная формулировка дефекта v11. -/
+theorem miss_pos_of_agree (obs : L → ι → α) (L₁ L₂ : L) (d : ℕ)
+    (h : 0 < (agreeSet obs L₁ L₂).card) : 0 < missNum obs L₁ L₂ d :=
+  Nat.pow_pos h
+
 end Hagi.Model
