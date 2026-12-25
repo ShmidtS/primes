@@ -1,3 +1,7 @@
+Hagi/Probability/PairedGain.lean:749	admit_false_le_clipped_one_sided|decl
 Hagi/Research/Legacy/CorePremisesDerived.lean:35	conj8_h_emp_smooth_derived|decl
 Hagi/Research/LinearCone.lean:360	h_emp_takeoff_exponential|decl
+Hagi/Step/ArmijoAcceptance.lean:103	noisy_armijo_accept|decl
+Hagi/Step/SafeQP.lean:566	noise_proj_abs_le|inner
 Hagi/System/GrowthState.lean:384	StageEffects|inner
+Hagi/Unified/AnytimeMartingale.lean:346	anytime_safety_stochastic|inner
