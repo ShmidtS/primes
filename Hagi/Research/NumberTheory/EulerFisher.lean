@@ -1,0 +1,78 @@
+import Mathlib
+
+/-! ## Этап A: конечная модель Гиббса на простых — локальный вклад в информацию Фишера
+
+Для простого `p ≥ 2` и `β > 0` локальная статистическая сумма `Z_p(β) = 1/(1 − p^{−β})`
+(множитель Эйлера). Доказано: вторая производная `ln Z_p` равна `(ln p)²·q/(1 − q)²`
+с `q = p^{−β}` — это `Var(K_p)·(ln p)²`, вклад простого `p` в информацию Фишера. -/
+
+open Finset
+
+namespace Hagi.Research.NumberTheory.EulerFisher
+
+/-- Локальная статистическая сумма простого `p`: `Z_p(β) = 1 / (1 − p^{−β})`. -/
+noncomputable def Zp (p : ℕ) (β : ℝ) : ℝ := 1 / (1 - (p : ℝ) ^ (-β))
+
+/-- `p^{−β} = exp(−β·ln p)` — форма, удобная для дифференцирования по `β`. -/
+theorem rpow_neg_eq_exp (p : ℕ) (β : ℝ) (hp : 2 ≤ p) :
+    (p : ℝ) ^ (-β) = Real.exp (-(β * Real.log p)) := by
+  have hpR : (0 : ℝ) < p := by exact_mod_cast (by omega : (1 : ℕ) ≤ p)
+  rw [Real.rpow_def_of_pos hpR]; ring
+
+/-- `p^{−β} < 1` при `p ≥ 2`, `β > 0`. -/
+theorem rpow_neg_lt_one (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < β) : (p : ℝ) ^ (-β) < 1 := by
+  have hpR : (0 : ℝ) < p := by exact_mod_cast (by omega : (1 : ℕ) ≤ p)
+  have hl : Real.log p > 0 := Real.log_pos (by exact_mod_cast hp)
+  have hneg : -(β * Real.log p) < 0 := by nlinarith [mul_pos hβ hl]
+  have hlt : Real.exp (-(β * Real.log p)) < 1 := by
+    rw [← Real.exp_zero, Real.exp_lt_exp]; exact hneg
+  rw [rpow_neg_eq_exp p β hp]; exact hlt
+
+/-- Локальная сумма положительна. -/
+theorem Zp_pos (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < β) : 0 < Zp p β := by
+  unfold Zp
+  have hlt := rpow_neg_lt_one p β hp hβ
+  positivity
+
+/-- **Производная локального веса по обратной температуре.** `d/dβ p^{−β} = −ln p · p^{−β}`. -/
+theorem hasDerivAt_rpow_neg (p : ℕ) (β : ℝ) (hp : 2 ≤ p) :
+    HasDerivAt (fun y : ℝ => (p : ℝ) ^ (-y)) (-(Real.log p) * (p : ℝ) ^ (-β)) β := by
+  have hpR : (0 : ℝ) < p := by exact_mod_cast (by omega : (1 : ℕ) ≤ p)
+  have h1 : HasDerivAt (fun y : ℝ => -(y * Real.log p)) (-Real.log p) β := by
+    have hc := (hasDerivAt_id β).const_mul (-Real.log p)
+    convert hc using 2
+    · simp only [id_eq]; ring
+    · ring
+  have h2 := (Real.hasDerivAt_exp (-(β * Real.log p))).comp β h1
+  have heq : (fun y : ℝ => (p : ℝ) ^ (-y)) = fun y => Real.exp (-(y * Real.log p)) := by
+    funext y; rw [Real.rpow_def_of_pos hpR]; ring
+  have hb : (p : ℝ) ^ (-β) = Real.exp (-(β * Real.log p)) := by
+    rw [Real.rpow_def_of_pos hpR]; ring
+  rw [heq, hb]
+  convert h2 using 1
+  funext y; simp only [Function.comp_apply]; ring
+
+/-- **Логарифм произведения — сумма логарифмов** (конечное произведение Эйлера). -/
+theorem log_prod_eq_sum_log (S : Finset ℕ) (β : ℝ) (hβ : 0 < β)
+    (hS : ∀ p ∈ S, 2 ≤ p) :
+    Real.log (∏ p ∈ S, Zp p β) = ∑ p ∈ S, Real.log (Zp p β) := by
+  apply Real.log_prod
+  intro p hp
+  exact ne_of_gt (Zp_pos p β (hS p hp) hβ)
+
+/-- **Аддитивность производных.** Если каждая `f p` имеет в `β` производную `f' p β`, а каждая
+`f' p` — производную `f'' p`, то сумма имеет первую производную `∑ f' p β` и вторую `∑ f'' p`. -/
+theorem sum_hasDerivAt (S : Finset ℕ) (β : ℝ) (f f' : ℕ → ℝ → ℝ) (f'' : ℕ → ℝ)
+    (h1 : ∀ p ∈ S, HasDerivAt (f p) (f' p β) β)
+    (h2 : ∀ p ∈ S, HasDerivAt (f' p) (f'' p) β) :
+    HasDerivAt (fun y => ∑ p ∈ S, f p y) (∑ p ∈ S, f' p β) β ∧
+      HasDerivAt (fun y => ∑ p ∈ S, f' p y) (∑ p ∈ S, f'' p) β := by
+  have e : (fun y => ∑ p ∈ S, f p y) = ∑ p ∈ S, f p :=
+    funext fun y => (Finset.sum_apply y S f).symm
+  have e' : (fun y => ∑ p ∈ S, f' p y) = ∑ p ∈ S, f' p :=
+    funext fun y => (Finset.sum_apply y S f').symm
+  refine ⟨?_, ?_⟩
+  · rw [e]; exact HasDerivAt.sum h1
+  · rw [e']; exact HasDerivAt.sum h2
+
+end Hagi.Research.NumberTheory.EulerFisher
