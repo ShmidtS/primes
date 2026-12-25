@@ -704,3 +704,69 @@ theorem quant_scale_sign_is_mean_abs {ι : Type*} [Fintype ι] (w : ι → ℝ)
   simp
 
 end Hagi.Runtime
+
+/-! ## Необъяснённая доля одной стадии знакового квантования -/
+
+open Finset
+open SignType
+
+namespace Hagi.Runtime
+
+/-- **Одна стадия знакового квантования оставляет дефект Коши–Буняковского.** Для ненулевых
+весов `w` и оптимального масштаба при уровнях-знаках отношение остаточной ошибки к исходной
+равно `1 − (Σ|wᵢ|)² / (n·Σwᵢ²)`. Это доля дисперсии, не объясняемая знаковым предиктором:
+она равна нулю, только если все `|wᵢ|` равны, и стремится к единице для тяжёлых весов. -/
+theorem quant_sign_stage_unexplained {ι : Type*} [Fintype ι] [Nonempty ι] (w : ι → ℝ)
+    (h : ∀ i, w i ≠ 0) :
+    (∑ i, (w i - (sign (w i) : ℝ) * ((∑ j, |w j|) / Fintype.card ι)) ^ 2)
+        / (∑ i, (w i) ^ 2)
+      = 1 - (∑ i, |w i|) ^ 2 / ((Fintype.card ι : ℝ) * ∑ i, (w i) ^ 2) := by
+  have hsign1 : ∀ i, ((sign (w i) : ℝ)) ^ 2 = 1 := by
+    intro i
+    rcases lt_or_gt_of_ne (h i) with hl | hg
+    · rw [sign_neg hl]; norm_num
+    · rw [sign_pos hg]; norm_num
+  have habs : ∀ i, (sign (w i) : ℝ) * w i = |w i| := by
+    intro i
+    have hs := sign_mul_abs (w i)
+    calc (sign (w i) : ℝ) * w i = (sign (w i) : ℝ) * ((sign (w i) : ℝ) * |w i|) := by rw [hs]
+      _ = ((sign (w i) : ℝ) ^ 2) * |w i| := by rw [pow_two]; exact (mul_assoc ((sign (w i) : ℝ)) ((sign (w i) : ℝ)) |w i|).symm
+      _ = |w i| := by rw [hsign1 i, one_mul]
+  have hS : ∑ i, (sign (w i) : ℝ) * w i = ∑ i, |w i| := by
+    apply Finset.sum_congr rfl; intro i _; exact habs i
+  have hQ : ∑ i, ((sign (w i) : ℝ)) ^ 2 = Fintype.card ι := by
+    simp [hsign1]
+  have hE0 : 0 < ∑ i, (w i) ^ 2 :=
+    Finset.sum_pos (fun i _ => sq_pos_of_ne_zero (h i)) Finset.univ_nonempty
+  have hn : (Fintype.card ι : ℝ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  rw [quant_error_parabola]
+  simp_rw [hS, hQ]
+  field_simp [ne_of_gt hE0, hn]
+  ring
+
+/-- **Остаточная ошибка не превосходит исходную.** Доля `1 − (Σ|wᵢ|)²/(n·Σwᵢ²)` лежит
+в `[0, 1]` — это неравенство Коши–Буняковского для вектора единиц и вектора модулей. -/
+theorem quant_sign_stage_unexplained_nonneg {ι : Type*} [Fintype ι] [Nonempty ι] (w : ι → ℝ)
+    (h : ∀ i, w i ≠ 0) :
+    0 ≤ 1 - (∑ i, |w i|) ^ 2 / ((Fintype.card ι : ℝ) * ∑ i, (w i) ^ 2) := by
+  have hE0 : 0 < ∑ i, (w i) ^ 2 :=
+    Finset.sum_pos (fun i _ => sq_pos_of_ne_zero (h i)) Finset.univ_nonempty
+  have hn : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
+  have hcs : (∑ i, |w i|) ^ 2 ≤ ((Fintype.card ι : ℝ)) * ∑ i, (w i) ^ 2 := by
+    have h1 : ∑ i ∈ Finset.univ, ((1 : ℝ) * |w i|) = ∑ i, |w i| := by
+      apply Finset.sum_congr rfl; intro i _; exact one_mul _
+    have h2 : (∑ _i : ι, ((1 : ℝ)) ^ 2) = (Fintype.card ι : ℝ) := by
+      simp only [one_pow, Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ]
+    have := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun (_ : ι) => (1 : ℝ)) (fun i => |w i|)
+    rw [h1, h2] at this
+    have hsq : ∑ i, |w i| ^ 2 = ∑ i, (w i) ^ 2 := by
+      apply Finset.sum_congr rfl; intro i _; exact sq_abs (w i)
+    rw [hsq] at this
+    exact this
+  have : (∑ i, |w i|) ^ 2 / ((Fintype.card ι : ℝ) * ∑ i, (w i) ^ 2) ≤ 1 := by
+    rw [div_le_one (by positivity)]
+    exact hcs
+  linarith
+
+end Hagi.Runtime
