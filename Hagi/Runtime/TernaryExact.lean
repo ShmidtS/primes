@@ -649,3 +649,58 @@ theorem quantMat_sq_bound (s : ℝ) (hs : 0 < s) (M : Matrix m n ℝ)
         ring
 
 end Hagi.Runtime
+
+/-! ## Оптимальный масштаб для фиксированных тернарных уровней
+
+Код _best_mse_scale (`hagi/models/quantized.py`) перебирает кандидатов масштаба и берёт
+минимум ошибки. Здесь доказано, что для фиксированных уровней оптимум выражается явно:
+`sopt = Σqᵢwᵢ / Σqᵢ²`, а для уровней-знаков это среднее модулей активных весов. -/
+
+open Finset SignType
+
+namespace Hagi.Runtime
+
+/-- **Ошибка квантования как парабола по масштабу.** `E(s) = Σ(wᵢ − qᵢ·s)² =
+Σwᵢ² − 2s·Σqᵢwᵢ + s²·Σqᵢ²`. -/
+theorem quant_error_parabola {ι : Type*} [Fintype ι] (w q : ι → ℝ) (s : ℝ) :
+    ∑ i, (w i - q i * s) ^ 2
+      = ∑ i, (w i) ^ 2 - 2 * s * (∑ i, q i * w i) + s ^ 2 * ∑ i, (q i) ^ 2 := by
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- **Оптимальный масштаб — стационарная точка наименьших квадратов.** При `Σqᵢ² > 0`
+ошибка `E(s) = Σ (wᵢ − qᵢ·s)²` минимальна в `sopt = Σ qᵢwᵢ / Σ qᵢ²`; разница
+`E(s) − E(sopt) = (Σqᵢ²)·(s − sopt)²`. -/
+theorem quant_scale_least_squares {ι : Type*} [Fintype ι] (w q : ι → ℝ)
+    (hq : 0 < ∑ j, (q j) ^ 2) (s : ℝ) :
+    (∑ i, (w i - q i * s) ^ 2)
+        - (∑ i, (w i - q i * ((∑ j, q j * w j) / ∑ j, (q j) ^ 2)) ^ 2)
+      = (∑ j, (q j) ^ 2) * (s - (∑ j, q j * w j) / ∑ j, (q j) ^ 2) ^ 2 := by
+  rw [quant_error_parabola, quant_error_parabola]
+  field_simp [ne_of_gt hq]
+  ring
+
+/-- **Для уровней-знаков оптимум — среднее модулей активных весов.** Если все веса ненулевые
+и `qᵢ = sign wᵢ`, то `Σqᵢwᵢ = Σ|wᵢ|` и `Σqᵢ² = n`, поэтому
+`sopt = (Σ|wᵢ|)/n = mean|w|` — один из кандидатов _best_mse_scale. -/
+theorem quant_scale_sign_is_mean_abs {ι : Type*} [Fintype ι] (w : ι → ℝ)
+    (h : ∀ i, w i ≠ 0) :
+    (∑ j, (sign (w j) : ℝ) * w j) / ∑ j, ((sign (w j) : ℝ)) ^ 2
+      = (∑ j, |w j|) / (Fintype.card ι : ℝ) := by
+  have h1 : ∀ i, ((sign (w i) : ℝ)) ^ 2 = 1 := by
+    intro i
+    rcases lt_or_gt_of_ne (h i) with hl | hg
+    · rw [sign_neg hl]; norm_num
+    · rw [sign_pos hg]; norm_num
+  have h2 : ∀ i, |w i| = (sign (w i) : ℝ) * w i := by
+    intro i
+    have hs := sign_mul_abs (w i)
+    calc |w i| = ((sign (w i) : ℝ) ^ 2) * |w i| := by rw [h1 i, one_mul]
+      _ = (sign (w i) : ℝ) * ((sign (w i) : ℝ) * |w i|) := by rw [pow_two]; exact mul_assoc _ _ _
+      _ = (sign (w i) : ℝ) * w i := by rw [hs]
+  simp_rw [h1, h2]
+  simp
+
+end Hagi.Runtime
