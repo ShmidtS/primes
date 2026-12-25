@@ -116,4 +116,22 @@ theorem hasDerivAt_second_log_Zp (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < 
   have := hnum.div hden hsub0
   convert this using 1 <;> field_simp <;> ring_nf
 
+
+/-- **Разложение информации Фишера по простым (конечная модель, этап A).** Вторая производная
+логарифма конечного произведения Эйлера равна сумме локальных вкладов:
+`(ln ∏_{p∈S} Z_p)'' = Σ_{p∈S} (ln p)²·q_p/(1−q_p)²`, `q_p = p^{−β}`.
+Каждое слагаемое — `Var(K_p)·(ln p)²`. В бесконечном пределе это `I(β) = (ln ζ)''`. -/
+theorem second_deriv_log_prod (S : Finset ℕ) (β : ℝ) (hβ : 0 < β)
+    (hS : ∀ p ∈ S, 2 ≤ p) :
+    HasDerivAt (fun y => ∑ p ∈ S, -(Real.log p) * (p : ℝ) ^ (-y) / (1 - (p : ℝ) ^ (-y)))
+      (∑ p ∈ S, (Real.log p) ^ 2 * (p : ℝ) ^ (-β) / (1 - (p : ℝ) ^ (-β)) ^ 2) β := by
+  set f : ℕ → ℝ → ℝ :=
+    fun p y => -(Real.log p) * (p : ℝ) ^ (-y) / (1 - (p : ℝ) ^ (-y)) with hf
+  have e : (fun y => ∑ p ∈ S, f p y) = ∑ p ∈ S, f p :=
+    funext fun y => (Finset.sum_apply y S f).symm
+  rw [e]
+  apply HasDerivAt.sum
+  intro p hp
+  exact hasDerivAt_second_log_Zp p β (hS p hp) hβ
+
 end Hagi.Research.NumberTheory.EulerFisher
