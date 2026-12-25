@@ -134,4 +134,13 @@ theorem second_deriv_log_prod (S : Finset ℕ) (β : ℝ) (hβ : 0 < β)
   intro p hp
   exact hasDerivAt_second_log_Zp p β (hS p hp) hβ
 
+/-- **Оценка локального веса при `q ≤ 1/2`.** Чистая алгебра:
+`q/(1−q)² ≤ 4q`, так как `1−q ≥ 1/2`. Первый шаг к оценке хвоста по простым. -/
+theorem localContrib_le (q : ℝ) (hq : 0 ≤ q) (hq2 : q ≤ 1 / 2) :
+    q / (1 - q) ^ 2 ≤ 4 * q := by
+  have h1q : (0 : ℝ) < 1 - q := by linarith
+  have hden0 : (0 : ℝ) < (1 - q) ^ 2 := by positivity
+  rw [div_le_iff₀ hden0]
+  nlinarith [sq_nonneg (1 - q - 1 / 2), mul_nonneg hq (sq_nonneg (1 - q))]
+
 end Hagi.Research.NumberTheory.EulerFisher
