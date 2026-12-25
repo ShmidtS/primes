@@ -123,4 +123,36 @@ theorem fixed_pad_fails_beyond (a : List α) (pad tag : List α) (b : List α) {
   have := seam_short_mixed (a := a) (sep := pad ++ tag ++ pad) (b := b) hk' hfit'
   simpa [List.append_assoc] using this
 
+/-! ## Сертификат слияния доменов: порог зависит от разброса частей, а не от шума составного
+
+Смежная тема: стыки доменов закрыты паддингом (`fixed_pad_fails_beyond`). Код
+_merge_small_domains (`unified.py:1551`) сливает мелкие домены, если CE составного
+совпадает со взвешенным CE частей в пределах радиуса разброса частей. -/
+
+
+/-- **Сертификат слияния — сравнение с радиусом разброса частей.** Код (`unified.py`,
+_merge_small_domains): `ok ↔ |ce_new − ce_ref| ≤ rad`, где `rad` — парный радиус для
+окон **частей** (центрированных), `ce_ref` — взвешенное по байтам среднее CE частей,
+`ce_new` — CE составного домена на **его** сетке. Формально: -/
+theorem merge_cert_iff (ceNew ceRef rad : ℝ) :
+    (ceNew - ceRef ≤ rad ∧ ceRef - ceNew ≤ rad) ↔ |ceNew - ceRef| ≤ rad := by
+  rw [abs_le]
+  constructor
+  · rintro ⟨h1, h2⟩; constructor <;> linarith
+  · rintro ⟨h1, h2⟩; constructor <;> linarith
+
+/-- **Порог — это разброс частей.** Если части однородны по CE, радиус мал, и сертификат
+требует почти точного совпадения: слияние редко проходит. Это консервативно в сторону
+«не сливать». -/
+theorem merge_cert_tight_when_parts_homogeneous (ceNew ceRef rad : ℝ)
+    (hhom : rad ≤ 0.0016) (hok : |ceNew - ceRef| ≤ rad) :
+    |ceNew - ceRef| ≤ 0.0016 :=
+  le_trans hok hhom
+
+/-- **Порог симметричен: составной домен не хуже и не лучше частей более чем на `rad`. -/
+theorem merge_cert_two_sided (ceNew ceRef rad : ℝ) (hok : |ceNew - ceRef| ≤ rad) :
+    ceNew ≤ ceRef + rad ∧ ceRef - rad ≤ ceNew := by
+  rw [abs_le] at hok
+  constructor <;> linarith
+
 end Hagi.Architecture
