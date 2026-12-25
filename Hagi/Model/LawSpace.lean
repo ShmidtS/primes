@@ -163,4 +163,51 @@ theorem poly_law_check_points {N : ℕ} {pts : Fin N → R} (hinj : Function.Inj
   simp only [sub_eq_zero] at h'
   exact h'
 
+/-! ## Нижняя оценка ресурса различения
+
+`LawSpace` даёт достаточность: различие на входе ⇒ различение. Здесь — необходимость.
+Наблюдение по набору входов `S` даёт каждому закону сигнатуру `ι → α`; если
+`|α| = m`, то различных сигнатур не более `m ^ |S|`. Потому различить `N` попарно
+различных законов нельзя, если `m ^ |S| < N`. Для аффинных законов над `GF(2)^n`
+(`N = 2 ^ (n+1)`, `m = 2`) это даёт `|S| ≥ n + 1` — и эта граница достигается
+(`affine_law_basis_check`), то есть точна. Численно: n = 2,3,4 → нужно 3,4,5 входов. -/
+
+variable {L ι α : Type} [Fintype L] [Fintype ι] [Fintype α] [DecidableEq α]
+
+/-- Сигнатура закона на подмножестве входов `S`. -/
+def sigOn (obs : L → ι → α) (S : Finset ι) : L → (S → α) :=
+  fun L₁ i => obs L₁ (i : ι)
+
+/-- **Наблюдение с `m` значениями на `s` входах различает не более `m ^ s` законов.**
+Число различных сигнатур по `S` не превосходит `m ^ |S|`. -/
+theorem sigOn_card_image_le (obs : L → ι → α) (S : Finset ι) :
+    Fintype.card (Set.range (sigOn (S := S) obs)) ≤ (Fintype.card α) ^ S.card := by
+  classical
+  calc Fintype.card (Set.range (sigOn (S := S) obs))
+      ≤ Fintype.card (Set.univ : Set (S → α)) :=
+        Set.card_le_card (fun x _ => Set.mem_univ _)
+    _ = Fintype.card (S → α) := Fintype.card_setUniv
+    _ = (Fintype.card α) ^ S.card := by rw [Fintype.card_fun, Fintype.card_coe]
+
+/-- **Нижняя оценка числа входов.** Если `N` законов попарно различимы по набору
+входов `S` и у наблюдения не менее двух значений, то `N ≤ m ^ |S|`. -/
+theorem inputs_lower_bound (obs : L → ι → α) (S : Finset ι) (N : ℕ)
+    (hN : N ≤ Fintype.card (Set.range (sigOn (S := S) obs))) :
+    N ≤ (Fintype.card α) ^ S.card :=
+  le_trans hN (sigOn_card_image_le obs S)
+
+/-- **Аффинные законы над `GF(2)^n`: нужно не менее `n+1` входов.**
+Если по `S` различимы `2 ^ (n+1)` законов и у наблюдения два значения, то `|S| ≥ n+1`. -/
+theorem affine_inputs_lower (obs : L → ι → α) (S : Finset ι) (n : ℕ)
+    (hα : Fintype.card α = 2)
+    (hcard : Fintype.card (Set.range (sigOn (S := S) obs)) = 2 ^ (n + 1)) :
+    n + 1 ≤ S.card := by
+  have h : (2 : ℕ) ^ (n + 1) ≤ (Fintype.card α) ^ S.card := by
+    rw [← hcard]; exact inputs_lower_bound obs S _ (le_refl _)
+  rw [hα] at h
+  by_contra hc
+  have hlt : S.card < n + 1 := by omega
+  have := Nat.pow_lt_pow_right (a := 2) (by decide) hlt
+  omega
+
 end Hagi.Model
