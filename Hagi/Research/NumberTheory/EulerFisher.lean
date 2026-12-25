@@ -185,4 +185,108 @@ theorem condensed_summable {β : ℝ} (hβ : 1 < β) :
   have h := summable_pow_mul_geometric_of_norm_lt_one 2 hr
   convert h.mul_left ((Real.log 2) ^ 2) using 1 <;> ring_nf
 
+/-- **Производная `(ln x)²/x^β`** при `x > 0`:
+`(2·ln x / x · x^β − (ln x)²·β·x^{β−1}) / x^{2β}`. Численно сверена (3 случая, 15 знаков). -/
+theorem hasDerivAt_log_sq_div_rpow (β x : ℝ) (hx : 0 < x) :
+    HasDerivAt (fun y : ℝ => (Real.log y) ^ 2 / y ^ β)
+      ((2 * Real.log x / x * x ^ β - Real.log x ^ 2 * (β * x ^ (β - 1))) / (x ^ β) ^ 2) x := by
+  have hlog := Real.hasDerivAt_log (ne_of_gt hx)
+  have hnum : HasDerivAt (fun y : ℝ => Real.log y ^ 2) (2 * Real.log x / x) x := by
+    have := hlog.pow (2 : ℕ)
+    convert this using 1 <;> simp [sq] <;> ring
+  have hden : HasDerivAt (fun y : ℝ => y ^ β) (β * x ^ (β - 1)) x := by
+    have := HasDerivAt.rpow (hasDerivAt_id x) (hasDerivAt_const x β) hx
+    simpa using this
+  exact hnum.div hden (Real.rpow_pos_of_pos hx β).ne'
+
+/-- `ln 8 > 2`: через `ln 8 = 3·ln 2` и `ln 2 > 0.6931471803`. Порог монотонности `f` — `x ≥ 8` для любого `β > 1`. -/
+theorem log_eight_gt_two : 2 < Real.log 8 := by
+  have h := Real.log_two_gt_d9
+  have h8 : Real.log 8 = 3 * Real.log 2 := by
+    conv => lhs; rw [show (8 : ℝ) = (2 : ℝ) ^ 3 by norm_num]
+    rw [Real.log_pow]
+    norm_num
+  rw [h8]
+  linarith
+
+/-- При `x ≥ 8` имеем `ln x ≥ 2`. -/
+theorem two_le_log_of_eight_le {x : ℝ} (hx : 8 ≤ x) : 2 ≤ Real.log x := by
+  have h8 : (0 : ℝ) < 8 := by norm_num
+  have hx0 : (0 : ℝ) < x := by linarith
+  exact le_trans log_eight_gt_two.le (Real.strictMonoOn_log.monotoneOn (Set.mem_Ioi.mpr h8) (Set.mem_Ioi.mpr hx0) hx)
+
+/-- **Знак производной.** При `x ≥ 8` и `β > 1` производная `(ln x)²/x^β` неположительна:
+`f' = x^{−β−1}·ln x·(2 − β·ln x)`, и `ln x ≥ 2 > 2/β`. -/
+theorem deriv_log_sq_div_rpow_nonpos (β x : ℝ) (hx : 8 ≤ x) (hβ : 1 < β) :
+    deriv (fun y : ℝ => Real.log y ^ 2 / y ^ β) x ≤ 0 := by
+  have hpos : 0 < x := by linarith
+  have hd : HasDerivAt (fun y : ℝ => Real.log y ^ 2 / y ^ β)
+      ((2 * Real.log x / x * x ^ β - Real.log x ^ 2 * (β * x ^ (β - 1))) / (x ^ β) ^ 2) x :=
+    hasDerivAt_log_sq_div_rpow β x hpos
+  rw [hd.deriv]
+  have hlx : 2 ≤ Real.log x := two_le_log_of_eight_le hx
+  have hlx0 : 0 < Real.log x := by linarith
+  have hxβ : 0 < x ^ β := Real.rpow_pos_of_pos hpos β
+  have hxβ1 : 0 < x ^ (β - 1) := Real.rpow_pos_of_pos hpos _
+  rw [div_eq_mul_inv]
+  have hc : (2 * Real.log x / x * x ^ β - Real.log x ^ 2 * (β * x ^ (β - 1))) * ((x ^ β) ^ 2)⁻¹
+      = ((x ^ β) ^ 2)⁻¹ * (2 * Real.log x / x * x ^ β - Real.log x ^ 2 * (β * x ^ (β - 1))) := mul_comm _ _
+  rw [hc]
+  apply mul_nonpos_of_nonneg_of_nonpos (by positivity : 0 ≤ ((x ^ β) ^ 2)⁻¹)
+  have hlx2 : 0 ≤ Real.log x ^ 2 := sq_nonneg _
+  have hexp : x ^ (β - 1) * x = x ^ β := by
+    calc x ^ (β - 1) * x = x ^ (β - 1) * x ^ (1 : ℝ) := by rw [Real.rpow_one]
+      _ = x ^ ((β - 1) + 1) := (Real.rpow_add hpos _ _).symm
+      _ = x ^ β := by congr 1; ring
+  have hnx : 0 ≤ x ^ (β - 1) := hxβ1.le
+  -- числитель = ln x · x^{β−1} · (2 − β·ln x); каждая скобка имеет нужный знак
+  have hsplit : 2 * Real.log x / x * x ^ β - Real.log x ^ 2 * (β * x ^ (β - 1))
+      = (Real.log x * x ^ (β - 1)) * (2 - β * Real.log x) := by
+    rw [← hexp]
+    field_simp [ne_of_gt hpos]
+  rw [hsplit]
+  have hprod : 0 ≤ Real.log x * x ^ (β - 1) := mul_nonneg hlx0.le hnx
+  have hneg : 2 - β * Real.log x ≤ 0 := by nlinarith
+  have hnum : (Real.log x * x ^ (β - 1)) * (2 - β * Real.log x) ≤ 0 :=
+    mul_nonpos_of_nonneg_of_nonpos hprod hneg
+  exact hnum
+
+/-- **Итог этапа B:** ряд `Σ (ln n)²/n^β` суммируем при `β > 1`. Признак конденсации Коши: `f` убывает при `n ≥ 8`, а `Σ 2^k·f(2^k) = (ln 2)²·Σ k²·(2^{1−β})^k` сходится (`condensed_term_eq`, `condensed_summable`). Мажоранта для суммы локальных вкладов по простым. -/
+theorem summable_log_sq_div_rpow {β : ℝ} (hβ : 1 < β) :
+    Summable (fun n : ℕ => Real.log (n : ℝ) ^ 2 / (n : ℝ) ^ β) := by
+  set F : ℝ → ℝ := fun x => Real.log x ^ 2 / x ^ β with hF
+  -- дифференцируемость на Ioi 8 => непрерывность и не positivity производной
+  have hx8 : ∀ x : ℝ, x ∈ Set.Ici 8 → 0 < x := fun x hx => lt_of_lt_of_le (by norm_num) hx
+  have hd : DifferentiableOn ℝ F (Set.Ici 8) := by
+    intro x hx
+    exact (hasDerivAt_log_sq_div_rpow β x (hx8 x hx)).differentiableAt.differentiableWithinAt
+  have hcont : ContinuousOn F (Set.Ici 8) := hd.continuousOn
+  have hanti : AntitoneOn F (Set.Ici 8) :=
+    antitoneOn_of_deriv_nonpos (convex_Ici 8) hcont (hd.mono interior_subset)
+      (fun x hx => deriv_log_sq_div_rpow_nonpos β x (interior_subset hx) hβ)
+  -- соседи по натуральным
+  have hmono : ∀ᶠ n : ℕ in Filter.atTop, (fun n : ℕ => F (n : ℝ)) (n + 1) ≤ (fun n : ℕ => F (n : ℝ)) n := by
+    filter_upwards [Filter.eventually_ge_atTop (8 : ℕ)] with n hn
+    have h8n : (8 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+    have h8n1 : (8 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast le_trans hn (Nat.le_succ n)
+    have hn1 : ((n : ℝ)) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_succ n
+    exact hanti h8n h8n1 hn1
+  have hnonneg : 0 ≤ᶠ[Filter.atTop] (fun n : ℕ => F n) := by
+    filter_upwards [Filter.eventually_ge_atTop (1 : ℕ)] with n hn
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero (by omega)
+    exact div_nonneg (sq_nonneg _) (Real.rpow_pos_of_pos hn0 β).le
+  have hcond : Summable (fun k : ℕ => (2 : ℝ) ^ k * F ((2 : ℝ) ^ k)) := by
+    have h := condensed_summable hβ
+    refine h.congr fun k => ?_
+    rw [condensed_term_eq]
+  have key : Summable (fun k : ℕ => (2 : ℝ) ^ k * F ((2 : ℝ) ^ k)) := hcond
+  have key' : Summable (fun k : ℕ => (2 : ℝ) ^ k * F ((2 ^ k : ℕ) : ℝ)) := by
+    refine key.congr fun k => ?_
+    push_cast
+    rfl
+  have hsum : Summable (fun n : ℕ => Real.log (n : ℝ) ^ 2 / (n : ℝ) ^ β) :=
+    (summable_condensed_iff_of_eventually_nonneg (f := fun n : ℕ => Real.log (n : ℝ) ^ 2 / (n : ℝ) ^ β)
+      hnonneg hmono).1 key'
+  exact hsum
+
 end Hagi.Research.NumberTheory.EulerFisher
