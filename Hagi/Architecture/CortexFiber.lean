@@ -156,4 +156,44 @@ theorem frozen_trunk_unreachable {d c r : ℕ} (U : Matrix (Fin d) (Fin c) ℝ)
   simp only [add_dotProduct, dotProduct_add, hPa, hPb, hPa', hPb', hperp, hperp',
     add_zero, zero_add, add_zero]
 
+/-! ## Число параметров волокна `CortexFiber` по рангу
+
+Код `optimal_lm.py:1216` выбирает `FIBER_RANK = 1` с комментарием «97 % выигрыша rank 8 при
+29 % параметров». Выигрыш — A/B код-агента (не измерялся здесь); доля параметров ниже
+пересчитана точно. -/
+
+
+/-- **Число параметров волокна.** `CortexFiber(model, rank = r)` (`optimal_lm.py:1828–1834`):
+`A_h : d×r`, `B_h : r×d`, `U_o : d×r`, `V_o : r×256`, `b_f : 256`, `Bu_f : 256×4`,
+`Bv_f : 4×256`. Итого `N(r) = r·(3d + 256) + 2304`. -/
+noncomputable def fiberParams (d r : ℕ) : ℕ := r * (3 * d + 256) + 256 + 2048
+
+/-- **Число параметров в вещественных числах — линейно по рангу.** `2304` параметров
+(смещение и биграммные таблицы) от ранга не зависят. -/
+theorem fiberParams_real (d r : ℕ) :
+    (fiberParams d r : ℝ) = r * (3 * (d : ℝ) + 256) + 2304 := by
+  unfold fiberParams
+  push_cast
+  ring
+
+/-- **Снижение ранга с `8` к `1` экономит не более семи восьмых параметров рангозависимой
+части:** `N(1)/N(8) ≥ 1/8` при любом `d`. -/
+theorem fiberParams_ratio_ge (d : ℕ) :
+    1 / 8 ≤ (fiberParams d 1 : ℝ) / fiberParams d 8 := by
+  rw [fiberParams_real, fiberParams_real, le_div_iff₀ (by positivity : (0 : ℝ) < _)]
+  have hnn : (0 : ℝ) ≤ 3 * (d : ℝ) + 256 + 2304 := by positivity
+  nlinarith
+
+/-- **При `d = 64` отношение равно `2752 / 5888 ≈ 0.467`.** Константа `2304` ограничивает
+экономию: заявление «29 % параметров» арифметически не воспроизводится для одного волокна
+при малых `d` (нужно `d ≈ 328`). -/
+theorem fiberParams_ratio_d64 :
+    (fiberParams 64 1 : ℝ) / fiberParams 64 8 = 2752 / 5888 := by
+  rw [fiberParams_real, fiberParams_real]
+  norm_num
+
+theorem fiberParams_ratio_d64_gt_046 : 0.46 < (fiberParams 64 1 : ℝ) / fiberParams 64 8 := by
+  rw [fiberParams_ratio_d64]
+  norm_num
+
 end Hagi.Architecture
