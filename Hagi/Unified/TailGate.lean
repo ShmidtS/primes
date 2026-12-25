@@ -288,4 +288,59 @@ theorem adaptive_tol_balance (H : ℝ) (n k : ℕ) (R : ℝ)
   have h := uniform_gate_threshold H n k R hk
   linarith
 
+/-! ## Усечение блока: среднее клипрованных не видит катастрофу, veto по наихудшему обязательно
+
+Правило `drop_block` (`unified.py`): `gain = price − mean(clip d) − rad > 0` и `worst ≤ tol`, где
+`worst = max` неклипрованной разности. Ниже показано, почему veto по наихудшему — единственный
+барьер против катастрофического забывания одного домена. -/
+
+/-- Клип в `[-1, 1]`, как в коде (`np.clip(d_raw, -1.0, 1.0)`). -/
+noncomputable def clipd (x : ℝ) : ℝ := max (-1) (min 1 x)
+
+theorem clipd_of_gt (x : ℝ) (hx : 1 < x) : clipd x = 1 := by
+  unfold clipd
+  rw [min_eq_left hx.le]
+  norm_num [max_eq_right hx.le]
+
+theorem clipd_of_mem (x : ℝ) (hx1 : -1 ≤ x) (hx2 : x ≤ 1) : clipd x = x := by
+  unfold clipd
+  rw [min_eq_right hx2, max_eq_right hx1]
+
+/-- **Контрпример.** Один домен ухудшается на `10` nat, каждый из остальных `m` доменов
+улучшается на `1/m`. После клипа: первый даёт `1`, остальные `−1/m`, сумма клипрованных
+равна нулю — среднее клипрованных «не видит» катастрофу, хотя наихудшее неклипрованное
+ухудшение равно `10`. Критерий `price − mean(clip) − rad > 0` при `price > rad` принимает
+удаление; veto `worst ≤ tol` — единственный барьер. -/
+theorem clip_mean_zero_worst_ten (m : ℕ) (hm : 1 ≤ m) :
+    let eps : ℝ := 1 / m
+    (1 : ℝ) + m * clipd (-eps) = 0 ∧ -eps ≥ -1 ∧ eps ≤ 1 := by
+  intro eps
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  have heps : 0 < eps := by positivity
+  have hle1 : eps ≤ 1 := by
+    unfold eps
+    rw [div_le_one hmR]
+    exact_mod_cast hm
+  have hneg1 : -eps ≥ -1 := by linarith
+  refine ⟨?_, hneg1, hle1⟩
+  rw [clipd_of_mem (-eps) (by linarith) (by linarith)]
+  unfold eps
+  field_simp
+  ring
+
+/-- **Veto по наихудшему.** Правило усечения кода: `gain > 0 ∧ worst ≤ tol`, где
+`gain = price − mean(clip) − rad`. Если наихудшее неклипрованное ухудшение `worst > tol`,
+блок не принят — при любой цене, любом среднем клипрованных и любом радиусе. -/
+theorem drop_rejected_when_worst_exceeds (price meanClip rad worst tol : ℝ)
+    (hworst : tol < worst) :
+    ¬ (price - meanClip - rad > 0 ∧ worst ≤ tol) := by
+  rintro ⟨_, hworst_le⟩
+  linarith
+
+theorem drop_rejected_when_gain_negative (price meanClip rad worst tol : ℝ)
+    (hgain : price - meanClip - rad ≤ 0) :
+    ¬ (price - meanClip - rad > 0 ∧ worst ≤ tol) := by
+  rintro ⟨hgain_pos, _⟩
+  linarith
+
 end Hagi.Unified.TailGate
