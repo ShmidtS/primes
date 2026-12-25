@@ -88,4 +88,57 @@ theorem identifiability_lower_bound (R : Ω → (d → ℝ)) (v : d → ℝ) (c 
   have hq : ε ≤ condVar μ R v * c ^ 2 := by rw [mul_comm]; exact hgap
   exact (div_le_iff₀ hc2).2 hq
 
+/-! ## Направленное покрытие: λ_min(Q) > 0, а не след
+
+`q(v) = vᵀQv` для `Q = E[R Rᵀ]`. След `Q` не гарантирует покрытия направлений (контрпример `diag(1,0)`); положительная определённость — гарантирует: это и есть `λ_min(Q) > 0`. -/
+
+variable {n : Type*} [Fintype n]
+
+open Matrix
+
+/-- Условная ковариация действий `Q`: `q(v) = vᵀQv = v ⬝ᵥ (Q *ᵥ v)`. -/
+noncomputable def qForm (Q : Matrix n n ℝ) (v : n → ℝ) : ℝ := v ⬝ᵥ (Q *ᵥ v)
+
+/-- **`Q` положительно определена ⟺ вариативность положительна во всех ненулевых
+направлениях** (для симметричной `Q`). Это и есть `λ_min(Q) > 0`: невидимых направлений нет. -/
+theorem qForm_pos_iff_posDef (Q : Matrix n n ℝ) (hQ : Q.IsSymm) :
+    (∀ v, v ≠ 0 → 0 < qForm Q v) ↔ Q.PosDef :=
+  ⟨fun h => Matrix.posDef_iff_dotProduct_mulVec.2 ⟨hQ, fun v hv => by
+    simpa [qForm, star_trivial] using h v hv⟩,
+   fun h v hv => by
+    have := (Matrix.posDef_iff_dotProduct_mulVec.1 h).2 hv
+    simpa [qForm, star_trivial] using this⟩
+
+/-- **Контрпример к следу.** `Q₁ = diag(1,0)`: `trace Q₁ = 1`, но направление `e₂` невидимо:
+`q(e₂) = 0`, ошибка любого размера вдоль него даёт нулевую разницу потерь. -/
+theorem trace_does_not_guarantee_coverage :
+    let Q : Matrix (Fin 2) (Fin 2) ℝ := diagonal ![1, 0]
+    Q.trace = 1 ∧ qForm Q ![0, 1] = 0 ∧ ¬ Q.PosDef := by
+  intro Q
+  refine ⟨?_, ?_, ?_⟩
+  · simp [Q, Matrix.trace, Matrix.diagonal]
+  · simp [qForm, Q, Matrix.mulVec, Matrix.diagonal, dotProduct]
+  · intro h
+    have hv : (![0, 1] : Fin 2 → ℝ) ≠ 0 := by intro h0; have := congrFun h0 1; norm_num at this
+    have := (Matrix.posDef_iff_dotProduct_mulVec.1 h).2 hv
+    simp [Q, Matrix.mulVec, Matrix.diagonal, dotProduct, star_trivial] at this
+
+/-- **Главное следствие: при положительно определённой `Q` невидимых ошибок нет.** Если `Q`
+положительно определена, то для любого ненулевого `v` и любой ошибки `c ≠ 0` разница потерь
+строго положительна. Обратное тоже верно: если `PosDef` не выполняется, найдётся ненулевое `v`
+с `q(v) = 0` — невидимое направление. -/
+theorem no_invisible_error_iff_posDef (Q : Matrix n n ℝ) (hQ : Q.IsSymm) :
+    Q.PosDef ↔ ∀ (v : n → ℝ), v ≠ 0 → ∀ c : ℝ, c ≠ 0 → 0 < qForm Q (c • v) := by
+  constructor
+  · intro h v hv c hc
+    have hv' : c • v ≠ 0 := fun h0 => hv (by
+      have : v = c⁻¹ • (c • v) := by
+        rw [smul_smul, inv_mul_cancel₀ hc, one_smul]
+      rw [this, h0, smul_zero])
+    exact (qForm_pos_iff_posDef Q hQ).2 h _ hv'
+  · intro h
+    refine (qForm_pos_iff_posDef Q hQ).1 fun v hv => ?_
+    have := h v hv 1 one_ne_zero
+    simpa [smul_eq_mul, mul_one] using this
+
 end Hagi.Causality.PersistentExcitation
