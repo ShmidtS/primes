@@ -417,6 +417,7 @@ import Hagi.Model.MSA2TreeOptimal
 import Hagi.Model.NTKSpectralEntropy
 import Hagi.Model.HNetD
 import Hagi.Model.LawSpace
+import Hagi.Model.ContextWindowRigidity
 import Hagi.Model.MixMajorantTwoMinima
 import Hagi.Model.DeadAxes
 import Hagi.Model.MambaSSM
