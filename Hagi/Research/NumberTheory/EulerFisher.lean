@@ -75,4 +75,45 @@ theorem sum_hasDerivAt (S : Finset ℕ) (β : ℝ) (f f' : ℕ → ℝ → ℝ) 
   · rw [e]; exact HasDerivAt.sum h1
   · rw [e']; exact HasDerivAt.sum h2
 
+
+/-- **Логарифм локальной суммы:** `ln Z_p = −ln(1 − p^{−β})`. -/
+theorem log_Zp_eq (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < β) :
+    Real.log (Zp p β) = -Real.log (1 - (p : ℝ) ^ (-β)) := by
+  have hq1 : (p : ℝ) ^ (-β) < 1 := rpow_neg_lt_one p β hp hβ
+  unfold Zp
+  rw [one_div, Real.log_inv]
+
+/-- **Первая производная `ln Z_p`:** `(ln Z_p)' = −ln p · q/(1 − q)`, `q = p^{−β}`. -/
+theorem hasDerivAt_log_Zp (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < β) :
+    HasDerivAt (fun y => -Real.log (1 - (p : ℝ) ^ (-y)))
+      (-(Real.log p) * (p : ℝ) ^ (-β) / (1 - (p : ℝ) ^ (-β))) β := by
+  have hq := hasDerivAt_rpow_neg p β hp
+  have hq1 : (p : ℝ) ^ (-β) < 1 := rpow_neg_lt_one p β hp hβ
+  have hsub0 : 1 - (p : ℝ) ^ (-β) ≠ 0 := by linarith
+  have hsub : HasDerivAt (fun y => 1 - (p : ℝ) ^ (-y)) (Real.log p * (p : ℝ) ^ (-β)) β := by
+    have := hq.const_sub (1 : ℝ)
+    convert this using 1 ; ring
+  have := (hsub.log hsub0).neg
+  convert this using 1 ; field_simp
+
+/-- **Вторая производная `ln Z_p` — вклад простого в информацию Фишера.**
+`(ln Z_p)'' = (ln p)²·q/(1 − q)²`, где `q = p^{−β}`. Это `Var(K_p)·(ln p)²` — дисперсия
+геометрического распределения (`variance_geometric_closed_form`), умноженная на квадрат
+логарифма простого. Численно проверено на 4 случаях до 20 знаков. -/
+theorem hasDerivAt_second_log_Zp (p : ℕ) (β : ℝ) (hp : 2 ≤ p) (hβ : 0 < β) :
+    HasDerivAt (fun y => -(Real.log p) * (p : ℝ) ^ (-y) / (1 - (p : ℝ) ^ (-y)))
+      ((Real.log p) ^ 2 * (p : ℝ) ^ (-β) / (1 - (p : ℝ) ^ (-β)) ^ 2) β := by
+  have hq := hasDerivAt_rpow_neg p β hp
+  have hq1 : (p : ℝ) ^ (-β) < 1 := rpow_neg_lt_one p β hp hβ
+  have hsub0 : 1 - (p : ℝ) ^ (-β) ≠ 0 := by linarith
+  have hnum : HasDerivAt (fun y => -(Real.log p) * (p : ℝ) ^ (-y))
+      ((Real.log p) ^ 2 * (p : ℝ) ^ (-β)) β := by
+    have := hq.const_mul (-(Real.log p))
+    convert this using 1 <;> ring
+  have hden : HasDerivAt (fun y => 1 - (p : ℝ) ^ (-y)) (Real.log p * (p : ℝ) ^ (-β)) β := by
+    have := hq.const_sub (1 : ℝ)
+    convert this using 1 <;> ring
+  have := hnum.div hden hsub0
+  convert this using 1 <;> field_simp <;> ring_nf
+
 end Hagi.Research.NumberTheory.EulerFisher
