@@ -65,6 +65,7 @@ import Hagi.Causality.DoExploration
 import Hagi.Causality.DoExplorationKary
 import Hagi.Causality.CausalCortexFiber
 import Hagi.Causality.HorizonGate
+import Hagi.Causality.InverseDynamics
 import Hagi.Causality.PersistentExcitation
 import Hagi.Energy.EntropyProduction
 import Hagi.Autonomy.Imagination
