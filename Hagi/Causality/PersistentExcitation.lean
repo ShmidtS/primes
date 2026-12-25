@@ -169,4 +169,21 @@ theorem covQ_isSymm (R : Ω → (n → ℝ)) : (covQ R).IsSymm := by
   intro ω _
   ring
 
+/-- **Если `covQ R` положительно определена, невидимых ошибок нет — в терминах данных `R`.**
+Любая ненулевая ошибка `c • v` в любом ненулевом направлении даёт строго положительный
+вклад в квадратичную форму, то есть строго положительную разницу потерь (Prop. 3.1). -/
+theorem no_invisible_of_covQ_posDef (R : Ω → (n → ℝ)) (h : (covQ R).PosDef) (v : n → ℝ)
+    (hv : v ≠ 0) (c : ℝ) (hc : c ≠ 0) : 0 < qForm (covQ R) (c • v) :=
+  (no_invisible_error_iff_posDef _ (covQ_isSymm R)).1 h v hv c hc
+
+/-- **Если какое-то ненулевое направление постоянно нулевое в данных, оно невидимо.**
+Если `v · R ω = 0` для всех `ω`, то `q(v) = 0`: ошибка любого размера вдоль `v` не меняет
+обучающую потерю. Это диагностируемое условие: проверяется по данным напрямую. -/
+theorem invisible_of_orthogonal (R : Ω → (n → ℝ)) (v : n → ℝ) (hv : v ≠ 0)
+    (h : ∀ ω, v ⬝ᵥ R ω = 0) : ¬ (covQ R).PosDef := by
+  intro hp
+  have := (qForm_pos_iff_posDef _ (covQ_isSymm R)).2 hp v hv
+  rw [qForm_covQ_eq] at this
+  simp [h] at this
+
 end Hagi.Causality.PersistentExcitation
