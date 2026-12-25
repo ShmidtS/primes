@@ -321,4 +321,41 @@ theorem miss_iff_len (q δ : ℝ) (hq0 : 0 < q) (hq1 : q < 1) (hδ0 : 0 < δ)
     linarith,
    miss_below_of_len q δ hq0 hq1 hδ0 n⟩
 
+/-! ## Поправка к P2-41: 256 — потолок хранения, а не число проверок
+
+В `invention_multi._dict_candidate` закон проверяется на **отложенных парах слоя**
+(`oos = idx[cut:]`, 40% пар потока), порог `acc ≥ 0.6` для словаря и `≥ 0.9` для
+детерминированных. `_DEFAULT_MAX_EVIDENCE = 256` в `law_critique` ограничивает лишь
+число **хранимых** свидетельств. Ниже — точные пороги при `δ = 10⁻³` (считает ядро):
+для `q = 0.9` нужно `n = 66` (`65` уже не хватает), для `q = 0.6` — `n = 14`.
+Любой слой длины ≥ 165 даёт ≥ 66 проверочных пар. -/
+
+/-- **Порог для `q = 0.9`, `δ = 10⁻³` — ровно 66.** `(9/10)⁶⁵ > 10⁻³`, `(9/10)⁶⁶ ≤ 10⁻³`. -/
+theorem threshold_nine_tenths :
+    (9 / 10 : ℚ) ^ 65 > 1 / 1000 ∧ (9 / 10 : ℚ) ^ 66 ≤ 1 / 1000 := by
+  constructor <;> norm_num
+
+/-- **Порог для `q = 0.6`, `δ = 10⁻³` — ровно 14.** `(3/5)¹³ > 10⁻³`, `(3/5)¹⁴ ≤ 10⁻³`. -/
+theorem threshold_three_fifths :
+    (3 / 5 : ℚ) ^ 13 > 1 / 1000 ∧ (3 / 5 : ℚ) ^ 14 ≤ 1 / 1000 := by
+  constructor <;> norm_num
+
+/-- **Степень числа из `[0,1]` не превышает единицы** (доказано индукцией: для ℚ
+не выводится `MulLeftMono`). -/
+theorem pow_le_one_of_le_one {q : ℚ} (h0 : 0 ≤ q) (h1 : q ≤ 1) (k : ℕ) : q ^ k ≤ 1 := by
+  induction k with
+  | zero => simp
+  | succ j ih => calc q ^ (j+1) = q ^ j * q := pow_succ q j
+    _ ≤ 1 * q := mul_le_mul_of_nonneg_right ih h0
+    _ ≤ 1 * 1 := mul_le_mul_of_nonneg_left h1 (by norm_num)
+    _ = 1 := mul_one _
+
+/-- **Монотонность по числу пар:** при `q ∈ [0,1]` и `m ≤ n` пропуск не выше, чем при `m`. -/
+theorem miss_mono_of_le_one {q : ℚ} (hq : 0 ≤ q) (hq1 : q ≤ 1) {m n : ℕ} (hmn : m ≤ n) :
+    q ^ n ≤ q ^ m := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [pow_add]
+  calc q ^ m * q ^ k ≤ q ^ m * 1 := mul_le_mul_of_nonneg_left (pow_le_one_of_le_one hq hq1 k) (pow_nonneg hq m)
+    _ = q ^ m := mul_one _
+
 end Hagi.Model
