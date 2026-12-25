@@ -986,4 +986,49 @@ theorem useful_of_adam_first_relu {ι K : Type} [Fintype ι] [Nonempty ι] [Fint
     (fun v => by rw [reluJac_apply w b wo d v]; exact Finset.sum_congr rfl fun i _ => by ring)
     hg hgne hd
 
+/-! ## Нулевой сомножитель в произведении: SwiGLU-блок `h = h + (silu(h·Wg) ⊙ (h·Wu))·Wd`
+
+Код `grow_depth` (`optimal_lm.py`): docstring говорит `W_down = 0`, по умолчанию же `GROW_EPS > 0`
+обнуляет `Wu`. Ниже доказано, что оба варианта сохраняют функцию, и показана асимметрия
+Lu–Shin–Su: обучается ровно одна из двух матриц. -/
+
+/-! ## Нулевой сомножитель в произведении: функция сохраняется, а стоящая матрица заморожена -/
+
+
+/-- **Оба нуля сохраняют функцию.** Для ядра `b u d = g * u * d` (линейного по `u` и по `d`)
+нулевое значение любого из сомножителей обнуляет блок — остаточная связь `x + b` не меняет
+функцию. Это относится и к `Wu = 0` (код, `GROW_EPS > 0`), и к `Wd = 0` (docstring). -/
+theorem zero_factor_identity (g u d : ℝ) :
+    g * 0 * d = 0 ∧ g * u * 0 = 0 := by
+  constructor <;> ring
+
+/-- **Стоящая за нулём матрица заморожена.** Если `u = 0`, производная блока по `d` равна нулю:
+первый шаг градиентного спуска меняет только `u`, а `d` стоит. -/
+theorem frozen_when_other_zero (g : ℝ) :
+    HasDerivAt (fun d' : ℝ => g * (0 : ℝ) * d') 0 (0 : ℝ) := by
+  have : (fun d' : ℝ => g * (0 : ℝ) * d') = (fun _ : ℝ => (0 : ℝ) : ℝ → ℝ) := by
+    funext d'; ring
+  rw [this]
+  exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+
+/-- **Симметрично:** если `d = 0`, производная по `u` равна нулю — обучается только `d`. -/
+theorem frozen_when_other_zero' (g : ℝ) :
+    HasDerivAt (fun u' : ℝ => g * u' * (0 : ℝ)) 0 (0 : ℝ) := by
+  have : (fun u' : ℝ => g * u' * (0 : ℝ)) = (fun _ : ℝ => (0 : ℝ) : ℝ → ℝ) := by
+    funext u'; ring
+  rw [this]
+  exact hasDerivAt_const (0 : ℝ) (0 : ℝ)
+
+/-- **А активный сомножитель — не заморожен** (при `g ≠ 0`): производная по `u` при `d ≠ 0`
+есть `g·d ≠ 0`. Отсюда «первый шаг ненулевой»: ровно одна из двух матриц обучается. -/
+theorem active_factor_moves (g d : ℝ) (hg : g ≠ 0) (hd : d ≠ 0) :
+    HasDerivAt (fun u' : ℝ => g * u' * d) (g * d) (0 : ℝ) ∧ g * d ≠ 0 := by
+  constructor
+  · have : (fun u' : ℝ => g * u' * d) = fun u' : ℝ => (g * d) * u' := by
+      funext u'; ring
+    rw [this]
+    simpa [mul_one] using (hasDerivAt_id (0:ℝ)).const_mul (g * d)
+  · exact mul_ne_zero hg hd
+
+
 end Hagi.Theory.FunctionPreservingGrowth
