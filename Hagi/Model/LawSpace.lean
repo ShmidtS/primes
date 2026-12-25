@@ -268,4 +268,57 @@ theorem miss_pos_of_agree (obs : L → ι → α) (L₁ L₂ : L) (d : ℕ)
     (h : 0 < (agreeSet obs L₁ L₂).card) : 0 < missNum obs L₁ L₂ d :=
   Nat.pow_pos h
 
+/-! ## Порог приёма закона: сколько примеров нужно
+
+В коде (`law_critique.py`) закон проверяется по `n = 256` примерам
+(`_DEFAULT_MAX_EVIDENCE`) и принимается по статусу. Ложный закон, совпадающий с
+истиной на доле `q` входов, проходит все `n` независимых примеров с вероятностью
+`q ^ n`. Численно при `n = 256`: `q = 0.99 → 0.076`, `q = 0.995 → 0.277`,
+`q = 0.999 → 0.774`. Ниже — точная граница: пропуск ниже `δ` при
+`n ≥ log δ / log q` (оба логарифма отрицательны, частное положительно). -/
+
+open Real
+
+/-- **Достаточное число примеров.** Для ложного закона с долей совпадения `q ∈ (0, 1)`
+и допустимого пропуска `δ ∈ (0, 1)`: если `n ≥ log δ / log q`, то `q ^ n ≤ δ`. -/
+theorem miss_below_of_len (q δ : ℝ) (hq0 : 0 < q) (hq1 : q < 1) (hδ0 : 0 < δ)
+    (n : ℕ) (hn : log δ / log q ≤ n) : q ^ (n : ℝ) ≤ δ := by
+  have hlogq : log q < 0 := Real.log_neg hq0 hq1
+  have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  -- делим на отрицательный log q: знак переворачивается, получаем n * log q <= log δ
+  have h1 : (n : ℝ) * log q ≤ log δ := by
+    have hpos : 0 < -log q := by linarith
+    have hn' : -log δ / -log q ≤ n := by rw [neg_div_neg_eq]; exact hn
+    have := (div_le_iff₀ hpos).mp hn'
+    -- this : -log δ ≤ n * -log q
+    linarith [this]
+
+  -- log монотонен на положительных: q^n <= δ  <=>  log(q^n) <= log δ
+  have hqpow : 0 < q ^ (n : ℝ) := Real.rpow_pos_of_pos hq0 _
+  rw [← Real.log_le_log_iff hqpow hδ0, Real.log_rpow hq0]
+  exact h1
+
+/-- **Необходимое число примеров (обращение).** Если `n < log δ / log q`, то
+`q ^ n > δ`: такое число примеров пропуск **не** удерживает. Вместе с
+`miss_below_of_len` это даёт точный порог: `q ^ n ≤ δ ↔ n ≥ log δ / log q`. -/
+theorem miss_above_of_len (q δ : ℝ) (hq0 : 0 < q) (hq1 : q < 1) (hδ0 : 0 < δ)
+    (n : ℕ) (hn : n < log δ / log q) : δ < q ^ (n : ℝ) := by
+  have hlogq : log q < 0 := Real.log_neg hq0 hq1
+  have hpos : 0 < -log q := by linarith
+  have hn' : n < -log δ / -log q := by rw [neg_div_neg_eq]; exact hn
+  have h1 : n * -log q < -log δ := (lt_div_iff₀ hpos).mp hn'
+  have hqpow : 0 < q ^ (n : ℝ) := Real.rpow_pos_of_pos hq0 _
+  rw [← Real.log_lt_log_iff hδ0 hqpow, Real.log_rpow hq0]
+  linarith [h1]
+
+/-- **Точный порог приёма.** Для ложного закона с долей совпадения `q ∈ (0, 1)`:
+пропуск не выше `δ` тогда и только тогда, когда `n ≥ log δ / log q`. -/
+theorem miss_iff_len (q δ : ℝ) (hq0 : 0 < q) (hq1 : q < 1) (hδ0 : 0 < δ)
+    (n : ℕ) : q ^ (n : ℝ) ≤ δ ↔ log δ / log q ≤ n :=
+  ⟨fun h => by
+    by_contra hc
+    have := miss_above_of_len q δ hq0 hq1 hδ0 n (lt_of_not_ge hc)
+    linarith,
+   miss_below_of_len q δ hq0 hq1 hδ0 n⟩
+
 end Hagi.Model
