@@ -1,1 +1,3 @@
+Hagi/Research/Legacy/CorePremisesDerived.lean:35	conj8_h_emp_smooth_derived|decl
 Hagi/Research/LinearCone.lean:360	h_emp_takeoff_exponential|decl
+Hagi/System/GrowthState.lean:384	StageEffects|inner
