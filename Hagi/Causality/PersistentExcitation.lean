@@ -141,4 +141,32 @@ theorem no_invisible_error_iff_posDef (Q : Matrix n n ℝ) (hQ : Q.IsSymm) :
     have := h v hv 1 one_ne_zero
     simpa [smul_eq_mul, mul_one] using this
 
+variable {Ω : Type*} [Fintype Ω]
+
+/-- Ковариация остатка действия как сумма внешних произведений: `Q i j = Σ ω R ω i · R ω j`. -/
+noncomputable def covQ (R : Ω → (n → ℝ)) : Matrix n n ℝ :=
+  Matrix.of fun i j => ∑ ω, R ω i * R ω j
+
+/-- **Мост между скалярной и матричной формой:** `qForm (covQ R) v = Σ ω (v · R ω)²`. -/
+theorem qForm_covQ_eq (R : Ω → (n → ℝ)) (v : n → ℝ) :
+    qForm (covQ R) v = ∑ ω, (v ⬝ᵥ R ω) ^ 2 := by
+  simp only [qForm, covQ, Matrix.mulVec, dotProduct, Matrix.of_apply, sq]
+  simp_rw [Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  conv_lhs => arg 2; ext ω; rw [Finset.sum_comm]
+  have step : ∀ (ω : Ω) (i j : n), v i * (R ω i * R ω j * v j) = v j * R ω j * (v i * R ω i) :=
+    fun ω i j => by ring
+  apply Eq.trans (Finset.sum_congr rfl (fun j _ => Finset.sum_congr rfl (fun ω _ => Finset.sum_congr rfl (fun i _ => step ω i j))))
+  rw [Finset.sum_comm]
+
+omit [Fintype n] in
+/-- **`covQ` симметрична.** -/
+theorem covQ_isSymm (R : Ω → (n → ℝ)) : (covQ R).IsSymm := by
+  unfold covQ
+  ext i j
+  simp only [Matrix.of_apply]
+  apply Finset.sum_congr rfl
+  intro ω _
+  ring
+
 end Hagi.Causality.PersistentExcitation
