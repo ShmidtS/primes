@@ -1,3 +1,4 @@
+Hagi/Probability/PairedGain.lean:70	radius|decl
 Hagi/Probability/PairedGain.lean:749	admit_false_le_clipped_one_sided|decl
 Hagi/Research/Legacy/CorePremisesDerived.lean:35	conj8_h_emp_smooth_derived|decl
 Hagi/Research/LinearCone.lean:360	h_emp_takeoff_exponential|decl
