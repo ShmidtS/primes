@@ -143,4 +143,46 @@ theorem localContrib_le (q : ℝ) (hq : 0 ≤ q) (hq2 : q ≤ 1 / 2) :
   rw [div_le_iff₀ hden0]
   nlinarith [sq_nonneg (1 - q - 1 / 2), mul_nonneg hq (sq_nonneg (1 - q))]
 
+/-! ## Этап B: признак конденсации — ядро
+
+Сходимость `Σ (ln n)²/n^β` при `β > 1` через признак Коши: член `2^k·f(2^k)` равен в точности
+`(ln 2)²·k²·r^k` с `r = 2^{1−β}` (`condensed_term_eq`), а такой ряд суммируем при `|r| < 1`,
+то есть при `β > 1` (`condensed_summable`). Осталось: монотонность `f` на хвосте — отдельный шаг. -/
+
+/-- **Член конденсированного ряда — в точности геометрический с квадратом.**
+`2^k·(ln 2^k)²/(2^k)^β = (ln 2)²·k²·(2^{1−β})^k`. Численно сверен (β = 1.5, 2, 3). -/
+theorem condensed_term_eq (β : ℝ) (k : ℕ) :
+    (2 : ℝ) ^ k * ((Real.log ((2 : ℝ) ^ k)) ^ 2 / ((2 : ℝ) ^ k) ^ β)
+      = (Real.log 2) ^ 2 * ((k : ℝ) ^ 2 * ((2 : ℝ) ^ (1 - β)) ^ k) := by
+  have h2 : (0 : ℝ) < 2 := by norm_num
+  have key : ∀ x : ℝ, (2 : ℝ) ^ x = Real.exp (x * Real.log 2) := fun x =>
+    (Real.rpow_def_of_pos h2 x).trans (by rw [mul_comm])
+  have hkn : ((2 : ℝ) ^ k : ℝ) = Real.exp ((k : ℝ) * Real.log 2) := by
+    rw [← Real.rpow_natCast 2 k, key]
+  have hlog : Real.log ((2 : ℝ) ^ k) = (k : ℝ) * Real.log 2 := by
+    rw [hkn, Real.log_exp]
+  have hk1 : ((2 : ℝ) ^ (1 - β)) ^ k = Real.exp ((1 - β) * (k : ℝ) * Real.log 2) := by
+    rw [← Real.rpow_natCast ((2 : ℝ) ^ (1 - β)) k, ← Real.rpow_mul (by norm_num : (0:ℝ) ≤ 2), key,
+      mul_assoc]
+  have hkβ : (Real.exp ((k : ℝ) * Real.log 2)) ^ β = Real.exp (((k : ℝ) * Real.log 2) * β) :=
+    (Real.exp_mul _ _).symm
+  rw [hlog, hkn, hk1, hkβ, div_eq_mul_inv]
+  have e1 : Real.exp ((k : ℝ) * Real.log 2 * β) = Real.exp (((k : ℝ) * β) * Real.log 2) := by
+    congr 1; ring
+  rw [e1]
+  have hz : Real.exp (((k : ℝ) * β) * Real.log 2) ≠ 0 := Real.exp_ne_zero _
+  field_simp
+  rw [mul_assoc, ← Real.exp_add]
+  congr 1
+  ring
+
+theorem condensed_summable {β : ℝ} (hβ : 1 < β) :
+    Summable (fun k : ℕ => (Real.log 2) ^ 2 * ((k : ℝ) ^ 2 * ((2 : ℝ) ^ (1 - β)) ^ k)) := by
+  have hr : ‖(2 : ℝ) ^ (1 - β)‖ < 1 := by
+    rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
+    apply Real.rpow_lt_one_of_one_lt_of_neg (by norm_num)
+    linarith
+  have h := summable_pow_mul_geometric_of_norm_lt_one 2 hr
+  convert h.mul_left ((Real.log 2) ^ 2) using 1 <;> ring_nf
+
 end Hagi.Research.NumberTheory.EulerFisher
