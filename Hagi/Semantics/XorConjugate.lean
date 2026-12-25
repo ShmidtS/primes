@@ -77,4 +77,27 @@ theorem not_closed_under_composition :
   · rw [← h1]; exact congrArg Fin.val (h 1)
   · rw [← h2]; exact congrArg Fin.val (h 2)
 
+/-- **Все 256 пар `(k, 0)` — одна функция, тождественная.** `T_{k,0}(x) = x` при любом
+`k`: параметризация `(k, c)` вырождена на оси `c = 0`. Численно: всего 10924 различных
+функций на 65536 пар; размеры классов — степени двойки. -/
+theorem T_c_zero_is_id (k : Fin 256) (x : Fin 256) : T k 0 x = x := by
+  apply Fin.ext
+  have hx : x.val < 2 ^ 8 := by omega
+  have hk : k.val < 2 ^ 8 := by omega
+  have hxk : Nat.xor x.val k.val < 256 := by
+    have := Nat.xor_lt_two_pow (n := 8) hx hk
+    omega
+  simp only [T, Fin.val_zero, Nat.add_zero]
+  rw [Nat.mod_eq_of_lt hxk]
+  calc Nat.xor (Nat.xor x.val k.val) k.val
+      = Nat.xor x.val (Nat.xor k.val k.val) := Nat.xor_assoc x.val k.val k.val
+    _ = Nat.xor x.val 0 := by rw [show Nat.xor k.val k.val = 0 from Nat.xor_self k.val]
+    _ = x.val := Nat.xor_zero x.val
+
+/-- **256 пар задают одну функцию.** -/
+theorem c_zero_collapses : ∀ k k' : Fin 256, T k 0 = T k' 0 := by
+  intro k k'
+  funext x
+  rw [T_c_zero_is_id k, T_c_zero_is_id k']
+
 end Hagi.Semantics.XorConjugate
