@@ -333,6 +333,7 @@ import Hagi.Probability.Substrate
 import Hagi.Step.MDLThreeCurrency
 import Hagi.Step.WarmupSchedule
 import Hagi.Step.WeightDecay
+import Hagi.Step.WidthGrowGate
 import Hagi.Step.NewtonSchulzMatrix
 import Hagi.Step.RiemannNewtonPolar
 import Hagi.Step.FrobeniusLMO
