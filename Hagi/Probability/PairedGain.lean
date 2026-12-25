@@ -1196,4 +1196,37 @@ theorem dyadic_block_lower (k : ℕ) :
         refine (div_le_div_iff₀ hpow htpos).mpr ?_
         rw [one_mul, one_mul]
         exact Nat.cast_le.mpr ht2
+/-! ## Радиус Lean и радиус кода: код консервативнее по свободному члену -/
+
+open Real
+
+/-- **Свободный член радиуса кода не меньше Lean-овского.** `2/n ≤ 14/(3(n−1))` при `n ≥ 2`,
+умноженное на `b·ln(2/δ) > 0`. -/
+theorem code_free_term_ge_lean (b n δ : ℝ) (hb : 0 < b) (hn : 2 ≤ n)
+    (hδ : 0 < δ) (hδ2 : δ < 2) :
+    2 * b * log (2 / δ) / n ≤ 14 * b * log (2 / δ) / (3 * (n - 1)) := by
+  have h1lt : 1 < 2 / δ := by
+    rw [one_lt_div (by linarith : (0 : ℝ) < δ)]
+    linarith
+  have hlog : 0 < log (2 / δ) := Real.log_pos h1lt
+  have hn1 : 0 < n - 1 := by linarith
+  have hpos : 0 < b * log (2 / δ) := mul_pos hb hlog
+  have hfrac : (2 : ℝ) / n ≤ 14 / (3 * (n - 1)) := by
+    rw [div_le_div_iff₀ (by linarith) (by nlinarith)]
+    nlinarith
+  calc 2 * b * log (2 / δ) / n = (2 / n) * (b * log (2 / δ)) := by field_simp
+    _ ≤ (14 / (3 * (n - 1))) * (b * log (2 / δ)) := mul_le_mul_of_nonneg_right hfrac hpos.le
+    _ = 14 * b * log (2 / δ) / (3 * (n - 1)) := by field_simp
+
+/-- **Радиус кода не меньше радиуса Lean.** Код (`trunk_ops.py`, paired_margin_eb_clipped):
+`√(2σL/n) + 14·b·L/(3(n−1))`. Lean (`radius`): `√(2σL/n) + 2bL/n`. Квадратные корни
+совпадают; свободный член — по `code_free_term_ge_lean`. Следовательно все Lean-теоремы
+о пороге отзыва дают **нижнюю** границу порога кода (код консервативнее). -/
+theorem code_radius_ge_lean (sig b n δ : ℝ) (hb : 0 < b)
+    (hn : 2 ≤ n) (hδ : 0 < δ) (hδ2 : δ < 2) :
+    radius sig b n δ ≤ sqrt (2 * sig * log (2 / δ) / n) + 14 * b * log (2 / δ) / (3 * (n - 1)) := by
+  unfold radius
+  have h := code_free_term_ge_lean b n δ hb hn hδ hδ2
+  linarith
+
 end Hagi.Probability.PairedGain
