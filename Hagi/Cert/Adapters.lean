@@ -77,4 +77,15 @@ theorem protectedRisk_le_of_riskRem {S : Type*} {TaskId : Type*}
   rw [c.risk_next, hpolarity] at h1
   linarith
 
+/-- **Минимальное сужение.** Адаптер проходит гейт при радиусе, умноженном на `s`,
+⟺ `s < (gain − θ)/radius` (доля радиуса — порог). Среди адаптеров с `gain > θ` доля `q` проходит гейт
+после умножения радиуса на `s` ⟺ `q` — доля тех, у кого `s < (gain − θ) / radius`.
+Критический масштаб для медианы (`q = 1/2`) — медиана отношения `(gain − θ)/radius`.
+Прогон: чтобы прошли 1 / 8 / 16 из 32, радиус можно оставить не более
+`0.480 / 0.209 / 0.045` доли — сужение в `2.1 / 4.8 / 22` раза. -/
+theorem adapter_pass_count_of_scale (gain θ r s : ℝ) (hr : 0 < r) :
+    θ < gain - s * r ↔ s < (gain - θ) / r := by
+  rw [lt_div_iff₀ hr]
+  constructor <;> intro h <;> nlinarith [mul_pos hr hr]
+
 end Hagi.Cert.Adapters
