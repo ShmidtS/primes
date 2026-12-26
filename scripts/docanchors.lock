@@ -6,3 +6,4 @@ Hagi/Step/ArmijoAcceptance.lean:103	noisy_armijo_accept|decl
 Hagi/Step/SafeQP.lean:566	noise_proj_abs_le|inner
 Hagi/System/GrowthState.lean:384	StageEffects|inner
 Hagi/Unified/AnytimeMartingale.lean:346	anytime_safety_stochastic|inner
+Hagi/Unified/TailGate.lean:33	mean_le_not_imp_max_le|decl
