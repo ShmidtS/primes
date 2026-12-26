@@ -113,6 +113,7 @@ import Hagi.Learning.ContinualForgetting
 import Hagi.Learning.EpochTradeoff
 import Hagi.Learning.RepairAllocation
 import Hagi.Learning.AdapterBank
+import Hagi.Learning.RevokeStreak
 import Hagi.Learning.TrainingTransition
 import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
