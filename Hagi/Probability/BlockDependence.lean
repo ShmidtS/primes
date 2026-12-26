@@ -88,4 +88,48 @@ theorem critical_rho_of_cert (h r ρ : ℝ) (hh : 0 < h) (hr : 0 < r) (hρ0 : 0 
     · intro hq; have := (lt_div_iff₀ hden).mp hq; nlinarith [this]
   rw [e1, e2, e3, e4]
 
+/-- **Полосатая зависимость: фактор дисперсии `1 + 2·m·r`.** Если автокорреляция
+`ρ_k` ограничена `|ρ_k| ≤ r` до лага `m` и равна нулю после (`m ≤ N`), то фактор
+длинной дисперсии `1 + 2·Σ_{k=1}^{N−1}(1−k/N)·ρ_k ≤ 1 + 2·m·r`. Фактор **радиуса**
+(радиус ∝ √дисперсии) — корень: `√(1 + 2·m·r)`.
+Замер (A/B P2-53, шаг 1, `n = 58 998`, `k = 64`): ACF лагов 1..256 медиана
+`|ρ| ≤ 0.012`; бутстрап-инфляция радиуса 2.62, блочная `L = 4096` — 8.78.
+Обе согласны с формулой при `r = 0.012`: `m = 256` → `√7.14 = 2.67` (бутстрап),
+`m = 4096` → `√99 = 9.95` (блок). Различие оценок — в **полосе** `m`, не в `r`. -/
+theorem banded_variance_factor_le (N m : ℕ) (hN : 0 < N) (hm : m ≤ N) (hm1 : 1 ≤ m)
+    (r : ℝ) (hr : 0 ≤ r) (ρ : ℕ → ℝ)
+    (hρ : ∀ k ∈ Finset.Ico 1 m, |ρ k| ≤ r)
+    (hzero : ∀ k ∈ Finset.Ico m N, ρ k = 0) :
+    1 + 2 * (∑ k ∈ Finset.Ico 1 N, (1 - (k : ℝ) / N) * ρ k) ≤ 1 + 2 * (m : ℝ) * r := by
+  have hsplit : (∑ k ∈ Finset.Ico 1 N, (1 - (k : ℝ) / N) * ρ k)
+      = (∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / N) * ρ k)
+        + (∑ k ∈ Finset.Ico m N, (1 - (k : ℝ) / N) * ρ k) :=
+    (Finset.sum_Ico_consecutive (fun k => (1 - (k : ℝ) / N) * ρ k) hm1 hm).symm
+  have htail : (∑ k ∈ Finset.Ico m N, (1 - (k : ℝ) / N) * ρ k) = 0 := by
+    refine Finset.sum_eq_zero fun k hk => ?_
+    rw [hzero k hk, mul_zero]
+  have hhead : (∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / N) * ρ k) ≤ (m : ℝ) * r := by
+    calc (∑ k ∈ Finset.Ico 1 m, (1 - (k : ℝ) / N) * ρ k)
+        ≤ (∑ _k ∈ Finset.Ico 1 m, r) := by
+          refine Finset.sum_le_sum fun k hk => ?_
+          have hk1 : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (Finset.mem_Ico.mp hk).1
+          have hkN : (k : ℝ) ≤ (N : ℝ) := Nat.cast_le.mpr (le_trans (Finset.mem_Ico.mp hk).2.le hm)
+          have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+          have hd0 : (0 : ℝ) ≤ (k : ℝ) / N := div_nonneg hk0 (Nat.cast_nonneg N)
+          have hd1 : (k : ℝ) / N ≤ 1 := (div_le_one (by exact_mod_cast hN)).2 hkN
+          have hnn : (0 : ℝ) ≤ 1 - (k : ℝ) / N := by linarith
+          have hn1 : 1 - (k : ℝ) / N ≤ 1 := by linarith
+          calc (1 - (k : ℝ) / N) * ρ k ≤ (1 - (k : ℝ) / N) * |ρ k| := by
+                exact mul_le_mul_of_nonneg_left (le_abs_self _) hnn
+            _ ≤ 1 * r := by
+                exact mul_le_mul hn1 (hρ k hk) (abs_nonneg _) (by norm_num)
+            _ = r := one_mul r
+      _ = ((m - 1 : ℕ) : ℝ) * r := by
+          rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul]
+      _ ≤ (m : ℝ) * r := by
+          have : ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.sub_le m 1
+          exact mul_le_mul_of_nonneg_right this hr
+  rw [hsplit, htail, add_zero]
+  linarith
+
 end Hagi.Probability.BlockDependence
