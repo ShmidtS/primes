@@ -81,4 +81,54 @@ theorem gate_frequency_eq_iff (m p c n : ℝ) (hm : 0 < m) (hp : 0 < p) (hc : 0 
     apply (div_eq_iff (ne_of_gt hn)).mpr
     nlinarith [e1, mul_pos hn hn]
 
+/-- **Край модели: редкая регрессия.** Оптимальная цена проверки `√(2·m·p·c)`
+стремится к `0` при любых `m`, `c`, а оптимальный период `√(2·m/(p·c))` — к `+∞`
+при `m, c > 0`, когда вероятность
+регрессии `p → 0+`. Формально предельный случай `gate_frequency_min` /
+`gate_frequency_eq_iff`: модель говорит «проверять всё реже», но при `p = 0`
+минимума на `ℕ` уже нет (`m/n ↓ 0`) — вывод чувствителен к хвосту `p` и не
+экстраполируется на «никогда».
+Прогон после P2-46 (ревизия `3a66e60630`, 32 приёма): `regression = True` в 0 из 32,
+`m = 513.5 с` — модель даёт `n* > 4000`, т.е. практический вывод — не частота,
+а **дедупликация замеров** (уменьшать `m`), а не их редкость. -/
+theorem gate_cost_tendsto_zero (m c : ℝ) :
+    Filter.Tendsto (fun p : ℝ => Real.sqrt (2 * m * p * c)) (nhdsWithin (0:ℝ) (Set.Ioi 0)) (nhds (0:ℝ)) := by
+  have hcont : ContinuousAt (fun p : ℝ => 2 * m * p * c) (0 : ℝ) := by fun_prop
+  have h : Filter.Tendsto (fun p : ℝ => Real.sqrt (2 * m * p * c)) (nhds (0:ℝ)) (nhds (Real.sqrt (2 * m * 0 * c))) :=
+    ContinuousAt.tendsto hcont.sqrt (x := 0)
+  have h' : Filter.Tendsto (fun p : ℝ => Real.sqrt (2 * m * p * c)) (nhdsWithin (0:ℝ) (Set.Ioi 0)) (nhds (Real.sqrt (2 * m * 0 * c))) :=
+    h.mono_left nhdsWithin_le_nhds
+  simpa [mul_zero] using h'
+
+-- **Период уходит в бесконечность.** `√(2·m/(p·c)) → +∞` при `p → 0+`. -/
+theorem gate_period_tendsto_atTop (m c : ℝ) (hm : 0 < m) (hc : 0 < c) :
+    Filter.Tendsto (fun p : ℝ => Real.sqrt (2 * m / (p * c))) (nhdsWithin (0:ℝ) (Set.Ioi 0)) Filter.atTop := by
+  have hKc : 0 < 2 * m / c := by positivity
+  have hK : 0 < Real.sqrt (2 * m / c) := Real.sqrt_pos.2 hKc
+  -- √K / p → +∞ при p → 0+
+  have hdiv : Filter.Tendsto (fun p : ℝ => Real.sqrt (2 * m / c) / p)
+      (nhdsWithin (0:ℝ) (Set.Ioi 0)) Filter.atTop := by
+    refine tendsto_nhdsGT_zero_of_comp_inv_tendsto_atTop ?_
+    have h2 : Filter.Tendsto (fun x : ℝ => Real.sqrt (2 * m / c) * x) Filter.atTop Filter.atTop :=
+      (Filter.tendsto_const_mul_atTop_of_pos hK).2 Filter.tendsto_id
+    have e : (fun x : ℝ => Real.sqrt (2 * m / c) / x⁻¹) = fun x : ℝ => Real.sqrt (2 * m / c) * x := by
+      funext x; field_simp
+    rw [e]; exact h2
+  -- √p → 0+ при p → 0+
+  have hs : Filter.Tendsto (fun p : ℝ => Real.sqrt p) (nhdsWithin (0:ℝ) (Set.Ioi 0)) (nhdsWithin (0:ℝ) (Set.Ioi 0)) := by
+    have h0 : ContinuousWithinAt (fun p : ℝ => Real.sqrt p) (Set.Ioi (0:ℝ)) (0 : ℝ) :=
+      (continuousAt_id.sqrt : ContinuousAt (fun p : ℝ => Real.sqrt p) (0 : ℝ)).continuousWithinAt
+    have hm : Set.MapsTo (fun p : ℝ => Real.sqrt p) (Set.Ioi (0:ℝ)) (Set.Ioi (Real.sqrt (0:ℝ))) :=
+      fun p hp => Set.mem_Ioi.2 (by simpa using Real.sqrt_pos.2 hp)
+    simpa using h0.tendsto_nhdsWithin hm
+  -- √(K/p) = √K / √p
+  have e : (fun p : ℝ => Real.sqrt (2 * m / (p * c)))
+      = fun p : ℝ => Real.sqrt (2 * m / c) / Real.sqrt p := by
+    funext p
+    rw [← Real.sqrt_div (by positivity)]
+    congr 1
+    field_simp
+  rw [e]
+  exact hdiv.comp hs
+
 end Hagi.Optimization
