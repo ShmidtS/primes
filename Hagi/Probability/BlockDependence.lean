@@ -56,4 +56,36 @@ theorem ar1_variance_factor_bound (ρ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (
     _ ≤ 1 + 2 * (ρ / (1 - ρ)) := by linarith [hgeo]
     _ = (1 + ρ) / (1 - ρ) := hfinal
 
+/-- **Критическая зависимость для сертификата «вред доказан».** Сертификат
+доказан, когда `harm − r > 0` (r — радиус при независимых окнах). Поправка на
+зависимость AR(1) раздувает радиус в `√((1+ρ)/(1−ρ))` раз (`ar1_variance_factor_bound`).
+Сертификат выживает ⟺ `ρ < (h² − r²)/(h² + r²)`, где `h = harm`: при `0 < r < h`
+порог строго между 0 и 1; при `r ≥ h` сертификат не выживает ни при каком `ρ > 0`.
+Прогон: 7 отзывов волокна, критическое ρ = 0.051 … 0.197. -/
+theorem critical_rho_of_cert (h r ρ : ℝ) (hh : 0 < h) (hr : 0 < r) (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :
+    h - Real.sqrt ((1 + ρ) / (1 - ρ)) * r > 0 ↔ ρ < (h ^ 2 - r ^ 2) / (h ^ 2 + r ^ 2) := by
+  have h1p : (0:ℝ) < 1 - ρ := by linarith
+  have hpos : 0 < (1 + ρ) / (1 - ρ) := div_pos (by linarith) h1p
+  have hf : 0 < Real.sqrt ((1 + ρ) / (1 - ρ)) := Real.sqrt_pos.2 hpos
+  have hsq : Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 = (1 + ρ) / (1 - ρ) := Real.sq_sqrt hpos.le
+  have hr2 : 0 < r ^ 2 := sq_pos_of_pos hr
+  have hd : 0 ≤ h / r := (div_pos hh hr).le
+  -- h - f*r > 0 ↔ f < h/r
+  have e1 : h - Real.sqrt ((1 + ρ) / (1 - ρ)) * r > 0 ↔ Real.sqrt ((1 + ρ) / (1 - ρ)) < h / r := by
+    rw [lt_div_iff₀ hr]; constructor <;> intro hq <;> nlinarith [mul_pos hf hr]
+  -- f < h/r ↔ f² < (h/r)²
+  have e2 : Real.sqrt ((1 + ρ) / (1 - ρ)) < h / r ↔
+      Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 < (h / r) ^ 2 := (sq_lt_sq₀ hf.le hd).symm
+  -- f² < (h/r)² ↔ (1+ρ) r² < (1-ρ) h²
+  have e3 : Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 < (h / r) ^ 2 ↔ (1 + ρ) * r ^ 2 < (1 - ρ) * h ^ 2 := by
+    rw [hsq, div_pow, div_lt_div_iff₀ h1p hr2]
+    constructor <;> intro hq <;> nlinarith [hq]
+  -- (1+ρ) r² < (1-ρ) h² ↔ ρ < (h²-r²)/(h²+r²)
+  have e4 : (1 + ρ) * r ^ 2 < (1 - ρ) * h ^ 2 ↔ ρ < (h ^ 2 - r ^ 2) / (h ^ 2 + r ^ 2) := by
+    have hden : (0:ℝ) < h ^ 2 + r ^ 2 := by positivity
+    constructor
+    · intro hq; apply (lt_div_iff₀ hden).mpr; nlinarith [hq]
+    · intro hq; have := (lt_div_iff₀ hden).mp hq; nlinarith [this]
+  rw [e1, e2, e3, e4]
+
 end Hagi.Probability.BlockDependence
