@@ -595,6 +595,7 @@ import Hagi.Optimization.StepLaw
 import Hagi.Optimization.AdaptiveNS
 import Hagi.Optimization.AdaptiveNSQuad
 import Hagi.Optimization.FrobeniusResidual
+import Hagi.Optimization.GateFrequency
 import Hagi.Optimization.SpectralGainLength
 import Hagi.Optimization.PercolationPath
 import Hagi.Optimization.Checkpoint
