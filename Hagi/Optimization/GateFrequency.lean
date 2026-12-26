@@ -131,4 +131,68 @@ theorem gate_period_tendsto_atTop (m c : ℝ) (hm : 0 < m) (hc : 0 < c) :
   rw [e]
   exact hdiv.comp hs
 
+/-- **Оптимальное распределение бюджета окон между доменами.** Радиус гейта по
+домену `i` пропорционален `σ_i/√n_i` (ведущий член Бернстайна). При бюджете
+`N = Σ n_i` никакое распределение не даёт `max_i σ_i/√n_i < √(Σσ_i²/N)`:
+если все радиусы меньше, то `σ_i² < (Σσ²/N)·n_i`, и суммирование даёт
+`Σσ² < Σσ²` — противоречие.
+Прогон (catoni_diag, 4 приёма чистой ревизии `3a66e60630`): окна делятся
+**поровну** (`n_i = OLD_GATE_WINDOWS // len(sample)` = 564 на домен,
+`unified.py:2413`), а `σ_i` гетерогенны (медианный радиус EB 0.242 при
+pooled σ 2.05 ⇒ σ_med ≈ 1.32). При равном делении max-радиус =
+`σ_max·√(2L/N) ≥ √(2L·Σσ²/N)`; оптимальное `n_i ∝ σ_i²` даёт равенство
+(см. `window_alloc_optimal`) — 0.364–0.371, ровно catoni_radius_median
+отчёта (сверено: 0.3646 против 0.3646). eb_blind = 263/345, 161/349,
+100/351, 179/367 (28–76 % доменов с радиусом EB > допуска 0.25);
+eb_flagged = 0 во всех четырёх. Для радиуса ≤ 0.25 нужен бюджет ×2.2. -/
+theorem window_alloc_max_ge {ι : Type*} [Fintype ι] [Nonempty ι]
+    (σ n : ι → ℝ) (hσ : ∀ i, 0 < σ i) (hn : ∀ i, 0 < n i) :
+    ∃ i, Real.sqrt ((∑ j, σ j ^ 2) / (∑ j, n j)) ≤ σ i / Real.sqrt (n i) := by
+  by_contra h
+  push_neg at h
+  have hS : 0 < ∑ j, σ j ^ 2 := Finset.sum_pos (fun i _ => pow_pos (hσ i) 2) Finset.univ_nonempty
+  have hN : 0 < ∑ j, n j := Finset.sum_pos (fun i _ => hn i) Finset.univ_nonempty
+  have hSN : 0 < (∑ j, σ j ^ 2) / (∑ j, n j) := div_pos hS hN
+  have hterm : ∀ i, σ i ^ 2 < ((∑ j, σ j ^ 2) / (∑ j, n j)) * n i := by
+    intro i
+    have h1 := h i
+    have hsq : (σ i / Real.sqrt (n i)) ^ 2
+        < (Real.sqrt ((∑ j, σ j ^ 2) / (∑ j, n j))) ^ 2 :=
+      pow_lt_pow_left₀ h1 (div_nonneg (le_of_lt (hσ i)) (Real.sqrt_nonneg _)) two_ne_zero
+    rw [Real.sq_sqrt (le_of_lt hSN), div_pow, Real.sq_sqrt (le_of_lt (hn i))] at hsq
+    exact (div_lt_iff₀ (hn i)).mp hsq
+  have hlt : ∑ j, σ j ^ 2 < ∑ i, ((∑ j, σ j ^ 2) / (∑ j, n j)) * n i :=
+    Finset.sum_lt_sum (fun i _ => le_of_lt (hterm i))
+      ⟨Classical.arbitrary ι, Finset.mem_univ _, hterm (Classical.arbitrary ι)⟩
+  have heq : ∑ i, ((∑ j, σ j ^ 2) / (∑ j, n j)) * n i = ∑ j, σ j ^ 2 := by
+    rw [← Finset.mul_sum, div_mul_cancel₀ _ (ne_of_gt hN)]
+  linarith
+
+/-- **Оптимум — выравнивание радиусов.** Распределение `n_i ∝ σ_i²` даёт
+`σ_i/√n_i = √(Σσ²/N)` для всех `i` — все радиусы равны, и по предыдущей
+теореме это минимально возможный максимум. -/
+theorem window_alloc_optimal {ι : Type*} [Fintype ι] [Nonempty ι]
+    (σ : ι → ℝ) (hσ : ∀ i, 0 < σ i) (N : ℝ) (hN : 0 < N) :
+    (∀ i, 0 < N * σ i ^ 2 / (∑ j, σ j ^ 2)) ∧
+      (∑ i, N * σ i ^ 2 / (∑ j, σ j ^ 2) = N) ∧
+      (∀ i, σ i / Real.sqrt (N * σ i ^ 2 / (∑ j, σ j ^ 2))
+        = Real.sqrt ((∑ j, σ j ^ 2) / N)) := by
+  have hS : 0 < ∑ j, σ j ^ 2 := Finset.sum_pos (fun i _ => pow_pos (hσ i) 2) Finset.univ_nonempty
+  refine ⟨fun i => div_pos (mul_pos hN (pow_pos (hσ i) 2)) hS, ?_, ?_⟩
+  · rw [← Finset.sum_div, ← Finset.mul_sum]
+    exact mul_div_cancel_right₀ N (ne_of_gt hS)
+  · intro i
+    have hsi : σ i ≠ 0 := ne_of_gt (hσ i)
+    have hn : N * σ i ^ 2 / (∑ j, σ j ^ 2) = σ i ^ 2 * (N / (∑ j, σ j ^ 2)) := by ring
+    have h2 : Real.sqrt (N * σ i ^ 2 / (∑ j, σ j ^ 2))
+        = σ i * Real.sqrt (N / (∑ j, σ j ^ 2)) := by
+      rw [hn, Real.sqrt_mul (by positivity), Real.sqrt_sq (le_of_lt (hσ i))]
+    rw [h2]
+    have h3 : σ i / (σ i * Real.sqrt (N / (∑ j, σ j ^ 2)))
+        = 1 / Real.sqrt (N / (∑ j, σ j ^ 2)) := by
+      field_simp
+    rw [h3, one_div, ← Real.sqrt_inv]
+    congr 1
+    field_simp
+
 end Hagi.Optimization
