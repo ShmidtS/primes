@@ -1229,4 +1229,20 @@ theorem code_radius_ge_lean (sig b n δ : ℝ) (hb : 0 < b)
   have h := code_free_term_ge_lean b n δ hb hn hδ hδ2
   linarith
 
+/-- **Критерий доказанного вреда и его свойства.** Вред `harm`, радиус `r ≥ 0`;
+`proven = harm − r` — нижняя граница. Гейт срабатывает (в коде — флаг beyond) ⟺ `proven > tol`.
+Если `proven ≤ 0`, вред не доказан **ни при каком** `tol ≥ 0`. -/
+theorem harm_not_proven_of_nonpos (harm r tol : ℝ) (hr : 0 ≤ r) (htol : 0 ≤ tol)
+    (hp : harm - r ≤ 0) : ¬ (harm - r > tol) := by
+  intro hgt
+  have h0 : 0 < harm - r := lt_of_le_of_lt htol hgt
+  linarith
+
+/-- **Отсутствие доказанного вреда не означает отсутствие вреда.** Сырой `harm` может
+быть строго положительным, пока он не превышает радиус: `0 < harm ≤ r` даёт
+`proven ≤ 0` при положительном вреде. Это точное описание прогона: вред хвосту > 0
+в 51.6 % приёмов, `proven` < 0 во всех 343. -/
+theorem harm_pos_but_not_proven (harm r : ℝ) (h0 : 0 < harm) (hr : harm ≤ r) :
+    0 < harm ∧ harm - r ≤ 0 := ⟨h0, by linarith⟩
+
 end Hagi.Probability.PairedGain
