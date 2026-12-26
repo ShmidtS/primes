@@ -155,4 +155,23 @@ theorem merge_cert_two_sided (ceNew ceRef rad : ℝ) (hok : |ceNew - ceRef| ≤ 
   rw [abs_le] at hok
   constructor <;> linarith
 
+/-- **Фильтр по размеру отсекает всё.** Если каждый домен длиннее порога `T`, список
+кандидатов пуст — независимо от сертификата однородности `merge_cert_iff`.
+Это точное описание прогона: `T = 8192`, медианный домен `245471` байт, 348 из 348
+длиннее `T`, `candidates = 0`, `ev_merge = 0`. -/
+theorem candidates_empty_of_all_longer {ι : Type*} [Fintype ι] (bytes : ι → ℕ) (T : ℕ)
+    (h : ∀ i, T < bytes i) :
+    (Finset.univ.filter fun i => 0 < bytes i ∧ bytes i ≤ T) = ∅ := by
+  rw [Finset.eq_empty_iff_forall_notMem]
+  intro i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  intro ⟨_, hle⟩
+  exact absurd hle (not_le.mpr (h i))
+
+/-- **Слияние невозможно при пустом списке кандидатов: нужно ≥ 2.** -/
+theorem merge_skip_of_empty {ι : Type*} [Fintype ι] (bytes : ι → ℕ) (T : ℕ) (h : ∀ i, T < bytes i) :
+    2 ≤ ((Finset.univ.filter fun i => 0 < bytes i ∧ bytes i ≤ T) : Finset ι).card ↔ False := by
+  rw [candidates_empty_of_all_longer bytes T h]
+  simp
+
 end Hagi.Architecture
