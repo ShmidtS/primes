@@ -157,6 +157,58 @@ theorem mixtureCorpus_pos (p : K → Corpus V) (w : K → ℝ)
   unfold mixtureCorpus
   exact Finset.sum_pos (fun i _ => mul_pos (hw i) (hp i v)) hne
 
+/-- **Тождество Йенсена–Шеннона:** D-поле смеси равно энтропии смеси минус
+взвешенная энтропия компонент: `D(w) = H(p_w) − Σ w i·H(p i)`. Правая часть вогнута
+по весам (энтропия вогнута, вычитаемое линейно), поэтому перенос веса в сторону
+корпуса с большей невязкой `H(p_w) − H(p i)` — направление подъёма. Даёт точный
+градиент `∂D/∂w i = −H(p i) + Σ_v p_i(v)·(log p_w(v) + 1)`, заменяя тавтологию
+`dfield_ascent_transfer` (P2-67). -/
+theorem divField_eq_jensen_shannon {K V : Type*} [Fintype K] [Fintype V] [Nonempty K]
+    (p : K → Corpus V) (w : K → ℝ)
+    (hp : ∀ i v, 0 < (p i).dist v) (hw : ∀ i, 0 < w i) :
+    divField p w
+      = Hagi.Prelude.entDef (mixtureCorpus p w) - ∑ i, w i * Hagi.Prelude.entDef ((p i).dist) := by
+  classical
+  have hpw := mixtureCorpus_pos p w hp hw Finset.univ_nonempty
+  have hlog : ∀ i v, Real.log ((p i).dist v / mixtureCorpus p w v)
+      = Real.log ((p i).dist v) - Real.log (mixtureCorpus p w v) :=
+    fun i v => Real.log_div (hp i v).ne' (hpw v).ne'
+  have hL : ∀ i, w i * ∑ v, (p i).dist v * Real.log ((p i).dist v / mixtureCorpus p w v)
+      = w i * (∑ v, (p i).dist v * Real.log ((p i).dist v))
+        - ∑ v, w i * (p i).dist v * Real.log (mixtureCorpus p w v) := by
+    intro i
+    rw [Finset.mul_sum]
+    have hterm : ∀ v, w i * ((p i).dist v * Real.log ((p i).dist v / mixtureCorpus p w v))
+        = w i * ((p i).dist v * Real.log ((p i).dist v))
+          - w i * (p i).dist v * Real.log (mixtureCorpus p w v) := by
+      intro v; rw [hlog i v]; ring
+    rw [Finset.sum_congr rfl (fun v _ => hterm v), Finset.sum_sub_distrib, ← Finset.mul_sum]
+  have hX : (∑ i, ∑ v, w i * (p i).dist v * Real.log (mixtureCorpus p w v))
+      = ∑ v, (∑ i, w i * (p i).dist v) * Real.log (mixtureCorpus p w v) := by
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun v _ => (Finset.sum_mul _ _ _).symm
+  unfold divField Hagi.Prelude.klDef
+  rw [Finset.sum_congr rfl (fun i _ => hL i), Finset.sum_sub_distrib, hX]
+  simp only [mixtureCorpus, Hagi.Prelude.entDef, mul_neg, Finset.sum_neg_distrib]
+  ring
+
+/-- **Перекрёстный член градиента D-поля равен единице.** При дифференцировании
+`D(w) = Σ_k w_k·KL(p_k ‖ p_w)` по весу `w_i` член от зависимости `p_w` равен
+`Σ_v p_w(v)·p_i(v)/p_w(v) = Σ_v p_i(v) = 1`. Поэтому `∂D/∂w i = KL(p_i ‖ p_w) − 1`,
+и вдоль переноса `(e_i − e_j)` константа сокращается: направление равно
+`KL(p_i ‖ p_w) − KL(p_j ‖ p_w) = marginal_i − marginal_j`. Это — точное содержание,
+которое `dfield_ascent_transfer` лишь утверждает (P2-67). -/
+theorem cross_term_eq_one {K V : Type*} [Fintype K] [Fintype V] [Nonempty K]
+    (p : K → Corpus V) (w : K → ℝ) (i : K)
+    (hp : ∀ k v, 0 < (p k).dist v) (hw : ∀ k, 0 < w k) :
+    (∑ v, mixtureCorpus p w v * (p i).dist v / mixtureCorpus p w v) = 1 := by
+  classical
+  have hpw := mixtureCorpus_pos p w hp hw Finset.univ_nonempty
+  calc (∑ v, mixtureCorpus p w v * (p i).dist v / mixtureCorpus p w v)
+      = ∑ v, (p i).dist v := Finset.sum_congr rfl fun v _ => by
+        field_simp [(hpw v).ne']
+    _ = 1 := (p i).sum_one
+
 set_option linter.unusedDecidableInType false in
 -- гипотеза оставлена: задокументированная посылка API
 /-- Сумма по смеси равна 1 (вектор вероятностей). -/
@@ -554,7 +606,13 @@ KKT): если у корпуса i СТРОГО БОЛЬШАЯ маржинал�
 по активному множеству. Формальное содержание — линейная
 структура D по весам (маргинал каждого веса — его
 собственная KL от смеси); попарная нейтральность
-оптимума — это в точности выравнивание. -/
+оптимума — это в точности выравнивание.
+**Статус (P2-67):** доказательство ниже — тавтология (`0 < a − b` из `b < a`);
+оно НЕ устанавливает, что перенос веса поднимает `D`. Точный результат —
+`divField_eq_jensen_shannon`: `D(w) = H(p_w) − Σ w i·H(p i)`, вогнутая по весам,
+с градиентом `∂D/∂w i = KL(p i ‖ p_w) − 1` (перекрёстный член равен 1 —
+`cross_term_eq_one`). Теорема оставлена
+как формулировка направления (док-строка), не как доказательство подъёма. -/
 theorem dfield_ascent_transfer (p : K → Corpus V) (w : K → ℝ)
     (_hp : ∀ i v, 0 < (p i).dist v)
     (_hw : ∀ i, 0 < w i) (_hw1 : ∑ i, w i = 1)

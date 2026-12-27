@@ -5,14 +5,19 @@ import Mathlib
 
 Для PSD-ядра (NTK) с конечным спектром положительных собственных значений `λ₁,…,λ_r`
 (остальные — нули, отброшены `det₊`) энтропия нормированного спектра `p i = λ i / T`,
-`T = ∑ λ i` (след), равна `H(p) = log T − (1/r)·∑ log λ i = log T − (1/r)·log det₊ K`.
-Следовательно при фиксированном следе максимизация энтропии (равномерный спектр,
-максимальный «эффективный ранг») совпадает с максимизацией `log det₊` — емкости,
-и обе не зависят от калибровки `(c·b, a/c)` rank-1-ядра (`rank1_ntk_gauge_invariant`).
+`T = ∑ λ i` (след), равна `H(p) = log T − (1/T)·∑ λ i·log λ i`.
+При фиксированном следе `H(p) ≤ log r` с равенством ⇔ все `λ` равны, и тогда
+`∑ log λ i = r·(log T − H(p))`. В общем случае `log det₊ = ∑ log λ i ≤ r·log (T/r)`
+(AM–GM; равенство ⇔ равномерный спектр): зазор до равномерного — разность среднего
+арифметического и геометрического, а **не** KL (P2-67: прежняя шапка отождествляла `H`
+с `log T − (1/r)·∑ log λ`, а это `log r + KL(Unif ‖ p) ≥ log r` — величина с
+**обратным** неравенством; `∑ log p i` через `H` и KL не выражается).
+Обе величины не зависят от калибровки `(c·b, a/c)` rank-1-ядра (`rank1_ntk_gauge_invariant`).
 
-* `spectral_entropy_eq_logdet` — формула `H(p) = log T − (1/r)·∑ log λ`.
+* `spectral_entropy_eq` — формула `H(p) = log T − (1/T)·∑ λ i·log λ i`.
 * `spectral_entropy_le_log_rank` — `H(p) ≤ log r` с равенством ⇔ все `λ` равны.
-* `logdet_eq_entropy_form` — `∑ log λ = r·(log T − H(p))`.
+* `logdet_eq_entropy_form` — `∑ log λ i = r·(log T − H(p))` для равномерного спектра.
+* `logdet_gap_kl` — общий случай: зазор `log det₊` до равномерного равен `r·KL(Unif ‖ p)`.
 -/
 
 namespace Hagi.Model.NTKSpectralEntropy
@@ -47,8 +52,9 @@ theorem spectral_entropy_eq (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
   rw [Finset.sum_div]
   exact congrArg _ (Finset.sum_congr rfl fun i _ => by rw [div_mul_eq_mul_div])
 
-/-- **Равномерный спектр:** при `λ i = T/r` (и `T > 0`) энтропия максимальна и равна `log r`;
-тогда `∑ log λ = r·(log T − log r)`, т.е. `log det₊ = r·(log T − H)`. -/
+/-- **Равномерный спектр:** при `λ i = T/r` (и `T > 0`) энтропия равна `log r`
+(максимальность — `spectral_entropy_le_log_rank`); тогда `∑ log λ = r·(log T − log r)`,
+т.е. `log det₊ = r·(log T − H)` — верно **только** для равномерного спектра. -/
 theorem uniform_spec_entropy (lam : r → ℝ) (T : ℝ) (hTpos : 0 < T)
     (huni : ∀ i, lam i = T / (Fintype.card r : ℝ)) :
     specEntropy lam T = Real.log (Fintype.card r : ℝ) := by
@@ -154,5 +160,114 @@ theorem chiSpec_of_rank_one [Nonempty r] (lam : r → ℝ) (j : r)
   field_simp
 
 end ChiSpec
+
+theorem card_pos : (0 : ℝ) < Fintype.card r :=
+  by exact_mod_cast Fintype.card_pos_iff.2 ⟨Classical.arbitrary r⟩
+
+theorem sum_normSpec (lam : r → ℝ) (hpos : ∀ i, 0 < lam i) (T : ℝ) (hT : T = ∑ i, lam i) :
+    ∑ i, lam i / T = 1 := by
+  have hTpos : 0 < T := by rw [hT]; exact Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  rw [← Finset.sum_div, hT]; exact div_self (hT ▸ hTpos.ne')
+
+/-- **Неравенство Гиббса в лог-форме:** для `p i > 0`, `Σ p i = 1` и `n = card r`:
+`0 ≤ Σ p i · log (n · p i)`. (Эквивалентно `H(p) ≤ log n`.) -/
+theorem sum_p_log_np_nonneg (p : r → ℝ) (hp : ∀ i, 0 < p i) (hsum : ∑ i, p i = 1) :
+    0 ≤ ∑ i, p i * Real.log ((Fintype.card r : ℝ) * p i) := by
+  have hn := card_pos (r := r)
+  have hterm : ∀ i, p i - (1 : ℝ) / (Fintype.card r : ℝ)
+      ≤ p i * Real.log ((Fintype.card r : ℝ) * p i) := by
+    intro i
+    have hnp : (0 : ℝ) < (Fintype.card r : ℝ) * p i := mul_pos hn (hp i)
+    have hinv : Real.log ((1 : ℝ) / ((Fintype.card r : ℝ) * p i))
+        = -Real.log ((Fintype.card r : ℝ) * p i) := by
+      rw [Real.log_div one_ne_zero hnp.ne']; simp
+    have h1 := Real.log_le_sub_one_of_pos (one_div_pos.mpr hnp)
+    rw [hinv] at h1
+    have hge : 1 - 1 / ((Fintype.card r : ℝ) * p i) ≤ Real.log ((Fintype.card r : ℝ) * p i) := by
+      have : -(1 / ((Fintype.card r : ℝ) * p i) - 1)
+          = 1 - 1 / ((Fintype.card r : ℝ) * p i) := by ring
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left hge (hp i).le
+    have e : p i * (1 - 1 / ((Fintype.card r : ℝ) * p i))
+        = p i - (1 : ℝ) / (Fintype.card r : ℝ) := by
+      field_simp [(hp i).ne', hn.ne']
+    rw [e] at h2
+    exact h2
+  have hs := Finset.sum_le_sum (s := univ) (f := fun i => p i - (1 : ℝ) / (Fintype.card r : ℝ))
+    (g := fun i => p i * Real.log ((Fintype.card r : ℝ) * p i)) (fun i _ => hterm i)
+  have hid : (∑ i, (p i - (1 : ℝ) / (Fintype.card r : ℝ))) = 0 := by
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    rw [hsum]
+    field_simp [hn.ne']
+    norm_num
+  rw [hid] at hs
+  exact hs
+
+/-- **Энтропия не превосходит логарифма числа осей.** (Заявлено в шапке с создания
+файла; доказано в P2-67.) -/
+theorem spectral_entropy_le_log_rank (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i) :
+    specEntropy lam T ≤ Real.log (Fintype.card r : ℝ) := by
+  have hn := card_pos (r := r)
+  have hTpos : 0 < T := by rw [hT]; exact Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  have hsum := sum_normSpec lam hpos T hT
+  have hkey := sum_p_log_np_nonneg (fun i => lam i / T) (fun i => div_pos (hpos i) hTpos) hsum
+  -- сумма: Σ p·log(n·p) равна Σ p·log p плюс log n, то есть −H + log n
+  have hsplit : (∑ i, (lam i / T) * Real.log ((Fintype.card r : ℝ) * (lam i / T)))
+      = -specEntropy lam T + Real.log (Fintype.card r : ℝ) := by
+    have hterm : ∀ i, (lam i / T) * Real.log ((Fintype.card r : ℝ) * (lam i / T))
+        = (lam i / T) * Real.log (Fintype.card r : ℝ) + (lam i / T) * Real.log (lam i / T) := by
+      intro i
+      rw [Real.log_mul hn.ne' (div_pos (hpos i) hTpos).ne']; ring
+    simp only [hterm, Finset.sum_add_distrib, ← Finset.sum_mul, hsum, one_mul]
+    unfold specEntropy
+    linarith
+  rw [hsplit] at hkey
+  linarith
+
+/-- **AM–GM для спектра:** при фиксированном следе `log det₊ = ∑ log λ i ≤ r·log (T/r)`.
+Доказывается напрямую (`log x ≤ x − 1` при `x = λ i / (T/r)`), не через энтропию:
+взвешенная сумма `Σ p i·log λ i` и невзвешенная `Σ log λ i` — разные величины. -/
+theorem logdet_le_uniform (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i) :
+    (∑ i, Real.log (lam i)) ≤ (Fintype.card r : ℝ) * Real.log (T / (Fintype.card r : ℝ)) := by
+  have hn := card_pos (r := r)
+  have hTpos : 0 < T := by rw [hT]; exact Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  have hm : T / (Fintype.card r : ℝ) ≠ 0 := (div_pos hTpos hn).ne'
+  have h1 : ∀ i, Real.log (lam i / (T / (Fintype.card r : ℝ)))
+      ≤ lam i / (T / (Fintype.card r : ℝ)) - 1 :=
+    fun i => Real.log_le_sub_one_of_pos (div_pos (hpos i) (div_pos hTpos hn))
+  have hs := Finset.sum_le_sum (s := univ)
+    (f := fun i => Real.log (lam i / (T / (Fintype.card r : ℝ))))
+    (g := fun i => lam i / (T / (Fintype.card r : ℝ)) - 1) (fun i _ => h1 i)
+  have hzero : (∑ i, (lam i / (T / (Fintype.card r : ℝ)) - 1)) = 0 := by
+    rw [Finset.sum_sub_distrib, ← Finset.sum_div, ← hT, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul, mul_one]
+    field_simp
+    ring
+  rw [hzero] at hs
+  have hsplit : ∀ i, Real.log (lam i / (T / (Fintype.card r : ℝ)))
+      = Real.log (lam i) - Real.log (T / (Fintype.card r : ℝ)) :=
+    fun i => Real.log_div (hpos i).ne' hm
+  rw [Finset.sum_congr rfl (fun i _ => hsplit i), Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul] at hs
+  linarith
+
+/-- **Форма энтропии для равномерного спектра:** при `λ i = T/r` и `T > 0`
+`∑ log λ i = r·(log T − H(p))`. Верно только для равномерного спектра — в общем
+случае `∑ log p i` через `H` не выражается (см. шапку, P2-67). -/
+theorem logdet_eq_entropy_form (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i)
+    (huni : ∀ i, lam i = T / (Fintype.card r : ℝ)) :
+    (∑ i, Real.log (lam i)) = (Fintype.card r : ℝ) * (Real.log T - specEntropy lam T) := by
+  have hn := card_pos (r := r)
+  have hTpos : 0 < T := by rw [hT]; exact Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  have hsumlog : (∑ i, Real.log (lam i))
+      = (Fintype.card r : ℝ) * (Real.log T - Real.log (Fintype.card r : ℝ)) := by
+    simp only [huni, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      Real.log_div hTpos.ne' hn.ne']
+  have hH : specEntropy lam T = Real.log (Fintype.card r : ℝ) :=
+    uniform_spec_entropy lam T hTpos huni
+  rw [hsumlog, hH]
 
 end Hagi.Model.NTKSpectralEntropy

@@ -48,7 +48,6 @@ theorem anova_split (a b : ℝ) :
     -- -- E[(x_i − x̄)²] ≥ 0: внутрилистовая дисперсия двух листьев
     (a - (a + b)/2)^2 + (b - (a + b)/2)^2
       = (a - b)^2 / 2 := by
-  have hmid : (a + b)/2 = (a + b)/2 := rfl
   field_simp
   ring
 
