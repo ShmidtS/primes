@@ -105,4 +105,34 @@ theorem evidence_trim_keeps_head {α : Type*} (e : List α) (k : ℕ) (hk : 1 �
 theorem evidence_trim_length {α : Type*} (e : List α) (k : ℕ) :
     (e.take k).length ≤ k := List.length_take_le k e
 
+/-- **При нулевой цене параметров порог приёма не зависит от размера.** Порог
+`thr = g₀ + lam·P` (минимальный выигрыш плюс цена параметров), подтверждение —
+чистый выигрыш `g − g₀`. При `lam = 0` приём равносилен `2·g₀ ≤ g` при любом
+числе параметров `P`. Следствие: волокно на 3472 параметров и блок на миллион
+проходят один и тот же тест (при `g > 0`; P2-63: у волокна цена нулевая, банк 216 → 235). -/
+theorem zero_price_admit_iff {g g₀ P : ℝ} (hg : 0 < g) :
+    keptGain g (g - g₀) (g₀ + 0 * P) = g ↔ 2 * g₀ ≤ g := by
+  unfold keptGain
+  constructor
+  · intro h
+    split at h
+    · linarith
+    · linarith
+  · intro h
+    split
+    · rfl
+    · linarith
+
+/-- **С положительной ценой приём ограничивает цену сверху.** Если волокно
+принято при цене `lam·P`, то `lam·P ≤ g − 2·g₀`: цена параметров не превосходит
+чистого выигрыша за вычетом ещё одного минимального выигрыша. При `g₀ > 0`
+случай `g = 0` исключён посылкой `0 < g` (минимальный выигрыш не нужен): нулевой выигрыш даёт `keptGain = 0 = g`
+и при отказе порога. -/
+theorem paid_admit_le {g g₀ lam P : ℝ} (hg : 0 < g)
+    (h : keptGain g (g - g₀) (g₀ + lam * P) = g) : lam * P ≤ g - 2 * g₀ := by
+  unfold keptGain at h
+  split at h
+  · linarith
+  · linarith
+
 end Hagi.System
