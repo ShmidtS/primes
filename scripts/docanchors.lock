@@ -1,3 +1,5 @@
+Hagi/Contracts/HadamardRotateInvariant.lean:117	fisher_eq_rotate_logits|inner
+Hagi/Core/Hadamard.lean:234	perRow_error_after_rotation_le|decl
 Hagi/Probability/PairedGain.lean:70	radius|decl
 Hagi/Probability/PairedGain.lean:749	admit_false_le_clipped_one_sided|decl
 Hagi/Research/Legacy/CorePremisesDerived.lean:35	conj8_h_emp_smooth_derived|decl
