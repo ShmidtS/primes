@@ -326,6 +326,7 @@ import Hagi.Budget.ResidualVQ
 import Hagi.Budget.RDAlloc
 import Hagi.Budget.JointCost
 import Hagi.Architecture.FactorizedMerge
+import Hagi.Architecture.DeadUnitPrune
 import Hagi.Architecture.SupportPruning
 import Hagi.Challenge.MasterChallengeV3
 import Hagi.Challenge.MasterChallengeV4Kernel
