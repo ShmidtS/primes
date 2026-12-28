@@ -303,6 +303,7 @@ import Hagi.System.GrowthComputed
 import Hagi.System.GrowthAdapter
 import Hagi.System.InboxSafety
 import Hagi.System.PaidGrowthLedger
+import Hagi.System.MarginalStop
 import Hagi.System.DerivedState
 import Hagi.Training.GrowthComputedCert
 import Hagi.System.StepCertificate
