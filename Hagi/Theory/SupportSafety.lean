@@ -140,6 +140,31 @@ theorem rmsN_dead_coordinate_visible {ε : ℝ} (hε : 0 < ε) :
     have hone : (1 : ℝ) = 1 / Real.sqrt 2 := by linarith
     linarith
 
+/-- **Количественное следствие: подсчёт по меньшему числу координат строго
+уменьшает масштаб** всех живых координат. При неизменной сумме квадратов `S`
+замена счётчика `d` на `d' < d` повышает среднее `S/d'`, значит увеличивает
+знаменатель и уменьшает масштаб. Именно это происходит, если после удаления
+точно нулевых координат нормировать по числу *сохранённых* измерений: доля
+сохранённых `d'/d` входит в масштаб как `√(d/d')`, то есть все живые
+координаты ужимаются согласованно. Отсюда правило: при хранении только
+ненулевых измерений счётчик в знаменателе RMSNorm обязан остаться исходным. -/
+theorem rms_scale_lt_of_smaller_count {ε S d d' : ℝ} (hε : 0 < ε) (hS : 0 < S)
+    (hd : 0 < d') (hlt : d' < d) :
+    (Real.sqrt (S / d' + ε))⁻¹ < (Real.sqrt (S / d + ε))⁻¹ := by
+  have hdpos : (0 : ℝ) < d := lt_trans hd hlt
+  have hdiv : S / d < S / d' := by
+    apply div_lt_div_of_pos_left hS hd hlt
+  have hle : S / d + ε < S / d' + ε := by linarith
+  have hpos1 : (0 : ℝ) < S / d + ε := by
+    have : (0 : ℝ) < S / d := div_pos hS hdpos
+    linarith
+  have hpos2 : (0 : ℝ) < S / d' + ε := by
+    have : (0 : ℝ) < S / d' := div_pos hS hd
+    linarith
+  have hsq : Real.sqrt (S / d + ε) < Real.sqrt (S / d' + ε) :=
+    Real.sqrt_lt_sqrt hpos1.le hle
+  exact (inv_lt_inv₀ (Real.sqrt_pos.mpr hpos2) (Real.sqrt_pos.mpr hpos1)).2 hsq
+
 end NormCoupling
 
 end Hagi.Theory.SupportSafety
