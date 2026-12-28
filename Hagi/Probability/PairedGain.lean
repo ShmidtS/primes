@@ -1245,4 +1245,31 @@ theorem harm_not_proven_of_nonpos (harm r tol : ℝ) (hr : 0 ≤ r) (htol : 0 �
 theorem harm_pos_but_not_proven (harm r : ℝ) (h0 : 0 < harm) (hr : harm ≤ r) :
     0 < harm ∧ harm - r ≤ 0 := ⟨h0, by linarith⟩
 
+/-- **Потолок среднего клипнутого вреда.** Каждое клипнутое значение не превосходит `c`,
+поэтому их среднее тоже не превосходит `c`. -/
+theorem clipped_mean_le_c (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (d : Fin n → ℝ) :
+    (∑ i, clip c (d i)) / (n : ℝ) ≤ c := by
+  by_cases hn : n = 0
+  · simp [hn]; exact hc
+  · have hnpos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+    have hs : ∑ i, clip c (d i) ≤ ∑ _i : Fin n, c := by
+      refine Finset.sum_le_sum fun i _ => ?_
+      have h1 := clip_abs_le c (d i) hc
+      linarith [(abs_le.mp h1).2]
+    have h2 : (∑ _i : Fin n, c) = (n : ℝ) * c := by
+      simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    rw [div_le_iff₀ hnpos]
+    linarith [h2]
+
+/-- **Потолок доказуемого вреда.** Нижняя граница вреда
+`lcb = mean(clip_c(h)) − tail − r` не превосходит `c − r`: клип ограничивает не только
+радиус, но и саму доказуемую величину. Следствие для выбора константы: чтобы доказать
+равномерный вред `H`, нужно `c ≥ H + r`. Замер P2-80 на 25 волокнах: потолок при
+`c = 0.05 / 1 / 3` равен `0.036 / 0.850 / 2.580` ната. -/
+theorem harm_lcb_le_ceiling (c : ℝ) (hc : 0 ≤ c) (n : ℕ) (h : Fin n → ℝ)
+    (tail r : ℝ) (ht : 0 ≤ tail) :
+    (∑ i, clip c (h i)) / (n : ℝ) - tail - r ≤ c - r := by
+  have := clipped_mean_le_c c hc n h
+  linarith
+
 end Hagi.Probability.PairedGain
