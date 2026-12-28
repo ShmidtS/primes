@@ -60,6 +60,18 @@ theorem price_le_iff_breakEven_le {bytes gain N : ℝ} (hg : 0 < gain) (hN : 0 <
   rw [div_le_iff₀ hN, div_le_iff₀ hg]
   constructor <;> intro h <;> nlinarith
 
+/-- **Бюджет объёма**: сколько байт можно позволить при `N` символах и выигрыше `gain`. -/
+noncomputable def volumeBudget (N gain : ℝ) : ℝ := N * gain / mdlFactor
+
+/-- **Инженерная форма закона**: цена не выше выигрыша тогда и только тогда, когда объём не
+превышает бюджет. Это та же точка окупаемости, вывернутая на объём, — в таком виде её можно
+применять к архитектуре: бюджет параметров считается из данных и качества. -/
+theorem price_le_iff_bytes_le_budget {bytes gain N : ℝ} (hN : 0 < N) :
+    mdlPrice bytes N ≤ gain ↔ bytes ≤ volumeBudget N gain := by
+  unfold mdlPrice volumeBudget
+  rw [div_le_iff₀ hN, le_div_iff₀ (mdlFactor_pos)]
+  constructor <;> intro h <;> nlinarith
+
 /-- Если данных меньше точки окупаемости, объём по MDL недопустим: цена строго выше выигрыша. -/
 theorem inadmissible_of_lt_breakEven {bytes gain N : ℝ} (hg : 0 < gain)
     (hN : 0 < N) (h : N < breakEvenSymbols bytes gain) : gain < mdlPrice bytes N := by
