@@ -327,6 +327,7 @@ import Hagi.Budget.ResidualVQ
 import Hagi.Budget.RDAlloc
 import Hagi.Budget.JointCost
 import Hagi.Architecture.FactorizedMerge
+import Hagi.Architecture.WidenCostConcentration
 import Hagi.Architecture.AdapterResidual
 import Hagi.Architecture.DeadUnitPrune
 import Hagi.Architecture.SupportPruning

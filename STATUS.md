@@ -51,6 +51,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [ResidualSplit.lean](Hagi/Architecture/ResidualSplit.lean) — по определению ResidualGateOn(η, E, C, P) ↔ η·E − C − P > 0. — `residual_gate_two_sided`, `ResidualGateOn`
 - [SpaceDecoupling.lean](Hagi/Architecture/SpaceDecoupling.lean) — **Ненулевая ёмкость на R**: ненулевое направление дополнения v фиксируется проекцией P_R, поэтому R-координаты при таком обновлении действительно двигаются. — `spaceDecoupling_capacity`
 - [SupportPruning.lean](Hagi/Architecture/SupportPruning.lean) — **Пороговое обнуление не сохраняет операцию.** Если существует ненулевой вес w j с модулем не больше порога ε, то порогово-обнулённый слой отличается от исходного на некотором входе. Свидетель — вход с единицей в координате j. — `threshold_not_function_preserving`
+- [WidenCostConcentration.lean](Hagi/Architecture/WidenCostConcentration.lean) — **Прирост последнего удвоения — 3/4 итогового объёма.** Три четверти всех параметров квадратного ствола добавлены последним удвоением; все предыдущие вместе дают лишь четверть. — `last_doubling_share`
 
 ## Hagi/Autonomy/
 
