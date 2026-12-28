@@ -31,6 +31,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [Configuration.lean](Hagi/Architecture/Configuration.lean) — при N·r < d и d > 0 хранение (N·r)·d параметров строго дешевле d·d. — `config_storage_beats_dense`
 - [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — из Uᵀ·V = 0 следует ⟨U·z, V·w⟩ = 0. — `fiberCross`
 - [DeadUnitPrune.lean](Hagi/Architecture/DeadUnitPrune.lean) — **Бесплатное удаление при φ 0 = 0.** Для активаций с φ 0 = 0 (SwiGLU, ReLU, tanh, GELU в нуле) вклад мёртвой единицы равен нулю: она удаляется без правки сдвига и без изменения функции. Именно этот случай реализует grow_width, обнуляя новые строки W_gate/W_… — `nextOut_dead_unit_zero`
+- [DiskUnit.lean](Hagi/Architecture/DiskUnit.lean) — Для вещественного c условие |1 − c| > 1 есть выход за отрезок [0, 2]. — `disk_outside_interval`
 - [DomainSeamPadding.lean](Hagi/Architecture/DomainSeamPadding.lean) — **Слияние невозможно при пустом списке кандидатов: нужно ≥ 2.** — `merge_skip_of_empty`
 - [FactorRank.lean](Hagi/Architecture/FactorRank.lean) — точное разложение M = W·H с поэлементно неотрицательными W, H; nonnegRank M задаёт наименьшую допустимую внутреннюю размерность. — `nonnegFactorization`, `nonnegRank`
 - [FactorizedMerge.lean](Hagi/Architecture/FactorizedMerge.lean) — на конечном непустом множестве, если для каждого i выполнено ‖R_i − (W_i − C)‖ ≤ δ_i, то ‖fullMerge(W) − (C + meanResidual(R))‖ не превосходит среднего. — `factorized_error_bound`
@@ -772,6 +773,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `iter_mono_escape`, `mul_mono`, `deP2_block_grows_at_121` | **Монотонный побег (20x):** неубывающая F с F s ≥ s + δ на луче даёт F^[n] s₀ ≥ s₀ + nδ; для DE-P2 блок при s = 1.21 даёт ≥ 1.9 — повторное применение расходится | доказано |
 - [TwnScale.lean](Hagi/Optimization/TwnScale.lean) — оптимальный масштаб тернарной сети: при фиксированном активном сете S ошибка ∑_S (w_i − sign w_i·γ)² минимальна при γ = mean_S |w_i| — `twn_optimal_scale`, `sq_sub_sign_eq`
 - [ZeroAbsorbingGrowth.lean](Hagi/Optimization/ZeroAbsorbingGrowth.lean) — **Ноль — поглощающее состояние: обнулённая часть не оживает никогда.** Если сигнал единицы равен нулю на каждом шаге, то её входной вес остаётся начальным на каждом шаге. Доказательство — индукция по номеру шага, поэтому утверждение сильнее одношагового: эт… — `dead_forever`
+- [ZoloZeroOvershoot.lean](Hagi/Optimization/ZoloZeroOvershoot.lean) — При x₀ = 1 семейство переходит в квинтику Тейлора–2: (15/8, −10/8, 3/8). — `zolo_taylor2`
 
 ## Hagi/Pretraining/
 

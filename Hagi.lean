@@ -794,6 +794,8 @@ import Hagi.Theory.EquimarginalGrowth
 import Hagi.Theory.BlockSupportStorage
 import Hagi.Theory.TropicalHomotopy
 import Hagi.Theory.AnfConditioning
+import Hagi.Optimization.ZoloZeroOvershoot
+import Hagi.Architecture.DiskUnit
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
 import Hagi.Theory.WeightDecayLeak
