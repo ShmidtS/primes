@@ -796,6 +796,7 @@ import Hagi.Theory.TropicalHomotopy
 import Hagi.Theory.AnfConditioning
 import Hagi.Optimization.ZoloZeroOvershoot
 import Hagi.Architecture.DiskUnit
+import Hagi.Model.LpvPoleMemory
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
 import Hagi.Theory.WeightDecayLeak
