@@ -264,6 +264,7 @@ import Hagi.Model.CEMarkovConfidence
 import Hagi.Model.NonlinearCE
 import Hagi.Model.CEStorageBound
 import Hagi.Model.CEPadding
+import Hagi.Model.AcceptCostQuadratic
 import Hagi.Model.BatchCEDescent
 import Hagi.Model.BatchCEDescentFixtures
 import Hagi.Model.BatchCEDescentHalfEta

@@ -413,6 +413,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 ## Hagi/Model/
 
+- [AcceptCostQuadratic.lean](Hagi/Model/AcceptCostQuadratic.lean) — **При бюджете T книга растёт как корень из вычислений.** Если суммарная цена D приёмов не превосходит T и a > 0, то D² ≤ 2T/a, то есть D ≤ √(2T/a). Удешевление приёма в k раз увеличивает достижимое число доменов лишь в √k раз. — `domains_under_budget`
 - [Adaptive.lean](Hagi/Model/Adaptive.lean) — УРОВЕНЬ 1b: ЛИНЕЙНОСТЬ ВОЗМУЩЕНИЯ ПО α — норма отклонения блока от входа растёт ЛИНЕЙНО по |α| (малые α — малое возмущение; управление глубиной через один скаляр). — `rezero_perturb_bound`
 - [AdaptiveChunking.lean](Hagi/Model/AdaptiveChunking.lean) — Каждая не-первая голова парного маршрута лежит ровно на θ-токене. — `theta_of_mem_adjacentHeads_tail`
 - [AlignmentRisk.lean](Hagi/Model/AlignmentRisk.lean) — для непустого конечного словаря V, строго положительных нормированных p, q: V → ℝ, c ≥ 0 и односторонней посылки risk ≤ c·(½·Σ_v |p_v − q_v|) даёт (формулировка обрывается в оригинале). — `kl_budget_risk_bound`
