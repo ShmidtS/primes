@@ -1,7 +1,7 @@
 h_emp files: 35
 h_emp identifiers: 99
 h_emp proven theorems: 10
-primitive defs: 24
+primitive defs: 25
 operational premise names: 11
 
 [premise classes]
@@ -77,6 +77,7 @@ Hagi/Model/SoftmaxPerturb.lean:lse
 Hagi/Model/SoftmaxPerturb.lean:softmax
 Hagi/Probability/AnchorRelay.lean:tvDist
 Hagi/Probability/BernoulliKLRadius.lean:klBern
+Hagi/Probability/EntropyModeBound.lean:entropy
 Hagi/Probability/MacroButterfly.lean:ent
 Hagi/Probability/Optimality.lean:klPair
 Hagi/Probability/PmiPinskerLower.lean:klJoint

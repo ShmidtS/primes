@@ -194,6 +194,7 @@ import Hagi.Probability.FisherRowScore
 import Hagi.Probability.GaugeUniqueness
 import Hagi.Probability.ExportEqualize
 import Hagi.Probability.ExactLawGate
+import Hagi.Probability.EntropyModeBound
 import Hagi.Theory.BennettOneSided
 import Hagi.Theory.BennettJacobianMajorizer
 import Hagi.Theory.BennettClip
