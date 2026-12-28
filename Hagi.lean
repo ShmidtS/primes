@@ -735,6 +735,7 @@ import Hagi.Theory.CertifyThenCommit
 import Hagi.Theory.FullPipeline
 import Hagi.Theory.BlockAdmission
 import Hagi.Theory.BlockLipschitz
+import Hagi.Theory.SupportSafety
 import Hagi.Theory.FunctionPreservingGrowth
 import Hagi.Theory.FirstLayerGrad
 import Hagi.Theory.FirstLayerLip
