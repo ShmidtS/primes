@@ -72,5 +72,24 @@ theorem breakeven_negative_of_small_frame {M N C : ℝ} (hN : 0 < N) (hln : 0 < 
   have : C - M < 0 := by linarith
   exact div_neg_of_neg_of_pos (by nlinarith) hN
 
+/-- Объём модели в байтах при `bpw` битах на параметр. -/
+noncomputable def modelBytes (params bpw : ℝ) : ℝ := params * bpw / 8
+
+/-- **Порог разрядности**: модель окупается тогда и только тогда, когда разрядность её хранения не
+    выше `(C_без − C_с)·8/params`. Квантизация здесь — не оптимизация, а предусловие: при слишком
+    большой разрядности модель не окупается **ни при какой точности предсказания**. -/
+theorem bpw_threshold {params bpw C_without C_with : ℝ}
+    (h : C_without - C_with < params * bpw / 8) :
+    C_without < modelBytes params bpw + C_with := by
+  unfold modelBytes
+  linarith
+
+/-- Обратная сторона: при разрядности не выше порога модель окупается с запасом. -/
+theorem bpw_pays {params bpw C_without C_with : ℝ}
+    (h : params * bpw / 8 ≤ C_without - C_with) :
+    modelBytes params bpw + C_with ≤ C_without := by
+  unfold modelBytes
+  linarith
+
 end Hagi.Theory.PredictorBreakeven
 
