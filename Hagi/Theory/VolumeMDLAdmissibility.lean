@@ -113,4 +113,31 @@ theorem required_data_multiple {bytes gain N : ℝ} (hb : 0 < bytes) (hg : 0 < g
   rw [one_lt_div hN]
   exact h
 
+/-- Суммарная цена компонента в натах: `mdlFactor·bytes`. Не зависит от числа символов —
+    именно эта величина сравнивается с суммарным выигрышем. -/
+noncomputable def totalPrice (bytes : ℝ) : ℝ := mdlFactor * bytes
+
+/-- Суммарный выигрыш компонента, зарабатывающего только на своих `n` символах. -/
+noncomputable def totalGain (gain n : ℝ) : ℝ := gain * n
+
+/-- **Закон локальности**: доменно-локальный компонент допустим тогда и только тогда, когда
+    символов **в его собственном домене** не меньше `N*`. Полный объём корпуса в условие не
+    входит: цена платится за все байты, а выигрыш зарабатывается только на своих символах. -/
+theorem local_admissible_iff {bytes gain n : ℝ} (hg : 0 < gain) :
+    totalPrice bytes ≤ totalGain gain n ↔ breakEvenSymbols bytes gain ≤ n := by
+  unfold totalGain totalPrice breakEvenSymbols
+  rw [div_le_iff₀ hg]
+  constructor <;> intro h <;> nlinarith
+
+/-- **Множитель локальности**: тот же компонент, оценённый по полному корпусу `N`, требует
+    выигрыша в `N/n` раз больше — потому что цена одна, а зарабатывает он лишь на `n` символах. -/
+theorem locality_penalty {bytes N n : ℝ} (hb : 0 < bytes) (hn : 0 < n) (hN : 0 < N) :
+    mdlPrice bytes N / mdlPrice bytes n = n / N := by
+  unfold mdlPrice
+  have hf : mdlFactor * bytes ≠ 0 := ne_of_gt (mul_pos mdlFactor_pos hb)
+  have hN0 : N ≠ 0 := ne_of_gt hN
+  have hn0 : n ≠ 0 := ne_of_gt hn
+  field_simp
+  rw [div_self (ne_of_gt mdlFactor_pos)]
+
 end Hagi.Theory.VolumeMDL
