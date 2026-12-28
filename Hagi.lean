@@ -326,6 +326,7 @@ import Hagi.Budget.ResidualVQ
 import Hagi.Budget.RDAlloc
 import Hagi.Budget.JointCost
 import Hagi.Architecture.FactorizedMerge
+import Hagi.Architecture.SupportPruning
 import Hagi.Challenge.MasterChallengeV3
 import Hagi.Challenge.MasterChallengeV4Kernel
 import Hagi.System.Certificates
@@ -781,6 +782,7 @@ import Hagi.Theory.TrainerBenchmark
 import Hagi.Theory.CertSandwichBench
 import Hagi.Theory.MiniHagi
 import Hagi.Theory.MiniHagi2
+import Hagi.Cert.PathNoise
 
 import Hagi.Theory.MiniHagiLoop
 import Hagi.Theory.MasterTheoremV3
