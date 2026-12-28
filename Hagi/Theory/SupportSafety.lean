@@ -84,6 +84,57 @@ theorem colSupport_card_lt (W : m → n → ℝ) (h : ∃ j, ∀ i, W i j = 0) :
   calc (colSupport W).card < (Finset.univ : Finset n).card := Finset.card_lt_card hsub
     _ = Fintype.card n := Finset.card_univ
 
+/-- Точный носитель по строке `i`: входные координаты, где коэффициент этой строки
+ненулевой. Именно эти произведения нужно реально считать. -/
+noncomputable def rowSupport (W : m → n → ℝ) (i : m) : Finset n := by
+  classical
+  exact Finset.univ.filter (fun j => W i j ≠ 0)
+
+/-- **Сертификат минимизации вычислений:** выход строки `i` равен сумме только по её
+точному носителю. Значит умножения на точно нулевые коэффициенты можно не выполнять,
+и результат при этом **тот же самый**, а не приближённый. -/
+theorem matVec_eq_sum_rowSupport (W : m → n → ℝ) (x : n → ℝ) (i : m) :
+    matVec W x i = ∑ j ∈ rowSupport W i, W i j * x j := by
+  classical
+  unfold matVec rowSupport
+  exact (Finset.sum_subset (Finset.filter_subset _ _) (fun j _ hj => by
+    have hz : W i j = 0 := by
+      by_contra hne
+      exact hj (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne⟩)
+    rw [hz, zero_mul])).symm
+
+/-- **Экономия вычислений строгая, если в строке есть нулевой коэффициент:** носитель
+строки меньше полной ширины, то есть число умножений этой строки строго падает. -/
+theorem rowSupport_card_lt (W : m → n → ℝ) (i : m) (h : ∃ j, W i j = 0) :
+    (rowSupport W i).card < Fintype.card n := by
+  classical
+  obtain ⟨j, hj⟩ := h
+  have hnot : j ∉ rowSupport W i := by
+    simp only [rowSupport, Finset.mem_filter, Finset.mem_univ, true_and]
+    intro hne
+    exact hne hj
+  have hsub : rowSupport W i ⊂ (Finset.univ : Finset n) := by
+    refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, ?_⟩
+    intro heq
+    have hmem : j ∈ (Finset.univ : Finset n) := Finset.mem_univ j
+    rw [← heq] at hmem
+    exact hnot hmem
+  calc (rowSupport W i).card < (Finset.univ : Finset n).card := Finset.card_lt_card hsub
+    _ = Fintype.card n := Finset.card_univ
+
+/-- **Сквозная композиция: внутренняя размерность сокращается до носителя.** Выход двух
+слоёв `W₂ (W₁ x)` равен тому же выражению, где внутренняя сумма идёт только по
+`colSupport W₁`. Это и есть сертификат сокращения промежуточной ширины для **линейного**
+участка; для участка с RMSNorm действует запрет из раздела ниже. -/
+theorem matVec_comp_eq_sum_colSupport {m n p : Type} [Fintype n] [Fintype p]
+    (W₁ : p → n → ℝ) (W₂ : m → p → ℝ) (x : n → ℝ) (k : m) :
+    matVec W₂ (matVec W₁ x) k
+      = ∑ i, W₂ k i * (∑ j ∈ colSupport W₁, W₁ i j * x j) := by
+  change (∑ i, W₂ k i * (matVec W₁ x) i)
+    = ∑ i, W₂ k i * (∑ j ∈ colSupport W₁, W₁ i j * x j)
+  refine Finset.sum_congr rfl (fun i _ => ?_)
+  rw [matVec_eq_sum_colSupport W₁ x i]
+
 end LinearMap
 
 section NormCoupling
