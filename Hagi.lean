@@ -789,6 +789,7 @@ import Hagi.Theory.MiniHagi
 import Hagi.Theory.MiniHagi2
 import Hagi.Cert.PathNoise
 import Hagi.Cert.PathNoiseAggregate
+import Hagi.Cert.GateBias
 
 import Hagi.Theory.MiniHagiLoop
 import Hagi.Theory.MasterTheoremV3
