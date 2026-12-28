@@ -52,5 +52,26 @@ theorem support_le_full {n : Type*} [Fintype n] (C : Finset n) :
     C.card ≤ Fintype.card n :=
   Finset.card_le_univ C
 
+/-- Масштабирование вектора: `scale g y i = g i * y i`. -/
+noncomputable def scale {n : Type*} (g y : n → ℝ) : n → ℝ := fun i => g i * y i
+
+/-- Нулевой масштаб в координате уничтожает её при любом входе. -/
+theorem scale_zero {n : Type*} (g y : n → ℝ) (i : n) (h : g i = 0) :
+    scale g y i = 0 := by
+  unfold scale
+  rw [h, zero_mul]
+
+/-- **Ветка заперта в подпространстве.** Если проекция читает вход только из `C`
+    (`apply_eq_of_block`) и масштаб равен нулю вне `C`, то выход ветки равен нулю вне `C`
+    и не зависит от входа вне `C`. Это точная формулировка того, что «ширина машинерии»
+    равна размеру `C`, как бы ни была широка остальная часть вектора. -/
+theorem branch_confined {m n : Type*} [Fintype n] [DecidableEq n] (W : m → n → ℝ) (g : m → ℝ)
+    (x : n → ℝ) (C : Finset n) (B : Finset m)
+    (hC : ∀ j, j ∉ C → ∀ i, W i j = 0) (hB : ∀ i, i ∉ B → g i = 0) :
+    (∀ i, i ∉ B → scale g (mv W x) i = 0) ∧
+      scale g (mv W x) = scale g (mv W (fun j => if j ∈ C then x j else 0)) := by
+  refine ⟨fun i hi => scale_zero g (mv W x) i (hB i hi), ?_⟩
+  rw [apply_eq_of_block W x C hC]
+
 end Hagi.Theory.BlockSupport
 
