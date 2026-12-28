@@ -612,6 +612,7 @@ import Hagi.Optimization.SpectralGainLength
 import Hagi.Optimization.PercolationPath
 import Hagi.Optimization.Checkpoint
 import Hagi.Probability.GateDetectionBudget
+import Hagi.Probability.ReliabilityConfidenceFrontier
 import Hagi.Probability.GibbsCore
 import Hagi.Step.BatchBudget
 import Hagi.Step.RobustDescent
