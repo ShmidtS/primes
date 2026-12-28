@@ -787,6 +787,7 @@ import Hagi.Theory.DerivedConfig
 import Hagi.Theory.AutoTransferGate
 import Hagi.Theory.PrunePercolation
 import Hagi.Theory.ProcrustesTransfer
+import Hagi.Theory.VolumeMDLAdmissibility
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
 import Hagi.Theory.WeightDecayLeak
