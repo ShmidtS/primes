@@ -766,6 +766,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `iter_conv_one_requires_fixed`, `mulpolar_at_one`, `mulpolar_iter_fixed_iff` | **Сходимость к 1 требует p(1)=±1 (20t):** итерации непрерывного T сходятся к 1 ⇒ T 1 = 1; для s ← s·p(s)² это ⇔ p 1 = ±1; Remez-схемы с p₀(1)=1.274 как итератор не сходятся | доказано |
   | `iter_mono_escape`, `mul_mono`, `deP2_block_grows_at_121` | **Монотонный побег (20x):** неубывающая F с F s ≥ s + δ на луче даёт F^[n] s₀ ≥ s₀ + nδ; для DE-P2 блок при s = 1.21 даёт ≥ 1.9 — повторное применение расходится | доказано |
 - [TwnScale.lean](Hagi/Optimization/TwnScale.lean) — оптимальный масштаб тернарной сети: при фиксированном активном сете S ошибка ∑_S (w_i − sign w_i·γ)² минимальна при γ = mean_S |w_i| — `twn_optimal_scale`, `sq_sub_sign_eq`
+- [ZeroAbsorbingGrowth.lean](Hagi/Optimization/ZeroAbsorbingGrowth.lean) — **Ноль — поглощающее состояние: обнулённая часть не оживает никогда.** Если сигнал единицы равен нулю на каждом шаге, то её входной вес остаётся начальным на каждом шаге. Доказательство — индукция по номеру шага, поэтому утверждение сильнее одношагового: эт… — `dead_forever`
 
 ## Hagi/Pretraining/
 
