@@ -790,6 +790,7 @@ import Hagi.Theory.ProcrustesTransfer
 import Hagi.Theory.VolumeMDLAdmissibility
 import Hagi.Theory.AdmissibleFractionCeiling
 import Hagi.Theory.LocalityTransfer
+import Hagi.Theory.EquimarginalGrowth
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
 import Hagi.Theory.WeightDecayLeak
