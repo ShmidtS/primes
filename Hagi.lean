@@ -801,6 +801,7 @@ import Hagi.Theory.EvidenceDuplication
 import Hagi.Theory.SubsetMeanGap
 import Hagi.Theory.VerifiedOnly
 import Hagi.Theory.RankPressure
+import Hagi.Theory.ProtectionCapacity
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
