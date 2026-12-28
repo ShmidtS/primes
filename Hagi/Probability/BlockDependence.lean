@@ -147,4 +147,28 @@ theorem ar1_understates_of_slow_decay (ρ ρ₂ : ℝ) (hρ0 : 0 ≤ ρ) (hρ1 :
     field_simp [hne]; ring
   linarith
 
+/-- **Цена удвоения точности при дальней зависимости.** Если фактор дисперсии растёт как
+`F(n) = K·n^β` при `β < 1`, то `Var(mean_n) = σ²·K·n^(β−1)` и радиус масштабируется как
+`n^((β−1)/2)`. Увеличение числа окон в `2^(2/(1−β))` раз уменьшает радиус ровно вдвое.
+Замер P2-76: `β ≈ 0.60` (детрендинг), то есть 32× окон на двукратное улучшение вместо
+4× при iid. -/
+theorem halving_cost {β : ℝ} (hβ : β < 1) {n : ℝ} (hn : 0 < n) :
+    (n * (2 : ℝ) ^ (2 / (1 - β))) ^ ((β - 1) / 2) = n ^ ((β - 1) / 2) / 2 := by
+  have h1 : (1 : ℝ) - β ≠ 0 := by linarith
+  have h2 : (0 : ℝ) < (2 : ℝ) ^ (2 / (1 - β)) := by positivity
+  rw [Real.mul_rpow hn.le h2.le]
+  rw [← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 2)]
+  have key : (2 : ℝ) ^ (2 / (1 - β) * ((β - 1) / 2)) = (2 : ℝ) ^ (-1 : ℝ) := by
+    congr 1
+    field_simp [h1]
+    ring
+  rw [key, Real.rpow_neg_one]
+  ring
+
+/-- **Проверка на iid.** При `β = 0` множитель равен 4 — классический результат. -/
+theorem halving_cost_iid : (2 : ℝ) ^ (2 / (1 - (0 : ℝ))) = 4 := by norm_num
+
+/-- **Проверка на измеренном `β`.** При `β = 0.6` (P2-76) множитель равен 32. -/
+theorem halving_cost_measured : (2 : ℝ) ^ (2 / (1 - (0.6 : ℝ))) = 32 := by norm_num
+
 end Hagi.Probability.BlockDependence
