@@ -105,4 +105,19 @@ theorem residual_pos {c c₀ : ℝ} (hc : 0 < c) (h₀ : 0 < c₀) (k : ℕ) :
   unfold residual
   exact mul_pos (pow_pos hc k) h₀
 
+/-- **Суммарный прирост не зависит от порядка** при постоянной относительной доле `c`:
+    `Σᵢ c·ceᵢ = c·Σᵢ ceᵢ`. Значит порядок подачи доменов **не** меняет суммарный выигрыш — только
+    распределение остатков по доменам. -/
+theorem gain_order_invariant {ι : Type*} [Fintype ι] (ce : ι → ℝ) (c : ℝ) :
+    ∑ i, c * ce i = c * ∑ i, ce i := by
+  rw [Finset.mul_sum]
+
+/-- **Суммарный прирост при постоянной доле равен `c·Σce`** и потому не превосходит
+    `Σce` при `0 ≤ c ≤ 1`. -/
+theorem gain_le_total_room {ι : Type*} [Fintype ι] (ce : ι → ℝ) (c : ℝ)
+    (hc1 : c ≤ 1) (hce : ∀ i, 0 ≤ ce i) :
+    ∑ i, c * ce i ≤ ∑ i, ce i := by
+  rw [gain_order_invariant]
+  exact mul_le_of_le_one_left (Finset.sum_nonneg (fun i _ => hce i)) hc1
+
 end Hagi.Theory.InsampleBias
