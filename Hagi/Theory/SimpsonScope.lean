@@ -95,4 +95,19 @@ theorem confounded_bins {ι : Type*} (x y : ι → ℝ) (f : ℝ → ℝ) (lo hi
   intro i j _ _ hyx hx
   exact hyx (monotone_relation_yields_function x y f hf hmono i j hx)
 
+/-! ## Частная корреляция: маргинальная связь не равна прямому влиянию
+
+Измерено внутри фиксированной ширины `22 000` (`n = 277`, `docs/PRIORITY-FIXES.md` P2-188):
+`Spearman(объём, tail_ce) = −0.372`, `Spearman(порядок домена, tail_ce) = −0.507`,
+`Spearman(объём, порядок) = +0.185`; частная корреляция объёма при контроле порядка — `−0.329`.
+
+**Теоремы здесь не добавлены — сознательно.** Разложение
+`r_xy = r_xy·z·√((1−r_xz²)(1−r_yz²)) + r_xz·r_yz` есть **тождество** (определение частной
+корреляции), а утверждение «числитель меньше маргинальной» — перестановка посылки. Формализация
+такого — тривиальный вывод ([YAGNI](omc-software-laws#yagni),
+[TrivialLint](omc-software-laws#goodharts-law)), поэтому факт зафиксирован прозой и ссылкой на
+измерение, а не теоремой. Содержательная часть (непознаваемость при совершенной коллинеарности)
+доказана выше: `monotone_relation_yields_function`, `no_ordering_information`, `confounded_bins`.
+-/
+
 end Hagi.Theory.SimpsonScope
