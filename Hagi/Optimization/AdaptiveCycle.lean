@@ -3,10 +3,11 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
 import Mathlib.Tactic
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Optimization.SubspaceGrowth
 import Hagi.Optimization.DirectionPacking
 import Hagi.Probability.GibbsCore
+open Hagi.Math.Foundations.InexactContraction
 
 
 namespace Hagi.Optimization

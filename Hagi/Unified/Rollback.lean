@@ -2,7 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib.Tactic
-import Hagi.Learning.ContinualForgetting
+import Hagi.Cert.ForgetCore
 
 /-!
 # Rollback — откат приёма блока должен быть полным
@@ -82,8 +82,8 @@ theorem honestCE_accepted (installed candidate : ℝ) :
 относительно снимка (модель после отката = модель до приёма). -/
 theorem rolled_back_forget_zero (pre installed : ℝ) (h : installed = pre)
     (post : Fin 1 → ℝ) (hpost : post 0 = installed) :
-    Hagi.Learning.ContinualForgetting.forget (fun _ => pre) post 0 = 0 := by
-  unfold Hagi.Learning.ContinualForgetting.forget
+    Hagi.Cert.ForgetCore.forget (fun _ => pre) post 0 = 0 := by
+  unfold Hagi.Cert.ForgetCore.forget
   rw [hpost, h]; ring
 
 /-- Позиционный откат: параметр с индексом `i` получает снимок с индексом `i`

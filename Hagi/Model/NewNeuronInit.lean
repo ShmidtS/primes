@@ -25,7 +25,7 @@ import Hagi.Model.SoftmaxPerturb
 защищает лишь при `φ 0 = 0`.
 -/
 
-namespace Hagi.Training.NewNeuronInit
+namespace Hagi.Model.NewNeuronInit
 
 open scoped BigOperators
 open Hagi.Model.SoftmaxPerturb (softmax)
@@ -271,4 +271,4 @@ theorem new_out_zero_kills_input_grad {ι o : Type} [Fintype ι] [Fintype o] {d0
     simp [hout]
   · simp [hjj]
 
-end Hagi.Training.NewNeuronInit
+end Hagi.Model.NewNeuronInit

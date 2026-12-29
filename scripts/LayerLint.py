@@ -64,12 +64,9 @@ LAYER_EXCEPTIONS = {
     # сокращающийся baseline межпапочных рёбер
     # External/MemT/GDN2 -> Optimization.InexactContraction
     # (внешний остров MemT; кандидат на вынос из дерева после миграции)
-    ("External/MemT/GDN2.lean", "Optimization/InexactContraction.lean"),
     # Learning -> higher layers (found when Learning was added to the map):
     # Learning/AdapterBank -> Training/NewNeuronInit (8),
     # Learning/ContinualForgetting -> Contracts/AuditLedger (7). Candidates to move down.
-    ("Learning/AdapterBank.lean", "Training/NewNeuronInit.lean"),
-    ("Learning/ContinualForgetting.lean", "Contracts/AuditLedger.lean"),
     # System(3) -> Learning(4). TrainingTransition imports Learning/ToyTrajectory, so
     # moving it down into System needs ToyTrajectory moved too — pinned until then.
     

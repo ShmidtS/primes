@@ -4,7 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 import Hagi.Core.Concat
 import Hagi.Energy.PairwiseCategorical
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Energy.SingleCellDescent
 import Mathlib.Tactic
 import Hagi.Runtime.BF16Delta
@@ -15,6 +15,7 @@ import Hagi.Probability.Concentration
 import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Core
+open Hagi.Math.Foundations.InexactContraction
 
 /-!
 # Разреженное локальное поле: суммы по соседям и подсчёт операций
@@ -445,7 +446,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 отображение `1[i = G]/m`, а потому точно после ОДНОГО шага — ни коэффициента сжатия,
 ни асимптотического пола `ε_round/(1−q)` (этот пол принадлежит настоящему
 сжатию с `0 < Δ`; см. `LatentEnergy.latent_iterate_err_bound`
-и `Hagi.Optimization.inexact_contraction_bound`, которые ТРЕБУЮТ
+и `Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound`, которые ТРЕБУЮТ
 `0 < Δ`). Отдельная теорема, а не протаскиваемый частный случай. -/
 theorem latent_update_degree_zero_exact_after_one (N : ι → Finset ι)
     (m : ℝ) (G : ι) (hN : ∀ i, N i = ∅) (z : ι → ℝ) :

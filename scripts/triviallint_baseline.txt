@@ -37,9 +37,9 @@
 # Hagi.Unified.MemorySemantics.certified_gain_margin — margin premise
 #   documents the certified memory contract.
 # Hagi.Unified.TC.certs_telescope — telescope binder contract.
-# Hagi.Learning.ContinualForgetting.floorsKept_trajectory — floor
+# Hagi.Contracts.ContinualForgetting.floorsKept_trajectory — floor
 #   schedule unused by the trajectory-form proof.
-# Hagi.Learning.ContinualForgetting.floor_floor_telescope — same.
+# Hagi.Contracts.ContinualForgetting.floor_floor_telescope — same.
 # Hagi.Training.AlternatingJoint.boundary_damage_bound — boundary
 #   regularization binder documents the alternating-joint contract.
 UNUSED_PARAM|Hagi.Core.gqa_cache_card
@@ -63,6 +63,6 @@ UNUSED_PARAM|Hagi.Unified.hagi_synthesis
 UNUSED_PARAM|Hagi.Unified.sustained_takeoff_struct
 UNUSED_PARAM|Hagi.Unified.MemorySemantics.certified_gain_margin
 UNUSED_PARAM|Hagi.Unified.TC.certs_telescope
-UNUSED_PARAM|Hagi.Learning.ContinualForgetting.floorsKept_trajectory
-UNUSED_PARAM|Hagi.Learning.ContinualForgetting.floor_floor_telescope
+UNUSED_PARAM|Hagi.Contracts.ContinualForgetting.floorsKept_trajectory
+UNUSED_PARAM|Hagi.Contracts.ContinualForgetting.floor_floor_telescope
 UNUSED_PARAM|Hagi.Training.AlternatingJoint.boundary_damage_bound

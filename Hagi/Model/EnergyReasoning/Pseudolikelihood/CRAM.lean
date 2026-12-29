@@ -4,7 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 import Hagi.Core.Concat
 import Hagi.Energy.PairwiseCategorical
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Energy.SingleCellDescent
 import Mathlib
 import Hagi.Runtime.BF16Delta

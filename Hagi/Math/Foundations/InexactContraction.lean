@@ -5,7 +5,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 
 
-namespace Hagi.Optimization
+namespace Hagi.Math.Foundations.InexactContraction
 
 /-!
 # InexactContraction — неточное сжатие и пол квантования
@@ -136,4 +136,4 @@ theorem anderson_halt (x : ℕ → ℝ) (θ q ε τ : ℝ) (hθ : 0 < θ)
   have hq'0 : 0 < θ * q := by positivity
   have hq'1 : θ * q < 1 := by nlinarith
   exact inexact_contraction_halt x (θ*q) ε τ hq'0 hq'1 hε hAA B hB0 hB K hK
-end Hagi.Optimization
+end Hagi.Math.Foundations.InexactContraction

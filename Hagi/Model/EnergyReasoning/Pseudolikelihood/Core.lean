@@ -4,7 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Math.Info.InfoCore
 import Hagi.Core.Concat
 import Hagi.Energy.PairwiseCategorical
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Energy.SingleCellDescent
 import Mathlib.Tactic
 import Hagi.Runtime.BF16Delta
@@ -14,6 +14,7 @@ import Hagi.Cert.StepGen
 import Hagi.Probability.Concentration
 import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
+open Hagi.Math.Foundations.InexactContraction
 
 
 /-!
@@ -177,7 +178,7 @@ CRAM / Maze-Hard: ЛАТЕНТНАЯ
    минимизатора, сцеплено с `latent_min_of_grad_zero`).
 * `latent_iterate_err_bound` — геометрическая оценка итерат
    `‖z^k − z*‖ ≤ (Δ/m)^k·‖z^0 − z*‖`, ПОВТОРНО использует
-   `Hagi.Optimization.inexact_contraction_bound` при `ε = 0` (геометрическое
+   `Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound` при `ε = 0` (геометрическое
    убывание здесь не дублируется); форма с допуском `latent_settle_tolerance`.
 * `visible_descent_frozen_z` — композиция ДВУХФАЗНОГО протокола: после
   успокоения `z` и ЗАМОРАЖИВАНИЯ его в константное смещение
@@ -863,7 +864,7 @@ theorem latent_update_fixed_exists [Nonempty ι] (N : ι → Finset ι) (m : ℝ
 
 /-- **`latent_iterate_err_bound`** — геометрическая оценка ошибки итерат
 `‖z^k − z*‖ ≤ (Δ/m)^k * ‖z^0 − z*‖` для любой неподвижной точки `z*`
-обновления, ПОВТОРНО использует `Hagi.Optimization.inexact_contraction_bound` при `ε = 0`
+обновления, ПОВТОРНО использует `Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound` при `ε = 0`
 (посылка `0 < Δ`: повторно используемая лемма требует коэффициент из `(0,1)`; вырожденный
 случай `Δ = 0` вне области действия, см. докстринг модуля). -/
 theorem latent_iterate_err_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
@@ -886,7 +887,7 @@ theorem latent_iterate_err_bound (N : ι → Finset ι) (m : ℝ) (G : ι)
     rw [hstep j]
     nth_rewrite 1 [← hz]
     linarith [h1]
-  have hmain := Hagi.Optimization.inexact_contraction_bound
+  have hmain := Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound
     (fun j => ‖z j - zstar‖) ((Δ : ℝ) / m) 0 hq0 hq1 (le_refl 0) hrec k
   have hz0 : (0:ℝ) * (1 - ((Δ : ℝ) / m) ^ k) / (1 - (Δ : ℝ) / m) = 0 := by
     rw [zero_mul, zero_div]

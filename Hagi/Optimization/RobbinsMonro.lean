@@ -1,4 +1,4 @@
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 /-!
 # RobbinsMonro — детерминированное ядро Роббинса-Монро
 

@@ -4,7 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib.Tactic
 import Hagi.Architecture.GpmBasisMerge
 import Hagi.Step.GPMFreeRatio
-import Hagi.Training.NewNeuronInit
+import Hagi.Model.NewNeuronInit
 open Matrix
 
 /-!
@@ -30,7 +30,7 @@ open Matrix
 * `warm_start_zero_harmless` — перенос с `B = 0` — тождество.
 -/
 
-namespace Hagi.Learning.AdapterBank
+namespace Hagi.Model.AdapterBank
 
 /-- Адаптер низкого ранга: `f ↦ f + B·(A·f)`, `A : r×d`, `B : d×r`, `B = 0` при
 инициализации. -/
@@ -128,16 +128,16 @@ theorem unified_growth_no_forget (W D : Matrix (Fin d) (Fin d) ℝ) (U : Matrix 
     ((W + D * ((1 : Matrix (Fin d) (Fin d) ℝ) - Uᵀ * U)) *ᵥ (Uᵀ *ᵥ a) = W *ᵥ (Uᵀ *ᵥ a)
       ∧ adapterOut A 0 (W *ᵥ h) = W *ᵥ h
       ∧ Hagi.Step.GPM.dot g (Hagi.Step.GPM.projOut Uf g) = Hagi.Step.GPM.dot g g
-      ∧ Hagi.Training.NewNeuronInit.mlp2Out Wg Wu Wout φ x v
-        = Hagi.Training.NewNeuronInit.mlp2Out (fun j => Wg (Fin.castAdd 2 j))
+      ∧ Hagi.Model.NewNeuronInit.mlp2Out Wg Wu Wout φ x v
+        = Hagi.Model.NewNeuronInit.mlp2Out (fun j => Wg (Fin.castAdd 2 j))
           (fun j => Wu (Fin.castAdd 2 j)) (fun v j => Wout v (Fin.castAdd 2 j)) φ x v) := by
   refine ⟨?_, adapter_init_identity A _, ?_, ?_⟩
   · rw [Matrix.add_mulVec, Hagi.Architecture.GpmBasisMerge.gpm_step_invariant_on_span D U hU a,
       add_zero]
   · rw [Hagi.Step.GPM.dot_projOut_self Uf hUf g, Hagi.Step.GPM.projOut_of_orth Uf g hfree]
-  · exact Hagi.Training.NewNeuronInit.new_pair_identity_two_input Wg Wu Wout φ x v hing hinu hout
+  · exact Hagi.Model.NewNeuronInit.new_pair_identity_two_input Wg Wu Wout φ x v hing hinu hout
 
 end UnifiedGrowth
 
 
-end Hagi.Learning.AdapterBank
+end Hagi.Model.AdapterBank

@@ -7,8 +7,9 @@ Momentum: инерционные (heavy-ball) рекурсии ускорени�
 ρ² = q·ρ + β. Импульс β не ломает сжатие при q+β < 1;
 ρ → q при β → 0 — цена инерции точна и явна.
 -/
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Optimization.RobbinsMonro
+open Hagi.Math.Foundations.InexactContraction
 
 namespace Hagi.Optimization
 
@@ -509,7 +510,7 @@ theorem nesterov_floor (e : ℕ → ℝ) (q β δ : ℝ) (hq : 0 < q)
     rw [hconv]
     exact (le_div_iff₀' (by linarith : (0:ℝ) < 1 + β)).mpr hkey
   -- сжатие с полом δ/(1+β) при факторе q'
-  have h := Hagi.Optimization.inexact_contraction_floor e
+  have h := Hagi.Math.Foundations.InexactContraction.inexact_contraction_floor e
     ((q + β) / (1 + β)) (δ / (1 + β)) hq'0 hq'1
     (div_nonneg hδ (by linarith)) hstep' k
   -- δ/(1+β) / (1−q') = δ/(1−q)
@@ -839,7 +840,7 @@ theorem zero_inertia_optimal (e : ℕ → ℝ) (θ q δ : ℝ)
     (hstep : ∀ k : ℕ, e (k + 1) ≤ θ * q * e k + δ)
     (k : ℕ) :
     e k ≤ (θ * q) ^ k * e 0 + δ / (1 - θ * q) :=
-  Hagi.Optimization.inexact_contraction_floor e (θ * q) δ
+  Hagi.Math.Foundations.InexactContraction.inexact_contraction_floor e (θ * q) δ
     (mul_pos hθ hq) (by nlinarith [hθ, hθ1, hq]) hδ hstep k
 
 /-- ДОСТИЖИМОСТЬ ANDERSON × MOMENTUM: для ускоренной

@@ -8,7 +8,8 @@ arXiv:2610.26825) и границы его нормы.
 -/
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Algebra.Order.AbsoluteValue.Basic
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
+open Hagi.Math.Foundations.InexactContraction
 
 open Finset Matrix
 namespace Hagi.External.MemT
@@ -160,7 +161,7 @@ theorem gdn2_horizon (U : Matrix k d ℝ) (D : Matrix d d ℝ)
     intro n
     rw [gdn2Iter]
     exact gdn2_step_bound U D ω V _
-  have h := Hagi.Optimization.inexact_contraction_floor
+  have h := Hagi.Math.Foundations.InexactContraction.inexact_contraction_floor
     (fun n => rowSumNorm (gdn2Iter U D ω V M n))
     (rowSumNorm ((1 : Matrix d d ℝ) - Uᵀ * U) * rowSumNorm D)
     (rowSumNorm (Uᵀ * (Matrix.diagonal ω * V)))
@@ -282,7 +283,7 @@ theorem gdn2_perturbation (U : Matrix k d ℝ) (D : Matrix d d ℝ)
   have h0 : rowSumNorm (gdn2ApproxIter U D ω V err M 0
       - gdn2Iter U D ω V M 0) = 0 := by
     simp [gdn2ApproxIter, gdn2Iter, sub_self, rowSumNorm]
-  have h := Hagi.Optimization.inexact_contraction_bound
+  have h := Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound
     (fun n => rowSumNorm (gdn2ApproxIter U D ω V err M n
       - gdn2Iter U D ω V M n)) q δ hq0 hq1
     (le_trans (rowSumNorm_nonneg (err 0)) (herr 0)) hstep t
@@ -436,7 +437,7 @@ theorem gdn2_reset_bound (U : Matrix k d ℝ) (D : Matrix d d ℝ)
     exact gdn2_step_bound U D ω V _
   have h0 : rowSumNorm (gdn2Iter U D ω V 0 0) = 0 := by
     simp [gdn2Iter, rowSumNorm]
-  have h := Hagi.Optimization.inexact_contraction_bound
+  have h := Hagi.Math.Foundations.InexactContraction.inexact_contraction_bound
     (fun n => rowSumNorm (gdn2Iter U D ω V 0 n))
     (rowSumNorm ((1 : Matrix d d ℝ) - Uᵀ * U) * rowSumNorm D)
     (rowSumNorm (Uᵀ * (Matrix.diagonal ω * V)))

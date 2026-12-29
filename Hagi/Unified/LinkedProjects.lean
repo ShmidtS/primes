@@ -1,4 +1,5 @@
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
+open Hagi.Math.Foundations.InexactContraction
 
 /-!
 # LinkedProjects — мосты к внешним Lean-проектам ML-теории
@@ -60,7 +61,7 @@ e^S совместима с нашим Challenge-гейтом.
 
 namespace Hagi.Unified.LinkedProjects
 
-open Hagi.Optimization
+open Hagi.Math.Foundations.InexactContraction
 
 /-! ### ArtificialTheorems `RL/ValueIterationComplete` как частный случай -/
 

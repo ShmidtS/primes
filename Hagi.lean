@@ -109,10 +109,10 @@ import Hagi.Learning.FOOF
 import Hagi.Learning.TernaryPert
 import Hagi.Probability.FannesPinsker
 import Hagi.Learning.SoftRouterMix
-import Hagi.Learning.ContinualForgetting
+import Hagi.Contracts.ContinualForgetting
 import Hagi.Learning.EpochTradeoff
 import Hagi.Learning.RepairAllocation
-import Hagi.Learning.AdapterBank
+import Hagi.Model.AdapterBank
 import Hagi.Learning.RevokeStreak
 import Hagi.Energy.TrainingTransition
 import Hagi.Unified.CandidateConfig
@@ -544,7 +544,7 @@ import Hagi.Unified.Distillation
 import Hagi.Model.Sidon
 import Hagi.Optimization.GraphDistanceRouting
 import Hagi.Optimization.SphericalDamping
-import Hagi.Optimization.InexactContraction
+import Hagi.Math.Foundations.InexactContraction
 import Hagi.Optimization.RobbinsMonro
 import Hagi.Probability.MirrorHedgeMWU
 import Hagi.Probability.BayesMixture
@@ -629,6 +629,8 @@ import Hagi.Unified.TransitionCert
 import Hagi.Unified.NegativeTests
 import Hagi.Math.Foundations.QuadEta
 import Hagi.State.TrainState
+import Hagi.Cert.AuditCore
+import Hagi.Cert.ForgetCore
 import Hagi.Cert.EvalBinding
 import Hagi.State.CanonicalTrainState
 import Hagi.State.LyapunovBuffer
@@ -723,7 +725,7 @@ import Hagi.Training.AlternatingJoint
 import Hagi.Training.JointTrunkHead
 import Hagi.Training.AdaptiveAnytime
 import Hagi.Training.Net2Widen
-import Hagi.Training.NewNeuronInit
+import Hagi.Model.NewNeuronInit
 import Hagi.Training.SpikeQuant
 import Hagi.Training.TTCAT
 import Hagi.Semantics.Split
