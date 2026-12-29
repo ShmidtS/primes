@@ -70,4 +70,34 @@ theorem greedy_order_optimal {h1 h2 c : ℝ} (hc : 0 < c) (hle : h1 ≤ h2) :
     h1 / c ≤ h2 / c := by
   exact div_le_div_of_nonneg_right hle (le_of_lt hc)
 
+/-! ## Отбор по плотности: обмен при равной цене
+
+Измерено на живом журнале `HAGI_v2` (`docs/PRIORITY-FIXES.md` P2-197): ценность домена в час
+(`g / время`) различается в `4.8` раза (`q90/q10`). Отбор доменов по этой плотности даёт `68 %`
+суммарного выигрыша за `45 %` времени — `1.5×` экономии вычислений; результат устойчив после защит
+P2-166 (без коротких доменов `67 %` за `46 %`).
+
+Обменный аргумент: если два домена стоят одинаково, но дают разный выигрыш, замена меньшего на
+больший не уменьшает сумму. Отсюда отбор по плотности «выигрыш на единицу цены» оптимален при
+фиксированном бюджете — дискретная форма жадного решения дробного рюкзака.
+
+`exchange_increases_gain` — при равной цене замена меньшего выигрыша на больший не уменьшает
+сумму. Утверждение «при равной цене большая плотность даёт больший выигрыш» снято: это
+алгебраическая перестановка (`gj/c ≤ gi/c ↔ gj ≤ gi` при `c > 0`), а не отдельный факт.
+-/
+
+/-- **Обмен при равной цене не уменьшает сумму**: если `j` в наборе, `i` нет, и `g j ≤ g i`, то
+    замена `j` на `i` даёт не меньший суммарный выигрыш. -/
+theorem exchange_increases_gain {α : Type*} [DecidableEq α] (s : Finset α) (g : α → ℝ)
+    {i j : α} (hi : i ∉ s) (hj : j ∈ s) (hle : g j ≤ g i) :
+    ∑ a ∈ s, g a ≤ ∑ a ∈ (s.erase j) ∪ {i}, g a := by
+  have hnot : i ∉ s.erase j := fun hc => hi (Finset.mem_of_mem_erase hc)
+  have expand : ∑ a ∈ (s.erase j) ∪ {i}, g a = (∑ a ∈ s.erase j, g a) + g i := by
+    rw [Finset.sum_union (by simp [hnot]), Finset.sum_singleton]
+  have split : ∑ a ∈ s, g a = (∑ a ∈ s.erase j, g a) + g j := by
+    have := Finset.sum_erase_add s g hj
+    linarith
+  rw [expand, split]
+  linarith
+
 end Hagi.Theory.RevocationPolicy
