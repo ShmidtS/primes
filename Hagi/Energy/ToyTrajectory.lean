@@ -17,7 +17,7 @@ import Hagi.Math.Foundations.QuadEta
   сертификатов.
 -/
 
-namespace Hagi.Learning.ToyTrajectory
+namespace Hagi.Energy.ToyTrajectory
 
 open Hagi.Foundations
 
@@ -134,4 +134,4 @@ theorem traj_total_descent (a : k → ℝ) (s : ModelS k) (eta cost : ℝ)
 
 end Trajectory
 
-end Hagi.Learning.ToyTrajectory
+end Hagi.Energy.ToyTrajectory

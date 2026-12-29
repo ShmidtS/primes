@@ -101,7 +101,7 @@ import Hagi.Optimization.SigmaBatchEstimator
 import Hagi.Optimization.MuonDual
 import Hagi.Optimization.BacktrackGrid
 import Hagi.Optimization.MomentumHB
-import Hagi.Learning.ToyTrajectory
+import Hagi.Energy.ToyTrajectory
 import Hagi.Learning.RCDL
 import Hagi.Learning.HadamardProjectors
 import Hagi.Learning.HRCN
@@ -114,7 +114,7 @@ import Hagi.Learning.EpochTradeoff
 import Hagi.Learning.RepairAllocation
 import Hagi.Learning.AdapterBank
 import Hagi.Learning.RevokeStreak
-import Hagi.Learning.TrainingTransition
+import Hagi.Energy.TrainingTransition
 import Hagi.Unified.CandidateConfig
 import Hagi.Learning.SpectralBudget
 import Hagi.Information.ErankKantorovich

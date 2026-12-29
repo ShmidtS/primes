@@ -267,6 +267,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SingleCellDescent.lean](Hagi/Energy/SingleCellDescent.lean) — дискретное одно-клеточное ядро — точная дельта энергии переноса ОДНОЙ клетки.
 - [SpikeThreshold.lean](Hagi/Energy/SpikeThreshold.lean) — Адаптивный порог `V = ‖h‖₁/(card·k)`: сохраняется ≥ `1 − 1/(2k)` L1-массы. — `spike_mass_ge_adaptive`
 - [Ternary.lean](Hagi/Energy/Ternary.lean) — кодирование пяти тритов в base-3 инъективно; используемое арифметическое условие — 3^5 ≤ 2^8. — `tritEncode_injective`
+- [ToyTrajectory.lean](Hagi/Energy/ToyTrajectory.lean) — Суммарный спуск на горизонте T строго положителен при 0 < η < 2 и E(w₀) > 0 — нетривиальный свидетель обучения — модель снижает потери. — `traj_total_descent`
+- [TrainingTransition.lean](Hagi/Energy/TrainingTransition.lean) — Качество меняется вместе с весами: одно-задачный случай (T = 1), η ∈ (0,2), ненулевой градиент — качество (потеря задачи) строго убывает. — `quality_changes_with_weights`
 
 ## Hagi/Ensemble/
 
@@ -388,8 +390,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [SoftRouterMix.lean](Hagi/Learning/SoftRouterMix.lean) — Классический выбор `η = √(2·ln K / T)` (T ≥ 1, K ≥ 2) обращает границу `ln K/η + η·T/2` в `√(2·T·ln K)` — регрет MirrorHedge против любого эксперта на его активных раундах (граница, на которую ссылается HagiOptimalV3). — `hedge_eta_sqrt`
 - [SpectralBudget.lean](Hagi/Learning/SpectralBudget.lean) — если для каждого w квадрат доменной ошибки не превосходит δ²·‖charProjR(w, v)‖² и δ ≥ 0, то ‖v − Q‖² ≤ δ²·‖v‖² в форме скалярного произведения. — `spectral_budget`
 - [TernaryPert.lean](Hagi/Learning/TernaryPert.lean) — для конечной вещественной матрицы E выходная норма ограничена √(frobSq(E))·eunorm(x); основа — скалярное произведение. — `frob_submul`, `cs_dotProduct`
-- [ToyTrajectory.lean](Hagi/Learning/ToyTrajectory.lean) — при 0 < η < 2, cost ≤ budget и loss(S, a) > 0 существуют положительный drop и соответствующий сертификат шага. — `honest_step_cert`
-- [TrainingTransition.lean](Hagi/Learning/TrainingTransition.lean) — энергия после шага равна taskEnergy(S) − (2η − T·η²)/2·Σ_j taskGrad(S, j)². — `taskStep_identity`
 
 ## Hagi/Math/
 

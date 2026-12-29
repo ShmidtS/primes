@@ -1,6 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Math.Foundations.QuadEta
-import Hagi.Learning.ToyTrajectory
+import Hagi.Energy.ToyTrajectory
 
 
 /-!
@@ -28,9 +28,9 @@ import Hagi.Learning.ToyTrajectory
 
 open Finset
 
-namespace Hagi.Learning.TrainingTransition
+namespace Hagi.Energy.TrainingTransition
 
-open Hagi.Foundations Hagi.Learning.ToyTrajectory
+open Hagi.Foundations Hagi.Energy.ToyTrajectory
 
 variable {k : ℕ} {T : ℕ}
 
@@ -194,4 +194,4 @@ theorem quality_changes_with_weights
   rw [hE, hE'] at h
   exact h
 
-end Hagi.Learning.TrainingTransition
+end Hagi.Energy.TrainingTransition

@@ -8,7 +8,7 @@ import Hagi.Math.Foundations.Potential
 import Hagi.Math.Foundations.Telescope
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic
-import Hagi.Learning.TrainingTransition
+import Hagi.Energy.TrainingTransition
 import Hagi.System.GrowthState
 import Hagi.System.GrowthStateRecompute
 import Hagi.System.GrowthStateViews
@@ -36,7 +36,7 @@ open Finset
 
 namespace Hagi.System.GrowthComputed
 
-open Hagi.Learning.TrainingTransition
+open Hagi.Energy.TrainingTransition
 
 /-- Вычисляемая энергия сжатых весов: Σ wᵢ²/2. -/
 noncomputable def growthQuad {n : ℕ} (w : Fin n → ℝ) : ℝ := ∑ i, w i ^ 2 / 2

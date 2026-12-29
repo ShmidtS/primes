@@ -8,7 +8,7 @@ import Hagi.Math.Foundations.Potential
 import Hagi.Math.Foundations.Telescope
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic
-import Hagi.Learning.TrainingTransition
+import Hagi.Energy.TrainingTransition
 import Hagi.System.GrowthState
 
 /-!

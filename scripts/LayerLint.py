@@ -72,10 +72,6 @@ LAYER_EXCEPTIONS = {
     ("Learning/ContinualForgetting.lean", "Contracts/AuditLedger.lean"),
     # System(3) -> Learning(4). TrainingTransition imports Learning/ToyTrajectory, so
     # moving it down into System needs ToyTrajectory moved too — pinned until then.
-    ("System/GrowthComputed.lean", "Learning/TrainingTransition.lean"),
-    ("System/GrowthState.lean", "Learning/TrainingTransition.lean"),
-    ("System/GrowthStateRecompute.lean", "Learning/TrainingTransition.lean"),
-    ("System/GrowthStateViews.lean", "Learning/TrainingTransition.lean"),
     
     
     

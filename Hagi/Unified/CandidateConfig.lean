@@ -1,6 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Optimization.MomentumHB
-import Hagi.Learning.TrainingTransition
+import Hagi.Energy.TrainingTransition
 import Hagi.Learning.TernaryPert
 import Hagi.Learning.FOOF
 
@@ -106,12 +106,12 @@ theorem cfg_stability (rho : ℝ) (h0 : 0 < rho) (h1 : rho < 1) :
 автоматно даёт строгий спуск энергии (условия 0 < η и
 T·η < 2 теоремы taskStep_energy_descent выполнены без
 подбора). -/
-theorem cfg_descent {k : ℕ} (S : Hagi.Learning.TrainingTransition.TaskState k 1)
+theorem cfg_descent {k : ℕ} (S : Hagi.Energy.TrainingTransition.TaskState k 1)
     (rho : ℝ) (h0 : 0 < rho) (h1 : rho < 1)
-    (hgrad : ∑ j, Hagi.Learning.TrainingTransition.taskGrad S j ^ 2 ≠ 0) :
-    Hagi.Learning.TrainingTransition.taskEnergy
-      (Hagi.Learning.TrainingTransition.taskStep S (cfgEta rho))
-      < Hagi.Learning.TrainingTransition.taskEnergy S := by
+    (hgrad : ∑ j, Hagi.Energy.TrainingTransition.taskGrad S j ^ 2 ≠ 0) :
+    Hagi.Energy.TrainingTransition.taskEnergy
+      (Hagi.Energy.TrainingTransition.taskStep S (cfgEta rho))
+      < Hagi.Energy.TrainingTransition.taskEnergy S := by
   have hρnn : 0 ≤ rho := by linarith
   have hη0 : 0 < 1 - rho := by linarith
   have hηpos : 0 < cfgEta rho := by
@@ -130,7 +130,7 @@ theorem cfg_descent {k : ℕ} (S : Hagi.Learning.TrainingTransition.TaskState k 
     have := hη2
     push_cast at this ⊢
     linarith
-  exact Hagi.Learning.TrainingTransition.taskStep_energy_descent S _
+  exact Hagi.Energy.TrainingTransition.taskStep_energy_descent S _
     hηpos hη2' hgrad
 
 /-! ### 4. Объём: бюджет тернарных весов выводится из ε -/
