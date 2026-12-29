@@ -827,6 +827,7 @@ import Hagi.Theory.GpmPolarOrder
 import Hagi.Theory.InertialStability
 import Hagi.Theory.BlockDiagFlops
 import Hagi.Theory.TrimEconomics
+import Hagi.Model.MulticlassSelfConcord
 import Hagi.Theory.TransferFunctionBounds
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
