@@ -126,4 +126,26 @@ theorem gain_le_total_room {ι : Type*} [Fintype ι] (ce : ι → ℝ) (c : ℝ)
 следующий проход даёт `c` от предыдущего. Это прямое следствие `residual`; отдельная теорема не
 добавляется, чтобы не дублировать `residual_mono` (`YAGNI`, `StatementDupCheck`). -/
 
+/-- **Число выгодных проходов конечно.** Ценность `n`-го прохода есть `(1−c)·cⁿ·c₀` и убывает
+    геометрически, а цена прохода `λ·cost` постоянна. Поэтому существует проход, начиная с
+    которого выигрыш не покрывает цену — число выгодных проходов ограничено.
+
+    Измерено (`docs/PRIORITY-FIXES.md` P2-196): цена полного прохода по корпусу `103.8` МБ при
+    пропускной способности `503` Б/с равна **`57.3` ч**; при `c = 0.55` выигрыш проходов
+    `151.4 → 83.3 → 45.8 → 25.2 → 13.9`, то есть **ценность в час** падает `2.64 → 1.45 → 0.80 →
+    0.44 → 0.24`. Четвёртый проход даёт `16.6 %` от первого за ту же цену. -/
+theorem passes_finite {c c₀ lam cost : ℝ} (hc : 0 < c) (hc1 : c < 1)
+    (hlam : 0 < lam) (hcost : 0 < cost) :
+    ∃ n, (1 - c) * c ^ n * c₀ ≤ lam * cost := by
+  have htend : Filter.Tendsto (fun n : ℕ => ((1 - c) * c₀) * c ^ n) Filter.atTop (nhds 0) := by
+    have h1 := tendsto_pow_atTop_nhds_zero_of_lt_one (le_of_lt hc) hc1
+    simpa using h1.const_mul ((1 - c) * c₀)
+  have hpos : (0:ℝ) < lam * cost := mul_pos hlam hcost
+  have hev : ∀ᶠ n : ℕ in Filter.atTop, ((1 - c) * c₀) * c ^ n < lam * cost :=
+    htend.eventually (isOpen_Iio.mem_nhds hpos)
+  obtain ⟨n, hn⟩ := Filter.Eventually.exists hev
+  refine ⟨n, ?_⟩
+  rw [show (1 - c) * c ^ n * c₀ = ((1 - c) * c₀) * c ^ n from by ring]
+  exact le_of_lt hn
+
 end Hagi.Theory.InsampleBias
