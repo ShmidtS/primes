@@ -803,6 +803,7 @@ import Hagi.Theory.VerifiedOnly
 import Hagi.Theory.RankPressure
 import Hagi.Theory.ProtectionCapacity
 import Hagi.Theory.SaturatedBasis
+import Hagi.Theory.RevocationPolicy
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
