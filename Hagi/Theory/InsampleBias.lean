@@ -120,4 +120,10 @@ theorem gain_le_total_room {ι : Type*} [Fintype ι] (ce : ι → ℝ) (c : ℝ)
   rw [gain_order_invariant]
   exact mul_le_of_le_one_left (Finset.sum_nonneg (fun i _ => hce i)) hc1
 
+/-! ## Повторные проходы
+
+Если за один проход снимается доля `c`, выигрыш `n`-го прохода есть `(1−c)·cⁿ·c₀`, то есть каждый
+следующий проход даёт `c` от предыдущего. Это прямое следствие `residual`; отдельная теорема не
+добавляется, чтобы не дублировать `residual_mono` (`YAGNI`, `StatementDupCheck`). -/
+
 end Hagi.Theory.InsampleBias
