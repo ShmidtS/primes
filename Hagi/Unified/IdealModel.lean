@@ -34,12 +34,22 @@ def Pareto (ax : Axes S) (P : S) : Prop := ∀ Q : S, ¬ Dominates ax P Q
 
 
 /-! ## Свойства доминирования
-
+/-- **Бесплатное усечение доминирует**: если качество и риск равны, а объём строго меньше, то
 Доминирование **иррефлексивно** (`not_dominates_self`) и **транзитивно** (`dominates_trans`), но
 **не является полным порядком** (`not_total_order`): существуют несравнимые точки. Последнее и есть
 причина, по которой выбор между качеством и объёмом есть **решение**, а не следствие — на этом
 стоит P2-174.
 -/
+
+    вариант `Q` Парето-доминирует `P`. Это формальная запись измеренного факта: усечение защищённых
+    базисов (`docs/PRIORITY-FIXES.md` P2-213, P2-218) не меняет CE на инференсе, но уменьшает объём
+    (`0.65 → 0.25` даёт `−1.478` МБ), то есть является **строгим улучшением**, а не компромиссом. -/
+theorem dominates_of_free_truncation (ax : Axes S) {P Q : S}
+    (hobj : ax.obj Q = ax.obj P) (hrisk : ax.risk Q = ax.risk P) (hb : ax.bytes Q < ax.bytes P) :
+    Dominates ax P Q := by
+  refine ⟨by rw [hobj], by rw [hrisk], le_of_lt hb, ?_⟩
+  exact Or.inr (Or.inr hb)
+
 
 /-- **Доминирование иррефлексивно**: точка не доминирует сама себя. -/
 theorem not_dominates_self (ax : Axes S) (P : S) : ¬ Dominates ax P P := by
