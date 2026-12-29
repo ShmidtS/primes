@@ -825,6 +825,7 @@ import Hagi.Theory.BetaSwishCurvature
 import Hagi.Theory.DeployableFrontier
 import Hagi.Theory.GpmPolarOrder
 import Hagi.Theory.InertialStability
+import Hagi.Theory.BlockDiagFlops
 import Hagi.Theory.TransferFunctionBounds
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
