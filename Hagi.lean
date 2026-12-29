@@ -818,6 +818,7 @@ import Hagi.Theory.InsampleBias
 import Hagi.Theory.ContextCoverage
 import Hagi.Theory.MixtureBound
 import Hagi.Theory.CePhysicalBound
+import Hagi.Theory.PlasticityStability
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
