@@ -805,6 +805,7 @@ import Hagi.Theory.ProtectionCapacity
 import Hagi.Theory.SaturatedBasis
 import Hagi.Theory.RevocationPolicy
 import Hagi.Theory.ReturnsCurve
+import Hagi.Theory.SimpsonScope
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
