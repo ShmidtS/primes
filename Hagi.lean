@@ -807,6 +807,7 @@ import Hagi.Theory.RevocationPolicy
 import Hagi.Theory.ReturnsCurve
 import Hagi.Theory.SimpsonScope
 import Hagi.Theory.CapacityPerParameter
+import Hagi.Theory.RatioSufficiency
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual

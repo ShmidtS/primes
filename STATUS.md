@@ -1137,6 +1137,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [PrunePercolation.lean](Hagi/Theory/PrunePercolation.lean) — **Порог прореживания.** При p·Δ < 1 ожидаемый размер кластера не превосходит 1/(1 − pΔ): сохранение доли связей p < 1/Δ (на вершину остаётся меньше одной живой связи в среднем) разрывает граф на куски конечного ожидаемого размера. — `expected_cluster_lt`
 - [RangeWrap.lean](Hagi/Theory/RangeWrap.lean) — **Фиксированная точка нулевого сдвига**: если x уже в [lo, lo + m) и c mod m = 0, то rangeWrap возвращает x без изменений. — `rangeWrap_fixed_point`
 - [RankPressure.lean](Hagi/Theory/RankPressure.lean) — **Доля свободных направлений равна 1 − r/d** (при r ≤ d). — `free_fraction`
+- [RatioSufficiency.lean](Hagi/Theory/RatioSufficiency.lean) — **Обратное направление**: при N > 0 уменьшение p увеличивает отношение N/p. — `shrink_raises_ratio`
 - [RepairForgetting.lean](Hagi/Theory/RepairForgetting.lean) — Полная формулировка моста: после прогона repair из бюджета r gate НИКОГДА не увеличился (`z ≤ v`) и упал минимум на tol за каждый принятый раунд (`z ≤ v − tol·a`), причём принятых раундов не больше бюджета (`a ≤ r`). — `repair_sound`
 - [ResidualMasking.lean](Hagi/Theory/ResidualMasking.lean) — С весом `1/min q 1` оценка несмещённа при любом `q > 0`. — `clipped_weight_unbiased`
 - [ReturnsCurve.lean](Hagi/Theory/ReturnsCurve.lean) — **Оптимальная ширина — первый индекс, где добавка падает ниже порога**: рост до него выгоден, после — нет. — `optimum_is_first_violation`
