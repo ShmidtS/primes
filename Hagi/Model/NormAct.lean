@@ -200,3 +200,75 @@ theorem swiglu_abs_le (a b : ℝ) : |swiglu a b| ≤ |a| * |b| := by
     _ ≤ |a| * |b| := mul_le_mul_of_nonneg_right h (abs_nonneg b)
 
 end Hagi.Model.SwiGLU
+
+namespace Hagi.Model.SwiGLU
+
+/-! ## Масштабируемый `β`-Swish: константа Липшица не зависит от `s`
+
+`swish` выше — случай `s = 1`. Для обобщённой активации `x·σ(s·x)` две величины ведут себя
+по-разному, и это важно не путать (`docs/PRIORITY-FIXES.md` P2-175, P2-173):
+
+* **значение** функции не ограничено сверху: при `x → +∞` множитель `σ → 1`, и `f(x) → x`
+  (`beta_swish_not_bounded`);
+* **константа Липшица** (супремум модуля производной) конечна и **не зависит** от `s`: производная
+  равна `g(s·x)` с `g(u) = σ(u) + u·σ(u)(1−σ(u))`, а `x ↦ s·x` при `s > 0` — биекция
+  (`beta_swish_lipschitz_scale_free`). Численно супремум `g` есть `1.099839` при
+  `s = 0.5, 0.79, 1, 2, 100` (совпадение до 7 знаков); кривизна же масштабируется как `s/2`.
+
+`g` антисимметрична относительно сдвига: `g(u) + g(−u) = 1` (`dg_symmetry`) — отсюда нижняя граница
+`g` есть `1 − sup g` (`−0.099839`), а `max |g| = sup g`.
+-/
+
+/-- Множитель производной `β`-Swish: `g(u) = σ(u) + u·σ(u)·(1 − σ(u))`. -/
+noncomputable def dswishFactor (u : ℝ) : ℝ := sig u + u * sig u * (1 - sig u)
+
+/-- `β`-Swish с масштабом `s`: `x ↦ x·σ(s·x)`; при `s = 1` совпадает с `swish`. -/
+noncomputable def betaSwish (s x : ℝ) : ℝ := x * sig (s * x)
+
+/-- **Симметрия сигмоида**: `σ(−u) = 1 − σ(u)`. -/
+theorem sig_neg (u : ℝ) : sig (-u) = 1 - sig u := by
+  unfold sig
+  have h2 : (0:ℝ) < 1 + Real.exp u := by have := Real.exp_pos u; linarith
+  have h3 : (0:ℝ) < 1 + Real.exp (-u) := by have := Real.exp_pos (-u); linarith
+  rw [Real.exp_neg]
+  field_simp
+  ring
+
+/-- **Антисимметрия множителя**: `g(u) + g(−u) = 1`. -/
+theorem dg_symmetry (u : ℝ) : dswishFactor u + dswishFactor (-u) = 1 := by
+  unfold dswishFactor
+  rw [sig_neg]
+  ring
+
+/-- **Константа Липшица `β`-Swish не зависит от `s`**: множество значений производной по `x` при
+    `s > 0` совпадает с множеством значений `g`. -/
+theorem beta_swish_lipschitz_scale_free {s : ℝ} (hs : 0 < s) :
+    Set.range (fun x : ℝ => dswishFactor (s * x)) = Set.range dswishFactor := by
+  ext y
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨s * x, rfl⟩
+  · rintro ⟨u, rfl⟩
+    refine ⟨u / s, ?_⟩
+    field_simp
+
+/-- **`β`-Swish не ограничена сверху**: при `s = 1` и `x = 2M + 2` значение превосходит `M ≥ 0`. -/
+theorem beta_swish_not_bounded {M : ℝ} (hM : 0 ≤ M) : ∃ x, M < betaSwish 1 x := by
+  refine ⟨2 * M + 2, ?_⟩
+  unfold betaSwish
+  have harg : (1 : ℝ) ≤ 1 * (2 * M + 2) := by linarith
+  have hone : (1 : ℝ) * (2 * M + 2) = 2 * M + 2 := by ring
+  have hhalf : (1 / 2 : ℝ) ≤ sig (2 * M + 2) := by
+    unfold sig
+    have hexp : Real.exp (-(2 * M + 2)) ≤ 1 := by
+      have h1 : Real.exp (-(2 * M + 2)) ≤ Real.exp 0 := Real.exp_le_exp.mpr (by linarith)
+      simpa using h1
+    have hpos : (0:ℝ) < 1 + Real.exp (-(2 * M + 2)) := by
+      have := Real.exp_pos (-(2 * M + 2)); linarith
+    rw [le_div_iff₀ hpos]
+    linarith
+  have hx : (0:ℝ) ≤ 2 * M + 2 := by linarith
+  rw [hone]
+  nlinarith [mul_le_mul_of_nonneg_right hhalf hx]
+
+end Hagi.Model.SwiGLU

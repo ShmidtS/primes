@@ -75,4 +75,42 @@ theorem price_per_byte_falls {bpw P N N' : ℝ} (h : 0 < bpw * P) (hNN : N < N')
   unfold pricePerByte
   gcongr
 
+
+
+/-! ## Монотонность порога по объёму модели
+
+`breakevenN gain bpw P = bpw · P / gain` линеен по `P`, поэтому урезание модели в `r` раз урезает
+порог ровно в `r` раз (`breakevenN_scales`), и окупаемость монотонна: окупавшаяся при большем `P`
+модель окупается и при меньшем (`pays_mono_of_le`). Значит безпотерьное удаление сервисных данных
+есть прямое улучшение экономики, и оно не может испортить окупаемость.
+
+Численно (`docs/PRIORITY-FIXES.md` P2-180): живой чекпойнт `14 392 203` Б, безпотерьные вычеты
+`6 824 348` Б (`47.4 %`), `r = 0.5258`; при `N = 103.8` МБ окупаются `2` бита (`N* = 74.4` МБ,
+запас `1.40×`), `2.26` бита (`84.0`, `1.24×`), `fp16` (`77.3`, `1.34×`).
+-/
+
+/-- **Порог линеен по объёму модели**: урезание `P` в `r` раз урезает `N*` в `r` раз. -/
+theorem breakevenN_scales {gain bpw P r : ℝ} :
+    breakevenN gain bpw (P * r) = breakevenN gain bpw P * r := by
+  unfold breakevenN
+  ring
+
+/-- **Окупаемость монотонна по объёму**: окупавшаяся при `P` модель окупается и при `P' ≤ P`. -/
+theorem pays_mono_of_le {N gain bpw P P' : ℝ} (hgain : 0 < gain) (hbpw : 0 ≤ bpw)
+    (hle : P' ≤ P) (h : breakevenN gain bpw P ≤ N) : breakevenN gain bpw P' ≤ N := by
+  unfold breakevenN at *
+  have h1 : bpw * P' / gain ≤ bpw * P / gain := by
+    apply div_le_div_of_nonneg_right _ (le_of_lt hgain)
+    exact mul_le_mul_of_nonneg_left hle hbpw
+  linarith
+
+/-- **Урезание строго снижает порог**, то есть «окупается целиком» и «окупается после урезания» —
+    разные утверждения, и второе слабее. -/
+theorem trim_lowers_breakeven {gain bpw P P' : ℝ} (hgain : 0 < gain) (hbpw : 0 < bpw)
+    (hle : P' < P) :
+    breakevenN gain bpw P' < breakevenN gain bpw P := by
+  unfold breakevenN
+  apply div_lt_div_of_pos_right _ hgain
+  exact mul_lt_mul_of_pos_left hle hbpw
+
 end Hagi.Theory.BreakevenCorpus

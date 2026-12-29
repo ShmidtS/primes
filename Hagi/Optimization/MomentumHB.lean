@@ -1219,3 +1219,49 @@ theorem hb_pair_second_order_vec (e v : ℕ → k → ℝ) (eta beta : ℝ)
 
 
 end Hagi.Optimization.HBRate
+
+namespace Hagi.Optimization.MomentumHB
+
+/-! ## Сравнение границ устойчивости: NAG строже heavy-ball при `m > 0`
+
+Характеристические полиномы шага с моментом `m` и скоростью `η` на моде кривизны `λ`:
+
+* heavy-ball: `p = 1 + m − ηλ`, `q = m`; по критерию Джури (`Hagi.Math.Foundations.Jury`)
+  `|m| < 1 ∧ 0 < ηλ < 2(1+m)`;
+* Nesterov: `p = (1+m)(1−ηλ)`, `q = m(1−ηλ)`; по Джури
+  `|m| < 1 ∧ 0 < ηλ < 2(1+m)/(1+2m)`.
+
+**Содержание.** При `m > 0` верхняя граница NAG строго меньше границы HB, и полоса между ними
+непуста (`nag_bound_lt_hb`, `gap_exists`); при `m = 0` границы совпадают (`bounds_agree_at_zero`).
+Значит пара `(η*, m*)`, оптимальная для HB, **непереносима** в NAG: она может лежать в полосе.
+
+Численно (`docs/PRIORITY-FIXES.md` P2-177): при `m = 0.9` граница HB `3.80`, NAG `1.36`; в полосе
+(`ηλ = 2.0`) радиус HB `0.949` (устойчив), NAG `2.293` (неустойчив). Перенос `(η*, m*) = (3.874,
+0.521)` от моды `λ = 0.02` на спектр `0.02…1.0` даёт худший радиус NAG `4.69` при HB `2.11`.
+-/
+
+/-- Верхняя граница шага heavy-ball `2(1+m)`. -/
+def hbBound (m : ℝ) : ℝ := 2 * (1 + m)
+
+/-- Верхняя граница шага Nesterov `2(1+m)/(1+2m)`. -/
+noncomputable def nagBound (m : ℝ) : ℝ := 2 * (1 + m) / (1 + 2 * m)
+
+/-- **При положительном моменте граница NAG строго уже.** -/
+theorem nag_bound_lt_hb {m : ℝ} (hm : 0 < m) : nagBound m < hbBound m := by
+  unfold nagBound hbBound
+  have hpos : 0 < 1 + 2 * m := by linarith
+  rw [div_lt_iff₀ hpos]
+  nlinarith
+
+/-- **Существует шаг, устойчивый для heavy-ball и неустойчивый для NAG.** -/
+theorem gap_exists {m : ℝ} (hm : 0 < m) : ∃ s : ℝ, s < hbBound m ∧ nagBound m < s := by
+  refine ⟨(nagBound m + hbBound m) / 2, ?_, ?_⟩
+  · linarith [nag_bound_lt_hb hm]
+  · linarith [nag_bound_lt_hb hm]
+
+/-- **При нулевом моменте границы совпадают**: расхождение создаётся именно моментом. -/
+theorem bounds_agree_at_zero : nagBound 0 = hbBound 0 := by
+  unfold nagBound hbBound
+  norm_num
+
+end Hagi.Optimization.MomentumHB

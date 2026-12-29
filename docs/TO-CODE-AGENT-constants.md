@@ -1465,8 +1465,8 @@ None`.
 
 ## 21zz-ET (cycle 596): ПРОВЕРКА отчётов v1/v2 — `H₂²` подтверждён точно, арифметика факторизаций сходится, инвариант `β-Swish` ОПРОВЕРГНУТ
 
-Разбор — `docs/PRIORITY-FIXES.md` P2-172, P2-173. Теория — `Hagi/Theory/TransferFunctionBounds.lean`,
-`Hagi/Theory/BetaSwishCurvature.lean`. `/var/hagi_work` на этой машине **отсутствует** — их оговорка верна.
+Разбор — `docs/PRIORITY-FIXES.md` P2-172, P2-173. Теория — `Hagi/Theory/LpvPoleMemory.lean`,
+`Hagi/Model/NormAct.lean`. `/var/hagi_work` на этой машине **отсутствует** — их оговорка верна.
 
 **Подтверждено точно:**
 

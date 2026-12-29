@@ -32,4 +32,40 @@ def Dominates (ax : Axes S) (P Q : S) : Prop :=
 /-- Парето-точка относительно осей: никто не доминирует. -/
 def Pareto (ax : Axes S) (P : S) : Prop := ∀ Q : S, ¬ Dominates ax P Q
 
+
+/-! ## Свойства доминирования
+
+Доминирование **иррефлексивно** (`not_dominates_self`) и **транзитивно** (`dominates_trans`), но
+**не является полным порядком** (`not_total_order`): существуют несравнимые точки. Последнее и есть
+причина, по которой выбор между качеством и объёмом есть **решение**, а не следствие — на этом
+стоит P2-174.
+-/
+
+/-- **Доминирование иррефлексивно**: точка не доминирует сама себя. -/
+theorem not_dominates_self (ax : Axes S) (P : S) : ¬ Dominates ax P P := by
+  unfold Dominates
+  intro h
+  obtain ⟨_, _, _, h | h | h⟩ := h <;> linarith
+
+/-- **Доминирование транзитивно.** -/
+theorem dominates_trans (ax : Axes S) {P Q R : S}
+    (h1 : Dominates ax P Q) (h2 : Dominates ax Q R) : Dominates ax P R := by
+  unfold Dominates at *
+  obtain ⟨a1, b1, c1, _⟩ := h1
+  obtain ⟨a2, b2, c2, d2⟩ := h2
+  refine ⟨le_trans a2 a1, le_trans b2 b1, le_trans c2 c1, ?_⟩
+  rcases d2 with d2 | d2 | d2
+  · exact Or.inl (lt_of_lt_of_le d2 a1)
+  · exact Or.inr (Or.inl (lt_of_lt_of_le d2 b1))
+  · exact Or.inr (Or.inr (lt_of_lt_of_le d2 c1))
+
+/-- **Доминирование не является полным порядком**: есть несравнимые точки, поэтому выбор между
+    осями (качество / риск / объём) — решение, а не следствие. -/
+theorem not_total_order :
+    ∃ (ax : Axes (Fin 2)), ¬ Dominates ax 0 1 ∧ ¬ Dominates ax 1 0 := by
+  refine ⟨⟨fun i => if i = 0 then (0:ℝ) else 1,
+           fun _ => 0, fun i => if i = 0 then (1:ℝ) else 0⟩, ?_, ?_⟩
+  · unfold Dominates; simp
+  · unfold Dominates; simp
+
 end Hagi.Unified.IdealModel

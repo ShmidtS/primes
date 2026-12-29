@@ -821,14 +821,6 @@ import Hagi.Theory.CePhysicalBound
 import Hagi.Theory.PlasticityStability
 import Hagi.Theory.MaxDominatesMean
 import Hagi.Theory.ProportionalTolerance
-import Hagi.Theory.BetaSwishCurvature
-import Hagi.Theory.DeployableFrontier
-import Hagi.Theory.GpmPolarOrder
-import Hagi.Theory.InertialStability
-import Hagi.Theory.BlockDiagFlops
-import Hagi.Theory.TrimEconomics
-import Hagi.Model.MulticlassSelfConcord
-import Hagi.Theory.TransferFunctionBounds
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
