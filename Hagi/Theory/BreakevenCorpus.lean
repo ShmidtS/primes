@@ -113,4 +113,23 @@ theorem trim_lowers_breakeven {gain bpw P P' : ℝ} (hgain : 0 < gain) (hbpw : 0
   apply div_lt_div_of_pos_right _ hgain
   exact mul_lt_mul_of_pos_left hle hbpw
 
+/-- **Производный порог числа использований волокна.** Волокно даёт `gain` нат/байт на домене
+    размера `S` и стоит `cost` байт. Экономия за одно использование `gain·S/8` байт, значит волокно
+    окупается при `gain·S/8 · reuse ≥ cost` ⟺ **`reuse ≥ 8·cost / (gain·S)`**.
+
+    Измерено (`PRIORITY-FIXES.md` P2-226): `gain = 0.0909`, `cost = 13 393` Б, `S = 200` КБ ⇒
+    **`reuse ≥ 5.9`**, то есть `≥ 6` проходов; при одном — `0.17×`. Волокно полезно качественно
+    (`−0.0909` нат) и строго доменно (`+0.04…+0.19` нат чужому, P2-227). -/
+theorem fiber_min_reuse {gain S cost reuse : ℝ} (hg : 0 < gain) (hS : 0 < S) :
+    (gain * S / 8 * reuse ≥ cost ↔ reuse ≥ 8 * cost / (gain * S)) := by
+  have h : 0 < gain * S := mul_pos hg hS
+  constructor
+  · intro h1
+    rw [ge_iff_le, div_le_iff₀ (by positivity)]
+    nlinarith
+  · intro h1
+    rw [ge_iff_le] at *
+    rw [div_le_iff₀ (by positivity)] at h1
+    nlinarith
+
 end Hagi.Theory.BreakevenCorpus
