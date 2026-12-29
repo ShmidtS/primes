@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
 import Mathlib.Tactic
+import Hagi.Math.Foundations.MatrixRankMul
 
 
 
@@ -62,12 +63,8 @@ theorem rollback_addBlock (A : Matrix r m ℝ) (B : Matrix r n ℝ)
 блок влияет на модель не более чем через r линейных
 направлений. -/
 theorem block_rank_le (A : Matrix r m ℝ) (B : Matrix r n ℝ) :
-    (Aᵀ * B).rank ≤ Fintype.card r := by
-  have h1 : (Aᵀ * B).rank ≤ B.rank := rank_mul_le_right Aᵀ B
-  have h2 : B.rank ≤ Fintype.card r := by
-    have h := rank_le_card_width (Bᵀ)
-    rwa [rank_transpose] at h
-  exact le_trans h1 h2
+    (Aᵀ * B).rank ≤ Fintype.card r :=
+  Hagi.Math.Foundations.MatrixRankMul.rank_mul_le_card_left Aᵀ B
 
 /-- Нулевой эффект на ортогональных входах: если строка-вход x
 ортогональна всем адресам A (x ᵥ* Aᵀ = 0), блок её не меняет. -/

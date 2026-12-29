@@ -323,7 +323,7 @@ theorem gradient_bottleneck_bound_rect_true_tail (ctxInj : m → n)
 theorem lowRank_step_rank {r : ℕ} {m n : Type*} [Fintype n]
     (U : Matrix m (Fin r) ℂ) (V : Matrix n (Fin r) ℂ) :
     (U * Vᴴ).rank ≤ r := by
-  have h1 : U.rank ≤ r := le_trans U.rank_le_card_width (Fintype.card_fin r).le
-  exact le_trans (Matrix.rank_mul_le_left U Vᴴ) h1
+  have h := Hagi.Math.Foundations.MatrixRankMul.rank_mul_le_card_left U Vᴴ
+  rwa [Fintype.card_fin] at h
 
 end Hagi.Contracts.GradientBottleneckIdentification

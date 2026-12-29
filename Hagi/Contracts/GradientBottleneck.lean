@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Contracts.LogitGrad
 import Hagi.External.Flywheel.EckartYoungLower
 import Hagi.Architecture.LiveDelta
+import Hagi.Math.Foundations.MatrixRankMul
 
 
 /-!
@@ -248,12 +249,8 @@ open Matrix
 ориентация `Aᵀ * B`). -/
 theorem factor_update_rank_le {r : Type*} [Fintype r]
     (A : Matrix m r ℝ) (B : Matrix n r ℝ) :
-    (A * Bᵀ).rank ≤ Fintype.card r := by
-  have h1 : (A * Bᵀ).rank ≤ Bᵀ.rank := rank_mul_le_right A Bᵀ
-  have h2 : Bᵀ.rank ≤ Fintype.card r := by
-    rw [rank_transpose]
-    exact rank_le_card_width B
-  exact le_trans h1 h2
+    (A * Bᵀ).rank ≤ Fintype.card r :=
+  Hagi.Math.Foundations.MatrixRankMul.rank_mul_le_card_left A Bᵀ
 
 end FactorRank
 

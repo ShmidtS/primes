@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 
 import Mathlib.Tactic
+import Hagi.Math.Foundations.MatrixRankMul
 
 
 
@@ -58,9 +59,7 @@ omit [Fintype V] [DecidableEq V] [DecidableEq d] [DecidableEq r] in
 не выше `Fintype.card r` (через `Matrix.rank_mul_le`). -/
 theorem delta_rank_le (A : Matrix V r ℝ) (B : Matrix r d ℝ) :
     (A * B).rank ≤ Fintype.card r :=
-  le_trans (Matrix.rank_mul_le A B)
-    (le_trans (min_le_right A.rank B.rank)
-      (Matrix.rank_le_card_height B))
+  Hagi.Math.Foundations.MatrixRankMul.rank_mul_le_card_left A B
 
 omit [Fintype V] [DecidableEq V] [DecidableEq d] [DecidableEq r] in
 /-- Если `A * B = ΔE`, то `ΔE.rank ≤ Fintype.card r` (контрапозиция:
