@@ -822,6 +822,7 @@ import Hagi.Theory.PlasticityStability
 import Hagi.Theory.MaxDominatesMean
 import Hagi.Theory.ProportionalTolerance
 import Hagi.Theory.BetaSwishCurvature
+import Hagi.Theory.DeployableFrontier
 import Hagi.Theory.TransferFunctionBounds
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
