@@ -2485,3 +2485,36 @@ MSE тернарного квантователя `0.19017` при `τ*` — **�
 доказательство `rank(AB) ≤ r` в `Core/Element`, `Architecture/LiveDelta`,
 `Contracts/GradientBottleneck`, `GradientBottleneckIdentification`; `Contracts/KVCacheCert` рядом с
 `CausalKVCacheCert`.
+
+## P2-185 — сверка аудита рефакторинга с живым деревом: 3 из 4 «точных дублей» **устарели**
+
+**Проверено по факту** (`grep`/`rg` по живым файлам, не по таблице `STATUS.md`):
+
+| заявленный дубль | факт |
+|---|---|
+| `Core/DyadTree` дублирует `Dynamics/DEQContraction` (`rec_bound`, `deq_noise_bound*`, `deq_within_eps`, `iter_seesOnlyA`) | **уже нет**: `DyadTree` содержит только `valMid_*`, `rot_*`, `path_rebuild`; все перечисленные теоремы живут **только** в `DEQContraction` |
+| `AlignedMerge.mergeList_error_le` продублирована дважды в `STATUS.md` | **нет**: в файле ровно `1` объявление; удвоение было артефактом таблицы |
+| `GpmBasisMerge.gpm_quant_then_project_invariant` выведена дважды | **нет**: ровно `1` объявление |
+| тройное доказательство `rank(AB) ≤ card r` в 4 файлах | **подтверждено** — и **исправлено** (см. ниже) |
+
+**Единственный реальный дубль закрыт.** Одна общая лемма
+`Hagi.Math.Foundations.MatrixRankMul.rank_mul_le_card_left` (над любым `CommSemiring` с
+`StrongRankCondition` — покрывает `ℝ` и `ℂ`); четыре прежних доказательства стали однострочниками:
+
+| файл | было | стало |
+|---|---|---|
+| `Core/Element.delta_rank_le` | `4` строки `le_trans`+`min_le_right` | `1` строка |
+| `Architecture/LiveDelta.block_rank_le` | `6` строк с `rank_transpose` | `1` строка |
+| `Contracts/GradientBottleneck.factor_update_rank_le` | `5` строк | `1` строка |
+| `Contracts/GradientBottleneckIdentification.lowRank_step_rank` | `3` строки | `2` строки |
+
+**Моя собственная ошибка, поймана гейтом.** Первая версия модуля содержала **две** леммы
+(`rank_mul_le_card_left` и `_right`) с **одинаковым типом** — `STMDUP` указал на дубль утверждений.
+Правило «переиспользуй, не добавляй исключение» применено к самому себе: оставлена одна лемма,
+вторая удалена. Импорт сужен до `Mathlib.LinearAlgebra.Matrix.Rank` — широкий `import Mathlib` делал
+`sign` неоднозначным в `Runtime/TernaryExact` (побочный эффект, поймано сборкой).
+
+**Следствие для плана.** Пункты P1 «удалить 12 точных дублей» частично **уже выполнены**
+предыдущими циклами; осталось измеримое: `–3` строки доказательств в четырёх местах и `–1`
+повторяющийся паттерн. Фазы P2–P4 (слияние семейств) остаются нетронутыми и требуют отдельного
+цикла с прогоном `merge_module.py` на каждом кластере.
