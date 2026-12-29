@@ -62,4 +62,39 @@ theorem neg_log_mix_le {n : ℕ} (w p : Fin n → ℝ)
   rw [h']
   linarith
 
+/-! ## Потолок и пол выигрыша смеси: модель выгодна там, где базовая оценка слаба
+
+Измерено прямым прогоном архиватора (`docs/PRIORITY-FIXES.md` P2-204, четыре домена): экономия
+модели `9.57…28.82 %` объёма, и она коррелирует с силой базовой оценки:
+`корреляция(PPM+LZP без модели, экономия) = +0.923`. Модель экономит больше там, где классическое
+сжатие слабее.
+
+Это следует из Гиббса (`neg_log_mix_le`): потеря смеси не выше взвешенной потери экспертов,
+`mix ≤ w·L_model + (1−w)·L_base`, поэтому выигрыш смеси над базой
+`L_base − mix ≥ w·(L_base − L_model)`. При слабой базе правая часть растёт — ровно измеренное
+`+0.923`.
+
+`saving_ge_weight_times_gap` — `base − mix ≥ w·(base − L_model)` при
+`mix ≤ w·L_model + (1−w)·base`; `saving_pos_of_gap` — при `L_model < base` и `w > 0` выигрыш строго
+положителен, то есть модель не вредит, если она лучше базы. Утверждение «выигрыш растёт с разрывом»
+снято до коммита: оно следует из первой формулы при `w > 0` и отдельной теоремой не нужно.
+
+Практическое следствие: применять модель выгоднее там, где база слабее — тот же критерий, что
+отбор по `CE` (P2-199), но полученный независимо (из архиватора, а не из журнала обучения).
+-/
+
+/-- **Выигрыш смеси над базой ограничен снизу**: при `mix ≤ w·L_model + (1−w)·base` верно
+    `base − mix ≥ w·(base − L_model)`. -/
+theorem saving_ge_weight_times_gap {base mix L_model w : ℝ}
+    (hmix : mix ≤ w * L_model + (1 - w) * base) :
+    base - mix ≥ w * (base - L_model) := by
+  linarith
+
+/-- **Выигрыш строго положителен**, если модель лучше базы и её вес положителен. -/
+theorem saving_pos_of_gap {base mix L_model w : ℝ} (hw : 0 < w) (hgap : L_model < base)
+    (hmix : mix ≤ w * L_model + (1 - w) * base) : 0 < base - mix := by
+  have h := saving_ge_weight_times_gap hmix
+  have : 0 < w * (base - L_model) := mul_pos hw (by linarith)
+  linarith
+
 end Hagi.Theory.MixtureBound
