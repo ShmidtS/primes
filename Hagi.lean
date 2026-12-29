@@ -812,6 +812,7 @@ import Hagi.Theory.ParamVerdict
 import Hagi.Theory.StorageLoss
 import Hagi.Theory.BreakevenCorpus
 import Hagi.Theory.SearchEfficiency
+import Hagi.Theory.BudgetStop
 import Hagi.Theory.PredictorBreakeven
 import Hagi.Theory.ProvenTrunk
 import Hagi.Theory.Continual
