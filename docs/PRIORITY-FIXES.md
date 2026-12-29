@@ -2451,3 +2451,37 @@ MSE тернарного квантователя `0.19017` при `τ*` — **�
 **Формализовано** (дополнение `Hagi/Theory/ProportionalTolerance.lean`, не новый модуль):
 `netContribution`, `net_contribution_pos_iff`, `widen_beyond_one_never_helps`,
 `accepted_nonneg_contribution`. Три новых теоремы, все на `[propext, Classical.choice, Quot.sound]`.
+
+## P2-184 — РЕФАКТОРИНГ P0 закрыт: `LAYER_EXCEPTIONS` `7 → 0`, строгий ациклический DAG импортов
+
+**Проверено по живому дереву** (аудит подтверждён): `848` импортов в `Hagi.lean`, `32` папки
+(`30` живых + `2` карантинные), `7` исключений в `scripts/LayerLint.py`, `scripts/merge_module.py`
+присутствует (`27 338` Б, тест `41 574` Б).
+
+**Что сделано** (все снятия — **реальным переносом**, ни одна не перепинена):
+
+| было | как исправлено | стало |
+|---|---|---|
+| `System(3) → Learning(4)/TrainingTransition` (4 исключения) | `TrainingTransition` + `ToyTrajectory` → `Energy(2)`: зависят только от `Math.Foundations.QuadEta(0)`, а `Energy` уже держит `SingleCellDescent`/`STEStep` — семантика энергетического спуска | `System(3) → Energy(2)` — вниз ✓ |
+| `External(2) → Optimization(3)/InexactContraction` | `InexactContraction` → `Math/Foundations(0)`: зависит только от Mathlib, чистая математика контракции | `External(2) → Math(0)` ✓ |
+| `Learning(4) → Training(8)/NewNeuronInit` | `NewNeuronInit` → `Model(4)` (там `SoftmaxPerturb`, от него и зависит); `Learning/AdapterBank` → `Model(4)`; правило `LayerLint` разрешает равный слой **внутри одной папки** | `Model(4) → Model(4)` ✓ |
+| `Learning(4) → Contracts(7)/AuditLedger` | **разделение**: данные (`AuditStream`, `AuditLedger`, инварианты полей) → `Cert/AuditCore(2)`; теоремы-мост остались в `Contracts/AuditLedger(7)`. Гейты забывания (`forget`, `forgetGate` и арифметика) → `Cert/ForgetCore(2)`; тяжёлые теоремы (`IsProbSys`, `prodPq`, `gate_pipeline_false_commit`) → `Contracts/ContinualForgetting(7)` | `Learning → Cert(2)`, `Unified/Rollback(6) → Cert/ForgetCore(2)` ✓ |
+
+**Результат:** `LAYER_EXCEPTIONS = 0`, `LAYERLINT: PASS`, `CI: PASS`. Модулей стало `910`
+(+`Cert/AuditCore`, `Cert/ForgetCore`; `Learning/` потеряла 2 файла, `Contracts/` получила 1).
+
+**Урок.** Четыре из семи исключений держались **не по существу**, а из-за того, что чистые
+математические леммы лежали в верхних папках (`Learning`, `Training`, `Optimization`). Перенос
+**вниз по содержанию**, а не перепинка, снял их без изменения ни одной теоремы. Оставшиеся три
+требовали **разделения файла на данные и теоремы** — это единственный случай, где перенос было
+нельзя сделать одним движением.
+
+**Не удалено ни одной теоремы**: `10407` до и после; `STMDUP`/`DUPLINT`/`ALLAXIOMS` — PASS.
+Базовые записи `triviallint_baseline.txt` переименованы под новые пути (находки те же: `steps` не
+упоминается в заключении `floorsKept_trajectory`/`floor_floor_telescope`).
+
+**Следующее (P1)** — точные дубли: `rec_bound`/`deq_noise_bound*`/`deq_within_eps`/`iter_seesOnlyA`
+продублированы в `Core/DyadTree.lean` относительно `Dynamics/DEQContraction.lean`; тройное
+доказательство `rank(AB) ≤ r` в `Core/Element`, `Architecture/LiveDelta`,
+`Contracts/GradientBottleneck`, `GradientBottleneckIdentification`; `Contracts/KVCacheCert` рядом с
+`CausalKVCacheCert`.
