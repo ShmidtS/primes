@@ -18,6 +18,12 @@ CASES = [
      "namespace A\ntheorem t : True := by sorry\nend A\n", "SG3"),
     ("sorryAx in code",
      "namespace A\ntheorem t : True := by exact sorryAx _\nend A\n", "SG3"),
+    # SG4: блок ЗАКРЫТ (SG1 молчит), но объявление поглощено комментарием —
+    # исторический инцидент (теорема вставлена до закрывающего -/ в секции /-!)
+    ("closed comment block swallows a theorem",
+     "/-! ## Sec\n/-- doc -/\ntheorem trapped : True := trivial\n\ntext\n-/\n", "SG4"),
+    ("closed comment block swallows a def",
+     "/-\ndef helper := 1\n-/\n", "SG4"),
 ]
 
 CLEAN = [
@@ -27,6 +33,8 @@ CLEAN = [
      "/-- Doc: -- note\n    gap: x. -/\nstructure S where\n  f : Nat\n"),
     ("string literal with /- is fine",
      'namespace A\ndef s : String := "/-"\nend A\n'),
+    ("declaration after a closed section is fine",
+     "/-! ## Sec\n\ntext\n-/\n\ntheorem free : True := trivial\n"),
 ]
 
 

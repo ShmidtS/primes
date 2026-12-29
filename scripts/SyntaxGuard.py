@@ -7,6 +7,11 @@ SG2  Nested duplicate `namespace X` inside `namespace X` — the same FQN is
      declared twice; later `end` pairing becomes ambiguous.
 SG3  `sorry` / `sorryAx` in code (not in comments/docstrings) of a live
      (non-quarantine) module — CI must fail on a forgotten hole.
+SG4  A declaration (`theorem`/`def`/`structure`/...) sitting INSIDE a closed
+     comment block: SG1 stays silent (the `/-` is matched), but the declaration
+     never compiles, so a "proved" claim becomes false. Incident: a theorem was
+     appended before the closing `-/` of a `/-!` section and silently dropped
+     (`Hagi/Unified/IdealModel.lean`, caught only by Inventory theorem count).
 
 Run `python scripts/SyntaxGuard.py`: SYNTAXGUARD: PASS / FAIL.
 """
@@ -86,6 +91,9 @@ def scan(text: str):
 NS_RE = re.compile(r"^namespace\s+([\w.]+)")
 END_RE = re.compile(r"^end\s+([\w.]+)")
 SORRY_RE = re.compile(r"\bsorry\b|sorryAx")
+# SG4: объявление, попавшее ВНУТРЬ закрытого блока комментария. Блок закрыт (-/ есть),
+# поэтому SG1 молчит, а теорема/def не компилируется — «доказано» становится ложным.
+SWALLOWED_DECL_RE = re.compile(r"^\s*(theorem|lemma|def|structure|class|abbrev|instance|inductive|alias)\s+\w")
 
 
 def check_file(text: str):
@@ -113,6 +121,27 @@ def check_file(text: str):
             continue
         if SORRY_RE.search(l2):
             bad.append(f"SG3 L{ln}: sorry")
+    # SG4: объявление внутри блока комментария. Считаем «в комментарии» СВОИМ проходом,
+    # не через `mask`: та короче текста (scan не добивает хвост), и на ней SG4 давал
+    # ложные срабатывания (проверено на MuonEpsGain: mask 1312 против 1315 строк).
+    depth = 0
+    for ln, l in enumerate(text.splitlines(), 1):
+        start_depth = depth
+        i, nn = 0, len(l)
+        in_line = False
+        while i < nn:
+            if in_line:
+                break
+            if text.startswith("/-", 0) and l[i:i + 2] == "/-":
+                depth += 1; i += 2; continue
+            if l[i:i + 2] == "-/":
+                depth = max(0, depth - 1); i += 2; continue
+            if l[i:i + 2] == "--" and depth == 0:
+                in_line = True; break
+            i += 1
+        if start_depth > 0 or (depth > start_depth):
+            if SWALLOWED_DECL_RE.match(l):
+                bad.append(f"SG4 L{ln}: declaration inside a comment block")
     return bad
 
 
