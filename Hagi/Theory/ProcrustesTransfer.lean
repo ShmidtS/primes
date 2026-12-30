@@ -119,8 +119,6 @@ theorem ls_scale_norm_le (u v : EuclideanSpace ℝ n) (hu : u ≠ 0) :
           have : (0:ℝ) ≤ ‖u‖ * (‖v‖ * ‖u‖) := hn0
           nlinarith
   have h2 : -(‖v‖ / ‖u‖) ≤ ⟪u, v⟫_ℝ / ‖u‖ ^ 2 := by
-    have h' : -(‖u‖ * ‖v‖) * ‖u‖ ≤ ⟪u, v⟫_ℝ * ‖u‖ :=
-      mul_le_mul_of_nonneg_right hc1 (norm_nonneg u)
     have he : -(‖v‖ / ‖u‖) = (-(‖v‖)) / ‖u‖ := (neg_div _ _).symm
     rw [he, hn]
     apply (le_div_iff₀ (by positivity : (0:ℝ) < ‖u‖ * ‖u‖)).mpr

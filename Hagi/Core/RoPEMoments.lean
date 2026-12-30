@@ -219,31 +219,6 @@ theorem rope_second_moment_sum :
       = ∑ n, ∑ k, z n * z k
           * (cosSum M (omega n + omega k)
             + cosSum M (omega n - omega k)) := by
-  have hcos2 : ∀ (m : ℕ) (a b : ℝ),
-      2 * (Real.cos (m * a) * Real.cos (m * b))
-        = Real.cos (m * (a + b)) + Real.cos (m * (a - b)) := by
-    intro m a b
-    rw [mul_add, mul_sub, Real.cos_add, Real.cos_sub]
-    ring
-  have hpermMini : ∀ (m : ℕ),
-      2 * (∑ n, z n * Real.cos (m * omega n)) ^ 2
-        = ∑ n, ∑ k, 2 * (z n * Real.cos (m * omega n))
-            * (z k * Real.cos (m * omega k)) := by
-    intro m
-    rw [sq, Fintype.sum_mul_sum]
-    simp only [Finset.mul_sum]
-    ring
-  have hperm : ∀ m ∈ Finset.range M,
-      2 * (∑ n, z n * Real.cos (m * omega n)) ^ 2
-        = ∑ n, ∑ k, z n * z k
-            * (Real.cos (m * (omega n + omega k))
-              + Real.cos (m * (omega n - omega k))) := by
-    intro m _
-    rw [hpermMini m]
-    refine Finset.sum_congr rfl fun n _ => ?_
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← hcos2 m (omega n) (omega k)]
-    ring_nf
   unfold ropeScore
   unfold cosSum
   have hcos2 : ∀ (m : ℕ) (a b : ℝ),

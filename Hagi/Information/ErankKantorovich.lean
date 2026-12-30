@@ -267,12 +267,6 @@ theorem erank_cmsadl_minimizer_lower_kantorovich {n : Type} [Fintype n]
     exact Finset.sum_pos
       (fun j hj => sq_pos_of_pos
         (lt_of_lt_of_le (by have := (hTmem j).mp hj; linarith) (le_max_right _ _))) ⟨i, hi⟩
-  have hsumpos : 0 < ∑ i ∈ T, max 0 (lam / c i - ε) := by
-    obtain ⟨i, hi⟩ := hT
-    have h1 : 0 < max 0 (lam / c i - ε) := by
-      apply lt_of_lt_of_le _ (le_max_right _ _)
-      have := (hTmem i).mp hi; linarith
-    exact Finset.sum_pos (fun j hj => by rw [hmem j hj]; have := (hTmem j).mp hj; linarith) ⟨i, hi⟩
   have hden : 0 < ((lam / cmin - ε) + (lam / cmax - ε)) ^ 2 :=
     sq_pos_of_pos (by linarith)
   have hknn : 0 ≤ (T.card : ℝ) * 4 * (lam / cmax - ε) * (lam / cmin - ε) := by

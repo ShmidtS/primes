@@ -101,9 +101,6 @@ theorem quotientResidual_gauge_invariant (sys : GaugeSystem)
     rw [sys.hequiv φ₀ z, dist_eq_norm, dist_eq_norm]
     have hsplit : rot φ (rot φ₀ z) = rot (φ + φ₀) z := by
       unfold rot
-      have h1 : exp (φ₀ * I) * exp (φ * I)
-          = exp ((φ + φ₀) * I) := by
-        rw [← exp_add]; congr 1; ring
       show z * exp (↑φ₀ * I) * exp (↑φ * I)
           = z * exp (↑(φ + φ₀) * I)
       have h1 : exp (φ₀ * I) * exp (φ * I)
@@ -136,10 +133,6 @@ quotient-halting статьи: раннее завершение без ложн
 theorem relativeEquilibrium_residual_zero (sys : GaugeSystem)
     (z : ℂ) (φ₀ : ℝ) (hrel : sys.T z = rot φ₀ z) :
     quotientResidual sys z = 0 := by
-  have hmem : (0:ℝ) ∈ Set.range fun φ => dist (sys.T z) (rot φ z) := by
-    refine ⟨φ₀, ?_⟩
-    show dist (sys.T z) (rot φ₀ z) = 0
-    rw [hrel, dist_self]
   have hmem : (0:ℝ) ∈ Set.range fun φ => dist (sys.T z) (rot φ z) := by
     refine ⟨φ₀, ?_⟩
     show dist (sys.T z) (rot φ₀ z) = 0
