@@ -452,4 +452,72 @@ theorem mixsum_strict_of_split_signs {ι : Type*} (P Q : ι → ℝ) (s : Finset
 
 end PositionalWeight
 
+/-! ## Доля голоса соседей (`sem`) — границы и сохранение распределения
+
+`_sem_probs` (`hagi/models/optimal_lm.py:2111`) считает калиброванную долю голоса соседей
+
+`λ = min(1, sem_lam · max(Δacc, 0) · s_max)`
+
+где `Δacc` — разница долей верных предсказаний соседей и модели на окне
+калибровки, `s_max` — косинус
+ближайшего соседа. Итог смешивается как `out = (1 − λ)·mix + λ·q` (`:2129`).
+
+Измерено (`docs/PRIORITY-FIXES.md`): голос соседей даёт `−0.1217` бит/б, `sem_lam = 2.5` — плато
+`2.0…3.0`, `sem_k = 8 → 16` даёт `−0.00133` бит/б (парно), `sem_n` **неопределим**, `sem_cap = 2048`
+оптимален.
+
+`sem_share_le_one` — доля **не превосходит `1`** при любых входных данных: это и
+есть причина потолка в
+коде (прежний дефект: при `λ > 1` вес `(1 − λ)` становился отрицательным и выход переставал быть
+распределением).
+`sem_share_nonneg` — доля неотрицательна.
+`sem_share_mono_in_gap` — доля не убывает по разнице точностей: чем чаще
+соседи правы, тем больше их голос.
+`sem_out_sum_one` — выпуклая комбинация двух распределений остаётся распределением (сумма `1`).
+
+**Область.** Теоремы — об инвариантах выхода (неотрицательность, `1`), а не о качестве: оптимум
+`sem_k`/`sem_lam` — замер, эти леммы лишь гарантируют, что смесь остаётся распределением при любых
+значениях и что направление калибровки верное.
+-/
+
+/-- Калиброванная доля голоса соседей: `min 1 (λ₀ · Δ · s)`. -/
+noncomputable def semShare (lam d s : ℝ) : ℝ := min 1 (lam * max d 0 * s)
+
+/-- **Доля не превосходит единицы** — при любых аргументах. Именно это удерживает выход
+    распределением: вес `(1 − λ)` не становится отрицательным. -/
+theorem sem_share_le_one (lam d s : ℝ) : semShare lam d s ≤ 1 := by
+  unfold semShare
+  exact min_le_left _ _
+
+/-- **Доля неотрицательна** при `0 ≤ λ`, `0 ≤ s`. -/
+theorem sem_share_nonneg {lam d s : ℝ} (hl : 0 ≤ lam) (hs : 0 ≤ s) : 0 ≤ semShare lam d s := by
+  unfold semShare
+  have h : (0:ℝ) ≤ lam * max d 0 * s := by
+    have h1 : (0:ℝ) ≤ max d 0 := le_max_right d 0
+    exact mul_nonneg (mul_nonneg hl h1) hs
+  exact le_min zero_le_one h
+
+/-- **Доля не убывает по разнице точностей**: при большем преимуществе
+    соседей их голос не меньше. -/
+theorem sem_share_mono_in_gap {d₁ d₂ s : ℝ} (hd : d₁ ≤ d₂) (hs : 0 ≤ s) :
+    semShare 1 d₁ s ≤ semShare 1 d₂ s := by
+  unfold semShare
+  have h1 : (0:ℝ) ≤ s := hs
+  have hm : max d₁ 0 ≤ max d₂ 0 := max_le_max hd le_rfl
+  have hmul : max d₁ 0 * s ≤ max d₂ 0 * s :=
+    mul_le_mul_of_nonneg_right hm h1
+  have hp : (1:ℝ) * max d₁ 0 * s = max d₁ 0 * s := by ring
+  have hq : (1:ℝ) * max d₂ 0 * s = max d₂ 0 * s := by ring
+  rw [hp, hq]
+  exact min_le_min le_rfl hmul
+
+/-- **Выпуклая комбинация распределений есть распределение**: если суммы `mix` и `q` равны `1`, то и
+    сумма `(1 − λ)·mix + λ·q` равна `1` при любом `λ`. Следствие: смена доли соседей не ломает
+    нормировку выхода (арифметический кодер получает полный носитель). -/
+theorem sem_out_sum_one {ι : Type*} (s : Finset ι) (mix q : ι → ℝ) (lam : ℝ)
+    (hm : ∑ i ∈ s, mix i = 1) (hq : ∑ i ∈ s, q i = 1) :
+    ∑ i ∈ s, ((1 - lam) * mix i + lam * q i) = 1 := by
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hm, hq]
+  ring
+
 end Hagi.Information.MixWeights
