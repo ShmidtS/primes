@@ -341,6 +341,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 ## Hagi/Information/
 
+- [ArithCdf.lean](Hagi/Information/ArithCdf.lean) — **cdf строго возрастает**, если частоты строго положительны: у каждого байта ненулевая ширина, поэтому он кодируем. — `cdf_strict_mono`
 - [BitsBackPerm.lean](Hagi/Information/BitsBackPerm.lean) — Скрытые нейроны взаимозаменяемы: одновременная перестановка столбцов W_down и строк W_up матрицей перестановки P не меняет произведение `W_down·W_up` (`Pᵀ·P = 1`). Поэтому порядок n нейронов скрытого слоя не несёт информации — его можно кодировать b… — `hidden_neurons_permutable`
 - [Capacity.lean](Hagi/Information/Capacity.lean) — **Собственный сигнал**: ненулевое отклонение имеет строго положительный собственный сигнал — линейное считывание ⟨d, ·⟩ извлекает d с силой ‖d‖²: несогласие не просто есть, оно линейно считывается. — `devSignal_self`
   | `params_lower_bound_of_separation` | **пол по параметрам (O1, ствол)**: K разделённых задач, обслуживаемых моделью с P параметрами по B уровней ⇒ K ≤ B^P и log K ≤ P·log B; при B = 2 нужно P ≥ log₂ K бит | — `params_lower_bound_of_separation`

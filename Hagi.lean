@@ -129,6 +129,7 @@ import Hagi.Information.BitsBackPerm
 import Hagi.Information.CodedSizeQAT
 import Hagi.Information.TernaryPack
 import Hagi.Information.LabelCache
+import Hagi.Information.ArithCdf
 import Hagi.Information.Capacity
 import Hagi.Information.MixWeights
 import Hagi.Information.LogitBoost
