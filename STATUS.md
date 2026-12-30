@@ -26,7 +26,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `branch_divergence_lyapunov`/`branch_divergence_horizon`/`merge_deadline_from_divergence` | **Расхождение веток по доменам**: d(t) ≤ d₀·e^{λt}; при t ≤ ln(D/(G·d₀))/λ расхождение CE ≤ G·d₀·e^{λt} ≤ D — merger обязан состояться до этого горизонта | доказано |
   | `merge_cycle_eq_avg_step`/`merge_cycle_fixed_point_stationary`/`merge_cycle_fixed_point_optimal` | **Clone→step→merge = шаг по среднему градиенту**; неподвижная точка цикла ⇔ ḡ = 0; при сильной выпуклости (‖∇CE‖ ≥ μ‖θ−θ*‖) неподвижная точка = оптимум — ложных неподвижных точек нет | доказано |
   | `branch_growth_from_secants`/`lambda_hat_horizon`/`branch_converges_no_deadline` | **Измеренная λ̂**: секущие r_t ≤ ρ ⇒ d(t) ≤ d₀·ρ^t; при ρ>1 горизонт t* = ln(D/(G·d₀))/ln ρ; при ρ≤1 ветки сходятся — merger без дедлайна | доказано |
-  | `swiglu`, `swiglu_perm_invariant`, `swiglu_naive_merge_mismatch` | **SwiGLU-триплет перестановочен:** π на (Wg, Wu, Wd) одновременно — симметрия; наивный мердж (Wg^A, Wu^B, Wd^A) без выравнивания даёт silu(x)·x ≠ f^A = f^B = 0 | доказано |
 - [CascadeLeak.lean](Hagi/Architecture/CascadeLeak.lean) — Свидетель ограничения односторонней изоляции: если кора нетривиальна (`0 < c`), найдётся шум состояния `n ≠ 0`, чьё считывание `Uᵀ *ᵥ n` ненулевое (взять направление внутри span `U *ᵥ Pi.single 0 1`). Значит, изоляция на стороне адаптера `Uᵀ * A_orth = 0` (`fiberSp… — `readback_noise_witness`
 - [Configuration.lean](Hagi/Architecture/Configuration.lean) — при N·r < d и d > 0 хранение (N·r)·d параметров строго дешевле d·d. — `config_storage_beats_dense`
 - [CortexFiber.lean](Hagi/Architecture/CortexFiber.lean) — из Uᵀ·V = 0 следует ⟨U·z, V·w⟩ = 0. — `fiberCross`
@@ -420,6 +419,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [QuadEta.lean](Hagi/Math/Foundations/QuadEta.lean) — для quadLossAt(a, w) = ½‖w − a‖² градиентный шаг даёт точное E(w − η∇E) = (1 − η)²·E(w). — `quad_eta_identity`
 - [Recurrence.lean](Hagi/Math/Foundations/Recurrence.lean) — при 0 ≤ ρ < 1 и x(t + 1) ≤ ρ·x(t) + c для t < T доказано x(T) ≤ ρ^T·x0 + c·(1 − ρ^T)/(1 − ρ). — `recurrence_upper`
 - [StageCalculus.lean](Hagi/Math/Foundations/StageCalculus.lean) — при κ, s ≥ 0, эмпирической норме dnorm ≤ 1/2 и оценке E3 − E2pre ≤ κ·s·dnorm следует E3 − E2pre ≤ κ·s/2. — `compress_stage`
+- [SwiGLUPerm.lean](Hagi/Math/Foundations/SwiGLUPerm.lean) — **Наивный мердж без выравнивания ломает функцию.** A: Wg = (1, 0), Wu = (0, 1), Wd = (1, 1); B = A с перестановкой каналов (f^B = f^A = 0). Наивный мердж (Wg^A, Wu^B, Wd^A) даёт silu(x)·x — не равно ни f^A, ни f^B. — `swiglu_naive_merge_mismatch`
+  | `swiglu`, `swiglu_perm_invariant`, `swiglu_naive_merge_mismatch` | **SwiGLU-триплет перестановочен:** π на (Wg, Wu, Wd) одновременно — симметрия; наивный мердж (Wg^A, Wu^B, Wd^A) без выравнивания даёт silu(x)·x ≠ f^A = f^B = 0 | доказано |
 - [Telescope.lean](Hagi/Math/Foundations/Telescope.lean) — если E(t + 1) ≤ E(t) − ε для всех t < k, то E(k) ≤ E0 − k·ε. — `lyapunov_telescope_fin`
 
 ## Hagi/Math/Info/
