@@ -11,7 +11,7 @@ import Hagi.Probability.DiscreteVille
 E[e^{λ·(ΣX − Σμ)}] ≤ exp(n·σ²/M²·(e^M − 1 − M)), и Chernoff-хвост
 P(ΣX − Σμ ≥ t) ≤ exp(−λt + n·σ²/M²·(e^M − 1 − M)).
 Это Bennett-версия `hoeffding_chernoff` (n·λ²/8): при σ² ≪ M² выигрыш по n
-существен (Catoni n* в docs/TO-CODE-AGENT-constants.md).
+существен (Catoni n* в docs/THEORY-BOOK.md).
 -/
 
 

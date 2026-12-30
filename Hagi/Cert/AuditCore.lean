@@ -11,7 +11,7 @@ import Mathlib.Tactic
 Здесь только структуры протокола (`AuditStream`, `AuditLedger`) и их поля-инварианты — без теорем,
 которые требуют `Contracts/GatePipeline`. Вынесено из `Contracts/AuditLedger.lean`, чтобы
 `Learning/ContinualForgetting` (слой `4`) мог пользоваться типом реестра, не поднимая зависимость до
-слоя `7` (`docs/PRIORITY-FIXES.md`, фаза P0 рефакторинга: `LAYER_EXCEPTIONS → 0`).
+слоя `7` (`docs/THEORY-BOOK.md`, фаза P0 рефакторинга: `LAYER_EXCEPTIONS → 0`).
 
 Инварианты полей — часть типа, поэтому они остаются здесь вместе с данными: `streamsDisjoint`,
 `spentNonneg`, `spentTotal`, `finalIsolated`. Теоремы протокола (мост к концентрации) остаются в

@@ -3,7 +3,7 @@
 > Назначение: конечный проверяемый по шагам рецепт — качество на заданных данных, явная цена представления и ресурсные ограничения; три уровня: операция над моделью, конечный математический сертификат, измеряемая посылка внешнего цикла (стоимость всегда относится к указанной модели, а не к железу).
 > Источник истины: формализации Lean по ссылкам на файлы .lean в каждом разделе; измеряемые посылки — внешние измерения, не теоремы.
 > Смежное: почему это работает и слабые места — `docs/UNIFIED-THEORY.md`; что доказано по модулям — `STATUS.md`;
-> задачи реализатору и журнал вердиктов — `docs/TO-CODE-AGENT-constants.md`.
+> задачи реализатору и журнал вердиктов — `docs/THEORY-BOOK.md`.
 
 
 Цель — конечный проверяемый по шагам рецепт: качество на заданных данных, явная
@@ -1404,7 +1404,7 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 | 57 | [Hagi/Step/GPMFreeRatio.lean](Hagi/Step/GPMFreeRatio.lean); модуль GPMFreeRatio | в коде (f6b6c34, HAGI_WIDEN по умолчанию 1 — включён, `unified.py:1011`) | Триггер насыщения: `rhoFree U g = ‖projOut U g‖²/‖g‖²`; `rhoFree_le_iff_lost` — ρ ≤ τ ↔ проекция GPM отбрасывает ≥ (1−τ)·‖g‖² (Пифагор), поэтому обучение в защищённом базисе бессмысленно → расти (`Net2Widen`) или открыть волокно (`CortexFiber`); заменяет порог по подсчёту ранга `0.7·d` измеренной величиной; `dot_projOut_self`, `signal_share_le` (τ = допускаемая доля сигнала градиента, теряемая на шаг); `rhoFree_eq_one_of_orth` (после точного роста свежий градиент имеет ρ = 1) ; `rhoFree_matrix_eq` (матричный вес: фробениусово ρ = среднее столбцовых ρ с весами ‖G_j‖² — совпадает с rho_free кода на матрицу) |
 | 58 | [Hagi/Theory/JVPStep.lean](Hagi/Theory/JVPStep.lean); модуль JVPStep | готово к коду для HAGI_v2 | Закрыто для линейных логитов: `BatchCEDescent.hasDerivAt_ce_along` (A = −dirAction — производная loss вдоль u); мост от шага Bennett по логитам (55) к весам ствола: `direction_deriv` — логиты вдоль `θ + ε•u` имеют производную `f' u` в 0; `direction_tendsto` — `(f(θ+εu) − f θ)/ε → f' u` при `ε → 0⁺`, поэтому один лишний прямой проход даёт `d = J u`, и `θ ← θ + clip(γ·η*(A,V,M₊ on d))·u` переносит гарантию Bennett с точностью `o(ε)`; `direction_fd_error` — `‖f(θ+εu) − fθ − ε•f'u‖ ≤ L·ε²·‖u‖²`, если `f'` L-липшицево вдоль луча (hagi_opt: γ ∈ [0.08, 0.20] на мини-батчах) |
 | 59 | [Hagi/Unified/DecisionRule.lean](Hagi/Unified/DecisionRule.lean); модуль DecisionRule | готово к коду для HAGI_v2 | COMMIT по `J₃` — это `certified_decision` с `lam * dB := 0` на парных `D = J₃(old) − J₃(new)` по окнам (μ ≤ 0 ⇒ ложный COMMIT ≤ α, `admit_false_le_shifted`); то же правило, что приёмка домена, откат по худшему домену, вторая ступень строк, MDL — одно пороговое правило, без отдельного гейта на 3 валюты |
-| 60 | [TO-CODE-AGENT-constants.md](docs/TO-CODE-AGENT-constants.md) | в коде 6c90bda (переопределение HAGI_MOMENTUM, по умолчанию выкл) + теория: сброс импульса при смене домена | Импульс Muon переносит старый домен через чередующийся реплей (cos 0.08–0.43): `momentum_cross_domain`, `momentum_anticoh_of_strong`, `momentum_reset_full_signal` |
+| 60 | [THEORY-BOOK.md](docs/THEORY-BOOK.md) | в коде 6c90bda (переопределение HAGI_MOMENTUM, по умолчанию выкл) + теория: сброс импульса при смене домена | Импульс Muon переносит старый домен через чередующийся реплей (cos 0.08–0.43): `momentum_cross_domain`, `momentum_anticoh_of_strong`, `momentum_reset_full_signal` |
 
 ## 29. Сертификат квантования weight-tied головы и мост «закон → логиты» (2026-12-23)
 

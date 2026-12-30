@@ -8,7 +8,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 Генерация: `python scripts/gen_status.py` (единственный писатель STATUS.md).
 
 Три уровня: 1. математическая база; 2. условные сертификаты; 3. мосты к HAGI_v2.
-Передача в код: `docs/TO-CODE-AGENT-constants.md`; реестр предложений 1–51 — `ALGORITHMS.md` § 28.
+Передача в код: `docs/THEORY-BOOK.md`; реестр предложений 1–51 — `ALGORITHMS.md` § 28.
 
 ## Hagi/Architecture/
 
@@ -395,6 +395,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 ## Hagi/Math/
 
+- [ConformalBoostAmplify.lean](Hagi/Math/ConformalBoostAmplify.lean) — **МНОЖИТЕЛЬ УСИЛЕНИЯ**: в пределе ε → 0⁺ относительный прирост равен ((1+t)/(1−t))²; при t = 0.80 это 81. — `amplify_factor`
 - [SphericalSimplex.lean](Hagi/Math/SphericalSimplex.lean) — ГРАНИЦЫ евклидовой суммы двугранных углов правильного n-симплекса при n ≥ 2: (π/3)·K(n) ≤ S_euc(n) < (π/2)·K(n). — `euclid_sum_bounds`
 
 ## Hagi/Math/Foundations/

@@ -8,7 +8,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 # WsrKernel — ядро WSR (пункт TO-CODE 20i): точная редукция
 
 Утверждение 20i (численно верно, 768k точек, 0 нарушений; доказательство
-получено от Oracle, см. `docs/TO-CODE-AGENT-constants.md`, 21s): для
+получено от Oracle, см. `docs/THEORY-BOOK.md`, 21s): для
 бернуллиевской `Y` с `P(Y=1) = μ` и `ψ_E(λ) = −ln(1−λ) − λ`:
 
   E[exp(λ(Y−μ) − ψ_E(λ)(Y−μ)²)] ≤ 1.

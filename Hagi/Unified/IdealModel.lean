@@ -42,7 +42,7 @@ def Pareto (ax : Axes S) (P : S) : Prop := ∀ Q : S, ¬ Dominates ax P Q
 -/
 
     вариант `Q` Парето-доминирует `P`. Это формальная запись измеренного факта: усечение защищённых
-    базисов (`docs/PRIORITY-FIXES.md` P2-213, P2-218) не меняет CE на инференсе, но уменьшает объём
+    базисов (`docs/THEORY-BOOK.md` P2-213, P2-218) не меняет CE на инференсе, но уменьшает объём
     (`0.65 → 0.25` даёт `−1.478` МБ), то есть является **строгим улучшением**, а не компромиссом. -/
 theorem dominates_of_free_truncation (ax : Axes S) {P Q : S}
     (hobj : ax.obj Q = ax.obj P) (hrisk : ax.risk Q = ax.risk P) (hb : ax.bytes Q < ax.bytes P) :
