@@ -76,6 +76,7 @@ import Hagi.Budget.BitAlloc
 import Hagi.Budget.BitAllocTermination
 import Hagi.Probability.StationaryFlatness
 import Hagi.Math.SphericalSimplex
+import Hagi.Math.ConformalBoostAmplify
 import Hagi.Math.Info.InfoCore
 import Hagi.Budget.WaterFilling
 import Hagi.Budget.WaterFillingClamped
