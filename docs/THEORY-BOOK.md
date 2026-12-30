@@ -706,6 +706,39 @@ LZP) или обученная популяция. Отсюда правило: 
 новые файлы уже пишутся правильно (`Math/Foundations/InexactContraction`,
 `Math/Foundations/Jury` используют `Hagi.Math.Foundations.*`) — расхождение только у старых.
 
+### Г.4. Что ещё закрыто и одна поправка к самому себе
+
+**Приведён путь ↔ FQN в трёх файлах** (это было помечено как «заблокировано»; заблокирована была
+только массовая группа `Math/Foundations`):
+
+| файл | было | стало |
+|---|---|---|
+| `Core/RoPEMoments.lean` | `Hagi.RoPELimit`, `Hagi.RoPEMoments` | `Hagi.Core.RoPELimit`, `Hagi.Core.RoPEMoments` |
+| `Theory/GaugeQuotient.lean` | `Hagi.Unified.GaugeQuotient` | `Hagi.Theory.GaugeQuotient` |
+| `Model/GDNContraction.lean` | `Hagi.Model.GDNBridge` (**затенял настоящий `GDNBridge.lean`**, который сам же импортирует) | `Hagi.Model.GDNContraction` |
+
+Плюс убран двойной `namespace`/`end` в `Optimization/MuonRmsMatch.lean` (две строки взаимно
+сокращались).
+
+**Поправка.** Я записал в сообщение коммита «`nslint_baseline` 25 → 24 (сокращение, не рост)» как
+результат. Это **не результат**: `scripts/nslint_baseline.txt` **не отслеживается** (`.gitignore:13:
+*.txt`) и никогда не был в git. Без файла `NsLint` **сам записывает** baseline и **не падает** —
+файл это локальное состояние, а не артефакт. Значит:
+* сокращение baseline **не переносится** на другой клон;
+* вклад этого шага — **сами исправления namespace** (код теперь совпадает с путями), а не число в
+  baseline;
+* CI воспроизводим и без файла: на свежем клоне гейт пишет baseline из фактического состояния.
+
+### Г.5. Дома из аудита, которые нарушают `LayerLint` (не повторять)
+
+| перенос | дом аудита | почему невозможен | фактический дом |
+|---|---|---|---|
+| `admitOption` | `Runtime/FiniteGuard` | `Runtime`=3 и `Optimization`=3 — импорт **из своего слоя** запрещён (`import layer >= own`) | `Math/Foundations/FiniteGuard` (0) |
+| `SwiGLUPerm` | `Architecture/GatedFFN` | `Architecture`=2 — вынос в другой файл **того же слоя** запрещён | `Math/Foundations/SwiGLUPerm` (0) |
+
+Общее правило: разрезать файл слоя `N` на файлы того же слоя **нельзя** — части должны уходить в
+слой `< N` (по содержанию) либо оставаться секциями.
+
 ### Г.3. Вывод
 
 Из Фазы 0 аудита **честно закрыто 3 пункта из 4**; четвёртый (`nsStep`) и путь↔FQN требуют
