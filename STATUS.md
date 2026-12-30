@@ -409,6 +409,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [Chord.lean](Hagi/Math/Foundations/Chord.lean) — Квадратичная cosh-граница: `log (cosh M) ≤ M ^ 2 / 2`. — `log_cosh_le`
 - [ConeTakeoff.lean](Hagi/Math/Foundations/ConeTakeoff.lean) — если γ, k ≥ 0, при t < T выполнен шаг C(t + 1) = C(t) + γ·D(t), а при t ≤ T — конус k·C(t) ≤ D(t), то C0·(1 + γ·k)^T ≤ C(T). — `geometric_growth_from_cone`
+- [CovarianceSplit.lean](Hagi/Math/Foundations/CovarianceSplit.lean) — **Следствие: гессиан кода занижен.** Если в обеих позициях средние d и e строго положительны, то «произведение сумм» строго меньше суммы ковариаций — матрица кода систематически сдвинута вниз (и потому не PSD, когда ковариации малы). — `cov_code_lt_true`
 - [FiniteGuard.lean](Hagi/Math/Foundations/FiniteGuard.lean) — Приём сильнее отказа: если значение отклонено (false), то его либо нет, либо оно ниже порога. — `admitOption_false`
 - [GDN3Phase.lean](Hagi/Math/Foundations/GDN3Phase.lean) — **Обратные пары (Гейзенберг):** при v·u = 0 шаги +β и −β взаимно обратны: T_{−β}(T_β w) = w и T_β(T_{−β} w) = w — авто-блокировка пар (X, X⁻¹) даёт нулевой дрейф. — `gdn3_inverse_pair`
 - [GrowthBand.lean](Hagi/Math/Foundations/GrowthBand.lean) — при 0 ≤ αmin ≤ αmax и двустороннем шаге (1 + αmin)·C(t) ≤ C(t + 1) ≤ (1 + αmax)·C(t) доказаны обе границы (1 + αmin)^T·C0 ≤ C(T) ≤ (1 + αmax)^T·C0. — `growth_band_iter`

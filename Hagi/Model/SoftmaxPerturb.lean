@@ -291,68 +291,11 @@ end Popoviciu
 section PriorInit
 
 
-/-- **Гессиан softmax-CE положительно полуопределён (выпуклость CE по логитам).**
-Для любого направления `d`: `dᵀ(diag p − ppᵀ)d = Var_p(d) ≥ 0`, где `p = softmax z`
-(`p ≥ 0`, `∑ p = 1`). Отсюда точка Ньютона по масштабам волокон (код: K×K Newton) —
-глобальный минимум, а не седло. Числа: `Var_p(JD)/(R²/4)` — медиана `0.036`, max `0.42`
-(поповичиу-потолок консервативен в ~28 раз), нижняя граница `0` точна: достигается
-на `d = c·1` (сдвиг логитов). Посылка `∑ p = 1` существенна: при `∑ p = 2` и `d ≡ 1`
-выражение равно `2 − 4 < 0`. -/
-theorem ce_hessian_rayleigh_nonneg {V : Type} [Fintype V] (p d : V → ℝ)
-    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) :
-    0 ≤ (∑ j, p j * (d j) ^ 2) - (∑ j, p j * d j) ^ 2 := by
-  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-    (fun j => Real.sqrt (p j) * 1) (fun j => Real.sqrt (p j) * d j)
-  have e1 : ∀ j, (Real.sqrt (p j) * 1) * (Real.sqrt (p j) * d j) = p j * d j := by
-    intro j
-    rw [mul_one, ← mul_assoc, ← Real.sqrt_mul (hp j), ← pow_two, Real.sqrt_sq (hp j)]
-  have e2 : ∀ j, (Real.sqrt (p j) * 1) ^ 2 = p j := by
-    intro j; rw [mul_one, Real.sq_sqrt (hp j)]
-  have e3 : ∀ j, (Real.sqrt (p j) * d j) ^ 2 = p j * (d j) ^ 2 := by
-    intro j
-    rw [mul_pow, Real.sq_sqrt (hp j)]
-  simp only [e1, e2, e3] at h
-  rw [hps, one_mul] at h
-  exact sub_nonneg.2 h
+-- `ce_hessian_rayleigh_nonneg`, `cov_split_two_positions`, `cov_code_lt_true`
+-- вынесены в `Hagi.Math.Foundations.CovarianceSplit` (слой 0): чистый анализ над
+-- конечными суммами, ни одной ссылки на `softmax`; разрез файла слоя 4 на файлы
+-- слоя 4 запрещён `LayerLint`.
 
-/-- **Разложение дефекта гессиана.** Для двух позиций с распределениями `p q` на `V`
-и направлений `d e`: «произведение сумм» `E₂ - (m_p d + m_q d)(m_p e + m_q e)` равно
-сумме ковариаций по позициям **минус перекрёстный член** `m_p d · m_q e + m_q d · m_p e`.
-Перекрёстный член — единственное отличие формулы кода от гессиана; он обращается
-в ноль при одной позиции или при нулевых средних. -/
-theorem cov_split_two_positions {V : Type} [Fintype V] (p q d e : V → ℝ) :
-    (∑ v, p v * d v * e v + ∑ v, q v * d v * e v)
-        - ((∑ v, p v * d v) + ∑ v, q v * d v) * ((∑ v, p v * e v) + ∑ v, q v * e v)
-      = ((∑ v, p v * d v * e v) - (∑ v, p v * d v) * (∑ v, p v * e v))
-        + ((∑ v, q v * d v * e v) - (∑ v, q v * d v) * (∑ v, q v * e v))
-        - ((∑ v, p v * d v) * (∑ v, q v * e v) + (∑ v, q v * d v) * (∑ v, p v * e v)) := by
-  set A := ∑ v, p v * d v
-  set B := ∑ v, q v * d v
-  set C := ∑ v, p v * e v
-  set D := ∑ v, q v * e v
-  set P := ∑ v, p v * d v * e v
-  set Q := ∑ v, q v * d v * e v
-  ring
-
-
-/-- **Следствие: гессиан кода занижен.** Если в обеих позициях средние `d` и `e` строго
-положительны, то «произведение сумм» строго меньше суммы ковариаций — матрица кода
-систематически сдвинута вниз (и потому не PSD, когда ковариации малы). -/
-theorem cov_code_lt_true {V : Type} [Fintype V] (p q d e : V → ℝ)
-    (hd1 : 0 < ∑ v, p v * d v) (hd2 : 0 < ∑ v, q v * d v)
-    (he1 : 0 < ∑ v, p v * e v) (he2 : 0 < ∑ v, q v * e v) :
-    (∑ v, p v * d v * e v + ∑ v, q v * d v * e v)
-        - ((∑ v, p v * d v) + ∑ v, q v * d v) * ((∑ v, p v * e v) + ∑ v, q v * e v)
-      < ((∑ v, p v * d v * e v) - (∑ v, p v * d v) * (∑ v, p v * e v))
-        + ((∑ v, q v * d v * e v) - (∑ v, q v * d v) * (∑ v, q v * e v)) := by
-  have h := cov_split_two_positions (V := V) p q d e
-  set A := ∑ v, p v * d v
-  set B := ∑ v, q v * d v
-  set C := ∑ v, p v * e v
-  set D := ∑ v, q v * e v
-  rw [h]
-  have : 0 < A * D + B * C := add_pos (mul_pos hd1 he2) (mul_pos hd2 he1)
-  linarith
 /-- **PriorInit: лог-униграммный prior даёт ровно униграммное распределение.**
 `softmax (log π) = π` для вероятностного `π > 0` — поэтому инициализация смещения
 выходного слоя `b_out = log π` (при нулевых весах) стартует с модели, предсказывающей
