@@ -50,4 +50,41 @@ theorem eckart_young_lower_bound (A : Matrix n n ℂ) (k : ℕ)
       nlinarith [h_opt, norm_nonneg (A - B),
         norm_nonneg (A - Matrix.SVD.truncatedSVD A k)]
 
+/-- **Кроссовер «квантование против усечения ранга»** (`P2-308`).
+
+Пусть `Q` — приближение `A` (например, поэлементное квантование) с ошибкой `E`:
+`‖A − Q‖ = E`. Если хвостовая энергия сингулярных значений за рангом `k` **больше** `E²`,
+то **никакая** матрица ранга `≤ k` не может быть ближе к `A`, чем `Q`:
+`‖A − B‖ > ‖A − Q‖` для всех `B` с `B.rank ≤ k`.
+
+Это точная формулировка измеренного правила (`P2-304`, `P2-305`): для тензоров с
+**плоским** спектром (emb: эффективный ранг 56.7 %, W_loc: 41.0 %) хвост за
+доступным рангом превышает ошибку int8, поэтому усечение ранга **проигрывает**
+квантованию; для **круто падающего** спектра (как W_gq/hk) хвост мал и факторизация
+выигрывает. Квантование всегда даёт `E` порядка шага решётки, а усечение обязано
+выбросить всю хвостовую энергию целиком. -/
+theorem quantization_beats_truncation_of_tail_gt (A Q B : Matrix n n ℂ) (k : ℕ)
+    (hB : B.rank ≤ k)
+    (hE : ‖A - Q‖^2 < ∑ i, (Matrix.SVD.truncatedSingularValues_tail A k i)^2) :
+    ‖A - Q‖ < ‖A - B‖ := by
+  have hlow := eckart_young_lower_bound A k B hB
+  have hsq : ‖A - Q‖^2 < ‖A - B‖^2 := lt_of_lt_of_le hE hlow
+  -- из `q² < b²` и `q, b ≥ 0` следует `q < b`
+  have hq : (0 : ℝ) ≤ ‖A - Q‖ := norm_nonneg _
+  have hb : (0 : ℝ) ≤ ‖A - B‖ := norm_nonneg _
+  nlinarith [hsq, hq, hb]
+
+/-- **Контрапозиция: усечение выигрывает только при малом хвосте.** Если
+`‖A − B‖ ≤ ‖A − Q‖` для некоторой `B` ранга `≤ k`, то хвостовая энергия не превосходит
+квадрата ошибки `Q` — то есть факторизация возможна лишь там, где спектр падает
+достаточно круто. -/
+theorem tail_le_of_truncation_no_worse (A Q B : Matrix n n ℂ) (k : ℕ)
+    (hB : B.rank ≤ k) (hle : ‖A - B‖ ≤ ‖A - Q‖) :
+    ∑ i, (Matrix.SVD.truncatedSingularValues_tail A k i)^2 ≤ ‖A - Q‖^2 := by
+  have hlow := eckart_young_lower_bound A k B hB
+  calc ∑ i, (Matrix.SVD.truncatedSingularValues_tail A k i)^2
+      ≤ ‖A - B‖^2 := hlow
+    _ ≤ ‖A - Q‖^2 := by
+        exact pow_le_pow_left₀ (norm_nonneg _) hle 2
+
 end Hagi.External.Flywheel.Matrix.FrobeniusNorm
