@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic
+import Hagi.Math.Info.InfoCore
 
 /-!
 # TropicalHomotopy: log-sum-exp как гладкий верхний суррогат `max` с выведенным охлаждением
@@ -31,12 +32,13 @@ import Mathlib.Tactic
 namespace Hagi.Theory.TropicalHomotopy
 
 open Finset
+open Hagi.Core
 open scoped BigOperators
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι]
 
-/-- Сглаженный максимум: `lse z = log (∑ v, exp (z v))`. -/
-noncomputable def lse (z : ι → ℝ) : ℝ := Real.log (∑ v, Real.exp (z v))
+-- `lse` (сглаженный максимум) взят из канона `Hagi.Core.lse` (`Math/Info/InfoCore:1499`,
+-- реэкспорт `Hagi.lse`): прежде здесь лежала третья независимая копия того же определения.
 
 /-- **`max ≤ lse` в поточечной форме**: любая координата не больше сглаженного максимума.
     Значит `lse` — верхний суррогат, и ошибка замены всегда одного знака. -/

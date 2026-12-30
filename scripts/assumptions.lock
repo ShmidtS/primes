@@ -1,7 +1,7 @@
 h_emp files: 35
 h_emp identifiers: 99
 h_emp proven theorems: 10
-primitive defs: 25
+primitive defs: 24
 operational premise names: 11
 
 [premise classes]
@@ -83,7 +83,6 @@ Hagi/Probability/PmiPinskerLower.lean:klJoint
 Hagi/Research/OmniState.lean:entryCount
 Hagi/Step/Upgrades.lean:softmaxW
 Hagi/Theory/ArchiverCodeLength.lean:entBits
-Hagi/Theory/TropicalHomotopy.lean:lse
 
 [operational]
 hActualDescent
