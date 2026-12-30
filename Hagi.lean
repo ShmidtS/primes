@@ -133,6 +133,7 @@ import Hagi.Information.Capacity
 import Hagi.Information.MixWeights
 import Hagi.Information.LogitBoost
 import Hagi.Information.MixtureCoding
+import Hagi.Information.PpmInterpolation
 import Hagi.Information.SoftmaxTemp
 import Hagi.Information.SemCache
 import Hagi.Information.SoftmaxLipschitz
