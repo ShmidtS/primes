@@ -490,9 +490,9 @@ end ThreeMM
   `(0,√3)`), `g(s) − s = s(1−s²)/2`. **Поправка к плану**: при `s² > 3` нет «строгой
   расходимости» — при `3 < s² < 5` шаг отрицателен и `|g(s)| < s` (сходимость к `−1`);
   расходимость (`g(s) < −s`) только при `s² > 5`.
-- `admitOption`: предикат приёма для значения `Option ℝ` — `none ⇒ отказ`; аналог
-  `isFinite`-гейта до пороговых сравнений (`NaN ≥ thr` и `NaN > drift` обе `False` в IEEE —
-  катастрофа проходила как `ok`). -/
+- `admitOption` -- **вынесен** в `Hagi.Math.Foundations.FiniteGuard` (слой 0): предикат
+  приёма для `Option ℝ` (`none ⇒ отказ`), аналог `isFinite`-гейта до пороговых сравнений
+  (`NaN ≥ thr` и `NaN > drift` обе `False` в IEEE -- катастрофа проходила как `ok`). -/
 
 section PolarExpressCert
 
@@ -541,18 +541,10 @@ theorem nsStep_abs_lt_self_of_between {s : ℝ} (h3 : 3 < s ^ 2) (h5 : s ^ 2 < 5
     have : s * (1 - s ^ 2) / 2 < 0 := by nlinarith
     linarith
 
-/-- Предикат приёма для `Option ℝ`: `none` ⇒ отказ; порог сравнивается только с конечным. -/
-noncomputable def admitOption (thr : ℝ) : Option ℝ → Bool
-  | none => false
-  | some v => decide (thr ≤ v)
-
-theorem admitOption_none (thr : ℝ) : admitOption thr none = false := rfl
-
-theorem admitOption_isSome {thr : ℝ} {x : Option ℝ} (h : admitOption thr x = true) :
-    x.isSome = true := by
-  cases x with
-  | none => simp [admitOption] at h
-  | some v => rfl
+-- `admitOption` (предикат приёма для `Option ℝ`, защита от `NaN`/`∞`) вынесен в
+-- `Hagi.Math.Foundations.FiniteGuard` (слой 0): сертификат многочлена и защита от
+-- нечисловых значений -- разные предметы, и предикат нужен всем слоям 1..8, а не
+-- только этому файлу.
 
 end PolarExpressCert
 /-- **symA2 по меньшей стороне.** При `k = min(m, n)`, `ℓ = max(m, n)` стоимость

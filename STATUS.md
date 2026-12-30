@@ -410,6 +410,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 
 - [Chord.lean](Hagi/Math/Foundations/Chord.lean) — Квадратичная cosh-граница: `log (cosh M) ≤ M ^ 2 / 2`. — `log_cosh_le`
 - [ConeTakeoff.lean](Hagi/Math/Foundations/ConeTakeoff.lean) — если γ, k ≥ 0, при t < T выполнен шаг C(t + 1) = C(t) + γ·D(t), а при t ≤ T — конус k·C(t) ≤ D(t), то C0·(1 + γ·k)^T ≤ C(T). — `geometric_growth_from_cone`
+- [FiniteGuard.lean](Hagi/Math/Foundations/FiniteGuard.lean) — Приём сильнее отказа: если значение отклонено (false), то его либо нет, либо оно ниже порога. — `admitOption_false`
 - [GrowthBand.lean](Hagi/Math/Foundations/GrowthBand.lean) — при 0 ≤ αmin ≤ αmax и двустороннем шаге (1 + αmin)·C(t) ≤ C(t + 1) ≤ (1 + αmax)·C(t) доказаны обе границы (1 + αmin)^T·C0 ≤ C(T) ≤ (1 + αmax)^T·C0. — `growth_band_iter`
 - [Hoeffding.lean](Hagi/Math/Foundations/Hoeffding.lean) — для 0 ≤ θ ≤ 1 и любого s доказано 1 − θ + θ·e^s ≤ e^(θ·s + s²/8). — `bern_mgf_bound`
 - [InexactContraction.lean](Hagi/Math/Foundations/InexactContraction.lean) — **AA-горизонт останова**: ускоренная рекурсия с gain θ останавливается по допуску τ при (θ·q)^K < (τ − ε/(1−θq))/B — объединение anderson_floor_gain (улучшенный фактор и пол) и inexact_contraction_halt (явный горизонт): ускорение сокращает не только пол, но… — `anderson_halt`
