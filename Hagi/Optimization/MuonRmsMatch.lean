@@ -388,8 +388,6 @@ theorem cv_scales_inverse_sqrt (ρ₁ B : ℝ) (_hρ : 0 < ρ₁) (hB : 0 < B) :
 
 end AdamBeta2
 
-end Hagi.Optimization.MuonRmsMatch
-namespace Hagi.Optimization.MuonRmsMatch
 
 section WeightDecay
 

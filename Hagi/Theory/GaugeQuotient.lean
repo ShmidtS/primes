@@ -39,7 +39,7 @@ Finishes Earlier Than You Think», arXiv:2610.18174):
   форма |x_t − x*| = |s|^t·|x₀ − x*|.
 -/
 
-namespace Hagi.Unified.GaugeQuotient
+namespace Hagi.Theory.GaugeQuotient
 
 open Complex
 
@@ -225,5 +225,5 @@ theorem relativeEquilibrium_orbit (sys : GaugeSystem)
       push_cast
       ring
 
-end Hagi.Unified.GaugeQuotient
+end Hagi.Theory.GaugeQuotient
 

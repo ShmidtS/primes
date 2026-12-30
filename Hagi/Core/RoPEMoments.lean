@@ -115,7 +115,7 @@ score-margin за пределами контекстного предела M_m
 
 open Finset
 
-namespace Hagi.RoPELimit
+namespace Hagi.Core.RoPELimit
 
 /-- Дихотомия контекстного предела: если калибровочная
 связь (hcal: полная adjacent-гарантия на окне M > M_max
@@ -148,7 +148,7 @@ theorem rope_limit_irreversible (delta M1 : ℝ)
   intro M hM
   exact lt_of_lt_of_le h1 (hmono M1 M hM)
 
-end Hagi.RoPELimit
+end Hagi.Core.RoPELimit
 
 
 /-!
@@ -190,7 +190,7 @@ Prop 1 — НИЖНЯЯ ОЦЕНКА ВАРИАЦИИ (_contractная форм�
 
 open Finset
 
-namespace Hagi.RoPEMoments
+namespace Hagi.Core.RoPEMoments
 
 variable (M : ℕ) (omega : Fin M → ℝ) (z : Fin M → ℝ)
 
@@ -509,4 +509,4 @@ theorem rope_var_bound (kappa : ℝ)
     exact h1
   exact hfin2
 
-end Hagi.RoPEMoments
+end Hagi.Core.RoPEMoments
