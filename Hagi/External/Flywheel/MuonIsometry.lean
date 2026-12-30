@@ -324,5 +324,42 @@ theorem muon_step_norm_rank_blind (Δ : Matrix n n ℝ) (hΔ : Isometry Δ) :
   have h := isometry_frobeniusSq Δ hΔ
   simpa [sq] using h
 
+/-! ### Масштабная инвариантность шага Muon (P2-298)
+
+`muon_step_optimal_in_isometry_group` характеризует шаг Muon как **аргмаксимум**
+функционала `⟨G, Δ⟩` по изометриям. Функционал линеен, поэтому при `c > 0`
+`⟨c·G, Δ⟩ = c·⟨G, Δ⟩`: умножение на положительную константу **не меняет**
+аргмаксимум. Значит шаг Muon **не зависит от величины градиента** --
+в отличие от AdamW, который делит на скользящий второй момент `√v` и потому
+к величине чувствителен.
+
+Замер (`C:\HAGI_v2`, живой чекпоинт `dim = 304`, корпус
+`training/literacy/bits_corpus.txt`): норма шага Muon равна `√304 = 17.4`
+на каждом из трёх разных батчей (не зависит ни от шага обучения, ни от
+конкретного окна), тогда как норма поэлементно-нормированного шага равна
+`304` -- ровно `√304` раз больше. Отсюда `isometry_frobeniusSq` выше и
+`muon_step_scale_invariant` ниже. -/
+
+/-- **Масштабная инвариантность шага Muon:** если изометрия `Δ` максимизирует
+`⟨G, ·⟩` по изометриям, то она максимизирует и `⟨c·G, ·⟩` при любом `c > 0`.
+То есть шаг Muon не зависит от величины градиента, только от его направлений. -/
+theorem muon_step_scale_invariant (G Δ : Matrix n n ℝ) (hΔ : Isometry Δ)
+    (hopt : ∀ Δ' : Matrix n n ℝ, Isometry Δ' →
+      Hagi.External.MuonSpectral.fdot G Δ' ≤ Hagi.External.MuonSpectral.fdot G Δ)
+    (c : ℝ) (hc : 0 < c) :
+    ∀ Δ' : Matrix n n ℝ, Isometry Δ' →
+      Hagi.External.MuonSpectral.fdot (c • G) Δ' ≤ Hagi.External.MuonSpectral.fdot (c • G) Δ := by
+  intro Δ' hΔ'
+  have h := hopt Δ' hΔ'
+  simp only [Hagi.External.MuonSpectral.fdot, Matrix.smul_apply, smul_eq_mul]
+  have : ∀ C : Matrix n n ℝ, ∑ i, ∑ j, c * G i j * C i j = c * ∑ i, ∑ j, G i j * C i j := by
+    intro C
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [this, this]
+  exact mul_le_mul_of_nonneg_left h hc.le
+
 
 end Hagi.External.MuonIsometry
