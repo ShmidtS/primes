@@ -79,6 +79,7 @@ import Hagi.Math.SphericalSimplex
 import Hagi.Math.ConformalBoostAmplify
 import Hagi.Math.Foundations.FiniteGuard
 import Hagi.Math.Foundations.SwiGLUPerm
+import Hagi.Math.Foundations.LearningNoiseAnalysis
 import Hagi.Math.Info.InfoCore
 import Hagi.Budget.WaterFilling
 import Hagi.Budget.WaterFillingClamped
