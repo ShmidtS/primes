@@ -4,6 +4,8 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 
 import Mathlib.Tactic
 
+open scoped Matrix
+
 
 
 /-!
@@ -62,6 +64,71 @@ theorem attention_error_damped {ι : Type*} [Fintype ι] {E : Type*}
           mul_le_mul_of_nonneg_left (Finset.le_sup' (fun i => ‖e i‖) (Finset.mem_univ i)) (hp i)
     _ = Finset.univ.sup' hne (fun i => ‖e i‖) := by
         rw [← Finset.sum_mul, hp1, one_mul]
+
+/-- **Скалярное внимание не усиливает** (посылка `P1`): при
+весах-распределении `p` норма взвешенного выхода не превосходит
+максимума норм значений. Это свойство ВЫПУКЛОЙ комбинации. -/
+theorem attention_scalar_norm_le_max {ι : Type*} [Fintype ι] [Nonempty ι]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ι → ℝ) (v : ι → E) (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    ‖∑ i, p i • v i‖ ≤ Finset.univ.sup' Finset.univ_nonempty (fun i => ‖v i‖) := by
+  set M := Finset.univ.sup' Finset.univ_nonempty (fun i => ‖v i‖) with hM
+  have hle : ∀ i, ‖v i‖ ≤ M := fun i =>
+    Finset.le_sup' (fun i => ‖v i‖) (Finset.mem_univ i)
+  calc ‖∑ i, p i • v i‖ ≤ ∑ i, ‖p i • v i‖ := norm_sum_le _ _
+    _ = ∑ i, p i * ‖v i‖ := by
+        refine Finset.sum_congr rfl (fun i _ => ?_)
+        rw [norm_smul, Real.norm_of_nonneg (hp i)]
+    _ ≤ ∑ i, p i * M :=
+        Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left (hle i) (hp i))
+    _ = M := by rw [← Finset.sum_mul, hp1, one_mul]
+
+/-! ### Матричное (POVM) внимание: `P1` НЕ переносится
+
+`SU(2)`-внимание заменяет скаляры `p_j` на положительно определённые
+матрицы `A_j` с `∑ A_j = I_2`. Сумма неотрицательных **матриц** не даёт
+сжатия: линейная комбинация может **усиливать** вектор значений.
+Ниже -- явный свидетель усиления; в Lean норма на `Fin 2 → ℝ` --
+супремум, поэтому усиление фиксируется по квадрату евклидовой нормы. -/
+
+/-- Канал 1 POVM: проектор на первую ось. -/
+def povmA1 : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; 0, 0]
+
+/-- Канал 2 POVM: проектор на вторую ось. -/
+def povmA2 : Matrix (Fin 2) (Fin 2) ℝ := !![0, 0; 0, 1]
+
+/-- Значение канала 1: первая ось. -/
+def povmv1 : Fin 2 → ℝ := ![1, 0]
+
+/-- Значение канала 2: вторая ось (ортогональна первому). -/
+def povmv2 : Fin 2 → ℝ := ![0, 1]
+
+/-- POVM-условие: матрицы каналов суммируются в единичную. -/
+theorem povm_channels_sum_one : povmA1 + povmA2 = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [povmA1, povmA2]
+
+/-- Выход пары каналов: `A₁v₁ + A₂v₂ = (1, 1)`. -/
+theorem povm_out_pair :
+    (fun i => (povmA1 *ᵥ povmv1) i + (povmA2 *ᵥ povmv2) i)
+      = ![1, (1:ℝ)] := by
+  ext i
+  fin_cases i <;> simp [povmA1, povmA2, povmv1, povmv2, Matrix.mulVec,
+    dotProduct, Fin.sum_univ_two]
+
+/-- Каждое значение имеет единичный квадрат евклидовой нормы. -/
+theorem povm_values_unit :
+    (∑ i : Fin 2, (povmv1 i) ^ 2) = 1 ∧
+      (∑ i : Fin 2, (povmv2 i) ^ 2) = 1 := by
+  constructor <;> · simp [povmv1, povmv2, Fin.sum_univ_two]
+
+/-- **УСИЛЕНИЕ В 2 РАЗА ПО КВАДРАТУ** (`√2` по норме): выход пары
+POVM-каналов имеет `∑ o_i² = 2` при `∑ v_i² = 1` у каждого входа.
+Значит скалярная оценка `attention_scalar_norm_le_max` в матричном
+внимании **неверна**: `√2 · max‖v‖` вместо `max‖v‖`. -/
+theorem povm_amplify_sq_two :
+    (∑ i : Fin 2, ((fun j => (povmA1 *ᵥ povmv1) j
+      + (povmA2 *ᵥ povmv2) j) i) ^ 2) = 2 := by
+  rw [povm_out_pair]; norm_num [Fin.sum_univ_two]
 
 end Hagi.Core
 
