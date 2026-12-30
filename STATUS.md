@@ -38,8 +38,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [GpmBasisMerge.lean](Hagi/Architecture/GpmBasisMerge.lean) — Объединение добавляет span новых: столбец Q — образ базисного вектора. — `hcat_span_new`
   | `gpm_step_invariant_on_span`, `gpm_step_cost_rank_k` | **GPM-шаг инвариантен на защищённом span:** ΔW = D(I−UᵀU), x ∈ span(U) ⇒ ΔW x = 0 точно (любой порядок); стоимость = D − (D·Uᵀ)·U, O(k·d) на строку | доказано |
   | `gpm_quant_then_project_invariant` | **QAT-STE: проекция ПОСЛЕ квантования сохраняет GPM-защиту**: `Q(D)·(I − UᵀU)·x = 0` на span(U) | — `gpm_quant_then_project_invariant`
-  | `gpm_quant_then_project_invariant` | **QAT-STE: проекция ПОСЛЕ квантования сохраняет GPM-защиту** на span(U) | — `gpm_quant_then_project_invariant`
   | `gpm_project_then_quant_counterexample` | **контрпример: квантование ПОСЛЕ проекции ломает GPM-защиту**: U = (3/5, 4/5), D = (1, 1/10), тернарный порог 1/2 ⇒ вклад 3/5 на span | — `gpm_project_then_quant_counterexample`
+  | `softmax_ratio_le` | `p' i ≤ e^{2b}·p i` и `p i ≤ e^{2b}·p' i` | доказано |
 - [Heterarchy.lean](Hagi/Architecture/Heterarchy.lean) — обращение доминирования a над b в одном контексте и b над a в другом несовместимо ни с одним RankingConsistent. — `no_global_ranking`, `RankingConsistent`
 - [IsoFrobCascade.lean](Hagi/Architecture/IsoFrobCascade.lean) — Сравнение: энергия изотропного каскада никогда не превосходит квадрат спектрального произведения выигрыша `cascadeGain S ^ 2` (каждый слой: `frobSq / d ≤ ‖J‖²`, затем монотонность произведения). — `isoCascadeEnergy_le_cascadeGain_sq`
 - [KernelSelect.lean](Hagi/Architecture/KernelSelect.lean) — **Кандидат с минимальным измеренным временем существует** (конечное непустое множество). — `exists_min_measure`
@@ -75,7 +75,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [DesignOpt.lean](Hagi/Budget/DesignOpt.lean) — минимальный спектральный ранг существует: для непустого спектра и ε > 0 множество {r : Σ_{j≥r} σ_j² ≤ ε·Σσ_j²} непусто (r = max+1 даёт пустой хвост), значит r* = min множества определено, даёт бюджет, и всякое r < r* его нарушает; при e 100 = 0 адаптивный NS-бюджет — константа s* = 100. — `spectral_rank_exists`, `spectral_rank_min`
 - [ElementQuant.lean](Hagi/Budget/ElementQuant.lean) — если ‖dE − AB‖ = tail, ‖AB − QAB‖ = qerr и tail + qerr < qdirect, то ‖dE − QAB‖ < qdirect. — `factor_quant_go`
 - [ExpKKT.lean](Hagi/Budget/ExpKKT.lean) — экспоненциальная полезность `(c/κ)(1 − e^{−κx})` с интерференцией: мост `HasDerivAt → RightDerivAt/LeftDerivAt` (`HasDerivAt.rightDerivAt`, `HasDerivAt.leftDerivAt`), во внутреннем оптимуме `(c_j e^{−κ_j x_j} − S_j)/w_j = (c_k e^{−κ_k x_k} − S_k)/w_k` (`exp_interference_kkt`) — KKT = waterfilling со сдвигом на интерференцию (II.3 синтеза V12).
-  | `interfSum`, `trueObjective`, `true_obj_transfer_delta`, `naive_kkt_suboptimal_of_interf` | **Вес KKT = интерференция, а не собственное забывание:** перенос k→j меняет истинную цель на ΔE_sep − ε·(Σ_i I_ij/c_j − Σ_i I_ik/c_k); при KKT-нейтральном (ΔE_sep = 0) переносе и interf_j > 0, interf_k = 0 истинная цель строго падает | доказано |
 - [InterferenceKKT.lean](Hagi/Budget/InterferenceKKT.lean) — теневая цена при интерференции механизмов (мост II.2 × II.3 синтеза V12): истинная цель — сепарабельная задача с `ẽ_i = e_i − S_i·x` (`trueObjective_eq_sum`), линейный сдвиг переносит односторонние производные (`RightDerivAt.sub_lin`), во внутреннем оптимуме `Σ(d_i − S_i) = λ·Σ c_i` (`shadow_price_law_with_interference`), наивная цена занижает потерю ровно на `Σ S_i` (`naive_price_gap`).
   | `interference_lowers_argmax` | **мост RepairShare × InterferenceKKT**: при строго вогнутой отдаче интерференция `S·x` сдвигает оптимум доли вниз (x_S ≤ x*): водонапорение применимо к ẽ(x) = e(x) − S·x, но доли не больше | — `interference_lowers_argmax`
   | `interfOfGrad_nonneg` | матрица интерференции `I_ij = max(0, −cos(g_i, g_j))`: неотрицательна | — `interfOfGrad_nonneg`
@@ -86,9 +85,12 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [IsoFrobAlloc.lean](Hagi/Budget/IsoFrobAlloc.lean) — Следствие для адаптера: подстановка механизма RankBudget/ WeightedExpAlloc на каскадно-взвешенные чувствительности `c = isoFrobSensitivity` переносит оптимальность в замкнутой форме: аддитивная модель СТАНОВИТСЯ честной специализацией для глубокой сети. — `weightedExpAllocation_isoFrob_optimal`
 - [JointCost.lean](Hagi/Budget/JointCost.lean) — при N ≥ 2, h > 0 и 0 ≤ r ≤ h стоимость N·nsIter(h, h) + 3·nsIter(r, N·h) не превосходит nsIter(N·h, N·h). — `nsIter_block_le`
 - [MarginalValueKKT.lean](Hagi/Budget/MarginalValueKKT.lean) — **Мост к `WaterFilling.marginalValue_law`** (universe-polymorphic): во внутреннем оптимуме `∑ d j = λ · ∑ c j`, λ = d k / c k. — `shadow_price_law_of_interior`
+  | `interfSum`, `trueObjective`, `true_obj_transfer_delta`, `naive_kkt_suboptimal_of_interf` | **Вес KKT = интерференция, а не собственное забывание:** перенос k→j меняет истинную цель на ΔE_sep − ε·(Σ_i I_ij/c_j − Σ_i I_ik/c_k); при KKT-нейтральном (ΔE_sep = 0) переносе и interf_j > 0, interf_k = 0 истинная цель строго падает | доказано |
 - [RDAlloc.lean](Hagi/Budget/RDAlloc.lean) — Расход по каналу риска — это полная стоимость качества распределения ∑ εᵢ. — `rd_step_certified_errorSpend`
 - [RankBudget.lean](Hagi/Budget/RankBudget.lean) — при c_j > 0, κ_j > 0, λ > 0, равенстве c_j·κ_j·e^(−κ_j·r*_j) = λ·(m_j + n_j) и одинаковой взвешенной стоимости распределений суммарный — `rankResidual_equalized`
 - [ResidualVQ.lean](Hagi/Budget/ResidualVQ.lean) — Первая производная — смещение `p − q`: в среднем по данным (когда метка — сдвинутый класс с вероятностью p) первый член обнуляется, остаётся второй порядок. — `hasDerivAt_ceShift_zero`
+  | `fromBlocks_quad` | `vᵀ M v` для `fromBlocks A B C D` = `x₁ᵀ(A x₁ + B x₂) + x₂ᵀ(C x₁ + D x₂)` | доказано |
+  | `schur_psd` | M PSD, `D` обратима ⇒ `A − B D⁻¹ C` PSD (завершение квадрата, `y* = −D⁻¹Cx`) | доказано |
 - [ThermoCondensation.lean](Hagi/Budget/ThermoCondensation.lean) — 1/(k+1)! ≤ 1/k! для натурального k. — `inv_fact_mono`
   | `branchscale_minmax`/`branchscale_attained` | **принцип s_l²·v_l = const замкнут**: нижняя граница B/Σ(1/v_l) достигается равномерным распределением `s_l² = B/(v_l·Σ1/v)` | доказано |
 - [TokenWeightBias.lean](Hagi/Budget/TokenWeightBias.lean) — при Σ_i T_i > 0 токенно-взвешенное среднее g равно обычному среднему плюс выборочной ковариации T и g, делённой на среднее T. — `token_weight_decomposition`
@@ -100,10 +102,14 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 ## Hagi/Causality/
 
 - [CausalCortexFiber.lean](Hagi/Causality/CausalCortexFiber.lean) — **MDL-правило добавления ребра:** ребро `e` с вкладом в CE `ΔCE = CE(k) − CE(k+1) > 0` добавляется ⇔ `ΔCE ≥ λ·ln d` (стоимость кодирования родителя). Эквивалентно: MDL-цель `CE(k) + λ·C(d,k)` не возрастает. — `mdl_edge_rule`
+  | `mdlCost_dense`/`fiber_saving_nonneg`/`mdl_edge_rule` | **CausalCortexFiber**: MDL-стоимость структуры (d+k)·ln d; плотный DAG (d+d(d−1)/2)·ln d; фибр с k рёбрами экономит (d(d−1)/2−k)·ln d ≥ 0; ребро добавляется ⇔ ΔCE ≥ λ·ln d | доказано |
 - [DoExploration.lean](Hagi/Causality/DoExploration.lean) — **Do-exploration доминирует:** наблюдение даёт `0`, вмешательство даёт `ln 2 > 0`. Правило для `GainRenewal`: действие исследования `a` оправдано, когда `I(G; Y | do(a)) − I(G; Y | obs) ≥ cost(a)`; для XOR-конфаундеров разность равна `ln 2`. — `do_beats_obs`
-- [DoExplorationKary.lean](Hagi/Causality/DoExplorationKary.lean) — k-арное обобщение XOR-разделения: слепота наблюдения `I(⟨u,X⟩; ⟨w,X⟩) = 0` для непересекающихся непустых носителей (`obs_blind`, через характер `chi2`: `ind_eq_char`, `count_two_char`, `indepProd_const`), интервенция в оставшуюся переменную даёт `ln 2` (`do_mutual_log_two_kary`); закрывает синтез V11 Б.4.
   | `mmBias`, `miMM`, `mmBias_nonneg`, `mmBias_antitone`, `miMM_le_plug`, `mmBias_tendsto_zero`, `mm_order_invariant`, `mm_flip_implies_K_diff` | **Поправка Миллера–Мэдоу** (Kx−1)(Ky−1)/(2N): неотрицательна, убывает по N, → 0; MM ≤ plug-in; при равном K порядок лагов не меняется — смена решения (12 vs 8) возможна только через разное K ненулевых ячеек | доказано |
+  | `obs_mutual_zero`/`do_mutual_log_two`/`do_beats_obs` | **Do-exploration**: XOR-механизм Y = X₁⊕X₂ — I(X₁;Y)=0 при наблюдении, I(X₂;Y)=ln 2 после do(X₁:=a) ⇒ GainRenewal учитывает I(G;Y|do(a)) − I(G;Y|obs) ≥ cost(a) | доказано |
+  | `saddle_escape_descent`/`saddle_exit_step` | **Выход из седла**: при отрицательной кривизне −κ вдоль v возмущение ε·v даёт −(κ/2)ε² < 0; амплитуда ε_min = √(2δ/κ) гарантирует убывание δ — do-exploration (15v) выводит цикл 16d из седла за шаг | доказано |
+- [DoExplorationKary.lean](Hagi/Causality/DoExplorationKary.lean) — k-арное обобщение XOR-разделения: слепота наблюдения `I(⟨u,X⟩; ⟨w,X⟩) = 0` для непересекающихся непустых носителей (`obs_blind`, через характер `chi2`: `ind_eq_char`, `count_two_char`, `indepProd_const`), интервенция в оставшуюся переменную даёт `ln 2` (`do_mutual_log_two_kary`); закрывает синтез V11 Б.4.
 - [HorizonGate.lean](Hagi/Causality/HorizonGate.lean) — **Удвоение бит состояния:** `ε → ε/2` отодвигает горизонт ровно на `ln 2 / λ`. — `horizon_bits_gain`
+  | `horizon_gate_valid`/`horizon_gate_skip_faster`/`horizon_bits_gain` | **HorizonGate**: t*_k = ln(Δ/ε_k)/λ_k; gate = первый масштаб с t ≤ t*_k ⇒ δ_k t ≤ Δ; масштаб с t* < t даёт границу > Δ; ε→ε/2 сдвигает горизонт на ln2/λ | доказано |
 - [InverseDynamics.lean](Hagi/Causality/InverseDynamics.lean) — **Потеря неотрицательна и не превосходит q.** Удаление признака не уменьшает ошибку и не может увеличить её больше чем на всю дисперсию U. — `removal_gain_bounds`
 - [PersistentExcitation.lean](Hagi/Causality/PersistentExcitation.lean) — **Если какое-то ненулевое направление постоянно нулевое в данных, оно невидимо.** Если v · R ω = 0 для всех ω, то q(v) = 0: ошибка любого размера вдоль v не меняет обучающую потерю. Это диагностируемое условие: проверяется по данным напрямую. — `invisible_of_orthogonal`
 
@@ -199,7 +205,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [BraidedTensorLab.lean](Hagi/Core/BraidedTensorLab.lean) — **Умножение 3×3 за 23 умножения с коэффициентами из {-1,0,1}** (Ладерман 1976): тензор <3,3,3> имеет ранг ≤ 23. Проверено символьно (остаток 0). — `laderman_ternary_mul`
 - [Concat.lean](Hagi/Core/Concat.lean) — для непустого k, N ≠ 0 и N семейств логитов lse их поэлементного среднего не превосходит среднего отдельных lse. — `lse_mean_le_mean_lse`
 - [DyadTree.lean](Hagi/Core/DyadTree.lean) — `path (rebuild f)` возвращает лист по пути длины ровно k. — `path_rebuild`
-  | `rec_bound`, `deq_noise_bound`, `deq_noise_bound_uniform`, `deq_within_eps`, `iter_seesOnlyA` | **Равновесная петля с шумом (20l):** dist(s_t,p) ≤ κ^t·d0 + σ(1−κ^t)/(1−κ); шум не накапливется; итерации a-only оператора остаются a-only (DEQ не расширяет рецептивное поле) | доказано |
 - [Element.lean](Hagi/Core/Element.lean) — ранг A·B с внутренним индексным типом r не превосходит мощности r. — `delta_rank_le`
 - [ErrorProp.lean](Hagi/Core/ErrorProp.lean) — при α ≥ 0, ‖J_l‖ ≤ α и ‖r_l‖ ≤ ρ норма ошибки после L шагов не превосходит α^L·‖δ₀‖ + (Σ_{i<L} α^i)·ρ. — `propagate_bound`
 - [F3Root.lean](Hagi/Core/F3Root.lean) — (vi + u)² − (vj + u)² = (vi² − vj²) + 2·u·(vi − vj). — `root_invariance`
@@ -219,6 +224,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [RoPEMoments.lean](Hagi/Core/RoPEMoments.lean) — при m ≤ n поворотный скор равен ⟨x, rotVec(θ, n − m)·y⟩; при общем сдвиге позиций он сохраняется. — `rope_score_delta`, `rope_translation_shift`
 - [RootContrast.lean](Hagi/Core/RootContrast.lean) — суммы (s_j)² по индексам j < r и r ≤ j внутри range m вместе равны полной сумме. — `filter_partition_sum`
 - [Select.lean](Hagi/Core/Select.lean) — если newcomer ≤ mean, то (N·mean + newcomer)/(N + 1) ≤ mean. — `meanBound_greedy`
+  | `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | доказано |
+  | `schrodinger_psd` | обобщённый лапласиан `L + diag V`, `V ≥ 0` ⇒ PSD | доказано |
 
 ## Hagi/Data/
 
@@ -246,7 +253,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `schur_reduction_identity`, `schur_reduced_root_coords` | **Редукция Шура для z² − pz + g (20z):** P − g·P* = (1 − g²)·z·(z − z₁), z₁ = (x+g)/(1+g) + i·y/(1−g) — эллипс-условие = критерий Шура редуцированного многочлена; шаг «⇔» (Руше) открыт | доказано |
   | `ellipse_boundary` | **Граница области устойчивости — эллипс (20z):** r₁ = cosθ + i sinθ, r₂ = g·r̄₁ ⇒ Re a = (1+g)cosθ − g, Im a = (1−g)sinθ; критерий эллипса проверен численно (200 000 троек, 0 расхождений) | доказано |
 - [DEQContraction.lean](Hagi/Dynamics/DEQContraction.lean) — Итерации a-только оператора остаются a-только: равновесная петля не расширяет рецептивное поле. — `iter_seesOnlyA`
-  | `rec_bound`, `deq_noise_bound`, `deq_noise_bound_uniform`, `deq_within_eps` | **Равновесная петля с шумом (20l):** dist(s_t,p) ≤ κ^t·d0 + σ(1−κ^t)/(1−κ); шум не накапливается по итерациям; ε-окрестность при σ ≤ ε(1−κ)/2 | доказано |
+  | `rec_bound`, `deq_noise_bound`, `deq_noise_bound_uniform`, `deq_within_eps`, `iter_seesOnlyA` | **Равновесная петля с шумом (20l):** dist(s_t,p) ≤ κ^t·d0 + σ(1−κ^t)/(1−κ); шум не накапливется; итерации a-only оператора остаются a-only (DEQ не расширяет рецептивное поле) | доказано |
 - [EndpointContraction.lean](Hagi/Dynamics/EndpointContraction.lean) — при 0 ≤ κ < 1, β ≥ 0 и рекуррентности x(t + 1) ≤ κ·x(t) + β·c(t) выполняется x(T) ≤ κ^T·x(0) + β·Σ_{i<T} κ^i·c(T − 1 − i). — `endpoint_bivariate_bound`, `endpoint_geometric_tail`, `endpoint_depth_budget`, `learning_time_lower_bound` (обёртки `geom_sum_le_inv`/`contraction_limit` над Foundations удалены — используются `Hagi.Foundations.*` напрямую)
 - [ProductiveTransition.lean](Hagi/Dynamics/ProductiveTransition.lean) — **Зазор оплачен бюджетом**: суммарный self-shift любого подмножества шагов горизонта не превосходит полного бюджета: сертифицированный порог переносится на сдвинутое распределение только за счёт eps (слагаемое зазора нельзя «спрятать» в статистическую часть… — `shift_paid_from_budget`
 
@@ -324,6 +331,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `gdn2Write_value_jvp` | **чувствительность шага записи к значению — точная и линейная**: `G (v+h) − G v = (h·s)·k`, остатка нет | — `gdn2Write_value_jvp`
   | `gdn2Write_value_bound` | **граница по значению**: `‖(h·s)·k‖² ≤ ‖h‖²·‖s‖²·‖k‖²` | — `gdn2Write_value_bound`
   | `gdn2StepE_nonexpansive` | **шаг забывания GDN-2 не expansive в ℓ²**: `‖F x − F y‖ ≤ ‖x − y‖` на EuclideanSpace — склейка с `window_error_accum` | — `gdn2StepE_nonexpansive`
+  | `sq_support_two_hop` | `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` | доказано |
 
 ## Hagi/Growth/
 
@@ -522,11 +530,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [MSA2TreeOptimal.lean](Hagi/Model/MSA2TreeOptimal.lean) — **аудит §5.A.5 + ShmidtS-аудит**: оптимум 2-уровневого индексатора hier2_optimal (min = 2√(K₀ s)), hier2_optimal_value (r₂* = √(K₀/s)); beam-модель L-уровневого дерева beamKeys = K₀/r^L + L·s·r (прежняя Σr^i давала Θ(K₀) — в 21× хуже), beamKeys_at_full_depth, beamKeys_log (s(1 + r·log_r(K₀/s)) — логарифм по K₀; якорь 116 при K₀=65536).
   | `beamKeys_optimal_L2` | **MSA2-Tree r*=e / r=3 (аудит §4.1.5)**: K₀/r² + 2·s·r ≥ 3·(K₀·s²)^{1/3} (AM–GM, Fin 3), равенство при r* = (K₀/s)^{1/3}; для лог-члена 2·ln r оптимум r = e, целое r = 3 — ближайшее вниз (ln 3 > 1) | доказано |
   | `ivf_scan_double_count`/`ivf_exists_cluster_recall` | **IVF recall (3-means MIPS)**: double-counting Σ_c |{q : c ∈ scanned q}| = nprobe·|Q| ⇒ ∃ кластер с долей сканирующих запросов ≥ nprobe/C; worst-case кластер может быть 0 ⇒ для C=3 нужен nprobe=3 либо MIPS-консистентность центроидов | доказано |
-  | `obs_mutual_zero`/`do_mutual_log_two`/`do_beats_obs` | **Do-exploration**: XOR-механизм Y = X₁⊕X₂ — I(X₁;Y)=0 при наблюдении, I(X₂;Y)=ln 2 после do(X₁:=a) ⇒ GainRenewal учитывает I(G;Y|do(a)) − I(G;Y|obs) ≥ cost(a) | доказано |
-  | `saddle_escape_descent`/`saddle_exit_step` | **Выход из седла**: при отрицательной кривизне −κ вдоль v возмущение ε·v даёт −(κ/2)ε² < 0; амплитуда ε_min = √(2δ/κ) гарантирует убывание δ — do-exploration (15v) выводит цикл 16d из седла за шаг | доказано |
-  | `mdlCost_dense`/`fiber_saving_nonneg`/`mdl_edge_rule` | **CausalCortexFiber**: MDL-стоимость структуры (d+k)·ln d; плотный DAG (d+d(d−1)/2)·ln d; фибр с k рёбрами экономит (d(d−1)/2−k)·ln d ≥ 0; ребро добавляется ⇔ ΔCE ≥ λ·ln d | доказано |
-  | `horizon_gate_valid`/`horizon_gate_skip_faster`/`horizon_bits_gain` | **HorizonGate**: t*_k = ln(Δ/ε_k)/λ_k; gate = первый масштаб с t ≤ t*_k ⇒ δ_k t ≤ Δ; масштаб с t* < t даёт границу > Δ; ε→ε/2 сдвигает горизонт на ln2/λ | доказано |
-  | `spectral_entropy_eq`, `uniform_spec_entropy` | **Спектральная энтропия NTK-ядра:** H(p) = log T − (1/T)·Σ λ log λ (точная формула; Σ λ log λ — калибровочно-инвариантный член формы спектра); при равномерном спектре H = log r, log det₊ = r·(log T − H) | доказано |
 - [MachineBridge.lean](Hagi/Model/MachineBridge.lean) — END-TO-END: машинный цикл в размерности n даёт ФАКТИЧЕСКИЙ спад энергии состояния обучения. Все величины — вычисленные функции весов; леджер сжатия — `compress_energy_ledger`; мост параметров — `machine_param_bridge`. Строгость (hstrict): погрешность шаг+кв… — `machine_actual_descent_n`
 - [MambaSSM.lean](Hagi/Model/MambaSSM.lean) — при c > 0, κ > 0 и κ < T: c·T·κ < c·T·T. — `ssm_linear_cost_lt`
 - [MeasuredEffects.lean](Hagi/Model/MeasuredEffects.lean) — для MS, содержащего способность, бюджет и типизированные эффекты: эффекты шага отождествляются с measure(S, batch), а trainStep_budget_balance даёт (формулировка обрывается в оригинале). — `trainStep_measured`, `trainStep_budget_balance`
@@ -542,6 +545,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [ModernHopfield.lean](Hagi/Model/ModernHopfield.lean) — при Δ ≥ 0 и разделении s_{i*} ≥ s_i + Δ для всех i ≠ i*: softmax-вес лучшего паттерна не менее 1/(1 + (K−1)·e^(−Δ)). — `hopfield_concentration`
 - [MuPScaling.lean](Hagi/Model/MuPScaling.lean) — при η ≥ 0, c ≥ 0 и строчных нормах ≤ c абсолютное обновление каждого выхода не превышает η·c·√(Σ_j x_j²) без множителя ширины. — `muP_width_invariant`
 - [NTKSpectralEntropy.lean](Hagi/Model/NTKSpectralEntropy.lean) — **Равномерный спектр:** при `λ i = T/r` (и `T > 0`) энтропия максимальна и равна `log r`; тогда `∑ log λ = r·(log T − log r)`, т.е. `log det₊ = r·(log T − H)`. — `uniform_spec_entropy`
+  | `spectral_entropy_eq`, `uniform_spec_entropy` | **Спектральная энтропия NTK-ядра:** H(p) = log T − (1/T)·Σ λ log λ (точная формула; Σ λ log λ — калибровочно-инвариантный член формы спектра); при равномерном спектре H = log r, log det₊ = r·(log T − H) | доказано |
   | `rank_eff_le_card`, `rank_eff_eq_card_of_uniform` | **Эффективный ранг из Gram-моментов:** r_eff = (Σλ)²/Σλ² ≤ r (CS), равенство при равномерном спектре — r_eff без SVD (tr K, tr K²) — переключатель thin/dense Muon (17c) | доказано |
   | `chiSpec`, `chiSpec_eq_card_div_rankEff`, `chiSpec_ge_one`, `chiSpec_le_card`, `chiSpec_of_uniform`, `chiSpec_of_rank_one` | **Спектральная концентрация шума χ = m·Σλ²/(Σλ)² = m/r_eff ∈ [1, m]:** изотропный шум χ = 1 (замедление SGD Θ(m)), концентрированный χ = m (Θ(m²)) — когда Muon выигрывает у SGD | доказано |
 - [NeuralComputer.lean](Hagi/Model/NeuralComputer.lean) — для состояния S типа NCState и входа u типа NCInput сохраняются (не меняются шагом) соответственно параметры CPU и тритарная база. — `nc_cpu_frozen`, `nc_base_frozen`
@@ -635,7 +639,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [EF21Scale.lean](Hagi/Optimization/EF21Scale.lean) — Сертифицированный drop EF21-шага: `A = ⟨m, Q m⟩ ≥ s‖m‖₁ − card n·s²/2`. — `qTernVec_certifiedDrop_ge`
   | `ef21_scale_mean_min`/`ef21_topk_error_decomp` | **Decoupled Hadamard-EF21**: для поддержки S оптимальный масштаб s* = mean|z| (Σ(a−s)² = Σ(a−s*)² + |S|(s−s*)²); при s* ошибка top-k E(k) = ‖a‖² − (Σ_{i<k}a_i)²/k ⇒ k* = argmax (Σ)²/k — поддержка и шаг разделены (O(n log n)) | доказано |
   | `ef21_sstar_ge_min` | mean_{i<k} a_i ≥ min_{i<k} a_i ⇒ порог s*/2 не отсекает ни одну координату top-k* (все k* знаков проходят qTern) — подтверждение реализации HAGI_v2 `245f8a7` | доказано |
-  | `noise_pair_energy`/`pair_estimator_half_underestimates`/`pair_estimator_sqrt2_unbiased`/`half_underestimates_lt` | E‖ξ−ξ'‖² = 2σ² ⇒ несмещённая оценка σ̂ = ‖Δg‖/√2; правило ‖Δg‖/2 (HAGI_v2 optimal_lm.py:390) даёт σ/√2 — занижение на 29% | доказано |
 - [EmaWeights.lean](Hagi/Optimization/EmaWeights.lean) — EMA весов θ̄_{t+1} = βθ̄_t + (1−β)θ_t равна взвешенному среднему траектории (β^T θ̄₀ + (1−β)Σ β^{T−1−k}θ_k), сумма весов 1 − β^T.
 - [FrobeniusResidual.lean](Hagi/Optimization/FrobeniusResidual.lean) — **Корректный критерий в общем случае**: если `‖X Xᵀ − I‖₂ ≤ ε` (спектральная норма), то `X Xᵀ ⪰ (1 − ε)·I`: для любого v, `(1 − ε)·‖v‖² ≤ ‖Xᵀ v‖²`. Операторная метрика не маскирует малые сингулярные числа (в отличие от `residual_masks_sigma`). — `opnorm_residual_lower`
   | `diagDrop_residual_frobenius_sq` | для `diag(√(1−r),1,…,1)`: `‖XXᵀ−I‖_F² = r²` | доказано |
@@ -667,8 +670,8 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `precond_descent` | `⟨Δ,G⟩ ≥ c‖Δ‖²`, `L`-smooth ⇒ `f' ≤ f − c²/(2L)·‖Δ‖²` (шаг `η = c/L`) | доказано |
   | `muon_direction_gain` | при верхнем линейном gain `p(u) ≤ C·u`: `p(u)²(n+ε) ≤ C·p(u)·s` ⇒ `⟨Δ_i,G_i⟩ ≥ ((n+ε)/C)‖Δ_i‖²` | доказано |
   | `p5_small_upper` | `p5 a b c u ≤ (|a|+|b|U²+|c|U⁴)·u` на `[0,U]` | доказано |
-  | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 102200·u` (u ≤ 1e-5: композиция 15·3·3; u ≥ 1e-5: `rt3_gain_bound`) | доказано |
-  | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/102200` (численно `p(u)/u ≤ 20.9`, константа грубая) | доказано |
+  | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 21·u` (u ≤ 0.1: точный каскад a₁a₂a₃ = 20.88; u ≥ 0.1: `rt3_gain_bound` 10.2) | доказано |
+  | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/21` — совпадает с численным оптимумом `sup p(u)/u = 20.882` | доказано |
   | `adam_first_step_bound`/`adam_first_step_le_lr` | AdamW t=1: `|upd| ≤ lr·|g|/ε` (линейный ε-режим) и `|upd| ≤ lr` (равномерная граница шага) | доказано |
   | `adam_step_bound` | bias-corrected Adam: `|upd| ≤ lr·√(1−β₂^t)/(1−β₁^t)` равномерно; β₁=β₂ ⇒ ≤ lr (Kingma–Ba) | доказано |
   | `weighted_cs_ratio`/`adam_weight_ratio`/`adam_step_bound_gen`/`adam_D_t_closed` | Adam при β₁≠β₂ (34f7a8c): `m² ≤ D_t·v`, `D_t = (1−β₁)²/(1−β₂)·(1−r^{t+1})/(1−r)`, `r=β₁²/β₂`; шаг ≤ lr·√D_t·√B/A | доказано |
@@ -681,11 +684,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `decay_ratio_le` | эффективный gain `⟨Δ,G⟩/Δ² ≤ ⟨U,G⟩/U²` при `⟨W,G⟩ ≤ 0`, `⟨U,W⟩ ≥ 0` — decay ослабляет Armijo-константу | доказано |
   | `emaRate_le`/`emaRate_mono`/`ema_window_init_size`/`ema_window_sat` | скорость EMA `min(0.99,(1+t)/(10+t))`: ограничена, монотонна; окно `10/9 → 100` | доказано |
   | `ema_convex_invariant`/`ema_convex_invariant_list` | EMA — выпуклая комбинация: инвариант диапазона `[lo,hi]` по всей истории (устойчивость к spike) | доказано |
-  | `fromBlocks_quad` | `vᵀ M v` для `fromBlocks A B C D` = `x₁ᵀ(A x₁ + B x₂) + x₂ᵀ(C x₁ + D x₂)` | доказано |
-  | `lap_psd` | `W ≥ 0` ⇒ `vᵀLv ≥ 0` | доказано |
-  | `lap_quad` | для симметричного W: `vᵀLv = (Σ_ij W_ij (v_i−v_j)²)/2` (форма Дирихле) | доказано |
   | `lazyDecay_inactive`/`lazyDecay_active_le`/`full_decay_shrinks_inactive` | LazyAdam: неактивная строка неизменна, активная убывает; полное затухание сжимает редкие токены | доказано |
-  | `lowRank_step_rank` | `Δ = U·Vᴴ`, `U : m×r`, `V : n×r` ⇒ `rank Δ ≤ r` (Muon/PolarExpress шаг) | доказано |
   | `merge_orth_compl` | `Q ← Q − Uo(UoᵀQ)` при `UoᵀUo=I` даёт `UoᵀQ=0` — посылка `merge_orth` (замыкает _merge_keep_old) | доказано |
   | `merge_orth` | _merge_keep_old: `[Uo Q]` ортонормален при `UoᵀUo=QᵀQ=I`, `UoᵀQ=0` — объединённый базис GPM сохраняет проектор | доказано |
   | `momentum_gain_arbitrarily_small` | gain когерентного момента может быть `< δ` — нет равномерной Armijo-константы | доказано |
@@ -694,27 +693,12 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `muon_armijo_descent` | принятый Armijo-шаг: `f' ≤ f − (η·c_eff/2)Δ²` при фактическом gain (momentum/decay/proj) | доказано |
   | `muon_armijo_terminates` | backtracking завершается за `k ≤ ⌈log₂(η₀L/c_eff)⌉` отказов — без оценки L̂ | доказано |
   | `muon_direction_descent` | шаг `θ ← θ − (c/L)Δ_i`, `c = (n+ε)/21`, `L`-smooth ⇒ `f' ≤ f − (n+ε)²/(2L·441)·Δ_i²`; при `n → 0` gain `→ ε/21`, убывание `O(n²)` | доказано |
-  | `muon_direction_gain_closed` | **Theorem 1 Jawanpuria замкнут**: preconditioned gain `≥ (n+ε)/21` — совпадает с численным оптимумом `sup p(u)/u = 20.882` | доказано |
-  | `polyFilter_radius` | два масштаба `a, b` одного порядка K локализованы одинаково | доказано |
-  | `polyFilter_support` | SGWT: `polyFilter a K L i j ≠ 0` ⇒ `∃ k ≤ K, graphPath E k i j` (радиус K не зависит от масштаба) | доказано |
-  | `pow_support_path` | `(L^k) i j ≠ 0` ⇒ путь длины k по рёбрам-носителю (K-хоп локализация, Shuman III-A2) | доказано |
   | `proj_out_sym`/`proj_out_idem_of_orth`/`proj_out_idem_fails_without_orth` | GPM _proj_out: `I−UUᵀ` — ортопроектор ⇔ `UᵀU=I`; без этого не проектор (контрпример) | доказано |
   | `proj_step_norm_le`/`proj_step_scaled_le` | проекция Adam-шага (ортопроектор) и масштаб s не увеличивают норму: `‖P·u‖² ≤ ‖u‖²`, `‖s·P·u‖² ≤ s²‖u‖²` | доказано |
   | `pseudo_proj_idem_error_scalar`/`pseudo_proj_kills_step` | дрейф ортонормальности `|u²−1| ≤ ε` ⇒ `|P²−P| ≤ ε(1+ε)`, `|P·x| ≤ ε|x|` — порог 1e-5 ⇒ искажение шага < 1.01e-5 | доказано |
-  | `rank1_proj_min` | `β = 1/‖k‖²` минимизирует `‖res(β)‖²` (разность `≥ 0`) | доказано |
-  | `rank1_proj_residual` | `β = 1/‖k‖²`: `‖res‖² = ‖x‖² − (kᵀx)²/‖k‖²` (проекция на `k^⊥`) | доказано |
-  | `rt3_chain_linear_upper` | на `[0,1]`: `p(u) ≤ 21·u` (u ≤ 0.1: точный каскад a₁a₂a₃ = 20.88; u ≥ 0.1: `rt3_gain_bound` 10.2) | доказано |
-  | `schrodinger_lower` | `V ≥ vmin` ⇒ `vmin·‖v‖² ≤ vᵀ(L+diag V)v` (потенциал `bits − λπ`, MDLPruneRank) | доказано |
-  | `schrodinger_psd` | обобщённый лапласиан `L + diag V`, `V ≥ 0` ⇒ PSD | доказано |
-  | `schur_psd` | M PSD, `D` обратима ⇒ `A − B D⁻¹ C` PSD (завершение квадрата, `y* = −D⁻¹Cx`) | доказано |
   | `secant_check_false_pass` | контрпример: `L=2`, `L̂=1` — PASS, но вне теоремы (TO-CODE 83) | доказано |
   | `secant_le_smooth`/`secant_max_le_smooth` | секущая `‖Δg‖/‖Δθ‖ ≤ L` при L-Липшицевом градиенте ⇒ `L̂ = max секущих ≤ L` — нижняя оценка L (cert с L̂ необходим, не достаточен) | доказано |
-  | `softmax_ratio_le` | `p' i ≤ e^{2b}·p i` и `p i ≤ e^{2b}·p' i` | доказано |
-  | `softmax_sub_eq_zero` | `h = 0 ⇒ p' = p` | доказано |
-  | `softmax_sub_le` | `‖h‖_∞ ≤ b ⇒ |softmax(z+h) i − softmax z i| ≤ e^{2b} − 1` (не зависит от z, `T`, словаря) | доказано |
-  | `sq_support_two_hop` | `L^2 i j ≠ 0` ⇒ `∃ m, E i m ∧ E m j` | доказано |
   | `sqrtTScale_ref`/`sqrtTScale_mono`/`sqrtTScale_mul_sqrt` | 1/√T-скейлинг: `s(REF)=1`, монотонно ↓, `s(T)·√T=√REF` — инвариант `η·√T` (Universal scaling) | доказано |
-  | `tikhonov_lower` | `γ ≥ 0` ⇒ `‖v‖² ≤ vᵀ(I + γL)v` (фильтр `(I+γL)⁻¹` не усиливает) | доказано |
   | `vecMul_proj`/`proj_gain_consistent`/`proj_norm_le` | ортопроектор P (GPM _proj_out): `v ᵥ* P = P v`, `⟨PU,Pg⟩ = ⟨PU,g⟩`, `‖Pu‖² ≤ ‖u‖²` — Armijo по проекциям без поправок | доказано |
   | `warmup_bounds`/`warmup_mono`/`cos_decay_bounds`/`cos_decay_mono`/`scale_preserves_clip` | расписание шага (warmup 0.2→1, cosine ∈ [ms,1] убывает); масштаб ≤1 сохраняет клип lr | доказано |
   | `weighted_cauchy_schwarz`/`weighted_cs_le_one` | взвешенный Коши–Буняковский: `(Σwg)² ≤ (Σw)(Σwg²)`; `Σw ≤ 1 ⇒ m² ≤ v` | доказано |
@@ -758,6 +742,7 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [RankGrowth.lean](Hagi/Optimization/RankGrowth.lean) — Если каждое из k направлений роста u ортогонально каждому защищённому градиенту `g i`, то каждое обновление d из их span удовлетворяет всем жёстким ограничениям SafeQP (`ε = 0`): нулевая интерференция со старыми доменами. — `span_growth_zero_interference`
 - [RobbinsMonro.lean](Hagi/Optimization/RobbinsMonro.lean) — при x₀ ≥ 0, 0 ≤ η_k ≤ 1, рекурсии x_{k+1} ≤ (1−η_k)·x_k и Σ_{k<n} η_k → ∞: для любого ε > 0 найдётся T, начиная с которого x убывает до ε. — `robbins_monro_decay`
 - [SigmaBatchEstimator.lean](Hagi/Optimization/SigmaBatchEstimator.lean) — **Занижение на 29 %:** `σ/√2 < σ` при `σ > 0`. — `half_underestimates_lt`
+  | `noise_pair_energy`/`pair_estimator_half_underestimates`/`pair_estimator_sqrt2_unbiased`/`half_underestimates_lt` | E‖ξ−ξ'‖² = 2σ² ⇒ несмещённая оценка σ̂ = ‖Δg‖/√2; правило ‖Δg‖/2 (HAGI_v2 optimal_lm.py:390) даёт σ/√2 — занижение на 29% | доказано |
 - [SpectralGainLength.lean](Hagi/Optimization/SpectralGainLength.lean) — Gain рантайм-набора (3 шага PolarExpress) даёт length `≤ (5109/5000)·‖G‖_F` на сертифицированном диапазоне — после применения `PolarRT3Cert.rt3_gain_bound`. — `length_le_runtime`
 - [SphericalDamping.lean](Hagi/Optimization/SphericalDamping.lean) — для единичных векторов u, v: 1 − ⟨u, v⟩ = ½·‖u − v‖². — `chordal_residual_eq`
 - [StepLaw.lean](Hagi/Optimization/StepLaw.lean) — Step Law (arXiv:2503.04715; recalib. 2609.27581): η* = a·N^{−α}·D^{β}, B* = b·D^{γ}; правила пересчёта при масштабировании N/D; перенос коэффициентов больших моделей завышает η*.
@@ -838,6 +823,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [FisherRowScore.lean](Hagi/Probability/FisherRowScore.lean) — Изотропный вход (`XᵀX = σ²·B·I`): Fisher-балл пропорционален норме ошибки, `rowFisherScore = σ²·‖e‖²` — ранжирование строк по Фишеру совпадает с ранжированием по норме, выигрыша нет. Измерено (scripts/ab_fisher_rows.py): внутренние матрицы HAGI_v2 с RMS-нор… — `rowFisherScore_isotropic`
   | `fisher_gauge_min` | **калибровка Фишера**: `x/d² + w·d² ≥ 2√(x·w)` при любых `d > 0` | — `fisher_gauge_min`
   | `fisher_gauge_opt` | **оптимум `d* = (x/w)^{1/4}`**: достигает `2√(x·w)` | — `fisher_gauge_opt`
+  | `fisher_eq_rotate_logits`/`rowFisherScore_eq_rotate` | **Fisher-эквилибрированный поворот Адамара**: `(X D⁻¹ H)(Wᵀ D H)ᵀ = X W` точно (D — диагональ энергий каналов, поглощается RMSNorm); после эквилибрования `rowFisherScore (X D⁻¹) e = ‖e‖²` — поворот не смешивает каналы разной энергии (устраняет отзыв поворота на анизотропных входах) | доказано |
+  | `rowFisherScore_output_scaled`, `perturbation_cost_is_input_fisher`, `importance_rank_flip_example` | **Fisher D_j — на активациях ДО слоя:** на выходах Y = X Dᵀ балл равен входному с весами s_j² (искажение); E(δw·x)² = rowFisherScore X δw; пример инверсии ранга (P=4, s=1/4) | доказано |
+  | `gauge_term`, `gauge_term_A`, `gauge_term_B`, `gauge_cost_lower`, `gauge_opt_exists` | **Коши–Шварцев калибр (20c):** (Σ√(x_j·w_j))² ≤ (Σ x_j/d_j²)(Σ w_j·d_j²) для любых d_j>0; оптимум d_j² = √(x_j/w_j), J_min = (Σ√(x_j·w_j))²; чистый Фишер — частный случай w≡const | доказано |
+  | `row_err_expand`, `row_scale_optimal`, `row_scale_opt_eq` | **Почему калибр нейтрален при per-row квантовании (20h):** минимум ‖W − s·u‖² по s — в s* = ⟨W,u⟩/‖u‖², ошибка ‖W‖² − ⟨W,u⟩²/‖u‖² (проекция); калибр меняет лишь направление u, масштаб компенсирует длину (измерено ≤ 0.02 ната) | доказано |
 - [Freedman.lean](Hagi/Probability/Freedman.lean) — при |X| ≤ b, нулевом условном среднем, Σq·X² ≤ σ и λ ≥ 0 MGF не превосходит e^(λ²·σ·e^(λ·b)/2); итерация этой границы по — `freedman_lemma_prefix`, `freedman_mgf`
 - [FreedmanAdaptive.lean](Hagi/Probability/FreedmanAdaptive.lean) — **Успехи с история-зависимым q, Freedman с ВЫВЕДЕННОЙ дисперсией (разрядка h_emp_var)**: успехи S_{t+1}(префикс) ∈ [0,1] с условными полами p₀ относительно зависимого qd (посылки при КАЖДОМ префиксе) — дисперсионная посылка НЕ нужна: центрированная условная… — `adaptive_success_freedman_adaptive`
 - [FreedmanFamilyConfidence.lean](Hagi/Probability/FreedmanFamilyConfidence.lean) — Строгий наблюдаемый разрыв «базовая минус отобранная» даёт строго положительный разрыв условного риска на существующем одновременном хорошем событии. — `finite_family_selected_conditional_gap_pos_of_good`
@@ -845,10 +834,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
 - [FreedmanMarkov.lean](Hagi/Probability/FreedmanMarkov.lean) — Равномерное распределение со значениями PMF на непустом финитном множестве. Восстановлено локально: Mathlib 4.35 превратил `PMF.uniformOfFinset` в определение со значениями-мерами, но ядро PMF ниже (и его лемма apply) всё ещё используется в `pmfMean_uniformOfFinset`. — `uniformOfFinset`
 - [GateDetectionBudget.lean](Hagi/Probability/GateDetectionBudget.lean) — **Цена обнаружения линейна по числу доменов.** Чтобы держать предел L на каждом из D доменов при N = D·n окнах всего, нужно N ≥ D·(c²·σ²·2·ln(2/α)/L²). Удвоение охвата удваивает вычисления — при фиксированном бюджете широкий охват покупается только огрублен… — `budget_linear_in_domains`
 - [GaugeUniqueness.lean](Hagi/Probability/GaugeUniqueness.lean) — единственность оптимума калибра Коши–Шварца (B.5/II.4): тождество Лагранжа `J(D) − (Σ√(xⱼwⱼ))² = ½ΣᵢΣⱼ(u_ij − u_ji)²` (`gauge_gap_decomp`), равенство ⇒ `d_j² = c·√(x_j/w_j)` с общим множителем `c` (`gauge_opt_unique`); усиливает `gauge_opt_exists` до характеризации.
-  | `fisher_eq_rotate_logits`/`rowFisherScore_eq_rotate` | **Fisher-эквилибрированный поворот Адамара**: `(X D⁻¹ H)(Wᵀ D H)ᵀ = X W` точно (D — диагональ энергий каналов, поглощается RMSNorm); после эквилибрования `rowFisherScore (X D⁻¹) e = ‖e‖²` — поворот не смешивает каналы разной энергии (устраняет отзыв поворота на анизотропных входах) | доказано |
-  | `rowFisherScore_output_scaled`, `perturbation_cost_is_input_fisher`, `importance_rank_flip_example` | **Fisher D_j — на активациях ДО слоя:** на выходах Y = X Dᵀ балл равен входному с весами s_j² (искажение); E(δw·x)² = rowFisherScore X δw; пример инверсии ранга (P=4, s=1/4) | доказано |
-  | `gauge_term`, `gauge_term_A`, `gauge_term_B`, `gauge_cost_lower`, `gauge_opt_exists` | **Коши–Шварцев калибр (20c):** (Σ√(x_j·w_j))² ≤ (Σ x_j/d_j²)(Σ w_j·d_j²) для любых d_j>0; оптимум d_j² = √(x_j/w_j), J_min = (Σ√(x_j·w_j))²; чистый Фишер — частный случай w≡const | доказано |
-  | `row_err_expand`, `row_scale_optimal`, `row_scale_opt_eq` | **Почему калибр нейтрален при per-row квантовании (20h):** минимум ‖W − s·u‖² по s — в s* = ⟨W,u⟩/‖u‖², ошибка ‖W‖² − ⟨W,u⟩²/‖u‖² (проекция); калибр меняет лишь направление u, масштаб компенсирует длину (измерено ≤ 0.02 ната) | доказано |
 - [GibbsCooling.lean](Hagi/Probability/GibbsCooling.lean) — при T > 0 и зазоре E(v*) + δ ≤ E(v) для всех v ≠ v* доля Гиббса минимизатора не меньше 1 − |V \ {v*}|·e^(−δ/T). формулировка — `gibbs_concentration`
 - [GibbsCore.lean](Hagi/Probability/GibbsCore.lean) — **Оптимальные веса Гиббса на симплексе (оценка mirror-descent)**: для каждого вектора вероятностей q и каждого профиля loss `L` при обратной температуре `T > 0`, `⟨L⟩_q + T · Σ v, q v · log (q v) ≥ - T · log Σ v, exp(-L v / T)`. Это точная оптимизация … — `gibbs_optimal_bound`
 - [HarmShareCert.lean](Hagi/Probability/HarmShareCert.lean) — Нижняя доверительная граница доли повреждённых доменов (односторонний Хёфдинг через `cert_lower`): P(Σμ − nε ≤ ΣX) ≥ 1 − exp(−2nε²). Форма потребителя для A/B на полном векторе (хвост).
@@ -1278,9 +1263,10 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `merge_fail_rollback` | **Провал merger-цикла безрисков по Ψ₄**: клон → OptEvent → Net2Shrink к одной ветке (точно по 14s) ⇒ ψ₄(s3) ≤ ψ₄(s0) — биты клона возвращены, выигрыш обучения сохранён; успех — экономия + выигрыш, провал — только выигрыш | доказано |
   | `merge_branch_ce_bound` | **Сходимость merged-ветки**: после безрискового по Ψ₄ merger-шага (15i) и окна Σ drop ≥ 0 (15j): E_T + Σ drop ≤ E_0 + λ_M‖m_0‖² + λ_B B_0 + λ_F F_0 — CE ограничен начальной энергией/бюджетом, merger не может расходими ветку | доказано |
   | `optEvent_realizable`/`WidenFlopsEvent`/`widen_flops_psi_drop`/`widen_flops_admissible` | **FIX OptEvent.hm знак** (−dE/2 → +dE/2: прежний предикат был противоречив при mNorm s=0); widen с реальным dF: приём ⇔ gain ≥ λ_B δB + λ_F dF (обе ресурсные оси IdealModel4) | доказано |
-  | `psi5`, `OptEvent5`, `RepairEvent`, `QuantExportEvent`, `AnytimeRiskEvent`, `opt_event5_drop`, `repair_event_drop`, `quant_export_drop`, `anytime_event_bounded`, `psi5_telescope`, `psi5_window_nonincreasing` | **5-осевой потенциал Ψ₅ = Ψ₄ + λ_R·R** (R = drift + KL_bypass + A_spent): шаг −dE/2 (+λ_R·ε_kkt), ремонт −(λ_R−½)Δ_rep, экспорт −λ_B·ΔB_q/2, anytime ≤ λ_R·α; телескоп; окно не убывает при ε_kkt ≤ 0 | доказано |
 - [Psi5Composition.lean](Hagi/Unified/Psi5Composition.lean) — **Неубывание `Ψ₅` на окне:** если каждый шаг — `OptEvent5` с `ε_kkt ≤ 0` или `RepairEvent`, сумма приращений `≤ 0`. — `psi5_window_nonincreasing`
+  | `psi5`, `OptEvent5`, `RepairEvent`, `QuantExportEvent`, `AnytimeRiskEvent`, `opt_event5_drop`, `repair_event_drop`, `quant_export_drop`, `anytime_event_bounded`, `psi5_telescope`, `psi5_window_nonincreasing` | **5-осевой потенциал Ψ₅ = Ψ₄ + λ_R·R** (R = drift + KL_bypass + A_spent): шаг −dE/2 (+λ_R·ε_kkt), ремонт −(λ_R−½)Δ_rep, экспорт −λ_B·ΔB_q/2, anytime ≤ λ_R·α; телескоп; окно не убывает при ε_kkt ≤ 0 | доказано |
   | `widen_payback_cost_linear` | **исправление widen_payback_cost_iff (остаток 15o)**: окупаемость widen с ценой K линейна по ρ_free: 2K ≤ k·η·ρ·gmin²/2 ⟺ ρ ≥ 4K/(k·η·gmin²); квадратичная версия подставляла норму шага √ρ·‖g‖ вместо ⟨g,Pg⟩ = ρ·‖g‖² и занижала порог | — `widen_payback_cost_linear`
+  | `CloneEvent5`, `MergeEvent5`, `merge_cycle5_psi`, `causal_edge_psi` | **Merger-Cycle и причинное ребро в Ψ₅:** цикл Ψ₅(s₃)+dE/2+λ_B·dB_m/2 ≤ Ψ₅(s₀)+λ_B·δB+λ_R·ε_kkt; ребро допускается при ΔCE_do ≥ λ_B·ln d + λ_F·ΔF + λ_R·ΔR (Ψ₅-drop = margin) | доказано |
 - [PsiBridge.lean](Hagi/Unified/PsiBridge.lean) — мост Ψ₅ (DualTrust) ↔ Ψ_S (STORM) и пределы DualTrust: при `mNorm = √gap` потенциалы совпадают (`psi5_eq_psiS`), `dualTrustRel` допускает только `ΔE = 0` (ссылается на `EnergySemantics.dualTrustRel_forces_zero_drop`), в DualTrust-`OptEvent` рост буфера оплачивается энергией (`opt_event_growth_costs_energy`); закрывает P0 синтеза V12 (ось момента = невязка `‖m − g‖²`), предупреждения добавлены в Psi4Composition/Psi5Composition/UnifiedCapstone.
 - [PsiStorm.lean](Hagi/Unified/PsiStorm.lean) — потенциал `psiS` = `E + λ·gap + λ_B·B + λ_F·F + λ_R·R` с осью разрыва момента `gap = ∑(m−g)²` вместо `‖m‖²` (`Hagi.Unified.Psi4Composition.psi4`): `StormOptEvent` (спуск `E + λ·gap` на ΔE целиком, gap не растёт; ср. `ΔE/2` в `Hagi.Unified.Psi4Composition.psi4`), `storm_opt_event_drop`, `StormQuantEvent`, `StormAnytimeEvent`, `psiS_telescope`, `psiS_window_nonincreasing`, `storm_step_event` — шаг `StormStep.storm_step` есть экземпляр `StormOptEvent`.
   | `ce_ray_majorant_is_storm_event` | **шаг Bennett с измеренной невязкой на луче — `StormOptEvent` по настоящей CE**: из `CE(θ+ηd) ≤ CE(θ) − ηA + η²K` при `ηK ≤ A` следует `CE(θ+ηd) + (ηA − η²K) ≤ CE(θ)`, `dE ≥ 0` | — `ce_ray_majorant_is_storm_event`
@@ -1288,7 +1274,6 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `storm_step_event_gen` | **закрыт разрыв energy/CE**: шаг STORM как `StormOptEvent` для произвольной целевой E на core (например, измеренной CE) — посылка гладкого спуска для самой E, посылка E = energy удалена; старая `storm_step_event` описывала только ΔE = 0 | — `storm_step_event_gen`
   | `window_output_lipschitz` | **сборка окно + липшицев выход**: `‖g(S m) − g(T m)‖ ≤ L·∑‖e i‖` — чувствительность выхода линейна по длине окна | — `window_output_lipschitz`
 - [QuadMachine.lean](Hagi/Unified/QuadMachine.lean) — БЮДЖЕТНАЯ ГРАНИЦА: #commits ≤ T при любой траектории (цена шага неотрицательна ⇒ бюджет не может тратить больше T·c). — `commitCountBound`
-  | `CloneEvent5`, `MergeEvent5`, `merge_cycle5_psi`, `causal_edge_psi` | **Merger-Cycle и причинное ребро в Ψ₅:** цикл Ψ₅(s₃)+dE/2+λ_B·dB_m/2 ≤ Ψ₅(s₀)+λ_B·δB+λ_R·ε_kkt; ребро допускается при ΔCE_do ≥ λ_B·ln d + λ_F·ΔF + λ_R·ΔR (Ψ₅-drop = margin) | доказано |
 - [RateTheory.lean](Hagi/Unified/RateTheory.lean) — если κ ≥ 0, μ > 0, 2κμ < 1, E* ≤ obj(f_t), 2μ·(obj − E*) ≤ gsqr, κ·gsqr ≤ drops и obj_{t+1} ≤ obj_t − drops, то obj(f_n) − E* ≤ (1 − 2κμ)^n·(obj(f₀) − E*). — `pl_linear`
 - [RecursiveClean.lean](Hagi/Unified/RecursiveClean.lean) — из структуры CleanCertificate, положительной внесетевой массы вне корня и непустого множества рёбер следует branchLocality ≤ εA, timeConsistency = 1. — `clean_neuron_of_conditions`, `CleanCertificate`
 - [ReliefGate.lean](Hagi/Unified/ReliefGate.lean) — k COMMIT-раундов при `W > 0` на каждом: `W k ≤ W 0 − k`; число раундов ≤ W 0. — `relief_rounds_le`
@@ -1394,11 +1379,11 @@ TRIVIALLINT, DOCANCHORS, AssumptionScan. Вне замыкания: `Hagi/Resear
   | `worst_ceiling_track_bound` | **инвариант трека с потолком наихудшего домена (21zz-J)**: принятые шаги увеличивают CE любого домена ≤ A ⟹ за n шагов ≤ n·A | — `worst_ceiling_track_bound`
   | `worst_ceiling_track_exact` | точная телескопия по журналу: прирост = сумме фактических `g t` (журнал достаточен, граница не нужна) | — `worst_ceiling_track_exact`
   | `worst_ceiling_of_journal` | из `g t ≤ A` на каждом шаге следует граница `n·A` без индукции по шагу | — `worst_ceiling_of_journal`
-- [RepairShareOpt.lean](Hagi/Unified/RepairShareOpt.lean) — **Накопленный вред ограничен** (unified.py `9da848f`, `REPAIR_ROUNDS = 6`): если в каждом отклонённом раунде прирост домена `≤ Δmax`, то за k раундов `hurt ≤ k·Δmax`. С экспоненциальным затуханием `hurt ← β·hurt + прирост` (`β < 1`): `hurt ≤ Δmax/(1 − β)`… — `hurt_total_bound`
   | `resid_max_ge_active` | без посылки `r ≤ Δ i`: при `∑ share = 1` и активном домене любой профиль y имеет `∃ i, r ≤ resid` | доказано |
+  | `share_mono_Δ` | RepairShareOpt: квота `share c Δ r` монотонна по стоимости домена ⇒ вред от отклонённых раундов смещает ремонт к повреждаемым доменам (9da848f) | доказано |
+- [RepairShareOpt.lean](Hagi/Unified/RepairShareOpt.lean) — **Накопленный вред ограничен** (unified.py `9da848f`, `REPAIR_ROUNDS = 6`): если в каждом отклонённом раунде прирост домена `≤ Δmax`, то за k раундов `hurt ≤ k·Δmax`. С экспоненциальным затуханием `hurt ← β·hurt + прирост` (`β < 1`): `hurt ≤ Δmax/(1 − β)`… — `hurt_total_bound`
   | `share_is_minimax_active` | `share` (с нулевыми долями у `Δ i ≤ r`) minimax-оптимален | доказано |
   | `hurt_total_bound`/`hurt_decay_bound` | накопленный hurt ≤ k·Δmax за k раундов; с затуханием β<1 — инвариант `hurt ≤ Δmax/(1−β)` | доказано |
-  | `share_mono_Δ` | RepairShareOpt: квота `share c Δ r` монотонна по стоимости домена ⇒ вред от отклонённых раундов смещает ремонт к повреждаемым доменам (9da848f) | доказано |
 - [RepairSumOpt.lean](Hagi/Unified/RepairSumOpt.lean) — Предельная отдача на профиле `quadShare` одинакова по всем доменам: `c·Δ_i/(2√x_i) = c·√(Σ Δ_j²)/2`. — `margYield_quadShare_const`
 - [ReplayCompute.lean](Hagi/Unified/ReplayCompute.lean) — Доля байтов ремонта домена `∝ √Δ` (Δ — прирост CE): монотонна по Δ. — `sqrt_share_mono`
 - [Rollback.lean](Hagi/Unified/Rollback.lean) — Именованный откат никогда не меняет длину и не трогает новые имена. — `named_length`

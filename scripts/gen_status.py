@@ -33,28 +33,93 @@ def manual_descriptions(old):
     return out
 
 
-def nested_rows(old):
-    """Строки '  | …' под строкой файла и секции '### Hagi/...lean (дополнение)'."""
-    supp, curf = {}, None
-    section_re = re.compile(r'^### (Hagi/\S+\.lean)')
-    file_re = re.compile(r'^- \[\w+\.lean\]\((Hagi/[^)]+)\)')
-    for line in old.split('\n'):
-        m = section_re.match(line)
+_DECL_IN = {}
+_ROW_NAMES = re.compile(r"`([^`]+)`")
+_NAME_TOK = re.compile(r"[A-Za-z_][A-Za-z0-9_']*")
+
+
+def _names_in(path):
+    """Имена, объявленные в файле (кэш): вложенная строка допустима только для своего файла."""
+    if path not in _DECL_IN:
+        try:
+            src = open(path, encoding='utf-8', errors='ignore').read()
+        except OSError:
+            _DECL_IN[path] = set()
+        else:
+            _DECL_IN[path] = set(re.findall(
+                r"^(?:@\[[^\]]*\]\s*)*(?:private |protected |noncomputable )*"
+                r"(?:theorem|lemma|def|abbrev|instance|structure|inductive) (\w+)",
+                src, re.M))
+    return _DECL_IN[path]
+
+
+def _decl_index(files):
+    """Глобальный индекс: имя объявления -> множество файлов, где оно объявлено."""
+    idx = {}
+    for f in files:
+        for nm in _names_in(f):
+            idx.setdefault(nm, set()).add(f)
+    return idx
+
+
+def nested_rows(old, files=()):
+    """Строки '  | …' под строкой файла и секции '### Hagi/...lean (дополнение)'.
+
+    Прежний код прикреплял строку к БЛИЖАЙШЕЙ предшествующей карточке без проверки имён,
+    поэтому однажды неверно прикреплённая строка (`rec_bound`/`deq_noise_bound` из
+    DEQContraction -> карточка DyadTree) размножалась при каждой регенерации.
+
+    Теперь владелец строки определяется по ГЛОБАЛЬНОМУ индексу объявлений: это файл, где
+    объявлено большинство имён строки (при равенстве — текущий, затем следующий за строкой).
+    Строки-мосты ссылаются на имена из нескольких файлов, поэтому проверка на «все имена
+    в файле» неверна; при равенстве голосов решает близость карточки.
+    """
+    idx = _decl_index(files)
+    lines = old.split('\n')
+    nxt, cur = [None] * len(lines), None
+    sec_re = re.compile(r'^### (Hagi/\S+\.lean)')
+    fil_re = re.compile(r'^- \[\w+\.lean\]\((Hagi/[^)]+)\)')
+    for i in range(len(lines) - 1, -1, -1):
+        nxt[i] = cur
+        m = sec_re.match(lines[i]) or fil_re.match(lines[i])
         if m:
-            curf = m.group(1)
-            continue
-        m = file_re.match(line)
+            cur = m.group(1)
+    supp, curf = {}, None
+    for i, line in enumerate(lines):
+        m = sec_re.match(line) or fil_re.match(line)
         if m:
             curf = m.group(1)
             continue
         if line.startswith('## ') or line.startswith('### '):
             curf = None
             continue
-        if curf and line.startswith('  | `') or (curf and line.startswith('| `')):
-            row = line if line.startswith('  ') else '  ' + line
-            if row not in supp.setdefault(curf, []):
-                supp[curf].append(row)
-    return supp
+        if not curf or not (line.startswith('  | `') or line.startswith('| `')):
+            continue
+        row = line if line.startswith('  ') else '  ' + line
+        raw = _ROW_NAMES.findall(row)
+        names = set(_NAME_TOK.findall(' '.join(raw)))
+        if not names:
+            continue
+        votes = {}
+        for nm in names:
+            for f in idx.get(nm, ()):  # куда голосует каждое объявленное имя
+                votes[f] = votes.get(f, 0) + 1
+        if not votes:
+            continue  # ни одно имя строки не является объявлением -- привязки нет
+        best = max(votes.values())
+        cands = [f for f, v in votes.items() if v == best]
+        owner = curf if curf in cands else (nxt[i] if nxt[i] in cands else sorted(cands)[0])
+        seen = supp.setdefault(owner, {})
+        # ключ -- ПЕРВОЕ имя строки: дубли различаются хвостовыми именами, но начинаются одинаково
+        first = _NAME_TOK.findall(raw[0]) if raw else []
+        key = first[0] if first else frozenset(names)
+        if key in seen:
+            if len(row) > len(seen[key]):
+                seen[key] = row  # более полная формулировка побеждает
+        else:
+            seen[key] = row
+    # назад к списку строк: ключ уникален, порядок -- по первому появлению
+    return {f: list(v.values()) for f, v in supp.items()}
 
 
 def parse(path):
@@ -79,7 +144,7 @@ def main():
     files = closure()
     old = open(STATUS, encoding='utf-8').read()
     manual = manual_descriptions(old)
-    supp = nested_rows(old)
+    supp = nested_rows(old, files)
     out = [
         '# STATUS — доказанные результаты по файлам', '',
         'Формат: раздел = папка (относительный путь), строка = файл корневого замыкания `Hagi.lean`:',
