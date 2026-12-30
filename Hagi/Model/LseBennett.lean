@@ -168,8 +168,9 @@ theorem ce_bennett_step_of_remainder {V : Type} [Fintype V] [Nonempty V]
         have hE : (z i + η * w i + r i) - (z i + η * w i) = r i := by ring
         rw [hE]
         exact hbb i)
-    have hE : ∀ q : V → ℝ, Hagi.Model.SoftmaxPerturb.lse q = Hagi.lse q := fun q => rfl
-    simp only [hE] at h
+    -- мост `SoftmaxPerturb.lse = Hagi.lse` больше не нужен: определение `lse` теперь
+    -- ОДНО (канон `Hagi.Core.lse` в `Math/Info/InfoCore`), поэтому обе стороны совпадают
+    -- по определению и `simp`-переписывание стало пустым (было `rfl` + `simp only [hE]`).
     have h' := (abs_le.mp h).2
     linarith [h']
   have hy : -(z y + η * w y + r y) ≤ -(z y + η * w y) + b := by

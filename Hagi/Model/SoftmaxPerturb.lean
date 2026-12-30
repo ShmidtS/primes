@@ -1,5 +1,7 @@
 import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Hagi.Math.Info.InfoCore
+import Hagi.Core.Ambig
 
 /-!
 # SoftmaxPerturb — T-независимая устойчивость softmax (разряжение посылки P1 `FastArch3Transfer`)
@@ -18,6 +20,8 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 set_option maxHeartbeats 2000000
 
 namespace Hagi.Model.SoftmaxPerturb
+
+open Hagi.Core
 
 open Finset
 
@@ -358,33 +362,16 @@ section CELipschitz
 
 variable [Nonempty V] [DecidableEq V]
 
-/-- `logsumexp`. -/
-noncomputable def lse (z : V → ℝ) : ℝ := Real.log (∑ j, Real.exp (z j))
-
-/-- `logsumexp` монотонен по поточечному порядку. -/
-theorem lse_mono (z w : V → ℝ) (h : ∀ i, z i ≤ w i) : lse z ≤ lse w := by
-  unfold lse
-  exact Real.log_le_log (Finset.sum_pos (fun j _ => Real.exp_pos _) Finset.univ_nonempty)
-    (Finset.sum_le_sum fun j _ => Real.exp_le_exp.2 (h j))
-
-theorem sum_exp_pos (z : V → ℝ) : 0 < ∑ j, Real.exp (z j) :=
-  Finset.sum_pos (fun _j _ => Real.exp_pos _) Finset.univ_nonempty
-
-/-- **Сдвиг всех логитов на константу:** `lse (z + c) = lse z + c`. -/
-theorem lse_add_const (z : V → ℝ) (c : ℝ) : lse (fun i => z i + c) = lse z + c := by
-  unfold lse
-  simp only []
-  have hs : ∑ j, Real.exp (z j + c) = Real.exp c * ∑ j, Real.exp (z j) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ => (Real.exp_add (z j) c).trans (mul_comm _ _)
-  rw [hs, Real.log_mul (Real.exp_pos c).ne' (sum_exp_pos z).ne', Real.log_exp, add_comm]
+-- `lse` (log-sum-exp) и его общие свойства (`lse_mono`, `lse_shift`) взяты из
+-- канона `Hagi.Core.lse` в `Math/Info/InfoCore` (слой 0): прежде здесь лежала третья
+-- копия определения плюс две леммы, которых в каноне не было -- они туда перенесены.
 
 /-- **Односторонняя оценка `logsumexp`:** если `w i − z i ≤ b` для всех `i`, то
 `lse w − lse z ≤ b`. -/
 theorem lse_sub_le_of_bound (z w : V → ℝ) (b : ℝ) (h : ∀ i, w i - z i ≤ b) :
     lse w - lse z ≤ b := by
   have h1 : lse w ≤ lse (fun i => z i + b) := lse_mono w _ (fun i => by have := h i; linarith)
-  rw [lse_add_const] at h1
+  rw [lse_shift] at h1
   linarith
 
 /-- **`logsumexp` 1-Lipschitz по равномерной норме:** `|lse w − lse z| ≤ max_i |w i − z i|`. -/
@@ -1010,11 +997,11 @@ theorem ce_soft_mask_price_le (S α : ℝ) (hS0 : 0 < S) (hS1 : S ≤ 1) (hα : 
 нелинейном сдвиге. -/
 theorem lse_residual_shift_zero [Fintype V] [DecidableEq V] [Nonempty V] (z : V → ℝ) (c : ℝ) :
     lse (fun i => z i + c) - lse z - ∑ i, softmax z i * c = 0 := by
-  rw [lse_add_const]
+  rw [lse_shift]
   have hs : ∑ i, softmax z i = 1 := by
     unfold softmax
     rw [← Finset.sum_div]
-    exact div_self (sum_exp_pos z).ne'
+    exact div_self (exp_sum_pos z).ne'
   rw [← Finset.sum_mul, hs, one_mul]
   ring
 

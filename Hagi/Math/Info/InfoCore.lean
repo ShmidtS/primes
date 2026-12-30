@@ -1501,6 +1501,13 @@ noncomputable def lse (z : k → ℝ) : ℝ := Real.log (∑ v, Real.exp (z v))
 theorem exp_sum_pos (z : k → ℝ) : 0 < ∑ v, Real.exp (z v) :=
   Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
 
+/-- Монотонность `lse` по поточечному порядку: `z ≤ w` всюду ⇒ `lse z ≤ lse w`.
+    Общее свойство канона (прежде лежало копией в `Model/SoftmaxPerturb`). -/
+theorem lse_mono (z w : k → ℝ) (h : ∀ i, z i ≤ w i) : lse z ≤ lse w := by
+  unfold lse
+  exact Real.log_le_log (exp_sum_pos z)
+    (Finset.sum_le_sum fun j _ => Real.exp_le_exp.2 (h j))
+
 /-- Softmax — это экспоненцированный зазор до `lse`:
 `softDef z a = exp (z a − lse z)`. -/
 theorem softDef_eq_exp_sub_lse (z : k → ℝ) (a : k) :
