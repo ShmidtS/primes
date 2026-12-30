@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Trace
+import Hagi.Core.FrobOuter
 
 /-!
 # Table3Matrix — матричная форма Table 3 (PolarExpress `p5(XXᵀ)·X`)
@@ -23,8 +24,9 @@ open Matrix
 
 variable {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
 
-/-- Квадрат нормы Фробениуса. -/
-def frobSq (A : Matrix m n ℝ) : ℝ := ∑ i, ∑ j, A i j ^ 2
+/-- Квадрат нормы Фробениуса -- ЕДИНОЕ определение `Hagi.Core.frobSq`
+(прежде здесь лежала седьмая копия; `abbrev`, чтобы `unfold`/`simp` видели тело). -/
+abbrev frobSq (A : Matrix m n ℝ) : ℝ := Hagi.Core.frobSq A
 
 theorem frobSq_eq_trace (A : Matrix m n ℝ) : frobSq A = (Aᵀ * A).trace := by
   unfold frobSq
@@ -51,7 +53,7 @@ theorem frobSq_symm_mul (P : Matrix m m ℝ) (hP : Pᵀ = P) (X : Matrix m n ℝ
 /-- `frobSq X = Σ_j Σ_i X i j ^ 2` (по столбцам). -/
 theorem frobSq_eq_sum_cols (X : Matrix m n ℝ) :
     frobSq X = ∑ j, (∑ i, X i j ^ 2) := by
-  unfold frobSq
+  unfold frobSq Hagi.Core.frobSq
   rw [Finset.sum_comm]
 
 /-- Операторная нижняя граница (`∀ v, lo·Σv² ≤ Σ(Pv)²`) ⇒ фробениусова. -/

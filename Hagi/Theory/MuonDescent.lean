@@ -44,7 +44,7 @@ variable {n : Type} [Fintype n] [DecidableEq n]
 
 /-- Frobenius-норма в квадрате: `Σ_{ij} G i j²`; равен каноническому `Hagi.Core.frobSq`
 (`frobSq_eq_core`). Леммы `frobSq_nonneg`/`frobSq_smul` — делегаты Core. -/
-noncomputable def frobSq (G : Matrix n n ℝ) : ℝ := ∑ i, ∑ j, G i j ^ 2
+abbrev frobSq (G : Matrix n n ℝ) : ℝ := Hagi.Core.frobSq G
 
 theorem frobSq_eq_core (G : Matrix n n ℝ) : frobSq G = Hagi.Core.frobSq G := rfl
 
@@ -197,7 +197,7 @@ theorem muon_vs_sign_first_order [Nonempty n] {G : Matrix n n ℝ} (hG : G ≠ 0
       Real.sqrt (frobSq G) ≤ Hagi.External.MuonSpectral.fdot G (sgn G) := by
   refine ⟨(muon_step_inner_ge_frob hG k).2, ?_⟩
   have habs : frobSq G = ∑ q : n × n, (|G q.1 q.2| ^ 2) := by
-    simp [frobSq, Fintype.sum_prod_type]
+    simp [frobSq, Hagi.Core.frobSq, Fintype.sum_prod_type]
   have hsq : frobSq G ≤ (∑ q : n × n, (|G q.1 q.2|)) ^ 2 := by
     rw [habs, sq, Finset.sum_mul_sum]
     refine Finset.sum_le_sum fun a _ => ?_
