@@ -100,4 +100,15 @@ theorem diff_range (x y : k → ℝ) (lam : ℝ) (hlam : 0 ≤ lam)
     have hmulnn : 0 ≤ lam * sm y i := mul_nonneg hlam hy0
     linarith
 
+/-- **ШУМ В РАЗНОСТИ САМОСОКРАЩАЕТСЯ**: пара голов с ОБЩИМ
+аддитивным сдвигом `c` даёт тот же дифф-вес, что и без сдвига.
+Это пункт 5 docstring: загрязнение, входящее в ОБЕ головы
+одинаково, исчезает в разности `w₁ − λ·w₂` (не только внутри
+одной головы, как в `noise_cancel`). -/
+theorem diff_noise_pair (x y : k → ℝ) (c lam : ℝ) (i : k) :
+    diffW (fun j => x j + c) (fun j => y j + c) lam i
+      = diffW x y lam i := by
+  unfold diffW
+  rw [sm_shift x c i, sm_shift y c i]
+
 end Hagi.Model.DiffAttention
