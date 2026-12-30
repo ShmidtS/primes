@@ -130,5 +130,63 @@ theorem povm_amplify_sq_two :
       + (povmA2 *ᵥ povmv2) j) i) ^ 2) = 2 := by
   rw [povm_out_pair]; norm_num [Fin.sum_univ_two]
 
+/-! ### Общее `d`: закон усиления `√d` и условие его достижения (`P2-311`)
+
+Двухканальный свидетель обобщается на любое конечное число каналов. Пусть `A k` --
+проектор на `k`-ю ось, `v k` -- вектор значения канала `k`. Тогда: остаётся только своя
+координата (`povmAxisProj_mulVec`); сумма по каналам есть диагональ `fun i => v i i`
+(`povm_sum_eq_diag`), потому что оси ортогональны и крестовые члены исчезают; квадрат
+нормы равен сумме квадратов диагональных координат (`povm_sum_sq_eq`); при `‖v k‖ = 1`
+каждая координата `(v k k)² ≤ 1`, поэтому усиление не превосходит числа каналов
+(`povm_amplify_sq_le_card`) -- это и есть закон `√d`. Равенство требует `(v k k)² = 1`
+для всех `k`, то есть вектор каждого канала лежит ровно на своей оси.
+
+Для архитектуры: замена скалярных весов `p_j` (с `∑ p_j = 1` они дают сжатие) на
+матричные `A_j` сохраняет нормировку, но снимает сжатие -- сумма усиливает вектор
+значения, и коэффициент растёт как корень из числа каналов. -/
+
+/-- Проектор на `k`-ю координатную ось (диагональ с единицей в позиции `k`). -/
+def povmAxisProj {d : Type*} [DecidableEq d] (k : d) : Matrix d d ℝ :=
+  Matrix.diagonal (fun i => if i = k then 1 else 0)
+
+/-- **Действие проектора на ось:** `A k *ᵥ v = fun i => if i = k then v k else 0`. -/
+theorem povmAxisProj_mulVec {d : Type*} [Fintype d] [DecidableEq d] (k : d) (v : d → ℝ) :
+    (povmAxisProj k *ᵥ v) = fun i => if i = k then v k else 0 := by
+  funext i
+  rw [povmAxisProj, Matrix.mulVec_diagonal]
+  by_cases h : i = k
+  · simp [h]
+  · simp [h]
+
+/-- **Сумма по каналам -- диагональ:** `∑ k, A k *ᵥ v k = fun i => v i i`. -/
+theorem povm_sum_eq_diag {d : Type*} [Fintype d] [DecidableEq d] (v : d → d → ℝ) :
+    (∑ k, povmAxisProj k *ᵥ v k) = fun i => v i i := by
+  funext i
+  rw [Finset.sum_apply]
+  have h : ∀ k : d, (povmAxisProj k *ᵥ v k) i = if i = k then v k k else 0 := by
+    intro k
+    simpa using congrFun (povmAxisProj_mulVec k (v k)) i
+  simp only [h]
+  rw [Finset.sum_ite_eq]
+  simp
+
+/-- **Квадрат нормы суммы = сумма квадратов диагонали.** -/
+theorem povm_sum_sq_eq {d : Type*} [Fintype d] [DecidableEq d] (v : d → d → ℝ) :
+    (∑ i, ((∑ k, povmAxisProj k *ᵥ v k) i) ^ 2) = ∑ k, (v k k) ^ 2 := by
+  rw [povm_sum_eq_diag]
+
+/-- **Закон `√d`: усиление не превосходит числа каналов.** При `‖v k‖ ≤ 1` квадрат нормы
+суммы не больше `card d`; равенство требует `(v k k)² = 1` для всех `k`. -/
+theorem povm_amplify_sq_le_card {d : Type*} [Fintype d] [DecidableEq d]
+    (v : d → d → ℝ) (hv : ∀ k, ∑ i, (v k i) ^ 2 ≤ 1) :
+    (∑ i, ((∑ k, povmAxisProj k *ᵥ v k) i) ^ 2) ≤ Fintype.card d := by
+  rw [povm_sum_sq_eq]
+  calc ∑ k, (v k k) ^ 2 ≤ ∑ k, (∑ i, (v k i) ^ 2) := by
+        refine Finset.sum_le_sum fun k _ => ?_
+        exact Finset.single_le_sum (f := fun i => (v k i) ^ 2)
+          (fun i _ => sq_nonneg _) (Finset.mem_univ k)
+    _ ≤ ∑ _k : d, (1 : ℝ) := Finset.sum_le_sum fun k _ => hv k
+    _ = Fintype.card d := by simp
+
 end Hagi.Core
 
