@@ -171,4 +171,75 @@ theorem halving_cost_iid : (2 : ℝ) ^ (2 / (1 - (0 : ℝ))) = 4 := by norm_num
 /-- **Проверка на измеренном `β`.** При `β = 0.6` (P2-76) множитель равен 32. -/
 theorem halving_cost_measured : (2 : ℝ) ^ (2 / (1 - (0.6 : ℝ))) = 32 := by norm_num
 
+
+
+/-- **Фактор AR(1) строго растёт по `ρ`**: для `0 ≤ a ≤ b < 1`
+    `(1+a)/(1−a) ≤ (1+b)/(1−b)`. Значит, оценка `ρ₁` сверху (медиана/квантиль) даёт оценку
+    поправки сверху. -/
+theorem ar1_factor_mono {a b : ℝ} (hab : a ≤ b) (hb : b < 1) :
+    (1 + a) / (1 - a) ≤ (1 + b) / (1 - b) := by
+  have ha1 : (0 : ℝ) < 1 - a := by linarith
+  have hb1 : (0 : ℝ) < 1 - b := by linarith
+  rw [div_le_div_iff₀ ha1 hb1]
+  nlinarith
+
+/-- **Фактор радиуса `√((1+ρ)/(1−ρ))` тоже растёт по `ρ`** (радиус ∝ √дисперсии). -/
+theorem ar1_radius_factor_mono {a b : ℝ} (hab : a ≤ b) (hb : b < 1) :
+    Real.sqrt ((1 + a) / (1 - a)) ≤ Real.sqrt ((1 + b) / (1 - b)) :=
+  Real.sqrt_le_sqrt (ar1_factor_mono hab hb)
+
+/-- **Поправка не меняет вердикт, когда `ρ ≤ ρ*`.** Нестрогая форма порога:
+    `√((1+ρ)/(1−ρ))·r ≤ tol ⟺ ρ ≤ (tol² − r²)/(tol² + r²)` при `0 < r ≤ tol`. -/
+theorem ar1_correction_safe_iff (r tol ρ : ℝ) (hr : 0 < r) (htol : 0 < tol)
+    (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) :
+    Real.sqrt ((1 + ρ) / (1 - ρ)) * r ≤ tol ↔ ρ ≤ (tol ^ 2 - r ^ 2) / (tol ^ 2 + r ^ 2) := by
+  have h1p : (0 : ℝ) < 1 - ρ := by linarith
+  have hpos : 0 < (1 + ρ) / (1 - ρ) := div_pos (by linarith) h1p
+  have hf : 0 < Real.sqrt ((1 + ρ) / (1 - ρ)) := Real.sqrt_pos.2 hpos
+  have hsq : Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 = (1 + ρ) / (1 - ρ) := Real.sq_sqrt hpos.le
+  have htr : (0 : ℝ) < tol / r := div_pos htol hr
+  have e1 : Real.sqrt ((1 + ρ) / (1 - ρ)) * r ≤ tol ↔
+      Real.sqrt ((1 + ρ) / (1 - ρ)) ≤ tol / r := by
+    rw [le_div_iff₀ hr]
+  have e2 : Real.sqrt ((1 + ρ) / (1 - ρ)) ≤ tol / r ↔
+      Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 ≤ (tol / r) ^ 2 := (sq_le_sq₀ hf.le htr.le).symm
+  have e3 : Real.sqrt ((1 + ρ) / (1 - ρ)) ^ 2 ≤ (tol / r) ^ 2 ↔
+      (1 + ρ) * r ^ 2 ≤ (1 - ρ) * tol ^ 2 := by
+    rw [hsq, div_pow, div_le_div_iff₀ h1p (sq_pos_of_pos hr)]
+    constructor <;> intro h <;> nlinarith
+  have e4 : (1 + ρ) * r ^ 2 ≤ (1 - ρ) * tol ^ 2 ↔
+      ρ ≤ (tol ^ 2 - r ^ 2) / (tol ^ 2 + r ^ 2) := by
+    have hden : (0 : ℝ) < tol ^ 2 + r ^ 2 := by positivity
+    constructor
+    · intro h; apply (le_div_iff₀ hden).mpr; nlinarith
+    · intro h; have := (le_div_iff₀ hden).mp h; nlinarith
+  rw [e1, e2, e3, e4]
+
+/-- Инстанс замера (prune_fiber_bank, `ρ₁ = 0.2134`): поправка радиуса `1.242…1.243`
+    (то есть **+24.2 %**; отчёт: «занижен примерно на 24 %»). -/
+theorem measured_prune_factor :
+    (1242 / 1000 : ℝ) ≤ Real.sqrt (12134 / 7866) ∧ Real.sqrt (12134 / 7866) ≤ 1243 / 1000 := by
+  have hpos : (0 : ℝ) ≤ 12134 / 7866 := by norm_num
+  constructor
+  · have : (1242 / 1000 : ℝ) ^ 2 ≤ 12134 / 7866 := by norm_num
+    have h := Real.sqrt_le_sqrt this
+    rw [Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1242 / 1000)] at h
+    exact h
+  · have : (12134 / 7866 : ℝ) ≤ (1243 / 1000) ^ 2 := by norm_num
+    calc Real.sqrt (12134 / 7866) ≤ Real.sqrt ((1243 / 1000) ^ 2) := Real.sqrt_le_sqrt this
+      _ = 1243 / 1000 := Real.sqrt_sq (by norm_num)
+
+/-- Инстанс замера (_tail_panel, `ρ₁ = 0.0573`): поправка `1.058…1.060` (**+5.9 %**). -/
+theorem measured_tail_factor :
+    (1058 / 1000 : ℝ) ≤ Real.sqrt (10573 / 9427) ∧ Real.sqrt (10573 / 9427) ≤ 1060 / 1000 := by
+  have hpos : (0 : ℝ) ≤ 10573 / 9427 := by norm_num
+  constructor
+  · have : (1058 / 1000 : ℝ) ^ 2 ≤ 10573 / 9427 := by norm_num
+    have h := Real.sqrt_le_sqrt this
+    rw [Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1058 / 1000)] at h
+    exact h
+  · have : (10573 / 9427 : ℝ) ≤ (1060 / 1000) ^ 2 := by norm_num
+    calc Real.sqrt (10573 / 9427) ≤ Real.sqrt ((1060 / 1000) ^ 2) := Real.sqrt_le_sqrt this
+      _ = 1060 / 1000 := Real.sqrt_sq (by norm_num)
+
 end Hagi.Probability.BlockDependence
