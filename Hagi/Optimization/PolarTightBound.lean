@@ -332,4 +332,44 @@ theorem sq3t2_vs_livePE3 :
   refine ⟨livePE3_overshoots_one, ?_⟩
   norm_num [p5Chain, p5]
 
+/-- Композиция монотонна, если монотонен каждый её множитель (шаг индукции). -/
+theorem p5Chain_monotone_cons {a b c : ℝ} {rest : List (ℝ × ℝ × ℝ)}
+    (h : Monotone (p5 a b c)) (hrest : Monotone (p5Chain rest)) :
+    Monotone (p5Chain ((a, b, c) :: rest)) := by
+  intro x y hxy
+  exact hrest (h hxy)
+
+/-- `T2` как `p5` (defeq к `t2`). -/
+theorem t2_monotone_p5 : Monotone (p5 (15/8) (-10/8) (3/8)) := t2_monotone
+
+/-- **Композиция `Sq³·T2²` монотонна** — все её множители имеют точный квадрат производной. -/
+theorem sq3t2_monotone :
+    Monotone (p5Chain [((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)),
+      ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ)),
+      ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ))]) := by
+  apply p5Chain_monotone_cons sq_monotone
+  apply p5Chain_monotone_cons sq_monotone
+  apply p5Chain_monotone_cons sq_monotone
+  apply p5Chain_monotone_cons t2_monotone_p5
+  apply p5Chain_monotone_cons t2_monotone_p5
+  intro x y hxy
+  exact hxy
+
+/-- **Нижняя граница на `[1/10, 1]`**: минимум композиции — в левом конце (монотонность), и
+    там значение `> 999996/1000000`. Это формальная версия числа `0.999997` из отчёта: точное
+    значение в `1/10` равно `0.9999969…`, поэтому более сильная граница `9999969/10000000`
+    **неверна** (проверено). -/
+theorem sq3t2_ge_1_10 {x : ℝ} (hx : 1 / 10 ≤ x) :
+    (999996 : ℝ) / 1000000 ≤
+      p5Chain [((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)),
+        ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ)),
+        ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ))] x := by
+  have hmono := sq3t2_monotone hx
+  have hval : (999996 : ℝ) / 1000000 <
+      p5Chain [((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)),
+        ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ)),
+        ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ))] (1 / 10) := by
+    norm_num [p5Chain, p5]
+  linarith
+
 end Hagi.Optimization.NewtonSchulzCompose
