@@ -187,4 +187,64 @@ theorem compute_scaling_allocation_price (a b m n : ℝ)
   rw [← e1, ← e2]
   ring
 
+
+
+/-- **Парето-оптимальность compute-оптимума.** `m* = √a·s`, `n* = √b·s` — единственная
+    точка, не доминируемая по паре (стоимость, потеря): если `m' + n' ≤ m* + n*` и
+    `a/m' + b/n' ≤ a/m* + b/n*`, то `m' = m*` и `n' = n*`. Значит compute-оптимум формы
+    `a/m + b/n` лежит на Парето-фронте. -/
+theorem compute_scaling_pareto (a b s : ℝ) (ha : 0 < a) (hb : 0 < b) (hs : 0 < s)
+    {m' n' : ℝ} (hm' : 0 < m') (hn' : 0 < n')
+    (hcost : m' + n' ≤ Real.sqrt a * s + Real.sqrt b * s)
+    (hloss : a / m' + b / n' ≤ a / (Real.sqrt a * s) + b / (Real.sqrt b * s)) :
+    m' = Real.sqrt a * s ∧ n' = Real.sqrt b * s := by
+  set X := Real.sqrt a with hX
+  set Y := Real.sqrt b with hY
+  have hX2 : X * X = a := by rw [hX]; exact Real.mul_self_sqrt ha.le
+  have hY2 : Y * Y = b := by rw [hY]; exact Real.mul_self_sqrt hb.le
+  have hXpos : 0 < X := by rw [hX]; exact Real.sqrt_pos.mpr ha
+  have hYpos : 0 < Y := by rw [hY]; exact Real.sqrt_pos.mpr hb
+  have hXY : 0 < X + Y := by linarith
+  have hmn' : 0 < m' + n' := by linarith
+  have hstar : a / (X * s) + b / (Y * s) = (X + Y) / s := by
+    rw [← hX2, ← hY2]
+    have hXs : X * s ≠ 0 := by positivity
+    have hYs : Y * s ≠ 0 := by positivity
+    field_simp
+  have hlb := compute_scaling_lower_bound a b m' n' ha hb hm' hn'
+  rw [← hX, ← hY] at hlb
+  rw [hstar] at hloss
+  -- стоимость совпадает
+  have hcostEq : m' + n' = (X + Y) * s := by
+    have h1 : (X + Y) ^ 2 / (m' + n') ≤ (X + Y) / s := by linarith
+    have h2 : (X + Y) ^ 2 ≤ (X + Y) / s * (m' + n') := (div_le_iff₀ hmn').mp h1
+    have h3 : (X + Y) / s * (m' + n') * s = (X + Y) * (m' + n') := by
+      field_simp
+    have h4 : (X + Y) ^ 2 * s ≤ (X + Y) * (m' + n') := by
+      have := mul_le_mul_of_nonneg_right h2 hs.le
+      linarith [h3]
+    have h5 : (X + Y) * s ≤ m' + n' := by nlinarith [h4, hXY]
+    linarith
+  -- равенство в нижней границе ⇒ квадрат нулевой
+  have hlb' : (X + Y) ^ 2 / (m' + n') = (X + Y) / s := by
+    rw [hcostEq]
+    field_simp
+  have hloss2 : a / m' + b / n' ≤ (X + Y) ^ 2 / (m' + n') := by
+    rw [hlb']; exact hloss
+  have hlossEq : a / m' + b / n' = (X + Y) ^ 2 / (m' + n') := le_antisymm hloss2 hlb
+  have hex : (a * n' + m' * b) * (m' + n') = (X + Y) ^ 2 * (m' * n')
+      + (n' * X - m' * Y) ^ 2 := by
+    rw [← hX2, ← hY2]; ring
+  have hpoly : (a * n' + m' * b) * (m' + n') = (X + Y) ^ 2 * (m' * n') := by
+    have h := hlossEq
+    field_simp at h
+    nlinarith [h]
+  have hsq : (n' * X - m' * Y) ^ 2 = 0 := by linarith [hex, hpoly]
+  have hrel : n' * X = m' * Y := by
+    have := sq_eq_zero_iff.mp hsq
+    linarith
+  constructor
+  · nlinarith [hrel, hcostEq, hXpos, hYpos, hXY]
+  · nlinarith [hrel, hcostEq, hXpos, hYpos, hXY]
+
 end Hagi.Optimization
