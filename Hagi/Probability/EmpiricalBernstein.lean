@@ -1128,4 +1128,81 @@ theorem ville_upper_mean_premise {V : Type*} [Fintype V] (q : V → ℝ) (Z : V 
         mul_le_mul_of_nonneg_right hle h1
       nlinarith [hAx, hprod]
 
+
+
+/-- **Радиус по `n` не возрастает**: `mpRadius` антитонна по числу окон. -/
+theorem mpRadius_antitone (sig2 b L : ℝ) (hsig : 0 ≤ sig2) (hb : 0 ≤ b) (hL : 0 ≤ L)
+    {n n' : ℕ} (hn : 2 ≤ n) (hnn : n ≤ n') : mpRadius sig2 b L n' ≤ mpRadius sig2 b L n := by
+  unfold mpRadius
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hnn' : (n : ℝ) ≤ n' := by exact_mod_cast hnn
+  have hposn : (0 : ℝ) < n := by linarith
+  have hposn' : (0 : ℝ) < n' := by linarith
+  have hroot : Real.sqrt (2 * sig2 * L / n') ≤ Real.sqrt (2 * sig2 * L / n) := by
+    refine Real.sqrt_le_sqrt ?_
+    exact div_le_div_of_nonneg_left (by positivity) hposn hnn'
+  have hfree : 14 * b * L / (3 * ((n' : ℝ) - 1)) ≤ 14 * b * L / (3 * ((n : ℝ) - 1)) := by
+    refine div_le_div_of_nonneg_left (by positivity) (by linarith) ?_
+    have h3 : (3 : ℝ) * ((n : ℝ) - 1) ≤ 3 * ((n' : ℝ) - 1) := by linarith
+    linarith
+  linarith
+
+/-- **Необходимое число окон**: если радиус Maurer–Pontil не больше допуска `τ`, то
+    `n ≥ 2σ²L/τ²`. Это нижняя оценка «сертифицированного» объёма выборки под допуск. -/
+theorem mpRadius_le_implies_n_ge (sig2 b L τ : ℝ) (hsig : 0 ≤ sig2) (hb : 0 ≤ b) (hL : 0 ≤ L)
+    (hτ : 0 < τ) (n : ℕ) (hn : 2 ≤ n) (hle : mpRadius sig2 b L n ≤ τ) :
+    2 * sig2 * L / τ ^ 2 ≤ n := by
+  unfold mpRadius at hle
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hnpos : (0 : ℝ) < n := by linarith
+  have hbL : 0 ≤ b * L := mul_nonneg hb hL
+  have hfree : 0 ≤ 14 * b * L / (3 * ((n : ℝ) - 1)) := by
+    refine div_nonneg ?_ (by linarith)
+    nlinarith
+  have hsqrt : Real.sqrt (2 * sig2 * L / n) ≤ τ := by linarith
+  have hnn : 0 ≤ 2 * sig2 * L / n := by
+    have h2' : 0 ≤ 2 * sig2 * L := by nlinarith
+    exact div_nonneg h2' hnpos.le
+  have hsq : Real.sqrt (2 * sig2 * L / n) ^ 2 ≤ τ ^ 2 := by
+    have := Real.sqrt_nonneg (2 * sig2 * L / n)
+    nlinarith
+  rw [Real.sq_sqrt hnn] at hsq
+  have hτ2 : (0 : ℝ) < τ ^ 2 := by positivity
+  rw [div_le_iff₀ hτ2]
+  have h2 : 2 * sig2 * L ≤ τ ^ 2 * n := by
+    rw [div_le_iff₀ hnpos] at hsq
+    linarith
+  linarith
+
+/-- **Достаточное число окон**: при `n ≥ 8σ²L/τ²` и `n − 1 ≥ 28bL/(3τ)` радиус
+    Maurer–Pontil не больше допуска `τ`. -/
+theorem mpRadius_le_of_n_ge (sig2 b L τ : ℝ)
+    (hτ : 0 < τ) (n : ℕ) (hn : 2 ≤ n)
+    (h1 : 8 * sig2 * L / τ ^ 2 ≤ (n : ℝ)) (h2 : 28 * b * L / (3 * τ) ≤ (n : ℝ) - 1) :
+    mpRadius sig2 b L n ≤ τ := by
+  unfold mpRadius
+  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have hnpos : (0 : ℝ) < n := by linarith
+  have hτ2 : (0 : ℝ) < τ ^ 2 := by positivity
+  have hterm1 : 2 * sig2 * L / n ≤ τ ^ 2 / 4 := by
+    rw [div_le_iff₀ hnpos]
+    have h := (div_le_iff₀ hτ2).mp h1
+    nlinarith
+  have hroot : Real.sqrt (2 * sig2 * L / n) ≤ τ / 2 := by
+    have h4 : Real.sqrt (τ ^ 2 / 4) = τ / 2 := by
+      rw [show τ ^ 2 / 4 = (τ / 2) ^ 2 by ring, Real.sqrt_sq (by linarith)]
+    calc Real.sqrt (2 * sig2 * L / n) ≤ Real.sqrt (τ ^ 2 / 4) := Real.sqrt_le_sqrt hterm1
+      _ = τ / 2 := h4
+  have hfree : 14 * b * L / (3 * ((n : ℝ) - 1)) ≤ τ / 2 := by
+    have hden : (0 : ℝ) < 3 * ((n : ℝ) - 1) := by linarith
+    rw [div_le_iff₀ hden]
+    have h3 : 28 * b * L / (3 * τ) * (3 * τ) ≤ ((n : ℝ) - 1) * (3 * τ) := by
+      have := mul_le_mul_of_nonneg_right h2 (by positivity : (0:ℝ) ≤ 3 * τ)
+      simpa using this
+    have hmul : 28 * b * L / (3 * τ) * (3 * τ) = 28 * b * L := by
+      field_simp
+    rw [hmul] at h3
+    nlinarith
+  linarith
+
 end Hagi.Probability
