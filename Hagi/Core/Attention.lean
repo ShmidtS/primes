@@ -188,5 +188,56 @@ theorem povm_amplify_sq_le_card {d : Type*} [Fintype d] [DecidableEq d]
     _ ≤ ∑ _k : d, (1 : ℝ) := Finset.sum_le_sum fun k _ => hv k
     _ = Fintype.card d := by simp
 
+/-- **Равенство `√d` требует единичных диагональных координат.** При `‖v k‖ ≤ 1`, если усиление
+    достигает `card d`, то `(v k k)² = 1` для всех `k`: каждое слагаемое `(v k k)² ≤ 1`, а сумма
+    равна числу слагаемых. -/
+theorem povm_eq_sq_eq_one {d : Type*} [Fintype d] [DecidableEq d] (v : d → d → ℝ)
+    (hv : ∀ k, ∑ i, (v k i) ^ 2 ≤ 1)
+    (heq : (∑ i, ((∑ k, povmAxisProj k *ᵥ v k) i) ^ 2) = Fintype.card d) :
+    ∀ k, (v k k) ^ 2 = 1 := by
+  rw [povm_sum_sq_eq] at heq
+  intro k
+  have hbd : ∀ j : d, (v j j) ^ 2 ≤ 1 := fun j =>
+    le_trans (Finset.single_le_sum (f := fun i => (v j i) ^ 2) (fun i _ => sq_nonneg _)
+      (Finset.mem_univ j)) (hv j)
+  by_contra hne
+  have hlt : (v k k) ^ 2 < 1 := lt_of_le_of_ne (hbd k) hne
+  have hsum : ∑ j : d, (v j j) ^ 2 < ∑ _j : d, (1 : ℝ) :=
+    Finset.sum_lt_sum (fun j _ => hbd j) ⟨k, Finset.mem_univ k, hlt⟩
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hsum
+  linarith
+
+/-- **Обратное:** если каждый канал лежит на своей оси (`(v k k)² = 1`), усиление ровно `card d`. -/
+theorem povm_amplify_sq_eq_card_of_diag {d : Type*} [Fintype d] [DecidableEq d] (v : d → d → ℝ)
+    (h : ∀ k, (v k k) ^ 2 = 1) :
+    (∑ i, ((∑ k, povmAxisProj k *ᵥ v k) i) ^ 2) = Fintype.card d := by
+  rw [povm_sum_sq_eq]
+  simp [h]
+
+/-- **Равенство ⟺ ортогональный ранг-1.** При `‖v k‖ ≤ 1` достижение `√d` вынуждает каждый
+    вектор `v k` лежать **ровно на своей оси**: `v k i = 0` при `i ≠ k`. Это формальная форма
+    измеренного в `P2-312` факта (направленный поиск сходится к `d` только на ортогональном
+    ранге-1 POVM). -/
+theorem povm_eq_forces_support {d : Type*} [Fintype d] [DecidableEq d] (v : d → d → ℝ)
+    (hv : ∀ k, ∑ i, (v k i) ^ 2 ≤ 1)
+    (heq : (∑ i, ((∑ k, povmAxisProj k *ᵥ v k) i) ^ 2) = Fintype.card d) :
+    ∀ k i : d, i ≠ k → v k i = 0 := by
+  have hone := povm_eq_sq_eq_one v hv heq
+  intro k i hik
+  have hsplit : ∑ j, (v k j) ^ 2 = (v k k) ^ 2 + ∑ j ∈ Finset.univ.erase k, (v k j) ^ 2 := by
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
+  have hle0 : ∑ j ∈ Finset.univ.erase k, (v k j) ^ 2 ≤ 0 := by
+    have h1 := hv k
+    rw [hsplit, hone k] at h1
+    linarith
+  have hz : (v k i) ^ 2 = 0 := by
+    have hmem : i ∈ Finset.univ.erase k := Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩
+    have h1 : (v k i) ^ 2 ≤ ∑ j ∈ Finset.univ.erase k, (v k j) ^ 2 :=
+      Finset.single_le_sum (fun j _ => sq_nonneg _) hmem
+    have h2 : 0 ≤ (v k i) ^ 2 := sq_nonneg _
+    linarith
+  have hmul : v k i * v k i = 0 := by rw [← pow_two]; exact hz
+  exact mul_self_eq_zero.mp hmul
+
 end Hagi.Core
 
