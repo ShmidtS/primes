@@ -157,4 +157,20 @@ theorem exists_pareto_of_compactSpace {X : Type*} [TopologicalSpace X] [CompactS
   exact ⟨P, fun Q => hP Q (Set.mem_univ Q)⟩
 
 
+
+/-- **Острота компактности: без неё Парето-точки может не быть.** На классе `S = ℝ`
+    оси `obj x = x`, `risk = 0`, `bytes = 0` непрерывны, но для любой точки `P` точка
+    `P − 1` доминирует `P` (`obj` строго меньше, остальные не хуже) — Парето-точки нет
+    ни одной. Значит одной непрерывности осей (без компактности) недостаточно для
+    `exists_pareto_compact`; некомпактный случай — граница применимости P2-374. -/
+theorem no_pareto_noncompact :
+    ∃ ax : Axes ℝ, ∀ P : ℝ, ¬ Pareto ax P := by
+  refine ⟨⟨fun x => x, fun _ => 0, fun _ => 0⟩, ?_⟩
+  intro P hP
+  apply hP (P - 1)
+  refine ⟨by simp, by simp, by simp, ?_⟩
+  left
+  simp
+
+
 end Hagi.Unified.IdealModel
