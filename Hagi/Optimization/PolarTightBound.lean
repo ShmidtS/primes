@@ -228,4 +228,36 @@ theorem sq_slope_eq_iff (r : ℝ) :
     linarith
   · intro h; rw [h]; norm_num
 
+/-- **`Sq` переводит `[0,1]` в себя**: нижняя `0` и верхняя `1` одновременно —
+    `Sq` как экземпляр интерфейса сертификата. -/
+theorem sq_polarCert : PolarStepCert (9/4) (-5/2) (5/4) 0 1 0 1 := by
+  intro x hx0 hx1
+  exact ⟨sq_nonneg hx0, sq_le_one hx1⟩
+
+/-- **Цепочка любой длины без перелёта**: сколько бы раз ни применяли `Sq`
+    на `[0,1]`, граница `1` держится — POLAR_STEPS итераций безопасны. -/
+theorem sq_chainCert (n : ℕ) :
+    PolarChainCert 0 1
+      (List.replicate n ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ))) 0 1 := by
+  induction n with
+  | zero =>
+    simpa using PolarChainCert.nil (lo := (0:ℝ)) (hi := (1:ℝ))
+      (BL := 0) (BH := 1) le_rfl le_rfl
+  | succ k ih =>
+    rw [List.replicate_succ]
+    exact PolarChainCert.cons sq_polarCert ih
+
+/-- **Граница `BH = 1` у `Sq` не ослабляема**: достигается при `x = 1`. -/
+theorem sq_upper_tight (BH' : ℝ)
+    (h : PolarStepCert (9/4) (-5/2) (5/4) 0 1 0 BH') : 1 ≤ BH' := by
+  have := polar_step_upper_bound_tight (9/4) (-5/2) (5/4) 0 1 0 1 sq_polarCert
+    1 (by norm_num) (by norm_num) sq_fix_one BH' h
+  simpa using this
+
+/-- **`Sq` чинит дефект `livePE3`**: живая схема перелетает `1` в точке `3/5`, `Sq` — нет. -/
+theorem sq_fixes_livePE3_overshoot :
+    1 < p5Chain livePE3 (3 / 5 : ℝ) ∧ p5 (9/4) (-5/2) (5/4) (3 / 5 : ℝ) ≤ 1 := by
+  refine ⟨livePE3_overshoots_one, ?_⟩
+  exact sq_le_one (by norm_num)
+
 end Hagi.Optimization.NewtonSchulzCompose
