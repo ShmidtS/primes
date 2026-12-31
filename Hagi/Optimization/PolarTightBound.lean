@@ -132,4 +132,100 @@ theorem livePE3_sum_deficit :
         (9473 / 5000 - 1119 / 1000 + 2201 / 10000 - 1) = -1041 / 10000 := e
       _ < 0 := by norm_num
 
+/-! ## Квинтик `Sq` без перелёта: оптимальный начальный наклон `a = 9/4`
+
+`Sq(x) = (9/4)x − (5/2)x³ + (5/4)x⁵` (`P2-345`): производная есть точный квадрат
+`(5x²−3)²/4`, поэтому шаг **монотонен на всей прямой** и **не имеет перелёта**:
+на `[0,1]` он возрастает от `0` до ровно `1`. Среди семейства квинтиков с двойным
+корнем производной `p' = k(x²−r)²`, нормированных `p(1) = 1`, наклон в нуле равен
+`r²/(r²−2r/3+1/5)` и **максимален при `r = 3/5`**, где достигает `9/4` — то есть `Sq`
+единственный в семействе с наибольшей начальной скоростью при нулевом перелёте. -/
+
+/-- Семейство квинтиков с двойным корнем производной: `p' = k(x²−r)²`. -/
+noncomputable def sqFam (k r x : ℝ) : ℝ := k * (x ^ 5 / 5 - 2 * r * x ^ 3 / 3 + r ^ 2 * x)
+
+/-- Производная семейства — точный квадрат, поэтому монотонность при `k ≥ 0` бесплатна. -/
+theorem sqFam_hasDerivAt (k r x : ℝ) :
+    HasDerivAt (sqFam k r) (k * (x ^ 2 - r) ^ 2) x := by
+  have h : sqFam k r = fun y => k * (y ^ 5 / 5 - 2 * r * y ^ 3 / 3 + r ^ 2 * y) := rfl
+  rw [h]
+  have d5 : HasDerivAt (fun y : ℝ => y ^ 5 / 5) (5 * x ^ 4 / 5) x := by
+    have := (hasDerivAt_pow 5 x).div_const 5; simpa using this
+  have d3 : HasDerivAt (fun y : ℝ => 2 * r * y ^ 3 / 3) (2 * r * (3 * x ^ 2) / 3) x := by
+    have := ((hasDerivAt_pow 3 x).const_mul (2 * r)).div_const 3; simpa using this
+  have d1 : HasDerivAt (fun y : ℝ => r ^ 2 * y) (r ^ 2) x := by
+    simpa using (hasDerivAt_id x).const_mul (r ^ 2)
+  have s := ((d5.sub d3).add d1).const_mul k
+  convert s using 1
+  ring
+
+/-- **Производная `Sq` — точный квадрат**: `((9/4)x − (5/2)x³ + (5/4)x⁵)' = (5x²−3)²/4`. -/
+theorem sq_hasDerivAt (x : ℝ) :
+    HasDerivAt (p5 (9/4) (-5/2) (5/4)) ((5 * x ^ 2 - 3) ^ 2 / 4) x := by
+  have hf : p5 (9/4) (-5/2) (5/4) = fun y => (9/4) * y + (-5/2) * y ^ 3 + (5/4) * y ^ 5 := by
+    funext y; simp only [p5]
+  rw [hf]
+  have d1 : HasDerivAt (fun y : ℝ => (9/4) * y) (9/4) x := by
+    simpa using (hasDerivAt_id x).const_mul (9/4)
+  have d3 : HasDerivAt (fun y : ℝ => (-5/2) * y ^ 3) ((-5/2) * (3 * x ^ 2)) x := by
+    have := (hasDerivAt_pow 3 x).const_mul (-5/2); simpa using this
+  have d5 : HasDerivAt (fun y : ℝ => (5/4) * y ^ 5) ((5/4) * (5 * x ^ 4)) x := by
+    have := (hasDerivAt_pow 5 x).const_mul (5/4); simpa using this
+  have s := (d1.add d3).add d5
+  convert s using 1
+  ring
+
+/-- **`Sq` монотонен на всей прямой** (не только на окне сингулярных значений). -/
+theorem sq_monotone : Monotone (p5 (9/4) (-5/2) (5/4)) := by
+  apply monotone_of_deriv_nonneg
+  · intro x; exact (sq_hasDerivAt x).differentiableAt
+  · intro x
+    rw [(sq_hasDerivAt x).deriv]
+    positivity
+
+/-- **`Sq(1) = 1`**: шаг доводит `1` в `1` точно. -/
+theorem sq_fix_one : p5 (9/4) (-5/2) (5/4) 1 = 1 := by simp only [p5]; norm_num
+
+/-- **Перелёта нет**: на `[0,1]` шаг не превышает `1`. -/
+theorem sq_le_one {x : ℝ} (hx1 : x ≤ 1) : p5 (9/4) (-5/2) (5/4) x ≤ 1 := by
+  have := sq_monotone hx1
+  rwa [sq_fix_one] at this
+
+/-- **Шаг неотрицателен** при `x ≥ 0` (факторизация `x·(5(x²−1)²+4)/4`). -/
+theorem sq_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ p5 (9/4) (-5/2) (5/4) x := by
+  have h : p5 (9/4) (-5/2) (5/4) x = x * (5 * (x ^ 2 - 1) ^ 2 + 4) / 4 := by
+    simp only [p5]; ring
+  rw [h]
+  have h2 : 0 ≤ 5 * (x ^ 2 - 1) ^ 2 + 4 := by positivity
+  positivity
+
+/-- Знаменатель нормировки семейства положителен при любом `r`. -/
+theorem sqFam_denom_pos (r : ℝ) : 0 < r ^ 2 - 2 * r / 3 + 1 / 5 := by
+  nlinarith [mul_self_nonneg (r - 1 / 3)]
+
+/-- **`Sq` — это элемент семейства** при `r = 3/5`, `k = 25/4`. -/
+theorem sq_eq_sqFam (x : ℝ) : p5 (9/4) (-5/2) (5/4) x = sqFam (25/4) (3/5) x := by
+  simp only [p5, sqFam]; ring
+
+/-- **ОПТИМАЛЬНОСТЬ НАКЛОНА.** В семействе с двойным корнем производной, нормированном
+    `p(1) = 1`, начальный наклон равен `r²/(r²−2r/3+1/5)` и **не превосходит `9/4`**. -/
+theorem sq_slope_le (r : ℝ) : r ^ 2 / (r ^ 2 - 2 * r / 3 + 1 / 5) ≤ 9 / 4 := by
+  have hd := sqFam_denom_pos r
+  rw [div_le_iff₀ hd]
+  nlinarith [mul_self_nonneg (r - 3 / 5)]
+
+/-- Равенство в `sq_slope_le` достигается **ровно при `r = 3/5`** — то есть `Sq` единственный
+    в семействе с наибольшей начальной скоростью при нулевом перелёте. -/
+theorem sq_slope_eq_iff (r : ℝ) :
+    r ^ 2 / (r ^ 2 - 2 * r / 3 + 1 / 5) = 9 / 4 ↔ r = 3 / 5 := by
+  have hd := sqFam_denom_pos r
+  constructor
+  · intro h
+    rw [div_eq_iff (ne_of_gt hd)] at h
+    have : 5 * (r - 3 / 5) ^ 2 = 0 := by nlinarith
+    have h2 : (r - 3 / 5) ^ 2 = 0 := by nlinarith
+    have := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 h2
+    linarith
+  · intro h; rw [h]; norm_num
+
 end Hagi.Optimization.NewtonSchulzCompose
