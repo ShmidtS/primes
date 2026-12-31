@@ -78,4 +78,46 @@ theorem not_total_order :
   · unfold Dominates; simp
   · unfold Dominates; simp
 
+
+/-- **Минимизатор положительно-взвешенной суммы осей — Парето-точка.**
+    Если `P` минимизирует `w1·obj + w2·risk + w3·bytes` с `w_i > 0`, то `P` не доминируем:
+    доминирование `Q` строго уменьшает взвешенную сумму (одна ось строго лучше, веса > 0).
+    Форма потерь произвольна — это выход за модель `a/m + b/n` (`P2-370`).
+    Внимание: теорема верна для КОНЕЧНОГО либо компактного класса (см. `exists_pareto_finite`). -/
+theorem weighted_sum_min_is_pareto {S : Type*} (ax : Axes S)
+    (w1 w2 w3 : ℝ) (hw1 : 0 < w1) (hw2 : 0 < w2) (hw3 : 0 < w3) (P : S)
+    (hmin : ∀ Q : S, w1 * ax.obj P + w2 * ax.risk P + w3 * ax.bytes P
+      ≤ w1 * ax.obj Q + w2 * ax.risk Q + w3 * ax.bytes Q) : Pareto ax P := by
+  intro Q hdom
+  rcases hdom with ⟨h1, h2, h3, hlt⟩
+  have ha : w1 * ax.obj Q ≤ w1 * ax.obj P := mul_le_mul_of_nonneg_left h1 hw1.le
+  have hb : w2 * ax.risk Q ≤ w2 * ax.risk P := mul_le_mul_of_nonneg_left h2 hw2.le
+  have hc : w3 * ax.bytes Q ≤ w3 * ax.bytes P := mul_le_mul_of_nonneg_left h3 hw3.le
+  have hw : w1 * ax.obj Q + w2 * ax.risk Q + w3 * ax.bytes Q
+      < w1 * ax.obj P + w2 * ax.risk P + w3 * ax.bytes P := by
+    rcases hlt with h | h | h
+    · have hs : w1 * ax.obj Q < w1 * ax.obj P := mul_lt_mul_of_pos_left h hw1
+      exact add_lt_add_of_lt_of_le (add_lt_add_of_lt_of_le hs hb) hc
+    · have hs : w2 * ax.risk Q < w2 * ax.risk P := mul_lt_mul_of_pos_left h hw2
+      exact add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt ha hs) hc
+    · have hs : w3 * ax.bytes Q < w3 * ax.bytes P := mul_lt_mul_of_pos_left h hw3
+      exact add_lt_add_of_le_of_lt (add_le_add ha hb) hs
+  exact not_lt.2 (hmin Q) hw
+
+/-- **В конечном непустом классе гарантий Парето-точка существует** — для любых осей
+    (`obj`, `risk`, `bytes`) и любой формы потерь. Доказательство: минимум суммы
+    `obj + risk + bytes` по конечному `S` (это `weighted_sum_min_is_pareto` с `w = 1`).
+    Это закрывает «существование Парето-точки вне модели `a/m + b/n`» для КОНЕЧНЫХ
+    классов (P2-370); для бесконечных классов нужна компактность/непрерывность — открыто. -/
+theorem exists_pareto_finite {S : Type*} [Fintype S] [Nonempty S] (ax : Axes S) :
+    ∃ P : S, Pareto ax P := by
+  obtain ⟨P, _, hP⟩ := Finset.exists_min_image Finset.univ
+    (fun x => ax.obj x + ax.risk x + ax.bytes x) Finset.univ_nonempty
+  refine ⟨P, weighted_sum_min_is_pareto ax 1 1 1 (by norm_num) (by norm_num)
+    (by norm_num) P ?_⟩
+  intro Q
+  have := hP Q (Finset.mem_univ Q)
+  linarith
+
+
 end Hagi.Unified.IdealModel
